@@ -1,0 +1,192 @@
+{
+  "baselineCommit": "2a0707d616bedbe2f3d23ef4d73278829f33534b",
+  "before": {
+    "nativeRegistrySha256": "fc6dfb4f7fbe2ec9fc3559b563066fd3548a1c67b5e7dad4415033051c69f531",
+    "topviewSourceDigestNameThenBytes": "c361bb4545379bea2db2ddda7c5b98a3cfeca835244494284b34a46dbcaac5dc",
+    "orderedModules": 91,
+    "core": "topview/generated/core.1ea44405f080944d.mjs",
+    "main": "topview/generated/native-main.99a5ec5fed507c3b.mjs"
+  },
+  "after": {
+    "nativeRegistrySha256": "f7e12d6bf26af281fbaf57b4511c273a863e8b9a0317df7c972d462812c4e781",
+    "topviewSourceDigestNameThenBytes": "ca20cd4d9f92a84666deee24ded20565241b964f64dcb10a2248a0ee80356a0f",
+    "orderedModules": 19,
+    "core": "topview/generated/core.8c4c1104cf991749.mjs",
+    "main": "topview/generated/native-main.b1752a81cad52d16.mjs"
+  },
+  "source": "topview/tests/cold_start.py",
+  "environment": "Local independent package via plain HTTP without HTTP compression. Fresh Chromium contexts with HTTP cache disabled. Emulated 40ms network latency, download 4194304 bytes/s, upload 1048576 bytes/s. PC 1080x650; mobile emulation 844x480. The PC uses the root, touch uses HONRO.html. No physical phone timing.",
+  "milestones": "title = documentElement.dataset.honroReady becomes true. field = first native engine b.honroTopview after public opening five stills and rest journey-enter. encodedBytes and requests count completed non-navigation resource timing entries.",
+  "samples": {
+    "baseline-pc": [
+      {
+        "title": {
+          "ms": 18588,
+          "requests": 238,
+          "encodedBytes": 25946993
+        },
+        "field": {
+          "ms": 24726,
+          "requests": 264,
+          "encodedBytes": 28032335
+        },
+        "errors": [],
+        "partySheets": [],
+        "fieldRequestsStartedBeforeTitle": 33,
+        "laterDedicatedPacketsStartedBeforeTitle": 8
+      },
+      {
+        "title": {
+          "ms": 17957,
+          "requests": 237,
+          "encodedBytes": 25946658
+        },
+        "field": {
+          "ms": 23567,
+          "requests": 263,
+          "encodedBytes": 27833802
+        },
+        "errors": [],
+        "partySheets": [],
+        "fieldRequestsStartedBeforeTitle": 33,
+        "laterDedicatedPacketsStartedBeforeTitle": 8
+      }
+    ],
+    "baseline-touch": [
+      {
+        "title": {
+          "ms": 17963,
+          "requests": 238,
+          "encodedBytes": 25946993
+        },
+        "field": {
+          "ms": 24377,
+          "requests": 270,
+          "encodedBytes": 28900449
+        },
+        "errors": [],
+        "partySheets": [],
+        "fieldRequestsStartedBeforeTitle": 33,
+        "laterDedicatedPacketsStartedBeforeTitle": 8
+      }
+    ],
+    "after-pc": [
+      {
+        "title": {
+          "ms": 2195,
+          "requests": 89,
+          "encodedBytes": 5190135
+        },
+        "field": {
+          "ms": 10562,
+          "requests": 134,
+          "encodedBytes": 12159945
+        },
+        "errors": [],
+        "partySheets": [
+          "party-seolo.webp"
+        ],
+        "fieldRequestsStartedBeforeTitle": 0,
+        "laterDedicatedPacketsStartedBeforeTitle": 0
+      },
+      {
+        "title": {
+          "ms": 2623,
+          "requests": 89,
+          "encodedBytes": 5190135
+        },
+        "field": {
+          "ms": 11010,
+          "requests": 131,
+          "encodedBytes": 12342707
+        },
+        "errors": [],
+        "partySheets": [
+          "party-seolo.webp"
+        ],
+        "fieldRequestsStartedBeforeTitle": 0,
+        "laterDedicatedPacketsStartedBeforeTitle": 0
+      }
+    ],
+    "after-touch": [
+      {
+        "title": {
+          "ms": 2420,
+          "requests": 89,
+          "encodedBytes": 5190135
+        },
+        "field": {
+          "ms": 10642,
+          "requests": 130,
+          "encodedBytes": 11292647
+        },
+        "errors": [],
+        "partySheets": [
+          "party-seolo.webp"
+        ],
+        "fieldRequestsStartedBeforeTitle": 0,
+        "laterDedicatedPacketsStartedBeforeTitle": 0
+      }
+    ]
+  },
+  "latePacketExamples": [
+    "HONRO_ACT2_COMPACT_PACKAGES-part-000.094826dd9d0ff0e0.bin",
+    "HONRO_ACT2_COMPACT_PACKAGES-part-001.5235e65894b7a5e0.bin",
+    "HONRO_ACT2_COMPACT_PACKAGES-parts.01b3f737aa0d4f34.json",
+    "HONRO_ACT2_COMPACT_PACKAGES.6e010b434616a6db.js",
+    "HONRO_SPLIT_V1.8a0557450bffb24e.json",
+    "HONRO_SPLIT_V1.f12ad152d833ee34.js",
+    "HONRO_STAGE11_COMPACT_DATA.52c4d43e8bfdb531.json",
+    "HONRO_STAGE11_COMPACT_DATA.c690a53656545385.js"
+  ],
+  "fieldPropEncoding": {
+    "files": 37,
+    "beforePngBytes": 8252206,
+    "afterWebpBytes": 2363392,
+    "resampling": false,
+    "alphaMaxAbsoluteError": 0,
+    "visibleRgbMaxAbsoluteError": 1
+  },
+  "chapterChecks": {
+    "package": {
+      "nativeRegistrySha256": "5e59384ed0510d1931f2d4b5ddf18cdd4e4776508ee8b3c62bf20557ed6b7d21",
+      "topviewSourceDigestNameThenBytes": "58438f6fe25a38b746e8f90ff190a1c6a2da5073ba2991d409c47b2d576f650d",
+      "orderedModules": 19,
+      "core": "topview/generated/core.8c4c1104cf991749.mjs",
+      "main": "topview/generated/native-main.b1752a81cad52d16.mjs"
+    },
+    "action": "isolated prerequisite clear, native launch, movement, public fire and cold saved battle restore",
+    "passed": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "errors": {}
+  },
+  "act1Ending": {
+    "package": {
+      "nativeRegistrySha256": "f7e12d6bf26af281fbaf57b4511c273a863e8b9a0317df7c972d462812c4e781",
+      "topviewSourceDigestNameThenBytes": "ca20cd4d9f92a84666deee24ded20565241b964f64dcb10a2248a0ee80356a0f",
+      "orderedModules": 19,
+      "core": "topview/generated/core.8c4c1104cf991749.mjs",
+      "main": "topview/generated/native-main.b1752a81cad52d16.mjs"
+    },
+    "controlledMissionThenPublicResult": {
+      "seen": true,
+      "screen": "title",
+      "cleared": true,
+      "stills": [
+        "act1-release",
+        "act1-2",
+        "act1-3"
+      ]
+    },
+    "errors": []
+  }
+}

@@ -2,6 +2,9 @@ import {center} from './terrain.mjs';
 import {direction,steerHeading,preciseTurnRate} from './space.mjs';
 import {strikeVolume,sweptTorso} from './body.mjs';
 const flying=u=>!!globalThis.HonroWorld.archetypes[u.honroVariant||u.honroType]?.flying;
+// A playable hero walks 1.5 ground units per native movement unit (15 per HUD point).
+// Keep existing budgets, refunds, reductions and saved fractions in canonical units.
+const strideFactor=u=>u.side===0&&!u.summoned?1.5:1;
 const angleTo=(a,z)=>Math.atan2(a.y-z.y,z.x-a.x)*180/Math.PI;
 export function spatialEngine(C,space,projection) {
   return class GroundEngine extends C.Engine {
@@ -55,17 +58,19 @@ export function spatialEngine(C,space,projection) {
     walkVector(u,dx,dy,dt){
       const winged=this.b.honroStage>1&&u&&C.flyingEnemy(u);
       if(!u||u.fixed&&!winged||u.dead||u.bound>0&&u.moveLeft<=0||u.meleeFollow==='ready')return 0;
-      const d=direction(dx,dy),a=center(u),budget=Math.min(u.moveLeft,u.walkSpeed*dt);
+      const d=direction(dx,dy),a=center(u),factor=strideFactor(u),budget=Math.min(u.moveLeft*factor,u.walkSpeed*dt);
       if(budget<=0)return 0;
       const z=space.move(a,d.x*budget,d.y*budget,u.r,flying(u)),travel=Math.hypot(z.x-a.x,z.y-a.y);
       if(travel<.001)return 0;
       if(winged&&!C.flightClear(this,u,{x:z.x,y:z.y+u.h*.5})&&C.flightClear(this,u,u))return 0;
-      u.x=z.x;u.y=z.y+u.h*.5;u.moveLeft=Math.max(0,u.moveLeft-travel);u.moving=.14;
+      u.x=z.x;u.y=z.y+u.h*.5;u.moveLeft=Math.max(0,u.moveLeft-travel/factor);u.moving=.14;
       u.tvStride=(u.tvStride||0)+travel;this.face(u,d.x,d.y);
       return travel;
     }
     moveVector(dx,dy,dt){if(!this.canAct())return;const u=this.active;delete u.tvPath;
-      this.walkVector(u,dx,dy,dt);this.refreshActivation();}
+      const moved=this.walkVector(u,dx,dy,dt);
+      const app=globalThis.HonroApp;if(moved>0&&app?.engine===this)globalThis.HonroAttackCamera?.resume(app.scene);
+      this.refreshActivation();}
     finishAction(...args){if(this.active)delete this.active.tvPath;return super.finishAction(...args);}
     fire(...args){const ok=super.fire(...args);if(ok&&this.active)delete this.active.tvPath;return ok;}
     move(){} // The app's native side-view key path is replaced by one planar input below.

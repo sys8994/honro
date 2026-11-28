@@ -1,5 +1,5 @@
 """Create an independent static root using the pinned Honro runtime and Act I."""
-import argparse,json,re,shutil
+import argparse,json,re,shutil,subprocess
 from pathlib import Path
 from urllib.parse import unquote,urlsplit
 
@@ -13,11 +13,14 @@ if any(p in (root,root/'topview',root/'web') for p in [out]) or (out.exists() an
 out.mkdir(parents=True,exist_ok=True)
 manifest=json.loads((root/'web/manifest.json').read_text())
 runtime=json.loads((root/'topview/generated/native.json').read_text())
-project=manifest['project']
+project=runtime['project']
 files={r['path'] for r in manifest['files']}
-pending=set(runtime['modules']+runtime['styles']+['index.html','HONRO.html','topview/index.html','topview/motions.html','topview/style.css','topview/generated/native.json','topview/data/yeonmok.json'])
-for folder in ['data','src','assets/actors','assets/props','assets/terrain']:
+pending=set(runtime['modules']+runtime['styles']+[project,'index.html','HONRO.html','topview/index.html','topview/motions.html','topview/style.css','topview/generated/native.json','topview/data/yeonmok.json'])
+for folder in ['data','src','assets/terrain']:
     pending.update(str(p.relative_to(root)) for p in (root/'topview'/folder).rglob('*') if p.is_file())
+# Share the game's stage-to-texture mapping, including later waves and speakers.
+textures=subprocess.check_output(['node',Path(__file__).with_name('list-field-textures.mjs')],text=True)
+pending.update('topview/assets/'+path for path in textures.splitlines())
 # Act I menus can show learned and locked techniques
 # and equipment, including their native icon, portrait and SFX catalogues.
 for file in files:

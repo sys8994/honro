@@ -138,7 +138,6 @@ with sync_playwright() as pw:
         const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
         let n=0,minimum=Infinity;
         for(const a of actors.options)for(const d of dirs.options)for(const p of poses.options){
-          if(a.value==='woodcutter' && (d.value!=='S'||p.value!=='idle'))continue;
           actors.value=a.value;dirs.value=d.value;poses.value=p.value;await next();
           const pixels=ctx.getImageData(91,115,158,122).data;let changed=0;
           for(let i=0;i<pixels.length;i+=4)if(pixels[i]!==48||pixels[i+1]!==58||pixels[i+2]!==48)changed++;
@@ -147,7 +146,7 @@ with sync_playwright() as pw:
         return {selections:n,minNonBackgroundPixels:minimum};
     }""")
     log["motionInspector"] = frames
-    assert frames["selections"] == 8 * 7 * 7 + 1 and frames["minNonBackgroundPixels"] > 12
+    assert frames["selections"] == 8 * 7 * 19 and frames["minNonBackgroundPixels"] > 12
     page.select_option("#actor", "seolo")
     page.select_option("#direction", "S")
     page.select_option("#pose", "walk")

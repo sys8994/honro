@@ -87,9 +87,16 @@
     if (st === 2) {
       const dangers = threats(loc(car), 750);
       const hostile = nearest(car, dangers);
-      dest = hostile ? loc(hostile) : t.map.convoy[Math.min((car.tvConvoyStep || 0) + 1, t.map.convoy.length - 1)];
-      if (hostile) preferred = hostile;
-      reason = '운구로 엄호';
+      const bird=unit('foe-1');
+      if(b.round===1&&alive(bird)){
+        preferred=bird;
+        reason='북안에서 강을 건너 첫 습격 저지';
+      }else{
+        preferred=hostile||nearest(car,threats(loc(car),1750));
+        const road=t.map.convoy[Math.min((car.tvConvoyStep||0)+1,t.map.convoy.length-1)];
+        dest=preferred?firingSite(u,preferred,920)||loc(preferred):road;
+        reason='행렬 가까운 적 엄호';
+      }
     } else if (st === 3) {
       inter = marker('ledger');
       dest = inter.collected ? null : inter;
@@ -103,10 +110,7 @@
         inter = marker('receiver-5');
         dest = hs.ritual?.active ? null : inter;
       } else {
-        dest = {
-          x: goal('upperShot').x + 120,
-          y: goal('upperShot').y - 180
-        };
+        dest = goal('upperShot');
         if (hs.ritual?.active) preferred = unit('cliff-cleat');
       }
       reason = '낙수';
@@ -143,9 +147,18 @@
       if (HonroSodanWithdrawal.ready(b)) dest = goal('exit'); else if (!hs.sodanCoop) {
         preferred = unit('sodan-binding');
         dest = loc(preferred);
+      } else if(u.cls==='archer'){
+        const guard=loc(boss),east=goal('receiverEast');
+        // Maintain a southern crossfire and keep the melee lane open for the knight.
+        go(u,{x:(guard.x+east.x)/2,y:east.y+480});
+        if(a.dialogue||!e.canAct()||!a.canInput())return;
+        if(u.hp<u.maxHp*.62){
+          a.defend();trace.decisions.push([b.round,u.id,'defend','남쪽 엄호선']);return;
+        }
+        preferred=nearest(boss,threats(guard,1650));
       } else {
-        preferred = nearest(boss, threats(loc(boss), 1800));
-        dest = dist(at, loc(boss)) > 430 ? loc(boss) : null;
+        preferred=nearest(boss,threats(loc(boss),1800));
+        dest=dist(at,loc(boss))>430?loc(boss):null;
       }
       reason = '주박/외문';
     }

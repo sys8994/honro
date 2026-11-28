@@ -9,7 +9,7 @@ from shapely.ops import unary_union
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'editable/act1'))
-from fields import FIELDS, DECKS, BIER_ENTRIES
+from fields import HEADWATERS, HIGH_RIDGES, FIELDS, DECKS, BIER_ENTRIES
 TW, TH, CELL = 64,44,180
 # Sprite rectangle in projected map pixels, foot registration, physical radius in cells.
 SIZES={
@@ -73,6 +73,9 @@ def build(id,f):
     sites=[project(p) for p in f.places.values()]
     entries=BIER_ENTRIES if id==8 else {}
     for pair in entries.values():sites.extend(project(p) for p in pair)
+    # Keep the waterfall plate and its shooting apron clear of random crowns.
+    if id==5:
+        lanes=lanes.union(box(24.5*TW,5.7*TH,33.1*TW,16.8*TH))
     reserve=unary_union([Point(p).buffer(54) for p in sites]+[walkdecks.buffer(24)]+[Point(project(p)).buffer(108) for pair in entries.values() for p in pair])
     # The crown rises in screen space. A clear foot alone is insufficient if a
     # foreground tree permanently covers the actor, a binding or the debtor's ledger.
@@ -95,8 +98,9 @@ def build(id,f):
     anchors={n:{'x':p[0],'y':p[1]} for n,p in f.places.items()}
     stairs=[[list(project(p)) for p in row] for row in f.steps]
     return dict(width=nx,height=ny,tileWidth=TW,tileHeight=TH,cell=CELL,
-        meta=dict(title=f.title,stage=id,revision=3,source='editable/act1/fields.py',climate=f.climate),
+        meta=dict(title=f.title,stage=id,revision=4 if id in (2,5) else 3,source='editable/act1/fields.py',climate=f.climate),
         anchors=anchors,placements=f.actors,waveSites=entries,convoy=[dict(x=p[0]*CELL,y=p[1]*CELL) for p in map(spot,f.convoy)],
+        **({'headwater':[project(p) for p in HEADWATERS[id]],'highPlateaus':[len(drops)-1],'highRidges':[[*project((x,y)),scale] for x,y,scale in HIGH_RIDGES[id]]} if id in HIGH_RIDGES else {}),
         grid=dict(width=cols,height=rows,tileWidth=96,tileHeight=48,offsetX=50,offsetY=24,materials=grid),trails=roads,objects=objects,
         terrain=['water' if wet.contains(Point((x+.5)*TW,(y+.5)*TH)) else 'rock' if unwalkable.contains(Point((x+.5)*TW,(y+.5)*TH)) else 'grass' for y in range(ny) for x in range(nx)],
         river=rings(wet),blockedWater=rings(unwalkable),cliffs=[rings(p)[0][0] for p in drops],stairs=stairs,decks=decks)

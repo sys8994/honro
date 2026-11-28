@@ -1,0 +1,451 @@
+{
+  "checkpointSha256": "f165f98f14a276f953c2221d74ad270305d59aebce9684faae699ce65b0455b4",
+  "chapter": 10,
+  "difficulty": "normal",
+  "method": "Earned chapter-10 save from chapters 2–9. Native accelerated battle simulation; public result, three ending stills and title. Original report starts at chapter 2, both isolated replays start at its exported pristine chapter-10 boundary.",
+  "replayCommand": "python topview/tests/simulate_campaign.py --base http://localhost:8000/ --checkpoint /path/to/earned/chapter-10.json --out /tmp/stage10-crossfire",
+  "cases": {
+    "original": {
+      "sourceSha256": "6686d7e8678c66a3a594ff4db6f5c7676bcefba1b91b50d00d5318594609be6f",
+      "phase": "lost",
+      "decision": "All heroes sought the nearest close firing site, leaving Seolo exposed near the northern altar.",
+      "round": 11,
+      "outcome": "동쪽 외문으로 피하기 전에 동행을 잃었다.",
+      "finalEscort": {
+        "hp": 656,
+        "range": 3245,
+        "phase": null,
+        "hold": 6
+      },
+      "ending": null,
+      "errors": [],
+      "milestones": [
+        {
+          "round": 6,
+          "hp": {
+            "p-archer": 349,
+            "p-mage": 644,
+            "p-knight": 340
+          },
+          "seoloEnginePosition": [
+            3240,
+            2191
+          ],
+          "escort": {
+            "hp": 5803,
+            "range": 3245,
+            "phase": null,
+            "hold": 0
+          }
+        },
+        {
+          "round": 7,
+          "hp": {
+            "p-archer": 205,
+            "p-mage": 644,
+            "p-knight": 335
+          },
+          "seoloEnginePosition": [
+            3301,
+            2375
+          ],
+          "escort": {
+            "hp": 656,
+            "range": 3245,
+            "phase": null,
+            "hold": 1
+          }
+        },
+        {
+          "round": 8,
+          "hp": {
+            "p-archer": 128,
+            "p-mage": 644,
+            "p-knight": 271
+          },
+          "seoloEnginePosition": [
+            3307,
+            2365
+          ],
+          "escort": {
+            "hp": 656,
+            "range": 3245,
+            "phase": null,
+            "hold": 2
+          }
+        },
+        {
+          "round": 9,
+          "hp": {
+            "p-archer": 37,
+            "p-mage": 644,
+            "p-knight": 199
+          },
+          "seoloEnginePosition": [
+            3152,
+            2382
+          ],
+          "escort": {
+            "hp": 656,
+            "range": 3245,
+            "phase": null,
+            "hold": 3
+          }
+        },
+        {
+          "round": 10,
+          "hp": {
+            "p-mage": 644,
+            "p-knight": 281
+          },
+          "seoloEnginePosition": null,
+          "escort": {
+            "hp": 656,
+            "range": 3245,
+            "phase": null,
+            "hold": 4
+          }
+        },
+        {
+          "round": 11,
+          "hp": {
+            "p-mage": 644,
+            "p-knight": 322
+          },
+          "seoloEnginePosition": null,
+          "escort": {
+            "hp": 656,
+            "range": 3245,
+            "phase": null,
+            "hold": 5
+          }
+        }
+      ]
+    },
+    "firstAlternate": {
+      "sourceSha256": "f165f98f14a276f953c2221d74ad270305d59aebce9684faae699ce65b0455b4",
+      "phase": "lost",
+      "decision": "All three heroes guarded from the east and south. Seolo survived, but attacks reached the isolated channeler.",
+      "round": 11,
+      "outcome": "지켜야 할 이를 잃었다.",
+      "finalEscort": {
+        "hp": 0,
+        "range": 3245,
+        "phase": null,
+        "hold": 5
+      },
+      "ending": null,
+      "errors": [],
+      "milestones": [
+        {
+          "round": 6,
+          "hp": {
+            "p-archer": 349,
+            "p-mage": 644,
+            "p-knight": 318
+          },
+          "seoloEnginePosition": [
+            3240,
+            2191
+          ],
+          "escort": {
+            "hp": 5803,
+            "range": 3245,
+            "phase": null,
+            "hold": 0
+          }
+        },
+        {
+          "round": 7,
+          "hp": {
+            "p-archer": 455,
+            "p-mage": 646,
+            "p-knight": 664
+          },
+          "seoloEnginePosition": [
+            4556,
+            3675
+          ],
+          "escort": {
+            "hp": 820,
+            "range": 3245,
+            "phase": null,
+            "hold": 1
+          }
+        },
+        {
+          "round": 8,
+          "hp": {
+            "p-archer": 455,
+            "p-mage": 646,
+            "p-knight": 705
+          },
+          "seoloEnginePosition": [
+            4556,
+            3675
+          ],
+          "escort": {
+            "hp": 613,
+            "range": 3245,
+            "phase": null,
+            "hold": 2
+          }
+        },
+        {
+          "round": 9,
+          "hp": {
+            "p-archer": 455,
+            "p-mage": 646,
+            "p-knight": 746
+          },
+          "seoloEnginePosition": [
+            4556,
+            3675
+          ],
+          "escort": {
+            "hp": 349,
+            "range": 3245,
+            "phase": null,
+            "hold": 3
+          }
+        },
+        {
+          "round": 10,
+          "hp": {
+            "p-archer": 455,
+            "p-mage": 646,
+            "p-knight": 787
+          },
+          "seoloEnginePosition": [
+            4556,
+            3675
+          ],
+          "escort": {
+            "hp": 174,
+            "range": 3245,
+            "phase": null,
+            "hold": 4
+          }
+        },
+        {
+          "round": 11,
+          "hp": {
+            "p-archer": 455,
+            "p-mage": 646,
+            "p-knight": 828
+          },
+          "seoloEnginePosition": [
+            4556,
+            3675
+          ],
+          "escort": {
+            "hp": 89,
+            "range": 3245,
+            "phase": null,
+            "hold": 5
+          }
+        }
+      ]
+    },
+    "southernCrossfire": {
+      "sourceSha256": "f165f98f14a276f953c2221d74ad270305d59aebce9684faae699ce65b0455b4",
+      "phase": "won",
+      "decision": "After the binding broke, Seolo occupied the southern crossfire and guarded below 62% HP. Damheo and Hwigyeom kept the original nearby firing and guard positions until the hold completed. All three walked to the gate.",
+      "round": 14,
+      "outcome": "바깥 주박을 걷어내 혼을 나눠 받고 소단이 중심 매듭을 푸는 동안 호위했다. 새로운 원혼은 소단의 망이 아니라 동쪽 외문 밖의 산길에서 밀려들고 있었다. 안전하게 철수한 뒤 소단과 함께 북쪽 산길의 근원을 찾기로 했다.",
+      "finalEscort": {
+        "hp": 820,
+        "range": 0,
+        "phase": "safe",
+        "hold": 6
+      },
+      "ending": {
+        "screen": "title",
+        "seen": true,
+        "cleared": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "stills": [
+          "act1-release",
+          "act1-2",
+          "act1-3"
+        ]
+      },
+      "errors": [],
+      "milestones": [
+        {
+          "round": 6,
+          "hp": {
+            "p-archer": 349,
+            "p-mage": 644,
+            "p-knight": 340
+          },
+          "seoloEnginePosition": [
+            3240,
+            2191
+          ],
+          "escort": {
+            "hp": 5803,
+            "range": 3245,
+            "phase": null,
+            "hold": 0
+          }
+        },
+        {
+          "round": 7,
+          "hp": {
+            "p-archer": 378,
+            "p-mage": 646,
+            "p-knight": 599
+          },
+          "seoloEnginePosition": [
+            4556,
+            3675
+          ],
+          "escort": {
+            "hp": 820,
+            "range": 3245,
+            "phase": null,
+            "hold": 1
+          }
+        },
+        {
+          "round": 8,
+          "hp": {
+            "p-archer": 378,
+            "p-mage": 601,
+            "p-knight": 576
+          },
+          "seoloEnginePosition": [
+            4556,
+            3675
+          ],
+          "escort": {
+            "hp": 820,
+            "range": 3245,
+            "phase": null,
+            "hold": 2
+          }
+        },
+        {
+          "round": 9,
+          "hp": {
+            "p-archer": 378,
+            "p-mage": 506,
+            "p-knight": 555
+          },
+          "seoloEnginePosition": [
+            4556,
+            3675
+          ],
+          "escort": {
+            "hp": 820,
+            "range": 3245,
+            "phase": null,
+            "hold": 3
+          }
+        },
+        {
+          "round": 10,
+          "hp": {
+            "p-archer": 605,
+            "p-mage": 461,
+            "p-knight": 637
+          },
+          "seoloEnginePosition": [
+            4556,
+            3675
+          ],
+          "escort": {
+            "hp": 820,
+            "range": 3245,
+            "phase": null,
+            "hold": 4
+          }
+        },
+        {
+          "round": 11,
+          "hp": {
+            "p-archer": 605,
+            "p-mage": 439,
+            "p-knight": 637
+          },
+          "seoloEnginePosition": [
+            4556,
+            3675
+          ],
+          "escort": {
+            "hp": 820,
+            "range": 3245,
+            "phase": null,
+            "hold": 5
+          }
+        },
+        {
+          "round": 12,
+          "hp": {
+            "p-archer": 605,
+            "p-mage": 380,
+            "p-knight": 678
+          },
+          "seoloEnginePosition": [
+            6462,
+            3851
+          ],
+          "escort": {
+            "hp": 820,
+            "range": 2248,
+            "phase": "escape",
+            "hold": 6
+          }
+        },
+        {
+          "round": 13,
+          "hp": {
+            "p-archer": 605,
+            "p-mage": 568,
+            "p-knight": 1018
+          },
+          "seoloEnginePosition": [
+            6840,
+            3826
+          ],
+          "escort": {
+            "hp": 820,
+            "range": 0,
+            "phase": "escape",
+            "hold": 6
+          }
+        },
+        {
+          "round": 14,
+          "hp": {
+            "p-archer": 605,
+            "p-mage": 561,
+            "p-knight": 1018
+          },
+          "seoloEnginePosition": [
+            6840,
+            3826
+          ],
+          "escort": {
+            "hp": 820,
+            "range": 0,
+            "phase": "withdrawing",
+            "hold": 6
+          }
+        }
+      ]
+    }
+  },
+  "limit": "One earned save; enemy damage attribution per projectile was not captured by the old loss trace. The comparisons change tactical commands only. They do not establish a completion rate across seeds, player skill, hardware or handicaps."
+}

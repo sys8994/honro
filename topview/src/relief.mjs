@@ -6,8 +6,42 @@ export function paintRelief(ground,map,images,density){
   const loop=points=>{const p=new Path2D();points.forEach(([x,y],i)=>i?p.lineTo(x,y):p.moveTo(x,y));p.closePath();return p;};
   const stroke=(points,color,width)=>{c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.strokeStyle=color;c.lineWidth=width;c.stroke();};
   c.save();c.setTransform(density,0,0,density,0,0);
-  for(const ring of map.cliffs){
+  for(const [index,ring] of map.cliffs.entries()){
     const edge=loop(ring),xs=ring.map(p=>p[0]),ys=ring.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+    if(map.highPlateaus?.includes(index)){
+      // The wooded summit is above the arena. Its front is rendered with
+      // cliff-face tiles; a distant valley image here would invert the relief.
+      c.save();c.clip(edge);
+      const dry=new Path2D();dry.rect(0,0,map.width*map.tileWidth,map.height*map.tileHeight);
+      for(const pool of map.river)for(const rim of pool)dry.addPath(loop(rim));
+      c.clip(dry,'evenodd');
+      const stone=c.createPattern(images.get('gravel'),'repeat');
+      stone.setTransform(new DOMMatrix([.44,.08,-.07,.39,x0,y0]));
+      c.fillStyle=stone;c.fillRect(x0,y0,x1-x0,y1-y0);
+      const shade=c.createLinearGradient(x0,y0,x1,y1);
+      shade.addColorStop(0,'#45503d44');shade.addColorStop(.52,'#36433136');shade.addColorStop(1,'#27392f5a');
+      c.fillStyle=shade;c.fillRect(x0,y0,x1-x0,y1-y0);
+      // Weathered scree breaks up the summit behind the rim. Boulders shrink
+      // into the high wood and remain off the shot and movement planes.
+      const boulder=images.get('rock_small');
+      for(let j=0;j<82;j++){
+        const x=x0+rand()*(x1-x0),y=y0+rand()*(y1-y0),w=16+rand()*33;
+        c.drawImage(boulder,x-w/2,y-w*.45,w,w*boulder.height/boulder.width);
+      }
+      const reach=map.headwater;
+      if(reach?.length){
+        const water=new Path2D();water.moveTo(...reach[0]);
+        for(let i=1;i<reach.length-1;i++){
+          const [x,y]=reach[i],[z,w]=reach[i+1];water.quadraticCurveTo(x,y,(x+z)/2,(y+w)/2);
+        }
+        water.lineTo(...reach.at(-1));c.lineCap='round';
+        for(const [width,ink] of [[22,'#525d4e'],[16,'#364f4e'],[10,'#4a6361']]){
+          c.lineWidth=width;c.strokeStyle=ink;c.stroke(water);
+        }
+        for(let i=1;i<reach.length;i++){const [x,y]=reach[i];stroke([[x+3,y-2],[x-6,y+1]],'#99a8a078',1.5);}
+      }
+      c.restore();continue;
+    }
     const depth=Math.min(54,(y1-y0)*.28);
     c.save();c.clip(edge);const fog=c.createLinearGradient(0,y0,0,y1);
     fog.addColorStop(0,'#354b4b');fog.addColorStop(.53,'#61726a');fog.addColorStop(1,'#3f504b');
@@ -80,6 +114,21 @@ export function paintRelief(ground,map,images,density){
     for(let d=10;d<len-12;d+=65){const l=-half+2;
       stroke([at(d,l),at(d,l,-12)],'#4b4638',4);
       stroke([at(d,l,-10),at(Math.min(d+65,len-9),l,-10)],'#898064',2);}
+  }
+  if(map.highRidges?.length){
+    const rock=images.get('granite-ridge');
+    for(const [x,y,scale] of map.highRidges){
+      const width=106*scale,height=width*rock.height/rock.width;
+      c.drawImage(rock,x-width*.50,y-height*.82,width,height);
+    }
+  }
+  if(stage===5){
+    const pool=loop(map.river[0][0]),foot=map.anchors.waterfallFoot;
+    c.save();c.clip(pool);
+    const x=foot.x*map.tileWidth,y=foot.y*map.tileHeight;
+    const dark=c.createRadialGradient(x,y,0,x,y,230);
+    dark.addColorStop(0,'#132f31b3');dark.addColorStop(.58,'#183d42ad');dark.addColorStop(1,'#21595a00');
+    c.fillStyle=dark;c.fillRect(x-230,y-230,460,460);c.restore();
   }
   for(const steps of map.stairs){
     for(let j=1;j<steps.length;j++){

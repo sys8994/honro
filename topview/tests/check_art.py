@@ -40,14 +40,15 @@ with sync_playwright() as pw:
       const {paintSprite,animals}=await import(path('src/actors.mjs'));
       const {actorBody}=await import(path('src/body.mjs'));
       const fieldPalette=original?((id,image)=>image):(await import(path('src/palette.mjs'))).fieldPalette;
-      const imgs=new Map(),assets=['seolo-states','woodcutter',...animals.map(id=>'turns-'+id)];
+      const wood=original?'woodcutter':'support-npc-woodcutter';
+      const imgs=new Map(),assets=[original?'seolo-states':'party-seolo',wood,...animals.map(id=>'turns-'+id)];
       for(const id of assets){const im=new Image();im.src=path('assets/actors/'+id+'.webp');await im.decode();imgs.set(id,fieldPalette(id,im));}
       const s=HonroApp.scene,e=HonroApp.engine,cast={},bounds={};
-      const types=['seolo','woodcutter',...animals];
+      const types=['seolo',wood,...animals];
       const canvas=document.createElement('canvas');canvas.width=160;canvas.height=160;
       const ctx=canvas.getContext('2d',{willReadFrequently:true});
       for(const kind of types){
-        const sample={id:kind==='woodcutter'?'npc-woodcutter':'sample',side:kind==='seolo'?0:1,honroType:kind};
+        const sample={id:kind===wood?'npc-woodcutter':'sample',side:kind==='seolo'?0:1,honroType:kind};
         bounds[kind]=[];
         for(let row=0;row<8;row++){
           ctx.clearRect(0,0,160,160);paintSprite(ctx,imgs,kind,'idle',row,0,80,100,actorBody(sample).size,0);
@@ -64,14 +65,15 @@ with sync_playwright() as pw:
       for(const o of map.objects.filter(o=>o.asset.startsWith('pine'))){
         const at={x:o.x*map.tileWidth,y:o.y*map.tileHeight};
         if(Math.abs(at.x-foot.x)>o.width*.65||at.y<foot.y-o.height||at.y>foot.y+o.height)continue;
-        for(const ext of ['','-base','-crown']){const key=o.asset+ext;if(imgs.has(key))continue;
-          const im=new Image();im.src=path('assets/props/'+key+'.png');await im.decode();imgs.set(key,im);}
+        for(const ext of ['-base','-crown']){const key=o.asset+ext;if(imgs.has(key))continue;
+          const im=new Image();im.src=path('assets/props/'+key+(original?'.png':'.webp'));await im.decode();imgs.set(key,im);}
         near.push(...sceneryParts(o,at,imgs).filter(part=>part.depth>foot.y));
       }
       const ink=s.actorArt.frame(hero,false,true,0).art;
       ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,160,160);ctx.drawImage(ink,0,0,160,160);
       const body=ctx.getImageData(0,0,160,160).data;ctx.clearRect(0,0,160,160);
-      ctx.setTransform(1.6,0,0,1.6,80-foot.x*1.6,88*1.6-foot.y*1.6);
+      const span=s.actorArt.span??100,pad=s.actorArt.pad??88,ratio=160/span;
+      ctx.setTransform(ratio,0,0,ratio,80-foot.x*ratio,(pad-foot.y)*ratio);
       for(const part of near)drawScenery(ctx,part,0);
       const occluders=ctx.getImageData(0,0,160,160).data;let covered=0,total=0;
       for(let i=3;i<body.length;i+=4)if(body[i]>=96){total++;if(occluders[i]>=96)covered++;}
@@ -84,7 +86,7 @@ with sync_playwright() as pw:
         ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,160,160);ctx.drawImage(im,0,0,160,160);
         const mask=ctx.getImageData(0,0,160,160);
         const alpha=(x,y)=>x<0||y<0||x>=160||y>=160?0:mask.data[(y*160+x)*4+3];
-        const point=(x,y)=>[Math.round((at.x-left+(x/1.6-50)*z)*dpr),Math.round((at.y-top+(y/1.6-88)*z)*dpr)];
+        const point=(x,y)=>[Math.round((at.x-left+(x/ratio-span/2)*z)*dpr),Math.round((at.y-top+(y/ratio-pad)*z)*dpr)];
         const pairs=[];
         for(let y=3;y<157;y+=2)for(let x=3;x<157;x+=2){
           if(alpha(x,y)<180)continue;

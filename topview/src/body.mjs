@@ -1,3 +1,4 @@
+import {supportArtById} from './support-art.mjs';
 // The ground anchor stays at the feet. Projectiles use a plane raised to bow height.
 // Dimensions below are measured inside the painted pose cells in map pixels.
 export const bowPlane = 26;
@@ -13,9 +14,11 @@ const bodies = {
   stag: [75, .43, .17, .19], crow: [46, .33, .26, .15],
   bat: [40, .29, .28, .13], ghost: [60, .48, .14, .25]
 };
+const supportHeights={'npc-woodcutter':49,'ally-bokman':62,'ally-baeksan':64,'npc-yeonsil':56,'npc-chunrye':56,'ally-ropeguard':62,'resident-1':60,'resident-2':57,'resident-3':59};
+for(const [id,key] of Object.entries(supportArtById))bodies[key]=[supportHeights[id],.51,.19,.28];
 export const spriteSize = kind => bodies[kind][0];
 export function actorKind(u) {
-  if(u.id==='npc-woodcutter')return 'woodcutter';
+  if(supportArtById[u.id])return supportArtById[u.id];
   if(u.honroObjectiveTarget)return 'binding';
   if(u.id==='midboss-stage3')return 'ferry_warden';
   if(u.id==='midboss-stage6')return 'pier_warden';

@@ -26,7 +26,7 @@ const balance=E.balance;E.balance=function(b){const out=balance(b);if(active(b))
 function warning(app,text){const e=app.engine,b=e.b;app.event(text);app.dirty=true;return{warning:{round:b.round,serial:serial(b),inProgress:b.phase!=='aim'||!!b.projectiles.length||!!app.charging||!!e.active?.retreat},released:false};}
 function prepare(app){const e=app.engine,b=e.b;if(!active(b)||stopped(app)||app.dialogue||!e.alive(1).some(roost)||b.honroState.stage2Airborne?.warning)return;
  const engaged=b.units.some(u=>u.side===1&&!roost(u)&&(u.dead||u.hp<u.maxHp))||(e.unit('objective')?.x||0)>=1520;
- if(engaged)Object.assign(b.honroState.stage2Airborne??={},warning(app,'오른쪽 절벽의 날짐승들이 상여 쪽으로 몸을 돌린다.'));
+ if(engaged)Object.assign(b.honroState.stage2Airborne??={},warning(app,b.honroTopview?'건너편 날짐승들이 여울을 타고 상여로 날아든다.':'오른쪽 절벽의 날짐승들이 상여 쪽으로 몸을 돌린다.'));
 }
 // Readiness checks stay pure. Only a real player fire/wait/defend input can
 // record an offered response. Merely rendering an aim HUD cannot grant one.

@@ -26,6 +26,7 @@ with sync_playwright() as pw:
           for(const id of ['dirt','rock'])pics.set(id,await bitmap('assets/terrain/'+id+'_texture.png'));
           pics.set('valley-depth',await bitmap('assets/source/act1/valley-depth.webp'));
           const m=await (await fetch(new URL('data/'+key+'.json',root))).json();
+          if(m.highRidges?.length)pics.set('granite-ridge',await bitmap('assets/source/act1/granite-ridge.webp'));
           if(m.decks?.length){
             pics.set('deck-grain',await bitmap('assets/terrain/deck-grain.webp'));
             pics.set('broken_sill',await bitmap('assets/props/broken_sill.png'));

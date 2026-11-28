@@ -39,10 +39,10 @@ jobs:
           from urllib.request import urlopen
           native = json.loads(Path('topview/generated/native.json').read_bytes())
           entries = {'': 'index.html', 'HONRO.html': 'HONRO.html'}
-          for path in ['topview/generated/native.json','topview/data/yeonmok.json','topview/src/scene.mjs','topview/src/actors.mjs','topview/src/body.mjs','topview/src/palette.mjs','topview/style.css','topview/assets/props/bridge_ne.png','topview/assets/props/bridge_se.png','topview/assets/props/shrine.png','topview/assets/actors/turns-stag.webp','topview/assets/actors/seolo-states.webp','topview/assets/actors/seolo-bow.webp','topview/assets/actors/seolo-bow-ne.webp',*native['modules']]:
+          for path in ['topview/generated/native.json','topview/data/yeonmok.json','topview/src/scene.mjs','topview/src/actors.mjs','topview/src/body.mjs','topview/src/palette.mjs','topview/style.css','topview/assets/props/bridge_ne-near.webp','topview/assets/props/bridge_se-near.webp','topview/assets/props/shrine-base.webp','topview/assets/actors/turns-stag.webp','topview/assets/actors/party-seolo.webp',native['project'],*native['modules']]:
               if path.startswith('topview/'):
                   entries[path] = path
-          for file in ['install','field-art','landscape','shore','terrain','campaign-field','chapter-motion']:
+          for file in ['boot','install','field-camera','scene','space','engine','field-art','field-textures','support-art','landscape','shore','terrain','campaign-field','chapter-motion','river-chapters']:
               path = f'topview/src/{file}.mjs'
               entries[path] = path
           for path in Path('topview/assets/terrain/yeonmok').glob('*'):
@@ -52,7 +52,7 @@ jobs:
               for path in [f'topview/data/{key}.json', f'topview/assets/terrain/{key}/field.json',
                            f'topview/assets/terrain/{key}/preview.webp']:
                   entries[path] = path
-          for path in ['topview/assets/props/bell_rack-roof.png','topview/assets/actors/sodan.webp','topview/assets/props/fall_lip.png','topview/assets/props/fall_foam.png']:
+          for path in ['topview/assets/props/bell_rack-roof.webp','topview/assets/actors/party-sodan.webp','topview/assets/props/fall_gate.webp','topview/assets/props/fall_veil.webp']:
               entries[path] = path
           expected = {url: hashlib.sha256(Path(path).read_bytes()).digest() for url, path in entries.items()}
           for attempt in range(45):
@@ -70,10 +70,11 @@ jobs:
               raise SystemExit('Pages did not serve the checked-out files')
           print('Matched public bytes for', len(expected), 'files')
           PY
-      - name: Open chapter 1 and move on desktop and touch
+      - name: Exercise movement, aiming, firing and camera focus on desktop and touch
         run: |
           python topview/tests/play_chapter.py --entry-only --base "${PUBLIC_ROOT}" --out _local/public-entry
           python topview/tests/play_chapter.py --entry-only --mobile --base "${PUBLIC_ROOT}HONRO.html" --out _local/public-entry
+          python topview/tests/check_field_camera.py --base "${PUBLIC_ROOT}" --out _local/public-entry/field-camera
       - name: Open new fields, fire and reload the normal battle save
         run: |
           python topview/tests/campaign_field.py --base "${PUBLIC_ROOT}" --chapters 2 8 --out _local/public-entry/campaign

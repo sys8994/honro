@@ -44,6 +44,8 @@ export interface Skill {
 export interface Terrain {
     /** New Stage5 only: full visual/projectile fluid sheet; vertices remain its local body gate. */
     honroWaterFluidVertices?: Vec[];
+    honroWaterFlowX?: number;
+    honroWaterFlowY?: number;
     /** Optional clockwise world-space solid polygon (screen coordinates, y downward). */
     vertices?: Vec[];
     surfaceKind?: string;

@@ -1,3 +1,4 @@
+import {riverLocations} from './river-chapters.mjs';
 import {center} from './terrain.mjs';
 
 const G=globalThis, alive=u=>u&&!u.dead&&u.hp>0;
@@ -11,7 +12,7 @@ const limits=(n,a,b)=>Math.max(a,Math.min(b,n));
 export function configureAirspace(b,space){
   if(b.honroStage!==2||!b.honroMap?.flightRegion)return;
   const upper=space.point('safeDescentUpper'),shelf=space.point('rightShelf'),basin=space.point('rightBasin');
-  Object.assign(b.honroMap.flightRegion,{left:upper.x-610,right:shelf.x+640,top:shelf.y-870,bottom:basin.y+690});
+  Object.assign(b.honroMap.flightRegion,{left:space.point('start').x-430,right:shelf.x+640,top:shelf.y-870,bottom:basin.y+690});
 }
 export function placeBierEntries(b,space){
   if(!b.honroStage8BierSpec||!space.map.waveSites)return;
@@ -65,7 +66,8 @@ export function projectBattle(b,space){
       if(n){const offset=[[108,45],[44,117],[-106,65],[-80,-70],[75,-95]][(n-1)%5];p={x:p.x+offset[0],y:p.y+offset[1]};}
     }
     const flying=!!G.HonroWorld.archetypes[u.honroVariant||u.honroType]?.flying;
-    const dest=space.free(p,u.r,flying,placed)||space.landing(p,u.r,flying,placed);
+    const fixedSeal=b.honroStage===5&&u.id==='cliff-cleat';
+    const dest=fixedSeal?space.point('cleat'):space.free(p,u.r,flying,placed)||space.landing(p,u.r,flying,placed);
     if(!dest)throw Error(map.meta.title+' · 배치할 발점 없음 '+u.id);
     Object.assign(u,{x:dest.x,y:dest.y+u.h/2,spawnX:dest.x,spawnY:dest.y+u.h/2,vx:0,vy:0,tvHeading:{x:u.side===1?-1:1,y:0}});
     if(!hidden)placed.push(u);
@@ -113,16 +115,9 @@ export function projectBattle(b,space){
   for(const [name,p] of Object.entries(old)){const dest=map.anchors[name]?space.point(name):warp(p.x,p.y);Object.assign(p,dest);}
   for(const cells of [b.honroMap?.positioning?.cells||[]])for(const cell of cells){if(cell.region)condition({region:cell.region});}
   b.honroTopview=1;b.tvTerrainRevision=map.meta.revision;b.width=space.width;b.height=space.height;b.vertical=false;
-  b.honroPlayBounds={x:0,y:0,w:b.width,h:b.height};b.honroTerrainBounds={...b.honroPlayBounds};
   for(const name of ['terrain','waters','drafts','fields','decor','honroElements','honroWorldTerrain','honroLandmarks','honroSurfaceZones','routePoints'])b[name]=[];
   const forces=[];
-  if(b.honroStage===5){
-    const lip=space.point('cleat'),base=space.point('waterfallFoot');
-    // The same course is used by the native fluid integrator, preview and sprite ribbons.
-    const edge=(offset,a=0)=>[{x:lip.x-190+offset,y:lip.y-240},{x:lip.x-170+offset+a,y:lip.y+10},{x:base.x+offset+a*.4,y:base.y},{x:base.x+107+offset+a*.4,y:base.y+5},{x:lip.x-63+offset+a,y:lip.y+10},{x:lip.x-83+offset,y:lip.y-240}];
-    b.tvWaterCourses={closed:edge(0),opened:edge(185,110)};
-    const points=b.tvWaterCourses.closed;b.terrain.push({id:'waterfall-veil',mat:'water',x:Math.min(...points.map(p=>p.x)),y:lip.y-240,w:480,h:base.y-lip.y+260,vertices:points,honroWaterFluidVertices:points,indestructible:true,broken:false});
-  }
+  riverLocations(b,space);
   b.physics=G.HONRO_CORE.makePhysics({gravity:{x:0,y:0},regions:forces});
   if(b.honroStage===9)b.wind=0;
   if(b.honroStage===2)b.honroEscortGoalX=space.point('exit').x;

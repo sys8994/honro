@@ -26,14 +26,14 @@ def field(title,size,places,roads,drops,water,props,stairs,convoy,actors,climate
                  [pts(s) for s in water.split('|') if s],[(p.split(':')[0],*pts(p.split(':')[1])[0]) for p in props.split()],
                  [pts(s) for s in stairs.split('|') if s],convoy.split(),dict(p.split(':') for p in actors.split()),climate)
 FIELDS={
-2:field('상여 위의 높은 길',(38,29),
-'start:3,8 archerPerch:4,8 procession:3,20 leftBasin:13,21 rightBasin:25,20 rightShelf:30,9 exit:35,15 safeDescentUpper:12,10 safeDescentLower:9,17',
-'start archerPerch 8,6 safeDescentUpper 17,7 24,5 rightShelf 33,11 exit|procession 7,22 leftBasin 18,18 21,18 rightBasin 30,18 exit|safeDescentUpper 10,13 safeDescentLower 10,20|rightBasin 28,15 26,12 rightShelf',
-'0,10 3,11 8,12 9,14 5,16 0,15|13,11 17,9 22,8 25,10 23,13 18,14 15,15 12,14|28,12 32,11 35,12 33,14 29,15',
-'0,26 8,24 15,25 24,23 30,22 38,20 38,29 0,29',
-'funeral_flags:4.7,18.7 funeral_flags:30.7,17.5 lookout:5,7 ruin_gate:35.8,14.8 stone_lantern:2,18.5 cargo:12,23 boulder:24,15 guardtree:31,6',
-'12,10 10,13 9,17|30,9 26,12 28,15','procession 7,22 leftBasin 18,18 21,18 rightBasin 30,18 exit',
-'p-archer:start objective:procession ally-bokman:procession ally-baeksan:procession npc-damheo:procession npc-yeonsil:procession','ridge'),
+2:field('강 건너 상여길',(38,29),
+'start:3,12 archerPerch:5,12 procession:4,19 leftBasin:13,21 rightBasin:25,20 rightShelf:31,11 exit:35,18 safeDescentUpper:9,12 safeDescentLower:12,18 firstWing:6.5,17.7 eastWing:27,12',
+'start archerPerch safeDescentUpper 17,12 23,11 27,11 rightShelf 35,13|procession 8,20 leftBasin 18,19 21,18 rightBasin 30,19 exit|safeDescentUpper safeDescentLower leftBasin|26,12 28,18 rightBasin',
+'0,4 7,2 12,3 10,6 4,8 0,8|18,4 25,2 31,4 28,7 22,7|14,24 19,24 23,26 20,28 15,28',
+'0,13.6 5,13.2 11,13.8 16,14.3 22,13.7 28,12.6 35,13.2 38,13.6 38,17 34,16.6 28,16.9 23,17 17,17.2 11,17.4 5,17.1 0,17.9',
+'funeral_flags:5,19.8 funeral_flags:30.7,18.1 lookout:4.8,9.8 ruin_gate:35.8,18.8 stone_lantern:2,17.7 cargo:12,22 boulder:24,10 guardtree:31,8',
+'9,11 9.8,12.7|28,17.2 28.8,18.4','procession 8,20 leftBasin 18,19 21,18 rightBasin 30,19 exit',
+'p-archer:start objective:procession ally-bokman:procession ally-baeksan:procession npc-damheo:procession npc-yeonsil:procession foe-1:firstWing foe-4:eastWing','river'),
 3:field('서낭나루',(38,28),
 'start:3,17 ferry:10,15 mudflat:16,21 cargo:23,13 ledger:32,10 roof:33,8 exit:36,8',
 'start 6,19 ferry 13,18 mudflat 20,20 22,16 cargo 28,14 ledger exit|start 6,12 9,8 15,7 21,10 cargo|mudflat 23,23 30,21 33,16 ledger',
@@ -51,13 +51,13 @@ FIELDS={
 '12,8 11,10 10,13|28,6 30,8 30,11','',
 'p-archer:start p-mage:start objective:gate npc-hwigyeom:gate npc-chunrye:exit','palisade'),
 5:field('폭포 틈의 한 발',(39,30),
-'start:3,18 upperEntry:9,10 upperShot:24,10 shotGap:24,10 roost:20,7 lowerApproach:11,21 shoreShot:22,16 basin:20,21 receiver:25,20 ritualWest:24.5,20 ritualEast:25.5,20 waterfallFoot:28,15 cleat:29,10 exit:25,20',
-'start 5,14 upperEntry 14,8 roost upperShot|start 6,21 lowerApproach 16,23 basin receiver|upperEntry 13,13 16,17 shoreShot 23,18 receiver|basin 19,18 shoreShot 21,13 upperShot|receiver 29,21 33,18 34,13 32,10',
-'0,4 8,2 15,2 14,5 10,7 4,9 0,10|11,11 15,10 19,10 18,13 15,15 12,14|30,5 36,3 39,3 39,13 34,11 31,10',
-'25,11 27,8 28.2,6 30,7 29.2,11 31,14 32,16 30,18 27,17 25,15|0,26 10,25 19,26 26,24 31,22 39,23 39,30 0,30',
-'terrace_wall:22.4,9.4 terrace_wall:23.6,19.1 lookout:24,8.5 altar:25.7,19.1 guardtree:20.8,6.0 boulder:29.9,9.5 broken_pier:8,10.5 stone_lantern:24,21',
-'9,10 11,12 13,13|21,13 23,11 24,10','',
-'p-archer:start p-mage:start receiver-5:receiver cliff-cleat:cleat','fall'),
+'start:3,18 upperEntry:9,11 upperShot:25.2,15.53 shotGap:25.2,15.53 roost:20,7 lowerApproach:11,21 shoreShot:22,16 basin:20,21 receiver:25,20 ritualWest:24.5,20 ritualEast:25.5,20 pineSentry:24.0,14.8 waterfallFoot:27.65,11.96 cleat:29,10 exit:25,20',
+'start 7,13 upperEntry 15,11 20,12 21,14 upperShot|start 6,21 lowerApproach 16,23 basin receiver|upperEntry 13,14 16,17 shoreShot 23,18 receiver|receiver 25.4,18 upperShot 21.9,16.1|roost 17,9 16,13 shoreShot',
+'0,4 8,2 15,2 14,5 10,7 4,9 0,10|11,11 15,10 19,10 18,13 15,15 12,14|24.1,3.8 28.1,2.2 33.1,4.1 35,6.3 36.3,10.6 35.2,14.9 32.3,16 29.6,13.8 27,10.1 25.1,7.3',
+'25.6,4.9 26.6,5.5 26.8,7.55 28.4,10.7 29.5,11.8 31.7,13.9 32.25,15.1 31.4,16.1 29.2,15.8 27.85,14.8 26.45,13.7 25.4,12.2 24.65,10 24.6,7.1|0,26 10,25 19,26 26,24 31,22 39,23 39,30 0,30',
+'terrace_wall:22.4,14.1 terrace_wall:23.6,19.1 lookout:21,10 altar:25.7,19.1 guardtree:20.8,6 stone_lantern:24,21 stone_lantern:24.1,16.5 pine_b:23.8,6.8 pine_a:24.9,4.5 pine_b:26.6,3.3 pine_a:27.7,3.1 pine_b:29.3,3.5 pine_a:30.9,4.9 pine_b:32.7,5.7 pine_a:34.2,6.9 pine_b:35.4,8.5 pine_a:35.6,10.6 pine_b:35.3,12.5 pine_a:34.7,14.8 pine_b:33.6,16.2',
+'9,10 11,12 13,13|31,16 32,15.7','',
+'p-archer:start p-mage:start watch-5-pine-shot-5-1:pineSentry receiver-5:receiver cliff-cleat:cleat','fall'),
 6:field('끊어진 나무다리',(42,30),
 'start:3,11 westHead:9,15 westDeck:11,11 midDeck:18,11 pillarNest:21,18 rescue:25,21 eastHead:31,16 exit:39,11',
 'start 6,10 westDeck 15,9 midDeck|start 5,14 westHead 12,18 16,21 pillarNest rescue 28,19 eastHead 35,15 exit|westHead 9,20 13,24 20,25 rescue|eastHead 30,12 34,9 exit',
@@ -103,6 +103,7 @@ FIELDS={
 # Decks carry their own walkable footprint. At the collapsed bridge the two
 # abutments end over open air, leaving the rescue route along the lower bank.
 DECKS = {
+    2: [('willow-ford', (9,12), (12,18), 52, False), ('reed-ford', (26,11.5), (28,18), 49, False)],
     3: [('ferry-quay', (9.6, 14.1), (16.1, 11.0), 49, False)],
     6: [('west-remnant', (10.3, 9.4), (18.7, 11.2), 54, True),
         ('east-remnant', (27.4, 12.0), (22.3, 10.9), 54, True)],
@@ -117,3 +118,13 @@ BIER_ENTRIES = {
     'west-shoulder': [(21.2,9.0),(24.2,8.6)],
     'east-hatch': [(45.0,17.2),(46.0,19.5)]
 }
+
+# Ground anchors along each high escarpment. The same granite face can be
+# extended with overlapping cells. Native playable boundaries are the polygons above.
+HIGH_RIDGES={
+    5:[(25.65,5.8,1.05),(26.42,6.93,1.08),(27.25,8.13,1.04),
+       (30.85,12.92,1.02),(31.65,14.08,1.08),(32.45,15.25,.92)]
+}
+
+# The upper stream drains into the crown of the face, on the inaccessible upland.
+HEADWATERS={5:[(33.6,4.9),(32.8,5.25),(32.2,5.08),(31.5,5.65),(30.6,5.68),(29.85,6.27),(29.15,6.52)]}

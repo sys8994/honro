@@ -1,19 +1,26 @@
 globalThis.HonroTopview={profileKey:'honro-topview-1-profile-v1'};
 try {
   const response=await fetch(new URL('../generated/native.json',import.meta.url));
-  if(!response.ok) throw Error('데모 빌드가 필요합니다. node topview/build.mjs');
+  if(!response.ok)throw Error('데모 빌드가 필요합니다. node topview/build.mjs');
   const {modules,styles}=await response.json();
   const css=styles.map(file=>new Promise((resolve,reject)=>{
     const link=document.createElement('link');link.rel='stylesheet';link.href=new URL(file,document.baseURI);
     link.onload=resolve;link.onerror=()=>reject(Error(file));document.head.append(link);
   }));
-  await Promise.all(css);
-  // Keep product-specific overrides after the shared HUD stylesheet.
+  // Fetch the module graph concurrently while preserving the native evaluation
+  // order. Several decorators capture their predecessor at registration time.
+  const urls=modules.map(file=>new URL(file,document.baseURI));
+  for(const url of urls){
+    const link=document.createElement('link');link.rel='modulepreload';link.href=url;
+    document.head.append(link);
+  }
   document.head.append(document.querySelector('link[href="topview/style.css"]'));
-  await globalThis.HonroStartup.firstPaint();
-  for (const [index,file] of modules.entries()) {
-    await import(new URL(file,document.baseURI));
-    globalThis.HonroStartup.progress('게임 준비',index+1,modules.length);
+  await Promise.all([...css,globalThis.HonroStartup.firstPaint()]);
+  globalThis.HonroStartup.progress('소리와 이야기 준비');
+  for(const url of urls){
+    if(url.pathname.includes('/core.'))globalThis.HonroStartup.progress('전투 규칙 준비');
+    if(url.pathname.endsWith('/install.mjs'))globalThis.HonroStartup.progress('여정 연결');
+    await import(url);
   }
   await globalThis.HONRO_APP_READY;
 } catch(error) {

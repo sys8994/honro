@@ -31,13 +31,20 @@
     const proof={phase:b.phase,reason:b.winnerReason};Object.assign(u,{hp,dead});b.phase=phase;return proof;}
   const reach={};
   for(const name of Object.keys(t.map.anchors)){
-    if(name==='waterfallFoot')continue; // water impact site, intentionally not a walkable goal
+    if(id===5&&['waterfallFoot','cleat'].includes(name))continue; // water impact site, intentionally not a walkable goal
     const p=point(name),v=t.free(p,hero.r);reach[name]=!!v&&march(hero,v).length>0;
   }
   check('all player or mission approaches connected',Object.values(reach).every(Boolean),reach);
   check('entry is pending',!state().complete);
   if(id===2){
     const car=actor('objective'),porter=b.units.find(u=>u.allyRole==='porter'),start=loc(car),goal=point('exit'),q={};
+    const bird=actor('foe-1'),from=e.damageAim(hero),to=e.damageAim(bird),angle=Math.atan2(from.y-to.y,to.x-from.x)*180/Math.PI;
+    const mid={x:(from.x+to.x)/2,y:(from.y+to.y)/2},pred=e.predict(hero,HONRO_CORE.SKILLS.A01,angle,1,bird,true),hp=bird.hp;
+    turn(hero);const shot=e.fire('A01',angle,1);
+    for(let i=0;i<900&&b.projectiles.length;i++)e.tick(1/120);
+    check('first support arrow crosses non-walkable river and hits original flier',shot&&pred.unit===bird.id&&bird.hp<hp&&!t.legal(mid,hero.r)&&t.legal(mid,3,true),
+      {from,to,angle,mid,damage:hp-bird.hp,fordPaths:t.map.decks.map(d=>d.id)});
+    turn(hero);
     const threat=e.actors(1)[0],old=loc(threat);pose(threat,{x:start.x+135,y:start.y+40});
     HonroTopview.carriageTurn(e,porter,q,1/30);check('hostile stops procession',q.tvCarBudget===0&&dist(start,loc(car))<1);
     pose(threat,old);
@@ -63,14 +70,29 @@
     const effect=interact(mage,m);check('mage opens real fluid',effect.used&&hs.ritual.active&&sheet.honroWaterOpen);
     pose(mage,{x:m.x+340,y:m.y});a.missionTick(1/120);
     check('leaving closes the same water course',!hs.ritual.active&&!sheet.honroWaterOpen);
-    const reopen=interact(mage,m);turn(hero);pose(hero,point('upperShot'));
-    // Move north on the ledge to shoot past the still-living pine guard.
-    e.walkVector(hero,0,-1,80/hero.walkSpeed);
+    turn(hero);pose(hero,point('upperShot'));
+    const body=loc(cleat),flanks=[[-220,-240],[228,238],[0,0],[-75,95]],rx=t.map.tileWidth/t.cell,ry=t.map.tileHeight/t.cell;
+    check('pond and high rear wall bar approaches on both flanks',flanks.every(([dx,dy])=>!t.legal({x:body.x+dx,y:body.y+dy},hero.r))&&march(hero,body).length===0,
+      {flanks,target:body,path:t.route(loc(hero),body,hero.r)});
+
     const target=e.damageAim(cleat),origin=e.damageAim(hero),angle=Math.atan2(origin.y-target.y,target.x-origin.x)*180/Math.PI;
-    const power=1,skill=HONRO_CORE.SKILLS.A01,pred=e.predict(hero,skill,angle,power,cleat,true),old=cleat.hp;
-    HonroStage5WaterGeometry.setOpen(b,false);
+    const power=1,skill=HONRO_CORE.SKILLS.A01,old=cleat.hp;
+    const sample=along=>{
+      const down=110,ax=(along-down)*Math.SQRT1_2,ay=(along+down)*Math.SQRT1_2*t.map.tileWidth/t.map.tileHeight;
+      return e.inWaterfall({x:body.x+ax,y:body.y+ay});
+    };
+    const closedSamples=[-280,0,280].map(sample);
     const beforeOpening=e.predict(hero,skill,angle,power,cleat,true);
-    HonroStage5WaterGeometry.setOpen(b,true);
+    const closedFired=e.fire('A01',angle,power);
+    for(let i=0;i<1800&&b.projectiles.length;i++)e.tick(1/120);
+    const closedDamage=old-cleat.hp;
+    const reopen=interact(mage,m);turn(hero);
+    const pred=e.predict(hero,skill,angle,power,cleat,true),openedSamples=[-280,0,280].map(sample);
+    check('both side curtains still entrain arrows while the middle is dry',closedSamples.every(Boolean)&&openedSamples[0]&&!openedSamples[1]&&openedSamples[2],{closedSamples,openedSamples});
+    const groundAngle=Math.atan2(target.y-origin.y,target.x-origin.x)*180/Math.PI;
+    const screenAngle=Math.atan2((target.y-origin.y)*ry,(target.x-origin.x)*rx)*180/Math.PI;
+    check('SW bank faces NE, perpendicular to NW-SE curtain on screen',Math.abs(screenAngle+45)<7&&target.x>origin.x&&target.y<origin.y,{groundAngle,screenAngle,crestAngle:45});
+    check('closed live arrow is carried away without damage',closedFired&&closedDamage===0,{closedDamage});
     check('closed fluid diverts the same shot',beforeOpening.unit!==cleat.id&&pred.unit===cleat.id,{closed:[Math.round(beforeOpening.x),Math.round(beforeOpening.y)],opened:pred.unit});
     const ok=e.fire('A01',angle,power);
     for(let j=0;j<1500&&b.projectiles.length;j++)e.tick(1/120);

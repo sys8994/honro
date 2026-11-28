@@ -12,12 +12,17 @@ function automaticMarker(b,m){
  return automaticKinds.has(owner?.steps?.(b).find(s=>s.id===m.id)?.kind)||(b.honroRouteSpec?.routes||[]).some(r=>r.markerId===m.id);
 }
 const waterfallText=(b,value)=>G.HonroStage5Waterfall?.textFor(b,value)??value;
+function reachDistance(b,u,point){
+ if(!b.honroTopview)return Math.hypot(u.x-point.x,(u.y-point.y)*.75);
+ const feet=u.y-u.h/2,target=point.y-(point.h||0)/2;
+ return Math.hypot(u.x-point.x,feet-target);
+}
 function eligibility(app,m){
  let result=rawEligibility(app,m);
  if(result.ok)result=G.HonroAct1ReviewRepairs?.installation(app,m)||result;
  const e=app.engine,b=e?.b,u=e?.active;
  if(result.ok&&m.action==='climbSite'){
-  if(!e.grounded(u)||(!b.honroTopview&&Math.abs(u.y-m.y)>58))result={ok:false,reason:'돌계단 입구와 같은 층에 서세요'};
+  if(!e.grounded(u)||(!b.honroTopview&&Math.abs(u.y-m.y)>58))result={ok:false,reason:b.honroTopview?'돌계단 입구에 서세요':'돌계단 입구와 같은 층에 서세요'};
   else if(u.moveLeft<(b.honroTopview?1:180))result={ok:false,reason:b.honroTopview?'이번 턴 이동도를 모두 썼습니다':'이동도 180 필요'};
   else if(!climbDestination(e,u,m))result={ok:false,reason:'건너편 길목이 막혀 있습니다'};
  }
@@ -37,7 +42,7 @@ function climbDestination(e,u,m){
  }
  return G.HonroTerrain.place(e.b,u,{...p,flying:false,maxDistance:180,accept:(x,y)=>Math.abs(y-p.y)<40});
 }
-function rawEligibility(app,m){if(automaticMarker(app.engine?.b,m))return{ok:false,reason:app.engine.b.honroStage===11?G.HonroAct23V4Reviewed.instruction(app.engine.b):'이 목표는 자동 진행됩니다'};const e=app.engine,b=e?.b,u=e?.active;if(u?.retreat)return{ok:false,reason:'이탈보 · 이동/점프만 가능'};if(m?.action==='skillGate'){const plan=e?.gateResolution();return app.canInput()?plan||{ok:false,reason:'축지진목을 찾을 수 없음'}:{ok:false,reason:'현재 행동이 끝난 뒤'};}if(!e||!u||!m||m.collected||u.side!==0||u.dead)return{ok:false,reason:'상호작용할 수 없음'};const point=G.HonroObjectives.interactionTarget(b,m);if(!point)return{ok:false,reason:'구조할 주민이 없음'};const d=Math.hypot(u.x-point.x,(u.y-point.y)*.75);if(d>RANGE)return{ok:false,reason:'더 가까이 이동'};if(Math.abs(u.y-point.y)>150)return{ok:false,reason:'같은 층으로 이동'};if(m.action==='ritual'&&b.honroState.ritual?.active)return{ok:false,reason:'의식 유지 중 · 이탈 시 해제'};if(m.action==='ritual'&&(Math.abs(u.x-m.x)>125||Math.abs(u.y-m.y)>80||!e.grounded(u)))return{ok:false,reason:'받이진 안에 서세요'};if(m.requiredClass&&u.cls!==m.requiredClass)return{ok:false,reason:`${G.HONRO_CONTENT.hero[m.requiredClass]?.name||'지정 인물'} 필요`};if(!app.canInput())return{ok:false,reason:'현재 행동이 끝난 뒤'};if(m.action==='act2')return G.HonroAct2.eligibility(app,m);if(m.action==='act3')return G.HonroAct3.eligibility(app,m);if(m.action==='act5')return G.HonroAct5.eligibility(app,m);return{ok:true,reason:m.action==='ritual'?'의식 시작':'상호작용'};}
+function rawEligibility(app,m){if(automaticMarker(app.engine?.b,m))return{ok:false,reason:app.engine.b.honroStage===11?G.HonroAct23V4Reviewed.instruction(app.engine.b):'이 목표는 자동 진행됩니다'};const e=app.engine,b=e?.b,u=e?.active;if(u?.retreat)return{ok:false,reason:b.honroTopview?'이탈보 · 이동만 가능':'이탈보 · 이동/점프만 가능'};if(m?.action==='skillGate'){const plan=e?.gateResolution();return app.canInput()?plan||{ok:false,reason:'축지진목을 찾을 수 없음'}:{ok:false,reason:'현재 행동이 끝난 뒤'};}if(!e||!u||!m||m.collected||u.side!==0||u.dead)return{ok:false,reason:'상호작용할 수 없음'};const point=G.HonroObjectives.interactionTarget(b,m);if(!point)return{ok:false,reason:'구조할 주민이 없음'};const d=reachDistance(b,u,point);if(d>RANGE)return{ok:false,reason:'더 가까이 이동'};if(!b.honroTopview&&Math.abs(u.y-point.y)>150)return{ok:false,reason:'같은 층으로 이동'};if(m.action==='ritual'&&b.honroState.ritual?.active)return{ok:false,reason:'의식 유지 중 · 이탈 시 해제'};if(m.action==='ritual'&&(Math.abs(u.x-m.x)>125||Math.abs(u.y-m.y)>80||!e.grounded(u)))return{ok:false,reason:'받이진 안에 서세요'};if(m.requiredClass&&u.cls!==m.requiredClass)return{ok:false,reason:`${G.HONRO_CONTENT.hero[m.requiredClass]?.name||'지정 인물'} 필요`};if(!app.canInput())return{ok:false,reason:'현재 행동이 끝난 뒤'};if(m.action==='act2')return G.HonroAct2.eligibility(app,m);if(m.action==='act3')return G.HonroAct3.eligibility(app,m);if(m.action==='act5')return G.HonroAct5.eligibility(app,m);return{ok:true,reason:m.action==='ritual'?'의식 시작':'상호작용'};}
 function choicePriority(v){
  if(!v.ok)return 0;
  if(v.marker.action==='skillGate')return 3;
@@ -46,7 +51,7 @@ function choicePriority(v){
 }
 function candidates(app){if(!app.engine||app.done)return[];const e=app.engine,u=e.active;if(!u||u.side!==0||u.dead)return[];const v4=G.HonroAct23V4,chapter13=e.b.honroStage===13&&v4?.active(e.b);
  const ready=chapter13?new Set(v4.readySteps(e.b).map(s=>s.id)):null;
- const gate=e.gateCandidate(),markers=[...(e.b.honroMarkers||[]),...(gate?[{...gate,id:'skillGate-'+gate.id,action:'skillGate',label:'축지진목'}]:[])];return markers.filter(m=>m.action&&!m.collected&&(m.action!=='act5'||G.HonroAct5?.current(e.b,m))&&!automaticMarker(e.b,m)&&(!ready||m.action!=='act2'||ready.has(m.id))&&!(m.action==='act2'&&G.HonroAct2.retiredSafety(e.b,m.id))).flatMap(m=>{const point=G.HonroObjectives.interactionTarget(e.b,m);return point&&Math.hypot(u.x-point.x,(u.y-point.y)*.75)<=RANGE+70?[{marker:m,d:Math.hypot(u.x-point.x,u.y-point.y),...eligibility(app,m)}]:[];}).sort((a,b)=>choicePriority(b)-choicePriority(a)||Number(a.marker.action==='readSite')-Number(b.marker.action==='readSite')||a.d-b.d);}
+ const gate=e.gateCandidate(),markers=[...(e.b.honroMarkers||[]),...(gate?[{...gate,id:'skillGate-'+gate.id,action:'skillGate',label:'축지진목'}]:[])];return markers.filter(m=>m.action&&!m.collected&&(m.action!=='act5'||G.HonroAct5?.current(e.b,m))&&!automaticMarker(e.b,m)&&(!ready||m.action!=='act2'||ready.has(m.id))&&!(m.action==='act2'&&G.HonroAct2.retiredSafety(e.b,m.id))).flatMap(m=>{const point=G.HonroObjectives.interactionTarget(e.b,m);return point&&reachDistance(e.b,u,point)<=RANGE+70?[{marker:m,d:Math.hypot(u.x-point.x,u.y-point.y),...eligibility(app,m)}]:[];}).sort((a,b)=>choicePriority(b)-choicePriority(a)||Number(a.marker.action==='readSite')-Number(b.marker.action==='readSite')||a.d-b.d);}
 function linesFor(app,m){return G.HonroStoryContent.interaction(app,m)||[];}
 function use(app,m){const ok=eligibility(app,m);if(!ok.ok)return false;if(m?.action==='skillGate'){const used=app.engine.useGate();if(used){app.dirty=true;app.updateHUD(true);}refresh(app);return used;}const e=app.engine,b=e.b,hs=b.honroState,u=e.active;
  if(m.action==='act5'){const used=G.HonroAct5.use(app,m);refresh(app);return used;}

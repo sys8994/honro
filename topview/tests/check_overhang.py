@@ -19,8 +19,8 @@ setup = """async id=>{
  const {actorBody}=await import(get('src/body.mjs'));
  const o=m.objects.find(o=>o.id===id),at={x:o.x*m.tileWidth,y:o.y*m.tileHeight};
  const high=o.asset==='shrine'?'roof':'crown',images=new Map();
- for(const [key,path] of [[o.asset,'props/'+o.asset],[o.asset+'-base','props/'+o.asset+'-base'],[o.asset+'-'+high,'props/'+o.asset+'-'+high],['seolo-states','actors/seolo-states']]){
-  const img=new Image();img.src=get('assets/'+path+(key==='seolo-states'?'.webp':'.png'));await img.decode();images.set(key,img);
+ for(const [key,path] of [[o.asset+'-base','props/'+o.asset+'-base'],[o.asset+'-'+high,'props/'+o.asset+'-'+high],['party-seolo','actors/party-seolo']]){
+  const img=new Image();img.src=get('assets/'+path+'.webp');await img.decode();images.set(key,img);
  }
  const parts=sceneryParts(o,at,images),upper=parts.find(p=>p.part===high),lower=parts.find(p=>p.part==='base');
  const canvas=document.createElement('canvas');canvas.width=96;canvas.height=80;const ctx=canvas.getContext('2d',{willReadFrequently:true});

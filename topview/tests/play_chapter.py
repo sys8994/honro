@@ -9,7 +9,7 @@ from native_entry import enter_chapter
 parser=argparse.ArgumentParser()
 parser.add_argument('--mobile',action='store_true')
 parser.add_argument('--save-checkpoint',type=Path,help='Export the isolated normal chapter-2 save produced by this run.')
-parser.add_argument('--entry-only',action='store_true',help='Stop after opening the chapter and moving through the normal controls.')
+parser.add_argument('--entry-only',action='store_true',help='Check the public chapter, movement, aiming and a real released shot.')
 parser.add_argument('--viewport',help='CSS viewport, e.g. 390x844')
 parser.add_argument('--out',required=True,type=Path)
 parser.add_argument('--base')
@@ -45,7 +45,7 @@ with sync_playwright() as p:
         if args.mobile:page.touchscreen.tap(x,y)
         else:page.mouse.click(x,y,button=button)
     def state():
-        return page.evaluate("""()=>{const a=HonroApp,e=a.engine,b=e?.b,u=b?.units.find(u=>u.id==='p-archer');return {screen:a.screen,phase:b?.phase,round:b?.round,active:b?.active,who:a.dialogue?.lines?.[a.dialogue.index]?.[0],line:a.dialogue?.lines?.[a.dialogue.index]?.[1],modal:a.modal.classList.contains('open')?a.modalKind:'',done:a.done,hp:u?.hp,move:u?.moveLeft,x:u?.x,y:u?.y,route:u?.tvPath?.length||0,shot:b?.shot,events:b?.honroState?.eventLog?.map(e=>e.id)||[],cast:b?.units.length,error:a.lastError}}""")
+        return page.evaluate("""()=>{const a=HonroApp,e=a.engine,b=e?.b,u=b?.units.find(u=>u.id==='p-archer');return {screen:a.screen,phase:b?.phase,round:b?.round,active:b?.active,who:a.dialogue?.lines?.[a.dialogue.index]?.[0],line:a.dialogue?.lines?.[a.dialogue.index]?.[1],modal:a.modal.classList.contains('open')?a.modalKind:'',done:a.done,hp:u?.hp,move:u?.moveLeft,travel:u?.tvStride||0,x:u?.x,y:u?.y,groundY:u&&u.y-u.h/2,angle:u?.angle,route:u?.tvPath?.length||0,shot:b?.shot,events:b?.honroState?.eventLog?.map(e=>e.id)||[],cast:b?.units.length,error:a.lastError}}""")
     def readers():
         for _ in range(38):
             btn=page.locator('[data-action="dialogue-next"]:visible')
@@ -71,6 +71,21 @@ with sync_playwright() as p:
         if args.mobile:
             stick=page.locator('#joystick').bounding_box();jx,jy=stick['x']+stick['width']/2,stick['y']+stick['height']/2
             cdp=page.context.new_cdp_session(page)
+            def joystick(action,x=0,y=0):
+                points=[] if action=='touchEnd' else [{'x':jx+x,'y':jy+y}]
+                cdp.send('Input.dispatchTouchEvent',{'type':action,'touchPoints':points})
+            def steer(dx,dy,magnitude=1):
+                d=(dx**2+dy**2)**.5
+                radius=5+(stick['width']*.41-5)*magnitude
+                joystick('touchMove',radius*dx/d,radius*dy/d)
+            ground=page.evaluate('''()=>{const a=HonroApp,s=a.scene,c=s.canvas.getBoundingClientRect();
+                for(let y=.3;y<=.7;y+=.1)for(let x=.2;x<=.8;x+=.1){
+                    const p={x:c.width*x,y:c.height*y};
+                    if(!s.pickScreenUnit(p,7)&&document.elementFromPoint(c.x+p.x,c.y+p.y)===s.canvas)return [p.x+c.x,p.y+c.y];
+                }throw Error('No clear ground in viewport');}''')
+            before=state();point(*ground);page.wait_for_timeout(150);after=state()
+            for k in ['x','y','angle','move','route']:assert before[k]==after[k],(k,before,after)
+            log['checks']['emptyTouch']={'point':ground,'stationary':True}
             before=state()
             cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':jx,'y':jy}]})
             cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':jx+21,'y':jy-7}]})
@@ -87,12 +102,19 @@ with sync_playwright() as p:
             page.wait_for_function("v=>HonroApp.engine.active.moveLeft<v-12",arg=after['move'])
             page.wait_for_function("!HonroApp.engine.active.tvPath?.length")
             log['checks']['rightClick']=state()
+        move=log['checks'].get('touchStick') or log['checks']['keyboard']
+        a,b=move['before'],move['after'];distance=b['travel']-a['travel']
+        # tvStride accumulates actual ground travel, including diagonal keyboard steering.
+        assert distance>=((a['x']-b['x'])**2+(a['y']-b['y'])**2)**.5-.02
+        per_raw=distance/(a['move']-b['move'])
+        page.wait_for_function('''()=>{const u=HonroApp.engine.active;return document.querySelector('#move-label').textContent===Math.round(u.moveLeft/10)+' / '+Math.round(u.maxMove/10);}''')
+        assert abs(per_raw-1.5)<.04,(distance,a,b)
+        log['checks']['walkingEconomy']={'worldPerRawPoint':round(per_raw,3),'worldPerDisplayedPoint':round(per_raw*10,2),'display':page.locator('#move-label').inner_text()}
         if args.entry_only:
             entry=page.evaluate("""()=>{const a=HonroApp,b=a.engine.b;return {chapter:b.honroStage,topview:b.honroTopview,terrain:b.tvTerrainRevision,foes:b.units.filter(u=>u.side===1&&!u.dead).length,actor:b.active,screen:a.screen};}""")
             if entry!={'chapter':1,'topview':1,'terrain':mapdata['meta']['revision'],'foes':12,'actor':'p-archer','screen':'battle'} or log['errors']:
                 raise AssertionError((entry,log['errors']))
             note('탑뷰 1장 이동 확인',entry)
-            raise SystemExit(0)
         arm_trace()
         tap(page.locator('[data-lock]'));assert page.locator('[data-lock]').get_attribute('aria-pressed')=='true'
         if args.mobile:
@@ -100,7 +122,23 @@ with sync_playwright() as p:
             mini=page.locator('#minimap').bounding_box();point(mini['x']+anchor[0]*mini['width'],mini['y']+anchor[1]*mini['height'])
             page.wait_for_timeout(180)
         tgt=page.evaluate("()=>{const a=HonroApp,e=a.engine,u=e.unit('watch-1-pass-1-1');const p=e.damageAim(u),q=a.scene.screenPoint(p.x,p.y);return {x:q.x,y:q.y-26*a.scene.zoomLevel};}")
-        point(tgt['x'],tgt['y'])
+        if args.mobile:
+            before=state()
+            point(tgt['x'],tgt['y'])
+            info=page.locator('#unit-info:visible')
+            assert info.count() and info.first.get_attribute('data-unit-id')=='watch-1-pass-1-1'
+            after=state()
+            for k in ['x','y','angle','move','route']:assert before[k]==after[k],(k,before,after)
+            log['checks']['touchInspection']={'id':info.first.get_attribute('data-unit-id'),'stationary':True}
+            tap(info.first.locator('.unit-info-close'))
+            aim=page.evaluate('''()=>{const e=HonroApp.engine,a=e.damageAim(e.active),b=e.damageAim(e.unit('watch-1-pass-1-1')),d=HonroTopview.projection.forward(b.x-a.x,b.y-a.y);
+                    return {...d,angle:Math.atan2(a.y-b.y,b.x-a.x)*180/Math.PI};}''')
+            joystick('touchStart');steer(aim['x'],aim['y'])
+            page.wait_for_function('a=>Math.abs(HonroApp.engine.active.angle-a)<2',arg=aim['angle'])
+            joystick('touchEnd');after=state()
+            assert before['x']==after['x'] and before['y']==after['y']
+            log['checks']['stationaryAim']={'requested':aim['angle'],'actual':after['angle']}
+        else:point(tgt['x'],tgt['y'])
         r=page.locator('#fire').bounding_box();x,y=r['x']+r['width']/2,r['y']+r['height']/2
         if args.mobile:
             cdp=page.context.new_cdp_session(page);cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]});page.wait_for_timeout(1100);cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
@@ -115,10 +153,15 @@ with sync_playwright() as p:
         for prediction in [evidence['prediction'],evidence['lastDisplayed']]:
             if prediction['id']!=point_of_impact['id'] or abs(prediction['x']-point_of_impact['x'])+abs(prediction['y']-point_of_impact['y'])>.05:
                 raise AssertionError(('화면 예측과 실제 첫 충돌',evidence))
+        if args.entry_only:
+            assert not log['errors'],log['errors']
+            note('발사 버튼 해제와 명중 확인',{'target':point_of_impact['id'],'hp':evidence['afterHP']})
+            raise SystemExit(0)
         def prompt_ready():
             for _ in range(220):
                 s=state()
-                if s['done'] or s.get('error'):return s
+                if s.get('error'):raise RuntimeError(s['error'])
+                if s['done']:return s
                 if s.get('line'):readers();continue
                 if page.evaluate("HonroApp.canInput()&&!HonroStory.turnPaused(HonroApp)"):return s
                 page.wait_for_timeout(150)
@@ -132,15 +175,41 @@ with sync_playwright() as p:
         if lock.get_attribute('aria-pressed')=='true':tap(lock)
         def look_at(cx,cy):
             mini=page.locator('#minimap').bounding_box();point(mini['x']+cx/(mapdata['width']*mapdata['cell'])*mini['width'],mini['y']+cy/(mapdata['height']*mapdata['cell'])*mini['height'])
+        def stick_walk(goal):
+            route=page.evaluate('''goal=>{const e=HonroApp.engine,u=e.active;return HonroTopview.space.route({x:u.x,y:u.y-u.h/2},goal,u.r);}''',goal)
+            assert route,('joystick empty route',goal,state())
+            joystick('touchStart')
+            try:
+                for waypoint in route:
+                    last=None;stalled=0
+                    while time.monotonic()<clock+350:
+                        v=page.evaluate('''({x,y})=>{const a=HonroApp,e=a.engine,u=e.unit('p-archer');
+                            const dx=x-u.x,dy=y-(u.y-u.h/2);
+                            return {stop:a.done||!a.canInput()||!!a.dialogue||u.moveLeft<.01,d:Math.hypot(dx,dy),...HonroTopview.projection.forward(dx,dy)};
+                        }''',waypoint)
+                        if v['stop']:return
+                        if v['d']<6:break
+                        steer(v['x'],v['y'],min(1,max(.12,v['d']/80)))
+                        page.wait_for_timeout(48)
+                        stalled=stalled+1 if last is not None and abs(last-v['d'])<.12 else 0
+                        if stalled>8:return
+                        last=v['d']
+                    else:raise RuntimeError(('조이스틱 경로 제한 시간',waypoint,state()))
+            finally:joystick('touchEnd')
         for target in ['marker-4','marker-6','witness','ridge','marker-7']:
             q=mapdata['anchors'][target];cx=q['x']*mapdata['cell'];cy=q['y']*mapdata['cell']
             for attempt in range(18):
                 s=prompt_ready()
                 if s['done']:break
-                distance=((s['x']-cx)**2+(s['y']-46-cy)**2)**.5
+                distance=((s['x']-cx)**2+(s['groundY']-cy)**2)**.5
                 if distance<104:break
                 if s['move']<8:
                     tap(page.locator('[data-action="defend"]:visible').first);note('방어',state());continue
+                if args.mobile:
+                    stick_walk({'x':cx,'y':cy});v=state()
+                    note(target+' 원형 패드',{'distance':round(distance),'state':v})
+                    if s['move']==v['move'] and not v['done'] and not v.get('line'):raise RuntimeError(('패드 이동 없음',v))
+                    continue
                 look_at(cx,cy)
                 # The witness is a selectable actor. Click clear ground within the arrival range.
                 loc=page.evaluate('''([x,y,mouse])=>{

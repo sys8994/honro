@@ -28,8 +28,16 @@ export function insideWater(t:Terrain|undefined,p:{x:number;y:number}){
 /** Exact dvx/dt = -32 vx - .05 |vx| vx. Quadratic drag bounds even extreme entry speeds.
  * Vertical entrainment accelerates toward downward flow, with ordinary gravity retained.
  * No collision, reflection, damage, fuse, phase or lifetime policy lives here. */
-function wet(p:Flight,dt:number){
+function wet(p:Flight,dt:number,t:Terrain){
  const k=32,c=.05,dec=Math.exp(-k*dt),den=1+c*Math.abs(p.vx)/k*(-Math.expm1(-k*dt));
+ if(t.honroWaterFlowY!==undefined){
+  // The topview sheet carries both ground axes downstream. Apply the exact
+  // damped solution to velocity relative to the current on each axis.
+  const flowX=t.honroWaterFlowX??0,relX=p.vx-flowX,dx=1+c*Math.abs(relX)/k*(-Math.expm1(-k*dt));
+  const flow=t.honroWaterFlowY,rel=p.vy-flow,dy=1+c*Math.abs(rel)/k*(-Math.expm1(-k*dt));
+  return{x:p.x+flowX*dt+Math.sign(relX)*Math.log(dx)/c,vx:flowX+relX*dec/dx,
+    y:p.y+flow*dt+Math.sign(rel)*Math.log(dy)/c,vy:flow+rel*dec/dy};
+ }
  const y=advanceLinear(0,p.y,0,p.vy,0,320+3*300,3,dt);
  return{x:p.x+Math.sign(p.vx)*Math.log(den)/c,y:y.y,vx:p.vx*dec/den,vy:y.vy};
 }
@@ -42,15 +50,15 @@ export function advanceWaterfall(p:Flight,dt:number,t:Terrain,air:(p:Flight,dt:n
  while(left>1e-9){
   const h=Math.min(left,1/240);left-=h;
   if(insideWater(t,q)){
-   waterEntered=true;waterEntryPoint??={x:q.x,y:q.y};const z=wet(q,h);
+   waterEntered=true;waterEntryPoint??={x:q.x,y:q.y};const z=wet(q,h,t);
    if(insideWater(t,z)){q=z;continue;}
    const exit=segmentTerrain(z,q,t,0),part=exit?Math.max(0,Math.min(1,1-exit.t)):1;
-   const at=wet(q,h*part);q=air(at,h*(1-part));
+   const at=wet(q,h*part,t);q=air(at,h*(1-part));
   }else{
    const z=air(q,h),entry=segmentTerrain(q,z,t,0);
    if(!entry){q=z;continue;}
    const part=Math.max(0,Math.min(1,entry.t)),at=air(q,h*part);
-   waterEntered=true;waterEntryPoint??={x:at.x,y:at.y};q=wet(at,h*(1-part));
+   waterEntered=true;waterEntryPoint??={x:at.x,y:at.y};q=wet(at,h*(1-part),t);
   }
  }
  return {...q,waterEntered,waterEntryPoint};

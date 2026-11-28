@@ -1,0 +1,99 @@
+{
+  "mode": "accelerated native simulation",
+  "start": 2,
+  "sourceSha256": "6686d7e8678c66a3a594ff4db6f5c7676bcefba1b91b50d00d5318594609be6f",
+  "rounds": {
+    "2": 14,
+    "3": 5,
+    "4": 9,
+    "5": 8,
+    "6": 12,
+    "7": 10,
+    "8": 8,
+    "9": 10,
+    "10": 14
+  },
+  "ending": {
+    "screen": "title",
+    "seen": true,
+    "cleared": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "stills": [
+      "act1-release",
+      "act1-2",
+      "act1-3"
+    ]
+  },
+  "complete": true,
+  "browserErrors": [],
+  "motionInspector": {
+    "selections": 1064,
+    "minNonBackgroundPixels": 256
+  },
+  "touchEntryFireAndColdResume": {
+    "2": {
+      "entry": 2,
+      "shot": 1,
+      "resume": 2,
+      "pass": true
+    },
+    "3": {
+      "entry": 3,
+      "shot": 1,
+      "resume": 3,
+      "pass": true
+    },
+    "4": {
+      "entry": 4,
+      "shot": 1,
+      "resume": 4,
+      "pass": true
+    },
+    "5": {
+      "entry": 5,
+      "shot": 1,
+      "resume": 5,
+      "pass": true
+    },
+    "6": {
+      "entry": 6,
+      "shot": 1,
+      "resume": 6,
+      "pass": true
+    },
+    "7": {
+      "entry": 7,
+      "shot": 1,
+      "resume": 7,
+      "pass": true
+    },
+    "8": {
+      "entry": 8,
+      "shot": 1,
+      "resume": 8,
+      "pass": true
+    },
+    "9": {
+      "entry": 9,
+      "shot": 1,
+      "resume": 9,
+      "pass": true
+    },
+    "10": {
+      "entry": 10,
+      "shot": 1,
+      "resume": 10,
+      "pass": true
+    }
+  }
+}

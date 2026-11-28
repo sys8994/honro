@@ -4,7 +4,8 @@ import {terrainSpace,center} from './terrain.mjs';
 import {spatialEngine} from './engine.mjs';
 import {groundScene} from './scene.mjs';
 import {riverPath} from './ground.mjs';
-import {animals} from './actors.mjs';
+import {fieldTextures} from './field-textures.mjs';
+import {installRiverStory,restoreRiverSites} from './river-chapters.mjs';
 import {projectBattle,configureAirspace,placeBierEntries} from './campaign-field.mjs';
 import {installChapterMotion} from './chapter-motion.mjs';
 import {bowPlane,actorBody} from './body.mjs';
@@ -14,8 +15,6 @@ const base=new URL('../',import.meta.url);
 const load=async path=>{const r=await fetch(new URL(path,base));if(!r.ok)throw Error(path+' '+r.status);return r.json();};
 const loaded=new Map(),loading=new Map(),bitmaps=new Map();
 let map,space,field,miniGround,viewW,viewH;
-const extraActors=['damheo','hwigyeom','sodan','porter','medium','villager','villager_woman','possessed','mourner','shade','lantern','warden','ferry_warden','pier_warden','empty_bier'];
-const tallIds=new Set(['pine_a','pine_b','shrine','ruin_gate','hut','shed','lookout','guardtree','bell_rack']);
 function bitmap(path,id){
   if(!bitmaps.has(path))bitmaps.set(path,(async()=>{const image=new Image();image.src=new URL(path,base);await image.decode();return fieldPalette(id,image,.88);})().catch(err=>{bitmaps.delete(path);throw err;}));
   return bitmaps.get(path);
@@ -26,15 +25,7 @@ async function loadField(id){
   const promise=(async()=>{
     const folder=id===1?'yeonmok':'act1-'+String(id).padStart(2,'0');
     const [m,f]=await Promise.all([load('data/'+folder+'.json'),load('assets/terrain/'+folder+'/field.json')]);
-    const files=new Map();
-    for(const o of m.objects){
-      if(tallIds.has(o.asset)){for(const part of ['base',o.asset.startsWith('pine')?'crown':'roof'])files.set(o.asset+'-'+part,'props/'+o.asset+'-'+part+'.png');}
-      else if(o.deck)files.set(o.asset+'-near','props/'+o.asset+'-near.png');
-      else files.set(o.asset,'props/'+o.asset+'.png');
-    }
-    for(const name of ['seolo','seolo-front','seolo-states','seolo-bow','seolo-bow-ne','woodcutter',...animals.map(n=>'turns-'+n),...(id===1?[]:extraActors)])files.set(name,'actors/'+name+'.webp');
-    if(id===5)for(const key of ['fall_lip','fall_foam'])files.set(key,'props/'+key+'.png');
-    if(id>1)for(const key of ['binding','litter','funeral_bier','ruin_gate'])files.set(key,'props/'+key+'.png');
+    const files=fieldTextures(m,id);
     const images=new Map(await Promise.all([...files].map(async ([key,path])=>[key,await bitmap('assets/'+path,key)])));
     const terrain=terrainSpace(m),projection=groundProjection(terrain.cell,m.tileWidth,m.tileHeight);
     const item={map:m,space:terrain,field:f,projection,Engine:spatialEngine(G.HONRO_CORE,terrain,projection),Scene:groundScene(G.HonroScene,terrain,images,projection,f)};
@@ -48,8 +39,11 @@ function selectField(id){
   viewW=map.width*map.tileWidth;viewH=map.height*map.tileHeight;
   miniGround=chapter.mini??=minimapGround();
 }
-await loadField(1);selectField(1);
+installRiverStory();
+// World art is mounted by the native entry controller on demand.
 product.controls={x:0,y:0};
+// Save and skill formulas retain their native precision. HUD points use tenths.
+product.movePoints=value=>Math.round(Math.max(0,value)/10);
 product.atExit=(b,u,m)=>Math.hypot(u.x-m.x,center(u).y-m.y)<=120;
 
 const nativeCapacity=G.HonroEncounters.populationCap;
@@ -72,7 +66,7 @@ const inAct=id=>Number.isInteger(id)&&id>=1&&id<=10;
 const journey=G.HonroJourneyContent, nativeNext=journey.next;
 journey.next=profile=>{const q=nativeNext(profile);return q&&inAct(q.stageId)?q:null;};
 G.HonroCampaignLoader={...loader,destination:profile=>Math.min(10,loader.destination(profile)),has:id=>inAct(id)&&loaded.has(id)&&loader.has(id),
-  prewarmNext(id){if(id<10)loader.ensureStage(id+1).catch(()=>{});},
+  prewarmNext(id){if(id<10)loader.prewarmNext(id);},
   async ensureStage(id){if(!inAct(id))throw Error('탑뷰 1막의 마지막 장은 소단 — 놓지 못한 밤입니다.');await Promise.all([loadField(id),loader.ensureStage(id)]);}
 };
 installChapterMotion(product);
@@ -82,11 +76,12 @@ function prepare(b) {
     configureAirspace(b,space);
     if(b.tvTerrainRevision!==map.meta.revision){
       placeBierEntries(b,space);
+      if([2,5].includes(b.honroStage))restoreRiverSites(b,space);
       for(const u of b.units){
-        if(u.dead)continue;delete u.tvPath;
+        if(u.dead||b.honroStage===5&&u.id==='cliff-cleat')continue;delete u.tvPath;
         const flight=!!G.HonroWorld.archetypes[u.honroVariant||u.honroType]?.flying;
         if(space.legal(center(u),u.r,flight))continue;
-        const p=space.free(center(u),u.r,flight);if(!p)throw Error('이전 지도의 안전한 발점을 찾지 못했습니다.');
+        const p=space.free(center(u),u.r,flight)||space.landing(center(u),u.r,flight);if(!p)throw Error('이전 지도의 안전한 발점을 찾지 못했습니다.');
         u.x=p.x;u.y=p.y+u.h*.5;
       }
       b.tvTerrainRevision=map.meta.revision;b.sceneVersion++;
@@ -98,7 +93,6 @@ function prepare(b) {
   b.honroTopview=1;b.tvTerrainRevision=map.meta.revision;
   b.tvPopulation=b.units.filter(u=>u.side===1).length+b.honroEvents.filter(ev=>ev.once&&ev.action?.type==='spawn').reduce((n,ev)=>n+ev.action.n,0);
   b.width=space.width;b.height=space.height;b.vertical=false;
-  b.honroPlayBounds={x:0,y:0,w:b.width,h:b.height};b.honroTerrainBounds={...b.honroPlayBounds};
   for(const key of ['terrain','waters','drafts','fields','decor','honroElements','honroWorldTerrain','honroLandmarks','honroSurfaceZones','routePoints'])b[key]=[];
   b.wind=0;const cross=space.point('crosswind');
   b.physics=G.HONRO_CORE.makePhysics({gravity:{x:0,y:0},regions:[{id:'개울 횡풍',x:cross.x-330,y:cross.y-280,w:660,h:560,gravity:{x:-65,y:115},projectileOnly:true}]});
@@ -183,8 +177,11 @@ G.HonroUnitInfo.tick=function(app){
   panel.style.left=Math.max(12,Math.min(innerWidth-r.width-12,x+offset+r.width>innerWidth-12?x-offset-r.width:x+offset))+'px';
   panel.style.top=Math.max(roof,Math.min(floor-r.height,y))+'px';
 };
+product.helpControls=`<section><h3>이동과 조준</h3><p>터치에서는 왼쪽 원형 패드로 걷습니다. 이동 잠금을 켜고 패드를 밀면 제자리에서 조준합니다. 전장의 적을 누르면 정보가 열리고, 행동할 수 있는 동행을 누르면 교대합니다.</p><p>컴퓨터에서는 방향키나 WASD로 걷고, 지면을 우클릭하면 그곳까지 이동합니다. Shift를 누른 채 방향키로 조금씩 조준하거나 지점을 클릭해 바로 겨누세요.</p></section>
+<section><h3>사격과 엄호</h3><p>발사 버튼이나 Space를 누른 채 힘을 모았다가 놓으세요. 다리와 물길 건너편도 겨눌 수 있습니다. 바위나 동행이 먼저 맞는지 예상 궤적을 확인하세요. F는 수비, 1–4는 기예 선택, E는 가까운 목표와 상호작용입니다.</p></section>
+<section><h3>화면 둘러보기</h3><p>전장이나 미니맵을 끌어 둘러보고, 휠 또는 두 손가락으로 확대합니다. 동행 초상을 누르면 그 동행으로 시야를 되돌립니다.</p></section>`;
 product.configure=function(App) {
-  const P=App.prototype,mount=P.mount,launch=P.launch,cancel=P.cancelInput,charge=P.beginCharge,help=P.battleHelp,rest=P.showRest,title=P.showTitle;
+  const P=App.prototype,mount=P.mount,launch=P.launch,cancel=P.cancelInput,charge=P.beginCharge,rest=P.showRest,title=P.showTitle;
   P.showTitle=function(...args){
     const p=this.profile,j=p.honroJourney;
     if(j&&!j.topviewAct1Campaign&&!this.debugMode&&!this.profileStore.locked){
@@ -204,7 +201,12 @@ product.configure=function(App) {
   };
   P.cancelInput=function(){product.resetFieldInput?.();return cancel.call(this);};
   P.beginCharge=function(){const ok=charge.call(this);if(ok&&this.engine?.active)delete this.engine.active.tvPath;return ok;};
-  P.mount=function(b,opts){selectField(b.honroStage);prepare(b);const result=mount.call(this,b,opts);bindField(this);return result;};
+  P.mount=function(b,opts){
+    selectField(b.honroStage);prepare(b);
+    const bounds={left:0,top:0,right:space.width,bottom:space.height};
+    b.honroPlayBounds=bounds;b.honroTerrainBounds={...bounds};b.honroCamera={...b.honroCamera,focusBounds:{...bounds}};
+    const result=mount.call(this,b,opts);bindField(this);return result;
+  };
   P.launch=function(id=1,training=false,skill=null){
     if(!inAct(id)||training){this.notify('탑뷰 1막은 소단의 동쪽 외문까지 이어집니다.');return;}
     if(G.HonroCampaignEntry.defer(this,id,()=>this.launch(id,false,skill)))return;
@@ -212,7 +214,6 @@ product.configure=function(App) {
   };
   P.startTraining=function(){this.notify('탑뷰에서는 1막의 열 장을 진행할 수 있습니다.');};
   P.displayAngle=function(u){const a=u.angle*Math.PI/180,v=product.projection.forward(Math.cos(a),-Math.sin(a));return (Math.atan2(v.x,-v.y)*180/Math.PI+360)%360;};
-  P.battleHelp=function(){if(this.stageId>1)return help.call(this);this.open('<h2>연목 고갯길</h2><p>개울을 건너 나무꾼을 만나고 북동쪽 고개 끝에 닿으세요. 전장에서 마우스 왼쪽 버튼을 누르고 끌거나 미니맵을 끌면 전장을 둘러볼 수 있습니다. 적에게 마우스를 올리면 윤곽이 보이고 클릭하면 정보를 엽니다. 동행을 클릭하면 선택합니다.</p><p>원하는 지면을 마우스 오른쪽 버튼으로 클릭하면 그곳까지 걷습니다. 터치 화면에서는 지면을 짧게 누르세요. 방향키·WASD와 터치 스틱으로도 이동합니다. Shift를 누른 채 방향키를 누르면 제자리에서 천천히 돌아섭니다. Shift+클릭은 그 지점을 즉시 겨눕니다. 터치에서는 발사 옆 이동 잠금 버튼을 쓰세요. 활을 당기는 중에도 스틱으로 조준할 수 있습니다. 발사를 길게 눌렀다 놓으세요.</p><p>화살은 개울을 건너고 바위에 막힙니다. 예상 궤적은 북쪽 다리의 횡풍을 반영합니다. 방어하면 턴을 넘기며 기력을 회복합니다.</p><button data-action="close">전장으로</button>','battle-help');};
 
 }
 function bindField(app){
@@ -225,7 +226,7 @@ function bindField(app){
   scene.uiBlocked=()=>app.screen!=='battle'||app.done||app.dialogue||app.modal.classList.contains('open');
   function seekMini(ev){
     const r=mini.getBoundingClientRect(),limit=n=>Math.max(0,Math.min(1,n));
-    scene.centerAt(limit((ev.clientX-r.left)/r.width)*space.width,limit((ev.clientY-r.top)/r.height)*space.height);
+    scene.centerAt(limit((ev.clientX-r.left)/r.width)*space.width,limit((ev.clientY-r.top)/r.height)*space.height,true);
   }
   for(const type of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture']){
     miniDock.addEventListener(type,ev=>{
@@ -235,7 +236,7 @@ function bindField(app){
       if(ev.pointerId!==miniPointer)return;
       ev.preventDefault();ev.stopImmediatePropagation();
       if(type!=='pointercancel'&&type!=='lostpointercapture'&&!scene.uiBlocked())seekMini(ev);
-      if(type!=='pointerdown'&&type!=='pointermove')miniPointer=null;
+      if(type!=='pointerdown'&&type!=='pointermove'){miniPointer=null;G.HonroAttackCamera.endGesture(scene);}
     },{capture:true,passive:false});
   }
   const battle=app.engine.b,lock=document.createElement('button');
@@ -254,16 +255,16 @@ function bindField(app){
   showLock();product.showLock=showLock;lock.onclick=toggle;
   const xy=ev=>{const r=canvas.getBoundingClientRect();return{x:ev.clientX-r.left,y:ev.clientY-r.top};};
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-  function tap(point,shift,select){
+  function tap(point,shift,select,touch){
     if(scene.uiBlocked())return;const e=app.engine,u=e.active,z=scene.world(point.x,point.y);
-    if(app.canInput()&&(battle.tvMoveLocked||control.shift||shift||app.charging)){
+    if(!touch&&app.canInput()&&(battle.tvMoveLocked||control.shift||shift||app.charging)){
       const raised=scene.world(point.x,point.y+bowPlane*scene.zoomLevel),a=e.damageAim(u);
       const targets=e.b.units.filter(v=>v.side===1&&!v.dead).map(v=>e.damageAim(v));
       const target=targets.filter(t=>((raised.x-t.x)/t.rx)**2+((raised.y-t.y)/t.ry)**2<=1).sort((v,w)=>dist(v,raised)-dist(w,raised))[0]||raised;
       delete u.tvPath;e.face(u,target.x-a.x,target.y-a.y);app.dirty=true;return;
     }
     if(select){
-      const hit=scene.pickScreenUnit(point);
+      const hit=scene.pickScreenUnit(point,touch?7:2);
       if(hit){
         if(hit.side===0&&!hit.summoned)app.selectHero(hit.id);
         G.HonroUnitInfo.show(app,hit);return;
@@ -271,7 +272,7 @@ function bindField(app){
       G.HonroUnitInfo.close(app);return;
     }
     if(!app.canInput())return;
-    const path=space.route(center(u),z,u.r);if(path.length){u.tvPath=path;app.dirty=true;}else app.notify('발을 디딜 길이 없습니다.');
+    const path=space.route(center(u),z,u.r);if(path.length){G.HonroAttackCamera.resume(scene);u.tvPath=path;app.dirty=true;}else app.notify('발을 디딜 길이 없습니다.');
   }
   // Replace gestures on the field alone. Native HUD charge/release, defend and
   // modal controls keep their original handlers.
@@ -294,20 +295,20 @@ function bindField(app){
     if(scene.uiBlocked()){dragged=true;return;}
     if(initialPinch){
       if(pointers.size===2){const [a,b]=[...pointers.values()];
-        scene.zoom(initialPinch.zoom*dist(a,b)/(Math.max(1,initialPinch.dist)*scene.zoomLevel),(a.x+b.x)/2,(a.y+b.y)/2);}
+        scene.zoom(initialPinch.zoom*dist(a,b)/(Math.max(1,initialPinch.dist)*scene.zoomLevel),(a.x+b.x)/2,(a.y+b.y)/2,true);}
       return;
     }
     if(!start)return;
     const origin=dragged?prev:start;
     if(dist(start,p)>(ev.pointerType==='mouse'?5:8))dragged=true;
-    if(dragged&&prev.button===0)scene.pan((origin.x-p.x)/scene.zoomLevel,(origin.y-p.y)/scene.zoomLevel);
+    if(dragged&&prev.button===0)scene.pan((origin.x-p.x)/scene.zoomLevel,(origin.y-p.y)/scene.zoomLevel,true);
   });
   function release(ev){
     const down=pointers.get(ev.pointerId);if(!down)return;
     pointers.delete(ev.pointerId);
     if(ev.type==='pointerup'&&ev.button===down.button&&!dragged&&!initialPinch)
-      tap(xy(ev),ev.shiftKey,ev.pointerType==='mouse'&&down.button===0);
-    if(!pointers.size){start=null;initialPinch=null;dragged=false;}
+      tap(xy(ev),ev.shiftKey,down.button===0,ev.pointerType!=='mouse');
+    if(!pointers.size){G.HonroAttackCamera.endGesture(scene);start=null;initialPinch=null;dragged=false;}
     else dragged=true;
   }
   handle('pointerup',release);handle('pointercancel',release);

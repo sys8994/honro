@@ -64,15 +64,12 @@ test('painted chests and flying bodies intercept shots independently of foot con
   }
 });
 
-test('only northeast draw and release use the corrected left bow hand', () => {
-  for(const [row,dir] of directions.entries())for(const pose of ['prepare','attack']){
-    const f=spriteFrame('seolo',pose,row,0);
-    assert.equal(f.flip,false);
-    if(dir==='NE'){
-      assert.equal(f.image,'seolo-bow-ne');assert.equal(f.col,pose==='attack'?1:0);assert.equal(f.row,0);
-    }else {
-      assert.equal(f.image,'seolo-bow');assert.equal(f.col,row%4);
-      assert.equal(f.row,Math.floor(row/4)+(pose==='attack'?2:0));
+test('all party directions have separately painted cells and never mirror the bow', () => {
+  for(const kind of ['seolo','damheo','hwigyeom','sodan'])for(const [col] of directions.entries()){
+    for(const [pose,row] of [['idle',0],['prepare',3],['attack',4],['hurt',5],['dead',6]]){
+      const f=spriteFrame(kind,pose,col,0);
+      assert.equal(f.image,'party-'+kind);assert.equal(f.col,col);assert.equal(f.row,row);assert.equal(f.flip,false);
     }
+    assert.notEqual(spriteFrame(kind,'walk',col,0).row,spriteFrame(kind,'walk',col,76).row);
   }
 });

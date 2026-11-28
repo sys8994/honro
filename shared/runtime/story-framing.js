@@ -86,6 +86,7 @@ function bounds(app,target){const b=app.engine.b;
  if(target.terrainGroup==='bell'){const ids=b.honroMap?.design?.bell?.bodyIds||['sb-bell-crown','sb-bell-west-wall','sb-bell-east-wall','sb-bell-east-lip','sb-bell-east-yoke'],parts=(b.honroWorldTerrain||b.terrain).filter(t=>ids.includes(t.id)&&!t.broken);if(!parts.length)return null;const x=Math.min(...parts.map(t=>t.x)),y=Math.min(...parts.map(t=>t.y)),right=Math.max(...parts.map(t=>t.x+t.w)),bottom=Math.max(...parts.map(t=>t.y+t.h));return{x,y,w:right-x,h:bottom-y};}
  if(target.cart){const p=G.HonroAct1StoryArt?.witnessCart(b);return p?{x:p.x-p.w/2,y:p.y-p.h,w:p.w,h:p.h}:null;}
  let u;if(target.speaker)u=actor(b,speakerId(app,target.speaker));else if(target.actor)u=actor(b,target.actor);
+ if(u&&alive(u)&&app.scene?.storyActorBounds)return app.scene.storyActorBounds(u);
  if(u&&alive(u))return{x:u.x-Math.max(u.r,22),y:u.y-(G.HonroPartyPresentationHeight?.(u)||u.h)-18,w:Math.max(u.r*2,44),h:(G.HonroPartyPresentationHeight?.(u)||u.h)+28};
  let p;if(target.objective){const s=G.HonroObjectives.state(b,app.stage);p=target.objective==='current'?s.targets[0]:G.HonroObjectives.focus(app,target.objective);if(p?.unitId||p?.target)u=actor(b,p.unitId||p.target);if(p?.box){const t=p.box;return{x:t.x,y:t.y,w:t.w,h:t.h};}if(u&&alive(u))return bounds(app,{actor:u.id});}
  else if(target.anchor)p=b.honroMapAnchors?.[target.anchor];
@@ -108,7 +109,12 @@ function targetFrame(scene,e){const f=scene.storyFrame;if(!f)return;const {app,c
  if(!valid.length){const goal=G.HonroObjectives.state(e.b,app.stage).targets[0],u=e.active;fallback=goal?'current-objective':'active-actor';valid=[goal?bounds(app,{objective:'current'}):u?bounds(app,{actor:u.id}):null].filter(Boolean);}
  if(!valid.length)return;
  const pad=camera.padding??45,x=Math.min(...valid.map(p=>p.x))-pad,y=Math.min(...valid.map(p=>p.y))-pad,right=Math.max(...valid.map(p=>p.x+p.w))+pad,bottom=Math.max(...valid.map(p=>p.y+p.h))+pad,rect=f.rect;
- const scale=Math.max(.025,Math.min(camera.maxScale||1,scaleLimits[camera.intent]||.8,rect.w/Math.max(camera.reinforcement?1200:1,right-x),rect.h/Math.max(1,bottom-y)));
+ const maxScale=Math.min(camera.maxScale||1,scaleLimits[camera.intent]||.8);
+ if(scene.frameStorySubjects){
+  const projected=scene.frameStorySubjects({x,y,right,bottom},rect,camera.reinforcement,maxScale);
+  return{id:camera.id,intent:camera.intent,targets:camera.targets,missing,fallback,boxes:valid,rect,...projected};
+ }
+ const scale=Math.max(.025,Math.min(maxScale,rect.w/Math.max(camera.reinforcement?1200:1,right-x),rect.h/Math.max(1,bottom-y)));
  let cx=(x+right)/2-(rect.x+rect.w/2-w/2)/scale,cy=(y+bottom)/2-(rect.y+rect.h/2-h/2)/scale;
  const focus=G.HonroBounds.focus(e.b),rangeX=[Math.max(focus.left,right-(rect.x+rect.w-w/2)/scale),Math.min(focus.right,x-(rect.x-w/2)/scale)],rangeY=[Math.max(focus.top,bottom-(rect.y+rect.h-h/2)/scale),Math.min(focus.bottom,y-(rect.y-h/2)/scale)];
  const boundary={overscanX:rangeX[0]>rangeX[1],overscanY:rangeY[0]>rangeY[1]};

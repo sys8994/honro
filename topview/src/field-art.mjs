@@ -1,4 +1,4 @@
-import {paintSprite,angleRow,poseOf,spriteFrame} from './actors.mjs';
+import {paintSprite,angleRow,poseOf,partyKinds} from './actors.mjs';
 import {actorBody} from './body.mjs';
 import {drawScenery} from './canopy.mjs';
 import {riverPath} from './ground.mjs';
@@ -13,8 +13,8 @@ function silhouette(ctx,image,color){
   ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);ctx.drawImage(image,0,0,ctx.canvas.width,ctx.canvas.height);
   ctx.globalCompositeOperation='source-in';ctx.fillStyle=color;ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height);ctx.globalCompositeOperation='source-over';
 }
-export function fieldActors(images,projection){
-  const expanded=images.has('empty_bier'),span=expanded?168:100,pad=expanded?115:88,sample=160/span;
+export function fieldActors(images,projection,expanded=false){
+  const span=expanded?168:120,pad=expanded?115:96,sample=160/span;
   const stamp=(ctx,canvas,x,y)=>ctx.drawImage(canvas,x-span/2,y-pad,span,span);
   const actors=new Map(),clip=surface(),flash=surface();
   const contact=surface(96,36),g=contact.getContext('2d');g.scale(48,18);
@@ -29,7 +29,9 @@ export function fieldActors(images,projection){
     }
     const b=actorBody(u),heading=u.tvHeading||{x:1,y:0},v=projection.forward(heading.x,heading.y);
     const row=angleRow(v.x,v.y),pose=poseOf(u,charging,active),stride=u.tvStride||0;
-    const animation=pose==='idle'?Math.floor((time+item.phase)*14):pose==='walk'&&b.kind!=='woodcutter'?(Math.floor(stride/42)%8):0;
+    const stepLength=partyKinds.includes(b.kind)?75:b.kind.startsWith('support-')?70:42;
+    const animation=pose==='idle'?Math.floor((time+item.phase)*14):
+      pose==='walk'?Math.floor(stride/stepLength)%8:0;
     const key=[row,pose,animation,b.kind].join('|');
     if(item.key!==key){
       item.key=key;const c=item.art.getContext('2d');c.clearRect(0,0,item.art.width,item.art.height);c.save();c.scale(bodySample,bodySample);
@@ -99,7 +101,7 @@ export function fieldActors(images,projection){
     }
     stamp(c,item.hidden,at.x,at.y);
   }
-  return {frame,shadow,actor,outline,hit};
+  return {frame,shadow,actor,outline,hit,span,pad};
 }
 export function fieldBreeze(map){
   const shore=riverPath(map.river),grass=[],ctx=surface(1,1).getContext('2d');
@@ -127,36 +129,42 @@ export function drawWoodArrow(c,position,velocity){
   c.drawImage(arrow,-19,-2.15,19,4.3);c.restore();
 }
 
-// The two rim pairs come from the same open/closed water volume that bends arrows.
-// Quiet gaps between the ribbons show the underlying current and its true width.
-export function drawWaterfall(c,vertices,closedRim,images,time){
-  const [left,bend,base,right,bendR,end]=vertices;
-  const blend=(p,q,t)=>({x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t});
-  const crest=blend(left,end,.5),pool=blend(base,right,.5),width=Math.hypot(end.x-left.x,end.y-left.y);
-  const lip=images.get('fall_lip'),foam=images.get('fall_foam');
-  // This rock is part of the east bank. Deflecting the water leaves it in place.
-  const rock=blend(closedRim[0],closedRim[5],.5),lipWidth=width*4.5,lipHeight=lipWidth*lip.height/lip.width*.8;
-  c.save();
-  c.drawImage(lip,rock.x-lipWidth*.34,rock.y-lipHeight*.70,lipWidth,lipHeight);
-  c.globalAlpha=.33;c.drawImage(foam,crest.x-width*.65,crest.y-width*.13,width*1.36,width*.26);c.globalAlpha=1;
-  const river=new Path2D();
-  vertices.forEach((p,i)=>i?river.lineTo(p.x,p.y):river.moveTo(p.x,p.y));river.closePath();
-  c.save();c.clip(river);c.lineCap='round';
-  for(let i=0;i<14;i++){
-    const offset=(i+.32+.25*Math.sin(i*5.17))/14;
-    const a=blend(left,end,offset),m=blend(bend,bendR,offset),f=blend(base,right,offset);
-    const stream=new Path2D();
-    stream.moveTo(a.x,a.y+1.5*Math.cos(i));
-    stream.bezierCurveTo(a.x+3*Math.sin(i),a.y+(m.y-a.y)*.58,m.x-1.8*Math.sin(i),m.y-5,m.x,m.y);
-    stream.quadraticCurveTo(m.x+(f.x-m.x)*.6+3*Math.sin(i*.9),m.y+(f.y-m.y)*.63,f.x,f.y);
-    const light=c.createLinearGradient(a.x,a.y,f.x,f.y);
-    light.addColorStop(0,'#ecf0db46');light.addColorStop(.10,'#e1e4cf60');light.addColorStop(.5,'#94bdba35');light.addColorStop(1,'#d9e3d64b');
-    c.strokeStyle=light;c.lineWidth=1.7+(i*7%4)*.62;c.stroke(stream);
-    c.strokeStyle='#c7dbd75c';c.lineWidth=.6;
-    c.setLineDash([3+i*11%23,17+i*7%28]);c.lineDashOffset=-time*(29+i%4*6)-i*i*1.8;c.stroke(stream);c.setLineDash([]);
+// One cliff plate from crest to plunge pool. The middle sheet separates from
+// its centre; the two permanent outer streams keep flowing while Damheo holds.
+export function drawWaterfall(c,at,images,time,opening,curtain=false){
+  const cliff=images.get('fall_gate'),veil=images.get('fall_veil');
+  // The rock plate was painted on the same descending NW–SE ridge. Register
+  // its cave floor at the logical target; screen-vertical columns stay vertical.
+  const span=390,scaleY=1.64,registration={x:.475*span,y:.625*span};
+  c.save();c.translate(at.x,at.y);
+  if(!curtain){
+    c.transform(1,.12,0,scaleY,0,0);
+    c.drawImage(cliff,-registration.x,-registration.y,span,span);c.restore();return;
   }
-  c.restore();
-  const swell=1+.025*Math.sin(time*2.8),fw=width*2.4*swell,fh=fw*.32;
-  c.globalAlpha=.76;c.drawImage(foam,pool.x-fw*.5,pool.y-fh*.55,fw,fh);
+  // Each horizontal unit along the crest descends one screen unit. Height is
+  // independent of that ground axis, so falling water never leans sideways.
+  if(opening>.997){c.restore();return;} // Both permanent side cataracts are part of the cliff.
+  const half=span*.21,fallHeight=span*.686,crest=-span*.436;
+  c.transform(1,1,0,1,0,0);
+  for(const side of [-1,1]){
+    const remaining=half*(1-.90*opening),x=side<0?-half:half-remaining;
+    const viewX=side<0?0:veil.width*.5;
+    // Strands end on an uneven plunge line in the pool. Their horizontal
+    // separation follows the ground ridge; the falling streaks remain upright.
+    const columns=10,sw=veil.width*.5/columns,dw=remaining/columns;
+    for(let j=0;j<columns;j++){
+      const u=(j+.5)/columns,q=(side<0?u-1:u),sx=viewX+j*sw;
+      const height=fallHeight+Math.sin(6.7*q)*3+Math.sin(12.6*q)*1.8;
+      const y=crest+Math.sin(8.4*q)*1.4+Math.sin(time*2+5*q)*.7;
+      const edge=side<0?u:1-u;
+      c.globalAlpha=(.76+.14*edge)*(1-opening*.98);
+      c.drawImage(veil,sx,0,sw+.6,veil.height,x+j*dw,y,dw+.4,height);
+    }
+    const splashX=x+remaining*.5,splashY=crest+fallHeight;
+    c.save();c.translate(splashX,splashY);c.scale(remaining*.69,8.8);
+    const spray=c.createRadialGradient(0,0,0,0,0,1);
+    spray.addColorStop(0,'#bcd2cdbc');spray.addColorStop(.46,'#adc9c58e');spray.addColorStop(1,'#a7c5be00');
+    c.globalAlpha=(1-opening)*(.75+Math.sin(time*3+side)*.08);c.fillStyle=spray;c.fillRect(-1,-1,2,2);c.restore();
+  }
   c.restore();
 }

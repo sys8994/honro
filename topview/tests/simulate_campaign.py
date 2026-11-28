@@ -110,6 +110,9 @@ def run(args):
                 if row['phase'] in ('won','lost'):
                     record['outcome']=row
                     persist()
+                    if row['phase']=='won' and args.stop_after==row['st']:
+                        report['complete']=True
+                        break
                 if row['done'] and row['phase']=='lost':
                     raise AssertionError(row['reason'])
                 if time.monotonic()-last_progress>55 or row['round']>args.max_rounds:
@@ -137,5 +140,6 @@ if __name__=='__main__':
     cli.add_argument('--checkpoint',required=True,type=Path)
     cli.add_argument('--out',required=True,type=Path)
     cli.add_argument('--clear-courtyard', action='store_true', help='At the bier, clear its announced road before striking the boss.')
+    cli.add_argument('--stop-after',type=int,help='End this isolated replay on the actual victory of this chapter.')
     cli.add_argument('--max-rounds',default=70,type=int)
     raise SystemExit(0 if run(cli.parse_args()) else 1)

@@ -1,3 +1,4 @@
+import {followField} from './field-camera.mjs';
 import {center} from './terrain.mjs';
 import {fieldLandscape} from './landscape.mjs';
 import {sceneryParts,drawScenery} from './canopy.mjs';
@@ -11,7 +12,7 @@ export function groundScene(Base, space, images, projection, field) {
   const scenery=props.map(o=>{const at=projection.forward(o.x,o.y);return {o,at,parts:sceneryParts(o,at,images).filter(p=>!o.deck||p.part!=='base')};});
   const breeze=fieldBreeze(map), worldScale=projection.forward(1,1);
   return class TopviewScene extends Base {
-    constructor(canvas){super(canvas);this.landscape=fieldLandscape(canvas,map,field);this.zoomLevel=defaultZoom;this.panOffset={x:0,y:0};this.fieldFocus={x:field.width/2,y:field.height/2};this.departures=new Map();this.actorArt=fieldActors(images,projection);this.reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');}
+    constructor(canvas){super(canvas);this.landscape=fieldLandscape(canvas,map,field);this.zoomLevel=defaultZoom;this.departures=new Map();this.actorArt=fieldActors(images,projection,!!map.meta.stage);this.reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');}
     event(ev){
       if(ev.type!=='fx'||ev.damage>0&&ev.targetId)return super.event(ev);
       const p=projection.forward(ev.x,ev.y),end=Number.isFinite(ev.x2)?projection.forward(ev.x2,ev.y2):null;
@@ -36,24 +37,41 @@ export function groundScene(Base, space, images, projection, field) {
       const b=actorBody(u),foot=center(u),p=this.screenPoint(foot.x,foot.y);
       return {x:p.x,y:p.y-(b.size+b.lift+4)*this.zoomLevel};
     }
-    placeCamera(x,y,zoom=this.zoomLevel,rememberPan=true){
-      const {w,h}=this.viewport??this.size(),v=cameraView(field.width,field.height,w,h,zoom,x,y);
-      this.cx=v.x;this.cy=v.y;this.scale=this.zoomLevel=v.zoom;if(rememberPan)this.panOffset={x:v.x-this.fieldFocus.x,y:v.y-this.fieldFocus.y};
+    initializeFieldCamera(u){
+      const p=u?projection.forward(u.x,center(u).y):{x:field.width/2,y:field.height/2};
+      this.placeCamera(p.x,p.y-(u?actorBody(u).size*.51:0),defaultZoom);
     }
-    pan(x,y){this.placeCamera(this.cx+x,this.cy+y);}
-    centerAt(x,y){const p=projection.forward(x,y);this.placeCamera(p.x,p.y);}
-    zoom(f,x,y){const before=this.world(x,y);this.placeCamera(this.cx,this.cy,this.zoomLevel*f);
-      const after=this.world(x,y),d=projection.forward(before.x-after.x,before.y-after.y);this.pan(d.x,d.y);}
-    storyFocusPoint(x,y){this.tvStory={x,y};}
-    storyFocus(id){const u=this.lastEngine?.unit(id);if(u)this.tvStory=center(u);}
-    storyRelease(){this.tvStory=null;}
-    focusUnit(id,duration,speaker){if(speaker)this.storyFocus(id);}
-    render(e,dt,selected,power,charging){
+    storyActorBounds(u){
+      const {size,lift}=actorBody(u),p=center(u);
+      const half=size*.42/worldScale.x,above=(size+lift+9)/worldScale.y;
+      return {x:p.x-half,y:p.y-above,w:half*2,h:above+3/worldScale.y};
+    }
+    frameStorySubjects(box,rect,reinforcement,maxScale){
+      const {w,h}=this.viewport??this.size();
+      const a=projection.forward(box.x,box.y),b=projection.forward(box.right,box.bottom);
+      const width=Math.max(b.x-a.x,reinforcement?1200*worldScale.x:1);
+      const zoom=Math.min(maxScale/worldScale.x,rect.w/width,rect.h/Math.max(1,b.y-a.y));
+      const k=Math.max(zoom,w/field.width,h/field.height);
+      const cx=(a.x+b.x)/2-(rect.x+rect.w/2-w/2)/k,cy=(a.y+b.y)/2-(rect.y+rect.h/2-h/2)/k;
+      const v=cameraView(field.width,field.height,w,h,k,cx,cy,0);
+      return {camera:{...projection.inverse(v.x,v.y),scale:v.zoom*worldScale.x},
+        boundary:{overscanX:v.x!==cx,overscanY:v.y!==cy}};
+    }
+    placeCamera(x,y,zoom=this.zoomLevel){
+      const {w,h}=this.viewport??this.size();
+      const cinema=this.storyFrame||this.storyTween?.released;
+      const v=cameraView(field.width,field.height,w,h,zoom,x,y,cinema?0:undefined);
+      this.cx=v.x;this.cy=v.y;this.zoomLevel=v.zoom;
+      const world=projection.inverse(v.x,v.y);this.x=world.x;this.y=world.y;this.scale=v.zoom*worldScale.x;
+    }
+    pan(x,y,gesture=false){globalThis.HonroReinforcementCamera.cancel(this,gesture);this.placeCamera(this.cx+x,this.cy+y);}
+    centerAt(x,y,gesture=false){globalThis.HonroReinforcementCamera.cancel(this,gesture);const p=projection.forward(x,y);this.placeCamera(p.x,p.y);}
+    zoom(f,x,y,gesture=false){const before=this.world(x,y);this.placeCamera(this.cx,this.cy,this.zoomLevel*f);
+      const after=this.world(x,y),d=projection.forward(before.x-after.x,before.y-after.y);this.pan(d.x,d.y,gesture);}
+    render(e,dt,selected,power,charging,effectDt=dt,paused=false){
       this.lastEngine=e;const c=this.ctx,b=e.b,{w,h,d:dpr}=this.viewport=this.size(b);
-      const hero=(e.active?.side===0&&!e.active.dead?e.active:null)||b.units.find(u=>!u.side&&!u.dead)||b.units[0];
-      const focus=this.storyFrozen&&this.tvStory?this.tvStory:center(hero),p=projection.forward(focus.x,focus.y);
-      this.fieldFocus=p;this.placeCamera(p.x+this.panOffset.x,p.y+this.panOffset.y,this.zoomLevel,false);const k=this.zoomLevel;
-      this.x=focus.x;this.y=focus.y;
+      this.battle=b;this.settleHitFeedback?.(e,paused||this.storyFrozen);
+      followField(this,e,dt,projection,w,h);const k=this.zoomLevel;
       this.landscape.place(this.cx,this.cy,k,w,h);
       c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);
       c.translate(w*.5-this.cx*k,h*.5-this.cy*k);c.scale(k,k);
@@ -96,13 +114,13 @@ export function groundScene(Base, space, images, projection, field) {
           const a=paintPoint(space.point('exit'));ring(a,22,'#d2c090','#998b4724');
           label({x:a.x,y:a.y-12},({2:'나루로 가는 길',6:'북문 쉼터',10:'동쪽 외문'})[b.honroStage],'#dfc996');
         }
-        if(b.honroStage===5){
-          const course=b.tvWaterCourses?.[b.honroState.waterfallSight?'opened':'closed'];
-          if(course){
-            const rim=b.tvWaterCourses.closed,base=paintPoint(course[2]),top=paintPoint(rim[0]);
-            if(base.y>=view.y-60&&top.y<=view.bottom+80&&top.x<view.right+130&&base.x>view.x-180){
-              drawWaterfall(c,course.map(paintPoint),rim.map(paintPoint),images,time);
-            }
+        if(b.honroStage===5&&b.tvWaterCourses?.center){
+          const at=paintPoint(b.tvWaterCourses.center),open=b.honroState.waterfallSight?1:0;
+          this.fallOpening??=open;
+          this.fallOpening=this.reducedMotion.matches?open:this.fallOpening+Math.sign(open-this.fallOpening)*Math.min(Math.abs(open-this.fallOpening),Math.max(0,dt)*3);
+          if(at.x+238>view.x&&at.x-238<view.right&&at.y+275>view.y&&at.y-425<view.bottom){
+            drawWaterfall(c,at,images,time,this.fallOpening);
+            drawables.push({depth:at.y+29,draw:()=>drawWaterfall(c,at,images,time,this.fallOpening,true)});
           }
         }
       }
@@ -146,9 +164,9 @@ export function groundScene(Base, space, images, projection, field) {
       for(const {at,body,u,art,depth} of actors){
         const near=visibleParts.filter(part=>part.depth>depth&&part.x<at.x+body.size*.58&&part.x+part.width>at.x-body.size*.58&&part.y<at.y&&part.y+part.height>at.y-body.size-body.lift);
         this.actorArt.outline(c,art,at,body,near,u.side!==1,time,this.hoverUnitId===u.id||this.inspectUnitId===u.id);
-        if(u.side===0||u.awake||u.hurt>0){
+        if(u.side===0||u.side===2||u.honroAlly||u.awake||u.hurt>0){
           const y=at.y-body.size-body.lift-6;c.fillStyle='#19211de0';c.fillRect(at.x-15,y,30,3);
-          c.fillStyle=u.side===0?'#a5bd85':'#bd806e';c.fillRect(at.x-15,y,30*Math.max(0,u.hp/u.maxHp),3);
+          c.fillStyle=u.side===0?'#a5bd85':u.side===2||u.honroAlly?'#dfb952':'#bd806e';c.fillRect(at.x-15,y,30*Math.max(0,u.hp/u.maxHp),3);
         }
       }
       const u=e.active,sk=globalThis.HONRO_CORE.SKILLS[selected];
