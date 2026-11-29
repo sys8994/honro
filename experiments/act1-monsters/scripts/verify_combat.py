@@ -56,6 +56,38 @@ ATTACK="""()=>{
 }"""
 
 
+def start_recording(page):
+    cdp=page.context.new_cdp_session(page)
+    frames=[]
+
+    def collect(frame):
+        frames.append((frame['metadata']['timestamp'],base64.b64decode(frame['data'])))
+        cdp.send('Page.screencastFrameAck',{'sessionId':frame['sessionId']})
+
+    cdp.on('Page.screencastFrame',collect)
+    cdp.send('Page.startScreencast',{'format':'jpeg','quality':86,'everyNthFrame':1})
+
+    def finish(out):
+        cdp.remove_listener('Page.screencastFrame',collect)
+        cdp.send('Page.stopScreencast')
+        assert len(frames)>=8,f'Only {len(frames)} compositor frames'
+        capture=out.parent/'frames'
+        capture.mkdir(exist_ok=True)
+        sequence=[]
+        for i,(stamp,jpeg) in enumerate(frames):
+            path=capture/f'{i:03}.jpg'
+            path.write_bytes(jpeg)
+            sequence.append(f"file '{path.name}'")
+            if i+1<len(frames):
+                sequence.append(f'duration {max(.04,frames[i+1][0]-stamp):.3f}')
+        sequence.append(f"file '{path.name}'")
+        listing=capture/'sequence.txt'
+        listing.write_text('\n'.join(sequence)+'\n')
+        subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-f','concat','-safe','0','-i',str(listing),
+                        '-vf','pad=ceil(iw/2)*2:ceil(ih/2)*2','-c:v','libx264','-threads','1','-pix_fmt','yuv420p',str(out)],check=True)
+    return finish
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('base')
@@ -72,15 +104,7 @@ def main():
         enter_chapter(page)
         wait_play(page)
         page.wait_for_function("!document.querySelector('#turn-banner:not([hidden])')")
-        cdp=page.context.new_cdp_session(page)
-        frames=[]
-
-        def collect(frame):
-            frames.append((frame['metadata']['timestamp'],base64.b64decode(frame['data'])))
-            cdp.send('Page.screencastFrameAck',{'sessionId':frame['sessionId']})
-
-        cdp.on('Page.screencastFrame',collect)
-        cdp.send('Page.startScreencast',{'format':'jpeg','quality':86,'everyNthFrame':1})
+        finish_recording=start_recording(page)
         page.evaluate(TRACE)
         page.keyboard.down('w')
         page.keyboard.down('d')
@@ -104,23 +128,7 @@ def main():
         page.wait_for_function("!!HonroApp.engine.unit('watch-1-pass-1-1').beastAction?.struck",timeout=7000)
         page.wait_for_timeout(680)
         trace=page.evaluate('finishCombat()')
-        cdp.send('Page.stopScreencast')
-        assert len(frames)>=8,f'Only {len(frames)} compositor frames'
-        capture=args.out/'frames'
-        capture.mkdir(exist_ok=True)
-        sequence=[]
-        for i,(stamp,jpeg) in enumerate(frames):
-            path=capture/f'{i:03}.jpg'
-            path.write_bytes(jpeg)
-            sequence.append(f"file '{path.name}'")
-            if i+1<len(frames):
-                sequence.append(f'duration {max(.04,frames[i+1][0]-stamp):.3f}')
-        sequence.append(f"file '{path.name}'")
-        listing=capture/'sequence.txt'
-        listing.write_text('\n'.join(sequence)+'\n')
-        subprocess.run(['ffmpeg','-hide_banner','-loglevel','error','-y','-f','concat','-safe','0','-i',str(listing),
-                        '-vf','pad=ceil(iw/2)*2:ceil(ih/2)*2','-c:v','libx264','-threads','1','-pix_fmt','yuv420p',
-                        str(args.out/'combat.mp4')],check=True)
+        finish_recording(args.out/'combat.mp4')
         (args.out/'combat.json').write_text(json.dumps(trace,ensure_ascii=False,indent=2)+'\n')
         assert not errors,errors
         print(trace['events'])

@@ -870,37 +870,48 @@ def wandering_ghost():
 
 def ritual_shroud():
     cloth=Skin()
-    dark,fold,edge,rope,inside=map(tone,('5b5148','b7ac9b','e6dac5','987952','27221e'))
+    dark,fold,edge,rope,inside=map(tone,('685849','ad9b81','cebea4','796040','29221d'))
     bones=[('core',(0,.02,.67),(0,-.02,1.22),None),('hood',(0,-.02,1.16),(0,-.21,1.55),'core'),
-           ('hem',(0,.065,.75),(0,.236,.31),'core')]
-    bands=[(.18,.31,.058,.071,'hem'),(.36,.235,.118,.099,'hem'),(.58,.12,.158,.127,'hem'),
-           (.75,.047,.173,.129,{'core':.66,'hem':.34}),(.88,.01,.162,.129,'core'),
-           (1.04,-.036,.183,.154,'core'),(1.17,-.067,.177,.158,'core'),(1.26,-.09,.133,.121,'core')]
+           ('hem',(0,.065,.75),(0,.236,.31),'core'),('rag',(.021,.19,.45),(.07,.35,.18),'hem')]
+    bands=[(.18,.047,.329,.071,.080,'rag'),(.32,.035,.235,.128,.104,'hem'),
+           (.49,-.024,.12,.149,.122,'hem'),(.67,-.027,.074,.161,.128,{'core':.48,'hem':.52}),
+           (.81,-.020,.034,.145,.109,'core'),(.94,.010,-.002,.172,.141,'core'),
+           (1.095,.021,-.047,.171,.156,'core'),(1.22,.014,-.093,.125,.114,'core')]
     rings=[]
-    for z,y,rx,ry,weights in bands:
+    for z,x,y,rx,ry,weights in bands:
         row=[]
         for j in range(18):
-            angle=j*TAU/18
-            panel=.5+.5*math.cos(angle*5+.8*z)
-            wave=1+.10*panel
-            tips=.12*math.sin(angle*2+1)+.05*math.sin(angle*5) if z<.25 else 0
-            pigment=mix(fold,edge,.36+.46*panel) if math.sin(angle)<.50 else mix(dark,fold,.59+.31*panel)
-            row.append(cloth.point((math.cos(angle)*rx*wave,y+math.sin(angle)*ry*wave,z+tips),pigment,weights))
+            angle=j*TAU/18+.29*(z-.68)
+            crease=math.cos(3*angle+3.4*z)+.36*math.sin(5*angle+1.3*z)
+            wave=1+.13*crease
+            ragged=max(0,.52-z)*(.25*math.sin(2*angle+1)-.14*math.sin(5*angle))
+            pigment=mix(dark,edge,clamp(.55+.21*crease-.13*math.sin(angle)))
+            row.append(cloth.point((x+math.cos(angle)*rx*wave,y+math.sin(angle)*ry*wave,z+ragged),pigment,weights))
         rings.append(row)
     for first,last in zip(rings,rings[1:]):
         for j in range(18):
             n=(j+1)%18
             cloth.faces.append((first[j],first[n],last[n],last[j]))
     cloth.faces.append(tuple(rings[-1]))
+    # Broad overlapping linen panels keep a stepped lower edge when the body leans.
+    for seam,fold_mid,torn,tip,width in [
+            ((-.103,.076,.704),(-.158,.106,.524),(-.165,.227,.34),(-.126,.292,.278),.090),
+            ((.083,.048,.666),(.152,.106,.478),(.165,.184,.277),(.184,.239,.218),.075),
+            ((.068,.09,.634),(.021,.209,.450),(-.015,.319,.236),(.015,.383,.168),.076)]:
+        cloth.loft([(seam,width*.66,.026,{'core':.46,'hem':.54},fold),
+                    (fold_mid,width,.037,'hem',mix(fold,dark,.24)),
+                    (torn,width*.64,.023,{'hem':.43,'rag':.57},fold),
+                    (tip,width*.30,.012,'rag',mix(fold,edge,.42))],9)
     # Model a curled, double-walled hood. Its opening faces diagonally down and forward.
     shell=[]
-    for x,y,z,rx,rz,col in [(0,.015,1.34,.105,.12,dark),(.01,-.076,1.395,.141,.192,fold),
-                            (.018,-.203,1.423,.143,.185,edge),(.016,-.287,1.394,.113,.145,edge),
-                            (.016,-.255,1.39,.076,.115,dark),(.006,-.139,1.397,.065,.083,inside)]:
+    for x,y,z,rx,rz,col in [(0,.026,1.282,.117,.143,fold),(.012,-.072,1.393,.131,.212,fold),
+                           (.018,-.204,1.416,.135,.211,fold),(.030,-.288,1.380,.117,.196,edge),
+                           (.024,-.240,1.369,.080,.151,dark),(.003,-.130,1.370,.057,.108,inside)]:
         row=[]
         for j in range(16):
             angle=j*TAU/16
-            row.append(cloth.point((x+rx*math.cos(angle),y-.055*math.sin(angle),z+rz*math.sin(angle)),col,'hood'))
+            turn=.013*math.cos(angle*2+.16)+.008*math.sin(angle*3)
+            row.append(cloth.point((x+rx*math.cos(angle),y-.071*math.sin(angle)+turn,z+rz*math.sin(angle)),col,'hood'))
         shell.append(row)
     cloth.faces.append(tuple(reversed(shell[0])))
     for first,last in zip(shell,shell[1:]):
@@ -908,12 +919,16 @@ def ritual_shroud():
             n=(j+1)%16
             cloth.faces.append((first[j],first[n],last[n],last[j]))
     cloth.faces.append(tuple(shell[-1]))
-    rope_loop(cloth,(0,.023,.807),(.179,.142),24,.023,.027,'core',rope,4)
-    for turn in (-1,1):
-        prop_loft(cloth,[(turn*.16,-.034,.892),(turn*.085,-.124,.838),(-turn*.078,-.139,.731),
-                         (-turn*.158,-.061,.669)],[(.023,.025)]*4,'core',rope,7)
-    prop_loft(cloth,[(.059,-.107,.79),(.022,-.13,.635),(-.026,-.090,.446),(.047,.071,.28)],
-              [(.021,.023),(.022,.019),(.019,.017),(.007,.008)],'hem',rope,8)
+    rope_loop(cloth,(-.013,.041,.825),(.167,.127),24,.043,.024,'core',rope,3,tilt=(.04,-.02))
+    for side,top,low in [(-1,1.023,.676),(1,1.066,.697)]:
+        prop_loft(cloth,[(side*.117,.102,top),(side*.176,-.022,top-.053),(side*.102,-.138,top-.117),
+                         (-side*.025,-.139,.817),(-side*.112,-.097,low+.04),(-side*.159,-.024,low)],
+                  [(.028,.025),(.026,.024),(.032,.027),(.028,.024),(.026,.023),(.023,.021)],'core',rope,8)
+    cloth.loft([((.022,-.137,.797),.044,.031,'core',rope),((.030,-.166,.772),.041,.029,'core',rope),
+                ((.042,-.144,.730),.019,.020,{'core':.82,'hem':.18},rope)],9)
+    for side,tip in [(-1,(-.13,.096,.318)),(1,(.17,.165,.218))]:
+        prop_loft(cloth,[(.034,-.137,.756),(side*.077,-.091,.624),(side*.124,.004,.454),tip],
+                  [(.027,.021),(.024,.017),(.016,.012),(.006,.007)],'hem',rope,7)
 
     def animate(p,action,t):
         prep,attack,react=action_curve(action,t)
@@ -929,6 +944,7 @@ def ritual_shroud():
         p.inherit('hood',Matrix.Rotation(.19*prep-.21*attack-.13*flinch,3,'X'))
         travel=.18 if action=='Walk' else .075
         p.inherit('hem',Matrix.Rotation(travel*math.sin(cycle-.7)+.24*attack,3,'X')@Matrix.Rotation(.11*math.sin(cycle),3,'Z'))
+        p.inherit('rag',Matrix.Rotation(.12*math.sin(cycle-1.6)-.17*attack,3,'X'))
     return cloth,bones,animate
 
 

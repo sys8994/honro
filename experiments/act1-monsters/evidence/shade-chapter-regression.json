@@ -1,0 +1,94 @@
+{
+  "5": {
+    "access": "isolated prerequisite clears",
+    "errors": [],
+    "entry": {
+      "chapter": 5,
+      "revision": 79358629987573,
+      "round": 1,
+      "stage": "폭포 틈의 한 발",
+      "active": "p-archer",
+      "phase": "aim",
+      "roster": 17,
+      "actors": [
+        "p-archer",
+        "p-mage"
+      ],
+      "objective": "담허로 물길진에 접근 · 의식 한 번 시작",
+      "x": 540,
+      "y": 3286,
+      "move": 1100,
+      "shots": 0,
+      "cast": 20
+    },
+    "walked": 55.92,
+    "released": 1,
+    "resume": {
+      "chapter": 5,
+      "revision": 79358629987573,
+      "round": 1,
+      "stage": "폭포 틈의 한 발",
+      "active": "p-mage",
+      "phase": "aim",
+      "roster": 17,
+      "actors": [
+        "p-archer",
+        "p-mage"
+      ],
+      "objective": "담허로 물길진에 접근 · 의식 한 번 시작",
+      "x": 648,
+      "y": 3331,
+      "move": 1120,
+      "shots": 1,
+      "cast": 20
+    },
+    "ok": true
+  },
+  "7": {
+    "access": "isolated prerequisite clears",
+    "errors": [],
+    "entry": {
+      "chapter": 7,
+      "revision": 161712009614941,
+      "round": 1,
+      "stage": "돌당골",
+      "active": "p-archer",
+      "phase": "aim",
+      "roster": 20,
+      "actors": [
+        "p-archer",
+        "p-mage",
+        "p-knight"
+      ],
+      "objective": "들린 주민 구조 · 0/3 · 주변 위협 20명",
+      "x": 540,
+      "y": 4546,
+      "move": 1100,
+      "shots": 0,
+      "cast": 26
+    },
+    "walked": 81.33,
+    "released": 1,
+    "resume": {
+      "chapter": 7,
+      "revision": 161712009614941,
+      "round": 1,
+      "stage": "돌당골",
+      "active": "p-mage",
+      "phase": "aim",
+      "roster": 20,
+      "actors": [
+        "p-archer",
+        "p-mage",
+        "p-knight"
+      ],
+      "objective": "들린 주민 구조 · 0/3 · 주변 위협 20명",
+      "x": 648,
+      "y": 4591,
+      "move": 1120,
+      "shots": 1,
+      "cast": 26
+    },
+    "ok": true
+  }
+}

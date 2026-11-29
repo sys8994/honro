@@ -16,7 +16,7 @@
 | [possessed](model/possessed.blend) | 들린 사람 | 3, 4, 5, 7, 8, 9, 10 | bearing-possessed, 보행·던지기·피격·쓰러짐 | GLB 적용, 흉곽 리그 후보 채택. 먼 줌의 찢긴 옷, 공격 팔의 실루엣 미달. [현장 A/B](evidence/possessed-turns-1.70.jpg) |
 | [mourner](model/mourner.blend) | 들린 상두꾼 | 3, 4, 5, 6, 7, 8, 9, 10 | bearing-mourner, 무게 있는 보행·시전·피격·쓰러짐 | GLB 등록, 미술 교정 중 |
 | [medium](model/medium.blend) | 점복무녀 | 5, 10 | bearing-medium, 굽은 보행·시전·피격·쓰러짐 | GLB 등록, 미술 교정 중 |
-| [shade](model/shade.blend) | 매듭진 수의귀 | 5, 7 | bearing-shade, 떠내려오는 이동·시전·피격·풀림 | GLB 등록, 미술 교정 중 |
+| [shade](model/shade.blend) | 매듭진 수의귀 | 5, 7 | bearing-shade, 떠내려오는 이동·시전·피격·풀림 | GLB 적용, 5장 결박 회귀 통과. 옆면의 밝은 이음선과 먼 줌의 결박 미달. [현장 A/B](evidence/shade-turns-1.70.jpg) |
 | [binding](model/binding.blend) | 바깥 주박, 상여 결박 1, 상여 결박 2, 주박목 | 5, 8, 10 | 지도 목표물, 고정·피격·파괴 | GLB 등록, 미술 교정 중 |
 | [pier_warden](model/pier_warden.blend) | 부러진 교각귀 | 6 | bearing-pier_warden, 두 받침 이동·거치·피격·결속 해제 | GLB 등록, 미술 교정 중 |
 | [lantern](model/lantern.blend) | 도깨비불, 봉인 앞 도깨비불, 봉인길 도깨비불, 시종 꼭두, 혼을 삼킨 등불 | 6, 7, 8, 9, 10 | lantern, 흔들림·점화·피격·떨어짐 | GLB 등록, 미술 교정 중 |

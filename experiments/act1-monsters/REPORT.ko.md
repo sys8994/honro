@@ -51,6 +51,11 @@ A는 3D 후보, B는 비교에 사용한 기존 2D다. 일부 비교 컷은 가�
 - 3장의 멧돼지는 돌진이 피해를 줬을 때도 기존 `recover` 신호만 보냈다. 공격을 실행했음을 같은 이벤트에 담아 3D `Attack`을 먼저 요청한다. 통제된 실전에서 피해 15를 주는 실행과 피해 0인 취소를 재현했다. 실행은 이전에 합성한 `Recover` 대신 `Attack`을 실제로 표시했고 취소는 `Recover`만 표시했다. 최종 패키지의 SwiftShader 재현에서는 돌진 시작 뒤 133ms에 공격 자세가 처음 표시됐다. 실기 지연은 미검증이다. [수정 전](evidence/boar-charge-baseline.json) · [수정 후](evidence/boar-charge-final.json)
 - 들린 사람의 찢긴 옷과 드러난 팔을 먼저 수정했다. 독립 검수에서 옷 외곽은 개선됐으며 옆모습이 발목부터 직선으로 기울고 등은 커튼처럼 보였다. 후속 후보는 흉곽 본을 추가하고 골반을 낮췄다. 어깨가 앞으로 굽고 무릎과 발이 체중을 받아 두 줌의 동·서에서 더 자연스럽다는 독립 재검수로 채택했다. 먼 줌의 남·북에서는 찢긴 틈이 묻힌다. 공격 중간에 앞손이 나오지만 가슴보다 낮고 몸에 붙어 휘청이는 것처럼 보인다. 절대 기준 미달이며 1.19× 공격은 미검증이다. [기본 줌](evidence/possessed-turns-1.70.jpg) · [먼 줌](evidence/possessed-turns-1.19.jpg) · [시간순 포즈](evidence/possessed-motion-samples.jpg) · [흉곽 본 후보 A 재검수](evidence/possessed-rib-recheck.jpg)
 
+### 매듭진 수의귀와 5장 결박
+
+- 허리를 좁히고 끈을 교차시켰다. 독립 비교에서 기본 줌 남향의 결박은 선명해졌고 옆면의 밑단은 여전히 한 장처럼 보였다. 서로 다른 높이의 세 폭을 추가한 재검수에서는 북향의 겹쳐 찢긴 밑단이 개선됐다. 동·서에서는 밝은 평행선이 이음선처럼 보이고, 1.19×의 옷자락과 끈이 겹쳐 묻힌다. 빈 후드는 두 줌에서 보이지만 원화의 깊은 세로 틈은 약하다. 두 검수 모두 절대 기준 미달이다. 독립 검수는 GPT-6.2 Sol의 High 설정으로 진행했다. [기본 줌](evidence/shade-turns-1.70.jpg) · [먼 줌](evidence/shade-turns-1.19.jpg) · [시간순 포즈](evidence/shade-motion-samples.jpg) · [밑단 후보 B 재검수](evidence/shade-hem-recheck.jpg)
+- 5장 실제 엔진의 통제된 전장에서 `HSH02` 경고에 대응한 뒤 결박을 실행했다. 피해 50, 다음 행동 이동량 55%, 3D `Attack` 포즈가 기록됐다. 5·7장 입장·이동·발사·재개와 떠도는 혼의 `HGS01`도 다시 확인했다. 녹화는 Cloud SwiftShader이며 모든 전투 방향과 실기 타이밍은 계속 미검증이다. [실제 전투 영상](evidence/shade-bind.mp4) · [결박 및 포즈](evidence/shade-bind.json) · [5·7장 입력 회귀](evidence/shade-chapter-regression.json)
+
 ## 전투와 성능
 
 1~10장에 실제로 입장해 이동, 발사, 저장 및 재개를 확인했다. 2~10장은 별도 프로필에서 임무 구조를 제어한 회귀 83개를 실행했다. 네이티브 다음 장 전환과 10장 세 장면 엔딩, 타이틀 복귀가 포함된다. 10장에서 엔진의 `spawnSummon`으로 소환 8종의 3D 출력과 외형 키를 확인했다. 1장 전투 기록에는 설오의 A01 발사, 산개의 피해 75, 통제 장면에서 산개 HBM01 발동, 설오의 피해 24가 담겼다. SwiftShader 재현에서는 발사 승인 뒤 789 ms에 설오의 첫 `Release` 포즈, 산개 물기 피해 뒤 184 ms에 산개의 첫 `Attack` 포즈가 기록됐다. 재생 지연과 타격 접점은 배포 전 확인할 항목이다. [1~10장 입력·재개](evidence/chapters.json) · [임무·엔딩](evidence/missions.json) · [전투 영상](evidence/combat.mp4) · [포즈와 전투 로그](evidence/combat.json)
@@ -92,6 +97,7 @@ python experiments/act1-monsters/scripts/verify_patterns.py 'http://127.0.0.1:39
 python experiments/act1-monsters/scripts/verify_patterns.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-boar-charge --chapter 3
 python experiments/act1-monsters/scripts/verify_merge.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-merge
 python experiments/act1-monsters/scripts/verify_ghost.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-ghost
+python experiments/act1-monsters/scripts/verify_ghost.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-shade --bind --video
 node topview/characters/measure-hound-contact.mjs
 node topview/characters/measure-hound-contact.mjs topview/assets/characters3d/boar.glb boar
 python experiments/act1-monsters/scripts/mixed_load.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-gpu --gpu default --headed
