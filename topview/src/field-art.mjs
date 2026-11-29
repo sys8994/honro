@@ -34,17 +34,19 @@ export function fieldActors(images,projection,expanded=false,characters){
     const b=actorBody(u);
     if(entry){
       item.model=true;
-      const stampId=`3d|${characters.atlas.epoch??0}|${entry.kind}|${entry.stamp}`;
+      const scale=u.honroMonsterState?.merge?.length>1?1.4:1;
+      const stampId=`3d|${characters.atlas.epoch??0}|${entry.kind}|${scale}|${entry.stamp}`;
       if(item.key!==stampId){
         const start=performance.now(),c=item.art.getContext('2d');
         c.clearRect(0,0,item.art.width,item.art.height);c.save();c.scale(bodySample,bodySample);
-        characters.paint(c,entry,span/2,pad-b.lift);c.restore();
+        c.translate(span/2,pad-b.lift);c.scale(scale,scale);
+        characters.paint(c,entry,0,0);c.restore();
         updateInk(item,b,stampId);
-        item.key=stampId;characters.artMs+=performance.now()-start;characters.artWrites++;
+        item.key=stampId;item.scale=scale;characters.artMs+=performance.now()-start;characters.artWrites++;
       }
       return item;
     }
-    item.model=false;
+    item.model=false;item.scale=1;
     const heading=u.tvHeading||{x:1,y:0},v=projection.forward(heading.x,heading.y);
     const row=angleRow(v.x,v.y),pose=poseOf(u,charging,active),stride=u.tvStride||0;
     const stepLength=partyKinds.includes(b.kind)?75:b.kind.startsWith('support-')?70:42;

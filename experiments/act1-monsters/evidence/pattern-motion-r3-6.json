@@ -1,0 +1,89 @@
+{
+  "landed": {
+    "before": 365,
+    "allyBefore": null,
+    "resolved": true,
+    "events": [
+      {
+        "phase": "release",
+        "id": "midboss-stage6",
+        "ms": 7.200000002980232
+      }
+    ],
+    "frames": [
+      {
+        "ms": 66.39999999850988,
+        "planned": "Attack",
+        "shown": "Prepare"
+      },
+      {
+        "ms": 148.10000000149012,
+        "planned": "Attack",
+        "shown": "Attack"
+      },
+      {
+        "ms": 467.3999999985099,
+        "planned": "Recover",
+        "shown": "Attack"
+      },
+      {
+        "ms": 568.3000000044703,
+        "planned": "Recover",
+        "shown": "Recover"
+      },
+      {
+        "ms": 964.3000000044703,
+        "planned": "Recover",
+        "shown": "Recover"
+      },
+      {
+        "ms": 1074.1000000014901,
+        "planned": "Recover",
+        "shown": "Recover"
+      }
+    ],
+    "after": 350,
+    "allyAfter": null
+  },
+  "cancelled": {
+    "before": 365,
+    "allyBefore": null,
+    "resolved": true,
+    "events": [
+      {
+        "phase": "recover",
+        "id": "midboss-stage6",
+        "ms": 1.9000000059604645
+      }
+    ],
+    "frames": [
+      {
+        "ms": 192.40000000596046,
+        "planned": "Recover",
+        "shown": "Prepare"
+      },
+      {
+        "ms": 477.30000000447035,
+        "planned": "Recover",
+        "shown": "Recover"
+      },
+      {
+        "ms": 603.9000000059605,
+        "planned": "Idle",
+        "shown": "Recover"
+      },
+      {
+        "ms": 679.6000000014901,
+        "planned": "Idle",
+        "shown": "Idle"
+      },
+      {
+        "ms": 895.9000000059605,
+        "planned": "Idle",
+        "shown": "Idle"
+      }
+    ],
+    "after": 365,
+    "allyAfter": null
+  }
+}

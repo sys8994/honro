@@ -190,16 +190,19 @@ export function groundScene(Base, space, images, projection, field, grass, chara
       const units=characters.prepare(b,fieldHero,projection,view,this.zoomLevel,charging,this);
       this.actorArt.prune(units);
       for(const u of units){
+        if(u.honroMonsterState?.mergedInto)continue;
         if(u.dead&&!this.departures.has(u.id))this.departures.set(u.id,this.time);
         if(!u.dead)this.departures.delete(u.id);
         const elapsed=u.dead?this.time-this.departures.get(u.id):0;if(elapsed>1.45)continue;
-        const p=center(u),at=paintPoint(p),body=actorBody(u);
+        const p=center(u),at=paintPoint(p);
         if(at.x<view.x-60||at.x>view.right+60||at.y<view.y-10||at.y>view.bottom+100)continue;
+        const art=this.actorArt.frame(u,charging,b.active===u.id,time);
+        if(!art)continue;
+        const body=actorBody(u);
+        body.size*=art.scale;
         const airborne=u.airborne&&b.projectiles.find(q=>q.body&&q.owner===u.id&&q.planar?.lob);
         const ground={...at},lift=airborne?globalThis.HONRO_CORE.arcSample(airborne).height:0;
         const matrix=lens.upright(ground,body.size+body.lift,lift);
-        const art=this.actorArt.frame(u,charging,b.active===u.id,time);
-        if(!art)continue;
         const visible=u.dead?Math.max(0,Math.min(1,(1.45-elapsed)/.6)):1;
         const hit=this.hitFlashVisible(u)?(this.reducedMotion.matches ? .38 : .24+.55*(.5+.5*Math.cos(u.hurt*23))):0;
         const entry={depth:ground.y,at,ground,body,u,art,matrix};

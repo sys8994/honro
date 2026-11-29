@@ -1,0 +1,99 @@
+{
+  "landed": {
+    "before": 365,
+    "allyBefore": null,
+    "resolved": true,
+    "events": [
+      {
+        "phase": "release",
+        "id": "boss",
+        "ms": 13.899999998509884
+      }
+    ],
+    "frames": [
+      {
+        "ms": 91.60000000149012,
+        "planned": "Cast",
+        "shown": "Draw"
+      },
+      {
+        "ms": 156.20000000298023,
+        "planned": "Cast",
+        "shown": "Cast"
+      },
+      {
+        "ms": 359.30000000447035,
+        "planned": "Cast",
+        "shown": "Cast"
+      },
+      {
+        "ms": 500,
+        "planned": "Recover",
+        "shown": "Cast"
+      },
+      {
+        "ms": 917.3000000044703,
+        "planned": "Recover",
+        "shown": "Recover"
+      },
+      {
+        "ms": 1032,
+        "planned": "Recover",
+        "shown": "Recover"
+      }
+    ],
+    "after": 351,
+    "allyAfter": null
+  },
+  "cancelled": {
+    "before": 365,
+    "allyBefore": null,
+    "resolved": true,
+    "events": [
+      {
+        "phase": "recover",
+        "id": "boss",
+        "ms": 1.0999999940395355
+      }
+    ],
+    "frames": [
+      {
+        "ms": 107.59999999403954,
+        "planned": "Recover",
+        "shown": "Draw"
+      },
+      {
+        "ms": 207.09999999403954,
+        "planned": "Recover",
+        "shown": "Recover"
+      },
+      {
+        "ms": 416.79999999701977,
+        "planned": "Idle",
+        "shown": "Recover"
+      },
+      {
+        "ms": 538,
+        "planned": "Idle",
+        "shown": "Idle"
+      },
+      {
+        "ms": 796.7999999970198,
+        "planned": "Idle",
+        "shown": "Idle"
+      },
+      {
+        "ms": 924.0999999940395,
+        "planned": "Idle",
+        "shown": "Idle"
+      },
+      {
+        "ms": 1092,
+        "planned": "Idle",
+        "shown": "Idle"
+      }
+    ],
+    "after": 365,
+    "allyAfter": null
+  }
+}

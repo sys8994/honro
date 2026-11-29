@@ -328,7 +328,7 @@
   },
   "mourner": {
     "source": "experiments/act1-monsters/model/mourner.blend",
-    "glbSha256": "3a2153599b9083f4d58870aa2c8ae9ce913f2d0634f08310a228a55a6f5976d0",
+    "glbSha256": "a1603a97241d05ac1f597d9f2591f29e6a613f6441d258def39a763766fdcb23",
     "strideM": 0.62,
     "clips": {
       "Idle": 1.2666666666666666,
@@ -340,9 +340,9 @@
       "Death": 0.9333333333333333
     },
     "bounds": [
-      38.582,
-      67.356,
-      15.557
+      37.488,
+      69.161,
+      15.26
     ]
   },
   "medium": {
@@ -423,7 +423,7 @@
   },
   "pier_warden": {
     "source": "experiments/act1-monsters/model/pier_warden.blend",
-    "glbSha256": "4d906729fc5005f9b79b3fd3ec56a5ff9db52b135958669bc5507e54ea7727c4",
+    "glbSha256": "aa901fa476d6e406224e0981b66581668cc19d888df46a049adeab255230d913",
     "strideM": 0.7,
     "clips": {
       "Idle": 1.2666666666666666,
@@ -435,9 +435,9 @@
       "Death": 0.9333333333333333
     },
     "bounds": [
-      61.711,
-      76.164,
-      17.213
+      60.779,
+      74.838,
+      21.13
     ]
   },
   "empty_bier": {

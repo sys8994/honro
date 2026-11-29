@@ -19,6 +19,10 @@ function kindOf(u){
   return u.side===1||u.side===0&&!u.summoned&&playable.has(kind)?kind:null;
 }
 const inView=(at,view)=>at.x>=view.x-64&&at.x<=view.right+64&&at.y>=view.y-32&&at.y<=view.bottom+96;
+function visualHeading(u,warning,motion,fallback){
+  if(warning?.impact&&warning.origin)return {x:warning.impact.x-warning.origin.x,y:warning.impact.y-warning.origin.y};
+  return motion?.heading??u.tvHeading??{x:fallback,y:0};
+}
 
 export async function loadCharacters(base,params) {
   const perf=params.get('characterPerf');
@@ -80,9 +84,11 @@ class CharacterRuntime {
     signals.set(event.id,{name,heading,at:performance.now()/1000});
   }
 
-  player(u,kind,projection,seconds,charging,active){
-    const wanted=poseOf(u,charging,active===u.id),clips=this.manifest[kind].clips;
-    const h=u.tvHeading??{x:1,y:0};
+  player(u,kind,projection,seconds,charging,active,motion){
+    const pose=poseOf(u,charging,active===u.id),clips=this.manifest[kind].clips;
+    const warning=u.side===1?u.honroMonsterWindup:null;
+    const wanted=pose==='dead'||pose==='hurt'?pose:warning?'prepare':pose;
+    const h=visualHeading(u,warning,motion,1);
     const heading=projection.forward(h.x,h.y),bearing=-Math.atan2(heading.x,heading.y)/(Math.PI/4);
     const stride=u.tvStride??0,last=this.playerState.get(u.id);
     const walk=(last?.walk??0)+Math.max(0,stride-(last?.stride??stride))*Math.hypot(heading.x,heading.y/.5)/40;
@@ -114,14 +120,14 @@ class CharacterRuntime {
       const stop=`Stop${String(Math.round(state.stepAt*12)%12).padStart(2,'0')}`;
       if(elapsed<(clips[stop]??0)){state.stop=true;clip=stop;phase=elapsed/clips[stop];}
     }
+    if(motion&&!warning&&wanted!=='hurt'&&wanted!=='dead')({name:clip,phase}=motion);
     if(!Object.hasOwn(clips,clip)){clip='Idle';phase=0;}
     return {id:u.id,kind,clip,phase,yaw:yaw(bearing),active:u.id===active};
   }
 
   creature(u,kind,projection,seconds,active,motion){
     const clips=this.manifest[kind].clips,warning=u.honroMonsterWindup||u.enemyEffectCast;
-    const heading=warning?.impact&&warning.origin?
-      {x:warning.impact.x-warning.origin.x,y:warning.impact.y-warning.origin.y}:motion?.heading??u.tvHeading??{x:-1,y:0};
+    const heading=visualHeading(u,warning,motion,-1);
     const h=projection.forward(heading.x,heading.y);
     const bearing=-Math.atan2(h.x,h.y)/(Math.PI/4);
     const pose=poseOf(u,false,active===u.id);
@@ -153,12 +159,18 @@ class CharacterRuntime {
     return {id:u.id,kind,clip,phase,yaw:yaw(bearing),active:active===u.id};
   }
 
-  patternMotion(signals,id,clips,seconds){
-    const event=signals?.get(id);
+  patternMotion(signals,u,clips,seconds){
+    const event=signals?.get(u.id);
     if(!event)return null;
-    const phase=(seconds-event.at)/clips[event.name];
-    if(phase>=1){signals.delete(id);return null;}
-    return {name:event.name,phase,heading:event.heading};
+    const name=event.name==='Attack'&&clips.Cast?'Cast':event.name;
+    const elapsed=seconds-event.at,duration=clips[name];
+    if(elapsed<duration)return {name,phase:elapsed/duration,heading:event.heading};
+    if(event.name==='Attack'&&clips.Recover){
+      const phase=(elapsed-duration)/clips.Recover;
+      if(phase<1||u.anim>.13)return {name:'Recover',phase:Math.min(phase,1),heading:event.heading};
+    }
+    signals.delete(u.id);
+    return null;
   }
 
   probes(hero,projection,view,seconds){
@@ -215,8 +227,10 @@ class CharacterRuntime {
       if(!Object.hasOwn(this.manifest,kind))throw Error(`Missing Act I model for ${u.id} (${kind})`);
       if(u.dead&&scene.time-(scene.departures.get(u.id)??scene.time)>1.45)continue;
       this.live.add(u.id);
-      const subject=u.preview??(playable.has(kind)?this.player(u,kind,projection,seconds-this.origin,charging,b.active):
-        this.creature(u,kind,projection,seconds-this.origin,b.active,this.patternMotion(signals,u.id,this.manifest[kind].clips,seconds)));
+      if(u.honroMonsterState?.mergedInto)continue;
+      const motion=this.patternMotion(signals,u,this.manifest[kind].clips,seconds);
+      const subject=u.preview??(playable.has(kind)?this.player(u,kind,projection,seconds-this.origin,charging,b.active,motion):
+        this.creature(u,kind,projection,seconds-this.origin,b.active,motion));
       const p=center(u),at=projection.forward(p.x,p.y);
       if(!inView(at,view))continue;
       this.present.set(u.id,subject);this.subjects.push(subject);

@@ -29,7 +29,14 @@ A는 3D 후보, B는 비교에 사용한 기존 2D다. 일부 비교 컷은 가�
 
 독립 비교에서 세 대상의 주요 구조는 더 잘 구분됐다. 나루장승의 돌 얼굴과 목 매듭, 수의귀의 교차 결박과 접힌 자락, 빈 상여의 휘장과 멜대 매듭은 기준에 미달했다. 도깨비불에 종이 면의 자체 발광을 더했다. 두 줌에서 등불로 식별됐지만 케이지 하단이 원화보다 길고, 노란 면이 먼 줌에서 표식처럼 읽힌다는 판정을 받았다. 네 대상 모두 후보 상태다. [나루장승·수의귀·교각귀·상여 비교](evidence/continuation-live.jpg) · [등불 전후](evidence/lantern-appearance.jpg)
 
-원래 전투의 몬스터 특수 행동 이벤트를 3D 공격·회복 포즈에 연결했다. 6장 합법 지면에 교각귀의 공격 준비 상태를 둔 통제 검사에서 실제 전투 엔진을 실행했다. 적중 분기는 피해와 `release` 신호 뒤 `Attack` 포즈가 표시됐다. 취소 분기는 이전 판본에서 `Prepare`에서 `Idle`로 바로 갔다. 수정판은 체력 변화 없이 `recover`와 `Recover`를 표시했다. 합체·연결 이벤트의 장별 재생과 동작 자체의 접지는 미검증이다. [이전 표시](evidence/pattern-motion-baseline.json) · [수정판](evidence/pattern-motion.json)
+원래 전투의 몬스터 특수 행동 이벤트를 3D 공격·회복 포즈에 연결했다. 6장 합법 지면에 교각귀의 공격 준비 상태를 둔 통제 검사에서 실제 전투 엔진을 실행했다. 적중 분기는 피해와 `release` 신호 뒤 `Attack` 포즈가 표시됐다. 취소 분기는 이전 판본에서 `Prepare`에서 `Idle`로 바로 갔다. 수정판은 체력 변화 없이 `recover`와 `Recover`를 표시했다. [이전 표시](evidence/pattern-motion-baseline.json) · [수정판](evidence/pattern-motion.json)
+
+### 교각 받침과 상두꾼, 합체·수리·시전
+
+- 교각귀는 앞뒤로 엇갈린 두 받침, 각진 돌머리와 기울어진 밧줄을 다시 조형했다. 중간 후보는 동·서에서 나아진 대신 북서·남동에서 겹쳐 발 간격을 한 번 더 수정했다. 최종 독립 검수에서 1.70×의 여덟 방향 모두 두 발끝을 식별했다. 1.19×의 동·서는 두 끝이 희미하고, 원화의 돌 얼굴과 갈라진 목재 끝은 여전히 미달이다. [교각귀 1.70×](evidence/pier_warden-turns-1.70.jpg) · [1.19×](evidence/pier_warden-turns-1.19.jpg)
+- 상두꾼에는 뾰족한 베 두건, 앞쪽 얼굴 틈, 어깨에서 뒤로 흐르는 짚옷과 들어 올린 지팡이를 만들었다. 정면·후면·좌우 정지 컷에서 이전보다 상두꾼의 외곽이 읽혔다. 원화의 깊은 얼굴 틈, 여러 층의 짚옷과 손 위로 길게 솟는 지팡이는 먼 줌에서 약하다. [상두꾼 1.70×](evidence/mourner-turns-1.70.jpg) · [1.19×](evidence/mourner-turns-1.19.jpg)
+- 10장 도깨비불 합체 중에는 흡수된 개체를 3D 아틀라스와 전장 그림에서 뺐다. 주체 하나를 1.4배로 표시하는 배율은 기존 표현에 맞췄다. 네이티브 합체·분리 검사에서 `2 → 1 → 2` 몸체와 체력 보존을 확인했다. 이전 판본에서는 합체 중에도 두 몸체가 중복됐다. [합체 실제 화면](evidence/lantern-merge-field.jpg) · [수정 전](evidence/lantern-merge-baseline.json) · [수정 후](evidence/lantern-merge.json)
+- 실제 엔진의 통제 장면에서 8장 시종 꼭두 수리는 `link`와 공격 포즈를 표시했고, 취소 때 상여 체력은 변하지 않았다. 10장 적대 소단은 `Draw → Cast → Recover`를 표시했고, 취소 때는 `Cast` 없이 `Recover`로 전환했다. 3·6·8·10장 입장·이동·발사·재개도 다시 통과했다. 이 검사로 포즈 연결을 확인했으며 자연스러운 접지와 전수 특수 모션은 계속 검수한다. [6장 재실행](evidence/pattern-motion-r3-6.json) · [8장 수리](evidence/pattern-motion-r3-8.json) · [10장 소단](evidence/pattern-motion-r3-10.json) · [플레이 회귀](evidence/patterns-game.json)
 
 ## 전투와 성능
 
@@ -69,5 +76,6 @@ python experiments/act1-monsters/scripts/verify_summons.py 'http://127.0.0.1:391
 python experiments/act1-monsters/scripts/verify_combat.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-combat
 python experiments/act1-monsters/scripts/verify_presence.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-presence
 python experiments/act1-monsters/scripts/verify_patterns.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-patterns
+python experiments/act1-monsters/scripts/verify_merge.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-merge
 python experiments/act1-monsters/scripts/mixed_load.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-gpu --gpu default --headed
 ```

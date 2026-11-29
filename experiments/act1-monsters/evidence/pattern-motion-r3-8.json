@@ -1,0 +1,99 @@
+{
+  "landed": {
+    "before": 365,
+    "allyBefore": 2378,
+    "resolved": true,
+    "events": [
+      {
+        "phase": "link",
+        "id": "s8-17",
+        "ms": 1.8999999985098839
+      }
+    ],
+    "frames": [
+      {
+        "ms": 124.70000000298023,
+        "planned": "Attack",
+        "shown": "Prepare"
+      },
+      {
+        "ms": 381.70000000298023,
+        "planned": "Attack",
+        "shown": "Attack"
+      },
+      {
+        "ms": 632.6000000014901,
+        "planned": "Recover",
+        "shown": "Attack"
+      },
+      {
+        "ms": 816.2000000029802,
+        "planned": "Recover",
+        "shown": "Recover"
+      },
+      {
+        "ms": 932.1000000014901,
+        "planned": "Recover",
+        "shown": "Recover"
+      }
+    ],
+    "after": 365,
+    "allyAfter": 2468
+  },
+  "cancelled": {
+    "before": 365,
+    "allyBefore": 2378,
+    "resolved": true,
+    "events": [
+      {
+        "phase": "recover",
+        "id": "s8-17",
+        "ms": 1.4000000059604645
+      }
+    ],
+    "frames": [
+      {
+        "ms": 269.6000000014901,
+        "planned": "Recover",
+        "shown": "Prepare"
+      },
+      {
+        "ms": 337.5,
+        "planned": "Recover",
+        "shown": "Recover"
+      },
+      {
+        "ms": 524.1000000014901,
+        "planned": "Recover",
+        "shown": "Recover"
+      },
+      {
+        "ms": 619.9000000059605,
+        "planned": "Idle",
+        "shown": "Recover"
+      },
+      {
+        "ms": 750.1000000014901,
+        "planned": "Idle",
+        "shown": "Idle"
+      },
+      {
+        "ms": 833.7000000029802,
+        "planned": "Idle",
+        "shown": "Idle"
+      },
+      {
+        "ms": 1021.2000000029802,
+        "planned": "Idle",
+        "shown": "Idle"
+      },
+      {
+        "ms": 1118.5,
+        "planned": "Idle",
+        "shown": "Idle"
+      }
+    ],
+    "after": 365,
+    "allyAfter": 2378
+  }
+}
