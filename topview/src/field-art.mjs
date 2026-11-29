@@ -5,18 +5,36 @@ import {riverPath} from './ground.mjs';
 
 function surface(w=160,h=160){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
 const span=100,pad=88,sample=1.6;
-function stamp(ctx,canvas,x,y){ctx.drawImage(canvas,x-span/2,y-pad,span,span);}
+function artLayout(span,pad){
+  const size=Math.round(span*sample);
+  return {span,pad,size,clip:surface(size,size),ring:surface(size,size),flash:surface(size,size)};
+}
+function stamp(ctx,canvas,x,y,{span,pad}){ctx.drawImage(canvas,x-span/2,y-pad,span,span);}
 function silhouette(ctx,image,color){
   ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);ctx.drawImage(image,0,0);
   ctx.globalCompositeOperation='source-in';ctx.fillStyle=color;ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height);ctx.globalCompositeOperation='source-over';
 }
-export function fieldActors(images,projection){
-  const actors=new Map(),clip=surface(),ring=surface(),flash=surface();
+export function fieldActors(images,projection,characters=null){
+  const actors=new Map(),sprite=artLayout(span,pad),model=characters&&artLayout(130,96);
   const rimOffsets=[[-2,0],[2,0],[0,-2],[0,2],[-1.5,-1.5],[1.5,-1.5],[-1.5,1.5],[1.5,1.5]];
   function frame(u,charging,active,time){
+    const entry=characters?.art(u.id),layout=entry?model:sprite;
     let item=actors.get(u.id);
-    if(!item){
-      item={art:surface(),ink:surface(),phase:[...u.id].reduce((n,c)=>(n*31+c.charCodeAt(0))%1009,0)/181};actors.set(u.id,item);
+    if(!item||item.layout!==layout){
+      item={layout,art:surface(layout.size,layout.size),ink:surface(layout.size,layout.size),
+        phase:[...u.id].reduce((n,c)=>(n*31+c.charCodeAt(0))%1009,0)/181};actors.set(u.id,item);
+    }
+    if(entry){
+      const key=characters.cacheCells?`3d|${characters.atlas.epoch}|${entry.kind}|${entry.stamp}`:
+        `3d|${characters.atlas.serial}|${entry.slot}`;
+      if(item.key!==key){
+        const start=performance.now(),p=item.art.getContext('2d');
+        p.clearRect(0,0,layout.size,layout.size);p.save();p.scale(sample,sample);
+        characters.paint(p,entry,layout.span/2,layout.pad);p.restore();
+        silhouette(item.ink.getContext('2d'),item.art,'#0d1819');
+        item.key=key;characters.artMs+=performance.now()-start;characters.artWrites++;
+      }
+      return item;
     }
     const b=actorBody(u),heading=u.tvHeading||{x:1,y:0},v=projection.forward(heading.x,heading.y);
     const row=angleRow(v.x,v.y),pose=poseOf(u,charging,active),stride=u.tvStride||0;
@@ -30,9 +48,19 @@ export function fieldActors(images,projection){
     return item;
   }
   function hit(item,dx,dy,tolerance){
-    const x=Math.round((dx+span/2)*sample),y=Math.round((dy+pad)*sample);
+    const x=Math.round((dx+item.layout.span/2)*sample),y=Math.round((dy+item.layout.pad)*sample);
     const r=Math.ceil(tolerance*sample),w=item.art.width,h=item.art.height;
     if(x<-r||y<-r||x>=w+r||y>=h+r)return false;
+    if(item.layout===model&&characters.cacheCells){
+      const x0=Math.max(0,x-r),y0=Math.max(0,y-r),x1=Math.min(w,x+r+1),y1=Math.min(h,y+r+1);
+      if(x1<=x0||y1<=y0)return false;
+      const key=`${item.key}|${x0}|${y0}|${x1}|${y1}`;
+      if(item.maskPose!==key){item.alpha=item.art.getContext('2d').getImageData(x0,y0,x1-x0,y1-y0).data;item.maskPose=key;}
+      for(let j=y0;j<y1;j++)for(let i=x0;i<x1;i++){
+        if((i-x)**2+(j-y)**2<=r*r&&item.alpha[4*((j-y0)*(x1-x0)+i-x0)+3]>=78)return true;
+      }
+      return false;
+    }
     if(item.maskPose!==item.key){
       item.alpha=item.art.getContext('2d').getImageData(0,0,w,h).data;item.maskPose=item.key;
     }
@@ -44,34 +72,41 @@ export function fieldActors(images,projection){
   function shadow(c,item,at,b){
     c.save();c.translate(at.x+1+b.lift*.46,at.y+.7+b.lift*.23);
     c.fillStyle=b.lift?'#14221f48':'#101a1acf';c.beginPath();c.ellipse(0,0,b.rx*.91,Math.max(2.2,b.rx*.32),0,0,2*Math.PI);c.fill();
-    c.globalAlpha=b.lift ? .38 : .56;c.transform(.77,.06,-.46,-.23,0,0);stamp(c,item.ink,0,0);c.restore();
+    c.globalAlpha=b.lift ? .38 : .56;c.transform(.77,.06,-.46,-.23,0,0);stamp(c,item.ink,0,0,item.layout);c.restore();
   }
   function actor(c,item,at,hit){
-    stamp(c,item.art,at.x,at.y);
+    stamp(c,item.art,at.x,at.y,item.layout);
     if(hit>0){
+      const {flash}=item.layout;
       silhouette(flash.getContext('2d'),item.art,'#c73b2c');
-      c.save();c.globalAlpha=hit;stamp(c,flash,at.x,at.y);c.restore();
+      c.save();c.globalAlpha=hit;stamp(c,flash,at.x,at.y,item.layout);c.restore();
     }
   }
   // Only ink hidden by a nearer opaque pixel is outlined. Transparent spaces
   // between branches and actors standing in front of the building stay clear.
   function outline(c,item,at,b,near,ally,time,highlight=false){
     if(!near.length&&!highlight)return;
-    const m=clip.getContext('2d');m.clearRect(0,0,160,160);m.save();m.scale(sample,sample);m.translate(span/2-at.x,pad-at.y);
+    const {clip,ring,span,pad,size}=item.layout;
+    const m=clip.getContext('2d');m.clearRect(0,0,size,size);m.save();m.scale(sample,sample);m.translate(span/2-at.x,pad-at.y);
     for(const part of near)drawScenery(m,part,time);m.restore();
     if(item.rimPose!==item.key||item.rimAlly!==ally){
-      item.rim??=surface();const edge=item.rim.getContext('2d');
-      edge.clearRect(0,0,160,160);
+      item.rim??=surface(size,size);const edge=item.rim.getContext('2d');
+      edge.clearRect(0,0,size,size);
       for(const [dx,dy] of rimOffsets)edge.drawImage(item.ink,dx,dy);
       edge.globalCompositeOperation='destination-out';edge.drawImage(item.ink,0,0);
-      edge.globalCompositeOperation='source-in';edge.fillStyle=ally?'#e9d3a1':'#d2a093';edge.fillRect(0,0,160,160);
+      edge.globalCompositeOperation='source-in';edge.fillStyle=ally?'#e9d3a1':'#d2a093';edge.fillRect(0,0,size,size);
       edge.globalCompositeOperation='source-over';item.rimPose=item.key;item.rimAlly=ally;
     }
-    if(highlight){stamp(c,item.rim,at.x,at.y);return;}
-    const r=ring.getContext('2d');r.clearRect(0,0,160,160);r.drawImage(item.rim,0,0);
-    r.globalCompositeOperation='destination-in';r.drawImage(clip,0,0);r.globalCompositeOperation='source-over';stamp(c,ring,at.x,at.y);
+    if(highlight){stamp(c,item.rim,at.x,at.y,item.layout);return;}
+    const r=ring.getContext('2d');r.clearRect(0,0,size,size);r.drawImage(item.rim,0,0);
+    r.globalCompositeOperation='destination-in';r.drawImage(clip,0,0);r.globalCompositeOperation='source-over';stamp(c,ring,at.x,at.y,item.layout);
   }
-  return {frame,shadow,actor,outline,hit};
+  function prune(units){
+    if(!characters?.cacheCells||actors.size<=units.length)return;
+    const ids=new Set(units.map(u=>u.id));
+    for(const id of actors.keys())if(!ids.has(id))actors.delete(id);
+  }
+  return {frame,shadow,actor,outline,hit,prune};
 }
 export function fieldBreeze(map){
   const shore=riverPath(map.river),water=[],grass=[],ctx=surface(1,1).getContext('2d');

@@ -5,7 +5,7 @@ import {cameraView,defaultZoom} from './space.mjs';
 import {actorBody,bowPlane} from './body.mjs';
 import {fieldActors,fieldBreeze,drawWoodArrow} from './field-art.mjs';
 
-export function groundScene(Base, space, images, projection) {
+export function groundScene(Base, space, images, projection, characters=null) {
   const {map,cell}=space;
   const ground=buildGround(map,id=>images.get(id+'_texture'));
   const props=map.objects.map(o=>({...o,x:o.x*cell,y:o.y*cell}));
@@ -13,7 +13,7 @@ export function groundScene(Base, space, images, projection) {
   const scenery=props.map(o=>{const at=projection.forward(o.x,o.y);return {o,at,parts:sceneryParts(o,at,images)};});
   const breeze=fieldBreeze(map), worldScale=projection.forward(1,1);
   return class TopviewScene extends Base {
-    constructor(canvas){super(canvas);this.zoomLevel=defaultZoom;this.panOffset={x:0,y:0};this.fieldFocus={x:ground.width/2,y:ground.height/2};this.departures=new Map();this.actorArt=fieldActors(images,projection);this.reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');}
+    constructor(canvas){super(canvas);this.zoomLevel=defaultZoom;this.panOffset={x:0,y:0};this.fieldFocus={x:ground.width/2,y:ground.height/2};this.departures=new Map();this.actorArt=fieldActors(images,projection,characters);this.reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');}
     event(ev){
       if(ev.type!=='fx'||ev.damage>0&&ev.targetId)return super.event(ev);
       const p=projection.forward(ev.x,ev.y),end=Number.isFinite(ev.x2)?projection.forward(ev.x2,ev.y2):null;
@@ -29,7 +29,7 @@ export function groundScene(Base, space, images, projection) {
       const world=this.world(point.x,point.y),p=projection.forward(world.x,world.y);
       for(let i=actors.length-1;i>=0;i--){
         const {art,at,u}=actors[i];
-        if(!u.dead&&!u.eaterCapturedBy&&this.actorArt.hit(art,p.x-at.x,p.y-at.y,padding/this.zoomLevel))return u;
+        if(!u.visualOnly&&!u.dead&&!u.eaterCapturedBy&&this.actorArt.hit(art,p.x-at.x,p.y-at.y,padding/this.zoomLevel))return u;
       }
       return null;
     }
@@ -84,12 +84,16 @@ export function groundScene(Base, space, images, projection) {
       const wind=space.point('crosswind');
       for(let i=0;i<5;i++){const a={x:wind.x+(i-2)*.54*cell,y:wind.y+(i%2)*50};
         line([a,{x:a.x-50,y:a.y+145}],'#b6e4c7a6',1.5,[4,3]);}
-      for(const u of b.units){
+      const visibleUnits=characters?.prepare(b,hero,projection,view,k,charging,this)??b.units;
+      this.actorArt.prune(visibleUnits);
+      for(const u of visibleUnits){
         if(u.dead&&!this.departures.has(u.id))this.departures.set(u.id,this.time);
         if(!u.dead)this.departures.delete(u.id);
         const elapsed=u.dead?this.time-this.departures.get(u.id):0;if(elapsed>1.45)continue;
         const p=center(u),at=paintPoint(p),body=actorBody(u);
-        if(at.x<view.x-60||at.x>view.right+60||at.y<view.y-10||at.y>view.bottom+100)continue;
+        if(characters?.handles(u)){
+          if(!characters.art(u.id))continue;
+        }else if(at.x<view.x-60||at.x>view.right+60||at.y<view.y-10||at.y>view.bottom+100)continue;
         const art=this.actorArt.frame(u,charging,b.active===u.id,time);
         const visible=u.dead?Math.max(0,Math.min(1,(1.45-elapsed)/.6)):1;
         const hit=this.hitFlashVisible(u)?(this.reducedMotion.matches ? .38 : .24+.55*(.5+.5*Math.cos(u.hurt*23))):0;
@@ -102,7 +106,7 @@ export function groundScene(Base, space, images, projection) {
       this.visibleActors=actors.sort((a,b)=>a.depth-b.depth);
       this.hoverUnitId=this.mousePoint&&!this.uiBlocked?.()?this.pickScreenUnit(this.mousePoint,2,actors)?.id:null;
       this.canvas.style.cursor=this.hoverUnitId?'pointer':'';
-      for(const item of actors)this.actorArt.shadow(c,item.art,item.at,item.body);
+      if(characters?.plan?.shadows!==false)for(const item of actors)this.actorArt.shadow(c,item.art,item.at,item.body);
       // Two short ground marks bracket the active companion's boots. Scenery
       // covers them at the same depth as the feet. Projectile targets use no ring.
       const active=actors.find(item=>item.u.id===b.active&&item.u.side===0);
@@ -119,7 +123,7 @@ export function groundScene(Base, space, images, projection) {
       drawables.sort((a,b)=>a.depth-b.depth);for(const item of drawables)item.draw();
       c.save();c.setTransform(dpr,0,0,dpr,0,0);
       const clock=globalThis.HonroTimeOfDay,grade=clock?.grade(this,b);
-      if(grade?.g)clock.apply(c,w,h,{...grade.g,hor:null},1);
+      if(grade?.g&&characters?.plan?.grade!==false)clock.apply(c,w,h,{...grade.g,hor:null},1);
       c.restore();
       for(const {at,body,u,art,depth} of actors){
         const near=visibleParts.filter(part=>part.depth>depth&&part.x<at.x+body.size*.58&&part.x+part.width>at.x-body.size*.58&&part.y<at.y&&part.y+part.height>at.y-body.size-body.lift);

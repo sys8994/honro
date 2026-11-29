@@ -28,6 +28,8 @@ python3 topview/tools/compile-map.py /path/to/copy/editable/yeonmok.tmj --output
 
 ## 3. 배우와 소품 이미지를 만든다
 
+- 탑뷰의 네 주인공은 실시간 스킨 GLB로 연결한다. 이 장의 정식 출전은 설오다. 아래 이미지 제작 기록은 이전 배우 파이프라인과 현재 몬스터·소품에 적용된다. [실시간 캐릭터 검증](../../../experiments/character-performance/REPORT.ko.md)
+
 - 소나무는 직전의 옆모습 시안을 제외했다. 앞쪽 가지가 줄기를 실제로 가리도록 Blender에서 두 수관의 3D 형태를 잡고, 위에서 비스듬히 내려다본 가이드를 이미지 생성에 사용했다. 결과를 게임용 최대 320픽셀로 줄이고, 사당·교량·산문·수레는 현행 치수표로 모형을 만든 뒤 지도 표시 크기의 두 배로 구워 둔다. 게임 안에서 배우·지붕·나무가 같은 시점으로 보이는지 먼저 확인한다. [시점 가이드](../../../topview/assets/source/pine-camera-study.jpg) · [사용한 생성 지시](../../../topview/editable/isometric-art.json) · [가림 보행 비교](evidence/isometric/depth-walk.jpg)
 
 - 설오는 원본 전신 벡터의 비대칭 의상·활 손과 승인 초상을 기준으로 삼았다. 8방향 이동은 방향당 4프레임이다. 준비·놓기, 대기·회복·피격·퇴장은 별도 시트에서 읽는다. 남향 보행은 두 번의 생성에서 바탕이 남거나 앞발이 교대되지 않았다. 동봉 실험의 보폭 순서를 참조해 따로 생성한 네 프레임으로 교체했다. [원본 전신](../../../shared/assets/party/seol_o.svg) · [선택한 원본](../../../topview/assets/source) · [정면 보행과 사슴 후면 검토](evidence/pose-detail.jpg)
@@ -44,12 +46,21 @@ blender -b -t 3 --python-exit-code 1 -P topview/tools/render-structures.py
 
 사슴 옆모습 교체에는 4열 2행의 투명 시트를 썼다. 30° 상공의 동일 정사영에서 뿔과 가까운 옆구리, 등과 먼 발이 함께 보이게 하고, 서기·보행 두 컷·준비·공격·피격·쓰러짐의 7컷을 같은 원화 스케일로 등록했다. 여덟 번째 예비 자세는 게임에서 사용하지 않는다. 설오처럼 원화 간격이 일정하지 않으면 사람마다 그려진 영역을 먼저 등록하고, 각 행의 맨 아랫부분을 확대해 양쪽 신발을 대조한다. [사슴 옆모습 원화](../../../topview/assets/source/stag-flank-elevated.png) · [설오 자세 등록](../../../topview/editable/pose-cells.json)
 
+### 실시간 캐릭터 자산과 부하를 확인한다
+
+1. 승인한 `.blend`, GLB 해시와 액션 시간을 함께 보관한다. 호환되는 스킨·재질을 내보내기에서 묶고, 무기 본·스킨 웨이트·접지·모션 길이를 검수한다. 30°, 40 지도 px/m 카메라에서 무기까지 포함한 경계를 샘플링한다. [캐릭터 자가개선 스킬](../../../.agents/skills/honro-character-refinement/SKILL.md) · [공급 자산 manifest](../../../topview/assets/characters3d/manifest.json)
+2. 배우는 워커의 한 WebGL Scene에서 실시간으로 스키닝한다. SwiftShader는 같은 골격으로 위치와 노멀을 CPU에서 계산한다. 다른 장치는 기존 GPU 스키닝을 사용한다. 화면은 XY 발점에서 완료된 색과 접지 그림자를 원래 가림 순서로 합성한다. [렌더링 감사 및 장치별 선택](../../../experiments/render-architecture/REPORT.ko.md)
+3. 새 인물이나 몬스터를 연결할 때 같은 연목에서 0·1·4·12·24·48 화면 인원을 비교한다. 카메라·스케일·해상도·모델·동작을 고정하고 정지, 조깅, 전투 혼합을 측정한다. SwiftShader와 실제 GPU 결과를 따로 기록한다. 화면 프레임과 개체별 새 포즈 Hz, 포즈 최초 표시 지연, 재표시를 포함한 포즈 나이, 행동 이벤트 지연을 함께 본다. CPU 명령 제출과 비동기 GPU 타임 쿼리를 따로 남긴다. [재현 명령](../../../experiments/render-architecture/README.ko.md)
+4. 기본·먼 줌에서 발과 무기, 수관·지붕 앞뒤를 직접 대조한다. 출발·정지와 발사·피격의 표시를 게임 이벤트로부터 확인한다. 패닝, 화면 재진입, 스테이지 이탈에서 포즈와 리그 자원도 확인한다. 정점이나 셰이딩을 바꾼 후보는 같은 컷과 연속 프레임을 익명화해 독립 검수한다. [캐릭터 자가개선 스킬](../../../.agents/skills/honro-character-refinement/SKILL.md)
+
 ## 4. 기존 캠페인을 빌드하고 플레이한다
 
 Node와 npm, Python 3, Shapely와 Pillow를 쓴다. 저장소 루트의 잠금 파일에 맞춰 의존성을 설치한다. 편집 소스와 정적 게임의 배포 경로를 분리한다.
 
 ```sh
 npm ci
+npm --prefix topview/characters ci
+npm --prefix topview/characters run build
 python3 -m pip install -r topview/tools/requirements.txt
 python3 topview/tools/compile-map.py
 node topview/build.mjs

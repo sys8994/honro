@@ -18,6 +18,8 @@
 
 미술·소리·음악·대사·플레이 흐름·UI를 만들거나 검수할 때 `game/docs/taste/HONRO_TASTE_BIBLE.md`(취향서)와 `game/docs/taste/TASTE_LEDGER.md`(승인·반려 기록)를 먼저 읽는다. 재미와 미감은 사용자 고유의 취향이며 AI는 판정하지 않는다. `game/docs/taste/AI_TASTE_REVIEW.md`에 따라 어긋남과 질문을 보고하고, 사용자의 새 판단은 기록부에 추가한다.
 
+사용자가 의뢰한 캐릭터 모델·리그·모션의 제작과 수정에는 [honro-character-refinement](.agents/skills/honro-character-refinement/SKILL.md)를 적용한다. 큰 형태와 실제 게임 표시 크기를 우선하고, 기준본을 보존한다. 시각 자료를 직접 본 독립 검수자의 익명 전후 판정과 근거를 남긴다. 승인한 모델을 탑뷰에 연결할 때는 [실시간 캐릭터 제작 및 성능 검수](game/docs/topview/PRODUCTION_SOP.md)를 적용한다.
+
 ## 조사·계획과 구현의 분리
 
 - 혼로 작업에 코덱스를 사용하거나 재개하지 않는다. 조정자가 직접 저장소·기획·원인을 확인하고 구현·검수를 수행한다.

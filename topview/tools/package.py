@@ -16,7 +16,8 @@ runtime=json.loads((root/'topview/generated/native.json').read_text())
 project=manifest['project']
 files={r['path'] for r in manifest['files']}
 pending=set(runtime['modules']+runtime['styles']+['index.html','HONRO.html','topview/index.html','topview/motions.html','topview/style.css','topview/generated/native.json','topview/data/yeonmok.json'])
-for folder in ['src','assets/actors','assets/props','assets/terrain']:
+pending.update('topview/characters/'+file for file in ['THREE-LICENSE.txt','MESHOPT-LICENSE.txt','worker.mjs','renderer.mjs'])
+for folder in ['src','assets/actors','assets/props','assets/terrain','assets/characters3d']:
     pending.update(str(p.relative_to(root)) for p in (root/'topview'/folder).rglob('*') if p.is_file())
 # Other chapters cannot be entered. Menus can show learned and locked techniques
 # and equipment, including their native icon, portrait and SFX catalogues.

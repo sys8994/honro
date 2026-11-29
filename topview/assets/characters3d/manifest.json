@@ -1,0 +1,177 @@
+{
+  "seolo": {
+    "variant": "08",
+    "reviewSelections": {
+      "formAndLocomotion": "06",
+      "fall": "07",
+      "action": "08"
+    },
+    "source": "model/candidates/08/seolo.blend",
+    "model": "model/final/seolo.blend",
+    "glb": "runtime/final/seolo.glb",
+    "sha256": "832929794bbe5a5785e3cf2f7dad6d47a1f8ecb7b15929d738940bb9e6f07d59",
+    "glbSha256": "eadc90bdf1cefe7b6e27619ec0c60d8dfd62805f73381ff53202a379dc5e6db4",
+    "clips": {
+      "Idle": 2.5,
+      "Walk": 0.7083333333333334,
+      "Draw": 0.5833333333333334,
+      "Hold": 0.5,
+      "Release": 0.3333333333333333,
+      "Recover": 0.4166666666666667,
+      "Hurt": 0.4583333333333333,
+      "Death": 1.1666666666666667,
+      "Start": 0.16666666666666666,
+      "Stop": 0.20833333333333334,
+      "Stop00": 0.20833333333333334,
+      "Stop01": 0.20833333333333334,
+      "Stop02": 0.20833333333333334,
+      "Stop03": 0.20833333333333334,
+      "Stop04": 0.20833333333333334,
+      "Stop05": 0.20833333333333334,
+      "Stop06": 0.20833333333333334,
+      "Stop07": 0.20833333333333334,
+      "Stop08": 0.20833333333333334,
+      "Stop09": 0.20833333333333334,
+      "Stop10": 0.20833333333333334,
+      "Stop11": 0.20833333333333334
+    },
+    "triangles": 22391,
+    "bounds": [
+      43.797,
+      73.919,
+      20.549
+    ]
+  },
+  "damheo": {
+    "variant": "08",
+    "reviewSelections": {
+      "formAndLocomotion": "05",
+      "fall": "07",
+      "action": "08"
+    },
+    "source": "model/candidates/08/damheo.blend",
+    "model": "model/final/damheo.blend",
+    "glb": "runtime/final/damheo.glb",
+    "sha256": "dd8a350c26cc024572d411ff0a8f4dc1199f75ab899b8ccfbcbb88a5f622f100",
+    "glbSha256": "b467421226404ea149e3ad213eec137c8d73143a24289d518e6dbc22925bdaf9",
+    "clips": {
+      "Idle": 2,
+      "Walk": 0.7083333333333334,
+      "Start": 0.20833333333333334,
+      "Draw": 0.2916666666666667,
+      "Recover": 0.3333333333333333,
+      "Skill": 1,
+      "Cast": 0.375,
+      "Plant": 1.1666666666666667,
+      "Hurt": 0.4583333333333333,
+      "Death": 1.375,
+      "Stop": 0.25,
+      "Stop00": 0.25,
+      "Stop01": 0.25,
+      "Stop02": 0.25,
+      "Stop03": 0.25,
+      "Stop04": 0.25,
+      "Stop05": 0.25,
+      "Stop06": 0.25,
+      "Stop07": 0.25,
+      "Stop08": 0.25,
+      "Stop09": 0.25,
+      "Stop10": 0.25,
+      "Stop11": 0.25
+    },
+    "triangles": 11171,
+    "bounds": [
+      44.657,
+      60.521,
+      25.125
+    ]
+  },
+  "hwigyeom": {
+    "variant": "07",
+    "reviewSelections": {
+      "formAndLocomotion": "05",
+      "fall": "07",
+      "action": "05"
+    },
+    "source": "model/candidates/07/hwigyeom.blend",
+    "model": "model/final/hwigyeom.blend",
+    "glb": "runtime/final/hwigyeom.glb",
+    "sha256": "8824d557def0deadd0d84aadb3e071654e42c3a35f0bbd3a6c993e1062e7d9aa",
+    "glbSha256": "04c9d6dc313a34d3b6a9174f2f117b67752fa6d8dcf128439a3c9d7e9d766c07",
+    "clips": {
+      "Idle": 2,
+      "Walk": 0.75,
+      "Start": 0.20833333333333334,
+      "Draw": 0.2916666666666667,
+      "Recover": 0.3333333333333333,
+      "Skill": 1,
+      "Guard": 1.1666666666666667,
+      "Cast": 0.375,
+      "Hurt": 0.4583333333333333,
+      "Death": 1.0416666666666667,
+      "Stop": 0.25,
+      "Stop00": 0.25,
+      "Stop01": 0.25,
+      "Stop02": 0.25,
+      "Stop03": 0.25,
+      "Stop04": 0.25,
+      "Stop05": 0.25,
+      "Stop06": 0.25,
+      "Stop07": 0.25,
+      "Stop08": 0.25,
+      "Stop09": 0.25,
+      "Stop10": 0.25,
+      "Stop11": 0.25
+    },
+    "triangles": 12050,
+    "bounds": [
+      54.431,
+      82.097,
+      28.068
+    ]
+  },
+  "sodan": {
+    "variant": "08",
+    "reviewSelections": {
+      "formAndLocomotion": "06",
+      "fall": "05",
+      "action": "08"
+    },
+    "source": "model/candidates/08/sodan.blend",
+    "model": "model/final/sodan.blend",
+    "glb": "runtime/final/sodan.glb",
+    "sha256": "1a3887a0194a59767987c341de432259d81318a3ed7c564aad530dc7aa4ca4c3",
+    "glbSha256": "99db4c5c87f829d63239543329412742f52d7cbdf4ecbbb60cadc0f3de863a2d",
+    "clips": {
+      "Idle": 2,
+      "Walk": 0.7916666666666666,
+      "Start": 0.20833333333333334,
+      "Draw": 0.2916666666666667,
+      "Recover": 0.3333333333333333,
+      "Skill": 1,
+      "Cast": 0.375,
+      "Ward": 1.1666666666666667,
+      "Hurt": 0.4583333333333333,
+      "Death": 1.125,
+      "Stop": 0.25,
+      "Stop00": 0.25,
+      "Stop01": 0.25,
+      "Stop02": 0.25,
+      "Stop03": 0.25,
+      "Stop04": 0.25,
+      "Stop05": 0.25,
+      "Stop06": 0.25,
+      "Stop07": 0.25,
+      "Stop08": 0.25,
+      "Stop09": 0.25,
+      "Stop10": 0.25,
+      "Stop11": 0.25
+    },
+    "triangles": 11914,
+    "bounds": [
+      37.214,
+      58.206,
+      11.78
+    ]
+  }
+}

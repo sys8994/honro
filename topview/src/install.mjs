@@ -6,6 +6,7 @@ import {groundScene} from './scene.mjs';
 import {riverPath} from './ground.mjs';
 import {animals} from './actors.mjs';
 import {bowPlane,actorBody} from './body.mjs';
+import {loadCharacters} from './character-runtime.mjs';
 
 const G=globalThis, product=G.HonroTopview;
 const base=new URL('../',import.meta.url);
@@ -21,7 +22,9 @@ const images=new Map(await Promise.all([...textures,...props,...actors].map(asyn
   const image=new Image();image.src=new URL(path,base);await image.decode();return [id,fieldPalette(id,image)];
 })));
 product.projection=groundProjection(space.cell,map.tileWidth,map.tileHeight);
-product.Engine=spatialEngine(G.HONRO_CORE,space,product.projection);product.Scene=groundScene(G.HonroScene,space,images,product.projection);
+const characters=await loadCharacters(base,new URL(location.href).searchParams);
+product.Engine=spatialEngine(G.HONRO_CORE,space,product.projection);product.Scene=groundScene(G.HonroScene,space,images,product.projection,characters);
+if(characters?.benchmark)product.characterBench=characters;
 product.controls={x:0,y:0};
 product.atExit=(b,u,m)=>Math.hypot(u.x-m.x,center(u).y-m.y)<=120;
 
