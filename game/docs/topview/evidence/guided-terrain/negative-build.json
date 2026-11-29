@@ -1,0 +1,1 @@
+{"command": "npm run build", "mutated": "lookout1 (528,513)", "exit": 1, "error": "ValueError: lookout1: footprint on water, face, void or connector"}

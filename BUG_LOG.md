@@ -103,3 +103,5 @@ Re-designed stairs with their supporting rock instead of detached per-step skins
 - 변경: 실제 Inkscape 추적·형상 보존 최적화 암벽, 원본 하단 색경계 분할, 원본 보행/계단/산문/아치 보호 및 단일 alpha 합성. 원본 데이터와 다른 장, 충돌·저장·카메라는 불변이다.
 - 확인: 데이터 hash·보행 327점·색면 968점·아치 323점·6개 화면비 bounds, 합성 예외/opacity/clip 회귀, 서쪽/동쪽/세로 Native 화면.
 - 아직 master/CI/Pages/공개 실제 입력은 미완료. source PNG/raw는 지원 Library 및 로컬에 원본 보존했으며 전송 제한 우회는 하지 않았다. 세부 근거와 한계는 `game/docs/STAGE50_CONTINUITY_STATUS.md`.
+
+- 탑뷰 지형 저작 · 2장 다리, 5장 상류/낙수, 10장 제단의 그림·이동·사건 좌표가 여러 경로에서 생기던 문제를 Tiled 원천과 공유 컴파일러로 통합했다. 물 위 망루의 GUI·빌드 거부, 실맵 보행·탄착, 캠페인 재개와 범위는 [검수 기록](game/docs/topview/GUIDED_TERRAIN_REVIEW.md)에 남겼다.
