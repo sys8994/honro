@@ -99,6 +99,19 @@ def run(args):
                     saved=page.evaluate('localStorage.getItem(HonroTopview.profileKey)')
                     (args.out/('chapter-'+stage+'.json')).write_text(saved)
                 record=report['chapters'][stage]
+                if not row['done'] and row['round']>=2 and 'fightFrame' not in record:
+                    page.screenshot(path=str(args.out/f'{int(stage):02}-fight.jpg'),type='jpeg',quality=82)
+                    record['fightFrame']={'round':row['round'],'phase':row['phase']}
+                if stage=='5' and 'openFall' not in record and page.evaluate('!!HonroApp.engine.b.honroState.waterfallSight'):
+                    camera=page.evaluate('''()=>{const s=HonroApp.scene,old=[s.cx,s.cy,s.zoomLevel,s.manual];s.manual=true;s.placeCamera(1900,240,1.4);return old;}''')
+                    try:
+                        for frame in (1,2):
+                            page.wait_for_timeout(170)
+                            assert page.evaluate('!!HonroApp.engine.b.honroState.waterfallSight')
+                            page.screenshot(path=str(args.out/f'05-open-{frame}.jpg'),type='jpeg',quality=84)
+                        record['openFall']={'round':row['round'],'phase':row['phase']}
+                    finally:
+                        page.evaluate('([x,y,z,m])=>{const s=HonroApp.scene;s.placeCamera(x,y,z);s.manual=m}',camera)
                 progress=(stage,row['round'],row['phase'],row['active'],row['actions'],row['notice'],(row.get('escort') or {}).get('range'))
                 if previous!=progress:
                     last_progress=time.monotonic()

@@ -113,6 +113,13 @@ def main():
                     if n==5 and i==0:
                         page.wait_for_timeout(420)
                         page.screenshot(path=str(args.out/'05-falling-water-next.jpg'),quality=83)
+                    if (n,i) in ((2,1),(6,0)):
+                        before=page.evaluate("HonroApp.scene.cx")
+                        page.evaluate("HonroApp.scene.pan(85,24,true)")
+                        page.wait_for_timeout(180)
+                        row['pan']={'fromX':before,'toX':page.evaluate('HonroApp.scene.cx')}
+                        assert row['pan']['fromX']!=row['pan']['toX']
+                        page.screenshot(path=str(args.out/f'{n:02}-valley-pan.jpg'),quality=83)
                 if args.overview:
                     row['overview']=overview(page,args.out/f'{n:02}-map.jpg')
                 assert not errors,errors

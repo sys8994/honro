@@ -16,7 +16,9 @@ server=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=ROOT));thread
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-dev-shm-usage'])
     for chapter in args.chapters:
-        key=f'act1-{int(chapter):02}' if chapter.isdecimal() else chapter
+        key=chapter
+        if chapter.isdecimal():
+            key='yeonmok' if int(chapter)==1 else f'act1-{int(chapter):02}'
         if not (SOURCE/(key+'.tmj')).is_file():raise ValueError(f'{key}: migrate the frozen map through Tiled before baking')
         out=TV/'assets/terrain'/key;out.mkdir(exist_ok=True);m=json.loads((TV/f'data/{key}.json').read_text());w,h=m['width']*m['tileWidth'],m['height']*m['tileHeight'];d=1.5;tile=512
         if m.get('relief'):

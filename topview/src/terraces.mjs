@@ -72,27 +72,50 @@ export function paintTerraces(c,map,images){
   c.restore();
   for(const j of r.connectors){
     const [[x,y],[z,w]]=j.axis,dx=z-x,dy=w-y,L=Math.hypot(dx,dy),nx=-dy/L,ny=dx/L;
-    const p=region(j.footprint);c.save();c.clip(p);c.fillStyle=c.createPattern(images.get(j.kind==='stairs'?'gravel':'path'),'repeat');c.fill(p);
-    const edgeShade=c.createLinearGradient(x-nx*j.width/2,y-ny*j.width/2,x+nx*j.width/2,y+ny*j.width/2);
-    edgeShade.addColorStop(0,'#292c2680');edgeShade.addColorStop(.18,'#92816824');edgeShade.addColorStop(.78,'#a99e7730');edgeShade.addColorStop(1,'#282d2b8a');
-    c.fillStyle=edgeShade;c.fill(p);
+    // The authored full-width opening includes approach landings. Place the
+    // masonry where the axis actually meets the escarpment; the remaining
+    // part of the walking corridor is compacted soil, like the adjoining road.
+    const at=(d,l)=>[x+dx*d/L+nx*l,y+dy*d/L+ny*l];
+    const half=j.width/2,outer=region(j.footprint);
+    c.save();c.clip(outer);
+    const dirt=c.createPattern(images.get('path'),'repeat');
+    dirt.setTransform(new DOMMatrix([.62,.23,-.56,.29,0,0]));
+    const apron=[];
+    for(const side of [-1,1]){
+      for(let i=0;i<=20;i++){
+        const t=(side<0?i:20-i)/20,blend=Math.min(1,t*8,(1-t)*8);
+        const edge=(half-2.5+1.7*Math.sin(t*L*.097+x))*(.52+.48*blend);
+        apron.push(at(t*L,side*edge));
+      }
+    }
+    const lane=outline(apron);c.save();c.globalAlpha=.54;c.fillStyle=dirt;
+    c.filter='blur(2px)';c.fill(lane);c.restore();
     if(j.kind==='stairs'){
-      // Split each course into two or three staggered slabs. Faint joints
-      // and a shaded riser follow the authored bank, even for oblique stairs.
-      const courses=Math.max(4,Math.ceil(L/15)),ascending=j.levels[1]>j.levels[0]?1:-1;
-      const base=images.get('rock'),blot=c.createPattern(base,'repeat');
-      blot.setTransform(new DOMMatrix([.32,.03,-.04,.23,0,0]));
-      const at=(t,l)=>[x+dx*t+nx*l,y+dy*t+ny*l];
+      const high=Math.max(...j.levels),low=Math.min(...j.levels);
+      let crest=L*.5;
+      for(const face of r.faces){
+        if(face.high!==high||face.low!==low)continue;
+        const [[a,b],[e,f]]=face.line,ex=e-a,ey=f-b,det=dx*ey-dy*ex;
+        if(Math.abs(det)<1e-6)continue;
+        const t=((a-x)*ey-(b-y)*ex)/det,u=((a-x)*dy-(b-y)*dx)/det;
+        if(t>=0&&t<=1&&u>=0&&u<=1){crest=t*L;break;}
+      }
+      const up=j.levels[1]>j.levels[0]?1:-1;
+      const lowerRun=Math.min(L*.63,Math.max(43,(high-low)*r.rise*1.37));
+      const a=Math.max(0,Math.min(crest-up*lowerRun,crest+up*13));
+      const b=Math.min(L,Math.max(crest-up*lowerRun,crest+up*13));
+      const courses=Math.max(4,Math.round((b-a)/12)),stone=c.createPattern(images.get('rock'),'repeat');
+      stone.setTransform(new DOMMatrix([.38,.065,-.08,.24,x*.3,y*.3]));
       for(let i=0;i<courses;i++){
-        const first=i/courses,last=(i+1)/courses;
-        const split=j.width*(.22*Math.sin(i*1.9+x*.023));
-        for(const [left,right] of [[-j.width,split],[split+.8,j.width]]){
-          const slab=outline([at(first,left),at(first,right),at(last,right),at(last,left)]);
-          c.fillStyle=blot;c.fill(slab);
-          c.fillStyle=i%3===0?'#9d947731':'#73796927';c.fill(slab);
-          const toe=ascending>0?first:last,cap=toe+ascending*1.2/(courses*12);
-          const line=(t,color,width)=>{c.beginPath();c.moveTo(...at(t,left));c.lineTo(...at(t,right));c.strokeStyle=color;c.lineWidth=width;c.stroke();};
-          line(toe,'#20282294',2.6);line(cap,'#c8bca378',1);
+        const first=a+(b-a)*i/courses,last=a+(b-a)*(i+1)/courses;
+        const mid=half*.46*Math.sin(i*2.2+x),l=-half+1.9+2*Math.cos(i*1.8),h=half-1.7-1.8*Math.sin(i*2.7);
+        for(const [left,right] of [[l,mid-.6],[mid+.6,h]]){
+          const lip=up>0?first:last;
+          const slab=outline([at(first+.9,left+2),at(first,right-1),at(first+1.5,right),
+            at(last-1,right-.6),at(last,right-2),at(last-.4,left),at(last-1.8,left-1)]);
+          c.fillStyle=stone;c.fill(slab);c.fillStyle=i%3===0?'#a0926e38':'#817f6221';c.fill(slab);
+          const line=(d,color,width)=>{c.beginPath();c.moveTo(...at(d,left+1));c.lineTo(...at(d+.7,right-2));c.strokeStyle=color;c.lineWidth=width;c.stroke();};
+          line(lip,'#272a228a',2);line(lip+up*1.4,'#c6b8946b',1);
         }
       }
     }

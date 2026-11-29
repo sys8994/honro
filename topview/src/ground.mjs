@@ -59,7 +59,12 @@ export function buildGround(map,sourceFor,density){
     c.globalAlpha=id==='dirt'?.23:.55;c.drawImage(layer,0,0,w,h);c.globalAlpha=1;raw.width=layer.width=0;
   }
   for(const [id,groups] of Object.entries(map.surfaceRegions||{})){
-    c.save();c.fillStyle=materials[id];c.globalAlpha=id==='rock'?.71:.59;c.fill(riverPath(groups),'evenodd');c.restore();
+    // Worn aprons grade into the native soil. Blur the paint mask so the
+    // stone grain itself retains its scale and sharpness across the border.
+    const layer=canvas(w*density,h*density),g=paint(layer);
+    g.filter='blur('+6*density+'px)';g.fill(riverPath(groups),'evenodd');g.filter='none';
+    g.globalCompositeOperation='source-in';g.fillStyle=materials[id];g.fillRect(0,0,w,h);
+    c.save();c.globalAlpha=id==='rock'?.71:.59;c.drawImage(layer,0,0,w,h);c.restore();layer.width=0;
   }
   c.lineCap='round';c.lineJoin='round';
   for(const trail of map.trails){

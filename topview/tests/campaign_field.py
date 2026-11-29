@@ -144,6 +144,7 @@ with sync_playwright() as pw:
                 p.wait_for_function('id=>HonroApp.profile.honroBattle?.honroStage===id',arg=id)
                 p.reload(wait_until='domcontentloaded');enter_chapter(p,args.mobile);ready(p)
                 restored=snapshot(p);row['resume']=restored
+                p.wait_for_function("!document.querySelector('#turn-banner:not([hidden]),#equipment-acquired:not([hidden])')")
                 p.screenshot(path=str(args.out/f'{id:02}-{mode}-resumed.jpg'),type='jpeg',quality=82)
                 assert restored['chapter']==id and restored['actors']==saved['actors'] and restored['shots']==saved['shots'],(saved,restored)
             assert not row['errors'],row['errors']
