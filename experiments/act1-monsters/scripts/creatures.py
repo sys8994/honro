@@ -941,9 +941,11 @@ def ritual_shroud():
         for j in range(18):
             angle=j*TAU/18+.29*(z-.68)
             crease=math.cos(3*angle+3.4*z)+.36*math.sin(5*angle+1.3*z)
-            wave=1+.13*crease
+            fold_offset=(angle+3.2*(z-.59)+.33)%TAU-math.pi
+            fold_depth=math.exp(-((fold_offset/.43)**2))*smooth((.81-z)/.19)*smooth((z-.18)/.24)
+            wave=1+.13*crease-.14*fold_depth
             ragged=max(0,.52-z)*(.25*math.sin(2*angle+1)-.14*math.sin(5*angle))
-            pigment=mix(dark,edge,clamp(.55+.21*crease-.13*math.sin(angle)))
+            pigment=mix(dark,edge,clamp(.55+.21*crease-.13*math.sin(angle)-.18*fold_depth))
             row.append(cloth.point((x+math.cos(angle)*rx*wave,y+math.sin(angle)*ry*wave,z+ragged),pigment,weights))
         rings.append(row)
     for first,last in zip(rings,rings[1:]):
@@ -951,15 +953,26 @@ def ritual_shroud():
             n=(j+1)%18
             cloth.faces.append((first[j],first[n],last[n],last[j]))
     cloth.faces.append(tuple(rings[-1]))
-    # Broad overlapping linen panels keep a stepped lower edge when the body leans.
-    for seam,fold_mid,torn,tip,width in [
-            ((-.103,.076,.704),(-.158,.106,.524),(-.165,.227,.34),(-.126,.292,.278),.090),
-            ((.083,.048,.666),(.152,.106,.478),(.165,.184,.277),(.184,.239,.218),.075),
-            ((.068,.09,.634),(.021,.209,.450),(-.015,.319,.236),(.015,.383,.168),.076)]:
-        cloth.loft([(seam,width*.66,.026,{'core':.46,'hem':.54},fold),
-                    (fold_mid,width,.037,'hem',mix(fold,dark,.24)),
-                    (torn,width*.64,.023,{'hem':.43,'rag':.57},fold),
-                    (tip,width*.30,.012,'rag',mix(fold,edge,.42))],9)
+    # The hanging folds start on the lining mesh and turn across it as they separate.
+    for index,mid,torn,tip,width in [
+            (9,(-.147,.150,.517),(-.162,.232,.341),(-.105,.280,.260),.083),
+            (0,(.143,.131,.497),(.170,.219,.301),(.154,.255,.218),.075),
+            (4,(.007,.226,.485),(-.018,.316,.264),(.032,.398,.146),.084)]:
+        hoop=rings[3]
+        root=[hoop[(index+j)%18] for j in (-1,0,1)]
+        start=root
+        outward=Vector((math.cos(index*TAU/18),math.sin(index*TAU/18),0))
+        tangent=Vector((-outward.y,outward.x,0))
+        for center,spread,bulge,skew,weight in [(mid,width,.025,.010,'hem'),
+                (torn,width*.65,.016,.038,{'hem':.43,'rag':.57}),(tip,width*.28,.007,.032,'rag')]:
+            profile=[Vector(center)-tangent*spread+Vector((0,0,skew)),
+                     Vector(center)+outward*bulge,Vector(center)+tangent*(spread*.82)-Vector((0,0,skew*.61))]
+            blends=(.18,.42,.27)
+            darkening=(.23,.08,.03)
+            row=[cloth.point(point,mix(mix(cloth.colors[root[j]],fold,blends[j]),dark,darkening[j]),weight)
+                 for j,point in enumerate(profile)]
+            cloth.faces.extend((start[j],start[j+1],row[j+1],row[j]) for j in range(2))
+            start=row
     # Model a curled, double-walled hood. Its opening faces diagonally down and forward.
     shell=[]
     for x,y,z,rx,rz,col in [(0,.026,1.282,.117,.143,fold),(.012,-.072,1.393,.131,.212,fold),
@@ -978,6 +991,7 @@ def ritual_shroud():
             cloth.faces.append((first[j],first[n],last[n],last[j]))
     cloth.faces.append(tuple(shell[-1]))
     rope_loop(cloth,(-.013,.041,.825),(.167,.127),24,.043,.024,'core',rope,3,tilt=(.04,-.02))
+    rope_loop(cloth,(-.012,.106,.567),(.146,.122),24,.024,.017,'hem',mix(rope,dark,.32),tilt=(.082,.044))
     for side,top,low in [(-1,1.023,.676),(1,1.066,.697)]:
         prop_loft(cloth,[(side*.117,.102,top),(side*.176,-.022,top-.053),(side*.102,-.138,top-.117),
                          (-side*.025,-.139,.817),(-side*.112,-.097,low+.04),(-side*.159,-.024,low)],

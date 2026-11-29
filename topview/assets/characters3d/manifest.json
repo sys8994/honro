@@ -290,7 +290,7 @@
   },
   "shade": {
     "source": "experiments/act1-monsters/model/shade.blend",
-    "glbSha256": "53668c79cc31a151a48abe116d503cab7e81663e94694358f4a89e9a35f7a938",
+    "glbSha256": "68f93b268a5dfaf49fc28bc54ad72adb54456a7ada0246e33f5af200be130245",
     "strideM": 0.7,
     "clips": {
       "Idle": 1.2666666666666666,

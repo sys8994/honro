@@ -82,6 +82,11 @@ A는 3D 후보, B는 비교에 사용한 기존 2D다. 일부 비교 컷은 가�
 - 어깨와 등 옷을 비스듬히 겹치고 소매를 줄였다. 재검수에서는 목 피부를 몸통과 머리 사이에 잇고 한쪽 무릎 주변의 옷자락을 짧게 자른 안을 채택했다. 1.70× 북향에서 겹친 등판이 잘 읽혔다. 서향 무광 컷에서 목의 연결은 더 선명하며, 승모근에서 등으로 넘어가는 폭은 원화보다 좁다. 1.19×의 북·북서·북동 공격에서는 여전히 옷이 무릎을 덮고, 북향의 자유로운 팔도 옷에 묻힌다. 절대 기준은 미달이다. [기본 줌](evidence/possessed-cloth-turns-1.70.jpg) · [먼 줌](evidence/possessed-cloth-turns-1.19.jpg) · [먼 줌 여덟 방향의 공격](evidence/possessed-cloth-attacks.jpg) · [무광·실루엣](evidence/possessed-cloth-geometry.jpg)
 - GLB의 7개 클립 키프레임과 스킨 바인드 행렬을 직전과 대조해 모두 일치했다. 실제 3장에서 철시·관통시의 투사체와 준비·공격·회복을 확인했고 같은 관통시 표본에서 피해 31이 나왔다. [관통시 영상](evidence/possessed-cloth-LA02.mp4) · [전투 로그](evidence/possessed-cloth-native.json)
 
+### 수의귀의 옆면 주름과 아래 결박
+
+- 별도로 붙였던 밑단 조각을 몸통 표면의 같은 정점에서 시작하도록 했다. 아래 결박은 천 안쪽으로 넣고 비스듬히 누르며, 허리에서 아래로 이어지는 홈을 추가했다. 두 독립 검수에서 기본 줌 동·서향 대기와 보행 0.26·0.50의 평행한 밝은 선이 짧아졌다고 판단했다. 서향 공격 0.26·0.50에는 긴 밝은 모서리가 남고 동향 공격 0.50은 결박 아래 주름이 평행하다. 먼 줌에서 주름 차는 작으며 북향 아래 결박은 단단한 띠처럼 보인다. 절대 기준은 미달이다. [기본 줌](evidence/shade-fold-turns-1.70.jpg) · [먼 줌](evidence/shade-fold-turns-1.19.jpg) · [시간순 포즈](evidence/shade-fold-motion.jpg) · [무광·실루엣](evidence/shade-fold-geometry.jpg)
+- GLB의 7개 클립 키프레임과 스킨 바인드 행렬은 직전과 일치한다. 5장 실제 `HSH02`에서 피해 50, 다음 행동 이동량 55%와 3D 공격을 다시 녹화했다. 이 SwiftShader 표본에서 첫 공격 포즈는 시전 뒤 307ms에 표시됐다. [결박 영상](evidence/shade-fold-bind.mp4) · [프레임 로그](evidence/shade-fold-bind.json)
+
 ## 전투와 성능
 
 1~10장에 실제로 입장해 이동, 발사, 저장 및 재개를 확인했다. 2~10장은 별도 프로필에서 임무 구조를 제어한 회귀 83개를 실행했다. 네이티브 다음 장 전환과 10장 세 장면 엔딩, 타이틀 복귀가 포함된다. 10장에서 엔진의 `spawnSummon`으로 소환 8종의 3D 출력과 외형 키를 확인했다. 1장 전투 기록에는 설오의 A01 발사, 산개의 피해 75, 통제 장면에서 산개 HBM01 발동, 설오의 피해 24가 담겼다. SwiftShader 재현에서는 발사 승인 뒤 789 ms에 설오의 첫 `Release` 포즈, 산개 물기 피해 뒤 184 ms에 산개의 첫 `Attack` 포즈가 기록됐다. 재생 지연과 타격 접점은 배포 전 확인할 항목이다. [1~10장 입력·재개](evidence/chapters.json) · [임무·엔딩](evidence/missions.json) · [전투 영상](evidence/combat.mp4) · [포즈와 전투 로그](evidence/combat.json)

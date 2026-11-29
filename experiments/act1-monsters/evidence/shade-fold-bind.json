@@ -1,0 +1,90 @@
+{
+  "id": "s5-cave-shade",
+  "skill": "HSH02",
+  "fired": true,
+  "spawned": 0,
+  "hp": 365,
+  "binding": 0.55,
+  "frames": [
+    {
+      "ms": 114.79999999701977,
+      "pose": {
+        "name": "Idle",
+        "phase": 0.612157894735665,
+        "yaw": -0.17383376539905354
+      },
+      "projectile": false,
+      "hp": 315
+    },
+    {
+      "ms": 306.8999999985099,
+      "pose": {
+        "name": "Attack",
+        "phase": 0.21845454545860965,
+        "yaw": -0.7391921366922054
+      },
+      "projectile": false,
+      "hp": 315
+    },
+    {
+      "ms": 508,
+      "pose": {
+        "name": "Attack",
+        "phase": 0.52,
+        "yaw": -0.7391921366922054
+      },
+      "projectile": false,
+      "hp": 315
+    },
+    {
+      "ms": 731.5999999940395,
+      "pose": {
+        "name": "Recover",
+        "phase": 0.21923529411501685,
+        "yaw": -0.7391921366922054
+      },
+      "projectile": false,
+      "hp": 315
+    },
+    {
+      "ms": 1059.7999999970198,
+      "pose": {
+        "name": "Recover",
+        "phase": 0.6201764705908649,
+        "yaw": -0.7391921366922054
+      },
+      "projectile": false,
+      "hp": 315
+    },
+    {
+      "ms": 1228.5,
+      "pose": {
+        "name": "Recover",
+        "phase": 1,
+        "yaw": -0.7391921366922054
+      },
+      "projectile": false,
+      "hp": 315
+    },
+    {
+      "ms": 1489.6999999955297,
+      "pose": {
+        "name": "Recover",
+        "phase": 1,
+        "yaw": -0.7391921366922054
+      },
+      "projectile": false,
+      "hp": 315
+    },
+    {
+      "ms": 1642.2999999970198,
+      "pose": {
+        "name": "Recover",
+        "phase": 1,
+        "yaw": -0.7391921366922054
+      },
+      "projectile": false,
+      "hp": 315
+    }
+  ]
+}
