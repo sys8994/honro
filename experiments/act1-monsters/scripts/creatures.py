@@ -330,13 +330,14 @@ def hound():
 def flight_pose(bat):
     def animate(p,kind,t):
         prep,hit,f=action_curve(kind,t)
-        amplitude=(.66 if bat else .21) if kind=='Idle' else .78 if kind=='Walk' else .38
+        amplitude=(.38 if bat else .21) if kind=='Idle' else (.55 if bat else .78) if kind=='Walk' else .38
         flapping=math.sin(TAU*t*((3 if bat else 2) if kind=='Walk' else (2 if bat else 1)))
         drop=smooth(t) if kind=='Death' else 0
         flinch=f if kind=='Hurt' else 0
         tremor=(1-drop)*(.024*math.sin(t*TAU-1)+.04*prep-.08*hit+.036*flinch)
         root=Matrix.Translation((.055*drop,-.16*hit,tremor-.295*drop))
-        root@=Matrix.Translation((0,0,.39)) @ Matrix.Rotation(.31*prep+.64*hit+.14*flinch,4,'X') @ Matrix.Rotation(.63*drop,4,'Y') @ Matrix.Translation((0,0,-.39))
+        pitch=(.19*prep+.27*hit if bat else .31*prep+.64*hit)+.14*flinch
+        root@=Matrix.Translation((0,0,.39)) @ Matrix.Rotation(pitch,4,'X') @ Matrix.Rotation(.63*drop,4,'Y') @ Matrix.Translation((0,0,-.39))
         p.target('core',root @ p.rig.data.bones['core'].matrix_local)
         for name in ('head','tail'):
             b=p.rig.data.bones[name]
@@ -349,6 +350,13 @@ def flight_pose(bat):
             anchor=Matrix.Translation(shoulder.head_local)
             ax=s*((flapping*amplitude-.30)*(1-drop)-.42*drop)
             fold=s*(.36*prep-.16*hit+.36*drop+(.79 if kind=='Idle' and not bat else 0))
+            if bat:
+                # Held and gliding poses use a bank and a fore-aft stagger so the wing
+                # membranes do not project over one another at a side-on play angle.
+                glide=(1-drop)*(.29 if kind=='Idle' else .18)
+                bank=glide*(1+.24*math.cos(TAU*t))
+                ax=s*((flapping*amplitude-.06-.22*hit)*(1-drop)-.42*drop)+bank
+                fold=s*(.13*prep-.34*hit+.36*drop)+glide
             wing=root @ anchor @ Matrix.Rotation(ax,4,'Y') @ Matrix.Rotation(fold,4,'Z') @ anchor.inverted()
             p.target(shoulder.name,wing @ shoulder.matrix_local)
             anchor=Matrix.Translation(elbow.head_local)
@@ -499,7 +507,7 @@ def tusked_or_antlered(stag):
 
 def bat():
     skin=Skin()
-    fur, head, wing, seam=map(tone,('5a443a','a78471','926d65','c3a088'))
+    fur, head, wing, seam=map(tone,('3a312f','654f47','856b68','a18176'))
     bones=[('core',(0,.098,.297),(0,-.163,.412),None),('head',(0,-.151,.404),(0,-.32,.463),'core'),
            ('tail',(0,.139,.282),(0,.37,.242),'core')]
     skin.loft([((0,.18,.292),.052,.045,'core',fur),((0,.095,.315),.091,.084,'core',fur),
@@ -519,8 +527,8 @@ def bat():
                   [.065,.044,.006],[.029,.021,.006],['head']*3,head)
         skin.tube([(s*.092,.161,.244),(s*.104,.201,.196),(s*.115,.243,.171)],
                   [.023,.015,.008],[.02,.013,.007],[shin,foot,foot],fur)
-        outline=[wrist,(s*.713,-.128,.432),(s*.847,.066,.405),(s*.756,.004,.397),(s*.653,.279,.324),
-                 (s*.546,.133,.345),(s*.447,.371,.290),(s*.329,.215,.320),(s*.226,.329,.28),
+        outline=[wrist,(s*.713,-.128,.432),(s*.847,.066,.405),(s*.731,-.016,.397),(s*.659,.310,.324),
+                 (s*.548,.115,.345),(s*.447,.395,.290),(s*.329,.193,.320),(s*.226,.329,.28),
                  (s*.131,.265,.284),(s*.074,.156,.281),upper]
         edge=[]
         for i,edge_point in enumerate(outline):
@@ -1022,7 +1030,7 @@ def ritual_shroud():
 
 def ferry_warden():
     skin=Skin()
-    gray,light,moss,depth,fiber=map(tone,('7d7a68','c1b79f','65674b','2c2a24','c4a476'))
+    gray,light,moss,depth,fiber=map(tone,('858171','c9bda6','65674b','2c2a24','c4a476'))
     bones=[('core',(0,0,.16),(0,.012,1.21),None),('crown',(0,.016,1.10),(0,.014,1.64),'core'),
            ('rootL',(.14,.006,.44),(.20,.02,.13),'core'),('rootR',(-.14,.006,.44),(-.20,.02,.13),'core')]
     # The eight corners describe cut stone edges and broad, mostly flat faces.
@@ -1055,16 +1063,19 @@ def ferry_warden():
     # The dark mouth is an actual break in the front stone between brow, cheeks and jaw.
     stone([(0,-.004,1.15,.219,.208),(.014,-.015,1.207,.255,.211),(-.018,-.012,1.29,.256,.204),
            (0,.01,1.48,.23,.176)],'crown',depth,gray)
-    stone([(0,-.117,1.132,.220,.148),(.007,-.136,1.179,.256,.188),(-.015,-.168,1.22,.218,.172),
-           (0,-.127,1.237,.169,.149)],'crown',gray,light)
-    stone([(0,-.10,1.373,.185,.177),(.004,-.126,1.411,.272,.186),(.018,-.102,1.504,.277,.181),
-           (0,-.053,1.604,.259,.177),(-.031,-.031,1.656,.173,.121)],'crown',gray,light)
+    stone([(0,-.144,1.12,.210,.137),(.007,-.164,1.163,.259,.194),(-.015,-.206,1.209,.222,.183),
+           (0,-.156,1.239,.192,.172)],'crown',gray,light)
+    stone([(0,-.098,1.407,.193,.178),(.004,-.115,1.445,.267,.196),(.018,-.085,1.512,.270,.183),
+           (0,-.042,1.598,.251,.181),(-.031,-.031,1.656,.173,.121)],'crown',gray,light)
     for sign in [-1,1]:
-        x=sign*.216
-        stone([(x,-.118,1.234,.059,.092),(x*1.03,-.182,1.287,.059,.086),
-               (x*1.0,-.177,1.359,.062,.076),(x*.91,-.115,1.416,.055,.078)],'crown',gray,light)
-    stone([(0,-.181,1.336,.075,.093),(-.003,-.209,1.353,.089,.102),
-           (0,-.17,1.416,.042,.109),(0,-.128,1.464,.036,.116)],'crown',gray,light)
+        x=sign*.218
+        stone([(x,-.123,1.227,.056,.102),(x*1.10,-.203,1.262,.067,.127),
+               (x*1.04,-.225,1.303,.065,.105),(x*.89,-.153,1.333,.052,.092)],'crown',gray,light)
+        prop_loft(skin,[(sign*.024,-.324,1.398),(sign*.126,-.337,1.416),
+                       (sign*.233,-.277,1.459),(sign*.284,-.151,1.473)],
+                  [(.035,.048),(.049,.048),(.044,.053),(.029,.036)],'crown',light,6)
+    stone([(0,-.237,1.305,.067,.115),(-.001,-.273,1.339,.091,.133),
+           (0,-.217,1.401,.056,.133),(0,-.165,1.452,.039,.121)],'crown',gray,light)
     rope_loop(skin,(0,.006,.967),(.257,.208),16,.046,.039,'core',fiber,3)
     prop_loft(skin,[(-.077,-.206,1.105),(0,-.25,1.029),(.071,-.23,.975),(.039,-.198,.917)],
               [(.021,.024),(.047,.037),(.040,.035),(.016,.017)],'core',fiber,8)
@@ -1082,7 +1093,7 @@ def guardian(kind):
     cap=1.86 if kind=='pier_warden' else 1.74 if kind=='warden' else 1.43
     wood,dark,face,rope=map(tone,{
         'pier_warden':('79593f','49382e','c0b195','c7ab7e'),
-        'warden':('765642','482f27','9c7957','947854'),
+        'warden':('785642','3d2d28','ac8666','947854'),
         'binding':('866446','4d392a','c49f6c','dfc08a'),
         'earthbound':('6f6d53','48453a','a4967a','939789'),
     }[kind])
@@ -1126,14 +1137,26 @@ def guardian(kind):
                   [(.027,.029),(.028,.027),(.024,.025),(.021,.022)],'core',rope,8)
     else:
         r=.148 if kind=='binding' else .151
-        skin.loft([((0,.026,.019),.209,.159,'core',dark),((0,.024,.213),r*1.04,.143,'core',weather),
+        trunk=[((0,.026,.019),.209,.159,'core',dark),((0,.024,.213),r*1.04,.143,'core',weather),
                    ((0,.018,.48),r*.92,.119,'core',weather),((.024,.034,.88),r*.91,.124,'core',weather),
                    ((.006,.017,cap-.37),r*1.14,.155,{'core':.54,'crown':.46},weather),((0,.028,cap-.13),r*1.19,.172,'crown',weather),
-                   ((-.015,.029,cap),r*.78,.127,'crown',face)],8 if kind!='warden' else 13)
-        if kind in {'binding','warden'}:
-            z=cap-.39 if kind=='binding' else 1.24
+                   ((-.015,.029,cap),r*.78,.127,'crown',face)]
+        if kind=='warden':
+            trunk[-3:]=[((.014,-.026,1.30),.166,.177,{'core':.46,'crown':.54},weather),
+                        ((.005,-.056,1.42),.219,.193,'crown',face),
+                        ((-.019,-.054,1.57),.199,.185,'crown',weather),
+                        ((-.037,-.022,cap),.159,.147,'crown',face)]
+        skin.loft(trunk,8,flat=kind=='warden')
+        if kind=='binding':
+            z=cap-.39
             prop_loft(skin,[(-.51,0,z-.068),(-.32,0,z-.031),(0,-.021,z),(.32,.01,z+.041),(.50,.023,z+.094)],
                       [(.09,.070),(.092,.077),(.074,.081),(.090,.087),(.079,.071)],'core',wood,7)
+        if kind=='warden':
+            for side in (-1,1):
+                reach=-.12 if side<0 else .14
+                prop_loft(skin,[(side*.10,.013,1.17),(side*.243,reach*.42,1.16),
+                               (side*.350,reach,1.10),(side*.442,reach*1.28,1.01 if side<0 else 1.18)],
+                          [(.091,.094),(.084,.090),(.071,.073),(.045,.054)],'core',weather,7)
         for i in range(7):
             a=TAU*i/7
             x,y=math.cos(a),math.sin(a)
@@ -1162,15 +1185,20 @@ def guardian(kind):
             z=1.11-.073*i
             prop_loft(skin,[(-.024,-.166,z),(.008,-.166,z-.009),(.035,-.161,z-.023)],
                       [(.004,.005)]*3,'core',tone('9c6253'),6)
-    if kind not in {'binding','earthbound','pier_warden'}:
-        # Carved brow and jaw project in front of the post without turning the head into a sphere.
-        y=-.181;z=cap-.29
-        prop_loft(skin,[(-.143,y,z+.116),(-.079,y-.024,z+.076),(0,y-.043,z+.052),(.085,y-.016,z+.079),(.145,y,z+.115)],
-                  [(.036,.036),(.052,.046),(.028,.037),(.05,.042),(.027,.030)],'crown',face,7)
-        prop_loft(skin,[(0,y-.012,z+.085),(0,y-.05,z+.012),(0,y-.073,z-.068),(0,y-.022,z-.118)],
-                  [(.031,.038),(.035,.037),(.038,.028),(.024,.026)],'crown',wood,7)
-        prop_loft(skin,[(-.136,y,z-.143),(-.081,y-.024,z-.171),(0,y-.042,z-.155),(.075,y-.033,z-.174),(.126,y,z-.137)],
-                  [(.029,.031),(.036,.047),(.037,.043),(.036,.041),(.03,.026)],'crown',face,7)
+    if kind=='warden':
+        # A deep cut under the brow and a separate projecting jaw remain legible obliquely.
+        cut_wood=tone('c6a480')
+        recess=tone('35261f')
+        prop_loft(skin,[(-.214,-.129,1.55),(-.127,-.245,1.525),(0,-.271,1.485),
+                        (.118,-.251,1.530),(.209,-.136,1.581)],
+                  [(.047,.052),(.068,.056),(.040,.049),(.060,.055),(.057,.040)],'crown',cut_wood,6)
+        prop_loft(skin,[(-.187,-.167,1.479),(-.096,-.259,1.454),(0,-.265,1.426),
+                        (.104,-.252,1.464),(.178,-.167,1.507)],
+                  [(.030,.035),(.042,.039),(.027,.024),(.037,.032),(.028,.029)],'crown',recess,6)
+        prop_loft(skin,[(0,-.223,1.49),(0,-.297,1.411),(.012,-.323,1.367),(.018,-.241,1.353)],
+                  [(.041,.036),(.048,.040),(.035,.032),(.022,.021)],'crown',face,5)
+        prop_loft(skin,[(-.184,-.142,1.345),(-.082,-.248,1.295),(.028,-.278,1.292),(.172,-.174,1.366)],
+                  [(.041,.046),(.049,.054),(.047,.045),(.039,.048)],'crown',cut_wood,6)
     return skin,specs,construct_pose(kind)
 
 

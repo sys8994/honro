@@ -17,6 +17,7 @@ def main():
     parser.add_argument('base')
     parser.add_argument('out',type=Path)
     parser.add_argument('--open-ground',action='store_true')
+    parser.add_argument('--zoom',type=float,choices=(1.70,1.19),default=1.70)
     args=parser.parse_args()
     args.out.mkdir(parents=True,exist_ok=True)
     with sync_playwright() as p:
@@ -57,7 +58,7 @@ def main():
               u.x=p.x;u.y=p.y+u.h/2;
               return before;
             }""",[item['id'],open_spot])
-            page.evaluate(FOCUS,dict(id=item['id'],zoom=1.7,bearing=1))
+            page.evaluate(FOCUS,dict(id=item['id'],zoom=args.zoom,bearing=1))
             page.wait_for_function("""id=>HonroApp.scene.visibleActors.some(v=>v.u.id===id&&v.art.key.startsWith('3d|'))""",arg=item['id'])
             item['render']=page.evaluate(DETAIL,item['id'])
             assert 'summon_'+item['kind'] in item['render']['key']
@@ -72,7 +73,7 @@ def main():
                 page.evaluate('([id,x,y])=>{const u=HonroApp.engine.unit(id);u.x=x;u.y=y;}',[item['id'],*position])
         assert not errors,errors
         context=page.evaluate('HonroTopview.characterBench.stats()')
-        (args.out/'summons.json').write_text(json.dumps({'chapter':10,'openSpot':open_spot,'summons':items,'device':context['device']},ensure_ascii=False,indent=2))
+        (args.out/'summons.json').write_text(json.dumps({'chapter':10,'zoom':args.zoom,'openSpot':open_spot,'summons':items,'device':context['device']},ensure_ascii=False,indent=2))
         contact.save(args.out/'summons.jpg',quality=95,subsampling=0)
         print('8 native summons with 3D output')
         chromium.close()

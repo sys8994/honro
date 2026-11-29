@@ -1,4 +1,4 @@
-"""Record the two native arrow skills of a Chapter 3 possessed enemy."""
+"""Record a native winding up, projectile release, and recovery."""
 import argparse
 import json
 from pathlib import Path
@@ -9,14 +9,14 @@ from verify_combat import start_recording
 from verify_field import wait_play
 
 
-PLACE="""()=>{
+PLACE="""id=>{
  const a=HonroApp,e=a.engine,s=a.scene,space=HonroTopview.space,pr=HonroTopview.projection;
- const u=e.unit('site-3-patrol-2-0'),h=e.unit('p-archer');
+ const u=e.unit(id),h=e.unit('p-archer');
  const hero={x:h.x,y:h.y-h.h*.5};
  const offsets=[[250,0],[-250,0],[230,100],[0,220],[0,-220],[220,-100],[-220,120]];
  const choices=offsets.map(([x,y])=>({x:hero.x+x,y:hero.y+y}));
  const point=choices.find(p=>space.legal(p,u.r)&&!space.nearest(p,hero,6,true,[],true));
- if(!point)throw Error('No legal Chapter 3 arrow lane');
+ if(!point)throw Error('No legal attack lane for '+id);
  Object.assign(u,{x:point.x,y:point.y+u.h*.5,awake:true,acted:false,hurt:0,anim:0});
  e.face(u,hero.x-point.x,hero.y-point.y);
  const p=pr.forward(point.x,point.y),q=pr.forward(hero.x,hero.y);
@@ -28,7 +28,7 @@ AIM="""([id,key])=>{
  const a=HonroApp,e=a.engine,b=e.b,s=a.scene,c=HonroTopview.characterBench;
  const u=e.unit(id),h=e.unit('p-archer'),fire=e.fire,render=s.render;
  const aim=e.bestShot(u,HONRO_CORE.SKILLS[key],h),at=performance.now();
- if(!aim)throw Error('No authored arrow aim for '+key);
+ if(!aim)throw Error('No authored aim for '+key);
  const frames=[],events=[],from=h.hp;
  s.render=function(...args){
    render.apply(this,args);
@@ -52,12 +52,18 @@ def main():
     parser.add_argument('base')
     parser.add_argument('out',type=Path)
     parser.add_argument('--video',action='store_true')
+    parser.add_argument('--actor',choices=('possessed','crow','bat'),default='possessed')
     args=parser.parse_args()
+    chapter, actor_id, skills={
+        'possessed':(3,'site-3-patrol-2-0',('LA01','LA02')),
+        'crow':(1,'foe-1',('HCW01','HCW02')),
+        'bat':(1,'foe-1-cluster',('HBT01','HBT02')),
+    }[args.actor]
     with sync_playwright() as p:
         browser=p.chromium.launch(executable_path=which('chromium'),args=[
             '--disable-dev-shm-usage','--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader',
         ])
-        for key in ('LA01','LA02'):
+        for key in skills:
             output=args.out/key
             output.mkdir(parents=True,exist_ok=True)
             context=browser.new_context(viewport={'width':1180,'height':760},reduced_motion='reduce')
@@ -66,13 +72,13 @@ def main():
             page.on('pageerror',lambda error:errors.append(str(error)))
             page.goto(args.base,wait_until='domcontentloaded')
             page.wait_for_function('!!window.HonroApp?.profile',timeout=50000)
-            page.evaluate('''async()=>{
-              await HonroCampaignLoader.ensureStage(3);
-              for(let i=1;i<3;i++)HonroApp.profile.cleared[i]={visits:1};
-              HonroApp.launch(3);
-            }''')
+            page.evaluate('''async chapter=>{
+              await HonroCampaignLoader.ensureStage(chapter);
+              for(let i=1;i<chapter;i++)HonroApp.profile.cleared[i]={visits:1};
+              HonroApp.launch(chapter);
+            }''',chapter)
             wait_play(page)
-            actor=page.evaluate(PLACE)
+            actor=page.evaluate(PLACE,actor_id)
             assert key in actor['loadout'],actor
             page.wait_for_function('id=>HonroApp.scene.visibleActors.some(v=>v.u.id===id&&v.art.model)',arg=actor['id'])
             finish=start_recording(page) if args.video else None

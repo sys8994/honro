@@ -252,7 +252,7 @@
   },
   "bat": {
     "source": "experiments/act1-monsters/model/bat.blend",
-    "glbSha256": "86b8189be4a51318375077bafbae539986f7d977eac3dbde670db96b7089f89d",
+    "glbSha256": "60c1cf12d35b0e352fcc130b38acae481b602cb0a5a3cc5824405ab6a3b8a3a4",
     "strideM": 0.91,
     "clips": {
       "Idle": 1.2666666666666666,
@@ -264,8 +264,8 @@
       "Death": 0.9333333333333333
     },
     "bounds": [
-      30.951,
-      41.596,
+      33.139,
+      41.404,
       17.186
     ]
   },
@@ -385,7 +385,7 @@
   },
   "warden": {
     "source": "experiments/act1-monsters/model/warden.blend",
-    "glbSha256": "499dea3851f5e55a3cb0da4949e332c8ca05aab104ea7a5da0658ed38b01992c",
+    "glbSha256": "048f5895533d48a48fcec29842ac028404fc78c61b4142b429c3df57ada90648",
     "strideM": 0.7,
     "clips": {
       "Idle": 1.2666666666666666,
@@ -397,14 +397,14 @@
       "Death": 0.9333333333333333
     },
     "bounds": [
-      56.385,
-      69.18,
+      55.045,
+      70.562,
       15.329
     ]
   },
   "ferry_warden": {
     "source": "experiments/act1-monsters/model/ferry_warden.blend",
-    "glbSha256": "809039c2e00292bef2fceff68d3cce9641359108caea65976776a00c0f68cd61",
+    "glbSha256": "72514480b7ec66066c401377bae152dd8c9fec5c66302eb7cb81c8c3a0a163d4",
     "strideM": 0.7,
     "clips": {
       "Idle": 1.2666666666666666,
