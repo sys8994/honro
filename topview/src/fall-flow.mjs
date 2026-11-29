@@ -4,7 +4,7 @@
 const span=480, anchor=[.437,.553];
 const crest=x=>-174+.845*x+2.8*Math.sin(x*.058);
 const impact=x=>126+.88*x+5.5*Math.sin(x*.041+.4);
-const outer=[[-127,-108,1],[-108,-77,.78],[-72,-66,.56],[69,75,.64],[81,111,.86],[112,130,.96]];
+const outer=[[-132,-124,.55],[-124,-103,.93],[-103,-77,.80],[-74,-67,.58],[68,74,.66],[78,94,.81],[94,117,.99],[120,125,.54]];
 const tiles=new WeakMap();
 function flowTile(source){
   if(tiles.has(source))return tiles.get(source);
@@ -82,12 +82,18 @@ export function drawWaterfall(c,at,images,time,opening,curtain=false){
     }
     // Individual rolling breakers sit beyond the rocky toe and spread
     // downstream. Their phases and widths follow the discharge of each arm.
-    for(const [x,q,spread] of [[-106,1,80],[-85,.86,63],[-47,1-opening,88],[-8,1-opening,86],[36,1-opening,90],[89,.88,72],[118,1,71]]){
-      if(q<.01)continue;
-      const t=time*2.15+x*.31,width=spread*(1+.055*Math.sin(t)),h=width*.34;
-      c.globalAlpha=.9*q;
-      c.drawImage(foam,x-width*.58,impact(x)-h*.39+3*Math.sin(t+.8),width,h);
-      c.globalAlpha=.27*q;c.drawImage(foam,x-width*.79-6,impact(x)+6,width*.86,h*.68);
+    for(const [x,q,spread,skew] of [[-112,1,67,.18],[-84,.87,63,-.13],[-52,1-opening,78,.14],[-11,1-opening,89,-.09],[24,1-opening,57,.20],[55,1-opening,59,-.16],[93,.95,86,.09],[116,.8,57,-.17]]){
+      if(q<.015)continue;
+      const phase=time*(1.6+.3*skew)+x*.41,sw=spread*(1+.07*Math.sin(phase)),h=sw*(.29+skew*.18);
+      c.save();c.translate(x-3,impact(x)+5+1.9*Math.sin(phase+.5));c.transform(1,.48,skew,1,0,0);
+      c.globalAlpha=.79*q;c.drawImage(foam,-sw*.57,-h*.47,sw,h);c.restore();
+    }
+    // Detached foam rafts travel out from the base and fade into the deep pool.
+    for(const [x,width,speed] of [[-96,39,.30],[-38,52,.23],[12,35,.28],[88,46,.26]]){
+      const s=(time*speed+(x+104)*.071)%1,discharge=Math.abs(x)<66?1-opening:1;
+      if(discharge<.02)continue;
+      c.globalAlpha=discharge*(1-s)*.46;
+      c.drawImage(foam,x-23-s*38,impact(x)+9+s*23,width*(1+s*.5),width*(.16+.12*s));
     }
   }
   c.restore();

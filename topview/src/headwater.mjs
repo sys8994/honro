@@ -27,16 +27,20 @@ function strip(c,sections,left,right){
   c.beginPath();const pts=sections.map(q=>bank(q,left)).concat(sections.map(q=>bank(q,right)).reverse());
   pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
 }
-export function paintHeadwater(c,stations,gravel,rand){
+export function paintHeadwater(c,stations,images,rand){
+  const gravel=images.get('gravel');
   const sections=streamSections(stations);
   const bed=c.createPattern(gravel,'repeat');bed.setTransform(new DOMMatrix([.36,.12,-.27,.15,61,17]));
   c.save();
   strip(c,sections,-1.16,1.18);c.fillStyle=bed;c.fill();
   strip(c,sections,-1,1);c.clip();
-  c.fillStyle='#36504d';c.fill();
+  c.fillStyle='#375354';c.fill();
+  const current=c.createPattern(images.get('mountain-water'),'repeat');
+  current.setTransform(new DOMMatrix([.47,-.13,.10,.24,15,29]));
+  c.fillStyle=current;c.globalAlpha=.42;c.fill();c.globalAlpha=1;
   c.globalAlpha=.28;c.fillStyle=bed;c.fill();c.globalAlpha=1;
   // The deep tongue follows the thalweg while light stones emerge on the inside bends.
-  for(const [a,b,color] of [[-.88,.78,'#3453548c'],[-.63,.57,'#24494e9e'],[-.26,.31,'#294c5270']]){
+  for(const [a,b,color] of [[-.88,.78,'#34535438'],[-.63,.57,'#24494e52'],[-.26,.31,'#294c5233']]){
     strip(c,sections,a,b);c.fillStyle=color;c.fill();
   }
   for(let i=1;i<sections.length;i++){
@@ -49,6 +53,18 @@ export function paintHeadwater(c,stations,gravel,rand){
         c.fillStyle=rand()>.45?'#939681':'#58665c';c.beginPath();
         c.ellipse(x,y,1.3+rand()*3.9,.6+rand()*1.5,.2,0,Math.PI*2);c.fill();
       }
+    }
+  }
+  // Rocky constrictions leave darker pools on the sheltered side and white
+  // wakes on the downstream side. Leave the lip itself clear of a sill.
+  for(let i=7;i<sections.length-4;i+=7){
+    const q=sections[i],sign=i%2?1:-1,[x,y]=bank(q,sign*(.62+.27*rand()));
+    const boulder=images.get(i%3?'washstones':'bedrock'),w=14+rand()*19,h=w*boulder.height/boulder.width;
+    c.globalAlpha=.83;c.drawImage(boulder,x-w*.5,y-h*.72,w,h);
+    for(let j=0;j<3;j++){
+      c.beginPath();c.moveTo(x+q.nx*(j-1)*3,y+q.ny*(j-1)*3);
+      c.quadraticCurveTo(x+q.dx*13+q.nx*(j-1)*4,y+q.dy*13+q.ny*(j-1)*4,x+q.dx*(21+j*3),y+q.dy*(21+j*3));
+      c.lineWidth=1.05;c.strokeStyle='#b5ccc09a';c.stroke();
     }
   }
   c.restore();

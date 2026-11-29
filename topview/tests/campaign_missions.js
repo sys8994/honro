@@ -53,7 +53,11 @@
       if(n%40===0)road.push(loc(car));
     }
     check('carriage traverses real lower road to the two-dimensional exit',dist(loc(car),goal)<120&&state().objectiveReady,{distance:Math.round(dist(loc(car),goal)),samples:road.length,steps:n});
-    const at=loc(car),north={x:at.x,y:point('rightShelf').y};
+    const at=loc(car),shelf=point('rightShelf');
+    // The former offset now lands in the river and free() snaps to a bank.
+    // Find a genuinely dry point at this exact longitude on the northern shelf.
+    const north=Array.from({length:33},(_,i)=>({x:at.x,y:shelf.y+((i%2?1:-1)*Math.ceil(i/2))*24})).find(p=>t.legal(p,car.r));
+    if(!north)throw Error('No legal north-bank comparison at the exit longitude');
     const placed=pose(car,north);
     check('same x on the opposite bank is insufficient',Math.abs(at.x-placed.x)<1&&at.y-placed.y>3*t.map.cell&&!state().objectiveReady,{at,placed});
     check('convoy loss',lostControl(car).phase==='lost');check('original flying encounter active',HonroStage2Airborne.active(b));pose(car,goal);

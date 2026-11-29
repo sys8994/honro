@@ -27,6 +27,10 @@ with sync_playwright() as pw:
           pics.set('valley-depth',await bitmap('assets/source/act1/valley-depth.webp'));
           const m=await (await fetch(new URL('data/'+key+'.json',root))).json();
           if(m.highRidges?.length)pics.set('granite-ridge',await bitmap('assets/source/act1/granite-ridge.webp'));
+          if(m.headwater){
+            for(const id of ['bedrock','washstones'])pics.set(id,await bitmap('assets/props/'+id+'.png'));
+            pics.set('mountain-water',await bitmap('assets/terrain/yeonmok/current.webp'));
+          }
           if(m.decks?.length){
             pics.set('deck-grain',await bitmap('assets/terrain/deck-grain.webp'));
             pics.set('broken_sill',await bitmap('assets/props/broken_sill.png'));

@@ -65,7 +65,7 @@ export function paintRelief(ground,map,images,density){
     }
     c.restore();
   }
-  if(map.headwater)paintHeadwater(c,map.headwater,images.get('gravel'),rand);
+  if(map.headwater)paintHeadwater(c,map.headwater,images,rand);
   // Plank rows end exactly at the walk mask. A snapped end has open space
   // beyond its splinters, while the ferry's intact loading deck has a sill.
   for(const deck of map.decks||[]){

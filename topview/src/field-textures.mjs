@@ -14,7 +14,7 @@ const chapterCast={
   9:'seolo damheo hwigyeom sodan possessed hound crow ghost bat boar lantern mourner stag',
   10:'seolo damheo hwigyeom sodan hound lantern boar mourner medium ghost possessed crow binding'
 };
-const objectiveProps=['binding','litter','funeral_bier','ruin_gate'];
+const objectiveProps=['binding','ruin_gate'];
 const tallIds=new Set(['pine_a','pine_b','shrine','ruin_gate','hut','shed','lookout','guardtree','bell_rack']);
 export function fieldTextures(map,id){
   const files=new Map();

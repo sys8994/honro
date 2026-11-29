@@ -1,7 +1,7 @@
 // Bake the chapter palette once per loaded sheet, before weather and time-of-day grading.
 export function fieldPalette(id,image,baseSaturation=1){
   // Party and support atlases are colour-graded at export.
-  if(id.startsWith('party-')||id.startsWith('support-'))return image;
+  if(id.startsWith('party-')||id.startsWith('support-')||id.startsWith('bearing-'))return image;
   let tone;
   if(id.startsWith('pine_')||id==='shrub')tone=[.79,10,.74];
   else if(id.startsWith('rock_')||id==='stone_lantern')tone=[.85,4,.80];

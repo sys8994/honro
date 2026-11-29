@@ -110,7 +110,10 @@ def build(id,f):
         # units further south can still cover carriers and their warning flags.
         towpath=LineString([project(spot(k)) for k in f.convoy])
         from shapely.affinity import translate
-        crown_clearance=crown_clearance.union(translate(towpath,yoff=61).buffer(83))
+        crown_clearance=crown_clearance.union(translate(towpath,yoff=78).buffer(93))
+        for site in ('start','archerPerch'):
+            x,y=project(f.places[site])
+            crown_clearance=crown_clearance.union(box(x-107,y-20,x+107,y+153))
     for i in range(nx*ny//2):
         x,y=rng.uniform(.4,nx-.4),rng.uniform(.4,ny-.4);p=Point(x*TW,y*TH)
         if reserve.contains(p) or lanes.contains(p) or unwalkable.contains(p) or any(o.contains(p) for o in occupied):continue

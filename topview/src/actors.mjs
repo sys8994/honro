@@ -2,7 +2,8 @@
 export const directions=['S','SW','W','NW','N','NE','E','SE'];
 export const partyKinds=['seolo','damheo','hwigyeom','sodan'];
 export const animals=['hound','boar','stag','crow','bat','ghost'];
-export const bearingKinds=['possessed','shade','mourner','medium','warden','ferry_warden','pier_warden','empty_bier'];
+export const bearingKinds=['possessed','shade','mourner','medium','warden','ferry_warden','pier_warden','empty_bier','funeral_bier','litter'];
+const carriers=new Set(['empty_bier','funeral_bier','litter']);
 const walkers=new Set(['possessed','shade','mourner','medium']);
 export const actionNames=['idle','walk','prepare','attack','recover','hurt','dead'];
 const frame=(image,col,row,width,height)=>({image,col,row,width,height,flip:false});
@@ -24,11 +25,12 @@ export function spriteFrame(kind,pose,row,stride){
   }
   if(bearingKinds.includes(kind)){
     const step=walkers.has(kind)&&((pose==='walk'&&Math.floor(stride/42)%2)||['attack','hurt','prepare'].includes(pose));
-    return {...frame('bearing-'+kind,Math.min(row,8-row),Number(step),192,196),flip:row>0&&row<4};
+    const action=pose==='dead'&&kind!=='funeral_bier'&&kind!=='litter'?(walkers.has(kind)?2:1):Number(step);
+    return {...frame('bearing-'+kind,Math.min(row,8-row),action,192,196),flip:row>0&&row<4};
   }
   if(kind.startsWith('support-')){
     const second=pose==='walk'?Math.floor(stride/70)%2:Number(['prepare','attack','hurt'].includes(pose));
-    return {...frame(kind,Math.min(row,8-row),second,144,160),flip:row>0&&row<4};
+    return {...frame(kind,Math.min(row,8-row),pose==='dead'?2:second,144,160),flip:row>0&&row<4};
   }
   const direction=row>4?8-row:row;
   const col=pose==='walk'?1+Math.floor(stride/42)%2:{idle:0,prepare:3,attack:4,recover:3,hurt:5,dead:6}[pose];
@@ -61,13 +63,12 @@ export function paintSprite(c,images,kind,pose,row,stride,x,y,size,time=0){
   const bearing=bearingKinds.includes(kind);
   if(party||support||bearing){
     const f=spriteFrame(kind,pose,row,stride),im=images.get(f.image);
-    const sourceHeight=party?160:bearing?158:kind==='support-npc-woodcutter'?110:136;
+    const sourceHeight=party?160:carriers.has(kind)?104:bearing?158:kind==='support-npc-woodcutter'?110:136;
     const scale=(size*150/160)/sourceHeight;
     const anchor=party?[128,223]:bearing?[96,182]:[72,152];
     const dx=support&&pose==='walk'?Math.sin(stride/45)*.7:0;
     const breath=pose==='idle'?Math.sin(time*1.8)*.004:0;
     c.save();c.translate(x+dx,y);if(f.flip)c.scale(-1,1);
-    if(support&&pose==='dead')c.rotate(.98);
     c.scale(scale*(1+breath*.3),scale*(1-breath));
     c.drawImage(im,f.col*f.width,f.row*f.height,f.width,f.height,-anchor[0],-anchor[1],f.width,f.height);
     c.restore();return;

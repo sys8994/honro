@@ -56,7 +56,7 @@ with sync_playwright() as pw:
                 p.wait_for_function("""()=>!HonroApp.dialogue&&!document.querySelector('[data-action=dialogue-skip]')?.getClientRects().length""")
                 p.evaluate('restoreView()')
                 p.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
-                report[mode]=p.evaluate("""()=>{const a=HonroApp,s=a.scene,b=a.engine.b;return {camera:[s.cx,s.cy],zoom:s.zoomLevel,held:!!b.honroState.ritual?.active,curtain:s.fallOpening};}""")
+                report[mode]=p.evaluate("""()=>{const a=HonroApp,s=a.scene,b=a.engine.b;const origin=s.screenPoint(b.tvWaterCourses.center.x,b.tvWaterCourses.center.y);return {origin,viewport:s.viewport,camera:[s.cx,s.cy],zoom:s.zoomLevel,held:!!b.honroState.ritual?.active,curtain:s.fallOpening};}""")
                 p.screenshot(path=str(args.out/f'waterfall-{mode}.jpg'),type='jpeg',quality=85)
                 if args.review:
                     start=p.evaluate('HonroApp.scene.time')

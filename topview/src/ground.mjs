@@ -1,3 +1,4 @@
+import {paintAlluvialBanks} from './alluvial-banks.mjs';
 // The bitmap is cached per map. Coordinates here are the same projected pixels
 // used by Tiled's staggered diamond layer and by the bank/deck compiler.
 const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
@@ -109,6 +110,7 @@ export function buildGround(map,sourceFor,density){
       }
     }
   }
+  paintAlluvialBanks(c,map,materials,shore,noise);
   return base;
 }
 

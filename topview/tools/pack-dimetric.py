@@ -14,6 +14,7 @@ FAMILIES = {
     'family': ('npc-yeonsil','npc-chunrye','ally-ropeguard'),
     'hamlet': ('resident-1','resident-2','resident-3'),
     'spirits': ('possessed','mourner','shade','medium'),
+    'carried': ('funeral_bier','litter'),
     'effigies': ('warden','ferry_warden','pier_warden','empty_bier'),
 }
 FAUNA = ('hound','boar','stag','crow','bat','ghost')
@@ -70,6 +71,12 @@ def attach(picture,cell,origin,scale,point=None):
     return dest
 
 def write(name,atlas):
+    # Lift the painted midtones under the native time-of-day grade. Highlights,
+    # near-black cloth and the contact alpha remain at their authored endpoints.
+    lift=14 if name.startswith('party-') else 8 if name.startswith(('bearing-','support-')) else 4
+    lut=[min(255,round(v+lift*np.sin(np.pi*v/255))) for v in range(256)]
+    r,g,b,a=atlas.split()
+    atlas=Image.merge('RGBA',(r.point(lut),g.point(lut),b.point(lut),a))
     atlas.save(ASSETS/'actors'/(name+'.webp'),quality=91,method=5,exact=True)
 
 def party(name):
@@ -77,11 +84,13 @@ def party(name):
     for g,side in enumerate(('west','east')):
         sets=cells(name+'-'+side,7,4)
         bow=cells('seolo-bow-'+side,3,4) if name=='seolo' else None
+        angled=cells(name+'-ne-fix',2,4) if g==1 and name in ('seolo','damheo') else None
         for j in range(4):
-            neutral=sets[0][j]
             for action in range(8):
                 if bow and action in (3,4,7):
                     part=bow[{3:0,4:1,7:2}[action]][j]
+                elif angled and j==1:
+                    part=angled[action//4][action%4]
                 else:part=sets[action if action<7 else 0][j]
                 if action==6:
                     scale=160/max(part.size);pt=(part.width*.5,part.height*.72)
@@ -103,7 +112,7 @@ def party(name):
 
 def family(group):
     names=FAMILIES[group];support=group in ('labor','family','hamlet')
-    poses=['idle'] if group=='effigies' else ['idle','step']
+    poses=['idle'] if group=='carried' else ['idle','down'] if group=='effigies' else ['idle','step','down']
     src=[cells(group+'-'+pose,len(names),5) for pose in poses]
     for i,n in enumerate(names):
         size=(144,160) if support else (192,196)
@@ -112,10 +121,15 @@ def family(group):
         for row,sheet in enumerate(src):
             for j,part in enumerate(sheet[i]):
                 height=(110 if n=='npc-woodcutter' else 136) if support else 158
-                if n=='empty_bier':
-                    scale=min(175/part.width,143/part.height)
+                grounded=foot;contact=None
+                if poses[row]=='down':
+                    scale=(125 if support else 161)/max(part.size)
+                    contact=(part.width*.5,part.height*.69);grounded=(foot[0],round(foot[1]*.9))
+                elif n in ('empty_bier','funeral_bier','litter'):
+                    widths=[74,144,175,144,74] if n!='litter' else [54,141,174,141,54]
+                    scale=min(widths[j]/part.width,158/part.height)
                 else:scale=height/part.height
-                atlas.alpha_composite(attach(part,size,foot,scale),(j*size[0],row*size[1]))
+                atlas.alpha_composite(attach(part,size,grounded,scale,contact),(j*size[0],row*size[1]))
         write(('support-' if support else 'bearing-')+n,atlas)
 
 def beast(name):
@@ -160,6 +174,6 @@ if __name__=='__main__':
         elif group=='support':
             for n in ('labor','family','hamlet'):family(n)
         elif group=='foes':
-            for n in ('spirits','effigies'):family(n)
+            for n in ('spirits','effigies','carried'):family(n)
             for n in FAUNA:beast(n)
         else:landscape()
