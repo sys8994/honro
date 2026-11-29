@@ -123,6 +123,31 @@ export function drawWaterfall(c,at,images,time,opening,curtain=false){
   c.restore();
 }
 
+// The painted braids have 23–29 poses per second. Composite their moving
+// layers at 30 Hz in local artwork coordinates. Panning, actor occlusion and
+// transitions still draw on each game frame. The veil and spray fit this
+// rectangle in the grotto's own coordinate system, before its socket transform.
+const grottoFrames=new WeakMap();
+function paintGrottoWater(c,images,fall,time,opening){
+  let frame=grottoFrames.get(fall);
+  const x=-198,y=-296,w=374,h=584,density=1.25;
+  if(!frame){
+    const layer=document.createElement('canvas');
+    layer.width=Math.ceil(w*density);layer.height=Math.ceil(h*density);
+    frame={layer,g:layer.getContext('2d'),tick:-1,opening:-1};
+    grottoFrames.set(fall,frame);
+  }
+  const tick=Math.floor(time*30);
+  if(tick!==frame.tick||opening!==frame.opening){
+    const g=frame.g;
+    g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,frame.layer.width,frame.layer.height);
+    g.setTransform(density,0,0,density,-x*density,-y*density);
+    drawWaterfall(g,{x:0,y:0},images,time,opening,true);
+    frame.tick=tick;frame.opening=opening;
+  }
+  c.drawImage(frame.layer,x,y,w,h);
+}
+
 // Lip, repeating strands and the plunge are registered independently. Raising
 // the host terrace adds falling distance at constant strand speed and scale.
 export function drawTierFall(c,images,fall,time,opening,backdrop=false){
@@ -139,7 +164,9 @@ export function drawTierFall(c,images,fall,time,opening,backdrop=false){
       // Register its lip and toe to both sockets; all other heights use courses.
       const stretch=drop/(300*sy);
       c.transform(1,.845*(1-stretch),0,stretch,0,174*(stretch-1)-(drop*.56/sy-174));
-      drawWaterfall(c,{x:0,y:0},images,time,opening,!backdrop);c.restore();return;
+      if(backdrop)drawWaterfall(c,{x:0,y:0},images,time,opening,false);
+      else paintGrottoWater(c,images,fall,time,opening);
+      c.restore();return;
     }
     const plate=images.get('fall_gate');if(backdrop)c.drawImage(plate,plate.width*.25,plate.height*.39,plate.width*.43,plate.height*.27,-65,-52,130,95);
     c.restore();
