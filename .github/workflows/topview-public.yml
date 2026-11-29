@@ -46,12 +46,12 @@ jobs:
           for path in ['topview/generated/native.json','topview/data/yeonmok.json','topview/src/scene.mjs','topview/src/actors.mjs','topview/src/body.mjs','topview/src/palette.mjs','topview/style.css','topview/assets/props/bridge_ne-near.webp','topview/assets/props/bridge_se-near.webp','topview/assets/props/shrine-base.webp','topview/assets/actors/turns-stag.webp','topview/assets/actors/party-seolo.webp',native['project'],*native['modules']]:
               if path.startswith('topview/'):
                   entries[path] = path
-          for file in ['boot','install','field-camera','scene','space','engine','field-art','field-textures','support-art','landscape','shore','terrain','campaign-field','chapter-motion','river-chapters','fall-flow','headwater','alluvial-banks','terraces','relief']:
+          for file in ['boot','install','field-camera','scene','space','engine','flight','field-art','field-textures','support-art','landscape','shore','terrain','campaign-field','chapter-motion','river-chapters','fall-flow','headwater','alluvial-banks','terraces','relief']:
               path = f'topview/src/{file}.mjs'
               entries[path] = path
           for path in Path('topview/assets/terrain/yeonmok').glob('*'):
               entries[str(path)] = str(path)
-          for path in ['topview/data/terrain-lab.json','topview/assets/terrain/terrain-lab/field.json']:
+          for path in ['topview/assets/projectiles/physical.png','topview/data/terrain-lab.json','topview/assets/terrain/terrain-lab/field.json']:
               entries[path] = path
           for stage in range(2, 11):
               key = f'act1-{stage:02d}'
@@ -85,6 +85,8 @@ jobs:
         run: |
           python topview/tests/campaign_field.py --base "${PUBLIC_ROOT}" --chapters 2 8 --out _local/public-entry/campaign
           python topview/tests/campaign_field.py --mobile --base "${PUBLIC_ROOT}HONRO.html" --chapters 5 10 --out _local/public-entry/campaign
+      - name: Verify aimed, intercepted and terminal skill outcomes in the public build
+        run: python topview/tests/projectile_review.py --cases-only --base "${PUBLIC_ROOT}" --out _local/public-entry/projectiles
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
         if: always()
         with:

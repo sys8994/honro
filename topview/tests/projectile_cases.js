@@ -161,11 +161,18 @@
     check('rush does not cross authored obstacle',f.e.grounded(f.u)&&f.u.hp===hp&&space.legal({x:f.u.x,y:f.u.y-f.u.h*.5},f.u.r)&&Math.hypot(pr.x-pr.goal.x,pr.y-pr.goal.y)>5,{hp,actual:q.root.x,goal:pr.goal.x});
   }
   lane=original;
-  for(const direction of [-1,1]){
-    const f=fixture('A05'),first=f.target('front',0,95*direction),second=f.target('behind',0,(95+first.r*2+9)*direction);
-    const secondY=second.y,hp=second.hp;shoot(f,aim(f.e,f.u,f.e.damageAim(first)),.52);
+  for(let angle=0;angle<360;angle+=45){
+    const f=fixture('A05'),heading=angle*Math.PI/180,v={x:Math.cos(heading),y:-Math.sin(heading)};
+    const origin=f.e.damageAim(f.u);
+    function place(name,d){
+      return f.target(name,origin.x-lane.x+d*v.x,origin.y-lane.y+d*v.y);
+    }
+    const first=place('front',95),second=place('behind',95+first.r*2+9);
+    const before={x:second.x,y:second.y,hp:second.hp};
+    shoot(f,angle,.52);
     for(let i=0;i<80;i++){f.e.stepUnits(C.STEP);C.tickRedesign(f.e,C.STEP);}
-    check('chain push '+direction,second.hp<hp&&(second.y-secondY)*direction>1,{hpLoss:hp-second.hp,delta:second.y-secondY});
+    const dx=second.x-before.x,dy=second.y-before.y;
+    check('chain push '+angle,second.hp<before.hp&&dx*v.x+dy*v.y>1,{hpLoss:before.hp-second.hp,dx,dy});
   }
   {
     const f=fixture('A02'),a=f.target('one',190),b=f.target('two',340),q=shoot(f,0,.80);
