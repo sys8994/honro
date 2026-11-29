@@ -1,7 +1,7 @@
 import {previewFlight} from './flight.mjs';
 import {center} from './terrain.mjs';
 import {direction,steerHeading,preciseTurnRate} from './space.mjs';
-import {strikeVolume,sweptTorso} from './body.mjs';
+import {strikeVolume,sweptTorso,bowPlane} from './body.mjs';
 const flying=u=>!!globalThis.HonroWorld.archetypes[u.honroVariant||u.honroType]?.flying;
 // A playable hero walks 1.5 ground units per native movement unit (15 per HUD point).
 // Keep existing budgets, refunds, reductions and saved fractions in canonical units.
@@ -32,7 +32,7 @@ export function spatialEngine(C,space,projection) {
     stepProjectile(p,dt,paced=false){
       const previous=p.trail?.at(-1),result=super.stepProjectile(p,dt,paced);
       const point=p.trail?.at(-1);
-      if(point&&point!==previous&&p.planar?.lob)point.visualLift=C.arcSample(p).height;
+      if(point&&point!==previous&&p.planar?.lob)point.visualAltitude=C.arcSample(p,bowPlane).height;
       return result;
     }
     damageAim(u){return strikeVolume(u,projection);}
@@ -181,9 +181,10 @@ export function spatialEngine(C,space,projection) {
         const u=this.active,keys=product.controls,dx=keys.x,dy=keys.y;
         const locked=this.b.tvMoveLocked||keys.shift;
         if(dx||dy){
-          const want=projection.inverse(dx,dy),prev=u.tvHeading||want;
+          const view=app.scene?.directionProjection?.(u,locked?bowPlane:0)||projection;
+          const want=view.inverse(dx,dy),prev=u.tvHeading||want;
           const steer=keys.source==='keyboard'&&(locked||app.charging||u.moving>0);
-          const v=steer?steerHeading(prev,want,projection,(locked||app.charging?preciseTurnRate:7.8)*dt):want;
+          const v=steer?steerHeading(prev,want,view,(locked||app.charging?preciseTurnRate:7.8)*dt):want;
           delete u.tvPath;this.face(u,v.x,v.y);
           if(!locked&&!app.charging)this.moveVector(v.x,v.y,dt*Math.min(1,Math.hypot(dx,dy)));
         }else if(!locked&&!app.charging&&u.tvPath?.length&&u.moveLeft>0)this.travelToward(u,u.tvPath.at(-1),dt);

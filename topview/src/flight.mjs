@@ -1,3 +1,5 @@
+import {bowPlane} from "./body.mjs";
+
 // Flight and preview share the native cast and collision handlers. The replay owns a
 // private battle, including its RNG, targets, stakes, and destructible terrain.
 export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,turnOrder){
@@ -17,7 +19,7 @@ export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,tur
   if(!sim.fire(s.id,angle,power,actor.side!==0||!!s.enemyOnly,turnOrder))return fallback();
   const roots=b.projectiles.filter(p=>!p.echoSource),p=roots[Math.floor(roots.length/2)];
   if(!p)return {...origin,points:[],closest:Infinity};
-  const plan=p.planar,points=[{x:p.x,y:p.y,height:0,age:0}],paths=[];
+  const plan=p.planar,points=[{x:p.x,y:p.y,height:C.arcSample(p,bowPlane).height,age:0}],paths=[];
   let contact,firstContact,turnIndex,closest=Infinity,elapsed=0;
   const impact=sim.impact.bind(sim);
   sim.impact=(q,h)=>{if(q===p){contact=h;if(h.unit||h.terrain)firstContact??=h;}return impact(q,h);};
@@ -26,7 +28,7 @@ export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,tur
     if(p.turned&&turnIndex===undefined)turnIndex=points.length-1;
     if(target)closest=Math.min(closest,sim.damageDistance(target,p));
     const finished=!b.projectiles.includes(p)||plan&&p.mode!==plan.mode||p.wraithState==='manifest'||p.returning;
-    if(collect&&(i%4===0||finished))points.push({x:p.x,y:p.y,age:elapsed,height:finished?0:C.arcSample(p).height});
+    if(collect&&(i%4===0||finished))points.push({x:p.x,y:p.y,age:elapsed,height:finished&&plan?.lob?0:C.arcSample(p,bowPlane).height});
     if(finished)break;
   }
   const actual={x:p.x,y:p.y},radius=markerRadius(C,e,u,s,p);
@@ -58,18 +60,18 @@ function markerRadius(C,e,u,s,p){
   if(s.branch==='stake')return s.id==='M09'?C.GATE_ACTIVATION_RADIUS:C.stakeRanges(e,{skill:s.id,rank:u.ranks[s.id]||1,owner:u.id,x:p.x,y:p.y}).effect;
   return Math.max(18,e.effective(s,u).radius||0);
 }
-export function drawFlightGuide(c,C,e,u,s,pr,zoom,scaleY){
+export function drawFlightGuide(c,C,e,u,s,pr,zoom,airPoint){
   const color=C.CLASSES[u.cls].color,points=pr.points;
   if(pr.lob)C.guideStroke(c,points,zoom,color,.24,.85);
-  const lift=pr.lob?points.map(p=>({...p,y:p.y-(p.height||0)/scaleY})):points;
+  const lift=points.map(p=>airPoint(p,p.height??bowPlane));
   C.guideStroke(c,lift,zoom,color);
-  for(const path of pr.paths||[])C.guideStroke(c,path,zoom,color,.36);
+  for(const path of pr.paths||[])C.guideStroke(c,path.map(p=>airPoint(p,bowPlane)),zoom,color,.36);
   const circle=(at,r,alpha)=>{c.save();c.globalAlpha=alpha;c.strokeStyle=color;c.setLineDash([4/zoom,7/zoom]);c.lineWidth=1.35/zoom;c.beginPath();c.arc(at.x,at.y,r,0,2*Math.PI);c.stroke();c.restore();};
   if(pr.goal&&Math.hypot(pr.goal.x-pr.x,pr.goal.y-pr.y)>8){
-    circle(pr.goal,s.cls==='archer'?C.PRECISION_RADIUS:14,.50);
+    circle(pr.lob?pr.goal:airPoint(pr.goal,bowPlane),s.cls==='archer'?C.PRECISION_RADIUS:14,.50);
   }
-  for(const path of pr.paths||[]){const end=path.at(-1);if(end)circle(end,12,.42);}
+  for(const path of pr.paths||[]){const end=path.at(-1);if(end)circle(airPoint(end,bowPlane),12,.42);}
   if(pr.geometry){c.save();c.globalAlpha=.44;c.setLineDash([4/zoom,8/zoom]);C.drawSkillGeometry(c,pr.geometry,false,zoom);c.restore();}
-  C.drawImpactGuide(c,pr,pr.radius,color,zoom,s.mode.startsWith('summon')||s.mode==='spiritConverge');
-  if(pr.firstContact&&Math.hypot(pr.x-pr.firstContact.x,pr.y-pr.firstContact.y)>12)circle(pr.firstContact,12,.58);
+  C.drawImpactGuide(c,{...pr,...(pr.lob?{}:airPoint(pr,bowPlane))},pr.radius,color,zoom,s.mode.startsWith('summon')||s.mode==='spiritConverge');
+  if(pr.firstContact&&Math.hypot(pr.x-pr.firstContact.x,pr.y-pr.firstContact.y)>12)circle(pr.lob?pr.firstContact:airPoint(pr.firstContact,bowPlane),12,.58);
 }

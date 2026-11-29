@@ -45,16 +45,16 @@ export function fieldLandscape(canvas,map,field){
     const tintColor=g?'rgba('+g.mul[0].map(Math.round).join(',')+','+g.mul[1].toFixed(3)+')':'transparent';
     if(tintColor===lastTint)return;tint.style.backgroundColor=tintColor;lastTint=tintColor;
   }
-  function place(cx,cy,k,w,h){
-    const x=w/2-cx*k,y=h/2-cy*k,pose=[x,y,k,w,h].join('|');if(pose===lastPose)return;lastPose=pose;
+  function place(cx,cy,k,w,h,lens){
+    const x=w/2-cx*k,y=h/2-cy*k,pose=[x,y,k,w,h,lens.strength].join('|');if(pose===lastPose)return;lastPose=pose;
     for(const {distant,midX,midY,margin} of distances){
       const shift=v=>Math.tanh(v*.09/margin)*margin*d;
       distant.style.transform='translate('+shift(cx-midX)+'px,'+shift(cy-midY)+'px)';
     }
-    plane.style.transform='matrix('+[k/d,0,0,k/d,x,y].join(',')+')';
-    const halfW=w/(2*k)+60,halfH=h/(2*k)+60;
+    plane.style.transform=lens.css(0,0,1/d);
+    const view=lens.view;
     for(const t of tiles){
-      if(t.requested||t.x>cx+halfW||t.x+t.w<cx-halfW||t.y>cy+halfH||t.y+t.h<cy-halfH)continue;
+      if(t.requested||t.x>view.right+60||t.x+t.w<view.x-60||t.y>view.bottom+60||t.y+t.h<view.y-60)continue;
       t.requested=true;const image=new Image();image.src=t.url;
       image.decode().then(()=>{
         t.el.style.backgroundImage='url('+t.url+')';t.el.style.backgroundSize='100% 100%';t.el.style.backgroundPosition='0 0';

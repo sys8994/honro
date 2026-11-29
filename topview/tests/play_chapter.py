@@ -122,7 +122,7 @@ with sync_playwright() as p:
             anchor=page.evaluate("()=>{const a=HonroApp,p=a.engine.damageAim(a.engine.unit('watch-1-pass-1-1')),s=HonroTopview.space;return [p.x/s.width,p.y/s.height]}")
             mini=page.locator('#minimap').bounding_box();point(mini['x']+anchor[0]*mini['width'],mini['y']+anchor[1]*mini['height'])
             page.wait_for_timeout(180)
-        tgt=page.evaluate("()=>{const a=HonroApp,e=a.engine,u=e.unit('watch-1-pass-1-1');const p=e.damageAim(u),q=a.scene.screenPoint(p.x,p.y);return {x:q.x,y:q.y-26*a.scene.zoomLevel};}")
+        tgt=page.evaluate("()=>{const a=HonroApp,e=a.engine,u=e.unit('watch-1-pass-1-1');const p=e.damageAim(u),q=a.scene.screenPoint(p.x,p.y,26);return {x:q.x,y:q.y};}")
         if args.mobile:
             before=state()
             point(tgt['x'],tgt['y'])

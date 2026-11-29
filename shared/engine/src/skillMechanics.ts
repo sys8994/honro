@@ -294,6 +294,7 @@ function placeStake(e:Engine,p:Projectile,h:Collision){
   const renewPair=p.side===0&&crossing?.renewsPair(b);
   if(!gates.length||renewPair){
    const owner=e.unit(p.owner)!;
+   if(ground&&!e.grounded(owner)){e.remove(p);return;}
    const home=ground?{y:owner.y-owner.h*.5}:renewPair?e.contactSurface(owner.x,owner.y-4,owner.y+5):e.surface(owner.x,owner.y-8,owner.y+80);
    if(renewPair&&!home){e.remove(p);return;}
    if(renewPair)b.stakes=b.stakes.filter(s=>!gates.includes(s));
@@ -301,7 +302,7 @@ function placeStake(e:Engine,p:Projectile,h:Collision){
   }else if(gates.length>=2)b.stakes=b.stakes.filter(s=>s.id!==gates[0].id);
  }
  b.stakes.push({attackSide:p.attackSide,damageRoll:p.damageRoll,id:b.nextId++,skill:p.skill,owner:p.owner,side:p.side,x:ground?.x??x,y:floor,rank:rank(p),damage:p.damage,shot:p.shot,effectBoost:p.effectBoost,expires:b.round+stakeDuration(p.skill,rank(p))});
- e.fx('spark',x,floor,'#a89b7f',15);e.remove(p);
+ e.fx('spark',ground?.x??x,floor,'#a89b7f',15);e.remove(p);
  if(!e.skillSound('plant',p.owner,p.skill,p.shot))e.emit('sound',{name:'ceramic'});
 }
 

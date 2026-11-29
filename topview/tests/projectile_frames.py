@@ -22,7 +22,7 @@ with sync_playwright() as pw:
       if(!u)throw Error('Missing field actor '+s.cls);
       const wantWall=id==='M02',length=840;
       let from;
-      for(let y=520;y<space.height-450&&!from;y+=75)for(let x=260;x<space.width-length-60&&!from;x+=80){
+      for(let y=Math.round(space.height*.36);y<space.height-450&&!from;y+=75)for(let x=Math.round(space.width*.22);x<space.width-length-60&&!from;x+=80){
         const a={x,y},z={x:x+length,y},wall=space.nearest(a,z,6,true,[],true);
         if(space.legal(a,u.r)&&(!wantWall?!wall:wall&&wall.x-x>230&&wall.x-x<460)&&!space.nearest(a,{x:x+150,y},u.r))from=a;
       }

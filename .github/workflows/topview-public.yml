@@ -46,7 +46,7 @@ jobs:
           for path in ['topview/generated/native.json','topview/data/yeonmok.json','topview/src/scene.mjs','topview/src/actors.mjs','topview/src/body.mjs','topview/src/palette.mjs','topview/style.css','topview/assets/props/bridge_ne-near.webp','topview/assets/props/bridge_se-near.webp','topview/assets/props/shrine-base.webp','topview/assets/actors/turns-stag.webp','topview/assets/actors/party-seolo.webp',native['project'],*native['modules']]:
               if path.startswith('topview/'):
                   entries[path] = path
-          for file in ['boot','install','field-camera','scene','space','engine','flight','field-art','field-textures','support-art','landscape','shore','terrain','campaign-field','chapter-motion','river-chapters','fall-flow','headwater','alluvial-banks','terraces','relief']:
+          for file in ['boot','install','field-camera','field-signals','perspective','scene','space','engine','flight','field-art','field-textures','support-art','landscape','shore','terrain','campaign-field','chapter-motion','river-chapters','fall-flow','headwater','alluvial-banks','terraces','relief']:
               path = f'topview/src/{file}.mjs'
               entries[path] = path
           for path in Path('topview/assets/terrain/yeonmok').glob('*'):

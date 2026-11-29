@@ -8,6 +8,7 @@ export function followField(scene,e,dt,projection,width,height){
   const b=e.b,active=e.active,now=performance.now(),axis=projection.forward(1,1);
   const unit=id=>b.units.find(u=>u.id===id)||b.honroConvoyActors?.find(u=>u.id===id);
   const actorPoint=u=>{const p=center(u);return {x:p.x,y:p.y-actorBody(u).size*.51/axis.y};};
+  if(!scene.storyFrame&&!scene.storyFrozen&&!scene.storyTween&&!inserts?.active(scene))attack?.update(scene,e);
   const before={x:scene.x,y:scene.y,scale:scene.scale};
   const inserted=inserts?.update(scene,e,width,height,now);
   if(inserted&&attack?.blocksFocus(scene))Object.assign(scene,before);

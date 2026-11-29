@@ -60,8 +60,9 @@ with sync_playwright() as pw:
     page.wait_for_function("!document.querySelector('#turn-banner:not([hidden]),#equipment-acquired:not([hidden])')")
     ally=page.evaluate("HonroApp.engine.b.units.find(u=>u.honroAlly&&!u.dead).id")
     point_for(ally)
-    color=page.evaluate('''id=>{const s=HonroApp.scene,v=s.visibleActors.find(v=>v.u.id===id),xy=s.screenPoint(v.u.x,v.u.y-v.u.h/2),zoom=s.zoomLevel,d=s.viewport.d;
-        return [...s.ctx.getImageData(Math.floor((xy.x-10*zoom)*d),Math.floor((xy.y-(v.body.size+v.body.lift+4.5)*zoom)*d),1,1).data].slice(0,3);}''',ally)
+    color=page.evaluate('''id=>{const s=HonroApp.scene,v=s.visibleActors.find(v=>v.u.id===id),d=s.viewport.d;
+        const xy=s.currentLens().screen(v.at.x+v.matrix[2]*(-v.body.size-v.body.lift-6),v.at.y+v.matrix[3]*(-v.body.size-v.body.lift-6));
+        return [...s.ctx.getImageData(Math.floor((xy.x-2)*d),Math.floor((xy.y+1)*d),1,1).data].slice(0,3);}''',ally)
     assert color==[223,185,82],(ally,color)
     report['alliedHP']={'id':ally,'rgb':color}
     page.screenshot(path=args.out/'ally-hp.jpg',quality=83)
@@ -77,8 +78,8 @@ with sync_playwright() as pw:
                 const pt=missile?pr.forward(missile.x,missile.y):pr.forward(u.x,u.y-u.h/2);
                 if(key&&(missile||v)){
                     pt.y-=missile?26:v.body.size*.51;
-                    const dims=pr.forward(HonroTopview.space.width,HonroTopview.space.height),hw=s.viewport.w/(s.zoomLevel*2),hh=s.viewport.h/(s.zoomLevel*2);
-                    const distance=Math.hypot(s.cx-Math.max(hw,Math.min(dims.x-hw,pt.x)),s.cy-Math.max(hh,Math.min(dims.y-hh,pt.y)))*s.zoomLevel;
+                    const framed=s.cameraLimits(pt.x,pt.y);
+                    const distance=Math.hypot(s.cx-framed.x,s.cy-framed.y)*s.zoomLevel;
                     if(distance<4){
                         const r=travel[key]??={frames:0,first:[s.cx,s.cy],spanPx:0};
                         r.frames++;r.spanPx=Math.max(r.spanPx,Math.hypot(s.cx-r.first[0],s.cy-r.first[1])*s.zoomLevel);

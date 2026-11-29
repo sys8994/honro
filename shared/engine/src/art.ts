@@ -270,13 +270,14 @@ export class Renderer {
     }
 
     /** Reuse the production ARCFALL projectile/fx rendering inside other shells. */
-    worldFx(c: C, dt: number, paused = false, visualDt=dt) {
-        for (const f of this.fxs) {
+    worldFx(ctx: C, dt: number, paused = false, visualDt=dt, project?:(source:FX)=>{ctx:C;fx:FX;transform?:[number,number,number,number,number,number]}) {
+        for (const source of this.fxs) {
             if (!paused) {
-                f.age += f.kind in SKILL_FX_SECONDS ? visualDt : dt; f.x += f.vx * dt; f.y += f.vy * dt;
-                if (f.kind === 'spark') f.vy += 260 * dt;
+                source.age += source.kind in SKILL_FX_SECONDS ? visualDt : dt; source.x += source.vx * dt; source.y += source.vy * dt;
+                if (source.kind === 'spark') source.vy += 260 * dt;
             }
-            const t=f.age/f.life, alpha=Math.max(0,1-t); c.save(); c.globalAlpha=alpha;
+            const paint=project?.(source),f=paint?.fx??source,c=paint?.ctx??ctx;
+            const t=f.age/f.life, alpha=Math.max(0,1-t); c.save();if(paint?.transform)c.transform(...paint.transform);c.globalAlpha=alpha;
             if(f.kind==='swordCut')drawSwordCut(c,f.x,f.y,f.size,t,f.x2,f.y2,f.color,f.text);
             else if(f.kind==='circulation')drawCirculation(c,f.x,f.y,f.size,t);
             else if(f.kind==='qiBurst')drawQiBurst(c,f.x,f.y,f.size,t);
@@ -485,32 +486,7 @@ export class Renderer {
         for (const f of b.fields)
             if (f.x + f.radius > this.viewLeft && f.x - f.radius < this.viewRight)
                 this.field(c, f);
-        for (const z of b.zones) {
-            const cc = z.kind === 'frost' ? '#a5dce5' : z.kind === 'fire' ? '#b9a5ed' : z.kind === 'delay' ? '#cbb5f2' : '#efa1a1';
-            c.save();
-            c.globalAlpha = .15 + Math.sin(this.time * 3) * .025;
-            ellipse(c, z.x, z.y, Math.max(18, z.radius), z.kind === 'fire' ? 13 : 18, cc);
-            c.globalAlpha = .8;
-            c.setLineDash(z.kind === 'delay' || z.kind === 'bomb' ? [5, 4] : [1, 4]);
-            c.strokeStyle = cc;
-            c.lineWidth = 1.5;
-            c.beginPath();
-            c.ellipse(z.x, z.y, z.radius, 18, 0, 0, Math.PI * 2);
-            c.stroke();
-            c.restore();
-            if (z.kind === 'delay' || z.kind === 'bomb') {
-                this.rune(c, z.x, z.y, 28, cc, this.time * .3);
-                txt(c, '◷', z.x, z.y - 29, '#f0b4ad', 20);
-            }
-            else if (z.kind === 'fire') {
-                for (let i = 0; i < 7; i++) {
-                    const xx = z.x + (i - 3) * z.radius / 4, hh = 14 + Math.sin(this.time * 5 + i) * 7;
-                    line(c, xx - 5, z.y, xx + 3, z.y - hh * .5, 'rgba(208,186,255,.65)', 1.5);
-                    line(c, xx + 3, z.y - hh * .5, xx - 2, z.y - hh * .6, 'rgba(208,186,255,.65)', 1.5);
-                    line(c, xx - 2, z.y - hh * .6, xx + 5, z.y - hh, 'rgba(208,186,255,.65)', 1.5);
-                }
-            }
-        }
+        this.worldZones(c,b.zones);
         if (active && b.phase === 'aim') {
             const sk = SKILLS[selected] || SKILLS[active.loadout[0]];
             if(sk)drawAimDirection(c,engine,active,sk,power,charging,this.time,this.scale);
@@ -1813,6 +1789,34 @@ export class Renderer {
             }
         }
         c.restore();
+    }
+    worldZones(c: C,zones:Battle['zones'],planar=false) {
+        for (const z of zones) {
+            const cc = z.kind === 'frost' ? '#a5dce5' : z.kind === 'fire' ? '#b9a5ed' : z.kind === 'delay' ? '#cbb5f2' : '#efa1a1';
+            c.save();
+            c.globalAlpha = .15 + Math.sin(this.time * 3) * .025;
+            ellipse(c, z.x, z.y, Math.max(18, z.radius), planar ? z.radius : z.kind === 'fire' ? 13 : 18, cc);
+            c.globalAlpha = .8;
+            c.setLineDash(z.kind === 'delay' || z.kind === 'bomb' ? [5, 4] : [1, 4]);
+            c.strokeStyle = cc;
+            c.lineWidth = 1.5;
+            c.beginPath();
+            c.ellipse(z.x, z.y, z.radius, planar ? z.radius : 18, 0, 0, Math.PI * 2);
+            c.stroke();
+            c.restore();
+            if (z.kind === 'delay' || z.kind === 'bomb') {
+                this.rune(c, z.x, z.y, 28, cc, this.time * .3);
+                txt(c, '◷', z.x, z.y - 29, '#f0b4ad', 20);
+            }
+            else if (z.kind === 'fire') {
+                for (let i = 0; i < 7; i++) {
+                    const xx = z.x + (i - 3) * z.radius / 4, hh = 14 + Math.sin(this.time * 5 + i) * 7;
+                    line(c, xx - 5, z.y, xx + 3, z.y - hh * .5, 'rgba(208,186,255,.65)', 1.5);
+                    line(c, xx + 3, z.y - hh * .5, xx - 2, z.y - hh * .6, 'rgba(208,186,255,.65)', 1.5);
+                    line(c, xx - 2, z.y - hh * .6, xx + 5, z.y - hh, 'rgba(208,186,255,.65)', 1.5);
+                }
+            }
+        }
     }
     field(c: C, f: Battle['fields'][number]) {
         const t = this.time, col = f.kind === 'gravity' ? '#b4a1ec' : f.kind === 'storm' ? '#cbb8ff' : '#80d8d1';

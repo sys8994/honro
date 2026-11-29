@@ -46,7 +46,7 @@ async function loadField(id){
     const files=fieldTextures(m,id);
     const images=new Map(await Promise.all([...files].map(async ([key,path])=>[key,await bitmap('assets/'+path,key)])));
     const terrain=terrainSpace(m),projection=groundProjection(terrain.cell,m.tileWidth,m.tileHeight);
-    const item={map:m,space:terrain,field:f,projection,Engine:spatialEngine(G.HONRO_CORE,terrain,projection),Scene:groundScene(G.HonroScene,terrain,images,projection,f)};
+    const item={images,map:m,space:terrain,field:f,projection,Engine:spatialEngine(G.HONRO_CORE,terrain,projection),Scene:groundScene(G.HonroScene,terrain,images,projection,f)};
     loaded.set(id,item);return item;
   })();
   loading.set(id,promise);try{return await promise;}finally{loading.delete(id);}
@@ -55,7 +55,7 @@ function selectField(id){
   const chapter=loaded.get(id);if(!chapter)throw Error('아직 불러오지 않은 전장 '+id);
   ({map,space,field}=chapter);Object.assign(product,{space,projection:chapter.projection,Engine:chapter.Engine,Scene:chapter.Scene});
   viewW=map.width*map.tileWidth;viewH=map.height*map.tileHeight;
-  miniGround=chapter.mini??=minimapGround();
+  miniGround=chapter.mini??=minimapGround(chapter);
 }
 installRiverStory();
 // World art is mounted by the native entry controller on demand.
@@ -133,39 +133,39 @@ function prepare(b) {
   b.sceneVersion++;
 }
 
-function minimapGround(){
-const miniGround=document.createElement('canvas');
-miniGround.width=240;miniGround.height=Math.round(240*viewH/viewW);
-const miniPaint=miniGround.getContext('2d');miniPaint.scale(miniGround.width/viewW,miniGround.height/viewH);
-miniPaint.fillStyle='#53604e';miniPaint.fillRect(0,0,viewW,viewH);
-for(const o of map.objects.filter(o=>o.asset.startsWith('pine')||o.id.startsWith('rock_large'))){
-  miniPaint.fillStyle=o.id.startsWith('rock_large')?'#888978':'#394d41';miniPaint.beginPath();miniPaint.ellipse(o.x*map.tileWidth,o.y*map.tileHeight,24,13,0,0,Math.PI*2);miniPaint.fill();
-}
-for(const [level,groups] of Object.entries(map.relief?.levels||{})){
-  if(+level===0)continue;
-  miniPaint.fillStyle=+level<0?'#25383d':'rgba(168,158,129,'+Math.min(.50,.12+.07*level)+')';
-  miniPaint.fill(riverPath(groups),'evenodd');
-}
-for(const t of map.trails){
-  miniPaint.beginPath();t.points.forEach(([x,y],i)=>i?miniPaint.lineTo(x,y):miniPaint.moveTo(x,y));miniPaint.strokeStyle='#a49776';miniPaint.lineWidth=t.width;miniPaint.lineJoin='round';miniPaint.stroke();
-}
-miniPaint.fillStyle='#37616a';miniPaint.fill(riverPath(map.river),'evenodd');
-for(const path of [...(map.decks||[]).map(d=>[d.start,d.end]),...(map.relief?.connectors||[]).map(j=>j.axis)]){
-  miniPaint.beginPath();miniPaint.moveTo(...path[0]);miniPaint.lineTo(...path[1]);
-  miniPaint.lineWidth=16;miniPaint.strokeStyle='#c0aa87';miniPaint.stroke();
-}
-for(const obj of map.objects.filter(o=>o.deck)){
-  const [a,b]=obj.deck.points;miniPaint.beginPath();miniPaint.moveTo(...a);miniPaint.lineTo(...b);miniPaint.lineWidth=obj.deck.width;miniPaint.strokeStyle='#c1ad85';miniPaint.stroke();
-}
-for(const ring of map.cliffs||[]){miniPaint.beginPath();ring.forEach(([x,y],i)=>i?miniPaint.lineTo(x,y):miniPaint.moveTo(x,y));miniPaint.closePath();miniPaint.fillStyle='#303b38';miniPaint.fill();}
-return miniGround;
+function minimapGround(chapter){
+  const {map,field,images}=chapter,W=field.width,H=field.height;
+  const cv=document.createElement('canvas');cv.width=460;cv.height=Math.round(460*H/W);
+  const c=cv.getContext('2d'),preview=new Image();
+  const trees=map.objects.slice().sort((a,b)=>a.y-b.y);
+  const blocked=riverPath(map.blockedWater||[]),water=riverPath(map.river||[]);
+  function paint(){
+    c.setTransform(cv.width/W,0,0,cv.height/H,0,0);c.fillStyle='#294952';c.fillRect(0,0,W,H);
+    if(preview.naturalWidth)c.drawImage(preview,0,0,W,H);
+    c.fillStyle='#111c24a6';c.fill(riverPath(map.relief?.void||[]),'evenodd');
+    for(const f of map.relief?.faces||[]){
+      c.fillStyle='#1a252a4d';c.fill(riverPath(f.face),'evenodd');
+    }
+    c.fillStyle='#121c233e';c.fill(blocked,'evenodd');c.fillStyle='#527d8063';c.fill(water,'evenodd');
+    for(const obj of trees){
+      const x=obj.x*map.tileWidth-obj.width*obj.anchor[0],y=obj.y*map.tileHeight-obj.height*obj.anchor[1];
+      const base=images.get(obj.asset)||images.get(obj.asset+'-base'),cap=images.get(obj.asset+'-roof')||images.get(obj.asset+'-crown');
+      if(base)c.drawImage(base,x,y,obj.width,obj.height);
+      if(cap)c.drawImage(cap,x,y,obj.width,obj.height);
+    }
+    for(const link of [...(map.decks||[]).map(d=>[d.start,d.end]),...(map.relief?.connectors||[]).map(v=>v.axis)]){
+      c.beginPath();c.moveTo(...link[0]);c.lineTo(...link[1]);c.strokeStyle='#e5c993a6';c.lineWidth=8;c.stroke();
+    }
+  }
+  paint();preview.onload=paint;preview.src=new URL('assets/terrain/'+(field.folder||'yeonmok')+'/preview.webp',base);
+  return cv;
 }
 product.windDial=function(app,u){
   const dial=document.querySelector('.tv-wind');if(!dial||!u)return;
   const e=app.engine,sk=G.HONRO_CORE.SKILLS[app.selected]||G.HONRO_CORE.SKILLS.A01;
   const muzzle=e.projectileOrigin(u,sk,u.angle);
   const v=e.forceSample({...muzzle,wind:sk.wind,gravityScale:sk.gravity??1,skill:sk.id,mode:sk.mode});
-  const screen=product.projection.forward(v.x,v.y),strength=Math.round(Math.hypot(v.x,v.y));
+  const screen=(app.scene?.directionProjection?.(u,bowPlane)||product.projection).forward(v.x,v.y),strength=Math.round(Math.hypot(v.x,v.y));
   const angle=(Math.atan2(screen.x,-screen.y)*180/Math.PI+360)%360;
   const label=strength?['북','북동','동','남동','남','남서','서','북서'][Math.round(angle/45)%8]+' '+strength:'잔잔';
   const sig=label+'|'+Math.round(angle);
@@ -181,15 +181,13 @@ product.minimap=function(app){
     cv.style.setProperty('width',w+'px','important');cv.style.setProperty('height',h+'px','important');
     cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
   }
-  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.imageSmoothingEnabled=false;c.drawImage(miniGround,0,0,w,h);
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.imageSmoothingEnabled=true;c.drawImage(miniGround,0,0,w,h);
   const sx=w/space.width,sy=h/space.height;
-  for(const a of app.engine.b.units){if(a.dead)continue;const p=center(a);c.fillStyle=a.side===0?'#f7e4a2':a.side===2?'#e3ceac':a.awake?'#ef8579':'#a88178';c.beginPath();c.arc(p.x*sx,p.y*sy,a.side===0?3:1.8,0,Math.PI*2);c.fill();}
-  const exit=space.point(map.meta.stage>1?'exit':'marker-7');c.strokeStyle='#ffda87';c.strokeRect(exit.x*sx-2.5,exit.y*sy-2.5,5,5);
-  if(map.meta.stage>1)for(const t of app.scene.missionTargets||[]){if(t.done||!Number.isFinite(t.x)||!Number.isFinite(t.y))continue;c.fillStyle='#e4bc70';c.fillRect(t.x*sx-1.6,t.y*sy-1.6,3.2,3.2);}
+  for(const a of app.engine.b.units){if(a.dead)continue;const p=center(a);c.fillStyle=a.side===0?'#f7e4a2':a.side===2||a.honroAlly?'#ddbc76':a.awake?'#ef8579':'#a88178';c.beginPath();c.arc(p.x*sx,p.y*sy,a.side===0?3:1.8,0,Math.PI*2);c.fill();}
   const scene=app.scene;if(!scene.viewport||!Number.isFinite(scene.cx))return;
-  const width=scene.viewport.w/scene.zoomLevel,height=scene.viewport.h/scene.zoomLevel;
-  c.strokeStyle='#e1d3b2';c.lineWidth=.8;
-  c.strokeRect((scene.cx-width/2)*w/viewW,(scene.cy-height/2)*h/viewH,width*w/viewW,height*h/viewH);
+  for(const t of scene.activeTargets||[]){const x=t.x*sx,y=t.y*sy;c.strokeStyle='#ffdf91';c.lineWidth=1.3;c.beginPath();c.moveTo(x,y-3);c.lineTo(x+3,y);c.lineTo(x,y+3);c.lineTo(x-3,y);c.closePath();c.stroke();}
+  c.beginPath();scene.currentLens().corners.forEach((p,i)=>{const x=p.x*w/viewW,y=p.y*h/viewH;if(i)c.lineTo(x,y);else c.moveTo(x,y);});
+  c.closePath();c.strokeStyle='#e8dcc9';c.lineWidth=.9;c.stroke();
 };
 const tickUnitInfo=G.HonroUnitInfo.tick;
 G.HonroUnitInfo.tick=function(app){
@@ -197,10 +195,10 @@ G.HonroUnitInfo.tick=function(app){
   const scene=app.scene,panel=document.getElementById('unit-info');
   if(innerWidth<=600||!scene?.pickScreenUnit||!panel||panel.hidden)return;
   const u=app.engine.unit(scene.inspectUnitId);if(!u)return;
-  const foot=center(u),pt=scene.screenPoint(foot.x,foot.y),body=actorBody(u),z=scene.zoomLevel;
+  const foot=center(u),body=actorBody(u),pt=scene.screenPoint(foot.x,foot.y,body.size+body.lift),z=pt.scale;
   const bounds=scene.canvas.getBoundingClientRect(),r=panel.getBoundingClientRect();
   const roof=Math.max(76,bounds.top+8),floor=Math.min(bounds.bottom,document.querySelector('.honro-compact-hud').getBoundingClientRect().top)-10;
-  const x=bounds.left+pt.x,y=bounds.top+pt.y-(body.size+body.lift)*z,offset=body.rx*z+12;
+  const x=bounds.left+pt.x,y=bounds.top+pt.y,offset=body.rx*z+12;
   panel.style.left=Math.max(12,Math.min(innerWidth-r.width-12,x+offset+r.width>innerWidth-12?x-offset-r.width:x+offset))+'px';
   panel.style.top=Math.max(roof,Math.min(floor-r.height,y))+'px';
 };
@@ -209,6 +207,14 @@ product.helpControls=`<section><h3>이동과 조준</h3><p>터치에서는 왼�
 <section><h3>화면 둘러보기</h3><p>전장이나 미니맵을 끌어 둘러보고, 휠 또는 두 손가락으로 확대합니다. 동행 초상을 누르면 그 동행으로 시야를 되돌립니다.</p></section>`;
 product.configure=function(App) {
   const P=App.prototype,mount=P.mount,launch=P.launch,cancel=P.cancelInput,charge=P.beginCharge,rest=P.showRest,title=P.showTitle;
+  const open=P.open;
+  P.open=function(html,kind,...args){
+    if(kind==='settings-dialog'&&this.settingsPage==='screen'){
+      const on=this.profile.settings.perspective!==false;
+      html=html.replace(/(<\/div>)$/,'<div class="setting"><label for="tv-perspective">전장 원근감</label><input id="tv-perspective" type="checkbox" data-setting="perspective" '+(on?'checked':'')+'></div>$1');
+    }
+    return open.call(this,html,kind,...args);
+  };
   P.showTitle=function(...args){
     const p=this.profile,j=p.honroJourney;
     if(j&&!j.topviewAct1Campaign&&!this.debugMode&&!this.profileStore.locked){
@@ -240,7 +246,7 @@ product.configure=function(App) {
     return launch.call(this,id,false,skill);
   };
   P.startTraining=function(){this.notify('탑뷰에서는 1막의 열 장을 진행할 수 있습니다.');};
-  P.displayAngle=function(u){const a=u.angle*Math.PI/180,v=product.projection.forward(Math.cos(a),-Math.sin(a));return (Math.atan2(v.x,-v.y)*180/Math.PI+360)%360;};
+  P.displayAngle=function(u){const a=u.angle*Math.PI/180,v=(this.scene?.directionProjection?.(u,bowPlane)||product.projection).forward(Math.cos(a),-Math.sin(a));return (Math.atan2(v.x,-v.y)*180/Math.PI+360)%360;};
 
 }
 function bindField(app){
@@ -285,10 +291,10 @@ function bindField(app){
   function tap(point,shift,select,touch){
     if(scene.uiBlocked())return;const e=app.engine,u=e.active,z=scene.world(point.x,point.y);
     if(select&&app.plannedTurn()){
-      app.pickArrowTurn(scene.world(point.x,point.y+bowPlane*scene.zoomLevel));return;
+      app.pickArrowTurn(scene.world(point.x,point.y,bowPlane));return;
     }
     if(!touch&&app.canInput()&&(battle.tvMoveLocked||control.shift||shift||app.charging)){
-      const raised=scene.world(point.x,point.y+bowPlane*scene.zoomLevel),a=e.damageAim(u);
+      const raised=scene.world(point.x,point.y,bowPlane),a=e.damageAim(u);
       const targets=e.b.units.filter(v=>v.side===1&&!v.dead).map(v=>e.damageAim(v));
       const target=targets.filter(t=>((raised.x-t.x)/t.rx)**2+((raised.y-t.y)/t.ry)**2<=1).sort((v,w)=>dist(v,raised)-dist(w,raised))[0]||raised;
       delete u.tvPath;e.face(u,target.x-a.x,target.y-a.y);app.dirty=true;return;
@@ -331,7 +337,7 @@ function bindField(app){
     if(!start)return;
     const origin=dragged?prev:start;
     if(dist(start,p)>(ev.pointerType==='mouse'?5:8))dragged=true;
-    if(dragged&&prev.button===0)scene.pan((origin.x-p.x)/scene.zoomLevel,(origin.y-p.y)/scene.zoomLevel,true);
+    if(dragged&&prev.button===0){const lens=scene.currentLens(),a=lens.ground(origin.x,origin.y),b=lens.ground(p.x,p.y);scene.pan(a.x-b.x,a.y-b.y,true);}
   });
   function release(ev){
     const down=pointers.get(ev.pointerId);if(!down)return;

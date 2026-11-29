@@ -78,7 +78,7 @@ export function fieldActors(images,projection,expanded=false){
   }
   // Only ink hidden by a nearer opaque pixel is outlined. Transparent spaces
   // between branches and actors standing in front of the building stay clear.
-  function outline(c,item,at,b,near,ally,time,highlight=false){
+  function outline(c,item,at,b,near,ally,time,highlight=false,matrix){
     if(!near.length&&!highlight)return;
     if(item.rimPose!==item.inkKey||item.rimAlly!==ally){
       item.rim??=surface();const edge=item.rim.getContext('2d');
@@ -90,14 +90,15 @@ export function fieldActors(images,projection,expanded=false){
     }
     if(highlight){stamp(c,item.rim,at.x,at.y);return;}
     const wind=near.some(p=>p.part==='crown')?Math.floor(time*12):0;
-    const prior=item.cover;
-    if(!prior||prior.pose!==item.inkKey||prior.ally!==ally||prior.x!==at.x||prior.y!==at.y||
+    const prior=item.cover,pose=matrix?matrix.map(n=>Math.round(n*12)).join(','):'';
+    if(!prior||prior.camera!==pose||prior.pose!==item.inkKey||prior.ally!==ally||prior.x!==at.x||prior.y!==at.y||
         prior.wind!==wind||prior.near.length!==near.length||near.some((p,i)=>p!==prior.near[i])){
       const m=clip.getContext('2d');m.clearRect(0,0,160,160);m.save();m.scale(sample,sample);m.translate(span/2-at.x,pad-at.y);
-      for(const part of near)drawScenery(m,part,time);m.restore();
+      if(matrix){const [a,,b,d,x,y]=matrix;m.transform(1/a,0,-b/(a*d),1/d,(b*y/d-x)/a,-y/d);}
+      for(const part of near){m.save();if(part.matrix)m.transform(...part.matrix);drawScenery(m,part,time);m.restore();}m.restore();
       item.hidden??=surface();const r=item.hidden.getContext('2d');r.clearRect(0,0,160,160);r.drawImage(item.rim,0,0);
       r.globalCompositeOperation='destination-in';r.drawImage(clip,0,0);r.globalCompositeOperation='source-over';
-      item.cover={x:at.x,y:at.y,wind,near,ally,pose:item.inkKey};
+      item.cover={camera:pose,x:at.x,y:at.y,wind,near,ally,pose:item.inkKey};
     }
     stamp(c,item.hidden,at.x,at.y);
   }

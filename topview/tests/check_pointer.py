@@ -32,8 +32,12 @@ with sync_playwright() as pw:
     page.mouse.click(*mid(.5,.5));before=camera()
     player=lambda: page.evaluate("()=>{let u=HonroApp.engine.active;return [u.x,u.y,u.moveLeft,u.angle,u.tvPath?.length||0]}")
     planted=player()
+    def world_under(x,y):
+        return page.evaluate("""([x,y])=>{const s=HonroApp.scene,r=s.canvas.getBoundingClientRect();return s.world(x-r.x,y-r.y)}""",[x,y])
+    anchor=world_under(535,245)
     drag((535,245),(630,270));dragged=camera()
-    assert abs(dragged[0]-before[0]+95/before[2])<1 and abs(dragged[1]-before[1]+25/before[2])<1,(before,dragged)
+    released=world_under(630,270)
+    assert abs(released["x"]-anchor["x"])<1 and abs(released["y"]-anchor["y"])<1,(anchor,released)
     assert player()==planted
     drag(mid(.50,.50),mid(.76,.67));after=camera()
     assert after[0]>before[0]+220 and after[1]>before[1]+100,(before,after)

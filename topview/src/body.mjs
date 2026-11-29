@@ -41,7 +41,7 @@ export function actorBody(u) {
   return {kind,size,lift,chest:size*chest+lift,rx:size*width*broad,ry:size*height};
 }
 export function strikeVolume(u,projection) {
-  const b=actorBody(u),offset=projection.inverse(b.rx,bowPlane-b.chest),extent=projection.inverse(b.rx,b.ry);
+  const b=actorBody(u),offset=projection.inverse(b.rx,bowPlane-b.chest),margin=Math.min(5,Math.max(2.5,b.size*.058)),extent=projection.inverse(b.rx+margin,b.ry+margin);
   return {x:u.x,y:u.y-u.h*.5+offset.y,rx:extent.x,ry:extent.y};
 }
 export function sweptTorso(a,z,v,r) {

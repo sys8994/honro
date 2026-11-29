@@ -11,7 +11,7 @@ export function stopper(s:Skill){
  if(['gourd','stake'].includes(s.branch||'')||['A11','M12','S01','S04','S06','S11','S12','S13','S15','O05','O11','O13','O14','O15'].includes(s.id))return 2;
  return 1;
 }
-export function planarLob(s:Skill){return s.branch==='gourd'||['A11','S01','S04','S13','O03'].includes(s.id);}
+export function planarLob(s:Skill){return s.branch==='gourd'||s.branch==='stake'||['A11','S01','S04','S13','O03'].includes(s.id);}
 // Only an aimed body hit can earn precision. Homing, spreading, hopping,
 // returning and penetrating attacks already reward a different targeting skill.
 const PRECISION:Record<string,number>={A01:2,A05:1.5,A06:1.5,A07:1.5,A11:2,A14:1.35,A99:1.25};
@@ -25,12 +25,13 @@ export function flightPolicy(s:Skill){
    s.id==='A12'||s.id==='O05'?'return':s.id==='O16'?'converge':s.branch==='wave'||s.mode.startsWith('wave')?'geometry':'resolve';
  return {stop,hit,response,terminal,visual:planarLob(s)?'lob':'line',precision:precisionFactor(s)};
 }
-export function arcSample(p:Projectile){
- const plan=livePlan(p);if(!plan?.lob)return {height:0,slope:0};
+export function arcSample(p:Projectile, launchHeight=0){
+ const plan=livePlan(p);if(!plan?.lob)return {height:launchHeight,slope:0};
  const start=plan.arcStart||0,seconds=plan.arcSeconds||plan.seconds;
  const t=clamp(((p.flightAge||0)-start)/Math.max(STEP,seconds),0,1);
  const peak=Math.min(106,22+seconds*34);
- return {height:4*peak*t*(1-t),slope:t>=1?0:4*peak*(1-2*t)/seconds};
+ const startHeight=start>0||p.body?0:launchHeight;
+ return {height:(1-t)*(startHeight+4*peak*t),slope:t>=1?0:(4*peak*(1-2*t)-startHeight)/seconds};
 }
 export function restartArc(e:Engine,p:Projectile){
  const plan=livePlan(p),owner=e.unit(p.owner);if(!plan?.lob||!owner)return;

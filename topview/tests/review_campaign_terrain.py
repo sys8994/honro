@@ -57,12 +57,13 @@ def pose(page, x, y, zoom):
 
 def overview(page, target):
     from PIL import Image
+    page.evaluate("HonroTopview.perspectiveStrength='off'")  # An atlas is an orthographic composite.
     # Hide the floating HUD only for stitching. Its opaque controls would
     # otherwise cover a different piece of ground in every overlap.
     field=page.evaluate("""()=>{const m=HonroTopview.space.map;return [m.width*m.tileWidth,m.height*m.tileHeight]}""")
     style=page.add_style_tag(content="""
         body * {visibility:hidden!important}
-        .tv-ground,.tv-ground *,canvas#game,.tv-light {visibility:visible!important}
+        .tv-ground,.tv-ground *,.tv-ground-ink,canvas#game,.tv-light {visibility:visible!important}
     """)
     page.evaluate("HonroApp.scene.canvas.style.setProperty('visibility','visible','important')")
     view=pose(page,0,0,1.19)

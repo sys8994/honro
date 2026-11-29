@@ -55,9 +55,11 @@ test('painted chests and flying bodies intercept shots independently of foot con
     const body=actorBody(u),q=strikeVolume(u,projection);
     const mapped=projection.forward(0,q.y-(u.y-u.h*.5));
     assert.ok(Math.abs(mapped.y-bowPlane+body.chest)<1e-8);
-    assert.ok(Math.abs(projection.forward(q.rx,q.ry).x-body.rx)<1e-8);
+    const added=projection.forward(q.rx,q.ry).x-body.rx;
+    assert.ok(added>=2.5-1e-8 && added<=5+1e-8);
     const sweep=y=>sweptTorso({x:q.x-q.rx-10,y},{x:q.x+q.rx+10,y},q,0);
     assert.ok(sweep(q.y));
+    assert.ok(sweep(q.y+projection.inverse(0,body.ry+2).y));
     assert.equal(sweep(q.y+q.ry+.2),null);
     const footRay=u.y-u.h*.5+projection.inverse(0,bowPlane).y;
     assert.equal(sweep(footRay),null);
@@ -71,5 +73,20 @@ test('all party directions have separately painted cells and never mirror the bo
       assert.equal(f.image,'party-'+kind);assert.equal(f.col,col);assert.equal(f.row,row);assert.equal(f.flip,false);
     }
     assert.notEqual(spriteFrame(kind,'walk',col,0).row,spriteFrame(kind,'walk',col,76).row);
+  }
+});
+
+test('both optical edges keep the far bank on-map and every visible ground or bow point picks back', async () => {
+  const {strengths,perspectiveCamera,fieldLens}=await import('../src/perspective.mjs');
+  for(const [w,h] of [[1120,594],[390,682],[844,264]])for(const s of Object.values(strengths)){
+    for(const x of [0,1000,2190])for(const y of [0,810,1300]){
+      const v=perspectiveCamera(2200,1300,w,h,.5,x,y,s);
+      const l=fieldLens(v.x,v.y,v.zoom,w,h,s,v.opticalX);
+      for(const c of l.corners)assert.ok(c.x>=-1e-6&&c.x<=2200.000001&&c.y>=-1e-6&&c.y<=1300.000001);
+      for(const z of [0,26,94]){
+        const q=l.ground(32,h-27),g=l.unlift(q.x,q.y,z),p=l.lifted(g.x,g.y,z),r=l.screen(p.x,p.y);
+        assert.ok(Math.hypot(r.x-32,r.y-h+27)<1e-6);
+      }
+    }
   }
 });

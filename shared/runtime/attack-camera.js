@@ -19,7 +19,7 @@ function resume(scene){const s=states.get(scene);if(!s){if(scene)scene.manual=fa
 }
 function update(scene,e){const s=states.get(scene);if(!s)return;const b=e.b,key=playerTurn(b);
  // Do not treat retreat or S13's granted follow-up as a new player turn.
- if(key&&!e.active?.retreat&&e.active?.meleeFollow!=='ready'){if(key!==s.playerTurn)resume(scene);s.playerTurn=key;}
+ if(key&&!e.active?.retreat&&e.active?.meleeFollow!=='ready'){if(key!==s.playerTurn&&resume(scene))s.playerTurn=key;}
  else if(b.side!==0||b.phase==='ally'||b.phase==='summon')s.playerTurn=null;
 }
 function begin(scene,actorId){const s=states.get(scene);if(!s)return;s.intent++;s.attacks++;s.actorId=actorId;s.manual=s.gesture;scene.manual=s.manual;scene.focusId=null;scene.focusUntil=scene.speakerUntil=0;

@@ -193,10 +193,10 @@ export function drawRedesignProjectile(c:C,p:Projectile){
  c.restore();return true;
 }
 export const STAKE_STYLES:Record<string,{name:string;color:string;mark:string}>={M07:{name:'파진',color:'#ce9878',mark:'破'},M10:{name:'회생',color:'#91bd9a',mark:'生'},M08:{name:'유인',color:'#b4a4c8',mark:'引'},M09:{name:'축지',color:'#90bacb',mark:'移'},M99:{name:'오방',color:'#c9b173',mark:'封'}};
-export function drawStakes(c:C,e:Engine,time=0,zoom=1,selected=''){
+export function drawStakes(c:C,e:Engine,time=0,zoom=1,selected='',placePost?:(x:number,y:number)=>void){
  zoom=Math.max(.12,zoom);
  for(const z of e.b.stakes||[]){if(z.expires!==undefined&&z.expires<=e.b.round)continue;const s=STAKE_STYLES[z.skill]||STAKE_STYLES.M07,t=time+z.id*.37,wave=Math.sin(t*2.4),draw=(x:number,y:number)=>{
-  c.save();c.translate(x,y);c.fillStyle='#56442f';c.strokeStyle='#ac9168';c.lineWidth=1.4;c.beginPath();c.moveTo(-7,0);c.lineTo(-6,-43);c.lineTo(0,-51);c.lineTo(6,-43);c.lineTo(7,0);c.closePath();c.fill();c.stroke();
+  c.save();if(placePost)placePost(x,y);else c.translate(x,y);c.fillStyle='#56442f';c.strokeStyle='#ac9168';c.lineWidth=1.4;c.beginPath();c.moveTo(-7,0);c.lineTo(-6,-43);c.lineTo(0,-51);c.lineTo(6,-43);c.lineTo(7,0);c.closePath();c.fill();c.stroke();
   c.fillStyle=s.color;c.fillRect(-6,-42,12,7);c.strokeStyle=s.color;c.lineWidth=2;
   if(z.skill==='M07'){c.beginPath();c.moveTo(-12,-42);c.lineTo(-8,-54);c.moveTo(12,-42);c.lineTo(8,-54);c.stroke();}
   if(z.skill==='M10'){for(const side of [-1,1]){c.beginPath();c.moveTo(side*5,-34);c.quadraticCurveTo(side*20,-42,side*14,-51);c.stroke();}}

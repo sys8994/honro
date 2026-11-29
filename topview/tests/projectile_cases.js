@@ -47,6 +47,12 @@
     const q=shoot(f,angle,.43);
     check(id+' stop',id==='A01'?q.loss(near)>0&&q.loss(far)===0:q.loss(near)===0&&q.loss(far)>0,{front:q.loss(near),goal:q.loss(far)});
   }
+  for(const s of Object.values(C.SKILLS).filter(s=>s.branch==='stake'&&!s.passive)){
+    const f=fixture(s.id),near=f.target('crossed',145),q=shoot(f,0,.49),installed=f.b.stakes?.at(-1);
+    check(s.id+' stake flight',q.root.planar?.lob&&q.root.planar.stop===2&&q.root.planar.hit==='none'&&
+      q.loss(near)===0&&installed?.skill===s.id&&installed.expires>f.b.round&&space.legal(installed,s.id==='M09'?f.u.r:5),
+      {damage:q.loss(near),installation:installed?.skill,round:installed?.expires});
+  }
   // Find the front and rear of a real authored projectile blocker.
   const original=lane;
   let wall;
