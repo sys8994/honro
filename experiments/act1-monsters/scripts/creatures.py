@@ -182,13 +182,13 @@ class Pose:
         self.target(name, base @ rotation.to_4x4() if rotation else base)
 
 
-def joint(a, c, l1, l2, knee):
+def joint(a, c, l1, l2, knee, *, splay=0):
     a, c = Vector(a), Vector(c)
     u = (c - a).normalized()
     distance = clamp((c - a).length, abs(l1 - l2) + .002, l1 + l2 - .002)
     along = (l1 * l1 - l2 * l2 + distance * distance) / (2 * distance)
     bend = max(0, l1 * l1 - along * along) ** .5
-    v = Vector((0, knee, 0))
+    v = Vector((splay, knee, 0))
     v = (v - u * u.dot(v)).normalized()
     return a + u * along + v * bend, a + u * distance
 
@@ -213,6 +213,7 @@ def quadruped_pose(legs,step,body_height,surge,*,contact=(0,0),charge=0,lunge=Fa
         striking=lunge and kind=='Attack'
         if striking:
             coil=smooth(t/.17)*(1-smooth((t-.17)/.21))
+            dx+=.029*hit
             dy+=.072*coil
             dz-=.094*coil+.025*hit
         if planted:
@@ -221,10 +222,13 @@ def quadruped_pose(legs,step,body_height,surge,*,contact=(0,0),charge=0,lunge=Fa
         transform=Matrix.Translation((dx,dy,dz)) @ Matrix.Translation((0,0,.53*body_height)) @ tilt @ Matrix.Translation((0,0,-.53*body_height))
         p.target('core',transform @ p.rig.data.bones['core'].matrix_local)
         head=p.rig.data.bones['head']
-        pitch=.37*prep-(.09 if striking else .27)*hit+.24*recoil
+        pitch=.37*prep-(.146 if striking else .27)*hit+.24*recoil
         neck=Matrix.Translation(head.head_local) @ Matrix.Rotation(pitch,4,'X') @ Matrix.Translation(-head.head_local)
+        if striking:
+            neck=Matrix.Translation((0,-.072*hit,0)) @ neck
         p.target('head',transform @ neck @ head.matrix_local)
-        p.inherit('jaw',Matrix.Rotation(-.44*hit+.1*recoil,3,'X'))
+        gape=.54 if striking else .44
+        p.inherit('jaw',Matrix.Rotation(-gape*hit+.1*recoil,3,'X'))
         for key,(a,b,c,toe,knee,(upper,lower,paw)) in legs.items():
             fore=key.startswith('front')
             phase=(t+(.5 if key in {'frontR','rearL'} else 0)+(0 if fore else .07))%1
@@ -236,13 +240,18 @@ def quadruped_pose(legs,step,body_height,surge,*,contact=(0,0),charge=0,lunge=Fa
                 stride=step*(.5-smooth(u));rise=.115*body_height*math.sin(math.pi*u)**1.35
             extension=stride if walk else (-.19 if fore else .11)*hit
             lift=rise if walk else .049*hit if fore and not (planted and key=='frontL') else 0
+            spread=0
             if striking and key=='frontL':
-                extension=-.249*hit
-                lift=.060*math.sin(math.pi*hit)
+                plant=smooth((t-.09)/.30)*(1-smooth((t-.66)/.26))
+                extension=-.238*plant
+                lift=.060*math.sin(math.pi*plant)
+                spread=.047*plant
             elif striking and key=='frontR':
-                extension=-.126*hit
-                lift=.101*hit
-            point=Vector(c)+Vector((0,extension,lift-contact[0 if fore else 1]))
+                reach=smooth((t-.22)/.27)*(1-smooth((t-.61)/.30))
+                extension=-.455*reach
+                lift=.148*reach
+                spread=-.103*reach
+            point=Vector(c)+Vector((spread,extension,lift-contact[0 if fore else 1]))
             toe=Vector(toe)
             if fallen:
                 aid=transform@Vector(a)
@@ -251,7 +260,7 @@ def quadruped_pose(legs,step,body_height,surge,*,contact=(0,0),charge=0,lunge=Fa
                 point.x+=fallen*(.08 if key.endswith('L') else -.16)
             else:
                 aid=transform@Vector(a)
-            bend,end=joint(aid,point,(Vector(b)-Vector(a)).length,(Vector(c)-Vector(b)).length,knee)
+            bend,end=joint(aid,point,(Vector(b)-Vector(a)).length,(Vector(c)-Vector(b)).length,knee,splay=spread*5)
             p.segment(upper,aid,bend)
             p.segment(lower,bend,end)
             p.segment(paw,end,end+toe-Vector(c))
@@ -264,22 +273,23 @@ def hound():
     mesh = Skin()
     hide, haunch, ivory = map(tone, ('8d7b64', '514338', 'e4d7b9'))
     muzzle, black = map(tone, ('c3b29a','3a2d24'))
-    bones = [('core',(0,.25,.69),(0,-.49,.78),None),('head',(0,-.51,.8),(0,-.99,.76),'core'),
-             ('jaw',(0,-.76,.752),(0,-1.05,.693),'head'),
+    bones = [('core',(0,.25,.69),(0,-.49,.78),None),('head',(0,-.51,.8),(0,-1.07,.72),'core'),
+             ('jaw',(0,-.805,.725),(0,-1.151,.694),'head'),
              ('tail0',(0,.62,.72),(0,.94,.68),'core'),('tail1',(0,.94,.68),(0,1.22,.93),'tail0')]
     def dorsal(p, facet):
         ridge=clamp((p.z-.76)*5.8)*clamp(1-abs(p.x)*4.2)
         grain=(.5+.5*math.sin(p.y*32+p.z*13+facet*.71))*.19
         contrast=clamp((p.z-.60)*1.9)
         return mix(mix(haunch,hide,clamp(contrast+grain)),ivory,smooth(ridge)*.88)
-    mesh.loft([((0,.62,.68),.082,.089,'core',haunch),((0,.47,.735),.159,.152,'core',dorsal),
-        ((0,.20,.78),.089,.118,'core',dorsal),((0,.04,.725),.133,.167,'core',dorsal),
-        ((0,-.23,.659),.174,.21,'core',dorsal),((0,-.46,.73),.139,.227,'core',dorsal),
-        ((0,-.59,.723),.087,.139,{'head':.58,'core':.42},dorsal),
-        ((0,-.715,.761),.134,.144,'head',ivory),((0,-.845,.757),.097,.112,'head',ivory),
-        ((0,-.97,.697),.074,.063,'head',muzzle),((0,-1.11,.657),.052,.052,'head',muzzle),
-        ((0,-1.185,.652),.032,.025,'head',black)],16)
-    mesh.tube([(0,-.74,.716),(0,-.91,.644),(0,-1.112,.616)],[.083,.072,.031],[.046,.031,.019],['jaw']*3,muzzle)
+    mesh.loft([((0,.62,.68),.076,.084,'core',haunch),((0,.47,.724),.150,.134,'core',dorsal),
+        ((0,.20,.752),.091,.097,'core',dorsal),((0,.04,.701),.133,.143,'core',dorsal),
+        ((0,-.23,.639),.170,.197,'core',dorsal),((0,-.44,.706),.146,.181,'core',dorsal),
+        ((0,-.605,.710),.096,.119,{'head':.58,'core':.42},dorsal),
+        ((0,-.750,.747),.120,.125,'head',ivory),((0,-.864,.728),.104,.089,'head',ivory),
+        ((0,-.991,.688),.069,.055,'head',muzzle),((0,-1.163,.655),.047,.036,'head',muzzle),
+        ((0,-1.267,.644),.031,.024,'head',black)],16)
+    mesh.tube([(0,-.784,.697),(0,-.931,.639),(0,-1.081,.608),(0,-1.226,.613)],
+              [.083,.063,.046,.025],[.043,.025,.021,.015],['jaw']*4,mix(muzzle,haunch,.22))
     legs = {}
     for side, x in [('L',1),('R',-1)]:
         mesh.tube([(x*.087,-.73,.89),(x*.11,-.692,.974),(x*.147,-.643,1.034)],
@@ -1410,7 +1420,8 @@ def scene_lights():
         obj.location=pos;obj.rotation_euler=(-obj.location).to_track_quat('-Z','Y').to_euler()
 
 
-def review(rig, output):
+def review(rig, output, poses=(('Idle',[0],[0,1,2,4,6]),('Walk',[.08,.33,.58,.83],[1,2]),
+                              ('Attack',[.25,.62],[1]),('Death',[.8],[1])), *, matte=False):
     scene=bpy.context.scene
     scene.render.engine='BLENDER_EEVEE_NEXT'
     scene.render.resolution_x=288
@@ -1420,12 +1431,24 @@ def review(rig, output):
     scene.eevee.taa_render_samples=12
     scene.view_settings.view_transform='Standard'
     scene_lights()
+    if matte:
+        material=bpy.data.materials.new('Neutral shape study')
+        material.use_nodes=True
+        shader=material.node_tree.nodes.get('Principled BSDF')
+        shader.inputs['Base Color'].default_value=(.36,.36,.36,1)
+        shader.inputs['Roughness'].default_value=.92
+        for obj in scene.objects:
+            if obj.type=='MESH':
+                obj.data.materials.clear()
+                obj.data.materials.append(material)
+            elif obj.type=='LIGHT':
+                obj.data.color=(1,1,1)
     camera=bpy.data.cameras.new('Orthographic 30deg')
     camera.type='ORTHO';camera.ortho_scale=3.10
     camera_obj=bpy.data.objects.new(camera.name,camera)
     bpy.context.collection.objects.link(camera_obj);scene.camera=camera_obj
     output.mkdir(parents=True,exist_ok=True)
-    for clip,phases,angles in [('Idle',[0],[0,1,2,4,6]),('Walk',[.08,.33,.58,.83],[1,2]),('Attack',[.25,.62],[1]),('Death',[.8],[1])]:
+    for clip,phases,angles in poses:
         rig.animation_data.action=bpy.data.actions[clip]
         for phase in phases:
             scene.frame_set(1+round((ACTIONS[clip]-1)*phase))
@@ -1446,6 +1469,7 @@ def main():
     parser.add_argument('--model-dir',type=Path,default=HERE.parent/'model')
     parser.add_argument('--asset-dir',type=Path,default=ROOT/'topview/assets/characters3d')
     parser.add_argument('--review',type=Path)
+    parser.add_argument('--matte',action='store_true',help='render review frames with a neutral material')
     parser.add_argument('--paint-reference',action='store_true')
     parser.add_argument('--hull',type=Path)
     parser.add_argument('--reference-uv',action='store_true')
@@ -1492,7 +1516,7 @@ def main():
     if args.review:
         for t in rig.animation_data.nla_tracks:
             t.mute=True
-        review(rig,args.review)
+        review(rig,args.review,matte=args.matte)
 
 
 MODELS={'hound':hound,'crow':crow,'boar':lambda:tusked_or_antlered(False),

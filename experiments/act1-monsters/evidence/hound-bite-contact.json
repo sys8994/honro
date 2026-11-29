@@ -1,0 +1,342 @@
+{
+  "previous": {
+    "strideM": 0.45,
+    "walk": {
+      "frontLpaw": {
+        "soleHeightMm": [
+          0.29,
+          2.04
+        ],
+        "travelDriftMm": 0.35,
+        "swingApexMm": 114.17
+      },
+      "rearLpaw": {
+        "soleHeightMm": [
+          0.08,
+          0.38
+        ],
+        "travelDriftMm": 0.32,
+        "swingApexMm": 114.85
+      },
+      "frontRpaw": {
+        "soleHeightMm": [
+          0.29,
+          2.39
+        ],
+        "travelDriftMm": 0.4,
+        "swingApexMm": 114.17
+      },
+      "rearRpaw": {
+        "soleHeightMm": [
+          0.08,
+          0.38
+        ],
+        "travelDriftMm": 0.32,
+        "swingApexMm": 114.85
+      }
+    },
+    "strikeAtHalfMm": {
+      "frontLpaw": 1.71,
+      "rearLpaw": 0.38,
+      "frontRpaw": 101.53,
+      "rearRpaw": 0.38
+    },
+    "strikeContacts": [
+      {
+        "phase": 0.4,
+        "paws": {
+          "frontLpaw": {
+            "sideMm": 139.56,
+            "heightMm": 17.68,
+            "forwardMm": 423.3
+          },
+          "rearLpaw": {
+            "sideMm": 150.38,
+            "heightMm": -0.34,
+            "forwardMm": -282.78
+          },
+          "frontRpaw": {
+            "sideMm": -139.57,
+            "heightMm": 92.36,
+            "forwardMm": 361.64
+          },
+          "rearRpaw": {
+            "sideMm": -150.38,
+            "heightMm": -0.34,
+            "forwardMm": -282.78
+          }
+        }
+      },
+      {
+        "phase": 0.44,
+        "paws": {
+          "frontLpaw": {
+            "sideMm": 139.56,
+            "heightMm": 6.53,
+            "forwardMm": 431.7
+          },
+          "rearLpaw": {
+            "sideMm": 150.36,
+            "heightMm": -0.02,
+            "forwardMm": -286.52
+          },
+          "frontRpaw": {
+            "sideMm": -139.56,
+            "heightMm": 98.7,
+            "forwardMm": 365.99
+          },
+          "rearRpaw": {
+            "sideMm": -150.36,
+            "heightMm": -0.02,
+            "forwardMm": -286.52
+          }
+        }
+      },
+      {
+        "phase": 0.5,
+        "paws": {
+          "frontLpaw": {
+            "sideMm": 139.56,
+            "heightMm": 1.71,
+            "forwardMm": 435.3
+          },
+          "rearLpaw": {
+            "sideMm": 150.34,
+            "heightMm": 0.38,
+            "forwardMm": -288.14
+          },
+          "frontRpaw": {
+            "sideMm": -139.56,
+            "heightMm": 101.53,
+            "forwardMm": 367.92
+          },
+          "rearRpaw": {
+            "sideMm": -150.34,
+            "heightMm": 0.38,
+            "forwardMm": -288.14
+          }
+        }
+      },
+      {
+        "phase": 0.56,
+        "paws": {
+          "frontLpaw": {
+            "sideMm": 139.56,
+            "heightMm": 1.11,
+            "forwardMm": 435.74
+          },
+          "rearLpaw": {
+            "sideMm": 150.34,
+            "heightMm": 0.38,
+            "forwardMm": -288.33
+          },
+          "frontRpaw": {
+            "sideMm": -139.56,
+            "heightMm": 101.86,
+            "forwardMm": 368.15
+          },
+          "rearRpaw": {
+            "sideMm": -150.34,
+            "heightMm": 0.38,
+            "forwardMm": -288.33
+          }
+        }
+      },
+      {
+        "phase": 0.62,
+        "paws": {
+          "frontLpaw": {
+            "sideMm": 139.56,
+            "heightMm": 1.78,
+            "forwardMm": 435.25
+          },
+          "rearLpaw": {
+            "sideMm": 150.34,
+            "heightMm": 0.38,
+            "forwardMm": -288.12
+          },
+          "frontRpaw": {
+            "sideMm": -139.56,
+            "heightMm": 101.5,
+            "forwardMm": 367.9
+          },
+          "rearRpaw": {
+            "sideMm": -150.34,
+            "heightMm": 0.38,
+            "forwardMm": -288.12
+          }
+        }
+      }
+    ]
+  },
+  "candidate": {
+    "strideM": 0.45,
+    "walk": {
+      "frontLpaw": {
+        "soleHeightMm": [
+          0.29,
+          2.04
+        ],
+        "travelDriftMm": 0.35,
+        "swingApexMm": 114.17
+      },
+      "rearLpaw": {
+        "soleHeightMm": [
+          0.08,
+          0.38
+        ],
+        "travelDriftMm": 0.32,
+        "swingApexMm": 114.85
+      },
+      "frontRpaw": {
+        "soleHeightMm": [
+          0.29,
+          2.39
+        ],
+        "travelDriftMm": 0.4,
+        "swingApexMm": 114.17
+      },
+      "rearRpaw": {
+        "soleHeightMm": [
+          0.08,
+          0.38
+        ],
+        "travelDriftMm": 0.32,
+        "swingApexMm": 114.85
+      }
+    },
+    "strikeAtHalfMm": {
+      "frontLpaw": 0.93,
+      "rearLpaw": 0.38,
+      "frontRpaw": 145.34,
+      "rearRpaw": 0.38
+    },
+    "strikeContacts": [
+      {
+        "phase": 0.4,
+        "paws": {
+          "frontLpaw": {
+            "sideMm": 185.05,
+            "heightMm": 3.05,
+            "forwardMm": 428
+          },
+          "rearLpaw": {
+            "sideMm": 150.36,
+            "heightMm": -0.35,
+            "forwardMm": -282.78
+          },
+          "frontRpaw": {
+            "sideMm": -217.52,
+            "heightMm": 99.5,
+            "forwardMm": 478.01
+          },
+          "rearRpaw": {
+            "sideMm": -150.41,
+            "heightMm": -0.35,
+            "forwardMm": -282.78
+          }
+        }
+      },
+      {
+        "phase": 0.44,
+        "paws": {
+          "frontLpaw": {
+            "sideMm": 185.47,
+            "heightMm": 1.4,
+            "forwardMm": 429.3
+          },
+          "rearLpaw": {
+            "sideMm": 150.35,
+            "heightMm": -0.03,
+            "forwardMm": -286.52
+          },
+          "frontRpaw": {
+            "sideMm": -232.78,
+            "heightMm": 128.93,
+            "forwardMm": 522.11
+          },
+          "rearRpaw": {
+            "sideMm": -150.38,
+            "heightMm": -0.03,
+            "forwardMm": -286.52
+          }
+        }
+      },
+      {
+        "phase": 0.5,
+        "paws": {
+          "frontLpaw": {
+            "sideMm": 185.62,
+            "heightMm": 0.93,
+            "forwardMm": 429.81
+          },
+          "rearLpaw": {
+            "sideMm": 150.34,
+            "heightMm": 0.38,
+            "forwardMm": -288.14
+          },
+          "frontRpaw": {
+            "sideMm": -238.24,
+            "heightMm": 145.34,
+            "forwardMm": 543.29
+          },
+          "rearRpaw": {
+            "sideMm": -150.34,
+            "heightMm": 0.38,
+            "forwardMm": -288.14
+          }
+        }
+      },
+      {
+        "phase": 0.56,
+        "paws": {
+          "frontLpaw": {
+            "sideMm": 185.62,
+            "heightMm": 0.95,
+            "forwardMm": 429.81
+          },
+          "rearLpaw": {
+            "sideMm": 150.34,
+            "heightMm": 0.38,
+            "forwardMm": -288.33
+          },
+          "frontRpaw": {
+            "sideMm": -240.15,
+            "heightMm": 148.42,
+            "forwardMm": 548.28
+          },
+          "rearRpaw": {
+            "sideMm": -150.34,
+            "heightMm": 0.38,
+            "forwardMm": -288.33
+          }
+        }
+      },
+      {
+        "phase": 0.62,
+        "paws": {
+          "frontLpaw": {
+            "sideMm": 185.62,
+            "heightMm": 0.95,
+            "forwardMm": 429.81
+          },
+          "rearLpaw": {
+            "sideMm": 150.34,
+            "heightMm": 0.38,
+            "forwardMm": -288.12
+          },
+          "frontRpaw": {
+            "sideMm": -238.7,
+            "heightMm": 146.29,
+            "forwardMm": 544.68
+          },
+          "rearRpaw": {
+            "sideMm": -150.34,
+            "heightMm": 0.38,
+            "forwardMm": -288.12
+          }
+        }
+      }
+    ]
+  }
+}

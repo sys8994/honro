@@ -61,6 +61,11 @@ A는 3D 후보, B는 비교에 사용한 기존 2D다. 일부 비교 컷은 가�
 - `Attack` 초반에 몸통을 낮춰 추진력을 모으고, 중간에는 어깨를 골반보다 낮춰 전진하도록 수정했다. 독립 비교에서는 서향 공격 0.26~0.50에 앞으로 체중이 실린다는 판단을 받았다. 0.50의 주둥이는 바닥을 향하고 두 앞다리가 가슴 아래서 겹쳐 물기 방향이 약하다. 동·서의 몸통이 원화보다 둥글고 목이 짧아 두 줌 모두 절대 기준 미달이다. [기본 줌](evidence/hound-load-turns-1.70.jpg) · [먼 줌](evidence/hound-load-turns-1.19.jpg) · [시간순 포즈](evidence/hound-load-motion.jpg)
 - 240개 `Walk` 샘플의 발바닥 높이와 보폭 보정 이동량은 이전과 일치했다. `Attack` 중간에 지지 앞발은 1.71mm, 들어 올린 앞발은 101.53mm에 놓였다. 1장 실제 전투에서 설오 `A01`은 피해 75, 산개 `HBM01`은 피해 24를 줬다. SwiftShader 표본에서 산개의 첫 화면 공격 포즈는 피해 뒤 약 206ms에 나왔다. 실기 타이밍과 연속 접지는 미검증이다. [GLB 접지](evidence/hound-load-contact.json) · [실제 게임 영상](evidence/hound-load-combat.mp4) · [프레임과 피해 로그](evidence/hound-load-combat.json)
 
+### 산개의 낮은 입질과 앞발 궤적
+
+- 두개골을 처음 늘인 후보는 코끝이 들려 멧돼지처럼 보인다는 독립 판정으로 탈락했다. 이어서 코끝을 낮추고 좁혔으며, 공격 중에는 턱이 전방으로 열리도록 했다. 두 번째 독립 검수에서 서·동향 공격 0.50의 입질 방향이 개선됐다. 기본 줌에서 입이 벌어진 틈이 바닥에 묻히고, 동향의 앞다리가 갈고리처럼 합쳐진다. 먼 줌에서도 원화보다 높은 자세와 둥근 흉곽이 남아 미달이다. [현장 1.70×](evidence/hound-bite-turns-1.70.jpg) · [1.19×](evidence/hound-bite-turns-1.19.jpg) · [시간순 공격 비교](evidence/hound-bite-motion.jpg) · [탈락 후보 B](evidence/hound-bite-rejected.jpg) · [무광·검은 실루엣](evidence/hound-bite-geometry.jpg)
+- 두 줌에서 여덟 방향의 대기를 촬영했다. `Walk` 240개 접지 표본은 직전과 일치했다. `Attack` 0.44~0.62에서 왼쪽 앞발 높이는 0.93~1.40mm, 전후 이동은 0.51mm 이내다. 0.50에서 오른쪽 앞발은 145.34mm 들리고 왼쪽 앞발보다 113.48mm 앞선다. 모델 공간의 수치는 실제 연속 접지나 가독성의 판정과 다르다. 1장 통제 전투에서는 `HBM01` 피해 24와 실제 `Attack`을 확인했다. SwiftShader의 한 표본에서는 피해 뒤 290ms에 공격 자세가 처음 합성됐다. [여덟 방향 대기](evidence/hound-bite-360.jpg) · [접지 표본](evidence/hound-bite-contact.json) · [실제 전투 영상](evidence/hound-bite-combat.mp4) · [프레임 로그](evidence/hound-bite-combat.json)
+
 ## 전투와 성능
 
 1~10장에 실제로 입장해 이동, 발사, 저장 및 재개를 확인했다. 2~10장은 별도 프로필에서 임무 구조를 제어한 회귀 83개를 실행했다. 네이티브 다음 장 전환과 10장 세 장면 엔딩, 타이틀 복귀가 포함된다. 10장에서 엔진의 `spawnSummon`으로 소환 8종의 3D 출력과 외형 키를 확인했다. 1장 전투 기록에는 설오의 A01 발사, 산개의 피해 75, 통제 장면에서 산개 HBM01 발동, 설오의 피해 24가 담겼다. SwiftShader 재현에서는 발사 승인 뒤 789 ms에 설오의 첫 `Release` 포즈, 산개 물기 피해 뒤 184 ms에 산개의 첫 `Attack` 포즈가 기록됐다. 재생 지연과 타격 접점은 배포 전 확인할 항목이다. [1~10장 입력·재개](evidence/chapters.json) · [임무·엔딩](evidence/missions.json) · [전투 영상](evidence/combat.mp4) · [포즈와 전투 로그](evidence/combat.json)
@@ -88,6 +93,7 @@ python -m pip install -r topview/tools/requirements.txt
 npm run build
 blender -b -t 2 --python-exit-code 1 -P experiments/act1-monsters/scripts/creatures.py -- hound
 python experiments/act1-monsters/scripts/register.py hound
+blender -b -t 2 --python-exit-code 1 -P experiments/act1-monsters/scripts/creatures.py -- hound --model-dir /tmp/honro-shape-study/model --asset-dir /tmp/honro-shape-study/glb --review /tmp/honro-shape-study/matte --matte
 python topview/tools/package.py /tmp/honro-act1-preview
 python -m http.server 39107 --directory /tmp/honro-act1-preview
 ```

@@ -1,0 +1,251 @@
+{
+  "renderer": {
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "vendor": "Google Inc. (Google)",
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "maxTexture": 8192,
+    "skinning": "cpu"
+  },
+  "turntable": [
+    {
+      "kind": "hound",
+      "unit": "foe-0",
+      "x": 590,
+      "y": 359.6160188829686,
+      "key": "3d|1|hound|1|28",
+      "zoom": 1.7,
+      "action": {
+        "name": "Idle",
+        "phase": 0.2,
+        "yaw": 0.7853981633974483
+      },
+      "phase": 0.2,
+      "bearing": "S"
+    },
+    {
+      "kind": "hound",
+      "unit": "foe-0",
+      "x": 590,
+      "y": 359.6160188829686,
+      "key": "3d|1|hound|1|29",
+      "zoom": 1.7,
+      "action": {
+        "name": "Idle",
+        "phase": 0.2,
+        "yaw": 0.15660187698201555
+      },
+      "phase": 0.2,
+      "bearing": "SW"
+    },
+    {
+      "kind": "hound",
+      "unit": "foe-0",
+      "x": 590,
+      "y": 359.6160188829686,
+      "key": "3d|1|hound|1|30",
+      "zoom": 1.7,
+      "action": {
+        "name": "Idle",
+        "phase": 0.2,
+        "yaw": -0.7853981633974482
+      },
+      "phase": 0.2,
+      "bearing": "W"
+    },
+    {
+      "kind": "hound",
+      "unit": "foe-0",
+      "x": 590,
+      "y": 359.6160188829686,
+      "key": "3d|1|hound|1|31",
+      "zoom": 1.7,
+      "action": {
+        "name": "Idle",
+        "phase": 0.2,
+        "yaw": -1.727398203776912
+      },
+      "phase": 0.2,
+      "bearing": "NW"
+    },
+    {
+      "kind": "hound",
+      "unit": "foe-0",
+      "x": 590,
+      "y": 359.6160188829686,
+      "key": "3d|1|hound|1|32",
+      "zoom": 1.7,
+      "action": {
+        "name": "Idle",
+        "phase": 0.2,
+        "yaw": -2.356194490192345
+      },
+      "phase": 0.2,
+      "bearing": "N"
+    },
+    {
+      "kind": "hound",
+      "unit": "foe-0",
+      "x": 590,
+      "y": 359.6160188829686,
+      "key": "3d|1|hound|1|33",
+      "zoom": 1.7,
+      "action": {
+        "name": "Idle",
+        "phase": 0.2,
+        "yaw": -2.984990776607778
+      },
+      "phase": 0.2,
+      "bearing": "NE"
+    },
+    {
+      "kind": "hound",
+      "unit": "foe-0",
+      "x": 590,
+      "y": 359.6160188829686,
+      "key": "3d|1|hound|1|34",
+      "zoom": 1.7,
+      "action": {
+        "name": "Idle",
+        "phase": 0.2,
+        "yaw": 2.3561944901923457
+      },
+      "phase": 0.2,
+      "bearing": "E"
+    },
+    {
+      "kind": "hound",
+      "unit": "foe-0",
+      "x": 590,
+      "y": 359.6160188829686,
+      "key": "3d|1|hound|1|35",
+      "zoom": 1.7,
+      "action": {
+        "name": "Idle",
+        "phase": 0.2,
+        "yaw": 1.4141944498128816
+      },
+      "phase": 0.2,
+      "bearing": "SE"
+    },
+    {
+      "kind": "hound",
+      "unit": "foe-0",
+      "x": 590,
+      "y": 347.2144902685216,
+      "key": "3d|1|hound|1|35",
+      "zoom": 1.19,
+      "action": {
+        "name": "Idle",
+        "phase": 0.2,
+        "yaw": 1.4141944498128816
+      },
+      "phase": 0.2,
+      "bearing": "S"
+    },
+    {
+      "kind": "hound",
+      "unit": "foe-0",
+      "x": 590,
+      "y": 347.2144902685216,
+      "key": "3d|1|hound|1|37",
+      "zoom": 1.19,
+      "action": {
+        "name": "Idle",
+        "phase": 0.2,
+        "yaw": 0.15660187698201555
+      },
+      "phase": 0.2,
+      "bearing": "SW"
+    },
+    {
+      "kind": "hound",
+      "unit": "foe-0",
+      "x": 590,
+      "y": 347.2144902685216,
+      "key": "3d|1|hound|1|38",
+      "zoom": 1.19,
+      "action": {
+        "name": "Idle",
+        "phase": 0.2,
+        "yaw": -0.7853981633974482
+      },
+      "phase": 0.2,
+      "bearing": "W"
+    },
+    {
+      "kind": "hound",
+      "unit": "foe-0",
+      "x": 590,
+      "y": 347.2144902685216,
+      "key": "3d|1|hound|1|39",
+      "zoom": 1.19,
+      "action": {
+        "name": "Idle",
+        "phase": 0.2,
+        "yaw": -1.727398203776912
+      },
+      "phase": 0.2,
+      "bearing": "NW"
+    },
+    {
+      "kind": "hound",
+      "unit": "foe-0",
+      "x": 590,
+      "y": 347.2144902685216,
+      "key": "3d|1|hound|1|40",
+      "zoom": 1.19,
+      "action": {
+        "name": "Idle",
+        "phase": 0.2,
+        "yaw": -2.356194490192345
+      },
+      "phase": 0.2,
+      "bearing": "N"
+    },
+    {
+      "kind": "hound",
+      "unit": "foe-0",
+      "x": 590,
+      "y": 347.2144902685216,
+      "key": "3d|1|hound|1|41",
+      "zoom": 1.19,
+      "action": {
+        "name": "Idle",
+        "phase": 0.2,
+        "yaw": -2.984990776607778
+      },
+      "phase": 0.2,
+      "bearing": "NE"
+    },
+    {
+      "kind": "hound",
+      "unit": "foe-0",
+      "x": 590,
+      "y": 347.2144902685216,
+      "key": "3d|1|hound|1|42",
+      "zoom": 1.19,
+      "action": {
+        "name": "Idle",
+        "phase": 0.2,
+        "yaw": 2.3561944901923457
+      },
+      "phase": 0.2,
+      "bearing": "E"
+    },
+    {
+      "kind": "hound",
+      "unit": "foe-0",
+      "x": 590,
+      "y": 347.2144902685216,
+      "key": "3d|1|hound|1|43",
+      "zoom": 1.19,
+      "action": {
+        "name": "Idle",
+        "phase": 0.2,
+        "yaw": 1.4141944498128816
+      },
+      "phase": 0.2,
+      "bearing": "SE"
+    }
+  ]
+}

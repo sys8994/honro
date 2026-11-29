@@ -1,0 +1,760 @@
+{
+  "rows": [
+    {
+      "t": 212.79999999701977,
+      "phase": "aim",
+      "hero": [
+        810.0000000000001,
+        3296,
+        365
+      ],
+      "dog": [
+        1278,
+        3014,
+        76
+      ],
+      "heroPose": null,
+      "dogPose": null,
+      "beast": null,
+      "charge": false,
+      "projectiles": 0
+    },
+    {
+      "t": 304.69999999552965,
+      "phase": "aim",
+      "hero": [
+        810.0000000000001,
+        3296,
+        365
+      ],
+      "dog": [
+        1278,
+        3014,
+        76
+      ],
+      "heroPose": null,
+      "dogPose": null,
+      "beast": null,
+      "charge": false,
+      "projectiles": 0
+    },
+    {
+      "t": 875.1000000014901,
+      "phase": "aim",
+      "hero": [
+        810.0000000000001,
+        3296,
+        365
+      ],
+      "dog": [
+        1278,
+        3014,
+        76
+      ],
+      "heroPose": null,
+      "dogPose": null,
+      "beast": null,
+      "charge": false,
+      "projectiles": 0
+    },
+    {
+      "t": 1210.2999999970198,
+      "phase": "aim",
+      "hero": [
+        810.0000000000001,
+        3296,
+        365
+      ],
+      "dog": [
+        1278,
+        3014,
+        76
+      ],
+      "heroPose": null,
+      "dogPose": null,
+      "beast": null,
+      "charge": false,
+      "projectiles": 0
+    },
+    {
+      "t": 1315.7999999970198,
+      "phase": "aim",
+      "hero": [
+        810.0000000000001,
+        3296,
+        365
+      ],
+      "dog": [
+        1278,
+        3014,
+        76
+      ],
+      "heroPose": {
+        "name": "Idle",
+        "phase": 0,
+        "yaw": 2.356194490192345
+      },
+      "dogPose": {
+        "name": "Idle",
+        "phase": 0.30000000000000004,
+        "yaw": 2.356194490192345
+      },
+      "beast": null,
+      "charge": false,
+      "projectiles": 0
+    },
+    {
+      "t": 1412.1999999955297,
+      "phase": "aim",
+      "hero": [
+        810.0000000000001,
+        3296,
+        365
+      ],
+      "dog": [
+        1278,
+        3014,
+        76
+      ],
+      "heroPose": {
+        "name": "Idle",
+        "phase": 0,
+        "yaw": 2.356194490192345
+      },
+      "dogPose": {
+        "name": "Idle",
+        "phase": 0.30000000000000004,
+        "yaw": 2.356194490192345
+      },
+      "beast": null,
+      "charge": false,
+      "projectiles": 0
+    },
+    {
+      "t": 1713.1999999955297,
+      "phase": "aim",
+      "hero": [
+        810.0000000000001,
+        3296,
+        365
+      ],
+      "dog": [
+        1278,
+        3014,
+        76
+      ],
+      "heroPose": {
+        "name": "Idle",
+        "phase": 0,
+        "yaw": 2.356194490192345
+      },
+      "dogPose": {
+        "name": "Idle",
+        "phase": 0.30000000000000004,
+        "yaw": 2.356194490192345
+      },
+      "beast": null,
+      "charge": true,
+      "projectiles": 0
+    },
+    {
+      "t": 1892.7999999970198,
+      "phase": "aim",
+      "hero": [
+        810.0000000000001,
+        3296,
+        365
+      ],
+      "dog": [
+        1278,
+        3014,
+        76
+      ],
+      "heroPose": {
+        "name": "Idle",
+        "phase": 0.3553600000023849,
+        "yaw": 2.9479965983640963
+      },
+      "dogPose": {
+        "name": "Idle",
+        "phase": 0.9750526315836545,
+        "yaw": 2.356194490192345
+      },
+      "beast": null,
+      "charge": true,
+      "projectiles": 0
+    },
+    {
+      "t": 2027.6999999955297,
+      "phase": "aim",
+      "hero": [
+        810.0000000000001,
+        3296,
+        365
+      ],
+      "dog": [
+        1278,
+        3014,
+        76
+      ],
+      "heroPose": {
+        "name": "Idle",
+        "phase": 0.3553600000023849,
+        "yaw": 2.9479965983640963
+      },
+      "dogPose": {
+        "name": "Idle",
+        "phase": 0.9750526315836545,
+        "yaw": 2.356194490192345
+      },
+      "beast": null,
+      "charge": true,
+      "projectiles": 0
+    },
+    {
+      "t": 2223.60000000149,
+      "phase": "aim",
+      "hero": [
+        810.0000000000001,
+        3296,
+        365
+      ],
+      "dog": [
+        1278,
+        3014,
+        76
+      ],
+      "heroPose": {
+        "name": "Idle",
+        "phase": 0.3553600000023849,
+        "yaw": 2.9479965983640963
+      },
+      "dogPose": {
+        "name": "Idle",
+        "phase": 0.9750526315836545,
+        "yaw": 2.356194490192345
+      },
+      "beast": null,
+      "charge": true,
+      "projectiles": 0
+    },
+    {
+      "t": 2461.1999999955297,
+      "phase": "aim",
+      "hero": [
+        810.0000000000001,
+        3296,
+        365
+      ],
+      "dog": [
+        1278,
+        3014,
+        76
+      ],
+      "heroPose": {
+        "name": "Draw",
+        "phase": 0.29605714284947937,
+        "yaw": 2.9479965983640963
+      },
+      "dogPose": {
+        "name": "Idle",
+        "phase": 0.4211842105263175,
+        "yaw": 2.356194490192345
+      },
+      "beast": null,
+      "charge": true,
+      "projectiles": 0
+    },
+    {
+      "t": 2638.7999999970198,
+      "phase": "flight",
+      "hero": [
+        810.0000000000001,
+        3296,
+        365
+      ],
+      "dog": [
+        1278,
+        3014,
+        76
+      ],
+      "heroPose": {
+        "name": "Hold",
+        "phase": 1,
+        "yaw": 2.9479965983640963
+      },
+      "dogPose": {
+        "name": "Idle",
+        "phase": 0.8772631578970915,
+        "yaw": 2.356194490192345
+      },
+      "beast": null,
+      "charge": false,
+      "projectiles": 1
+    },
+    {
+      "t": 2738,
+      "phase": "flight",
+      "hero": [
+        810.0000000000001,
+        3296,
+        365
+      ],
+      "dog": [
+        1278,
+        3014,
+        76
+      ],
+      "heroPose": {
+        "name": "Hold",
+        "phase": 1,
+        "yaw": 2.9479965983640963
+      },
+      "dogPose": {
+        "name": "Idle",
+        "phase": 0.8772631578970915,
+        "yaw": 2.356194490192345
+      },
+      "beast": null,
+      "charge": false,
+      "projectiles": 1
+    },
+    {
+      "t": 3061.6999999955297,
+      "phase": "flight",
+      "hero": [
+        810.0000000000001,
+        3296,
+        365
+      ],
+      "dog": [
+        1278,
+        3014,
+        76
+      ],
+      "heroPose": {
+        "name": "Hold",
+        "phase": 1,
+        "yaw": 2.9479965983640963
+      },
+      "dogPose": {
+        "name": "Idle",
+        "phase": 0.8772631578970915,
+        "yaw": 2.356194490192345
+      },
+      "beast": null,
+      "charge": false,
+      "projectiles": 1
+    },
+    {
+      "t": 3217.89999999851,
+      "phase": "flight",
+      "hero": [
+        810.0000000000001,
+        3296,
+        365
+      ],
+      "dog": [
+        1278,
+        3014,
+        76
+      ],
+      "heroPose": {
+        "name": "Release",
+        "phase": 0.3056999999955359,
+        "yaw": 2.9479965983640963
+      },
+      "dogPose": {
+        "name": "Idle",
+        "phase": 0.018657894740373493,
+        "yaw": 2.356194490192345
+      },
+      "beast": null,
+      "charge": false,
+      "projectiles": 1
+    },
+    {
+      "t": 3327.89999999851,
+      "phase": "flight",
+      "hero": [
+        810.0000000000001,
+        3296,
+        365
+      ],
+      "dog": [
+        1278,
+        3014,
+        76
+      ],
+      "heroPose": {
+        "name": "Release",
+        "phase": 0.52,
+        "yaw": 2.9479965983640963
+      },
+      "dogPose": {
+        "name": "Idle",
+        "phase": 0.4703947368421071,
+        "yaw": 2.356194490192345
+      },
+      "beast": null,
+      "charge": false,
+      "projectiles": 1
+    },
+    {
+      "t": 3547.6999999955297,
+      "phase": "flight",
+      "hero": [
+        810.0000000000001,
+        3296,
+        365
+      ],
+      "dog": [
+        1278,
+        3014,
+        1
+      ],
+      "heroPose": {
+        "name": "Recover",
+        "phase": 1,
+        "yaw": 2.9479965983640963
+      },
+      "dogPose": {
+        "name": "Idle",
+        "phase": 0.4703947368421071,
+        "yaw": 2.356194490192345
+      },
+      "beast": null,
+      "charge": false,
+      "projectiles": 0
+    },
+    {
+      "t": 3739.7999999970198,
+      "phase": "review",
+      "hero": [
+        810.0000000000001,
+        3296,
+        365
+      ],
+      "dog": [
+        1278,
+        3014,
+        1
+      ],
+      "heroPose": {
+        "name": "Recover",
+        "phase": 1,
+        "yaw": 2.9479965983640963
+      },
+      "dogPose": {
+        "name": "Hurt",
+        "phase": 0,
+        "yaw": 2.356194490192345
+      },
+      "beast": null,
+      "charge": false,
+      "projectiles": 0
+    },
+    {
+      "t": 3976.89999999851,
+      "phase": "review",
+      "hero": [
+        810.0000000000001,
+        3296,
+        365
+      ],
+      "dog": [
+        1278,
+        3014,
+        1
+      ],
+      "heroPose": {
+        "name": "Recover",
+        "phase": 1,
+        "yaw": 2.9479965983640963
+      },
+      "dogPose": {
+        "name": "Hurt",
+        "phase": 0.43007142857781844,
+        "yaw": 2.356194490192345
+      },
+      "beast": null,
+      "charge": false,
+      "projectiles": 0
+    },
+    {
+      "t": 4229.29999999702,
+      "phase": "review",
+      "hero": [
+        810.0000000000001,
+        3296,
+        365
+      ],
+      "dog": [
+        1278,
+        3014,
+        1
+      ],
+      "heroPose": {
+        "name": "Recover",
+        "phase": 1,
+        "yaw": 2.9479965983640963
+      },
+      "dogPose": {
+        "name": "Hurt",
+        "phase": 0.9225000000000045,
+        "yaw": 2.356194490192345
+      },
+      "beast": null,
+      "charge": false,
+      "projectiles": 0
+    },
+    {
+      "t": 4425,
+      "phase": "flight",
+      "hero": [
+        810.0000000000001,
+        3296,
+        365
+      ],
+      "dog": [
+        873.0000000000001,
+        3294,
+        76
+      ],
+      "heroPose": {
+        "name": "Recover",
+        "phase": 1,
+        "yaw": 2.9479965983640963
+      },
+      "dogPose": {
+        "name": "Hurt",
+        "phase": 1,
+        "yaw": 2.356194490192345
+      },
+      "beast": 0.09166666666666666,
+      "charge": false,
+      "projectiles": 0
+    },
+    {
+      "t": 4583.19999999553,
+      "phase": "flight",
+      "hero": [
+        810.0000000000001,
+        3296,
+        365
+      ],
+      "dog": [
+        873.0000000000001,
+        3294,
+        76
+      ],
+      "heroPose": {
+        "name": "Recover",
+        "phase": 1,
+        "yaw": 2.9479965983640963
+      },
+      "dogPose": {
+        "name": "Prepare",
+        "phase": 0.21825396825396826,
+        "yaw": -0.7853981633974482
+      },
+      "beast": 0.18333333333333332,
+      "charge": false,
+      "projectiles": 0
+    },
+    {
+      "t": 4735.79999999702,
+      "phase": "flight",
+      "hero": [
+        810.0000000000001,
+        3296,
+        365
+      ],
+      "dog": [
+        873.0000000000001,
+        3294,
+        76
+      ],
+      "heroPose": {
+        "name": "Recover",
+        "phase": 1,
+        "yaw": 2.9479965983640963
+      },
+      "dogPose": {
+        "name": "Prepare",
+        "phase": 0.4365079365079365,
+        "yaw": -0.7853981633974482
+      },
+      "beast": 0.275,
+      "charge": false,
+      "projectiles": 0
+    },
+    {
+      "t": 4929.89999999851,
+      "phase": "flight",
+      "hero": [
+        810.0000000000001,
+        3296,
+        365
+      ],
+      "dog": [
+        873.0000000000001,
+        3294,
+        76
+      ],
+      "heroPose": {
+        "name": "Recover",
+        "phase": 1,
+        "yaw": 2.9479965983640963
+      },
+      "dogPose": {
+        "name": "Prepare",
+        "phase": 0.6547619047619049,
+        "yaw": -0.7853981633974482
+      },
+      "beast": 0.366666666666667,
+      "charge": false,
+      "projectiles": 0
+    },
+    {
+      "t": 5158.89999999851,
+      "phase": "flight",
+      "hero": [
+        810.0000000000001,
+        3296,
+        341
+      ],
+      "dog": [
+        870.5833333333335,
+        3294,
+        76
+      ],
+      "heroPose": {
+        "name": "Idle",
+        "phase": 0.7991200000017882,
+        "yaw": 2.9479965983640963
+      },
+      "dogPose": {
+        "name": "Prepare",
+        "phase": 0.8730158730158738,
+        "yaw": -0.7853981633974482
+      },
+      "beast": 0.45000000000000057,
+      "charge": false,
+      "projectiles": 0
+    },
+    {
+      "t": 5437.10000000149,
+      "phase": "flight",
+      "hero": [
+        810.0000000000001,
+        3296,
+        341
+      ],
+      "dog": [
+        870.5833333333335,
+        3294,
+        76
+      ],
+      "heroPose": {
+        "name": "Hurt",
+        "phase": 0,
+        "yaw": 2.9479965983640963
+      },
+      "dogPose": {
+        "name": "Attack",
+        "phase": 0.49,
+        "yaw": -0.7853981633974482
+      },
+      "beast": 0.5416666666666672,
+      "charge": false,
+      "projectiles": 0
+    },
+    {
+      "t": 5565.29999999702,
+      "phase": "flight",
+      "hero": [
+        810.0000000000001,
+        3296,
+        341
+      ],
+      "dog": [
+        870.5833333333335,
+        3294,
+        76
+      ],
+      "heroPose": {
+        "name": "Hurt",
+        "phase": 0.6122181818214368,
+        "yaw": 2.9479965983640963
+      },
+      "dogPose": {
+        "name": "Attack",
+        "phase": 0.5530303030303054,
+        "yaw": -0.7853981633974482
+      },
+      "beast": 0.6333333333333335,
+      "charge": false,
+      "projectiles": 0
+    },
+    {
+      "t": 5764.69999999553,
+      "phase": "flight",
+      "hero": [
+        810.0000000000001,
+        3296,
+        341
+      ],
+      "dog": [
+        870.5833333333335,
+        3294,
+        76
+      ],
+      "heroPose": {
+        "name": "Hurt",
+        "phase": 0.904363636363637,
+        "yaw": 2.9479965983640963
+      },
+      "dogPose": {
+        "name": "Attack",
+        "phase": 0.9696969696969706,
+        "yaw": -0.7853981633974482
+      },
+      "beast": 0.7249999999999999,
+      "charge": false,
+      "projectiles": 0
+    }
+  ],
+  "events": [
+    {
+      "kind": "fire",
+      "t": 2532.7999999970198,
+      "owner": "p-archer",
+      "skill": "A01",
+      "ok": true
+    },
+    {
+      "kind": "damage",
+      "t": 3532.7999999970198,
+      "target": "watch-1-pass-1-1",
+      "owner": "p-archer",
+      "prior": 76,
+      "hp": 1
+    },
+    {
+      "kind": "fire",
+      "t": 4360.39999999851,
+      "owner": "watch-1-pass-1-1",
+      "skill": "HBM01",
+      "ok": true
+    },
+    {
+      "kind": "damage",
+      "t": 5146.69999999553,
+      "target": "p-archer",
+      "owner": "watch-1-pass-1-1",
+      "prior": 365,
+      "hp": 341
+    }
+  ]
+}

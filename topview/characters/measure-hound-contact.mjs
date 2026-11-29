@@ -29,12 +29,12 @@ function solesAt(action,phase){
   action.time=action.getClip().duration*phase;
   mixer.update(0);scene.updateMatrixWorld(true);
   return Object.fromEntries(Object.entries(paws).map(([key,indices])=>{
-    let y=Infinity,z=0;
+    let x=0,y=Infinity,z=0;
     for(const i of indices){
       skin.getVertexPosition(i,vertex).applyMatrix4(skin.matrixWorld);
-      if(vertex.y<y){y=vertex.y;z=vertex.z;}
+      if(vertex.y<y){x=vertex.x;y=vertex.y;z=vertex.z;}
     }
-    return [key,{y,z}];
+    return [key,{x,y,z}];
   }));
 }
 function actionOf(name){return mixer.clipAction(animations.find(c=>c.name===name)).reset().setLoop(LoopOnce,1).play();}
@@ -48,11 +48,16 @@ for(let i=0;i<240;i++){
   }
 }
 walk.stop();
+const attack=actionOf('Attack');
+const strikeContacts=[.40,.44,.50,.56,.62].map(phase=>({phase,
+  paws:Object.fromEntries(Object.entries(solesAt(attack,phase)).map(([name,sole])=>[name,
+    {sideMm:mm(sole.x),heightMm:mm(sole.y),forwardMm:mm(sole.z)}]))}));
+const strikeAtHalfMm=Object.fromEntries(Object.entries(strikeContacts[2].paws).map(([key,sole])=>[key,sole.heightMm]));
 const report={strideM:stride,walk:Object.fromEntries(Object.entries(samples).map(([key,series])=>{
   // Omit lift-off and touchdown interpolation when measuring the planted part.
   const ground=series.filter(sample=>sample.stance>.05&&sample.stance<.57);
   const travel=ground.map(sample=>sample.travel);
   return [key,{soleHeightMm:range(ground.map(sample=>sample.height)),
     travelDriftMm:mm(Math.max(...travel)-Math.min(...travel)),swingApexMm:mm(Math.max(...series.map(sample=>sample.height)))}];
-})),strikeAtHalfMm:Object.fromEntries(Object.entries(solesAt(actionOf('Attack'),.5)).map(([key,sole])=>[key,mm(sole.y)]))};
+})),strikeAtHalfMm,strikeContacts};
 console.log(JSON.stringify(report,null,2));
