@@ -1,4 +1,5 @@
-globalThis.HonroTopview={profileKey:'honro-topview-1-profile-v1'};
+const terrainLab=new URLSearchParams(location.search).get('field')==='terrain-lab';
+globalThis.HonroTopview={terrainLab,profileKey:terrainLab?'honro-terrain-lab-profile-v1':'honro-topview-1-profile-v1'};
 try {
   const response=await fetch(new URL('../generated/native.json',import.meta.url));
   if(!response.ok)throw Error('데모 빌드가 필요합니다. node topview/build.mjs');

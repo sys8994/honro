@@ -122,3 +122,59 @@ export function drawWaterfall(c,at,images,time,opening,curtain=false){
   }
   c.restore();
 }
+
+// Lip, repeating strands and the plunge are registered independently. Raising
+// the host terrace adds falling distance at constant strand speed and scale.
+export function drawTierFall(c,images,fall,time,opening,backdrop=false){
+  const [[x,y],[z,w]]=fall.lip,span=z-x,drop=fall.height,lean=(w-y)/span;
+  // A carved recess is a registered face socket. Its painted proportions stay
+  // fixed while the surrounding rock courses and free-falling water scale.
+  if(fall.socket==='grotto'){
+    const origin={x:(x+z)/2,y:(y+w)/2+drop*.56};
+    const unit=span/252,sy=unit;
+    c.save();c.translate(origin.x,origin.y);
+    c.transform(unit,lean*unit-.845*sy,0,sy,0,0);
+    if(drop>=245&&drop<=355){
+      // This authored six-tier assembly includes individual 18-frame braids.
+      // Register its lip and toe to both sockets; all other heights use courses.
+      const stretch=drop/(300*sy);
+      c.transform(1,.845*(1-stretch),0,stretch,0,174*(stretch-1)-(drop*.56/sy-174));
+      drawWaterfall(c,{x:0,y:0},images,time,opening,!backdrop);c.restore();return;
+    }
+    const plate=images.get('fall_gate');if(backdrop)c.drawImage(plate,plate.width*.25,plate.height*.39,plate.width*.43,plate.height*.27,-65,-52,130,95);
+    c.restore();
+  }
+  if(backdrop)return;
+  const tile=flowTile(images.get('fall_veil')),foam=images.get('plunge-foam');
+  c.save();c.translate(x,y);
+  const n=Math.ceil(span/12);
+  for(let i=0;i<n;i++){
+    const f=(i+.5)/n,at=f*span,lip=at*lean,mid=Math.abs(f-.5)*2;
+    const q=Math.min(1,Math.max(0,(mid-opening*.55)*14+1-opening));
+    if(q<=.01)continue;
+    const strand=span/n+1,phase=(time*(103+i%5*7)+i*41)%83;
+    c.save();c.translate(at,lip);c.transform(1,lean,0,1,0,0);
+    c.beginPath();c.rect(-strand*.5,-2,strand,drop+4);c.clip();
+    c.fillStyle='rgba(151,175,173,'+((.30+.14*Math.sin(i*2.1))*q)+')';c.fillRect(-strand*.5,0,strand,drop);
+    c.globalAlpha=q*(.64+.11*Math.sin(i*1.9));
+    for(let dy=phase-83;dy<drop;dy+=83)c.drawImage(tile,i*17%174,0,42,176,-strand*.5,dy,strand,84);
+    c.fillStyle='#d9e6d5';c.globalAlpha=.85*q;c.fillRect(-strand*.5,-1.5,strand,3);
+    c.restore();
+    // The painted impact sheet has translucent shoulders and gaps. Stack
+    // short overlapping animated braids between lip and spray at native density.
+    const art=images.get('fall-braids'),kind=i%3,frame=Math.floor(time*(22+i%5)+i*11)%18;
+    const sw=112,sh=288,breadth=strand*(1.65+.32*Math.sin(i*1.9));
+    c.save();c.translate(at,lip);c.transform(1,lean,0,1,0,0);c.globalAlpha=.93*q;
+    const layers=Math.max(1,Math.ceil(drop/162)),step=drop/layers;
+    for(let band=0;band<layers;band++){
+      const t=(frame+band*7)%18;
+      c.drawImage(art,sw*(kind*6+t%6),sh*Math.floor(t/6),sw,sh,-breadth/2,band*step-(band?8:2),breadth,step+(band?13:8));
+    }
+    c.restore();
+    if(i%2===0){
+      const pulse=1+.12*Math.sin(time*4+i);c.globalAlpha=.78*q;
+      c.drawImage(foam,at-31,lip+drop-11,64*pulse,25*pulse);c.globalAlpha=1;
+    }
+  }
+  c.restore();
+}

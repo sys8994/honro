@@ -8,12 +8,20 @@ export function fieldLandscape(canvas,map,field){
   const box=document.createElement('div'),plane=document.createElement('div'),river=document.createElement('div');
   box.className='tv-ground';box.setAttribute('aria-hidden','true');plane.className='tv-ground-map';
   box.append(plane);canvas.before(box);plane.style.width=width*d+'px';plane.style.height=height*d+'px';
-  const wet=map.river.flat(2).map(p=>p[0]),x0=Math.max(0,Math.floor(Math.min(...wet))-2),x1=Math.min(width,Math.ceil(Math.max(...wet))+2);
-  river.className='tv-current';if(map.meta.stage===2||map.meta.stage===5)river.dataset.water=map.meta.stage===5?'basin':'ford';Object.assign(river.style,{left:x0*d+'px',width:(x1-x0)*d+'px'});plane.append(river);
+  const wet=map.river.flat(2).map(p=>p[0]),x0=Math.max(0,wet.length?Math.floor(Math.min(...wet))-2:0),x1=Math.min(width,wet.length?Math.ceil(Math.max(...wet))+2:0);
+  river.className='tv-current';const style=map.relief?.waterStyle||({2:'ford',5:'basin'})[map.meta.stage];if(style)river.dataset.water=style;Object.assign(river.style,{left:x0*d+'px',width:(x1-x0)*d+'px'});plane.append(river);
   for(const [name,sizeX,sizeY] of [['current',240,172],['ripples',155,102]]){
     const sheet=document.createElement('div');
     sheet.className='tv-water-'+name;sheet.style.backgroundImage='url('+asset(name+'.webp')+')';
     sheet.style.setProperty('--tile-x',sizeX*d+'px');sheet.style.setProperty('--tile-y',sizeY*d+'px');river.append(sheet);
+  }
+  let distant;
+  if(map.relief?.void?.length){
+    const clip=document.createElement('div');distant=document.createElement('div');
+    const contours=map.relief.void.flatMap(rings=>rings.map(ring=>ring.map(([x,y],i)=>(i?'L':'M')+(x*d).toFixed(2)+' '+(y*d).toFixed(2)).join('')+'Z')).join('');
+    Object.assign(clip.style,{position:'absolute',inset:'0',clipPath:'path(evenodd,"'+contours+'")'});
+    Object.assign(distant.style,{position:'absolute',inset:'-8%',backgroundImage:'url('+new URL('../assets/source/act1/valley-depth.webp',import.meta.url)+')',backgroundSize:'cover',filter:'saturate(.76) brightness(.86)'});
+    clip.append(distant);plane.append(clip);
   }
   const tiles=[];
   for(let y=0;y<height;y+=tile)for(let x=0;x<width;x+=tile){
@@ -33,6 +41,7 @@ export function fieldLandscape(canvas,map,field){
   }
   function place(cx,cy,k,w,h){
     const x=w/2-cx*k,y=h/2-cy*k,pose=[x,y,k,w,h].join('|');if(pose===lastPose)return;lastPose=pose;
+    if(distant)distant.style.transform='translate('+((cx-width*.5)*.095*d)+'px,'+((cy-height*.5)*.095*d)+'px)';
     plane.style.transform='matrix('+[k/d,0,0,k/d,x,y].join(',')+')';
     const halfW=w/(2*k)+60,halfH=h/(2*k)+60;
     for(const t of tiles){

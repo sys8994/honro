@@ -1,0 +1,59 @@
+"""Tiled and headless authoring share this entry point and error vocabulary."""
+import argparse
+import hashlib
+import json
+import os
+import tempfile
+from pathlib import Path
+from terrain import TV, SOURCE, load_map, props, check
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+def encode(data):
+    return (json.dumps(data, ensure_ascii=False, separators=(',',':'),allow_nan=False)+'\n').encode()
+
+def atomic(path,data):
+    if path.exists() and path.read_bytes()==data:return
+    fd,tmp=tempfile.mkstemp(dir=path.parent)
+    try:
+        with os.fdopen(fd,'wb') as out:out.write(data)
+        os.replace(tmp,path)
+    finally:
+        if os.path.exists(tmp):os.unlink(tmp)
+
+def compile_source(file):
+    registry=SOURCE/'doodads.json'
+    doc=json.loads(file.read_bytes());key=props(doc)['mapId']
+    if file.suffix=='.tmj':check(file.stem==key,key,'source filename must match mapId')
+    m=load_map(doc,json.loads(registry.read_bytes()))
+    contracts=json.loads((SOURCE/'campaign-contracts.json').read_bytes())
+    if key in contracts:
+        contract=contracts[key]
+        check(m['meta']['stage']==contract['stage'],key,'campaign stage mismatch')
+        for category,available in [('actors',set(m['actorSites'])|set(m['placements'])),('anchors',m['anchors']),('spawns',m['spawnSites'])]:
+            missing=set(contract[category])-set(available)
+            check(not missing,key,'missing native '+category+': '+', '.join(sorted(missing)))
+        if key=='act1-05':check(any(f['target']=='cleat' and f['opening']=='waterfallSight' for f in m['relief']['falls']),key,'missing native water ritual')
+        if m['meta']['stage']==2:check(len(m['convoy'])>=2,key,'missing native escort')
+
+    signature=digest(file.read_bytes()+registry.read_bytes()+(TV/'authoring/terrain.py').read_bytes())
+    m['meta']['authorHash']=signature
+    # A topology edit invalidates saved navigation independently of the story revision.
+    topology={k:m[k] for k in ('blockedWater','blockedShots','anchors','placements','convoy','actorSites','spawnSites')}
+    topology['footprints']=[[o['id'],o['x'],o['y'],o['radius'],o.get('foundation'),o.get('foundations'),o['blocksMovement'],o['blocksProjectile']] for o in m['objects'] if o['blocksMovement'] or o['blocksProjectile']]
+    m['meta']['revision']=int(digest(encode(topology))[:12],16)
+    return m
+
+if __name__=='__main__':
+    ap=argparse.ArgumentParser();ap.add_argument('files',nargs='*',type=Path);ap.add_argument('--validate',action='store_true');ap.add_argument('--check',action='store_true');args=ap.parse_args()
+    files=args.files or sorted(SOURCE.glob('*.tmj'))
+    pending=[]
+    for file in files:
+        try:
+            m=compile_source(file);data=encode(m);dest=TV/'data'/(file.stem+'.json')
+            if args.check and (not dest.exists() or dest.read_bytes()!=data):raise ValueError('compiled data differs; recompile from Tiled')
+            pending.append((dest,data));print(f"{file.name}: {len(m['relief']['faces'])} edge segments, {len(m['objects'])} doodads")
+        except (KeyError,TypeError,ValueError) as err:ap.exit(1,f'{file.name}: {err}\n')
+    if not args.validate and not args.check:
+        for dest,data in pending:atomic(dest,data)

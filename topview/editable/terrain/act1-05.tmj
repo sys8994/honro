@@ -1,0 +1,5056 @@
+{
+ "type": "map",
+ "orientation": "orthogonal",
+ "renderorder": "right-down",
+ "version": "1.10",
+ "tiledversion": "1.11.2",
+ "width": 39,
+ "height": 30,
+ "tilewidth": 64,
+ "tileheight": 44,
+ "nextobjectid": 175,
+ "nextlayerid": 11,
+ "tilesets": [],
+ "layers": [
+  {
+   "id": 1,
+   "type": "imagelayer",
+   "name": "Baked terrain",
+   "visible": true,
+   "locked": true,
+   "opacity": 1,
+   "x": 0,
+   "y": 0,
+   "image": "../../assets/terrain/act1-05/editor.webp"
+  },
+  {
+   "id": 2,
+   "name": "Zone",
+   "type": "objectgroup",
+   "x": 0,
+   "y": 0,
+   "visible": false,
+   "opacity": 0.75,
+   "draworder": "topdown",
+   "color": "#94bbbb",
+   "objects": [
+    {
+     "id": 1,
+     "name": "corridor",
+     "x": 2496.0,
+     "y": 765.6,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "story",
+       "value": "진을 세우고 사선을 확보하는 하단 접근로",
+       "type": "string"
+      }
+     ],
+     "polygon": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 0.0,
+       "y": 554.4
+      },
+      {
+       "x": -2496.0,
+       "y": 554.4
+      },
+      {
+       "x": -2496.0,
+       "y": 0.0
+      }
+     ]
+    },
+    {
+     "id": 2,
+     "name": "upland",
+     "x": 2496.0,
+     "y": 0.0,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "story",
+       "value": "상류와 낙차를 지키는 귀물의 영역",
+       "type": "string"
+      }
+     ],
+     "polygon": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 0.0,
+       "y": 1320.0
+      },
+      {
+       "x": -2496.0,
+       "y": 1320.0
+      },
+      {
+       "x": -2496.0,
+       "y": 0.0
+      }
+     ]
+    },
+    {
+     "id": 153,
+     "name": "basin-rite",
+     "x": 1390,
+     "y": 640,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "story",
+       "type": "string",
+       "value": "담허가 물길진을 붙들고 설오가 북동쪽 바위매듭을 겨눈다."
+      }
+     ],
+     "polygon": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 345,
+       "y": 0
+      },
+      {
+       "x": 390,
+       "y": 298
+      },
+      {
+       "x": -20,
+       "y": 291
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "name": "Elevation",
+   "type": "objectgroup",
+   "x": 0,
+   "y": 0,
+   "visible": true,
+   "opacity": 0.75,
+   "draworder": "topdown",
+   "color": "#c2986a",
+   "objects": [
+    {
+     "id": 3,
+     "name": "서쪽 바위 언덕0",
+     "x": 537.4,
+     "y": 270.56,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "level",
+       "value": 1,
+       "type": "int"
+      }
+     ],
+     "polygon": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 88.71,
+       "y": 121.85
+      },
+      {
+       "x": 164.73,
+       "y": 134.18
+      },
+      {
+       "x": 328.02,
+       "y": 123.13
+      },
+      {
+       "x": 508.88,
+       "y": 78.42
+      },
+      {
+       "x": 716.83,
+       "y": -97.84
+      },
+      {
+       "x": 742.57,
+       "y": -201.75
+      },
+      {
+       "x": 696.72,
+       "y": -338.62
+      },
+      {
+       "x": 448.46,
+       "y": -403.59
+      },
+      {
+       "x": 328.621,
+       "y": -400.818
+      },
+      {
+       "x": 98.99,
+       "y": -439.03
+      },
+      {
+       "x": -501.68,
+       "y": -416.31
+      },
+      {
+       "x": -793.26,
+       "y": -254.46
+      },
+      {
+       "x": -795.11,
+       "y": 65.6
+      },
+      {
+       "x": -651.24,
+       "y": 187.62
+      },
+      {
+       "x": -169.0,
+       "y": 78.37
+      }
+     ]
+    },
+    {
+     "id": 4,
+     "name": "동쪽 수원 고지",
+     "x": 1500,
+     "y": -10,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "level",
+       "value": 6,
+       "type": "int"
+      }
+     ],
+     "polygon": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 1001,
+       "y": 0
+      },
+      {
+       "x": 1001,
+       "y": 625
+      },
+      {
+       "x": 860,
+       "y": 614
+      },
+      {
+       "x": 805,
+       "y": 594
+      },
+      {
+       "x": 750,
+       "y": 595
+      },
+      {
+       "x": 711,
+       "y": 560
+      },
+      {
+       "x": 668,
+       "y": 556
+      },
+      {
+       "x": 633,
+       "y": 511
+      },
+      {
+       "x": 563,
+       "y": 476
+      },
+      {
+       "x": 522,
+       "y": 432
+      },
+      {
+       "x": 476,
+       "y": 395
+      },
+      {
+       "x": 236,
+       "y": 155
+      },
+      {
+       "x": 195,
+       "y": 155
+      },
+      {
+       "x": 154,
+       "y": 130
+      },
+      {
+       "x": 122,
+       "y": 144
+      },
+      {
+       "x": 66,
+       "y": 113
+      },
+      {
+       "x": 0,
+       "y": 118
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "name": "Material",
+   "type": "objectgroup",
+   "x": 0,
+   "y": 0,
+   "visible": true,
+   "opacity": 0.75,
+   "draworder": "topdown",
+   "color": "#668cab",
+   "objects": [
+    {
+     "id": 5,
+     "name": "상류",
+     "x": 2496,
+     "y": -10,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "surface",
+       "value": "water",
+       "type": "string"
+      },
+      {
+       "name": "level",
+       "type": "int",
+       "value": 6
+      }
+     ],
+     "polygon": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 0,
+       "y": 77
+      },
+      {
+       "x": -110,
+       "y": 82
+      },
+      {
+       "x": -176,
+       "y": 93
+      },
+      {
+       "x": -215,
+       "y": 135
+      },
+      {
+       "x": -236,
+       "y": 168
+      },
+      {
+       "x": -305,
+       "y": 160
+      },
+      {
+       "x": -366,
+       "y": 174
+      },
+      {
+       "x": -421,
+       "y": 191
+      },
+      {
+       "x": -476,
+       "y": 213
+      },
+      {
+       "x": -516,
+       "y": 263
+      },
+      {
+       "x": -520,
+       "y": 395
+      },
+      {
+       "x": -760,
+       "y": 155
+      },
+      {
+       "x": -711,
+       "y": 164
+      },
+      {
+       "x": -646,
+       "y": 173
+      },
+      {
+       "x": -576,
+       "y": 179
+      },
+      {
+       "x": -506,
+       "y": 143
+      },
+      {
+       "x": -426,
+       "y": 128
+      },
+      {
+       "x": -362,
+       "y": 106
+      },
+      {
+       "x": -286,
+       "y": 101
+      },
+      {
+       "x": -236,
+       "y": 40
+      }
+     ]
+    },
+    {
+     "id": 7,
+     "name": "하천 0",
+     "x": 1431.94,
+     "y": 276.36,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "surface",
+       "value": "water",
+       "type": "string"
+      },
+      {
+       "name": "level",
+       "type": "int",
+       "value": 0
+      }
+     ],
+     "polygon": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": -40.569999999999936,
+       "y": 41.64999999999998
+      },
+      {
+       "x": -67.54999999999995,
+       "y": 59.089999999999975
+      },
+      {
+       "x": -94.58999999999992,
+       "y": 114.36000000000001
+      },
+      {
+       "x": -95.57999999999993,
+       "y": 161.62
+      },
+      {
+       "x": -73.46000000000004,
+       "y": 211.12
+      },
+      {
+       "x": -51.48000000000002,
+       "y": 249.0
+      },
+      {
+       "x": 3.0599999999999454,
+       "y": 306.96000000000004
+      },
+      {
+       "x": 50.100000000000136,
+       "y": 324.15999999999997
+      },
+      {
+       "x": 121.47000000000003,
+       "y": 339.79999999999995
+      },
+      {
+       "x": 147.81999999999994,
+       "y": 340.15
+      },
+      {
+       "x": 209.49,
+       "y": 376.49
+      },
+      {
+       "x": 227.79999999999995,
+       "y": 394.03
+      },
+      {
+       "x": 251.5,
+       "y": 429.81999999999994
+      },
+      {
+       "x": 267.73,
+       "y": 470.81999999999994
+      },
+      {
+       "x": 314.76,
+       "y": 531.52
+      },
+      {
+       "x": 347.5,
+       "y": 552.96
+      },
+      {
+       "x": 450.0,
+       "y": 574.1
+      },
+      {
+       "x": 475.07000000000016,
+       "y": 592.99
+      },
+      {
+       "x": 502.77,
+       "y": 605.92
+      },
+      {
+       "x": 562.9000000000001,
+       "y": 676.54
+      },
+      {
+       "x": 563.5700000000002,
+       "y": 709.96
+      },
+      {
+       "x": 539.8,
+       "y": 726.54
+      },
+      {
+       "x": 522.6400000000001,
+       "y": 747.07
+      },
+      {
+       "x": 468.04999999999995,
+       "y": 770.67
+      },
+      {
+       "x": 438.49,
+       "y": 777.0299999999999
+      },
+      {
+       "x": 377.8499999999999,
+       "y": 781.39
+      },
+      {
+       "x": 348.3800000000001,
+       "y": 789.0099999999999
+      },
+      {
+       "x": 317.77,
+       "y": 788.32
+      },
+      {
+       "x": 259.8700000000001,
+       "y": 803.89
+      },
+      {
+       "x": 114.29999999999995,
+       "y": 823.11
+      },
+      {
+       "x": -78.52999999999997,
+       "y": 866.67
+      },
+      {
+       "x": -172.26999999999998,
+       "y": 869.8000000000001
+      },
+      {
+       "x": -202.40999999999985,
+       "y": 875.7199999999999
+      },
+      {
+       "x": -263.29999999999995,
+       "y": 873.1899999999999
+      },
+      {
+       "x": -293.42999999999984,
+       "y": 879.2099999999999
+      },
+      {
+       "x": -323.94000000000005,
+       "y": 876.63
+      },
+      {
+       "x": -387.73,
+       "y": 881.7399999999999
+      },
+      {
+       "x": -586.87,
+       "y": 860.16
+      },
+      {
+       "x": -653.62,
+       "y": 858.37
+      },
+      {
+       "x": -745.87,
+       "y": 863.2499999999999
+      },
+      {
+       "x": -776.5799999999999,
+       "y": 857.9599999999999
+      },
+      {
+       "x": -960.8899999999999,
+       "y": 856.0600000000001
+      },
+      {
+       "x": -1022.3599999999999,
+       "y": 863.5600000000001
+      },
+      {
+       "x": -1115.1499999999999,
+       "y": 865.7099999999999
+      },
+      {
+       "x": -1146.3,
+       "y": 861.09
+      },
+      {
+       "x": -1176.93,
+       "y": 868.86
+      },
+      {
+       "x": -1207.99,
+       "y": 866.4799999999999
+      },
+      {
+       "x": -1269.58,
+       "y": 874.07
+      },
+      {
+       "x": -1300.75,
+       "y": 869.13
+      },
+      {
+       "x": -1362.32,
+       "y": 877.2299999999999
+      },
+      {
+       "x": -1393.45,
+       "y": 873.34
+      },
+      {
+       "x": -1453.4099999999999,
+       "y": 886.35
+      },
+      {
+       "x": -1596.54,
+       "y": 940.89
+      },
+      {
+       "x": -1623.51,
+       "y": 956.0500000000001
+      },
+      {
+       "x": -1620.9099999999999,
+       "y": 1045.54
+      },
+      {
+       "x": -1625.09,
+       "y": 1105.94
+      },
+      {
+       "x": -1592.23,
+       "y": 1106.1799999999998
+      },
+      {
+       "x": -1529.94,
+       "y": 1117.9299999999998
+      },
+      {
+       "x": -1435.07,
+       "y": 1121.3899999999999
+      },
+      {
+       "x": -1341.21,
+       "y": 1134.8400000000001
+      },
+      {
+       "x": -1309.37,
+       "y": 1133.8200000000002
+      },
+      {
+       "x": -1278.76,
+       "y": 1144.94
+      },
+      {
+       "x": -1247.33,
+       "y": 1148.0300000000002
+      },
+      {
+       "x": -1215.3899999999999,
+       "y": 1146.0
+      },
+      {
+       "x": -1184.3799999999999,
+       "y": 1153.1999999999998
+      },
+      {
+       "x": -1120.97,
+       "y": 1153.8600000000001
+      },
+      {
+       "x": -995.95,
+       "y": 1172.9900000000002
+      },
+      {
+       "x": -900.88,
+       "y": 1172.12
+      },
+      {
+       "x": -869.01,
+       "y": 1177.31
+      },
+      {
+       "x": -805.28,
+       "y": 1172.5300000000002
+      },
+      {
+       "x": -773.42,
+       "y": 1179.58
+      },
+      {
+       "x": -741.56,
+       "y": 1174.5500000000002
+      },
+      {
+       "x": -677.8299999999999,
+       "y": 1178.3899999999999
+      },
+      {
+       "x": -486.65,
+       "y": 1172.37
+      },
+      {
+       "x": -454.78,
+       "y": 1177.3000000000002
+      },
+      {
+       "x": -422.91999999999996,
+       "y": 1174.0300000000002
+      },
+      {
+       "x": -327.3299999999999,
+       "y": 1179.17
+      },
+      {
+       "x": -295.46000000000004,
+       "y": 1173.7199999999998
+      },
+      {
+       "x": -231.74,
+       "y": 1178.63
+      },
+      {
+       "x": -199.8699999999999,
+       "y": 1171.88
+      },
+      {
+       "x": -168.01,
+       "y": 1178.63
+      },
+      {
+       "x": -40.549999999999955,
+       "y": 1178.3200000000002
+      },
+      {
+       "x": -8.690000000000055,
+       "y": 1173.6100000000001
+      },
+      {
+       "x": 55.039999999999964,
+       "y": 1177.48
+      },
+      {
+       "x": 86.90000000000009,
+       "y": 1171.6999999999998
+      },
+      {
+       "x": 278.09000000000015,
+       "y": 1177.06
+      },
+      {
+       "x": 341.80999999999995,
+       "y": 1172.42
+      },
+      {
+       "x": 373.68000000000006,
+       "y": 1177.6999999999998
+      },
+      {
+       "x": 437.4000000000001,
+       "y": 1177.6799999999998
+      },
+      {
+       "x": 501.1300000000001,
+       "y": 1171.52
+      },
+      {
+       "x": 564.8600000000001,
+       "y": 1179.3600000000001
+      },
+      {
+       "x": 693.0500000000002,
+       "y": 1149.69
+      },
+      {
+       "x": 758.23,
+       "y": 1142.7800000000002
+      },
+      {
+       "x": 789.6500000000001,
+       "y": 1132.7600000000002
+      },
+      {
+       "x": 854.5300000000002,
+       "y": 1124.1999999999998
+      },
+      {
+       "x": 886.1100000000001,
+       "y": 1115.0700000000002
+      },
+      {
+       "x": 983.8800000000001,
+       "y": 1104.7400000000002
+      },
+      {
+       "x": 1176.0700000000002,
+       "y": 1065.25
+      },
+      {
+       "x": 1241.3899999999999,
+       "y": 1059.15
+      },
+      {
+       "x": 1204.6600000000003,
+       "y": 794.7799999999999
+      },
+      {
+       "x": 1192.1600000000003,
+       "y": 764.15
+      },
+      {
+       "x": 1169.77,
+       "y": 738.39
+      },
+      {
+       "x": 1136.8899999999999,
+       "y": 679.32
+      },
+      {
+       "x": 1073.3899999999999,
+       "y": 684.78
+      },
+      {
+       "x": 1012.54,
+       "y": 698.11
+      },
+      {
+       "x": 976.7000000000003,
+       "y": 692.94
+      },
+      {
+       "x": 941.54,
+       "y": 699.5500000000001
+      },
+      {
+       "x": 835.1600000000003,
+       "y": 691.88
+      },
+      {
+       "x": 799.4200000000001,
+       "y": 693.34
+      },
+      {
+       "x": 736.5700000000002,
+       "y": 669.03
+      },
+      {
+       "x": 703.3499999999999,
+       "y": 637.91
+      },
+      {
+       "x": 715.2400000000002,
+       "y": 604.84
+      },
+      {
+       "x": 737.7400000000002,
+       "y": 583.89
+      },
+      {
+       "x": 767.3299999999999,
+       "y": 570.95
+      },
+      {
+       "x": 800.4299999999998,
+       "y": 522.48
+      },
+      {
+       "x": 829.0900000000001,
+       "y": 465.38
+      },
+      {
+       "x": 826.6100000000001,
+       "y": 423.92999999999995
+      },
+      {
+       "x": 737.0500000000002,
+       "y": 355.44999999999993
+      },
+      {
+       "x": 674.25,
+       "y": 333.49
+      },
+      {
+       "x": 650.04,
+       "y": 314.21000000000004
+      },
+      {
+       "x": 565.6500000000001,
+       "y": 270.34000000000003
+      },
+      {
+       "x": 524.5999999999999,
+       "y": 236.10000000000002
+      },
+      {
+       "x": 500.1100000000001,
+       "y": 224.33000000000004
+      },
+      {
+       "x": 475.6600000000001,
+       "y": 196.69
+      },
+      {
+       "x": 368.9000000000001,
+       "y": 110.79999999999995
+      },
+      {
+       "x": 280.4000000000001,
+       "y": 14.069999999999993
+      },
+      {
+       "x": 234.61000000000013,
+       "y": -15.150000000000034
+      },
+      {
+       "x": 208.19000000000005,
+       "y": -24.060000000000002
+      },
+      {
+       "x": 179.91000000000008,
+       "y": -31.700000000000017
+      },
+      {
+       "x": 82.71000000000004,
+       "y": -36.640000000000015
+      }
+     ]
+    },
+    {
+     "id": 173,
+     "name": "물길진의 다져진 공터",
+     "x": 1480,
+     "y": 866,
+     "rotation": 0,
+     "visible": true,
+     "polygon": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 30,
+       "y": -46
+      },
+      {
+       "x": 73,
+       "y": -65
+      },
+      {
+       "x": 135,
+       "y": -49
+      },
+      {
+       "x": 191,
+       "y": 6
+      },
+      {
+       "x": 147,
+       "y": 46
+      },
+      {
+       "x": 55,
+       "y": 50
+      }
+     ],
+     "properties": [
+      {
+       "name": "surface",
+       "type": "string",
+       "value": "dirt"
+      }
+     ]
+    },
+    {
+     "id": 174,
+     "name": "상류 서쪽 풍화대",
+     "x": 1523,
+     "y": 32,
+     "rotation": 0,
+     "visible": true,
+     "polygon": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 91,
+       "y": -20
+      },
+      {
+       "x": 192,
+       "y": 25
+      },
+      {
+       "x": 230,
+       "y": 68
+      },
+      {
+       "x": 200,
+       "y": 97
+      },
+      {
+       "x": 125,
+       "y": 70
+      },
+      {
+       "x": 55,
+       "y": 80
+      },
+      {
+       "x": -10,
+       "y": 44
+      }
+     ],
+     "properties": [
+      {
+       "name": "surface",
+       "type": "string",
+       "value": "rock"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "name": "Waterfall",
+   "type": "objectgroup",
+   "x": 0,
+   "y": 0,
+   "visible": true,
+   "opacity": 0.75,
+   "draworder": "topdown",
+   "color": "#cdbd81",
+   "objects": [
+    {
+     "id": 6,
+     "name": "물길진",
+     "x": 1736,
+     "y": 145,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "opening",
+       "value": "waterfallSight",
+       "type": "string"
+      },
+      {
+       "name": "socket",
+       "type": "string",
+       "value": "grotto"
+      },
+      {
+       "name": "target",
+       "type": "string",
+       "value": "cleat"
+      }
+     ],
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 240,
+       "y": 240
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "name": "Trail",
+   "type": "objectgroup",
+   "x": 0,
+   "y": 0,
+   "visible": true,
+   "opacity": 0.75,
+   "draworder": "topdown",
+   "color": "#cdbd81",
+   "objects": [
+    {
+     "id": 8,
+     "name": "길 1",
+     "x": 192.0,
+     "y": 792.0,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "width",
+       "value": 51,
+       "type": "int"
+      }
+     ],
+     "polyline": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 216.68,
+       "y": -184.94
+      },
+      {
+       "x": 264.6,
+       "y": -223.38
+      },
+      {
+       "x": 337.31,
+       "y": -275.9
+      },
+      {
+       "x": 382.77,
+       "y": -291.95
+      },
+      {
+       "x": 446.67,
+       "y": -302.93
+      },
+      {
+       "x": 524.08,
+       "y": -308.0
+      },
+      {
+       "x": 627.92,
+       "y": -308.0
+      },
+      {
+       "x": 716.39,
+       "y": -305.47
+      },
+      {
+       "x": 804.25,
+       "y": -299.97
+      },
+      {
+       "x": 884.74,
+       "y": -291.95
+      },
+      {
+       "x": 971.26,
+       "y": -280.05
+      },
+      {
+       "x": 1033.32,
+       "y": -266.96
+      },
+      {
+       "x": 1081.24,
+       "y": -250.48
+      },
+      {
+       "x": 1111.35,
+       "y": -231.9
+      },
+      {
+       "x": 1128.65,
+       "y": -208.1
+      },
+      {
+       "x": 1155.81,
+       "y": -188.17
+      },
+      {
+       "x": 1197.34,
+       "y": -168.79
+      },
+      {
+       "x": 1250.06,
+       "y": -151.44
+      },
+      {
+       "x": 1420.8,
+       "y": -108.68
+      }
+     ]
+    },
+    {
+     "id": 9,
+     "name": "길 2",
+     "x": 192.0,
+     "y": 792.0,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "width",
+       "value": 39,
+       "type": "int"
+      }
+     ],
+     "polyline": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 121.96,
+       "y": 83.85
+      },
+      {
+       "x": 175.41,
+       "y": 107.92
+      },
+      {
+       "x": 239.31,
+       "y": 124.4
+      },
+      {
+       "x": 308.74,
+       "y": 132.0
+      },
+      {
+       "x": 395.26,
+       "y": 132.0
+      },
+      {
+       "x": 472.06,
+       "y": 137.07
+      },
+      {
+       "x": 551.94,
+       "y": 148.05
+      },
+      {
+       "x": 628.74,
+       "y": 164.1
+      },
+      {
+       "x": 715.26,
+       "y": 187.9
+      },
+      {
+       "x": 788.38,
+       "y": 198.88
+      },
+      {
+       "x": 860.26,
+       "y": 198.88
+      },
+      {
+       "x": 925.39,
+       "y": 187.9
+      },
+      {
+       "x": 994.61,
+       "y": 164.1
+      },
+      {
+       "x": 1059.74,
+       "y": 145.52
+      },
+      {
+       "x": 1131.62,
+       "y": 129.04
+      },
+      {
+       "x": 1204.74,
+       "y": 115.95
+      },
+      {
+       "x": 1408.0,
+       "y": 88.0
+      }
+     ]
+    },
+    {
+     "id": 10,
+     "name": "길 3",
+     "x": 576.0,
+     "y": 484.0,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "width",
+       "value": 37,
+       "type": "int"
+      }
+     ],
+     "polyline": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 162.61,
+       "y": 83.85
+      },
+      {
+       "x": 220.36,
+       "y": 115.53
+      },
+      {
+       "x": 276.28,
+       "y": 148.47
+      },
+      {
+       "x": 326.04,
+       "y": 180.15
+      },
+      {
+       "x": 377.96,
+       "y": 215.85
+      },
+      {
+       "x": 435.1,
+       "y": 237.39
+      },
+      {
+       "x": 506.98,
+       "y": 248.37
+      },
+      {
+       "x": 588.08,
+       "y": 247.95
+      },
+      {
+       "x": 691.92,
+       "y": 236.05
+      },
+      {
+       "x": 765.64,
+       "y": 233.09
+      },
+      {
+       "x": 821.56,
+       "y": 238.59
+      },
+      {
+       "x": 855.35,
+       "y": 252.1
+      },
+      {
+       "x": 872.65,
+       "y": 275.9
+      },
+      {
+       "x": 891.7,
+       "y": 297.02
+      },
+      {
+       "x": 915.66,
+       "y": 318.98
+      },
+      {
+       "x": 942.69,
+       "y": 340.1
+      },
+      {
+       "x": 1024.0,
+       "y": 396.0
+      }
+     ]
+    },
+    {
+     "id": 11,
+     "name": "길 4",
+     "x": 1600.0,
+     "y": 880.0,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "width",
+       "value": 38,
+       "type": "int"
+      }
+     ],
+     "polyline": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 16.26,
+       "y": -55.9
+      },
+      {
+       "x": 20.19,
+       "y": -78.21
+      },
+      {
+       "x": 21.79,
+       "y": -102.75
+      },
+      {
+       "x": 20.93,
+       "y": -127.65
+      },
+      {
+       "x": 17.47,
+       "y": -157.03
+      },
+      {
+       "x": 2.97,
+       "y": -175.41
+      },
+      {
+       "x": -24.99,
+       "y": -185.85
+      },
+      {
+       "x": -64.25,
+       "y": -187.53
+      },
+      {
+       "x": -198.4,
+       "y": -171.6
+      }
+     ]
+    },
+    {
+     "id": 12,
+     "name": "길 5",
+     "x": 1280.0,
+     "y": 308.0,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "width",
+       "value": 34,
+       "type": "int"
+      }
+     ],
+     "polyline": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": -121.96,
+       "y": 55.9
+      },
+      {
+       "x": -160.67,
+       "y": 82.09
+      },
+      {
+       "x": -192.61,
+       "y": 115.03
+      },
+      {
+       "x": -215.35,
+       "y": 152.2
+      },
+      {
+       "x": -232.65,
+       "y": 199.8
+      },
+      {
+       "x": -222.21,
+       "y": 239.5
+      },
+      {
+       "x": -182.27,
+       "y": 277.94
+      },
+      {
+       "x": -115.92,
+       "y": 312.15
+      },
+      {
+       "x": 128.0,
+       "y": 396.0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "name": "Doodad",
+   "type": "objectgroup",
+   "x": 0,
+   "y": 0,
+   "visible": true,
+   "opacity": 0.75,
+   "draworder": "topdown",
+   "color": "#647c51",
+   "objects": [
+    {
+     "id": 13,
+     "name": "terrace_wall-0",
+     "x": 1481.6,
+     "y": 651.2,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "terrace_wall",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "basin-rite",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 14,
+     "name": "terrace_wall-1",
+     "x": 1510.4,
+     "y": 840.4,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "terrace_wall",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "basin-rite",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 15,
+     "name": "lookout-2",
+     "x": 1257.6,
+     "y": 453.2,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "lookout",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 16,
+     "name": "altar-3",
+     "x": 1644.8,
+     "y": 840.4,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "altar",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "basin-rite",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 17,
+     "name": "guardtree-4",
+     "x": 1331.2,
+     "y": 264.0,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "guardtree",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 18,
+     "name": "stone_lantern-5",
+     "x": 1536.0,
+     "y": 924.0,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "stone_lantern",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "basin-rite",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 19,
+     "name": "stone_lantern-6",
+     "x": 1542.4,
+     "y": 726.0,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "stone_lantern",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "basin-rite",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 20,
+     "name": "pine_b-7",
+     "x": 1344.0,
+     "y": 294.8,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "pine_b",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 21,
+     "name": "pine_a-8",
+     "x": 1420.8,
+     "y": 246.4,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "pine_a",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 24,
+     "name": "pine_b-11",
+     "x": 1734.4,
+     "y": 92.4,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "pine_b",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 25,
+     "name": "pine_b-12",
+     "x": 1836.8,
+     "y": 105.6,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "pine_b",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 26,
+     "name": "pine_a-13",
+     "x": 2201.6,
+     "y": 180.4,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "pine_a",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 27,
+     "name": "pine_b-14",
+     "x": 2297.6,
+     "y": 268.4,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "pine_b",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 28,
+     "name": "pine_a-15",
+     "x": 2374.4,
+     "y": 369.6,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "pine_a",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 29,
+     "name": "pine_b-16",
+     "x": 2393.6,
+     "y": 453.2,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "pine_b",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 34,
+     "name": "pine_a-21",
+     "x": 1760.0,
+     "y": 869.0,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "pine_a",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "basin-rite",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 35,
+     "name": "pine_b-22",
+     "x": 1388.8,
+     "y": 616.0,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "pine_b",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 37,
+     "name": "rock_small-24",
+     "x": 154.496,
+     "y": 531.872,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "rock_small",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.9327,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 38,
+     "name": "pine_b-25",
+     "x": 98.944,
+     "y": 1039.192,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "pine_b",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.9229,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 39,
+     "name": "shrub-26",
+     "x": 311.936,
+     "y": 779.152,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "shrub",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0452,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 40,
+     "name": "pine_b-27",
+     "x": 60.928,
+     "y": 504.812,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "pine_b",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.9582,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 41,
+     "name": "rock_large-28",
+     "x": 402.56,
+     "y": 1006.808,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "rock_large",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.9525,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 42,
+     "name": "pine_a-29",
+     "x": 328.832,
+     "y": 601.568,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "pine_a",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0552,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 43,
+     "name": "pine_b-30",
+     "x": 1152.192,
+     "y": 836.396,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "pine_b",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0029,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 44,
+     "name": "pine_b-31",
+     "x": 1295.808,
+     "y": 140.316,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "pine_b",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0553,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 46,
+     "name": "pine_b-33",
+     "x": 1296.0,
+     "y": 850.652,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "pine_b",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0176,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 47,
+     "name": "rock_large-34",
+     "x": 366.912,
+     "y": 849.772,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "bedrock",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.2337,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 48,
+     "name": "rock_small-35",
+     "x": 932.864,
+     "y": 1030.7,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "schist",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.6129,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 50,
+     "name": "shrub-37",
+     "x": 99.776,
+     "y": 648.252,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "shrub",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.069,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 51,
+     "name": "rock_large-38",
+     "x": 574.08,
+     "y": 876.172,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "rock_large",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0091,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 52,
+     "name": "shrub-39",
+     "x": 1494.08,
+     "y": 1014.332,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "shrub",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0524,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 53,
+     "name": "pine_b-40",
+     "x": 76.736,
+     "y": 1089.308,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "pine_b",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0594,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 54,
+     "name": "pine_b-41",
+     "x": 84.544,
+     "y": 725.604,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "pine_b",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.9335,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 56,
+     "name": "shrub-43",
+     "x": 1519.616,
+     "y": 93.852,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "shrub",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0024,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 57,
+     "name": "shrub-44",
+     "x": 311.808,
+     "y": 1054.768,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "shrub",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0167,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 58,
+     "name": "rock_small-45",
+     "x": 33.6,
+     "y": 532.444,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "rock_small",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.9327,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 60,
+     "name": "rock_large-47",
+     "x": 906.048,
+     "y": 556.116,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "bedrock",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.2843,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 61,
+     "name": "rock_large-48",
+     "x": 1432.192,
+     "y": 1045.528,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "erratic",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0371,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 62,
+     "name": "rock_large-49",
+     "x": 49.856,
+     "y": 767.184,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "schist",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.2494,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 65,
+     "name": "rock_large-52",
+     "x": 386.816,
+     "y": 539.484,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "rock_large",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0434,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 66,
+     "name": "pine_b-53",
+     "x": 233.536,
+     "y": 579.04,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "pine_b",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0206,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 67,
+     "name": "pine_b-54",
+     "x": 2305.088,
+     "y": 943.932,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "pine_b",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0406,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 68,
+     "name": "shrub-55",
+     "x": 315.072,
+     "y": 1114.168,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "shrub",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.9929,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 69,
+     "name": "shrub-56",
+     "x": 1726.976,
+     "y": 995.94,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "shrub",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.9762,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 70,
+     "name": "shrub-57",
+     "x": 1191.552,
+     "y": 457.336,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "shrub",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.9857,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 71,
+     "name": "pine_b-58",
+     "x": 1535.36,
+     "y": 63.228,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "pine_b",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.9876,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 73,
+     "name": "shrub-60",
+     "x": 2441.664,
+     "y": 943.272,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "shrub",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0619,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 75,
+     "name": "rock_large-62",
+     "x": 760.896,
+     "y": 685.08,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "rock_large",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.9364,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 76,
+     "name": "rock_small-63",
+     "x": 725.312,
+     "y": 636.416,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "bedrock",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.5892,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 77,
+     "name": "shrub-64",
+     "x": 207.936,
+     "y": 662.596,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "shrub",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.9667,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 78,
+     "name": "pine_b-65",
+     "x": 1107.136,
+     "y": 816.244,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "pine_b",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.9759,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 80,
+     "name": "rock_large-67",
+     "x": 318.016,
+     "y": 489.016,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "schist",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0576,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 81,
+     "name": "shrub-68",
+     "x": 1081.856,
+     "y": 1107.04,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "shrub",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0452,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 83,
+     "name": "shrub-70",
+     "x": 878.528,
+     "y": 743.82,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "shrub",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.9405,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 84,
+     "name": "shrub-71",
+     "x": 1879.04,
+     "y": 906.092,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "shrub",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0476,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 85,
+     "name": "pine_b-72",
+     "x": 639.744,
+     "y": 686.664,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "pine_b",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.9929,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 86,
+     "name": "rock_large-73",
+     "x": 520.32,
+     "y": 429.264,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "schist",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.1918,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 87,
+     "name": "rock_small-74",
+     "x": 859.392,
+     "y": 727.848,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "schist",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.56,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 88,
+     "name": "pine_a-75",
+     "x": 1192.832,
+     "y": 1120.372,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "pine_a",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.913,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 89,
+     "name": "rock_large-76",
+     "x": 1777.664,
+     "y": 1036.024,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "erratic",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0034,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 92,
+     "name": "pine_b-79",
+     "x": 97.984,
+     "y": 918.984,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "pine_b",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.9588,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 93,
+     "name": "rock_small-80",
+     "x": 1320.512,
+     "y": 364.628,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "erratic",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.56,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 94,
+     "name": "pine_b-81",
+     "x": 187.072,
+     "y": 592.768,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "pine_b",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.9329,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 95,
+     "name": "pine_a-82",
+     "x": 139.072,
+     "y": 954.536,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "pine_a",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.9698,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 96,
+     "name": "rock_large-83",
+     "x": 58.56,
+     "y": 942.04,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "bedrock",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.2,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 97,
+     "name": "pine_b-84",
+     "x": 197.696,
+     "y": 475.552,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "pine_b",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.9535,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 100,
+     "name": "rock_large-87",
+     "x": 190.144,
+     "y": 952.116,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "schist",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.1506,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 101,
+     "name": "rock_large-88",
+     "x": 474.304,
+     "y": 683.32,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "schist",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.2212,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 102,
+     "name": "shrub-89",
+     "x": 674.304,
+     "y": 1039.368,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "shrub",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.9833,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 103,
+     "name": "rock_small-90",
+     "x": 1719.424,
+     "y": 898.612,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "rock_small",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.9918,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "basin-rite",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 106,
+     "name": "pine_a-93",
+     "x": 767.616,
+     "y": 857.78,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "pine_a",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0687,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 108,
+     "name": "shrub-95",
+     "x": 957.952,
+     "y": 819.016,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "shrub",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.9333,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 109,
+     "name": "pine_a-96",
+     "x": 70.72,
+     "y": 813.736,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "pine_a",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0026,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 110,
+     "name": "pine_a-97",
+     "x": 1436.8,
+     "y": 137.104,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "pine_a",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0401,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 111,
+     "name": "rock_large-98",
+     "x": 644.48,
+     "y": 844.976,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "bedrock",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.1313,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 112,
+     "name": "rock_small-99",
+     "x": 1216.192,
+     "y": 785.884,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "bedrock",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.56,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 113,
+     "name": "shrub-100",
+     "x": 469.312,
+     "y": 477.268,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "shrub",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.931,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 114,
+     "name": "shrub-101",
+     "x": 30.912,
+     "y": 558.536,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "shrub",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.019,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 115,
+     "name": "shrub-102",
+     "x": 361.28,
+     "y": 709.192,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "shrub",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.9857,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 116,
+     "name": "shrub-103",
+     "x": 1195.136,
+     "y": 1066.516,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "shrub",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 117,
+     "name": "shrub-104",
+     "x": 1428.096,
+     "y": 18.7,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "shrub",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.9262,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 121,
+     "name": "pine_b-108",
+     "x": 225.024,
+     "y": 634.216,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "pine_b",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.9459,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 123,
+     "name": "shrub-110",
+     "x": 555.904,
+     "y": 1060.752,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "shrub",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.9381,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 125,
+     "name": "rock_large-112",
+     "x": 919.552,
+     "y": 848.144,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "schist",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0765,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 126,
+     "name": "rock_small-113",
+     "x": 697.28,
+     "y": 712.184,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "rock_small",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.9143,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 127,
+     "name": "shrub-114",
+     "x": 1241.856,
+     "y": 1005.84,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "shrub",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0595,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 129,
+     "name": "shrub-116",
+     "x": 294.464,
+     "y": 474.32,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "shrub",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.919,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 130,
+     "name": "pine_a-117",
+     "x": 123.2,
+     "y": 869.836,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "pine_a",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.9797,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 131,
+     "name": "rock_small-118",
+     "x": 985.408,
+     "y": 797.324,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "rock_small",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 1.0633,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 132,
+     "name": "rock_small-119",
+     "x": 1186.816,
+     "y": 880.88,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "bedrock",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.56,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 133,
+     "name": "rock_small-120",
+     "x": 1380.864,
+     "y": 156.2,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "bedrock",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.6253,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 134,
+     "name": "rock_large-121",
+     "x": 519.872,
+     "y": 826.232,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "rock_large",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.9394,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 137,
+     "name": "rock_small-124",
+     "x": 452.864,
+     "y": 773.564,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "asset",
+       "value": "bedrock",
+       "type": "string"
+      },
+      {
+       "name": "scale",
+       "value": 0.6217,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      }
+     ],
+     "point": true
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "name": "Anchor",
+   "type": "objectgroup",
+   "x": 0,
+   "y": 0,
+   "visible": true,
+   "opacity": 0.75,
+   "draworder": "topdown",
+   "color": "#cdbd81",
+   "objects": [
+    {
+     "id": 138,
+     "name": "start",
+     "x": 192.0,
+     "y": 792.0,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      },
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "actors",
+       "value": "p-archer p-mage",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 139,
+     "name": "upperEntry",
+     "x": 576.0,
+     "y": 484.0,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      },
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "actors",
+       "value": "",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 140,
+     "name": "upperShot",
+     "x": 1612.8,
+     "y": 683.32,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "zone",
+       "value": "basin-rite",
+       "type": "string"
+      },
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "actors",
+       "value": "",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 141,
+     "name": "shotGap",
+     "x": 1612.8,
+     "y": 683.32,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "zone",
+       "value": "basin-rite",
+       "type": "string"
+      },
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "actors",
+       "value": "",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 142,
+     "name": "roost",
+     "x": 1280.0,
+     "y": 308.0,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      },
+      {
+       "name": "use",
+       "value": "air",
+       "type": "string"
+      },
+      {
+       "name": "actors",
+       "value": "",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 143,
+     "name": "lowerApproach",
+     "x": 704.0,
+     "y": 924.0,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      },
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "actors",
+       "value": "",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 144,
+     "name": "shoreShot",
+     "x": 1408.0,
+     "y": 704.0,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "zone",
+       "value": "basin-rite",
+       "type": "string"
+      },
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "actors",
+       "value": "",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 145,
+     "name": "basin",
+     "x": 1280.0,
+     "y": 924.0,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      },
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "actors",
+       "value": "",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 146,
+     "name": "receiver",
+     "x": 1600.0,
+     "y": 880.0,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "zone",
+       "value": "basin-rite",
+       "type": "string"
+      },
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "actors",
+       "value": "receiver-5",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 147,
+     "name": "ritualWest",
+     "x": 1568.0,
+     "y": 880.0,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "zone",
+       "value": "basin-rite",
+       "type": "string"
+      },
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "actors",
+       "value": "",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 148,
+     "name": "ritualEast",
+     "x": 1632.0,
+     "y": 880.0,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "zone",
+       "value": "basin-rite",
+       "type": "string"
+      },
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "actors",
+       "value": "",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 149,
+     "name": "pineSentry",
+     "x": 1536.0,
+     "y": 651.2,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "zone",
+       "value": "basin-rite",
+       "type": "string"
+      },
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "actors",
+       "value": "watch-5-pine-shot-5-1",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 150,
+     "name": "waterfallFoot",
+     "x": 1769.6,
+     "y": 526.24,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      },
+      {
+       "name": "use",
+       "value": "air",
+       "type": "string"
+      },
+      {
+       "name": "actors",
+       "value": "",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 151,
+     "name": "cleat",
+     "x": 1856.0,
+     "y": 440.0,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      },
+      {
+       "name": "use",
+       "value": "target",
+       "type": "string"
+      },
+      {
+       "name": "actors",
+       "value": "cliff-cleat",
+       "type": "string"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 152,
+     "name": "exit",
+     "x": 1600.0,
+     "y": 880.0,
+     "visible": true,
+     "rotation": 0,
+     "properties": [
+      {
+       "name": "zone",
+       "value": "basin-rite",
+       "type": "string"
+      },
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "actors",
+       "value": "",
+       "type": "string"
+      }
+     ],
+     "point": true
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "type": "objectgroup",
+   "name": "Actor",
+   "visible": true,
+   "opacity": 0.85,
+   "x": 0,
+   "y": 0,
+   "objects": [
+    {
+     "id": 154,
+     "name": "s5-entry-hound",
+     "point": true,
+     "x": 614.562,
+     "y": 603.898,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "radius",
+       "value": 32,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      },
+      {
+       "name": "role",
+       "value": "hound",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "id": 155,
+     "name": "s5-entry-boar",
+     "point": true,
+     "x": 625.156,
+     "y": 664.786,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "radius",
+       "value": 41,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      },
+      {
+       "name": "role",
+       "value": "boar",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "id": 156,
+     "name": "s5-entry-ghost",
+     "point": true,
+     "x": 691.525,
+     "y": 842.228,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "radius",
+       "value": 26,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      },
+      {
+       "name": "role",
+       "value": "mourner",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "id": 157,
+     "name": "s5-upper-archer",
+     "point": true,
+     "x": 756.389,
+     "y": 654.434,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "radius",
+       "value": 21,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      },
+      {
+       "name": "role",
+       "value": "human",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "id": 158,
+     "name": "s5-upper-crow",
+     "point": true,
+     "x": 829.414,
+     "y": 589.451,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "value": "air",
+       "type": "string"
+      },
+      {
+       "name": "radius",
+       "value": 33,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      },
+      {
+       "name": "role",
+       "value": "crow",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "id": 159,
+     "name": "s5-pine-archer",
+     "point": true,
+     "x": 1255.248,
+     "y": 429.44,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "radius",
+       "value": 21,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      },
+      {
+       "name": "role",
+       "value": "human",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "id": 160,
+     "name": "s5-cave-hound",
+     "point": true,
+     "x": 1284.507,
+     "y": 923.136,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "radius",
+       "value": 32,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      },
+      {
+       "name": "role",
+       "value": "hound",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "id": 161,
+     "name": "s5-cave-ghost",
+     "point": true,
+     "x": 1460.781,
+     "y": 892.851,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "radius",
+       "value": 21,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "basin-rite",
+       "type": "string"
+      },
+      {
+       "name": "role",
+       "value": "ghost",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "id": 162,
+     "name": "s5-cave-shade",
+     "point": true,
+     "x": 1621.292,
+     "y": 880.0,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "radius",
+       "value": 24,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "basin-rite",
+       "type": "string"
+      },
+      {
+       "name": "role",
+       "value": "shade",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "id": 163,
+     "name": "watch-5-low-entry-1-1",
+     "point": true,
+     "x": 548.189,
+     "y": 597.808,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "radius",
+       "value": 32,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      },
+      {
+       "name": "role",
+       "value": "hound",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "id": 164,
+     "name": "watch-5-low-entry-1-2",
+     "point": true,
+     "x": 617.164,
+     "y": 737.273,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "radius",
+       "value": 21,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      },
+      {
+       "name": "role",
+       "value": "ghost",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "id": 165,
+     "name": "watch-5-upper-crossfire-2-1",
+     "point": true,
+     "x": 648.992,
+     "y": 563.926,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "radius",
+       "value": 30,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      },
+      {
+       "name": "role",
+       "value": "mourner",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "id": 166,
+     "name": "watch-5-upper-crossfire-2-2",
+     "point": true,
+     "x": 869.308,
+     "y": 675.32,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "radius",
+       "value": 22,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      },
+      {
+       "name": "role",
+       "value": "shade",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "id": 167,
+     "name": "watch-5-pine-shot-3-1",
+     "point": true,
+     "x": 693.498,
+     "y": 741.65,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "radius",
+       "value": 21,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      },
+      {
+       "name": "role",
+       "value": "ghost",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "id": 168,
+     "name": "watch-5-cave-mouth-4-1",
+     "point": true,
+     "x": 1518.311,
+     "y": 805.64,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "radius",
+       "value": 24,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "basin-rite",
+       "type": "string"
+      },
+      {
+       "name": "role",
+       "value": "shade",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "id": 169,
+     "name": "watch-5-cave-mouth-4-2",
+     "point": true,
+     "x": 1688.353,
+     "y": 813.827,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "radius",
+       "value": 32,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "basin-rite",
+       "type": "string"
+      },
+      {
+       "name": "role",
+       "value": "hound",
+       "type": "string"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "type": "objectgroup",
+   "name": "Spawn",
+   "visible": true,
+   "opacity": 0.85,
+   "x": 0,
+   "y": 0,
+   "objects": [
+    {
+     "id": 170,
+     "name": "pine-flight",
+     "point": true,
+     "x": 1246.167,
+     "y": 427.425,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "value": "air",
+       "type": "string"
+      },
+      {
+       "name": "radius",
+       "value": 33,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      },
+      {
+       "name": "role",
+       "value": "crow",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "id": 171,
+     "name": "lower-beasts/0",
+     "point": true,
+     "x": 1281.365,
+     "y": 869.382,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "radius",
+       "value": 32,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      },
+      {
+       "name": "role",
+       "value": "hound",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "id": 172,
+     "name": "lower-beasts/1",
+     "point": true,
+     "x": 1361.337,
+     "y": 702.31,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "radius",
+       "value": 26,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      },
+      {
+       "name": "role",
+       "value": "ghost",
+       "type": "string"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "properties": [
+  {
+   "name": "stage",
+   "value": 5,
+   "type": "int"
+  },
+  {
+   "name": "title",
+   "value": "폭포 틈의 한 발",
+   "type": "string"
+  },
+  {
+   "name": "climate",
+   "value": "fall",
+   "type": "string"
+  },
+  {
+   "name": "revision",
+   "value": 6,
+   "type": "int"
+  },
+  {
+   "name": "waterStyle",
+   "value": "basin",
+   "type": "string"
+  },
+  {
+   "name": "cliffProjectiles",
+   "type": "string",
+   "value": "pass"
+  },
+  {
+   "name": "waterProjectiles",
+   "type": "string",
+   "value": "pass"
+  },
+  {
+   "name": "mapId",
+   "type": "string",
+   "value": "act1-05"
+  }
+ ]
+}

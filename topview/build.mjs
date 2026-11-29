@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import vm from 'node:vm';
+import {execFileSync} from 'node:child_process';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {buildCore} from '../game/engine/build.mjs';
@@ -35,6 +36,7 @@ async function titleShell(manifest, base) {
 `;
 }
 export async function buildTopview() {
+  execFileSync(process.env.PYTHON || 'python3',[path.join(here,'authoring/bake_contract.py')],{stdio:'inherit'});
   await fs.mkdir(out, {recursive:true});
   const manifest = JSON.parse(await read('web/manifest.json'));
   const core = await emit('core', (await minify(await buildCore({topview:true}), {compress:false,mangle:false})).code);

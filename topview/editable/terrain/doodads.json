@@ -1,0 +1,477 @@
+{
+ "funeral_flags": {
+  "type": "ground",
+  "width": 112,
+  "height": 101.129,
+  "rx": 3,
+  "ry": 2.062,
+  "anchor": [
+   0.5,
+   0.74
+  ],
+  "movement": false,
+  "projectile": false,
+  "surfaces": [
+   "grass",
+   "dirt",
+   "path",
+   "rock"
+  ],
+  "metresWide": 2.8,
+  "orientation": "painted SE",
+  "layer": "foot-sorted"
+ },
+ "lookout": {
+  "type": "building",
+  "width": 138,
+  "height": 137.713,
+  "rx": 26.88,
+  "ry": 18.48,
+  "anchor": [
+   0.5,
+   0.91
+  ],
+  "movement": true,
+  "projectile": true,
+  "surfaces": [
+   "grass",
+   "dirt",
+   "path",
+   "rock"
+  ],
+  "metresWide": 3.45,
+  "orientation": "painted SE",
+  "layer": "foot-sorted"
+ },
+ "ruin_gate": {
+  "type": "building",
+  "width": 176,
+  "height": 162.0,
+  "rx": 3,
+  "ry": 2.062,
+  "anchor": [
+   0.5,
+   0.72
+  ],
+  "movement": true,
+  "projectile": true,
+  "surfaces": [
+   "grass",
+   "dirt",
+   "path",
+   "rock"
+  ],
+  "metresWide": 4.4,
+  "orientation": "painted SE",
+  "layer": "foot-sorted",
+  "piers": [
+   [
+    -26,
+    -12,
+    7,
+    5
+   ],
+   [
+    26,
+    12,
+    7,
+    5
+   ]
+  ]
+ },
+ "stone_lantern": {
+  "type": "ground",
+  "width": 43,
+  "height": 73.476,
+  "rx": 11.52,
+  "ry": 7.92,
+  "anchor": [
+   0.5,
+   0.92
+  ],
+  "movement": true,
+  "projectile": true,
+  "surfaces": [
+   "grass",
+   "dirt",
+   "path",
+   "rock"
+  ],
+  "metresWide": 1.07,
+  "orientation": "painted SE",
+  "layer": "foot-sorted"
+ },
+ "cargo": {
+  "type": "ground",
+  "width": 85,
+  "height": 55.775,
+  "rx": 25.6,
+  "ry": 17.6,
+  "anchor": [
+   0.5,
+   0.86
+  ],
+  "movement": true,
+  "projectile": true,
+  "surfaces": [
+   "grass",
+   "dirt",
+   "path",
+   "rock"
+  ],
+  "metresWide": 2.12,
+  "orientation": "painted SE",
+  "layer": "foot-sorted"
+ },
+ "bedrock": {
+  "type": "ground",
+  "width": 83,
+  "height": 34.143,
+  "rx": 27.801,
+  "ry": 19.113,
+  "anchor": [
+   0.5,
+   0.84
+  ],
+  "movement": true,
+  "projectile": true,
+  "surfaces": [
+   "grass",
+   "dirt",
+   "path",
+   "rock"
+  ],
+  "metresWide": 2.08,
+  "orientation": "painted SE",
+  "layer": "foot-sorted"
+ },
+ "guardtree": {
+  "type": "landmark",
+  "width": 187,
+  "height": 131.74,
+  "rx": 25.6,
+  "ry": 17.6,
+  "anchor": [
+   0.5,
+   0.93
+  ],
+  "movement": true,
+  "projectile": false,
+  "surfaces": [
+   "grass",
+   "dirt",
+   "path",
+   "rock"
+  ],
+  "metresWide": 4.67,
+  "orientation": "painted SE",
+  "layer": "foot-sorted"
+ },
+ "erratic": {
+  "type": "ground",
+  "width": 89,
+  "height": 41.668,
+  "rx": 31.048,
+  "ry": 21.346,
+  "anchor": [
+   0.5,
+   0.84
+  ],
+  "movement": true,
+  "projectile": true,
+  "surfaces": [
+   "grass",
+   "dirt",
+   "path",
+   "rock"
+  ],
+  "metresWide": 2.23,
+  "orientation": "painted SE",
+  "layer": "foot-sorted"
+ },
+ "pine_b": {
+  "type": "ground",
+  "width": 170,
+  "height": 149.812,
+  "rx": 18.588,
+  "ry": 12.779,
+  "anchor": [
+   0.5,
+   0.94
+  ],
+  "movement": true,
+  "projectile": false,
+  "surfaces": [
+   "grass",
+   "dirt",
+   "path",
+   "rock"
+  ],
+  "metresWide": 4.25,
+  "orientation": "painted SE",
+  "layer": "foot-sorted"
+ },
+ "shrub": {
+  "type": "ground",
+  "width": 42,
+  "height": 24.686,
+  "rx": 3,
+  "ry": 2.062,
+  "anchor": [
+   0.5,
+   0.88
+  ],
+  "movement": false,
+  "projectile": false,
+  "surfaces": [
+   "grass",
+   "dirt",
+   "path",
+   "rock"
+  ],
+  "metresWide": 1.05,
+  "orientation": "painted SE",
+  "layer": "foot-sorted"
+ },
+ "schist": {
+  "type": "ground",
+  "width": 85,
+  "height": 37.477,
+  "rx": 25.526,
+  "ry": 17.549,
+  "anchor": [
+   0.5,
+   0.85
+  ],
+  "movement": true,
+  "projectile": true,
+  "surfaces": [
+   "grass",
+   "dirt",
+   "path",
+   "rock"
+  ],
+  "metresWide": 2.12,
+  "orientation": "painted SE",
+  "layer": "foot-sorted"
+ },
+ "pine_a": {
+  "type": "ground",
+  "width": 192,
+  "height": 183.2,
+  "rx": 20.458,
+  "ry": 14.065,
+  "anchor": [
+   0.5,
+   0.94
+  ],
+  "movement": true,
+  "projectile": false,
+  "surfaces": [
+   "grass",
+   "dirt",
+   "path",
+   "rock"
+  ],
+  "metresWide": 4.8,
+  "orientation": "painted SE",
+  "layer": "foot-sorted"
+ },
+ "rock_large": {
+  "type": "ground",
+  "width": 99,
+  "height": 79.101,
+  "rx": 34.517,
+  "ry": 23.73,
+  "anchor": [
+   0.5,
+   0.84
+  ],
+  "movement": true,
+  "projectile": true,
+  "surfaces": [
+   "grass",
+   "dirt",
+   "path",
+   "rock"
+  ],
+  "metresWide": 2.48,
+  "orientation": "painted SE",
+  "layer": "foot-sorted"
+ },
+ "washstones": {
+  "type": "ground",
+  "width": 65,
+  "height": 27.92,
+  "rx": 19.521,
+  "ry": 13.421,
+  "anchor": [
+   0.5,
+   0.85
+  ],
+  "movement": true,
+  "projectile": true,
+  "surfaces": [
+   "grass",
+   "dirt",
+   "path",
+   "rock"
+  ],
+  "metresWide": 1.62,
+  "orientation": "painted SE",
+  "layer": "foot-sorted"
+ },
+ "rock_small": {
+  "type": "ground",
+  "width": 49,
+  "height": 37.592,
+  "rx": 14.737,
+  "ry": 10.132,
+  "anchor": [
+   0.5,
+   0.85
+  ],
+  "movement": true,
+  "projectile": true,
+  "surfaces": [
+   "grass",
+   "dirt",
+   "path",
+   "rock"
+  ],
+  "metresWide": 1.23,
+  "orientation": "painted SE",
+  "layer": "foot-sorted"
+ },
+ "terrace_wall": {
+  "type": "ground",
+  "width": 126,
+  "height": 81.352,
+  "rx": 22.4,
+  "ry": 15.4,
+  "anchor": [
+   0.5,
+   0.7
+  ],
+  "movement": true,
+  "projectile": true,
+  "surfaces": [
+   "grass",
+   "dirt",
+   "path",
+   "rock"
+  ],
+  "metresWide": 3.15,
+  "orientation": "painted SE",
+  "layer": "foot-sorted",
+  "base": [
+   [
+    46.55,
+    29.76
+   ],
+   [
+    51.73,
+    19.38
+   ],
+   [
+    -46.55,
+    -29.76
+   ],
+   [
+    -51.73,
+    -19.38
+   ]
+  ]
+ },
+ "altar": {
+  "type": "landmark",
+  "width": 92,
+  "height": 72.268,
+  "rx": 29.44,
+  "ry": 20.24,
+  "anchor": [
+   0.5,
+   0.85
+  ],
+  "movement": true,
+  "projectile": true,
+  "surfaces": [
+   "grass",
+   "dirt",
+   "path",
+   "rock"
+  ],
+  "metresWide": 2.3,
+  "orientation": "painted SE",
+  "layer": "foot-sorted"
+ },
+ "bell_rack": {
+  "type": "landmark",
+  "width": 140,
+  "height": 100.435,
+  "rx": 35.2,
+  "ry": 24.2,
+  "anchor": [
+   0.5,
+   0.74
+  ],
+  "movement": true,
+  "projectile": true,
+  "surfaces": [
+   "grass",
+   "dirt",
+   "path",
+   "rock"
+  ],
+  "metresWide": 3.5,
+  "orientation": "painted SE",
+  "layer": "foot-sorted"
+ },
+ "shrine": {
+  "type": "building",
+  "width": 184,
+  "height": 184.0,
+  "rx": 46.08,
+  "ry": 31.68,
+  "anchor": [
+   0.5,
+   0.78
+  ],
+  "movement": true,
+  "projectile": true,
+  "surfaces": [
+   "grass",
+   "dirt",
+   "path",
+   "rock"
+  ],
+  "metresWide": 4.6,
+  "orientation": "painted SE",
+  "layer": "foot-sorted"
+ },
+ "rim-schist": {
+  "type": "cliff",
+  "width": 85,
+  "height": 37.477,
+  "rx": 25.526,
+  "ry": 17.549,
+  "anchor": [
+   0.5,
+   0.85
+  ],
+  "movement": true,
+  "projectile": true,
+  "surfaces": [
+   "grass",
+   "dirt",
+   "path",
+   "rock"
+  ],
+  "metresWide": 2.12,
+  "orientation": "painted SE",
+  "layer": "foot-sorted",
+  "art": "schist",
+  "minDrop": 2,
+  "rimDistance": 48
+ }
+}

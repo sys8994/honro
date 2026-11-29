@@ -11,13 +11,15 @@ out=args.out.resolve()
 if any(p in (root,root/'topview',root/'web') for p in [out]) or (out.exists() and any(out.iterdir())):
     raise SystemExit('Choose a new empty output directory')
 out.mkdir(parents=True,exist_ok=True)
+subprocess.run([__import__('sys').executable,str(root/'topview/authoring/bake_contract.py')],check=True)
 manifest=json.loads((root/'web/manifest.json').read_text())
 runtime=json.loads((root/'topview/generated/native.json').read_text())
 project=runtime['project']
 files={r['path'] for r in manifest['files']}
 pending=set(runtime['modules']+runtime['styles']+[project,'index.html','HONRO.html','topview/index.html','topview/motions.html','topview/style.css','topview/generated/native.json','topview/data/yeonmok.json'])
+pending.add('topview/assets/source/act1/valley-depth.webp')
 for folder in ['data','src','assets/terrain']:
-    pending.update(str(p.relative_to(root)) for p in (root/'topview'/folder).rglob('*') if p.is_file())
+    pending.update(str(p.relative_to(root)) for p in (root/'topview'/folder).rglob('*') if p.is_file() and p.name!='editor.webp')
 # Share the game's stage-to-texture mapping, including later waves and speakers.
 textures=subprocess.check_output(['node',Path(__file__).with_name('list-field-textures.mjs')],text=True)
 pending.update('topview/assets/'+path for path in textures.splitlines())
@@ -54,4 +56,4 @@ while pending:
     for ref in relative.findall(contents):
         local=(src.parent/unquote(urlsplit(ref).path)).resolve()
         if local.is_file() and local.is_relative_to(root):pending.add(str(local.relative_to(root)))
-print(f'{len(copied)} files, {sum(p.stat().st_size for p in out.rglob("*") if p.is_file())/1048576:.1f} MiB')
+print(f'{len(copied)} files, {sum(p.stat().st_size for p in out.rglob("*") if p.is_file() and p.name!='editor.webp')/1048576:.1f} MiB')

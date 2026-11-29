@@ -1,4 +1,4 @@
-import {drawWaterfall} from './fall-flow.mjs';
+import {drawTierFall} from './fall-flow.mjs';
 import {followField} from './field-camera.mjs';
 import {center} from './terrain.mjs';
 import {fieldLandscape} from './landscape.mjs';
@@ -11,6 +11,17 @@ export function groundScene(Base, space, images, projection, field) {
   const {map,cell}=space;
   const props=map.objects.map(o=>({...o,x:o.x*cell,y:o.y*cell}));
   const scenery=props.map(o=>{const at=projection.forward(o.x,o.y);return {o,at,parts:sceneryParts(o,at,images).filter(p=>!o.deck||p.part!=='base')};});
+  const rails=(map.decks||[]).filter(d=>d.dimetric).flatMap(d=>{
+    const [x,y]=d.start,[z,w]=d.end,L=Math.hypot(z-x,w-y),tx=(z-x)/L;
+    const sign=Math.sign(tx)||1,ox=d.offset[0]*(1-4/d.width)*sign,oy=d.offset[1]*(1-4/d.width)*sign,spans=Math.ceil(L/68);
+    return Array.from({length:spans},(_,i)=>{
+      const a=i/spans,b=(i+1)/spans,ax=x+ox+(z-x)*a,ay=y+oy+(w-y)*a,bx=x+ox+(z-x)*b,by=y+oy+(w-y)*b;
+      return {depth:(ay+by)/2,draw:c=>{
+        c.beginPath();c.moveTo(ax,ay+2);c.lineTo(ax,ay-11);c.strokeStyle='#544637';c.lineWidth=3;c.stroke();
+        c.beginPath();c.moveTo(ax,ay-10);c.lineTo(bx,by-10);c.strokeStyle='#88775c';c.lineWidth=2.2;c.stroke();
+      }};
+    });
+  });
   const breeze=fieldBreeze(map), worldScale=projection.forward(1,1);
   return class TopviewScene extends Base {
     constructor(canvas){super(canvas);this.landscape=fieldLandscape(canvas,map,field);this.zoomLevel=defaultZoom;this.departures=new Map();this.actorArt=fieldActors(images,projection,!!map.meta.stage);this.reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');}
@@ -84,6 +95,7 @@ export function groundScene(Base, space, images, projection, field) {
       const label=(p,text,color)=>{c.font='600 10px sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#17221eef';c.strokeText(text,p.x,p.y);c.fillStyle=color;c.fillText(text,p.x,p.y);};
       const line=(pts,color,width=1.5,dash=[])=>{if(!pts.length)return;c.beginPath();c.setLineDash(dash);pts.forEach((v,i)=>{const a=paintPoint(v);if(i)c.lineTo(a.x,a.y);else c.moveTo(a.x,a.y);});c.strokeStyle=color;c.lineWidth=width;c.stroke();c.setLineDash([]);};
       const drawables=[],visibleParts=[],actors=[];
+      for(const rail of rails)if(rail.depth>=view.y&&rail.depth<=view.bottom+12)drawables.push({depth:rail.depth,draw:()=>rail.draw(c)});
       for(const {o,at,parts} of scenery){
         if(Math.abs(at.x-this.cx)>w/(2*k)+o.width||Math.abs(at.y-this.cy)>h/(2*k)+o.height)continue;
         for(const part of parts){visibleParts.push(part);drawables.push({depth:part.depth,draw(){drawScenery(c,part,time);}});}
@@ -115,15 +127,18 @@ export function groundScene(Base, space, images, projection, field) {
           const a=paintPoint(space.point('exit'));ring(a,22,'#d2c090','#998b4724');
           label({x:a.x,y:a.y-12},({2:'나루로 가는 길',6:'북문 쉼터',10:'동쪽 외문'})[b.honroStage],'#dfc996');
         }
-        if(b.honroStage===5&&b.tvWaterCourses?.center){
-          const at=paintPoint(b.tvWaterCourses.center),open=b.honroState.waterfallSight?1:0;
+        for(const fall of map.relief?.falls||[]){
+          const open=fall.opening&&b.honroState[fall.opening]?1:0;
           this.fallOpening??=open;
           this.fallOpening=this.reducedMotion.matches?open:this.fallOpening+Math.sign(open-this.fallOpening)*Math.min(Math.abs(open-this.fallOpening),Math.max(0,dt)*3);
-          if(at.x+238>view.x&&at.x-238<view.right&&at.y+275>view.y&&at.y-425<view.bottom){
-            drawWaterfall(c,at,images,time,this.fallOpening);
-            drawables.push({depth:at.y+29,draw:()=>drawWaterfall(c,at,images,time,this.fallOpening,true)});
+          const [[x,y],[z,w]]=fall.lip;
+          if(z+50>=view.x&&x-50<=view.right&&Math.max(y,w)+fall.height+50>=view.y&&Math.min(y,w)-30<=view.bottom){
+            const opening=fall.opening?this.fallOpening:0;
+            if(fall.socket==='grotto')drawTierFall(c,images,fall,time,opening,true);
+            drawables.push({depth:(y+w)/2+fall.height*.65,draw:()=>drawTierFall(c,images,fall,time,opening)});
           }
         }
+
       }
       const wind=!map.meta.stage&&space.point('crosswind');
       for(let i=0;wind&&i<5;i++){const a={x:wind.x+(i-2)*.54*cell,y:wind.y+(i%2)*50};

@@ -24,7 +24,7 @@ export function spatialEngine(C,space,projection) {
         if(foe.honroObjectiveTarget)continue;
         foe.awake=foe.aggroUntil>=this.b.round||allies.some(hero=>{
           const z=center(hero),d=Math.hypot(a.x-z.x,a.y-z.y);
-          return d<180||d<900&&!space.nearest(a,z,2,true);
+          return d<180||d<900&&!space.nearest(a,z,2,true,[],true);
         });
       }
     }
@@ -38,11 +38,11 @@ export function spatialEngine(C,space,projection) {
     damageSweep(u,a,z,r){return sweptTorso(a,z,this.damageAim(u),r);}
     origin(u,angle,body=false){const c=body?center(u):this.damageAim(u),a=angle*Math.PI/180,reach=body?4:Math.min(u.r+4,32);return {x:c.x+Math.cos(a)*reach,y:c.y-Math.sin(a)*reach};}
     projectileOrigin(u,s,angle){
-      const a=this.damageAim(u),z=this.origin(u,angle),h=s.phase==='terrain'||s.phase==='all'?null:space.nearest(a,z,3,true);
+      const a=this.damageAim(u),z=this.origin(u,angle),h=s.phase==='terrain'||s.phase==='all'?null:space.nearest(a,z,3,true,[],true);
       return h?{x:h.x+h.n.x*.05,y:h.y+h.n.y*.05}:z;
     }
     collision(a,z,r,owner,hit=[],units=true,skip=[],terrain=true,projectile=false,attack){
-      let h=terrain?space.nearest(a,z,r,projectile,skip):null;
+      let h=terrain?space.nearest(a,z,r,projectile,skip,projectile):null;
       if(units) for(const u of this.b.units){
         if(u.dead||u.id===owner||hit.includes(u.id)||!this.attackAllows(u,owner,attack))continue;
         const q=this.damageSweep(u,a,z,r);
@@ -130,7 +130,7 @@ export function spatialEngine(C,space,projection) {
       const available=(u.loadout||[]).map(id=>C.SKILLS[id]).filter(s=>s&&!s.passive&&this.manaCost(s,u)<=u.focus);
       if(!available.length){u.intent='기력 회복';this.finishAction();return;}
       const skill=available[(b.round+u.id.length)%available.length],melee=skill.mode.startsWith('beast');
-      const blocked=space.nearest(a,z,3,true);
+      const blocked=space.nearest(a,z,3,true,[],true);
       if((d>(melee?u.r+t.r+20:820)||blocked)&&u.moveLeft>3){
         if(!this.travelToward(u,z,1/120)){u.intent='사선 찾기';this.finishAction();}
         return;

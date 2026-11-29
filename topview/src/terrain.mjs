@@ -10,19 +10,21 @@ export function terrainSpace(map) {
     return records.get(id);
   }
   const shore=makeShore(map.blockedWater,map);
+  const shotMask=map.blockedShots?.length?makeShore(map.blockedShots,map):null;
   const foundations=map.objects.flatMap(obj=>(obj.foundations||(obj.foundation?[obj.foundation]:[])).map(ring=>({body:makeShore([[ring]],map),obj})));
   const props=map.objects.filter(o=>!o.foundations&&!o.foundation&&(o.blocksMovement||o.blocksProjectile)).map(o=>({
     ...o,x:o.x*cell,y:o.y*cell,r:o.radius*cell,terrain:solid(o.id)
   }));
   const walls=[{x:-cell,y:-cell,w:cell,h:height+2*cell},{x:width,y:-cell,w:cell,h:height+2*cell},{x:0,y:-cell,w:width,h:cell},{x:0,y:height,w:width,h:cell}];
   const mapEdge=solid('map-edge'),bank=solid('bank');
-  function nearest(a,z,r,flight=false,skip=[]){
+  function nearest(a,z,r,flight=false,skip=[],shot=false){
     let hit=null;
     function add(h,t){if(h&&!skip.includes(t.id)&&(!hit||h.t<hit.t))hit={...h,terrain:t};}
     const left=Math.min(a.x,z.x)-r,right=Math.max(a.x,z.x)+r,top=Math.min(a.y,z.y)-r,bottom=Math.max(a.y,z.y)+r;
     if(left<=0||right>=width||top<=0||bottom>=height)
       for(const wall of walls)add(sweepBox(a,z,wall,r),mapEdge);
     if(!flight)add(shore.first(a,z,r),bank);
+    if(shot&&shotMask)add(shotMask.first(a,z,r),solid('projectile-barrier'));
     for(const f of foundations)if(flight?f.obj.blocksProjectile:f.obj.blocksMovement)add(f.body.first(a,z,r),solid(f.obj.id));
     for(const o of props){
       if(o.x+o.r<left||o.x-o.r>right||o.y+o.r<top||o.y-o.r>bottom)continue;

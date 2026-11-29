@@ -58,6 +58,9 @@ export function buildGround(map,sourceFor,density){
     const layer=canvas(w*density,h*density),g=paint(layer);g.filter='blur('+6*density+'px)';g.drawImage(raw,0,0,w,h);g.filter='none';g.globalCompositeOperation='source-in';g.fillStyle=materials[id];g.fillRect(0,0,w,h);
     c.globalAlpha=id==='dirt'?.23:.55;c.drawImage(layer,0,0,w,h);c.globalAlpha=1;raw.width=layer.width=0;
   }
+  for(const [id,groups] of Object.entries(map.surfaceRegions||{})){
+    c.save();c.fillStyle=materials[id];c.globalAlpha=id==='rock'?.71:.59;c.fill(riverPath(groups),'evenodd');c.restore();
+  }
   c.lineCap='round';c.lineJoin='round';
   for(const trail of map.trails){
     const p=line(trail.points),width=trail.width;

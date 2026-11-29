@@ -80,7 +80,11 @@ export function riverLocations(b,space){
   // The ground projection scales x and y differently. The two axes below
   // project to down-right (crest) and down-left (outflow) at 45 degrees each.
   const aspect=space.map.tileWidth/space.map.tileHeight;
-  const axis=(along,down)=>({x:(along-down)*Math.SQRT1_2,y:(along+down)*Math.SQRT1_2*aspect});
+  const host=space.map.relief?.falls.find(f=>f.opening==='waterfallSight');
+  const direction=host?Math.atan2(host.lip[1][1]-host.lip[0][1],host.lip[1][0]-host.lip[0][0]):Math.PI/4;
+  const alongScale=host?(host.lip[1][0]-host.lip[0][0])/252:1;
+  const axis=(along,down)=>({x:Math.cos(direction)*along*alongScale-Math.sin(direction)*down,
+    y:(Math.sin(direction)*along*alongScale+Math.cos(direction)*down)*aspect});
   const path=pairs=>pairs.map(([u,v])=>{const p=axis(u,v);return {x:center.x+p.x,y:center.y+p.y};});
   b.tvWaterCourses={
     center,closed:path([[-520,-185],[515,-185],[545,202],[404,290],[113,316],[-273,303],[-541,237]]),

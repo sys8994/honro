@@ -1,0 +1,2035 @@
+{
+ "compressionlevel": -1,
+ "height": 22,
+ "infinite": false,
+ "layers": [
+  {
+   "id": 1,
+   "image": "../../assets/terrain/terrain-lab/editor.webp",
+   "imageheight": 968,
+   "imagewidth": 1920,
+   "locked": true,
+   "name": "Baked terrain",
+   "opacity": 1,
+   "type": "imagelayer",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "color": "#94bbbb",
+   "draworder": "topdown",
+   "id": 2,
+   "name": "Zone",
+   "objects": [
+    {
+     "height": 0,
+     "id": 1,
+     "name": "corridor",
+     "polygon": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 0,
+       "y": 406.56
+      },
+      {
+       "x": -1920,
+       "y": 406.56
+      },
+      {
+       "x": -1920,
+       "y": 0
+      }
+     ],
+     "properties": [
+      {
+       "name": "story",
+       "type": "string",
+       "value": "호송 행렬과 수신자의 하안 접근로"
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1920,
+     "y": 561.44
+    },
+    {
+     "height": 0,
+     "id": 2,
+     "name": "upland",
+     "polygon": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 0,
+       "y": 968
+      },
+      {
+       "x": -1920,
+       "y": 968
+      },
+      {
+       "x": -1920,
+       "y": 0
+      }
+     ],
+     "properties": [
+      {
+       "name": "story",
+       "type": "string",
+       "value": "강 건너 호위를 지원하는 사격대"
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1920,
+     "y": 0
+    }
+   ],
+   "opacity": 0.75,
+   "type": "objectgroup",
+   "visible": false,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "color": "#c2986a",
+   "draworder": "topdown",
+   "id": 3,
+   "name": "Elevation",
+   "objects": [
+    {
+     "height": 0,
+     "id": 3,
+     "name": "watch terrace",
+     "polygon": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 690,
+       "y": 0
+      },
+      {
+       "x": 690,
+       "y": 185
+      },
+      {
+       "x": 617,
+       "y": 204
+      },
+      {
+       "x": 559,
+       "y": 230
+      },
+      {
+       "x": 548,
+       "y": 263
+      },
+      {
+       "x": 502,
+       "y": 276
+      },
+      {
+       "x": 472,
+       "y": 300
+      },
+      {
+       "x": 449,
+       "y": 325
+      },
+      {
+       "x": 405,
+       "y": 340
+      },
+      {
+       "x": 337,
+       "y": 340
+      },
+      {
+       "x": 296,
+       "y": 335
+      },
+      {
+       "x": 263,
+       "y": 310
+      },
+      {
+       "x": 201,
+       "y": 291
+      },
+      {
+       "x": 136,
+       "y": 300
+      },
+      {
+       "x": 61,
+       "y": 289
+      },
+      {
+       "x": 0,
+       "y": 301
+      }
+     ],
+     "properties": [
+      {
+       "name": "level",
+       "type": "int",
+       "value": 1
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "height": 0,
+     "id": 4,
+     "name": "upper terrace",
+     "polygon": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 300,
+       "y": 0
+      },
+      {
+       "x": 300,
+       "y": 130
+      },
+      {
+       "x": 160,
+       "y": 130
+      },
+      {
+       "x": 160,
+       "y": 168
+      },
+      {
+       "x": 0,
+       "y": 168
+      }
+     ],
+     "properties": [
+      {
+       "name": "level",
+       "type": "int",
+       "value": 2
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 0,
+     "y": 0
+    },
+    {
+     "height": 0,
+     "id": 5,
+     "name": "falls plateau",
+     "polygon": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 940,
+       "y": 0
+      },
+      {
+       "x": 940,
+       "y": 430
+      },
+      {
+       "x": 590,
+       "y": 430
+      },
+      {
+       "x": 240,
+       "y": 255
+      },
+      {
+       "x": 0,
+       "y": 135
+      }
+     ],
+     "properties": [
+      {
+       "name": "level",
+       "type": "int",
+       "value": 4
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 980,
+     "y": 0
+    },
+    {
+     "height": 0,
+     "id": 6,
+     "name": "gorge",
+     "polygon": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 245,
+       "y": 53
+      },
+      {
+       "x": 380,
+       "y": 155
+      },
+      {
+       "x": 290,
+       "y": 308
+      },
+      {
+       "x": 0,
+       "y": 308
+      }
+     ],
+     "properties": [
+      {
+       "name": "level",
+       "type": "int",
+       "value": -1
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 0,
+     "y": 660
+    }
+   ],
+   "opacity": 0.75,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "color": "#f3ccb2",
+   "draworder": "topdown",
+   "id": 4,
+   "name": "Connector",
+   "objects": [
+    {
+     "height": 0,
+     "id": 7,
+     "name": "watch stair",
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 0,
+       "y": -110
+      }
+     ],
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "stairs"
+      },
+      {
+       "name": "width",
+       "type": "int",
+       "value": 57
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 370,
+     "y": 420
+    },
+    {
+     "height": 0,
+     "id": 8,
+     "name": "upper ramp",
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 0,
+       "y": -131
+      }
+     ],
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "ramp"
+      },
+      {
+       "name": "width",
+       "type": "int",
+       "value": 48
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 225,
+     "y": 230
+    },
+    {
+     "height": 0,
+     "id": 12,
+     "name": "crossing",
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 260,
+       "y": 157
+      }
+     ],
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "bridge"
+      },
+      {
+       "name": "width",
+       "type": "int",
+       "value": 58
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 600,
+     "y": 448
+    }
+   ],
+   "opacity": 0.75,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "color": "#668cab",
+   "draworder": "topdown",
+   "id": 5,
+   "name": "Material",
+   "objects": [
+    {
+     "height": 0,
+     "id": 9,
+     "name": "mill stream",
+     "polygon": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": -41.8019521645183,
+       "y": -20.6106847477834
+      },
+      {
+       "x": -65.8019521645183,
+       "y": -7.61068474778335
+      },
+      {
+       "x": -62.0501394180483,
+       "y": 19.6941746848588
+      },
+      {
+       "x": -117.801952164518,
+       "y": 37.3893152522166
+      },
+      {
+       "x": -444.801952164518,
+       "y": 42.3893152522166
+      },
+      {
+       "x": -840.801952164518,
+       "y": 35.3893152522166
+      },
+      {
+       "x": -1327.80195216452,
+       "y": 28.3893152522166
+      },
+      {
+       "x": -1327.80195216452,
+       "y": 126.389315252217
+      },
+      {
+       "x": -907.801952164518,
+       "y": 108.389315252217
+      },
+      {
+       "x": -547.801952164518,
+       "y": 139.389315252217
+      },
+      {
+       "x": -157.801952164518,
+       "y": 156.389315252217
+      },
+      {
+       "x": 132.198047835482,
+       "y": 158.389315252217
+      },
+      {
+       "x": 302.198047835482,
+       "y": 194.389315252217
+      },
+      {
+       "x": 592.198047835482,
+       "y": 205.389315252217
+      },
+      {
+       "x": 592.198047835482,
+       "y": 63.3893152522166
+      },
+      {
+       "x": 382.198047835482,
+       "y": 1.38931525221665
+      },
+      {
+       "x": 280.03588567332,
+       "y": -12.6106847477834
+      },
+      {
+       "x": 242.198047835482,
+       "y": -12.6106847477834
+      },
+      {
+       "x": 227.912333549767,
+       "y": -19.7535418906405
+      },
+      {
+       "x": 112.198047835482,
+       "y": -35.6106847477834
+      }
+     ],
+     "properties": [
+      {
+       "name": "level",
+       "type": "int",
+       "value": 0
+      },
+      {
+       "name": "surface",
+       "type": "string",
+       "value": "water"
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1327.80195216452,
+     "y": 442.610684747783
+    },
+    {
+     "height": 0,
+     "id": 10,
+     "name": "headrace",
+     "polygon": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 150,
+       "y": 0
+      },
+      {
+       "x": 100,
+       "y": 237
+      },
+      {
+       "x": 90,
+       "y": 355
+      },
+      {
+       "x": -50,
+       "y": 285
+      },
+      {
+       "x": 6,
+       "y": 190
+      }
+     ],
+     "properties": [
+      {
+       "name": "level",
+       "type": "int",
+       "value": 4
+      },
+      {
+       "name": "surface",
+       "type": "string",
+       "value": "water"
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1330,
+     "y": 0
+    },
+    {
+     "height": 0,
+     "id": 13,
+     "name": "scree",
+     "polygon": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 188,
+       "y": 13
+      },
+      {
+       "x": 330,
+       "y": 119
+      },
+      {
+       "x": 366,
+       "y": 167
+      },
+      {
+       "x": 160,
+       "y": 146
+      },
+      {
+       "x": 0,
+       "y": 110
+      }
+     ],
+     "properties": [
+      {
+       "name": "surface",
+       "type": "string",
+       "value": "rock"
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 0,
+     "y": 40
+    }
+   ],
+   "opacity": 0.75,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "color": "#cdbd81",
+   "draworder": "topdown",
+   "id": 6,
+   "name": "Waterfall",
+   "objects": [
+    {
+     "height": 0,
+     "id": 11,
+     "name": "three ledges",
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 140,
+       "y": 70
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1280,
+     "y": 285
+    }
+   ],
+   "opacity": 0.75,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "color": "#647c51",
+   "draworder": "topdown",
+   "id": 7,
+   "name": "Doodad",
+   "objects": [
+    {
+     "height": 0,
+     "id": 14,
+     "name": "rim-schist0",
+     "point": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "rim-schist"
+      },
+      {
+       "name": "scale",
+       "type": "int",
+       "value": 1
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "upland"
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1220,
+     "y": 223
+    },
+    {
+     "height": 0,
+     "id": 15,
+     "name": "lookout1",
+     "point": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "lookout"
+      },
+      {
+       "name": "scale",
+       "type": "int",
+       "value": 1
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "upland"
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 456,
+     "y": 205
+    },
+    {
+     "height": 0,
+     "id": 16,
+     "name": "rock_large2",
+     "point": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "rock_large"
+      },
+      {
+       "name": "scale",
+       "type": "int",
+       "value": 1
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "upland"
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 480,
+     "y": 433
+    },
+    {
+     "height": 0,
+     "id": 17,
+     "name": "shrub3",
+     "point": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "shrub"
+      },
+      {
+       "name": "scale",
+       "type": "int",
+       "value": 1
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "upland"
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 546,
+     "y": 436
+    },
+    {
+     "height": 0,
+     "id": 18,
+     "name": "stone_lantern4",
+     "point": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "stone_lantern"
+      },
+      {
+       "name": "scale",
+       "type": "int",
+       "value": 1
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "corridor"
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 888,
+     "y": 616
+    },
+    {
+     "height": 0,
+     "id": 19,
+     "name": "guardtree5",
+     "point": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "guardtree"
+      },
+      {
+       "name": "scale",
+       "type": "int",
+       "value": 1
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "corridor"
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1485,
+     "y": 803
+    },
+    {
+     "height": 0,
+     "id": 20,
+     "name": "pine_a6",
+     "point": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "pine_a"
+      },
+      {
+       "name": "scale",
+       "type": "int",
+       "value": 1
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "upland"
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 209,
+     "y": 436
+    },
+    {
+     "height": 0,
+     "id": 21,
+     "name": "pine_b7",
+     "point": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "pine_b"
+      },
+      {
+       "name": "scale",
+       "type": "int",
+       "value": 1
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "upland"
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 187,
+     "y": 394
+    },
+    {
+     "height": 0,
+     "id": 22,
+     "name": "cargo8",
+     "point": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "cargo"
+      },
+      {
+       "name": "scale",
+       "type": "int",
+       "value": 1
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "corridor"
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 913,
+     "y": 671
+    },
+    {
+     "height": 0,
+     "id": 23,
+     "name": "funeral_flags9",
+     "point": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "funeral_flags"
+      },
+      {
+       "name": "scale",
+       "type": "int",
+       "value": 1
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "corridor"
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 784,
+     "y": 724
+    }
+   ],
+   "opacity": 0.75,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "color": "#cdbd81",
+   "draworder": "topdown",
+   "id": 8,
+   "name": "Trail",
+   "objects": [
+    {
+     "height": 0,
+     "id": 24,
+     "name": "pass 0",
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 135,
+       "y": 12
+      },
+      {
+       "x": 565,
+       "y": 29
+      },
+      {
+       "x": 875,
+       "y": 33
+      }
+     ],
+     "properties": [
+      {
+       "name": "width",
+       "type": "int",
+       "value": 34
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 755,
+     "y": 700
+    },
+    {
+     "height": 0,
+     "id": 25,
+     "name": "pass 1",
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 0,
+       "y": 110
+      },
+      {
+       "x": 230,
+       "y": 138
+      }
+     ],
+     "properties": [
+      {
+       "name": "width",
+       "type": "int",
+       "value": 34
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 370,
+     "y": 310
+    },
+    {
+     "height": 0,
+     "id": 26,
+     "name": "pass 2",
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 30,
+       "y": 107
+      }
+     ],
+     "properties": [
+      {
+       "name": "width",
+       "type": "int",
+       "value": 34
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 860,
+     "y": 605
+    }
+   ],
+   "opacity": 0.75,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "color": "#cdbd81",
+   "draworder": "topdown",
+   "id": 9,
+   "name": "Anchor",
+   "objects": [
+    {
+     "height": 0,
+     "id": 27,
+     "name": "start",
+     "point": true,
+     "properties": [
+      {
+       "name": "actors",
+       "type": "string",
+       "value": "p-archer"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "upland"
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 375,
+     "y": 435
+    },
+    {
+     "height": 0,
+     "id": 28,
+     "name": "archerPerch",
+     "point": true,
+     "properties": [
+      {
+       "name": "actors",
+       "type": "string",
+       "value": ""
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "upland"
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 399,
+     "y": 432
+    },
+    {
+     "height": 0,
+     "id": 29,
+     "name": "procession",
+     "point": true,
+     "properties": [
+      {
+       "name": "actors",
+       "type": "string",
+       "value": "objective"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "corridor"
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 755,
+     "y": 700
+    },
+    {
+     "height": 0,
+     "id": 30,
+     "name": "leadBearer",
+     "point": true,
+     "properties": [
+      {
+       "name": "actors",
+       "type": "string",
+       "value": "ally-bokman"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "corridor"
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 817,
+     "y": 694
+    },
+    {
+     "height": 0,
+     "id": 31,
+     "name": "rearBearer",
+     "point": true,
+     "properties": [
+      {
+       "name": "actors",
+       "type": "string",
+       "value": "ally-baeksan"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "corridor"
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 715,
+     "y": 694
+    },
+    {
+     "height": 0,
+     "id": 32,
+     "name": "priest",
+     "point": true,
+     "properties": [
+      {
+       "name": "actors",
+       "type": "string",
+       "value": "npc-damheo"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "corridor"
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 840,
+     "y": 720
+    },
+    {
+     "height": 0,
+     "id": 33,
+     "name": "family",
+     "point": true,
+     "properties": [
+      {
+       "name": "actors",
+       "type": "string",
+       "value": "npc-yeonsil"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "corridor"
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 760,
+     "y": 757
+    },
+    {
+     "height": 0,
+     "id": 34,
+     "name": "leftBasin",
+     "point": true,
+     "properties": [
+      {
+       "name": "actors",
+       "type": "string",
+       "value": ""
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "corridor"
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 890,
+     "y": 712
+    },
+    {
+     "height": 0,
+     "id": 35,
+     "name": "rightBasin",
+     "point": true,
+     "properties": [
+      {
+       "name": "actors",
+       "type": "string",
+       "value": ""
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "corridor"
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1320,
+     "y": 729
+    },
+    {
+     "height": 0,
+     "id": 36,
+     "name": "rightShelf",
+     "point": true,
+     "properties": [
+      {
+       "name": "actors",
+       "type": "string",
+       "value": ""
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "upland"
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 910,
+     "y": 420
+    },
+    {
+     "height": 0,
+     "id": 37,
+     "name": "exit",
+     "point": true,
+     "properties": [
+      {
+       "name": "actors",
+       "type": "string",
+       "value": ""
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "corridor"
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1630,
+     "y": 733
+    },
+    {
+     "height": 0,
+     "id": 38,
+     "name": "safeDescentUpper",
+     "point": true,
+     "properties": [
+      {
+       "name": "actors",
+       "type": "string",
+       "value": ""
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "upland"
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 600,
+     "y": 448
+    },
+    {
+     "height": 0,
+     "id": 39,
+     "name": "safeDescentLower",
+     "point": true,
+     "properties": [
+      {
+       "name": "actors",
+       "type": "string",
+       "value": ""
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "corridor"
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 860,
+     "y": 605
+    },
+    {
+     "height": 0,
+     "id": 40,
+     "name": "firstWing",
+     "point": true,
+     "properties": [
+      {
+       "name": "actors",
+       "type": "string",
+       "value": "foe-1"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "air"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "upland"
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 560,
+     "y": 555
+    },
+    {
+     "height": 0,
+     "id": 41,
+     "name": "eastWing",
+     "point": true,
+     "properties": [
+      {
+       "name": "actors",
+       "type": "string",
+       "value": "foe-4"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "air"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "upland"
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 1320,
+     "y": 520
+    }
+   ],
+   "opacity": 0.75,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "color": "#cdbd81",
+   "draworder": "topdown",
+   "id": 10,
+   "name": "Escort",
+   "objects": [
+    {
+     "height": 0,
+     "id": 42,
+     "name": "상여 호위로",
+     "polyline": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 135,
+       "y": 12
+      },
+      {
+       "x": 565,
+       "y": 29
+      },
+      {
+       "x": 875,
+       "y": 33
+      }
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 0,
+     "x": 755,
+     "y": 700
+    }
+   ],
+   "opacity": 0.75,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": 11,
+   "type": "objectgroup",
+   "name": "Actor",
+   "visible": true,
+   "opacity": 0.85,
+   "x": 0,
+   "y": 0,
+   "objects": [
+    {
+     "id": 43,
+     "name": "foe-0",
+     "point": true,
+     "x": 876.066,
+     "y": 660.842,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "radius",
+       "value": 32,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      },
+      {
+       "name": "role",
+       "value": "hound",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "id": 44,
+     "name": "foe-2",
+     "point": true,
+     "x": 1345.614,
+     "y": 727.003,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "radius",
+       "value": 41,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      },
+      {
+       "name": "role",
+       "value": "boar",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "id": 45,
+     "name": "foe-3",
+     "point": true,
+     "x": 864.44,
+     "y": 682.916,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "radius",
+       "value": 32,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      },
+      {
+       "name": "role",
+       "value": "hound",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "id": 46,
+     "name": "foe-5",
+     "point": true,
+     "x": 1479.881,
+     "y": 742.191,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "radius",
+       "value": 32,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      },
+      {
+       "name": "role",
+       "value": "hound",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "id": 47,
+     "name": "foe-0-cluster",
+     "point": true,
+     "x": 850.415,
+     "y": 705.395,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "radius",
+       "value": 36,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      },
+      {
+       "name": "role",
+       "value": "boar",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "id": 48,
+     "name": "foe-1-cluster",
+     "point": true,
+     "x": 809.501,
+     "y": 352.975,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "value": "air",
+       "type": "string"
+      },
+      {
+       "name": "radius",
+       "value": 33,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      },
+      {
+       "name": "role",
+       "value": "crow",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "id": 49,
+     "name": "foe-2-cluster",
+     "point": true,
+     "x": 1293.837,
+     "y": 730.108,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "radius",
+       "value": 41,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      },
+      {
+       "name": "role",
+       "value": "boar",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "id": 50,
+     "name": "foe-3-cluster",
+     "point": true,
+     "x": 1023.813,
+     "y": 704.096,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "radius",
+       "value": 32,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      },
+      {
+       "name": "role",
+       "value": "ghost",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "id": 51,
+     "name": "foe-4-cluster",
+     "point": true,
+     "x": 837.801,
+     "y": 444.524,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "value": "air",
+       "type": "string"
+      },
+      {
+       "name": "radius",
+       "value": 28,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "upland",
+       "type": "string"
+      },
+      {
+       "name": "role",
+       "value": "bat",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "id": 52,
+     "name": "foe-5-cluster",
+     "point": true,
+     "x": 1409.72,
+     "y": 719.696,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "radius",
+       "value": 39,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      },
+      {
+       "name": "role",
+       "value": "stag",
+       "type": "string"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "type": "objectgroup",
+   "name": "Spawn",
+   "visible": true,
+   "opacity": 0.85,
+   "x": 0,
+   "y": 0,
+   "objects": [
+    {
+     "id": 53,
+     "name": "road-pressure",
+     "point": true,
+     "x": 941.946,
+     "y": 711.533,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "use",
+       "value": "ground",
+       "type": "string"
+      },
+      {
+       "name": "radius",
+       "value": 32,
+       "type": "float"
+      },
+      {
+       "name": "zone",
+       "value": "corridor",
+       "type": "string"
+      },
+      {
+       "name": "role",
+       "value": "hound",
+       "type": "string"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "nextlayerid": 13,
+ "nextobjectid": 54,
+ "orientation": "orthogonal",
+ "properties": [
+  {
+   "name": "cliffProjectiles",
+   "type": "string",
+   "value": "pass"
+  },
+  {
+   "name": "climate",
+   "type": "string",
+   "value": "river"
+  },
+  {
+   "name": "revision",
+   "type": "int",
+   "value": 6
+  },
+  {
+   "name": "stage",
+   "type": "int",
+   "value": 2
+  },
+  {
+   "name": "title",
+   "type": "string",
+   "value": "산지 제작 시험장"
+  },
+  {
+   "name": "waterProjectiles",
+   "type": "string",
+   "value": "pass"
+  },
+  {
+   "name": "waterStyle",
+   "type": "string",
+   "value": "ford"
+  },
+  {
+   "name": "mapId",
+   "type": "string",
+   "value": "terrain-lab"
+  }
+ ],
+ "renderorder": "right-down",
+ "tiledversion": "1.11.0",
+ "tileheight": 44,
+ "tilesets": [],
+ "tilewidth": 64,
+ "type": "map",
+ "version": "1.10",
+ "width": 30
+}

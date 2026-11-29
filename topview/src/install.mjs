@@ -23,7 +23,7 @@ async function loadField(id){
   if(loaded.has(id))return loaded.get(id);
   if(loading.has(id))return loading.get(id);
   const promise=(async()=>{
-    const folder=id===1?'yeonmok':'act1-'+String(id).padStart(2,'0');
+    const folder=id===2&&product.terrainLab?'terrain-lab':id===1?'yeonmok':'act1-'+String(id).padStart(2,'0');
     const [m,f]=await Promise.all([load('data/'+folder+'.json'),load('assets/terrain/'+folder+'/field.json')]);
     const files=fieldTextures(m,id);
     const images=new Map(await Promise.all([...files].map(async ([key,path])=>[key,await bitmap('assets/'+path,key)])));
@@ -123,10 +123,19 @@ miniPaint.fillStyle='#53604e';miniPaint.fillRect(0,0,viewW,viewH);
 for(const o of map.objects.filter(o=>o.asset.startsWith('pine')||o.id.startsWith('rock_large'))){
   miniPaint.fillStyle=o.id.startsWith('rock_large')?'#888978':'#394d41';miniPaint.beginPath();miniPaint.ellipse(o.x*map.tileWidth,o.y*map.tileHeight,24,13,0,0,Math.PI*2);miniPaint.fill();
 }
+for(const [level,groups] of Object.entries(map.relief?.levels||{})){
+  if(+level===0)continue;
+  miniPaint.fillStyle=+level<0?'#25383d':'rgba(168,158,129,'+Math.min(.50,.12+.07*level)+')';
+  miniPaint.fill(riverPath(groups),'evenodd');
+}
 for(const t of map.trails){
   miniPaint.beginPath();t.points.forEach(([x,y],i)=>i?miniPaint.lineTo(x,y):miniPaint.moveTo(x,y));miniPaint.strokeStyle='#a49776';miniPaint.lineWidth=t.width;miniPaint.lineJoin='round';miniPaint.stroke();
 }
 miniPaint.fillStyle='#37616a';miniPaint.fill(riverPath(map.river),'evenodd');
+for(const path of [...(map.decks||[]).map(d=>[d.start,d.end]),...(map.relief?.connectors||[]).map(j=>j.axis)]){
+  miniPaint.beginPath();miniPaint.moveTo(...path[0]);miniPaint.lineTo(...path[1]);
+  miniPaint.lineWidth=16;miniPaint.strokeStyle='#c0aa87';miniPaint.stroke();
+}
 for(const obj of map.objects.filter(o=>o.deck)){
   const [a,b]=obj.deck.points;miniPaint.beginPath();miniPaint.moveTo(...a);miniPaint.lineTo(...b);miniPaint.lineWidth=obj.deck.width;miniPaint.strokeStyle='#c1ad85';miniPaint.stroke();
 }

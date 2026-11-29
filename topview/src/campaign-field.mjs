@@ -60,8 +60,9 @@ export function projectBattle(b,space){
   }
   const placed=[],groupCount=new Map();
   function seat(u,hidden=false){
-    const key=map.placements[u.id];let p=guardSites.get(u.id)||pointFor(u.id,u.x,u.y);
-    if(key){
+    const authored=map.actorSites?.[u.id],key=map.placements[u.id];let p=guardSites.get(u.id)||pointFor(u.id,u.x,u.y);
+    if(authored)p={x:authored.x*map.cell,y:authored.y*map.cell};
+    else if(key){
       const n=groupCount.get(key)||0;groupCount.set(key,n+1);
       if(n){const offset=[[108,45],[44,117],[-106,65],[-80,-70],[75,-95]][(n-1)%5];p={x:p.x+offset[0],y:p.y+offset[1]};}
     }
@@ -92,12 +93,19 @@ export function projectBattle(b,space){
     const wasX=o.x,wasY=o.y??o.airY??baseline(wasX),p=warp(wasX,wasY);
     Object.assign(o,p);if(Number.isFinite(o.airY))o.airY=p.y;
   }
-  function action(a){if(!a)return;position(a);for(const q of a.actions||[])action(q);for(const q of a.entryOptions||[])position(q);}
+  function action(a,id){
+    if(!a)return;
+    const site=map.spawnSites?.[id];
+    if(site)Object.assign(a,{x:site.x*map.cell,y:site.y*map.cell});
+    else position(a);
+    (a.actions||[]).forEach((q,i)=>action(q,id+'/'+i));
+    for(const q of a.entryOptions||[])position(q);
+  }
   function condition(w){if(!w)return;if(w.progress!=null)w.progress=warp(w.progress,baseline(w.progress)).x;
     if(w.region){const q=w.region;const p=warp(q.x+q.width/2,q.y+q.height/2);Object.assign(q,{x:p.x-q.width/2,y:p.y-q.height/2});}
     for(const q of w.any||[])condition(q);for(const q of w.all||[])condition(q);
   }
-  for(const ev of b.honroEvents){condition(ev.when);action(ev.action);}
+  for(const ev of b.honroEvents){condition(ev.when);action(ev.action,ev.id);}
   const relocateEntry=o=>{
     if(!o||typeof o!=='object')return;
     position(o);

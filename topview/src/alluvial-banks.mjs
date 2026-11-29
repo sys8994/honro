@@ -1,8 +1,9 @@
 // The outer lip, exposed cut face and submerged gravel bar all follow the
 // movement shoreline. Only the narrow wet shelf is painted inside the river.
 export function paintAlluvialBanks(c,map,materials,shore,rand){
-  if(![2,5].includes(map.meta.stage))return;
-  const loops=[],stage=map.meta.stage;
+  const style=map.relief?.waterStyle||({2:'ford',5:'basin'})[map.meta.stage];
+  if(!style)return;
+  const loops=[];
   for(const group of map.river)for(const ring of group){
     const area=ring.reduce((s,[x,y],i)=>{const p=ring[(i+1)%ring.length];return s+x*p[1]-p[0]*y;},0);
     const side=area>0?1:-1;
@@ -10,8 +11,8 @@ export function paintAlluvialBanks(c,map,materials,shore,rand){
       const p=ring[(i+ring.length-1)%ring.length],z=ring[(i+1)%ring.length];
       const dx=z[0]-p[0],dy=z[1]-p[1],l=Math.hypot(dx,dy)||1;
       const nx=-dy/l*side,ny=dx/l*side;
-      const bend=.5+.5*Math.sin(x*.006+y*.011+(stage===2?.4:1.4));
-      const wet=(stage===2?6:4)+bend*bend*(stage===2?42:23);
+      const bend=.5+.5*Math.sin(x*.006+y*.011+(style==='ford'?.4:1.4));
+      const wet=(style==='ford'?6:4)+bend*bend*(style==='ford'?42:23);
       return {x,y,nx,ny,wet,cut:3+(1-bend)*(ny>.2?14:6)};
     });
     loops.push(row);

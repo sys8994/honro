@@ -140,5 +140,6 @@ def build(id,f):
         river=rings(wet),blockedWater=rings(unwalkable),cliffs=[rings(p)[0][0] for p in drops],stairs=stairs,decks=decks)
 if __name__=='__main__':
     for id,f in FIELDS.items():
+        if (ROOT/'editable/terrain'/f'act1-{id:02}.tmj').exists():continue
         m=build(id,f);dest=ROOT/f'data/act1-{id:02}.json';dest.write_text(json.dumps(m,ensure_ascii=False,separators=(',',':'))+'\n')
         print(f"{id}: {len(m['objects'])} props, {len(m['trails'])} routes, {len(m['cliffs'])} cliff groups")

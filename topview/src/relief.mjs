@@ -1,3 +1,4 @@
+import {paintTerraces} from './terraces.mjs';
 import {paintHeadwater} from './headwater.mjs';
 // Baked from the same projected escarpments used by movement. Lower trees are
 // smaller only inside inaccessible ravines, where they depict the far valley floor.
@@ -7,6 +8,7 @@ export function paintRelief(ground,map,images,density){
   const loop=points=>{const p=new Path2D();points.forEach(([x,y],i)=>i?p.lineTo(x,y):p.moveTo(x,y));p.closePath();return p;};
   const stroke=(points,color,width)=>{c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.strokeStyle=color;c.lineWidth=width;c.stroke();};
   c.save();c.setTransform(density,0,0,density,0,0);
+  if(map.relief)paintTerraces(c,map,images);
   for(const [index,ring] of map.cliffs.entries()){
     const edge=loop(ring),xs=ring.map(p=>p[0]),ys=ring.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
     if(map.highPlateaus?.includes(index)){
@@ -71,10 +73,12 @@ export function paintRelief(ground,map,images,density){
   for(const deck of map.decks||[]){
     const [x,y]=deck.start,[z,w]=deck.end,len=Math.hypot(z-x,w-y);
     const tx=(z-x)/len,ty=(w-y)/len,det=tx*tx*.5+ty*ty*2;
-    const nx=stage===2?-2*ty/det:-ty,ny=stage===2?tx*.5/det:tx,half=deck.width/2;
+    const half=deck.width/2;
+    const nx=deck.offset?deck.offset[0]/half:stage===2?-2*ty/det:-ty;
+    const ny=deck.offset?deck.offset[1]/half:stage===2?tx*.5/det:tx;
     const at=(d,l,down=0)=>[x+tx*d+nx*l,y+ty*d+ny*l+down];
     const span=(a,b,far,near,color)=>{const face=loop([a,b,far,near]);c.fillStyle=color;c.fill(face);};
-    if(stage===2){
+    if(deck.dimetric??(stage===2)){
       // Three timber bents carry the long crossing. Their wet feet and small
       // eddies are visible below the near stringer at the actual river surface.
       const near=Math.sign(ny)||1,foot=half*.88;
@@ -132,7 +136,7 @@ export function paintRelief(ground,map,images,density){
       stroke([at(a,-half+1),at(a,half-1)],'#a5997957',.67);
       for(const edge of [-1,1]){const nail=at((a+b)*.5,edge*(half-4));c.fillStyle='#262c27bd';c.fillRect(nail[0],nail[1],1.4,1.1);}
     }
-    for(let d=10;d<len-12;d+=65){const l=-half+2;
+    for(let d=10;d<len-12;d+=65){const l=deck.dimetric?-(Math.sign(tx)||1)*(half-2):-half+2;
       stroke([at(d,l),at(d,l,-12)],'#4b4638',4);
       stroke([at(d,l,-10),at(Math.min(d+65,len-9),l,-10)],'#898064',2);}
   }
@@ -143,7 +147,7 @@ export function paintRelief(ground,map,images,density){
       c.drawImage(rock,x-width*.50,y-height*.82,width,height);
     }
   }
-  if(stage===5){
+  if(!map.relief&&stage===5){
     const pool=loop(map.river[0][0]),foot=map.anchors.waterfallFoot;
     c.save();c.clip(pool);
     const x=foot.x*map.tileWidth,y=foot.y*map.tileHeight;
