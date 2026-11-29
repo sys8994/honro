@@ -66,15 +66,20 @@ with sync_playwright() as pw:
     report['groundOrders']={'start':planted,'rightClick':moved,'shiftLeftAim':aimed}
     # Place the camera on a real unit, then use a real pointer on its painted silhouette.
     def actor(id):
-        return page.evaluate('''async id=>{
-          const a=HonroApp,s=a.scene,e=a.engine,u=id?e.unit(id):e.b.units.find(v=>v.side===1&&!v.dead);
-          s.centerAt(u.x,u.y-u.h*.5);await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);
+        unit_id=page.evaluate('''id=>{
+          const a=HonroApp,e=a.engine,u=id?e.unit(id):e.b.units.find(v=>v.side===1&&!v.dead);
+          a.scene.centerAt(u.x,u.y-u.h*.5);
+          return u.id;
+        }''',id)
+        # The worker can deliver its first visible cell later than the camera frame.
+        return page.wait_for_function('''id=>{
+          const a=HonroApp,s=a.scene,u=a.engine.unit(id);
           const f=s.screenPoint(u.x,u.y-u.h*.5),z=s.zoomLevel;
           for(let h=8;h<65;h+=2)for(let dx=-4;dx<=4;dx+=2){
             const point={x:f.x+dx*z,y:f.y-h*z};if(s.pickScreenUnit(point,0)?.id===u.id)return {...point,id:u.id,name:u.name};
           }
-          throw Error('No visible body for '+u.id);
-        }''', id)
+          return null;
+        }''',arg=unit_id).json_value()
     foe=actor(None)
     page.mouse.move(foe['x'],foe['y'])
     page.wait_for_function('id=>HonroApp.scene.hoverUnitId===id',arg=foe['id'])

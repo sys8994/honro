@@ -87,13 +87,16 @@ jobs:
               raise SystemExit('Pages did not serve the checked-out files')
           print('Matched public bytes for', len(expected), 'files')
           PY
-      - name: Exercise movement, aiming, firing and camera focus on desktop and touch
-        run: |
-          python topview/tests/play_chapter.py --entry-only --base "${PUBLIC_ROOT}" --out _local/public-entry
-          python topview/tests/play_chapter.py --entry-only --mobile --base "${PUBLIC_ROOT}HONRO.html" --out _local/public-entry
-          python topview/tests/check_field_camera.py --base "${PUBLIC_ROOT}" --out _local/public-entry/field-camera
-          python topview/tests/field_controls.py --base "${PUBLIC_ROOT}" --out _local/public-entry/field-controls
-          python topview/tests/check_pointer.py --base "${PUBLIC_ROOT}" --out _local/public-entry/field-edges
+      - name: Exercise desktop movement, aiming and firing
+        run: python topview/tests/play_chapter.py --entry-only --base "${PUBLIC_ROOT}" --out _local/public-entry
+      - name: Exercise touch movement, aiming and firing
+        run: python topview/tests/play_chapter.py --entry-only --mobile --base "${PUBLIC_ROOT}HONRO.html" --out _local/public-entry
+      - name: Check field camera focus
+        run: python topview/tests/check_field_camera.py --base "${PUBLIC_ROOT}" --out _local/public-entry/field-camera
+      - name: Check perspective settings and camera controls
+        run: python topview/tests/field_controls.py --base "${PUBLIC_ROOT}" --out _local/public-entry/field-controls
+      - name: Check pointer picking, field edges and HUD layout
+        run: python topview/tests/check_pointer.py --base "${PUBLIC_ROOT}" --out _local/public-entry/field-edges
       - name: Verify the published 3D chapter starts when worker WebGL2 is unavailable
         run: |
           if test -f topview/assets/characters3d/manifest.json; then
