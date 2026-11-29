@@ -100,4 +100,4 @@ python3 -m http.server 8000 --directory /tmp/honro-yeonmok-release
 3. 아트 바이블의 투영·치수로 만든 원화는 `topview/assets/source/dimetric/`에 둔다. 네 배우의 영점은 256×256의 (128,223)이고, 몸높이 기준은 160 원화 px다. 망루처럼 아래로 사람이 들어가는 자산은 하부와 지붕을 분리한다. 땅과 겹칠 그림자는 새 원화로 다시 굽는다.
 4. 저장소 루트에서 `python topview/tools/pack-dimetric.py party support foes terrain`으로 변경한 그룹을 만든다. `python topview/tools/pack-field-props.py`, `python topview/tools/compile-act1.py`, `python topview/tools/bake-campaign.py 2 5` 순으로 변환한다. 공유 구조물의 실루엣이 달라지면 쓰는 모든 장을 다시 굽는다. 폭포만 손볼 때는 `python topview/tools/pack-fall.py`를 쓸 수 있다.
 5. 닫힌 상태와 열린 상태 각각에서 같은 시각이 아닌 두 프레임과 움직이는 구간을 보관한다. 폐쇄 시 화살이 빗나가는지, 가운데만 열리는지, 발치의 물과 바위가 보행을 막는지 확인한다. 깊이 정렬 후 가려지는 배우는 원래 배치와 빈 곳에서의 방위 비교를 모두 촬영한다.
-6. 매 회 판독된 결함과 다음에 확인할 위험을 적는다. 디버그 접근·같은 발점의 비교 배치·본래 저장 재개·터치 에뮬레이션을 구별한다. [이번 여섯 회 캡처와 재현 명령](ACT1_RIVER_ART_REVIEW.md)
+6. 매 회 판독된 결함과 다음에 확인할 위험을 적는다. 디버그 접근·같은 발점의 비교 배치·본래 저장 재개·터치 에뮬레이션을 구별한다. [이번 일곱 회 캡처와 재현 명령](ACT1_RIVER_ART_REVIEW.md)

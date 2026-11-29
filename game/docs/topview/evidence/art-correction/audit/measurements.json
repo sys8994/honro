@@ -634,9 +634,9 @@
     },
     "closedInterior": {
       "samples": 13122,
-      "meanAbsRGB": 3.31,
-      "fractionOver8": 0.07,
-      "sceneTimeDelta": 0.4167000000000023
+      "meanAbsRGB": 6.02,
+      "fractionOver8": 0.225,
+      "sceneTimeDelta": 0.5666999999999991
     }
   },
   "areaFactor": 3.1471,

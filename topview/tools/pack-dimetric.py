@@ -2,6 +2,7 @@
 import argparse
 from functools import lru_cache
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 import numpy as np
 from PIL import Image
 from scipy import ndimage
@@ -70,6 +71,16 @@ def attach(picture,cell,origin,scale,point=None):
     dest.alpha_composite(picture.resize(size,Image.Resampling.LANCZOS),(round(ox-x*scale),round(oy-y*scale)))
     return dest
 
+def webp(image, target, **options):
+    # A running local chapter must never decode a half-written field atlas.
+    with NamedTemporaryFile(dir=target.parent, suffix='.webp', delete=False) as f:
+        pending=Path(f.name)
+    try:
+        image.save(pending, format='WEBP', **options)
+        pending.replace(target)
+    finally:
+        pending.unlink(missing_ok=True)
+
 def write(name,atlas):
     # Lift the painted midtones under the native time-of-day grade. Highlights,
     # near-black cloth and the contact alpha remain at their authored endpoints.
@@ -77,7 +88,7 @@ def write(name,atlas):
     lut=[min(255,round(v+lift*np.sin(np.pi*v/255))) for v in range(256)]
     r,g,b,a=atlas.split()
     atlas=Image.merge('RGBA',(r.point(lut),g.point(lut),b.point(lut),a))
-    atlas.save(ASSETS/'actors'/(name+'.webp'),quality=91,method=5,exact=True)
+    webp(atlas,ASSETS/'actors'/(name+'.webp'),quality=91,method=5,exact=True)
 
 def party(name):
     cell=(256,256);foot=(128,223);atlas=Image.new('RGBA',(cell[0]*8,cell[1]*8))
@@ -164,18 +175,18 @@ def falling_water():
                 for ch in range(4):
                     out[:,:,ch]+=weight*ndimage.map_coordinates(raw[:,:,ch],(sy,sx),order=1,mode='nearest')
             atlas.paste(Image.fromarray(np.rint(out).astype('uint8')),(width*(k*6+frame%6),height*(frame//6)))
-    atlas.save(ASSETS/'props/fall-braids.webp',quality=87,method=5,exact=True)
+    webp(atlas,ASSETS/'props/fall-braids.webp',quality=87,method=5,exact=True)
 
 def waterfall():
     falling_water()
     props=ASSETS/'props'
     rock=Image.open(SOURCE/'fall-rock.webp');rock.thumbnail((820,1100),Image.Resampling.LANCZOS)
-    rock.save(props/'fall_gate.webp',quality=90,method=5,exact=True)
+    webp(rock,props/'fall_gate.webp',quality=90,method=5,exact=True)
     mist=Image.open(SOURCE/'plunge-foam.webp');mist.thumbnail((470,235),Image.Resampling.LANCZOS)
-    mist.save(props/'plunge-foam.webp',quality=90,method=5,exact=True)
+    webp(mist,props/'plunge-foam.webp',quality=90,method=5,exact=True)
     veil=Image.open(ASSETS/'source/act1/fall-curtain.webp').convert('RGBA')
     veil.thumbnail((800,400),Image.Resampling.LANCZOS)
-    veil.save(props/'fall_veil.webp',quality=88,method=6)
+    webp(veil,props/'fall_veil.webp',quality=88,method=6)
 
 def landscape():
     waterfall()

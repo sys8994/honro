@@ -224,6 +224,38 @@
           }
         },
         {
+          "name": "impact pool bars walking at its toe and on four surrounding sides",
+          "pass": true,
+          "details": {
+            "toe": {
+              "x": 4977,
+              "y": 2152.8
+            },
+            "samples": [
+              {
+                "x": 4977,
+                "y": 2152.8
+              },
+              {
+                "x": 4797,
+                "y": 2152.8
+              },
+              {
+                "x": 5157,
+                "y": 2152.8
+              },
+              {
+                "x": 4977,
+                "y": 1890.9818181818184
+              },
+              {
+                "x": 4977,
+                "y": 2414.618181818182
+              }
+            ]
+          }
+        },
+        {
           "name": "both side curtains still entrain arrows while the middle is dry",
           "pass": true,
           "details": {
@@ -518,6 +550,38 @@
               "y": 1800
             },
             "path": []
+          }
+        },
+        {
+          "name": "impact pool bars walking at its toe and on four surrounding sides",
+          "pass": true,
+          "details": {
+            "toe": {
+              "x": 4977,
+              "y": 2152.8
+            },
+            "samples": [
+              {
+                "x": 4977,
+                "y": 2152.8
+              },
+              {
+                "x": 4797,
+                "y": 2152.8
+              },
+              {
+                "x": 5157,
+                "y": 2152.8
+              },
+              {
+                "x": 4977,
+                "y": 1890.9818181818184
+              },
+              {
+                "x": 4977,
+                "y": 2414.618181818182
+              }
+            ]
           }
         },
         {

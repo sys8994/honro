@@ -20,7 +20,7 @@
       "shots": 0,
       "cast": 18
     },
-    "walked": 96.18,
+    "walked": 104.2,
     "released": 1,
     "resume": {
       "chapter": 2,
@@ -34,8 +34,8 @@
         "p-archer"
       ],
       "objective": "상여 엄호 · 적 11명 / 뒤따르는 기척 있음",
-      "x": 680.2120557876806,
-      "y": 2239.990801403077,
+      "x": 691.8963937699873,
+      "y": 2242.823368186667,
       "move": 1100,
       "shots": 3,
       "cast": 18
@@ -64,7 +64,7 @@
       "shots": 0,
       "cast": 20
     },
-    "walked": 96.18,
+    "walked": 104.2,
     "released": 1,
     "resume": {
       "chapter": 5,

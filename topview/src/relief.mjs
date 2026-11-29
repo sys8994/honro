@@ -75,6 +75,23 @@ export function paintRelief(ground,map,images,density){
     const at=(d,l,down=0)=>[x+tx*d+nx*l,y+ty*d+ny*l+down];
     const span=(a,b,far,near,color)=>{const face=loop([a,b,far,near]);c.fillStyle=color;c.fill(face);};
     if(stage===2){
+      // Three timber bents carry the long crossing. Their wet feet and small
+      // eddies are visible below the near stringer at the actual river surface.
+      const near=Math.sign(ny)||1,foot=half*.88;
+      for(const ratio of [.32,.49,.66]){
+        const d=len*ratio,depth=27+7*Math.sin(ratio*5),q=at(d,near*foot,depth);
+        for(const side of [-1,1]){
+          const l=side*foot;
+          span(at(d-3,l,4),at(d+3,l,4),at(d+3,l,depth),at(d-3,l,depth+1),'#524a38');
+          stroke([at(d-2,l,6),at(d-2,l,depth-6)],'#91816a',1.5);
+          stroke([at(d,l,depth-7),at(d,l,depth+1)],'#303e37',5.2);
+        }
+        stroke([at(d-26,near*foot,7),at(d,near*foot,depth-6),at(d+25,near*foot,7)],'#57503e',4);
+        stroke([at(d-25,near*foot,6),at(d,near*foot,depth-8)],'#887a60',1.25);
+        c.strokeStyle='#a7bbad9c';c.lineWidth=1.3;c.beginPath();
+        c.ellipse(q[0]+1,q[1],5.5,2.6,-.1,.15,Math.PI*1.45);c.stroke();
+        stroke([[q[0]+4,q[1]+1],[q[0]+12,q[1]+2.5],[q[0]+20,q[1]+1.5]],'#91a59b5e',1);
+      }
       // Dressed sill, half-buried header stones and a compacted earth apron
       // continue the deck to the towpath at both banks.
       for(const [d,inward] of [[0,1],[len,-1]]){

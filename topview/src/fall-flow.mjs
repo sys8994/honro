@@ -105,16 +105,19 @@ export function drawWaterfall(c,at,images,time,opening,curtain=false){
     // downstream. Their phases and widths follow the discharge of each arm.
     for(const [x,q,spread,skew] of [[-112,1,67,.18],[-84,.87,63,-.13],[-52,1-opening,78,.14],[-11,1-opening,89,-.09],[24,1-opening,57,.20],[55,1-opening,59,-.16],[93,.95,86,.09],[116,.8,57,-.17]]){
       if(q<.015)continue;
-      const phase=time*(1.6+.3*skew)+x*.41,sw=spread*(1+.07*Math.sin(phase)),h=sw*(.29+skew*.18);
-      c.save();c.translate(x-3,impact(x)+5+1.9*Math.sin(phase+.5));c.transform(1,.48,skew,1,0,0);
-      c.globalAlpha=.83*q;c.drawImage(foam,-sw*.67,-h*.35,sw*1.13,h*1.18);c.restore();
+      const phase=time*(1.6+.3*skew)+x*.41;
+      const sw=spread*(.80+.07*Math.sin(phase)),h=sw*(.38+skew*.24);
+      c.save();c.translate(x-5+2*Math.cos(phase),impact(x)+6+2.5*Math.sin(phase+.5));
+      c.transform(1,.38+skew*.58,skew,1,0,0);
+      c.globalAlpha=(.69+.10*Math.sin(phase-.6))*q;
+      c.drawImage(foam,-sw*.67,-h*.32,sw*1.10,h*1.27);c.restore();
     }
     // Detached foam rafts travel out from the base and fade into the deep pool.
-    for(const [x,width,speed] of [[-96,39,.30],[-38,52,.23],[12,35,.28],[88,46,.26]]){
-      const s=(time*speed+(x+104)*.071)%1,discharge=Math.abs(x)<66?1-opening:1;
+    for(const [x,width,speed] of [[-104,46,.24],[-51,38,.28],[-21,54,.20],[29,37,.25],[82,41,.23],[113,32,.26]]){
+      const s=(time*speed+(x+115)*.071)%1,discharge=Math.abs(x)<66?1-opening:1;
       if(discharge<.02)continue;
-      c.globalAlpha=discharge*(1-s)*.59;
-      c.drawImage(foam,x-23-s*38,impact(x)+9+s*23,width*(1+s*.5),width*(.16+.12*s));
+      c.globalAlpha=discharge*(1-s)*.55;
+      c.drawImage(foam,x-14-s*(36+width*.26),impact(x)+8+s*(22+width*.17),width*(.68+s*.64),width*(.19+.14*s));
     }
   }
   c.restore();
