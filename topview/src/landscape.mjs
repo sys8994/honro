@@ -25,7 +25,7 @@ export function fieldLandscape(canvas,map,field){
     Object.assign(clip.style,{position:'absolute',inset:'0',clipPath:'path(evenodd,"'+contours+'")'});
     Object.assign(distant.style,{position:'absolute',left:(x-margin)*d+'px',top:(y-margin)*d+'px',
       width:(spanX+2*margin)*d+'px',height:(spanY+2*margin)*d+'px',
-      backgroundImage:'url('+new URL('../assets/source/act1/valley-depth.webp',import.meta.url)+')',
+      backgroundImage:'url('+new URL('../assets/terrain/valley-depth.webp',import.meta.url)+')',
       backgroundSize:'cover',backgroundPosition:'center',filter:'saturate(.84) brightness(.77)'});
     clip.append(distant);plane.append(clip);distances.push({distant,midX,midY,margin});
   }

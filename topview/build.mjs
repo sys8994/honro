@@ -38,6 +38,8 @@ async function titleShell(manifest, base) {
 export async function buildTopview() {
   execFileSync(process.env.PYTHON || 'python3',[path.join(here,'authoring/bake_contract.py')],{stdio:'inherit'});
   await fs.mkdir(out, {recursive:true});
+  // Pages serves the terrain library; the editable plates are excluded from deployment.
+  await fs.copyFile(path.join(here,'assets/source/act1/valley-depth.webp'),path.join(here,'assets/terrain/valley-depth.webp'));
   const manifest = JSON.parse(await read('web/manifest.json'));
   const core = await emit('core', (await minify(await buildCore({topview:true}), {compress:false,mangle:false})).code);
   const loader = await emit('campaign-loader', (await read('shared/web-loader.js')).replace('/* JSON_POOL_DECODER */',unpackJson.toString()));

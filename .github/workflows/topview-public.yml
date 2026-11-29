@@ -52,7 +52,7 @@ jobs:
               entries[path] = path
           for path in Path('topview/assets/terrain/yeonmok').glob('*'):
               entries[str(path)] = str(path)
-          for path in ['topview/assets/projectiles/physical.png','topview/data/terrain-lab.json','topview/assets/terrain/terrain-lab/field.json']:
+          for path in ['topview/assets/projectiles/physical.png','topview/assets/terrain/valley-depth.webp','topview/data/terrain-lab.json','topview/assets/terrain/terrain-lab/field.json']:
               entries[path] = path
           for stage in range(2, 11):
               key = f'act1-{stage:02d}'

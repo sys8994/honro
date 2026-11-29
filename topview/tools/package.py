@@ -17,7 +17,7 @@ runtime=json.loads((root/'topview/generated/native.json').read_text())
 project=runtime['project']
 files={r['path'] for r in manifest['files']}
 pending=set(runtime['modules']+runtime['styles']+[project,'index.html','HONRO.html','topview/index.html','topview/motions.html','topview/style.css','topview/generated/native.json','topview/data/yeonmok.json'])
-pending.add('topview/assets/source/act1/valley-depth.webp')
+pending.add('topview/assets/projectiles/physical.png')
 for folder in ['data','src','assets/terrain']:
     pending.update(str(p.relative_to(root)) for p in (root/'topview'/folder).rglob('*') if p.is_file() and p.name!='editor.webp')
 # Share the game's stage-to-texture mapping, including later waves and speakers.
