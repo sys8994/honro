@@ -3,7 +3,7 @@
 // continue to discharge while the binding is exposed.
 const span=480, anchor=[.437,.553];
 const crest=x=>-174+.845*x+2.8*Math.sin(x*.058);
-const impact=x=>96+.91*x+5.5*Math.sin(x*.041+.4);
+const impact=x=>126+.88*x+5.5*Math.sin(x*.041+.4);
 const outer=[[-127,-108,1],[-108,-77,.78],[-72,-66,.56],[69,75,.64],[81,111,.86],[112,130,.96]];
 const tiles=new WeakMap();
 function flowTile(source){
@@ -32,6 +32,12 @@ function sheet(c,tile,time,a,b,strength,order){
   c.beginPath();c.moveTo(0,-1);c.lineTo(w,-1);c.lineTo(w,h1);c.lineTo(.73*w,(h0*.27+h1*.73)+3);c.lineTo(0,h0);c.closePath();c.clip();
   // Two advecting scales travel at different speeds. The overlap masks the
   // texture's wrap and breaks the uniform vertical bars in the painted veil.
+  // Water thickens and aerates as it drops. The translucent blue-grey body
+  // covers the binding before the ritual and dissolves into spray at its toe.
+  const body=c.createLinearGradient(0,0,0,Math.max(h0,h1));
+  body.addColorStop(0,'#c0c9bb');body.addColorStop(.08,'#a0b1a8');body.addColorStop(.42,'#8ba09e');
+  body.addColorStop(.81,'#8fa7a7');body.addColorStop(1,'#c9d9cc');
+  c.globalAlpha=.63*strength;c.fillStyle=body;c.fillRect(0,0,w,Math.max(h0,h1)+3);
   const sx=(order*29)%159,tw=64,ht=114+order%3*16;
   const phase=(time*(91+order%4*14)+order*19)%ht;
   c.globalAlpha=.71*strength;
@@ -66,13 +72,22 @@ export function drawWaterfall(c,at,images,time,opening,curtain=false){
     const cliff=images.get('fall_gate'),height=span*cliff.height/cliff.width;
     c.drawImage(cliff,-span*anchor[0],-height*anchor[1],span,height);
   }else{
-    const tile=flowTile(images.get('fall_veil'));
+    const tile=flowTile(images.get('fall_veil')),foam=images.get('plunge-foam');
     outer.forEach(([a,b,weight],i)=>sheet(c,tile,time,a,b,weight+.09*opening,i+1));
     const gap=opening*78;
     for(let j=0;j<6;j++){
       const a=-78+j*26,b=a+26;
       if(a<0)sheet(c,tile,time,a,Math.min(-gap,b+.3),.97,8+j);
       else sheet(c,tile,time,Math.max(a,gap),b+.3,.97,8+j);
+    }
+    // Individual rolling breakers sit beyond the rocky toe and spread
+    // downstream. Their phases and widths follow the discharge of each arm.
+    for(const [x,q,spread] of [[-106,1,80],[-85,.86,63],[-47,1-opening,88],[-8,1-opening,86],[36,1-opening,90],[89,.88,72],[118,1,71]]){
+      if(q<.01)continue;
+      const t=time*2.15+x*.31,width=spread*(1+.055*Math.sin(t)),h=width*.34;
+      c.globalAlpha=.9*q;
+      c.drawImage(foam,x-width*.58,impact(x)-h*.39+3*Math.sin(t+.8),width,h);
+      c.globalAlpha=.27*q;c.drawImage(foam,x-width*.79-6,impact(x)+6,width*.86,h*.68);
     }
   }
   c.restore();

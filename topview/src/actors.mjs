@@ -2,6 +2,8 @@
 export const directions=['S','SW','W','NW','N','NE','E','SE'];
 export const partyKinds=['seolo','damheo','hwigyeom','sodan'];
 export const animals=['hound','boar','stag','crow','bat','ghost'];
+export const bearingKinds=['possessed','shade','mourner','medium','warden','ferry_warden','pier_warden','empty_bier'];
+const walkers=new Set(['possessed','shade','mourner','medium']);
 export const actionNames=['idle','walk','prepare','attack','recover','hurt','dead'];
 const frame=(image,col,row,width,height)=>({image,col,row,width,height,flip:false});
 export function angleRow(x,y){return (8-Math.round(Math.atan2(x,y)/(Math.PI/4)))%8;}
@@ -17,8 +19,12 @@ export function poseOf(u,charging,active){
 export function spriteFrame(kind,pose,row,stride){
   if(partyKinds.includes(kind)){
     const state=pose==='walk'?1+Math.floor(stride/75)%2:
-      {idle:0,prepare:3,attack:4,recover:kind==='seolo'?7:0,hurt:5,dead:6}[pose]??0;
-    return kind==='seolo'?frame('party-seolo',row,state,224,256):frame('party-'+kind,row,state,192,192);
+      {idle:0,prepare:3,attack:4,recover:7,hurt:5,dead:6}[pose]??0;
+    return frame('party-'+kind,row,state,256,256);
+  }
+  if(bearingKinds.includes(kind)){
+    const step=walkers.has(kind)&&((pose==='walk'&&Math.floor(stride/42)%2)||['attack','hurt','prepare'].includes(pose));
+    return {...frame('bearing-'+kind,Math.min(row,8-row),Number(step),192,196),flip:row>0&&row<4};
   }
   if(kind.startsWith('support-')){
     const second=pose==='walk'?Math.floor(stride/70)%2:Number(['prepare','attack','hurt'].includes(pose));
@@ -52,11 +58,12 @@ function idleBody(c,im,f,kind,x,y,width,size,t){
 }
 export function paintSprite(c,images,kind,pose,row,stride,x,y,size,time=0){
   const party=partyKinds.includes(kind),support=kind.startsWith('support-');
-  if(party||support){
+  const bearing=bearingKinds.includes(kind);
+  if(party||support||bearing){
     const f=spriteFrame(kind,pose,row,stride),im=images.get(f.image);
-    const sourceHeight=party?160:kind==='support-npc-woodcutter'?110:136;
+    const sourceHeight=party?160:bearing?158:kind==='support-npc-woodcutter'?110:136;
     const scale=(size*150/160)/sourceHeight;
-    const anchor=kind==='seolo'?[112,244]:party?[96,184]:[72,152];
+    const anchor=party?[128,223]:bearing?[96,182]:[72,152];
     const dx=support&&pose==='walk'?Math.sin(stride/45)*.7:0;
     const breath=pose==='idle'?Math.sin(time*1.8)*.004:0;
     c.save();c.translate(x+dx,y);if(f.flip)c.scale(-1,1);

@@ -53,7 +53,9 @@
       if(n%40===0)road.push(loc(car));
     }
     check('carriage traverses real lower road to the two-dimensional exit',dist(loc(car),goal)<120&&state().objectiveReady,{distance:Math.round(dist(loc(car),goal)),samples:road.length,steps:n});
-    const at=loc(car);pose(car,{x:at.x,y:at.y-380});check('same x on another shelf is insufficient',!state().objectiveReady);
+    const at=loc(car),north={x:at.x,y:point('rightShelf').y};
+    const placed=pose(car,north);
+    check('same x on the opposite bank is insufficient',Math.abs(at.x-placed.x)<1&&at.y-placed.y>3*t.map.cell&&!state().objectiveReady,{at,placed});
     check('convoy loss',lostControl(car).phase==='lost');check('original flying encounter active',HonroStage2Airborne.active(b));pose(car,goal);
   }else if(id===3){
     const m=marker('ledger'),bad=HonroInteractions.eligibility(a,m);check('ledger requires approach',!bad.ok,bad.reason);

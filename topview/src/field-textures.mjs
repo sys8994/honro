@@ -1,4 +1,4 @@
-import {animals,partyKinds} from './actors.mjs';
+import {animals,partyKinds,bearingKinds} from './actors.mjs';
 import {supportArtByChapter} from './support-art.mjs';
 
 // Includes hidden speakers, chapter objectives, and variants arriving in later waves.
@@ -24,11 +24,11 @@ export function fieldTextures(map,id){
     else files.set(o.asset,'props/'+o.asset+'.webp');
   }
   for(const kind of chapterCast[id].split(' ')){
-    const key=partyKinds.includes(kind)?'party-'+kind:animals.includes(kind)?'turns-'+kind:kind;
+    const key=partyKinds.includes(kind)?'party-'+kind:animals.includes(kind)?'turns-'+kind:bearingKinds.includes(kind)?'bearing-'+kind:kind;
     const dir=objectiveProps.includes(kind)?'props/':'actors/';
     files.set(key,dir+key+'.webp');
   }
   for(const key of supportArtByChapter[id]||[])files.set(key,'actors/'+key+'.webp');
-  if(id===5)for(const key of ['fall_gate','fall_veil'])files.set(key,'props/'+key+'.webp');
+  if(id===5)for(const key of ['fall_gate','fall_veil','plunge-foam'])files.set(key,'props/'+key+'.webp');
   return files;
 }

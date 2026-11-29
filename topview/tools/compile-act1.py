@@ -1,4 +1,6 @@
 """Compile nine authored battlefields. Units are 180 world units per cell, raster 64×44 per cell."""
+from functools import lru_cache
+from PIL import Image
 import json
 import math
 import random
@@ -22,6 +24,11 @@ SIZES={
  'guardtree':(187,184,.93,.40),'bridgepost':(52,72,.91,.21),'boulder':(107,76,.84,.56)
 }
 ALIASES={'boulder':'rock_large','bridgepost':'stump'}
+@lru_cache(maxsize=None)
+def painted_ratio(asset):
+    with Image.open(ROOT/'assets/props'/(asset+'.png')) as art:
+        return art.height/art.width
+
 def smooth(points,passes=2,closed=False):
     a=list(points)
     for _ in range(passes):
@@ -69,7 +76,17 @@ def build(id,f):
     def add(asset,x,y,factor=1):
         w,h,ay,r=SIZES[asset];name=ALIASES.get(asset,asset);idx=len(objects)
         blocking=r>0;point=Point(x*TW,y*TH)
-        objects.append(dict(id=f'{name}-{idx}',asset=name,x=round(x,3),y=round(y,3),width=round(w*factor,1),height=round(h*factor,1),anchor=[.5,ay],radius=round(r*factor,3),blocksMovement=blocking,blocksProjectile=blocking and name not in ('pine_a','pine_b','guardtree')))
+        stable_name=name
+        if name=='lookout':w=138
+        if name in ('rock_large','rock_small'):
+            # Wet cobble fans, exposed bedrock on a ridge, and glacial erratics
+            # have different feet. Keep the authored solid core of each rock.
+            band=wet.distance(point)
+            choice=(int(x*7)+int(y*13))%7
+            if band<65:name='washstones' if choice%3 else 'erratic'
+            elif choice<5:name=('schist','bedrock','erratic','schist','bedrock')[choice]
+        h=w*painted_ratio(name)
+        objects.append(dict(id=f'{stable_name}-{idx}',asset=name,x=round(x,3),y=round(y,3),width=round(w*factor,1),height=round(h*factor,1),anchor=[.5,ay],radius=round(r*factor,3),blocksMovement=blocking,blocksProjectile=blocking and name not in ('pine_a','pine_b','guardtree')))
         if name in ('palisade','terrace_wall'):
             # Bottom course between the two visible feet of the wall.
             dx=w*factor*.39;dy=dx*.50;px,py=point.x,point.y
