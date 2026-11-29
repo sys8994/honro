@@ -150,6 +150,11 @@ def load_map(tmj, registry):
         hi,lo,_=hosting[0]; lip=unary_union([e for h,l,e in edges if (h,l)==(hi,lo)])
         check(line.difference(lip.buffer(1)).length<.1 and lo>=0,name,'lip orientation or tier mismatch')
         drop=(hi-lo)*RISE
+        # Both contacts must be wet across their full length. Interior probes
+        # below also establish which side of the rim the water flows from.
+        for z,contact in ((hi,line),(lo,affinity.translate(line,yoff=drop))):
+            wet=levels[z].intersection(water)
+            check(wet.buffer(.00001).covers(contact),name,'dry gap across waterfall socket')
         for t in (.03,.25,.5,.75,.97):
             q=line.interpolate(t,normalized=True)
             for z,dy in ((hi,-3),(lo,drop+3)):

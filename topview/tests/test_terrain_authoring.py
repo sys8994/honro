@@ -40,6 +40,10 @@ class TerrainAuthoring(unittest.TestCase):
                 o=self.obj(layer,name);o['x']+=dx;o['y']+=dy
                 with self.assertRaises(ValueError):self.compile()
                 o['x']-=dx;o['y']-=dy
+        # A dry notch between normal direction probes is still a broken lip.
+        lip=self.obj('Material','headrace')['polygon']
+        lip[4:4]=[dict(x=42,y=331),dict(x=42,y=323),dict(x=36,y=328)]
+        with self.assertRaisesRegex(ValueError,'dry gap'):self.compile()
     def test_slit_recloses(self):
         baseline=self.compile();x,y=370,340
         self.assertFalse(at(baseline['blockedWater'],x,y))
