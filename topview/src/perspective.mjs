@@ -82,7 +82,11 @@ export function groundSheet(canvas){
   return (lens,dpr)=>{
     const {view,k,w,h,strength}=lens;
     const width=Math.ceil(w/(1-strength))+2,height=Math.ceil(h/(1-strength*strength))+2;
-    const density=Math.min(dpr,1.65,Math.sqrt(5500000/(width*height)));
+    // The perspective sheet includes the unused wedges outside its trapezoid.
+    // Give those dynamic pixels a bounded budget. Baked terrain, UI and text
+    // still use their original resolution. Small handheld views retain DPR.
+    const area=width*height;
+    const density=Math.min(dpr,1.65,Math.max(1,Math.sqrt(1300000/area)),Math.sqrt(5500000/area));
     const bw=Math.round(width*density),bh=Math.round(height*density);
     if(sheet.width!==bw||sheet.height!==bh){sheet.width=bw;sheet.height=bh;}
     if(sheet.style.width!==width+'px'){sheet.style.width=width+'px';}if(sheet.style.height!==height+'px')sheet.style.height=height+'px';
