@@ -55,7 +55,7 @@ class Skin:
         self.weights.append(bones if isinstance(bones, dict) else {bones: 1})
         return p
 
-    def loft(self, rows, sides=12, *, flat=False):
+    def loft(self, rows, sides=12, *, flat=False, profile=None):
         """Sweep section widths through jaw, rib cage or taper, using the local centerline."""
         rings = []
         for i, (center, wide, deep, bones, colors) in enumerate(rows):
@@ -69,6 +69,8 @@ class Skin:
             for j in range(sides):
                 a = TAU * j / sides
                 p = Vector(center) + u * wide * math.cos(a) + v * deep * math.sin(a)
+                if profile is not None:
+                    p=profile(p,i)
                 color = colors(p, j) if callable(colors) else colors
                 ring.append(self.point(p, color, bones))
             rings.append(ring)
@@ -402,7 +404,7 @@ def crow():
 
 def tusked_or_antlered(stag):
     skin=Skin()
-    tawny, dark, white=map(tone,('a49883','65594d','e0d5b7') if stag else ('977458','49352d','e6d0ad'))
+    tawny, dark, white=map(tone,('a49883','65594d','e0d5b7') if stag else ('8c7760','483b33','e6d0ad'))
     def pelt(p,facet):
         large=clamp(.55+math.sin(p.y*8+p.z*11+facet*.38)*.14-(p.z-.63)*.18)
         return mix(dark,tawny,clamp(large+.27*smooth((p.z-(.66 if stag else .48))/.36)))
@@ -418,18 +420,31 @@ def tusked_or_antlered(stag):
         core=[((0,.573,.469),.066,.092),((0,.400,.463),.183,.214),((0,.196,.470),.212,.225),
               ((0,-.073,.515),.254,.284),((0,-.269,.543),.283,.318),((0,-.423,.543),.216,.257),
               ((0,-.490,.513),.161,.215)]
-        skull=[((0,-.537,.538),.155,.191),((0,-.629,.469),.160,.166),((0,-.744,.407),.127,.118),
-               ((0,-.895,.355),.090,.076),((0,-.965,.340),.076,.056)]
+        skull=[((0,-.537,.538),.166,.183),((0,-.629,.491),.182,.171),((0,-.738,.432),.172,.137),
+               ((0,-.839,.381),.123,.095),((0,-.935,.346),.093,.065),((0,-1.006,.335),.082,.044)]
         tail=[(0,.47,.619),(0,.61,.685),(.045,.66,.755),(.067,.61,.783),(.039,.567,.746)]
     bones=[('core',(0,.19,core[1][0][2]),neck,None),('head',neck,head,'core'),
            ('jaw',head,nose,'head'),('tail0',tail[0],tail[1],'core'),('tail1',tail[1],tail[-1],'tail0')]
     rows=[(p,a,b,'core',pelt) for p,a,b in core]+[(p,a,b,{'core':.45,'head':.55} if i==0 else 'head',
-                     mix(tawny,white,.47 if stag else .12) if i>=2 else pelt) for i,(p,a,b) in enumerate(skull)]
-    skin.loft(rows,16)
+                     mix(tawny,white,.47 if stag else .10) if i>=2 else pelt) for i,(p,a,b) in enumerate(skull)]
+    def forehead(p,index):
+        section=index-len(core)
+        if 0<=section<3:
+            center,width,depth=skull[section]
+            # A wide nasal bridge runs into the cheek plane and tapers toward the disk.
+            offset=abs(p.x)/width
+            top=center[2]+depth*(.83-.27*max(0,offset-.48))
+            p.z=min(p.z,top)
+            if p.z<center[2]:
+                cheek=smooth((center[2]-p.z)/depth)
+                p.x*=1+.21*cheek
+                p.y-=.023*cheek
+        return p
+    skin.loft(rows,16,profile=None if stag else forehead)
     skin.tube([head,Vector(nose)+Vector((0,.09,-.034)),Vector(nose)+Vector((0,0,-.045))],
               [.074,.066,.031],[.066,.039,.018],['jaw']*3,tawny)
     if not stag:
-        skin.tube([(0,-.923,.350),(0,-1.010,.342)], [.086,.072],[.061,.050],['head']*2,tone('584036'),12)
+        skin.tube([(0,-.965,.345),(0,-1.036,.337)], [.089,.080],[.057,.046],['head']*2,tone('584036'),12)
     skin.tube(tail, [(.045 if stag else .04)*(1-i/len(tail)) for i in range(len(tail))],
               [.027*(1-i/len(tail)) for i in range(len(tail))],['tail0']+['tail1']*(len(tail)-1),white if stag else dark)
     legs={}
@@ -451,10 +466,10 @@ def tusked_or_antlered(stag):
                   ('rear',(s*.151,.374,.470),(s*.174,.172,.268),(s*.165,.343,.067),(s*.176,.294,.022),-1,.102)]
             skin.tube([(s*.106,-.602,.576),(s*.157,-.575,.704),(s*.160,-.509,.772)],
                       [.069,.043,.005],[.040,.025,.005],['head']*3,dark)
-            skin.tube([(s*.098,-.754,.341),(s*.167,-.856,.298),(s*.205,-.926,.347),
-                       (s*.217,-.942,.446),(s*.194,-.884,.506)],
-                      [.029,.045,.033,.020,.003],[.028,.040,.029,.019,.003],['jaw']*5,white,11)
-            skin.tube([(s*.135,-.710,.520),(s*.163,-.688,.518),(s*.167,-.653,.512)],
+            skin.tube([(s*.114,-.771,.324),(s*.172,-.870,.280),(s*.226,-.945,.320),
+                       (s*.241,-.959,.412),(s*.215,-.917,.518)],
+                      [.047,.048,.041,.024,.004],[.037,.042,.032,.023,.004],['jaw']*5,white,11)
+            skin.tube([(s*.164,-.741,.527),(s*.183,-.712,.532),(s*.188,-.674,.534)],
                       [.010,.021,.006],[.009,.014,.006],['head']*3,dark,7)
         for name,a,b,c,e,knee,width in body:
             upper,lower,paw=(name+side+piece for piece in ('0','1','paw'))

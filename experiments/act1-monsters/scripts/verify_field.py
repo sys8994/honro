@@ -17,9 +17,12 @@ SNAP="""async ()=>{
   const {actorKind}=await import(new URL('topview/src/body.mjs',document.baseURI));
   const units=b.units.concat(Object.values(b.honroStaging?.hidden??{})).filter(u=>u.side===1);
   return {chapter:b.honroStage,stage:a.stage.name,renderer:c.atlas.device,
-    actorKinds:units.map(u=>({id:u.id,name:u.name,kind:actorKind(u),manifest:c.handles(u),
+    actorKinds:units.map(u=>{
+      const kind=actorKind(u);
+      return {id:u.id,name:u.name,kind,manifest:c.handles(u)&&Object.hasOwn(c.manifest,kind),
        retained:b.units.includes(u),visible:!!a.scene.visibleActors.find(v=>v.u.id===u.id),
-       special:u.honroMonsterPattern??u.honroMonsterEffectSkill??null}))};
+       special:u.honroMonsterPattern??u.honroMonsterEffectSkill??null};
+    })};
 }"""
 
 FOCUS="""({id,zoom,bearing})=>{

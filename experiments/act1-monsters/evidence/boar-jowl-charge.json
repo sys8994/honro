@@ -1,0 +1,81 @@
+{
+  "landed": {
+    "before": 365,
+    "allyBefore": null,
+    "resolved": true,
+    "events": [
+      {
+        "phase": "recover",
+        "id": "site-3-patrol-0-2",
+        "executed": true,
+        "ms": 9.700000002980232
+      }
+    ],
+    "frames": [
+      {
+        "ms": 80.10000000149012,
+        "planned": "Attack",
+        "shown": "Prepare"
+      },
+      {
+        "ms": 257.80000000447035,
+        "planned": "Attack",
+        "shown": "Attack"
+      },
+      {
+        "ms": 955.8000000044703,
+        "planned": "Recover",
+        "shown": "Attack"
+      }
+    ],
+    "after": 350,
+    "allyAfter": null
+  },
+  "cancelled": {
+    "before": 365,
+    "allyBefore": null,
+    "resolved": true,
+    "events": [
+      {
+        "phase": "recover",
+        "id": "site-3-patrol-0-2",
+        "executed": false,
+        "ms": 0.8999999985098839
+      }
+    ],
+    "frames": [
+      {
+        "ms": 33.399999998509884,
+        "planned": "Recover",
+        "shown": "Prepare"
+      },
+      {
+        "ms": 134.19999999552965,
+        "planned": "Recover",
+        "shown": "Recover"
+      },
+      {
+        "ms": 394.79999999701977,
+        "planned": "Recover",
+        "shown": "Recover"
+      },
+      {
+        "ms": 536.1999999955297,
+        "planned": "Recover",
+        "shown": "Recover"
+      },
+      {
+        "ms": 750.6999999955297,
+        "planned": "Idle",
+        "shown": "Recover"
+      },
+      {
+        "ms": 904.1999999955297,
+        "planned": "Idle",
+        "shown": "Idle"
+      }
+    ],
+    "after": 365,
+    "allyAfter": null
+  }
+}

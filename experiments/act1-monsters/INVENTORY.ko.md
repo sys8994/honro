@@ -10,7 +10,7 @@
 | [crow](model/crow.blend) | 들린 까마귀 | 1, 2, 3, 4, 5, 6, 7, 8, 9 | turns-crow, 날갯짓·급강하·발사·피격·추락 | GLB 등록, 미술 교정 중 |
 | [stag](model/stag.blend) | 들린 숫사슴 | 1, 2, 6, 7 | turns-stag, 보행·뿔 낮추기·들이받기·피격·쓰러짐 | GLB 등록, 미술 교정 중 |
 | [ghost](model/ghost.blend) | 떠도는 혼 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | turns-ghost, 대기·활주·팔 뻗기/시전·피격·소산 | GLB 등록, 미술 교정 중 |
-| [boar](model/boar.blend) | 들린 멧돼지 | 1, 2, 3, 4, 5, 6, 8, 9, 10 | turns-boar, 보행·땅 긁기·직선 돌격·피격·쓰러짐 | GLB 적용, 3장 돌진·취소 회귀 통과. 정면과 뒤 갈기, 돌진 체중 이동 미달. [현장 A/B](evidence/boar-turns-1.70.jpg) |
+| [boar](model/boar.blend) | 들린 멧돼지 | 1, 2, 3, 4, 5, 6, 8, 9, 10 | turns-boar, 보행·땅 긁기·직선 돌격·피격·쓰러짐 | GLB 적용, 3장 돌진·취소 회귀 통과. 아래 볼 개선, 먼 줌 엄니 뿌리와 뒤 갈기 미달. [현장 A/B](evidence/boar-jowl-turns-1.70.jpg) |
 | [bat](model/bat.blend) | 들린 산박쥐 | 1, 2, 3, 6, 7, 8, 9 | turns-bat, 날갯짓·급회전·공격·피격·추락 | GLB 등록, 미술 교정 중 |
 | [ferry_warden](model/ferry_warden.blend) | 침수된 나루장승 | 3 | bearing-ferry_warden, 비틀림·대기·주박 실행·피격·전도 | GLB 등록, 미술 교정 중 |
 | [possessed](model/possessed.blend) | 들린 사람 | 3, 4, 5, 7, 8, 9, 10 | bearing-possessed, 보행·발사 준비·실행·피격·쓰러짐. 3장 `LA01`·`LA02` | GLB 적용, 두 화살과 준비·공격·회복 확인. 남·북 팔과 먼 줌의 찢긴 옷 미달. [현장 포즈](evidence/possessed-release-panel.jpg) |

@@ -72,6 +72,11 @@ A는 3D 후보, B는 비교에 사용한 기존 2D다. 일부 비교 컷은 가�
 - 공격 0.50의 왼 손목은 어깨보다 384mm 낮은 위치에서 40mm 높은 위치로 이동했다. GLB의 표본에서 준비→공격과 공격→회복 경계의 손목 위치가 일치한다. 관절 수치와 실제 화살의 렌더 타이밍을 각각 확인했다. 3장 통제 전투에서 두 기술의 실제 투사체와 3D `Prepare`, `Attack`, `Recover`를 확인했다. 철시는 빗나갔으며 관통시는 그 표본에서 피해 31을 줬다. 이 영상은 SwiftShader 재생이며 모든 방향의 연속 재생과 실기 타이밍은 미검증이다. [철시](evidence/possessed-release-LA01.mp4) · [관통시](evidence/possessed-release-LA02.mp4) · [전투 프레임 로그](evidence/possessed-release-native.json) · [GLB 관절](evidence/possessed-release-joint.json)
 - 1.19×에서 여덟 방향의 공격을 비교했다. 독립 검수에서 공격 0.50의 손은 서·북서에서 뚜렷하고 동·남동에서도 일부 읽혔다. 북·북동에서는 손이 머리와 어깨에 겹치고, 남·남서에서는 팔이 몸통에 묻힌다. 독립 패키지에서도 철시와 관통시, 준비·공격·회복, 관통 피해 31을 재현했다. [먼 줌 여덟 방향](evidence/possessed-release-far-attacks.jpg)
 
+### 멧돼지의 이마, 볼과 엄니
+
+- 단일 갈기 후보는 등 위가 매끈한 둔덕으로 보인다는 독립 판정으로 되돌렸다. 기존 갈기를 살리고 아래 볼과 엄니 뿌리를 넓히며 이마에서 주둥이로 내려가는 경사를 수정했다. 독립 재검수에서 1.70×의 정면과 양옆에서 볼과 엄니 주변 폭이 개선됐다. 1.19× 정면에서 엄니는 밝은 두 점으로 묻히고 동향에서는 뿌리가 떠 보인다. 뒤에서 두 줄로 보이는 갈기와 둥근 흉곽도 남아 두 줌의 최종 기준은 미달이다. [기본 줌](evidence/boar-jowl-turns-1.70.jpg) · [먼 줌](evidence/boar-jowl-turns-1.19.jpg) · [시간순 포즈](evidence/boar-jowl-motion.jpg) · [탈락한 갈기 후보 B](evidence/boar-jowl-rejected.jpg)
+- 보행 240개 표본과 공격 중간 다섯 시점의 접지 데이터는 기존 결과와 일치했다. 3장 통제 전투에서 돌진 실행은 피해 15와 `Attack`을, 취소는 피해 0과 `Recover`를 표시했다. 다른 제작용으로 공유하는 숫사슴을 테스트 디렉터리에 다시 생성해 기존 GLB와 일치함을 확인했다. [돌진 회귀](evidence/boar-jowl-charge.json)
+
 ## 전투와 성능
 
 1~10장에 실제로 입장해 이동, 발사, 저장 및 재개를 확인했다. 2~10장은 별도 프로필에서 임무 구조를 제어한 회귀 83개를 실행했다. 네이티브 다음 장 전환과 10장 세 장면 엔딩, 타이틀 복귀가 포함된다. 10장에서 엔진의 `spawnSummon`으로 소환 8종의 3D 출력과 외형 키를 확인했다. 1장 전투 기록에는 설오의 A01 발사, 산개의 피해 75, 통제 장면에서 산개 HBM01 발동, 설오의 피해 24가 담겼다. SwiftShader 재현에서는 발사 승인 뒤 789 ms에 설오의 첫 `Release` 포즈, 산개 물기 피해 뒤 184 ms에 산개의 첫 `Attack` 포즈가 기록됐다. 재생 지연과 타격 접점은 배포 전 확인할 항목이다. [1~10장 입력·재개](evidence/chapters.json) · [임무·엔딩](evidence/missions.json) · [전투 영상](evidence/combat.mp4) · [포즈와 전투 로그](evidence/combat.json)
@@ -84,11 +89,15 @@ A는 3D 후보, B는 비교에 사용한 기존 2D다. 일부 비교 컷은 가�
 
 1180×760 Playwright, DPR 1, 부하 카메라 1.19×, SwiftShader와 CPU 스키닝을 사용한 Cloud 표본이다. 둘째 표본에서는 일부 이동이 끝나 활성 포즈 빈도를 산출하지 못했다. 24/48은 저작된 적 개체를 합법적 지면에 추가한 부하 검사용 장면이다. 물리 GPU가 노출되지 않았으므로 Radeon 780M과 모바일, 24/48 실제 GPU 전투는 미검증이다. [프레임, CPU, 포즈 원시 측정](evidence/performance.json) · [24인 실측 화면](evidence/field-load-24.jpg) · [48인 실측 화면](evidence/field-load-48.jpg)
 
+세 모델을 갱신한 패키지에서 8장 부하를 한 번 더 측정했다. SwiftShader의 24개 표본은 7.72 FPS, 프레임 p95 266.6ms, 활동 중 포즈 2.87Hz였다. 48개는 4.98 FPS, p95 431.6ms, 활동 중 포즈 1.81Hz였다. 이 값은 최신 패키지의 소프트웨어 표본 하나이며 실기 성능은 미검증이다. [최신 원시 측정](evidence/packaged-swift-performance.json) · [24개 전장](evidence/packaged-swift-24.jpg) · [48개 전장](evidence/packaged-swift-48.jpg)
+
 ## 빌드 및 발행 상태
 
 기점은 최신 `master` `84e47a80e440b18d45dec185580647d71a5e1c87`다. Cloud `0f4f76f3b1009d616d6e0b1dd0b67d2222096969`에서 검증 대상 워커와 GPU/CPU 스키닝, 네 주인공 자산과 제작 문서를 가져왔다. 최신 master의 원근 카메라, 지형, 장별 미션, 스킬·턴·피해 로직 위에 연결했다. Radeon 문서, `codex/honro-yeonmok-gpu-20261129`, `82ecdc8ee`는 현재 원격과 작업공간에서 확인하지 못했다. 최초 통합 체크포인트 `7c0b756a7d409b8e3e7c344e7b4f1a8ec3e8c095`가 원격 제작 브랜치에 있다. [통합 차이](https://github.com/sys8994/honro/compare/master...codex/act1-monsters-live-3d)
 
 빌드, 엔진 타입 확인, 관련 지형·이동·CPU 스키닝 검사 53개가 통과했다. 28종 GLB가 들어간 독립 정적 빌드에서 실제 전투 영상과 혼합 부하를 재현했다. 이번 102.6 MiB 패키지의 GLB 28종 해시를 확인하고 1·3장 실제 입장·이동·발사·재개, 3·6·8·10장 행동 실행·취소를 다시 검사했다. [패키지 전투 회귀](evidence/recast-regression.json) 오래된 독립 지붕·수관 검사기는 원래 지정한 지형 오브젝트 좌표를 찾지 못해 완료하지 못했다. 품질 판정과 실기 점검이 남아 master와 Pages 발행을 보류했다. 서비스 URL의 Cloud 네트워크 요청은 HTTP 403이어서 접속 상태는 미검증이다. [운영 URL](https://sys8994.github.io/honro/)
+
+산개·들린 사람·멧돼지 변경을 함께 담은 패키지를 다시 열었다. 1~10장 기본 및 숨김 적 배치 191개가 각자 런타임 manifest 항목을 찾았다. 아카이브 안의 28개 GLB 해시도 모두 일치했다. 이 검사는 자산 연결과 장 로딩을 확인한다. 가림 뒤나 아직 증원되지 않은 개체의 개별 모션은 별도로 검증한다. [장별 모델 등록](evidence/packaged-native-coverage.json)
 
 ## 재현 명령
 
