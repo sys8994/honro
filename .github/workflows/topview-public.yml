@@ -61,6 +61,16 @@ jobs:
                   entries[path] = path
           for path in ['topview/assets/props/bell_rack-roof.webp','topview/assets/actors/party-sodan.webp','topview/assets/props/fall_gate.webp','topview/assets/props/fall_veil.webp','topview/assets/props/fall-braids.webp','topview/assets/props/plunge-foam.webp','topview/assets/props/lookout-roof.webp','topview/assets/props/washstones.webp','topview/assets/actors/party-damheo.webp','topview/assets/actors/party-hwigyeom.webp','topview/assets/actors/bearing-funeral_bier.webp']:
               entries[path] = path
+          models = Path('topview/assets/characters3d/manifest.json')
+          if models.is_file():
+              for path in [str(models), 'topview/src/character-runtime.mjs',
+                           *('topview/characters/' + name + '.mjs' for name in ['atlas', 'mailbox', 'renderer', 'skin-cpu', 'worker'])]:
+                  entries[path] = path
+              for kind, asset in json.loads(models.read_bytes()).items():
+                  path = models.with_name(kind + '.glb')
+                  if hashlib.sha256(path.read_bytes()).hexdigest() != asset['glbSha256']:
+                      raise SystemExit('GLB manifest mismatch for ' + kind)
+                  entries[str(path)] = str(path)
           expected = {url: hashlib.sha256(Path(path).read_bytes()).digest() for url, path in entries.items()}
           for attempt in range(45):
               try:
@@ -84,6 +94,11 @@ jobs:
           python topview/tests/check_field_camera.py --base "${PUBLIC_ROOT}" --out _local/public-entry/field-camera
           python topview/tests/field_controls.py --base "${PUBLIC_ROOT}" --out _local/public-entry/field-controls
           python topview/tests/check_pointer.py --base "${PUBLIC_ROOT}" --out _local/public-entry/field-edges
+      - name: Verify the published 3D chapter starts when worker WebGL2 is unavailable
+        run: |
+          if test -f topview/assets/characters3d/manifest.json; then
+            python topview/tests/check_character_worker.py --browser "$CHROMIUM" --base "$PUBLIC_ROOT" --out _local/public-entry/worker-fallback
+          fi
       - name: Open new fields, fire and reload the normal battle save
         run: |
           python topview/tests/campaign_field.py --base "${PUBLIC_ROOT}" --chapters 2 8 --out _local/public-entry/campaign

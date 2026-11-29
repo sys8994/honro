@@ -27,21 +27,34 @@ function visualHeading(u,warning,motion,fallback){
 export async function loadCharacters(base,params) {
   const perf=params.get('characterPerf');
   const available=typeof Worker==='function'&&typeof OffscreenCanvas==='function'&&typeof createImageBitmap==='function';
-  const path=['copy','direct','bitmap','worker','compact','paced','skinned','optimized','balanced','cpu-test','adaptive'].includes(perf)?perf:
-    available?'adaptive':'direct';
-  const worker=!['copy','direct','bitmap'].includes(path),paced=['paced','optimized','balanced','cpu-test','adaptive'].includes(path);
+  const specified=['copy','direct','bitmap','worker','compact','paced','skinned','optimized','balanced','cpu-test','adaptive'].includes(perf);
+  let selected=specified?perf:available?'adaptive':'direct';
   const cardURL=new URL('assets/characters3d/manifest.json',base);
   const response=await fetch(cardURL);
   if(!response.ok)throw Error('Character model manifest '+response.status);
   const manifest=await response.json();
-  const compact=path==='compact'||paced;
-  const options={profile:!!perf,tight:compact,shareSkin:compact,pace:paced,budget:['balanced','cpu-test','adaptive'].includes(path),
-    cpu:path==='adaptive'?'auto':path==='cpu-test',
-    specialize:['skinned','optimized','balanced','cpu-test','adaptive'].includes(path)},assets=new URL('.',cardURL);
-  const atlas=worker?
-    await (await import('../characters/mailbox.mjs')).loadWorkerAtlas(assets,manifest,{...options,path:paced?'retained':'bitmap'}):
-    await (await import('../characters/renderer.mjs')).loadAtlas(assets,manifest,{...options,path});
-  return new CharacterRuntime(manifest,atlas,path,!!perf);
+  const assets=new URL('.',cardURL);
+  const createAtlas=async path=>{
+    const paced=['paced','optimized','balanced','cpu-test','adaptive'].includes(path);
+    const compact=path==='compact'||paced;
+    const options={profile:!!perf,tight:compact,shareSkin:compact,pace:paced,
+      budget:['balanced','cpu-test','adaptive'].includes(path),cpu:path==='adaptive'?'auto':path==='cpu-test',
+      specialize:['skinned','optimized','balanced','cpu-test','adaptive'].includes(path)};
+    if(['copy','direct','bitmap'].includes(path)){
+      return (await import('../characters/renderer.mjs')).loadAtlas(assets,manifest,{...options,path});
+    }
+    return (await import('../characters/mailbox.mjs')).loadWorkerAtlas(assets,manifest,{...options,path:paced?'retained':'bitmap'});
+  };
+  let atlas;
+  try{
+    atlas=await createAtlas(selected);
+  }catch(error){
+    if(specified||selected!=='adaptive')throw error;
+    console.warn('Character worker initialization failed. Retrying on the main thread.',error);
+    selected='direct';
+    atlas=await createAtlas(selected);
+  }
+  return new CharacterRuntime(manifest,atlas,selected,!!perf);
 }
 
 class CharacterRuntime {
