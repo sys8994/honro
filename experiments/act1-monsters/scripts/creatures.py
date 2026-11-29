@@ -200,7 +200,8 @@ def action_curve(kind, t):
     return anticipation, strike, hurt
 
 
-def quadruped_pose(legs,step,body_height,surge):
+def quadruped_pose(legs,step,body_height,surge,*,contact=(0,0)):
+    planted=any(contact)
     def animate(p, kind, t):
         prep, hit, flinch = action_curve(kind,t)
         walk = kind=='Walk'
@@ -209,6 +210,8 @@ def quadruped_pose(legs,step,body_height,surge):
         dx=.18*fallen*body_height
         dy=-surge*hit+.068*prep+.035*recoil
         dz=-.11*prep-.035*hit-.13*recoil+(0.014*math.sin(t*2*TAU) if walk else .01*math.sin(t*TAU))-.47*fallen*body_height
+        if planted:
+            dz-=.027
         tilt=Matrix.Rotation(1.17*fallen,4,'Y')
         transform=Matrix.Translation((dx,dy,dz)) @ Matrix.Translation((0,0,.53*body_height)) @ tilt @ Matrix.Translation((0,0,-.53*body_height))
         p.target('core',transform @ p.rig.data.bones['core'].matrix_local)
@@ -217,14 +220,17 @@ def quadruped_pose(legs,step,body_height,surge):
         p.target('head',transform @ neck @ head.matrix_local)
         p.inherit('jaw',Matrix.Rotation(-.44*hit+.1*recoil,3,'X'))
         for key,(a,b,c,toe,knee,(upper,lower,paw)) in legs.items():
-            phase=(t+(.5 if key in {'frontR','rearL'} else 0)+(.07 if key.startswith('rear') else 0))%1
+            fore=key.startswith('front')
+            phase=(t+(.5 if key in {'frontR','rearL'} else 0)+(0 if fore else .07))%1
             stance=.62
             if phase<stance:
                 stride=step*(phase/stance-.5);rise=0
             else:
                 u=(phase-stance)/(1-stance)
                 stride=step*(.5-smooth(u));rise=.115*body_height*math.sin(math.pi*u)**1.35
-            point=Vector(c)+Vector((0,(stride if walk else (-.19 if key.startswith('front') else .11)*hit),rise if walk else (.049*hit if key.startswith('front') else 0)))
+            extension=stride if walk else (-.19 if fore else .11)*hit
+            lift=rise if walk else .049*hit if fore and not (planted and key=='frontL') else 0
+            point=Vector(c)+Vector((0,extension,lift-contact[0 if fore else 1]))
             toe=Vector(toe)
             if fallen:
                 aid=transform@Vector(a)
@@ -293,7 +299,7 @@ def hound():
         mesh.tube([(0,y+.06,z-.037),(0,y+.036,z),(0,y-.01,z+.016),(0,y-.04,z-.023)],
                   [width*.6,width,width*.7,.012],[.02,.025,.022,.01],['core']*4,mix(hide,ivory,.68+.040*(i%4)),7)
 
-    animate=quadruped_pose(legs,.508,1,.095)
+    animate=quadruped_pose(legs,.508,1,.095,contact=(.0165,.013))
     return mesh,bones,animate
 
 
@@ -691,6 +697,102 @@ def rope_loop(skin, center, radius, levels, pitch, thickness, bone, color, turns
     nodes=[(x+radius[0]*math.cos(a),y+radius[1]*math.sin(a),z+j/levels*pitch+tilt[0]*math.cos(a)+tilt[1]*math.sin(a))
            for j in range(levels*turns+1) for a in [j*TAU/levels]]
     prop_loft(skin,nodes,[(thickness,thickness)]*len(nodes),bone,color,6)
+
+
+def wandering_ghost():
+    skin=Skin()
+    ink,underside,cloth,linen,flesh=map(tone,('3d352f','807564','c6bba4','e2d7bd','dacdb5'))
+    root=(0,.018,.73)
+    shoulder=(0,-.062,1.25)
+    bones=[('core',root,shoulder,None),('head',(0,-.079,1.281),(0,-.109,1.55),'core'),
+           ('hair',(0,.003,1.49),(0,.187,1.092),'head'),
+           ('inside',(0,.03,.84),(0,.10,.34),'core'),
+           ('trainL',(.07,.055,.79),(.115,.265,.25),'core'),('trainR',(-.07,.055,.79),(-.115,.27,.25),'core')]
+    skin.loft([((0,.068,.75),.148,.101,'core',underside),((0,.026,.887),.141,.095,'core',cloth),
+               ((0,-.014,1.06),.128,.081,'core',cloth),((0,-.052,1.192),.172,.100,'core',linen),
+               ((0,-.089,1.268),.126,.063,'core',cloth),((0,-.100,1.335),.057,.053,'head',flesh)],14)
+    skin.tube([(0,-.114,1.341),(0,-.128,1.396),(0,-.132,1.452),
+               (0,-.112,1.532),(0,-.084,1.565)],[.040,.060,.082,.076,.039],
+              [.041,.062,.065,.071,.043],['head']*5,flesh,14)
+    skin.tube([(0,-.057,1.512),(.012,-.084,1.552),(.005,-.059,1.593)],
+              [.081,.083,.035],[.082,.062,.047],['head']*3,ink,12)
+    hair_locks=[(-.070,-.127,-.13,.021,1.042),(.067,-.13,.153,.025,.993),
+                (-.045,-.029,-.119,.153,.991),(.018,.017,.095,.217,.954),
+                (.070,-.033,.21,.209,1.041)]
+    for i,(x,y,end_x,end_y,z) in enumerate(hair_locks):
+        skin.loft([((x,y,1.533),.048,.042,'head',ink),((x*1.32,y+.019,1.385),.055,.039,'head',ink),
+                  ((end_x*.83,end_y*.65,(z+1.385)*.5),.053,.022,{'head':.25,'hair':.75},mix(ink,underside,.26)),
+                  ((end_x,end_y*.74,z),.012,.008,'hair',ink)],9)
+    for side,s in [('L',1),('R',-1)]:
+        skin.tube([(s*.045,-.157,1.229),(s*.066,-.134,1.143),(0,-.111,1.040),(s*.059,-.103,.912)],
+                  [.033,.033,.025,.019],[.018,.017,.013,.008],['core']*4,underside,7)
+
+    # Three lengths of cloth hang from the waist. Each panel has a differently shaped edge.
+    for row,(offset,reach,color,num) in enumerate([(0,.13,underside,9),(.035,.22,cloth,9),(.071,.29,linen,8)]):
+        for i in range(num):
+            angle=TAU*(i+.12*row)/num
+            sweep=TAU*(.91 if row==0 else .71)/num
+            band=[]
+            tail=('trainL' if math.cos(angle)>0 else 'trainR') if row else 'inside'
+            bottom=.10+.140*row+.091*math.sin(i*2.47+row)
+            for j,(z,xr,yr,drift) in enumerate([(.879,.149,.11,.031),(.697,.186+offset,.147+offset,.058),
+              (bottom+.20,.162+offset,.124+offset,.093+reach*.32),(bottom,.137+offset,.075+offset,.082+reach*.51)]):
+                band.append([skin.point((xr*math.cos(v)+offset*math.sin(i*2.3),
+                  yr*math.sin(v)+drift,z+(0 if j<2 else -.056*(k==1)+.033*math.sin(i*.8+k*2.45))),
+                  mix(color,underside,.21+.11*math.sin(v*5)+(0 if k==1 else .22)),
+                  'core' if j==0 else {'core':.49,tail:.51} if j==1 else tail)
+                  for k,v in enumerate((angle-sweep/2,angle,angle+sweep/2))])
+            for first,last in zip(band,band[1:]):
+                skin.faces.extend([(first[0],first[1],last[1],last[0]),(first[1],first[2],last[2],last[1])])
+
+    arms={}
+    for side,s in [('L',1),('R',-1)]:
+        a=(s*.129,-.056,1.207);b=(s*.234,-.099,1.007);c=(s*.242,-.171,.786);d=(s*.221,-.234,.698)
+        arm,fore,hand='arm'+side,'fore'+side,'hand'+side
+        bones.extend([(arm,a,b,'core'),(fore,b,c,arm),(hand,c,d,fore)])
+        arms[side]=(a,b,c,d,arm,fore,hand)
+        vertices=len(skin.vertices)
+        sleeve_sides=14
+        crease=lambda p,i:mix(cloth,linen,.59+.29*math.cos(i*1.39))
+        skin.loft([(a,.091,.061,'core',linen),(Vector(a).lerp(Vector(b),.62),.097,.062,arm,cloth),
+                   (b,.108,.056,{arm:.55,fore:.45},crease),((s*.258,-.128,.890),.138,.064,fore,crease),
+                   ((s*.281,-.138,.787),.149,.049,fore,crease),((s*.278,-.13,.696),.121,.028,fore,cloth)],sleeve_sides)
+        skin.faces.pop()
+        # Stagger the broad points of the cuff. The hand remains outside the front opening.
+        for i in range(sleeve_sides):
+            index=vertices+5*sleeve_sides+i
+            x,y,z=skin.vertices[index]
+            drop=.054*math.sin(i*1.79+.48*s)+.017*math.sin(i*3.45)
+            skin.vertices[index]=(x,y+(.028 if drop>0 else -.014),z+drop)
+        skin.tube([c,(s*.235,-.215,.743),d],[.033,.033,.020],[.026,.020,.012],[hand]*3,flesh,10)
+
+    def animate(p,action,t):
+        brace,strike,flinch=action_curve(action,t)
+        walk=action=='Walk'
+        recoil=flinch if action=='Hurt' else 0
+        fade=smooth(t) if action=='Death' else 0
+        wave=math.sin(TAU*t)
+        pull=.046*brace-.084*strike+.07*recoil
+        rise=.026*math.sin(TAU*t-.5)+.041*brace+.032*strike-.31*fade
+        pivot=Matrix.Translation(root)
+        matrix=Matrix.Translation((.077*fade,pull,rise))@pivot@Matrix.Rotation(.079+.228*walk+.253*strike-.079*brace,4,'X')
+        matrix@=Matrix.Rotation(-1.25*fade,4,'Y')@pivot.inverted()
+        p.target('core',matrix@p.rig.data.bones['core'].matrix_local)
+        p.inherit('head',Matrix.Rotation(.11*wave+.15*brace-.32*strike-.17*recoil,3,'X'))
+        p.inherit('hair',Matrix.Rotation(-.18*walk-.26*strike+.12*wave,3,'X'))
+        p.inherit('inside',Matrix.Rotation(-.15*walk+.09*wave,3,'X'))
+        for side,sign in [('L',1),('R',-1)]:
+            p.inherit('train'+side,Matrix.Rotation(-.27*walk-.22*strike+.15*wave*sign,3,'X')@
+                      Matrix.Rotation(.08*math.sin(TAU*t+.6*sign),3,'Z'))
+            a,b,c,d,arm,fore,hand=arms[side]
+            drift=wave*.028*sign
+            elbow=Vector(b)+Vector((sign*(.018*brace-.014*strike),-.19*strike+.043*brace,.111*strike+drift))
+            wrist=Vector(c)+Vector((sign*(.023*strike),-.40*strike+.055*brace,.293*strike+.106*brace+drift))
+            tip=wrist+Vector(d)-Vector(c)+Vector((0,-.029*strike,.059*strike))
+            p.segment(arm,matrix@Vector(a),matrix@elbow)
+            p.segment(fore,matrix@elbow,matrix@wrist)
+            p.segment(hand,matrix@wrist,matrix@tip)
+    return skin,bones,animate
 
 
 def ritual_shroud():
@@ -1294,9 +1396,9 @@ def main():
 
 MODELS={'hound':hound,'crow':crow,'boar':lambda:tusked_or_antlered(False),
         'stag':lambda:tusked_or_antlered(True),'bat':bat,
-        'lantern':lantern,'empty_bier':empty_bier,'ferry_warden':ferry_warden,'shade':ritual_shroud,
+        'lantern':lantern,'empty_bier':empty_bier,'ferry_warden':ferry_warden,'shade':ritual_shroud,'ghost':wandering_ghost,
         **{kind:(lambda n=kind:guardian(n)) for kind in ('warden','pier_warden','binding')},
-        **{kind:(lambda n=kind:humanoid(n)) for kind in ('ghost','possessed','mourner','medium')},
+        **{kind:(lambda n=kind:humanoid(n)) for kind in ('possessed','mourner','medium')},
         **{'summon_'+kind:(lambda n=kind:summon_form(n)) for kind in ('stalker','lantern','charger','warden','host','eater','echo','earthbound')}}
 
 if __name__=='__main__':

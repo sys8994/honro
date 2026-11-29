@@ -57,7 +57,7 @@ class CharacterRuntime {
     this.live=new Set();
     this.subjects=[];
     this.launches=new Map();
-    this.patterns=new WeakMap();
+    this.motions=new WeakMap();
   }
 
   set(plan){
@@ -74,14 +74,15 @@ class CharacterRuntime {
     return entry?{name:entry.clip?.name??entry.clip,phase:entry.phase,yaw:entry.yaw}:null;
   }
 
-  pattern(scene,event){
-    const name=patternClips[event.phase];
+  recordMotion(scene,event){
+    const launch=event.type==='topviewActorLaunch';
+    const name=launch?'Attack':patternClips[event.phase];
     if(!name)return;
-    let signals=this.patterns.get(scene);
-    if(!signals){signals=new Map();this.patterns.set(scene,signals);}
+    let signals=this.motions.get(scene);
+    if(!signals){signals=new Map();this.motions.set(scene,signals);}
     const actor=scene.lastEngine?.unit(event.id),foot=actor&&center(actor);
     const heading=foot&&Number.isFinite(event.x)&&Number.isFinite(event.y)?{x:event.x-foot.x,y:event.y-foot.y}:null;
-    signals.set(event.id,{name,heading,at:performance.now()/1000});
+    signals.set(event.id,{name,heading,launch,at:performance.now()/1000});
   }
 
   player(u,kind,projection,seconds,charging,active,motion){
@@ -159,11 +160,22 @@ class CharacterRuntime {
     return {id:u.id,kind,clip,phase,yaw:yaw(bearing),active:active===u.id};
   }
 
-  patternMotion(signals,u,clips,seconds){
+  signalledMotion(signals,u,clips,seconds){
     const event=signals?.get(u.id);
     if(!event)return null;
-    const name=event.name==='Attack'&&clips.Cast?'Cast':event.name;
+    let name=event.name;
+    if(name==='Attack'&&!clips.Attack)name=event.launch?(clips.Release?'Release':'Skill'):'Cast';
     const elapsed=seconds-event.at,duration=clips[name];
+    if(event.launch&&!event.acknowledged){
+      const entry=this.atlas.entries.get(u.id);
+      const rendered=(entry?.clip?.name??entry?.clip)===name&&entry.sampledAt>=event.at&&entry.phase>=.45;
+      event.acknowledged=rendered;
+      // A slow frame can outlast the flight. Submit its release pose once,
+      // within the existing recovery window, before advancing to recovery.
+      if(!rendered&&elapsed<duration+(clips.Recover??0)){
+        return {name,phase:Math.min(.52,elapsed/duration),heading:event.heading};
+      }
+    }
     if(elapsed<duration)return {name,phase:elapsed/duration,heading:event.heading};
     if(event.name==='Attack'&&clips.Recover){
       const phase=(elapsed-duration)/clips.Recover;
@@ -216,7 +228,7 @@ class CharacterRuntime {
       units=natives.concat(this.probes(hero,projection,view,seconds-this.planAt));
     }
     this.present.clear();this.live.clear();this.subjects.length=0;
-    const signals=this.patterns.get(scene);
+    const signals=this.motions.get(scene);
     this.launches.clear();
     for(const shot of b.projectiles){
       if(!this.launches.has(shot.owner)||shot.age<this.launches.get(shot.owner).age)this.launches.set(shot.owner,shot);
@@ -228,7 +240,7 @@ class CharacterRuntime {
       if(u.dead&&scene.time-(scene.departures.get(u.id)??scene.time)>1.45)continue;
       this.live.add(u.id);
       if(u.honroMonsterState?.mergedInto)continue;
-      const motion=this.patternMotion(signals,u,this.manifest[kind].clips,seconds);
+      const motion=this.signalledMotion(signals,u,this.manifest[kind].clips,seconds);
       const subject=u.preview??(playable.has(kind)?this.player(u,kind,projection,seconds-this.origin,charging,b.active,motion):
         this.creature(u,kind,projection,seconds-this.origin,b.active,motion));
       const p=center(u),at=projection.forward(p.x,p.y);

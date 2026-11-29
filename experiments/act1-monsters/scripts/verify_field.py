@@ -100,6 +100,7 @@ def main():
     args.add_argument('--art',action='store_true')
     args.add_argument('--open-ground',action='store_true')
     args.add_argument('--bearings',nargs='+',type=int,choices=range(8))
+    args.add_argument('--motions',nargs='+',choices=['Walk','Prepare','Attack','Recover','Hurt','Death'])
     cfg=args.parse_args()
     cfg.out.mkdir(parents=True,exist_ok=True)
     known=set()
@@ -161,6 +162,10 @@ def main():
                         row.setdefault('turntable',[]).extend(
                             capture(page,cfg.out,u,'A',zoom,bearing,'Idle',.2)
                             for zoom in (1.70,1.19) for bearing in cfg.bearings)
+                    if cfg.motions and u['kind']!='sodan':
+                        row.setdefault('motionSamples',[]).extend(
+                            capture(page,cfg.out,u,'A',1.70,2,clip,phase)
+                            for clip in cfg.motions for phase in (.04,.26,.50,.76,.95))
                     if restore:
                         page.evaluate('([id,x,y])=>{const u=HonroApp.engine.unit(id);u.x=x;u.y=y;}',[u['id'],*restore])
                 page.evaluate('window.actorCheck=null')

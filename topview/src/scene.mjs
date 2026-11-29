@@ -28,7 +28,8 @@ export function groundScene(Base, space, images, projection, field, grass, chara
   return class TopviewScene extends Base {
     constructor(canvas){super(canvas);this.landscape=fieldLandscape(canvas,map,field,grass);this.paintSheet=groundSheet(canvas);this.zoomLevel=fieldZoom(canvas.clientWidth,canvas.clientHeight).normal;this.departures=new Map();this.groundShapes=[];this.actorArt=fieldActors(images,projection,map.meta.stage>1,characters);this.reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');}
     event(ev){
-      if(ev.type==='monsterPattern')characters.pattern(this,ev);
+      if(ev.type==='topviewActorLaunch'){characters.recordMotion(this,ev);return;}
+      if(ev.type==='monsterPattern')characters.recordMotion(this,ev);
       if(ev.type!=='fx'||ev.damage>0&&ev.targetId)return super.event(ev);
       if(ev.name==='skillGeometry'&&ev.text){this.groundShapes.push({shape:JSON.parse(ev.text),age:0});return;}
       // Preserve physical effect coordinates; the native effect painter selects

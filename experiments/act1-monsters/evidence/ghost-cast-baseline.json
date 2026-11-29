@@ -1,0 +1,69 @@
+{
+  "id": "s5-cave-ghost",
+  "skill": "HGS01",
+  "fired": true,
+  "spawned": 1,
+  "hp": 365,
+  "frames": [
+    {
+      "ms": 543.2999999970198,
+      "pose": {
+        "name": "Idle",
+        "phase": 0.07713157894972156,
+        "yaw": 0.15660187698201555
+      },
+      "projectile": false,
+      "hp": 345
+    },
+    {
+      "ms": 675.2999999970198,
+      "pose": {
+        "name": "Recover",
+        "phase": 0.2774705882458133,
+        "yaw": 2.517286394729924
+      },
+      "projectile": false,
+      "hp": 345
+    },
+    {
+      "ms": 833.6999999955297,
+      "pose": {
+        "name": "Recover",
+        "phase": 0.5321176470640816,
+        "yaw": 2.517286394729924
+      },
+      "projectile": false,
+      "hp": 345
+    },
+    {
+      "ms": 983.5999999940395,
+      "pose": {
+        "name": "Recover",
+        "phase": 0.8074117647111414,
+        "yaw": 2.517286394729924
+      },
+      "projectile": false,
+      "hp": 345
+    },
+    {
+      "ms": 1471.5,
+      "pose": {
+        "name": "Recover",
+        "phase": 1,
+        "yaw": 2.517286394729924
+      },
+      "projectile": false,
+      "hp": 345
+    },
+    {
+      "ms": 1635.5,
+      "pose": {
+        "name": "Recover",
+        "phase": 1,
+        "yaw": 2.517286394729924
+      },
+      "projectile": false,
+      "hp": 345
+    }
+  ]
+}

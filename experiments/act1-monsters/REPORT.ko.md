@@ -38,6 +38,12 @@ A는 3D 후보, B는 비교에 사용한 기존 2D다. 일부 비교 컷은 가�
 - 10장 도깨비불 합체 중에는 흡수된 개체를 3D 아틀라스와 전장 그림에서 뺐다. 주체 하나를 1.4배로 표시하는 배율은 기존 표현에 맞췄다. 네이티브 합체·분리 검사에서 `2 → 1 → 2` 몸체와 체력 보존을 확인했다. 이전 판본에서는 합체 중에도 두 몸체가 중복됐다. [합체 실제 화면](evidence/lantern-merge-field.jpg) · [수정 전](evidence/lantern-merge-baseline.json) · [수정 후](evidence/lantern-merge.json)
 - 실제 엔진의 통제 장면에서 8장 시종 꼭두 수리는 `link`와 공격 포즈를 표시했고, 취소 때 상여 체력은 변하지 않았다. 10장 적대 소단은 `Draw → Cast → Recover`를 표시했고, 취소 때는 `Cast` 없이 `Recover`로 전환했다. 3·6·8·10장 입장·이동·발사·재개도 다시 통과했다. 이 검사로 포즈 연결을 확인했으며 자연스러운 접지와 전수 특수 모션은 계속 검수한다. [6장 재실행](evidence/pattern-motion-r3-6.json) · [8장 수리](evidence/pattern-motion-r3-8.json) · [10장 소단](evidence/pattern-motion-r3-10.json) · [플레이 회귀](evidence/patterns-game.json)
 
+### 떠도는 혼과 산개의 접지, 투사체 발사 포즈
+
+- 떠도는 혼에 전용 리그를 만들었다. 긴 머리, 넓고 끝이 해진 소매, 높이가 다른 세 겹의 옷자락이 움직인다. 같은 5장 화면에서 밝은 얼굴과 검은 머리로 수의귀의 좁은 후드·허리 띠와 구분됐다. 독립 검수에서는 남·북에서 둥근 소매가 손을 가리고 정면 옷자락의 겹이 묻힌다는 판정을 받았다. 먼 줌에서는 머리와 큰 외곽으로 종을 구분한다. [두 개체를 함께 본 전장](evidence/spectres-field.jpg) · [1.70×](evidence/ghost-turns-1.70.jpg) · [1.19×](evidence/ghost-turns-1.19.jpg) · [시간순 고정 포즈](evidence/ghost-motion-samples.jpg)
+- 산개의 `Walk` GLB를 240회 샘플링했다. 디딤 구간의 발바닥 높이는 13.09~27.07mm에서 0.08~2.39mm로 줄었다. 공격 중간에서 왼쪽 앞발 높이는 66.23mm에서 0.93mm로 줄고 오른쪽 앞발은 들린다. 새 모델은 같은 보폭을 쓴다. 게임 크기에서는 차이가 작고, 원화의 낮고 크게 쏠리는 돌진 자세는 미달한다. [발바닥 측정](evidence/hound-contact.json) · [게임 크기 포즈](evidence/hound-contact-samples.jpg)
+- 엔진에서 새 투사체가 실제로 생성됐을 때 발사 포즈 요청을 기록한다. 렌더가 늦으면 회복 시간 안에 발사 자세를 한 번 제출하고, 새 비트맵 확인 후 회복으로 넘어간다. 5장 원혼 통제 검사에서 두 실행 모두 `HGS01` 투사체 하나와 피해 20을 확인했다. 앞 실행에서 건너뛴 `Attack`이 수정판에서 표시됐다. 별도 1장 플레이에서 설오 `Release`도 화면에 표시됐다. SwiftShader의 한 표본에서 설오의 첫 놓기 자세는 발사 승인 뒤 약 643ms였다. 실기에서 발사와 자세가 동시에 읽히는지는 미검증이다. [원혼 이전](evidence/ghost-cast-baseline.json) · [원혼 수정 후](evidence/ghost-cast-final.json) · [설오 수정 후](evidence/archer-release-final.json) · [실제 게임 영상](evidence/archer-hound-final.mp4)
+
 ## 전투와 성능
 
 1~10장에 실제로 입장해 이동, 발사, 저장 및 재개를 확인했다. 2~10장은 별도 프로필에서 임무 구조를 제어한 회귀 83개를 실행했다. 네이티브 다음 장 전환과 10장 세 장면 엔딩, 타이틀 복귀가 포함된다. 10장에서 엔진의 `spawnSummon`으로 소환 8종의 3D 출력과 외형 키를 확인했다. 1장 전투 기록에는 설오의 A01 발사, 산개의 피해 75, 통제 장면에서 산개 HBM01 발동, 설오의 피해 24가 담겼다. SwiftShader 재현에서는 발사 승인 뒤 789 ms에 설오의 첫 `Release` 포즈, 산개 물기 피해 뒤 184 ms에 산개의 첫 `Attack` 포즈가 기록됐다. 재생 지연과 타격 접점은 배포 전 확인할 항목이다. [1~10장 입력·재개](evidence/chapters.json) · [임무·엔딩](evidence/missions.json) · [전투 영상](evidence/combat.mp4) · [포즈와 전투 로그](evidence/combat.json)
@@ -77,5 +83,7 @@ python experiments/act1-monsters/scripts/verify_combat.py 'http://127.0.0.1:3910
 python experiments/act1-monsters/scripts/verify_presence.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-presence
 python experiments/act1-monsters/scripts/verify_patterns.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-patterns
 python experiments/act1-monsters/scripts/verify_merge.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-merge
+python experiments/act1-monsters/scripts/verify_ghost.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-ghost
+node topview/characters/measure-hound-contact.mjs
 python experiments/act1-monsters/scripts/mixed_load.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-gpu --gpu default --headed
 ```

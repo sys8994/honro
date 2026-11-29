@@ -176,7 +176,7 @@
   },
   "hound": {
     "source": "experiments/act1-monsters/model/hound.blend",
-    "glbSha256": "458e9c2d715a22b5bf25d43ab0d9def63c3da421e11f12c19f08c87ada958971",
+    "glbSha256": "6b7ff0328de05a91dce1b4d30cfdf0e03d77194bfa613b01ad95f2d5490d1492",
     "strideM": 0.45,
     "clips": {
       "Idle": 1.2666666666666666,
@@ -189,8 +189,8 @@
     },
     "bounds": [
       36.146,
-      51.929,
-      12.955
+      50.993,
+      13.891
     ]
   },
   "crow": {
@@ -271,7 +271,7 @@
   },
   "ghost": {
     "source": "experiments/act1-monsters/model/ghost.blend",
-    "glbSha256": "f841e884394cdb9145f100c7e03ef06a47c32473b050d318aa3ec255ba459a5b",
+    "glbSha256": "d681bd82c2ef907511edaa7c13fa5a6aba5889c8e318c5e1efa106868cf8aee9",
     "strideM": 0.7,
     "clips": {
       "Idle": 1.2666666666666666,
@@ -283,9 +283,9 @@
       "Death": 0.9333333333333333
     },
     "bounds": [
-      31.84,
-      68.062,
-      18.347
+      35.108,
+      63.124,
+      14.517
     ]
   },
   "shade": {

@@ -1,0 +1,88 @@
+{
+  "prior": {
+    "strideM": 0.45,
+    "walk": {
+      "frontLpaw": {
+        "soleHeightMm": [
+          16.6,
+          26.32
+        ],
+        "travelDriftMm": 2.05,
+        "swingApexMm": 130.67
+      },
+      "rearLpaw": {
+        "soleHeightMm": [
+          13.09,
+          13.38
+        ],
+        "travelDriftMm": 0.32,
+        "swingApexMm": 127.85
+      },
+      "frontRpaw": {
+        "soleHeightMm": [
+          16.6,
+          27.07
+        ],
+        "travelDriftMm": 2.24,
+        "swingApexMm": 130.67
+      },
+      "rearRpaw": {
+        "soleHeightMm": [
+          13.09,
+          13.38
+        ],
+        "travelDriftMm": 0.32,
+        "swingApexMm": 127.85
+      }
+    },
+    "strikeAtHalfMm": {
+      "frontLpaw": 66.23,
+      "rearLpaw": 13.38,
+      "frontRpaw": 66.23,
+      "rearRpaw": 13.38
+    }
+  },
+  "current": {
+    "strideM": 0.45,
+    "walk": {
+      "frontLpaw": {
+        "soleHeightMm": [
+          0.29,
+          2.04
+        ],
+        "travelDriftMm": 0.35,
+        "swingApexMm": 114.17
+      },
+      "rearLpaw": {
+        "soleHeightMm": [
+          0.08,
+          0.38
+        ],
+        "travelDriftMm": 0.32,
+        "swingApexMm": 114.85
+      },
+      "frontRpaw": {
+        "soleHeightMm": [
+          0.29,
+          2.39
+        ],
+        "travelDriftMm": 0.4,
+        "swingApexMm": 114.17
+      },
+      "rearRpaw": {
+        "soleHeightMm": [
+          0.08,
+          0.38
+        ],
+        "travelDriftMm": 0.32,
+        "swingApexMm": 114.85
+      }
+    },
+    "strikeAtHalfMm": {
+      "frontLpaw": 0.93,
+      "rearLpaw": 0.38,
+      "frontRpaw": 49.73,
+      "rearRpaw": 0.38
+    }
+  }
+}

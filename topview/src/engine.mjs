@@ -150,7 +150,15 @@ export function spatialEngine(C,space,projection) {
       const app=globalThis.HonroApp;if(moved>0&&app?.engine===this)globalThis.HonroAttackCamera?.resume(app.scene);
       this.refreshActivation();}
     finishAction(...args){if(this.active)delete this.active.tvPath;return super.finishAction(...args);}
-    fire(...args){const ok=super.fire(...args);if(ok&&this.active)delete this.active.tvPath;return ok;}
+    fire(...args){
+      const owner=this.active,priorShot=this.b.shot;
+      const ok=super.fire(...args);
+      if(ok&&this.active)delete this.active.tvPath;
+      if(ok&&owner&&this.b.shot!==priorShot&&this.b.projectiles.some(p=>p.owner===owner.id&&p.shot===this.b.shot)){
+        this.emit('topviewActorLaunch',{id:owner.id});
+      }
+      return ok;
+    }
     move(){} // The app's native side-view key path is replaced by one planar input below.
     walk(u,d,dt){const v=u.tvEnemyBearing||{x:d,y:0};return this.walkVector(u,v.x,v.y,dt)>0;}
     jump(){return false;}
