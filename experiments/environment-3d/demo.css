@@ -1,0 +1,20 @@
+:root { color-scheme: dark; font: 15px system-ui, sans-serif; color: #e4e1d3; background: #121816; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { width: min(100% - 2.2rem, 1180px); margin: 1.4rem auto; }
+header, footer { display: flex; align-items: center; justify-content: space-between; gap: .7rem 1.2rem; flex-wrap: wrap; }
+header { padding-bottom: .85rem; }
+h1 { margin: 0; font: 600 clamp(1.3rem, 4vw, 1.85rem) Georgia, serif; letter-spacing: -.025em; }
+nav, .controls { display: flex; flex-wrap: wrap; gap: .35rem; }
+button { background: #202923; color: #d4dacf; border: 1px solid #425144; border-radius: 3px; padding: .55rem .78rem; cursor: pointer; }
+button[aria-pressed="true"] { border-color: #ae9d72; color: #f4e8c9; background: #3a3b2c; }
+button:disabled { opacity: .48; cursor: default; }
+button:focus-visible { outline: 2px solid #ded1a4; outline-offset: 1px; }
+#field { position: relative; aspect-ratio: 1180 / 760; background: #232e28; border: 1px solid #485244; overflow: hidden; touch-action: none; }
+canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: grab; }
+canvas[hidden] { display: none; }
+#field:active canvas { cursor: grabbing; }
+#status { position: absolute; inset: auto 10px 10px auto; padding: .4rem .6rem; background: #121816e0; color: #ebdcc2; pointer-events: none; }
+footer { padding-top: .8rem; }
+#hint { margin: 0; color: #b6bead; font-size: .88rem; }
+@media (max-width: 620px) { main { width: calc(100% - 1rem); margin-top: .75rem; } button { padding: .48rem .58rem; } }

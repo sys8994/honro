@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>연목 환경 제작 실험 · 혼로</title>
+<link rel="stylesheet" href="./demo.css">
+<script type="importmap">
+{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}
+</script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>연목 환경 제작 실험</h1>
+    <nav aria-label="비교 방식">
+      <button type="button" data-mode="painted">기존 2D</button>
+      <button type="button" data-mode="live" aria-pressed="true">실시간 3D</button>
+      <button type="button" data-mode="baked">3D 베이크</button>
+    </nav>
+  </header>
+  <section id="field" aria-label="전장 미리보기">
+    <canvas id="live" aria-label="WebGL 3D 전장"></canvas>
+    <canvas id="plate" aria-label="2D 전장" hidden></canvas>
+    <output id="status" aria-live="polite">환경 자산을 불러오는 중</output>
+  </section>
+  <footer>
+    <div class="controls" aria-label="카메라 조작">
+      <button type="button" data-view="default">기본 1.70×</button>
+      <button type="button" data-view="far">먼 줌 1.19×</button>
+      <button type="button" id="rotate">시점 회전</button>
+      <button type="button" id="reset">카메라 초기화</button>
+    </div>
+    <p id="hint">드래그로 이동 · 휠로 확대 · 방향키로 이동</p>
+  </footer>
+</main>
+<script type="module" src="./demo.mjs"></script>
+</body>
+</html>

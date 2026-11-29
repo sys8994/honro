@@ -1,0 +1,24 @@
+{
+  "viewport": [
+    1180,
+    760
+  ],
+  "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "live": {
+    "frame": 3,
+    "calls": 68,
+    "triangles": 102049,
+    "points": 0,
+    "lines": 0,
+    "geometries": 34,
+    "textures": 14
+  },
+  "checks": [
+    "glb",
+    "zoom",
+    "orbit",
+    "pointer-pan",
+    "painted",
+    "baked"
+  ]
+}

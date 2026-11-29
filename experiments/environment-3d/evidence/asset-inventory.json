@@ -1,0 +1,165 @@
+{
+  "cliff": {
+    "glbBytes": 212320,
+    "blendBytes": 188256,
+    "triangles": 1482,
+    "meshPrimitives": 5,
+    "materials": 2,
+    "textures": [
+      {
+        "name": "terrain-talus",
+        "width": 128,
+        "height": 128,
+        "encodedBytes": 29908,
+        "sha256": "883b425fb49906323a4d664f635ee0ea085d9ec60d268fc965184c8cec352c67"
+      },
+      {
+        "name": "terrain-granite",
+        "width": 128,
+        "height": 128,
+        "encodedBytes": 27975,
+        "sha256": "8d3b5fab9f35569a7369ec503457f2fd310b6b6c440f0399b162f56a1f344c17"
+      }
+    ],
+    "sha256": "552aad5e4804d7e320791b477ad26bc7a48e66951013b192ba4cbe8b6d06e197"
+  },
+  "pine": {
+    "glbBytes": 530300,
+    "blendBytes": 580027,
+    "triangles": 11218,
+    "meshPrimitives": 2,
+    "materials": 2,
+    "textures": [
+      {
+        "name": "weathered-red-pine-bark",
+        "width": 256,
+        "height": 256,
+        "encodedBytes": 78150,
+        "sha256": "7356404ba32f2500a932e1367cba4369b01b168961c2350fb2a011a6967dfbd4"
+      },
+      {
+        "name": "pine-needle-mat",
+        "width": 256,
+        "height": 256,
+        "encodedBytes": 64002,
+        "sha256": "0430001e944717371093ad49371ae41668d1afe286a3bdce430c8a53989d55ea"
+      }
+    ],
+    "sha256": "88d7e6ece7cc2f166cd6c5526d5a73c2a7b667d9cd9082488a62c3889d2c6ac7"
+  },
+  "shrine": {
+    "glbBytes": 1044636,
+    "blendBytes": 581258,
+    "triangles": 11634,
+    "meshPrimitives": 7,
+    "materials": 1,
+    "textures": [
+      {
+        "name": "HONRO structure colours",
+        "width": 576,
+        "height": 768,
+        "encodedBytes": 308101,
+        "sha256": "7ac24d69765aae2655ef5c16278407ff84c287b6bb7b66df4ede9f40288db70a"
+      }
+    ],
+    "sha256": "608c583da4dd965e8a6470189d6d3aff1ae5a66e006fa171cfaf01e0bcc14d82"
+  },
+  "rock": {
+    "glbBytes": 195988,
+    "blendBytes": 270623,
+    "triangles": 174,
+    "meshPrimitives": 6,
+    "materials": 2,
+    "textures": [
+      {
+        "name": "granite-feldspar",
+        "width": 256,
+        "height": 256,
+        "encodedBytes": 79551,
+        "sha256": "80bc3219743c0a97b20a5d3f8f8572a60528f92ca646c7805fb903ab25dff9d5"
+      },
+      {
+        "name": "lichen-bearing-granite",
+        "width": 256,
+        "height": 256,
+        "encodedBytes": 97209,
+        "sha256": "dfb08e6a5fc2fa8bed72aa72f3de32b899b640b1d2f3d7a4746a1b567e1481fb"
+      }
+    ],
+    "sha256": "92ffcaf222090d7157aa14f3745a06171fb71e5fd039f97e9e74ac0586735ead"
+  },
+  "bridge": {
+    "glbBytes": 836044,
+    "blendBytes": 536857,
+    "triangles": 8172,
+    "meshPrimitives": 4,
+    "materials": 1,
+    "textures": [
+      {
+        "name": "HONRO structure colours",
+        "width": 576,
+        "height": 768,
+        "encodedBytes": 308101,
+        "sha256": "7ac24d69765aae2655ef5c16278407ff84c287b6bb7b66df4ede9f40288db70a"
+      }
+    ],
+    "sha256": "425e3ef20a2ddac32cd8af44d8e419980715f5af42ed4b0e102f9282acdba3ce"
+  },
+  "river": {
+    "glbBytes": 118160,
+    "blendBytes": 186754,
+    "triangles": 934,
+    "meshPrimitives": 5,
+    "materials": 4,
+    "textures": [
+      {
+        "name": "terrain-current",
+        "width": 128,
+        "height": 128,
+        "encodedBytes": 9909,
+        "sha256": "6582a47438c35900ebd3b87432986d6b93f7b84f27a502aaa489812b7ef5186e"
+      },
+      {
+        "name": "terrain-veil",
+        "width": 128,
+        "height": 128,
+        "encodedBytes": 26465,
+        "sha256": "f16432c8d569767e8a89466740331a2db70cfc29cf5c4c757582c7cfa4c5cafd"
+      },
+      {
+        "name": "terrain-foam",
+        "width": 128,
+        "height": 128,
+        "encodedBytes": 35443,
+        "sha256": "09b5e13e7f3b1e9748de6ca30fe64cf6ef96aac54a7512416b2464b11fee34e3"
+      }
+    ],
+    "sha256": "9277976414a1df07a8209912081c417f6fac4fbe0607b6ea57ce92b9c1253b09"
+  },
+  "ground": {
+    "glbBytes": 1598884,
+    "blendBytes": 1678067,
+    "triangles": 124,
+    "meshPrimitives": 3,
+    "materials": 3,
+    "textures": [
+      {
+        "name": "bank-earth",
+        "width": 1024,
+        "height": 1024,
+        "encodedBytes": 1587005,
+        "sha256": "d9c30139c8a38f82cf14c096b7d33c05c4e807a3bf13fc681acf5c95671230a9"
+      }
+    ],
+    "sha256": "3256e225e590224705a7cb67de33d53bf01d5e9818bf834197c1ff7a03c9098d"
+  },
+  "seolo": {
+    "glbBytes": 1279524,
+    "blendBytes": null,
+    "triangles": 22391,
+    "meshPrimitives": 2,
+    "materials": 2,
+    "textures": [],
+    "sha256": "eadc90bdf1cefe7b6e27619ec0c60d8dfd62805f73381ff53202a379dc5e6db4"
+  }
+}
