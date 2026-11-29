@@ -1,0 +1,5883 @@
+{
+  "sourceSha256": "a7911cbbf3c2735bc16ec2d40b4465caaeaa2523c14dbbb79b155a42a7db02d8",
+  "startChapter": 2,
+  "mode": "accelerated native simulation",
+  "entry": "same tab from chapter one",
+  "chapters": {
+    "2": {
+      "rounds": [
+        {
+          "st": 2,
+          "openWaterView": false,
+          "round": 1,
+          "phase": "aim",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 18,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": [
+            720,
+            3475,
+            1700,
+            null
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              365,
+              540,
+              2206
+            ]
+          ],
+          "objectives": null,
+          "out": [],
+          "actions": 0,
+          "flags": []
+        },
+        {
+          "st": 2,
+          "openWaterView": false,
+          "round": 2,
+          "phase": "enemy",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 18,
+          "active": "foe-4-cluster",
+          "bier": null,
+          "escort": null,
+          "car": [
+            1263,
+            3611,
+            1700,
+            1
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              365,
+              1479,
+              2394
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              1,
+              "p-archer",
+              "A01",
+              "foe-1"
+            ],
+            [
+              2,
+              "p-archer",
+              "A01",
+              "foe-0-cluster"
+            ]
+          ],
+          "actions": 2,
+          "flags": []
+        },
+        {
+          "st": 2,
+          "openWaterView": false,
+          "round": 3,
+          "phase": "flight",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 18,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": [
+            1263,
+            3611,
+            1700,
+            1
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              365,
+              1479,
+              2394
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              2,
+              "p-archer",
+              "A01",
+              "foe-0-cluster"
+            ],
+            [
+              3,
+              "p-archer",
+              "A01",
+              "foe-3"
+            ]
+          ],
+          "actions": 3,
+          "flags": []
+        },
+        {
+          "st": 2,
+          "openWaterView": false,
+          "round": 4,
+          "phase": "ally",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 18,
+          "active": "ally-baeksan",
+          "bier": null,
+          "escort": null,
+          "car": [
+            1811,
+            3729,
+            1700,
+            2
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              351,
+              2225,
+              2881
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              3,
+              "p-archer",
+              "A01",
+              "foe-3"
+            ],
+            [
+              4,
+              "p-archer",
+              "A01",
+              "foe-0"
+            ]
+          ],
+          "actions": 4,
+          "flags": [
+            "event:procession-seen"
+          ]
+        },
+        {
+          "st": 2,
+          "openWaterView": false,
+          "round": 5,
+          "phase": "ally",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 18,
+          "active": "ally-baeksan",
+          "bier": null,
+          "escort": null,
+          "car": [
+            2358,
+            3819,
+            1700,
+            3
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              348,
+              2221,
+              2876
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              4,
+              "p-archer",
+              "A01",
+              "foe-0"
+            ],
+            [
+              5,
+              "p-archer",
+              "A01",
+              "foe-3-cluster"
+            ]
+          ],
+          "actions": 5,
+          "flags": [
+            "event:procession-seen"
+          ]
+        },
+        {
+          "st": 2,
+          "openWaterView": false,
+          "round": 6,
+          "phase": "review",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 18,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": [
+            2358,
+            3819,
+            1700,
+            3
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              365,
+              2718,
+              3183
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              5,
+              "p-archer",
+              "A01",
+              "foe-3-cluster"
+            ],
+            [
+              6,
+              "p-archer",
+              "A01",
+              "foe-4"
+            ]
+          ],
+          "actions": 6,
+          "flags": [
+            "event:procession-seen"
+          ]
+        },
+        {
+          "st": 2,
+          "openWaterView": false,
+          "round": 7,
+          "phase": "ally",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 20,
+          "active": "ally-bokman",
+          "bier": null,
+          "escort": null,
+          "car": [
+            2880,
+            3615,
+            1700,
+            3
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              365,
+              2718,
+              3183
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              6,
+              "p-archer",
+              "A01",
+              "foe-4"
+            ],
+            [
+              7,
+              "p-archer",
+              "A01",
+              "event-25"
+            ]
+          ],
+          "actions": 7,
+          "flags": [
+            "event:procession-seen",
+            "event:road-pressure"
+          ]
+        },
+        {
+          "st": 2,
+          "openWaterView": false,
+          "round": 8,
+          "phase": "flight",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 22,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": [
+            2880,
+            3615,
+            1700,
+            3
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              365,
+              2369,
+              4146
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              7,
+              "p-archer",
+              "A01",
+              "event-25"
+            ],
+            [
+              8,
+              "p-archer",
+              "A01",
+              "event-26"
+            ]
+          ],
+          "actions": 8,
+          "flags": [
+            "event:procession-seen",
+            "event:road-pressure",
+            "event:sniper-seen"
+          ]
+        },
+        {
+          "st": 2,
+          "openWaterView": false,
+          "round": 9,
+          "phase": "review",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 22,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": [
+            2880,
+            3615,
+            1700,
+            3
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              365,
+              2322,
+              3738
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              8,
+              "p-archer",
+              "A01",
+              "event-26"
+            ],
+            [
+              9,
+              "p-archer",
+              "A01",
+              "sniper-crow-31"
+            ]
+          ],
+          "actions": 9,
+          "flags": [
+            "event:procession-seen",
+            "event:road-pressure",
+            "event:sniper-seen"
+          ]
+        },
+        {
+          "st": 2,
+          "openWaterView": false,
+          "round": 10,
+          "phase": "ally",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 22,
+          "active": "ally-baeksan",
+          "bier": null,
+          "escort": null,
+          "car": [
+            3405,
+            3421,
+            1700,
+            4
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              365,
+              3157,
+              3928
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              9,
+              "p-archer",
+              "A01",
+              "sniper-crow-31"
+            ],
+            [
+              10,
+              "p-archer",
+              "A01",
+              "sniper-crow-32"
+            ]
+          ],
+          "actions": 10,
+          "flags": [
+            "event:procession-seen",
+            "event:road-pressure",
+            "event:sniper-seen"
+          ]
+        },
+        {
+          "st": 2,
+          "openWaterView": false,
+          "round": 11,
+          "phase": "flight",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 22,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": [
+            3405,
+            3421,
+            1700,
+            4
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              365,
+              3601,
+              4082
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              10,
+              "p-archer",
+              "A01",
+              "sniper-crow-32"
+            ],
+            [
+              11,
+              "p-archer",
+              "A01",
+              "foe-2-cluster"
+            ]
+          ],
+          "actions": 11,
+          "flags": [
+            "event:procession-seen",
+            "event:road-pressure",
+            "event:sniper-seen"
+          ]
+        },
+        {
+          "st": 2,
+          "openWaterView": false,
+          "round": 12,
+          "phase": "flight",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 22,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": [
+            3405,
+            3421,
+            1700,
+            4
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              365,
+              4511,
+              3347
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              11,
+              "p-archer",
+              "A01",
+              "foe-2-cluster"
+            ],
+            [
+              12,
+              "p-archer",
+              "A01",
+              "foe-5-cluster"
+            ]
+          ],
+          "actions": 12,
+          "flags": [
+            "event:procession-seen",
+            "event:road-pressure",
+            "event:sniper-seen"
+          ]
+        },
+        {
+          "st": 2,
+          "openWaterView": false,
+          "round": 13,
+          "phase": "ally",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 22,
+          "active": "ally-baeksan",
+          "bier": null,
+          "escort": null,
+          "car": [
+            3927,
+            3378,
+            1700,
+            5
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              365,
+              4511,
+              3347
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              12,
+              "p-archer",
+              "A01",
+              "foe-5-cluster"
+            ],
+            [
+              13,
+              "p-archer",
+              "A01",
+              "foe-2"
+            ]
+          ],
+          "actions": 13,
+          "flags": [
+            "event:procession-seen",
+            "event:road-pressure",
+            "event:sniper-seen"
+          ]
+        },
+        {
+          "st": 2,
+          "openWaterView": false,
+          "round": 14,
+          "phase": "ally",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 22,
+          "active": "ally-baeksan",
+          "bier": null,
+          "escort": null,
+          "car": [
+            4431,
+            3622,
+            1700,
+            5
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              365,
+              4740,
+              3182
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              13,
+              "p-archer",
+              "A01",
+              "foe-2"
+            ],
+            [
+              14,
+              "p-archer",
+              "A01",
+              "foe-5"
+            ]
+          ],
+          "actions": 14,
+          "flags": [
+            "event:procession-seen",
+            "event:road-pressure",
+            "event:sniper-seen",
+            "event:right-cliff"
+          ]
+        },
+        {
+          "st": 2,
+          "openWaterView": false,
+          "round": 15,
+          "phase": "ally",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 22,
+          "active": "npc-damheo",
+          "bier": null,
+          "escort": null,
+          "car": [
+            5786,
+            3398,
+            1700,
+            7
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              365,
+              6300,
+              3286
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              14,
+              "p-archer",
+              "A01",
+              "foe-5"
+            ],
+            [
+              15,
+              "p-archer",
+              "defend",
+              "행렬 가까운 적 엄호"
+            ]
+          ],
+          "actions": 15,
+          "flags": [
+            "event:procession-seen",
+            "event:road-pressure",
+            "event:sniper-seen",
+            "event:right-cliff",
+            "event:last-flight"
+          ]
+        }
+      ],
+      "fightFrame": {
+        "round": 2,
+        "phase": "enemy"
+      },
+      "outcome": {
+        "st": 2,
+        "openWaterView": false,
+        "round": 15,
+        "phase": "won",
+        "screen": "battle",
+        "done": true,
+        "notice": null,
+        "modal": "result",
+        "reason": "수소문해 찾아온 뱃사공 홍만은 이미 세상을 떠난 뒤였다. 딸 연실에게서 나루 움막에 홍만의 장부가 남아 있다는 말을 들었다. 들림이 급증한 까닭을 조사하는 도사 담허와 함께 나루로 내려간다.",
+        "cast": 22,
+        "active": "npc-yeonsil",
+        "bier": null,
+        "escort": null,
+        "car": [
+          6183,
+          3318,
+          1700,
+          7
+        ],
+        "heroes": [
+          [
+            "p-archer",
+            365,
+            6300,
+            3286
+          ]
+        ],
+        "objectives": null,
+        "out": [
+          [
+            14,
+            "p-archer",
+            "A01",
+            "foe-5"
+          ],
+          [
+            15,
+            "p-archer",
+            "defend",
+            "행렬 가까운 적 엄호"
+          ]
+        ],
+        "actions": 15,
+        "flags": [
+          "event:procession-seen",
+          "event:road-pressure",
+          "event:sniper-seen",
+          "event:right-cliff",
+          "event:last-flight"
+        ]
+      }
+    },
+    "3": {
+      "rounds": [
+        {
+          "st": 3,
+          "openWaterView": false,
+          "round": 1,
+          "phase": "aim",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 16,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              365,
+              540,
+              3106
+            ],
+            [
+              "p-mage",
+              390,
+              648,
+              3151
+            ]
+          ],
+          "objectives": null,
+          "out": [],
+          "actions": 0,
+          "flags": []
+        },
+        {
+          "st": 3,
+          "openWaterView": false,
+          "round": 2,
+          "phase": "ally",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 16,
+          "active": "npc-hwigyeom",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              395,
+              3886,
+              2879
+            ],
+            [
+              "p-mage",
+              368,
+              3992,
+              2883
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              2,
+              "p-archer",
+              "A11",
+              "site-3-patrol-3-0"
+            ],
+            [
+              2,
+              "p-mage",
+              "M03",
+              "site-3-patrol-3-2"
+            ]
+          ],
+          "actions": 4,
+          "flags": [
+            "event:midboss-stage3-seen"
+          ]
+        },
+        {
+          "st": 3,
+          "openWaterView": false,
+          "round": 3,
+          "phase": "ally",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 16,
+          "active": "npc-hwigyeom",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              335,
+              5328,
+              2408
+            ],
+            [
+              "p-mage",
+              337,
+              5361,
+              2335
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              3,
+              "p-archer",
+              "A11",
+              "site-3-patrol-3-2"
+            ],
+            [
+              3,
+              "p-mage",
+              "M03",
+              "site-3-patrol-3-1"
+            ]
+          ],
+          "actions": 6,
+          "flags": [
+            "event:midboss-stage3-seen",
+            "event:transfer"
+          ]
+        },
+        {
+          "st": 3,
+          "openWaterView": false,
+          "round": 4,
+          "phase": "aim",
+          "screen": "battle",
+          "done": false,
+          "notice": "나루의 남은 장부 · 움막으로 가는 길",
+          "modal": "",
+          "reason": "",
+          "cast": 19,
+          "active": "p-mage",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              335,
+              5690,
+              1791
+            ],
+            [
+              "p-mage",
+              337,
+              5361,
+              2335
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              3,
+              "p-mage",
+              "M03",
+              "site-3-patrol-3-1"
+            ],
+            [
+              4,
+              "p-archer",
+              "ledger"
+            ]
+          ],
+          "actions": 7,
+          "flags": [
+            "event:midboss-stage3-seen",
+            "event:transfer",
+            "event:dock-beasts"
+          ]
+        },
+        {
+          "st": 3,
+          "openWaterView": false,
+          "round": 5,
+          "phase": "enemy",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 19,
+          "active": "event-18",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              335,
+              5690,
+              1791
+            ],
+            [
+              "p-mage",
+              337,
+              5361,
+              2335
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              5,
+              "p-archer",
+              "A11",
+              "site-3-patrol-3-3"
+            ],
+            [
+              5,
+              "p-mage",
+              "M03",
+              "event-17"
+            ]
+          ],
+          "actions": 10,
+          "flags": [
+            "event:midboss-stage3-seen",
+            "event:transfer",
+            "event:dock-beasts"
+          ]
+        }
+      ],
+      "fightFrame": {
+        "round": 2,
+        "phase": "ally"
+      },
+      "outcome": {
+        "st": 3,
+        "openWaterView": false,
+        "round": 5,
+        "phase": "won",
+        "screen": "battle",
+        "done": true,
+        "notice": null,
+        "modal": "result",
+        "reason": "서낭나루에서 찾은 홍만의 장부에는 북쪽 산사람 열셋, 그중 아이 둘이 적혀 있었다. 연목 주막에서 하룻밤을 묵은 뒤 북문으로 향했다는 기록이다. 피란민을 지키던 무사 휘겸은 북문으로 먼저 떠났다.",
+        "cast": 19,
+        "active": "event-17",
+        "bier": null,
+        "escort": null,
+        "car": null,
+        "heroes": [
+          [
+            "p-archer",
+            335,
+            5690,
+            1791
+          ],
+          [
+            "p-mage",
+            422,
+            5361,
+            2335
+          ]
+        ],
+        "objectives": null,
+        "out": [
+          [
+            5,
+            "p-archer",
+            "A11",
+            "site-3-patrol-3-3"
+          ],
+          [
+            5,
+            "p-mage",
+            "M03",
+            "event-17"
+          ]
+        ],
+        "actions": 10,
+        "flags": [
+          "event:midboss-stage3-seen",
+          "event:transfer",
+          "event:dock-beasts"
+        ]
+      }
+    },
+    "4": {
+      "rounds": [
+        {
+          "st": 4,
+          "openWaterView": false,
+          "round": 1,
+          "phase": "aim",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 19,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": [
+            1800,
+            2575,
+            3600,
+            null
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              395,
+              1800,
+              2926
+            ],
+            [
+              "p-mage",
+              422,
+              1908,
+              2971
+            ]
+          ],
+          "objectives": null,
+          "out": [],
+          "actions": 0,
+          "flags": []
+        },
+        {
+          "st": 4,
+          "openWaterView": false,
+          "round": 2,
+          "phase": "ally",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 24,
+          "active": "npc-hwigyeom",
+          "bier": null,
+          "escort": null,
+          "car": [
+            1800,
+            2575,
+            3600,
+            null
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              395,
+              1800,
+              2926
+            ],
+            [
+              "p-mage",
+              422,
+              1908,
+              2971
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              2,
+              "p-archer",
+              "A11",
+              "foe-0"
+            ],
+            [
+              2,
+              "p-mage",
+              "M03",
+              "foe-6"
+            ]
+          ],
+          "actions": 4,
+          "flags": []
+        },
+        {
+          "st": 4,
+          "openWaterView": false,
+          "round": 3,
+          "phase": "flight",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 28,
+          "active": "p-mage",
+          "bier": null,
+          "escort": null,
+          "car": [
+            1800,
+            2575,
+            3600,
+            null
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              395,
+              1800,
+              2926
+            ],
+            [
+              "p-mage",
+              422,
+              1908,
+              2971
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              3,
+              "p-archer",
+              "A11",
+              "event-4"
+            ],
+            [
+              3,
+              "p-mage",
+              "M03",
+              "event-4"
+            ]
+          ],
+          "actions": 6,
+          "flags": [
+            "event:siege-0"
+          ]
+        },
+        {
+          "st": 4,
+          "openWaterView": false,
+          "round": 4,
+          "phase": "review",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 28,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": [
+            1800,
+            2575,
+            3600,
+            null
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              366,
+              1807,
+              2921
+            ],
+            [
+              "p-mage",
+              422,
+              1908,
+              2971
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              3,
+              "p-mage",
+              "M03",
+              "event-4"
+            ],
+            [
+              4,
+              "p-archer",
+              "A11",
+              "event-19"
+            ]
+          ],
+          "actions": 7,
+          "flags": [
+            "event:siege-0"
+          ]
+        },
+        {
+          "st": 4,
+          "openWaterView": false,
+          "round": 5,
+          "phase": "ally",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 32,
+          "active": "npc-hwigyeom",
+          "bier": null,
+          "escort": null,
+          "car": [
+            1800,
+            2575,
+            3600,
+            null
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              342,
+              1813,
+              2916
+            ],
+            [
+              "p-mage",
+              422,
+              1908,
+              2971
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              5,
+              "p-archer",
+              "A14",
+              "event-17"
+            ],
+            [
+              5,
+              "p-mage",
+              "M03",
+              "foe-0-cluster"
+            ]
+          ],
+          "actions": 10,
+          "flags": [
+            "event:siege-0",
+            "event:siege-mid"
+          ]
+        },
+        {
+          "st": 4,
+          "openWaterView": false,
+          "round": 6,
+          "phase": "ally",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 32,
+          "active": "npc-hwigyeom",
+          "bier": null,
+          "escort": null,
+          "car": [
+            1800,
+            2575,
+            3600,
+            null
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              385,
+              1813,
+              2916
+            ],
+            [
+              "p-mage",
+              394,
+              1915,
+              2966
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              6,
+              "p-archer",
+              "A01",
+              "event-19"
+            ],
+            [
+              6,
+              "p-mage",
+              "M03",
+              "event-19"
+            ]
+          ],
+          "actions": 12,
+          "flags": [
+            "event:siege-0",
+            "event:siege-mid"
+          ]
+        },
+        {
+          "st": 4,
+          "openWaterView": false,
+          "round": 7,
+          "phase": "transition",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 36,
+          "active": "p-mage",
+          "bier": null,
+          "escort": null,
+          "car": [
+            1800,
+            2575,
+            3600,
+            null
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              347,
+              1813,
+              2916
+            ],
+            [
+              "p-mage",
+              394,
+              1915,
+              2966
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              7,
+              "p-archer",
+              "A01",
+              "event-5"
+            ],
+            [
+              7,
+              "p-mage",
+              "M03",
+              "event-5"
+            ]
+          ],
+          "actions": 14,
+          "flags": [
+            "event:siege-0",
+            "event:siege-mid",
+            "event:siege-1"
+          ]
+        },
+        {
+          "st": 4,
+          "openWaterView": false,
+          "round": 8,
+          "phase": "flight",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 36,
+          "active": "p-mage",
+          "bier": null,
+          "escort": null,
+          "car": [
+            1800,
+            2575,
+            3556,
+            null
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              318,
+              1821,
+              2911
+            ],
+            [
+              "p-mage",
+              394,
+              1915,
+              2966
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              8,
+              "p-archer",
+              "A11",
+              "event-19"
+            ],
+            [
+              8,
+              "p-mage",
+              "M01",
+              "event-19"
+            ]
+          ],
+          "actions": 16,
+          "flags": [
+            "event:siege-0",
+            "event:siege-mid",
+            "event:siege-1"
+          ]
+        },
+        {
+          "st": 4,
+          "openWaterView": false,
+          "round": 9,
+          "phase": "won",
+          "screen": "battle",
+          "done": false,
+          "notice": "문 밖에 남은 사람들",
+          "modal": "",
+          "reason": "북문에서 피란민이 빠져나올 길목을 지켰다. 주민 춘례는 방울 든 처녀가 붉은 실로 집을 지켰으나 어젯밤부터 폭포 쪽으로 줄이 당겨진다고 말했다. 안쪽 주민에게 가기 전, 폭포 절벽으로 이어진 실을 살피기로 했다.",
+          "cast": 36,
+          "active": "event-44",
+          "bier": null,
+          "escort": null,
+          "car": [
+            1800,
+            2575,
+            3512,
+            null
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              425,
+              1821,
+              2911
+            ],
+            [
+              "p-mage",
+              454,
+              1915,
+              2966
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              8,
+              "p-archer",
+              "A11",
+              "event-19"
+            ],
+            [
+              8,
+              "p-mage",
+              "M01",
+              "event-19"
+            ]
+          ],
+          "actions": 16,
+          "flags": [
+            "event:siege-0",
+            "event:siege-mid",
+            "event:siege-1"
+          ]
+        }
+      ],
+      "fightFrame": {
+        "round": 2,
+        "phase": "ally"
+      },
+      "outcome": {
+        "st": 4,
+        "openWaterView": false,
+        "round": 9,
+        "phase": "won",
+        "screen": "battle",
+        "done": true,
+        "notice": null,
+        "modal": "result",
+        "reason": "북문에서 피란민이 빠져나올 길목을 지켰다. 주민 춘례는 방울 든 처녀가 붉은 실로 집을 지켰으나 어젯밤부터 폭포 쪽으로 줄이 당겨진다고 말했다. 안쪽 주민에게 가기 전, 폭포 절벽으로 이어진 실을 살피기로 했다.",
+        "cast": 36,
+        "active": "event-44",
+        "bier": null,
+        "escort": null,
+        "car": [
+          1800,
+          2575,
+          3512,
+          null
+        ],
+        "heroes": [
+          [
+            "p-archer",
+            425,
+            1821,
+            2911
+          ],
+          [
+            "p-mage",
+            454,
+            1915,
+            2966
+          ]
+        ],
+        "objectives": null,
+        "out": [
+          [
+            8,
+            "p-archer",
+            "A11",
+            "event-19"
+          ],
+          [
+            8,
+            "p-mage",
+            "M01",
+            "event-19"
+          ]
+        ],
+        "actions": 16,
+        "flags": [
+          "event:siege-0",
+          "event:siege-mid",
+          "event:siege-1"
+        ]
+      }
+    },
+    "5": {
+      "rounds": [
+        {
+          "st": 5,
+          "openWaterView": false,
+          "round": 1,
+          "phase": "aim",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 20,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              425,
+              540,
+              3286
+            ],
+            [
+              "p-mage",
+              454,
+              648,
+              3331
+            ]
+          ],
+          "objectives": null,
+          "out": [],
+          "actions": 0,
+          "flags": []
+        },
+        {
+          "st": 5,
+          "openWaterView": false,
+          "round": 2,
+          "phase": "review",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 20,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              370,
+              4020,
+              2909
+            ],
+            [
+              "p-mage",
+              454,
+              2434,
+              3254
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              1,
+              "p-mage",
+              "M03",
+              "s5-entry-ghost"
+            ],
+            [
+              2,
+              "p-archer",
+              "A11",
+              "watch-5-cave-mouth-4-1"
+            ]
+          ],
+          "actions": 3,
+          "flags": []
+        },
+        {
+          "st": 5,
+          "openWaterView": false,
+          "round": 3,
+          "phase": "transition",
+          "screen": "battle",
+          "done": false,
+          "notice": "폭포 틈의 한 발",
+          "modal": "",
+          "reason": "",
+          "cast": 20,
+          "active": "p-mage",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              370,
+              4536,
+              2841
+            ],
+            [
+              "p-mage",
+              393,
+              4500,
+              3600
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              3,
+              "p-archer",
+              "A11",
+              "watch-5-cave-mouth-4-1"
+            ],
+            [
+              3,
+              "p-mage",
+              "receiver-5"
+            ]
+          ],
+          "actions": 6,
+          "flags": [
+            "event:lower-beasts-warning"
+          ]
+        },
+        {
+          "st": 5,
+          "openWaterView": true,
+          "round": 4,
+          "phase": "aim",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 20,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              342,
+              4541,
+              2836
+            ],
+            [
+              "p-mage",
+              291,
+              4502,
+              3590
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              3,
+              "p-archer",
+              "A11",
+              "watch-5-cave-mouth-4-1"
+            ],
+            [
+              3,
+              "p-mage",
+              "receiver-5"
+            ]
+          ],
+          "actions": 6,
+          "flags": [
+            "event:lower-beasts-warning"
+          ]
+        },
+        {
+          "st": 5,
+          "openWaterView": false,
+          "round": 5,
+          "phase": "enemy",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 20,
+          "active": "watch-5-pine-shot-5-1",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              317,
+              4544,
+              2831
+            ],
+            [
+              "p-mage",
+              292,
+              4496,
+              3585
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              5,
+              "p-archer",
+              "A01",
+              "cliff-cleat"
+            ],
+            [
+              5,
+              "p-mage",
+              "hold-receiver",
+              123
+            ]
+          ],
+          "actions": 10,
+          "flags": [
+            "event:lower-beasts-warning"
+          ]
+        },
+        {
+          "st": 5,
+          "openWaterView": false,
+          "round": 6,
+          "phase": "flight",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 20,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              289,
+              4550,
+              2826
+            ],
+            [
+              "p-mage",
+              264,
+              4499,
+              3580
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              5,
+              "p-mage",
+              "hold-receiver",
+              123
+            ],
+            [
+              6,
+              "p-archer",
+              "A01",
+              "cliff-cleat"
+            ]
+          ],
+          "actions": 11,
+          "flags": [
+            "event:lower-beasts-warning"
+          ]
+        },
+        {
+          "st": 5,
+          "openWaterView": false,
+          "round": 7,
+          "phase": "transition",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 24,
+          "active": "p-mage",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              264,
+              4553,
+              2821
+            ],
+            [
+              "p-mage",
+              249,
+              4493,
+              3575
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              7,
+              "p-archer",
+              "A01",
+              "cliff-cleat"
+            ],
+            [
+              7,
+              "p-mage",
+              "M03",
+              "watch-5-cave-mouth-4-1"
+            ]
+          ],
+          "actions": 14,
+          "flags": [
+            "event:lower-beasts-warning",
+            "event:bell",
+            "event:lower-beasts"
+          ]
+        },
+        {
+          "st": 5,
+          "openWaterView": false,
+          "round": 8,
+          "phase": "enemy",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 24,
+          "active": "s5-cave-ghost",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              236,
+              4558,
+              2816
+            ],
+            [
+              "p-mage",
+              94,
+              4501,
+              3565
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              8,
+              "p-archer",
+              "A11",
+              "watch-5-pine-shot-5-1"
+            ],
+            [
+              8,
+              "p-mage",
+              "M03",
+              "watch-5-cave-mouth-4-2"
+            ]
+          ],
+          "actions": 16,
+          "flags": [
+            "event:lower-beasts-warning",
+            "event:bell",
+            "event:lower-beasts"
+          ]
+        }
+      ],
+      "fightFrame": {
+        "round": 2,
+        "phase": "review"
+      },
+      "openFall": {
+        "round": 4,
+        "phase": "aim"
+      },
+      "outcome": {
+        "st": 5,
+        "openWaterView": false,
+        "round": 8,
+        "phase": "won",
+        "screen": "battle",
+        "done": true,
+        "notice": null,
+        "modal": "result",
+        "reason": "담허가 물길진으로 낙수를 둘로 가른 사이 설오가 동굴 안의 주박목을 쏘아 부쉈다. 그러나 옆으로 이어진 다른 실은 오히려 더 팽팽하게 당겨졌다. 일행은 나무다리의 부상자 운반대를 돕기 위해 내려간다.",
+        "cast": 24,
+        "active": "event-37",
+        "bier": null,
+        "escort": null,
+        "car": null,
+        "heroes": [
+          [
+            "p-archer",
+            455,
+            4561,
+            2811
+          ],
+          [
+            "p-mage",
+            486,
+            4496,
+            3555
+          ]
+        ],
+        "objectives": null,
+        "out": [
+          [
+            8,
+            "p-archer",
+            "A11",
+            "watch-5-pine-shot-5-1"
+          ],
+          [
+            8,
+            "p-mage",
+            "M03",
+            "watch-5-cave-mouth-4-2"
+          ]
+        ],
+        "actions": 16,
+        "flags": [
+          "event:lower-beasts-warning",
+          "event:bell",
+          "event:lower-beasts"
+        ]
+      }
+    },
+    "6": {
+      "rounds": [
+        {
+          "st": 6,
+          "openWaterView": false,
+          "round": 1,
+          "phase": "aim",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 26,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": [
+            4500,
+            3835,
+            1850,
+            null
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              455,
+              540,
+              2026
+            ],
+            [
+              "p-mage",
+              486,
+              648,
+              2071
+            ],
+            [
+              "p-knight",
+              855,
+              632,
+              2189
+            ]
+          ],
+          "objectives": null,
+          "out": [],
+          "actions": 0,
+          "flags": []
+        },
+        {
+          "st": 6,
+          "openWaterView": false,
+          "round": 2,
+          "phase": "review",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 28,
+          "active": "p-knight",
+          "bier": null,
+          "escort": null,
+          "car": [
+            4500,
+            3835,
+            1850,
+            null
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              455,
+              3839,
+              3526
+            ],
+            [
+              "p-mage",
+              486,
+              4000,
+              3598
+            ],
+            [
+              "p-knight",
+              855,
+              4253,
+              3721
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              2,
+              "p-mage",
+              "M03",
+              "foe-9"
+            ],
+            [
+              2,
+              "p-knight",
+              "defend",
+              "부상자"
+            ]
+          ],
+          "actions": 6,
+          "flags": [
+            "event:midboss-stage6-seen",
+            "event:bridge-boars"
+          ]
+        },
+        {
+          "st": 6,
+          "openWaterView": false,
+          "round": 3,
+          "phase": "ally",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 28,
+          "active": "ally-ropeguard",
+          "bier": null,
+          "escort": null,
+          "car": [
+            4492,
+            3831,
+            1850,
+            null
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              455,
+              4500,
+              3826
+            ],
+            [
+              "p-mage",
+              486,
+              4000,
+              3598
+            ],
+            [
+              "p-knight",
+              855,
+              3825,
+              3241
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              3,
+              "p-mage",
+              "M03",
+              "foe-9"
+            ],
+            [
+              3,
+              "p-knight",
+              "S00",
+              "midboss-stage6"
+            ]
+          ],
+          "actions": 9,
+          "flags": [
+            "event:midboss-stage6-seen",
+            "event:bridge-boars"
+          ]
+        },
+        {
+          "st": 6,
+          "openWaterView": false,
+          "round": 4,
+          "phase": "flight",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 28,
+          "active": "p-knight",
+          "bier": null,
+          "escort": null,
+          "car": [
+            4168,
+            3541,
+            1821,
+            null
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              429,
+              4087,
+              3459
+            ],
+            [
+              "p-mage",
+              486,
+              4000,
+              3598
+            ],
+            [
+              "p-knight",
+              819,
+              3828,
+              3237
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              4,
+              "p-mage",
+              "M03",
+              "midboss-stage6"
+            ],
+            [
+              4,
+              "p-knight",
+              "S00",
+              "midboss-stage6"
+            ]
+          ],
+          "actions": 12,
+          "flags": [
+            "event:midboss-stage6-seen",
+            "event:bridge-boars"
+          ]
+        },
+        {
+          "st": 6,
+          "openWaterView": false,
+          "round": 5,
+          "phase": "flight",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 32,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": [
+            4168,
+            3541,
+            1800,
+            null
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              429,
+              4087,
+              3459
+            ],
+            [
+              "p-mage",
+              486,
+              4000,
+              3598
+            ],
+            [
+              "p-knight",
+              819,
+              3828,
+              3237
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              4,
+              "p-knight",
+              "S00",
+              "midboss-stage6"
+            ],
+            [
+              5,
+              "p-archer",
+              "A11",
+              "midboss-stage6"
+            ]
+          ],
+          "actions": 13,
+          "flags": [
+            "event:midboss-stage6-seen",
+            "event:bridge-boars",
+            "event:bridge-crows"
+          ]
+        },
+        {
+          "st": 6,
+          "openWaterView": false,
+          "round": 6,
+          "phase": "flight",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 32,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": [
+            4168,
+            3541,
+            1780,
+            null
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              429,
+              4087,
+              3459
+            ],
+            [
+              "p-mage",
+              486,
+              4000,
+              3598
+            ],
+            [
+              "p-knight",
+              799,
+              3838,
+              3229
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              5,
+              "p-knight",
+              "S00",
+              "midboss-stage6"
+            ],
+            [
+              6,
+              "p-archer",
+              "A11",
+              "midboss-stage6"
+            ]
+          ],
+          "actions": 16,
+          "flags": [
+            "event:midboss-stage6-seen",
+            "event:bridge-boars",
+            "event:bridge-crows"
+          ]
+        },
+        {
+          "st": 6,
+          "openWaterView": false,
+          "round": 7,
+          "phase": "review",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 32,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": [
+            4168,
+            3541,
+            1759,
+            null
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              429,
+              4087,
+              3459
+            ],
+            [
+              "p-mage",
+              486,
+              4000,
+              3598
+            ],
+            [
+              "p-knight",
+              793,
+              3841,
+              3222
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              6,
+              "p-knight",
+              "S00",
+              "midboss-stage6"
+            ],
+            [
+              7,
+              "p-archer",
+              "A11",
+              "midboss-stage6"
+            ]
+          ],
+          "actions": 19,
+          "flags": [
+            "event:midboss-stage6-seen",
+            "event:bridge-boars",
+            "event:bridge-crows"
+          ]
+        },
+        {
+          "st": 6,
+          "openWaterView": false,
+          "round": 8,
+          "phase": "aim",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 32,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": [
+            4168,
+            3541,
+            1739,
+            null
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              429,
+              4087,
+              3459
+            ],
+            [
+              "p-mage",
+              486,
+              4000,
+              3598
+            ],
+            [
+              "p-knight",
+              793,
+              3847,
+              3218
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              7,
+              "p-mage",
+              "M03",
+              "midboss-stage6"
+            ],
+            [
+              7,
+              "p-knight",
+              "S00",
+              "midboss-stage6"
+            ]
+          ],
+          "actions": 21,
+          "flags": [
+            "event:midboss-stage6-seen",
+            "event:bridge-boars",
+            "event:bridge-crows"
+          ]
+        },
+        {
+          "st": 6,
+          "openWaterView": false,
+          "round": 9,
+          "phase": "flight",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 34,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": [
+            4168,
+            3541,
+            1718,
+            null
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              429,
+              4087,
+              3459
+            ],
+            [
+              "p-mage",
+              486,
+              4000,
+              3598
+            ],
+            [
+              "p-knight",
+              793,
+              3849,
+              3214
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              8,
+              "p-knight",
+              "S00",
+              "midboss-stage6"
+            ],
+            [
+              9,
+              "p-archer",
+              "A14",
+              "midboss-stage6"
+            ]
+          ],
+          "actions": 25,
+          "flags": [
+            "event:midboss-stage6-seen",
+            "event:bridge-boars",
+            "event:bridge-crows",
+            "event:pursuit"
+          ]
+        },
+        {
+          "st": 6,
+          "openWaterView": false,
+          "round": 10,
+          "phase": "enemy",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 34,
+          "active": "foe-3",
+          "bier": null,
+          "escort": null,
+          "car": [
+            4117,
+            3165,
+            1698,
+            null
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              429,
+              5715,
+              2664
+            ],
+            [
+              "p-mage",
+              465,
+              5636,
+              2745
+            ],
+            [
+              "p-knight",
+              827,
+              5699,
+              2520
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              10,
+              "p-mage",
+              "M03",
+              "foe-7"
+            ],
+            [
+              10,
+              "p-knight",
+              "defend",
+              "부상자"
+            ]
+          ],
+          "actions": 30,
+          "flags": [
+            "event:midboss-stage6-seen",
+            "event:bridge-boars",
+            "event:bridge-crows",
+            "event:pursuit"
+          ]
+        },
+        {
+          "st": 6,
+          "openWaterView": false,
+          "round": 11,
+          "phase": "aim",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 34,
+          "active": "p-mage",
+          "bier": null,
+          "escort": null,
+          "car": [
+            4810,
+            2905,
+            1679,
+            null
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              429,
+              4117,
+              3156
+            ],
+            [
+              "p-mage",
+              420,
+              5643,
+              2739
+            ],
+            [
+              "p-knight",
+              827,
+              5699,
+              2520
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              10,
+              "p-knight",
+              "defend",
+              "부상자"
+            ],
+            [
+              11,
+              "p-archer",
+              "A14",
+              "event-70"
+            ]
+          ],
+          "actions": 31,
+          "flags": [
+            "event:midboss-stage6-seen",
+            "event:bridge-boars",
+            "event:bridge-crows",
+            "event:pursuit"
+          ]
+        }
+      ],
+      "fightFrame": {
+        "round": 2,
+        "phase": "review"
+      },
+      "outcome": {
+        "st": 6,
+        "openWaterView": false,
+        "round": 11,
+        "phase": "won",
+        "screen": "battle",
+        "done": true,
+        "notice": null,
+        "modal": "result",
+        "reason": "휘겸과 함께 부상자 운반대를 북문 쉼터까지 무사히 데려왔다. 휘겸도 앞으로의 조사에 동행하기로 했다. 돌당골에는 제 몸을 가누지 못하는 살아 있는 주민들이 남아 있다.",
+        "cast": 34,
+        "active": "foe-4-cluster",
+        "bier": null,
+        "escort": null,
+        "car": [
+          6910,
+          2076,
+          1850,
+          null
+        ],
+        "heroes": [
+          [
+            "p-archer",
+            455,
+            4117,
+            3156
+          ],
+          [
+            "p-mage",
+            518,
+            7020,
+            2026
+          ],
+          [
+            "p-knight",
+            855,
+            7020,
+            2026
+          ]
+        ],
+        "objectives": null,
+        "out": [
+          [
+            11,
+            "p-mage",
+            "M03",
+            "foe-3"
+          ],
+          [
+            11,
+            "p-knight",
+            "defend",
+            "부상자"
+          ]
+        ],
+        "actions": 33,
+        "flags": [
+          "event:midboss-stage6-seen",
+          "event:bridge-boars",
+          "event:bridge-crows",
+          "event:pursuit"
+        ]
+      }
+    },
+    "7": {
+      "rounds": [
+        {
+          "st": 7,
+          "openWaterView": false,
+          "round": 1,
+          "phase": "aim",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 26,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              455,
+              540,
+              4546
+            ],
+            [
+              "p-mage",
+              518,
+              648,
+              4591
+            ],
+            [
+              "p-knight",
+              855,
+              566,
+              4709
+            ]
+          ],
+          "objectives": [
+            [
+              "resident-marker-1",
+              null,
+              600,
+              [
+                "site-7-patrol-0-0",
+                "site-7-patrol-0-2"
+              ]
+            ],
+            [
+              "resident-marker-2",
+              null,
+              600,
+              [
+                "site-7-patrol-1-0",
+                "site-7-patrol-1-3",
+                "site-7-patrol-1-5"
+              ]
+            ],
+            [
+              "resident-marker-3",
+              null,
+              600,
+              [
+                "site-7-patrol-2-0",
+                "site-7-patrol-2-1"
+              ]
+            ]
+          ],
+          "out": [],
+          "actions": 0,
+          "flags": []
+        },
+        {
+          "st": 7,
+          "openWaterView": false,
+          "round": 2,
+          "phase": "flight",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 26,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              455,
+              1165,
+              4760
+            ],
+            [
+              "p-mage",
+              518,
+              833,
+              4838
+            ],
+            [
+              "p-knight",
+              855,
+              1269,
+              4523
+            ]
+          ],
+          "objectives": [
+            [
+              "resident-marker-1",
+              null,
+              600,
+              [
+                "site-7-patrol-0-2"
+              ]
+            ],
+            [
+              "resident-marker-2",
+              null,
+              520,
+              [
+                "site-7-patrol-1-0",
+                "site-7-patrol-1-3",
+                "site-7-patrol-1-5"
+              ]
+            ],
+            [
+              "resident-marker-3",
+              null,
+              504,
+              [
+                "site-7-patrol-2-0",
+                "site-7-patrol-2-1"
+              ]
+            ]
+          ],
+          "out": [
+            [
+              1,
+              "p-knight",
+              "S00",
+              "site-7-patrol-0-0"
+            ],
+            [
+              2,
+              "p-archer",
+              "A11",
+              "site-7-patrol-0-2"
+            ]
+          ],
+          "actions": 4,
+          "flags": []
+        },
+        {
+          "st": 7,
+          "openWaterView": false,
+          "round": 3,
+          "phase": "flight",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 26,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              485,
+              2931,
+              4157
+            ],
+            [
+              "p-mage",
+              518,
+              1366,
+              5012
+            ],
+            [
+              "p-knight",
+              855,
+              1620,
+              4406
+            ]
+          ],
+          "objectives": [
+            [
+              "resident-marker-1",
+              true,
+              600,
+              []
+            ],
+            [
+              "resident-marker-2",
+              null,
+              515,
+              [
+                "site-7-patrol-1-0",
+                "site-7-patrol-1-3",
+                "site-7-patrol-1-5"
+              ]
+            ],
+            [
+              "resident-marker-3",
+              null,
+              457,
+              [
+                "site-7-patrol-2-0",
+                "site-7-patrol-2-1"
+              ]
+            ]
+          ],
+          "out": [
+            [
+              2,
+              "p-knight",
+              "resident-marker-1"
+            ],
+            [
+              3,
+              "p-archer",
+              "A11",
+              "site-7-patrol-1-0"
+            ]
+          ],
+          "actions": 7,
+          "flags": []
+        },
+        {
+          "st": 7,
+          "openWaterView": false,
+          "round": 4,
+          "phase": "flight",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 26,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              485,
+              4253,
+              3706
+            ],
+            [
+              "p-mage",
+              518,
+              3226,
+              4691
+            ],
+            [
+              "p-knight",
+              855,
+              2970,
+              2930
+            ]
+          ],
+          "objectives": [
+            [
+              "resident-marker-1",
+              true,
+              600,
+              []
+            ],
+            [
+              "resident-marker-2",
+              null,
+              501,
+              [
+                "site-7-patrol-1-0",
+                "site-7-patrol-1-3",
+                "site-7-patrol-1-5"
+              ]
+            ],
+            [
+              "resident-marker-3",
+              null,
+              427,
+              [
+                "site-7-patrol-2-0",
+                "site-7-patrol-2-1"
+              ]
+            ]
+          ],
+          "out": [
+            [
+              3,
+              "p-knight",
+              "defend",
+              "주민"
+            ],
+            [
+              4,
+              "p-archer",
+              "A11",
+              "site-7-patrol-1-0"
+            ]
+          ],
+          "actions": 10,
+          "flags": []
+        },
+        {
+          "st": 7,
+          "openWaterView": false,
+          "round": 5,
+          "phase": "flight",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 26,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              485,
+              4585,
+              3680
+            ],
+            [
+              "p-mage",
+              518,
+              4471,
+              3719
+            ],
+            [
+              "p-knight",
+              855,
+              4901,
+              3312
+            ]
+          ],
+          "objectives": [
+            [
+              "resident-marker-1",
+              true,
+              600,
+              []
+            ],
+            [
+              "resident-marker-2",
+              null,
+              531,
+              [
+                "site-7-patrol-1-3"
+              ]
+            ],
+            [
+              "resident-marker-3",
+              null,
+              467,
+              [
+                "site-7-patrol-2-1"
+              ]
+            ]
+          ],
+          "out": [
+            [
+              4,
+              "p-knight",
+              "defend",
+              "주민"
+            ],
+            [
+              5,
+              "p-archer",
+              "A11",
+              "site-7-patrol-1-3"
+            ]
+          ],
+          "actions": 13,
+          "flags": []
+        },
+        {
+          "st": 7,
+          "openWaterView": false,
+          "round": 6,
+          "phase": "flight",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 29,
+          "active": "p-knight",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              485,
+              4796,
+              3331
+            ],
+            [
+              "p-mage",
+              477,
+              3913,
+              2258
+            ],
+            [
+              "p-knight",
+              855,
+              4206,
+              1777
+            ]
+          ],
+          "objectives": [
+            [
+              "resident-marker-1",
+              true,
+              600,
+              []
+            ],
+            [
+              "resident-marker-2",
+              true,
+              600,
+              []
+            ],
+            [
+              "resident-marker-3",
+              null,
+              538,
+              []
+            ]
+          ],
+          "out": [
+            [
+              6,
+              "p-mage",
+              "M03",
+              "site-7-patrol-2-1"
+            ],
+            [
+              6,
+              "p-knight",
+              "S00",
+              "site-7-patrol-2-1"
+            ]
+          ],
+          "actions": 18,
+          "flags": [
+            "event:yard-hounds"
+          ]
+        },
+        {
+          "st": 7,
+          "openWaterView": false,
+          "round": 7,
+          "phase": "aim",
+          "screen": "battle",
+          "done": false,
+          "notice": "살아 있는 사람을 꺼내는 법 · 구조하는 동안",
+          "modal": "",
+          "reason": "",
+          "cast": 32,
+          "active": "p-knight",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              485,
+              3889,
+              1923
+            ],
+            [
+              "p-mage",
+              477,
+              4030,
+              1495
+            ],
+            [
+              "p-knight",
+              855,
+              4205,
+              1773
+            ]
+          ],
+          "objectives": [
+            [
+              "resident-marker-1",
+              true,
+              600,
+              []
+            ],
+            [
+              "resident-marker-2",
+              true,
+              598,
+              []
+            ],
+            [
+              "resident-marker-3",
+              true,
+              573,
+              []
+            ]
+          ],
+          "out": [
+            [
+              7,
+              "p-archer",
+              "A11",
+              "site-7-patrol-2-4"
+            ],
+            [
+              7,
+              "p-mage",
+              "resident-marker-3"
+            ]
+          ],
+          "actions": 20,
+          "flags": [
+            "event:yard-hounds",
+            "event:upper-crows"
+          ]
+        },
+        {
+          "st": 7,
+          "openWaterView": false,
+          "round": 8,
+          "phase": "flight",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 32,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              485,
+              3889,
+              1923
+            ],
+            [
+              "p-mage",
+              518,
+              4030,
+              1495
+            ],
+            [
+              "p-knight",
+              855,
+              4205,
+              1773
+            ]
+          ],
+          "objectives": [
+            [
+              "resident-marker-1",
+              true,
+              600,
+              []
+            ],
+            [
+              "resident-marker-2",
+              true,
+              559,
+              []
+            ],
+            [
+              "resident-marker-3",
+              true,
+              573,
+              []
+            ]
+          ],
+          "out": [
+            [
+              7,
+              "p-knight",
+              "defend",
+              "주민"
+            ],
+            [
+              8,
+              "p-archer",
+              "A11",
+              "event-56"
+            ]
+          ],
+          "actions": 22,
+          "flags": [
+            "event:yard-hounds",
+            "event:upper-crows"
+          ]
+        }
+      ],
+      "fightFrame": {
+        "round": 2,
+        "phase": "flight"
+      },
+      "outcome": {
+        "st": 7,
+        "openWaterView": false,
+        "round": 8,
+        "phase": "won",
+        "screen": "battle",
+        "done": true,
+        "notice": null,
+        "modal": "result",
+        "reason": "돌당골에 남은 주민 셋에게서 붙은 혼을 떼어냈다. 소단은 이들이 가족을 해치지 못하도록 붉은 실로 붙들고 있었다. 구조한 주민들의 귀환로를 가로막은 빈 상여부터 멈추러 간다.",
+        "cast": 32,
+        "active": "site-7-patrol-2-3",
+        "bier": null,
+        "escort": null,
+        "car": null,
+        "heroes": [
+          [
+            "p-archer",
+            515,
+            3889,
+            1923
+          ],
+          [
+            "p-mage",
+            550,
+            4030,
+            1490
+          ],
+          [
+            "p-knight",
+            909,
+            4205,
+            1773
+          ]
+        ],
+        "objectives": [
+          [
+            "resident-marker-1",
+            true,
+            600,
+            []
+          ],
+          [
+            "resident-marker-2",
+            true,
+            559,
+            []
+          ],
+          [
+            "resident-marker-3",
+            true,
+            600,
+            []
+          ]
+        ],
+        "out": [
+          [
+            8,
+            "p-mage",
+            "M03",
+            "site-7-patrol-2-4"
+          ],
+          [
+            8,
+            "p-knight",
+            "defend",
+            "주민"
+          ]
+        ],
+        "actions": 24,
+        "flags": [
+          "event:yard-hounds",
+          "event:upper-crows"
+        ]
+      }
+    },
+    "8": {
+      "rounds": [
+        {
+          "st": 8,
+          "openWaterView": false,
+          "round": 1,
+          "phase": "aim",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 42,
+          "active": "p-archer",
+          "bier": {
+            "state": "anchored",
+            "entries": [],
+            "warnings": [],
+            "blockers": []
+          },
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              515,
+              540,
+              4006
+            ],
+            [
+              "p-mage",
+              550,
+              648,
+              4051
+            ],
+            [
+              "p-knight",
+              909,
+              584,
+              4123
+            ]
+          ],
+          "objectives": null,
+          "out": [],
+          "actions": 0,
+          "flags": []
+        },
+        {
+          "st": 8,
+          "openWaterView": false,
+          "round": 2,
+          "phase": "flight",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 42,
+          "active": "p-archer",
+          "bier": {
+            "state": "anchored",
+            "entries": [],
+            "warnings": [
+              "stage8-first-seal"
+            ],
+            "blockers": []
+          },
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              515,
+              2699,
+              3718
+            ],
+            [
+              "p-mage",
+              550,
+              2450,
+              3393
+            ],
+            [
+              "p-knight",
+              892,
+              2391,
+              3257
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              1,
+              "p-knight",
+              "defend",
+              "빈 상여"
+            ],
+            [
+              2,
+              "p-archer",
+              "A11",
+              "bier-knot-0"
+            ]
+          ],
+          "actions": 4,
+          "flags": [
+            "event:stage8-gate-first-seal"
+          ]
+        },
+        {
+          "st": 8,
+          "openWaterView": false,
+          "round": 3,
+          "phase": "flight",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 45,
+          "active": "p-mage",
+          "bier": {
+            "state": "anchored",
+            "entries": [
+              "stage8-first-seal"
+            ],
+            "warnings": [
+              "stage8-first-seal"
+            ],
+            "blockers": []
+          },
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              443,
+              4600,
+              3434
+            ],
+            [
+              "p-mage",
+              550,
+              6277,
+              3106
+            ],
+            [
+              "p-knight",
+              909,
+              4347,
+              2870
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              3,
+              "p-archer",
+              "A11",
+              "s8-18"
+            ],
+            [
+              3,
+              "p-mage",
+              "M03",
+              "s8-22"
+            ]
+          ],
+          "actions": 8,
+          "flags": [
+            "event:stage8-gate-first-seal",
+            "event:stage8-first-seal"
+          ]
+        },
+        {
+          "st": 8,
+          "openWaterView": false,
+          "round": 4,
+          "phase": "flight",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 45,
+          "active": "p-archer",
+          "bier": {
+            "state": "anchored",
+            "entries": [
+              "stage8-first-seal"
+            ],
+            "warnings": [
+              "stage8-first-seal"
+            ],
+            "blockers": []
+          },
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              515,
+              6500,
+              3155
+            ],
+            [
+              "p-mage",
+              550,
+              6277,
+              3106
+            ],
+            [
+              "p-knight",
+              909,
+              6313,
+              2488
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              3,
+              "p-knight",
+              "defend",
+              "빈 상여"
+            ],
+            [
+              4,
+              "p-archer",
+              "A11",
+              "bier-knot-1"
+            ]
+          ],
+          "actions": 10,
+          "flags": [
+            "event:stage8-gate-first-seal",
+            "event:stage8-first-seal"
+          ]
+        },
+        {
+          "st": 8,
+          "openWaterView": false,
+          "round": 5,
+          "phase": "flight",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 45,
+          "active": "p-archer",
+          "bier": {
+            "state": "blocked",
+            "entries": [
+              "stage8-first-seal"
+            ],
+            "warnings": [
+              "stage8-first-seal"
+            ],
+            "blockers": [
+              "s8-27"
+            ]
+          },
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              461,
+              6546,
+              3375
+            ],
+            [
+              "p-mage",
+              550,
+              7414,
+              3021
+            ],
+            [
+              "p-knight",
+              909,
+              7637,
+              2202
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              4,
+              "p-knight",
+              "defend",
+              "빈 상여"
+            ],
+            [
+              5,
+              "p-archer",
+              "A11",
+              "s8-27"
+            ]
+          ],
+          "actions": 13,
+          "flags": [
+            "event:stage8-gate-first-seal",
+            "event:stage8-first-seal"
+          ]
+        },
+        {
+          "st": 8,
+          "openWaterView": false,
+          "round": 6,
+          "phase": "review",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 45,
+          "active": "p-mage",
+          "bier": {
+            "state": "blocked",
+            "entries": [
+              "stage8-first-seal"
+            ],
+            "warnings": [
+              "stage8-first-seal"
+            ],
+            "blockers": [
+              "s8-16"
+            ]
+          },
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              461,
+              6210,
+              3748
+            ],
+            [
+              "p-mage",
+              550,
+              6672,
+              4186
+            ],
+            [
+              "p-knight",
+              909,
+              6320,
+              3694
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              6,
+              "p-archer",
+              "A11",
+              "s8-16"
+            ],
+            [
+              6,
+              "p-mage",
+              "M03",
+              "s8-16"
+            ]
+          ],
+          "actions": 17,
+          "flags": [
+            "event:stage8-gate-first-seal",
+            "event:stage8-first-seal"
+          ]
+        },
+        {
+          "st": 8,
+          "openWaterView": false,
+          "round": 7,
+          "phase": "flight",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 45,
+          "active": "p-archer",
+          "bier": {
+            "state": "blocked",
+            "entries": [
+              "stage8-first-seal"
+            ],
+            "warnings": [
+              "stage8-first-seal"
+            ],
+            "blockers": [
+              "p-knight"
+            ]
+          },
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              461,
+              7515,
+              2340
+            ],
+            [
+              "p-mage",
+              550,
+              6672,
+              4186
+            ],
+            [
+              "p-knight",
+              828,
+              5998,
+              4004
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              6,
+              "p-knight",
+              "S00",
+              "s8-16"
+            ],
+            [
+              7,
+              "p-archer",
+              "A11",
+              "s8-31"
+            ]
+          ],
+          "actions": 19,
+          "flags": [
+            "event:stage8-gate-first-seal",
+            "event:stage8-first-seal"
+          ]
+        },
+        {
+          "st": 8,
+          "openWaterView": false,
+          "round": 8,
+          "phase": "flight",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 48,
+          "active": "p-mage",
+          "bier": {
+            "state": "settled",
+            "entries": [
+              "stage8-first-seal",
+              "stage8-settled-crows"
+            ],
+            "warnings": [
+              "stage8-first-seal",
+              "stage8-settled-crows"
+            ],
+            "blockers": []
+          },
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              414,
+              6886,
+              2903
+            ],
+            [
+              "p-mage",
+              550,
+              7112,
+              3185
+            ],
+            [
+              "p-knight",
+              864,
+              7347,
+              2527
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              8,
+              "p-archer",
+              "A11",
+              "boss"
+            ],
+            [
+              8,
+              "p-mage",
+              "M03",
+              "boss"
+            ]
+          ],
+          "actions": 23,
+          "flags": [
+            "event:stage8-gate-first-seal",
+            "event:stage8-first-seal",
+            "event:stage8-gate-settled-crows",
+            "event:stage8-settled-crows"
+          ]
+        },
+        {
+          "st": 8,
+          "openWaterView": false,
+          "round": 9,
+          "phase": "flight",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 48,
+          "active": "p-mage",
+          "bier": {
+            "state": "settled",
+            "entries": [
+              "stage8-first-seal",
+              "stage8-settled-crows"
+            ],
+            "warnings": [
+              "stage8-first-seal",
+              "stage8-settled-crows"
+            ],
+            "blockers": []
+          },
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              414,
+              6561,
+              2746
+            ],
+            [
+              "p-mage",
+              550,
+              7112,
+              3185
+            ],
+            [
+              "p-knight",
+              809,
+              6522,
+              3360
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              9,
+              "p-archer",
+              "A11",
+              "boss"
+            ],
+            [
+              9,
+              "p-mage",
+              "M03",
+              "boss"
+            ]
+          ],
+          "actions": 26,
+          "flags": [
+            "event:stage8-gate-first-seal",
+            "event:stage8-first-seal",
+            "event:stage8-gate-settled-crows",
+            "event:stage8-settled-crows"
+          ]
+        },
+        {
+          "st": 8,
+          "openWaterView": false,
+          "round": 10,
+          "phase": "flight",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 48,
+          "active": "p-archer",
+          "bier": {
+            "state": "settled",
+            "entries": [
+              "stage8-first-seal",
+              "stage8-settled-crows"
+            ],
+            "warnings": [
+              "stage8-first-seal",
+              "stage8-settled-crows"
+            ],
+            "blockers": []
+          },
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              414,
+              6561,
+              2746
+            ],
+            [
+              "p-mage",
+              550,
+              7112,
+              3185
+            ],
+            [
+              "p-knight",
+              743,
+              6530,
+              3348
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              9,
+              "p-knight",
+              "S00",
+              "boss"
+            ],
+            [
+              10,
+              "p-archer",
+              "A11",
+              "boss"
+            ]
+          ],
+          "actions": 28,
+          "flags": [
+            "event:stage8-gate-first-seal",
+            "event:stage8-first-seal",
+            "event:stage8-gate-settled-crows",
+            "event:stage8-settled-crows"
+          ]
+        },
+        {
+          "st": 8,
+          "openWaterView": false,
+          "round": 11,
+          "phase": "flight",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 48,
+          "active": "p-mage",
+          "bier": {
+            "state": "settled",
+            "entries": [
+              "stage8-first-seal",
+              "stage8-settled-crows"
+            ],
+            "warnings": [
+              "stage8-first-seal",
+              "stage8-settled-crows",
+              "stage8-low-health"
+            ],
+            "blockers": []
+          },
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              414,
+              6561,
+              2746
+            ],
+            [
+              "p-mage",
+              550,
+              7112,
+              3185
+            ],
+            [
+              "p-knight",
+              779,
+              6534,
+              3344
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              11,
+              "p-archer",
+              "A11",
+              "boss"
+            ],
+            [
+              11,
+              "p-mage",
+              "M03",
+              "boss"
+            ]
+          ],
+          "actions": 32,
+          "flags": [
+            "event:stage8-gate-first-seal",
+            "event:stage8-first-seal",
+            "event:stage8-gate-settled-crows",
+            "event:stage8-settled-crows",
+            "event:stage8-gate-low-health"
+          ]
+        },
+        {
+          "st": 8,
+          "openWaterView": false,
+          "round": 12,
+          "phase": "won",
+          "screen": "battle",
+          "done": false,
+          "notice": "돌아오는 빈 상여",
+          "modal": "",
+          "reason": "빈 상여에는 홍만이 아닌 다른 원혼이 들어 있었다. 상여 결박을 끊고 멈춰 세워 주민들의 귀환로를 열었다. 폭포의 줄을 푼 영향은 아직 단정할 수 없어, 소단을 만나기 전 아랫마당에 받이진을 마련하기로 했다.",
+          "cast": 50,
+          "active": "p-knight",
+          "bier": {
+            "state": "cancelled",
+            "entries": [
+              "stage8-first-seal",
+              "stage8-settled-crows",
+              "stage8-low-health"
+            ],
+            "warnings": [
+              "stage8-first-seal",
+              "stage8-settled-crows",
+              "stage8-low-health"
+            ],
+            "blockers": []
+          },
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              575,
+              6561,
+              2746
+            ],
+            [
+              "p-mage",
+              614,
+              7112,
+              3185
+            ],
+            [
+              "p-knight",
+              964,
+              6509,
+              3363
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              12,
+              "p-mage",
+              "M03",
+              "boss"
+            ],
+            [
+              12,
+              "p-knight",
+              "S00",
+              "boss"
+            ]
+          ],
+          "actions": 36,
+          "flags": [
+            "event:stage8-gate-first-seal",
+            "event:stage8-first-seal",
+            "event:stage8-gate-settled-crows",
+            "event:stage8-settled-crows",
+            "event:stage8-gate-low-health",
+            "event:stage8-low-health"
+          ]
+        }
+      ],
+      "fightFrame": {
+        "round": 2,
+        "phase": "flight"
+      },
+      "outcome": {
+        "st": 8,
+        "openWaterView": false,
+        "round": 12,
+        "phase": "won",
+        "screen": "battle",
+        "done": true,
+        "notice": null,
+        "modal": "result",
+        "reason": "빈 상여에는 홍만이 아닌 다른 원혼이 들어 있었다. 상여 결박을 끊고 멈춰 세워 주민들의 귀환로를 열었다. 폭포의 줄을 푼 영향은 아직 단정할 수 없어, 소단을 만나기 전 아랫마당에 받이진을 마련하기로 했다.",
+        "cast": 50,
+        "active": "p-knight",
+        "bier": {
+          "state": "cancelled",
+          "entries": [
+            "stage8-first-seal",
+            "stage8-settled-crows",
+            "stage8-low-health"
+          ],
+          "warnings": [
+            "stage8-first-seal",
+            "stage8-settled-crows",
+            "stage8-low-health"
+          ],
+          "blockers": []
+        },
+        "escort": null,
+        "car": null,
+        "heroes": [
+          [
+            "p-archer",
+            575,
+            6561,
+            2746
+          ],
+          [
+            "p-mage",
+            614,
+            7112,
+            3185
+          ],
+          [
+            "p-knight",
+            964,
+            6509,
+            3363
+          ]
+        ],
+        "objectives": null,
+        "out": [
+          [
+            12,
+            "p-mage",
+            "M03",
+            "boss"
+          ],
+          [
+            12,
+            "p-knight",
+            "S00",
+            "boss"
+          ]
+        ],
+        "actions": 36,
+        "flags": [
+          "event:stage8-gate-first-seal",
+          "event:stage8-first-seal",
+          "event:stage8-gate-settled-crows",
+          "event:stage8-settled-crows",
+          "event:stage8-gate-low-health",
+          "event:stage8-low-health"
+        ]
+      }
+    },
+    "9": {
+      "rounds": [
+        {
+          "st": 9,
+          "openWaterView": false,
+          "round": 1,
+          "phase": "aim",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 27,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              575,
+              720,
+              3646
+            ],
+            [
+              "p-mage",
+              614,
+              828,
+              3691
+            ],
+            [
+              "p-knight",
+              964,
+              764,
+              3763
+            ]
+          ],
+          "objectives": null,
+          "out": [],
+          "actions": 0,
+          "flags": []
+        },
+        {
+          "st": 9,
+          "openWaterView": false,
+          "round": 2,
+          "phase": "aim",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 27,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              575,
+              1730,
+              2871
+            ],
+            [
+              "p-mage",
+              524,
+              1860,
+              2925
+            ],
+            [
+              "p-knight",
+              872,
+              1800,
+              2966
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              1,
+              "p-mage",
+              "M03",
+              "foe-0"
+            ],
+            [
+              1,
+              "p-knight",
+              "defend",
+              "받이진"
+            ]
+          ],
+          "actions": 3,
+          "flags": []
+        },
+        {
+          "st": 9,
+          "openWaterView": false,
+          "round": 3,
+          "phase": "review",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 27,
+          "active": "p-mage",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              510,
+              1730,
+              2871
+            ],
+            [
+              "p-mage",
+              355,
+              1852,
+              2915
+            ],
+            [
+              "p-knight",
+              835,
+              1800,
+              2966
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              3,
+              "p-archer",
+              "A11",
+              "foe-0-cluster"
+            ],
+            [
+              3,
+              "p-mage",
+              "M03",
+              "foe-3"
+            ]
+          ],
+          "actions": 8,
+          "flags": []
+        },
+        {
+          "st": 9,
+          "openWaterView": false,
+          "round": 4,
+          "phase": "flight",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 27,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              510,
+              1730,
+              2871
+            ],
+            [
+              "p-mage",
+              235,
+              1847,
+              2910
+            ],
+            [
+              "p-knight",
+              874,
+              1800,
+              2966
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              3,
+              "p-knight",
+              "defend",
+              "받이진"
+            ],
+            [
+              4,
+              "p-archer",
+              "A11",
+              "foe-0-cluster"
+            ]
+          ],
+          "actions": 10,
+          "flags": []
+        },
+        {
+          "st": 9,
+          "openWaterView": false,
+          "round": 5,
+          "phase": "aim",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 27,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              510,
+              1730,
+              2871
+            ],
+            [
+              "p-mage",
+              143,
+              1839,
+              2900
+            ],
+            [
+              "p-knight",
+              913,
+              1800,
+              2966
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              4,
+              "p-mage",
+              "M03",
+              "foe-0-cluster"
+            ],
+            [
+              4,
+              "p-knight",
+              "defend",
+              "받이진"
+            ]
+          ],
+          "actions": 12,
+          "flags": []
+        },
+        {
+          "st": 9,
+          "openWaterView": false,
+          "round": 6,
+          "phase": "review",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 27,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              510,
+              1730,
+              2871
+            ],
+            [
+              "p-mage",
+              98,
+              1864,
+              2930
+            ],
+            [
+              "p-knight",
+              952,
+              1800,
+              2966
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              5,
+              "p-knight",
+              "defend",
+              "받이진"
+            ],
+            [
+              6,
+              "p-archer",
+              "receiver-west"
+            ]
+          ],
+          "actions": 16,
+          "flags": []
+        },
+        {
+          "st": 9,
+          "openWaterView": false,
+          "round": 7,
+          "phase": "enemy",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 28,
+          "active": "foe-8",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              575,
+              3724,
+              2531
+            ],
+            [
+              "p-mage",
+              462,
+              4930,
+              2420
+            ],
+            [
+              "p-knight",
+              964,
+              4860,
+              2451
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              7,
+              "p-mage",
+              "M03",
+              "foe-10"
+            ],
+            [
+              7,
+              "p-knight",
+              "defend",
+              "받이진"
+            ]
+          ],
+          "actions": 21,
+          "flags": []
+        },
+        {
+          "st": 9,
+          "openWaterView": false,
+          "round": 8,
+          "phase": "enemy",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 34,
+          "active": "foe-8",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              508,
+              4790,
+              2356
+            ],
+            [
+              "p-mage",
+              462,
+              4930,
+              2420
+            ],
+            [
+              "p-knight",
+              964,
+              4860,
+              2451
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              8,
+              "p-mage",
+              "M03",
+              "foe-9-cluster"
+            ],
+            [
+              8,
+              "p-knight",
+              "defend",
+              "받이진"
+            ]
+          ],
+          "actions": 24,
+          "flags": [
+            "event:evac-beasts"
+          ]
+        },
+        {
+          "st": 9,
+          "openWaterView": false,
+          "round": 9,
+          "phase": "review",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 34,
+          "active": "p-mage",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              403,
+              4789,
+              2351
+            ],
+            [
+              "p-mage",
+              462,
+              4930,
+              2420
+            ],
+            [
+              "p-knight",
+              964,
+              4864,
+              2447
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              9,
+              "p-archer",
+              "A11",
+              "foe-8"
+            ],
+            [
+              9,
+              "p-mage",
+              "M03",
+              "foe-9-cluster"
+            ]
+          ],
+          "actions": 26,
+          "flags": [
+            "event:evac-beasts"
+          ]
+        },
+        {
+          "st": 9,
+          "openWaterView": false,
+          "round": 10,
+          "phase": "review",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 34,
+          "active": "p-mage",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              278,
+              4783,
+              2346
+            ],
+            [
+              "p-mage",
+              487,
+              4930,
+              2420
+            ],
+            [
+              "p-knight",
+              948,
+              4870,
+              2439
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              10,
+              "p-archer",
+              "A11",
+              "foe-9-cluster"
+            ],
+            [
+              10,
+              "p-mage",
+              "defend",
+              "받이진"
+            ]
+          ],
+          "actions": 29,
+          "flags": [
+            "event:evac-beasts"
+          ]
+        },
+        {
+          "st": 9,
+          "openWaterView": false,
+          "round": 11,
+          "phase": "review",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 34,
+          "active": "p-mage",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              198,
+              4783,
+              2346
+            ],
+            [
+              "p-mage",
+              437,
+              4931,
+              2415
+            ],
+            [
+              "p-knight",
+              941,
+              4874,
+              2435
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              11,
+              "p-archer",
+              "A11",
+              "foe-8"
+            ],
+            [
+              11,
+              "p-mage",
+              "M03",
+              "foe-5"
+            ]
+          ],
+          "actions": 32,
+          "flags": [
+            "event:evac-beasts"
+          ]
+        },
+        {
+          "st": 9,
+          "openWaterView": false,
+          "round": 12,
+          "phase": "won",
+          "screen": "battle",
+          "done": false,
+          "notice": "윗마당으로 물러서다",
+          "modal": "",
+          "reason": "마당 양쪽에 두 받이진을 세워 소단이 쥔 실의 하중을 덜어 주었다. 그러나 소단은 폭포에서 줄이 풀린 뒤 이쪽 매듭까지 조여들었다며 일행의 접근을 거부했다. 가운데 줄은 건드리지 않기로 약속하고 윗마당으로 향한다.",
+          "cast": 34,
+          "active": "p-mage",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              605,
+              4785,
+              2335
+            ],
+            [
+              "p-mage",
+              646,
+              4931,
+              2415
+            ],
+            [
+              "p-knight",
+              1018,
+              4875,
+              2431
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              12,
+              "p-archer",
+              "A11",
+              "foe-8"
+            ],
+            [
+              12,
+              "p-mage",
+              "receiver-east"
+            ]
+          ],
+          "actions": 35,
+          "flags": [
+            "event:evac-beasts",
+            "event:evac-crows"
+          ]
+        }
+      ],
+      "fightFrame": {
+        "round": 2,
+        "phase": "aim"
+      },
+      "outcome": {
+        "st": 9,
+        "openWaterView": false,
+        "round": 12,
+        "phase": "won",
+        "screen": "battle",
+        "done": true,
+        "notice": null,
+        "modal": "result",
+        "reason": "마당 양쪽에 두 받이진을 세워 소단이 쥔 실의 하중을 덜어 주었다. 그러나 소단은 폭포에서 줄이 풀린 뒤 이쪽 매듭까지 조여들었다며 일행의 접근을 거부했다. 가운데 줄은 건드리지 않기로 약속하고 윗마당으로 향한다.",
+        "cast": 34,
+        "active": "p-mage",
+        "bier": null,
+        "escort": null,
+        "car": null,
+        "heroes": [
+          [
+            "p-archer",
+            605,
+            4785,
+            2335
+          ],
+          [
+            "p-mage",
+            646,
+            4931,
+            2415
+          ],
+          [
+            "p-knight",
+            1018,
+            4875,
+            2431
+          ]
+        ],
+        "objectives": null,
+        "out": [
+          [
+            12,
+            "p-archer",
+            "A11",
+            "foe-8"
+          ],
+          [
+            12,
+            "p-mage",
+            "receiver-east"
+          ]
+        ],
+        "actions": 35,
+        "flags": [
+          "event:evac-beasts",
+          "event:evac-crows"
+        ]
+      }
+    },
+    "10": {
+      "rounds": [
+        {
+          "st": 10,
+          "openWaterView": false,
+          "round": 1,
+          "phase": "aim",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 21,
+          "active": "p-archer",
+          "bier": null,
+          "escort": {
+            "hp": 5803,
+            "range": 3245,
+            "phase": null,
+            "hold": 0
+          },
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              605,
+              720,
+              4006
+            ],
+            [
+              "p-mage",
+              646,
+              828,
+              4051
+            ],
+            [
+              "p-knight",
+              1018,
+              764,
+              4123
+            ]
+          ],
+          "objectives": null,
+          "out": [],
+          "actions": 0,
+          "flags": []
+        },
+        {
+          "st": 10,
+          "openWaterView": false,
+          "round": 2,
+          "phase": "flight",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 21,
+          "active": "p-mage",
+          "bier": null,
+          "escort": {
+            "hp": 5803,
+            "range": 3245,
+            "phase": null,
+            "hold": 0
+          },
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              605,
+              3048,
+              2558
+            ],
+            [
+              "p-mage",
+              646,
+              2968,
+              2206
+            ],
+            [
+              "p-knight",
+              955,
+              2229,
+              2670
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              2,
+              "p-archer",
+              "A11",
+              "sodan-binding"
+            ],
+            [
+              2,
+              "p-mage",
+              "M03",
+              "sodan-binding"
+            ]
+          ],
+          "actions": 5,
+          "flags": []
+        },
+        {
+          "st": 10,
+          "openWaterView": false,
+          "round": 3,
+          "phase": "transition",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 21,
+          "active": "p-knight",
+          "bier": null,
+          "escort": {
+            "hp": 5803,
+            "range": 3245,
+            "phase": null,
+            "hold": 0
+          },
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              567,
+              3275,
+              1963
+            ],
+            [
+              "p-mage",
+              552,
+              3452,
+              2048
+            ],
+            [
+              "p-knight",
+              820,
+              3578,
+              2296
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              3,
+              "p-mage",
+              "M03",
+              "sodan-binding"
+            ],
+            [
+              3,
+              "p-knight",
+              "S00",
+              "sodan-binding"
+            ]
+          ],
+          "actions": 9,
+          "flags": []
+        },
+        {
+          "st": 10,
+          "openWaterView": false,
+          "round": 4,
+          "phase": "review",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 21,
+          "active": "p-mage",
+          "bier": null,
+          "escort": {
+            "hp": 5803,
+            "range": 3245,
+            "phase": null,
+            "hold": 0
+          },
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              487,
+              3553,
+              1921
+            ],
+            [
+              "p-mage",
+              552,
+              3452,
+              2048
+            ],
+            [
+              "p-knight",
+              736,
+              3578,
+              2289
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              4,
+              "p-archer",
+              "A11",
+              "sodan-binding"
+            ],
+            [
+              4,
+              "p-mage",
+              "M03",
+              "sodan-binding"
+            ]
+          ],
+          "actions": 11,
+          "flags": []
+        },
+        {
+          "st": 10,
+          "openWaterView": false,
+          "round": 5,
+          "phase": "enemy",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 21,
+          "active": "foe-1",
+          "bier": null,
+          "escort": {
+            "hp": 5803,
+            "range": 3245,
+            "phase": null,
+            "hold": 0
+          },
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              487,
+              3553,
+              1921
+            ],
+            [
+              "p-mage",
+              552,
+              3452,
+              2048
+            ],
+            [
+              "p-knight",
+              617,
+              3580,
+              2277
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              5,
+              "p-mage",
+              "M03",
+              "sodan-binding"
+            ],
+            [
+              5,
+              "p-knight",
+              "S00",
+              "sodan-binding"
+            ]
+          ],
+          "actions": 15,
+          "flags": []
+        },
+        {
+          "st": 10,
+          "openWaterView": false,
+          "round": 6,
+          "phase": "aim",
+          "screen": "battle",
+          "done": false,
+          "notice": "소단의 신호",
+          "modal": "",
+          "reason": "",
+          "cast": 21,
+          "active": "p-mage",
+          "bier": null,
+          "escort": {
+            "hp": 5803,
+            "range": 3245,
+            "phase": null,
+            "hold": 0
+          },
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              487,
+              3553,
+              1921
+            ],
+            [
+              "p-mage",
+              552,
+              3452,
+              2048
+            ],
+            [
+              "p-knight",
+              489,
+              3577,
+              2266
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              5,
+              "p-knight",
+              "S00",
+              "sodan-binding"
+            ],
+            [
+              6,
+              "p-archer",
+              "A11",
+              "sodan-binding"
+            ]
+          ],
+          "actions": 16,
+          "flags": []
+        },
+        {
+          "st": 10,
+          "openWaterView": false,
+          "round": 7,
+          "phase": "review",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 34,
+          "active": "p-mage",
+          "bier": null,
+          "escort": {
+            "hp": 820,
+            "range": 3245,
+            "phase": null,
+            "hold": 1
+          },
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              565,
+              4541,
+              3660
+            ],
+            [
+              "p-mage",
+              602,
+              4017,
+              2129
+            ],
+            [
+              "p-knight",
+              636,
+              3844,
+              2626
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              7,
+              "p-archer",
+              "A11",
+              "foe-4-cluster"
+            ],
+            [
+              7,
+              "p-mage",
+              "M03",
+              "foe-4-cluster"
+            ]
+          ],
+          "actions": 20,
+          "flags": []
+        },
+        {
+          "st": 10,
+          "openWaterView": false,
+          "round": 8,
+          "phase": "review",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 35,
+          "active": "p-archer",
+          "bier": null,
+          "escort": {
+            "hp": 820,
+            "range": 3245,
+            "phase": null,
+            "hold": 2
+          },
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              565,
+              4541,
+              3660
+            ],
+            [
+              "p-mage",
+              602,
+              4017,
+              2129
+            ],
+            [
+              "p-knight",
+              630,
+              3845,
+              2618
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              7,
+              "p-knight",
+              "S00",
+              "foe-7"
+            ],
+            [
+              8,
+              "p-archer",
+              "A11",
+              "foe-7"
+            ]
+          ],
+          "actions": 22,
+          "flags": []
+        },
+        {
+          "st": 10,
+          "openWaterView": false,
+          "round": 9,
+          "phase": "flight",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 36,
+          "active": "p-archer",
+          "bier": null,
+          "escort": {
+            "hp": 820,
+            "range": 3245,
+            "phase": null,
+            "hold": 3
+          },
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              565,
+              4541,
+              3660
+            ],
+            [
+              "p-mage",
+              602,
+              4017,
+              2129
+            ],
+            [
+              "p-knight",
+              671,
+              3851,
+              2606
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              8,
+              "p-knight",
+              "defend",
+              "주박/외문"
+            ],
+            [
+              9,
+              "p-archer",
+              "A11",
+              "foe-1-cluster"
+            ]
+          ],
+          "actions": 25,
+          "flags": []
+        },
+        {
+          "st": 10,
+          "openWaterView": false,
+          "round": 10,
+          "phase": "flight",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 37,
+          "active": "p-archer",
+          "bier": null,
+          "escort": {
+            "hp": 820,
+            "range": 3245,
+            "phase": null,
+            "hold": 4
+          },
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              565,
+              4541,
+              3660
+            ],
+            [
+              "p-mage",
+              602,
+              3861,
+              2089
+            ],
+            [
+              "p-knight",
+              712,
+              3854,
+              2599
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              9,
+              "p-knight",
+              "defend",
+              "주박/외문"
+            ],
+            [
+              10,
+              "p-archer",
+              "A11",
+              "foe-1"
+            ]
+          ],
+          "actions": 28,
+          "flags": []
+        },
+        {
+          "st": 10,
+          "openWaterView": false,
+          "round": 11,
+          "phase": "flight",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 38,
+          "active": "p-archer",
+          "bier": null,
+          "escort": {
+            "hp": 820,
+            "range": 3245,
+            "phase": null,
+            "hold": 5
+          },
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              565,
+              4541,
+              3660
+            ],
+            [
+              "p-mage",
+              602,
+              3810,
+              2246
+            ],
+            [
+              "p-knight",
+              753,
+              3858,
+              2599
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              10,
+              "p-knight",
+              "defend",
+              "주박/외문"
+            ],
+            [
+              11,
+              "p-archer",
+              "A11",
+              "foe-6-cluster"
+            ]
+          ],
+          "actions": 31,
+          "flags": []
+        },
+        {
+          "st": 10,
+          "openWaterView": false,
+          "round": 12,
+          "phase": "aim",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 38,
+          "active": "p-archer",
+          "bier": null,
+          "escort": {
+            "hp": 820,
+            "range": 215,
+            "phase": "escape",
+            "hold": 6
+          },
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              565,
+              6468,
+              3852
+            ],
+            [
+              "p-mage",
+              602,
+              3810,
+              2246
+            ],
+            [
+              "p-knight",
+              794,
+              3854,
+              2599
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              11,
+              "p-mage",
+              "M03",
+              "foe-6-cluster"
+            ],
+            [
+              11,
+              "p-knight",
+              "defend",
+              "주박/외문"
+            ]
+          ],
+          "actions": 33,
+          "flags": []
+        },
+        {
+          "st": 10,
+          "openWaterView": false,
+          "round": 13,
+          "phase": "won",
+          "screen": "battle",
+          "done": false,
+          "notice": "소단 — 놓지 못한 밤",
+          "modal": "",
+          "reason": "바깥 주박을 걷어내 혼을 나눠 받고 소단이 중심 매듭을 푸는 동안 호위했다. 새로운 원혼은 소단의 망이 아니라 동쪽 외문 밖의 산길에서 밀려들고 있었다. 안전하게 철수한 뒤 소단과 함께 북쪽 산길의 근원을 찾기로 했다.",
+          "cast": 38,
+          "active": "p-knight",
+          "bier": null,
+          "escort": {
+            "hp": 820,
+            "range": 0,
+            "phase": "safe",
+            "hold": 6
+          },
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              635,
+              6840,
+              3826
+            ],
+            [
+              "p-mage",
+              678,
+              6840,
+              3826
+            ],
+            [
+              "p-knight",
+              1072,
+              6840,
+              3826
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              13,
+              "p-mage",
+              "defend",
+              "주박/외문"
+            ],
+            [
+              13,
+              "p-knight",
+              "defend",
+              "주박/외문"
+            ]
+          ],
+          "actions": 39,
+          "flags": []
+        }
+      ],
+      "fightFrame": {
+        "round": 2,
+        "phase": "flight"
+      },
+      "outcome": {
+        "st": 10,
+        "openWaterView": false,
+        "round": 13,
+        "phase": "won",
+        "screen": "act-ending",
+        "done": true,
+        "notice": null,
+        "modal": "",
+        "reason": "바깥 주박을 걷어내 혼을 나눠 받고 소단이 중심 매듭을 푸는 동안 호위했다. 새로운 원혼은 소단의 망이 아니라 동쪽 외문 밖의 산길에서 밀려들고 있었다. 안전하게 철수한 뒤 소단과 함께 북쪽 산길의 근원을 찾기로 했다.",
+        "cast": 38,
+        "active": "p-knight",
+        "bier": null,
+        "escort": {
+          "hp": 820,
+          "range": 0,
+          "phase": "safe",
+          "hold": 6
+        },
+        "car": null,
+        "heroes": [
+          [
+            "p-archer",
+            635,
+            6840,
+            3826
+          ],
+          [
+            "p-mage",
+            678,
+            6840,
+            3826
+          ],
+          [
+            "p-knight",
+            1072,
+            6840,
+            3826
+          ]
+        ],
+        "objectives": null,
+        "out": [
+          [
+            13,
+            "p-mage",
+            "defend",
+            "주박/외문"
+          ],
+          [
+            13,
+            "p-knight",
+            "defend",
+            "주박/외문"
+          ]
+        ],
+        "actions": 39,
+        "flags": []
+      }
+    }
+  },
+  "errors": [],
+  "ending": {
+    "screen": "title",
+    "seen": true,
+    "cleared": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "stills": [
+      "act1-release",
+      "act1-2",
+      "act1-3"
+    ]
+  },
+  "complete": true
+}

@@ -4,28 +4,28 @@
 
 | 장 | 보존 사건과 필요한 제작 | 현재 |
 |---|---|---|
-| 1 연목 고갯길 | 설오가 수레와 생존자를 지나 출구로 간다. 얕은 합류천·두 교두·물가를 내려다보는 짧은 길. 방향 학습 시야 확보 | Tiled 저작·베이크 / 개별 입장 확인 |
-| 2 강 건너 상여길 | 북안 엄호와 남안 상여 생존. 계곡 너머의 바위 능선, 두 건널목과 비행 적 사선 | Tiled 저작·베이크 / 개별 입장 확인 |
-| 3 서낭나루 | 담허, 장부, 나루 습격. 잔교를 내민 포구와 움막 뒤 높은 하역로 | Tiled 저작·베이크 / 개별 입장 확인 |
-| 4 문 밖에 남은 사람들 | 피란문 방어와 양쪽 진입. 문 뒤 피란마당과 양익 접근로, 수레 엄폐 | Tiled 저작·베이크 / 개별 입장 확인 |
-| 5 폭포 틈의 한 발 | 담허가 여는 수막과 매듭. 상류 굽이, 낙수 홈, 넓은 소와 숲, 강 건너 사격점 | Tiled 저작·베이크 / 개별 입장 확인 |
-| 6 끊어진 나무다리 | 다리 가운데는 끊기고, 아래 부상자를 구해 북문까지 운반. 교각귀의 둥지·두 교대·구조로·측면 엄호대. 첫 실전 기준 | Tiled 저작·베이크 / 개별 입장 확인 |
-| 7 돌당골 | 세 주민과 감시자. 세 집 마당과 돌담 계단이 돌아 이어지는 구조 | Tiled 저작·베이크 / 개별 입장 확인 |
-| 8 돌아오는 빈 상여 | 양 결박·중앙 마당 하강·분대 출현. 창고 마당의 통과 폭, 두 측방 사격점 | Tiled 저작·베이크 / 개별 입장 확인 |
-| 9 바람 없는 마당 | 대피와 두 받이진. 우물 주위 순환로와 양쪽 제단, 소단까지의 길 | Tiled 저작·베이크 / 개별 입장 확인 |
-| 10 소단 | 주박·수신처·보호·동쪽 외문·막 끝. 신수의 실제 뿌리와 제단의 양익 접근, 시야 확보 | Tiled 저작·베이크 / 개별 입장 확인 |
+| 1 연목 고갯길 | 설오가 수레와 생존자를 지나 출구로 간다. 얕은 합류천·두 교두·물가를 내려다보는 짧은 길. 방향 학습 시야 확보 | 저작·미술 검수·일반 캠페인 승리 |
+| 2 강 건너 상여길 | 북안 엄호와 남안 상여 생존. 계곡 너머의 바위 능선, 두 건널목과 비행 적 사선 | 저작·미술 검수·일반 캠페인 승리 |
+| 3 서낭나루 | 담허, 장부, 나루 습격. 잔교를 내민 포구와 움막 뒤 높은 하역로 | 저작·미술 검수·일반 캠페인 승리 |
+| 4 문 밖에 남은 사람들 | 피란문 방어와 양쪽 진입. 문 뒤 피란마당과 양익 접근로, 수레 엄폐 | 저작·미술 검수·일반 캠페인 승리 |
+| 5 폭포 틈의 한 발 | 담허가 여는 수막과 매듭. 상류 굽이, 낙수 홈, 넓은 소와 숲, 강 건너 사격점 | 저작·미술 검수·일반 캠페인 승리 |
+| 6 끊어진 나무다리 | 다리 가운데는 끊기고, 아래 부상자를 구해 북문까지 운반. 교각귀의 둥지·두 교대·구조로·측면 엄호대. 첫 실전 기준 | 저작·미술 검수·일반 캠페인 승리 |
+| 7 돌당골 | 세 주민과 감시자. 세 집 마당과 돌담 계단이 돌아 이어지는 구조 | 저작·미술 검수·일반 캠페인 승리 |
+| 8 돌아오는 빈 상여 | 양 결박·중앙 마당 하강·분대 출현. 창고 마당의 통과 폭, 두 측방 사격점 | 저작·미술 검수·일반 캠페인 승리 |
+| 9 바람 없는 마당 | 대피와 두 받이진. 우물 주위 순환로와 양쪽 제단, 소단까지의 길 | 저작·미술 검수·일반 캠페인 승리 |
+| 10 소단 | 주박·수신처·보호·동쪽 외문·막 끝. 신수의 실제 뿌리와 제단의 양익 접근, 시야 확보 | 저작·미술 검수·일반 캠페인 승리 |
 
 ## 마일스톤
 
 - [x] 그래픽만 바꾼 TMJ, 통로 측면 침범, 기초 접촉의 양성·음성 사례를 실제 컴파일/빌드와 엔진으로 대조한다.
 - [x] 6장을 별도 Tiled 원천에서 제작하고 구조·접지·실제 목표를 검사한다. 기존 지도는 검수까지 지문을 보존한다.
-- [ ] 나머지 아홉 장의 원천·베이크·배치를 순차 변경한다. 장마다 장면 전체, 사건 발점, 미술 근접, 실제 행동, 다른 시야·기기에서 최소 다섯 차례 화면을 판독한다. 물과 원경은 연속 프레임도 본다.
-- [ ] 일반 새 게임에서 디버그 클리어 없이 10장 마지막까지 통과한다. 데스크톱·터치·저장 재개·고정 조건 성능을 기록한다.
-- [ ] 변경된 공통부의 이전 장 회귀, 정상 빌드, SOP, 소스와 배포를 확인한다.
+- [x] 나머지 아홉 장의 원천·베이크·배치를 순차 변경한다. 장마다 장면 전체, 사건 발점, 미술 근접, 실제 행동, 다른 시야·기기에서 최소 다섯 차례 화면을 판독한다. 물과 원경은 연속 프레임도 본다.
+- [x] 일반 새 게임에서 디버그 클리어 없이 10장 마지막까지 통과한다. 데스크톱·터치·저장 재개·고정 조건 성능을 기록한다.
+- [x] 변경된 공통부의 이전 장 회귀, 정상 빌드, SOP, 소스와 배포를 확인한다.
 
 ## 재개 위치
 
-최초 기준은 세 장과 독립 시험장만 공통 TMJ를 사용한다. 첫 실행은 시험장의 길 폭만 변경해 재컴파일 후 기존 베이크 검사를 호출한다. 다음은 6장의 구조 동선과 원본 운반대 목표를 대조한다. 장별 검수가 끝날 때마다 여기에서 증거와 커밋을 이어간다.
+기준판에서는 세 장과 시험장만 공통 TMJ를 사용했다. 최종 게임 코드는 `d8e5624f`다. 에디터 왕복 수정은 `c67877af`, 한 탭 캠페인 재현기는 `59da2763`이다. 아래 항목은 시간순이다. 최종 판정과 장별 화면은 이 문서 맨 끝의 **장별 인게임 검수**를 본다.
 
 ### 공통 검증 수정
 
@@ -53,3 +53,70 @@
 ### 에디터 왕복에서 발견한 저장 판본 회귀
 
 Tiled 1.11 실제 내보내기에서 1·2장은 좌표 끝자리(예: 9.2와 9.200000000000001)만 달라져도 저장 판본이 바뀌었다. 5·10장은 2.0과 2 같은 표기 차이로 그림 지문이 바뀌었다. 편집 원천 SHA는 원문 그대로 두고, 의미 데이터와 두 지문은 10⁻⁹ 지도 단위와 키 순서로 정규화했다. 열 장과 시험장 모두 편집기 왕복 후 런타임의 좌표·마스크·저장 판본·미술 지문이 일치했다. 새로 구운 11개 지도의 픽셀 지문도 수정 전과 같았다. 재현은 Tiled 실행 파일을 지정한 Python 테스트의 `test_editor_export_matches_every_map`이다.
+
+
+## 장별 인게임 검수
+
+[열 장의 전체 지도 한눈에 보기](evidence/act1-remake/gallery.jpg). 각 전경은 정상 배율의 실제 전투 카메라를 여러 위치로 패닝해 이어 붙였다. 지도 전경에만 HUD를 숨겼다. 움직이는 물과 유닛은 각 조각을 찍은 순간에 따라 조금 다르다. 교전 중 화면과 터치 화면에는 원래 HUD가 있다.
+
+한 장에서 같은 지점을 다섯 번 센 것이 아니다. 첫 저작본에서 원본과 같은 사건 카메라를 조사하고, 흙마당·계단과 출현 위치를 고친 뒤 첫 근접판을 찍었다. 그 결과를 보고 단과 흙의 접합을 재수정한 후 전경과 양방향 접지를 읽었다. 이어서 작은 터치 화면과 실제 진행 중의 전투로 네 번째와 다섯 번째 판독을 했다. 검수 전용 개별 장 진입과 퀘스트 제어 사례는 캠페인 완주 증거와 별도로 보관한다.
+
+| 장 | 기준 화면 → 1차 저작 | 2차 이후의 전체 공간 | 2·3차 같은 지점의 보정 및 반대편 | 4차 터치·일반 저장 재개 | 5차 캠페인 전투·승리 |
+|---|---|---|---|---|---|
+| 01 | [수레 앞 갈림길과 상·하류 교두](evidence/act1-remake/01-before.jpg) → [수정 1차](evidence/act1-remake/01-v1.jpg) | [높은 지름길과 목교·석교를 둘러보는 짧은 성긴 길](evidence/act1-remake/01-map.jpg) | [초판](evidence/act1-remake/01-landing-previous.jpg) → [수레터의 흙 경계를 풀과 섞고 석교 난간 앞뒤를 확인](evidence/act1-remake/01-detail-1.jpg) · [반대쪽](evidence/act1-remake/01-detail-2.jpg) | [수레길에서 설오 재개](evidence/act1-remake/01-touch-resumed.jpg) | [수레 사건·생존자·고개 출구](evidence/act1-remake/01-fight.jpg) · [승리](evidence/act1-remake/01-outcome.jpg) |
+| 02 | [남안 상여길을 덮던 회색 절벽 아래 풍경](evidence/act1-remake/02-before.jpg) → [수정 1차](evidence/act1-remake/02-v1.jpg) | [호위 둔치 양쪽 접속과 북쪽 원경 자리를 분리](evidence/act1-remake/02-map.jpg) | [초판](evidence/act1-remake/02-landing-previous.jpg) → [돌계단 착지부를 흙으로 연결. 남안의 원경 침범 해소](evidence/act1-remake/02-detail-1.jpg) · [반대쪽](evidence/act1-remake/02-detail-2.jpg) | [북안 설오와 남안 상여의 카메라](evidence/act1-remake/02-touch-resumed.jpg) | [강 건너 비행 적 엄호와 상여 도착](evidence/act1-remake/02-fight.jpg) · [승리](evidence/act1-remake/02-outcome.jpg) |
+| 03 | [나루 장부와 평평하던 부두](evidence/act1-remake/03-before.jpg) → [수정 1차](evidence/act1-remake/03-v1.jpg) | [잔교와 상단 하역로의 분기. 다리 밖은 실제 수면](evidence/act1-remake/03-map.jpg) | [초판](evidence/act1-remake/03-landing-previous.jpg) → [짐 내리는 흙마당과 잔교 끝의 물 접촉](evidence/act1-remake/03-detail-1.jpg) · [반대쪽](evidence/act1-remake/03-detail-2.jpg) | [담허와 나루 계단에 재개](evidence/act1-remake/03-touch-resumed.jpg) | [장부 회수 후 두 번의 적 행동](evidence/act1-remake/03-fight.jpg) · [승리](evidence/act1-remake/03-outcome.jpg) |
+| 04 | [문 앞 보호 대상과 두 진입로](evidence/act1-remake/04-before.jpg) → [수정 1차](evidence/act1-remake/04-v1.jpg) | [왼쪽 마당과 오른쪽 사격로가 문 앞에서 합류](evidence/act1-remake/04-map.jpg) | [초판](evidence/act1-remake/04-landing-previous.jpg) → [문 뒤 흙마당, 호위대가 들어오는 두 경사로](evidence/act1-remake/04-detail-1.jpg) · [반대쪽](evidence/act1-remake/04-detail-2.jpg) | [문 앞 보호 역할과 수레 보행](evidence/act1-remake/04-touch-resumed.jpg) | [마지막 공격까지 문 보호](evidence/act1-remake/04-fight.jpg) · [승리](evidence/act1-remake/04-outcome.jpg) |
+| 05 | [절벽 위 수로, 수막, 아래 소](evidence/act1-remake/05-before.jpg) → [수정 1차](evidence/act1-remake/05-v1.jpg) | [담허의 진과 NW–SE 수막을 가로지르는 설오의 NE 사선](evidence/act1-remake/05-map.jpg) | [초판](evidence/act1-remake/05-landing-previous.jpg) → [상류 굽이와 여섯 단 높이의 낙수, 물 건너 의식 진입로](evidence/act1-remake/05-detail-1.jpg) · [반대쪽](evidence/act1-remake/05-detail-2.jpg) | [서안 진입 숲과 담허의 이동 공간](evidence/act1-remake/05-touch-resumed.jpg) | [물길진을 수비해 수막 사이 매듭 파괴](evidence/act1-remake/05-fight.jpg) · [승리](evidence/act1-remake/05-outcome.jpg) |
+| 06 | [끝이 연결되어 보이던 두 교대](evidence/act1-remake/06-before.jpg) → [수정 1차](evidence/act1-remake/06-v1.jpg) | [교각귀 위 끊어진 교대와 부상자를 데리고 가는 하단 도로](evidence/act1-remake/06-map.jpg) | [초판](evidence/act1-remake/06-landing-previous.jpg) → [물 없는 교각에서 물결을 제거. 심연 가장자리의 풀 제거](evidence/act1-remake/06-detail-1.jpg) · [반대쪽](evidence/act1-remake/06-detail-2.jpg) | [부상자 쪽 선택과 하단길 접지](evidence/act1-remake/06-touch-resumed.jpg) | [부상자 호송과 교각귀 처치](evidence/act1-remake/06-fight.jpg) · [승리](evidence/act1-remake/06-outcome.jpg) |
+| 07 | [서로 구분이 약한 주민 마당](evidence/act1-remake/07-before.jpg) → [수정 1차](evidence/act1-remake/07-v1.jpg) | [돌담을 낀 세 집의 개별 마당과 위쪽 숲길](evidence/act1-remake/07-map.jpg) | [초판](evidence/act1-remake/07-landing-previous.jpg) → [평지까지 이어지던 사다리 줄을 실제 단차로 줄임](evidence/act1-remake/07-detail-1.jpg) · [반대쪽](evidence/act1-remake/07-detail-2.jpg) | [윗마당 주민과 담장 갈림](evidence/act1-remake/07-touch-resumed.jpg) | [세 주민 구출 뒤 적 행동 두 번](evidence/act1-remake/07-fight.jpg) · [승리](evidence/act1-remake/07-outcome.jpg) |
+| 08 | [상여를 돌릴 공간의 바닥](evidence/act1-remake/08-before.jpg) → [수정 1차](evidence/act1-remake/08-v1.jpg) | [서쪽 창고, 양 결박으로 돌아 들어가는 긴 전장](evidence/act1-remake/08-map.jpg) | [초판](evidence/act1-remake/08-landing-previous.jpg) → [풀뿐이던 회차장에 짐수레가 닳게 한 흙면 추가](evidence/act1-remake/08-detail-1.jpg) · [반대쪽](evidence/act1-remake/08-detail-2.jpg) | [창고 전경과 양 날개 거리](evidence/act1-remake/08-touch-resumed.jpg) | [양 결박 해제·상여 하강·보스 격파](evidence/act1-remake/08-fight.jpg) · [승리](evidence/act1-remake/08-outcome.jpg) |
+| 09 | [우물 중앙과 두 받이진](evidence/act1-remake/09-before.jpg) → [수정 1차](evidence/act1-remake/09-v1.jpg) | [우물의 원형 공터에서 두 진과 대피로가 갈라짐](evidence/act1-remake/09-map.jpg) | [초판](evidence/act1-remake/09-landing-previous.jpg) → [북쪽 돌단을 실제 절벽 폭 안에 배치. 우물 옆 순환](evidence/act1-remake/09-detail-1.jpg) · [반대쪽](evidence/act1-remake/09-detail-2.jpg) | [어두운 우물 둘레에서 아군 식별](evidence/act1-remake/09-touch-resumed.jpg) | [서·동 받이진과 대피](evidence/act1-remake/09-fight.jpg) · [승리](evidence/act1-remake/09-outcome.jpg) |
+| 10 | [신수 앞 실제 제단과 이동 가능한 뿌리 가장자리](evidence/act1-remake/10-before.jpg) → [수정 1차](evidence/act1-remake/10-v1.jpg) | [나무 뿌리와 돌제단 사이 사격 공간, 양익 참배로](evidence/act1-remake/10-map.jpg) | [초판](evidence/act1-remake/10-landing-previous.jpg) → [폭 약 12m의 수관, 뿌리 아래 제단과 동쪽 참배 계단](evidence/act1-remake/10-detail-1.jpg) · [반대쪽](evidence/act1-remake/10-detail-2.jpg) | [나뭇그늘에서 받이진·아군 식별](evidence/act1-remake/10-touch-resumed.jpg) | [주박 해제·소단 생존·네 사람 외문 이탈](evidence/act1-remake/10-fight.jpg) · [승리](evidence/act1-remake/10-outcome.jpg) |
+
+5장의 [닫힌 수막 연속 프레임](evidence/act1-remake/05-fall-motion.webp), [열린 진 첫 프레임](evidence/act1-remake/05-open-1.jpg)과 [다음 프레임](evidence/act1-remake/05-open-2.jpg)에서 가운데 수막이 갈라진 뒤 양옆 낙수가 계속 흐르는 것을 확인했다. 같은 실제 화살은 수막이 닫히면 피해 0, 열리면 매듭에 피해 80이었다. 2장의 [북쪽 골짜기](evidence/act1-remake/02-detail-2.jpg)와 [패닝 후](evidence/act1-remake/02-valley-pan.jpg), 6장의 [교대와 심연](evidence/act1-remake/06-detail-1.jpg)과 [패닝 후](evidence/act1-remake/06-valley-pan.jpg)도 비교했다. 원경은 고정된 심연 마스크 안에서 움직였다. 6장의 [실제 Tiled 편집 화면](evidence/act1-remake/06-editor.jpg)에서 같은 지형·사건·배치 레이어를 열었다.
+
+### 최종 진행과 성능
+
+아래 평면 크기는 지도 픽셀, 연결 수는 계단·경사로 / 교량·잔교의 개수다. 라운드는 같은 일반 새 게임 한 판의 승리 시점이다. 프레임 시간은 고정 Chromium 환경에서 장마다 뷰당 150프레임을 기록한 p95(ms)이며 순서는 기본 / 최대 축소다. 5장의 PC 수치는 추가 측정한 고정 줌 1.65 / 1.19다. 데스크톱 1180×700, 터치 에뮬레이션 844×480, DPR 1이다.
+
+| 장 | 화면상 맵 크기 | 길 | 연결 수 | 장별 제어 사례 | 승리 라운드 | 데스크톱 p95 | 터치 p95 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 1920 × 1056 | 6 | 2 / 2 | 공개 조작 | 5 | 16.7 / 16.8 | 16.7 / 16.7 |
+| 2 | 2432 × 1276 | 9 | 3 / 2 | 9 | 15 | 16.7 / 16.8 | 16.8 / 16.8 |
+| 3 | 2432 × 1232 | 6 | 3 / 1 | 6 | 5 | 16.8 / 16.8 | 16.8 / 16.8 |
+| 4 | 2368 × 1276 | 6 | 3 / 0 | 5 | 9 | 16.8 / 16.7 | 16.8 / 16.8 |
+| 5 | 2496 × 1320 | 12 | 2 / 0 | 14 | 8 | 16.8 / 16.7 | 16.8 / 16.7 |
+| 6 | 2688 × 1320 | 6 | 3 / 2 | 8 | 11 | 16.7 / 16.8 | 16.7 / 16.8 |
+| 7 | 2432 × 1452 | 7 | 4 / 0 | 11 | 8 | 16.7 / 16.7 | 16.7 / 16.8 |
+| 8 | 3456 × 1496 | 7 | 3 / 0 | 11 | 12 | 16.7 / 16.7 | 16.8 / 16.7 |
+| 9 | 2304 × 1320 | 6 | 3 / 0 | 8 | 12 | 16.7 / 16.8 | 16.7 / 16.7 |
+| 10 | 2624 × 1408 | 11 | 3 / 0 | 11 | 13 | 16.7 / 33.3 | 16.8 / 16.7 |
+
+1장은 공개 조작으로 이동·피격·사건·증원·승리와 일반 재개를 거쳤다. 그 탭에서 2장에 입장한 뒤 10장의 실제 결과 버튼, 엔딩 스틸 세 장, 타이틀까지 진행했다. 2~10장은 원래 엔진의 이동·사격·상호작용·수비·정산을 호출하며 전투 틱을 가속했다. 승리 플래그, 체력, 퀘스트 상태를 직접 쓰지 않았다. 8장은 예고된 상여의 길을 비우는 경로를 사용했다. 실제 유저의 손 조작 시간이나 체감 난도는 측정하지 않았다. [1장 입력 기록](evidence/act1-remake/normal-01.json) · [2~10장 같은 탭 진행](evidence/act1-remake/normal-02-10.json) · [10장 타이틀](evidence/act1-remake/10-title.jpg)
+
+2~10장의 별도 제어 시험은 성공과 실패, 미달 상태를 포함해 83건을 통과했다. 2장 반대편 강둑은 도착으로 인정되지 않았고, 6장은 부상자와 3,097 월드 단위를 호송한 뒤에도 교각귀가 살아 있으면 종료되지 않았다. 10장은 세 사람만 도착하면 승리하지 않았다. 실제 터치 입력은 열 장 모두 원형 패드, 발사, 페이지 새로 열기, 아군 명단·장·발사 횟수 복원까지 통과했다. [사건별 결과](evidence/act1-remake/mission-cases.json) · [터치와 재개](evidence/act1-remake/touch-resume.json) · [Tiled 왕복](evidence/act1-remake/tiled-roundtrip.json)
+
+5장 폭포의 PC p95가 같은 위치에서 기준판 16.8/16.8ms에서 첫 재제작판 33.4/33.4ms로 악화됐다. 원화의 23~29fps 낙수 가닥, 물보라, 고속 입자를 국소 투명 레이어에 30Hz로 합성했다. 카메라 이동과 배우 가림은 매 화면 갱신하고 수막 열림 값이 바뀌면 즉시 다시 합성한다. 같은 경로로 두 번 측정한 최종 p95는 두 번 모두 16.8/16.7ms였다. 10장 최대 축소의 첫 측정은 33.3ms였고 고정 카메라 재측정은 16.7ms였다. 이 값은 한 소프트웨어 렌더 환경의 짧은 표본이다. 물리 스마트폰의 발열·배터리·장시간 프레임은 미측정이다. [낙수 캐시 전후 화면](evidence/act1-remake/05-veil-comparison.jpg) · [기본 PC 표본](evidence/act1-remake/desktop-timings.json) · [터치 표본](evidence/act1-remake/touch-timings.json) · [기준판과 고정 줌 비교](evidence/act1-remake/paired-timings.json)
+
+### 복원과 재현
+
+원본은 `96ce8185`에 있다. 개별 원천과 옛 제작 파일을 해당 커밋에서 꺼낼 수 있다. 정상 작업은 [제작 SOP](PRODUCTION_SOP.md)의 Tiled 프로젝트에서 시작한다. 다음 명령은 저장소 루트에서 실행한다. 브라우저 검수 주소는 독립 터미널에서 `python -m http.server 8080`으로 연다.
+
+```sh
+python topview/authoring/compile.py
+python topview/tools/bake-campaign.py
+npm run build
+python topview/authoring/bake_contract.py
+TILED=/path/to/tiled python topview/tests/test_terrain_authoring.py
+node --test topview/tests/*.test.mjs
+python topview/tests/review_campaign_terrain.py --base http://127.0.0.1:8080/ --overview --out /tmp/honro-art
+python topview/tests/campaign_field.py --base http://127.0.0.1:8080/ --missions --out /tmp/honro-cases
+python topview/tests/campaign_field.py --base http://127.0.0.1:8080/ --chapters 1 2 3 4 5 6 7 8 9 10 --mobile --out /tmp/honro-touch
+python topview/tests/play_chapter.py --base http://127.0.0.1:8080/ --continue-act --out /tmp/honro-normal
+python topview/tests/campaign_field.py --base http://127.0.0.1:8080/ --chapters 5 10 --frames --frame-zoom 1.65 --out /tmp/honro-frames
+```
+
+증설된 지형도 같은 원천·레지스트리·저장 왕복·베이크 검사 경로를 사용한다. 플레이 검수의 남은 범위는 실기기·다른 전술 표본이다. 8~10장의 어두운 길과 같은 암종이 반복되는 긴 절벽은 이후 미술 피드백에서 먼저 볼 지점이다.
+
+최종 소스 `d8e5624f`에서 정상 빌드, Tiled 포함 Python 21건, Node 51건이 통과했다. 공개 파일 비교와 PC·터치 공개 진입 결과는 [해당 커밋의 Pages 검증](https://github.com/sys8994/honro/actions/runs/46237385899)에 기록된다.
