@@ -5,7 +5,9 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 const base=new URL('../assets/characters3d/',import.meta.url);
 const manifest=JSON.parse(await fs.readFile(new URL('manifest.json',base),'utf8'));
-const bytes=await fs.readFile(process.argv[2]??new URL('hound.glb',base));
+const [path,kind='hound']=process.argv.slice(2);
+if(!manifest[kind]?.strideM)throw Error(`No stride calibration for ${kind}`);
+const bytes=await fs.readFile(path??new URL(`${kind}.glb`,base));
 const {scene,animations}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
 let skin;
 scene.traverse(part=>{if(part.isSkinnedMesh)skin=part;});
@@ -17,10 +19,10 @@ const paws=Object.fromEntries(skin.skeleton.bones.flatMap((bone,joint)=>{
     .filter(index=>access.some(key=>skinIndex[key](index)===joint&&skinWeight[key](index)>.97));
   return [[bone.name,indices]];
 }));
-if(Object.keys(paws).length!==4||Object.values(paws).some(indices=>!indices.length))throw Error('The hound must have four skinned paws');
+if(Object.keys(paws).length!==4||Object.values(paws).some(indices=>!indices.length))throw Error('The quadruped must have four skinned paws');
 
 const mixer=new AnimationMixer(scene),vertex=new Vector3();
-const stride=manifest.hound.strideM;
+const stride=manifest[kind].strideM;
 const mm=n=>Math.round(n*100000)/100;
 const range=values=>[mm(Math.min(...values)),mm(Math.max(...values))];
 function solesAt(action,phase){

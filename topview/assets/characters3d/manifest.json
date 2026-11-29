@@ -214,7 +214,7 @@
   },
   "boar": {
     "source": "experiments/act1-monsters/model/boar.blend",
-    "glbSha256": "a5cb708efabe117c41f65c3eb3ec17b777abe2836e1d4f6515b656efa972e072",
+    "glbSha256": "4d4ea8cdaf07488d1e851bd0f6305df0dd67ead2a13285d743b1a97a583cb0a7",
     "strideM": 0.51,
     "clips": {
       "Idle": 1.2666666666666666,
@@ -226,9 +226,9 @@
       "Death": 0.9333333333333333
     },
     "bounds": [
-      29.763,
-      37.165,
-      17.074
+      33.359,
+      38.816,
+      20.455
     ]
   },
   "stag": {
@@ -309,7 +309,7 @@
   },
   "possessed": {
     "source": "experiments/act1-monsters/model/possessed.blend",
-    "glbSha256": "6cec6a5da2a0c56fb0497336d9ef430dc3c901b5627afd2dc4f25690f7c66a3e",
+    "glbSha256": "2c958991f8b7591862208a1937cec938cf34af70458dd4d477e69dfc00a97b19",
     "strideM": 0.62,
     "clips": {
       "Idle": 1.2666666666666666,
@@ -321,9 +321,9 @@
       "Death": 0.9333333333333333
     },
     "bounds": [
-      33.424,
-      67.02,
-      15.245
+      33.622,
+      62.439,
+      15.909
     ]
   },
   "mourner": {

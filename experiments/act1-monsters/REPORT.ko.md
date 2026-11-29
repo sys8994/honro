@@ -11,7 +11,7 @@
 | 교각귀, 도깨비불, 들린 장승, 빈 상여, 소단 | `pier_warden`, `lantern`, `warden`, `empty_bier`, `sodan` | [기본 줌 A/B](evidence/field-02.jpg) · [6장 지상 교각귀](evidence/pier-warden.jpg) |
 | 배회령, 등불귀, 돌격귀, 호혼령, 문지기귀, 먹귀, 반향령, 지박령 | `summon_` + `stalker`, `lantern`, `charger`, `warden`, `host`, `eater`, `echo`, `earthbound` | [원래 외형](evidence/summon-reference.jpg) · [10장 실물 소환 전후](evidence/summons-comparison.jpg) |
 
-편집 원본과 게임용 모델의 파일명은 표의 키를 따른다. 소단은 기존 자가개선 최종 Blender와 GLB의 SHA-256 일치를 확인해 보존했다. 신규 24종의 원본에는 각각의 메시, 관절, 가중치 및 Actions가 담겼다. 신규 GLB의 파일 총량은 약 3.23 MiB다. 각 모델의 `Idle`, `Walk`, `Prepare`, `Attack`, `Recover`, `Hurt`, `Death` 길이와 전체 동작 범위, 해시를 등록했다. 행동별 클립이 존재한다는 점과 게임에서 모든 기술의 준비·실행·복귀가 이미 검수됐다는 점은 별개의 상태다. [Blender 원본](model) · [GLB](../../topview/assets/characters3d) · [클립과 해시](../../topview/assets/characters3d/manifest.json)
+편집 원본과 게임용 모델의 파일명은 표의 키를 따른다. 소단은 기존 자가개선 최종 Blender와 GLB의 SHA-256 일치를 확인해 보존했다. 신규 24종의 원본에는 각각의 메시, 관절, 가중치 및 Actions가 담겼다. 신규 GLB의 파일 총량은 약 3.34 MiB다. 각 모델의 `Idle`, `Walk`, `Prepare`, `Attack`, `Recover`, `Hurt`, `Death` 길이와 전체 동작 범위, 해시를 등록했다. 행동별 클립이 존재한다는 점과 게임에서 모든 기술의 준비·실행·복귀가 이미 검수됐다는 점은 별개의 상태다. [Blender 원본](model) · [GLB](../../topview/assets/characters3d) · [클립과 해시](../../topview/assets/characters3d/manifest.json)
 
 A는 3D 후보, B는 비교에 사용한 기존 2D다. 일부 비교 컷은 가림 밖에서 실루엣을 확인하려고 원래 스테이지의 통행 가능 지면에 잠시 옮겨 촬영했다. 원형 표식만 남거나 본체가 배경에 묻힌 컷은 표시 검증에 쓰지 않았다. 최종 가독성의 기준은 실제 1.70×와 1.19× 전장이다. [현장 캡처 기록](evidence/field.json)
 
@@ -44,6 +44,13 @@ A는 3D 후보, B는 비교에 사용한 기존 2D다. 일부 비교 컷은 가�
 - 산개의 `Walk` GLB를 240회 샘플링했다. 디딤 구간의 발바닥 높이는 13.09~27.07mm에서 0.08~2.39mm로 줄었다. 공격 중간에서 왼쪽 앞발 높이는 66.23mm에서 0.93mm로 줄고 오른쪽 앞발은 들린다. 새 모델은 같은 보폭을 쓴다. 게임 크기에서는 차이가 작고, 원화의 낮고 크게 쏠리는 돌진 자세는 미달한다. [발바닥 측정](evidence/hound-contact.json) · [게임 크기 포즈](evidence/hound-contact-samples.jpg)
 - 엔진에서 새 투사체가 실제로 생성됐을 때 발사 포즈 요청을 기록한다. 렌더가 늦으면 회복 시간 안에 발사 자세를 한 번 제출하고, 새 비트맵 확인 후 회복으로 넘어간다. 5장 원혼 통제 검사에서 두 실행 모두 `HGS01` 투사체 하나와 피해 20을 확인했다. 앞 실행에서 건너뛴 `Attack`이 수정판에서 표시됐다. 별도 1장 플레이에서 설오 `Release`도 화면에 표시됐다. SwiftShader의 한 표본에서 설오의 첫 놓기 자세는 발사 승인 뒤 약 643ms였다. 실기에서 발사와 자세가 동시에 읽히는지는 미검증이다. [원혼 이전](evidence/ghost-cast-baseline.json) · [원혼 수정 후](evidence/ghost-cast-final.json) · [설오 수정 후](evidence/archer-release-final.json) · [실제 게임 영상](evidence/archer-hound-final.mp4)
 
+### 들린 멧돼지와 들린 사람
+
+- 멧돼지의 어깨를 높이고 뒷몸을 좁혔다. 주둥이와 바깥으로 굽은 엄니는 두 줌의 동·서에서 이전판보다 선명하다는 독립 판정을 받았다. 다음 후보의 갈기가 갑옷 조각처럼 보인다는 두 번째 독립 판정에 따라 롤백했다. 남·북에서는 남겨 둔 후보도 갈기 두 줄이 인공적으로 보인다. 정면에서 넓은 이마와 볼이 약하며, 돌진 중반에 몸통·다리 실루엣의 변화가 작아 절대 기준 미달이다. [기본 줌](evidence/boar-turns-1.70.jpg) · [먼 줌](evidence/boar-turns-1.19.jpg) · [시간순 포즈](evidence/boar-motion-samples.jpg) · [탈락한 후보 A](evidence/boar-rejected.jpg)
+- `Walk`를 240회 샘플링한 결과 앞발의 디딤 높이는 2.62~37.67mm에서 −0.63~0.37mm로, 보폭을 보정한 앞발 이동량은 10.97~11.41mm에서 약 2.06mm로 줄었다. `Attack` 중간에 왼쪽 앞발은 0.36mm, 오른쪽 앞발은 50.62mm에 놓인다. 모션을 고정한 게임 스틸과 모델 공간의 접지는 실제 전장에서 보이는 타격감과 별도로 평가한다. [발바닥 정점 측정](evidence/boar-contact.json)
+- 3장의 멧돼지는 돌진이 피해를 줬을 때도 기존 `recover` 신호만 보냈다. 공격을 실행했음을 같은 이벤트에 담아 3D `Attack`을 먼저 요청한다. 통제된 실전에서 피해 15를 주는 실행과 피해 0인 취소를 재현했다. 실행은 이전에 합성한 `Recover` 대신 `Attack`을 실제로 표시했고 취소는 `Recover`만 표시했다. 최종 패키지의 SwiftShader 재현에서는 돌진 시작 뒤 133ms에 공격 자세가 처음 표시됐다. 실기 지연은 미검증이다. [수정 전](evidence/boar-charge-baseline.json) · [수정 후](evidence/boar-charge-final.json)
+- 들린 사람의 찢긴 옷과 드러난 팔을 먼저 수정했다. 독립 검수에서 옷 외곽은 개선됐으며 옆모습이 발목부터 직선으로 기울고 등은 커튼처럼 보였다. 후속 후보는 흉곽 본을 추가하고 골반을 낮췄다. 어깨가 앞으로 굽고 무릎과 발이 체중을 받아 두 줌의 동·서에서 더 자연스럽다는 독립 재검수로 채택했다. 먼 줌의 남·북에서는 찢긴 틈이 묻힌다. 공격 중간에 앞손이 나오지만 가슴보다 낮고 몸에 붙어 휘청이는 것처럼 보인다. 절대 기준 미달이며 1.19× 공격은 미검증이다. [기본 줌](evidence/possessed-turns-1.70.jpg) · [먼 줌](evidence/possessed-turns-1.19.jpg) · [시간순 포즈](evidence/possessed-motion-samples.jpg) · [흉곽 본 후보 A 재검수](evidence/possessed-rib-recheck.jpg)
+
 ## 전투와 성능
 
 1~10장에 실제로 입장해 이동, 발사, 저장 및 재개를 확인했다. 2~10장은 별도 프로필에서 임무 구조를 제어한 회귀 83개를 실행했다. 네이티브 다음 장 전환과 10장 세 장면 엔딩, 타이틀 복귀가 포함된다. 10장에서 엔진의 `spawnSummon`으로 소환 8종의 3D 출력과 외형 키를 확인했다. 1장 전투 기록에는 설오의 A01 발사, 산개의 피해 75, 통제 장면에서 산개 HBM01 발동, 설오의 피해 24가 담겼다. SwiftShader 재현에서는 발사 승인 뒤 789 ms에 설오의 첫 `Release` 포즈, 산개 물기 피해 뒤 184 ms에 산개의 첫 `Attack` 포즈가 기록됐다. 재생 지연과 타격 접점은 배포 전 확인할 항목이다. [1~10장 입력·재개](evidence/chapters.json) · [임무·엔딩](evidence/missions.json) · [전투 영상](evidence/combat.mp4) · [포즈와 전투 로그](evidence/combat.json)
@@ -60,7 +67,7 @@ A는 3D 후보, B는 비교에 사용한 기존 2D다. 일부 비교 컷은 가�
 
 기점은 최신 `master` `84e47a80e440b18d45dec185580647d71a5e1c87`다. Cloud `0f4f76f3b1009d616d6e0b1dd0b67d2222096969`에서 검증 대상 워커와 GPU/CPU 스키닝, 네 주인공 자산과 제작 문서를 가져왔다. 최신 master의 원근 카메라, 지형, 장별 미션, 스킬·턴·피해 로직 위에 연결했다. Radeon 문서, `codex/honro-yeonmok-gpu-20261129`, `82ecdc8ee`는 현재 원격과 작업공간에서 확인하지 못했다. 최초 통합 체크포인트 `7c0b756a7d409b8e3e7c344e7b4f1a8ec3e8c095`가 원격 제작 브랜치에 있다. [통합 차이](https://github.com/sys8994/honro/compare/master...codex/act1-monsters-live-3d)
 
-빌드, 엔진 타입 확인, 관련 지형·이동·CPU 스키닝 검사 53개가 통과했다. 28종 GLB가 들어간 102 MiB 독립 정적 빌드에서 실제 전투 영상과 혼합 부하를 재현했다. 오래된 독립 지붕·수관 검사기는 원래 지정한 지형 오브젝트 좌표를 찾지 못해 완료하지 못했다. 품질 판정과 실기 점검이 남아 master와 Pages 발행을 보류했다. 서비스 URL의 Cloud 네트워크 요청은 HTTP 403이어서 접속 상태는 미검증이다. [운영 URL](https://sys8994.github.io/honro/)
+빌드, 엔진 타입 확인, 관련 지형·이동·CPU 스키닝 검사 53개가 통과했다. 28종 GLB가 들어간 독립 정적 빌드에서 실제 전투 영상과 혼합 부하를 재현했다. 이번 102.6 MiB 패키지의 GLB 28종 해시를 확인하고 1·3장 실제 입장·이동·발사·재개, 3·6·8·10장 행동 실행·취소를 다시 검사했다. [패키지 전투 회귀](evidence/recast-regression.json) 오래된 독립 지붕·수관 검사기는 원래 지정한 지형 오브젝트 좌표를 찾지 못해 완료하지 못했다. 품질 판정과 실기 점검이 남아 master와 Pages 발행을 보류했다. 서비스 URL의 Cloud 네트워크 요청은 HTTP 403이어서 접속 상태는 미검증이다. [운영 URL](https://sys8994.github.io/honro/)
 
 ## 재현 명령
 
@@ -82,8 +89,10 @@ python experiments/act1-monsters/scripts/verify_summons.py 'http://127.0.0.1:391
 python experiments/act1-monsters/scripts/verify_combat.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-combat
 python experiments/act1-monsters/scripts/verify_presence.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-presence
 python experiments/act1-monsters/scripts/verify_patterns.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-patterns
+python experiments/act1-monsters/scripts/verify_patterns.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-boar-charge --chapter 3
 python experiments/act1-monsters/scripts/verify_merge.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-merge
 python experiments/act1-monsters/scripts/verify_ghost.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-ghost
 node topview/characters/measure-hound-contact.mjs
+node topview/characters/measure-hound-contact.mjs topview/assets/characters3d/boar.glb boar
 python experiments/act1-monsters/scripts/mixed_load.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-gpu --gpu default --headed
 ```

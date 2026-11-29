@@ -1,0 +1,121 @@
+{
+  "landed": {
+    "before": 365,
+    "allyBefore": null,
+    "resolved": true,
+    "events": [
+      {
+        "phase": "recover",
+        "id": "site-3-patrol-0-2",
+        "executed": true,
+        "ms": 5.199999995529652
+      }
+    ],
+    "frames": [
+      {
+        "ms": 71.10000000149012,
+        "planned": "Attack",
+        "shown": "Prepare"
+      },
+      {
+        "ms": 132.89999999850988,
+        "planned": "Attack",
+        "shown": "Attack"
+      },
+      {
+        "ms": 438.79999999701977,
+        "planned": "Attack",
+        "shown": "Attack"
+      },
+      {
+        "ms": 586.5,
+        "planned": "Recover",
+        "shown": "Attack"
+      },
+      {
+        "ms": 827.6999999955297,
+        "planned": "Recover",
+        "shown": "Recover"
+      },
+      {
+        "ms": 917,
+        "planned": "Recover",
+        "shown": "Recover"
+      },
+      {
+        "ms": 1027,
+        "planned": "Recover",
+        "shown": "Recover"
+      }
+    ],
+    "after": 350,
+    "allyAfter": null
+  },
+  "cancelled": {
+    "before": 365,
+    "allyBefore": null,
+    "resolved": true,
+    "events": [
+      {
+        "phase": "recover",
+        "id": "site-3-patrol-0-2",
+        "executed": false,
+        "ms": 1.1999999955296516
+      }
+    ],
+    "frames": [
+      {
+        "ms": 59.69999999552965,
+        "planned": "Recover",
+        "shown": "Prepare"
+      },
+      {
+        "ms": 126.5,
+        "planned": "Recover",
+        "shown": "Recover"
+      },
+      {
+        "ms": 266.69999999552965,
+        "planned": "Recover",
+        "shown": "Recover"
+      },
+      {
+        "ms": 378.69999999552965,
+        "planned": "Recover",
+        "shown": "Recover"
+      },
+      {
+        "ms": 489.19999999552965,
+        "planned": "Recover",
+        "shown": "Recover"
+      },
+      {
+        "ms": 685,
+        "planned": "Idle",
+        "shown": "Recover"
+      },
+      {
+        "ms": 773.0999999940395,
+        "planned": "Idle",
+        "shown": "Idle"
+      },
+      {
+        "ms": 891.5999999940395,
+        "planned": "Idle",
+        "shown": "Idle"
+      },
+      {
+        "ms": 991.8999999985099,
+        "planned": "Idle",
+        "shown": "Idle"
+      },
+      {
+        "ms": 1107.2999999970198,
+        "planned": "Idle",
+        "shown": "Idle"
+      }
+    ],
+    "after": 365,
+    "allyAfter": null
+  }
+}

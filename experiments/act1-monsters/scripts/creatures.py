@@ -200,7 +200,7 @@ def action_curve(kind, t):
     return anticipation, strike, hurt
 
 
-def quadruped_pose(legs,step,body_height,surge,*,contact=(0,0)):
+def quadruped_pose(legs,step,body_height,surge,*,contact=(0,0),charge=0):
     planted=any(contact)
     def animate(p, kind, t):
         prep, hit, flinch = action_curve(kind,t)
@@ -212,7 +212,7 @@ def quadruped_pose(legs,step,body_height,surge,*,contact=(0,0)):
         dz=-.11*prep-.035*hit-.13*recoil+(0.014*math.sin(t*2*TAU) if walk else .01*math.sin(t*TAU))-.47*fallen*body_height
         if planted:
             dz-=.027
-        tilt=Matrix.Rotation(1.17*fallen,4,'Y')
+        tilt=Matrix.Rotation(1.17*fallen,4,'Y')@Matrix.Rotation(charge*hit,4,'X')
         transform=Matrix.Translation((dx,dy,dz)) @ Matrix.Translation((0,0,.53*body_height)) @ tilt @ Matrix.Translation((0,0,-.53*body_height))
         p.target('core',transform @ p.rig.data.bones['core'].matrix_local)
         head=p.rig.data.bones['head']
@@ -380,7 +380,7 @@ def crow():
 
 def tusked_or_antlered(stag):
     skin=Skin()
-    tawny, dark, white=map(tone,('a49883','65594d','e0d5b7') if stag else ('937157','4e3a2e','e5d4b5'))
+    tawny, dark, white=map(tone,('a49883','65594d','e0d5b7') if stag else ('977458','49352d','e6d0ad'))
     def pelt(p,facet):
         large=clamp(.55+math.sin(p.y*8+p.z*11+facet*.38)*.14-(p.z-.63)*.18)
         return mix(dark,tawny,clamp(large+.27*smooth((p.z-(.66 if stag else .48))/.36)))
@@ -392,11 +392,12 @@ def tusked_or_antlered(stag):
                ((0,-.69,1.322),.113,.112),((0,-.79,1.292),.084,.093),((0,-.94,1.255),.044,.044)]
         tail=[(0,.48,1.045),(0,.6,1.012),(0,.67,.94)]
     else:
-        neck=(0,-.34,.56);head=(0,-.65,.49);nose=(0,-.9,.385)
-        core=[((0,.57,.49),.081,.103),((0,.38,.45),.213,.225),((0,.12,.46),.233,.265),
-              ((0,-.16,.505),.253,.28),((0,-.327,.53),.22,.267),((0,-.46,.519),.154,.215)]
-        skull=[((0,-.51,.54),.142,.188),((0,-.62,.49),.139,.145),((0,-.72,.435),.113,.103),
-               ((0,-.86,.385),.074,.07),((0,-.91,.38),.058,.052)]
+        neck=(0,-.355,.55);head=(0,-.661,.46);nose=(0,-.963,.34)
+        core=[((0,.573,.469),.066,.092),((0,.400,.463),.183,.214),((0,.196,.470),.212,.225),
+              ((0,-.073,.515),.254,.284),((0,-.269,.543),.283,.318),((0,-.423,.543),.216,.257),
+              ((0,-.490,.513),.161,.215)]
+        skull=[((0,-.537,.538),.155,.191),((0,-.629,.469),.160,.166),((0,-.744,.407),.127,.118),
+               ((0,-.895,.355),.090,.076),((0,-.965,.340),.076,.056)]
         tail=[(0,.47,.619),(0,.61,.685),(.045,.66,.755),(.067,.61,.783),(.039,.567,.746)]
     bones=[('core',(0,.19,core[1][0][2]),neck,None),('head',neck,head,'core'),
            ('jaw',head,nose,'head'),('tail0',tail[0],tail[1],'core'),('tail1',tail[1],tail[-1],'tail0')]
@@ -405,6 +406,8 @@ def tusked_or_antlered(stag):
     skin.loft(rows,16)
     skin.tube([head,Vector(nose)+Vector((0,.09,-.034)),Vector(nose)+Vector((0,0,-.045))],
               [.074,.066,.031],[.066,.039,.018],['jaw']*3,tawny)
+    if not stag:
+        skin.tube([(0,-.923,.350),(0,-1.010,.342)], [.086,.072],[.061,.050],['head']*2,tone('584036'),12)
     skin.tube(tail, [(.045 if stag else .04)*(1-i/len(tail)) for i in range(len(tail))],
               [.027*(1-i/len(tail)) for i in range(len(tail))],['tail0']+['tail1']*(len(tail)-1),white if stag else dark)
     legs={}
@@ -422,12 +425,15 @@ def tusked_or_antlered(stag):
                                  (sweep[2],(s*.35,-.468,1.775),(s*.468,-.422,1.81))]:
                 skin.tube([root,mid,tip],[.023,.016,.003],[.022,.015,.003],['head']*3,white,7)
         else:
-            body=[('front',(s*.171,-.29,.579),(s*.182,-.23,.302),(s*.174,-.367,.076),(s*.178,-.432,.027),1,.091),
-                  ('rear',(s*.168,.382,.481),(s*.194,.175,.285),(s*.167,.347,.073),(s*.176,.30,.027),-1,.102)]
-            skin.tube([(s*.109,-.60,.585),(s*.16,-.534,.722),(s*.152,-.503,.793)],
-                      [.081,.048,.005],[.037,.027,.004],['head']*3,dark)
-            skin.tube([(s*.090,-.747,.369),(s*.150,-.824,.328),(s*.182,-.862,.403),(s*.171,-.829,.507)],
-                      [.030,.039,.025,.006],[.030,.035,.022,.004],['jaw']*4,white,9)
+            body=[('front',(s*.190,-.301,.578),(s*.199,-.219,.293),(s*.188,-.359,.066),(s*.196,-.433,.023),1,.109),
+                  ('rear',(s*.151,.374,.470),(s*.174,.172,.268),(s*.165,.343,.067),(s*.176,.294,.022),-1,.102)]
+            skin.tube([(s*.106,-.602,.576),(s*.157,-.575,.704),(s*.160,-.509,.772)],
+                      [.069,.043,.005],[.040,.025,.005],['head']*3,dark)
+            skin.tube([(s*.098,-.754,.341),(s*.167,-.856,.298),(s*.205,-.926,.347),
+                       (s*.217,-.942,.446),(s*.194,-.884,.506)],
+                      [.029,.045,.033,.020,.003],[.028,.040,.029,.019,.003],['jaw']*5,white,11)
+            skin.tube([(s*.135,-.710,.520),(s*.163,-.688,.518),(s*.167,-.653,.512)],
+                      [.010,.021,.006],[.009,.014,.006],['head']*3,dark,7)
         for name,a,b,c,e,knee,width in body:
             upper,lower,paw=(name+side+piece for piece in ('0','1','paw'))
             legs[name+side]=(a,b,c,e,knee,(upper,lower,paw))
@@ -438,11 +444,20 @@ def tusked_or_antlered(stag):
                        (v.lerp(w,.56),width*.28,width*.32,lower,tawny),(w,.028,.031,{lower:.52,paw:.48},dark)],10)
             skin.tube([w,Vector(e),Vector(e)+Vector((0,-.022,0))],[.039,.047,.038],[.031,.027,.013],[paw]*3,dark)
     if not stag:
-        for y in [i*.054-.47 for i in range(17)]:
-            z=.71+.116*math.exp(-((y+.24)/.32)**2)
-            skin.tube([(0,y-.052,z-.055),(0,y,z),(.012,y+.056,z+.037)],
-                      [.061,.052,.005],[.042,.037,.004],['core']*3,dark,8)
-    return skin,bones,quadruped_pose(legs,.60 if stag else .49,1.47 if stag else .76,.13 if stag else .19)
+        bristle=tone('a4886a')
+        for side in (-1,0,1):
+            for i in range(11):
+                y=-.580+.080*i
+                mass=math.exp(-((y+.276)/.326)**2)
+                z=.684+.168*mass-abs(side)*.094
+                x=side*(.059+.117*mass)
+                tip=(x*1.15+.023*math.sin(i*2),y+.132,z+.092+.053*mass)
+                shade=mix(dark,bristle,.35+.22*(i%3)/2)
+                skin.loft([((x,y-.067,z-.077),.044,.032,'core',dark),((x,y-.013,z-.019),.054,.026,'core',shade),
+                           ((x*1.10,y+.067,z+.067),.044,.018,'core',shade),(tip,.006,.004,'core',bristle)],7)
+    if stag:
+        return skin,bones,quadruped_pose(legs,.60,1.47,.13)
+    return skin,bones,quadruped_pose(legs,.49,.76,.23,contact=(-.002,-.0015),charge=.12)
 
 
 def bat():
@@ -488,7 +503,7 @@ def bat():
 def humanoid(kind):
     skin=Skin()
     robes={
-        'possessed':('605650','9e8d7d','b49a84','312a24',.93,.21,.12),
+        'possessed':('66574c','a39783','bca188','3e2e25',.93,.21,.12),
         'mourner':('6e5840','c8b18a','b4a28d','3e362a',.95,.31,.16),
         'medium':('3e3532','e0d2b1','bcb096','433d39',.89,.25,.17),
         'ghost':('929387','d8d1bf','d1c9b8','48433f',.97,.26,.16),
@@ -503,14 +518,26 @@ def humanoid(kind):
     cranium=(0,-.108,1.49)
     bones=[('core',pelvis,shoulder,None),('head',(0,-.07,1.36),cranium,'core'),
            ('hem',(0,.046,.88),(0,.04,.28),'core')]
+    spine='core'
+    rib_pivot=Vector((0,.028,1.015))
+    if kind=='possessed':
+        spine='ribs'
+        bones[1]=('head',(0,-.07,1.36),cranium,spine)
+        bones.insert(1,(spine,rib_pivot,shoulder,'core'))
     chest=lambda p,j:mix(base,bright,clamp(.29+.16*math.sin(p.y*30+p.z*20+j*.43)-p.y*.47))
     if kind=='medium':
         # The ivory mantle breaks at the waist. The head and hands sit forward of it.
         chest=lambda p,j:mix(base,bright,.54+.38*smooth((p.z-1.10)/.20))
-    skin.loft([((0,.035,.70),.145,.094,'hem',base),((0,.046,.84),.161,.111,'core',chest),
-               ((0,.021,.98),.115,.083,'core',chest),((0,-.003,1.133),.157,.116,'core',chest),
-               ((0,-.061,1.241),.183,.105,'core',chest),((0,-.075,1.315),.124,.074,'core',bright),
-               ((0,-.091,1.375),.073,.063,{'head':.52,'core':.48},base)],14)
+    body=[((0,.035,.70),.145,.094,'hem',base),((0,.046,.84),.161,.111,'core',chest),
+          ((0,.021,.98),.115,.083,'core',chest),((0,-.003,1.133),.157,.116,'core',chest),
+          ((0,-.061,1.241),.183,.105,'core',chest),((0,-.075,1.315),.124,.074,'core',bright),
+          ((0,-.091,1.375),.073,.063,{'head':.52,'core':.48},base)]
+    if kind=='possessed':
+        body[2:]=[((-.019,.013,.979),.118,.084,{'core':.65,spine:.35},chest),
+                  ((-.017,-.027,1.126),.151,.130,{spine:.87,'core':.13},chest),
+                  ((.007,-.075,1.225),.193,.126,spine,chest),((.013,-.09,1.309),.113,.085,spine,chest),
+                  ((.02,-.105,1.363),.070,.068,{'head':.52,spine:.48},base)]
+    skin.loft(body,14)
     skin.tube([(0,-.129,1.393),(0,-.138,1.445),(0,-.135,1.514),
                (0,-.114,1.575),(0,-.092,1.616)],[.039,.066,.076,.066,.037],
               [.039,.058,.064,.055,.033],['head']*5,flesh,14)
@@ -520,12 +547,14 @@ def humanoid(kind):
         for s in (-1,1):
             skin.tube([(s*.027,-.192,1.515),(s*.045,-.191,1.517),(s*.056,-.180,1.513)],
                       [.008,.006,.004],[.007,.007,.003],['head']*3,hair,6)
-    skirt_count=12
+    skirt_count=9 if kind=='possessed' else 12
     for i in range(skirt_count):
         a=(i+.05*math.sin(i*4))*TAU/skirt_count
-        b=a+TAU/skirt_count*(.96 if ragged else 1.025)
+        b=a+TAU/skirt_count*(.81 if kind=='possessed' else .96 if ragged else 1.025)
         segments=[]
-        end=(.13 if floating else .46 if kind=='possessed' else .34)+drop*(.5+.5*math.sin(i*2.77))
+        end=(.13 if floating else .36 if kind=='possessed' else .34)+drop*(.5+.5*math.sin(i*2.77))
+        if kind=='possessed':
+            end+=(.11 if math.sin((a+b)*.5)<0 else -.027)+.072*math.cos(i*1.15)
         for j,(z,rx,ry) in enumerate([(1.014,.116,.088),(.82,.171,.13),(.61,.187,.145),
                                       ((.61+end)*.5,.197,.155),(end,.183+(i%3)*.019,.144)]):
             bone='core' if j<2 else {'core':.32,'hem':.68} if j==2 else 'hem'
@@ -535,6 +564,9 @@ def humanoid(kind):
                 fold=1.07 if k==1 else .94
                 zz=z+(0 if j<3 else (.04 if k==1 else -.017*k)*math.sin(i*1.74))
                 value=.22+(i%4)*.10+(k==1)*.18-(j==4)*.11
+                if kind=='possessed' and j>=3:
+                    zz+=.071*math.sin(i*1.75+k*1.56)
+                    fold*=1+.14*math.cos(i*1.3+k)
                 color=mix(base,bright,clamp(value*.24 if kind=='medium' else value))
                 row.append(skin.point((math.cos(rad)*rx*fold,.026+math.sin(rad)*ry*fold,zz),color,bone))
             segments.append(row)
@@ -594,10 +626,22 @@ def humanoid(kind):
                       ((s*.13,-.059,1.105+(.07 if s<0 else 0)),.031,.023,'core',hair),
                       ((s*.159,.016,.99+(.10 if s<0 else 0)),.006,.008,'core',hair)],10)
     if kind=='possessed':
-        tabard=mix(base,bright,.67)
-        for side,s in [('L',1),('R',-1)]:
-            prop_loft(skin,[(s*.095,-.136,1.284),(s*.071,-.132,1.166),(-s*.064,-.102,1.013)],
-                      [(.048,.014),(.043,.015),(.027,.008)],'core',tabard,7)
+        skin.loft([((.021,-.028,1.572),.078,.061,'head',hair),((.030,-.017,1.625),.061,.053,'head',hair),
+                   ((.022,.011,1.673),.041,.034,'head',hair),((.019,.024,1.702),.014,.016,'head',hair)],11)
+        tabard=mix(base,bright,.57)
+        for s in (1,-1):
+            skin.loft([((s*.104,-.137,1.292),.045,.017,spine,tabard),
+                       ((s*.073,-.146,1.163),.052,.019,spine,tabard),
+                       ((-s*.061,-.122,1.008),.031,.010,{spine:.55,'core':.45},tabard)],8)
+        # The overcoat separates into wide, unequal trailing cuts over the trousers.
+        for i,(x,w,end,bias) in enumerate([(-.157,.068,.676,-.053),(-.051,.105,.55,-.064),
+                                           (.091,.091,.44,.04),(.173,.048,.649,.09)]):
+            hem_weight={'core':.47,'hem':.53}
+            skin.loft([((x*.62,.043,1.258),w*.75,.046,spine,tabard),
+                       ((x,.103,1.073),w,.039,{spine:.58,'core':.42},mix(base,bright,.31-.044*(i%3))),
+                       ((x*1.21,.153,.828),w*.89,.025,hem_weight,tabard),
+                       ((x+bias,.173+.021*i,end),w*.48,.013,'hem',mix(base,bright,.33)),
+                       ((x+bias*1.34,.177+.021*i,end-.068),.009,.005,'hem',base)],9)
     if kind=='shade':
         for i in range(5):
             z=.78+i*.033
@@ -613,14 +657,22 @@ def humanoid(kind):
         elbow=(s*(.277 if kind=='ghost' else .226),-.028 if kind=='ghost' else .005,1.013)
         wrist=(s*(.327 if kind=='ghost' else .242),-.14 if kind=='ghost' else -.092,.784)
         root=(s*.133,-.052,1.245)
+        if kind=='possessed':
+            elbow=(s*.221,-.031 if s>0 else .022,1.006 if s>0 else 1.031)
+            wrist=(s*.243,-.153 if s>0 else -.061,.786 if s>0 else .760)
+            root=(s*.140,-.063,1.229 if s>0 else 1.247)
         arm,fore,hand='arm'+side,'fore'+side,'hand'+side
-        bones += [(arm,root,elbow,'core'),(fore,elbow,wrist,arm),(hand,wrist,(s*.235,-.138,.703),fore)]
+        bones += [(arm,root,elbow,spine),(fore,elbow,wrist,arm),(hand,wrist,(s*.235,-.138,.703),fore)]
         if kind!='shade':
             a,b,c=map(Vector,(root,elbow,wrist))
             sleeve=.092 if kind=='ghost' else .062
-            skin.loft([(a,sleeve,.064,'core',bright),(a.lerp(b,.47),sleeve,.063,arm,chest),
+            seam=c if kind!='possessed' else b.lerp(c,.73 if s>0 else .58)
+            skin.loft([(a,sleeve,.064,spine,bright),(a.lerp(b,.47),sleeve,.063,arm,chest),
                        (b,sleeve*.85,.052,{arm:.55,fore:.45},base),
-                       (b.lerp(c,.65),sleeve*.68,.043,fore,chest),(c,sleeve*(.94 if kind=='ghost' else .58),.053,fore,bright)],11)
+                       (b.lerp(seam,.72) if kind=='possessed' else b.lerp(c,.65),sleeve*.68,.043,fore,chest),
+                       (seam,sleeve*(.94 if kind=='ghost' else .58),.053,fore,bright)],11)
+            if kind=='possessed':
+                skin.loft([(seam,.034,.032,fore,mix(base,flesh,.74)),(c,.029,.027,fore,flesh)],10)
             skin.tube([c,(c.x,-.153,.747),(c.x*.97,-.177,.704)],[.027,.035,.018],[.027,.022,.012],[hand]*3,flesh)
         if kind=='mourner':
             # Broad overlapping shingle-like straw panels follow the shoulder and fan toward the back.
@@ -657,10 +709,17 @@ def humanoid(kind):
         bob=(math.sin(t*TAU*2)*.024 if moving else math.sin(t*TAU)*.008)+(math.sin(t*TAU)*.035 if floating else 0)
         pivot=Vector((0,0,.7))
         root=Matrix.Translation((-.18*dead,-.104*attack+.041*prep,bob-.47*dead+.077*attack+.09*hurt))
-        lean={'possessed':.34,'medium':.42,'mourner':.18}.get(kind,.06)
+        lean={'possessed':.06,'medium':.42,'mourner':.18}.get(kind,.06)
+        if kind=='possessed':
+            root=Matrix.Translation((0,.072*(1-attack),-.054-.030*prep-.047*attack)) @ root
         root@=Matrix.Translation(pivot)@Matrix.Rotation(lean,4,'X')
         root@=Matrix.Rotation(.22*attack-.10*prep,4,'X')@Matrix.Rotation(1.28*dead,4,'Y')@Matrix.Translation(-pivot)
         p.target('core',root @ p.rig.data.bones['core'].matrix_local)
+        if kind=='possessed':
+            forward=.57+(.08*math.cos(t*TAU*2) if moving else 0)+.16*attack-.18*prep
+            rib_turn=Matrix.Rotation(.071*math.sin(t*TAU) if moving else .08*attack,4,'Z')
+            ribs=root @ Matrix.Translation(rib_pivot) @ rib_turn @ Matrix.Rotation(forward,4,'X') @ Matrix.Translation(-rib_pivot)
+            p.target(spine,ribs @ p.rig.data.bones[spine].matrix_local)
         p.inherit('head',Matrix.Rotation(.28*attack-.26*prep+.22*hurt,3,'X'))
         p.inherit('hem',Matrix.Rotation(.10*math.sin(TAU*t-.6)+.16*attack,3,'X'))
         for s,sign in [('L',1),('R',-1)]:
@@ -671,6 +730,15 @@ def humanoid(kind):
             p.inherit(arm,Matrix.Rotation(-throw+reaction*.72-.14*hurt,3,'X')@Matrix.Rotation(sign*(.07+.31*attack),3,'Z'))
             p.inherit(fore,Matrix.Rotation(.27+.68*prep-.29*attack,3,'X'))
             p.inherit(hand,Matrix.Rotation(.18*attack-.10*prep,3,'X'))
+            if kind=='possessed' and attack and s=='L':
+                shoulder,elbow,wrist=(p.world[name].translation for name in (arm,fore,hand))
+                goal=ribs @ Vector((.29,-.57,1.25))
+                bent,reached=joint(shoulder,wrist.lerp(goal,attack),(elbow-shoulder).length,(wrist-elbow).length,1)
+                palm=p.world[hand].to_3x3() @ Vector((0,p.rig.data.bones[hand].length,0))
+                palm=palm.lerp(Vector((0,-.094,-.014)),attack)
+                p.segment(arm,shoulder,bent)
+                p.segment(fore,bent,reached)
+                p.segment(hand,reached,reached+palm)
             a,b,c,d,upper,lower,foot=legs[s]
             f=.60
             if stride<f:
@@ -679,6 +747,11 @@ def humanoid(kind):
                 v=(stride-f)/(1-f)
                 reach=.37*(.5-smooth(v));steps=.13*math.sin(math.pi*v)
             tip=Vector(c)+Vector((0,reach if moving else 0,steps if moving else 0))
+            if kind=='possessed' and not moving:
+                tip.y+=(-.092-.09*attack if s=='L' else .052)
+                tip.x+=sign*.026
+                if s=='L':
+                    tip.z+=.057*math.sin(math.pi*attack)
             if dead:
                 tip=tip.lerp(root@Vector(c),dead);tip.z=max(.07,tip.z)
             k,e=joint(root@Vector(a),tip,(Vector(b)-Vector(a)).length,(Vector(c)-Vector(b)).length,-1)
