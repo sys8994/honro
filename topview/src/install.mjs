@@ -352,7 +352,18 @@ function bindField(app){
   canvas.addEventListener('pointerleave',()=>{scene.mousePoint=null;});
   handle('wheel',ev=>{const p=xy(ev);scene.zoom(Math.exp(-ev.deltaY*.001),p.x,p.y);});
   let sid=null;
-  product.resetFieldInput=()=>{held.clear();shiftKeys.clear();control.shift=false;showLock();sid=null;miniPointer=null;scene.mousePoint=null;pointers.clear();initialPinch=null;start=null;control.x=control.y=0;if(app.engine?.active)delete app.engine.active.tvPath;};
+  product.resetFieldInput=()=>{
+    held.clear();shiftKeys.clear();control.shift=false;control.x=control.y=0;
+    showLock();sid=null;scene.mousePoint=null;
+    // A hero switch cancels the pending movement order. The existing camera
+    // pointer must still receive pointerup or its follow lock will never clear.
+    if(pointers.size)dragged=true;
+    if(app.engine?.active)delete app.engine.active.tvPath;
+  };
+  product.releaseCameraInput=()=>{
+    pointers.clear();miniPointer=null;initialPinch=null;start=null;dragged=false;
+    G.HonroAttackCamera.endGesture(scene);
+  };
   document.getElementById('fire')?.addEventListener('pointercancel',ev=>{if(ev.pointerId===app.firePointer)app.cancelInput();},{capture:true});
   if(stick){
     stick.setAttribute('aria-label','자유 방향 이동 및 제자리 조준');
@@ -385,5 +396,5 @@ for(const type of ['keydown','keyup'])window.addEventListener(type,ev=>{
   // is reported on the next arrow event even without a second Shift keydown.
   c.shift=ev.shiftKey;product.showLock?.();c.source='keyboard';c.x=c.y=0;for(const key of held){c.x+=dirs[key][0];c.y+=dirs[key][1];}
 },{capture:true});
-function abandonInput(){if(G.HonroApp?.screen==='battle')G.HonroApp.cancelInput();}
+function abandonInput(){if(G.HonroApp?.screen==='battle'){product.releaseCameraInput?.();G.HonroApp.cancelInput();}}
 window.addEventListener('blur',abandonInput);document.addEventListener('visibilitychange',()=>{if(document.hidden)abandonInput();});

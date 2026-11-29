@@ -134,7 +134,6 @@ export function groundScene(Base, space, images, projection, field) {
       breeze(c,time,view);
       const paintPoint=(v)=>projection.forward(v.x,v.y);
       const ring=(p,rx,color,fill)=>{c.beginPath();c.ellipse(p.x,p.y,rx,rx*.52,0,0,Math.PI*2);if(fill){c.fillStyle=fill;c.fill();}c.strokeStyle=color;c.lineWidth=1.25;c.stroke();};
-      const label=(p,text,color)=>{const at=lens.screen(p.x,p.y);ui.font='600 11px sans-serif';ui.textAlign='center';ui.lineWidth=3;ui.strokeStyle='#17221eef';ui.strokeText(text,at.x,at.y);ui.fillStyle=color;ui.fillText(text,at.x,at.y);};
       const line=(pts,color,width=1.5,dash=[])=>{if(!pts.length)return;c.beginPath();c.setLineDash(dash);pts.forEach((v,i)=>{const a=paintPoint(v);if(i)c.lineTo(a.x,a.y);else c.moveTo(a.x,a.y);});c.strokeStyle=color;c.lineWidth=width;c.stroke();c.setLineDash([]);};
       const drawables=[],visibleParts=[],actors=[];
       if(b.fields.length||b.zones.length){

@@ -32,6 +32,7 @@ jobs:
       - run: python -m pip install 'playwright==1.58.0' 'shapely==2.1.2'
       - name: Check Tiled source and published terrain assets
         run: |
+          node --test topview/tests/space.test.mjs
           python topview/tests/test_terrain_authoring.py
           python topview/authoring/bake_contract.py
       - name: Wait for the checkout to reach Pages
@@ -81,6 +82,7 @@ jobs:
           python topview/tests/play_chapter.py --entry-only --base "${PUBLIC_ROOT}" --out _local/public-entry
           python topview/tests/play_chapter.py --entry-only --mobile --base "${PUBLIC_ROOT}HONRO.html" --out _local/public-entry
           python topview/tests/check_field_camera.py --base "${PUBLIC_ROOT}" --out _local/public-entry/field-camera
+          python topview/tests/field_controls.py --base "${PUBLIC_ROOT}" --out _local/public-entry/field-controls
       - name: Open new fields, fire and reload the normal battle save
         run: |
           python topview/tests/campaign_field.py --base "${PUBLIC_ROOT}" --chapters 2 8 --out _local/public-entry/campaign

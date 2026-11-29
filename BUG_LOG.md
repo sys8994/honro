@@ -109,3 +109,5 @@ Re-designed stairs with their supporting rock instead of detached per-step skins
 - 아직 master/CI/Pages/공개 실제 입력은 미완료. source PNG/raw는 지원 Library 및 로컬에 원본 보존했으며 전송 제한 우회는 하지 않았다. 세부 근거와 한계는 `game/docs/STAGE50_CONTINUITY_STATUS.md`.
 
 - 탑뷰 지형 저작 · 2장 다리, 5장 상류/낙수, 10장 제단의 그림·이동·사건 좌표가 여러 경로에서 생기던 문제를 Tiled 원천과 공유 컴파일러로 통합했다. 물 위 망루의 GUI·빌드 거부, 실맵 보행·탄착, 캠페인 재개와 범위는 [검수 기록](game/docs/topview/GUIDED_TERRAIN_REVIEW.md)에 남겼다.
+
+- 탑뷰 전투 화면 · 2장 대사에서 지도의 서쪽 끝에 선 상여가 원근 화면 밖으로 밀리는 문제를 가장자리 소실점과 대화 구도에서 고쳤다. 진목 5종은 곡사·지형 차단·착지 설치를 공유하고, 공격용 몸통 여유는 이동 판정과 독립적으로 적용한다. [원근 강도·입력·실발사·성능 검수](game/docs/topview/ACT1_TERRAIN_EXECUTION.md#전투-화면과-원근-투영).

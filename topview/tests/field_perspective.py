@@ -88,6 +88,7 @@ with sync_playwright() as pw:
                         page.mouse.move(650-i*6,390+i*1.3);page.wait_for_timeout(20)
                     page.mouse.up();page.wait_for_timeout(170)
                 session.send('Page.stopScreencast')
+                session.remove_listener('Page.screencastFrame',capture)
                 assert len(times)>24,times
                 lines=[]
                 for i,t in enumerate(times):

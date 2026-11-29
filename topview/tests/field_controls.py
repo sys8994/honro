@@ -10,12 +10,14 @@ cli=argparse.ArgumentParser()
 cli.add_argument('--base',required=True)
 cli.add_argument('--out',required=True,type=Path)
 cli.add_argument('--timing',action='store_true',help='Measure the three views sequentially, with no other browser running.')
+cli.add_argument('--timing-stage',type=int,choices=(1,5),default=1)
+cli.add_argument('--dpr',type=float,default=1)
 args=cli.parse_args()
 args.out.mkdir(parents=True,exist_ok=True)
 results={}
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox'])
-    page=browser.new_page(viewport={'width':1120,'height':720})
+    page=browser.new_page(viewport={'width':1120,'height':720},device_scale_factor=args.dpr)
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     open_stage(page,args.base,10)
@@ -49,20 +51,37 @@ with sync_playwright() as pw:
     assert abs(after['zoom']-before['zoom'])<.001 and [after['cx'],after['cy']]!=[before['cx'],before['cy']]
     results['panTab']=[before,after]
     page.screenshot(path=args.out/'party-tab.jpg',quality=83)
+    # A camera drag already in progress keeps its landmark until the finger or
+    # button lifts. The newly selected hero then takes ownership once.
+    page.mouse.move(x,y);page.mouse.down();page.mouse.move(x+90,y+15,steps=5)
+    held=state();assert held['manual']
+    page.keyboard.press('Tab')
+    page.wait_for_function('id=>HonroApp.engine.b.active!==id',arg=held['id'])
+    assert state()['manual']
+    page.mouse.up()
+    page.wait_for_function('!HonroApp.scene.manual')
+    resumed=state()
+    assert abs(resumed['zoom']-held['zoom'])<.001
+    results['heldPanTab']=[held['id'],resumed['id']]
+    page.mouse.move(x,y);page.mouse.down();page.mouse.move(x-95,y,steps=4);page.mouse.up()
+    beforeGuard=state();assert beforeGuard['manual']
+    page.locator('[data-action=defend]:visible').first.click()
+    page.wait_for_function("id=>{const e=HonroApp.engine;return e.b.side===0&&e.b.phase==='aim'&&e.b.active!==id&&!HonroApp.scene.manual}",arg=beforeGuard['id'])
+    results['nextAction']=[beforeGuard['id'],state()['id']]
     if args.timing:
         for device,(w,h) in {'desktop':(1120,720),'portrait':(390,844),'landscape':(844,390)}.items():
             page.set_viewport_size({'width':w,'height':h})
-            open_stage(page,args.base,1)
+            open_stage(page,args.base,args.timing_stage)
             camera=page.evaluate("""()=>{const s=HonroApp.scene,n=s.zoomLevel;s.placeCamera(s.cx,s.cy,.05);const min=s.zoomLevel;s.placeCamera(s.cx,s.cy,n);return {normal:n,min,view:s.viewport}}""")
             results[device]=dict(camera=camera)
             for mode in ['off','medium','strong']:
                 page.evaluate("m=>{HonroTopview.perspectiveStrength=m;HonroApp.scene.pan(0,0);}",mode)
-                samples=page.evaluate("""async ()=>{const s=HonroApp.scene,origin=[815,625],z=s.zoomLevel;
+                samples=page.evaluate("""async ()=>{const s=HonroApp.scene,origin=HonroApp.engine.b.honroStage===5?[1750,420]:[815,625],z=s.zoomLevel;
                   let last,intervals=[];for(let i=0;i<136;i++){
                     s.placeCamera(origin[0]+65*Math.sin(i/22),origin[1]+20*Math.cos(i/22),z);
                     const now=await new Promise(requestAnimationFrame);
                     if(i>=16)intervals.push(now-last);last=now;
-                  }intervals.sort((a,b)=>a-b);return {n:intervals.length,p50:intervals[60],p95:intervals[114],max:intervals.at(-1)};}""")
+                  }intervals.sort((a,b)=>a-b);return {n:intervals.length,pixelRatio:devicePixelRatio,rendererRatio:s.viewport.d,p50:intervals[60],p95:intervals[114],max:intervals.at(-1)};}""")
                 results[device][mode]=samples
                 print(device,mode,samples,flush=True)
                 (args.out/'controls.json').write_text(json.dumps(results,indent=2))
