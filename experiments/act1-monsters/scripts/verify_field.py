@@ -55,15 +55,18 @@ def capture(page, output, unit, label, zoom, bearing, clip=None, phase=None):
     target=unit['id']
     page.evaluate(FOCUS,dict(id=target,zoom=zoom,bearing=bearing))
     page.evaluate("""v=>window.actorCheck=v""",dict(id=target,baseline=label=='B',clip=clip,phase=phase))
-    expected="startsWith('3d|')" if label=='A' else "includes('|')&&!v.art.key.startsWith('3d|')"
     if label=='A':
-        page.wait_for_function(f"""id=>HonroApp.scene.visibleActors.some(v=>v.u.id===id&&v.art.key.{expected})""",arg=target)
+        page.wait_for_function("""id=>{
+          const runtime=HonroTopview.characterBench,entry=runtime.art(id);
+          return entry&&HonroApp.scene.visibleActors.some(v=>v.u.id===id&&v.art.model&&
+            v.art.key.endsWith('|'+entry.stamp));
+        }""",arg=target)
         if clip:
             page.wait_for_function("""([id,c,p])=>{const now=HonroTopview.characterBench.clip(id);
                  return now?.name===c&&Math.abs(now.phase-p)<.001;}""",arg=[target,clip,phase])
     else:
         page.wait_for_function("""id=>HonroApp.scene.visibleActors.some(v=>v.u.id===id&&!v.art.key.startsWith('3d|'))""",arg=target)
-    page.wait_for_timeout(110)
+    page.evaluate('''()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))''')
     details=page.evaluate(DETAIL,target)
     assert details and details['key'].startswith('3d|') == (label=='A'), (unit,details)
     out=output/f"{unit['kind']}-{label}-{zoom:.2f}-{bearing}{'-'+clip+'-'+str(phase) if clip else ''}.png"

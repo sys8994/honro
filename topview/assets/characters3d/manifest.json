@@ -290,7 +290,7 @@
   },
   "shade": {
     "source": "experiments/act1-monsters/model/shade.blend",
-    "glbSha256": "25153ca6e9ca5b139817bef6e88c98f6be144d025d6d56f266196c436e5dd9e5",
+    "glbSha256": "c27440f1e9de5bb30156c4c9736a4cc73d44c1cbced58d51a71bf8723d217476",
     "strideM": 0.7,
     "clips": {
       "Idle": 1.2666666666666666,
@@ -302,9 +302,9 @@
       "Death": 0.9333333333333333
     },
     "bounds": [
-      31.859,
-      67.745,
-      18.378
+      35.394,
+      64.313,
+      10.895
     ]
   },
   "possessed": {
@@ -366,7 +366,7 @@
   },
   "lantern": {
     "source": "experiments/act1-monsters/model/lantern.blend",
-    "glbSha256": "b8baeff97045b5c93a1ad658f6f03a729ef87e365b1df3616cea6e09ff1657d4",
+    "glbSha256": "f5e69ee7ba10a475b400a9127476b3cc90aa4388a4e566c06010e450a3cfad4f",
     "strideM": 0.7,
     "clips": {
       "Idle": 1.2666666666666666,
@@ -379,7 +379,7 @@
     },
     "bounds": [
       17.89,
-      33.274,
+      33.02,
       14.346
     ]
   },
@@ -404,7 +404,7 @@
   },
   "ferry_warden": {
     "source": "experiments/act1-monsters/model/ferry_warden.blend",
-    "glbSha256": "478bcda641eaed459c60e036d32ae39599d7ed9d251f05e8c970a04c9fa54296",
+    "glbSha256": "809039c2e00292bef2fceff68d3cce9641359108caea65976776a00c0f68cd61",
     "strideM": 0.7,
     "clips": {
       "Idle": 1.2666666666666666,
@@ -416,9 +416,9 @@
       "Death": 0.9333333333333333
     },
     "bounds": [
-      48.325,
-      72.906,
-      17.384
+      49.775,
+      76.263,
+      15.028
     ]
   },
   "pier_warden": {
@@ -442,7 +442,7 @@
   },
   "empty_bier": {
     "source": "experiments/act1-monsters/model/empty_bier.blend",
-    "glbSha256": "4dc3f95fb34124540b6a3df696daf1024008e72e977396cfdc0233eccc34d68b",
+    "glbSha256": "f8dc86ba597c94a6bf45373421f8e8c553e963765a99d35a30eb1397562449f4",
     "strideM": 0.7,
     "clips": {
       "Idle": 1.2666666666666666,
@@ -455,7 +455,7 @@
     },
     "bounds": [
       51.217,
-      72.065,
+      73.178,
       25.563
     ]
   },

@@ -197,8 +197,8 @@ export function groundScene(Base, space, images, projection, field, grass, chara
         const airborne=u.airborne&&b.projectiles.find(q=>q.body&&q.owner===u.id&&q.planar?.lob);
         const ground={...at},lift=airborne?globalThis.HONRO_CORE.arcSample(airborne).height:0;
         const matrix=lens.upright(ground,body.size+body.lift,lift);
-        if(characters.handles(u)&&!characters.art(u.id))continue;
         const art=this.actorArt.frame(u,charging,b.active===u.id,time);
+        if(!art)continue;
         const visible=u.dead?Math.max(0,Math.min(1,(1.45-elapsed)/.6)):1;
         const hit=this.hitFlashVisible(u)?(this.reducedMotion.matches ? .38 : .24+.55*(.5+.5*Math.cos(u.hurt*23))):0;
         const entry={depth:ground.y,at,ground,body,u,art,matrix};

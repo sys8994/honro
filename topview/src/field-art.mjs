@@ -24,10 +24,14 @@ export function fieldActors(images,projection,expanded=false,characters){
   const rimOffsets=[[-2,0],[2,0],[0,-2],[0,2],[-1.5,-1.5],[1.5,-1.5],[-1.5,1.5],[1.5,1.5]];
   function frame(u,charging,active,time){
     let item=actors.get(u.id);
+    const entry=characters?.art(u.id);
+    // Camera changes may precede the next worker bitmap. Keep the last live
+    // 3D image for actors this scene has already rendered.
+    if(!entry&&characters?.handles(u))return item?.model?item:null;
     if(!item){
       item={art:surface(span*bodySample,span*bodySample),ink:surface(),phase:[...u.id].reduce((n,c)=>(n*31+c.charCodeAt(0))%1009,0)/181};actors.set(u.id,item);
     }
-    const b=actorBody(u),entry=characters?.art(u.id);
+    const b=actorBody(u);
     if(entry){
       item.model=true;
       const stampId=`3d|${characters.atlas.epoch??0}|${entry.kind}|${entry.stamp}`;

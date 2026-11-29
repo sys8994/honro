@@ -21,6 +21,14 @@ A는 3D 후보, B는 비교에 사용한 기존 2D다. 일부 비교 컷은 가�
 - 17종 전수에서 몬스터끼리 비슷해지는 형태와 가림을 독립적으로 확인했다. 점복무녀는 앞으로 굽은 상체와 밝게 갈라지는 겉옷, 결박목은 교차하는 굵은 밧줄과 붉은 천을 다시 만들었다. 교각귀는 두 받침을 벌리고 그 상단을 넓은 각진 돌머리로 묶었다. 어느 조건에서 본체가 표식에 묻히는지 추가 확인이 필요하다. [1차 전수 검수](FIELD_REVIEW_R1.ko.md) · [2차 전수 검수](FIELD_REVIEW_R2.ko.md) · [최종 후보 독립 검수](FIELD_REVIEW_FINAL.ko.md)
 - 소환수에는 등불 틀, 나무 장비, 문판, 목제 가면과 결속, 넓은 소매 및 부적처럼 게임 크기에 남는 형상을 강화했다. 최종 판정에 필요한 전체 소환 동작과 특수 스킬, 모든 방향의 접지·공격·피격 프레임은 일부 미검증이다. [소환수와 전투 검수](SUMMON_REVIEW.ko.md)
 
+### 카메라 복귀와 추가 조형
+
+6장 교각귀가 사라진 컷은 같은 기본 줌과 발점에서 다시 찍었다. 첫 카메라 이동 후 워커 아틀라스가 비어 있을 때 교각귀와 주변 3D 배우가 보이지 않았다. 첫 비트맵이 도착한 뒤 같은 위치에 나타났다. 이미 그린 개체는 카메라 복귀 중 새 셀이 아직 없을 때 직전 실시간 3D 그림을 유지한다. 아틀라스 응답을 의도적으로 늦춘 실제 전장 검사에서 이전 판본은 교각귀를 숨겼고 수정판은 유지했다. 새로 등장한 모델은 최초 비트맵을 기다린다. [워커 대기와 첫 표시](evidence/pier-cold-camera.jpg) · [재진입 회귀](evidence/pier-presence.json)
+
+침수된 나루장승은 윗돌과 입, 발치의 돌무더기를 다시 만들었다. 매듭진 수의귀는 비어 있는 이중 두건, 몸을 감은 매듭, 비대칭 자락을 따로 모델링했다. 빈 상여는 지붕 아래 틈을 키우고 휘장, 처마, 운반채의 실루엣을 정리했다. 3·5·6·8장 입장·이동·발사·재개를 다시 확인했다. [추가 조형 1.70×](evidence/continuation-1.70.jpg) · [추가 조형 1.19×](evidence/continuation-1.19.jpg) · [재실행 결과](evidence/continuation-game.json)
+
+독립 비교에서 세 대상의 주요 구조는 더 잘 구분됐다. 나루장승의 돌 얼굴과 목 매듭, 수의귀의 교차 결박과 접힌 자락, 빈 상여의 휘장과 멜대 매듭은 기준에 미달했다. 도깨비불에 종이 면의 자체 발광을 더했다. 두 줌에서 등불로 식별됐지만 케이지 하단이 원화보다 길고, 노란 면이 먼 줌에서 표식처럼 읽힌다는 판정을 받았다. 네 대상 모두 후보 상태다. [나루장승·수의귀·교각귀·상여 비교](evidence/continuation-live.jpg) · [등불 전후](evidence/lantern-appearance.jpg)
+
 ## 전투와 성능
 
 1~10장에 실제로 입장해 이동, 발사, 저장 및 재개를 확인했다. 2~10장은 별도 프로필에서 임무 구조를 제어한 회귀 83개를 실행했다. 네이티브 다음 장 전환과 10장 세 장면 엔딩, 타이틀 복귀가 포함된다. 10장에서 엔진의 `spawnSummon`으로 소환 8종의 3D 출력과 외형 키를 확인했다. 1장 전투 기록에는 설오의 A01 발사, 산개의 피해 75, 통제 장면에서 산개 HBM01 발동, 설오의 피해 24가 담겼다. SwiftShader 재현에서는 발사 승인 뒤 789 ms에 설오의 첫 `Release` 포즈, 산개 물기 피해 뒤 184 ms에 산개의 첫 `Attack` 포즈가 기록됐다. 재생 지연과 타격 접점은 배포 전 확인할 항목이다. [1~10장 입력·재개](evidence/chapters.json) · [임무·엔딩](evidence/missions.json) · [전투 영상](evidence/combat.mp4) · [포즈와 전투 로그](evidence/combat.json)
@@ -57,5 +65,6 @@ python topview/tests/campaign_field.py --base 'http://127.0.0.1:39107/?character
 python experiments/act1-monsters/scripts/verify_field.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-actors --art
 python experiments/act1-monsters/scripts/verify_summons.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-summons --open-ground
 python experiments/act1-monsters/scripts/verify_combat.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-combat
+python experiments/act1-monsters/scripts/verify_presence.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-presence
 python experiments/act1-monsters/scripts/mixed_load.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-gpu --gpu default --headed
 ```
