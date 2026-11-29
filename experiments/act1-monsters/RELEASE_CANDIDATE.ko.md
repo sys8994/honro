@@ -2,6 +2,10 @@
 
 1~10장 적과 공격 목표 배치 191개에서 외형 17종을 확인했다. 10장의 소환수 8종도 게임 엔진을 통해 생성해 1.70×와 1.19×에서 각각 확인했다. 신규 Blender·GLB 24쌍, 기존 소단과 주인공 모델을 포함한 패키지 GLB 28개를 등록했다. [종별 등록부](INVENTORY.ko.md) · [Blender 원본](model/) · [런타임 자산](../../topview/assets/characters3d/) · [모션과 해시](../../topview/assets/characters3d/manifest.json)
 
+## 운영 배포 확인
+
+`master`를 비강제 fast-forward로 통합했다. 운영 커밋 `11a565404847846ab18f316079547d3a77f01fb8`의 Pages 배포와 공개 탑뷰 검증이 모두 성공했다. 공개 URL에서 HTML, 런타임 모듈과 스킨 GLB 28개의 바이트 일치를 확인했다. 브라우저에서 데스크톱·터치 조작, 포인터, 워커 WebGL2 초기화 실패 시 3D 진입, 장 전환·저장 재개 및 투사체 검사를 통과했다. 하드웨어 GPU와 실제 모바일 성능은 로컬 후속이다. [운영 URL](https://sys8994.github.io/honro/) · [배포 커밋](https://github.com/sys8994/honro/commit/11a565404847846ab18f316079547d3a77f01fb8) · [Pages 배포](https://github.com/sys8994/honro/actions/runs/46279422257) · [공개 브라우저 검증](https://github.com/sys8994/honro/actions/runs/46279422933)
+
 ## 최종 집중 검수
 
 기존 2D와 3D 기준판을 같은 전장과 카메라에서 촬영했다. 비교는 수정 전 기본·먼 줌 대기와 공격 진행률 26·50·76%의 조형 표본이다. 수정한 3종의 최종 모형은 아래 개별 A/B에 있다. 일부는 지형 가림을 피할 수 있는 통행 지면에 배치했다. 소단의 먼 줌과 동작은 이번 시트에서 미검증이다. [동물 5종](evidence/rc/animals.jpg) · [인물과 혼 5종](evidence/rc/figures.jpg) · [장승·목표물·소단 7종](evidence/rc/wards.jpg) · [소환 1.70×](evidence/rc/summons-1.70.jpg) · [소환 1.19×](evidence/rc/summons-1.19.jpg) · [10장 발동과 취소](evidence/pattern-motion-r3-10.json)
