@@ -1,4 +1,5 @@
 import {fieldPalette} from './palette.mjs';
+import {loadCharacters} from './character-runtime.mjs';
 import {groundProjection} from './space.mjs';
 import {terrainSpace,center} from './terrain.mjs';
 import {spatialEngine} from './engine.mjs';
@@ -38,7 +39,7 @@ function bitmap(path,id){
   if(!bitmaps.has(path))bitmaps.set(path,(async()=>{const image=new Image();image.src=new URL(path,base);await image.decode();return fieldPalette(id,image,.88);})().catch(err=>{bitmaps.delete(path);throw err;}));
   return bitmaps.get(path);
 }
-let exteriorGrass;
+let exteriorGrass,characterLoad;
 function loadExteriorGrass(){
   if(!exteriorGrass){
     const image=new Image();image.src=new URL('assets/terrain/grass_texture.png',base);
@@ -51,11 +52,13 @@ async function loadField(id){
   if(loading.has(id))return loading.get(id);
   const promise=(async()=>{
     const folder=id===2&&product.terrainLab?'terrain-lab':id===1?'yeonmok':'act1-'+String(id).padStart(2,'0');
-    const [m,f,grass]=await Promise.all([load('data/'+folder+'.json'),load('assets/terrain/'+folder+'/field.json'),loadExteriorGrass()]);
+    characterLoad??=loadCharacters(base,new URL(location.href).searchParams).catch(err=>{characterLoad=null;throw err;});
+    const [m,f,grass,characters]=await Promise.all([load('data/'+folder+'.json'),load('assets/terrain/'+folder+'/field.json'),loadExteriorGrass(),characterLoad]);
     const files=fieldTextures(m,id);
     const images=new Map(await Promise.all([...files].map(async ([key,path])=>[key,await bitmap('assets/'+path,key)])));
     const terrain=terrainSpace(m),projection=groundProjection(terrain.cell,m.tileWidth,m.tileHeight);
-    const item={images,map:m,space:terrain,field:f,projection,Engine:spatialEngine(G.HONRO_CORE,terrain,projection),Scene:groundScene(G.HonroScene,terrain,images,projection,f,grass)};
+    const item={images,map:m,space:terrain,field:f,projection,Engine:spatialEngine(G.HONRO_CORE,terrain,projection),Scene:groundScene(G.HonroScene,terrain,images,projection,f,grass,characters)};
+    if(characters.benchmark)product.characterBench=characters;
     loaded.set(id,item);return item;
   })();
   loading.set(id,promise);try{return await promise;}finally{loading.delete(id);}

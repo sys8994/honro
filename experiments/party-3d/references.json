@@ -1,0 +1,82 @@
+{
+  "seolo": {
+    "label": "설오",
+    "portrait": {
+      "path": "art/portraits/approved-v1/seoro.png",
+      "sha256": "d05ce83f8487515f127abb441dbae4a4616c66181ffbea15498060a237a090a9"
+    },
+    "sheet": {
+      "path": "tools/party-forge/references/260916_설오_캐릭터시트.png",
+      "sha256": "fc85be658ed0d11cff183629c121b0fbf05dfd719bdd8ea9b97685500c03eb84"
+    },
+    "shape": [
+      "비대칭 앞머리와 묶음",
+      "먹초록 겹옷",
+      "활과 화살통"
+    ],
+    "currentVector": {
+      "path": "shared/assets/party/seol_o.svg",
+      "sha256": "2958813d4390db76102702c325c089e19c877486d070adefd9050aea31e7ac43"
+    }
+  },
+  "damheo": {
+    "label": "담허",
+    "portrait": {
+      "path": "art/portraits/approved-v1/damheo.png",
+      "sha256": "8b923c1aaa18e6e1bfd329987f1621c918fa943c2490ff8adbb48aab802e8d1a"
+    },
+    "sheet": {
+      "path": "tools/party-forge/references/260916_담허_캐릭터시트.png",
+      "sha256": "90bcc982bf043c4875bb1e5a33701817d6ce4988587db55edb75e75c7c5264f5"
+    },
+    "shape": [
+      "회색 관자와 짧은 수염·상투",
+      "먹회색 겉옷과 옅은 속옷",
+      "갈라진 나무 지팡이와 조롱박"
+    ],
+    "currentVector": {
+      "path": "shared/assets/party/damheo.svg",
+      "sha256": "e594f21bb1715e7db71900dfd43f8626d03e89e9a338ef43664ac7ccdde0bd67"
+    }
+  },
+  "hwigyeom": {
+    "label": "휘겸",
+    "portrait": {
+      "path": "art/portraits/approved-v1/hwigyeom.png",
+      "sha256": "ecffdbfd43b4e8e6f5e5d59b0290ac470cd28e2618c13fcb5174a17256364f06"
+    },
+    "sheet": {
+      "path": "tools/party-forge/references/260916_휘겸_캐릭터시트.png",
+      "sha256": "557db4c29c162661863077c8f80528c6c9aa24af20939f4d492674694763ab08"
+    },
+    "shape": [
+      "검은 갓과 건장한 어깨",
+      "먹남색 겹옷과 가죽 띠",
+      "환도와 칼집"
+    ],
+    "currentVector": {
+      "path": "shared/assets/party/hwigyeom.svg",
+      "sha256": "a2f5685d304bcceb98bf80b7c3a154fad1ec74f1dbb93bc944c2714ec9db8914"
+    }
+  },
+  "sodan": {
+    "label": "소단",
+    "portrait": {
+      "path": "art/portraits/approved-v1/sodan.png",
+      "sha256": "0268f8f89b5ac19608baf38e048b02cc50309a2e191ca14556cc6a8fdc49abb4"
+    },
+    "sheet": {
+      "path": "tools/party-forge/references/260916_소단_캐릭터시트.png",
+      "sha256": "56dd172305b91d0c1c719ab59953fab50bcea8275d7799b4740af395f8e13bce"
+    },
+    "shape": [
+      "낮게 묶은 머리, 붉은 댕기",
+      "흰 겹옷과 보랏빛 선",
+      "방울과 붉은 허리띠"
+    ],
+    "currentVector": {
+      "path": "shared/assets/party/sodan.svg",
+      "sha256": "bf2d8586eb28005f81fc3cdef2f75807302e56127e8229d2dbf119395bc858f6"
+    }
+  }
+}

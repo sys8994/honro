@@ -13,7 +13,7 @@ function silhouette(ctx,image,color){
   ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);ctx.drawImage(image,0,0,ctx.canvas.width,ctx.canvas.height);
   ctx.globalCompositeOperation='source-in';ctx.fillStyle=color;ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height);ctx.globalCompositeOperation='source-over';
 }
-export function fieldActors(images,projection,expanded=false){
+export function fieldActors(images,projection,expanded=false,characters){
   const span=expanded?168:120,pad=expanded?115:96,sample=160/span;
   const stamp=(ctx,canvas,x,y)=>ctx.drawImage(canvas,x-span/2,y-pad,span,span);
   const actors=new Map(),clip=surface(),flash=surface();
@@ -27,7 +27,21 @@ export function fieldActors(images,projection,expanded=false){
     if(!item){
       item={art:surface(span*bodySample,span*bodySample),ink:surface(),phase:[...u.id].reduce((n,c)=>(n*31+c.charCodeAt(0))%1009,0)/181};actors.set(u.id,item);
     }
-    const b=actorBody(u),heading=u.tvHeading||{x:1,y:0},v=projection.forward(heading.x,heading.y);
+    const b=actorBody(u),entry=characters?.art(u.id);
+    if(entry){
+      item.model=true;
+      const stampId=`3d|${characters.atlas.epoch??0}|${entry.kind}|${entry.stamp}`;
+      if(item.key!==stampId){
+        const start=performance.now(),c=item.art.getContext('2d');
+        c.clearRect(0,0,item.art.width,item.art.height);c.save();c.scale(bodySample,bodySample);
+        characters.paint(c,entry,span/2,pad-b.lift);c.restore();
+        updateInk(item,b,stampId);
+        item.key=stampId;characters.artMs+=performance.now()-start;characters.artWrites++;
+      }
+      return item;
+    }
+    item.model=false;
+    const heading=u.tvHeading||{x:1,y:0},v=projection.forward(heading.x,heading.y);
     const row=angleRow(v.x,v.y),pose=poseOf(u,charging,active),stride=u.tvStride||0;
     const stepLength=partyKinds.includes(b.kind)?75:b.kind.startsWith('support-')?70:42;
     const animation=pose==='idle'?Math.floor((time+item.phase)*14):
@@ -39,13 +53,16 @@ export function fieldActors(images,projection,expanded=false){
       const wing=pose==='idle'&&b.lift?Math.round(3*Math.sin(animation/14*(b.kind==='bat'?8:5.3))):0;
       const inkKey=pose==='idle'?[row,pose,wing,b.kind].join('|'):key;
       if(inkKey!==item.inkKey){
-        item.inkKey=inkKey;silhouette(item.ink.getContext('2d'),item.art,'#091318');
-        item.cast??=surface();const cast=item.cast.getContext('2d');cast.clearRect(0,0,160,160);
-        cast.filter=b.lift?'blur(3px)':'blur(1.35px)';cast.drawImage(item.ink,0,0);cast.filter='none';
+        updateInk(item,b,inkKey);
         item.hitArgs=[b.kind,pose,row,stride,span/2,pad-b.lift,b.size,animation/14];
       }
     }
     return item;
+  }
+  function updateInk(item,b,key){
+    item.inkKey=key;silhouette(item.ink.getContext('2d'),item.art,'#091318');
+    item.cast??=surface();const cast=item.cast.getContext('2d');cast.clearRect(0,0,160,160);
+    cast.filter=b.lift?'blur(3px)':'blur(1.35px)';cast.drawImage(item.ink,0,0);cast.filter='none';
   }
   function hit(item,dx,dy,tolerance){
     const x=Math.round(dx+span/2),y=Math.round(dy+pad),r=Math.ceil(tolerance),w=span,h=span;
@@ -54,7 +71,9 @@ export function fieldActors(images,projection,expanded=false){
       // Pick on a CPU-backed pose mask; reading the GPU body would synchronize
       // the whole battlefield every time the cursor crossed a breathing unit.
       item.pick??=surface(w,h).getContext('2d',{willReadFrequently:true});
-      item.pick.clearRect(0,0,w,h);paintSprite(item.pick,images,...item.hitArgs);
+      item.pick.clearRect(0,0,w,h);
+      if(item.model)item.pick.drawImage(item.ink,0,0,w,h);
+      else paintSprite(item.pick,images,...item.hitArgs);
       item.alpha=item.pick.getImageData(0,0,w,h).data;item.maskPose=item.inkKey;
     }
     for(let j=Math.max(0,y-r);j<Math.min(h,y+r+1);j++)for(let i=Math.max(0,x-r);i<Math.min(w,x+r+1);i++){
@@ -102,7 +121,12 @@ export function fieldActors(images,projection,expanded=false){
     }
     stamp(c,item.hidden,at.x,at.y);
   }
-  return {frame,shadow,actor,outline,hit,span,pad};
+  function prune(units){
+    if(actors.size<=units.length)return;
+    const present=new Set(units.map(u=>u.id));
+    for(const id of actors.keys())if(!present.has(id))actors.delete(id);
+  }
+  return {frame,shadow,actor,outline,hit,span,pad,prune};
 }
 export function fieldBreeze(map){
   const excluded=riverPath(map.blockedWater||map.river),openings=riverPath(map.relief?.openings||[]),grass=[],ctx=surface(1,1).getContext('2d');

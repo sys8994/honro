@@ -1,0 +1,1018 @@
+"""Author and export Yeonmok creatures from anatomical sections and keyed rigs.
+
+Run in Blender. The .blend retains the skin, bones and named Actions.
+Blender -Y is forward. Coordinates are meters and the origin is the ground anchor.
+"""
+import argparse
+import hashlib
+import json
+import math
+from pathlib import Path
+import sys
+
+import bpy
+from mathutils import Matrix, Vector
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+TAU = math.tau
+DPI = 40
+ACTIONS = {'Idle': 39, 'Walk': 25, 'Prepare': 19, 'Attack': 12, 'Recover': 18, 'Hurt': 15, 'Death': 29}
+
+
+def shade(value):
+    value = value / 255
+    return value / 12.92 if value <= .04045 else ((value + .055) / 1.055) ** 2.4
+
+
+def tone(hex_color):
+    return tuple(shade(int(hex_color[n:n + 2], 16)) for n in (0, 2, 4))
+
+
+def mix(first, second, amount):
+    return tuple(a + (b - a) * amount for a, b in zip(first, second))
+
+
+def clamp(x, lo=0, hi=1):
+    return max(lo, min(x, hi))
+
+
+def smooth(x):
+    x = clamp(x)
+    return x * x * (3 - 2 * x)
+
+
+class Skin:
+    def __init__(self):
+        self.vertices, self.faces, self.colors, self.weights = [], [], [], []
+
+    def point(self, coord, color, bones):
+        p = len(self.vertices)
+        self.vertices.append(tuple(coord))
+        self.colors.append(color)
+        self.weights.append(bones if isinstance(bones, dict) else {bones: 1})
+        return p
+
+    def loft(self, rows, sides=12):
+        """Sweep section widths through jaw, rib cage or taper, using the local centerline."""
+        rings = []
+        for i, (center, wide, deep, bones, colors) in enumerate(rows):
+            before = Vector(rows[max(i - 1, 0)][0])
+            after = Vector(rows[min(i + 1, len(rows) - 1)][0])
+            along = (after - before).normalized()
+            axis = Vector((1, 0, 0) if abs(along.x) < .8 else (0, 1, 0))
+            u = (axis - along * axis.dot(along)).normalized()
+            v = along.cross(u).normalized()
+            ring = []
+            for j in range(sides):
+                a = TAU * j / sides
+                p = Vector(center) + u * wide * math.cos(a) + v * deep * math.sin(a)
+                color = colors(p, j) if callable(colors) else colors
+                ring.append(self.point(p, color, bones))
+            rings.append(ring)
+        self.faces.append(tuple(reversed(rings[0])))
+        for first, second in zip(rings, rings[1:]):
+            for j in range(sides):
+                k = (j + 1) % sides
+                self.faces.append((first[j], first[k], second[k], second[j]))
+        self.faces.append(tuple(rings[-1]))
+
+    def tube(self, nodes, wide, deep, bones, color, sides=8):
+        self.loft(list(zip(nodes, wide, deep, bones, (color,) * len(nodes))), sides)
+
+    def feather(self, quill, tip, breadth, bone, color, thickness=.014):
+        start, end = Vector(quill), Vector(tip)
+        sideline = (end - start).cross(Vector((0, 0, 1))).normalized()
+        offsets = [(0, 0), (.22, -.48), (.68, -.35), (1, 0), (.76, .42), (.27, .43)]
+        edge = [self.point(start.lerp(end, t) + sideline * breadth * side, color, bone) for t, side in offsets]
+        ridge = self.point(start.lerp(end, .43) + Vector((0, 0, thickness)), mix(color, tone('66666a'), .21), bone)
+        lower = self.point(start.lerp(end, .43) - Vector((0, 0, thickness * .4)), color, bone)
+        for i, a in enumerate(edge):
+            b = edge[(i + 1) % len(edge)]
+            self.faces.extend(((a, b, ridge), (b, a, lower)))
+
+    def bind(self, name, rig):
+        data = bpy.data.meshes.new(name)
+        data.from_pydata(self.vertices, [], self.faces)
+        data.update()
+        obj = bpy.data.objects.new(name, data)
+        bpy.context.collection.objects.link(obj)
+        obj.parent = rig
+        modifier = obj.modifiers.new('Anatomical skin', 'ARMATURE')
+        modifier.object = rig
+        groups = {b.name: obj.vertex_groups.new(name=b.name) for b in rig.data.bones}
+        for i, weights in enumerate(self.weights):
+            for b, amount in weights.items():
+                groups[b].add([i], amount, 'REPLACE')
+        attr = data.color_attributes.new(name='Pigment',type='FLOAT_COLOR',domain='POINT')
+        for i, rgb in enumerate(self.colors):
+            attr.data[i].color = (*rgb, 1)
+        material = bpy.data.materials.new('Matte pigment')
+        material.use_nodes = True
+        shader = material.node_tree.nodes.get('Principled BSDF')
+        shader.inputs['Roughness'].default_value = .86
+        color = material.node_tree.nodes.new('ShaderNodeVertexColor')
+        color.layer_name = attr.name
+        material.node_tree.links.new(color.outputs['Color'], shader.inputs['Base Color'])
+        obj.data.materials.append(material)
+        for polygon in data.polygons:
+            polygon.use_smooth = True
+        return obj
+
+
+def skeleton(name, specs):
+    data = bpy.data.armatures.new(name + ' skeleton')
+    rig = bpy.data.objects.new(name + ' rig', data)
+    bpy.context.collection.objects.link(rig)
+    rig.show_in_front = True
+    bpy.context.view_layer.objects.active = rig
+    rig.select_set(True)
+    bpy.ops.object.mode_set(mode='EDIT')
+    for bone, head, tail, parent in specs:
+        b = data.edit_bones.new(bone)
+        b.head, b.tail = head, tail
+        if parent:
+            b.parent = data.edit_bones[parent]
+    bpy.ops.object.mode_set(mode='OBJECT')
+    for b in rig.pose.bones:
+        b.rotation_mode = 'QUATERNION'
+    return rig
+
+
+class Pose:
+    def __init__(self, rig):
+        self.rig = rig
+        self.world = {}
+
+    def target(self, name, transform):
+        p = self.rig.pose.bones[name]
+        rest = p.bone
+        parent = p.parent
+        if parent:
+            p.matrix_basis = rest.convert_local_to_pose(transform, rest.matrix_local, parent_matrix=self.world[parent.name],
+                                                       parent_matrix_local=parent.bone.matrix_local, invert=True)
+        else:
+            p.matrix_basis = rest.convert_local_to_pose(transform, rest.matrix_local, invert=True)
+        self.world[name] = transform
+
+    def segment(self, name, head, tail):
+        rest = self.rig.data.bones[name]
+        q = (rest.tail_local - rest.head_local).rotation_difference(Vector(tail) - Vector(head))
+        self.target(name, Matrix.Translation(head) @ q.to_matrix().to_4x4() @ Matrix.Translation(-rest.head_local) @ rest.matrix_local)
+
+    def inherit(self, name, rotation=None):
+        rest = self.rig.data.bones[name]
+        parent = rest.parent
+        base = self.world[parent.name] @ parent.matrix_local.inverted() @ rest.matrix_local if parent else rest.matrix_local.copy()
+        self.target(name, base @ rotation.to_4x4() if rotation else base)
+
+
+def joint(a, c, l1, l2, knee):
+    a, c = Vector(a), Vector(c)
+    u = (c - a).normalized()
+    distance = clamp((c - a).length, abs(l1 - l2) + .002, l1 + l2 - .002)
+    along = (l1 * l1 - l2 * l2 + distance * distance) / (2 * distance)
+    bend = max(0, l1 * l1 - along * along) ** .5
+    v = Vector((0, knee, 0))
+    v = (v - u * u.dot(v)).normalized()
+    return a + u * along + v * bend, a + u * distance
+
+
+def action_curve(kind, t):
+    anticipation = smooth(t) if kind == 'Prepare' else (1 - smooth(t)) if kind == 'Recover' else 0
+    strike = smooth(t/.48) * (1-smooth((t-.62)/.38)) if kind == 'Attack' else 0
+    hurt = math.sin(math.pi * t)
+    return anticipation, strike, hurt
+
+
+def quadruped_pose(legs,step,body_height,surge):
+    def animate(p, kind, t):
+        prep, hit, flinch = action_curve(kind,t)
+        walk = kind=='Walk'
+        fallen = smooth(t) if kind=='Death' else 0
+        recoil=flinch if kind=='Hurt' else 0
+        dx=.18*fallen*body_height
+        dy=-surge*hit+.068*prep+.035*recoil
+        dz=-.11*prep-.035*hit-.13*recoil+(0.014*math.sin(t*2*TAU) if walk else .01*math.sin(t*TAU))-.47*fallen*body_height
+        tilt=Matrix.Rotation(1.17*fallen,4,'Y')
+        transform=Matrix.Translation((dx,dy,dz)) @ Matrix.Translation((0,0,.53*body_height)) @ tilt @ Matrix.Translation((0,0,-.53*body_height))
+        p.target('core',transform @ p.rig.data.bones['core'].matrix_local)
+        head=p.rig.data.bones['head']
+        neck=Matrix.Translation(head.head_local) @ Matrix.Rotation(.37*prep-.27*hit+.24*recoil,4,'X') @ Matrix.Translation(-head.head_local)
+        p.target('head',transform @ neck @ head.matrix_local)
+        p.inherit('jaw',Matrix.Rotation(-.44*hit+.1*recoil,3,'X'))
+        for key,(a,b,c,toe,knee,(upper,lower,paw)) in legs.items():
+            phase=(t+(.5 if key in {'frontR','rearL'} else 0)+(.07 if key.startswith('rear') else 0))%1
+            stance=.62
+            if phase<stance:
+                stride=step*(phase/stance-.5);rise=0
+            else:
+                u=(phase-stance)/(1-stance)
+                stride=step*(.5-smooth(u));rise=.115*body_height*math.sin(math.pi*u)**1.35
+            point=Vector(c)+Vector((0,(stride if walk else (-.19 if key.startswith('front') else .11)*hit),rise if walk else (.049*hit if key.startswith('front') else 0)))
+            toe=Vector(toe)
+            if fallen:
+                aid=transform@Vector(a)
+                point=point.lerp(transform @ Vector(c),fallen)
+                point.z=max(.055,point.z)
+                point.x+=fallen*(.08 if key.endswith('L') else -.16)
+            else:
+                aid=transform@Vector(a)
+            bend,end=joint(aid,point,(Vector(b)-Vector(a)).length,(Vector(c)-Vector(b)).length,knee)
+            p.segment(upper,aid,bend)
+            p.segment(lower,bend,end)
+            p.segment(paw,end,end+toe-Vector(c))
+        p.inherit('tail0',Matrix.Rotation(.16*math.sin(t*TAU)+.3*recoil,3,'X'))
+        p.inherit('tail1',Matrix.Rotation(.18*math.sin(t*TAU-.75),3,'X'))
+    return animate
+
+
+def hound():
+    mesh = Skin()
+    hide, haunch, ivory = map(tone, ('807969', '514a41', 'c9c3ad'))
+    muzzle, black = map(tone, ('b2a98f','352f2a'))
+    bones = [('core',(0,.25,.69),(0,-.49,.78),None),('head',(0,-.51,.8),(0,-.99,.76),'core'),
+             ('jaw',(0,-.76,.752),(0,-1.05,.693),'head'),
+             ('tail0',(0,.62,.72),(0,.94,.68),'core'),('tail1',(0,.94,.68),(0,1.22,.93),'tail0')]
+    def dorsal(p, facet):
+        ridge=clamp((p.z-.76)*5.8)*clamp(1-abs(p.x)*4.2)
+        grain=(.5+.5*math.sin(p.y*32+p.z*13+facet*.71))*.19
+        contrast=clamp((p.z-.60)*1.9)
+        return mix(mix(haunch,hide,contrast+grain),ivory,smooth(ridge)*.81)
+    mesh.loft([((0,.62,.68),.082,.089,'core',haunch),((0,.47,.735),.159,.152,'core',dorsal),
+        ((0,.20,.78),.089,.118,'core',dorsal),((0,.04,.725),.133,.167,'core',dorsal),
+        ((0,-.23,.659),.174,.21,'core',dorsal),((0,-.46,.73),.139,.227,'core',dorsal),
+        ((0,-.59,.728),.096,.156,{'head':.58,'core':.42},dorsal),
+        ((0,-.69,.796),.121,.133,'head',ivory),((0,-.80,.808),.09,.098,'head',ivory),
+        ((0,-.91,.758),.074,.067,'head',muzzle),((0,-1.08,.723),.043,.044,'head',muzzle),
+        ((0,-1.14,.721),.03,.025,'head',black)],16)
+    mesh.tube([(0,-.74,.751),(0,-.84,.692),(0,-1.072,.686)],[.083,.062,.030],[.046,.032,.017],['jaw']*3,muzzle)
+    legs = {}
+    for side, x in [('L',1),('R',-1)]:
+        mesh.tube([(x*.087,-.73,.89),(x*.11,-.692,.974),(x*.147,-.643,1.034)],
+                  [.058,.038,.003],[.036,.021,.006],['head']*3,haunch)
+        mesh.tube([(x*.085,-.872,.789),(x*.096,-.824,.796),(x*.096,-.793,.801)],
+                  [.011,.021,.008],[.009,.022,.011],['head']*3,black,6)
+        for kind, hip, knee, ankle, toe, direction, width in [
+            ('front',(x*.129,-.418,.76),(x*.147,-.321,.382),(x*.155,-.493,.072),(x*.156,-.56,.04),1,.076),
+            ('rear',(x*.129,.446,.68),(x*.168,.128,.401),(x*.166,.462,.066),(x*.167,.398,.036),-1,.109),
+        ]:
+            upper, lower, paw = (kind + side + suffix for suffix in ('0','1','paw'))
+            bones.extend([(upper,hip,knee,'core'),(lower,knee,ankle,upper),(paw,ankle,toe,lower)])
+            legs[kind+side]=(hip,knee,ankle,toe,direction,(upper,lower,paw))
+            a,b,c=map(Vector,(hip,knee,ankle))
+            mesh.loft([(a,width,width,'core',haunch),(a.lerp(b,.21),width*.98,width,upper,hide),
+                (a.lerp(b,.63),width*.57,width*.64,upper,hide),(b,.047,.042,{upper:.51,lower:.49},haunch),
+                (b.lerp(c,.51),.028,.037,lower,hide),(c,.023,.03,{lower:.7,paw:.3},haunch)],12)
+            mesh.tube([c,Vector(toe)+Vector((0,.009,0)),Vector(toe)+Vector((0,-.039,-.004))],
+                      [.034,.044,.032],[.023,.025,.012],[paw]*3,haunch,10)
+    mesh.tube([(0,.59,.725),(0,.801,.663),(0,.947,.686),(0,1.123,.784),(0,1.258,.991)],
+              [.053,.04,.025,.017,.005],[.048,.035,.023,.016,.005],
+              ['core','tail0',{'tail0':.55,'tail1':.45},'tail1','tail1'],haunch)
+    for i,(y,z) in enumerate([(y,.85+.11*math.exp(-((y+.36)/.42)**2)) for y in (-.59,-.47,-.34,-.22,-.10,.02,.14,.25,.36,.46)]):
+        width=.064 if i<6 else .045
+        mesh.tube([(0,y+.06,z-.037),(0,y+.036,z),(0,y-.01,z+.016),(0,y-.04,z-.023)],
+                  [width*.6,width,width*.7,.012],[.02,.025,.022,.01],['core']*4,mix(hide,ivory,.68+.040*(i%4)),7)
+
+    animate=quadruped_pose(legs,.508,1,.095)
+    return mesh,bones,animate
+
+
+def flight_pose(bat):
+    def animate(p,kind,t):
+        prep,hit,f=action_curve(kind,t)
+        amplitude=(.66 if bat else .21) if kind=='Idle' else .78 if kind=='Walk' else .38
+        flapping=math.sin(TAU*t*((3 if bat else 2) if kind=='Walk' else (2 if bat else 1)))
+        drop=smooth(t) if kind=='Death' else 0
+        flinch=f if kind=='Hurt' else 0
+        tremor=(1-drop)*(.024*math.sin(t*TAU-1)+.04*prep-.08*hit+.036*flinch)
+        root=Matrix.Translation((.055*drop,-.16*hit,tremor-.295*drop))
+        root@=Matrix.Translation((0,0,.39)) @ Matrix.Rotation(.31*prep+.64*hit+.14*flinch,4,'X') @ Matrix.Rotation(.63*drop,4,'Y') @ Matrix.Translation((0,0,-.39))
+        p.target('core',root @ p.rig.data.bones['core'].matrix_local)
+        for name in ('head','tail'):
+            b=p.rig.data.bones[name]
+            turn=(.22*hit-.14*prep) if name=='head' else (.08*flapping+.25*prep)
+            anchor=Matrix.Translation(b.head_local)
+            p.target(name,root @ anchor @ Matrix.Rotation(turn,4,'X') @ anchor.inverted() @ b.matrix_local)
+        for s,name in [(1,'L'),(-1,'R')]:
+            shoulder=p.rig.data.bones['wing'+name]
+            elbow=p.rig.data.bones['tip'+name]
+            anchor=Matrix.Translation(shoulder.head_local)
+            ax=s*((flapping*amplitude-.30)*(1-drop)-.42*drop)
+            fold=s*(.36*prep-.16*hit+.36*drop+(.79 if kind=='Idle' and not bat else 0))
+            wing=root @ anchor @ Matrix.Rotation(ax,4,'Y') @ Matrix.Rotation(fold,4,'Z') @ anchor.inverted()
+            p.target(shoulder.name,wing @ shoulder.matrix_local)
+            anchor=Matrix.Translation(elbow.head_local)
+            p.target(elbow.name,wing @ anchor @ Matrix.Rotation(s*(.24*flapping+.15*hit)*(1-drop),4,'Y') @ anchor.inverted() @ elbow.matrix_local)
+            p.inherit('leg'+name,Matrix.Rotation(.34+.18*prep+.41*hit-.4*drop,3,'X'))
+            p.inherit('talon'+name)
+    return animate
+
+
+def crow():
+    mesh = Skin()
+    coal, blue, back, bill, leg = map(tone,('3c4143','505660','656873','69615a','60574e'))
+    bones=[('core',(0,.18,.36),(0,-.24,.465),None),('head',(0,-.245,.47),(0,-.47,.51),'core'),
+           ('tail',(0,.26,.36),(0,.66,.30),'core')]
+    mesh.loft([((0,.32,.35),.05,.065,'core',coal),((0,.18,.388),.117,.106,'core',blue),
+        ((0,-.025,.408),.136,.147,'core',blue),((0,-.154,.414),.103,.128,'core',back),
+        ((0,-.246,.495),.082,.096,{'core':.4,'head':.6},blue),((0,-.35,.517),.091,.088,'head',coal),
+        ((0,-.426,.504),.063,.05,'head',coal)],16)
+    mesh.tube([(0,-.389,.502),(0,-.484,.491),(0,-.556,.471),(0,-.581,.466)],
+              [.046,.037,.018,.003],[.041,.03,.015,.004],['head']*4,bill,12)
+    for i in range(7):
+        x=(i-3)*.015
+        mesh.feather((x*.6,.23,.369),(x*2.40,.677-(abs(i-3)*.015),.316),.063,'tail',coal if i%2 else blue)
+    for s,name in [(1,'L'),(-1,'R')]:
+        upper,outer,shin,foot='wing'+name,'tip'+name,'leg'+name,'talon'+name
+        shoulder=(s*.105,-.126,.449);elbow=(s*.302,-.020,.455);wrist=(s*.48,.13,.433)
+        bones.extend([(upper,shoulder,elbow,'core'),(outer,elbow,wrist,upper),
+                      (shin,(s*.068,.043,.32),(s*.08,.115,.168),'core'),
+                      (foot,(s*.08,.115,.168),(s*.09,.021,.112),shin)])
+        mesh.tube([shoulder,(s*.219,-.119,.449),elbow,(s*.445,.083,.446),wrist],
+                  [.103,.111,.109,.085,.047],[.047,.041,.034,.025,.014],
+                  [upper,upper,{upper:.5,outer:.5},outer,outer],blue,12)
+        for i in range(7):
+            u=i/6; x=.30+.17*u
+            mesh.feather((s*x,.024+.076*u,.454-.01*u),
+                         (s*(.418+.288*u),.403-.087*u,.362+.045*u),.095,outer,mix(blue,back,.23 if i%2 else .07))
+        for i in range(5):
+            u=i/4;x=.12+.20*u
+            mesh.feather((s*x,-.14+.152*u,.466),(s*(x+.098),.297+.078*u,.386),.093,upper,
+                         mix(coal,back,.21+(i%2)*.16))
+        mesh.tube([(s*.068,.043,.32),(s*.082,.080,.221),(s*.08,.115,.168),(s*.092,.062,.143)],
+                  [.022,.018,.012,.012],[.022,.015,.013,.011],[shin,shin,{shin:.5,foot:.5},foot],leg)
+        for toe in [-1,0,1]:
+            mesh.tube([(s*.084,.077,.145),(s*.084+toe*.03,.012,.151),
+                       (s*.084+toe*.05,-.012,.126)],[.01,.008,.004],[.009,.007,.003],[foot]*3,leg,6)
+        mesh.tube([(s*.072,-.386,.536),(s*.086,-.374,.541),(s*.085,-.365,.544)],
+                  [.011,.012,.006],[.013,.012,.008],['head']*3,tone('14181a'),7)
+
+    animate=flight_pose(False)
+    return mesh,bones,animate
+
+
+def tusked_or_antlered(stag):
+    skin=Skin()
+    tawny, dark, white=map(tone,('8e8371','514e45','c3b7a0') if stag else ('6e5440','392c26','c1b091'))
+    def pelt(p,facet):
+        large=clamp(.55+math.sin(p.y*8+p.z*11+facet*.38)*.14-(p.z-.63)*.18)
+        return mix(dark,tawny,large)
+    if stag:
+        neck=(0,-.31,1.03);head=(0,-.73,1.34);nose=(0,-.94,1.255)
+        core=[((0,.52,.98),.075,.104),((0,.43,.955),.145,.168),((0,.23,.96),.125,.145),
+              ((0,.02,.94),.15,.19),((0,-.245,.965),.177,.23),((0,-.37,1.045),.121,.196)]
+        skull=[((0,-.419,1.09),.093,.16),((0,-.52,1.225),.081,.119),
+               ((0,-.69,1.322),.113,.112),((0,-.79,1.292),.084,.093),((0,-.94,1.255),.044,.044)]
+        tail=[(0,.48,1.045),(0,.6,1.012),(0,.67,.94)]
+    else:
+        neck=(0,-.34,.56);head=(0,-.65,.49);nose=(0,-.9,.385)
+        core=[((0,.57,.49),.081,.103),((0,.38,.45),.213,.225),((0,.12,.46),.233,.265),
+              ((0,-.16,.505),.253,.28),((0,-.327,.53),.22,.267),((0,-.46,.519),.154,.215)]
+        skull=[((0,-.51,.54),.142,.188),((0,-.62,.49),.139,.145),((0,-.72,.435),.113,.103),
+               ((0,-.86,.385),.074,.07),((0,-.91,.38),.058,.052)]
+        tail=[(0,.47,.619),(0,.61,.685),(.045,.66,.755),(.067,.61,.783),(.039,.567,.746)]
+    bones=[('core',(0,.19,core[1][0][2]),neck,None),('head',neck,head,'core'),
+           ('jaw',head,nose,'head'),('tail0',tail[0],tail[1],'core'),('tail1',tail[1],tail[-1],'tail0')]
+    rows=[(p,a,b,'core',pelt) for p,a,b in core]+[(p,a,b,{'core':.45,'head':.55} if i==0 else 'head',
+                     mix(tawny,white,.47 if stag else .12) if i>=2 else pelt) for i,(p,a,b) in enumerate(skull)]
+    skin.loft(rows,16)
+    skin.tube([head,Vector(nose)+Vector((0,.09,-.034)),Vector(nose)+Vector((0,0,-.045))],
+              [.074,.066,.031],[.066,.039,.018],['jaw']*3,tawny)
+    skin.tube(tail, [(.045 if stag else .04)*(1-i/len(tail)) for i in range(len(tail))],
+              [.027*(1-i/len(tail)) for i in range(len(tail))],['tail0']+['tail1']*(len(tail)-1),white if stag else dark)
+    legs={}
+    for side,s in [('L',1),('R',-1)]:
+        if stag:
+            body=[('front',(s*.135,-.28,1.05),(s*.15,-.22,.53),(s*.149,-.354,.085),(s*.15,-.414,.031),1,.075),
+                  ('rear',(s*.127,.36,1.00),(s*.137,.11,.52),(s*.139,.374,.081),(s*.145,.32,.035),-1,.091)]
+            skin.tube([(s*.09,-.68,1.40),(s*.18,-.59,1.45),(s*.218,-.578,1.51)],
+                      [.043,.04,.003],[.026,.018,.004],['head']*3,dark)
+            # Brow tines sweep away from the eyes; each fork is its own strongly tapered tine.
+            sweep=[(s*.063,-.67,1.412),(s*.12,-.622,1.54),(s*.25,-.529,1.68),(s*.33,-.439,1.86)]
+            skin.tube(sweep,[.027,.027,.019,.004],[.025,.026,.017,.004],['head']*4,white)
+            for root,mid,tip in [(sweep[1],(s*.13,-.74,1.65),(s*.13,-.81,1.72)),
+                                 (sweep[2],(s*.32,-.58,1.751),(s*.377,-.63,1.84)),
+                                 (sweep[2],(s*.35,-.468,1.775),(s*.468,-.422,1.81))]:
+                skin.tube([root,mid,tip],[.018,.012,.002],[.017,.012,.002],['head']*3,white,7)
+        else:
+            body=[('front',(s*.171,-.29,.579),(s*.182,-.23,.302),(s*.174,-.367,.076),(s*.178,-.432,.027),1,.091),
+                  ('rear',(s*.168,.382,.481),(s*.194,.175,.285),(s*.167,.347,.073),(s*.176,.30,.027),-1,.102)]
+            skin.tube([(s*.109,-.60,.585),(s*.16,-.534,.722),(s*.152,-.503,.793)],
+                      [.081,.048,.005],[.037,.027,.004],['head']*3,dark)
+            skin.tube([(s*.082,-.743,.371),(s*.123,-.812,.347),(s*.148,-.829,.41),(s*.156,-.795,.484)],
+                      [.028,.029,.016,.004],[.027,.027,.015,.004],['jaw']*4,white,9)
+        for name,a,b,c,e,knee,width in body:
+            upper,lower,paw=(name+side+piece for piece in ('0','1','paw'))
+            legs[name+side]=(a,b,c,e,knee,(upper,lower,paw))
+            bones.extend([(upper,a,b,'core'),(lower,b,c,upper),(paw,c,e,lower)])
+            u,v,w=map(Vector,(a,b,c))
+            skin.loft([(u,width,width,'core',pelt),(u.lerp(v,.36),width*.79,width*.86,upper,tawny),
+                       (v,width*.50,width*.55,{upper:.5,lower:.5},dark),
+                       (v.lerp(w,.56),width*.28,width*.32,lower,tawny),(w,.028,.031,{lower:.52,paw:.48},dark)],10)
+            skin.tube([w,Vector(e),Vector(e)+Vector((0,-.022,0))],[.039,.047,.038],[.031,.027,.013],[paw]*3,dark)
+    if not stag:
+        for y in [i*.054-.47 for i in range(17)]:
+            z=.71+.116*math.exp(-((y+.24)/.32)**2)
+            skin.tube([(0,y-.052,z-.055),(0,y,z),(.012,y+.056,z+.037)],
+                      [.061,.052,.005],[.042,.037,.004],['core']*3,dark,8)
+    return skin,bones,quadruped_pose(legs,.60 if stag else .49,1.47 if stag else .76,.13 if stag else .19)
+
+
+def bat():
+    skin=Skin()
+    fur, head, wing, seam=map(tone,('514237','806552','725144','987263'))
+    bones=[('core',(0,.098,.297),(0,-.163,.412),None),('head',(0,-.151,.404),(0,-.32,.463),'core'),
+           ('tail',(0,.139,.282),(0,.37,.242),'core')]
+    skin.loft([((0,.18,.292),.052,.045,'core',fur),((0,.095,.315),.091,.084,'core',fur),
+               ((0,-.062,.36),.092,.116,'core',head),((0,-.15,.417),.078,.083,{'core':.42,'head':.58},head),
+               ((0,-.232,.452),.086,.067,'head',head),((0,-.309,.444),.068,.051,'head',fur),
+               ((0,-.373,.427),.041,.033,'head',head)],14)
+    for s,n in [(1,'L'),(-1,'R')]:
+        stem,hand='wing'+n,'tip'+n
+        shin,foot='leg'+n,'talon'+n
+        upper=(s*.073,-.066,.404);elbow=(s*.288,-.173,.422);wrist=(s*.494,-.206,.445)
+        bones.extend([(stem,upper,elbow,'core'),(hand,elbow,wrist,stem),
+                      (shin,(s*.069,.10,.274),(s*.095,.18,.214),'core'),
+                      (foot,(s*.095,.18,.214),(s*.113,.225,.19),shin)])
+        skin.tube([upper,(s*.17,-.097,.409),elbow,wrist],[.043,.035,.027,.014],
+                  [.041,.029,.017,.01],[stem,stem,{stem:.5,hand:.5},hand],fur)
+        skin.tube([(s*.058,-.236,.493),(s*.121,-.193,.583),(s*.143,-.15,.647)],
+                  [.065,.044,.006],[.029,.021,.006],['head']*3,head)
+        skin.tube([(s*.092,.161,.244),(s*.104,.201,.196),(s*.115,.243,.171)],
+                  [.023,.015,.008],[.02,.013,.007],[shin,foot,foot],fur)
+        outline=[wrist,(s*.713,-.128,.432),(s*.847,.066,.405),(s*.764,.052,.398),(s*.653,.251,.324),
+                 (s*.564,.188,.345),(s*.447,.357,.290),(s*.338,.268,.320),(s*.226,.315,.28),
+                 (s*.131,.265,.284),(s*.074,.156,.281),upper]
+        edge=[]
+        for i,edge_point in enumerate(outline):
+            influence=hand if i<6 else {'core':.32,stem:.68} if i>=9 else {stem:.55,hand:.45}
+            edge.append(skin.point(edge_point,mix(wing,seam,.15 if i%2==0 else .28),influence))
+        center=skin.point((s*.386,.057,.374),wing,{stem:.50,hand:.50})
+        for i,a in enumerate(edge):
+            b=edge[(i+1)%len(edge)]
+            skin.faces.append((a,b,center) if s==1 else (b,a,center))
+        for target in (outline[2],outline[4],outline[6],outline[8]):
+            end=Vector(target)
+            skin.tube([wrist, Vector(wrist).lerp(end,.39)+Vector((0,.035,.003)),end],
+                      [.016,.013,.002],[.011,.01,.002],[hand,hand,hand],seam,7)
+    return skin,bones,flight_pose(True)
+
+
+def humanoid(kind):
+    skin=Skin()
+    robes={
+        'possessed':('605650','9e8d7d','b49a84','312a24',.93,.21,.12),
+        'mourner':('7e6748','bda98c','a18b76','3e362a',.95,.31,.16),
+        'medium':('7b7062','c1b8a2','af9d82','544c42',.89,.25,.17),
+        'ghost':('929387','d8d1bf','d1c9b8','48433f',.97,.26,.16),
+        'shade':('8d8268','b7aa8d','39352e','52493e',.94,.20,.15),
+    }
+    base,bright,flesh,hair,h,hem,drop=robes[kind]
+    base,bright,flesh,hair=map(tone,(base,bright,flesh,hair))
+    ragged=kind in {'possessed','medium','mourner','ghost'}
+    floating=kind in {'ghost','shade'}
+    pelvis=(0,.052,.79)
+    shoulder=(0,-.063,1.33)
+    cranium=(0,-.108,1.49)
+    bones=[('core',pelvis,shoulder,None),('head',(0,-.07,1.36),cranium,'core'),
+           ('hem',(0,.046,.88),(0,.04,.28),'core')]
+    chest=lambda p,j:mix(base,bright,clamp(.29+.16*math.sin(p.y*30+p.z*20+j*.43)-p.y*.47))
+    skin.loft([((0,.035,.70),.145,.094,'hem',base),((0,.046,.84),.161,.111,'core',chest),
+               ((0,.021,.98),.115,.083,'core',chest),((0,-.003,1.133),.157,.116,'core',chest),
+               ((0,-.061,1.241),.183,.105,'core',chest),((0,-.075,1.315),.124,.074,'core',bright),
+               ((0,-.091,1.375),.073,.063,{'head':.52,'core':.48},base)],14)
+    skin.tube([(0,-.129,1.393),(0,-.138,1.445),(0,-.135,1.514),
+               (0,-.114,1.575),(0,-.092,1.616)],[.039,.066,.076,.066,.037],
+              [.039,.058,.064,.055,.033],['head']*5,flesh,14)
+    if kind not in {'shade','mourner'}:
+        skin.tube([(0,-.196,1.466),(0,-.221,1.495),(0,-.202,1.528)],
+                  [.014,.017,.011],[.013,.015,.01],['head']*3,flesh,8)
+        for s in (-1,1):
+            skin.tube([(s*.027,-.192,1.515),(s*.045,-.191,1.517),(s*.056,-.180,1.513)],
+                      [.008,.006,.004],[.007,.007,.003],['head']*3,hair,6)
+    skirt_count=12
+    for i in range(skirt_count):
+        a=(i+.05*math.sin(i*4))*TAU/skirt_count
+        b=a+TAU/skirt_count*(.96 if ragged else 1.025)
+        segments=[]
+        end=(.13 if floating else .46 if kind=='possessed' else .34)+drop*(.5+.5*math.sin(i*2.77))
+        for j,(z,rx,ry) in enumerate([(1.014,.116,.088),(.82,.171,.13),(.61,.187,.145),
+                                      ((.61+end)*.5,.197,.155),(end,.183+(i%3)*.019,.144)]):
+            bone='core' if j<2 else {'core':.32,'hem':.68} if j==2 else 'hem'
+            angle=(a,(a+b)*.5,b)
+            row=[]
+            for k,rad in enumerate(angle):
+                fold=1.07 if k==1 else .94
+                zz=z+(0 if j<3 else (.04 if k==1 else -.017*k)*math.sin(i*1.74))
+                color=mix(base,bright,clamp(.22+(i%4)*.10+(k==1)*.18-(j==4)*.11))
+                row.append(skin.point((math.cos(rad)*rx*fold,.026+math.sin(rad)*ry*fold,zz),color,bone))
+            segments.append(row)
+        for row,nxt in zip(segments,segments[1:]):
+            for a,b,c,d in ((row[0],nxt[0],nxt[1],row[1]),(row[1],nxt[1],nxt[2],row[2])):
+                skin.faces.append((a,b,c,d))
+    if kind in {'shade','mourner'}:
+        # Leave an opening directed toward the downcast face instead of closing a helmet.
+        rows=[]
+        for dz,rx,ry,y,to in [(1.218,.174,.142,-.027,.84),(1.351,.123,.104,-.064,.69),
+                              (1.477,.107,.107,-.089,.72),(1.592,.084,.086,-.098,.95),(1.662,.03,.031,-.091,.98)]:
+            key='head' if dz>1.35 else {'head':.42,'core':.58}
+            rows.append([skin.point((math.cos(r)*rx,y+math.sin(r)*ry,dz),mix(base,bright,.40+(.18 if j%2 else 0)),key)
+                         for j in range(15) for r in [(-math.pi*.14)+(TAU*to)*j/14]])
+        for first,second in zip(rows,rows[1:]):
+            for j in range(14):
+                quad=(first[j],first[j+1],second[j+1],second[j])
+                skin.faces.append(quad)
+    else:
+        skin.tube([(0,-.066,1.514),(0,-.096,1.593),(.014,-.073,1.641),(.032,-.004,1.628)],
+                  [.082,.079,.037,.011],[.064,.047,.032,.018],['head']*4,hair,13)
+        skin.tube([(.02,-.001,1.576),(.037,.063,1.572),(.018,.091,1.547)],
+                  [.056,.048,.019],[.042,.038,.022],['head']*3,bright if kind=='medium' else hair,10)
+        if kind=='medium':
+            for s in (-1,1):
+                skin.tube([(s*.052,-.048,1.593),(s*.111,.096,1.49),(s*.146,.216,1.34)],
+                          [.034,.027,.007],[.015,.02,.008],['head','head','core'],bright,7)
+    if kind=='ghost':
+        for s in [-1,1]:
+            skin.loft([((s*.06,-.089,1.596),.037,.039,'head',hair),
+                      ((s*.077,-.13,1.48),.042,.046,'head',hair),
+                      ((s*.106,-.089,1.329),.045,.046,{'core':.48,'head':.52},hair),
+                      ((s*.13,-.059,1.105+(.07 if s<0 else 0)),.031,.023,'core',hair),
+                      ((s*.159,.016,.99+(.10 if s<0 else 0)),.006,.008,'core',hair)],10)
+    if kind=='possessed':
+        tabard=mix(base,bright,.67)
+        for side,s in [('L',1),('R',-1)]:
+            prop_loft(skin,[(s*.095,-.136,1.284),(s*.071,-.132,1.166),(-s*.064,-.102,1.013)],
+                      [(.048,.014),(.043,.015),(.027,.008)],'core',tabard,7)
+    if kind=='shade':
+        for i in range(5):
+            z=.78+i*.033
+            rope=[(.163*math.cos(n*TAU/16),.03+(.12-i*.005)*math.sin(n*TAU/16),z+.012*math.sin(n*TAU/16))
+                  for n in range(18)]
+            skin.tube(rope,[.015]*18,[.015]*18,['core']*18,tone('9c8762'),6)
+        for sign in [-1,1]:
+            skin.tube([(sign*.067,-.09,.875),(sign*.091,-.113,.703),(sign*.103,-.12,.57)],
+                      [.019,.015,.007],[.016,.013,.008],['core','hem','hem'],tone('a38e65'),7)
+
+    legs={}
+    for side,s in [('L',1),('R',-1)]:
+        elbow=(s*(.277 if kind=='ghost' else .226),-.028 if kind=='ghost' else .005,1.013)
+        wrist=(s*(.327 if kind=='ghost' else .242),-.14 if kind=='ghost' else -.092,.784)
+        root=(s*.133,-.052,1.245)
+        arm,fore,hand='arm'+side,'fore'+side,'hand'+side
+        bones += [(arm,root,elbow,'core'),(fore,elbow,wrist,arm),(hand,wrist,(s*.235,-.138,.703),fore)]
+        if kind!='shade':
+            a,b,c=map(Vector,(root,elbow,wrist))
+            sleeve=.092 if kind=='ghost' else .062
+            skin.loft([(a,sleeve,.064,'core',bright),(a.lerp(b,.47),sleeve,.063,arm,chest),
+                       (b,sleeve*.85,.052,{arm:.55,fore:.45},base),
+                       (b.lerp(c,.65),sleeve*.68,.043,fore,chest),(c,sleeve*(.94 if kind=='ghost' else .58),.053,fore,bright)],11)
+            skin.tube([c,(c.x,-.153,.747),(c.x*.97,-.177,.704)],[.027,.035,.018],[.027,.022,.012],[hand]*3,flesh)
+        if kind=='mourner':
+            # Straw rain cape. Overlapping shaped ribs fall from the shoulders and arc down the back.
+            for i in range(11):
+                a=(.04+i*.163)*s
+                p=(s*(.08+.11*math.sin(i*.18)),-.01+i*.008,1.33-i*.005)
+                q=(s*(.21+.14*math.sin(i*.11)),.02+i*.016,1.093-.09*math.sin(i*.29))
+                v=(s*(.258+.12*math.sin(i*.13)),.069+i*.019,.693+.20*math.sin(i*.31))
+                skin.tube([p,q,v],[.033,.036,.004],[.024,.018,.005],['core',{'core':.75,arm:.25},arm],
+                          mix(base,bright,.35+(i%3)*.18),7)
+        a=(s*.071,.044,.82);b=(s*.076,-.027,.451);c=(s*.079,.034,.089)
+        d=(s*.08,-.081,.038);upper,lower,foot='thigh'+side,'shin'+side,'boot'+side
+        legs[side]=(a,b,c,d,upper,lower,foot)
+        bones += [(upper,a,b,'core'),(lower,b,c,upper),(foot,c,d,lower)]
+        if not floating:
+            skin.tube([a,(s*.074,.014,.66),b,(s*.078,.007,.269),c],
+                      [.076,.07,.047,.040,.033],[.072,.068,.044,.039,.032],
+                      ['core',upper,{upper:.48,lower:.52},lower,foot],base,11)
+            skin.tube([c,(s*.080,-.031,.049),d],[.045,.045,.039],[.037,.032,.022],[foot]*3,
+                      flesh if kind=='possessed' else hair,10)
+    if kind=='mourner':
+        skin.tube([(.22,-.09,.73),(.28,-.233,.752),(.34,-.356,.793),(.39,-.55,.81)],
+                  [.029,.029,.024,.022],[.027,.026,.022,.016],['handL']*4,tone('68553a'),9)
+
+    def animate(p,action,t):
+        prep,attack,react=action_curve(action,t)
+        moving=action=='Walk'
+        dead=smooth(t) if action=='Death' else 0
+        hurt=react if action=='Hurt' else 0
+        bob=(math.sin(t*TAU*2)*.024 if moving else math.sin(t*TAU)*.008)+(math.sin(t*TAU)*.035 if floating else 0)
+        pivot=Vector((0,0,.7))
+        root=Matrix.Translation((-.18*dead,-.104*attack+.041*prep,bob-.47*dead+.077*attack+.09*hurt))
+        root@=Matrix.Translation(pivot)@Matrix.Rotation(.34 if kind=='possessed' else .23 if kind=='medium' else .06,4,'X')
+        root@=Matrix.Rotation(.22*attack-.10*prep,4,'X')@Matrix.Rotation(1.28*dead,4,'Y')@Matrix.Translation(-pivot)
+        p.target('core',root @ p.rig.data.bones['core'].matrix_local)
+        p.inherit('head',Matrix.Rotation(.28*attack-.26*prep+.22*hurt,3,'X'))
+        p.inherit('hem',Matrix.Rotation(.10*math.sin(TAU*t-.6)+.16*attack,3,'X'))
+        for s,sign in [('L',1),('R',-1)]:
+            stride=(t+(.5 if s=='R' else 0))%1
+            arm,fore,hand='arm'+s,'fore'+s,'hand'+s
+            reaction=math.sin(TAU*stride)*(.39 if moving else .05)
+            throw=(.83 if s=='L' else .47)*attack+(1.11 if s=='L' else .44)*prep
+            p.inherit(arm,Matrix.Rotation(-throw+reaction*.72-.14*hurt,3,'X')@Matrix.Rotation(sign*(.07+.31*attack),3,'Z'))
+            p.inherit(fore,Matrix.Rotation(.27+.68*prep-.29*attack,3,'X'))
+            p.inherit(hand,Matrix.Rotation(.18*attack-.10*prep,3,'X'))
+            a,b,c,d,upper,lower,foot=legs[s]
+            f=.60
+            if stride<f:
+                reach=.37*(stride/f-.5);steps=0
+            else:
+                v=(stride-f)/(1-f)
+                reach=.37*(.5-smooth(v));steps=.13*math.sin(math.pi*v)
+            tip=Vector(c)+Vector((0,reach if moving else 0,steps if moving else 0))
+            if dead:
+                tip=tip.lerp(root@Vector(c),dead);tip.z=max(.07,tip.z)
+            k,e=joint(root@Vector(a),tip,(Vector(b)-Vector(a)).length,(Vector(c)-Vector(b)).length,-1)
+            p.segment(upper,root@Vector(a),k)
+            p.segment(lower,k,e)
+            p.segment(foot,e,e+Vector(d)-Vector(c))
+    return skin,bones,animate
+
+
+def prop_loft(skin, points, sizes, bone, color, sides=8):
+    skin.tube(points,[pair[0] for pair in sizes],[pair[1] for pair in sizes],[bone]*len(points),color,sides)
+
+
+def rope_loop(skin, center, radius, levels, pitch, thickness, bone, color, turns=1):
+    x,y,z=center
+    nodes=[(x+radius[0]*math.cos(a),y+radius[1]*math.sin(a),z+j/levels*pitch)
+           for j in range(levels*turns+1) for a in [j*TAU/levels]]
+    prop_loft(skin,nodes,[(thickness,thickness)]*len(nodes),bone,color,6)
+
+
+def guardian(kind):
+    skin=Skin()
+    cap=1.59 if kind=='ferry_warden' else 1.68 if kind=='pier_warden' else 1.74 if kind=='warden' else 1.43
+    wood,dark,face,rope=map(tone,{
+        'ferry_warden':('73786a','444b3f','9b9e88','a99766'),
+        'pier_warden':('655948','433d34','998d74','ab9a77'),
+        'warden':('765642','482f27','9c7957','947854'),
+        'binding':('6e5946','4a3d32','927c62','ae8e5f'),
+        'earthbound':('6f6d53','48453a','a4967a','939789'),
+    }[kind])
+    specs=[('core',(0,0,.16),(0,.012,1.25),None),('crown',(0,.016,cap-.40),(0,.015,cap),'core'),
+           ('rootL',(.124,.015,.48),(.19,.02,.13),'core'),('rootR',(-.124,.015,.48),(-.19,.02,.13),'core')]
+    def weather(p,i):
+        v=.17*math.sin(p.z*11+i*1.32)+.13*math.sin(p.z*27+i*.74)
+        tint=face if kind!='ferry_warden' else tone('8d9472')
+        return mix(mix(wood,dark,.30+v),tint,clamp(.20+v))
+    if kind=='pier_warden':
+        for s,n in [(1,'L'),(-1,'R')]:
+            base=(s*.333,.004,.035);head=(s*.097,.016,1.39);bone='root'+n
+            skin.loft([(base,.156,.134,bone,weather),
+                       ((s*.279,.01,.24),.142,.133,bone,weather),((s*.184,.022,.55),.145,.132,{'core':.45,bone:.55},weather),
+                       ((s*.14,.023,.95),.141,.127,'core',weather),(head,.114,.115,'crown',weather)],10)
+            rope_loop(skin,(s*.153,.01,.74),(.157,.139),14,.052,.017,'core',rope,2)
+        # Unequal crossing lashings sit off the timber face.
+        for s in (1,-1):
+            prop_loft(skin,[(s*.251,-.111,.96),(s*.142,-.177,.77),
+                            (-s*.182,-.166,.58),(-s*.24,-.092,.49)],[(.018,.017)]*4,'core',rope,7)
+    else:
+        r=.206 if kind=='ferry_warden' else .185 if kind=='binding' else .151
+        skin.loft([((0,.026,.019),.209,.159,'core',dark),((0,.024,.213),r*1.04,.143,'core',weather),
+                   ((0,.018,.48),r*.92,.119,'core',weather),((.024,.034,.88),r*.91,.124,'core',weather),
+                   ((.006,.017,cap-.37),r*1.14,.155,{'core':.54,'crown':.46},weather),((0,.028,cap-.13),r*1.19,.172,'crown',weather),
+                   ((-.015,.029,cap),r*.78,.127,'crown',face)],8 if kind!='warden' else 13)
+        if kind in {'binding','warden'}:
+            z=cap-.39 if kind=='binding' else 1.24
+            prop_loft(skin,[(-.51,0,z-.068),(-.32,0,z-.031),(0,-.021,z),(.32,.01,z+.041),(.50,.023,z+.094)],
+                      [(.09,.070),(.092,.077),(.074,.081),(.090,.087),(.079,.071)],'core',wood,7)
+        for i in range(7):
+            a=TAU*i/7
+            x,y=math.cos(a),math.sin(a)
+            r=.23+.028*(i%3)
+            prop_loft(skin,[(x*.102,y*.09,.30),(x*.15,y*.12,.174),(x*r,y*r,.041),(x*(r+.082),y*(r+.035),.016)],
+                      [(.071,.07),(.068,.041),(.052,.03),(.01,.013)],'rootL' if x>0 else 'rootR',dark,8)
+        rope_loop(skin,(0,.008,.57),(.183,.137),16,.040,.019,'core',rope,2)
+        if kind=='binding':
+            for s in [-1,1]:
+                prop_loft(skin,[(s*.28,-.036,.99),(s*.145,-.18,.84),(-s*.155,-.164,.725),(-s*.32,.006,.99)],
+                          [(.022,.021)]*4,'core',rope,7)
+            red=tone('8c493b')
+            for s in [-1,1]:
+                prop_loft(skin,[(s*.116,-.17,.66),(s*.072,-.205,.61),(0,-.217,.575),(-s*.06,-.19,.391),
+                                (s*.03,-.16,.26)],[(.026,.022),(.025,.022),(.024,.022),(.028,.016),(.011,.013)],'core',red,8)
+        if kind=='ferry_warden':
+            for z in (.30,.51,1.03):
+                rope_loop(skin,(0,.022,z),(.195,.148),16,.021,.015,'core',rope)
+    if kind=='earthbound':
+        pale=tone('c0baa1')
+        prop_loft(skin,[(0,-.131,1.20),(0,-.158,1.054),(0,-.148,.858)],
+                  [(.065,.009),(.066,.011),(.058,.007)],'core',pale,6)
+        for i in range(3):
+            z=1.11-.073*i
+            prop_loft(skin,[(-.024,-.166,z),(.008,-.166,z-.009),(.035,-.161,z-.023)],
+                      [(.004,.005)]*3,'core',tone('9c6253'),6)
+    if kind not in {'binding','earthbound'}:
+        # Carved brow and jaw project in front of the post without turning the head into a sphere.
+        y=-.181;z=cap-.29
+        prop_loft(skin,[(-.143,y,z+.116),(-.079,y-.024,z+.076),(0,y-.043,z+.052),(.085,y-.016,z+.079),(.145,y,z+.115)],
+                  [(.036,.036),(.052,.046),(.028,.037),(.05,.042),(.027,.030)],'crown',face,7)
+        prop_loft(skin,[(0,y-.012,z+.085),(0,y-.05,z+.012),(0,y-.073,z-.068),(0,y-.022,z-.118)],
+                  [(.031,.038),(.035,.037),(.038,.028),(.024,.026)],'crown',wood,7)
+        prop_loft(skin,[(-.136,y,z-.143),(-.081,y-.024,z-.171),(0,y-.042,z-.155),(.075,y-.033,z-.174),(.126,y,z-.137)],
+                  [(.029,.031),(.036,.047),(.037,.043),(.036,.041),(.03,.026)],'crown',face,7)
+    return skin,specs,construct_pose(kind)
+
+
+def construct_pose(model):
+    def animate(p,kind,t):
+        prep,attack,react=action_curve(kind,t)
+        dead=smooth(t) if kind=='Death' else 0
+        hurts=react if kind=='Hurt' else 0
+        gait=math.sin(t*TAU)
+        walk=kind=='Walk'
+        if model in {'binding','earthbound'}:
+            pivot=Vector((0,0,.14))
+            twist=-.24*hurts-.96*dead; leeway=.015
+        elif model=='empty_bier':
+            pivot=Vector((0,0,.59))
+            twist=-.13*prep+.16*attack-.22*dead; leeway=.042
+        elif model=='lantern':
+            pivot=Vector((0,0,.53))
+            twist=-.22*prep+.37*attack-.92*dead; leeway=.038
+        else:
+            pivot=Vector((0,0,.28))
+            twist=-.13*prep+.22*attack-.21*hurts-1.18*dead; leeway=.065
+        drift=Vector((gait*leeway*(1 if walk else .29),-.12*attack,.012*gait+.054*prep-.24*dead))
+        if model in {'binding','earthbound'}:
+            drift.z=0
+        if model=='empty_bier':
+            drift.z+=.12*dead
+        root=Matrix.Translation(drift)@Matrix.Translation(pivot)@Matrix.Rotation(twist,4,'X')@Matrix.Translation(-pivot)
+        if model=='empty_bier':
+            bottom=min((root@Vector((0,y,.18))).z for y in (-1.305,1.305))
+            if bottom<0:
+                root.translation.z-=bottom
+        p.target('core',root@p.rig.data.bones['core'].matrix_local)
+        for name,angle in [('crown',.12*attack-.08*prep),('rootL',.15*gait if walk else 0),
+                           ('rootR',-.15*gait if walk else 0)]:
+            p.inherit(name,Matrix.Rotation(angle,3,'X'))
+    return animate
+
+
+def lantern(spirit=False):
+    skin=Skin()
+    gold,paper,night,trim=map(tone,('768385','d4decb','514638','826849') if spirit else ('c69342','ead09b','3f332b','7d6243'))
+    specs=[('core',(0,0,.18),(0,0,.67),None),('crown',(0,0,.64),(0,0,.87),'core'),
+           ('rootL',(0,0,.202),(.03,0,.032),'core'),('rootR',(.03,0,.032),(.05,.09,-.103),'rootL')]
+    skin.loft([((0,0,.25),.058,.055,'core',trim),((0,0,.286),.145,.117,'core',gold),
+               ((0,0,.391),.174,.145,'core',paper),((0,0,.557),.157,.137,'core',gold),
+               ((0,0,.648),.109,.097,'crown',trim),((0,0,.691),.043,.042,'crown',night)],8 if spirit else 12)
+    for n in range(8):
+        x,y=math.cos(n*TAU/8),math.sin(n*TAU/8)
+        prop_loft(skin,[(x*.098,y*.094,.263),(x*.18,y*.148,.39),(x*.164,y*.142,.557),(x*.107,y*.103,.657)],
+                  [(.012,.012),(.013,.013),(.012,.012),(.010,.01)],'core',night,6)
+    for z,wide in [(.277,.105),(.639,.12)]:
+        rope_loop(skin,(0,0,z),(wide,wide*.87),16,0,.018,'core',night)
+    loop=[(.073*math.cos(i*TAU/14),0,.75+.078*math.sin(i*TAU/14)) for i in range(15)]
+    prop_loft(skin,loop,[(.011,.011)]*15,'crown',night,6)
+    if spirit:
+        for z in (.269,.65):
+            for y in [-.14,.14]:
+                prop_loft(skin,[(-.179,y,z),(.0,y,z),(.179,y,z)],[(.019,.018)]*3,'core',night,6)
+    for j in range(4):
+        x=.028*(j-1.5)
+        prop_loft(skin,[(x,0,.256),(x,.018,.122),(x+.026,.057,.04),(x+.046,.081,-.091+j*.024)],
+                  [(.017,.013),(.027,.014),(.017,.005),(.008,.003)],'rootR',trim)
+    return skin,specs,construct_pose('lantern')
+
+
+def empty_bier():
+    skin=Skin()
+    lacquer, rail, curtain, roof, bronze=map(tone,('625048','947653','d1c4ac','555455','ab8b4b'))
+    specs=[('core',(0,0,.14),(0,0,.90),None),('crown',(0,0,.89),(0,0,1.37),'core'),
+           ('rootL',(-.46,0,.35),(-.46,0,.55),'core'),('rootR',(.46,0,.35),(.46,0,.55),'core')]
+    for s,name in [(1,'R'),(-1,'L')]:
+        x=s*.405
+        for y in (-.71,.71):
+            prop_loft(skin,[(x,y,.24),(x,y,.51),(x,y,.875),(x,y,1.03)],
+                      [(.048,.043),(.052,.049),(.046,.044),(.042,.038)],'core',rail,6)
+            prop_loft(skin,[(x,y,.875),(x*1.04,y,1.06),(x*1.15,y*1.13,1.14)],
+                      [(.051,.044),(.046,.043),(.013,.022)],'crown',bronze,8)
+        prop_loft(skin,[(x,-1.305,.195),(x,-.88,.205),(x,0,.215),(x,.89,.205),(x,1.305,.195)],
+                  [(.033,.03),(.047,.046),(.05,.043),(.044,.043),(.027,.024)],'core',rail,8)
+        for z in (.27,.87):
+            prop_loft(skin,[(x,-.766,z),(x,-.51,z),(x,.51,z),(x,.766,z)],
+                      [(.049,.049),(.053,.049),(.053,.049),(.047,.046)],'core',lacquer,6)
+        for j in range(12):
+            y=(j-5.5)*.112
+            tip=.45+.033*math.sin(j*1.9)
+            z=.81
+            bone='root'+name
+            section=[(x*1.08,y,z),(x*1.10,y-.021,z-.11),(x*1.10,y+.011,z-.23),(x*1.08,y+.024,tip)]
+            prop_loft(skin,section,[(.058,.030),(.051,.029),(.049,.022),(.034,.008)],bone,
+                      mix(curtain,rail,.13+(j%3)*.12),6)
+        # Sweep each roof plane into the eave; tile bands follow the roof's curvature.
+        stations=[]
+        for j in range(19):
+            f=j/18;y=(2*f-1)*.88
+            flare=abs(2*f-1)**5
+            section=[(0,y,1.367+.143*flare),(s*.17,y,1.249+.08*flare),
+                     (s*.34,y,1.072+.068*flare),(s*.58,y,1.023+.10*flare)]
+            stations.append([skin.point(p,mix(roof,rail,.08+.10*(j%2)), 'crown') for p in section])
+        for first,second in zip(stations,stations[1:]):
+            for j in range(3):
+                face=(first[j],first[j+1],second[j+1],second[j])
+                skin.faces.append(face if s==1 else tuple(reversed(face)))
+        for y in (-.83,-.54,-.25,.04,.33,.62,.85):
+            f=abs(y/.88)**5
+            prop_loft(skin,[(s*.019,y,1.36+.142*f),(s*.19,y,1.241+.073*f),(s*.36,y,1.064+.061*f),
+                            (s*.58,y,1.030+.081*f)],[(.016,.015)]*4,'crown',roof,7)
+    for y in [-.84,.84]:
+        prop_loft(skin,[(-.435,y,.30),(-.246,y,.31),(.246,y,.31),(.435,y,.30)],
+                  [(.05,.067)]*4,'core',rail,6)
+        prop_loft(skin,[(0,y*.95,1.394),(0,y,1.474),(0,y*1.07,1.561)],
+                  [(.039,.031),(.029,.026),(.011,.01)],'crown',bronze,9)
+    return skin,specs,construct_pose('empty_bier')
+
+
+def summon_form(kind):
+    # The active summon designs are the spectral actors in shared/assets/actors.
+    if kind=='lantern':
+        return lantern(True)
+    if kind=='earthbound':
+        return guardian('earthbound')
+    if kind=='eater':
+        return eater()
+    skin,bones,animate=humanoid('shade' if kind in {'host','warden'} else 'ghost')
+    cloth,light,wood=map(tone,('596c79','acb7ad','81745b'))
+    for n,(x,y,z) in enumerate(skin.vertices):
+        if z>1.39 and kind not in {'warden'}:
+            coeff=.18 if y<-.04 else .55
+        else:
+            coeff=clamp(.43+.27*math.sin(z*12+x*7))
+        skin.colors[n]=mix(mix(skin.colors[n],cloth,.74),light,coeff*.55)
+    if kind=='host':
+        for s in (1,-1):
+            x=s*.31
+            prop_loft(skin,[(x,.013,.382),(x,.06,.52),(x,.051,.90),(x,.024,1.42),
+                            (x,-.006,1.53)],[(.025,.015),(.12,.028),(.158,.038),(.158,.044),(.099,.026)],
+                      'core',wood,7)
+            for z in [.70,.94,1.18]:
+                prop_loft(skin,[(x-.093,-.002,z),(x,-.019,z+.014),(x+.093,-.005,z)],
+                          [(.013,.013)]*3,'core',light,6)
+    if kind=='warden':
+        prop_loft(skin,[(0,-.179,1.404),(.006,-.216,1.48),(0,-.198,1.589),(0,-.157,1.621)],
+                  [(.051,.029),(.074,.045),(.079,.041),(.045,.026)],'head',wood,7)
+        for s,n in [(-1,'R'),(1,'L')]:
+            prop_loft(skin,[(s*.155,-.064,1.27),(s*.223,-.11,1.097),(s*.267,-.139,.989)],
+                      [(.082,.034),(.064,.038),(.029,.027)],'arm'+n,wood,7)
+    if kind=='charger':
+        prop_loft(skin,[(.234,-.12,.51),(.244,-.124,.75),(.256,-.111,.98),(.24,-.083,1.50)],
+                  [(.027,.026),(.026,.027),(.025,.024),(.023,.023)],'handL',wood,7)
+        prop_loft(skin,[(.24,-.083,1.322),(.244,-.093,1.422),(.245,-.116,1.535),(.245,-.09,1.573)],
+                  [(.069,.056),(.125,.090),(.114,.082),(.034,.033)],'handL',light,7)
+    if kind=='echo':
+        for s,n in [(1,'L'),(-1,'R')]:
+            prop_loft(skin,[(s*.129,-.040,1.296),(s*.216,.022,1.233),(s*.286,.047,1.074)],
+                      [(.093,.081),(.096,.061),(.070,.041)],'arm'+n,light,9)
+    return skin,bones,animate
+
+
+def eater():
+    skin=Skin()
+    peat,mask,edge,hole=map(tone,('454a42','858571','aca995','272a2a'))
+    specs=[('core',(0,.02,.39),(0,-.08,.91),None),('crown',(0,-.068,.91),(0,-.19,1.43),'core'),
+           ('rootL',(.27,.03,.51),(.34,-.018,.14),'core'),('rootR',(-.27,.03,.51),(-.34,-.018,.14),'core')]
+    skin.loft([((0,.069,.095),.148,.129,'core',peat),((0,.053,.27),.309,.234,'core',peat),
+               ((0,.044,.505),.339,.252,'core',peat),((0,.062,.79),.347,.287,'core',peat),
+               ((0,.067,1.06),.253,.247,'crown',peat),((0,.035,1.32),.176,.157,'crown',mask)],15)
+    # Face is built around a recessed mouth. The lower rim is a distinct volume.
+    skin.loft([((0,-.129,.409),.141,.106,'core',peat),((0,-.178,.578),.209,.146,'core',mask),
+               ((0,-.191,.67),.273,.152,'core',hole),((0,-.188,.884),.28,.151,'crown',hole),
+               ((0,-.164,1.047),.229,.162,'crown',mask),((0,-.136,1.224),.162,.141,'crown',mask)],14)
+    for i in range(10):
+        angle=math.pi*i/9
+        j=.26*math.cos(angle)
+        for upper,z in [(True,1.035+.044*math.sin(angle)),(False,.602-.048*math.sin(angle))]:
+            prop_loft(skin,[(j,-.327+.071*abs(j),z),(j*.95,-.36,z+(-.039 if upper else .046)),
+                            (j*.91,-.34,z+(-.122 if upper else .125))],
+                      [(.023,.016),(.021,.015),(.004,.006)],'crown' if upper else 'core',edge,7)
+    for s,n in [(1,'L'),(-1,'R')]:
+        prop_loft(skin,[(s*.105,-.277,1.136),(s*.20,-.278,1.152),(s*.303,-.238,1.208)],
+                  [(.064,.034),(.063,.033),(.027,.018)],'crown',edge,8)
+        prop_loft(skin,[(s*.262,.014,.774),(s*.347,.01,.622),(s*.37,.014,.335),(s*.462,-.132,.057)],
+                  [(.108,.114),(.119,.114),(.081,.078),(.035,.046)],'root'+n,peat,10)
+        prop_loft(skin,[(s*.169,.12,.357),(s*.191,.092,.114),(s*.245,-.048,.035)],
+                  [(.104,.083),(.081,.054),(.068,.037)],'root'+n,mask,8)
+    return skin,specs,construct_pose('eater')
+
+
+def make_actions(rig,animate):
+    rig.animation_data_create()
+    tracks=rig.animation_data.nla_tracks
+    for label,stop in ACTIONS.items():
+        action=bpy.data.actions.new(label)
+        action.use_fake_user=True
+        rig.animation_data.action=action
+        for n in range(stop):
+            q=Pose(rig)
+            animate(q,label,n/(stop-1))
+            for b in rig.pose.bones:
+                for key in ('location','rotation_quaternion'):
+                    b.keyframe_insert(key,frame=n+1,group=b.name)
+        track=tracks.new()
+        track.name=label
+        track.strips.new(label,1,action)
+        track.mute=True
+    rig.animation_data.action=None
+
+
+def scene_lights():
+    world=bpy.data.worlds.new('Yeonmok ambience')
+    world.use_nodes=True
+    world.node_tree.nodes['Background'].inputs[0].default_value=(.27,.29,.31,1)
+    world.node_tree.nodes['Background'].inputs[1].default_value=.52
+    bpy.context.scene.world=world
+    for pos,power,color in [((-4,-4,7),320,(1,.91,.77)),((3,2,5),165,(.74,.85,1))]:
+        light=bpy.data.lights.new('Field light','AREA')
+        light.energy=power;light.color=color;light.shape='DISK';light.size=4
+        obj=bpy.data.objects.new(light.name,light);bpy.context.collection.objects.link(obj)
+        obj.location=pos;obj.rotation_euler=(-obj.location).to_track_quat('-Z','Y').to_euler()
+
+
+def review(rig, output):
+    scene=bpy.context.scene
+    scene.render.engine='BLENDER_EEVEE_NEXT'
+    scene.render.resolution_x=288
+    scene.render.resolution_y=244
+    scene.render.resolution_percentage=100
+    scene.render.film_transparent=True
+    scene.eevee.taa_render_samples=12
+    scene.view_settings.view_transform='Standard'
+    scene_lights()
+    camera=bpy.data.cameras.new('Orthographic 30deg')
+    camera.type='ORTHO';camera.ortho_scale=3.10
+    camera_obj=bpy.data.objects.new(camera.name,camera)
+    bpy.context.collection.objects.link(camera_obj);scene.camera=camera_obj
+    output.mkdir(parents=True,exist_ok=True)
+    for clip,phases,angles in [('Idle',[0],[0,1,2,4,6]),('Walk',[.08,.33,.58,.83],[1,2]),('Attack',[.25,.62],[1]),('Death',[.8],[1])]:
+        rig.animation_data.action=bpy.data.actions[clip]
+        for phase in phases:
+            scene.frame_set(1+round((ACTIONS[clip]-1)*phase))
+            for bearing in angles:
+                a=bearing*math.pi/4
+                theta=math.atan2(2*math.cos(a)-math.sin(a),2*math.cos(a)+math.sin(a))
+                eye=Vector((math.sin(math.pi/4-theta)*6, -math.cos(math.pi/4-theta)*6, 6/math.sqrt(3)))
+                focus=Vector((0,0,.52))
+                camera_obj.location=focus+eye
+                camera_obj.rotation_euler=(-eye).to_track_quat('-Z','Y').to_euler()
+                scene.render.filepath=str(output/f'{clip}-{phase:.2f}-{bearing}.png')
+                bpy.ops.render.render(write_still=True)
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('kind',choices=tuple(MODELS))
+    parser.add_argument('--model-dir',type=Path,default=HERE.parent/'model')
+    parser.add_argument('--asset-dir',type=Path,default=ROOT/'topview/assets/characters3d')
+    parser.add_argument('--review',type=Path)
+    parser.add_argument('--paint-reference',action='store_true')
+    args=parser.parse_args(sys.argv[sys.argv.index('--')+1:])
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.context.scene.render.fps=30
+    mesh,bones,animate=MODELS[args.kind]()
+    rig=skeleton(args.kind,bones)
+    obj=mesh.bind(args.kind+' skin',rig)
+    make_actions(rig,animate)
+    scales={'hound':(.98,.55,1), 'boar':(.9,.65,1.03), 'stag':(.9,.76,.92), 'bat':(.86,.91,.88), 'crow':(1.17,1.14,1.12), 'ferry_warden':(.95,.95,1.18), 'empty_bier':(.94,.89,.95)}
+    rig.scale=scales.get(args.kind,(1,1,1))
+    if args.paint_reference:
+        sys.path.insert(0,str(HERE))
+        from reference_paint import paint
+        paint(obj,args.kind,ROOT/'topview/assets',rig.scale)
+    rig.animation_data.action=bpy.data.actions['Idle']
+    bpy.context.scene.frame_set(1)
+    bpy.context.preferences.filepaths.save_version=0
+    args.model_dir.mkdir(parents=True,exist_ok=True)
+    args.asset_dir.mkdir(parents=True,exist_ok=True)
+    model=args.model_dir/(args.kind+'.blend')
+    bpy.ops.wm.save_as_mainfile(filepath=str(model.resolve()),compress=True)
+    rig.animation_data.action=None
+    for t in rig.animation_data.nla_tracks:
+        t.mute=False
+    asset=args.asset_dir/(args.kind+'.glb')
+    obj.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=str(asset.resolve()),export_format='GLB',use_selection=True,
+        export_animations=True,export_animation_mode='NLA_TRACKS',export_texcoords=False,export_morph=False,
+        export_vertex_color='MATERIAL',export_optimize_animation_size=True,export_anim_slide_to_zero=True)
+    report={'source':model.name,'boneCount':len(bones),'vertexCount':len(mesh.vertices),
+            'glbSha256':hashlib.sha256(asset.read_bytes()).hexdigest(),
+            'clips':{n:(f-1)/30 for n,f in ACTIONS.items()}}
+    print('MONSTER',json.dumps(report,sort_keys=True))
+    if args.review:
+        for t in rig.animation_data.nla_tracks:
+            t.mute=True
+        review(rig,args.review)
+
+
+MODELS={'hound':hound,'crow':crow,'boar':lambda:tusked_or_antlered(False),
+        'stag':lambda:tusked_or_antlered(True),'bat':bat,
+        'lantern':lantern,'empty_bier':empty_bier,
+        **{kind:(lambda n=kind:guardian(n)) for kind in ('warden','ferry_warden','pier_warden','binding')},
+        **{kind:(lambda n=kind:humanoid(n)) for kind in ('ghost','shade','possessed','mourner','medium')},
+        **{'summon_'+kind:(lambda n=kind:summon_form(n)) for kind in ('stalker','lantern','charger','warden','host','eater','echo','earthbound')}}
+
+if __name__=='__main__':
+    main()

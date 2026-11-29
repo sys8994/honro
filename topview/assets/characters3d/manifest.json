@@ -1,0 +1,633 @@
+{
+  "seolo": {
+    "variant": "08",
+    "reviewSelections": {
+      "formAndLocomotion": "06",
+      "fall": "07",
+      "action": "08"
+    },
+    "source": "model/candidates/08/seolo.blend",
+    "model": "model/final/seolo.blend",
+    "glb": "runtime/final/seolo.glb",
+    "sha256": "832929794bbe5a5785e3cf2f7dad6d47a1f8ecb7b15929d738940bb9e6f07d59",
+    "glbSha256": "eadc90bdf1cefe7b6e27619ec0c60d8dfd62805f73381ff53202a379dc5e6db4",
+    "clips": {
+      "Idle": 2.5,
+      "Walk": 0.7083333333333334,
+      "Draw": 0.5833333333333334,
+      "Hold": 0.5,
+      "Release": 0.3333333333333333,
+      "Recover": 0.4166666666666667,
+      "Hurt": 0.4583333333333333,
+      "Death": 1.1666666666666667,
+      "Start": 0.16666666666666666,
+      "Stop": 0.20833333333333334,
+      "Stop00": 0.20833333333333334,
+      "Stop01": 0.20833333333333334,
+      "Stop02": 0.20833333333333334,
+      "Stop03": 0.20833333333333334,
+      "Stop04": 0.20833333333333334,
+      "Stop05": 0.20833333333333334,
+      "Stop06": 0.20833333333333334,
+      "Stop07": 0.20833333333333334,
+      "Stop08": 0.20833333333333334,
+      "Stop09": 0.20833333333333334,
+      "Stop10": 0.20833333333333334,
+      "Stop11": 0.20833333333333334
+    },
+    "triangles": 22391,
+    "bounds": [
+      43.797,
+      73.919,
+      20.549
+    ]
+  },
+  "damheo": {
+    "variant": "08",
+    "reviewSelections": {
+      "formAndLocomotion": "05",
+      "fall": "07",
+      "action": "08"
+    },
+    "source": "model/candidates/08/damheo.blend",
+    "model": "model/final/damheo.blend",
+    "glb": "runtime/final/damheo.glb",
+    "sha256": "dd8a350c26cc024572d411ff0a8f4dc1199f75ab899b8ccfbcbb88a5f622f100",
+    "glbSha256": "b467421226404ea149e3ad213eec137c8d73143a24289d518e6dbc22925bdaf9",
+    "clips": {
+      "Idle": 2,
+      "Walk": 0.7083333333333334,
+      "Start": 0.20833333333333334,
+      "Draw": 0.2916666666666667,
+      "Recover": 0.3333333333333333,
+      "Skill": 1,
+      "Cast": 0.375,
+      "Plant": 1.1666666666666667,
+      "Hurt": 0.4583333333333333,
+      "Death": 1.375,
+      "Stop": 0.25,
+      "Stop00": 0.25,
+      "Stop01": 0.25,
+      "Stop02": 0.25,
+      "Stop03": 0.25,
+      "Stop04": 0.25,
+      "Stop05": 0.25,
+      "Stop06": 0.25,
+      "Stop07": 0.25,
+      "Stop08": 0.25,
+      "Stop09": 0.25,
+      "Stop10": 0.25,
+      "Stop11": 0.25
+    },
+    "triangles": 11171,
+    "bounds": [
+      44.657,
+      60.521,
+      25.125
+    ]
+  },
+  "hwigyeom": {
+    "variant": "07",
+    "reviewSelections": {
+      "formAndLocomotion": "05",
+      "fall": "07",
+      "action": "05"
+    },
+    "source": "model/candidates/07/hwigyeom.blend",
+    "model": "model/final/hwigyeom.blend",
+    "glb": "runtime/final/hwigyeom.glb",
+    "sha256": "8824d557def0deadd0d84aadb3e071654e42c3a35f0bbd3a6c993e1062e7d9aa",
+    "glbSha256": "04c9d6dc313a34d3b6a9174f2f117b67752fa6d8dcf128439a3c9d7e9d766c07",
+    "clips": {
+      "Idle": 2,
+      "Walk": 0.75,
+      "Start": 0.20833333333333334,
+      "Draw": 0.2916666666666667,
+      "Recover": 0.3333333333333333,
+      "Skill": 1,
+      "Guard": 1.1666666666666667,
+      "Cast": 0.375,
+      "Hurt": 0.4583333333333333,
+      "Death": 1.0416666666666667,
+      "Stop": 0.25,
+      "Stop00": 0.25,
+      "Stop01": 0.25,
+      "Stop02": 0.25,
+      "Stop03": 0.25,
+      "Stop04": 0.25,
+      "Stop05": 0.25,
+      "Stop06": 0.25,
+      "Stop07": 0.25,
+      "Stop08": 0.25,
+      "Stop09": 0.25,
+      "Stop10": 0.25,
+      "Stop11": 0.25
+    },
+    "triangles": 12050,
+    "bounds": [
+      54.431,
+      82.097,
+      28.068
+    ]
+  },
+  "sodan": {
+    "variant": "08",
+    "reviewSelections": {
+      "formAndLocomotion": "06",
+      "fall": "05",
+      "action": "08"
+    },
+    "source": "model/candidates/08/sodan.blend",
+    "model": "model/final/sodan.blend",
+    "glb": "runtime/final/sodan.glb",
+    "sha256": "1a3887a0194a59767987c341de432259d81318a3ed7c564aad530dc7aa4ca4c3",
+    "glbSha256": "99db4c5c87f829d63239543329412742f52d7cbdf4ecbbb60cadc0f3de863a2d",
+    "clips": {
+      "Idle": 2,
+      "Walk": 0.7916666666666666,
+      "Start": 0.20833333333333334,
+      "Draw": 0.2916666666666667,
+      "Recover": 0.3333333333333333,
+      "Skill": 1,
+      "Cast": 0.375,
+      "Ward": 1.1666666666666667,
+      "Hurt": 0.4583333333333333,
+      "Death": 1.125,
+      "Stop": 0.25,
+      "Stop00": 0.25,
+      "Stop01": 0.25,
+      "Stop02": 0.25,
+      "Stop03": 0.25,
+      "Stop04": 0.25,
+      "Stop05": 0.25,
+      "Stop06": 0.25,
+      "Stop07": 0.25,
+      "Stop08": 0.25,
+      "Stop09": 0.25,
+      "Stop10": 0.25,
+      "Stop11": 0.25
+    },
+    "triangles": 11914,
+    "bounds": [
+      37.214,
+      58.206,
+      11.78
+    ]
+  },
+  "hound": {
+    "source": "experiments/act1-monsters/model/hound.blend",
+    "glbSha256": "ff69bba313042f4c6b0ce228c2847944be43cadd7d521b0e1d8d4cefd963318f",
+    "strideM": 0.45,
+    "clips": {
+      "Idle": 1.2666666666666666,
+      "Walk": 0.8,
+      "Prepare": 0.6,
+      "Attack": 0.36666666666666664,
+      "Recover": 0.5666666666666667,
+      "Hurt": 0.4666666666666667,
+      "Death": 0.9333333333333333
+    },
+    "bounds": [
+      36.146,
+      51.929,
+      12.955
+    ]
+  },
+  "crow": {
+    "source": "experiments/act1-monsters/model/crow.blend",
+    "glbSha256": "7d0158e5f6c91256fd729d8f23c51901aec8088fb896dff487736ad30136dc3c",
+    "strideM": 1.08,
+    "clips": {
+      "Idle": 1.2666666666666666,
+      "Walk": 0.8,
+      "Prepare": 0.6,
+      "Attack": 0.36666666666666664,
+      "Recover": 0.5666666666666667,
+      "Hurt": 0.4666666666666667,
+      "Death": 0.9333333333333333
+    },
+    "bounds": [
+      36.227,
+      50.641,
+      19.173
+    ]
+  },
+  "boar": {
+    "source": "experiments/act1-monsters/model/boar.blend",
+    "glbSha256": "5f0d259ee290c8ae960187f46a97d3b6f3fd345413e7c2fbbf037b276be00331",
+    "strideM": 0.51,
+    "clips": {
+      "Idle": 1.2666666666666666,
+      "Walk": 0.8,
+      "Prepare": 0.6,
+      "Attack": 0.36666666666666664,
+      "Recover": 0.5666666666666667,
+      "Hurt": 0.4666666666666667,
+      "Death": 0.9333333333333333
+    },
+    "bounds": [
+      29.763,
+      37.165,
+      15.102
+    ]
+  },
+  "stag": {
+    "source": "experiments/act1-monsters/model/stag.blend",
+    "glbSha256": "0bab6ac557d04cc48dd8113d98a25d43d2a784b9378ce55805d81b44a52fd6d5",
+    "strideM": 0.74,
+    "clips": {
+      "Idle": 1.2666666666666666,
+      "Walk": 0.8,
+      "Prepare": 0.6,
+      "Attack": 0.36666666666666664,
+      "Recover": 0.5666666666666667,
+      "Hurt": 0.4666666666666667,
+      "Death": 0.9333333333333333
+    },
+    "bounds": [
+      53.543,
+      70.837,
+      24.08
+    ]
+  },
+  "bat": {
+    "source": "experiments/act1-monsters/model/bat.blend",
+    "glbSha256": "6d28cb4b8bb55fc1d802b8aa833d99ae186dcb442cc1b32dccb4d140b493b45e",
+    "strideM": 0.91,
+    "clips": {
+      "Idle": 1.2666666666666666,
+      "Walk": 0.8,
+      "Prepare": 0.6,
+      "Attack": 0.36666666666666664,
+      "Recover": 0.5666666666666667,
+      "Hurt": 0.4666666666666667,
+      "Death": 0.9333333333333333
+    },
+    "bounds": [
+      30.951,
+      41.596,
+      17.186
+    ]
+  },
+  "ghost": {
+    "source": "experiments/act1-monsters/model/ghost.blend",
+    "glbSha256": "7f7c82952323b445e9ffc211873cda687bb71cc8722642a42f3cc82dbc8c1ed2",
+    "strideM": 0.7,
+    "clips": {
+      "Idle": 1.2666666666666666,
+      "Walk": 0.8,
+      "Prepare": 0.6,
+      "Attack": 0.36666666666666664,
+      "Recover": 0.5666666666666667,
+      "Hurt": 0.4666666666666667,
+      "Death": 0.9333333333333333
+    },
+    "bounds": [
+      31.84,
+      68.65,
+      18.347
+    ]
+  },
+  "shade": {
+    "source": "experiments/act1-monsters/model/shade.blend",
+    "glbSha256": "832ba00cad1db77e9ad0a82f08e72d01138383ae10cd9480bb172a6523c47b77",
+    "strideM": 0.7,
+    "clips": {
+      "Idle": 1.2666666666666666,
+      "Walk": 0.8,
+      "Prepare": 0.6,
+      "Attack": 0.36666666666666664,
+      "Recover": 0.5666666666666667,
+      "Hurt": 0.4666666666666667,
+      "Death": 0.9333333333333333
+    },
+    "bounds": [
+      31.859,
+      68.65,
+      18.378
+    ]
+  },
+  "possessed": {
+    "source": "experiments/act1-monsters/model/possessed.blend",
+    "glbSha256": "70f7b1f79e2482178d856f4665fcf0cc3b4b355b8b0f000f6915ddd2c94fb1ce",
+    "strideM": 0.62,
+    "clips": {
+      "Idle": 1.2666666666666666,
+      "Walk": 0.8,
+      "Prepare": 0.6,
+      "Attack": 0.36666666666666664,
+      "Recover": 0.5666666666666667,
+      "Hurt": 0.4666666666666667,
+      "Death": 0.9333333333333333
+    },
+    "bounds": [
+      33.424,
+      67.198,
+      15.245
+    ]
+  },
+  "mourner": {
+    "source": "experiments/act1-monsters/model/mourner.blend",
+    "glbSha256": "12d3544640e9dcb807576992ceab66740b19aefd302e61d14306d6719935d827",
+    "strideM": 0.62,
+    "clips": {
+      "Idle": 1.2666666666666666,
+      "Walk": 0.8,
+      "Prepare": 0.6,
+      "Attack": 0.36666666666666664,
+      "Recover": 0.5666666666666667,
+      "Hurt": 0.4666666666666667,
+      "Death": 0.9333333333333333
+    },
+    "bounds": [
+      37.804,
+      67.541,
+      15.557
+    ]
+  },
+  "medium": {
+    "source": "experiments/act1-monsters/model/medium.blend",
+    "glbSha256": "97b952744fb9f980a93fe4d1e8ccaa22cd80f4140ff87c26139db2f1305d4e42",
+    "strideM": 0.62,
+    "clips": {
+      "Idle": 1.2666666666666666,
+      "Walk": 0.8,
+      "Prepare": 0.6,
+      "Attack": 0.36666666666666664,
+      "Recover": 0.5666666666666667,
+      "Hurt": 0.4666666666666667,
+      "Death": 0.9333333333333333
+    },
+    "bounds": [
+      33.396,
+      67.796,
+      15.251
+    ]
+  },
+  "lantern": {
+    "source": "experiments/act1-monsters/model/lantern.blend",
+    "glbSha256": "b8baeff97045b5c93a1ad658f6f03a729ef87e365b1df3616cea6e09ff1657d4",
+    "strideM": 0.7,
+    "clips": {
+      "Idle": 1.2666666666666666,
+      "Walk": 0.8,
+      "Prepare": 0.6,
+      "Attack": 0.36666666666666664,
+      "Recover": 0.5666666666666667,
+      "Hurt": 0.4666666666666667,
+      "Death": 0.9333333333333333
+    },
+    "bounds": [
+      17.89,
+      33.274,
+      14.346
+    ]
+  },
+  "warden": {
+    "source": "experiments/act1-monsters/model/warden.blend",
+    "glbSha256": "ec525fc0b6c396c7978f9a07289496e4d347910a8d9596b2aa10cda790e1289a",
+    "strideM": 0.7,
+    "clips": {
+      "Idle": 1.2666666666666666,
+      "Walk": 0.8,
+      "Prepare": 0.6,
+      "Attack": 0.36666666666666664,
+      "Recover": 0.5666666666666667,
+      "Hurt": 0.4666666666666667,
+      "Death": 0.9333333333333333
+    },
+    "bounds": [
+      56.384,
+      69.457,
+      15.329
+    ]
+  },
+  "ferry_warden": {
+    "source": "experiments/act1-monsters/model/ferry_warden.blend",
+    "glbSha256": "23b0fdb4545e96feb177fac5893073fdbdb671c67fd7ed043bbe8194531cb0a2",
+    "strideM": 0.7,
+    "clips": {
+      "Idle": 1.2666666666666666,
+      "Walk": 0.8,
+      "Prepare": 0.6,
+      "Attack": 0.36666666666666664,
+      "Recover": 0.5666666666666667,
+      "Hurt": 0.4666666666666667,
+      "Death": 0.9333333333333333
+    },
+    "bounds": [
+      48.254,
+      73.078,
+      17.384
+    ]
+  },
+  "pier_warden": {
+    "source": "experiments/act1-monsters/model/pier_warden.blend",
+    "glbSha256": "dc3e8ee2fe7e12fec63faeafd62b1fd3c45e2333fd2992791a65fbc7696b00bb",
+    "strideM": 0.7,
+    "clips": {
+      "Idle": 1.2666666666666666,
+      "Walk": 0.8,
+      "Prepare": 0.6,
+      "Attack": 0.36666666666666664,
+      "Recover": 0.5666666666666667,
+      "Hurt": 0.4666666666666667,
+      "Death": 0.9333333333333333
+    },
+    "bounds": [
+      44.297,
+      62.024,
+      13.656
+    ]
+  },
+  "empty_bier": {
+    "source": "experiments/act1-monsters/model/empty_bier.blend",
+    "glbSha256": "8071c4b60d52cd767304808d917768c00eb01b16f7afd197292a7231be0769ca",
+    "strideM": 0.7,
+    "clips": {
+      "Idle": 1.2666666666666666,
+      "Walk": 0.8,
+      "Prepare": 0.6,
+      "Attack": 0.36666666666666664,
+      "Recover": 0.5666666666666667,
+      "Hurt": 0.4666666666666667,
+      "Death": 0.9333333333333333
+    },
+    "bounds": [
+      51.217,
+      72.065,
+      25.563
+    ]
+  },
+  "binding": {
+    "source": "experiments/act1-monsters/model/binding.blend",
+    "glbSha256": "82b496d95a52e4a6cdc5c2adfaa480503195f16b25cc550d5e7021d3d80233aa",
+    "strideM": 0.7,
+    "clips": {
+      "Idle": 1.2666666666666666,
+      "Walk": 0.8,
+      "Prepare": 0.6,
+      "Attack": 0.36666666666666664,
+      "Recover": 0.5666666666666667,
+      "Hurt": 0.4666666666666667,
+      "Death": 0.9333333333333333
+    },
+    "bounds": [
+      45.821,
+      57.375,
+      9.185
+    ]
+  },
+  "summon_stalker": {
+    "source": "experiments/act1-monsters/model/summon_stalker.blend",
+    "glbSha256": "d1989776bbd1c0c3bb5fc74383f4421a206adc576e134cf56500e6ddcad354b0",
+    "strideM": 0.7,
+    "clips": {
+      "Idle": 1.2666666666666666,
+      "Walk": 0.8,
+      "Prepare": 0.6,
+      "Attack": 0.36666666666666664,
+      "Recover": 0.5666666666666667,
+      "Hurt": 0.4666666666666667,
+      "Death": 0.9333333333333333
+    },
+    "bounds": [
+      31.84,
+      67.745,
+      18.347
+    ]
+  },
+  "summon_lantern": {
+    "source": "experiments/act1-monsters/model/summon_lantern.blend",
+    "glbSha256": "fab8d5fc0d249af825f06083c01e335567b0fd725d497d45b525b1c5fe578c21",
+    "strideM": 0.7,
+    "clips": {
+      "Idle": 1.2666666666666666,
+      "Walk": 0.8,
+      "Prepare": 0.6,
+      "Attack": 0.36666666666666664,
+      "Recover": 0.5666666666666667,
+      "Hurt": 0.4666666666666667,
+      "Death": 0.9333333333333333
+    },
+    "bounds": [
+      17.89,
+      33.02,
+      14.346
+    ]
+  },
+  "summon_charger": {
+    "source": "experiments/act1-monsters/model/summon_charger.blend",
+    "glbSha256": "ec9ebbe024b901a0c19167053619d0bd92085c63878991364118264030b96036",
+    "strideM": 0.7,
+    "clips": {
+      "Idle": 1.2666666666666666,
+      "Walk": 0.8,
+      "Prepare": 0.6,
+      "Attack": 0.36666666666666664,
+      "Recover": 0.5666666666666667,
+      "Hurt": 0.4666666666666667,
+      "Death": 0.9333333333333333
+    },
+    "bounds": [
+      31.84,
+      67.745,
+      18.347
+    ]
+  },
+  "summon_warden": {
+    "source": "experiments/act1-monsters/model/summon_warden.blend",
+    "glbSha256": "c6778f89b599ac0b50a7ce3b2e718ada1d62bc2e1a53c6dc728186c7873bdc86",
+    "strideM": 0.7,
+    "clips": {
+      "Idle": 1.2666666666666666,
+      "Walk": 0.8,
+      "Prepare": 0.6,
+      "Attack": 0.36666666666666664,
+      "Recover": 0.5666666666666667,
+      "Hurt": 0.4666666666666667,
+      "Death": 0.9333333333333333
+    },
+    "bounds": [
+      31.859,
+      67.745,
+      18.378
+    ]
+  },
+  "summon_host": {
+    "source": "experiments/act1-monsters/model/summon_host.blend",
+    "glbSha256": "2ecdcebaa55a885732c4947e27255316f09c3315179c37f709a56226f8ccab35",
+    "strideM": 0.7,
+    "clips": {
+      "Idle": 1.2666666666666666,
+      "Walk": 0.8,
+      "Prepare": 0.6,
+      "Attack": 0.36666666666666664,
+      "Recover": 0.5666666666666667,
+      "Hurt": 0.4666666666666667,
+      "Death": 0.9333333333333333
+    },
+    "bounds": [
+      31.859,
+      67.745,
+      18.378
+    ]
+  },
+  "summon_eater": {
+    "source": "experiments/act1-monsters/model/summon_eater.blend",
+    "glbSha256": "71bdc1bcae02f271ccb4ea8d439d766537995c8dedf67ba79b2914c592d84c8c",
+    "strideM": 0.7,
+    "clips": {
+      "Idle": 1.2666666666666666,
+      "Walk": 0.8,
+      "Prepare": 0.6,
+      "Attack": 0.36666666666666664,
+      "Recover": 0.5666666666666667,
+      "Hurt": 0.4666666666666667,
+      "Death": 0.9333333333333333
+    },
+    "bounds": [
+      42.071,
+      53.504,
+      15.204
+    ]
+  },
+  "summon_echo": {
+    "source": "experiments/act1-monsters/model/summon_echo.blend",
+    "glbSha256": "c33cc545ba6f0cef70fbcdf79eefb222b46d8b3792e5a345c09fa6570a1f25e2",
+    "strideM": 0.7,
+    "clips": {
+      "Idle": 1.2666666666666666,
+      "Walk": 0.8,
+      "Prepare": 0.6,
+      "Attack": 0.36666666666666664,
+      "Recover": 0.5666666666666667,
+      "Hurt": 0.4666666666666667,
+      "Death": 0.9333333333333333
+    },
+    "bounds": [
+      31.84,
+      67.745,
+      18.347
+    ]
+  },
+  "summon_earthbound": {
+    "source": "experiments/act1-monsters/model/summon_earthbound.blend",
+    "glbSha256": "c6e54be71765a47057c18d8ad08f16a8959269854abb337b611f76a8c0b63f69",
+    "strideM": 0.7,
+    "clips": {
+      "Idle": 1.2666666666666666,
+      "Walk": 0.8,
+      "Prepare": 0.6,
+      "Attack": 0.36666666666666664,
+      "Recover": 0.5666666666666667,
+      "Hurt": 0.4666666666666667,
+      "Death": 0.9333333333333333
+    },
+    "bounds": [
+      45.821,
+      57.144,
+      9.185
+    ]
+  }
+}

@@ -9,7 +9,7 @@ import {activeTargets,drawAttention,drawFieldFx} from './field-signals.mjs';
 import {actorBody,bowPlane} from './body.mjs';
 import {fieldActors,fieldBreeze,drawPhysicalShot} from './field-art.mjs';
 
-export function groundScene(Base, space, images, projection, field, grass) {
+export function groundScene(Base, space, images, projection, field, grass, characters) {
   const {map,cell}=space;
   const props=map.objects.map(o=>({...o,x:o.x*cell,y:o.y*cell}));
   const scenery=props.map(o=>{const at=projection.forward(o.x,o.y);return {o,at,parts:sceneryParts(o,at,images).filter(p=>!o.deck||p.part!=='base')};});
@@ -26,7 +26,7 @@ export function groundScene(Base, space, images, projection, field, grass) {
   });
   const breeze=fieldBreeze(map), worldScale=projection.forward(1,1);
   return class TopviewScene extends Base {
-    constructor(canvas){super(canvas);this.landscape=fieldLandscape(canvas,map,field,grass);this.paintSheet=groundSheet(canvas);this.zoomLevel=fieldZoom(canvas.clientWidth,canvas.clientHeight).normal;this.departures=new Map();this.groundShapes=[];this.actorArt=fieldActors(images,projection,map.meta.stage>1);this.reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');}
+    constructor(canvas){super(canvas);this.landscape=fieldLandscape(canvas,map,field,grass);this.paintSheet=groundSheet(canvas);this.zoomLevel=fieldZoom(canvas.clientWidth,canvas.clientHeight).normal;this.departures=new Map();this.groundShapes=[];this.actorArt=fieldActors(images,projection,map.meta.stage>1,characters);this.reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');}
     event(ev){
       if(ev.type!=='fx'||ev.damage>0&&ev.targetId)return super.event(ev);
       if(ev.name==='skillGeometry'&&ev.text){this.groundShapes.push({shape:JSON.parse(ev.text),age:0});return;}
@@ -185,7 +185,10 @@ export function groundScene(Base, space, images, projection, field, grass) {
       const wind=!(map.meta.stage>1)&&space.point('crosswind');
       for(let i=0;wind&&i<5;i++){const a={x:wind.x+(i-2)*.54*cell,y:wind.y+(i%2)*50};
         line([a,{x:a.x-50,y:a.y+145}],'#b6e4c7a6',1.5,[4,3]);}
-      for(const u of b.units){
+      const fieldHero=b.units.find(u=>!u.dead&&!u.side)??b.units[0];
+      const units=characters.prepare(b,fieldHero,projection,view,this.zoomLevel,charging,this);
+      this.actorArt.prune(units);
+      for(const u of units){
         if(u.dead&&!this.departures.has(u.id))this.departures.set(u.id,this.time);
         if(!u.dead)this.departures.delete(u.id);
         const elapsed=u.dead?this.time-this.departures.get(u.id):0;if(elapsed>1.45)continue;
@@ -194,6 +197,7 @@ export function groundScene(Base, space, images, projection, field, grass) {
         const airborne=u.airborne&&b.projectiles.find(q=>q.body&&q.owner===u.id&&q.planar?.lob);
         const ground={...at},lift=airborne?globalThis.HONRO_CORE.arcSample(airborne).height:0;
         const matrix=lens.upright(ground,body.size+body.lift,lift);
+        if(characters.handles(u)&&!characters.art(u.id))continue;
         const art=this.actorArt.frame(u,charging,b.active===u.id,time);
         const visible=u.dead?Math.max(0,Math.min(1,(1.45-elapsed)/.6)):1;
         const hit=this.hitFlashVisible(u)?(this.reducedMotion.matches ? .38 : .24+.55*(.5+.5*Math.cos(u.hurt*23))):0;

@@ -22,6 +22,8 @@
 
 미술·소리·음악·대사·플레이 흐름·UI를 만들거나 검수할 때 `game/docs/taste/HONRO_TASTE_BIBLE.md`(취향서)와 `game/docs/taste/TASTE_LEDGER.md`(승인·반려 기록)를 먼저 읽는다. 재미와 미감은 사용자 고유의 취향이며 AI는 판정하지 않는다. `game/docs/taste/AI_TASTE_REVIEW.md`에 따라 어긋남과 질문을 보고하고, 사용자의 새 판단은 기록부에 추가한다.
 
+1막 실시간 3D 몬스터의 형태·리그·모션 제작은 [honro-character-refinement](.agents/skills/honro-character-refinement/SKILL.md)를 따른다. 기존 승인 시트와 동일한 탑뷰 발점, 실제 기본·먼 줌을 고정해 독립 검수한다. [1막 몬스터 등록 목록](experiments/act1-monsters/INVENTORY.ko.md)에서 보스·증원·스킬 소환을 확인한다. 전투 수치와 월드 충돌은 기존 데이터가 소유한다.
+
 ## 조사·계획과 구현의 분리
 
 - 혼로 작업에 코덱스를 사용하거나 재개하지 않는다. 조정자가 직접 저장소·기획·원인을 확인하고 구현·검수를 수행한다.

@@ -1,0 +1,3600 @@
+{
+  "1": {
+    "stage": "연목 고갯길",
+    "units": [
+      {
+        "id": "foe-0",
+        "name": "들린 산개",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "foe-1",
+        "name": "들린 까마귀",
+        "side": 1,
+        "kind": "crow",
+        "type": "crow",
+        "variant": "crow",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "HCW01",
+          "HCW02"
+        ],
+        "r": 33,
+        "h": 80,
+        "fly": true
+      },
+      {
+        "id": "foe-2",
+        "name": "들린 숫사슴",
+        "side": 1,
+        "kind": "stag",
+        "type": "beast",
+        "variant": "stag",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM03"
+        ],
+        "r": 42,
+        "h": 139,
+        "fly": false
+      },
+      {
+        "id": "foe-3",
+        "name": "들린 산개",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "watch-1-pass-1-1",
+        "name": "들린 산개",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "watch-1-pine-2-1",
+        "name": "떠도는 혼",
+        "side": 1,
+        "kind": "ghost",
+        "type": "ghost",
+        "variant": "ghost",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HGS01",
+          "HGS02"
+        ],
+        "r": 21,
+        "h": 105,
+        "fly": false
+      },
+      {
+        "id": "watch-1-fork-3-1",
+        "name": "들린 멧돼지",
+        "side": 1,
+        "kind": "boar",
+        "type": "beast",
+        "variant": "boar",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM02"
+        ],
+        "r": 41,
+        "h": 108,
+        "fly": false
+      },
+      {
+        "id": "watch-1-ridge-4-1",
+        "name": "들린 산개",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "foe-0-cluster",
+        "name": "들린 멧돼지",
+        "side": 1,
+        "kind": "boar",
+        "type": "beast",
+        "variant": "boar",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM02"
+        ],
+        "r": 36,
+        "h": 106,
+        "fly": false
+      },
+      {
+        "id": "foe-1-cluster",
+        "name": "들린 산박쥐",
+        "side": 1,
+        "kind": "bat",
+        "type": "bat",
+        "variant": "bat",
+        "archetype": null,
+        "cls": "mage",
+        "objective": null,
+        "loadout": [
+          "HBT01",
+          "HBT02"
+        ],
+        "r": 33,
+        "h": 80,
+        "fly": true
+      },
+      {
+        "id": "foe-2-cluster",
+        "name": "들린 숫사슴",
+        "side": 1,
+        "kind": "stag",
+        "type": "beast",
+        "variant": "stag",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM03"
+        ],
+        "r": 42,
+        "h": 139,
+        "fly": false
+      },
+      {
+        "id": "foe-3-cluster",
+        "name": "들린 산개",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      }
+    ],
+    "spawns": [
+      {
+        "kind": "hound",
+        "n": 4
+      }
+    ]
+  },
+  "2": {
+    "stage": "강 건너 상여길",
+    "units": [
+      {
+        "id": "foe-0",
+        "name": "들린 산개",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "foe-1",
+        "name": "들린 까마귀",
+        "side": 1,
+        "kind": "crow",
+        "type": "crow",
+        "variant": "crow",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "HCW01",
+          "HCW02"
+        ],
+        "r": 33,
+        "h": 80,
+        "fly": true
+      },
+      {
+        "id": "foe-2",
+        "name": "들린 멧돼지",
+        "side": 1,
+        "kind": "boar",
+        "type": "beast",
+        "variant": "boar",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM02"
+        ],
+        "r": 41,
+        "h": 108,
+        "fly": false
+      },
+      {
+        "id": "foe-3",
+        "name": "들린 산개",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "foe-4",
+        "name": "들린 산박쥐",
+        "side": 1,
+        "kind": "bat",
+        "type": "bat",
+        "variant": "bat",
+        "archetype": null,
+        "cls": "mage",
+        "objective": null,
+        "loadout": [
+          "HBT01",
+          "HBT02"
+        ],
+        "r": 28,
+        "h": 66,
+        "fly": true
+      },
+      {
+        "id": "foe-5",
+        "name": "들린 산개",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "foe-0-cluster",
+        "name": "들린 멧돼지",
+        "side": 1,
+        "kind": "boar",
+        "type": "beast",
+        "variant": "boar",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM02"
+        ],
+        "r": 36,
+        "h": 106,
+        "fly": false
+      },
+      {
+        "id": "foe-1-cluster",
+        "name": "들린 까마귀",
+        "side": 1,
+        "kind": "crow",
+        "type": "crow",
+        "variant": "crow",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "HCW01",
+          "HCW02"
+        ],
+        "r": 33,
+        "h": 80,
+        "fly": true
+      },
+      {
+        "id": "foe-2-cluster",
+        "name": "들린 멧돼지",
+        "side": 1,
+        "kind": "boar",
+        "type": "beast",
+        "variant": "boar",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM02"
+        ],
+        "r": 41,
+        "h": 108,
+        "fly": false
+      },
+      {
+        "id": "foe-3-cluster",
+        "name": "떠도는 혼",
+        "side": 1,
+        "kind": "ghost",
+        "type": "ghost",
+        "variant": "ghost",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HGS01",
+          "HGS02"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "foe-4-cluster",
+        "name": "들린 산박쥐",
+        "side": 1,
+        "kind": "bat",
+        "type": "bat",
+        "variant": "bat",
+        "archetype": null,
+        "cls": "mage",
+        "objective": null,
+        "loadout": [
+          "HBT01",
+          "HBT02"
+        ],
+        "r": 28,
+        "h": 66,
+        "fly": true
+      },
+      {
+        "id": "foe-5-cluster",
+        "name": "들린 숫사슴",
+        "side": 1,
+        "kind": "stag",
+        "type": "beast",
+        "variant": "stag",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM03"
+        ],
+        "r": 39,
+        "h": 124,
+        "fly": false
+      }
+    ],
+    "spawns": [
+      {
+        "kind": "hound",
+        "n": 2
+      }
+    ]
+  },
+  "3": {
+    "stage": "서낭나루",
+    "units": [
+      {
+        "id": "midboss-stage3",
+        "name": "침수된 나루장승",
+        "side": 1,
+        "kind": "ferry_warden",
+        "type": "warden",
+        "variant": "warden",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HWD01",
+          "HWD02"
+        ],
+        "r": 59,
+        "h": 406,
+        "fly": false
+      },
+      {
+        "id": "site-3-patrol-0-0",
+        "name": "들린 산개",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "site-3-patrol-0-1",
+        "name": "떠도는 혼",
+        "side": 1,
+        "kind": "ghost",
+        "type": "ghost",
+        "variant": "ghost",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HGS01",
+          "HGS02"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "site-3-patrol-0-2",
+        "name": "들린 멧돼지",
+        "side": 1,
+        "kind": "boar",
+        "type": "beast",
+        "variant": "boar",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM02"
+        ],
+        "r": 41,
+        "h": 108,
+        "fly": false
+      },
+      {
+        "id": "site-3-patrol-1-0",
+        "name": "들린 산개",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "site-3-patrol-1-1",
+        "name": "들린 까마귀",
+        "side": 1,
+        "kind": "crow",
+        "type": "crow",
+        "variant": "crow",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "HCW01",
+          "HCW02"
+        ],
+        "r": 33,
+        "h": 80,
+        "fly": true
+      },
+      {
+        "id": "site-3-patrol-1-2",
+        "name": "들린 산박쥐",
+        "side": 1,
+        "kind": "bat",
+        "type": "bat",
+        "variant": "bat",
+        "archetype": null,
+        "cls": "mage",
+        "objective": null,
+        "loadout": [
+          "HBT01",
+          "HBT02"
+        ],
+        "r": 28,
+        "h": 66,
+        "fly": true
+      },
+      {
+        "id": "site-3-patrol-2-0",
+        "name": "들린 사람",
+        "side": 1,
+        "kind": "possessed",
+        "type": "human",
+        "variant": "human",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "LA01",
+          "LA02"
+        ],
+        "r": 21,
+        "h": 91,
+        "fly": false
+      },
+      {
+        "id": "site-3-patrol-3-0",
+        "name": "들린 사람",
+        "side": 1,
+        "kind": "possessed",
+        "type": "human",
+        "variant": "human",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "LA01",
+          "LA02"
+        ],
+        "r": 21,
+        "h": 91,
+        "fly": false
+      },
+      {
+        "id": "site-3-patrol-3-1",
+        "name": "들린 사람",
+        "side": 1,
+        "kind": "possessed",
+        "type": "human",
+        "variant": "human",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "LA01",
+          "LA02"
+        ],
+        "r": 21,
+        "h": 91,
+        "fly": false
+      },
+      {
+        "id": "site-3-patrol-3-2",
+        "name": "들린 상두꾼",
+        "side": 1,
+        "kind": "mourner",
+        "type": "mourner",
+        "variant": "mourner",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HMO01",
+          "HMO02"
+        ],
+        "r": 44,
+        "h": 152,
+        "fly": false
+      },
+      {
+        "id": "site-3-patrol-3-3",
+        "name": "들린 멧돼지",
+        "side": 1,
+        "kind": "boar",
+        "type": "beast",
+        "variant": "boar",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM02"
+        ],
+        "r": 41,
+        "h": 108,
+        "fly": false
+      },
+      {
+        "id": "site-3-patrol-3-4",
+        "name": "들린 까마귀",
+        "side": 1,
+        "kind": "crow",
+        "type": "crow",
+        "variant": "crow",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "HCW01",
+          "HCW02"
+        ],
+        "r": 33,
+        "h": 80,
+        "fly": true
+      }
+    ],
+    "spawns": [
+      {
+        "kind": "hound",
+        "n": 2
+      },
+      {
+        "kind": "crow",
+        "n": 1
+      }
+    ]
+  },
+  "4": {
+    "stage": "문 밖에 남은 사람들",
+    "units": [
+      {
+        "id": "foe-0",
+        "name": "들린 산개",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "foe-1",
+        "name": "떠도는 혼",
+        "side": 1,
+        "kind": "ghost",
+        "type": "ghost",
+        "variant": "ghost",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HGS01",
+          "HGS02"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "foe-2",
+        "name": "들린 사람",
+        "side": 1,
+        "kind": "possessed",
+        "type": "human",
+        "variant": "human",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "LA01",
+          "LA02"
+        ],
+        "r": 21,
+        "h": 91,
+        "fly": false
+      },
+      {
+        "id": "foe-3",
+        "name": "들린 멧돼지",
+        "side": 1,
+        "kind": "boar",
+        "type": "beast",
+        "variant": "boar",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM02"
+        ],
+        "r": 41,
+        "h": 108,
+        "fly": false
+      },
+      {
+        "id": "foe-4",
+        "name": "들린 산개",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "foe-5",
+        "name": "들린 까마귀",
+        "side": 1,
+        "kind": "crow",
+        "type": "crow",
+        "variant": "crow",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "HCW01",
+          "HCW02"
+        ],
+        "r": 33,
+        "h": 80,
+        "fly": true
+      },
+      {
+        "id": "foe-6",
+        "name": "들린 상두꾼",
+        "side": 1,
+        "kind": "mourner",
+        "type": "mourner",
+        "variant": "mourner",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HMO01",
+          "HMO02"
+        ],
+        "r": 44,
+        "h": 152,
+        "fly": false
+      },
+      {
+        "id": "foe-0-cluster",
+        "name": "그슨대",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 37,
+        "h": 110,
+        "fly": false
+      },
+      {
+        "id": "foe-1-cluster",
+        "name": "들린 사람",
+        "side": 1,
+        "kind": "possessed",
+        "type": "human",
+        "variant": "human",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "LA01",
+          "LA02"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "foe-2-cluster",
+        "name": "들린 사람",
+        "side": 1,
+        "kind": "possessed",
+        "type": "human",
+        "variant": "human",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "LA01",
+          "LA02"
+        ],
+        "r": 21,
+        "h": 91,
+        "fly": false
+      },
+      {
+        "id": "foe-3-cluster",
+        "name": "들린 멧돼지",
+        "side": 1,
+        "kind": "boar",
+        "type": "beast",
+        "variant": "boar",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM02"
+        ],
+        "r": 41,
+        "h": 108,
+        "fly": false
+      },
+      {
+        "id": "foe-4-cluster",
+        "name": "들린 산개",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "foe-5-cluster",
+        "name": "들린 까마귀",
+        "side": 1,
+        "kind": "crow",
+        "type": "crow",
+        "variant": "crow",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "HCW01",
+          "HCW02"
+        ],
+        "r": 33,
+        "h": 80,
+        "fly": true
+      },
+      {
+        "id": "foe-6-cluster",
+        "name": "들린 상두꾼",
+        "side": 1,
+        "kind": "mourner",
+        "type": "mourner",
+        "variant": "mourner",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HMO01",
+          "HMO02"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      }
+    ],
+    "spawns": [
+      {
+        "kind": "hound",
+        "n": 4
+      },
+      {
+        "kind": "hound",
+        "n": 4
+      },
+      {
+        "kind": "crow",
+        "n": 4
+      }
+    ]
+  },
+  "5": {
+    "stage": "폭포 틈의 한 발",
+    "units": [
+      {
+        "id": "s5-entry-hound",
+        "name": "점복무녀",
+        "side": 1,
+        "kind": "medium",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "s5-entry-boar",
+        "name": "들린 멧돼지",
+        "side": 1,
+        "kind": "boar",
+        "type": "beast",
+        "variant": "boar",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM02"
+        ],
+        "r": 41,
+        "h": 108,
+        "fly": false
+      },
+      {
+        "id": "s5-entry-ghost",
+        "name": "들린 상두꾼",
+        "side": 1,
+        "kind": "mourner",
+        "type": "mourner",
+        "variant": "mourner",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HMO01",
+          "HMO02"
+        ],
+        "r": 26,
+        "h": 152,
+        "fly": false
+      },
+      {
+        "id": "s5-upper-archer",
+        "name": "들린 사람",
+        "side": 1,
+        "kind": "possessed",
+        "type": "human",
+        "variant": "human",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "LA01",
+          "LA02"
+        ],
+        "r": 21,
+        "h": 91,
+        "fly": false
+      },
+      {
+        "id": "s5-upper-crow",
+        "name": "들린 까마귀",
+        "side": 1,
+        "kind": "crow",
+        "type": "crow",
+        "variant": "crow",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "HCW01",
+          "HCW02"
+        ],
+        "r": 33,
+        "h": 80,
+        "fly": true
+      },
+      {
+        "id": "s5-pine-archer",
+        "name": "들린 사람",
+        "side": 1,
+        "kind": "possessed",
+        "type": "human",
+        "variant": "human",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "LA01",
+          "LA02"
+        ],
+        "r": 21,
+        "h": 91,
+        "fly": false
+      },
+      {
+        "id": "s5-cave-hound",
+        "name": "들린 산개",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "s5-cave-ghost",
+        "name": "떠도는 혼",
+        "side": 1,
+        "kind": "ghost",
+        "type": "ghost",
+        "variant": "ghost",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HGS01",
+          "HGS02"
+        ],
+        "r": 21,
+        "h": 105,
+        "fly": false
+      },
+      {
+        "id": "s5-cave-shade",
+        "name": "매듭진 수의귀",
+        "side": 1,
+        "kind": "shade",
+        "type": "shade",
+        "variant": "shade",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HSH01",
+          "HSH02"
+        ],
+        "r": 24,
+        "h": 137,
+        "fly": false
+      },
+      {
+        "id": "watch-5-low-entry-1-1",
+        "name": "들린 산개",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "watch-5-low-entry-1-2",
+        "name": "떠도는 혼",
+        "side": 1,
+        "kind": "ghost",
+        "type": "ghost",
+        "variant": "ghost",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HGS01",
+          "HGS02"
+        ],
+        "r": 21,
+        "h": 105,
+        "fly": false
+      },
+      {
+        "id": "watch-5-upper-crossfire-2-1",
+        "name": "들린 상두꾼",
+        "side": 1,
+        "kind": "mourner",
+        "type": "mourner",
+        "variant": "mourner",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HMO01",
+          "HMO02"
+        ],
+        "r": 30,
+        "h": 152,
+        "fly": false
+      },
+      {
+        "id": "watch-5-upper-crossfire-2-2",
+        "name": "매듭진 수의귀",
+        "side": 1,
+        "kind": "shade",
+        "type": "shade",
+        "variant": "shade",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HSH01",
+          "HSH02"
+        ],
+        "r": 22,
+        "h": 115,
+        "fly": false
+      },
+      {
+        "id": "watch-5-pine-shot-3-1",
+        "name": "떠도는 혼",
+        "side": 1,
+        "kind": "ghost",
+        "type": "ghost",
+        "variant": "ghost",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HGS01",
+          "HGS02"
+        ],
+        "r": 21,
+        "h": 105,
+        "fly": false
+      },
+      {
+        "id": "watch-5-cave-mouth-4-1",
+        "name": "매듭진 수의귀",
+        "side": 1,
+        "kind": "shade",
+        "type": "shade",
+        "variant": "shade",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HSH01",
+          "HSH02"
+        ],
+        "r": 24,
+        "h": 137,
+        "fly": false
+      },
+      {
+        "id": "watch-5-cave-mouth-4-2",
+        "name": "들린 산개",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "watch-5-pine-shot-5-1",
+        "name": "들린 상두꾼",
+        "side": 1,
+        "kind": "mourner",
+        "type": "mourner",
+        "variant": "mourner",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HMO01",
+          "HMO02"
+        ],
+        "r": 26,
+        "h": 120,
+        "fly": false
+      },
+      {
+        "id": "cliff-cleat",
+        "name": "주박목",
+        "side": 1,
+        "kind": "binding",
+        "type": "questTarget",
+        "variant": null,
+        "archetype": null,
+        "cls": "archer",
+        "objective": true,
+        "loadout": [],
+        "r": 42,
+        "h": 148,
+        "fly": false
+      }
+    ],
+    "spawns": [
+      {
+        "kind": "crow",
+        "n": 2
+      },
+      {
+        "kind": "hound",
+        "n": 2
+      },
+      {
+        "kind": "ghost",
+        "n": 2
+      }
+    ]
+  },
+  "6": {
+    "stage": "끊어진 나무다리",
+    "units": [
+      {
+        "id": "foe-0",
+        "name": "들린 까마귀",
+        "side": 1,
+        "kind": "crow",
+        "type": "crow",
+        "variant": "crow",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "HCW01",
+          "HCW02"
+        ],
+        "r": 33,
+        "h": 80,
+        "fly": true
+      },
+      {
+        "id": "foe-1",
+        "name": "들린 산개",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "foe-2",
+        "name": "들린 멧돼지",
+        "side": 1,
+        "kind": "boar",
+        "type": "beast",
+        "variant": "boar",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM02"
+        ],
+        "r": 41,
+        "h": 108,
+        "fly": false
+      },
+      {
+        "id": "foe-3",
+        "name": "들린 까마귀",
+        "side": 1,
+        "kind": "crow",
+        "type": "crow",
+        "variant": "crow",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "HCW01",
+          "HCW02"
+        ],
+        "r": 33,
+        "h": 80,
+        "fly": true
+      },
+      {
+        "id": "foe-4",
+        "name": "들린 산박쥐",
+        "side": 1,
+        "kind": "bat",
+        "type": "bat",
+        "variant": "bat",
+        "archetype": null,
+        "cls": "mage",
+        "objective": null,
+        "loadout": [
+          "HBT01",
+          "HBT02"
+        ],
+        "r": 28,
+        "h": 66,
+        "fly": true
+      },
+      {
+        "id": "foe-5",
+        "name": "들린 산개",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "foe-6",
+        "name": "들린 숫사슴",
+        "side": 1,
+        "kind": "stag",
+        "type": "beast",
+        "variant": "stag",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM03"
+        ],
+        "r": 42,
+        "h": 139,
+        "fly": false
+      },
+      {
+        "id": "foe-7",
+        "name": "들린 산박쥐",
+        "side": 1,
+        "kind": "bat",
+        "type": "bat",
+        "variant": "bat",
+        "archetype": null,
+        "cls": "mage",
+        "objective": null,
+        "loadout": [
+          "HBT01",
+          "HBT02"
+        ],
+        "r": 28,
+        "h": 66,
+        "fly": true
+      },
+      {
+        "id": "foe-8",
+        "name": "들린 까마귀",
+        "side": 1,
+        "kind": "crow",
+        "type": "crow",
+        "variant": "crow",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "HCW01",
+          "HCW02"
+        ],
+        "r": 33,
+        "h": 80,
+        "fly": true
+      },
+      {
+        "id": "foe-9",
+        "name": "들린 멧돼지",
+        "side": 1,
+        "kind": "boar",
+        "type": "beast",
+        "variant": "boar",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM02"
+        ],
+        "r": 41,
+        "h": 108,
+        "fly": false
+      },
+      {
+        "id": "midboss-stage6",
+        "name": "부러진 교각귀",
+        "side": 1,
+        "kind": "pier_warden",
+        "type": "warden",
+        "variant": "warden",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HWD01",
+          "HWD02"
+        ],
+        "r": 64,
+        "h": 460,
+        "fly": false
+      },
+      {
+        "id": "foe-0-cluster",
+        "name": "들린 까마귀",
+        "side": 1,
+        "kind": "crow",
+        "type": "crow",
+        "variant": "crow",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "HCW01",
+          "HCW02"
+        ],
+        "r": 33,
+        "h": 80,
+        "fly": true
+      },
+      {
+        "id": "foe-1-cluster",
+        "name": "들린 상두꾼",
+        "side": 1,
+        "kind": "mourner",
+        "type": "mourner",
+        "variant": "mourner",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HMO01",
+          "HMO02"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "foe-2-cluster",
+        "name": "들린 멧돼지",
+        "side": 1,
+        "kind": "boar",
+        "type": "beast",
+        "variant": "boar",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM02"
+        ],
+        "r": 41,
+        "h": 108,
+        "fly": false
+      },
+      {
+        "id": "foe-3-cluster",
+        "name": "들린 산박쥐",
+        "side": 1,
+        "kind": "bat",
+        "type": "bat",
+        "variant": "bat",
+        "archetype": null,
+        "cls": "mage",
+        "objective": null,
+        "loadout": [
+          "HBT01",
+          "HBT02"
+        ],
+        "r": 33,
+        "h": 80,
+        "fly": true
+      },
+      {
+        "id": "foe-4-cluster",
+        "name": "들린 산박쥐",
+        "side": 1,
+        "kind": "bat",
+        "type": "bat",
+        "variant": "bat",
+        "archetype": null,
+        "cls": "mage",
+        "objective": null,
+        "loadout": [
+          "HBT01",
+          "HBT02"
+        ],
+        "r": 28,
+        "h": 66,
+        "fly": true
+      },
+      {
+        "id": "foe-5-cluster",
+        "name": "떠도는 혼",
+        "side": 1,
+        "kind": "ghost",
+        "type": "ghost",
+        "variant": "ghost",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HGS01",
+          "HGS02"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "foe-6-cluster",
+        "name": "들린 숫사슴",
+        "side": 1,
+        "kind": "stag",
+        "type": "beast",
+        "variant": "stag",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM03"
+        ],
+        "r": 42,
+        "h": 139,
+        "fly": false
+      },
+      {
+        "id": "foe-7-cluster",
+        "name": "들린 산박쥐",
+        "side": 1,
+        "kind": "bat",
+        "type": "bat",
+        "variant": "bat",
+        "archetype": null,
+        "cls": "mage",
+        "objective": null,
+        "loadout": [
+          "HBT01",
+          "HBT02"
+        ],
+        "r": 28,
+        "h": 66,
+        "fly": true
+      },
+      {
+        "id": "foe-8-cluster",
+        "name": "혼을 삼킨 등불",
+        "side": 1,
+        "kind": "lantern",
+        "type": "lantern",
+        "variant": "lantern",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HLN01",
+          "HLN02"
+        ],
+        "r": 33,
+        "h": 80,
+        "fly": true
+      },
+      {
+        "id": "foe-9-cluster",
+        "name": "들린 멧돼지",
+        "side": 1,
+        "kind": "boar",
+        "type": "beast",
+        "variant": "boar",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM02"
+        ],
+        "r": 41,
+        "h": 108,
+        "fly": false
+      }
+    ],
+    "spawns": [
+      {
+        "kind": "crow",
+        "n": 4
+      },
+      {
+        "kind": "boar",
+        "n": 2
+      },
+      {
+        "kind": "hound",
+        "n": 2
+      }
+    ]
+  },
+  "7": {
+    "stage": "돌당골",
+    "units": [
+      {
+        "id": "site-7-patrol-0-0",
+        "name": "그슨대",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 37,
+        "h": 110,
+        "fly": false
+      },
+      {
+        "id": "site-7-patrol-0-1",
+        "name": "들린 산개",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "site-7-patrol-0-2",
+        "name": "들린 사람",
+        "side": 1,
+        "kind": "possessed",
+        "type": "human",
+        "variant": "human",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "LA01",
+          "LA02"
+        ],
+        "r": 21,
+        "h": 91,
+        "fly": false
+      },
+      {
+        "id": "site-7-patrol-0-3",
+        "name": "들린 산박쥐",
+        "side": 1,
+        "kind": "bat",
+        "type": "bat",
+        "variant": "bat",
+        "archetype": null,
+        "cls": "mage",
+        "objective": null,
+        "loadout": [
+          "HBT01",
+          "HBT02"
+        ],
+        "r": 28,
+        "h": 66,
+        "fly": true
+      },
+      {
+        "id": "site-7-patrol-0-4",
+        "name": "혼을 삼킨 등불",
+        "side": 1,
+        "kind": "lantern",
+        "type": "lantern",
+        "variant": "lantern",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HLN01",
+          "HLN02"
+        ],
+        "r": 33,
+        "h": 80,
+        "fly": true
+      },
+      {
+        "id": "site-7-patrol-1-0",
+        "name": "떠도는 혼",
+        "side": 1,
+        "kind": "ghost",
+        "type": "ghost",
+        "variant": "ghost",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HGS01",
+          "HGS02"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "site-7-patrol-1-1",
+        "name": "들린 상두꾼",
+        "side": 1,
+        "kind": "mourner",
+        "type": "mourner",
+        "variant": "mourner",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HMO01",
+          "HMO02"
+        ],
+        "r": 44,
+        "h": 152,
+        "fly": false
+      },
+      {
+        "id": "site-7-patrol-1-2",
+        "name": "들린 숫사슴",
+        "side": 1,
+        "kind": "stag",
+        "type": "beast",
+        "variant": "stag",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM03"
+        ],
+        "r": 42,
+        "h": 139,
+        "fly": false
+      },
+      {
+        "id": "site-7-patrol-1-3",
+        "name": "들린 사람",
+        "side": 1,
+        "kind": "possessed",
+        "type": "human",
+        "variant": "human",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "LA01",
+          "LA02"
+        ],
+        "r": 21,
+        "h": 91,
+        "fly": false
+      },
+      {
+        "id": "site-7-patrol-1-4",
+        "name": "매듭진 수의귀",
+        "side": 1,
+        "kind": "shade",
+        "type": "shade",
+        "variant": "shade",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HSH01",
+          "HSH02"
+        ],
+        "r": 24,
+        "h": 137,
+        "fly": false
+      },
+      {
+        "id": "site-7-patrol-1-5",
+        "name": "들린 산박쥐",
+        "side": 1,
+        "kind": "bat",
+        "type": "bat",
+        "variant": "bat",
+        "archetype": null,
+        "cls": "mage",
+        "objective": null,
+        "loadout": [
+          "HBT01",
+          "HBT02"
+        ],
+        "r": 28,
+        "h": 66,
+        "fly": true
+      },
+      {
+        "id": "site-7-patrol-2-0",
+        "name": "떠도는 혼",
+        "side": 1,
+        "kind": "ghost",
+        "type": "ghost",
+        "variant": "ghost",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HGS01",
+          "HGS02"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "site-7-patrol-2-1",
+        "name": "들린 사람",
+        "side": 1,
+        "kind": "possessed",
+        "type": "human",
+        "variant": "human",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "LA01",
+          "LA02"
+        ],
+        "r": 21,
+        "h": 91,
+        "fly": false
+      },
+      {
+        "id": "site-7-patrol-2-2",
+        "name": "매듭진 수의귀",
+        "side": 1,
+        "kind": "shade",
+        "type": "shade",
+        "variant": "shade",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HSH01",
+          "HSH02"
+        ],
+        "r": 24,
+        "h": 137,
+        "fly": false
+      },
+      {
+        "id": "site-7-patrol-2-3",
+        "name": "들린 산박쥐",
+        "side": 1,
+        "kind": "bat",
+        "type": "bat",
+        "variant": "bat",
+        "archetype": null,
+        "cls": "mage",
+        "objective": null,
+        "loadout": [
+          "HBT01",
+          "HBT02"
+        ],
+        "r": 28,
+        "h": 66,
+        "fly": true
+      },
+      {
+        "id": "site-7-patrol-2-4",
+        "name": "들린 까마귀",
+        "side": 1,
+        "kind": "crow",
+        "type": "crow",
+        "variant": "crow",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "HCW01",
+          "HCW02"
+        ],
+        "r": 33,
+        "h": 80,
+        "fly": true
+      },
+      {
+        "id": "site-7-patrol-3-0",
+        "name": "들린 산개",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "site-7-patrol-3-1",
+        "name": "들린 사람",
+        "side": 1,
+        "kind": "possessed",
+        "type": "human",
+        "variant": "human",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "LA01",
+          "LA02"
+        ],
+        "r": 21,
+        "h": 91,
+        "fly": false
+      },
+      {
+        "id": "site-7-patrol-3-2",
+        "name": "들린 숫사슴",
+        "side": 1,
+        "kind": "stag",
+        "type": "beast",
+        "variant": "stag",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM03"
+        ],
+        "r": 42,
+        "h": 139,
+        "fly": false
+      },
+      {
+        "id": "site-7-patrol-3-3",
+        "name": "들린 까마귀",
+        "side": 1,
+        "kind": "crow",
+        "type": "crow",
+        "variant": "crow",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "HCW01",
+          "HCW02"
+        ],
+        "r": 33,
+        "h": 80,
+        "fly": true
+      }
+    ],
+    "spawns": [
+      {
+        "kind": "hound",
+        "n": 2
+      },
+      {
+        "kind": "bat",
+        "n": 1
+      },
+      {
+        "kind": "hound",
+        "n": 1
+      },
+      {
+        "kind": "human",
+        "n": 1
+      },
+      {
+        "kind": "crow",
+        "n": 1
+      }
+    ]
+  },
+  "8": {
+    "stage": "돌아오는 빈 상여",
+    "units": [
+      {
+        "id": "s8-0",
+        "name": "들린 산개",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "s8-1",
+        "name": "들린 멧돼지",
+        "side": 1,
+        "kind": "boar",
+        "type": "beast",
+        "variant": "boar",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM02"
+        ],
+        "r": 41,
+        "h": 108,
+        "fly": false
+      },
+      {
+        "id": "s8-2",
+        "name": "떠도는 혼",
+        "side": 1,
+        "kind": "ghost",
+        "type": "ghost",
+        "variant": "ghost",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HGS01",
+          "HGS02"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "s8-3",
+        "name": "들린 까마귀",
+        "side": 1,
+        "kind": "crow",
+        "type": "crow",
+        "variant": "crow",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "HCW01",
+          "HCW02"
+        ],
+        "r": 33,
+        "h": 80,
+        "fly": true
+      },
+      {
+        "id": "s8-4",
+        "name": "들린 상두꾼",
+        "side": 1,
+        "kind": "mourner",
+        "type": "mourner",
+        "variant": "mourner",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HMO01",
+          "HMO02"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "s8-5",
+        "name": "들린 멧돼지",
+        "side": 1,
+        "kind": "boar",
+        "type": "beast",
+        "variant": "boar",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM02"
+        ],
+        "r": 41,
+        "h": 108,
+        "fly": false
+      },
+      {
+        "id": "s8-6",
+        "name": "들린 산개",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "s8-7",
+        "name": "들린 장승",
+        "side": 1,
+        "kind": "warden",
+        "type": "warden",
+        "variant": "warden",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HWD01",
+          "HWD02"
+        ],
+        "r": 37,
+        "h": 188,
+        "fly": false
+      },
+      {
+        "id": "s8-8",
+        "name": "떠도는 혼",
+        "side": 1,
+        "kind": "ghost",
+        "type": "ghost",
+        "variant": "ghost",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HGS01",
+          "HGS02"
+        ],
+        "r": 21,
+        "h": 105,
+        "fly": false
+      },
+      {
+        "id": "s8-9",
+        "name": "혼을 삼킨 등불",
+        "side": 1,
+        "kind": "lantern",
+        "type": "lantern",
+        "variant": "lantern",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HLN01",
+          "HLN02"
+        ],
+        "r": 25,
+        "h": 92,
+        "fly": true
+      },
+      {
+        "id": "s8-10",
+        "name": "들린 산개",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "s8-11",
+        "name": "들린 멧돼지",
+        "side": 1,
+        "kind": "boar",
+        "type": "beast",
+        "variant": "boar",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM02"
+        ],
+        "r": 41,
+        "h": 108,
+        "fly": false
+      },
+      {
+        "id": "s8-12",
+        "name": "들린 사람",
+        "side": 1,
+        "kind": "possessed",
+        "type": "human",
+        "variant": "human",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "LA01",
+          "LA02"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "s8-13",
+        "name": "들린 산박쥐",
+        "side": 1,
+        "kind": "bat",
+        "type": "bat",
+        "variant": "bat",
+        "archetype": null,
+        "cls": "mage",
+        "objective": null,
+        "loadout": [
+          "HBT01",
+          "HBT02"
+        ],
+        "r": 33,
+        "h": 80,
+        "fly": true
+      },
+      {
+        "id": "s8-14",
+        "name": "혼을 삼킨 등불",
+        "side": 1,
+        "kind": "lantern",
+        "type": "lantern",
+        "variant": "lantern",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HLN01",
+          "HLN02"
+        ],
+        "r": 25,
+        "h": 92,
+        "fly": true
+      },
+      {
+        "id": "s8-15",
+        "name": "들린 장승",
+        "side": 1,
+        "kind": "warden",
+        "type": "warden",
+        "variant": "warden",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HWD01",
+          "HWD02"
+        ],
+        "r": 32,
+        "h": 146,
+        "fly": false
+      },
+      {
+        "id": "s8-16",
+        "name": "떠도는 혼",
+        "side": 1,
+        "kind": "ghost",
+        "type": "ghost",
+        "variant": "ghost",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HGS01",
+          "HGS02"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "s8-17",
+        "name": "시종 꼭두",
+        "side": 1,
+        "kind": "lantern",
+        "type": "lantern",
+        "variant": "lantern",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HLN01",
+          "HLN02"
+        ],
+        "r": 25,
+        "h": 92,
+        "fly": true
+      },
+      {
+        "id": "s8-18",
+        "name": "들린 장승",
+        "side": 1,
+        "kind": "warden",
+        "type": "warden",
+        "variant": "warden",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HWD01",
+          "HWD02"
+        ],
+        "r": 39,
+        "h": 206,
+        "fly": false
+      },
+      {
+        "id": "s8-19",
+        "name": "떠도는 혼",
+        "side": 1,
+        "kind": "ghost",
+        "type": "ghost",
+        "variant": "ghost",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HGS01",
+          "HGS02"
+        ],
+        "r": 21,
+        "h": 105,
+        "fly": false
+      },
+      {
+        "id": "s8-20",
+        "name": "들린 까마귀",
+        "side": 1,
+        "kind": "crow",
+        "type": "crow",
+        "variant": "crow",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "HCW01",
+          "HCW02"
+        ],
+        "r": 33,
+        "h": 80,
+        "fly": true
+      },
+      {
+        "id": "s8-21",
+        "name": "들린 사람",
+        "side": 1,
+        "kind": "possessed",
+        "type": "human",
+        "variant": "human",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "LA01",
+          "LA02"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "s8-22",
+        "name": "들린 장승",
+        "side": 1,
+        "kind": "warden",
+        "type": "warden",
+        "variant": "warden",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HWD01",
+          "HWD02"
+        ],
+        "r": 32,
+        "h": 146,
+        "fly": false
+      },
+      {
+        "id": "s8-23",
+        "name": "들린 까마귀",
+        "side": 1,
+        "kind": "crow",
+        "type": "crow",
+        "variant": "crow",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "HCW01",
+          "HCW02"
+        ],
+        "r": 33,
+        "h": 80,
+        "fly": true
+      },
+      {
+        "id": "s8-24",
+        "name": "들린 산개",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "s8-25",
+        "name": "들린 멧돼지",
+        "side": 1,
+        "kind": "boar",
+        "type": "beast",
+        "variant": "boar",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM02"
+        ],
+        "r": 41,
+        "h": 108,
+        "fly": false
+      },
+      {
+        "id": "s8-26",
+        "name": "들린 상두꾼",
+        "side": 1,
+        "kind": "mourner",
+        "type": "mourner",
+        "variant": "mourner",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HMO01",
+          "HMO02"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "s8-27",
+        "name": "떠도는 혼",
+        "side": 1,
+        "kind": "ghost",
+        "type": "ghost",
+        "variant": "ghost",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HGS01",
+          "HGS02"
+        ],
+        "r": 21,
+        "h": 105,
+        "fly": false
+      },
+      {
+        "id": "s8-28",
+        "name": "혼을 삼킨 등불",
+        "side": 1,
+        "kind": "lantern",
+        "type": "lantern",
+        "variant": "lantern",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HLN01",
+          "HLN02"
+        ],
+        "r": 25,
+        "h": 92,
+        "fly": true
+      },
+      {
+        "id": "s8-29",
+        "name": "들린 까마귀",
+        "side": 1,
+        "kind": "crow",
+        "type": "crow",
+        "variant": "crow",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "HCW01",
+          "HCW02"
+        ],
+        "r": 33,
+        "h": 80,
+        "fly": true
+      },
+      {
+        "id": "s8-30",
+        "name": "들린 장승",
+        "side": 1,
+        "kind": "warden",
+        "type": "warden",
+        "variant": "warden",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HWD01",
+          "HWD02"
+        ],
+        "r": 32,
+        "h": 146,
+        "fly": false
+      },
+      {
+        "id": "s8-31",
+        "name": "들린 상두꾼",
+        "side": 1,
+        "kind": "mourner",
+        "type": "mourner",
+        "variant": "mourner",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HMO01",
+          "HMO02"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "s8-32",
+        "name": "떠도는 혼",
+        "side": 1,
+        "kind": "ghost",
+        "type": "ghost",
+        "variant": "ghost",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HGS01",
+          "HGS02"
+        ],
+        "r": 21,
+        "h": 105,
+        "fly": false
+      },
+      {
+        "id": "s8-33",
+        "name": "들린 산박쥐",
+        "side": 1,
+        "kind": "bat",
+        "type": "bat",
+        "variant": "bat",
+        "archetype": null,
+        "cls": "mage",
+        "objective": null,
+        "loadout": [
+          "HBT01",
+          "HBT02"
+        ],
+        "r": 33,
+        "h": 80,
+        "fly": true
+      },
+      {
+        "id": "s8-34",
+        "name": "들린 까마귀",
+        "side": 1,
+        "kind": "crow",
+        "type": "crow",
+        "variant": "crow",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "HCW01",
+          "HCW02"
+        ],
+        "r": 33,
+        "h": 80,
+        "fly": true
+      },
+      {
+        "id": "s8-35",
+        "name": "혼을 삼킨 등불",
+        "side": 1,
+        "kind": "lantern",
+        "type": "lantern",
+        "variant": "lantern",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HLN01",
+          "HLN02"
+        ],
+        "r": 25,
+        "h": 92,
+        "fly": true
+      },
+      {
+        "id": "boss",
+        "name": "빈 상여",
+        "side": 1,
+        "kind": "empty_bier",
+        "type": "bier",
+        "variant": null,
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HMO01",
+          "HMO02"
+        ],
+        "r": 70,
+        "h": 150,
+        "fly": false
+      },
+      {
+        "id": "bier-knot-0",
+        "name": "상여 결박 1",
+        "side": 1,
+        "kind": "binding",
+        "type": "questTarget",
+        "variant": null,
+        "archetype": null,
+        "cls": "archer",
+        "objective": true,
+        "loadout": [],
+        "r": 42,
+        "h": 148,
+        "fly": false
+      },
+      {
+        "id": "bier-knot-1",
+        "name": "상여 결박 2",
+        "side": 1,
+        "kind": "binding",
+        "type": "questTarget",
+        "variant": null,
+        "archetype": null,
+        "cls": "archer",
+        "objective": true,
+        "loadout": [],
+        "r": 42,
+        "h": 148,
+        "fly": false
+      }
+    ],
+    "spawns": [
+      {
+        "kind": "hound",
+        "n": 3,
+        "source": "stage8-first-seal"
+      },
+      {
+        "kind": "crow",
+        "n": 3,
+        "source": "stage8-settled-crows"
+      },
+      {
+        "kind": "hound",
+        "n": 2,
+        "source": "stage8-low-health"
+      },
+      {
+        "kind": "hound",
+        "role": "seal-return-front"
+      },
+      {
+        "kind": "hound",
+        "role": "seal-return-pair"
+      },
+      {
+        "kind": "crow",
+        "role": "seal-return-overwatch"
+      },
+      {
+        "kind": "hound",
+        "role": "seal-return-front"
+      },
+      {
+        "kind": "hound",
+        "role": "seal-return-pair"
+      },
+      {
+        "kind": "crow",
+        "role": "seal-return-overwatch"
+      },
+      {
+        "kind": "hound",
+        "role": "bier-flank-rush"
+      },
+      {
+        "kind": "lantern",
+        "role": "bier-flank-fire"
+      },
+      {
+        "kind": "hound",
+        "role": "bier-flank-rush"
+      },
+      {
+        "kind": "lantern",
+        "role": "bier-flank-fire"
+      },
+      {
+        "kind": "hound",
+        "role": "bier-flank-rush"
+      },
+      {
+        "kind": "lantern",
+        "role": "bier-flank-fire"
+      },
+      {
+        "kind": "hound",
+        "role": "bier-flank-rush"
+      },
+      {
+        "kind": "lantern",
+        "role": "bier-flank-fire"
+      },
+      {
+        "kind": "hound",
+        "role": "bier-flank-rush"
+      },
+      {
+        "kind": "lantern",
+        "role": "bier-flank-fire"
+      },
+      {
+        "kind": "hound",
+        "role": "bier-flank-rush"
+      },
+      {
+        "kind": "lantern",
+        "role": "bier-flank-fire"
+      }
+    ]
+  },
+  "9": {
+    "stage": "바람 없는 마당",
+    "units": [
+      {
+        "id": "foe-0",
+        "name": "들린 사람",
+        "side": 1,
+        "kind": "possessed",
+        "type": "human",
+        "variant": "human",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "LA01",
+          "LA02"
+        ],
+        "r": 21,
+        "h": 91,
+        "fly": false
+      },
+      {
+        "id": "foe-1",
+        "name": "들린 산개",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "foe-2",
+        "name": "들린 까마귀",
+        "side": 1,
+        "kind": "crow",
+        "type": "crow",
+        "variant": "crow",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "HCW01",
+          "HCW02"
+        ],
+        "r": 33,
+        "h": 80,
+        "fly": true
+      },
+      {
+        "id": "foe-3",
+        "name": "들린 산개",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "foe-4",
+        "name": "떠도는 혼",
+        "side": 1,
+        "kind": "ghost",
+        "type": "ghost",
+        "variant": "ghost",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HGS01",
+          "HGS02"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "foe-5",
+        "name": "들린 산박쥐",
+        "side": 1,
+        "kind": "bat",
+        "type": "bat",
+        "variant": "bat",
+        "archetype": null,
+        "cls": "mage",
+        "objective": null,
+        "loadout": [
+          "HBT01",
+          "HBT02"
+        ],
+        "r": 28,
+        "h": 66,
+        "fly": true
+      },
+      {
+        "id": "foe-6",
+        "name": "들린 까마귀",
+        "side": 1,
+        "kind": "crow",
+        "type": "crow",
+        "variant": "crow",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "HCW01",
+          "HCW02"
+        ],
+        "r": 33,
+        "h": 80,
+        "fly": true
+      },
+      {
+        "id": "foe-7",
+        "name": "들린 멧돼지",
+        "side": 1,
+        "kind": "boar",
+        "type": "beast",
+        "variant": "boar",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM02"
+        ],
+        "r": 41,
+        "h": 108,
+        "fly": false
+      },
+      {
+        "id": "foe-8",
+        "name": "들린 사람",
+        "side": 1,
+        "kind": "possessed",
+        "type": "human",
+        "variant": "human",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "LA01",
+          "LA02"
+        ],
+        "r": 21,
+        "h": 91,
+        "fly": false
+      },
+      {
+        "id": "foe-9",
+        "name": "도깨비불",
+        "side": 1,
+        "kind": "lantern",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "foe-10",
+        "name": "들린 산개",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "foe-11",
+        "name": "도깨비불",
+        "side": 1,
+        "kind": "lantern",
+        "type": "ghost",
+        "variant": "ghost",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HGS01",
+          "HGS02"
+        ],
+        "r": 21,
+        "h": 105,
+        "fly": false
+      },
+      {
+        "id": "foe-0-cluster",
+        "name": "들린 사람",
+        "side": 1,
+        "kind": "possessed",
+        "type": "human",
+        "variant": "human",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "LA01",
+          "LA02"
+        ],
+        "r": 21,
+        "h": 91,
+        "fly": false
+      },
+      {
+        "id": "foe-1-cluster",
+        "name": "들린 상두꾼",
+        "side": 1,
+        "kind": "mourner",
+        "type": "mourner",
+        "variant": "mourner",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HMO01",
+          "HMO02"
+        ],
+        "r": 44,
+        "h": 152,
+        "fly": false
+      },
+      {
+        "id": "foe-2-cluster",
+        "name": "혼을 삼킨 등불",
+        "side": 1,
+        "kind": "lantern",
+        "type": "lantern",
+        "variant": "lantern",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HLN01",
+          "HLN02"
+        ],
+        "r": 33,
+        "h": 80,
+        "fly": true
+      },
+      {
+        "id": "foe-3-cluster",
+        "name": "들린 멧돼지",
+        "side": 1,
+        "kind": "boar",
+        "type": "beast",
+        "variant": "boar",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM02"
+        ],
+        "r": 36,
+        "h": 106,
+        "fly": false
+      },
+      {
+        "id": "foe-4-cluster",
+        "name": "들린 산개",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "foe-5-cluster",
+        "name": "들린 산박쥐",
+        "side": 1,
+        "kind": "bat",
+        "type": "bat",
+        "variant": "bat",
+        "archetype": null,
+        "cls": "mage",
+        "objective": null,
+        "loadout": [
+          "HBT01",
+          "HBT02"
+        ],
+        "r": 28,
+        "h": 66,
+        "fly": true
+      },
+      {
+        "id": "foe-6-cluster",
+        "name": "들린 까마귀",
+        "side": 1,
+        "kind": "crow",
+        "type": "crow",
+        "variant": "crow",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "HCW01",
+          "HCW02"
+        ],
+        "r": 33,
+        "h": 80,
+        "fly": true
+      },
+      {
+        "id": "foe-7-cluster",
+        "name": "들린 멧돼지",
+        "side": 1,
+        "kind": "boar",
+        "type": "beast",
+        "variant": "boar",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM02"
+        ],
+        "r": 41,
+        "h": 108,
+        "fly": false
+      },
+      {
+        "id": "foe-8-cluster",
+        "name": "들린 사람",
+        "side": 1,
+        "kind": "possessed",
+        "type": "human",
+        "variant": "human",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "LA01",
+          "LA02"
+        ],
+        "r": 21,
+        "h": 91,
+        "fly": false
+      },
+      {
+        "id": "foe-9-cluster",
+        "name": "떠도는 혼",
+        "side": 1,
+        "kind": "ghost",
+        "type": "ghost",
+        "variant": "ghost",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HGS01",
+          "HGS02"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "foe-10-cluster",
+        "name": "들린 산개",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "foe-11-cluster",
+        "name": "도깨비불",
+        "side": 1,
+        "kind": "lantern",
+        "type": "ghost",
+        "variant": "ghost",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HGS01",
+          "HGS02"
+        ],
+        "r": 21,
+        "h": 105,
+        "fly": false
+      }
+    ],
+    "spawns": [
+      {
+        "kind": "hound",
+        "n": 6
+      },
+      {
+        "kind": "crow",
+        "n": 6
+      }
+    ]
+  },
+  "10": {
+    "stage": "소단 — 놓지 못한 밤",
+    "units": [
+      {
+        "id": "foe-0",
+        "name": "들린 산개",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "foe-1",
+        "name": "봉인 앞 도깨비불",
+        "side": 1,
+        "kind": "lantern",
+        "type": "ghost",
+        "variant": "ghost",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HGS01",
+          "HGS02"
+        ],
+        "r": 21,
+        "h": 105,
+        "fly": false
+      },
+      {
+        "id": "foe-2",
+        "name": "들린 산개",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "foe-3",
+        "name": "들린 멧돼지",
+        "side": 1,
+        "kind": "boar",
+        "type": "beast",
+        "variant": "boar",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM02"
+        ],
+        "r": 41,
+        "h": 108,
+        "fly": false
+      },
+      {
+        "id": "foe-4",
+        "name": "봉인길 도깨비불",
+        "side": 1,
+        "kind": "lantern",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "foe-5",
+        "name": "들린 멧돼지",
+        "side": 1,
+        "kind": "boar",
+        "type": "beast",
+        "variant": "boar",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM02"
+        ],
+        "r": 36,
+        "h": 106,
+        "fly": false
+      },
+      {
+        "id": "foe-6",
+        "name": "들린 상두꾼",
+        "side": 1,
+        "kind": "mourner",
+        "type": "mourner",
+        "variant": "mourner",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HMO01",
+          "HMO02"
+        ],
+        "r": 42,
+        "h": 142,
+        "fly": false
+      },
+      {
+        "id": "foe-7",
+        "name": "들린 산개",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "boss",
+        "name": "소단",
+        "side": 1,
+        "kind": "sodan",
+        "type": "human",
+        "variant": null,
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "O01",
+          "LO09",
+          "LO10"
+        ],
+        "r": 22,
+        "h": 96,
+        "fly": false
+      },
+      {
+        "id": "foe-0-cluster",
+        "name": "점복무녀",
+        "side": 1,
+        "kind": "medium",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "foe-1-cluster",
+        "name": "떠도는 혼",
+        "side": 1,
+        "kind": "ghost",
+        "type": "ghost",
+        "variant": "ghost",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HGS01",
+          "HGS02"
+        ],
+        "r": 21,
+        "h": 105,
+        "fly": false
+      },
+      {
+        "id": "foe-2-cluster",
+        "name": "들린 사람",
+        "side": 1,
+        "kind": "possessed",
+        "type": "human",
+        "variant": "human",
+        "archetype": null,
+        "cls": "archer",
+        "objective": null,
+        "loadout": [
+          "LA01",
+          "LA02"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "foe-3-cluster",
+        "name": "들린 멧돼지",
+        "side": 1,
+        "kind": "boar",
+        "type": "beast",
+        "variant": "boar",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM02"
+        ],
+        "r": 41,
+        "h": 108,
+        "fly": false
+      },
+      {
+        "id": "foe-4-cluster",
+        "name": "들린 산개",
+        "side": 1,
+        "kind": "hound",
+        "type": "beast",
+        "variant": "hound",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HBM01"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "foe-5-cluster",
+        "name": "떠도는 혼",
+        "side": 1,
+        "kind": "ghost",
+        "type": "ghost",
+        "variant": "ghost",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HGS01",
+          "HGS02"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "foe-6-cluster",
+        "name": "떠도는 혼",
+        "side": 1,
+        "kind": "ghost",
+        "type": "ghost",
+        "variant": "ghost",
+        "archetype": null,
+        "cls": "occultist",
+        "objective": null,
+        "loadout": [
+          "HGS01",
+          "HGS02"
+        ],
+        "r": 32,
+        "h": 88,
+        "fly": false
+      },
+      {
+        "id": "foe-7-cluster",
+        "name": "들린 상두꾼",
+        "side": 1,
+        "kind": "mourner",
+        "type": "mourner",
+        "variant": "mourner",
+        "archetype": null,
+        "cls": "knight",
+        "objective": null,
+        "loadout": [
+          "HMO01",
+          "HMO02"
+        ],
+        "r": 44,
+        "h": 152,
+        "fly": false
+      },
+      {
+        "id": "sodan-binding",
+        "name": "바깥 주박",
+        "side": 1,
+        "kind": "binding",
+        "type": "questTarget",
+        "variant": null,
+        "archetype": null,
+        "cls": "archer",
+        "objective": true,
+        "loadout": [],
+        "r": 48,
+        "h": 126,
+        "fly": false
+      }
+    ],
+    "spawns": [
+      {
+        "kind": "hound",
+        "n": 4
+      }
+    ]
+  }
+}
