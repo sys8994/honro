@@ -13,6 +13,22 @@ def digest(data):
 def encode(data):
     return (json.dumps(data, ensure_ascii=False, separators=(',',':'),allow_nan=False)+'\n').encode()
 
+def canonical_geometry(value):
+    # Tiled rewrites 2.0 as 2 and removes floating-point serialization noise.
+    # One billionth of a map unit is well below the compiler's geometric tolerance.
+    if isinstance(value, float):
+        value = round(value, 9)
+        return int(value) if value.is_integer() else value
+    if isinstance(value, list):
+        return [canonical_geometry(item) for item in value]
+    if isinstance(value, dict):
+        return {key: canonical_geometry(item) for key, item in value.items()}
+    return value
+
+def content_digest(value):
+    return digest(json.dumps(value,sort_keys=True,ensure_ascii=False,
+                             separators=(',',':'),allow_nan=False).encode())
+
 def atomic(path,data):
     if path.exists() and path.read_bytes()==data:return
     fd,tmp=tempfile.mkstemp(dir=path.parent)
@@ -26,7 +42,7 @@ def compile_source(file):
     registry=SOURCE/'doodads.json'
     doc=json.loads(file.read_bytes());key=props(doc)['mapId']
     if file.suffix=='.tmj':check(file.stem==key,key,'source filename must match mapId')
-    m=load_map(doc,json.loads(registry.read_bytes()))
+    m=canonical_geometry(load_map(doc,json.loads(registry.read_bytes())))
     contracts=json.loads((SOURCE/'campaign-contracts.json').read_bytes())
     if key in contracts:
         contract=contracts[key]
@@ -41,12 +57,12 @@ def compile_source(file):
     # Hash the compiled visual inputs independently from save/navigation identity.
     visual = {key: m[key] for key in ('width','height','tileWidth','tileHeight','cell','grid',
               'trails','objects','river','decks','surfaceRegions','relief')}
-    m['meta']['visualHash']=digest(encode(visual))
+    m['meta']['visualHash']=content_digest(visual)
     m['meta']['authorHash']=signature
     # A topology edit invalidates saved navigation independently of the story revision.
     topology={k:m[k] for k in ('blockedWater','blockedShots','anchors','placements','convoy','actorSites','spawnSites')}
     topology['footprints']=[[o['id'],o['x'],o['y'],o['radius'],o.get('foundation'),o.get('foundations'),o['blocksMovement'],o['blocksProjectile']] for o in m['objects'] if o['blocksMovement'] or o['blocksProjectile']]
-    m['meta']['revision']=int(digest(encode(topology))[:12],16)
+    m['meta']['revision']=int(content_digest(topology)[:12],16)
     return m
 
 if __name__=='__main__':

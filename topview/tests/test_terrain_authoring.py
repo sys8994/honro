@@ -1,6 +1,10 @@
 """Real production compiler, deliberately invalid authoring edits and connector reversibility."""
 import copy
 import json
+import shutil
+import subprocess
+import os
+import tempfile
 import sys
 import unittest
 from pathlib import Path
@@ -19,6 +23,26 @@ class TerrainAuthoring(unittest.TestCase):
     def compile(self):return load_map(self.m,self.registry)
     def obj(self,layer,name):return next(o for o in self.layers[layer] if o['name']==name)
     def set(self,obj,key,v):next(p for p in obj['properties'] if p['name']==key)['value']=v
+    def test_tiled_numeric_and_property_roundtrip(self):
+        from compile import canonical_geometry, content_digest
+        first = {'surface': 2.0, 'foot': [16.750500000000002, 9.2]}
+        saved = {'foot': [16.7505, 9.200000000000001], 'surface': 2}
+        def signature(v): return content_digest(canonical_geometry(v))
+        self.assertEqual(signature(first), signature(saved))
+        saved['foot'][0] += .01
+        self.assertNotEqual(signature(first), signature(saved))
+    @unittest.skipUnless(os.environ.get('TILED') or shutil.which('tiled'), 'Tiled executable unavailable')
+    def test_editor_export_matches_every_map(self):
+        from compile import compile_source
+        with tempfile.TemporaryDirectory() as temp:
+            for source in sorted(SOURCE.glob('*.tmj')):
+                with self.subTest(map=source.stem):
+                    dest=Path(temp)/(source.stem+'.json')
+                    subprocess.run([os.environ.get('TILED','tiled'),'--export-map','json',source,dest],
+                                   env={**os.environ,'QT_QPA_PLATFORM':'offscreen'},check=True,capture_output=True)
+                    saved,original=compile_source(dest),compile_source(source)
+                    for data in (saved,original):del data['meta']['authorHash']
+                    self.assertEqual(saved,original)
     def test_block_unsupported_doodads(self):
         prop=self.obj('Doodad','shrub3')
         for x,y in [(818,538),(370,365),(170,784),(477,433),(690,180)]:

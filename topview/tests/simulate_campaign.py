@@ -100,6 +100,7 @@ def run(args):
                     (args.out/('chapter-'+stage+'.json')).write_text(saved)
                 record=report['chapters'][stage]
                 if not row['done'] and row['round']>=2 and 'fightFrame' not in record:
+                    page.wait_for_function("!document.querySelector('#turn-banner:not([hidden])')")
                     page.screenshot(path=str(args.out/f'{int(stage):02}-fight.jpg'),type='jpeg',quality=82)
                     record['fightFrame']={'round':row['round'],'phase':row['phase']}
                 if stage=='5' and 'openFall' not in record and page.evaluate('!!HonroApp.engine.b.honroState.waterfallSight'):
