@@ -18,6 +18,16 @@ function path(c: C, p: number[][], fill: string, stroke?: string, width = 1) { c
     c.lineWidth = width;
     c.stroke();
 } }
+export function drawImpactGuide(c:C,pr:{x:number;y:number},r:number,guideColor:string,zoom:number,summon=false) {
+    c.save();c.globalAlpha=.65;
+    c.globalAlpha=.62;c.setLineDash([4/zoom,7/zoom]);c.lineWidth=1.35/zoom;
+    if(r){c.strokeStyle=guideColor;c.beginPath();c.arc(pr.x,pr.y,r,0,Math.PI*2);c.stroke();c.globalAlpha=.16;circle(c,pr.x,pr.y,r,guideColor);}
+    c.setLineDash([]);c.globalAlpha=.72;line(c,pr.x-8,pr.y,pr.x+8,pr.y,guideColor,1.2);line(c,pr.x,pr.y-8,pr.x,pr.y+8,guideColor,1.2);
+    if(summon){
+        c.globalAlpha=.7;c.setLineDash([4/zoom,7/zoom]);c.lineWidth=1.35/zoom;c.strokeStyle=guideColor;c.beginPath();c.arc(pr.x,pr.y,14/zoom,0,Math.PI*2);c.stroke();c.setLineDash([]);
+    }
+    c.restore();
+}
 function line(c: C, x1: number, y1: number, x2: number, y2: number, color: string, w = 1) { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.strokeStyle = color; c.lineWidth = w; c.stroke(); }
 function circle(c: C, x: number, y: number, r: number, fill: string, stroke?: string, w = 1) { if (r <= 0)
     return; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = fill; c.fill(); if (stroke) {
@@ -301,14 +311,8 @@ export class Renderer {
         drawEchoGuides(c,engine,active,sk,guidePower,zoom,pr);
         const guideColor=CLASSES[active.cls].color;
         guideStroke(c,pr.points,zoom,guideColor);
-        c.save();c.globalAlpha=.65;
-        const r=engine.effective(sk,active).radius;
-        c.globalAlpha=.62;c.setLineDash([4/zoom,7/zoom]);c.lineWidth=1.35/zoom;
-        if(r){c.strokeStyle=guideColor;c.beginPath();c.arc(pr.x,pr.y,r,0,Math.PI*2);c.stroke();c.globalAlpha=.16;circle(c,pr.x,pr.y,r,guideColor);}
-        c.setLineDash([]);c.globalAlpha=.72;line(c,pr.x-8,pr.y,pr.x+8,pr.y,guideColor,1.2);line(c,pr.x,pr.y-8,pr.x,pr.y+8,guideColor,1.2);
-        if(sk.mode.startsWith('summon')||sk.mode==='spiritConverge'){
-            c.globalAlpha=.7;c.setLineDash([4/zoom,7/zoom]);c.lineWidth=1.35/zoom;c.strokeStyle=guideColor;c.beginPath();c.arc(pr.x,pr.y,14/zoom,0,Math.PI*2);c.stroke();c.setLineDash([]);
-        }
+        drawImpactGuide(c,pr,engine.effective(sk,active).radius,guideColor,zoom,sk.mode.startsWith('summon')||sk.mode==='spiritConverge');
+        c.save();
         if(pr.apex&&(sk.mode==='cluster'||sk.mode==='rain'||sk.mode==='seekRain'))this.rune(c,pr.apex.x,pr.apex.y,12,sk.color);
         c.restore();
     }

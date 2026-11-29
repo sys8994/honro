@@ -1,3 +1,4 @@
+import {arcHeight,drawFlightGuide} from './flight.mjs';
 import {drawTierFall} from './fall-flow.mjs';
 import {followField} from './field-camera.mjs';
 import {center} from './terrain.mjs';
@@ -28,7 +29,7 @@ export function groundScene(Base, space, images, projection, field) {
     event(ev){
       if(ev.type!=='fx'||ev.damage>0&&ev.targetId)return super.event(ev);
       const p=projection.forward(ev.x,ev.y),end=Number.isFinite(ev.x2)?projection.forward(ev.x2,ev.y2):null;
-      const projected={...ev,...p,y:p.y-bowPlane,size:ev.name==='text'?ev.size:ev.size*.45,...(end?{x2:end.x,y2:end.y}:{})};
+      const projected={...ev,...p,y:p.y-bowPlane,size:ev.name==='text'?ev.size:ev.size*.45,...(end?{x2:end.x,y2:end.y-bowPlane}:{})};
       super.event(projected);
     }
     world(x,y){const {w:width,h:height}=this.viewport??this.size(),k=this.zoomLevel;
@@ -95,6 +96,10 @@ export function groundScene(Base, space, images, projection, field) {
       const label=(p,text,color)=>{c.font='600 10px sans-serif';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#17221eef';c.strokeText(text,p.x,p.y);c.fillStyle=color;c.fillText(text,p.x,p.y);};
       const line=(pts,color,width=1.5,dash=[])=>{if(!pts.length)return;c.beginPath();c.setLineDash(dash);pts.forEach((v,i)=>{const a=paintPoint(v);if(i)c.lineTo(a.x,a.y);else c.moveTo(a.x,a.y);});c.strokeStyle=color;c.lineWidth=width;c.stroke();c.setLineDash([]);};
       const drawables=[],visibleParts=[],actors=[];
+      if(b.stakes?.length){
+        c.save();c.scale(worldScale.x,worldScale.y);
+        globalThis.HONRO_CORE.drawStakes(c,e,time,k*Math.sqrt(worldScale.x*worldScale.y),selected);c.restore();
+      }
       for(const rail of rails)if(rail.depth>=view.y&&rail.depth<=view.bottom+12)drawables.push({depth:rail.depth,draw:()=>rail.draw(c)});
       for(const {o,at,parts} of scenery){
         if(Math.abs(at.x-this.cx)>w/(2*k)+o.width||Math.abs(at.y-this.cy)>h/(2*k)+o.height)continue;
@@ -149,6 +154,8 @@ export function groundScene(Base, space, images, projection, field) {
         const elapsed=u.dead?this.time-this.departures.get(u.id):0;if(elapsed>1.45)continue;
         const p=center(u),at=paintPoint(p),body=actorBody(u);
         if(at.x<view.x-60||at.x>view.right+60||at.y<view.y-10||at.y>view.bottom+100)continue;
+        const airborne=u.airborne&&b.projectiles.find(q=>q.body&&q.owner===u.id&&q.planar?.lob);
+        if(airborne)at.y-=arcHeight(airborne.planar.arcSeconds||airborne.planar.seconds,(airborne.flightAge||0)/(airborne.planar.arcSeconds||airborne.planar.seconds));
         const art=this.actorArt.frame(u,charging,b.active===u.id,time);
         const visible=u.dead?Math.max(0,Math.min(1,(1.45-elapsed)/.6)):1;
         const hit=this.hitFlashVisible(u)?(this.reducedMotion.matches ? .38 : .24+.55*(.5+.5*Math.cos(u.hurt*23))):0;
@@ -191,14 +198,22 @@ export function groundScene(Base, space, images, projection, field) {
         this.pred=globalThis.HONRO_CORE.guidePrediction(e,u,sk,targetPower);
         c.save();c.translate(0,-bowPlane);c.scale(worldScale.x,worldScale.y);
         this.arcFx.time=this.time;this.arcFx.scale=k*Math.sqrt(worldScale.x*worldScale.y);
-        this.arcFx.predictionGuide(c,e,u,selected,power,charging);
+        if(selected==='A09'&&this.plannedTurn)globalThis.HONRO_CORE.drawPlannedArrow(c,this.plannedTurn,this.arcFx.scale);
+        else if(this.pred.goal){
+          const C=globalThis.HONRO_CORE;C.drawAimDirection(c,e,u,sk,targetPower,charging,this.time,this.arcFx.scale);
+          drawFlightGuide(c,C,e,u,sk,this.pred,this.arcFx.scale,worldScale.y);
+        }else this.arcFx.predictionGuide(c,e,u,selected,power,charging);
         c.restore();
         if(u.tvPath?.length)line([a,...u.tvPath],'#a4d8ae',1.2,[2,4]);
       }
       for(const shot of b.projectiles){
         const v=projection.forward(shot.vx,shot.vy),pos=paintPoint(shot);
-        pos.y-=bowPlane;
-        if(!shot.body&&['A01','A14'].includes(shot.skill)){drawWoodArrow(c,pos,v);continue;}
+        const plan=shot.planar?.mode===shot.mode?shot.planar:null,seconds=plan?.arcSeconds||plan?.seconds||1,progress=(shot.flightAge||0)/seconds;
+        const lift=plan?.lob?arcHeight(seconds,progress):0;
+        pos.y-=bowPlane+lift;
+        if(lift){const ahead=arcHeight(seconds,progress+.001);v.y-=(ahead-lift)/(.001*seconds);}
+        if(!shot.body&&shot.skill.startsWith('A')&&!shot.secondary&&shot.mode!=='ironEmitter'){drawWoodArrow(c,pos,v,1+lift*.001);continue;}
+        if(plan?.lob&&shot.mode.startsWith('gourd')){c.save();c.translate(pos.x,pos.y);c.scale(.43+lift*.00055,.43+lift*.00055);this.arcFx.projectile(c,{...shot,x:0,y:0,vx:v.x,vy:v.y,trail:[]});c.restore();continue;}
         const q={...shot,...pos,vx:v.x,vy:v.y,trail:(shot.trail||[]).map(point=>{const p=paintPoint(point);p.y-=bowPlane;return p;})};
         if(this.arcFx){this.arcFx.time=this.time;this.arcFx.scale=k;if(q.body)this.arcFx.bodyTrail(c,q);else this.arcFx.projectile(c,q);}
         else this.projectile(c,q);

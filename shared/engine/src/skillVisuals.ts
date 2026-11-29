@@ -14,7 +14,7 @@ const guideCache=new WeakMap<Engine,Map<boolean,GuideEntry>>();
 const GUIDE_WORLD_REFRESH_MS=100;
 const shiftPrediction=<T extends ReturnType<Engine['predict']>>(p:T,dx:number,dy:number):T=>{
  if(!dx&&!dy)return p;const m=(v:any)=>v&&{...v,x:v.x+dx,y:v.y+dy};
- return {...p,x:p.x+dx,y:p.y+dy,points:p.points.map(m),apex:m((p as any).apex),...((p as any).paths?{paths:(p as any).paths.map((q:any[])=>q.map(m))}:{})};
+ return {...p,x:p.x+dx,y:p.y+dy,points:p.points.map(m),apex:m((p as any).apex),...((p as any).goal?{goal:m((p as any).goal),firstContact:m((p as any).firstContact)}:{}),...((p as any).paths?{paths:(p as any).paths.map((q:any[])=>q.map(m))}:{})};
 };
 /** The aim guide replays the real projectile on a cloned battle (several ms per call).
  * Aim changes (angle, power, skill, wind) recompute at once; while only unit positions
@@ -28,7 +28,7 @@ export function guidePrediction(e:Engine,u:Unit,s:Skill,power:number,ignoreUnits
   if(cached.worldKey===worldKey)return cached.prediction;
   if(now-cached.at<GUIDE_WORLD_REFRESH_MS)return shiftPrediction(cached.prediction,u.x-cached.ux,u.y-cached.uy);
  }
- const prediction=['A04','A15'].includes(s.id)?redesignPrediction(e,u,s,u.angle,power,true,ignoreUnits)!:e.predict(u,s,u.angle,power,undefined,true,ignoreUnits);
+ const prediction=!(b as any).honroTopview&&['A04','A15'].includes(s.id)?redesignPrediction(e,u,s,u.angle,power,true,ignoreUnits)!:e.predict(u,s,u.angle,power,undefined,true,ignoreUnits);
  cache.set(ignoreUnits,{aimKey,worldKey,at:now,ux:u.x,uy:u.y,prediction});return prediction;
 }
 export function drawGuideContinuation(c:C,e:Engine,u:Unit,s:Skill,power:number,zoom:number){

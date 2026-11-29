@@ -124,7 +124,7 @@ ink.fillStyle='#99876b';ink.fillRect(5,4,28,1);
 ink.fillStyle='#726c5a';ink.fillRect(0,1,5,2);ink.fillRect(3,3,5,1);ink.fillRect(1,6,5,1);
 ink.fillStyle='#b1a996';ink.fillRect(6,4,3,2);ink.fillRect(32,3,3,3);
 ink.fillStyle='#91968a';ink.fillRect(34,3,3,2);ink.fillRect(36,4,4,1);
-export function drawWoodArrow(c,position,velocity){
+export function drawWoodArrow(c,position,velocity,scale=1){
   c.save();c.translate(position.x,position.y);c.rotate(Math.atan2(velocity.y,velocity.x));
-  c.drawImage(arrow,-19,-2.15,19,4.3);c.restore();
+  c.scale(scale,scale);c.drawImage(arrow,-19,-2.15,19,4.3);c.restore();
 }

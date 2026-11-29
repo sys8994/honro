@@ -11,6 +11,21 @@ import {installChapterMotion} from './chapter-motion.mjs';
 import {bowPlane,actorBody} from './body.mjs';
 
 const G=globalThis, product=G.HonroTopview;
+// The same descriptions feed the field HUD and the party skill list.
+const skills=G.HONRO_CORE.SKILLS;
+for(const [id,desc] of Object.entries({
+  A11:'앞사람을 넘어 곡사한다. 엄폐물이나 조준한 거리에서 떨어진다. 오래 날수록 위력이 커진다.',
+  A13:'열린 사선에서 가까운 적을 추적한다. 비행 시간이 길수록 피해가 커진다.',
+  M02:'호리병이 엄폐물이나 목표 거리에 닿으면 터진다. 비행 중 다시 눌러 일찍 터뜨릴 수 있다. 얼음 파편이 적을 둔화시킨다.',
+  M05:'착탄 0.35초 뒤, 타격 범위의 적 머리 위로 천뢰가 떨어진다.',
+  S04:'조준한 거리로 뛰어든다. 비행 중 다시 누르면 그 자리에서 강하게 내려친다.',
+  S13:'적을 뛰어넘어 착지한 자리에서 벤다. 이어서 평참이나 검술을 한 번 쓸 수 있다.',
+  O03:'지형이나 캐릭터, 또는 조준한 거리에서 원혼비가 갈라져 주변을 내리친다.'
+}))skills[id].desc=desc;
+skills.A14.desc=skills.A14.desc.replace('수평거리','비행 거리');
+for(const s of Object.values(skills))if(s.cls==='archer'&&G.HONRO_CORE.PLAYER_RANGE_TUNING[s.id]){
+  s.desc+=' 거리까지 맞춰 목표 원 안에서 직격하면 피해가 두 배가 된다.';
+}
 const base=new URL('../',import.meta.url);
 const load=async path=>{const r=await fetch(new URL(path,base));if(!r.ok)throw Error(path+' '+r.status);return r.json();};
 const loaded=new Map(),loading=new Map(),bitmaps=new Map();
@@ -266,6 +281,9 @@ function bindField(app){
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   function tap(point,shift,select,touch){
     if(scene.uiBlocked())return;const e=app.engine,u=e.active,z=scene.world(point.x,point.y);
+    if(select&&app.plannedTurn()){
+      app.pickArrowTurn(scene.world(point.x,point.y+bowPlane*scene.zoomLevel));return;
+    }
     if(!touch&&app.canInput()&&(battle.tvMoveLocked||control.shift||shift||app.charging)){
       const raised=scene.world(point.x,point.y+bowPlane*scene.zoomLevel),a=e.damageAim(u);
       const targets=e.b.units.filter(v=>v.side===1&&!v.dead).map(v=>e.damageAim(v));

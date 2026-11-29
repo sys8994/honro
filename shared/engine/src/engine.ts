@@ -1,3 +1,4 @@
+import {planarCaster,setPlanarFlight,livePlan,arrival,PRECISION_RADIUS,precise} from './planarFlight';
 import {finishMonsterPatterns,validateMonsterPatterns,observeMonsterPattern,monsterPatternResponse,monsterTurn,prepareMonsterPattern,monsterActionCompleted,monsterMovementBudget,monsterSkillBlocked,recordMonsterSkill,clearMonsterCondition,monsterRedirect,monsterDefense,monsterHit,monsterPriorityTarget,monsterRound,tickMonsterPatterns} from './monsterPatterns';
 import {enemyEffectEligible,interruptEnemyEffect,validateEnemyEffects,observeEnemyEffectWarning,offerEnemyEffectResponses,enemyEffectActionCompleted,prepareEnemyEffect,resolveEnemyEffect,enemyEffectDamage,enemyEffectMovementBudget,tickEnemyEffects,clearEnemyEffects,releaseEnemySoftBind} from './enemyEffects';
 import {wreckDamage,damageNearest,damageContact,damageAim,damageCritical} from './wreckDamage';
@@ -18,8 +19,8 @@ import {waterfallSheet,insideWater,advanceWaterfall,ensureWaterfallBody} from '.
 import {HERO_ARMOR_CAP,passiveTuning} from './passiveBalance';
 import {environmentalLoss,ownerRegistered,healed,shielded,settled,controlled,projectileCredit,beginHit,endHit,intercepted} from './contribution';
 import {jucheonBoost,passiveCost,beginPlayerCast,arrowTurn,recordSalheun,cleanupPassiveHistory} from './combatPassives';
-import {meleeSkill,warriorAllowed,startWarriorCast,tickWarrior,manualDive,stepWarrior,finishWarrior,clearWarriorFollow,restoreWarriorFollow,bladeScreenPass,warriorPrediction} from './warriorMechanics';
-import {newSkill,redesignImpact,redesignStep,redesignPrediction,splitSeven,initRedesignCast,redrawDamage,redesignConditionBonuses,recordRedesignDamage,finishRedesign,tickRedesign,migrateEnemySkills,turnArrow,steerableArrow,applyQueuedArrowTurn,useGate,gateCandidate,specialty,critProfile,iceGourdReady,detonateIceGourd} from './skillMechanics';
+import {finishPlanarWarrior,meleeSkill,warriorAllowed,startWarriorCast,tickWarrior,manualDive,stepWarrior,finishWarrior,clearWarriorFollow,restoreWarriorFollow,bladeScreenPass,warriorPrediction} from './warriorMechanics';
+import {finishPlanarSkill,newSkill,redesignImpact,redesignStep,redesignPrediction,splitSeven,initRedesignCast,redrawDamage,redesignConditionBonuses,recordRedesignDamage,finishRedesign,tickRedesign,migrateEnemySkills,turnArrow,steerableArrow,applyQueuedArrowTurn,useGate,gateCandidate,specialty,critProfile,iceGourdReady,detonateIceGourd} from './skillMechanics';
 import {terrainSurface,exposedSurface,walkTerrain,sweepBodyTerrain,SEAM_GAP} from './locomotion';
 import {SUMMON_TUNING} from './summons';
 import {beginOccultCast,convergeAt,stepConvergingSpirit,SOUL_SKILLS,SUMMON_SKILLS} from './occultMechanics';
@@ -705,7 +706,7 @@ export class Engine {
         if(beastKind(u))return startBeastCast(this,u,s,e.damage,targetFor(this,u),damageRoll);
         const origin = this.projectileOrigin(u, s, u.angle);
         const attackSide=this.allegiance(u);
-        const make = (a: number, damage = e.damage, child = false) => { const origin=this.projectileOrigin(u,s,a),v = this.velocity(u, s, a, u.lastPower); const p: Projectile = { equipment:gear?structuredClone(gear):undefined, damageRoll, attackSide, id: b.nextId++, skill: skillId, owner: u.id, side: u.side, x: origin.x, y: origin.y, vx: v.vx, vy: v.vy, prevVy: v.vy, age: 0, radius: BODY.has(s.mode) ? u.r : ARROWS.has(s.mode) ? 3 : s.mode === 'shieldthrow' ? 9 : 6, damage, blast: e.radius, wind: s.wind, mode: s.mode, color: s.color, bounces: 0, pierces: 0, apex: false, hit: [], phase: 0, body: BODY.has(s.mode), returnX: u.x, returnY: u.y, trail: [origin], child, rolled: 0, shot: b.shot, emissions: 0, fieldHits: [], amplification: 1, launchX:origin.x,launchY:origin.y, repeatIndex:0,carry:[], skillRank:s.ultimate?1:(u.ranks[s.id]||1),drag:dragFor(s), gravityScale:s.gravity??1, phaseMode:s.phase, fuseAt:s.fuse? s.fuse*(s.mode==='phaseWraith'?(.55+u.lastPower*1.05):1):undefined }; initializePlayerRange(p,u,s,(b as any).honroTopview&&s.cls==='archer'?this.velocity(u,s,0,1).vx:0);if(s.id==='O05')initializeReturningWraith(p);projectileCredit(b,p,u);b.projectiles.push(p); return p; };
+        const make = (a: number, damage = e.damage, child = false) => { const origin=this.projectileOrigin(u,s,a),v = this.velocity(u, s, a, u.lastPower); const p: Projectile = { equipment:gear?structuredClone(gear):undefined, damageRoll, attackSide, id: b.nextId++, skill: skillId, owner: u.id, side: u.side, x: origin.x, y: origin.y, vx: v.vx, vy: v.vy, prevVy: v.vy, age: 0, radius: BODY.has(s.mode) ? u.r : ARROWS.has(s.mode) ? 3 : s.mode === 'shieldthrow' ? 9 : 6, damage, blast: e.radius, wind: s.wind, mode: s.mode, color: s.color, bounces: 0, pierces: 0, apex: false, hit: [], phase: 0, body: BODY.has(s.mode), returnX: u.x, returnY: u.y, trail: [origin], child, rolled: 0, shot: b.shot, emissions: 0, fieldHits: [], amplification: 1, launchX:origin.x,launchY:origin.y, repeatIndex:0,carry:[], skillRank:s.ultimate?1:(u.ranks[s.id]||1),drag:dragFor(s), gravityScale:s.gravity??1, phaseMode:s.phase, fuseAt:s.fuse? s.fuse*(s.mode==='phaseWraith'?(.55+u.lastPower*1.05):1):undefined }; initializePlayerRange(p,u,s);if(planarCaster(this,u,s))setPlanarFlight(this,p,u,s,a,u.lastPower);if(s.id==='O05')initializeReturningWraith(p);projectileCredit(b,p,u);b.projectiles.push(p); return p; };
         if (s.mode === 'triple') {
             const plan=multishotProfile(s,u.ranks[s.id]||1)!;
             for(const angle of volleyAngles(s,plan.rank,u.angle))make(angle,e.damage*plan.damageScale);
@@ -858,7 +859,7 @@ export class Engine {
       v.elapsed+=dt;
       while(v.remaining>0&&v.elapsed+1e-8>=v.interval){v.elapsed-=v.interval;v.remaining--;v.index++;
         const sk=SKILLS[v.template.skill],a=clamp(v.angle+(this.random()*2-1)*VOLLEY_SPREAD,AIM_MIN,AIM_MAX),angles=volleyAngles(sk,v.template.skillRank||u.ranks[sk.id]||1,a);
-        for(const angle of angles){const o=this.projectileOrigin(u,sk,angle),vel=this.velocity(u,sk,angle,v.power);const p:Projectile={...JSON.parse(JSON.stringify(v.template)),id:b.nextId++,x:o.x,y:o.y,...vel,prevVy:vel.vy,age:0,apex:false,hit:[],trail:[o],phase:0,bounces:0,pierces:0,emissions:0,rolled:0,fieldHits:[],amplification:1,damage:v.template.damage*volleyDamage(passiveRank(u,'AP01'),v.index),followup:true,autonomous:true,repeatIndex:v.index,launchX:o.x,launchY:o.y,carry:[]};b.projectiles.push(p);}
+        for(const angle of angles){const o=this.projectileOrigin(u,sk,angle),vel=this.velocity(u,sk,angle,v.power);const p:Projectile={...JSON.parse(JSON.stringify(v.template)),id:b.nextId++,x:o.x,y:o.y,...vel,prevVy:vel.vy,age:0,apex:false,hit:[],trail:[o],phase:0,bounces:0,pierces:0,emissions:0,rolled:0,fieldHits:[],amplification:1,damage:v.template.damage*volleyDamage(passiveRank(u,'AP01'),v.index),followup:true,autonomous:true,repeatIndex:v.index,launchX:o.x,launchY:o.y,carry:[]};if(p.planar)setPlanarFlight(this,p,u,sk,angle,v.power);b.projectiles.push(p);}
         u.anim=.6;this.fx('ring',u.x,u.y-u.h*.6,sk.color,20);if(!this.skillSound('launch',u.id,sk.id,b.shot,`volley:${v.index}`,true))this.emit('sound',{name:'arrow'});
       }
       if(v.remaining<=0)b.volley=undefined;
@@ -913,12 +914,12 @@ export class Engine {
     }
     /** Bounded angular steering, with the same directional terrain check as the shot and no target teleportation. */
     steer(x:number,y:number,vx:number,vy:number,owner:Unit,dt:number,hit:string[]=[],child=false){
-      const range=(child?360:300)+(owner.side===0?Math.max(0,(owner.ranks[child?'A15':'A13']||1)-1)*20:0);let target:Unit|undefined,best=range;
+      const planar=!!(this.b as any).honroTopview;const range=(planar?(child?850:670):(child?360:300))+(owner.side===0?Math.max(0,(owner.ranks[child?'A15':'A13']||1)-1)*20:0);let target:Unit|undefined,best=range;
       for(const u of this.b.units){if(!this.guidanceTarget(owner,u)||hit.includes(u.id))continue;
         const d=Math.hypot(this.damageAim(u).x-x,this.damageAim(u).y-y);if(d>=best)continue;
         const blocked=this.projectileCollision({x,y},this.damageAim(u),1,owner.id,[],!!wreckDamage(this.b,u));if(blocked&&(!wreckDamage(this.b,u)||blocked.unit?.id!==u.id))continue;best=d;target=u;
       }
-      if(!target)return {vx,vy};const turn=1.75+(owner.side===0?Math.max(0,(owner.ranks[child?'A15':'A13']||1)-1)*.05:0),a=Math.atan2(vy,vx),desired=Math.atan2(this.damageAim(target).y-y,this.damageAim(target).x-x),delta=Math.atan2(Math.sin(desired-a),Math.cos(desired-a)),angle=a+clamp(delta,-turn*dt,turn*dt),speed=Math.hypot(vx,vy);return {vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed};
+      if(!target)return {vx,vy};const turn=(planar?(child?7.2:5.4):1.75)+(owner.side===0?Math.max(0,(owner.ranks[child?'A15':'A13']||1)-1)*.05:0),a=Math.atan2(vy,vx),desired=Math.atan2(this.damageAim(target).y-y,this.damageAim(target).x-x),delta=Math.atan2(Math.sin(desired-a),Math.cos(desired-a)),angle=a+clamp(delta,-turn*dt,turn*dt),speed=Math.hypot(vx,vy);return {vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed};
     }
     carrySweep(p:Projectile,a:Vec,end:Vec){const owner=this.unit(p.owner);if(!owner)return; p.carry??=[];
       for(const u of this.b.units){if(u.dead||!this.attackAllows(u,p.owner,p)||u.side===owner.side||u.side===2||u.fixed||p.hit.includes(u.id)||u.carriedBy!==undefined)continue;
@@ -996,7 +997,8 @@ export class Engine {
         if(exactImpact)impact.spent=true;
         const regionMultiplier=weakRule?(weak?weakRule.bonus:weakRule.body):1;
         const damageRoll=damageSource==='normal'?((p||provenance)?.damageRoll??1):1;
-        let dmg = amount*damageRoll;if(p?.wraithBurst&&p.wraithMarked?.includes(u.id)&&this.guidanceTarget(rawSrc,u))dmg*=1.30;
+        let dmg = amount*damageRoll;
+        if(p?.planar&&p.skill.startsWith('A')&&direct&&!p.secondary&&precise(this,p,u))dmg*=2;if(p?.wraithBurst&&p.wraithMarked?.includes(u.id)&&this.guidanceTarget(rawSrc,u))dmg*=1.30;
         const canCritical=damageSource==='normal'&&!!src&&src.side!==1&&!rawSrc?.summoned&&(!!p||direct);
         const crit=canCritical?critProfile(p||{skill:'',skillRank:1} as Projectile,src!,rawSrc):undefined;
         const critical=canCritical&&this.random()<crit!.chance;
@@ -1164,7 +1166,7 @@ export class Engine {
     impulse(u: Unit, vx: number, vy: number,attack?:Partial<Projectile>) { if (u.dead || u.eaterCapturedBy || u.summonFloating) return;
         ({vx,vy}=gearImpulse(this,u,vx,vy,attack));if(u.equipmentState&&(Math.abs(vx)+Math.abs(vy)>0)){delete u.equipmentState.motion;delete u.equipmentState.landingRetreat;}
         if(flyingEnemy(u)){knockbackFlyingEnemy(this,u,vx,vy);return;}
-        if(u.fixed)return; delete u.platformDrop; delete u.moveTarget; const resist=1-knockbackResistance(passiveRank(u,'SP02'));  u.vx = clamp(u.vx + vx*resist, -480, 480); u.vy = Math.min(u.vy, vy*resist); if (vy < 0)
+        if(u.fixed)return; delete u.platformDrop; delete u.moveTarget; const resist=1-knockbackResistance(passiveRank(u,'SP02'));  u.vx = clamp(u.vx + vx*resist, -480, 480); u.vy = (this.b as any).honroTopview?clamp(u.vy+vy*resist,-480,480):Math.min(u.vy, vy*resist); if (vy < 0)
         u.jumping = false; }
     damageTerrain(t: Terrain, amount: number, depth = 0, owner = this.b.active, attack?:Partial<Projectile>) {
         if(gearPreservesWood(this,t,owner,attack))return;
@@ -1379,7 +1381,7 @@ export class Engine {
     private spawnEarthbound(x:number,y:number,owner:Unit,reportSkill?:string,origin?:DamageOrigin){
         const existing=this.b.units.filter(u=>!u.dead&&u.summonKind==='earthbound'&&u.summonOwner===owner.id);
         if(existing.length>=4){existing.sort((a,c)=>(a.summonExpires||0)-(c.summonExpires||0))[0].dead=true;}
-        const ghost=this.spawnSummon(owner,'earthbound',x,y,1,1,false,undefined,reportSkill,origin);ghost.summonExpires=this.b.round+2;ghost.fixed=true;ghost.summonFloating=true;
+        const ghost=this.spawnSummon(owner,'earthbound',x,y,1,1,false,undefined,reportSkill,origin);if(!ghost)return;ghost.summonExpires=this.b.round+2;ghost.fixed=true;ghost.summonFloating=true;
         this.fx('spark',x,y-40,'#bcb7a1',45);
     }
     private applyEarthSlow(u:Unit,factor:number){
@@ -1424,10 +1426,12 @@ export class Engine {
         const ground=support?{t:support,y:topAt(support,x,y)}:this.surface(clamp(x,30,this.b.width-30),y-80,this.b.height+120);
         const floating=['lantern','echo','earthbound'].includes(kind);const sy=floating?clamp(y,90,this.b.height-170):(ground?.y??groundY(this.b.terrain,x));
         const base={stalker:{hp:175,atk:.84,h:58,r:17,dur:4},lantern:{hp:138,atk:.78,h:54,r:16,dur:4},charger:{hp:205,atk:1.00,h:66,r:19,dur:4},warden:{hp:255,atk:.46,h:72,r:21,dur:5},host:{hp:230,atk:1.06,h:70,r:21,dur:4},eater:{hp:EATER_BASE_HP,atk:0,h:EATER_SIZE.h,r:EATER_SIZE.r,dur:4},echo:{hp:170,atk:0,h:64,r:20,dur:4},earthbound:{hp:145,atk:0,h:68,r:21,dur:3}}[kind];
+        const planar=(this as any).summonGround?.({x,y},base.r,floating);
+        if((this.b as any).honroTopview&&!planar){this.message('이곳에는 소환령이 설 수 없습니다.');return;}
         const hp=Math.round(base.hp*hpScale*(.78+owner.level*.027));
         const dur=kind==='eater'?eaterTuning(rank).turns:['charger','host','earthbound'].includes(kind)?base.dur:SPIRIT_TURNS[clamp(rank,1,8)-1]+(empowered?1:0);
         const grounded=kind==='stalker'||kind==='warden'||kind==='eater';
-        const summon=makeUnit('occultist',kind==='eater'?1:0,clamp(x,30,this.b.width-30),sy,{id:`summon-${this.b.nextId++}`,name:{stalker:'배회령',lantern:'등불귀',charger:'돌격귀',warden:'호혼령',host:'문지기귀',eater:'먹귀',echo:'반향령',earthbound:'지박령'}[kind],role:`summon-${kind}`,summoned:true,summonOwner:owner.id,summonKind:kind,summonRank:rank,summonExpires:this.b.round+dur-1,hp,maxHp:hp,r:base.r,h:base.h,attack:owner.attack*base.atk*atkScale,armor:kind==='eater'?0:kind==='warden'?.20:.07,focus:0,maxFocus:0,regen:0,loadout:[],fixed:floating,summonFloating:!grounded,acted:true,moveLeft:0,maxMove:grounded?SUMMON_TUNING[kind].move:0,walkSpeed:grounded?SUMMON_TUNING[kind].speed:0,ranks:{...owner.ranks},awake:true,xpBudget:0});
+        const summon=makeUnit('occultist',kind==='eater'?1:0,planar?.x??clamp(x,30,this.b.width-30),planar?planar.y+base.h*.5:sy,{id:`summon-${this.b.nextId++}`,name:{stalker:'배회령',lantern:'등불귀',charger:'돌격귀',warden:'호혼령',host:'문지기귀',eater:'먹귀',echo:'반향령',earthbound:'지박령'}[kind],role:`summon-${kind}`,summoned:true,summonOwner:owner.id,summonKind:kind,summonRank:rank,summonExpires:this.b.round+dur-1,hp,maxHp:hp,r:base.r,h:base.h,attack:owner.attack*base.atk*atkScale,armor:kind==='eater'?0:kind==='warden'?.20:.07,focus:0,maxFocus:0,regen:0,loadout:[],fixed:floating,summonFloating:!grounded,acted:true,moveLeft:0,maxMove:grounded?SUMMON_TUNING[kind].move:0,walkSpeed:grounded?SUMMON_TUNING[kind].speed:0,ranks:{...owner.ranks},awake:true,xpBudget:0});
         if(kind==='echo'){
             summon.summonExpires=this.b.round+ECHO_TURNS[clamp(rank,1,8)-1]-1;
             const echoes=this.b.units.filter(v=>!v.dead&&v.summonKind==='echo'&&v.summonOwner===owner.id);
@@ -1573,6 +1577,7 @@ export class Engine {
     impact(p:Projectile,h:Collision){return this.audioScope(p.owner,p.skill,p.shot,()=>{const bounced=p.bounces,vx=p.vx,vy=p.vy;
         const receipt=this.monsterImpact(p,h);if(receipt)this.weakImpacts.set(p,receipt);
         try{this.resolveImpact(p,h);}finally{if(receipt)this.weakImpacts.delete(p);}
+        if(p.planar&&p.terrainReturn&&p.returning)delete p.planar;
         if(h.terrain){const reflected=p.bounces!==bounced||p.vx*vx+p.vy*vy<0;this.skillSound(reflected?'reflect':'block',p.owner,p.skill,p.shot, h.terrain.id,!!p.autonomous,h.terrain.mat);}},!!p.autonomous);}
     private resolveImpact(p: Projectile, h: Collision) {
         if(keeperImpact(this,p,h))return;
@@ -1589,6 +1594,7 @@ export class Engine {
             if(gearPass(this,h.unit,p)){return;}
             if(gearAlly(this,h.unit,u,p)){this.remove(p);return;}
         }
+        if(p.planar&&p.mode==='reverseGhost'){this.releaseSpiritRain(p);return;}
         if(gearReturn(this,p,h))return;
         if(redesignImpact(this,p,h))return;
         if((CURSES.has(p.mode)||SUMMONS.has(p.mode))&&this.occultImpact(p,h))return;
@@ -1865,6 +1871,38 @@ export class Engine {
             this.hurt(u,p.damage*factor,p.owner,true,p,at);p.hit.push(u.id);this.fx('burst',at.x,at.y,p.color,28);this.fx('text',u.x,u.y-u.h-10,'#d7b9ef',12,'투과');
         }
     }
+    private releaseSpiritRain(p:Projectile){
+        this.fx('burst',p.x,p.y,p.color,90);
+        for(let i=-3;i<=3;i++){
+            const q:Projectile={...p,id:this.b.nextId++,mode:'spiritRain',vx:i*70,vy:210+Math.abs(i)*22,prevVy:210,age:0,gravityScale:.55,phaseMode:undefined,fuseAt:undefined,damage:p.damage*.48,blast:p.blast*.62,radius:5,child:true,autonomous:true,hit:[],trail:[],apex:true};
+            if(p.planar){
+                const angle=Math.atan2(p.vy,p.vx)+i*Math.PI/3;
+                const speed=i===0?0:240,seconds=.32;
+                q.vx=Math.cos(angle)*speed;q.vy=Math.sin(angle)*speed;q.flightAge=0;
+                q.planar={mode:q.mode,seconds,goal:{x:p.x+q.vx*seconds,y:p.y+q.vy*seconds},lob:true,stop:2};
+            }
+            this.b.projectiles.push(q);
+        }
+        this.remove(p);
+    }
+    private finishPlanarFlight(p:Projectile){
+        const owner=this.unit(p.owner),s=SKILLS[p.skill];
+        if(!owner||owner.dead&&p.body){this.remove(p);return;}
+        if(finishPlanarWarrior(this,p)||finishPlanarSkill(this,p))return;
+        if(p.mode==='seekRain'){this.splitRain(p);return;}
+        if(p.mode==='reverseGhost'){this.releaseSpiritRain(p);return;}
+        if(p.mode==='spiritConverge'){convergeAt(this,p);return;}
+        if(p.mode==='spiritLance'||p.mode==='phaseWraith'){this.blast(p.x,p.y,p.blast,p.damage,p.owner,false,p);this.remove(p);return;}
+        if(p.mode==='return'&&!p.returning){
+            const at=this.damageAim(owner),dx=at.x-p.x,dy=at.y-p.y,d=Math.hypot(dx,dy);
+            if(d>20){const speed=Math.max(600,Math.hypot(p.vx,p.vy));p.outboundHits=[...p.hit];p.hit=[];p.returning=true;p.vx=dx/d*speed;p.vy=dy/d*speed;delete p.planar;return;}
+        }
+        if(s.id.startsWith('A')&&s.cls==='archer'){
+            const target=this.b.units.filter(t=>!p.hit.includes(t.id)&&t.id!==p.owner&&this.guidanceTarget(owner,t)&&this.attackAllows(t,p.owner,p)&&this.damageDistance(t,p)<=PRECISION_RADIUS&&!this.projectileCollision(p,this.damageAim(t),1,p.owner,[],false)).sort((a,b)=>this.damageDistance(a,p)-this.damageDistance(b,p))[0];
+            this.impact(p,{...arrival(p),unit:target});
+            if(this.b.projectiles.includes(p)&&livePlan(p))this.remove(p);
+        }else this.impact(p,arrival(p));
+    }
     stepProjectile(p:Projectile,dt:number,paced=false){
         const track=p.equipment?.travelMax!==undefined&&(paced||!p.mode.startsWith('honro')),start={x:p.x,y:p.y};
         const result=this.audioScope(p.owner,p.skill,p.shot,()=>this.stepSkillProjectile(p,dt,paced),!!p.autonomous);
@@ -1884,13 +1922,19 @@ export class Engine {
         if((p.echoDelay||0)>0){p.echoDelay=Math.max(0,p.echoDelay!-dt);if(!p.echoDelay){this.fx('spark',p.x,p.y,'#c5c9b8',20);if(!this.skillSound('launch',p.owner,p.skill,p.shot,undefined,true))this.emit('sound',{name:'spiritCast'});}return;}
         if(gearTravelSpent(p)){this.remove(p);return;}
         if(p.turnOrder)applyQueuedArrowTurn(this,p);
+        const plan=livePlan(p);
+        if(plan&&p.flightAge!==undefined&&p.wraithState!=='return'&&p.wraithState!=='manifest'){
+            const left=plan.seconds-p.flightAge;
+            if(left<=1e-7){this.finishPlanarFlight(p);return;}
+            dt=Math.min(dt,left);
+        }
         p.age += dt;if(p.flightAge!==undefined)p.flightAge+=dt;
         if(p.wraithVersion!==1&&flightRangeSpent(p)&&endPlayerFlight(this,p))return;
         if(p.mode==='convergeSpirit'){stepConvergingSpirit(this,p,dt);return;}
         
         // Never teleport the visible representative to a predicted point. The
         // ordinary swept collision below must choose the same point the player sees.
-        if(p.mode==='spiritConverge'&&p.age>=(p.fuseAt??2.25)){convergeAt(this,p);return;}
+        if(!plan&&p.mode==='spiritConverge'&&p.age>=(p.fuseAt??2.25)){convergeAt(this,p);return;}
         if(stepWarrior(this,p,dt))return;
         if(newSkill(p)&&redesignStep(this,p,dt))return;
         if(p.mode==='summonBolt'){this.stepSummonBolt(p,dt);return;}
@@ -1908,9 +1952,7 @@ export class Engine {
         }
         // Low-gravity ultimate must open its gate inside the playable sky even when its ballistic apex would be far above the camera.
         if(p.mode==='nightParade'&&!p.ultimateBurst&&(p.age>1.35||p.y<-620)){p.ultimateBurst=true;if(this.launchUltimateChildren(p))return;}
-        if(p.mode==='reverseGhost'&&(flightRangeSpent(p)||p.y<-420||p.age>2.55)){
-            this.fx('burst',p.x,p.y,p.color,90);for(let i=-3;i<=3;i++){const c:Projectile={...p,id:this.b.nextId++,mode:'spiritRain',vx:i*70,vy:210+Math.abs(i)*22,prevVy:210,age:0,gravityScale:.55,phaseMode:undefined,fuseAt:undefined,damage:p.damage*.48,blast:p.blast*.62,radius:5,child:true,autonomous:true,hit:[],trail:[],apex:true};this.b.projectiles.push(c);}this.remove(p);return;
-        }
+        if(!plan&&p.mode==='reverseGhost'&&(flightRangeSpent(p)||p.y<-420||p.age>2.55)){this.releaseSpiritRain(p);return;}
         if (p.phase === 2) {
             const nx = p.x + p.vx * dt, sf = this.surface(nx, p.y - 22, p.y + 42);
             if (!sf || sf.y > p.y + 32 || p.rolled > 255) {
@@ -1963,7 +2005,7 @@ export class Engine {
         this.waterEntry(p,motion);
         p.prevVy = p.vy;
         p.vx=motion.vx;p.vy=motion.vy;
-        if (!p.apex && p.prevVy < 0 && p.vy >= 0) {
+        if (!p.apex && (plan?p.mode==='seekRain'&&(p.flightAge||0)>=plan.seconds*.48:p.prevVy < 0 && p.vy >= 0)) {
             p.apex = true;
             if(newSkill(p)){p.apexY=Math.min(p.apexY??p.y,p.y);if(p.mode==='dropArrow')p.gravityScale=2.8+(p.skillRank!-1)*1.3/7;if(p.mode==='return'&&!p.terrainReturn){p.returning=true;p.outboundHits=[...p.hit];p.hit=[];}}
             if((p.mode==='arcaneJudgment'||p.mode==='starHunt'||p.mode==='nightParade')&&this.launchUltimateChildren(p))return;
@@ -1991,13 +2033,14 @@ export class Engine {
                     this.hurt(e, p.damage, p.owner, true, p, p);
                     this.fx('slash', e.x, e.y - e.h * .5, p.color, 55);
                 }
-        let hit = p.phaseMode==='all' ? null : this.collision({x:p.x,y:p.y},{x:nx,y:ny},p.radius,p.owner,p.hit,!SUMMONS.has(p.mode)&&p.mode!=='spin'&&p.mode!=='charge'&&p.mode!=='cataclysmCharge'&&p.mode!=='waveTriangle'&&!p.mode.startsWith('stake'),[],!p.body&&p.phaseMode!=='terrain',!p.body,p);
+        let hit = plan ? this.collision(p,{x:nx,y:ny},p.radius,p.owner,p.hit,plan.stop===1||plan.stop===3,[],plan.stop===1||plan.stop===2,true,p) : p.phaseMode==='all' ? null : this.collision({x:p.x,y:p.y},{x:nx,y:ny},p.radius,p.owner,p.hit,!SUMMONS.has(p.mode)&&p.mode!=='spin'&&p.mode!=='charge'&&p.mode!=='cataclysmCharge'&&p.mode!=='waveTriangle'&&!p.mode.startsWith('stake'),[],!p.body&&p.phaseMode!=='terrain',!p.body,p);
         if(p.body&&p.phaseMode!=='all'&&p.phaseMode!=='terrain'){const bodyHit=this.bodyFlightCollision(u,p,{x:nx,y:ny});if(bodyHit&&(!hit||bodyHit.t<hit.t))hit=bodyHit;}
         if(p.mode==='charge'||p.mode==='cataclysmCharge'){
           for(const f of this.b.units.filter(v=>v.side!==p.side&&v.side!==2&&v.fixed&&!v.dead&&!v.eaterCapturedBy)){const h=segRect({x:p.x,y:p.y},{x:nx,y:ny},f.x-f.r,f.y-f.h,f.r*2,f.h,p.radius);if(h&&(!hit||h.t<hit.t))hit={x:p.x+(nx-p.x)*h.t,y:p.y+(ny-p.y)*h.t,t:h.t,n:h.n,unit:f};}
           this.carrySweep(p,{x:p.x,y:p.y},hit||{x:nx,y:ny});
         }
         if(newSkill(p))p.apexY=Math.min(p.apexY??p.y,hit?hit.y:ny);
+        if (hit&&plan&&p.mode==='seekRain'){p.x=hit.x;p.y=hit.y;this.splitRain(p);return;}
         if (hit)
             this.impact(p, hit);
         else {

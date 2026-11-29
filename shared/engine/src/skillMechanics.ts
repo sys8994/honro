@@ -1,3 +1,4 @@
+import {arrival} from './planarFlight';
 import {gearHas,gearBody,gearAddFrost,gearFinish,gearState} from './equipmentCombat';
 import {equipmentParam,equipmentPrimary} from './equipment';
 import {keeperEchoVelocity} from './keeperRitual';
@@ -35,12 +36,16 @@ export function mainBranch(u:Pick<Unit,'ranks'>,cls='archer'){
 }
 /** Retained for old callers; no single-tree specialization remains. */
 export function specialty(u:Unit,s:Skill){return 0;}
+function arrowDistance(p:Projectile,at:Vec){
+ const dx=at.x-(p.launchX??p.x),dy=at.y-(p.launchY??p.y);
+ return p.planar?Math.hypot(dx,dy):Math.abs(dx);
+}
 export function trajectoryMultiplier(p:Projectile,u:Unit,hit:Vec){
  const s=SKILLS[p.skill];if(!s?.redesigned||s.cls!=='archer'||p.secondary)return 1;
  const extra=passiveTuning(passiveRank(u,'AP04')).trajectory;
- if(s.branch==='distance')return 1+(p.preparedRank?preparedShot(p.preparedRank).damage:0)+((s.id==='A99'?.60:.40)+extra)*clamp(Math.abs(hit.x-(p.launchX??p.x))/1800,0,1);
+ if(s.branch==='distance')return 1+(p.preparedRank?preparedShot(p.preparedRank).damage:0)+((s.id==='A99'?.60:.40)+extra)*clamp(arrowDistance(p,hit)/1800,0,1);
  if(p.equipment?.dropBonus!==undefined&&s.id==='A11')return p.equipment.dropBonus;
- if(s.branch==='drop')return 1+((s.id==='A15'?.55:s.id==='A13'?.35:.45)+extra)*clamp(Math.max(0,hit.y-(p.apexY??p.launchY??p.y))*(p.trajectoryDropScale||1)/900,0,1);
+ if(s.branch==='drop')return 1+((s.id==='A15'?.55:s.id==='A13'?.35:.45)+extra)*clamp((p.planar?Math.min(900,(p.flightAge||0)*360):Math.max(0,hit.y-(p.apexY??p.launchY??p.y)))*(p.trajectoryDropScale||1)/900,0,1);
  if(s.branch==='speed')return 1+((s.id==='A08'?.35:.45)+extra)*clamp((Math.hypot(p.vx,p.vy)*(p.trajectorySpeedScale||1)-500)/650,0,1);
  return 1;
 }
@@ -56,7 +61,7 @@ export function critProfile(p:Projectile,u:Unit,actor:Unit|undefined=u){
 export function redrawDamage(e:Engine,p:Projectile,u:Unit,target:Unit,amount:number,point:Vec,direct:boolean,critical=false){
  if(!newSkill(p))return amount;
  if(u.cls==='archer'&&direct){
-  if(p.skill==='A99'&&critical&&Math.abs(point.x-(p.launchX??point.x))>=1200){
+  if(p.skill==='A99'&&critical&&arrowDistance(p,point)>=1200){
    if(target.boss)amount*=1+.25*(1-target.hp/target.maxHp);
    else if(target.hp-amount*(1-target.armor)<=target.maxHp*lerpRank(.12,.22,rank(p)))amount=Math.max(amount,(target.hp+target.shield+1)/Math.max(.3,1-target.armor));
   }
@@ -126,7 +131,7 @@ export function initRedesignCast(e:Engine,s:Skill,u:Unit,actualKiSpent=e.manaCos
  if(s.branch==='distance'&&s.id!=='A10')delete u.prepared;
  if(s.mode==='prepare'){e.b.projectiles=e.b.projectiles.filter(p=>!roots.includes(p));const rank=u.ranks[s.id]||1;u.prepared={rank,expires:e.b.round+2};u.focus=Math.min(u.maxFocus,u.focus+u.maxFocus*preparedShot(rank).focus);e.fx('ring',u.x,u.y-u.h*.6,'#c8cebf',22);}
  if(['waveRing','waveBagua'].includes(s.mode))for(const p of roots){
-  const plan=redesignPrediction(e,u,s,u.angle,u.lastPower)!;p.targetPoint={x:plan.x,y:plan.y};p.plannedTime=plan.time;p.phaseMode='all';
+  const plan=p.planar?{...p.planar.goal,time:p.planar.seconds}:redesignPrediction(e,u,s,u.angle,u.lastPower)!;p.targetPoint={x:plan.x,y:plan.y};p.plannedTime=plan.time;p.phaseMode='all';
   if(s.mode==='waveRing'){p.x=u.x;p.y=u.y-u.h*.5;p.targetPoint={x:p.x,y:p.y};p.blast=180+720*u.lastPower;p.vx=p.vy=0;}
  }
 }
@@ -280,20 +285,22 @@ export function detonateIceGourd(e:Engine){
 }
 function placeStake(e:Engine,p:Projectile,h:Collision){
  const b=e.b;b.stakes??=[];const support=h.terrain?.oneWay&&h.n.y<0?h.terrain:undefined,x=support?clamp(p.x,support.x,support.x+support.w):p.x;
- const floor=support?topAt(support,x,h.y):h.n.y<-.3?h.y:e.surface(p.x,p.y-3,b.height)?.y;if(floor===undefined){e.remove(p);return;}
+ const ground=p.planar?(e as any).stakeGround(p,h):null;
+ if(p.planar&&!ground){e.fx('text',p.x,p.y,'#c8b294',13,'진목을 세울 땅이 없습니다');e.remove(p);return;}
+ const floor=ground?ground.y:support?topAt(support,x,h.y):h.n.y<-.3?h.y:e.surface(p.x,p.y-3,b.height)?.y;if(floor===undefined){e.remove(p);return;}
  if(p.skill==='M09'){
   const gates=b.stakes.filter(s=>s.skill==='M09'&&s.side===p.side);
   const crossing=(globalThis as any).HonroStakeCrossing;
   const renewPair=p.side===0&&crossing?.renewsPair(b);
   if(!gates.length||renewPair){
    const owner=e.unit(p.owner)!;
-   const home=renewPair?e.contactSurface(owner.x,owner.y-4,owner.y+5):e.surface(owner.x,owner.y-8,owner.y+80);
+   const home=ground?{y:owner.y-owner.h*.5}:renewPair?e.contactSurface(owner.x,owner.y-4,owner.y+5):e.surface(owner.x,owner.y-8,owner.y+80);
    if(renewPair&&!home){e.remove(p);return;}
    if(renewPair)b.stakes=b.stakes.filter(s=>!gates.includes(s));
    if(home)b.stakes.push({attackSide:p.attackSide,damageRoll:p.damageRoll,id:b.nextId++,skill:p.skill,owner:p.owner,side:p.side,x:owner.x,y:home.y,rank:rank(p),damage:0,shot:p.shot,effectBoost:p.effectBoost,expires:b.round+stakeDuration(p.skill,rank(p))});
   }else if(gates.length>=2)b.stakes=b.stakes.filter(s=>s.id!==gates[0].id);
  }
- b.stakes.push({attackSide:p.attackSide,damageRoll:p.damageRoll,id:b.nextId++,skill:p.skill,owner:p.owner,side:p.side,x,y:floor,rank:rank(p),damage:p.damage,shot:p.shot,effectBoost:p.effectBoost,expires:b.round+stakeDuration(p.skill,rank(p))});
+ b.stakes.push({attackSide:p.attackSide,damageRoll:p.damageRoll,id:b.nextId++,skill:p.skill,owner:p.owner,side:p.side,x:ground?.x??x,y:floor,rank:rank(p),damage:p.damage,shot:p.shot,effectBoost:p.effectBoost,expires:b.round+stakeDuration(p.skill,rank(p))});
  e.fx('spark',x,floor,'#a89b7f',15);e.remove(p);
  if(!e.skillSound('plant',p.owner,p.skill,p.shot))e.emit('sound',{name:'ceramic'});
 }
@@ -316,9 +323,10 @@ export function redesignImpact(e:Engine,p:Projectile,h:Collision){
  if(p.mode==='qiPulse'){
   e.blast(p.x,p.y,p.blast,p.damage,p.owner,false,p);e.emit('sound',{name:'qiWave'});e.remove(p);return true;
  }
- if(s.branch==='stake'){if(h.terrain)placeStake(e,p,h);return true;}
+ if(p.planar&&p.mode==='waveBagua')return finishPlanarSkill(e,p);
+ if(s.branch==='stake'){if(h.terrain||p.planar)placeStake(e,p,h);return true;}
  if(s.branch==='gourd'){
-  if(p.mode==='gourdIce'){reflect(p,h,h.unit?.72:.64);e.fx('ring',p.x,p.y,'#b5c9cb',14);e.emit('sound',{name:'ceramic'});return true;}
+  if(p.mode==='gourdIce'&&!p.planar){reflect(p,h,h.unit?.72:.64);e.fx('ring',p.x,p.y,'#b5c9cb',14);e.emit('sound',{name:'ceramic'});return true;}
   gourdBurst(e,p);return true;
  }
  if(p.mode==='waveBounce'&&p.reflectionVersion===1){
@@ -351,7 +359,7 @@ export function redesignImpact(e:Engine,p:Projectile,h:Collision){
  if(h.unit){
   const target=h.unit,prior=p.outboundHits?.includes(target.id),factor=p.returning?(p.terrainReturn?(prior?.84:1):.7*(prior?1.2:1)):1;
   const before=target.hp;e.hurt(target,p.damage*factor,p.owner,true,p,h);p.hit.push(target.id);
-  if(p.mode==='push'){if(gearHas(p,'se_push')&&gearBody(p)&&!p.equipment!.pushMarked&&enemy(p,target)){p.equipment!.pushMarked=true;gearState(target).wallSlow={owner:p.owner,until:e.b.round+1};}e.impulse(target,Math.sign(p.vx)*280,-130,p);target.shove={attackSide:e.attackSide(p.owner,p),friendlyFireApplied:e.friendlyFireMultiplier(target,p.owner,p)<1,autonomous:e.autonomousAttack(p.owner,p),owner:p.owner,damage:(before-target.hp)*.18,remaining:Math.round(lerpRank(2,5,r)),hit:[target.id],life:1.5};}
+  if(p.mode==='push'){if(gearHas(p,'se_push')&&gearBody(p)&&!p.equipment!.pushMarked&&enemy(p,target)){p.equipment!.pushMarked=true;gearState(target).wallSlow={owner:p.owner,until:e.b.round+1};}const speed=Math.hypot(p.vx,p.vy)||1;e.impulse(target,p.planar?p.vx/speed*440:Math.sign(p.vx)*280,p.planar?p.vy/speed*440:-130,p);target.shove={attackSide:e.attackSide(p.owner,p),friendlyFireApplied:e.friendlyFireMultiplier(target,p.owner,p)<1,autonomous:e.autonomousAttack(p.owner,p),owner:p.owner,damage:(before-target.hp)*.18,remaining:Math.round(lerpRank(2,5,r)),hit:[target.id],life:1.5};}
   if(p.mode==='pierce'&&p.pierces<[1,1,2,2,3,3,4,5][r-1]){p.pierces++;p.damage*=.88;return true;}
   if(p.mode==='pierce')gearFinish(e,p,target.id);
   if(p.mode==='return'&&p.hit.length<=1)return true;
@@ -385,18 +393,33 @@ export function redesignImpact(e:Engine,p:Projectile,h:Collision){
  e.fx('spark',p.x,p.y,p.color,18);e.remove(p);return true;
 }
 
+export function finishPlanarSkill(e:Engine,p:Projectile){
+ const s=SKILLS[p.skill],u=e.unit(p.owner)!;
+ if(s.branch==='stake'){placeStake(e,p,arrival(p));return true;}
+ if(s.branch==='gourd'){gourdBurst(e,p);return true;}
+ if(p.mode==='waveBagua'){strikeGeometry(e,p,skillGeometry(s,rank(p),p.x,p.y,-rad(u.angle),u.lastPower,undefined,undefined,geometryBoost(u,s,p.effectBoost)));e.remove(p);return true;}
+ if(['waveBounce','waveTriangle'].includes(p.mode)){e.fx('spark',p.x,p.y,p.color,16);e.remove(p);return true;}
+ return false;
+}
 export function splitSeven(e:Engine,p:Projectile){
  const targets=e.b.units.filter(u=>e.guidanceTarget(e.unit(p.owner),u)).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));
- for(let i=0;i<7;i++){const target=targets.length?targets[i%targets.length]:undefined,q=spawnChild(e,p,'seekChild',(i-3)*70+p.vx*.2,250,p.damage);q.secondary=false;q.maxAge=8;q.targetId=target?.id;q.apexY=p.apexY??p.y;}
+ const visible=p.planar?targets.filter(t=>e.damageDistance(t,p)<=900&&!e.projectileCollision(p,e.damageAim(t),1,p.owner,[],false)):targets;
+ for(let i=0;i<7;i++){const target=visible.length?visible[i%visible.length]:undefined,q=spawnChild(e,p,'seekChild',(i-3)*70+p.vx*.2,250,p.damage);q.secondary=false;q.maxAge=8;q.targetId=target?.id;q.apexY=p.apexY??p.y;
+  if(p.planar){const point=target?e.damageAim(target):p.planar.goal;
+   const angle=Math.atan2(point.y-p.y,point.x-p.x)+(i-3)*.075,speed=Math.max(640,Math.hypot(p.vx,p.vy));
+   q.vx=Math.cos(angle)*speed;q.vy=Math.sin(angle)*speed;q.flightAge=0;
+   q.planar={...p.planar,mode:q.mode,stop:1,lob:false,seconds:Math.max(.52,p.planar.seconds-(p.flightAge||0))};
+  }
+ }
  e.emit('sound',{name:'split'});e.remove(p);
 }
 export function redesignStep(e:Engine,p:Projectile,dt:number){
  if(!newSkill(p))return false;
  const s=SKILLS[p.skill],u=e.unit(p.owner)!,r=rank(p);p.apexY=Math.min(p.apexY??p.y,p.y);
  if(p.maxAge&&p.age>=p.maxAge){e.remove(p);return true;}
- if(p.mode==='gourdIce'&&p.age>=(p.fuseAt??iceGourdFuse(u.lastPower))){gourdBurst(e,p);return true;}
+ if(p.mode==='gourdIce'&&!p.planar&&p.age>=(p.fuseAt??iceGourdFuse(u.lastPower))){gourdBurst(e,p);return true;}
  if(p.mode==='skyWait'){
-  if(p.age>=.35){const target=p.targetPoint!,end=skyStrikePoint(e,target,p.owner);
+  if(p.age>=.35){const target=p.targetPoint!,end=p.planar?target:skyStrikePoint(e,target,p.owner);
    // Keep the original strike center, eligibility and falloff. Snapshot before
    // any hurt/impulse can move, kill or remove a target; visual rays never attack.
    const targets=[...e.blastUnitTargets(end.x,end.y,p.blast,p.owner,false,p)].map(row=>({...row,equipmentScale:gearHas(p,'da_sky')&&gearBody(p)?(row.unit.id===p.equipment!.focusTarget?1.8:.6):1}));
@@ -406,8 +429,8 @@ export function redesignStep(e:Engine,p:Projectile,dt:number){
     const sky={x:head.x,y:Math.min(-170,head.y-600)};
     // Clip the visual to the underside of overhead terrain. The original
     // central column still decides damage; do not add per-enemy ceiling gates.
-    const ceiling=e.collision(head,sky,3,p.owner,[],false);
-    e.emit('fx',{name:'lightningBolt',x:head.x,y:ceiling?.y??sky.y,x2:head.x,y2:head.y,color:'#a8cfff',size:3.5,lightningSeed:cheonroeVisualSeed(p.id,t.id)});
+    const ceiling=p.planar?null:e.collision(head,sky,3,p.owner,[],false);
+    e.emit('fx',{name:'lightningBolt',x:head.x,y:p.planar?head.y-180:(ceiling?.y??sky.y),x2:head.x,y2:head.y,color:'#a8cfff',size:3.5,lightningSeed:cheonroeVisualSeed(p.id,t.id)});
    }
    e.blast(end.x,end.y,p.blast,p.damage,p.owner,false,p,0,undefined,targets);e.remove(p);
   }return true;
@@ -430,7 +453,7 @@ export function redesignStep(e:Engine,p:Projectile,dt:number){
  // Old in-flight saves may still carry the arc's former phase-through plan.
  if(p.mode==='waveArc')p.phaseMode=undefined;
  if(['waveRing','waveBagua'].includes(p.mode)){
-  if(p.mode==='waveRing'||p.age>=(p.plannedTime||.5)){
+  if(p.mode==='waveRing'||!p.planar&&p.age>=(p.plannedTime||.5)){
    const t=p.targetPoint!,g=skillGeometry(s,r,t.x,t.y,-rad(u.angle),u.lastPower,undefined,undefined,geometryBoost(u,s,p.effectBoost));
    strikeGeometry(e,p,g);e.remove(p);return true;
   }
@@ -469,10 +492,11 @@ export function tickRedesign(e:Engine,dt:number){
   if(u.arrivalGuard!==undefined&&u.arrivalGuard<=b.teamEnds[1])delete u.arrivalGuard;
   if(u.slowed&&u.slowed.expires<b.round)delete u.slowed;
   const shove=u.shove;if(!shove)continue;shove.life-=dt;
-  if(shove.life<=0||u.dead||Math.abs(u.vx)<20){delete u.shove;continue;}
+  const planar=!!(b as any).honroTopview;
+  if(shove.life<=0||u.dead||(planar?Math.hypot(u.vx,u.vy):Math.abs(u.vx))<20){delete u.shove;continue;}
   for(const v of b.units.filter(v=>!v.dead&&e.attackAllows(v,shove.owner,shove)&&v.side===u.side&&v.id!==u.id&&!shove.hit.includes(v.id))){
-   if(Math.abs(v.x-u.x)>v.r+u.r||Math.abs(v.y-u.y)>(u.h+v.h)*.5)continue;
-   shove.hit.push(v.id);e.hurt(v,shove.damage,shove.owner,false,undefined,undefined,'normal','A05',shove);e.impulse(v,u.vx*.70,-80);
+   if(planar?Math.hypot(v.x-u.x,v.y-v.h*.5-u.y+u.h*.5)>v.r+u.r:Math.abs(v.x-u.x)>v.r+u.r||Math.abs(v.y-u.y)>(u.h+v.h)*.5)continue;
+   shove.hit.push(v.id);e.hurt(v,shove.damage,shove.owner,false,undefined,undefined,'normal','A05',shove);e.impulse(v,u.vx*.70,planar?u.vy*.70:-80);
    if(shove.remaining>1)v.shove={...shove,remaining:shove.remaining-1,damage:shove.damage*.70,hit:[...shove.hit],life:1};delete u.shove;break;
   }
  }
@@ -613,7 +637,7 @@ function arrowPrediction(e:Engine,u:Unit,s:Skill,angle:number,power:number,repre
 }
 /** Preview uses the same integrator, collision routine, restitution and geometry as the live shot. */
 export function plannedArrowPrediction(e:Engine,u:Unit,angle:number,power:number,order:NonNullable<Projectile['turnOrder']>){
- return arrowPrediction(e,u,SKILLS.A09,angle,power,true,false,order);
+ return (e as any).predictTurn?.(u,angle,power,order)??arrowPrediction(e,u,SKILLS.A09,angle,power,true,false,order);
 }
 export function redesignPrediction(e:Engine,u:Unit,s:Skill,angle:number,power:number,representative=false,ignoreUnits=false):SkillPrediction|null{
  if(!s.redesigned)return null;

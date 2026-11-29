@@ -17,12 +17,17 @@ export function terrainSpace(map) {
   }));
   const walls=[{x:-cell,y:-cell,w:cell,h:height+2*cell},{x:width,y:-cell,w:cell,h:height+2*cell},{x:0,y:-cell,w:width,h:cell},{x:0,y:height,w:width,h:cell}];
   const mapEdge=solid('map-edge'),bank=solid('bank');
+  function boundary(a,z,r){
+    if(Math.min(a.x,z.x)>r&&Math.max(a.x,z.x)<width-r&&Math.min(a.y,z.y)>r&&Math.max(a.y,z.y)<height-r)return null;
+    let best=null;
+    for(const wall of walls){const hit=sweepBox(a,z,wall,r);if(hit&&(!best||hit.t<best.t))best={...hit,terrain:mapEdge};}
+    return best;
+  }
   function nearest(a,z,r,flight=false,skip=[],shot=false){
-    let hit=null;
+    let hit=skip.includes(mapEdge.id)?null:boundary(a,z,r);
     function add(h,t){if(h&&!skip.includes(t.id)&&(!hit||h.t<hit.t))hit={...h,terrain:t};}
     const left=Math.min(a.x,z.x)-r,right=Math.max(a.x,z.x)+r,top=Math.min(a.y,z.y)-r,bottom=Math.max(a.y,z.y)+r;
-    if(left<=0||right>=width||top<=0||bottom>=height)
-      for(const wall of walls)add(sweepBox(a,z,wall,r),mapEdge);
+
     if(!flight)add(shore.first(a,z,r),bank);
     if(shot&&shotMask)add(shotMask.first(a,z,r),solid('projectile-barrier'));
     for(const f of foundations)if(flight?f.obj.blocksProjectile:f.obj.blocksMovement)add(f.body.first(a,z,r),solid(f.obj.id));
@@ -96,6 +101,6 @@ export function terrainSpace(map) {
     }
     return best;
   }
-  return {map,cell,width,height,nearest,legal,free,landing,route,point:id=>({x:map.anchors[id].x*cell,y:map.anchors[id].y*cell}),
+  return {map,cell,width,height,nearest,boundary,legal,free,landing,route,point:id=>({x:map.anchors[id].x*cell,y:map.anchors[id].y*cell}),
     move:(p,dx,dy,r,flight=false)=>slide(p,dx,dy,(a,z)=>nearest(a,z,r,flight))};
 }

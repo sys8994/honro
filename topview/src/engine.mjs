@@ -1,3 +1,4 @@
+import {previewFlight} from './flight.mjs';
 import {center} from './terrain.mjs';
 import {direction,steerHeading,preciseTurnRate} from './space.mjs';
 import {strikeVolume,sweptTorso} from './body.mjs';
@@ -8,12 +9,69 @@ const strideFactor=u=>u.side===0&&!u.summoned?1.5:1;
 const angleTo=(a,z)=>Math.atan2(a.y-z.y,z.x-a.x)*180/Math.PI;
 export function spatialEngine(C,space,projection) {
   return class GroundEngine extends C.Engine {
+    constructor(...args){
+      super(...args);
+      // A pre-fix mid-rush save has no endpoint. Recover its paid launch and
+      // elapsed travel, without recasting, charging resources or applying damage.
+      for(const p of this.b.projectiles){
+        const s=C.SKILLS[p.skill],u=this.unit(p.owner);
+        if(!this.b.honroTopview||p.planar||!p.body||s?.branch!=='rush'||!u||u.dead)continue;
+        const start=space.free({x:p.returnX,y:p.returnY-u.h*.5},u.r);
+        if(!start)continue;
+        const saved={x:p.x,y:p.y},angle=u.angle,power=u.lastPower??.5;
+        Object.assign(p,start,this.velocity(u,s,angle,power));
+        C.setPlanarFlight(this,p,u,s,angle,power);
+        const goal=p.planar.goal,dx=saved.x-start.x,dy=saved.y-start.y;
+        const fraction=Math.min(1,Math.hypot(goal.x-start.x,goal.y-start.y)/(Math.hypot(dx,dy)||1));
+        const legal=space.move(start,dx*fraction,dy*fraction,u.r);
+        Object.assign(p,legal);p.flightAge=Math.min(p.age,p.planar.seconds);
+        u.x=p.x;u.y=p.y+u.h*.5;
+      }
+    }
     grounded(u){return !u.dead&&!u.airborne&&Math.hypot(u.vx||0,u.vy||0)<3&&space.legal(center(u),u.r,flying(u));}
     damageAim(u){return strikeVolume(u,projection);}
     velocity(u,s,angle,power){
-      if(u.side!==0||u.summoned||s.cls!=='archer')return super.velocity(u,s,angle,power);
-      const full=super.velocity(u,s,angle,1),factor=1.32*(.5+.5*Math.min(1,Math.max(0,power)));
-      return {vx:full.vx*factor,vy:full.vy*factor};
+      if(!C.planarCaster(this,u,s))return super.velocity(u,s,angle,power);
+      const full=super.velocity(u,s,angle,1),base=Math.hypot(full.vx,full.vy);
+      const speed=Math.max(s.branch==='rush'?1250:980,base*1.32)*(.5+.5*Math.min(1,Math.max(0,power)));
+      return {vx:Math.cos(angle*Math.PI/180)*speed,vy:-Math.sin(angle*Math.PI/180)*speed};
+    }
+    predict(u,s,angle,power,target,collect=true,ignoreUnits=false){
+      if(!C.planarCaster(this,u,s))return super.predict(u,s,angle,power,target,collect,ignoreUnits);
+      return previewFlight(C,this,u,s,angle,power,target,collect,ignoreUnits);
+    }
+    predictTurn(u,angle,power,order){return previewFlight(C,this,u,C.SKILLS.A09,angle,power,undefined,true,false,order);}
+    summonGround(p,r,air){
+      if(air)return {x:Math.max(r,Math.min(space.width-r,p.x)),y:Math.max(r,Math.min(space.height-r,p.y))};
+      return space.free(p,r,false,[],q=>Math.hypot(q.x-p.x,q.y-p.y)<150);
+    }
+    useGate(){const ok=super.useGate();if(ok)delete this.active.tvPath;return ok;}
+    stakeGround(p,h){
+      const owner=this.unit(p.owner),r=p.skill==='M09'?owner.r:5;
+      const start=h.terrain?{x:h.x+h.n.x*(r+1),y:h.y+h.n.y*(r+1)}:p;
+      return space.legal(start,r)?start:null;
+    }
+    pullGround(u,t){
+      const a=center(u),v=direction(Math.cos(u.angle*Math.PI/180),-Math.sin(u.angle*Math.PI/180)),d=u.r+t.r+12;
+      return space.move(center(t),a.x+v.x*d-t.x,a.y+v.y*d-center(t).y,t.r,flying(t));
+    }
+    gateCandidate(){
+      const u=this.active;if(!u||u.dead||u.retreat||u.side!==0)return;
+      const gates=(this.b.stakes||[]).filter(g=>g.skill==='M09'&&g.side===u.side&&(g.expires??Infinity)>this.b.round);
+      if(gates.length!==2)return;
+      const d=g=>Math.hypot(u.x-g.x,center(u).y-g.y);
+      return gates.filter(g=>d(g)<=C.GATE_ACTIVATION_RADIUS).sort((a,b)=>d(a)-d(b))[0];
+    }
+    gateResolution(u=this.active){
+      const from=this.gateCandidate();
+      if(!from||!u||u!==this.active)return {ok:false,reason:'서로 연결된 축지진목에 다가가세요.'};
+      const to=this.b.stakes.find(g=>g.skill==='M09'&&g.side===u.side&&g.id!==from.id&&(g.expires??Infinity)>this.b.round);
+      if(!this.canAct()||!this.grounded(u))return {ok:false,reason:'땅에 서서 사용하세요.'};
+      if(u.gateTurn===this.b.round+':'+this.b.teamEnds[0])return {ok:false,reason:'이번 턴에는 이미 축지진목을 사용했습니다.'};
+      const q=space.free(to,u.r,false,[],p=>Math.hypot(p.x-to.x,p.y-to.y)<=C.GATE_SEARCH_RADIUS&&!space.nearest(to,p,1));
+      if(!q)return {ok:false,reason:'건너갈 수 있는 발디딤이 없습니다.'};
+      const spot={x:q.x,y:q.y+u.h*.5},reason=this.gateDestinationReason?.(spot,from,to);
+      return reason?{ok:false,reason}:{ok:true,reason:'축지진목 사용',from,to,spot};
     }
     refreshActivation(){
       if(!this.b.honroTopview)return super.refreshActivation();
@@ -38,11 +96,12 @@ export function spatialEngine(C,space,projection) {
     damageSweep(u,a,z,r){return sweptTorso(a,z,this.damageAim(u),r);}
     origin(u,angle,body=false){const c=body?center(u):this.damageAim(u),a=angle*Math.PI/180,reach=body?4:Math.min(u.r+4,32);return {x:c.x+Math.cos(a)*reach,y:c.y-Math.sin(a)*reach};}
     projectileOrigin(u,s,angle){
+      if(s.branch==='rush')return center(u);
       const a=this.damageAim(u),z=this.origin(u,angle),h=s.phase==='terrain'||s.phase==='all'?null:space.nearest(a,z,3,true,[],true);
       return h?{x:h.x+h.n.x*.05,y:h.y+h.n.y*.05}:z;
     }
     collision(a,z,r,owner,hit=[],units=true,skip=[],terrain=true,projectile=false,attack){
-      let h=terrain?space.nearest(a,z,r,projectile,skip,projectile):null;
+      let h=terrain?space.nearest(a,z,r,projectile,skip,projectile):projectile&&attack?.planar?space.boundary(a,z,r):null;
       if(units) for(const u of this.b.units){
         if(u.dead||u.id===owner||hit.includes(u.id)||!this.attackAllows(u,owner,attack))continue;
         const q=this.damageSweep(u,a,z,r);
@@ -50,7 +109,7 @@ export function spatialEngine(C,space,projection) {
       }
       return h;
     }
-    bodyFlightCollision(u,a,z){return space.nearest(a,z,u.r);}
+    bodyFlightCollision(u,a,z){const h=space.nearest(a,z,u.r);return h?{...h,x:h.x+h.n.x*.05,y:h.y+h.n.y*.05}:null;}
     face(u,dx,dy){
       if(Math.hypot(dx,dy)<1e-6)return;
       u.tvHeading=direction(dx,dy);u.angle=Math.atan2(-dy,dx)*180/Math.PI;u.facing=dx>=0?1:-1;

@@ -141,6 +141,7 @@ export function tickWarrior(e:Engine,dt:number){
 }
 export function manualDive(e:Engine){
  const p=e.b.projectiles.find(p=>p.owner===e.b.active&&p.mode==='warriorDive'&&!p.dived);if(e.b.phase!=='flight'||!p)return false;
+ if(p.planar){p.dived=true;p.planar.seconds=p.flightAge||0;e.skillSound('swing',p.owner,p.skill,p.shot);return true;}
  p.dived=true;p.vx*=.18;p.vy=Math.max(650,p.vy);p.gravityScale=3.5;if(!e.skillSound('swing',p.owner,p.skill,p.shot))e.emit('sound',{name:'sword'});return true;
 }
 export function orbitPoint(p:Projectile,blade:NonNullable<Projectile['orbit']>['blades'][number],time=p.age):Vec{
@@ -164,6 +165,9 @@ export function pullToFront(e:Engine,u:Unit,t:Unit){
   delete t.moveTarget;delete t.aiMove;delete t.enemyPush;delete t.platformDrop;delete t.fallApexY;
   e.emit('fx',{name:'inkLine',x:start.x,y:start.y-t.h*.5,x2:t.x,y2:t.y-t.h*.5,color:'#b8cbc9',size:1.2});return true;
  };
+ if((e.b as any).honroTopview){
+  const q=(e as any).pullGround(u,t);return !!q&&place(q.x,q.y+t.h*.5);
+ }
  for(const x of xs){
   if(x<t.r+1||x>e.b.width-t.r-1||(x-u.x)*facing<0)continue;
   const floor=e.contactSurface(x,u.y-60,u.y+62);
@@ -186,7 +190,7 @@ function bladeHit(e:Engine,p:Projectile,t:Unit){
  if(p.mode==='bladePull'){
   e.hurt(t,p.damage,p.owner,true,p,p);
   pullToFront(e,u,t);
-  if(foe(u,t)&&e.attackAllows(t,u.id,{autonomous:true})&&meleeContains(e,u,t,SKILLS.S00.radius,u.facing===1?0:Math.PI)){strike(e,u,t,52*u.attack*.85,SKILLS.S00,p.shot,true,p);stroke(e,u,SKILLS.S00.radius);}
+  if(foe(u,t)&&e.attackAllows(t,u.id,{autonomous:true})&&meleeContains(e,u,t,SKILLS.S00.radius,p.planar?-rad(u.angle):u.facing===1?0:Math.PI)){strike(e,u,t,52*u.attack*.85,SKILLS.S00,p.shot,true,p);stroke(e,u,SKILLS.S00.radius);}
  }else e.hurt(t,p.damage,p.owner,true,p,p);
 }
 function land(e:Engine,p:Projectile,h?:Collision){
@@ -196,11 +200,12 @@ function land(e:Engine,p:Projectile,h?:Collision){
  u.x=p.x;u.y=p.y+u.h*.5;u.landing=.24;
  const s=SKILLS[p.skill];
  if(p.mode==='warriorDive'){
-  const factor=p.dived?1.35+Math.min(.30,Math.max(0,p.y-(p.apexY||p.y))/1800):.75,radius=p.dived?p.blast:80;
+  const drop=p.planar?Math.hypot(p.x-(p.launchX??p.x),p.y-(p.launchY??p.y)):Math.max(0,p.y-(p.apexY||p.y));
+  const factor=p.dived?1.35+Math.min(.30,drop/1800):.75,radius=p.dived?p.blast:80;
   for(const t of e.b.units.filter(t=>foe(u,t))){const d=Math.hypot(t.x-p.x,t.y-t.h*.45-p.y);if(d<radius+t.r)e.hurt(t,p.damage*factor*(1-.65*clamp(d/radius,0,1)),p.owner,true,p,p);}
   stroke(e,u,radius,u.facing,'#d2d7cb',3);if(!e.skillSound('landing',p.owner,p.skill,p.shot))e.emit('sound',{name:'hit'});
- }else if(p.mode==='warriorLeap'){
-  const t=h?.unit&&foe(u,h.unit)?h.unit:e.b.units.filter(t=>foe(u,t)&&Math.hypot(t.x-p.x,t.y-t.h*.5-p.y)<p.blast+t.r).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
+ }else if(p.mode==='warriorLeap'||p.planar&&p.mode==='warriorFollow'){
+  const t=h?.unit&&foe(u,h.unit)?h.unit:e.b.units.filter(t=>foe(u,t)&&Math.hypot(t.x-p.x,t.y-t.h*.5-p.y)<p.blast+t.r).sort((a,b)=>p.planar?e.damageDistance(a,p)-e.damageDistance(b,p):Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
   if(t)e.hurt(t,p.damage,p.owner,true,p,p);stroke(e,u,95);
   if(t&&gearHas(p,'hw_jump_cost')){const dx=-Math.sign(p.vx||u.facing)*180;if(!gearMove(e,u,dx))gearState(u).landingRetreat=dx;}
  }
@@ -209,21 +214,34 @@ function land(e:Engine,p:Projectile,h?:Collision){
 }
 /** First contact releases one short, transverse, cover-aware pressure cut. */
 function burstBlade(e:Engine,p:Projectile,point:Vec){
+ p.x=point.x;p.y=point.y;
  const rank=p.skillRank||1,half=110+(rank-1)*60/7,speed=Math.max(1,Math.hypot(p.vx,p.vy)),normal={x:-p.vy/speed,y:p.vx/speed};
  const a={x:point.x-normal.x*half,y:point.y-normal.y*half},b={x:point.x+normal.x*half,y:point.y+normal.y*half},attack={...p,autonomous:true};
  for(const t of e.b.units){if(!e.guidanceTarget(e.unit(p.owner),t)||!e.attackAllows(t,p.owner,attack))continue;
-  const hit=segRect(a,b,t.x-t.r,t.y-t.h,t.r*2,t.h,24);if(!hit)continue;
+  const hit=e.damageSweep(t,a,b,24);if(!hit)continue;
   const contact={x:a.x+(b.x-a.x)*hit.t,y:a.y+(b.y-a.y)*hit.t};
   if(e.projectileCollision(point,contact,1,p.owner,[],false))continue;
   e.hurt(t,p.damage,p.owner,true,attack,point);
  }
  e.emit('fx',{name:'inkLine',x:a.x,y:a.y,x2:b.x,y2:b.y,color:'#dae1d3',size:7});e.fx('inkImpact',point.x,point.y,'#d8e2d9',half);e.emit('sound',{name:'sword'});e.remove(p);
 }
+export function finishPlanarWarrior(e:Engine,p:Projectile){
+ if(!SKILLS[p.skill].martial)return false;
+ if(p.body)land(e,p);
+ else if(p.mode==='bladeBurst')burstBlade(e,p,p);
+ else e.remove(p);
+ return true;
+}
 export function stepWarrior(e:Engine,p:Projectile,dt:number){
  if(!SKILLS[p.skill]?.martial)return false;
  const u=e.unit(p.owner);if(!u||u.dead){if(u)u.airborne=false;e.remove(p);return true;}
  const a={x:p.x,y:p.y},motion=e.advanceProjectile(p,dt);
- if(p.skill==='S09'&&p.equipment?.groundLeft!==undefined){
+ if(p.planar&&p.skill==='S09'&&p.equipment?.groundLeft!==undefined){
+  const d=Math.hypot(motion.x-a.x,motion.y-a.y),travel=Math.min(p.equipment.groundLeft,d);
+  if(travel<=0){e.remove(p);return true;}
+  motion.x=a.x+(motion.x-a.x)*travel/(d||1);motion.y=a.y+(motion.y-a.y)*travel/(d||1);
+  p.equipment.groundLeft-=travel;
+ }else if(p.skill==='S09'&&p.equipment?.groundLeft!==undefined){
   const dx=Math.sign(p.vx||u.facing)*Math.min(Math.abs(motion.x-a.x),p.equipment.groundLeft),floor=e.surface(a.x+dx,a.y+p.radius-12,a.y+p.radius+12);
   if(!floor||Math.abs(floor.y-(a.y+p.radius))>10){e.remove(p);return true;}
   motion.x=a.x+dx;motion.y=floor.y-p.radius-1;motion.vy=0;p.equipment.groundLeft=Math.max(0,p.equipment.groundLeft-Math.abs(dx));
@@ -237,10 +255,10 @@ export function stepWarrior(e:Engine,p:Projectile,dt:number){
   // Orbit centre follows the aimed projectile; independently moving blades are automatic.
   const orbitAttack={...p,autonomous:true};
   for(const blade of p.orbit.blades){const before=orbitPoint({...p,...a},blade,Math.max(0,p.age-dt)),after=orbitPoint({...p,x:end.x,y:end.y},blade),block=e.projectileCollision(before,after,5,p.owner,[],false),stop=block||after;
-   for(const t of e.b.units.filter(t=>!t.dead&&e.attackAllows(t,p.owner,orbitAttack)&&t.id!==p.owner)){if((blade.hits[t.id]||0)>=2||p.age-(blade.lastHits[t.id]??-10)<.28)continue;if(segRect(before,stop,t.x-t.r,t.y-t.h,t.r*2,t.h,8)){blade.hits[t.id]=(blade.hits[t.id]||0)+1;blade.lastHits[t.id]=p.age;e.hurt(t,p.damage,p.owner,true,orbitAttack,stop);}}
+   for(const t of e.b.units.filter(t=>!t.dead&&e.attackAllows(t,p.owner,orbitAttack)&&t.id!==p.owner)){if((blade.hits[t.id]||0)>=2||p.age-(blade.lastHits[t.id]??-10)<.28)continue;if(e.damageSweep(t,before,stop,8)){blade.hits[t.id]=(blade.hits[t.id]||0)+1;blade.lastHits[t.id]=p.age;e.hurt(t,p.damage,p.owner,true,orbitAttack,stop);}}
   }
  }else {
-  const targets=e.b.units.filter(t=>!t.dead&&e.attackAllows(t,p.owner,p)&&t.id!==u.id&&!p.hit.includes(t.id)&&(!rush||foe(u,t))).map(t=>({t,h:segRect(a,end,t.x-t.r,t.y-t.h,t.r*2,t.h,rush?35:p.radius)})).filter(v=>v.h).sort((a,b)=>a.h!.t-b.h!.t);
+  const targets=(p.planar?.stop===2?[]:e.b.units).filter(t=>!t.dead&&e.attackAllows(t,p.owner,p)&&t.id!==u.id&&!p.hit.includes(t.id)&&(!rush||foe(u,t))).map(t=>({t,h:p.planar?e.damageSweep(t,a,end,rush?u.r:p.radius):segRect(a,end,t.x-t.r,t.y-t.h,t.r*2,t.h,rush?35:p.radius)})).filter(v=>v.h).sort((a,b)=>a.h!.t-b.h!.t);
   for(const {t,h} of targets){
    if(!rush&&gearBody(p)&&t.side===u.side&&!t.summoned&&!t.enthrall){
     if(gearPass(e,t,p))continue;
@@ -248,7 +266,7 @@ export function stepWarrior(e:Engine,p:Projectile,dt:number){
    }p.hit.push(t.id);
    if(rush){if(p.mode==='warriorDive')continue;if(p.mode==='warriorLeap'){p.x=a.x+(end.x-a.x)*h!.t;p.y=a.y+(end.y-a.y)*h!.t;land(e,p,{...h!,x:p.x,y:p.y,unit:t});return true;}
     e.hurt(t,p.damage,p.owner,true,p,end);stroke(e,{...u,x:end.x,y:end.y+u.h*.5},70);
-    if(p.mode==='warriorDrive'&&!t.fixed&&!t.airborne&&!t.jumping&&e.surface(t.x,t.y-5,t.y+5))e.impulse(t,Math.sign(p.vx||u.facing)*300,0,p);
+    if(p.mode==='warriorDrive'&&!t.fixed&&!t.airborne&&!t.jumping&&(p.planar?e.grounded(t):e.surface(t.x,t.y-5,t.y+5)))e.impulse(t,p.planar?300*p.vx/(Math.hypot(p.vx,p.vy)||1):Math.sign(p.vx||u.facing)*300,p.planar?300*p.vy/(Math.hypot(p.vx,p.vy)||1):0,p);
    }else {if(p.mode==='bladeBurst'){burstBlade(e,p,{x:a.x+(end.x-a.x)*h!.t,y:a.y+(end.y-a.y)*h!.t});return true;}bladeHit(e,p,t);if(p.mode!=='bladePierce'){e.remove(p);return true;}}
   }
  }
