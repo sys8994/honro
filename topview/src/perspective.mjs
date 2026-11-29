@@ -58,7 +58,9 @@ export function fieldLens(cx,cy,k,w,h,strength,opticalX=w/2){
   // Input pixels map to atlas units as origin + localPixel * unitsPerPixel.
   function css(originX,originY,unitsPerPixel){
     const dx=originX-pivotX,dy=originY-cy,d=1-a*dy,n=unitsPerPixel;
-    return 'matrix3d('+[k*n,0,0,0,-opticalX*a*n,(k-h*.5*a)*n,0,-a*n,0,0,1,0,opticalX*d+k*dx,h*.5*d+k*dy,0,d].join(',')+')';
+    // Homogeneous coordinates allow a common factor. Keep the small depth
+    // coefficient precise when CSS serializes matrices for the compositor.
+    return 'matrix3d('+[k*n,0,0,0,-opticalX*a*n,(k-h*.5*a)*n,0,-a*n,0,0,1,0,opticalX*d+k*dx,h*.5*d+k*dy,0,d].map(v=>v*128).join(',')+')';
   }
   return {cx,cy,k,w,h,strength,opticalX,screen,ground,lifted,planeTransform,unlift,upright,corners,view,css};
 }
