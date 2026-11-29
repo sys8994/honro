@@ -9,7 +9,7 @@ export function fieldLandscape(canvas,map,field){
   box.className='tv-ground';box.setAttribute('aria-hidden','true');plane.className='tv-ground-map';
   box.append(plane);canvas.before(box);plane.style.width=width*d+'px';plane.style.height=height*d+'px';
   const wet=map.river.flat(2).map(p=>p[0]),x0=Math.max(0,Math.floor(Math.min(...wet))-2),x1=Math.min(width,Math.ceil(Math.max(...wet))+2);
-  river.className='tv-current';Object.assign(river.style,{left:x0*d+'px',width:(x1-x0)*d+'px'});plane.append(river);
+  river.className='tv-current';if(map.meta.stage===2||map.meta.stage===5)river.dataset.water=map.meta.stage===5?'basin':'ford';Object.assign(river.style,{left:x0*d+'px',width:(x1-x0)*d+'px'});plane.append(river);
   for(const [name,sizeX,sizeY] of [['current',240,172],['ripples',155,102]]){
     const sheet=document.createElement('div');
     sheet.className='tv-water-'+name;sheet.style.backgroundImage='url('+asset(name+'.webp')+')';

@@ -1,0 +1,79 @@
+// The artist registered the cave at (43.7%,55.3%) of a dry rock plate.
+// Water moves over the stone in screen-vertical gravity and both side arms
+// continue to discharge while the binding is exposed.
+const span=480, anchor=[.437,.553];
+const crest=x=>-174+.845*x+2.8*Math.sin(x*.058);
+const impact=x=>96+.91*x+5.5*Math.sin(x*.041+.4);
+const outer=[[-127,-108,1],[-108,-77,.78],[-72,-66,.56],[69,75,.64],[81,111,.86],[112,130,.96]];
+const tiles=new WeakMap();
+function flowTile(source){
+  if(tiles.has(source))return tiles.get(source);
+  const tile=document.createElement('canvas');tile.width=256;tile.height=176;
+  const c=tile.getContext('2d'),w=source.width,h=source.height;
+  for(const flip of [false,true]){
+    c.save();if(flip){c.translate(0,176);c.scale(1,-1);}
+    c.drawImage(source,w*.12,h*.22,w*.72,h*.44,0,0,256,88);c.restore();
+  }
+  tiles.set(source,tile);return tile;
+}
+function halo(){
+  const im=document.createElement('canvas');im.width=96;im.height=48;
+  const g=im.getContext('2d');g.scale(48,24);
+  const p=g.createRadialGradient(1,1,0,1,1,1);
+  p.addColorStop(0,'#d0e0d1cb');p.addColorStop(.35,'#bfd9cda8');p.addColorStop(.7,'#a8c5bf65');p.addColorStop(1,'#a4c4bb00');
+  g.fillStyle=p;g.fillRect(0,0,2,2);return im;
+}
+let mist;
+function sheet(c,tile,time,a,b,strength,order){
+  const w=b-a;if(w<.8)return;
+  const start=crest(a),slope=(crest(b)-start)/w;
+  const h0=impact(a)-start,h1=impact(b)-crest(b);
+  c.save();c.translate(a,start);c.transform(1,slope,0,1,0,0);
+  c.beginPath();c.moveTo(0,-1);c.lineTo(w,-1);c.lineTo(w,h1);c.lineTo(.73*w,(h0*.27+h1*.73)+3);c.lineTo(0,h0);c.closePath();c.clip();
+  // Two advecting scales travel at different speeds. The overlap masks the
+  // texture's wrap and breaks the uniform vertical bars in the painted veil.
+  const sx=(order*29)%159,tw=64,ht=114+order%3*16;
+  const phase=(time*(91+order%4*14)+order*19)%ht;
+  c.globalAlpha=.71*strength;
+  for(let y=phase-ht;y<Math.max(h0,h1)+3;y+=ht)
+    c.drawImage(tile,sx,0,tw,tile.height,0,y,w+.15,ht+.3);
+  c.globalAlpha=.27*strength;
+  const short=72,q=(time*(159+order%3*12)+order*11)%short;
+  for(let y=q-short;y<Math.max(h0,h1)+2;y+=short)
+    c.drawImage(tile,(sx+57)%168,10,53,tile.height-12,w*.19,y,w*.76,short+.4);
+  c.strokeStyle='#e2e8d8';c.globalAlpha=.61*strength;c.lineWidth=.9;c.beginPath();
+  for(let k=0;k<Math.ceil(w/3.1);k++){
+    const f=(k+.35)/(Math.ceil(w/3.1)+.2),x=w*f,h=h0+(h1-h0)*f;
+    const s=(time*(.49+(k%5)*.037)+k*.618+order*.31)%1;
+    const y=h*(.15*s+.85*s*s);
+    c.moveTo(x,y);c.lineTo(x+.27*Math.sin(k),y+3+14*s);
+  }
+  c.stroke();c.restore();
+  // Impact boils originate under each live thread, then expand away from
+  // the face onto the pool surface. Waterfall gravity and ground ellipses differ.
+  mist??=halo();const n=Math.max(1,Math.ceil(w/13));
+  for(let j=0;j<n;j++){
+    const x=a+w*(j+.5)/n,y=impact(x),s=(time*.7+j*.61+order*.24)%1;
+    c.globalAlpha=strength*(.63+.12*Math.sin(time*5+j));c.drawImage(mist,x-17,y-9,34,16);
+    c.globalAlpha=strength*(1-s)*.62;c.drawImage(mist,x-13-12*s,y-14-12*s,26+17*s,17+10*s);
+    c.lineWidth=1.5-s*.7;c.strokeStyle='#d1dfd2';c.beginPath();c.ellipse(x-s*16,y+2+8*s,5+19*s,2.6+7.2*s,-.16,.23,2.8);c.stroke();
+  }
+  c.globalAlpha=1;
+}
+export function drawWaterfall(c,at,images,time,opening,curtain=false){
+  c.save();c.translate(at.x,at.y);
+  if(!curtain){
+    const cliff=images.get('fall_gate'),height=span*cliff.height/cliff.width;
+    c.drawImage(cliff,-span*anchor[0],-height*anchor[1],span,height);
+  }else{
+    const tile=flowTile(images.get('fall_veil'));
+    outer.forEach(([a,b,weight],i)=>sheet(c,tile,time,a,b,weight+.09*opening,i+1));
+    const gap=opening*78;
+    for(let j=0;j<6;j++){
+      const a=-78+j*26,b=a+26;
+      if(a<0)sheet(c,tile,time,a,Math.min(-gap,b+.3),.97,8+j);
+      else sheet(c,tile,time,Math.max(a,gap),b+.3,.97,8+j);
+    }
+  }
+  c.restore();
+}

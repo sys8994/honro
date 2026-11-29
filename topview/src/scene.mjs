@@ -1,10 +1,11 @@
+import {drawWaterfall} from './fall-flow.mjs';
 import {followField} from './field-camera.mjs';
 import {center} from './terrain.mjs';
 import {fieldLandscape} from './landscape.mjs';
 import {sceneryParts,drawScenery} from './canopy.mjs';
 import {cameraView,defaultZoom} from './space.mjs';
 import {actorBody,bowPlane} from './body.mjs';
-import {fieldActors,fieldBreeze,drawWoodArrow,drawWaterfall} from './field-art.mjs';
+import {fieldActors,fieldBreeze,drawWoodArrow} from './field-art.mjs';
 
 export function groundScene(Base, space, images, projection, field) {
   const {map,cell}=space;

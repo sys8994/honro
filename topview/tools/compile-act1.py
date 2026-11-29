@@ -88,6 +88,12 @@ def build(id,f):
     # The crown rises in screen space. A clear foot alone is insufficient if a
     # foreground tree permanently covers the actor, a binding or the debtor's ledger.
     crown_clearance=unary_union([box(x-64,y-12,x+64,y+104) for x,y in sites])
+    if id==2:
+        # Reserve a view of the convoy's first bend. Tree trunks hundreds of
+        # units further south can still cover carriers and their warning flags.
+        towpath=LineString([project(spot(k)) for k in f.convoy])
+        from shapely.affinity import translate
+        crown_clearance=crown_clearance.union(translate(towpath,yoff=61).buffer(83))
     for i in range(nx*ny//2):
         x,y=rng.uniform(.4,nx-.4),rng.uniform(.4,ny-.4);p=Point(x*TW,y*TH)
         if reserve.contains(p) or lanes.contains(p) or unwalkable.contains(p) or any(o.contains(p) for o in occupied):continue
