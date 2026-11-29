@@ -309,7 +309,7 @@
   },
   "possessed": {
     "source": "experiments/act1-monsters/model/possessed.blend",
-    "glbSha256": "2c958991f8b7591862208a1937cec938cf34af70458dd4d477e69dfc00a97b19",
+    "glbSha256": "000283cdd87eb17bb42a61c7623fb2ab1591288adb3c87c984e2b4f55b9ef3ee",
     "strideM": 0.62,
     "clips": {
       "Idle": 1.2666666666666666,
@@ -321,7 +321,7 @@
       "Death": 0.9333333333333333
     },
     "bounds": [
-      33.622,
+      39.099,
       62.439,
       15.909
     ]

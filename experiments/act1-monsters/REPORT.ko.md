@@ -66,6 +66,12 @@ A는 3D 후보, B는 비교에 사용한 기존 2D다. 일부 비교 컷은 가�
 - 두개골을 처음 늘인 후보는 코끝이 들려 멧돼지처럼 보인다는 독립 판정으로 탈락했다. 이어서 코끝을 낮추고 좁혔으며, 공격 중에는 턱이 전방으로 열리도록 했다. 두 번째 독립 검수에서 서·동향 공격 0.50의 입질 방향이 개선됐다. 기본 줌에서 입이 벌어진 틈이 바닥에 묻히고, 동향의 앞다리가 갈고리처럼 합쳐진다. 먼 줌에서도 원화보다 높은 자세와 둥근 흉곽이 남아 미달이다. [현장 1.70×](evidence/hound-bite-turns-1.70.jpg) · [1.19×](evidence/hound-bite-turns-1.19.jpg) · [시간순 공격 비교](evidence/hound-bite-motion.jpg) · [탈락 후보 B](evidence/hound-bite-rejected.jpg) · [무광·검은 실루엣](evidence/hound-bite-geometry.jpg)
 - 두 줌에서 여덟 방향의 대기를 촬영했다. `Walk` 240개 접지 표본은 직전과 일치했다. `Attack` 0.44~0.62에서 왼쪽 앞발 높이는 0.93~1.40mm, 전후 이동은 0.51mm 이내다. 0.50에서 오른쪽 앞발은 145.34mm 들리고 왼쪽 앞발보다 113.48mm 앞선다. 모델 공간의 수치는 실제 연속 접지나 가독성의 판정과 다르다. 1장 통제 전투에서는 `HBM01` 피해 24와 실제 `Attack`을 확인했다. SwiftShader의 한 표본에서는 피해 뒤 290ms에 공격 자세가 처음 합성됐다. [여덟 방향 대기](evidence/hound-bite-360.jpg) · [접지 표본](evidence/hound-bite-contact.json) · [실제 전투 영상](evidence/hound-bite-combat.mp4) · [프레임 로그](evidence/hound-bite-combat.json)
 
+### 들린 사람의 실제 화살과 팔 동작
+
+- 3장 `site-3-patrol-2-0`의 네이티브 배역은 궁수이며 `LA01` 철시와 `LA02` 관통시를 사용한다. 기존 시트는 맨손 외형에 대기·이동·사망을 제공한다. 이 외형을 기준으로 흉곽 앞에 팔을 모았다가 발사 방향으로 뻗는 동작을 만들었다. 독립 검수에서 서향 준비 0.95에서 공격 0.04로 이어지는 자세와, 공격 0.50의 가슴 높이 손이 개선됐다. 남·북의 어두운 옷이 팔을 가리고 원화의 찢긴 옷 층이 약해 전체 기준에는 미달이다. [원본 시트](../../topview/assets/actors/bearing-possessed.webp) · [준비·발사·회복](evidence/possessed-release-panel.jpg) · [기본 줌](evidence/possessed-release-1.70.jpg) · [먼 줌](evidence/possessed-release-1.19.jpg)
+- 공격 0.50의 왼 손목은 어깨보다 384mm 낮은 위치에서 40mm 높은 위치로 이동했다. GLB의 표본에서 준비→공격과 공격→회복 경계의 손목 위치가 일치한다. 관절 수치와 실제 화살의 렌더 타이밍을 각각 확인했다. 3장 통제 전투에서 두 기술의 실제 투사체와 3D `Prepare`, `Attack`, `Recover`를 확인했다. 철시는 빗나갔으며 관통시는 그 표본에서 피해 31을 줬다. 이 영상은 SwiftShader 재생이며 모든 방향의 연속 재생과 실기 타이밍은 미검증이다. [철시](evidence/possessed-release-LA01.mp4) · [관통시](evidence/possessed-release-LA02.mp4) · [전투 프레임 로그](evidence/possessed-release-native.json) · [GLB 관절](evidence/possessed-release-joint.json)
+- 1.19×에서 여덟 방향의 공격을 비교했다. 독립 검수에서 공격 0.50의 손은 서·북서에서 뚜렷하고 동·남동에서도 일부 읽혔다. 북·북동에서는 손이 머리와 어깨에 겹치고, 남·남서에서는 팔이 몸통에 묻힌다. 독립 패키지에서도 철시와 관통시, 준비·공격·회복, 관통 피해 31을 재현했다. [먼 줌 여덟 방향](evidence/possessed-release-far-attacks.jpg)
+
 ## 전투와 성능
 
 1~10장에 실제로 입장해 이동, 발사, 저장 및 재개를 확인했다. 2~10장은 별도 프로필에서 임무 구조를 제어한 회귀 83개를 실행했다. 네이티브 다음 장 전환과 10장 세 장면 엔딩, 타이틀 복귀가 포함된다. 10장에서 엔진의 `spawnSummon`으로 소환 8종의 3D 출력과 외형 키를 확인했다. 1장 전투 기록에는 설오의 A01 발사, 산개의 피해 75, 통제 장면에서 산개 HBM01 발동, 설오의 피해 24가 담겼다. SwiftShader 재현에서는 발사 승인 뒤 789 ms에 설오의 첫 `Release` 포즈, 산개 물기 피해 뒤 184 ms에 산개의 첫 `Attack` 포즈가 기록됐다. 재생 지연과 타격 접점은 배포 전 확인할 항목이다. [1~10장 입력·재개](evidence/chapters.json) · [임무·엔딩](evidence/missions.json) · [전투 영상](evidence/combat.mp4) · [포즈와 전투 로그](evidence/combat.json)
@@ -109,6 +115,8 @@ python experiments/act1-monsters/scripts/verify_patterns.py 'http://127.0.0.1:39
 python experiments/act1-monsters/scripts/verify_merge.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-merge
 python experiments/act1-monsters/scripts/verify_ghost.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-ghost
 python experiments/act1-monsters/scripts/verify_ghost.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-shade --bind --video
+python experiments/act1-monsters/scripts/verify_possessed.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-possessed --video
+python experiments/act1-monsters/scripts/verify_field.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-possessed-far --chapters 3 --kinds possessed --art --open-ground --motions Attack --motion-zoom 1.19 --motion-bearings 0 1 2 3 4 5 6 7
 node topview/characters/measure-hound-contact.mjs
 node topview/characters/measure-hound-contact.mjs topview/assets/characters3d/boar.glb boar
 python experiments/act1-monsters/scripts/mixed_load.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-gpu --gpu default --headed

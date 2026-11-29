@@ -725,6 +725,10 @@ def humanoid(kind):
 
     def animate(p,action,t):
         prep,attack,react=action_curve(action,t)
+        if kind=='possessed' and action=='Attack':
+            prep=1-smooth(t/.29)
+        elif kind=='possessed' and action=='Recover':
+            prep=.15*math.sin(math.pi*t)
         moving=action=='Walk'
         dead=smooth(t) if action=='Death' else 0
         hurt=react if action=='Hurt' else 0
@@ -752,12 +756,14 @@ def humanoid(kind):
             p.inherit(arm,Matrix.Rotation(-throw+reaction*.72-.14*hurt,3,'X')@Matrix.Rotation(sign*(.07+.31*attack),3,'Z'))
             p.inherit(fore,Matrix.Rotation(.27+.68*prep-.29*attack,3,'X'))
             p.inherit(hand,Matrix.Rotation(.18*attack-.10*prep,3,'X'))
-            if kind=='possessed' and attack and s=='L':
+            if kind=='possessed' and (attack or prep) and s=='L':
                 shoulder,elbow,wrist=(p.world[name].translation for name in (arm,fore,hand))
-                goal=ribs @ Vector((.29,-.57,1.25))
-                bent,reached=joint(shoulder,wrist.lerp(goal,attack),(elbow-shoulder).length,(wrist-elbow).length,1)
+                coiled=shoulder+Vector((-.098,-.17,-.043))
+                released=shoulder+Vector((.129,-.534,.047))
+                anchor=wrist.lerp(coiled,prep).lerp(released,attack)
+                bent,reached=joint(shoulder,anchor,(elbow-shoulder).length,(wrist-elbow).length,1,splay=.66)
                 palm=p.world[hand].to_3x3() @ Vector((0,p.rig.data.bones[hand].length,0))
-                palm=palm.lerp(Vector((0,-.094,-.014)),attack)
+                palm=palm.lerp(Vector((-.011,-.083,.038)),prep).lerp(Vector((.02,-.098,.014)),attack)
                 p.segment(arm,shoulder,bent)
                 p.segment(fore,bent,reached)
                 p.segment(hand,reached,reached+palm)

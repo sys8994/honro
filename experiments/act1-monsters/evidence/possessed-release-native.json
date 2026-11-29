@@ -1,0 +1,841 @@
+{
+  "LA01": {
+    "id": "site-3-patrol-2-0",
+    "key": "LA01",
+    "from": 365,
+    "events": [
+      {
+        "key": "LA01",
+        "ok": true,
+        "ms": 2048.2999999970198
+      }
+    ],
+    "frames": [
+      {
+        "ms": 200.60000000149012,
+        "pose": {
+          "name": "Idle",
+          "phase": 0.4500000000000002,
+          "yaw": -0.7853981633974482
+        },
+        "hp": 365,
+        "aimAge": 0,
+        "projectile": false
+      },
+      {
+        "ms": 475,
+        "pose": {
+          "name": "Idle",
+          "phase": 0.4500000000000002,
+          "yaw": -0.7853981633974482
+        },
+        "hp": 365,
+        "aimAge": 0.08333333333333333,
+        "projectile": false
+      },
+      {
+        "ms": 1032.8999999985099,
+        "pose": {
+          "name": "Idle",
+          "phase": 0.24092105263157926,
+          "yaw": -0.7853981633974482
+        },
+        "hp": 365,
+        "aimAge": 0.175,
+        "projectile": false
+      },
+      {
+        "ms": 1222,
+        "pose": {
+          "name": "Prepare",
+          "phase": 1,
+          "yaw": -0.7853981633974482
+        },
+        "hp": 365,
+        "aimAge": 0.26666666666666666,
+        "projectile": false
+      },
+      {
+        "ms": 1643.1999999955297,
+        "pose": {
+          "name": "Prepare",
+          "phase": 1,
+          "yaw": -0.7853981633974482
+        },
+        "hp": 365,
+        "aimAge": 0.3583333333333336,
+        "projectile": false
+      },
+      {
+        "ms": 2056.89999999851,
+        "pose": {
+          "name": "Prepare",
+          "phase": 1,
+          "yaw": -0.7853981633974482
+        },
+        "hp": 365,
+        "aimAge": null,
+        "projectile": true
+      },
+      {
+        "ms": 2256.6999999955297,
+        "pose": {
+          "name": "Attack",
+          "phase": 0.0040909090909092465,
+          "yaw": -0.7853981633974482
+        },
+        "hp": 365,
+        "aimAge": null,
+        "projectile": true
+      },
+      {
+        "ms": 2477.2999999970198,
+        "pose": {
+          "name": "Attack",
+          "phase": 0.52,
+          "yaw": -0.7853981633974482
+        },
+        "hp": 365,
+        "aimAge": null,
+        "projectile": false
+      },
+      {
+        "ms": 2741.10000000149,
+        "pose": {
+          "name": "Recover",
+          "phase": 0.07594117647584674,
+          "yaw": -0.7853981633974482
+        },
+        "hp": 365,
+        "aimAge": null,
+        "projectile": false
+      },
+      {
+        "ms": 3019.60000000149,
+        "pose": {
+          "name": "Recover",
+          "phase": 0.5665294117699652,
+          "yaw": -0.7853981633974482
+        },
+        "hp": 365,
+        "aimAge": null,
+        "projectile": false
+      },
+      {
+        "ms": 3269.10000000149,
+        "pose": {
+          "name": "Recover",
+          "phase": 1,
+          "yaw": -0.7853981633974482
+        },
+        "hp": 365,
+        "aimAge": null,
+        "projectile": false
+      },
+      {
+        "ms": 3533.1999999955297,
+        "pose": {
+          "name": "Recover",
+          "phase": 1,
+          "yaw": -0.7853981633974482
+        },
+        "hp": 365,
+        "aimAge": null,
+        "projectile": false
+      },
+      {
+        "ms": 3745.6999999955297,
+        "pose": {
+          "name": "Recover",
+          "phase": 1,
+          "yaw": -0.7853981633974482
+        },
+        "hp": 365,
+        "aimAge": null,
+        "projectile": false
+      }
+    ]
+  },
+  "LA02": {
+    "id": "site-3-patrol-2-0",
+    "key": "LA02",
+    "from": 365,
+    "events": [
+      {
+        "key": "LA02",
+        "ok": true,
+        "ms": 1260.7999999970198
+      }
+    ],
+    "frames": [
+      {
+        "ms": 54.69999999552965,
+        "pose": {
+          "name": "Idle",
+          "phase": 0.4500000000000002,
+          "yaw": -0.7853981633974482
+        },
+        "hp": 365,
+        "aimAge": 0,
+        "projectile": false
+      },
+      {
+        "ms": 296.29999999701977,
+        "pose": {
+          "name": "Idle",
+          "phase": 0.4500000000000002,
+          "yaw": -0.7853981633974482
+        },
+        "hp": 365,
+        "aimAge": 0.08333333333333333,
+        "projectile": false
+      },
+      {
+        "ms": 393.8999999985099,
+        "pose": {
+          "name": "Idle",
+          "phase": 0.5252894736865636,
+          "yaw": -0.7853981633974482
+        },
+        "hp": 365,
+        "aimAge": 0.175,
+        "projectile": false
+      },
+      {
+        "ms": 492.79999999701977,
+        "pose": {
+          "name": "Prepare",
+          "phase": 0.5639999999975162,
+          "yaw": -0.7853981633974482
+        },
+        "hp": 365,
+        "aimAge": 0.26666666666666666,
+        "projectile": false
+      },
+      {
+        "ms": 892.3999999985099,
+        "pose": {
+          "name": "Prepare",
+          "phase": 0.743333333333333,
+          "yaw": -0.7853981633974482
+        },
+        "hp": 365,
+        "aimAge": 0.3583333333333336,
+        "projectile": false
+      },
+      {
+        "ms": 1279.5,
+        "pose": {
+          "name": "Prepare",
+          "phase": 1,
+          "yaw": -0.7853981633974482
+        },
+        "hp": 365,
+        "aimAge": null,
+        "projectile": true
+      },
+      {
+        "ms": 1527.2999999970198,
+        "pose": {
+          "name": "Attack",
+          "phase": 0.002454545450482374,
+          "yaw": -0.7853981633974482
+        },
+        "hp": 365,
+        "aimAge": null,
+        "projectile": true
+      },
+      {
+        "ms": 1691.5,
+        "pose": {
+          "name": "Attack",
+          "phase": 0.52,
+          "yaw": -0.7853981633974482
+        },
+        "hp": 365,
+        "aimAge": null,
+        "projectile": true
+      },
+      {
+        "ms": 1903.1999999955297,
+        "pose": {
+          "name": "Recover",
+          "phase": 0.05794117647058783,
+          "yaw": -0.7853981633974482
+        },
+        "hp": 334,
+        "aimAge": null,
+        "projectile": false
+      },
+      {
+        "ms": 2137.0999999940395,
+        "pose": {
+          "name": "Recover",
+          "phase": 0.4827058823582015,
+          "yaw": -0.7853981633974482
+        },
+        "hp": 334,
+        "aimAge": null,
+        "projectile": false
+      },
+      {
+        "ms": 2427.5999999940395,
+        "pose": {
+          "name": "Recover",
+          "phase": 0.8875294117673361,
+          "yaw": -0.7853981633974482
+        },
+        "hp": 334,
+        "aimAge": null,
+        "projectile": false
+      },
+      {
+        "ms": 2688,
+        "pose": {
+          "name": "Recover",
+          "phase": 1,
+          "yaw": -0.7853981633974482
+        },
+        "hp": 334,
+        "aimAge": null,
+        "projectile": false
+      },
+      {
+        "ms": 3045.1999999955297,
+        "pose": {
+          "name": "Recover",
+          "phase": 1,
+          "yaw": -0.7853981633974482
+        },
+        "hp": 334,
+        "aimAge": null,
+        "projectile": false
+      }
+    ]
+  },
+  "packaged": {
+    "LA01": {
+      "id": "site-3-patrol-2-0",
+      "key": "LA01",
+      "from": 365,
+      "events": [
+        {
+          "key": "LA01",
+          "ok": true,
+          "ms": 810.2999999970198
+        }
+      ],
+      "frames": [
+        {
+          "ms": 15.700000002980232,
+          "pose": {
+            "name": "Idle",
+            "phase": 0.4500000000000002,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 365,
+          "aimAge": 0,
+          "projectile": false
+        },
+        {
+          "ms": 300,
+          "pose": {
+            "name": "Idle",
+            "phase": 0.4500000000000002,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 365,
+          "aimAge": 0.08333333333333333,
+          "projectile": false
+        },
+        {
+          "ms": 343.6000000014901,
+          "pose": {
+            "name": "Idle",
+            "phase": 0.4500000000000002,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 365,
+          "aimAge": 0.15833333333333333,
+          "projectile": false
+        },
+        {
+          "ms": 382.8999999985099,
+          "pose": {
+            "name": "Idle",
+            "phase": 0.5505000000035292,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 365,
+          "aimAge": 0.20833333333333331,
+          "projectile": false
+        },
+        {
+          "ms": 675.7999999970198,
+          "pose": {
+            "name": "Prepare",
+            "phase": 0.6068333333358175,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 365,
+          "aimAge": 0.3000000000000001,
+          "projectile": false
+        },
+        {
+          "ms": 746.7000000029802,
+          "pose": {
+            "name": "Prepare",
+            "phase": 1,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 365,
+          "aimAge": 0.39166666666666705,
+          "projectile": false
+        },
+        {
+          "ms": 819.7000000029802,
+          "pose": {
+            "name": "Prepare",
+            "phase": 1,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 365,
+          "aimAge": null,
+          "projectile": true
+        },
+        {
+          "ms": 948.1000000014901,
+          "pose": {
+            "name": "Attack",
+            "phase": 0.00872727273540102,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 365,
+          "aimAge": null,
+          "projectile": false
+        },
+        {
+          "ms": 1043.8999999985099,
+          "pose": {
+            "name": "Attack",
+            "phase": 0.34363636363636213,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 365,
+          "aimAge": null,
+          "projectile": false
+        },
+        {
+          "ms": 1135.6000000014901,
+          "pose": {
+            "name": "Attack",
+            "phase": 0.52,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 365,
+          "aimAge": null,
+          "projectile": false
+        },
+        {
+          "ms": 1276,
+          "pose": {
+            "name": "Attack",
+            "phase": 0.8828181818263078,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 365,
+          "aimAge": null,
+          "projectile": false
+        },
+        {
+          "ms": 1498.6000000014901,
+          "pose": {
+            "name": "Recover",
+            "phase": 0.17229411765494854,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 365,
+          "aimAge": null,
+          "projectile": false
+        },
+        {
+          "ms": 1586.2999999970198,
+          "pose": {
+            "name": "Recover",
+            "phase": 0.5605294117725936,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 365,
+          "aimAge": null,
+          "projectile": false
+        },
+        {
+          "ms": 1709.6000000014901,
+          "pose": {
+            "name": "Recover",
+            "phase": 0.7200588235346707,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 365,
+          "aimAge": null,
+          "projectile": false
+        },
+        {
+          "ms": 1912.1000000014901,
+          "pose": {
+            "name": "Recover",
+            "phase": 0.9381764705961236,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 365,
+          "aimAge": null,
+          "projectile": false
+        },
+        {
+          "ms": 1967.1000000014901,
+          "pose": {
+            "name": "Recover",
+            "phase": 1,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 365,
+          "aimAge": null,
+          "projectile": false
+        },
+        {
+          "ms": 2032.2000000029802,
+          "pose": {
+            "name": "Recover",
+            "phase": 1,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 365,
+          "aimAge": null,
+          "projectile": false
+        },
+        {
+          "ms": 2123.89999999851,
+          "pose": {
+            "name": "Recover",
+            "phase": 1,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 365,
+          "aimAge": null,
+          "projectile": false
+        },
+        {
+          "ms": 2237.5,
+          "pose": {
+            "name": "Recover",
+            "phase": 1,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 365,
+          "aimAge": null,
+          "projectile": false
+        },
+        {
+          "ms": 2324.2000000029802,
+          "pose": {
+            "name": "Recover",
+            "phase": 1,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 365,
+          "aimAge": null,
+          "projectile": false
+        },
+        {
+          "ms": 2409.2000000029802,
+          "pose": {
+            "name": "Recover",
+            "phase": 1,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 365,
+          "aimAge": null,
+          "projectile": false
+        },
+        {
+          "ms": 2501.5,
+          "pose": {
+            "name": "Recover",
+            "phase": 1,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 365,
+          "aimAge": null,
+          "projectile": false
+        },
+        {
+          "ms": 2609.39999999851,
+          "pose": {
+            "name": "Recover",
+            "phase": 1,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 365,
+          "aimAge": null,
+          "projectile": false
+        }
+      ]
+    },
+    "LA02": {
+      "id": "site-3-patrol-2-0",
+      "key": "LA02",
+      "from": 365,
+      "events": [
+        {
+          "key": "LA02",
+          "ok": true,
+          "ms": 817.2999999970198
+        }
+      ],
+      "frames": [
+        {
+          "ms": 159,
+          "pose": {
+            "name": "Idle",
+            "phase": 0.4500000000000002,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 365,
+          "aimAge": 0,
+          "projectile": false
+        },
+        {
+          "ms": 311.6000000014901,
+          "pose": {
+            "name": "Idle",
+            "phase": 0.4500000000000002,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 365,
+          "aimAge": 0.08333333333333333,
+          "projectile": false
+        },
+        {
+          "ms": 384.1000000014901,
+          "pose": {
+            "name": "Idle",
+            "phase": 0.6593947368409292,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 365,
+          "aimAge": 0.175,
+          "projectile": false
+        },
+        {
+          "ms": 437.69999999552965,
+          "pose": {
+            "name": "Prepare",
+            "phase": 0.3568333333358161,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 365,
+          "aimAge": 0.26666666666666666,
+          "projectile": false
+        },
+        {
+          "ms": 617.7999999970198,
+          "pose": {
+            "name": "Prepare",
+            "phase": 0.46116666665921624,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 365,
+          "aimAge": 0.3583333333333336,
+          "projectile": false
+        },
+        {
+          "ms": 823,
+          "pose": {
+            "name": "Prepare",
+            "phase": 0.7635000000024839,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 365,
+          "aimAge": null,
+          "projectile": true
+        },
+        {
+          "ms": 904.7999999970198,
+          "pose": {
+            "name": "Attack",
+            "phase": 0.0032727272808561673,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 365,
+          "aimAge": null,
+          "projectile": true
+        },
+        {
+          "ms": 1001.1999999955297,
+          "pose": {
+            "name": "Attack",
+            "phase": 0.2342727272889824,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 365,
+          "aimAge": null,
+          "projectile": true
+        },
+        {
+          "ms": 1108.7999999970198,
+          "pose": {
+            "name": "Attack",
+            "phase": 0.47890909091315614,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 334,
+          "aimAge": null,
+          "projectile": false
+        },
+        {
+          "ms": 1209,
+          "pose": {
+            "name": "Attack",
+            "phase": 0.7786363636363633,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 334,
+          "aimAge": null,
+          "projectile": false
+        },
+        {
+          "ms": 1341.1000000014901,
+          "pose": {
+            "name": "Recover",
+            "phase": 0.04011764706934256,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 334,
+          "aimAge": null,
+          "projectile": false
+        },
+        {
+          "ms": 1449.8999999985099,
+          "pose": {
+            "name": "Recover",
+            "phase": 0.2746470588314188,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 334,
+          "aimAge": null,
+          "projectile": false
+        },
+        {
+          "ms": 1603.2999999970198,
+          "pose": {
+            "name": "Recover",
+            "phase": 0.46682352941702443,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 334,
+          "aimAge": null,
+          "projectile": false
+        },
+        {
+          "ms": 1724,
+          "pose": {
+            "name": "Recover",
+            "phase": 0.7373529411764714,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 334,
+          "aimAge": null,
+          "projectile": false
+        },
+        {
+          "ms": 1826.5,
+          "pose": {
+            "name": "Recover",
+            "phase": 0.9496470588314176,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 334,
+          "aimAge": null,
+          "projectile": false
+        },
+        {
+          "ms": 1957.2999999970198,
+          "pose": {
+            "name": "Recover",
+            "phase": 1,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 334,
+          "aimAge": null,
+          "projectile": false
+        },
+        {
+          "ms": 2090.5,
+          "pose": {
+            "name": "Recover",
+            "phase": 1,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 334,
+          "aimAge": null,
+          "projectile": false
+        },
+        {
+          "ms": 2176.10000000149,
+          "pose": {
+            "name": "Recover",
+            "phase": 1,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 334,
+          "aimAge": null,
+          "projectile": false
+        },
+        {
+          "ms": 2285.7999999970198,
+          "pose": {
+            "name": "Recover",
+            "phase": 1,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 334,
+          "aimAge": null,
+          "projectile": false
+        },
+        {
+          "ms": 2343.5,
+          "pose": {
+            "name": "Recover",
+            "phase": 1,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 334,
+          "aimAge": null,
+          "projectile": false
+        },
+        {
+          "ms": 2433.1999999955297,
+          "pose": {
+            "name": "Recover",
+            "phase": 1,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 334,
+          "aimAge": null,
+          "projectile": false
+        },
+        {
+          "ms": 2542.5,
+          "pose": {
+            "name": "Recover",
+            "phase": 1,
+            "yaw": -0.7853981633974482
+          },
+          "hp": 334,
+          "aimAge": null,
+          "projectile": false
+        }
+      ]
+    }
+  }
+}

@@ -101,6 +101,8 @@ def main():
     args.add_argument('--open-ground',action='store_true')
     args.add_argument('--bearings',nargs='+',type=int,choices=range(8))
     args.add_argument('--motions',nargs='+',choices=['Walk','Prepare','Attack','Recover','Hurt','Death'])
+    args.add_argument('--motion-bearings',nargs='+',type=int,choices=range(8),default=[2])
+    args.add_argument('--motion-zoom',type=float,choices=(1.70,1.19),default=1.70)
     cfg=args.parse_args()
     cfg.out.mkdir(parents=True,exist_ok=True)
     known=set()
@@ -164,8 +166,8 @@ def main():
                             for zoom in (1.70,1.19) for bearing in cfg.bearings)
                     if cfg.motions and u['kind']!='sodan':
                         row.setdefault('motionSamples',[]).extend(
-                            capture(page,cfg.out,u,'A',1.70,2,clip,phase)
-                            for clip in cfg.motions for phase in (.04,.26,.50,.76,.95))
+                            capture(page,cfg.out,u,'A',cfg.motion_zoom,bearing,clip,phase)
+                            for bearing in cfg.motion_bearings for clip in cfg.motions for phase in (.04,.26,.50,.76,.95))
                     if restore:
                         page.evaluate('([id,x,y])=>{const u=HonroApp.engine.unit(id);u.x=x;u.y=y;}',[u['id'],*restore])
                 page.evaluate('window.actorCheck=null')
