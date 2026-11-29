@@ -1,0 +1,110 @@
+{
+  "landed": {
+    "before": 365,
+    "resolved": true,
+    "events": [
+      {
+        "phase": "release",
+        "id": "midboss-stage6",
+        "ms": 8.900000005960464
+      }
+    ],
+    "frames": [
+      {
+        "ms": 90.30000000447035,
+        "planned": "Attack",
+        "shown": "Prepare"
+      },
+      {
+        "ms": 153.10000000149012,
+        "planned": "Attack",
+        "shown": "Attack"
+      },
+      {
+        "ms": 443.1000000014901,
+        "planned": "Attack",
+        "shown": "Attack"
+      },
+      {
+        "ms": 553.5,
+        "planned": "Attack",
+        "shown": "Attack"
+      },
+      {
+        "ms": 842.7000000029802,
+        "planned": "Attack",
+        "shown": "Attack"
+      },
+      {
+        "ms": 945.1000000014901,
+        "planned": "Attack",
+        "shown": "Attack"
+      },
+      {
+        "ms": 1048.4000000059605,
+        "planned": "Attack",
+        "shown": "Attack"
+      }
+    ],
+    "after": 350
+  },
+  "cancelled": {
+    "before": 365,
+    "resolved": true,
+    "events": [
+      {
+        "phase": "recover",
+        "id": "midboss-stage6",
+        "ms": 1.1000000014901161
+      }
+    ],
+    "frames": [
+      {
+        "ms": 97.10000000149012,
+        "planned": "Idle",
+        "shown": "Prepare"
+      },
+      {
+        "ms": 139.5,
+        "planned": "Idle",
+        "shown": "Idle"
+      },
+      {
+        "ms": 295.3999999985099,
+        "planned": "Idle",
+        "shown": "Idle"
+      },
+      {
+        "ms": 404.80000000447035,
+        "planned": "Idle",
+        "shown": "Idle"
+      },
+      {
+        "ms": 492.6000000014901,
+        "planned": "Idle",
+        "shown": "Idle"
+      },
+      {
+        "ms": 627.3999999985099,
+        "planned": "Idle",
+        "shown": "Idle"
+      },
+      {
+        "ms": 802.3999999985099,
+        "planned": "Idle",
+        "shown": "Idle"
+      },
+      {
+        "ms": 838,
+        "planned": "Idle",
+        "shown": "Idle"
+      },
+      {
+        "ms": 968.8000000044703,
+        "planned": "Idle",
+        "shown": "Idle"
+      }
+    ],
+    "after": 365
+  }
+}

@@ -5,6 +5,7 @@ import {actorKind} from './body.mjs';
 const kinds={archer:'seolo',mage:'damheo',knight:'hwigyeom',occultist:'sodan'};
 const speed={seolo:2.71,damheo:2.45,hwigyeom:2.70,sodan:2.68};
 const directions=[7,1.5,5,6.5,2,3.5,4,.5];
+const patternClips={release:'Attack',merge:'Attack',link:'Attack',recover:'Recover'};
 const wrap=value=>((value%1)+1)%1;
 const yaw=bearing=>{
   const theta=bearing*Math.PI/4,x=Math.sin(theta),y=2*Math.cos(theta);
@@ -52,6 +53,7 @@ class CharacterRuntime {
     this.live=new Set();
     this.subjects=[];
     this.launches=new Map();
+    this.patterns=new WeakMap();
   }
 
   set(plan){
@@ -66,6 +68,16 @@ class CharacterRuntime {
   clip(id){
     const state=this.present.get(id),entry=state?.entry;
     return entry?{name:entry.clip?.name??entry.clip,phase:entry.phase,yaw:entry.yaw}:null;
+  }
+
+  pattern(scene,event){
+    const name=patternClips[event.phase];
+    if(!name)return;
+    let signals=this.patterns.get(scene);
+    if(!signals){signals=new Map();this.patterns.set(scene,signals);}
+    const actor=scene.lastEngine?.unit(event.id),foot=actor&&center(actor);
+    const heading=foot&&Number.isFinite(event.x)&&Number.isFinite(event.y)?{x:event.x-foot.x,y:event.y-foot.y}:null;
+    signals.set(event.id,{name,heading,at:performance.now()/1000});
   }
 
   player(u,kind,projection,seconds,charging,active){
@@ -106,12 +118,13 @@ class CharacterRuntime {
     return {id:u.id,kind,clip,phase,yaw:yaw(bearing),active:u.id===active};
   }
 
-  creature(u,kind,projection,seconds,active){
-    const clips=this.manifest[kind].clips, heading=u.tvHeading??{x:-1,y:0};
+  creature(u,kind,projection,seconds,active,motion){
+    const clips=this.manifest[kind].clips,warning=u.honroMonsterWindup||u.enemyEffectCast;
+    const heading=warning?.impact&&warning.origin?
+      {x:warning.impact.x-warning.origin.x,y:warning.impact.y-warning.origin.y}:motion?.heading??u.tvHeading??{x:-1,y:0};
     const h=projection.forward(heading.x,heading.y);
     const bearing=-Math.atan2(h.x,h.y)/(Math.PI/4);
     const pose=poseOf(u,false,active===u.id);
-    const warning=u.honroMonsterWindup||u.enemyEffectCast;
     const launch=this.launches.get(u.id);
     const recentlyFired=launch&&launch.age<(clips.Attack??0);
     const wanted=pose==='dead'||pose==='hurt'?pose:warning?'prepare':recentlyFired?'attack':pose;
@@ -136,7 +149,16 @@ class CharacterRuntime {
     }else if(wanted==='hurt'||wanted==='dead'){
       clip=wanted==='hurt'?'Hurt':'Death';phase=phaseAt(clip,t);
     }
+    if(motion&&!warning&&wanted!=='hurt'&&wanted!=='dead')({name:clip,phase}=motion);
     return {id:u.id,kind,clip,phase,yaw:yaw(bearing),active:active===u.id};
+  }
+
+  patternMotion(signals,id,clips,seconds){
+    const event=signals?.get(id);
+    if(!event)return null;
+    const phase=(seconds-event.at)/clips[event.name];
+    if(phase>=1){signals.delete(id);return null;}
+    return {name:event.name,phase,heading:event.heading};
   }
 
   probes(hero,projection,view,seconds){
@@ -182,6 +204,7 @@ class CharacterRuntime {
       units=natives.concat(this.probes(hero,projection,view,seconds-this.planAt));
     }
     this.present.clear();this.live.clear();this.subjects.length=0;
+    const signals=this.patterns.get(scene);
     this.launches.clear();
     for(const shot of b.projectiles){
       if(!this.launches.has(shot.owner)||shot.age<this.launches.get(shot.owner).age)this.launches.set(shot.owner,shot);
@@ -193,7 +216,7 @@ class CharacterRuntime {
       if(u.dead&&scene.time-(scene.departures.get(u.id)??scene.time)>1.45)continue;
       this.live.add(u.id);
       const subject=u.preview??(playable.has(kind)?this.player(u,kind,projection,seconds-this.origin,charging,b.active):
-        this.creature(u,kind,projection,seconds-this.origin,b.active));
+        this.creature(u,kind,projection,seconds-this.origin,b.active,this.patternMotion(signals,u.id,this.manifest[kind].clips,seconds)));
       const p=center(u),at=projection.forward(p.x,p.y);
       if(!inView(at,view))continue;
       this.present.set(u.id,subject);this.subjects.push(subject);

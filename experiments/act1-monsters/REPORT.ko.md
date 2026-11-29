@@ -29,6 +29,8 @@ A는 3D 후보, B는 비교에 사용한 기존 2D다. 일부 비교 컷은 가�
 
 독립 비교에서 세 대상의 주요 구조는 더 잘 구분됐다. 나루장승의 돌 얼굴과 목 매듭, 수의귀의 교차 결박과 접힌 자락, 빈 상여의 휘장과 멜대 매듭은 기준에 미달했다. 도깨비불에 종이 면의 자체 발광을 더했다. 두 줌에서 등불로 식별됐지만 케이지 하단이 원화보다 길고, 노란 면이 먼 줌에서 표식처럼 읽힌다는 판정을 받았다. 네 대상 모두 후보 상태다. [나루장승·수의귀·교각귀·상여 비교](evidence/continuation-live.jpg) · [등불 전후](evidence/lantern-appearance.jpg)
 
+원래 전투의 몬스터 특수 행동 이벤트를 3D 공격·회복 포즈에 연결했다. 6장 합법 지면에 교각귀의 공격 준비 상태를 둔 통제 검사에서 실제 전투 엔진을 실행했다. 적중 분기는 피해와 `release` 신호 뒤 `Attack` 포즈가 표시됐다. 취소 분기는 이전 판본에서 `Prepare`에서 `Idle`로 바로 갔다. 수정판은 체력 변화 없이 `recover`와 `Recover`를 표시했다. 합체·연결 이벤트의 장별 재생과 동작 자체의 접지는 미검증이다. [이전 표시](evidence/pattern-motion-baseline.json) · [수정판](evidence/pattern-motion.json)
+
 ## 전투와 성능
 
 1~10장에 실제로 입장해 이동, 발사, 저장 및 재개를 확인했다. 2~10장은 별도 프로필에서 임무 구조를 제어한 회귀 83개를 실행했다. 네이티브 다음 장 전환과 10장 세 장면 엔딩, 타이틀 복귀가 포함된다. 10장에서 엔진의 `spawnSummon`으로 소환 8종의 3D 출력과 외형 키를 확인했다. 1장 전투 기록에는 설오의 A01 발사, 산개의 피해 75, 통제 장면에서 산개 HBM01 발동, 설오의 피해 24가 담겼다. SwiftShader 재현에서는 발사 승인 뒤 789 ms에 설오의 첫 `Release` 포즈, 산개 물기 피해 뒤 184 ms에 산개의 첫 `Attack` 포즈가 기록됐다. 재생 지연과 타격 접점은 배포 전 확인할 항목이다. [1~10장 입력·재개](evidence/chapters.json) · [임무·엔딩](evidence/missions.json) · [전투 영상](evidence/combat.mp4) · [포즈와 전투 로그](evidence/combat.json)
@@ -66,5 +68,6 @@ python experiments/act1-monsters/scripts/verify_field.py 'http://127.0.0.1:39107
 python experiments/act1-monsters/scripts/verify_summons.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-summons --open-ground
 python experiments/act1-monsters/scripts/verify_combat.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-combat
 python experiments/act1-monsters/scripts/verify_presence.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-presence
+python experiments/act1-monsters/scripts/verify_patterns.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-patterns
 python experiments/act1-monsters/scripts/mixed_load.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-gpu --gpu default --headed
 ```
