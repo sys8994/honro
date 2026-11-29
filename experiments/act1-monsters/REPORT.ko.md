@@ -1,0 +1,61 @@
+# 혼로 1막 실시간 3D 전환 검수 보고서
+
+**1~10장 실행 후보의 통합을 완료했다. 정식 채택 판정은 미달이다.** 191개 적·공격 목표 ID, 42개 스폰·증원 항목을 확인했다. 기존 적 외형 17종과 소환 8종이 네이티브 탑뷰에서 3D 경로에 연결된다. 새로운 편집 Blender와 스킨 GLB는 24쌍이며 10장 소단에는 기존 승인 GLB를 사용한다. 미술 형태, 일부 동작 타이밍, 하드웨어 부하 검수가 배포에 남아 있다. [종별 등록부](INVENTORY.ko.md) · [작업 브랜치](https://github.com/sys8994/honro/tree/codex/act1-monsters-live-3d)
+
+## 제작 자산과 실제 화면
+
+| 대상 | 편집 원본과 런타임 | 실제 현장 자료 |
+|---|---|---|
+| 산개, 까마귀, 사슴, 떠도는 혼, 멧돼지, 박쥐 | `hound`, `crow`, `stag`, `ghost`, `boar`, `bat` | [기본 줌 A/B](evidence/field-01.jpg) · [산개 동작](evidence/pilot-hound.jpg) · [까마귀 동작](evidence/pilot-crow.jpg) |
+| 나루장승, 들린 사람, 상두꾼, 점복무녀, 수의귀, 주박목 | `ferry_warden`, `possessed`, `mourner`, `medium`, `shade`, `binding` | [기본 줌 A/B](evidence/field-01.jpg) · [무녀·주박목·교각귀 재조형](evidence/structure-r3.jpg) |
+| 교각귀, 도깨비불, 들린 장승, 빈 상여, 소단 | `pier_warden`, `lantern`, `warden`, `empty_bier`, `sodan` | [기본 줌 A/B](evidence/field-02.jpg) · [6장 지상 교각귀](evidence/pier-warden.jpg) |
+| 배회령, 등불귀, 돌격귀, 호혼령, 문지기귀, 먹귀, 반향령, 지박령 | `summon_` + `stalker`, `lantern`, `charger`, `warden`, `host`, `eater`, `echo`, `earthbound` | [원래 외형](evidence/summon-reference.jpg) · [10장 실물 소환 전후](evidence/summons-comparison.jpg) |
+
+편집 원본과 게임용 모델의 파일명은 표의 키를 따른다. 소단은 기존 자가개선 최종 Blender와 GLB의 SHA-256 일치를 확인해 보존했다. 신규 24종의 원본에는 각각의 메시, 관절, 가중치 및 Actions가 담겼다. 신규 GLB의 파일 총량은 약 3.23 MiB다. 각 모델의 `Idle`, `Walk`, `Prepare`, `Attack`, `Recover`, `Hurt`, `Death` 길이와 전체 동작 범위, 해시를 등록했다. 행동별 클립이 존재한다는 점과 게임에서 모든 기술의 준비·실행·복귀가 이미 검수됐다는 점은 별개의 상태다. [Blender 원본](model) · [GLB](../../topview/assets/characters3d) · [클립과 해시](../../topview/assets/characters3d/manifest.json)
+
+A는 3D 후보, B는 비교에 사용한 기존 2D다. 일부 비교 컷은 가림 밖에서 실루엣을 확인하려고 원래 스테이지의 통행 가능 지면에 잠시 옮겨 촬영했다. 원형 표식만 남거나 본체가 배경에 묻힌 컷은 표시 검증에 쓰지 않았다. 최종 가독성의 기준은 실제 1.70×와 1.19× 전장이다. [현장 캡처 기록](evidence/field.json)
+
+## 시각 검수와 다음 교정
+
+- 대표 산개와 까마귀는 두 독립 검수에서 형태·접지·비행의 미달을 확인했다. 산개의 흉곽, 견갑, 두개골을 분리하고 까마귀의 가슴과 부리, 끝깃을 키웠다. 보행과 날개 동작은 게임 카메라에 시간 순서대로 남겼다. 원화 다각도 알파를 겹쳐 만든 입체는 다리와 날개가 사라져 폐기했다. 원화 UV를 투영한 후보도 큰 형태와 시인성을 해결하지 못해 채택에서 제외했다. [대표 검수](PILOT_REVIEW.ko.md)
+- 17종 전수에서 몬스터끼리 비슷해지는 형태와 가림을 독립적으로 확인했다. 점복무녀는 앞으로 굽은 상체와 밝게 갈라지는 겉옷, 결박목은 교차하는 굵은 밧줄과 붉은 천을 다시 만들었다. 교각귀는 두 받침을 벌리고 그 상단을 넓은 각진 돌머리로 묶었다. 어느 조건에서 본체가 표식에 묻히는지 추가 확인이 필요하다. [1차 전수 검수](FIELD_REVIEW_R1.ko.md) · [2차 전수 검수](FIELD_REVIEW_R2.ko.md) · [최종 후보 독립 검수](FIELD_REVIEW_FINAL.ko.md)
+- 소환수에는 등불 틀, 나무 장비, 문판, 목제 가면과 결속, 넓은 소매 및 부적처럼 게임 크기에 남는 형상을 강화했다. 최종 판정에 필요한 전체 소환 동작과 특수 스킬, 모든 방향의 접지·공격·피격 프레임은 일부 미검증이다. [소환수와 전투 검수](SUMMON_REVIEW.ko.md)
+
+## 전투와 성능
+
+1~10장에 실제로 입장해 이동, 발사, 저장 및 재개를 확인했다. 2~10장은 별도 프로필에서 임무 구조를 제어한 회귀 83개를 실행했다. 네이티브 다음 장 전환과 10장 세 장면 엔딩, 타이틀 복귀가 포함된다. 10장에서 엔진의 `spawnSummon`으로 소환 8종의 3D 출력과 외형 키를 확인했다. 1장 전투 기록에는 설오의 A01 발사, 산개의 피해 75, 통제 장면에서 산개 HBM01 발동, 설오의 피해 24가 담겼다. SwiftShader 재현에서는 발사 승인 뒤 789 ms에 설오의 첫 `Release` 포즈, 산개 물기 피해 뒤 184 ms에 산개의 첫 `Attack` 포즈가 기록됐다. 재생 지연과 타격 접점은 배포 전 확인할 항목이다. [1~10장 입력·재개](evidence/chapters.json) · [임무·엔딩](evidence/missions.json) · [전투 영상](evidence/combat.mp4) · [포즈와 전투 로그](evidence/combat.json)
+
+| 8장 실전 런타임 | 렌더 대상 | FPS, 2회 | 프레임 p95 | 활성 포즈 갱신 표본 |
+|---|---:|---:|---:|---:|
+| 기존 배치의 시작 카메라 | 5 | 7.95 / 8.18 | 150.0 / 150.0 ms | 미확인 |
+| 실제 플레이어와 엔진 적 혼합, 통행 지면 부하 | 24 | 8.44 / 9.16 | 236.6 / 217.5 ms | 1.60 Hz / 미확인 |
+| 같은 장에 추가 배치한 부하 | 48 | 3.83 / 5.27 | 569.9 / 400.0 ms | 2.71 Hz / 미확인 |
+
+1180×760 Playwright, DPR 1, 부하 카메라 1.19×, SwiftShader와 CPU 스키닝을 사용한 Cloud 표본이다. 둘째 표본에서는 일부 이동이 끝나 활성 포즈 빈도를 산출하지 못했다. 24/48은 저작된 적 개체를 합법적 지면에 추가한 부하 검사용 장면이다. 물리 GPU가 노출되지 않았으므로 Radeon 780M과 모바일, 24/48 실제 GPU 전투는 미검증이다. [프레임, CPU, 포즈 원시 측정](evidence/performance.json) · [24인 실측 화면](evidence/field-load-24.jpg) · [48인 실측 화면](evidence/field-load-48.jpg)
+
+## 빌드 및 발행 상태
+
+기점은 최신 `master` `84e47a80e440b18d45dec185580647d71a5e1c87`다. Cloud `0f4f76f3b1009d616d6e0b1dd0b67d2222096969`에서 검증 대상 워커와 GPU/CPU 스키닝, 네 주인공 자산과 제작 문서를 가져왔다. 최신 master의 원근 카메라, 지형, 장별 미션, 스킬·턴·피해 로직 위에 연결했다. Radeon 문서, `codex/honro-yeonmok-gpu-20261129`, `82ecdc8ee`는 현재 원격과 작업공간에서 확인하지 못했다. 최초 통합 체크포인트 `7c0b756a7d409b8e3e7c344e7b4f1a8ec3e8c095`가 원격 제작 브랜치에 있다. [통합 차이](https://github.com/sys8994/honro/compare/master...codex/act1-monsters-live-3d)
+
+빌드, 엔진 타입 확인, 관련 지형·이동·CPU 스키닝 검사 53개가 통과했다. 28종 GLB가 들어간 102 MiB 독립 정적 빌드에서 실제 전투 영상과 혼합 부하를 재현했다. 오래된 독립 지붕·수관 검사기는 원래 지정한 지형 오브젝트 좌표를 찾지 못해 완료하지 못했다. 품질 판정과 실기 점검이 남아 master와 Pages 발행을 보류했다. 서비스 URL의 Cloud 네트워크 요청은 HTTP 403이어서 접속 상태는 미검증이다. [운영 URL](https://sys8994.github.io/honro/)
+
+## 재현 명령
+
+아래 명령은 저장소 루트에서 실행한다. Blender 4.3.2, Node와 npm, Python, Playwright Chromium, Pillow, 영상용 FFmpeg를 사용한다. 현재 후보의 2D 표면 색 연구를 재현할 때만 `--paint-reference`를 사용하며, 크게 다시 조형한 최근 후보는 수동 색 면을 적용한다. 확정 해시는 현재 저장소의 manifest를 기준으로 삼는다.
+
+```sh
+python -m pip install -r topview/tools/requirements.txt
+npm run build
+blender -b -t 2 --python-exit-code 1 -P experiments/act1-monsters/scripts/creatures.py -- hound
+python experiments/act1-monsters/scripts/register.py hound
+python topview/tools/package.py /tmp/honro-act1-preview
+python -m http.server 39107 --directory /tmp/honro-act1-preview
+```
+
+```sh
+python topview/tests/campaign_field.py --base 'http://127.0.0.1:39107/?characterPerf=adaptive' --out /tmp/honro-input
+python experiments/act1-monsters/scripts/verify_field.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-actors --art
+python experiments/act1-monsters/scripts/verify_summons.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-summons --open-ground
+python experiments/act1-monsters/scripts/verify_combat.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-combat
+python experiments/act1-monsters/scripts/mixed_load.py 'http://127.0.0.1:39107/?characterPerf=adaptive' /tmp/honro-gpu --gpu default --headed
+```

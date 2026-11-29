@@ -2,25 +2,27 @@
 
 격리된 프로필에서 원본 전장 1~10을 실제로 열고 초기·숨김 로스터, 장 이벤트, 상여 증원 선택지의 ID와 재질 계통을 등록했다. 다음 표는 같은 기존 시각 외형으로 들어오는 변종을 포함한다. 예를 들어 점복무녀는 일부 유닛의 내부 전투 분류가 짐승이지만, 화면은 무녀의 얼굴·복식으로 구별한다. [개체·증원 ID](inventory.json)
 
+표의 등록 상태는 제작 브랜치의 실제 게임을 기준으로 한다. 17 외형과 소환 8종의 초기 표시 경로를 확인했다. 최종 미술 판정과 종별 동작 검수는 [보고서](REPORT.ko.md)에 있다.
+
 | 런타임 외형 | 기존 이름 | 장 | 원래 시트·동작 계획 | 상태 |
 |---|---|---|---|---|
-| hound | 그슨대, 들린 산개 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | turns-hound, 보행·짧은 돌진·물기·피격·쓰러짐 | GLB 등록, 미술 교정 중 |
-| crow | 들린 까마귀 | 1, 2, 3, 4, 5, 6, 7, 8, 9 | turns-crow, 날갯짓·급강하·발사·피격·추락 | GLB 등록, 미술 교정 중 |
-| stag | 들린 숫사슴 | 1, 2, 6, 7 | turns-stag, 보행·뿔 낮추기·들이받기·피격·쓰러짐 | GLB 등록, 미술 교정 중 |
-| ghost | 떠도는 혼 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | turns-ghost, 대기·활주·팔 뻗기/시전·피격·소산 | GLB 등록, 미술 교정 중 |
-| boar | 들린 멧돼지 | 1, 2, 3, 4, 5, 6, 8, 9, 10 | turns-boar, 보행·땅 긁기·직선 돌격·피격·쓰러짐 | GLB 등록, 미술 교정 중 |
-| bat | 들린 산박쥐 | 1, 2, 3, 6, 7, 8, 9 | turns-bat, 날갯짓·급회전·공격·피격·추락 | GLB 등록, 미술 교정 중 |
-| ferry_warden | 침수된 나루장승 | 3 | bearing-ferry_warden, 비틀림·대기·주박 실행·피격·전도 | GLB 등록, 미술 교정 중 |
-| possessed | 들린 사람 | 3, 4, 5, 7, 8, 9, 10 | bearing-possessed, 보행·던지기·피격·쓰러짐 | GLB 등록, 미술 교정 중 |
-| mourner | 들린 상두꾼 | 3, 4, 5, 6, 7, 8, 9, 10 | bearing-mourner, 무게 있는 보행·시전·피격·쓰러짐 | GLB 등록, 미술 교정 중 |
-| medium | 점복무녀 | 5, 10 | bearing-medium, 굽은 보행·시전·피격·쓰러짐 | GLB 등록, 미술 교정 중 |
-| shade | 매듭진 수의귀 | 5, 7 | bearing-shade, 떠내려오는 이동·시전·피격·풀림 | GLB 등록, 미술 교정 중 |
-| binding | 바깥 주박, 상여 결박 1, 상여 결박 2, 주박목 | 5, 8, 10 | 지도 목표물, 고정·피격·파괴 | GLB 등록, 미술 교정 중 |
-| pier_warden | 부러진 교각귀 | 6 | bearing-pier_warden, 두 받침 이동·거치·피격·결속 해제 | GLB 등록, 미술 교정 중 |
-| lantern | 도깨비불, 봉인 앞 도깨비불, 봉인길 도깨비불, 시종 꼭두, 혼을 삼킨 등불 | 6, 7, 8, 9, 10 | lantern, 흔들림·점화·피격·떨어짐 | GLB 등록, 미술 교정 중 |
-| warden | 들린 장승 | 8 | bearing-warden, 뿌리 이동·시전·피격·전도 | GLB 등록, 미술 교정 중 |
-| empty_bier | 빈 상여 | 8 | bearing-empty_bier, 전진·멈춤·주술 실행·피격·침하 | GLB 등록, 미술 교정 중 |
-| sodan | 소단 | 10 | sodan, 기존 리그 사용, 보행·시전·협력 후 아군 | 기존 GLB |
+| [hound](model/hound.blend) | 그슨대, 들린 산개 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | turns-hound, 보행·짧은 돌진·물기·피격·쓰러짐 | GLB 등록, 미술 교정 중 |
+| [crow](model/crow.blend) | 들린 까마귀 | 1, 2, 3, 4, 5, 6, 7, 8, 9 | turns-crow, 날갯짓·급강하·발사·피격·추락 | GLB 등록, 미술 교정 중 |
+| [stag](model/stag.blend) | 들린 숫사슴 | 1, 2, 6, 7 | turns-stag, 보행·뿔 낮추기·들이받기·피격·쓰러짐 | GLB 등록, 미술 교정 중 |
+| [ghost](model/ghost.blend) | 떠도는 혼 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | turns-ghost, 대기·활주·팔 뻗기/시전·피격·소산 | GLB 등록, 미술 교정 중 |
+| [boar](model/boar.blend) | 들린 멧돼지 | 1, 2, 3, 4, 5, 6, 8, 9, 10 | turns-boar, 보행·땅 긁기·직선 돌격·피격·쓰러짐 | GLB 등록, 미술 교정 중 |
+| [bat](model/bat.blend) | 들린 산박쥐 | 1, 2, 3, 6, 7, 8, 9 | turns-bat, 날갯짓·급회전·공격·피격·추락 | GLB 등록, 미술 교정 중 |
+| [ferry_warden](model/ferry_warden.blend) | 침수된 나루장승 | 3 | bearing-ferry_warden, 비틀림·대기·주박 실행·피격·전도 | GLB 등록, 미술 교정 중 |
+| [possessed](model/possessed.blend) | 들린 사람 | 3, 4, 5, 7, 8, 9, 10 | bearing-possessed, 보행·던지기·피격·쓰러짐 | GLB 등록, 미술 교정 중 |
+| [mourner](model/mourner.blend) | 들린 상두꾼 | 3, 4, 5, 6, 7, 8, 9, 10 | bearing-mourner, 무게 있는 보행·시전·피격·쓰러짐 | GLB 등록, 미술 교정 중 |
+| [medium](model/medium.blend) | 점복무녀 | 5, 10 | bearing-medium, 굽은 보행·시전·피격·쓰러짐 | GLB 등록, 미술 교정 중 |
+| [shade](model/shade.blend) | 매듭진 수의귀 | 5, 7 | bearing-shade, 떠내려오는 이동·시전·피격·풀림 | GLB 등록, 미술 교정 중 |
+| [binding](model/binding.blend) | 바깥 주박, 상여 결박 1, 상여 결박 2, 주박목 | 5, 8, 10 | 지도 목표물, 고정·피격·파괴 | GLB 등록, 미술 교정 중 |
+| [pier_warden](model/pier_warden.blend) | 부러진 교각귀 | 6 | bearing-pier_warden, 두 받침 이동·거치·피격·결속 해제 | GLB 등록, 미술 교정 중 |
+| [lantern](model/lantern.blend) | 도깨비불, 봉인 앞 도깨비불, 봉인길 도깨비불, 시종 꼭두, 혼을 삼킨 등불 | 6, 7, 8, 9, 10 | lantern, 흔들림·점화·피격·떨어짐 | GLB 등록, 미술 교정 중 |
+| [warden](model/warden.blend) | 들린 장승 | 8 | bearing-warden, 뿌리 이동·시전·피격·전도 | GLB 등록, 미술 교정 중 |
+| [empty_bier](model/empty_bier.blend) | 빈 상여 | 8 | bearing-empty_bier, 전진·멈춤·주술 실행·피격·침하 | GLB 등록, 미술 교정 중 |
+| [sodan](../../experiments/character-refinement/model/final/sodan.blend) | 소단 | 10 | sodan, 기존 리그 사용, 보행·시전·협력 후 아군 | 기존 GLB |
 
 2D 지도에 가리기·표식으로만 배치되는 정적 구조와 공격 가능한 결박은 엔진 로스터로 구별한다. 우군 상여와 운반대, 지원 주민은 기존 우군 그래픽을 유지한다.
 
@@ -31,11 +33,11 @@
 
 | 종류 | 이름 | 원래 설계와 새 움직임 |
 |---|---|---|
-| summon_stalker | 배회령 | 송진빛 옷과 회청 겹옷, 접근·공격·풀림 |
-| summon_lantern | 등불귀 | 틀 안의 흰 불빛과 늘어진 매듭, 흔들림·탄 발사·소멸 |
-| summon_charger | 돌격귀 | 나무 장비를 휘두르는 청회색 영체, 전진·돌격·복귀 |
-| summon_warden | 호혼령 | 나무 가면과 몸통 결속, 보호 위치 이동·시전 |
-| summon_host | 문지기귀 | 두 목제 문판 사이의 영체, 접근·전개·복귀 |
-| summon_eater | 먹귀 | 벌어진 턱·낮은 몸과 팔, 먹이 붙잡기·방출·넘어짐 |
-| summon_echo | 반향령 | 회백색 어깨와 늘어진 청회 몸, 출현·시전·소산 |
-| summon_earthbound | 지박령 | 부적과 뿌리가 붙은 기둥, 영역 발현·피격·쓰러짐 |
+| [summon_stalker](model/summon_stalker.blend) | 배회령 | 송진빛 옷과 회청 겹옷, 접근·공격·풀림 |
+| [summon_lantern](model/summon_lantern.blend) | 등불귀 | 틀 안의 흰 불빛과 늘어진 매듭, 흔들림·탄 발사·소멸 |
+| [summon_charger](model/summon_charger.blend) | 돌격귀 | 나무 장비를 휘두르는 청회색 영체, 전진·돌격·복귀 |
+| [summon_warden](model/summon_warden.blend) | 호혼령 | 나무 가면과 몸통 결속, 보호 위치 이동·시전 |
+| [summon_host](model/summon_host.blend) | 문지기귀 | 두 목제 문판 사이의 영체, 접근·전개·복귀 |
+| [summon_eater](model/summon_eater.blend) | 먹귀 | 벌어진 턱·낮은 몸과 팔, 먹이 붙잡기·방출·넘어짐 |
+| [summon_echo](model/summon_echo.blend) | 반향령 | 회백색 어깨와 늘어진 청회 몸, 출현·시전·소산 |
+| [summon_earthbound](model/summon_earthbound.blend) | 지박령 | 부적과 뿌리가 붙은 기둥, 영역 발현·피격·쓰러짐 |

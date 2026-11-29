@@ -1,0 +1,2567 @@
+{
+  "1": {
+    "chapter": 1,
+    "stage": "연목 고갯길",
+    "renderer": {
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "vendor": "Google Inc. (Google)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "maxTexture": 8192,
+      "skinning": "cpu"
+    },
+    "actorKinds": [
+      {
+        "id": "foe-0",
+        "name": "들린 산개",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-1",
+        "name": "들린 까마귀",
+        "kind": "crow",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-2",
+        "name": "들린 숫사슴",
+        "kind": "stag",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "stag"
+      },
+      {
+        "id": "foe-3",
+        "name": "들린 산개",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "watch-1-pass-1-1",
+        "name": "들린 산개",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "watch-1-pine-2-1",
+        "name": "떠도는 혼",
+        "kind": "ghost",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "watch-1-fork-3-1",
+        "name": "들린 멧돼지",
+        "kind": "boar",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "boar"
+      },
+      {
+        "id": "watch-1-ridge-4-1",
+        "name": "들린 산개",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-0-cluster",
+        "name": "들린 멧돼지",
+        "kind": "boar",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "boar"
+      },
+      {
+        "id": "foe-1-cluster",
+        "name": "들린 산박쥐",
+        "kind": "bat",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-2-cluster",
+        "name": "들린 숫사슴",
+        "kind": "stag",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-3-cluster",
+        "name": "들린 산개",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      }
+    ],
+    "artFar": [
+      {
+        "file": "hound-A-1.19-2.png",
+        "kind": "hound",
+        "unit": "foe-0",
+        "x": 590,
+        "y": 347.2144902685216,
+        "key": "3d|1|hound|18",
+        "zoom": 1.19,
+        "action": {
+          "name": "Idle",
+          "phase": 0.7399473684222295,
+          "yaw": 0.15660187698201555
+        },
+        "phase": 0.0018157894772139471
+      },
+      {
+        "file": "crow-A-1.19-2.png",
+        "kind": "crow",
+        "unit": "foe-1",
+        "x": 590,
+        "y": 347.2144902685216,
+        "key": "3d|1|crow|49",
+        "zoom": 1.19,
+        "action": {
+          "name": "Idle",
+          "phase": 0.6266842105298451,
+          "yaw": 0.15660187698201555
+        },
+        "phase": 0.8000526315836538
+      },
+      {
+        "file": "stag-A-1.19-2.png",
+        "kind": "stag",
+        "unit": "foe-2",
+        "x": 759.4718177486264,
+        "y": 343.931470421391,
+        "key": "3d|1|stag|29",
+        "zoom": 1.19,
+        "action": {
+          "name": "Idle",
+          "phase": 0.7447105263193183,
+          "yaw": 0.15660187698201555
+        },
+        "phase": 0.8282368421064401
+      },
+      {
+        "file": "ghost-A-1.19-2.png",
+        "kind": "ghost",
+        "unit": "watch-1-pine-2-1",
+        "x": 590,
+        "y": 347.2144902685216,
+        "key": "3d|1|ghost|60",
+        "zoom": 1.19,
+        "action": {
+          "name": "Idle",
+          "phase": 0.39268421053102287,
+          "yaw": 0.15660187698201555
+        },
+        "phase": 0.5252368421087947
+      },
+      {
+        "file": "boar-A-1.19-2.png",
+        "kind": "boar",
+        "unit": "watch-1-fork-3-1",
+        "x": 590,
+        "y": 427.1822015142162,
+        "key": "3d|1|boar|26",
+        "zoom": 1.19,
+        "action": {
+          "name": "Idle",
+          "phase": 0.10747368421405668,
+          "yaw": 0.15660187698201555
+        },
+        "phase": 0.15326315789826594
+      },
+      {
+        "file": "bat-A-1.19-2.png",
+        "kind": "bat",
+        "unit": "foe-1-cluster",
+        "x": 590,
+        "y": 347.2144902685216,
+        "key": "3d|1|bat|71",
+        "zoom": 1.19,
+        "action": {
+          "name": "Idle",
+          "phase": 0.6258421052678678,
+          "yaw": 0.15660187698201555
+        },
+        "phase": 0.8150000000000013
+      }
+    ],
+    "stats": {
+      "path": "adaptive",
+      "artMs": 0.29999999701976776,
+      "artWrites": 1,
+      "device": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "vendor": "Google Inc. (Google)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "maxTexture": 8192,
+        "skinning": "cpu"
+      },
+      "serial": 214,
+      "nodes": 108,
+      "bones": 90,
+      "skins": 6,
+      "meshes": 6,
+      "materials": 5,
+      "skinBytes": 129792,
+      "calls": 6,
+      "triangles": 10072,
+      "count": 6,
+      "retained": 13,
+      "memory": {
+        "geometries": 14,
+        "textures": 0
+      },
+      "surface": [
+        960,
+        160
+      ],
+      "supportsGpuTime": true,
+      "gpuSamples": [
+        9.247728
+      ],
+      "poseMs": 0.29999999701976776,
+      "setupMs": 0,
+      "submitMs": 0.5,
+      "publishMs": 0.10000000149011612,
+      "poses": 6,
+      "passes": 1,
+      "cpuSkinMs": 0.3999999985098839,
+      "rasterized": 6,
+      "error": null,
+      "readyPlan": 0,
+      "renderWallMs": 1.2999999970197678,
+      "latencyMs": 6.5,
+      "queuedMs": 0
+    }
+  },
+  "2": {
+    "chapter": 2,
+    "stage": "강 건너 상여길",
+    "renderer": {
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "vendor": "Google Inc. (Google)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "maxTexture": 8192,
+      "skinning": "cpu"
+    },
+    "actorKinds": [
+      {
+        "id": "foe-0",
+        "name": "들린 산개",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-1",
+        "name": "들린 까마귀",
+        "kind": "crow",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-2",
+        "name": "들린 멧돼지",
+        "kind": "boar",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "boar"
+      },
+      {
+        "id": "foe-3",
+        "name": "들린 산개",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-4",
+        "name": "들린 산박쥐",
+        "kind": "bat",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-5",
+        "name": "들린 산개",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-0-cluster",
+        "name": "들린 멧돼지",
+        "kind": "boar",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "boar"
+      },
+      {
+        "id": "foe-1-cluster",
+        "name": "들린 까마귀",
+        "kind": "crow",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-2-cluster",
+        "name": "들린 멧돼지",
+        "kind": "boar",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "boar"
+      },
+      {
+        "id": "foe-3-cluster",
+        "name": "떠도는 혼",
+        "kind": "ghost",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-4-cluster",
+        "name": "들린 산박쥐",
+        "kind": "bat",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-5-cluster",
+        "name": "들린 숫사슴",
+        "kind": "stag",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "stag"
+      }
+    ],
+    "stats": {
+      "path": "adaptive",
+      "artMs": 0.29999999701976776,
+      "artWrites": 1,
+      "device": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "vendor": "Google Inc. (Google)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "maxTexture": 8192,
+        "skinning": "cpu"
+      },
+      "serial": 4,
+      "nodes": 167,
+      "bones": 144,
+      "skins": 7,
+      "meshes": 8,
+      "materials": 7,
+      "skinBytes": 440184,
+      "calls": 3,
+      "triangles": 24391,
+      "count": 1,
+      "retained": 7,
+      "memory": {
+        "geometries": 8,
+        "textures": 0
+      },
+      "surface": [
+        960,
+        320
+      ],
+      "supportsGpuTime": true,
+      "gpuSamples": [],
+      "poseMs": 0,
+      "setupMs": 0.19999999552965164,
+      "submitMs": 0.5,
+      "publishMs": 0,
+      "poses": 2,
+      "passes": 1,
+      "cpuSkinMs": 0.7000000029802322,
+      "rasterized": 2,
+      "error": null,
+      "readyPlan": 0,
+      "renderWallMs": 1.8999999985098839,
+      "latencyMs": 3.5,
+      "queuedMs": 0.10000000149011612
+    }
+  },
+  "3": {
+    "chapter": 3,
+    "stage": "서낭나루",
+    "renderer": {
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "vendor": "Google Inc. (Google)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "maxTexture": 8192,
+      "skinning": "cpu"
+    },
+    "actorKinds": [
+      {
+        "id": "midboss-stage3",
+        "name": "침수된 나루장승",
+        "kind": "ferry_warden",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "naruWarden"
+      },
+      {
+        "id": "site-3-patrol-0-0",
+        "name": "들린 산개",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "site-3-patrol-0-1",
+        "name": "떠도는 혼",
+        "kind": "ghost",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "site-3-patrol-0-2",
+        "name": "들린 멧돼지",
+        "kind": "boar",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "boar"
+      },
+      {
+        "id": "site-3-patrol-1-0",
+        "name": "들린 산개",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "site-3-patrol-1-1",
+        "name": "들린 까마귀",
+        "kind": "crow",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "site-3-patrol-1-2",
+        "name": "들린 산박쥐",
+        "kind": "bat",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "site-3-patrol-2-0",
+        "name": "들린 사람",
+        "kind": "possessed",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "site-3-patrol-3-0",
+        "name": "들린 사람",
+        "kind": "possessed",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "site-3-patrol-3-1",
+        "name": "들린 사람",
+        "kind": "possessed",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "site-3-patrol-3-2",
+        "name": "들린 상두꾼",
+        "kind": "mourner",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "mourner"
+      },
+      {
+        "id": "site-3-patrol-3-3",
+        "name": "들린 멧돼지",
+        "kind": "boar",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "boar"
+      },
+      {
+        "id": "site-3-patrol-3-4",
+        "name": "들린 까마귀",
+        "kind": "crow",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      }
+    ],
+    "artFar": [
+      {
+        "file": "ferry_warden-A-1.19-2.png",
+        "kind": "ferry_warden",
+        "unit": "midboss-stage3",
+        "x": 590,
+        "y": 347.2144902685216,
+        "key": "3d|1|ferry_warden|23",
+        "zoom": 1.19,
+        "action": {
+          "name": "Idle",
+          "phase": 0.6901578947333129,
+          "yaw": -0.7853981633974482
+        },
+        "phase": 0.7008947368397531
+      },
+      {
+        "file": "possessed-A-1.19-2.png",
+        "kind": "possessed",
+        "unit": "site-3-patrol-2-0",
+        "x": 590,
+        "y": 347.2144902685216,
+        "key": "3d|1|possessed|62",
+        "zoom": 1.19,
+        "action": {
+          "name": "Idle",
+          "phase": 0.3464736842069982,
+          "yaw": -0.7853981633974482
+        },
+        "phase": 0.4049736842081746
+      },
+      {
+        "file": "mourner-A-1.19-2.png",
+        "kind": "mourner",
+        "unit": "site-3-patrol-3-2",
+        "x": 590,
+        "y": 347.2144902685216,
+        "key": "3d|1|mourner|58",
+        "zoom": 1.19,
+        "action": {
+          "name": "Idle",
+          "phase": 0.1559210526315784,
+          "yaw": 0.15660187698201555
+        },
+        "phase": 0.35771052631108446
+      }
+    ],
+    "stats": {
+      "path": "adaptive",
+      "artMs": 0,
+      "artWrites": 0,
+      "device": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "vendor": "Google Inc. (Google)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "maxTexture": 8192,
+        "skinning": "cpu"
+      },
+      "serial": 112,
+      "nodes": 120,
+      "bones": 99,
+      "skins": 7,
+      "meshes": 7,
+      "materials": 5,
+      "skinBytes": 146088,
+      "calls": 7,
+      "triangles": 10732,
+      "count": 7,
+      "retained": 12,
+      "memory": {
+        "geometries": 12,
+        "textures": 0
+      },
+      "surface": [
+        960,
+        320
+      ],
+      "supportsGpuTime": true,
+      "gpuSamples": [
+        148.481743,
+        6.583443,
+        5.620731
+      ],
+      "poseMs": 0.20000000298023224,
+      "setupMs": 0,
+      "submitMs": 0.4000000059604645,
+      "publishMs": 0.09999999403953552,
+      "poses": 7,
+      "passes": 1,
+      "cpuSkinMs": 0.19999999552965164,
+      "rasterized": 7,
+      "error": null,
+      "readyPlan": 0,
+      "renderWallMs": 0.8999999985098839,
+      "latencyMs": 21.099999994039536,
+      "queuedMs": 0.09999999403953552
+    }
+  },
+  "4": {
+    "chapter": 4,
+    "stage": "문 밖에 남은 사람들",
+    "renderer": {
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "vendor": "Google Inc. (Google)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "maxTexture": 8192,
+      "skinning": "cpu"
+    },
+    "actorKinds": [
+      {
+        "id": "foe-0",
+        "name": "들린 산개",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-1",
+        "name": "떠도는 혼",
+        "kind": "ghost",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-2",
+        "name": "들린 사람",
+        "kind": "possessed",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-3",
+        "name": "들린 멧돼지",
+        "kind": "boar",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "boar"
+      },
+      {
+        "id": "foe-4",
+        "name": "들린 산개",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-5",
+        "name": "들린 까마귀",
+        "kind": "crow",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-6",
+        "name": "들린 상두꾼",
+        "kind": "mourner",
+        "manifest": true,
+        "retained": true,
+        "visible": true,
+        "special": "mourner"
+      },
+      {
+        "id": "foe-0-cluster",
+        "name": "그슨대",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "geuseundae"
+      },
+      {
+        "id": "foe-1-cluster",
+        "name": "들린 사람",
+        "kind": "possessed",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-2-cluster",
+        "name": "들린 사람",
+        "kind": "possessed",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-3-cluster",
+        "name": "들린 멧돼지",
+        "kind": "boar",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "boar"
+      },
+      {
+        "id": "foe-4-cluster",
+        "name": "들린 산개",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-5-cluster",
+        "name": "들린 까마귀",
+        "kind": "crow",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-6-cluster",
+        "name": "들린 상두꾼",
+        "kind": "mourner",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "mourner"
+      }
+    ],
+    "stats": {
+      "path": "adaptive",
+      "artMs": 0,
+      "artWrites": 0,
+      "device": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "vendor": "Google Inc. (Google)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "maxTexture": 8192,
+        "skinning": "cpu"
+      },
+      "serial": 3,
+      "nodes": 136,
+      "bones": 125,
+      "skins": 3,
+      "meshes": 4,
+      "materials": 4,
+      "skinBytes": 493032,
+      "calls": 4,
+      "triangles": 35722,
+      "count": 4,
+      "retained": 3,
+      "memory": {
+        "geometries": 4,
+        "textures": 0
+      },
+      "surface": [
+        480,
+        160
+      ],
+      "supportsGpuTime": true,
+      "gpuSamples": [],
+      "poseMs": 0.3999999985098839,
+      "setupMs": 0,
+      "submitMs": 2.6999999955296516,
+      "publishMs": 0.20000000298023224,
+      "poses": 2,
+      "passes": 1,
+      "cpuSkinMs": 2,
+      "rasterized": 3,
+      "error": null,
+      "readyPlan": 0,
+      "renderWallMs": 5.399999998509884,
+      "latencyMs": 5.800000004470348,
+      "queuedMs": 0.10000000149011612
+    }
+  },
+  "5": {
+    "chapter": 5,
+    "stage": "폭포 틈의 한 발",
+    "renderer": {
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "vendor": "Google Inc. (Google)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "maxTexture": 8192,
+      "skinning": "cpu"
+    },
+    "actorKinds": [
+      {
+        "id": "s5-entry-hound",
+        "name": "점복무녀",
+        "kind": "medium",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "muyeo"
+      },
+      {
+        "id": "s5-entry-boar",
+        "name": "들린 멧돼지",
+        "kind": "boar",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "boar"
+      },
+      {
+        "id": "s5-entry-ghost",
+        "name": "들린 상두꾼",
+        "kind": "mourner",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "mourner"
+      },
+      {
+        "id": "s5-upper-archer",
+        "name": "들린 사람",
+        "kind": "possessed",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "s5-upper-crow",
+        "name": "들린 까마귀",
+        "kind": "crow",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "s5-pine-archer",
+        "name": "들린 사람",
+        "kind": "possessed",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "s5-cave-hound",
+        "name": "들린 산개",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "s5-cave-ghost",
+        "name": "떠도는 혼",
+        "kind": "ghost",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "s5-cave-shade",
+        "name": "매듭진 수의귀",
+        "kind": "shade",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "HSH02"
+      },
+      {
+        "id": "watch-5-low-entry-1-1",
+        "name": "들린 산개",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "watch-5-low-entry-1-2",
+        "name": "떠도는 혼",
+        "kind": "ghost",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "watch-5-upper-crossfire-2-1",
+        "name": "들린 상두꾼",
+        "kind": "mourner",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "mourner"
+      },
+      {
+        "id": "watch-5-upper-crossfire-2-2",
+        "name": "매듭진 수의귀",
+        "kind": "shade",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "HSH02"
+      },
+      {
+        "id": "watch-5-pine-shot-3-1",
+        "name": "떠도는 혼",
+        "kind": "ghost",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "watch-5-cave-mouth-4-1",
+        "name": "매듭진 수의귀",
+        "kind": "shade",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "HSH02"
+      },
+      {
+        "id": "watch-5-cave-mouth-4-2",
+        "name": "들린 산개",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "watch-5-pine-shot-5-1",
+        "name": "들린 상두꾼",
+        "kind": "mourner",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "mourner"
+      },
+      {
+        "id": "cliff-cleat",
+        "name": "주박목",
+        "kind": "binding",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      }
+    ],
+    "artFar": [
+      {
+        "file": "medium-A-1.19-2.png",
+        "kind": "medium",
+        "unit": "s5-entry-hound",
+        "x": 590,
+        "y": 347.2144902685216,
+        "key": "3d|1|medium|15",
+        "zoom": 1.19,
+        "action": {
+          "name": "Idle",
+          "phase": 0.295210526316966,
+          "yaw": 0.15660187698201555
+        },
+        "phase": 0.7131578947368427
+      },
+      {
+        "file": "shade-A-1.19-2.png",
+        "kind": "shade",
+        "unit": "s5-cave-shade",
+        "x": 590,
+        "y": 347.2144902685216,
+        "key": "3d|1|shade|26",
+        "zoom": 1.19,
+        "action": {
+          "name": "Idle",
+          "phase": 0.4252368421087933,
+          "yaw": 0.15660187698201555
+        },
+        "phase": 0.7156052631590715
+      },
+      {
+        "file": "binding-A-1.19-2.png",
+        "kind": "binding",
+        "unit": "cliff-cleat",
+        "x": 590,
+        "y": 347.2144902685216,
+        "key": "3d|1|binding|32",
+        "zoom": 1.19,
+        "action": {
+          "name": "Idle",
+          "phase": 0.5787894736877419,
+          "yaw": 0.15660187698201555
+        },
+        "phase": 0.689631578949724
+      }
+    ],
+    "stats": {
+      "path": "adaptive",
+      "artMs": 0,
+      "artWrites": 0,
+      "device": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "vendor": "Google Inc. (Google)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "maxTexture": 8192,
+        "skinning": "cpu"
+      },
+      "serial": 125,
+      "nodes": 25,
+      "bones": 19,
+      "skins": 2,
+      "meshes": 2,
+      "materials": 2,
+      "skinBytes": 47136,
+      "calls": 2,
+      "triangles": 3522,
+      "count": 2,
+      "retained": 18,
+      "memory": {
+        "geometries": 19,
+        "textures": 0
+      },
+      "surface": [
+        320,
+        160
+      ],
+      "supportsGpuTime": true,
+      "gpuSamples": [],
+      "poseMs": 0,
+      "setupMs": 0,
+      "submitMs": 0,
+      "publishMs": 0,
+      "poses": 0,
+      "passes": 0,
+      "error": null,
+      "readyPlan": 0,
+      "renderWallMs": 0,
+      "latencyMs": 42.20000000298023,
+      "queuedMs": 0.10000000149011612
+    }
+  },
+  "6": {
+    "chapter": 6,
+    "stage": "끊어진 나무다리",
+    "renderer": {
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "vendor": "Google Inc. (Google)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "maxTexture": 8192,
+      "skinning": "cpu"
+    },
+    "actorKinds": [
+      {
+        "id": "foe-0",
+        "name": "들린 까마귀",
+        "kind": "crow",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-1",
+        "name": "들린 산개",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": true,
+        "special": null
+      },
+      {
+        "id": "foe-2",
+        "name": "들린 멧돼지",
+        "kind": "boar",
+        "manifest": true,
+        "retained": true,
+        "visible": true,
+        "special": "boar"
+      },
+      {
+        "id": "foe-3",
+        "name": "들린 까마귀",
+        "kind": "crow",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-4",
+        "name": "들린 산박쥐",
+        "kind": "bat",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-5",
+        "name": "들린 산개",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": true,
+        "special": null
+      },
+      {
+        "id": "foe-6",
+        "name": "들린 숫사슴",
+        "kind": "stag",
+        "manifest": true,
+        "retained": true,
+        "visible": true,
+        "special": "stag"
+      },
+      {
+        "id": "foe-7",
+        "name": "들린 산박쥐",
+        "kind": "bat",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-8",
+        "name": "들린 까마귀",
+        "kind": "crow",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-9",
+        "name": "들린 멧돼지",
+        "kind": "boar",
+        "manifest": true,
+        "retained": true,
+        "visible": true,
+        "special": "boar"
+      },
+      {
+        "id": "midboss-stage6",
+        "name": "부러진 교각귀",
+        "kind": "pier_warden",
+        "manifest": true,
+        "retained": true,
+        "visible": true,
+        "special": "bridgeWarden"
+      },
+      {
+        "id": "foe-0-cluster",
+        "name": "들린 까마귀",
+        "kind": "crow",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-1-cluster",
+        "name": "들린 상두꾼",
+        "kind": "mourner",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "mourner"
+      },
+      {
+        "id": "foe-2-cluster",
+        "name": "들린 멧돼지",
+        "kind": "boar",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "boar"
+      },
+      {
+        "id": "foe-3-cluster",
+        "name": "들린 산박쥐",
+        "kind": "bat",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-4-cluster",
+        "name": "들린 산박쥐",
+        "kind": "bat",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-5-cluster",
+        "name": "떠도는 혼",
+        "kind": "ghost",
+        "manifest": true,
+        "retained": true,
+        "visible": true,
+        "special": null
+      },
+      {
+        "id": "foe-6-cluster",
+        "name": "들린 숫사슴",
+        "kind": "stag",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-7-cluster",
+        "name": "들린 산박쥐",
+        "kind": "bat",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-8-cluster",
+        "name": "혼을 삼킨 등불",
+        "kind": "lantern",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "lantern"
+      },
+      {
+        "id": "foe-9-cluster",
+        "name": "들린 멧돼지",
+        "kind": "boar",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "boar"
+      }
+    ],
+    "artFar": [
+      {
+        "file": "pier_warden-A-1.19-2.png",
+        "kind": "pier_warden",
+        "unit": "midboss-stage6",
+        "x": 590,
+        "y": 347.2144902685216,
+        "key": "3d|1|pier_warden|17",
+        "zoom": 1.19,
+        "action": {
+          "name": "Idle",
+          "phase": 0.053605263162600725,
+          "yaw": 0.15660187698201555
+        },
+        "phase": 0.3491842105298457
+      },
+      {
+        "file": "lantern-A-1.19-2.png",
+        "kind": "lantern",
+        "unit": "foe-8-cluster",
+        "x": 590,
+        "y": 347.2144902685216,
+        "key": "3d|1|lantern|25",
+        "zoom": 1.19,
+        "action": {
+          "name": "Idle",
+          "phase": 0.5496315789497235,
+          "yaw": 0.15660187698201555
+        },
+        "phase": 0.035789473684213036
+      }
+    ],
+    "stats": {
+      "path": "adaptive",
+      "artMs": 0.5,
+      "artWrites": 2,
+      "device": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "vendor": "Google Inc. (Google)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "maxTexture": 8192,
+        "skinning": "cpu"
+      },
+      "serial": 85,
+      "nodes": 162,
+      "bones": 129,
+      "skins": 11,
+      "meshes": 11,
+      "materials": 7,
+      "skinBytes": 228672,
+      "calls": 2,
+      "triangles": 3464,
+      "count": 11,
+      "retained": 20,
+      "memory": {
+        "geometries": 22,
+        "textures": 0
+      },
+      "surface": [
+        960,
+        320
+      ],
+      "supportsGpuTime": true,
+      "gpuSamples": [],
+      "poseMs": 0,
+      "setupMs": 0.10000000149011612,
+      "submitMs": 0.20000000298023224,
+      "publishMs": 0.10000000149011612,
+      "poses": 2,
+      "passes": 1,
+      "cpuSkinMs": 0.19999999552965164,
+      "rasterized": 2,
+      "error": null,
+      "readyPlan": 0,
+      "renderWallMs": 0.7000000029802322,
+      "latencyMs": 187.30000000447035,
+      "queuedMs": 0
+    }
+  },
+  "7": {
+    "chapter": 7,
+    "stage": "돌당골",
+    "renderer": {
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "vendor": "Google Inc. (Google)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "maxTexture": 8192,
+      "skinning": "cpu"
+    },
+    "actorKinds": [
+      {
+        "id": "site-7-patrol-0-0",
+        "name": "그슨대",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "geuseundae"
+      },
+      {
+        "id": "site-7-patrol-0-1",
+        "name": "들린 산개",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "site-7-patrol-0-2",
+        "name": "들린 사람",
+        "kind": "possessed",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "site-7-patrol-0-3",
+        "name": "들린 산박쥐",
+        "kind": "bat",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "site-7-patrol-0-4",
+        "name": "혼을 삼킨 등불",
+        "kind": "lantern",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "lantern"
+      },
+      {
+        "id": "site-7-patrol-1-0",
+        "name": "떠도는 혼",
+        "kind": "ghost",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "site-7-patrol-1-1",
+        "name": "들린 상두꾼",
+        "kind": "mourner",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "mourner"
+      },
+      {
+        "id": "site-7-patrol-1-2",
+        "name": "들린 숫사슴",
+        "kind": "stag",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "stag"
+      },
+      {
+        "id": "site-7-patrol-1-3",
+        "name": "들린 사람",
+        "kind": "possessed",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "site-7-patrol-1-4",
+        "name": "매듭진 수의귀",
+        "kind": "shade",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "site-7-patrol-1-5",
+        "name": "들린 산박쥐",
+        "kind": "bat",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "site-7-patrol-2-0",
+        "name": "떠도는 혼",
+        "kind": "ghost",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "site-7-patrol-2-1",
+        "name": "들린 사람",
+        "kind": "possessed",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "site-7-patrol-2-2",
+        "name": "매듭진 수의귀",
+        "kind": "shade",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "HSH02"
+      },
+      {
+        "id": "site-7-patrol-2-3",
+        "name": "들린 산박쥐",
+        "kind": "bat",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "site-7-patrol-2-4",
+        "name": "들린 까마귀",
+        "kind": "crow",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "site-7-patrol-3-0",
+        "name": "들린 산개",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "site-7-patrol-3-1",
+        "name": "들린 사람",
+        "kind": "possessed",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "site-7-patrol-3-2",
+        "name": "들린 숫사슴",
+        "kind": "stag",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "stag"
+      },
+      {
+        "id": "site-7-patrol-3-3",
+        "name": "들린 까마귀",
+        "kind": "crow",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      }
+    ],
+    "stats": {
+      "path": "adaptive",
+      "artMs": 0,
+      "artWrites": 0,
+      "device": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "vendor": "Google Inc. (Google)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "maxTexture": 8192,
+        "skinning": "cpu"
+      },
+      "serial": 1,
+      "nodes": 168,
+      "bones": 151,
+      "skins": 5,
+      "meshes": 6,
+      "materials": 6,
+      "skinBytes": 377784,
+      "calls": 6,
+      "triangles": 27781,
+      "count": 5,
+      "retained": 5,
+      "memory": {
+        "geometries": 6,
+        "textures": 0
+      },
+      "surface": [
+        800,
+        160
+      ],
+      "supportsGpuTime": true,
+      "gpuSamples": [],
+      "poseMs": 14.299999997019768,
+      "setupMs": 75.20000000298023,
+      "submitMs": 1254.1000000014901,
+      "publishMs": 0.29999999701976776,
+      "poses": 5,
+      "passes": 1,
+      "cpuSkinMs": 16.5,
+      "rasterized": 5,
+      "error": null,
+      "readyPlan": 0,
+      "renderWallMs": 1361.2000000029802,
+      "latencyMs": 1389.2000000029802,
+      "queuedMs": 0
+    }
+  },
+  "8": {
+    "chapter": 8,
+    "stage": "돌아오는 빈 상여",
+    "renderer": {
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "vendor": "Google Inc. (Google)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "maxTexture": 8192,
+      "skinning": "cpu"
+    },
+    "actorKinds": [
+      {
+        "id": "s8-0",
+        "name": "들린 산개",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "s8-1",
+        "name": "들린 멧돼지",
+        "kind": "boar",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "boar"
+      },
+      {
+        "id": "s8-2",
+        "name": "떠도는 혼",
+        "kind": "ghost",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "s8-3",
+        "name": "들린 까마귀",
+        "kind": "crow",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "s8-4",
+        "name": "들린 상두꾼",
+        "kind": "mourner",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "mourner"
+      },
+      {
+        "id": "s8-5",
+        "name": "들린 멧돼지",
+        "kind": "boar",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "boar"
+      },
+      {
+        "id": "s8-6",
+        "name": "들린 산개",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "s8-7",
+        "name": "들린 장승",
+        "kind": "warden",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "HWD02"
+      },
+      {
+        "id": "s8-8",
+        "name": "떠도는 혼",
+        "kind": "ghost",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "s8-9",
+        "name": "혼을 삼킨 등불",
+        "kind": "lantern",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "lantern"
+      },
+      {
+        "id": "s8-10",
+        "name": "들린 산개",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "s8-11",
+        "name": "들린 멧돼지",
+        "kind": "boar",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "boar"
+      },
+      {
+        "id": "s8-12",
+        "name": "들린 사람",
+        "kind": "possessed",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "s8-13",
+        "name": "들린 산박쥐",
+        "kind": "bat",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "s8-14",
+        "name": "혼을 삼킨 등불",
+        "kind": "lantern",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "lantern"
+      },
+      {
+        "id": "s8-15",
+        "name": "들린 장승",
+        "kind": "warden",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "HWD02"
+      },
+      {
+        "id": "s8-16",
+        "name": "떠도는 혼",
+        "kind": "ghost",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "s8-17",
+        "name": "시종 꼭두",
+        "kind": "lantern",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "bierRepair"
+      },
+      {
+        "id": "s8-18",
+        "name": "들린 장승",
+        "kind": "warden",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "HWD02"
+      },
+      {
+        "id": "s8-19",
+        "name": "떠도는 혼",
+        "kind": "ghost",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "s8-20",
+        "name": "들린 까마귀",
+        "kind": "crow",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "s8-21",
+        "name": "들린 사람",
+        "kind": "possessed",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "s8-22",
+        "name": "들린 장승",
+        "kind": "warden",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "s8-23",
+        "name": "들린 까마귀",
+        "kind": "crow",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "s8-24",
+        "name": "들린 산개",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "s8-25",
+        "name": "들린 멧돼지",
+        "kind": "boar",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "boar"
+      },
+      {
+        "id": "s8-26",
+        "name": "들린 상두꾼",
+        "kind": "mourner",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "mourner"
+      },
+      {
+        "id": "s8-27",
+        "name": "떠도는 혼",
+        "kind": "ghost",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "s8-28",
+        "name": "혼을 삼킨 등불",
+        "kind": "lantern",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "lantern"
+      },
+      {
+        "id": "s8-29",
+        "name": "들린 까마귀",
+        "kind": "crow",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "s8-30",
+        "name": "들린 장승",
+        "kind": "warden",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "HWD02"
+      },
+      {
+        "id": "s8-31",
+        "name": "들린 상두꾼",
+        "kind": "mourner",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "mourner"
+      },
+      {
+        "id": "s8-32",
+        "name": "떠도는 혼",
+        "kind": "ghost",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "s8-33",
+        "name": "들린 산박쥐",
+        "kind": "bat",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "s8-34",
+        "name": "들린 까마귀",
+        "kind": "crow",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "s8-35",
+        "name": "혼을 삼킨 등불",
+        "kind": "lantern",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "lantern"
+      },
+      {
+        "id": "boss",
+        "name": "빈 상여",
+        "kind": "empty_bier",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "bier-knot-0",
+        "name": "상여 결박 1",
+        "kind": "binding",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "bier-knot-1",
+        "name": "상여 결박 2",
+        "kind": "binding",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      }
+    ],
+    "artFar": [
+      {
+        "file": "warden-A-1.19-2.png",
+        "kind": "warden",
+        "unit": "s8-7",
+        "x": 590,
+        "y": 347.2144902685216,
+        "key": "3d|1|warden|8",
+        "zoom": 1.19,
+        "action": {
+          "name": "Idle",
+          "phase": 0.9512368421099682,
+          "yaw": 0.15660187698201555
+        },
+        "phase": 0.38813157895089745
+      },
+      {
+        "file": "empty_bier-A-1.19-2.png",
+        "kind": "empty_bier",
+        "unit": "boss",
+        "x": 690.1827789538706,
+        "y": 347.2144902685216,
+        "key": "3d|1|empty_bier|30",
+        "zoom": 1.19,
+        "action": {
+          "name": "Idle",
+          "phase": 0.47744736842222935,
+          "yaw": -0.7853981633974482
+        },
+        "phase": 0.5133684210538085
+      }
+    ],
+    "stats": {
+      "path": "adaptive",
+      "artMs": 0,
+      "artWrites": 0,
+      "device": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "vendor": "Google Inc. (Google)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "maxTexture": 8192,
+        "skinning": "cpu"
+      },
+      "serial": 85,
+      "nodes": 92,
+      "bones": 68,
+      "skins": 8,
+      "meshes": 8,
+      "materials": 8,
+      "skinBytes": 163872,
+      "calls": 8,
+      "triangles": 12334,
+      "count": 8,
+      "retained": 27,
+      "memory": {
+        "geometries": 27,
+        "textures": 0
+      },
+      "surface": [
+        960,
+        320
+      ],
+      "supportsGpuTime": true,
+      "gpuSamples": [
+        31.876275
+      ],
+      "poseMs": 0.29999999701976776,
+      "setupMs": 0.10000000149011612,
+      "submitMs": 0.7000000029802322,
+      "publishMs": 0.19999999552965164,
+      "poses": 8,
+      "passes": 1,
+      "cpuSkinMs": 0.5,
+      "rasterized": 8,
+      "error": null,
+      "readyPlan": 0,
+      "renderWallMs": 1.7999999970197678,
+      "latencyMs": 28.299999997019768,
+      "queuedMs": 0.09999999403953552
+    }
+  },
+  "9": {
+    "chapter": 9,
+    "stage": "바람 없는 마당",
+    "renderer": {
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "vendor": "Google Inc. (Google)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "maxTexture": 8192,
+      "skinning": "cpu"
+    },
+    "actorKinds": [
+      {
+        "id": "foe-0",
+        "name": "들린 사람",
+        "kind": "possessed",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-1",
+        "name": "들린 산개",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-2",
+        "name": "들린 까마귀",
+        "kind": "crow",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-3",
+        "name": "들린 산개",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-4",
+        "name": "떠도는 혼",
+        "kind": "ghost",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-5",
+        "name": "들린 산박쥐",
+        "kind": "bat",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-6",
+        "name": "들린 까마귀",
+        "kind": "crow",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-7",
+        "name": "들린 멧돼지",
+        "kind": "boar",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "boar"
+      },
+      {
+        "id": "foe-8",
+        "name": "들린 사람",
+        "kind": "possessed",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-9",
+        "name": "도깨비불",
+        "kind": "lantern",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "dokkaebibul"
+      },
+      {
+        "id": "foe-10",
+        "name": "들린 산개",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-11",
+        "name": "도깨비불",
+        "kind": "lantern",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "dokkaebibul"
+      },
+      {
+        "id": "foe-0-cluster",
+        "name": "들린 사람",
+        "kind": "possessed",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-1-cluster",
+        "name": "들린 상두꾼",
+        "kind": "mourner",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "mourner"
+      },
+      {
+        "id": "foe-2-cluster",
+        "name": "혼을 삼킨 등불",
+        "kind": "lantern",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "lantern"
+      },
+      {
+        "id": "foe-3-cluster",
+        "name": "들린 멧돼지",
+        "kind": "boar",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "boar"
+      },
+      {
+        "id": "foe-4-cluster",
+        "name": "들린 산개",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-5-cluster",
+        "name": "들린 산박쥐",
+        "kind": "bat",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-6-cluster",
+        "name": "들린 까마귀",
+        "kind": "crow",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-7-cluster",
+        "name": "들린 멧돼지",
+        "kind": "boar",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "boar"
+      },
+      {
+        "id": "foe-8-cluster",
+        "name": "들린 사람",
+        "kind": "possessed",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-9-cluster",
+        "name": "떠도는 혼",
+        "kind": "ghost",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-10-cluster",
+        "name": "들린 산개",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-11-cluster",
+        "name": "도깨비불",
+        "kind": "lantern",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "dokkaebibul"
+      }
+    ],
+    "stats": {
+      "path": "adaptive",
+      "artMs": 0,
+      "artWrites": 0,
+      "device": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "vendor": "Google Inc. (Google)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "maxTexture": 8192,
+        "skinning": "cpu"
+      },
+      "serial": 1,
+      "nodes": 150,
+      "bones": 120,
+      "skins": 10,
+      "meshes": 10,
+      "materials": 6,
+      "skinBytes": 189072,
+      "calls": 10,
+      "triangles": 14316,
+      "count": 6,
+      "retained": 10,
+      "memory": {
+        "geometries": 10,
+        "textures": 0
+      },
+      "surface": [
+        960,
+        320
+      ],
+      "supportsGpuTime": true,
+      "gpuSamples": [],
+      "poseMs": 36.79999999701977,
+      "setupMs": 38.400000005960464,
+      "submitMs": 878.0999999940395,
+      "publishMs": 0.3999999985098839,
+      "poses": 10,
+      "passes": 1,
+      "cpuSkinMs": 6.399999998509884,
+      "rasterized": 10,
+      "error": null,
+      "readyPlan": 0,
+      "renderWallMs": 961.1000000014901,
+      "latencyMs": 961.8999999985099,
+      "queuedMs": 0.09999999403953552
+    }
+  },
+  "10": {
+    "chapter": 10,
+    "stage": "소단 — 놓지 못한 밤",
+    "renderer": {
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "vendor": "Google Inc. (Google)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "maxTexture": 8192,
+      "skinning": "cpu"
+    },
+    "actorKinds": [
+      {
+        "id": "foe-0",
+        "name": "들린 산개",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-1",
+        "name": "봉인 앞 도깨비불",
+        "kind": "lantern",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "dokkaebibul"
+      },
+      {
+        "id": "foe-2",
+        "name": "들린 산개",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-3",
+        "name": "들린 멧돼지",
+        "kind": "boar",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "boar"
+      },
+      {
+        "id": "foe-4",
+        "name": "봉인길 도깨비불",
+        "kind": "lantern",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "dokkaebibul"
+      },
+      {
+        "id": "foe-5",
+        "name": "들린 멧돼지",
+        "kind": "boar",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "boar"
+      },
+      {
+        "id": "foe-6",
+        "name": "들린 상두꾼",
+        "kind": "mourner",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "mourner"
+      },
+      {
+        "id": "foe-7",
+        "name": "들린 산개",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "boss",
+        "name": "소단",
+        "kind": "sodan",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "sodanOmen"
+      },
+      {
+        "id": "foe-0-cluster",
+        "name": "점복무녀",
+        "kind": "medium",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "muyeo"
+      },
+      {
+        "id": "foe-1-cluster",
+        "name": "떠도는 혼",
+        "kind": "ghost",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-2-cluster",
+        "name": "들린 사람",
+        "kind": "possessed",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-3-cluster",
+        "name": "들린 멧돼지",
+        "kind": "boar",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "boar"
+      },
+      {
+        "id": "foe-4-cluster",
+        "name": "들린 산개",
+        "kind": "hound",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-5-cluster",
+        "name": "떠도는 혼",
+        "kind": "ghost",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-6-cluster",
+        "name": "떠도는 혼",
+        "kind": "ghost",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      },
+      {
+        "id": "foe-7-cluster",
+        "name": "들린 상두꾼",
+        "kind": "mourner",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": "mourner"
+      },
+      {
+        "id": "sodan-binding",
+        "name": "바깥 주박",
+        "kind": "binding",
+        "manifest": true,
+        "retained": true,
+        "visible": false,
+        "special": null
+      }
+    ],
+    "stats": {
+      "path": "adaptive",
+      "artMs": 0,
+      "artWrites": 0,
+      "device": {
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "vendor": "Google Inc. (Google)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "maxTexture": 8192,
+        "skinning": "cpu"
+      },
+      "serial": 27,
+      "nodes": 131,
+      "bones": 111,
+      "skins": 6,
+      "meshes": 7,
+      "materials": 5,
+      "skinBytes": 270552,
+      "calls": 7,
+      "triangles": 20326,
+      "count": 6,
+      "retained": 7,
+      "memory": {
+        "geometries": 8,
+        "textures": 0
+      },
+      "surface": [
+        960,
+        160
+      ],
+      "supportsGpuTime": true,
+      "gpuSamples": [],
+      "poseMs": 0.29999999701976776,
+      "setupMs": 0,
+      "submitMs": 0.7000000029802322,
+      "publishMs": 0.19999999552965164,
+      "poses": 6,
+      "passes": 1,
+      "cpuSkinMs": 5.399999998509884,
+      "rasterized": 6,
+      "error": null,
+      "readyPlan": 0,
+      "renderWallMs": 7.199999995529652,
+      "latencyMs": 35,
+      "queuedMs": 0
+    }
+  }
+}

@@ -2,6 +2,7 @@
 import argparse
 import json
 from pathlib import Path
+import shutil
 
 from PIL import Image, ImageDraw
 from playwright.sync_api import sync_playwright
@@ -15,10 +16,11 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('base')
     parser.add_argument('out',type=Path)
+    parser.add_argument('--open-ground',action='store_true')
     args=parser.parse_args()
     args.out.mkdir(parents=True,exist_ok=True)
     with sync_playwright() as p:
-        chromium=p.chromium.launch(executable_path='/usr/bin/chromium',args=[
+        chromium=p.chromium.launch(executable_path=shutil.which('chromium'),args=[
             '--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
         page=chromium.new_page(viewport={'width':1180,'height':760},reduced_motion='reduce')
         errors=[]
@@ -41,9 +43,20 @@ def main():
              return {kind,id:u.id,side:u.side,name:u.name,role:u.role,r:u.r,h:u.h};
           });
         }""",list(KINDS))
+        open_spot=page.evaluate("""()=>{
+          const space=HonroTopview.space,p=space.point('ritual');
+          const open=space.free(p,58,false,HonroApp.engine.b.units,null,20);
+          return open??p;
+        }""") if args.open_ground else None
         contact=Image.new('RGB',(940,355),'#363c37')
         draw=ImageDraw.Draw(contact)
         for i,item in enumerate(items):
+            position=page.evaluate("""([id,p])=>{
+              if(!p)return null;
+              const u=HonroApp.engine.unit(id),before=[u.x,u.y];
+              u.x=p.x;u.y=p.y+u.h/2;
+              return before;
+            }""",[item['id'],open_spot])
             page.evaluate(FOCUS,dict(id=item['id'],zoom=1.7,bearing=1))
             page.wait_for_function("""id=>HonroApp.scene.visibleActors.some(v=>v.u.id===id&&v.art.key.startsWith('3d|'))""",arg=item['id'])
             item['render']=page.evaluate(DETAIL,item['id'])
@@ -55,9 +68,11 @@ def main():
             left,top=(i%4)*235+8,(i//4)*177+7
             draw.text((left,top),item['kind'],fill='white')
             contact.paste(picture.crop((x,y,x+208,y+147)),(left,top+15))
+            if position is not None:
+                page.evaluate('([id,x,y])=>{const u=HonroApp.engine.unit(id);u.x=x;u.y=y;}',[item['id'],*position])
         assert not errors,errors
         context=page.evaluate('HonroTopview.characterBench.stats()')
-        (args.out/'summons.json').write_text(json.dumps({'chapter':10,'summons':items,'device':context['device']},ensure_ascii=False,indent=2))
+        (args.out/'summons.json').write_text(json.dumps({'chapter':10,'openSpot':open_spot,'summons':items,'device':context['device']},ensure_ascii=False,indent=2))
         contact.save(args.out/'summons.jpg',quality=95,subsampling=0)
         print('8 native summons with 3D output')
         chromium.close()

@@ -2,6 +2,7 @@
 import argparse
 import json
 from pathlib import Path
+import shutil
 from sys import path
 from time import monotonic
 
@@ -73,7 +74,7 @@ def capture(page, output, unit, label, zoom, bearing, clip=None, phase=None):
 def contact(output, records):
     for start in range(0,len(records),12):
         examples=records[start:start+12]
-        w,h=160,130
+        w,h=178,175
         cols=4
         canvas=Image.new('RGB',(cols*(2*w+18)+8,((len(examples)+cols-1)//cols)*(h+28)+10),'#3b4037')
         draw=ImageDraw.Draw(canvas)
@@ -82,7 +83,7 @@ def contact(output, records):
             draw.text((x,y),name,fill='white')
             for j,row in enumerate(both):
                 image=Image.open(output/row['file'])
-                a=round(row['x']-w/2);b=round(row['y']-101)
+                a=round(row['x']-w/2);b=round(row['y']-138)
                 canvas.paste(image.crop((a,b,a+w,b+h)),(x+j*(w+2),y+18))
         canvas.save(output/f'field-compare-{start//12+1:02}.jpg',quality=94,subsampling=0)
 
@@ -92,14 +93,16 @@ def main():
     args.add_argument('base')
     args.add_argument('out',type=Path)
     args.add_argument('--chapters',nargs='+',type=int,default=list(range(1,11)))
+    args.add_argument('--kinds',nargs='+')
     args.add_argument('--art',action='store_true')
+    args.add_argument('--open-ground',action='store_true')
     cfg=args.parse_args()
     cfg.out.mkdir(parents=True,exist_ok=True)
     known=set()
     report={}
     plates=[]
     with sync_playwright() as p:
-        chromium=p.chromium.launch(executable_path='/usr/bin/chromium',args=[
+        chromium=p.chromium.launch(executable_path=shutil.which('chromium'),args=[
             '--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
         for stage in cfg.chapters:
             context=chromium.new_context(viewport={'width':1180,'height':760},reduced_motion='reduce')
@@ -126,13 +129,32 @@ def main():
                     };
                 }""")
                 for u in row['actorKinds']:
-                    if not u['retained'] or u['kind'] in known:
+                    if not u['retained'] or u['kind'] in known or (cfg.kinds and u['kind'] not in cfg.kinds):
                         continue
                     known.add(u['kind'])
+                    restore=None
+                    if cfg.open_ground:
+                        restore=page.evaluate("""id=>{
+                          const e=HonroApp.engine, u=e.unit(id),space=HonroTopview.space,pr=HonroTopview.projection;
+                          const old=[u.x,u.y],at=pr.forward(u.x,u.y-u.h*.5),map=space.map;let best=null;
+                          const props=map.objects.map(o=>{const x=o.x*map.tileWidth,y=o.y*map.tileHeight;
+                              return [x-o.width*.5,y-o.height,x+o.width*.5,y+9];});
+                          for(let gy=-8;gy<=8;gy++)for(let gx=-8;gx<=8;gx++){
+                            const x=at.x+gx*22,y=at.y+gy*22,p=pr.inverse(x,y);
+                            if(!space.legal(p,u.r))continue;
+                            const hidden=props.filter(([a,b,c,d])=>x+36>a&&x-36<c&&y-71<d&&y+12>b).length;
+                            const score=Math.hypot(gx,gy)+hidden*10;
+                            if(!best||score<best.score)best={p,score};
+                          }
+                          if(best){u.x=best.p.x;u.y=best.p.y+u.h*.5;}
+                          return old;
+                        }""",u['id'])
                     evidence=[capture(page,cfg.out,u,label,1.7,1) for label in 'AB']
                     plates.append((u['kind'],evidence))
                     if u['kind'] not in {'sodan'}:
                         row.setdefault('artFar',[]).append(capture(page,cfg.out,u,'A',1.19,2))
+                    if restore:
+                        page.evaluate('([id,x,y])=>{const u=HonroApp.engine.unit(id);u.x=x;u.y=y;}',[u['id'],*restore])
                 page.evaluate('window.actorCheck=null')
             assert not errors,errors
             row['stats']=page.evaluate('HonroTopview.characterBench.stats()')

@@ -97,3 +97,83 @@ def paint(obj,kind,root,scale):
             original=pigment.data[v.index].color
             ratio=.76*min(1,total/1.9)
             pigment.data[v.index].color=(*[max(0,min(1,original[k]*(1-ratio)+(acc[k]/total)*ratio)) for k in range(3)],1)
+
+
+def bleed(pixels,w,h,area):
+    """Pad the visible color within one view so narrow parts keep solid texels."""
+    from collections import deque
+    x,y,cw,ch,_=area
+    padded=array('f',[0])*(cw*ch*4)
+    visited=bytearray(cw*ch)
+    queue=deque()
+    for row in range(ch):
+        for col in range(cw):
+            n=row*cw+col
+            source=((h-1-y-row)*w+x+col)*4
+            if pixels[source+3]>.44:
+                padded[n*4:(n+1)*4]=array('f',(*pixels[source:source+3],1))
+                visited[n]=1
+                queue.append(n)
+    while queue:
+        p=queue.popleft()
+        row,col=divmod(p,cw)
+        for u in [p-1 if col else -1,p+1 if col+1<cw else -1,p-cw if row else -1,p+cw if row+1<ch else -1]:
+            if u<0 or visited[u]:continue
+            visited[u]=1
+            padded[u*4:(u+1)*4]=padded[p*4:(p+1)*4]
+            queue.append(u)
+    return padded
+
+
+def texture(obj,kind,root,scale):
+    """Create UVs from matching sides of the reference, with real skinned volume."""
+    source,tiles=targets(root,kind)
+    if source is None:
+        return
+    w,h,rgba=image_pixels(source)
+    tiles=tiles or [(0,0,w,h,False)]
+    cw,ch=tiles[0][2:4]
+    stride=cw+4
+    width,height=stride*len(tiles),ch+4
+    atlas=array('f',[.32,.30,.28,1])*(width*height)
+    shapes=[]
+    for i,tile in enumerate(tiles):
+        x,y,_,_,flip=tile
+        l,t,r,b=region(rgba,w,h,x,y,cw,ch)
+        shapes.append((l-x,t-y,r-x,b-y,flip))
+        colors=bleed(rgba,w,h,tile)
+        for row in range(ch):
+            start=((ch+1-row)*width+i*stride+2)*4
+            atlas[start:start+cw*4]=colors[row*cw*4:(row+1)*cw*4]
+    image=bpy.data.images.new(kind+' material atlas',width=width,height=height,alpha=False,float_buffer=False)
+    image.pixels.foreach_set(atlas)
+    image.pack()
+    coords=[tuple(v.co[i]*scale[i] for i in range(3)) for v in obj.data.vertices]
+    views=[]
+    for i in (range(8) if len(tiles)>1 else (0,)):
+        camera,facing=view(i)
+        loc=[camera(v) for v in coords]
+        ax,bx=min(p[0] for p in loc),max(p[0] for p in loc)
+        ay,by=min(p[1] for p in loc),max(p[1] for p in loc)
+        group=min(i,8-i)
+        l,t,r,b,flip=shapes[group]
+        flip=flip!=(i>4)
+        uvs=[]
+        for x,y in loc:
+            u=(x-ax)/max(.001,bx-ax)
+            if flip:u=1-u
+            v=(y-ay)/max(.001,by-ay)
+            uvs.append(((group*stride+2+l+(r-l)*u)/width,(ch+2-b+(b-t)*v)/height))
+        views.append((facing,uvs))
+    uv=obj.data.uv_layers.new(name='Directional projection')
+    for polygon in obj.data.polygons:
+        normal=tuple(polygon.normal[i]/scale[i] for i in range(3))
+        _,projected=max(views,key=lambda v:v[0](normal))
+        for index in polygon.loop_indices:
+            uv.data[index].uv=projected[obj.data.loops[index].vertex_index]
+    tree=obj.data.materials[0].node_tree
+    old=tree.nodes.get('Color Attribute')
+    if old:tree.nodes.remove(old)
+    tex=tree.nodes.new('ShaderNodeTexImage')
+    tex.image=image
+    tree.links.new(tex.outputs['Color'],tree.nodes.get('Principled BSDF').inputs['Base Color'])

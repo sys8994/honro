@@ -3,6 +3,7 @@ import argparse
 import importlib.util
 import json
 from pathlib import Path
+import shutil
 
 from playwright.sync_api import sync_playwright
 from verify_field import wait_play
@@ -56,12 +57,14 @@ def main():
     parser.add_argument('--counts',type=int,nargs='+',default=[24,48])
     parser.add_argument('--reps',type=int,default=2)
     parser.add_argument('--gpu',choices=['swift','default'],default='swift')
+    parser.add_argument('--browser',default=shutil.which('chromium'))
+    parser.add_argument('--headed',action='store_true')
     args=parser.parse_args()
     args.out.mkdir(parents=True,exist_ok=True)
     flags=bench.BASE_FLAGS+(bench.SW_FLAGS if args.gpu=='swift' else [])
     report={'flags':flags,'runs':[]}
     with sync_playwright() as p:
-        browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=flags)
+        browser=p.chromium.launch(executable_path=args.browser,headless=not args.headed,args=flags)
         report['gpu']=browser.new_browser_cdp_session().send('SystemInfo.getInfo')['gpu']
         for count in [0,*args.counts]:
             context=browser.new_context(viewport={'width':1180,'height':760},device_scale_factor=1)
