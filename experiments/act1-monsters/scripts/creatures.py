@@ -578,6 +578,11 @@ def humanoid(kind):
     skin.tube([(0,-.129,1.393),(0,-.138,1.445),(0,-.135,1.514),
                (0,-.114,1.575),(0,-.092,1.616)],[.039,.066,.076,.066,.037],
               [.039,.058,.064,.055,.033],['head']*5,flesh,14)
+    if kind=='possessed':
+        skin.loft([((.012,-.045,1.281),.075,.069,spine,base),
+                   ((.008,-.088,1.344),.060,.059,{spine:.65,'head':.35},mix(base,flesh,.65)),
+                   ((.003,-.119,1.402),.051,.052,{spine:.25,'head':.75},mix(base,flesh,.79)),
+                   ((0,-.131,1.432),.048,.043,'head',flesh)],11)
     if kind not in {'shade','mourner'}:
         skin.tube([(0,-.196,1.466),(0,-.221,1.495),(0,-.202,1.528)],
                   [.014,.017,.011],[.013,.015,.01],['head']*3,flesh,8)
@@ -590,10 +595,14 @@ def humanoid(kind):
         b=a+TAU/skirt_count*(.81 if kind=='possessed' else .96 if ragged else 1.025)
         segments=[]
         end=(.13 if floating else .36 if kind=='possessed' else .34)+drop*(.5+.5*math.sin(i*2.77))
+        knee_edge=.61
         if kind=='possessed':
             end+=(.11 if math.sin((a+b)*.5)<0 else -.027)+.072*math.cos(i*1.15)
-        for j,(z,rx,ry) in enumerate([(1.014,.116,.088),(.82,.171,.13),(.61,.187,.145),
-                                      ((.61+end)*.5,.197,.155),(end,.183+(i%3)*.019,.144)]):
+            if i in (0,1):
+                knee_edge=.742
+                end=.653-.035*i
+        for j,(z,rx,ry) in enumerate([(1.014,.116,.088),(.82,.171,.13),(knee_edge,.187,.145),
+                                      ((knee_edge+end)*.5,.197,.155),(end,.183+(i%3)*.019,.144)]):
             bone='core' if j<2 else {'core':.32,'hem':.68} if j==2 else 'hem'
             angle=(a,(a+b)*.5,b)
             row=[]
@@ -665,20 +674,25 @@ def humanoid(kind):
     if kind=='possessed':
         skin.loft([((.021,-.028,1.572),.078,.061,'head',hair),((.030,-.017,1.625),.061,.053,'head',hair),
                    ((.022,.011,1.673),.041,.034,'head',hair),((.019,.024,1.702),.014,.016,'head',hair)],11)
-        tabard=mix(base,bright,.57)
+        tabard=mix(base,bright,.63)
+        torn=mix(base,bright,.45)
         for s in (1,-1):
             skin.loft([((s*.104,-.137,1.292),.045,.017,spine,tabard),
-                       ((s*.073,-.146,1.163),.052,.019,spine,tabard),
+                       ((s*.073,-.146,1.163),.041,.019,spine,tabard),
                        ((-s*.061,-.122,1.008),.031,.010,{spine:.55,'core':.45},tabard)],8)
-        # The overcoat separates into wide, unequal trailing cuts over the trousers.
-        for i,(x,w,end,bias) in enumerate([(-.157,.068,.676,-.053),(-.051,.105,.55,-.064),
-                                           (.091,.091,.44,.04),(.173,.048,.649,.09)]):
-            hem_weight={'core':.47,'hem':.53}
-            skin.loft([((x*.62,.043,1.258),w*.75,.046,spine,tabard),
-                       ((x,.103,1.073),w,.039,{spine:.58,'core':.42},mix(base,bright,.31-.044*(i%3))),
-                       ((x*1.21,.153,.828),w*.89,.025,hem_weight,tabard),
-                       ((x+bias,.173+.021*i,end),w*.48,.013,'hem',mix(base,bright,.33)),
-                       ((x+bias*1.34,.177+.021*i,end-.068),.009,.005,'hem',base)],9)
+        # Short collar pieces bridge the coat into three overlapping diagonal cuts.
+        for shoulder,corner,kink,w in [((-.061,.045,1.334),(-.113,.122,1.220),(-.161,.096,1.027),.090),
+                                       ((.065,.039,1.308),(.135,.099,1.207),(.169,.129,1.093),.077)]:
+            skin.loft([(shoulder,w*.54,.027,spine,tabard),(corner,w,.030,spine,torn),
+                       (kink,.015,.012,{spine:.72,'core':.28},base)],9)
+        cloth_bend={'core':.46,'hem':.54}
+        for start,mid,cut,tip,w in [((-.095,.076,1.26),(-.166,.149,.973),(-.194,.159,.778),(-.205,.185,.731),.089),
+                                     ((.020,.103,1.184),(-.053,.151,.923),(-.120,.216,.644),(-.183,.236,.548),.107),
+                                     ((.117,.082,1.210),(.145,.172,.948),(.198,.209,.731),(.154,.239,.631),.088)]:
+            skin.loft([(start,w*.58,.028,spine,tabard),
+                       (mid,w,.034,{spine:.58,'core':.42},torn),
+                       (cut,w*.67,.023,cloth_bend,mix(base,bright,.52)),
+                       (tip,.014,.009,'hem',base)],9)
     if kind=='shade':
         for i in range(5):
             z=.78+i*.033
@@ -702,14 +716,15 @@ def humanoid(kind):
         bones += [(arm,root,elbow,spine),(fore,elbow,wrist,arm),(hand,wrist,(s*.235,-.138,.703),fore)]
         if kind!='shade':
             a,b,c=map(Vector,(root,elbow,wrist))
-            sleeve=.092 if kind=='ghost' else .062
-            seam=c if kind!='possessed' else b.lerp(c,.73 if s>0 else .58)
+            sleeve=.092 if kind=='ghost' else .052 if kind=='possessed' else .062
+            seam=c if kind!='possessed' else b.lerp(c,.41 if s>0 else .28)
             skin.loft([(a,sleeve,.064,spine,bright),(a.lerp(b,.47),sleeve,.063,arm,chest),
                        (b,sleeve*.85,.052,{arm:.55,fore:.45},base),
                        (b.lerp(seam,.72) if kind=='possessed' else b.lerp(c,.65),sleeve*.68,.043,fore,chest),
                        (seam,sleeve*(.94 if kind=='ghost' else .58),.053,fore,bright)],11)
             if kind=='possessed':
-                skin.loft([(seam,.034,.032,fore,mix(base,flesh,.74)),(c,.029,.027,fore,flesh)],10)
+                skin.loft([(seam,.033,.032,fore,mix(base,flesh,.81)),
+                           (seam.lerp(c,.47),.035,.029,fore,flesh),(c,.028,.024,fore,flesh)],10)
             skin.tube([c,(c.x,-.153,.747),(c.x*.97,-.177,.704)],[.027,.035,.018],[.027,.022,.012],[hand]*3,flesh)
         if kind=='mourner':
             # Broad overlapping shingle-like straw panels follow the shoulder and fan toward the back.
