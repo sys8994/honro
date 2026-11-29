@@ -82,8 +82,46 @@ try{
   await rm(path.join(dir,a.path));await writeFile(path.join(dir,b.path),'tampered');result=run();assert.notEqual(result.status,0);assert.match(result.stderr,/refusing overwrite/);assert.deepEqual(await readFile(path.join(dir,'web/manifest.json')),registered);await assert.rejects(readFile(path.join(dir,a.path)),/ENOENT/,'No partial restore before validation completes');
   await writeFile(path.join(dir,b.path),'original-b');await writeFile(path.join(dir,'history.json'),JSON.stringify([{...history[0],sourceSha:'f'.repeat(40)}]));result=run();assert.notEqual(result.status,0);assert.deepEqual(await readFile(path.join(dir,'web/manifest.json')),registered);
   // A manifest without its original Git blob must not count as a publication.
-  const missing={...a,path:'web/runtime/missing.0123456789abcdef.js'};await writeFile(path.join(dir,'web/manifest.json'),JSON.stringify({files:[missing],previousFiles:[],previousGenerations:[]}));git('add','web/manifest.json');git('commit','-qm','unavailable source fixture');const missingSha=git('rev-parse','HEAD');await writeFile(path.join(dir,'web/manifest.json'),registered);await writeFile(path.join(dir,'history.json'),JSON.stringify([{...history[0],sourceSha:missingSha}]));result=run();assert.notEqual(result.status,0);assert.match(result.stderr,/source blob unavailable/);assert.deepEqual(await readFile(path.join(dir,'web/manifest.json')),registered);assert.deepEqual(await readFile(path.join(dir,active.path)),activeBytes);
+  const missing={...a,path:'web/runtime/missing.0123456789abcdef.js'};await writeFile(path.join(dir,'web/manifest.json'),JSON.stringify({files:[missing],previousFiles:[],previousGenerations:[]}));git('add','web/manifest.json');git('commit','-qm','unavailable source fixture');const missingSha=git('rev-parse','HEAD');await writeFile(path.join(dir,missing.path),'original-a');await writeFile(path.join(dir,'web/manifest.json'),registered);await writeFile(path.join(dir,'history.json'),JSON.stringify([{...history[0],sourceSha:missingSha}]));result=run();assert.notEqual(result.status,0);assert.match(result.stderr,/source blob unavailable/);assert.deepEqual(await readFile(path.join(dir,'web/manifest.json')),registered);assert.deepEqual(await readFile(path.join(dir,active.path)),activeBytes);
   // The committed manifest's hash claim is checked against Git source bytes too.
   const badFile=await makeFile('wronghash','invalid-source-hash');await writeFile(path.join(dir,'web/manifest.json'),JSON.stringify({files:[{...badFile,sha256:'0'.repeat(64)}],previousFiles:[],previousGenerations:[]}));git('add','web/manifest.json',badFile.path);git('commit','-qm','wrong source hash fixture');const wrongSha=git('rev-parse','HEAD');await writeFile(path.join(dir,'web/manifest.json'),registered);await writeFile(path.join(dir,'history.json'),JSON.stringify([{...history[0],sourceSha:wrongSha}]));result=run();assert.notEqual(result.status,0);assert.match(result.stderr,/source hash mismatch/);assert.deepEqual(await readFile(path.join(dir,'web/manifest.json')),registered);
+
+  // A published manifest can describe an intermediate build whose bytes were
+  // never tracked in that source tree. A recovered copy must match exactly.
+  const intermediateText='recovered-intermediate';
+  const intermediate=await makeFile('intermediate',intermediateText);
+  const intermediatePath=path.join(dir,intermediate.path);
+  const manifestPath=path.join(dir,'web/manifest.json');
+  await writeFile(manifestPath,JSON.stringify({files:[active],previousFiles:[intermediate],previousGenerations:[[intermediate]]}));
+  git('add','web/manifest.json');git('commit','-qm','published manifest with a missing intermediate blob');
+  const local=JSON.parse(registered);
+  const withIntermediate=JSON.stringify({...local,previousFiles:[...local.previousFiles,intermediate],previousGenerations:[[intermediate]]});
+  await writeFile(manifestPath,withIntermediate);
+  await writeFile(path.join(dir,'history.json'),JSON.stringify([...history,{...history[1],sourceSha:git('rev-parse','HEAD')}]));
+  await rm(intermediatePath);
+  result=run();
+  assert.equal(result.status,0,result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout).removedMissingIntermediate,[intermediate.path]);
+  const repaired=JSON.parse(await readFile(manifestPath));
+  assert.deepEqual(repaired.previousGenerations,[]);
+  assert(!repaired.previousFiles.some(file=>file.path===intermediate.path));
+  assert.deepEqual(repaired.files,[active]);
+  assert(repaired.publishedGenerations.some(g=>g.sourceSha===aSha));
+  assert.deepEqual(await readFile(path.join(dir,a.path)),Buffer.from('original-a'));
+  await assert.rejects(readFile(intermediatePath),/ENOENT/);
+  await writeFile(manifestPath,withIntermediate);
+  await writeFile(intermediatePath,intermediateText.replace('recovered','corrupted'));
+  result=run();
+  assert.notEqual(result.status,0);assert.match(result.stderr,/Intermediate immutable asset mismatch/);
+  assert.equal(await readFile(manifestPath,'utf8'),withIntermediate);
+  await writeFile(intermediatePath,intermediateText);
+  result=run();
+  assert.equal(result.status,0,result.stderr);
+  const recovered=JSON.parse(await readFile(manifestPath));
+  assert.deepEqual(recovered.previousGenerations,[[intermediate]]);
+  assert.deepEqual(recovered.files,[active]);
+  assert(!recovered.publishedGenerations.some(g=>g.files.some(f=>f.path===intermediate.path)));
+  assert.deepEqual(await readFile(intermediatePath),Buffer.from(intermediateText));
+  console.log('Intermediate recovery: removes unavailable records, keeps exact surviving bytes, and does not attest an intermediate build as published.');
   console.log('Registration: Git original restoration, idempotence, active-byte isolation, unavailable history/hash rejection and no partial writes passed.');
 }finally{await rm(dir,{recursive:true,force:true});}
