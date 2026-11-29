@@ -52,8 +52,15 @@ with sync_playwright() as pw:
             const out=document.createElement('canvas');out.width=m.width*m.tileWidth;out.height=m.height*m.tileHeight;
             const g=out.getContext('2d'),water=await bitmap('assets/terrain/yeonmok/current.webp');
             g.fillStyle=g.createPattern(water,'repeat');g.fillRect(0,0,out.width,out.height);
-            const {riverPath}=await mod('ground.mjs');g.save();g.clip(riverPath(m.relief.void),'evenodd');
-            g.drawImage(pics.get('valley-depth'),0,0,out.width,out.height);g.restore();
+            const {riverPath}=await mod('ground.mjs');
+            for(const rings of m.relief.void){
+              const xs=rings[0].map(p=>p[0]),ys=rings[0].map(p=>p[1]),margin=55;
+              const x=Math.min(...xs)-margin,y=Math.min(...ys)-margin;
+              const w=Math.max(...xs)+margin-x,h=Math.max(...ys)+margin-y,image=pics.get('valley-depth');
+              const scale=Math.max(w/image.width,h/image.height);
+              g.save();g.clip(riverPath([rings]),'evenodd');g.filter='saturate(.84) brightness(.77)';
+              g.drawImage(image,x+(w-image.width*scale)/2,y+(h-image.height*scale)/2,image.width*scale,image.height*scale);g.restore();
+            }
             g.drawImage(ground,0,0,out.width,out.height);
             for(const o of [...m.objects].sort((a,b)=>a.y-b.y))g.drawImage(pics.get(o.asset),o.x*m.tileWidth-o.width*o.anchor[0],o.y*m.tileHeight-o.height*o.anchor[1],o.width,o.height);
             window.editorPreview=out;

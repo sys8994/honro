@@ -8,8 +8,8 @@
  "height": 30,
  "tilewidth": 64,
  "tileheight": 44,
- "nextobjectid": 101,
- "nextlayerid": 9,
+ "nextobjectid": 105,
+ "nextlayerid": 11,
  "tilesets": [],
  "properties": [
   {
@@ -3096,6 +3096,186 @@
        "name": "radius",
        "type": "int",
        "value": 21
+      }
+     ],
+     "point": true
+    }
+   ]
+  },
+  {
+   "color": "#668cab",
+   "draworder": "topdown",
+   "id": 9,
+   "name": "Material",
+   "objects": [
+    {
+     "id": 101,
+     "name": "우물둘레 다져진 돌",
+     "x": 1021.0,
+     "y": 648.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "surface",
+       "type": "string",
+       "value": "rock"
+      }
+     ],
+     "polygon": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 53.0,
+       "y": -55.0
+      },
+      {
+       "x": 119.0,
+       "y": -63.0
+      },
+      {
+       "x": 208.0,
+       "y": -20.0
+      },
+      {
+       "x": 243.0,
+       "y": 32.0
+      },
+      {
+       "x": 194.0,
+       "y": 79.0
+      },
+      {
+       "x": 101.0,
+       "y": 91.0
+      },
+      {
+       "x": 44.0,
+       "y": 68.0
+      }
+     ]
+    },
+    {
+     "id": 102,
+     "name": "대피 행렬터",
+     "x": 1570.0,
+     "y": 583.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "surface",
+       "type": "string",
+       "value": "dirt"
+      }
+     ],
+     "polygon": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 70.0,
+       "y": -46.0
+      },
+      {
+       "x": 150.0,
+       "y": -36.0
+      },
+      {
+       "x": 230.0,
+       "y": 6.0
+      },
+      {
+       "x": 250.0,
+       "y": 44.0
+      },
+      {
+       "x": 170.0,
+       "y": 72.0
+      },
+      {
+       "x": 85.0,
+       "y": 52.0
+      }
+     ]
+    }
+   ],
+   "opacity": 0.75,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": 10,
+   "type": "objectgroup",
+   "name": "Spawn",
+   "visible": true,
+   "opacity": 0.85,
+   "x": 0,
+   "y": 0,
+   "objects": [
+    {
+     "id": 103,
+     "name": "evac-beasts",
+     "x": 1509,
+     "y": 598,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "우물 마당"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 35
+      },
+      {
+       "name": "role",
+       "type": "string",
+       "value": "우물 동쪽 진 접근"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 104,
+     "name": "evac-crows",
+     "x": 1765,
+     "y": 453,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "소단의 돌마당"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "air"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 35
+      },
+      {
+       "name": "role",
+       "type": "string",
+       "value": "동쪽 돌마당 위"
       }
      ],
      "point": true

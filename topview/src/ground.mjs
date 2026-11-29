@@ -65,6 +65,11 @@ export function buildGround(map,sourceFor,density){
   for(const trail of map.trails){
     const p=line(trail.points),width=trail.width;
     const edge=trailMargin(trail.points,width,noise);
+    // Extend the compacted surface into its terminal junction; a trail clipped
+    // at a cliff or river remains clipped by the common terrain composition.
+    for(const end of [trail.points[0],trail.points.at(-1)]){
+      const pad=new Path2D();pad.ellipse(end[0],end[1],width*.42,width*.20,0,0,Math.PI*2);edge.addPath(pad);
+    }
     c.save();c.fillStyle=materials.path;c.globalAlpha=.55;c.filter='blur('+3*density+'px)';c.fill(edge);c.restore();
     c.save();c.fillStyle=materials.path;c.globalAlpha=.78;c.fill(edge);c.restore();
     c.save();c.strokeStyle='#bca38332';c.lineWidth=width*.68;c.filter='blur('+2*density+'px)';c.stroke(p);c.restore();

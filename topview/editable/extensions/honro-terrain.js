@@ -35,8 +35,8 @@ const register=action('HonroRegisterDoodad','혼로 · 선택한 점에 Doodad �
     const map=tiled.activeAsset;if(!owner()||map.currentLayer.name!=='Doodad'||map.selectedObjects.length!==1)return;
     const obj=map.selectedObjects[0],file=new TextFile(FileInfo.joinPaths(FileInfo.path(map.fileName),'doodads.json'),TextFile.ReadOnly);
     const library=JSON.parse(file.readAll());file.close();
-    const id=tiled.prompt(Object.keys(library).sort().join(' · '),obj.property('asset')||'pine_a');
-    if(!library[id])return;
+    const id=tiled.prompt(Object.keys(library).filter(key=>library[key].type!=='bridge').sort().join(' · '),obj.property('asset')||'pine_a');
+    if(!library[id]||library[id].type==='bridge')return;
     const zone=tiled.prompt('이 발점이 속하는 Zone 이름',obj.property('zone')||'upland');if(!zone)return;
     map.macro('Doodad '+id,()=>{if(!obj.name)obj.name=id+'-'+obj.id;obj.setProperty('asset',id);obj.setProperty('zone',zone);obj.setProperty('scale',1);});
     if(!validate())tiled.trigger('Undo');

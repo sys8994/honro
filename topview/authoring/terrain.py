@@ -199,7 +199,7 @@ def load_map(tmj, registry):
     check(zones and all(p.get('story') for geo,p in zones.values()),'zones','missing narrative purpose')
     solids=[];objects=[]
     for name,pt,p in rows.get('Doodad',[]):
-        asset=p['asset'];spec=registry.get(asset);check(spec and pt.geom_type=='Point',name,'unknown doodad')
+        asset=p['asset'];spec=registry.get(asset);check(spec and spec['type']!='bridge' and pt.geom_type=='Point',name,'place ground doodads as points and bridge skins on connectors')
         scale=p.get('scale',1);check(.55<=scale<=1.6,name,'invalid scale')
         z=level(pt);zone=p.get('zone')
         check(zone in zones and zones[zone][0].covers(pt),name,'outside narrative zone')

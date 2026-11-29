@@ -108,7 +108,12 @@
     } else if (st === 5) {
       if (u.cls === 'mage') {
         inter = marker('receiver-5');
-        dest = hs.ritual?.active ? null : inter;
+        if (hs.ritual?.active) {
+          a.defend();
+          trace.decisions.push([b.round, u.id, 'hold-receiver', unit('cliff-cleat').hp]);
+          return;
+        }
+        dest = inter;
       } else {
         dest = goal('upperShot');
         if (hs.ritual?.active) preferred = unit('cliff-cleat');
@@ -177,7 +182,7 @@
         }
       }
       if (inter) {
-        const shift = u.cls === 'archer' ? [ -70, -32 ] : u.cls === 'mage' ? [ 70, 32 ] : [ 0, 63 ];
+        const shift = st===5 && inter.action==='ritual' ? [0,-u.h/4] : u.cls === 'archer' ? [ -70, -32 ] : u.cls === 'mage' ? [ 70, 32 ] : [ 0, 63 ];
         move = {
           x: move.x + shift[0],
           y: move.y - u.h / 4 + shift[1]
@@ -201,6 +206,7 @@
         for (const delta of [ 0, 1.4, -1.4 ]) {
           const p = e.predict(u, skill, ang + delta, 1, target, false), hit = unit(p.unit);
           if (hit?.side === 0 || hit?.honroAlly || hit?.id === 'objective' || !hit) continue;
+          if (st === 5 && hit.id === 'cliff-cleat' && (skill.id !== 'A01' || !hs.waterfallSight)) continue;
           if (st === 10 && hit.id === 'boss' && !hs.sodanCoop) continue;
           if (st === 8 && hit.id === 'boss' && (clearBierRoad || b.honroQuestTargets.some(t => t.honroSeal && !t.broken))) continue;
           const score = (hit === preferred ? 300 : 0) + 100 + (1 - hit.hp / hit.maxHp) * 40 + (skill.basic ? 1 : 3) - dist(loc(hit), loc(u)) * .02;

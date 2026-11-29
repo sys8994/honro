@@ -274,6 +274,8 @@ if __name__ == "__main__":
     )
     parser.add_argument("--output", type=Path, default=ROOT / "data/yeonmok.json")
     args = parser.parse_args()
+    if args.output.resolve()==(ROOT/'data/yeonmok.json').resolve() and (ROOT/'editable/terrain/yeonmok.tmj').is_file():
+        parser.exit(2,'연목의 정식 지도는 topview/authoring/compile.py topview/editable/terrain/yeonmok.tmj 로 컴파일하세요.\n')
     args.output.write_text(
         json.dumps(compile_map(args.source), ensure_ascii=False, separators=(",", ":"))
         + "\n"

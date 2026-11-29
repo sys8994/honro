@@ -8,8 +8,8 @@
  "height": 34,
  "tilewidth": 64,
  "tileheight": 44,
- "nextobjectid": 125,
- "nextlayerid": 11,
+ "nextobjectid": 130,
+ "nextlayerid": 12,
  "tilesets": [],
  "properties": [
   {
@@ -1437,6 +1437,99 @@
        "name": "radius",
        "type": "int",
        "value": 32
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 127,
+     "name": "stage8-first-seal",
+     "x": 1169,
+     "y": 755,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "서쪽 곡창"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 35
+      },
+      {
+       "name": "role",
+       "type": "string",
+       "value": "첫 결박 경비"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 128,
+     "name": "stage8-settled-crows",
+     "x": 2121,
+     "y": 930,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "상여 마당"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "air"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 35
+      },
+      {
+       "name": "role",
+       "type": "string",
+       "value": "상여 회차장 머리 위"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 129,
+     "name": "stage8-low-health",
+     "x": 2311,
+     "y": 926,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "상여 마당"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 35
+      },
+      {
+       "name": "role",
+       "type": "string",
+       "value": "동편 추격"
       }
      ],
      "point": true
@@ -4012,6 +4105,137 @@
      "point": true
     }
    ]
+  },
+  {
+   "color": "#668cab",
+   "draworder": "topdown",
+   "id": 11,
+   "name": "Material",
+   "objects": [
+    {
+     "id": 125,
+     "name": "상여가 돌아선 큰 흙마당",
+     "x": 1720.0,
+     "y": 1014.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "surface",
+       "type": "string",
+       "value": "dirt"
+      }
+     ],
+     "polygon": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 80.0,
+       "y": -52.0
+      },
+      {
+       "x": 190.0,
+       "y": -64.0
+      },
+      {
+       "x": 270.0,
+       "y": -114.0
+      },
+      {
+       "x": 392.0,
+       "y": -138.0
+      },
+      {
+       "x": 500.0,
+       "y": -110.0
+      },
+      {
+       "x": 580.0,
+       "y": -60.0
+      },
+      {
+       "x": 555.0,
+       "y": -1.0
+      },
+      {
+       "x": 450.0,
+       "y": 28.0
+      },
+      {
+       "x": 360.0,
+       "y": 67.0
+      },
+      {
+       "x": 250.0,
+       "y": 74.0
+      },
+      {
+       "x": 160.0,
+       "y": 41.0
+      },
+      {
+       "x": 60.0,
+       "y": 49.0
+      }
+     ]
+    },
+    {
+     "id": 126,
+     "name": "곡창 하역장",
+     "x": 611.0,
+     "y": 765.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "surface",
+       "type": "string",
+       "value": "dirt"
+      }
+     ],
+     "polygon": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 59.0,
+       "y": -67.0
+      },
+      {
+       "x": 132.0,
+       "y": -72.0
+      },
+      {
+       "x": 235.0,
+       "y": -45.0
+      },
+      {
+       "x": 252.0,
+       "y": 8.0
+      },
+      {
+       "x": 197.0,
+       "y": 53.0
+      },
+      {
+       "x": 111.0,
+       "y": 54.0
+      },
+      {
+       "x": 39.0,
+       "y": 76.0
+      }
+     ]
+    }
+   ],
+   "opacity": 0.75,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
   }
  ]
 }

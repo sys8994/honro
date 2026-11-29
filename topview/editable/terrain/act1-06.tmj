@@ -8,8 +8,8 @@
  "height": 30,
  "tilewidth": 64,
  "tileheight": 44,
- "nextobjectid": 129,
- "nextlayerid": 11,
+ "nextobjectid": 133,
+ "nextlayerid": 12,
  "tilesets": [],
  "properties": [
   {
@@ -598,6 +598,59 @@
       {
        "x": 0.0,
        "y": 114.0
+      }
+     ]
+    },
+    {
+     "id": 129,
+     "name": "대피터의 다져진 짐터",
+     "x": 1448.0,
+     "y": 957.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "surface",
+       "type": "string",
+       "value": "dirt"
+      }
+     ],
+     "polygon": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 41.0,
+       "y": -65.0
+      },
+      {
+       "x": 112.0,
+       "y": -95.0
+      },
+      {
+       "x": 185.0,
+       "y": -68.0
+      },
+      {
+       "x": 262.0,
+       "y": -44.0
+      },
+      {
+       "x": 284.0,
+       "y": 21.0
+      },
+      {
+       "x": 202.0,
+       "y": 44.0
+      },
+      {
+       "x": 124.0,
+       "y": 19.0
+      },
+      {
+       "x": 52.0,
+       "y": 45.0
       }
      ]
     }
@@ -3983,6 +4036,110 @@
        "name": "radius",
        "type": "int",
        "value": 41
+      }
+     ],
+     "point": true
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "type": "objectgroup",
+   "name": "Spawn",
+   "visible": true,
+   "opacity": 0.85,
+   "x": 0,
+   "y": 0,
+   "objects": [
+    {
+     "id": 130,
+     "name": "bridge-crows",
+     "x": 1160,
+     "y": 438,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "부러진 교대"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "air"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 35
+      },
+      {
+       "name": "role",
+       "type": "string",
+       "value": "끊긴 교각 위 매복"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 131,
+     "name": "bridge-boars",
+     "x": 1935,
+     "y": 742,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "부러진 교대"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 35
+      },
+      {
+       "name": "role",
+       "type": "string",
+       "value": "문 쪽 운반로 돌격"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 132,
+     "name": "pursuit",
+     "x": 1408,
+     "y": 858,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "부상자 대피터"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 35
+      },
+      {
+       "name": "role",
+       "type": "string",
+       "value": "구조대 뒤쫓기"
       }
      ],
      "point": true

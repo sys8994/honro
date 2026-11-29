@@ -26,7 +26,7 @@ if args.missions:mode+='-missions'
 if args.art:mode+='-art'
 if args.frames:mode+='-frames'
 report={}
-places={2:'procession',3:'ferry',4:'gate',5:'cleat',6:'midDeck',7:'resident2',8:'bier',9:'well',10:'ritual'}
+places={1:'cart-wave',2:'procession',3:'ferry',4:'gate',5:'cleat',6:'midDeck',7:'resident2',8:'bier',9:'well',10:'ritual'}
 def record():
     (args.out/(mode+'.json')).write_text(json.dumps(report,ensure_ascii=False,indent=2))
 def ready(p):
@@ -144,6 +144,7 @@ with sync_playwright() as pw:
                 p.wait_for_function('id=>HonroApp.profile.honroBattle?.honroStage===id',arg=id)
                 p.reload(wait_until='domcontentloaded');enter_chapter(p,args.mobile);ready(p)
                 restored=snapshot(p);row['resume']=restored
+                p.screenshot(path=str(args.out/f'{id:02}-{mode}-resumed.jpg'),type='jpeg',quality=82)
                 assert restored['chapter']==id and restored['actors']==saved['actors'] and restored['shots']==saved['shots'],(saved,restored)
             assert not row['errors'],row['errors']
             row['ok']=True

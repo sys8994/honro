@@ -76,11 +76,25 @@ export function paintTerraces(c,map,images){
     const edgeShade=c.createLinearGradient(x-nx*j.width/2,y-ny*j.width/2,x+nx*j.width/2,y+ny*j.width/2);
     edgeShade.addColorStop(0,'#292c2680');edgeShade.addColorStop(.18,'#92816824');edgeShade.addColorStop(.78,'#a99e7730');edgeShade.addColorStop(1,'#282d2b8a');
     c.fillStyle=edgeShade;c.fill(p);
-    const n=Math.ceil(L/(j.kind==='stairs'?10:21));
-    for(let i=1;i<n;i++){
-      const f=i/n,a=x+dx*f,b=y+dy*f;
-      c.beginPath();c.moveTo(a-nx*j.width,b-ny*j.width);c.lineTo(a+nx*j.width,b+ny*j.width);
-      c.lineWidth=j.kind==='stairs'?2:1;c.strokeStyle=j.kind==='stairs'?'#cec1a396':'#6a624b55';c.stroke();
+    if(j.kind==='stairs'){
+      // Split each course into two or three staggered slabs. Faint joints
+      // and a shaded riser follow the authored bank, even for oblique stairs.
+      const courses=Math.max(4,Math.ceil(L/15)),ascending=j.levels[1]>j.levels[0]?1:-1;
+      const base=images.get('rock'),blot=c.createPattern(base,'repeat');
+      blot.setTransform(new DOMMatrix([.32,.03,-.04,.23,0,0]));
+      const at=(t,l)=>[x+dx*t+nx*l,y+dy*t+ny*l];
+      for(let i=0;i<courses;i++){
+        const first=i/courses,last=(i+1)/courses;
+        const split=j.width*(.22*Math.sin(i*1.9+x*.023));
+        for(const [left,right] of [[-j.width,split],[split+.8,j.width]]){
+          const slab=outline([at(first,left),at(first,right),at(last,right),at(last,left)]);
+          c.fillStyle=blot;c.fill(slab);
+          c.fillStyle=i%3===0?'#9d947731':'#73796927';c.fill(slab);
+          const toe=ascending>0?first:last,cap=toe+ascending*1.2/(courses*12);
+          const line=(t,color,width)=>{c.beginPath();c.moveTo(...at(t,left));c.lineTo(...at(t,right));c.strokeStyle=color;c.lineWidth=width;c.stroke();};
+          line(toe,'#20282294',2.6);line(cap,'#c8bca378',1);
+        }
+      }
     }
     c.restore();
   }

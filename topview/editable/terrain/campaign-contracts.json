@@ -213,7 +213,11 @@
    "p-knight",
    "p-mage"
   ],
-  "spawns": []
+  "spawns": [
+   "bridge-crows",
+   "bridge-boars",
+   "pursuit"
+  ]
  },
  "act1-04": {
   "stage": 4,
@@ -248,7 +252,11 @@
    "p-archer",
    "p-mage"
   ],
-  "spawns": []
+  "spawns": [
+   "siege-0",
+   "siege-mid",
+   "siege-1"
+  ]
  },
  "act1-07": {
   "stage": 7,
@@ -294,7 +302,13 @@
    "site-7-patrol-3-2",
    "site-7-patrol-3-3"
   ],
-  "spawns": []
+  "spawns": [
+   "yard-hounds/0",
+   "yard-hounds/1",
+   "upper-crows/0",
+   "upper-crows/1",
+   "upper-crows/2"
+  ]
  },
  "act1-08": {
   "stage": 8,
@@ -363,7 +377,10 @@
    "west-shoulder-0",
    "west-shoulder-1",
    "east-hatch-0",
-   "east-hatch-1"
+   "east-hatch-1",
+   "stage8-first-seal",
+   "stage8-settled-crows",
+   "stage8-low-health"
   ]
  },
  "act1-09": {
@@ -409,7 +426,10 @@
    "receiver-east",
    "receiver-west"
   ],
-  "spawns": []
+  "spawns": [
+   "evac-beasts",
+   "evac-crows"
+  ]
  },
  "act1-03": {
   "stage": 3,
@@ -441,7 +461,10 @@
    "site-3-patrol-3-3",
    "site-3-patrol-3-4"
   ],
-  "spawns": []
+  "spawns": [
+   "dock-beasts/0",
+   "dock-beasts/1"
+  ]
  },
  "yeonmok": {
   "stage": 1,

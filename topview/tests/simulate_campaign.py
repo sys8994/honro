@@ -108,6 +108,8 @@ def run(args):
                     persist()
                     print(stage,row['round'],row['phase'],flush=True)
                 if row['phase'] in ('won','lost'):
+                    if not record.get('outcome'):
+                        page.screenshot(path=str(args.out/f'{int(stage):02}-outcome.jpg'),type='jpeg',quality=80)
                     record['outcome']=row
                     persist()
                     if row['phase']=='won' and args.stop_after==row['st']:

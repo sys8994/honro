@@ -28,6 +28,7 @@ test('water stops feet while arrows cross, and a visible stone stops both',()=>{
 });
 
 test('rendered bridge contacts and span agree with both physical decks', () => {
+  assert.equal(map.objects.filter(o=>o.deck).length,2);
   const points=JSON.parse(fs.readFileSync(new URL('../editable/structure-landmarks.json',import.meta.url)));
   for(const deck of map.objects.filter(o=>o.deck)){
     const p=points[deck.asset+'/deck'].map(([x,y])=>[

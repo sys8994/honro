@@ -13,6 +13,11 @@ from PIL import Image, ImageEnhance, ImageFilter
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[2]
+if __name__ == '__main__' and (root/'topview/editable/terrain/yeonmok.tmj').is_file():
+    import subprocess
+    import sys
+    raise SystemExit(subprocess.call([sys.executable,str(root/'topview/tools/bake-campaign.py'),'yeonmok']))
+
 out = root / 'topview/assets/terrain/yeonmok'
 out.mkdir(exist_ok=True)
 density, tile = 2.5, 384
