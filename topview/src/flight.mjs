@@ -17,7 +17,7 @@ export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,tur
   if(!sim.fire(s.id,angle,power,actor.side!==0||!!s.enemyOnly,turnOrder))return fallback();
   const roots=b.projectiles.filter(p=>!p.echoSource),p=roots[Math.floor(roots.length/2)];
   if(!p)return {...origin,points:[],closest:Infinity};
-  const plan=p.planar,points=[{x:p.x,y:p.y,progress:0,age:0}],paths=[];
+  const plan=p.planar,points=[{x:p.x,y:p.y,height:0,age:0}],paths=[];
   let contact,firstContact,turnIndex,closest=Infinity,elapsed=0;
   const impact=sim.impact.bind(sim);
   sim.impact=(q,h)=>{if(q===p){contact=h;if(h.unit||h.terrain)firstContact??=h;}return impact(q,h);};
@@ -26,7 +26,7 @@ export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,tur
     if(p.turned&&turnIndex===undefined)turnIndex=points.length-1;
     if(target)closest=Math.min(closest,sim.damageDistance(target,p));
     const finished=!b.projectiles.includes(p)||plan&&p.mode!==plan.mode||p.wraithState==='manifest'||p.returning;
-    if(collect&&(i%4===0||finished))points.push({x:p.x,y:p.y,age:elapsed,progress:Math.min(1,elapsed/(plan?.arcSeconds||plan?.seconds||1))});
+    if(collect&&(i%4===0||finished))points.push({x:p.x,y:p.y,age:elapsed,height:finished?0:C.arcSample(p).height});
     if(finished)break;
   }
   const actual={x:p.x,y:p.y},radius=markerRadius(C,e,u,s,p);
@@ -58,19 +58,15 @@ function markerRadius(C,e,u,s,p){
   if(s.branch==='stake')return s.id==='M09'?C.GATE_ACTIVATION_RADIUS:C.stakeRanges(e,{skill:s.id,rank:u.ranks[s.id]||1,owner:u.id,x:p.x,y:p.y}).effect;
   return Math.max(18,e.effective(s,u).radius||0);
 }
-export function arcHeight(seconds,progress){
-  const f=Math.max(0,Math.min(1,progress));
-  return Math.min(106,22+seconds*34)*4*f*(1-f);
-}
 export function drawFlightGuide(c,C,e,u,s,pr,zoom,scaleY){
   const color=C.CLASSES[u.cls].color,points=pr.points;
   if(pr.lob)C.guideStroke(c,points,zoom,color,.24,.85);
-  const lift=pr.lob?points.map(p=>({...p,y:p.y-arcHeight(pr.seconds,p.progress||0)/scaleY})):points;
+  const lift=pr.lob?points.map(p=>({...p,y:p.y-(p.height||0)/scaleY})):points;
   C.guideStroke(c,lift,zoom,color);
   for(const path of pr.paths||[])C.guideStroke(c,path,zoom,color,.36);
   const circle=(at,r,alpha)=>{c.save();c.globalAlpha=alpha;c.strokeStyle=color;c.setLineDash([4/zoom,7/zoom]);c.lineWidth=1.35/zoom;c.beginPath();c.arc(at.x,at.y,r,0,2*Math.PI);c.stroke();c.restore();};
-  if(s.cls==='archer'&&pr.goal&&Math.hypot(pr.goal.x-pr.x,pr.goal.y-pr.y)>C.PRECISION_RADIUS){
-    circle(pr.goal,C.PRECISION_RADIUS,.46);
+  if(pr.goal&&Math.hypot(pr.goal.x-pr.x,pr.goal.y-pr.y)>8){
+    circle(pr.goal,s.cls==='archer'?C.PRECISION_RADIUS:14,.50);
   }
   for(const path of pr.paths||[]){const end=path.at(-1);if(end)circle(end,12,.42);}
   if(pr.geometry){c.save();c.globalAlpha=.44;c.setLineDash([4/zoom,8/zoom]);C.drawSkillGeometry(c,pr.geometry,false,zoom);c.restore();}

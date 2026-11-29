@@ -487,7 +487,7 @@ function* shotOpportunity(e:Engine,u:Unit,target:Unit,p:Vec):Generator<void,numb
 /** Lure spends the enemy's existing movement through ordinary swept locomotion.
  * A blocked lure never teleports or grants an additional tactical move. */
 function* planLuredMove(e:Engine,u:Unit,target:Unit,z:NonNullable<ReturnType<typeof lureStakeFor>>):Generator<void,AIMovePlan|undefined,unknown>{
- const boost=stakeBoost(e,z);if(stakeContact(z,u,boost)||u.moveLeft<5)return;
+ const boost=stakeBoost(e,z);if(stakeContact(z,u,boost,!!(e.b as any).honroTopview)||u.moveLeft<5)return;
  const flying=flyingEnemy(u);if(!flying&&(u.fixed||!e.grounded(u)))return;
  const budget=Math.min(u.moveLeft,(130+15*(z.rank-1))*boost,flying?FLY_MOVE_BUDGET:610);
  const goal={x:z.x,y:flying?z.y-10:z.y},dx=goal.x-u.x,dy=goal.y-u.y,d=Math.hypot(dx,dy);

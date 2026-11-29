@@ -133,8 +133,8 @@ export function tickWarrior(e:Engine,dt:number){
    const targets=e.b.units.filter(t=>foe(u,t)&&e.attackAllows(t,u.id,{autonomous:true})&&meleeContains(e,u,t,range,angle,span));
    if(targets.length){e.skillSound('block',u.id,'S08',e.b.shot,targets[0].id);guard.counter=false;
     const tactical=gearHas(guard,'hw_guard')&&gearState(u).counterCycle!==gearCycle(e.b),factor=guard.equipment?.skillDamage||1;
-    for(const t of targets){strike(e,u,t,52*u.attack*(1.10+.20*((guard.rank||1)-1)/7)*factor,SKILLS.S08,e.b.shot,true,guard);if(tactical&&!t.dead&&!t.boss&&!t.honroMidboss&&!t.fixed)gearMove(e,t,Math.sign(t.x-u.x||u.facing)*100);}
-    if(tactical){gearState(u).counterCycle=gearCycle(e.b);gearMove(e,u,-Math.sign(Math.cos(angle)||u.facing)*120);}
+    for(const t of targets){strike(e,u,t,52*u.attack*(1.10+.20*((guard.rank||1)-1)/7)*factor,SKILLS.S08,e.b.shot,true,guard);if(tactical&&!t.dead&&!t.boss&&!t.honroMidboss&&!t.fixed)gearMove(e,t,(e.b as any).honroTopview?Math.cos(angle)*100:Math.sign(t.x-u.x||u.facing)*100,(e.b as any).honroTopview?Math.sin(angle)*100:0);}
+    if(tactical){gearState(u).counterCycle=gearCycle(e.b);gearMove(e,u,(e.b as any).honroTopview?-Math.cos(angle)*120:-Math.sign(Math.cos(angle)||u.facing)*120,(e.b as any).honroTopview?-Math.sin(angle)*120:0);}
     stroke(e,u,range,Math.cos(angle)<0?-1:1,'#dbe2dd',0,angle,span);}
   }
  }
@@ -207,7 +207,7 @@ function land(e:Engine,p:Projectile,h?:Collision){
  }else if(p.mode==='warriorLeap'||p.planar&&p.mode==='warriorFollow'){
   const t=h?.unit&&foe(u,h.unit)?h.unit:e.b.units.filter(t=>foe(u,t)&&Math.hypot(t.x-p.x,t.y-t.h*.5-p.y)<p.blast+t.r).sort((a,b)=>p.planar?e.damageDistance(a,p)-e.damageDistance(b,p):Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
   if(t)e.hurt(t,p.damage,p.owner,true,p,p);stroke(e,u,95);
-  if(t&&gearHas(p,'hw_jump_cost')){const dx=-Math.sign(p.vx||u.facing)*180;if(!gearMove(e,u,dx))gearState(u).landingRetreat=dx;}
+  if(t&&gearHas(p,'hw_jump_cost')){if(p.planar){const d=Math.hypot(p.vx,p.vy)||1;gearMove(e,u,-180*p.vx/d,-180*p.vy/d);}else{const dx=-Math.sign(p.vx||u.facing)*180;if(!gearMove(e,u,dx))gearState(u).landingRetreat=dx;}}
  }
  if(s.id==='S13'){u.meleeFollow='landing';u.meleeFollowOrigin={attackSide:p.attackSide,damageRoll:p.damageRoll,round:e.b.round};}
  e.remove(p);
@@ -258,7 +258,7 @@ export function stepWarrior(e:Engine,p:Projectile,dt:number){
    for(const t of e.b.units.filter(t=>!t.dead&&e.attackAllows(t,p.owner,orbitAttack)&&t.id!==p.owner)){if((blade.hits[t.id]||0)>=2||p.age-(blade.lastHits[t.id]??-10)<.28)continue;if(e.damageSweep(t,before,stop,8)){blade.hits[t.id]=(blade.hits[t.id]||0)+1;blade.lastHits[t.id]=p.age;e.hurt(t,p.damage,p.owner,true,orbitAttack,stop);}}
   }
  }else {
-  const targets=(p.planar?.stop===2?[]:e.b.units).filter(t=>!t.dead&&e.attackAllows(t,p.owner,p)&&t.id!==u.id&&!p.hit.includes(t.id)&&(!rush||foe(u,t))).map(t=>({t,h:p.planar?e.damageSweep(t,a,end,rush?u.r:p.radius):segRect(a,end,t.x-t.r,t.y-t.h,t.r*2,t.h,rush?35:p.radius)})).filter(v=>v.h).sort((a,b)=>a.h!.t-b.h!.t);
+  const targets=(p.planar?.hit==='none'||p.planar&&!p.planar.hit&&p.planar.stop===2?[]:e.b.units).filter(t=>!t.dead&&e.attackAllows(t,p.owner,p)&&t.id!==u.id&&!p.hit.includes(t.id)&&(!rush||foe(u,t))).map(t=>({t,h:p.planar?e.damageSweep(t,a,end,rush?u.r:p.radius):segRect(a,end,t.x-t.r,t.y-t.h,t.r*2,t.h,rush?35:p.radius)})).filter(v=>v.h).sort((a,b)=>a.h!.t-b.h!.t);
   for(const {t,h} of targets){
    if(!rush&&gearBody(p)&&t.side===u.side&&!t.summoned&&!t.enthrall){
     if(gearPass(e,t,p))continue;
@@ -272,10 +272,10 @@ export function stepWarrior(e:Engine,p:Projectile,dt:number){
  }
  p.x=end.x;p.y=end.y;
  if(rush){u.x=p.x;u.y=p.y+u.h*.5;u.facing=p.vx>=0?1:-1;}
- if(wall){if(p.skill==='S09'&&gearHas(p,'hw_blade')&&gearBody(p)&&p.equipment!.groundLeft===undefined&&wall.n.y<-.35&&p.vy>=0){p.equipment!.groundLeft=400;p.x=wall.x+wall.n.x*(p.radius+1);p.y=wall.y+wall.n.y;p.vx=Math.sign(p.vx||u.facing)*Math.max(400,Math.abs(p.vx));p.vy=0;p.gravityScale=0;e.fx('spark',p.x,p.y,p.color,22);return true;}if(rush)land(e,p,wall);else if(p.mode==='bladeBurst')burstBlade(e,p,{x:wall.x+wall.n.x*(p.radius+2),y:wall.y+wall.n.y*(p.radius+2)});else {e.fx('spark',p.x,p.y,'#b5c6c3',18);e.remove(p);}return true;}
+ if(wall){if(p.skill==='S09'&&gearHas(p,'hw_blade')&&gearBody(p)&&p.equipment!.groundLeft===undefined&&(p.planar||wall.n.y<-.35&&p.vy>=0)){p.equipment!.groundLeft=400;p.x=wall.x+wall.n.x*(p.radius+1);p.y=wall.y+wall.n.y*(p.radius+1);if(p.planar){const tx=-wall.n.y,ty=wall.n.x,dot=tx*p.vx+ty*p.vy,k=(dot<0?-1:1)*Math.max(400,Math.abs(dot));p.vx=tx*k;p.vy=ty*k;}else{p.vx=Math.sign(p.vx||u.facing)*Math.max(400,Math.abs(p.vx));p.vy=0;}p.gravityScale=0;e.fx('spark',p.x,p.y,p.color,22);return true;}if(rush)land(e,p,wall);else if(p.mode==='bladeBurst')burstBlade(e,p,{x:wall.x+wall.n.x*(p.radius+2),y:wall.y+wall.n.y*(p.radius+2)});else {e.fx('spark',p.x,p.y,'#b5c6c3',18);e.remove(p);}return true;}
  p.trail.push({x:p.x,y:p.y});if(p.trail.length>(rush?26:18))p.trail.shift();
  if(p.equipment?.groundLeft===0){e.remove(p);return true;}
- if(p.age>10||p.y>e.b.height+80||p.x< -150||p.x>e.b.width+150||p.y< -1700){if(rush){u.airborne=false;e.recover(u);}e.remove(p);}
+ if(!p.planar&&(p.age>10||p.y>e.b.height+80||p.x< -150||p.x>e.b.width+150||p.y< -1700)){if(rush){u.airborne=false;e.recover(u);}e.remove(p);}
  return true;
 }
 export function clearWarriorFollow(u:Unit){delete u.meleeFollow;delete u.meleeFollowOrigin;}

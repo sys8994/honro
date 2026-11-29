@@ -1,4 +1,4 @@
-import {arcHeight,drawFlightGuide} from './flight.mjs';
+import {drawFlightGuide} from './flight.mjs';
 import {drawTierFall} from './fall-flow.mjs';
 import {followField} from './field-camera.mjs';
 import {center} from './terrain.mjs';
@@ -6,7 +6,7 @@ import {fieldLandscape} from './landscape.mjs';
 import {sceneryParts,drawScenery} from './canopy.mjs';
 import {cameraView,defaultZoom} from './space.mjs';
 import {actorBody,bowPlane} from './body.mjs';
-import {fieldActors,fieldBreeze,drawWoodArrow} from './field-art.mjs';
+import {fieldActors,fieldBreeze,drawPhysicalShot} from './field-art.mjs';
 
 export function groundScene(Base, space, images, projection, field) {
   const {map,cell}=space;
@@ -25,9 +25,15 @@ export function groundScene(Base, space, images, projection, field) {
   });
   const breeze=fieldBreeze(map), worldScale=projection.forward(1,1);
   return class TopviewScene extends Base {
-    constructor(canvas){super(canvas);this.landscape=fieldLandscape(canvas,map,field);this.zoomLevel=defaultZoom;this.departures=new Map();this.actorArt=fieldActors(images,projection,map.meta.stage>1);this.reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');}
+    constructor(canvas){super(canvas);this.landscape=fieldLandscape(canvas,map,field);this.zoomLevel=defaultZoom;this.departures=new Map();this.groundShapes=[];this.actorArt=fieldActors(images,projection,map.meta.stage>1);this.reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');}
     event(ev){
       if(ev.type!=='fx'||ev.damage>0&&ev.targetId)return super.event(ev);
+      if(ev.name==='skillGeometry'&&ev.text){this.groundShapes.push({shape:JSON.parse(ev.text),age:0});return;}
+      if(ev.name==='lightningBolt'&&ev.targetId){
+        const target=this.lastEngine?.unit(ev.targetId);
+        if(target){const q=projection.forward(target.x,center(target).y),body=actorBody(target),y=q.y-body.size-body.lift;
+          return super.event({...ev,x:q.x,x2:q.x,y:y-100,y2:y,size:ev.size*.55});}
+      }
       const p=projection.forward(ev.x,ev.y),end=Number.isFinite(ev.x2)?projection.forward(ev.x2,ev.y2):null;
       const projected={...ev,...p,y:p.y-bowPlane,size:ev.name==='text'?ev.size:ev.size*.45,...(end?{x2:end.x,y2:end.y-bowPlane}:{})};
       super.event(projected);
@@ -155,20 +161,20 @@ export function groundScene(Base, space, images, projection, field) {
         const p=center(u),at=paintPoint(p),body=actorBody(u);
         if(at.x<view.x-60||at.x>view.right+60||at.y<view.y-10||at.y>view.bottom+100)continue;
         const airborne=u.airborne&&b.projectiles.find(q=>q.body&&q.owner===u.id&&q.planar?.lob);
-        if(airborne)at.y-=arcHeight(airborne.planar.arcSeconds||airborne.planar.seconds,(airborne.flightAge||0)/(airborne.planar.arcSeconds||airborne.planar.seconds));
+        const ground={...at};if(airborne)at.y-=globalThis.HONRO_CORE.arcSample(airborne).height;
         const art=this.actorArt.frame(u,charging,b.active===u.id,time);
         const visible=u.dead?Math.max(0,Math.min(1,(1.45-elapsed)/.6)):1;
         const hit=this.hitFlashVisible(u)?(this.reducedMotion.matches ? .38 : .24+.55*(.5+.5*Math.cos(u.hurt*23))):0;
-        const entry={depth:at.y,at,body,u,art};
+        const entry={depth:ground.y,at,ground,body,u,art};
         if(!u.dead)actors.push(entry);
-        drawables.push({depth:at.y,draw:()=>{
+        drawables.push({depth:ground.y,draw:()=>{
           c.save();c.globalAlpha=visible;this.actorArt.actor(c,art,at,hit);c.restore();
         }});
       }
       this.visibleActors=actors.sort((a,b)=>a.depth-b.depth);
       this.hoverUnitId=this.mousePoint&&!this.uiBlocked?.()?this.pickScreenUnit(this.mousePoint,2,actors)?.id:null;
       const cursor=this.hoverUnitId?'pointer':'';if(this.canvas.style.cursor!==cursor)this.canvas.style.cursor=cursor;
-      for(const item of actors)this.actorArt.shadow(c,item.art,item.at,item.body);
+      for(const item of actors)this.actorArt.shadow(c,item.art,item.ground,item.body);
       // Two short ground marks bracket the active companion's boots. Scenery
       // covers them at the same depth as the feet. Projectile targets use no ring.
       const active=actors.find(item=>item.u.id===b.active&&item.u.side===0);
@@ -208,18 +214,31 @@ export function groundScene(Base, space, images, projection, field) {
       }
       for(const shot of b.projectiles){
         const v=projection.forward(shot.vx,shot.vy),pos=paintPoint(shot);
-        const plan=shot.planar?.mode===shot.mode?shot.planar:null,seconds=plan?.arcSeconds||plan?.seconds||1,progress=(shot.flightAge||0)/seconds;
-        const lift=plan?.lob?arcHeight(seconds,progress):0;
-        pos.y-=bowPlane+lift;
-        if(lift){const ahead=arcHeight(seconds,progress+.001);v.y-=(ahead-lift)/(.001*seconds);}
-        if(!shot.body&&shot.skill.startsWith('A')&&!shot.secondary&&shot.mode!=='ironEmitter'){drawWoodArrow(c,pos,v,1+lift*.001);continue;}
-        if(plan?.lob&&shot.mode.startsWith('gourd')){c.save();c.translate(pos.x,pos.y);c.scale(.43+lift*.00055,.43+lift*.00055);this.arcFx.projectile(c,{...shot,x:0,y:0,vx:v.x,vy:v.y,trail:[]});c.restore();continue;}
-        const q={...shot,...pos,vx:v.x,vy:v.y,trail:(shot.trail||[]).map(point=>{const p=paintPoint(point);p.y-=bowPlane;return p;})};
-        if(this.arcFx){this.arcFx.time=this.time;this.arcFx.scale=k;if(q.body)this.arcFx.bodyTrail(c,q);else this.arcFx.projectile(c,q);}
+        const plan=globalThis.HONRO_CORE.livePlan(shot),arc=globalThis.HONRO_CORE.arcSample(shot);
+        if(plan?.lob&&!shot.body){
+          c.save();c.fillStyle='#151914';c.globalAlpha=.38-.0012*arc.height;
+          c.beginPath();c.ellipse(pos.x,pos.y,5+arc.height*.014,2.4+arc.height*.008,0,0,Math.PI*2);c.fill();c.restore();
+        }
+        pos.y-=bowPlane+arc.height;v.y-=arc.slope;
+        const kind=!shot.body&&shot.skill.startsWith('A')&&!shot.secondary&&shot.mode!=='ironEmitter'?'arrow':
+          plan&&shot.mode.startsWith('gourd')?'gourd':plan&&shot.mode.startsWith('stake')?'stake':null;
+        if(shot.mode==='seekChild'&&shot.trail.length>1){
+          const tail=shot.trail.slice(-5).map(paintPoint);c.save();c.strokeStyle='#cbc198';c.globalAlpha=.63;c.lineWidth=1;
+          c.beginPath();tail.forEach((p,i)=>i?c.lineTo(p.x,p.y-bowPlane):c.moveTo(p.x,p.y-bowPlane));c.lineTo(pos.x,pos.y);c.stroke();c.restore();
+        }
+        if(kind&&drawPhysicalShot(c,kind,pos,v,shot.age,kind==='arrow'&&shot.skill!=='A01'?shot.color:undefined))continue;
+        const q={...shot,...pos,vx:v.x,vy:v.y,trail:(shot.trail||[]).map(point=>{const p=paintPoint(point);p.y-=bowPlane+(point.visualLift||0);return p;})};
+        if(this.arcFx){this.arcFx.time=this.time;this.arcFx.scale=k;if(q.body&&plan){
+          const trail=q.trail.slice(-7);if(trail.length>1){c.save();c.strokeStyle='rgba(196,198,176,.38)';c.lineWidth=2;
+            c.beginPath();trail.forEach((point,i)=>i?c.lineTo(point.x,point.y):c.moveTo(point.x,point.y));c.stroke();c.restore();}
+        }else if(q.body)this.arcFx.bodyTrail(c,q);else this.arcFx.projectile(c,q);}
         else this.projectile(c,q);
       }
       if(this.arcFx)this.arcFx.worldFx(c,dt,false,dt);
       else{for(const f of this.effects){f.life+=dt;this.effect(c,f);}this.effects=this.effects.filter(f=>f.life<(f.name==='text'?1.6:.9));}
+      if(this.groundShapes.length){c.save();c.translate(0,-bowPlane);c.scale(worldScale.x,worldScale.y);
+        for(const fx of this.groundShapes){globalThis.HONRO_CORE.drawInkGeometry(c,fx.shape,fx.age/.9);fx.age+=dt;}
+        c.restore();this.groundShapes=this.groundShapes.filter(fx=>fx.age<.9);}
       this.drawDamageNumbers(e);
       this.time+=dt;
     }

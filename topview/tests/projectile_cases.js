@@ -145,5 +145,68 @@
     resumed.stepProjectile(body,C.STEP);
     check('old north rush save lands',resumed.b.projectiles.length===0&&resumed.grounded(resumed.active)&&resumed.active.hp===hp,{hpBefore:hp,hpAfter:resumed.active.hp});
   }
+  lane=wall.a;
+  {
+    const f=fixture('M02');f.e.fire('M02',0,.90);const p=f.b.projectiles[0];
+    const aim=p.planar.goal,trace=[];let reflected=false,ended=false;
+    for(let i=0;i<1000&&f.b.projectiles.includes(p);i++){
+      const previous=p.bounces;f.e.stepProjectile(p,C.STEP);
+      if(p.bounces!==previous){reflected=true;trace.push([p.bounces,C.arcSample(p).height]);}
+    }
+    ended=f.b.projectiles.some(q=>q.mode==='frostChip');
+    check('M02 reflects then spends budget in ice chips',reflected&&ended&&trace.every(r=>r[1]<1)&&Math.hypot(p.x-aim.x,p.y-aim.y)>5,{trace,ended});
+  }
+  {
+    const f=fixture('S06'),hp=f.u.hp;const pr=f.e.predict(f.u,f.s,0,1),q=shoot(f,0,1);
+    check('rush does not cross authored obstacle',f.e.grounded(f.u)&&f.u.hp===hp&&space.legal({x:f.u.x,y:f.u.y-f.u.h*.5},f.u.r)&&Math.hypot(pr.x-pr.goal.x,pr.y-pr.goal.y)>5,{hp,actual:q.root.x,goal:pr.goal.x});
+  }
+  lane=original;
+  for(const direction of [-1,1]){
+    const f=fixture('A05'),first=f.target('front',0,95*direction),second=f.target('behind',0,(95+first.r*2+9)*direction);
+    const secondY=second.y,hp=second.hp;shoot(f,aim(f.e,f.u,f.e.damageAim(first)),.52);
+    for(let i=0;i<80;i++){f.e.stepUnits(C.STEP);C.tickRedesign(f.e,C.STEP);}
+    check('chain push '+direction,second.hp<hp&&(second.y-secondY)*direction>1,{hpLoss:hp-second.hp,delta:second.y-secondY});
+  }
+  {
+    const f=fixture('A02'),a=f.target('one',190),b=f.target('two',340),q=shoot(f,0,.80);
+    check('A02 contact damage without first body stop',q.loss(a)>0&&q.loss(b)>0&&q.root.pierces>=2,{damages:[q.loss(a),q.loss(b)],pierces:q.root.pierces});
+  }
+  {
+    const f=fixture('S06'),a=f.target('one',125),b=f.target('two',255),q=shoot(f,0,1);
+    check('S06 sweep crosses both targets',q.loss(a)>0&&q.loss(b)>0&&f.u.x>b.x,{damages:[q.loss(a),q.loss(b)],end:f.u.x});
+  }
+  {
+    const f=fixture('A15');f.target('left',500,80);f.target('right',600,-90);f.e.fire('A15',0,.72);
+    const root=f.b.projectiles[0];for(let i=0;i<1000&&f.b.projectiles.includes(root);i++)f.e.stepProjectile(root,C.STEP);
+    const children=f.b.projectiles.filter(p=>p.mode==='seekChild'),targets=new Set(children.map(q=>q.targetId));
+    check('seven guided children share available targets',children.length===7&&targets.size===2&&children.every(p=>Number.isFinite(p.planar.seconds)),{count:children.length,targets:[...targets]});
+  }
+  {
+    const f=fixture('M12');let shape;
+    f.e.onEvent=ev=>{if(ev.name==='skillGeometry')shape=JSON.parse(ev.text);};
+    shoot(f,0,.18);check('M12 forms a finite triangle in open terrain',shape?.points?.length===3,{points:shape?.points});
+  }
+  {
+    const f=fixture('A13'),policy=C.flightPolicy(f.s);
+    check('precision is authored independently of contact',policy.hit==='contact'&&policy.precision===1&&['A02','A04','A12','A15','M05','O04','S06'].every(id=>C.precisionFactor(C.SKILLS[id])===1)&&C.precisionFactor(C.SKILLS.A01)===2,{precision:policy.precision});
+  }
+  {
+    const f=fixture('A01'),other=f.target('enemy',340);f.u.side=f.b.side=2;f.u.honroAlly=true;
+    const pred=f.e.predict(f.u,f.s,0,.76),hp=other.hp,fired=f.e.fire('A01',0,.76,true),p=f.b.projectiles[0];
+    for(let i=0;i<500&&f.b.projectiles.length;i++)f.e.stepProjectile(p,C.STEP);
+    check('coalition archer fires with live contact',fired&&!!p.planar&&other.hp<hp&&Math.hypot(pred.x-p.x,pred.y-p.y)<.05,{damage:hp-other.hp});
+  }
+  {
+    const f=fixture('M09');shoot(f,0,.38);
+    const gates=f.b.stakes;f.b.phase='aim';f.u.acted=false;
+    const dest=gates.find(g=>g.x>lane.x+20);dest.x=-2000;dest.y=-2000;
+    check('M09 rejects unsupported exit',!f.e.useGate()&&Math.hypot(f.u.x-lane.x,f.u.y-f.u.h*.5-lane.y)<.1,{rejected:!f.e.gateResolution().ok});
+  }
+  for(const [id,effect] of [['A11','se_drop'],['S09','hw_blade']]){
+    const f=fixture(id),item=C.EQUIPMENT_ITEMS.find(v=>v.effectId===effect);
+    f.u.equipmentIds=[item.itemId];f.b.honroEquipmentRewardRevision=2;
+    const q=shoot(f,0,.18),p=q.root,traveled=p.x-f.u.x;
+    check(id+' grounded equipment follow-up',traveled>150&&(p.equipment.bounced||p.equipment.groundLeft!==undefined),{traveled,item:item.itemId,bounced:p.equipment.bounced,groundLeft:p.equipment.groundLeft});
+  }
   return results;
 }

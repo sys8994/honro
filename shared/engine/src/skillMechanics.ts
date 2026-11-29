@@ -1,4 +1,4 @@
-import {arrival} from './planarFlight';
+import {arrival,restartArc} from './planarFlight';
 import {gearHas,gearBody,gearAddFrost,gearFinish,gearState} from './equipmentCombat';
 import {equipmentParam,equipmentPrimary} from './equipment';
 import {keeperEchoVelocity} from './keeperRitual';
@@ -326,7 +326,7 @@ export function redesignImpact(e:Engine,p:Projectile,h:Collision){
  if(p.planar&&p.mode==='waveBagua')return finishPlanarSkill(e,p);
  if(s.branch==='stake'){if(h.terrain||p.planar)placeStake(e,p,h);return true;}
  if(s.branch==='gourd'){
-  if(p.mode==='gourdIce'&&!p.planar){reflect(p,h,h.unit?.72:.64);e.fx('ring',p.x,p.y,'#b5c9cb',14);e.emit('sound',{name:'ceramic'});return true;}
+  if(p.mode==='gourdIce'&&(!p.planar||h.terrain)){reflect(p,h,h.unit?.72:.64);if(p.planar)restartArc(e,p);e.fx('ring',p.x,p.y,'#b5c9cb',14);e.emit('sound',{name:'ceramic'});return true;}
   gourdBurst(e,p);return true;
  }
  if(p.mode==='waveBounce'&&p.reflectionVersion===1){
@@ -378,7 +378,7 @@ export function redesignImpact(e:Engine,p:Projectile,h:Collision){
     return true;
    }
   }
-  if(p.skill==='A11'&&gearHas(p,'se_drop')&&gearBody(p)&&!p.equipment!.bounced&&h.n.y<-.35&&p.vy>0){const a=p.equipment!;a.dropBonus=trajectoryMultiplier(p,u,h);a.bounced=true;a.travelX=h.x;a.travelY=h.y+h.n.y*(p.radius+1);a.travelMax=600;p.x=a.travelX;p.y=a.travelY;p.vx=Math.sign(p.vx||u.facing)*Math.max(400,Math.abs(p.vx));p.vy=0;p.prevVy=0;p.gravityScale=0;p.damage*=.65;p.bounces++;e.fx('spark',p.x,p.y,p.color,24);return true;}
+  if(p.skill==='A11'&&gearHas(p,'se_drop')&&gearBody(p)&&!p.equipment!.bounced&&(p.planar||h.n.y<-.35&&p.vy>0)){const a=p.equipment!;a.dropBonus=trajectoryMultiplier(p,u,h);a.bounced=true;a.travelX=h.x;a.travelY=h.y+h.n.y*(p.radius+1);a.travelMax=600;if(p.planar){reflect(p,h,.65);a.travelX=p.x;a.travelY=p.y;p.damage*=.65;p.planar={...p.planar,lob:false};return true;}p.x=a.travelX;p.y=a.travelY;p.vx=Math.sign(p.vx||u.facing)*Math.max(400,Math.abs(p.vx));p.vy=0;p.prevVy=0;p.gravityScale=0;p.damage*=.65;p.bounces++;e.fx('spark',p.x,p.y,p.color,24);return true;}
   e.damageTerrain(h.terrain,p.damage*s.terrain,0,p.owner,p);
   e.emit('sound',{name:'arrowhit'});
   if(p.mode==='chainArrow'&&!p.chain){p.x+=h.n.x*(p.radius+2);p.y+=h.n.y*(p.radius+2);if(chainArrowHop(e,p,r))return true;}
@@ -386,8 +386,8 @@ export function redesignImpact(e:Engine,p:Projectile,h:Collision){
  }
  if(h.terrain&&p.mode==='pierce'&&p.pierces>=[1,1,2,2,3,3,4,5][r-1])gearFinish(e,p);
  if(p.mode==='breakArrow'){
-  for(const t of e.b.units.filter(t=>!t.dead&&e.attackAllows(t,p.owner,p)&&t.id!==h.unit?.id&&Math.hypot(t.x-p.x,t.y-t.h*.5-p.y)<70+t.r)){e.hurt(t,p.damage*.55,p.owner,false,p,h);e.impulse(t,Math.sign(t.x-p.x)*230,-110,p);}
-  if(h.unit)e.impulse(h.unit,Math.sign(p.vx)*280,-120,p);e.fx('spark',p.x,p.y,'#aca799',30);
+  for(const t of e.b.units.filter(t=>!t.dead&&e.attackAllows(t,p.owner,p)&&t.id!==h.unit?.id&&Math.hypot(t.x-p.x,t.y-t.h*.5-p.y)<70+t.r)){e.hurt(t,p.damage*.55,p.owner,false,p,h);const a=e.damageAim(t),d=Math.hypot(a.x-p.x,a.y-p.y)||1;e.impulse(t,p.planar?230*(a.x-p.x)/d:Math.sign(t.x-p.x)*230,p.planar?230*(a.y-p.y)/d:-110,p);}
+  if(h.unit){const speed=Math.hypot(p.vx,p.vy)||1;e.impulse(h.unit,p.planar?p.vx*280/speed:Math.sign(p.vx)*280,p.planar?p.vy*280/speed:-120,p);}e.fx('spark',p.x,p.y,'#aca799',30);
  }
  if(p.mode==='ironFlower'){p.mode='ironEmitter';p.age=0;p.emissions=0;p.vx=p.vy=0;p.x+=h.n.x*9;p.y+=h.n.y*9;return true;}
  e.fx('spark',p.x,p.y,p.color,18);e.remove(p);return true;
@@ -398,7 +398,15 @@ export function finishPlanarSkill(e:Engine,p:Projectile){
  if(s.branch==='stake'){placeStake(e,p,arrival(p));return true;}
  if(s.branch==='gourd'){gourdBurst(e,p);return true;}
  if(p.mode==='waveBagua'){strikeGeometry(e,p,skillGeometry(s,rank(p),p.x,p.y,-rad(u.angle),u.lastPower,undefined,undefined,geometryBoost(u,s,p.effectBoost)));e.remove(p);return true;}
- if(['waveBounce','waveTriangle'].includes(p.mode)){e.fx('spark',p.x,p.y,p.color,16);e.remove(p);return true;}
+ if(p.mode==='waveTriangle'){
+  const origin={x:p.launchX??u.x,y:p.launchY??u.y},dx=p.x-origin.x,dy=p.y-origin.y,d=Math.hypot(dx,dy)||1;
+  const half={x:(p.x+origin.x)/2,y:(p.y+origin.y)/2},off=Math.min(120,d*.20);
+  const corner={x:half.x-dy/d*off,y:half.y+dx/d*off};
+  const support=p.contacts?.[0]||e.projectileCollision(half,corner,1,p.owner,[],false)||corner;
+  strikeGeometry(e,p,skillGeometry(s,rank(p),p.x,p.y,0,.5,[{x:support.x,y:support.y},{x:p.x,y:p.y}],origin,geometryBoost(u,s,p.effectBoost)),undefined,true);
+  e.remove(p);return true;
+ }
+ if(p.mode==='waveBounce'){e.fx('spark',p.x,p.y,p.color,16);e.remove(p);return true;}
  return false;
 }
 export function splitSeven(e:Engine,p:Projectile){
@@ -430,7 +438,7 @@ export function redesignStep(e:Engine,p:Projectile,dt:number){
     // Clip the visual to the underside of overhead terrain. The original
     // central column still decides damage; do not add per-enemy ceiling gates.
     const ceiling=p.planar?null:e.collision(head,sky,3,p.owner,[],false);
-    e.emit('fx',{name:'lightningBolt',x:head.x,y:p.planar?head.y-180:(ceiling?.y??sky.y),x2:head.x,y2:head.y,color:'#a8cfff',size:3.5,lightningSeed:cheonroeVisualSeed(p.id,t.id)});
+    e.emit('fx',{name:'lightningBolt',targetId:p.planar?t.id:undefined,x:head.x,y:p.planar?head.y-180:(ceiling?.y??sky.y),x2:head.x,y2:head.y,color:'#a8cfff',size:3.5,lightningSeed:cheonroeVisualSeed(p.id,t.id)});
    }
    e.blast(end.x,end.y,p.blast,p.damage,p.owner,false,p,0,undefined,targets);e.remove(p);
   }return true;
@@ -507,7 +515,7 @@ export function tickRedesign(e:Engine,dt:number){
   if(z.expires!==undefined&&b.round>=z.expires){b.stakes=b.stakes!.filter(s=>s.id!==z.id);continue;}
   if(z.skill==='M09')continue;
   const caster=e.unit(z.owner);if(!caster)continue;const boost=(1+passiveTuning(passiveRank(caster,'MP01')).geometry)*(1+(z.effectBoost||0)),trigger=stakeRanges(e,z).trigger;
-  const nearby=b.units.filter(u=>!u.dead&&!u.eaterCapturedBy&&(z.skill==='M10'?u.side===z.side||((u as any).honroAlly&&z.side===0):enemy(z,u))&&Math.min(Math.hypot(u.x-z.x,u.y-z.y),Math.hypot(u.x-z.x,u.y-u.h*.5-z.y))<trigger+u.r);
+  const nearby=b.units.filter(u=>!u.dead&&!u.eaterCapturedBy&&(z.skill==='M10'?u.side===z.side||((u as any).honroAlly&&z.side===0):enemy(z,u))&&Math.min((b as any).honroTopview?Infinity:Math.hypot(u.x-z.x,u.y-z.y),Math.hypot(u.x-z.x,u.y-u.h*.5-z.y))<trigger+u.r);
   const p={attackSide:z.attackSide,damageRoll:z.damageRoll,owner:z.owner,side:z.side,skill:z.skill,skillRank:z.rank,shot:z.shot,x:z.x,y:z.y,damage:z.damage,hit:[],id:z.id,vx:0,vy:0,prevVy:0,age:0,radius:3,blast:95,wind:0,mode:'stake',color:'#b9c4b1',bounces:0,pierces:0,apex:true,phase:0,body:false,returnX:z.x,returnY:z.y,trail:[],child:false,rolled:0} as Projectile;
   if(z.skill==='M07'||z.skill==='M08'){triggerOffensiveStake(e,z,nearby,p,boost);continue;}
   const available=z.skill==='M10'?nearby.filter(u=>z.usedRounds?.[u.id]!==b.round):nearby;

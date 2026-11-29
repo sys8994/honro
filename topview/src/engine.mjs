@@ -29,11 +29,17 @@ export function spatialEngine(C,space,projection) {
       }
     }
     grounded(u){return !u.dead&&!u.airborne&&Math.hypot(u.vx||0,u.vy||0)<3&&space.legal(center(u),u.r,flying(u));}
+    stepProjectile(p,dt,paced=false){
+      const previous=p.trail?.at(-1),result=super.stepProjectile(p,dt,paced);
+      const point=p.trail?.at(-1);
+      if(point&&point!==previous&&p.planar?.lob)point.visualLift=C.arcSample(p).height;
+      return result;
+    }
     damageAim(u){return strikeVolume(u,projection);}
     velocity(u,s,angle,power){
       if(!C.planarCaster(this,u,s))return super.velocity(u,s,angle,power);
       const full=super.velocity(u,s,angle,1),base=Math.hypot(full.vx,full.vy);
-      const speed=Math.max(s.branch==='rush'?1250:980,base*1.32)*(.5+.5*Math.min(1,Math.max(0,power)));
+      const speed=(s.branch==='rush'?750+base*.95:530+base*.73)*(.5+.5*Math.min(1,Math.max(0,power)));
       return {vx:Math.cos(angle*Math.PI/180)*speed,vy:-Math.sin(angle*Math.PI/180)*speed};
     }
     predict(u,s,angle,power,target,collect=true,ignoreUnits=false){
@@ -41,6 +47,19 @@ export function spatialEngine(C,space,projection) {
       return previewFlight(C,this,u,s,angle,power,target,collect,ignoreUnits);
     }
     predictTurn(u,angle,power,order){return previewFlight(C,this,u,C.SKILLS.A09,angle,power,undefined,true,false,order);}
+    supportedShot(p){return space.legal(p,3);}
+    elevation(p){return space.elevation(p);}
+    gearPath(u,dx,dy){
+      const a=center(u),z={x:a.x+dx,y:a.y+dy},dist=Math.hypot(dx,dy);
+      if(dist<2||!space.legal(a,u.r)||space.nearest(a,z,u.r)||!space.legal(z,u.r))return [];
+      const steps=Math.ceil(dist/6),points=[];
+      for(let i=0;i<=steps;i++){
+        const x=a.x+dx*i/steps,y=a.y+dy*i/steps;
+        if(this.b.units.some(t=>t!==u&&!t.dead&&!t.eaterCapturedBy&&Math.hypot(x-t.x,y-center(t).y)<t.r+u.r))return [];
+        points.push({x,y:y+u.h*.5});
+      }
+      return points;
+    }
     summonGround(p,r,air){
       if(air)return {x:Math.max(r,Math.min(space.width-r,p.x)),y:Math.max(r,Math.min(space.height-r,p.y))};
       return space.free(p,r,false,[],q=>Math.hypot(q.x-p.x,q.y-p.y)<150);
@@ -147,7 +166,9 @@ export function spatialEngine(C,space,projection) {
     }
     integrateBody(u,dt){
       if(Math.hypot(u.vx||0,u.vy||0)<2){u.vx=u.vy=0;u.jumping=false;return false;}
-      const a=center(u),z=space.move(a,u.vx*dt,u.vy*dt,u.r,flying(u)),damp=Math.exp(-9*dt);
+      const a=center(u),intended={x:a.x+u.vx*dt,y:a.y+u.vy*dt};
+      if(u.equipmentState?.wallSlow){const h=space.nearest(a,intended,u.r,flying(u));if(h)C.gearWallContact(this,u,h.n);}
+      const z=space.move(a,u.vx*dt,u.vy*dt,u.r,flying(u)),damp=Math.exp(-9*dt);
       u.vx=Math.abs(z.x-a.x)<.001?0:u.vx*damp;u.vy=Math.abs(z.y-a.y)<.001?0:u.vy*damp;
       u.x=z.x;u.y=z.y+u.h*.5;u.jumping=false;return true;
     }

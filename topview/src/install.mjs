@@ -16,7 +16,10 @@ const skills=G.HONRO_CORE.SKILLS;
 for(const [id,desc] of Object.entries({
   A11:'앞사람을 넘어 곡사한다. 엄폐물이나 조준한 거리에서 떨어진다. 오래 날수록 위력이 커진다.',
   A13:'열린 사선에서 가까운 적을 추적한다. 비행 시간이 길수록 피해가 커진다.',
-  M02:'호리병이 엄폐물이나 목표 거리에 닿으면 터진다. 비행 중 다시 눌러 일찍 터뜨릴 수 있다. 얼음 파편이 적을 둔화시킨다.',
+  M02:'빙호는 엄폐물에 부딪히면 튕기고, 남은 비행 시간이 끝나면 터진다. 비행 중 다시 눌러 일찍 터뜨릴 수 있다. 얼음 파편이 적을 둔화시킨다.',
+  M11:'반탄파는 엄폐물에 부딪혀 갈라지고, 남은 비행 시간 동안 각 갈래가 적을 노린다.',
+  M12:'발사점과 반사점에 찍힌 기운을 삼각형으로 잇는다. 탁 트인 곳에서는 조준한 끝에 짧은 삼각진을 맺는다.',
+  A15:'화살 한 발이 비행 도중 일곱 갈래로 나뉘어, 열린 사선에 있는 적들을 나눠 쫓는다.',
   M05:'착탄 0.35초 뒤, 타격 범위의 적 머리 위로 천뢰가 떨어진다.',
   S04:'조준한 거리로 뛰어든다. 비행 중 다시 누르면 그 자리에서 강하게 내려친다.',
   S13:'적을 뛰어넘어 착지한 자리에서 벤다. 이어서 평참이나 검술을 한 번 쓸 수 있다.',
@@ -24,7 +27,7 @@ for(const [id,desc] of Object.entries({
 }))skills[id].desc=desc;
 skills.A14.desc=skills.A14.desc.replace('수평거리','비행 거리');
 for(const s of Object.values(skills))if(s.cls==='archer'&&G.HONRO_CORE.PLAYER_RANGE_TUNING[s.id]){
-  s.desc+=' 거리까지 맞춰 목표 원 안에서 직격하면 피해가 두 배가 된다.';
+  const factor=G.HONRO_CORE.precisionFactor(s);if(factor>1)s.desc+=` 목표 원 안에 직접 명중하면 피해가 ${factor}배가 된다.`;
 }
 const base=new URL('../',import.meta.url);
 const load=async path=>{const r=await fetch(new URL(path,base));if(!r.ok)throw Error(path+' '+r.status);return r.json();};

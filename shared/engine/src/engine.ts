@@ -1,4 +1,4 @@
-import {planarCaster,setPlanarFlight,livePlan,arrival,PRECISION_RADIUS,precise} from './planarFlight';
+import {planarCaster,setPlanarFlight,livePlan,arrival,PRECISION_RADIUS,precise,precisionFactor} from './planarFlight';
 import {finishMonsterPatterns,validateMonsterPatterns,observeMonsterPattern,monsterPatternResponse,monsterTurn,prepareMonsterPattern,monsterActionCompleted,monsterMovementBudget,monsterSkillBlocked,recordMonsterSkill,clearMonsterCondition,monsterRedirect,monsterDefense,monsterHit,monsterPriorityTarget,monsterRound,tickMonsterPatterns} from './monsterPatterns';
 import {enemyEffectEligible,interruptEnemyEffect,validateEnemyEffects,observeEnemyEffectWarning,offerEnemyEffectResponses,enemyEffectActionCompleted,prepareEnemyEffect,resolveEnemyEffect,enemyEffectDamage,enemyEffectMovementBudget,tickEnemyEffects,clearEnemyEffects,releaseEnemySoftBind} from './enemyEffects';
 import {wreckDamage,damageNearest,damageContact,damageAim,damageCritical} from './wreckDamage';
@@ -998,7 +998,7 @@ export class Engine {
         const regionMultiplier=weakRule?(weak?weakRule.bonus:weakRule.body):1;
         const damageRoll=damageSource==='normal'?((p||provenance)?.damageRoll??1):1;
         let dmg = amount*damageRoll;
-        if(p?.planar&&p.skill.startsWith('A')&&direct&&!p.secondary&&precise(this,p,u))dmg*=2;if(p?.wraithBurst&&p.wraithMarked?.includes(u.id)&&this.guidanceTarget(rawSrc,u))dmg*=1.30;
+        if(p?.planar&&direct&&!p.secondary&&!p.autonomous&&precise(this,p,u))dmg*=precisionFactor(SKILLS[p.skill]);if(p?.wraithBurst&&p.wraithMarked?.includes(u.id)&&this.guidanceTarget(rawSrc,u))dmg*=1.30;
         const canCritical=damageSource==='normal'&&!!src&&src.side!==1&&!rawSrc?.summoned&&(!!p||direct);
         const crit=canCritical?critProfile(p||{skill:'',skillRank:1} as Projectile,src!,rawSrc):undefined;
         const critical=canCritical&&this.random()<crit!.chance;
@@ -1577,7 +1577,7 @@ export class Engine {
     impact(p:Projectile,h:Collision){return this.audioScope(p.owner,p.skill,p.shot,()=>{const bounced=p.bounces,vx=p.vx,vy=p.vy;
         const receipt=this.monsterImpact(p,h);if(receipt)this.weakImpacts.set(p,receipt);
         try{this.resolveImpact(p,h);}finally{if(receipt)this.weakImpacts.delete(p);}
-        if(p.planar&&p.terrainReturn&&p.returning)delete p.planar;
+        if(p.planar&&p.terrainReturn&&p.returning&&p.bounces!==bounced)this.planArrowReturn(p);
         if(h.terrain){const reflected=p.bounces!==bounced||p.vx*vx+p.vy*vy<0;this.skillSound(reflected?'reflect':'block',p.owner,p.skill,p.shot, h.terrain.id,!!p.autonomous,h.terrain.mat);}},!!p.autonomous);}
     private resolveImpact(p: Projectile, h: Collision) {
         if(keeperImpact(this,p,h))return;
@@ -1876,7 +1876,7 @@ export class Engine {
         for(let i=-3;i<=3;i++){
             const q:Projectile={...p,id:this.b.nextId++,mode:'spiritRain',vx:i*70,vy:210+Math.abs(i)*22,prevVy:210,age:0,gravityScale:.55,phaseMode:undefined,fuseAt:undefined,damage:p.damage*.48,blast:p.blast*.62,radius:5,child:true,autonomous:true,hit:[],trail:[],apex:true};
             if(p.planar){
-                const angle=Math.atan2(p.vy,p.vx)+i*Math.PI/3;
+                const angle=Math.atan2(p.vy,p.vx)+(i<0?i+3:i-1+3)*Math.PI/3;
                 const speed=i===0?0:240,seconds=.32;
                 q.vx=Math.cos(angle)*speed;q.vy=Math.sin(angle)*speed;q.flightAge=0;
                 q.planar={mode:q.mode,seconds,goal:{x:p.x+q.vx*seconds,y:p.y+q.vy*seconds},lob:true,stop:2};
@@ -1885,17 +1885,40 @@ export class Engine {
         }
         this.remove(p);
     }
+    private planArrowReturn(p:Projectile){
+        const owner=this.unit(p.owner);if(!owner||!p.planar)return;
+        const goal=this.damageAim(owner),length=Math.hypot(goal.x-p.x,goal.y-p.y);
+        const seconds=Math.max(STEP,(length+p.radius*2)/Math.max(1,Math.hypot(p.vx,p.vy)));
+        p.planar={...p.planar,seconds,lob:false};p.flightAge=0;
+    }
     private finishPlanarFlight(p:Projectile){
         const owner=this.unit(p.owner),s=SKILLS[p.skill];
         if(!owner||owner.dead&&p.body){this.remove(p);return;}
+        if((this as any).supportedShot?.(p)&&p.equipment&&gearBody(p)){
+            const arrow=p.skill==='A11'&&gearHas(p,'se_drop')&&!p.equipment.bounced;
+            const blade=p.skill==='S09'&&gearHas(p,'hw_blade')&&p.equipment.groundLeft===undefined;
+            if((arrow||blade)&&p.planar){
+                // The ground at the range endpoint supplies the low rebound for
+                // these two relics. A drop shot resolves its aimed target first.
+                const target=arrow&&this.b.units.some(t=>!t.dead&&this.guidanceTarget(owner,t)&&precise(this,p,t)&&!this.projectileCollision(p,this.damageAim(t),1,p.owner,[],false));
+                if(!target){
+                    const length=arrow?600:400,speed=Math.hypot(p.vx,p.vy)||1;
+                    if(arrow){p.equipment.bounced=true;p.equipment.travelled=0;p.equipment.travelMax=length;p.damage*=.65;p.bounces++;}
+                    else p.equipment.groundLeft=length;
+                    p.flightAge=0;p.planar={...p.planar,mode:p.mode,lob:false,arcStart:0,seconds:length/speed,stop:1,hit:'contact'};
+                    this.fx('spark',p.x,p.y,p.color,18);return;
+                }
+            }
+        }
         if(finishPlanarWarrior(this,p)||finishPlanarSkill(this,p))return;
         if(p.mode==='seekRain'){this.splitRain(p);return;}
         if(p.mode==='reverseGhost'){this.releaseSpiritRain(p);return;}
         if(p.mode==='spiritConverge'){convergeAt(this,p);return;}
         if(p.mode==='spiritLance'||p.mode==='phaseWraith'){this.blast(p.x,p.y,p.blast,p.damage,p.owner,false,p);this.remove(p);return;}
+        if(p.mode==='return'&&p.returning){this.remove(p);return;}
         if(p.mode==='return'&&!p.returning){
             const at=this.damageAim(owner),dx=at.x-p.x,dy=at.y-p.y,d=Math.hypot(dx,dy);
-            if(d>20){const speed=Math.max(600,Math.hypot(p.vx,p.vy));p.outboundHits=[...p.hit];p.hit=[];p.returning=true;p.vx=dx/d*speed;p.vy=dy/d*speed;delete p.planar;return;}
+            if(d>20){const speed=Math.max(600,Math.hypot(p.vx,p.vy));p.outboundHits=[...p.hit];p.hit=[];p.returning=true;p.vx=dx/d*speed;p.vy=dy/d*speed;this.planArrowReturn(p);return;}
         }
         if(s.id.startsWith('A')&&s.cls==='archer'){
             const target=this.b.units.filter(t=>!p.hit.includes(t.id)&&t.id!==p.owner&&this.guidanceTarget(owner,t)&&this.attackAllows(t,p.owner,p)&&this.damageDistance(t,p)<=PRECISION_RADIUS&&!this.projectileCollision(p,this.damageAim(t),1,p.owner,[],false)).sort((a,b)=>this.damageDistance(a,p)-this.damageDistance(b,p))[0];
@@ -2033,7 +2056,7 @@ export class Engine {
                     this.hurt(e, p.damage, p.owner, true, p, p);
                     this.fx('slash', e.x, e.y - e.h * .5, p.color, 55);
                 }
-        let hit = plan ? this.collision(p,{x:nx,y:ny},p.radius,p.owner,p.hit,plan.stop===1||plan.stop===3,[],plan.stop===1||plan.stop===2,true,p) : p.phaseMode==='all' ? null : this.collision({x:p.x,y:p.y},{x:nx,y:ny},p.radius,p.owner,p.hit,!SUMMONS.has(p.mode)&&p.mode!=='spin'&&p.mode!=='charge'&&p.mode!=='cataclysmCharge'&&p.mode!=='waveTriangle'&&!p.mode.startsWith('stake'),[],!p.body&&p.phaseMode!=='terrain',!p.body,p);
+        let hit = plan ? this.collision(p,{x:nx,y:ny},p.radius,p.owner,p.hit,plan.hit ? plan.hit==='contact' : plan.stop===1||plan.stop===3,[],plan.stop===1||plan.stop===2,true,p) : p.phaseMode==='all' ? null : this.collision({x:p.x,y:p.y},{x:nx,y:ny},p.radius,p.owner,p.hit,!SUMMONS.has(p.mode)&&p.mode!=='spin'&&p.mode!=='charge'&&p.mode!=='cataclysmCharge'&&p.mode!=='waveTriangle'&&!p.mode.startsWith('stake'),[],!p.body&&p.phaseMode!=='terrain',!p.body,p);
         if(p.body&&p.phaseMode!=='all'&&p.phaseMode!=='terrain'){const bodyHit=this.bodyFlightCollision(u,p,{x:nx,y:ny});if(bodyHit&&(!hit||bodyHit.t<hit.t))hit=bodyHit;}
         if(p.mode==='charge'||p.mode==='cataclysmCharge'){
           for(const f of this.b.units.filter(v=>v.side!==p.side&&v.side!==2&&v.fixed&&!v.dead&&!v.eaterCapturedBy)){const h=segRect({x:p.x,y:p.y},{x:nx,y:ny},f.x-f.r,f.y-f.h,f.r*2,f.h,p.radius);if(h&&(!hit||h.t<hit.t))hit={x:p.x+(nx-p.x)*h.t,y:p.y+(ny-p.y)*h.t,t:h.t,n:h.n,unit:f};}

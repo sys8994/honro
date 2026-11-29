@@ -101,6 +101,12 @@ export function terrainSpace(map) {
     }
     return best;
   }
-  return {map,cell,width,height,nearest,boundary,legal,free,landing,route,point:id=>({x:map.anchors[id].x*cell,y:map.anchors[id].y*cell}),
+  let terraces;
+  function elevation(p){
+    terraces??=Object.entries(map.relief?.levels||{}).map(([n,polys])=>[Number(n),makeShore(polys,map)]).sort((a,b)=>b[0]-a[0]);
+    const level=terraces.find(([,area])=>area.contains(p,0));
+    return (level?.[0]||0)*(map.relief?.rise||0)*cell/map.tileWidth;
+  }
+  return {map,cell,width,height,elevation,nearest,boundary,legal,free,landing,route,point:id=>({x:map.anchors[id].x*cell,y:map.anchors[id].y*cell}),
     move:(p,dx,dy,r,flight=false)=>slide(p,dx,dy,(a,z)=>nearest(a,z,r,flight))};
 }

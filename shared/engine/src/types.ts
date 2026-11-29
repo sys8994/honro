@@ -327,7 +327,7 @@ export interface Projectile extends DamageOrigin {
     waterfallTouched?: boolean;
     /** Versioned immutable root budget; child age resets never replenish it. */
     rangeRevision?: 1;
-    planar?: {mode:string;seconds:number;arcSeconds?:number;goal:Vec;lob:boolean;stop:number};
+    planar?: {mode:string;seconds:number;arcSeconds?:number;arcStart?:number;goal:Vec;lob:boolean;stop:number;hit?:string;response?:string;terminal?:string;visual?:string;precision?:number};
     flightRange?: {x:number;y:number;distance?:number;seconds?:number;rush?:number};
     flightAge?: number;
     trajectorySpeedScale?: number;

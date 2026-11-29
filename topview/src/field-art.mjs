@@ -118,13 +118,14 @@ export function fieldBreeze(map){
 
 // A wood shaft, a small iron head and bound grey fletching in a cached raster.
 // Its strike point is the tip. Elemental and skill-specific effects keep their native art.
-const arrow=surface(40,9),ink=arrow.getContext('2d');
-ink.fillStyle='#493c2e';ink.fillRect(4,4,31,2);
-ink.fillStyle='#99876b';ink.fillRect(5,4,28,1);
-ink.fillStyle='#726c5a';ink.fillRect(0,1,5,2);ink.fillRect(3,3,5,1);ink.fillRect(1,6,5,1);
-ink.fillStyle='#b1a996';ink.fillRect(6,4,3,2);ink.fillRect(32,3,3,3);
-ink.fillStyle='#91968a';ink.fillRect(34,3,3,2);ink.fillRect(36,4,4,1);
-export function drawWoodArrow(c,position,velocity,scale=1){
-  c.save();c.translate(position.x,position.y);c.rotate(Math.atan2(velocity.y,velocity.x));
-  c.scale(scale,scale);c.drawImage(arrow,-19,-2.15,19,4.3);c.restore();
+const physical=new Image();
+physical.src=new URL('../assets/projectiles/physical.png',import.meta.url).href;
+export function drawPhysicalShot(c,kind,position,tangent,age,tint){
+  if(!physical.complete||!physical.naturalWidth)return false;
+  const arrow=kind==='arrow',stake=kind==='stake',size=arrow?20:stake?19:17;
+  c.save();c.translate(position.x,position.y);
+  c.rotate(Math.atan2(tangent.y,tangent.x)+(kind==='gourd'?age*6:0));
+  if(tint){c.strokeStyle=tint;c.globalAlpha=.53;c.lineWidth=1.4;c.beginPath();c.moveTo(-size*.85,0);c.lineTo(-size*.22,0);c.stroke();c.globalAlpha=1;}
+  c.drawImage(physical,arrow?0:stake?96:48,0,48,48,arrow||stake?-size:-size*.5,-size*.5,size,size);
+  c.restore();return true;
 }

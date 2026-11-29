@@ -11,7 +11,7 @@ import {GATE_ACTIVATION_RADIUS} from './gateTravel';
 type Stake=NonNullable<Battle['stakes']>[number];
 const hostile=(z:Stake,u:Unit)=>!u.dead&&u.side!==z.side&&u.side!==2;
 export function stakeBoost(e:Engine,z:Stake){const caster=e.unit(z.owner);return caster?(1+passiveTuning(passiveRank(caster,'MP01')).geometry/3)*(1+(z.effectBoost||0)):1;}
-export function stakeContact(z:Stake,u:Unit,boost:number){return Math.min(Math.hypot(u.x-z.x,u.y-z.y),Math.hypot(u.x-z.x,u.y-u.h*.5-z.y))<(z.skill==='M07'?shatterStakeDimensions(z.rank).trigger:45)*Math.min(1.25,boost)+u.r;}
+export function stakeContact(z:Stake,u:Unit,boost:number,planar=false){return Math.min(planar?Infinity:Math.hypot(u.x-z.x,u.y-z.y),Math.hypot(u.x-z.x,u.y-u.h*.5-z.y))<(z.skill==='M07'?shatterStakeDimensions(z.rank).trigger:45)*Math.min(1.25,boost)+u.r;}
 export function stakeRanges(e:Engine,z:Stake){
  const caster=e.unit(z.owner),boost=caster?(1+passiveTuning(passiveRank(caster,'MP01')).geometry)*(1+(z.effectBoost||0)):1;
  const shatter=shatterStakeDimensions(z.rank);
@@ -30,7 +30,7 @@ function triggerStake(e:Engine,z:Stake,nearby:Unit[],p:Projectile,boost:number){
  const fresh=nearby.filter(u=>z.usedRounds![u.id]!==b.round);if(!fresh.length)return;
  z.lastTriggerRound=b.round;const audio=e.skillSound('trigger',z.owner,z.skill,z.shot,`${z.id}:${b.round}`);
  if(z.skill==='M07'){
-  const x=z.x,y=z.y-20,radius=stakeRanges(e,z).effect;
+  const x=z.x,y=(b as any).honroTopview?z.y:z.y-20,radius=stakeRanges(e,z).effect;
   e.fx('burst',x,y,p.color,radius);e.fx('ring',x,y,p.color,radius);if(!audio)e.emit('sound',{name:'hit',value:radius});
   for(const u of b.units){
    if(u.dead||z.usedRounds[u.id]===b.round)continue;
