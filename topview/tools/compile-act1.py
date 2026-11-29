@@ -50,7 +50,7 @@ def build(id,f):
                 out.append((p[0]+dx*t-dy*j/length,p[1]+dy*t+dx*j/length))
         return Polygon(out).buffer(0)
     drops=[shape(p) for p in f.drops];water=[shape(p) for p in f.water]
-    wet=unary_union(water);unwalkable=unary_union([wet,*drops])
+    wet=unary_union(water);unwalkable=unary_union([wet.buffer(16) if id==5 else wet,*drops])
     decks=[dict(id=name, start=project(a), end=project(b), width=width, broken=broken)
            for name,a,b,width,broken in DECKS.get(id,[])]
     walkdecks=unary_union([LineString([d['start'],d['end']]).buffer(d['width']/2,cap_style=2) for d in decks])
@@ -98,7 +98,7 @@ def build(id,f):
     anchors={n:{'x':p[0],'y':p[1]} for n,p in f.places.items()}
     stairs=[[list(project(p)) for p in row] for row in f.steps]
     return dict(width=nx,height=ny,tileWidth=TW,tileHeight=TH,cell=CELL,
-        meta=dict(title=f.title,stage=id,revision=4 if id in (2,5) else 3,source='editable/act1/fields.py',climate=f.climate),
+        meta=dict(title=f.title,stage=id,revision=5 if id in (2,5) else 3,source='editable/act1/fields.py',climate=f.climate),
         anchors=anchors,placements=f.actors,waveSites=entries,convoy=[dict(x=p[0]*CELL,y=p[1]*CELL) for p in map(spot,f.convoy)],
         **({'headwater':[project(p) for p in HEADWATERS[id]],'highPlateaus':[len(drops)-1],'highRidges':[[*project((x,y)),scale] for x,y,scale in HIGH_RIDGES[id]]} if id in HIGH_RIDGES else {}),
         grid=dict(width=cols,height=rows,tileWidth=96,tileHeight=48,offsetX=50,offsetY=24,materials=grid),trails=roads,objects=objects,

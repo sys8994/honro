@@ -27,12 +27,12 @@ def field(title,size,places,roads,drops,water,props,stairs,convoy,actors,climate
                  [pts(s) for s in stairs.split('|') if s],convoy.split(),dict(p.split(':') for p in actors.split()),climate)
 FIELDS={
 2:field('강 건너 상여길',(38,29),
-'start:3,12 archerPerch:5,12 procession:4,19 leftBasin:13,21 rightBasin:25,20 rightShelf:31,11 exit:35,18 safeDescentUpper:9,12 safeDescentLower:12,18 firstWing:6.5,17.7 eastWing:27,12',
-'start archerPerch safeDescentUpper 17,12 23,11 27,11 rightShelf 35,13|procession 8,20 leftBasin 18,19 21,18 rightBasin 30,19 exit|safeDescentUpper safeDescentLower leftBasin|26,12 28,18 rightBasin',
-'0,4 7,2 12,3 10,6 4,8 0,8|18,4 25,2 31,4 28,7 22,7|14,24 19,24 23,26 20,28 15,28',
-'0,13.6 5,13.2 11,13.8 16,14.3 22,13.7 28,12.6 35,13.2 38,13.6 38,17 34,16.6 28,16.9 23,17 17,17.2 11,17.4 5,17.1 0,17.9',
+'start:3,12 archerPerch:5,12 procession:4,19 leftBasin:13,21 rightBasin:25,20 rightShelf:31,11 exit:35,18 safeDescentUpper:7,11.9 safeDescentLower:16.2,18.6 firstWing:6.5,17.7 eastWing:27,12',
+'start archerPerch safeDescentUpper 10,10.6 15,11.9 17.5,12.7 22,11.6 27,9.3 rightShelf 35,13|procession 8,20 leftBasin 18,19 21,18 rightBasin 30,19 exit|safeDescentUpper safeDescentLower leftBasin|29.9,11.2 20.7,17.9 rightBasin',
+'-4,-4 14,-4 14,1.1 10.7,3.6 8.4,4.0 5.3,6.5 -3,8.3|16,-4 34,-4 32,2.5 28.2,4.6 25,4.2 21,6.2 18.2,5|8,32 12.8,25.1 16,23.9 19.2,25 22.7,24.6 26,28.3 28,33',
+'-3,14.15 2.4,13.9 4.8,13.15 8,12.6 10,13.0 12,14.1 16,14.8 19.4,14.1 21.1,12.6 25.6,11.65 29,12.25 33.4,14.0 40,13.35 41,17.6 34.8,17.5 29.5,17.3 25.2,15.8 23,16.4 19.3,17.5 15.2,18.15 11.7,17.9 8,16.65 5,16.95 1,18.0 -3,18.4',
 'funeral_flags:5,19.8 funeral_flags:30.7,18.1 lookout:4.8,9.8 ruin_gate:35.8,18.8 stone_lantern:2,17.7 cargo:12,22 boulder:24,10 guardtree:31,8',
-'9,11 9.8,12.7|28,17.2 28.8,18.4','procession 8,20 leftBasin 18,19 21,18 rightBasin 30,19 exit',
+'','procession 8,20 leftBasin 18,19 21,18 rightBasin 30,19 exit',
 'p-archer:start objective:procession ally-bokman:procession ally-baeksan:procession npc-damheo:procession npc-yeonsil:procession foe-1:firstWing foe-4:eastWing','river'),
 3:field('서낭나루',(38,28),
 'start:3,17 ferry:10,15 mudflat:16,21 cargo:23,13 ledger:32,10 roof:33,8 exit:36,8',
@@ -53,10 +53,10 @@ FIELDS={
 5:field('폭포 틈의 한 발',(39,30),
 'start:3,18 upperEntry:9,11 upperShot:25.2,15.53 shotGap:25.2,15.53 roost:20,7 lowerApproach:11,21 shoreShot:22,16 basin:20,21 receiver:25,20 ritualWest:24.5,20 ritualEast:25.5,20 pineSentry:24.0,14.8 waterfallFoot:27.65,11.96 cleat:29,10 exit:25,20',
 'start 7,13 upperEntry 15,11 20,12 21,14 upperShot|start 6,21 lowerApproach 16,23 basin receiver|upperEntry 13,14 16,17 shoreShot 23,18 receiver|receiver 25.4,18 upperShot 21.9,16.1|roost 17,9 16,13 shoreShot',
-'0,4 8,2 15,2 14,5 10,7 4,9 0,10|11,11 15,10 19,10 18,13 15,15 12,14|24.1,3.8 28.1,2.2 33.1,4.1 35,6.3 36.3,10.6 35.2,14.9 32.3,16 29.6,13.8 27,10.1 25.1,7.3',
-'25.6,4.9 26.6,5.5 26.8,7.55 28.4,10.7 29.5,11.8 31.7,13.9 32.25,15.1 31.4,16.1 29.2,15.8 27.85,14.8 26.45,13.7 25.4,12.2 24.65,10 24.6,7.1|0,26 10,25 19,26 26,24 31,22 39,23 39,30 0,30',
-'terrace_wall:22.4,14.1 terrace_wall:23.6,19.1 lookout:21,10 altar:25.7,19.1 guardtree:20.8,6 stone_lantern:24,21 stone_lantern:24.1,16.5 pine_b:23.8,6.8 pine_a:24.9,4.5 pine_b:26.6,3.3 pine_a:27.7,3.1 pine_b:29.3,3.5 pine_a:30.9,4.9 pine_b:32.7,5.7 pine_a:34.2,6.9 pine_b:35.4,8.5 pine_a:35.6,10.6 pine_b:35.3,12.5 pine_a:34.7,14.8 pine_b:33.6,16.2',
-'9,10 11,12 13,13|31,16 32,15.7','',
+'-4,-3 15,-4 15,2 13,4.4 9,5.6 5.4,8.3 -4,11|4,-3 19,-3 20.3,3 17.4,6.9 16,8.2 14,8.9 10,9.4 9,7.5|24,-4 41,-4 41,15.5 36.4,16.3 33.45,15.6 31.4,13 28.4,9.4 26.4,7.1 24.3,5.4',
+'23.6,5.25 26.3,5.8 28.3,9.0 30.8,12.1 32.5,13.5 34.3,14.7 35.6,16.3 34.7,18.8 33.15,20.4 34.1,21.9 37.3,22.2 41,21.6 42,33 -3,33 -3,26.4 10,25.6 19,26.5 25.8,24.6 30.3,23.7 31.4,22 30.6,20.4 29,19.1 27.45,18.7 26.7,17.4 26.2,15.6 25.05,14.15 23.5,13.8 22.1,13.05 21.45,11.55 20.7,9.45 21.55,7.1',
+'terrace_wall:23.15,14.8 terrace_wall:23.6,19.1 lookout:19.65,10.3 altar:25.7,19.1 guardtree:20.8,6 stone_lantern:24,21 stone_lantern:24.1,16.5 pine_b:21.0,6.7 pine_a:22.2,5.6 pine_b:23.2,5.5 pine_a:24.9,3.4 pine_b:27.1,2.1 pine_b:28.7,2.4 pine_a:34.4,4.1 pine_b:35.9,6.1 pine_a:37.1,8.4 pine_b:37.4,10.3 pine_a:37.7,14.4 pine_b:37.2,16.1 pine_a:35.6,18.7 pine_b:30.4,18.95 pine_a:27.5,19.75 pine_b:21.7,14.0',
+'9,10 11,12 13,13','',
 'p-archer:start p-mage:start watch-5-pine-shot-5-1:pineSentry receiver-5:receiver cliff-cleat:cleat','fall'),
 6:field('끊어진 나무다리',(42,30),
 'start:3,11 westHead:9,15 westDeck:11,11 midDeck:18,11 pillarNest:21,18 rescue:25,21 eastHead:31,16 exit:39,11',
@@ -103,7 +103,7 @@ FIELDS={
 # Decks carry their own walkable footprint. At the collapsed bridge the two
 # abutments end over open air, leaving the rescue route along the lower bank.
 DECKS = {
-    2: [('willow-ford', (9,12), (12,18), 52, False), ('reed-ford', (26,11.5), (28,18), 49, False)],
+    2: [('willow-ford', (7,11.9), (16.2,18.6), 54, False), ('reed-ford', (29.9,11.2), (20.7,17.9), 49, False)],
     3: [('ferry-quay', (9.6, 14.1), (16.1, 11.0), 49, False)],
     6: [('west-remnant', (10.3, 9.4), (18.7, 11.2), 54, True),
         ('east-remnant', (27.4, 12.0), (22.3, 10.9), 54, True)],

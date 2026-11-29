@@ -9,27 +9,32 @@ from playwright.sync_api import sync_playwright
 ap=argparse.ArgumentParser(description=__doc__)
 ap.add_argument('--base',required=True)
 ap.add_argument('--out',type=Path,required=True)
+ap.add_argument('--review',action='store_true',help='Match the wide desktop composition and capture moving falls twice.')
 args=ap.parse_args()
 args.out.mkdir(parents=True,exist_ok=True)
 report={}
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox'])
     for chapter in [2,5]:
-        p=browser.new_page(viewport={'width':1360,'height':1050})
+        p=browser.new_page(viewport={'width':1664 if args.review else 1360,'height':900 if args.review else 1050},device_scale_factor=1)
         p.goto(args.base,wait_until='domcontentloaded')
         p.wait_for_function('!!window.HonroApp?.profile')
         p.evaluate("""async n=>{const a=HonroApp;await HonroCampaignLoader.ensureStage(n);for(let i=1;i<n;i++)a.profile.cleared[i]={visits:1};a.launch(n);}""",chapter)
         p.wait_for_function(f'HonroApp.engine?.b?.honroTopview===1&&HonroApp.stage.id==={chapter}')
         p.wait_for_function("""()=>{const a=HonroApp;if(a.dialogue){HonroStoryStaging.skipMotion?.(a);HonroStory.finish(a,false);}return a.canInput()&&!HonroStory.turnPaused(a)}""")
+        p.wait_for_function("!document.querySelector('#turn-banner:not([hidden]),#equipment-acquired:not([hidden])')")
         if chapter==2:
-            p.evaluate('()=>{HonroApp.scene.centerAt(1060,2670,true);HonroApp.scene.manual=true;}')
+            p.evaluate('wide=>{const s=HonroApp.scene;s.placeCamera(s.cx,s.cy,wide?1.42:1.70);s.centerAt(wide?1630:1060,2670,true);s.manual=true;}',args.review)
+            p.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
+            p.wait_for_function("()=>[...document.querySelectorAll('.tv-bank-tile')].some(e=>e.style.backgroundImage.includes('bank-'))")
+            report['river']=p.evaluate('()=>({camera:[HonroApp.scene.cx,HonroApp.scene.cy],zoom:HonroApp.scene.zoomLevel})')
             p.screenshot(path=str(args.out/'river-support.jpg'),type='jpeg',quality=85)
         else:
-            p.evaluate("""()=>{const a=HonroApp,e=a.engine,s=HonroTopview.space,h=e.unit('p-archer'),m=e.unit('p-mage'),g=s.point('upperShot'),r=e.b.honroMarkers.find(v=>v.action==='ritual');
+            p.evaluate("""wideReview=>{const a=HonroApp,e=a.engine,s=HonroTopview.space,h=e.unit('p-archer'),m=e.unit('p-mage'),g=s.point('upperShot'),r=e.b.honroMarkers.find(v=>v.action==='ritual');
                 Object.assign(h,{x:g.x,y:g.y+h.h/2});Object.assign(m,{x:r.x+20,y:r.y+m.h/2});
-                window.restoreView=(wide=false)=>{const s=a.scene;s.zoom(wide?1.19/s.zoomLevel:1.70/s.zoomLevel,s.viewport.w/2,s.viewport.h/2,true);s.centerAt(5010,1530,true);s.manual=true;};
+                window.restoreView=(wide=false)=>{const s=a.scene;s.zoom((wide?1.19:wideReview?1.42:1.70)/s.zoomLevel,s.viewport.w/2,s.viewport.h/2,true);s.centerAt(wideReview?4900:5010,wideReview?1700:1530,true);s.manual=true;};
                 restoreView();
-            }""")
+            }""",args.review)
             for mode in ['closed','held']:
                 if mode=='held':
                     result=p.evaluate("""()=>{const a=HonroApp,e=a.engine,b=e.b,u=e.unit('p-mage'),r=b.honroMarkers.find(m=>m.action==='ritual');a.turnNotice=null;b.active=u.id;b.phase='aim';b.side=0;b.transition=0;b.turnAge=1;u.acted=false;u.stun=0;u.stunnedRound=-1;
@@ -53,6 +58,11 @@ with sync_playwright() as pw:
                 p.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
                 report[mode]=p.evaluate("""()=>{const a=HonroApp,s=a.scene,b=a.engine.b;return {camera:[s.cx,s.cy],zoom:s.zoomLevel,held:!!b.honroState.ritual?.active,curtain:s.fallOpening};}""")
                 p.screenshot(path=str(args.out/f'waterfall-{mode}.jpg'),type='jpeg',quality=85)
+                if args.review:
+                    start=p.evaluate('HonroApp.scene.time')
+                    p.wait_for_function('t=>HonroApp.scene.time>t+.24',arg=start)
+                    p.screenshot(path=str(args.out/f'waterfall-{mode}-motion.jpg'),type='jpeg',quality=85)
+                    report[mode]['dt']=p.evaluate('HonroApp.scene.time')-start
             p.evaluate('restoreView(true)')
             p.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
             p.screenshot(path=str(args.out/'waterfall-basin.jpg'),type='jpeg',quality=85)
