@@ -19,6 +19,7 @@ cli.add_argument('--mobile', action='store_true')
 cli.add_argument('--missions', action='store_true')
 cli.add_argument('--art', action='store_true')
 cli.add_argument('--frames', action='store_true', help='Observe animation frame intervals on the authored camera at normal and minimum zoom.')
+cli.add_argument('--frame-zoom', type=float, help='Pin the first performance sample to this play zoom for comparison across builds.')
 args=cli.parse_args()
 args.out.mkdir(parents=True, exist_ok=True)
 mode='touch' if args.mobile else 'desktop'
@@ -68,6 +69,9 @@ with sync_playwright() as pw:
                         times.sort((a,b)=>a-b);const p=n=>+times[Math.ceil(times.length*n)-1].toFixed(1);
                         done({frames:times.length,zoom:HonroApp.scene.zoomLevel,p50ms:p(.5),p95ms:p(.95),maxMs:p(1)});}
                       requestAnimationFrame(tick);})"""
+                    if args.frame_zoom is not None:
+                        p.evaluate('''([id,k])=>{const s=HonroApp.scene,m=HonroTopview.space.map,g=m.anchors[id];
+                            s.pan(0,0,true);s.manual=true;s.placeCamera(g.x*m.tileWidth,g.y*m.tileHeight,k)}''',[places[id],args.frame_zoom])
                     row['defaultView']=p.evaluate(sample)
                     p.mouse.move(p.viewport_size['width']//2,p.viewport_size['height']//2)
                     p.mouse.wheel(0,2400)

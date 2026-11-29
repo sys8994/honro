@@ -9,6 +9,7 @@ import json
 import os
 import time
 from pathlib import Path
+from contextlib import ExitStack
 
 from playwright.sync_api import sync_playwright
 
@@ -58,8 +59,11 @@ def finish_ending(page):
     return {**state,'stills':seen}
 
 
-def run(args):
-    source = args.checkpoint.read_bytes()
+def run(args, live_page=None):
+    if live_page is None:
+        source=args.checkpoint.read_bytes()
+    else:
+        source=live_page.evaluate("localStorage.getItem(HonroTopview.profileKey)").encode()
     initial = json.loads(source)
     chapter = initial.get('honroBattle', {}).get('honroStage', 0)
     if not 2<=chapter<=10 or not initial['honroBattle'].get('honroTopview') or str(chapter-1) not in initial.get('cleared', {}):
@@ -67,20 +71,26 @@ def run(args):
     args.out.mkdir(exist_ok=True,parents=True)
     tactics = Path(__file__).with_name('campaign_tactics.js').read_text().strip().removesuffix(';')
     report={'sourceSha256':hashlib.sha256(source).hexdigest(),'startChapter':chapter,
-            'mode':'accelerated native simulation','chapters':{},'errors':[]}
+            'mode':'accelerated native simulation','entry':'earned save reload' if live_page is None else 'same tab from chapter one',
+            'chapters':{},'errors':[]}
     target=args.out/'result.json'
     def persist():
         target.write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
-    with sync_playwright() as pw:
-        browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox','--disable-dev-shm-usage'])
-        page=browser.new_page(viewport={'width':1150,'height':680})
+    with ExitStack() as stack:
+        page=live_page
+        if page is None:
+            pw=stack.enter_context(sync_playwright())
+            browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox','--disable-dev-shm-usage'])
+            stack.callback(browser.close)
+            page=browser.new_page(viewport={'width':1150,'height':680})
         page.on('pageerror',lambda err:report['errors'].append(str(err)))
         try:
-            page.goto(args.base,wait_until='domcontentloaded')
-            page.wait_for_function('!!window.HonroApp')
-            page.evaluate('s=>localStorage.setItem(HonroTopview.profileKey,s)',source.decode())
-            page.reload(wait_until='domcontentloaded')
-            enter_chapter(page)
+            if live_page is None:
+                page.goto(args.base,wait_until='domcontentloaded')
+                page.wait_for_function('!!window.HonroApp')
+                page.evaluate('s=>localStorage.setItem(HonroTopview.profileKey,s)',source.decode())
+                page.reload(wait_until='domcontentloaded')
+                enter_chapter(page)
             page.evaluate('choice=>window.clearBierApproach=choice',args.clear_courtyard)
             previous=None
             last_progress=time.monotonic()
@@ -103,12 +113,14 @@ def run(args):
                     page.wait_for_function("!document.querySelector('#turn-banner:not([hidden])')")
                     page.screenshot(path=str(args.out/f'{int(stage):02}-fight.jpg'),type='jpeg',quality=82)
                     record['fightFrame']={'round':row['round'],'phase':row['phase']}
-                if stage=='5' and 'openFall' not in record and page.evaluate('!!HonroApp.engine.b.honroState.waterfallSight'):
-                    camera=page.evaluate('''()=>{const s=HonroApp.scene,old=[s.cx,s.cy,s.zoomLevel,s.manual];s.manual=true;s.placeCamera(1900,240,1.4);return old;}''')
+                if row['openWaterView']:
+                    camera=page.evaluate('''()=>{const s=HonroApp.scene,old=[s.cx,s.cy,s.zoomLevel,s.manual];s.pan(0,0,true);s.manual=true;s.placeCamera(1900,240,1.4);return old;}''')
                     try:
+                        page.wait_for_function("!document.querySelector('#turn-banner:not([hidden])')")
                         for frame in (1,2):
                             page.wait_for_timeout(170)
-                            assert page.evaluate('!!HonroApp.engine.b.honroState.waterfallSight')
+                            state=page.evaluate('''()=>{const a=HonroApp,s=a.scene;return {open:!!a.engine.b.honroState.waterfallSight,dialogue:!!a.dialogue,cx:s.cx,cy:s.cy}}''')
+                            assert state['open'] and not state['dialogue'] and abs(state['cx']-1900)<3 and abs(state['cy']-240)<28,state
                             page.screenshot(path=str(args.out/f'05-open-{frame}.jpg'),type='jpeg',quality=84)
                         record['openFall']={'round':row['round'],'phase':row['phase']}
                     finally:
@@ -145,7 +157,6 @@ def run(args):
             report['complete']=False
         finally:
             page.screenshot(path=str(args.out/'last-screen.jpg'),type='jpeg',quality=82)
-            browser.close()
             persist()
     return report.get('complete',False) and not report['errors']
 

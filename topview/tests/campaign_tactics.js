@@ -236,7 +236,7 @@
     a.defend();
     trace.decisions.push([ b.round, u.id, 'defend', reason ]);
   }
-  let s = 0;
+  let s = 0, openWaterView = false;
   const start = performance.now();
   while (s++ < 550 && performance.now() - start < 280) {
     if (a.dialogue) {
@@ -249,6 +249,11 @@
     }
     if (HonroSodanWithdrawal.frame(a, 1 / 120)) continue;
     if (HonroStory.turnPaused(a)) break;
+    if (st===5 && hs.waterfallSight && e.canAct() && a.canInput() && !trace.openViewSampled) {
+      trace.openViewSampled=true;
+      openWaterView=true;
+      break;
+    }
     if (e.canAct() && a.canInput() && st === 10 && HonroSodanWithdrawal.ready(b) && alive(unit('boss')) && !HonroTopview.atExit(b, unit('boss'), goal('exit'))) {
       // Keep the current hero's turn open to escort the channeler while she walks.
       // Passing immediately would hand every step along this road to the enemy.
@@ -270,6 +275,7 @@
   }
   return {
     st: st,
+    openWaterView,
     round: b.round,
     phase: b.phase,
     screen: a.screen,

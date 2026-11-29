@@ -9,6 +9,7 @@ from native_entry import enter_chapter
 parser=argparse.ArgumentParser()
 parser.add_argument('--mobile',action='store_true')
 parser.add_argument('--save-checkpoint',type=Path,help='Export the isolated normal chapter-2 save produced by this run.')
+parser.add_argument('--continue-act',action='store_true',help='Continue the same normal tab and profile through the Act I ending using native campaign tactics.')
 parser.add_argument('--entry-only',action='store_true',help='Check the public chapter, movement, aiming and a real released shot.')
 parser.add_argument('--viewport',help='CSS viewport, e.g. 390x844')
 parser.add_argument('--out',required=True,type=Path)
@@ -249,6 +250,11 @@ with sync_playwright() as p:
             entry=page.evaluate("()=>localStorage.getItem(HonroTopview.profileKey)")
             assert entry and json.loads(entry).get('honroBattle',{}).get('honroStage')==2
             args.save_checkpoint.write_text(entry)
+        if args.continue_act:
+            from simulate_campaign import run
+            options=argparse.Namespace(out=args.out/'full-act',clear_courtyard=True,stop_after=None,max_rounds=70)
+            if not run(options,live_page=page):
+                raise AssertionError('See full-act/result.json for the first interrupted chapter')
         if log['errors']:raise AssertionError(log['errors'])
     except Exception as e:
         log['failure']=repr(e);note('검수 중단',state() if page.evaluate('!!window.HonroApp') else page.locator('body').inner_text());capture('failure');raise
