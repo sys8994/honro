@@ -114,17 +114,29 @@ def run(args, live_page=None):
                     page.screenshot(path=str(args.out/f'{int(stage):02}-fight.jpg'),type='jpeg',quality=82)
                     record['fightFrame']={'round':row['round'],'phase':row['phase']}
                 if row['openWaterView']:
-                    camera=page.evaluate('''()=>{const s=HonroApp.scene,old=[s.cx,s.cy,s.zoomLevel,s.manual];s.pan(0,0,true);s.manual=true;s.placeCamera(1900,240,1.4);return old;}''')
+                    camera=page.evaluate('''()=>{
+                        const s=HonroApp.scene,old=[s.cx,s.cy,s.zoomLevel,s.manual];
+                        const fall=HonroTopview.space.map.relief.falls.find(f=>f.opening==='waterfallSight');
+                        const [[x,y],[tx,ty]]=fall.lip;
+                        const lip=[(x+tx)/2,(y+ty)/2],toe=[lip[0],lip[1]+fall.height];
+                        s.pan(0,0,true);s.manual=true;s.placeCamera(lip[0],(lip[1]+toe[1])/2,1.4);
+                        return {old,lip,toe};
+                    }''')
                     try:
                         page.wait_for_function("!document.querySelector('#turn-banner:not([hidden])')")
                         for frame in (1,2):
                             page.wait_for_timeout(170)
-                            state=page.evaluate('''()=>{const a=HonroApp,s=a.scene;return {open:!!a.engine.b.honroState.waterfallSight,dialogue:!!a.dialogue,cx:s.cx,cy:s.cy}}''')
-                            assert state['open'] and not state['dialogue'] and abs(state['cx']-1900)<3 and abs(state['cy']-240)<28,state
+                            state=page.evaluate('''({lip,toe})=>{
+                                const a=HonroApp,lens=a.scene.currentLens();
+                                const points=[lip,toe].map(p=>lens.screen(...p));
+                                return {open:!!a.engine.b.honroState.waterfallSight,dialogue:!!a.dialogue,
+                                    visible:points.every(p=>p.x>0&&p.x<lens.w&&p.y>0&&p.y<lens.h),points};
+                            }''',camera)
+                            assert state['open'] and not state['dialogue'] and state['visible'],state
                             page.screenshot(path=str(args.out/f'05-open-{frame}.jpg'),type='jpeg',quality=84)
                         record['openFall']={'round':row['round'],'phase':row['phase']}
                     finally:
-                        page.evaluate('([x,y,z,m])=>{const s=HonroApp.scene;s.placeCamera(x,y,z);s.manual=m}',camera)
+                        page.evaluate('([x,y,z,m])=>{const s=HonroApp.scene;s.placeCamera(x,y,z);s.manual=m}',camera['old'])
                 progress=(stage,row['round'],row['phase'],row['active'],row['actions'],row['notice'],(row.get('escort') or {}).get('range'))
                 if previous!=progress:
                     last_progress=time.monotonic()

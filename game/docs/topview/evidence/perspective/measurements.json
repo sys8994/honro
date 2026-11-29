@@ -1107,5 +1107,76 @@
       "p-archer"
     ],
     "pageErrors": []
+  },
+  "normalCampaign": {
+    "build": "05f27a887874dfe92c004f5025c46d85d4de125e",
+    "entry": "same tab from chapter one",
+    "stage1": "Public UI including movement, shot, guard, reload and result.",
+    "laterStages": "accelerated native simulation",
+    "stage2EntrySha256": "3f5f10b346054a7034d454a3c159505e7ae730b18acdbf3092be0616030fb716",
+    "outcomes": {
+      "2": {
+        "phase": "won",
+        "round": 14
+      },
+      "3": {
+        "phase": "won",
+        "round": 5
+      },
+      "4": {
+        "phase": "won",
+        "round": 9
+      },
+      "5": {
+        "phase": "won",
+        "round": 8
+      },
+      "6": {
+        "phase": "won",
+        "round": 12
+      },
+      "7": {
+        "phase": "won",
+        "round": 8
+      },
+      "8": {
+        "phase": "won",
+        "round": 14
+      },
+      "9": {
+        "phase": "won",
+        "round": 11
+      },
+      "10": {
+        "phase": "won",
+        "round": 12
+      }
+    },
+    "openFall": {
+      "round": 4,
+      "phase": "aim"
+    },
+    "ending": {
+      "screen": "title",
+      "seen": true,
+      "cleared": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "stills": [
+        "act1-release",
+        "act1-2",
+        "act1-3"
+      ]
+    },
+    "browserErrors": []
   }
 }
