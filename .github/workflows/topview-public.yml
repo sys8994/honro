@@ -47,12 +47,12 @@ jobs:
           for path in ['topview/generated/native.json','topview/data/yeonmok.json','topview/src/scene.mjs','topview/src/actors.mjs','topview/src/body.mjs','topview/src/palette.mjs','topview/style.css','topview/assets/props/bridge_ne-near.webp','topview/assets/props/bridge_se-near.webp','topview/assets/props/shrine-base.webp','topview/assets/actors/turns-stag.webp','topview/assets/actors/party-seolo.webp',native['project'],*native['modules']]:
               if path.startswith('topview/'):
                   entries[path] = path
-          for file in ['boot','install','field-camera','field-signals','perspective','scene','space','engine','flight','field-art','field-textures','support-art','landscape','shore','terrain','campaign-field','chapter-motion','river-chapters','fall-flow','headwater','alluvial-banks','terraces','relief']:
+          for file in ['boot','install','field-camera','field-signals','field-exterior','perspective','scene','space','engine','flight','field-art','field-textures','support-art','landscape','shore','terrain','campaign-field','chapter-motion','river-chapters','fall-flow','headwater','alluvial-banks','terraces','relief']:
               path = f'topview/src/{file}.mjs'
               entries[path] = path
           for path in Path('topview/assets/terrain/yeonmok').glob('*'):
               entries[str(path)] = str(path)
-          for path in ['topview/assets/projectiles/physical.png','topview/assets/terrain/valley-depth.webp','topview/data/terrain-lab.json','topview/assets/terrain/terrain-lab/field.json']:
+          for path in ['topview/assets/projectiles/physical.png','topview/assets/terrain/valley-depth.webp','topview/assets/terrain/grass_texture.png','topview/data/terrain-lab.json','topview/assets/terrain/terrain-lab/field.json']:
               entries[path] = path
           for stage in range(2, 11):
               key = f'act1-{stage:02d}'
@@ -83,6 +83,7 @@ jobs:
           python topview/tests/play_chapter.py --entry-only --mobile --base "${PUBLIC_ROOT}HONRO.html" --out _local/public-entry
           python topview/tests/check_field_camera.py --base "${PUBLIC_ROOT}" --out _local/public-entry/field-camera
           python topview/tests/field_controls.py --base "${PUBLIC_ROOT}" --out _local/public-entry/field-controls
+          python topview/tests/check_pointer.py --base "${PUBLIC_ROOT}" --out _local/public-entry/field-edges
       - name: Open new fields, fire and reload the normal battle save
         run: |
           python topview/tests/campaign_field.py --base "${PUBLIC_ROOT}" --chapters 2 8 --out _local/public-entry/campaign

@@ -50,7 +50,12 @@ with sync_playwright() as pw:
                 const css=probe.getBoundingClientRect(),screen=l.screen(v.x,v.y);
                 return Math.hypot(css.x-box.x-screen.x,css.y-box.y-screen.y);
               }));probe.remove();
-              const bounds=l.corners.every(c=>c.x>=-.0001&&c.y>=-.0001&&c.x<=t.space.map.width*t.space.map.tileWidth+.0001&&c.y<=t.space.map.height*t.space.map.tileHeight+.0001);
+              const W=m.width*m.tileWidth,H=m.height*m.tileHeight;
+              const extents=[...pane.querySelectorAll('.tv-field-exterior:not([hidden])')].map(side=>[
+                parseFloat(side.style.left)/density,(parseFloat(side.style.left)+parseFloat(side.style.width))/density]);
+              const bounds=l.corners.every(c=>c.y>=-.0001&&c.y<=H+.0001&&
+                (c.x>=-.0001&&c.x<=W+.0001||extents.some(([min,max])=>c.x>=min&&c.x<=max)));
+              if(l.opticalX!==l.w/2)throw Error('Optical center moved at a map edge');
               return {prop:window.inspectedObject?.asset,scale:lane[1].scale/lane[0].scale,roundTrip:Math.max(...roundTrip),bounds,compositorError,zoom:s.zoomLevel,targets:s.activeTargets,
                 domMatrix:document.querySelector('.tv-ground-map').style.transform};
             }""",[mode,x,y])

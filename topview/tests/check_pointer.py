@@ -92,6 +92,25 @@ with sync_playwright() as pw:
     page.wait_for_function("HonroApp.engine.b.active==='p-archer'&&HonroApp.scene.inspectUnitId==='p-archer'")
     panel.locator('.unit-info-close').click()
     report['ally']=hero['id']
+    # An exterior pixel has a valid projection, but no playable destination.
+    page.evaluate("HonroTopview.perspectiveStrength='strong';HonroApp.scene.zoom(.2,590,310)")
+    page.mouse.click(*mid(.015,.53))
+    edge=page.evaluate('''()=>{
+      const scene=HonroApp.scene,lens=scene.currentLens();
+      const x=lens.w*.03,y=lens.h*.28,p=scene.world(x,y),u=HonroApp.engine.active;
+      return {x,y,world:p,legal:HonroTopview.space.legal(p,u.r),optical:lens.opticalX};
+    }''')
+    assert edge['world']['x']<0 and not edge['legal'],edge
+    still=player()
+    page.mouse.click(edge['x'],edge['y'],button='right')
+    assert player()==still
+    page.keyboard.down('Shift')
+    try:
+        page.mouse.click(edge['x'],edge['y'])
+        assert player()[:3]==still[:3] and abs(player()[3]-still[3])>5
+    finally:page.keyboard.up('Shift')
+    report['exteriorInput']=edge
+    page.evaluate("HonroTopview.perspectiveStrength=undefined")
     report['HUD']={}
     for width,height in [(1180,760),(844,480),(390,844),(320,690)]:
         page.set_viewport_size({'width':width,'height':height})

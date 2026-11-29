@@ -18,30 +18,29 @@ export function perspectiveCamera(W,H,w,h,want,x,y,s,minZoom){
   const profile=fieldZoom(w,h),back=1/(1-s),front=1/(1+s);
   const min=Math.max(minZoom??profile.min,w*back/W,h*(front+back)/(2*H));
   const zoom=Math.max(min,Math.min(Math.max(min,profile.max),want));
-  const half=w/(2*zoom),up=h*back/(2*zoom),down=h*front/(2*zoom);
-  const cx=Math.max(half,Math.min(W-half,x));
-  // Shift the vanishing point towards an edge as the camera reaches it. Both
-  // far corners remain on the map and actors on the near bank remain visible.
-  const spare=(back-1)/zoom;
-  const opticalX=spare>0?Math.max(w-(W-cx-half)/spare,Math.min(w/2,(cx-half)/spare)):w/2;
-  return {x:cx,opticalX,y:Math.max(up,Math.min(H-down,y)),min,max:Math.max(profile.max,min),zoom};
+  const nearHalf=w*front/(2*zoom),up=h*back/(2*zoom),down=h*front/(2*zoom);
+  // Use the narrow near edge for the pan stops, so the bottom map corners
+  // remain reachable. The wider far edge looks into the exterior environment.
+  const bounds={x:nearHalf,right:W-nearHalf,y:up,bottom:H-down};
+  return {x:Math.max(bounds.x,Math.min(bounds.right,x)),y:Math.max(bounds.y,Math.min(bounds.bottom,y)),
+    bounds,min,max:Math.max(min,profile.max),zoom};
 }
-export function fieldLens(cx,cy,k,w,h,strength,opticalX=w/2){
-  const a=2*strength*k/h,pivotX=cx+(opticalX-w/2)/k;
+export function fieldLens(cx,cy,k,w,h,strength){
+  const a=2*strength*k/h,opticalX=w/2;
   function screen(x,y){
-    const dx=x-pivotX,dy=y-cy,q=k/Math.max(.08,1-a*dy);
+    const dx=x-cx,dy=y-cy,q=k/Math.max(.08,1-a*dy);
     return {x:opticalX+dx*q,y:h/2+dy*q,scale:q};
   }
   function ground(x,y){
     const dx=(x-opticalX)/k,dy=(y-h/2)/k,q=1/(1+a*dy);
-    return {x:pivotX+dx*q,y:cy+dy*q};
+    return {x:cx+dx*q,y:cy+dy*q};
   }
   // Re-express a raised point on the ground sheet seen by the compositor.
   // Limit distant off-screen tops before they reach the virtual horizon.
   function lifted(x,y,z=0){
     if(!z)return {x,y};
     const q=1/Math.max(.42,1-1.24*a*z);
-    return {x:pivotX+(x-pivotX)*q,y:cy+(y-cy-z)*q};
+    return {x:cx+(x-cx)*q,y:cy+(y-cy-z)*q};
   }
   function planeTransform(axis,z){
     const origin=lifted(0,0,z),scale=1/Math.max(.42,1-1.24*a*z);
@@ -49,7 +48,7 @@ export function fieldLens(cx,cy,k,w,h,strength,opticalX=w/2){
   }
   function unlift(x,y,z){
     const d=Math.max(.42,1-1.24*a*z);
-    return {x:pivotX+(x-pivotX)*d,y:cy+(y-cy)*d+z};
+    return {x:cx+(x-cx)*d,y:cy+(y-cy)*d+z};
   }
   // An upright image keeps its authored proportions; its base and cap use
   // different sight lines. Horizontal ground decks keep the plane transform.
@@ -65,12 +64,29 @@ export function fieldLens(cx,cy,k,w,h,strength,opticalX=w/2){
   // One homography covers both the baked DOM tiles and the dynamic ground sheet.
   // Input pixels map to atlas units as origin + localPixel * unitsPerPixel.
   function css(originX,originY,unitsPerPixel){
-    const dx=originX-pivotX,dy=originY-cy,d=1-a*dy,n=unitsPerPixel;
+    const dx=originX-cx,dy=originY-cy,d=1-a*dy,n=unitsPerPixel;
     // Homogeneous coordinates allow a common factor. Keep the small depth
     // coefficient precise when CSS serializes matrices for the compositor.
     return 'matrix3d('+[k*n,0,0,0,-opticalX*a*n,(k-h*.5*a)*n,0,-a*n,0,0,1,0,opticalX*d+k*dx,h*.5*d+k*dy,0,d].map(v=>v*128).join(',')+')';
   }
   return {cx,cy,k,w,h,strength,opticalX,screen,ground,lifted,planeTransform,unlift,upright,corners,view,css};
+}
+// Clip the viewport to the playable map for the minimap. The outdoor
+// extension has no tracks, targets or clickable destinations of its own.
+export function minimapFootprint(corners,width){
+  let shape=corners;
+  for(const edge of [0,width]){
+    shape=shape.flatMap((point,i,ring)=>{
+      const prev=ring[(i+ring.length-1)%ring.length];
+      const inside=p=>edge===0?p.x>=0:p.x<=width;
+      const p=inside(prev),q=inside(point);
+      if(p===q)return q?[point]:[];
+      const t=(edge-prev.x)/(point.x-prev.x);
+      const cross={x:edge,y:prev.y+(point.y-prev.y)*t};
+      return q?[cross,point]:[cross];
+    });
+  }
+  return shape;
 }
 export function transformAt(m,p){
   return {x:m[0]*p.x+m[2]*p.y+m[4],y:m[3]*p.y+m[5]};

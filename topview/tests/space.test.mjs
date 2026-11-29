@@ -76,16 +76,34 @@ test('all party directions have separately painted cells and never mirror the bo
   }
 });
 
-test('both optical edges keep the far bank on-map and every visible ground or bow point picks back', async () => {
-  const {strengths,perspectiveCamera,fieldLens}=await import('../src/perspective.mjs');
+test('the centered lens and its inputs are invariant over all camera bounds', async () => {
+  const {strengths,perspectiveCamera,fieldLens,minimapFootprint}=await import('../src/perspective.mjs');
+  const W=2200,H=1300;
   for(const [w,h] of [[1120,594],[390,682],[844,264]])for(const s of Object.values(strengths)){
-    for(const x of [0,1000,2190])for(const y of [0,810,1300]){
-      const v=perspectiveCamera(2200,1300,w,h,.5,x,y,s);
-      const l=fieldLens(v.x,v.y,v.zoom,w,h,s,v.opticalX);
-      for(const c of l.corners)assert.ok(c.x>=-1e-6&&c.x<=2200.000001&&c.y>=-1e-6&&c.y<=1300.000001);
-      for(const z of [0,26,94]){
-        const q=l.ground(32,h-27),g=l.unlift(q.x,q.y,z),p=l.lifted(g.x,g.y,z),r=l.screen(p.x,p.y);
-        assert.ok(Math.hypot(r.x-32,r.y-h+27)<1e-6);
+    for(const zoom of [.05,1.25,3]){
+      for(const x of [-1e4,W*.25,W*.5,W*.75,1e4])for(const y of [-1e4,H*.5,1e4]){
+        const v=perspectiveCamera(W,H,w,h,zoom,x,y,s);
+        const l=fieldLens(v.x,v.y,v.zoom,w,h,s);
+        assert.equal(l.opticalX,w/2);
+        assert.ok(Math.abs(v.x-Math.max(v.bounds.x,Math.min(v.bounds.right,x)))<1e-6);
+        const [tl,tr,br,bl]=l.corners;
+        assert.ok(Math.abs((tr.x+tl.x)/2-v.x)<1e-6&&Math.abs((br.x+bl.x)/2-v.x)<1e-6);
+        assert.ok(Math.abs((tr.x-tl.x)*v.zoom*(1-s)-w)<1e-6);
+        const reach=W*s/(1+s);
+        for(const {x,y} of l.corners)assert.ok(x>=-reach-1e-6&&x<=W+reach+1e-6&&y>=-1e-6&&y<=H+1e-6);
+        if(x<0)assert.ok(Math.abs(bl.x)<1e-6);
+        if(x>W)assert.ok(Math.abs(br.x-W)<1e-6);
+        if(y>H)assert.ok(Math.abs(bl.y-H)<1e-6);
+        if(y<0)assert.ok(Math.abs(tl.y)<1e-6);
+        for(const p of minimapFootprint(l.corners,W)){
+          const at=l.screen(p.x,p.y);
+          assert.ok(p.x>=-1e-6&&p.x<=W+1e-6);
+          assert.ok(at.x>=-1e-6&&at.x<=w+1e-6&&at.y>=-1e-6&&at.y<=h+1e-6);
+        }
+        for(const z of [0,26,94]){
+          const q=l.ground(32,h-27),g=l.unlift(q.x,q.y,z),p=l.lifted(g.x,g.y,z),r=l.screen(p.x,p.y);
+          assert.ok(Math.hypot(r.x-32,r.y-h+27)<1e-6);
+        }
       }
     }
   }

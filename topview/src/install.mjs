@@ -9,7 +9,7 @@ import {installRiverStory,restoreRiverSites} from './river-chapters.mjs';
 import {projectBattle,configureAirspace,placeBierEntries} from './campaign-field.mjs';
 import {installChapterMotion} from './chapter-motion.mjs';
 import {bowPlane,actorBody} from './body.mjs';
-import {perspectiveAmount} from './perspective.mjs';
+import {perspectiveAmount,minimapFootprint} from './perspective.mjs';
 
 const G=globalThis, product=G.HonroTopview;
 // The same descriptions feed the field HUD and the party skill list.
@@ -38,16 +38,24 @@ function bitmap(path,id){
   if(!bitmaps.has(path))bitmaps.set(path,(async()=>{const image=new Image();image.src=new URL(path,base);await image.decode();return fieldPalette(id,image,.88);})().catch(err=>{bitmaps.delete(path);throw err;}));
   return bitmaps.get(path);
 }
+let exteriorGrass;
+function loadExteriorGrass(){
+  if(!exteriorGrass){
+    const image=new Image();image.src=new URL('assets/terrain/grass_texture.png',base);
+    exteriorGrass=image.decode().then(()=>image).catch(error=>{exteriorGrass=null;throw error;});
+  }
+  return exteriorGrass;
+}
 async function loadField(id){
   if(loaded.has(id))return loaded.get(id);
   if(loading.has(id))return loading.get(id);
   const promise=(async()=>{
     const folder=id===2&&product.terrainLab?'terrain-lab':id===1?'yeonmok':'act1-'+String(id).padStart(2,'0');
-    const [m,f]=await Promise.all([load('data/'+folder+'.json'),load('assets/terrain/'+folder+'/field.json')]);
+    const [m,f,grass]=await Promise.all([load('data/'+folder+'.json'),load('assets/terrain/'+folder+'/field.json'),loadExteriorGrass()]);
     const files=fieldTextures(m,id);
     const images=new Map(await Promise.all([...files].map(async ([key,path])=>[key,await bitmap('assets/'+path,key)])));
     const terrain=terrainSpace(m),projection=groundProjection(terrain.cell,m.tileWidth,m.tileHeight);
-    const item={images,map:m,space:terrain,field:f,projection,Engine:spatialEngine(G.HONRO_CORE,terrain,projection),Scene:groundScene(G.HonroScene,terrain,images,projection,f)};
+    const item={images,map:m,space:terrain,field:f,projection,Engine:spatialEngine(G.HONRO_CORE,terrain,projection),Scene:groundScene(G.HonroScene,terrain,images,projection,f,grass)};
     loaded.set(id,item);return item;
   })();
   loading.set(id,promise);try{return await promise;}finally{loading.delete(id);}
@@ -187,7 +195,7 @@ product.minimap=function(app){
   for(const a of app.engine.b.units){if(a.dead)continue;const p=center(a);c.fillStyle=a.side===0?'#f7e4a2':a.side===2||a.honroAlly?'#ddbc76':a.awake?'#ef8579':'#a88178';c.beginPath();c.arc(p.x*sx,p.y*sy,a.side===0?3:1.8,0,Math.PI*2);c.fill();}
   const scene=app.scene;if(!scene.viewport||!Number.isFinite(scene.cx))return;
   for(const t of scene.activeTargets||[]){const x=t.x*sx,y=t.y*sy;c.strokeStyle='#ffdf91';c.lineWidth=1.3;c.beginPath();c.moveTo(x,y-3);c.lineTo(x+3,y);c.lineTo(x,y+3);c.lineTo(x-3,y);c.closePath();c.stroke();}
-  c.beginPath();scene.currentLens().corners.forEach((p,i)=>{const x=p.x*w/viewW,y=p.y*h/viewH;if(i)c.lineTo(x,y);else c.moveTo(x,y);});
+  c.beginPath();minimapFootprint(scene.currentLens().corners,viewW).forEach((p,i)=>{const x=p.x*w/viewW,y=p.y*h/viewH;if(i)c.lineTo(x,y);else c.moveTo(x,y);});
   c.closePath();c.strokeStyle='#e8dcc9';c.lineWidth=.9;c.stroke();
 };
 const tickUnitInfo=G.HonroUnitInfo.tick;

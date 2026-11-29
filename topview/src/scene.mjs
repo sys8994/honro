@@ -9,7 +9,7 @@ import {activeTargets,drawAttention,drawFieldFx} from './field-signals.mjs';
 import {actorBody,bowPlane} from './body.mjs';
 import {fieldActors,fieldBreeze,drawPhysicalShot} from './field-art.mjs';
 
-export function groundScene(Base, space, images, projection, field) {
+export function groundScene(Base, space, images, projection, field, grass) {
   const {map,cell}=space;
   const props=map.objects.map(o=>({...o,x:o.x*cell,y:o.y*cell}));
   const scenery=props.map(o=>{const at=projection.forward(o.x,o.y);return {o,at,parts:sceneryParts(o,at,images).filter(p=>!o.deck||p.part!=='base')};});
@@ -26,7 +26,7 @@ export function groundScene(Base, space, images, projection, field) {
   });
   const breeze=fieldBreeze(map), worldScale=projection.forward(1,1);
   return class TopviewScene extends Base {
-    constructor(canvas){super(canvas);this.landscape=fieldLandscape(canvas,map,field);this.paintSheet=groundSheet(canvas);this.zoomLevel=fieldZoom(canvas.clientWidth,canvas.clientHeight).normal;this.departures=new Map();this.groundShapes=[];this.actorArt=fieldActors(images,projection,map.meta.stage>1);this.reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');}
+    constructor(canvas){super(canvas);this.landscape=fieldLandscape(canvas,map,field,grass);this.paintSheet=groundSheet(canvas);this.zoomLevel=fieldZoom(canvas.clientWidth,canvas.clientHeight).normal;this.departures=new Map();this.groundShapes=[];this.actorArt=fieldActors(images,projection,map.meta.stage>1);this.reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');}
     event(ev){
       if(ev.type!=='fx'||ev.damage>0&&ev.targetId)return super.event(ev);
       if(ev.name==='skillGeometry'&&ev.text){this.groundShapes.push({shape:JSON.parse(ev.text),age:0});return;}
@@ -45,8 +45,8 @@ export function groundScene(Base, space, images, projection, field) {
     currentLens(){
       const {w,h}=this.viewport??this.size();
       const l=this.lens,strength=this.strength;
-      if(l&&l.cx===this.cx&&l.cy===this.cy&&l.k===this.zoomLevel&&l.w===w&&l.h===h&&l.strength===strength&&l.opticalX===this.opticalX)return l;
-      return this.lens=fieldLens(this.cx,this.cy,this.zoomLevel,w,h,this.strength,this.opticalX);
+      if(l&&l.cx===this.cx&&l.cy===this.cy&&l.k===this.zoomLevel&&l.w===w&&l.h===h&&l.strength===strength)return l;
+      return this.lens=fieldLens(this.cx,this.cy,this.zoomLevel,w,h,strength);
     }
     world(x,y,height=0){
       const l=this.currentLens(),p=l.ground(x,y),a=l.unlift(p.x,p.y,height);return projection.inverse(a.x,a.y);
@@ -97,7 +97,7 @@ export function groundScene(Base, space, images, projection, field) {
         const k=zoom*Math.pow(.96,i),factor=1+2*strength*dy/h;
         cy=ty-dy/(k*factor);cx=tx-dx/(k*factor);
         v=perspectiveCamera(field.width,field.height,w,h,k,cx,cy,strength,0);
-        const l=fieldLens(v.x,v.y,v.zoom,w,h,strength,v.opticalX);
+        const l=fieldLens(v.x,v.y,v.zoom,w,h,strength);
         const corners=[l.screen(a.x,a.y),l.screen(b.x,a.y),l.screen(a.x,b.y),l.screen(b.x,b.y)];
         if(corners.every(p=>p.x>=rect.x&&p.x<=rect.x+rect.w&&p.y>=rect.y&&p.y<=rect.y+rect.h))break;
       }
@@ -111,7 +111,7 @@ export function groundScene(Base, space, images, projection, field) {
     }
     placeCamera(x,y,zoom=this.zoomLevel){
       const v=this.cameraLimits(x,y,zoom);
-      this.opticalX=v.opticalX;this.cx=v.x;this.cy=v.y;this.zoomLevel=v.zoom;
+      this.cx=v.x;this.cy=v.y;this.zoomLevel=v.zoom;
       const world=projection.inverse(v.x,v.y);this.x=world.x;this.y=world.y;this.scale=v.zoom*worldScale.x;
     }
     pan(x,y,gesture=false){globalThis.HonroReinforcementCamera.cancel(this,gesture);this.placeCamera(this.cx+x,this.cy+y);}
