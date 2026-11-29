@@ -56,6 +56,11 @@ A는 3D 후보, B는 비교에 사용한 기존 2D다. 일부 비교 컷은 가�
 - 허리를 좁히고 끈을 교차시켰다. 독립 비교에서 기본 줌 남향의 결박은 선명해졌고 옆면의 밑단은 여전히 한 장처럼 보였다. 서로 다른 높이의 세 폭을 추가한 재검수에서는 북향의 겹쳐 찢긴 밑단이 개선됐다. 동·서에서는 밝은 평행선이 이음선처럼 보이고, 1.19×의 옷자락과 끈이 겹쳐 묻힌다. 빈 후드는 두 줌에서 보이지만 원화의 깊은 세로 틈은 약하다. 두 검수 모두 절대 기준 미달이다. 독립 검수는 GPT-6.2 Sol의 High 설정으로 진행했다. [기본 줌](evidence/shade-turns-1.70.jpg) · [먼 줌](evidence/shade-turns-1.19.jpg) · [시간순 포즈](evidence/shade-motion-samples.jpg) · [밑단 후보 B 재검수](evidence/shade-hem-recheck.jpg)
 - 5장 실제 엔진의 통제된 전장에서 `HSH02` 경고에 대응한 뒤 결박을 실행했다. 피해 50, 다음 행동 이동량 55%, 3D `Attack` 포즈가 기록됐다. 5·7장 입장·이동·발사·재개와 떠도는 혼의 `HGS01`도 다시 확인했다. 녹화는 Cloud SwiftShader이며 모든 전투 방향과 실기 타이밍은 계속 미검증이다. [실제 전투 영상](evidence/shade-bind.mp4) · [결박 및 포즈](evidence/shade-bind.json) · [5·7장 입력 회귀](evidence/shade-chapter-regression.json)
 
+### 산개의 돌진 준비와 체중 이동
+
+- `Attack` 초반에 몸통을 낮춰 추진력을 모으고, 중간에는 어깨를 골반보다 낮춰 전진하도록 수정했다. 독립 비교에서는 서향 공격 0.26~0.50에 앞으로 체중이 실린다는 판단을 받았다. 0.50의 주둥이는 바닥을 향하고 두 앞다리가 가슴 아래서 겹쳐 물기 방향이 약하다. 동·서의 몸통이 원화보다 둥글고 목이 짧아 두 줌 모두 절대 기준 미달이다. [기본 줌](evidence/hound-load-turns-1.70.jpg) · [먼 줌](evidence/hound-load-turns-1.19.jpg) · [시간순 포즈](evidence/hound-load-motion.jpg)
+- 240개 `Walk` 샘플의 발바닥 높이와 보폭 보정 이동량은 이전과 일치했다. `Attack` 중간에 지지 앞발은 1.71mm, 들어 올린 앞발은 101.53mm에 놓였다. 1장 실제 전투에서 설오 `A01`은 피해 75, 산개 `HBM01`은 피해 24를 줬다. SwiftShader 표본에서 산개의 첫 화면 공격 포즈는 피해 뒤 약 206ms에 나왔다. 실기 타이밍과 연속 접지는 미검증이다. [GLB 접지](evidence/hound-load-contact.json) · [실제 게임 영상](evidence/hound-load-combat.mp4) · [프레임과 피해 로그](evidence/hound-load-combat.json)
+
 ## 전투와 성능
 
 1~10장에 실제로 입장해 이동, 발사, 저장 및 재개를 확인했다. 2~10장은 별도 프로필에서 임무 구조를 제어한 회귀 83개를 실행했다. 네이티브 다음 장 전환과 10장 세 장면 엔딩, 타이틀 복귀가 포함된다. 10장에서 엔진의 `spawnSummon`으로 소환 8종의 3D 출력과 외형 키를 확인했다. 1장 전투 기록에는 설오의 A01 발사, 산개의 피해 75, 통제 장면에서 산개 HBM01 발동, 설오의 피해 24가 담겼다. SwiftShader 재현에서는 발사 승인 뒤 789 ms에 설오의 첫 `Release` 포즈, 산개 물기 피해 뒤 184 ms에 산개의 첫 `Attack` 포즈가 기록됐다. 재생 지연과 타격 접점은 배포 전 확인할 항목이다. [1~10장 입력·재개](evidence/chapters.json) · [임무·엔딩](evidence/missions.json) · [전투 영상](evidence/combat.mp4) · [포즈와 전투 로그](evidence/combat.json)

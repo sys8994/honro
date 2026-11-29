@@ -176,7 +176,7 @@
   },
   "hound": {
     "source": "experiments/act1-monsters/model/hound.blend",
-    "glbSha256": "6b7ff0328de05a91dce1b4d30cfdf0e03d77194bfa613b01ad95f2d5490d1492",
+    "glbSha256": "1972a80cf16d829ae2db385be4706265736345d35379b6e36dc87c893ee92b67",
     "strideM": 0.45,
     "clips": {
       "Idle": 1.2666666666666666,

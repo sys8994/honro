@@ -6,7 +6,7 @@
 
 | 런타임 외형 | 기존 이름 | 장 | 원래 시트·동작 계획 | 상태 |
 |---|---|---|---|---|
-| [hound](model/hound.blend) | 그슨대, 들린 산개 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | turns-hound, 보행·짧은 돌진·물기·피격·쓰러짐 | GLB 등록, 미술 교정 중 |
+| [hound](model/hound.blend) | 그슨대, 들린 산개 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | turns-hound, 보행·짧은 돌진·물기·피격·쓰러짐 | GLB 적용, 1장 물기 회귀 통과. 체중 이동 개선, 물기 중간의 목·앞다리 가독성 미달. [현장 포즈](evidence/hound-load-motion.jpg) |
 | [crow](model/crow.blend) | 들린 까마귀 | 1, 2, 3, 4, 5, 6, 7, 8, 9 | turns-crow, 날갯짓·급강하·발사·피격·추락 | GLB 등록, 미술 교정 중 |
 | [stag](model/stag.blend) | 들린 숫사슴 | 1, 2, 6, 7 | turns-stag, 보행·뿔 낮추기·들이받기·피격·쓰러짐 | GLB 등록, 미술 교정 중 |
 | [ghost](model/ghost.blend) | 떠도는 혼 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | turns-ghost, 대기·활주·팔 뻗기/시전·피격·소산 | GLB 등록, 미술 교정 중 |

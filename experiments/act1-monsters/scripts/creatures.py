@@ -200,7 +200,7 @@ def action_curve(kind, t):
     return anticipation, strike, hurt
 
 
-def quadruped_pose(legs,step,body_height,surge,*,contact=(0,0),charge=0):
+def quadruped_pose(legs,step,body_height,surge,*,contact=(0,0),charge=0,lunge=False):
     planted=any(contact)
     def animate(p, kind, t):
         prep, hit, flinch = action_curve(kind,t)
@@ -210,13 +210,19 @@ def quadruped_pose(legs,step,body_height,surge,*,contact=(0,0),charge=0):
         dx=.18*fallen*body_height
         dy=-surge*hit+.068*prep+.035*recoil
         dz=-.11*prep-.035*hit-.13*recoil+(0.014*math.sin(t*2*TAU) if walk else .01*math.sin(t*TAU))-.47*fallen*body_height
+        striking=lunge and kind=='Attack'
+        if striking:
+            coil=smooth(t/.17)*(1-smooth((t-.17)/.21))
+            dy+=.072*coil
+            dz-=.094*coil+.025*hit
         if planted:
             dz-=.027
         tilt=Matrix.Rotation(1.17*fallen,4,'Y')@Matrix.Rotation(charge*hit,4,'X')
         transform=Matrix.Translation((dx,dy,dz)) @ Matrix.Translation((0,0,.53*body_height)) @ tilt @ Matrix.Translation((0,0,-.53*body_height))
         p.target('core',transform @ p.rig.data.bones['core'].matrix_local)
         head=p.rig.data.bones['head']
-        neck=Matrix.Translation(head.head_local) @ Matrix.Rotation(.37*prep-.27*hit+.24*recoil,4,'X') @ Matrix.Translation(-head.head_local)
+        pitch=.37*prep-(.09 if striking else .27)*hit+.24*recoil
+        neck=Matrix.Translation(head.head_local) @ Matrix.Rotation(pitch,4,'X') @ Matrix.Translation(-head.head_local)
         p.target('head',transform @ neck @ head.matrix_local)
         p.inherit('jaw',Matrix.Rotation(-.44*hit+.1*recoil,3,'X'))
         for key,(a,b,c,toe,knee,(upper,lower,paw)) in legs.items():
@@ -230,6 +236,12 @@ def quadruped_pose(legs,step,body_height,surge,*,contact=(0,0),charge=0):
                 stride=step*(.5-smooth(u));rise=.115*body_height*math.sin(math.pi*u)**1.35
             extension=stride if walk else (-.19 if fore else .11)*hit
             lift=rise if walk else .049*hit if fore and not (planted and key=='frontL') else 0
+            if striking and key=='frontL':
+                extension=-.249*hit
+                lift=.060*math.sin(math.pi*hit)
+            elif striking and key=='frontR':
+                extension=-.126*hit
+                lift=.101*hit
             point=Vector(c)+Vector((0,extension,lift-contact[0 if fore else 1]))
             toe=Vector(toe)
             if fallen:
@@ -299,7 +311,7 @@ def hound():
         mesh.tube([(0,y+.06,z-.037),(0,y+.036,z),(0,y-.01,z+.016),(0,y-.04,z-.023)],
                   [width*.6,width,width*.7,.012],[.02,.025,.022,.01],['core']*4,mix(hide,ivory,.68+.040*(i%4)),7)
 
-    animate=quadruped_pose(legs,.508,1,.095,contact=(.0165,.013))
+    animate=quadruped_pose(legs,.508,1,.232,contact=(.0165,.013),charge=.177,lunge=True)
     return mesh,bones,animate
 
 
