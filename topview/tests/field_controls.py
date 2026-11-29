@@ -21,21 +21,35 @@ with sync_playwright() as pw:
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     open_stage(page,args.base,10)
-    page.evaluate('HonroMenuUI.settings(HonroApp)')
+    page.locator('[data-action=pause]').click()
+    page.locator('.pause-dialog [data-action=settings]').click()
     page.locator('[data-action=settings-page][data-id=screen]').click()
     checkbox=page.locator('#tv-perspective')
-    assert checkbox.is_checked()
+    slider=page.locator('#tv-perspective-amount')
+    label=page.locator('[data-volume-for=perspectiveAmount]')
+    assert checkbox.is_checked() and float(slider.input_value())==.30
+    assert page.evaluate('HonroApp.scene.strength')==.06
+    matrix=page.locator('.tv-ground-map').evaluate('el=>el.style.transform')
+    slider.press('End')
+    assert float(slider.input_value())==1 and label.inner_text()=='100%'
+    assert page.evaluate('HonroApp.scene.strength')==.20
+    page.wait_for_function("matrix=>document.querySelector('.tv-ground-map').style.transform!==matrix",arg=matrix)
+    slider.press('Home')
+    slider.press('ArrowRight')
+    slider.press('ArrowRight')
+    assert float(slider.input_value())==.02 and label.inner_text()=='2%'
     checkbox.uncheck()
-    assert page.evaluate('HonroApp.scene.strength')==0
+    assert slider.is_disabled() and page.evaluate('HonroApp.scene.strength')==0
     page.reload(wait_until='domcontentloaded')
     page.wait_for_function('!!window.HonroApp?.profile')
     page.evaluate("HonroMenuUI.settings(HonroApp,'screen')")
-    assert not checkbox.is_checked()
+    assert not checkbox.is_checked() and slider.is_disabled() and float(slider.input_value())==.02
     checkbox.check()
+    assert slider.is_enabled()
     page.reload(wait_until='domcontentloaded')
     open_stage(page,args.base,10)
-    assert page.evaluate('HonroApp.scene.strength')>0
-    results['settings']='persisted off and on across reload'
+    assert abs(page.evaluate('HonroApp.scene.strength')-.004)<1e-9
+    results['settings']={'default':30,'keyboard':2,'savedAfterReenable':True}
     def state():
         return page.evaluate("""()=>{const a=HonroApp,s=a.scene,u=a.engine.active,p=HonroTopview.projection.forward(u.x,u.y-u.h/2);
           return {id:u.id,manual:s.manual,cx:s.cx,cy:s.cy,zoom:s.zoomLevel,dist:Math.hypot(p.x-s.cx,p.y-32-s.cy),bounds:s.currentLens().corners}}""")
@@ -85,6 +99,27 @@ with sync_playwright() as pw:
                 results[device][mode]=samples
                 print(device,mode,samples,flush=True)
                 (args.out/'controls.json').write_text(json.dumps(results,indent=2))
+    touch=browser.new_page(viewport={'width':390,'height':844},device_scale_factor=2,is_mobile=True,has_touch=True)
+    touch.on('pageerror',lambda e:errors.append(str(e)))
+    open_stage(touch,args.base,1)
+    touch.locator('[data-action=pause]').tap()
+    touch.locator('.pause-dialog [data-action=settings]').tap()
+    touch.locator('[data-action=settings-page][data-id=screen]').tap()
+    slider=touch.locator('#tv-perspective-amount')
+    slider.scroll_into_view_if_needed()
+    box=slider.bounding_box()
+    assert box
+    touch.touchscreen.tap(box['x']+box['width']*.7,box['y']+box['height']/2)
+    amount=float(slider.input_value())
+    assert .60<amount<.80
+    saved=touch.evaluate("JSON.parse(localStorage.getItem(HonroTopview.profileKey)).settings.perspectiveAmount")
+    assert saved==amount
+    touch.locator('#tv-perspective').tap()
+    assert slider.is_disabled() and touch.evaluate('HonroApp.scene.strength')==0
+    touch.locator('#tv-perspective').tap()
+    assert slider.is_enabled() and float(slider.input_value())==amount
+    results['settings']['touch']=round(amount*100)
+    touch.screenshot(path=args.out/'perspective-setting-touch.jpg',quality=85)
     results['pageErrors']=errors
     (args.out/'controls.json').write_text(json.dumps(results,indent=2))
     assert not errors,errors

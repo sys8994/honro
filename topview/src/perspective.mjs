@@ -1,6 +1,14 @@
 // Coordinates in this module are baked-map pixels. Physics stays in isotropic XY.
 export const strengths=Object.freeze({off:0,weak:.11,medium:.23,strong:.33});
-export const defaultStrength='medium';
+const defaultPerspectiveAmount=.30;
+const maxPlayerStrength=.20;
+export function perspectiveAmount(value){
+  return Number.isFinite(value)?Math.max(0,Math.min(1,value)):defaultPerspectiveAmount;
+}
+export function fieldStrength(settings,preset){
+  if(settings?.perspective===false)return 0;
+  return strengths[preset]??perspectiveAmount(settings?.perspectiveAmount)*maxPlayerStrength;
+}
 export function fieldZoom(w,h){
   const proportion=Math.min(1,w/Math.max(1,h)/1.28);
   const normal=.81+.89*proportion;

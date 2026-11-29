@@ -4,7 +4,7 @@ import {followField} from './field-camera.mjs';
 import {center} from './terrain.mjs';
 import {fieldLandscape} from './landscape.mjs';
 import {sceneryParts,drawScenery} from './canopy.mjs';
-import {fieldLens,fieldZoom,perspectiveCamera,groundSheet,strengths,defaultStrength,inverseAt,transformAt,projectedBox} from './perspective.mjs';
+import {fieldLens,fieldZoom,perspectiveCamera,groundSheet,fieldStrength,inverseAt,transformAt,projectedBox} from './perspective.mjs';
 import {activeTargets,drawAttention,drawFieldFx} from './field-signals.mjs';
 import {actorBody,bowPlane} from './body.mjs';
 import {fieldActors,fieldBreeze,drawPhysicalShot} from './field-art.mjs';
@@ -40,8 +40,7 @@ export function groundScene(Base, space, images, projection, field) {
       if(ev.name==='lightningBolt'){const f=this.arcFx?.fxs?.at(-1);if(f?.kind==='lightningBolt')f.headHeight=this.boltHeight??bowPlane;this.boltHeight=undefined;}
     }
     get strength(){
-      if(globalThis.HonroApp?.profile?.settings?.perspective===false)return 0;
-      return strengths[globalThis.HonroTopview.perspectiveStrength]??strengths[defaultStrength];
+      return fieldStrength(globalThis.HonroApp?.profile?.settings,globalThis.HonroTopview.perspectiveStrength);
     }
     currentLens(){
       const {w,h}=this.viewport??this.size();

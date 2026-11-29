@@ -9,6 +9,7 @@ import {installRiverStory,restoreRiverSites} from './river-chapters.mjs';
 import {projectBattle,configureAirspace,placeBierEntries} from './campaign-field.mjs';
 import {installChapterMotion} from './chapter-motion.mjs';
 import {bowPlane,actorBody} from './body.mjs';
+import {perspectiveAmount} from './perspective.mjs';
 
 const G=globalThis, product=G.HonroTopview;
 // The same descriptions feed the field HUD and the party skill list.
@@ -209,11 +210,27 @@ product.configure=function(App) {
   const P=App.prototype,mount=P.mount,launch=P.launch,cancel=P.cancelInput,charge=P.beginCharge,rest=P.showRest,title=P.showTitle;
   const open=P.open;
   P.open=function(html,kind,...args){
-    if(kind==='settings-dialog'&&this.settingsPage==='screen'){
-      const on=this.profile.settings.perspective!==false;
-      html=html.replace(/(<\/div>)$/,'<div class="setting"><label for="tv-perspective">전장 원근감</label><input id="tv-perspective" type="checkbox" data-setting="perspective" '+(on?'checked':'')+'></div>$1');
-    }
-    return open.call(this,html,kind,...args);
+    if(kind!=='settings-dialog'||this.settingsPage!=='screen')return open.call(this,html,kind,...args);
+    const settings=this.profile.settings,on=settings.perspective!==false;
+    const amount=perspectiveAmount(settings.perspectiveAmount);
+    const controls=`<div class="setting">
+      <label for="tv-perspective">전장 원근감</label>
+      <input id="tv-perspective" type="checkbox" data-setting="perspective" ${on?'checked':''}>
+    </div><div class="volume-setting">
+      <label for="tv-perspective-amount">원근 강도 <output data-volume-for="perspectiveAmount">${Math.round(amount*100)}%</output></label>
+      <input id="tv-perspective-amount" type="range" min="0" max="1" step=".01" value="${amount}" data-setting="perspectiveAmount" ${on?'':'disabled'}>
+    </div>`;
+    const result=open.call(this,html.replace(/(<\/div>)$/,controls+'$1'),kind,...args);
+    const toggle=this.modal.querySelector('#tv-perspective');
+    const slider=this.modal.querySelector('#tv-perspective-amount');
+    const output=this.modal.querySelector('[data-volume-for="perspectiveAmount"]');
+    toggle.addEventListener('change',()=>{slider.disabled=!toggle.checked;});
+    slider.addEventListener('input',()=>{
+      // Preview while dragging. The native settings handler persists on change.
+      settings.perspectiveAmount=slider.valueAsNumber;
+      output.textContent=Math.round(slider.valueAsNumber*100)+'%';
+    });
+    return result;
   };
   P.showTitle=function(...args){
     const p=this.profile,j=p.honroJourney;
