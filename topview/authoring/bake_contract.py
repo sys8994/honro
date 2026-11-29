@@ -39,6 +39,8 @@ def verify():
         m=compile_source(file);out=TV/'data'/(name+'.json')
         if out.read_bytes()!=encode(m):raise ValueError(f'{name}: runtime data differs from Tiled')
         folder=TV/'assets/terrain'/name;manifest=json.loads((folder/'field.json').read_text())
+        if manifest.get('visualHash') != m['meta']['visualHash']:
+            raise ValueError(f'{name}: stale visual bake; re-bake edited terrain')
         if (manifest['folder'],manifest['width'],manifest['height'],manifest['revision'],manifest['density'],manifest['tile'])!=(name,m['width']*m['tileWidth'],m['height']*m['tileHeight'],m['meta']['revision'],1.5,512) or manifest['recipe']!=recipe(m) or manifest['pixels']!=fingerprint(tile_files(folder,manifest)):raise ValueError(f'{name}: stale or modified terrain bake')
 if __name__=='__main__':
     verify()

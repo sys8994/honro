@@ -28,6 +28,24 @@ class TerrainAuthoring(unittest.TestCase):
         self.compile()
         o['y']=338
         with self.assertRaisesRegex(ValueError,'footprint'):self.compile()
+    def test_graphic_only_edit_invalidates_bake_without_resetting_navigation(self):
+        import tempfile
+        from compile import compile_source
+        with tempfile.TemporaryDirectory() as directory:
+            source=Path(directory)/'terrain-lab.tmj'
+            source.write_text(json.dumps(self.m))
+            before=compile_source(source)['meta']
+            trail=self.layers['Trail'][0]
+            self.set(trail,'width',43)
+            source.write_text(json.dumps(self.m))
+            after=compile_source(source)['meta']
+            self.assertEqual(before['revision'],after['revision'])
+            self.assertNotEqual(before['visualHash'],after['visualHash'])
+    def test_bridge_side_cannot_slice_an_unrelated_terrace(self):
+        edge=copy.deepcopy(self.obj('Elevation','upper terrace'))
+        edge.update(name='test fin',x=0,y=0,polygon=[dict(x=x,y=y) for x,y in [(703,476),(714,480),(710,482)]])
+        self.layers['Elevation'].append(edge)
+        with self.assertRaisesRegex(ValueError,'bridge side'):self.compile()
     def test_bad_landing(self):
         o=self.obj('Connector','crossing');o['polyline'][1]['y']-=77
         with self.assertRaisesRegex(ValueError,'landing'):self.compile()

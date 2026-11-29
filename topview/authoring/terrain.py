@@ -129,11 +129,22 @@ def load_map(tmj, registry):
             check(levels[z].covers(landing) and landing.disjoint(blocked),name,'unsupported landing width')
         check(all(deck.intersection(old).area<.01 for old in corridors),name,'connector overlap')
         crossings=[(hi,lo,e) for hi,lo,e in edges if line.crosses(e)]
+        touched=[(hi,lo,e) for hi,lo,e in edges if deck.intersects(e)]
         if k=='bridge':
+            check(all(hi==la and lo==-1 for hi,lo,e in touched),name,'bridge side clips unrelated cliff')
             check(la==lb and line.intersection(water.union(void)).length>width/2 and all(lo==-1 for hi,lo,e in crossings),name,'bridge must span water or chasm at matching height')
             decks.append(dict(id=name,start=a,end=b,width=width,offset=[ox,oy],footprint=rings(deck),broken=False,dimetric=True))
         else:
             check(abs(la-lb)==1 and len(crossings)==1 and not deck.intersects(water.union(void)),name,'stairs/ramp must join one adjacent level')
+            banks=sorted((la,lb))
+            for hi,lo,edge in touched:
+                check((lo,hi)==tuple(banks),name,'connector side clips unrelated cliff')
+            # A spur or a second island of the same tier can clip the side too.
+            for z in banks:
+                check(len(parts(deck.intersection(levels[z]),'Polygon'))==1,name,'connector crosses a second terrace')
+            for hi,lo,a0,b0,wall in faces:
+                if (lo,hi)!=tuple(banks):
+                    check(deck.intersection(wall).area<.001,name,'connector cuts adjacent cliff face')
             joins.append(dict(id=name,kind=k,footprint=rings(deck),axis=[a,b],width=width,levels=[la,lb]))
         corridors.append(deck);cuts.append(deck)
     open_area=unary_union(cuts)
@@ -194,8 +205,9 @@ def load_map(tmj, registry):
         check(not any(foot.intersection(old).area>.1 for old in solids),name,'overlapping footprints')
         solids.append(foot)
         rec=dict(id=name,asset=spec.get('art',asset),x=pt.x/TW,y=pt.y/TH,width=round(spec['width']*scale,2),height=round(spec['height']*scale,2),anchor=spec['anchor'],radius=spec['rx']*scale/TW,blocksMovement=spec['movement'],blocksProjectile=spec['projectile'])
-        if spec.get('base'):rec['foundation']=rings(foot.simplify(.45,preserve_topology=True))[0][0]
-        if spec.get('piers'):rec['foundations']=[row[0] for row in rings(foot.simplify(.35))]
+        if spec.get('base') or (not spec.get('piers') and abs(spec['ry']-spec['rx']*TH/TW)>.005):
+            rec['foundation']=rings(foot)[0][0]
+        if spec.get('piers'):rec['foundations']=[row[0] for row in rings(foot)]
         objects.append(rec)
     walk=bounds.difference(blocked.union(unary_union([f for f,o in zip(solids,objects) if o['blocksMovement']]))).buffer(-8)
     anchors={};placements={}; required=[]

@@ -3,7 +3,7 @@
 const asset=(name,folder='yeonmok')=>new URL('../assets/terrain/'+folder+'/'+name,import.meta.url).href;
 export function fieldLandscape(canvas,map,field){
   const {width,height,tile,density:d}=field;
-  if(field.revision!==map.meta.revision||width!==map.width*map.tileWidth||height!==map.height*map.tileHeight)
+  if(field.visualHash!==map.meta.visualHash||field.revision!==map.meta.revision||width!==map.width*map.tileWidth||height!==map.height*map.tileHeight)
     throw Error('연목 지형 베이크와 지도 판본이 다릅니다.');
   const box=document.createElement('div'),plane=document.createElement('div'),river=document.createElement('div');
   box.className='tv-ground';box.setAttribute('aria-hidden','true');plane.className='tv-ground-map';

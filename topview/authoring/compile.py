@@ -38,6 +38,10 @@ def compile_source(file):
         if m['meta']['stage']==2:check(len(m['convoy'])>=2,key,'missing native escort')
 
     signature=digest(file.read_bytes()+registry.read_bytes()+(TV/'authoring/terrain.py').read_bytes())
+    # Hash the compiled visual inputs independently from save/navigation identity.
+    visual = {key: m[key] for key in ('width','height','tileWidth','tileHeight','cell','grid',
+              'trails','objects','river','decks','surfaceRegions','relief')}
+    m['meta']['visualHash']=digest(encode(visual))
     m['meta']['authorHash']=signature
     # A topology edit invalidates saved navigation independently of the story revision.
     topology={k:m[k] for k in ('blockedWater','blockedShots','anchors','placements','convoy','actorSites','spawnSites')}

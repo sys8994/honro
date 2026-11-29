@@ -68,7 +68,7 @@ with sync_playwright() as pw:
             for x in range(0,w,tile):
                 W,H=round(min(tile,w-x)*d),round(min(tile,h-y)*d);output(out/f'bank-{x//tile}-{y//tile}.webp',x*d,y*d,W,H,W,H,.86)
         manifest=dict(revision=m['meta']['revision'],width=w,height=h,density=d,tile=tile,baseSaturation=.88,folder=key)
-        if m.get('relief'):manifest.update(recipe=recipe(m),pixels=fingerprint(tile_files(out,manifest)))
+        if m.get('relief'):manifest.update(visualHash=m['meta']['visualHash'],recipe=recipe(m),pixels=fingerprint(tile_files(out,manifest)))
         (out/'field.json').write_text(json.dumps(manifest)+'\n')
         page.close();print(key,'baked',flush=True)
     browser.close()
