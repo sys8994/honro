@@ -8,7 +8,6 @@ import io
 import json
 import math
 from pathlib import Path
-from PIL import Image
 from playwright.sync_api import sync_playwright
 
 # Projected atlas coordinates. Inspect the two sides of a crossing, or the
@@ -57,6 +56,7 @@ def pose(page, x, y, zoom):
 
 
 def overview(page, target):
+    from PIL import Image
     # Hide the floating HUD only for stitching. Its opaque controls would
     # otherwise cover a different piece of ground in every overlap.
     field=page.evaluate("""()=>{const m=HonroTopview.space.map;return [m.width*m.tileWidth,m.height*m.tileHeight]}""")
