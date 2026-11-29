@@ -78,15 +78,15 @@ function wetAt(b:Battle,x:number,y:number,r:number){
  const coast=b as Waterfront;
  return !!coast.honroAct4Design?.waterPolicies?.some(z=>x+r>z.x1&&x-r<z.x2&&y>=(coast.honroAct4PreviewState?.tide?.surface??z.surface)-5);
 }
-function signal(e:Engine,u:Unit,phase:MonsterPhase,targetId?:string,point=center(u)){
+function signal(e:Engine,u:Unit,phase:MonsterPhase,targetId?:string,point=center(u),executed?:boolean){
  const kind=u.honroMonsterPattern;
  if(!kind)return;
- e.emit('monsterPattern',{id:u.id,kind,phase,targetId,x:point.x,y:point.y});
+ e.emit('monsterPattern',{id:u.id,kind,phase,targetId,x:point.x,y:point.y,executed});
 }
-function say(e:Engine,u:Unit,label:string,phase:MonsterPhase,targetId?:string,point?:Vec){
+function say(e:Engine,u:Unit,label:string,phase:MonsterPhase,targetId?:string,point?:Vec,executed?:boolean){
  u.intent=label;
  e.message(u.name+' · '+label);
- signal(e,u,phase,targetId,point);
+ signal(e,u,phase,targetId,point,executed);
 }
 function laneDistance(p:Vec,a:Vec,b:Vec){
  const dx=b.x-a.x,dy=b.y-a.y,length=dx*dx+dy*dy;
@@ -143,10 +143,10 @@ export function observeMonsterPattern(e:Engine,id:string,serial:number){
  if(w?.serial!==serial)return false;
  w.seen=true;monsterPatternResponse(e);return true;
 }
-function recover(e:Engine,u:Unit,w:MonsterWindup,label='헛친 뒤 빈틈'){
+function recover(e:Engine,u:Unit,w:MonsterWindup,label='헛친 뒤 빈틈',executed?:boolean){
  const s=state(u);
  s.exposedUntil=e.b.teamEnds[0]+1;s.cooldown=1;
- say(e,u,label,'recover',w.target,w.impact);
+ say(e,u,label,'recover',w.target,w.impact,executed);
 }
 function offerOmen(e:Engine,u:Unit,target:Unit){
  const linked=e.b.units.find(v=>v!==u&&enemy(v)&&!v.fixed&&!v.honroObjectiveTarget&&!v.honroMonsterState?.omen&&distance(v,u)<625&&clear(e,center(v),center(u)));
@@ -440,7 +440,7 @@ export function monsterTurn(e:Engine,u?:Unit){
     damage:w.damage*.18,expires:b.round+1});
   }
   if(w.shape==='mist'&&u.honroMonsterPattern==='lantern')b.honroMonsterMist={point:w.impact,radius:w.radius,until:b.teamEnds[0]+1};
-  if(!hit||u.honroMonsterVariant==='giant'||['dueoksini','device','boar','vanguard','pursuer','geuseundae'].includes(w.kind))recover(e,u,w);
+  if(!hit||u.honroMonsterVariant==='giant'||['dueoksini','device','boar','vanguard','pursuer','geuseundae'].includes(w.kind))recover(e,u,w,undefined,true);
   else say(e,u,w.label,'release',t.id,w.impact);
  }
  if(w.kind==='marksman')groundShift(e,u,-w.direction,105);

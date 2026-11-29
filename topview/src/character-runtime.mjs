@@ -76,13 +76,13 @@ class CharacterRuntime {
 
   recordMotion(scene,event){
     const launch=event.type==='topviewActorLaunch';
-    const name=launch?'Attack':patternClips[event.phase];
+    const name=launch||event.executed?'Attack':patternClips[event.phase];
     if(!name)return;
     let signals=this.motions.get(scene);
     if(!signals){signals=new Map();this.motions.set(scene,signals);}
     const actor=scene.lastEngine?.unit(event.id),foot=actor&&center(actor);
     const heading=foot&&Number.isFinite(event.x)&&Number.isFinite(event.y)?{x:event.x-foot.x,y:event.y-foot.y}:null;
-    signals.set(event.id,{name,heading,launch,at:performance.now()/1000});
+    signals.set(event.id,{name,heading,launch,executed:event.executed,at:performance.now()/1000});
   }
 
   player(u,kind,projection,seconds,charging,active,motion){
@@ -166,7 +166,7 @@ class CharacterRuntime {
     let name=event.name;
     if(name==='Attack'&&!clips.Attack)name=event.launch?(clips.Release?'Release':'Skill'):'Cast';
     const elapsed=seconds-event.at,duration=clips[name];
-    if(event.launch&&!event.acknowledged){
+    if((event.launch||event.executed)&&!event.acknowledged){
       const entry=this.atlas.entries.get(u.id);
       const rendered=(entry?.clip?.name??entry?.clip)===name&&entry.sampledAt>=event.at&&entry.phase>=.45;
       event.acknowledged=rendered;

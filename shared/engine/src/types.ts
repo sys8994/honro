@@ -593,6 +593,7 @@ export interface Event {
     id?:string;
     kind?:MonsterPatternKind;
     phase?:MonsterPhase;
+    executed?: boolean;
     previousLevel?: number;
     lightningSeed?: number;
     damage?: number;

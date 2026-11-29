@@ -33,7 +33,7 @@ RESOLVE="""([boss,ally])=>{
  const h=e.unit('p-archer'),u=e.unit(boss),emit=e.emit,render=s.render;
  const start=performance.now(),events=[],frames=[];
  e.emit=function(type,data){
-   if(type==='monsterPattern')events.push({phase:data.phase,id:data.id,ms:performance.now()-start});
+   if(type==='monsterPattern')events.push({phase:data.phase,id:data.id,executed:!!data.executed,ms:performance.now()-start});
    return emit.call(this,type,data);
  };
  s.render=function(...args){
@@ -55,11 +55,12 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('base')
     parser.add_argument('out',type=Path)
-    parser.add_argument('--chapter',type=int,choices=[6,8,10],default=6)
+    parser.add_argument('--chapter',type=int,choices=[3,6,8,10],default=6)
     args=parser.parse_args()
     args.out.mkdir(parents=True,exist_ok=True)
     records={}
     boss,linked,prepare,attack,shape={
+        3:(None,None,'Prepare','Attack','lane'),
         6:('midboss-stage6',None,'Prepare','Attack','area'),
         8:('s8-17','boss','Prepare','Attack','repair'),
         10:('boss','foe-1','Draw','Cast','area'),
@@ -78,6 +79,9 @@ def main():
               HonroApp.launch(id);
             }''',args.chapter)
             wait_play(page)
+            if args.chapter==3:
+                boss=page.evaluate("HonroApp.engine.b.units.find(u=>u.honroMonsterPattern==='boar')?.id")
+                assert boss,'Native chapter 3 boar missing'
             before=page.evaluate(PREPARE,[responded,boss,linked,shape])
             page.evaluate(FOCUS,dict(id=boss,zoom=1.7,bearing=2))
             page.wait_for_function("([id,pose])=>HonroTopview.characterBench.clip(id)?.name===pose",arg=[boss,prepare])
@@ -85,11 +89,15 @@ def main():
             page.wait_for_timeout(1100)
             trace={**before,**page.evaluate('patternTrace()')}
             case,phase,clip=('landed','link' if shape=='repair' else 'release',attack) if responded else ('cancelled','recover','Recover')
+            if shape=='lane':
+                phase='recover'
             records[case]=trace
             (args.out/'pattern-motion.json').write_text(json.dumps(records,indent=2)+'\n')
             assert trace['resolved'] and any(e['phase']==phase for e in trace['events']),trace
             assert any(f['shown']==clip for f in trace['frames']),trace
             assert (trace['before']>trace['after'])==(responded and shape!='repair'),trace
+            if shape=='lane':
+                assert any(e['executed'] for e in trace['events'])==responded,trace
             if shape=='repair':
                 assert (trace['allyAfter']>trace['allyBefore'])==responded,trace
             if not responded:
