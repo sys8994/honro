@@ -1,0 +1,644 @@
+{
+  "before": {
+    "waterAreaInROI": 99146.115,
+    "waterROIBounds": [
+      1216.0,
+      0.0,
+      2464.0,
+      902.0
+    ],
+    "shotToWaterInMapPixels": 116.64,
+    "bridges": [
+      {
+        "id": "willow-ford",
+        "start": [
+          576,
+          528
+        ],
+        "end": [
+          768,
+          792
+        ],
+        "width": 52,
+        "broken": false
+      },
+      {
+        "id": "reed-ford",
+        "start": [
+          1664,
+          506.0
+        ],
+        "end": [
+          1792,
+          792
+        ],
+        "width": 49,
+        "broken": false
+      }
+    ],
+    "lookout": [
+      {
+        "width": 97,
+        "height": 166,
+        "anchor": [
+          0.5,
+          0.91
+        ]
+      }
+    ],
+    "partySilhouette": {
+      "seolo": [
+        {
+          "dir": "S",
+          "extent": [
+            87,
+            168
+          ],
+          "medianTorsoInkToTotalHeight": 0.464
+        },
+        {
+          "dir": "SW",
+          "extent": [
+            78,
+            167
+          ],
+          "medianTorsoInkToTotalHeight": 0.377
+        },
+        {
+          "dir": "W",
+          "extent": [
+            65,
+            167
+          ],
+          "medianTorsoInkToTotalHeight": 0.272
+        },
+        {
+          "dir": "NW",
+          "extent": [
+            71,
+            169
+          ],
+          "medianTorsoInkToTotalHeight": 0.305
+        },
+        {
+          "dir": "N",
+          "extent": [
+            94,
+            170
+          ],
+          "medianTorsoInkToTotalHeight": 0.471
+        },
+        {
+          "dir": "NE",
+          "extent": [
+            76,
+            168
+          ],
+          "medianTorsoInkToTotalHeight": 0.387
+        },
+        {
+          "dir": "E",
+          "extent": [
+            65,
+            167
+          ],
+          "medianTorsoInkToTotalHeight": 0.293
+        },
+        {
+          "dir": "SE",
+          "extent": [
+            86,
+            170
+          ],
+          "medianTorsoInkToTotalHeight": 0.415
+        }
+      ],
+      "damheo": [
+        {
+          "dir": "S",
+          "extent": [
+            92,
+            157
+          ],
+          "medianTorsoInkToTotalHeight": 0.545
+        },
+        {
+          "dir": "SW",
+          "extent": [
+            92,
+            158
+          ],
+          "medianTorsoInkToTotalHeight": 0.497
+        },
+        {
+          "dir": "W",
+          "extent": [
+            73,
+            156
+          ],
+          "medianTorsoInkToTotalHeight": 0.397
+        },
+        {
+          "dir": "NW",
+          "extent": [
+            97,
+            156
+          ],
+          "medianTorsoInkToTotalHeight": 0.526
+        },
+        {
+          "dir": "N",
+          "extent": [
+            91,
+            157
+          ],
+          "medianTorsoInkToTotalHeight": 0.522
+        },
+        {
+          "dir": "NE",
+          "extent": [
+            88,
+            156
+          ],
+          "medianTorsoInkToTotalHeight": 0.51
+        },
+        {
+          "dir": "E",
+          "extent": [
+            77,
+            156
+          ],
+          "medianTorsoInkToTotalHeight": 0.401
+        },
+        {
+          "dir": "SE",
+          "extent": [
+            97,
+            157
+          ],
+          "medianTorsoInkToTotalHeight": 0.535
+        }
+      ],
+      "hwigyeom": [
+        {
+          "dir": "S",
+          "extent": [
+            86,
+            157
+          ],
+          "medianTorsoInkToTotalHeight": 0.439
+        },
+        {
+          "dir": "SW",
+          "extent": [
+            89,
+            156
+          ],
+          "medianTorsoInkToTotalHeight": 0.397
+        },
+        {
+          "dir": "W",
+          "extent": [
+            79,
+            156
+          ],
+          "medianTorsoInkToTotalHeight": 0.25
+        },
+        {
+          "dir": "NW",
+          "extent": [
+            76,
+            156
+          ],
+          "medianTorsoInkToTotalHeight": 0.346
+        },
+        {
+          "dir": "N",
+          "extent": [
+            84,
+            156
+          ],
+          "medianTorsoInkToTotalHeight": 0.455
+        },
+        {
+          "dir": "NE",
+          "extent": [
+            89,
+            156
+          ],
+          "medianTorsoInkToTotalHeight": 0.385
+        },
+        {
+          "dir": "E",
+          "extent": [
+            70,
+            156
+          ],
+          "medianTorsoInkToTotalHeight": 0.224
+        },
+        {
+          "dir": "SE",
+          "extent": [
+            71,
+            156
+          ],
+          "medianTorsoInkToTotalHeight": 0.404
+        }
+      ],
+      "sodan": [
+        {
+          "dir": "S",
+          "extent": [
+            83,
+            156
+          ],
+          "medianTorsoInkToTotalHeight": 0.5
+        },
+        {
+          "dir": "SW",
+          "extent": [
+            85,
+            156
+          ],
+          "medianTorsoInkToTotalHeight": 0.474
+        },
+        {
+          "dir": "W",
+          "extent": [
+            76,
+            156
+          ],
+          "medianTorsoInkToTotalHeight": 0.359
+        },
+        {
+          "dir": "NW",
+          "extent": [
+            91,
+            156
+          ],
+          "medianTorsoInkToTotalHeight": 0.455
+        },
+        {
+          "dir": "N",
+          "extent": [
+            85,
+            156
+          ],
+          "medianTorsoInkToTotalHeight": 0.506
+        },
+        {
+          "dir": "NE",
+          "extent": [
+            85,
+            156
+          ],
+          "medianTorsoInkToTotalHeight": 0.465
+        },
+        {
+          "dir": "E",
+          "extent": [
+            79,
+            156
+          ],
+          "medianTorsoInkToTotalHeight": 0.349
+        },
+        {
+          "dir": "SE",
+          "extent": [
+            87,
+            156
+          ],
+          "medianTorsoInkToTotalHeight": 0.5
+        }
+      ]
+    },
+    "closedInterior": {
+      "samples": 13122,
+      "meanAbsRGB": 2.32,
+      "fractionOver8": 0.021,
+      "sceneTimeDelta": 0.41000000000000103
+    }
+  },
+  "after": {
+    "waterAreaInROI": 312027.486,
+    "waterROIBounds": [
+      1216.0,
+      0.0,
+      2464.0,
+      902.0
+    ],
+    "shotToWaterInMapPixels": 41.35,
+    "bridges": [
+      {
+        "id": "willow-ford",
+        "start": [
+          448,
+          523.6
+        ],
+        "end": [
+          1036.8,
+          818.4000000000001
+        ],
+        "width": 54,
+        "broken": false
+      },
+      {
+        "id": "reed-ford",
+        "start": [
+          1913.6,
+          492.79999999999995
+        ],
+        "end": [
+          1324.8,
+          787.5999999999999
+        ],
+        "width": 49,
+        "broken": false
+      }
+    ],
+    "lookout": [
+      {
+        "width": 138,
+        "height": 137.7,
+        "anchor": [
+          0.5,
+          0.91
+        ]
+      }
+    ],
+    "partySilhouette": {
+      "seolo": [
+        {
+          "dir": "S",
+          "extent": [
+            66,
+            160
+          ],
+          "medianTorsoInkToTotalHeight": 0.328
+        },
+        {
+          "dir": "SW",
+          "extent": [
+            56,
+            159
+          ],
+          "medianTorsoInkToTotalHeight": 0.236
+        },
+        {
+          "dir": "W",
+          "extent": [
+            61,
+            160
+          ],
+          "medianTorsoInkToTotalHeight": 0.188
+        },
+        {
+          "dir": "NW",
+          "extent": [
+            69,
+            159
+          ],
+          "medianTorsoInkToTotalHeight": 0.305
+        },
+        {
+          "dir": "N",
+          "extent": [
+            72,
+            158
+          ],
+          "medianTorsoInkToTotalHeight": 0.351
+        },
+        {
+          "dir": "NE",
+          "extent": [
+            58,
+            160
+          ],
+          "medianTorsoInkToTotalHeight": 0.269
+        },
+        {
+          "dir": "E",
+          "extent": [
+            49,
+            158
+          ],
+          "medianTorsoInkToTotalHeight": 0.228
+        },
+        {
+          "dir": "SE",
+          "extent": [
+            67,
+            157
+          ],
+          "medianTorsoInkToTotalHeight": 0.331
+        }
+      ],
+      "damheo": [
+        {
+          "dir": "S",
+          "extent": [
+            76,
+            159
+          ],
+          "medianTorsoInkToTotalHeight": 0.409
+        },
+        {
+          "dir": "SW",
+          "extent": [
+            64,
+            159
+          ],
+          "medianTorsoInkToTotalHeight": 0.365
+        },
+        {
+          "dir": "W",
+          "extent": [
+            69,
+            159
+          ],
+          "medianTorsoInkToTotalHeight": 0.321
+        },
+        {
+          "dir": "NW",
+          "extent": [
+            76,
+            159
+          ],
+          "medianTorsoInkToTotalHeight": 0.384
+        },
+        {
+          "dir": "N",
+          "extent": [
+            68,
+            159
+          ],
+          "medianTorsoInkToTotalHeight": 0.374
+        },
+        {
+          "dir": "NE",
+          "extent": [
+            75,
+            161
+          ],
+          "medianTorsoInkToTotalHeight": 0.379
+        },
+        {
+          "dir": "E",
+          "extent": [
+            74,
+            158
+          ],
+          "medianTorsoInkToTotalHeight": 0.326
+        },
+        {
+          "dir": "SE",
+          "extent": [
+            79,
+            159
+          ],
+          "medianTorsoInkToTotalHeight": 0.381
+        }
+      ],
+      "hwigyeom": [
+        {
+          "dir": "S",
+          "extent": [
+            69,
+            159
+          ],
+          "medianTorsoInkToTotalHeight": 0.336
+        },
+        {
+          "dir": "SW",
+          "extent": [
+            80,
+            159
+          ],
+          "medianTorsoInkToTotalHeight": 0.274
+        },
+        {
+          "dir": "W",
+          "extent": [
+            64,
+            159
+          ],
+          "medianTorsoInkToTotalHeight": 0.198
+        },
+        {
+          "dir": "NW",
+          "extent": [
+            58,
+            159
+          ],
+          "medianTorsoInkToTotalHeight": 0.283
+        },
+        {
+          "dir": "N",
+          "extent": [
+            76,
+            157
+          ],
+          "medianTorsoInkToTotalHeight": 0.338
+        },
+        {
+          "dir": "NE",
+          "extent": [
+            75,
+            158
+          ],
+          "medianTorsoInkToTotalHeight": 0.259
+        },
+        {
+          "dir": "E",
+          "extent": [
+            51,
+            158
+          ],
+          "medianTorsoInkToTotalHeight": 0.203
+        },
+        {
+          "dir": "SE",
+          "extent": [
+            58,
+            158
+          ],
+          "medianTorsoInkToTotalHeight": 0.304
+        }
+      ],
+      "sodan": [
+        {
+          "dir": "S",
+          "extent": [
+            54,
+            158
+          ],
+          "medianTorsoInkToTotalHeight": 0.31
+        },
+        {
+          "dir": "SW",
+          "extent": [
+            48,
+            158
+          ],
+          "medianTorsoInkToTotalHeight": 0.266
+        },
+        {
+          "dir": "W",
+          "extent": [
+            45,
+            158
+          ],
+          "medianTorsoInkToTotalHeight": 0.218
+        },
+        {
+          "dir": "NW",
+          "extent": [
+            60,
+            159
+          ],
+          "medianTorsoInkToTotalHeight": 0.277
+        },
+        {
+          "dir": "N",
+          "extent": [
+            66,
+            157
+          ],
+          "medianTorsoInkToTotalHeight": 0.369
+        },
+        {
+          "dir": "NE",
+          "extent": [
+            56,
+            157
+          ],
+          "medianTorsoInkToTotalHeight": 0.303
+        },
+        {
+          "dir": "E",
+          "extent": [
+            48,
+            157
+          ],
+          "medianTorsoInkToTotalHeight": 0.223
+        },
+        {
+          "dir": "SE",
+          "extent": [
+            59,
+            157
+          ],
+          "medianTorsoInkToTotalHeight": 0.322
+        }
+      ]
+    },
+    "closedInterior": {
+      "samples": 13122,
+      "meanAbsRGB": 3.31,
+      "fractionOver8": 0.07,
+      "sceneTimeDelta": 0.4167000000000023
+    }
+  },
+  "areaFactor": 3.1471,
+  "scope": "Map-area units are projected atlas px² inside the same waterfall basin rectangle. Ink extent includes garments, hats and weapons; it is not an anatomical measurement. Temporal difference is from JPEG captures with unequal dt, not FPS."
+}

@@ -66,6 +66,26 @@ function sheet(c,tile,time,a,b,strength,order){
   }
   c.globalAlpha=1;
 }
+// A heavy central tongue, two broken chutes and lighter flank ribbons. Widths
+// are authored separately from their lip heights; falling strands stay plumb.
+const chutes=[
+  [-126,28,2,0],[-103,55,0,0],[-78,26,1,0],
+  [-57,53,1,1],[-30,66,0,1],[-2,56,0,1],[23,44,1,1],[49,54,0,1],[68,33,2,1],
+  [82,29,2,0],[101,57,0,0],[124,28,1,0]
+];
+function drawChutes(c,art,time,opening){
+  for(const [home,span,kind,middle] of chutes){
+    const q=middle?1-opening:1;if(q<.01)continue;
+    const x=middle?home*(1-opening)+Math.sign(home||1)*88*opening:home;
+    const width=span*(middle?.34+.66*q:1+.08*opening);
+    const rate=23+(Math.abs(home)%7),frame=Math.floor(time*rate+home*home)%18;
+    const h=impact(x)-crest(x)+4*Math.sin(home),slope=.845;
+    c.save();c.translate(x,crest(x));c.transform(1,slope,0,1,0,0);
+    c.globalAlpha=(middle?.94:.91)*q;
+    c.drawImage(art,112*(kind*6+frame%6),288*Math.floor(frame/6),112,288,-width/2,-2,width,h+5);
+    c.restore();
+  }
+}
 export function drawWaterfall(c,at,images,time,opening,curtain=false){
   c.save();c.translate(at.x,at.y);
   if(!curtain){
@@ -73,26 +93,27 @@ export function drawWaterfall(c,at,images,time,opening,curtain=false){
     c.drawImage(cliff,-span*anchor[0],-height*anchor[1],span,height);
   }else{
     const tile=flowTile(images.get('fall_veil')),foam=images.get('plunge-foam');
-    outer.forEach(([a,b,weight],i)=>sheet(c,tile,time,a,b,weight+.09*opening,i+1));
+    outer.forEach(([a,b,weight],i)=>sheet(c,tile,time,a,b,(weight+.09*opening)*.36,i+1));
     const gap=opening*78;
     for(let j=0;j<6;j++){
       const a=-78+j*26,b=a+26;
-      if(a<0)sheet(c,tile,time,a,Math.min(-gap,b+.3),.97,8+j);
-      else sheet(c,tile,time,Math.max(a,gap),b+.3,.97,8+j);
+      if(a<0)sheet(c,tile,time,a,Math.min(-gap,b+.3),.36,8+j);
+      else sheet(c,tile,time,Math.max(a,gap),b+.3,.36,8+j);
     }
+    drawChutes(c,images.get('fall-braids'),time,opening);
     // Individual rolling breakers sit beyond the rocky toe and spread
     // downstream. Their phases and widths follow the discharge of each arm.
     for(const [x,q,spread,skew] of [[-112,1,67,.18],[-84,.87,63,-.13],[-52,1-opening,78,.14],[-11,1-opening,89,-.09],[24,1-opening,57,.20],[55,1-opening,59,-.16],[93,.95,86,.09],[116,.8,57,-.17]]){
       if(q<.015)continue;
       const phase=time*(1.6+.3*skew)+x*.41,sw=spread*(1+.07*Math.sin(phase)),h=sw*(.29+skew*.18);
       c.save();c.translate(x-3,impact(x)+5+1.9*Math.sin(phase+.5));c.transform(1,.48,skew,1,0,0);
-      c.globalAlpha=.79*q;c.drawImage(foam,-sw*.57,-h*.47,sw,h);c.restore();
+      c.globalAlpha=.83*q;c.drawImage(foam,-sw*.67,-h*.35,sw*1.13,h*1.18);c.restore();
     }
     // Detached foam rafts travel out from the base and fade into the deep pool.
     for(const [x,width,speed] of [[-96,39,.30],[-38,52,.23],[12,35,.28],[88,46,.26]]){
       const s=(time*speed+(x+104)*.071)%1,discharge=Math.abs(x)<66?1-opening:1;
       if(discharge<.02)continue;
-      c.globalAlpha=discharge*(1-s)*.46;
+      c.globalAlpha=discharge*(1-s)*.59;
       c.drawImage(foam,x-23-s*38,impact(x)+9+s*23,width*(1+s*.5),width*(.16+.12*s));
     }
   }

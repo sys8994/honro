@@ -63,8 +63,9 @@ if __name__=='__main__':
         atlas.save(ACTORS/(name+'.webp'),quality=93,method=5)
     structures=['hut','shed','broken_pier','lookout','well','altar','binding','steps','cargo','litter','funeral_bier','guardtree']
     for n,p in zip(structures,(p for row in cells('sites.webp') for p in row)):
+        if n=='lookout':continue  # Current tower and its depth layers belong to pack-dimetric.
         p.save(PROPS/(n+'.png'),optimize=True)
-        if n in ('hut','shed','lookout','guardtree'):
+        if n in ('hut','shed','guardtree'):
             h=p.height;start={'hut':.57,'shed':.52,'lookout':.48,'guardtree':.64}[n]
             yy,xx=np.mgrid[0:h,0:p.width];seam=h*(start+.12*(1-abs(2*xx/p.width-1)))
             high=np.asarray(p).copy();low=high.copy();high[:,:,3]=np.where(yy<=seam,high[:,:,3],0);low[:,:,3]=np.where(yy>seam,low[:,:,3],0)

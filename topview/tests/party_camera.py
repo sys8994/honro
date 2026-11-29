@@ -32,7 +32,7 @@ with sync_playwright() as pw:
     report={}
     # Temporarily seat the original four actors on the same open stretch of the west road.
     # All rendering, shadows, occlusion and grading still come from the running game.
-    for direction,xy in [('south',[0,1]),('east',[1,0]),('northeast',[1,-1]),('north',[0,-1])]:
+    for direction,xy in [('south',[0,1]),('southwest',[-1,1]),('west',[-1,0]),('northwest',[-1,-1]),('north',[0,-1]),('northeast',[1,-1]),('east',[1,0]),('southeast',[1,1])]:
         for zoom in [1.7,1.19]:
             rows=page.evaluate("""([heading,zoom])=>{
               const a=HonroApp,e=a.engine,t=HonroTopview,s=a.scene;

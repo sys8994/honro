@@ -120,8 +120,8 @@ const miniGround=document.createElement('canvas');
 miniGround.width=240;miniGround.height=Math.round(240*viewH/viewW);
 const miniPaint=miniGround.getContext('2d');miniPaint.scale(miniGround.width/viewW,miniGround.height/viewH);
 miniPaint.fillStyle='#53604e';miniPaint.fillRect(0,0,viewW,viewH);
-for(const o of map.objects.filter(o=>o.asset.startsWith('pine')||o.asset==='rock_large')){
-  miniPaint.fillStyle=o.asset==='rock_large'?'#888978':'#394d41';miniPaint.beginPath();miniPaint.ellipse(o.x*map.tileWidth,o.y*map.tileHeight,24,13,0,0,Math.PI*2);miniPaint.fill();
+for(const o of map.objects.filter(o=>o.asset.startsWith('pine')||o.id.startsWith('rock_large'))){
+  miniPaint.fillStyle=o.id.startsWith('rock_large')?'#888978':'#394d41';miniPaint.beginPath();miniPaint.ellipse(o.x*map.tileWidth,o.y*map.tileHeight,24,13,0,0,Math.PI*2);miniPaint.fill();
 }
 for(const t of map.trails){
   miniPaint.beginPath();t.points.forEach(([x,y],i)=>i?miniPaint.lineTo(x,y):miniPaint.moveTo(x,y));miniPaint.strokeStyle='#a49776';miniPaint.lineWidth=t.width;miniPaint.lineJoin='round';miniPaint.stroke();

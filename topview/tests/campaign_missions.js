@@ -81,6 +81,11 @@
     check('pond and high rear wall bar approaches on both flanks',flanks.every(([dx,dy])=>!t.legal({x:body.x+dx,y:body.y+dy},hero.r))&&march(hero,body).length===0,
       {flanks,target:body,path:t.route(loc(hero),body,hero.r)});
 
+    const toe=point('waterfallFoot'),pools=[[0,0],[-64,0],[64,0],[0,-64],[0,64]]
+      .map(([px,py])=>({x:toe.x+px/rx,y:toe.y+py/ry}));
+    check('impact pool bars walking at its toe and on four surrounding sides',
+      pools.every(p=>!t.legal(p,hero.r)&&march(hero,p).length===0),{toe,samples:pools});
+
     const target=e.damageAim(cleat),origin=e.damageAim(hero),angle=Math.atan2(origin.y-target.y,target.x-origin.x)*180/Math.PI;
     const power=1,skill=HONRO_CORE.SKILLS.A01,old=cleat.hp;
     const sample=along=>{

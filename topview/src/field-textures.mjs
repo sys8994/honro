@@ -29,6 +29,6 @@ export function fieldTextures(map,id){
     files.set(key,dir+key+'.webp');
   }
   for(const key of supportArtByChapter[id]||[])files.set(key,'actors/'+key+'.webp');
-  if(id===5)for(const key of ['fall_gate','fall_veil','plunge-foam'])files.set(key,'props/'+key+'.webp');
+  if(id===5)for(const key of ['fall_gate','fall_veil','plunge-foam','fall-braids'])files.set(key,'props/'+key+'.webp');
   return files;
 }

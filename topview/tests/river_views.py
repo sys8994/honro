@@ -9,6 +9,7 @@ from playwright.sync_api import sync_playwright
 ap=argparse.ArgumentParser(description=__doc__)
 ap.add_argument('--base',required=True)
 ap.add_argument('--out',type=Path,required=True)
+ap.add_argument('--motion',action='store_true',help='Record real timed frames of each spill state in the running field.')
 ap.add_argument('--review',action='store_true',help='Match the wide desktop composition and capture moving falls twice.')
 args=ap.parse_args()
 args.out.mkdir(parents=True,exist_ok=True)
@@ -63,6 +64,20 @@ with sync_playwright() as pw:
                     p.wait_for_function('t=>HonroApp.scene.time>t+.24',arg=start)
                     p.screenshot(path=str(args.out/f'waterfall-{mode}-motion.jpg'),type='jpeg',quality=85)
                     report[mode]['dt']=p.evaluate('HonroApp.scene.time')-start
+                if args.motion:
+                    import io
+                    from PIL import Image
+                    info=report[mode];origin=info['origin'];vp=info['viewport']
+                    left=max(0,int(origin['x']-280));top=max(0,int(origin['y']-375))
+                    clip={'x':left,'y':top,'width':min(575,vp['w']-left),'height':min(710,vp['h']-top)}
+                    frames=[];stamps=[]
+                    for _ in range(17):
+                        stamps.append(p.evaluate('HonroApp.scene.time'))
+                        im=Image.open(io.BytesIO(p.screenshot(clip=clip,type='png'))).convert('RGB')
+                        im.thumbnail((400,495),Image.Resampling.LANCZOS);frames.append(im)
+                    ms=[max(18,round((b-a)*1000)) for a,b in zip(stamps,stamps[1:])]
+                    frames[0].save(args.out/f'{mode}-running.webp',save_all=True,append_images=frames[1:],duration=ms+[ms[-1]],loop=0,quality=75,method=4)
+                    report[mode]['frameTimes']=stamps
             p.evaluate('restoreView(true)')
             p.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
             p.screenshot(path=str(args.out/'waterfall-basin.jpg'),type='jpeg',quality=85)

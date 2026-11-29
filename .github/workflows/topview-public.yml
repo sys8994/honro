@@ -42,7 +42,7 @@ jobs:
           for path in ['topview/generated/native.json','topview/data/yeonmok.json','topview/src/scene.mjs','topview/src/actors.mjs','topview/src/body.mjs','topview/src/palette.mjs','topview/style.css','topview/assets/props/bridge_ne-near.webp','topview/assets/props/bridge_se-near.webp','topview/assets/props/shrine-base.webp','topview/assets/actors/turns-stag.webp','topview/assets/actors/party-seolo.webp',native['project'],*native['modules']]:
               if path.startswith('topview/'):
                   entries[path] = path
-          for file in ['boot','install','field-camera','scene','space','engine','field-art','field-textures','support-art','landscape','shore','terrain','campaign-field','chapter-motion','river-chapters']:
+          for file in ['boot','install','field-camera','scene','space','engine','field-art','field-textures','support-art','landscape','shore','terrain','campaign-field','chapter-motion','river-chapters','fall-flow','headwater','alluvial-banks']:
               path = f'topview/src/{file}.mjs'
               entries[path] = path
           for path in Path('topview/assets/terrain/yeonmok').glob('*'):
@@ -52,7 +52,7 @@ jobs:
               for path in [f'topview/data/{key}.json', f'topview/assets/terrain/{key}/field.json',
                            f'topview/assets/terrain/{key}/preview.webp']:
                   entries[path] = path
-          for path in ['topview/assets/props/bell_rack-roof.webp','topview/assets/actors/party-sodan.webp','topview/assets/props/fall_gate.webp','topview/assets/props/fall_veil.webp']:
+          for path in ['topview/assets/props/bell_rack-roof.webp','topview/assets/actors/party-sodan.webp','topview/assets/props/fall_gate.webp','topview/assets/props/fall_veil.webp','topview/assets/props/fall-braids.webp','topview/assets/props/plunge-foam.webp','topview/assets/props/lookout-roof.webp','topview/assets/props/washstones.webp','topview/assets/actors/party-damheo.webp','topview/assets/actors/party-hwigyeom.webp','topview/assets/actors/bearing-funeral_bier.webp']:
               entries[path] = path
           expected = {url: hashlib.sha256(Path(path).read_bytes()).digest() for url, path in entries.items()}
           for attempt in range(45):

@@ -27,13 +27,13 @@ def field(title,size,places,roads,drops,water,props,stairs,convoy,actors,climate
                  [pts(s) for s in stairs.split('|') if s],convoy.split(),dict(p.split(':') for p in actors.split()),climate)
 FIELDS={
 2:field('강 건너 상여길',(38,29),
-'start:3,12 archerPerch:5,12 procession:4,19 leftBasin:13,21 rightBasin:25,20 rightShelf:31,11 exit:35,18 safeDescentUpper:7,11.9 safeDescentLower:16.2,18.6 firstWing:6.5,17.7 eastWing:27,12',
+'start:3,12 archerPerch:5,12 procession:4,19 leadBearer:5.05,19.46 rearBearer:2.95,18.76 priest:5.95,19.08 family:3.75,20.45 leftBasin:13,21 rightBasin:25,20 rightShelf:31,11 exit:35,18 safeDescentUpper:7,11.9 safeDescentLower:16.2,18.6 firstWing:6.5,17.7 eastWing:27,12',
 'start archerPerch safeDescentUpper 10,10.6 15,11.9 17.5,12.7 22,11.6 27,9.3 rightShelf 35,13|procession 8,20 leftBasin 18,19 21,18 rightBasin 30,19 exit|safeDescentUpper safeDescentLower leftBasin|29.9,11.2 20.7,17.9 rightBasin',
 '-4,-4 14,-4 14,1.1 10.7,3.6 8.4,4.0 5.3,6.5 -3,8.3|16,-4 34,-4 32,2.5 28.2,4.6 25,4.2 21,6.2 18.2,5|8,32 12.8,25.1 16,23.9 19.2,25 22.7,24.6 26,28.3 28,33',
 '-3,14.15 2.4,13.9 4.8,13.15 8,12.6 10,13.0 12,14.1 16,14.8 19.4,14.1 21.1,12.6 25.6,11.65 29,12.25 33.4,14.0 40,13.35 41,17.6 34.8,17.5 29.5,17.3 25.2,15.8 23,16.4 19.3,17.5 15.2,18.15 11.7,17.9 8,16.65 5,16.95 1,18.0 -3,18.4',
 'funeral_flags:5,19.8 funeral_flags:30.7,18.1 lookout:4.8,9.8 ruin_gate:35.8,18.8 stone_lantern:2,17.7 cargo:12,22 boulder:24,10 guardtree:31,8',
 '','procession 8,20 leftBasin 18,19 21,18 rightBasin 30,19 exit',
-'p-archer:start objective:procession ally-bokman:procession ally-baeksan:procession npc-damheo:procession npc-yeonsil:procession foe-1:firstWing foe-4:eastWing','river'),
+'p-archer:start objective:procession ally-bokman:leadBearer ally-baeksan:rearBearer npc-damheo:priest npc-yeonsil:family foe-1:firstWing foe-4:eastWing','river'),
 3:field('서낭나루',(38,28),
 'start:3,17 ferry:10,15 mudflat:16,21 cargo:23,13 ledger:32,10 roof:33,8 exit:36,8',
 'start 6,19 ferry 13,18 mudflat 20,20 22,16 cargo 28,14 ledger exit|start 6,12 9,8 15,7 21,10 cargo|mudflat 23,23 30,21 33,16 ledger',

@@ -146,15 +146,44 @@ def beast(name):
             atlas.alpha_composite(body,(j*cw,r*ch))
     write('turns-'+name,atlas)
 
-def landscape():
-    props=ASSETS/'props';names=['bedrock','erratic','washstones','schist']
-    for i,row in enumerate(cells('river-stones',2,2)):
-        for j,p in enumerate(row):
-            p.thumbnail((440,250),Image.Resampling.LANCZOS);p.save(props/(names[2*i+j]+'.png'))
+def falling_water():
+    # A two-phase advected texture loop. The rock lip stays fixed while the
+    # fine RGB/alpha detail accelerates toward the pool. Store as one GPU texture.
+    width,height,frames=112,288,18
+    atlas=Image.new('RGBA',(18*width,3*height))
+    yy,xx=np.mgrid[0:height,0:width].astype(float)
+    register=np.sin(np.pi*yy/(height-1))**.43
+    for k,stream in enumerate(cells('fall-streams',1,3)[0]):
+        raw=np.asarray(stream.resize((width,height),Image.Resampling.LANCZOS),dtype=float)
+        for frame in range(frames):
+            t=frame/frames;out=np.zeros_like(raw)
+            for p in (t,(t+.5)%1):
+                weight=1-abs(2*p-1)
+                sy=yy-(p-.5)*(6+.14*yy)*register
+                sx=xx+register*(p-.5)*np.sin(yy*.043+k+xx*.08)*2.2
+                for ch in range(4):
+                    out[:,:,ch]+=weight*ndimage.map_coordinates(raw[:,:,ch],(sy,sx),order=1,mode='nearest')
+            atlas.paste(Image.fromarray(np.rint(out).astype('uint8')),(width*(k*6+frame%6),height*(frame//6)))
+    atlas.save(ASSETS/'props/fall-braids.webp',quality=87,method=5,exact=True)
+
+def waterfall():
+    falling_water()
+    props=ASSETS/'props'
     rock=Image.open(SOURCE/'fall-rock.webp');rock.thumbnail((820,1100),Image.Resampling.LANCZOS)
     rock.save(props/'fall_gate.webp',quality=90,method=5,exact=True)
     mist=Image.open(SOURCE/'plunge-foam.webp');mist.thumbnail((470,235),Image.Resampling.LANCZOS)
     mist.save(props/'plunge-foam.webp',quality=90,method=5,exact=True)
+    veil=Image.open(ASSETS/'source/act1/fall-curtain.webp').convert('RGBA')
+    veil.thumbnail((800,400),Image.Resampling.LANCZOS)
+    veil.save(props/'fall_veil.webp',quality=88,method=6)
+
+def landscape():
+    waterfall()
+    props=ASSETS/'props'
+    names=['bedrock','erratic','washstones','schist']
+    for i,row in enumerate(cells('river-stones',2,2)):
+        for j,p in enumerate(row):
+            p.thumbnail((440,250),Image.Resampling.LANCZOS);p.save(props/(names[2*i+j]+'.png'))
     tower=cells('watchtower',1,1)[0][0]
     tower.thumbnail((480,540),Image.Resampling.LANCZOS)
     tower.save(props/'lookout.png')

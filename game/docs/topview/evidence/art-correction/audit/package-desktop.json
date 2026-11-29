@@ -1,0 +1,90 @@
+{
+  "2": {
+    "access": "isolated prerequisite clears",
+    "errors": [],
+    "entry": {
+      "chapter": 2,
+      "revision": 5,
+      "round": 1,
+      "stage": "강 건너 상여길",
+      "active": "p-archer",
+      "phase": "aim",
+      "roster": 12,
+      "actors": [
+        "p-archer"
+      ],
+      "objective": "상여 엄호 · 적 12명 / 뒤따르는 기척 있음",
+      "x": 540,
+      "y": 2206,
+      "move": 1100,
+      "shots": 0,
+      "cast": 18
+    },
+    "walked": 81.33,
+    "released": 1,
+    "resume": {
+      "chapter": 2,
+      "revision": 5,
+      "round": 2,
+      "stage": "강 건너 상여길",
+      "active": "p-archer",
+      "phase": "aim",
+      "roster": 11,
+      "actors": [
+        "p-archer"
+      ],
+      "objective": "상여 엄호 · 적 11명 / 뒤따르는 기척 있음",
+      "x": 661.9999999999982,
+      "y": 2206,
+      "move": 1100,
+      "shots": 3,
+      "cast": 18
+    },
+    "ok": true
+  },
+  "5": {
+    "access": "isolated prerequisite clears",
+    "errors": [],
+    "entry": {
+      "chapter": 5,
+      "revision": 5,
+      "round": 1,
+      "stage": "폭포 틈의 한 발",
+      "active": "p-archer",
+      "phase": "aim",
+      "roster": 17,
+      "actors": [
+        "p-archer",
+        "p-mage"
+      ],
+      "objective": "담허로 물길진에 접근 · 의식 한 번 시작",
+      "x": 540,
+      "y": 3286,
+      "move": 1100,
+      "shots": 0,
+      "cast": 20
+    },
+    "walked": 91.5,
+    "released": 1,
+    "resume": {
+      "chapter": 5,
+      "revision": 5,
+      "round": 1,
+      "stage": "폭포 틈의 한 발",
+      "active": "p-mage",
+      "phase": "aim",
+      "roster": 17,
+      "actors": [
+        "p-archer",
+        "p-mage"
+      ],
+      "objective": "담허로 물길진에 접근 · 의식 한 번 시작",
+      "x": 648,
+      "y": 3331,
+      "move": 1120,
+      "shots": 1,
+      "cast": 20
+    },
+    "ok": true
+  }
+}
