@@ -116,24 +116,38 @@ def load_map(tmj, registry):
     blocked=water.union(void).union(barriers)
     decks=[];joins=[];corridors=[];cuts=[]
     for name,line,p in rows.get('Connector',[]):
-        k=p['kind'];width=p['width'];check(k in ('bridge','stairs','ramp') and line.geom_type=='LineString' and len(line.coords)==2 and 20<=width<=180,name,'connector geometry')
+        k=p['kind'];width=p['width'];check(k in ('bridge','pier','stairs','ramp') and line.geom_type=='LineString' and len(line.coords)==2 and 20<=width<=180,name,'connector geometry')
         a,b=line.coords; la,lb=level(Point(a)),level(Point(b))
-        check(None not in (la,lb) and min(la,lb)>=0,name,'missing landing')
+        check(la is not None and la>=0 and lb is not None and (k=='pier' or lb>=0),name,'missing landing')
         dx,dy=b[0]-a[0],b[1]-a[1];length=line.length
         check(length>width*.65,name,'connector too short')
         tx,ty=dx/length,dy/length;det=tx*tx*.5+ty*ty*2
         ox,oy=-ty/det*width,tx*.25/det*width
         deck=Polygon([(a[0]-ox,a[1]-oy),(b[0]-ox,b[1]-oy),(b[0]+ox,b[1]+oy),(a[0]+ox,a[1]+oy)])
-        for (x,y),z in ((a,la),(b,lb)):
+        for (x,y),z in ([(a,la)] if k=='pier' else [(a,la),(b,lb)]):
             landing=LineString([(x-ox,y-oy),(x+ox,y+oy)])
             check(levels[z].covers(landing) and landing.disjoint(blocked),name,'unsupported landing width')
         check(all(deck.intersection(old).area<.01 for old in corridors),name,'connector overlap')
         crossings=[(hi,lo,e) for hi,lo,e in edges if line.crosses(e)]
         touched=[(hi,lo,e) for hi,lo,e in edges if deck.intersects(e)]
-        if k=='bridge':
+        if k in ('bridge','pier'):
             check(all(hi==la and lo==-1 for hi,lo,e in touched),name,'bridge side clips unrelated cliff')
-            check(la==lb and line.intersection(water.union(void)).length>width/2 and all(lo==-1 for hi,lo,e in crossings),name,'bridge must span water or chasm at matching height')
-            decks.append(dict(id=name,start=a,end=b,width=width,offset=[ox,oy],footprint=rings(deck),broken=False,dimetric=True))
+            channel=water.union(void)
+            if k=='pier':
+                tip=LineString([(b[0]-ox,b[1]-oy),(b[0]+ox,b[1]+oy)])
+                check(channel.covers(tip) and len(parts(line.intersection(channel),'LineString'))==1,name,'pier must end in a single open channel')
+            else:
+                check(la==lb,name,'bridge landings at different heights')
+            check(line.intersection(channel).length>width/2,name,'deck does not span a channel')
+            skin=p.get('skin')
+            if skin:
+                marks=json.loads((TV/'editable/structure-landmarks.json').read_text()).get(skin+'/deck')
+                spec=registry.get(skin)
+                check(k=='bridge' and marks and spec and spec['type']=='bridge',name,'unknown bridge skin')
+                mx,my=(a[0]+b[0])/2,(a[1]+b[1])/2
+                raw=[(mx+x-spec['width']/2,my+y-spec['height']/2) for x,y in marks]
+                check(all(math.dist(q,r)<.02 for q,r in zip([a,b],raw)) and abs(abs((raw[3][0]-raw[2][0])*ty-(raw[3][1]-raw[2][1])*tx)-width)<.02,name,'painted deck does not fit its span')
+            decks.append(dict(skin=skin,id=name,start=a,end=b,width=width,offset=[ox,oy],footprint=rings(deck),broken=k=='pier',dimetric=True))
         else:
             check(abs(la-lb)==1 and len(crossings)==1 and not deck.intersects(water.union(void)),name,'stairs/ramp must join one adjacent level')
             banks=sorted((la,lb))
@@ -209,6 +223,10 @@ def load_map(tmj, registry):
             rec['foundation']=rings(foot)[0][0]
         if spec.get('piers'):rec['foundations']=[row[0] for row in rings(foot)]
         objects.append(rec)
+    for deck in decks:
+        if not deck['skin']:continue
+        (x,y),(u,v)=deck['start'],deck['end'];spec=registry[deck['skin']]
+        objects.append(dict(id=deck['id'],asset=deck['skin'],x=(x+u)/(2*TW),y=(y+v)/(2*TH),width=spec['width'],height=spec['height'],anchor=[.5,.5],radius=0,blocksMovement=False,blocksProjectile=False,groundDecoration=True,deck=dict(points=[(x,y),(u,v)],width=deck['width'])))
     walk=bounds.difference(blocked.union(unary_union([f for f,o in zip(solids,objects) if o['blocksMovement']]))).buffer(-8)
     anchors={};placements={}; required=[]
     for name,pt,p in rows.get('Anchor',[]):
@@ -225,7 +243,7 @@ def load_map(tmj, registry):
         check(f['target'] in anchors,f['id'],'missing ritual target')
         q=anchors[f['target']];(x,y),(u,v)=f['lip']
         check(abs(q['x']*TW-(x+u)/2)<=12 and abs(q['y']*TH-(y+v)/2-f['height']*.56)<=18,f['id'],'target outside ritual aperture')
-    actor_sites={};spawn_sites={}
+    actor_sites={};spawn_sites={};formations={}
     for layer,sites in [('Actor',actor_sites),('Spawn',spawn_sites)]:
         for name,pt,p in rows.get(layer,[]):
             check(pt.geom_type=='Point' and p.get('zone') in zones and zones[p['zone']][0].covers(pt),name,'invalid staging zone')
@@ -237,7 +255,14 @@ def load_map(tmj, registry):
             air=p['use']=='air'
             check(bounds.covers(body) and (air or not body.intersects(blocked)),name,'staging footprint on barrier')
             check(not any(body.intersects(f) for f,o in zip(solids,objects) if o['blocksProjectile' if air else 'blocksMovement']),name,'staging footprint on solid doodad')
+            if layer=='Spawn' and p.get('formation'):
+                formation=formations.setdefault(p['formation'],{})
+                index=p['order']
+                check(type(index) is int and index>=0 and index not in formation,name,'invalid formation slot')
+                formation[index]=[pt.x/TW,pt.y/TH]
             sites[name]=dict(x=pt.x/TW,y=pt.y/TH,role=p['role'],zone=p['zone'])
+    for name,slots in formations.items():
+        check(set(slots)==set(range(len(slots))),name,'missing formation slot')
     start=next((p for n,p in required if n=='start'),None)
     check(start is not None,'start','missing ground start')
     region=next((poly for poly in parts(walk,'Polygon') if poly.covers(start)),None)
@@ -263,7 +288,7 @@ def load_map(tmj, registry):
     # the connecting slot has removed its entire top edge.
     drawn=[dict(high=hi,low=lo,line=[a,b],face=rings(area.difference(open_area))) for hi,lo,a,b,area in faces]
     return dict(width=nx,height=ny,tileWidth=TW,tileHeight=TH,cell=CELL,meta=dict(stage=cfg['stage'],title=cfg['title'],climate=cfg['climate'],revision=cfg['revision'],source='Tiled/guided-v1'),
-        anchors=anchors,placements=placements,actorSites=actor_sites,spawnSites=spawn_sites,convoy=convoy,waveSites={},objects=objects,trails=trails,stairs=[],cliffs=[],decks=decks,
+        anchors=anchors,placements=placements,actorSites=actor_sites,spawnSites=spawn_sites,convoy=convoy,waveSites={n:[s[i] for i in range(len(s))] for n,s in formations.items()},objects=objects,trails=trails,stairs=[],cliffs=[],decks=decks,
         river=rings(water),blockedWater=rings(blocked),terrain=[material((i%nx+.5)*TW,(i//nx+.5)*TH) for i in range(nx*ny)],
         grid=dict(width=cols,height=rows_count,tileWidth=96,tileHeight=48,offsetX=50,offsetY=24,materials=ground),
         surfaceRegions={k:rings(v) for k,v in mats.items() if k!='water'},blockedShots=rings(unary_union(shot_masks)),relief=dict(rise=RISE,openings=rings(open_area),levels={str(k):rings(v) for k,v in levels.items()},void=rings(void),faces=drawn,connectors=joins,falls=waterfalls,waterStyle=cfg.get('waterStyle','ford'),zones={k:p['story'] for k,(g,p) in zones.items()}))

@@ -1,13 +1,5 @@
 {
-  "maps": {
-    "act1-09": "0f803f7985e1baa745b5ecf723c4e313acb61fefeca8ba34d8134ed4fb833b26",
-    "act1-08": "2e7f6cd872d3ac2ae9b7676c338c277aa1b540f0672cb6e19fbe4b607933c0e9",
-    "act1-07": "324b73798c5276110653d62b9091e46c4d225fa7d3fccb6aadba04eb626a5394",
-    "act1-06": "82b291e1ad57a5b2b59f8be3b2c0e55e6f846bd37bba8a19f3006d53477e205a",
-    "act1-04": "5f8f9234800315f7e05d76210ee1c694239c0938b20c483b6a64e9dc6f388793",
-    "act1-03": "ddd9d448e9baad85cf79a7d5ddf7b9e9afda229f39e82aa9743965f3f7d5d6de",
-    "yeonmok": "092230e29c91b894322104ad0e4ba64e5afebce98a9e47bcfd232c2d7a20cf2f"
-  },
+  "maps": {},
   "sources": {
     "editable/act1/fields.py": "cf5e026bdc732e9e3bf7f060a27f84349fa5ce25eed13330a242925bac754a6c",
     "editable/yeonmok.tmj": "b90b0a0a8ba5d05d2d805efa7355c89803aad8384d4c3a9df4f87ffd49b8c250",

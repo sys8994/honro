@@ -15,13 +15,19 @@ export function fieldLandscape(canvas,map,field){
     sheet.className='tv-water-'+name;sheet.style.backgroundImage='url('+asset(name+'.webp')+')';
     sheet.style.setProperty('--tile-x',sizeX*d+'px');sheet.style.setProperty('--tile-y',sizeY*d+'px');river.append(sheet);
   }
-  let distant;
-  if(map.relief?.void?.length){
-    const clip=document.createElement('div');distant=document.createElement('div');
-    const contours=map.relief.void.flatMap(rings=>rings.map(ring=>ring.map(([x,y],i)=>(i?'L':'M')+(x*d).toFixed(2)+' '+(y*d).toFixed(2)).join('')+'Z')).join('');
+  const distances=[];
+  for(const rings of map.relief?.void||[]){
+    const clip=document.createElement('div'),distant=document.createElement('div');
+    const contours=rings.map(ring=>ring.map(([x,y],i)=>(i?'L':'M')+(x*d).toFixed(2)+' '+(y*d).toFixed(2)).join('')+'Z').join('');
+    const xs=rings[0].map(p=>p[0]),ys=rings[0].map(p=>p[1]);
+    const x=Math.min(...xs),y=Math.min(...ys),spanX=Math.max(...xs)-x,spanY=Math.max(...ys)-y;
+    const margin=55,midX=x+spanX/2,midY=y+spanY/2;
     Object.assign(clip.style,{position:'absolute',inset:'0',clipPath:'path(evenodd,"'+contours+'")'});
-    Object.assign(distant.style,{position:'absolute',inset:'-8%',backgroundImage:'url('+new URL('../assets/source/act1/valley-depth.webp',import.meta.url)+')',backgroundSize:'cover',filter:'saturate(.76) brightness(.86)'});
-    clip.append(distant);plane.append(clip);
+    Object.assign(distant.style,{position:'absolute',left:(x-margin)*d+'px',top:(y-margin)*d+'px',
+      width:(spanX+2*margin)*d+'px',height:(spanY+2*margin)*d+'px',
+      backgroundImage:'url('+new URL('../assets/source/act1/valley-depth.webp',import.meta.url)+')',
+      backgroundSize:'cover',backgroundPosition:'center',filter:'saturate(.84) brightness(.77)'});
+    clip.append(distant);plane.append(clip);distances.push({distant,midX,midY,margin});
   }
   const tiles=[];
   for(let y=0;y<height;y+=tile)for(let x=0;x<width;x+=tile){
@@ -41,7 +47,10 @@ export function fieldLandscape(canvas,map,field){
   }
   function place(cx,cy,k,w,h){
     const x=w/2-cx*k,y=h/2-cy*k,pose=[x,y,k,w,h].join('|');if(pose===lastPose)return;lastPose=pose;
-    if(distant)distant.style.transform='translate('+((cx-width*.5)*.095*d)+'px,'+((cy-height*.5)*.095*d)+'px)';
+    for(const {distant,midX,midY,margin} of distances){
+      const shift=v=>Math.tanh(v*.09/margin)*margin*d;
+      distant.style.transform='translate('+shift(cx-midX)+'px,'+shift(cy-midY)+'px)';
+    }
     plane.style.transform='matrix('+[k/d,0,0,k/d,x,y].join(',')+')';
     const halfW=w/(2*k)+60,halfH=h/(2*k)+60;
     for(const t of tiles){

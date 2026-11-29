@@ -81,7 +81,10 @@ export function projectBattle(b,space){
     const dest=target?center(target):space.free(p,27)||space.landing(p,27);
     if(dest)Object.assign(m,dest);
     if(m.action==='climbSite'&&m.to){
-      const steps=map.stairs[m.id.endsWith('-0')?0:1],end=m.id.includes('down')?0:steps.length-1;
+      const routes=map.relief?map.relief.connectors.map(j=>j.axis):map.stairs;
+      const steps=routes[m.id.endsWith('-0')?0:1];
+      if(!steps)throw Error('Missing climb connector '+m.id);
+      const end=m.id.includes('down')?0:steps.length-1;
       const coord=pt=>({x:pt[0]/map.tileWidth*map.cell,y:pt[1]/map.tileHeight*map.cell});
       Object.assign(m,coord(steps[end?0:steps.length-1]));Object.assign(m.to,coord(steps[end]));
     }

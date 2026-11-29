@@ -6,7 +6,7 @@ function region(groups){
   const path=new Path2D();for(const rings of groups)for(const r of rings)path.addPath(outline(r));return path;
 }
 export function paintTerraces(c,map,images){
-  const r=map.relief,rock=images.get('rock');
+  const r=map.relief;
   const w=map.width*map.tileWidth,h=map.height*map.tileHeight;
   if(r.void.length){
     c.save();c.clip(region(r.void),'evenodd');c.clearRect(0,0,w,h);c.restore();
@@ -39,7 +39,7 @@ export function paintTerraces(c,map,images){
     }
     c.fillStyle='#4b5048';c.fill(path,'evenodd');c.fillStyle=stone;c.fill(path,'evenodd');
     c.save();c.clip(path,'evenodd');c.transform(1,(v-y)/length,0,1,x,y);
-    for(let pos=0;pos<length;){
+    for(let pos=0;pos<length && Math.abs(v-y)<length*2.1;){
       const span=104+30*(.5+.5*Math.sin((x+pos)*.073));
       const offset=18+Math.abs(Math.sin((x+pos)*.019))*98,sw=185;
       let row=0;
@@ -52,14 +52,20 @@ export function paintTerraces(c,map,images){
     const shadow=c.createLinearGradient(0,0,0,drop);
     shadow.addColorStop(0,'#29312412');shadow.addColorStop(.65,'#20303822');shadow.addColorStop(1,'#18292768');
     c.fillStyle=shadow;c.fillRect(-1,0,length+2,drop);c.restore();
-    c.save();c.transform(1,(v-y)/length,0,1,x,y);
-    // A thin painted coping overlaps the dry plateau. Leave the actual lip
-    // of a spill clear, so water can roll continuously across its socket.
-    for(let pos=0;pos<length;pos+=64){
-      const cell=Math.min(64,length-pos),px=x+pos+cell/2,py=y+(v-y)*(pos+cell/2)/length;
-      if(r.falls.some(f=>px>f.lip[0][0]-20&&px<f.lip[1][0]+20&&Math.abs(py-f.lip[0][1]-(px-f.lip[0][0])*(f.lip[1][1]-f.lip[0][1])/(f.lip[1][0]-f.lip[0][0]))<3))continue;
-      const off=22+Math.abs(Math.sin(px*.047))*102;
-      c.drawImage(strip,off,0,200*cell/64,116,pos,-10,cell+.35,25);
+    c.save();
+    // Lay cap stones along the contour in screen space. Steep banks retain the
+    // same grain size as level banks, including at a change of face direction.
+    const run=Math.hypot(length,v-y),tx=length/run,ty=(v-y)/run;
+    for(let pos=0;pos<run;){
+      const fraction=pos/run,px=x+length*fraction,py=y+(v-y)*fraction;
+      const cell=Math.min(run-pos,25+12*Math.sin(px*.047+py*.039));
+      pos+=cell;
+      if(r.falls.some(f=>px>f.lip[0][0]-25&&px<f.lip[1][0]+25&&Math.abs(py-f.lip[0][1]-(px-f.lip[0][0])*(f.lip[1][1]-f.lip[0][1])/(f.lip[1][0]-f.lip[0][0]))<12))continue;
+      const off=22+Math.abs(Math.sin(px*.047+py*.033))*124;
+      c.save();c.translate(px,py);c.rotate(Math.atan2(ty,tx));
+      const crown=8+3*Math.sin(px*.031+py*.061);
+      c.drawImage(strip,off,12,85,88,0,-crown*.43,cell+.9,crown);
+      c.restore();
     }
     c.restore();
   }

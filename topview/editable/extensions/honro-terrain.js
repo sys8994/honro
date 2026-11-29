@@ -60,7 +60,7 @@ tiled.extendMenu('Map',[action('HonroConnector','혼로 · 선택한 선에 연�
     const layer=map.currentLayer.name,obj=map.selectedObjects[0];
     if(layer!=='Connector'&&layer!=='Waterfall'){tiled.alert('Connector 또는 Waterfall 층에 두 점짜리 선을 먼저 그리세요.');return;}
     const fall=layer==='Waterfall';
-    const key=fall?'socket':'kind',allowed=fall?['open','grotto']:['bridge','stairs','ramp'];
+    const key=fall?'socket':'kind',allowed=fall?['open','grotto']:['bridge','pier','stairs','ramp'];
     const kind=tiled.prompt(allowed.join(' / '),obj.property(key)||allowed[0]);
     if(allowed.indexOf(kind)<0)return;
     let width;

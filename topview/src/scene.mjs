@@ -11,7 +11,7 @@ export function groundScene(Base, space, images, projection, field) {
   const {map,cell}=space;
   const props=map.objects.map(o=>({...o,x:o.x*cell,y:o.y*cell}));
   const scenery=props.map(o=>{const at=projection.forward(o.x,o.y);return {o,at,parts:sceneryParts(o,at,images).filter(p=>!o.deck||p.part!=='base')};});
-  const rails=(map.decks||[]).filter(d=>d.dimetric).flatMap(d=>{
+  const rails=(map.decks||[]).filter(d=>d.dimetric&&!d.skin).flatMap(d=>{
     const [x,y]=d.start,[z,w]=d.end,L=Math.hypot(z-x,w-y),tx=(z-x)/L;
     const sign=Math.sign(tx)||1,ox=d.offset[0]*(1-4/d.width)*sign,oy=d.offset[1]*(1-4/d.width)*sign,spans=Math.ceil(L/68);
     return Array.from({length:spans},(_,i)=>{
@@ -24,7 +24,7 @@ export function groundScene(Base, space, images, projection, field) {
   });
   const breeze=fieldBreeze(map), worldScale=projection.forward(1,1);
   return class TopviewScene extends Base {
-    constructor(canvas){super(canvas);this.landscape=fieldLandscape(canvas,map,field);this.zoomLevel=defaultZoom;this.departures=new Map();this.actorArt=fieldActors(images,projection,!!map.meta.stage);this.reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');}
+    constructor(canvas){super(canvas);this.landscape=fieldLandscape(canvas,map,field);this.zoomLevel=defaultZoom;this.departures=new Map();this.actorArt=fieldActors(images,projection,map.meta.stage>1);this.reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');}
     event(ev){
       if(ev.type!=='fx'||ev.damage>0&&ev.targetId)return super.event(ev);
       const p=projection.forward(ev.x,ev.y),end=Number.isFinite(ev.x2)?projection.forward(ev.x2,ev.y2):null;
@@ -104,7 +104,7 @@ export function groundScene(Base, space, images, projection, field) {
         const a=paintPoint(m);ring(a,m.type==='exit'?19:8,m.type==='exit'?'#eed38b':'#e3a35a','#d8b66628');
         if(m.type==='exit')label({x:a.x,y:a.y-9},m.label,'#f0d999');
       }
-      if(map.meta.stage){
+      if(map.meta.stage>1){
         for(const m of b.honroMarkers){
           if(m.collected||!m.action||m.action==='climbSite')continue;
           const target=m.target&&b.units.find(u=>u.id===m.target);if(target?.dead)continue;
@@ -140,7 +140,7 @@ export function groundScene(Base, space, images, projection, field) {
         }
 
       }
-      const wind=!map.meta.stage&&space.point('crosswind');
+      const wind=!(map.meta.stage>1)&&space.point('crosswind');
       for(let i=0;wind&&i<5;i++){const a={x:wind.x+(i-2)*.54*cell,y:wind.y+(i%2)*50};
         line([a,{x:a.x-50,y:a.y+145}],'#b6e4c7a6',1.5,[4,3]);}
       for(const u of b.units){

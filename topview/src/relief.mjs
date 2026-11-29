@@ -70,7 +70,10 @@ export function paintRelief(ground,map,images,density){
   if(map.headwater)paintHeadwater(c,map.headwater,images,rand);
   // Plank rows end exactly at the walk mask. A snapped end has open space
   // beyond its splinters, while the ferry's intact loading deck has a sill.
+  const wet=new Path2D();
+  for(const rings of map.river)for(const ring of rings)wet.addPath(loop(ring));
   for(const deck of map.decks||[]){
+    if(deck.skin)continue;
     const [x,y]=deck.start,[z,w]=deck.end,len=Math.hypot(z-x,w-y);
     const tx=(z-x)/len,ty=(w-y)/len,det=tx*tx*.5+ty*ty*2;
     const half=deck.width/2;
@@ -92,13 +95,14 @@ export function paintRelief(ground,map,images,density){
         }
         stroke([at(d-26,near*foot,7),at(d,near*foot,depth-6),at(d+25,near*foot,7)],'#57503e',4);
         stroke([at(d-25,near*foot,6),at(d,near*foot,depth-8)],'#887a60',1.25);
+        if(!c.isPointInPath(wet,q[0]*density,q[1]*density,'evenodd'))continue;
         c.strokeStyle='#a7bbad9c';c.lineWidth=1.3;c.beginPath();
         c.ellipse(q[0]+1,q[1],5.5,2.6,-.1,.15,Math.PI*1.45);c.stroke();
         stroke([[q[0]+4,q[1]+1],[q[0]+12,q[1]+2.5],[q[0]+20,q[1]+1.5]],'#91a59b5e',1);
       }
       // Dressed sill, half-buried header stones and a compacted earth apron
       // continue the deck to the towpath at both banks.
-      for(const [d,inward] of [[0,1],[len,-1]]){
+      for(const [d,inward] of (deck.broken?[[0,1]]:[[0,1],[len,-1]])){
         const width=half+8;
         span(at(d-inward*25,-width-3),at(d-inward*25,width+5),at(d+inward*5,width),at(d+inward*5,-width),'#695e4c96');
         for(let j=0;j<5;j++){

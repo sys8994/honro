@@ -104,11 +104,11 @@ export function fieldActors(images,projection,expanded=false){
   return {frame,shadow,actor,outline,hit,span,pad};
 }
 export function fieldBreeze(map){
-  const shore=riverPath(map.river),grass=[],ctx=surface(1,1).getContext('2d');
+  const excluded=riverPath(map.blockedWater||map.river),openings=riverPath(map.relief?.openings||[]),grass=[],ctx=surface(1,1).getContext('2d');
   let seed=14171;const rand=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
   for(let n=0;n<1550;n++){
     const x=rand()*map.width*map.tileWidth,y=rand()*map.height*map.tileHeight,phase=rand()*6.28;
-    if(!ctx.isPointInPath(shore,x,y,'evenodd')&&map.terrain[Math.floor(y/map.tileHeight)*map.width+Math.floor(x/map.tileWidth)]==='grass'&&rand()<.42)grass.push({x,y,phase,length:2+rand()*3});
+    if(!ctx.isPointInPath(excluded,x,y,'evenodd')&&!ctx.isPointInPath(openings,x,y,'evenodd')&&map.terrain[Math.floor(y/map.tileHeight)*map.width+Math.floor(x/map.tileWidth)]==='grass'&&rand()<.42)grass.push({x,y,phase,length:2+rand()*3});
   }
   return function draw(c,time,view){
     const visible=p=>p.x>=view.x-20&&p.x<=view.right+20&&p.y>=view.y-10&&p.y<=view.bottom+10;
