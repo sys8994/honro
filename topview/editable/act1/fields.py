@@ -127,4 +127,9 @@ HIGH_RIDGES={
 }
 
 # The upper stream drains into the crown of the face, on the inaccessible upland.
-HEADWATERS={5:[(33.6,4.9),(32.8,5.25),(32.2,5.08),(31.5,5.65),(30.6,5.68),(29.85,6.27),(29.15,6.52)]}
+# Cross-section half-widths are in projected map pixels; the crown fans broadly
+# just before the vertical drop. Last section reaches the physical lip exactly.
+HEADWATERS={5:[(41,-1.8,60),(38.2,-.55,72),(36.7,.68,50),(36.75,1.45,48),
+               (35.4,2.4,46),(34.8,2.85,61),(33.5,2.65,66),(32.4,3.12,49),
+               (31.8,4.12,47),(31.42,4.7,54),(30.45,5.05,83),
+               (29.67,5.24,130),(29.0,6.14,176)]}

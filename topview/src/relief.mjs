@@ -1,3 +1,4 @@
+import {paintHeadwater} from './headwater.mjs';
 // Baked from the same projected escarpments used by movement. Lower trees are
 // smaller only inside inaccessible ravines, where they depict the far valley floor.
 export function paintRelief(ground,map,images,density){
@@ -24,21 +25,9 @@ export function paintRelief(ground,map,images,density){
       // Weathered scree breaks up the summit behind the rim. Boulders shrink
       // into the high wood and remain off the shot and movement planes.
       const boulder=images.get('rock_small');
-      for(let j=0;j<82;j++){
-        const x=x0+rand()*(x1-x0),y=y0+rand()*(y1-y0),w=16+rand()*33;
+      for(let j=0;j<35;j++){
+        const x=x0+rand()*(x1-x0),y=y0+rand()*(y1-y0),w=7+rand()*14;
         c.drawImage(boulder,x-w/2,y-w*.45,w,w*boulder.height/boulder.width);
-      }
-      const reach=map.headwater;
-      if(reach?.length){
-        const water=new Path2D();water.moveTo(...reach[0]);
-        for(let i=1;i<reach.length-1;i++){
-          const [x,y]=reach[i],[z,w]=reach[i+1];water.quadraticCurveTo(x,y,(x+z)/2,(y+w)/2);
-        }
-        water.lineTo(...reach.at(-1));c.lineCap='round';
-        for(const [width,ink] of [[22,'#525d4e'],[16,'#364f4e'],[10,'#4a6361']]){
-          c.lineWidth=width;c.strokeStyle=ink;c.stroke(water);
-        }
-        for(let i=1;i<reach.length;i++){const [x,y]=reach[i];stroke([[x+3,y-2],[x-6,y+1]],'#99a8a078',1.5);}
       }
       c.restore();continue;
     }
@@ -56,7 +45,7 @@ export function paintRelief(ground,map,images,density){
     haze.addColorStop(0,'rgba(24,44,42,.19)');haze.addColorStop(.55,'rgba(48,73,69,.10)');haze.addColorStop(1,'rgba(33,53,49,.29)');
     c.fillStyle=haze;c.fillRect(x0,y0,ww,hh);
     // Shallow overhang and tall, lit fractured rock are at the back of the hollow.
-    const pattern=c.createPattern(plate,'repeat');
+    const pattern=c.createPattern(images.get('gravel'),'repeat');
     pattern.setTransform(new DOMMatrix([.36,.03,-.06,.51,x0-90,y0-120]));
     const facets=[];
     for(let i=0;i<ring.length;i++){
@@ -76,13 +65,28 @@ export function paintRelief(ground,map,images,density){
     }
     c.restore();
   }
+  if(map.headwater)paintHeadwater(c,map.headwater,images.get('gravel'),rand);
   // Plank rows end exactly at the walk mask. A snapped end has open space
   // beyond its splinters, while the ferry's intact loading deck has a sill.
   for(const deck of map.decks||[]){
     const [x,y]=deck.start,[z,w]=deck.end,len=Math.hypot(z-x,w-y);
-    const tx=(z-x)/len,ty=(w-y)/len,nx=-ty,ny=tx,half=deck.width/2;
+    const tx=(z-x)/len,ty=(w-y)/len,det=tx*tx*.5+ty*ty*2;
+    const nx=stage===2?-2*ty/det:-ty,ny=stage===2?tx*.5/det:tx,half=deck.width/2;
     const at=(d,l,down=0)=>[x+tx*d+nx*l,y+ty*d+ny*l+down];
     const span=(a,b,far,near,color)=>{const face=loop([a,b,far,near]);c.fillStyle=color;c.fill(face);};
+    if(stage===2){
+      // Dressed sill, half-buried header stones and a compacted earth apron
+      // continue the deck to the towpath at both banks.
+      for(const [d,inward] of [[0,1],[len,-1]]){
+        const width=half+8;
+        span(at(d-inward*25,-width-3),at(d-inward*25,width+5),at(d+inward*5,width),at(d+inward*5,-width),'#695e4c96');
+        for(let j=0;j<5;j++){
+          const a=-width+2*width*j/5,b=a+2*width/5-1.1,back=d-inward*(6+rand()*3);
+          span(at(back,a),at(back,b),at(d+inward*4,b),at(d+inward*4,a),['#696b5d','#7d7a67','#727160'][j%3]);
+          stroke([at(back,a),at(back,b)],'#bab59a7e',.9);
+        }
+      }
+    }
     span(at(3,-half,9),at(len,-half,9),at(len,half,12),at(3,half,12),'#1e2a26a6');
     for(const side of [-1,1]){
       const l=side*(half-2);span(at(0,l),at(len,l),at(len,l,7),at(0,l,7),'#3e3930');

@@ -53,7 +53,15 @@ def build(id,f):
     wet=unary_union(water);unwalkable=unary_union([wet.buffer(16) if id==5 else wet,*drops])
     decks=[dict(id=name, start=project(a), end=project(b), width=width, broken=broken)
            for name,a,b,width,broken in DECKS.get(id,[])]
-    walkdecks=unary_union([LineString([d['start'],d['end']]).buffer(d['width']/2,cap_style=2) for d in decks])
+    def deck_shape(deck):
+        a,b=deck['start'],deck['end']
+        dx,dy=b[0]-a[0],b[1]-a[1]
+        length=math.hypot(dx,dy);tx,ty=dx/length,dy/length
+        # Perpendicular on a ground plane compressed by sin(30°) in depth.
+        scale=deck['width']*.5/(tx*tx*.5+ty*ty*2)
+        ox,oy=-2*ty*scale,.5*tx*scale
+        return Polygon([(a[0]-ox,a[1]-oy),(b[0]-ox,b[1]-oy),(b[0]+ox,b[1]+oy),(a[0]+ox,a[1]+oy)])
+    walkdecks=unary_union([deck_shape(d) if id==2 else LineString([d['start'],d['end']]).buffer(d['width']/2,cap_style=2) for d in decks])
     unwalkable=unwalkable.difference(walkdecks)
     roads=[dict(id=f'길 {i+1}',width=(48 if i==0 else 34)+rng.randrange(7),points=[[round(x,2),round(y,2)] for x,y in smooth(path(s))]) for i,s in enumerate(f.roads)]
     lanes=unary_union([LineString(t['points']).buffer(t['width']/2+22) for t in roads])
@@ -100,7 +108,7 @@ def build(id,f):
     return dict(width=nx,height=ny,tileWidth=TW,tileHeight=TH,cell=CELL,
         meta=dict(title=f.title,stage=id,revision=5 if id in (2,5) else 3,source='editable/act1/fields.py',climate=f.climate),
         anchors=anchors,placements=f.actors,waveSites=entries,convoy=[dict(x=p[0]*CELL,y=p[1]*CELL) for p in map(spot,f.convoy)],
-        **({'headwater':[project(p) for p in HEADWATERS[id]],'highPlateaus':[len(drops)-1],'highRidges':[[*project((x,y)),scale] for x,y,scale in HIGH_RIDGES[id]]} if id in HIGH_RIDGES else {}),
+        **({'headwater':[[*project((x,y)),width] for x,y,width in HEADWATERS[id]],'highPlateaus':[len(drops)-1],'highRidges':[[*project((x,y)),scale] for x,y,scale in HIGH_RIDGES[id]]} if id in HIGH_RIDGES else {}),
         grid=dict(width=cols,height=rows,tileWidth=96,tileHeight=48,offsetX=50,offsetY=24,materials=grid),trails=roads,objects=objects,
         terrain=['water' if wet.contains(Point((x+.5)*TW,(y+.5)*TH)) else 'rock' if unwalkable.contains(Point((x+.5)*TW,(y+.5)*TH)) else 'grass' for y in range(ny) for x in range(nx)],
         river=rings(wet),blockedWater=rings(unwalkable),cliffs=[rings(p)[0][0] for p in drops],stairs=stairs,decks=decks)
