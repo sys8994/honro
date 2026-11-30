@@ -96,6 +96,8 @@ python topview/tools/package.py /tmp/honro-world3d-release
 
 첫 명령은 실제 WebGL과 전장 오버레이 버퍼를 저장한다. 프레임 시간은 캡처용 버퍼를 쓰지 않은 브라우저에서 비교한다. 장면당 삼각형·드로 콜·가시 배우, CPU 구간, 전체 프레임 간격, 텍스처 크기, 장치를 함께 적는다. WebGL2 기능·조작을 확인한 Cloud SwiftShader와 물리 GPU 성능을 구분한다. 전체 캠페인 입력과 연결부 테스트의 시작점 설정도 구분해 기록한다.
 
+연결로의 외형 변주는 고정된 발 디딜 면에서 보간한다. 암반과 이끼를 경사 양쪽에 배치해 중앙 흙길의 색을 이어 주고, 계단에서는 밝기가 다른 디딤면과 챌면을 남겨 단차를 보여 준다. 가까운 화면과 먼 화면에서 길이 이어져 보이는지 확인한다.
+
 접합만 다시 볼 때는 `--evidence --views ramp stairs upper-bridge cart`로 촬영을 좁힌다. 실기는 두 빌드를 각각 같은 로컬 서버와 [780M 기준 측정 도구](../../../experiments/world-3d/m15b-local/README.ko.md)로 재생한다. 동일 장치·브라우저·해상도·DPR·줌·배우 수를 기록한다. 검토판의 `--hardware --timing`은 고정 7인 빠른 점검을 제공하며 소프트웨어 렌더러에서 중단한다. 24·48인 리그 부하와 실제 전투 부하를 따로 기록한다.
 
 촬영은 Chromium과 FFmpeg를 사용한다. Chromium 실행 파일이 `/usr/bin/chromium`과 다른 환경에서는 `CHROMIUM`으로 경로를 지정한다.

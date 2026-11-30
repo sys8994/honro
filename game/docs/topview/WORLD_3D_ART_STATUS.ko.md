@@ -2,6 +2,29 @@
 
 2026-11-30 KST · `codex/world-3d-art`
 
+## ART-Q2 · 자연 소재와 연결로 마감
+
+기준은 `01a41a998`의 ART-Q 연목이며 ART-Q2 명세 §8과 [비용 위험 기반 SOP](WORLD_3D_PRODUCTION_SOP.ko.md#성능-검수는-비용-위험에-비례한다-2026-11-30-사용자-결정)를 적용했다. 최종 시각 런타임은 `916850e4a8db392d4f923ae446f6fdc039ee0272`다.
+
+| 영역 | 채택한 마감 |
+| --- | --- |
+| 소나무 | 492삼각형의 수관과 알파 마스크, 원래 뿌리·줄기·가지·배치를 유지했다. 512×128 수관 아틀라스를 회녹색 중심으로 조정했다. 첫 안의 차가운 녹색에 기준 올리브색을 약 45% 되섞고 끝의 따뜻한 색을 남겼다. 기존 껍질 맵에서 밑동의 회갈색과 가지의 적갈색을 구분했다. [국립생물자원관 소나무](https://www.nibr.go.kr/aiibook/access/ecatalogt.jsp?Dir=316&callmode=admin&catimage=&eclang=ko&start=186&um=s) |
+| 바위 | 주요 절리를 남기고 능선과 어깨에 얕고 불규칙한 전이면을 배분했다. 첫 안의 넓은 검은 홈은 얕은 볼록면으로 바꾸고 정상의 뾰족한 모서리를 낮췄다. 101→129삼각형(+27.7%), 1프리미티브다. 기존 512px Rock 01의 Base Color, OpenGL Normal(.56), Roughness를 절벽과 공유한다. 색은 sRGB, 나머지 채널은 선형이다. Rock 01은 CC0의 풍화 암석 스캔이며 제공처가 암종을 특정하지 않는다. [Poly Haven Rock 01](https://polyhaven.com/a/rock_01) · [CC0와 원본 이력](../../../experiments/world-3d/m15b-local/materials/sources.json) |
+| 숲길·암벽·계류 | 숲바닥은 탁한 회녹색, 다져진 길은 따뜻한 회갈색, 암면은 청회색으로 나눴다. 기존 타일의 스캔·이끼·젖은 자갈을 유지하고 하안과 수면의 채도를 낮췄다. 물의 흐름과 수심 원본은 유지했다. |
+| 경사·계단 | 산문 돌비탈에 연속된 흙길과 양 어깨의 불규칙한 노출 암반, 옛 초소 계단에 서로 다른 석판 색과 줄눈, 낮은 이끼·흙 어깨를 적용했다. 암반 절개형 경사를 별도로 확인할 수 있다. 세 외형은 기존 발 디딜 면과 양단 높이 위에서만 보간했고 기존 보행·조준·가림 메시를 그대로 쓴다. [국립공원공단의 산길과 돌계단](https://www.knps.or.kr/front/portal/visit/visitCourseGuide.do?parkId=120400&vcursId=120400V006) |
+
+### 검수와 재현
+
+같은 오후의 13개 구도를 직행 캡처로 맞췄다. 첫 익명 비교에서 바위, 숲길과 목교, 돌계단은 보완안을 선택했다. 차가운 솔잎과 회색으로 끊겨 보이는 경사는 수정했다. 두 구도만 다시 익명으로 비교해 솔잎의 보정안을 택했고, 경사는 기존안처럼 중심과 양단의 흙색이 이어지도록 한 차례 더 손봤다. 확대에서 바위 앞면에 큰 어두운 면이 남고, 먼 줌에서는 계단 아래 단차가 그늘에 일부 묻힌다. [소나무와 바위](../../../experiments/world-3d/art-review/evidence/artq2/pine-rock.jpg) · [숲길과 계류](../../../experiments/world-3d/art-review/evidence/artq2/forest-and-creek.jpg) · [경사와 계단](../../../experiments/world-3d/art-review/evidence/artq2/connectors.jpg) · [암반형 비교](../../../experiments/world-3d/art-review/evidence/artq2/rock-ramp-variant.jpg) · [일치한 카메라와 렌더 통계](../../../experiments/world-3d/art-review/evidence/artq2/matched-views.json)
+
+먼 줌 목교의 같은 구도에서 32드로와 텍스처 34장은 같았고, 컬러 패스는 94,108→96,552삼각형이었다. 증가분은 표시 연결로 1,968삼각형과 바위 17개의 476삼각형이다. 새 바위 샘플 비용만 Radeon 780M·D3D11, WebGL 1180×637, 7인 장면에서 각 5초씩 한 번 비교했다. Base Color 단독과 세 채널의 프레임 p95는 모두 16.8ms, GPU p95는 1.853→1.791ms였다. 단일 표본의 차이로 성능 향상을 판단하지 않는다. 실측은 `644ed955e`에서 진행했고 마지막 경사 색조 보정은 기존 드로·삼각형·채널을 유지해 재측정하지 않았다. 전수 FPS 및 모바일 실기는 이번 검수에서 생략했다. [PBR 원자료](../../../experiments/world-3d/art-review/evidence/artq2/pbr-cost.json.gz)
+
+실제 우클릭 보행에서 옛 초소 계단의 목표 오차는 2.35 지도 단위였고, 산문 돌비탈에서는 기존 승리 조건이 발동했다. 형태·지형·충돌 관련 19건과 최종 경사 보정 관련 검사를 통과했다. 1막 지도 원본, 연목의 충돌 삼각형 3,559개, 전투·저장·운영 소스와 ART-Q 원본 GLB의 Git 객체가 기준과 같다. Q2 GLB 두 파일은 분리된 폴더에서 바이트 단위로 재현했다. [보행 확인](../../../experiments/world-3d/art-review/evidence/artq2/grades.json) · [해시와 알파 마스크 검증](../../../experiments/world-3d/art-review/evidence/artq2/preservation.json)
+
+`topview/world3d.html`은 ART-Q2를 표시한다. `?artq2=0`으로 ART-Q, `?artq2Ramp=rock`으로 암반 절개형 경사를 본다. `?artq2RockPbr=0`은 Q2 바위에서 추가 Normal과 Roughness만 끈다. 두 GLB는 `python -X utf8 experiments/world-3d/art-review/prepare-q-props.py --q2`로 재현한다. 직행 캡처는 `review.py --views pine-close pine pine-far rock-close rock rock-far entry bridge-far cliff cliff-far ramp ramp-far shrine`를 사용했다.
+
+다른 물길·통로에 맞는 실제 굴곡과 폭, 절벽의 옹벽 같은 큰 골격은 지도 설계에 남는다. 이번 연결로 외형은 연목의 기존 폭과 발 디딜 면 안에서 재사용할 수 있다.
+
 ## ART-Q · 연목의 큰 형태, 수변과 광원
 
 기준은 명세 §7이 추가된 `39552966909d39bc1adb3d1240c02efe5c189123`과 그 안의 ART-5 화면이다. 시작 시 확인한 원격 `master`는 `9843946cbba7617187cea70f002bea1fc180ab1b`이다. 종료 전 `244db5a8bbd0ac610f78e064778202c909267e77`까지 확인했다. 추가 변경은 M3 이후 로드맵 문서였다. 실측 렌더 런타임은 `afc978aa311221a8e680270988ec8ea57d3641a9`다. 이후 캡처 진입과 절벽 가림 테스트 표본을 보완했다. 범위는 독립 연목 검토판이다.

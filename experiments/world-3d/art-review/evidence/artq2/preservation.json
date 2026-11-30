@@ -1,0 +1,46 @@
+{
+  "baseline": "01a41a998b7b1604ae76ae4ac07314c6c92d0b8e",
+  "runtime": "916850e4a8db392d4f923ae446f6fdc039ee0272",
+  "unchangedGitObjects": {
+    "topview/editable": "5392172c348b64eff24e879a51e4a6f65353ef15",
+    "topview/data": "050396916070b1501965fa93cf6da9efb92ada29",
+    "topview/authoring": "7932916e982c15fe82159dbe6b16d37166f4d486",
+    "topview/generated": "17b3e23aa68d0fa1d546c947e499817095bbc761",
+    "topview/assets/characters3d": "aefd8080f3a3ddcc8552abbf20b79266d634925f",
+    "shared/engine": "6a65f5cd66d4eac485fdda1098fa83e8b67cdc88",
+    "shared/runtime": "fa6dd4fb1a12a3d51bab0f714f777c155ef00d71",
+    "shared/data": "ee131641d284ac296ab8a7c4d2613061410d2fbb",
+    "web": "e71c216a9b722bd6440c6d81a41ee62fab0ec75c",
+    ".github/workflows": "6b7ffc8c80d32907afaf9307bd1299d92f0c77e2",
+    "topview/index.html": "611f7ca5a49a51e37487d703e78cf44f35c22805",
+    "topview/world3d.html": "0908a4e0c6249c996af1dff581078efce086d2d8",
+    "topview/src/world3d-combat.mjs": "f364e95fa09249d2d48cdd7d384e2aafa960c108",
+    "topview/src/world3d-projectiles.mjs": "5d307b789902986c0df35c30c1f9e10f65beebc3",
+    "topview/src/world3d-light.mjs": "cdc0f8c06c6961a9b300c5b4de909bcb8016189f",
+    "topview/src/world3d-look.mjs": "e5832f9270b56fe2f23d9546abedeb0f31efc948",
+    "topview/src/world3d-artq-effects.mjs": "b2503f24c04fe71404732cb319bf402ccd9b1e7f",
+    "topview/assets/world3d/materials": "14959abf22b2d53684d67d715dd1001a8d1d90dd",
+    "topview/assets/world3d/props/pine-compact.glb": "5f64ef6e0e0bafa817b9b98d5c1e5f723fa6c70c",
+    "topview/assets/world3d/props/pine-canopy-q.glb": "88dd13e8474c56ca82c540cb7c5a005a3b459254",
+    "topview/assets/world3d/props/rock-q.glb": "092a41223699dd1af578b1733021a9949b399fa3"
+  },
+  "mapPacketSha256": "29446ac16aa56df6bb0963e3fb8e99f3be4dc5d86e59dbf9ccf469d9bd9154ee",
+  "collisionTriangles": 3559,
+  "collisionSha256": "eb01b29a60a223d357584daa38850952176d4564ea27dd5bc59fe73f1c543096",
+  "byteIdenticalAssetRebuild": {
+    "pine-canopy-q2.glb": {
+      "bytes": 167852,
+      "sha256": "bf47a04e8479ab3ac7d58a211ec8c4dba46e65d1303b82e83588ce63f25f9995"
+    },
+    "rock-q2.glb": {
+      "bytes": 18292,
+      "sha256": "df22385d759860bc1e68284997561c38c1d154c21d95eb869b54ff536fa4afdf"
+    }
+  },
+  "pineAtlasAlphaIdentical": true,
+  "pineAtlasSize": [
+    512,
+    128
+  ],
+  "timingRuntimeBeforeRampColorOnlyTouchup": "644ed955e4b4da6f094675b8be6b2ee431b08e14"
+}

@@ -1,0 +1,61 @@
+{
+  "passes": [
+    {
+      "link": "옛 초소 계단",
+      "distanceError": 2.3484848484906706,
+      "moveUsed": 399.8888888888969,
+      "storyInterruptions": 0,
+      "wonAtExit": false
+    },
+    {
+      "link": "산문 돌비탈",
+      "distanceError": 260.0348484848511,
+      "moveUsed": 308.3888888888962,
+      "storyInterruptions": 0,
+      "wonAtExit": true
+    }
+  ],
+  "stats": {
+    "device": "ANGLE (AMD, AMD Radeon 780M Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "frame": 143,
+    "calls": 24,
+    "triangles": 99510,
+    "points": 0,
+    "lines": 0,
+    "geometries": 41,
+    "textures": 31,
+    "totalCalls": 24,
+    "totalTriangles": 99510,
+    "shadowCalls": 0,
+    "shadowTriangles": 0,
+    "shadowSize": 1024,
+    "shadowBakes": 1,
+    "lastShadowCalls": 21,
+    "lastShadowTriangles": 78685,
+    "artPass": "E",
+    "lookMinutes": 930,
+    "lookProfile": "default",
+    "artLamp": {
+      "method": "shadow",
+      "active": false,
+      "lights": 0,
+      "radius": 3.6,
+      "shadowSize": 256
+    },
+    "actors": 3,
+    "props": 58,
+    "propBatches": 18,
+    "propTriangles": 68999,
+    "propAlphaTriangles": 10332,
+    "guideMs": 0,
+    "projectileVisualMs": 0,
+    "environment": {
+      "stones": 222,
+      "tufts": 225
+    },
+    "width": 1180,
+    "height": 637,
+    "submitMs": 1.3999998569488525,
+    "frameWorkMs": 1.3999998569488525
+  }
+}
