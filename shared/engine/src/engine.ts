@@ -400,8 +400,13 @@ export class Engine {
     spatialHighGroundGap(p:Projectile,target:Unit):number|undefined{return undefined;}
     spatialDistance(a:Unit,b:Unit):number|undefined{return undefined;}
     spatialLinkClear(a:Unit,b:Unit){return true;}
+    spatialDefendLink(a:Unit,b:Unit){return this.spatialLinkClear(a,b);}
+    spatialEarthSupport(u:Unit):Vec['xyz']{return undefined;}
+    spatialEarthPullAllowed(u:Unit,anchor:Vec){return true;}
+    spatialCurseContains(t:Unit,at:Vec,r:number,direct?:Unit){return Math.hypot(t.x-at.x,t.y-t.h*.5-at.y)<r+t.r;}
     spatialStakeDistance(u:Unit,stake:NonNullable<Battle['stakes']>[number]):number|undefined{return undefined;}
     spatialStakeAbove(u:Unit,stake:NonNullable<Battle['stakes']>[number]){return false;}
+    spatialCrescentSweep(p:Projectile,target:Unit,a:Vec,b:Vec):Collision|null|undefined{return undefined;}
     spatialRushSweep(p:Projectile,target:Unit,a:Vec,b:Vec):Collision|null|undefined{return undefined;}
     spatialBladePanel(p:Projectile,at:Vec,velocity?:{x:number;y:number;z:number}):boolean{return false;}
     spatialArrowShock(p:Projectile,hit:Collision){return false;}
@@ -1201,7 +1206,7 @@ export class Engine {
                 this.rewardKill(u, src);
                 const medium=src?.side===0&&src.cls==='occultist'?src:u.curseOwner?this.unit(u.curseOwner):undefined;
                 if(medium?.side===0&&medium.cls==='occultist'&&passiveRank(medium,'OP05'))medium.soulRemnants=Math.min(3,(medium.soulRemnants||0)+1);
-                if(u.earthbind&&u.earthbind.until>=this.b.round){const binder=this.unit(u.earthbind.owner);if(binder){const prison=u.eaterCapturedBy?this.unit(u.eaterCapturedBy):undefined;this.spawnEarthbound(prison?.x??u.x,prison?.y??u.y,binder,(u as any).honroEarthSkill,u.earthbind);}}
+                if(u.earthbind&&u.earthbind.until>=this.b.round){const binder=this.unit(u.earthbind.owner);if(binder){const prison=u.eaterCapturedBy?this.unit(u.eaterCapturedBy):undefined;this.spawnEarthbound(prison?.x??u.x,prison?.y??u.y,binder,(u as any).honroEarthSkill,u.earthbind,this.spatialEarthSupport(prison??u));}}
                 this.message(`${u.name} 제압`);
             }
         }
@@ -1435,10 +1440,10 @@ export class Engine {
         if(target.hp<=0)target.dead=true;
         this.fx('ring',target.x,target.y-target.h*.5,'#9b9c8b',42);this.emit('change');
     }
-    private spawnEarthbound(x:number,y:number,owner:Unit,reportSkill?:string,origin?:DamageOrigin){
+    private spawnEarthbound(x:number,y:number,owner:Unit,reportSkill?:string,origin?:DamageOrigin,xyz?:Vec['xyz']){
         const existing=this.b.units.filter(u=>!u.dead&&u.summonKind==='earthbound'&&u.summonOwner===owner.id);
         if(existing.length>=4){existing.sort((a,c)=>(a.summonExpires||0)-(c.summonExpires||0))[0].dead=true;}
-        const ghost=this.spawnSummon(owner,'earthbound',x,y,1,1,false,undefined,reportSkill,origin);if(!ghost)return;ghost.summonExpires=this.b.round+2;ghost.fixed=true;ghost.summonFloating=true;
+        const ghost=this.spawnSummon(owner,'earthbound',x,y,1,1,false,undefined,reportSkill,xyz?{...origin,xyz}:origin);if(!ghost)return;ghost.summonExpires=this.b.round+2;ghost.fixed=true;ghost.summonFloating=true;
         this.fx('spark',x,y-40,'#bcb7a1',45);
     }
     private applyEarthSlow(u:Unit,factor:number){
@@ -1450,7 +1455,7 @@ export class Engine {
         const b=this.b;b.occultTraps??=[];
         for(const trap of [...b.occultTraps]){
             if(trap.expires<b.round){b.occultTraps=b.occultTraps!.filter(z=>z.id!==trap.id);continue;}
-            const owner=this.unit(trap.owner),target=this.actors(1).find(v=>this.attackAllows(v,trap.owner,trap)&&Math.hypot(v.x-trap.x,v.y-v.h*.5-trap.y)<v.r+38);
+            const owner=this.unit(trap.owner),target=this.actors(1).find(v=>this.attackAllows(v,trap.owner,trap)&&this.spatialCurseContains(v,{x:trap.x,y:trap.y,xyz:trap.worldAnchor},38));
             if(!owner||!target)continue;
             if(trap.skill==='O08')this.manifest(target,owner,trap.rank,-Math.floor(MANIFEST_TURNS[clamp(trap.rank,1,8)-1]/2));
             else this.applyCurse(target,owner,trap.skill==='O06'?'weak':'betray',trap.damage,trap.rank,0,true,trap);
@@ -1458,8 +1463,9 @@ export class Engine {
             this.fx('spark',trap.x,trap.y,'#c2b9a0',25);b.occultTraps=b.occultTraps!.filter(z=>z.id!==trap.id);
         }
         for(const anchor of b.units){if(anchor.dead||anchor.summonKind!=='earthbound')continue;
-            const token=String(b.round),cx=anchor.x,cy=anchor.y-anchor.h*.5;anchor.auraHits??={};
-            for(const target of this.actors(1))if(this.attackAllows(target,anchor.id)&&anchor.auraHits[target.id]!==token&&Math.hypot(target.x-cx,target.y-target.h*.5-cy)<EARTHBIND.auraRadius+target.r){
+            const token=String(b.round),support=this.spatialEarthSupport(anchor),xyz=anchor.summonXYZ??support;
+            const at={x:anchor.x,y:anchor.y-anchor.h*.5,xyz:xyz&&{...xyz,z:xyz.z+.045}};anchor.auraHits??={};
+            for(const target of this.actors(1))if(this.attackAllows(target,anchor.id)&&anchor.auraHits[target.id]!==token&&this.spatialCurseContains(target,at,EARTHBIND.auraRadius)){
                 anchor.auraHits[target.id]=token;this.applyEarthSlow(target,EARTHBIND.auraSlow);this.hurt(target,anchor.maxHp*EARTHBIND.auraDamage,anchor.id,false,undefined,undefined,'normal',undefined,anchor.summonDamageOrigin);
             }
         }
@@ -1474,7 +1480,7 @@ export class Engine {
         }
         this.skillSound('depart',u.summonOwner,(u as any).honroReportSkill,undefined,u.id);if(u.summonKind==='eater')releaseEater(this,u);else {u.dead=true;u.hp=0;}return true;
     }
-    private spawnSummon(owner:Unit,kind:NonNullable<Unit['summonKind']>,x:number,y:number,strong=1,rank=1,empowered=false,landing?:Collision,reportSkill?:string,origin?:DamageOrigin){
+    private spawnSummon(owner:Unit,kind:NonNullable<Unit['summonKind']>,x:number,y:number,strong=1,rank=1,empowered=false,landing?:Collision,reportSkill?:string,origin?:DamageOrigin & Pick<Vec,'xyz'>){
         const hpScale=(1+.07*(rank-1))*strong*(empowered?1.20:1),atkScale=(1+.055*(rank-1))*strong;
         // Use the surface the seed actually hit. A fresh upward search can otherwise
         // snap it onto a different one-way slab that it just passed from below.
@@ -1483,7 +1489,7 @@ export class Engine {
         const ground=support?{t:support,y:topAt(support,x,y)}:this.surface(clamp(x,30,this.b.width-30),y-80,this.b.height+120);
         const floating=['lantern','echo','earthbound'].includes(kind);const sy=floating?clamp(y,90,this.b.height-170):(ground?.y??groundY(this.b.terrain,x));
         const base={stalker:{hp:175,atk:.84,h:58,r:17,dur:4},lantern:{hp:138,atk:.78,h:54,r:16,dur:4},charger:{hp:205,atk:1.00,h:66,r:19,dur:4},warden:{hp:255,atk:.46,h:72,r:21,dur:5},host:{hp:230,atk:1.06,h:70,r:21,dur:4},eater:{hp:EATER_BASE_HP,atk:0,h:EATER_SIZE.h,r:EATER_SIZE.r,dur:4},echo:{hp:170,atk:0,h:64,r:20,dur:4},earthbound:{hp:145,atk:0,h:68,r:21,dur:3}}[kind];
-        const xyz=(origin as Projectile|undefined)?.xyz;
+        const xyz=origin?.xyz;
         const planar=(this as any).summonGround?.({x,y,xyz},base.r,floating);
         if((this.b as any).honroTopview&&!planar){this.message('이곳에는 소환령이 설 수 없습니다.');return;}
         const hp=Math.round(base.hp*hpScale*(.78+owner.level*.027));
@@ -1552,7 +1558,9 @@ export class Engine {
             if(!t.start){
                 delete u.groundedByPull;
                 const owner=u.summonOwner?this.unit(u.summonOwner):u.enthrall?.owner?this.unit(u.enthrall.owner):undefined,mark=owner?passiveRank(owner,'OP02'):0;
-                const enemies=this.actors(1).filter(v=>this.attackAllows(v,u.id)).sort((a,c)=>Math.hypot(a.x-u.x,a.y-a.h*.5-u.y+u.h*.5)-(mark&&(a.curseOwner===owner?.id||a.earthbind?.owner===owner?.id)?170+mark*35:0)-Math.hypot(c.x-u.x,c.y-c.h*.5-u.y+u.h*.5)+(mark&&(c.curseOwner===owner?.id||c.earthbind?.owner===owner?.id)?170+mark*35:0));
+                const score=(target:Unit)=>(this.spatialDistance(u,target)??Math.hypot(target.x-u.x,target.y-target.h*.5-u.y+u.h*.5))
+                    -(mark&&(target.curseOwner===owner?.id||target.earthbind?.owner===owner?.id)?170+mark*35:0);
+                const enemies=this.actors(1).filter(v=>this.attackAllows(v,u.id)).sort((a,c)=>score(a)-score(c));
                 let target=enemies[0];if(kind==='warden'){target=this.heroesAlive().sort((a,c)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(c.x-u.x,c.y-u.y))[0]||target;}
                 if(!target){t.index=t.queue.length;return;}
                 t.targetId=target.id;t.start={x:u.x,y:u.y};const dx=target.x-u.x,dy=target.y-target.h*.5-(u.y-u.h*.5),distance=groundBound?Math.abs(dx):Math.hypot(dx,dy),stop=kind==='lantern'?cfg.reach*.58:cfg.reach*.62,travel=Math.min(cfg.move,Math.max(0,distance-stop));
@@ -1619,13 +1627,13 @@ export class Engine {
             this.remove(p);return true;
         }
         if(p.mode==='curseManifest'){
-            for(const t of this.b.units)if(!t.dead&&this.attackAllows(t,p.owner,p)&&Math.hypot(t.x-p.x,t.y-t.h*.5-p.y)<p.blast+t.r){if(t.side===1)this.manifest(t,owner,p.skillRank||1,p.soulBoost?1:0);this.hurt(t,p.damage,p.owner,false,p,p);}
-            if(h?.terrain&&passiveRank(owner,'OP01')){this.b.occultTraps??=[];this.b.occultTraps.push({attackSide:p.attackSide,damageRoll:p.damageRoll,id:this.b.nextId++,x:p.x,y:p.y,owner:owner.id,skill:p.skill,rank:p.skillRank||1,autonomous:this.autonomousAttack(p.owner,p),damage:p.damage,expires:this.b.round+1+Math.floor(passiveRank(owner,'OP01')/3)});if(this.b.occultTraps.length>24)this.b.occultTraps.shift();}
+            for(const t of this.b.units)if(!t.dead&&this.attackAllows(t,p.owner,p)&&this.spatialCurseContains(t,p,p.blast,h?.unit)){if(t.side===1)this.manifest(t,owner,p.skillRank||1,p.soulBoost?1:0);this.hurt(t,p.damage,p.owner,false,p,p);}
+            if(h?.terrain&&passiveRank(owner,'OP01')){this.b.occultTraps??=[];this.b.occultTraps.push({attackSide:p.attackSide,damageRoll:p.damageRoll,id:this.b.nextId++,x:p.x,y:p.y,worldAnchor:this.flightPoint(p).xyz,owner:owner.id,skill:p.skill,rank:p.skillRank||1,autonomous:this.autonomousAttack(p.owner,p),damage:p.damage,expires:this.b.round+1+Math.floor(passiveRank(owner,'OP01')/3)});if(this.b.occultTraps.length>24)this.b.occultTraps.shift();}
             this.remove(p);return true;
         }
         if(p.mode==='curseEnthrall'){if(h?.unit)this.captureEnemy(h.unit,owner,p.skillRank||1,!!p.soulBoost,p.skill,p);this.remove(p);return true;}
         if(p.mode==='curseEarth'){
-            for(const t of this.b.units)if(!t.dead&&this.attackAllows(t,p.owner,p)&&Math.hypot(t.x-p.x,t.y-t.h*.5-p.y)<p.blast+t.r){if(t.side===1){(t as any).honroEarthSkill=p.skill;(t as any).honroEarthReport=p.honroReportSource;t.earthbind={equipmentPull:gearHas(p,'so_converge')&&gearBody(p)?{x:t.x,y:t.y,used:false}:undefined,attackSide:p.attackSide,damageRoll:p.damageRoll,owner:owner.id,until:this.b.round+2+Math.floor(((p.skillRank||1)-1)*4/7)+(p.soulBoost?1:0),damage:p.damage*EARTHBIND.roundDamage,autonomous:this.autonomousAttack(p.owner,p)};t.curseOwner=owner.id;this.applyEarthSlow(t,EARTHBIND.slow);}this.hurt(t,p.damage,p.owner,false,p,p);}
+            for(const t of this.b.units)if(!t.dead&&this.attackAllows(t,p.owner,p)&&this.spatialCurseContains(t,p,p.blast,h?.unit)){if(t.side===1){(t as any).honroEarthSkill=p.skill;(t as any).honroEarthReport=p.honroReportSource;t.earthbind={equipmentPull:gearHas(p,'so_converge')&&gearBody(p)?{x:t.x,y:t.y,xyz:this.spatialEarthSupport(t),used:false}:undefined,attackSide:p.attackSide,damageRoll:p.damageRoll,owner:owner.id,until:this.b.round+2+Math.floor(((p.skillRank||1)-1)*4/7)+(p.soulBoost?1:0),damage:p.damage*EARTHBIND.roundDamage,autonomous:this.autonomousAttack(p.owner,p)};t.curseOwner=owner.id;this.applyEarthSlow(t,EARTHBIND.slow);}this.hurt(t,p.damage,p.owner,false,p,p);}
             this.fx('ring',p.x,p.y,'#b9ae91',p.blast);this.remove(p);return true;
         }
         if(p.mode==='curseDot'||p.mode==='curseChain'){

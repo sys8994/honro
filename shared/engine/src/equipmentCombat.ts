@@ -44,8 +44,8 @@ export function gearDefend(e:Engine,u:Unit){
  if(!equipmentEffect(u,'da_cover'))return;
  const range=equipmentParam(u,'da_cover','range',310),head={x:u.x,y:u.y-u.h*.5};
  const allies=e.b.units.filter(v=>v!==u&&equipmentActor(v)&&!v.dead&&v.hp>0&&v.hp<v.maxHp&&((e.b as any).honroTopview||Math.abs(v.y-u.y)<=75)&&(e.spatialDistance(v,u)??Math.hypot(v.x-u.x,v.y-u.y))<=range)
-  .sort((a,b)=>Math.abs(a.x-u.x)-Math.abs(b.x-u.x)||a.hp/a.maxHp-b.hp/b.maxHp||a.id.localeCompare(b.id));
- const ally=allies.find(v=>e.spatialDistance(v,u)===undefined?!e.projectileCollision(head,{x:v.x,y:v.y-v.h*.5},1,u.id,[],false):e.spatialLinkClear(v,u));
+  .sort((a,b)=>(e.spatialDistance(a,u)??Math.abs(a.x-u.x))-(e.spatialDistance(b,u)??Math.abs(b.x-u.x))||a.hp/a.maxHp-b.hp/b.maxHp||a.id.localeCompare(b.id));
+ const ally=allies.find(v=>e.spatialDistance(v,u)===undefined?!e.projectileCollision(head,{x:v.x,y:v.y-v.h*.5},1,u.id,[],false):e.spatialDefendLink(v,u));
  if(ally&&gearShield(e,ally,equipmentParam(u,'da_cover','fraction',.05))){
   (globalThis as any).HonroProgression?.shieldAdded(e.b,ally,u.id,0);
  }
@@ -135,7 +135,7 @@ export function gearStepMove(e:Engine,u:Unit,dt:number){const st=u.equipmentStat
 export function gearFrostSlow(e:Engine,u:Unit){if(u.side!==1||u.dead)return 0;for(const z of e.b.zones){if(!z.equipmentFrost||z.expires<e.b.round||!e.attackAllows(u,z.owner,z))continue;const spatial=e.spatialFrostDistance(u,z);if(spatial!==undefined){if(spatial<=z.radius+u.r)return .35;continue;}if(Math.hypot(u.x-z.x,u.y-u.h*.5-z.y)>z.radius+u.r)continue;if(!e.projectileCollision({x:z.x,y:z.y-3},{x:u.x,y:u.y-u.h*.5},1,z.owner,[],false))return .35;}return 0;}
 export function gearAddFrost(e:Engine,p:Projectile){if(!gearHas(p,'da_heal')||!gearBody(p)||p.skill!=='M02')return;const spatial=p.worldFragment&&e.spatialFrostAnchor(p);if(p.worldFragment&&!spatial)return;const floor=p.planar?null:e.surface(p.x,p.y,p.y+160),ground=floor&&!e.projectileCollision(p,{x:p.x,y:floor.y-2},1,p.owner,[],false);const y=ground?floor!.y-2:p.y;e.b.zones=e.b.zones.filter(z=>!z.equipmentFrost||z.owner!==p.owner);e.b.zones.push({id:e.b.nextId++,kind:'frost',equipmentFrost:true,x:spatial?spatial.x:p.x,y:spatial?spatial.y:y,worldAnchor:spatial?spatial.xyz:undefined,radius:160,owner:p.owner,side:p.side,attackSide:p.attackSide,damage:0,expires:e.b.round});e.fx('ring',p.x,y,'#b1c9c7',160);}
 export function gearWallContact(e:Engine,u:Unit,n:Vec){const st=u.equipmentState;if(!st?.wallSlow||!(e.b as any).honroTopview&&(Math.abs(n.x)<.65||n.y<-.35))return;if(st.wallSlow.until>=e.b.round&&!u.boss&&!u.honroMidboss&&!u.fixed){u.slowed={factor:Math.max(.35,u.slowed?.factor||0),expires:Math.max(e.b.round+1,u.slowed?.expires||0)};e.fx('text',u.x,u.y-u.h-12,'#c7c6a9',13,'벽에 걸림');}delete st.wallSlow;}
-export function gearEarthMove(e:Engine,u:Unit,before:Vec){const anchor=u.earthbind?.equipmentPull;if(!anchor||anchor.used||u.earthbind!.until<e.b.round||Math.hypot(u.x-before.x,u.y-before.y)<.5)return;anchor.used=true;if(u.boss||u.honroMidboss||u.fixed)return;const dx=anchor.x-u.x,dy=anchor.y-u.y,k=Math.min(1,140/(Math.hypot(dx,dy)||1));if((e as any).gearPath)gearMove(e,u,dx*k,dy*k);else gearMove(e,u,clamp(dx,-140,140));}
+export function gearEarthMove(e:Engine,u:Unit,before:Vec){const anchor=u.earthbind?.equipmentPull;if(!anchor||anchor.used||u.earthbind!.until<e.b.round||Math.hypot(u.x-before.x,u.y-before.y)<.5)return;anchor.used=true;if(u.boss||u.honroMidboss||u.fixed||!e.spatialEarthPullAllowed(u,anchor))return;const dx=anchor.x-u.x,dy=anchor.y-u.y,k=Math.min(1,140/(Math.hypot(dx,dy)||1));if((e as any).gearPath)gearMove(e,u,dx*k,dy*k);else gearMove(e,u,clamp(dx,-140,140));}
 /** U26 reserved: current terrain tags do not identify all ordinary wood safely. */
 export function gearPreservesWood(_e:Engine,_t:Terrain,_owner:string,_p?:Partial<Projectile>){return false;}
 export function gearSpreadWeak(e:Engine,dead:Unit){

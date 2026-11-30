@@ -227,7 +227,7 @@ export interface Unit {
     soulDefenseBonus?: number;
     soulBonusUntil?: number;
     enthrall?: DamageOrigin & {owner:string;actions:number;captureRatio:number;originalMaxHp:number;originalAttack:number;originalArmor:number;power:number};
-    earthbind?: DamageOrigin & {autonomous?:boolean;owner:string;until:number;damage:number;equipmentPull?:{x:number;y:number;used:boolean}};
+    earthbind?: DamageOrigin & {autonomous?:boolean;owner:string;until:number;damage:number;equipmentPull?:Vec & {used:boolean}};
     nextSummonDiscount?: number;
     soulRemnants?: number;
     impactCooldown?: number;
@@ -502,7 +502,7 @@ export interface Battle {
     stakes?: (DamageOrigin & {xyz?:WorldPoint;normal?:WorldPoint;equipmentHealScale?:number;effectBoost?:number;id:number;skill:string;owner:string;side:Side;x:number;y:number;rank:number;damage:number;shot:number;active?:boolean;expires?:number;authoredPassage?:true;lastTriggerRound?:number;usedRounds?:Record<string,number>;inside?:string[];crossed?:Record<string,string>;budgetTurns?:Record<string,string>})[];
     physics?:PhysicsEnvironment;
     summonTurn?:{queue:string[];index:number;stage:'approach'|'attack'|'wait';elapsed:number;hold:number;start?:Vec;destination?:Vec;targetId?:string;returnActive:string;practice:boolean;afterActor?:boolean};
-    occultTraps?: (DamageOrigin & {autonomous?:boolean;id:number;x:number;y:number;owner:string;skill:string;rank:number;damage:number;expires:number})[];
+    occultTraps?: (DamageOrigin & {worldAnchor?:WorldPoint;x:number;y:number;autonomous?:boolean;id:number;owner:string;skill:string;rank:number;damage:number;expires:number})[];
     vertical?: boolean;
     routePoints?: Vec[];
     volley?: {template: Projectile; remaining: number; elapsed: number; interval: number; index: number; angle: number; power: number};

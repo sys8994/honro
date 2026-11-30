@@ -16,6 +16,7 @@ parser.add_argument('--equipment', action='store_true')
 parser.add_argument('--input', choices=['keyboard','touch'])
 parser.add_argument('--xy', action='store_true')
 parser.add_argument('--capture', action='store_true')
+parser.add_argument('--skill-q', action='store_true')
 args = parser.parse_args()
 args.out.mkdir(parents=True, exist_ok=True)
 with sync_playwright() as pw:
@@ -55,6 +56,7 @@ with sync_playwright() as pw:
         page.wait_for_function('HonroApp.scene?.world3d && HonroApp.scene.worldStats.frame > 0')
         page.evaluate('([waves,capture,expansion,equipment])=>{window.worldSkillIncludeWaves=waves;window.worldSkillCapture=capture;window.worldSkillExpansion=expansion;window.worldSkillEquipment=equipment;}',
                       [args.waves,args.capture or bool(args.input),args.expansion,args.equipment])
+        page.evaluate('(enabled)=>window.worldSkillQ=enabled', args.skill_q)
         result = page.evaluate(Path(__file__).with_name('world3d-skill-redesign.js').read_text(encoding='utf-8'))
     (args.out / 'priority.json').write_text(json.dumps(result, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
     if args.input:

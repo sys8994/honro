@@ -145,7 +145,7 @@ export function tickWarrior(e:Engine,dt:number){
 }
 export function manualDive(e:Engine){
  const p=e.b.projectiles.find(p=>p.owner===e.b.active&&p.mode==='warriorDive'&&!p.dived);if(e.b.phase!=='flight'||!p)return false;
- if(p.xyz){p.dived=true;p.vx*=.18;p.vy*=.18;p.xyz={...p.xyz,vz:Math.min(-6.2,p.xyz.vz)};e.skillSound('swing',p.owner,p.skill,p.shot);return true;}
+ if(p.xyz){p.dived=true;p.vx*=.18;p.vy*=.18;p.xyz={...p.xyz,vx:p.xyz.vx*.18,vy:p.xyz.vy*.18,vz:Math.min(-6.2,p.xyz.vz)};e.skillSound('swing',p.owner,p.skill,p.shot);return true;}
  if(p.planar){p.dived=true;p.planar.seconds=p.flightAge||0;e.skillSound('swing',p.owner,p.skill,p.shot);return true;}
  p.dived=true;p.vx*=.18;p.vy=Math.max(650,p.vy);p.gravityScale=3.5;if(!e.skillSound('swing',p.owner,p.skill,p.shot))e.emit('sound',{name:'sword'});return true;
 }
@@ -275,7 +275,12 @@ export function stepWarrior(e:Engine,p:Projectile,dt:number){
    for(const t of e.b.units.filter(t=>!t.dead&&e.attackAllows(t,p.owner,orbitAttack)&&t.id!==p.owner)){if((blade.hits[t.id]||0)>=2||p.age-(blade.lastHits[t.id]??-10)<.28)continue;if(e.damageSweep(t,before,stop,8)){blade.hits[t.id]=(blade.hits[t.id]||0)+1;blade.lastHits[t.id]=p.age;e.hurt(t,p.damage,p.owner,true,orbitAttack,stop);}}
   }
  }else {
-  const targets=(p.planar?.hit==='none'||p.planar&&!p.planar.hit&&p.planar.stop===2?[]:e.b.units).filter(t=>!t.dead&&e.attackAllows(t,p.owner,p)&&t.id!==u.id&&!p.hit.includes(t.id)&&(!rush||foe(u,t))).map(t=>({t,h:p.planar?(p.worldSword&&p.skill==='S06'?e.spatialRushSweep(p,t,a,end):e.damageSweep(t,a,end,rush?u.r:p.radius)):segRect(a,end,t.x-t.r,t.y-t.h,t.r*2,t.h,rush?35:p.radius)})).filter(v=>v.h).sort((a,b)=>a.h!.t-b.h!.t);
+  const sweep=(t:Unit)=>{
+   if(p.worldSword&&p.skill==='S06')return e.spatialRushSweep(p,t,a,end);
+   if(p.xyz&&p.skill==='S09')return e.spatialCrescentSweep(p,t,a,end);
+   return e.damageSweep(t,a,end,rush?u.r:p.radius);
+  };
+  const targets=(p.planar?.hit==='none'||p.planar&&!p.planar.hit&&p.planar.stop===2?[]:e.b.units).filter(t=>!t.dead&&e.attackAllows(t,p.owner,p)&&t.id!==u.id&&!p.hit.includes(t.id)&&(!rush||foe(u,t))).map(t=>({t,h:p.planar?sweep(t):segRect(a,end,t.x-t.r,t.y-t.h,t.r*2,t.h,rush?35:p.radius)})).filter(v=>v.h).sort((a,b)=>a.h!.t-b.h!.t);
   for(const {t,h} of targets){
    if(!rush&&gearBody(p)&&t.side===u.side&&!t.summoned&&!t.enthrall){
     if(gearPass(e,t,p))continue;

@@ -219,7 +219,7 @@ function validBattle(raw: unknown,legacyXp=false,oldXp=false): Battle {
             if(st.weak&&(!ids.has(st.weak.owner)||!finite(st.weak.expires)||typeof st.weak.spread!=='boolean'||typeof st.weak.used!=='boolean'))return fail();
             if(st.motion){const m=st.motion;if(!Array.isArray(m.points)||m.points.length<2||m.points.length>40||m.points.some(p=>!nums(p,['x','y'])||Math.abs(p.x)>20000||Math.abs(p.y)>20000)||!finite(m.cursor)||m.cursor<0||m.cursor>m.points.length-1)return fail();}
         }
-        if(u.earthbind?.equipmentPull){const a=u.earthbind.equipmentPull;if(!nums(a,['x','y'])||typeof a.used!=='boolean')return fail();}
+        if(u.earthbind?.equipmentPull){const a=u.earthbind.equipmentPull;if(!nums(a,['x','y'])||typeof a.used!=='boolean'||a.xyz!==undefined&&!nums(a.xyz,['x','y','z'],1e4))return fail();}
         if(u.slowed&&(!nums(u.slowed,['factor','expires'])||u.slowed.factor<0||u.slowed.factor>1))return fail();
         if(u.arrivalGuard!==undefined&&!finite(u.arrivalGuard))return fail();
         if(u.shove&&(!ids.has(u.shove.owner)||!nums(u.shove,['damage','remaining','life'])||!Array.isArray(u.shove.hit)||u.shove.hit.some(id=>!ids.has(id))))return fail();
@@ -306,7 +306,7 @@ function validBattle(raw: unknown,legacyXp=false,oldXp=false): Battle {
     for (const z of b.zones)
         if (z.equipmentFrost!==undefined&&(z.equipmentFrost!==true||z.kind!=='frost'||z.damage!==0||z.radius!==160)||!nums(z, ['id', 'x', 'y', 'radius', 'damage', 'expires']) || !['fire', 'frost', 'delay', 'bomb'].includes(z.kind) || !ids.has(z.owner))
             return fail();
-    if(b.occultTraps&&(!Array.isArray(b.occultTraps)||b.occultTraps.length>64||b.occultTraps.some(t=>!nums(t,['id','x','y','rank','damage','expires'])||!ids.has(t.owner)||!['O06','O07','O08'].includes(t.skill))))return fail();
+    if(b.occultTraps&&(!Array.isArray(b.occultTraps)||b.occultTraps.length>64||b.occultTraps.some(t=>!nums(t,['id','x','y','rank','damage','expires'])||!ids.has(t.owner)||!['O06','O07','O08'].includes(t.skill)||t.worldAnchor!==undefined&&!nums(t.worldAnchor,['x','y','z'],1e4))))return fail();
     if (!nums(b.items, ['heal', 'focus', 'cleanse', 'ward']) || b.events.some(t => !safe(t, 600)) || !object(b.lastShots) || !object(b.shotDamage) || !Array.isArray(b.teamEnds) || b.teamEnds.length !== 3 || b.teamEnds.some(n => !finite(n) || n < 0) || typeof b.rewardGranted !== 'boolean' || !safe(b.session, 120))
         return fail();
     for (const s of Object.values(b.lastShots))

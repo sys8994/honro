@@ -8,7 +8,7 @@ const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const length=a=>Math.hypot(a.x,a.y,a.z);
 const mix=(a,b,t)=>add(a,sub(b,a),t);
 
-export const ricochet={speed:15,min:5,max:18,height:.9,band:1.5};
+export const ricochet={speed:15,min:2,max:18,height:.9,band:1.5};
 export const tetra={pitch:45,minSpeed:7.5,maxSpeed:15,delay:.16,spread:3.25,down:-3.8};
 export const tetraEdges=[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]];
 export const tetraFaces=[[0,1,2],[0,2,3],[0,3,1],[1,3,2]];
@@ -129,6 +129,13 @@ export function directionFrame(forward){
   const d=unitVector(forward);
   const right=unitVector(cross(Math.abs(d.z)>.96?{x:0,y:1,z:0}:{x:0,y:0,z:1},d));
   return {d,right,up:cross(d,right)};
+}
+
+export const crescentProfile=Array.from({length:5},(_,i)=>({
+  forward:.16*Math.sin(Math.PI*i/4)-.025,height:.27*(i/2-1)
+}));
+export function crescentEdge(at,frame){
+  return crescentProfile.map(({forward,height})=>add(add(at,frame.d,forward),frame.up,height));
 }
 
 export function shellPoint(shape,yaw,pitch){

@@ -4,7 +4,7 @@ import {buildWorldCollision} from './world3d-collision.mjs';
 import {worldCoordinates} from './world3d-coordinates.mjs';
 import {previewFlight} from './flight.mjs';
 import {actorKind} from './body.mjs';
-import {add,sub,ricochet,tetra,validTetra,tetraContact,bandContact,advanceRicochet,directionFrame,shellContact,cylinderContact,wallContact,unitVector,transportedFrame,orbitWorldPoint,spreadDirection,panelContact} from './world3d-skill-geometry.mjs';
+import {add,sub,ricochet,tetra,validTetra,tetraContact,bandContact,advanceRicochet,directionFrame,shellContact,cylinderContact,wallContact,unitVector,transportedFrame,orbitWorldPoint,spreadDirection,panelContact,crescentEdge} from './world3d-skill-geometry.mjs';
 
 const rad=Math.PI/180;
 const flat=Math.hypot;
@@ -478,6 +478,19 @@ export function withWorldCombat(Base,C,space,world){
       if(air(t)||t.summonFloating)t.groundedByPull=true;
       return q;
     }
+    spatialCrescentSweep(p,u,a,b){
+      if(!a.xyz||!b.xyz)return;
+      const frame=directionFrame({x:p.xyz.vx,y:p.xyz.vy,z:p.xyz.vz});
+      const from=crescentEdge(a.xyz,frame),to=crescentEdge(b.xyz,frame),body=this.actorShape(u);
+      let first;
+      for(const [i,start] of from.entries()){
+        const end=to[i],wall=collision.sweep(start,end,.055);
+        const hit=sweepActor(start,end,body,.055);
+        if(!hit||hit.t>=(wall?.t??Infinity)||hit.t>=(first?.t??Infinity))continue;
+        if(!collision.sweep(point(a.xyz,b.xyz,hit.t),hit,0))first=hit;
+      }
+      return first?this.worldHit(first,u):null;
+    }
     spatialRushSweep(p,u,a,b){
       if(!a.xyz||!b.xyz)return;
       const raise=q=>({...q,z:q.z+.76});
@@ -542,6 +555,47 @@ export function withWorldCombat(Base,C,space,world){
     }
     spatialLinkClear(a,b){
       return !this.usesWorldCombat||!collision.sweep(this.aimWorld(a),this.aimWorld(b),0);
+    }
+    connectedSupport(from,to){
+      const start=support(from.x,from.y,from.z+.06,face=>face.landable);
+      if(!start||Math.abs(start.z-from.z)>.08)return false;
+      const distance=flat(to.x-from.x,to.y-from.y);
+      const steps=Math.max(1,Math.ceil(distance/.24));
+      let previous=from;
+      for(let i=1;i<=steps;i++){
+        const q=point(from,to,i/steps);
+        const floor=support(q.x,q.y,previous.z+.32,face=>face.landable);
+        if(!floor||Math.abs(floor.z-previous.z)>.32||i===steps&&Math.abs(floor.z-to.z)>.06)return false;
+        const next={...q,z:floor.z};
+        const raise=p=>({...p,z:p.z+.12});
+        if(collision.sweep(raise(previous),raise(next),0))return false;
+        previous=next;
+      }
+      return true;
+    }
+    spatialDefendLink(a,b){
+      const from=this.actorWorld(a),to=this.actorWorld(b);
+      return this.connectedSupport(from,to)&&this.spatialLinkClear(a,b);
+    }
+    spatialEarthSupport(u){
+      if(!this.usesWorldCombat)return;
+      const foot=this.actorWorld(u),floor=this.supportUnder(u);
+      if(floor?.landable)return {...foot,z:floor.z};
+    }
+    spatialEarthPullAllowed(u,anchor){
+      return !this.usesWorldCombat||!!anchor.xyz&&this.connectedSupport(this.actorWorld(u),anchor.xyz);
+    }
+    spatialCurseContains(t,at,r,direct){
+      if(!this.usesWorldCombat||!at.xyz)return super.spatialCurseContains(t,at,r,direct);
+      if(t===direct)return true;
+      const source=at.xyz;
+      if(!this.worldSphereTarget(t,source,r/scale))return false;
+      const body=this.attackShape(t);
+      return (body.parts??[body]).some(part=>{
+        const q={x:part.x,y:part.y,z:clamp(source.z,part.low+.045,Math.max(part.low+.045,part.high))};
+        return flat(q.x-source.x,q.y-source.y,q.z-source.z)<=r/scale+part.radius&&
+          !collision.sweep(source,q,0);
+      });
     }
     spatialStakeAbove(u,stake){
       return !!stake.xyz&&this.actorShape(u).low-this.actorShape(u).radius>stake.xyz.z+3.5;
@@ -761,6 +815,7 @@ export function withWorldCombat(Base,C,space,world){
     resolveWorldSkill(p,shape,hit){
       const owner=this.unit(p.owner);
       this.worldShapeEvent(p,shape);
+      const waveOrigin=shape.kind==='ringShell'?shape.at:shape.kind==='arcShell'?p.xyz:undefined;
       const damage={...p,autonomous:true};
       const hurt=(target,amount,source=p,origin=damage)=>{
         const before=target.hp+target.shield;
@@ -786,7 +841,8 @@ export function withWorldCombat(Base,C,space,world){
           if(factor)hurt(target,p.damage*factor);
         }else if(shape.kind==='arcShell'||shape.kind==='ringShell'){
           const direct=target===hit?.unit;
-          if(direct||parts.some(part=>shellContact(shape,part,clear))){
+          if(direct||parts.some(part=>shellContact(shape,part,contact=>clear(contact)&&
+            !collision.solidAt(waveOrigin)&&!collision.sweep(waveOrigin,contact.onShape,0)))){
             const factor=shape.kind==='ringShell'?Math.max(.28,Math.min(1,220/(scale*shape.radius))):1;
             const before=target.hp+target.shield;
             hurt(target,p.damage*factor,direct?hit:p,direct?p:damage);

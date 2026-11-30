@@ -1,5 +1,5 @@
 import {THREE} from '../characters/world-api.mjs';
-import {tetraEdges,tetraFaces,shellPoint,directionFrame,orbitWorldPoint} from './world3d-skill-geometry.mjs';
+import {tetraEdges,tetraFaces,shellPoint,directionFrame,orbitWorldPoint,crescentProfile} from './world3d-skill-geometry.mjs';
 
 const up = new THREE.Vector3(0, 1, 0);
 const xAxis = new THREE.Vector3(1, 0, 0);
@@ -88,6 +88,16 @@ function bladeModel() {
   return [piece(edge,0xffffff,true,new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}))];
 }
 
+function crescentModel() {
+  const outline=new THREE.Shape();
+  crescentProfile.forEach(({forward,height},i)=>i?outline.lineTo(forward,height):outline.moveTo(forward,height));
+  for(const {forward,height} of crescentProfile.slice(1,-1).reverse())
+    outline.lineTo(forward-.055,height);
+  outline.closePath();
+  const edge=new THREE.ExtrudeGeometry(outline,{depth:.034,bevelEnabled:false}).translate(0,0,-.017);
+  return [piece(edge,0xffffff,true,new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}))];
+}
+
 class Models {
   constructor(group, parts) {
     this.group = group;
@@ -146,6 +156,7 @@ export function projectileKind(shot) {
   if (shot.skill.startsWith('A') && !shot.secondary) return 'arrow';
   if (shot.mode.startsWith('gourd')) return 'gourd';
   if (shot.mode.startsWith('stake')) return 'stake';
+  if (shot.skill==='S09') return 'crescent';
   if (shot.skill.startsWith('S')) return 'blade';
   return 'spirit';
 }
@@ -162,11 +173,14 @@ export class WorldProjectiles {
       gourd: new Models(this.group, gourdModel()),
       stake: new Models(this.group, stakeModel()),
       blade: new Models(this.group, bladeModel()),
+      crescent: new Models(this.group, crescentModel()),
       spirit: new Models(this.group, [piece(new THREE.OctahedronGeometry(.115), 0xffffff, true,
         new THREE.MeshBasicMaterial({color:0xffffff, toneMapped:false}))])
     };
     this.pose = new THREE.Object3D();
     this.heading = new THREE.Vector3();
+    this.edgeAxes=Array.from({length:3},()=>new THREE.Vector3());
+    this.edgeBasis=new THREE.Matrix4();
     this.color = new THREE.Color();
     const geometry = new THREE.BufferGeometry();
     for (const name of ['position', 'color']) {
@@ -345,7 +359,12 @@ export class WorldProjectiles {
       position(at,this.pose.position);
       this.heading.set(at.vx??0,at.vz??0,at.vy??0);
       this.pose.quaternion.identity();
-      if (this.heading.lengthSq() > 1e-8) this.pose.quaternion.setFromUnitVectors(up, this.heading.normalize());
+      if(kind==='crescent'){
+        const {d,up:lift,right}=directionFrame({x:at.vx,y:at.vy,z:at.vz});
+        const axes=this.edgeAxes;
+        position(d,axes[0]);position(lift,axes[1]);position(right,axes[2]);
+        this.pose.quaternion.setFromRotationMatrix(this.edgeBasis.makeBasis(...axes));
+      }else if(this.heading.lengthSq()>1e-8)this.pose.quaternion.setFromUnitVectors(up,this.heading.normalize());
       if (kind==='gourd') this.pose.rotateOnAxis(xAxis,(p.age??0)*11+(p.id??0)*.7);
       this.pose.scale.setScalar(kind==='spirit' && p.secondary ? .61 : 1);
       this.pose.updateMatrix();
