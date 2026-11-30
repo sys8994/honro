@@ -44,10 +44,13 @@ async () => {
     assert(e.fire(id,angle,power),'Cast rejected: '+id);
     const first=b.projectiles[0],origin=first?.xyz&&{...first.xyz};
     if(first&&fixedDamage!==undefined){first.damage=fixedDamage;first.damageRoll=1;}
-    let shape,hits=[],contact,restored=false,parts=0,steps=0,zError=0,damageBeforeExpiry=false;
+    let shape,hits=[],contact,restored=false,parts=0,steps=0,zError=0,damageBeforeExpiry=false,childContacts=[];
     const watch=()=>{
       e.onEvent=ev=>{if(ev.name==='worldSkillShape')shape=JSON.parse(ev.text);};
-      e.onWorldContact=(p,h)=>{if(h.unit)contact=h;};
+      e.onWorldContact=(p,h)=>{
+        if(h.unit)contact=h;
+        if(p.worldArrow==='seek')childContacts.push({id:p.id,target:h.unit?.id,terrain:h.terrain?.id});
+      };
       const hurt=e.hurt.bind(e);
       e.hurt=(u,damage,...args)=>{hits.push({id:u.id,damage,age:b.projectiles[0]?.age});return hurt(u,damage,...args);};
     };
@@ -67,7 +70,8 @@ async () => {
     }
     assert(steps<500,'Unresolved '+id);
     return {pred,shape,hits,contact,restored,parts,origin,steps,zError,damageBeforeExpiry,
-      hp:Object.fromEntries(b.units.map(u=>[u.id,u.hp])),cast:b.cast,turned:first?.turned,end:first?.xyz};
+      hp:Object.fromEntries(b.units.map(u=>[u.id,u.hp])),cast:b.cast,turned:first?.turned,end:first?.xyz,childContacts,
+      orbitBlocked:first?.orbit?.blades.filter(blade=>blade.blocked).length};
   }
 
   test('M11 crosses enemy and ally, then applies two independent strikes',()=>{
@@ -316,7 +320,11 @@ async () => {
         if(withTarget){
           const goal=curves[0].goal.xyz;
           const row=fixture('O16',point(8,23),[target(goal)]).rows[0];
-          b.units.push(row);
+          const c=curves.find(c=>c.spread.xyz.z>c.start.xyz.z+1.7);
+          const p=mid(c.start.xyz,c.spread.xyz);
+          const midRow=fixture('O16',point(8,23),[{at:point(p.x,p.y),type:'bat',flying:true,shapeAt:p.z-.28}]).rows[0];
+          midRow.id='path-spirit';
+          b.units.push(midRow,row);
           for(let i=0;i<38;i++)for(const p of [...b.projectiles])e.stepProjectile(p,C.STEP);
         }
         return {f,curves,levels,bearings,pred};
@@ -327,7 +335,10 @@ async () => {
       const restored=new live.constructor(JSON.parse(JSON.stringify(f.b)));
       finish(f.e);finish(restored);
       const hp=f.b.units.at(-1).hp,restoredHp=restored.b.units.at(-1).hp;
-      assert(hp<5000&&hp===restoredHp,'No path damage or resume divergence '+hp+'/'+restoredHp);
+      const midHp=f.e.unit('path-spirit').hp;
+      assert(hp<5000&&hp===restoredHp&&midHp<4000&&midHp===restored.unit('path-spirit').hp,
+        'No path damage or resume divergence '+JSON.stringify({hp,restoredHp,midHp}));
+
       assert(ranks.at(-1).pred.points.length>1,'Representative trajectory missing');
       stageQ.O16=()=>{
         const f=fixture('O16',point(8,23),[target(curves[0].goal.xyz)]);
@@ -336,7 +347,7 @@ async () => {
       };
       return {counts:ranks.map(r=>r.curves.length),strata:ranks.map(r=>r.levels),
         control:curves.map(c=>c.control.xyz),spread:curves.map(c=>c.spread.xyz),
-        goal:curves[0].goal.xyz,hp,restoredHp,guidePoints:ranks.at(-1).pred.points.length};
+        goal:curves[0].goal.xyz,hp,restoredHp,midHp,guidePoints:ranks.at(-1).pred.points.length};
     });
     test('SKILL-Q S04 actual drop, normal landing and in-flight resume',()=>{
       function dive(from,angle,power,diveAt=Infinity,{row,restore=false,gear=[]}={}){
@@ -794,9 +805,27 @@ async () => {
       const from=point(8,23),targets=[target(point(9.9,23)),target(point(11,23.35))];
       const wind=cast(fixture('S06',from,targets),0,.80,{fixedDamage:100});
       const orbit=cast(fixture('S12',from,targets),0,.74,{fixedDamage:100});
+      const impact=cast(fixture('S12',point(8,17)),110,.74);
+      assert(impact.orbitBlocked>0,'Existing wood trunk did not stop any orbiting blade');
       assert(wind.hits.length>0&&orbit.hits.length>0,
         'Moving blade failed to produce damage '+JSON.stringify({wind:wind.hits,orbit:orbit.hits}));
-      return {wind:wind.hits,orbit:orbit.hits};
+      return {wind:wind.hits,orbit:orbit.hits,orbitBlocked:impact.orbitBlocked};
+    });
+
+    test('SKILL-Q A15 children hit independently while actual terrain intercepts other arrows',()=>{
+      let strike,cover;
+      for(const [from,angle,power,placements] of [
+        [point(8,23),0,.62,[point(17,23),point(20,23),point(19,22),point(19,24.4)]],
+        [point(8,17),110,.52,[point(5.6,11.3),point(6.6,10),point(6.9,12.0)]],
+        [point(12,23),40,.54,[point(19,17),point(18,17),point(19,20)]]
+      ]){
+        const shot=cast(fixture('A15',from,placements.filter(available).map(at=>target(at))),angle,power,{fixedDamage:100});
+        strike??=shot.childContacts.find(h=>h.target);
+        cover??=shot.childContacts.find(h=>h.terrain);
+        if(strike&&cover)break;
+      }
+      assert(strike&&cover,'Missing individual A15 damage or obstruction '+JSON.stringify({strike,cover}));
+      return {strike,cover};
     });
     stageQ.S05=()=>({f:fixture('S05',point(8,23),[target(point(9.2,23)),target(point(7,23)),
       target(point(8,24.2)),target(point(8,21.9)),{at:point(8.9,22.6),type:'bat',flying:true,shapeAt:3.5}]),angle:41,power:.30});
@@ -826,13 +855,14 @@ async () => {
       scene.resetCameraAngle();
       scene.storyFrame=null;scene.storyTween=null;scene.storyFrozen=false;
       const start=e.actorWorld(caster),pred=e.predict(caster,C.SKILLS[f.id],angle,power);
-      const points=[start,...f.rows.map(u=>e.actorWorld(u)),...(pred.spatialShape?.vertices??[])];
+      const vertices=pred.spatialShape?.vertices??[];
+      const points=id==='M12'&&rotated?vertices:[start,...f.rows.map(u=>e.actorWorld(u)),...vertices];
       const box=key=>[Math.min(...points.map(q=>q[key])),Math.max(...points.map(q=>q[key]))];
       const [left,right]=box('x'),[top,bottom]=box('y');
       const {x,y}=world.toLegacy(point((left+right)/2,(top+bottom)/2,start.z));
       const center=HonroTopview.projection.forward(x,y);
       scene.manual=true;
-      scene.placeCamera(center.x,center.y,rotated?.76:Math.min(1.35,13/Math.max(9,right-left,bottom-top)));
+      scene.placeCamera(center.x,center.y,rotated?.68:Math.min(1.35,13/Math.max(9,right-left,bottom-top)));
       if(rotated)scene.orbitCamera(97,35);
       if(phase!=='aim'){
         assert(e.fire(f.id,angle,power),'Evidence shot rejected');

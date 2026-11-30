@@ -1090,6 +1090,7 @@
       },
       "hp": 4485,
       "restoredHp": 4485,
+      "midHp": 3976,
       "guidePoints": 41
     },
     "SKILL-Q S04 actual drop, normal landing and in-flight resume": {
@@ -1728,7 +1729,7 @@
           "landed": 1,
           "paid": 9957,
           "parsed": 9957,
-          "bytes": 35698,
+          "bytes": 35697,
           "shot": 1,
           "partial": [
             {
@@ -2414,10 +2415,25 @@
           "damage": 100,
           "age": 0.19166666666666665
         }
-      ]
+      ],
+      "orbitBlocked": 5
+    },
+    "SKILL-Q A15 children hit independently while actual terrain intercepts other arrows": {
+      "pass": true,
+      "strike": {
+        "id": 7,
+        "target": "preview2",
+        "terrain": null
+      },
+      "cover": {
+        "id": 2,
+        "target": null,
+        "terrain": "wood-1-0"
+      }
     }
   },
   "surfaceCount": 8750,
+  "browserErrors": [],
   "evidence": {
     "M11-weak-aim.jpg": {
       "id": "M11-weak",
@@ -2455,7 +2471,7 @@
         5000
       ],
       "remaining": 0,
-      "sha256": "fcd5fc8d6c28a843960729ee84bb7612c25615ef32e3eebd6def5583da829f60"
+      "sha256": "5112a9ad2d5d13ed1bb488ceadcf65e6cad627c3bb22568cb24b6eb622a4ec76"
     },
     "M11-strong-aim.jpg": {
       "id": "M11-strong",
@@ -2493,7 +2509,7 @@
         5000
       ],
       "remaining": 0,
-      "sha256": "03d79320dfcfc64ea0b948b38e8d74d616b04f57386508c19d7fc135bccc7106"
+      "sha256": "b741a2a0552971ca7e8aeea0984afc2ea434e35f69e05c7c3745df5a20388ce4"
     },
     "M11-strong-cast.jpg": {
       "id": "M11-strong",
@@ -2531,7 +2547,7 @@
         5000
       ],
       "remaining": 0,
-      "sha256": "6aee3de6b3aa1da434f9f5ac0d600d6f4be21a7162949193c3e8f850bdd6e66b"
+      "sha256": "e34ca5215829798fa5b6a9ce7e2aaa308b498c0caa2d26d7fab347ffd9f36718"
     },
     "M12-partial.jpg": {
       "id": "M12",
@@ -2565,7 +2581,7 @@
         4000
       ],
       "remaining": 1,
-      "sha256": "f483807869f51f713163df45841edb49dbf6a4f16f94b64b02e992d8abef9b9d"
+      "sha256": "920eb64e477d99272b06c9f0ff8ffac2915a22e54517e2983f3b9d903518aef0"
     },
     "M12-cast.jpg": {
       "id": "M12",
@@ -2599,7 +2615,7 @@
         4000
       ],
       "remaining": 0,
-      "sha256": "cfc69c3e4ff7be8c89145e1d6f482a1e4a20965e718f489e0b3a2eab572a325b"
+      "sha256": "287f4b268f245d8be6925fa3f5d32180ec957a9386895bcd1843ebc19fcfb77c"
     },
     "M12-rotated.jpg": {
       "id": "M12",
@@ -2633,7 +2649,7 @@
         4000
       ],
       "remaining": 0,
-      "sha256": "c1cf6fface13e0313e3277d6ffb030fcfcca045ce96fa69e0bae3b644d413f91"
+      "sha256": "67ddd8a12f7617a3e673c538d79644bf9902486b1db6e54f6c06f0d6b01670ab"
     },
     "A09-arc.jpg": {
       "id": "A09",
@@ -2655,7 +2671,7 @@
         4000
       ],
       "remaining": 1,
-      "sha256": "22baca0dc7624ce004a210d305ad75e971f387eeb42b5bcfccd9234df5db77bd"
+      "sha256": "6db6f0e36ea67caf35cad0d3e6386352ddd613943788cc1a7bb907fecfde5631"
     },
     "S05-cast.jpg": {
       "id": "S05",
@@ -2693,7 +2709,7 @@
         4000
       ],
       "remaining": 0,
-      "sha256": "873dabfe32ac1b50033bf9fe95eb514554c0cee78ffb7863f238563a64f84b71"
+      "sha256": "3b092c8417e23cf81875ebc3603b1e4f055160f407135c14f9f3152dc9adc2d9"
     },
     "O16-cast.jpg": {
       "id": "O16",
@@ -2719,7 +2735,7 @@
         5000
       ],
       "remaining": 14,
-      "sha256": "745c33033c3ac2cbe6db84ba151eeb960c2497194caa5baff7c62b4c649a780b"
+      "sha256": "3bf5fabcea69ad94f76b42e74561b675e43475437046e2a247f61a96cf5279c9"
     },
     "S04-high-cast.jpg": {
       "id": "S04-high",
@@ -2741,7 +2757,7 @@
         4895
       ],
       "remaining": 0,
-      "sha256": "647bc014aa044b4165f1ba5e8585d78cb14edf6f834d5184c6ab299837ab1c69"
+      "sha256": "d009686b740d9e5130956a50409ed8faa1fc6c1dc6c2b2639aaea812e395885d"
     },
     "S04-low-cast.jpg": {
       "id": "S04-low",
@@ -2763,7 +2779,7 @@
         4907
       ],
       "remaining": 0,
-      "sha256": "21a9450a5123bb5161839d46b50df3c92e3dee70379979358102f6ec686815e2"
+      "sha256": "2b4b1077108e0fc2af07eb56d678eb9d368bad6be2b6a0857c6e15202217dc76"
     },
     "S10-cast.jpg": {
       "id": "S10",
@@ -2789,7 +2805,7 @@
         3897
       ],
       "remaining": 0,
-      "sha256": "68031e97e06f6a314bc0f34499c6caaaee2d72cd8579ec1fa892c8bce9db9cf3"
+      "sha256": "f633e66db58ea8d26cbf715508dab480ec84a87e9eb4c973226b9c697a5092ed"
     },
     "M03-cast.jpg": {
       "id": "M03",
@@ -2819,7 +2835,7 @@
         4000
       ],
       "remaining": 0,
-      "sha256": "a934e30c319b9c44cb634cb656409fdae97d4d0b8f305c22d276cf9f9a862aab"
+      "sha256": "e3fe8fb52dd5532065380622ad90f0a2478fc081f6edf4f4a01f2423273a4903"
     },
     "M14-cast.jpg": {
       "id": "M14",
@@ -2845,7 +2861,7 @@
         4000
       ],
       "remaining": 0,
-      "sha256": "a1628e107bd6687fa031374fcedabb449bbe93b44ea6d5dc7a47e6458c9e55ac"
+      "sha256": "2377455f8bb0dff9aebab56c4300a8b7a99aab87fbdec629983c4b58a633dbd4"
     }
   },
   "reload": {
@@ -2927,5 +2943,100 @@
       ]
     }
   },
-  "browserErrors": []
+  "regression": {
+    "keyboard": {
+      "passed": 5,
+      "input": {
+        "shot": 1,
+        "plannedTurn": false,
+        "revision": "3c3ce7d9597b388e",
+        "beforeFirstFrame": {
+          "started": true,
+          "guide": 0,
+          "shot": 0,
+          "arc": true,
+          "plannedTurn": false
+        }
+      }
+    },
+    "touchEmulation": {
+      "passed": 5,
+      "input": {
+        "shot": 1,
+        "plannedTurn": false,
+        "revision": "3c3ce7d9597b388e",
+        "beforeFirstFrame": {
+          "started": true,
+          "guide": 0,
+          "shot": 0,
+          "arc": true,
+          "plannedTurn": false
+        }
+      }
+    },
+    "legacyXY": {
+      "passed": 4
+    },
+    "worldCombat": {
+      "passed": 15
+    },
+    "legacyM32Save": {
+      "resumed": {
+        "revision": null,
+        "projectile": 1,
+        "xyz": {
+          "x": 7.455013978866697,
+          "y": 29.540591279326,
+          "z": 1.27540613140891,
+          "vx": 6.550392397785304,
+          "vy": 16.739891683229043,
+          "vz": 1.8076008074112722,
+          "id": 1,
+          "mode": "arrow",
+          "version": 1,
+          "life": 0.008333333333333333
+        },
+        "foot": {
+          "x": 7.200000000000001,
+          "y": 28.88888888888889,
+          "z": 0
+        },
+        "focus": 96,
+        "events": null,
+        "shot": 1
+      },
+      "retry": {
+        "revision": "3c3ce7d9597b388e",
+        "projectile": null,
+        "xyz": null,
+        "foot": {
+          "x": 7.040000000000001,
+          "y": 28.48,
+          "z": 0.010000879120879127
+        },
+        "focus": 96,
+        "events": null,
+        "shot": 0
+      },
+      "saved": "3c3ce7d9597b388e",
+      "packets": [
+        [
+          "http://127.0.0.1:49873/topview/data/yeonmok-world3d-hybrid.json",
+          200
+        ],
+        [
+          "http://127.0.0.1:49873/topview/data/yeonmok-world3d.json",
+          200
+        ]
+      ]
+    },
+    "standardBuild": {
+      "platform": "Ubuntu 24.04",
+      "run": "https://github.com/sys8994/honro/actions/runs/46535990937",
+      "sha": "69bc073aaa9d18cf10713d44abda938672d3b438",
+      "outcome": "success",
+      "python": "3.12",
+      "shapely": "2.1.2"
+    }
+  }
 }
