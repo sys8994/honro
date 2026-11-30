@@ -57,9 +57,9 @@ function drape(frame,support){
   };
 }
 
-function facetedPlate(mesh,point,border,crest,lift,[crestA,crestB,foot]){
+function facetedPlate(mesh,point,border,crest,lift,[crestA,crestB,foot],buriedRim=false){
   const low=border.map(p=>point(p,-.014));
-  const rim=border.map((p,i)=>point(p,lift*(.16+.26*((i+1)%3)/2)));
+  const rim=border.map((p,i)=>point(p,buriedRim?.003:lift*(.16+.26*((i+1)%3)/2)));
   const top=point(crest,lift);
   if(!top||low.some(p=>!p)||rim.some(p=>!p))return;
   const [a,b]=rim;
@@ -67,23 +67,25 @@ function facetedPlate(mesh,point,border,crest,lift,[crestA,crestB,foot]){
   if(!clockwise){low.reverse();rim.reverse();}
   for(let i=0;i<rim.length;i++){
     const j=(i+1)%rim.length, accent=i%3===1?crestB:crestA;
-    mesh.triangle(top,rim[i],rim[j],[crestA,accent,crestB]);
+    mesh.triangle(top,rim[i],rim[j],buriedRim?[crestA,foot,foot]:[crestA,accent,crestB]);
     mesh.triangle(rim[i],low[i],low[j],[accent,foot,foot]);
     mesh.triangle(rim[i],low[j],rim[j],[accent,foot,crestB]);
   }
 }
 
-function shoulderPlates(mesh,point,frame){
+function shoulderPlates(mesh,point,frame,buried){
   // Unlike banks. The inner tips taper into the tread of the existing cut.
   const cap=Math.min(.42/frame.width,.32);
   const shelves=[[[.10,.49,1],[.56,.78,.44]],[[.23,.39,.57],[.46,.89,.91]]];
   shelves.forEach((shelf,side)=>shelf.forEach(([lo,hi,size],i)=>{
     const inner=cap*size;
     const rim=(u,v)=>[side?1-u:u,mix(lo,hi,v)];
-    const ring=[rim(.012,0),rim(inner*.49,.11),rim(inner*.71,.23),rim(inner,.47),
-      rim(inner*.82,.70),rim(inner*.27,.84),rim(.009,1),rim(.005,.56)];
-    facetedPlate(mesh,point,ring,rim(inner*.29,.51),.078*size,
-      [stoneCrests[(i+side+2)%4],stoneCrests[(i+side+1)%4],stoneRoots[i]]);
+    const outer=buried?.045:0;
+    const ring=[rim(outer+.012,0),rim(inner*.49,.11),rim(inner*.71,.23),rim(inner,.47),
+      rim(inner*.82,.70),rim(inner*.27,.84),rim(outer+.009,1),rim(outer*.70+.005,.56)];
+    const shade=buried?[0xbab8a5,0xa8ab96,0x62634c]:
+      [stoneCrests[(i+side+2)%4],stoneCrests[(i+side+1)%4],stoneRoots[i]];
+    facetedPlate(mesh,point,ring,rim(inner*.40,.51),(buried?.046:.078)*size,shade,buried);
   }));
 }
 
@@ -193,7 +195,7 @@ export function addAct1Connectors({THREE,scene,map,packet,terrain,styles={},wood
     const rock=reliefMesh(THREE,stone,([x,y,z])=>[x*.72+y*.16,z*.72-y*.21]);
     if(style==='stone-stair')stairPlates(rock,point,link.steps);
     else if(style==='bedrock')bedrockSheets(rock,point,frame);
-    else shoulderPlates(rock,point,frame);
+    else shoulderPlates(rock,point,frame,style==='natural');
     if(link.kind==='ramp')shoulderFaces(THREE,rock,link,packet,frame,ground);
     const rockMesh=rock.mesh(link.id+' · '+style+' granite');
     if(rockMesh)group.add(rockMesh);

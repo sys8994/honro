@@ -375,9 +375,15 @@ def shed():
             model.tube(wall,(x,base,z),(x+.022,y+.18,z-.021),.118,.086,"beam",.96,6,cap="wood",irregular=True)
     for x in (-w/2,w/2):
         model.box(wall,(x,y,0),(.15,.16,d+.14),"beam",.99)
-        for s in (-1,1):
-            model.tri(wall,((x,y,0),(x,y,s*(d/2)),(x,y+.75,0)) if s*x>0 else
-                      ((x,y,s*(d/2)),(x,y,0),(x,y+.75,0)),"beam",.87)
+        # Close the roof ends with split boards, leaving the front loading bay open.
+        # These outward faces also read from the low, rotating game camera.
+        def top(z):
+            return 2.37+.78*(1-abs(z)/1.805)**1.16-.048
+        for j in range(14):
+            a=d*(j/14-.5)
+            b=a+d/14-.006
+            points=((x,y,a),(x,y,b),(x,top(b),b),(x,top(a),a))
+            model.quad(wall,points if x<0 else points[::-1],"board",.77+.09*sin(j*2.7))
     for z in (-d/2,d/2):
         model.box(wall,(0,y+.09,z),(w+.24,.209,.17),"beam",.99)
     # Hollow opening with the carriage pins, threshold and both rear stock panels modelled.
