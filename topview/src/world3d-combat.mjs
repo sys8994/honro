@@ -149,8 +149,10 @@ export function withWorldCombat(Base,C,space,world){
       const mover=u.airborne&&this.b.projectiles.find(p=>p.owner===u.id&&p.body&&p.xyz);
       if(mover)return worldPoint(mover.xyz);
       const at=center(u),q=toWorld(at.x,at.y);
-      if(air(u))q.z+=u.summonKind==='lantern'?1.32:1.15;
-      if(u.summonFloating&&u.summonXYZ)q.z=u.summonXYZ.z;
+      if(!u.groundedByPull){
+        if(air(u))q.z+=u.summonKind==='lantern'?1.32:1.15;
+        if(u.summonFloating&&u.summonXYZ)q.z=u.summonXYZ.z;
+      }
       return q;
     }
     actorShape(u){
@@ -233,7 +235,7 @@ export function withWorldCombat(Base,C,space,world){
       const speed=(policy.speedMin+(policy.speedMax-policy.speedMin)*clamp(power,0,1))*(1+.015*mobility);
       const heading=-angle*rad,pitch=(policy.altitude+altitudeOffset)*rad;
       if(policy===highArc){p.worldArc=true;delete p.turnOrder;delete p.turnStraight;delete p.turned;}
-      if(s.cls==='archer')p.worldApex=origin.z;
+      if(s.cls==='archer'||s.id==='S04')p.worldApex=origin.z;
       if(s.cls==='archer'||s.branch==='rush'){
         const floor=this.supportUnder(u);
         if(floor)p.launchSupport={z:floor.z,level:floor.level};
@@ -281,6 +283,9 @@ export function withWorldCombat(Base,C,space,world){
     }
     ensureWorldFlight(p){
       const prev=p.xyz;
+      // Older in-flight casts have no apex history. Keep the known launch/current height.
+      if(p.skill==='S04'&&p.worldApex===undefined&&prev)
+        p.worldApex=Math.max(p.launchXYZ?.z??prev.z,prev.z);
       if(prev?.version===1&&prev.id===p.id&&prev.mode===p.mode)return;
       const policy=this.policyFor(p);
       if(p.skill==='O01'&&p.equipment?.returning&&p.launchXYZ&&prev){
@@ -469,7 +474,9 @@ export function withWorldCombat(Base,C,space,world){
       const to={x,y,z:floor.z},height=Math.max(.35,this.aimWorld(t).z-from.z);
       if(collision.sweep({...from,z:from.z+height},{...to,z:to.z+height},t.r/scale*.65))return null;
       const q=toLegacy(to,true);
-      return space.legal(q,t.r)?q:null;
+      if(!space.legal(q,t.r))return null;
+      if(air(t)||t.summonFloating)t.groundedByPull=true;
+      return q;
     }
     spatialRushSweep(p,u,a,b){
       if(!a.xyz||!b.xyz)return;
@@ -590,7 +597,10 @@ export function withWorldCombat(Base,C,space,world){
       const a=curve.start.xyz,b=curve.goal.xyz;
       if(!a||!b)return curve;
       const angle=(index+.21*Math.sin(p.id*17+index))*Math.PI*2/count;
-      const lift=Math.asin(Math.sin(20*rad)+(1-Math.sin(20*rad))*((index*7%count)+.5)/count);
+      // Interleave the two halves of the elevation strata without repeating any.
+      const stratum=(index%2)*Math.ceil(count/2)+Math.floor(index/2);
+      const minSin=Math.sin(20*rad);
+      const lift=Math.asin(minSin+(1-minSin)*(stratum+.5)/count);
       const radius=2+(index%4)*.24;
       const spread={x:a.x+radius*Math.cos(angle)*Math.cos(lift),
         y:a.y+radius*Math.sin(angle)*Math.cos(lift),z:a.z+radius*Math.sin(lift)};
@@ -992,7 +1002,7 @@ export function withWorldCombat(Base,C,space,world){
     attackShape(u,body=this.actorShape(u)){
       if(u.side!==1||u.summoned||u.honroObjectiveTarget)return body;
       const [width,height]=projectileAllowance[actorKind(u)]??[.12,.22];
-      const grounded=!air(u)&&!u.airborne&&!u.summonFloating;
+      const grounded=u.groundedByPull||!air(u)&&!u.airborne&&!u.summonFloating;
       const floor=grounded&&support(body.x,body.y,body.footZ+.06);
       const plane=floor?.landable?floor.z:body.footZ;
       const parts=(body.parts??[body]).map(part=>{

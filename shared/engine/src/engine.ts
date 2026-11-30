@@ -1550,6 +1550,7 @@ export class Engine {
         if(!u.enthrall)u.summonFloating=!groundBound;
         if(t.stage==='approach'){
             if(!t.start){
+                delete u.groundedByPull;
                 const owner=u.summonOwner?this.unit(u.summonOwner):u.enthrall?.owner?this.unit(u.enthrall.owner):undefined,mark=owner?passiveRank(owner,'OP02'):0;
                 const enemies=this.actors(1).filter(v=>this.attackAllows(v,u.id)).sort((a,c)=>Math.hypot(a.x-u.x,a.y-a.h*.5-u.y+u.h*.5)-(mark&&(a.curseOwner===owner?.id||a.earthbind?.owner===owner?.id)?170+mark*35:0)-Math.hypot(c.x-u.x,c.y-c.h*.5-u.y+u.h*.5)+(mark&&(c.curseOwner===owner?.id||c.earthbind?.owner===owner?.id)?170+mark*35:0));
                 let target=enemies[0];if(kind==='warden'){target=this.heroesAlive().sort((a,c)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(c.x-u.x,c.y-u.y))[0]||target;}
@@ -2861,7 +2862,8 @@ export class Engine {
                 this.finishAction();
         }
         else if (b.phase === 'enemy' && !this.settleBusy()){
-            const aiming=this.active;if(aiming?.aiAim)aiming.aiAim.age+=dt;
+            const aiming=this.active;if(aiming?.groundedByPull)delete aiming.groundedByPull;
+            if(aiming?.aiAim)aiming.aiAim.age+=dt;
             this.enemyAction();
         }
         else if (b.phase === 'transition' && b.turnAge > .16 && !this.settleBusy())

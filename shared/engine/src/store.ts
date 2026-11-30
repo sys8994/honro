@@ -118,6 +118,7 @@ function validBattle(raw: unknown,legacyXp=false,oldXp=false): Battle {
         if(t.start&&!nums(t.start,['x','y'])||t.destination&&!nums(t.destination,['x','y'])||t.targetId!==undefined&&!ids.has(t.targetId))return fail();
     }
     for(const u of b.units){
+        if(u.groundedByPull!==undefined&&u.groundedByPull!==true)return fail();
         if(u.summonFloating!==undefined&&typeof u.summonFloating!=='boolean'||u.summoned!==undefined&&typeof u.summoned!=='boolean')return fail();
         if(u.summoned&&(!['stalker','lantern','charger','warden','host','eater','echo','earthbound'].includes(u.summonKind||'')||!ids.has(u.summonOwner||'')||!finite(u.summonExpires)||(u.side!==0&&!(u.summonKind==='eater'&&u.side===1))))return fail();
         if(u.eaterRevision!==undefined&&(u.eaterRevision!==1||u.summonKind!=='eater'))return fail();

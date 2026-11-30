@@ -215,6 +215,7 @@ export interface Unit {
     summonGrowthHits?: number;
     auraHits?: Record<string,string>;
     summonFloating?: boolean;
+    groundedByPull?: true;
     summonXYZ?: WorldPoint;
     spiritSight?: boolean;
     manifested?: boolean;

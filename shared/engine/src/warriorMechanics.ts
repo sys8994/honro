@@ -206,8 +206,9 @@ function land(e:Engine,p:Projectile,h?:Collision){
  if(p.xyz)e.spatialRushLanded(u,p);
  const s=SKILLS[p.skill];
  if(p.mode==='warriorDive'){
-  const drop=p.planar?Math.hypot(p.x-(p.launchX??p.x),p.y-(p.launchY??p.y)):Math.max(0,p.y-(p.apexY||p.y));
-  const factor=p.dived?1.35+Math.min(.30,drop/1800):.75,radius=p.dived?p.blast:80;
+  const drop=p.xyz?Math.max(0,(p.worldApex??p.xyz.z)-p.xyz.z)*112.5:p.planar?Math.hypot(p.x-(p.launchX??p.x),p.y-(p.launchY??p.y)):Math.max(0,p.y-(p.apexY||p.y));
+  const fullBonusDrop=p.xyz?2.5*112.5:540;
+  const factor=p.dived?1.35+.30*clamp(drop/fullBonusDrop,0,1):.75,radius=p.dived?p.blast:80;
   for(const t of e.b.units.filter(t=>foe(u,t)&&e.spatialEffectAllows(t,p,radius))){const d=Math.hypot(t.x-p.x,t.y-t.h*.45-p.y);if(d<radius+t.r)e.hurt(t,p.damage*factor*(1-.65*clamp(d/radius,0,1)),p.owner,true,p,p);}
   stroke(e,u,radius,u.facing,'#d2d7cb',3);if(!e.skillSound('landing',p.owner,p.skill,p.shot))e.emit('sound',{name:'hit'});
  }else if(p.mode==='warriorLeap'||p.planar&&p.mode==='warriorFollow'){
