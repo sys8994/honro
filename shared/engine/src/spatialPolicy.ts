@@ -1,0 +1,180 @@
+import {dragFor} from './physics';
+import type {Skill} from './types';
+
+export type SpatialStopper = 1 | 2 | 3 | 4;
+export type SpatialReaction = 'impact' | 'pierce' | 'chain' | 'spread' | 'steer' | 'split' | 'return'
+    | 'reflect' | 'triangle' | 'orbit' | 'sweep';
+export type SpatialTerminal = 'resolve' | 'burst' | 'plant' | 'summon' | 'land' | 'geometry'
+    | 'split' | 'return' | 'converge' | 'cancel';
+
+/** Metres, seconds, degrees above the world horizontal, and downward acceleration. */
+export interface SpatialPolicy {
+    type: 'A' | 'B';
+    stopper: SpatialStopper;
+    altitude: number;
+    speedMin: number;
+    speedMax: number;
+    gravity: number;
+    radius: number;
+    drag: number;
+    hit: 'contact' | 'sweep' | 'none';
+    reaction: SpatialReaction;
+    terminal: SpatialTerminal;
+    /** Intentional full-charge trigger time. Type A never has one. */
+    trigger?: number;
+    triggerMin?: number;
+    triggerDistance?: number;
+    triggerDistanceMin?: number;
+}
+
+export const SPATIAL_GRAVITY = 9.81;
+
+type Response = Pick<SpatialPolicy, 'hit' | 'reaction' | 'terminal'>;
+type Tuning = Partial<Response> & {gravityScale?:number; radius?:number; trigger?:number; triggerMin?:number; triggerDistance?:number; triggerDistanceMin?:number;};
+function flight(stopper: SpatialStopper, altitude: number, speedMin: number, speedMax: number, tuning: Tuning = {}) {
+    const {gravityScale=1, radius=.06, trigger, triggerMin, triggerDistance, triggerDistanceMin, reaction='impact', terminal='resolve',
+        hit=stopper===1||stopper===3?'contact':'none'} = tuning;
+    return {type: trigger === undefined && triggerDistance === undefined ? 'A' : 'B', stopper, altitude, speedMin, speedMax,
+        gravity:gravityScale*SPATIAL_GRAVITY,radius,hit,reaction,terminal,trigger,triggerMin,triggerDistance,triggerDistanceMin} satisfies Omit<SpatialPolicy,'drag'>;
+}
+const arrow = (speedMax: number, tuning: Tuning = {}, altitude=8) =>
+    flight(1, altitude, 8, speedMax, {radius:.032,...tuning});
+const jug = (speedMax: number, tuning: Tuning = {}) =>
+    flight(2, 35, 4.6, speedMax, {radius:.09,terminal:'burst',...tuning});
+const stake = (speedMax: number) => flight(2, 42, 4.2, speedMax, {radius:.09,terminal:'plant'});
+const rush = (altitude: number, speedMax: number, sweep=false) =>
+    flight(2, altitude, 2.8, speedMax, {radius:.2,terminal:'land',...(sweep?{hit:'sweep',reaction:'sweep'}:{})});
+const blade = (stopper: SpatialStopper, tuning: Tuning = {}) => flight(stopper, 7, 5.8, 14.5, {gravityScale:.55,...tuning});
+const ghost = (stopper: SpatialStopper, altitude: number, speedMin: number, speedMax: number, tuning: Tuning) =>
+    flight(stopper, altitude, speedMin, speedMax, {gravityScale:.18,...tuning});
+
+/** Authored flight profiles for the active heroes and Yeonmok's creature kits. */
+const primary: Record<string, Omit<SpatialPolicy,'drag'>> = {
+    A01:flight(1,6,6.2,26,{radius:.032}),
+    A02:arrow(29,{reaction:'pierce'}),
+    A03:arrow(27,{reaction:'chain'}),
+    A04:arrow(27,{reaction:'spread'}),
+    A05:arrow(26),
+    A06:arrow(28),
+    A07:arrow(28.5),
+    A08:arrow(26),
+    A09:arrow(26,{reaction:'steer'},10),
+    A11:flight(2,43,4.8,15.2,{radius:.032,terminal:'burst'}),
+    A12:arrow(24,{reaction:'return',terminal:'return',triggerMin:.48,trigger:1.12},10),
+    A13:arrow(26,{reaction:'steer'}),
+    A14:arrow(31,{},9),
+    A15:arrow(17,{reaction:'split',terminal:'split',triggerMin:.38,trigger:.69},33),
+    A99:arrow(32,{},9),
+    M01:flight(1,20,4.8,15.8,{terminal:'burst'}),
+    M02:jug(13.6,{reaction:'reflect',triggerMin:1.76,trigger:3.2}),
+    M03:flight(1,16,4.4,15.4,{terminal:'geometry'}),
+    M04:jug(14.2),
+    M05:jug(13.25),
+    M06:jug(13.25),
+    M07:stake(13.1),
+    M08:stake(12.8),
+    M09:stake(12.0),
+    M10:stake(12.4),
+    M11:flight(1,13,6.2,18.5,{reaction:'reflect',terminal:'geometry'}),
+    M12:flight(2,15,5.2,17.8,{reaction:'triangle',terminal:'geometry',triggerMin:.52,trigger:1.28}),
+    M13:jug(12.4),
+    M15:flight(1,18,5.4,15,{terminal:'geometry',triggerMin:.49,trigger:1.16}),
+    M99:stake(12.8),
+    S01:rush(32,9),
+    S04:rush(43,9.2),
+    S06:rush(23,9.5,true),
+    S09:blade(1),
+    S10:blade(1),
+    S11:blade(2,{hit:'sweep',reaction:'pierce'}),
+    S12:blade(2,{hit:'sweep',reaction:'orbit'}),
+    S13:rush(38,9.2),
+    S14:blade(1,{terminal:'burst'}),
+    S15:flight(2,0,2.8,12,{radius:.2,hit:'sweep',reaction:'sweep',terminal:'land',triggerMin:.28,trigger:.82}),
+    O01:ghost(1,3,4.7,12.4,{terminal:'burst',triggerMin:.5,trigger:1.42}),
+    O02:ghost(4,4,4.6,14,{hit:'sweep',terminal:'burst',triggerMin:.7425,trigger:2.16}),
+    O03:ghost(1,19,5.3,11.2,{gravityScale:-.62,reaction:'split',terminal:'split',triggerMin:.62,trigger:1.52}),
+    O04:ghost(3,2,6,15.2,{gravityScale:.08,terminal:'burst',triggerMin:.47,trigger:1.58,triggerDistanceMin:3,triggerDistance:16}),
+    O05:ghost(2,3,5.0,13,{gravityScale:.14,hit:'sweep',reaction:'return',terminal:'return',triggerMin:.65,trigger:1.58}),
+    O06:flight(1,12,4.5,15.7,{gravityScale:.75}),
+    O07:flight(1,12,4.5,16.1,{gravityScale:.75}),
+    O08:flight(1,12,4.5,16.5,{gravityScale:.75}),
+    O09:flight(1,12,4.5,16.5,{gravityScale:.75}),
+    O10:flight(1,12,4.5,16.9,{gravityScale:.75}),
+    O11:flight(2,32,4,13,{terminal:'summon'}),
+    O12:ghost(4,11,4.1,12.0,{gravityScale:.35,terminal:'summon',triggerMin:.53,trigger:1.15}),
+    O13:flight(2,32,4,12.7,{terminal:'summon'}),
+    O14:ghost(2,28,4,11,{gravityScale:.55,terminal:'summon'}),
+    O15:ghost(2,15,4.1,11.3,{terminal:'summon',triggerMin:.57,trigger:1.45}),
+    O16:ghost(1,6,5.1,13.7,{gravityScale:.20,terminal:'converge',triggerMin:.63,trigger:1.58}),
+    HBT01:flight(1,-12,4.8,10.5,{gravityScale:.08,terminal:'burst'}),
+    HBT02:flight(1,-10,5.4,11.8,{gravityScale:.12}),
+    HGS01:flight(1,5,3.6,8.9,{gravityScale:.22,terminal:'burst'}),
+    HGS02:flight(1,3,3.4,8.1,{gravityScale:.30,terminal:'burst'}),
+    HBR01:flight(1,22,4.0,10.8,{gravityScale:1.18,radius:.09,terminal:'burst'}),
+    HBR02:flight(1,15,4.0,11.3,{gravityScale:1.25,radius:.09,terminal:'burst'}),
+    HLN01:flight(1,-9,3.8,8.6,{gravityScale:.16,terminal:'burst'}),
+    HLN02:flight(2,-14,3.1,8.2,{gravityScale:.35,terminal:'burst'}),
+    HSH01:flight(3,2,4.1,9.7,{gravityScale:.20,triggerMin:.44,trigger:1.04}),
+    HSH02:flight(1,7,3.5,8.9,{gravityScale:.40,terminal:'burst'}),
+    HCW01:flight(1,-9,4.7,10.6,{gravityScale:.60}),
+    HCW02:flight(1,-11,4.5,10.7,{gravityScale:.75,terminal:'burst'}),
+    HWD01:flight(1,13,4.6,11.2,{gravityScale:1.05,radius:.085}),
+    HWD02:flight(1,7,3.7,8.9,{gravityScale:.30,terminal:'burst'}),
+    HMO01:flight(1,4,3.5,9.2,{gravityScale:.24,terminal:'burst'}),
+    HMO02:flight(1,23,4.4,10.9,{gravityScale:1.30,radius:.095,terminal:'burst'}),
+};
+
+const noFlight = new Set(['prepare','waveRing','melee','lifeSlash','meleeWide','meleeTurn','meleeCombo',
+    'counterStance','beastBite','beastRam','beastGore']);
+// The hidden legacy registry keeps its own modes. In particular LA10 is a mark
+// projectile even though A10 is preparation, and LS08 is a grappling weapon.
+const legacyArrow = new Set(['arrow','pierce','ricochet','triple','push','bind','break','sticky','pull','mark','windArrow','homing']);
+const legacyBody = new Set(['leap','slam','spin','dash','quake','guard','lift','recall','charge','vault','cataclysmCharge']);
+const legacyMagic = new Set(['blast','bounce','frost','lightning','marker','delay','gravity','wall','firetrail',
+    'shatter','resonate','emberOrb','frostOrb','stormOrb','curseDot','curseBind','curseChain']);
+function legacyFlight(skill: Skill) {
+    const {mode,speed,gravity:gravityScale=1,phase}=skill;
+    if(legacyArrow.has(mode))return flight(1,9,4.6,13*speed,{radius:.032,
+        reaction:mode==='ricochet'?'reflect':mode==='pierce'?'pierce':mode==='homing'?'steer':mode==='triple'?'spread':'impact'});
+    if(legacyBody.has(mode))return rush(mode==='slam'||mode==='vault'?39:28,9*speed,['spin','charge','cataclysmCharge'].includes(mode));
+    if(legacyMagic.has(mode))return flight(1,28,4,11*speed,{gravityScale,terminal:'burst',reaction:mode==='bounce'?'reflect':'impact'});
+    if(mode==='grapple')return flight(2,21,4.5,12*speed,{terminal:'land'});
+    if(mode==='return')return flight(1,12,4.4,13*speed,{reaction:'return',terminal:'return',triggerMin:.42,trigger:1.06});
+    if(['cluster','rain','seekRain','starHunt','arcaneJudgment','nightParade'].includes(mode))
+        return flight(1,32,4.7,13*speed,{gravityScale,reaction:'split',terminal:'split',triggerMin:.38,trigger:.67});
+    if(['shieldthrow','crescent','twinCrescent','groundwave'].includes(mode))
+        return blade(mode==='groundwave'?2:1,{reaction:mode==='shieldthrow'?'reflect':'impact'});
+    if(['summonCharger','summonWarden','summonHost'].includes(mode))return flight(2,30,4,11*speed,{gravityScale,terminal:'summon'});
+    // Outside Yeonmok, later monster kits still own their authored phase and speed.
+    if(mode.startsWith('honro'))return flight(phase==='all'?4:phase==='terrain'?3:1,9,3.8,9.8*speed,
+        {gravityScale,terminal:'burst',...(phase?{triggerMin:.45,trigger:1.15}:{})});
+    throw new Error(`Missing XYZ projectile policy for ${skill.id} (${mode})`);
+}
+
+export function spatialPolicy(skill: Skill): SpatialPolicy | null {
+    if (skill.passive || noFlight.has(skill.mode)) return null;
+    return {...(primary[skill.id] ?? legacyFlight(skill)), drag:dragFor(skill)};
+}
+
+/** Modes which have a new physical flight after leaving a root or staged effect. */
+const child: Record<string, Omit<SpatialPolicy,'drag'>> = {
+    summonBolt:flight(3,0,11.1,11.1,{gravityScale:0,reaction:'steer',terminal:'cancel',trigger:1.2}),
+    seekChild:flight(1,-8,7.5,13,{radius:.032,reaction:'steer'}),
+    spiritRain:flight(1,-44,3.0,6.3,{gravityScale:.55,terminal:'burst'}),
+    iceShard:flight(1,9,3,4.7,{radius:.04}),
+    ember:flight(1,-19,2,4.7,{radius:.04,terminal:'burst'}),
+    stormBolt:flight(1,-49,5.3,6.2,{gravityScale:0,terminal:'burst'}),
+    meteor:flight(2,-90,8,13,{radius:.11,terminal:'burst'}),
+    arcBolt:flight(1,-10,6,11,{gravityScale:.2,reaction:'steer',terminal:'burst'}),
+    hunterBolt:flight(1,-10,7,13,{radius:.032,reaction:'steer'}),
+    nightBolt:flight(1,-8,6,10,{gravityScale:.18,reaction:'steer',terminal:'burst'}),
+    frostChip:flight(1,10,2.9,2.9,{radius:.028,trigger:.48,terminal:'cancel'}),
+    fireChip:flight(1,10,2.9,2.9,{radius:.028,trigger:.48,terminal:'cancel'}),
+    ironChip:flight(1,10,5,5,{radius:.026,trigger:.60,terminal:'cancel'}),
+    convergeSpirit:flight(4,0,3,10,{gravityScale:0,terminal:'converge',reaction:'steer',trigger:2.25}),
+};
+
+/** Same-mode volleys/echoes inherit the parent cast; specialised children do not. */
+export function spatialChildPolicy(parent: SpatialPolicy, mode: string): SpatialPolicy {
+    return child[mode] ? {...child[mode],drag:parent.drag} : parent;
+}

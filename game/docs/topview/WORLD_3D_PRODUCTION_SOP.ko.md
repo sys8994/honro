@@ -84,3 +84,15 @@ python topview/tools/package.py /tmp/honro-world3d-release
 촬영은 Chromium과 FFmpeg를 사용한다. Chromium 실행 파일이 `/usr/bin/chromium`과 다른 환경에서는 `CHROMIUM`으로 경로를 지정한다.
 
 작업 브랜치에 캡처·측정과 SOP를 남기고 최신 master와 보존 대상을 비교한다. 기존 Pages 경로의 검토판만 갱신한다. 일반 진입과 저장 키, 나머지 장의 동작을 확인한다. 공개 검증은 `Verify public topview campaign`의 파일 대조 및 실제 WebGL 진입을 사용한다. [기존 배포 가드](../RELEASE_OPERATION_GUARD.md) · [연목 실측과 검수 결과](WORLD_3D_STATUS.ko.md)
+
+## 5. M2 충돌과 미술 인계
+
+`topview/authoring/world3d_collision.py`가 Tiled 지면과 주요 물체에서 단순 collision 패킷을 생성한다. 같은 월드에서 렌더 메시와 별도다. `world3d.html?collision=1`에서 지형·교량·소품의 실제 형태를 맞춰 본다. 휜 잎, 잔가지, 장식과 발광은 시각 자산으로 유지한다. 엄폐 높이, 다리 아래 공간, 표고·연결로, 배우 몸통·발사 소켓의 변경은 모델이나 재질 교체와 함께 검토한다. `actorWorld`의 발점과 `p.xyz`는 미터이며 Three.js에서는 `(x,z,y)`다. 공중 충돌 위치는 아래 지면에 붙이지 않는다.
+
+```sh
+node --test topview/tests/world3d-ballistics.test.mjs topview/tests/world3d-collision.test.mjs topview/tests/world3d-terrain.test.mjs
+python topview/tests/world3d-combat-check.py --base http://127.0.0.1:39252/topview/world3d.html --out /tmp/yeonmok-m2 --registry
+python topview/tests/play_chapter.py --base http://127.0.0.1:39252/topview/world3d.html --out /tmp/yeonmok-m2-campaign
+```
+
+첫 브라우저 명령은 실제 엔진에서 분리 복제본으로 충돌·예측·기예를 검증한다. 둘째는 네이티브 조작으로 실제 발사와 캠페인 진행을 확인한다. `worldStats.guideMs`와 `worldStats.projectileVisualMs`는 소프트웨어 렌더링을 포함한 프레임 시간과 구분한다. 실기는 [Radeon 기준 측정 도구](../../../experiments/world-3d/m15b-local/README.ko.md)를 사용한다.

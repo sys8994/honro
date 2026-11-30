@@ -66,8 +66,10 @@ with sync_playwright() as p:
         mapdata=json.loads((root/'topview/data/yeonmok.json').read_text())
         def arm_trace():
             page.evaluate("""()=>{const a=HonroApp,e=a.engine,nativeFire=e.fire,nativeImpact=e.impact;window.trajectoryEvidence={};
-            e.fire=function(s,ang,p,...args){const u=this.active;if(u?.side===0){const q=this.predict(u,HONRO_CORE.SKILLS[s],ang,p),who=q.unit,drawn=a.scene.pred;trajectoryEvidence.prediction={x:q.x,y:q.y,id:typeof who==='string'?who:who?.id||null,power:p,angle:ang,skill:s};if(drawn)trajectoryEvidence.lastDisplayed={x:drawn.x,y:drawn.y,id:typeof drawn.unit==='string'?drawn.unit:drawn.unit?.id||null};}return nativeFire.call(this,s,ang,p,...args);};
-             e.impact=function(p,h,...args){if(p.owner==='p-archer'&&h&&!trajectoryEvidence.impact)trajectoryEvidence.impact={x:h.x,y:h.y,id:h.unit?.id||h.terrain?.id||null};return nativeImpact.call(this,p,h,...args);};
+            e.fire=function(s,ang,p,...args){const u=this.active;if(u?.side===0){const q=this.predict(u,HONRO_CORE.SKILLS[s],ang,p),who=q.unit,drawn=a.scene.pred;trajectoryEvidence.prediction={x:q.x,y:q.y,id:typeof who==='string'?who:who?.id||null,power:p,angle:ang,skill:s};if(q.xyz)trajectoryEvidence.prediction.xyz=q.xyz;
+            if(drawn)trajectoryEvidence.lastDisplayed={x:drawn.x,y:drawn.y,id:typeof drawn.unit==='string'?drawn.unit:drawn.unit?.id||null,
+              ...(drawn.xyz?{xyz:drawn.xyz,power:a.scene.xyzPreview?.power}:null)};}return nativeFire.call(this,s,ang,p,...args);};
+             e.impact=function(p,h,...args){if(p.owner==='p-archer'&&h&&!trajectoryEvidence.impact)trajectoryEvidence.impact={x:h.x,y:h.y,id:h.unit?.id||h.terrain?.id||null,...(h.xyz?{xyz:h.xyz}:null)};return nativeImpact.call(this,p,h,...args);};
             }""")
         if args.mobile:
             stick=page.locator('#joystick').bounding_box();jx,jy=stick['x']+stick['width']/2,stick['y']+stick['height']/2
@@ -122,7 +124,7 @@ with sync_playwright() as p:
             anchor=page.evaluate("()=>{const a=HonroApp,p=a.engine.damageAim(a.engine.unit('watch-1-pass-1-1')),s=HonroTopview.space;return [p.x/s.width,p.y/s.height]}")
             mini=page.locator('#minimap').bounding_box();point(mini['x']+anchor[0]*mini['width'],mini['y']+anchor[1]*mini['height'])
             page.wait_for_timeout(180)
-        tgt=page.evaluate("()=>{const a=HonroApp,e=a.engine,u=e.unit('watch-1-pass-1-1');const p=e.damageAim(u),q=a.scene.screenPoint(p.x,p.y,26);return {x:q.x,y:q.y};}")
+        tgt=page.evaluate("()=>{const a=HonroApp,e=a.engine,u=e.unit('watch-1-pass-1-1');const p=e.damageAim(u),q=p.xyz?a.scene.screenXYZ(p.xyz):a.scene.screenPoint(p.x,p.y,26);return {x:q.x,y:q.y};}")
         if args.mobile:
             before=state()
             point(tgt['x'],tgt['y'])
@@ -140,20 +142,44 @@ with sync_playwright() as p:
             assert before['x']==after['x'] and before['y']==after['y']
             log['checks']['stationaryAim']={'requested':aim['angle'],'actual':after['angle']}
         else:point(tgt['x'],tgt['y'])
+        charge=1100
+        if page.evaluate('HonroApp.engine.usesWorldCombat===true'):
+            shot=page.evaluate("""()=>{
+              const e=HonroApp.engine,u=e.active,t=e.unit('watch-1-pass-1-1'),s=HONRO_CORE.SKILLS.A01;
+              const spans=[];let current=null;
+              for(let n=0;n<=100;n++){
+                const q=n/100,hit=e.predict(u,s,u.angle,q,t,false);
+                if(hit.unit!==t.id){current=null;continue;}
+                if(!current){current=[q,q];spans.push(current);}else current[1]=q;
+              }
+              spans.sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]));
+              if(!spans.length)return {angle:u.angle,spans};
+              const midpoint=(spans[0][0]+spans[0][1])*.5;
+              return {angle:u.angle,spans,ms:e.chargeDuration(u,s)*midpoint*1000};
+            }""")
+            note('XYZ 발사 가능 충전 구간',shot)
+            if 'ms' not in shot:raise AssertionError(shot)
+            charge=shot['ms']
         r=page.locator('#fire').bounding_box();x,y=r['x']+r['width']/2,r['y']+r['height']/2
         if args.mobile:
-            cdp=page.context.new_cdp_session(page);cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]});page.wait_for_timeout(1100);cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+            cdp=page.context.new_cdp_session(page);cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]});page.wait_for_timeout(charge);cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
         else:
-            page.mouse.move(x,y);page.mouse.down();page.wait_for_timeout(1100);page.mouse.up()
+            page.mouse.move(x,y);page.mouse.down();page.wait_for_timeout(charge);page.mouse.up()
         page.wait_for_function("HonroApp.engine.b.shot>=1")
         # Native pierce/arrow handlers may consume a unit contact before impact().
         page.wait_for_function("HonroApp.engine.unit('watch-1-pass-1-1').hp<76",timeout=15000)
         evidence=page.evaluate("()=>({...trajectoryEvidence,afterHP:HonroApp.engine.unit('watch-1-pass-1-1').hp})")
         log['checks']['shot']=evidence;note('평사 실제 피격',evidence);capture('hit')
         point_of_impact=evidence['impact']
-        for prediction in [evidence['prediction'],evidence['lastDisplayed']]:
+        comparisons=[evidence['prediction']]
+        drawn=evidence.get('lastDisplayed')
+        if drawn and ('xyz' not in point_of_impact or abs(drawn.get('power',-1)-evidence['prediction']['power'])<1e-7):
+            comparisons.append(drawn)
+        for prediction in comparisons:
             if prediction['id']!=point_of_impact['id'] or abs(prediction['x']-point_of_impact['x'])+abs(prediction['y']-point_of_impact['y'])>.05:
                 raise AssertionError(('화면 예측과 실제 첫 충돌',evidence))
+            if 'xyz' in point_of_impact and any(abs(prediction['xyz'][k]-point_of_impact['xyz'][k])>1e-7 for k in ('x','y','z')):
+                raise AssertionError(('XYZ 예측과 실제 첫 충돌',evidence))
         if args.entry_only:
             assert not log['errors'],log['errors']
             note('발사 버튼 해제와 명중 확인',{'target':point_of_impact['id'],'hp':evidence['afterHP']})

@@ -163,13 +163,16 @@ class WorldActors extends ActorMotion {
       if(entry&&entry.kind!==kind){this.remove(u.id,entry);entry=null;}
       entry??=this.createEntry(u,kind);
       active.add(u.id);
-      const p=center(u),body=actorBody(u);
-      this.terrain.position(p.x,p.y,0,entry.foot);
-      const airborne=u.airborne&&b.projectiles.find(shot=>shot.body&&shot.owner===u.id&&shot.planar?.lob);
-      const arcHeight=airborne?globalThis.HONRO_CORE.arcSample(airborne).height:0;
-      const lift=body.lift/pixelsPerMetre+arcHeight/pixelsPerMetre;
-      entry.root.position.copy(entry.foot);
-      entry.root.position.y+=lift;
+      const p=center(u),body=actorBody(u),atWorld=e.actorWorld?.(u);
+      if(atWorld){
+        entry.root.position.set(atWorld.x,atWorld.z,atWorld.y);
+        const floor=e.combat3d.support(atWorld.x,atWorld.y,atWorld.z+.035);
+        entry.foot.set(atWorld.x,floor?.z??atWorld.z,atWorld.y);
+      }else{
+        this.terrain.position(p.x,p.y,0,entry.foot);
+        entry.root.position.copy(entry.foot);
+        entry.root.position.y+=body.lift/pixelsPerMetre;
+      }
       const scale=u.honroMonsterState?.merge?.length>1?1.4:1;
       entry.root.scale.setScalar(scale);
       const rx=Math.max(.18,body.rx/pixelsPerMetre*scale),depth=Math.max(.2,body.ry/pixelsPerMetre*scale);

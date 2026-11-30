@@ -50,7 +50,7 @@ export function beginOccultCast(e:Engine,u:Unit,s:Skill,roots:Projectile[],paid=
   const v=e.velocity(planar?u:echo,s,aim.angle,aim.power);
   for(let repeat=0;repeat<(echo===extra?2:1);repeat++)for(const root of roots){const copy:Projectile={...root,equipment:root.equipment?structuredClone(root.equipment):undefined,id:e.b.nextId++,x:o.x,y:o.y,vx:v.vx,vy:v.vy,prevVy:v.vy,launchX:o.x,launchY:o.y,returnX:echo.x,returnY:echo.y,damage:root.damage*ECHO_POWER[rank-1],age:0,hit:[...root.hit,echo.id],trail:[o],child:false,echoUsed:true,echoSource:echo.id,autonomous:true,echoDelay:Math.min(.3,.075*(i+1+repeat)),targetPoint:{...point},targetId:prediction.unit,shot:root.shot};// An echo is an independent launch at its own position, not a flight extension.
    if(root.flightRange){copy.flightRange={...root.flightRange,x:echo.x,y:echo.y-echo.h*.63};copy.flightAge=0;}
-   if(planar)setPlanarFlight(e,copy,u,s,aim.angle,aim.power);
+   if(root.xyz)e.initializeFlight(copy,echo,s,aim.angle,aim.power);else if(planar)setPlanarFlight(e,copy,u,s,aim.angle,aim.power);
    if(s.id==='O05')initializeReturningWraith(copy);e.b.projectiles.push(copy);}
  }
 }
@@ -75,11 +75,12 @@ export function convergencePoint(c:NonNullable<Projectile['curve']>,age:number):
 }
 /** The representative alone is predicted. Curve parameters are fixed once on impact. */
 export function convergeAt(e:Engine,p:Projectile){
- const goal={x:p.x,y:p.y},start=p.planar?{x:p.launchX??p.returnX,y:p.launchY??p.returnY}:{x:p.returnX,y:p.returnY-48},rank=clamp(p.skillRank||1,1,8),count=10+Math.floor(rank/2);
+ const goal=e.flightPoint(p),start=p.planar?{x:p.launchX??p.returnX,y:p.launchY??p.returnY}:{x:p.returnX,y:p.returnY-48},rank=clamp(p.skillRank||1,1,8),count=10+Math.floor(rank/2);
  const order=Array.from({length:count},(_,i)=>i);
  for(let i=count-1;i>0;i--){const j=Math.floor(e.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
  for(let i=0;i<count;i++){
   const curve=convergenceCurve(start,goal,p.id,order[i],count,!!p.planar);curve.delay=i*.07;
+  if(p.launchXYZ)curve.start={...start,xyz:p.launchXYZ};
   const c:Projectile={...p,id:e.b.nextId++,mode:'convergeSpirit',x:start.x,y:start.y,vx:0,vy:0,prevVy:0,age:0,radius:6,damage:p.damage*.22,blast:38,phaseMode:'all',gravityScale:0,wind:0,hit:[],trail:[start],child:true,autonomous:true,echoUsed:true,color:'#bea9cf',curve};
   e.b.projectiles.push(c);
  }
@@ -90,7 +91,16 @@ export function stepConvergingSpirit(e:Engine,p:Projectile,dt:number){
  const c=p.curve;if(!c){e.remove(p);return;}
  if(p.age<(c.delay||0))return;
  const t=clamp((p.age-(c.delay||0))/c.duration,0,1),next=convergencePoint(c,p.age);
- const old={x:p.x,y:p.y};p.vx=(next.x-old.x)/Math.max(dt,.001);p.vy=(next.y-old.y)/Math.max(dt,.001);p.x=next.x;p.y=next.y;
+ const old=e.flightPoint(p);
+ if(p.xyz){
+  next.xyz=e.flightOffset(p,next).xyz;
+  if(c.start.xyz&&c.goal.xyz&&next.xyz){
+   next.xyz={...next.xyz,z:c.start.xyz.z+(c.goal.xyz.z-c.start.xyz.z)*t+Math.sin(Math.PI*t)*.38};
+   if(t>=1)next.xyz=c.goal.xyz;
+  }
+ }
+ p.vx=(next.x-old.x)/Math.max(dt,.001);p.vy=(next.y-old.y)/Math.max(dt,.001);
+ e.commitFlight(p,next);
  for(const u of e.b.units)if(!u.dead&&!u.eaterCapturedBy&&u.id!==p.owner&&u.id!==p.echoSource&&!p.hit.includes(u.id)){
   const h=e.damageSweep(u,old,next,p.radius);
   if(h){p.hit.push(u.id);e.hurt(u,p.damage,p.owner,true,p,next);}

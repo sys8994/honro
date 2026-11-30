@@ -31,6 +31,8 @@ skills.A14.desc=skills.A14.desc.replace('수평거리','비행 거리');
 for(const s of Object.values(skills))if(s.cls==='archer'&&G.HONRO_CORE.PLAYER_RANGE_TUNING[s.id]){
   const factor=G.HONRO_CORE.precisionFactor(s);if(factor>1)s.desc+=` 목표 원 안에 직접 명중하면 피해가 ${factor}배가 된다.`;
 }
+const planarDropDescription=skills.A11.desc;
+const spatialDropDescription=planarDropDescription.replace('엄폐물이나 조준한 거리에서 떨어진다.', '실제 지형에 닿으면 착점 주위를 때린다.');
 const base=new URL('../',import.meta.url);
 const load=async path=>{const r=await fetch(new URL(path,base));if(!r.ok)throw Error(path+' '+r.status);return r.json();};
 const loaded=new Map(),loading=new Map(),bitmaps=new Map();
@@ -60,12 +62,14 @@ async function loadField(id){
     const images=new Map(await Promise.all([...files].map(async ([key,path])=>[key,await bitmap('assets/'+path,key)])));
     const terrain=terrainSpace(m),projection=groundProjection(terrain.cell,m.tileWidth,m.tileHeight);
     const Standard=groundScene(G.HonroScene,terrain,images,projection,f,grass,characters,liveWorld);
-    let Scene=Standard;
+    let Scene=Standard,spatial;
     if(liveWorld){
-      const [{world3dScene},packet]=await Promise.all([import('./world3d-view.mjs'),load('data/yeonmok-world3d.json')]);
-      Scene=await world3dScene(Standard,{base,map:m,field:f,projection,packet});
+      const [{world3dScene},{createWorldCombat},packet]=await Promise.all([
+        import('./world3d-view.mjs'),import('./world3d-combat.mjs'),load('data/yeonmok-world3d.json')]);
+      spatial=createWorldCombat(m,packet);
+      Scene=await world3dScene(Standard,{base,map:m,field:f,projection,packet,spatial});
     }
-    const item={images,map:m,space:terrain,field:f,projection,Engine:spatialEngine(G.HONRO_CORE,terrain,projection),Scene};
+    const item={images,map:m,space:terrain,field:f,projection,Engine:spatialEngine(G.HONRO_CORE,terrain,projection,spatial),Scene};
     if(characters?.benchmark)product.characterBench=characters;
     loaded.set(id,item);return item;
   })();
@@ -73,6 +77,7 @@ async function loadField(id){
 }
 function selectField(id){
   const chapter=loaded.get(id);if(!chapter)throw Error('아직 불러오지 않은 전장 '+id);
+  skills.A11.desc=id===1&&product.world3d?spatialDropDescription:planarDropDescription;
   ({map,space,field}=chapter);Object.assign(product,{space,projection:chapter.projection,Engine:chapter.Engine,Scene:chapter.Scene});
   viewW=map.width*map.tileWidth;viewH=map.height*map.tileHeight;
   miniGround=chapter.mini??=minimapGround(chapter);
@@ -330,6 +335,11 @@ function bindField(app){
       app.pickArrowTurn(scene.world(point.x,point.y,bowPlane));return;
     }
     if(!touch&&app.canInput()&&(battle.tvMoveLocked||control.shift||shift||app.charging)){
+      if(e.usesWorldCombat){
+        const picked=scene.pickScreenUnit(point,2);
+        const from=e.aimWorld(u),to=picked&&picked!==u?e.aimWorld(picked):e.combat3d.toWorld(z.x,z.y);
+        delete u.tvPath;e.face(u,to.x-from.x,to.y-from.y);app.dirty=true;return;
+      }
       const raised=scene.world(point.x,point.y,bowPlane),a=e.damageAim(u);
       const targets=e.b.units.filter(v=>v.side===1&&!v.dead).map(v=>e.damageAim(v));
       const target=targets.filter(t=>((raised.x-t.x)/t.rx)**2+((raised.y-t.y)/t.ry)**2<=1).sort((v,w)=>dist(v,raised)-dist(w,raised))[0]||raised;

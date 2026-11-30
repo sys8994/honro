@@ -1,0 +1,417 @@
+import {THREE} from '../characters/world-api.mjs';
+
+const up = new THREE.Vector3(0, 1, 0);
+const xAxis = new THREE.Vector3(1, 0, 0);
+const batchSize = 48;
+const lineVertices = 8192;
+const stakeColors = {M07: 0xce9878, M08: 0xb4a4c8, M09: 0x90bacb, M10: 0x91bd9a, M99: 0xc9b173};
+const fieldColors = {gravity:0xb4a1ec, storm:0xcbb8ff};
+const zoneColors = {frost:0xa5dce5, fire:0xb9a5ed, delay:0xcbb5f2, bomb:0xefa1a1};
+const stationary = new Set(['skyWait', 'ironEmitter', 'microEmitter', 'microWait']);
+const effectLife = {spark: .29, burst: .43, ring: .6, rune: .6, fireBloom: .85,
+  qiBurst: .55, inkImpact: .8, lightningBolt: .9, inkLine: .6, line: .45, slash: .34, skillGeometry: .9};
+const baseY = 0.028;
+const clay = new THREE.Color(0x9a6a46);
+
+const lit = color => new THREE.MeshStandardMaterial({color, roughness: .83});
+const piece = (geometry, color, tint = false, material = lit(color)) => ({geometry, material, tint});
+const xyzOf = point => point?.xyz ?? point;
+const position = (point, out) => out.set(point.x, point.z, point.y);
+const valid = point => point != null && Number.isFinite(point.x) && Number.isFinite(point.y) && Number.isFinite(point.z);
+
+function arrowModel() {
+  const shaft = new THREE.CylinderGeometry(.022, .028, .62, 6).translate(0, -.035, 0);
+  const point = new THREE.ConeGeometry(.054, .17, 4).translate(0, .341, 0);
+  const feather = new THREE.BufferGeometry();
+  const triangles = [];
+  for (let i = 0; i < 3; i++) {
+    const a = i * Math.PI * 2 / 3, x = Math.cos(a), z = Math.sin(a);
+    triangles.push(.017*x, -.34, .017*z, .075*x, -.32, .075*z, .017*x, -.17, .017*z,
+      .075*x, -.32, .075*z, .066*x, -.235, .066*z, .017*x, -.17, .017*z);
+  }
+  feather.setAttribute('position', new THREE.Float32BufferAttribute(triangles, 3));
+  feather.computeVertexNormals();
+  // The collision receipt and the leading point of the image share an origin.
+  for (const geometry of [shaft,point,feather]) geometry.translate(0,-.426,0);
+  return [piece(shaft, 0x806447), piece(point, 0xc7c2ab),
+    piece(feather, 0xe0d5af, false, new THREE.MeshStandardMaterial({color:0xe0d5af, roughness:.98, side:THREE.DoubleSide}))];
+}
+
+function gourdModel() {
+  const points = [[0,-.23],[.10,-.221],[.16,-.19],[.195,-.12],[.195,-.06],[.155,.015],
+    [.097,.05],[.107,.095],[.139,.142],[.122,.18],[.082,.207],[.058,.23],[.057,.266],[0,.269]];
+  const shell = new THREE.LatheGeometry(points.map(([r,y])=>new THREE.Vector2(r,y)), 10);
+  return [piece(shell, 0xffffff, true),
+    piece(new THREE.CylinderGeometry(.056, .061, .044, 8).translate(0, .271, 0), 0x543d29),
+    piece(new THREE.TorusGeometry(.086, .014, 4, 10).rotateX(Math.PI / 2).translate(0, .053, 0), 0xab966c)];
+}
+
+function stakeModel() {
+  // The base lies on the support plane. The narrow cap and parchment remain
+  // readable as one shape from the actual chapter camera.
+  const pole = new THREE.CylinderGeometry(.07, .084, .72, 6).translate(0, .35, 0);
+  const cap = new THREE.CylinderGeometry(.088, .089, .091, 6).translate(0, .633, 0);
+  const parchment = new THREE.PlaneGeometry(.135, .29).translate(0, .438, .076);
+  return [piece(pole, 0x735a3d), piece(cap, 0xffffff, true),
+    piece(parchment, 0xdcc9a1, false, new THREE.MeshStandardMaterial({color:0xdcc9a1, roughness:1, side:THREE.DoubleSide}))];
+}
+
+function bladeModel() {
+  const profile = new THREE.Shape();
+  profile.moveTo(0,-.23);
+  profile.quadraticCurveTo(-.23,.09,.09,.32);
+  profile.quadraticCurveTo(-.07,.06,.13,-.12);
+  profile.lineTo(0,-.23);
+  const edge = new THREE.ExtrudeGeometry(profile,{depth:.016,bevelEnabled:false,curveSegments:5}).translate(0,0,-.008);
+  return [piece(edge,0xffffff,true,new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}))];
+}
+
+class Models {
+  constructor(group, parts) {
+    this.group = group;
+    this.parts = parts;
+    this.batches = [];
+    this.count = 0;
+  }
+
+  begin() { this.count = 0; }
+
+  add(matrix, color) {
+    const batch = Math.floor(this.count / batchSize);
+    const index = this.count++ % batchSize;
+    if (!this.batches[batch]) {
+      this.batches[batch] = this.parts.map(({geometry, material}) => {
+        const mesh = new THREE.InstancedMesh(geometry, material, batchSize);
+        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        // A small number of arrows spans the visible world. This avoids a CPU
+        // rebuild of the aggregate bounding volume every frame.
+        mesh.frustumCulled = false;
+        this.group.add(mesh);
+        return mesh;
+      });
+    }
+    this.batches[batch].forEach((mesh, i) => {
+      mesh.setMatrixAt(index, matrix);
+      if (this.parts[i].tint) mesh.setColorAt(index, color);
+    });
+  }
+
+  finish() {
+    this.batches.forEach((meshes, i) => {
+      const count = Math.min(batchSize, Math.max(0, this.count - i * batchSize));
+      for (const mesh of meshes) {
+        mesh.count = count;
+        mesh.visible = count > 0;
+        if (count > 0) {
+          mesh.instanceMatrix.needsUpdate = true;
+          if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+        }
+      }
+    });
+  }
+
+  dispose() {
+    for (const batch of this.batches) for (const mesh of batch) {
+      mesh.removeFromParent();
+      mesh.dispose();
+    }
+    for (const {geometry, material} of this.parts) { geometry.dispose(); material.dispose(); }
+  }
+}
+
+export function projectileKind(shot) {
+  if (shot.body || stationary.has(shot.mode)) return null;
+  if (shot.skill.startsWith('A') && !shot.secondary) return 'arrow';
+  if (shot.mode.startsWith('gourd')) return 'gourd';
+  if (shot.mode.startsWith('stake')) return 'stake';
+  if (shot.skill.startsWith('S')) return 'blade';
+  return 'spirit';
+}
+
+export class WorldProjectiles {
+  constructor(world, spatial, scale) {
+    this.group = new THREE.Group();
+    this.group.name = 'world-projectiles';
+    this.spatial = spatial;
+    this.scale = scale;
+    this.effects = [];
+    this.models = {
+      arrow: new Models(this.group, arrowModel()),
+      gourd: new Models(this.group, gourdModel()),
+      stake: new Models(this.group, stakeModel()),
+      blade: new Models(this.group, bladeModel()),
+      spirit: new Models(this.group, [piece(new THREE.OctahedronGeometry(.115), 0xffffff, true,
+        new THREE.MeshBasicMaterial({color:0xffffff, toneMapped:false}))])
+    };
+    this.pose = new THREE.Object3D();
+    this.heading = new THREE.Vector3();
+    this.color = new THREE.Color();
+    const geometry = new THREE.BufferGeometry();
+    for (const name of ['position', 'color']) {
+      geometry.setAttribute(name, new THREE.BufferAttribute(new Float32Array(lineVertices * 3), 3)
+        .setUsage(THREE.DynamicDrawUsage));
+    }
+    this.lines = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({
+      vertexColors:true, transparent:true, opacity:.83, depthWrite:false, toneMapped:false
+    }));
+    this.lines.frustumCulled = false;
+    this.group.add(this.lines);
+    world.add(this.group);
+  }
+
+  record(ev) {
+    if (!Object.hasOwn(effectLife, ev.name) || !valid(ev.xyz)) return false;
+    if (['lightningBolt','inkLine','line'].includes(ev.name) && !valid(ev.xyz2)) return false;
+    if (ev.name==='skillGeometry' && !ev.text) return false;
+    this.effects.push({name:ev.name, at:{...ev.xyz}, to:ev.xyz2 && {...ev.xyz2}, color:ev.color ?? '#ddd7bf',
+      shape:ev.name==='skillGeometry'?JSON.parse(ev.text):null, size:ev.size ?? 40,
+      seed:ev.lightningSeed ?? ev.xyz.x*7 + ev.xyz.y*13, age:0, life:effectLife[ev.name]});
+    return true;
+  }
+
+  segment(a, b) {
+    if (!valid(a) || !valid(b) || this.count + 2 > lineVertices) return;
+    this.vertices.setXYZ(this.count, a.x, a.z, a.y);
+    this.colors.setXYZ(this.count++, this.color.r, this.color.g, this.color.b);
+    this.vertices.setXYZ(this.count, b.x, b.z, b.y);
+    this.colors.setXYZ(this.count++, this.color.r, this.color.g, this.color.b);
+  }
+
+  path(points, dotted) {
+    let distance = 0;
+    const dash = .13, period = .30;
+    for (let i = 1; i < points.length; i++) {
+      const a = xyzOf(points[i-1]), b = xyzOf(points[i]);
+      if (!valid(a) || !valid(b)) continue;
+      if (!dotted) { this.segment(a, b); continue; }
+      const dx=b.x-a.x, dy=b.y-a.y, dz=b.z-a.z, length=Math.hypot(dx,dy,dz);
+      if (length < 1e-6) continue;
+      const point = offset => ({x:a.x+dx*offset/length, y:a.y+dy*offset/length, z:a.z+dz*offset/length});
+      const phase = distance % period;
+      for (let start=-phase; start<length && this.count+2<=lineVertices; start+=period) {
+        if (start+dash > 0) this.segment(point(Math.max(0,start)), point(Math.min(length,start+dash)));
+      }
+      distance += length;
+    }
+  }
+
+  ground(x, y, ceiling) {
+    const surface = this.spatial?.support(x, y, ceiling);
+    return surface ? {x, y, z:surface.z+baseY} : null;
+  }
+
+  groundedAt(at) {
+    const floor=this.ground(at.x,at.y,at.z+.12);
+    return floor && Math.abs(at.z-floor.z)<.20 ? floor : null;
+  }
+
+  ring(at, r, followSurface = false, dash = false, count = 32, start = 0, sweep = Math.PI * 2) {
+    const point = a => {
+      const x=at.x+r*Math.cos(a), y=at.y+r*Math.sin(a);
+      // A floor-level mark may follow the grade, but may not drop down to
+      // a different floor or climb onto a roof across a cliff or railing.
+      if (!followSurface) return {x, y, z:at.z+baseY};
+      const p=this.ground(x,y,at.z+.75);
+      return p && Math.abs(at.z-p.z)<.75 ? p : null;
+    };
+    for (let i=0; i<count; i+=dash?2:1) {
+      this.segment(point(start+i*sweep/count), point(start+(i+1)*sweep/count));
+    }
+  }
+
+  guide(pred, color) {
+    if (!pred) return;
+    this.color.set(color).multiplyScalar(.86);
+    const points=pred.points ?? [];
+    if (pred.turnIndex !== undefined) {
+      this.path(points.slice(0,pred.turnIndex+1), true);
+      this.color.set('#f2d39c');
+      this.path(points.slice(pred.turnIndex), true);
+    } else this.path(points, true);
+    this.color.set(color).multiplyScalar(.48);
+    for (const path of pred.paths ?? []) this.path(path, true);
+    const at=pred.xyz;
+    if (valid(at) && Number.isFinite(pred.radius) && pred.radius>0) {
+      const floor=this.groundedAt(at);
+      if(pred.geometry)this.shape(pred.geometry,at,1,true);
+      else this.ring(floor??at,pred.radius/this.scale,!!floor,true,44);
+      this.color.set(color);
+      for (const [dx,dy] of [[.09,0],[0,.09]]) this.segment(
+        {x:at.x-dx,y:at.y-dy,z:at.z+.03}, {x:at.x+dx,y:at.y+dy,z:at.z+.03});
+    }
+    const touched=pred.firstContact?.xyz;
+    if (valid(touched) && (!valid(at) || Math.hypot(at.x-touched.x,at.y-touched.y,at.z-touched.z)>.18)) {
+      this.color.set('#e7d9b7');
+      this.ring(touched,.15,false,true,20);
+    }
+  }
+
+  shot(p) {
+    const at=p.xyz;
+    if (!valid(at)) return;
+    const kind=projectileKind(p);
+    if(p.orbit?.blades?.length){
+      const C=globalThis.HONRO_CORE;
+      this.color.set(p.color??'#d3ddd2');
+      for(const blade of p.orbit.blades){
+        const now=C.orbitPoint(p,blade), next=C.orbitPoint(p,blade,p.age+1/120);
+        this.pose.position.set(at.x+(now.x-p.x)/this.scale,at.z,at.y+(now.y-p.y)/this.scale);
+        this.heading.set((next.x-now.x)*120/this.scale+(at.vx??0),at.vz??0,(next.y-now.y)*120/this.scale+(at.vy??0));
+        this.pose.quaternion.identity();
+        if(this.heading.lengthSq()>1e-8)this.pose.quaternion.setFromUnitVectors(up,this.heading.normalize());
+        this.pose.scale.setScalar(.8);
+        this.pose.updateMatrix();
+        this.models.blade.add(this.pose.matrix,this.color);
+      }
+    }else if (kind) {
+      position(at,this.pose.position);
+      this.heading.set(at.vx??0,at.vz??0,at.vy??0);
+      this.pose.quaternion.identity();
+      if (this.heading.lengthSq() > 1e-8) this.pose.quaternion.setFromUnitVectors(up, this.heading.normalize());
+      if (kind==='gourd') this.pose.rotateOnAxis(xAxis,(p.age??0)*11+(p.id??0)*.7);
+      this.pose.scale.setScalar(kind==='spirit' && p.secondary ? .61 : 1);
+      this.pose.updateMatrix();
+      this.color.set(p.color??'#c9d4b0');
+      if (kind==='gourd') this.color.lerp(clay,.76);
+      if (kind==='stake') this.color.setHex(stakeColors[p.skill] ?? stakeColors.M07);
+      this.models[kind].add(this.pose.matrix,this.color);
+    }
+    if (kind==='arrow' && !p.child && !p.returning) return;
+    const tail=p.trail;
+    if (!tail?.length) return;
+    this.color.set(p.body?'#c4c6b0':p.color??'#d3d8ba').multiplyScalar(.57);
+    this.path(tail.slice(-12),false);
+    this.segment(xyzOf(tail.at(-1)),at);
+  }
+
+  stake(e, stake, selected) {
+    const from=stake.xyz ?? this.spatial?.toWorld(stake.x,stake.y,0);
+    if (!valid(from)) return;
+    const support=this.spatial?.support(from.x,from.y,from.z+.10);
+    const at=stake.xyz ?? {x:from.x,y:from.y,z:support?.z??from.z};
+    position(at,this.pose.position);
+    this.pose.quaternion.identity();
+    const n=stake.normal ?? support?.normal;
+    if (valid(n) && n.z>.40) this.pose.quaternion.setFromUnitVectors(up, position(n,this.heading).normalize());
+    this.pose.rotateY(((stake.id??0)%20)*.31);
+    this.pose.scale.setScalar(1);
+    this.pose.updateMatrix();
+    this.color.setHex(stakeColors[stake.skill] ?? stakeColors.M07);
+    this.models.stake.add(this.pose.matrix,this.color);
+    if(e.unit(stake.owner)){
+      const C=globalThis.HONRO_CORE, {effect,trigger}=C.stakeRanges(e,stake);
+      this.color.multiplyScalar(stake.owner===e.active?.id&&stake.skill===selected?.id ? .83 : .36);
+      this.ring(at,effect/this.scale,true,true,44);
+      if(stake.skill!=='M09'&&Math.abs(trigger-effect)>.1){
+        this.color.multiplyScalar(.72);
+        this.ring(at,trigger/this.scale,true,true,32);
+      }
+    }
+  }
+
+  shape(shape, at, reveal, dashed) {
+    if(!this.spatial)return;
+    const floor=this.groundedAt(at);
+    for(const path of globalThis.HONRO_CORE.geometryPaths(shape)){
+      const n=Math.max(2,Math.ceil(path.length*reveal));
+      const xyz=path.slice(0,n).map(({x,y})=>{
+        const q=this.spatial.toWorld(x,y,0);
+        if(!floor)return {...q,z:at.z+baseY};
+        const p=this.ground(q.x,q.y,at.z+.75);
+        return p&&Math.abs(at.z-p.z)<.75?p:null;
+      });
+      this.path(xyz,dashed);
+    }
+  }
+
+  areas(e, time) {
+    if(!this.spatial)return;
+    const mark=(zone,color)=>{
+      const at=zone.worldAnchor??zone.xyz??this.spatial.toWorld(zone.x,zone.y,0);
+      if(!valid(at))return;
+      const r=zone.radius/this.scale,floor=this.groundedAt(at);
+      this.color.setHex(color).multiplyScalar(.63+.09*Math.sin(time*3));
+      this.ring(floor??at,r,!!floor,true,48);
+      this.color.multiplyScalar(.58);
+      this.ring(floor??at,Math.max(.10,r*.91),!!floor,false,40);
+      if(zone.kind==='fire')for(let i=-3;i<=3;i++){
+        const x=at.x+r*i/4, p=this.ground(x,at.y,at.z+.75);
+        if(!p||Math.abs(p.z-at.z)>.75)continue;
+        const h=.21+.062*Math.sin(time*5+i);
+        this.segment(p,{x:x+.045,y:p.y+.03,z:p.z+h*.50});
+        this.segment({x:x+.045,y:p.y+.03,z:p.z+h*.50},{x:x-.02,y:p.y,z:p.z+h});
+      }
+    };
+    for(const zone of e.b.zones??[])mark(zone,zoneColors[zone.kind]??0xe4c791);
+    for(const field of e.b.fields??[])mark(field,fieldColors[field.kind]??0x80d8d1);
+  }
+
+  drawEffect(effect) {
+    const {at, to, name, seed, size}=effect, t=Math.min(1,effect.age/effect.life);
+    this.color.set(effect.color).multiplyScalar(Math.max(.14,1-t));
+    if(effect.shape){this.shape(effect.shape,at,Math.min(1,.15+t*7),false);return;}
+    if (to && name==='lightningBolt') {
+      const len=Math.hypot(to.x-at.x,to.y-at.y,to.z-at.z);
+      const steps=Math.ceil(Math.max(8,Math.min(27,len/.18)));
+      const sample=i=>{
+        const k=i/steps, sway=Math.sin(k*Math.PI)*Math.min(.22,len*.065), noise=seed+i*21+Math.floor(t*8)*9;
+        return {x:at.x+(to.x-at.x)*k+sway*Math.sin(noise),y:at.y+(to.y-at.y)*k+sway*Math.cos(noise*1.61),z:at.z+(to.z-at.z)*k};
+      };
+      for(let i=0;i<steps;i++){
+        const a=sample(i), b=sample(i+1);
+        this.segment(a,b);
+        if(i%4===1) this.segment(a,{x:b.x+.20*Math.sin(seed+i),y:b.y+.16*Math.cos(seed+i),z:b.z-.12});
+      }
+      return;
+    }
+    if (to && (name==='line' || name==='inkLine')) { this.segment(at,to); return; }
+    const r=Math.min(4, Math.max(.09,size/this.scale));
+    if (name==='spark' || name==='burst' || name==='inkImpact') {
+      const count=name==='spark'?7:12;
+      for (let i=0;i<count;i++) {
+        const a=i/count*Math.PI*2+seed, dx=Math.cos(a), dy=Math.sin(a);
+        const z=at.z+(Math.sin(i*1.7)*.37+.2)*r*t;
+        this.segment({x:at.x+dx*r*t*.43,y:at.y+dy*r*t*.43,z},
+          {x:at.x+dx*r*(t+.18),y:at.y+dy*r*(t+.18),z:z+.05});
+      }
+      if (name!=='inkImpact') return;
+    }
+    const floor=this.ground(at.x,at.y,at.z+.10), grounded=floor&&Math.abs(at.z-floor.z)<.18;
+    const center=grounded?floor:at;
+    if (name==='slash') {
+      this.ring(center,r*(.75+.25*t),false,false,18,seed+t,Math.PI*.85);
+    } else this.ring(center,r*(.25+.75*t),!!grounded,name==='rune',28);
+  }
+
+  update(e, pred, color, dt, time=0, selected) {
+    if (this.battle && this.battle!==e.b) this.effects.length=0;
+    this.battle=e.b;
+    const geometry=this.lines.geometry;
+    this.vertices=geometry.getAttribute('position');
+    this.colors=geometry.getAttribute('color');
+    this.count=0;
+    for (const model of Object.values(this.models)) model.begin();
+    for (const shot of e.b.projectiles) this.shot(shot);
+    for (const stake of e.b.stakes ?? []) if ((stake.expires??Infinity)>e.b.round) this.stake(e,stake,selected);
+    for (const model of Object.values(this.models)) model.finish();
+    for (const effect of this.effects) { effect.age+=dt; if(effect.age<effect.life)this.drawEffect(effect); }
+    this.effects=this.effects.filter(effect=>effect.age<effect.life);
+    this.areas(e,time);
+    this.guide(pred,color);
+    this.lines.visible=this.count>0;
+    geometry.setDrawRange(0,this.count);
+    if (this.count>0) for(const attribute of [this.vertices,this.colors]){
+      attribute.clearUpdateRanges();
+      attribute.addUpdateRange(0,this.count*3);
+      attribute.needsUpdate=true;
+    }
+  }
+
+  dispose() {
+    for (const model of Object.values(this.models)) model.dispose();
+    this.lines.geometry.dispose();
+    this.lines.material.dispose();
+    this.group.removeFromParent();
+    this.effects.length=0;
+  }
+}

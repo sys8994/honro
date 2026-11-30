@@ -4,17 +4,23 @@ import {buildWorldProps} from './world3d-props.mjs';
 import {loadWorldActors} from './world3d-actors.mjs';
 import {fieldZoom} from './perspective.mjs';
 import {activeTargets} from './field-signals.mjs';
-import {drawWorldOverlay, WorldMarks} from './world3d-overlay.mjs';
+import {actorBody} from './body.mjs';
+import {drawWorldOverlay, WorldMarks, worldAimPreview} from './world3d-overlay.mjs';
+import {WorldProjectiles} from './world3d-projectiles.mjs';
 import {worldLight} from './world3d-light.mjs';
 
 const mapPixelsPerMeter=40;
 const fov=38;
 const pitch=44*Math.PI/180;
 
-export async function world3dScene(Base,{base,map,field,projection,packet}) {
+export async function world3dScene(Base,{base,map,field,projection,packet,spatial}) {
   const world=new THREE.Scene();
   const landscape=new THREE.Group(),props=new THREE.Group();
   world.add(landscape,props);
+  if(new URLSearchParams(location.search).get('collision')==='1'){
+    const {showCollisionShapes}=await import('./world3d-debug.mjs');
+    showCollisionShapes(world,packet);
+  }
   const terrain=buildWorldTerrain(map,packet,landscape);
   const [propsReport,actorLibrary]=await Promise.all([buildWorldProps(map,props,terrain),loadWorldActors(base),terrain.ready]);
   const screen=document.createElement('canvas');
@@ -33,6 +39,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet}) {
   const unitOccluders=[...ground,...terrain.occlusion];
   const camera=new THREE.PerspectiveCamera(fov,1,.08,200);
   const aim=new THREE.Vector3(),projected=new THREE.Vector3(),local=new THREE.Vector3();
+  const combatPoint=new THREE.Vector3();
   const ndc=new THREE.Vector2(),caster=new THREE.Raycaster(),hitPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
   let mounted;
   function toScreen(point,w,h,k,distance) {
@@ -74,7 +81,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet}) {
       this.actorGroup=new THREE.Group();
       world.add(this.actorGroup);
       this.actors3d=actorLibrary.create(this.actorGroup,terrain,projection);
-      this.marks3d=new WorldMarks(world,terrain);
+      this.marks3d=new WorldMarks(world,terrain,spatial);
+      this.projectiles3d=new WorldProjectiles(world,spatial,terrain.scale);
       this.worldStats={device};
       const host=canvas.parentElement;
       host.classList.add('tv-world3d-view');
@@ -88,11 +96,32 @@ export async function world3dScene(Base,{base,map,field,projection,packet}) {
       this.worldReleased=true;
       this.worldObserver?.disconnect();
       this.marks3d?.dispose();
+      this.projectiles3d?.dispose();
       this.actors3d?.dispose();
       this.actorGroup?.removeFromParent();
       if(mounted===this){screen.remove();mounted=null;}
     }
     recordActorMotion(ev){this.actors3d.recordMotion(this,ev);}
+    event(ev){
+      if(ev.type==='fx'&&this.projectiles3d&&!(ev.damage>0&&ev.targetId)){
+        let worldEvent=ev;
+        if(ev.name==='lightningBolt'&&!ev.xyz2&&ev.targetId){
+          const engine=this.lastEngine,unit=engine?.unit(ev.targetId),foot=unit&&engine.actorWorld?.(unit);
+          if(foot){
+            const head={...foot,z:foot.z+actorBody(unit).size/mapPixelsPerMeter};
+            const sky={...head,z:head.z+5.7};
+            const ceiling=spatial?.collision.sweep({...head,z:head.z+.04},sky,0);
+            worldEvent={...ev,xyz:ceiling??sky,xyz2:head};
+          }
+        }
+        if(this.projectiles3d.record(worldEvent))return;
+      }
+      super.event(ev);
+      if(ev.type==='fx'&&ev.name==='text'&&ev.xyz){
+        const fx=this.arcFx?.fxs?.at(-1);
+        if(fx?.kind==='text')fx.xyz=ev.xyz;
+      }
+    }
     get strength(){return 0;}
     cameraLimits(x,y,want=this.zoomLevel){
       const view=this.viewport??this.size();
@@ -123,13 +152,32 @@ export async function world3dScene(Base,{base,map,field,projection,packet}) {
       const {w,h,k,distance}=this.currentLens();
       return toScreen(terrain.position(x,y,height/mapPixelsPerMeter),w,h,k,distance);
     }
+    pointXYZ(x,y,height=0){
+      if(spatial)return spatial.toWorld(x,y,height/mapPixelsPerMeter);
+      const p=terrain.position(x,y,height/mapPixelsPerMeter,combatPoint);
+      return {x:p.x,y:p.z,z:p.y};
+    }
+    screenXYZ(point){
+      const {w,h,k,distance}=this.currentLens();
+      return toScreen(combatPoint.set(point.x,point.z,point.y),w,h,k,distance);
+    }
+    damageNumberAnchor(u,ev){
+      const at=u&&this.lastEngine?.actorWorld?.(u);
+      if(at)return this.screenXYZ({...at,z:at.z+(actorBody(u).size+4)/mapPixelsPerMeter});
+      return ev.xyz?this.screenXYZ(ev.xyz):super.damageNumberAnchor(u,ev);
+    }
     world(x,y,height=0){
       const {w,h}=this.currentLens();
       return worldPoint(x,y,w,h,height);
     }
     directionProjection(u,height=0){
       const x=u.x,y=u.y-u.h*.5,step=8;
-      const p=this.screenPoint(x,y,height),a=this.screenPoint(x+step,y,height),b=this.screenPoint(x,y+step,height);
+      const root=this.lastEngine?.actorWorld?.(u);
+      const q=root&&{...root,z:root.z+height/mapPixelsPerMeter};
+      const unit=spatial?step/spatial.scale:0;
+      const p=q?this.screenXYZ(q):this.screenPoint(x,y,height);
+      const a=q?this.screenXYZ({...q,x:q.x+unit}):this.screenPoint(x+step,y,height);
+      const b=q?this.screenXYZ({...q,y:q.y+unit}):this.screenPoint(x,y+step,height);
       const xx=(a.x-p.x)/step,xy=(a.y-p.y)/step,yx=(b.x-p.x)/step,yy=(b.y-p.y)/step;
       const det=xx*yy-xy*yx;
       if(Math.abs(det)<1e-5)return projection;
@@ -190,6 +238,12 @@ export async function world3dScene(Base,{base,map,field,projection,packet}) {
       const cursor=this.hoverUnitId?'pointer':'';
       if(this.canvas.style.cursor!==cursor)this.canvas.style.cursor=cursor;
       this.marks3d.update(this,e,actors,time);
+      const C=globalThis.HONRO_CORE,skill=C.SKILLS[selected];
+      const beforeGuide=performance.now();
+      const prediction=worldAimPreview(this,e,skill,power,charging);
+      const afterGuide=performance.now();
+      this.projectiles3d.update(e,prediction,C.CLASSES[e.active?.cls]?.color??'#ddd7bf',effectDt,time,skill);
+      const projectileVisualMs=performance.now()-afterGuide;
       terrain.update(time);
       lighting.render(camera,actors,this.marks3d,this,e.b);
       const renderMs=performance.now()-start;
@@ -198,6 +252,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet}) {
       drawWorldOverlay(this,e,ui,lens,projection,actors,selected,power,charging,time,effectDt);
       this.worldStats={device,...renderer.info.render,...renderer.info.memory,...lighting.stats(),actors:actors.size,
         props:propsReport.instances,propBatches:propsReport.batches,
+        guideMs:afterGuide-beforeGuide,projectileVisualMs,
         width:screen.width,height:screen.height,submitMs:renderMs,frameWorkMs:performance.now()-start};
       this.time+=dt;
     }

@@ -56,6 +56,8 @@ function waterFloor(w:Battle['waters'][number],x:number){
 }
 export interface Collision {
     keeperRitual?: 'seal'|'echo'|'connection';
+    xyz?: import('./types').WorldPoint;
+    worldSurface?: {kind:string;landable:boolean;normal:import('./types').WorldPoint;point:import('./types').WorldPoint};
     x: number;
     y: number;
     t: number;
@@ -367,6 +369,27 @@ export class Engine {
         const hit=this.projectileCollision({x:u.x,y:u.y-u.h*.63},origin,radius,u.id,[],false);
         return hit?{x:hit.x+hit.n.x*.05,y:hit.y+hit.n.y*.05}:origin;
     }
+    initializeFlight(p:Projectile,u:Unit,s:Skill,angle:number,power:number){
+        if(planarCaster(this,u,s))setPlanarFlight(this,p,u,s,angle,power);
+    }
+    commitFlight(p:Projectile,q:Vec){
+        p.x=q.x;p.y=q.y;
+        if(p.xyz&&q.xyz)p.xyz={...p.xyz,...q.xyz};
+    }
+    flightContact(p:Projectile,h:Collision){}
+    flightDistance(a:Vec,b:Vec){return Math.hypot(a.x-b.x,a.y-b.y);}
+    worldZoneAllows(u:Unit,z:Zone){return true;}
+    flightOffset(p:Projectile,q:Vec):Vec{return q;}
+    flightLerp(a:Vec,b:Vec,t:number):Vec{
+        return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,...(a.xyz&&b.xyz?
+            {xyz:{x:a.xyz.x+(b.xyz.x-a.xyz.x)*t,y:a.xyz.y+(b.xyz.y-a.xyz.y)*t,z:a.xyz.z+(b.xyz.z-a.xyz.z)*t}}:{})};
+    }
+    spatialEffectAllows(u:Unit,p:Projectile,r:number){return true;}
+    spatialMeleeAllows(owner:Unit,target:Unit){return true;}
+    preciseWorld(p:Projectile,target:Unit){return false;}
+    flightPoint(p:Projectile):Vec{
+        return p.xyz?{x:p.x,y:p.y,xyz:{x:p.xyz.x,y:p.xyz.y,z:p.xyz.z}}:{x:p.x,y:p.y};
+    }
     /** Data-only environmental patch; renderer cache and all future substeps see it immediately. */
     setEnvironment(patch:PhysicsPatch){if(!validPhysicsPatch(patch))throw new Error('Invalid physics patch');this.b.physics??=makePhysics();changePhysics(this.b.physics,patch);this.emit('change');}
     triggerPhysicsEvent(event:string){this.applyPhysicsCues(event);}
@@ -382,7 +405,7 @@ export class Engine {
     }
     acceleration(p:{x:number;y:number;wind:number;gravityScale?:number;vx?:number;vy?:number;drag?:number;skill?:string;mode?:string}){const a=this.forceSample(p);return{x:a.x-a.k*(p.vx||0),y:a.y-a.k*(p.vy||0)};}
     inWaterfall(p:{x:number;y:number}){return insideWater(waterfallSheet(this.b),p);}
-    advanceProjectile(p:{x:number;y:number;wind:number;vx:number;vy:number;gravityScale?:number;drag?:number;skill?:string;mode?:string;body?:boolean;flightRange?:Projectile['flightRange'];equipment?:Projectile['equipment']},dt:number){
+    advanceProjectile(p:{x:number;y:number;wind:number;vx:number;vy:number;gravityScale?:number;drag?:number;skill?:string;mode?:string;body?:boolean;flightRange?:Projectile['flightRange'];equipment?:Projectile['equipment'];xyz?:Projectile['xyz']},dt:number):{x:number;y:number;vx:number;vy:number;waterEntered:boolean;xyz?:Projectile['xyz']}{
         // Story-local projectile forces share this path with every prediction.
         // They never enter body/environment physics or alter collision geometry.
         const a=this.forceSample(p),story=(globalThis as any).HonroBellAnomaly?.force(this.b,p);
@@ -429,7 +452,7 @@ export class Engine {
     }
     damageAim(u:Unit,fraction=.5){return damageAim(this.b,u,fraction);}
     damageGeometry(u:Unit){return wreckDamage(this.b,u);}
-    damageSweep(u:Unit,a:Vec,z:Vec,r:number){const d=wreckDamage(this.b,u);return d?damageContact(d.polygons,a,z,r):segRect(a,z,u.x-u.r,u.y-u.h,u.r*2,u.h,r);}
+    damageSweep(u:Unit,a:Vec,z:Vec,r:number):{t:number;n:Vec;xyz?:import('./types').WorldPoint}|null{const d=wreckDamage(this.b,u);return d?damageContact(d.polygons,a,z,r):segRect(a,z,u.x-u.r,u.y-u.h,u.r*2,u.h,r);}
     damageDistance(u:Unit,p:Vec){const d=wreckDamage(this.b,u);return d?damageNearest(d.polygons,p).distance:Math.hypot(u.x-p.x,u.y-u.h*.45-p.y);}
     collision(a: Vec, c: Vec, r: number, owner: string, hit: string[] = [], units = true, skip: string[] = [], terrain = true, projectile = false, attack?:Projectile): Collision | null {
         let best: Collision | null = null;
@@ -706,7 +729,7 @@ export class Engine {
         if(beastKind(u))return startBeastCast(this,u,s,e.damage,targetFor(this,u),damageRoll);
         const origin = this.projectileOrigin(u, s, u.angle);
         const attackSide=this.allegiance(u);
-        const make = (a: number, damage = e.damage, child = false) => { const origin=this.projectileOrigin(u,s,a),v = this.velocity(u, s, a, u.lastPower); const p: Projectile = { equipment:gear?structuredClone(gear):undefined, damageRoll, attackSide, id: b.nextId++, skill: skillId, owner: u.id, side: u.side, x: origin.x, y: origin.y, vx: v.vx, vy: v.vy, prevVy: v.vy, age: 0, radius: BODY.has(s.mode) ? u.r : ARROWS.has(s.mode) ? 3 : s.mode === 'shieldthrow' ? 9 : 6, damage, blast: e.radius, wind: s.wind, mode: s.mode, color: s.color, bounces: 0, pierces: 0, apex: false, hit: [], phase: 0, body: BODY.has(s.mode), returnX: u.x, returnY: u.y, trail: [origin], child, rolled: 0, shot: b.shot, emissions: 0, fieldHits: [], amplification: 1, launchX:origin.x,launchY:origin.y, repeatIndex:0,carry:[], skillRank:s.ultimate?1:(u.ranks[s.id]||1),drag:dragFor(s), gravityScale:s.gravity??1, phaseMode:s.phase, fuseAt:s.fuse? s.fuse*(s.mode==='phaseWraith'?(.55+u.lastPower*1.05):1):undefined }; initializePlayerRange(p,u,s);if(planarCaster(this,u,s))setPlanarFlight(this,p,u,s,a,u.lastPower);if(s.id==='O05')initializeReturningWraith(p);projectileCredit(b,p,u);b.projectiles.push(p); return p; };
+        const make = (a: number, damage = e.damage, child = false) => { const origin=this.projectileOrigin(u,s,a),v = this.velocity(u, s, a, u.lastPower); const p: Projectile = { equipment:gear?structuredClone(gear):undefined, damageRoll, attackSide, id: b.nextId++, skill: skillId, owner: u.id, side: u.side, x: origin.x, y: origin.y, vx: v.vx, vy: v.vy, prevVy: v.vy, age: 0, radius: BODY.has(s.mode) ? u.r : ARROWS.has(s.mode) ? 3 : s.mode === 'shieldthrow' ? 9 : 6, damage, blast: e.radius, wind: s.wind, mode: s.mode, color: s.color, bounces: 0, pierces: 0, apex: false, hit: [], phase: 0, body: BODY.has(s.mode), returnX: u.x, returnY: u.y, trail: [origin], child, rolled: 0, shot: b.shot, emissions: 0, fieldHits: [], amplification: 1, launchX:origin.x,launchY:origin.y, repeatIndex:0,carry:[], skillRank:s.ultimate?1:(u.ranks[s.id]||1),drag:dragFor(s), gravityScale:s.gravity??1, phaseMode:s.phase, fuseAt:s.fuse? s.fuse*(s.mode==='phaseWraith'?(.55+u.lastPower*1.05):1):undefined }; initializePlayerRange(p,u,s);this.initializeFlight(p,u,s,a,u.lastPower);if(s.id==='O05')initializeReturningWraith(p);projectileCredit(b,p,u);b.projectiles.push(p); return p; };
         if (s.mode === 'triple') {
             const plan=multishotProfile(s,u.ranks[s.id]||1)!;
             for(const angle of volleyAngles(s,plan.rank,u.angle))make(angle,e.damage*plan.damageScale);
@@ -859,7 +882,7 @@ export class Engine {
       v.elapsed+=dt;
       while(v.remaining>0&&v.elapsed+1e-8>=v.interval){v.elapsed-=v.interval;v.remaining--;v.index++;
         const sk=SKILLS[v.template.skill],a=clamp(v.angle+(this.random()*2-1)*VOLLEY_SPREAD,AIM_MIN,AIM_MAX),angles=volleyAngles(sk,v.template.skillRank||u.ranks[sk.id]||1,a);
-        for(const angle of angles){const o=this.projectileOrigin(u,sk,angle),vel=this.velocity(u,sk,angle,v.power);const p:Projectile={...JSON.parse(JSON.stringify(v.template)),id:b.nextId++,x:o.x,y:o.y,...vel,prevVy:vel.vy,age:0,apex:false,hit:[],trail:[o],phase:0,bounces:0,pierces:0,emissions:0,rolled:0,fieldHits:[],amplification:1,damage:v.template.damage*volleyDamage(passiveRank(u,'AP01'),v.index),followup:true,autonomous:true,repeatIndex:v.index,launchX:o.x,launchY:o.y,carry:[]};if(p.planar)setPlanarFlight(this,p,u,sk,angle,v.power);b.projectiles.push(p);}
+        for(const angle of angles){const o=this.projectileOrigin(u,sk,angle),vel=this.velocity(u,sk,angle,v.power);const p:Projectile={...JSON.parse(JSON.stringify(v.template)),id:b.nextId++,x:o.x,y:o.y,...vel,prevVy:vel.vy,age:0,apex:false,hit:[],trail:[o],phase:0,bounces:0,pierces:0,emissions:0,rolled:0,fieldHits:[],amplification:1,damage:v.template.damage*volleyDamage(passiveRank(u,'AP01'),v.index),followup:true,autonomous:true,repeatIndex:v.index,launchX:o.x,launchY:o.y,carry:[]};this.initializeFlight(p,u,sk,angle,v.power);b.projectiles.push(p);}
         u.anim=.6;this.fx('ring',u.x,u.y-u.h*.6,sk.color,20);if(!this.skillSound('launch',u.id,sk.id,b.shot,`volley:${v.index}`,true))this.emit('sound',{name:'arrow'});
       }
       if(v.remaining<=0)b.volley=undefined;
@@ -1280,7 +1303,7 @@ export class Engine {
         const caster=this.unit(owner), echo=caster?equippedRank(caster,'MP01'):0;
         if(p&&!newSkill(p)&&!p.child&&!p.echoUsed&&!body&&echo>0){p.echoUsed=true;const extra={...p,child:true,autonomous:true,echoUsed:true,color:'#edd6ff'};this.blast(x,y,radius*.70,damage*.18*echo,owner,false,extra,depth+1);}
     }
-    createZone(p: Projectile, kind: Zone['kind'], attached?: Unit) { const z: Zone = { attackSide:p.attackSide,damageRoll:p.damageRoll,honroReportSource:p.honroReportSource,skill:p.skill, autonomous:this.autonomousAttack(p.owner,p), id: this.b.nextId++, kind, x: p.x, y: p.y, radius: p.blast || 80, owner: p.owner, side: p.side, damage: kind === 'fire' ? p.damage * .36 : kind === 'frost' ? p.damage * .20 : p.mode === 'sticky' ? 58 * (this.unit(p.owner)?.attack || 1) : p.damage, expires: this.b.round + 2 }; if (kind === 'delay' || kind === 'bomb') {
+    createZone(p: Projectile, kind: Zone['kind'], attached?: Unit) { const z: Zone = { attackSide:p.attackSide,damageRoll:p.damageRoll,honroReportSource:p.honroReportSource,skill:p.skill, autonomous:this.autonomousAttack(p.owner,p), id: this.b.nextId++, kind, x: p.x, y: p.y, worldAnchor:p.xyz?{x:p.xyz.x,y:p.xyz.y,z:p.xyz.z}:undefined, radius: p.blast || 80, owner: p.owner, side: p.side, damage: kind === 'fire' ? p.damage * .36 : kind === 'frost' ? p.damage * .20 : p.mode === 'sticky' ? 58 * (this.unit(p.owner)?.attack || 1) : p.damage, expires: this.b.round + 2 }; if (kind === 'delay' || kind === 'bomb') {
         z.triggerSide = (1 - p.side) as Side;
         z.triggerCount = this.b.teamEnds[1 - p.side] + 1;
         z.expires = 999;
@@ -1426,12 +1449,14 @@ export class Engine {
         const ground=support?{t:support,y:topAt(support,x,y)}:this.surface(clamp(x,30,this.b.width-30),y-80,this.b.height+120);
         const floating=['lantern','echo','earthbound'].includes(kind);const sy=floating?clamp(y,90,this.b.height-170):(ground?.y??groundY(this.b.terrain,x));
         const base={stalker:{hp:175,atk:.84,h:58,r:17,dur:4},lantern:{hp:138,atk:.78,h:54,r:16,dur:4},charger:{hp:205,atk:1.00,h:66,r:19,dur:4},warden:{hp:255,atk:.46,h:72,r:21,dur:5},host:{hp:230,atk:1.06,h:70,r:21,dur:4},eater:{hp:EATER_BASE_HP,atk:0,h:EATER_SIZE.h,r:EATER_SIZE.r,dur:4},echo:{hp:170,atk:0,h:64,r:20,dur:4},earthbound:{hp:145,atk:0,h:68,r:21,dur:3}}[kind];
-        const planar=(this as any).summonGround?.({x,y},base.r,floating);
+        const xyz=(origin as Projectile|undefined)?.xyz;
+        const planar=(this as any).summonGround?.({x,y,xyz},base.r,floating);
         if((this.b as any).honroTopview&&!planar){this.message('이곳에는 소환령이 설 수 없습니다.');return;}
         const hp=Math.round(base.hp*hpScale*(.78+owner.level*.027));
         const dur=kind==='eater'?eaterTuning(rank).turns:['charger','host','earthbound'].includes(kind)?base.dur:SPIRIT_TURNS[clamp(rank,1,8)-1]+(empowered?1:0);
         const grounded=kind==='stalker'||kind==='warden'||kind==='eater';
         const summon=makeUnit('occultist',kind==='eater'?1:0,planar?.x??clamp(x,30,this.b.width-30),planar?planar.y+base.h*.5:sy,{id:`summon-${this.b.nextId++}`,name:{stalker:'배회령',lantern:'등불귀',charger:'돌격귀',warden:'호혼령',host:'문지기귀',eater:'먹귀',echo:'반향령',earthbound:'지박령'}[kind],role:`summon-${kind}`,summoned:true,summonOwner:owner.id,summonKind:kind,summonRank:rank,summonExpires:this.b.round+dur-1,hp,maxHp:hp,r:base.r,h:base.h,attack:owner.attack*base.atk*atkScale,armor:kind==='eater'?0:kind==='warden'?.20:.07,focus:0,maxFocus:0,regen:0,loadout:[],fixed:floating,summonFloating:!grounded,acted:true,moveLeft:0,maxMove:grounded?SUMMON_TUNING[kind].move:0,walkSpeed:grounded?SUMMON_TUNING[kind].speed:0,ranks:{...owner.ranks},awake:true,xpBudget:0});
+        if(planar?.xyz&&floating)summon.summonXYZ=planar.xyz;
         if(kind==='echo'){
             summon.summonExpires=this.b.round+ECHO_TURNS[clamp(rank,1,8)-1]-1;
             const echoes=this.b.units.filter(v=>!v.dead&&v.summonKind==='echo'&&v.summonOwner===owner.id);
@@ -1469,9 +1494,9 @@ export class Engine {
         if(!this.inWaterfall(p)){p.vx=dx/n*1250;p.vy=dy/n*1250;}
         const m=this.advanceProjectile(p,dt);this.waterEntry(p,m);const h=this.projectileCollision(p,m,p.radius,p.owner,p.hit,true,[],false);
         // Autonomous rays pass through coalition bodies without consuming the shot.
-        if(h?.unit){p.x=h.x;p.y=h.y;this.hurt(h.unit,p.damage,p.owner,true,p,p);this.fx('burst',p.x,p.y,p.color,35);this.remove(p);return;}
-        p.x=m.x;p.y=m.y;p.vx=m.vx;p.vy=m.vy;
-        if(this.counter%2===0){p.trail.push({x:p.x,y:p.y});if(p.trail.length>28)p.trail.shift();}
+        if(h?.unit){this.flightContact(p,h);this.commitFlight(p,h);this.hurt(h.unit,p.damage,p.owner,true,p,p);this.fx('burst',p.x,p.y,p.color,35);this.remove(p);return;}
+        this.commitFlight(p,m);p.vx=m.vx;p.vy=m.vy;
+        if(this.counter%2===0){p.trail.push(this.flightPoint(p));if(p.trail.length>28)p.trail.shift();}
         if(p.age>(p.rangeRevision===1?PLAYER_LANTERN_RANGE.seconds:4.5))this.remove(p);
     }
     private stepSummonTurn(dt:number){
@@ -1574,7 +1599,7 @@ export class Engine {
         if(kind[p.mode]){if(p.mode==='summonHost'){this.spawnSummon(owner,'stalker',p.x-35,p.y,1.12,1,false,h,p.skill,p);this.spawnSummon(owner,'charger',p.x+35,p.y,1.12,1,false,h,p.skill,p);this.remove(p);}else this.summonAtProjectile(p,kind[p.mode],h);return true;}
         return false;
     }
-    impact(p:Projectile,h:Collision){return this.audioScope(p.owner,p.skill,p.shot,()=>{const bounced=p.bounces,vx=p.vx,vy=p.vy;
+    impact(p:Projectile,h:Collision){this.flightContact(p,h);return this.audioScope(p.owner,p.skill,p.shot,()=>{const bounced=p.bounces,vx=p.vx,vy=p.vy;
         const receipt=this.monsterImpact(p,h);if(receipt)this.weakImpacts.set(p,receipt);
         try{this.resolveImpact(p,h);}finally{if(receipt)this.weakImpacts.delete(p);}
         if(p.planar&&p.terrainReturn&&p.returning&&p.bounces!==bounced)this.planArrowReturn(p);
@@ -1856,8 +1881,8 @@ export class Engine {
         const target=p.targetId?this.unit(p.targetId):undefined;
         if(target&&!this.inWaterfall(p)&&this.guidanceTarget(this.unit(p.owner),target)){const tx=this.damageAim(target,.52).x,ty=this.damageAim(target,.52).y,desired=Math.atan2(ty-p.y,tx-p.x),cur=Math.atan2(p.vy,p.vx),delta=Math.atan2(Math.sin(desired-cur),Math.cos(desired-cur)),turn=p.mode==='arcBolt'?4.5:p.mode==='nightBolt'?4.0:3.1,ang=cur+clamp(delta,-turn*dt,turn*dt),speed=Math.max(220,Math.hypot(p.vx,p.vy));p.vx=Math.cos(ang)*speed;p.vy=Math.sin(ang)*speed;}
         const m=this.advanceProjectile({...p,gravityScale:0,drag:dragFor(SKILLS[p.skill],p.mode)},dt);this.waterEntry(p,m);const nx=m.x,ny=m.y;p.vx=m.vx;p.vy=m.vy;this.passFields(p,p,{x:nx,y:ny});
-        const h=p.phaseMode==='all'?null:this.projectileCollision(p,{x:nx,y:ny},p.radius,p.owner,p.hit,true,[],p.phaseMode!=='terrain');if(h){p.x=h.x;p.y=h.y;p.directId=h.unit?.id;this.impact(p,h);return;}
-        p.x=nx;p.y=ny;if(this.counter%2===0){p.trail.push({x:p.x,y:p.y});if(p.trail.length>24)p.trail.shift();}
+        const h=p.phaseMode==='all'?null:this.projectileCollision(p,m,p.radius,p.owner,p.hit,true,[],p.phaseMode!=='terrain');if(h){p.x=h.x;p.y=h.y;p.directId=h.unit?.id;this.impact(p,h);return;}
+        this.commitFlight(p,m);if(this.counter%2===0){p.trail.push(this.flightPoint(p));if(p.trail.length>24)p.trail.shift();}
         if(p.age>2.6||p.x<-100||p.x>this.b.width+100||p.y<-900||p.y>this.b.height+100)this.remove(p);
     }
 
@@ -1867,7 +1892,7 @@ export class Engine {
         for(const u of this.b.units){
             if(u.dead||!this.attackAllows(u,p.owner,p)||u.id===p.owner||p.hit.includes(u.id))continue;
             const h=this.damageSweep(u,a,c,p.radius+2);if(!h)continue;
-            const at={x:a.x+(c.x-a.x)*h.t,y:a.y+(c.y-a.y)*h.t};
+            const at={x:a.x+(c.x-a.x)*h.t,y:a.y+(c.y-a.y)*h.t,xyz:h.xyz};
             this.hurt(u,p.damage*factor,p.owner,true,p,at);p.hit.push(u.id);this.fx('burst',at.x,at.y,p.color,28);this.fx('text',u.x,u.y-u.h-10,'#d7b9ef',12,'투과');
         }
     }
@@ -1894,6 +1919,7 @@ export class Engine {
     private finishPlanarFlight(p:Projectile){
         const owner=this.unit(p.owner),s=SKILLS[p.skill];
         if(!owner||owner.dead&&p.body){this.remove(p);return;}
+        if(p.xyz&&p.planar?.terminal==='cancel'){this.remove(p);return;}
         if((this as any).supportedShot?.(p)&&p.equipment&&gearBody(p)){
             const arrow=p.skill==='A11'&&gearHas(p,'se_drop')&&!p.equipment.bounced;
             const blade=p.skill==='S09'&&gearHas(p,'hw_blade')&&p.equipment.groundLeft===undefined;
@@ -1920,7 +1946,7 @@ export class Engine {
             const at=this.damageAim(owner),dx=at.x-p.x,dy=at.y-p.y,d=Math.hypot(dx,dy);
             if(d>20){const speed=Math.max(600,Math.hypot(p.vx,p.vy));p.outboundHits=[...p.hit];p.hit=[];p.returning=true;p.vx=dx/d*speed;p.vy=dy/d*speed;this.planArrowReturn(p);return;}
         }
-        if(s.id.startsWith('A')&&s.cls==='archer'){
+        if(!p.xyz&&s.id.startsWith('A')&&s.cls==='archer'){
             const target=this.b.units.filter(t=>!p.hit.includes(t.id)&&t.id!==p.owner&&this.guidanceTarget(owner,t)&&this.attackAllows(t,p.owner,p)&&this.damageDistance(t,p)<=PRECISION_RADIUS&&!this.projectileCollision(p,this.damageAim(t),1,p.owner,[],false)).sort((a,b)=>this.damageDistance(a,p)-this.damageDistance(b,p))[0];
             this.impact(p,{...arrival(p),unit:target});
             if(this.b.projectiles.includes(p)&&livePlan(p))this.remove(p);
@@ -2022,17 +2048,18 @@ export class Engine {
             return;
         }
         if((p.mode==='homing'||p.mode==='seekChild')&&p.age>.12&&!this.inWaterfall(p)){const v=this.steer(p.x,p.y,p.vx,p.vy,u,dt,p.targetId?this.b.units.filter(t=>t.id!==p.targetId).map(t=>t.id):p.hit,p.mode==='seekChild');p.vx=v.vx;p.vy=v.vy;}
-        const motion = (p.turnStraight||0)>0||p.terrainReturn&&p.returning
+        const motion = !p.xyz&&((p.turnStraight||0)>0||p.terrainReturn&&p.returning)
             ? {x:p.x+p.vx*dt,y:p.y+p.vy*dt,vx:p.vx,vy:p.vy,waterEntered:false}
             : this.advanceProjectile(p,dt);
         this.waterEntry(p,motion);
+        const priorUp=p.xyz?.vz;
         p.prevVy = p.vy;
         p.vx=motion.vx;p.vy=motion.vy;
-        if (!p.apex && (plan?p.mode==='seekRain'&&(p.flightAge||0)>=plan.seconds*.48:p.prevVy < 0 && p.vy >= 0)) {
+        if (!p.apex && (p.xyz&&'xyz' in motion&&motion.xyz ? (priorUp??0)>0&&motion.xyz.vz<=0 : plan?p.mode==='seekRain'&&(p.flightAge||0)>=plan.seconds*.48:p.prevVy < 0 && p.vy >= 0)) {
             p.apex = true;
             if(newSkill(p)){p.apexY=Math.min(p.apexY??p.y,p.y);if(p.mode==='dropArrow')p.gravityScale=2.8+(p.skillRank!-1)*1.3/7;if(p.mode==='return'&&!p.terrainReturn){p.returning=true;p.outboundHits=[...p.hit];p.hit=[];}}
             if((p.mode==='arcaneJudgment'||p.mode==='starHunt'||p.mode==='nightParade')&&this.launchUltimateChildren(p))return;
-            if(['cluster','rain','seekRain'].includes(p.mode)){this.splitRain(p);return;}
+            if(!p.xyz&&['cluster','rain','seekRain'].includes(p.mode)){this.splitRain(p);return;}
             if (p.mode === 'return' && !newSkill(p)) {
                 p.vx = -p.vx * .32;
                 p.vy = 80;
@@ -2046,8 +2073,11 @@ export class Engine {
             }
         }
         const nx = motion.x, ny = motion.y;
-        this.passFields(p, { x: p.x, y: p.y }, { x: nx, y: ny });if(!this.b.projectiles.includes(p))return;
-        this.phaseSweepDamage(p,{x:p.x,y:p.y},{x:nx,y:ny});
+        const next=motion;
+        if(!p.xyz){
+            this.passFields(p,p,next);if(!this.b.projectiles.includes(p))return;
+            this.phaseSweepDamage(p,p,next);
+        }
         this.emitSubProjectiles(p);
         if (p.mode === 'spin')
             for (const e of this.b.units)
@@ -2056,20 +2086,24 @@ export class Engine {
                     this.hurt(e, p.damage, p.owner, true, p, p);
                     this.fx('slash', e.x, e.y - e.h * .5, p.color, 55);
                 }
-        let hit = plan ? this.collision(p,{x:nx,y:ny},p.radius,p.owner,p.hit,plan.hit ? plan.hit==='contact' : plan.stop===1||plan.stop===3,[],plan.stop===1||plan.stop===2,true,p) : p.phaseMode==='all' ? null : this.collision({x:p.x,y:p.y},{x:nx,y:ny},p.radius,p.owner,p.hit,!SUMMONS.has(p.mode)&&p.mode!=='spin'&&p.mode!=='charge'&&p.mode!=='cataclysmCharge'&&p.mode!=='waveTriangle'&&!p.mode.startsWith('stake'),[],!p.body&&p.phaseMode!=='terrain',!p.body,p);
-        if(p.body&&p.phaseMode!=='all'&&p.phaseMode!=='terrain'){const bodyHit=this.bodyFlightCollision(u,p,{x:nx,y:ny});if(bodyHit&&(!hit||bodyHit.t<hit.t))hit=bodyHit;}
+        let hit = plan ? this.collision(p,next,p.radius,p.owner,p.hit,plan.hit ? plan.hit==='contact' : plan.stop===1||plan.stop===3,[],plan.stop===1||plan.stop===2,true,p) : p.phaseMode==='all' ? null : this.collision({x:p.x,y:p.y},{x:nx,y:ny},p.radius,p.owner,p.hit,!SUMMONS.has(p.mode)&&p.mode!=='spin'&&p.mode!=='charge'&&p.mode!=='cataclysmCharge'&&p.mode!=='waveTriangle'&&!p.mode.startsWith('stake'),[],!p.body&&p.phaseMode!=='terrain',!p.body,p);
+        if(p.body&&p.phaseMode!=='all'&&p.phaseMode!=='terrain'){const bodyHit=this.bodyFlightCollision(u,p,next);if(bodyHit&&(!hit||bodyHit.t<hit.t))hit=bodyHit;}
         if(p.mode==='charge'||p.mode==='cataclysmCharge'){
           for(const f of this.b.units.filter(v=>v.side!==p.side&&v.side!==2&&v.fixed&&!v.dead&&!v.eaterCapturedBy)){const h=segRect({x:p.x,y:p.y},{x:nx,y:ny},f.x-f.r,f.y-f.h,f.r*2,f.h,p.radius);if(h&&(!hit||h.t<hit.t))hit={x:p.x+(nx-p.x)*h.t,y:p.y+(ny-p.y)*h.t,t:h.t,n:h.n,unit:f};}
           this.carrySweep(p,{x:p.x,y:p.y},hit||{x:nx,y:ny});
         }
+        if(p.xyz){
+            this.passFields(p,p,hit||next);if(!this.b.projectiles.includes(p))return;
+            this.phaseSweepDamage(p,p,hit||next);
+        }
         if(newSkill(p))p.apexY=Math.min(p.apexY??p.y,hit?hit.y:ny);
-        if (hit&&plan&&p.mode==='seekRain'){p.x=hit.x;p.y=hit.y;this.splitRain(p);return;}
+        if(p.xyz&&p.apex&&!hit&&p.mode==='seekRain'){
+            this.commitFlight(p,next);this.splitRain(p);return;
+        }
+        if (hit&&plan&&p.mode==='seekRain'){this.flightContact(p,hit);this.commitFlight(p,hit);this.splitRain(p);return;}
         if (hit)
             this.impact(p, hit);
-        else {
-            p.x = nx;
-            p.y = ny;
-        }
+        else this.commitFlight(p,next);
         if (p.body && this.b.projectiles.includes(p)) {
             u.x = p.x;
             u.y = p.y + u.h * .5;
@@ -2077,11 +2111,11 @@ export class Engine {
         }
         if (this.b.projectiles.includes(p)) {
             if (this.counter % 3 === 0) {
-                p.trail.push({ x: p.x, y: p.y });
+                p.trail.push(this.flightPoint(p));
                 if (p.trail.length > 32)
                     p.trail.shift();
             }
-            if (p.y > this.b.height + 110 || p.x < -170 || p.x > this.b.width + 170 || p.y < -1700 || p.age > (p.mode.startsWith('honro')?6:12)) {
+            if (!p.xyz&&(p.y > this.b.height + 110 || p.x < -170 || p.x > this.b.width + 170 || p.y < -1700 || p.age > (p.mode.startsWith('honro')?6:12))) {
                 if (p.body) {
                     u.airborne = false;
                     this.recover(u);
@@ -2358,7 +2392,7 @@ export class Engine {
     applyZones(u: Unit) { for (const w of this.b.waters)
         if (w.kind === 'lava' && u.x > w.x && u.x < w.x + w.w && u.y >= w.y - 9 && u.y < w.y + w.depth + 20)
             this.hurt(u, Math.round(u.maxHp * .10), ''); for (const z of this.b.zones) {
-        if (z.equipmentFrost || !this.attackAllows(u,z.owner,z) || z.kind !== 'fire' && z.kind !== 'frost')
+        if (z.equipmentFrost || !this.worldZoneAllows(u,z) || !this.attackAllows(u,z.owner,z) || z.kind !== 'fire' && z.kind !== 'frost')
             continue;
         if (Math.hypot(u.x - z.x, u.y - z.y) < z.radius + 15) {
             this.hurt(u,z.damage,z.owner,false,undefined,undefined,'normal',undefined,z);
@@ -2762,6 +2796,7 @@ export class Engine {
                 if (u) {
                     z.x = u.x;
                     z.y = u.y - u.h * .5;
+                    if(z.worldAnchor)z.worldAnchor=this.damageAim(u).xyz??z.worldAnchor;
                 }
             }
         }

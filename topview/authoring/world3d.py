@@ -7,6 +7,7 @@ from shapely.geometry import GeometryCollection, LineString, Point, Polygon, box
 from shapely.ops import unary_union
 
 from terrain import parts
+from world3d_collision import CollisionBake
 from world3d_profiles import (atlas, clamp, cliff_paths, cliff_profile, ground_variation,
                              meters, ChannelProfile, Stream)
 
@@ -68,6 +69,7 @@ def exterior_water(water, h, px_per_meter):
 def compile_world3d(m):
     scale_x, scale_z = (m[key] / METERS_PER_CELL for key in ('tileWidth', 'tileHeight'))
     rise = m['relief']['rise']
+    collision = CollisionBake(scale_x,scale_z,rise,METERS_PER_LEVEL)
     width, height = m['width'] * m['tileWidth'], m['height'] * m['tileHeight']
     xpad, zpad = EXTERIOR_METERS * scale_x, EXTERIOR_METERS * scale_z
     levels = {int(level): area(polys) for level, polys in m['relief']['levels'].items()}
@@ -160,7 +162,9 @@ def compile_world3d(m):
                                         if poly.covers(Point(deck['start'])))] * 2}
         rec, poly = connector_record(deck,rise,True)
         bridge_records.append(rec)
+        collision.bridge(rec,deck['skin'])
         flat('bridgeSupport', poly, rec['levels'][0]*METERS_PER_LEVEL)
+    collision.scenery(m,levels,[rec for rec,_ in joins]+bridge_records)
 
     obstacles = []
     deck_areas = []
@@ -180,6 +184,9 @@ def compile_world3d(m):
             top = [(x,support_y-.055,z) for x,z in (move(center,p,.88) for p in corners)]
             toe = [(x,support_y-.83,z) for x,z in corners]
             quad('cliff',*top)
+            collision.prism('abutment',rec['id'],
+                            [(x/scale_x,y/scale_z,z) for x,z,y in toe],
+                            [(x/scale_x,y/scale_z,z) for x,z,y in top])
             for j in range(4):
                 k = (j+1)%4
                 quad('cliff',top[j],top[k],toe[k],toe[j])
@@ -206,6 +213,7 @@ def compile_world3d(m):
             water_regions.append((level, wet))
         dry = supported.difference(cut.union(wet))
         dry_levels[level] = dry
+        collision.flat('ground',dry,level*METERS_PER_LEVEL,landable=True)
         for material in ('rock', 'path', 'dirt', 'grass'):
             source = material_areas.get(material,GeometryCollection())
             paint = dry if material == 'grass' else dry.intersection(affinity.translate(source,yoff=level*rise))
@@ -245,16 +253,19 @@ def compile_world3d(m):
             edge = Point(x/scale_x,z/scale_z)
             return level*METERS_PER_LEVEL*max(0,1-upper_metric.distance(edge)/blend)
         flat('valley',apron,shoulder,spacing=4.5)
+        collision.flat('valley',apron,shoulder,landable=True)
         for neighbor, dry in dry_levels.items():
             y0 = neighbor*METERS_PER_LEVEL
             for edge in parts(apron.boundary.intersection(dry.boundary),'LineString'):
                 for a,b in zip(edge.coords,list(edge.coords)[1:]):
                     ya,yb = shoulder(*a),shoulder(*b)
                     if abs(ya-y0)+abs(yb-y0)>.0001:
-                        quad('cliff',(a[0],ya,a[1]),(b[0],yb,b[1]),
-                             (b[0],y0,b[1]),(a[0],y0,a[1]))
+                        face = ((a[0],ya,a[1]),(b[0],yb,b[1]),(b[0],y0,b[1]),(a[0],y0,a[1]))
+                        quad('cliff',*face)
+                        collision.atlas_quad('cliff',face)
         exterior = exterior.difference(apron)
     flat('valley',exterior,0,spacing=8)
+    collision.flat('valley',exterior,0,landable=True)
     for level, water in water_regions:
         if level == 0:
             water = valley_water
@@ -299,6 +310,16 @@ def compile_world3d(m):
             if below>=WATER_DROP:
                 contours.append(far)
         shore = contours[0]
+        # One shared bank/water boundary in the collision bake. Keep the
+        # surveyed wet perimeter and simplify ripples in the interior edge
+        # at five centimetres, the same tolerance for water and bank.
+        collision_shore = shore.simplify(.05).intersection(wet)
+        bank_top,bank_toe = wet.boundary,collision_shore.boundary
+        def solid_bank(x,z):
+            at = Point(x/scale_x,z/scale_z)
+            a,b = bank_top.distance(at),bank_toe.distance(at)
+            return y-WATER_DROP*a/(a+b) if a+b>1.e-9 else y
+        collision.flat('bank',atlas(wet.difference(collision_shore),scale_x,scale_z),solid_bank)
         river_rocks = []
         if level==0:
             left,_,right,_ = shore.bounds
@@ -321,6 +342,11 @@ def compile_world3d(m):
                     k = (j+1)%len(base)
                     quad('cliff',base[j],base[k],shoulder[k],shoulder[j])
                     triangle('cliff',shoulder[j],shoulder[k],crest)
+                world = lambda p: (p[0]/scale_x,p[2]/scale_z,p[1])
+                collision.prism('rock',f'creek-rock:{along}',[world(p) for p in base],[world(p) for p in shoulder])
+                for j in range(len(shoulder)):
+                    collision.triangle('rock',tuple(map(world,(shoulder[j],shoulder[(j+1)%len(shoulder)],crest))),
+                                       f'creek-rock:{along}',upward=True)
         stream = Stream(shore,erosion,[*obstacles,*river_rocks])
         streams[round(y-WATER_DROP,5)] = stream
         affected = unary_union([Point(x,z).buffer(1.7*r) for x,z,r in stream.obstacles])
@@ -331,8 +357,10 @@ def compile_world3d(m):
         for a,b in zip(contours,contours[1:]):
             rippled(a.difference(b))
         rippled(contours[-1])
+        collision.flat('water',atlas(collision_shore,scale_x,scale_z),y-WATER_DROP)
         floor_shape = atlas(near,scale_x,scale_z)
         flat('riverbed',floor_shape,y-bottom_depth,spacing=2.6)
+        collision.flat('riverbed',atlas(collision_shore,scale_x,scale_z),y-bottom_depth)
 
     face_groups = defaultdict(list)
     for face in m['relief']['faces']:
@@ -343,6 +371,17 @@ def compile_world3d(m):
         upper = meters(tops[high],scale_x,scale_z)
         for path in cliff_paths(edges,cut,scale_x,scale_z):
             profile = cliff_profile(path,upper)
+            # Keep surveyed corners and the broad recession. Tiny caps and
+            # sharper fractures are visual detail, not projectile blockers.
+            corners = [path.project(Point(*p)) for p in path.coords]
+            rows = [row[1] for i,row in enumerate(profile)
+                    if i%2==0 or i==len(profile)-1 or any(abs(row[0]-corner)<1.e-6 for corner in corners)]
+            def collision_level(record):
+                x,y,t = record
+                return x,y,(low+(high-low)*min(t,1))*METERS_PER_LEVEL
+            for a,b in zip(rows,rows[1:]):
+                for j,k in ((0,2),(2,4),(4,6)):
+                    collision.quad('cliff',tuple(map(collision_level,(a[j],b[j],b[k],a[k]))))
             for (u,first,first_cap),(v,second,second_cap) in zip(profile,profile[1:]):
                 def vertex_at(record):
                     x,z,t = record
@@ -377,9 +416,11 @@ def compile_world3d(m):
                 ramp_top(aa,bb,cc,dd)
             else:
                 quad(rec['kind'],aa,bb,cc,dd)
+            collision.atlas_quad(rec['kind'],(aa,bb,cc,dd),rec['id'],landable=True,upward=True)
             if i+1 < steps:
                 next_y = bottom+(top-bottom)*(i+1)/(steps-1)
                 quad('riser', cc, dd, (dd[0],next_y,dd[2]), (cc[0],next_y,cc[2]))
+                collision.atlas_quad('riser',(cc,dd,(dd[0],next_y,dd[2]),(cc[0],next_y,cc[2])),rec['id'])
             for start, finish in [(aa,dd),(bb,cc)]:
                 edge = LineString([(start[0],start[2]),(finish[0],finish[2])])
                 t = sorted({0, 1, *(edge.project(point,normalized=True)
@@ -391,6 +432,7 @@ def compile_world3d(m):
                     side_y = level*METERS_PER_LEVEL
                     if abs(v[1]-side_y)+abs(w[1]-side_y) > .0001:
                         quad('cliff',v,w,(w[0],side_y,w[2]),(v[0],side_y,v[2]))
+                        collision.atlas_quad('cliff',(v,w,(w[0],side_y,w[2]),(v[0],side_y,v[2])),rec['id'])
 
     surface_fields = {}
     water_impacts = []
@@ -423,4 +465,4 @@ def compile_world3d(m):
                 connectors=[rec for rec,_ in joins], bridges=bridge_records,
                 surfaces=dict(packet_surfaces),pathBlend=path_blend,
                 surfaceFields=surface_fields,surfaceUVs=dict(packet_uvs),
-                surfaceEffects={'water':water_impacts})
+                surfaceEffects={'water':water_impacts},collision=collision.packet())
