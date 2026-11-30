@@ -34,7 +34,17 @@ for(const s of Object.values(skills))if(s.cls==='archer'&&G.HONRO_CORE.PLAYER_RA
 const planarDropDescription=skills.A11.desc;
 const spatialDropDescription=planarDropDescription.replace('엄폐물이나 조준한 거리에서 떨어진다.', '실제 지형에 닿으면 착점 주위를 때린다.');
 const base=new URL('../',import.meta.url);
-const load=async path=>{const r=await fetch(new URL(path,base));if(!r.ok)throw Error(path+' '+r.status);return r.json();};
+async function load(path, retryDelays=[]){
+  const url=new URL(path,base);
+  let response=await fetch(url);
+  for(const delay of retryDelays){
+    if(![502,503,504].includes(response.status))break;
+    await new Promise(resolve=>setTimeout(resolve,delay));
+    response=await fetch(url,{cache:'reload'});
+  }
+  if(!response.ok)throw Error(path+' '+response.status);
+  return response.json();
+}
 const loaded=new Map(),loading=new Map(),bitmaps=new Map();
 let map,space,field,miniGround,viewW,viewH;
 function bitmap(path,id){
@@ -65,7 +75,7 @@ async function loadField(id){
     let Scene=Standard,spatial;
     if(liveWorld){
       const [{world3dScene},{createWorldCombat},packet]=await Promise.all([
-        import('./world3d-view.mjs'),import('./world3d-combat.mjs'),load('data/yeonmok-world3d.json')]);
+        import('./world3d-view.mjs'),import('./world3d-combat.mjs'),load('data/yeonmok-world3d.json',[250,750])]);
       spatial=createWorldCombat(m,packet);
       Scene=await world3dScene(Standard,{base,map:m,field:f,projection,packet,spatial});
     }

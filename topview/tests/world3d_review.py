@@ -111,6 +111,7 @@ def main():
     parser.add_argument('--timing',action='store_true')
     parser.add_argument('--hardware',action='store_true',help='Use and require a hardware WebGL renderer')
     parser.add_argument('--portrait',action='store_true')
+    parser.add_argument('--packet-503',action='store_true',help='Inject a single HTTP 503 for the terrain packet before the real request.')
     parser.add_argument('--smoke',action='store_true',help='Check the live 3D frame and save JSON without a screenshot')
     args=parser.parse_args()
     if args.views and not args.evidence:parser.error('--views requires --evidence')
@@ -137,6 +138,16 @@ def main():
         page.on('console',console_error)
         page.on('response',lambda response:fetched.append((urlparse(response.url).path,response.status)))
         page.on('requestfailed',lambda request:failed_requests.append((urlparse(request.url).path,request.failure)))
+        if args.packet_503:
+            packet_attempts=[]
+            def fail_once(route):
+                packet_attempts.append(route.request.url)
+                if len(packet_attempts)==1:
+                    route.fulfill(status=503,body='Injected temporary gateway failure')
+                else:
+                    route.continue_()
+            page.route('**/topview/data/yeonmok-world3d.json',fail_once)
+
         page.add_init_script(f'localStorage.setItem({json.dumps(normal_key)}, "world3d-isolation-fixture")')
         if args.evidence:
             # Diagnostic captures retain the actual WebGL color buffer. Use a
@@ -181,6 +192,10 @@ def main():
         assert data['props']>=56 and data['frame']>0 and data['triangles']>0,data
         assert not any(path.endswith('/characters/worker.mjs') for path,_ in fetched),fetched
         assert not errors,errors
+        if args.packet_503:
+            assert len(packet_attempts)==2 and packet_attempts[0]==packet_attempts[1],packet_attempts
+            data['packetResponses']=[status for path,status in fetched if path.endswith('/data/yeonmok-world3d.json')]
+            assert data['packetResponses']==[503,200],data
         data['errors']=errors
         def save():
             (args.out/'world3d-review.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
