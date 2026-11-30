@@ -8,8 +8,8 @@
  "height": 24,
  "tilewidth": 64,
  "tileheight": 44,
- "nextobjectid": 101,
- "nextlayerid": 9,
+ "nextobjectid": 102,
+ "nextlayerid": 10,
  "tilesets": [],
  "properties": [
   {
@@ -3081,6 +3081,34 @@
     }
    ],
    "opacity": 0.75,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "draworder": "topdown",
+   "id": 9,
+   "name": "MinorElevation",
+   "objects": [
+    {
+     "height": 75,
+     "id": 101,
+     "name": "남서 솔숲 완만한 굴곡",
+     "properties": [
+      {"name": "level", "type": "int", "value": 0},
+      {"name": "mode", "type": "string", "value": "smooth"}
+     ],
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 116,
+     "x": 222,
+     "y": 861
+    }
+   ],
+   "opacity": 0.7,
+   "properties": [{"name": "seed", "type": "int", "value": 129061}],
    "type": "objectgroup",
    "visible": true,
    "x": 0,

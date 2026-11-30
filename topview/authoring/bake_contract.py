@@ -32,14 +32,14 @@ def verify():
     legacy=archive['maps']
     maps={p.stem:p for p in SOURCE.glob('*.tmj')}
     runtime={p.stem for p in (TV/'data').glob('*.json')}
-    if set(maps)&set(legacy) or set(maps)|set(legacy)|{'yeonmok-world3d'}!=runtime:raise ValueError('unregistered runtime map; migrate through Tiled')
+    if set(maps)&set(legacy) or set(maps)|set(legacy)|{'yeonmok-world3d','yeonmok-world3d-hybrid'}!=runtime:raise ValueError('unregistered runtime map; migrate through Tiled')
     for key,old in legacy.items():
         file=TV/'data'/(key+'.json');folder=TV/'assets/terrain'/key
         if fingerprint([file,*folder.glob('*')])!=old:raise ValueError(f'{key}: frozen legacy release changed; migrate to Tiled')
     for name,file in maps.items():
         m=compile_source(file);out=TV/'data'/(name+'.json')
         if out.read_bytes()!=encode(m):raise ValueError(f'{name}: runtime data differs from Tiled')
-        if name=='yeonmok' and (TV/'data/yeonmok-world3d.json').read_bytes()!=encode_world3d(m):
+        if name=='yeonmok' and (TV/'data/yeonmok-world3d-hybrid.json').read_bytes()!=encode_world3d(m):
             raise ValueError('yeonmok: review geometry differs from Tiled; recompile the map')
         folder=TV/'assets/terrain'/name;manifest=json.loads((folder/'field.json').read_text())
         if manifest.get('visualHash') != m['meta']['visualHash']:

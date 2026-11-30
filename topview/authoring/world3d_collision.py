@@ -13,13 +13,14 @@ class CollisionBake:
         self.scale_y = scale_y
         self.rise = rise
         self.level_height = level_height
+        self.ground_height = None
         self.groups = {}
         self.non_colliding = []
 
     def packet(self):
         return dict(version=1, surfaces=list(self.groups.values()), nonColliding=self.non_colliding)
 
-    def triangle(self, kind, vertices, id=None, landable=False, upward=False):
+    def triangle(self, kind, vertices, id=None, landable=False, upward=False, level=None):
         a, b, c = (tuple(round(value, 5) for value in p) for p in vertices)
         ux, uy, uz = (b[i] - a[i] for i in range(3))
         vx, vy, vz = (c[i] - a[i] for i in range(3))
@@ -30,6 +31,8 @@ class CollisionBake:
             b, c = c, b
         id = id or f'terrain:{kind}'
         group = self.groups.setdefault((kind, id, landable), dict(id=id, kind=kind, landable=landable, points=[]))
+        if level is not None:
+            group['level'] = level
         group['points'].extend(value for point in (a, b, c) for value in point)
 
     def quad(self, kind, corners, id=None, landable=False, upward=False):
@@ -89,7 +92,8 @@ class CollisionBake:
             step = min(link['steps']-1,floor(t*link['steps']))/(link['steps']-1) if link['steps']>1 else t
             return lo+(hi-lo)*t, (lo+(hi-lo)*step)*self.level_height
         level = next((n for n, poly in sorted(levels.items(), reverse=True) if poly.covers(Point(x,y))), 0)
-        return level, level*self.level_height
+        height = self.ground_height(level,x,y+self.rise*level) if self.ground_height else level*self.level_height
+        return level, height
 
     def point_on_map(self, x, y, levels, links):
         level, z = self.support_at(x,y,levels,links)

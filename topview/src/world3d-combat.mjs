@@ -36,7 +36,7 @@ const guidanceModes=new Set(['homing','seekChild','summonBolt','hunterBolt','arc
 const dropHeightBand=.56;
 
 export function createWorldCombat(map,packet){
-  const xy=worldCoordinates(map,packet),collision=buildWorldCollision(packet);
+  const collision=buildWorldCollision(packet),xy=worldCoordinates(map,packet,collision);
   const result={...xy,collision,support:collision.support};
   result.wrapEngine=(Base,C,space)=>withWorldCombat(Base,C,space,result);
   return result;
@@ -128,7 +128,7 @@ export function withWorldCombat(Base,C,space,world){
     if(!walls.has(hit.id))walls.set(hit.id,{id:hit.id,mat:hit.kind==='water'?'water':'rock',hp:9999,x:0,y:0,w:0,h:0});
     return walls.get(hit.id);
   }
-  const legacy=(q)=>({...toLegacy(q),xyz:worldPoint(q)});
+  const legacy=(q,surface)=>({...toLegacy(q,world.elevated&&surface||false),xyz:worldPoint(q)});
   const synthetic=(q)=>q.xyz??toWorld(q.x,q.y,1.02);
 
   return class WorldCombatEngine extends Base {
@@ -413,7 +413,11 @@ export function withWorldCombat(Base,C,space,world){
       const plane=floor?.landable?floor.z:body.footZ;
       const parts=(body.parts??[body]).map(part=>{
         const low=part.low+width,high=Math.max(low,part.high+height-width),radius=part.radius+width;
-        if(grounded)return {...part,low:plane,high:high+radius,radius:radius*1.20,grounded:true};
+        if(grounded){
+          const local=world.elevated&&floor?.kind==='ground'
+            ?world.groundSurface(part.x,part.y,floor.level):null;
+          return {...part,low:local?.z??plane,high:high+radius,radius:radius*1.20,grounded:true};
+        }
         return {...part,low,high,radius};
       });
       return {...body,parts};
@@ -519,7 +523,7 @@ export function withWorldCombat(Base,C,space,world){
       const x=q.x+(n?.x??0)*back,y=q.y+(n?.y??0)*back;
       const s=support(x,y,q.z+.08);
       if(!s?.landable||Math.abs(q.z-s.z)>.32)return null;
-      const at=legacy({x,y,z:s.z});
+      const at=legacy({x,y,z:s.z},s);
       return space.legal(at,radius)?{...at,normal:s.normal}:null;
     }
     summonGround(p,r,airborne){
@@ -528,7 +532,7 @@ export function withWorldCombat(Base,C,space,world){
       if(airborne)return {...toLegacy(q),xyz:worldPoint(q)};
       const s=support(q.x,q.y,q.z+.12);
       if(!s?.landable||q.z-s.z>.5)return null;
-      const at=legacy({...q,z:s.z});
+      const at=legacy({...q,z:s.z},s);
       return space.legal(at,r)?at:null;
     }
     dropFootprint(p){
@@ -538,13 +542,24 @@ export function withWorldCombat(Base,C,space,world){
       if(!floor||Math.abs(floor.z-at.z)>.18)return null;
       // A11 is a single-target ground strike. Its skill data may leave blast at
       // zero, so use the existing guide's radius as the minimum target area.
-      return {at:{x:at.x,y:at.y,z:floor.z},radius:Math.max(p.blast,C.PRECISION_RADIUS)/scale};
+      return {at:{x:at.x,y:at.y,z:floor.z},radius:Math.max(p.blast,C.PRECISION_RADIUS)/scale,
+        ground:floor.kind==='ground'?floor.id:null};
     }
     dropSurfacePoint(footprint,x,y){
       const {at}=footprint, floor=support(x,y,at.z+dropHeightBand);
       if(!floor||Math.abs(floor.z-at.z)>dropHeightBand)return null;
       const q={x,y,z:floor.z+.045};
-      return collision.sweep({...at,z:at.z+.045},q,0)?null:q;
+      let sameGround=world.elevated&&footprint.ground&&floor.id===footprint.ground;
+      if(sameGround){
+        const steps=Math.ceil(flat(x-at.x,y-at.y)/.32);
+        for(let i=1;i<steps&&sameGround;i++){
+          const p=point(at,q,i/steps);
+          sameGround=support(p.x,p.y,at.z+dropHeightBand)?.id===floor.id;
+        }
+      }
+      // A continuous walkable fold does not occlude an A11 landing on that
+      // surface. Bridge decks, cliff faces, rock and water gaps still can.
+      return collision.sweep({...at,z:at.z+.045},q,0,t=>!sameGround||t.id!==floor.id)?null:q;
     }
     dropArrowTargets(p,owner){
       const mark=this.dropFootprint(p);

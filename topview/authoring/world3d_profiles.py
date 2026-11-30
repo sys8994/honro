@@ -123,7 +123,7 @@ def cliff_paths(contours, slot, scale_x, scale_z):
                 yield path
 
 
-def cliff_profile(path, upper):
+def cliff_profile(path, upper, breaks=()):
     """Carve angular blocks and slanted open joints into the existing escarpment."""
     length = path.length
     dist = [0.0]
@@ -133,6 +133,7 @@ def cliff_profile(path, upper):
         start = dist[-1]
         cells = max(1,ceil(run/.68))
         dist.extend(start+run*i/cells for i in range(1,cells+1))
+    dist.extend(u for u in breaks if all(abs(u-d)>1.e-7 for d in dist))
     corners = [path.project(Point(*point)) for point in points[1:-1]]
     # Elongated, crossing fracture planes, with weathered bays between short
     # compact blocks and larger slabs. Localise the cuts instead of carrying a
