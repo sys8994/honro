@@ -20,15 +20,20 @@ XYZ 발사와 저장 계약, 카메라, 지도 고도 및 미술 세션을 보�
 
 ### 검수와 배포
 
-연목 기본 주소에서 신규 여정, 정상 표시와 실발사, 기존 XYZ 저장 재개를 검사했다. 터치 에뮬레이션에서는 충전 중 화면 갱신을 160ms로 제한하고 마지막 실제 표시 각도·충전 및 최초 접촉이 발사와 같은지 비교했다. 독립 전투 표본과 전장 플레이는 아래 증거에서 구분한다. 하드웨어 GPU·모바일 실기는 이 환경에서 미측정이다.
+연목 기본 주소에서 신규 여정, 정상 표시와 실발사, 기존 XYZ 저장 재개를 검사했다. 터치 에뮬레이션에서는 충전 중 화면 갱신을 160ms로 제한하고 마지막 실제 표시 각도·충전 및 최초 접촉이 발사와 같은지 비교했다. 독립 전투 표본과 전장 플레이는 아래 증거에서 구분한다. 신규 로컬 여정은 7라운드에 연목을 완료하고 2장 강 건너 상여길로 전환했다. 하드웨어 GPU·모바일 실기는 이 환경에서 미측정이다. [캠페인 기록](../../../experiments/world-3d/m31-evidence/campaign.json)
 
 - 지형·공간·탄도 검사 24건, 실제 연목 런타임의 격리 전투 15건을 통과했다. 우클릭으로 목교·석교·초소 계단을 따라 걸었고 산문 비탈에서 장 종료를 확인했다. 격리 전투에서는 급락시 조준 원 밖 0.30m에 몸통 중심이 있어도 외곽이 걸린 혼령이 비정밀 피해 20을 받았다. [충돌·피격 기록](../../../experiments/world-3d/m31-evidence/combat.json) · [현장 통행](../../../experiments/world-3d/m31-evidence/routes.json)
 - 실제 입력으로 Z 반복 무시, Shift 복귀, 키 해제 뒤 좌표·이동력 보존, 설정 저장·복원·기본값, 우클릭 유지·갱신·화면 밖 해제, 좌드래그·휠·미니맵을 확인했다. 이동력 1 표기 단위당 보행 15를 유지했다. [조준](../../../experiments/world-3d/m31-evidence/aim.jpg) · [목적지](../../../experiments/world-3d/m31-evidence/right-hold.jpg) · [설정](../../../experiments/world-3d/m31-evidence/settings.jpg) · [실제 입력 영상](../../../experiments/world-3d/m31-evidence/controls.mp4) · [입력 기록](../../../experiments/world-3d/m31-evidence/controls.json)
+- 검수 모드의 세 토글을 실제 전장에서 켰다 껐다. 충돌 표면 8그룹, 지상·공중 피격체와 예상 착점이 표시됐고, 끄면 해당 도형이 해제됐다. [개발자 표시](../../../experiments/world-3d/m31-evidence/diagnostics.jpg) · [표시 및 해제 확인](../../../experiments/world-3d/m31-evidence/diagnostics.json)
 - XY에서 저장한 비행 중 화살을 기본 주소에서 같은 발사·투사체 ID와 자원으로 이어서 XYZ로 복원했다. [저장 이행](../../../experiments/world-3d/m31-evidence/xy-save.json)
 - 터치 에뮬레이션의 첫 조준 스텝은 화면각 0.583°였고 패드를 놓은 뒤 각도는 고정됐다. 160ms 갱신 제한에서 마지막 표시 충전 83.06%와 실제 발사값, 화면 예측과 최초 XYZ 접촉이 일치했다. [터치 명중](../../../experiments/world-3d/m31-evidence/touch-hit.jpg) · [발사 기록](../../../experiments/world-3d/m31-evidence/touch.json)
 - 광역 회귀 검사 `npm run test:runtime-contracts`는 기존 `shared/build.mjs`의 승인 이력 해시 불일치에서 멈췄다. 기준 master에서도 파일 값은 동일했다. M3.1의 Pages 공개 검수는 기존 전장 진입·저장·전투 검사와 조작 검사를 수행한다.
 
 브라우저 재현은 저장소 루트에서 HTTP 서버로 기본 주소를 연 뒤 `python topview/tests/m31_controls.py --base http://127.0.0.1:8000/ --out _local/m31-controls`를 실행한다. 동일 주소를 `world3d-combat-check.py`의 `--base`에 주면 격리 전투를 재검사한다. Cloud의 운영 URL 직접 요청은 HTTP 403을 반환해 실제 공개판은 GitHub Actions에서 검증한다.
+
+공개 코드 커밋은 `3294b1d9df7552c518057f6a55ac059b45a0eb57`이다. 최신 master 기획 변경 `3e9e3b4ed`를 병합한 뒤 반영했다. [운영 주소](https://sys8994.github.io/honro/) · [Pages 배포](https://github.com/sys8994/honro/actions/runs/46441009695) · [최초 공개 검수](https://github.com/sys8994/honro/actions/runs/46441011588)
+
+최초 공개 검수에서 발행 파일 대조, 별도 검토판 및 XY 저장 재개는 통과했다. 신규 기본 프로필의 일부 공개 검사가 실패했다. Cloud에서 상세 로그를 읽을 수 없어 테스트의 예외와 진입 상태를 공개 검수의 주석에 남기도록 보완한 뒤 재검증한다.
 
 ## M3 · 기본 Pages 진입과 포격 조작
 

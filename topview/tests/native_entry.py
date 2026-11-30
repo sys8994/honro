@@ -1,5 +1,27 @@
 """Use the production title, opening player and rest menu for the playable fork."""
+import json
+
+
 def enter_chapter(page, mobile=False, wait_for_battle=True):
+    try:
+        return _enter_chapter(page, mobile, wait_for_battle)
+    except Exception:
+        try:
+            state = page.evaluate("""()=>{
+                const a=globalThis.HonroApp,title=document.querySelector('[data-startup-title]');
+                return {url:location.href,screen:a?.screen,stage:a?.engine?.b.honroStage,notice:document.querySelector('#notice:not([hidden])')?.textContent,
+                    titleBusy:title?.getAttribute('aria-busy'),start:title?.querySelector('.title-actions')?.textContent,
+                    opening:document.getElementById('campaign-opening')?.dataset,entryError:a?.lastError,
+                    failedResources:performance.getEntriesByType('resource').filter(r=>r.responseStatus>=400)
+                      .slice(-8).map(r=>[r.name,r.responseStatus])};
+            }""")
+            print('Native entry state '+json.dumps(state, ensure_ascii=False), flush=True)
+        except Exception:
+            pass
+        raise
+
+
+def _enter_chapter(page, mobile, wait_for_battle):
     def press(button):
         if mobile: button.tap(timeout=30000)
         else: button.click(timeout=30000)
