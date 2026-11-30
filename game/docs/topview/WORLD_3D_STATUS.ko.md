@@ -68,7 +68,10 @@ master `e28dc2feb5fa9b65aff79344fe16c921851b4205`의 Pages 발행은 2026-11-30 
 - **2·5장.** 사용자가 본 과거 공개 이미지 디코딩 실패의 원본 응답 URL과 HTTP 상태는 접근 가능한 Actions 주석에서 확보하지 못했다. 로컬에서 1·2·5장에 등록된 서로 다른 이미지 50개를 모두 디코딩했다. 실제 2장 이미지 `/topview/assets/actors/bearing-funeral_bier.webp`에 503, 실제 5장 이미지 `/topview/assets/props/fall_gate.webp`에 손상된 바이트를 담은 200 응답을 각각 주입했다. 두 경우 `Image.decode → EncodingError: The source image cannot be decoded.`로 장 진입이 중단됐다. [공개 실행 46382574093](https://github.com/sys8994/honro/actions/runs/46382574093) · [공개 실행 46381375107](https://github.com/sys8994/honro/actions/runs/46381375107) · [수정 전 주입 원자료](../../../experiments/world-3d/m3-evidence/entry-fault-before.json)
 - **보완.** 공통 장 지도와 필수 전장 이미지 요청에서 502·503·504를 최대 두 번 같은 주소로 재요청한다. 필수 전장 이미지는 HTTP 응답을 확인한 뒤 기존 브라우저 디코더에 넘긴다. 정상 HTTP 응답의 디코딩 오류는 한 번 새로 받는다. 오류에는 로딩 단계·절대 URL·HTTP 상태·원래 예외가 남는다. 네 주입 사례가 두 번째 정상 응답으로 모두 열렸고 404는 한 요청에서 오류로 남았다. 기존 XYZ 전용 패킷의 재시도 횟수와 간격, 2D/3D 자산과 저장 키를 유지한다. [복구 원자료](../../../experiments/world-3d/m3-evidence/entry-fault-after.json) · [404 원자료](../../../experiments/world-3d/m3-evidence/entry-missing-after.json)
 
-수정본의 로컬 Chromium에서 신규 1장 실제 명중과 비행 중인 XY 저장의 XYZ 재개를 확인했다. 패키징 결과는 1,017개 파일, 114.2MiB다. Cloud의 직접 공개 URL 접속은 프록시 403으로 차단돼 공개 주소 검증은 Actions에서 실행한다. 접근 가능한 하드웨어 GPU 및 모바일 실기기가 없어 실기 조준·발사 지연은 미측정이다.
+수정본의 로컬 Chromium에서 신규 1장 실발사 후 일반 저장을 재개했고, 연목을 5라운드에 완료해 2장 강 건너 상여길로 진입했다. 비행 중인 XY 저장을 별도 브라우저에서 운영판으로 이행해 XYZ 비행을 재개했다. [1장 완주 원자료](../../../experiments/world-3d/m3-evidence/entry-campaign-local.json) · [XY 저장 이행 원자료](../../../experiments/world-3d/m3-evidence/entry-resume-local.json) 패키징 결과는 1,017개 파일, 114.2MiB다. Cloud의 직접 공개 URL 접속은 프록시 403으로 차단돼 공개 주소 검증은 Actions에서 실행한다. 접근 가능한 하드웨어 GPU 및 모바일 실기기가 없어 실기 조준·발사 지연은 미측정이다.
+
+
+보완 최종 SHA `9843946cbba7617187cea70f002bea1fc180ab1b`는 2026-11-30 11:11:16 UTC에 Pages로 발행됐다. 공개 워크플로에서 배포 바이트 대조, XYZ 최초 충돌과 실발사, XY 비행 저장의 운영판 복원, 신규 프로필의 연목 완료와 2장 연결, 별도의 2장 데스크톱 및 5장 터치 진입·발사·저장 재개를 통과했다. 공개 실행은 Chromium 자동화 검수이며 입력 지연의 물리 장치 실측은 미실행이다. 발행 뒤 영수증은 M3 작업 브랜치에 보존한다. [Pages 배포](https://github.com/sys8994/honro/actions/runs/46406210935) · [공개 플레이 검증](https://github.com/sys8994/honro/actions/runs/46406213417/job/141805100945)
 
 
 ## M2 · 공통 XYZ 전투
