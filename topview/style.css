@@ -1,5 +1,7 @@
 .tv-field canvas,.tv-field #joystick{touch-action:none}
 .honro #app .tv-field #move-lock[aria-pressed=true]{background:#b9a472!important;color:#17221c!important;box-shadow:inset 0 0 0 2px #e0d2aa!important}
+.honro #app .tv-field[data-aim=true] #joystick{outline:1px dashed #d8c18b;outline-offset:2px}
+.honro #app .tv-field[data-aim=true] #joystick .stick-mode{color:#ead39a}
 .tv-wind{position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);display:flex;gap:4px;align-items:center;white-space:nowrap;pointer-events:none;color:#d0c7ad}
 .wind-compass{position:relative;width:23px;height:23px;border:1px solid #a29c80;border-radius:50%;background:radial-gradient(circle,#36443e,#142322);box-shadow:0 0 0 1px #192824}
 .wind-compass:before,.wind-compass:after{content:"";position:absolute;background:#84908480}

@@ -252,17 +252,20 @@
             $('armory').scrollTop = y;
         }  }
         settings(page='root') { G.HonroMenuUI.settings(this,page); }
-        setDebugTerrainOutline(enabled) {
-            if(!this.debugMode)return;
-            const visible=!!enabled;this.profile.settings.debugTerrainOutline=visible;
-            if(this.scene){this.scene.viewOptions??={};this.scene.viewOptions.debugTerrainOutline=visible;
-                if(this.engine)this.scene.render(this.engine,0,this.selected,this.power,this.charging,0,true);}
-            // Match minimap preference persistence without storing debug battles.
-            if(!G.HONRO_EMBEDDED&&!this.customMap){
-                this.normalProfile.settings.debugTerrainOutline=visible;
-                if(!this.profileStore.save(this.normalProfile))this.notify('지형 윤곽선 설정을 저장하지 못했습니다.');
+        setViewPreference(key,value) {
+            this.profile.settings[key]=value;
+            if(this.debugMode&&!G.HONRO_EMBEDDED&&!this.customMap){
+                this.normalProfile.settings[key]=value;
+                if(!this.profileStore.save(this.normalProfile))this.notify('설정을 저장하지 못했습니다.');
             }else this.persist();
         }
+        setDebugDisplay(key,enabled) {
+            if(!this.debugMode)return;
+            this.setViewPreference(key,!!enabled);
+            if(this.scene){this.scene.viewOptions??={};this.scene.viewOptions[key]=!!enabled;
+                if(this.engine)this.scene.render(this.engine,0,this.selected,this.power,this.charging,0,true);}
+        }
+        setDebugTerrainOutline(enabled) { this.setDebugDisplay('debugTerrainOutline',enabled); }
         setMinimapVisible(visible) {
             visible=!!visible;
             this.profile.settings.minimapVisible=this.minimapVisible=visible;
@@ -577,7 +580,7 @@
                 : null;
             this.audio?.skills?.startCharge(u,this.selected); return true; }
         chargePower(now=performance.now()) {
-            const rate=this.engine.usesWorldCombat?.78:1;
+            const rate=(this.engine.usesWorldCombat?.78:1)*(this.engine.b.honroTopview?(this.profile.settings.chargeRateScale??1):1);
             return this.engine.chargePower(this.engine.active,S[this.selected],Math.max(0,now-this.chargeAt)*rate/1000);
         }
         playbackSpeed() { return clamp(Number(this.engine.b.side===1?this.profile.settings.speed:this.profile.settings.playerSpeed)||1,1,4); }
@@ -1130,6 +1133,9 @@
                 case 'settings-page':this.settings(id);break;
                 case 'settings-back':G.HonroMenuUI.back(this);break;
                 case 'settings-help':this.battleHelp(true);break;
+                case 'settings-control-reset':
+                    for(const key of Object.keys(G.HonroProfileStore.controlRanges))this.setViewPreference(key,1);
+                    this.settings('play');break;
                 case 'retry-menu':G.HonroMenuUI.retry(this);break;
                 case 'retry-confirm':G.HonroMenuUI.confirm(this,id);break;
                 case 'menu-cancel':G.HonroMenuUI.cancel(this);break;
@@ -1210,6 +1216,13 @@
                 if(k==='debugMode'){this.setDebugMode(v);return;}
                 if(k==='minimapVisible'){this.setMinimapVisible(v);return;}
                 if(k==='debugTerrainOutline'){this.setDebugTerrainOutline(v);return;}
+                if(['debugWorldHitboxes','debugWorldCollision','debugWorldImpact'].includes(k)){this.setDebugDisplay(k,v);return;}
+                if(Object.hasOwn(G.HonroProfileStore.controlRanges,k)){
+                    const value=G.HonroProfileStore.controlScale(k,v);
+                    const output=this.modal.querySelector(`[data-volume-for="${k}"]`);
+                    if(output)output.textContent=Math.round(value*100)+'%';
+                    this.setViewPreference(k,value);return;
+                }
                 if (k === 'speed' || k === 'playerSpeed')
                     v = +v;
                 this.profile.settings[k] = v;
@@ -1333,6 +1346,11 @@
                         this.acc = 0;
                     const frozen=this.dialogue||G.HonroStory.turnPaused(this,now)||this.modal.classList.contains('open');
                     this.scene.viewOptions??={};this.scene.viewOptions.debugTerrainOutline=!!this.debugMode&&this.profile.settings.debugTerrainOutline===true;
+                    if(this.scene.world3d){
+                        this.scene.viewOptions.debugWorldHitboxes=!!this.debugMode&&this.profile.settings.debugWorldHitboxes===true;
+                        this.scene.viewOptions.debugWorldCollision=!!this.debugMode&&this.profile.settings.debugWorldCollision===true;
+                        this.scene.viewOptions.debugWorldImpact=!!this.debugMode&&this.profile.settings.debugWorldImpact===true;
+                    }
                     this.renderBattleFrame(e,this.dialogue||this.modal.classList.contains('open')?0:dt,frozen?0:this.charging?dt:simulated,!!frozen||!!this.done);
                     G.HonroUnitInfo.tick(this);
                     this.uiAge += dt;

@@ -2,8 +2,10 @@
 // Campaign storage has one writer and one failure owner. Failed bytes stay private
 // until explicitly downloaded or replaced; temporary title defaults are never saved.
 const C=G.HONRO_CORE,ROSTER=['archer','mage','knight','occultist'],KEY=G.HonroTopview?.profileKey || 'honro-first-act-profile-1';
+const controlRanges={aimTurnScale:[.25,2.5],chargeRateScale:[.4,1.6]};
+const controlScale=(key,value)=>Number.isFinite(value)?Math.max(controlRanges[key][0],Math.min(controlRanges[key][1],value)):1;
     function fresh() { const p = C.defaults(); for (const c of ROSTER)
-        C.sanitizeLoadout(p, c); p.saved = null; p.cleared = {}; p.party = ['archer']; p.recruited = ['archer']; p.lastStage = 1; p.mapNode = 1; p.schema = 5; p.game = 'honro'; p.seen = {}; p.record = []; p.honroFlags = {}; p.settings = { ...p.settings, orientation: 'auto', music: true, musicVolume: .65, speed: 1.5, playerSpeed: 1.5, sound: true, volume: .55, minimapVisible: true, debugTerrainOutline: false, haptics: true }; return G.HonroEquipment.fresh(p); }
+        C.sanitizeLoadout(p, c); p.saved = null; p.cleared = {}; p.party = ['archer']; p.recruited = ['archer']; p.lastStage = 1; p.mapNode = 1; p.schema = 5; p.game = 'honro'; p.seen = {}; p.record = []; p.honroFlags = {}; p.settings = { ...p.settings, orientation: 'auto', music: true, musicVolume: .65, speed: 1.5, playerSpeed: 1.5, sound: true, volume: .55, minimapVisible: true, debugTerrainOutline: false, haptics: true, aimTurnScale:1, chargeRateScale:1 }; return G.HonroEquipment.fresh(p); }
     function migrateGrowth(p,revision){
         for(const roster of [p.heroes,p.saved?.heroes,p.honroBattle?.heroes])if(roster)for(const cls of ROSTER){const hero=roster[cls];if(!hero)continue;if(!Number.isInteger(hero.statTraining))hero.statTraining=Object.values(hero.statRanks||{}).reduce((sum,n)=>sum+(Number.isInteger(n)&&n>0?n:0),0);delete hero.statRanks;}
         if(revision>=13)return;
@@ -286,6 +288,7 @@ function migrate(text){
   // format and require no lazy/current art provider for local snapshots.
   if(!restoreLocalArt(x.honroBattle))throw Error('Invalid local art table');
   const p=fresh();Object.assign(p,x);p.schema=5;p.settings={...fresh().settings,...x.settings};
+  for(const key of Object.keys(controlRanges))p.settings[key]=controlScale(key,p.settings[key]);
   C.migrateSkills(p);migrateGrowth(p,x.revision||12);G.HonroAct23V4?.migratePresentation(p);G.HonroCampaignMapRevision.discard(p);
   G.HonroProgression.repairRecruits(p);G.HonroProgression.reconcileCampAllocations(p);if(x.equipment===undefined)delete p.equipment;G.HonroEquipment.migrate(p);return p;
  }catch{throw failure('migration');}
@@ -358,5 +361,5 @@ function create(){
   cancelRetry(){retryCandidate=null;}
  };
 }
-G.HonroProfileStore={create,fresh,migrate,compactBattleArt,lightBattle,restoreBattleArt,needsLegacy32Art,verifyLegacy32Assets,needsLegacy33Art,verifyLegacy33Assets,needsLegacy34Art,verifyLegacy34Assets};
+G.HonroProfileStore={create,fresh,migrate,controlRanges,controlScale,compactBattleArt,lightBattle,restoreBattleArt,needsLegacy32Art,verifyLegacy32Assets,needsLegacy33Art,verifyLegacy33Assets,needsLegacy34Art,verifyLegacy34Assets};
 })(globalThis);

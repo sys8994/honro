@@ -237,13 +237,20 @@ export function groundScene(Base, space, images, projection, field, grass, chara
       const active=actors.find(item=>item.u.id===b.active&&item.u.side===0);
       if(active&&!this.storyFrozen){
         const {at}=active;
+        const aiming=this.aimMode?.();
         drawables.push({depth:at.y-.2,draw(){
-          c.save();c.lineWidth=1.2;c.strokeStyle='#dfc584c4';
-          for(const angle of [-.93,Math.PI-.93]){
-            c.beginPath();c.ellipse(at.x,at.y,15,6,0,angle,angle+1.86);c.stroke();
+          c.save();c.lineWidth=1.2;c.strokeStyle=aiming?'#ead39a':'#dfc584c4';
+          for(const angle of aiming?[0,Math.PI/2,Math.PI,Math.PI*1.5]:[-.93,Math.PI-.93]){
+            c.beginPath();c.ellipse(at.x,at.y,aiming?24:15,aiming?10:6,0,angle,angle+(aiming?1.04:1.86));c.stroke();
           }
           c.restore();
         }});
+        if(this.moveMark?.until>performance.now()){
+          const m=projection.forward(this.moveMark.point.x,this.moveMark.point.y);
+          drawables.push({depth:m.y-.2,draw(){
+            c.save();c.lineWidth=1.2;c.strokeStyle='#c6d1a5';c.beginPath();c.ellipse(m.x,m.y,15,6,0,0,Math.PI*2);c.stroke();c.restore();
+          }});
+        }
       }
       drawables.sort((a,b)=>a.depth-b.depth);for(const item of drawables)item.draw();
       this.landscape.grade(globalThis.HonroTimeOfDay?.grade(this,b)?.g);

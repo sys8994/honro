@@ -72,7 +72,7 @@ export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,tur
   }
   const combatTarget=spatial&&target?sim.unit(target.id):null;
   const damage=combatTarget?Math.max(0,target.hp-combatTarget.hp):undefined;
-  return {...actual,points,paths,geometry,damage,affected,turnIndex,turnSamples:s.id==='A09'?points.filter(p=>p.age>0):undefined,closest,unit:contact?.unit?.id,terrain:contact?.terrain?.id,firstContact:firstContact&&{x:firstContact.x,y:firstContact.y,...(firstContact.xyz?{xyz:firstContact.xyz}:null)},time:elapsed,goal:spatial?actual:plan?.goal||actual,radius,lob:plan?.lob,seconds:plan?.arcSeconds||plan?.seconds||elapsed};
+  return {...actual,points,paths,geometry,damage,affected,...(spatial&&s.id==='A11'?{footprint:sim.lastDropImpact?.footprint??null}:null),turnIndex,turnSamples:s.id==='A09'?points.filter(p=>p.age>0):undefined,closest,unit:contact?.unit?.id,terrain:contact?.terrain?.id,firstContact:firstContact&&{x:firstContact.x,y:firstContact.y,...(firstContact.xyz?{xyz:firstContact.xyz}:null)},time:elapsed,goal:spatial?actual:plan?.goal||actual,radius,lob:plan?.lob,seconds:plan?.arcSeconds||plan?.seconds||elapsed};
 }
 function markerRadius(C,e,u,s,p){
   if(s.cls==='archer')return C.PRECISION_RADIUS;

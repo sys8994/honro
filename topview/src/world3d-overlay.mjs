@@ -85,11 +85,37 @@ export class WorldMarks {
         point(m.x+r*Math.cos(b),m.y+r*Math.sin(b));
       }
     };
+    const groundMark=(at,r,angle,color,form)=>{
+      if(!this.spatial)return;
+      let last;
+      this.color.setHex(color);
+      const steps=form==='heading'?4:32;
+      for(let j=0;j<=steps;j++){
+        const a=angle+j*Math.PI/16,x=at.x+r*Math.cos(a),y=at.y+r*Math.sin(a);
+        const floor=this.spatial.support(x,y,at.z+.20);
+        const next=floor?.landable&&Math.abs(floor.z-at.z)<.20?{x,y,z:floor.z+.045}:null;
+        if(last&&next&&(form!=='segments'||j%8>0&&j%8<=5)&&count+1<maxMarks){
+          for(const q of [last,next]){
+            xyz.setXYZ(count,q.x,q.z,q.y);
+            colors.setXYZ(count++,this.color.r,this.color.g,this.color.b);
+          }
+        }
+        last=next;
+      }
+    };
     const active=e.active,path=active?.tvPath??[];
     for(const m of scene.activeTargets??[])ring(m,43+Math.sin(time*2)*3,m.kind==='hostile'?0xd59b83:0xead097);
     if(active&&active.side===0&&!scene.storyFrozen){
       const at=center(active);
-      ring(at,28,0xd7b77a);
+      if(scene.aimMode?.()&&e.usesWorldCombat){
+        const base=e.actorWorld(active),heading=-(active.angle||0)*Math.PI/180;
+        groundMark(base,.43,heading-.49,0xe1ca96,'segments');
+        groundMark(base,.52,heading-Math.PI/8,0xf1dab0,'heading');
+      }else ring(at,28,0xd7b77a);
+      if(scene.moveMark&&scene.moveMark.until>performance.now()){
+        const m=scene.moveMark.point,foot=this.spatial?.toWorld(m.x,m.y);
+        if(foot)groundMark(foot,.24,0,0xc6d1a5,'complete');
+      }
       if(path.length){
         ring(path.at(-1),26,0xb1d3bf);
         this.color.setHex(0xa4d8ae);

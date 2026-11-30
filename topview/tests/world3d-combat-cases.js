@@ -194,6 +194,71 @@
     }
     return {samples};
   });
+  run('ground feet and peripheral hits retain the torso and airborne distinction',()=>{
+    const from=xy(6.5,20),power=.24;
+    let footing;
+    for(let distance=2;distance<=9;distance+=.22){
+      const {e,user,target,skill,angle}=fixture('A01',from,xy(from.x+distance,from.y));
+      Object.assign(target,{honroType:'ghost'});
+      const support=e.actorWorld(target),torso=e.actorShape(target);
+      const q=e.predict(user,skill,angle,power);
+      if(q.unit!==target.id||q.firstContact.xyz.z>=torso.low-torso.radius-.04)continue;
+      assert(e.fire(skill.id,angle,power),'Ground shot refused its cast');
+      const actual=play(e,e.b.projectiles[0]);
+      assert(actual.first?.unit===target.id&&near(q.firstContact.xyz,actual.first.xyz)<1e-7&&target.hp<5000,
+        JSON.stringify({q,actual}));
+      footing={support:support.z,oldBottom:torso.low-torso.radius,actual:actual.first.xyz,damage:5000-target.hp};
+      break;
+    }
+    assert(footing,'Could not find an actual A01 ground-foot hit below the M3 body');
+    const {e,user,target,skill}=fixture('A01',from,xy(9,20));
+    Object.assign(target,{honroType:'ghost'});
+    const foot=e.actorWorld(target),torso=e.actorShape(target),shot={skill:skill.id,owner:user.id};
+    const scan=(z,side,span=.8)=>{
+      const a={...foot,x:foot.x-span,y:foot.y+side,z},b={...a,x:foot.x+span};
+      return e.collision({xyz:a},{xyz:b},4,user.id,[],true,[],true,true,shot);
+    };
+    const middle=scan(foot.z+1.08,0),edge=scan(foot.z+1.08,.41),outside=scan(foot.z+1.08,.50);
+    assert(middle?.unit===target&&edge?.unit===target&&!outside?.unit&&torso.radius===.23,'Wrong body or allowed edge');
+    target.honroType='crow';
+    const low=scan(foot.z+.2,0),airborne=scan(e.aimWorld(target).z,0);
+    assert(!low?.unit&&airborne?.unit===target,'The crow gained a grounded attack envelope');
+    return {footing,oldHorizontalRadius:.23+.12,groundHit:{middle:middle.xyz,edge:edge.xyz},flyingHit:airborne.xyz};
+  });
+  run('A11 shares its footprint and rejects other surfaces',()=>{
+    const {e,user,target,skill,angle}=fixture('A11',low,high),power=.38875;
+    const landing=e.predict(user,skill,angle,power);
+    assert(landing.footprint?.radius>0,'Missing real A11 footprint');
+    const {at,radius}=landing.footprint;
+    // Put the model center outside the circle while allowing its flank to overlap.
+    position(target,{x:at.x+radius+.30,y:at.y});
+    target.honroType='ghost';
+    const q=e.predict(user,skill,angle,power);
+    assert(q.affected.includes(target.id)&&e.fire(skill.id,angle,power),JSON.stringify({q,at,radius}));
+    const p=e.b.projectiles[0],actual=play(e,p),receipt=e.lastDropImpact;
+    assert(receipt?.footprint.radius===radius&&near(receipt.footprint.at,at)<1e-7
+      &&near(q.firstContact.xyz,actual.first.xyz)<1e-7&&target.hp<5000,'A11 preview and release disagree');
+    const damageAtEdge=5000-target.hp,bridges=[];
+    position(target,low);
+    const wide={...p,xyz:landing.xyz,blast:10*world.scale};
+    assert(!e.dropArrowTargets(wide,user).includes(target),'A11 hit across major elevation');
+    for(let x=17;x<34;x+=.2)for(let y=7;y<40;y+=.32){
+      if(bridges.length>=2)break;
+      const deck=world.support(x,y),water=world.support(x,y,-.1);
+      if(deck?.kind!=='deck'||water?.kind!=='water'||bridges.some(q=>q.id===deck.id))continue;
+      position(target,{x,y});
+      const underside={...wide,xyz:{x,y,z:water.z+.03}};
+      const footprint=e.dropFootprint(underside);
+      assert(footprint&&!e.dropSurfacePoint(footprint,x,y)&&!e.dropArrowTargets(underside,user).includes(target),
+        'The deck did not stop the footprint below it');
+      const root=e.actorWorld(target),a={x,y,z:water.z+.07},b={...a,z:root.z+.95};
+      const cross=e.collision({xyz:a},{xyz:b},4,user.id,[],true,[],true,true,{skill:'A01',owner:user.id});
+      assert(cross?.worldSurface?.kind==='deck'&&!cross.unit,'Ground hull intercepted shot through the deck');
+      bridges.push({id:deck.id,deck:deck.z,water:water.z,first:cross.xyz});
+    }
+    assert(bridges.length===2,'Missing two bridge fixtures from the real terrain');
+    return {landing:at,radius,edgeOffset:.30,damageAtEdge,bridges};
+  });
   run('A04 and AP01 keep one representative guide and restore the next volley',()=>{
     const shot=(id,rank)=>{
       const {e,user,target,skill}=fixture(id,xy(6.5,20),xy(11.1,20));

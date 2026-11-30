@@ -240,12 +240,21 @@ export class WorldProjectiles {
     }
   }
 
-  guide(pred, color) {
+  dropOutline(e,mark){
+    const {at,radius}=mark,points=[];
+    for(let i=0;i<=40;i++){
+      const a=i*Math.PI/20;
+      points.push(e.dropSurfacePoint(mark,at.x+radius*Math.cos(a),at.y+radius*Math.sin(a)));
+    }
+    return points;
+  }
+  guide(e,pred, color) {
     if (!pred) return;
     const points=pred.points ?? [];
     if(this.groundPrediction!==pred){
       this.groundPrediction=pred;
       this.groundSegments=projectGroundPath(points,this.spatial.support);
+      this.dropGuide=pred.footprint?this.dropOutline(e,pred.footprint):null;
     }
     this.color.set('#bdbca3').multiplyScalar(.72);
     for(const [a,b] of this.groundSegments)this.segment(a,b);
@@ -259,7 +268,9 @@ export class WorldProjectiles {
     if (valid(at) && Number.isFinite(pred.radius) && pred.radius>0) {
       const floor=this.groundedAt(at);
       if(pred.geometry)this.shape(pred.geometry,at,1,true);
-      else this.ring(floor??at,pred.radius/this.scale,!!floor,true,44);
+      else if(this.dropGuide)this.path(this.dropGuide,true);
+      else if(!Object.hasOwn(pred,'footprint'))
+        this.ring(floor??at,pred.radius/this.scale,!!floor,true,44);
       this.color.set(color);
       for (const [dx,dy] of [[.09,0],[0,.09]]) this.segment(
         {x:at.x-dx,y:at.y-dy,z:at.z+.03}, {x:at.x+dx,y:at.y+dy,z:at.z+.03});
@@ -422,7 +433,13 @@ export class WorldProjectiles {
     for (const effect of this.effects) { effect.age+=dt; if(effect.age<effect.life)this.drawEffect(effect); }
     this.effects=this.effects.filter(effect=>effect.age<effect.life);
     this.areas(e,time);
-    this.guide(pred,color);
+    const impact=e.lastDropImpact;
+    if(impact&&performance.now()-impact.at<440){
+      if(this.dropReceipt!==impact){this.dropReceipt=impact;this.dropImpact=this.dropOutline(e,impact.footprint);}
+      this.color.set('#dfc998').multiplyScalar(.78);
+      this.path(this.dropImpact,true);
+    }
+    this.guide(e,pred,color);
     this.lines.visible=this.count>0;
     geometry.setDrawRange(0,this.count);
     if (this.count>0) for(const attribute of [this.vertices,this.colors]){

@@ -91,19 +91,23 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${actOne
   const maps=['bounds','environment','geometry','terrain-domain','stage7-reentry','platform-passages','open-structures','projectile-targets','visual-style','vector-art','space-layout','schema','units','compiler'].map(n=>'shared/map/'+n+'.js');
   const model=await group('campaign-rules',[...models,...['camera','attack-camera','reinforcement-camera'].map(runtime),...maps]);
   const view=await group('presentation',['renderer','time-of-day','combat-feedback','tooltips'].map(runtime));
-  // This published group embeds the canonical opening/ending still-image manifest.
-  const storyFile=original('ordered-game-23'),storyBody=await read(storyFile);
-  const artLoader=storyBody.match(/from"\.\/(load-data\.[a-f0-9]+\.js)"/)?.[1];
-  if(!artLoader)throw Error('Missing shared packet loader');
-  const parts=storyBody.split('await yieldIfNeeded();');
-  const interactionIndex=parts.findIndex(part=>part.includes('G.HonroInteractions={'));
-  if(interactionIndex<0)throw Error('Missing interaction owner');
-  parts[interactionIndex]=(await read(runtime('interactions')))+';';
-  const story=await emit('act1-story',parts.join('await yieldIfNeeded();').replace('./'+artLoader,'../../web/runtime/'+artLoader));
+  // Retain the published registration order and asset manifests when replacing
+  // components that the current topview build uses directly from shared source.
+  async function adaptPublished(name,groupName,owner,source){
+    const body=await read(original(groupName));
+    const loader=body.match(/from"\.\/(load-data\.[a-f0-9]+\.js)"/)?.[1];
+    const parts=body.split('await yieldIfNeeded();');
+    const index=parts.findIndex(part=>part.includes('G.'+owner+'={'));
+    if(!loader||index<1)throw Error('Missing published component '+owner);
+    parts[index]=(await read(runtime(source)))+';';
+    return emit(name,parts.join('await yieldIfNeeded();').replace('./'+loader,'../../web/runtime/'+loader));
+  }
+  const story=await adaptPublished('act1-story','ordered-game-23','HonroInteractions','interactions');
+  const menu=await adaptPublished('act1-menu','ordered-game-24','HonroMenuUI','menu-ui');
   const main=await emit('native-main',await read(runtime('main')));
   const modules=[data,title,original('ordered-common-1'),original('shared-runtime-title-markup'),core,
     original('ordered-common-3'),model,chapter,original('ordered-common-13'),original('party-alias'),original('ordered-common-14'),view,original('ordered-game-22'),original('shared-runtime-stage-rules'),
-    story,original('shared-runtime-skill-preview'),original('ordered-game-24'),'topview/src/install.mjs',main];
+    story,original('shared-runtime-skill-preview'),menu,'topview/src/install.mjs',main];
   const metadata={modules,project,styles:manifest.styles,nativeEntry:manifest.gameEntry};
   await writeGenerated(path.join(out,'native.json'),JSON.stringify(metadata,null,2)+'\n');
   const publicHtml = await titleShell(manifest,'./');

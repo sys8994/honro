@@ -271,7 +271,7 @@ G.HonroUnitInfo.tick=function(app){
   panel.style.left=Math.max(12,Math.min(innerWidth-r.width-12,x+offset+r.width>innerWidth-12?x-offset-r.width:x+offset))+'px';
   panel.style.top=Math.max(roof,Math.min(floor-r.height,y))+'px';
 };
-product.helpControls=`<section><h3>이동과 조준</h3><p>터치에서는 왼쪽 원형 패드로 걷습니다. 이동 잠금을 켜고 패드를 밀면 제자리에서 조준합니다. 전장의 적을 누르면 정보가 열리고, 행동할 수 있는 동행을 누르면 교대합니다.</p><p>컴퓨터에서는 방향키나 WASD로 걷고, 지면을 우클릭하면 그곳까지 이동합니다. Shift를 누른 채 방향키로 조금씩 조준하거나 지점을 클릭해 바로 겨누세요.</p></section>
+product.helpControls=`<section><h3>이동과 조준</h3><p>터치에서는 왼쪽 원형 패드로 걷습니다. 조준 모드를 켜고 패드를 밀면 가리킨 방향으로 서서히 조준합니다. 전장의 적을 누르면 정보가 열리고, 행동할 수 있는 동행을 누르면 교대합니다.</p><p>컴퓨터에서는 방향키나 WASD로 걷고, 지면을 우클릭하면 이동하며, 버튼을 누른 채 커서를 옮기면 목적지가 바뀝니다. Z로 조준 모드를 전환하거나 Shift를 누른 동안 방향키로 정밀 조준하세요. 조준 중 지점을 좌클릭하면 바로 겨눕니다. 설정의 플레이 메뉴에서 조준·충전 속도를 조절할 수 있습니다.</p></section>
 <section><h3>사격과 엄호</h3><p>발사 버튼이나 Space를 누른 채 힘을 모았다가 놓으세요. 다리와 물길 건너편도 겨눌 수 있습니다. 바위나 동행이 먼저 맞는지 예상 궤적을 확인하세요. F는 수비, 1–4는 기예 선택, E는 가까운 목표와 상호작용입니다.</p></section>
 <section><h3>화면 둘러보기</h3><p>전장이나 미니맵을 끌어 둘러보고, 휠 또는 두 손가락으로 확대합니다. 동행 초상을 누르면 그 동행으로 시야를 되돌립니다.</p></section>`;
 product.configure=function(App) {
@@ -317,8 +317,8 @@ product.configure=function(App) {
     }
     return rest.apply(this,args);
   };
-  P.cancelInput=function(){product.resetFieldInput?.();return cancel.call(this);};
-  P.beginCharge=function(){const ok=charge.call(this);if(ok&&this.engine?.active)delete this.engine.active.tvPath;return ok;};
+  P.cancelInput=function(){const result=cancel.call(this);product.resetFieldInput?.();return result;};
+  P.beginCharge=function(){const ok=charge.call(this);if(ok)product.cancelFieldMove?.();return ok;};
   P.mount=function(b,opts){
     selectField(b.honroStage);prepare(b);
     const bounds={left:0,top:0,right:space.width,bottom:space.height};
@@ -340,7 +340,7 @@ function bindField(app){
   const hud=document.querySelector('.battle');hud.classList.add('tv-field');
   const mini=document.getElementById('minimap');
   const miniDock=mini.parentElement,pointers=new Map();
-  let miniPointer=null,initialPinch=null,dragged=false,start=null;
+  let miniPointer=null,initialPinch=null,dragged=false,start=null,moveHold=null,moveActor=null;
   scene.uiBlocked=()=>app.screen!=='battle'||app.done||app.dialogue||app.modal.classList.contains('open');
   function seekMini(ev){
     const r=mini.getBoundingClientRect(),limit=n=>Math.max(0,Math.min(1,n));
@@ -359,18 +359,24 @@ function bindField(app){
   }
   const battle=app.engine.b,lock=document.createElement('button');
   lock.type='button';lock.id='move-lock';lock.className='fire-button movement-button';
-  lock.dataset.lock='';lock.dataset.shortcut='Shift';lock.setAttribute('aria-label','이동 잠금');
-  lock.setAttribute('aria-keyshortcuts','Shift');lock.dataset.tooltip='제자리 조준 · Shift를 누른 동안에도 발을 고정합니다.';
-  lock.innerHTML='<span class="fire-inner">'+G.HonroFA.icon('crosshairs','',18)+'<span>이동 잠금</span></span>';
+  lock.dataset.lock='';lock.dataset.shortcut='Z';lock.setAttribute('aria-label','조준 모드');
+  lock.setAttribute('aria-keyshortcuts','Z Shift');lock.dataset.tooltip='Z 조준 전환 · Shift를 누른 동안 제자리 조준';
+  lock.innerHTML='<span class="fire-inner">'+G.HonroFA.icon('crosshairs','',18)+'<span>조준 모드</span></span>';
   document.getElementById('jump').replaceWith(lock);document.getElementById('drop')?.remove();
   const dial=stick.querySelector('.wind-gauge');dial.className='tv-wind';dial.setAttribute('role','img');
   for(const a of ['aria-valuenow','aria-valuemax','aria-valuemin'])dial.removeAttribute(a);
   dial.innerHTML='<i class="wind-compass" aria-hidden="true"><b></b></i><small></small>';
   product.windDial(app,app.engine.active);
-  function showLock(){lock.setAttribute('aria-pressed',String(!!(battle.tvMoveLocked||control.shift)));}
+  const stickLabel=stick.querySelector('.stick-mode');
+  scene.aimMode=()=>!!(battle.tvMoveLocked||control.shift||app.charging)&&app.canInput();
+  function showLock(){
+    const aiming=!!(battle.tvMoveLocked||control.shift);
+    lock.setAttribute('aria-pressed',String(aiming));hud.dataset.aim=String(aiming);
+    if(stickLabel)stickLabel.textContent=aiming?'조준':'이동';
+  }
   function toggle(){if(!app.canInput())return;battle.tvMoveLocked=!battle.tvMoveLocked;
-    if(app.engine.active)delete app.engine.active.tvPath;showLock();app.dirty=true;}
-  showLock();product.showLock=showLock;lock.onclick=toggle;
+    product.cancelFieldMove();showLock();app.dirty=true;}
+  showLock();product.showLock=showLock;product.toggleAim=toggle;lock.onclick=toggle;
   const xy=ev=>{const r=canvas.getBoundingClientRect();return{x:ev.clientX-r.left,y:ev.clientY-r.top};};
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   function tap(point,shift,select,touch){
@@ -397,17 +403,50 @@ function bindField(app){
       }
       G.HonroUnitInfo.close(app);return;
     }
-    if(!app.canInput())return;
-    const path=space.route(center(u),z,u.r);if(path.length){G.HonroAttackCamera.resume(scene);u.tvPath=path;app.dirty=true;}else app.notify('발을 디딜 길이 없습니다.');
   }
+  function stopMoveHold(){
+    const id=moveHold?.id;moveHold=null;
+    if(id!=null&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
+  }
+  product.cancelFieldMove=()=>{
+    stopMoveHold();
+    if(moveActor)delete moveActor.tvPath;
+    if(app.engine?.active)delete app.engine.active.tvPath;
+    moveActor=null;scene.moveMark=null;
+  };
+  function updateMove(force=false){
+    const hold=moveHold,u=app.engine?.active,now=performance.now();
+    if(!hold)return;
+    if(hold.actor!==u||!app.canInput()||scene.aimMode()){product.cancelFieldMove();return;}
+    if(!hold.pending||!force&&now-hold.lastAt<95)return;
+    const {x,y}=hold.pending;hold.pending=null;
+    const {w,h}=scene.size();
+    if(x<0||y<0||x>=w||y>=h)return;
+    const goal=scene.moveTarget?scene.moveTarget(x,y):scene.world(x,y);
+    const threshold=(app.engine.combat3d?.scale??100)*.3;
+    if(!goal||hold.lastGoal&&dist(goal,hold.lastGoal)<threshold)return;
+    hold.lastAt=now;hold.lastGoal=goal;
+    if(u.moveLeft<=0)return;
+    const path=space.route(center(u),goal,u.r);
+    if(!path.length)return;
+    G.HonroAttackCamera.resume(scene);u.tvPath=path;moveActor=u;
+    scene.moveMark={point:path.at(-1),until:now+550};app.dirty=true;
+  }
+  product.updateFieldMove=updateMove;
   // Replace gestures on the field alone. Native HUD charge/release, defend and
   // modal controls keep their original handlers.
   function handle(type,fn){canvas.addEventListener(type,ev=>{ev.preventDefault();ev.stopImmediatePropagation();fn(ev);},{capture:true,passive:false});}
   canvas.addEventListener('contextmenu',ev=>ev.preventDefault());
   handle('pointerdown',ev=>{
     const mouse=ev.pointerType==='mouse';
-    if(scene.uiBlocked()||ev.button!==0&&!(mouse&&ev.button===2))return;
+    if(scene.uiBlocked())return;
     scene.mousePoint=null;const p=xy(ev);
+    if(mouse&&ev.button===2){
+      if(ev.buttons!==2||pointers.size||!app.canInput()||scene.aimMode()||control.x||control.y)return;
+      moveHold={id:ev.pointerId,actor:app.engine.active,pending:p,lastAt:-Infinity};
+      canvas.setPointerCapture(ev.pointerId);updateMove(true);return;
+    }
+    if(ev.button!==0||moveHold)return;
     canvas.setPointerCapture(ev.pointerId);pointers.set(ev.pointerId,{...p,button:ev.button});
     if(pointers.size===1){start=p;dragged=false;}
     else if(pointers.size===2){
@@ -416,6 +455,11 @@ function bindField(app){
   });
   handle('pointermove',ev=>{
     const p=xy(ev),prev=pointers.get(ev.pointerId);
+    if(moveHold?.id===ev.pointerId){
+      if(!(ev.buttons&2)){stopMoveHold();return;}
+      if(ev.buttons!==2){product.cancelFieldMove();return;}
+      moveHold.pending=p;updateMove();return;
+    }
     if(!prev){if(ev.pointerType==='mouse'&&!ev.buttons&&!scene.uiBlocked())scene.mousePoint=p;return;}
     pointers.set(ev.pointerId,{...p,button:prev.button});
     if(scene.uiBlocked()){dragged=true;return;}
@@ -430,6 +474,11 @@ function bindField(app){
     if(dragged&&prev.button===0){const lens=scene.currentLens(),a=lens.ground(origin.x,origin.y),b=lens.ground(p.x,p.y);scene.pan(a.x-b.x,a.y-b.y,true);}
   });
   function release(ev){
+    if(moveHold?.id===ev.pointerId){
+      if(ev.type==='pointerup'&&ev.button===2){moveHold.pending=xy(ev);updateMove(true);stopMoveHold();}
+      else product.cancelFieldMove();
+      return;
+    }
     const down=pointers.get(ev.pointerId);if(!down)return;
     pointers.delete(ev.pointerId);
     if(ev.type==='pointerup'&&ev.button===down.button&&!dragged&&!initialPinch)
@@ -444,11 +493,14 @@ function bindField(app){
   let sid=null;
   product.resetFieldInput=()=>{
     held.clear();shiftKeys.clear();control.shift=false;control.x=control.y=0;
-    showLock();sid=null;scene.mousePoint=null;
+    const pointer=sid;sid=null;
+    if(pointer!=null&&stick.hasPointerCapture(pointer))stick.releasePointerCapture(pointer);
+    showLock();scene.mousePoint=null;
+    stick.querySelector('#stick-knob')?.style.removeProperty('transform');
     // A hero switch cancels the pending movement order. The existing camera
     // pointer must still receive pointerup or its follow lock will never clear.
     if(pointers.size)dragged=true;
-    if(app.engine?.active)delete app.engine.active.tvPath;
+    product.cancelFieldMove();if(app.engine)app.engine.keyboardWalker=null;
   };
   product.releaseCameraInput=()=>{
     pointers.clear();miniPointer=null;initialPinch=null;start=null;dragged=false;
@@ -457,30 +509,39 @@ function bindField(app){
   document.getElementById('fire')?.addEventListener('pointercancel',ev=>{if(ev.pointerId===app.firePointer)app.cancelInput();},{capture:true});
   if(stick){
     stick.setAttribute('aria-label','자유 방향 이동 및 제자리 조준');
-    const knob=stick.querySelector('#stick-knob'),label=stick.querySelector('.stick-mode');if(label)label.textContent='이동';
+    const knob=stick.querySelector('#stick-knob');
     const push=ev=>{control.source='stick';const r=stick.getBoundingClientRect(),x=ev.clientX-r.left-r.width/2,y=ev.clientY-r.top-r.height/2,m=Math.hypot(x,y),mag=Math.min(1,Math.max(0,(m-5)/Math.max(1,r.width*.41-5)));
       control.x=m?x/m*mag:0;control.y=m?y/m*mag:0;if(knob)knob.style.transform="translate("+control.x*16+"px,"+control.y*16+"px)";};
     for(const type of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture'])stick.addEventListener(type,ev=>{
       ev.stopImmediatePropagation();ev.preventDefault();
-      if(type==='pointerdown'){if(!app.canInput())return;sid=ev.pointerId;stick.setPointerCapture(sid);push(ev);}
+      if(type==='pointerdown'){if(!app.canInput()||sid!==null)return;product.cancelFieldMove();sid=ev.pointerId;stick.setPointerCapture(sid);push(ev);}
       else if(sid===ev.pointerId){if(type==='pointermove')push(ev);else{sid=null;control.x=control.y=0;if(knob)knob.style.transform="translate(0,0)";}}
     },{capture:true,passive:false});
   }
 }
 const held=new Set(),shiftKeys=new Set(),dirs={KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
 for(const type of ['keydown','keyup'])window.addEventListener(type,ev=>{
-  if(ev.target?.matches?.('input,textarea,select,[contenteditable="true"]'))return;
+  const editing=ev.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])');
+  if(ev.code==='KeyZ'&&type==='keydown'){
+    if(!editing&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey&&G.HonroApp?.screen==='battle'&&G.HonroApp.canInput()){
+      ev.preventDefault();ev.stopImmediatePropagation();if(!ev.repeat)product.toggleAim?.();
+    }
+    return;
+  }
+  if(editing&&type==='keydown')return;
   if(ev.code==='ShiftLeft'||ev.code==='ShiftRight'){
     if(type==='keydown'&&(G.HonroApp?.screen!=='battle'||!G.HonroApp?.canInput()))return;
     if(type==='keyup')shiftKeys.delete(ev.code);else shiftKeys.add(ev.code);
     product.controls.shift=!!shiftKeys.size||ev.shiftKey;product.showLock?.();
-    if(product.controls.shift&&G.HonroApp?.engine?.active)delete G.HonroApp.engine.active.tvPath;
+    if(product.controls.shift&&type==='keydown')product.cancelFieldMove?.();
     return;
   }
   if(!dirs[ev.code])return;
   if(!(type==='keyup'&&held.has(ev.code))&&(G.HonroApp?.screen!=='battle'||G.HonroApp?.dialogue||G.HonroApp?.modal?.classList.contains('open')))return;
   if(type==='keydown'&&!G.HonroApp.canInput())return;
   ev.preventDefault();ev.stopImmediatePropagation();if(type==='keydown')held.add(ev.code);else held.delete(ev.code);
+  if(type==='keydown')product.cancelFieldMove?.();
+  if(!held.size&&G.HonroApp?.engine)G.HonroApp.engine.keyboardWalker=null;
   const c=product.controls;
   // A new turn or a modal clears transient input. A still-held physical Shift
   // is reported on the next arrow event even without a second Shift keydown.

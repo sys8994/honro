@@ -358,8 +358,7 @@ export function redesignImpact(e:Engine,p:Projectile,h:Collision){
  }
  if(s.cls!=='archer')return false;
  if(p.xyz&&p.mode==='dropArrow'&&h.terrain&&!(gearHas(p,'se_drop')&&gearBody(p)&&!p.equipment!.bounced)){
-  const targets=e.b.units.filter(t=>e.guidanceTarget(u,t)&&e.spatialEffectAllows(t,p,p.blast)
-   &&Math.hypot(t.x-p.x,t.y-t.h*.5-p.y)<p.blast+t.r);
+  const targets=e.dropArrowTargets(p,u);
   const t=targets.sort((a,b)=>e.damageDistance(a,p)-e.damageDistance(b,p))[0];
   if(t)e.hurt(t,p.damage,p.owner,true,p,h);
   e.fx('spark',p.x,p.y,p.color,24);e.remove(p);return true;

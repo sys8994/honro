@@ -1254,6 +1254,10 @@ export class Engine {
                         this.hurt(u, 70, this.b.active,false,undefined,undefined,'environment');
         }
     }
+    dropArrowTargets(p:Projectile,owner:Unit|undefined){
+        return this.b.units.filter(t=>this.guidanceTarget(owner,t)&&this.spatialEffectAllows(t,p,p.blast)
+            &&Math.hypot(t.x-p.x,t.y-t.h*.5-p.y)<p.blast+t.r);
+    }
     /** Lazy for ordinary blasts; materialized once for target-bound lightning. */
     *blastUnitTargets(x:number,y:number,r:number,owner:string,body=false,p?:Projectile,provenance?:Partial<Projectile>){
         const radius=Math.max(r,1);

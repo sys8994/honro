@@ -33,6 +33,7 @@ const projectileAllowance={
 const stationary=new Set(['waveRing','skyWait','microWait','ironEmitter','microEmitter']);
 const returnModes=new Set(['return','wraithReturn']);
 const guidanceModes=new Set(['homing','seekChild','summonBolt','hunterBolt','arcBolt','nightBolt']);
+const dropHeightBand=.56;
 
 export function createWorldCombat(map,packet){
   const xy=worldCoordinates(map,packet),collision=buildWorldCollision(packet);
@@ -79,6 +80,30 @@ function sweepActor(a,b,body,radius){
     if(hit&&(!contact||hit.t<contact.t))contact=hit;
   }
   return contact;
+}
+
+function sweepGroundEnvelope(a,b,{x,y,low,high,radius},padding){
+  const r=radius+padding,dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
+  const ax=a.x-x,ay=a.y-y,speed=dx*dx+dy*dy;
+  const c=ax*ax+ay*ay-r*r;
+  let enter=0,leave=1,zEnter=-Infinity;
+  if(speed){
+    const dot=ax*dx+ay*dy,disc=dot*dot-speed*c;
+    if(disc<0)return null;
+    const root=Math.sqrt(disc);
+    enter=Math.max(enter,(-dot-root)/speed);
+    leave=Math.min(leave,(-dot+root)/speed);
+  }else if(c>0)return null;
+  if(dz){
+    const lo=(low-a.z)/dz,hi=(high+padding-a.z)/dz;
+    zEnter=Math.min(lo,hi);
+    enter=Math.max(enter,zEnter);
+    leave=Math.min(leave,Math.max(lo,hi));
+  }else if(a.z<low||a.z>high+padding)return null;
+  if(enter>leave)return null;
+  const q=point(a,b,enter),length=flat(q.x-x,q.y-y)||1;
+  const normal=enter===zEnter?{x:0,y:0,z:-Math.sign(dz)}:{x:(q.x-x)/length,y:(q.y-y)/length,z:0};
+  return {...q,t:enter,normal};
 }
 
 export function integrateWorld(a,v,acceleration,drag,dt){
@@ -129,7 +154,7 @@ export function withWorldCombat(Base,C,space,world){
       const radius=width*modelFactor;
       const low=q.z+Math.min((base+width)*modelFactor,(base+top)*modelFactor*.5);
       const high=q.z+Math.max((top-width)*modelFactor,(base+top)*modelFactor*.5);
-      const body={x:q.x,y:q.y,low,high,radius};
+      const body={x:q.x,y:q.y,low,high,radius,footZ:q.z};
       if(!half)return body;
       const heading=u.tvHeading??{x:u.facing===1?1:-1,y:0};
       const length=flat(heading.x,heading.y)||1,dx=heading.x/length*modelFactor,dy=heading.y/length*modelFactor;
@@ -344,7 +369,10 @@ export function withWorldCombat(Base,C,space,world){
       return super.commitFlight(p,q);
     }
     flightContact(p,h){
-      if(h.xyz)this.onWorldContact?.(p,h);
+      if(h.xyz){
+        if(this.inspectWorldImpact)this.lastWorldImpact={xyz:h.xyz,at:performance.now()};
+        this.onWorldContact?.(p,h);
+      }
       return super.flightContact(p,h);
     }
     flightDistance(a,b){return a.xyz&&b.xyz?flat(a.xyz.x-b.xyz.x,a.xyz.y-b.xyz.y,a.xyz.z-b.xyz.z)*scale:super.flightDistance(a,b);}
@@ -377,17 +405,34 @@ export function withWorldCombat(Base,C,space,world){
       const t=Math.max(0,(dx*a.vx+dy*a.vy+dz*a.vz)/speed2);
       return flat(dx-a.vx*t,dy-a.vy*t,dz-a.vz*t)<=this.actorShape(target).radius*.52;
     }
+    attackShape(u,body=this.actorShape(u)){
+      if(u.side!==1||u.summoned||u.honroObjectiveTarget)return body;
+      const [width,height]=projectileAllowance[actorKind(u)]??[.12,.22];
+      const grounded=!air(u)&&!u.airborne&&!u.summonFloating;
+      const floor=grounded&&support(body.x,body.y,body.footZ+.06);
+      const plane=floor?.landable?floor.z:body.footZ;
+      const parts=(body.parts??[body]).map(part=>{
+        const low=part.low+width,high=Math.max(low,part.high+height-width),radius=part.radius+width;
+        if(grounded)return {...part,low:plane,high:high+radius,radius:radius*1.20,grounded:true};
+        return {...part,low,high,radius};
+      });
+      return {...body,parts};
+    }
     projectileContact(from,to,u,radius,body,policy){
+      const parts=body.parts??[body];
+      if(!parts.some(part=>{
+        const r=(part.radius+.20)*1.20+radius;
+        return part.x>=Math.min(from.x,to.x)-r&&part.x<=Math.max(from.x,to.x)+r
+          &&part.y>=Math.min(from.y,to.y)-r&&part.y<=Math.max(from.y,to.y)+r;
+      }))return null;
       const normalHit=sweepActor(from,to,body,radius);
       if(!policy||u.side!==1||u.summoned||u.honroObjectiveTarget)return normalHit;
-      const [width,height]=projectileAllowance[actorKind(u)]??[.12,.22];
       let extended;
-      for(const part of body.parts??[body]){
-        const candidate=sweepCapsule(from,to,{...part,
-          low:part.low+width,high:Math.max(part.low+width,part.high+height-width),radius:part.radius+width},radius);
+      for(const part of this.attackShape(u,body).parts){
+        const candidate=part.grounded?sweepGroundEnvelope(from,to,part,radius):sweepCapsule(from,to,part,radius);
         if(!candidate||candidate.t>=(extended?.t??normalHit?.t??Infinity))continue;
         // A generous silhouette may not protrude through bridge decks or cliffs.
-        const inside={x:part.x,y:part.y,z:clamp(candidate.z,part.low,part.high)};
+        const inside={x:part.x,y:part.y,z:clamp(candidate.z,part.low+(part.grounded?.025:0),part.high)};
         if(!collision.sweep(candidate,inside,0))extended=candidate;
       }
       return extended??normalHit;
@@ -484,6 +529,39 @@ export function withWorldCombat(Base,C,space,world){
       if(!s?.landable||q.z-s.z>.5)return null;
       const at=legacy({...q,z:s.z});
       return space.legal(at,r)?at:null;
+    }
+    dropFootprint(p){
+      const at=p.xyz;
+      if(!at)return null;
+      const floor=support(at.x,at.y,at.z+.06);
+      if(!floor||Math.abs(floor.z-at.z)>.18)return null;
+      // A11 is a single-target ground strike. Its skill data may leave blast at
+      // zero, so use the existing guide's radius as the minimum target area.
+      return {at:{x:at.x,y:at.y,z:floor.z},radius:Math.max(p.blast,C.PRECISION_RADIUS)/scale};
+    }
+    dropSurfacePoint(footprint,x,y){
+      const {at}=footprint, floor=support(x,y,at.z+dropHeightBand);
+      if(!floor||Math.abs(floor.z-at.z)>dropHeightBand)return null;
+      const q={x,y,z:floor.z+.045};
+      return collision.sweep({...at,z:at.z+.045},q,0)?null:q;
+    }
+    dropArrowTargets(p,owner){
+      const mark=this.dropFootprint(p);
+      if(!mark)return [];
+      this.lastDropImpact={footprint:mark,at:performance.now()};
+      if(this.inspectWorldImpact&&this.lastWorldImpact)this.lastWorldImpact.footprint=mark;
+      return this.b.units.filter(u=>{
+        if(dead(u)||!this.guidanceTarget(owner,u)||!this.attackAllows(u,p.owner,p))return false;
+        const body=this.attackShape(u),parts=body.parts??[body];
+        if(!air(u)&&!u.airborne&&!u.summonFloating){
+          const foot=this.actorWorld(u);
+          if(Math.abs(foot.z-mark.at.z)>dropHeightBand||!this.dropSurfacePoint(mark,foot.x,foot.y))return false;
+        }else{
+          if(!this.spatialEffectAllows(u,p,p.blast))return false;
+          if(collision.sweep({...mark.at,z:mark.at.z+.045},this.aimWorld(u),0))return false;
+        }
+        return parts.some(part=>flat(part.x-mark.at.x,part.y-mark.at.y)<=mark.radius+part.radius);
+      });
     }
     *blastUnitTargets(x,y,r,owner,body=false,p,provenance){
       for(const row of super.blastUnitTargets(x,y,r,owner,body,p,provenance)){

@@ -6,6 +6,7 @@ import {fieldZoom} from './perspective.mjs';
 import {activeTargets} from './field-signals.mjs';
 import {actorBody} from './body.mjs';
 import {drawWorldOverlay, WorldMarks, worldAimPreview} from './world3d-overlay.mjs';
+import {WorldBattleDiagnostics} from './world3d-debug.mjs';
 import {worldLight} from './world3d-light.mjs';
 import {WorldProjectiles} from './world3d-projectiles.mjs';
 
@@ -17,10 +18,6 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const world=new THREE.Scene();
   const landscape=new THREE.Group(),props=new THREE.Group();
   world.add(landscape,props);
-  if(new URLSearchParams(location.search).get('collision')==='1'){
-    const {showCollisionShapes}=await import('./world3d-debug.mjs');
-    showCollisionShapes(world,packet);
-  }
   const terrain=buildWorldTerrain(map,packet,landscape);
   const [propsReport,actorLibrary]=await Promise.all([buildWorldProps(map,props,terrain),loadWorldActors(base),terrain.ready]);
   const screen=document.createElement('canvas');
@@ -82,6 +79,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       world.add(this.actorGroup);
       this.actors3d=actorLibrary.create(this.actorGroup,terrain,projection);
       this.marks3d=new WorldMarks(world,terrain,spatial);
+      this.diagnostics=new WorldBattleDiagnostics(world,packet);
       this.projectiles3d=new WorldProjectiles(world,spatial,terrain.scale);
       this.worldStats={device};
       const host=canvas.parentElement;
@@ -96,6 +94,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.worldReleased=true;
       this.worldObserver?.disconnect();
       this.marks3d?.dispose();
+      this.diagnostics?.dispose();
       this.projectiles3d?.dispose();
       this.actors3d?.dispose();
       this.actorGroup?.removeFromParent();
@@ -170,6 +169,20 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const {w,h}=this.currentLens();
       return worldPoint(x,y,w,h,height);
     }
+    moveTarget(x,y){
+      const {w,h}=this.currentLens();
+      const ray=screenRay(x,y,w,h);
+      if(x<0||y<0||x>=w||y>=h)return null;
+      if(!spatial){
+        const hit=caster.intersectObjects(aimSurfaces,false)[0];
+        return hit&&!terrain.water.includes(hit.object)?terrain.legacy(hit.point):null;
+      }
+      const {origin,direction}=ray;
+      const start={x:origin.x,y:origin.z,z:origin.y};
+      const end={x:start.x+direction.x*camera.far,y:start.y+direction.z*camera.far,z:start.z+direction.y*camera.far};
+      const hit=spatial.collision.sweep(start,end);
+      return hit?.landable?spatial.toLegacy(hit.point,true):null;
+    }
     directionProjection(u,height=0){
       const x=u.x,y=u.y-u.h*.5,step=8;
       const root=this.lastEngine?.actorWorld?.(u);
@@ -242,6 +255,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const cursor=this.hoverUnitId?'pointer':'';
       if(this.canvas.style.cursor!==cursor)this.canvas.style.cursor=cursor;
       this.marks3d.update(this,e,actors,time);
+      this.diagnostics.update(e,prediction,this.viewOptions);
       const beforeProjectiles=performance.now();
       this.projectiles3d.update(e,prediction,C.CLASSES[e.active?.cls]?.color??'#ddd7bf',effectDt,time,skill);
       const projectileVisualMs=performance.now()-beforeProjectiles;
