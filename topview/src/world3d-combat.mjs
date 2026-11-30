@@ -10,6 +10,7 @@ const rad=Math.PI/180;
 const flat=Math.hypot;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const air=u=>globalThis.HonroWorld.archetypes[u.honroVariant||u.honroType]?.flying||u.summonKind==='lantern';
+const groundedBody=u=>!!u.groundedByPull||!air(u)&&!u.airborne&&!u.summonFloating;
 const center=u=>({x:u.x,y:u.y-u.h*.5});
 const dead=u=>u.dead||u.hp<=0||u.eaterCapturedBy||u.honroMonsterState?.mergedInto||u.honroMonsterState?.attachedTo;
 const point=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t});
@@ -475,7 +476,7 @@ export function withWorldCombat(Base,C,space,world){
       if(collision.sweep({...from,z:from.z+height},{...to,z:to.z+height},t.r/scale*.65))return null;
       const q=toLegacy(to,true);
       if(!space.legal(q,t.r))return null;
-      if(air(t)||t.summonFloating)t.groundedByPull=true;
+      if(t.side===1&&(air(t)||t.summonFloating))t.groundedByPull=true;
       return q;
     }
     spatialCrescentSweep(p,u,a,b){
@@ -608,7 +609,7 @@ export function withWorldCombat(Base,C,space,world){
           return Infinity;
         return flat(d.x,d.y)*scale;
       }
-      if(air(u)||u.airborne||u.summonFloating)return Infinity;
+      if(!groundedBody(u))return Infinity;
       const from=support(at.x,at.y,at.z+.08),to=support(foot.x,foot.y,foot.z+.08);
       if(!from?.landable||!to?.landable||from.level!==undefined&&to.level!==undefined&&from.level!==to.level||
         Math.abs(d.z)>.60||collision.sweep({...at,z:at.z+.13},{...foot,z:foot.z+.13},0))return Infinity;
@@ -973,11 +974,14 @@ export function withWorldCombat(Base,C,space,world){
         if(length>left)xyz={...xyz,...point(at,xyz,Math.max(0,left/length)),travelled:at.distanceLimit};
         else xyz.travelled=at.travelled+length;
       }
+      let apexFraction;
       if(p.worldApex!==undefined&&v.z>0&&xyz.vz<=0){
         const peakTime=drag>1e-7?Math.log1p(v.z*drag/-acceleration.z)/drag:v.z/-acceleration.z;
-        xyz.peak=this.nextWorldApex=integrateWorld(at,v,acceleration,drag,clamp(peakTime,0,dt)).z;
+        const elapsed=clamp(peakTime,0,dt);
+        apexFraction=elapsed/dt;
+        xyz.peak=this.nextWorldApex=integrateWorld(at,v,acceleration,drag,elapsed).z;
       }
-      return {...toLegacy(xyz),vx:xyz.vx*scale,vy:xyz.vy*scale,waterEntered:false,xyz,groundFollowFailed};
+      return {...toLegacy(xyz),vx:xyz.vx*scale,vy:xyz.vy*scale,waterEntered:false,xyz,groundFollowFailed,apexFraction};
     }
     damageSweep(u,a,b,r){
       if(!this.usesWorldCombat)return super.damageSweep(u,a,b,r);
@@ -1058,7 +1062,7 @@ export function withWorldCombat(Base,C,space,world){
     attackShape(u,body=this.actorShape(u)){
       if(u.side!==1||u.summoned||u.honroObjectiveTarget)return body;
       const [width,height]=projectileAllowance[actorKind(u)]??[.12,.22];
-      const grounded=u.groundedByPull||!air(u)&&!u.airborne&&!u.summonFloating;
+      const grounded=groundedBody(u);
       const floor=grounded&&support(body.x,body.y,body.footZ+.06);
       const plane=floor?.landable?floor.z:body.footZ;
       const parts=(body.parts??[body]).map(part=>{
@@ -1127,8 +1131,9 @@ export function withWorldCombat(Base,C,space,world){
       const lift=q=>({...q,z:q.z+radius});
       const make=(hit,offset)=>{
         if(!hit)return null;
-        const feet={...hit,z:hit.z-offset};
-        return {...this.worldHit(feet),worldSurface:hit};
+        const feet={...hit,z:hit.z-offset},contact=this.worldHit(feet);
+        if(b.apexFraction!==undefined&&hit.t>=b.apexFraction)contact.xyz.peak=b.xyz.peak;
+        return {...contact,worldSurface:hit};
       };
       // Feet can contact a deck with the upper body still inside its open span.
       const floor=make(collision.sweep(lift(from),lift(to),radius),radius);
@@ -1154,14 +1159,16 @@ export function withWorldCombat(Base,C,space,world){
       const at={...landed,z:s.z};
       const lp=toLegacy(at,world.elevated&&s);
       if(!space.legal(lp,u.r))return false;
-      this.commitFlight(p,{...lp,xyz:at});
+      this.commitFlight(p,{...lp,xyz:{...at,peak:h?.xyz?.peak}});
       return true;
     }
     settleRush(p,h){
       const n=h.worldSurface.normal;
       if(n.z>.4){this.abortRush(p);this.remove(p);return;}
       const q={x:h.xyz.x+n.x*.018,y:h.xyz.y+n.y*.018,z:h.xyz.z+.018};
-      this.commitFlight(p,legacy(q));
+      const at=legacy(q);
+      at.xyz.peak=h.xyz.peak;
+      this.commitFlight(p,at);
       p.vx=p.vy=0;p.xyz={...p.xyz,vx:0,vy:0,vz:Math.min(-.25,p.xyz.vz)};
       const u=this.unit(p.owner);u.x=p.x;u.y=p.y+u.h*.5;
     }
@@ -1219,7 +1226,7 @@ export function withWorldCombat(Base,C,space,world){
       return this.b.units.filter(u=>{
         if(dead(u)||!this.guidanceTarget(owner,u)||!this.attackAllows(u,p.owner,p))return false;
         const body=this.attackShape(u),parts=body.parts??[body];
-        if(!air(u)&&!u.airborne&&!u.summonFloating){
+        if(groundedBody(u)){
           const foot=this.actorWorld(u);
           if(Math.abs(foot.z-mark.at.z)>dropHeightBand||!this.dropSurfacePoint(mark,foot.x,foot.y))return false;
         }else{

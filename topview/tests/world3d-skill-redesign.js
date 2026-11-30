@@ -1,5 +1,6 @@
 async () => {
   const C=HONRO_CORE,{engine:live}=HonroApp,{combat3d:world}=live;
+  const seedBattle=structuredClone(live.b);
   const assert=(value,message)=>{if(!value)throw Error(message);};
   const cases={};
   const test=(name,fn)=>{try{cases[name]={pass:true,...fn()};}catch(error){cases[name]={pass:false,error:String(error),stack:error.stack};}};
@@ -17,7 +18,7 @@ async () => {
   }
 
   function fixture(id,from=point(8,23),targets=[],equipmentIds=[]){
-    const b=structuredClone(live.b),source=b.units.find(u=>u.side===0);
+    const b=structuredClone(seedBattle),source=b.units.find(u=>u.side===0);
     const skill=C.SKILLS[id],caster=place(source,from);
     Object.assign(caster,{cls:skill.cls,fixed:false,focus:9999,maxFocus:9999,ranks:{[id]:1},
       loadout:[id],cooldowns:{},equipmentIds,attack:1});
@@ -66,7 +67,7 @@ async () => {
     }
     assert(steps<500,'Unresolved '+id);
     return {pred,shape,hits,contact,restored,parts,origin,steps,zError,damageBeforeExpiry,
-      hp:Object.fromEntries(b.units.map(u=>[u.id,u.hp])),cast:b.cast,turned:first?.turned};
+      hp:Object.fromEntries(b.units.map(u=>[u.id,u.hp])),cast:b.cast,turned:first?.turned,end:first?.xyz};
   }
 
   test('M11 crosses enemy and ally, then applies two independent strikes',()=>{
@@ -272,6 +273,7 @@ async () => {
   const stageQ={};
   if(window.worldSkillQ){
     const G=await import('/topview/src/world3d-skill-geometry.mjs');
+    const {buildWorldCollision}=await import('/topview/src/world3d-collision.mjs');
     const mid=(a,b)=>G.add(a,G.sub(b,a),.5);
     const target=(at,type='hound')=>({at,type});
     const available=at=>world.support(at.x,at.y,at.z??Infinity)?.landable;
@@ -327,6 +329,11 @@ async () => {
       const hp=f.b.units.at(-1).hp,restoredHp=restored.b.units.at(-1).hp;
       assert(hp<5000&&hp===restoredHp,'No path damage or resume divergence '+hp+'/'+restoredHp);
       assert(ranks.at(-1).pred.points.length>1,'Representative trajectory missing');
+      stageQ.O16=()=>{
+        const f=fixture('O16',point(8,23),[target(curves[0].goal.xyz)]);
+        f.caster.ranks.O16=8;
+        return {f,angle:0,power:.70};
+      };
       return {counts:ranks.map(r=>r.curves.length),strata:ranks.map(r=>r.levels),
         control:curves.map(c=>c.control.xyz),spread:curves.map(c=>c.spread.xyz),
         goal:curves[0].goal.xyz,hp,restoredHp,guidePoints:ranks.at(-1).pred.points.length};
@@ -528,6 +535,20 @@ async () => {
         return {actual,damage,native,paid,cost,hp:b.units.slice(1).map(u=>u.hp),forecast:pred.affected};
       }
       const regular=play(false),resumed=play(true);
+      window.stageTetraSave=()=>{
+        const app=HonroApp,{e,b,caster}=fixture('M12',from,rows);
+        b.mode='campaign';
+        HonroCampaignMapRevision.stamp(b);
+        e.fire('M12',angle,power);
+        const p=b.projectiles[0];
+        p.damage=100;p.damageRoll=1;
+        for(let i=0;i<500&&p.worldSkill.children?.filter(c=>c.landed).length!==1;i++)e.stepProjectile(p,C.STEP);
+        const landed=p.worldSkill.children.filter(c=>c.landed).length;
+        app.engine.b=b;
+        app.profile.honroBattle=b;
+        assert(landed===1&&app.profileStore.save(app.profile),'Could not write UI resume fixture');
+        return {landed,shot:b.shot,cost:b.cast.cost,paid:caster.focus,id:p.id,active:caster.id,vertices:shape.vertices};
+      };
       assert(resumed.native&&JSON.stringify(regular.hp)===JSON.stringify(resumed.hp),'Native resume duplicated damage');
       const blocked=cast(fixture('M12',point(8,23)),144,.55);
       assert(blocked.shape?.kind!=='tetra'&&!blocked.hits.length,'Early/invalid shot resolved a tetrahedron');
@@ -535,6 +556,307 @@ async () => {
       return {from,angle,power,targets,heights,surfaces:surfaces.map(s=>({id:s.id,kind:s.kind})),regular,resumed,
         failure:blocked.shape};
     });
+
+    test('SKILL-Q O08/O10, earthbound aura and the knot respect height',()=>{
+      const from=point(8,23),at=point(10.6,23);
+      const high={at,type:'bat',flying:true,shapeAt:4.0};
+      const charm=fixture('O08',from,[target(at),high]),seal=fixture('O10',from,[target(at),high],['itm_so_08']);
+      const a=cast(charm,0,.82,{fixedDamage:100}),b=cast(seal,0,.82,{fixedDamage:100});
+      const [low,air]=seal.rows,[marked,unmarked]=charm.rows;
+      assert(marked.manifested&&!unmarked.manifested&&low.earthbind&&!air.earthbind,
+        'Charm scope '+JSON.stringify({manifested:marked.manifested,unmarked:unmarked.manifested,low:low.earthbind,air:air.earthbind,hits:[a.hits,b.hits]}));
+      const anchor=low.earthbind.equipmentPull;
+      assert(anchor?.xyz&&near(anchor.xyz,seal.e.spatialEarthSupport(low)),'Missing attached support');
+      const e=seal.e,uncovered=fixture('O10',from,[target(point(11,23))]).rows[0],before=uncovered.hp,airBefore=air.hp;
+      uncovered.id='aura-near';
+      seal.b.units.push(uncovered);
+      assert(e.spatialEarthPullAllowed(uncovered,anchor)&&!e.spatialEarthPullAllowed(air,anchor)&&
+        !e.spatialEarthPullAllowed(uncovered,{x:anchor.x,y:anchor.y}),'Unsafe knot pull');
+      e.hurt(low,20000,seal.caster.id,false,undefined,undefined,'normal','O10');
+      const ghost=seal.b.units.find(u=>u.summonKind==='earthbound');
+      assert(ghost?.summonXYZ&&near(ghost.summonXYZ,anchor.xyz),'Earthbound spirit missed the actual death support');
+      for(let i=0;i<8;i++)e.tick(C.STEP);
+      assert(uncovered.hp<before&&air.hp===airBefore&&!ghost.auraHits[air.id]&&ghost.auraHits[uncovered.id],
+        'Earthbound aura crossed altitude '+JSON.stringify({before,near:uncovered.hp,air:air.hp,hits:ghost.auraHits}));
+      return {manifested:marked.id,bound:low.id,highHp:air.hp,anchor:anchor.xyz,ghost:ghost.summonXYZ,nearDamage:before-uncovered.hp};
+    });
+    test('SKILL-Q OP02 combines actual distance and existing mark priority',()=>{
+      function choose(mark){
+        const {e,b,caster,rows}=fixture('O11',point(8,23),[
+          {at:point(8.7,23),type:'bat',flying:true,shapeAt:3.8},target(point(10,23))]);
+        const u=C.makeUnit('occultist',0,caster.x,caster.y,{id:'q-lantern',name:'등불귀',side:0,
+          summonKind:'lantern',summoned:true,summonOwner:caster.id,summonFloating:true,summonXYZ:{x:8,y:23,z:1.2},summonExpires:b.round+4});
+        b.units.push(u);
+        if(mark){caster.ranks.OP02=8;rows[0].curseOwner=caster.id;}
+        const distances=rows.map(t=>e.spatialDistance(u,t));
+        e.endTeam(0);
+        e.tick(C.STEP);
+        return {target:b.summonTurn?.targetId,distances};
+      }
+      const ordinary=choose(false),marked=choose(true);
+      assert(ordinary.target==='preview1'&&marked.target==='preview0',JSON.stringify({ordinary,marked}));
+      return {ordinary,marked};
+    });
+    test('SKILL-Q M03 and M14 shell expansion stops behind an authored obstacle',()=>{
+      function run(id,layouts){
+        for(const [from,angle,power] of layouts){
+          if(!available(from))continue;
+          const empty=cast(fixture(id,from),angle,power),shape=empty.shape;
+          if(!shape||!['arcShell','ringShell'].includes(shape.kind))continue;
+          const origin=id==='M14'?shape.at:empty.end;
+          const selected={};
+          for(let yaw=-shape.yaw+.06;yaw<=shape.yaw;yaw+=shape.yaw/12){
+            for(const pitch of [-shape.pitch*.6,0,shape.pitch*.6]){
+              const q=G.shellPoint(shape,yaw,pitch),at=point(q.x,q.y);
+              if(!available(at)||world.collision.solidAt(q))continue;
+              const f=fixture(id,from,[{at,type:'bat',flying:true,shapeAt:q.z-.42}]),t=f.rows[0];
+              const parts=f.e.attackShape(t).parts,clear=h=>f.e.worldShapeClear(h);
+              const local=parts.some(part=>G.shellContact(shape,part,clear));
+              if(!local)continue;
+              const line=parts.some(part=>G.shellContact(shape,part,h=>clear(h)&&!world.collision.sweep(origin,h.onShape,0)));
+              const hit=world.collision.sweep(origin,q,0);
+              if(line)selected.clear??={target:{at,type:'bat',flying:true,shapeAt:q.z-.42},q};
+              else if(hit&&hit.kind!=='ground')selected.covered??={target:{at,type:'bat',flying:true,shapeAt:q.z-.42},q,cover:hit.id,kind:hit.kind};
+            }
+            if(selected.covered&&selected.clear)break;
+          }
+          if(!selected.covered||!selected.clear)continue;
+          const blocked=cast(fixture(id,from,[selected.covered.target]),angle,power,{fixedDamage:100});
+          if(blocked.hits.length||JSON.stringify(blocked.shape)!==JSON.stringify(shape))continue;
+          const rows=[selected.clear.target,selected.covered.target],f=()=>fixture(id,from,rows);
+          const shot=cast(f(),angle,power,{fixedDamage:100});
+          if(shot.hits.map(h=>h.id).join(',')!=='preview0')continue;
+          stageQ[id]=()=>({f:f(),angle,power});
+          return {from,angle,power,origin,selected,shape:shot.shape,hits:shot.hits,coveredOnlyHits:blocked.hits};
+        }
+        throw Error('No fully occluded example with a damage control for '+id);
+      }
+      const positions=[point(8,17),point(8,23),point(12,23),point(10,16),point(12,16),point(15,23),point(15,26),point(22,23),point(6.8,14.5),point(4,9),point(16,23),point(15,20),point(18,25)];
+      const ring=run('M14',positions.map(from=>[from,0,.35]));
+      const arc=run('M03',positions.flatMap(from=>[0,40,80,110,145,200,250,310].map(angle=>[from,angle,.55])));
+      return {arc,ring};
+    });
+    test('SKILL-Q A09 clears physical cover to hit a high flyer while A11 stays a ground strike',()=>{
+      for(const from of [point(8,17),point(8,23),point(12,23),point(17,22),point(22,23),point(8,14)]){
+        if(!available(from))continue;
+        for(const angle of [0,35,60,90,110,150,190,220,270,310,340])for(const power of [.40,.67,.94]){
+          const f=fixture('A09',from),pred=f.e.predict(f.caster,C.SKILLS.A09,angle,power);
+          for(const p of pred.points.slice(6,-2).filter((_,i)=>i%4===0)){
+            const q=p.xyz,at=q&&point(q.x,q.y);
+            if(!q||q.z<2.25||!available(at))continue;
+            const flyer={at,type:'bat',flying:true,shapeAt:q.z-.42};
+            const f=fixture('A09',from,[flyer]),u=f.rows[0],origin=f.e.projectileOrigin(f.caster,C.SKILLS.A09,angle).xyz;
+            const cover=world.collision.sweep(origin,f.e.aimWorld(u),0);
+            if(!cover)continue;
+            const shot=cast(f,angle,power,{fixedDamage:100});
+            if(shot.contact?.unit?.id!==u.id||!shot.hits.length)continue;
+            const low=cast(fixture('A11',from,[flyer]),angle,power,{fixedDamage:100});
+            if(low.hits.some(h=>h.id===u.id))continue;
+            assert(!shot.pred.turnSamples&&!shot.turned,'High arc allowed steering');
+            stageQ.A09=()=>({f:fixture('A09',from,[flyer]),angle,power});
+            return {from,angle,power,flyer,cover:{id:cover.id,kind:cover.kind},contact:shot.contact.xyz,
+              a09:shot.hits,a11:low.hits,apex:Math.max(...shot.pred.points.map(p=>p.xyz?.z??-99))};
+          }
+        }
+      }
+      throw Error('No higher target behind real cover in the sampled launch poses');
+    });
+
+
+    test('SKILL-Q M11 equipment bonuses for 0/1/2 and narrowly spaced repeated reflections',()=>{
+      const from=point(8,23),axis=point(8,23,1.05);
+      const wall=(x,id)=>({id,kind:'wall',landable:false,points:[
+        x,21,.2,x,25,.2,x,25,2.5,x,21,.2,x,25,2.5,x,21,2.5
+      ]});
+      return {cases:[0,1,2,7].map(n=>{
+        const c=buildWorldCollision({bounds:[5,20,11,26],collision:{version:1,
+          surfaces:[wall(7.55,'left'),wall(8.45,'right')]}});
+        const budget=n===0?.25:.45+(n-1)*.9+.22;
+        const state={distance:budget,travelled:0,vertices:[axis]};
+        const step=G.advanceRicochet(state,{...axis,vx:15,vy:0,vz:0},1,c,()=>{});
+        const end=G.xyz(step.at),vertices=[...state.vertices,end];
+        assert(step.done&&state.vertices.length-1===n&&Math.abs(state.travelled-budget)<1e-6,
+          'Narrow corridor reflected incorrectly');
+        const shape={kind:'ricochet',ground:.15,width:.3,vertices,
+          outbound:vertices.slice(1).map((q,i)=>[vertices[i],q]),
+          returning:c.freeSegments(end,axis),reflections:n};
+        const values=[false,true].map(gear=>{
+          const {e,b}=fixture('M11',from,[target(point(8.08,23))],gear?['itm_da_05']:[]);
+          assert(e.fire('M11',0,0),'M11 cap fixture rejected');
+          const p=b.projectiles[0];p.damage=100;p.damageRoll=1;
+          const hits=[],hurt=e.hurt.bind(e);
+          e.hurt=(u,amount,...extra)=>{hits.push(amount);return hurt(u,amount,...extra);};
+          e.resolveWorldSkill(p,shape);
+          assert(hits.length===2,'Repeated contacts multiplied outbound hits '+hits);
+          return hits;
+        });
+        const expected=100+Math.min(4,n)*15;
+        assert(values[0].every(amount=>amount===100)&&values[1].every(amount=>Math.abs(amount-expected)<1e-8),
+          'Wrong equipment multiplier '+JSON.stringify({n,values}));
+        return {reflections:n,budget,normal:values[0],equipped:values[1]};
+      })};
+    });
+    test('SKILL-Q S09 crescent makes contact at blade height and misses a high target',()=>{
+      const from=point(8,23),at=point(10.8,23);
+      const normal=cast(fixture('S09',from,[target(at),{at,type:'bat',flying:true,shapeAt:3.5}]),0,.50,{fixedDamage:100});
+      assert(normal.hits.length===1&&normal.hits[0].id==='preview0'&&normal.contact?.xyz,
+        'Crescent height/contact '+JSON.stringify(normal.hits));
+      return {contact:normal.contact.xyz,hits:normal.hits,hp:normal.hp};
+    });
+    test('SKILL-Q da_cover selects the closest injured ally on connected real support',()=>{
+      const from=point(8,23),{e,b,caster,rows}=fixture('M01',from,
+        [{at:point(8.1,25.1),side:0},{at:point(9.1,23),side:0},{at:point(8.2,23),side:0,flying:true,shapeAt:1.6}],
+        ['itm_da_04']);
+      b.honroEquipmentRewardRevision=2;
+      for(const u of rows)u.hp=2400;
+      C.gearDefend(e,caster);
+      const shields=rows.map(u=>u.shield);
+      assert(shields.join(',')==='0,250,0','Protected wrong ally '+shields);
+      return {distances:rows.map(u=>e.spatialDistance(caster,u)),shields,
+        links:rows.map(u=>e.spatialDefendLink(caster,u))};
+    });
+    test('SKILL-Q O15 produces two different actual emission origins',()=>{
+      const {e,b,caster}=fixture('O15',point(8,23),[target(point(19,23))]);
+      caster.ranks.O15=8;
+      const fire=(id,angle,power)=>{
+        b.phase='aim';caster.acted=false;caster.ranks[id]??=1;caster.loadout=[id];caster.cooldowns={};
+        assert(e.fire(id,angle,power),'Rejected '+id);
+      };
+      fire('O15',45,.2);finish(e);
+      fire('O15',315,.2);finish(e);
+      const echoes=b.units.filter(u=>u.summonKind==='echo'&&!u.dead);
+      assert(echoes.length===2&&distance(echoes[0].summonXYZ,echoes[1].summonXYZ)>1,'Independent summons missing');
+      fire('O01',0,.56);
+      const shots=b.projectiles.filter(p=>p.echoSource);
+      assert(shots.length===2&&distance(shots[0].xyz,shots[1].xyz)>1&&shots.every(p=>p.id===p.xyz.id),
+        'Echoes reused an origin');
+      assert(shots.every(p=>distance(p.xyz,e.actorWorld(e.unit(p.echoSource)))<1.45),'Echo did not depart from its actor');
+      const origins=shots.map(p=>({id:p.id,echo:p.echoSource,at:G.xyz(p.xyz)}));
+      finish(e);
+      return {origins,echoes:echoes.map(u=>u.summonXYZ)};
+    });
+
+    test('SKILL-Q M02/M06/M13 spawn independent fragments in free XYZ',()=>{
+      return {casts:['M02','M06','M13'].map(id=>{
+        const {e,b}=fixture(id,point(8,23),[target(point(12,23))]);
+        assert(e.fire(id,0,.48),'No gourd shot '+id);
+        const root=b.projectiles[0],children=new Map();
+        for(let i=0;i<500&&b.projectiles.length;i++){
+          if(id==='M02'&&i===28)assert(e.detonateIceGourd(),'No ice gourd recast');
+          for(const p of [...b.projectiles])if(b.projectiles.includes(p))e.stepProjectile(p,C.STEP);
+          for(const p of b.projectiles)if(p!==root&&p.xyz&&!children.has(p.id))children.set(p.id,{mode:p.mode,at:p.xyz});
+        }
+        const rows=[...children.values()];
+        assert(!b.projectiles.length&&rows.length>=3&&new Set(rows.map(p=>p.at.z)).size>=3,
+          'Missing independent fragment directions '+JSON.stringify({id,rows}));
+        assert(rows.every(p=>!world.collision.solidAt(p.at)),'Fragment spawned in cover');
+        return {id,children:rows.length,sample:rows.slice(0,3)};
+      })};
+    });
+    test('SKILL-Q M08 and M99 affect the native lower lane without catching an elevated target',()=>{
+      return {stakes:['M08','M99'].map(id=>{
+        const {e,b}=fixture(id,point(8,23));
+        assert(e.fire(id,0,.46),'No stake cast');
+        finish(e);
+        const z=b.stakes.find(s=>s.skill===id);
+        assert(z?.xyz&&world.support(z.xyz.x,z.xyz.y,z.xyz.z+.06)?.landable,'No native stake support');
+        const at=point(z.xyz.x+.12,z.xyz.y,z.xyz.z+.07);
+        const {rows}=fixture(id,point(8,23),[target(at),{at,type:'bat',flying:true,shapeAt:z.xyz.z+4.3}]);
+        b.units.push(...rows);
+        const hits=[],hurt=e.hurt.bind(e);
+        e.hurt=(u,damage,...args)=>{hits.push(u.id);return hurt(u,damage,...args);};
+        rows[0].moveLeft=rows[1].moveLeft=200;
+        b.side=1;b.phase="enemy";
+        for(let i=0;i<8;i++)C.tickRedesign(e,C.STEP);
+        assert(hits.join(',')==='preview0'&&rows[1].moveLeft===200,
+          'Stake first damage or altitude contract '+JSON.stringify({id,hits}));
+        assert(id==='M08'?rows[0].moveLeft===0:z.active&&rows[0].moveLeft<200,
+          'Stake movement penalty not applied');
+        return {id,at:z.xyz,hits,move:rows.map(u=>u.moveLeft)};
+      })};
+    });
+
+    test('SKILL-Q S05 clearance, low and high targets around an actual wood trunk',()=>{
+      const from=point(6.2,13.68,.35);
+      const at=point(6.9,12.16,.35),clear=point(5.15,13.44,.35);
+      const make=()=>fixture('S05',from,[target(clear,'bat'),target(at,'bat')]);
+      const probe=make(),{e,caster,rows}=probe;
+      // Use the rock/wood clearance against the same bat envelope at sword height.
+      for(const u of rows){u.groundedByPull=true;}
+      const center=e.spinSlashCenter(caster),q=e.attackShape(rows[1]);
+      const shade=world.collision.sweep(center,{x:q.x,y:q.y,z:center.z},0);
+      assert(shade?.kind==='trunk','The low sightline missed the actual trunk');
+      const shot=cast(probe,37,.55);
+      assert(shot.hits.map(h=>h.id).join(',')==='preview0','Spin cover '+JSON.stringify(shot.hits));
+      return {center,cover:shade.id,shape:shot.shape,hits:shot.hits};
+    });
+    test('SKILL-Q S06 path sweep and S12 blade damage stay tied to their live flight',()=>{
+      const from=point(8,23),targets=[target(point(9.9,23)),target(point(11,23.35))];
+      const wind=cast(fixture('S06',from,targets),0,.80,{fixedDamage:100});
+      const orbit=cast(fixture('S12',from,targets),0,.74,{fixedDamage:100});
+      assert(wind.hits.length>0&&orbit.hits.length>0,
+        'Moving blade failed to produce damage '+JSON.stringify({wind:wind.hits,orbit:orbit.hits}));
+      return {wind:wind.hits,orbit:orbit.hits};
+    });
+    stageQ.S05=()=>({f:fixture('S05',point(8,23),[target(point(9.2,23)),target(point(7,23)),
+      target(point(8,24.2)),target(point(8,21.9)),{at:point(8.9,22.6),type:'bat',flying:true,shapeAt:3.5}]),angle:41,power:.30});
+    window.stageSkillQFrame=(id,phase,rotated=false)=>{
+      const staged=stageQ[id]?.();
+      if(!staged)return null;
+      const app=HonroApp,{f,angle,power,diveAt}=staged,scene=app.scene,e=app.engine;
+      const {b,caster}=f;
+      Object.assign(caster,{angle,lastPower:power,tune:power,
+        tvHeading:{x:Math.cos(angle*Math.PI/180),y:-Math.sin(angle*Math.PI/180)}});
+      for(const [i,row] of f.rows.entries())row.name=['표적 가','표적 나','표적 다','표적 라','높은 표적'][i]??row.name;
+      b.honroEvents=[];
+      e.b=b;
+      if(!window.skillQOriginalEvent)window.skillQOriginalEvent=e.onEvent;
+      e.tick=()=>{};
+      let shape,hit;
+      e.onEvent=ev=>{
+        if(ev.name==='worldSkillShape')shape=JSON.parse(ev.text);
+        return window.skillQOriginalEvent(ev);
+      };
+      e.onWorldContact=(p,h)=>{if(h.unit)hit=h.xyz;};
+      app.selected=f.id;app.power=power;app.charging=false;
+      scene.xyzPreview=null;scene.pred=null;
+      scene.arcFx.fxs=[];scene.projectiles3d.effects.length=0;
+      scene.projectiles3d.battle=b;scene.damageNumbers?.clear();
+      e.lastDropImpact=undefined;
+      scene.resetCameraAngle();
+      scene.storyFrame=null;scene.storyTween=null;scene.storyFrozen=false;
+      const start=e.actorWorld(caster),pred=e.predict(caster,C.SKILLS[f.id],angle,power);
+      const points=[start,...f.rows.map(u=>e.actorWorld(u)),...(pred.spatialShape?.vertices??[])];
+      const box=key=>[Math.min(...points.map(q=>q[key])),Math.max(...points.map(q=>q[key]))];
+      const [left,right]=box('x'),[top,bottom]=box('y');
+      const {x,y}=world.toLegacy(point((left+right)/2,(top+bottom)/2,start.z));
+      const center=HonroTopview.projection.forward(x,y);
+      scene.manual=true;
+      scene.placeCamera(center.x,center.y,rotated?.76:Math.min(1.35,13/Math.max(9,right-left,bottom-top)));
+      if(rotated)scene.orbitCamera(97,35);
+      if(phase!=='aim'){
+        assert(e.fire(f.id,angle,power),'Evidence shot rejected');
+        if(id==='S05')for(let i=0;i<38;i++)C.Engine.prototype.tick.call(e,C.STEP);
+        else if(id==='O16'){
+          const root=b.projectiles[0];
+          for(let i=0;i<350&&b.projectiles.includes(root);i++)e.stepProjectile(root,C.STEP);
+          for(let i=0;i<102;i++)for(const p of [...b.projectiles])e.stepProjectile(p,C.STEP);
+        }else {
+          const root=b.projectiles[0];
+          for(let i=0;i<500&&b.projectiles.length;i++){
+            if(diveAt!==undefined&&!root.dived&&root.age>=diveAt)e.manualDive();
+            if(id==='A09'&&phase==='arc'&&root.age>.92)break;
+            if(id==='M12'&&phase==='partial'&&root.worldSkill.children?.filter(c=>c.landed).length===1)break;
+            for(const p of [...b.projectiles])if(b.projectiles.includes(p))e.stepProjectile(p,C.STEP);
+          }
+        }
+      }
+      app.updateHUD(true);
+      scene.render(e,0,app.selected,power,false,0);
+      return {id,phase,rotated,shots:b.shot,rendered:scene.worldStats.actors,
+        pose:scene.visibleActors?.map(u=>({id:u.id})),shape:shape?.kind??null,hit:hit??null,
+        hp:f.rows.map(u=>u.hp),remaining:b.projectiles.length};
+    };
   }
 
   if(window.worldSkillCapture){
