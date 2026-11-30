@@ -47,8 +47,10 @@ with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox','--disable-dev-shm-usage'])
     for id in args.chapters:
         context=browser.new_context(viewport={'width':844 if args.mobile else 1180,'height':480 if args.mobile else 700},has_touch=args.mobile,is_mobile=args.mobile,device_scale_factor=1)
-        p=context.new_page();p.set_default_timeout(18000);row={'access':'isolated prerequisite clears','errors':[]};report[id]=row
+        p=context.new_page();p.set_default_timeout(18000);row={'access':'isolated prerequisite clears','errors':[],'httpErrors':[]};report[id]=row
         p.on('pageerror',lambda error:row['errors'].append(str(error)))
+        p.on('response',lambda response:row['httpErrors'].append([response.status,response.url])
+             if response.status>=400 else None)
         try:
             p.goto(args.base,wait_until='domcontentloaded')
             p.wait_for_function('!!window.HonroApp?.profile')
@@ -155,6 +157,10 @@ with sync_playwright() as pw:
             row['ok']=True
         except Exception as exc:
             row['ok']=False;row['failure']=str(exc)[:1100]
+            if os.environ.get('GITHUB_ACTIONS'):
+                text=json.dumps({'chapter':id,'mode':mode,'failure':row['failure'],
+                                 'errors':row['errors'][-5:],'httpErrors':row['httpErrors'][-8:]},ensure_ascii=False)
+                print(f"::error title=Chapter {id} {mode} smoke::{text.replace('%','%25')}",flush=True)
             p.screenshot(path=str(args.out/f'{id:02}-{mode}-failure.jpg'),type='jpeg',quality=78)
         finally:
             record();print(id,row['ok'],row.get('failure','')[:240],flush=True)

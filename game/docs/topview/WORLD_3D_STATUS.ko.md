@@ -50,6 +50,9 @@ TypeScript 검사, 빌드, 지형·탄도 검사 24건, 분리 전투 13건과 �
 M3 구현 `5431c1697bce02d827247ee98fb26d46f30dbfe8`은 08:19:43 UTC에 Pages에 발행됐다. 공개 자산 대조 후 검토판의 지형 패킷 요청이 HTTP 503을 받아 첫 공개 브라우저 검증이 중단됐다. 지형 패킷에 한해 502·503·504를 250ms 및 750ms 뒤 다시 요청하도록 보완했다. 같은 주소에 일시적 503을 주입한 로컬 검토판에서 응답 503 → 200, 실제 WebGL 진입과 저장 분리를 확인했다. [첫 공개 검증 기록](https://github.com/sys8994/honro/actions/runs/46380387159/job/141717804761) · [503 복구 원자료](../../../experiments/world-3d/m3-evidence/review-packet-retry.json)
 
 
+회복 보완판 `4523d9491286587e8a98866c90030c7e24be2b3d`의 Pages 발행은 08:26:15 UTC에 성공했다. 공개 검토판, 기본 진입의 XYZ 발사, 운영 XY 저장 이행, 데스크톱·터치 조준과 발사는 공개 주소에서 통과했다. 이후 장 공개 묶음은 종료 코드 1로 실패했다. 같은 빌드의 로컬 2·8장 데스크톱과 5·10장 터치에서 이동·실발사·새로고침 뒤 저장 재개를 확인했고 5장의 기존 XY 투사체 사례 55건도 통과했다. 공개 검사를 입력 장치별로 분리하고 장·브라우저·HTTP 실패 정보를 표시하도록 했다. 공개 파일 대조가 통과한 경우 각 검사를 독립적으로 실행한다. [Pages](https://github.com/sys8994/honro/actions/runs/46381374267) · [공개 검증](https://github.com/sys8994/honro/actions/runs/46381375107/job/141721032535) · [이후 장 데스크톱](../../../experiments/world-3d/m3-evidence/later-fields-desktop.json) · [이후 장 터치](../../../experiments/world-3d/m3-evidence/later-fields-touch.json)
+
+
 ## M2 · 공통 XYZ 전투
 
 기준 `7b18bfc060be6f1f2de9300c9bde577a30cbe4e6`. 실제 3D 전투는 [Full 3D 연목 검토판](https://sys8994.github.io/honro/topview/world3d.html)의 1장에 적용한다. 운영 기본 주소와 2장 이후는 이전 XY 전투를 이어간다. 기존 탑뷰 저장 키와 검토판 저장 키를 보존하며, M1 검토판의 비행 상태는 저장 좌표와 남은 기예 단계를 이용해 버전 1 XYZ로 이행한다. 과거 가상 고도에서 실제 높이와 속도를 복원할 수 없으므로 M1 변환의 고도는 발점과 기예 데이터로 추정한다.

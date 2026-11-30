@@ -1,0 +1,92 @@
+{
+  "2": {
+    "access": "isolated prerequisite clears",
+    "errors": [],
+    "entry": {
+      "chapter": 2,
+      "revision": 256998546765315,
+      "round": 1,
+      "stage": "강 건너 상여길",
+      "active": "p-archer",
+      "phase": "aim",
+      "roster": 12,
+      "actors": [
+        "p-archer"
+      ],
+      "objective": "상여 엄호 · 적 12명 / 뒤따르는 기척 있음",
+      "x": 540,
+      "y": 2206,
+      "move": 1100,
+      "shots": 0,
+      "cast": 18
+    },
+    "walked": 76.25,
+    "released": 1,
+    "resume": {
+      "chapter": 2,
+      "revision": 256998546765315,
+      "round": 2,
+      "stage": "강 건너 상여길",
+      "active": "p-archer",
+      "phase": "aim",
+      "roster": 11,
+      "actors": [
+        "p-archer"
+      ],
+      "objective": "상여 엄호 · 적 11명 / 뒤따르는 기척 있음",
+      "x": 654.3749999999983,
+      "y": 2206,
+      "move": 1100,
+      "shots": 2,
+      "cast": 18
+    },
+    "ok": true
+  },
+  "8": {
+    "access": "isolated prerequisite clears",
+    "errors": [],
+    "entry": {
+      "chapter": 8,
+      "revision": 231430456419239,
+      "round": 1,
+      "stage": "돌아오는 빈 상여",
+      "active": "p-archer",
+      "phase": "aim",
+      "roster": 37,
+      "actors": [
+        "p-archer",
+        "p-mage",
+        "p-knight"
+      ],
+      "objective": "빈 상여의 결박부터 파괴 · 0/2",
+      "x": 540,
+      "y": 4006,
+      "move": 1100,
+      "shots": 0,
+      "cast": 42
+    },
+    "walked": 91.5,
+    "released": 1,
+    "resume": {
+      "chapter": 8,
+      "revision": 231430456419239,
+      "round": 1,
+      "stage": "돌아오는 빈 상여",
+      "active": "p-mage",
+      "phase": "aim",
+      "roster": 37,
+      "actors": [
+        "p-archer",
+        "p-mage",
+        "p-knight"
+      ],
+      "objective": "빈 상여의 결박부터 파괴 · 0/2",
+      "x": 648,
+      "y": 4051,
+      "move": 1120,
+      "shots": 1,
+      "cast": 42
+    },
+    "ok": true
+  }
+}

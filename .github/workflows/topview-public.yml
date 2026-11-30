@@ -38,6 +38,7 @@ jobs:
           python topview/tests/test_terrain_authoring.py
           python topview/authoring/bake_contract.py
       - name: Wait for the checkout to reach Pages
+        id: public-bytes
         run: |
           python - <<'PY'
           import hashlib, json, os, time
@@ -119,11 +120,14 @@ jobs:
           if test -f topview/assets/characters3d/manifest.json; then
             python topview/tests/check_character_worker.py --browser "$CHROMIUM" --base "${PUBLIC_ROOT}?view=xy" --out _local/public-entry/worker-fallback
           fi
-      - name: Open new fields, fire and reload the normal battle save
-        run: |
-          python topview/tests/campaign_field.py --base "${PUBLIC_ROOT}" --chapters 2 8 --out _local/public-entry/campaign
-          python topview/tests/campaign_field.py --mobile --base "${PUBLIC_ROOT}HONRO.html" --chapters 5 10 --out _local/public-entry/campaign
+      - name: Check desktop fields 2 and 8 and resume the normal save
+        if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
+        run: python topview/tests/campaign_field.py --base "${PUBLIC_ROOT}" --chapters 2 8 --out _local/public-entry/campaign
+      - name: Check touch fields 5 and 10 and resume the normal save
+        if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
+        run: python topview/tests/campaign_field.py --mobile --base "${PUBLIC_ROOT}HONRO.html" --chapters 5 10 --out _local/public-entry/campaign
       - name: Verify aimed, intercepted and terminal skill outcomes in the public build
+        if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
         run: python topview/tests/projectile_review.py --cases-only --base "${PUBLIC_ROOT}" --out _local/public-entry/projectiles
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
         if: always()
