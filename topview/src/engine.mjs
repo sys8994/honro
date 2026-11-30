@@ -188,7 +188,7 @@ export function spatialEngine(C,space,projection,world) {
     tick(dt){
       const product=globalThis.HonroTopview,app=globalThis.HonroApp;
       if(app?.engine===this){const turn=this.b.round+'|'+this.b.active;
-        if(this.controlTurn!==undefined&&this.controlTurn!==turn)app.cancelInput();this.controlTurn=turn;
+        if(this.controlTurn!==undefined&&this.controlTurn!==turn)app.cancelInput({keepPan:this.b.side===0&&this.b.phase==='aim'});this.controlTurn=turn;
       }
       if(this.canAct()&&app?.engine===this&&app.canInput()){
         const u=this.active,keys=product.controls,dx=keys.x,dy=keys.y;

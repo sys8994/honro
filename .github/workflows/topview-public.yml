@@ -126,7 +126,7 @@ jobs:
         run: python topview/tests/check_field_camera.py --base "${PUBLIC_ROOT}?view=xy" --out _local/public-entry/field-camera
       - name: Check perspective settings and camera controls
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
-        run: python topview/tests/field_controls.py --base "${PUBLIC_ROOT}?view=xy" --out _local/public-entry/field-controls
+        run: python topview/tests/public_test.py topview/tests/field_controls.py --base "${PUBLIC_ROOT}?view=xy" --out _local/public-entry/field-controls
       - name: Check pointer picking, field edges and HUD layout
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
         run: python topview/tests/check_pointer.py --base "${PUBLIC_ROOT}?view=xy" --out _local/public-entry/field-edges
