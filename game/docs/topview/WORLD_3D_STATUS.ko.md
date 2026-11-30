@@ -24,7 +24,9 @@
 
 - 실제 우클릭으로 상류 목교, 수레길 석교, 옛 초소 계단을 건넜다. 산문 경사로는 이동 중 승리 지점에 닿아 캠페인 규칙에 따라 정지했다. 이 경로 검사는 각 연결로 시작점에 배우를 배치한 분리 검수다. 회전 90°·180° 및 25°–80°에서 이동·피킹·미니맵·조준과 실발사를 검증했다. [연결로](../../../experiments/world-3d/m33-evidence/routes.json) · [회전 입력과 발사 기록](../../../experiments/world-3d/m33-evidence/camera.json) · [실제 회전·사격 영상](../../../experiments/world-3d/m33-evidence/rotated-play.mp4)
 
-[제작과 재현](WORLD_3D_PRODUCTION_SOP.ko.md#연목의-minor-elevation-저작-m33). Cloud에 실제 Tiled GUI와 하드웨어 GPU, 모바일 실기 환경이 없어 해당 항목을 별도 기록한다. 로컬 전체 캠페인과 공개 결과는 확인 후 갱신한다.
+- 일반 주소의 새 프로필에서 실제 평사와 피격, 새 지표의 저장 재개와 나무꾼 사건을 진행했다. 연목은 7라운드에 완료했고 기존 XY 2장 강 건너 상여길로 이동했다. [캠페인 원자료](../../../experiments/world-3d/m33-evidence/campaign.json) · [2장 도착](../../../experiments/world-3d/m33-evidence/next-chapter.jpg)
+
+[제작과 재현](WORLD_3D_PRODUCTION_SOP.ko.md#연목의-minor-elevation-저작-m33). 필요한 빌드와 Tiled 계약 검사를 통과했다. 실제 Tiled GUI, 하드웨어 GPU 및 모바일 실기는 이 Cloud에서 미검증이다. 공개 검증 결과는 해당 런타임 SHA 기준으로 기록한다.
 
 
 ## M3.2 · 자유 카메라
