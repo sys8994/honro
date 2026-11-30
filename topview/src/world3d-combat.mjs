@@ -129,10 +129,10 @@ export function withWorldCombat(Base,C,space,world){
     if(!walls.has(hit.id))walls.set(hit.id,{id:hit.id,mat:hit.kind==='water'?'water':'rock',hp:9999,x:0,y:0,w:0,h:0});
     return walls.get(hit.id);
   }
-  const highArc=Object.freeze({...primary(C.SKILLS.A09),altitude:60,speedMin:6,speedMax:17,reaction:'impact',drag:0});
-  const tetraArc=Object.freeze({...primary(C.SKILLS.M12),altitude:tetra.pitch,speedMin:tetra.minSpeed,
+  const highArc=Object.freeze({...primary(C.SKILLS?.A09),altitude:60,speedMin:6,speedMax:17,reaction:'impact',drag:0});
+  const tetraArc=Object.freeze({...primary(C.SKILLS?.M12),altitude:tetra.pitch,speedMin:tetra.minSpeed,
     speedMax:tetra.maxSpeed,drag:0,radius:0,trigger:undefined,triggerMin:undefined});
-  const ricochetFlight=Object.freeze({...primary(C.SKILLS.M11),altitude:0,speedMin:ricochet.speed,speedMax:ricochet.speed,
+  const ricochetFlight=Object.freeze({...primary(C.SKILLS?.M11),altitude:0,speedMin:ricochet.speed,speedMax:ricochet.speed,
     stopper:2,hit:'none',drag:0,radius:0,gravity:0});
   const legacy=(q,surface)=>({...toLegacy(q,world.elevated&&surface||false),xyz:worldPoint(q)});
   const synthetic=(q)=>q.xyz??toWorld(q.x,q.y,1.02);
@@ -234,6 +234,10 @@ export function withWorldCombat(Base,C,space,world){
       const heading=-angle*rad,pitch=(policy.altitude+altitudeOffset)*rad;
       if(policy===highArc){p.worldArc=true;delete p.turnOrder;delete p.turnStraight;delete p.turned;}
       if(s.cls==='archer')p.worldApex=origin.z;
+      if(s.cls==='archer'||s.branch==='rush'){
+        const floor=this.supportUnder(u);
+        if(floor)p.launchSupport={z:floor.z,level:floor.level};
+      }
       if(policy===ricochetFlight){
         const foot=this.actorWorld(u),floor=support(foot.x,foot.y,foot.z+.10);
         p.worldSkill={kind:'ricochet',ground:floor?.landable?floor.z:origin.z-ricochet.height,
@@ -246,6 +250,8 @@ export function withWorldCombat(Base,C,space,world){
       p.launchX=p.x;p.launchY=p.y;p.launchXYZ=worldPoint(origin);p.trail=[this.flightPoint(p)];
     }
     policyFor(p){
+      if(p.skill==='O01'&&p.equipment?.returning)return {...primary(C.SKILLS.O01),stopper:1,gravity:0,drag:0,hit:'contact',
+        trigger:undefined,triggerMin:undefined};
       if(p.worldArc)return highArc;
       if(p.worldSkill?.kind==='ricochet')return ricochetFlight;
       if(p.worldSkill?.kind==='tetra')return tetraArc;
@@ -277,6 +283,12 @@ export function withWorldCombat(Base,C,space,world){
       const prev=p.xyz;
       if(prev?.version===1&&prev.id===p.id&&prev.mode===p.mode)return;
       const policy=this.policyFor(p);
+      if(p.skill==='O01'&&p.equipment?.returning&&p.launchXYZ&&prev){
+        const d=unitVector(sub(p.launchXYZ,prev)),at=add(prev,d,.075),speed=850/scale;
+        this.setWorldFlight(p,policy,at,{vx:d.x*speed,vy:d.y*speed,vz:d.z*speed},p.age,0);
+        p.trail=[this.flightPoint(p)];
+        return;
+      }
       if(p.mode==='summonBolt'&&this.unit(p.owner)?.summonXYZ&&this.unit(p.targetId)){
         const owner=this.unit(p.owner),q=this.aimWorld(owner),dir=unitVector(sub(this.aimWorld(this.unit(p.targetId)),q));
         this.setWorldFlight(p,policy,q,{vx:dir.x*11.1,vy:dir.y*11.1,vz:dir.z*11.1},p.age,0);
@@ -358,6 +370,94 @@ export function withWorldCombat(Base,C,space,world){
         }
       }
       return result;
+    }
+    spatialEchoLaunch(p,goal){
+      const at=p.xyz,policy=this.policyFor(p),target=goal.xyz;
+      if(!at||!policy||!target)return;
+      const d=sub(target,at),distance=flat(d.x,d.y,d.z);
+      const time=p.planar.seconds<5?p.planar.seconds:clamp(distance/Math.max(4,flat(at.vx,at.vy,at.vz)),.1,2.2);
+      const end=this.advanceProjectile(p,time).xyz,env=C.environmentAt(this.b.physics??C.makePhysics(),p.x,p.y);
+      const drag=policy.drag*env.dragScale,travel=drag>1e-7?-Math.expm1(-drag*time)/drag:time;
+      const correction=sub(target,end),v={x:at.vx+correction.x/travel,y:at.vy+correction.y/travel,z:at.vz+correction.z/travel};
+      const magnitude=flat(v.x,v.y,v.z),ratio=Math.min(1,policy.speedMax*1.10/Math.max(.001,magnitude));
+      p.xyz={...at,vx:v.x*ratio,vy:v.y*ratio,vz:v.z*ratio};p.vx=p.xyz.vx*scale;p.vy=p.xyz.vy*scale;
+      p.planar.goal={...goal};
+    }
+    spatialFrostAnchor(p){
+      const at=p.xyz,floor=support(at.x,at.y,at.z+.10,face=>face.landable);
+      return floor&&Math.abs(at.z-floor.z)<=.42?legacy(floor,floor):undefined;
+    }
+    spatialFrostDistance(u,zone){
+      if(!this.usesWorldCombat||!zone.worldAnchor)return;
+      return this.spatialStakeDistance(u,{xyz:zone.worldAnchor,skill:'M10'});
+    }
+    spatialPierceFinish(p,radius,exclude){
+      const owner=this.unit(p.owner),at=p.xyz,attack={...p,secondary:true,child:true,autonomous:true,directId:undefined};
+      const targets=[];
+      for(const unit of this.b.units){
+        if(unit.id===exclude||!this.guidanceTarget(owner,unit)||!this.attackAllows(unit,p.owner,attack)||
+          !this.worldSphereTarget(unit,at,radius/scale))continue;
+        const head=this.aimWorld(unit),d=sub(head,at);
+        if(!collision.sweep(at,head,0))targets.push({unit,distance:flat(d.x,d.y,d.z)*scale,head:legacy(head)});
+      }
+      this.blast(p.x,p.y,radius,p.equipment.rootDamage*.45,p.owner,false,attack,0,undefined,targets);
+      return true;
+    }
+    supportUnder(u){
+      const foot=this.actorWorld(u);
+      return support(foot.x,foot.y,foot.z+.06,face=>face.landable);
+    }
+    unitTurn(u){return u.id+':'+this.b.round+':'+this.b.teamEnds[0];}
+    spatialMajorMoved(u){return world.elevated&&u.equipmentState?.majorTurn===this.unitTurn(u);}
+    spatialHighGroundGap(p,target){
+      if(!p.xyz||!p.launchSupport)return;
+      const current=this.supportUnder(target);
+      return current?p.launchSupport.z-current.z:-Infinity;
+    }
+    walkVector(u,dx,dy,dt){
+      if(this.usesWorldCombat&&u)dt*=1-Math.max(u.slowed?.factor??0,C.gearFrostSlow(this,u));
+      if(!this.usesWorldCombat||!world.elevated||u!==this.active||this.b.side!==0||this.b.phase!=='aim'||
+        !C.equipmentActor(u)||!['co_jump','co_soul','so_land'].some(id=>C.equipmentEffect(u,id)))
+        return super.walkVector(u,dx,dy,dt);
+      const before=this.supportUnder(u),budget=u.moveLeft,phase=this.unitTurn(u),x=u.x,y=u.y;
+      const travel=super.walkVector(u,dx,dy,dt),after=travel>0?this.supportUnder(u):null;
+      if(!after||!before||travel<=0)return travel;
+      const state=C.gearState(u),stored=state.majorRoute;
+      const route=stored&&flat(stored.x-x,stored.y-y)<.1?stored:undefined;
+      const connector=face=>face.kind==='ramp'||face.kind==='stairs';
+      if(connector(after)){
+        if(before.level!==undefined&&!connector(before)){
+          state.majorRoute={id:after.id,from:before.level,cost:Math.max(0,budget-u.moveLeft),turn:phase,x:u.x,y:u.y};
+        }else if(route?.id===after.id){
+          if(route.turn!==phase){route.turn=phase;route.cost=0;}
+          route.cost+=Math.max(0,budget-u.moveLeft);route.x=u.x;route.y=u.y;
+        }else delete state.majorRoute;
+      }else{
+        delete state.majorRoute;
+        if(route?.id!==before.id||!connector(before)||after.level===undefined||after.level===route.from)return travel;
+        state.majorTurn=phase;
+        if(route.turn===phase&&route.cost>0&&state.majorRefund!==phase&&C.equipmentEffect(u,'co_jump')){
+          state.majorRefund=phase;
+          const used=route.cost+Math.max(0,budget-u.moveLeft);
+          u.moveLeft=Math.min(u.maxMove,u.moveLeft+used*.15);
+        }
+        if(after.level<route.from&&state.landingShieldCycle!==this.b.round&&C.equipmentEffect(u,'so_land')){
+          state.landingShieldCycle=this.b.round;
+          C.gearShield(this,u,.04);
+        }
+      }
+      return travel;
+    }
+    spatialRushLanded(u,p){
+      if(!world.elevated||!C.gearHas(p,'hw_takeoff')||!C.gearBody(p)||
+        !['S01','S04','S06','S13'].includes(p.skill)||p.launchSupport?.level===undefined)return;
+      const at=p.xyz,floor=support(at.x,at.y,at.z+.06,face=>face.landable),paid=this.b.cast;
+      if(!floor||Math.abs(floor.z-at.z)>.08||floor.level===undefined||floor.level===p.launchSupport.level||
+        paid?.shot!==p.shot||paid.cost<=0)return;
+      const state=C.gearState(u);
+      if(state.rushRefundRound===this.b.round)return;
+      state.rushRefundRound=this.b.round;
+      u.focus=Math.min(u.maxFocus,u.focus+paid.cost*.15);
     }
     pullGround(u,t){
       if(!this.usesWorldCombat)return super.pullGround(u,t);
@@ -791,9 +891,11 @@ export function withWorldCombat(Base,C,space,world){
       const acceleration={x:stillStraight?0:(forces.x+drag*env.flow.x)/scale,
         y:stillStraight?0:(forces.y+drag*env.flow.y)/scale,z:-gravity*reduced};
       let xyz={...at,...integrateWorld(at,v,acceleration,drag,dt)};
+      let groundFollowFailed=false;
       if(p.body&&p.skill==='S15'||p.equipment?.groundLeft!==undefined){
-        const floor=support(xyz.x,xyz.y,at.z+.27);
-        if(floor?.landable&&at.z-floor.z<.25){xyz.z=floor.z+feetOffset;xyz.vz=0;}
+        const floor=support(xyz.x,xyz.y,at.z+.27,face=>face.landable);
+        if(floor?.landable&&at.z-floor.z<.27){xyz.z=floor.z+(p.body?feetOffset:.12);xyz.vz=0;}
+        else if(p.equipment?.groundLeft!==undefined)groundFollowFailed=true;
       }
       if(p.equipment?.travelMax!==undefined){
         const remaining=Math.max(0,p.equipment.travelMax-(p.equipment.travelled||0))/scale;
@@ -809,7 +911,7 @@ export function withWorldCombat(Base,C,space,world){
         const peakTime=drag>1e-7?Math.log1p(v.z*drag/-acceleration.z)/drag:v.z/-acceleration.z;
         xyz.peak=this.nextWorldApex=integrateWorld(at,v,acceleration,drag,clamp(peakTime,0,dt)).z;
       }
-      return {...toLegacy(xyz),vx:xyz.vx*scale,vy:xyz.vy*scale,waterEntered:false,xyz};
+      return {...toLegacy(xyz),vx:xyz.vx*scale,vy:xyz.vy*scale,waterEntered:false,xyz,groundFollowFailed};
     }
     damageSweep(u,a,b,r){
       if(!this.usesWorldCombat)return super.damageSweep(u,a,b,r);

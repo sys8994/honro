@@ -341,6 +341,7 @@ export interface Projectile extends DamageOrigin {
     worldArc?: true;
     worldApex?: number;
     launchXYZ?: WorldPoint;
+    launchSupport?: {z:number;level?:number};
     enemyEffectAttack?: EnemyEffectAttack;
     enemyEffectWind?: number;
     honroReportSource?: CombatReportSource;

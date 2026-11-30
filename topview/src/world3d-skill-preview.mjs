@@ -3,7 +3,7 @@ import {tetraEdges,tetraFaces,shellPoint} from './world3d-skill-geometry.mjs';
 // The camp canvas replays a prediction from a private copy of the loaded world.
 const demos={
   A09:[0,.38],M03:[0,.42],M05:[0,.42],M11:[60,.90],M12:[0,.35],
-  M14:[0,.42],M15:[0,.40],S05:[0,.34]
+  M14:[0,.42],M15:[0,.40],S05:[0,.34],A15:[0,.62],S12:[0,.70],O16:[0,.51]
 };
 const classNames={archer:'설오',mage:'담허',knight:'휘겸',occultist:'소단'};
 const point=(x,y,z)=>({x,y,z});

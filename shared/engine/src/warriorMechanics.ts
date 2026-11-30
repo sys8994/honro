@@ -203,6 +203,7 @@ function land(e:Engine,p:Projectile,h?:Collision){
  // The sweep already chose a reachable body pose. Never search through nearby
  // walls for a floor, nor assign an unchecked fallback when that search fails.
  u.x=p.x;u.y=p.y+u.h*.5;u.landing=.24;
+ if(p.xyz)e.spatialRushLanded(u,p);
  const s=SKILLS[p.skill];
  if(p.mode==='warriorDive'){
   const drop=p.planar?Math.hypot(p.x-(p.launchX??p.x),p.y-(p.launchY??p.y)):Math.max(0,p.y-(p.apexY||p.y));
@@ -251,6 +252,7 @@ export function stepWarrior(e:Engine,p:Projectile,dt:number){
  const u=e.unit(p.owner);if(!u||u.dead){if(u)u.airborne=false;e.remove(p);return true;}
  const a=e.flightPoint(p),motion=e.advanceProjectile(p,dt);
  if(p.planar&&p.skill==='S09'&&p.equipment?.groundLeft!==undefined){
+  if((motion as {groundFollowFailed?:boolean}).groundFollowFailed){e.remove(p);return true;}
   const d=Math.hypot(motion.x-a.x,motion.y-a.y),travel=Math.min(p.equipment.groundLeft,d);
   if(travel<=0){e.remove(p);return true;}
   motion.x=a.x+(motion.x-a.x)*travel/(d||1);motion.y=a.y+(motion.y-a.y)*travel/(d||1);

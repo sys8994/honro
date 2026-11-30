@@ -219,6 +219,52 @@
     });
   }
 
+  if(window.worldSkillEquipment&&world.elevated){
+    test('equipment uses the authored Major stair connection and actual movement cost',()=>{
+      const {space,projection}=HonroTopview;
+      const link=space.map.relief.connectors.find(row=>row.kind==='stairs');
+      const [a,b]=link.axis;
+      const at=t=>projection.inverse(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t);
+      const target=(e,u,side)=>{
+        for(const t of [0,.035,.08,.14,.22,.29]){
+          const q=at(side<0?-t:1+t),avatar={...u,x:q.x,y:q.y+u.h*.5};
+          const floor=e.supportUnder(avatar);
+          if(floor?.level!==undefined&&space.legal(q,u.r))return {q,floor};
+        }
+      };
+      function walk(gear,reverse){
+        const id=reverse?'O16':'A09';
+        const {e,b,caster}=fixture(id,point(8,23),[],gear);
+        const from=target(e,caster,reverse?1:-1),to=target(e,caster,reverse?-1:1);
+        assert(from&&to&&from.floor.level!==to.floor.level,'Missing real Major endpoints');
+        Object.assign(caster,{x:from.q.x,y:from.q.y+caster.h*.5,moveLeft:1200,maxMove:1200});
+        const path=space.route(from.q,to.q,caster.r);caster.tvPath=path;
+        assert(path.length,'No walking path');
+        const trace=[];
+        for(let i=0;i<1000&&caster.tvPath?.length;i++){
+          e.travelToward(caster,to.q,C.STEP);
+          const support=e.supportUnder(caster),route=caster.equipmentState?.majorRoute;
+          const stamp=[support?.kind,support?.level,support?.id,route?.from,route?.id,caster.equipmentState?.majorTurn];
+          if(JSON.stringify(trace.at(-1)?.stamp)!==JSON.stringify(stamp))trace.push({stamp,i,x:caster.x,y:caster.y});
+        }
+        assert(e.supportUnder(caster)?.level===to.floor.level,'Connector did not complete');
+        const observed={used:1200-caster.moveLeft,shield:caster.shield,moved:e.spatialMajorMoved(caster),
+          route:caster.equipmentState,from:from.floor.level,to:to.floor.level,trace};
+        if(gear.includes('itm_co_17')){
+          assert(e.fire(id,0,.35),'Movement was followed by a rejected cast');
+          observed.converted=e.b.projectiles[0]?.equipment?.vector;
+        }
+        return observed;
+      }
+      const baseline=walk([],false),refunded=walk(['itm_co_11'],false),shielded=walk(['itm_so_04'],true),
+        converted=walk(['itm_co_17'],false);
+      assert(refunded.moved&&refunded.route?.majorRefund&&refunded.used<baseline.used,JSON.stringify({baseline,refunded}));
+      assert(shielded.shield===200&&shielded.moved,JSON.stringify(shielded));
+      assert(converted.moved&&converted.converted?.soul>0,JSON.stringify(converted));
+      return {baseline,refunded,shielded,converted};
+    });
+  }
+
   if(window.worldSkillCapture){
     const poses={
       A09:[0,.38,[{at:point(17.5,23)}]],

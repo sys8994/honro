@@ -72,6 +72,7 @@ type MonsterImpact={unit:Unit;x:number;y:number;weak:boolean;spent:boolean;confi
 type ScaleTrialObservationEntry={kind:'resisted'|'weak';shot:number;owner:string;skill:string;round:number};
 type ScaleTrialObservation={v:1;bodyShots:number[];weakShot?:number;queue:ScaleTrialObservationEntry[];presented?:string[]};
 export interface Prediction {
+    xyz?: Vec['xyz'];
     points: Vec[];
     x: number;
     y: number;
@@ -390,6 +391,13 @@ export class Engine {
     }
     spatialEffectAllows(u:Unit,p:Projectile,r:number){return true;}
     spatialMeleeAllows(owner:Unit,target:Unit){return true;}
+    spatialEchoLaunch(p:Projectile,goal:Vec){}
+    spatialFrostAnchor(p:Projectile):Vec|undefined{return undefined;}
+    spatialFrostDistance(u:Unit,zone:Zone):number|undefined{return undefined;}
+    spatialPierceFinish(p:Projectile,radius:number,exclude?:string):boolean{return false;}
+    spatialMajorMoved(u:Unit){return false;}
+    spatialRushLanded(u:Unit,p:Projectile){}
+    spatialHighGroundGap(p:Projectile,target:Unit):number|undefined{return undefined;}
     spatialDistance(a:Unit,b:Unit):number|undefined{return undefined;}
     spatialLinkClear(a:Unit,b:Unit){return true;}
     spatialStakeDistance(u:Unit,stake:NonNullable<Battle['stakes']>[number]):number|undefined{return undefined;}
@@ -732,7 +740,7 @@ export class Engine {
         delete u.platformDrop;delete u.moveTarget;
         u.moving = 0;
         const e = this.effective(s, u);
-        const gear=gearCapture(u,s,e.damage,this.grounded(u),gearCycle(b),gearTactical(b));
+        const gear=gearCapture(u,s,e.damage,this.grounded(u),gearCycle(b),gearTactical(b),this.spatialMajorMoved(u));
         const actualKiSpent=this.manaCost(s,u,power);gearPay(u,actualKiSpent,gearTactical(b));
         u.cooldowns ??= {}; if(s.cooldown)u.cooldowns[skillId]=b.round+s.cooldown+1;
         u.angle = clamp(angle, AIM_MIN, AIM_MAX);

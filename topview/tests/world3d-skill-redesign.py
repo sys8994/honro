@@ -12,6 +12,9 @@ parser.add_argument('--base', required=True)
 parser.add_argument('--out', type=Path, required=True)
 parser.add_argument('--waves', action='store_true')
 parser.add_argument('--expansion', action='store_true')
+parser.add_argument('--equipment', action='store_true')
+parser.add_argument('--input', choices=['keyboard','touch'])
+parser.add_argument('--xy', action='store_true')
 parser.add_argument('--capture', action='store_true')
 args = parser.parse_args()
 args.out.mkdir(parents=True, exist_ok=True)
@@ -20,17 +23,66 @@ with sync_playwright() as pw:
         '--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
     ])
     video = {'record_video_dir': args.out / 'video'} if args.capture else {}
-    context = browser.new_context(viewport={'width': 1180, 'height': 760}, **video)
+    touch = args.input == 'touch'
+    viewport = {'width': 412, 'height': 820} if touch else {'width': 1180, 'height': 760}
+    context = browser.new_context(viewport=viewport, is_mobile=touch, has_touch=touch, **video)
     page = context.new_page()
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.goto(args.base, wait_until='domcontentloaded')
-    enter_chapter(page)
+    enter_chapter(page, mobile=touch)
     ready(page)
-    page.wait_for_function('HonroApp.scene?.world3d && HonroApp.scene.worldStats.frame > 0')
-    page.evaluate('([waves,capture,expansion])=>{window.worldSkillIncludeWaves=waves;window.worldSkillCapture=capture;window.worldSkillExpansion=expansion;}',[args.waves,args.capture,args.expansion])
-    result = page.evaluate(Path(__file__).with_name('world3d-skill-redesign.js').read_text(encoding='utf-8'))
+    if args.xy:
+        result = page.evaluate('''()=>{
+            const {engine:live}=HonroApp,C=HONRO_CORE,cases={};
+            for(const id of ['A09','M11','M12','S05']){
+                const b=structuredClone(live.b),u=b.units.find(u=>u.side===0);
+                const s=C.SKILLS[id],e=new live.constructor(b);e.grounded=()=>true;
+                Object.assign(u,{cls:s.cls,loadout:[id],ranks:{[id]:1},focus:10000,maxFocus:10000,
+                    cooldowns:{},acted:false,airborne:false});
+                Object.assign(b,{active:u.id,side:0,phase:'aim',mode:'practice',projectiles:[]});
+                const fired=e.fire(id,0,.38),p=b.projectiles[0];
+                const states={A09:()=>s.name==='전로시'&&p?.mode==='turnArrow'&&!p.worldArc,
+                    M11:()=>p?.reflectionVersion===1&&!p.worldSkill,
+                    M12:()=>s.name==='삼재파'&&p?.mode==='waveTriangle'&&!p.worldSkill,
+                    S05:()=>u.meleeAction?.skill===id&&!u.meleeAction.worldSpin};
+                cases[id]={pass:!!fired&&!e.usesWorldCombat&&states[id](),mode:p?.mode||s.mode,name:s.name,
+                    error:'Legacy cast or presentation did not match the XY mode'};
+            }
+            return {cases};
+        }''')
+    else:
+        page.wait_for_function('HonroApp.scene?.world3d && HonroApp.scene.worldStats.frame > 0')
+        page.evaluate('([waves,capture,expansion,equipment])=>{window.worldSkillIncludeWaves=waves;window.worldSkillCapture=capture;window.worldSkillExpansion=expansion;window.worldSkillEquipment=equipment;}',
+                      [args.waves,args.capture or bool(args.input),args.expansion,args.equipment])
+        result = page.evaluate(Path(__file__).with_name('world3d-skill-redesign.js').read_text(encoding='utf-8'))
     (args.out / 'priority.json').write_text(json.dumps(result, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
+    if args.input:
+        page.evaluate("window.stageSkillEvidence('A09')")
+        page.wait_for_function('HonroApp.canInput()')
+        button = page.locator('#fire')
+        button.wait_for()
+        if touch:
+            rect = button.bounding_box()
+            input_session = context.new_cdp_session(page)
+            input_session.send('Input.dispatchTouchEvent', {'type':'touchStart',
+                'touchPoints':[{'x':rect['x']+rect['width']/2,'y':rect['y']+rect['height']/2}]})
+        else:
+            page.locator('#battlecanvas').focus()
+            page.keyboard.down('Space')
+        page.wait_for_function('HonroApp.spatialCharge?.power > .2')
+        page.screenshot(path=args.out / ('A09-'+args.input+'-charge.png'))
+        if touch:
+            input_session.send('Input.dispatchTouchEvent', {'type':'touchEnd','touchPoints':[]})
+        else:
+            page.keyboard.up('Space')
+        page.wait_for_function('HonroApp.engine.b.projectiles.some(p=>p.skill==="A09"&&p.worldArc)')
+        result['input'] = page.evaluate('''()=>({
+            shot:HonroApp.engine.b.shot, plannedTurn:!!HonroApp.scene.plannedTurn,
+            revision:HonroApp.engine.b.tvElevationRevision ?? null
+        })''')
+        assert not result['input']['plannedTurn']
+        page.screenshot(path=args.out / ('A09-'+args.input+'-release.png'))
     if args.capture:
         clips = []
         for id in ('A09', 'M11', 'M12', 'S05'):

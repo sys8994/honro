@@ -36,6 +36,12 @@ const planarDropDescription=skills.A11.desc;
 const spatialDropDescription=planarDropDescription.replace('엄폐물이나 조준한 거리에서 떨어진다.', '실제 지형에 닿으면 착점 주위를 때린다.');
 const CWave=G.HONRO_CORE.waveArcDimensions;
 const skillPresentation={
+  A15:{name:skills.A15.name,desc:'화살은 실제 정점에서 일곱 갈래로 벌어집니다. 잠시 퍼진 뒤 열린 사선의 표적을 쫓으며, 같은 적에 최대 네 발이 맞습니다.',
+    rows:()=>[['분열','중앙 1발 · 둘레 6발'],['분열 반각','45°'],['같은 적','최대 4발 · 100 / 70 / 50 / 35%']]},
+  S12:{name:skills.S12.name,desc:'각 검기가 탄도의 진행축 둘레를 공전합니다. 지형에 닿은 검기는 사라지며, 각 검기는 적 하나를 최대 두 번 벱니다.',
+    rows:r=>[['공전 검기',G.HONRO_CORE.ORBIT_BLADES[r-1]+'개'],['검기별 대상 명중','최대 2회'],['예고','중심 궤적 하나']]},
+  O16:{name:skills.O16.name,desc:'혼령들이 공중으로 흩어진 뒤 대표 혼령의 실제 귀결점에 모입니다. 각각의 경로와 귀결점에 피해를 줍니다.',
+    rows:r=>[['혼령 수',(10+Math.floor(r/2))+'기'],['발산 높이','고도각 20~90°'],['귀결','대표 혼령의 한 접촉점']]},
   A09:{name:'월벽시',desc:'60°로 높이 쏩니다. 화살이 처음 닿은 캐릭터를 직접 때리며, 지형에 닿으면 멈춥니다. 실제 낙차가 클수록 피해가 커집니다.',
     rows:()=>[['발사 고도각','60°'],['발사 속력','6~17 m/s'],['맞히는 방식','첫 접촉 · 단일 대상']]},
   M03:{name:'원호파',desc:'충돌 방향을 중심으로 얇은 구면 파동이 펼쳐집니다. 접촉한 대상과 파동 외곽에 닿는 적을 때립니다.',
@@ -64,6 +70,16 @@ const planarSky={benefit:skyEffect.benefit,limit:skyEffect.limit,summary:skyEffe
 const spatialSky={benefit:'천뢰호의 중심축에서 수평으로 가장 가까운 적에게 강한 벼락을 내립니다.',
   limit:'가장 가까운 적 180% · 나머지 60% · 상부 지형 관통'};
 spatialSky.summary=spatialSky.benefit+' '+spatialSky.limit;
+const majorEquipment=[
+  ['hw_takeoff','도약 기예로 다른 Major 층의 지면에 안전하게 착지하면 소비 기력 일부를 돌려받습니다.','도약참·회풍참·파산격·파진연격 · 15% · 라운드당 1회'],
+  ['so_land','연결로를 걸어 아래 Major 층에 도착하면 보호막을 얻습니다.','최대 체력 4% · 라운드당 1회 · 중첩 없음'],
+  ['co_jump','연결로를 걸어 Major 층을 바꾸면 그 구간에서 소비한 이동력을 일부 돌려받습니다.','실제 소비 이동력 15% · 본인 턴당 1회'],
+  ['co_soul','본인 턴에 연결로를 걸어 Major 층을 바꾸고 기예를 쓰면 형과 기의 절반을 혼으로 바꿉니다.','그 외 시전에서는 기존 형→기 변환']
+].map(([id,benefit,limit])=>{
+  const effect=G.HONRO_CORE.EQUIPMENT_EFFECT_MAP[id];
+  return {effect,legacy:{benefit:effect.benefit,limit:effect.limit,summary:effect.summary},
+    spatial:{benefit,limit,summary:benefit+' '+limit}};
+});
 const base=new URL('../',import.meta.url);
 const entryRetryDelays=[250,750];
 function assetError(phase,url,status,cause){
@@ -160,6 +176,7 @@ function selectField(id,flat=false){
   for(const [id,row] of Object.entries(spatial?skillPresentation:planarSkills))Object.assign(skills[id],{name:row.name,desc:row.desc});
   Object.assign(stakeEffect,spatial?spatialStake:planarStake);
   Object.assign(skyEffect,spatial?spatialSky:planarSky);
+  for(const row of majorEquipment)Object.assign(row.effect,spatial&&!flat?row.spatial:row.legacy);
   ({map,space,field}=chapter);Object.assign(product,{space,projection:chapter.projection,Engine:chapter.Engine,Scene:chapter.Scene});
   viewW=map.width*map.tileWidth;viewH=map.height*map.tileHeight;
   miniGround=chapter.mini??=minimapGround(chapter);

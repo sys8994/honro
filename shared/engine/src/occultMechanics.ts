@@ -32,7 +32,7 @@ export function beginOccultCast(e:Engine,u:Unit,s:Skill,roots:Projectile[],paid=
  for(const p of roots){p.soulBoost=empowered;if(empowered&&soul)p.damage*=1+passiveTuning(u.ranks.OP05||0).remnantDamage;}
  if(!soul)return;
  const prediction=e.predict(u,s,u.angle,u.lastPower,undefined,true);
- const point={x:prediction.x,y:prediction.y};
+ const point={x:prediction.x,y:prediction.y,xyz:prediction.xyz};
  for(const p of roots){p.targetPoint={...point};if(prediction.unit)p.targetId=prediction.unit;}
  const echoes=e.b.units.filter(v=>!v.dead&&v.summonKind==='echo'&&v.summonOwner===u.id&&(v.summonExpires??0)>=e.b.round);
  const extra=paid>0&&gearHas(roots[0],'so_echo')?echoes.find(v=>!v.equipmentState?.echoUsed&&(v.summonExpires!-e.b.round+1)>=2):undefined;
@@ -42,7 +42,7 @@ export function beginOccultCast(e:Engine,u:Unit,s:Skill,roots:Projectile[],paid=
   const start=e.damageAim(echo),dx=point.x-start.x,dy=point.y-start.y;
   const aim=planar?{angle:Math.atan2(-dy,dx)*180/Math.PI,power:u.lastPower}:echoAim(e,echo,s,point,u.lastPower);
   const o=e.origin(echo,aim.angle);
-  if(planar){
+  if(planar&&!point.xyz){
    const distance=Math.hypot(point.x-o.x,point.y-o.y);let low=0,high=1;
    for(let n=0;n<9;n++){const mid=(low+high)/2,q=unobstructed(e,u,s,aim.angle,mid,o);if(Math.hypot(q.x-o.x,q.y-o.y)<distance)low=mid;else high=mid;}
    aim.power=(low+high)/2;
@@ -50,7 +50,7 @@ export function beginOccultCast(e:Engine,u:Unit,s:Skill,roots:Projectile[],paid=
   const v=e.velocity(planar?u:echo,s,aim.angle,aim.power);
   for(let repeat=0;repeat<(echo===extra?2:1);repeat++)for(const root of roots){const copy:Projectile={...root,equipment:root.equipment?structuredClone(root.equipment):undefined,id:e.b.nextId++,x:o.x,y:o.y,vx:v.vx,vy:v.vy,prevVy:v.vy,launchX:o.x,launchY:o.y,returnX:echo.x,returnY:echo.y,damage:root.damage*ECHO_POWER[rank-1],age:0,hit:[...root.hit,echo.id],trail:[o],child:false,echoUsed:true,echoSource:echo.id,autonomous:true,echoDelay:Math.min(.3,.075*(i+1+repeat)),targetPoint:{...point},targetId:prediction.unit,shot:root.shot};// An echo is an independent launch at its own position, not a flight extension.
    if(root.flightRange){copy.flightRange={...root.flightRange,x:echo.x,y:echo.y-echo.h*.63};copy.flightAge=0;}
-   if(root.xyz)e.initializeFlight(copy,echo,s,aim.angle,aim.power);else if(planar)setPlanarFlight(e,copy,u,s,aim.angle,aim.power);
+   if(root.xyz){e.initializeFlight(copy,echo,s,aim.angle,aim.power);if(point.xyz)e.spatialEchoLaunch(copy,point);}else if(planar)setPlanarFlight(e,copy,u,s,aim.angle,aim.power);
    if(s.id==='O05')initializeReturningWraith(copy);e.b.projectiles.push(copy);}
  }
 }
