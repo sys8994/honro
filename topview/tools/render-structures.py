@@ -4,14 +4,22 @@ One metre of level ground projects to 40 pixels; all structural dimensions are m
 """
 from pathlib import Path
 from math import cos, sin, pi, sqrt
+import argparse
 import random
 import json
+import sys
 import bpy
 from mathutils import Vector
 from bpy_extras.object_utils import world_to_camera_view
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'assets/props'
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--world3d-out',type=Path,help='Export the bridge, cart and gate geometry as game GLB instead of baking the sprite images.')
+options=parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
+if options.world3d_out:
+    sys.path.insert(0,str(ROOT.parent/'experiments'/'environment-3d'/'scripts'))
+    from world_props import append_structure, export_library
 DENSITY = 3  # source pixels per projected map pixel at maximum tactical zoom
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -152,12 +160,15 @@ for timber,length,width,height in [(True,10.544,392,256),(False,10.852,400,256)]
                 box('Sloped coping',s,t,.57,.30,.32,.13,stone,.012,.042)
                 if idx<4 and not (side==1 and idx==2):
                     box('Parapet beam',s+length/8,t,.35,length/4-.14,.145,.13,stone2,bevel=.018)
-    cam.ortho_scale=width/40
-    scene.render.resolution_x=DENSITY*width;scene.render.resolution_y=DENSITY*height
-    map_points(asset+'/deck', [(-length/2,0,0),(length/2,0,0),(0,-1.05,0),(0,1.05,0)])
-    for suffix in ('','-near'):
-        for obj,near in assets:obj.hide_render=bool(suffix) and not near
-        scene.render.filepath=str(OUT/(asset+suffix+'.png'));bpy.ops.render.render(write_still=True)
+    if options.world3d_out:
+        append_structure(asset, assets, timber=timber)
+    else:
+        cam.ortho_scale=width/40
+        scene.render.resolution_x=DENSITY*width;scene.render.resolution_y=DENSITY*height
+        map_points(asset+'/deck', [(-length/2,0,0),(length/2,0,0),(0,-1.05,0),(0,1.05,0)])
+        for suffix in ('','-near'):
+            for obj,near in assets:obj.hide_render=bool(suffix) and not near
+            scene.render.filepath=str(OUT/(asset+suffix+'.png'));bpy.ops.render.render(write_still=True)
     for obj,_ in assets:bpy.data.objects.remove(obj,do_unlink=True)
     assets.clear()
 
@@ -172,17 +183,21 @@ undyed=weathered('Worn grain sacks',(.12,.09,.048),(.32,.26,.161),10)
 red=weathered('Old vermilion cord',(.10,.019,.012),(.24,.046,.023),9)
 
 def export_landmark(name,width,height,anchor,folder=OUT,layers=None,markers=None):
-    cam.ortho_scale=width/40
-    # Shift camera in its own screen-up vector, expressed in metres at 40px/m.
-    up=eye.rotation_euler.to_matrix()@Vector((0,1,0))
-    origin=Vector((sqrt(.375)*38,-sqrt(.375)*38,.5*38))
-    eye.location=origin+up*((anchor-.5)*height/40)
-    scene.render.resolution_x=DENSITY*width;scene.render.resolution_y=DENSITY*height
-    for key,points in (markers or {}).items():map_points(name+'/'+key,points)
-    for suffix,layer in layers or [('',None)]:
-        for obj,part in assets:
-            obj.hide_render=layer is not None and part!=layer
-        scene.render.filepath=str(folder/(name+suffix+'.png'));bpy.ops.render.render(write_still=True)
+    if options.world3d_out:
+        if name!='shrine':
+            append_structure(name, assets)
+    else:
+        cam.ortho_scale=width/40
+        # Shift camera in its own screen-up vector, expressed in metres at 40px/m.
+        up=eye.rotation_euler.to_matrix()@Vector((0,1,0))
+        origin=Vector((sqrt(.375)*38,-sqrt(.375)*38,.5*38))
+        eye.location=origin+up*((anchor-.5)*height/40)
+        scene.render.resolution_x=DENSITY*width;scene.render.resolution_y=DENSITY*height
+        for key,points in (markers or {}).items():map_points(name+'/'+key,points)
+        for suffix,layer in layers or [('',None)]:
+            for obj,part in assets:
+                obj.hide_render=layer is not None and part!=layer
+            scene.render.filepath=str(folder/(name+suffix+'.png'));bpy.ops.render.render(write_still=True)
     for obj,_ in assets:bpy.data.objects.remove(obj,do_unlink=True)
     assets.clear()
 
@@ -297,4 +312,7 @@ for x,y in [(-.25,.36),(.23,.45),(-.08,-.13)]:
     for i in (-1,1):
         rod('Tied grain sack',(x-.21,y+i*.30,.83),(x+.21,y+i*.30,.83),.013,rope)
 export_landmark('grain_cart',136,100,.65,markers={'wheel':[(.72,.22,0),(.72,.22,.90)]})
-(ROOT/'editable/structure-landmarks.json').write_text(json.dumps(landmarks,indent=2)+'\n')
+if options.world3d_out:
+    export_library(options.world3d_out)
+else:
+    (ROOT/'editable/structure-landmarks.json').write_text(json.dumps(landmarks,indent=2)+'\n')

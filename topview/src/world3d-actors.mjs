@@ -1,0 +1,208 @@
+import {THREE,GLTFLoader,cloneSkeleton,MeshoptDecoder} from '../characters/world-api.mjs';
+import {ActorMotion,kindOf,playable,visualHeading} from './character-motion.mjs';
+import {actorBody} from './body.mjs';
+import {center} from './terrain.mjs';
+
+const pixelsPerMetre=40;
+const chapterModels=['seolo','damheo','hwigyeom','sodan','hound','boar','stag','crow','bat','ghost','woodcutter'];
+const modelKind=unit=>unit.id==='npc-woodcutter'?'woodcutter':kindOf(unit);
+const loop=name=>name==='Idle'||name==='Walk';
+
+export async function loadWorldActors(base){
+  const assets=new URL('assets/characters3d/',base);
+  const response=await fetch(new URL('manifest.json',assets));
+  if(!response.ok)throw Error('3D world character manifest '+response.status);
+  const manifest=await response.json();
+  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), models=new Map(), pending=new Map();
+  function load(kind){
+    if(pending.has(kind))return pending.get(kind);
+    const task=loader.loadAsync(new URL(kind+'.glb',assets).href).then(model=>{
+      model.clips=new Map(model.animations.map(clip=>[clip.name,clip]));
+      if(kind==='woodcutter'){
+        manifest[kind]={clips:Object.fromEntries(model.animations.map(clip=>[clip.name,clip.duration])),strideM:.45};
+      }
+      if(!model.clips.has('Idle'))throw Error('Missing Idle in world actor '+kind);
+      for(const [name,duration] of Object.entries(manifest[kind].clips)){
+        if(Math.abs((model.clips.get(name)?.duration??0)-duration)>1e-4)throw Error(`${kind}/${name} length drifted`);
+      }
+      models.set(kind,model);
+      return model;
+    }).catch(error=>{
+      pending.delete(kind);throw error;
+    });
+    pending.set(kind,task);
+    return task;
+  }
+  await Promise.all(chapterModels.map(load));
+  return {create:(group,terrain,projection)=>new WorldActors(manifest,models,load,group,terrain,projection)};
+}
+
+class WorldActors extends ActorMotion {
+  constructor(manifest,models,load,group,terrain,projection){
+    super(manifest);
+    Object.assign(this,{models,load,group,terrain,projection});
+    this.entries=new Map();
+    this.visible=new Map();
+    this.departures=new Map();
+    this.pending=new Set();
+    this.hurtMaterials=new Map();
+    this.point=new THREE.Vector3();
+    this.frustum=new THREE.Frustum();
+    this.viewProjection=new THREE.Matrix4();
+    this.cullBounds=new THREE.Box3();
+  }
+
+  createEntry(unit,kind){
+    const model=this.models.get(kind);
+    const root=new THREE.Group();
+    const rig=cloneSkeleton(model.scene);
+    const meshes=[];
+    rig.traverse(part=>{
+      if(!part.isMesh)return;
+      if(part.isSkinnedMesh)part.frustumCulled=false;
+      meshes.push({part,material:part.material});
+    });
+    root.add(rig);
+    root.name='actor:'+unit.id;
+    root.userData.unitId=unit.id;
+    this.group.add(root);
+    const entry={root,kind,meshes,mixer:new THREE.AnimationMixer(rig),rig,model,
+      foot:new THREE.Vector3(),pickBounds:new THREE.Box3(),stagger:[...unit.id].reduce((n,c)=>(n*31+c.charCodeAt(0))%997,0)/997};
+    this.entries.set(unit.id,entry);
+    return entry;
+  }
+
+  remove(id,entry){
+    entry.root.removeFromParent();
+    entry.mixer.stopAllAction();
+    entry.mixer.uncacheRoot(entry.rig);
+    const skins=new Set(entry.meshes.map(({part})=>part.skeleton).filter(Boolean));
+    for(const skin of skins)skin.dispose();
+    this.entries.delete(id);
+    this.playerState.delete(id);
+  }
+
+  dispose(){
+    for(const [id,entry] of this.entries)this.remove(id,entry);
+    for(const material of this.hurtMaterials.values())material.dispose();
+    this.hurtMaterials.clear();
+    this.visible.clear();
+    this.departures.clear();
+  }
+
+  setPose(entry,subject,seconds){
+    const clip=entry.model.clips.get(subject.clip)??entry.model.clips.get('Idle');
+    const swapped=entry.clip!==clip;
+    if(swapped){
+      entry.action?.stop();
+      entry.action=entry.mixer.clipAction(clip).reset().setLoop(loop(clip.name)?THREE.LoopRepeat:THREE.LoopOnce,Infinity).play();
+      entry.clip=clip;
+    }
+    // Exact phases keep stride and launch poses in lockstep with battle events.
+    // An idle model outside the active turn does not need a full device tick rate.
+    const tick=clip.name==='Idle'&&!subject.active?Math.floor(seconds*18+entry.stagger):null;
+    if(!swapped&&tick!==null&&tick===entry.tick&&entry.sample)return;
+    entry.action.time=clip.duration*Math.max(0,Math.min(.999999,subject.phase));
+    entry.mixer.update(0);
+    entry.tick=tick;
+    entry.sample={clip:clip.name,phase:subject.phase,sampledAt:seconds};
+  }
+
+  setHurt(entry,hurt){
+    if(entry.hurt===hurt)return;
+    entry.hurt=hurt;
+    const tint=material=>{
+      if(!this.hurtMaterials.has(material)){
+        const tinted=material.clone();
+        tinted.color?.multiply(new THREE.Color('#ed998e'));
+        tinted.emissive?.set('#4d0c08');
+        this.hurtMaterials.set(material,tinted);
+      }
+      return this.hurtMaterials.get(material);
+    };
+    for(const {part,material} of entry.meshes){
+      part.material=hurt?(Array.isArray(material)?material.map(tint):tint(material)):material;
+    }
+  }
+
+  update(e,_dt,charging,seconds,scene,camera){
+    const b=e.b,now=performance.now()/1000;
+    if(this.battle!==b){
+      this.dispose();
+      this.battle=b;
+      this.origin=now;
+    }
+    if(this.error)throw this.error;
+    this.visible.clear();
+    this.launches.clear();
+    const active=new Set();
+    const signals=this.motions.get(scene);
+    if(camera){
+      this.viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+      this.frustum.setFromProjectionMatrix(this.viewProjection);
+    }
+    for(const shot of b.projectiles){
+      const last=this.launches.get(shot.owner);
+      if(!last||shot.age<last.age)this.launches.set(shot.owner,shot);
+    }
+    for(const u of b.units){
+      if(u.honroMonsterState?.mergedInto)continue;
+      if(u.dead&&!this.departures.has(u.id))this.departures.set(u.id,seconds);
+      if(!u.dead)this.departures.delete(u.id);
+      if(u.dead&&seconds-this.departures.get(u.id)>1.45)continue;
+      const kind=modelKind(u);
+      if(!kind||!this.manifest[kind])throw Error(`Missing Yeonmok 3D actor for ${u.id} (${kind})`);
+      if(!this.models.has(kind)){
+        if(!this.pending.has(kind)){
+          this.pending.add(kind);
+          this.load(kind).catch(error=>{this.error=error;}).finally(()=>this.pending.delete(kind));
+        }
+        continue;
+      }
+      let entry=this.entries.get(u.id);
+      if(entry&&entry.kind!==kind){this.remove(u.id,entry);entry=null;}
+      entry??=this.createEntry(u,kind);
+      active.add(u.id);
+      const p=center(u),body=actorBody(u);
+      this.terrain.position(p.x,p.y,0,entry.foot);
+      const airborne=u.airborne&&b.projectiles.find(shot=>shot.body&&shot.owner===u.id&&shot.planar?.lob);
+      const arcHeight=airborne?globalThis.HONRO_CORE.arcSample(airborne).height:0;
+      const lift=body.lift/pixelsPerMetre+arcHeight/pixelsPerMetre;
+      entry.root.position.copy(entry.foot);
+      entry.root.position.y+=lift;
+      const scale=u.honroMonsterState?.merge?.length>1?1.4:1;
+      entry.root.scale.setScalar(scale);
+      const rx=Math.max(.18,body.rx/pixelsPerMetre*scale),depth=Math.max(.2,body.ry/pixelsPerMetre*scale);
+      const at=entry.root.position,bottom=at.y+.02,height=body.size/pixelsPerMetre*scale;
+      entry.pickBounds.min.set(at.x-rx,bottom,at.z-depth);
+      entry.pickBounds.max.set(at.x+rx,bottom+height,at.z+depth);
+      const motion=this.signalledMotion(signals,u,this.manifest[kind].clips,now,entry.sample);
+      const warning=u.honroMonsterWindup||u.enemyEffectCast;
+      const player=playable.has(kind);
+      const heading=visualHeading(u,warning,motion,player?1:-1);
+      entry.root.rotation.y=Math.atan2(heading.x,heading.y);
+      const subject=player?this.player(u,kind,this.projection,now-this.origin,charging,b.active,motion):
+        this.creature(u,kind,this.projection,now-this.origin,b.active,motion);
+      const inView=!camera||this.frustum.intersectsBox(this.cullBounds.copy(entry.pickBounds).expandByScalar(.75));
+      entry.root.visible=inView;
+      if(!inView)continue;
+      this.setPose(entry,subject,now);
+      this.setHurt(entry,!u.dead&&!!scene?.hitFlashVisible?.(u));
+      if(!u.dead)this.visible.set(u.id,{u,body,root:entry.root,foot:entry.foot,renderFoot:entry.root.position});
+    }
+    for(const [id,entry] of this.entries)if(!active.has(id))this.remove(id,entry);
+    return this.visible;
+  }
+
+  pick(ray,maxDistance=Infinity){
+    let selected=null, nearest=maxDistance*maxDistance;
+    for(const row of this.visible.values()){
+      if(row.u.eaterCapturedBy)continue;
+      const hit=ray.intersectBox(this.entries.get(row.u.id).pickBounds,this.point);
+      if(!hit)continue;
+      const distance=ray.origin.distanceToSquared(hit);
+      if(distance<nearest){selected=row.u;nearest=distance;}
+    }
+    return selected;
+  }
+}

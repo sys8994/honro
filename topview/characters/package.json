@@ -1,6 +1,9 @@
 {
   "private": true,
   "type": "module",
-  "scripts": {"build": "esbuild atlas.mjs --bundle --format=esm --minify --legal-comments=inline --outfile=renderer.mjs"},
+  "scripts": {
+    "build": "esbuild atlas.mjs --bundle --format=esm --minify --legal-comments=inline --outfile=renderer.mjs",
+    "build:world": "esbuild world-api.source.mjs --bundle --format=esm --minify --legal-comments=inline --outfile=world-api.mjs"
+  },
   "devDependencies": {"esbuild": "0.25.12", "three": "0.179.1"}
 }

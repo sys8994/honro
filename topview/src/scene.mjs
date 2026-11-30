@@ -9,7 +9,7 @@ import {activeTargets,drawAttention,drawFieldFx} from './field-signals.mjs';
 import {actorBody,bowPlane} from './body.mjs';
 import {fieldActors,fieldBreeze,drawPhysicalShot} from './field-art.mjs';
 
-export function groundScene(Base, space, images, projection, field, grass, characters) {
+export function groundScene(Base, space, images, projection, field, grass, characters, liveWorld=false) {
   const {map,cell}=space;
   const props=map.objects.map(o=>({...o,x:o.x*cell,y:o.y*cell}));
   const scenery=props.map(o=>{const at=projection.forward(o.x,o.y);return {o,at,parts:sceneryParts(o,at,images).filter(p=>!o.deck||p.part!=='base')};});
@@ -26,10 +26,22 @@ export function groundScene(Base, space, images, projection, field, grass, chara
   });
   const breeze=fieldBreeze(map), worldScale=projection.forward(1,1);
   return class TopviewScene extends Base {
-    constructor(canvas){super(canvas);this.landscape=fieldLandscape(canvas,map,field,grass);this.paintSheet=groundSheet(canvas);this.zoomLevel=fieldZoom(canvas.clientWidth,canvas.clientHeight).normal;this.departures=new Map();this.groundShapes=[];this.actorArt=fieldActors(images,projection,map.meta.stage>1,characters);this.reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');}
+    constructor(canvas){
+      super(canvas);
+      if(!liveWorld){
+        this.landscape=fieldLandscape(canvas,map,field,grass);
+        this.paintSheet=groundSheet(canvas);
+        this.actorArt=fieldActors(images,projection,map.meta.stage>1,characters);
+        this.departures=new Map();
+      }
+      this.zoomLevel=fieldZoom(canvas.clientWidth,canvas.clientHeight).normal;
+      this.groundShapes=[];
+      this.reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+    }
+    recordActorMotion(ev){characters?.recordMotion(this,ev);}
     event(ev){
-      if(ev.type==='topviewActorLaunch'){characters.recordMotion(this,ev);return;}
-      if(ev.type==='monsterPattern')characters.recordMotion(this,ev);
+      if(ev.type==='topviewActorLaunch'){this.recordActorMotion(ev);return;}
+      if(ev.type==='monsterPattern')this.recordActorMotion(ev);
       if(ev.type!=='fx'||ev.damage>0&&ev.targetId)return super.event(ev);
       if(ev.name==='skillGeometry'&&ev.text){this.groundShapes.push({shape:JSON.parse(ev.text),age:0});return;}
       // Preserve physical effect coordinates; the native effect painter selects
@@ -120,14 +132,18 @@ export function groundScene(Base, space, images, projection, field, grass, chara
     centerAt(x,y,gesture=false){globalThis.HonroReinforcementCamera.cancel(this,gesture);const p=projection.forward(x,y);this.placeCamera(p.x,p.y);}
     zoom(f,x,y,gesture=false){const before=this.world(x,y);this.placeCamera(this.cx,this.cy,this.zoomLevel*f);
       const after=this.world(x,y),d=projection.forward(before.x-after.x,before.y-after.y);this.pan(d.x,d.y,gesture);}
-    render(e,dt,selected,power,charging,effectDt=dt,paused=false){
+    prepareFrame(e,dt,paused){
       this.lastEngine=e;
-      const old=this.viewport,ui=this.ctx,b=e.b,{w,h,d:dpr}=this.viewport=this.size(b);
+      const old=this.viewport,b=e.b,{w,h}=this.viewport=this.size(b);
       if(old&&(old.w!==w||old.h!==h)&&!this.storyFrame&&!this.storyTween){
         this.placeCamera(this.cx,this.cy,this.zoomLevel*fieldZoom(w,h).normal/fieldZoom(old.w,old.h).normal);
       }
       this.battle=b;this.settleHitFeedback?.(e,paused||this.storyFrozen);
-      followField(this,e,dt,projection,w,h);const k=this.zoomLevel;
+      followField(this,e,dt,projection,w,h);
+      return this.viewport;
+    }
+    render(e,dt,selected,power,charging,effectDt=dt,paused=false){
+      const {w,h,d:dpr}=this.prepareFrame(e,dt,paused),k=this.zoomLevel,b=e.b,ui=this.ctx;
       const lens=this.currentLens(),view=lens.view,c=this.paintSheet(lens,dpr);
       this.landscape.place(this.cx,this.cy,k,w,h,lens);
       ui.setTransform(dpr,0,0,dpr,0,0);ui.clearRect(0,0,w,h);

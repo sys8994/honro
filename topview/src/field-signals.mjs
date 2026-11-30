@@ -11,18 +11,20 @@ export function activeTargets(scene,e){
     return u?{...t,...center(u),inactive:u.dead}:t;
   }).filter(t=>!t.inactive);
 }
-export function drawAttention(scene,e,ground,ui,lens,projection,time){
+export function drawAttention(scene,e,ground,ui,lens,projection,time,worldMarkers=false){
   const current=scene.activeTargets||[],destination=e.active?.tvPath?.at(-1);
   const marks=destination?[...current,{...destination,destination:true}]:current;
   let arrow;
   for(const m of marks){
     const p=projection.forward(m.x,m.y),at=lens.screen(p.x,p.y);
     const color=m.destination?'#b1d3bf':m.kind==='hostile'?'#d59b83':'#ead097';
-    ground.save();ground.translate(p.x,p.y);ground.scale(1,.55);
-    ground.strokeStyle=color;ground.lineWidth=1.6;ground.beginPath();
-    const radius=m.destination?9:16+Math.sin(time*2)*1.2;
-    for(let i=0;i<4;i++){const start=i*Math.PI/2+.18;ground.moveTo(radius*Math.cos(start),radius*Math.sin(start));ground.arc(0,0,radius,start,start+.92);}
-    ground.stroke();ground.restore();
+    if(!worldMarkers){
+      ground.save();ground.translate(p.x,p.y);ground.scale(1,.55);
+      ground.strokeStyle=color;ground.lineWidth=1.6;ground.beginPath();
+      const radius=m.destination?9:16+Math.sin(time*2)*1.2;
+      for(let i=0;i<4;i++){const start=i*Math.PI/2+.18;ground.moveTo(radius*Math.cos(start),radius*Math.sin(start));ground.arc(0,0,radius,start,start+.92);}
+      ground.stroke();ground.restore();
+    }
     if(!m.destination&&(at.x<18||at.x>lens.w-18||at.y<72||at.y>lens.h-18)&&!arrow)arrow={at,color,label:m.label||"목표"};
   }
   if(arrow&&!scene.storyFrozen&&!globalThis.HonroApp?.dialogue){

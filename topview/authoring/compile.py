@@ -6,6 +6,7 @@ import os
 import tempfile
 from pathlib import Path
 from terrain import TV, SOURCE, load_map, props, check
+from world3d import compile_world3d
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
@@ -28,6 +29,9 @@ def canonical_geometry(value):
 def content_digest(value):
     return digest(json.dumps(value,sort_keys=True,ensure_ascii=False,
                              separators=(',',':'),allow_nan=False).encode())
+
+def encode_world3d(map):
+    return encode(canonical_geometry(compile_world3d(map)))
 
 def atomic(path,data):
     if path.exists() and path.read_bytes()==data:return
@@ -74,6 +78,12 @@ if __name__=='__main__':
             m=compile_source(file);data=encode(m);dest=TV/'data'/(file.stem+'.json')
             if args.check and (not dest.exists() or dest.read_bytes()!=data):raise ValueError('compiled data differs; recompile from Tiled')
             pending.append((dest,data));print(f"{file.name}: {len(m['relief']['faces'])} edge segments, {len(m['objects'])} doodads")
+            if file.stem=='yeonmok':
+                world=TV/'data/yeonmok-world3d.json'
+                packet=encode_world3d(m)
+                if args.check and (not world.exists() or world.read_bytes()!=packet):
+                    raise ValueError('compiled 3D geometry differs; recompile from Tiled')
+                pending.append((world,packet))
         except (KeyError,TypeError,ValueError) as err:ap.exit(1,f'{file.name}: {err}\n')
     if not args.validate and not args.check:
         for dest,data in pending:atomic(dest,data)

@@ -194,7 +194,7 @@ def _tapered_bough(surface, joints, seed, sides=10):
     surface.face(tuple(rings[-1]), [(i / sides, 1) for i in range(sides)])
 
 
-def _needle_fan(surface, center, bearing, length, width, rise, seed, segments=16):
+def _needle_fan(surface, center, bearing, length, width, rise, seed, segments=16, compact=False):
     """Build a narrow, sloping cluster along the axis of a new shoot."""
     rng = Random(seed)
     cu, su = cos(bearing), sin(bearing)
@@ -224,7 +224,15 @@ def _needle_fan(surface, center, bearing, length, width, rise, seed, segments=16
         y = sin(angle) * width * tooth * swell
         z = rise * rng.uniform(-.17, .16)
         edge.append(point(x, y, z))
-        crown.append(point(x * .64 - .05 * length, y * .66, z + rise * rng.uniform(.62, .87)))
+        crown_z = z + rise * rng.uniform(.62, .87)
+        if not compact:
+            crown.append(point(x * .64 - .05 * length, y * .66, crown_z))
+    if compact:
+        for i in range(segments):
+            following = (i + 1) % segments
+            face((upper, edge[i], edge[following]))
+            face((underside, edge[following], edge[i]))
+        return
     for i in range(segments):
         following = (i + 1) % segments
         face((upper, crown[i], crown[following]))
@@ -281,7 +289,7 @@ _BOUGHS = (
 )
 
 
-def pine():
+def pine(compact=False):
     """Return a rooted pine with one timber mesh and one needle mesh."""
     wood, needles = Surface(), Surface()
     _tapered_bough(
@@ -295,7 +303,7 @@ def pine():
             ((.48, -.15, 4.42), .048), ((.34, -.17, 4.78), .013),
         ],
         58,
-        15,
+        12 if compact else 15,
     )
     roots = ((.52, .19, .103), (-.44, .43, .098), (.04, -.51, .112), (.34, .45, .086), (-.40, -.25, .083))
     for i, (x, y, radius) in enumerate(roots):
@@ -305,9 +313,9 @@ def pine():
             ((x * .78, y * .76, -.006), radius * .49),
             ((x, y, -.018), .030),
         ]
-        _tapered_bough(wood, route, 16 + i, 8)
+        _tapered_bough(wood, route, 16 + i, 6 if compact else 8)
     for branch_index, (branch, fans) in enumerate(_BOUGHS):
-        _tapered_bough(wood, branch, 24 + branch_index)
+        _tapered_bough(wood, branch, 24 + branch_index, 8 if compact else 10)
         for fan_index, fan in enumerate(fans):
             x, y, z, length, width, rise = fan
             attachment = branch[-2][0] if fan_index < 2 else branch[len(branch) // 2][0]
@@ -315,21 +323,23 @@ def pine():
             center = (x, y, z)
             mid = Vector(attachment).lerp(Vector(center), .63)
             mid.z -= .11
-            _tapered_bough(wood, [(attachment, .038 - .004 * fan_index), (mid, .021), (center, .009)], 300 + 6 * branch_index + fan_index, 6)
+            _tapered_bough(wood, [(attachment, .038 - .004 * fan_index), (mid, .021), (center, .009)], 300 + 6 * branch_index + fan_index, 5 if compact else 6)
             seed = 831 + 7 * branch_index + fan_index
-            _needle_fan(needles, center, heading, length * .72, width * .88, rise * .66, seed, 16)
+            _needle_fan(needles, center, heading, length * .72, width * .88, rise * .66, seed, 10 if compact else 16, compact)
             shoots = (
                 (-.58, .13, .43, -.22, .32), (-.19, -.53, .54, -.66, .21),
                 (.29, .49, .58, .65, .16), (.52, -.14, .55, -.32, .47),
                 (.05, .15, .41, .38, .68), (-.30, .44, .47, .54, .37),
             )
             for ordinal, (along, normal, size, turn, layer) in enumerate(shoots):
+                if compact and ordinal in (4, 5):
+                    continue
                 xx = x + length * along * cos(heading) - width * normal * sin(heading)
                 yy = y + length * along * sin(heading) + width * normal * cos(heading)
                 _needle_fan(
                     needles, (xx, yy, z + rise * layer), heading + turn,
                     length * size, width * size * .83, rise * .36,
-                    seed + 300 * (ordinal + 1), 10,
+                    seed + 300 * (ordinal + 1), 7 if compact else 10, compact,
                 )
     return (
         wood.object("Korean red pine — trunk, roots and branches", [_bark()], smooth=True),

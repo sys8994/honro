@@ -553,6 +553,7 @@ def humanoid(kind):
         'medium':('3e3532','e0d2b1','bcb096','433d39',.89,.25,.17),
         'ghost':('929387','d8d1bf','d1c9b8','48433f',.97,.26,.16),
         'shade':('8d8268','b7aa8d','39352e','52493e',.94,.20,.15),
+        'woodcutter':('746a57','bfb299','a8836c','4d4034',.93,.22,.055),
     }
     base,bright,flesh,hair,h,hem,drop=robes[kind]
     base,bright,flesh,hair=map(tone,(base,bright,flesh,hair))
@@ -710,6 +711,31 @@ def humanoid(kind):
         for sign in [-1,1]:
             skin.tube([(sign*.067,-.09,.875),(sign*.091,-.113,.703),(sign*.103,-.12,.57)],
                       [.019,.015,.007],[.016,.013,.008],['core','hem','hem'],tone('a38e65'),7)
+    if kind=='woodcutter':
+        # The witness's low brim and tied firewood preserve the authored silhouette.
+        straw,bark,cut,cord=map(tone,('aa9065','5a4937','a78962','877650'))
+        skin.loft([((0,-.155,1.545),.139,.135,'head',straw),
+                   ((0,-.138,1.572),.131,.131,'head',straw),
+                   ((0,-.100,1.642),.084,.076,'head',straw),
+                   ((0,-.090,1.673),.020,.025,'head',straw)],14)
+        for row in range(5):
+            for depth in range(2):
+                z=1.005+row*.103+depth*.022
+                y=.158+depth*.108+(row%2)*.014
+                left=-.244+.028*math.sin(row*1.7+depth)
+                right=.228+.031*math.cos(row*1.9-depth)
+                skin.loft([((left,y,z),.047,.048,'core',cut),
+                           ((left+.021,y,z+.006),.052,.046,'core',bark),
+                           ((right-.024,y+.016,z+.027),.045,.049,'core',bark),
+                           ((right,y+.018,z+.028),.046,.043,'core',cut)],7)
+        for sign in (-1,1):
+            x=sign*.131
+            binding=[(x,.12,.99),(x,.261,.93),(x,.347,1.015),(x,.343,1.359),
+                     (x,.275,1.47),(x,.091,1.435),(x,.12,.99)]
+            skin.tube(binding,[.013]*7,[.012]*7,['core']*7,cord,6)
+            skin.tube([(x,-.055,1.31),(x*1.1,-.12,1.246),(x*.91,-.128,1.096),
+                       (x*.95,-.01,1.016),(x,.136,.975)],
+                      [.020]*5,[.017]*5,['core']*5,cord,6)
 
     legs={}
     for side,s in [('L',1),('R',-1)]:
@@ -773,9 +799,11 @@ def humanoid(kind):
         bob=(math.sin(t*TAU*2)*.024 if moving else math.sin(t*TAU)*.008)+(math.sin(t*TAU)*.035 if floating else 0)
         pivot=Vector((0,0,.7))
         root=Matrix.Translation((-.18*dead,-.104*attack+.041*prep,bob-.47*dead+.077*attack+.09*hurt))
-        lean={'possessed':.06,'medium':.42,'mourner':.18}.get(kind,.06)
+        lean={'possessed':.06,'medium':.42,'mourner':.18,'woodcutter':.44 if moving else .57}.get(kind,.06)
         if kind=='possessed':
             root=Matrix.Translation((0,.072*(1-attack),-.054-.030*prep-.047*attack)) @ root
+        if kind=='woodcutter':
+            root=Matrix.Translation((0,-.09,-(.115 if moving else .225)*(1-dead))) @ root
         root@=Matrix.Translation(pivot)@Matrix.Rotation(lean,4,'X')
         root@=Matrix.Rotation(.22*attack-.10*prep,4,'X')@Matrix.Rotation(1.28*dead,4,'Y')@Matrix.Translation(-pivot)
         p.target('core',root @ p.rig.data.bones['core'].matrix_local)
@@ -818,6 +846,8 @@ def humanoid(kind):
                 tip.x+=sign*.026
                 if s=='L':
                     tip.z+=.057*math.sin(math.pi*attack)
+            if kind=='woodcutter' and not moving:
+                tip+=Vector((sign*.063,-.16 if s=='L' else -.06,0))
             if dead:
                 tip=tip.lerp(root@Vector(c),dead);tip.z=max(.07,tip.z)
             k,e=joint(root@Vector(a),tip,(Vector(b)-Vector(a)).length,(Vector(c)-Vector(b)).length,-1)
@@ -1601,7 +1631,7 @@ MODELS={'hound':hound,'crow':crow,'boar':lambda:tusked_or_antlered(False),
         'stag':lambda:tusked_or_antlered(True),'bat':bat,
         'lantern':lantern,'empty_bier':empty_bier,'ferry_warden':ferry_warden,'shade':ritual_shroud,'ghost':wandering_ghost,
         **{kind:(lambda n=kind:guardian(n)) for kind in ('warden','pier_warden','binding')},
-        **{kind:(lambda n=kind:humanoid(n)) for kind in ('possessed','mourner','medium')},
+        **{kind:(lambda n=kind:humanoid(n)) for kind in ('possessed','mourner','medium','woodcutter')},
         **{'summon_'+kind:(lambda n=kind:summon_form(n)) for kind in ('stalker','lantern','charger','warden','host','eater','echo','earthbound')}}
 
 if __name__=='__main__':

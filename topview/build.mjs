@@ -108,6 +108,10 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${actOne
   await writeGenerated(path.join(out,'native.json'),JSON.stringify(metadata,null,2)+'\n');
   const publicHtml = await titleShell(manifest,'./');
   await writeGenerated(path.join(here,'index.html'),publicHtml.replace('<base href="./">','<base href="../">'));
+  await writeGenerated(path.join(here,'world3d.html'),publicHtml
+    .replace('<base href="./">','<base href="../">')
+    .replace('<html lang="ko">','<html lang="ko" data-honro-world3d>')
+    .replace('<title>혼로 · HONRO</title>','<title>혼로 · 연목 3D 검토판</title>'));
   for (const entry of ['index.html','HONRO.html']) await writeGenerated(path.join(root,entry),publicHtml);
   const live = new Set([...modules,loader,project].map(file => path.basename(file)));
   for (const file of await fs.readdir(out)) {

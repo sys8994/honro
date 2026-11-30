@@ -52,13 +52,21 @@ async function loadField(id){
   if(loading.has(id))return loading.get(id);
   const promise=(async()=>{
     const folder=id===2&&product.terrainLab?'terrain-lab':id===1?'yeonmok':'act1-'+String(id).padStart(2,'0');
-    characterLoad??=loadCharacters(base,new URL(location.href).searchParams).catch(err=>{characterLoad=null;throw err;});
-    const [m,f,grass,characters]=await Promise.all([load('data/'+folder+'.json'),load('assets/terrain/'+folder+'/field.json'),loadExteriorGrass(),characterLoad]);
+    const liveWorld=id===1&&product.world3d;
+    if(!liveWorld)characterLoad??=loadCharacters(base,new URL(location.href).searchParams).catch(err=>{characterLoad=null;throw err;});
+    const [m,f,grass,characters]=await Promise.all([load('data/'+folder+'.json'),load('assets/terrain/'+folder+'/field.json'),
+      liveWorld?null:loadExteriorGrass(),liveWorld?null:characterLoad]);
     const files=fieldTextures(m,id);
     const images=new Map(await Promise.all([...files].map(async ([key,path])=>[key,await bitmap('assets/'+path,key)])));
     const terrain=terrainSpace(m),projection=groundProjection(terrain.cell,m.tileWidth,m.tileHeight);
-    const item={images,map:m,space:terrain,field:f,projection,Engine:spatialEngine(G.HONRO_CORE,terrain,projection),Scene:groundScene(G.HonroScene,terrain,images,projection,f,grass,characters)};
-    if(characters.benchmark)product.characterBench=characters;
+    const Standard=groundScene(G.HonroScene,terrain,images,projection,f,grass,characters,liveWorld);
+    let Scene=Standard;
+    if(liveWorld){
+      const [{world3dScene},packet]=await Promise.all([import('./world3d-view.mjs'),load('data/yeonmok-world3d.json')]);
+      Scene=await world3dScene(Standard,{base,map:m,field:f,projection,packet});
+    }
+    const item={images,map:m,space:terrain,field:f,projection,Engine:spatialEngine(G.HONRO_CORE,terrain,projection),Scene};
+    if(characters?.benchmark)product.characterBench=characters;
     loaded.set(id,item);return item;
   })();
   loading.set(id,promise);try{return await promise;}finally{loading.delete(id);}
@@ -221,7 +229,7 @@ product.configure=function(App) {
   const P=App.prototype,mount=P.mount,launch=P.launch,cancel=P.cancelInput,charge=P.beginCharge,rest=P.showRest,title=P.showTitle;
   const open=P.open;
   P.open=function(html,kind,...args){
-    if(kind!=='settings-dialog'||this.settingsPage!=='screen')return open.call(this,html,kind,...args);
+    if(kind!=='settings-dialog'||this.settingsPage!=='screen'||this.scene?.world3d)return open.call(this,html,kind,...args);
     const settings=this.profile.settings,on=settings.perspective!==false;
     const amount=perspectiveAmount(settings.perspectiveAmount);
     const controls=`<div class="setting">

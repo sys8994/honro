@@ -16,11 +16,12 @@ manifest=json.loads((root/'web/manifest.json').read_text())
 runtime=json.loads((root/'topview/generated/native.json').read_text())
 project=runtime['project']
 files={r['path'] for r in manifest['files']}
-pending=set(runtime['modules']+runtime['styles']+[project,'index.html','HONRO.html','topview/index.html','topview/motions.html','topview/style.css','topview/generated/native.json','topview/data/yeonmok.json'])
+pending=set(runtime['modules']+runtime['styles']+[project,'index.html','HONRO.html','topview/index.html','topview/world3d.html','topview/motions.html','topview/style.css','topview/generated/native.json','topview/data/yeonmok.json'])
 pending.add('topview/assets/projectiles/physical.png')
-pending.update('topview/characters/'+name for name in ('renderer.mjs','worker.mjs','THREE-LICENSE.txt','MESHOPT-LICENSE.txt'))
+pending.update('topview/characters/'+name for name in ('renderer.mjs','worker.mjs','world-api.mjs','THREE-LICENSE.txt','MESHOPT-LICENSE.txt'))
 pending.update(str(p.relative_to(root)) for p in (root/'topview/assets/characters3d').iterdir() if p.suffix in ('.glb','.json'))
-for folder in ['data','src','assets/terrain']:
+pending.update('experiments/environment-3d/assets/textures/'+name+'.png' for name in ('bank-earth','terrain-granite','terrain-current'))
+for folder in ['data','src','assets/terrain','assets/world3d']:
     pending.update(str(p.relative_to(root)) for p in (root/'topview'/folder).rglob('*') if p.is_file() and p.name!='editor.webp')
 # Share the game's stage-to-texture mapping, including later waves and speakers.
 textures=subprocess.check_output(['node',Path(__file__).with_name('list-field-textures.mjs')],text=True)

@@ -3,7 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 from terrain import TV, SOURCE
-from compile import compile_source, encode
+from compile import compile_source, encode, encode_world3d
 
 def fingerprint(paths):
     hash=hashlib.sha256()
@@ -31,13 +31,16 @@ def verify():
         if hashlib.sha256((TV/file).read_bytes()).hexdigest()!=expected:raise ValueError(f'{file}: frozen authoring source; migrate through Tiled')
     legacy=archive['maps']
     maps={p.stem:p for p in SOURCE.glob('*.tmj')}
-    if set(maps)&set(legacy) or set(maps)|set(legacy)!={p.stem for p in (TV/'data').glob('*.json')}:raise ValueError('unregistered runtime map; migrate through Tiled')
+    runtime={p.stem for p in (TV/'data').glob('*.json')}
+    if set(maps)&set(legacy) or set(maps)|set(legacy)|{'yeonmok-world3d'}!=runtime:raise ValueError('unregistered runtime map; migrate through Tiled')
     for key,old in legacy.items():
         file=TV/'data'/(key+'.json');folder=TV/'assets/terrain'/key
         if fingerprint([file,*folder.glob('*')])!=old:raise ValueError(f'{key}: frozen legacy release changed; migrate to Tiled')
     for name,file in maps.items():
         m=compile_source(file);out=TV/'data'/(name+'.json')
         if out.read_bytes()!=encode(m):raise ValueError(f'{name}: runtime data differs from Tiled')
+        if name=='yeonmok' and (TV/'data/yeonmok-world3d.json').read_bytes()!=encode_world3d(m):
+            raise ValueError('yeonmok: review geometry differs from Tiled; recompile the map')
         folder=TV/'assets/terrain'/name;manifest=json.loads((folder/'field.json').read_text())
         if manifest.get('visualHash') != m['meta']['visualHash']:
             raise ValueError(f'{name}: stale visual bake; re-bake edited terrain')

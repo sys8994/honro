@@ -45,6 +45,8 @@ body:has(.pose-lab){background:#17211e;color:#e4ddc8}.pose-lab{font-family:syste
 @keyframes tv-crosscurrent{0%{transform:translate3d(0,0,0)}50%{transform:translate3d(22px,calc(var(--tile-y)*.5),0)}100%{transform:translate3d(0,var(--tile-y),0)}}
 .tv-bank-tile{background-repeat:no-repeat}
 .honro .tv-field #battlecanvas{position:relative;background:transparent}
+.tv-world3d-view{background:#303a35 url("assets/terrain/valley-depth.webp") center 49%/cover}
+.tv-world3d{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.tv-current>div{animation:none;will-change:auto}}
 .tv-field .battle-view{isolation:isolate}
 .tv-light{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply}
