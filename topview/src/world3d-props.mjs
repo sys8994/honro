@@ -1,4 +1,5 @@
 import {THREE, GLTFLoader} from '../characters/world-api.mjs';
+import {loadPineCanopy,objectFinish} from './world3d-object-art.mjs';
 
 const folder = new URL('../assets/world3d/props/', import.meta.url);
 const files = ['structures', 'pine-compact', 'rock', 'shrine'];
@@ -140,8 +141,16 @@ function sceneryTransform(map, terrain, object) {
   return {key: asset, at, yaw, scale: [size, size, size]};
 }
 
-export async function buildWorldProps(map, group, terrain) {
-  const entries = await loadAssets();
+export async function buildWorldProps(map, group, terrain, art) {
+  const [entries,canopy] = await Promise.all([loadAssets(),loadPineCanopy(art?.pine,folder)]);
+  const finishes=new Map();
+  if(art?.finish){
+    await terrain.ready;
+    const stone=terrain.textures.get('cc0-granite-color');
+    for(const [kind,parts] of entries){
+      for(const part of parts)finishes.set(part,objectFinish(part,kind,stone));
+    }
+  }
   const batches = new Map();
   const placed = new Map();
   const up = new THREE.Vector3(0, 1, 0);
@@ -164,18 +173,35 @@ export async function buildWorldProps(map, group, terrain) {
     }
     placed.set(object.id, {asset: object.asset, transform, modelCount: models.length});
   }
-  let triangles = 0;
-  for (const [model, instances] of batches) {
-    const mesh = new THREE.InstancedMesh(model.geometry, model.material, instances.length);
+  let triangles=0,drawBatches=0,alphaTriangles=0;
+  function instanceBatch(model,instances,lookupOnly=false,displayOnly=false){
+    const material=finishes.get(model)??model.material;
+    const mesh = new THREE.InstancedMesh(model.geometry, material, instances.length);
     mesh.name = 'Yeonmok · ' + model.name;
-    mesh.castShadow = true;
+    mesh.castShadow = !lookupOnly;
     mesh.receiveShadow = true;
+    mesh.visible = !lookupOnly;
+    if(displayOnly)mesh.raycast=()=>{};
     instances.forEach((matrix, index) => mesh.setMatrixAt(index, matrix));
     mesh.instanceMatrix.needsUpdate = true;
     mesh.computeBoundingBox();
     mesh.computeBoundingSphere();
     group.add(mesh);
-    triangles += (mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count) / 3 * mesh.count;
+    if(!lookupOnly){
+      const count=(mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count)/3*mesh.count;
+      drawBatches++;
+      triangles+=count;
+      if(material.alphaTest>0)alphaTriangles+=count;
+    }
   }
-  return {placed, instances: placed.size, batches: batches.size, triangles};
+  const preservedCrown=canopy&&entries.get('pine').find(model=>model.name.includes('needle_cohorts'));
+  if(canopy&&!preservedCrown)throw Error('Pine selection mesh missing');
+  for(const [model,instances] of batches){
+    const substitute=model===preservedCrown;
+    instanceBatch(model,instances,substitute);
+    // Three.js still raycasts the original hidden instanced mesh. The thinner
+    // render crown and the needles never add gameplay occluders.
+    if(substitute)for(const display of canopy)instanceBatch(display,instances,false,true);
+  }
+  return {placed,instances:placed.size,batches:drawBatches,triangles,alphaTriangles};
 }

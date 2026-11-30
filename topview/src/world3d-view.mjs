@@ -10,6 +10,7 @@ import {WorldProjectiles} from './world3d-projectiles.mjs';
 import {worldLight} from './world3d-light.mjs';
 import {terrainArt} from './world3d-surface-art.mjs';
 import {buildWorldEnvironment} from './world3d-environment.mjs';
+import {objectArt} from './world3d-object-art.mjs';
 
 const mapPixelsPerMeter=40;
 const fov=38;
@@ -24,8 +25,11 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     showCollisionShapes(world,packet);
   }
   const art=terrainArt(location.search);
+  const finish=objectArt(location.search);
   const terrain=buildWorldTerrain(map,packet,landscape,art);
-  const [propsReport,actorLibrary]=await Promise.all([buildWorldProps(map,props,terrain),loadWorldActors(base),terrain.ready]);
+  const [propsReport,actorLibrary]=await Promise.all([
+    buildWorldProps(map,props,terrain,finish),loadWorldActors(base,finish),terrain.ready,
+  ]);
   let environment;
   if(art?.scatter){
     const decoration=new THREE.Group();
@@ -261,7 +265,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       ui.clearRect(0,0,w,h);
       drawWorldOverlay(this,e,ui,lens,projection,actors,selected,power,charging,time,effectDt);
       this.worldStats={device,...renderer.info.render,...renderer.info.memory,...lighting.stats(),actors:actors.size,
-        props:propsReport.instances,propBatches:propsReport.batches,
+        props:propsReport.instances,propBatches:propsReport.batches,propTriangles:propsReport.triangles,
+        propAlphaTriangles:propsReport.alphaTriangles,
         guideMs:afterGuide-beforeGuide,projectileVisualMs,environment,
         width:screen.width,height:screen.height,submitMs:renderMs,frameWorkMs:performance.now()-start};
       this.time+=dt;
