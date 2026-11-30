@@ -10,6 +10,20 @@
 - **재질 출처.** 공용 숲바닥·흙·화강암은 M1.5 자체 생성 파일을 유지하고, 수면 노멀만 저장소 생성기로 갱신했다. Poly Haven과 ambientCG의 재질 API가 Cloud에서 403으로 차단됐고, 작업 중 확인한 원격 목록에는 로컬 외부 재질 후보와 새 실기 결과가 없었다. 외부 원본을 확보하거나 검증한 자산은 없다. [재질 생성기](../../../experiments/environment-3d/scripts/world-materials.py)
 - **저작 재현.** 임시 Tiled 사본의 서안 점을 atlas (876, 495)에서 (890, 495)로 옮겼다. 물·둑 형상, 수심·흐름·습기와 보행 차단 면이 바뀌었고 앵커와 계단·경사로 축은 같은 해시를 유지했다. 실제 지도 원본과 운영 보행 데이터는 기준과 바이트가 일치한다. [재생성 증거](../../../experiments/world-3d/m15b-evidence/regeneration.json)
 
+### 실제 캡처와 독립 재검수
+
+같은 카메라의 첫 비교에서 새 암벽과 수면, 수레 주변 흙의 경계가 우세했다. 보완 뒤 목교 출구, 석교의 양쪽 접근 길, 수레에서 목교까지의 대비가 좋아졌다고 독립 검수자가 확인했다. 교량 접근면에 큰 시각 틈은 없었다. 데크 아래 받침과 둑의 접점은 기본 시점에서 여전히 희미해 그 개선을 화면으로 단정할 수 없다. 계단 옆 끝단, 일부 각진 둑과 남은 초목·암반의 중간 디테일도 보완 여지가 있다. [절벽·돌비탈](../../../experiments/world-3d/m15b-evidence/comparison-cliff-ramp.jpg) · [계단](../../../experiments/world-3d/m15b-evidence/comparison-cliff-stairs.jpg) · [목교](../../../experiments/world-3d/m15b-evidence/comparison-creek-timber-bridge.jpg) · [석교](../../../experiments/world-3d/m15b-evidence/comparison-creek-stone-bridge.jpg) · [숲길](../../../experiments/world-3d/m15b-evidence/comparison-forest-road.jpg) · [수면 삼각화 결함과 수정](../../../experiments/world-3d/m15b-evidence/iteration-water.jpg)
+
+| 데이터 | M1.5 | M1.5b |
+| --- | ---: | ---: |
+| 지형 패킷 삼각형, 보행용 상판 4개 포함 | 4,970 | 17,242 |
+| 절벽·방호면 / 둑 / 수면의 삼각형 | 780 / 1,614 / 1,116 | 2,176 / 6,790 / 5,723 |
+| 지형 패킷 원본 바이트 | 635,473 | 2,435,054 |
+| 공용 지형 텍스처 10장의 바이트 | 969,044 | 926,344 |
+| 실제 목교 먼 줌 7인, 드로 콜 / 제출 삼각형 | 34 / 106,870 | 34 / 119,142 |
+
+M1.5b 지형은 35k 시작 예산의 약 49%다. RGBA8 밉맵 전체 상주 가정은 여전히 약 13.33MiB다. 신규 암벽·교량 접합은 표시 기하에 해당한다. M2에서 원본의 경계·지지면과 맞추고 암반 정수리와 양안 받침의 단순화, 중앙 교량 밑 개구를 따로 확인한다.
+
 ### 자연과 목표 화면 대비
 
 - 설악산 현장 사진에서 큰 비스듬한 파단면과 좁고 짙은 아래 틈, 중간 크기 돌이 모이는 발치를 확인했다. 연목은 띠 대신 큰 암면과 국소 절리를 만들었다. 자연 암괴보다 지도 윤곽의 큰 꺾임과 높이는 균일하고, 가장자리의 낙엽·표토 두께는 제한적이다. [울산바위 코스](https://github.com/WOOEUNJU/seoraksanpark/blob/49c77c869039a448ae1d0ce31d40ce733dc692ab/images/course3.jpg) · [설악산 암괴와 발치](https://github.com/seorak1275/seoraksan/blob/d5a5cd416e40c7ac2151442939236c5c747674f0/fac-photos/pg73.jpg)
