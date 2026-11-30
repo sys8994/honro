@@ -1,0 +1,244 @@
+{
+  "occlusion": {
+    "local": {
+      "near": {
+        "device": "ANGLE (AMD, AMD Radeon 780M Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "frame": 270,
+        "calls": 26,
+        "triangles": 80659,
+        "points": 0,
+        "lines": 116,
+        "geometries": 44,
+        "textures": 32,
+        "totalCalls": 26,
+        "totalTriangles": 80659,
+        "shadowCalls": 0,
+        "shadowTriangles": 0,
+        "shadowSize": 1024,
+        "shadowBakes": 1,
+        "lastShadowCalls": 21,
+        "lastShadowTriangles": 77507,
+        "artPass": "E",
+        "lookMinutes": null,
+        "lookProfile": "night",
+        "actors": 1,
+        "props": 58,
+        "propBatches": 18,
+        "propTriangles": 68523,
+        "propAlphaTriangles": 10332,
+        "guideMs": 0,
+        "projectileVisualMs": 0.09999990463256836,
+        "environment": {
+          "stones": 222,
+          "tufts": 225
+        },
+        "width": 1180,
+        "height": 637,
+        "submitMs": 1.5,
+        "frameWorkMs": 1.7000000476837158,
+        "x": 518,
+        "y": 148.36499999999998,
+        "zoom": 1.7,
+        "round": 1,
+        "shot": 0,
+        "art5": {
+          "mode": "local",
+          "artQ": true,
+          "upgradedEffects": true,
+          "kind": "fire",
+          "age": 0.17999999999999994,
+          "localRadius": 0,
+          "flame": null,
+          "spirit": {
+            "x": 12.7,
+            "y": 7.055999999999999,
+            "z": 0.06000000000000005
+          },
+          "impact": {
+            "x": 13.33,
+            "y": 6.6659999999999995,
+            "z": 0.030000000000000027
+          },
+          "paperParts": 1,
+          "cliff": {
+            "x": 12.95,
+            "y": 7.286,
+            "z": 0.76
+          },
+          "coreOcclusion": {
+            "surface": "cliff",
+            "depth": 14.119168085698028,
+            "distance": 14.461034542797318
+          },
+          "impactOcclusion": {
+            "surface": "cliff",
+            "depth": 13.99478027901009,
+            "distance": 14.886375570135414
+          }
+        }
+      },
+      "far": {
+        "device": "ANGLE (AMD, AMD Radeon 780M Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "frame": 283,
+        "calls": 27,
+        "triangles": 82201,
+        "points": 0,
+        "lines": 116,
+        "geometries": 44,
+        "textures": 32,
+        "totalCalls": 27,
+        "totalTriangles": 82201,
+        "shadowCalls": 0,
+        "shadowTriangles": 0,
+        "shadowSize": 1024,
+        "shadowBakes": 1,
+        "lastShadowCalls": 21,
+        "lastShadowTriangles": 77507,
+        "artPass": "E",
+        "lookMinutes": null,
+        "lookProfile": "night",
+        "actors": 2,
+        "props": 58,
+        "propBatches": 18,
+        "propTriangles": 68523,
+        "propAlphaTriangles": 10332,
+        "guideMs": 0,
+        "projectileVisualMs": 0.09999990463256836,
+        "environment": {
+          "stones": 222,
+          "tufts": 225
+        },
+        "width": 1180,
+        "height": 637,
+        "submitMs": 1.7999999523162842,
+        "frameWorkMs": 1.8999998569488525,
+        "x": 518,
+        "y": 148.36499999999998,
+        "zoom": 1.1560000000000001,
+        "round": 1,
+        "shot": 0,
+        "art5": {
+          "mode": "local",
+          "artQ": true,
+          "upgradedEffects": true,
+          "kind": "fire",
+          "age": 0.17999999999999994,
+          "localRadius": 0,
+          "flame": null,
+          "spirit": {
+            "x": 12.7,
+            "y": 7.055999999999999,
+            "z": 0.06000000000000005
+          },
+          "impact": {
+            "x": 13.33,
+            "y": 6.6659999999999995,
+            "z": 0.030000000000000027
+          },
+          "paperParts": 1,
+          "cliff": {
+            "x": 12.95,
+            "y": 7.286,
+            "z": 0.76
+          },
+          "coreOcclusion": {
+            "surface": "cliff",
+            "depth": 20.520993032886473,
+            "distance": 20.85854416149701
+          },
+          "impactOcclusion": {
+            "surface": "cliff",
+            "depth": 20.40219866781075,
+            "distance": 21.284411488761577
+          }
+        }
+      }
+    },
+    "before": {
+      "near": {
+        "device": "ANGLE (AMD, AMD Radeon 780M Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "frame": 317,
+        "calls": 28,
+        "triangles": 97652,
+        "points": 0,
+        "lines": 116,
+        "geometries": 45,
+        "textures": 32,
+        "totalCalls": 28,
+        "totalTriangles": 97652,
+        "shadowCalls": 0,
+        "shadowTriangles": 0,
+        "shadowSize": 1024,
+        "shadowBakes": 1,
+        "lastShadowCalls": 27,
+        "lastShadowTriangles": 96808,
+        "artPass": "E",
+        "lookMinutes": null,
+        "lookProfile": "night",
+        "actors": 1,
+        "props": 58,
+        "propBatches": 24,
+        "propTriangles": 87824,
+        "propAlphaTriangles": 2184,
+        "guideMs": 0,
+        "projectileVisualMs": 0,
+        "environment": {
+          "stones": 187,
+          "tufts": 225
+        },
+        "width": 1180,
+        "height": 637,
+        "submitMs": 1.2999999523162842,
+        "frameWorkMs": 1.4000000953674316,
+        "x": 518,
+        "y": 148.36499999999998,
+        "zoom": 1.7,
+        "round": 1,
+        "shot": 0,
+        "art5": null
+      },
+      "far": {
+        "device": "ANGLE (AMD, AMD Radeon 780M Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "frame": 331,
+        "calls": 29,
+        "triangles": 99194,
+        "points": 0,
+        "lines": 116,
+        "geometries": 45,
+        "textures": 32,
+        "totalCalls": 29,
+        "totalTriangles": 99194,
+        "shadowCalls": 0,
+        "shadowTriangles": 0,
+        "shadowSize": 1024,
+        "shadowBakes": 1,
+        "lastShadowCalls": 27,
+        "lastShadowTriangles": 96808,
+        "artPass": "E",
+        "lookMinutes": null,
+        "lookProfile": "night",
+        "actors": 2,
+        "props": 58,
+        "propBatches": 24,
+        "propTriangles": 87824,
+        "propAlphaTriangles": 2184,
+        "guideMs": 0.09999990463256836,
+        "projectileVisualMs": 0,
+        "environment": {
+          "stones": 187,
+          "tufts": 225
+        },
+        "width": 1180,
+        "height": 637,
+        "submitMs": 1.2000000476837158,
+        "frameWorkMs": 1.4000000953674316,
+        "x": 518,
+        "y": 148.36499999999998,
+        "zoom": 1.1560000000000001,
+        "round": 1,
+        "shot": 0,
+        "art5": null
+      }
+    }
+  }
+}

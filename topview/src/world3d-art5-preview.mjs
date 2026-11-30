@@ -6,11 +6,12 @@ const modes=new Set(['emissive','halo','local']);
 const away=(point,x,y,z)=>point.clone().add(new THREE.Vector3(x,y,z));
 const asWorld=p=>({x:p.x,y:p.z,z:p.y});
 
-function cliffFixture(terrain){
+function cliffFixture(terrain,artQ){
   // The continuous face east of the old watchpost stairs, in render metres.
   const face=new THREE.Vector3(12.95,.76,7.286);
   const spirit=away(face,-.25,.06-face.y,-.23);
-  const impact=away(face,.38,.03-face.y,-.25);
+  // Keep the wider fire sample behind the visual recess as well as the original pick face.
+  const impact=away(face,.38,.03-face.y,artQ ? -.62 : -.25);
   return {focus:terrain.legacy(face),spirit,impact,face};
 }
 
@@ -30,7 +31,7 @@ export function artQPreviewLanternSocket(query,{propsReport}){
 function positions(query,inputs){
   const {map,terrain}=inputs;
   const scene=query.get('art5Scene');
-  if(scene==='occlusion')return cliffFixture(terrain);
+  if(scene==='occlusion')return cliffFixture(terrain,query.get('artq')!=='0');
   if(scene==='entry'){
     const a=map.anchors['p-archer'];
     const x=a.x*map.cell,y=a.y*map.cell;

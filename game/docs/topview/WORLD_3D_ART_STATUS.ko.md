@@ -2,6 +2,87 @@
 
 2026-11-30 KST · `codex/world-3d-art`
 
+## ART-Q · 연목의 큰 형태, 수변과 광원
+
+기준은 명세 §7이 추가된 `39552966909d39bc1adb3d1240c02efe5c189123`과 그 안의 ART-5 화면이다. 시작 시 확인한 원격 `master`는 `9843946cbba7617187cea70f002bea1fc180ab1b`이다. 종료 전 `244db5a8bbd0ac610f78e064778202c909267e77`까지 확인했다. 추가 변경은 M3 이후 로드맵 문서였다. 실측 렌더 런타임은 `afc978aa311221a8e680270988ec8ea57d3641a9`다. 이후 캡처 진입과 절벽 가림 테스트 표본을 보완했다. 범위는 독립 연목 검토판이다.
+
+### 진단과 제작 순서
+
+기본·먼 줌, 오후·노을·밤으로 장면을 나눴다. 우선 수관과 암반의 큰 형태로 빈 지면과 계단의 방향을 알려 주고, 다음으로 흙·젖은 기슭·수면의 명암과 반사를 조정했다. 마지막으로 시각 요소를 가리지 않는 한 개의 석등 광원과 짧은 기예 표본을 검수했다. 구판의 큰 잎판은 소나무를 활엽수처럼 보이게 했고, 작은 암면이 비슷한 밝기로 반복돼 큰 암체가 약했다. 강바닥과 물결이 파란 띠 안에 묻혔으며, 석등의 바닥 반사는 외곽 배치나 주변 물체의 기울기에 반응하지 않았다.
+
+《인왕제색도》에서 어두운 암체와 여백이 이루는 대비를, 비선대와 천불동에서 물에 닿는 불규칙한 암괴, 물가의 젖은 면과 통행 개구를 참고했다. 성목 소나무의 옆으로 뻗는 가지와 층층 수관을 기준으로 봤다. 목표 게임은 장면 규모에서 몸체·장비·동작 구분을 보인 디아블로 계열이며, 재질과 빛에 다른 역할을 주는 제작 설명을 함께 대조했다. 레퍼런스는 화면 판독에 사용했고 자산은 기존 데이터와 새 파생본으로 제작했다. [정선 《인왕제색도》](https://www.museum.go.kr/MUSEUM/contents/M0502000000.do?relicId=36549667&schM=view&searchId=search) · [비선대와 천불동](https://www.knps.or.kr/front/portal/visit/visitCourseGuide.do?parkId=120400&vcursId=120400V007) · [국립생물자원관 소나무 도감](https://www.nibr.go.kr/aiibook/access/ecatalogt.jsp?Dir=316&callmode=admin&catimage=&eclang=ko&start=186&um=s) · [Blizzard의 재질·조명 제작 설명](https://news.blizzard.com/en-us/article/23964183/peeling-back-the-varnish-the-graphics-of-diablo-iv)
+
+### 채택한 제작 방식
+
+| 영역 | 실제 변경과 보존 경계 |
+| --- | --- |
+| 소나무 | ART-4에서 남은 불투명 잎판을 제거했다. 기존 뿌리·줄기·굵은 가지에서 발산하는 층과 빈 공간을 기준으로 불규칙한 침엽 묶음을 다시 만들었다. 수관은 1,352삼각형·2프리미티브 → 492삼각형·1프리미티브의 알파 테스트 카드다. 가림·선택에는 기존 숨은 수관을 계속 사용한다. |
+| 화강암 | 같은 크기의 작은 면들을 비스듬한 절리, 넓은 암면, 떨어진 작은 암편으로 바꿨다. 첫 안의 넓고 단단한 삼각형은 층이 적고 판처럼 읽혔다. 다음 안은 3.5–8.8cm 범위에서 어깨 턱을 좁게 깎고 두 큰 정상면을 분리했다. 측면은 사각 면 양쪽 삼각형의 노멀을 맞췄다. 174삼각형·6프리미티브 → 101삼각형·1프리미티브이며 기존 CC0 화강암을 재사용한다. |
+| 사당 | 카메라에 보이는 뒤쪽 흙벽을 서로 다른 회벽과 목재 하부, 가로 보와 중앙 목재로 나눴다. 얕은 별도 표시 메시를 기존 기단과 처마 안에 둔다. 원래 북측 문과 계단 접점, 기둥·지붕 외곽을 유지했다. |
+| 절벽·흙길·계류 | 절벽의 표시 피부만 최대 0.203m 안쪽으로 바꾸고 마루·발치·연결로와 판정 메시를 유지했다. 지나치게 밝고 매끈했던 첫 안에서 화강암 스캔을 더 남기고 절리에서만 넓은 색면이 꺾이도록 했다. 낮고 긴 발치 암편 35개를 기존 배치에 더했다. 물길 단면과 지형 패킷은 고정했고 수심·유향 필드 안에서 얕은 자갈, 물결, 젖은 돌의 밝기를 분리했다. |
+| 광원과 빛 | 스토리 시각과 태양 그림자 갱신 정책을 그대로 쓴다. 오후에는 위쪽의 밝은 면과 숲의 그늘을 분리하고, 노을에는 따뜻한 주광과 잔청색 주변광을, 밤에는 푸른 외광과 석등의 짧은 호박색을 둔다. 발광·바닥 반사·무그림자 스폿·정적 그림자 스폿을 같은 위치에서 비교했다. 채택안은 밤의 한 개 스폿, 최대 3.60m, 거리 제곱 감쇠, 256² 정적 그림자다. |
+| 기예·배우 | 뇌광에는 불규칙한 백색 핵과 가는 푸른 분기·착점 불티, 화호에는 연결된 아래 열과 높이가 다른 불꽃, 빙호에는 각도가 다른 결정과 지면의 낮은 파편을 썼다. 배우는 기존 리그·모션·치수 그대로이며, 국소광이 기존 스킨과 환경 재질에 전달된다. 효과는 기존 독립 입력에서 재생한다. |
+
+뇌광·화호·빙호의 표현은 자연 번개의 짧은 중심광, 게임 화면에서 밝은 핵과 낮은 보조 효과를 분리하는 사례를 참조했다. 피격, 예고, 판정, 전투 이벤트와 시뮬레이션은 기존 경로다. [NOAA 번개 연속 영상](https://www.weather.gov/safety/lightning-science-slow-motion-flashes) · [Blizzard 전투 VFX 제작 설명](https://news.blizzard.com/en-us/article/23746639/diablo-iv-quarterly-updatedecember-2021)
+
+### 실행 및 재생성
+
+아래 ART-1·2의 정적 파일 준비 절차를 사용한다. Windows에서 한글 경로가 포함된 tar는 `python -X utf8 -m tarfile -e <archive.tar> <directory>`로 풀 수 있다. 생성기에 Pillow, 캡처와 벤치에 Playwright·Chrome, 영상에는 libvpx가 있는 FFmpeg가 필요하다.
+
+- `/topview/world3d.html`의 연목 기본 화면에서 채택 표현을 본다. `artq=0`은 ART-5까지의 표현이다. `look=afternoon`, `look=sunset`, `look=night`로 같은 전장을 비교할 수 있다.
+- `look=night&art5=local`로 들어가 **발광 위치 보기**를 누른다. `artqLamp=emissive`, `decal`, `spot`, `shadow`와 `artqFx=legacy`로 후보를 바꾼다. `artqProps=0`, `artqLook=0`, `artqRelief=0`, `artqWater=0`은 관련 표현의 독립 비교에 사용한다.
+- `python -X utf8 experiments/world-3d/art-review/prepare-q-props.py`로 소나무와 화강암 파생 GLB를 재생성한다. 기존 편집 원본과 GLB는 보존했고, 등록된 가지 자료와 파생 모형의 조형 입력은 이 Python 원본에서 수정한다.
+
+캡처 스크립트는 새 Playwright 프로필에서 연목 1라운드를 바로 연다. 오프닝·쉼터·모닥불 DOM이 나타나지 않았고, 직접 진입한 입구와 상류 목교의 카메라·줌·배우 수·시간대가 일반 진입 캡처와 같았다. 실제 플레이와 경로·저장 검수는 일반 진입을 유지한다. [직접 진입 검증](../../../experiments/world-3d/art-review/evidence/artq/capture-entry.json)
+
+### 동일 구도·독립 검수
+
+오후의 계단·소나무·목교, 노을의 사당과 석교, 밤의 목교를 기존 게임 카메라에서 맞췄다. 초기 익명 검수에서는 교량의 분리와 침엽 군집·사당의 목재가 읽혔다. 카메라 근처 큰 암체의 큰 삼각형은 판처럼 보였고, 그림자 스폿의 바닥 경계는 직선으로 끊겼다. 암체 어깨와 노멀을 고치고, 광원을 개방된 등실 앞쪽으로 옮겨 조사 범위를 발치·인물 쪽으로 조정했다.
+
+새 검수자는 최종 익명 비교에서 소나무, 사당, 밤의 교량, 화호와 빙호를 선택했다. 낮 목교 구도에서는 ART-5의 잔잔한 암면·수면 값을 근소하게 선호했다. 입구의 설오 실루엣과 조준선은 읽히지만 어두운 옷과 올리브색 지면이 가까운 것은 남았다. 독립 검수는 정지 화면에서 시행했다. [소나무·절벽 전후](../../../experiments/world-3d/art-review/evidence/artq/pine-cliff.jpg) · [계류·사당 전후](../../../experiments/world-3d/art-review/evidence/artq/river-shrine.jpg) · [입구·밤 전후](../../../experiments/world-3d/art-review/evidence/artq/entry-night.jpg) · [익명 검수 기록](../../../experiments/world-3d/art-review/evidence/artq/blind-review.json)
+
+밤에는 발광 단독, 바닥 반사, 무그림자 스폿, 정적 그림자 스폿을 한 구도로 비교했다. 최종 스폿에서 받침과 가까운 난간·설오 소매의 온기가 보였고 강 건너 샘플 영역의 RGB 평균이 같았다. 밝기 변화는 가까운 수신면에 집중됐다. 스폿의 강도와 차폐는 이 석등·교량 구도에서 골랐다. 난간과 배우의 움직임에 따른 모든 차광 조건은 미검증이다. 5초 영상에는 연목 밤에 기본 줌의 뇌광·화호와 줌을 빼는 동안의 빙호를 담았다. 12fps 재생용 캡처다. [광원 후보](../../../experiments/world-3d/art-review/evidence/artq/light-options.jpg) · [수광 픽셀 표본](../../../experiments/world-3d/art-review/evidence/artq/receiver-pixels.json) · [기예 전후](../../../experiments/world-3d/art-review/evidence/artq/effect-shapes.jpg) · [전후 영상](../../../experiments/world-3d/art-review/evidence/artq/lantern-motion.webm) · [구도와 판독값](../../../experiments/world-3d/art-review/evidence/artq/matched-views.json)
+
+절벽 피부와 판정면이 다른 구간에서는 넓어진 화호가 초기 진단 위치에서 보이는 면을 스쳤다. 절벽 뒤 표본의 위치를 따로 조정해 최종 기본·먼 줌의 가림을 확인했다. 이후 실제 이벤트에 연결할 때는 충돌면과 후퇴한 표시 피부 사이에서 효과의 실제 형상이 앞으로 튀어나오는지 검수해야 한다. [절벽 가림 화면](../../../experiments/world-3d/art-review/evidence/artq/cliff-occlusion.jpg) · [가림 좌표와 검사](../../../experiments/world-3d/art-review/evidence/artq/occlusion-witness.json)
+
+### 성능
+
+Radeon 780M의 ANGLE D3D11, Ryzen 7 260·32GB·Windows 11·Chrome 158.0.8127.37을 썼다. CSS 1180×760, WebGL 1180×637, DPR 1, 목교 먼 줌 1.156에서 1.8초 예열 뒤 5초씩 세 회차를 비교했다. 48인 항목은 예행에서 카메라 이동에 따라 가시 인원이 달라져 동일 뷰를 고정하고 두 회차씩 다시 쟀다. 시간 값은 회차 통계의 중앙값, 드로·삼각형은 관측 범위다.
+
+| 목교 조건 | FPS 전 → 후 | 프레임 p50/p95 ms 전 → 후 | CPU 갱신·제출 p50/p95 ms 전 → 후 | WebGL GPU p50/p95 ms 전 → 후 | 컬러 드로 전 → 후 | 컬러 삼각형 전 → 후 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 오후 · 실제 7인 | 60.0 → 60.0 | 16.7/16.8 → 16.7/16.8 | 2.1/3.5 → 3.0/4.3 | 1.580/1.718 → 1.615/1.866 | 38 → 32 | 112,779 → 94,108 |
+| 오후 · 24인 중 1인 조깅 | 60.0 → 60.0 | 16.7/16.8 → 16.7/16.8 | 2.7/4.3 → 4.0/4.7 | 2.614/4.956 → 2.418/2.972 | 58 → 52 | 201,527 → 182,856 |
+| 오후 · 48인 전원 조깅, 고정 뷰 | 60.0 → 60.0 | 16.7/16.8 → 16.7/16.8 | 3.30/4.80 → 3.75/5.40 | 2.644/3.601 → 2.691/3.709 | 82 → 76 | 256,199 → 237,528 |
+| 밤 · 24인과 독립 발광 표본 | 60.0 → 60.0 | 16.7/16.8 → 16.7/16.8 | 2.9/4.4 → 3.3/5.0 | 2.379/4.047 → 2.607/3.776 | 62–73 → 55–58 | 202,920–203,152 → 184,234–184,694 |
+
+24·48인 부하는 제자리에서 재생하는 골격 클립이다. 낮 24인의 GPU 텍스처 카운터는 52 → 50, 밤 24인은 54 → 53이다. 별도 광원 그림자는 같은 야간 구도의 초기 패스에서 9드로와 61,499삼각형을 더했고 이후 정적 지도를 재사용했다. 광원 강도 변환의 순간 프레임과 실측 VRAM, 복수 스폿·동시 다중 기예, 모바일 실기·발열은 미측정이다. [낮 기준](../../../experiments/world-3d/art-review/evidence/artq/radeon-base-day.json.gz) · [낮 최종](../../../experiments/world-3d/art-review/evidence/artq/radeon-q-day.json.gz) · [48인 고정 기준](../../../experiments/world-3d/art-review/evidence/artq/radeon-base-locked.json.gz) · [48인 고정 최종](../../../experiments/world-3d/art-review/evidence/artq/radeon-q-locked.json.gz) · [밤 기준](../../../experiments/world-3d/art-review/evidence/artq/radeon-base-night.json.gz) · [밤 최종](../../../experiments/world-3d/art-review/evidence/artq/radeon-q-night.json.gz)
+
+같은 ART-Q 자산과 고정 야간 24인에서 바닥 반사만 쓴 안과 정적 그림자 스폿도 각각 두 번 비교했다. 60 FPS·프레임 p95 16.8ms는 같았고 GPU p95는 4.613 → 5.396ms, CPU 갱신·제출 p95는 4.15 → 5.00ms였다. 가까운 목재와 배우에 실제로 빛이 닿는 쪽을 채택했다. [바닥 반사 원자료](../../../experiments/world-3d/art-review/evidence/artq/radeon-q-decal-fixed.json.gz) · [스폿 원자료](../../../experiments/world-3d/art-review/evidence/artq/radeon-q-shadow-fixed.json.gz)
+
+```powershell
+$chrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
+$before = 'http://127.0.0.1:8788/topview/world3d.html'
+$after = 'http://127.0.0.1:8785/topview/world3d.html'
+$ffmpeg = (Get-Command ffmpeg).Source  # 또는 Playwright에 설치된 ffmpeg
+$artQ = 'experiments/world-3d/art-review'
+python -X utf8 "$artQ/review.py" --base $after --browser $chrome --out "$env:TEMP/honro-artq-views" --variant 'day=look=afternoon' 'sunset=look=sunset' 'night=look=night' --views entry bridge bridge-far cliff pine-far shrine
+python -X utf8 "$artQ/review-q.py" --base $after --baseline $before --browser $chrome --out "$env:TEMP/honro-artq-lamp" --ffmpeg $ffmpeg
+python -X utf8 "$artQ/bench-q.py" --base "$($after)?look=afternoon" --browser $chrome --out "$env:TEMP/honro-artq-48" --source-sha afc978aa311221a8e680270988ec8ea57d3641a9 --reps 2 --cases 48-motion
+```
+
+기준 SHA의 정적 사본을 8788에, 최종 렌더 SHA를 8785에 놓는다. 고정 카메라 벤치는 기존 Radeon 도구를 호출하고 검수 브라우저의 구도만 잠근다. 희소 체크아웃에서는 `experiments/world-3d/m15b-local`의 벤치와 샘플 파일이 필요하다.
+
+### 보존과 인계
+
+Tiled 1~10장, 연목 지형과 충돌 삼각형 3,559개, 캐릭터 리그·에셋, 기존 소품 GLB, 저장·전투 판정·투사체 구현, 운영 진입과 워크플로의 Git 객체가 기준과 일치했다. 소나무·화강암 파생 GLB 두 파일은 새 폴더에 재생성해 바이트 단위로 대조했다. 조준·탄도·보행·외곽·국소광 관련 Node 검사 24건을 통과했다. [보존 해시](../../../experiments/world-3d/art-review/evidence/artq/source-preservation.json)
+
+실제 조작에서는 키보드·우클릭 이동과 조준, 평사 해제·명중을 확인했다. 발사 세기로 계산한 점과 실제 XYZ 최초 접촉은 모두 `(11.0636, 26.5863, 0.9527)m`였으며 대상 HP는 1이었다. 상류 목교·수레길 석교·옛 초소 계단은 목표 2.35 지도 단위 안으로 이동했고 산문 돌비탈은 기존 승리 조건에 도달했다. [실제 명중 화면](../../../experiments/world-3d/art-review/evidence/artq/native-hit.jpg) · [입력과 XYZ](../../../experiments/world-3d/art-review/evidence/artq/native-play.json) · [연결로](../../../experiments/world-3d/art-review/evidence/artq/route-fixtures.json)
+
+절대 미술 기준에는 차이가 남는다. 실제 산지의 큰 암체와 물이 서로 이어지는 모습에 비해 연목은 평행한 좁은 하안과 톱니형 절벽이 여전히 도랑·옹벽처럼 읽힌다. 큰 바위도 주변 기반암에 이어지는 덩어리감이 부족하다. 이 구간은 물가 단면·노출 암반·보행 여백을 함께 다시 잡아야 할 만큼 조형 문제가 뚜렷하다. 지도나 판정을 바꾸는 제안은 메인과 별도로 다룬다. 설오의 넓은 복식 명암과 체형 실루엣, 교량 난간의 반복도 남은 과제다.
+
+최소 통합 범위는 파생 GLB와 표시 전용 소품·지형·조명 모듈, 3D 뷰의 연결이다. 실제 발광의 이벤트 연결은 ART-5의 소켓·위치·타이밍 계약을 사용한다. 기존 광원·배우·입력의 메인 변경과 함께 검수할 지점은 `world3d-view.mjs`, `world3d-light.mjs`다. 시각 후보는 `artq=0`으로 전체 복원하거나 영역별 플래그로 대조한다.
+
 ## ART-5 · 등불, 혼령과 기예 발광
 
 기준은 이 브랜치의 ART-4 인계 `8892f00859022eae2008471127f9af836874a71e`다. 같은 연목 검토판의 카메라와 기존 ART-2 밤·동굴 프로필에서 독립 샘플을 재생한다. 공개 전투 진입에는 발광 모듈을 연결하지 않았다.
