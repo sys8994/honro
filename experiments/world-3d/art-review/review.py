@@ -39,7 +39,7 @@ def capture(probe, browser, base, variant, output, views, viewport, stress):
       const {map,point}=HonroTopview.space, p=HonroTopview.projection;
       const mid=([a,b])=>p.inverse((a[0]+b[0])/2,(a[1]+b[1])/2);
       const ramp=mid(map.relief.connectors.find(link=>link.kind==='ramp').axis);
-      const tree=id=>{
+      const prop=id=>{
         const {x,y}=map.objects.find(obj=>obj.id===id);
         return {x:x*map.cell,y:y*map.cell};
       };
@@ -47,12 +47,17 @@ def capture(probe, browser, base, variant, output, views, viewport, stress):
         ['sector-'+(i+1),{x:x*map.width*map.cell,y:y*map.height*map.cell}]));
       return {entry:p.inverse(288,762),bridge:mid([map.decks[0].start,map.decks[0].end]), shrine:point('marker-4'),
         cart:point('cart'), cliff:mid(map.relief.connectors.find(link=>link.kind==='stairs').axis),
-        lower:mid([map.decks[1].start,map.decks[1].end]),ramp,pine:tree('wood-1-3'),
-        grove:tree('wood-0-1'),...sectors};
+        lower:mid([map.decks[1].start,map.decks[1].end]),ramp,pine:prop('wood-1-3'),
+        grove:prop('wood-0-1'),rock:prop('산길 전석'),...sectors};
     }""")
     for view in views:
-        at = points[view.removesuffix("-far")]
+        at = points[view.removesuffix("-far").removesuffix("-close")]
         previous = probe.frame(page, at["x"], at["y"], view.endswith("-far"))
+        if view.endswith("-close"):
+            page.evaluate("""()=>{
+              const scene=HonroApp.scene;
+              scene.placeCamera(scene.cx,scene.cy,2.65);
+            }""")
         page.wait_for_function("n=>HonroApp.scene.worldStats.frame>=n+4", arg=previous["frame"])
         page.wait_for_timeout(220)
         page.screenshot(path=output / f"{title}-{view}.jpg", quality=94, animations="disabled")

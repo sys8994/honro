@@ -1,4 +1,4 @@
-"""Build the ART-Q red-pine crown and jointed granite runtime meshes."""
+"""Build the ART-Q and ART-Q2 pine and jointed-rock runtime assets."""
 
 import argparse
 from io import BytesIO
@@ -30,11 +30,13 @@ def bounds(name):
             [max(b["max"][i] for b in boxes) for i in range(3)])
 
 
-def atlas():
+def atlas(q2=False):
     side, oversample = 128, 3
     image = Image.new("RGBA", (side * 4 * oversample, side * oversample), (46, 57, 37, 0))
     draw = ImageDraw.Draw(image)
     shades = [(52, 69, 52), (69, 85, 63), (84, 96, 66), (102, 111, 76), (117, 124, 87)]
+    if q2:
+        shades = [(40, 60, 47), (55, 76, 61), (72, 92, 74), (92, 109, 86), (114, 126, 98)]
     for tile in range(4):
         rng = Random(173 + tile * 37)
         lean = (-8, 4, -1, 9)[tile]
@@ -44,7 +46,9 @@ def atlas():
             draw.line([((tile * side + x) * oversample, y * oversample) for x, y in points],
                       fill=(*color, 255), width=max(1, round(weight * oversample)), joint="curve")
 
-        stroke([lower, (57 + lean * .33, 83), (62 + lean * .70, 43), tip], (86, 73, 49), 2.3)
+        stem = (85, 77, 60) if q2 else (86, 73, 49)
+        twig = (72, 80, 60) if q2 else (82, 82, 58)
+        stroke([lower, (57 + lean * .33, 83), (62 + lean * .70, 43), tip], stem, 2.3)
         # Each side branchlet directs paired needles toward light. Opaque
         # inner boughs survive mipmapping; the rim remains interrupted.
         for j in range(17):
@@ -56,7 +60,7 @@ def atlas():
             tip_x = root_x + side_sign * reach
             tip_y = root_y - rng.uniform(14, 25)
             bend = (root_x + side_sign * reach * .44, root_y - 5)
-            stroke([(root_x, root_y), bend, (tip_x, tip_y)], (82, 82, 58), 1.8)
+            stroke([(root_x, root_y), bend, (tip_x, tip_y)], twig, 1.8)
             for k in range(12):
                 a = k / 12
                 # Sample along the two twig segments before fanning both needles.
@@ -72,8 +76,13 @@ def atlas():
                     dx = side_sign * cos(bearing) * length
                     dy = sin(bearing) * length
                     light = min(4, int(rng.random() * 3.4 + max(0, .86 - t)))
+                    shade = shades[light]
+                    if q2:
+                        # Warm the outer needles; the silhouette uses the original strokes.
+                        outer = max(0.0, (a-.48)/.52)
+                        shade = tuple(round(c + lift*outer) for c, lift in zip(shade, (12, 10, 6)))
                     stroke([(bx, by), (bx + dx * .50, by + dy * .43 - 1.9),
-                            (bx + dx, by + dy)], shades[light], rng.uniform(1.2, 2.6))
+                            (bx + dx, by + dy)], shade, rng.uniform(1.2, 2.6))
         for i in range(14):
             root_x = 58 + lean * .80 + rng.uniform(-7, 7)
             root_y = rng.uniform(29, 50)
@@ -157,7 +166,29 @@ def pine():
     return mesh
 
 
-def rock():
+def soften_weathered_normals(mesh):
+    # Spread light between bevels and adjacent broad planes. Preserve sharp
+    # changes at the major joints by averaging neighbors within 43 degrees.
+    corners = {}
+    for i in range(0, len(mesh.xyz), 3):
+        a, b, c = mesh.xyz[i:i+3]
+        area = sqrt(sum(v*v for v in cross(minus(b,a),minus(c,a))))
+        for j in range(i,i+3):
+            corners.setdefault(mesh.xyz[j], []).append((mesh.normals[j], area))
+    for i, point in enumerate(mesh.xyz):
+        face = mesh.normals[i]
+        subtotal = [0.,0.,0.]
+        for around, area in corners[point]:
+            if sum(a*b for a,b in zip(face,around)) >= .73:
+                for j in range(3):
+                    subtotal[j] += around[j]*area
+        length = sqrt(sum(x*x for x in subtotal))
+        normal = [face[j]*.32+subtotal[j]*.68/length for j in range(3)]
+        length = sqrt(sum(x*x for x in normal))
+        mesh.normals[i] = tuple(x/length for x in normal)
+
+
+def rock(q2=False):
     mesh = Mesh(bounds("rock.glb"))
     # The crest is wide and split diagonally. Lower slabs sit tight to the
     # source datum. Entries are ring vertices in Three's Y-up metre space.
@@ -206,11 +237,18 @@ def rock():
     tone = ((.83,.85,.79),(.96,.98,.93),(1.,1.,1.))
     damp = (.58,.69,.53)
     shelf = (.72,.80,.61)
+    if q2:
+        tone = ((.78,.83,.83),(.89,.92,.91),(.96,.98,.97))
+        damp = (.64,.69,.65)
+        shelf = (.73,.79,.71)
     for group, (bottom, knee, crest, cap) in enumerate(profiles):
         cx = sum(p[0] for p in bottom)/len(bottom)
         cz = sum(p[2] for p in bottom)/len(bottom)
         shoulder = []
         if group == 0:
+            if q2:
+                crest = [(x,y-drop,z) for (x,y,z),drop in zip(crest,(.02,.06,0,.03,.09,.02,0))]
+                cap = ((-.28,1.35,-.23),(.02,1.42,.39))
             # Wear follows the upper joint. Vary how much rim chips away,
             # leaving a few quiet large faces between those shoulders.
             for i, (lower, upper) in enumerate(zip(knee,crest)):
@@ -218,17 +256,45 @@ def rock():
                 x,y,z = (a+(b-a)*ratio for a,b in zip(lower,upper))
                 length = hypot(x-cx,z-cz)
                 reveal = (.075,.082,.043,.058,.088,.035,.070)[i]
+                if q2:
+                    reveal *= .66
                 shoulder.append((x+reveal*(x-cx)/length,y-.012,z+reveal*(z-cz)/length))
+        if q2 and shoulder:
+            # Keep the registered foot. Add two uneven rings where the old
+            # continuous facets met the foot and crest at a single sharp fold.
+            toe = []
+            brow = []
+            for i, (lower, mid, upper, cap_point) in enumerate(zip(bottom,knee,shoulder,crest)):
+                radius = hypot(mid[0]-cx,mid[2]-cz)
+                dx,dz = (mid[0]-cx)/radius,(mid[2]-cz)/radius
+                t = (.48,.79,.60,.68,.51,.73,.64)[i]
+                x,y,z = (a+(b-a)*t for a,b in zip(lower,mid))
+                bulge = (.044,.063,.050,.072,.038,.058,.040)[i]
+                toe.append((x+dx*bulge,y,z+dz*bulge))
+                t = (.55,.61,.37,.64,.46,.57,.63)[i]
+                x,y,z = (a+(b-a)*t for a,b in zip(upper,cap_point))
+                # A shallow convex easing avoids the concave groove that
+                # ran along the front between the shoulder and the crest.
+                easing = (.017,.004,.011,.007,.014,.002,.010)[i]
+                brow.append((x+dx*easing,y-.007,z+dz*easing))
         for i,(a,b) in enumerate(zip(bottom,bottom[1:]+bottom[:1])):
             j = (i+1)%len(bottom)
             outward = ((a[0]+b[0])/2-cx,0,(a[2]+b[2])/2-cz)
             lower = damp if (i+group)%4!=1 else tone[0]
             face = shelf if i in (0,4) else tone[(i+group)%2]
             upper = (tone[(i+1)%3],tone[(j+1)%3])
-            band((a,b),(knee[i],knee[j]),outward,(lower,lower),(face,face),True)
+            if q2 and shoulder:
+                band((a,b),(toe[i],toe[j]),outward,(lower,lower),(face,face),True)
+                band((toe[i],toe[j]),(knee[i],knee[j]),outward,(face,face),(face,face),True)
+            else:
+                band((a,b),(knee[i],knee[j]),outward,(lower,lower),(face,face),True)
             if shoulder:
                 band((knee[i],knee[j]),(shoulder[i],shoulder[j]),outward,(face,face),upper,True)
-                band((shoulder[i],shoulder[j]),(crest[i],crest[j]),outward,upper,(tone[2],tone[2]),True)
+                if q2:
+                    band((shoulder[i],shoulder[j]),(brow[i],brow[j]),outward,upper,upper,True)
+                    band((brow[i],brow[j]),(crest[i],crest[j]),outward,upper,(tone[2],tone[2]),True)
+                else:
+                    band((shoulder[i],shoulder[j]),(crest[i],crest[j]),outward,upper,(tone[2],tone[2]),True)
             else:
                 band((knee[i],knee[j]),(crest[i],crest[j]),outward,(face,face),upper,True)
                 panel([crest[i],crest[j],cap],(0,1,0),[tone[2],tone[2],tone[2]])
@@ -240,6 +306,8 @@ def rock():
                 top_tone = tone[1+index]
                 for i,j in zip(ring,ring[1:]+ring[:1]):
                     panel([crest[i],crest[j],center],(0,1,0),[top_tone,tone[2],top_tone])
+    if q2:
+        soften_weathered_normals(mesh)
     return mesh
 
 
@@ -285,10 +353,12 @@ def export(path, mesh, name, raster=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out",type=Path,default=PROPS)
+    parser.add_argument("--q2",action="store_true",help="Build the Q2 needle grade and beveled rock")
     args = parser.parse_args()
     args.out.mkdir(parents=True,exist_ok=True)
-    export(args.out/"pine-canopy-q.glb", pine(), "pine_needle_cohorts", atlas())
-    export(args.out/"rock-q.glb", rock(), "jointed_granite")
+    suffix = "q2" if args.q2 else "q"
+    export(args.out/f"pine-canopy-{suffix}.glb", pine(), "pine_needle_cohorts", atlas(args.q2))
+    export(args.out/f"rock-{suffix}.glb", rock(args.q2), "jointed_granite")
 
 
 if __name__ == "__main__":

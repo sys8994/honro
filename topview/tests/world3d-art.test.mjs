@@ -35,6 +35,47 @@ test('the visual cliff moves without changing any M2 aim, ground or unit occlude
   b.dispose();
 });
 
+test('passage finish follows authored surfaces and preserves their ray proxies',()=>{
+  const authored=new THREE.Group(), skinned=new THREE.Group();
+  const baseline=buildWorldTerrain(map,packet,authored,{...art,materialFinish:false});
+  const improved=buildWorldTerrain(map,packet,skinned,{...art,materialFinish:true});
+  const area=geometry=>{
+    const a=new THREE.Vector3(), ab=new THREE.Vector3(), ac=new THREE.Vector3();
+    const points=geometry.getAttribute('position');
+    let sum=0;
+    for(let i=0;i<points.count;i+=3){
+      a.fromBufferAttribute(points,i);
+      ab.fromBufferAttribute(points,i+1).sub(a);
+      ac.fromBufferAttribute(points,i+2).sub(a);
+      sum+=ab.cross(ac).length()*.5;
+    }
+    return sum;
+  };
+  for(const key of ['ramp','stairs','riser']){
+    const pool=key==='riser'?'occlusion':'ground';
+    const old=baseline[pool].find(mesh=>mesh.name===key);
+    const proxy=improved[pool].find(mesh=>mesh.name===key);
+    const skin=skinned.getObjectByName(key);
+    assert.notEqual(skin,proxy);
+    assert.equal(proxy.parent,null);
+    assert.deepEqual(positions(proxy),positions(old));
+    assert.equal(skin.material.vertexColors,true);
+    assert.equal(skin.geometry.getAttribute('color').count,positions(skin).length/3);
+    if(key==='ramp'){
+      const stone=skin.geometry.getAttribute('connectorStone');
+      assert.equal(stone.count,positions(skin).length/3);
+      assert.ok(stone.array.some(value=>value>.8));
+    }
+    proxy.geometry.computeBoundingBox();
+    skin.geometry.computeBoundingBox();
+    assert.ok(skin.geometry.boundingBox.equals(proxy.geometry.boundingBox));
+    assert.ok(Math.abs(area(proxy.geometry)-area(skin.geometry))<.0001);
+  }
+  baseline.dispose();
+  improved.dispose();
+});
+
+
 test('scattered weathering is deterministic, bounded and owned by an independent render group',()=>{
   const terrain=buildWorldTerrain(map,packet,new THREE.Group());
   const placed=new Map(map.objects.map(o=>[o.id,{asset:o.asset,

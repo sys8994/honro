@@ -8,7 +8,9 @@ export function objectArt(search){
   if(mode==='0')return null;
   const explicit=mode==='mesh'||mode==='hybrid';
   const sculpt=!explicit&&query.get('artq')!=='0'&&query.get('artqProps')!=='0';
-  return {pine:sculpt?'q':mode==='mesh'?'mesh':'hybrid',rock:sculpt,finish:!explicit};
+  const q2=sculpt&&query.get('artq2')!=='0';
+  return {pine:q2?'q2':sculpt?'q':mode==='mesh'?'mesh':'hybrid',rock:sculpt,finish:!explicit,
+    q2,rockMaps:q2&&query.get('artq2RockPbr')!=='0'};
 }
 
 export function loadPropVariant(name,folder){
@@ -64,16 +66,26 @@ const finishColor={
     float flake=.84+.16*sin(vHonroProp.x*5.8+vHonroProp.z*8.3);
     diffuseColor.rgb*=mix(vec3(.78,.82,.88),vec3(1.24,1.28,1.39),top*flake);
   `,
+  bark:`
+    vec3 grain=diffuseColor.rgb;
+    float value=dot(grain,vec3(.25,.66,.09));
+    float relief=smoothstep(.027,.145,value);
+    vec3 foot=mix(grain,vec3(value)*vec3(1.10,1.05,.97),.52);
+    foot*=mix(vec3(.93,1.0,1.04),vec3(1.32,1.30,1.26),relief);
+    vec3 branch=grain*vec3(1.13,1.05,.98);
+    diffuseColor.rgb=mix(foot,branch,smoothstep(.24,1.55,vHonroProp.y)*.78);
+  `,
   timber:`
     float rubbed=.5+.5*sin(vHonroProp.x*4.1+vHonroProp.y*.90);
     diffuseColor.rgb*=mix(vec3(.92,.92,.96),vec3(1.22,1.12,1.06),max(top,.44*rubbed));
   `,
 };
 
-export function objectFinish(model,kind,stone){
+export function objectFinish(model,kind,stone,q2=false){
   const name=model.name.toLowerCase();
   let role;
   if(kind==='rock'&&stone&&model.material.map)role='rock';
+  if(q2&&kind==='pine'&&model.material.name==='weathered-red-pine-bark')role='bark';
   if(kind==='bridge_ne')role='wood';
   if(kind==='bridge_se')role='masonry';
   if(kind==='ruin_gate')role='timber';

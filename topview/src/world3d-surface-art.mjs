@@ -3,9 +3,11 @@ import {THREE} from '../characters/world-api.mjs';
 export function terrainArt(search){
   const query=new URLSearchParams(search), mode=query.get('art3');
   if(mode==='0')return null;
+  const quality=mode!=='material'&&query.get('artq')!=='0';
   return {color:query.get('art3Color')==='scan'?'scan':'balanced',
     relief:mode!=='material',scatter:mode!=='material',water:mode!=='material',
-    quality:mode!=='material'&&query.get('artq')!=='0',qualityRelief:query.get('artqRelief')!=='0',
+    quality,materialFinish:quality&&query.get('artq2')!=='0',rockRamp:query.get('artq2Ramp')==='rock',
+    qualityRelief:query.get('artqRelief')!=='0',
     qualityWater:query.get('artqWater')!=='0'};
 }
 
@@ -25,7 +27,7 @@ const groundNoise=`
   }
 `;
 
-export function landArt(shader,key,samples,quality){
+export function landArt(shader,key,samples,quality,finish){
   shader.vertexShader='varying vec3 vHonroSurface;\n'+shader.vertexShader.replace('#include <begin_vertex>',
     '#include <begin_vertex>\nvHonroSurface=position;');
   shader.fragmentShader='varying vec3 vHonroSurface;\n'+groundNoise+shader.fragmentShader;
@@ -36,19 +38,27 @@ export function landArt(shader,key,samples,quality){
     shader.uniforms.honroExposedStone={value:stone};
     shader.fragmentShader='uniform sampler2D honroLeafLitter, honroExposedStone;\n'+shader.fragmentShader;
     const share=key==='pathEdge'||key==='ramp'?'coverMix':'1.0';
+    const rampStone=finish&&key==='ramp';
+    if(rampStone){
+      const varying='varying float vHonroConnectorStone;\n';
+      shader.vertexShader='attribute float connectorStone;\n'+varying+shader.vertexShader.replace(
+        '#include <begin_vertex>', '#include <begin_vertex>\nvHonroConnectorStone=connectorStone;');
+      shader.fragmentShader=varying+shader.fragmentShader;
+    }
     if(quality)return `
       vec2 g=vHonroSurface.xz;
       // The large patches cross mesh borders and are sampled at the same world scale.
       float shoulder=honroGroundNoise(g*vec2(.21,.29)+vec2(-1.8,3.4));
       float seam=honroGroundNoise(vec2(g.x+g.y*.33,g.y-g.x*.18)*.63);
       float grouping=shoulder*.77+seam*.23;
-      float footing=smoothstep(.58,.79,grouping+(exposure-.5)*.16)*${share};
+      float footing=smoothstep(${finish?'.62,.82':'.58,.79'},grouping+(exposure-.5)*.16)*${share};
       float litter=smoothstep(.37,.62,1.0-grouping)*${share}*(1.0-footing);
-      vec3 needles=texture2D(honroLeafLitter,g*.42).rgb*vec3(.99,.93,.82);
-      vec3 weathered=texture2D(honroExposedStone,g*.38).rgb*vec3(.76,.83,.79);
-      diffuseColor.rgb=mix(diffuseColor.rgb,needles,litter*.62);
-      diffuseColor.rgb=mix(diffuseColor.rgb,weathered,footing*.63);
-      diffuseColor.rgb*=mix(vec3(.93,.97,.88),vec3(1.12,1.11,1.06),smoothstep(.22,.72,grouping));
+      vec3 needles=texture2D(honroLeafLitter,g*.42).rgb*vec3(${finish?'.91,.95,.92':'.99,.93,.82'});
+      vec3 weathered=texture2D(honroExposedStone,g*.38).rgb*vec3(${finish?'.84,.90,.91':'.76,.83,.79'});
+      diffuseColor.rgb=mix(diffuseColor.rgb,needles,litter*${finish?'.54':'.62'});
+      diffuseColor.rgb=mix(diffuseColor.rgb,weathered,footing*${finish?'.48':'.63'});
+      ${rampStone?'diffuseColor.rgb=mix(diffuseColor.rgb,weathered*1.18,clamp(vHonroConnectorStone,0.0,1.0)*.93);':''}
+      diffuseColor.rgb*=mix(vec3(${finish?'.90,.95,.94':'.93,.97,.88'}),vec3(${finish?'1.11,1.12,1.09':'1.12,1.11,1.06'}),smoothstep(.22,.72,grouping));
     `;
     return `
       vec2 g=vHonroSurface.xz;
@@ -74,8 +84,8 @@ export function landArt(shader,key,samples,quality){
       // shallow joints in irregular groups rather than drawing continuous bands.
       float joint=smoothstep(.89,.995,abs(sin(seam*6.7+p.y*1.7+block*2.7)));
       joint*=smoothstep(.29,.49,block)*(1.0-smoothstep(.64,.84,block));
-      vec3 granite=mix(vec3(.13,.137,.119),vec3(.265,.253,.216),face);
-      diffuseColor.rgb=mix(diffuseColor.rgb*vec3(1.25,1.27,1.23),granite,.31)*(1.0-joint*.16);
+      vec3 granite=mix(vec3(${finish?'.133,.148,.143':'.13,.137,.119'}),vec3(${finish?'.25,.25,.244':'.265,.253,.216'}),face);
+      diffuseColor.rgb=mix(diffuseColor.rgb*vec3(${finish?'1.17,1.21,1.23':'1.25,1.27,1.23'}),granite,${finish?'.19':'.31'})*(1.0-joint*${finish?'.13':'.16'});
     `;
     return `
       vec3 p=vHonroSurface;
@@ -88,10 +98,10 @@ export function landArt(shader,key,samples,quality){
     if(quality)return `
       vec2 p=vHonroSurface.xz;
       float shelf=honroGroundNoise(p*vec2(.80,.91));
-      float wet=1.0-smoothstep(-.49,-.02,vHonroSurface.y+(shelf-.5)*.19);
-      vec3 gravel=mix(vec3(.18,.169,.134),vec3(.109,.125,.111),wet);
-      diffuseColor.rgb=mix(diffuseColor.rgb*vec3(1.04,1.08,.99),gravel,.29);
-      diffuseColor.rgb*=mix(.82,1.18,smoothstep(.21,.79,shelf));
+      float wet=1.0-smoothstep(${finish?'-.48,.07':'-.49,-.02'},vHonroSurface.y+(shelf-.5)*${finish?'.27':'.19'});
+      vec3 gravel=mix(vec3(${finish?'.178,.175,.16':'.18,.169,.134'}),vec3(${finish?'.087,.102,.098':'.109,.125,.111'}),wet);
+      diffuseColor.rgb=mix(diffuseColor.rgb*vec3(${finish?'.99,1.03,1.04':'1.04,1.08,.99'}),gravel,${finish?'.23':'.29'});
+      diffuseColor.rgb*=mix(${finish?'.87,1.13':'.82,1.18'},smoothstep(.21,.79,shelf));
     `;
     return `
       vec2 p=vHonroSurface.xz;

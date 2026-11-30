@@ -3,6 +3,7 @@ import {THREE, toCreasedNormals} from '../characters/world-api.mjs';
 import {worldCoordinates} from './world3d-coordinates.mjs';
 import {terrainMaterials, terrainUV} from './world3d-materials.mjs';
 import {sculptCliff} from './world3d-surface-art.mjs';
+import {dressConnector,isConnectorSurface} from './world3d-connector-art.mjs';
 
 const heights = new Set(['grass','path','pathEdge','dirt','rock','stairs','ramp','bridgeSupport']);
 const screenBlockers = new Set(['cliff','riser','bank']);
@@ -39,7 +40,9 @@ export function buildWorldTerrain(map,packet,group,art=null){
     const fields=packet.surfaceFields?.[key];
     if(key!=='bridgeSupport'&&!fields)throw Error('3D terrain is missing surface fields: '+key);
     const geometry=geometryFor(positions,key,fields,packet.surfaceUVs?.[key],art);
-    const {material,ready:materialReady}=materials.create(key);
+    const connector=art?.materialFinish&&isConnectorSurface(key);
+    const rockRamp=connector&&key==='ramp'&&art.rockRamp;
+    const {material,ready:materialReady}=materials.create(rockRamp?'rock':key);
     const mesh=new THREE.Mesh(geometry,material);
     mesh.name=key;
     mesh.userData.terrain=key;
@@ -51,6 +54,14 @@ export function buildWorldTerrain(map,packet,group,art=null){
       visible=new THREE.Mesh(skin,material);
       visible.name=key;
       visible.userData.terrain=key;
+      mesh.updateMatrixWorld();
+    }
+    if(connector){
+      material.vertexColors=true;
+      visible=new THREE.Mesh(dressConnector(geometry,key,packet,map,rockRamp),material);
+      visible.name=key;
+      visible.userData.terrain=key;
+      visible.raycast=()=>{};
       mesh.updateMatrixWorld();
     }
     if(heights.has(key))ground.push(mesh);

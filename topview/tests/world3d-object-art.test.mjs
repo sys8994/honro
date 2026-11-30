@@ -4,8 +4,10 @@ import {test} from 'node:test';
 import {THREE} from '../characters/world-api.mjs';
 import {objectArt} from '../src/world3d-object-art.mjs';
 
+const glbBytes=name=>readFileSync(new URL(`../assets/world3d/props/${name}.glb`,import.meta.url));
+
 function glb(name){
-  const data=readFileSync(new URL(`../assets/world3d/props/${name}.glb`,import.meta.url));
+  const data=glbBytes(name);
   return JSON.parse(data.subarray(20,20+data.readUInt32LE(12)));
 }
 
@@ -36,7 +38,8 @@ test('both canopy derivatives fit the registered local envelope and reduce the p
 
 test('ART-Q render-only props stay inside their established envelopes',()=>{
   const read=(data,part)=>data.accessors[part.attributes.POSITION];
-  for(const [before,after,parts] of [['pine-compact','pine-canopy-q',[1]],['rock','rock-q',[0,1,2]]]){
+  for(const [before,after,parts] of [['pine-compact','pine-canopy-q',[1]],['pine-compact','pine-canopy-q2',[1]],
+      ['rock','rock-q',[0,1,2]],['rock','rock-q2',[0,1,2]]]){
     const base=glb(before), next=glb(after);
     const originals=parts.flatMap(i=>base.meshes[i].primitives);
     const [replacement]=next.meshes[0].primitives;
@@ -50,10 +53,26 @@ test('ART-Q render-only props stay inside their established envelopes',()=>{
     assert.ok(candidate.count<originals.reduce((sum,p)=>sum+base.accessors[p.indices].count,0),after);
     assert.equal(next.meshes[0].primitives.length,1);
   }
-  assert.deepEqual(objectArt(''),{pine:'q',rock:true,finish:true});
+  assert.deepEqual(objectArt(''),{pine:'q2',rock:true,finish:true,q2:true,rockMaps:true});
+  assert.deepEqual(objectArt('?artq2=0'),{pine:'q',rock:true,finish:true,q2:false,rockMaps:false});
+  assert.deepEqual(objectArt('?artq2RockPbr=0'),{pine:'q2',rock:true,finish:true,q2:true,rockMaps:false});
   for(const query of ['?artq=0','?artqProps=0']){
-    assert.deepEqual(objectArt(query),{pine:'hybrid',rock:false,finish:true});
+    assert.deepEqual(objectArt(query),{pine:'hybrid',rock:false,finish:true,q2:false,rockMaps:false});
   }
+});
+
+test('ART-Q2 preserves the needle geometry and limits new rock triangles to the weathering budget',()=>{
+  const geometryBytes=(name)=>{
+    const data=glbBytes(name);
+    const header=glb(name);
+    const image=header.bufferViews[header.images[0].bufferView];
+    const start=28+data.readUInt32LE(12);
+    return data.subarray(start,start+image.byteOffset);
+  };
+  assert.deepEqual(geometryBytes('pine-canopy-q'),geometryBytes('pine-canopy-q2'));
+  const old=glb('rock-q'), next=glb('rock-q2');
+  assert.equal(old.accessors[old.meshes[0].primitives[0].attributes.POSITION].count/3,101);
+  assert.equal(next.accessors[next.meshes[0].primitives[0].attributes.POSITION].count/3,129);
 });
 
 test('the Three raycaster still reaches the invisible instanced canopy used for selection',()=>{

@@ -144,19 +144,27 @@ function sceneryTransform(map, terrain, object) {
 export async function buildWorldProps(map, group, terrain, art) {
   const [entries,canopy,granite] = await Promise.all([
     loadAssets(),loadPropVariant(art?.pine?'pine-canopy-'+art.pine:null,folder),
-    loadPropVariant(art?.rock?'rock-q':null,folder),
+    loadPropVariant(art?.rock?(art.q2?'rock-q2':'rock-q'):null,folder),
   ]);
   const finishes=new Map();
   if(art?.finish){
     await terrain.ready;
     const stone=terrain.textures.get('cc0-granite-color');
+    const normal=art.rockMaps?terrain.textures.get('cc0-granite-normal'):null;
+    const rough=art.rockMaps?terrain.textures.get('cc0-granite-rough'):null;
     for(const [kind,parts] of entries){
-      for(const part of parts)finishes.set(part,objectFinish(part,kind,stone));
+      for(const part of parts)finishes.set(part,objectFinish(part,kind,stone,art.q2));
     }
     for(const part of granite??[]){
       const material=part.material.clone();
       if(stone)material.map=stone;
       else material.color.setHex(0x9f9f92);
+      if(normal&&rough){
+        // The same OpenGL normal and roughness maps are already loaded for cliffs.
+        material.normalMap=normal;
+        material.roughnessMap=rough;
+        material.normalScale.setScalar(.56);
+      }
       finishes.set(part,material);
     }
   }
