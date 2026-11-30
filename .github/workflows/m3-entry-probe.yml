@@ -1,0 +1,27 @@
+name: Probe M3 chapter entry on existing Pages
+on:
+  push:
+    branches: [codex/world-3d-m3-entry]
+    paths: ['.github/workflows/m3-entry-probe.yml', 'topview/tests/entry_asset_probe.py']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      CHROMIUM: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          sparse-checkout: topview/tests
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'playwright==1.58.0'
+      - run: python topview/tests/entry_asset_probe.py --base https://sys8994.github.io/honro/ --out _local/entry-probe --rounds 3
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        if: always()
+        with:
+          name: m3-entry-probe
+          path: _local/entry-probe/
