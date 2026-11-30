@@ -58,7 +58,8 @@ function wornRamp(s,t,path,rock){
   const sway=fade*(.105*Math.sin(t*12.3)+.052*Math.sin(t*23.1+1.8));
   const half=.34+fade*(.033*Math.sin(t*17.5+.36)+.038*Math.sin(t*34.8+1.15));
   const across=Math.abs(s-.5-sway);
-  const tread=(1-smoothstep(across,half-.16,half+.055))*rim;
+  const center=1-smoothstep(Math.abs(s-.5-sway*.55),.18,.31);
+  const tread=Math.max(center*.98,(1-smoothstep(across,half-.16,half+.055))*rim);
   const bank=smoothstep(across,.18,.45);
   const shelf=(x,y,width,length,slant)=>{
     const along=(t-y)/length;
@@ -66,15 +67,19 @@ function wornRamp(s,t,path,rock){
     const cut=Math.max(Math.abs(side)+.35*Math.abs(along),Math.abs(along)+.24*Math.abs(side));
     return 1-smoothstep(cut,.48,1.0);
   };
-  const stone=Math.max(shelf(.27,.28,.235,.145,.8),shelf(.73,.61,.25,.18,-.82),
-    .57*shelf(.19,.76,.19,.115,1.07))*fade*rim;
+  // The exposed rock belongs to the shoulders. Leave the central tread
+  // continuous in projection, including where it meets both clay landings.
+  const shoulder=smoothstep(Math.abs(s-.5),.19,.30);
+  const stone=Math.max(shelf(.16,.28,.174,.128,.58),shelf(.83,.61,.179,.167,-.64),
+    .53*shelf(.15,.76,.127,.105,.82))*fade*rim*shoulder;
   const track=lerp(path,tread,fade*.92);
-  const neutral=colorMix([.78,1.03,1.14],[.94,1.02,.90],bank);
+  const clay=colorMix([1.31,1.07,.73],[1.23,1.035,.81],fade);
+  const earth=colorMix(clay,[.94,1.02,.89],bank);
   if(rock){
     const hue=colorMix([.81,.92,.82],[1.29,1.23,1.18],1-bank);
     return {track,stone,color:hue.map(value=>value*(.92+.12*stone))};
   }
-  return {track,stone,color:colorMix(neutral,[1.12,1.15,1.16],stone)};
+  return {track,stone,color:colorMix(earth,[1.12,1.15,1.16],stone)};
 }
 
 /** Dress the fixed passage surface. Every generated point is interpolated
