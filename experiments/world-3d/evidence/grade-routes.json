@@ -1,0 +1,45 @@
+{
+  "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frame": 12,
+  "calls": 35,
+  "triangles": 128521,
+  "points": 0,
+  "lines": 40,
+  "geometries": 41,
+  "textures": 20,
+  "actors": 4,
+  "props": 58,
+  "propBatches": 23,
+  "width": 1180,
+  "height": 637,
+  "submitMs": 6.899999991059303,
+  "frameWorkMs": 26.299999997019768,
+  "reviewKey": "honro-yeonmok-world3d-review-v1",
+  "chapter": 1,
+  "world3d": true,
+  "actorIds": [
+    "p-archer",
+    "foe-0",
+    "watch-1-pass-1-1",
+    "watch-1-pine-2-1"
+  ],
+  "hasAtlasTile": false,
+  "profileIsolated": true,
+  "errors": [],
+  "routeFixtures": [
+    {
+      "link": "옛 초소 계단",
+      "distanceError": 2.3484848484906706,
+      "moveUsed": 399.8888888888969,
+      "storyInterruptions": 0,
+      "wonAtExit": false
+    },
+    {
+      "link": "산문 돌비탈",
+      "distanceError": 260.0348484848511,
+      "moveUsed": 308.3888888888962,
+      "storyInterruptions": 0,
+      "wonAtExit": true
+    }
+  ]
+}

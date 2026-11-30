@@ -37,7 +37,9 @@ def check_routes(page, reports, save, family):
     links=page.evaluate("""family=>{
       const {map}=HonroTopview.space;
       const decks=map.decks.map(d=>({id:d.id,axis:[d.start,d.end]}));
-      return family==='grades'?map.relief.connectors:family==='bridges'?decks:[...decks,...map.relief.connectors];
+      // Follow the north-west stair first. The gate ramp arrives at the exit and closes the battle.
+      const grades=map.relief.connectors.slice().sort((a,b)=>a.axis[0][0]-b.axis[0][0]);
+      return family==='grades'?grades:family==='bridges'?decks:[...decks,...grades];
     }""",family)
     for link in links:
         ready(page)
@@ -68,10 +70,12 @@ def check_routes(page, reports, save, family):
             state=page.evaluate("""id=>{
               const a=HonroApp,u=a.engine.unit(id);
               return {x:u.x,y:u.y-u.h/2,move:u.moveLeft,queued:u.tvPath?.length??0,
-                phase:a.engine.b.phase,active:a.engine.b.active};
+                phase:a.engine.b.phase,active:a.engine.b.active,
+                atExit:HonroTopview.atExit(a.engine.b,u,HonroTopview.space.point('marker-7'))};
             }""",setup['id'])
             error=abs(state['x']-setup['target']['x'])+abs(state['y']-setup['target']['y'])
-            if error<8 and not state['queued']:break
+            won_on_ramp=link.get('kind')=='ramp' and state['phase']=='won' and state['atExit']
+            if won_on_ramp or error<8 and not state['queued']:break
             button=page.locator('[data-action=dialogue-next]:visible')
             if button.count():
                 dialogues.append(page.locator('.dialogue-name:visible').all_text_contents())
@@ -81,9 +85,9 @@ def check_routes(page, reports, save, family):
             elif not state['queued'] and state['move']<setup['move']:
                 break
             else:page.wait_for_timeout(135)
-        assert error<8 and state['move']<setup['move'],(link,setup,state,dialogues)
+        assert (error<8 or won_on_ramp) and state['move']<setup['move'],(link,setup,state,dialogues)
         reports.append({'link':link['id'], 'distanceError':error,'moveUsed':setup['move']-state['move'],
-                        'storyInterruptions':len(dialogues)})
+                        'storyInterruptions':len(dialogues),'wonAtExit':won_on_ramp})
         print(reports[-1],flush=True)
         save()
 

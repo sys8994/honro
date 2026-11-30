@@ -11,6 +11,7 @@ exclude:
   - review
   - migration
   - audit
+  - experiments/world-3d
   - topview/assets/source
   - topview/editable
   - topview/tests

@@ -21,9 +21,10 @@
 | 확인 | 관찰 결과 |
 | --- | --- |
 | 연목 캠페인 | 일반 UI로 시작해 이동, 평사 조준·명중, 새로고침 후 저장 재개, 수레·나무꾼·능선·증원 이벤트를 진행했다. 5턴에 1장을 완료하고 결과 화면을 통해 2장 강 건너 상여길에 들어갔다. [실제 명중](../../../experiments/world-3d/evidence/campaign-hit.jpg) · [완료 화면](../../../experiments/world-3d/evidence/campaign-result.jpg) · [2장 진입](../../../experiments/world-3d/evidence/campaign-next-chapter.jpg) · [실행 기록](../../../experiments/world-3d/evidence/campaign-play.json) |
+| 연결 구역 | 두 다리, 옛 초소 계단, 산문 돌비탈을 실제 우클릭 경로로 확인했다. 구간 검사는 진입 발점과 이동 잔량만 설정했다. 돌비탈에서는 기존 도착 판정이 명령의 끝점보다 먼저 발동해 승리했다. 경사로 전체의 보행 경로도 단위 검사로 확인했다. [다리 실행 기록](../../../experiments/world-3d/evidence/world3d-review.json) · [계단·돌비탈 실행 기록](../../../experiments/world-3d/evidence/grade-routes.json) |
 | 카메라와 저장 | 기본·먼 줌과 지도 네 구역, 실제 이동·팬·줌을 캡처했다. 일반 저장 키의 검사값을 유지하면서 별도 검토판 저장을 생성했다. 390×844 터치 에뮬레이션으로 1장을 열었다. [진입](../../../experiments/world-3d/evidence/entry.jpg) · [세로 화면](../../../experiments/world-3d/evidence/portrait.jpg) |
 | 독립 시각 검수 | 능선과 둑의 흰 틈, 목교·석교 진입부 겹침, 동쪽 돌비탈의 흙 접합, 서쪽 계단을 덮은 소나무 수관을 확인했다. 능선과 지도 외곽의 틈을 닫고 둑 지형과 바닥 재질을 연결했다. 돌비탈의 흙이 산문까지 이어지도록 하고 계단 옆 소나무의 수관 폭과 방향을 조정했다. 독립 재검수 화면에서 이 문제들의 P0/P1 잔여 결함은 보고되지 않았다. [목교 기본](../../../experiments/world-3d/evidence/upper-bridge.jpg) · [목교 먼 줌](../../../experiments/world-3d/evidence/upper-bridge-far.jpg) · [석교](../../../experiments/world-3d/evidence/props-stone-bridge.jpg) · [돌비탈](../../../experiments/world-3d/evidence/ramp.jpg) · [계단](../../../experiments/world-3d/evidence/props-stairs.jpg) · [사당](../../../experiments/world-3d/evidence/shrine.jpg) |
-| 빌드와 회귀 | `npm run build`와 지형·공간·경로·스키닝 테스트 16개를 통과했다. 기존 출입용 HTML과 연목 2D 지도는 기준 master와 바이트가 같다. 일반 모드의 캐릭터 워커 대체 경로를 별도로 확인했다. 캠페인 완주 뒤의 시각 보정은 영향 구역 위주로 재검수했다. |
+| 빌드와 회귀 | `npm run build`와 지형·공간·경로·스키닝 테스트 16개를 통과했다. 지형 저작 20개를 통과했고 Tiled 실행 파일을 요구하는 편집기 내보내기 검사 1개는 건너뛰었다. 기존 출입용 HTML과 연목 2D 지도는 기준 master와 바이트가 같다. 일반 모드의 캐릭터 워커 대체 경로를 별도로 확인했다. 987개 파일, 107.7MiB의 독립 정적 패키지를 생성했고 그 패키지에서 계단과 돌비탈을 검사했다. 캠페인 완주 뒤의 시각 보정은 영향 구역 위주로 재검수했다. |
 
 ## 렌더링 수치
 
