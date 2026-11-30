@@ -34,7 +34,7 @@
 
 ### 공개 배포
 
-런타임 `f4404ead55323eccbe1821f9665e334cfead1e1a`가 master에 반영됐다. Cloud에서 공개 URL 직접 접근이 HTTP 403이므로 기존 공개 워크플로를 사용한다. [Pages](https://github.com/sys8994/honro/actions/runs/46463617363) · [공개 브라우저 실행](https://github.com/sys8994/honro/actions/runs/46463619909/job/142006212465)
+런타임 `f4404ead55323eccbe1821f9665e334cfead1e1a`가 master에 반영됐고 2026-12-01 01:38:32 KST에 Pages 배포를 완료했다. Cloud의 공개 주소 직접 접속은 HTTP 403이다. 같은 커밋의 공개 Actions에서 활성 파일 바이트를 대조한 뒤 일반 진입과 검토판, 실제 XYZ 발사와 최초 접촉, 기존 XY와 비행 중 XYZ 저장 재개, 재도전 지표 판본 변경, 신규 연목에서 2장 연결을 검증했다. 자유 카메라의 회전·이동·조준·피킹과 터치 충전 해제, 한 손가락 인계 및 핀치도 통과했다. [Pages](https://github.com/sys8994/honro/actions/runs/46463617363) · [공개 브라우저 검수](https://github.com/sys8994/honro/actions/runs/46463619909/job/142006212465)
 
 
 ## M3.2 · 자유 카메라
