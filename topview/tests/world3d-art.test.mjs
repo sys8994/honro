@@ -51,7 +51,7 @@ test('passage finish follows authored surfaces and preserves their ray proxies',
     }
     return sum;
   };
-  for(const key of ['ramp','stairs','riser']){
+  for(const key of ['ramp','stairs','riser','pathEdge']){
     const pool=key==='riser'?'occlusion':'ground';
     const old=baseline[pool].find(mesh=>mesh.name===key);
     const proxy=improved[pool].find(mesh=>mesh.name===key);
@@ -59,8 +59,27 @@ test('passage finish follows authored surfaces and preserves their ray proxies',
     assert.notEqual(skin,proxy);
     assert.equal(proxy.parent,null);
     assert.deepEqual(positions(proxy),positions(old));
-    assert.equal(skin.material.vertexColors,true);
-    assert.equal(skin.geometry.getAttribute('color').count,positions(skin).length/3);
+    assert.equal(skin.material.vertexColors,key!=='pathEdge');
+    if(key!=='pathEdge')assert.equal(skin.geometry.getAttribute('color').count,positions(skin).length/3);
+    if(key==='pathEdge'){
+      const stop=packet.connectors.find(link=>link.kind==='ramp').sides[0];
+      const [left,right]=stop.map(([x,z])=>[x/map.tileWidth*packet.metersPerCell,z/map.tileHeight*packet.metersPerCell]);
+      const coverage=mesh=>{
+        const points=mesh.geometry.getAttribute('position');
+        const weights=mesh.geometry.getAttribute('terrainField');
+        let max=0;
+        for(let i=0;i<points.count;i++){
+          const x=points.getX(i);
+          if(points.getY(i)===0&&Math.abs(points.getZ(i)-left[1])<.0001&&x>=left[0]-.0001&&x<=right[0]+.0001){
+            max=Math.max(max,weights.getW(i));
+          }
+        }
+        return max;
+      };
+      assert.equal(coverage(proxy),0);
+      assert.ok(coverage(skin)>.70);
+      assert.equal(positions(skin).length-positions(proxy).length,2*9);
+    }
     if(key==='ramp'){
       const stone=skin.geometry.getAttribute('connectorStone');
       assert.equal(stone.count,positions(skin).length/3);

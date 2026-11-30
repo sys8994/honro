@@ -3,7 +3,7 @@ import {THREE, toCreasedNormals} from '../characters/world-api.mjs';
 import {worldCoordinates} from './world3d-coordinates.mjs';
 import {terrainMaterials, terrainUV} from './world3d-materials.mjs';
 import {sculptCliff} from './world3d-surface-art.mjs';
-import {dressConnector,isConnectorSurface} from './world3d-connector-art.mjs';
+import {dressConnector,dressRampLanding,isConnectorSurface} from './world3d-connector-art.mjs';
 
 const heights = new Set(['grass','path','pathEdge','dirt','rock','stairs','ramp','bridgeSupport']);
 const screenBlockers = new Set(['cliff','riser','bank']);
@@ -56,9 +56,12 @@ export function buildWorldTerrain(map,packet,group,art=null){
       visible.userData.terrain=key;
       mesh.updateMatrixWorld();
     }
-    if(connector){
-      material.vertexColors=true;
-      visible=new THREE.Mesh(dressConnector(geometry,key,packet,map,rockRamp),material);
+    const landing=art?.materialFinish&&key==='pathEdge'&&!art.rockRamp?
+      dressRampLanding(geometry,packet,map):geometry;
+    if(connector||landing!==geometry){
+      material.vertexColors=!!connector;
+      const skin=connector?dressConnector(geometry,key,packet,map,rockRamp):landing;
+      visible=new THREE.Mesh(skin,material);
       visible.name=key;
       visible.userData.terrain=key;
       visible.raycast=()=>{};
