@@ -136,8 +136,9 @@ function sceneryTransform(map, terrain, object) {
   const [referenceWidth, modelSize] = proportions;
   const size = modelSize * object.width / referenceWidth;
   if (asset === 'shrub') at.y -= size * .086;
+  const slope = asset === 'shrub' ? terrain.normalAt(object.x * map.cell, object.y * map.cell) : null;
   const yaw = asset === 'shrub' || asset === 'stump' ? phase : 0;
-  return {key: asset, at, yaw, scale: [size, size, size]};
+  return {key: asset, at, yaw, slope, scale: [size, size, size]};
 }
 
 export async function buildWorldProps(map, group, terrain) {
@@ -146,12 +147,14 @@ export async function buildWorldProps(map, group, terrain) {
   const placed = new Map();
   const up = new THREE.Vector3(0, 1, 0);
   const rotation = new THREE.Quaternion();
+  const slopeRotation = new THREE.Quaternion();
   const scale = new THREE.Vector3();
   for (const object of map.objects) {
     const transform = sceneryTransform(map, terrain, object);
     const models = entries.get(transform.key);
     if (!models?.length) throw new Error('Missing Yeonmok GLB mesh for ' + transform.key);
     rotation.setFromAxisAngle(up, transform.yaw);
+    if (transform.slope) rotation.premultiply(slopeRotation.setFromUnitVectors(up, transform.slope));
     scale.fromArray(transform.scale);
     const matrix = transform.matrix ?? new THREE.Matrix4().compose(transform.at, rotation, scale);
     for (const model of models) {

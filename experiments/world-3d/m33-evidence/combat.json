@@ -1,0 +1,2310 @@
+{
+  "scope": "Actual Yeonmok review runtime; isolated controlled battles, not a campaign playthrough",
+  "stage": 1,
+  "stepSeconds": 0.008333333333333333,
+  "worldCollision": {
+    "triangles": 8750,
+    "cells": 728
+  },
+  "cases": {
+    "low-angle cliff stop": {
+      "pass": true,
+      "actual": {
+        "ticks": 21,
+        "remaining": 0,
+        "children": 0,
+        "returned": false,
+        "modes": [
+          "arrow"
+        ],
+        "impacts": [
+          {
+            "xyz": {
+              "x": 4.6,
+              "y": 9.72260658950564,
+              "z": 1.4543301339088068
+            },
+            "unit": null,
+            "kind": "cliff",
+            "id": "terrain:cliff",
+            "normal": {
+              "x": -0.36924387556086163,
+              "y": 0.8774308344678797,
+              "z": -0.30622555589923445
+            },
+            "flightAge": 0.175,
+            "mode": "arrow"
+          }
+        ],
+        "bounces": [],
+        "first": {
+          "xyz": {
+            "x": 4.6,
+            "y": 9.72260658950564,
+            "z": 1.4543301339088068
+          },
+          "unit": null,
+          "kind": "cliff",
+          "id": "terrain:cliff",
+          "normal": {
+            "x": -0.36924387556086163,
+            "y": 0.8774308344678797,
+            "z": -0.30622555589923445
+          },
+          "flightAge": 0.175,
+          "mode": "arrow"
+        },
+        "end": {
+          "x": 4.6,
+          "y": 9.72260658950564,
+          "z": 1.4543301339088068,
+          "vx": 9.988771493234191e-16,
+          "vy": -16.312901810038237,
+          "vz": 0.08366834600702776,
+          "id": 1,
+          "mode": "arrow",
+          "version": 1,
+          "life": 0.175
+        }
+      },
+      "policy": {
+        "type": "A",
+        "stopper": 1,
+        "altitude": 6,
+        "speedMin": 6.2,
+        "speedMax": 26,
+        "gravity": 9.81,
+        "radius": 0.032,
+        "hit": "contact",
+        "reaction": "impact",
+        "terminal": "resolve",
+        "trigger": null,
+        "triggerMin": null,
+        "triggerDistance": null,
+        "triggerDistanceMin": null,
+        "drag": 0.034
+      },
+      "power": 0.52,
+      "origin": {
+        "x": 4.6,
+        "y": 12.45,
+        "z": 1.30375,
+        "vx": 1.004555308460721e-15,
+        "vy": -16.40563318599504,
+        "vz": 1.7243015300632119,
+        "id": 1,
+        "mode": "arrow",
+        "version": 1,
+        "life": 0
+      },
+      "previewMs": 27.200000017881393,
+      "replayMs": 8.399999976158142,
+      "firstError": 0,
+      "endError": 0,
+      "affected": [],
+      "paths": 0,
+      "guidePoints": 8,
+      "maxZ": 1.4543301339088068,
+      "damage": 0
+    },
+    "lofted shot clears the same cliff": {
+      "pass": true,
+      "actual": {
+        "ticks": 119,
+        "remaining": 0,
+        "children": 0,
+        "returned": false,
+        "modes": [
+          "dropArrow"
+        ],
+        "impacts": [
+          {
+            "xyz": {
+              "x": 4.6,
+              "y": 5.842311746720275,
+              "z": 1.6298570436150022
+            },
+            "unit": null,
+            "kind": "ground",
+            "id": "terrain:ground:1",
+            "normal": {
+              "x": 0,
+              "y": -0.09334070869305816,
+              "z": 0.9956342260592881
+            },
+            "flightAge": 0.9916666666666656,
+            "mode": "dropArrow"
+          }
+        ],
+        "bounces": [],
+        "first": {
+          "xyz": {
+            "x": 4.6,
+            "y": 5.842311746720275,
+            "z": 1.6298570436150022
+          },
+          "unit": null,
+          "kind": "ground",
+          "id": "terrain:ground:1",
+          "normal": {
+            "x": 0,
+            "y": -0.09334070869305816,
+            "z": 0.9956342260592881
+          },
+          "flightAge": 0.9916666666666656,
+          "mode": "dropArrow"
+        },
+        "end": {
+          "x": 4.6,
+          "y": 5.842311746720275,
+          "z": 1.6298570436150022,
+          "vx": 4.0146678271043804e-16,
+          "vy": -6.556450120801454,
+          "vz": -9.57599211449983,
+          "id": 1,
+          "mode": "dropArrow",
+          "version": 1,
+          "life": 0.9916666666666656
+        }
+      },
+      "policy": {
+        "type": "A",
+        "stopper": 2,
+        "altitude": 43,
+        "speedMin": 4.8,
+        "speedMax": 15.2,
+        "gravity": 9.81,
+        "radius": 0.032,
+        "hit": "none",
+        "reaction": "impact",
+        "terminal": "burst",
+        "trigger": null,
+        "triggerMin": null,
+        "triggerDistance": null,
+        "triggerDistanceMin": null,
+        "drag": 0.034
+      },
+      "power": 0.43,
+      "origin": {
+        "x": 4.6,
+        "y": 12.45,
+        "z": 1.30375,
+        "vx": 4.152233259679802e-16,
+        "vy": -6.781111521412948,
+        "vz": 6.323488794499485,
+        "id": 1,
+        "mode": "dropArrow",
+        "version": 1,
+        "life": 0
+      },
+      "previewMs": 25.599999994039536,
+      "replayMs": 4.5999999940395355,
+      "firstError": 0,
+      "endError": 0,
+      "affected": [
+        "foe-0"
+      ],
+      "paths": 0,
+      "guidePoints": 33,
+      "maxZ": 3.312422108634337,
+      "damage": 101
+    },
+    "higher launch changes lower-ground distance": {
+      "pass": true,
+      "upperDistance": 16.737262574077263,
+      "lowerDistance": 12.262601991686974,
+      "upper": {
+        "actual": {
+          "ticks": 117,
+          "remaining": 0,
+          "children": 0,
+          "returned": false,
+          "modes": [
+            "arrow"
+          ],
+          "impacts": [
+            {
+              "xyz": {
+                "x": 4.6,
+                "y": 24.787262574077264,
+                "z": 0.15038319019600838
+              },
+              "unit": null,
+              "kind": "ground",
+              "id": "terrain:ground:0",
+              "normal": {
+                "x": -0.03121952705272315,
+                "y": -0.0312195270527231,
+                "z": 0.9990248656871404
+              },
+              "flightAge": 0.974999999999999,
+              "mode": "arrow"
+            }
+          ],
+          "bounces": [],
+          "first": {
+            "xyz": {
+              "x": 4.6,
+              "y": 24.787262574077264,
+              "z": 0.15038319019600838
+            },
+            "unit": null,
+            "kind": "ground",
+            "id": "terrain:ground:0",
+            "normal": {
+              "x": -0.03121952705272315,
+              "y": -0.0312195270527231,
+              "z": 0.9990248656871404
+            },
+            "flightAge": 0.974999999999999,
+            "mode": "arrow"
+          },
+          "end": {
+            "x": 4.6,
+            "y": 24.787262574077264,
+            "z": 0.15038319019600838,
+            "vx": 1.0420555294135821e-15,
+            "vy": 17.01805827017395,
+            "vz": -7.547281385041575,
+            "id": 1,
+            "mode": "arrow",
+            "version": 1,
+            "life": 0.974999999999999
+          }
+        },
+        "policy": {
+          "type": "A",
+          "stopper": 1,
+          "altitude": 6,
+          "speedMin": 6.2,
+          "speedMax": 26,
+          "gravity": 9.81,
+          "radius": 0.032,
+          "hit": "contact",
+          "reaction": "impact",
+          "terminal": "resolve",
+          "trigger": null,
+          "triggerMin": null,
+          "triggerDistance": null,
+          "triggerDistanceMin": null,
+          "drag": 0.034
+        },
+        "power": 0.58,
+        "origin": {
+          "x": 4.6,
+          "y": 8.05,
+          "z": 2.931875,
+          "vx": 1.076900828977897e-15,
+          "vy": 17.587125197692547,
+          "vz": 1.8484813444251842,
+          "id": 1,
+          "mode": "arrow",
+          "version": 1,
+          "life": 0
+        },
+        "previewMs": 10.599999994039536,
+        "replayMs": 6,
+        "firstError": 0,
+        "endError": 0,
+        "affected": [],
+        "paths": 0,
+        "guidePoints": 32,
+        "maxZ": 3.10448063554615,
+        "damage": 0
+      },
+      "lower": {
+        "actual": {
+          "ticks": 85,
+          "remaining": 0,
+          "children": 0,
+          "returned": false,
+          "modes": [
+            "arrow"
+          ],
+          "impacts": [
+            {
+              "xyz": {
+                "x": 4.6,
+                "y": 25.812601991686975,
+                "z": 0.16956243908376278
+              },
+              "unit": null,
+              "kind": "ground",
+              "id": "terrain:ground:0",
+              "normal": {
+                "x": -0.06237828615518053,
+                "y": 0,
+                "z": 0.9980525784828884
+              },
+              "flightAge": 0.7083333333333333,
+              "mode": "arrow"
+            }
+          ],
+          "bounces": [],
+          "first": {
+            "xyz": {
+              "x": 4.6,
+              "y": 25.812601991686975,
+              "z": 0.16956243908376278
+            },
+            "unit": null,
+            "kind": "ground",
+            "id": "terrain:ground:0",
+            "normal": {
+              "x": -0.06237828615518053,
+              "y": 0,
+              "z": 0.9980525784828884
+            },
+            "flightAge": 0.7083333333333333,
+            "mode": "arrow"
+          },
+          "end": {
+            "x": 4.6,
+            "y": 25.812601991686975,
+            "z": 0.16956243908376278,
+            "vx": 1.0513713233047238e-15,
+            "vy": 17.170196729975213,
+            "vz": -5.035350360421538,
+            "id": 1,
+            "mode": "arrow",
+            "version": 1,
+            "life": 0.7083333333333333
+          }
+        },
+        "policy": {
+          "type": "A",
+          "stopper": 1,
+          "altitude": 6,
+          "speedMin": 6.2,
+          "speedMax": 26,
+          "gravity": 9.81,
+          "radius": 0.032,
+          "hit": "contact",
+          "reaction": "impact",
+          "terminal": "resolve",
+          "trigger": null,
+          "triggerMin": null,
+          "triggerDistance": null,
+          "triggerDistanceMin": null,
+          "drag": 0.034
+        },
+        "power": 0.58,
+        "origin": {
+          "x": 4.6,
+          "y": 13.55,
+          "z": 1.30375,
+          "vx": 1.076900828977897e-15,
+          "vy": 17.587125197692547,
+          "vz": 1.8484813444251842,
+          "id": 1,
+          "mode": "arrow",
+          "version": 1,
+          "life": 0
+        },
+        "previewMs": 7.0999999940395355,
+        "replayMs": 3.9000000059604645,
+        "firstError": 0,
+        "endError": 0,
+        "affected": [],
+        "paths": 0,
+        "guidePoints": 24,
+        "maxZ": 1.4763556355461451,
+        "damage": 0
+      }
+    },
+    "terrain-pass lance and no-stopper wraith": {
+      "pass": true,
+      "ordinary": {
+        "actual": {
+          "ticks": 28,
+          "remaining": 0,
+          "children": 0,
+          "returned": false,
+          "modes": [
+            "arrow"
+          ],
+          "impacts": [
+            {
+              "xyz": {
+                "x": 12.872578316346209,
+                "y": 15.2,
+                "z": 1.3213123129636801
+              },
+              "unit": null,
+              "kind": "rock",
+              "id": "산길 전석",
+              "normal": {
+                "x": -0.4001855383457454,
+                "y": -0.07751208961084317,
+                "z": 0.9131502674056918
+              },
+              "flightAge": 0.2333333333333333,
+              "mode": "arrow"
+            }
+          ],
+          "bounces": [],
+          "first": {
+            "xyz": {
+              "x": 12.872578316346209,
+              "y": 15.2,
+              "z": 1.3213123129636801
+            },
+            "unit": null,
+            "kind": "rock",
+            "id": "산길 전석",
+            "normal": {
+              "x": -0.4001855383457454,
+              "y": -0.07751208961084317,
+              "z": 0.9131502674056918
+            },
+            "flightAge": 0.2333333333333333,
+            "mode": "arrow"
+          },
+          "end": {
+            "x": 12.872578316346209,
+            "y": 15.2,
+            "z": 1.3213123129636801,
+            "vx": 10.027074794185891,
+            "vy": 0,
+            "vz": -1.1524894157963157,
+            "id": 1,
+            "mode": "arrow",
+            "version": 1,
+            "life": 0.2333333333333333
+          }
+        },
+        "policy": {
+          "type": "A",
+          "stopper": 1,
+          "altitude": 6,
+          "speedMin": 6.2,
+          "speedMax": 26,
+          "gravity": 9.81,
+          "radius": 0.032,
+          "hit": "contact",
+          "reaction": "impact",
+          "terminal": "resolve",
+          "trigger": null,
+          "triggerMin": null,
+          "triggerDistance": null,
+          "triggerDistanceMin": null,
+          "drag": 0.034
+        },
+        "power": 0.2,
+        "origin": {
+          "x": 10.600000000000001,
+          "y": 15.2,
+          "z": 1.331875,
+          "vx": 10.104342456941657,
+          "vy": -0.0,
+          "vz": 1.0620091867993593,
+          "id": 1,
+          "mode": "arrow",
+          "version": 1,
+          "life": 0
+        },
+        "previewMs": 9.700000017881393,
+        "replayMs": 1.2000000178813934,
+        "firstError": 0,
+        "endError": 0,
+        "affected": [],
+        "paths": 0,
+        "guidePoints": 10,
+        "maxZ": 1.3892193573233211,
+        "damage": 0
+      },
+      "clearance": {
+        "actual": {
+          "ticks": 24,
+          "remaining": 0,
+          "children": 0,
+          "returned": false,
+          "modes": [
+            "arrow"
+          ],
+          "impacts": [
+            {
+              "xyz": {
+                "x": 14.298,
+                "y": 15.2,
+                "z": 1.5292094584181208
+              },
+              "unit": "foe-0",
+              "kind": null,
+              "id": null,
+              "normal": null,
+              "flightAge": 0.19999999999999998,
+              "mode": "arrow"
+            }
+          ],
+          "bounces": [],
+          "first": {
+            "xyz": {
+              "x": 14.298,
+              "y": 15.2,
+              "z": 1.5292094584181208
+            },
+            "unit": "foe-0",
+            "kind": null,
+            "id": null,
+            "normal": null,
+            "flightAge": 0.19999999999999998,
+            "mode": "arrow"
+          },
+          "end": {
+            "x": 14.298,
+            "y": 15.2,
+            "z": 1.5292094584181208,
+            "vx": 18.64288520939007,
+            "vy": 0,
+            "vz": 0.02657177855605812,
+            "id": 1,
+            "mode": "arrow",
+            "version": 1,
+            "life": 0.19999999999999998
+          }
+        },
+        "policy": {
+          "type": "A",
+          "stopper": 1,
+          "altitude": 6,
+          "speedMin": 6.2,
+          "speedMax": 26,
+          "gravity": 9.81,
+          "radius": 0.032,
+          "hit": "contact",
+          "reaction": "impact",
+          "terminal": "resolve",
+          "trigger": null,
+          "triggerMin": null,
+          "triggerDistance": null,
+          "triggerDistanceMin": null,
+          "drag": 0.034
+        },
+        "power": 0.64,
+        "origin": {
+          "x": 10.600000000000001,
+          "y": 15.2,
+          "z": 1.331875,
+          "vx": 18.768617209390055,
+          "vy": -0.0,
+          "vz": 1.9726611587871563,
+          "id": 1,
+          "mode": "arrow",
+          "version": 1,
+          "life": 0
+        },
+        "previewMs": 3.800000011920929,
+        "replayMs": 1.600000023841858,
+        "firstError": 0,
+        "endError": 0,
+        "affected": [
+          "foe-0"
+        ],
+        "paths": 0,
+        "guidePoints": 9,
+        "maxZ": 1.5292094584181208,
+        "damage": 75
+      },
+      "lance": {
+        "actual": {
+          "ticks": 42,
+          "remaining": 0,
+          "children": 0,
+          "returned": false,
+          "modes": [
+            "spiritLance"
+          ],
+          "impacts": [
+            {
+              "xyz": {
+                "x": 14.27,
+                "y": 15.2,
+                "z": 1.0918269161187648
+              },
+              "unit": "foe-0",
+              "kind": null,
+              "id": null,
+              "normal": null,
+              "flightAge": 0.35000000000000026,
+              "mode": "spiritLance"
+            }
+          ],
+          "bounces": [],
+          "first": {
+            "xyz": {
+              "x": 14.27,
+              "y": 15.2,
+              "z": 1.0918269161187648
+            },
+            "unit": "foe-0",
+            "kind": null,
+            "id": null,
+            "normal": null,
+            "flightAge": 0.35000000000000026,
+            "mode": "spiritLance"
+          },
+          "end": {
+            "x": 14.27,
+            "y": 15.2,
+            "z": 1.0918269161187648,
+            "vx": 11.501015660593323,
+            "vy": 0,
+            "vz": 0.12971562181874652,
+            "id": 1,
+            "mode": "spiritLance",
+            "version": 1,
+            "life": 0.35000000000000026,
+            "travelled": 3.9900460476830064,
+            "distanceLimit": 10.8
+          }
+        },
+        "policy": {
+          "type": "B",
+          "stopper": 3,
+          "altitude": 2,
+          "speedMin": 6,
+          "speedMax": 15.2,
+          "gravity": 0.7848,
+          "radius": 0.06,
+          "hit": "contact",
+          "reaction": "impact",
+          "terminal": "burst",
+          "trigger": 1.58,
+          "triggerMin": 0.47,
+          "triggerDistance": 16,
+          "triggerDistanceMin": 3,
+          "drag": 0.003
+        },
+        "power": 0.6,
+        "origin": {
+          "x": 10.281111111111112,
+          "y": 15.2,
+          "z": 0.999675,
+          "vx": 11.512982327259984,
+          "vy": -0.0,
+          "vz": 0.40204220201281116,
+          "id": 1,
+          "mode": "spiritLance",
+          "version": 1,
+          "life": 0,
+          "travelled": 0,
+          "distanceLimit": 10.8
+        },
+        "previewMs": 4.9000000059604645,
+        "replayMs": 3,
+        "firstError": 0,
+        "endError": 0,
+        "affected": [
+          "foe-0"
+        ],
+        "paths": 0,
+        "guidePoints": 14,
+        "maxZ": 1.0918269161187648,
+        "damage": 94
+      },
+      "spirit": {
+        "actual": {
+          "ticks": 196,
+          "remaining": 0,
+          "children": 0,
+          "returned": false,
+          "modes": [
+            "phaseWraith"
+          ],
+          "impacts": [],
+          "bounces": [],
+          "first": null,
+          "end": {
+            "x": 27.106410521155375,
+            "y": 15.2,
+            "z": -0.140973131354669,
+            "vx": 10.35212201787937,
+            "vy": 0,
+            "vz": -2.132137377402214,
+            "id": 1,
+            "mode": "phaseWraith",
+            "version": 1,
+            "life": 1.63333333333333
+          }
+        },
+        "policy": {
+          "type": "B",
+          "stopper": 4,
+          "altitude": 4,
+          "speedMin": 4.6,
+          "speedMax": 14,
+          "gravity": 1.7658,
+          "radius": 0.06,
+          "hit": "sweep",
+          "reaction": "impact",
+          "terminal": "burst",
+          "trigger": 2.16,
+          "triggerMin": 0.7425,
+          "triggerDistance": null,
+          "triggerDistanceMin": null,
+          "drag": 0.003
+        },
+        "power": 0.62,
+        "origin": {
+          "x": 10.281111111111112,
+          "y": 15.2,
+          "z": 0.999675,
+          "vx": 10.402597916109448,
+          "vy": -0.0,
+          "vz": 0.7274205082037387,
+          "id": 1,
+          "mode": "phaseWraith",
+          "version": 1,
+          "life": 0
+        },
+        "previewMs": 12.5,
+        "replayMs": 6.5,
+        "firstError": null,
+        "endError": 0,
+        "affected": [
+          "foe-0"
+        ],
+        "paths": 0,
+        "guidePoints": 51,
+        "maxZ": 1.1493719645968963,
+        "damage": 30
+      }
+    },
+    "physical distance triggers a missed lance before its time fuse": {
+      "pass": true,
+      "distance": 16,
+      "time": 1.0666666666666667,
+      "endpoint": {
+        "x": 22.728656558761248,
+        "y": 20,
+        "z": 1.1753322485197237,
+        "vx": 15.142586454489766,
+        "vy": 0,
+        "vz": -0.30047207751787647,
+        "id": 1,
+        "mode": "spiritLance",
+        "version": 1,
+        "life": 1.0666666666666653,
+        "travelled": 16,
+        "distanceLimit": 16
+      },
+      "timeLimit": 1.58
+    },
+    "real normal reflection": {
+      "pass": true,
+      "actual": {
+        "ticks": 297,
+        "remaining": 0,
+        "children": 6,
+        "returned": false,
+        "modes": [
+          "gourdIce",
+          "frostChip"
+        ],
+        "impacts": [
+          {
+            "xyz": {
+              "x": 4.6,
+              "y": 9.797507564432221,
+              "z": 1.479541697031349
+            },
+            "unit": null,
+            "kind": "cliff",
+            "id": "terrain:cliff",
+            "normal": {
+              "x": -0.36924387556086163,
+              "y": 0.8774308344678797,
+              "z": -0.30622555589923445
+            },
+            "flightAge": 0.14166666666666666,
+            "mode": "gourdIce"
+          },
+          {
+            "xyz": {
+              "x": 2.9891416417841326,
+              "y": 11.517125362981794,
+              "z": 0.05658733903894113
+            },
+            "unit": null,
+            "kind": "ground",
+            "id": "terrain:ground:0",
+            "normal": {
+              "x": 0.03121952705272314,
+              "y": -0.031219527052723114,
+              "z": 0.9990248656871404
+            },
+            "flightAge": 0.6250000000000002,
+            "mode": "gourdIce"
+          },
+          {
+            "xyz": {
+              "x": 1.708037382437099,
+              "y": 12.893212719271913,
+              "z": 0.09
+            },
+            "unit": null,
+            "kind": "ground",
+            "id": "terrain:ground:0",
+            "normal": {
+              "x": 0,
+              "y": 0,
+              "z": 1
+            },
+            "flightAge": 1.3416666666666643,
+            "mode": "gourdIce"
+          },
+          {
+            "xyz": {
+              "x": 1.2204945395669184,
+              "y": 13.416899236801433,
+              "z": 0.09
+            },
+            "unit": null,
+            "kind": "ground",
+            "id": "terrain:ground:0",
+            "normal": {
+              "x": 0,
+              "y": 0,
+              "z": 1
+            },
+            "flightAge": 1.7916666666666627,
+            "mode": "gourdIce"
+          },
+          {
+            "xyz": {
+              "x": 1.0263215760510813,
+              "y": 13.62546708791246,
+              "z": 0.09
+            },
+            "unit": null,
+            "kind": "ground",
+            "id": "terrain:ground:0",
+            "normal": {
+              "x": 0,
+              "y": 0,
+              "z": 1
+            },
+            "flightAge": 2.0833333333333286,
+            "mode": "gourdIce"
+          },
+          {
+            "xyz": {
+              "x": 0.9463397374480353,
+              "y": 13.711378328608882,
+              "z": 0.09
+            },
+            "unit": null,
+            "kind": "ground",
+            "id": "terrain:ground:0",
+            "normal": {
+              "x": 0,
+              "y": 0,
+              "z": 1
+            },
+            "flightAge": 2.2749999999999946,
+            "mode": "gourdIce"
+          }
+        ],
+        "bounces": [
+          {
+            "before": {
+              "x": 4.6,
+              "y": 9.79901564130444,
+              "z": 1.4787806384412248,
+              "vx": 4.200556026839963e-16,
+              "vy": -6.860028589083077,
+              "vz": 3.502827808677567,
+              "id": 1,
+              "mode": "gourdIce",
+              "version": 1,
+              "life": 0.14166666666666666
+            },
+            "after": {
+              "x": 4.598523024497756,
+              "y": 9.801017287770092,
+              "z": 1.4783167948077522,
+              "vx": -3.3514644664451807,
+              "vy": 3.5737180114224585,
+              "vz": -0.5390871672125641,
+              "id": 1,
+              "mode": "gourdIce",
+              "version": 1,
+              "life": 0.14166666666666666
+            },
+            "normal": {
+              "x": -0.36924387556086163,
+              "y": 0.8774308344678797,
+              "z": -0.30622555589923445
+            }
+          },
+          {
+            "before": {
+              "x": 3.012179786554583,
+              "y": 11.492559435537174,
+              "z": 0.09384249892533354,
+              "vx": -3.216625291220005,
+              "vy": 3.4299369288622517,
+              "vz": -5.160749503274942,
+              "id": 1,
+              "mode": "gourdIce",
+              "version": 1,
+              "life": 0.6250000000000002
+            },
+            "after": {
+              "x": 2.9892665198923436,
+              "y": 11.517000484873583,
+              "z": 0.06058343850168969,
+              "vx": -1.8403928238917515,
+              "vy": 1.9768291606053154,
+              "vz": 3.5979746508638306,
+              "id": 1,
+              "mode": "gourdIce",
+              "version": 1,
+              "life": 0.6250000000000002
+            },
+            "normal": {
+              "x": 0.03121952705272314,
+              "y": -0.031219527052723114,
+              "z": 0.9990248656871404
+            }
+          },
+          {
+            "before": {
+              "x": 1.7220982908286626,
+              "y": 12.87810941449252,
+              "z": 0.11765603518810781,
+              "vx": -1.7326835244213348,
+              "vy": 1.8611349015877008,
+              "vz": -3.3670903558368988,
+              "id": 1,
+              "mode": "gourdIce",
+              "version": 1,
+              "life": 1.3416666666666643
+            },
+            "after": {
+              "x": 1.708037382437099,
+              "y": 12.893212719271913,
+              "z": 0.094,
+              "vx": -1.108152542213153,
+              "vy": 1.1903047172361294,
+              "vz": 2.2044012602955023,
+              "id": 1,
+              "mode": "gourdIce",
+              "version": 1,
+              "life": 1.3416666666666643
+            },
+            "normal": {
+              "x": 0,
+              "y": 0,
+              "z": 1
+            }
+          },
+          {
+            "before": {
+              "x": 1.2274466825107642,
+              "y": 13.4094317012179,
+              "z": 0.10414919779441462,
+              "vx": -1.0673023327194133,
+              "vy": 1.1464261037707197,
+              "vz": -2.1313240451512123,
+              "id": 1,
+              "mode": "gourdIce",
+              "version": 1,
+              "life": 1.7916666666666627
+            },
+            "after": {
+              "x": 1.2204945395669184,
+              "y": 13.416899236801433,
+              "z": 0.094,
+              "vx": -0.6826952963642794,
+              "vy": 0.7333064724775165,
+              "vz": 1.4041881001917196,
+              "id": 1,
+              "mode": "gourdIce",
+              "version": 1,
+              "life": 1.7916666666666627
+            },
+            "normal": {
+              "x": 0,
+              "y": 0,
+              "z": 1
+            }
+          },
+          {
+            "before": {
+              "x": 1.0281638138869398,
+              "y": 13.623488276961114,
+              "z": 0.09396459820316162,
+              "vx": -0.6663471846814807,
+              "vy": 0.7157464040639432,
+              "vz": -1.393136347444674,
+              "id": 1,
+              "mode": "gourdIce",
+              "version": 1,
+              "life": 2.0833333333333286
+            },
+            "after": {
+              "x": 1.0263215760510813,
+              "y": 13.62546708791246,
+              "z": 0.094,
+              "vx": -0.42636198045787693,
+              "vy": 0.45797005128517043,
+              "vz": 0.9087555137829155,
+              "id": 1,
+              "mode": "gourdIce",
+              "version": 1,
+              "life": 2.0833333333333286
+            },
+            "normal": {
+              "x": 0,
+              "y": 0,
+              "z": 1
+            }
+          },
+          {
+            "before": {
+              "x": 0.9464245226080675,
+              "y": 13.711287257955616,
+              "z": 0.0901990286780316,
+              "vx": -0.4195707309152206,
+              "vy": 0.45067533683150196,
+              "vz": -0.9440402699663164,
+              "id": 1,
+              "mode": "gourdIce",
+              "version": 1,
+              "life": 2.2749999999999946
+            },
+            "after": {
+              "x": 0.9463397374480353,
+              "y": 13.711378328608882,
+              "z": 0.094,
+              "vx": -0.26852065547303544,
+              "vy": 0.28842726132862356,
+              "vz": 0.6054441087416368,
+              "id": 1,
+              "mode": "gourdIce",
+              "version": 1,
+              "life": 2.2749999999999946
+            },
+            "normal": {
+              "x": 0,
+              "y": 0,
+              "z": 1
+            }
+          }
+        ],
+        "first": {
+          "xyz": {
+            "x": 4.6,
+            "y": 9.797507564432221,
+            "z": 1.479541697031349
+          },
+          "unit": null,
+          "kind": "cliff",
+          "id": "terrain:cliff",
+          "normal": {
+            "x": -0.36924387556086163,
+            "y": 0.8774308344678797,
+            "z": -0.30622555589923445
+          },
+          "flightAge": 0.14166666666666666,
+          "mode": "gourdIce"
+        },
+        "end": {
+          "x": 0.9163200381840222,
+          "y": 13.74362351894396,
+          "z": 0.09999037879807106,
+          "vx": -0.2659689810355943,
+          "vy": 0.28568642015014173,
+          "vz": -0.49703400607613174,
+          "id": 1,
+          "mode": "gourdIce",
+          "version": 1,
+          "life": 2.391666666666661
+        }
+      },
+      "policy": {
+        "type": "B",
+        "stopper": 2,
+        "altitude": 35,
+        "speedMin": 4.6,
+        "speedMax": 13.6,
+        "gravity": 9.81,
+        "radius": 0.09,
+        "hit": "none",
+        "reaction": "reflect",
+        "terminal": "burst",
+        "trigger": 3.2,
+        "triggerMin": 1.76,
+        "triggerDistance": null,
+        "triggerDistanceMin": null,
+        "drag": 0.085
+      },
+      "power": 0.43,
+      "origin": {
+        "x": 4.6,
+        "y": 10.718888888888888,
+        "z": 0.9215499653142546,
+        "vx": 4.248433119541677e-16,
+        "vy": -6.93821781512776,
+        "vz": 4.85819241589336,
+        "id": 1,
+        "mode": "gourdIce",
+        "version": 1,
+        "life": 0
+      },
+      "previewMs": 13.200000017881393,
+      "replayMs": 14.400000005960464,
+      "firstError": 0,
+      "endError": 0,
+      "affected": [],
+      "paths": 0,
+      "guidePoints": 80,
+      "maxZ": 1.479541697031349,
+      "damage": 0
+    },
+    "stake and leap require a real landable surface": {
+      "pass": true,
+      "stake": {
+        "actual": {
+          "ticks": 129,
+          "remaining": 0,
+          "children": 0,
+          "returned": false,
+          "modes": [
+            "stakeBlast"
+          ],
+          "impacts": [
+            {
+              "xyz": {
+                "x": 11.768577443945047,
+                "y": 20,
+                "z": 0.09731980262823142
+              },
+              "unit": null,
+              "kind": "ground",
+              "id": "terrain:ground:0",
+              "normal": {
+                "x": 0.03121952705272311,
+                "y": -0.03121952705272311,
+                "z": 0.9990248656871404
+              },
+              "flightAge": 1.0749999999999986,
+              "mode": "stakeBlast"
+            }
+          ],
+          "bounces": [],
+          "first": {
+            "xyz": {
+              "x": 11.768577443945047,
+              "y": 20,
+              "z": 0.09731980262823142
+            },
+            "unit": null,
+            "kind": "ground",
+            "id": "terrain:ground:0",
+            "normal": {
+              "x": 0.03121952705272311,
+              "y": -0.03121952705272311,
+              "z": 0.9990248656871404
+            },
+            "flightAge": 1.0749999999999986,
+            "mode": "stakeBlast"
+          },
+          "end": {
+            "x": 11.768577443945047,
+            "y": 20,
+            "z": 0.09731980262823142,
+            "vx": 4.478800644336332,
+            "vy": 0,
+            "vz": -6.038126305830334,
+            "id": 1,
+            "mode": "stakeBlast",
+            "version": 1,
+            "life": 1.0749999999999986
+          }
+        },
+        "policy": {
+          "type": "A",
+          "stopper": 2,
+          "altitude": 42,
+          "speedMin": 4.2,
+          "speedMax": 13.1,
+          "gravity": 9.81,
+          "radius": 0.09,
+          "hit": "none",
+          "reaction": "impact",
+          "terminal": "plant",
+          "trigger": null,
+          "triggerMin": null,
+          "triggerDistance": null,
+          "triggerDistanceMin": null,
+          "drag": 0.085
+        },
+        "power": 0.27,
+        "origin": {
+          "x": 6.731111111111111,
+          "y": 20,
+          "z": 1.0528,
+          "vx": 4.906985282627234,
+          "vy": -0.0,
+          "vz": 4.418269393787541,
+          "id": 1,
+          "mode": "stakeBlast",
+          "version": 1,
+          "life": 0
+        },
+        "previewMs": 13.100000023841858,
+        "replayMs": 6.799999982118607,
+        "firstError": 0,
+        "endError": 0,
+        "affected": [],
+        "paths": 0,
+        "guidePoints": 35,
+        "maxZ": 2.023073296622205,
+        "damage": 0
+      },
+      "placed": {
+        "x": 11.768577443945047,
+        "y": 20,
+        "z": 0.007231954876717295
+      },
+      "leap": {
+        "actual": {
+          "ticks": 93,
+          "remaining": 0,
+          "children": 0,
+          "returned": false,
+          "modes": [
+            "warriorLeap"
+          ],
+          "impacts": [],
+          "bounces": [],
+          "first": {
+            "xyz": {
+              "x": 10.912874150815929,
+              "y": 17.4,
+              "z": 0.015398378290030573
+            },
+            "unit": null,
+            "kind": "ground",
+            "id": "terrain:ground:0",
+            "normal": {
+              "x": 0.031219527052723142,
+              "y": 0.03121952705272311,
+              "z": 0.9990248656871404
+            },
+            "flightAge": 0.7749999999999997,
+            "mode": "warriorLeap"
+          },
+          "end": {
+            "x": 10.912874150815929,
+            "y": 17.4,
+            "z": 0.015222682787002284,
+            "vx": 5.603417751624147,
+            "vy": 0,
+            "vz": -3.8632336908183564,
+            "id": 1,
+            "mode": "warriorLeap",
+            "version": 1,
+            "life": 0.7749999999999997
+          }
+        },
+        "policy": {
+          "type": "A",
+          "stopper": 2,
+          "altitude": 32,
+          "speedMin": 2.8,
+          "speedMax": 9,
+          "gravity": 9.81,
+          "radius": 0.2,
+          "hit": "none",
+          "reaction": "impact",
+          "terminal": "land",
+          "trigger": null,
+          "triggerMin": null,
+          "triggerDistance": null,
+          "triggerDistanceMin": null,
+          "drag": 0.055
+        },
+        "power": 0.66,
+        "origin": {
+          "x": 6.5,
+          "y": 17.4,
+          "z": 0.134,
+          "vx": 5.844747478710088,
+          "vy": -0.0,
+          "vz": 3.6522035690952483,
+          "id": 1,
+          "mode": "warriorLeap",
+          "version": 1,
+          "life": 0
+        },
+        "previewMs": 7.199999988079071,
+        "replayMs": 4,
+        "firstError": 0,
+        "endError": 0,
+        "affected": [],
+        "paths": 0,
+        "guidePoints": 26,
+        "maxZ": 0.8045013471620968,
+        "damage": 0
+      },
+      "foot": {
+        "x": 10.912874150815929,
+        "y": 17.4,
+        "z": 0.015222682787002284
+      },
+      "floor": {
+        "x": 10.912874150815929,
+        "y": 17.4,
+        "z": 0.015222682787002284,
+        "kind": "ground",
+        "id": "terrain:ground:0",
+        "level": 0,
+        "normal": {
+          "x": 0.031219527052723142,
+          "y": 0.03121952705272311,
+          "z": 0.9990248656871404
+        },
+        "landable": true
+      }
+    },
+    "split and return retain independent path phases": {
+      "pass": true,
+      "split": {
+        "actual": {
+          "ticks": 175,
+          "remaining": 0,
+          "children": 7,
+          "returned": false,
+          "modes": [
+            "seekRain",
+            "seekChild"
+          ],
+          "impacts": [],
+          "bounces": [],
+          "first": null,
+          "end": {
+            "x": 15.003886426040692,
+            "y": 23,
+            "z": 4.005606957150367,
+            "vx": 11.169714174213484,
+            "vy": 0,
+            "vz": 1.6946654589609722,
+            "id": 1,
+            "mode": "seekRain",
+            "version": 1,
+            "life": 0.5833333333333337
+          }
+        },
+        "policy": {
+          "type": "B",
+          "stopper": 1,
+          "altitude": 33,
+          "speedMin": 8,
+          "speedMax": 17,
+          "gravity": 9.81,
+          "radius": 0.032,
+          "hit": "contact",
+          "reaction": "split",
+          "terminal": "split",
+          "trigger": 0.69,
+          "triggerMin": 0.38,
+          "triggerDistance": null,
+          "triggerDistanceMin": null,
+          "drag": 0.034
+        },
+        "power": 0.62,
+        "origin": {
+          "x": 8.55,
+          "y": 23,
+          "z": 1.41,
+          "vx": 11.389146312698859,
+          "vy": -0.0,
+          "vz": 7.396198095504068,
+          "id": 1,
+          "mode": "seekRain",
+          "version": 1,
+          "life": 0
+        },
+        "previewMs": 12,
+        "replayMs": 417.5,
+        "firstError": null,
+        "endError": 0,
+        "affected": [],
+        "paths": 0,
+        "guidePoints": 20,
+        "maxZ": 4.005606957150367,
+        "damage": 176
+      },
+      "back": {
+        "actual": {
+          "ticks": 114,
+          "remaining": 0,
+          "children": 0,
+          "returned": true,
+          "modes": [
+            "return"
+          ],
+          "impacts": [
+            {
+              "xyz": {
+                "x": 14.548,
+                "y": 23,
+                "z": 1.8297807871873988
+              },
+              "unit": "foe-0",
+              "kind": null,
+              "id": null,
+              "normal": null,
+              "flightAge": 0.366666666666667,
+              "mode": "return"
+            },
+            {
+              "xyz": {
+                "x": 20.826826523539054,
+                "y": 23,
+                "z": 0.032
+              },
+              "unit": null,
+              "kind": "ground",
+              "id": "terrain:ground:0",
+              "normal": {
+                "x": 0,
+                "y": 0,
+                "z": 1
+              },
+              "flightAge": 0.09999999999999999,
+              "mode": "return"
+            }
+          ],
+          "bounces": [],
+          "first": {
+            "xyz": {
+              "x": 14.548,
+              "y": 23,
+              "z": 1.8297807871873988
+            },
+            "unit": "foe-0",
+            "kind": null,
+            "id": null,
+            "normal": null,
+            "flightAge": 0.366666666666667,
+            "mode": "return"
+          },
+          "end": {
+            "x": 20.826826523539054,
+            "y": 23,
+            "z": 0.032,
+            "vx": -16.1780737563692,
+            "vy": 0,
+            "vz": -3.4495905202145427,
+            "id": 1,
+            "mode": "return",
+            "version": 1,
+            "life": 0.9499999999999991
+          }
+        },
+        "policy": {
+          "type": "B",
+          "stopper": 1,
+          "altitude": 10,
+          "speedMin": 8,
+          "speedMax": 24,
+          "gravity": 9.81,
+          "radius": 0.032,
+          "hit": "contact",
+          "reaction": "return",
+          "terminal": "return",
+          "trigger": 1.12,
+          "triggerMin": 0.48,
+          "triggerDistance": null,
+          "triggerDistanceMin": null,
+          "drag": 0.034
+        },
+        "power": 0.56,
+        "origin": {
+          "x": 8.55,
+          "y": 23,
+          "z": 1.41,
+          "vx": 16.70233949108705,
+          "vy": -0.0,
+          "vz": 2.9450730932311386,
+          "id": 1,
+          "mode": "return",
+          "version": 1,
+          "life": 0
+        },
+        "previewMs": 10.599999994039536,
+        "replayMs": 6.5,
+        "firstError": 0,
+        "endError": 1.5780297175872744,
+        "affected": [
+          "foe-0"
+        ],
+        "paths": 0,
+        "guidePoints": 34,
+        "maxZ": 1.8486306504282344,
+        "damage": 117
+      }
+    },
+    "lantern spawns in air at its Type B endpoint": {
+      "pass": true,
+      "shot": {
+        "actual": {
+          "ticks": 106,
+          "remaining": 0,
+          "children": 0,
+          "returned": false,
+          "modes": [
+            "summonLantern"
+          ],
+          "impacts": [
+            {
+              "xyz": {
+                "x": 17.270777689605723,
+                "y": 15.2,
+                "z": 1.0838341433778305,
+                "vx": 7.765616570828455,
+                "vy": 0,
+                "vz": -1.3855084697984188,
+                "id": 1,
+                "mode": "summonLantern",
+                "version": 1,
+                "life": 0.8833333333333326
+              },
+              "unit": null,
+              "kind": null,
+              "id": null,
+              "normal": null,
+              "flightAge": 0.871,
+              "mode": "summonLantern"
+            }
+          ],
+          "bounces": [],
+          "first": null,
+          "end": {
+            "x": 17.270777689605723,
+            "y": 15.2,
+            "z": 1.0838341433778305,
+            "vx": 7.765616570828455,
+            "vy": 0,
+            "vz": -1.3855084697984188,
+            "id": 1,
+            "mode": "summonLantern",
+            "version": 1,
+            "life": 0.8833333333333326
+          }
+        },
+        "policy": {
+          "type": "B",
+          "stopper": 4,
+          "altitude": 11,
+          "speedMin": 4.1,
+          "speedMax": 12,
+          "gravity": 3.4335,
+          "radius": 0.06,
+          "hit": "none",
+          "reaction": "impact",
+          "terminal": "summon",
+          "trigger": 1.15,
+          "triggerMin": 0.53,
+          "triggerDistance": null,
+          "triggerDistanceMin": null,
+          "drag": 0.075
+        },
+        "power": 0.55,
+        "origin": {
+          "x": 10.281111111111112,
+          "y": 15.2,
+          "z": 0.999675,
+          "vx": 8.289841564215523,
+          "vy": -0.0,
+          "vz": 1.611381965954921,
+          "id": 1,
+          "mode": "summonLantern",
+          "version": 1,
+          "life": 0
+        },
+        "previewMs": 9.5,
+        "replayMs": 4.5999999940395355,
+        "firstError": null,
+        "endError": 0,
+        "affected": [],
+        "paths": 0,
+        "guidePoints": 30,
+        "maxZ": 1.3688253897969216,
+        "damage": 0
+      },
+      "lantern": {
+        "x": 17.270777689605723,
+        "y": 15.2,
+        "z": 1.0838341433778305
+      },
+      "floor": {
+        "x": 17.270777689605723,
+        "y": 15.2,
+        "z": -0.010288197199821204,
+        "kind": "ground",
+        "id": "terrain:ground:0",
+        "level": 0,
+        "normal": {
+          "x": -0.031234752377721185,
+          "y": 0,
+          "z": 0.9995120760870788
+        },
+        "landable": true
+      }
+    },
+    "small monsters immediately in front of the bow are hittable": {
+      "pass": true,
+      "samples": [
+        {
+          "kind": "hound",
+          "distance": 0.45,
+          "physicalTop": 1.165,
+          "contact": {
+            "x": 7.05,
+            "y": 20,
+            "z": 1.385
+          },
+          "damage": 71
+        },
+        {
+          "kind": "hound",
+          "distance": 0.8,
+          "physicalTop": 1.165,
+          "contact": {
+            "x": 7.05,
+            "y": 20,
+            "z": 1.385
+          },
+          "damage": 71
+        },
+        {
+          "kind": "hound",
+          "distance": 1.4,
+          "physicalTop": 1.165,
+          "contact": {
+            "x": 7.05,
+            "y": 20,
+            "z": 1.385
+          },
+          "damage": 71
+        },
+        {
+          "kind": "boar",
+          "distance": 0.45,
+          "physicalTop": 1.165,
+          "contact": {
+            "x": 7.05,
+            "y": 20,
+            "z": 1.385
+          },
+          "damage": 73
+        },
+        {
+          "kind": "boar",
+          "distance": 0.8,
+          "physicalTop": 1.165,
+          "contact": {
+            "x": 7.05,
+            "y": 20,
+            "z": 1.385
+          },
+          "damage": 73
+        },
+        {
+          "kind": "boar",
+          "distance": 1.4,
+          "physicalTop": 1.165,
+          "contact": {
+            "x": 7.05,
+            "y": 20,
+            "z": 1.385
+          },
+          "damage": 73
+        }
+      ]
+    },
+    "ground feet and peripheral hits retain the torso and airborne distinction": {
+      "pass": true,
+      "footing": {
+        "support": 0,
+        "oldBottom": 0.53,
+        "actual": {
+          "x": 13.107999999999999,
+          "y": 20,
+          "z": 0.4848998804475775
+        },
+        "damage": 18
+      },
+      "oldHorizontalRadius": 0.35,
+      "groundHit": {
+        "middle": {
+          "x": 8.548,
+          "y": 20,
+          "z": 1.1800000000000002
+        },
+        "edge": {
+          "x": 8.809726512619335,
+          "y": 20.41,
+          "z": 1.1800000000000002
+        }
+      },
+      "flyingHit": {
+        "x": 8.573017410095046,
+        "y": 20,
+        "z": 1.7766000000000002
+      }
+    },
+    "A11 shares its footprint and rejects other surfaces": {
+      "pass": true,
+      "landing": {
+        "x": 4.6,
+        "y": 6.464301095304966,
+        "z": 1.63950940922828
+      },
+      "radius": 0.39111111111111113,
+      "edgeOffset": 0.3,
+      "damageAtEdge": 20,
+      "bridges": [
+        {
+          "id": "수레길 석교",
+          "deck": 0.025,
+          "water": -0.34,
+          "first": {
+            "x": 21.799999999999983,
+            "y": 28.44000000000002,
+            "z": -0.27
+          }
+        },
+        {
+          "id": "상류 목교",
+          "deck": 0.025,
+          "water": -0.34,
+          "first": {
+            "x": 23.399999999999977,
+            "y": 12.440000000000005,
+            "z": -0.11700000000000002
+          }
+        }
+      ]
+    },
+    "A04 and AP01 keep one representative guide and restore the next volley": {
+      "pass": true,
+      "samples": [
+        {
+          "id": "A04",
+          "rank": 1,
+          "initial": [
+            {
+              "yaw": 17.241902987909313,
+              "pitch": 5.183369796907573,
+              "speed": 17.880000000000003,
+              "damage": 39.27
+            },
+            {
+              "yaw": 0,
+              "pitch": 7.999999999999999,
+              "speed": 17.880000000000006,
+              "damage": 39.27
+            },
+            {
+              "yaw": -18.095454278699826,
+              "pitch": 7.7649111523503995,
+              "speed": 17.880000000000003,
+              "damage": 39.27
+            }
+          ],
+          "firstFollowup": [
+            {
+              "yaw": 9.294146761354028,
+              "pitch": 13.69768172595263,
+              "speed": 17.880000000000003,
+              "damage": 14.1372
+            },
+            {
+              "yaw": 1.7049726182594898,
+              "pitch": 7.2197572207078355,
+              "speed": 17.880000000000003,
+              "damage": 14.1372
+            },
+            {
+              "yaw": -2.6832531865501,
+              "pitch": 1.7839408956939418,
+              "speed": 17.880000000000003,
+              "damage": 14.1372
+            }
+          ],
+          "interval": 0.5,
+          "totalFollowups": 4,
+          "first": {
+            "xyz": {
+              "x": 10.648,
+              "y": 20,
+              "z": 1.6870986523584917
+            },
+            "unit": "foe-0",
+            "kind": null,
+            "id": null,
+            "normal": null,
+            "flightAge": 0.20833333333333331,
+            "mode": "triple"
+          },
+          "focus": 9962,
+          "forecast": [
+            "foe-0"
+          ]
+        },
+        {
+          "id": "A04",
+          "rank": 8,
+          "initial": [
+            {
+              "yaw": 17.241902987909313,
+              "pitch": 5.183369796907573,
+              "speed": 17.880000000000003,
+              "damage": 32.018761271492885
+            },
+            {
+              "yaw": -18.095454278699826,
+              "pitch": 7.7649111523503995,
+              "speed": 17.880000000000003,
+              "damage": 32.018761271492885
+            },
+            {
+              "yaw": -12.05328811425709,
+              "pitch": 15.995416497255027,
+              "speed": 17.880000000000003,
+              "damage": 32.018761271492885
+            },
+            {
+              "yaw": 7.58917414309454,
+              "pitch": 14.47792450524479,
+              "speed": 17.88,
+              "damage": 32.018761271492885
+            },
+            {
+              "yaw": -4.38822580480959,
+              "pitch": 2.5641836749861078,
+              "speed": 17.88,
+              "damage": 32.018761271492885
+            },
+            {
+              "yaw": 0,
+              "pitch": 7.999999999999999,
+              "speed": 17.880000000000006,
+              "damage": 32.018761271492885
+            },
+            {
+              "yaw": -12.253754313267313,
+              "pitch": 8.00814805521908,
+              "speed": 17.880000000000006,
+              "damage": 32.018761271492885
+            },
+            {
+              "yaw": 0.35698684852946816,
+              "pitch": 5.234772418805622,
+              "speed": 17.880000000000003,
+              "damage": 32.018761271492885
+            },
+            {
+              "yaw": 3.489432572951221,
+              "pitch": 6.563645933467492,
+              "speed": 17.880000000000003,
+              "damage": 32.018761271492885
+            },
+            {
+              "yaw": 11.298405940049793,
+              "pitch": 10.604538721690103,
+              "speed": 17.88,
+              "damage": 32.018761271492885
+            }
+          ],
+          "firstFollowup": [
+            {
+              "yaw": -16.10260816027059,
+              "pitch": 2.3971129862272753,
+              "speed": 17.880000000000003,
+              "damage": 11.526754057737438
+            },
+            {
+              "yaw": -15.295112028461322,
+              "pitch": 6.688406511492061,
+              "speed": 17.88,
+              "damage": 11.526754057737438
+            },
+            {
+              "yaw": 12.56584092702584,
+              "pitch": 8.216939679937257,
+              "speed": 17.880000000000003,
+              "damage": 11.526754057737438
+            },
+            {
+              "yaw": 10.073190811976156,
+              "pitch": 1.8269797035959823,
+              "speed": 17.880000000000003,
+              "damage": 11.526754057737438
+            },
+            {
+              "yaw": -20.170213564836352,
+              "pitch": 2.929899739875286,
+              "speed": 17.880000000000006,
+              "damage": 11.526754057737438
+            },
+            {
+              "yaw": -0.29846562538295984,
+              "pitch": 6.119699553353711,
+              "speed": 17.88,
+              "damage": 11.526754057737438
+            },
+            {
+              "yaw": -13.971736358873297,
+              "pitch": 2.0732130602753083,
+              "speed": 17.88,
+              "damage": 11.526754057737438
+            },
+            {
+              "yaw": 9.750016240070636,
+              "pitch": 5.709668020536661,
+              "speed": 17.880000000000003,
+              "damage": 11.526754057737438
+            },
+            {
+              "yaw": -2.627897166665782,
+              "pitch": 6.636777779650433,
+              "speed": 17.880000000000003,
+              "damage": 11.526754057737438
+            },
+            {
+              "yaw": -4.0393929575236545,
+              "pitch": -2.5582532049132656,
+              "speed": 17.88,
+              "damage": 11.526754057737438
+            }
+          ],
+          "interval": 0.5,
+          "totalFollowups": 4,
+          "first": {
+            "xyz": {
+              "x": 10.648,
+              "y": 20,
+              "z": 1.6870986523584917
+            },
+            "unit": "foe-0",
+            "kind": null,
+            "id": null,
+            "normal": null,
+            "flightAge": 0.20833333333333331,
+            "mode": "triple"
+          },
+          "focus": 9975,
+          "forecast": [
+            "foe-0"
+          ]
+        },
+        {
+          "id": "A01",
+          "rank": 1,
+          "initial": [
+            {
+              "yaw": 0,
+              "pitch": 6,
+              "speed": 16.496000000000002,
+              "damage": 76.75500000000001
+            }
+          ],
+          "firstFollowup": [
+            {
+              "yaw": 0.6662406716495752,
+              "pitch": 8.219703303417191,
+              "speed": 16.496000000000002,
+              "damage": 27.631800000000002
+            }
+          ],
+          "interval": 0.5,
+          "totalFollowups": 4,
+          "first": {
+            "xyz": {
+              "x": 10.648,
+              "y": 20,
+              "z": 1.5259770988271162
+            },
+            "unit": "foe-0",
+            "kind": null,
+            "id": null,
+            "normal": null,
+            "flightAge": 0.22499999999999998,
+            "mode": "arrow"
+          },
+          "focus": 10000,
+          "forecast": [
+            "foe-0"
+          ]
+        }
+      ]
+    },
+    "area height and blocked AI use real layers": {
+      "pass": true,
+      "cheapestBlockedShot": {
+        "angle": 92.5,
+        "power": 0.31,
+        "stop": {
+          "x": 4.452431220652023,
+          "y": 9.62011927554576,
+          "z": 1.338609349900772
+        }
+      },
+      "zoneHeights": [
+        0.2,
+        1.7
+      ],
+      "radius": 45,
+      "planMs": 40.599999994039536
+    },
+    "save and restore an in-flight projectile": {
+      "pass": true,
+      "saveAt": {
+        "x": 4.6,
+        "y": 10.724298351612571,
+        "z": 1.4510981994150927,
+        "vx": 1.2662294795237329e-15,
+        "vy": -20.679096706174075,
+        "vz": 1.3571176772769973,
+        "id": 1,
+        "mode": "arrow",
+        "version": 1,
+        "life": 0.08333333333333333
+      },
+      "resumed": {
+        "ticks": 6,
+        "remaining": 0,
+        "children": 0,
+        "returned": false,
+        "modes": [
+          "arrow"
+        ],
+        "impacts": [
+          {
+            "xyz": {
+              "x": 4.6,
+              "y": 9.740114628375695,
+              "z": 1.5044960748621596
+            },
+            "unit": null,
+            "kind": "cliff",
+            "id": "terrain:cliff",
+            "normal": {
+              "x": -0.36924387556086163,
+              "y": 0.8774308344678797,
+              "z": -0.30622555589923445
+            },
+            "flightAge": 0.13333333333333333,
+            "mode": "arrow"
+          }
+        ],
+        "bounces": [],
+        "first": {
+          "xyz": {
+            "x": 4.6,
+            "y": 9.740114628375695,
+            "z": 1.5044960748621596
+          },
+          "unit": null,
+          "kind": "cliff",
+          "id": "terrain:cliff",
+          "normal": {
+            "x": -0.36924387556086163,
+            "y": 0.8774308344678797,
+            "z": -0.30622555589923445
+          },
+          "flightAge": 0.13333333333333333,
+          "mode": "arrow"
+        },
+        "end": {
+          "x": 4.6,
+          "y": 9.740114628375695,
+          "z": 1.5044960748621596,
+          "vx": 1.2641805078647936e-15,
+          "vy": -20.645634459584024,
+          "vz": 0.8880326553753217,
+          "id": 1,
+          "mode": "arrow",
+          "version": 1,
+          "life": 0.13333333333333333
+        }
+      },
+      "previewFirst": {
+        "x": 517.5,
+        "y": 883.035622964993,
+        "xyz": {
+          "x": 4.6,
+          "y": 9.740114628375695,
+          "z": 1.5044960748621596
+        }
+      },
+      "m1Migration": {
+        "x": 4.6,
+        "y": 10.724298351612571,
+        "z": 0.9937495495495495,
+        "vx": 1.0407280687193088e-15,
+        "vy": -16.99637919184379,
+        "vz": 0.9688914372441978,
+        "id": 1,
+        "mode": "arrow",
+        "version": 1,
+        "life": 0.08333333333333333
+      }
+    }
+  },
+  "rangeSamples": [
+    {
+      "skill": "A01",
+      "charge": 0.25,
+      "metres": 7.2225778946641865,
+      "seconds": 0.6666666666666667,
+      "endpoint": {
+        "x": 14.272577894664186,
+        "y": 20,
+        "z": 0.032
+      },
+      "stop": "terrain:ground:0"
+    },
+    {
+      "skill": "A01",
+      "charge": 0.5,
+      "metres": 7.762474612388464,
+      "seconds": 0.49166666666666736,
+      "endpoint": {
+        "x": 14.812474612388463,
+        "y": 20,
+        "z": 1.0351526968707325
+      },
+      "stop": "전복된 수레"
+    },
+    {
+      "skill": "A01",
+      "charge": 1,
+      "metres": 22.14150415847851,
+      "seconds": 0.8749999999999993,
+      "endpoint": {
+        "x": 29.191504158478512,
+        "y": 20,
+        "z": 0.044250126139617776
+      },
+      "stop": "terrain:ground:0"
+    },
+    {
+      "skill": "A11",
+      "charge": 0.25,
+      "metres": 5.077436277383431,
+      "seconds": 0.9583333333333324,
+      "endpoint": {
+        "x": 12.127436277383431,
+        "y": 20,
+        "z": 0.032
+      },
+      "stop": "terrain:ground:0"
+    },
+    {
+      "skill": "A11",
+      "charge": 0.5,
+      "metres": 8.386480906067955,
+      "seconds": 1.1749999999999983,
+      "endpoint": {
+        "x": 15.436480906067954,
+        "y": 20,
+        "z": 0.5765
+      },
+      "stop": "전복된 수레"
+    },
+    {
+      "skill": "A11",
+      "charge": 1,
+      "metres": 18.97445180904262,
+      "seconds": 1.7666666666666628,
+      "endpoint": {
+        "x": 26.02445180904262,
+        "y": 20,
+        "z": -0.28805234844772
+      },
+      "stop": "terrain:bank"
+    },
+    {
+      "skill": "M02",
+      "charge": 0.25,
+      "metres": 8.112853145385362,
+      "seconds": 2.1333333333333284,
+      "endpoint": {
+        "x": 14.843964256496472,
+        "y": 20,
+        "z": 0.17574366044843764
+      },
+      "stop": "terrain:ground:0"
+    },
+    {
+      "skill": "M02",
+      "charge": 0.5,
+      "metres": 4.937616201846259,
+      "seconds": 2.4916666666666605,
+      "endpoint": {
+        "x": 11.668702884545121,
+        "y": 19.984468237335427,
+        "z": 0.16616959250336039
+      },
+      "stop": "terrain:ground:0"
+    },
+    {
+      "skill": "M02",
+      "charge": 1,
+      "metres": 25.45339613325306,
+      "seconds": 3.2083333333333246,
+      "endpoint": {
+        "x": 32.184375822481954,
+        "y": 20.081793943452755,
+        "z": 0.665716834923188
+      },
+      "stop": "terrain:ground:0"
+    },
+    {
+      "skill": "O04",
+      "charge": 0.25,
+      "metres": 6.193523454857234,
+      "seconds": 0.7583333333333331,
+      "endpoint": {
+        "x": 12.924634565968345,
+        "y": 20,
+        "z": 1.0499904543915113
+      },
+      "stop": null
+    },
+    {
+      "skill": "O04",
+      "charge": 0.5,
+      "metres": 9.498231827650848,
+      "seconds": 0.9083333333333325,
+      "endpoint": {
+        "x": 16.22934293876196,
+        "y": 20,
+        "z": 1.0684623512160318
+      },
+      "stop": null
+    },
+    {
+      "skill": "O04",
+      "charge": 1,
+      "metres": 15.997545447650136,
+      "seconds": 1.0666666666666653,
+      "endpoint": {
+        "x": 22.728656558761248,
+        "y": 20,
+        "z": 1.1753322485197237
+      },
+      "stop": null
+    }
+  ],
+  "browserErrors": []
+}

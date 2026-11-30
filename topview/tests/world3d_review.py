@@ -146,7 +146,7 @@ def main():
                     route.fulfill(status=503,body='Injected temporary gateway failure')
                 else:
                     route.continue_()
-            page.route('**/topview/data/yeonmok-world3d.json',fail_once)
+            page.route('**/topview/data/yeonmok-world3d-hybrid.json',fail_once)
 
         page.add_init_script(f'localStorage.setItem({json.dumps(normal_key)}, "world3d-isolation-fixture")')
         if args.evidence:
@@ -194,7 +194,7 @@ def main():
         assert not errors,errors
         if args.packet_503:
             assert len(packet_attempts)==2 and packet_attempts[0]==packet_attempts[1],packet_attempts
-            data['packetResponses']=[status for path,status in fetched if path.endswith('/data/yeonmok-world3d.json')]
+            data['packetResponses']=[status for path,status in fetched if path.endswith('/data/yeonmok-world3d-hybrid.json')]
             assert data['packetResponses']==[503,200],data
         data['errors']=errors
         def save():

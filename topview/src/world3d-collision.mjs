@@ -79,7 +79,7 @@ function sweptTriangle(triangle,start,delta,radius,limit) {
   return best;
 }
 
-function createTriangle(points,i,kind,id,landable) {
+function createTriangle(points,i,kind,id,landable,level) {
   const a=point(...points.slice(i,i+3)), b=point(...points.slice(i+3,i+6)), c=point(...points.slice(i+6,i+9));
   const ab=offset(b,a), ac=offset(c,a), perpendicular=cross(ab,ac);
   const n=normalize(perpendicular);
@@ -92,7 +92,7 @@ function createTriangle(points,i,kind,id,landable) {
   const min=point(Math.min(a.x,b.x,c.x),Math.min(a.y,b.y,c.y),Math.min(a.z,b.z,c.z));
   const max=point(Math.max(a.x,b.x,c.x),Math.max(a.y,b.y,c.y),Math.max(a.z,b.z,c.z));
   return {a,ab,ac,ab2:dot(ab,ab),ac2:dot(ac,ac),abac:dot(ab,ac),area2:dot(perpendicular,perpendicular),
-    n,vertices,edges,min,max,kind,id,landable};
+    n,vertices,edges,min,max,kind,id,landable,level};
 }
 
 const cell = coordinate => Math.floor(coordinate/CELL);
@@ -104,10 +104,10 @@ export function buildWorldCollision(packet) {
   if (collision?.version!==1 || !collision.surfaces?.length) throw Error('Yeonmok is missing the baked M2 XYZ collision packet');
   const cells = new Map();
   let triangles=0, left=Infinity, top=Infinity, right=-Infinity, bottom=-Infinity;
-  for (const {kind,id,landable,points} of collision.surfaces) {
+  for (const {kind,id,landable,points,level} of collision.surfaces) {
     if (!points.length || points.length%9 || !points.every(Number.isFinite)) throw Error(`Invalid world collision shape ${id}`);
     for (let i=0;i<points.length;i+=9) {
-      const triangle=createTriangle(points,i,kind,id,landable);
+      const triangle=createTriangle(points,i,kind,id,landable,level);
       if (!triangle) continue;
       triangles++;
       const {min,max}=triangle;
@@ -150,23 +150,23 @@ export function buildWorldCollision(packet) {
       time=hit.t;
       approach=facing;
       best={t:Math.min(1,time),...hit.center,point:hit.point,normal:hit.normal,kind:triangle.kind,id:triangle.id,
-        landable:triangle.landable && hit.normal.z>.35};
+        level:triangle.level,landable:triangle.landable && hit.normal.z>.35};
     }
     return best;
   }
 
   // Highest physical upward surface at this horizontal point. The ceiling
   // distinguishes the water below a span from the deck above it.
-  function support(x,y,ceiling=Infinity) {
+  function support(x,y,ceiling=Infinity,accept) {
     let best;
     for (const triangle of nearby(x,y,x,y)) {
       const {a,n,min,max} = triangle;
-      if (n.z<=EPS || x<min.x-EPS || x>max.x+EPS || y<min.y-EPS || y>max.y+EPS || min.z>ceiling+EPS) continue;
+      if ((accept&&!accept(triangle)) || n.z<=EPS || x<min.x-EPS || x>max.x+EPS || y<min.y-EPS || y>max.y+EPS || min.z>ceiling+EPS) continue;
       const z=a.z-(n.x*(x-a.x)+n.y*(y-a.y))/n.z;
       if (z>ceiling+EPS || z<(best?.z??-Infinity)-EPS || !inside(triangle,point(x,y,z))) continue;
       const landable=triangle.landable && n.z>.35;
       if (best && z<=best.z+EPS && (!landable || best.landable)) continue;
-      best={x,y,z,kind:triangle.kind,id:triangle.id,normal:n,landable};
+      best={x,y,z,kind:triangle.kind,id:triangle.id,level:triangle.level,normal:n,landable};
     }
     return best;
   }

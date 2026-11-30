@@ -2,6 +2,8 @@
 
 공통 원근 장면은 아래 Tiled 저작을 사용한다. 지형·재질 생성과 실제 3D 검수 절차는 별도 정본에 있다. [Full 3D 전장 제작 SOP](WORLD_3D_PRODUCTION_SOP.ko.md)
 
+연목의 층 내부 굴곡은 Tiled `MinorElevation` 객체 레이어에서 저작한다. 레이어의 정수 `seed`, 선택한 객체의 Major `level` 및 미세 고도 모드를 사용한다. 기존 Elevation, Connector, Material, Trail과 Doodad는 전술·통행·수위·접지의 기준이다. 편집 후 기존 지형 검사와 컴파일로 보호된 접점과 경사를 확인한다. [미세 고도 저작과 검수](WORLD_3D_PRODUCTION_SOP.ko.md#연목의-minor-elevation-저작-m33)
+
 ## 탑뷰 지도 저작 표준
 
 신규 지도와 기존 지형의 다음 수정에는 이 절을 먼저 적용한다. 프로젝트는 `topview/editable/honro.tiled-project`, 원천은 같은 디렉터리의 `terrain/*.tmj`다. GUI, Tiled 스크립팅 API, JSON 편집 자동화가 같은 원천을 저장한다. `terrain.py`가 지형의 의미와 배치 가능 여부를 소유한다. 캠페인 모듈이 사건과 승패를 소유한다. 아래 1~6절에 기록한 초기 이식 명령은 당시 판본의 재현용이다.

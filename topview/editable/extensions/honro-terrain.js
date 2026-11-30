@@ -75,3 +75,29 @@ tiled.extendMenu('Map',[action('HonroConnector','혼로 · 선택한 선에 연�
     });
     if(!validate())tiled.trigger('Undo');
 })]);
+
+
+// Minor samples are defined on the selected Major surface in atlas coordinates.
+// Reuse Tiled selection and the real compiler to preview conflicts before save.
+tiled.extendMenu('Map',[action('HonroMinor','혼로 · 선택한 미세 고도 지정',()=>{
+    const map=tiled.activeAsset;
+    if(!owner()||map.currentLayer?.name!=='MinorElevation'||!map.selectedObjects.length)return;
+    const objects=map.selectedObjects,first=objects[0];
+    const mode=tiled.prompt('point / offset / flat / smooth / generate',
+        first.property('mode')||'offset');
+    if(!['point','offset','flat','smooth','generate'].includes(mode))return;
+    const level=tiled.prompt('Major 층 (0, 1, …)',String(first.property('level')??0));
+    if(level===null||!/^\d+$/.test(level))return;
+    const height=['point','flat','offset'].includes(mode)
+        ?tiled.prompt('미세 고도 (-5~5, 한 단위 0.05m)',String(first.property('height')??0)):'0';
+    if(height===null||!/^[-+]?[0-5]$/.test(height))return;
+    const strength=mode==='generate'
+        ?tiled.prompt('자동 굴곡 강도 (0–1.5)',String(first.property('strength')??1)):'1';
+    if(strength===null||strength.trim()===''||!isFinite(Number(strength))||Number(strength)<0||Number(strength)>1.5)return;
+    map.macro('혼로 미세 고도 편집',()=>{for(const obj of objects){
+        if(!obj.name)obj.name='minor-'+obj.id;
+        obj.setProperty('mode',mode);obj.setProperty('level',Number(level));
+        obj.setProperty('height',Number(height));obj.setProperty('strength',Number(strength));
+    }});
+    if(!validate())tiled.trigger('Undo');
+})]);

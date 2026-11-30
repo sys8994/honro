@@ -20,7 +20,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const world=new THREE.Scene();
   const landscape=new THREE.Group(),props=new THREE.Group();
   world.add(landscape,props);
-  const terrain=buildWorldTerrain(map,packet,landscape);
+  const terrain=buildWorldTerrain(map,packet,landscape,spatial);
   const [propsReport,actorLibrary]=await Promise.all([buildWorldProps(map,props,terrain),loadWorldActors(base),terrain.ready]);
   const screen=document.createElement('canvas');
   const gl=screen.getContext('webgl2',{antialias:true,alpha:true,powerPreference:'high-performance'});
@@ -91,6 +91,16 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     const start={x:origin.x,y:origin.z,z:origin.y};
     const end={x:start.x+direction.x*camera.far,y:start.y+direction.z*camera.far,z:start.z+direction.y*camera.far};
     return spatial.collision.sweep(start,end);
+  }
+  function fieldLanding(x,y,w,h){
+    const hit=fieldHit(x,y,w,h);
+    if(hit?.landable)return hit;
+    if(hit?.kind!=='riser')return null;
+    // Exactly at a stair lip, the ray approaches the riser more directly
+    // than the tread. Accept the tread only if it meets that same point.
+    const p=hit.point;
+    const tread=spatial.support(p.x,p.y,p.z+.001,t=>t.landable&&t.id===hit.id);
+    return tread&&Math.abs(tread.z-p.z)<.001?{...tread,point:tread}:null;
   }
 
   return class World3dReviewScene extends Base {
@@ -182,7 +192,11 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const corners=[[0,0],[w,0],[w,h],[0,h]].flatMap(([x,y])=>{
         const p=planePoint(x,y,w,h,elevation);
         if(!p)return [];
-        const q=terrain.legacy(p);
+        // Reproject each corner against the surface under its horizontal
+        // footprint. Off-map rays keep the focus plane for minimap clipping.
+        const floor=spatial.elevated&&spatial.support(p.x,p.z,Infinity,t=>t.landable||t.kind==='water');
+        const contact=floor&&planePoint(x,y,w,h,floor.z);
+        const q=terrain.legacy(contact||p);
         return [projection.forward(q.x,q.y)];
       });
       return this.lens={cx,cy,k,w,h,screen,corners,distance,elevation,yaw,requestedPitch,pitch,opticalX:w/2};
@@ -234,6 +248,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     }
     world(x,y,height=0){
       const {w,h}=this.currentLens();
+      if(!height&&spatial.elevated){
+        const floor=fieldLanding(x,y,w,h);
+        if(floor)return spatial.toLegacy(floor.point,floor);
+      }
       const hit=surfacePoint(x,y,w,h,height);
       return hit?terrain.legacy(hit):null;
     }
@@ -243,8 +261,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     }
     moveTarget(x,y){
       const {w,h}=this.currentLens();
-      const hit=fieldHit(x,y,w,h);
-      return hit?.landable?spatial.toLegacy(hit.point,true):null;
+      const hit=fieldLanding(x,y,w,h);
+      return hit?spatial.toLegacy(hit.point,hit):null;
     }
     directionProjection(u,height=0){
       const x=u.x,y=u.y-u.h*.5,step=8;
@@ -341,7 +359,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       ui.setTransform(d,0,0,d,0,0);
       ui.clearRect(0,0,w,h);
       drawWorldOverlay(this,e,ui,lens,projection,actors,selected,power,charging,time,effectDt);
-      this.worldStats={device,...renderer.info.render,...renderer.info.memory,...lighting.stats(),actors:actors.size,
+      this.worldStats={device,elevationRevision:packet.elevationRevision,collisionTriangles:spatial.collision.stats.triangles,...renderer.info.render,...renderer.info.memory,...lighting.stats(),actors:actors.size,
         props:propsReport.instances,propBatches:propsReport.batches,
         guideMs:afterGuide-beforeGuide,projectileVisualMs,
         width:screen.width,height:screen.height,submitMs:renderMs,frameWorkMs:performance.now()-start};

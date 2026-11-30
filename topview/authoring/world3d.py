@@ -8,6 +8,7 @@ from shapely.ops import unary_union
 
 from terrain import parts
 from world3d_collision import CollisionBake
+from world3d_elevation import MinorField, grid_breaks
 from world3d_profiles import (atlas, clamp, cliff_paths, cliff_profile, ground_variation,
                              meters, ChannelProfile, Stream)
 
@@ -96,6 +97,7 @@ def compile_world3d(m):
     source_water = area(m['river'])
     packet_surfaces = defaultdict(list)
     packet_uvs = defaultdict(list)
+    surface_normals = defaultdict(list)
     path_blend = []
     ramp_blend = []
     streams = {}
@@ -137,22 +139,32 @@ def compile_world3d(m):
             for j in range(floor(z0/dz),ceil(z1/dz)):
                 yield shape.intersection(box(i*dx,j*dz,(i+1)*dx,(j+1)*dz))
 
-    def flat(material, shape, y, blend=None, spacing=None):
+    def flat(material, shape, y, blend=None, spacing=None, terrain_level=None):
         # Affine rescaling after subtraction can turn tangencies between holes
         # and the shell into self-intersections. Repair before clipping tiles.
         if not shape.is_valid:
             shape = shape.buffer(0)
-        for poly in (p for piece in tiled(shape,spacing) for p in parts(piece,'Polygon')):
+        resample = terrain_level is not None and minor is not None
+        pieces = minor.pieces(shape) if resample else tiled(shape,spacing)
+        for poly in (p for piece in pieces for p in parts(piece,'Polygon')):
             if poly.area<1.e-5:
                 continue
             for tri in constrained_delaunay_triangles(poly).geoms:
                 a, b, c = list(tri.exterior.coords)[:3]
                 if (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]) > 0:
                     b, c = c, b  # The Three-space normal at a flat surface points up.
-                triangle(material, *((x,y(x,z) if callable(y) else y,z) for x,z in (a,b,c)))
+                vertices = tuple((x,y(x,z) if callable(y) else y,z) for x,z in (a,b,c))
+                triangle(material,*vertices)
+                if resample:
+                    collider = [(x/scale_x,z/scale_z,h) for x,h,z in vertices]
+                    collision.triangle('ground',collider,f'terrain:ground:{terrain_level}',
+                                       landable=True,upward=True,level=terrain_level)
+                    surface_normals[material].extend(round(n,5) for x,z in (a,b,c)
+                                                     for n in minor.normal(terrain_level,x/scale_x,z/scale_z))
                 if blend:
                     path_blend.extend(round(blend(x,z),4) for x,z in (a,b,c))
 
+    minor = None
     tops = {level: affinity.translate(poly, yoff=level * rise) for level, poly in levels.items() if level >= 0}
     joins = [connector_record(link,rise) for link in m['relief']['connectors']]
     cut = unary_union([poly for _, poly in joins])
@@ -164,13 +176,18 @@ def compile_world3d(m):
         bridge_records.append(rec)
         collision.bridge(rec,deck['skin'])
         flat('bridgeSupport', poly, rec['levels'][0]*METERS_PER_LEVEL)
-    collision.scenery(m,levels,[rec for rec,_ in joins]+bridge_records)
+
+    if 'minorElevation' not in m:
+        collision.scenery(m,levels,[rec for rec,_ in joins]+bridge_records)
 
     obstacles = []
     deck_areas = []
+    landing_areas = []
     for rec in bridge_records:
         a,b = rec['sides']
-        deck_areas.append(meters(Polygon([*a,*reversed(b)]),scale_x,scale_z))
+        deck_polygon = Polygon([*a,*reversed(b)])
+        landing_areas.append(deck_polygon)
+        deck_areas.append(meters(deck_polygon,scale_x,scale_z))
         # Fit a shallow abutment under each end of the registered deck. The
         # sloping bank can expose the underside of the outer footing. Keep the
         # walk surface and central opening on their original bridge geometry.
@@ -204,7 +221,7 @@ def compile_world3d(m):
 
     higher = GeometryCollection()
     water_regions = []
-    dry_levels = {}
+    dry_levels, wet_levels = {}, {}
     for level, footprint in reversed(sorted(tops.items())):
         supported = footprint.difference(higher)
         higher = higher.union(footprint)
@@ -213,11 +230,41 @@ def compile_world3d(m):
             water_regions.append((level, wet))
         dry = supported.difference(cut.union(wet))
         dry_levels[level] = dry
-        collision.flat('ground',dry,level*METERS_PER_LEVEL,landable=True)
+        wet_levels[level] = wet
+    if 'minorElevation' in m:
+        footings = defaultdict(list)
+        for obj in m['objects']:
+            asset = obj['asset']
+            if asset not in ('ruin_gate','shrine','stone_lantern','grain_cart'):
+                continue
+            x,z = obj['x']*m['tileWidth'],obj['y']*m['tileHeight']
+            level = next((n for n,p in reversed(sorted(levels.items())) if p.covers(Point(x,z))),0)
+            if obj.get('foundations'):
+                footprint = unary_union([Polygon(ring) for ring in obj['foundations']]).convex_hull
+            else:
+                rx = max(.3,obj['width']/scale_x*.34)*scale_x
+                rz = rx*.83*scale_z/scale_x
+                footprint = box(x-rx,z-rz,x+rx,z+rz)
+            footings[level].append(affinity.translate(footprint,yoff=level*rise))
+        paths = {level:affinity.translate(material_areas['path'],yoff=level*rise) for level in dry_levels}
+        rocks = {level:affinity.translate(material_areas.get('rock',GeometryCollection()),yoff=level*rise)
+                 for level in dry_levels}
+        protected = {level:unary_union([cut,wet_levels[level],*landing_areas,*footings[level],
+              box(0,level*rise,width,height+level*rise).boundary]) for level in dry_levels}
+        minor = MinorField(m,dry_levels,paths,rocks,wet_levels,protected,scale_x,scale_z)
+    def land_height(level,x,z):
+        return level * METERS_PER_LEVEL + (minor.offset(level,x/scale_x,z/scale_z) if minor else 0)
+    if minor:
+        collision.ground_height = land_height
+        collision.scenery(m,levels,[rec for rec,_ in joins]+bridge_records)
+
+    for level,dry in dry_levels.items():
+        if not minor:
+            collision.flat('ground',dry,level*METERS_PER_LEVEL,landable=True)
         for material in ('rock', 'path', 'dirt', 'grass'):
             source = material_areas.get(material,GeometryCollection())
             paint = dry if material == 'grass' else dry.intersection(affinity.translate(source,yoff=level*rise))
-            y = level * METERS_PER_LEVEL
+            y = (lambda x,z:land_height(level,x,z)) if minor else level * METERS_PER_LEVEL
             if material in {'path','dirt'}:
                 margin = scale_x * (.38 if material=='dirt' else .29)
                 solid = paint.buffer(-margin,quad_segs=2)
@@ -225,15 +272,15 @@ def compile_world3d(m):
                     if material=='dirt':
                         # Feather the outer corners of native cart/ground pads.
                         paint = paint.intersection(solid.buffer(margin*1.05,quad_segs=3))
-                    flat(material,solid,y)
+                    flat(material,solid,y,terrain_level=level)
                     def weight(x,z):
                         influence = clamp(1-solid.distance(Point(x,z))/margin)
                         return influence**(.82+.42*ground_variation(x/scale_x,z/scale_z))
-                    flat('pathEdge',paint.difference(solid),y,weight,spacing=1.9)
+                    flat('pathEdge',paint.difference(solid),y,weight,spacing=1.9,terrain_level=level)
                 else:
-                    flat(material,paint,y)
+                    flat(material,paint,y,terrain_level=level)
             else:
-                flat(material,paint,y,spacing=5.5 if material=='grass' else None)
+                flat(material,paint,y,spacing=5.5 if material=='grass' else None,terrain_level=level)
             dry = dry.difference(paint)
 
     extent = box(-xpad, -zpad, width+xpad, height+zpad)
@@ -370,7 +417,20 @@ def compile_world3d(m):
     for (high,low),edges in face_groups.items():
         upper = meters(tops[high],scale_x,scale_z)
         for path in cliff_paths(edges,cut,scale_x,scale_z):
-            profile = cliff_profile(path,upper)
+            profile = cliff_profile(path,upper,grid_breaks(path) if minor else ())
+            if minor:
+                rows = []
+                for distance,section,_ in profile:
+                    x,z,_ = section[0]
+                    bottom,crest = (land_height(tier,x*scale_x,z*scale_z) for tier in (low,high))
+                    vertices = [(x*scale_x,bottom+min(t,1)*(crest-bottom),z*scale_z) for x,z,t in section]
+                    rows.append((distance,vertices))
+                for (u,first),(v,second) in zip(rows,rows[1:]):
+                    for j in range(len(first)-1):
+                        a,b,c,d = first[j],second[j],second[j+1],first[j+1]
+                        quad('cliff',a,b,c,d,[(u,a[1]),(v,b[1]),(v,c[1]),(u,d[1])])
+                        collision.atlas_quad('cliff',(a,b,c,d))
+                continue
             # Keep surveyed corners and the broad recession. Tiny caps and
             # sharper fractures are visual detail, not projectile blockers.
             corners = [path.project(Point(*p)) for p in path.coords]
@@ -459,10 +519,13 @@ def compile_world3d(m):
                 weights = growth,wet,variation,trail
             fields.extend(round(w,4) for w in weights)
         surface_fields[name] = fields
-    return dict(version=1, visualHash=m['meta']['visualHash'], metersPerCell=METERS_PER_CELL,
+    packet = dict(version=1, visualHash=m['meta']['visualHash'], metersPerCell=METERS_PER_CELL,
                 metersPerLevel=METERS_PER_LEVEL,
                 bounds=[0,0,round(width/scale_x,5),round(max(p.bounds[3] for p in tops.values())/scale_z,5)],
                 connectors=[rec for rec,_ in joins], bridges=bridge_records,
                 surfaces=dict(packet_surfaces),pathBlend=path_blend,
                 surfaceFields=surface_fields,surfaceUVs=dict(packet_uvs),
                 surfaceEffects={'water':water_impacts},collision=collision.packet())
+    if minor:
+        packet.update(elevationRevision=m['meta']['elevationRevision'],surfaceNormals=dict(surface_normals))
+    return packet

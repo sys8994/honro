@@ -7,6 +7,7 @@ import tempfile
 from pathlib import Path
 from terrain import TV, SOURCE, load_map, props, check
 from world3d import compile_world3d
+from world3d_elevation import LAYER, read_elevation
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
@@ -46,7 +47,13 @@ def compile_source(file):
     registry=SOURCE/'doodads.json'
     doc=json.loads(file.read_bytes());key=props(doc)['mapId']
     if file.suffix=='.tmj':check(file.stem==key,key,'source filename must match mapId')
-    m=canonical_geometry(load_map(doc,json.loads(registry.read_bytes())))
+    minor_layers=[layer for layer in doc['layers'] if layer['name']==LAYER]
+    original={**doc,'layers':[layer for layer in doc['layers'] if layer['name']!=LAYER]}
+    m=canonical_geometry(load_map(original,json.loads(registry.read_bytes())))
+    if minor_layers:
+        check(key=='yeonmok',key,'MinorElevation is enabled only for Yeonmok')
+        config=read_elevation(minor_layers,m['relief']['levels'],m['relief']['rise'])
+        m['minorElevation']=canonical_geometry(json.loads(json.dumps(config)))
     contracts=json.loads((SOURCE/'campaign-contracts.json').read_bytes())
     if key in contracts:
         contract=contracts[key]
@@ -63,6 +70,10 @@ def compile_source(file):
               'trails','objects','river','decks','surfaceRegions','relief')}
     m['meta']['visualHash']=content_digest(visual)
     m['meta']['authorHash']=signature
+    if 'minorElevation' in m:
+        sources=[TV/'authoring'/f'{name}.py' for name in ('world3d','world3d_elevation','world3d_profiles','world3d_collision')]
+        geometry_hash=digest(b''.join(source.read_bytes() for source in sources))
+        m['meta']['elevationRevision']=content_digest([m['meta']['visualHash'],m['minorElevation'],geometry_hash])[:16]
     # A topology edit invalidates saved navigation independently of the story revision.
     topology={k:m[k] for k in ('blockedWater','blockedShots','anchors','placements','convoy','actorSites','spawnSites')}
     topology['footprints']=[[o['id'],o['x'],o['y'],o['radius'],o.get('foundation'),o.get('foundations'),o['blocksMovement'],o['blocksProjectile']] for o in m['objects'] if o['blocksMovement'] or o['blocksProjectile']]
@@ -78,8 +89,8 @@ if __name__=='__main__':
             m=compile_source(file);data=encode(m);dest=TV/'data'/(file.stem+'.json')
             if args.check and (not dest.exists() or dest.read_bytes()!=data):raise ValueError('compiled data differs; recompile from Tiled')
             pending.append((dest,data));print(f"{file.name}: {len(m['relief']['faces'])} edge segments, {len(m['objects'])} doodads")
-            if file.stem=='yeonmok':
-                world=TV/'data/yeonmok-world3d.json'
+            if m['meta']['stage']==1:
+                world=TV/'data/yeonmok-world3d-hybrid.json'
                 packet=encode_world3d(m)
                 if args.check and (not world.exists() or world.read_bytes()!=packet):
                     raise ValueError('compiled 3D geometry differs; recompile from Tiled')
