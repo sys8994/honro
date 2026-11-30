@@ -255,8 +255,16 @@ product.minimap=function(app){
   for(const a of app.engine.b.units){if(a.dead)continue;const p=center(a);c.fillStyle=a.side===0?'#f7e4a2':a.side===2||a.honroAlly?'#ddbc76':a.awake?'#ef8579':'#a88178';c.beginPath();c.arc(p.x*sx,p.y*sy,a.side===0?3:1.8,0,Math.PI*2);c.fill();}
   const scene=app.scene;if(!scene.viewport||!Number.isFinite(scene.cx))return;
   for(const t of scene.activeTargets||[]){const x=t.x*sx,y=t.y*sy;c.strokeStyle='#ffdf91';c.lineWidth=1.3;c.beginPath();c.moveTo(x,y-3);c.lineTo(x+3,y);c.lineTo(x,y+3);c.lineTo(x-3,y);c.closePath();c.stroke();}
-  c.beginPath();minimapFootprint(scene.currentLens().corners,viewW).forEach((p,i)=>{const x=p.x*w/viewW,y=p.y*h/viewH;if(i)c.lineTo(x,y);else c.moveTo(x,y);});
+  const lens=scene.currentLens();
+  c.beginPath();minimapFootprint(lens.corners,viewW,scene.world3d?viewH:undefined).forEach((p,i)=>{const x=p.x*w/viewW,y=p.y*h/viewH;if(i)c.lineTo(x,y);else c.moveTo(x,y);});
   c.closePath();c.strokeStyle='#e8dcc9';c.lineWidth=.9;c.stroke();
+  if(Number.isFinite(lens.yaw)){
+    const x=scene.cx*w/viewW,y=scene.cy*h/viewH;
+    const dx=-Math.sin(lens.yaw)*sx,dy=-Math.cos(lens.yaw)*sy,len=Math.hypot(dx,dy);
+    const u=dx/len,v=dy/len;
+    c.beginPath();c.moveTo(x+u*11,y+v*11);c.lineTo(x-u*3-v*3,y-v*3+u*3);c.lineTo(x-u*3+v*3,y-v*3-u*3);
+    c.closePath();c.fillStyle='#edcb8d';c.fill();
+  }
 };
 const tickUnitInfo=G.HonroUnitInfo.tick;
 G.HonroUnitInfo.tick=function(app){
@@ -265,6 +273,7 @@ G.HonroUnitInfo.tick=function(app){
   if(innerWidth<=600||!scene?.pickScreenUnit||!panel||panel.hidden)return;
   const u=app.engine.unit(scene.inspectUnitId);if(!u)return;
   const foot=center(u),body=actorBody(u),pt=scene.screenPoint(foot.x,foot.y,body.size+body.lift),z=pt.scale;
+  if(scene.world3d&&pt.depth<=.08)return;
   const bounds=scene.canvas.getBoundingClientRect(),r=panel.getBoundingClientRect();
   const roof=Math.max(76,bounds.top+8),floor=Math.min(bounds.bottom,document.querySelector('.honro-compact-hud').getBoundingClientRect().top)-10;
   const x=bounds.left+pt.x,y=bounds.top+pt.y,offset=body.rx*z+12;
@@ -336,12 +345,21 @@ product.configure=function(App) {
 }
 function bindField(app){
   const scene=app.scene,canvas=scene.canvas,control=product.controls,stick=document.getElementById('joystick');
+  const orbitable=!!scene.orbitCamera;
   control.x=control.y=0;
   const hud=document.querySelector('.battle');hud.classList.add('tv-field');
   const mini=document.getElementById('minimap');
   const miniDock=mini.parentElement,pointers=new Map();
-  let miniPointer=null,initialPinch=null,dragged=false,start=null,moveHold=null,moveActor=null;
-  scene.uiBlocked=()=>app.screen!=='battle'||app.done||app.dialogue||app.modal.classList.contains('open');
+  let miniPointer=null,pair=null,orbit=false,dragged=false,start=null,moveHold=null,moveActor=null;
+  scene.uiBlocked=()=>app.screen!=='battle'||app.done||app.dialogue||scene.authoredCamera||app.modal.classList.contains('open');
+  if(orbitable){
+    const reset=document.createElement('button');
+    reset.type='button';reset.className='icon tv-camera-reset';reset.id='camera-reset';
+    reset.textContent='↶';reset.setAttribute('aria-label','기본 시점 복귀');
+    reset.dataset.tooltip='기본 시점 복귀 · Ctrl+좌드래그 / 두 손가락으로 시점 돌리기';
+    reset.onclick=()=>{if(!scene.uiBlocked()&&!scene.authoredCamera&&!moveHold&&!pointers.size)scene.resetCameraAngle();};
+    hud.querySelector('.battle-head')?.append(reset);
+  }
   function seekMini(ev){
     const r=mini.getBoundingClientRect(),limit=n=>Math.max(0,Math.min(1,n));
     scene.centerAt(limit((ev.clientX-r.left)/r.width)*space.width,limit((ev.clientY-r.top)/r.height)*space.height,true);
@@ -380,14 +398,24 @@ function bindField(app){
   const xy=ev=>{const r=canvas.getBoundingClientRect();return{x:ev.clientX-r.left,y:ev.clientY-r.top};};
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   function tap(point,shift,select,touch){
-    if(scene.uiBlocked())return;const e=app.engine,u=e.active,z=scene.world(point.x,point.y);
+    if(scene.uiBlocked())return;const e=app.engine,u=e.active;
     if(select&&app.plannedTurn()){
-      app.pickArrowTurn(scene.world(point.x,point.y,bowPlane));return;
+      const aim=scene.world(point.x,point.y,bowPlane);
+      if(aim)app.pickArrowTurn(aim);
+      return;
     }
     if(!touch&&app.canInput()&&(battle.tvMoveLocked||control.shift||shift||app.charging)){
       if(e.usesWorldCombat){
         const picked=scene.pickScreenUnit(point,2);
-        const from=e.aimWorld(u),to=picked&&picked!==u?e.aimWorld(picked):e.combat3d.toWorld(z.x,z.y);
+        const from=e.aimWorld(u);
+        let to;
+        if(picked&&picked!==u)to=e.aimWorld(picked);
+        else if(scene.aimTarget)to=scene.aimTarget(point.x,point.y);
+        else{
+          const ground=scene.world(point.x,point.y);
+          if(ground)to=e.combat3d.toWorld(ground.x,ground.y);
+        }
+        if(!to)return;
         delete u.tvPath;e.face(u,to.x-from.x,to.y-from.y);app.dirty=true;return;
       }
       const raised=scene.world(point.x,point.y,bowPlane),a=e.damageAim(u);
@@ -437,6 +465,27 @@ function bindField(app){
   // modal controls keep their original handlers.
   function handle(type,fn){canvas.addEventListener(type,ev=>{ev.preventDefault();ev.stopImmediatePropagation();fn(ev);},{capture:true,passive:false});}
   canvas.addEventListener('contextmenu',ev=>ev.preventDefault());
+  function measurePair(){
+    const [a,b]=pointers.values();
+    return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,span:dist(a,b)};
+  }
+  function advancePair(){
+    const now=measurePair();
+    let prior=pair.previous;
+    pair.previous=now;
+    if(!pair.mode){
+      const initial=pair.initial,shift=dist(now,initial),span=Math.abs(now.span-initial.span);
+      if(shift>=12&&(shift>span*1.18||shift>=28&&shift>=span)){
+        pair.mode='orbit';
+        prior={x:initial.x+(now.x-initial.x)*12/shift,y:initial.y+(now.y-initial.y)*12/shift};
+      }else if(span>=10&&(span>shift*1.18||span>=28&&span>shift)){
+        pair.mode='pinch';
+        prior={span:Math.max(1,initial.span+Math.sign(now.span-initial.span)*10)};
+      }else return;
+    }
+    if(pair.mode==='orbit')scene.orbitCamera(now.x-prior.x,now.y-prior.y);
+    else if(now.span>1&&prior.span>1)scene.zoom(now.span/prior.span,now.x,now.y,true);
+  }
   handle('pointerdown',ev=>{
     const mouse=ev.pointerType==='mouse';
     if(scene.uiBlocked())return;
@@ -446,11 +495,18 @@ function bindField(app){
       moveHold={id:ev.pointerId,actor:app.engine.active,screen:p,pending:p,lastAt:-Infinity};
       canvas.setPointerCapture(ev.pointerId);updateMove(true);return;
     }
-    if(ev.button!==0||moveHold)return;
-    canvas.setPointerCapture(ev.pointerId);pointers.set(ev.pointerId,{...p,button:ev.button});
-    if(pointers.size===1){start=p;dragged=false;}
+    if(ev.button!==0||moveHold||pointers.size>=2||pointers.size&&
+        (ev.pointerType!=='touch'||pointers.values().next().value.type!=='touch'))return;
+    canvas.setPointerCapture(ev.pointerId);pointers.set(ev.pointerId,{...p,button:ev.button,type:ev.pointerType});
+    if(pointers.size===1){
+      start=p;orbit=!!(orbitable&&mouse&&ev.ctrlKey);
+      dragged=orbit;
+      if(orbit)G.HonroReinforcementCamera.cancel(scene,true);
+    }
     else if(pointers.size===2){
-      const [a,b]=[...pointers.values()];initialPinch={dist:dist(a,b),zoom:scene.zoomLevel};dragged=true;
+      const initial=measurePair();
+      pair={initial,previous:initial,mode:orbitable?null:'pinch',frame:null};dragged=true;
+      if(orbitable)G.HonroReinforcementCamera.cancel(scene,true);
     }
   });
   handle('pointermove',ev=>{
@@ -463,17 +519,30 @@ function bindField(app){
       moveHold.pending=p;updateMove();return;
     }
     if(!prev){if(ev.pointerType==='mouse'&&!ev.buttons&&!scene.uiBlocked())scene.mousePoint=p;return;}
-    pointers.set(ev.pointerId,{...p,button:prev.button});
-    if(scene.uiBlocked()){dragged=true;return;}
-    if(initialPinch){
-      if(pointers.size===2){const [a,b]=[...pointers.values()];
-        scene.zoom(initialPinch.zoom*dist(a,b)/(Math.max(1,initialPinch.dist)*scene.zoomLevel),(a.x+b.x)/2,(a.y+b.y)/2,true);}
+    pointers.set(ev.pointerId,{...prev,...p});
+    if(scene.uiBlocked()){releaseCameraInput();return;}
+    if(pair){
+      // A browser dispatches the two fingers' movement separately. Decide
+      // from the complete pair, or a parallel drag looks like a pinch.
+      if(pair.frame===null){
+        pair.frame=requestAnimationFrame(()=>{
+          pair.frame=null;
+          if(!scene.uiBlocked())advancePair();
+        });
+      }
+      return;
+    }
+    if(orbit){
+      scene.orbitCamera(p.x-prev.x,p.y-prev.y);
       return;
     }
     if(!start)return;
     const origin=dragged?prev:start;
     if(dist(start,p)>(ev.pointerType==='mouse'?5:8))dragged=true;
-    if(dragged&&prev.button===0){const lens=scene.currentLens(),a=lens.ground(origin.x,origin.y),b=lens.ground(p.x,p.y);scene.pan(a.x-b.x,a.y-b.y,true);}
+    if(dragged&&prev.button===0){
+      if(scene.panScreen)scene.panScreen(origin,p);
+      else{const lens=scene.currentLens(),a=lens.ground(origin.x,origin.y),b=lens.ground(p.x,p.y);scene.pan(a.x-b.x,a.y-b.y,true);}
+    }
   });
   function release(ev){
     if(moveHold?.id===ev.pointerId){
@@ -482,16 +551,29 @@ function bindField(app){
       return;
     }
     const down=pointers.get(ev.pointerId);if(!down)return;
+    if(ev.type!=='pointerup'){releaseCameraInput();return;}
+    if(pair?.frame!=null){
+      cancelAnimationFrame(pair.frame);
+      if(!scene.uiBlocked())advancePair();
+    }
     pointers.delete(ev.pointerId);
-    if(ev.type==='pointerup'&&ev.button===down.button&&!dragged&&!initialPinch)
+    if(ev.button===down.button&&!dragged&&!pair&&!orbit&&!(orbitable&&ev.ctrlKey))
       tap(xy(ev),ev.shiftKey,down.button===0,ev.pointerType!=='mouse');
-    if(!pointers.size){G.HonroAttackCamera.endGesture(scene);start=null;initialPinch=null;dragged=false;}
-    else dragged=true;
+    if(!pointers.size)releaseCameraInput();
+    else{pair=null;start=pointers.values().next().value;dragged=true;}
   }
   handle('pointerup',release);handle('pointercancel',release);
   canvas.addEventListener('lostpointercapture',release);
   canvas.addEventListener('pointerleave',()=>{scene.mousePoint=null;});
-  handle('wheel',ev=>{const p=xy(ev);scene.zoom(Math.exp(-ev.deltaY*.001),p.x,p.y);});
+  handle('wheel',ev=>{if(!scene.uiBlocked()){const p=xy(ev);scene.zoom(Math.exp(-ev.deltaY*.001),p.x,p.y);}});
+  function releaseCameraInput(){
+    const ids=[...pointers.keys()],miniId=miniPointer;
+    if(pair?.frame!=null)cancelAnimationFrame(pair.frame);
+    pointers.clear();miniPointer=null;pair=null;start=null;orbit=false;dragged=false;
+    for(const id of ids)if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
+    if(miniId!==null&&miniDock.hasPointerCapture(miniId))miniDock.releasePointerCapture(miniId);
+    G.HonroAttackCamera.endGesture(scene);
+  }
   let sid=null;
   product.resetFieldInput=()=>{
     held.clear();shiftKeys.clear();control.shift=false;control.x=control.y=0;
@@ -499,15 +581,10 @@ function bindField(app){
     if(pointer!=null&&stick.hasPointerCapture(pointer))stick.releasePointerCapture(pointer);
     showLock();scene.mousePoint=null;
     stick.querySelector('#stick-knob')?.style.removeProperty('transform');
-    // A hero switch cancels the pending movement order. The existing camera
-    // pointer must still receive pointerup or its follow lock will never clear.
-    if(pointers.size)dragged=true;
+    releaseCameraInput();
     product.cancelFieldMove();if(app.engine)app.engine.keyboardWalker=null;
   };
-  product.releaseCameraInput=()=>{
-    pointers.clear();miniPointer=null;initialPinch=null;start=null;dragged=false;
-    G.HonroAttackCamera.endGesture(scene);
-  };
+  product.releaseCameraInput=releaseCameraInput;
   document.getElementById('fire')?.addEventListener('pointercancel',ev=>{if(ev.pointerId===app.firePointer)app.cancelInput();},{capture:true});
   if(stick){
     stick.setAttribute('aria-label','자유 방향 이동 및 제자리 조준');

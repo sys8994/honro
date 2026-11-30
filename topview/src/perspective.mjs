@@ -73,16 +73,18 @@ export function fieldLens(cx,cy,k,w,h,strength){
 }
 // Clip the viewport to the playable map for the minimap. The outdoor
 // extension has no tracks, targets or clickable destinations of its own.
-export function minimapFootprint(corners,width){
+export function minimapFootprint(corners,width,height){
   let shape=corners;
-  for(const edge of [0,width]){
+  const edges=[['x',0,1],['x',width,-1]];
+  if(Number.isFinite(height))edges.push(['y',0,1],['y',height,-1]);
+  for(const [axis,edge,sign] of edges){
     shape=shape.flatMap((point,i,ring)=>{
       const prev=ring[(i+ring.length-1)%ring.length];
-      const inside=p=>edge===0?p.x>=0:p.x<=width;
+      const inside=p=>(p[axis]-edge)*sign>=0;
       const p=inside(prev),q=inside(point);
       if(p===q)return q?[point]:[];
-      const t=(edge-prev.x)/(point.x-prev.x);
-      const cross={x:edge,y:prev.y+(point.y-prev.y)*t};
+      const t=(edge-prev[axis])/(point[axis]-prev[axis]);
+      const cross={x:prev.x+(point.x-prev.x)*t,y:prev.y+(point.y-prev.y)*t,[axis]:edge};
       return q?[cross,point]:[cross];
     });
   }

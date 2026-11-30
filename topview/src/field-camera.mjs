@@ -7,7 +7,9 @@ export function followField(scene,e,dt,projection,width,height){
   const {HonroReinforcementCamera:inserts,HonroStoryFraming:story,HonroAttackCamera:attack}=globalThis;
   const b=e.b,active=e.active,now=performance.now(),axis=projection.forward(1,1);
   const unit=id=>b.units.find(u=>u.id===id)||b.honroConvoyActors?.find(u=>u.id===id);
-  const actorPoint=u=>{const p=center(u);return {x:p.x,y:p.y-actorBody(u).size*.51/axis.y};};
+  const yaw=!scene.authoredCamera?(scene.viewYaw??0):0;
+  const offset=(p,amount)=>({x:p.x-Math.sin(yaw)*amount/axis.y,y:p.y-Math.cos(yaw)*amount/axis.y});
+  const actorPoint=u=>offset(center(u),actorBody(u).size*.51);
   if(!scene.storyFrame&&!scene.storyFrozen&&!scene.storyTween&&!inserts?.active(scene))attack?.update(scene,e);
   const before={x:scene.x,y:scene.y,scale:scene.scale};
   const inserted=inserts?.update(scene,e,width,height,now);
@@ -31,7 +33,7 @@ export function followField(scene,e,dt,projection,width,height){
       const reviewing=b.phase==='review'||b.phase==='ally'&&b.honroState?.allyQueue?.phase==='after'||b.phase==='summon'&&b.summonTurn?.stage==='wait';
       let p,speed;
       if(speaker){p=actorPoint(speaker);speed=6.4;}
-      else if(missile){p={x:missile.x,y:missile.y-bowPlane/axis.y};speed=7;}
+      else if(missile){p=offset(missile,bowPlane);speed=7;}
       else if(reviewing&&b.reviewFocus){p=b.reviewFocus;speed=7.2;}
       else if(focus){p=actorPoint(focus);speed=6;}
       else{p=actorPoint(active);speed=4.2;}

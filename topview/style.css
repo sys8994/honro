@@ -49,6 +49,7 @@ body:has(.pose-lab){background:#17211e;color:#e4ddc8}.pose-lab{font-family:syste
 .honro .tv-field #battlecanvas{position:relative;background:transparent}
 .tv-world3d-view{background:#303a35 url("assets/terrain/valley-depth.webp") center 49%/cover}
 .tv-world3d{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.honro #app .tv-field .tv-camera-reset{font-size:21px;color:#ead39a}
 @media(prefers-reduced-motion:reduce){.tv-current>div{animation:none;will-change:auto}}
 .tv-field .battle-view{isolation:isolate}
 .tv-light{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply}

@@ -12,7 +12,9 @@ import {WorldProjectiles} from './world3d-projectiles.mjs';
 
 const mapPixelsPerMeter=40;
 const fov=38;
-const pitch=44*Math.PI/180;
+const rad=Math.PI/180;
+const defaultPitch=44*rad;
+const clamp=THREE.MathUtils.clamp;
 
 export async function world3dScene(Base,{base,map,field,projection,packet,spatial}) {
   const world=new THREE.Scene();
@@ -44,29 +46,51 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     const depth=-local.copy(point).applyMatrix4(camera.matrixWorldInverse).z;
     return {x:(1+projected.x)*w/2,y:(1-projected.y)*h/2,scale:k*distance/Math.max(.1,depth),depth};
   }
-  function setView(cx,cy,zoom,w,h) {
+  function setView(cx,cy,zoom,w,h,yaw,pitch) {
     const focus=projection.inverse(cx,cy);
     aim.copy(terrain.position(focus.x,focus.y));
     const distance=h/(2*Math.tan(fov*Math.PI/360)*zoom*mapPixelsPerMeter);
     camera.aspect=w/h;
-    camera.position.set(aim.x,aim.y+Math.sin(pitch)*distance,aim.z+Math.cos(pitch)*distance);
+    let arm=distance;
+    const place=()=>{
+      const run=Math.cos(pitch)*arm;
+      camera.position.set(aim.x+Math.sin(yaw)*run,aim.y+Math.sin(pitch)*arm,aim.z+Math.cos(yaw)*run);
+    };
+    place();
+    // Keep the near plane above the physical surface at the camera, while a
+    // ridge between the viewer and the focus still occludes the battlefield.
+    for(let i=0;i<12;i++){
+      const {x,y,z}=camera.position,floor=spatial?.support(x,z);
+      if(!floor||y>=floor.z+.35)break;
+      if(pitch<80*rad)pitch=Math.min(80*rad,pitch+5*rad);
+      else arm+=(floor.z+.35-y)/Math.sin(pitch)+.05;
+      place();
+    }
     camera.lookAt(aim);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
-    return distance;
+    return {distance:arm,pitch};
   }
   function screenRay(x,y,w,h) {
     ndc.set(x/w*2-1,1-y/h*2);
     caster.setFromCamera(ndc,camera);
     return caster.ray;
   }
-  function worldPoint(x,y,w,h,height=0) {
+  function surfacePoint(x,y,w,h,height=0) {
     const ray=screenRay(x,y,w,h);
     ray.origin.y-=height/mapPixelsPerMeter;
-    const hit=caster.intersectObjects(aimSurfaces,false)[0];
-    if(hit)return terrain.legacy(hit.point);
-    if(ray.intersectPlane(hitPlane,local))return terrain.legacy(local);
-    return projection.inverse(camera.position.x*mapPixelsPerMeter,field.height);
+    return caster.intersectObjects(aimSurfaces,false)[0]?.point;
+  }
+  function planePoint(x,y,w,h,height) {
+    hitPlane.constant=-height;
+    return screenRay(x,y,w,h).intersectPlane(hitPlane,new THREE.Vector3());
+  }
+  function fieldHit(x,y,w,h){
+    if(x<0||y<0||x>=w||y>=h)return null;
+    const {origin,direction}=screenRay(x,y,w,h);
+    const start={x:origin.x,y:origin.z,z:origin.y};
+    const end={x:start.x+direction.x*camera.far,y:start.y+direction.z*camera.far,z:start.z+direction.y*camera.far};
+    return spatial.collision.sweep(start,end);
   }
 
   return class World3dReviewScene extends Base {
@@ -75,6 +99,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       mounted?.releaseWorld();
       mounted=this;
       this.world3d=true;
+      this.viewYaw=0;this.viewPitch=defaultPitch;
       this.actorGroup=new THREE.Group();
       world.add(this.actorGroup);
       this.actors3d=actorLibrary.create(this.actorGroup,terrain,projection);
@@ -122,6 +147,16 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       }
     }
     get strength(){return 0;}
+    get authoredCamera(){return !!(this.storyFrame||this.storyFrozen||this.storyTween&&!this.storyTween.released);}
+    orbitCamera(dx,dy){
+      globalThis.HonroReinforcementCamera.cancel(this,true);
+      this.viewYaw=THREE.MathUtils.euclideanModulo(this.viewYaw+dx*.36*rad,2*Math.PI);
+      this.viewPitch=clamp(this.viewPitch+dy*.28*rad,25*rad,80*rad);
+    }
+    resetCameraAngle(){
+      globalThis.HonroReinforcementCamera.cancel(this);
+      this.viewYaw=0;this.viewPitch=defaultPitch;
+    }
     cameraLimits(x,y,want=this.zoomLevel){
       const view=this.viewport??this.size();
       const limit=fieldZoom(view.w,view.h);
@@ -131,21 +166,51 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     currentLens(){
       const {w,h}=this.viewport??this.size(),k=this.zoomLevel;
       const cx=this.cx??field.width/2,cy=this.cy??field.height/2;
+      const yaw=this.authoredCamera?0:this.viewYaw,requestedPitch=this.authoredCamera?defaultPitch:this.viewPitch;
       const current=this.lens;
-      if(current&&current.cx===cx&&current.cy===cy&&current.k===k&&current.w===w&&current.h===h)return current;
-      const distance=setView(cx,cy,k,w,h);
+      if(current&&current.cx===cx&&current.cy===cy&&current.k===k&&current.w===w&&current.h===h&&
+         current.yaw===yaw&&current.requestedPitch===requestedPitch)return current;
+      const {distance,pitch}=setView(cx,cy,k,w,h,yaw,requestedPitch);
+      const elevation=aim.y;
       const screen=(x,y)=>{
         const p=projection.inverse(x,y);
         const at=toScreen(terrain.position(p.x,p.y),w,h,k,distance);
         // Behind-camera objectives still indicate their direction at the near edge.
-        return at.depth>.08?at:{...at,x:w/2+(x-cx)*k,y:h+32};
+        return at.depth>.08?at:{...at,x:w/2+Math.sign(local.x)*w/2,y:h+32};
       };
-      const ground=(x,y)=>{
-        const p=worldPoint(x,y,w,h);
-        return projection.forward(p.x,p.y);
-      };
-      const corners=[[0,0],[w,0],[w,h],[0,h]].map(([x,y])=>ground(x,y));
-      return this.lens={cx,cy,k,w,h,screen,ground,corners,distance,opticalX:w/2};
+      const corners=[[0,0],[w,0],[w,h],[0,h]].flatMap(([x,y])=>{
+        const p=planePoint(x,y,w,h,elevation);
+        if(!p)return [];
+        const q=terrain.legacy(p);
+        return [projection.forward(q.x,q.y)];
+      });
+      return this.lens={cx,cy,k,w,h,screen,corners,distance,elevation,yaw,requestedPitch,pitch,opticalX:w/2};
+    }
+    translateView(dx,dz){
+      const expected={x:aim.x+dx,y:aim.z+dz,z:aim.y};
+      const q=spatial.toLegacy(expected);
+      const at=projection.forward(q.x,q.y);
+      this.placeCamera(at.x,at.y);
+    }
+    panScreen(from,to){
+      const {w,h,elevation}=this.currentLens();
+      const a=planePoint(from.x,from.y,w,h,elevation),b=planePoint(to.x,to.y,w,h,elevation);
+      if(!a||!b)return;
+      globalThis.HonroReinforcementCamera.cancel(this,true);
+      this.translateView(a.x-b.x,a.z-b.z);
+    }
+    zoom(f,x,y,gesture=false){
+      const {w,h,elevation}=this.currentLens();
+      const anchor=surfacePoint(x,y,w,h)??planePoint(x,y,w,h,elevation);
+      globalThis.HonroReinforcementCamera.cancel(this,gesture);
+      this.placeCamera(this.cx,this.cy,this.zoomLevel*f);
+      if(!anchor)return;
+      for(let i=0;i<2;i++){
+        this.currentLens();
+        const next=planePoint(x,y,w,h,anchor.y);
+        if(!next||Math.hypot(anchor.x-next.x,anchor.z-next.z)<.002)break;
+        this.translateView(anchor.x-next.x,anchor.z-next.z);
+      }
     }
     screenPoint(x,y,height=0){
       const {w,h,k,distance}=this.currentLens();
@@ -162,38 +227,43 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     }
     damageNumberAnchor(u,ev){
       const at=u&&this.lastEngine?.actorWorld?.(u);
-      if(at)return this.screenXYZ({...at,z:at.z+(actorBody(u).size+4)/mapPixelsPerMeter});
-      return ev.xyz?this.screenXYZ(ev.xyz):super.damageNumberAnchor(u,ev);
+      const point=at?this.screenXYZ({...at,z:at.z+(actorBody(u).size+4)/mapPixelsPerMeter}):
+        ev.xyz?this.screenXYZ(ev.xyz):super.damageNumberAnchor(u,ev);
+      return point.depth<=.08?{x:-1000,y:-1000}:point;
     }
     world(x,y,height=0){
       const {w,h}=this.currentLens();
-      return worldPoint(x,y,w,h,height);
+      const hit=surfacePoint(x,y,w,h,height);
+      return hit?terrain.legacy(hit):null;
+    }
+    aimTarget(x,y){
+      const {w,h}=this.currentLens();
+      return fieldHit(x,y,w,h)?.point??null;
     }
     moveTarget(x,y){
       const {w,h}=this.currentLens();
-      const ray=screenRay(x,y,w,h);
-      if(x<0||y<0||x>=w||y>=h)return null;
-      if(!spatial){
-        const hit=caster.intersectObjects(aimSurfaces,false)[0];
-        return hit&&!terrain.water.includes(hit.object)?terrain.legacy(hit.point):null;
-      }
-      const {origin,direction}=ray;
-      const start={x:origin.x,y:origin.z,z:origin.y};
-      const end={x:start.x+direction.x*camera.far,y:start.y+direction.z*camera.far,z:start.z+direction.y*camera.far};
-      const hit=spatial.collision.sweep(start,end);
+      const hit=fieldHit(x,y,w,h);
       return hit?.landable?spatial.toLegacy(hit.point,true):null;
     }
     directionProjection(u,height=0){
       const x=u.x,y=u.y-u.h*.5,step=8;
       const root=this.lastEngine?.actorWorld?.(u);
-      const q=root&&{...root,z:root.z+height/mapPixelsPerMeter};
+      let q=root?{...root,z:root.z+height/mapPixelsPerMeter}:this.pointXYZ(x,y,height);
       const unit=spatial?step/spatial.scale:0;
-      const p=q?this.screenXYZ(q):this.screenPoint(x,y,height);
-      const a=q?this.screenXYZ({...q,x:q.x+unit}):this.screenPoint(x+step,y,height);
-      const b=q?this.screenXYZ({...q,y:q.y+unit}):this.screenPoint(x,y+step,height);
+      let p=this.screenXYZ(q);
+      // An actor can be behind a manually panned or rotated camera. Use the
+      // camera's tangent at the focus for controls until the actor is visible.
+      if(p.depth<.25){
+        q={x:aim.x,y:aim.z,z:aim.y};p=this.screenXYZ(q);
+      }
+      const a=this.screenXYZ({...q,x:q.x+unit}),b=this.screenXYZ({...q,y:q.y+unit});
       const xx=(a.x-p.x)/step,xy=(a.y-p.y)/step,yx=(b.x-p.x)/step,yy=(b.y-p.y)/step;
       const det=xx*yy-xy*yx;
-      if(Math.abs(det)<1e-5)return projection;
+      if(Math.abs(det)<1e-5){
+        const {yaw,pitch}=this.currentLens(),cos=Math.cos(yaw),sin=Math.sin(yaw),grade=Math.sin(pitch);
+        return {forward:(x,y)=>({x:cos*x-sin*y,y:grade*(sin*x+cos*y)}),
+          inverse:(x,y)=>({x:cos*x+sin*y/grade,y:-sin*x+cos*y/grade})};
+      }
       return {forward:(x,y)=>({x:xx*x+yx*y,y:xy*x+yy*y}),inverse:(x,y)=>({x:(yy*x-yx*y)/det,y:(xx*y-xy*x)/det})};
     }
     frameStorySubjects(box,rect,reinforcement,maxScale){
@@ -204,7 +274,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const focus={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
       let v=this.cameraLimits(focus.x,focus.y,k);
       for(let i=0;i<3;i++){
-        const distance=setView(v.x,v.y,v.zoom,w,h);
+        const {distance}=setView(v.x,v.y,v.zoom,w,h,0,defaultPitch);
         const point=(x,y)=>{
           const p=projection.inverse(x,y);
           return toScreen(terrain.position(p.x,p.y),w,h,v.zoom,distance);
@@ -212,9 +282,12 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         const samples=[point(a.x,a.y),point(b.x,a.y),point(a.x,b.y),point(b.x,b.y)];
         const mid=point(focus.x,focus.y);
         if(i===0){
-          const p=worldPoint(w/2+mid.x-(rect.x+rect.w/2),h/2+mid.y-(rect.y+rect.h/2),w,h);
-          const at=projection.forward(p.x,p.y);
-          v=this.cameraLimits(at.x,at.y,v.zoom);
+          const x=w/2+mid.x-(rect.x+rect.w/2),y=h/2+mid.y-(rect.y+rect.h/2);
+          const ground=surfacePoint(x,y,w,h)??planePoint(x,y,w,h,aim.y);
+          if(ground){
+            const p=terrain.legacy(ground),at=projection.forward(p.x,p.y);
+            v=this.cameraLimits(at.x,at.y,v.zoom);
+          }
           continue;
         }
         if(samples.every(p=>p.x>=rect.x&&p.x<=rect.x+rect.w&&p.y>=rect.y&&p.y<=rect.y+rect.h))break;
@@ -227,6 +300,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     pickScreenUnit(point){
       if(!this.actors3d)return null;
       const {w,h}=this.currentLens();
+      if(point.x<0||point.y<0||point.x>=w||point.y>=h)return null;
       const ray=screenRay(point.x,point.y,w,h);
       const unit=this.actors3d.pick(ray,Infinity);
       if(!unit)return null;

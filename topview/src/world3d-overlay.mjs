@@ -139,16 +139,14 @@ export class WorldMarks {
 // Non-flight signature art retains the vector painter. Spatial rays, impact
 // effects and trajectory marks live in the Three scene and have a depth test.
 function plane(scene,x,y,height=0,xyz){
-  if(xyz){
-    const d=1/scene.lastEngine.combat3d.scale,p=scene.screenXYZ(xyz);
-    const px=scene.screenXYZ({...xyz,x:xyz.x+d}),py=scene.screenXYZ({...xyz,y:xyz.y+d});
-    const ax=px.x-p.x,ay=px.y-p.y,bx=py.x-p.x,by=py.y-p.y;
-    return [ax,ay,bx,by,p.x-ax*x-bx*y,p.y-ay*x-by*y];
-  }
-  const p=scene.screenPoint(x,y,height),d=scene.directionProjection({x,y,h:0},height);
-  const a=d.forward(1,0),b=d.forward(0,1);
-  return [a.x,a.y,b.x,b.y,p.x-a.x*x-b.x*y,p.y-a.y*x-b.y*y];
+  const at=xyz??scene.pointXYZ(x,y,height);
+  const d=1/scene.lastEngine.combat3d.scale,p=scene.screenXYZ(at);
+  if(p.depth<=.08)return null;
+  const px=scene.screenXYZ({...at,x:at.x+d}),py=scene.screenXYZ({...at,y:at.y+d});
+  const ax=px.x-p.x,ay=px.y-p.y,bx=py.x-p.x,by=py.y-p.y;
+  return [ax,ay,bx,by,p.x-ax*x-bx*y,p.y-ay*x-by*y];
 }
+const hiddenEffect=[0,0,0,0,-100,-100];
 export function worldAimPreview(scene,e,skill,power,charging){
   const active=e.active,b=e.b;
   if(!active||!skill||skill.passive||scene.storyFrozen||!e.canAct())return scene.pred=null;
@@ -193,31 +191,36 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
     ui.fillText(`${C.SKILLS[stake.skill]?.name??'진목'}${remaining}`,p.x,p.y);ui.restore();
   }
   if(active&&b.units.some(u=>u.bladeScreen||u.salheun)){
-    const foot=center(active);
-    ui.save();ui.transform(...plane(scene,foot.x,foot.y,bowPlane));
-    C.drawCombatPassives(ui,e,time);ui.restore();
+    const foot=center(active),transform=plane(scene,foot.x,foot.y,bowPlane);
+    if(transform){ui.save();ui.transform(...transform);C.drawCombatPassives(ui,e,time);ui.restore();}
   }
   if(e.canAct()&&skill&&!scene.storyFrozen){
     const targetPower=charging?power:(active.lastPower??power);
     const origin=e.projectileOrigin(active,skill,active.angle);
-    ui.save();ui.transform(...plane(scene,origin.x,origin.y,bowPlane,origin.xyz));
-    if(!(selected==='A09'&&scene.plannedTurn))C.drawAimDirection(ui,e,active,skill,targetPower,charging,time,scene.scale);
-    ui.restore();
+    const transform=plane(scene,origin.x,origin.y,bowPlane,origin.xyz);
+    if(transform&&!(selected==='A09'&&scene.plannedTurn)){
+      ui.save();ui.transform(...transform);C.drawAimDirection(ui,e,active,skill,targetPower,charging,time,scene.scale);ui.restore();
+    }
   }
   if(fx)fx.worldFx(ui,effectDt,false,effectDt,f=>{
-    if(f.kind==='text')return {ctx:ui,fx:{...f,...(f.xyz?scene.screenXYZ({...f.xyz,z:f.xyz.z+f.age*.25}):scene.screenPoint(f.x,f.y,4))}};
+    if(f.kind==='text'){
+      const p=f.xyz?scene.screenXYZ({...f.xyz,z:f.xyz.z+f.age*.25}):scene.screenPoint(f.x,f.y,4);
+      return {ctx:ui,fx:{...f,x:p.depth>.08?p.x:-1000,y:p.depth>.08?p.y:-1000}};
+    }
     if(f.kind==='lightningBolt'){
       const p=scene.screenPoint(f.x,f.y,f.headHeight??bowPlane),k=40/112.5*p.scale;
-      return {ctx:ui,transform:[k,0,0,k,p.x,p.y],fx:{...f,x:0,y:-245,x2:0,y2:0}};
+      return {ctx:ui,transform:p.depth>.08?[k,0,0,k,p.x,p.y]:hiddenEffect,fx:{...f,x:0,y:-245,x2:0,y2:0}};
     }
     const height=['spark','slash','swordCut','meteor'].includes(f.kind)?bowPlane:0;
-    return {ctx:ui,transform:plane(scene,f.x,f.y,height),fx:f};
+    return {ctx:ui,transform:plane(scene,f.x,f.y,height)??hiddenEffect,fx:f};
   });
   if(active&&scene.groundShapes.length){
     const foot=center(active);
-    ui.save();ui.transform(...plane(scene,foot.x,foot.y));
-    for(const effect of scene.groundShapes){C.drawInkGeometry(ui,effect.shape,effect.age/.9);effect.age+=effectDt;}
-    ui.restore();scene.groundShapes=scene.groundShapes.filter(f=>f.age<.9);
+    const transform=plane(scene,foot.x,foot.y);
+    if(transform){ui.save();ui.transform(...transform);}
+    for(const effect of scene.groundShapes){if(transform)C.drawInkGeometry(ui,effect.shape,effect.age/.9);effect.age+=effectDt;}
+    if(transform)ui.restore();
+    scene.groundShapes=scene.groundShapes.filter(f=>f.age<.9);
   }
   scene.drawDamageNumbers(e);
 }
