@@ -1,6 +1,79 @@
 # 연목 Full 3D 미술 검수
 
-2026-11-30 KST · `codex/world-3d-art` · 기준 `44dde3e6b51abfaa4a0548f8586a40f8b2ae7877`
+2026-11-30 KST · `codex/world-3d-art`
+
+## ART-3 · 지표, 절벽 발치와 수변
+
+원격 `master`의 `d5cfe25400b621bdb9f1f2d8a26f1719e98f8636`를 미술 브랜치에 통합했다. 통합 커밋 `555575100b75b5ea18e4056c7651ef2d3264277f`을 전후 성능 기준으로 고정했다. M2 렌더러의 실제 좌표·예상 궤적·투사체 갱신·입력은 유지하고 렌더러 호출부에 기존 ART-1·2 조명을 연결했다. 최종 ART-3 표현 코드는 `d77a7f8a0845bbc7cc2f572e9ed3fd40f95c7a10`이다.
+
+통합 직후 실제 키보드·우클릭 이동과 평사 발사를 확인했다. 발사 세기로 다시 계산한 예상점과 최초 명중의 XYZ는 모두 `(11.0952, 26.5632, 0.9959)m`였고 사냥개의 체력이 1로 줄었다. 2라운드의 15:43 조명 보간과 저장 재개를 확인했다. [통합 직후 실제 전투](../../../experiments/world-3d/art-review/evidence/art3/m2-native.json) · [통합 직후 시계](../../../experiments/world-3d/art-review/evidence/art3/m2-clock.json)
+
+### 채택한 환경 표현
+
+| 영역 | 재현 방식 |
+| --- | --- |
+| 숲바닥·길 | 512px CC0 스캔과 기존 Normal·Roughness를 재사용했다. 저작색 비율은 숲/길/암반 순서로 기존 .56/.52/.46, 균형안 .26/.29/.20, 스캔 우선안 .10/.12/.08을 실제 장면에서 비교했다. 균형안에서 흙길의 온기와 잎·돌의 색 구분이 유지됐다. 같은 월드 좌표의 중간 크기 가중치로 솔잎·낙엽·노출 암반이 모여 보이게 하고 숲과 길의 물리 반복 폭은 약 2.70m와 1.75m로 조정했다. |
+| 절벽·계단·경사로 | 원본측 조준·선택용 메시를 유지한 채 절벽의 렌더 메시를 복제해서 내부 면만 움직였다. 상·하단과 계단·경사로·교량 접합 주변을 고정했다. 연속된 렌더 면의 낮은 구간을 완만하게 내밀고 회녹색 암면의 밝기 차를 키웠다. |
+| 나무·암석·사당 | 원래 오브젝트의 위치에서 낮은 암편과 풀을 결정론적으로 모았다. 연결로와 교량을 비우고 같은 층 지면에서만 지지점을 고른다. 암편과 풀은 인스턴스 두 배치다. 별도 렌더 그룹이라 이동·조준·배우 선택과 가림 검사의 대상에 들어가지 않는다. |
+| 개울·교량 | 기존 수심·흐름·장애물 포말의 필드를 사용한다. 얕은 하상과 둑의 습윤 자갈이 보이는 범위를 늘리고 수심을 따라 어두워지게 했다. 젖은 둑의 반사를 줄였으며 수면이 교량 그림자를 받는다. 수면 경계와 교대·상판의 위치는 그대로다. |
+
+첫 익명 검수에서 흙길 주변과 나무·바위 접지가 나아졌고, 큰 지표 무늬와 밝은 돌조각이 길 가장자리와 배우 다리 윤곽에 겹쳤다. 밝은 재질 블렌딩을 줄이고 돌의 톤을 낮췄다. 두 번째 검수에서는 사당·수레 주변의 큰 재질 군집이 우세했지만, 낮은 발치 조각을 별도로 붙인 형태가 경사로와 원거리 목교에서 인공 테두리로 읽혔다. 이 배치는 철회했고 기존 절벽 면의 낮은 구간을 연속적으로 조정했다. [재질 후보](../../../experiments/world-3d/art-review/evidence/art3/materials-comparison.jpg) · [제외한 발치 시안](../../../experiments/world-3d/art-review/evidence/art3/skirt-rejected.jpg)
+
+설악산 비선대와 천불동의 큰 회색 암면, 각기 다른 폭의 발치와 자갈톱, 바위 틈에서 시작하는 수목 군집을 참고했다. 연목에서는 발치와 흙의 변화가 읽히지만 높이가 일정한 절벽, 양안의 평행한 꺾임과 계단 아래를 가리는 큰 수관은 남았다. Warcraft III의 절제된 장식 밀도, Diablo III의 고정 카메라와 큰 조형, Titan Quest의 길 주변 환경을 참고했다. 기존 전술 공간에서 배우와 갈래길을 한눈에 읽을 수 있도록 장식 밀집 구역 사이에 여백을 둔다. [국립공원공단 금강굴 코스](https://www.knps.or.kr/front/portal/visit/visitCourseGuide.do?parkId=120400&vcursId=120400V006) · [설악산 화강암 지형 연구](https://link.springer.com/article/10.1007/s12371-018-0332-x) · [Warcraft III 환경 미술](https://news.blizzard.com/en-gb/article/24167122/warcraft-iii-reforged-patch-notes-patch-2-0-0) · [Diablo III 아트 강연](https://www.gdcvault.com/play/1015306/The-Art-of-Diablo) · [Titan Quest 공식 화면](https://store.steampowered.com/app/475150/Titan_Quest_Anniversary_Edition/)
+
+### 재생성, 미리보기 및 데이터 보존
+
+별도의 지도 데이터 사본 없이 기존 `yeonmok-world3d.json`의 시각 면과 저작 지도에서 런타임에 같은 결과를 생성한다. 스캔의 출처·라이선스·원본 해시는 기존 CC0 목록을 따른다. [재질 출처](../../../experiments/world-3d/m15b-local/README.ko.md)
+
+```powershell
+python -X utf8 experiments/world-3d/art-review/prepare-terrain.py --profile balanced
+python -X utf8 experiments/world-3d/art-review/prepare-terrain.py --profile scan
+node --test topview/tests/world3d-art.test.mjs topview/tests/world3d-terrain.test.mjs topview/tests/world3d-collision.test.mjs topview/tests/world3d-ballistics.test.mjs
+```
+
+`topview/world3d.html`을 기본 화면으로 열고 `?art3=0`으로 기준 표현을 비교한다. `?art3=material`은 지면 후보만 적용하며 `?art3Color=scan`을 덧붙여 두 번째 색 혼합을 볼 수 있다. 기존 `?collision=1`은 M2 실제 판정 형상을 표시한다. 새 테스트는 원본과 렌더링을 바꾼 판의 지면·물·가림 메시 좌표가 일치하고 장식이 결정론적으로 별도 렌더 그룹에 생성되는지 검사한다.
+
+```powershell
+$chrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
+$entry = 'http://127.0.0.1:8773/topview/world3d.html'
+python -X utf8 experiments/world-3d/m15b-local/bench.py --base $entry --browser $chrome --out "$env:TEMP/honro-art3-gpu" --source-sha (git rev-parse HEAD) --viewport 1180x760 --dpr 1 --cases entry bridge 24-regular 48-idle 48-motion
+python -X utf8 experiments/world-3d/art-review/review.py --base $entry --browser $chrome --out "$env:TEMP/honro-art3-views" --variant 'baseline=art3=0' current --views cliff ramp bridge-far shrine cart
+python -X utf8 experiments/world-3d/art-review/play.py --base $entry --browser $chrome --out "$env:TEMP/honro-art3-play" --video
+```
+
+같은 SHA의 정적 사본은 아래 ART-1·2의 `git archive` 명령으로 만든다. 기준안 성능은 `555575100`을, 최종안은 `d77a7f8a0`을 각각 서빙해 측정했다. 영상 검수는 기존 M2 발사 검사를 불러오고 Playwright의 FFmpeg를 쓴다.
+
+1막 1~10장 Tiled blob ID와 기존 지도·자산·지형 생성기·엔진·저장·운영 manifest의 Git 트리 ID가 일치했다. `yeonmok-world3d.json` 전체와 분리된 M2 충돌 삼각형 3,559개의 해시도 일치했다. Node의 지형·충돌·탄도·표시 분리 검사 17건이 통과했다. [지도·판정 보존 증거](../../../experiments/world-3d/art-review/evidence/art3/source-preservation.json)
+
+### Radeon 780M 기준선 대비
+
+Ryzen 7 260 · Radeon 780M · 32GB · Windows 11 · Chrome 158.0.8127.37 일반 창의 ANGLE D3D11 하드웨어 경로. 양쪽 모두 viewport 1180×760, WebGL 1180×637, DPR 1, 15:30이다. 예열 1.8초 후 5초×3회의 회차 통계를 중앙값으로 비교했다.
+
+| 장면 | FPS 전 → 후 | 프레임 p50/p95 ms 전 → 후 | 갱신·제출 CPU p50/p95 ms 전 → 후 | WebGL GPU p50/p95 ms 전 → 후 | 상시 드로 / 삼각형 전 → 후 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 실제 입구 5인 | 56.60 → 56.61 | 17.7/18.2 → 17.7/18.2 | 2.3/3.3 → 2.4/3.3 | 1.39/1.42 → 1.54/1.56 | 37/146,915 → 39/153,656 |
+| 실제 목교 7인 | 56.55 → 56.46 | 17.7/18.2 → 17.7/18.2 | 2.9/3.9 → 2.8/4.1 | 1.70/1.78 → 1.80/1.88 | 35/119,142 → 37/125,883 |
+| 목교 24인 · 1인 조깅 | 56.54 → 56.43 | 17.7/18.2 → 17.7/18.2 | 3.9/5.0 → 3.7/5.1 | 2.09/2.11 → 2.25/2.38 | 55/207,890 → 57/214,631 |
+| 목교 48인 · 전원 대기 | 56.51 → 56.54 | 17.7/18.2 → 17.7/18.2 | 5.7/6.8 → 4.9/6.9 | 2.98/4.20 → 2.99/4.09 | 79/262,562 → 81/269,303 |
+| 목교 48인 · 전원 조깅 | 56.53 → 56.52 | 17.7/18.2 → 17.7/18.2 | 6.4/7.3 → 6.4/7.4 | 2.96/3.97 → 3.03/4.13 | 79/262,562 → 81/269,303 |
+
+24·48인은 같은 전장의 고정 위치에서 골격 클립을 재생한 부하다. 실제 다중 AI·이동·기예는 미검증이다. 암편 187개와 낮은 풀 225개는 2 드로에 6,741삼각형을 더했다. GPU 텍스처는 24인 기준 50 → 51장이다. 새 512² 낙엽 맵 한 장을 더해 지형 텍스처의 RGBA8 전체 밉맵 추정치가 21.33 → 22.67MiB로 바뀌었다. 타이머는 WebGL 패스를 계측하며 운영체제 합성과 실측 VRAM은 포함하지 않는다. [통합 기준선 원자료](../../../experiments/world-3d/art-review/evidence/art3/m2-gpu-before.json.gz) · [최종 GPU 원자료](../../../experiments/world-3d/art-review/evidence/art3/art3-gpu-after.json.gz)
+
+### 최종 시각·플레이 검수와 남은 작업
+
+15:30의 같은 카메라·줌·배우 수로 11개 전후 구도를 맞췄다. 최종 익명 검수에서는 지표와 절벽 기슭의 연결을 개선으로 봤다. 수목 주변의 흙·마른 풀·작은 돌이 묶여 읽히고, 경사로와 두 교량으로 이어지는 길과 흰 동물의 실루엣을 식별했다. 멀리서는 지표 얼룩이 반복되고 일부 갈색 멧돼지의 배경 대비가 약해졌다. [절벽·계단·경사로](../../../experiments/world-3d/art-review/evidence/art3/cliff-and-ramp.jpg) · [개울과 두 교량](../../../experiments/world-3d/art-review/evidence/art3/bridges.jpg) · [숲길과 사당](../../../experiments/world-3d/art-review/evidence/art3/forest-and-shrine.jpg) · [연목 네 구역](../../../experiments/world-3d/art-review/evidence/art3/whole-field.jpg) · [카메라·라운드 기록](../../../experiments/world-3d/art-review/evidence/art3/matched-cameras.json)
+
+최종판의 실제 이동·조준·평사에서 발사 시점의 예측 및 최초 접촉 좌표 모두 `(11.0407, 26.5985, 0.9109)m`였고 대상 HP는 0이 됐다. 연결로 입구를 고정한 우클릭 테스트에서 목교·석교·계단은 목표 2.35 지도 단위 이내에 도달했고, 산문 돌비탈에서는 이동 중 기존 승리 조건에 도달했다. [플레이 영상](../../../experiments/world-3d/art-review/evidence/art3/yeonmok-art3-play.webm) · [XYZ 실발사](../../../experiments/world-3d/art-review/evidence/art3/live-flight.json) · [연결로 결과](../../../experiments/world-3d/art-review/evidence/art3/routes.json)
+
+실제 2라운드 조명 보간의 프레임 p50/p95는 전후 모두 17.7/18.6ms였다. 보간 중 기준과 최종 모두 그림자 맵을 세 번 갱신했다. 최종의 각 갱신 직후 다음 프레임까지 16.6/17.5/17.6ms였고, 새 장식은 기존 26 드로·109,912삼각형의 그림자 패스에 들어가지 않는다. 2라운드 저장 재개 직후 15:43도 다시 확인했다. 색 맵 7장은 새 폴더에서 재가공해 바이트 일치를 확인했다. [최종 시계와 그림자 프레임](../../../experiments/world-3d/art-review/evidence/art3/art3-clock.json) · [색 맵 재생성 해시](../../../experiments/world-3d/art-review/evidence/art3/color-reproduction.json)
+
+Windows의 390×844 터치 화면에서 목교 먼 줌, 390×673 실제 WebGL 버퍼, 경로와 HUD 가독성을 확인했다. 모바일 기기의 지속 FPS·발열은 미측정이다. [세로 화면](../../../experiments/world-3d/art-review/evidence/art3/portrait.jpg)
+
+절벽 윗선의 각과 경사로 끝, 평행한 양안은 아직 인공적으로 읽힌다. 넓은 너덜 사면·비대칭 자갈 여울·계단 주변 큰 바위턱을 만들려면 가림·엄폐·하천 경계를 함께 검토해야 한다. 이 형상은 메인 세션과 지도 설계 단계에 인계한다. ART-4의 수관·뿌리와 바위·건축의 큰 형태, ART-5의 발광·효과는 후속 범위다.
+
+### 이전 기록 · ART-1·2와 M1.5b 기준
+
+기준 `44dde3e6b51abfaa4a0548f8586a40f8b2ae7877`에서 시행한 조명 검수 기록이다. 위 ART-3 기록이 현재 통합판과 실기 측정 결과다.
 
 ## ART-1 · 오후 조명과 접지
 

@@ -96,3 +96,5 @@ python topview/tests/play_chapter.py --base http://127.0.0.1:39252/topview/world
 ```
 
 첫 브라우저 명령은 실제 엔진에서 분리 복제본으로 충돌·예측·기예를 검증한다. 둘째는 네이티브 조작으로 실제 발사와 캠페인 진행을 확인한다. `worldStats.guideMs`와 `worldStats.projectileVisualMs`는 소프트웨어 렌더링을 포함한 프레임 시간과 구분한다. 실기는 [Radeon 기준 측정 도구](../../../experiments/world-3d/m15b-local/README.ko.md)를 사용한다.
+
+연목의 풍화 암면처럼 표현만 바꿀 때는 기존 판정 메시의 정점을 보존하고 표시용 메시를 별도로 조정한다. 접합선과 교량·계단·경사로 주변은 고정한다. 작은 암편과 풀은 원래 지지면을 확인한 뒤 별도 렌더 그룹에 생성하고 월드 입력의 레이캐스트 목록에 추가하지 않는다. 변경 전후의 Tiled·충돌 패킷 해시를 대조하고 `node --test topview/tests/world3d-art.test.mjs`로 원본 지지면·가림·조준 메시의 일치와 장식 재현성을 검사한다. [연목 ART-3 실측과 재현](WORLD_3D_ART_STATUS.ko.md#art-3--지표-절벽-발치와-수변)

@@ -1,0 +1,62 @@
+{
+  "device": "ANGLE (AMD, AMD Radeon 780M Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "frame": 28,
+  "calls": 25,
+  "triangles": 128275,
+  "points": 0,
+  "lines": 116,
+  "geometries": 45,
+  "textures": 33,
+  "totalCalls": 25,
+  "totalTriangles": 128275,
+  "shadowCalls": 0,
+  "shadowTriangles": 0,
+  "shadowSize": 1024,
+  "shadowBakes": 1,
+  "lastShadowCalls": 26,
+  "lastShadowTriangles": 109912,
+  "artPass": "E",
+  "lookMinutes": 930,
+  "lookProfile": "default",
+  "actors": 2,
+  "props": 58,
+  "propBatches": 23,
+  "guideMs": 0,
+  "projectileVisualMs": 0.09999990463256836,
+  "environment": {
+    "stones": 187,
+    "tufts": 225
+  },
+  "width": 390,
+  "height": 673,
+  "submitMs": 2.9000000953674316,
+  "frameWorkMs": 3.299999952316284,
+  "reviewKey": "honro-yeonmok-world3d-review-v1",
+  "chapter": 1,
+  "world3d": true,
+  "actorIds": [
+    "p-archer",
+    "watch-1-pass-1-1"
+  ],
+  "hasAtlasTile": false,
+  "profileIsolated": true,
+  "errors": [],
+  "views": {
+    "upper-bridge-far": {
+      "zoom": 0.7451364075929949,
+      "point": {
+        "x": 195.00000000000009,
+        "y": 336.50000000000017,
+        "scale": 0.7451364075929949,
+        "depth": 32.78818986629469
+      },
+      "legacyError": 3.660716174636036e-11,
+      "frame": 31,
+      "scene": {
+        "calls": 27,
+        "triangles": 112440,
+        "actors": 2
+      }
+    }
+  }
+}
