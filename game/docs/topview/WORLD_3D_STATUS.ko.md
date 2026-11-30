@@ -34,6 +34,12 @@ M1.5b 지형은 35k 시작 예산의 약 49%다. 패킷은 gzip 9에서 384,986B
 
 로컬 Radeon 780M의 M1.5 기준 목교 7인 표본은 전체 프레임 p50/p95 17.7/18.2ms, WebGL GPU p50/p95 1.10/1.13ms였다. 같은 장치의 24인(1인 조깅)과 48인(전원 조깅)에서 GPU 중앙값은 2.81ms와 3.04ms였다. 24·48인 수치는 고정 위치의 골격 부하다. M1.5b에서 같은 장치로 재측정한 값과 모바일 결과는 별도 검증 대상이다. [780M 원자료와 재측정 명령](../../../experiments/world-3d/m15b-local/README.ko.md#radeon-780m-하드웨어-기준선)
 
+### 배포와 인계
+
+최신 `master`에서 시작해 로컬 CC0 인계를 병합했다. 운영 일반 진입과 연목 2D 지도 원본을 바이트 대조한 뒤 약 36분에 `654d2ed9f`를 비강제로 반영했다. 첫 Pages 배포와 파일 대조는 성공했고 첫 공개 브라우저 열기 단계는 실패했다. 로컬 정적 패키지의 `/honro/` 경로에서 열기를 재현했다. 재검사에서 웹 서버의 기동 의존성 전체를 대조하고 실제 WebGL 프레임·배우·검토판 저장 검증을 진행했다. [첫 공개 검사 기록](https://github.com/sys8994/honro/actions/runs/46355408561)
+
+게임 바이트가 같은 최종 `master` `7b18bfc060be6f1f2de9300c9bde577a30cbe4e6`은 2026-11-30 04:56:44 UTC에 Pages에 배포됐다. GitHub Actions에서 해당 커밋의 공개 파일, Full 3D 연목 진입, 데스크톱·터치 조작, 카메라, 기존 장의 저장 재개·투사체 검증이 모두 통과했다. 공개 검증은 04:58:40 UTC에 완료됐다. Cloud의 공개 URL 연결은 403을 반환해 공개 검증 워크플로의 실제 브라우저를 사용했다. [배포](https://github.com/sys8994/honro/actions/runs/46356165640) · [공개 검증](https://github.com/sys8994/honro/actions/runs/46356166114)
+
 ### 자연과 목표 화면 대비
 
 - 설악산 현장 사진에서 큰 비스듬한 파단면과 좁고 짙은 아래 틈, 중간 크기 돌이 모이는 발치를 확인했다. 연목은 띠 대신 큰 암면과 국소 절리를 만들었다. 자연 암괴보다 지도 윤곽의 큰 꺾임과 높이는 균일하고, 가장자리의 낙엽·표토 두께는 제한적이다. [울산바위 코스](https://github.com/WOOEUNJU/seoraksanpark/blob/49c77c869039a448ae1d0ce31d40ce733dc692ab/images/course3.jpg) · [설악산 암괴와 발치](https://github.com/seorak1275/seoraksan/blob/d5a5cd416e40c7ac2151442939236c5c747674f0/fac-photos/pg73.jpg)
