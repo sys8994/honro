@@ -83,6 +83,16 @@ with sync_playwright() as pw:
         })''')
         assert not result['input']['plannedTurn']
         page.screenshot(path=args.out / ('A09-'+args.input+'-release.png'))
+        page.evaluate("window.stageSkillEvidence('A09')")
+        page.wait_for_function('HonroApp.canInput() && HonroApp.scene.xyzPreview?.power > .1')
+        quick = page.evaluate('''()=>{
+            const app=HonroApp,engine=app.engine,id=engine.active.id;
+            const started=app.beginCharge();app.releaseCharge();
+            return {started,guide:app.scene.xyzPreview?.power,shot:engine.b.lastShots[id]?.power,
+                arc:!!engine.b.projectiles[0]?.worldArc,plannedTurn:!!app.scene.plannedTurn};
+        }''')
+        assert quick=={'started':True,'guide':0,'shot':0,'arc':True,'plannedTurn':False},quick
+        result['input']['beforeFirstFrame']=quick
     if args.capture:
         clips = []
         for id in ('A09', 'M11', 'M12', 'S05'):

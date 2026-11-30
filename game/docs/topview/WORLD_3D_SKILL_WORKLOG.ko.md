@@ -27,3 +27,23 @@
 - 연환시는 실제 XYZ 거리와 사선을 사용한다. 칠성추혼은 모탄의 속도 방향에 수직인 국소 프레임에서 중앙 1발과 둘레 6발을 발사한다. 철화와 호리병 파편은 입체각으로 분산한다.
 - 회륜검기의 검기마다 실제 공전면에서 벽과 표적을 sweep한다. 회풍참, 견인참, 파열참에 높이와 지형 차폐를 적용했다. 만혼귀결은 혼령별 3D 제어점과 공통 귀결점을 저장한다. 원혼비, 등불귀와 방호·분혼의 실제 거리도 연결했다.
 - 연목 브라우저에서 기존 공간 전투 검사 15건과 우선 기예·담허 도형·칠성추혼·회륜검기·만혼귀결의 집중 검사 12건을 통과했다. 이 기록은 M3.3 통합 이전 기본 지형의 회귀 근거다.
+
+## SKILL-4 · M3.3 통합 검수
+
+- master `e86387977`의 M3.3 지표와 이행 규칙을 독립 기예 브랜치에 통합했다. 연목 실제 고도 판본 `3c3ce7d9597b388e`에서 검수했다.
+- Chromium에서 집중 13건, 기존 3D 전투 15건 및 현행 레지스트리 106건을 통과했다. 레지스트리 표본은 플레이어 액티브 64종, 몬스터 기예 9종과 방향·충전·연속 발사 표본이다. Node 지형·충돌·기하 16건과 TypeScript도 통과했다.
+- 3D 연목에서 한 레벨을 끝까지 진행해 5라운드에 승리하고 기존 XY 2장에 진입했다. XY 진단판은 우선 4종의 기존 이름과 시전을 확인했다. 구 M3.2 비행 저장을 실제 불러온 뒤 기존 투사체와 소모 기력을 보존했고, 같은 장 재시도에서 M3.3 표면을 사용했다.
+- 월벽시 키보드와 모바일 터치 에뮬레이션의 충전·발사를 확인했다. 첫 충전 프레임보다 빠른 탭이 이전 예고를 남기던 경우는 0% 예고와 표시를 그린 뒤 같은 값으로 발사하도록 수정했다. 집중 검사에서 예고 0%와 실탄 0%를 확인했다.
+- 실제 옛 초소 계단에서 고갯돌의 이동력 반환, 나루길 매듭의 하부 도착 보호막, 온혼 거울의 후속 시전 형기혼 변환을 확인했다. 수문 검집끈은 착지와 시전 소모를 연결했으며 전투 지형의 실착지 재현이 남았다.
+- 실제 게임 캡처는 `_local/reports/world3d-skill-redesign-20261201/`에 뒀다. 표적 배치와 기술 장착을 바꾼 분리 전투와 처음부터 정상 입력으로 완료한 연목 캠페인의 결과를 각각 남겼다.
+- M3.5 승인 미술 연결, 신규 기예 아이콘 최종 교체, GPU와 모바일 실기, 고밀도 장비·패시브 복합 검수 및 나머지 개별 장비 실전 검수는 열린 상태다. Windows 표준 빌드의 기존 베이크 검증은 경로 구분자와 재생성 바이트 차이로 실패해 기존 Git 지형 자산으로 런타임을 빌드했다. master와 GitHub Pages 반영은 최종 승인 미술 및 배포 검증을 기다린다.
+
+### 검수 명령
+
+```sh
+npm --prefix game run typecheck
+node --test topview/tests/world3d-ballistics.test.mjs topview/tests/world3d-collision.test.mjs topview/tests/world3d-elevation.test.mjs topview/tests/world3d-skill-geometry.test.mjs
+python topview/tests/world3d-skill-redesign.py --base http://127.0.0.1:49871/topview/world3d.html --out _local/reports/spatial-skills --waves --expansion --equipment --input keyboard
+python topview/tests/world3d-combat-check.py --base http://127.0.0.1:49871/topview/world3d.html --out _local/reports/spatial-registry --registry
+python topview/tests/play_chapter.py --base http://127.0.0.1:49871/index.html --out _local/reports/spatial-campaign
+```
