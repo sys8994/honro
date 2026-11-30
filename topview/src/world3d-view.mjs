@@ -5,6 +5,7 @@ import {loadWorldActors} from './world3d-actors.mjs';
 import {fieldZoom} from './perspective.mjs';
 import {activeTargets} from './field-signals.mjs';
 import {drawWorldOverlay, WorldMarks} from './world3d-overlay.mjs';
+import {worldLight} from './world3d-light.mjs';
 
 const mapPixelsPerMeter=40;
 const fov=38;
@@ -14,11 +15,6 @@ export async function world3dScene(Base,{base,map,field,projection,packet}) {
   const world=new THREE.Scene();
   const landscape=new THREE.Group(),props=new THREE.Group();
   world.add(landscape,props);
-  world.fog=new THREE.Fog(0x46544d,28,106);
-  world.add(new THREE.HemisphereLight(0xe3e4d8,0x57655a,1.49));
-  const sun=new THREE.DirectionalLight(0xf5ecd8,2.12);
-  sun.position.set(-15,26,8);
-  world.add(sun);
   const terrain=buildWorldTerrain(map,packet,landscape);
   const [propsReport,actorLibrary]=await Promise.all([buildWorldProps(map,props,terrain),loadWorldActors(base),terrain.ready]);
   const screen=document.createElement('canvas');
@@ -27,8 +23,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet}) {
   const renderer=new THREE.WebGLRenderer({canvas:screen,context:gl,alpha:true,antialias:true});
   renderer.setClearColor(0x000000,0);
   renderer.setPixelRatio(1);
-  renderer.toneMapping=THREE.NeutralToneMapping;
-  renderer.toneMappingExposure=.88;
+  const lighting=worldLight(world,renderer,landscape,props);
   screen.className='tv-world3d';
   screen.setAttribute('aria-hidden','true');
   const info=gl.getExtension('WEBGL_debug_renderer_info');
@@ -196,12 +191,12 @@ export async function world3dScene(Base,{base,map,field,projection,packet}) {
       if(this.canvas.style.cursor!==cursor)this.canvas.style.cursor=cursor;
       this.marks3d.update(this,e,actors,time);
       terrain.update(time);
-      renderer.render(world,camera);
+      lighting.render(camera,actors,this.marks3d);
       const renderMs=performance.now()-start;
       ui.setTransform(d,0,0,d,0,0);
       ui.clearRect(0,0,w,h);
       drawWorldOverlay(this,e,ui,lens,projection,actors,selected,power,charging,time,effectDt);
-      this.worldStats={device,...renderer.info.render,...renderer.info.memory,actors:actors.size,
+      this.worldStats={device,...renderer.info.render,...renderer.info.memory,...lighting.stats(),actors:actors.size,
         props:propsReport.instances,propBatches:propsReport.batches,
         width:screen.width,height:screen.height,submitMs:renderMs,frameWorkMs:performance.now()-start};
       this.time+=dt;
