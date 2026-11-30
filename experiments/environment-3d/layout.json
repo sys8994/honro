@@ -1,0 +1,25 @@
+{
+  "camera": {"target": [0, 0, 0.9], "azimuth": 45, "elevation": 30, "mapPixelsPerMeter": 40, "defaultZoom": 1.7, "farZoom": 1.19},
+  "models": {
+    "ground": [{"at": [0, 0, 0]}],
+    "cliff": [{"at": [0, 0, 0]}],
+    "river": [{"at": [0, 0, 0]}],
+    "bridge": [{"at": [2.1, 0, 0]}],
+    "shrine": [{"at": [-1.1, -4.25, 0]}],
+    "pine": [
+      {"at": [-7.0, 2.7, 1.5], "angle": 151, "scale": 0.94},
+      {"at": [-7.7, -2.45, 1.5], "angle": 247, "scale": 0.82},
+      {"at": [3.7, -6.3, 0], "angle": 33, "scale": 1.08},
+      {"at": [10.35, 3.20, 0], "angle": 213, "scale": 0.90},
+      {"at": [-4.0, 5.8, 0], "angle": 17, "scale": 0.97}
+    ],
+    "rock": [
+      {"at": [-3.35, 2.42, 0], "angle": 224, "scale": 0.86},
+      {"at": [4.36, 2.03, 0], "angle": 12, "scale": 0.51},
+      {"at": [5.8, -2.44, 0], "angle": 101, "scale": 0.91},
+      {"at": [-3.6, -2.15, 0], "angle": 41, "scale": 0.45},
+      {"at": [-7.9, -4.14, 0], "angle": 24, "scale": 0.7}
+    ],
+    "seolo": [{"at": [2.1, 3.75, 0], "angle": 212}]
+  }
+}
