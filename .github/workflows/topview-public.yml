@@ -115,6 +115,9 @@ jobs:
       - name: Check the rotated Full 3D camera
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
         run: python topview/tests/public_test.py topview/tests/m32_camera.py --base "${PUBLIC_ROOT}" --out _local/public-entry/m32-camera
+      - name: Check touch orbit, one-finger handoff and pinch
+        if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
+        run: python topview/tests/public_test.py topview/tests/m32_camera.py --mobile --base "${PUBLIC_ROOT}" --out _local/public-entry/m32-touch
       - name: Check Chapter 1 aim settings and continuous movement
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
         run: python topview/tests/public_test.py topview/tests/m31_controls.py --base "${PUBLIC_ROOT}" --out _local/public-entry/m31-controls

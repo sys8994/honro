@@ -93,6 +93,20 @@ def desktop(page, capture):
     neutral = view(page)
     assert near(neutral,baseline,('cx','cy','zoom','yaw','pitch')), (neutral,baseline)
 
+    # Chording right during an established Ctrl orbit must not create a path.
+    page.mouse.move(x,y)
+    page.keyboard.down('Control')
+    page.mouse.down()
+    page.mouse.down(button='right')
+    page.mouse.move(x+35,y,steps=4)
+    page.mouse.up(button='right')
+    page.mouse.up()
+    page.keyboard.up('Control')
+    chord=view(page)
+    assert chord['yaw']>8 and chord['path'] is None
+    assert chord['world']==neutral['world'] and chord['move']==neutral['move'] and chord['shot']==neutral['shot']
+    reset.click()
+
     orbit(250,0)
     at = view(page)
     page.keyboard.down('ArrowRight')
@@ -220,7 +234,7 @@ def desktop(page, capture):
     assert near(receipt['actual'],receipt['expected'],('x','y','z')),receipt
     capture('shot')
     return dict(baseline=baseline,east=east,south=south,low=low,high=high,edge=edge,
-        moved=moved,goal=ordered,story=story,restored=restored,before=before,after=turned,shot=receipt)
+        chord=chord,moved=moved,goal=ordered,story=story,restored=restored,before=before,after=turned,shot=receipt)
 
 
 def mobile(page,capture):
@@ -228,28 +242,40 @@ def mobile(page,capture):
     box=page.locator('#battlecanvas').bounding_box()
     x,y=box['x']+box['width']*.46,box['y']+box['height']*.46
 
-    def touch_event(kind, coords=()):
+    def touch_event(kind, coords=(), first_id=1):
         cdp.send('Input.dispatchTouchEvent',{'type':kind,
-            'touchPoints':[{'id':i+1,'x':v[0],'y':v[1]} for i,v in enumerate(coords)]})
+            'touchPoints':[{'id':i+first_id,'x':v[0],'y':v[1]} for i,v in enumerate(coords)]})
 
     before=view(page)
     touch_event('touchStart',[(x-26,y),(x+26,y)])
     for step in range(1,10):
         touch_event('touchMove',[(x-26+step*12,y+step*4),(x+26+step*12,y+step*4)])
-    touch_event('touchEnd')
+    page.wait_for_function('HonroApp.scene.viewYaw*180/Math.PI>27')
     orbit=view(page)
     assert orbit['yaw']>20 and orbit['pitch']>before['pitch'] and abs(orbit['zoom']-before['zoom'])<.08, (before,orbit)
     capture('touch-orbit')
+    # Lift only the second contact and keep dragging with the first.
+    page.evaluate("""()=>{window.m32TouchEnds=0;
+      window.addEventListener('pointerup',e=>{if(e.pointerType==='touch')window.m32TouchEnds++;},{capture:true});
+    }""")
+    touch_event('touchEnd',[(x+26+9*12,y+9*4)],first_id=2)
+    page.wait_for_function('window.m32TouchEnds===1')
+    released=view(page)
+    touch_event('touchMove',[(x-26+9*12+26,y+9*4-16)])
+    touch_event('touchEnd')
+    single=view(page)
+    assert near(single,released,('yaw','pitch','zoom')) and not near(single,released,('cx','cy')), (released,single)
+    assert single['shot']==before['shot'] and single['world']==before['world'] and single['path'] is None
 
     # A distance-dominant movement cannot turn the view, even with drift in
     # the center; ending or cancelling the fingers never selects an actor.
     touch_event('touchStart',[(x-24,y),(x+24,y)])
     for step in range(1,7):
         touch_event('touchMove',[(x-24-step*9,y+step),(x+24+step*9,y+step)])
-    page.wait_for_function('n=>HonroApp.scene.zoomLevel>n+.12',arg=orbit['zoom'])
+    page.wait_for_function('n=>HonroApp.scene.zoomLevel>n+.12',arg=single['zoom'])
     touch_event('touchCancel')
     pinch=view(page)
-    assert pinch['zoom']>orbit['zoom']+.12 and near(pinch,orbit,('yaw','pitch')), (pinch,orbit)
+    assert pinch['zoom']>single['zoom']+.12 and near(pinch,single,('yaw','pitch')), (pinch,single)
     assert pinch['shot']==before['shot'] and pinch['world']==before['world'] and pinch['path'] is None
     touch_event('touchStart',[(x,y)])
     touch_event('touchMove',[(x+45,y-15)])
@@ -259,7 +285,7 @@ def mobile(page,capture):
     page.get_by_role('button',name='기본 시점 복귀').tap()
     reset=view(page)
     assert near(reset,before,('yaw','requested'))
-    return dict(before=before,orbit=orbit,pinch=pinch,pan=pan,reset=reset)
+    return dict(before=before,orbit=orbit,released=released,single=single,pinch=pinch,pan=pan,reset=reset)
 
 
 def main():
