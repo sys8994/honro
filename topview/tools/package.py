@@ -20,7 +20,6 @@ pending=set(runtime['modules']+runtime['styles']+[project,'index.html','HONRO.ht
 pending.add('topview/assets/projectiles/physical.png')
 pending.update('topview/characters/'+name for name in ('renderer.mjs','worker.mjs','world-api.mjs','THREE-LICENSE.txt','MESHOPT-LICENSE.txt'))
 pending.update(str(p.relative_to(root)) for p in (root/'topview/assets/characters3d').iterdir() if p.suffix in ('.glb','.json'))
-pending.update('experiments/environment-3d/assets/textures/'+name+'.png' for name in ('bank-earth','terrain-granite','terrain-current'))
 for folder in ['data','src','assets/terrain','assets/world3d']:
     pending.update(str(p.relative_to(root)) for p in (root/'topview'/folder).rglob('*') if p.is_file() and p.name!='editor.webp')
 # Share the game's stage-to-texture mapping, including later waves and speakers.

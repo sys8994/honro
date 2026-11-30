@@ -1,31 +1,9 @@
 import {THREE} from '../characters/world-api.mjs';
 
-const fieldAssets = new URL('../assets/terrain/',import.meta.url);
-const terrainAssets = new URL('../../experiments/environment-3d/assets/textures/',import.meta.url);
-export const worldTerrainTextureURLs = {
-  earth:new URL('bank-earth.png',terrainAssets),
-  rock:new URL('terrain-granite.png',terrainAssets),
-  creek:new URL('terrain-current.png',terrainAssets),
-  track:new URL('path_texture.png',fieldAssets),
-  dirt:new URL('dirt_texture.png',fieldAssets),
-};
-const profiles = {
-  grass:['earth',0xd9ded5,0x59614a,1.2],
-  valley:['earth',0xcbd6cc,0x485449,1.1],
-  path:['track',0xd8d0c2,0x81765e,1.06],
-  pathEdge:['track',0xffffff,0x81765e,1.06],
-  dirt:['dirt',0xcac1a7,0x7d725d,1.02],
-  rock:['rock',0x9fa29a,0x65665a,1.12],
-  cliff:['rock',0x8f9283,0x5b5c50,1.03],
-  ramp:['track',0xd8d0c2,0x81765e,1.06],
-  stairs:['rock',0xacaa96,0x7a7567,1.06],
-  riser:['rock',0x858775,0x57594a,1.06],
-  bank:['rock',0x75817a,0x49554d,1.02],
-  riverbed:['dirt',0x64766f,0x374947,1.14],
-  water:['creek',0xa8d2c7,0x415d59,1.04],
-};
+import {terrainMaterials, terrainUV} from './world3d-materials.mjs';
+
 const heights = new Set(['grass','path','pathEdge','dirt','rock','stairs','ramp','bridgeSupport']);
-const vertical = new Set(['riser','cliff']);
+const screenBlockers = new Set(['cliff','riser','bank']);
 const snap = n=>Math.min(1,Math.max(0,n));
 
 function inRing(x,y,ring){
@@ -44,54 +22,16 @@ function along([a,b,,c],x,y){
   return snap(((x-a[0])*sy-(y-a[1])*sx)/(dx*sy-dy*sx));
 }
 
-function geometryFor(positions, key){
+function geometryFor(positions, key, fields, surfaceUVs) {
   const geometry=new THREE.BufferGeometry();
-  const uv=[];
-  for(let i=0;i<positions.length;i+=3){
-    const x=positions[i],y=positions[i+1],z=positions[i+2];
-    if(key==='water')uv.push(x*.64,z*.39);
-    else if(vertical.has(key))uv.push((x+z*.69)*.46,y*.84);
-    else uv.push(x*.35,z*.35);
-  }
+  if (fields && fields.length!==positions.length/3*4) throw Error('3D terrain field size: '+key);
+  if (surfaceUVs && surfaceUVs.length!==positions.length/3*2) throw Error('3D terrain UV size: '+key);
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(terrainUV(positions,key,surfaceUVs),2));
+  if (fields) geometry.setAttribute('terrainField',new THREE.Float32BufferAttribute(fields,4));
   geometry.computeVertexNormals();
   geometry.computeBoundingSphere();
   return geometry;
-}
-
-// The PoC earth atlas includes its test track. Mirroring a clean part of the
-// atlas tiles the actual grass without repeating the original brown line.
-const earthUV=`
-vec2 honroEarthUV(vec2 uv) {
-  vec2 mirror=1.0-abs(2.0*fract(uv*.5)-1.0);
-  return vec2(.045,.50)+mirror*vec2(.263,.41);
-}
-`;
-function earthSurface(material){
-  material.onBeforeCompile=shader=>{
-    shader.fragmentShader=earthUV+shader.fragmentShader.replace('#include <map_fragment>',
-      THREE.ShaderChunk.map_fragment.replaceAll('vMapUv','honroEarthUV(vMapUv)'));
-  };
-  material.customProgramCacheKey=()=> 'honro-earth-crop';
-}
-function trackEdge(material,earth){
-  material.onBeforeCompile=shader=>{
-    shader.uniforms.honroEarth={value:earth};
-    shader.uniforms.honroGrassTint={value:new THREE.Color(profiles.grass[1])};
-    shader.uniforms.honroPathTint={value:new THREE.Color(profiles.path[1])};
-    shader.vertexShader='attribute float pathBlend; varying float edgeBlend;\n'+shader.vertexShader.replace(
-      '#include <uv_vertex>','#include <uv_vertex>\nedgeBlend=pathBlend;');
-    shader.fragmentShader=`uniform sampler2D honroEarth;
-      uniform vec3 honroGrassTint, honroPathTint;
-      varying float edgeBlend;
-      ${earthUV}`+shader.fragmentShader.replace('#include <map_fragment>',`
-      vec3 grass=texture2D(honroEarth,honroEarthUV(vMapUv)).rgb*honroGrassTint;
-      vec3 track=texture2D(map,vMapUv).rgb*honroPathTint;
-      diffuseColor.rgb*=mix(grass,track,smoothstep(0.0,1.0,edgeBlend));
-    `);
-  };
-  material.customProgramCacheKey=()=> 'honro-path-feather';
 }
 
 /** Adapt the authored projected XY game positions to the M1 XYZ review world. */
@@ -138,65 +78,40 @@ export function buildWorldTerrain(map,packet,group){
     return {x:p.x*scale,y:(p.z-level*rise/zPerMeter)*scale};
   }
 
-  const ground=[],water=[],meshes=[],textures=new Map(),loading=new Map();
-  const loader=typeof document==='undefined'?null:new THREE.TextureLoader();
-  const load=name=>{
-    if(!loading.has(name)){
-      loading.set(name,loader.loadAsync(worldTerrainTextureURLs[name].href).then(texture=>{
-        texture.colorSpace=THREE.SRGBColorSpace;
-        texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
-        texture.anisotropy=4;
-        textures.set(name,texture);
-        return texture;
-      }));
-    }
-    return loading.get(name);
-  };
-  const promises=[];
+  const ground=[],water=[],occlusion=[],meshes=[],pending=[];
+  const materials=terrainMaterials();
   for(const [key,positions] of Object.entries(packet.surfaces)){
-    const mesh=new THREE.Mesh(geometryFor(positions,key));
+    const fields=packet.surfaceFields?.[key];
+    if(key!=='bridgeSupport'&&!fields)throw Error('3D terrain is missing surface fields: '+key);
+    const geometry=geometryFor(positions,key,fields,packet.surfaceUVs?.[key]);
+    const {material,ready:materialReady}=materials.create(key);
+    const mesh=new THREE.Mesh(geometry,material);
     mesh.name=key;
     mesh.userData.terrain=key;
     if(heights.has(key))ground.push(mesh);
+    if(screenBlockers.has(key))occlusion.push(mesh);
     if(key==='water')water.push(mesh);
     if(key==='bridgeSupport'){
-      // Bridge assets own the rendered decks and rails; this matching 3D
-      // support is only raycast so it never adds a render pass.
+      // Rendered decks use the bridge GLB. The invisible copy is only a picking surface.
       mesh.updateMatrixWorld();
       continue;
     }
-    if(key==='pathEdge')mesh.geometry.setAttribute('pathBlend',new THREE.Float32BufferAttribute(packet.pathBlend,1));
-    const [texture,tint,solid,roughness]=profiles[key];
-    mesh.material=new THREE.MeshStandardMaterial({
-      color:solid,roughness:key==='water'?.47:Math.min(roughness,1),
-      metalness:key==='water'?.20:0,
-      side:vertical.has(key)?THREE.DoubleSide:THREE.FrontSide,
-    });
+    if(materialReady)pending.push(materialReady);
     mesh.receiveShadow=key!=='water';
     meshes.push(mesh);
     group.add(mesh);
-    if(loader)promises.push(Promise.all([load(texture),key==='pathEdge'?load('earth'):null]).then(([map,earth])=>{
-      mesh.material.map=map;
-      mesh.material.color.set(tint);
-      if(texture==='earth')earthSurface(mesh.material);
-      if(earth)trackEdge(mesh.material,earth);
-      mesh.material.needsUpdate=true;
-    }));
   }
-  const ready=Promise.all(promises);
-  function update(seconds){
-    const creek=textures.get('creek');
-    if(creek)creek.offset.y=-(seconds*.075%1);
-  }
+  const ready=Promise.all(pending);
   function dispose(){
     for(const mesh of new Set([...meshes,...ground])){
       mesh.geometry.dispose();
       mesh.material.dispose();
       mesh.removeFromParent();
     }
-    for(const texture of textures.values())texture.dispose();
+    materials.dispose();
   }
   return {position,positionOnLevel,legacy,
     levelAt:(x,y)=>support(x*atlasX,y*atlasY).level,
-    scale,bounds:packet.bounds,ground,water,textures,ready,update,dispose};
+    scale,bounds:packet.bounds,ground,water,occlusion,textures:materials.textures,
+    ready,update:materials.update,dispose};
 }

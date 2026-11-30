@@ -35,6 +35,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet}) {
   const device=gl.getParameter(info?.UNMASKED_RENDERER_WEBGL??gl.RENDERER);
   const ground=terrain.ground;
   const aimSurfaces=[...ground,...terrain.water];
+  const unitOccluders=[...ground,...terrain.occlusion];
   const camera=new THREE.PerspectiveCamera(fov,1,.08,200);
   const aim=new THREE.Vector3(),projected=new THREE.Vector3(),local=new THREE.Vector3();
   const ndc=new THREE.Vector2(),caster=new THREE.Raycaster(),hitPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
@@ -173,7 +174,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet}) {
       const ray=screenRay(point.x,point.y,w,h);
       const unit=this.actors3d.pick(ray,Infinity);
       if(!unit)return null;
-      const land=caster.intersectObjects(ground,false)[0]?.distance??Infinity;
+      const land=caster.intersectObjects(unitOccluders,false)[0]?.distance??Infinity;
       const scenery=caster.intersectObject(props,true)[0]?.distance??Infinity;
       return this.actors3d.pick(ray,Math.min(land,scenery));
     }

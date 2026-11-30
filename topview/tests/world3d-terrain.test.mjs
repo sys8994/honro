@@ -57,6 +57,40 @@ test('A different visual compilation cannot use the wrong 3D package',()=>{
   assert.throws(()=>buildWorldTerrain({...map,meta:{...map.meta,visualHash:'stale'}},packet,new THREE.Group()),/Tiled/);
 });
 
+test('Rock profiles and stream fields are continuous, directional vertex data',()=>{
+  for(const [name,positions] of Object.entries(packet.surfaces)){
+    const fields=packet.surfaceFields[name];
+    assert.equal(fields.length,positions.length/3*4,name);
+    for(let i=0;i<fields.length;i++){
+      const signed=name==='water'&&[1,2].includes(i%4);
+      assert.ok(fields[i]>=(signed?-1:0)&&fields[i]<=1,name);
+    }
+  }
+  assert.equal(packet.surfaceUVs.cliff.length,packet.surfaces.cliff.length/3*2);
+  assert.ok(packet.surfaces.cliff.length/9>400);
+  const water=packet.surfaceFields.water;
+  const flow=water.filter((_,i)=>i%4===1);
+  assert.ok(Math.min(...flow)<-.2&&Math.max(...flow)>.2);
+  const depth=water.filter((_,i)=>i%4===3);
+  assert.ok(Math.min(...depth)===0&&Math.max(...depth)>.9);
+});
+
+test('Ramp shoulders blend into land and bank sections stay below the creek plane',()=>{
+  const rampWeights=packet.surfaceFields.ramp.filter((_,i)=>i%4===3);
+  assert.deepEqual([...new Set(rampWeights)].sort(),[0,.76,1]);
+
+  const bank=landscape.getObjectByName('bank');
+  const water=packet.surfaces.water;
+  const above=new THREE.Vector3(0,3,0),down=new THREE.Vector3(0,-1,0);
+  for(let i=0;i<water.length;i+=9){
+    const x=(water[i]+water[i+3]+water[i+6])/3;
+    const z=(water[i+2]+water[i+5]+water[i+8])/3;
+    ray.set(above.set(x,3,z),down);
+    const hit=ray.intersectObject(bank,false)[0];
+    assert.ok(!hit||hit.point.y<=water[i+1]+1.e-4,`bank overlaps water (${x}, ${z})`);
+  }
+});
+
 test('Raised ridges and the exterior have no open cut at the perspective camera',()=>{
   const width=1180,height=637,fov=38,pitch=44*Math.PI/180;
   const camera=new THREE.PerspectiveCamera(fov,width/height,.08,200);

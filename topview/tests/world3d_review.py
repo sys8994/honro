@@ -1,5 +1,6 @@
 """Exercise the isolated Yeonmok entry and optionally capture the actual 3D battlefield."""
 import argparse
+import base64
 import json
 import os
 import sys
@@ -30,7 +31,7 @@ def frame(page, x, y, far=False):
       s.centerAt(x,y,true);s.manual=true;
       if(far)s.placeCamera(s.cx,s.cy,.01);
       const point=s.screenPoint(x,y),back=s.world(point.x,point.y);
-      return {zoom:s.zoomLevel,point,legacyError:Math.hypot(back.x-x,back.y-y)};
+      return {zoom:s.zoomLevel,point,legacyError:Math.hypot(back.x-x,back.y-y),frame:s.worldStats.frame};
     }""", [x, y, far])
 
 def check_routes(page, reports, save, family):
@@ -115,8 +116,19 @@ def main():
         errors=[]
         fetched=[]
         page.on('pageerror',lambda error:errors.append(str(error)))
+        page.on('console',lambda message:errors.append(message.text)
+                if message.type=='error' and ('Shader Error' in message.text or 'VALIDATE_STATUS' in message.text) else None)
         page.on('response',lambda response:fetched.append((urlparse(response.url).path,response.status)))
         page.add_init_script(f'localStorage.setItem({json.dumps(normal_key)}, "world3d-isolation-fixture")')
+        if args.evidence:
+            # Diagnostic captures retain the actual WebGL color buffer. Use a
+            # separate normal browser for frame timing and public smoke tests.
+            page.add_init_script("""{
+              const original=HTMLCanvasElement.prototype.getContext;
+              HTMLCanvasElement.prototype.getContext=function(type,options){
+                return original.call(this,type,type==='webgl2'?{...options,preserveDrawingBuffer:true}:options);
+              };
+            }""")
         page.goto(args.base,wait_until='domcontentloaded')
         enter_chapter(page,args.portrait)
         ready(page)
@@ -134,7 +146,19 @@ def main():
         assert data['props']>=56 and data['triangles']>0,data
         assert not any(path.endswith('/characters/worker.mjs') for path,_ in fetched),fetched
         assert not errors,errors
-        page.screenshot(path=args.out/'entry.jpg',quality=87)
+        def capture_field(name):
+            jpeg=page.evaluate("""()=>{
+              const webgl=document.querySelector('.tv-world3d'),hud=document.querySelector('#battlecanvas');
+              const frame=document.createElement('canvas');
+              frame.width=webgl.width;frame.height=webgl.height;
+              const g=frame.getContext('2d');
+              g.fillStyle='#303a35';g.fillRect(0,0,frame.width,frame.height);
+              g.drawImage(webgl,0,0);g.drawImage(hud,0,0,frame.width,frame.height);
+              return frame.toDataURL('image/jpeg',.91).split(',')[1];
+            }""")
+            (args.out/f'{name}.jpg').write_bytes(base64.b64decode(jpeg))
+        if args.evidence:capture_field('entry')
+        elif not args.timing or args.video:page.screenshot(path=args.out/'entry.jpg',quality=87)
         if args.video:
             path=Path(__file__).resolve().parents[2]/'experiments/act1-monsters/scripts'
             sys.path.insert(0,str(path))
@@ -163,19 +187,20 @@ def main():
             data['views']={}
             for name,p in points:
                 state=frame(page,p['x'],p['y'],name.startswith('sector-'))
-                page.wait_for_timeout(160)
-                page.screenshot(path=args.out/f'{name}.jpg',quality=87)
+                page.wait_for_function('n=>HonroApp.scene.worldStats.frame>=n+2',arg=state['frame'])
+                capture_field(name)
                 data['views'][name]=state
             state=frame(page,points[0][1]['x'],points[0][1]['y'],True)
-            page.screenshot(path=args.out/'upper-bridge-far.jpg',quality=87)
+            page.wait_for_function('n=>HonroApp.scene.worldStats.frame>=n+2',arg=state['frame'])
+            capture_field('upper-bridge-far')
             data['views']['upper-bridge-far']=state
         if args.timing:
             bridge=page.evaluate("""()=>{
               const [d]=HonroTopview.space.map.decks;
               return HonroTopview.projection.inverse((d.start[0]+d.end[0])/2,(d.start[1]+d.end[1])/2);
             }""")
-            frame(page,bridge['x'],bridge['y'],True)
-            page.wait_for_timeout(600)
+            state=frame(page,bridge['x'],bridge['y'],True)
+            page.wait_for_function('n=>HonroApp.scene.worldStats.frame>=n+3',arg=state['frame'])
             data['frameTiming']=page.evaluate("""()=>new Promise(resolve=>{
               const frames=[],work=[],stats=[];let last;
               function step(t){

@@ -1,18 +1,18 @@
 """Bake the Yeonmok review meshes from the same semantic data used for walking."""
 from collections import defaultdict
-from math import hypot
+from math import ceil, floor, hypot
 
 from shapely import affinity, constrained_delaunay_triangles
 from shapely.geometry import GeometryCollection, LineString, Point, Polygon, box
 from shapely.ops import unary_union
 
 from terrain import parts
+from world3d_profiles import atlas, clamp, cliff_paths, cliff_profile, ground_variation, meters, Stream
 
 
 METERS_PER_CELL = 1.6
 METERS_PER_LEVEL = 1.5
 WATER_DROP = .34
-RIVERBED_DROP = .73
 EXTERIOR_METERS = 30
 
 
@@ -92,20 +92,52 @@ def compile_world3d(m):
     material_areas['path'] = material_areas.get('path', GeometryCollection()).union(routes)
     source_water = area(m['river'])
     packet_surfaces = defaultdict(list)
+    packet_uvs = defaultdict(list)
     path_blend = []
+    ramp_blend = []
+    streams = {}
 
     def vertex(x, y, z):
         return [round(x / scale_x, 5), round(y, 5), round(z / scale_z, 5)]
 
-    def triangle(material, a, b, c):
+    def triangle(material, a, b, c, uv=None):
         packet_surfaces[material].extend(value for point in (a, b, c) for value in vertex(*point))
+        if material == 'cliff':
+            uv = uv or [(x/scale_x+z/scale_z*.69,y) for x,y,z in (a,b,c)]
+            packet_uvs[material].extend(round(value,5) for pair in uv for value in pair)
 
-    def quad(material, a, b, c, d):
-        triangle(material, a, b, c)
-        triangle(material, a, c, d)
+    def quad(material, a, b, c, d, uv=None):
+        triangle(material, a, b, c, uv[:3] if uv else None)
+        triangle(material, a, c, d, [uv[i] for i in (0,2,3)] if uv else None)
 
-    def flat(material, shape, y, blend=None):
-        for poly in parts(shape, 'Polygon'):
+    def ramp_top(a, b, c, d):
+        lateral = [(0,0),(.17,1),(.83,1),(1,0)]
+        longitudinal = [(0,.76),(.18,1),(.82,1),(1,.76)]
+        for (t0,w0),(t1,w1) in zip(longitudinal,longitudinal[1:]):
+            left0,right0 = move(a,d,t0), move(b,c,t0)
+            left1,right1 = move(a,d,t1), move(b,c,t1)
+            for (s0,p0),(s1,p1) in zip(lateral,lateral[1:]):
+                points = (move(left0,right0,s0), move(left0,right0,s1),
+                          move(left1,right1,s1), move(left1,right1,s0))
+                weights = p0*w0,p1*w0,p1*w1,p0*w1
+                for indices in [(0,1,2),(0,2,3)]:
+                    triangle('ramp',*(points[i] for i in indices))
+                    ramp_blend.extend(weights[i] for i in indices)
+
+    def tiled(shape, spacing):
+        if not spacing or shape.is_empty:
+            yield shape
+            return
+        x0,z0,x1,z1 = shape.bounds
+        dx,dz = scale_x*spacing,scale_z*spacing
+        for i in range(floor(x0/dx),ceil(x1/dx)):
+            for j in range(floor(z0/dz),ceil(z1/dz)):
+                yield shape.intersection(box(i*dx,j*dz,(i+1)*dx,(j+1)*dz))
+
+    def flat(material, shape, y, blend=None, spacing=None):
+        for poly in (p for piece in tiled(shape,spacing) for p in parts(piece,'Polygon')):
+            if poly.area<1.e-5:
+                continue
             for tri in constrained_delaunay_triangles(poly).geoms:
                 a, b, c = list(tri.exterior.coords)[:3]
                 if (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]) > 0:
@@ -151,7 +183,7 @@ def compile_world3d(m):
                 else:
                     flat(material,paint,y)
             else:
-                flat(material,paint,y)
+                flat(material,paint,y,spacing=5.5 if material=='grass' else None)
             dry = dry.difference(paint)
 
     extent = box(-xpad, -zpad, width+xpad, height+zpad)
@@ -164,13 +196,13 @@ def compile_world3d(m):
     for level, footprint in reversed(sorted(tops.items())):
         if level <= 0:
             continue
-        meters = affinity.scale(footprint,xfact=1/scale_x,yfact=1/scale_z,origin=(0,0))
-        apron = exterior.intersection(affinity.scale(meters.buffer(blend,quad_segs=2),
+        upper_metric = meters(footprint,scale_x,scale_z)
+        apron = exterior.intersection(affinity.scale(upper_metric.buffer(blend,quad_segs=2),
                                                      xfact=scale_x,yfact=scale_z,origin=(0,0)))
         def shoulder(x,z):
             edge = Point(x/scale_x,z/scale_z)
-            return level*METERS_PER_LEVEL*max(0,1-meters.distance(edge)/blend)
-        flat('valley',apron,shoulder)
+            return level*METERS_PER_LEVEL*max(0,1-upper_metric.distance(edge)/blend)
+        flat('valley',apron,shoulder,spacing=4.5)
         for neighbor, dry in dry_levels.items():
             y0 = neighbor*METERS_PER_LEVEL
             for edge in parts(apron.boundary.intersection(dry.boundary),'LineString'):
@@ -180,34 +212,73 @@ def compile_world3d(m):
                         quad('cliff',(a[0],ya,a[1]),(b[0],yb,b[1]),
                              (b[0],y0,b[1]),(a[0],y0,a[1]))
         exterior = exterior.difference(apron)
-    flat('valley',exterior,0)
+    flat('valley',exterior,0,spacing=8)
     for level, water in water_regions:
         if level == 0:
             water = valley_water
         y = level * METERS_PER_LEVEL
-        flat('riverbed', water, y-RIVERBED_DROP)
-        flat('water', water, y-WATER_DROP)
-        # The authored shoreline remains the movement limit. Its visible wet
-        # rock shelf falls gently into the eye-level water farther in.
-        bank_width = scale_x*.18
-        channel = water.buffer(-bank_width,quad_segs=2)
-        lip = water.boundary
-        wet_rock = y-.48
-        flat('bank',water.difference(channel),
-             lambda x,z: y-(y-wet_rock)*min(1,lip.distance(Point(x,z))/bank_width))
-        for poly in parts(channel, 'Polygon'):
-            for ring in [poly.exterior, *poly.interiors]:
-                for a,b in zip(ring.coords,list(ring.coords)[1:]):
-                    quad('bank', (a[0],wet_rock,a[1]), (b[0],wet_rock,b[1]),
-                         (b[0],y-RIVERBED_DROP,b[1]), (a[0],y-RIVERBED_DROP,a[1]))
+        wet = meters(water,scale_x,scale_z)
+        lip = wet.boundary
+        shore_width = .52
+        shore = wet.buffer(-shore_width,quad_segs=2)
+        if shore.is_empty:
+            shore_width = .11
+            shore = wet.buffer(-shore_width,quad_segs=2)
+        if shore.is_empty:
+            raise ValueError('water is too narrow for a continuous bank profile')
+        # Share contour positions between the wetted shelf and the horizontal
+        # surface. The original authored water perimeter remains the walk limit.
+        profile = [(0,0), (shore_width*.33,.07), (shore_width*.72,.22),
+                   (shore_width,WATER_DROP), (shore_width+.24,.57), (shore_width+.52,.81)]
+        near = wet
+        contours = [shore]
+        bottom_depth = 0
+        for (start,above),(stop,below) in zip(profile,profile[1:]):
+            far = shore if stop==shore_width else wet.buffer(-stop,quad_segs=2)
+            if far.is_empty:
+                break
+            near_edge,far_edge = near.boundary,far.boundary
+            def bank_height(x,z):
+                p = Point(x/scale_x,z/scale_z)
+                # The polygonized buffers have chord corners. Use their exact
+                # section heights so there is no shallow bank fan above the flat
+                # water plane at intersections with a tessellation boundary.
+                if near_edge.distance(p)<1.e-7:
+                    return y-above
+                if far_edge.distance(p)<1.e-7:
+                    return y-below
+                t = clamp((lip.distance(p)-start)/(stop-start))
+                blend = .018*(ground_variation(x/scale_x,z/scale_z)-.5)
+                return y-(above+(below-above)*t) + blend*t*(1-t)
+            flat('bank',atlas(near.difference(far),scale_x,scale_z),bank_height,spacing=2.5)
+            near = far
+            bottom_depth = below
+            if stop>shore_width:
+                contours.append(far)
+        stream = Stream(shore)
+        streams[round(y-WATER_DROP,5)] = stream
+        for a,b in zip(contours,contours[1:]):
+            flat('water',atlas(a.difference(b),scale_x,scale_z),y-WATER_DROP,spacing=1.8)
+        flat('water',atlas(contours[-1],scale_x,scale_z),y-WATER_DROP,spacing=1.8)
+        floor_shape = atlas(near,scale_x,scale_z)
+        flat('riverbed',floor_shape,y-bottom_depth,spacing=2.6)
 
+    face_groups = defaultdict(list)
     for face in m['relief']['faces']:
         high, low = face['high'], face['low']
-        edge = affinity.translate(LineString(face['line']),yoff=high*rise)
-        for line in parts(edge.difference(cut), 'LineString'):
-            for a,b in zip(line.coords,list(line.coords)[1:]):
-                quad('cliff', (a[0],high*METERS_PER_LEVEL,a[1]), (b[0],high*METERS_PER_LEVEL,b[1]),
-                     (b[0],low*METERS_PER_LEVEL,b[1]), (a[0],low*METERS_PER_LEVEL,a[1]))
+        face_groups[(high,low)].append(affinity.translate(LineString(face['line']),yoff=high*rise))
+    face_edges = meters(unary_union([edge for edges in face_groups.values() for edge in edges]),scale_x,scale_z)
+    for (high,low),edges in face_groups.items():
+        upper = meters(tops[high],scale_x,scale_z)
+        for path in cliff_paths(edges,cut,scale_x,scale_z):
+            profile = cliff_profile(path,upper)
+            for (u,first),(v,second) in zip(profile,profile[1:]):
+                def vertex_at(record):
+                    x,z,t = record
+                    return x*scale_x,(low+(high-low)*t)*METERS_PER_LEVEL,z*scale_z
+                for band in range(len(first)-1):
+                    a,b,c,d = map(vertex_at,(first[band],second[band],second[band+1],first[band+1]))
+                    quad('cliff',a,b,c,d,[(u,a[1]),(v,b[1]),(v,c[1]),(u,d[1])])
 
     tier_boundaries = unary_union([p.boundary for p in tops.values()])
     for rec, _ in joins:
@@ -225,7 +296,12 @@ def compile_world3d(m):
             aa, bb, cc, dd = ((near_left[0], y0, near_left[1]), (near_right[0], y0, near_right[1]),
                               (far_right[0], y1, far_right[1]), (far_left[0], y1, far_left[1]))
             signed = (bb[0]-aa[0])*(cc[2]-aa[2])-(bb[2]-aa[2])*(cc[0]-aa[0])
-            quad(rec['kind'], aa, dd, cc, bb) if signed > 0 else quad(rec['kind'], aa, bb, cc, dd)
+            if signed > 0:
+                aa,bb,cc,dd = bb,aa,dd,cc
+            if rec['kind']=='ramp':
+                ramp_top(aa,bb,cc,dd)
+            else:
+                quad(rec['kind'],aa,bb,cc,dd)
             if i+1 < steps:
                 next_y = bottom+(top-bottom)*(i+1)/(steps-1)
                 quad('riser', cc, dd, (dd[0],next_y,dd[2]), (cc[0],next_y,cc[2]))
@@ -241,8 +317,32 @@ def compile_world3d(m):
                     if abs(v[1]-side_y)+abs(w[1]-side_y) > .0001:
                         quad('cliff',v,w,(w[0],side_y,w[2]),(v[0],side_y,v[2]))
 
+    surface_fields = {}
+    wet_edges = unary_union([stream.shore for stream in streams.values()])
+    for name, positions in packet_surfaces.items():
+        fields = []
+        blend_weights = {'pathEdge':path_blend,'ramp':ramp_blend}.get(name)
+        for i in range(0,len(positions),3):
+            x,y,z = positions[i:i+3]
+            if name=='water':
+                weights = streams[y].field(x,z)
+            else:
+                at = Point(x,z)
+                wet = clamp(1-wet_edges.distance(at)/2.2) if streams else 0
+                near_rock = clamp(1-face_edges.distance(at)/1.55) if not face_edges.is_empty else 0
+                variation = ground_variation(x,z)
+                growth = clamp(.12+.53*variation+.24*wet+.15*near_rock)
+                if name in {'cliff','riser'}:
+                    growth *= .30+.70*(1-abs((y%METERS_PER_LEVEL)/METERS_PER_LEVEL-.18))
+                if name in {'bank','riverbed'}:
+                    growth *= .56
+                trail = blend_weights[i//3] if blend_weights is not None else float(name=='path')
+                weights = growth,wet,variation,trail
+            fields.extend(round(w,4) for w in weights)
+        surface_fields[name] = fields
     return dict(version=1, visualHash=m['meta']['visualHash'], metersPerCell=METERS_PER_CELL,
                 metersPerLevel=METERS_PER_LEVEL,
                 bounds=[0,0,round(width/scale_x,5),round(max(p.bounds[3] for p in tops.values())/scale_z,5)],
                 connectors=[rec for rec,_ in joins], bridges=bridge_records,
-                surfaces=dict(packet_surfaces),pathBlend=path_blend)
+                surfaces=dict(packet_surfaces),pathBlend=path_blend,
+                surfaceFields=surface_fields,surfaceUVs=dict(packet_uvs))

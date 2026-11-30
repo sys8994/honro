@@ -1,0 +1,72 @@
+# 혼로 Full 3D 전장 제작 SOP
+
+연목에서 검증한 경로다. 전투·캐릭터·지도 저작의 기존 원본과 담당 파일을 사용한다. 기술과 효과의 실제 XYZ 판정은 전환 기획의 별도 단계에서 다룬다. [전환 기획 §9](WORLD_3D_TRANSITION.ko.md#9-m15--3d-지형-품질-개선과-제작-표준-확립) · [Tiled 제작 SOP](PRODUCTION_SOP.md) · [환경 모델 SOP](../../../experiments/environment-3d/SOP.ko.md) · [독립 검수](../../../.agents/skills/honro-character-refinement/SKILL.md)
+
+## 1. 전술 골격과 장면 예산
+
+스테이지 카드에 전투 시야, 통로, 고저차, 물길, 주요 사건, 기본·먼 줌의 최대 가시 배우와 반복 소품 수를 적는다. 24인 일반 전투는 메인 컬러 패스 300k tris를 시작점으로 삼는다. 배우 150k, 지형 35k, 소품 70k, 월드 투사체·VFX 15k, 여유 30k를 우선 배분한다. 48인 450~500k, 드로 콜 80~120(밀집 약 150)은 실기 검증이 필요한 탐색값이다. 실제 일반 부하와 높은 부하를 각각 확인하고 장면의 비중과 병목에 따라 여유분을 옮긴다. 투명·깊이·그림자 패스와 화면 합성 비용은 별도 기록한다.
+
+| 런타임 자산 | 기본 줌의 시작 범위 | 공유 재질의 시작점 |
+| --- | ---: | --- |
+| 주인공 | 12k~22k tris | 1~3개, 1024px부터 |
+| 일반 적·NPC / 작은 동물·소환수 | 3k~7k / 0.5k~3k | 1~2개, 512~1024px |
+| 대형·보스 | 8k~20k | 1~3개, 1024px부터 |
+| 소나무 / 바위 | 2k~4k / 0.3k~1.5k | 1~2개, 512px 공용 |
+| 사당·건축 / 교량 | 2k~8k / 1k~4k | 1~3개, 512~1024px 아틀라스 |
+| 작은 소품·월드 투사체 | 0.1k~0.6k | 1개, 공용 맵 256~512px 또는 정점색 |
+
+배우의 승인된 형태와 모션을 기준으로 예외를 배분한다. 같은 모델 20개를 인스턴싱해도 삼각형 처리량에는 20개가 남는다. GLB 프리미티브 수와 실제 호출 수, 설치 용량과 GPU 메모리를 구분한다. 연목의 새 맵 10장은 512²다. RGBA8에 밉맵 전체를 가정하면 약 13.3MiB로, 브라우저 전송량이나 실측 VRAM과 구분한다.
+
+## 2. 레퍼런스, 모델, 공용 재질
+
+절벽은 연속된 큰 마루와 발치, 갈라지는 방향, 바닥과 맞닿는 면을 먼저 잡는다. 나무와 바위는 실루엣과 뿌리·밑면의 방향을 확인하고 한국식 기와 지붕은 구조와 그늘로 읽히게 한다. 치수·원점·발점·라이선스와 GLB의 tris/프리미티브를 기록하고 [환경 SOP](../../../experiments/environment-3d/SOP.ko.md)의 Blender 원본 및 미터 단위 내보내기를 사용한다. 반복 배치는 [공용 소품](../../../topview/assets/world3d/props/)의 기하·재질과 경량 소나무를 참조한다.
+
+| 공용 표면 | 주 사용처 | 입력과 색 공간 |
+| --- | --- | --- |
+| 숲바닥 | 숲길 밖 바닥, 바깥 계곡, 흙길 가장자리 | 숲 토양과 이끼 군집, Base Color sRGB · Normal/Roughness linear |
+| 다져진 흙·자갈 | 길, 돌비탈, 노출 흙과 하상 | 땅의 흙과 얕은 자갈, 같은 세 채널 |
+| 풍화 화강암 | 절벽, 둑, 계단과 암반 | 넓은 암면, 드문 절리, 같은 세 채널 |
+| 계류 | 수면과 접안 | 물결 Normal linear, 수면색·거품은 컴파일 가중치로 계산 |
+
+연목 파일은 결정론적 원본에서 생성한 무손실 RGB WebP다. 현행 재질의 생성자는 저장소 스크립트다. Poly Haven의 CC0 정책은 확인했으며 Cloud에서 Poly Haven·ambientCG 카탈로그와 다운로드가 403으로 막혀 외부 맵을 사용하지 않았다. 외부 재질을 쓰는 다음 작업은 실제 asset URL, 원본 파일·버전, 라이선스와 조정 내용을 원본 옆에 남긴다. [공용 맵](../../../topview/assets/world3d/materials/) · [재질 생성기](../../../experiments/environment-3d/scripts/world-materials.py) · [Poly Haven 정책 원문](https://raw.githubusercontent.com/Poly-Haven/polyhaven.com/master/public/locales/en/license.json)
+
+## 3. Tiled 저작에서 런타임까지
+
+1. **Macro.** Tiled의 Elevation, Material, Connector, Trail, Doodad에 높이·물길·판정 경계·다리·길·배치를 기록한다. 2D 저작 규격의 atlas 높이 보정은 컴파일에서 한 차례 역산한다. 배우와 조준, 실제 월드 위치는 M1의 XY/Z 변환과 동일하다.
+2. **Meso.** 컴파일러가 절벽 상단·발치와 연결부를 고정하고, 경계 방향을 따라 연속 화강암 단면을 만든다. 강둑은 별도의 폭과 깊이에서 하상·수면에 접합한다. 보행면은 기존 경로·교량 지지면을 참조한다. M2 단순 충돌 외곽은 같은 Tiled 경계와 지지면에서 생성할 수 있다. 절벽의 들쭉날쭉한 표시 메시 전체를 판정 대상으로 채택하기 전에 플레이 경로와 가림을 비교한다.
+3. **Micro.** 컴파일된 정점 가중치가 이끼, 습기, 넓은 표면 변화, 길의 가장자리를 정한다. 암면은 단면의 진행 방향과 표고로 UV를 얻는다. 보통 지면은 한 공용 PBR 세트를 읽고 길의 가장자리만 숲바닥 색을 섞는다. 수면은 해안 거리·수심과 계산한 흐름을 저장해 물결 노멀과 작은 포말을 움직인다. 실제 반사와 유체 솔버가 필요 없는 전장용 경로다.
+4. **런타임.** 기존 공용 Three.js 장면과 카메라로 확인한다. 넓은 단면·습기·접점은 지도 원본을 변경해 다시 만든다. 지형 오류를 나무나 바위의 수량으로 가리지 않는다. 편집 원본과 게임 패킷, 검수 증거의 버전을 함께 보존한다.
+
+```sh
+npm ci
+npm --prefix game ci
+python -m pip install 'shapely==2.1.2' 'pillow==13.0.0' 'numpy==2.3.5' 'playwright==1.58.0'
+python experiments/environment-3d/scripts/world-materials.py
+python topview/authoring/compile.py topview/editable/terrain/yeonmok.tmj
+python topview/authoring/bake_contract.py
+python topview/authoring/check_world3d_regeneration.py --out /tmp/yeonmok-regeneration.json
+node --test topview/tests/world3d-terrain.test.mjs topview/tests/space.test.mjs topview/tests/terrain.test.mjs
+npm run build
+python -m http.server 39252
+```
+
+`check_world3d_regeneration.py`는 임시 Tiled 파일의 물길 서쪽 굴곡을 편집한다. 물·둑 형상, 습기·흐름 정점 값, 보행 차단 면의 재생성을 검증하고 기존 배우·사건 앵커와 연결로가 그대로인지 확인한다. 두 교량과 두 고도 연결 구역이 같은 생성 규칙을 사용한다. 새 장을 옮길 때에는 해당 장의 의미 레이어를 같은 입력 구조에 연결하고 실제 장의 접점과 흐름을 먼저 확인한다. 다른 장 전체에 이행한 실적은 없다.
+
+### 폭포를 사용하는 장
+
+Tiled 원천에서 상류 수면과 마루·낙하 끝점·하류 수면을 잇는다. 마루를 따라 간단한 수면 리본을 만들고, 진행 UV와 흐름을 낙하 방향으로 바꾼다. 도착 수면에는 국소 포말과 짧은 물보라를 쓴다. 보행·스킬 조건을 갖는 폭포는 방해물과 개폐 규칙을 각 상태에서 기존 게임과 대조한다. 연목은 폭포가 없는 장이다. 리본의 실제 게임 연결은 해당 장의 제작 때 입증한다. [기존 폭포 저작과 수막 검수](PRODUCTION_SOP.md)
+
+## 4. 실제 전장 검수 및 배포
+
+동일 지도 중심, 카메라, viewport/DPR, 줌, 입력 상태에 전후를 맞춘다. 절벽·경사로, 개울·교대, 숲길과 전체 네 구역을 촬영한다. 제작에 참여하지 않은 검수자에게 이름을 가린 실제 A/B를 준다. 발 딛는 면, 나무·다리·배우의 가림, 길의 가독성, 물의 흐름, 전투 대비를 확인한다. 명확한 접지·가림·동선 결함을 고친 뒤 영향 구역을 다시 확인한다.
+
+```sh
+python topview/tests/world3d_review.py --base http://127.0.0.1:39252/topview/world3d.html --out /tmp/yeonmok-art --evidence
+python topview/tests/world3d_review.py --base http://127.0.0.1:39252/topview/world3d.html --out /tmp/yeonmok-play --routes --video --timing
+python topview/tests/play_chapter.py --base http://127.0.0.1:39252/topview/world3d.html --out /tmp/yeonmok-campaign
+python topview/tools/package.py /tmp/honro-world3d-release
+```
+
+첫 명령은 실제 WebGL과 전장 오버레이 버퍼를 저장한다. 프레임 시간은 캡처용 버퍼를 쓰지 않은 브라우저에서 비교한다. 장면당 삼각형·드로 콜·가시 배우, CPU 구간, 전체 프레임 간격, 텍스처 크기, 장치를 함께 적는다. WebGL2 기능·조작을 확인한 Cloud SwiftShader와 물리 GPU 성능을 구분한다. 전체 캠페인 입력과 연결부 테스트의 시작점 설정도 구분해 기록한다.
+
+작업 브랜치에 캡처·측정과 SOP를 남기고 최신 master와 보존 대상을 비교한다. 기존 Pages 경로의 검토판만 갱신한다. 일반 진입과 저장 키, 나머지 장의 동작을 확인한다. 공개 검증은 `Verify public topview campaign`의 파일 대조 및 실제 WebGL 진입을 사용한다. [기존 배포 가드](../RELEASE_OPERATION_GUARD.md) · [연목 실측과 검수 결과](WORLD_3D_STATUS.ko.md)
