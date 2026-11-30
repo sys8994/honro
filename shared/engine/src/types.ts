@@ -332,6 +332,12 @@ export interface Projectile extends DamageOrigin {
     worldSkill?: {kind:'ricochet';ground:number;distance:number;travelled:number;vertices:WorldPoint[]}
       | {kind:'tetra';heading:number;splitAt:number;split?:WorldPoint;children?:((WorldPoint&{vx:number;vy:number;vz:number;landed?:true})[])};
     worldWave?: {heading:number};
+    worldConverge?: true;
+    worldRain?: true;
+    worldSword?: true;
+    worldFragment?: {normal?:WorldPoint};
+    worldArrow?: 'split'|'seek'|'chain';
+    worldOrbit?: {frame?:{d:WorldPoint;right:WorldPoint;up:WorldPoint}};
     worldArc?: true;
     worldApex?: number;
     launchXYZ?: WorldPoint;
@@ -358,7 +364,7 @@ export interface Projectile extends DamageOrigin {
     sizeBoost?: number;
     dived?: boolean;
     salheunPrimary?: boolean;
-    orbit?: {seed:number;blades:{radius:number;omega:number;phase:number;mod:number;hits:Record<string,number>;lastHits:Record<string,number>}[]};
+    orbit?: {seed:number;blades:{radius:number;omega:number;phase:number;mod:number;hits:Record<string,number>;lastHits:Record<string,number>;blocked?:true}[]};
     apexY?: number;
     preparedRank?: number;
     turned?: boolean;

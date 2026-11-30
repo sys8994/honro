@@ -1,5 +1,5 @@
 import {THREE} from '../characters/world-api.mjs';
-import {tetraEdges,tetraFaces,shellPoint} from './world3d-skill-geometry.mjs';
+import {tetraEdges,tetraFaces,shellPoint,directionFrame,orbitWorldPoint} from './world3d-skill-geometry.mjs';
 
 const up = new THREE.Vector3(0, 1, 0);
 const xAxis = new THREE.Vector3(1, 0, 0);
@@ -317,6 +317,21 @@ export class WorldProjectiles {
       const C=globalThis.HONRO_CORE;
       this.color.set(p.color??'#d3ddd2');
       for(const blade of p.orbit.blades){
+        if(blade.blocked)continue;
+        if(p.worldOrbit){
+          const frame=p.worldOrbit.frame??directionFrame({x:at.vx,y:at.vy,z:at.vz});
+          const head=orbitWorldPoint(at,frame,blade,p.age,this.scale);
+          const next=orbitWorldPoint(at,frame,blade,p.age+1/120,this.scale);
+          position(head,this.pose.position);
+          this.heading.set((next.x-head.x)*120+at.vx,(next.z-head.z)*120+at.vz,(next.y-head.y)*120+at.vy);
+          this.pose.quaternion.identity();
+          if(this.heading.lengthSq()>1e-8)this.pose.quaternion.setFromUnitVectors(up,this.heading.normalize());
+          this.pose.scale.setScalar(.8);this.pose.updateMatrix();
+          this.models.blade.add(this.pose.matrix,this.color);
+          const previous=orbitWorldPoint(at,frame,blade,p.age-.05,this.scale);
+          this.segment({x:previous.x-at.vx*.05,y:previous.y-at.vy*.05,z:previous.z-at.vz*.05},head);
+          continue;
+        }
         const now=C.orbitPoint(p,blade), next=C.orbitPoint(p,blade,p.age+1/120);
         this.pose.position.set(at.x+(now.x-p.x)/this.scale,at.z,at.y+(now.y-p.y)/this.scale);
         this.heading.set((next.x-now.x)*120/this.scale+(at.vx??0),at.vz??0,(next.y-now.y)*120/this.scale+(at.vy??0));
@@ -365,6 +380,14 @@ export class WorldProjectiles {
       const C=globalThis.HONRO_CORE, {effect,trigger}=C.stakeRanges(e,stake);
       this.color.multiplyScalar(stake.owner===e.active?.id&&stake.skill===selected?.id ? .83 : .36);
       this.ring(at,effect/this.scale,true,true,44);
+      if(stake.skill==='M99'&&stake.active){
+        const radius=effect/this.scale,top={...at,z:at.z+3.5};
+        this.ring(top,radius,false,true,44);
+        for(let i=0;i<12;i++){
+          const phi=i*Math.PI/6,x=at.x+Math.cos(phi)*radius,y=at.y+Math.sin(phi)*radius;
+          this.segment({x,y,z:at.z},{x,y,z:top.z});
+        }
+      }
       if(stake.skill!=='M09'&&Math.abs(trigger-effect)>.1){
         this.color.multiplyScalar(.72);
         this.ring(at,trigger/this.scale,true,true,32);
@@ -456,6 +479,12 @@ export class WorldProjectiles {
         this.path([a,b,top(b),top(a)],guide);
         if(!guide){this.sheet(a,b,top(b));this.sheet(a,top(b),top(a));}
       }
+      return;
+    }
+    if(shape.kind==='bladePanel'){
+      const v=shape.vertices;
+      this.path([...v,v[0]],guide);
+      if(!guide){this.sheet(v[0],v[1],v[2]);this.sheet(v[0],v[2],v[3]);}
       return;
     }
     if(shape.kind==='tetra'){

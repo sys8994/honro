@@ -274,10 +274,10 @@ function gourdBurst(e:Engine,p:Projectile){
  e.blast(p.x,p.y,p.blast,p.damage,p.owner,false,p);
  if(p.mode==='gourdFire'||p.mode==='gourdIce'){
   const ice=p.mode==='gourdIce',frost=ice&&gearHas(p,'da_heal')&&gearBody(p),count=5+r;if(frost)gearAddFrost(e,p);
-  for(let i=0;i<count;i++){const a=(i+.5)*Math.PI*2/count+(e.random()-.5)*.35;const q=spawnChild(e,p,ice?'frostChip':'fireChip',Math.cos(a)*330,Math.sin(a)*330,p.damage*(ice?.16:.18)*secondary*(frost?.75:1),10);q.maxAge=.48;}
+  for(let i=0;i<count;i++){const a=(i+.5)*Math.PI*2/count+(e.random()-.5)*.35;const q=spawnChild(e,p,ice?'frostChip':'fireChip',Math.cos(a)*330,Math.sin(a)*330,p.damage*(ice?.16:.18)*secondary*(frost?.75:1),10);q.maxAge=.48;if(p.worldFragment)e.spatialFragment(p,q);}
   if(ice)for(const t of e.b.units.filter(t=>enemy(p,t)&&e.attackAllows(t,p.owner,p)&&Math.hypot(t.x-p.x,t.y-t.h*.5-p.y)<p.blast+t.r))t.slowed={factor:lerpRank(.20,.35,r),expires:e.b.round+1};
  }
- if(p.mode==='gourdThunder')for(const t of e.b.units.filter(t=>!t.dead&&e.attackAllows(t,p.owner,{...p,autonomous:true})&&Math.hypot(t.x-p.x,t.y-t.h*.5-p.y)<=260+10*(r-1))){
+ if(p.mode==='gourdThunder'&&!(p.worldFragment&&e.spatialThunder(p,260+10*(r-1),secondary)))for(const t of e.b.units.filter(t=>!t.dead&&e.attackAllows(t,p.owner,{...p,autonomous:true})&&Math.hypot(t.x-p.x,t.y-t.h*.5-p.y)<=260+10*(r-1))){
   e.emit('fx',{name:'lightningBolt',x:p.x,y:p.y,x2:t.x,y2:t.y-t.h*.5,color:'#a8cfff',size:2.8});e.hurt(t,p.damage*.45*secondary,p.owner,false,{...p,secondary:false,autonomous:true},p);
  }
  if(p.mode==='gourdBurst'){p.mode='microEmitter';p.age=0;p.vx=p.vy=0;p.emissions=0;p.fuseAt=undefined;return;}
@@ -314,6 +314,7 @@ function placeStake(e:Engine,p:Projectile,h:Collision){
 
 /** One shared enemy-only hop for body and first ground contacts. */
 function chainArrowHop(e:Engine,p:Projectile,r:number){
+ if(p.worldArrow==='chain')return e.spatialChainArrow(p);
  if((p.chain||0)>=Math.round(lerpRank(1,5,r)))return false;
  const next=e.b.units.filter(t=>e.guidanceTarget(e.unit(p.owner),t)&&!p.hit.includes(t.id)&&Math.hypot(t.x-p.x,t.y-t.h*.5-p.y)<=260&&!e.projectileCollision(p,{x:t.x,y:t.y-t.h*.5},1,p.owner,[],false)).sort((a,b)=>Math.hypot(a.x-p.x,a.y-a.h*.5-p.y)-Math.hypot(b.x-p.x,b.y-b.h*.5-p.y))[0];
  if(!next)return false;const dx=next.x-p.x,dy=next.y-next.h*.5-p.y,d=Math.max(.001,Math.hypot(dx,dy));p.vx=dx/d*900;p.vy=dy/d*900;p.damage*=.72;p.chain=(p.chain||0)+1;p.autonomous=true;return true;
@@ -399,6 +400,7 @@ export function redesignImpact(e:Engine,p:Projectile,h:Collision){
  }
  if(h.terrain&&p.mode==='pierce'&&p.pierces>=[1,1,2,2,3,3,4,5][r-1])gearFinish(e,p);
  if(p.mode==='breakArrow'){
+  if(p.xyz&&e.spatialArrowShock(p,h)){e.remove(p);return true;}
   for(const t of e.b.units.filter(t=>!t.dead&&e.attackAllows(t,p.owner,p)&&t.id!==h.unit?.id&&Math.hypot(t.x-p.x,t.y-t.h*.5-p.y)<70+t.r)){e.hurt(t,p.damage*.55,p.owner,false,p,h);const a=e.damageAim(t),d=Math.hypot(a.x-p.x,a.y-p.y)||1;e.impulse(t,p.planar?230*(a.x-p.x)/d:Math.sign(t.x-p.x)*230,p.planar?230*(a.y-p.y)/d:-110,p);}
   if(h.unit){const speed=Math.hypot(p.vx,p.vy)||1;e.impulse(h.unit,p.planar?p.vx*280/speed:Math.sign(p.vx)*280,p.planar?p.vy*280/speed:-120,p);}e.fx('spark',p.x,p.y,'#aca799',30);
  }
@@ -463,11 +465,11 @@ export function redesignStep(e:Engine,p:Projectile,dt:number){
   const iron=p.mode==='ironEmitter',count=iron?8+2*(r-1):6+r,duration=iron?1.5:1;
   while((p.emissions||0)<count&&(p.emissions||0)*duration/count<=p.age){
    p.emissions=(p.emissions||0)+1;const a=e.random()*Math.PI*2;
-   if(iron){const q=spawnChild(e,p,'ironChip',Math.cos(a)*560,Math.sin(a)*560,p.damage*.20);q.maxAge=.60;}
+   if(iron){const q=spawnChild(e,p,'ironChip',Math.cos(a)*560,Math.sin(a)*560,p.damage*.20);q.maxAge=.60;if(p.worldFragment)e.spatialFragment(p,q);}
    else {const radius=Math.sqrt(e.random())*240,x=p.x+Math.cos(a)*radius,seedY=p.y+Math.sin(a)*radius;
     const y=seedY;
     const secondary=(1+passiveTuning(passiveRank(u,'MP01')).gourdSecondary)*(1+(p.effectBoost||0)*.5);
-    const q=spawnChild(e,p,'microWait',0,0,p.damage*14/48*secondary,55);q.x=x;q.y=y;q.maxAge=undefined;q.fuseAt=.04+e.random()*.16;}
+    const q=spawnChild(e,p,'microWait',0,0,p.damage*14/48*secondary,55);q.x=x;q.y=y;q.maxAge=undefined;q.fuseAt=.04+e.random()*.16;if(p.worldFragment)e.spatialFragment(p,q);}
   }
   if(p.age>=duration)e.remove(p);return true;
  }
@@ -516,7 +518,7 @@ export function tickRedesign(e:Engine,dt:number){
   const planar=!!(b as any).honroTopview;
   if(shove.life<=0||u.dead||(planar?Math.hypot(u.vx,u.vy):Math.abs(u.vx))<20){delete u.shove;continue;}
   for(const v of b.units.filter(v=>!v.dead&&e.attackAllows(v,shove.owner,shove)&&v.side===u.side&&v.id!==u.id&&!shove.hit.includes(v.id))){
-   if(planar?Math.hypot(v.x-u.x,v.y-v.h*.5-u.y+u.h*.5)>v.r+u.r:Math.abs(v.x-u.x)>v.r+u.r||Math.abs(v.y-u.y)>(u.h+v.h)*.5)continue;
+   if(planar?(e.spatialDistance(v,u)??Math.hypot(v.x-u.x,v.y-v.h*.5-u.y+u.h*.5))>v.r+u.r:Math.abs(v.x-u.x)>v.r+u.r||Math.abs(v.y-u.y)>(u.h+v.h)*.5)continue;
    shove.hit.push(v.id);e.hurt(v,shove.damage,shove.owner,false,undefined,undefined,'normal','A05',shove);e.impulse(v,u.vx*.70,planar?u.vy*.70:-80);
    if(shove.remaining>1)v.shove={...shove,remaining:shove.remaining-1,damage:shove.damage*.70,hit:[...shove.hit],life:1};delete u.shove;break;
   }
@@ -528,19 +530,20 @@ export function tickRedesign(e:Engine,dt:number){
   if(z.expires!==undefined&&b.round>=z.expires){b.stakes=b.stakes!.filter(s=>s.id!==z.id);continue;}
   if(z.skill==='M09')continue;
   const caster=e.unit(z.owner);if(!caster)continue;const boost=(1+passiveTuning(passiveRank(caster,'MP01')).geometry)*(1+(z.effectBoost||0)),trigger=stakeRanges(e,z).trigger;
-  const nearby=b.units.filter(u=>!u.dead&&!u.eaterCapturedBy&&(z.skill==='M10'?u.side===z.side||((u as any).honroAlly&&z.side===0):enemy(z,u))&&Math.min((b as any).honroTopview?Infinity:Math.hypot(u.x-z.x,u.y-z.y),Math.hypot(u.x-z.x,u.y-u.h*.5-z.y))<trigger+u.r);
+  const nearby=b.units.filter(u=>!u.dead&&!u.eaterCapturedBy&&(z.skill==='M10'?u.side===z.side||((u as any).honroAlly&&z.side===0):enemy(z,u))&&(e.spatialStakeDistance(u,z)??Math.min((b as any).honroTopview?Infinity:Math.hypot(u.x-z.x,u.y-z.y),Math.hypot(u.x-z.x,u.y-u.h*.5-z.y)))<trigger+u.r);
   const p={attackSide:z.attackSide,damageRoll:z.damageRoll,owner:z.owner,side:z.side,skill:z.skill,skillRank:z.rank,shot:z.shot,x:z.x,y:z.y,damage:z.damage,hit:[],id:z.id,vx:0,vy:0,prevVy:0,age:0,radius:3,blast:95,wind:0,mode:'stake',color:'#b9c4b1',bounces:0,pierces:0,apex:true,phase:0,body:false,returnX:z.x,returnY:z.y,trail:[],child:false,rolled:0} as Projectile;
   if(z.skill==='M07'||z.skill==='M08'){triggerOffensiveStake(e,z,nearby,p,boost);continue;}
   const available=z.skill==='M10'?nearby.filter(u=>z.usedRounds?.[u.id]!==b.round):nearby;
   if(!z.active&&available.length&&(z.skill==='M10'||z.lastTriggerRound!==b.round)){
    z.lastTriggerRound=b.round;const t=available[0];
    if(z.skill==='M10'){e.skillSound('heal',z.owner,z.skill,z.shot,`${z.id}:${b.round}`);z.usedRounds??={};for(const ally of available){z.usedRounds[ally.id]=b.round;const hpBefore=ally.hp;ally.hp=Math.min(ally.maxHp,ally.hp+ally.maxHp*(.06+.01*z.rank)*boost*(z.equipmentHealScale||1));healed(b,ally,z.owner,hpBefore,z.skill);ally.focus=Math.min(ally.maxFocus,ally.focus+ally.maxFocus*(.07+.01*z.rank)*boost);ally.moveLeft=Math.min(ally.maxMove,ally.moveLeft+ally.maxMove*(.12+.03*z.rank)*boost);e.fx('ring',ally.x,ally.y,'#bfcbb6',35);}}
-   if(z.skill==='M99'){e.skillSound('trigger',z.owner,z.skill,z.shot,`${z.id}:${b.round}`);z.active=true;z.inside=[];z.crossed={};z.budgetTurns={};for(const v of b.units.filter(v=>enemy(z,v)&&Math.hypot(v.x-z.x,v.y-z.y)<220)){e.hurt(v,z.damage,z.owner,false,p,z);z.inside.push(v.id);}}
+   if(z.skill==='M99'){e.skillSound('trigger',z.owner,z.skill,z.shot,`${z.id}:${b.round}`);z.active=true;z.inside=[];z.crossed={};z.budgetTurns={};for(const v of b.units.filter(v=>enemy(z,v)&&(e.spatialStakeDistance(v,z)??Math.hypot(v.x-z.x,v.y-z.y))<220)){e.hurt(v,z.damage,z.owner,false,p,z);z.inside.push(v.id);}}
   }
   if(z.active){
-   for(const u of b.units.filter(u=>enemy(z,u))){const d=Math.hypot(u.x-z.x,u.y-z.y),token=`${b.round}:${b.teamEnds[u.side]}`,was=z.inside!.includes(u.id);
+   for(const u of b.units.filter(u=>enemy(z,u))){const d=e.spatialStakeDistance(u,z)??Math.hypot(u.x-z.x,u.y-z.y),token=`${b.round}:${b.teamEnds[u.side]}`,was=z.inside!.includes(u.id);
     if(d<=220){u.slowed={factor:Math.min(.55,.45*boost),expires:b.round};if(!was)z.inside!.push(u.id);z.budgetTurns??={};if(z.budgetTurns[u.id]!==token){z.budgetTurns[u.id]=token;u.moveLeft*=1-Math.min(.45,.35*boost);}}
     else if(was){
+     if(e.spatialStakeAbove(u,z)){z.inside!.splice(z.inside!.indexOf(u.id),1);continue;}
      // Leaving is an event: repeated upward impulses would keep this unit airborne forever.
      z.inside!.splice(z.inside!.indexOf(u.id),1);if(z.crossed![u.id]!==token){z.crossed![u.id]=token;e.skillSound('trigger',z.owner,z.skill,z.shot,`${z.id}:${token}`);e.hurt(u,z.damage*22/35,z.owner,false,p,z);}
      if(!u.boss&&!u.fixed){e.impulse(u,(z.x-u.x)*2,-60);u.moveLeft=0;}else u.breaks=Math.max(1,u.breaks);

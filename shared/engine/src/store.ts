@@ -237,6 +237,15 @@ function validBattle(raw: unknown,legacyXp=false,oldXp=false): Battle {
         if(!optionalNumber(q.turnStraight,0,500)||q.terrainReturn!==undefined&&(q.terrainReturn!==true||q.skill!=='A12'))return fail();
         if(q.worldArc!==undefined&&(q.worldArc!==true||q.skill!=='A09'||!q.xyz)||!optionalNumber(q.worldApex,-18,75))return fail();
         if(q.worldWave!==undefined&&(!q.xyz||!nums(q.worldWave,['heading'])||!['M03','M05','M14','M15'].includes(q.skill)))return fail();
+        if(q.worldRain!==undefined&&(q.worldRain!==true||q.skill!=='O03'||!q.xyz))return fail();
+        if(q.worldSword!==undefined&&(q.worldSword!==true||!['S06','S14'].includes(q.skill)||!q.xyz))return fail();
+        if(q.worldConverge!==undefined&&(q.worldConverge!==true||q.skill!=='O16'||!q.xyz))return fail();
+        if(q.worldArrow!==undefined&&(!q.xyz||(q.worldArrow==='chain'?q.skill!=='A03':
+            !['split','seek'].includes(q.worldArrow)||q.skill!=='A15')))return fail();
+        if(q.worldOrbit!==undefined&&(!q.xyz||q.skill!=='S12'||!object(q.worldOrbit)||
+            q.worldOrbit.frame&&['d','up','right'].some(key=>!nums(q.worldOrbit!.frame![key as 'd'|'up'|'right'],['x','y','z']))))return fail();
+        if(q.worldFragment!==undefined&&(!q.xyz||!object(q.worldFragment)||
+            !['A08','M02','M04','M06','M13'].includes(q.skill)||q.worldFragment.normal!==undefined&&!nums(q.worldFragment.normal,['x','y','z'])))return fail();
         const worldSkill=q.worldSkill;
         if(worldSkill){
             if(!q.xyz||!nums(q.xyz,['x','y','z','vx','vy','vz','life']))return fail();
@@ -275,7 +284,7 @@ function validBattle(raw: unknown,legacyXp=false,oldXp=false): Battle {
 
         if(q.ultimateBurst!==undefined&&typeof q.ultimateBurst!=='boolean')return fail();
         if(!optionalNumber(q.effectBoost,0,.15)||!optionalNumber(q.sizeBoost,0,2)||q.dived!==undefined&&typeof q.dived!=='boolean')return fail();
-        if(q.orbit){const o=q.orbit;if(!finite(o.seed)||!Array.isArray(o.blades)||o.blades.length<5||o.blades.length>9)return fail();for(const blade of o.blades){if(!nums(blade,['radius','omega','phase','mod'])||blade.radius<1||blade.radius>150||Math.abs(blade.omega)>5||!object(blade.hits)||!object(blade.lastHits)||Object.entries(blade.hits).some(([id,n])=>!ids.has(id)||!Number.isInteger(n)||n<0||n>2)||Object.entries(blade.lastHits).some(([id,n])=>!ids.has(id)||!finite(n)||n<0))return fail();}}
+        if(q.orbit){const o=q.orbit;if(!finite(o.seed)||!Array.isArray(o.blades)||o.blades.length<5||o.blades.length>9)return fail();for(const blade of o.blades){if(blade.blocked!==undefined&&blade.blocked!==true||!nums(blade,['radius','omega','phase','mod'])||blade.radius<1||blade.radius>150||Math.abs(blade.omega)>5||!object(blade.hits)||!object(blade.lastHits)||Object.entries(blade.hits).some(([id,n])=>!ids.has(id)||!Number.isInteger(n)||n<0||n>2)||Object.entries(blade.lastHits).some(([id,n])=>!ids.has(id)||!finite(n)||n<0))return fail();}}
         for(const key of ['apexY','launchX','launchY','rootDamage','plannedTime','maxAge','returnAge','preparedRank'] as const)if(q[key]!==undefined&&!finite(q[key]))return fail();
         for(const key of ['turned','returning','secondary'] as const)if(q[key]!==undefined&&typeof q[key]!=='boolean')return fail();
         if(q.targetPoint&&!nums(q.targetPoint,['x','y'])||q.contacts&&(!Array.isArray(q.contacts)||q.contacts.length>100||q.contacts.some(v=>!nums(v,['x','y'])))||q.outboundHits&&(!Array.isArray(q.outboundHits)||q.outboundHits.some(id=>!ids.has(id))))return fail();

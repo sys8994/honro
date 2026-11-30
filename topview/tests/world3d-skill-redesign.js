@@ -176,6 +176,49 @@
     });
   }
 
+  if(window.worldSkillExpansion){
+    test('A15 splits into seven divergent, independently persisted 3D arrows',()=>{
+      const f=fixture('A15'),{e,b,caster}=f,power=.62;
+      const preview=e.predict(caster,C.SKILLS.A15,0,power);
+      assert(e.fire('A15',0,power),'Cast rejected');
+      const parent=b.projectiles[0];
+      for(let i=0;i<360&&b.projectiles.includes(parent);i++)e.stepProjectile(parent,C.STEP);
+      assert(b.projectiles.length===7&&b.projectiles.every(p=>p.worldArrow==='seek'),JSON.stringify(b.projectiles.map(p=>p.mode)));
+      const vectors=b.projectiles.map(p=>[p.xyz.vx,p.xyz.vy,p.xyz.vz]);
+      assert(Math.max(...vectors.map(p=>p[2]))-Math.min(...vectors.map(p=>p[2]))>6,'Vertical spread is missing');
+      assert(preview.paths.length===0&&near(preview.xyz,parent.xyz),'Representative prediction diverged');
+      return {vectors,split:parent.xyz};
+    });
+
+    test('S12 keeps a perpendicular orbit frame when restoring a cast',()=>{
+      const {e,b}=fixture('S12');
+      assert(e.fire('S12',0,.70),'Cast rejected');
+      const p=b.projectiles[0];
+      for(let i=0;i<18;i++)e.stepProjectile(p,C.STEP);
+      const frame=p.worldOrbit?.frame;
+      assert(frame&&Math.abs(frame.d.x*frame.right.x+frame.d.y*frame.right.y+frame.d.z*frame.right.z)<1e-8,'Invalid flight frame');
+      const clone=new live.constructor(JSON.parse(JSON.stringify(b))),restored=clone.b.projectiles[0];
+      for(let i=0;i<30;i++){e.stepProjectile(p,C.STEP);clone.stepProjectile(restored,C.STEP);}
+      assert(JSON.stringify(p.xyz)===JSON.stringify(restored.xyz)&&JSON.stringify(p.orbit)===JSON.stringify(restored.orbit),'Orbiter restore diverged');
+      return {frame,current:p.xyz,blades:p.orbit.blades.length};
+    });
+
+    test('O16 stores distinct 3D control points and a shared terminal point',()=>{
+      const {e,b}=fixture('O16');
+      assert(e.fire('O16',0,.51),'Cast rejected');
+      const root=b.projectiles[0];
+      for(let i=0;i<350&&b.projectiles.includes(root);i++)e.stepProjectile(root,C.STEP);
+      const children=b.projectiles.filter(p=>p.mode==='convergeSpirit');
+      assert(children.length===10,'Wrong spirit count '+children.length);
+      const curves=children.map(p=>p.curve),goal=curves[0].goal.xyz;
+      assert(curves.every(c=>near(c.goal.xyz,goal)&&c.spread.xyz.z>c.start.xyz.z&&c.control.xyz),'Bad path data');
+      assert(new Set(curves.map(c=>c.spread.xyz.z)).size>7,'Elevation collapsed to a flat curve');
+      for(let i=0;i<300;i++)for(const p of [...b.projectiles])e.stepProjectile(p,C.STEP);
+      assert(!b.projectiles.length,'Spirit failed to converge');
+      return {goal,spread:curves.map(c=>c.spread.xyz)};
+    });
+  }
+
   if(window.worldSkillCapture){
     const poses={
       A09:[0,.38,[{at:point(17.5,23)}]],

@@ -227,6 +227,10 @@ export function spatialEngine(C,space,projection,world) {
     enemyAction(){
       const b=this.b,u=this.active;if(!u||u.dead||u.aiAim||u.enemyEffectCast||u.enemyEffectRecovery)return super.enemyAction();
       if(b.turnAge<.22)return;
+      if(this.usesWorldCombat&&u.moveLeft>3){
+        const lure=C.lureStakeFor(this,u);
+        if(lure&&this.travelToward(u,{x:lure.x,y:lure.y},1/120)){u.intent='유인진목에 이끌림';return;}
+      }
       if(b.honroStage>1&&C.monsterTurn(this,u))return;
       const t=(b.honroStage>1&&(C.monsterPriorityTarget(this,u)||C.targetFor(this,u)))||this.heroesAlive().sort((a,c)=>this.damageDistance(a,this.damageAim(u))-this.damageDistance(c,this.damageAim(u)))[0];
       if(!t)return this.checkEnd();

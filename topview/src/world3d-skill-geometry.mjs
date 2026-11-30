@@ -177,3 +177,30 @@ export function wallContact(a,b,width,height,part,clear){
   const contact=cylinderContact(at,width/2,height,part);
   return !!contact&&clear(contact);
 }
+
+export function transportedFrame(forward,previous){
+  const d=unitVector(forward);
+  if(!previous)return directionFrame(d);
+  const across=add(previous.right,d,-dot(previous.right,d));
+  if(length(across)<.03)return directionFrame(d);
+  const right=unitVector(across);
+  return {d,right,up:cross(d,right)};
+}
+
+export function orbitWorldPoint(at,frame,blade,age,scale){
+  const phase=blade.phase+age*blade.omega,r=blade.radius/scale*(1+blade.mod*Math.sin(age*2.7+blade.phase));
+  return add(add(at,frame.right,r*Math.cos(phase)),frame.up,r*Math.sin(phase));
+}
+
+export function spreadDirection(frame,angle,theta){
+  return add(add({x:0,y:0,z:0},frame.d,Math.cos(theta)),
+    add(add({x:0,y:0,z:0},frame.right,Math.cos(angle)),frame.up,Math.sin(angle)),Math.sin(theta));
+}
+
+export function panelContact(vertices,width,part,clear){
+  const lo={x:part.x,y:part.y,z:part.low},hi={...lo,z:part.high};
+  return [[0,1,2],[0,2,3]].some(row=>{
+    const hit=trianglePair(...row.map(i=>vertices[i]),lo,hi);
+    return hit.distance<=part.radius+width/2&&clear(hit);
+  });
+}

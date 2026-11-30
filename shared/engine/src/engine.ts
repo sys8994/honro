@@ -390,6 +390,18 @@ export class Engine {
     }
     spatialEffectAllows(u:Unit,p:Projectile,r:number){return true;}
     spatialMeleeAllows(owner:Unit,target:Unit){return true;}
+    spatialDistance(a:Unit,b:Unit):number|undefined{return undefined;}
+    spatialLinkClear(a:Unit,b:Unit){return true;}
+    spatialStakeDistance(u:Unit,stake:NonNullable<Battle['stakes']>[number]):number|undefined{return undefined;}
+    spatialStakeAbove(u:Unit,stake:NonNullable<Battle['stakes']>[number]){return false;}
+    spatialRushSweep(p:Projectile,target:Unit,a:Vec,b:Vec):Collision|null|undefined{return undefined;}
+    spatialBladePanel(p:Projectile,at:Vec,velocity?:{x:number;y:number;z:number}):boolean{return false;}
+    spatialArrowShock(p:Projectile,hit:Collision){return false;}
+    spatialChainArrow(p:Projectile):boolean {return false;}
+    spatialFragment(p:Projectile,child:Projectile){}
+    spatialThunder(p:Projectile,reach:number,factor:number){return false;}
+    spatialConvergenceCurve(p:Projectile,curve:NonNullable<Projectile['curve']>,index:number,count:number){return curve;}
+    spatialConvergencePoint(curve:NonNullable<Projectile['curve']>,age:number):Vec|undefined{return undefined;}
     spatialArcInterrupt(target:Unit,p:Projectile,amount:number){
         if(!p.secondary&&!p.autonomous)interruptEnemyEffect(this,target,p.owner,true,p,amount);
     }
@@ -1115,7 +1127,7 @@ export class Engine {
         if(primary&&u.side===0&&friendlyFire<1&&gearHas(p||provenance,'co_friendly'))dmg*=.5;
         if(damageSource==='normal')dmg=gearGuard(this,u,owner,p||provenance,dmg);
         if(u.side===0&&u.cls==='occultist'&&!u.summoned&&!u.enthrall&&passiveRank(u,'OP03')&&dmg>0){
-            const near=this.actors(0).filter(v=>v.summoned&&v.summonOwner===u.id&&Math.hypot(v.x-u.x,v.y-u.y)<340).sort((a,c)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(c.x-u.x,c.y-u.y))[0];
+            const near=this.actors(0).filter(v=>v.summoned&&v.summonOwner===u.id&&(this.spatialDistance(v,u)??Math.hypot(v.x-u.x,v.y-u.y))<340).sort((a,c)=>(this.spatialDistance(a,u)??Math.hypot(a.x-u.x,a.y-u.y))-(this.spatialDistance(c,u)??Math.hypot(c.x-u.x,c.y-u.y)))[0];
             if(near){const shared=Math.min(Math.round(dmg*passiveTuning(passiveRank(u,'OP03')).soulShare),Math.round(u.maxHp*passiveTuning(passiveRank(u,'OP03')).soulShareCap),near.hp);dmg-=shared;this.hurt(near,shared,owner,false,undefined,source,'salheun',damageSkill||p?.skill);}
         }
         if (absorbed)
@@ -1147,7 +1159,7 @@ export class Engine {
                 const wardRank=passiveRank(src,'MP04');
                 if(damageSource==='normal'&&p&&wardRank&&src.cls==='mage'&&!src.summoned&&SKILLS[p.skill]?.cls==='mage'&&src.mageWardShot!==p.shot){
                     src.mageWardShot=p.shot;
-                    const ally=this.actors(0).filter(v=>!v.summoned&&!v.enthrall&&v.id!==src.id&&Math.hypot(v.x-u.x,(v.y-v.h*.5)-(u.y-u.h*.5))<520).sort((a,b)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(b.x-u.x,b.y-u.y))[0]||src;
+                    const ally=this.actors(0).filter(v=>!v.summoned&&!v.enthrall&&v.id!==src.id&&this.spatialLinkClear(v,u)&&(this.spatialDistance(v,u)??Math.hypot(v.x-u.x,(v.y-v.h*.5)-(u.y-u.h*.5)))<520).sort((a,b)=>(this.spatialDistance(a,u)??Math.hypot(a.x-u.x,a.y-u.y))-(this.spatialDistance(b,u)??Math.hypot(b.x-u.x,b.y-u.y)))[0]||src;
                     const shieldBefore=ally.shield;ally.shield=Math.max(ally.shield,Math.min(Math.round(ally.maxHp*passiveTuning(wardRank).wardCap),ally.shield+Math.round(ally.maxHp*passiveTuning(wardRank).ward)));
                     shielded(this.b,ally,src.id,shieldBefore);ally.shieldUntil=Math.max(ally.shieldUntil||0,this.b.teamEnds[1]+1);
                     this.fx('ring',ally.x,ally.y-ally.h*.5,'#b4d8d1',34);
@@ -1497,7 +1509,7 @@ export class Engine {
     private launchSummonBolt(s:Unit,target:Unit){
         const x=s.x,y=s.y-s.h*.52,dx=this.damageAim(target).x-x,dy=this.damageAim(target).y-y,n=Math.max(1,Math.hypot(dx,dy));
         const owner=s.summonOwner?this.unit(s.summonOwner):undefined,bounded=!!owner&&playerRangeApplies(owner,SKILLS.O12);
-        if(bounded&&n>PLAYER_LANTERN_RANGE.reach+target.r)return;
+        if(bounded&&(this.spatialDistance(s,target)??n)>PLAYER_LANTERN_RANGE.reach+target.r)return;
         const p:Projectile={attackSide:s.summonDamageOrigin?.attackSide,damageRoll:s.summonDamageOrigin?.damageRoll,id:this.b.nextId++,skill:'O12',owner:s.id,side:0,x,y,vx:dx/n*1250,vy:dy/n*1250,prevVy:dy/n*1250,age:0,radius:6,damage:s.attack*SUMMON_TUNING.lantern.damage,blast:0,wind:0,mode:'summonBolt',color:'#acdded',bounces:0,pierces:0,apex:true,hit:[],phase:0,body:false,returnX:s.x,returnY:s.y,trail:[{x,y}],child:true,autonomous:true,rolled:0,shot:this.b.shot,emissions:99,fieldHits:[],amplification:1,launchX:x,launchY:y,gravityScale:0,drag:.006,phaseMode:'all',targetId:target.id,skillRank:1,...(bounded?{rangeRevision:1 as const,flightRange:{x,y,distance:PLAYER_LANTERN_RANGE.distance,seconds:PLAYER_LANTERN_RANGE.seconds},flightAge:0}:{})};
         this.b.projectiles.push(p);
     }
@@ -1535,7 +1547,8 @@ export class Engine {
                 let target=enemies[0];if(kind==='warden'){target=this.heroesAlive().sort((a,c)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(c.x-u.x,c.y-u.y))[0]||target;}
                 if(!target){t.index=t.queue.length;return;}
                 t.targetId=target.id;t.start={x:u.x,y:u.y};const dx=target.x-u.x,dy=target.y-target.h*.5-(u.y-u.h*.5),distance=groundBound?Math.abs(dx):Math.hypot(dx,dy),stop=kind==='lantern'?cfg.reach*.58:cfg.reach*.62,travel=Math.min(cfg.move,Math.max(0,distance-stop));
-                t.destination={x:clamp(u.x+dx/(distance||1)*travel,30,b.width-30),y:groundBound?u.y:clamp(u.y+dy/(distance||1)*travel,60,b.height-30)};
+                t.destination=kind==='lantern'&&u.summonXYZ?{x:u.x,y:u.y}:
+                    {x:clamp(u.x+dx/(distance||1)*travel,30,b.width-30),y:groundBound?u.y:clamp(u.y+dy/(distance||1)*travel,60,b.height-30)};
                 if(groundBound){u.moveLeft=cfg.move;u.walkSpeed=cfg.speed;}
                 u.intent=kind==='warden'?'수호 위치로 이동':'영체 추적';u.anim=.4;this.emit('change');
             }
@@ -1552,9 +1565,9 @@ export class Engine {
         }
         if(t.stage==='attack'){
             const center={x:u.x,y:u.y-u.h*.5};
-            if(kind==='warden'){let n=0;for(const ally of this.actors(0)){if(Math.hypot(ally.x-center.x,ally.y-ally.h*.5-center.y)>cfg.reach)continue;const shieldBefore=ally.shield;if(!ally.summoned&&!ally.enthrall&&ally.wardenRecoveryRound!==b.round){ally.wardenRecoveryRound=b.round;const before=ally.hp,r=Math.max(1,Math.min(8,u.summonRank||1));ally.hp=Math.min(ally.maxHp,ally.hp+Math.round(ally.maxHp*(.025+.005*(r-1))));ally.focus=Math.min(ally.maxFocus,ally.focus+Math.round(ally.maxFocus*(.035+.005*(r-1))));healed(b,ally,u.id,before,(u as any).honroReportSkill);if(ally.hp>before)this.fx('text',ally.x,ally.y-ally.h-10,'#b8d7bc',12,'+'+(ally.hp-before));}ally.shield=Math.max(ally.shield,Math.round(22+u.attack*10));shielded(b,ally,u.summonOwner||u.id,shieldBefore);(ally as any).honroSoulAffinityOwner=u.summonOwner||u.id;(ally as any).honroSoulDefenseOwner=u.summonOwner||u.id;ally.shieldUntil=b.teamEnds[1]+1;ally.soulAffinityBonus=Math.max(ally.soulAffinityBonus||0,.06+.01*(u.summonRank||1));ally.soulDefenseBonus=Math.max(ally.soulDefenseBonus||0,.06+.01*(u.summonRank||1));ally.soulBonusUntil=b.round+1;n++;}this.fx('ring',center.x,center.y,'#9ccfd7',220);if(!this.skillSound('heal',u.id,(u as any).honroReportSkill||'O13',b.round,undefined,true))this.emit('sound',{name:'spiritSummon'});this.message(`${u.name} · ${n}명 방호`);}
+            if(kind==='warden'){let n=0;for(const ally of this.actors(0)){if((this.spatialDistance(ally,u)??Math.hypot(ally.x-center.x,ally.y-ally.h*.5-center.y))>cfg.reach||!this.spatialLinkClear(ally,u))continue;const shieldBefore=ally.shield;if(!ally.summoned&&!ally.enthrall&&ally.wardenRecoveryRound!==b.round){ally.wardenRecoveryRound=b.round;const before=ally.hp,r=Math.max(1,Math.min(8,u.summonRank||1));ally.hp=Math.min(ally.maxHp,ally.hp+Math.round(ally.maxHp*(.025+.005*(r-1))));ally.focus=Math.min(ally.maxFocus,ally.focus+Math.round(ally.maxFocus*(.035+.005*(r-1))));healed(b,ally,u.id,before,(u as any).honroReportSkill);if(ally.hp>before)this.fx('text',ally.x,ally.y-ally.h-10,'#b8d7bc',12,'+'+(ally.hp-before));}ally.shield=Math.max(ally.shield,Math.round(22+u.attack*10));shielded(b,ally,u.summonOwner||u.id,shieldBefore);(ally as any).honroSoulAffinityOwner=u.summonOwner||u.id;(ally as any).honroSoulDefenseOwner=u.summonOwner||u.id;ally.shieldUntil=b.teamEnds[1]+1;ally.soulAffinityBonus=Math.max(ally.soulAffinityBonus||0,.06+.01*(u.summonRank||1));ally.soulDefenseBonus=Math.max(ally.soulDefenseBonus||0,.06+.01*(u.summonRank||1));ally.soulBonusUntil=b.round+1;n++;}this.fx('ring',center.x,center.y,'#9ccfd7',220);if(!this.skillSound('heal',u.id,(u as any).honroReportSkill||'O13',b.round,undefined,true))this.emit('sound',{name:'spiritSummon'});this.message(`${u.name} · ${n}명 방호`);}
             else if(kind==='lantern'){
-                const targets=this.actors(1).filter(e=>this.attackAllows(e,u.id)&&Math.hypot(e.x-center.x,e.y-e.h*.5-center.y)<=cfg.reach+e.r).sort((a,c)=>(c.curseOwner===u.summonOwner?1:0)-(a.curseOwner===u.summonOwner?1:0)).slice(0,(u.summonRank||1)<4?1:2);
+                const targets=this.actors(1).filter(e=>this.attackAllows(e,u.id)&&(this.spatialDistance(e,u)??Math.hypot(e.x-center.x,e.y-e.h*.5-center.y))<=cfg.reach+e.r).sort((a,c)=>(c.curseOwner===u.summonOwner?1:0)-(a.curseOwner===u.summonOwner?1:0)).slice(0,(u.summonRank||1)<4?1:2);
                 if(targets.length)this.onAttackStart?.(u.id);
                 for(const target of targets)this.launchSummonBolt(u,target);
                 this.fx('rune',center.x,center.y,'#c4e6ef',90);this.message(`${u.name} · ${targets.length}명 동시 추적탄`);if(targets.length&&!this.skillSound('launch',u.id,(u as any).honroReportSkill||'O01',b.round,undefined,true))this.emit('sound',{name:'spiritCast'});
@@ -2061,7 +2074,7 @@ export class Engine {
             }
             return;
         }
-        if((p.mode==='homing'||p.mode==='seekChild')&&p.age>.12&&!this.inWaterfall(p)){const v=this.steer(p.x,p.y,p.vx,p.vy,u,dt,p.targetId?this.b.units.filter(t=>t.id!==p.targetId).map(t=>t.id):p.hit,p.mode==='seekChild');p.vx=v.vx;p.vy=v.vy;}
+        if((p.mode==='homing'||p.mode==='seekChild'&&p.worldArrow!=='seek')&&p.age>.12&&!this.inWaterfall(p)){const v=this.steer(p.x,p.y,p.vx,p.vy,u,dt,p.targetId?this.b.units.filter(t=>t.id!==p.targetId).map(t=>t.id):p.hit,p.mode==='seekChild');p.vx=v.vx;p.vy=v.vy;}
         const motion = !p.xyz&&((p.turnStraight||0)>0||p.terrainReturn&&p.returning)
             ? {x:p.x+p.vx*dt,y:p.y+p.vy*dt,vx:p.vx,vy:p.vy,waterEntered:false}
             : this.advanceProjectile(p,dt);

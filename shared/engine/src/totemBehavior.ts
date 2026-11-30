@@ -20,7 +20,9 @@ export function stakeRanges(e:Engine,z:Stake){
 export function lureRadius(e:Engine,z:Stake){return (260+15*(z.rank-1))*stakeBoost(e,z);}
 export function lureStakeFor(e:Engine,u:Unit){
  if(u.dead||u.hp<=0||u.eaterCapturedBy||u.carriedBy!==undefined||u.summoned||u.boss||u.stunnedRound===e.b.round||(u.stun||0)>0||u.side!==1||e.b.side!==u.side||u.fixed&&!['bat','crow','lantern'].includes((u as any).honroType))return undefined;
- return (e.b.stakes||[]).filter(z=>z.skill==='M08'&&hostile(z,u)&&e.unit(z.owner)&&(z.expires===undefined||z.expires>e.b.round)&&Math.hypot(u.x-z.x,u.y-u.h*.5-z.y)<lureRadius(e,z)).sort((a,b)=>Math.hypot(u.x-a.x,u.y-a.y)-Math.hypot(u.x-b.x,u.y-b.y)||a.id-b.id)[0];
+ const distance=(z:Stake)=>e.spatialStakeDistance(u,z)??Math.hypot(u.x-z.x,u.y-u.h*.5-z.y);
+ return (e.b.stakes||[]).filter(z=>z.skill==='M08'&&hostile(z,u)&&e.unit(z.owner)&&(z.expires===undefined||z.expires>e.b.round)&&distance(z)<lureRadius(e,z))
+  .sort((a,b)=>distance(a)-distance(b)||a.id-b.id)[0];
 }
 export function triggerOffensiveStake(e:Engine,z:Stake,nearby:Unit[],p:Projectile,boost:number){return e.audioScope(z.owner,z.skill,z.shot,()=>triggerStake(e,z,nearby,p,boost));}
 function triggerStake(e:Engine,z:Stake,nearby:Unit[],p:Projectile,boost:number){
@@ -34,7 +36,7 @@ function triggerStake(e:Engine,z:Stake,nearby:Unit[],p:Projectile,boost:number){
   e.fx('burst',x,y,p.color,radius);e.fx('ring',x,y,p.color,radius);if(!audio)e.emit('sound',{name:'hit',value:radius});
   for(const u of b.units){
    if(u.dead||z.usedRounds[u.id]===b.round)continue;
-   const d=Math.hypot(u.x-x,u.y-u.h*.45-y);if(d>=radius+u.r)continue;
+   const d=e.spatialStakeDistance(u,z)??Math.hypot(u.x-x,u.y-u.h*.45-y);if(d>=radius+u.r)continue;
    z.usedRounds[u.id]=b.round;e.hurt(u,z.damage*(.42+.58*(1-clamp(d/radius,0,1))),z.owner,false,p,{x,y});
    if(!u.dead&&z.damage>15)e.impulse(u,Math.sign(u.x-x||1)*(1-d/(radius+u.r))*95,-45);
   }
