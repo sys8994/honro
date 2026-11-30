@@ -24,6 +24,12 @@ const envelopes={
   bat:[.14,.63,.115,.08,[.16,.44,.13]],
   ghost:[.53,1.64,.23],
 };
+// The extra contact volume is for projectiles. Walking, model picking,
+// blast height and precision retain the body envelope above.
+const projectileAllowance={
+  hound:[.16,.55],boar:[.17,.52],stag:[.13,.34],
+  crow:[.12,.24],bat:[.13,.23],ghost:[.12,.22],
+};
 const stationary=new Set(['waveRing','skyWait','microWait','ironEmitter','microEmitter']);
 const returnModes=new Set(['return','wraithReturn']);
 const guidanceModes=new Set(['homing','seekChild','summonBolt','hunterBolt','arcBolt','nightBolt']);
@@ -355,6 +361,21 @@ export function withWorldCombat(Base,C,space,world){
       const t=Math.max(0,(dx*a.vx+dy*a.vy+dz*a.vz)/speed2);
       return flat(dx-a.vx*t,dy-a.vy*t,dz-a.vz*t)<=this.actorShape(target).radius*.52;
     }
+    projectileContact(from,to,u,radius,body,policy){
+      const normalHit=sweepActor(from,to,body,radius);
+      if(!policy||u.side!==1||u.summoned||u.honroObjectiveTarget)return normalHit;
+      const [width,height]=projectileAllowance[actorKind(u)]??[.12,.22];
+      let extended;
+      for(const part of body.parts??[body]){
+        const candidate=sweepCapsule(from,to,{...part,
+          low:part.low+width,high:Math.max(part.low+width,part.high+height-width),radius:part.radius+width},radius);
+        if(!candidate||candidate.t>=(extended?.t??normalHit?.t??Infinity))continue;
+        // A generous silhouette may not protrude through bridge decks or cliffs.
+        const inside={x:part.x,y:part.y,z:clamp(candidate.z,part.low,part.high)};
+        if(!collision.sweep(candidate,inside,0))extended=candidate;
+      }
+      return extended??normalHit;
+    }
     worldHit(h,u){
       const at=legacy(h);
       return {...at,t:h.t,n:{x:h.normal.x,y:h.normal.y},unit:u,
@@ -370,7 +391,7 @@ export function withWorldCombat(Base,C,space,world){
       if(units&&(!policy||policy.stopper===1||policy.stopper===3)){
         for(const u of this.b.units){
           if(dead(u)||u.id===owner||hit.includes(u.id)||!this.attackAllows(u,owner,attack))continue;
-          const q=sweepActor(from,to,this.actorShape(u),radius);
+          const q=this.projectileContact(from,to,u,radius,this.actorShape(u),policy);
           if(q&&(!contact||q.t<contact.t-1e-8)){contact=q;target=u;}
         }
       }

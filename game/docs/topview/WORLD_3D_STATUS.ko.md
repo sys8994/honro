@@ -20,6 +20,16 @@ Cloud Chromium에서 기본 주소의 평사가 실제 적에 명중했고, 입�
 실제 XY 전투에서 저장한 비행 중 화살을 기본 주소의 ‘이어서 걷기’로 복원했다. 라운드·활성 배우·좌표·체력·기력·미니맵 설정과 화살 ID를 유지했고, 화살은 버전 1 XYZ로 이어졌다. 검토판 저장 키에는 쓰지 않았다. 연목의 15:30 조명과 1024px 그림자 베이크를 확인했다. 빌드와 지형·충돌·탄도 검사 15건이 통과했다. [XY 저장 이행 자료](../../../experiments/world-3d/m3-evidence/promotion.json) · [조명 및 복원된 화살](../../../experiments/world-3d/m3-evidence/production-lighting.jpg) · [기본 주소 실발사](../../../experiments/world-3d/m3-evidence/production-first-hit.jpg)
 
 
+중간 구현 `ec06ca7b9a3c9797e6dbf8f07b47aefcd4f2ec10`을 master에 반영했고 08:00:47 UTC에 Pages에 발행했다. 공개 검증에서 기본 주소의 자산 체크섬, XYZ 발사와 기존 XY 저장 불러오기를 확인했다. 로컬에서 기본 주소의 연목을 실제 조작으로 6라운드에 완료해 2장 강 건너 상여길로 진입했다. [Pages](https://github.com/sys8994/honro/actions/runs/46377800083) · [공개 검증](https://github.com/sys8994/honro/actions/runs/46377801126) · [캠페인 기록](../../../experiments/world-3d/m3-evidence/production-campaign.json) · [2장 진입](../../../experiments/world-3d/m3-evidence/production-stage2.jpg)
+
+### 11.2 · 조준과 발사
+
+- XYZ 예상 경로를 따라 지표·상판·수면에 낮은 대비의 실선을 그린다. 지형 차폐는 깊이로 처리하고 27cm 이상의 급격한 높이 변화에서는 선을 끊는다.
+- 소형 몬스터의 직접 투사체 접촉 반경과 윗부분을 넓혔다. 몸체와 확장한 접촉점 사이에 지형이 있으면 원래 몸체 접촉만 허용한다. 이동·정밀·폭발·장판은 기존 형상을 참조한다. 실제 연목에서 산개·멧돼지 0.45/0.80/1.40m의 여섯 조합을 맞혔다. 저각의 절벽 차단과 곡사 착탄, 두 교량의 상판·수면 투영도 확인했다. [집중 검사 11건](../../../experiments/world-3d/m3-evidence/aim-fixtures.json)
+- 복제 전투에서 대표 탄이 실제로 피해를 줄 적을 계산한다. 무작위 부탄은 강조에 포함하지 않는다. 모델의 피격 예고는 황색, 실제 피격은 적색이며 둘 다 원본 재질을 공유 변경하지 않는다.
+- 연목에서 충전 진행률을 기존의 78%로 조정했다. 포인터를 놓으면 같은 배우·기예의 마지막 렌더 방위각과 충전율로 즉시 발사한다. 렌더 이전의 짧은 입력은 시작 방위각·0%를 사용한다. 데스크톱 실입력의 25.32377%와 방위각 29.97871°가 게이지·예측·실탄에서 일치했고 최초 충돌 오차는 0m였다. [입력 원자료](../../../experiments/world-3d/m3-evidence/aim-desktop.json)
+
+
 ## M2 · 공통 XYZ 전투
 
 기준 `7b18bfc060be6f1f2de9300c9bde577a30cbe4e6`. 실제 3D 전투는 [Full 3D 연목 검토판](https://sys8994.github.io/honro/topview/world3d.html)의 1장에 적용한다. 운영 기본 주소와 2장 이후는 이전 XY 전투를 이어간다. 기존 탑뷰 저장 키와 검토판 저장 키를 보존하며, M1 검토판의 비행 상태는 저장 좌표와 남은 기예 단계를 이용해 버전 1 XYZ로 이행한다. 과거 가상 고도에서 실제 높이와 속도를 복원할 수 없으므로 M1 변환의 고도는 발점과 기예 데이터로 추정한다.

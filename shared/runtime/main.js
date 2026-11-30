@@ -151,7 +151,7 @@
             G.HonroProgression.syncRoster(this.profile,this.engine.b);
             this.profile.honroBattle = clone(this.engine.b);
             this.persist();
-        } this.engine = null; this.scene = null; this.keys.clear(); this.releaseStick(); this.charging = false; this.dialogue = null; this.banterQueue=[];this.banterCurrent=null; this.turnNotice=null;this.lastTurnNotice=null;this.storyCamera=null;document.body.classList.remove('story-lock');
+        } this.engine = null; this.scene = null; this.keys.clear(); this.releaseStick(); this.charging = false; this.spatialCharge=null; this.dialogue = null; this.banterQueue=[];this.banterCurrent=null; this.turnNotice=null;this.lastTurnNotice=null;this.storyCamera=null;document.body.classList.remove('story-lock');
           if(this.customMap){this.profile=this.customMap.returnProfile;this.stageId=this.customMap.returnStageId;this.customMap=null;}
         }
         isOpen(st) { return this.debugMode || st.requires.every(id => this.profile.cleared[id]); }
@@ -571,28 +571,37 @@
             const turn=this.plannedTurn();
             if(turn){if(turn.order&&this.engine.fire('A09',turn.angle,turn.power,false,turn.order)){this.scene.plannedTurn=null;this.updateHUD(true);}return false;}
             if (!sk || sk.passive || !this.engine.skillAllowed(sk,u) || !this.engine.canAfford(sk,u,0) || this.engine.cooldownLeft(u, sk.id) > 0)
-            return false; this.charging = true; this.chargeAt = performance.now(); this.power = 0;this.audio?.skills?.startCharge(u,this.selected); return true; }
-        chargePower(now=performance.now()) { return this.engine.chargePower(this.engine.active,S[this.selected],Math.max(0,now-this.chargeAt)/1000); }
+            return false; this.charging = true; this.chargeAt = performance.now(); this.power = 0;
+            this.spatialCharge = this.engine.usesWorldCombat
+                ? {engine:this.engine,actor:u.id,skill:sk.id,angle:u.angle,displayAngle:this.displayAngle(u),power:0}
+                : null;
+            this.audio?.skills?.startCharge(u,this.selected); return true; }
+        chargePower(now=performance.now()) {
+            const rate=this.engine.usesWorldCombat?.78:1;
+            return this.engine.chargePower(this.engine.active,S[this.selected],Math.max(0,now-this.chargeAt)*rate/1000);
+        }
         playbackSpeed() { return clamp(Number(this.engine.b.side===1?this.profile.settings.speed:this.profile.settings.playerSpeed)||1,1,4); }
-        releaseCharge() { this.audio?.skills?.stopCharge();if(this.engine?.noncombatWalk()){this.charging=false;return;} if (!this.charging)
-            return; this.charging = false; if (this.canInput()) {
-            let u = this.engine.active;
-            this.power = this.chargePower();
+        releaseCharge() { this.audio?.skills?.stopCharge();if(this.engine?.noncombatWalk()){this.charging=false;this.spatialCharge=null;return;} if (!this.charging)
+            return; const shot=this.spatialCharge;this.spatialCharge=null;this.charging = false; if (this.canInput()) {
+            const u = this.engine.active;
+            if(this.engine.usesWorldCombat&&(shot?.engine!==this.engine||shot.actor!==u.id||shot.skill!==this.selected))return;
+            const angle=shot?shot.angle:u.angle;
+            this.power = shot?shot.power:this.chargePower();
             u.lastPower = this.power;
             this.scene.turnTarget=undefined;
             if(this.selected==='A09'){
-                const path=this.engine.predict(u,S.A09,u.angle,this.power).turnSamples;
+                const path=this.engine.predict(u,S.A09,angle,this.power).turnSamples;
                 if(path?.length){
-                    this.scene.plannedTurn={actor:u.id,x:u.x,y:u.y,shot:this.engine.b.shot,version:this.engine.b.sceneVersion,wind:this.engine.b.wind,angle:u.angle,power:this.power,path};
+                    this.scene.plannedTurn={actor:u.id,x:u.x,y:u.y,shot:this.engine.b.shot,version:this.engine.b.sceneVersion,wind:this.engine.b.wind,angle,power:this.power,path};
                     this.updateHUD(true);
                 }else this.notify('선회할 수 있게 첫 궤적을 더 길게 조준하세요.');
-            }else this.engine.fire(this.selected, u.angle, this.power);
+            }else this.engine.fire(this.selected, angle, this.power);
         } }
         jump() { if (this.canInput()) {
             if(this.engine.jump())G.HonroAttackCamera?.resume(this.scene);
         } }
         drop() { if(this.canInput()&&this.engine.canDrop()){this.cancelInput();if(this.engine.drop()){G.HonroAttackCamera?.resume(this.scene);this.updateHUD(true);}} }
-        cancelInput() { if(this.scene)this.scene.plannedTurn=null;this.altDropKey=null; this.audio?.skills?.stopCharge();this.restMotion?.scene?._restCamera?.cancel(); this.keys.clear(); this.charging = false; this.releaseStick(); this.contacts.clear(); this.firePointer = null; const k = $('stick-knob'); if (k)
+        cancelInput() { if(this.scene)this.scene.plannedTurn=null;this.altDropKey=null; this.audio?.skills?.stopCharge();this.restMotion?.scene?._restCamera?.cancel(); this.keys.clear(); this.charging = false; this.spatialCharge=null; this.releaseStick(); this.contacts.clear(); this.firePointer = null; const k = $('stick-knob'); if (k)
             k.style.transform = 'translate(0,0)'; }
         inputs() {
             const stick = $('joystick'), fire = $('fire'), jump = $('jump'), cv = $('battlecanvas');
@@ -620,7 +629,7 @@
                 this.firePointer = null;
                 this.releaseCharge();
             } };
-            const cancelFire = e => { if(this.firePointer===e.pointerId){this.charging=false;this.firePointer=null;} };
+            const cancelFire = e => { if(this.firePointer===e.pointerId){this.charging=false;this.spatialCharge=null;this.firePointer=null;} };
             fire.onpointercancel = fire.onlostpointercapture = cancelFire;
             if(jump)jump.onpointerdown = e => { e.preventDefault(); this.jump(); };
             G.HonroUnitInfo.bind(this);
@@ -698,7 +707,12 @@
         }
         updateChargeDisplay(){
             const e=this.engine,u=(e?.active?.side===0&&!e.active.summoned?e.active:null)||e?.b.units.find(v=>v.side===0&&!v.summoned&&!v.dead),button=$('fire');if(!u||!button)return;
-            const previous=this.engine.b.lastShots?.[u.id]?.power||0,power=this.charging?this.power:0;
+            const shown=this.charging?this.spatialCharge:null;
+            const previous=e.b.lastShots?.[u.id]?.power||0,power=shown?.power??(this.charging?this.power:0);
+            if(shown){
+                setText($('read-aim'),`${Math.round(shown.displayAngle)}° · ${Math.round(power*100)}%`);
+                setStyle(button,'--power',Math.round(power*100)+'%');
+            }
             setStyle(button,'--charge',power*100);setStyle(button,'--previous',previous*100);setStyle(button,'--charge-color',H.hero[u.cls]?.color||'#c8b17c');
             if(button.dataset.character!==u.id)button.dataset.character=u.id;if(button.dataset.previous!==String(previous))button.dataset.previous=previous;button.classList.toggle('charging',this.charging);
             const label=button.querySelector('.fire-label'),turn=this.plannedTurn();
@@ -712,7 +726,14 @@
                 !G.HonroReinforcementCamera?.active(scene)&&!scene.storyFrame&&!scene.storyTween&&!scene.storyFrozen&&!scene.goalFocus&&!scene.editorView&&!scene.skillPreview&&
                 !(scene.focusUntil>now)&&!(scene.speakerUntil>now)&&dt===0&&effectDt===0&&paused&&
                 G.HonroAuthoredFarArt?.ready(e.b.honroStage,e.b.honroPreviewFar,e.b)&&document.fonts?.status==='loaded'&&!scene.ctx.isContextLost?.();
-            const paint=()=>scene.render(e,dt,this.selected,this.power,this.charging,effectDt,paused);
+            const paint=()=>{
+                scene.render(e,dt,this.selected,this.power,this.charging,effectDt,paused);
+                const shot=this.spatialCharge,u=e.active;
+                if(this.charging&&shot?.engine===e&&shot.actor===u?.id&&shot.skill===this.selected&&!paused){
+                    // A release between frames uses the same input as the guide and HUD on screen.
+                    Object.assign(shot,{angle:u.angle,displayAngle:this.displayAngle(u),power:this.power});
+                }
+            };
             if(!stablePause){scene._pausedBattleFrame=null;return paint();}
             if(!scene._pauseContextListener){scene._pauseContextListener=true;for(const name of ['contextlost','contextrestored'])canvas.addEventListener(name,()=>{scene._pausedBattleFrame=null;});}
             const key=()=>{const r=canvas.getBoundingClientRect(),hud=document.querySelector('.honro-compact-hud')?.getBoundingClientRect(),mini=$('minimap')?.getBoundingClientRect();return [r.left,r.top,r.width,r.height,canvas.width,canvas.height,devicePixelRatio,innerWidth,innerHeight,hud?.top,mini?.left,mini?.top,mini?.bottom,scene.x,scene.y,scene.scale,scene.manual,scene.time,scene.walkTime,scene.hoverUnitId,scene.inspectUnitId,JSON.stringify(scene.missionTargets),

@@ -19,6 +19,27 @@ const xyzOf = point => point?.xyz ?? point;
 const position = (point, out) => out.set(point.x, point.z, point.y);
 const valid = point => point != null && Number.isFinite(point.x) && Number.isFinite(point.y) && Number.isFinite(point.z);
 
+// Sample in world meters, so a step breaks the line even when the arc's flight
+// samples are far apart. Surface lookup uses the current flight height as a ceiling.
+export function projectGroundPath(points,support){
+  const segments=[];
+  let previous;
+  for(let i=1;i<points.length;i++){
+    const a=xyzOf(points[i-1]),b=xyzOf(points[i]);
+    if(!valid(a)||!valid(b)){previous=undefined;continue;}
+    const distance=Math.hypot(b.x-a.x,b.y-a.y);
+    const steps=Math.max(1,Math.ceil(distance/.18));
+    for(let j=i===1?0:1;j<=steps;j++){
+      const t=j/steps,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t,z=a.z+(b.z-a.z)*t;
+      const floor=support(x,y,z+.10);
+      const projected=floor&&(floor.landable||floor.kind==='water')?{x,y,z:floor.z+.06}:null;
+      if(projected&&previous&&Math.abs(projected.z-previous.z)<.27)segments.push([previous,projected]);
+      previous=projected;
+    }
+  }
+  return segments;
+}
+
 function arrowModel() {
   const shaft = new THREE.CylinderGeometry(.022, .028, .62, 6).translate(0, -.035, 0);
   const point = new THREE.ConeGeometry(.054, .17, 4).translate(0, .341, 0);
@@ -221,8 +242,14 @@ export class WorldProjectiles {
 
   guide(pred, color) {
     if (!pred) return;
-    this.color.set(color).multiplyScalar(.86);
     const points=pred.points ?? [];
+    if(this.groundPrediction!==pred){
+      this.groundPrediction=pred;
+      this.groundSegments=projectGroundPath(points,this.spatial.support);
+    }
+    this.color.set('#bdbca3').multiplyScalar(.72);
+    for(const [a,b] of this.groundSegments)this.segment(a,b);
+    this.color.set(color).multiplyScalar(.86);
     if (pred.turnIndex !== undefined) {
       this.path(points.slice(0,pred.turnIndex+1), true);
       this.color.set('#f2d39c');

@@ -45,7 +45,7 @@ class WorldActors extends ActorMotion {
     this.visible=new Map();
     this.departures=new Map();
     this.pending=new Set();
-    this.hurtMaterials=new Map();
+    this.feedbackMaterials={hurt:new Map(),forecast:new Map()};
     this.point=new THREE.Vector3();
     this.frustum=new THREE.Frustum();
     this.viewProjection=new THREE.Matrix4();
@@ -84,8 +84,10 @@ class WorldActors extends ActorMotion {
 
   dispose(){
     for(const [id,entry] of this.entries)this.remove(id,entry);
-    for(const material of this.hurtMaterials.values())material.dispose();
-    this.hurtMaterials.clear();
+    for(const variants of Object.values(this.feedbackMaterials)){
+      for(const material of variants.values())material.dispose();
+      variants.clear();
+    }
     this.visible.clear();
     this.departures.clear();
   }
@@ -108,24 +110,25 @@ class WorldActors extends ActorMotion {
     entry.sample={clip:clip.name,phase:subject.phase,sampledAt:seconds};
   }
 
-  setHurt(entry,hurt){
-    if(entry.hurt===hurt)return;
-    entry.hurt=hurt;
+  setFeedback(entry,style){
+    if(entry.feedback===style)return;
+    entry.feedback=style;
+    const cache=this.feedbackMaterials[style];
     const tint=material=>{
-      if(!this.hurtMaterials.has(material)){
-        const tinted=material.clone();
-        tinted.color?.multiply(new THREE.Color('#ed998e'));
-        tinted.emissive?.set('#4d0c08');
-        this.hurtMaterials.set(material,tinted);
+      if(!cache.has(material)){
+        const variant=material.clone();
+        variant.color?.multiply(new THREE.Color(style==='hurt'?'#ed998e':'#fff4b3'));
+        variant.emissive?.set(style==='hurt'?'#4d0c08':'#443810');
+        cache.set(material,variant);
       }
-      return this.hurtMaterials.get(material);
+      return cache.get(material);
     };
     for(const {part,material} of entry.meshes){
-      part.material=hurt?(Array.isArray(material)?material.map(tint):tint(material)):material;
+      part.material=cache?(Array.isArray(material)?material.map(tint):tint(material)):material;
     }
   }
 
-  update(e,_dt,charging,seconds,scene,camera){
+  update(e,_dt,charging,seconds,scene,camera,forecast){
     const b=e.b,now=performance.now()/1000;
     if(this.battle!==b){
       this.dispose();
@@ -190,7 +193,8 @@ class WorldActors extends ActorMotion {
       entry.root.visible=inView;
       if(!inView)continue;
       this.setPose(entry,subject,now);
-      this.setHurt(entry,!u.dead&&!!scene?.hitFlashVisible?.(u));
+      const feedback=!u.dead&&(scene?.hitFlashVisible?.(u)?'hurt':forecast?.includes(u.id)?'forecast':null);
+      this.setFeedback(entry,feedback);
       if(!u.dead)this.visible.set(u.id,{u,body,root:entry.root,foot:entry.foot,renderFoot:entry.root.position});
     }
     for(const [id,entry] of this.entries)if(!active.has(id))this.remove(id,entry);

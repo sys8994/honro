@@ -125,7 +125,7 @@ function plane(scene,x,y,height=0,xyz){
 }
 export function worldAimPreview(scene,e,skill,power,charging){
   const active=e.active,b=e.b;
-  if(!active||!skill||skill.passive||scene.storyFrozen||!e.canAct())return null;
+  if(!active||!skill||skill.passive||scene.storyFrozen||!e.canAct())return scene.pred=null;
   const planned=skill.id==='A09'?scene.plannedTurn:null;
   const targetPower=planned?.power??(charging?power:active.lastPower??power);
   const angle=planned?.angle??active.angle;
@@ -137,7 +137,7 @@ export function worldAimPreview(scene,e,skill,power,charging){
     actorState,b.fields,b.stakes,active.ranks,active.tune,active.equipment,skill.id,angle,targetPower,planned?.order]);
   if(scene.xyzPreview?.battle!==b||scene.xyzPreview.key!==key){
     const prediction=planned?.order?e.predictTurn(active,angle,targetPower,planned.order):e.predict(active,skill,angle,targetPower);
-    scene.xyzPreview={battle:b,key,prediction,power:targetPower};
+    scene.xyzPreview={battle:b,key,prediction,power:targetPower,angle};
   }
   return scene.pred=scene.xyzPreview.prediction;
 }

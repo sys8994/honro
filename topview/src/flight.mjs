@@ -17,8 +17,10 @@ export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,tur
   sim.onEvent=ev=>{if(ev.type==='fx'&&ev.name==='skillGeometry'&&ev.text)geometry=JSON.parse(ev.text);};
   if(ignoreUnits){const sweep=sim.collision.bind(sim);sim.collision=(a,z,r,o,h,_units,skip,terrain,proj,p)=>sweep(a,z,r,o,h,false,skip,terrain,proj,p);}
   if(!sim.fire(s.id,angle,power,actor.side!==0||!!s.enemyOnly,turnOrder))return fallback();
+  const forecast=()=>spatial&&collect?e.b.units.filter(t=>
+    t.side===1&&!t.honroAlly&&!t.dead&&t.hp>0&&sim.unit(t.id)?.hp<t.hp).map(t=>t.id):undefined;
   const roots=b.projectiles.filter(p=>!p.echoSource),p=roots[Math.floor(roots.length/2)];
-  if(!p)return {...origin,points:[],closest:Infinity};
+  if(!p)return {...origin,points:[],closest:Infinity,affected:forecast()};
   const at=(q,age=0,end=false)=>q.xyz ? {...sim.flightPoint(q),age}:
     {x:q.x,y:q.y,age,height:end&&q.planar?.lob?0:C.arcSample(q,bowPlane).height};
   const plan=p.planar,points=[at(p)],paths=[];
@@ -44,6 +46,10 @@ export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,tur
     }
     paths.push(path);
   }
+  if(spatial&&(target||collect)&&p.mode==='skyWait'){
+    for(let i=0;i<60&&b.projectiles.includes(p);i++)sim.stepProjectile(p,C.STEP);
+  }
+  const affected=forecast();
   if(collect&&['A04','A15','M11'].includes(s.id)){
     const traces=new Map(),track=q=>q!==p&&!q.echoSource&&(q.mode===s.mode||q.mode==='seekChild');
     for(let i=0;i<900;i++){
@@ -56,12 +62,9 @@ export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,tur
     }
     paths.push(...traces.values());
   }
-  if(spatial&&target&&p.mode==='skyWait'){
-    for(let i=0;i<60&&b.projectiles.includes(p);i++)sim.stepProjectile(p,C.STEP);
-  }
   const combatTarget=spatial&&target?sim.unit(target.id):null;
   const damage=combatTarget?Math.max(0,target.hp-combatTarget.hp):undefined;
-  return {...actual,points,paths,geometry,damage,turnIndex,turnSamples:s.id==='A09'?points.filter(p=>p.age>0):undefined,closest,unit:contact?.unit?.id,terrain:contact?.terrain?.id,firstContact:firstContact&&{x:firstContact.x,y:firstContact.y,...(firstContact.xyz?{xyz:firstContact.xyz}:null)},time:elapsed,goal:spatial?actual:plan?.goal||actual,radius,lob:plan?.lob,seconds:plan?.arcSeconds||plan?.seconds||elapsed};
+  return {...actual,points,paths,geometry,damage,affected,turnIndex,turnSamples:s.id==='A09'?points.filter(p=>p.age>0):undefined,closest,unit:contact?.unit?.id,terrain:contact?.terrain?.id,firstContact:firstContact&&{x:firstContact.x,y:firstContact.y,...(firstContact.xyz?{xyz:firstContact.xyz}:null)},time:elapsed,goal:spatial?actual:plan?.goal||actual,radius,lob:plan?.lob,seconds:plan?.arcSeconds||plan?.seconds||elapsed};
 }
 function markerRadius(C,e,u,s,p){
   if(s.cls==='archer')return C.PRECISION_RADIUS;

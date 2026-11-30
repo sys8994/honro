@@ -37,7 +37,7 @@ def normal_flight(page, out):
         assert lock.get_attribute('aria-pressed')=='true'
         target = page.evaluate('''id=>{
           const a=HonroApp,e=a.engine,p=e.damageAim(e.unit(id));
-          return a.scene.screenPoint(p.x,p.y,26);
+          return a.scene.screenXYZ(p.xyz);
         }''',TARGET)
         page.mouse.click(target['x'], target['y'])
         charge=page.evaluate('''id=>{
@@ -49,7 +49,7 @@ def normal_flight(page, out):
               run.push(power);if(run.length>best.length)best=run.slice();
             } else run=[];
           }
-          return best.length?{lo:best[0],hi:best.at(-1),ms:e.chargeDuration(u,s)*1000}:null;
+          return best.length?{lo:best[0],hi:best.at(-1)}:null;
         }''',TARGET)
         if charge and (charge['hi']-charge['lo']>=.16 or attempt==1):
             break
@@ -72,11 +72,13 @@ def normal_flight(page, out):
     page.evaluate('''()=>{
       const {engine:e,scene}=HonroApp,record=window.xyzRecording={frames:[]};
       const fire=e.fire,impact=e.impact,render=scene.render;
+      record.charging=[];
       e.fire=function(id,angle,power,...args){
         if(id==='A01'&&this.active?.id==='p-archer'){
           const q=this.predict(this.active,HONRO_CORE.SKILLS[id],angle,power);
           record.prediction={xyz:q.xyz,id:q.unit,angle,power};
-          record.guide={xyz:scene.pred?.xyz,id:scene.pred?.unit,power:scene.xyzPreview?.power};
+          record.guide={xyz:scene.pred?.xyz,id:scene.pred?.unit,power:scene.xyzPreview?.power,angle:scene.xyzPreview?.angle,
+            affected:scene.pred?.affected,groundSegments:scene.projectiles3d.groundSegments?.length};
         }
         return fire.call(this,id,angle,power,...args);
       };
@@ -85,7 +87,9 @@ def normal_flight(page, out):
         return impact.call(this,p,h,...args);
       };
       scene.render=function(...args){
-        const result=render.apply(this,args);
+        const result=render.apply(this,args),stats=this.worldStats;
+        if(args[4])record.charging.push({power:args[3],guideMs:stats.guideMs,submitMs:stats.submitMs,
+          projectileVisualMs:stats.projectileVisualMs,calls:stats.calls,triangles:stats.triangles});
         const p=e.b.projectiles.find(p=>p.skill==='A01'&&p.owner==='p-archer');
         if(p?.xyz){
           const models=this.projectiles3d.models.arrow.count;
@@ -102,10 +106,7 @@ def normal_flight(page, out):
     page.mouse.move(button['x']+button['width']/2,button['y']+button['height']/2)
     page.mouse.down()
     requested=charge['lo']+(charge['hi']-charge['lo'])*.42
-    # Clock the normal charge input at the center of a predictable hit window.
-    # The last displayed guide can precede the release by a compositor frame.
-    page.evaluate('''ms=>new Promise(resolve=>setTimeout(resolve,
-      Math.max(0,HonroApp.chargeAt+ms-performance.now())))''',requested*charge['ms'])
+    page.wait_for_function('power=>HonroApp.spatialCharge?.power>=power',arg=requested,timeout=9000)
     page.mouse.up()
     page.wait_for_function('([id,hp])=>HonroApp.engine.unit(id).hp<hp',arg=[TARGET,health],timeout=25000)
     page.wait_for_timeout(650)
@@ -115,10 +116,12 @@ def normal_flight(page, out):
     evidence['chargeWindow']={**charge,'requested':requested}
     (out/'xyz-flight-video.json').write_text(json.dumps(evidence,ensure_ascii=False,indent=2)+'\n')
     assert evidence['prediction']['id']==evidence['hit']['id']==TARGET,evidence
+    assert evidence['guide']['power']==evidence['prediction']['power'],evidence
+    assert evidence['guide']['angle']==evidence['prediction']['angle'],evidence
+    assert TARGET in evidence['guide']['affected'] and evidence['guide']['groundSegments']>0,evidence
     for key in ('x','y','z'):
         assert abs(evidence['hit']['xyz'][key]-evidence['prediction']['xyz'][key])<.002,evidence
-        if evidence['guide']['power']==evidence['prediction']['power']:
-            assert abs(evidence['hit']['xyz'][key]-evidence['guide']['xyz'][key])<.002,evidence
+        assert abs(evidence['hit']['xyz'][key]-evidence['guide']['xyz'][key])<.002,evidence
     assert any(f['models']>0 and f['screen']['depth']>0 for f in evidence['frames']),evidence
 
 

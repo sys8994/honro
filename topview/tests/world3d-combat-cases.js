@@ -71,10 +71,10 @@
       `${id}: first contact mismatch ${firstError}`);
     assert(!actual.remaining,`${id}: live projectile did not resolve`);
     return {e,user,target,policy:C.spatialPolicy(skill),power,origin,actual,previewMs,firstError,endError,
-      paths:predicted.paths?.length??0,maxZ:Math.max(...predicted.points.map(q=>q.xyz?.z??-Infinity)),damage:5000-target.hp};
+      affected:predicted.affected,paths:predicted.paths?.length??0,maxZ:Math.max(...predicted.points.map(q=>q.xyz?.z??-Infinity)),damage:5000-target.hp};
   }
-  const describe=({actual,policy,power,origin,previewMs,firstError,endError,paths,maxZ,damage})=>
-    ({actual,policy,power,origin,previewMs,firstError,endError,paths,maxZ,damage});
+  const describe=({actual,policy,power,origin,previewMs,firstError,endError,affected,paths,maxZ,damage})=>
+    ({actual,policy,power,origin,previewMs,firstError,endError,affected,paths,maxZ,damage});
   const run=(name,fn)=>{
     try {cases[name]={pass:true,...fn()};}
     catch(error) {cases[name]={pass:false,error:String(error)};}
@@ -84,7 +84,7 @@
   run('low-angle cliff stop',()=>{
     const shot=cast('A01',low,high,.52);
     assert(shot.policy.type==='A'&&shot.policy.stopper===1&&!shot.policy.trigger,'Wrong A01 policy');
-    assert(shot.actual.first?.kind==='cliff'&&shot.damage===0,JSON.stringify(describe(shot)));
+    assert(shot.actual.first?.kind==='cliff'&&shot.damage===0&&shot.affected.length===0,JSON.stringify(describe(shot)));
     return describe(shot);
   });
   run('lofted shot clears the same cliff',()=>{
@@ -99,7 +99,7 @@
       else maximum=power;
     }
     assert(shot.policy.type==='A'&&shot.policy.stopper===2&&shot.maxZ>2,JSON.stringify(describe(shot)));
-    assert(shot.actual.first?.kind==='ground'&&shot.actual.first.xyz.z>1.5&&shot.damage>0,
+    assert(shot.actual.first?.kind==='ground'&&shot.actual.first.xyz.z>1.5&&shot.damage>0&&shot.affected.includes(shot.target.id),
       `${low.y-high.y}m high target did not take landing damage: ${JSON.stringify(describe(shot))}`);
     return describe(shot);
   });
@@ -173,6 +173,26 @@
     const floor=world.support(at.x,at.y,at.z);
     assert(floor&&at.z-floor.z>.20,'Lantern did not remain airborne');
     return {shot:describe(shot),lantern:at,floor};
+  });
+  run('small monsters immediately in front of the bow are hittable',()=>{
+    const samples=[];
+    for(const kind of ['hound','boar']){
+      for(const distance of [.45,.80,1.40]){
+        const {e,user,target,skill,angle}=fixture('A01',xy(6.5,20),xy(6.5+distance,20));
+        Object.assign(target,{honroType:kind,tvHeading:{x:-1,y:0}});
+        const body=e.actorShape(target),before=stableState(e),power=.35;
+        const q=e.predict(user,skill,angle,power);
+        assert(before===stableState(e),'Forecast changed live state');
+        assert(q.affected.includes(target.id),JSON.stringify({q,kind,distance,body}));
+        assert(e.fire(skill.id,angle,power),'Close shot failed to start');
+        const actual=play(e,e.b.projectiles[0]);
+        assert(actual.first?.unit===target.id&&near(q.firstContact.xyz,actual.first.xyz)<1e-7,
+          JSON.stringify({kind,distance,actual,forecast:q.firstContact}));
+        assert(target.hp<5000,'Close contact dealt no damage');
+        samples.push({kind,distance,physicalTop:body.high+body.radius,contact:actual.first.xyz,damage:5000-target.hp});
+      }
+    }
+    return {samples};
   });
   run('save and restore an in-flight projectile',()=>{
     const {e,user,skill,angle}=fixture('A01',low,high);

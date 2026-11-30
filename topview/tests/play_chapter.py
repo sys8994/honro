@@ -11,6 +11,7 @@ parser.add_argument('--mobile',action='store_true')
 parser.add_argument('--save-checkpoint',type=Path,help='Export the isolated normal chapter-2 save produced by this run.')
 parser.add_argument('--continue-act',action='store_true',help='Continue the same normal tab and profile through the Act I ending using native campaign tactics.')
 parser.add_argument('--entry-only',action='store_true',help='Check the public chapter, movement, aiming and a real released shot.')
+parser.add_argument('--charge-frame-ms', type=int, default=0, help='Limit scene frames while charging to exercise releases between frames.')
 parser.add_argument('--viewport',help='CSS viewport, e.g. 390x844')
 parser.add_argument('--out',required=True,type=Path)
 parser.add_argument('--base')
@@ -68,7 +69,8 @@ with sync_playwright() as p:
             page.evaluate("""()=>{const a=HonroApp,e=a.engine,nativeFire=e.fire,nativeImpact=e.impact;window.trajectoryEvidence={};
             e.fire=function(s,ang,p,...args){const u=this.active;if(u?.side===0){const q=this.predict(u,HONRO_CORE.SKILLS[s],ang,p),who=q.unit,drawn=a.scene.pred;trajectoryEvidence.prediction={x:q.x,y:q.y,id:typeof who==='string'?who:who?.id||null,power:p,angle:ang,skill:s};if(q.xyz)trajectoryEvidence.prediction.xyz=q.xyz;
             if(drawn)trajectoryEvidence.lastDisplayed={x:drawn.x,y:drawn.y,id:typeof drawn.unit==='string'?drawn.unit:drawn.unit?.id||null,
-              ...(drawn.xyz?{xyz:drawn.xyz,power:a.scene.xyzPreview?.power}:null)};}return nativeFire.call(this,s,ang,p,...args);};
+              ...(drawn.xyz?{xyz:drawn.xyz,power:a.scene.xyzPreview?.power,angle:a.scene.xyzPreview?.angle,affected:drawn.affected,
+                gauge:document.getElementById('fire').style.getPropertyValue('--charge'),feedback:a.scene.actors3d.entries.get('watch-1-pass-1-1')?.feedback}:null)};}return nativeFire.call(this,s,ang,p,...args);};
              e.impact=function(p,h,...args){if(p.owner==='p-archer'&&h&&!trajectoryEvidence.impact)trajectoryEvidence.impact={x:h.x,y:h.y,id:h.unit?.id||h.terrain?.id||null,...(h.xyz?{xyz:h.xyz}:null)};return nativeImpact.call(this,p,h,...args);};
             }""")
         if args.mobile:
@@ -134,8 +136,10 @@ with sync_playwright() as p:
             for k in ['x','y','angle','move','route']:assert before[k]==after[k],(k,before,after)
             log['checks']['touchInspection']={'id':info.first.get_attribute('data-unit-id'),'stationary':True}
             tap(info.first.locator('.unit-info-close'))
-            aim=page.evaluate('''()=>{const e=HonroApp.engine,a=e.damageAim(e.active),b=e.damageAim(e.unit('watch-1-pass-1-1')),d=HonroTopview.projection.forward(b.x-a.x,b.y-a.y);
-                    return {...d,angle:Math.atan2(a.y-b.y,b.x-a.x)*180/Math.PI};}''')
+            aim=page.evaluate('''()=>{const {engine:e,scene}=HonroApp,a=e.damageAim(e.active),b=e.damageAim(e.unit('watch-1-pass-1-1'));
+                    const dx=(b.xyz?.x??b.x)-(a.xyz?.x??a.x),dy=(b.xyz?.y??b.y)-(a.xyz?.y??a.y);
+                    const d=(e.usesWorldCombat?scene.directionProjection(e.active,26):HonroTopview.projection).forward(dx,dy);
+                    return {...d,angle:Math.atan2(-dy,dx)*180/Math.PI};}''')
             joystick('touchStart');steer(aim['x'],aim['y'])
             page.wait_for_function('a=>Math.abs(HonroApp.engine.active.angle-a)<2',arg=aim['angle'])
             joystick('touchEnd');after=state()
@@ -155,16 +159,32 @@ with sync_playwright() as p:
               spans.sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]));
               if(!spans.length)return {angle:u.angle,spans};
               const midpoint=(spans[0][0]+spans[0][1])*.5;
-              return {angle:u.angle,spans,ms:e.chargeDuration(u,s)*midpoint*1000};
+              return {angle:u.angle,spans,midpoint};
             }""")
             note('XYZ 발사 가능 충전 구간',shot)
-            if 'ms' not in shot:raise AssertionError(shot)
-            charge=shot['ms']
+            if 'midpoint' not in shot:raise AssertionError(shot)
+            charge=None
+            if args.charge_frame_ms:
+                page.evaluate('''ms=>{const a=HonroApp,frame=a.frame;let last=0;
+                    a.frame=function(now){
+                        if(this.charging&&now-last<ms){requestAnimationFrame(t=>this.frame(t));return;}
+                        last=now;return frame.call(this,now);
+                    };
+                }''',args.charge_frame_ms)
+        def hold():
+            if charge is not None:
+                page.wait_for_timeout(charge)
+                return
+            # Release on a visible and achievable portion of the sampled band.
+            # Software rendering can jump several charge percent per frame.
+            page.wait_for_function('''lo=>HonroApp.spatialCharge?.power>=lo''',arg=shot['spans'][0][0],timeout=10000)
+            if args.charge_frame_ms:
+                page.wait_for_timeout(args.charge_frame_ms//3)
         r=page.locator('#fire').bounding_box();x,y=r['x']+r['width']/2,r['y']+r['height']/2
         if args.mobile:
-            cdp=page.context.new_cdp_session(page);cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]});page.wait_for_timeout(charge);cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+            cdp=page.context.new_cdp_session(page);cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]});hold();cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
         else:
-            page.mouse.move(x,y);page.mouse.down();page.wait_for_timeout(charge);page.mouse.up()
+            page.mouse.move(x,y);page.mouse.down();hold();page.mouse.up()
         page.wait_for_function("HonroApp.engine.b.shot>=1")
         # Native pierce/arrow handlers may consume a unit contact before impact().
         page.wait_for_function("HonroApp.engine.unit('watch-1-pass-1-1').hp<76",timeout=15000)
@@ -173,8 +193,11 @@ with sync_playwright() as p:
         point_of_impact=evidence['impact']
         comparisons=[evidence['prediction']]
         drawn=evidence.get('lastDisplayed')
-        if drawn and ('xyz' not in point_of_impact or abs(drawn.get('power',-1)-evidence['prediction']['power'])<1e-7):
-            comparisons.append(drawn)
+        if 'xyz' in point_of_impact:
+            assert drawn and evidence['prediction']['power']==drawn['power'] and evidence['prediction']['angle']==drawn['angle'],evidence
+            assert abs(float(drawn['gauge'])-drawn['power']*100)<1e-7,evidence
+            assert drawn['id'] in drawn['affected'] and drawn['feedback']=='forecast',evidence
+        if drawn:comparisons.append(drawn)
         for prediction in comparisons:
             if prediction['id']!=point_of_impact['id'] or abs(prediction['x']-point_of_impact['x'])+abs(prediction['y']-point_of_impact['y'])>.05:
                 raise AssertionError(('화면 예측과 실제 첫 충돌',evidence))

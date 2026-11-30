@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
+import {projectGroundPath} from '../src/world3d-projectiles.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 
 const point = (x,y,z) => ({x,y,z});
@@ -63,6 +64,19 @@ test('both Yeonmok crossings keep separate deck support, rails, piers, and creek
     assert.equal(rail.kind,'rail'); assert.equal(rail.landable,false);
     const [px,py]=deckSample(deck,.5);
     assert.equal(world.sweep(point(px-.62,py,-.25),point(px+.62,py,-.25),.01,triangle=>triangle.kind==='pier').kind,'pier');
+  }
+});
+
+test('the aim projection separates cliffs and the water beneath both bridge decks',()=>{
+  const step=projectGroundPath([point(4.6,13,2),point(4.6,6,2)],world.support);
+  assert.ok(step.some(([a])=>a.z<.1)&&step.some(([a])=>a.z>1.5));
+  assert.ok(step.every(([a,b])=>Math.abs(a.z-b.z)<.27));
+  for(const deck of packet.bridges){
+    const a=deckSample(deck,.33),b=deckSample(deck,.39);
+    const upper=projectGroundPath([point(...a,.75),point(...b,.75)],world.support);
+    const lower=projectGroundPath([point(...a,-.29),point(...b,-.29)],world.support);
+    assert.ok(upper.length&&upper.every(segment=>segment.every(p=>Math.abs(p.z-.085)<1e-5)));
+    assert.ok(lower.length&&lower.every(segment=>segment.every(p=>Math.abs(p.z+.28)<1e-5)));
   }
 });
 
