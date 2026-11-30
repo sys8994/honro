@@ -1,5 +1,7 @@
 # 혼로 탑뷰 1막 제작 SOP
 
+공통 원근 장면은 아래 Tiled 저작을 사용한다. 지형·재질 생성과 실제 3D 검수 절차는 별도 정본에 있다. [Full 3D 전장 제작 SOP](WORLD_3D_PRODUCTION_SOP.ko.md)
+
 ## 탑뷰 지도 저작 표준
 
 신규 지도와 기존 지형의 다음 수정에는 이 절을 먼저 적용한다. 프로젝트는 `topview/editable/honro.tiled-project`, 원천은 같은 디렉터리의 `terrain/*.tmj`다. GUI, Tiled 스크립팅 API, JSON 편집 자동화가 같은 원천을 저장한다. `terrain.py`가 지형의 의미와 배치 가능 여부를 소유한다. 캠페인 모듈이 사건과 승패를 소유한다. 아래 1~6절에 기록한 초기 이식 명령은 당시 판본의 재현용이다.

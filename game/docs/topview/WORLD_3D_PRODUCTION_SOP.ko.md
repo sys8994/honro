@@ -37,6 +37,8 @@
 3. **Micro.** 컴파일된 정점 가중치가 이끼, 습기, 넓은 표면 변화, 길의 가장자리를 정한다. 암면은 단면의 진행 방향과 표고로 UV를 얻는다. 보통 지면은 한 공용 PBR 세트를 읽고 길의 가장자리만 숲바닥 색을 섞는다. 수면은 해안 거리·수심과 계산한 흐름을 저장해 물결 노멀과 작은 포말을 움직인다. 실제 반사와 유체 솔버가 필요 없는 전장용 경로다.
 4. **런타임.** 기존 공용 Three.js 장면과 카메라로 확인한다. 넓은 단면·습기·접점은 지도 원본을 변경해 다시 만든다. 지형 오류를 나무나 바위의 수량으로 가리지 않는다. 편집 원본과 게임 패킷, 검수 증거의 버전을 함께 보존한다.
 
+지형과 재질을 조정할 때 원천과 출력을 함께 본다. 단면·유속은 컴파일러의 `world3d_profiles.py`, 정점 필드와 접합은 `world3d.py`, 공용 맵 샘플링은 `world3d-materials.mjs`에서 소유한다. [형상과 흐름 생성](../../../topview/authoring/world3d_profiles.py) · [전체 지도 컴파일](../../../topview/authoring/world3d.py) · [런타임 재질](../../../topview/src/world3d-materials.mjs)
+
 ```sh
 npm ci
 npm --prefix game ci
@@ -68,5 +70,7 @@ python topview/tools/package.py /tmp/honro-world3d-release
 ```
 
 첫 명령은 실제 WebGL과 전장 오버레이 버퍼를 저장한다. 프레임 시간은 캡처용 버퍼를 쓰지 않은 브라우저에서 비교한다. 장면당 삼각형·드로 콜·가시 배우, CPU 구간, 전체 프레임 간격, 텍스처 크기, 장치를 함께 적는다. WebGL2 기능·조작을 확인한 Cloud SwiftShader와 물리 GPU 성능을 구분한다. 전체 캠페인 입력과 연결부 테스트의 시작점 설정도 구분해 기록한다.
+
+촬영은 Chromium과 FFmpeg를 사용한다. Chromium 실행 파일이 `/usr/bin/chromium`과 다른 환경에서는 `CHROMIUM`으로 경로를 지정한다.
 
 작업 브랜치에 캡처·측정과 SOP를 남기고 최신 master와 보존 대상을 비교한다. 기존 Pages 경로의 검토판만 갱신한다. 일반 진입과 저장 키, 나머지 장의 동작을 확인한다. 공개 검증은 `Verify public topview campaign`의 파일 대조 및 실제 WebGL 진입을 사용한다. [기존 배포 가드](../RELEASE_OPERATION_GUARD.md) · [연목 실측과 검수 결과](WORLD_3D_STATUS.ko.md)
