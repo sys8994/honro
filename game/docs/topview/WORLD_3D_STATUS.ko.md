@@ -1,5 +1,21 @@
 # 연목 Full 3D 작업 상태
 
+## M1.5b · 암벽, 강둑, 물과 재질 보완
+
+기획 기준은 `0c631de166adb01b945fab9c147870ea39264af4`, 비교 기준은 `9aaca333f1990a1cae64cbb4726991dda74f375b`다. 연목의 원본 Tiled와 기존 보행 지도, 기본 진입·저장, 카메라, 배우·소품을 보존했다. [검토판](https://sys8994.github.io/honro/topview/world3d.html) · [3D 제작 SOP](WORLD_3D_PRODUCTION_SOP.ko.md) · [작업 브랜치](https://github.com/sys8994/honro/tree/codex/world-3d-m15b)
+
+- **암벽과 길.** 큰 암괴의 깊이와 크기, 사선 절리 간격을 달리해 긴 수평 띠를 끊었다. 국소 암반 정수리는 원래 윗면 안에서 최대 약 4.2cm 높였다. 걷기와 높이 질의는 원본 지지면을 사용한다. 암벽과 둑의 36° 이내 노멀만 이어 삼각 분할의 명암을 완화했다. 흙길과 수레 주변 맨흙은 기존 구역 안에서 가장자리 폭을 넓혀 색·노멀·거칠기를 함께 섞었다.
+- **개울.** 구간마다 둑의 폭·경사와 얕은 하상 범위를 바꿨다. 수로 단면에 맞춘 수심, 불규칙한 노멀, 교각·수변 암석에 국한된 흐름 가중치를 사용했다. 첫 실제 목교 화면에서 삼각화 오류로 길게 드러난 하상과 겹치는 수면을 발견했다. 재투영한 다각형을 정리하고 겹치지 않는 구간으로 나눈 뒤, 수면 단면과 둑 높이 검사를 추가했다.
+- 첫 독립 비교에서는 새 암괴·물과 수레 옆 흙 가장자리가 우세했다. 기존판의 교량 접근로 대비가 더 강했고 양쪽 판 모두 다리 끝 지지가 희미했다. 길의 기본색 대비를 높이고 두 교량 등록 길이의 끝부분 아래에만 낮은 받침을 연결했다. 보행 높이와 다리의 중앙 개구를 유지한다.
+- **재질 출처.** 공용 숲바닥·흙·화강암은 M1.5 자체 생성 파일을 유지하고, 수면 노멀만 저장소 생성기로 갱신했다. Poly Haven과 ambientCG의 재질 API가 Cloud에서 403으로 차단됐고, 작업 중 확인한 원격 목록에는 로컬 외부 재질 후보와 새 실기 결과가 없었다. 외부 원본을 확보하거나 검증한 자산은 없다. [재질 생성기](../../../experiments/environment-3d/scripts/world-materials.py)
+- **저작 재현.** 임시 Tiled 사본의 서안 점을 atlas (876, 495)에서 (890, 495)로 옮겼다. 물·둑 형상, 수심·흐름·습기와 보행 차단 면이 바뀌었고 앵커와 계단·경사로 축은 같은 해시를 유지했다. 실제 지도 원본과 운영 보행 데이터는 기준과 바이트가 일치한다. [재생성 증거](../../../experiments/world-3d/m15b-evidence/regeneration.json)
+
+### 자연과 목표 화면 대비
+
+- 설악산 현장 사진에서 큰 비스듬한 파단면과 좁고 짙은 아래 틈, 중간 크기 돌이 모이는 발치를 확인했다. 연목은 띠 대신 큰 암면과 국소 절리를 만들었다. 자연 암괴보다 지도 윤곽의 큰 꺾임과 높이는 균일하고, 가장자리의 낙엽·표토 두께는 제한적이다. [울산바위 코스](https://github.com/WOOEUNJU/seoraksanpark/blob/49c77c869039a448ae1d0ce31d40ce733dc692ab/images/course3.jpg) · [설악산 암괴와 발치](https://github.com/seorak1275/seoraksan/blob/d5a5cd416e40c7ac2151442939236c5c747674f0/fac-photos/pg73.jpg)
+- 설악산 개울에서는 한쪽 자갈톱, 수심이 깊은 물길과 돌 주변 여울이 따로 읽힌다. 연목은 변하는 둑과 깊이, 국소 포말을 구현했다. 실제 물에서 보이는 바닥 돌의 선명도와 강한 여울은 여전히 부족하다. [얕은 물과 자갈톱](https://github.com/seorak1275/seoraksan/blob/d5a5cd416e40c7ac2151442939236c5c747674f0/fac-photos/pg04.jpg) · [암반과 여울](https://github.com/seorak1275/seoraksan/blob/d5a5cd416e40c7ac2151442939236c5c747674f0/fac-photos/pg10.jpg)
+- Diablo III의 Tristram Road에서 크게 구분된 흙·풀의 경계와 배우 대비를 확인했다. Warcraft III 커뮤니티 에디터 화면은 소수의 큰 지표·수관 덩어리와 별도 보행 면을 참고했다. 연목의 평탄한 숲바닥은 목표 화면보다 중간 크기 낙엽·바위·흙의 군집이 적고 공용 재질의 반복이 더 읽힌다. Titan Quest의 화면은 접근 제한으로 미열람이다. 참고 이미지는 게임 자산으로 포함하지 않았다. [Diablo III Tristram Road](https://github.com/blizzless/blizzless-diiis/blob/6292f950aed3b29c58f35ce55caff6fd6c9d16b5/pictures/lan-party.png) · [Warcraft III HiveWE](https://github.com/stijnherfst/HiveWE/blob/8c3d323f3b54b36b32b0289d4a7641daed68e01a/Screenshots/HiveWE.png)
+
 ## M1.5 · 지형, 재질과 제작 SOP
 
 - 기획 기준은 `71efc50b7c08fd76eacdd35b507485cb9f12944a`다. 기존 연목 시점, 캠페인, 배우 자산, 소품 인스턴스와 검토판 저장 키를 이어받았다. Tiled 원천과 기존 평면 보행 데이터는 같은 바이트를 유지한다. [검토판](https://sys8994.github.io/honro/topview/world3d.html) · [3D 제작 SOP](WORLD_3D_PRODUCTION_SOP.ko.md) · [M1.5 작업 브랜치](https://github.com/sys8994/honro/tree/codex/world-3d-m15)

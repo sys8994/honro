@@ -2,7 +2,8 @@
 from bisect import bisect_left
 from math import ceil, hypot, sin
 
-from shapely import affinity
+import numpy as np
+from shapely import affinity, segmentize, set_precision, transform
 from shapely.geometry import LineString, Point
 from shapely.ops import linemerge
 
@@ -11,6 +12,11 @@ from terrain import parts
 
 def clamp(value):
     return min(1, max(0, value))
+
+
+def ease(value):
+    value = clamp(value)
+    return value*value*(3-2*value)
 
 
 def ground_variation(x, z):
@@ -41,11 +47,42 @@ def stream_sections(water):
     return rows
 
 
+class ChannelProfile:
+    """Variable erosion width for the unbranched north–south Yeonmok creek."""
+    def __init__(self, banks):
+        rows = stream_sections(banks)
+        self.zs = [z for z,_,_ in rows]
+        self.centers = [x for _,x,_ in rows]
+        self.scales = [min(1.72,max(.55,(.52 + 1.34*ground_variation(x*.58,z*.58))
+                                             * min(1.25,width/1.8))) for z,x,width in rows]
+        self.warped = self.transform(segmentize(banks,.4),False)
+        self.banks = banks
+
+    def transform(self, geometry, restore):
+        def points(coordinates):
+            x,z = coordinates.T
+            center = np.interp(z,self.zs,self.centers)
+            width = np.interp(z,self.zs,self.scales)
+            return np.column_stack((center+(x-center)*(width if restore else 1/width),z))
+        return transform(geometry,points)
+
+    def contour(self, depth):
+        profile = self.warped.buffer(-depth,quad_segs=3)
+        restored = self.transform(segmentize(profile,.44),True).buffer(0)
+        return set_precision(restored,1.e-6).intersection(self.banks)
+
+    def width(self,z):
+        return float(np.interp(z,self.zs,self.scales))
+
+
 class Stream:
-    def __init__(self, channel):
+    def __init__(self, channel, profile, obstacles):
         self.shore = channel.boundary
         self.rows = stream_sections(channel)
         self.zs = [row[0] for row in self.rows]
+        self.profile = profile
+        near_channel = channel.buffer(.48)
+        self.obstacles = [(x,z,r) for x,z,r in obstacles if near_channel.covers(Point(x,z))]
 
     def at(self, z):
         if len(self.rows) < 2:
@@ -62,7 +99,20 @@ class Stream:
     def field(self,x,z):
         flow_x,flow_z,half_width = self.at(z)
         distance = self.shore.distance(Point(x,z))
-        return (clamp(distance/half_width), flow_x, flow_z, clamp(distance/.52))
+        depth = .56*self.profile.width(z)
+        return (clamp(distance/half_width), flow_x, flow_z, clamp(distance/depth))
+
+    def impact(self,x,z):
+        flow_x,flow_z,_ = self.at(z)
+        strongest = 0
+        for ox,oz,radius in self.obstacles:
+            dx,dz = x-ox,z-oz
+            along = dx*flow_x+dz*flow_z
+            across = dx*flow_z-dz*flow_x
+            reach = radius*(2.5 if along>0 else 1.25)
+            spread = radius + max(0,along)*.26
+            strongest = max(strongest,ease(1-hypot(along/reach,across/spread)))
+        return strongest
 
 
 def cliff_paths(contours, slot, scale_x, scale_z):
@@ -74,44 +124,75 @@ def cliff_paths(contours, slot, scale_x, scale_z):
 
 
 def cliff_profile(path, upper):
-    """Uneven granite slabs with sloping joints and a fixed head and toe."""
+    """Carve angular blocks and slanted open joints into the existing escarpment."""
     length = path.length
-    dist = [0]
+    dist = [0.0]
     points = list(path.coords)
     for a,b in zip(points,points[1:]):
         run = hypot(b[0]-a[0],b[1]-a[1])
         start = dist[-1]
-        cells = max(1,ceil(run/.78))
+        cells = max(1,ceil(run/.68))
         dist.extend(start+run*i/cells for i in range(1,cells+1))
+    corners = [path.project(Point(*point)) for point in points[1:-1]]
+    # Elongated, crossing fracture planes, with weathered bays between short
+    # compact blocks and larger slabs. Localise the cuts instead of carrying a
+    # layer line at one height across the length of the ridge.
+    origin = points[0][0]*.57 + points[0][1]*.33
+    joints = [0]
+    while joints[-1]<length:
+        i = len(joints)
+        joints.append(joints[-1]+1.21+2.43*(.5+.5*sin(origin+i*2.37)))
+    depth_shifts = [0,.22,.47,.64,.81,.94,1]
+    for i,s in enumerate(joints[1:-1],1):
+        shear = .5*sin(origin+i*1.91)
+        for height in (.22,.64,.94):
+            peak = s+shear*(height-.48)
+            for u in (peak-.27,peak,peak+.28):
+                if .06<u<length-.06 and all(abs(u-d)>.085 for d in dist):
+                    dist.append(u)
     probe = path.interpolate(length*.45)
     prior,next_ = path.interpolate(max(0,length*.45-.025)),path.interpolate(min(length,length*.45+.025))
     vx,vz = next_.x-prior.x,next_.y-prior.y
     norm = hypot(vx,vz)
     flip = 1 if upper.covers(Point(probe.x+vz*.026/norm,probe.y-vx*.026/norm)) else -1
     result = []
-    for d in dist:
+    for d in sorted(dist):
         pt = path.interpolate(d)
         before,after = path.interpolate(max(0,d-.27)), path.interpolate(min(length,d+.27))
         vx,vz = after.x-before.x,after.y-before.y
         norm = hypot(vx,vz)
         dx,dz = flip*vz/norm,-flip*vx/norm
-        fade = clamp(min(d,length-d)/.9)
-        form = ground_variation(pt.x,pt.y)
-        # Two different directions give individual outcrops their own pitch and
-        # extent. Some joints close up across a seam instead of cutting a band
-        # through the entire ridge. Keep the outer footprint and trail cuts fixed.
-        fracture = .5+.5*sin(pt.x*.64-pt.y*.43)
-        cross_bed = .5+.5*sin(pt.y*.76+pt.x*.37)
-        toe = .12+.14*fracture
-        shelf = .37+.14*cross_bed-.09*fracture
-        cap = .65+.16*fracture-.11*cross_bed
-        beds = [(0,0), (toe,.016+.145*cross_bed**2),
-                (shelf,.032+.27*fracture**2),
-                (cap,.04+.21*(1-cross_bed)**2),
-                (.88+.07*cross_bed,.013+.12*(1-fracture)**2), (1,0)]
-        levels = []
-        for height,inset in beds:
-            depth = inset*(.64+.8*form)*fade
-            levels.append((pt.x+dx*depth,pt.y+dz*depth,height))
-        result.append((d,levels))
+        fade = ease(min(d,length-d)/1.12)
+        bay = .5+.5*sin(origin+d*1.09)
+        pitch = sin(origin-d*1.33)
+        corner_clearance = min((abs(d-c) for c in corners),default=2)
+        room = .075+.80*corner_clearance
+        nearest = min(range(1,len(joints)),key=lambda i:abs(d-joints[i]))
+
+        def recessed(depth):
+            depth = min(depth,room)
+            while depth>.012:
+                inset = pt.x+dx*depth,pt.y+dz*depth
+                if upper.covers(Point(*inset)):
+                    return inset
+                depth *= .5
+            return pt.x,pt.y
+
+        levels = [(pt.x,pt.y,0)]
+        for height in depth_shifts[1:-1]:
+            offset = .5*sin(origin+nearest*1.91)*(height-.48)
+            joint_distance = abs(d-joints[nearest]-offset)
+            open_joint = ease(1-joint_distance/(.39+.22*bay))
+            weather = .5+.5*sin(origin+d*.83-height*5.24)
+            body = .07 + .67*(bay**2)*(.42+.58*weather)
+            depth = fade*(body + open_joint*(.29+.35*weather))*sin(height*np.pi)**.79
+            h = height+fade*sin(height*np.pi)*(.105*pitch+.053*open_joint)
+            levels.append((*recessed(depth),h))
+        # One shallow rock lip feathers into the level at the back of a block.
+        # It is welded to the face and ends by the sharp surveyed junctions.
+        cap = fade*ease((sin(origin+d*.76)-.09)/.73)
+        end = recessed(.68*cap)
+        lift = .028*cap if end!=(pt.x,pt.y) else 0
+        levels.append((pt.x,pt.y,1+lift))
+        result.append((d,levels,(*end,1)))
     return result

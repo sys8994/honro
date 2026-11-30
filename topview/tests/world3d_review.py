@@ -159,14 +159,20 @@ def main():
         assert not any(path.endswith('/characters/worker.mjs') for path,_ in fetched),fetched
         assert not errors,errors
         def capture_field(name):
-            jpeg=page.evaluate("""()=>{
-              const webgl=document.querySelector('.tv-world3d'),hud=document.querySelector('#battlecanvas');
-              const frame=document.createElement('canvas');
-              frame.width=webgl.width;frame.height=webgl.height;
-              const g=frame.getContext('2d');
-              g.fillStyle='#303a35';g.fillRect(0,0,frame.width,frame.height);
-              g.drawImage(webgl,0,0);g.drawImage(hud,0,0,frame.width,frame.height);
-              return frame.toDataURL('image/jpeg',.91).split(',')[1];
+            jpeg=page.evaluate("""async()=>{
+              const scene=HonroApp.scene,render=scene.render;
+              // Drain the GPU queue before reading the retained color buffer.
+              scene.render=()=>{};
+              try {
+                await new Promise(resolve=>setTimeout(resolve,350));
+                const webgl=document.querySelector('.tv-world3d'),hud=document.querySelector('#battlecanvas');
+                const frame=document.createElement('canvas');
+                frame.width=webgl.width;frame.height=webgl.height;
+                const g=frame.getContext('2d');
+                g.fillStyle='#303a35';g.fillRect(0,0,frame.width,frame.height);
+                g.drawImage(webgl,0,0);g.drawImage(hud,0,0,frame.width,frame.height);
+                return frame.toDataURL('image/jpeg',.91).split(',')[1];
+              } finally {scene.render=render;}
             }""")
             (args.out/f'{name}.jpg').write_bytes(base64.b64decode(jpeg))
         if args.evidence:capture_field('entry')

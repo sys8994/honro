@@ -91,6 +91,38 @@ test('Ramp shoulders blend into land and bank sections stay below the creek plan
   }
 });
 
+test('The visible creek is one surface per cross-section and wakes stay local',()=>{
+  const water=packet.surfaces.water, impacts=packet.surfaceEffects.water;
+  assert.equal(impacts.length,water.length/3);
+  assert.ok(impacts.every(value=>value>=0&&value<=1));
+  assert.ok(impacts.filter(value=>value===0).length>impacts.length*.7);
+  for(const {axis} of packet.bridges){
+    const center=legacy([(axis[0][0]+axis[1][0])/2,(axis[0][1]+axis[1][1])/2]);
+    const pier=world.position(center.x,center.y);
+    assert.ok(impacts.some((wake,i)=>wake>.55&&Math.hypot(water[i*3]-pier.x,water[i*3+2]-pier.z)<.7));
+  }
+  for(let z=.173;z<map.height*packet.metersPerCell;z+=.284){
+    const intervals=[];
+    for(let i=0;i<water.length;i+=9){
+      const crossings=[];
+      for(let j=0;j<9;j+=3){
+        const a=i+j,b=i+(j+3)%9;
+        const start=water[a+2],end=water[b+2];
+        if((start>z)===(end>z))continue;
+        crossings.push(water[a]+(water[b]-water[a])*(z-start)/(end-start));
+      }
+      if(crossings.length===2)intervals.push(crossings.sort((a,b)=>a-b));
+    }
+    intervals.sort((a,b)=>a[0]-b[0]);
+    let [left,right]=intervals[0];
+    for(const [a,b] of intervals.slice(1)){
+      close(a,right,.004);  // tolerance for metrical serialization at nearly parallel edges
+      right=b;
+    }
+    assert.ok(right-left>.4,`creek pinches shut at ${z}`);
+  }
+});
+
 test('Raised ridges and the exterior have no open cut at the perspective camera',()=>{
   const width=1180,height=637,fov=38,pitch=44*Math.PI/180;
   const camera=new THREE.PerspectiveCamera(fov,width/height,.08,200);

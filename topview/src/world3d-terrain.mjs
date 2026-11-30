@@ -1,4 +1,4 @@
-import {THREE} from '../characters/world-api.mjs';
+import {THREE, toCreasedNormals} from '../characters/world-api.mjs';
 
 import {terrainMaterials, terrainUV} from './world3d-materials.mjs';
 
@@ -29,7 +29,8 @@ function geometryFor(positions, key, fields, surfaceUVs) {
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   geometry.setAttribute('uv',new THREE.Float32BufferAttribute(terrainUV(positions,key,surfaceUVs),2));
   if (fields) geometry.setAttribute('terrainField',new THREE.Float32BufferAttribute(fields,4));
-  geometry.computeVertexNormals();
+  if(key==='cliff'||key==='bank')toCreasedNormals(geometry,36*Math.PI/180);
+  else geometry.computeVertexNormals();
   geometry.computeBoundingSphere();
   return geometry;
 }
