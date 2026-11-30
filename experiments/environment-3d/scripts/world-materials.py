@@ -118,12 +118,16 @@ def track():
 
 
 def water():
-    tau = 2 * np.pi
-    deviation = .50 * np.sin(tau * (3 * U - 2 * V)) + .25 * np.sin(tau * (U + 4 * V))
-    return (.56 * np.sin(tau * (2 * U + 11 * V) + deviation)
-            + .24 * np.sin(tau * (-5 * U + 18 * V) - 1.5 * deviation)
-            + .13 * np.sin(tau * (7 * U + 27 * V) + .43)
-            + .07 * np.sin(tau * (9 * U - 12 * V) - 1.1))
+    rng = np.random.default_rng(6198)
+    bend_u = .078 * (noise(rng, 6, 6) - .5)
+    bend_v = .105 * (noise(rng, 7, 8) - .5)
+    # Different patch sizes interrupt wind-streaks before they form parallel
+    # bars across the entire channel. All frequencies wrap on the tile.
+    pools = noise(rng, 5, 6)
+    broad = noise(rng, 9, 18, u=U + bend_u, v=V + bend_v)
+    crossed = noise(rng, 16, 19, u=U - bend_v, v=V + bend_u)
+    fine = noise(rng, 30, 39, u=U + bend_v, v=V - bend_u)
+    return .38 * pools + (.42 + .27 * pools) * broad + .25 * crossed + .10 * fine
 
 
 def normal_map(height, strength):
@@ -147,4 +151,4 @@ if __name__ == "__main__":
         save(f"{name}-color", color)
         save(f"{name}-normal", normal_map(height, strength))
         save(f"{name}-rough", roughness * 255)
-    save("water-normal", normal_map(water(), 4.5))
+    save("water-normal", normal_map(water(), 11))

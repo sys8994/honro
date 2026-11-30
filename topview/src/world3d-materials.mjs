@@ -5,12 +5,12 @@ const assets = new URL('../assets/world3d/materials/', import.meta.url);
 const land = {
   grass: ['forest', 0xcdd2c0, 0x525944],
   valley: ['forest', 0xc5cbbd, 0x485449],
-  path: ['track', 0xd7cab3, 0x81765e],
-  pathEdge: ['track', 0xd7cab3, 0x736e58],
-  dirt: ['track', 0xb9ac98, 0x7d725d],
+  path: ['track', 0xc6c4b7, 0x81765e],
+  pathEdge: ['track', 0xc6c4b7, 0x736e58],
+  dirt: ['track', 0xc6c4b7, 0x7d725d],
   rock: ['granite', 0xc9cbc2, 0x65665a],
   cliff: ['granite', 0xc6c6bc, 0x5b5c50],
-  ramp: ['track', 0xd7cab3, 0x81765e],
+  ramp: ['track', 0xc6c4b7, 0x81765e],
   stairs: ['granite', 0xc4bba8, 0x7a7567],
   riser: ['granite', 0xaaa89e, 0x57594a],
   bank: ['granite', 0xa7aaa0, 0x49554d],
@@ -19,6 +19,7 @@ const land = {
 const stoneFaces = new Set(['cliff', 'riser']);
 const stoneGround = new Set(['rock', 'bank', 'stairs']);
 const featheredTrack = new Set(['pathEdge', 'ramp']);
+const rockCover = new Set(['cliff', 'bank']);
 
 function shaderFields(shader) {
   shader.vertexShader = 'attribute vec4 terrainField; varying vec4 vTerrainField;\n'
@@ -27,78 +28,104 @@ function shaderFields(shader) {
   shader.fragmentShader = 'varying vec4 vTerrainField;\n' + shader.fragmentShader;
 }
 
-function landShader(material, key, forest) {
-  const isPathEdge = featheredTrack.has(key);
-  const isStone = stoneFaces.has(key) || stoneGround.has(key);
-  const isForest = key==='grass' || key==='valley';
+function landShader(material, key, cover) {
+  const edge = featheredTrack.has(key);
+  const stone = stoneFaces.has(key) || stoneGround.has(key);
+  const forest = key === 'grass' || key === 'valley';
   material.onBeforeCompile = shader => {
     shaderFields(shader);
-    let sample = THREE.ShaderChunk.map_fragment;
-    if (isPathEdge) {
-      shader.uniforms.honroForest = {value: forest};
-      shader.uniforms.honroForestTint = {value: new THREE.Color(land.grass[1])};
-      shader.fragmentShader = 'uniform sampler2D honroForest; uniform vec3 honroForestTint;\n'
-        + shader.fragmentShader;
-      sample = `
-        vec3 forest = texture2D(honroForest, vMapUv * (0.45 / 0.68)).rgb * honroForestTint;
-        vec3 track = diffuseColor.rgb * texture2D(map, vMapUv).rgb;
-        diffuseColor.rgb = mix(forest, track, smoothstep(0.0, 1.0, vTerrainField.w));
+    let albedo = THREE.ShaderChunk.map_fragment;
+    let normal = THREE.ShaderChunk.normal_fragment_maps;
+    let rough = THREE.ShaderChunk.roughnessmap_fragment;
+    if (cover) {
+      const [base, detail, response] = cover;
+      shader.uniforms.honroCover = {value: base};
+      shader.uniforms.honroCoverNormal = {value: detail};
+      shader.uniforms.honroCoverRoughness = {value: response};
+      shader.uniforms.honroCoverTint = {value: new THREE.Color(edge ? land.grass[1] : 0x989c86)};
+      shader.fragmentShader = `
+        uniform sampler2D honroCover, honroCoverNormal, honroCoverRoughness;
+        uniform vec3 honroCoverTint;
+      ` + shader.fragmentShader;
+      albedo = `
+        vec2 coverUV = vMapUv * ${edge ? '(0.45 / 0.68)' : '.77'};
+        float coverMix = ${edge
+          ? '1.0 - smoothstep(.06, .92, vTerrainField.w)'
+          : 'smoothstep(.34,.82, vTerrainField.x + (vTerrainField.z-.5)*.17)*.43'};
+        vec3 baseColor = diffuseColor.rgb * texture2D(map, vMapUv).rgb;
+        vec3 coverColor = texture2D(honroCover, coverUV).rgb * honroCoverTint;
+        diffuseColor.rgb = mix(baseColor, coverColor, coverMix);
+      `;
+      normal = `
+        vec3 baseN = 2.0 * texture2D(normalMap, vNormalMapUv).xyz - 1.0;
+        vec3 coverN = 2.0 * texture2D(honroCoverNormal, coverUV).xyz - 1.0;
+        baseN.xy *= normalScale;
+        coverN.xy *= .34;
+        normal = normalize(tbn * mix(baseN, coverN, coverMix));
+      `;
+      rough = `
+        float roughnessFactor = roughness * mix(texture2D(roughnessMap, vRoughnessMapUv).g,
+          texture2D(honroCoverRoughness, coverUV).g, coverMix);
       `;
     }
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
-      ${sample}
-      float moss = clamp(vTerrainField.x, 0.0, 1.0);
+      ${albedo}
+      float growth = clamp(vTerrainField.x, 0.0, 1.0);
       float damp = clamp(vTerrainField.y, 0.0, 1.0);
-      float variation = clamp(vTerrainField.z, 0.0, 1.0);
-      diffuseColor.rgb *= mix(vec3(.82, .84, .80), vec3(1.13, 1.10, 1.01), variation);
-      ${isStone
-        ? 'vec3 mineral = diffuseColor.rgb; diffuseColor.rgb = mix(mineral, mineral * vec3(.72, .84, .58), moss * .68);'
-        : isForest || isPathEdge
-          ? 'diffuseColor.rgb *= mix(vec3(1.14, 1.01, .91), vec3(.80, .99, .75), smoothstep(.12, .78, moss) * (1.0 - vTerrainField.w));'
-          : 'diffuseColor.rgb *= mix(vec3(1.06, .99, .91), vec3(.84, .95, .82), moss * .70);'}
-      diffuseColor.rgb *= mix(vec3(1.0), vec3(.65, .75, .76), damp * .72);
-    `).replace('#include <roughnessmap_fragment>', `
-      ${THREE.ShaderChunk.roughnessmap_fragment}
-      roughnessFactor *= 1.0 - clamp(vTerrainField.y, 0.0, 1.0) * .19;
+      float exposure = clamp(vTerrainField.z, 0.0, 1.0);
+      diffuseColor.rgb *= mix(vec3(.83,.87,.86), vec3(1.11,1.09,1.06), exposure);
+      ${stone && !cover
+        ? 'diffuseColor.rgb *= mix(vec3(1.0),vec3(.80,.88,.70),growth*.56);'
+        : edge
+          ? 'diffuseColor.rgb *= mix(vec3(1.0),mix(vec3(1.05,.99,.91),vec3(.81,.99,.76),smoothstep(.13,.80,growth)),coverMix);'
+          : forest
+            ? 'diffuseColor.rgb *= mix(vec3(1.05,.99,.91),vec3(.81,.99,.76),smoothstep(.13,.80,growth));'
+            : ''}
+      diffuseColor.rgb *= mix(vec3(1.0), vec3(.58,.65,.65), damp * ${key === 'bank' ? '.87' : '.59'});
+    `).replace('#include <normal_fragment_maps>', normal)
+      .replace('#include <roughnessmap_fragment>', `
+      ${rough}
+      roughnessFactor *= 1.0 - damp * ${key === 'bank' ? '.42' : '.22'};
     `);
   };
-  material.customProgramCacheKey = () => isPathEdge ? 'terrain-edge' : isStone ? 'terrain-stone' : isForest ? 'terrain-forest' : 'terrain-land';
+  material.customProgramCacheKey = () => `terrain-${edge ? 'edge' : forest ? 'forest' : stone ? 'stone' : 'land'}-${cover ? 'cover' : 'single'}-${key === 'bank' ? 'wet' : 'dry'}`;
 }
 
-function creekShader(material, time) {
+function creekShader(material, time, bed) {
   material.onBeforeCompile = shader => {
     shaderFields(shader);
+    shader.vertexShader = 'attribute float waterImpact; varying float vWaterImpact;\n'
+      + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWaterImpact = waterImpact;');
     shader.uniforms.honroWaterTime = time;
-    shader.uniforms.honroSilt = {value: new THREE.Color(0x626653)};
-    shader.uniforms.honroShallows = {value: new THREE.Color(0x4d5d54)};
-    shader.uniforms.honroChannel = {value: new THREE.Color(0x2e4340)};
-    shader.uniforms.honroFoam = {value: new THREE.Color(0x9ba895)};
+    shader.uniforms.honroBed = {value: bed};
+    shader.uniforms.honroShallows = {value: new THREE.Color(0x4a574e)};
+    shader.uniforms.honroChannel = {value: new THREE.Color(0x2b3e3e)};
+    shader.uniforms.honroFoam = {value: new THREE.Color(0xa7b3a8)};
     shader.fragmentShader = `
+      varying float vWaterImpact;
       uniform float honroWaterTime;
-      uniform vec3 honroSilt, honroShallows, honroChannel, honroFoam;
+      uniform sampler2D honroBed;
+      uniform vec3 honroShallows, honroChannel, honroFoam;
     ` + shader.fragmentShader.replace('#include <map_fragment>', `
-      float shore = clamp(vTerrainField.x, 0.0, 1.0);
       float depth = clamp(vTerrainField.w, 0.0, 1.0);
-      vec2 flowVector = vTerrainField.yz;
-      vec2 flow = length(flowVector) > .01 ? normalize(flowVector) : vec2(0.0, 1.0);
-      // Advect stable world UVs. Rotating absolute UVs by the local heading
-      // would squeeze them into pinstripes where the stream bends.
-      vec2 ripples = vNormalMapUv * vec2(.98, .56);
-      float phaseA = fract(honroWaterTime*.21);
+      vec2 flow = vTerrainField.yz;
+      // Two crossfading, slowly drifting samples in fixed axes. Local flow
+      // advects the pattern without twisting its UVs at bends.
+      vec2 uv = vNormalMapUv;
+      float phaseA = fract(honroWaterTime*.19);
       float phaseB = fract(phaseA+.5);
-      vec3 rippleA = texture2D(normalMap, ripples - flow * (.56*phaseA)).xyz * 2.0 - 1.0;
-      vec3 rippleB = texture2D(normalMap, ripples + vec2(.14,.22) - flow * (.56*phaseB)).xyz * 2.0 - 1.0;
+      vec3 rippleA = texture2D(normalMap, uv*.83 - flow*(.38*phaseA)).xyz*2.0-1.0;
+      vec3 rippleB = texture2D(normalMap, uv*1.19 + vec2(.29,.23) - flow*(.46*phaseB)).xyz*2.0-1.0;
       vec3 reachNormal = mix(rippleA, rippleB, abs(phaseA*2.0-1.0));
-      float trough = smoothstep(.00, .58, depth);
-      vec3 waterColor = mix(honroSilt, honroShallows, smoothstep(.015, .44, shore));
-      waterColor = mix(waterColor, honroChannel, trough * .88);
-      float seams = reachNormal.y * .73 + reachNormal.x * .27;
-      float eddies = seams + .19 * sin(ripples.y * 2.1 + ripples.x * 5.3);
-      float brokenRim = smoothstep(.12, .37, eddies) * smoothstep(.03, .13, shore)
-        * (1.0 - smoothstep(.16, .32, shore));
-      diffuseColor.rgb = mix(waterColor, honroFoam, brokenRim * .18) * (1.0 + seams * .06);
+      vec3 bedColor = texture2D(honroBed, uv*.78 + reachNormal.xy*.012).rgb;
+      float bedVisible = 1.0-smoothstep(.07,.75,depth);
+      vec3 waterColor = mix(honroChannel, mix(honroShallows, bedColor*vec3(.71,.78,.70), .58), bedVisible);
+      float current = dot(reachNormal.xy, vec2(.76,.46));
+      float eddy = smoothstep(.045,.19, current + reachNormal.x*.43);
+      float foam = eddy * smoothstep(.15,.80,vWaterImpact) * .37;
+      diffuseColor.rgb = mix(waterColor * (1.0+current*.31), honroFoam, foam);
     `).replace('#include <normal_fragment_maps>', `
-      normal = normalize(tbn * vec3(reachNormal.xy * normalScale, max(.4, reachNormal.z)));
+      normal = normalize(tbn * vec3(reachNormal.xy * normalScale * (.75+vWaterImpact*.24), max(.4, reachNormal.z)));
     `);
   };
   material.customProgramCacheKey = () => 'terrain-creek';
@@ -111,7 +138,7 @@ export function terrainUV(positions, key, alongFace) {
     if (alongFace) {
       uv.push(alongFace[i / 3 * 2] * .66, alongFace[i / 3 * 2 + 1] * .66);
     } else if (key === 'water') {
-      uv.push(x * .84, z * .84);
+      uv.push(x * .71, z * .71);
     } else if (stoneFaces.has(key)) {
       uv.push((x + z * .69) * .52, y * .66);
     } else {
@@ -145,31 +172,32 @@ export function terrainMaterials() {
     const water = key === 'water';
     const material = new THREE.MeshStandardMaterial({
       color: profile?.[2] ?? (water ? 0x3d5349 : 0x59614a),
-      roughness: water ? .49 : 1,
+      roughness: water ? .56 : 1,
       metalness: 0,
       side: stoneFaces.has(key) ? THREE.DoubleSide : THREE.FrontSide,
     });
     let ready;
     if (loader && profile) {
       const [family, tint] = profile;
-      const forest = featheredTrack.has(key) ? load('forest', 'color') : null;
-      ready = Promise.all([load(family, 'color'), load(family, 'normal'), load(family, 'rough'), forest])
-        .then(([colorMap, normalMap, roughnessMap, forestMap]) => {
+      const cover = (featheredTrack.has(key) || rockCover.has(key))
+        ? Promise.all(['color','normal','rough'].map(channel => load('forest',channel))) : null;
+      ready = Promise.all([load(family, 'color'), load(family, 'normal'), load(family, 'rough'), cover])
+        .then(([colorMap, normalMap, roughnessMap, coverMaps]) => {
           material.map = colorMap;
           material.normalMap = normalMap;
           material.roughnessMap = roughnessMap;
-          const normalAmount = forestMap ? .26 : family === 'granite' ? .56 : .39;
+          const normalAmount = family === 'granite' ? .63 : .39;
           material.normalScale.setScalar(normalAmount);
           material.color.set(tint);
-          landShader(material, key, forestMap);
+          landShader(material, key, coverMaps);
           material.needsUpdate = true;
         });
     } else if (loader && water) {
-      ready = load('water', 'normal').then(normalMap => {
+      ready = Promise.all([load('water', 'normal'), load('granite', 'color')]).then(([normalMap, bed]) => {
         material.normalMap = normalMap;
-        material.normalScale.setScalar(.41);
+        material.normalScale.setScalar(.49);
         // Use the normal texture for directional ripple and foam without a second material pass.
-        creekShader(material, waterTime);
+        creekShader(material, waterTime, bed);
         material.needsUpdate = true;
       });
     }

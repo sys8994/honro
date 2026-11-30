@@ -90,7 +90,13 @@ export function buildWorldTerrain(map,packet,group){
     mesh.userData.terrain=key;
     if(heights.has(key))ground.push(mesh);
     if(screenBlockers.has(key))occlusion.push(mesh);
-    if(key==='water')water.push(mesh);
+    if(key==='water'){
+      const count=geometry.getAttribute('position').count;
+      const impact=packet.surfaceEffects?.water ?? new Float32Array(count);
+      if(impact.length!==count)throw Error('3D terrain impact field size: water');
+      geometry.setAttribute('waterImpact',new THREE.Float32BufferAttribute(impact,1));
+      water.push(mesh);
+    }
     if(key==='bridgeSupport'){
       // Rendered decks use the bridge GLB. The invisible copy is only a picking surface.
       mesh.updateMatrixWorld();

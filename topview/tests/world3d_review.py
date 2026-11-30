@@ -29,7 +29,7 @@ def frame(page, x, y, far=False):
     return page.evaluate("""([x,y,far])=>{
       const s=HonroApp.scene;
       s.centerAt(x,y,true);s.manual=true;
-      if(far)s.placeCamera(s.cx,s.cy,.01);
+      s.placeCamera(s.cx,s.cy,far ? .01 : 1.70);
       const point=s.screenPoint(x,y),back=s.world(point.x,point.y);
       return {zoom:s.zoomLevel,point,legacyError:Math.hypot(back.x-x,back.y-y),frame:s.worldStats.frame};
     }""", [x, y, far])
@@ -104,18 +104,22 @@ def main():
     parser.add_argument('--base',required=True,help='Absolute URL of topview/world3d.html')
     parser.add_argument('--out',required=True,type=Path)
     parser.add_argument('--evidence',action='store_true')
+    parser.add_argument('--views',nargs='+',help='Named evidence views, for a focused art comparison')
     parser.add_argument('--video',action='store_true')
     parser.add_argument('--routes',action='store_true')
     parser.add_argument('--route-family',choices=['all','bridges','grades'],default='all')
     parser.add_argument('--timing',action='store_true')
+    parser.add_argument('--hardware',action='store_true',help='Use and require a hardware WebGL renderer')
     parser.add_argument('--portrait',action='store_true')
     args=parser.parse_args()
+    if args.views and not args.evidence:parser.error('--views requires --evidence')
     args.out.mkdir(parents=True,exist_ok=True)
     review_key='honro-yeonmok-world3d-review-v1'
     normal_key='honro-topview-1-profile-v1'
     with sync_playwright() as pw:
-        browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'),args=[
-            '--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+        flags=['--no-sandbox','--disable-dev-shm-usage']
+        if not args.hardware:flags.extend(['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+        browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'),args=flags)
         width,height=(390,844) if args.portrait else (1180,760)
         page=browser.new_page(viewport={'width':width,'height':height},device_scale_factor=1,
                               is_mobile=args.portrait,has_touch=args.portrait)
@@ -148,6 +152,8 @@ def main():
             profileIsolated:localStorage.getItem('honro-topview-1-profile-v1')==='world3d-isolation-fixture'};
         }""")
         assert data['chapter']==1 and data['world3d'] and 'p-archer' in data['actorIds'],data
+        if args.hardware:
+            assert not any(word in data['device'].lower() for word in ('swiftshader','llvmpipe','softpipe','software')),data['device']
         assert not data['hasAtlasTile'] and data['reviewKey']==review_key and data['profileIsolated'],data
         assert data['props']>=56 and data['triangles']>0,data
         assert not any(path.endswith('/characters/worker.mjs') for path,_ in fetched),fetched
@@ -193,16 +199,20 @@ def main():
                 ['cart',point('cart')],['shrine',point('marker-4')],['exit',point('marker-7')],
                 ...[[.23,.26],[.72,.26],[.23,.74],[.72,.74]].map(([x,y],i)=>['sector-'+(i+1),{x:x*map.width*cell,y:y*map.height*cell}])];
             }""")
+            cameras={name:(p,name.startswith('sector-')) for name,p in points}
+            cameras['upper-bridge-far']=(points[0][1],True)
+            unknown=set(args.views or ())-cameras.keys()
+            if unknown:parser.error('Unknown evidence views: '+', '.join(sorted(unknown)))
             data['views']={}
-            for name,p in points:
-                state=frame(page,p['x'],p['y'],name.startswith('sector-'))
+            for name in args.views or cameras:
+                p,far=cameras[name]
+                state=frame(page,p['x'],p['y'],far)
                 page.wait_for_function('n=>HonroApp.scene.worldStats.frame>=n+2',arg=state['frame'])
                 capture_field(name)
+                state['scene']=page.evaluate("""()=>{
+                  const {calls,triangles,actors}=HonroApp.scene.worldStats;return {calls,triangles,actors};
+                }""")
                 data['views'][name]=state
-            state=frame(page,points[0][1]['x'],points[0][1]['y'],True)
-            page.wait_for_function('n=>HonroApp.scene.worldStats.frame>=n+2',arg=state['frame'])
-            capture_field('upper-bridge-far')
-            data['views']['upper-bridge-far']=state
         if args.timing:
             bridge=upper_bridge(page)
             state=frame(page,bridge['x'],bridge['y'],True)
