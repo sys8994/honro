@@ -1,0 +1,119 @@
+import {THREE} from '../characters/world-api.mjs';
+
+export function terrainArt(search){
+  const query=new URLSearchParams(search), mode=query.get('art3');
+  if(mode==='0')return null;
+  return {color:query.get('art3Color')==='scan'?'scan':'balanced',
+    relief:mode!=='material',scatter:mode!=='material',water:mode!=='material'};
+}
+
+export const artFrequency={forest:.37,track:.57,granite:.53,moss:.44,wet:.69};
+
+const groundNoise=`
+  float honroHash(vec2 p){
+    vec3 v=fract(vec3(p.xyx)*.1031);
+    v+=dot(v,v.yzx+33.33);
+    return fract((v.x+v.y)*v.z);
+  }
+  float honroGroundNoise(vec2 p){
+    vec2 base=floor(p), a=fract(p);
+    a=a*a*(3.0-2.0*a);
+    return mix(mix(honroHash(base),honroHash(base+vec2(1.,0.)),a.x),
+      mix(honroHash(base+vec2(0.,1.)),honroHash(base+1.0),a.x),a.y);
+  }
+`;
+
+export function landArt(shader,key,samples){
+  shader.vertexShader='varying vec3 vHonroSurface;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+    '#include <begin_vertex>\nvHonroSurface=position;');
+  shader.fragmentShader='varying vec3 vHonroSurface;\n'+groundNoise+shader.fragmentShader;
+  const mosaic=Boolean(samples);
+  if(mosaic){
+    const [leaves,stone]=samples;
+    shader.uniforms.honroLeafLitter={value:leaves};
+    shader.uniforms.honroExposedStone={value:stone};
+    shader.fragmentShader='uniform sampler2D honroLeafLitter, honroExposedStone;\n'+shader.fragmentShader;
+    const share=key==='pathEdge'||key==='ramp'?'coverMix':'1.0';
+    return `
+      vec2 g=vHonroSurface.xz;
+      float groundMass=honroGroundNoise(g*vec2(.49,.36));
+      float groundEdge=honroGroundNoise(g*1.28+vec2(9.4,-6.));
+      float mass=groundMass*.74+groundEdge*.26;
+      float slab=smoothstep(.59,.78,mass+(exposure-.5)*.16)*${share};
+      float litter=smoothstep(.37,.59,1.0-mass+damp*.12)*${share}*(1.0-slab);
+      vec3 groundLeaf=texture2D(honroLeafLitter,g*.49).rgb*vec3(.96,.94,.85);
+      vec3 groundStone=texture2D(honroExposedStone,g*.41).rgb*vec3(.61,.72,.64);
+      diffuseColor.rgb=mix(diffuseColor.rgb,groundLeaf,litter*.55);
+      diffuseColor.rgb=mix(diffuseColor.rgb,groundStone,slab*.47);
+      diffuseColor.rgb*=mix(vec3(.89,.96,.88),vec3(1.10,1.06,1.00),smoothstep(.19,.75,mass));
+    `;
+  }
+  if(key==='cliff'||key==='riser'){
+    return `
+      vec3 p=vHonroSurface;
+      float strata=honroGroundNoise(vec2((p.x+p.z*.59)*.88,p.y*.91+p.x*.21));
+      float flake=smoothstep(.27,.73,strata);
+      diffuseColor.rgb*=mix(vec3(.95,1.02,1.12),vec3(1.48,1.53,1.52),flake);
+    `;
+  }
+  if(key==='bank'){
+    return `
+      vec2 p=vHonroSurface.xz;
+      float shelf=honroGroundNoise(p*vec2(1.29,.91))*.78+honroGroundNoise(p*2.4)*.22;
+      diffuseColor.rgb*=mix(vec3(.9,1.04,1.05),vec3(1.64,1.53,1.31),
+        smoothstep(.22,.79,shelf));
+    `;
+  }
+  return `
+    float worn=honroGroundNoise(vHonroSurface.xz*vec2(.79,.64));
+    diffuseColor.rgb*=mix(.84,1.13,smoothstep(.17,.85,worn));
+  `;
+}
+
+// Deform the interior of the existing visual skin. The support and pick meshes
+// retain all the original vertices, including the bridge and stair boundaries.
+export function sculptCliff(source,packet,map){
+  const geometry=source.clone();
+  const points=geometry.getAttribute('position');
+  const bands=packet.metersPerLevel;
+  const faces=packet.connectors.concat(packet.bridges).map(link=>link.sides.flat().map(
+    ([x,z])=>[x*packet.metersPerCell/map.tileWidth,z*packet.metersPerCell/map.tileHeight]));
+  function nearJunction(x,z){
+    return faces.some(corners=>[0,1,3,2].some((corner,i,ring)=>{
+      const [a,b]=corners[corner], [c,d]=corners[ring[(i+1)%ring.length]];
+      const u=c-a,v=d-b,t=THREE.MathUtils.clamp(((x-a)*u+(z-b)*v)/(u*u+v*v||1),0,1);
+      return Math.hypot(x-a-t*u,z-b-t*v)<.88;
+    }));
+  }
+  const normals=new Map();
+  const key=i=>[points.getX(i),points.getY(i),points.getZ(i)].join(',');
+  const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
+  for(let i=0;i<points.count;i+=3){
+    a.fromBufferAttribute(points,i);
+    b.fromBufferAttribute(points,i+1).sub(a);
+    c.fromBufferAttribute(points,i+2).sub(a);
+    b.cross(c);
+    if(Math.abs(b.y)>.7*b.length())continue;
+    for(let j=i;j<i+3;j++){
+      const id=key(j), sum=normals.get(id)??new THREE.Vector3();
+      sum.add(b);
+      normals.set(id,sum);
+    }
+  }
+  const direction=new THREE.Vector3();
+  for(let i=0;i<points.count;i++){
+    const x=points.getX(i), y=points.getY(i), z=points.getZ(i), normal=normals.get(key(i));
+    if(!normal||y<.10)continue;
+    if(nearJunction(x,z))continue;
+    const vertical=(y%bands)/bands;
+    const envelope=THREE.MathUtils.smoothstep(vertical,.09,.30)*
+      (1-THREE.MathUtils.smoothstep(vertical,.67,.91));
+    if(!envelope)continue;
+    direction.set(normal.x,0,normal.z).normalize();
+    const weather=Math.sin(x*1.48+z*1.83)*.6+Math.sin(x*3.71-z*2.30+y*3.75)*.4;
+    const shift=(weather*.14-.047)*envelope;
+    points.setXYZ(i,x+direction.x*shift,y+.053*weather*envelope,z+direction.z*shift);
+  }
+  geometry.computeBoundingSphere();
+  return geometry;
+}

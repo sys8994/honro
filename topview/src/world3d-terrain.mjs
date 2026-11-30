@@ -2,15 +2,16 @@ import {THREE, toCreasedNormals} from '../characters/world-api.mjs';
 
 import {worldCoordinates} from './world3d-coordinates.mjs';
 import {terrainMaterials, terrainUV} from './world3d-materials.mjs';
+import {sculptCliff} from './world3d-surface-art.mjs';
 
 const heights = new Set(['grass','path','pathEdge','dirt','rock','stairs','ramp','bridgeSupport']);
 const screenBlockers = new Set(['cliff','riser','bank']);
-function geometryFor(positions, key, fields, surfaceUVs) {
+function geometryFor(positions, key, fields, surfaceUVs, art) {
   const geometry=new THREE.BufferGeometry();
   if (fields && fields.length!==positions.length/3*4) throw Error('3D terrain field size: '+key);
   if (surfaceUVs && surfaceUVs.length!==positions.length/3*2) throw Error('3D terrain UV size: '+key);
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(terrainUV(positions,key,surfaceUVs),2));
+  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(terrainUV(positions,key,surfaceUVs,art),2));
   if (fields) geometry.setAttribute('terrainField',new THREE.Float32BufferAttribute(fields,4));
   if(key==='cliff'||key==='bank')toCreasedNormals(geometry,36*Math.PI/180);
   else geometry.computeVertexNormals();
@@ -19,7 +20,7 @@ function geometryFor(positions, key, fields, surfaceUVs) {
 }
 
 /** Adapt the authored projected XY game positions to the M1 XYZ review world. */
-export function buildWorldTerrain(map,packet,group){
+export function buildWorldTerrain(map,packet,group,art=null){
   if(packet.version!==1||packet.visualHash!==map.meta.visualHash)throw Error('연목 3D 지형 원천이 바뀌었습니다. Tiled 지도를 다시 컴파일하세요.');
   const {scale,stepHeight,rise,yPerMeter,toWorld,toLegacy,levelAt}=worldCoordinates(map,packet);
 
@@ -33,15 +34,24 @@ export function buildWorldTerrain(map,packet,group){
   function legacy(p){return toLegacy({x:p.x,y:p.z,z:p.y},true);}
 
   const ground=[],water=[],occlusion=[],meshes=[],pending=[];
-  const materials=terrainMaterials();
+  const materials=terrainMaterials(art);
   for(const [key,positions] of Object.entries(packet.surfaces)){
     const fields=packet.surfaceFields?.[key];
     if(key!=='bridgeSupport'&&!fields)throw Error('3D terrain is missing surface fields: '+key);
-    const geometry=geometryFor(positions,key,fields,packet.surfaceUVs?.[key]);
+    const geometry=geometryFor(positions,key,fields,packet.surfaceUVs?.[key],art);
     const {material,ready:materialReady}=materials.create(key);
     const mesh=new THREE.Mesh(geometry,material);
     mesh.name=key;
     mesh.userData.terrain=key;
+    let visible=mesh;
+    if(art?.relief&&key==='cliff'){
+      const skin=sculptCliff(geometry,packet,map);
+      toCreasedNormals(skin,36*Math.PI/180);
+      visible=new THREE.Mesh(skin,material);
+      visible.name=key;
+      visible.userData.terrain=key;
+      mesh.updateMatrixWorld();
+    }
     if(heights.has(key))ground.push(mesh);
     if(screenBlockers.has(key))occlusion.push(mesh);
     if(key==='water'){
@@ -57,17 +67,18 @@ export function buildWorldTerrain(map,packet,group){
       continue;
     }
     if(materialReady)pending.push(materialReady);
-    mesh.receiveShadow=key!=='water';
-    meshes.push(mesh);
-    group.add(mesh);
+    visible.receiveShadow=key!=='water'||art?.water===true;
+    meshes.push(visible);
+    group.add(visible);
   }
   const ready=Promise.all(pending);
   function dispose(){
-    for(const mesh of new Set([...meshes,...ground])){
+    const used=new Set([...meshes,...ground,...occlusion]);
+    for(const mesh of used){
       mesh.geometry.dispose();
-      mesh.material.dispose();
       mesh.removeFromParent();
     }
+    for(const material of new Set([...used].map(mesh=>mesh.material)))material.dispose();
     materials.dispose();
   }
   return {position,positionOnLevel,legacy,

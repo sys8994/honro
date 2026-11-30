@@ -8,6 +8,8 @@ import {actorBody} from './body.mjs';
 import {drawWorldOverlay, WorldMarks, worldAimPreview} from './world3d-overlay.mjs';
 import {WorldProjectiles} from './world3d-projectiles.mjs';
 import {worldLight} from './world3d-light.mjs';
+import {terrainArt} from './world3d-surface-art.mjs';
+import {buildWorldEnvironment} from './world3d-environment.mjs';
 
 const mapPixelsPerMeter=40;
 const fov=38;
@@ -21,8 +23,16 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     const {showCollisionShapes}=await import('./world3d-debug.mjs');
     showCollisionShapes(world,packet);
   }
-  const terrain=buildWorldTerrain(map,packet,landscape);
+  const art=terrainArt(location.search);
+  const terrain=buildWorldTerrain(map,packet,landscape,art);
   const [propsReport,actorLibrary]=await Promise.all([buildWorldProps(map,props,terrain),loadWorldActors(base),terrain.ready]);
+  let environment;
+  if(art?.scatter){
+    const decoration=new THREE.Group();
+    decoration.name='Terrain decoration';
+    environment=buildWorldEnvironment(map,packet,propsReport,decoration,terrain.textures);
+    world.add(decoration);
+  }
   const screen=document.createElement('canvas');
   const gl=screen.getContext('webgl2',{antialias:true,alpha:true,powerPreference:'high-performance'});
   if(!gl)throw Error('연목 3D 검토판을 시작하려면 WebGL 2가 필요합니다.');
@@ -252,7 +262,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       drawWorldOverlay(this,e,ui,lens,projection,actors,selected,power,charging,time,effectDt);
       this.worldStats={device,...renderer.info.render,...renderer.info.memory,...lighting.stats(),actors:actors.size,
         props:propsReport.instances,propBatches:propsReport.batches,
-        guideMs:afterGuide-beforeGuide,projectileVisualMs,
+        guideMs:afterGuide-beforeGuide,projectileVisualMs,environment,
         width:screen.width,height:screen.height,submitMs:renderMs,frameWorkMs:performance.now()-start};
       this.time+=dt;
     }

@@ -31,9 +31,12 @@ def capture(probe, browser, base, variant, output, views, viewport, stress):
     points = page.evaluate("""() => {
       const {map,point}=HonroTopview.space, p=HonroTopview.projection;
       const mid=([a,b])=>p.inverse((a[0]+b[0])/2,(a[1]+b[1])/2);
+      const ramp=mid(map.relief.connectors.find(link=>link.kind==='ramp').axis);
+      const sectors=Object.fromEntries([[.23,.26],[.72,.26],[.23,.74],[.72,.74]].map(([x,y],i)=>
+        ['sector-'+(i+1),{x:x*map.width*map.cell,y:y*map.height*map.cell}]));
       return {entry:p.inverse(288,762),bridge:mid([map.decks[0].start,map.decks[0].end]), shrine:point('marker-4'),
         cart:point('cart'), cliff:mid(map.relief.connectors.find(link=>link.kind==='stairs').axis),
-        lower:mid([map.decks[1].start,map.decks[1].end])};
+        lower:mid([map.decks[1].start,map.decks[1].end]),ramp,...sectors};
     }""")
     for view in views:
         at = points[view.removesuffix("-far")]
