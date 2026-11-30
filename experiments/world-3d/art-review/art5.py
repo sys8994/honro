@@ -1,5 +1,6 @@
 """Capture matched native-camera ART-4/5 comparisons with the existing Radeon probe."""
 import argparse
+import io
 import json
 from pathlib import Path
 import subprocess
@@ -83,8 +84,8 @@ def capture(probe, browser, args, scene, mode, focus):
 
 def join_video(output, ffmpeg):
     result=output/"art5-camera-comparison.webm"
-    args=[str(ffmpeg),"-hide_banner","-loglevel","error","-y","-f","rawvideo","-pix_fmt","rgb24",
-          "-video_size","1180x416","-framerate","12","-i","-","-an",
+    args=[str(ffmpeg),"-hide_banner","-loglevel","error","-y","-f","image2pipe","-c:v","mjpeg",
+          "-framerate","12","-i","pipe:0","-an",
           "-c:v","libvpx","-pix_fmt","yuv420p","-crf","13","-b:v","1600k",str(result)]
     with subprocess.Popen(args,stdin=subprocess.PIPE) as proc:
         for i in range(60):
@@ -95,7 +96,9 @@ def join_video(output, ffmpeg):
                 pen.text((x+10,11),f"{label}  |  {title}",fill="#f2efe7")
                 with Image.open(output/f"video-{mode}-{i:03}.jpg") as source:
                     frame.paste(source.resize((590,380),Image.Resampling.LANCZOS),(x,31))
-            proc.stdin.write(frame.tobytes())
+            encoded=io.BytesIO()
+            frame.save(encoded, format="JPEG", quality=96, subsampling=0)
+            proc.stdin.write(encoded.getvalue())
         proc.stdin.close()
         assert proc.wait()==0,"WebM encoding failed"
 

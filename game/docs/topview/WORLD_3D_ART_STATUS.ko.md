@@ -2,6 +2,77 @@
 
 2026-11-30 KST · `codex/world-3d-art`
 
+## ART-5 · 등불, 혼령과 기예 발광
+
+기준은 이 브랜치의 ART-4 인계 `8892f00859022eae2008471127f9af836874a71e`다. 같은 연목 검토판의 카메라와 기존 ART-2 밤·동굴 프로필에서 독립 샘플을 재생한다. 공개 전투 진입에는 발광 모듈을 연결하지 않았다.
+
+### 채택한 표현
+
+| 대상 | 표현 |
+| --- | --- |
+| 생활 등불 | 기존 교량 석등의 등실 입구 안에 작은 호박색 발광 메시를 두었다. 지붕과 기둥이 깊이 버퍼에서 불씨를 자연스럽게 가린다. 기본·먼 줌에서 불씨와 지면의 접점이 함께 읽히는 경우에만 반사 한 장을 더했다. |
+| 혼령 | 기존 등불귀 `lantern.glb`의 종이 재질 사본만 탁한 자주색으로 발광시켰다. 골격·Idle·장식은 기존 에셋을 재사용하고 별도의 광원이나 바닥 반사는 두지 않았다. 검토판에서만 표시 크기를 조정했다. |
+| 기예 | 뇌광은 청백색의 짧은 분기선, 화호는 적황색의 흐트러진 불꽃, 빙호는 백청색의 각진 파편으로 읽힌다. 월드 깊이를 검사하는 작은 3D 메시와 발광 감쇠를 사용한다. 섬광의 수명은 각각 0.42초·0.78초·0.62초이며 표현 수치다. |
+
+석등은 연목에 등록된 원본의 기단·지붕·등실을 유지했다. 한국 전통 등기구에서 차광틀과 작은 광원이 나뉘는 구조를 참고했다. [국립중앙박물관 등가](https://www.museum.go.kr/MUSEUM/contents/M0502000000.do?relicId=917&schM=view&searchId=search) · [한국학중앙연구원 괘등](https://encykorea.aks.ac.kr/Article/E0005360)
+
+발광만 켠 안은 불씨가 보이지만 지지면에 온기를 남기지 않았다. 카메라를 향한 빌보드는 광원 주위에 공중의 번짐을 더했으나 등실 입구와 받침의 대비가 약해졌다. 등실과 통행로 쪽의 짧은 지면 반사를 결합한 안을 채택했다. 장면 광원·그림자 패스·화면 전체 효과는 ART-4 설정을 사용한다. 바닥 반사는 표시 지면의 동일 높이 삼각형에서만 그리고 기존 벽·난간·층 경계의 충돌 삼각형까지의 보수적인 거리로 제한한다. 상류 목교 쪽 최대 반경은 0.93m다.
+
+### 미리보기 실행
+
+저장소 루트에서 `python -m http.server 8785 --bind 127.0.0.1`을 실행한다. 희소 체크아웃에서 자산이 빠져 있으면 아래 ART-1·2의 정적 사본 절차를 사용한다. Windows의 `tar.exe`가 한글 파일명을 처리하지 못하면 `python -X utf8 -m tarfile -e <archive.tar> <directory>`로 푼다.
+
+- `/topview/world3d.html?look=night&art5=local`을 열고 연목에 들어가 **발광 위치 보기**를 눌러 석등·등불귀·기예를 본다. 게임의 기존 휠과 드래그로 줌과 위치를 바꾼다.
+- `art5=emissive`와 `art5=halo`로 비교안을, `art5=0`으로 ART-4 표현을 본다. `art5Scene=entry&look=cave`는 어두운 입구, `art5Scene=occlusion`은 옛 초소 절벽 뒤 가림 표본이다.
+- `art5Sample=thunder`, `fire`, `frost` 중 하나를 고정할 수 있다. 기본 재생은 3.8초마다 다음 표본을 시작한다. 모션 줄이기에서는 발광 자세를 고정한다.
+
+### 메인 인계 계약
+
+| 입력 | 호출자와 미술의 경계 |
+| --- | --- |
+| 석등 발광 | 기존 소품 변환의 원점·회전·스케일에서 등실 소켓을 제공한다. 표본의 석등 로컬 소켓은 Three Y-up으로 `(0, .871, .106)m`다. 등실 셰이프만 장착하고 원본 지지면·충돌을 그대로 쓴다. 별도 반사는 호출자가 확인한 수신면과 높이·정적 차폐체를 받는다. |
+| 혼령 | `spiritPaper(material)`에 기존 종이 재질을 넘겨 반환된 사본만 표시용으로 붙인다. 기존 발점과 리그를 사용한다. 시연의 크기 배율과 고정 시간표는 미리보기 설정이다. |
+| 기예 위치 | `skillGlow(kind, xyz, xyz2)`에서 `xyz`는 확정된 적중점·공중 접촉점의 Z-up 월드 미터다. 뇌광의 `xyz2`는 판정이 공급하는 하늘·발사점 쪽 끝점이다. 기존 `lightningBolt`가 상단→하단을 보내면 어댑터에서 순서를 바꾼다. 화살·호리병·진목의 발사 소켓과 비행/접촉 경로는 M2/M3 확정값을 사용한다. |
+| 재생 타이밍 | 실제 이벤트를 소유한 렌더러가 중복 없는 확정 이벤트를 받아 age 0으로 시작하고, 표현 수명까지 pause/reduced-motion을 반영해 경과 초를 공급한다. 예상·커서 입력으로 확정 효과를 만들지 않는다. 소멸·전장 교체 시 메시와 복제 재질을 해제한다. |
+
+최소 통합 범위는 `world3d-emission.mjs`의 시각 팩터리와 소켓·이벤트 어댑터다. `world3d-art5-preview.mjs` 및 `world3d-view.mjs`의 미리보기 진입은 검토 전용이다. 실제 전투 이벤트 연결과 통합 검수는 메인에서 별도 작업한다.
+
+### 실제 화면과 성능
+
+렌더 구현 SHA는 `6f6b757e4ca938f7226fd026bbadecc6e06e005d`다. 원격 `master`의 `9843946cbba7617187cea70f002bea1fc180ab1b`까지 확인했다. 실측 소스는 ART-4 기준 및 이 미술 브랜치의 렌더 구현이다.
+
+밤의 교량과 절벽, 동굴 프로필의 연목 입구에서 총 8개 전후 구도를 맞췄다. 같은 카메라 좌표, 기본 줌 1.70·먼 줌 1.156, 배우 수, 라운드, 화면 크기를 사용했다. 입구의 설오 실루엣, 적의 위치, 조준점선과 갈림길이 기존 HUD와 함께 구분된다. 기본 줌에서는 화호의 큰 붉은 면이 두드러지며, 먼 줌에서는 작은 불씨와 혼령의 가느다란 살이 먼저 약해진다. 옛 초소 절벽 뒤 표본은 두 줌에서 모두 화면에 드러나지 않았다. 두 표본의 중심은 카메라 기준 기존 절벽 표면보다 약 0.34m 뒤에 있다. [밤 교량](../../../experiments/world-3d/art-review/evidence/art5/lantern-bridge.jpg) · [국소 효과 후보](../../../experiments/world-3d/art-review/evidence/art5/local-options.jpg) · [화호와 빙호](../../../experiments/world-3d/art-review/evidence/art5/fire-frost.jpg) · [동굴 프로필 입구](../../../experiments/world-3d/art-review/evidence/art5/dark-entry.jpg) · [절벽 가림](../../../experiments/world-3d/art-review/evidence/art5/wall-occlusion.jpg) · [장면·차폐 기록](../../../experiments/world-3d/art-review/evidence/art5/matched-views.json)
+
+5초 좌우 비교 영상에서 뇌광·화호·빙호를 순서대로 재생하고 마지막에 먼 줌으로 이동한다. 이 영상은 브라우저에서 캡처한 12fps 비교물이다. [전후 영상](../../../experiments/world-3d/art-review/evidence/art5/art5-camera-comparison.webm)
+
+Ryzen 7 260 · Radeon 780M · RAM 32GB · Windows 11 · Chrome 158.0.8127.37의 ANGLE D3D11 하드웨어 경로다. 밤 프로필, viewport 1180×760, WebGL 1180×637, DPR 1의 같은 상류 목교 먼 줌이다. 기존 벤치의 1.8초 예열과 5초 세 회차를 적용했다. 시간은 회차별 지표의 중앙값, 드로와 삼각형은 관측 최솟값과 최고값이다.
+
+| 장면 | FPS 전 → 후 | 프레임 p50/p95 ms 전 → 후 | 갱신·제출 CPU p50/p95 ms 전 → 후 | WebGL GPU p50/p95 ms 전 → 후 | 드로 전 → 후 | 삼각형 전 → 후 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 실제 목교 7인 | 56.60 → 56.42 | 17.7/18.2 → 17.7/18.2 | 2.7/4.2 → 3.0/4.1 | 1.964/2.072 → 1.837/1.881 | 38 → 42–53 | 112,779 → 114,172–114,404 |
+| 목교 24인 · 1인 조깅 | 56.53 → 56.36 | 17.7/18.2 → 17.7/18.2 | 4.0/5.3 → 4.7/5.5 | 2.766/3.975 → 2.883/3.963 | 58 → 62–73 | 201,527 → 202,920–203,152 |
+| 목교 48인 · 전원 조깅 | 56.57 → 56.57 | 17.7/18.2 → 17.7/18.2 | 4.8/6.7 → 6.9/7.8 | 3.281/4.284 → 3.120/4.195 | 82 → 86–97 | 256,199 → 257,592–257,824 |
+
+48인 최대 부하의 CPU p95는 1.1ms 늘었으며 프레임 p95는 18.2ms로 같았다. 24·48인 부하는 고정 위치에서 클립을 재생했다. 발광 샘플은 한 번에 하나의 기예를 재생한다. 국소 셰이더는 색 텍스처 없이 계산하며, 렌더러의 텍스처 수는 목교 36 → 38, 24인 52 → 54, 48인 76 → 78장이다. 그림자용 드로와 갱신 정책은 그대로다. 동시 다중 발광, 실제 이벤트의 통합 지연, 실측 VRAM, 모바일 지속 성능·발열은 미측정이다. [ART-4 벤치 원자료](../../../experiments/world-3d/art-review/evidence/art5/art4-radeon.json.gz) · [ART-5 벤치 원자료](../../../experiments/world-3d/art-review/evidence/art5/art5-radeon.json.gz)
+
+```powershell
+$chrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
+$art4 = 'http://127.0.0.1:8786/topview/world3d.html'
+$art5 = 'http://127.0.0.1:8785/topview/world3d.html'
+$bench = 'experiments/world-3d/m15b-local/bench.py'
+$ffmpeg = (Get-Command ffmpeg -ErrorAction Stop).Source # 또는 Playwright의 ffmpeg 실행 파일 경로
+python -X utf8 $bench --base "$($art4)?look=night" --browser $chrome --out "$env:TEMP/honro-art5-before" --source-sha 8892f00859022eae2008471127f9af836874a71e --cases bridge 24-regular 48-motion
+python -X utf8 $bench --base "$($art5)?look=night&art5=local&art5Ui=0" --browser $chrome --out "$env:TEMP/honro-art5-after" --source-sha 6f6b757e4ca938f7226fd026bbadecc6e06e005d --cases bridge 24-regular 48-motion
+python -X utf8 experiments/world-3d/art-review/art5.py --base $art5 --baseline $art4 --browser $chrome --out "$env:TEMP/honro-art5-views"
+python -X utf8 experiments/world-3d/art-review/art5.py --base $art5 --baseline $art4 --browser $chrome --out "$env:TEMP/honro-art5-motion" --scenes bridge --variants local emissive halo before --ffmpeg $ffmpeg
+```
+
+ART-4 기준 커밋의 정적 사본을 8786에서, ART-5 트리를 8785에서 실행한다. 이미지와 영상에는 Pillow·Playwright가, 영상 인코딩에는 libvpx가 있는 FFmpeg가 필요하다. 희소 체크아웃에서는 기존 Radeon 벤치 디렉터리도 포함한다.
+
+### 입력·데이터 보존
+
+발광이나 바닥 반사가 조준·이동용 메시 목록에 들어가지 않는다. 카메라 호출 버튼, 휠, 드래그 및 기존 조준 입력에서 라운드와 발사 카운트가 유지됐다. `art5=0`은 모듈 요청 없이 기존 검토판으로 진입한다. 1막 Tiled 원본 전체, 연목 패킷과 M2 충돌 삼각형 3,559개, 에셋, 저장·판정·투사체 코드, 운영 진입과 배포 설정이 기준 커밋과 일치했다. 발광 두 건을 포함한 기존 지형·충돌·탄도·실루엣 검사 21건을 통과했다. [입력 기록](../../../experiments/world-3d/art-review/evidence/art5/controls.json) · [실제 조준 화면](../../../experiments/world-3d/art-review/evidence/art5/native-aim.jpg) · [원본 일치 기록](../../../experiments/world-3d/art-review/evidence/art5/source-preservation.json)
+
 ## ART-4 · 수관과 소품의 재질·가독성
 
 기준은 ART-3의 `045d558d920f134024963b82b6f6cb223aebbd8a`다. 원격 `master`의 `4523d9491286587e8a98866c90030c7e24be2b3d`까지 M3 운영 진입, 발사·피격 예고, 연발, 지형 데이터 재시도를 확인했다. 실측은 ART-3이 적용된 독립 미술 브랜치의 동일한 연목을 기준으로 했다. ART-4 런타임은 `21131647c435773e1be93e28e6a430e8e8280f5a`다.
