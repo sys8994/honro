@@ -48,10 +48,9 @@ test('scattered weathering is deterministic, bounded and owned by an independent
   }
   const decoration=new THREE.Group();
   const stats=buildWorldEnvironment(map,packet,{placed},decoration);
-  assert.deepEqual(stats,{stones:a.rocks.length,tufts:a.tufts.length,toeTriangles:a.toes.length/9});
-  assert.ok(a.toes.length>0);
-  assert.equal(decoration.children.filter(mesh=>mesh.isInstancedMesh).length,2);
-  assert.ok(decoration.children.every(mesh=>!mesh.castShadow));
+  assert.deepEqual(stats,{stones:a.rocks.length,tufts:a.tufts.length});
+  assert.equal(decoration.children.length,2);
+  assert.ok(decoration.children.every(mesh=>mesh.isInstancedMesh&&!mesh.castShadow));
   assert.ok(decoration.children.every(mesh=>!terrain.occlusion.includes(mesh)&&!terrain.ground.includes(mesh)));
   terrain.dispose();
 });

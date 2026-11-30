@@ -53,7 +53,7 @@ function tuftGeometry(){
 
 /** Scatters respond to existing props and surface triangles, in metres. */
 export function environmentInstances(map,packet,placed){
-  const rocks=[],tufts=[],toes=[];
+  const rocks=[],tufts=[];
   const {grass,cliff,bank}=packet.surfaces;
   const [x0,z0,x1,z1]=packet.bounds;
   const inField=(x,z)=>x>=x0&&x<=x1&&z>=z0&&z<=z1;
@@ -107,33 +107,6 @@ export function environmentInstances(map,packet,placed){
       scatter(x,base,z,i+882,'talus');
     }
   }
-  // Fit low weathered skirts to the original dry side of a surveyed scarp.
-  // Both ends stay under the visual face and the outer lip follows the survey.
-  const mx=packet.metersPerCell/map.tileWidth,mz=packet.metersPerCell/map.tileHeight;
-  for(const {line,high,low} of map.relief.faces){
-    for(let i=1;i<line.length;i++){
-      const [ax,az]=line[i-1],[bx,bz]=line[i];
-      const dx=(bx-ax)*mx,dz=(bz-az)*mz,length=Math.hypot(dx,dz);
-      if(length<.62)continue;
-      const ux=dx/length,uz=dz/length, y=low*packet.metersPerLevel;
-      for(let j=.46;j<length-.3;j+=.72+random(Math.round(j*130+ax+az*5))*.79){
-        const x=ax*mx+ux*j,z=(az+high*map.relief.rise)*mz+uz*j;
-        if(!clear(x,z))continue;
-        const seed=Math.round(x*93+z*77);
-        if(random(seed+323)>.78)continue;
-        const outward=[1,-1].find(s=>groundHeight(grass,x+uz*.36*s,z-ux*.36*s,y)!==null);
-        if(!outward)continue;
-        const nx=uz*outward,nz=-ux*outward;
-        const point=(along,recess,dy)=>[x+ux*along+nx*recess,y+dy,z+uz*along+nz*recess];
-        const spread=.71+.61*random(seed+7);
-        const a=point(-.39*spread,-.11,.02),b=point(-.26*spread,-.09,.085+random(seed+19)*.10);
-        const c=point(.28*spread,-.16,.11+random(seed+41)*.09);
-        const d=point(.47*spread,.11,.014),e=point(.21,.36+random(seed+23)*.18,.018),f=point(-.24*spread,.28,.016);
-        if([d,e,f].some(([x,,z])=>!clear(x,z)||groundHeight(grass,x,z,y)===null))continue;
-        toes.push(...a,...b,...f,...b,...c,...e,...b,...e,...f,...c,...d,...e);
-      }
-    }
-  }
   for(let i=0;i<bank.length;i+=9){
     if(random(i+829)>.026)continue;
     const x=(bank[i]+bank[i+3]+bank[i+6])/3,y=(bank[i+1]+bank[i+4]+bank[i+7])/3,z=(bank[i+2]+bank[i+5]+bank[i+8])/3;
@@ -142,11 +115,11 @@ export function environmentInstances(map,packet,placed){
     stone(x,y,z,.08+random(i+13)*.13,i,true);
     if(shelf<.07&&random(i+91)>.64)tuft(x,y,z,.15+random(i)*.07,i,true);
   }
-  return {rocks,tufts,toes};
+  return {rocks,tufts};
 }
 
-export function buildWorldEnvironment(map,packet,propsReport,group,textures){
-  const {rocks,tufts,toes}=environmentInstances(map,packet,propsReport.placed);
+export function buildWorldEnvironment(map,packet,propsReport,group){
+  const {rocks,tufts}=environmentInstances(map,packet,propsReport.placed);
   const pose=new THREE.Object3D();
   const color=new THREE.Color();
   function batch(name,geometry,instances,side){
@@ -168,22 +141,5 @@ export function buildWorldEnvironment(map,packet,propsReport,group,textures){
   // Added to its own scene group. Movement, aim and selection never raycast it.
   batch('Weathered fragments',chipGeometry(),rocks,THREE.FrontSide);
   batch('Pine verge and creek grass',tuftGeometry(),tufts,THREE.DoubleSide);
-  if(toes.length){
-    const geometry=new THREE.BufferGeometry();
-    geometry.setAttribute('position',new THREE.Float32BufferAttribute(toes,3));
-    const uv=[];
-    for(let i=0;i<toes.length;i+=3)uv.push(toes[i]*.53,toes[i+2]*.53);
-    geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
-    geometry.computeVertexNormals();
-    const material=new THREE.MeshStandardMaterial({
-      color:0x94968a,roughness:1,side:THREE.DoubleSide,
-      map:textures?.get('cc0-granite-color')??null,normalMap:textures?.get('cc0-granite-normal')??null,
-      normalScale:new THREE.Vector2(.37,.37),
-    });
-    const skirt=new THREE.Mesh(geometry,material);
-    skirt.name='Weathered scarp toe';
-    skirt.receiveShadow=true;
-    group.add(skirt);
-  }
-  return {stones:rocks.length,tufts:tufts.length,toeTriangles:toes.length/9};
+  return {stones:rocks.length,tufts:tufts.length};
 }

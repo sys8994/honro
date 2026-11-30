@@ -30,7 +30,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   if(art?.scatter){
     const decoration=new THREE.Group();
     decoration.name='Terrain decoration';
-    environment=buildWorldEnvironment(map,packet,propsReport,decoration,terrain.textures);
+    environment=buildWorldEnvironment(map,packet,propsReport,decoration);
     world.add(decoration);
   }
   const screen=document.createElement('canvas');

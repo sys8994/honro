@@ -111,7 +111,9 @@ export function sculptCliff(source,packet,map){
     if(!envelope)continue;
     direction.set(normal.x,0,normal.z).normalize();
     const weather=Math.sin(x*1.48+z*1.83)*.6+Math.sin(x*3.71-z*2.30+y*3.75)*.4;
-    const shift=(weather*.14-.047)*envelope;
+    const toe=THREE.MathUtils.smoothstep(vertical,.09,.22)*
+      (1-THREE.MathUtils.smoothstep(vertical,.27,.54));
+    const shift=(weather*.135-.045)*envelope+(.050+.035*weather)*toe;
     points.setXYZ(i,x+direction.x*shift,y+.053*weather*envelope,z+direction.z*shift);
   }
   geometry.computeBoundingSphere();
