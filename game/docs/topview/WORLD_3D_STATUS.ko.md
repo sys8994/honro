@@ -30,7 +30,7 @@
 
 ### 원격 반영과 공개 검수
 
-[작업 브랜치](https://github.com/sys8994/honro/tree/codex/world-3d-m32)에 구현과 브라우저 검수 증거를 반영했다. 이전 Git 인증 차단은 해소되었다. 통합 직전 master의 기예 기획 `83e7fa39e`를 보존했다. Cloud에서 운영 주소 직접 접근은 HTTP 403이므로 Pages 결과와 기존 공개 Actions에서 확인한다.
+[작업 브랜치](https://github.com/sys8994/honro/tree/codex/world-3d-m32)에 구현과 브라우저 증거를 반영했다. 최신 기예 기획을 보존하며 master `5869cce98cd94d4c6684194fff314805eea6eda5`에 통합했다. 2026-12-01 01:01:16 KST에 Pages 배포가 성공했다. Cloud에서 운영 주소에 직접 접근하면 HTTP 403이므로 공개 Actions에서 같은 SHA의 제공 파일을 대조했다. 공개 3D 검토판, 기본 주소의 XYZ 실발사, 기존 XY 저장 재개, 신규 연목 클리어 후 2장 연결, 회전 상태 PC·터치 이동과 발사, 두 손가락에서 하나로 전환 후 핀치를 검증했다. [Pages 배포](https://github.com/sys8994/honro/actions/runs/46456339715) · [공개 브라우저 검수](https://github.com/sys8994/honro/actions/runs/46456341663/job/141980271368)
 
 ## M3.1 · 피격과 조준·이동 조작
 
