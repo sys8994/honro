@@ -592,7 +592,7 @@
             this.power = shot?shot.power:this.chargePower();
             u.lastPower = this.power;
             this.scene.turnTarget=undefined;
-            if(this.selected==='A09'){
+            if(this.selected==='A09'&&!this.engine.usesWorldCombat){
                 const path=this.engine.predict(u,S.A09,angle,this.power).turnSamples;
                 if(path?.length){
                     this.scene.plannedTurn={actor:u.id,x:u.x,y:u.y,shot:this.engine.b.shot,version:this.engine.b.sceneVersion,wind:this.engine.b.wind,angle,power:this.power,path};

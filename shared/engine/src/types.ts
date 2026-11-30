@@ -184,7 +184,7 @@ export interface Unit {
     meleeFollowOrigin?: DamageOrigin & {round?:number};
     meleeFollow?: 'landing'|'ready'|'spent';
     beastAction?: DamageOrigin & {skill:string;target:string;elapsed:number;damage:number;shot:number;facing:number;travel:number;struck:boolean};
-    meleeAction?: DamageOrigin & {skill:string;elapsed:number;index:number;damage:number;range:number;power:number;shot:number;target?:string;lifeCost?:number;angle?:number;span?:number};
+    meleeAction?: DamageOrigin & {skill:string;elapsed:number;index:number;damage:number;range:number;power:number;shot:number;target?:string;lifeCost?:number;angle?:number;span?:number;worldSpin?:true};
     mageWardShot?: number;
     retreat?: boolean;
     prepared?: {rank:number;expires:number};
@@ -329,6 +329,11 @@ export interface Unit {
 export interface CombatReportSource {cls?:string|null;side?:Side;kind:string;skill:string;id?:string|null;parent?:string|null;}
 export interface Projectile extends DamageOrigin {
     xyz?: WorldFlight;
+    worldSkill?: {kind:'ricochet';ground:number;distance:number;travelled:number;vertices:WorldPoint[]}
+      | {kind:'tetra';heading:number;splitAt:number;split?:WorldPoint;children?:((WorldPoint&{vx:number;vy:number;vz:number;landed?:true})[])};
+    worldWave?: {heading:number};
+    worldArc?: true;
+    worldApex?: number;
     launchXYZ?: WorldPoint;
     enemyEffectAttack?: EnemyEffectAttack;
     enemyEffectWind?: number;

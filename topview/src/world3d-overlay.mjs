@@ -173,6 +173,11 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
     if(head.depth<=.1||head.x<-35||head.x>lens.w+35||head.y<-10||head.y>lens.h)continue;
     const w=Math.max(15,30*Math.min(1.65,head.scale));
     ui.fillStyle='#19211de0';ui.fillRect(head.x-w/2,head.y,w,3);
+    const strikeCount=scene.pred?.spatialHits?.[u.id]??0;
+    if(strikeCount>0&&scene.pred?.spatialShape?.kind==='ricochet'){
+      ui.save();ui.fillStyle='#e5d7b3';ui.textAlign='center';ui.font='11px serif';
+      ui.fillText(strikeCount+'×',head.x,head.y-4);ui.restore();
+    }
     ui.fillStyle=u.side===0?'#a5bd85':u.side===2||u.honroAlly?'#dfb952':'#bd806e';
     ui.fillRect(head.x-w/2,head.y,w*Math.max(0,u.hp/u.maxHp),3);
   }
@@ -198,7 +203,7 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
     const targetPower=charging?power:(active.lastPower??power);
     const origin=e.projectileOrigin(active,skill,active.angle);
     const transform=plane(scene,origin.x,origin.y,bowPlane,origin.xyz);
-    if(transform&&!(selected==='A09'&&scene.plannedTurn)){
+    if(transform&&selected!=='S05'&&!(selected==='A09'&&scene.plannedTurn)){
       ui.save();ui.transform(...transform);C.drawAimDirection(ui,e,active,skill,targetPower,charging,time,scene.scale);ui.restore();
     }
   }

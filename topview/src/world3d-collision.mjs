@@ -171,5 +171,38 @@ export function buildWorldCollision(packet) {
     return best;
   }
 
-  return {sweep,support,bounds:packet.bounds,stats:{triangles,cells:cells.size}};
+  const groundKinds=new Set(['ground','valley','cliff','bank','ramp','stairs','riser','riverbed']);
+  function solidAt(q){
+    const ray={x:0,y:0,z:100},crossings=new Map();
+    for(const face of nearby(q.x,q.y,q.x,q.y)){
+      const hit=sweptTriangle(face,q,ray,0,1);
+      if(!hit||hit.t<1e-8||face.kind==='water')continue;
+      if(groundKinds.has(face.kind)){
+        if(face.n.z>EPS)return true;
+        continue;
+      }
+      const id=face.id+'|'+face.kind;
+      if(!crossings.has(id))crossings.set(id,new Set());
+      crossings.get(id).add(Math.round(hit.t*1e7));
+    }
+    return [...crossings.values()].some(times=>times.size%2===1);
+  }
+
+  function freeSegments(a,b){
+    const delta=offset(b,a),cuts=[0,1];
+    for(const face of nearby(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.max(a.x,b.x),Math.max(a.y,b.y))){
+      const hit=sweptTriangle(face,a,delta,0,1);
+      if(hit&&hit.t>EPS&&hit.t<1-EPS)cuts.push(hit.t);
+    }
+    cuts.sort((u,v)=>u-v);
+    const spans=[];
+    for(let i=1;i<cuts.length;i++){
+      const lo=cuts[i-1],hi=cuts[i];
+      if(hi-lo<=EPS||solidAt(along(a,delta,(lo+hi)/2)))continue;
+      spans.push([along(a,delta,lo),along(a,delta,hi)]);
+    }
+    return spans;
+  }
+
+  return {sweep,support,solidAt,freeSegments,bounds:packet.bounds,stats:{triangles,cells:cells.size}};
 }

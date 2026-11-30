@@ -6,7 +6,7 @@ export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,tur
   const origin=e.projectileOrigin(u,s,angle),spatial=!!e.usesWorldCombat;
   const fallback=()=>{if(spatial)return {...origin,points:[],closest:Infinity};const basic=C.unobstructed(e,u,s,angle,power,origin);return {...basic,points:[origin,basic],closest:Infinity};};
   if(e.previewing)return fallback();
-  let geometry;
+  let geometry,spatialShape;
   const b=structuredClone({...e.b,projectiles:[],volley:undefined});
   const sim=new e.constructor(b),actor=sim.unit(u.id);
   if(!actor)return fallback();
@@ -15,7 +15,12 @@ export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,tur
   Object.assign(b,{active:actor.id,side:actor.side,phase:'aim',mode:'practice'});
   Object.assign(actor,{loadout:[s.id],focus:1e6,maxFocus:1e6,cooldowns:{},acted:false,airborne:false,meleeFollow:undefined});
   sim.grounded=sim.canAct=()=>true;
-  sim.onEvent=ev=>{if(ev.type==='fx'&&ev.name==='skillGeometry'&&ev.text)geometry=JSON.parse(ev.text);};
+  sim.ignoreWorldSkillUnits=ignoreUnits;
+  sim.onEvent=ev=>{
+    if(ev.type!=='fx'||!ev.text)return;
+    if(ev.name==='skillGeometry')geometry=JSON.parse(ev.text);
+    if(ev.name==='worldSkillShape')spatialShape=JSON.parse(ev.text);
+  };
   if(ignoreUnits){const sweep=sim.collision.bind(sim);sim.collision=(a,z,r,o,h,_units,skip,terrain,proj,p)=>sweep(a,z,r,o,h,false,skip,terrain,proj,p);}
   if(!sim.fire(s.id,angle,power,actor.side!==0||!!s.enemyOnly,turnOrder))return fallback();
   const forecast=()=>spatial&&collect?e.b.units.filter(t=>
@@ -73,11 +78,12 @@ export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,tur
   }
   const combatTarget=spatial&&target?sim.unit(target.id):null;
   const damage=combatTarget?Math.max(0,target.hp-combatTarget.hp):undefined;
-  return {...actual,points,paths,geometry,damage,affected,...(spatial&&s.id==='A11'?{footprint:sim.lastDropImpact?.footprint??null}:null),
+  return {...actual,points,paths,geometry,spatialShape,spatialHits:sim.worldSkillHits,damage,affected,...(spatial&&s.id==='A11'?{footprint:sim.lastDropImpact?.footprint??null}:null),
     ...(sim.lastWorldImpact?{spatialImpact:sim.lastWorldImpact}:null),
-    turnIndex,turnSamples:s.id==='A09'?points.filter(p=>p.age>0):undefined,closest,unit:contact?.unit?.id,terrain:contact?.terrain?.id,firstContact:firstContact&&{x:firstContact.x,y:firstContact.y,...(firstContact.xyz?{xyz:firstContact.xyz}:null)},time:elapsed,goal:spatial?actual:plan?.goal||actual,radius,lob:plan?.lob,seconds:plan?.arcSeconds||plan?.seconds||elapsed};
+    turnIndex,turnSamples:s.id==='A09'&&!p.worldArc?points.filter(p=>p.age>0):undefined,closest,unit:contact?.unit?.id,terrain:contact?.terrain?.id,firstContact:firstContact&&{x:firstContact.x,y:firstContact.y,...(firstContact.xyz?{xyz:firstContact.xyz}:null)},time:elapsed,goal:spatial?actual:plan?.goal||actual,radius,lob:plan?.lob,seconds:plan?.arcSeconds||plan?.seconds||elapsed};
 }
 function markerRadius(C,e,u,s,p){
+  if(p.worldArc||p.worldSkill||p.worldWave)return 0;
   if(s.cls==='archer')return C.PRECISION_RADIUS;
   if(s.id==='S04')return p.dived?p.blast:80;
   if(s.branch==='stake')return s.id==='M09'?C.GATE_ACTIVATION_RADIUS:C.stakeRanges(e,{skill:s.id,rank:u.ranks[s.id]||1,owner:u.id,x:p.x,y:p.y}).effect;

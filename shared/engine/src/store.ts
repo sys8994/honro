@@ -197,7 +197,7 @@ function validBattle(raw: unknown,legacyXp=false,oldXp=false): Battle {
         if(u.martialGuard&&(!nums(u.martialGuard,['round','reduction'])||u.martialGuard.reduction<0||u.martialGuard.reduction>.425001||u.martialGuard.counter!==undefined&&typeof u.martialGuard.counter!=='boolean'||!optionalNumber(u.martialGuard.rank,1,8)))return fail();
         if(u.bladeScreen&&(!nums(u.bladeScreen,['round','rank','hits','facing'])||u.bladeScreen.rank<1||u.bladeScreen.rank>8||u.bladeScreen.hits<0||u.bladeScreen.hits>7||![-1,1].includes(u.bladeScreen.facing)))return fail();
         if(u.beastAction){const a=u.beastAction;if(!['HBM01','HBM02','HBM03'].includes(a.skill)||!ids.has(a.target)||!nums(a,['elapsed','damage','shot','facing','travel'])||a.elapsed<0||a.elapsed>2||a.damage<0||a.travel<0||a.travel>72||![-1,1].includes(a.facing)||typeof a.struck!=='boolean')return fail();}
-        if(u.meleeAction){const a=u.meleeAction;if(!SKILLS[a.skill]?.martial||!nums(a,['elapsed','index','damage','range','power','shot'])||a.elapsed<0||a.elapsed>5||a.index<0||a.index>8||a.damage<0||a.range<0||a.power<0||a.power>1||a.target!==undefined&&!ids.has(a.target)||!optionalNumber(a.lifeCost,0,50000))return fail();}
+        if(u.meleeAction){const a=u.meleeAction;if(a.worldSpin!==undefined&&(a.worldSpin!==true||a.skill!=='S05'))return fail();if(!SKILLS[a.skill]?.martial||!nums(a,['elapsed','index','damage','range','power','shot'])||a.elapsed<0||a.elapsed>5||a.index<0||a.index>8||a.damage<0||a.range<0||a.power<0||a.power>1||a.target!==undefined&&!ids.has(a.target)||!optionalNumber(a.lifeCost,0,50000))return fail();}
         if(u.mageWardShot!==undefined&&(!Number.isInteger(u.mageWardShot)||u.mageWardShot<0))return fail();
         if(u.salheun){if(!object(u.salheun))return fail();for(const [owner,h] of Object.entries(u.salheun)){if(!ids.has(owner)||!nums(h,['action','recorded','cap'])||h.recorded<0||h.cap<0||h.recorded>h.cap+.01||!Array.isArray(h.entries)||h.entries.length>5||h.entries.some(v=>!nums(v,['turn','damage'])||v.turn<0||v.damage<0)||!Array.isArray(h.projectiles)||h.projectiles.length>64||h.projectiles.some(v=>!finite(v)))return fail();}}
     }
@@ -235,6 +235,23 @@ function validBattle(raw: unknown,legacyXp=false,oldXp=false): Battle {
     for (const q of [...b.projectiles, ...(b.volley ? [b.volley.template] : [])]) {
         if(q.turnOrder!==undefined&&(!nums(q.turnOrder,['age','delta'])||q.skill!=='A09'||q.turnOrder.age<0||q.turnOrder.age>120||Math.abs(q.turnOrder.delta)>Math.PI/2||!optionalNumber(q.turnOrder.heading,-Math.PI,Math.PI)))return fail();
         if(!optionalNumber(q.turnStraight,0,500)||q.terrainReturn!==undefined&&(q.terrainReturn!==true||q.skill!=='A12'))return fail();
+        if(q.worldArc!==undefined&&(q.worldArc!==true||q.skill!=='A09'||!q.xyz)||!optionalNumber(q.worldApex,-18,75))return fail();
+        if(q.worldWave!==undefined&&(!q.xyz||!nums(q.worldWave,['heading'])||!['M03','M05','M14','M15'].includes(q.skill)))return fail();
+        const worldSkill=q.worldSkill;
+        if(worldSkill){
+            if(!q.xyz||!nums(q.xyz,['x','y','z','vx','vy','vz','life']))return fail();
+            if(worldSkill.kind==='ricochet'){
+                const r=worldSkill;
+                if(q.skill!=='M11'||!nums(r,['ground','distance','travelled'])||r.distance<0||r.distance>18||r.travelled<0||r.travelled>r.distance+1e-5||
+                    !Array.isArray(r.vertices)||r.vertices.length<1||r.vertices.length>4096||r.vertices.some(p=>!nums(p,['x','y','z'])))return fail();
+            }else if(worldSkill.kind==='tetra'){
+                const a=worldSkill;
+                if(q.skill!=='M12'||!nums(a,['heading','splitAt'])||a.splitAt<=0||a.splitAt>2||
+                    (a.split!==undefined)!==(a.children!==undefined)||a.split&&(!nums(a.split,['x','y','z'])||
+                        !Array.isArray(a.children)||a.children.length!==3||a.children.some(p=>!nums(p,['x','y','z','vx','vy','vz'])||
+                            p.landed!==undefined&&p.landed!==true)))return fail();
+            }else return fail();
+        }
         if(q.rangeRevision!==undefined&&q.rangeRevision!==1)return fail();
         if(!optionalNumber(q.flightAge,0,120)||!optionalNumber(q.trajectorySpeedScale,.01,100)||!optionalNumber(q.trajectoryDropScale,.0001,10000)||q.wraithAirBurst!==undefined&&typeof q.wraithAirBurst!=='boolean')return fail();
         if(q.flightRange){const r=q.flightRange;if(q.rangeRevision!==1||!nums(r,['x','y'])||!optionalNumber(r.distance,1,20000)||!optionalNumber(r.seconds,.01,120)||!optionalNumber(r.rush,1,1500))return fail();}

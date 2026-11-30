@@ -186,7 +186,8 @@ class WorldActors extends ActorMotion {
       const warning=u.honroMonsterWindup||u.enemyEffectCast;
       const player=playable.has(kind);
       const heading=visualHeading(u,warning,motion,player?1:-1);
-      entry.root.rotation.y=Math.atan2(heading.x,heading.y);
+      const spin=u.meleeAction?.worldSpin?Math.min(1,u.meleeAction.elapsed/.34)*Math.PI*2:0;
+      entry.root.rotation.y=Math.atan2(heading.x,heading.y)+spin;
       const subject=player?this.player(u,kind,this.projection,now-this.origin,charging,b.active,motion):
         this.creature(u,kind,this.projection,now-this.origin,b.active,motion);
       const inView=!camera||this.frustum.intersectsBox(this.cullBounds.copy(entry.pickBounds).expandByScalar(.75));

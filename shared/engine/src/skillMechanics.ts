@@ -38,20 +38,26 @@ export function mainBranch(u:Pick<Unit,'ranks'>,cls='archer'){
 export function specialty(u:Unit,s:Skill){return 0;}
 function arrowDistance(p:Projectile,at:Vec){
  const dx=at.x-(p.launchX??p.x),dy=at.y-(p.launchY??p.y);
+ if(p.launchXYZ&&at.xyz)return Math.hypot(at.xyz.x-p.launchXYZ.x,at.xyz.y-p.launchXYZ.y)*112.5;
  return p.planar?Math.hypot(dx,dy):Math.abs(dx);
 }
 export function trajectoryMultiplier(p:Projectile,u:Unit,hit:Vec){
  const s=SKILLS[p.skill];if(!s?.redesigned||s.cls!=='archer'||p.secondary)return 1;
  const extra=passiveTuning(passiveRank(u,'AP04')).trajectory;
- if(s.branch==='distance')return 1+(p.preparedRank?preparedShot(p.preparedRank).damage:0)+((s.id==='A99'?.60:.40)+extra)*clamp(arrowDistance(p,hit)/1800,0,1);
+ const world=p.xyz&&hit.xyz;
+ const planarDistance=world&&p.launchXYZ?Math.hypot(world.x-p.launchXYZ.x,world.y-p.launchXYZ.y)*112.5:arrowDistance(p,hit);
+ const drop=world&&p.worldApex!==undefined?Math.max(0,p.worldApex-world.z)*112.5:
+  p.planar?Math.min(900,(p.flightAge||0)*360):Math.max(0,hit.y-(p.apexY??p.launchY??p.y));
+ const speed=p.xyz?Math.hypot(p.xyz.vx,p.xyz.vy,p.xyz.vz)*112.5:Math.hypot(p.vx,p.vy);
+ if(s.branch==='distance')return 1+(p.preparedRank?preparedShot(p.preparedRank).damage:0)+((s.id==='A99'?.60:.40)+extra)*clamp(planarDistance/1800,0,1);
  if(p.equipment?.dropBonus!==undefined&&s.id==='A11')return p.equipment.dropBonus;
- if(s.branch==='drop')return 1+((s.id==='A15'?.55:s.id==='A13'?.35:.45)+extra)*clamp((p.planar?Math.min(900,(p.flightAge||0)*360):Math.max(0,hit.y-(p.apexY??p.launchY??p.y)))*(p.trajectoryDropScale||1)/900,0,1);
- if(s.branch==='speed')return 1+((s.id==='A08'?.35:.45)+extra)*clamp((Math.hypot(p.vx,p.vy)*(p.trajectorySpeedScale||1)-500)/650,0,1);
+ if(s.branch==='drop')return 1+((s.id==='A15'?.55:s.id==='A13'?.35:.45)+extra)*clamp(drop*(p.trajectoryDropScale||1)/900,0,1);
+ if(s.branch==='speed')return 1+((s.id==='A08'?.35:.45)+extra)*clamp((speed*(p.trajectorySpeedScale||1)-500)/650,0,1);
  return 1;
 }
 export function redesignConditionBonuses(p:Projectile,u:Unit,hit:Vec,direct:boolean){
  if(!newSkill(p)||u.cls!=='archer'||!direct)return [];
- return [trajectoryMultiplier(p,u,hit)-1,...(p.skill==='A09'&&p.turned?[lerpRank(.30,.65,rank(p))]:[])];
+ return [trajectoryMultiplier(p,u,hit)-1,...(p.skill==='A09'&&!p.worldArc&&p.turned?[lerpRank(.30,.65,rank(p))]:[])];
 }
 export function critProfile(p:Projectile,u:Unit,actor:Unit|undefined=u){
  const r=rank(p),id=p.skill,base=criticalStats(u.cls,u.level,u.ranks);
@@ -127,7 +133,7 @@ export function initRedesignCast(e:Engine,s:Skill,u:Unit,actualKiSpent=e.manaCos
  e.b.cast={owner:u.id,skill:s.id,shot:e.b.shot,cost:actualKiSpent,enemyDamage:0};
  if(u.prepared&&u.prepared.expires<e.b.round)delete u.prepared;
  const roots=e.b.projectiles.filter(p=>p.owner===u.id&&p.shot===e.b.shot);
- for(const p of roots){if(s.mode==='waveBounce')p.reflectionVersion=1;if(s.id==='M02'&&!p.xyz)p.fuseAt=iceGourdFuse(u.lastPower);p.apexY=p.y;p.rootDamage=p.damage;if(s.branch==='distance'&&s.id!=='A10'&&u.prepared)p.preparedRank=u.prepared.rank;}
+ for(const p of roots){if(s.mode==='waveBounce'&&!p.worldSkill)p.reflectionVersion=1;if(s.id==='M02'&&!p.xyz)p.fuseAt=iceGourdFuse(u.lastPower);p.apexY=p.y;p.rootDamage=p.damage;if(s.branch==='distance'&&s.id!=='A10'&&u.prepared)p.preparedRank=u.prepared.rank;}
  if(s.branch==='distance'&&s.id!=='A10')delete u.prepared;
  if(s.mode==='prepare'){e.b.projectiles=e.b.projectiles.filter(p=>!roots.includes(p));const rank=u.ranks[s.id]||1;u.prepared={rank,expires:e.b.round+2};u.focus=Math.min(u.maxFocus,u.focus+u.maxFocus*preparedShot(rank).focus);e.fx('ring',u.x,u.y-u.h*.6,'#c8cebf',22);}
  if(['waveRing','waveBagua'].includes(s.mode))for(const p of roots){
@@ -148,7 +154,7 @@ export function finishRedesign(e:Engine,reviewed:boolean){
  }
  return false;
 }
-const inTurnVolley=(b:Battle,p:Projectile)=>p.skill==='A09'&&p.owner===b.active&&p.shot===b.shot&&!p.child;
+const inTurnVolley=(b:Battle,p:Projectile)=>p.skill==='A09'&&!p.worldArc&&p.owner===b.active&&p.shot===b.shot&&!p.child;
 export function steerableArrow(b:Battle){
  if(b.phase!=='flight'||b.volley?.template.turnOrder||b.projectiles.some(p=>inTurnVolley(b,p)&&(p.turned||p.turnOrder)))return;
  return b.projectiles.find(p=>inTurnVolley(b,p));

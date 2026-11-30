@@ -390,6 +390,12 @@ export class Engine {
     }
     spatialEffectAllows(u:Unit,p:Projectile,r:number){return true;}
     spatialMeleeAllows(owner:Unit,target:Unit){return true;}
+    spatialArcInterrupt(target:Unit,p:Projectile,amount:number){
+        if(!p.secondary&&!p.autonomous)interruptEnemyEffect(this,target,p.owner,true,p,amount);
+    }
+    spatialSpinSlash(){return false;}
+    spinSlashContact(owner:Unit,target:Unit,range:number){return false;}
+    spinSlashEffect(owner:Unit,range:number){}
     preciseWorld(p:Projectile,target:Unit){return false;}
     flightPoint(p:Projectile):Vec{
         return p.xyz?{x:p.x,y:p.y,xyz:{x:p.xyz.x,y:p.xyz.y,z:p.xyz.z}}:{x:p.x,y:p.y};
@@ -742,7 +748,7 @@ export class Engine {
         else
             make(u.angle);
         for(const p of b.projectiles)if(p.owner===u.id&&p.shot===b.shot){
-            if(skillId==='A09'&&turnOrder)p.turnOrder={...turnOrder};
+            if(skillId==='A09'&&turnOrder&&!p.worldArc)p.turnOrder={...turnOrder};
             if(skillId==='A12')p.terrainReturn=true;
         }
         beginOccultCast(this,u,s,b.projectiles.filter(p=>p.owner===u.id&&p.shot===b.shot),actualKiSpent);

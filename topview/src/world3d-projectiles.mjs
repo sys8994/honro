@@ -1,4 +1,5 @@
 import {THREE} from '../characters/world-api.mjs';
+import {tetraEdges,tetraFaces,shellPoint} from './world3d-skill-geometry.mjs';
 
 const up = new THREE.Vector3(0, 1, 0);
 const xAxis = new THREE.Vector3(1, 0, 0);
@@ -9,7 +10,7 @@ const fieldColors = {gravity:0xb4a1ec, storm:0xcbb8ff};
 const zoneColors = {frost:0xa5dce5, fire:0xb9a5ed, delay:0xcbb5f2, bomb:0xefa1a1};
 const stationary = new Set(['skyWait', 'ironEmitter', 'microEmitter', 'microWait']);
 const effectLife = {spark: .29, burst: .43, ring: .6, rune: .6, fireBloom: .85,
-  qiBurst: .55, inkImpact: .8, lightningBolt: .9, inkLine: .6, line: .45, slash: .34, skillGeometry: .9};
+  qiBurst: .55, inkImpact: .8, lightningBolt: .9, inkLine: .6, line: .45, slash: .34, skillGeometry: .9, worldSkillShape:.43};
 const baseY = 0.028;
 const clay = new THREE.Color(0x9a6a46);
 
@@ -177,6 +178,12 @@ export class WorldProjectiles {
     }));
     this.lines.frustumCulled = false;
     this.group.add(this.lines);
+    const faces=new THREE.BufferGeometry();
+    faces.setAttribute('position',new THREE.BufferAttribute(new Float32Array(3072),3).setUsage(THREE.DynamicDrawUsage));
+    this.sheets=new THREE.Mesh(faces,new THREE.MeshBasicMaterial({color:0xdfe6df,transparent:true,
+      opacity:.16,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));
+    this.sheets.frustumCulled=false;
+    this.group.add(this.sheets);
     world.add(this.group);
   }
 
@@ -185,7 +192,8 @@ export class WorldProjectiles {
     if (['lightningBolt','inkLine','line'].includes(ev.name) && !valid(ev.xyz2)) return false;
     if (ev.name==='skillGeometry' && !ev.text) return false;
     this.effects.push({name:ev.name, at:{...ev.xyz}, to:ev.xyz2 && {...ev.xyz2}, color:ev.color ?? '#ddd7bf',
-      shape:ev.name==='skillGeometry'?JSON.parse(ev.text):null, size:ev.size ?? 40,
+      shape:ev.name==='skillGeometry'?JSON.parse(ev.text):null,
+      worldShape:ev.name==='worldSkillShape'?JSON.parse(ev.text):null,size:ev.size ?? 40,
       seed:ev.lightningSeed ?? ev.xyz.x*7 + ev.xyz.y*13, age:0, life:effectLife[ev.name]});
     return true;
   }
@@ -264,6 +272,10 @@ export class WorldProjectiles {
       this.color.set('#f2d39c');
       this.path(points.slice(pred.turnIndex), true);
     } else this.path(points, true);
+    if(pred.spatialShape){
+      this.color.set('#d5dfd9').multiplyScalar(.78);
+      this.spatialShape(pred.spatialShape,true);
+    }
     const at=pred.xyz;
     if (valid(at) && Number.isFinite(pred.radius) && pred.radius>0) {
       const floor=this.groundedAt(at);
@@ -285,6 +297,21 @@ export class WorldProjectiles {
   shot(p) {
     const at=p.xyz;
     if (!valid(at)) return;
+    if(p.worldSkill?.kind==='tetra'&&p.worldSkill.children){
+      p.worldSkill.children.forEach(child=>{
+        this.pose.position.set(child.x,child.z,child.y);
+        this.pose.quaternion.identity();
+        this.pose.scale.setScalar(child.landed?.59:.90);
+        this.pose.updateMatrix();
+        this.color.set(child.landed?'#becbc7':'#e4e8dc');
+        this.models.spirit.add(this.pose.matrix,this.color);
+        if(!child.landed){
+          const tail={x:child.x-child.vx*.038,y:child.y-child.vy*.038,z:child.z-child.vz*.038};
+          this.segment(tail,child);
+        }
+      });
+      return;
+    }
     const kind=projectileKind(p);
     if(p.orbit?.blades?.length){
       const C=globalThis.HONRO_CORE;
@@ -312,11 +339,11 @@ export class WorldProjectiles {
       if (kind==='stake') this.color.setHex(stakeColors[p.skill] ?? stakeColors.M07);
       this.models[kind].add(this.pose.matrix,this.color);
     }
-    if (kind==='arrow' && !p.child && !p.returning) return;
+    if (kind==='arrow' && !p.child && !p.returning&&!p.worldArc) return;
     const tail=p.trail;
     if (!tail?.length) return;
     this.color.set(p.body?'#c4c6b0':p.color??'#d3d8ba').multiplyScalar(.57);
-    this.path(tail.slice(-12),false);
+    this.path(tail.slice(p.worldArc?-5:-12),false);
     this.segment(xyzOf(tail.at(-1)),at);
   }
 
@@ -382,9 +409,86 @@ export class WorldProjectiles {
     for(const field of e.b.fields??[])mark(field,fieldColors[field.kind]??0x80d8d1);
   }
 
+  sheet(a,b,c){
+    const vertices=this.sheets.geometry.getAttribute('position');
+    if(this.sheetCount+3>vertices.count)return;
+    for(const p of [a,b,c])vertices.setXYZ(this.sheetCount++,p.x,p.z,p.y);
+  }
+
+  spatialShape(shape,guide,age=0){
+    if(shape.kind==='invalid'){
+      this.color.set('#bf9e87');
+      this.ring(shape.at,.14,false,true,12);
+      return;
+    }
+    if(shape.kind==='slash'){
+      this.ring(shape.at,shape.radius,false,guide,48);
+      if(!guide)this.ring(shape.at,shape.radius*.95,false,false,36,age*Math.PI,Math.PI*1.67);
+      return;
+    }
+    if(shape.kind==='arcShell'||shape.kind==='ringShell'){
+      const levels=guide?[-shape.pitch,0,shape.pitch]:[-shape.pitch,-shape.pitch*.5,0,shape.pitch*.5,shape.pitch];
+      for(const pitch of levels){
+        const n=Math.max(16,Math.ceil(22*shape.yaw));
+        const points=Array.from({length:n+1},(_,i)=>shellPoint(shape,shape.yaw*(2*i/n-1),pitch));
+        this.path(points,guide);
+      }
+      if(shape.kind==='arcShell')for(const yaw of [-shape.yaw,shape.yaw]){
+        const points=Array.from({length:13},(_,i)=>shellPoint(shape,yaw,shape.pitch*(2*i/12-1)));
+        this.path(points,guide);
+      }
+      return;
+    }
+    if(shape.kind==='skyColumn'){
+      const {at,radius,height}=shape,top={...at,z:at.z+height};
+      this.ring(at,radius,false,true,48);this.ring(top,radius,false,true,48);
+      for(let i=0;i<8;i++){
+        const angle=i*Math.PI/4,x=at.x+radius*Math.cos(angle),y=at.y+radius*Math.sin(angle);
+        this.path([{x,y,z:at.z},{x,y,z:top.z}],true);
+      }
+      return;
+    }
+    if(shape.kind==='baguaWall'){
+      const {at,vertices,radius,height}=shape,top=q=>({...q,z:q.z+height});
+      this.ring(at,radius,false,guide,32);
+      this.ring(top(at),radius,false,guide,32);
+      for(const [i,b] of vertices.entries())for(const a of [at,vertices[(i+1)%8]]){
+        this.path([a,b,top(b),top(a)],guide);
+        if(!guide){this.sheet(a,b,top(b));this.sheet(a,top(b),top(a));}
+      }
+      return;
+    }
+    if(shape.kind==='tetra'){
+      for(const [i,j] of tetraEdges){
+        const a=shape.vertices[i],b=shape.vertices[j];
+        this.path([a,b],guide);
+        if(!guide){
+          const at=(p,z)=>({...p,z:p.z+z});
+          this.sheet(at(a,shape.edgeWidth*.16),at(b,shape.edgeWidth*.16),at(b,-shape.edgeWidth*.16));
+          this.sheet(at(a,shape.edgeWidth*.16),at(b,-shape.edgeWidth*.16),at(a,-shape.edgeWidth*.16));
+        }
+      }
+      if(!guide)for(const [i,j,k] of tetraFaces)this.sheet(shape.vertices[i],shape.vertices[j],shape.vertices[k]);
+      return;
+    }
+    if(shape.kind==='ricochet'){
+      for(const [a,b] of [...(guide?[]:shape.outbound),...shape.returning]){
+        this.path([a,b],guide);
+        const x=b.x-a.x,y=b.y-a.y,length=Math.hypot(x,y);
+        if(length<1e-6)continue;
+        const offset=(p,sign)=>({...p,x:p.x-y/length*shape.width*.5*sign,y:p.y+x/length*shape.width*.5*sign});
+        if(!guide){
+          const a0=offset(a,-1),a1=offset(a,1),b0=offset(b,-1),b1=offset(b,1);
+          this.sheet(a0,b0,b1);this.sheet(a0,b1,a1);
+        }
+      }
+    }
+  }
+
   drawEffect(effect) {
     const {at, to, name, seed, size}=effect, t=Math.min(1,effect.age/effect.life);
     this.color.set(effect.color).multiplyScalar(Math.max(.14,1-t));
+    if(effect.worldShape){this.spatialShape(effect.worldShape,false,t);return;}
     if(effect.shape){this.shape(effect.shape,at,Math.min(1,.15+t*7),false);return;}
     if (to && name==='lightningBolt') {
       const len=Math.hypot(to.x-at.x,to.y-at.y,to.z-at.z);
@@ -425,7 +529,7 @@ export class WorldProjectiles {
     const geometry=this.lines.geometry;
     this.vertices=geometry.getAttribute('position');
     this.colors=geometry.getAttribute('color');
-    this.count=0;
+    this.count=0;this.sheetCount=0;
     for (const model of Object.values(this.models)) model.begin();
     for (const shot of e.b.projectiles) this.shot(shot);
     for (const stake of e.b.stakes ?? []) if ((stake.expires??Infinity)>e.b.round) this.stake(e,stake,selected);
@@ -440,6 +544,9 @@ export class WorldProjectiles {
       this.path(this.dropImpact,true);
     }
     this.guide(e,pred,color);
+    this.sheets.geometry.setDrawRange(0,this.sheetCount);
+    this.sheets.visible=this.sheetCount>0;
+    this.sheets.geometry.getAttribute('position').needsUpdate=this.sheets.visible;
     this.lines.visible=this.count>0;
     geometry.setDrawRange(0,this.count);
     if (this.count>0) for(const attribute of [this.vertices,this.colors]){
@@ -453,6 +560,7 @@ export class WorldProjectiles {
     for (const model of Object.values(this.models)) model.dispose();
     this.lines.geometry.dispose();
     this.lines.material.dispose();
+    this.sheets.geometry.dispose();this.sheets.material.dispose();
     this.group.removeFromParent();
     this.effects.length=0;
   }
