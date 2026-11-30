@@ -1,0 +1,248 @@
+{
+  "entry": "http://127.0.0.1:39261/",
+  "mode": "touch",
+  "actions": [
+    {
+      "at_s": 35.54,
+      "input": "다음",
+      "state": "이 고개만 넘으면 연목 나루다. 해가 더 기울기 전에 내려가야 해."
+    },
+    {
+      "at_s": 55.1,
+      "input": "다음",
+      "state": "……수레가 엎어져 있군. 짐승들 걸음걸이가 사나워. 주막에서 말한 들림인가."
+    },
+    {
+      "at_s": 68.86,
+      "input": "다음",
+      "state": "표시된 도착 지점으로 이동하세요"
+    },
+    {
+      "at_s": 82.17,
+      "input": "입장",
+      "state": {
+        "screen": "battle",
+        "phase": "aim",
+        "round": 1,
+        "active": "p-archer",
+        "who": null,
+        "line": null,
+        "modal": "",
+        "done": false,
+        "hp": 365,
+        "move": 1100,
+        "travel": 49.39635614091388,
+        "x": 810.0000000000001,
+        "y": 3296,
+        "groundY": 3250,
+        "angle": -68.62937773065674,
+        "route": 0,
+        "shot": 0,
+        "events": [],
+        "cast": 13,
+        "error": null
+      }
+    },
+    {
+      "at_s": 105.31,
+      "input": "탑뷰 1장 이동 확인",
+      "state": {
+        "chapter": 1,
+        "topview": 1,
+        "terrain": 140988219796022,
+        "foes": 12,
+        "actor": "p-archer",
+        "screen": "battle"
+      }
+    },
+    {
+      "at_s": 147.79,
+      "input": "XYZ 발사 가능 충전 구간",
+      "state": {
+        "angle": 31.800317906839954,
+        "spans": [
+          [
+            0,
+            1
+          ]
+        ],
+        "midpoint": 0.5
+      }
+    },
+    {
+      "at_s": 162.56,
+      "input": "평사 실제 피격",
+      "state": {
+        "prediction": {
+          "x": 1215.9872482108854,
+          "y": 3008.449977197331,
+          "id": "watch-1-pass-1-1",
+          "power": 0.8305538927081949,
+          "angle": 31.800317906839954,
+          "skill": "A01",
+          "xyz": {
+            "x": 10.808775539652315,
+            "y": 26.741777575087387,
+            "z": 1.4947254477121876
+          }
+        },
+        "lastDisplayed": {
+          "x": 1215.9872482108854,
+          "y": 3008.449977197331,
+          "id": "watch-1-pass-1-1",
+          "xyz": {
+            "x": 10.808775539652315,
+            "y": 26.741777575087387,
+            "z": 1.4947254477121876
+          },
+          "power": 0.8305538927081949,
+          "angle": 31.800317906839954,
+          "affected": [
+            "watch-1-pass-1-1"
+          ],
+          "gauge": "83.05538927081949",
+          "feedback": "forecast"
+        },
+        "impact": {
+          "x": 1215.9872482108854,
+          "y": 3008.449977197331,
+          "id": "watch-1-pass-1-1",
+          "xyz": {
+            "x": 10.808775539652315,
+            "y": 26.741777575087387,
+            "z": 1.4947254477121876
+          }
+        },
+        "afterHP": 1
+      }
+    },
+    {
+      "at_s": 166.47,
+      "input": "발사 버튼 해제와 명중 확인",
+      "state": {
+        "target": "watch-1-pass-1-1",
+        "hp": 1
+      }
+    }
+  ],
+  "errors": [],
+  "checks": {
+    "nativeAudio": {
+      "unlocked": true,
+      "track": 1,
+      "src": "http://127.0.0.1:39261/assets/bgm/11_%EC%97%B0%EB%AA%A9_%EA%B3%A0%EA%B0%AF%EB%A7%88%EB%A3%A8.mp3?v=fb9cbc30b683a59eea98d0b343e1261478cab090",
+      "skills": true,
+      "context": "running"
+    },
+    "emptyTouch": {
+      "point": [
+        168.8,
+        112.2
+      ],
+      "stationary": true
+    },
+    "touchStick": {
+      "before": {
+        "screen": "battle",
+        "phase": "aim",
+        "round": 1,
+        "active": "p-archer",
+        "who": null,
+        "line": null,
+        "modal": "",
+        "done": false,
+        "hp": 365,
+        "move": 1100,
+        "travel": 49.39635614091388,
+        "x": 810.0000000000001,
+        "y": 3296,
+        "groundY": 3250,
+        "angle": -68.62937773065674,
+        "route": 0,
+        "shot": 0,
+        "events": [],
+        "cast": 13,
+        "error": null
+      },
+      "after": {
+        "screen": "battle",
+        "phase": "aim",
+        "round": 1,
+        "active": "p-archer",
+        "who": null,
+        "line": null,
+        "modal": "",
+        "done": false,
+        "hp": 365,
+        "move": 1062.1064868264657,
+        "travel": 106.23662590121296,
+        "x": 862.3028614487188,
+        "y": 3273.746304785537,
+        "groundY": 3227.746304785537,
+        "angle": 23.04870962003699,
+        "route": 0,
+        "shot": 0,
+        "events": [],
+        "cast": 13,
+        "error": null
+      }
+    },
+    "walkingEconomy": {
+      "worldPerRawPoint": 1.5,
+      "worldPerDisplayedPoint": 15.0,
+      "display": "106 / 110"
+    },
+    "touchInspection": {
+      "id": "watch-1-pass-1-1",
+      "stationary": true
+    },
+    "stationaryAim": {
+      "requested": 31.800314493855343,
+      "actual": 31.800317906839954,
+      "firstScreenStep": -0.5833333333332575
+    },
+    "shot": {
+      "prediction": {
+        "x": 1215.9872482108854,
+        "y": 3008.449977197331,
+        "id": "watch-1-pass-1-1",
+        "power": 0.8305538927081949,
+        "angle": 31.800317906839954,
+        "skill": "A01",
+        "xyz": {
+          "x": 10.808775539652315,
+          "y": 26.741777575087387,
+          "z": 1.4947254477121876
+        }
+      },
+      "lastDisplayed": {
+        "x": 1215.9872482108854,
+        "y": 3008.449977197331,
+        "id": "watch-1-pass-1-1",
+        "xyz": {
+          "x": 10.808775539652315,
+          "y": 26.741777575087387,
+          "z": 1.4947254477121876
+        },
+        "power": 0.8305538927081949,
+        "angle": 31.800317906839954,
+        "affected": [
+          "watch-1-pass-1-1"
+        ],
+        "gauge": "83.05538927081949",
+        "feedback": "forecast"
+      },
+      "impact": {
+        "x": 1215.9872482108854,
+        "y": 3008.449977197331,
+        "id": "watch-1-pass-1-1",
+        "xyz": {
+          "x": 10.808775539652315,
+          "y": 26.741777575087387,
+          "z": 1.4947254477121876
+        }
+      },
+      "afterHP": 1
+    }
+  }
+}

@@ -36,7 +36,7 @@ def main():
         def state():
             return page.evaluate("""()=>{
                 const a=HonroApp,{engine:e,scene:s}=a,u=e.active;
-                return {actor:u.id,x:u.x,y:u.y,move:u.moveLeft,angle:a.displayAngle(u),
+                return {actor:u.id,x:u.x,y:u.y,groundY:u.y-u.h*.5,move:u.moveLeft,angle:a.displayAngle(u),worldAngle:u.angle,
                     stride:u.tvStride??0,path:u.tvPath?.at(-1)??null,marker:!!s.moveMark,
                     cx:s.cx,cy:s.cy,zoom:s.zoomLevel,shot:e.b.shot,aim:!!s.aimMode()};
             }""")
@@ -69,7 +69,7 @@ def main():
         page.wait_for_timeout(380)
         page.keyboard.up('ArrowLeft')
         aimed = state()
-        assert aimed['aim'] and equal_position(before, aimed) and abs(before['angle'] - aimed['angle']) > .1, (before, aimed)
+        assert aimed['aim'] and equal_position(before, aimed) and abs(before['worldAngle'] - aimed['worldAngle']) > .1, (before, aimed)
         shot('aim')
         page.keyboard.press('z')
         assert lock.get_attribute('aria-pressed') == 'false'
@@ -158,7 +158,9 @@ def main():
         page.mouse.up(button='right')
         page.wait_for_function('!HonroApp.engine.active.tvPath?.length')
         arrived = state()
-        assert abs(arrived['x']-updated['path']['x'])<5, (arrived,updated)
+        dx = arrived['x']-updated['path']['x']
+        dy = arrived['groundY']-updated['path']['y']
+        assert (dx*dx+dy*dy)**.5<5, (arrived,updated)
         results['right'] = {'down':first,'drag':updated,'outsideRelease':arrived}
 
         a = point(15,-95)
@@ -172,6 +174,17 @@ def main():
         page.mouse.click(a['x'],a['y'],button='right')
         assert not state()['path']
         page.keyboard.press('z')
+
+        a = point(89,7)
+        page.mouse.move(a['x'],a['y'])
+        page.mouse.down(button='right')
+        page.wait_for_function('HonroApp.engine.active.tvPath?.length')
+        page.wait_for_function('!HonroApp.engine.active.tvPath?.length')
+        reached = state()
+        page.mouse.up(button='right')
+        page.wait_for_timeout(170)
+        assert equal_position(reached,state()) and not state()['path'], 'Release reissued the stationary pointer order'
+        results['right']['releaseAfterArrival'] = reached
 
         field = page.locator('#battlecanvas').bounding_box()
         x,y = field['x']+field['width']*.52,field['y']+field['height']*.45

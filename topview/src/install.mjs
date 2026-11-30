@@ -443,7 +443,7 @@ function bindField(app){
     scene.mousePoint=null;const p=xy(ev);
     if(mouse&&ev.button===2){
       if(ev.buttons!==2||ev.shiftKey||pointers.size||!app.canInput()||scene.aimMode()||control.x||control.y)return;
-      moveHold={id:ev.pointerId,actor:app.engine.active,pending:p,lastAt:-Infinity};
+      moveHold={id:ev.pointerId,actor:app.engine.active,screen:p,pending:p,lastAt:-Infinity};
       canvas.setPointerCapture(ev.pointerId);updateMove(true);return;
     }
     if(ev.button!==0||moveHold)return;
@@ -458,6 +458,8 @@ function bindField(app){
     if(moveHold?.id===ev.pointerId){
       if(!(ev.buttons&2)){stopMoveHold();return;}
       if(ev.buttons!==2){product.cancelFieldMove();return;}
+      if(dist(p,moveHold.screen)<1)return;
+      moveHold.screen=p;
       moveHold.pending=p;updateMove();return;
     }
     if(!prev){if(ev.pointerType==='mouse'&&!ev.buttons&&!scene.uiBlocked())scene.mousePoint=p;return;}
@@ -475,7 +477,7 @@ function bindField(app){
   });
   function release(ev){
     if(moveHold?.id===ev.pointerId){
-      if(ev.type==='pointerup'&&ev.button===2){moveHold.pending=xy(ev);updateMove(true);stopMoveHold();}
+      if(ev.type==='pointerup'&&ev.button===2){updateMove(true);stopMoveHold();}
       else product.cancelFieldMove();
       return;
     }
