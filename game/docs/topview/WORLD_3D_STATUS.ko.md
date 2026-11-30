@@ -22,7 +22,9 @@
 - 독립 검수에서 동일 카메라의 실제 캡처 5쌍을 익명 비교했다. 목교·계단·경사로의 길 연결과 주요 소품 접지를 확인했다. 경사로와 초소 옆 절벽 상단의 노출 삼각 면이 줄었다. 경사로의 재질 직선 경계와 계단 일부를 가리는 수관은 두 판에서 모두 보였다. 아래 캡처는 고정 연출을 보존한 로컬 WebGL 화면이다. [경사로 전후](../../../experiments/world-3d/m33-evidence/ramp.jpg) · [계단](../../../experiments/world-3d/m33-evidence/stairs.jpg) · [목교](../../../experiments/world-3d/m33-evidence/upper-bridge.jpg) · [사당](../../../experiments/world-3d/m33-evidence/shrine.jpg) · [북서 전경](../../../experiments/world-3d/m33-evidence/sector-1.jpg)
 - 지형 삼각형은 17,242→19,911개, 물리 삼각형은 3,559→8,750개, 활성 지형 패킷은 2,685,642→3,435,586B다. 같은 입장 화면의 컬러 패스 호출은 36회로 동일했고 총 삼각형은 144,637→147,306개였다. [평탄판 장면 통계](../../../experiments/world-3d/m33-evidence/flat-views.json) · [Hybrid 장면 통계](../../../experiments/world-3d/m33-evidence/hybrid-views.json)
 
-[제작과 재현](WORLD_3D_PRODUCTION_SOP.ko.md#연목의-minor-elevation-저작-m33). 로컬 전체 캠페인과 카메라·이동 경로, 공개 검수는 진행 중이다. Cloud에 실제 Tiled GUI와 하드웨어 GPU, 모바일 실기 환경이 없어 해당 항목을 별도 기록한다.
+- 실제 우클릭으로 상류 목교, 수레길 석교, 옛 초소 계단을 건넜다. 산문 경사로는 이동 중 승리 지점에 닿아 캠페인 규칙에 따라 정지했다. 이 경로 검사는 각 연결로 시작점에 배우를 배치한 분리 검수다. 회전 90°·180° 및 25°–80°에서 이동·피킹·미니맵·조준과 실발사를 검증했다. [연결로](../../../experiments/world-3d/m33-evidence/routes.json) · [회전 입력과 발사 기록](../../../experiments/world-3d/m33-evidence/camera.json) · [실제 회전·사격 영상](../../../experiments/world-3d/m33-evidence/rotated-play.mp4)
+
+[제작과 재현](WORLD_3D_PRODUCTION_SOP.ko.md#연목의-minor-elevation-저작-m33). Cloud에 실제 Tiled GUI와 하드웨어 GPU, 모바일 실기 환경이 없어 해당 항목을 별도 기록한다. 로컬 전체 캠페인과 공개 결과는 확인 후 갱신한다.
 
 
 ## M3.2 · 자유 카메라
@@ -57,7 +59,7 @@
 
 [작업 브랜치](https://github.com/sys8994/honro/tree/codex/world-3d-m32)에 구현과 브라우저 증거를 반영했다. 최신 기예 기획을 보존하며 master `5869cce98cd94d4c6684194fff314805eea6eda5`에 통합했다. 2026-12-01 01:01:16 KST에 Pages 배포가 성공했다. Cloud에서 운영 주소에 직접 접근하면 HTTP 403이므로 공개 Actions에서 같은 SHA의 제공 파일을 대조했다. 공개 3D 검토판, 기본 주소의 XYZ 실발사, 기존 XY 저장 재개, 신규 연목 클리어 후 2장 연결, 회전 상태 PC·터치 이동과 발사, 두 손가락에서 하나로 전환 후 핀치를 검증했다. [Pages 배포](https://github.com/sys8994/honro/actions/runs/46456339715) · [공개 브라우저 검수](https://github.com/sys8994/honro/actions/runs/46456341663/job/141980271368)
 
-같은 공개 검수에서 XY 모드의 패닝 도중 Tab 교대 한 항목은 실패했다. 동행 변경 직후와 다음 물리 틱의 입력 초기화가 패닝 소유권을 조기에 반납했다. 일반 패닝은 교대 후에도 버튼을 뗄 때까지 이어지게 하고, 궤도 회전·핀치와 모달·포커스 취소는 기존 해제 계약을 따른다. 로컬 공개 경로 복제에서 10장 XY 패닝·Tab·수비 후 재추적, 1장 터치 원근 설정이 통과했다. 보완 공개 검수 결과는 확인 후 기록한다.
+같은 공개 검수에서 XY 모드의 패닝 도중 Tab 교대 한 항목은 실패했다. 동행 변경 직후와 다음 물리 틱의 입력 초기화가 패닝 소유권을 조기에 반납했다. 일반 패닝은 교대 후에도 버튼을 뗄 때까지 이어지게 하고, 궤도 회전·핀치와 모달·포커스 취소는 기존 해제 계약을 따른다. 로컬 공개 경로 복제에서 10장 XY 패닝·Tab·수비 후 재추적, 1장 터치 원근 설정이 통과했다. 보완판 `167454fa9`에서 동일 조작과 2·5·8·10장의 대표 진입·재개를 공개 검사에서 통과했다. [보완 Pages](https://github.com/sys8994/honro/actions/runs/46460344274) · [보완 공개 검수](https://github.com/sys8994/honro/actions/runs/46460345584/job/141994533032)
 
 ## M3.1 · 피격과 조준·이동 조작
 
