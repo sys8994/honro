@@ -34,6 +34,12 @@ def frame(page, x, y, far=False):
       return {zoom:s.zoomLevel,point,legacyError:Math.hypot(back.x-x,back.y-y),frame:s.worldStats.frame};
     }""", [x, y, far])
 
+def upper_bridge(page):
+    return page.evaluate("""()=>{
+      const [d]=HonroTopview.space.map.decks;
+      return HonroTopview.projection.inverse((d.start[0]+d.end[0])/2,(d.start[1]+d.end[1])/2);
+    }""")
+
 def check_routes(page, reports, save, family):
     links=page.evaluate("""family=>{
       const {map}=HonroTopview.space;
@@ -158,7 +164,7 @@ def main():
             }""")
             (args.out/f'{name}.jpg').write_bytes(base64.b64decode(jpeg))
         if args.evidence:capture_field('entry')
-        elif not args.timing or args.video:page.screenshot(path=args.out/'entry.jpg',quality=87)
+        elif not (args.timing or args.video or args.routes):page.screenshot(path=args.out/'entry.jpg',quality=87)
         if args.video:
             path=Path(__file__).resolve().parents[2]/'experiments/act1-monsters/scripts'
             sys.path.insert(0,str(path))
@@ -172,6 +178,9 @@ def main():
             page.mouse.move(465,272);page.mouse.down();page.mouse.move(725,335,steps=9);page.mouse.up()
             page.mouse.wheel(0,350)
             page.wait_for_timeout(700)
+            bridge=upper_bridge(page)
+            state=frame(page,bridge['x'],bridge['y'],True)
+            page.wait_for_function('n=>HonroApp.scene.worldStats.frame>=n+6',arg=state['frame'])
             finish(args.out/'movement.mp4')
         if args.evidence:
             points=page.evaluate("""()=>{
@@ -195,10 +204,7 @@ def main():
             capture_field('upper-bridge-far')
             data['views']['upper-bridge-far']=state
         if args.timing:
-            bridge=page.evaluate("""()=>{
-              const [d]=HonroTopview.space.map.decks;
-              return HonroTopview.projection.inverse((d.start[0]+d.end[0])/2,(d.start[1]+d.end[1])/2);
-            }""")
+            bridge=upper_bridge(page)
             state=frame(page,bridge['x'],bridge['y'],True)
             page.wait_for_function('n=>HonroApp.scene.worldStats.frame>=n+3',arg=state['frame'])
             data['frameTiming']=page.evaluate("""()=>new Promise(resolve=>{
