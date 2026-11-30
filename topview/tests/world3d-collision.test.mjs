@@ -1,0 +1,96 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import test from 'node:test';
+import {buildWorldCollision} from '../src/world3d-collision.mjs';
+
+const point = (x,y,z) => ({x,y,z});
+const close = (a,b,tolerance=1.e-5) => assert.ok(Math.abs(a-b)<tolerance,`${a} differs from ${b}`);
+const read = name => JSON.parse(readFileSync(new URL(`../data/${name}.json`,import.meta.url)));
+const packet = read('yeonmok-world3d'), map = read('yeonmok');
+const world = buildWorldCollision(packet);
+const wall = (x,id) => ({kind:'wall',id,landable:false,points:[x,-1,-1,x,1,-1,x,1,1,x,-1,-1,x,1,1,x,-1,1]});
+
+test('continuous sweep selects the first incoming face and returns both points in metre XYZ',()=>{
+  const field=buildWorldCollision({bounds:[0,-2,120,2],collision:{version:1,surfaces:[wall(10,'later'),wall(5,'first')]}});
+  const p=point(0,0,0), end=point(120,0,0);
+  const hit=field.sweep(p,end,.15);
+  assert.equal(hit.id,'first');
+  close(hit.t,4.85/120); close(hit.x,4.85); close(hit.point.x,5);
+  close(hit.normal.x,-1); close(hit.normal.y,0); close(hit.normal.z,0);
+  assert.equal(field.sweep(p,end,.15,triangle=>triangle.id!=='first').id,'later');
+  assert.equal(field.sweep(hit,p,.15),undefined);
+  const reverse=field.sweep(end,p,.15);
+  assert.equal(reverse.id,'later'); close(reverse.normal.x,1);
+});
+
+test('finite swept radius reaches a grazing edge and vertex without thickening a missing face',()=>{
+  const field=buildWorldCollision({bounds:[0,-2,10,2],collision:{version:1,surfaces:[wall(5,'wall')]}});
+  const edge=field.sweep(point(0,1.04,0),point(10,1.04,0),.1);
+  assert.ok(edge);
+  close(edge.x,5-Math.sqrt(.1**2-.04**2));
+  close(edge.point.y,1); close(edge.normal.y,.4);
+  const vertex=field.sweep(point(0,1.04,1.04),point(10,1.04,1.04),.1);
+  assert.ok(vertex); close(vertex.x,5-Math.sqrt(.1**2-2*.04**2));
+  close(vertex.point.y,1); close(vertex.point.z,1);
+  assert.equal(field.sweep(point(0,1.12,0),point(10,1.12,0),.1),undefined);
+});
+
+function deckSample(deck,t,side=0) {
+  const [[a,b],[c,d]]=deck.sides;
+  const at=(axis,s)=>axis[0]+(axis[1]-axis[0])*s;
+  const [x,y]=[0,1].map(i=>at([at([a[i],b[i]],.5+side/2),at([c[i],d[i]],.5+side/2)],t));
+  return [x*packet.metersPerCell/map.tileWidth,y*packet.metersPerCell/map.tileHeight];
+}
+
+test('both Yeonmok crossings keep separate deck support, rails, piers, and creek clearance',()=>{
+  assert.equal(packet.bridges.length,2);
+  for(const [index,deck] of packet.bridges.entries()){
+    const [x,y]=deckSample(deck,.36);
+    const deckTop=world.support(x,y), water=world.support(x,y,-.26);
+    assert.equal(deckTop.kind,'deck'); assert.equal(deckTop.id,deck.id); assert.ok(deckTop.landable);
+    close(deckTop.z,.025);
+    assert.equal(water.kind,'water'); assert.equal(water.landable,false); close(water.z,-.34);
+    const deckHit=world.sweep(point(x,y,2),point(x,y,-1),.02);
+    assert.equal(deckHit.kind,'deck'); close(deckHit.z,.045); close(deckHit.point.z,.025);
+    assert.ok(deckHit.landable);
+    const fromBelow=world.sweep(point(x,y,-.305),point(x,y,.12),.015);
+    assert.equal(fromBelow.kind,'deck'); close(fromBelow.normal.z,-1);
+    assert.equal(fromBelow.landable,false);
+    assert.equal(world.sweep(point(x-.08,y,-.3),point(x+.08,y,-.3),.015),undefined);
+    const [rx,ry]=deckSample(deck,.36,-1.5);
+    const railZ=index===0 ? .65 : .375;
+    const rail=world.sweep(point(rx,ry,railZ),point(x,y,railZ),.03,triangle=>triangle.id===deck.id);
+    assert.equal(rail.kind,'rail'); assert.equal(rail.landable,false);
+    const [px,py]=deckSample(deck,.5);
+    assert.equal(world.sweep(point(px-.62,py,-.25),point(px+.62,py,-.25),.01,triangle=>triangle.kind==='pier').kind,'pier');
+  }
+});
+
+test('authored tiers and cliff faces use different heights, with clearance above the crest',()=>{
+  const lower=world.support(4.6,13), higher=world.support(4.6,6);
+  assert.equal(lower.kind,'ground'); close(lower.z,0);
+  assert.equal(higher.kind,'ground'); close(higher.z,1.5);
+  const cliff=world.sweep(point(4.6,13,.65),point(4.6,6,.65),.03);
+  assert.equal(cliff.kind,'cliff'); assert.ok(cliff.normal.y>0);
+  assert.equal(world.sweep(point(4.6,13,1.70),point(4.6,6,1.70),.03),undefined);
+  const landing=world.sweep(point(4.6,6,2.5),point(4.6,6,-.5),.03);
+  assert.equal(landing.kind,'ground'); close(landing.point.z,1.5);
+});
+
+test('authored rocks and tree trunks shield low shots while canopy and foliage are explicitly visual',()=>{
+  const rock=map.objects.find(o=>o.id==='산길 전석');
+  const x=rock.x*packet.metersPerCell, y=rock.y*packet.metersPerCell;
+  const cross=(z,accept)=>world.sweep(point(x-2,y,z),point(x+2,y,z),.04,accept);
+  assert.equal(cross(.44,triangle=>triangle.id===rock.id).kind,'rock');
+  assert.equal(cross(2,triangle=>triangle.id===rock.id),undefined);
+  const tree=map.objects.find(o=>o.id==='wood-1-0');
+  const tx=tree.x*packet.metersPerCell, ty=tree.y*packet.metersPerCell;
+  assert.equal(world.sweep(point(tx-1,ty,.7),point(tx+1,ty,.7),.04,triangle=>triangle.id===tree.id).kind,'trunk');
+  assert.ok(packet.collision.nonColliding.some(entry=>entry.id===tree.id&&entry.part==='canopy'));
+  for(const shrub of map.objects.filter(o=>o.asset==='shrub')){
+    assert.ok(packet.collision.nonColliding.some(entry=>entry.id===shrub.id&&entry.part==='all'));
+    assert.ok(!packet.collision.surfaces.some(shape=>shape.id===shrub.id));
+  }
+  assert.ok(world.stats.triangles < Object.values(packet.surfaces).reduce((n,points)=>n+points.length/9,0)/3);
+  assert.throws(()=>buildWorldCollision({...packet,collision:undefined}),/missing the baked M2/);
+});
