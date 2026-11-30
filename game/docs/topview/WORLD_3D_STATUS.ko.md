@@ -60,6 +60,17 @@ master `e28dc2feb5fa9b65aff79344fe16c921851b4205`의 Pages 발행은 2026-11-30 
 마지막 공개 워크플로의 전체 상태는 XY 카메라 단계의 종료 코드 1로 실패했다. 같은 런타임 바이트를 쓴 직전 공개 실행에서 XY 카메라·포인터·작업자 검사를 통과했고, 최종본의 로컬 XY 카메라도 통과했다. 공개 러너의 카메라 실패 원인은 공개 주석에서 확인되지 않았다. 두 공개 실행과 로컬 확인을 함께 기록한다. 이 기록은 작업 브랜치에 반영했다. [직전 공개 실행](https://github.com/sys8994/honro/actions/runs/46381375107/job/141721032535) · [최종 로컬 카메라](../../../experiments/world-3d/m3-evidence/xy-camera-local.json)
 
 
+### M3 보완 · 장 진입과 자산 응답
+
+조사 기준은 공개 master `e28dc2feb5fa9b65aff79344fe16c921851b4205`와 M3 작업 브랜치 `239135e56ed3faf7a8c330ca89dd1a03462a34fa`다. 기준 두 커밋의 차이는 검수 기록과 카메라 원자료였다.
+
+- **1장.** 사용자에게 공개 기본 및 `?view=xy`가 주막 이후 ‘길을 불러오지 못했습니다’를 표시했다. 과거의 XYZ 전용 패킷 503은 확인된 별도 사건이다. 이번 사용자의 실패 응답은 확보하지 못했다. 공개 기준판의 신선한 브라우저 진입 12회에서는 네 경로가 모두 열렸다. 기준 코드를 로컬 서비스에서 열고 공통 지도 `/topview/data/yeonmok.json`의 첫 응답을 503으로 주입하자 두 경로 모두 같은 문구를 표시했다. 예외는 `loadField → load → Error: data/yeonmok.json 503`였다. [기준판 공개 재검증](https://github.com/sys8994/honro/actions/runs/46405032604)
+- **2·5장.** 사용자가 본 과거 공개 이미지 디코딩 실패의 원본 응답 URL과 HTTP 상태는 접근 가능한 Actions 주석에서 확보하지 못했다. 로컬에서 1·2·5장에 등록된 서로 다른 이미지 50개를 모두 디코딩했다. 실제 2장 이미지 `/topview/assets/actors/bearing-funeral_bier.webp`에 503, 실제 5장 이미지 `/topview/assets/props/fall_gate.webp`에 손상된 바이트를 담은 200 응답을 각각 주입했다. 두 경우 `Image.decode → EncodingError: The source image cannot be decoded.`로 장 진입이 중단됐다. [공개 실행 46382574093](https://github.com/sys8994/honro/actions/runs/46382574093) · [공개 실행 46381375107](https://github.com/sys8994/honro/actions/runs/46381375107) · [수정 전 주입 원자료](../../../experiments/world-3d/m3-evidence/entry-fault-before.json)
+- **보완.** 공통 장 지도와 필수 전장 이미지 요청에서 502·503·504를 최대 두 번 같은 주소로 재요청한다. 필수 전장 이미지는 HTTP 응답을 확인한 뒤 기존 브라우저 디코더에 넘긴다. 정상 HTTP 응답의 디코딩 오류는 한 번 새로 받는다. 오류에는 로딩 단계·절대 URL·HTTP 상태·원래 예외가 남는다. 네 주입 사례가 두 번째 정상 응답으로 모두 열렸고 404는 한 요청에서 오류로 남았다. 기존 XYZ 전용 패킷의 재시도 횟수와 간격, 2D/3D 자산과 저장 키를 유지한다. [복구 원자료](../../../experiments/world-3d/m3-evidence/entry-fault-after.json) · [404 원자료](../../../experiments/world-3d/m3-evidence/entry-missing-after.json)
+
+수정본의 로컬 Chromium에서 신규 1장 실제 명중과 비행 중인 XY 저장의 XYZ 재개를 확인했다. 패키징 결과는 1,017개 파일, 114.2MiB다. Cloud의 직접 공개 URL 접속은 프록시 403으로 차단돼 공개 주소 검증은 Actions에서 실행한다. 접근 가능한 하드웨어 GPU 및 모바일 실기기가 없어 실기 조준·발사 지연은 미측정이다.
+
+
 ## M2 · 공통 XYZ 전투
 
 기준 `7b18bfc060be6f1f2de9300c9bde577a30cbe4e6`. 실제 3D 전투는 [Full 3D 연목 검토판](https://sys8994.github.io/honro/topview/world3d.html)의 1장에 적용한다. 운영 기본 주소와 2장 이후는 이전 XY 전투를 이어간다. 기존 탑뷰 저장 키와 검토판 저장 키를 보존하며, M1 검토판의 비행 상태는 저장 좌표와 남은 기예 단계를 이용해 버전 1 XYZ로 이행한다. 과거 가상 고도에서 실제 높이와 속도를 복원할 수 없으므로 M1 변환의 고도는 발점과 기예 데이터로 추정한다.

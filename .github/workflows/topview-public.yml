@@ -104,9 +104,11 @@ jobs:
       - name: Check production XYZ flight and first contacts
         run: python topview/tests/world3d-combat-check.py --base "${PUBLIC_ROOT}" --out _local/public-entry/world3d-combat
       - name: Resume a saved XY battle in production Full 3D
+        if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
         run: python topview/tests/world3d-promotion.py --base "${PUBLIC_ROOT}" --out _local/public-entry/world3d-promotion
-      - name: Exercise desktop movement, aiming and firing
-        run: python topview/tests/play_chapter.py --entry-only --base "${PUBLIC_ROOT}" --out _local/public-entry
+      - name: Play through Yeonmok from a new profile and continue to Chapter 2
+        if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
+        run: python topview/tests/play_chapter.py --base "${PUBLIC_ROOT}" --out _local/public-entry
       - name: Exercise touch movement, aiming and firing
         run: python topview/tests/play_chapter.py --entry-only --mobile --base "${PUBLIC_ROOT}HONRO.html" --out _local/public-entry
       - name: Check field camera focus

@@ -1,0 +1,171 @@
+[
+  {
+    "chapter": 1,
+    "mode": "default",
+    "base": "http://127.0.0.1:39261/",
+    "ok": true,
+    "errors": [
+      {
+        "phase": "request",
+        "url": "http://127.0.0.1:39261/assets/bgm/01_%EB%A9%94%EC%9D%B8_%ED%98%BC%EB%A1%9C.mp3?v=08c987af96a6b9b1b31fe91c2bfce0563ffe4862",
+        "error": "net::ERR_ABORTED",
+        "responses": [
+          {
+            "status": 200,
+            "type": "audio/mpeg",
+            "size": "4438176"
+          }
+        ]
+      }
+    ],
+    "httpErrors": {
+      "http://127.0.0.1:39261/topview/data/yeonmok.json": [
+        {
+          "status": 503,
+          "type": "text/plain",
+          "size": "25"
+        }
+      ]
+    },
+    "retries": [
+      "[Topview entry retry] field map http://127.0.0.1:39261/topview/data/yeonmok.json (HTTP 503)"
+    ],
+    "injected": {
+      "status": 503,
+      "used": true,
+      "asset": "data/yeonmok.json",
+      "responses": [
+        {
+          "status": 503,
+          "type": "text/plain",
+          "size": "25"
+        },
+        {
+          "status": 200,
+          "type": "application/json",
+          "size": "40773"
+        }
+      ]
+    }
+  },
+  {
+    "chapter": 1,
+    "mode": "view=xy",
+    "base": "http://127.0.0.1:39261/?view=xy",
+    "ok": true,
+    "errors": [],
+    "httpErrors": {
+      "http://127.0.0.1:39261/topview/data/yeonmok.json": [
+        {
+          "status": 503,
+          "type": "text/plain",
+          "size": "25"
+        }
+      ]
+    },
+    "retries": [
+      "[Topview entry retry] field map http://127.0.0.1:39261/topview/data/yeonmok.json (HTTP 503)"
+    ],
+    "injected": {
+      "status": 503,
+      "used": true,
+      "asset": "data/yeonmok.json",
+      "responses": [
+        {
+          "status": 503,
+          "type": "text/plain",
+          "size": "25"
+        },
+        {
+          "status": 200,
+          "type": "application/json",
+          "size": "40773"
+        }
+      ]
+    }
+  },
+  {
+    "chapter": 2,
+    "mode": "default",
+    "base": "http://127.0.0.1:39261/",
+    "ok": true,
+    "errors": [
+      {
+        "phase": "request",
+        "url": "http://127.0.0.1:39261/assets/bgm/01_%EB%A9%94%EC%9D%B8_%ED%98%BC%EB%A1%9C.mp3?v=08c987af96a6b9b1b31fe91c2bfce0563ffe4862",
+        "error": "net::ERR_ABORTED",
+        "responses": [
+          {
+            "status": 200,
+            "type": "audio/mpeg",
+            "size": "4438176"
+          }
+        ]
+      }
+    ],
+    "httpErrors": {
+      "http://127.0.0.1:39261/topview/assets/actors/bearing-funeral_bier.webp": [
+        {
+          "status": 503,
+          "type": "text/plain",
+          "size": "25"
+        }
+      ]
+    },
+    "retries": [
+      "[Topview entry retry] field image http://127.0.0.1:39261/topview/assets/actors/bearing-funeral_bier.webp (HTTP 503)"
+    ],
+    "injected": {
+      "status": 503,
+      "used": true,
+      "asset": "assets/actors/bearing-funeral_bier.webp",
+      "responses": [
+        {
+          "status": 503,
+          "type": "text/plain",
+          "size": "25"
+        },
+        {
+          "status": 200,
+          "type": "image/webp",
+          "size": "42240"
+        }
+      ]
+    }
+  },
+  {
+    "chapter": 5,
+    "mode": "touch",
+    "base": "http://127.0.0.1:39261/HONRO.html",
+    "ok": true,
+    "errors": [
+      {
+        "phase": "image.decode",
+        "url": "blob:http://127.0.0.1:39261/61dafb40-7bc8-42c9-88f7-addc2684224b",
+        "error": "EncodingError: The source image cannot be decoded.",
+        "responses": []
+      }
+    ],
+    "httpErrors": {},
+    "retries": [
+      "[Topview entry retry] field image http://127.0.0.1:39261/topview/assets/props/fall_gate.webp (HTTP 200): EncodingError: The source image cannot be decoded."
+    ],
+    "injected": {
+      "status": 200,
+      "used": true,
+      "asset": "assets/props/fall_gate.webp",
+      "responses": [
+        {
+          "status": 200,
+          "type": "image/webp",
+          "size": "25"
+        },
+        {
+          "status": 200,
+          "type": "image/webp",
+          "size": "237724"
+        }
+      ]
+    }
+  }
+]

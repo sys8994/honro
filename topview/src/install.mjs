@@ -34,21 +34,51 @@ for(const s of Object.values(skills))if(s.cls==='archer'&&G.HONRO_CORE.PLAYER_RA
 const planarDropDescription=skills.A11.desc;
 const spatialDropDescription=planarDropDescription.replace('엄폐물이나 조준한 거리에서 떨어진다.', '실제 지형에 닿으면 착점 주위를 때린다.');
 const base=new URL('../',import.meta.url);
-async function load(path, retryDelays=[]){
+const entryRetryDelays=[250,750];
+function assetError(phase,url,status,cause){
+  return new Error(`${phase} ${url} (HTTP ${status??'unavailable'})${cause?': '+cause:''}`,{cause});
+}
+async function readAsset(path,phase,read,delays=[],retryDecode=false){
   const url=new URL(path,base);
-  let response=await fetch(url);
-  for(const delay of retryDelays){
-    if(![502,503,504].includes(response.status))break;
+  for(let attempt=0;;attempt++){
+    let response;
+    try{response=await fetch(url,attempt?{cache:'reload'}:undefined);}
+    catch(cause){throw assetError(phase,url,undefined,cause);}
+    let failure,retryable;
+    if(!response.ok){
+      failure=assetError(phase,url,response.status);
+      retryable=[502,503,504].includes(response.status);
+    }else{
+      try{return await read(response);}
+      catch(cause){
+        failure=assetError(phase,url,response.status,cause);
+        retryable=retryDecode&&cause.name==='EncodingError';
+        retryDecode=false;
+      }
+    }
+    const delay=delays[attempt];
+    if(!retryable||delay===undefined)throw failure;
+    console.warn('[Topview entry retry]',failure.message);
     await new Promise(resolve=>setTimeout(resolve,delay));
-    response=await fetch(url,{cache:'reload'});
   }
-  if(!response.ok)throw Error(path+' '+response.status);
-  return response.json();
+}
+function load(path,delays=[],phase='field JSON'){
+  return readAsset(path,phase,response=>response.json(),delays);
+}
+async function decodeBitmap(response){
+  const source=URL.createObjectURL(await response.blob());
+  try{
+    const image=new Image();
+    image.src=source;
+    await image.decode();
+    return image;
+  }finally{URL.revokeObjectURL(source);}
 }
 const loaded=new Map(),loading=new Map(),bitmaps=new Map();
 let map,space,field,miniGround,viewW,viewH;
 function bitmap(path,id){
-  if(!bitmaps.has(path))bitmaps.set(path,(async()=>{const image=new Image();image.src=new URL(path,base);await image.decode();return fieldPalette(id,image,.88);})().catch(err=>{bitmaps.delete(path);throw err;}));
+  if(!bitmaps.has(path))bitmaps.set(path,readAsset(path,'field image',decodeBitmap,entryRetryDelays,true)
+    .then(image=>fieldPalette(id,image,.88)).catch(error=>{bitmaps.delete(path);throw error;}));
   return bitmaps.get(path);
 }
 let exteriorGrass,characterLoad;
@@ -66,7 +96,7 @@ async function loadField(id){
     const folder=id===2&&product.terrainLab?'terrain-lab':id===1?'yeonmok':'act1-'+String(id).padStart(2,'0');
     const liveWorld=id===1&&product.world3d;
     if(!liveWorld)characterLoad??=loadCharacters(base,new URL(location.href).searchParams).catch(err=>{characterLoad=null;throw err;});
-    const [m,f,grass,characters]=await Promise.all([load('data/'+folder+'.json'),load('assets/terrain/'+folder+'/field.json'),
+    const [m,f,grass,characters]=await Promise.all([load('data/'+folder+'.json',entryRetryDelays,'field map'),load('assets/terrain/'+folder+'/field.json'),
       liveWorld?null:loadExteriorGrass(),liveWorld?null:characterLoad]);
     const files=fieldTextures(m,id);
     const images=new Map(await Promise.all([...files].map(async ([key,path])=>[key,await bitmap('assets/'+path,key)])));
@@ -75,7 +105,7 @@ async function loadField(id){
     let Scene=Standard,spatial;
     if(liveWorld){
       const [{world3dScene},{createWorldCombat},packet]=await Promise.all([
-        import('./world3d-view.mjs'),import('./world3d-combat.mjs'),load('data/yeonmok-world3d.json',[250,750])]);
+        import('./world3d-view.mjs'),import('./world3d-combat.mjs'),load('data/yeonmok-world3d.json',entryRetryDelays,'XYZ terrain packet')]);
       spatial=createWorldCombat(m,packet);
       Scene=await world3dScene(Standard,{base,map:m,field:f,projection,packet,spatial});
     }
@@ -120,7 +150,11 @@ const journey=G.HonroJourneyContent, nativeNext=journey.next;
 journey.next=profile=>{const q=nativeNext(profile);return q&&inAct(q.stageId)?q:null;};
 G.HonroCampaignLoader={...loader,destination:profile=>Math.min(10,loader.destination(profile)),has:id=>inAct(id)&&loaded.has(id)&&loader.has(id),
   prewarmNext(id){if(id<10)loader.prewarmNext(id);},
-  async ensureStage(id){if(!inAct(id))throw Error('탑뷰 1막의 마지막 장은 소단 — 놓지 못한 밤입니다.');await Promise.all([loadField(id),loader.ensureStage(id)]);}
+  async ensureStage(id){
+    if(!inAct(id))throw Error('탑뷰 1막의 마지막 장은 소단 — 놓지 못한 밤입니다.');
+    try{await Promise.all([loadField(id),loader.ensureStage(id)]);}
+    catch(error){console.error(`[Topview chapter ${id} entry]`,error);throw error;}
+  }
 };
 installChapterMotion(product);
 function prepare(b) {

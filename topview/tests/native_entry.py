@@ -1,5 +1,5 @@
 """Use the production title, opening player and rest menu for the playable fork."""
-def enter_chapter(page, mobile=False):
+def enter_chapter(page, mobile=False, wait_for_battle=True):
     def press(button):
         if mobile: button.tap(timeout=30000)
         else: button.click(timeout=30000)
@@ -24,4 +24,5 @@ def enter_chapter(page, mobile=False):
     if page.evaluate("HonroApp.screen==='rest'"):
         page.wait_for_function("performance.now()>=(HonroApp.journeyInputAfter||0)")
         press(page.locator('[data-action="journey-enter"]:visible').first)
-    page.wait_for_function("!!HonroApp.engine?.b.honroTopview",timeout=30000)
+    if wait_for_battle:
+        page.wait_for_function("!!HonroApp.engine?.b.honroTopview",timeout=30000)
