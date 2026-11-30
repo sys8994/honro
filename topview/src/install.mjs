@@ -285,7 +285,13 @@ product.helpControls=`<section><h3>이동과 조준</h3><p>터치에서는 왼�
 <section><h3>화면 둘러보기</h3><p>전장이나 미니맵을 끌어 둘러보고, 휠 또는 두 손가락으로 확대합니다. 동행 초상을 누르면 그 동행으로 시야를 되돌립니다.</p></section>`;
 product.configure=function(App) {
   const P=App.prototype,mount=P.mount,launch=P.launch,cancel=P.cancelInput,charge=P.beginCharge,rest=P.showRest,title=P.showTitle;
-  const open=P.open;
+  const open=P.open,selectHero=P.selectHero;
+  let selectingHero=false;
+  P.selectHero=function(...args){
+    selectingHero=true;
+    try{return selectHero.apply(this,args);}
+    finally{selectingHero=false;}
+  };
   P.open=function(html,kind,...args){
     if(kind!=='settings-dialog'||this.settingsPage!=='screen'||this.scene?.world3d)return open.call(this,html,kind,...args);
     const settings=this.profile.settings,on=settings.perspective!==false;
@@ -326,7 +332,7 @@ product.configure=function(App) {
     }
     return rest.apply(this,args);
   };
-  P.cancelInput=function(){const result=cancel.call(this);product.resetFieldInput?.();return result;};
+  P.cancelInput=function({keepPan=false}={}){const result=cancel.call(this);product.resetFieldInput?.(selectingHero||keepPan);return result;};
   P.beginCharge=function(){const ok=charge.call(this);if(ok)product.cancelFieldMove?.();return ok;};
   P.mount=function(b,opts){
     selectField(b.honroStage);prepare(b);
@@ -575,13 +581,15 @@ function bindField(app){
     G.HonroAttackCamera.endGesture(scene);
   }
   let sid=null;
-  product.resetFieldInput=()=>{
+  product.resetFieldInput=keepPan=>{
     held.clear();shiftKeys.clear();control.shift=false;control.x=control.y=0;
     const pointer=sid;sid=null;
     if(pointer!=null&&stick.hasPointerCapture(pointer))stick.releasePointerCapture(pointer);
     showLock();scene.mousePoint=null;
     stick.querySelector('#stick-knob')?.style.removeProperty('transform');
-    releaseCameraInput();
+    // A regular pan keeps its pointer through a portrait/Tab switch. Follow
+    // takes the newly selected hero when that pan ends. Orbits and pinches end.
+    if(!(keepPan&&pointers.size===1&&dragged&&!orbit&&!pair))releaseCameraInput();
     product.cancelFieldMove();if(app.engine)app.engine.keyboardWalker=null;
   };
   product.releaseCameraInput=releaseCameraInput;
