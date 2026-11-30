@@ -12,7 +12,13 @@
 
 ### 실제 캡처와 독립 재검수
 
-같은 카메라의 첫 비교에서 새 암벽과 수면, 수레 주변 흙의 경계가 우세했다. 보완 뒤 목교 출구, 석교의 양쪽 접근 길, 수레에서 목교까지의 대비가 좋아졌다고 독립 검수자가 확인했다. 교량 접근면에 큰 시각 틈은 없었다. 데크 아래 받침과 둑의 접점은 기본 시점에서 여전히 희미해 그 개선을 화면으로 단정할 수 없다. 계단 옆 끝단, 일부 각진 둑과 남은 초목·암반의 중간 디테일도 보완 여지가 있다. [절벽·돌비탈](../../../experiments/world-3d/m15b-evidence/comparison-cliff-ramp.jpg) · [계단](../../../experiments/world-3d/m15b-evidence/comparison-cliff-stairs.jpg) · [목교](../../../experiments/world-3d/m15b-evidence/comparison-creek-timber-bridge.jpg) · [석교](../../../experiments/world-3d/m15b-evidence/comparison-creek-stone-bridge.jpg) · [숲길](../../../experiments/world-3d/m15b-evidence/comparison-forest-road.jpg) · [수면 삼각화 결함과 수정](../../../experiments/world-3d/m15b-evidence/iteration-water.jpg)
+외부 재질을 처음 올렸을 때 숲과 길의 대비가 약해지고 둑이 검어졌다는 독립 평가를 받았다. 오프라인 색 혼합과 젖은 자갈 부분의 밝기 조정 후 최종 익명 비교에서 절벽, 두 교량의 수면, 수레 옆 흙 경계를 개선으로 판정했다. 수레에서 목교, 경사로에서 산문으로 이어지는 동선이 읽혔고 새 P0/P1 시각 결함은 보고되지 않았다. 기존판의 숲바닥 질감과 흙길 대비가 일부 구간에서 더 강했다. 데크 아래 받침과 둑의 접점은 기본 시점에서 여전히 희미하다. 둑의 검은 띠, 계단과 경사로 아래 각진 암면, 평평한 숲바닥이 남았다. [절벽·돌비탈](../../../experiments/world-3d/m15b-evidence/comparison-cliff-ramp.jpg) · [계단](../../../experiments/world-3d/m15b-evidence/comparison-cliff-stairs.jpg) · [목교](../../../experiments/world-3d/m15b-evidence/comparison-creek-timber-bridge.jpg) · [석교](../../../experiments/world-3d/m15b-evidence/comparison-creek-stone-bridge.jpg) · [숲길](../../../experiments/world-3d/m15b-evidence/comparison-forest-road.jpg) · [재질 첫 적용과 보정](../../../experiments/world-3d/m15b-evidence/material-grade.jpg) · [수면 삼각화 결함과 수정](../../../experiments/world-3d/m15b-evidence/iteration-water.jpg)
+
+월드 버퍼 1180×637, DPR 1에서 기본 1.70×와 먼 1.156×로 전후를 맞췄다. 10개 뷰의 화면 앵커·깊이·스케일 기록이 일치했다. [전체 네 구역 전후](../../../experiments/world-3d/m15b-evidence/comparison-overview.jpg) · [목교 먼 줌](../../../experiments/world-3d/m15b-evidence/comparison-creek-far.jpg) · [카메라 좌표 대조](../../../experiments/world-3d/m15b-evidence/comparison-camera.json)
+
+형상 확정 빌드에서 실제 캠페인 입력으로 이동·조준·충전·발사, 예상점과 실제 명중 일치, 저장 재개, 수레·증언·후속 습격, 연목 완료와 2장 진입을 확인했다. 이어서 보완한 최종 외부 재질은 같은 게임 코드와 형상 위에서 위의 화면 비교를 거쳤다. [명중 게임 화면](../../../experiments/world-3d/m15b-evidence/yeonmok-hit.jpg) · [완료 화면](../../../experiments/world-3d/m15b-evidence/yeonmok-result.jpg) · [캠페인 결과](../../../experiments/world-3d/m15b-evidence/campaign-geometry.json)
+
+`npm run build`와 정적 패키징(1,010개 파일, 113.9MiB), JS 검사 18개, Python 저작 검사 20개가 통과했다. Tiled GUI 내보내기 검사 1개는 실행 파일이 없는 환경에서 건너뛰었다. 임시 물길 원본의 재컴파일에는 약 6.6초가 걸렸다. [검증 명령](WORLD_3D_PRODUCTION_SOP.ko.md)
 
 | 데이터 | M1.5 | M1.5b |
 | --- | ---: | ---: |
@@ -24,7 +30,7 @@
 
 M1.5b 지형은 35k 시작 예산의 약 49%다. RGBA8 전체 밉맵 가정 메모리는 13.33MiB에서 21.33MiB로 늘었다. 이는 전송량·실측 VRAM과 구분한다. 신규 암벽·교량 접합은 표시 기하다. M2에서 원본 경계·지지면에 맞춰 단순 충돌 형상을 만들고 암반 정수리, 양안 받침과 중앙 교량 밑 개구를 확인한다.
 
-로컬 Radeon 780M의 M1.5 기준 목교 7인 표본은 전체 프레임 p50/p95 17.7/18.2ms, WebGL GPU p50/p95 1.10/1.13ms였다. 같은 장치의 24인·48인 조깅 리그 부하에서는 GPU 중앙값이 각각 2.81ms와 3.04ms였다. 24·48인 수치는 고정 위치의 골격 부하다. M1.5b에서 같은 장치로 재측정한 값과 모바일 결과는 별도 검증 대상이다. [780M 원자료와 재측정 명령](../../../experiments/world-3d/m15b-local/README.ko.md#radeon-780m-하드웨어-기준선)
+로컬 Radeon 780M의 M1.5 기준 목교 7인 표본은 전체 프레임 p50/p95 17.7/18.2ms, WebGL GPU p50/p95 1.10/1.13ms였다. 같은 장치의 24인(1인 조깅)과 48인(전원 조깅)에서 GPU 중앙값은 2.81ms와 3.04ms였다. 24·48인 수치는 고정 위치의 골격 부하다. M1.5b에서 같은 장치로 재측정한 값과 모바일 결과는 별도 검증 대상이다. [780M 원자료와 재측정 명령](../../../experiments/world-3d/m15b-local/README.ko.md#radeon-780m-하드웨어-기준선)
 
 ### 자연과 목표 화면 대비
 
