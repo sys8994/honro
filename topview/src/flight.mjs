@@ -25,7 +25,12 @@ export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,tur
     {x:q.x,y:q.y,age,height:end&&q.planar?.lob?0:C.arcSample(q,bowPlane).height};
   const plan=p.planar,points=[at(p)],paths=[];
   let contact,firstContact,turnIndex,closest=Infinity,elapsed=0;
-  const traced=(q,h)=>{if(q===p){contact=h;if(h.unit||h.terrain)firstContact??=h;}};
+  const traced=(q,h)=>{
+    if(q!==p)return;
+    contact=h;
+    if(h.unit||h.terrain)firstContact??=h;
+    if(spatial&&collect&&h.xyz)points.push({x:h.x,y:h.y,xyz:h.xyz,age:elapsed+C.STEP});
+  };
   if(spatial)sim.onWorldContact=traced;
   const impact=sim.impact.bind(sim);
   sim.impact=(q,h)=>{if(!spatial)traced(q,h);return impact(q,h);};
@@ -42,22 +47,25 @@ export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,tur
     const path=[actual];
     for(let i=0;i<1500&&b.projectiles.includes(p);i++){
       sim.stepProjectile(p,C.STEP);
-      if(i%4===0||!b.projectiles.includes(p))path.push(spatial?sim.flightPoint(p):{x:p.x,y:p.y});
+      if(i%4===0||!b.projectiles.includes(p)){
+        if(spatial)points.push(sim.flightPoint(p));
+        else path.push({x:p.x,y:p.y});
+      }
     }
-    paths.push(path);
+    if(!spatial)paths.push(path);
   }
   if(spatial&&(target||collect)&&p.mode==='skyWait'){
     for(let i=0;i<60&&b.projectiles.includes(p);i++)sim.stepProjectile(p,C.STEP);
   }
   const affected=forecast();
-  if(collect&&['A04','A15','M11'].includes(s.id)){
+  if(!spatial&&collect&&['A04','A15','M11'].includes(s.id)){
     const traces=new Map(),track=q=>q!==p&&!q.echoSource&&(q.mode===s.mode||q.mode==='seekChild');
     for(let i=0;i<900;i++){
       const active=b.projectiles.filter(track);if(!active.length)break;
       for(const q of active){
-        let path=traces.get(q.id);if(!path){path=[spatial?sim.flightPoint(q):{x:q.x,y:q.y}];traces.set(q.id,path);}
+        let path=traces.get(q.id);if(!path){path=[{x:q.x,y:q.y}];traces.set(q.id,path);}
         sim.stepProjectile(q,C.STEP);
-        if(i%5===0||!b.projectiles.includes(q))path.push(spatial?sim.flightPoint(q):{x:q.x,y:q.y});
+        if(i%5===0||!b.projectiles.includes(q))path.push({x:q.x,y:q.y});
       }
     }
     paths.push(...traces.values());

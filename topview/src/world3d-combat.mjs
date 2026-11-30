@@ -159,7 +159,23 @@ export function withWorldCombat(Base,C,space,world){
       const h=policy.stopper===1||policy.stopper===2?collision.sweep(a,b,policy.radius??.038):null;
       return legacy(h?point(a,b,Math.max(0,h.t-.004)):b);
     }
-    initializeFlight(p,u,s,angle,power){
+    arrowLaunches(s,rank,angle,followup=false){
+      if(!this.usesWorldCombat)return super.arrowLaunches(s,rank,angle,followup);
+      const {scatter,followup:repeat}=C.SPATIAL_ARROW_SPREAD;
+      const signed=()=>2*this.random()-1;
+      const yaw=followup?angle+signed()*repeat.yaw:angle;
+      const altitudeOffset=followup?signed()*repeat.pitch:0;
+      const center={angle:yaw,altitudeOffset};
+      if(s.id!=='A04'||this.previewing)return [center];
+      const {count}=C.multishotProfile(s,rank);
+      return Array.from({length:count},(_,index)=>{
+        if(index===Math.floor(count/2))return center;
+        const range=Math.sqrt(this.random()),direction=2*Math.PI*this.random();
+        return {angle:yaw+scatter.yaw*range*Math.cos(direction),
+          altitudeOffset:altitudeOffset+scatter.pitch*range*Math.sin(direction)};
+      });
+    }
+    initializeFlight(p,u,s,angle,power,altitudeOffset=0){
       if(!this.usesWorldCombat)return super.initializeFlight(p,u,s,angle,power);
       const policy=primary(s);
       if(!policy){
@@ -172,7 +188,7 @@ export function withWorldCombat(Base,C,space,world){
       }
       const origin=this.projectileOrigin(u,s,angle).xyz;
       const speed=policy.speedMin+(policy.speedMax-policy.speedMin)*clamp(power,0,1);
-      const heading=-angle*rad,pitch=policy.altitude*rad;
+      const heading=-angle*rad,pitch=(policy.altitude+altitudeOffset)*rad;
       this.setWorldFlight(p,policy,origin,{vx:speed*Math.cos(pitch)*Math.cos(heading),
         vy:speed*Math.cos(pitch)*Math.sin(heading),vz:speed*Math.sin(pitch)},0,power);
       p.launchX=p.x;p.launchY=p.y;p.launchXYZ=worldPoint(origin);p.trail=[this.flightPoint(p)];

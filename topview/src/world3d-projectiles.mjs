@@ -31,9 +31,9 @@ export function projectGroundPath(points,support){
     const steps=Math.max(1,Math.ceil(distance/.18));
     for(let j=i===1?0:1;j<=steps;j++){
       const t=j/steps,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t,z=a.z+(b.z-a.z)*t;
-      const floor=support(x,y,z+.10);
+      const floor=support(x,y,z+1e-6);
       const projected=floor&&(floor.landable||floor.kind==='water')?{x,y,z:floor.z+.06}:null;
-      if(projected&&previous&&Math.abs(projected.z-previous.z)<.27)segments.push([previous,projected]);
+      if(projected&&previous&&Math.abs(projected.z-previous.z)<.13)segments.push([previous,projected]);
       previous=projected;
     }
   }
@@ -255,8 +255,6 @@ export class WorldProjectiles {
       this.color.set('#f2d39c');
       this.path(points.slice(pred.turnIndex), true);
     } else this.path(points, true);
-    this.color.set(color).multiplyScalar(.48);
-    for (const path of pred.paths ?? []) this.path(path, true);
     const at=pred.xyz;
     if (valid(at) && Number.isFinite(pred.radius) && pred.radius>0) {
       const floor=this.groundedAt(at);

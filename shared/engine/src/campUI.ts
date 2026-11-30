@@ -6,6 +6,7 @@ import { icon } from './icons';
 import { escapeHTML as esc } from './math';
 import { MANA_COST_MULTIPLIER } from './balance';
 import {skillPlayNotes} from './skillNotes';
+import {SPATIAL_ARROW_SPREAD} from './spatialPolicy';
 import {skillGrowthRows,skillEffectRows,knownSkills} from './progression';
 import {attackForSkill,normalizedAttack,effectiveDefenseForUnit} from './existence';
 export {skillPlayNotes} from './skillNotes';
@@ -23,15 +24,28 @@ export function existenceAttackView(skill:Skill){if(skill.id==='O15')return '<p 
 export function damageVarianceView(skill:Skill){const spread=damageSpread(skill);return spread?`<p class="skill-mechanics" data-skill-damage-variance="${skill.id}">피해 수치는 평균 · 행동당 ±${Math.round(spread*100)}%</p>`:'';}
 export function existenceDefenseView(unit:Unit){return existenceBars('피해 반응',effectiveDefenseForUnit(unit),1.5,'100% = 보통 피해');}
 export function skillStamp(id:string,size=28){const s=SKILLS[id];return `<span class="skill-stamp ${s?.ultimate?'ultimate-stamp':s?.passive?'passive-stamp':''}" style="--branch:${color(id)}">${s?icon('skill:'+id,'',size):icon('plus','',size)}${s?`<b>${s.passive?'상시':tier(id)}</b>`:''}</span>`;}
+function yeonmokSpatial(p:Profile){return p.lastStage===1&&!!(globalThis as any).HonroTopview?.world3d;}
+function fieldSkillNotes(p:Profile,id:string){
+ if(yeonmokSpatial(p)){
+  const {scatter,followup}=SPATIAL_ARROW_SPREAD;
+  if(id==='A04')return `중심 화살 하나와 나머지 화살을 함께 쏩니다. 중심을 기준으로 좌우 ±${scatter.yaw}°, 위아래 ±${scatter.pitch}° 안에서 흩어집니다.`;
+  if(id==='AP01')return `후속 사격은 방위각 ±${followup.yaw}°, 고도각 ±${followup.pitch}° 안에서 흔들립니다. 산개사의 추가 사격에도 적용됩니다.`;
+ }
+ return skillPlayNotes(id);
+}
+function fieldGrowthRows(p:Profile,id:string,rank:number){
+ const rows=skillGrowthRows(id,rank);
+ return id==='A04'&&yeonmokSpatial(p)?rows.filter(row=>row.label!=='전체 확산각'):rows;
+}
 /** Compact decisions use the same ranked costs/effects as the detail and combat formulas. */
 export function skillBrief(p:Profile,cls:ClassId,id:string){
  const s=SKILLS[id];if(!s)return {effect:'빈 슬롯',cost:'',rank:''};
  const rank=p.heroes[cls].ranks[id]||0,rows=skillEffectRows(id,s.basic||s.ultimate?1:Math.max(1,rank));
  const mp=rows.find(row=>row.label==='MP'||row.label==='기력');
- const notes=skillPlayNotes(id).split(/(?<=[.!?。])\s+/).filter(Boolean),first=notes[0]||'';
+ const notes=fieldSkillNotes(p,id).split(/(?<=[.!?。])\s+/).filter(Boolean),first=notes[0]||'';
  const mechanics=notes[1]&&`${first} ${notes[1]}`.length<=100?`${first} ${notes[1]}`:first;
  const generic=new Set(['기본 피해','기초 피해','화살당 피해','한 번의 베기 피해','MP','기력','투사체 속도','효과 반경','근접 사거리','기본 전체 각도']);
- const growth=skillGrowthRows(id,s.basic||s.ultimate?1:Math.max(1,rank));
+ const growth=fieldGrowthRows(p,id,s.basic||s.ultimate?1:Math.max(1,rank));
  const damage=rows.find(row=>['기본 피해','기초 피해','화살당 피해','한 번의 베기 피해'].includes(row.label)&&Number(row.value)>0);
  const distinct=growth.filter(row=>!generic.has(row.label)).slice(0,2);
  const metrics=[...(damage?[damage]:[]),...(distinct.length?distinct:growth.filter(row=>['효과 반경','근접 사거리','기본 전체 각도'].includes(row.label)).slice(0,2))];
@@ -68,11 +82,12 @@ export function campView(p:Profile,cls:ClassId,portraits:Record<string,string>,h
 export function talentView(p:Profile,id:string,closeButton:string){
  if(SKILLS[id]?.basic){const s=SKILLS[id];return `<div class="talent-detail talent-v5 skill-modal-frame"><header class="skill-detail-controls"><div class="skill-modal-title"><div class="talent-heading">${skillStamp(id,30)}<h2>${s.name}</h2></div>${closeButton}</div><span class="skill-basic-note">기본 공격 · SP 투자 없음</span></header><div class="skill-modal-body" tabindex="0"><p class="skill-mechanics">${esc(skillPlayNotes(id))}</p>${damageVarianceView(s)}${existenceAttackView(s)}<canvas aria-label="${esc(s.name)} 시연" id="skill-preview" width="720" height="360"></canvas></div></div>`;}
  const n=TALENT_MAP[id],s=SKILLS[id],h=p.heroes[n.cls],rank=h.ranks[id]||0,reason=trainReason(h,id),refundReason=untrainReason(h,id),br=BRANCHES[n.cls][n.branch],equipped=p.loadouts[n.cls].includes(id),next=Math.min(8,rank+1);
- const before=skillGrowthRows(id,rank),after=skillGrowthRows(id,next);
+ const before=fieldGrowthRows(p,id,rank),after=fieldGrowthRows(p,id,next);
  const preview=`<section class="skill-preview-shell"><canvas aria-label="${esc(s.name)} 시연" id="skill-preview" data-skill="${id}" width="720" height="360"></canvas><p class="preview-context">선택 기예의 조건을 갖춘 자동 시연입니다. 상시 기예는 미적용 결과와 비교합니다.</p><p class="preview-observation" role="status" aria-live="off"></p></section>`;
  const actions=`<div class="dialog-actions skill-detail-actions" aria-label="기예 수련과 장착">${!s.passive&&rank>0&&id!==baseSkill(n.cls)?`<button class="btn" data-action="equip-prompt" data-skill="${id}">${equipped?'슬롯 변경':'장착'}</button>${equipped?`<button class="btn ghost" data-action="unequip-skill" data-skill="${id}">장착 해제</button>`:''}`:''}<button class="btn" data-action="rank-minus-detail" data-talent="${id}" ${refundReason?'disabled':''} data-tooltip="${esc(refundReason||'1 SP 회수')}">−1 SP 회수</button><button class="btn primary" data-action="train" data-talent="${id}" ${reason?'disabled':''} data-tooltip="${esc(reason||'1 SP 투자')}">${rank>=8?'최대 레벨':rank?'+1 SP 강화':'+1 SP 습득'}</button></div>`;
  const controls=`<header class="skill-detail-controls"><div class="skill-modal-title"><div class="talent-heading">${skillStamp(id,35)}<div><div class="micro-label">${br.name} · ${tier(id)}단계</div><h2>${n.name}</h2><span class="ability-type">${s.passive?'패시브 · 습득 시 자동 적용':equipped?'액티브 · 장착 중':'액티브'}</span></div></div>${closeButton}</div><div class="rank-banner"><strong>Lv.${rank}<small> / 8</small></strong>${pip(rank)}<span>${pointsLeft(h,n.cls)} SP</span></div>${actions}</header>`;
- const summary=`<section class="skill-modal-summary">${skillPlayNotes(id)?'':`<p class="skill-desc">${esc(n.desc)}</p>`}<p class="skill-mechanics">${esc(skillPlayNotes(id))}</p>${damageVarianceView(s)}${!s.passive?existenceAttackView(s):''}</section>`;
+ const notes=fieldSkillNotes(p,id);
+ const summary=`<section class="skill-modal-summary">${notes?'':`<p class="skill-desc">${esc(n.desc)}</p>`}<p class="skill-mechanics">${esc(notes)}</p>${damageVarianceView(s)}${!s.passive?existenceAttackView(s):''}</section>`;
  const stats=`<section class="skill-modal-stats"><div class="effect-compare ${rank>=8?'at-max':''}"><div class="effect-heading"><span>효과</span><span>${rank?'현재':'미습득'}</span><span>${rank<8?`Lv.${next}`:'최대'}</span></div>${after.map((row,i)=>`<div class="effect-row"><span>${row.label}</span><span>${rank?before[i]?.value||'—':'—'}</span><strong>${row.value}</strong></div>`).join('')}</div>${rank<8?`<div class="upgrade-requirement">${reason||`강화 가능 · 용병 Lv.${requiredRankLevel(n,next)}`}<span>${rank?'강화':'습득'} 1 SP</span></div>`:'<div class="upgrade-requirement">최고 레벨에 도달했습니다.</div>'}</section>`;
  return `<div class="talent-detail skill-modal-frame talent-v5 ${s.passive?'passive-detail':''}" style="--branch:${br.color}">${controls}<div class="skill-modal-body" tabindex="0"><div class="skill-modal-grid">${summary}<section class="skill-modal-preview">${preview}</section>${stats}</div></div></div>`;
 }

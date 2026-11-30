@@ -70,11 +70,15 @@ test('both Yeonmok crossings keep separate deck support, rails, piers, and creek
 test('the aim projection separates cliffs and the water beneath both bridge decks',()=>{
   const step=projectGroundPath([point(4.6,13,2),point(4.6,6,2)],world.support);
   assert.ok(step.some(([a])=>a.z<.1)&&step.some(([a])=>a.z>1.5));
-  assert.ok(step.every(([a,b])=>Math.abs(a.z-b.z)<.27));
+  assert.ok(step.every(([a,b])=>Math.abs(a.z-b.z)<.13));
+  const stairs=packet.connectors.find(q=>q.kind==='stairs');
+  const risers=projectGroundPath([point(...deckSample(stairs,.02),2),point(...deckSample(stairs,.98),2)],world.support);
+  assert.ok(risers.length>0&&new Set(risers.map(([a])=>a.z.toFixed(2))).size>5);
+  assert.ok(risers.every(([a,b])=>Math.abs(a.z-b.z)<.13));
   for(const deck of packet.bridges){
     const a=deckSample(deck,.33),b=deckSample(deck,.39);
     const upper=projectGroundPath([point(...a,.75),point(...b,.75)],world.support);
-    const lower=projectGroundPath([point(...a,-.29),point(...b,-.29)],world.support);
+    const lower=projectGroundPath([point(...a,-.05),point(...b,-.05)],world.support);
     assert.ok(upper.length&&upper.every(segment=>segment.every(p=>Math.abs(p.z-.085)<1e-5)));
     assert.ok(lower.length&&lower.every(segment=>segment.every(p=>Math.abs(p.z+.28)<1e-5)));
   }

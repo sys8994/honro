@@ -64,17 +64,17 @@
     const p=e.b.projectiles[Math.floor(e.b.projectiles.length/2)];
     assert(fired&&p?.xyz&&predicted.xyz,`${id}: no XYZ projectile or preview`);
     const origin={...p.xyz};
-    const actual=play(e,p);
+    const t0=performance.now(),actual=play(e,p),replayMs=performance.now()-t0;
     const firstError=near(predicted.firstContact?.xyz,actual.first?.xyz);
     const endError=near(predicted.xyz,actual.end);
     assert(firstError===null ? !predicted.firstContact&&!actual.first : firstError<1e-7,
       `${id}: first contact mismatch ${firstError}`);
     assert(!actual.remaining,`${id}: live projectile did not resolve`);
-    return {e,user,target,policy:C.spatialPolicy(skill),power,origin,actual,previewMs,firstError,endError,
-      affected:predicted.affected,paths:predicted.paths?.length??0,maxZ:Math.max(...predicted.points.map(q=>q.xyz?.z??-Infinity)),damage:5000-target.hp};
+    return {e,user,target,policy:C.spatialPolicy(skill),power,origin,actual,previewMs,replayMs,firstError,endError,
+      affected:predicted.affected,paths:predicted.paths?.length??0,guidePoints:predicted.points.length,maxZ:Math.max(...predicted.points.map(q=>q.xyz?.z??-Infinity)),damage:5000-target.hp};
   }
-  const describe=({actual,policy,power,origin,previewMs,firstError,endError,affected,paths,maxZ,damage})=>
-    ({actual,policy,power,origin,previewMs,firstError,endError,affected,paths,maxZ,damage});
+  const describe=({actual,policy,power,origin,previewMs,replayMs,firstError,endError,affected,paths,guidePoints,maxZ,damage})=>
+    ({actual,policy,power,origin,previewMs,replayMs,firstError,endError,affected,paths,guidePoints,maxZ,damage});
   const run=(name,fn)=>{
     try {cases[name]={pass:true,...fn()};}
     catch(error) {cases[name]={pass:false,error:String(error)};}
@@ -160,9 +160,9 @@
   run('split and return retain independent path phases',()=>{
     const from=xy(8,23),to=xy(15,23);
     const split=cast('A15',from,to,.62);
-    assert(split.actual.children===7&&split.actual.modes.includes('seekChild')&&split.paths===7,JSON.stringify(describe(split)));
+    assert(split.actual.children===7&&split.actual.modes.includes('seekChild')&&split.paths===0,JSON.stringify(describe(split)));
     const back=cast('A12',from,to,.56);
-    assert(back.actual.returned&&back.paths>=1,JSON.stringify(describe(back)));
+    assert(back.actual.returned&&back.paths===0&&back.guidePoints>20,JSON.stringify(describe(back)));
     return {split:describe(split),back:describe(back)};
   });
   run('lantern spawns in air at its Type B endpoint',()=>{
@@ -194,6 +194,66 @@
     }
     return {samples};
   });
+  run('A04 and AP01 keep one representative guide and restore the next volley',()=>{
+    const shot=(id,rank)=>{
+      const {e,user,target,skill}=fixture(id,xy(6.5,20),xy(11.1,20));
+      Object.assign(user.ranks,{[id]:rank,AP01:4});
+      const angle=0,power=.52,before=stableState(e),preview=e.predict(user,skill,angle,power);
+      assert(stableState(e)===before&&preview.paths.length===0,'Forecast leaked paths or consumed the live RNG');
+      const expected=id==='A04'?C.multishotProfile(skill,rank).count:1;
+      assert(e.fire(id,angle,power),'Archer refused cast');
+      const roots=e.b.projectiles.slice(),center=roots[Math.floor(roots.length/2)],policy=C.spatialPolicy(skill);
+      const heading=p=>({
+        yaw:-Math.atan2(p.xyz.vy,p.xyz.vx)*180/Math.PI,
+        pitch:Math.atan2(p.xyz.vz,Math.hypot(p.xyz.vx,p.xyz.vy))*180/Math.PI,
+        speed:Math.hypot(p.xyz.vx,p.xyz.vy,p.xyz.vz),damage:p.damage,
+      });
+      const initial=roots.map(heading),focus=user.focus,velocity=heading(center);
+      assert(roots.length===expected&&Math.abs(velocity.yaw-angle)<1e-8&&Math.abs(velocity.pitch-policy.altitude)<1e-8,
+        JSON.stringify({id,rank,initial,expected}));
+      assert(near(preview.points[0].xyz,center.xyz)<1e-7,'Center launch and preview have different XYZ origins');
+      const step=e=>{
+        const v=e.b.volley;
+        e.stepVolley(v.interval-v.elapsed);
+        return e.b.projectiles.filter(p=>p.followup).map(heading);
+      };
+      const restored=new live.constructor(JSON.parse(stableState(e)));
+      const firstFollowup=step(e);
+      assert(JSON.stringify(firstFollowup)===JSON.stringify(step(restored))&&e.b.rng===restored.b.rng,'Queued volley changed after reload');
+      assert(firstFollowup.length===expected&&e.b.volley.interval===C.VOLLEY_INTERVAL&&user.focus===focus,'Volley changed cost, timing, or arrow count');
+      const {scatter,followup}=C.SPATIAL_ARROW_SPREAD,mid=Math.floor(expected/2),repeat=firstFollowup[mid];
+      assert(Math.abs(repeat.yaw)<=followup.yaw+1e-7&&Math.abs(repeat.pitch-policy.altitude)<=followup.pitch+1e-7
+        &&Math.abs(repeat.yaw)>.001&&Math.abs(repeat.pitch-policy.altitude)>.001,'Missing independent followup spread');
+      for(const group of [initial,firstFollowup]){
+        const anchor=group[mid];
+        for(const arrow of group){
+          const y=(arrow.yaw-anchor.yaw)/scatter.yaw,z=(arrow.pitch-anchor.pitch)/scatter.pitch;
+          assert(y*y+z*z<=1+1e-7&&Math.abs(arrow.speed-velocity.speed)<1e-7,'Arrow outside cone or inconsistent speed');
+        }
+        if(id==='A04')assert(group.some(r=>Math.abs(r.pitch-anchor.pitch)>.1)&&group.some(r=>Math.abs(r.yaw-anchor.yaw)>.1),
+          'A04 was flattened in one axis');
+      }
+      // Center-only outcome. The real volley above independently verified the other launches.
+      e.b.projectiles=[center];
+      const outcome=play(e,center);
+      assert(near(preview.firstContact?.xyz,outcome.first?.xyz)<1e-7,'Center stopped at a different XYZ contact');
+      return {id,rank,initial,firstFollowup,interval:e.b.volley.interval,totalFollowups:e.b.volley.remaining+1,
+        first:outcome.first,focus,forecast:preview.affected};
+    };
+    return {samples:[shot('A04',1),shot('A04',8),shot('A01',1)]};
+  });
+  run('area height and blocked AI use real layers',()=>{
+    const {e,user,target,skill}=fixture('A01',low,high);
+    const t0=performance.now(),prediction=e.bestShot(user,skill,target),planMs=performance.now()-t0;
+    const cached=e.bestShot(user,skill,target);
+    assert(prediction===cached,'Repeated blocked aim invalidated the current plan');
+    assert(prediction.reachable===false,'AI found a fake straight shot through the ridge');
+    const radius=.4*world.scale,lower={x:low.x,y:low.y,z:.20},upper={x:high.x,y:high.y,z:1.70};
+    assert(!e.spatialEffectAllows(target,{xyz:lower},radius)&&e.spatialEffectAllows(target,{xyz:upper},radius),
+      'A narrow area effect ignored its height or rejected the same level');
+    const {angle,power}=prediction;
+    return {cheapestBlockedShot:{angle,power,stop:prediction.hit.xyz},zoneHeights:[lower.z,upper.z],radius,planMs};
+  });
   run('save and restore an in-flight projectile',()=>{
     const {e,user,skill,angle}=fixture('A01',low,high);
     const originalPreview=e.predict(user,skill,angle,.74,undefined,true);
@@ -211,6 +271,16 @@
     assert(converted.xyz?.version===1&&converted.id===p.id,'M1 flight dropped or remained planar');
     return {saveAt:at,resumed:b,previewFirst:originalPreview.firstContact,m1Migration:converted.xyz};
   });
+  const rangeSamples=[];
+  for(const id of ['A01','A11','M02','O04']){
+    const {e,user,target,skill}=fixture(id,xy(6.5,20),xy(11.1,20));
+    e.b.units=e.b.units.filter(u=>u!==target);
+    for(const power of [.25,.50,1]){
+      const q=e.predict(user,skill,0,power,undefined,false),a=e.projectileOrigin(user,skill,0).xyz;
+      rangeSamples.push({skill:id,charge:power,metres:Math.hypot(q.xyz.x-a.x,q.xyz.y-a.y),seconds:q.time,
+        endpoint:q.xyz,stop:q.terrain??null});
+    }
+  }
   return {scope:'Actual Yeonmok review runtime; isolated controlled battles, not a campaign playthrough',
-    stage:stage.id,stepSeconds:C.STEP,worldCollision:world.collision.stats,cases};
+    stage:stage.id,stepSeconds:C.STEP,worldCollision:world.collision.stats,cases,rangeSamples};
 }

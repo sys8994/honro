@@ -83,7 +83,7 @@ python topview/tools/package.py /tmp/honro-world3d-release
 
 촬영은 Chromium과 FFmpeg를 사용한다. Chromium 실행 파일이 `/usr/bin/chromium`과 다른 환경에서는 `CHROMIUM`으로 경로를 지정한다.
 
-작업 브랜치에 캡처·측정과 SOP를 남기고 최신 master와 보존 대상을 비교한다. 기존 Pages 경로의 검토판만 갱신한다. 일반 진입과 저장 키, 나머지 장의 동작을 확인한다. 공개 검증은 `Verify public topview campaign`의 파일 대조 및 실제 WebGL 진입을 사용한다. [기존 배포 가드](../RELEASE_OPERATION_GUARD.md) · [연목 실측과 검수 결과](WORLD_3D_STATUS.ko.md)
+작업 브랜치에 캡처·측정과 SOP를 남기고 최신 master와 보존 대상을 비교한다. M3 이후 기본 Pages 주소의 1장과 별도 연목 검토판을 갱신한다. 일반 진입과 두 저장 키, 나머지 장의 XY 동작을 확인한다. 공개 검증은 `Verify public topview campaign`의 파일 대조 및 실제 WebGL 진입을 사용한다. [기존 배포 가드](../RELEASE_OPERATION_GUARD.md) · [연목 실측과 검수 결과](WORLD_3D_STATUS.ko.md)
 
 ## 5. M2 충돌과 미술 인계
 
@@ -96,3 +96,16 @@ python topview/tests/play_chapter.py --base http://127.0.0.1:39252/topview/world
 ```
 
 첫 브라우저 명령은 실제 엔진에서 분리 복제본으로 충돌·예측·기예를 검증한다. 둘째는 네이티브 조작으로 실제 발사와 캠페인 진행을 확인한다. `worldStats.guideMs`와 `worldStats.projectileVisualMs`는 소프트웨어 렌더링을 포함한 프레임 시간과 구분한다. 실기는 [Radeon 기준 측정 도구](../../../experiments/world-3d/m15b-local/README.ko.md)를 사용한다.
+
+### M3 기본 진입과 조준 검수
+
+빌드 후 저장 이행과 실제 입력을 기본 주소에서 확인한다. 별도 검토판은 조형·경로·하드웨어 비교에 사용할 수 있다. `--charge-frame-ms`는 충전 중 프레임만 늦춘 실제 입력 검사다. 하드웨어 성능 측정에는 이 옵션을 쓰지 않는다.
+
+```sh
+python topview/tests/world3d-promotion.py --base http://127.0.0.1:39252/ --out /tmp/yeonmok-production-save
+python topview/tests/play_chapter.py --base http://127.0.0.1:39252/ --entry-only --out /tmp/yeonmok-input
+python topview/tests/play_chapter.py --base http://127.0.0.1:39252/HONRO.html --entry-only --mobile --charge-frame-ms 160 --out /tmp/yeonmok-touch
+python topview/tests/world3d_flight_video.py --base http://127.0.0.1:39252/ --out /tmp/yeonmok-shot
+```
+
+실기에서는 기존 [Radeon 780M 계측 도구](../../../experiments/world-3d/m15b-local/README.ko.md)를 같은 해상도와 24·48인 설정으로 다시 실행한다. 위 입력 검사로 게이지·표시 방위각·실발사·최초 XYZ 접촉을 기록한다. `worldStats.guideMs`는 프리뷰, `projectileVisualMs`는 투사체 표시 준비, `submitMs`는 CPU 장면 갱신과 제출을 포함한다. AI 재계획과 고정 물리 스텝은 `world3d-combat-check.py --registry`의 분리 표본을 함께 확인한다.

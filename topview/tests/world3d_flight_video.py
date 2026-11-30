@@ -109,7 +109,7 @@ def normal_flight(page, out):
     page.wait_for_function('power=>HonroApp.spatialCharge?.power>=power',arg=requested,timeout=9000)
     page.mouse.up()
     page.wait_for_function('([id,hp])=>HonroApp.engine.unit(id).hp<hp',arg=[TARGET,health],timeout=25000)
-    page.wait_for_timeout(650)
+    page.wait_for_timeout(1800)
     finish(out/'yeonmok-xyz-flight.mp4')
     page.screenshot(path=out/'hit.jpg',quality=90)
     evidence = page.evaluate('id=>({...xyzRecording,targetHP:HonroApp.engine.unit(id).hp,device:HonroApp.scene.worldStats.device})',TARGET)

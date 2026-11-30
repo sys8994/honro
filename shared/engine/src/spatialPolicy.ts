@@ -28,6 +28,10 @@ export interface SpatialPolicy {
 }
 
 export const SPATIAL_GRAVITY = 9.81;
+export const SPATIAL_ARROW_SPREAD = {
+    scatter: { yaw: 22.5, pitch: 10 },
+    followup: { yaw: 2, pitch: 2.5 },
+} as const;
 
 type Response = Pick<SpatialPolicy, 'hit' | 'reaction' | 'terminal'>;
 type Tuning = Partial<Response> & {gravityScale?:number; radius?:number; trigger?:number; triggerMin?:number; triggerDistance?:number; triggerDistanceMin?:number;};
