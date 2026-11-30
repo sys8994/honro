@@ -191,7 +191,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet}) {
       if(this.canvas.style.cursor!==cursor)this.canvas.style.cursor=cursor;
       this.marks3d.update(this,e,actors,time);
       terrain.update(time);
-      lighting.render(camera,actors,this.marks3d);
+      lighting.render(camera,actors,this.marks3d,this,e.b);
       const renderMs=performance.now()-start;
       ui.setTransform(d,0,0,d,0,0);
       ui.clearRect(0,0,w,h);

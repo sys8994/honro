@@ -1,4 +1,5 @@
 import {THREE} from '../characters/world-api.mjs';
+import {afternoon,readWorldLook} from './world3d-look.mjs';
 
 const reference={
   sun:0xf5ecd8, strength:2.12, direction:[-15,26,8],
@@ -12,21 +13,17 @@ const firstAfternoon={
   fog:0x626f71, near:23, far:89,
 };
 
-const afternoon={
-  sun:0xfff0da, strength:2.18, direction:[-.79,1.02,.10],
-  sky:0xdce7f0, ground:0x94a2a1, fill:1.64, exposure:.99,
-  fog:0x687679, near:23, far:86,
-};
-
 export function worldLight(world, renderer, landscape, props) {
   const query=new URLSearchParams(location.search);
   const pass=query.get('artPass')??'E';
   const original=pass==='A';
-  const casting=!original&&pass!=='B';
+  const casters=query.get('artCasters');
+  const casting=!original&&pass!=='B'&&casters!=='off';
   const contact=pass==='D'||pass==='E';
   const air=pass==='E';
   const initial=query.get('artGrade')==='initial';
-  const casters=query.get('artCasters');
+  const followsClock=!query.has('artPass')&&!initial;
+  const preview=query.get('look');
   const liveCasters=casting&&(casters==='all'||initial&&casters!=='props');
   const style=original?reference:initial?firstAfternoon:afternoon;
   const fog=air?style:reference;
@@ -40,6 +37,8 @@ export function worldLight(world, renderer, landscape, props) {
 
   const depthSize=query.get('artShadow')==='2048'?2048:1024;
   const shadow=sun.shadow;
+  const direction=new THREE.Vector3().fromArray(style.direction).normalize();
+  let lightDistance=1, minutes, profile;
   if(casting){
     sun.castShadow=true;
     renderer.shadowMap.enabled=true;
@@ -54,7 +53,8 @@ export function worldLight(world, renderer, landscape, props) {
     const sphere=bounds.getBoundingSphere(new THREE.Sphere());
     const extent=sphere.radius+1;
     sun.target.position.copy(sphere.center);
-    sun.position.normalize().multiplyScalar(extent*2).add(sphere.center);
+    lightDistance=extent*2;
+    sun.position.copy(direction).multiplyScalar(lightDistance).add(sphere.center);
     world.add(sun.target);
     Object.assign(shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent,
       near:extent,far:extent*3});
@@ -69,6 +69,7 @@ export function worldLight(world, renderer, landscape, props) {
 
   const marked=new WeakSet();
   let shadowCalls=0,shadowTriangles=0,shadowBakes=0;
+  let lastShadowCalls=0,lastShadowTriangles=0;
   const drawShadow=renderer.shadowMap.render.bind(renderer.shadowMap);
   if(casting){
     renderer.info.autoReset=false;
@@ -76,11 +77,51 @@ export function worldLight(world, renderer, landscape, props) {
       drawShadow(...args);
       shadowCalls=renderer.info.render.calls;
       shadowTriangles=renderer.info.render.triangles;
-      if(shadowCalls)shadowBakes++;
+      if(shadowCalls){
+        shadowBakes++;
+        lastShadowCalls=shadowCalls;
+        lastShadowTriangles=shadowTriangles;
+      }
     };
   }
+  const nextDirection=new THREE.Vector3(), targetDirection=new THREE.Vector3(), tint=new THREE.Color();
+  function useLook(scene,battle){
+    const {left,right,mix,minutes:at,profile:name}=readWorldLook(globalThis.HonroTimeOfDay,scene,battle,preview);
+    if(at===minutes&&name===profile)return;
+    minutes=at;
+    profile=name;
+    const number=key=>THREE.MathUtils.lerp(left[key],right[key],mix);
+    const color=(target,key)=>target.setHex(left[key]).lerp(tint.setHex(right[key]),mix);
+    color(sun.color,'sun');
+    color(hemisphere.color,'sky');
+    color(hemisphere.groundColor,'ground');
+    color(world.fog.color,'fog');
+    sun.intensity=number('strength');
+    hemisphere.intensity=number('fill');
+    renderer.toneMappingExposure=number('exposure');
+    world.fog.near=number('near');
+    world.fog.far=number('far');
+    shadow.intensity=number('shadow');
+    const shouldCast=casting&&shadow.intensity>0;
+    if(shouldCast&&!sun.castShadow)shadow.needsUpdate=true;
+    sun.castShadow=shouldCast;
+    nextDirection.fromArray(left.direction).lerp(targetDirection.fromArray(right.direction),mix).normalize();
+    // Retain the static depth map until the sun has moved half a degree.
+    // Update illumination and shadow projection together on that frame.
+    if(liveCasters||nextDirection.dot(direction)<.999962){
+      direction.copy(nextDirection);
+      sun.position.copy(direction).multiplyScalar(lightDistance).add(sun.target.position);
+      shadow.needsUpdate=true;
+    }
+    const backdrop=renderer.domElement.parentElement?.style;
+    if(backdrop){
+      backdrop.backgroundBlendMode='soft-light';
+      backdrop.backgroundColor=world.fog.color.getStyle();
+    }
+  }
   return {
-    render(camera, actors, marks){
+    render(camera, actors, marks, scene, battle){
+      if(followsClock)useLook(scene,battle);
       if(casting&&(liveCasters||!initial)){
         for(const {root} of actors.values()){
           if(marked.has(root))continue;
@@ -101,7 +142,8 @@ export function worldLight(world, renderer, landscape, props) {
       const {calls,triangles}=renderer.info.render;
       return {calls:calls-shadowCalls,triangles:triangles-shadowTriangles,
         totalCalls:calls,totalTriangles:triangles,shadowCalls,shadowTriangles,
-        shadowSize:casting?depthSize:0,shadowBakes,artPass:pass};
+        shadowSize:sun.castShadow?depthSize:0,shadowBakes,lastShadowCalls,lastShadowTriangles,
+        artPass:pass,lookMinutes:minutes,lookProfile:profile};
     },
   };
 }
