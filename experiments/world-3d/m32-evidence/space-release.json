@@ -1,0 +1,19 @@
+{
+  "input": {
+    "keydown": {
+      "focus": "BODY",
+      "ctrl": false
+    },
+    "keyup": {
+      "focus": "BODY",
+      "ctrl": false
+    }
+  },
+  "shot": 1,
+  "display": {
+    "yaw": 89.99999999999994,
+    "angle": -68.62937773065674,
+    "power": 0.2219089173828649,
+    "shot": 0
+  }
+}

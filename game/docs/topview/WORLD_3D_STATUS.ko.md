@@ -23,7 +23,13 @@
 - 터치 에뮬레이션에서 두 손가락 평행 이동, 핀치 잠금, 취소 후 한 손가락 패닝과 기본 시점 복귀가 동작했다. 51.84°로 회전한 실제 터치 플레이에서 조준 패드와 160ms 충전 갱신 제한을 적용하고 마지막 표시와 실발사의 XYZ 접촉을 대조했다. [터치 회전](../../../experiments/world-3d/m32-evidence/touch-orbit.jpg) · [제스처 기록](../../../experiments/world-3d/m32-evidence/touch-camera.json) · [터치 실발사](../../../experiments/world-3d/m32-evidence/touch.json)
 - 북서 외곽에서 작도용 삼각 단면 이음새가 드러나고, 낮은 시점에서 가까운 수관이 화면을 더 가린다. 제작 자산의 후면 표현과 별도로 카메라 중심 제한과 경계에서의 유효 입력을 검증했다. 사용자용 모바일 실기, 하드웨어 GPU와 한 손가락만 먼저 떼는 실기 타이밍은 미측정이다. [외곽 캡처](../../../experiments/world-3d/m32-evidence/edge.jpg)
 
+- 회전 90°에서 전장에 포커스한 상태로 Space를 눌러 충전하고 떼어 실제 투사체가 발사됐다. XY 비행 중 저장을 Full 3D에서 재개해 발사·투사체 ID, 자원과 XYZ 마이그레이션을 확인했다. [Space 입력](../../../experiments/world-3d/m32-evidence/space-release.json) · [저장 복원](../../../experiments/world-3d/m32-evidence/save-resume.json)
+
 카메라 브라우저 검수는 저장소를 HTTP로 제공하고 `python topview/tests/m32_camera.py --base http://127.0.0.1:39261/ --out _local/m32-camera`로 재현한다. `--mobile`은 제스처, `play_chapter.py --entry-only --mobile --orbit --charge-frame-ms 160`은 회전 상태의 실제 터치 발사를 확인한다.
+
+### 원격 반영과 차단
+
+초기 카메라 구현 `84d70027bf740fd652632cf2f3f513ffebb5ccbc`는 [M3.2 브랜치](https://github.com/sys8994/honro/tree/codex/world-3d-m32)에 반영했다. 집중 검수·증거 커밋 `6ad740653`와 최종 상태 기록은 같은 로컬 브랜치에 있다. 이후 Git 조회와 push가 HTTP 401 `Invalid username or token`으로 중단됐다. GitHub 브랜치 웹에서 원격 master `3a35191e8`와 초기 M3.2 체크포인트를 확인했다. GitHub 연결 재인증 뒤 이 로컬 브랜치의 커밋을 push하고 최신 master를 다시 확인해 통합한다. M3.2 master 병합·Pages 발행·공개 브라우저 검수는 대기 상태다.
 
 ## M3.1 · 피격과 조준·이동 조작
 
