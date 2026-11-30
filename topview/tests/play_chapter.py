@@ -8,6 +8,7 @@ from playwright.sync_api import sync_playwright
 from native_entry import enter_chapter
 parser=argparse.ArgumentParser()
 parser.add_argument('--mobile',action='store_true')
+parser.add_argument('--orbit',action='store_true',help='Rotate the Full 3D camera with a two-finger gesture before touch play.')
 parser.add_argument('--save-checkpoint',type=Path,help='Export the isolated normal chapter-2 save produced by this run.')
 parser.add_argument('--continue-act',action='store_true',help='Continue the same normal tab and profile through the Act I ending using native campaign tactics.')
 parser.add_argument('--entry-only',action='store_true',help='Check the public chapter, movement, aiming and a real released shot.')
@@ -76,6 +77,16 @@ with sync_playwright() as p:
         if args.mobile:
             stick=page.locator('#joystick').bounding_box();jx,jy=stick['x']+stick['width']/2,stick['y']+stick['height']/2
             cdp=page.context.new_cdp_session(page)
+            if args.orbit:
+                field=page.locator('#battlecanvas').bounding_box()
+                x,y=field['x']+field['width']*.36,field['y']+field['height']*.47
+                for step in range(13):
+                    cdp.send('Input.dispatchTouchEvent',{'type':'touchMove' if step else 'touchStart',
+                        'touchPoints':[{'id':n+1,'x':x+dx+step*13,'y':y} for n,dx in enumerate([-24,24])]})
+                cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+                yaw=page.evaluate('HonroApp.scene.currentLens().yaw*180/Math.PI')
+                assert yaw>35,yaw
+                log['checks']['cameraYaw']=yaw
             def joystick(action,x=0,y=0):
                 points=[] if action=='touchEnd' else [{'x':jx+x,'y':jy+y}]
                 cdp.send('Input.dispatchTouchEvent',{'type':action,'touchPoints':points})

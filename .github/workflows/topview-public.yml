@@ -111,7 +111,10 @@ jobs:
         run: python topview/tests/public_test.py topview/tests/play_chapter.py --base "${PUBLIC_ROOT}" --out _local/public-entry
       - name: Exercise touch movement, aiming and firing
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
-        run: python topview/tests/public_test.py topview/tests/play_chapter.py --entry-only --mobile --charge-frame-ms 160 --base "${PUBLIC_ROOT}HONRO.html" --out _local/public-entry
+        run: python topview/tests/public_test.py topview/tests/play_chapter.py --entry-only --mobile --orbit --charge-frame-ms 160 --base "${PUBLIC_ROOT}HONRO.html" --out _local/public-entry
+      - name: Check the rotated Full 3D camera
+        if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
+        run: python topview/tests/public_test.py topview/tests/m32_camera.py --base "${PUBLIC_ROOT}" --out _local/public-entry/m32-camera
       - name: Check Chapter 1 aim settings and continuous movement
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
         run: python topview/tests/public_test.py topview/tests/m31_controls.py --base "${PUBLIC_ROOT}" --out _local/public-entry/m31-controls

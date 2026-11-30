@@ -166,7 +166,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     currentLens(){
       const {w,h}=this.viewport??this.size(),k=this.zoomLevel;
       const cx=this.cx??field.width/2,cy=this.cy??field.height/2;
-      const yaw=this.authoredCamera?0:this.viewYaw,requestedPitch=this.authoredCamera?defaultPitch:this.viewPitch;
+      const fixed=this.authoredCamera||globalThis.HonroReinforcementCamera?.active(this);
+      const yaw=fixed?0:this.viewYaw,requestedPitch=fixed?defaultPitch:this.viewPitch;
       const current=this.lens;
       if(current&&current.cx===cx&&current.cy===cy&&current.k===k&&current.w===w&&current.h===h&&
          current.yaw===yaw&&current.requestedPitch===requestedPitch)return current;

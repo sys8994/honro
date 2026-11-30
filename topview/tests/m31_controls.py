@@ -66,7 +66,7 @@ def main():
         assert lock.get_attribute('aria-pressed') == 'true'
         page.keyboard.up('z')
         page.keyboard.down('ArrowLeft')
-        page.wait_for_timeout(380)
+        page.wait_for_function('a=>Math.abs(HonroApp.engine.active.angle-a)>.1',arg=before['worldAngle'])
         page.keyboard.up('ArrowLeft')
         aimed = state()
         assert aimed['aim'] and equal_position(before, aimed) and abs(before['worldAngle'] - aimed['worldAngle']) > .1, (before, aimed)
