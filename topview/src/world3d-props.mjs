@@ -120,6 +120,11 @@ function sceneryTransform(map, terrain, object) {
   const phase = (object.x * 11.388 + object.y * 7.347) % (2 * Math.PI);
   if (asset === 'pine_a' || asset === 'pine_b') {
     const size = object.height / 197.86;
+    // Keep the authored root beside the old watchpost. A narrower, west-facing
+    // canopy leaves the stair entrance visible from the battle camera.
+    if (object.id === 'wood-1-3') {
+      return {key: 'pine', at, yaw: -Math.PI / 8, scale: [size, size, size], crownWidth: .54};
+    }
     return {key: 'pine', at, yaw: phase, scale: [size, size, size]};
   }
   if (Object.hasOwn(rockForms, asset)) {
@@ -151,7 +156,11 @@ export async function buildWorldProps(map, group, terrain) {
     const matrix = transform.matrix ?? new THREE.Matrix4().compose(transform.at, rotation, scale);
     for (const model of models) {
       if (!batches.has(model)) batches.set(model, []);
-      batches.get(model).push(new THREE.Matrix4().multiplyMatrices(matrix, model.matrixWorld));
+      const instance = new THREE.Matrix4().multiplyMatrices(matrix, model.matrixWorld);
+      if (transform.crownWidth && model.name.includes('needle_cohorts')) {
+        for (const axis of [0, 4, 8]) instance.elements[axis] *= transform.crownWidth;
+      }
+      batches.get(model).push(instance);
     }
     placed.set(object.id, {asset: object.asset, transform, modelCount: models.length});
   }

@@ -17,15 +17,15 @@ const profiles = {
   dirt:['dirt',0xcac1a7,0x7d725d,1.02],
   rock:['rock',0x9fa29a,0x65665a,1.12],
   cliff:['rock',0x8f9283,0x5b5c50,1.03],
-  ramp:['rock',0x969982,0x6c6b5a,1.06],
+  ramp:['track',0xd8d0c2,0x81765e,1.06],
   stairs:['rock',0xacaa96,0x7a7567,1.06],
   riser:['rock',0x858775,0x57594a,1.06],
-  bank:['dirt',0x758073,0x494d3e,1.02],
+  bank:['rock',0x75817a,0x49554d,1.02],
   riverbed:['dirt',0x64766f,0x374947,1.14],
   water:['creek',0xa8d2c7,0x415d59,1.04],
 };
 const heights = new Set(['grass','path','pathEdge','dirt','rock','stairs','ramp','bridgeSupport']);
-const vertical = new Set(['riser','bank','cliff']);
+const vertical = new Set(['riser','cliff']);
 const snap = n=>Math.min(1,Math.max(0,n));
 
 function inRing(x,y,ring){

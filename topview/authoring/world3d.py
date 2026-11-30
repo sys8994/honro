@@ -1,5 +1,6 @@
 """Bake the Yeonmok review meshes from the same semantic data used for walking."""
 from collections import defaultdict
+from math import hypot
 
 from shapely import affinity, constrained_delaunay_triangles
 from shapely.geometry import GeometryCollection, LineString, Point, Polygon, box
@@ -70,8 +71,24 @@ def compile_world3d(m):
     xpad, zpad = EXTERIOR_METERS * scale_x, EXTERIOR_METERS * scale_z
     levels = {int(level): area(polys) for level, polys in m['relief']['levels'].items()}
     material_areas = {name: area(polys) for name, polys in m['surfaceRegions'].items()}
-    routes = unary_union([LineString(row['points']).buffer(row['width'] / 2, quad_segs=3)
-                          for row in m['trails'] if len(row['points']) > 1])
+    tracks = [LineString(row['points']).buffer(row['width']/2,quad_segs=3)
+              for row in m['trails'] if len(row['points']) > 1]
+    gates = [(obj['x']*m['tileWidth'],obj['y']*m['tileHeight'])
+             for obj in m['objects'] if obj['asset']=='ruin_gate']
+    for ramp in (link for link in m['relief']['connectors'] if link['kind']=='ramp'):
+        low,high = ramp['axis'] if ramp['levels'][0]<=ramp['levels'][1] else ramp['axis'][::-1]
+        dx,dy = high[0]-low[0],high[1]-low[1]
+        length = hypot(dx,dy)
+        def along(p, distance):
+            return p[0]+dx/length*distance,p[1]+dy/length*distance
+        # The diagram ends the trail at the ramp. Carry that same material over
+        # the upper landing toward the adjacent gate.
+        landing = [along(high,-8),along(high,17)]
+        nearest = min(gates,key=lambda p:hypot(p[0]-high[0],p[1]-high[1]),default=None)
+        if nearest and hypot(nearest[0]-high[0],nearest[1]-high[1])<scale_x*4:
+            landing.append(nearest)
+        tracks.append(LineString(landing).buffer(ramp['width']*.39,quad_segs=2))
+    routes = unary_union(tracks)
     material_areas['path'] = material_areas.get('path', GeometryCollection()).union(routes)
     source_water = area(m['river'])
     packet_surfaces = defaultdict(list)
@@ -110,6 +127,7 @@ def compile_world3d(m):
 
     higher = GeometryCollection()
     water_regions = []
+    dry_levels = {}
     for level, footprint in reversed(sorted(tops.items())):
         supported = footprint.difference(higher)
         higher = higher.union(footprint)
@@ -117,6 +135,7 @@ def compile_world3d(m):
         if not wet.is_empty:
             water_regions.append((level, wet))
         dry = supported.difference(cut.union(wet))
+        dry_levels[level] = dry
         for material in ('rock', 'path', 'dirt', 'grass'):
             source = material_areas.get(material,GeometryCollection())
             paint = dry if material == 'grass' else dry.intersection(affinity.translate(source,yoff=level*rise))
@@ -152,6 +171,14 @@ def compile_world3d(m):
             edge = Point(x/scale_x,z/scale_z)
             return level*METERS_PER_LEVEL*max(0,1-meters.distance(edge)/blend)
         flat('valley',apron,shoulder)
+        for neighbor, dry in dry_levels.items():
+            y0 = neighbor*METERS_PER_LEVEL
+            for edge in parts(apron.boundary.intersection(dry.boundary),'LineString'):
+                for a,b in zip(edge.coords,list(edge.coords)[1:]):
+                    ya,yb = shoulder(*a),shoulder(*b)
+                    if abs(ya-y0)+abs(yb-y0)>.0001:
+                        quad('cliff',(a[0],ya,a[1]),(b[0],yb,b[1]),
+                             (b[0],y0,b[1]),(a[0],y0,a[1]))
         exterior = exterior.difference(apron)
     flat('valley',exterior,0)
     for level, water in water_regions:
@@ -160,10 +187,18 @@ def compile_world3d(m):
         y = level * METERS_PER_LEVEL
         flat('riverbed', water, y-RIVERBED_DROP)
         flat('water', water, y-WATER_DROP)
-        for poly in parts(water, 'Polygon'):
+        # The authored shoreline remains the movement limit. Its visible wet
+        # rock shelf falls gently into the eye-level water farther in.
+        bank_width = scale_x*.18
+        channel = water.buffer(-bank_width,quad_segs=2)
+        lip = water.boundary
+        wet_rock = y-.48
+        flat('bank',water.difference(channel),
+             lambda x,z: y-(y-wet_rock)*min(1,lip.distance(Point(x,z))/bank_width))
+        for poly in parts(channel, 'Polygon'):
             for ring in [poly.exterior, *poly.interiors]:
                 for a,b in zip(ring.coords,list(ring.coords)[1:]):
-                    quad('bank', (a[0],y,a[1]), (b[0],y,b[1]),
+                    quad('bank', (a[0],wet_rock,a[1]), (b[0],wet_rock,b[1]),
                          (b[0],y-RIVERBED_DROP,b[1]), (a[0],y-RIVERBED_DROP,a[1]))
 
     for face in m['relief']['faces']:

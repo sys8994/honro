@@ -15,8 +15,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet}) {
   const landscape=new THREE.Group(),props=new THREE.Group();
   world.add(landscape,props);
   world.fog=new THREE.Fog(0x46544d,28,106);
-  world.add(new THREE.HemisphereLight(0xe3dfc7,0x566757,1.49));
-  const sun=new THREE.DirectionalLight(0xffe5bb,2.12);
+  world.add(new THREE.HemisphereLight(0xe3e4d8,0x57655a,1.49));
+  const sun=new THREE.DirectionalLight(0xf5ecd8,2.12);
   sun.position.set(-15,26,8);
   world.add(sun);
   const terrain=buildWorldTerrain(map,packet,landscape);
@@ -28,7 +28,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet}) {
   renderer.setClearColor(0x000000,0);
   renderer.setPixelRatio(1);
   renderer.toneMapping=THREE.NeutralToneMapping;
-  renderer.toneMappingExposure=.82;
+  renderer.toneMappingExposure=.88;
   screen.className='tv-world3d';
   screen.setAttribute('aria-hidden','true');
   const info=gl.getExtension('WEBGL_debug_renderer_info');
@@ -112,7 +112,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet}) {
       const distance=setView(cx,cy,k,w,h);
       const screen=(x,y)=>{
         const p=projection.inverse(x,y);
-        return toScreen(terrain.position(p.x,p.y),w,h,k,distance);
+        const at=toScreen(terrain.position(p.x,p.y),w,h,k,distance);
+        // Behind-camera objectives still indicate their direction at the near edge.
+        return at.depth>.08?at:{...at,x:w/2+(x-cx)*k,y:h+32};
       };
       const ground=(x,y)=>{
         const p=worldPoint(x,y,w,h);

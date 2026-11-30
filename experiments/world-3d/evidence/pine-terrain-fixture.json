@@ -1,0 +1,72 @@
+{
+  "poc": {
+    "triangles": 11218,
+    "glbBytes": 530300,
+    "embeddedTextureBytes": 142152,
+    "views": [
+      {
+        "zoom": 1.7,
+        "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "width": 980,
+        "height": 540,
+        "doodads": 58,
+        "frame": 1,
+        "calls": 22,
+        "triangles": 245520,
+        "points": 0,
+        "lines": 0,
+        "geometries": 22,
+        "textures": 10
+      },
+      {
+        "zoom": 1.19,
+        "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "width": 980,
+        "height": 540,
+        "doodads": 58,
+        "frame": 2,
+        "calls": 23,
+        "triangles": 248580,
+        "points": 0,
+        "lines": 0,
+        "geometries": 23,
+        "textures": 10
+      }
+    ]
+  },
+  "compact": {
+    "triangles": 3592,
+    "glbBytes": 253084,
+    "embeddedTextureBytes": 142152,
+    "views": [
+      {
+        "zoom": 1.7,
+        "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "width": 980,
+        "height": 540,
+        "doodads": 58,
+        "frame": 1,
+        "calls": 22,
+        "triangles": 85374,
+        "points": 0,
+        "lines": 0,
+        "geometries": 22,
+        "textures": 10
+      },
+      {
+        "zoom": 1.19,
+        "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "width": 980,
+        "height": 540,
+        "doodads": 58,
+        "frame": 2,
+        "calls": 23,
+        "triangles": 88434,
+        "points": 0,
+        "lines": 0,
+        "geometries": 23,
+        "textures": 10
+      }
+    ]
+  }
+}

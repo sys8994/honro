@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 import sys
+import time
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -12,9 +13,15 @@ from native_entry import enter_chapter
 
 
 def ready(page):
-    while page.locator('[data-action=dialogue-next]:visible').count():
-        page.locator('[data-action=dialogue-next]:visible').first.click()
-    page.wait_for_function('HonroApp.canInput() && !HonroStory.turnPaused(HonroApp)')
+    deadline=time.monotonic()+60
+    while time.monotonic()<deadline:
+        if page.evaluate('HonroApp.canInput() && !HonroStory.turnPaused(HonroApp)'):return
+        button=page.locator('[data-action=dialogue-next]:visible:enabled').first
+        if button.count():button.click()
+        else:page.wait_for_timeout(150)
+    raise AssertionError(page.evaluate("""()=>({phase:HonroApp.engine.b.phase,
+      active:HonroApp.engine.b.active,dialogue:document.querySelector('#story-line')?.textContent,
+      screen:HonroApp.screen,modal:HonroApp.modalKind})"""))
 
 
 def frame(page, x, y, far=False):
@@ -26,6 +33,60 @@ def frame(page, x, y, far=False):
       return {zoom:s.zoomLevel,point,legacyError:Math.hypot(back.x-x,back.y-y)};
     }""", [x, y, far])
 
+def check_routes(page, reports, save, family):
+    links=page.evaluate("""family=>{
+      const {map}=HonroTopview.space;
+      const decks=map.decks.map(d=>({id:d.id,axis:[d.start,d.end]}));
+      return family==='grades'?map.relief.connectors:family==='bridges'?decks:[...decks,...map.relief.connectors];
+    }""",family)
+    for link in links:
+        ready(page)
+        # Position at the test entrance, then exercise the actual click/path and movement.
+        # Chapter completion is covered separately with no repositioning or movement grants.
+        setup=page.evaluate("""axis=>{
+          const a=HonroApp,e=a.engine,u=e.active,s=a.scene,t=HonroTopview.space,p=HonroTopview.projection;
+          const [start,finish]=axis,point=f=>p.inverse(start[0]+(finish[0]-start[0])*f,start[1]+(finish[1]-start[1])*f);
+          const from=point(.04),target=point(.96);
+          const plan=t.route(from,target,u.r);
+          if(!plan.length)throw Error('No authored connection for the active actor');
+          Object.assign(u,{x:from.x,y:from.y+u.h/2,tvPath:[],moveLeft:u.maxMove});
+          const focus=point(.5);s.centerAt(focus.x,focus.y,true);s.manual=true;
+          const at=s.screenPoint(target.x,target.y),actual=s.world(at.x,at.y);
+          return {id:u.id,from,target,at,actual,move:u.moveLeft};
+        }""",link['axis'])
+        assert abs(setup['target']['x']-setup['actual']['x'])<1,setup
+        assert abs(setup['target']['y']-setup['actual']['y'])<1,setup
+        def issue_move():
+            at=page.evaluate('p=>HonroApp.scene.screenPoint(p.x,p.y)',setup['target'])
+            r=page.locator('#battlecanvas').bounding_box()
+            page.mouse.click(r['x']+at['x'],r['y']+at['y'],button='right')
+
+        issue_move()
+        dialogues=[]
+        deadline=time.monotonic()+100
+        while time.monotonic()<deadline:
+            state=page.evaluate("""id=>{
+              const a=HonroApp,u=a.engine.unit(id);
+              return {x:u.x,y:u.y-u.h/2,move:u.moveLeft,queued:u.tvPath?.length??0,
+                phase:a.engine.b.phase,active:a.engine.b.active};
+            }""",setup['id'])
+            error=abs(state['x']-setup['target']['x'])+abs(state['y']-setup['target']['y'])
+            if error<8 and not state['queued']:break
+            button=page.locator('[data-action=dialogue-next]:visible')
+            if button.count():
+                dialogues.append(page.locator('.dialogue-name:visible').all_text_contents())
+                ready(page)
+                if not page.evaluate('HonroApp.engine.active.tvPath?.length'):
+                    issue_move()
+            elif not state['queued'] and state['move']<setup['move']:
+                break
+            else:page.wait_for_timeout(135)
+        assert error<8 and state['move']<setup['move'],(link,setup,state,dialogues)
+        reports.append({'link':link['id'], 'distanceError':error,'moveUsed':setup['move']-state['move'],
+                        'storyInterruptions':len(dialogues)})
+        print(reports[-1],flush=True)
+        save()
+
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
@@ -33,6 +94,10 @@ def main():
     parser.add_argument('--out',required=True,type=Path)
     parser.add_argument('--evidence',action='store_true')
     parser.add_argument('--video',action='store_true')
+    parser.add_argument('--routes',action='store_true')
+    parser.add_argument('--route-family',choices=['all','bridges','grades'],default='all')
+    parser.add_argument('--timing',action='store_true')
+    parser.add_argument('--portrait',action='store_true')
     args=parser.parse_args()
     args.out.mkdir(parents=True,exist_ok=True)
     review_key='honro-yeonmok-world3d-review-v1'
@@ -40,16 +105,19 @@ def main():
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'),args=[
             '--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
-        page=browser.new_page(viewport={'width':1180,'height':760},device_scale_factor=1)
+        width,height=(390,844) if args.portrait else (1180,760)
+        page=browser.new_page(viewport={'width':width,'height':height},device_scale_factor=1,
+                              is_mobile=args.portrait,has_touch=args.portrait)
         errors=[]
         fetched=[]
         page.on('pageerror',lambda error:errors.append(str(error)))
         page.on('response',lambda response:fetched.append((urlparse(response.url).path,response.status)))
         page.add_init_script(f'localStorage.setItem({json.dumps(normal_key)}, "world3d-isolation-fixture")')
         page.goto(args.base,wait_until='domcontentloaded')
-        enter_chapter(page)
+        enter_chapter(page,args.portrait)
         ready(page)
-        page.wait_for_function('HonroApp.scene?.worldStats?.actors>0')
+        page.wait_for_function("""()=>HonroApp.scene?.world3d &&
+          HonroApp.scene.visibleActors?.some(a=>a.u.id===HonroApp.engine.b.active)""",timeout=45000)
         data=page.evaluate("""()=>{
           const s=HonroApp.scene;
           return {...s.worldStats,reviewKey:HonroTopview.profileKey,chapter:HonroApp.stage.id,
@@ -97,6 +165,13 @@ def main():
             state=frame(page,points[0][1]['x'],points[0][1]['y'],True)
             page.screenshot(path=args.out/'upper-bridge-far.jpg',quality=87)
             data['views']['upper-bridge-far']=state
+        if args.timing:
+            bridge=page.evaluate("""()=>{
+              const [d]=HonroTopview.space.map.decks;
+              return HonroTopview.projection.inverse((d.start[0]+d.end[0])/2,(d.start[1]+d.end[1])/2);
+            }""")
+            frame(page,bridge['x'],bridge['y'],True)
+            page.wait_for_timeout(600)
             data['frameTiming']=page.evaluate("""()=>new Promise(resolve=>{
               const frames=[],work=[],stats=[];let last;
               function step(t){
@@ -115,8 +190,14 @@ def main():
             })""")
         page.wait_for_function(f'!!localStorage.getItem({json.dumps(review_key)})')
         data['errors']=errors
+        def save():
+            (args.out/'world3d-review.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
+        save()
+        if args.routes:
+            data['routeFixtures']=[]
+            check_routes(page,data['routeFixtures'],save,args.route_family)
         assert not errors,errors
-        (args.out/'world3d-review.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
+        save()
         browser.close()
 
 

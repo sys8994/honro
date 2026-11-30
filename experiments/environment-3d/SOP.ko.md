@@ -16,4 +16,4 @@ blender -b -t 2 --python-exit-code 1 -P topview/tools/render-structures.py -- \
   --world3d-out "$PWD/topview/assets/world3d/props"
 ```
 
-다리 상판의 GLB 기준 높이는 0m다. 런타임은 Connector의 두 끝점과 옆 폭을 같은 지도 투영 역변환으로 복원해 상판·난간·교각을 맞춘다. 산문 기둥은 등록된 두 기초에서 방향과 간격을 읽는다. 배치가 바뀌면 Tiled 컴파일러를 먼저 실행하고 새 좌표를 같은 검토판에서 확인한다. 소나무 전후 촬영은 같은 검토판의 기본·먼 줌에서 GLB 하나만 바꾼다. [배치와 공유](../../topview/src/world3d-props.mjs) · [소나무 비교 재현](scripts/check_world_props.py)
+다리 상판의 GLB 기준 높이는 0m다. 런타임은 Connector의 두 끝점과 옆 폭을 같은 지도 투영 역변환으로 복원해 상판·난간·교각을 맞춘다. 상판과 둑의 표면이 겹쳐 깜박이지 않도록 표시 메시를 보행 기준보다 0.025m 높인다. 산문 기둥은 등록된 두 기초에서 방향과 간격을 읽는다. 배치가 바뀌면 Tiled 컴파일러를 먼저 실행하고 새 좌표를 같은 검토판에서 확인한다. 소나무 전후 촬영은 같은 검토판의 기본·먼 줌에서 GLB 하나만 바꾼다. [배치와 공유](../../topview/src/world3d-props.mjs) · [소나무 비교 재현](scripts/check_world_props.py)
