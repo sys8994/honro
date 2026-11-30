@@ -36,7 +36,14 @@ export function installChapterMotion(product){
   };
   product.carriageTurn=(e,u,q,dt)=>{
     const car=e.unit('objective'),b=e.b;if(!alive(car))return true;
-    if(q.tvCarBudget==null){const threat=e.actors(1).some(v=>!v.honroObjectiveTarget&&distance(center(v),center(car))<690);
+    if(q.tvCarBudget==null){
+      const threatened=v=>{
+        if(v.honroObjectiveTarget||distance(center(v),center(car))>=690)return false;
+        if(!b.tvMap3)return true;
+        const from=e.aimWorld(v),to=e.aimWorld(car);
+        return Math.abs(from.z-to.z)<2.2&&!e.combat3d.collision.sweep(from,to,.06);
+      };
+      const threat=e.actors(1).some(threatened);
       q.tvCarBudget=threat||(b.honroState.carriagePauseUntilRound??-1)>=b.round?0:560;}
     const spent=product.escortAdvance(e,car,Math.min(q.tvCarBudget,dt*480));q.tvCarBudget-=spent;
     const at=center(car),target=product.space.free({x:at.x-78,y:at.y+40},u.r);

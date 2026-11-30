@@ -7,14 +7,15 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'authoring'))
-from compile import compile_source, encode_world3d
+from compile import compile_source, encode_world3d, use_released_hashes
 from terrain import SOURCE, TV
 
 
 class ElevationBake(unittest.TestCase):
     def setUp(self):
-        self.path=SOURCE/'yeonmok.tmj'
+        self.path=SOURCE/'yeonmok-pre-map3.tmj'
         self.map=compile_source(self.path)
+        use_released_hashes(self.map,json.loads((TV/'data/yeonmok.json').read_bytes()))
         self.original=json.loads(self.path.read_bytes())
 
     def compile_edit(self,doc):

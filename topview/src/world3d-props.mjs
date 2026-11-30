@@ -9,6 +9,7 @@ const rockForms = {
   schist: [1, .65, .67],
   bedrock: [1, .55, .92],
   washstones: [1, .59, .72],
+  erratic: [1.07, .80, .93],
 };
 const visualSize = {
   grain_cart: [136, 1],
@@ -74,16 +75,17 @@ function atlasPoint(map, terrain, [x, y], level) {
 
 function bridgeTransform(map, terrain, object) {
   const deck = map.decks.find(candidate => candidate.id === object.id);
-  if (!deck || deck.broken) throw new Error('M1 bridge has no continuous authored deck: ' + object.id);
-  const a = atlasPoint(map, terrain, deck.start, 0);
-  const b = atlasPoint(map, terrain, deck.end, 0);
+  if (!deck || deck.broken && !map.meta.map3) throw new Error('M1 bridge has no continuous authored deck: ' + object.id);
+  const level = deck.level ?? 0;
+  const a = atlasPoint(map, terrain, deck.start, level);
+  const b = atlasPoint(map, terrain, deck.end, level);
   const middle = a.clone().lerp(b, .5);
   const along = b.clone().sub(a);
   const yaw = -Math.atan2(along.z, along.x);
   const [dx, dy] = deck.offset;
   const side = atlasPoint(map, terrain, [
     (deck.start[0] + deck.end[0]) / 2 + dx, (deck.start[1] + deck.end[1]) / 2 + dy,
-  ], 0).sub(middle);
+  ], level).sub(middle);
   if (along.x * side.z - along.z * side.x < 0) side.negate();
   const lengthAxis = along.multiplyScalar(1 / span[object.asset]);
   const widthAxis = side.multiplyScalar(1 / 1.05);
@@ -118,8 +120,8 @@ function sceneryTransform(map, terrain, object) {
   // Repeat only the silhouette grammar. Individual rotations follow stable
   // authored positions instead of the order of Tiled objects.
   const phase = (object.x * 11.388 + object.y * 7.347) % (2 * Math.PI);
-  if (asset === 'pine_a' || asset === 'pine_b') {
-    const size = object.height / 197.86;
+  if (asset === 'pine_a' || asset === 'pine_b' || asset === 'guardtree') {
+    const size = asset==='guardtree'?object.width/187*1.18:object.height/197.86;
     // Keep the authored root beside the old watchpost. A narrower, west-facing
     // canopy leaves the stair entrance visible from the battle camera.
     if (object.id === 'wood-1-3') {
@@ -130,6 +132,15 @@ function sceneryTransform(map, terrain, object) {
   if (Object.hasOwn(rockForms, asset)) {
     const size = object.width / 95.04;
     return {key: 'rock', at, yaw: phase, scale: rockForms[asset].map(axis => axis * size)};
+  }
+  const shelters={hut:[188,1.32,.78,1.1],shed:[214,1.57,.85,1.18],lookout:[138,.71,1.05,.72]};
+  if(Object.hasOwn(shelters,asset)){
+    const [reference,...axes]=shelters[asset];
+    return {key:'shrine',at,yaw:phase,scale:axes.map(axis=>axis*object.width/reference)};
+  }
+  if(asset==='cargo'){
+    const size=object.width/136;
+    return {key:'grain_cart',at,yaw:phase,scale:[size,size,size]};
   }
   const proportions = visualSize[asset];
   if (!proportions) throw new Error('M1 environment model missing for ' + object.id + ' (' + asset + ')');
@@ -144,6 +155,7 @@ function sceneryTransform(map, terrain, object) {
 export async function buildWorldProps(map, group, terrain) {
   const entries = await loadAssets();
   const batches = new Map();
+  const sectors = map.meta.map3 ? 18 : Infinity;
   const placed = new Map();
   const up = new THREE.Vector3(0, 1, 0);
   const rotation = new THREE.Quaternion();
@@ -158,17 +170,21 @@ export async function buildWorldProps(map, group, terrain) {
     scale.fromArray(transform.scale);
     const matrix = transform.matrix ?? new THREE.Matrix4().compose(transform.at, rotation, scale);
     for (const model of models) {
-      if (!batches.has(model)) batches.set(model, []);
+      if (!batches.has(model)) batches.set(model, new Map());
+      const groups=batches.get(model);
+      const key=Math.floor(transform.at.x/sectors)+':'+Math.floor(transform.at.z/sectors);
+      if(!groups.has(key))groups.set(key,[]);
       const instance = new THREE.Matrix4().multiplyMatrices(matrix, model.matrixWorld);
       if (transform.crownWidth && model.name.includes('needle_cohorts')) {
         for (const axis of [0, 4, 8]) instance.elements[axis] *= transform.crownWidth;
       }
-      batches.get(model).push(instance);
+      groups.get(key).push(instance);
     }
     placed.set(object.id, {asset: object.asset, transform, modelCount: models.length});
   }
-  let triangles = 0;
-  for (const [model, instances] of batches) {
+  let triangles = 0, drawBatches = 0;
+  for (const [model, groups] of batches) for(const instances of groups.values()) {
+    drawBatches++;
     const mesh = new THREE.InstancedMesh(model.geometry, model.material, instances.length);
     mesh.name = 'Yeonmok · ' + model.name;
     mesh.castShadow = true;
@@ -180,5 +196,5 @@ export async function buildWorldProps(map, group, terrain) {
     group.add(mesh);
     triangles += (mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count) / 3 * mesh.count;
   }
-  return {placed, instances: placed.size, batches: batches.size, triangles};
+  return {placed, instances: placed.size, batches: drawBatches, triangles};
 }

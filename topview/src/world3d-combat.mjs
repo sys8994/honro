@@ -36,7 +36,10 @@ const guidanceModes=new Set(['homing','seekChild','summonBolt','hunterBolt','arc
 const dropHeightBand=.56;
 
 export function createWorldCombat(map,packet){
-  const collision=buildWorldCollision(packet),xy=worldCoordinates(map,packet,collision);
+  // Connector axes retain Tiled precision while baked triangle vertices are
+  // rounded to 10 μm. Resolve contact at a shared edge within that precision.
+  const collision=buildWorldCollision(packet,map.meta.map3 ? .00002 : 0);
+  const xy=worldCoordinates(map,packet,collision);
   const result={...xy,collision,support:collision.support};
   result.wrapEngine=(Base,C,space)=>withWorldCombat(Base,C,space,result);
   return result;
@@ -136,9 +139,9 @@ export function withWorldCombat(Base,C,space,world){
       super(...args);
       this.combat3d=world;
       // A M1 save keeps its cast, paid resources and projectile identities.
-      if(this.b.honroStage===1)for(const p of this.b.projectiles)this.ensureWorldFlight(p);
+      for(const p of this.b.projectiles)this.ensureWorldFlight(p);
     }
-    get usesWorldCombat(){return this.b.honroStage===1;}
+    get usesWorldCombat(){return true;}
     actorWorld(u){
       const mover=u.airborne&&this.b.projectiles.find(p=>p.owner===u.id&&p.body&&p.xyz);
       if(mover)return worldPoint(mover.xyz);

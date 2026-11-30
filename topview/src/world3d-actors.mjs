@@ -5,7 +5,12 @@ import {center} from './terrain.mjs';
 
 const pixelsPerMetre=40;
 const chapterModels=['seolo','damheo','hwigyeom','sodan','hound','boar','stag','crow','bat','ghost','woodcutter'];
-const modelKind=unit=>unit.id==='npc-woodcutter'?'woodcutter':kindOf(unit);
+const campaignModels={
+  'npc-woodcutter':'woodcutter','ally-bokman':'woodcutter','ally-baeksan':'hwigyeom',
+  'npc-yeonsil':'medium','npc-damheo':'damheo','npc-hwigyeom':'hwigyeom',
+  objective:'empty_bier',ledger:'binding'
+};
+const modelKind=unit=>campaignModels[unit.id]??kindOf(unit);
 const loop=name=>name==='Idle'||name==='Walk';
 
 export async function loadWorldActors(base){
@@ -154,7 +159,7 @@ class WorldActors extends ActorMotion {
       if(!u.dead)this.departures.delete(u.id);
       if(u.dead&&seconds-this.departures.get(u.id)>1.45)continue;
       const kind=modelKind(u);
-      if(!kind||!this.manifest[kind])throw Error(`Missing Yeonmok 3D actor for ${u.id} (${kind})`);
+      if(!kind||!this.manifest[kind])throw Error(`Missing campaign 3D actor for ${u.id} (${kind})`);
       if(!this.models.has(kind)){
         if(!this.pending.has(kind)){
           this.pending.add(kind);
