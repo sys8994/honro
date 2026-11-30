@@ -3,26 +3,30 @@ import {GLTFLoader} from '../characters/world-api.mjs';
 const variants=new Map();
 
 export function objectArt(search){
-  const mode=new URLSearchParams(search).get('art4');
+  const query=new URLSearchParams(search);
+  const mode=query.get('art4');
   if(mode==='0')return null;
-  return {pine:mode==='mesh'?'mesh':'hybrid',finish:mode!=='mesh'&&mode!=='hybrid'};
+  const explicit=mode==='mesh'||mode==='hybrid';
+  const sculpt=!explicit&&query.get('artq')!=='0'&&query.get('artqProps')!=='0';
+  return {pine:sculpt?'q':mode==='mesh'?'mesh':'hybrid',rock:sculpt,finish:!explicit};
 }
 
-export function loadPineCanopy(kind,folder){
-  if(!kind)return null;
-  if(!variants.has(kind)){
-    const file=new URL(`pine-canopy-${kind}.glb`,folder);
-    variants.set(kind,new GLTFLoader().loadAsync(file.href).then(({scene})=>{
+export function loadPropVariant(name,folder){
+  if(!name)return null;
+  if(!variants.has(name)){
+    const file=new URL(name+'.glb',folder);
+    variants.set(name,new GLTFLoader().loadAsync(file.href).then(({scene})=>{
+      scene.updateMatrixWorld(true);
       const meshes=[];
       scene.traverse(model=>{if(model.isMesh)meshes.push(model);});
-      if(!meshes.length)throw Error('Missing pine canopy geometry: '+kind);
+      if(!meshes.length)throw Error('Missing prop variant geometry: '+name);
       return meshes;
     }).catch(error=>{
-      variants.delete(kind);
+      variants.delete(name);
       throw error;
     }));
   }
-  return variants.get(kind);
+  return variants.get(name);
 }
 
 const finishColor={

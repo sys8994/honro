@@ -65,20 +65,44 @@ const keys=[
   [1020,lateAfternoon],[1080,sunset],[1200,night],[1440,night],
 ];
 
-export function readWorldLook(clock, scene, battle, preview) {
+// The reference keys keep their story times. Art-Q changes their visual separation.
+const directionByLook=new Map([
+  [noon,{strength:2.52,fill:1.53,sky:0xe2edef,ground:0x99aaa0,near:20,far:82,fog:0x748782}],
+  [afternoon,{strength:2.46,fill:1.48,sky:0xd6e5ed,ground:0x899b90,near:18,far:72,fog:0x697e7b,shadow:.84}],
+  [lateAfternoon,{strength:2.22,fill:1.50,sky:0xc5d7e9,ground:0x85968d,near:16,far:68,fog:0x717b7b}],
+  [sunset,{sun:0xffca94,strength:2.04,fill:1.50,direction:[-.96,.47,.21],sky:0xbbcce9,
+    ground:0x86939a,exposure:1.025,near:15,far:65,fog:0x737684,practical:.50}],
+  [night,{sun:0xc9e3fc,strength:1.06,direction:[-.47,.78,.40],sky:0xb1c6e4,ground:0x697d90,fill:1.33,
+    exposure:1.105,near:15,far:62,fog:0x465c70,shadow:.57,practical:1}],
+  [dawn,{near:13,far:59,fog:0x767f8b,practical:.23}],
+  [emberDawn,{near:13,far:59,practical:.23}],
+  [fixed.cave,{near:13,far:56,practical:.88}],
+]);
+const artQLooks=new WeakMap();
+function lookKey(style, artQ){
+  if(!artQ)return style;
+  let key=artQLooks.get(style);
+  if(!key){
+    key={...style,practical:0,...directionByLook.get(style)};
+    artQLooks.set(style,key);
+  }
+  return key;
+}
+
+export function readWorldLook(clock, scene, battle, preview, artQ=false) {
   const preset=Object.hasOwn(previews,preview)?previews[preview]:null;
-  if(preset)return {left:preset,right:preset,mix:0,profile:preview,minutes:null};
+  if(preset)return {left:lookKey(preset,artQ),right:lookKey(preset,artQ),mix:0,profile:preview,minutes:null};
   const entry=clock?.entry(battle);
   const profile=entry?.profile??'default';
   const region=Object.hasOwn(fixed,profile)?fixed[profile]:null;
   if(entry?.clock===false||region){
     const look=region??fixed.cave;
-    return {left:look,right:look,mix:0,profile,minutes:null};
+    return {left:lookKey(look,artQ),right:lookKey(look,artQ),mix:0,profile,minutes:null};
   }
   const minutes=entry?(scene.reducedMotion.matches?clock.targetMinutes(entry,battle.round):clock.minutes(scene,battle)):930;
   const day=((minutes%1440)+1440)%1440;
   const next=keys.findIndex(([at])=>at>day);
   const [begin,from]=keys[next-1], [end,to]=keys[next];
-  return {left:profile==='ember-dawn'&&from===dawn?emberDawn:from,
-    right:profile==='ember-dawn'&&to===dawn?emberDawn:to,mix:(day-begin)/(end-begin),profile,minutes};
+  return {left:lookKey(profile==='ember-dawn'&&from===dawn?emberDawn:from,artQ),
+    right:lookKey(profile==='ember-dawn'&&to===dawn?emberDawn:to,artQ),mix:(day-begin)/(end-begin),profile,minutes};
 }

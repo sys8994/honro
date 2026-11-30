@@ -1,5 +1,6 @@
 import {THREE,GLTFLoader,MeshoptDecoder,cloneSkeleton} from '../characters/world-api.mjs';
 import {airGlow,floorGlow,glowLife,lanternFlame,skillGlow,spiritPaper} from './world3d-emission.mjs';
+import {createArtQSkillGlow} from './world3d-artq-effects.mjs';
 
 const modes=new Set(['emissive','halo','local']);
 const away=(point,x,y,z)=>point.clone().add(new THREE.Vector3(x,y,z));
@@ -13,7 +14,21 @@ function cliffFixture(terrain){
   return {focus:terrain.legacy(face),spirit,impact,face};
 }
 
-function positions(query,{map,terrain,propsReport}){
+// Fixed authored beacon and sampled road-side orientation. Inputs are Three render metres.
+export function artQPreviewLanternSocket(query,{propsReport}){
+  const scene=query.get('art5Scene');
+  if(scene==='occlusion'||scene==='entry')return null;
+  const owner=scene==='lower'?'목교 석등':'돌다리 석등';
+  const lantern=propsReport.placed.get(owner)?.transform;
+  if(!lantern)return null;
+  const {at,scale}=lantern;
+  return {owner,at,scale,
+    flame:away(at,0,.871*scale[1],.106*scale[1]),
+    road:away(at,-.20,0,.51)};
+}
+
+function positions(query,inputs){
+  const {map,terrain}=inputs;
   const scene=query.get('art5Scene');
   if(scene==='occlusion')return cliffFixture(terrain);
   if(scene==='entry'){
@@ -24,13 +39,12 @@ function positions(query,{map,terrain,propsReport}){
     return {spirit,impact,focus:{x,y}};
   }
 
-  const owner=scene==='lower'?'목교 석등':'돌다리 석등';
-  const lantern=propsReport.placed.get(owner).transform;
-  const ground=lantern.at;
-  const {x,y}=terrain.legacy(ground);
+  const lantern=artQPreviewLanternSocket(query,inputs);
+  if(!lantern)return null;
+  const {x,y}=terrain.legacy(lantern.at);
   const spirit=terrain.position(x-1.60*terrain.scale,y+.44*terrain.scale,.035);
   const impact=terrain.position(x+1.27*terrain.scale,y+2.36*terrain.scale,.04);
-  return {owner,lantern,spirit,impact,focus:{x,y}};
+  return {lantern,spirit,impact,focus:{x,y}};
 }
 
 function spiritPreview(asset,ownedMaterials,point,size){
@@ -62,6 +76,11 @@ export async function prepareArt5Preview(query, inputs){
   const fixed=query.get('art5Scene')==='occlusion'?'fire':Object.hasOwn(glowLife,sample)?sample:null;
   const keys=Object.keys(glowLife);
   const set=positions(query,inputs);
+  if(!set)return null;
+  const artQ=query.get('artq')!=='0';
+  const upgradedEffects=artQ&&query.get('artqFx')!=='legacy';
+  const lamp=query.get('artqLamp');
+  const addFloor=mode==='local'&&(lamp==='decal'||!artQ&&!lamp);
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const asset=await loader.loadAsync(new URL('../assets/characters3d/lantern.glb',import.meta.url).href);
   return world=>{
@@ -82,20 +101,19 @@ export async function prepareArt5Preview(query, inputs){
     root.add(spirit);
     let flame, ambient;
     if(set.lantern){
-      const {at,scale}=set.lantern;
+      const {scale}=set.lantern;
       flame=lanternFlame();
       // The native 44° camera sees the wick through the lower half of the opening.
-      flame.position.copy(away(at,0,.871*scale[1],.106*scale[1]));
+      flame.position.copy(set.lantern.flame);
       flame.scale.setScalar(scale[1]);
       own(flame);
       if(mode==='halo'){
         ambient=airGlow(.34);
         ambient.position.copy(away(flame.position,0,.105*scale[1],.21*scale[1]));
-      }else if(mode==='local'){
+      }else if(addFloor){
         const {terrain,packet}=inputs;
-        // A small pool on the open road side, clear of the bridge rail.
-        const road=away(at,-.20,0,.51);
-        ambient=floorGlow(road,1.13,terrain.ground,packet.collision.surfaces,set.owner);
+        const {road,owner}=set.lantern;
+        ambient=floorGlow(road,1.13,terrain.ground,packet.collision.surfaces,owner);
       }
       if(ambient)own(ambient);
     }
@@ -103,7 +121,7 @@ export async function prepareArt5Preview(query, inputs){
     const effects=Object.fromEntries(visibleKeys.map(kind=>{
       const xyz=asWorld(set.impact);
       const top=kind==='thunder'?{...xyz,z:xyz.z+3.3}:undefined;
-      const effect=skillGlow(kind,xyz,top);
+      const effect=upgradedEffects?createArtQSkillGlow(kind,xyz,top):skillGlow(kind,xyz,top);
       own(effect.group);
       return [kind,effect];
     }));
@@ -134,7 +152,7 @@ export async function prepareArt5Preview(query, inputs){
       },
       seek(seconds){seekTime=Number.isFinite(seconds)?Math.max(0,seconds):null;},
       report(){
-        return {mode,kind:current,age,localRadius:mode==='local'?ambient?.material.uniforms.radius.value??0:0,
+        return {mode,artQ,upgradedEffects,kind:current,age,localRadius:addFloor?ambient?.material.uniforms.radius.value??0:0,
           flame:flame?asWorld(flame.position):null,spirit:asWorld(set.spirit),impact:asWorld(set.impact),
           paperParts:paper.length,cliff:set.face?asWorld(set.face):null,
           coreOcclusion:readOcclusion(away(set.spirit,0,.49*size,0)),
@@ -156,7 +174,7 @@ export async function prepareArt5Preview(query, inputs){
         for(const material of paper)material.emissiveIntensity=.62+tremble*.66;
         mixer.setTime(reduced?0:sampleTime*.76);
         if(mode==='halo'&&ambient)ambient.quaternion.copy(view.quaternion);
-        if(mode==='local'&&ambient)ambient.material.uniforms.strength.value=.31+tremble*.16;
+        if(addFloor&&ambient)ambient.material.uniforms.strength.value=.31+tremble*.16;
         for(const kind of visibleKeys)effects[kind].update(kind===current?age:-1,reduced);
       },
       dispose(){

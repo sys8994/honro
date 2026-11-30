@@ -4,7 +4,9 @@ export function terrainArt(search){
   const query=new URLSearchParams(search), mode=query.get('art3');
   if(mode==='0')return null;
   return {color:query.get('art3Color')==='scan'?'scan':'balanced',
-    relief:mode!=='material',scatter:mode!=='material',water:mode!=='material'};
+    relief:mode!=='material',scatter:mode!=='material',water:mode!=='material',
+    quality:mode!=='material'&&query.get('artq')!=='0',qualityRelief:query.get('artqRelief')!=='0',
+    qualityWater:query.get('artqWater')!=='0'};
 }
 
 export const artFrequency={forest:.37,track:.57,granite:.53,moss:.44,wet:.69};
@@ -23,7 +25,7 @@ const groundNoise=`
   }
 `;
 
-export function landArt(shader,key,samples){
+export function landArt(shader,key,samples,quality){
   shader.vertexShader='varying vec3 vHonroSurface;\n'+shader.vertexShader.replace('#include <begin_vertex>',
     '#include <begin_vertex>\nvHonroSurface=position;');
   shader.fragmentShader='varying vec3 vHonroSurface;\n'+groundNoise+shader.fragmentShader;
@@ -34,6 +36,20 @@ export function landArt(shader,key,samples){
     shader.uniforms.honroExposedStone={value:stone};
     shader.fragmentShader='uniform sampler2D honroLeafLitter, honroExposedStone;\n'+shader.fragmentShader;
     const share=key==='pathEdge'||key==='ramp'?'coverMix':'1.0';
+    if(quality)return `
+      vec2 g=vHonroSurface.xz;
+      // The large patches cross mesh borders and are sampled at the same world scale.
+      float shoulder=honroGroundNoise(g*vec2(.21,.29)+vec2(-1.8,3.4));
+      float seam=honroGroundNoise(vec2(g.x+g.y*.33,g.y-g.x*.18)*.63);
+      float grouping=shoulder*.77+seam*.23;
+      float footing=smoothstep(.58,.79,grouping+(exposure-.5)*.16)*${share};
+      float litter=smoothstep(.37,.62,1.0-grouping)*${share}*(1.0-footing);
+      vec3 needles=texture2D(honroLeafLitter,g*.42).rgb*vec3(.99,.93,.82);
+      vec3 weathered=texture2D(honroExposedStone,g*.38).rgb*vec3(.76,.83,.79);
+      diffuseColor.rgb=mix(diffuseColor.rgb,needles,litter*.62);
+      diffuseColor.rgb=mix(diffuseColor.rgb,weathered,footing*.63);
+      diffuseColor.rgb*=mix(vec3(.93,.97,.88),vec3(1.12,1.11,1.06),smoothstep(.22,.72,grouping));
+    `;
     return `
       vec2 g=vHonroSurface.xz;
       float groundMass=honroGroundNoise(g*vec2(.49,.36));
@@ -49,6 +65,18 @@ export function landArt(shader,key,samples){
     `;
   }
   if(key==='cliff'||key==='riser'){
+    if(quality)return `
+      vec3 p=vHonroSurface;
+      float seam=(p.x+p.z*.51)*.40 + p.y*.39;
+      float block=honroGroundNoise(vec2(seam,p.z*.27-p.x*.23));
+      float face=smoothstep(.20,.74,block);
+      // Keep the scan visible in the larger granite planes and break their
+      // shallow joints in irregular groups rather than drawing continuous bands.
+      float joint=smoothstep(.89,.995,abs(sin(seam*6.7+p.y*1.7+block*2.7)));
+      joint*=smoothstep(.29,.49,block)*(1.0-smoothstep(.64,.84,block));
+      vec3 granite=mix(vec3(.13,.137,.119),vec3(.265,.253,.216),face);
+      diffuseColor.rgb=mix(diffuseColor.rgb*vec3(1.25,1.27,1.23),granite,.31)*(1.0-joint*.16);
+    `;
     return `
       vec3 p=vHonroSurface;
       float strata=honroGroundNoise(vec2((p.x+p.z*.59)*.88,p.y*.91+p.x*.21));
@@ -57,6 +85,14 @@ export function landArt(shader,key,samples){
     `;
   }
   if(key==='bank'){
+    if(quality)return `
+      vec2 p=vHonroSurface.xz;
+      float shelf=honroGroundNoise(p*vec2(.80,.91));
+      float wet=1.0-smoothstep(-.49,-.02,vHonroSurface.y+(shelf-.5)*.19);
+      vec3 gravel=mix(vec3(.18,.169,.134),vec3(.109,.125,.111),wet);
+      diffuseColor.rgb=mix(diffuseColor.rgb*vec3(1.04,1.08,.99),gravel,.29);
+      diffuseColor.rgb*=mix(.82,1.18,smoothstep(.21,.79,shelf));
+    `;
     return `
       vec2 p=vHonroSurface.xz;
       float shelf=honroGroundNoise(p*vec2(1.29,.91))*.78+honroGroundNoise(p*2.4)*.22;
@@ -64,6 +100,10 @@ export function landArt(shader,key,samples){
         smoothstep(.22,.79,shelf));
     `;
   }
+  if(quality&&(key==='path'||key==='dirt'))return `
+    float worn=honroGroundNoise(vHonroSurface.xz*vec2(.45,.61));
+    diffuseColor.rgb*=mix(vec3(.98,.97,.92),vec3(1.15,1.12,1.08),smoothstep(.18,.82,worn));
+  `;
   return `
     float worn=honroGroundNoise(vHonroSurface.xz*vec2(.79,.64));
     diffuseColor.rgb*=mix(.84,1.13,smoothstep(.17,.85,worn));
@@ -72,7 +112,7 @@ export function landArt(shader,key,samples){
 
 // Deform the interior of the existing visual skin. The support and pick meshes
 // retain all the original vertices, including the bridge and stair boundaries.
-export function sculptCliff(source,packet,map){
+export function sculptCliff(source,packet,map,quality=false){
   const geometry=source.clone();
   const points=geometry.getAttribute('position');
   const bands=packet.metersPerLevel;
@@ -110,6 +150,17 @@ export function sculptCliff(source,packet,map){
       (1-THREE.MathUtils.smoothstep(vertical,.67,.91));
     if(!envelope)continue;
     direction.set(normal.x,0,normal.z).normalize();
+    if(quality){
+      const seam=x*.89+z*.68+y*.75;
+      const slab=THREE.MathUtils.smoothstep(Math.sin(seam),-.68,.6);
+      const fold=THREE.MathUtils.smoothstep(Math.sin(x*.48-z*.73),-.72,.60);
+      const mantle=THREE.MathUtils.smoothstep(vertical,.24,.49)*(1-THREE.MathUtils.smoothstep(vertical,.80,.93));
+      // A broad recessed rounded face and shallow diagonal breaks. The cap, toe, and
+      // the rims of all passages retain the authored edge exactly.
+      const carve=-(.033+.102*slab+.042*fold)*envelope-(.026*fold)*mantle;
+      points.setXYZ(i,x+direction.x*carve,y,z+direction.z*carve);
+      continue;
+    }
     const weather=Math.sin(x*1.48+z*1.83)*.6+Math.sin(x*3.71-z*2.30+y*3.75)*.4;
     const toe=THREE.MathUtils.smoothstep(vertical,.09,.22)*
       (1-THREE.MathUtils.smoothstep(vertical,.27,.54));

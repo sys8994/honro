@@ -34,6 +34,28 @@ test('both canopy derivatives fit the registered local envelope and reduce the p
   assert.equal(objectArt('?art4=0'),null);
 });
 
+test('ART-Q render-only props stay inside their established envelopes',()=>{
+  const read=(data,part)=>data.accessors[part.attributes.POSITION];
+  for(const [before,after,parts] of [['pine-compact','pine-canopy-q',[1]],['rock','rock-q',[0,1,2]]]){
+    const base=glb(before), next=glb(after);
+    const originals=parts.flatMap(i=>base.meshes[i].primitives);
+    const [replacement]=next.meshes[0].primitives;
+    const candidate=read(next,replacement);
+    for(let axis=0;axis<3;axis++){
+      const minimum=Math.min(...originals.map(part=>read(base,part).min[axis]));
+      const maximum=Math.max(...originals.map(part=>read(base,part).max[axis]));
+      assert.ok(candidate.min[axis]>=minimum-1e-6,after);
+      assert.ok(candidate.max[axis]<=maximum+1e-6,after);
+    }
+    assert.ok(candidate.count<originals.reduce((sum,p)=>sum+base.accessors[p.indices].count,0),after);
+    assert.equal(next.meshes[0].primitives.length,1);
+  }
+  assert.deepEqual(objectArt(''),{pine:'q',rock:true,finish:true});
+  for(const query of ['?artq=0','?artqProps=0']){
+    assert.deepEqual(objectArt(query),{pine:'hybrid',rock:false,finish:true});
+  }
+});
+
 test('the Three raycaster still reaches the invisible instanced canopy used for selection',()=>{
   const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshBasicMaterial(),1);
   mesh.visible=false;

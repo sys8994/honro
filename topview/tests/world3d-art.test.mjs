@@ -50,6 +50,20 @@ test('scattered weathering is deterministic, bounded and owned by an independent
   const stats=buildWorldEnvironment(map,packet,{placed},decoration);
   assert.deepEqual(stats,{stones:a.rocks.length,tufts:a.tufts.length});
   assert.equal(decoration.children.length,2);
+  const improved=environmentInstances(map,packet,placed,true);
+  assert.deepEqual(improved,environmentInstances(map,packet,placed,true));
+  assert.deepEqual(improved.tufts,a.tufts);
+  const slate=improved.rocks.filter(rock=>rock.length>8);
+  assert.ok(slate.length>0&&slate.length<=48);
+  for(const slateStone of slate){
+    const [, , , width, height, depth, , , yaw]=slateStone;
+    assert.ok(width<.64&&height>0&&height<.22&&depth<.41);
+    assert.ok(Number.isFinite(yaw));
+  }
+  const talus=new THREE.Group();
+  const enhanced=buildWorldEnvironment(map,packet,{placed},talus,true);
+  assert.equal(enhanced.stones,a.rocks.length+slate.length);
+  assert.equal(talus.children.length,decoration.children.length);
   assert.ok(decoration.children.every(mesh=>mesh.isInstancedMesh&&!mesh.castShadow));
   assert.ok(decoration.children.every(mesh=>!terrain.occlusion.includes(mesh)&&!terrain.ground.includes(mesh)));
   terrain.dispose();

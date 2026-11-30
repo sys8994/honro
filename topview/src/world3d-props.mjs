@@ -1,5 +1,5 @@
 import {THREE, GLTFLoader} from '../characters/world-api.mjs';
-import {loadPineCanopy,objectFinish} from './world3d-object-art.mjs';
+import {loadPropVariant,objectFinish} from './world3d-object-art.mjs';
 
 const folder = new URL('../assets/world3d/props/', import.meta.url);
 const files = ['structures', 'pine-compact', 'rock', 'shrine'];
@@ -142,7 +142,10 @@ function sceneryTransform(map, terrain, object) {
 }
 
 export async function buildWorldProps(map, group, terrain, art) {
-  const [entries,canopy] = await Promise.all([loadAssets(),loadPineCanopy(art?.pine,folder)]);
+  const [entries,canopy,granite] = await Promise.all([
+    loadAssets(),loadPropVariant(art?.pine?'pine-canopy-'+art.pine:null,folder),
+    loadPropVariant(art?.rock?'rock-q':null,folder),
+  ]);
   const finishes=new Map();
   if(art?.finish){
     await terrain.ready;
@@ -150,8 +153,14 @@ export async function buildWorldProps(map, group, terrain, art) {
     for(const [kind,parts] of entries){
       for(const part of parts)finishes.set(part,objectFinish(part,kind,stone));
     }
+    for(const part of granite??[]){
+      const material=part.material.clone();
+      if(stone)material.map=stone;
+      else material.color.setHex(0x9f9f92);
+      finishes.set(part,material);
+    }
   }
-  const batches = new Map();
+  const batches = new Map(), rockInstances = [];
   const placed = new Map();
   const up = new THREE.Vector3(0, 1, 0);
   const rotation = new THREE.Quaternion();
@@ -163,6 +172,7 @@ export async function buildWorldProps(map, group, terrain, art) {
     rotation.setFromAxisAngle(up, transform.yaw);
     scale.fromArray(transform.scale);
     const matrix = transform.matrix ?? new THREE.Matrix4().compose(transform.at, rotation, scale);
+    if(granite&&transform.key==='rock')rockInstances.push(matrix);
     for (const model of models) {
       if (!batches.has(model)) batches.set(model, []);
       const instance = new THREE.Matrix4().multiplyMatrices(matrix, model.matrixWorld);
@@ -196,12 +206,16 @@ export async function buildWorldProps(map, group, terrain, art) {
   }
   const preservedCrown=canopy&&entries.get('pine').find(model=>model.name.includes('needle_cohorts'));
   if(canopy&&!preservedCrown)throw Error('Pine selection mesh missing');
+  const preservedRock=new Set(granite?entries.get('rock'):[]);
   for(const [model,instances] of batches){
-    const substitute=model===preservedCrown;
-    instanceBatch(model,instances,substitute);
-    // Three.js still raycasts the original hidden instanced mesh. The thinner
-    // render crown and the needles never add gameplay occluders.
-    if(substitute)for(const display of canopy)instanceBatch(display,instances,false,true);
+    const isCrown=model===preservedCrown;
+    // Three.js still raycasts original hidden meshes for both form studies.
+    instanceBatch(model,instances,isCrown||preservedRock.has(model));
+    if(isCrown)for(const display of canopy)instanceBatch(display,instances,false,true);
+  }
+  for(const display of granite??[]){
+    if(rockInstances.length)instanceBatch(display,rockInstances.map(matrix=>
+      new THREE.Matrix4().multiplyMatrices(matrix,display.matrixWorld)),false,true);
   }
   return {placed,instances:placed.size,batches:drawBatches,triangles,alphaTriangles};
 }

@@ -8,6 +8,8 @@ import {actorBody} from './body.mjs';
 import {drawWorldOverlay, WorldMarks, worldAimPreview} from './world3d-overlay.mjs';
 import {WorldProjectiles} from './world3d-projectiles.mjs';
 import {worldLight} from './world3d-light.mjs';
+import {bridgeLantern} from './world3d-artq-light.mjs';
+import {dressShrine} from './world3d-artq-shrine.mjs';
 import {terrainArt} from './world3d-surface-art.mjs';
 import {buildWorldEnvironment} from './world3d-environment.mjs';
 import {objectArt} from './world3d-object-art.mjs';
@@ -34,20 +36,27 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   if(art?.scatter){
     const decoration=new THREE.Group();
     decoration.name='Terrain decoration';
-    environment=buildWorldEnvironment(map,packet,propsReport,decoration);
+    environment=buildWorldEnvironment(map,packet,propsReport,decoration,art.quality);
     world.add(decoration);
   }
   const query=new URLSearchParams(location.search);
-  const art5Preview=query.has('art5')&&query.get('art5')!=='0'&&location.pathname.endsWith('/world3d.html')
-    ? await import('./world3d-art5-preview.mjs').then(({prepareArt5Preview})=>
-      prepareArt5Preview(query,{map,terrain,packet,propsReport})) : null;
+  if(query.get('artq')!=='0'&&query.get('artqProps')!=='0'&&query.get('artqShrine')!=='0'){
+    dressShrine(world,propsReport.placed);
+  }
+  const review=location.pathname.endsWith('/world3d.html');
+  const showSamples=review&&query.has('art5')&&query.get('art5')!=='0';
+  const showLantern=review&&query.get('artq')!=='0'&&query.get('artqLamp')!=='0';
+  const previewModule=showSamples||showLantern?await import('./world3d-art5-preview.mjs'):null;
+  const art5Preview=showSamples?await previewModule.prepareArt5Preview(query,{map,terrain,packet,propsReport}):null;
+  const artLamp=showLantern?bridgeLantern(world,previewModule.artQPreviewLanternSocket(query,{propsReport}),
+    query.get('artqLamp'),!!art5Preview):null;
   const screen=document.createElement('canvas');
   const gl=screen.getContext('webgl2',{antialias:true,alpha:true,powerPreference:'high-performance'});
   if(!gl)throw Error('연목 3D 검토판을 시작하려면 WebGL 2가 필요합니다.');
   const renderer=new THREE.WebGLRenderer({canvas:screen,context:gl,alpha:true,antialias:true});
   renderer.setClearColor(0x000000,0);
   renderer.setPixelRatio(1);
-  const lighting=worldLight(world,renderer,landscape,props);
+  const lighting=worldLight(world,renderer,landscape,props,artLamp);
   screen.className='tv-world3d';
   screen.setAttribute('aria-hidden','true');
   const info=gl.getExtension('WEBGL_debug_renderer_info');

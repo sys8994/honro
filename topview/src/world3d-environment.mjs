@@ -52,7 +52,7 @@ function tuftGeometry(){
 }
 
 /** Scatters respond to existing props and surface triangles, in metres. */
-export function environmentInstances(map,packet,placed){
+export function environmentInstances(map,packet,placed,quality=false){
   const rocks=[],tufts=[];
   const {grass,cliff,bank}=packet.surfaces;
   const [x0,z0,x1,z1]=packet.bounds;
@@ -107,6 +107,35 @@ export function environmentInstances(map,packet,placed){
       scatter(x,base,z,i+882,'talus');
     }
   }
+  if(quality){
+    const shoulders=[];
+    const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
+    for(let i=0;i<cliff.length&&shoulders.length<24;i+=9){
+      if(random(i+621)>.29)continue;
+      a.fromArray(cliff,i);b.fromArray(cliff,i+3);c.fromArray(cliff,i+6);
+      const y=Math.min(a.y,b.y,c.y);
+      if(y<-.035||y>.11||Math.max(a.y,b.y,c.y)-y<.20)continue;
+      const low=[a,b,c].filter(p=>p.y-y<.12);
+      const {x,z}=low.reduce((sum,p)=>sum.add(p),new THREE.Vector3()).multiplyScalar(1/low.length);
+      c.sub(a);b.sub(a).cross(c);
+      const length=Math.hypot(b.x,b.z);
+      if(length<.05||Math.abs(b.y)/length>.92)continue;
+      const nx=b.x/length,nz=b.z/length;
+      const toeX=x+nx*.21,toeZ=z+nz*.21;
+      if(![[toeX,toeZ],[toeX+nz*.47,toeZ-nx*.47],[toeX-nz*.47,toeZ+nx*.47]].every(([px,pz])=>clear(px,pz)))continue;
+      if(groundHeight(grass,toeX,toeZ,y)===null||shoulders.some(([px,pz])=>Math.hypot(px-toeX,pz-toeZ)<1.45))continue;
+      shoulders.push([toeX,toeZ]);
+      const seed=i+1723;
+      const w=.35+random(seed)*.28;
+      const heading=Math.atan2(nx,nz);
+      rocks.push([toeX,-.031,toeZ,w,.115+random(seed+4)*.10,w*.64,0x6e6b5c,seed,heading]);
+      const inset=.28+random(seed+12)*.16;
+      const chipX=toeX-nz*inset+nx*.16,chipZ=toeZ+nx*inset+nz*.16;
+      if(clear(chipX,chipZ)&&groundHeight(grass,chipX,chipZ,y)!==null){
+        rocks.push([chipX,-.017,chipZ,w*.49,.07,w*.31,0x65675a,seed+18,heading+.22]);
+      }
+    }
+  }
   for(let i=0;i<bank.length;i+=9){
     if(random(i+829)>.026)continue;
     const x=(bank[i]+bank[i+3]+bank[i+6])/3,y=(bank[i+1]+bank[i+4]+bank[i+7])/3,z=(bank[i+2]+bank[i+5]+bank[i+8])/3;
@@ -118,18 +147,18 @@ export function environmentInstances(map,packet,placed){
   return {rocks,tufts};
 }
 
-export function buildWorldEnvironment(map,packet,propsReport,group){
-  const {rocks,tufts}=environmentInstances(map,packet,propsReport.placed);
+export function buildWorldEnvironment(map,packet,propsReport,group,quality=false){
+  const {rocks,tufts}=environmentInstances(map,packet,propsReport.placed,quality);
   const pose=new THREE.Object3D();
   const color=new THREE.Color();
   function batch(name,geometry,instances,side){
     const material=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.91,side});
     const mesh=new THREE.InstancedMesh(geometry,material,instances.length);
     mesh.name=name;
-    instances.forEach(([x,y,z,w,h,d,shade,seed],i)=>{
+    instances.forEach(([x,y,z,w,h,d,shade,seed,yaw],i)=>{
       pose.position.set(x,y,z);
       pose.scale.set(w,h,d);
-      pose.rotation.y=random(seed-12)*unit;
+      pose.rotation.y=yaw??random(seed-12)*unit;
       pose.updateMatrix();
       mesh.setMatrixAt(i,pose.matrix);
       mesh.setColorAt(i,color.setHex(shade));

@@ -45,8 +45,9 @@ export function buildWorldTerrain(map,packet,group,art=null){
     mesh.userData.terrain=key;
     let visible=mesh;
     if(art?.relief&&key==='cliff'){
-      const skin=sculptCliff(geometry,packet,map);
-      toCreasedNormals(skin,36*Math.PI/180);
+      const sculpt=art.quality&&art.qualityRelief;
+      const skin=sculptCliff(geometry,packet,map,sculpt);
+      toCreasedNormals(skin,(sculpt?41:36)*Math.PI/180);
       visible=new THREE.Mesh(skin,material);
       visible.name=key;
       visible.userData.terrain=key;
