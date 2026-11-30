@@ -53,6 +53,13 @@ M3 구현 `5431c1697bce02d827247ee98fb26d46f30dbfe8`은 08:19:43 UTC에 Pages에
 회복 보완판 `4523d9491286587e8a98866c90030c7e24be2b3d`의 Pages 발행은 08:26:15 UTC에 성공했다. 공개 검토판, 기본 진입의 XYZ 발사, 운영 XY 저장 이행, 데스크톱·터치 조준과 발사는 공개 주소에서 통과했다. 이후 장 공개 묶음은 종료 코드 1로 실패했다. 같은 빌드의 로컬 2·8장 데스크톱과 5·10장 터치에서 이동·실발사·새로고침 뒤 저장 재개를 확인했고 5장의 기존 XY 투사체 사례 55건도 통과했다. 공개 검사를 입력 장치별로 분리하고 장·브라우저·HTTP 실패 정보를 표시하도록 했다. 공개 파일 대조가 통과한 경우 각 검사를 독립적으로 실행한다. [Pages](https://github.com/sys8994/honro/actions/runs/46381374267) · [공개 검증](https://github.com/sys8994/honro/actions/runs/46381375107/job/141721032535) · [이후 장 데스크톱](../../../experiments/world-3d/m3-evidence/later-fields-desktop.json) · [이후 장 터치](../../../experiments/world-3d/m3-evidence/later-fields-touch.json)
 
 
+#### 최종 Pages 확인
+
+master `e28dc2feb5fa9b65aff79344fe16c921851b4205`의 Pages 발행은 2026-11-30 08:35:09 UTC에 성공했다. 공개 파일 대조, 별도 3D 검토판, 기본 주소 XYZ 실발사·최초 접촉, 운영 XY 저장 이행, 데스크톱과 터치 입력, 2·5·8·10장의 이동·발사·재개 및 XY 투사체 사례가 마지막 공개 실행에서 통과했다. [최종 Pages](https://github.com/sys8994/honro/actions/runs/46382573086) · [최종 공개 검사](https://github.com/sys8994/honro/actions/runs/46382574093/job/141724941694)
+
+마지막 공개 워크플로의 전체 상태는 XY 카메라 단계의 종료 코드 1로 실패했다. 같은 런타임 바이트를 쓴 직전 공개 실행에서 XY 카메라·포인터·작업자 검사를 통과했고, 최종본의 로컬 XY 카메라도 통과했다. 공개 러너의 카메라 실패 원인은 공개 주석에서 확인되지 않았다. 두 공개 실행과 로컬 확인을 함께 기록한다. 이 기록은 작업 브랜치에 반영했다. [직전 공개 실행](https://github.com/sys8994/honro/actions/runs/46381375107/job/141721032535) · [최종 로컬 카메라](../../../experiments/world-3d/m3-evidence/xy-camera-local.json)
+
+
 ## M2 · 공통 XYZ 전투
 
 기준 `7b18bfc060be6f1f2de9300c9bde577a30cbe4e6`. 실제 3D 전투는 [Full 3D 연목 검토판](https://sys8994.github.io/honro/topview/world3d.html)의 1장에 적용한다. 운영 기본 주소와 2장 이후는 이전 XY 전투를 이어간다. 기존 탑뷰 저장 키와 검토판 저장 키를 보존하며, M1 검토판의 비행 상태는 저장 좌표와 남은 기예 단계를 이용해 버전 1 XYZ로 이행한다. 과거 가상 고도에서 실제 높이와 속도를 복원할 수 없으므로 M1 변환의 고도는 발점과 기예 데이터로 추정한다.
