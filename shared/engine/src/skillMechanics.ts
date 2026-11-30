@@ -127,7 +127,7 @@ export function initRedesignCast(e:Engine,s:Skill,u:Unit,actualKiSpent=e.manaCos
  e.b.cast={owner:u.id,skill:s.id,shot:e.b.shot,cost:actualKiSpent,enemyDamage:0};
  if(u.prepared&&u.prepared.expires<e.b.round)delete u.prepared;
  const roots=e.b.projectiles.filter(p=>p.owner===u.id&&p.shot===e.b.shot);
- for(const p of roots){if(s.mode==='waveBounce')p.reflectionVersion=1;if(s.id==='M02')p.fuseAt=iceGourdFuse(u.lastPower);p.apexY=p.y;p.rootDamage=p.damage;if(s.branch==='distance'&&s.id!=='A10'&&u.prepared)p.preparedRank=u.prepared.rank;}
+ for(const p of roots){if(s.mode==='waveBounce')p.reflectionVersion=1;if(s.id==='M02'&&!p.xyz)p.fuseAt=iceGourdFuse(u.lastPower);p.apexY=p.y;p.rootDamage=p.damage;if(s.branch==='distance'&&s.id!=='A10'&&u.prepared)p.preparedRank=u.prepared.rank;}
  if(s.branch==='distance'&&s.id!=='A10')delete u.prepared;
  if(s.mode==='prepare'){e.b.projectiles=e.b.projectiles.filter(p=>!roots.includes(p));const rank=u.ranks[s.id]||1;u.prepared={rank,expires:e.b.round+2};u.focus=Math.min(u.maxFocus,u.focus+u.maxFocus*preparedShot(rank).focus);e.fx('ring',u.x,u.y-u.h*.6,'#c8cebf',22);}
  if(['waveRing','waveBagua'].includes(s.mode))for(const p of roots){
@@ -234,7 +234,7 @@ function strikeGeometry(e:Engine,p:Projectile,g:SkillGeometry,directContact?:Col
  const weakContact=p.skill==='M03'&&p.mode==='waveArc'&&directTarget&&e.monsterWeakPoint(directTarget)?directContact:undefined;
  emitGeometry(e,g);
  e.emit('sound',{name:'qiWave'});
- for(const u of e.b.units.filter(u=>!u.dead&&u.id!==p.owner)){if(covered&&e.projectileCollision(g.impact||g,at(u),1,p.owner,[],false))continue;const h=geometryHits(g,u);let amount=p.damage*Math.max(h.count,u.id===directTarget?.id?1:0);
+ for(const u of e.b.units.filter(u=>!u.dead&&u.id!==p.owner&&e.spatialEffectAllows(u,p,p.blast))){if(covered&&e.projectileCollision(g.impact||g,at(u),1,p.owner,[],false))continue;const h=geometryHits(g,u);let amount=p.damage*Math.max(h.count,u.id===directTarget?.id?1:0);
   if(g.kind==='triangle'&&!h.count&&h.interior)amount=p.damage*16/38;
   if(g.kind==='ring')amount*=Math.max(.28,220/Math.max(220,g.radius));
   if(g.kind==='bagua'&&h.center)amount+=p.damage*62/34;
@@ -301,7 +301,7 @@ function placeStake(e:Engine,p:Projectile,h:Collision){
    if(home)b.stakes.push({attackSide:p.attackSide,damageRoll:p.damageRoll,id:b.nextId++,skill:p.skill,owner:p.owner,side:p.side,x:owner.x,y:home.y,rank:rank(p),damage:0,shot:p.shot,effectBoost:p.effectBoost,expires:b.round+stakeDuration(p.skill,rank(p))});
   }else if(gates.length>=2)b.stakes=b.stakes.filter(s=>s.id!==gates[0].id);
  }
- b.stakes.push({attackSide:p.attackSide,damageRoll:p.damageRoll,id:b.nextId++,skill:p.skill,owner:p.owner,side:p.side,x:ground?.x??x,y:floor,rank:rank(p),damage:p.damage,shot:p.shot,effectBoost:p.effectBoost,expires:b.round+stakeDuration(p.skill,rank(p))});
+ b.stakes.push({attackSide:p.attackSide,damageRoll:p.damageRoll,id:b.nextId++,skill:p.skill,owner:p.owner,side:p.side,x:ground?.x??x,y:floor,xyz:ground?.xyz,normal:ground?.normal,rank:rank(p),damage:p.damage,shot:p.shot,effectBoost:p.effectBoost,expires:b.round+stakeDuration(p.skill,rank(p))});
  e.fx('spark',ground?.x??x,floor,'#a89b7f',15);e.remove(p);
  if(!e.skillSound('plant',p.owner,p.skill,p.shot))e.emit('sound',{name:'ceramic'});
 }
@@ -357,6 +357,13 @@ export function redesignImpact(e:Engine,p:Projectile,h:Collision){
   }else if(h.unit){e.hurt(h.unit,p.damage*(1+Math.min(.48,p.bounces*.08)),p.owner,false,p,h);e.remove(p);}return true;
  }
  if(s.cls!=='archer')return false;
+ if(p.xyz&&p.mode==='dropArrow'&&h.terrain&&!(gearHas(p,'se_drop')&&gearBody(p)&&!p.equipment!.bounced)){
+  const targets=e.b.units.filter(t=>e.guidanceTarget(u,t)&&e.spatialEffectAllows(t,p,p.blast)
+   &&Math.hypot(t.x-p.x,t.y-t.h*.5-p.y)<p.blast+t.r);
+  const t=targets.sort((a,b)=>e.damageDistance(a,p)-e.damageDistance(b,p))[0];
+  if(t)e.hurt(t,p.damage,p.owner,true,p,h);
+  e.fx('spark',p.x,p.y,p.color,24);e.remove(p);return true;
+ }
  if(h.unit){
   const target=h.unit,prior=p.outboundHits?.includes(target.id),factor=p.returning?(p.terrainReturn?(prior?.84:1):.7*(prior?1.2:1)):1;
   const before=target.hp;e.hurt(target,p.damage*factor,p.owner,true,p,h);p.hit.push(target.id);

@@ -34,7 +34,7 @@ jobs:
       - run: python -m pip install 'playwright==1.58.0' 'shapely==2.1.2'
       - name: Check Tiled source and published terrain assets
         run: |
-          node --test topview/tests/space.test.mjs topview/tests/world3d-terrain.test.mjs
+          node --test topview/tests/space.test.mjs topview/tests/world3d-terrain.test.mjs topview/tests/world3d-collision.test.mjs topview/tests/world3d-ballistics.test.mjs
           python topview/tests/test_terrain_authoring.py
           python topview/authoring/bake_contract.py
       - name: Wait for the checkout to reach Pages
@@ -100,6 +100,8 @@ jobs:
           PY
       - name: Open the isolated Full 3D Yeonmok review
         run: python topview/tests/world3d_review.py --base "${PUBLIC_ROOT}topview/world3d.html" --out _local/public-entry/world3d --smoke
+      - name: Check the published XYZ flight and first contacts
+        run: python topview/tests/world3d-combat-check.py --base "${PUBLIC_ROOT}topview/world3d.html" --out _local/public-entry/world3d-combat
       - name: Exercise desktop movement, aiming and firing
         run: python topview/tests/play_chapter.py --entry-only --base "${PUBLIC_ROOT}" --out _local/public-entry
       - name: Exercise touch movement, aiming and firing

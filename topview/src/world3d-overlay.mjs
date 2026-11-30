@@ -1,10 +1,10 @@
 import {THREE} from '../characters/world-api.mjs';
 import {bowPlane} from './body.mjs';
-import {drawPhysicalShot} from './field-art.mjs';
 import {drawAttention} from './field-signals.mjs';
 import {center} from './terrain.mjs';
 
 const maxMarks=512;
+const maxShadows=96;
 const shadowResolution=32;
 
 function shadowMap(){
@@ -21,8 +21,9 @@ function shadowMap(){
 }
 
 export class WorldMarks {
-  constructor(world,terrain){
+  constructor(world,terrain,spatial){
     this.terrain=terrain;
+    this.spatial=spatial;
     const geometry=new THREE.BufferGeometry();
     for(const key of ['position','color']){
       geometry.setAttribute(key,new THREE.BufferAttribute(new Float32Array(maxMarks*3),3).setUsage(THREE.DynamicDrawUsage));
@@ -34,7 +35,7 @@ export class WorldMarks {
     this.texture=shadowMap();
     const plane=new THREE.PlaneGeometry().rotateX(-Math.PI/2);
     this.shadows=new THREE.InstancedMesh(plane,new THREE.MeshBasicMaterial({color:0x1a211d,map:this.texture,
-      transparent:true,opacity:.72,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-1}),64);
+      transparent:true,opacity:.72,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-1}),maxShadows);
     this.shadows.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.shadows.frustumCulled=false;
     this.shadows.count=0;
@@ -49,10 +50,21 @@ export class WorldMarks {
   update(scene,e,actors,time){
     let shadowCount=0;
     for(const {u,foot,body} of actors.values()){
-      if(u.dead||!foot||shadowCount>=64)continue;
+      if(u.dead||!foot||shadowCount>=maxShadows)continue;
       const width=body.rx/40;
       this.pose.position.set(foot.x,foot.y+.018,foot.z);
       this.pose.scale.set(Math.max(.7,width*3.35),1,Math.max(.73,width*2.7));
+      this.pose.updateMatrix();
+      this.shadows.setMatrixAt(shadowCount++,this.pose.matrix);
+    }
+    for(const shot of e.b.projectiles){
+      const p=shot.xyz;
+      if(shot.body||!p||shadowCount>=maxShadows)continue;
+      const floor=this.spatial?.support(p.x,p.y,p.z);
+      if(!floor||p.z-floor.z>8)continue;
+      const size=(shot.mode.startsWith('gourd')?.50:.28)/(1+.25*(p.z-floor.z));
+      this.pose.position.set(p.x,floor.z+.02,p.y);
+      this.pose.scale.set(size,1,size*.78);
       this.pose.updateMatrix();
       this.shadows.setMatrixAt(shadowCount++,this.pose.matrix);
     }
@@ -98,61 +110,42 @@ export class WorldMarks {
   }
 }
 
-// Legacy particle and signature art uses a local tangent plane. Flight, contact
-// and destination points use the perspective projection of their actual XY positions.
-function plane(scene,x,y,height=0){
+// Non-flight signature art retains the vector painter. Spatial rays, impact
+// effects and trajectory marks live in the Three scene and have a depth test.
+function plane(scene,x,y,height=0,xyz){
+  if(xyz){
+    const d=1/scene.lastEngine.combat3d.scale,p=scene.screenXYZ(xyz);
+    const px=scene.screenXYZ({...xyz,x:xyz.x+d}),py=scene.screenXYZ({...xyz,y:xyz.y+d});
+    const ax=px.x-p.x,ay=px.y-p.y,bx=py.x-p.x,by=py.y-p.y;
+    return [ax,ay,bx,by,p.x-ax*x-bx*y,p.y-ay*x-by*y];
+  }
   const p=scene.screenPoint(x,y,height),d=scene.directionProjection({x,y,h:0},height);
   const a=d.forward(1,0),b=d.forward(0,1);
   return [a.x,a.y,b.x,b.y,p.x-a.x*x-b.x*y,p.y-a.y*x-b.y*y];
 }
-function screenPaths(C,ui,scene,sk,u,pred){
-  const air=(p,h=bowPlane)=>scene.screenPoint(p.x,p.y,h),ground=p=>air(p,0);
-  const color=C.CLASSES[u.cls].color, arc=pred.points??[];
-  if(pred.lob)C.guideStroke(ui,arc.map(ground),1,color,.24,.85);
-  C.guideStroke(ui,arc.map(p=>air(p,p.height??bowPlane)),1,color);
-  for(const path of pred.paths??[])C.guideStroke(ui,path.map(p=>air(p)),1,color,.36);
-  const at=pred.lob?ground(pred):air(pred);
-  if(Number.isFinite(pred.radius)&&pred.radius>0){
-    C.drawImpactGuide(ui,{...pred,...at},pred.radius*at.scale*40/112.5,color,1,sk.mode.startsWith('summon')||sk.mode==='spiritConverge');
+export function worldAimPreview(scene,e,skill,power,charging){
+  const active=e.active,b=e.b;
+  if(!active||!skill||skill.passive||scene.storyFrozen||!e.canAct())return null;
+  const planned=skill.id==='A09'?scene.plannedTurn:null;
+  const targetPower=planned?.power??(charging?power:active.lastPower??power);
+  const angle=planned?.angle??active.angle;
+  const actorState=b.units.map(u=>[u.id,u.x,u.y,u.h,u.hp,u.dead,u.side,u.airborne,u.honroVariant,u.honroType,
+    u.enthrall,u.bound,u.summonKind,u.summonXYZ?.z,u.eaterCapturedBy,u.honroMonsterState?.mergedInto]);
+  // Save time only when the simulator inputs are the same. Moving a cached
+  // XY guide would place its XYZ contact on the wrong side of a ledge.
+  const key=JSON.stringify([b.shot,b.round,b.active,b.rng,b.sceneVersion,b.wind,b.physics?.revision,
+    actorState,b.fields,b.stakes,active.ranks,active.tune,active.equipment,skill.id,angle,targetPower,planned?.order]);
+  if(scene.xyzPreview?.battle!==b||scene.xyzPreview.key!==key){
+    const prediction=planned?.order?e.predictTurn(active,angle,targetPower,planned.order):e.predict(active,skill,angle,targetPower);
+    scene.xyzPreview={battle:b,key,prediction,power:targetPower};
   }
-  if(pred.firstContact&&Math.hypot(pred.x-pred.firstContact.x,pred.y-pred.firstContact.y)>12){
-    const p=pred.lob?ground(pred.firstContact):air(pred.firstContact);
-    ui.save();ui.strokeStyle=color;ui.globalAlpha=.58;ui.setLineDash([4,7]);ui.beginPath();
-    ui.arc(p.x,p.y,Math.max(5,p.scale*5),0,Math.PI*2);ui.stroke();ui.restore();
-  }
-}
-function drawShots(scene,ui,C,shots,fx){
-  for(const shot of shots){
-    const arc=C.arcSample(shot,bowPlane);
-    if(['skyWait','microWait','ironEmitter','microEmitter'].includes(shot.mode)){arc.height=0;arc.slope=0;}
-    const p=scene.screenPoint(shot.x,shot.y,arc.height);
-    if(p.depth<0)continue;
-    const next=scene.screenPoint(shot.x+shot.vx*.008,shot.y+shot.vy*.008,arc.height+arc.slope*.008);
-    const v={x:(next.x-p.x)*125,y:(next.y-p.y)*125};
-    const kind=!shot.body&&shot.skill.startsWith('A')&&!shot.secondary&&shot.mode!=='ironEmitter'?'arrow':
-      C.livePlan(shot)&&shot.mode.startsWith('gourd')?'gourd':C.livePlan(shot)&&shot.mode.startsWith('stake')?'stake':null;
-    if(kind){
-      ui.save();ui.translate(p.x,p.y);ui.scale(p.scale,p.scale);
-      const painted=drawPhysicalShot(ui,kind,{x:0,y:0},v,shot.age,kind==='arrow'&&shot.skill!=='A01'?shot.color:undefined);
-      ui.restore();
-      if(painted)continue;
-    }
-    const trail=(shot.trail??[]).map(t=>scene.screenPoint(t.x,t.y,t.visualAltitude??bowPlane));
-    const q={...shot,x:p.x,y:p.y,vx:v.x,vy:v.y,trail};
-    if(shot.body){
-      if(trail.length>1){
-        ui.save();ui.strokeStyle='rgba(196,198,176,.38)';ui.lineWidth=2;
-        ui.beginPath();trail.forEach((t,i)=>i?ui.lineTo(t.x,t.y):ui.moveTo(t.x,t.y));ui.lineTo(p.x,p.y);ui.stroke();ui.restore();
-      }
-    }else if(fx)fx.projectile(ui,q);
-    else scene.projectile(ui,q);
-  }
+  return scene.pred=scene.xyzPreview.prediction;
 }
 export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,power,charging,time,effectDt){
   const C=globalThis.HONRO_CORE,b=e.b,active=e.active,fx=scene.arcFx,skill=C.SKILLS[selected];
-  for(const {u,body} of actors.values()){
+  for(const {u,body,renderFoot} of actors.values()){
     if(u.dead||!(u.side===0||u.side===2||u.honroAlly||u.awake||u.hurt>0))continue;
-    const foot=center(u),head=scene.screenPoint(foot.x,foot.y,body.size+body.lift+6);
+    const head=scene.screenXYZ({x:renderFoot.x,y:renderFoot.z,z:renderFoot.y+(body.size+6)/40});
     if(head.depth<=.1||head.x<-35||head.x>lens.w+35||head.y<-10||head.y>lens.h)continue;
     const w=Math.max(15,30*Math.min(1.65,head.scale));
     ui.fillStyle='#19211de0';ui.fillRect(head.x-w/2,head.y,w,3);
@@ -163,17 +156,15 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
   if(fx){
     fx.time=scene.time;
     fx.scale=scene.scale;
-    for(const field of b.fields){
-      ui.save();ui.transform(...plane(scene,field.x,field.y));fx.field(ui,field);ui.restore();
-    }
-    for(const zone of b.zones){
-      ui.save();ui.transform(...plane(scene,zone.x,zone.y));fx.worldZones(ui,[zone],true);ui.restore();
-    }
   }
-  if(b.stakes?.length){
-    C.drawStakes(ui,e,time,scene.scale, (x,y)=>{
-      ui.transform(...plane(scene,x,y));ui.translate(x,y);
-    });
+  for(const stake of b.stakes??[]){
+    if((stake.expires??Infinity)<=b.round)continue;
+    const point=stake.xyz??scene.pointXYZ(stake.x,stake.y);
+    const p=scene.screenXYZ({...point,z:point.z+.87});
+    if(p.depth<=.1||p.x<0||p.x>lens.w||p.y<0||p.y>lens.h)continue;
+    const remaining=stake.expires!==undefined?` · ${stake.expires-b.round}턴`:'';
+    ui.save();ui.font='11px serif';ui.fillStyle='#ddd2b0';ui.textAlign='center';
+    ui.fillText(`${C.SKILLS[stake.skill]?.name??'진목'}${remaining}`,p.x,p.y);ui.restore();
   }
   if(active&&b.units.some(u=>u.bladeScreen||u.salheun)){
     const foot=center(active);
@@ -182,17 +173,13 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
   }
   if(e.canAct()&&skill&&!scene.storyFrozen){
     const targetPower=charging?power:(active.lastPower??power);
-    scene.pred=C.guidePrediction(e,active,skill,targetPower);
     const origin=e.projectileOrigin(active,skill,active.angle);
-    ui.save();ui.transform(...plane(scene,origin.x,origin.y,bowPlane));
-    if(selected==='A09'&&scene.plannedTurn)C.drawPlannedArrow(ui,scene.plannedTurn,scene.scale);
-    else C.drawAimDirection(ui,e,active,skill,targetPower,charging,time,scene.scale);
+    ui.save();ui.transform(...plane(scene,origin.x,origin.y,bowPlane,origin.xyz));
+    if(!(selected==='A09'&&scene.plannedTurn))C.drawAimDirection(ui,e,active,skill,targetPower,charging,time,scene.scale);
     ui.restore();
-    if(scene.pred.goal&&!(selected==='A09'&&scene.plannedTurn))screenPaths(C,ui,scene,skill,active,scene.pred);
   }
-  drawShots(scene,ui,C,b.projectiles,fx);
   if(fx)fx.worldFx(ui,effectDt,false,effectDt,f=>{
-    if(f.kind==='text')return {ctx:ui,fx:{...f,...scene.screenPoint(f.x,f.y,4)}};
+    if(f.kind==='text')return {ctx:ui,fx:{...f,...(f.xyz?scene.screenXYZ({...f.xyz,z:f.xyz.z+f.age*.25}):scene.screenPoint(f.x,f.y,4))}};
     if(f.kind==='lightningBolt'){
       const p=scene.screenPoint(f.x,f.y,f.headHeight??bowPlane),k=40/112.5*p.scale;
       return {ctx:ui,transform:[k,0,0,k,p.x,p.y],fx:{...f,x:0,y:-245,x2:0,y2:0}};

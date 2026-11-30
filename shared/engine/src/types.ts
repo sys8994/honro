@@ -5,7 +5,15 @@ import type {PhysicsEnvironment,PhysicsPatch,PhysicsCue} from './physics';
 export type ClassId = 'mage' | 'archer' | 'knight' | 'occultist';
 export type Side = 0 | 1 | 2;
 export type Material = 'rock' | 'stone' | 'wood' | 'metal' | 'ice' | 'barrel' | 'device' | 'support' | 'crystal';
+export type WorldPoint = {x:number;y:number;z:number};
+export type WorldFlight = WorldPoint & {
+    vx:number;vy:number;vz:number;
+    /** Versioned persistent state. Descendants inherit the clock, never the identity. */
+    version:1;id:number;mode:string;life:number;
+    travelled?:number;distanceLimit?:number;
+};
 export type Vec = {
+    xyz?: WorldPoint;
     x: number;
     y: number;
 };
@@ -207,6 +215,7 @@ export interface Unit {
     summonGrowthHits?: number;
     auraHits?: Record<string,string>;
     summonFloating?: boolean;
+    summonXYZ?: WorldPoint;
     spiritSight?: boolean;
     manifested?: boolean;
     spiritHidden?: boolean;
@@ -319,6 +328,8 @@ export interface Unit {
 /** Persisted cast provenance is independent of later capture/release allegiance. */
 export interface CombatReportSource {cls?:string|null;side?:Side;kind:string;skill:string;id?:string|null;parent?:string|null;}
 export interface Projectile extends DamageOrigin {
+    xyz?: WorldFlight;
+    launchXYZ?: WorldPoint;
     enemyEffectAttack?: EnemyEffectAttack;
     enemyEffectWind?: number;
     honroReportSource?: CombatReportSource;
@@ -416,6 +427,7 @@ export interface Projectile extends DamageOrigin {
     ultimateBurst?: boolean;
 }
 export interface Zone extends DamageOrigin {
+    worldAnchor?: WorldPoint;
     equipmentFrost?:boolean;
     honroReportSource?: CombatReportSource;
     /** Original cast identity for reporting; absent in legacy zones. */
@@ -474,7 +486,7 @@ export interface Battle {
     practiceCombat?: boolean;
     skillRevision?: number;
     cast?: {owner:string;skill:string;shot:number;cost:number;enemyDamage:number;refunded?:boolean};
-    stakes?: (DamageOrigin & {equipmentHealScale?:number;effectBoost?:number;id:number;skill:string;owner:string;side:Side;x:number;y:number;rank:number;damage:number;shot:number;active?:boolean;expires?:number;authoredPassage?:true;lastTriggerRound?:number;usedRounds?:Record<string,number>;inside?:string[];crossed?:Record<string,string>;budgetTurns?:Record<string,string>})[];
+    stakes?: (DamageOrigin & {xyz?:WorldPoint;normal?:WorldPoint;equipmentHealScale?:number;effectBoost?:number;id:number;skill:string;owner:string;side:Side;x:number;y:number;rank:number;damage:number;shot:number;active?:boolean;expires?:number;authoredPassage?:true;lastTriggerRound?:number;usedRounds?:Record<string,number>;inside?:string[];crossed?:Record<string,string>;budgetTurns?:Record<string,string>})[];
     physics?:PhysicsEnvironment;
     summonTurn?:{queue:string[];index:number;stage:'approach'|'attack'|'wait';elapsed:number;hold:number;start?:Vec;destination?:Vec;targetId?:string;returnActive:string;practice:boolean;afterActor?:boolean};
     occultTraps?: (DamageOrigin & {autonomous?:boolean;id:number;x:number;y:number;owner:string;skill:string;rank:number;damage:number;expires:number})[];

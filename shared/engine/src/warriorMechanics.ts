@@ -19,6 +19,7 @@ export function meleeRange(u:Unit,s:Skill,power:number){return s.radius*(1+(['co
 export function meleeFactor(u:Unit,power:number){return .88+(.47+passiveTuning(passiveRank(u,'SP01')).swordCharge)*power;}
 export function meleeSpan(u:Unit,s:Skill,power=0){const base=s.mode==='meleeWide'?48:s.mode==='counterStance'?40:s.mode==='meleeCombo'?22:25;return rad(base+Math.max(0,(u.ranks[s.id]||1)-1)*1.5+clamp(power,0,1)*10+passiveRank(u,'SP01')*.5);}
 export function meleeContains(e:Engine,u:Unit,t:Unit,range:number,angle=-rad(u.angle),span=meleeSpan(u,SKILLS.S00)){
+ if(!e.spatialMeleeAllows(u,t))return false;
  const a=at(u),padding=6,bodyRadius=t.r+padding;
  // A tall sprite can visibly overlap the preview sector even when its centre is outside it.
  for(const offset of [-.22,0,.22]){
@@ -92,8 +93,8 @@ export function startWarriorCast(e:Engine,s:Skill,u:Unit){
   return;
  }
  if(s.branch==='rush'){
-  p.body=true;p.radius=u.r;Object.assign(p,e.projectileOrigin(u,s,u.angle));p.returnX=u.x;p.returnY=u.y;
-  p.launchX=p.x;p.launchY=p.y;p.apexY=p.y;p.trail=[{x:p.x,y:p.y}];u.airborne=true;u.vx=u.vy=0;
+  p.body=true;p.radius=u.r;e.commitFlight(p,e.projectileOrigin(u,s,u.angle));p.returnX=u.x;p.returnY=u.y;
+  p.launchX=p.x;p.launchY=p.y;p.apexY=p.y;p.trail=[e.flightPoint(p)];u.airborne=true;u.vx=u.vy=0;
  }
  if(s.branch==='blade'){
   const stored=u.bladeStored||0;if(stored){p.damage*=1+stored;p.vx*=1+stored*.22;p.vy*=1+stored*.22;p.sizeBoost=(p.sizeBoost||1)*(1+stored*.3);u.bladeStored=0;}
@@ -141,6 +142,7 @@ export function tickWarrior(e:Engine,dt:number){
 }
 export function manualDive(e:Engine){
  const p=e.b.projectiles.find(p=>p.owner===e.b.active&&p.mode==='warriorDive'&&!p.dived);if(e.b.phase!=='flight'||!p)return false;
+ if(p.xyz){p.dived=true;p.vx*=.18;p.vy*=.18;p.xyz={...p.xyz,vz:Math.min(-6.2,p.xyz.vz)};e.skillSound('swing',p.owner,p.skill,p.shot);return true;}
  if(p.planar){p.dived=true;p.planar.seconds=p.flightAge||0;e.skillSound('swing',p.owner,p.skill,p.shot);return true;}
  p.dived=true;p.vx*=.18;p.vy=Math.max(650,p.vy);p.gravityScale=3.5;if(!e.skillSound('swing',p.owner,p.skill,p.shot))e.emit('sound',{name:'sword'});return true;
 }
@@ -202,10 +204,10 @@ function land(e:Engine,p:Projectile,h?:Collision){
  if(p.mode==='warriorDive'){
   const drop=p.planar?Math.hypot(p.x-(p.launchX??p.x),p.y-(p.launchY??p.y)):Math.max(0,p.y-(p.apexY||p.y));
   const factor=p.dived?1.35+Math.min(.30,drop/1800):.75,radius=p.dived?p.blast:80;
-  for(const t of e.b.units.filter(t=>foe(u,t))){const d=Math.hypot(t.x-p.x,t.y-t.h*.45-p.y);if(d<radius+t.r)e.hurt(t,p.damage*factor*(1-.65*clamp(d/radius,0,1)),p.owner,true,p,p);}
+  for(const t of e.b.units.filter(t=>foe(u,t)&&e.spatialEffectAllows(t,p,radius))){const d=Math.hypot(t.x-p.x,t.y-t.h*.45-p.y);if(d<radius+t.r)e.hurt(t,p.damage*factor*(1-.65*clamp(d/radius,0,1)),p.owner,true,p,p);}
   stroke(e,u,radius,u.facing,'#d2d7cb',3);if(!e.skillSound('landing',p.owner,p.skill,p.shot))e.emit('sound',{name:'hit'});
  }else if(p.mode==='warriorLeap'||p.planar&&p.mode==='warriorFollow'){
-  const t=h?.unit&&foe(u,h.unit)?h.unit:e.b.units.filter(t=>foe(u,t)&&Math.hypot(t.x-p.x,t.y-t.h*.5-p.y)<p.blast+t.r).sort((a,b)=>p.planar?e.damageDistance(a,p)-e.damageDistance(b,p):Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
+  const t=h?.unit&&foe(u,h.unit)?h.unit:e.b.units.filter(t=>foe(u,t)&&e.spatialEffectAllows(t,p,p.blast)&&Math.hypot(t.x-p.x,t.y-t.h*.5-p.y)<p.blast+t.r).sort((a,b)=>p.planar?e.damageDistance(a,p)-e.damageDistance(b,p):Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
   if(t)e.hurt(t,p.damage,p.owner,true,p,p);stroke(e,u,95);
   if(t&&gearHas(p,'hw_jump_cost')){if(p.planar){const d=Math.hypot(p.vx,p.vy)||1;gearMove(e,u,-180*p.vx/d,-180*p.vy/d);}else{const dx=-Math.sign(p.vx||u.facing)*180;if(!gearMove(e,u,dx))gearState(u).landingRetreat=dx;}}
  }
@@ -227,7 +229,15 @@ function burstBlade(e:Engine,p:Projectile,point:Vec){
 }
 export function finishPlanarWarrior(e:Engine,p:Projectile){
  if(!SKILLS[p.skill].martial)return false;
- if(p.body)land(e,p);
+ if(p.body){
+  if(p.xyz&&!(e as any).landRush(p)){
+   p.vx=p.vy=0;
+   p.xyz={...p.xyz,vx:0,vy:0,vz:Math.min(p.xyz.vz,-.25)};
+   if(p.planar)p.planar.seconds=1e6;
+   return true;
+  }
+  land(e,p);
+ }
  else if(p.mode==='bladeBurst')burstBlade(e,p,p);
  else e.remove(p);
  return true;
@@ -235,7 +245,7 @@ export function finishPlanarWarrior(e:Engine,p:Projectile){
 export function stepWarrior(e:Engine,p:Projectile,dt:number){
  if(!SKILLS[p.skill]?.martial)return false;
  const u=e.unit(p.owner);if(!u||u.dead){if(u)u.airborne=false;e.remove(p);return true;}
- const a={x:p.x,y:p.y},motion=e.advanceProjectile(p,dt);
+ const a=e.flightPoint(p),motion=e.advanceProjectile(p,dt);
  if(p.planar&&p.skill==='S09'&&p.equipment?.groundLeft!==undefined){
   const d=Math.hypot(motion.x-a.x,motion.y-a.y),travel=Math.min(p.equipment.groundLeft,d);
   if(travel<=0){e.remove(p);return true;}
@@ -248,13 +258,13 @@ export function stepWarrior(e:Engine,p:Projectile,dt:number){
  }
  p.vx=motion.vx;p.vy=motion.vy;p.apexY=Math.min(p.apexY??p.y,motion.y);
  const rush=SKILLS[p.skill].branch==='rush';
- const wall=rush?e.bodyFlightCollision(u,a,motion):e.collision(a,motion,p.radius,p.owner,[],false,[],true,!p.body);
+ const wall=rush?e.bodyFlightCollision(u,a,motion):e.collision(a,motion,p.radius,p.owner,[],false,[],true,!p.body,p);
  const end=wall||motion;
  e.passFields(p,a,end);if(!e.b.projectiles.includes(p))return true;
  if(p.orbit){
   // Orbit centre follows the aimed projectile; independently moving blades are automatic.
   const orbitAttack={...p,autonomous:true};
-  for(const blade of p.orbit.blades){const before=orbitPoint({...p,...a},blade,Math.max(0,p.age-dt)),after=orbitPoint({...p,x:end.x,y:end.y},blade),block=e.projectileCollision(before,after,5,p.owner,[],false),stop=block||after;
+  for(const blade of p.orbit.blades){const before=e.flightOffset(p,orbitPoint({...p,x:a.x,y:a.y},blade,Math.max(0,p.age-dt))),after=e.flightOffset(p,orbitPoint({...p,x:end.x,y:end.y},blade)),block=e.projectileCollision(before,after,5,p.owner,[],false),stop=block||after;
    for(const t of e.b.units.filter(t=>!t.dead&&e.attackAllows(t,p.owner,orbitAttack)&&t.id!==p.owner)){if((blade.hits[t.id]||0)>=2||p.age-(blade.lastHits[t.id]??-10)<.28)continue;if(e.damageSweep(t,before,stop,8)){blade.hits[t.id]=(blade.hits[t.id]||0)+1;blade.lastHits[t.id]=p.age;e.hurt(t,p.damage,p.owner,true,orbitAttack,stop);}}
   }
  }else {
@@ -264,16 +274,23 @@ export function stepWarrior(e:Engine,p:Projectile,dt:number){
     if(gearPass(e,t,p))continue;
     if(gearAlly(e,t,u,p)){e.remove(p);return true;}
    }p.hit.push(t.id);
+   if(p.xyz&&h)e.flightContact(p,{...e.flightLerp(a,end,h.t),t:h.t,n:h.n,unit:t});
    if(rush){if(p.mode==='warriorDive')continue;if(p.mode==='warriorLeap'){p.x=a.x+(end.x-a.x)*h!.t;p.y=a.y+(end.y-a.y)*h!.t;land(e,p,{...h!,x:p.x,y:p.y,unit:t});return true;}
     e.hurt(t,p.damage,p.owner,true,p,end);stroke(e,{...u,x:end.x,y:end.y+u.h*.5},70);
     if(p.mode==='warriorDrive'&&!t.fixed&&!t.airborne&&!t.jumping&&(p.planar?e.grounded(t):e.surface(t.x,t.y-5,t.y+5)))e.impulse(t,p.planar?300*p.vx/(Math.hypot(p.vx,p.vy)||1):Math.sign(p.vx||u.facing)*300,p.planar?300*p.vy/(Math.hypot(p.vx,p.vy)||1):0,p);
    }else {if(p.mode==='bladeBurst'){burstBlade(e,p,{x:a.x+(end.x-a.x)*h!.t,y:a.y+(end.y-a.y)*h!.t});return true;}bladeHit(e,p,t);if(p.mode!=='bladePierce'){e.remove(p);return true;}}
   }
  }
- p.x=end.x;p.y=end.y;
+ if(p.xyz&&wall)e.flightContact(p,wall);
+ if(rush&&p.xyz&&wall){
+   if((e as any).landRush(p,wall))land(e,p,wall);
+   else (e as any).settleRush(p,wall);
+   return true;
+ }
+ e.commitFlight(p,end);
  if(rush){u.x=p.x;u.y=p.y+u.h*.5;u.facing=p.vx>=0?1:-1;}
- if(wall){if(p.skill==='S09'&&gearHas(p,'hw_blade')&&gearBody(p)&&p.equipment!.groundLeft===undefined&&(p.planar||wall.n.y<-.35&&p.vy>=0)){p.equipment!.groundLeft=400;p.x=wall.x+wall.n.x*(p.radius+1);p.y=wall.y+wall.n.y*(p.radius+1);if(p.planar){const tx=-wall.n.y,ty=wall.n.x,dot=tx*p.vx+ty*p.vy,k=(dot<0?-1:1)*Math.max(400,Math.abs(dot));p.vx=tx*k;p.vy=ty*k;}else{p.vx=Math.sign(p.vx||u.facing)*Math.max(400,Math.abs(p.vx));p.vy=0;}p.gravityScale=0;e.fx('spark',p.x,p.y,p.color,22);return true;}if(rush)land(e,p,wall);else if(p.mode==='bladeBurst')burstBlade(e,p,{x:wall.x+wall.n.x*(p.radius+2),y:wall.y+wall.n.y*(p.radius+2)});else {e.fx('spark',p.x,p.y,'#b5c6c3',18);e.remove(p);}return true;}
- p.trail.push({x:p.x,y:p.y});if(p.trail.length>(rush?26:18))p.trail.shift();
+ if(wall){if(p.skill==='S09'&&gearHas(p,'hw_blade')&&gearBody(p)&&p.equipment!.groundLeft===undefined&&(p.planar||wall.n.y<-.35&&p.vy>=0)){p.equipment!.groundLeft=400;p.x=wall.x+wall.n.x*(p.radius+1);p.y=wall.y+wall.n.y*(p.radius+1);if(p.planar){const speed=Math.hypot(p.vx,p.vy)||1,face=Math.hypot(wall.n.x,wall.n.y);const tx=p.xyz?(face?-wall.n.y/face:p.vx/speed):-wall.n.y,ty=p.xyz?(face?wall.n.x/face:p.vy/speed):wall.n.x,dot=tx*p.vx+ty*p.vy,k=(dot<0?-1:1)*Math.max(400,Math.abs(dot));p.vx=tx*k;p.vy=ty*k;}else{p.vx=Math.sign(p.vx||u.facing)*Math.max(400,Math.abs(p.vx));p.vy=0;}p.gravityScale=0;e.fx('spark',p.x,p.y,p.color,22);return true;}if(rush)land(e,p,wall);else if(p.mode==='bladeBurst')burstBlade(e,p,{x:wall.x+wall.n.x*(p.radius+2),y:wall.y+wall.n.y*(p.radius+2)});else {e.fx('spark',p.x,p.y,'#b5c6c3',18);e.remove(p);}return true;}
+ p.trail.push(e.flightPoint(p));if(p.trail.length>(rush?26:18))p.trail.shift();
  if(p.equipment?.groundLeft===0){e.remove(p);return true;}
  if(!p.planar&&(p.age>10||p.y>e.b.height+80||p.x< -150||p.x>e.b.width+150||p.y< -1700)){if(rush){u.airborne=false;e.recover(u);}e.remove(p);}
  return true;

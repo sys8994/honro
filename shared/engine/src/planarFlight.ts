@@ -34,6 +34,7 @@ export function arcSample(p:Projectile, launchHeight=0){
  return {height:(1-t)*(startHeight+4*peak*t),slope:t>=1?0:(4*peak*(1-2*t)-startHeight)/seconds};
 }
 export function restartArc(e:Engine,p:Projectile){
+ if(p.xyz)return;
  const plan=livePlan(p),owner=e.unit(p.owner);if(!plan?.lob||!owner)return;
  const start=p.flightAge||0,left=Math.max(STEP,plan.seconds-start);
  let duration=left;
@@ -72,8 +73,9 @@ export function setPlanarFlight(e:Engine,p:Projectile,u:Unit,s:Skill,angle:numbe
  if(p.mode==='waveBagua'){p.targetPoint=p.planar.goal;p.plannedTime=Infinity;}
 }
 export function livePlan(p:Projectile){return p.planar?.mode===p.mode?p.planar:undefined;}
-export function arrival(p:Projectile){const len=Math.hypot(p.vx,p.vy)||1;return {x:p.x,y:p.y,t:1,n:{x:-p.vx/len,y:-p.vy/len}};}
+export function arrival(p:Projectile){const len=Math.hypot(p.vx,p.vy)||1;return {...(p.xyz?{xyz:p.xyz}:{}),x:p.x,y:p.y,t:1,n:{x:-p.vx/len,y:-p.vy/len}};}
 export function precise(e:Engine,p:Projectile,t:Unit){
+ if(p.xyz)return e.preciseWorld(p,t);
  const goal=p.planar?.goal;if(!goal)return false;
  const a=e.damageAim(t);return Math.hypot(goal.x-a.x,goal.y-a.y)<=PRECISION_RADIUS;
 }

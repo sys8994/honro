@@ -23,17 +23,19 @@ export interface SpatialPolicy {
     /** Intentional full-charge trigger time. Type A never has one. */
     trigger?: number;
     triggerMin?: number;
+    triggerDistance?: number;
+    triggerDistanceMin?: number;
 }
 
 export const SPATIAL_GRAVITY = 9.81;
 
 type Response = Pick<SpatialPolicy, 'hit' | 'reaction' | 'terminal'>;
-type Tuning = Partial<Response> & {gravityScale?:number; radius?:number; trigger?:number; triggerMin?:number;};
+type Tuning = Partial<Response> & {gravityScale?:number; radius?:number; trigger?:number; triggerMin?:number; triggerDistance?:number; triggerDistanceMin?:number;};
 function flight(stopper: SpatialStopper, altitude: number, speedMin: number, speedMax: number, tuning: Tuning = {}) {
-    const {gravityScale=1, radius=.06, trigger, triggerMin, reaction='impact', terminal='resolve',
+    const {gravityScale=1, radius=.06, trigger, triggerMin, triggerDistance, triggerDistanceMin, reaction='impact', terminal='resolve',
         hit=stopper===1||stopper===3?'contact':'none'} = tuning;
-    return {type: trigger === undefined ? 'A' : 'B', stopper, altitude, speedMin, speedMax,
-        gravity:gravityScale*SPATIAL_GRAVITY,radius,hit,reaction,terminal,trigger,triggerMin} satisfies Omit<SpatialPolicy,'drag'>;
+    return {type: trigger === undefined && triggerDistance === undefined ? 'A' : 'B', stopper, altitude, speedMin, speedMax,
+        gravity:gravityScale*SPATIAL_GRAVITY,radius,hit,reaction,terminal,trigger,triggerMin,triggerDistance,triggerDistanceMin} satisfies Omit<SpatialPolicy,'drag'>;
 }
 const arrow = (speedMax: number, tuning: Tuning = {}, altitude=8) =>
     flight(1, altitude, 8, speedMax, {radius:.032,...tuning});
@@ -48,7 +50,7 @@ const ghost = (stopper: SpatialStopper, altitude: number, speedMin: number, spee
 
 /** Authored flight profiles for the active heroes and Yeonmok's creature kits. */
 const primary: Record<string, Omit<SpatialPolicy,'drag'>> = {
-    A01:arrow(26),
+    A01:flight(1,6,6.2,26,{radius:.032}),
     A02:arrow(29,{reaction:'pierce'}),
     A03:arrow(27,{reaction:'chain'}),
     A04:arrow(27,{reaction:'spread'}),
@@ -87,11 +89,11 @@ const primary: Record<string, Omit<SpatialPolicy,'drag'>> = {
     S12:blade(2,{hit:'sweep',reaction:'orbit'}),
     S13:rush(38,9.2),
     S14:blade(1,{terminal:'burst'}),
-    S15:rush(11,12,true),
+    S15:flight(2,0,2.8,12,{radius:.2,hit:'sweep',reaction:'sweep',terminal:'land',triggerMin:.28,trigger:.82}),
     O01:ghost(1,3,4.7,12.4,{terminal:'burst',triggerMin:.5,trigger:1.42}),
     O02:ghost(4,4,4.6,14,{hit:'sweep',terminal:'burst',triggerMin:.7425,trigger:2.16}),
     O03:ghost(1,19,5.3,11.2,{gravityScale:-.62,reaction:'split',terminal:'split',triggerMin:.62,trigger:1.52}),
-    O04:ghost(3,2,6,15.2,{gravityScale:.08,terminal:'burst',triggerMin:.47,trigger:1.58}),
+    O04:ghost(3,2,6,15.2,{gravityScale:.08,terminal:'burst',triggerMin:.47,trigger:1.58,triggerDistanceMin:3,triggerDistance:16}),
     O05:ghost(2,3,5.0,13,{gravityScale:.14,hit:'sweep',reaction:'return',terminal:'return',triggerMin:.65,trigger:1.58}),
     O06:flight(1,12,4.5,15.7,{gravityScale:.75}),
     O07:flight(1,12,4.5,16.1,{gravityScale:.75}),

@@ -16,7 +16,7 @@ const G=globalThis, product=G.HonroTopview;
 // The same descriptions feed the field HUD and the party skill list.
 const skills=G.HONRO_CORE.SKILLS;
 for(const [id,desc] of Object.entries({
-  A11:'앞사람을 넘어 곡사한다. 엄폐물이나 조준한 거리에서 떨어진다. 오래 날수록 위력이 커진다.',
+  A11:G.HonroTopview.world3d?'앞사람을 넘어 곡사한다. 실제로 지형에 닿으면 착점 주위를 때린다.':'앞사람을 넘어 곡사한다. 엄폐물이나 조준한 거리에서 떨어진다. 오래 날수록 위력이 커진다.',
   A13:'열린 사선에서 가까운 적을 추적한다. 비행 시간이 길수록 피해가 커진다.',
   M02:'빙호는 엄폐물에 부딪히면 튕기고, 남은 비행 시간이 끝나면 터진다. 비행 중 다시 눌러 일찍 터뜨릴 수 있다. 얼음 파편이 적을 둔화시킨다.',
   M11:'반탄파는 엄폐물에 부딪혀 갈라지고, 남은 비행 시간 동안 각 갈래가 적을 노린다.',
@@ -60,12 +60,14 @@ async function loadField(id){
     const images=new Map(await Promise.all([...files].map(async ([key,path])=>[key,await bitmap('assets/'+path,key)])));
     const terrain=terrainSpace(m),projection=groundProjection(terrain.cell,m.tileWidth,m.tileHeight);
     const Standard=groundScene(G.HonroScene,terrain,images,projection,f,grass,characters,liveWorld);
-    let Scene=Standard;
+    let Scene=Standard,spatial;
     if(liveWorld){
-      const [{world3dScene},packet]=await Promise.all([import('./world3d-view.mjs'),load('data/yeonmok-world3d.json')]);
-      Scene=await world3dScene(Standard,{base,map:m,field:f,projection,packet});
+      const [{world3dScene},{createWorldCombat},packet]=await Promise.all([
+        import('./world3d-view.mjs'),import('./world3d-combat.mjs'),load('data/yeonmok-world3d.json')]);
+      spatial=createWorldCombat(m,packet);
+      Scene=await world3dScene(Standard,{base,map:m,field:f,projection,packet,spatial});
     }
-    const item={images,map:m,space:terrain,field:f,projection,Engine:spatialEngine(G.HONRO_CORE,terrain,projection),Scene};
+    const item={images,map:m,space:terrain,field:f,projection,Engine:spatialEngine(G.HONRO_CORE,terrain,projection,spatial),Scene};
     if(characters?.benchmark)product.characterBench=characters;
     loaded.set(id,item);return item;
   })();
@@ -330,6 +332,11 @@ function bindField(app){
       app.pickArrowTurn(scene.world(point.x,point.y,bowPlane));return;
     }
     if(!touch&&app.canInput()&&(battle.tvMoveLocked||control.shift||shift||app.charging)){
+      if(e.usesWorldCombat){
+        const picked=scene.pickScreenUnit(point,2);
+        const from=e.aimWorld(u),to=picked&&picked!==u?e.aimWorld(picked):e.combat3d.toWorld(z.x,z.y);
+        delete u.tvPath;e.face(u,to.x-from.x,to.y-from.y);app.dirty=true;return;
+      }
       const raised=scene.world(point.x,point.y,bowPlane),a=e.damageAim(u);
       const targets=e.b.units.filter(v=>v.side===1&&!v.dead).map(v=>e.damageAim(v));
       const target=targets.filter(t=>((raised.x-t.x)/t.rx)**2+((raised.y-t.y)/t.ry)**2<=1).sort((v,w)=>dist(v,raised)-dist(w,raised))[0]||raised;

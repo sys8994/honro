@@ -7,15 +7,15 @@ const flying=u=>!!globalThis.HonroWorld.archetypes[u.honroVariant||u.honroType]?
 // Keep existing budgets, refunds, reductions and saved fractions in canonical units.
 const strideFactor=u=>u.side===0&&!u.summoned?1.5:1;
 const angleTo=(a,z)=>Math.atan2(a.y-z.y,z.x-a.x)*180/Math.PI;
-export function spatialEngine(C,space,projection) {
-  return class GroundEngine extends C.Engine {
+export function spatialEngine(C,space,projection,world) {
+  const GroundEngine=class GroundEngine extends C.Engine {
     constructor(...args){
       super(...args);
       // A pre-fix mid-rush save has no endpoint. Recover its paid launch and
       // elapsed travel, without recasting, charging resources or applying damage.
       for(const p of this.b.projectiles){
         const s=C.SKILLS[p.skill],u=this.unit(p.owner);
-        if(!this.b.honroTopview||p.planar||!p.body||s?.branch!=='rush'||!u||u.dead)continue;
+        if(world||!this.b.honroTopview||p.planar||!p.body||s?.branch!=='rush'||!u||u.dead)continue;
         const start=space.free({x:p.returnX,y:p.returnY-u.h*.5},u.r);
         if(!start)continue;
         const saved={x:p.x,y:p.y},angle=u.angle,power=u.lastPower??.5;
@@ -32,7 +32,7 @@ export function spatialEngine(C,space,projection) {
     stepProjectile(p,dt,paced=false){
       const previous=p.trail?.at(-1),result=super.stepProjectile(p,dt,paced);
       const point=p.trail?.at(-1);
-      if(point&&point!==previous&&p.planar?.lob)point.visualAltitude=C.arcSample(p,bowPlane).height;
+      if(!p.xyz&&point&&point!==previous&&p.planar?.lob)point.visualAltitude=C.arcSample(p,bowPlane).height;
       return result;
     }
     damageAim(u){return strikeVolume(u,projection);}
@@ -219,7 +219,7 @@ export function spatialEngine(C,space,projection) {
       const available=(u.loadout||[]).map(id=>C.SKILLS[id]).filter(s=>s&&!s.passive&&this.manaCost(s,u)<=u.focus);
       if(!available.length){u.intent='기력 회복';this.finishAction();return;}
       const skill=available[(b.round+u.id.length)%available.length],melee=skill.mode.startsWith('beast');
-      const blocked=space.nearest(a,z,3,true,[],true);
+      const blocked=this.usesWorldCombat?null:space.nearest(a,z,3,true,[],true);
       if((d>(melee?u.r+t.r+20:820)||blocked)&&u.moveLeft>3){
         if(!this.travelToward(u,z,1/120)){u.intent='사선 찾기';this.finishAction();}
         return;
@@ -227,8 +227,13 @@ export function spatialEngine(C,space,projection) {
       delete u.tvPath;u.tvEnemyBearing=v;u.tvHeading=v;u.facing=v.x>=0?1:-1;
       if(blocked||(melee?d>u.r+t.r+34:d>900)){u.intent='길목 경계';this.finishAction();return;}
       const shot=melee?{angle:angleTo(a,z),power:.7}:this.bestShot(u,skill,t);
+      if(!melee&&shot?.reachable===false){
+        if(u.moveLeft>3&&this.travelToward(u,z,1/120))return;
+        u.intent='사선 찾기';this.finishAction();return;
+      }
       u.aiAim={skill:skill.id,angle:shot.angle,power:shot.power,age:0,targetId:t.id};
       u.intent=skill.name+' · 준비';this.emit('change');
     }
   };
+  return world?world.wrapEngine(GroundEngine,C,space):GroundEngine;
 }

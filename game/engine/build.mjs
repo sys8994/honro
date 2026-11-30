@@ -23,6 +23,7 @@ export async function buildCore({normal51=false,topview=false}={}){
   }
   const exports=['equipmentCombat','equipment','planarFlight','playerRange','skillAudioMap','waterfallPhysics','audio','bgm','campUI','icons','atlasControls','art','engine','data','world','store','math','progression','enemyAI','balance','balanceModel','passiveBalance','spBalanceModel','stageRules','atlasLayout','physics','projectileGrowth','mageGeometry','gateTravel','totemBehavior','skillMechanics','skillVisuals','warriorData','warriorMechanics','combatPassives','warriorVisuals','summons','locomotion','existence','damageVariance'];
   // The planar enemy navigator delegates authored pattern turns and targeting to the native owner.
+  if(topview)exports.push('spatialPolicy');
   const patterns=topview?",monsterTurn:load('monsterPatterns').monsterTurn,monsterPriorityTarget:load('monsterPatterns').monsterPriorityTarget":"";
   return `const modules={${modules.join(',\n')}};const cache={};function load(id){id=id.replace(/^\\.\\//,'').replace(/\\.js$/,'');if(cache[id])return cache[id].exports;if(!modules[id])throw new Error('Missing internal module: '+id);const m={exports:{}};cache[id]=m;modules[id](m,m.exports,load);return m.exports;}\nglobalThis.HONRO_CORE={${exports.map(id=>`...load('${id}')`).join(',')}${patterns}};`;
 }
