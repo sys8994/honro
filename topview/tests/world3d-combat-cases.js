@@ -116,12 +116,14 @@
   });
   run('terrain-pass lance and no-stopper wraith',()=>{
     const from=xy(10.05,15.2),to=xy(14.75,15.2);
-    const ordinary=cast('A01',from,to,.64);
+    const ordinary=cast('A01',from,to,.20),clearance=cast('A01',from,to,.64);
     const lance=cast('O04',from,to,.6), spirit=cast('O02',from,to,.62);
     assert(ordinary.actual.first?.kind==='rock',JSON.stringify(describe(ordinary)));
+    assert(clearance.actual.first?.kind!=='rock'&&clearance.actual.end.x>ordinary.actual.end.x+1,
+      JSON.stringify(describe(clearance)));
     assert(lance.policy.stopper===3&&lance.actual.first?.unit===lance.target.id&&lance.damage>0,JSON.stringify(describe(lance)));
     assert(spirit.policy.stopper===4&&spirit.policy.type==='B'&&!spirit.actual.first&&spirit.damage>0,JSON.stringify(describe(spirit)));
-    return {ordinary:describe(ordinary),lance:describe(lance),spirit:describe(spirit)};
+    return {ordinary:describe(ordinary),clearance:describe(clearance),lance:describe(lance),spirit:describe(spirit)};
   });
   run('physical distance triggers a missed lance before its time fuse',()=>{
     const {e,user,target,skill}=fixture('O04',xy(6.5,20),xy(11.1,20));

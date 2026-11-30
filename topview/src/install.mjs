@@ -16,7 +16,7 @@ const G=globalThis, product=G.HonroTopview;
 // The same descriptions feed the field HUD and the party skill list.
 const skills=G.HONRO_CORE.SKILLS;
 for(const [id,desc] of Object.entries({
-  A11:G.HonroTopview.world3d?'앞사람을 넘어 곡사한다. 실제로 지형에 닿으면 착점 주위를 때린다.':'앞사람을 넘어 곡사한다. 엄폐물이나 조준한 거리에서 떨어진다. 오래 날수록 위력이 커진다.',
+  A11:'앞사람을 넘어 곡사한다. 엄폐물이나 조준한 거리에서 떨어진다. 오래 날수록 위력이 커진다.',
   A13:'열린 사선에서 가까운 적을 추적한다. 비행 시간이 길수록 피해가 커진다.',
   M02:'빙호는 엄폐물에 부딪히면 튕기고, 남은 비행 시간이 끝나면 터진다. 비행 중 다시 눌러 일찍 터뜨릴 수 있다. 얼음 파편이 적을 둔화시킨다.',
   M11:'반탄파는 엄폐물에 부딪혀 갈라지고, 남은 비행 시간 동안 각 갈래가 적을 노린다.',
@@ -31,6 +31,8 @@ skills.A14.desc=skills.A14.desc.replace('수평거리','비행 거리');
 for(const s of Object.values(skills))if(s.cls==='archer'&&G.HONRO_CORE.PLAYER_RANGE_TUNING[s.id]){
   const factor=G.HONRO_CORE.precisionFactor(s);if(factor>1)s.desc+=` 목표 원 안에 직접 명중하면 피해가 ${factor}배가 된다.`;
 }
+const planarDropDescription=skills.A11.desc;
+const spatialDropDescription=planarDropDescription.replace('엄폐물이나 조준한 거리에서 떨어진다.', '실제 지형에 닿으면 착점 주위를 때린다.');
 const base=new URL('../',import.meta.url);
 const load=async path=>{const r=await fetch(new URL(path,base));if(!r.ok)throw Error(path+' '+r.status);return r.json();};
 const loaded=new Map(),loading=new Map(),bitmaps=new Map();
@@ -75,6 +77,7 @@ async function loadField(id){
 }
 function selectField(id){
   const chapter=loaded.get(id);if(!chapter)throw Error('아직 불러오지 않은 전장 '+id);
+  skills.A11.desc=id===1&&product.world3d?spatialDropDescription:planarDropDescription;
   ({map,space,field}=chapter);Object.assign(product,{space,projection:chapter.projection,Engine:chapter.Engine,Scene:chapter.Scene});
   viewW=map.width*map.tileWidth;viewH=map.height*map.tileHeight;
   miniGround=chapter.mini??=minimapGround(chapter);

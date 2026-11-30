@@ -1,0 +1,5707 @@
+{
+  "chapter": 1,
+  "scope": "Actual Yeonmok M2; detached registry casts and fixed substeps",
+  "liveUnchanged": true,
+  "casts": [
+    {
+      "skill": "A01",
+      "actor": "archer",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/1",
+      "power": 0.62,
+      "ticks": 25,
+      "modes": [
+        "arrow"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 2.5999999940395355,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.740928821871071,
+          "y": 17.4,
+          "z": 1.4490656455583206
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 10.740928821871071,
+        "y": 17.4,
+        "z": 1.4490656455583206
+      },
+      "previewEnd": {
+        "x": 10.740928821871071,
+        "y": 17.4,
+        "z": 1.4490656455583206
+      },
+      "actualEnd": {
+        "x": 10.740928821871071,
+        "y": 17.4,
+        "z": 1.4490656455583206,
+        "vx": 18.2492949588806,
+        "vy": 0,
+        "vz": -0.052448741103022,
+        "id": 1,
+        "mode": "arrow",
+        "version": 1,
+        "life": 0.20833333333333331
+      },
+      "damage": 75,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 2,
+        "text": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "A02",
+      "actor": "archer",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/1",
+      "power": 0.62,
+      "ticks": 113,
+      "modes": [
+        "pierce"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 7,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.858251157678358,
+          "y": 17.4,
+          "z": 1.630343517491381
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 10.858251157678358,
+        "y": 17.4,
+        "z": 1.630343517491381
+      },
+      "previewEnd": {
+        "x": 26.25780650829173,
+        "y": 17.4,
+        "z": -0.30800000000000005
+      },
+      "actualEnd": {
+        "x": 26.25780650829173,
+        "y": 17.4,
+        "z": -0.30800000000000005,
+        "vx": 20.15664369831288,
+        "vy": 0,
+        "vz": -6.220742606255805,
+        "id": 1,
+        "mode": "pierce",
+        "version": 1,
+        "life": 0.9416666666666658
+      },
+      "damage": 134,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 2,
+        "text": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "A03",
+      "actor": "archer",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/1",
+      "power": 0.62,
+      "ticks": 24,
+      "modes": [
+        "chainArrow"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 4.200000002980232,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.827989351389455,
+          "y": 17.4,
+          "z": 1.6076267612561097
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 10.827989351389455,
+        "y": 17.4,
+        "z": 1.6076267612561097
+      },
+      "previewEnd": {
+        "x": 10.827989351389455,
+        "y": 17.4,
+        "z": 1.6076267612561097
+      },
+      "actualEnd": {
+        "x": 10.827989351389455,
+        "y": 17.4,
+        "z": 1.6076267612561097,
+        "vx": 19.459050761761024,
+        "vy": 0,
+        "vz": 0.8426625322180732,
+        "id": 1,
+        "mode": "chainArrow",
+        "version": 1,
+        "life": 0.19999999999999998
+      },
+      "damage": 174,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 2,
+        "text": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "A04",
+      "actor": "archer",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/1",
+      "power": 0.62,
+      "ticks": 110,
+      "modes": [
+        "triple"
+      ],
+      "born": 6,
+      "xyzShots": 6,
+      "previewMs": 33.8999999910593,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.846274905608212,
+          "y": 17.32489811860937,
+          "z": 1.6084245518221552
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 10.846274905608212,
+        "y": 17.32489811860937,
+        "z": 1.6084245518221552
+      },
+      "previewEnd": {
+        "x": 10.846274905608212,
+        "y": 17.32489811860937,
+        "z": 1.6084245518221552
+      },
+      "actualEnd": {
+        "x": 10.846274905608212,
+        "y": 17.32489811860937,
+        "z": 1.6084245518221552,
+        "vx": 19.455502654233413,
+        "vy": -0.33618325680410255,
+        "vz": 0.8330891639771048,
+        "id": 4,
+        "mode": "triple",
+        "version": 1,
+        "life": 0.19999999999999998
+      },
+      "damage": 104,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 7,
+        "text": 2
+      },
+      "pass": true
+    },
+    {
+      "skill": "A05",
+      "actor": "archer",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/1",
+      "power": 0.62,
+      "ticks": 24,
+      "modes": [
+        "push"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 4,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.814549105496624,
+          "y": 17.4,
+          "z": 1.5950728659957953
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 10.814549105496624,
+        "y": 17.4,
+        "z": 1.5950728659957953
+      },
+      "previewEnd": {
+        "x": 10.814549105496624,
+        "y": 17.4,
+        "z": 1.5950728659957953
+      },
+      "actualEnd": {
+        "x": 10.814549105496624,
+        "y": 17.4,
+        "z": 1.5950728659957953,
+        "vx": 18.845541527501613,
+        "vy": 0,
+        "vz": 0.7021609756190196,
+        "id": 1,
+        "mode": "push",
+        "version": 1,
+        "life": 0.19999999999999998
+      },
+      "damage": 131,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 2,
+        "text": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "A06",
+      "actor": "archer",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/1",
+      "power": 0.62,
+      "ticks": 23,
+      "modes": [
+        "recoveryArrow"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 2,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.842405741448529,
+          "y": 17.4,
+          "z": 1.6193037258904193
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 10.842405741448529,
+        "y": 17.4,
+        "z": 1.6193037258904193
+      },
+      "previewEnd": {
+        "x": 10.842405741448529,
+        "y": 17.4,
+        "z": 1.6193037258904193
+      },
+      "actualEnd": {
+        "x": 10.842405741448529,
+        "y": 17.4,
+        "z": 1.6193037258904193,
+        "vx": 20.072526807118795,
+        "vy": 0,
+        "vz": 0.9793861220102288,
+        "id": 1,
+        "mode": "recoveryArrow",
+        "version": 1,
+        "life": 0.19166666666666665
+      },
+      "damage": 107,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 2,
+        "text": 1,
+        "inkLine": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "A07",
+      "actor": "archer",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/1",
+      "power": 0.62,
+      "ticks": 23,
+      "modes": [
+        "breakArrow"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 1.7999999970197678,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.850094882583742,
+          "y": 17.4,
+          "z": 1.6248777693769596
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 10.850094882583742,
+        "y": 17.4,
+        "z": 1.6248777693769596
+      },
+      "previewEnd": {
+        "x": 10.850094882583742,
+        "y": 17.4,
+        "z": 1.6248777693769596
+      },
+      "actualEnd": {
+        "x": 10.850094882583742,
+        "y": 17.4,
+        "z": 1.6248777693769596,
+        "vx": 20.379248477630085,
+        "vy": 0,
+        "vz": 1.0463815750441148,
+        "id": 1,
+        "mode": "breakArrow",
+        "version": 1,
+        "life": 0.19166666666666665
+      },
+      "damage": 211,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 3,
+        "text": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "A08",
+      "actor": "archer",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/1",
+      "power": 0.62,
+      "ticks": 264,
+      "modes": [
+        "ironFlower",
+        "ironEmitter",
+        "ironChip"
+      ],
+      "born": 15,
+      "xyzShots": 15,
+      "previewMs": 2.2000000029802322,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.814549105496624,
+          "y": 17.4,
+          "z": 1.5950728659957953
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 10.814549105496624,
+        "y": 17.4,
+        "z": 1.5950728659957953
+      },
+      "previewEnd": {
+        "x": 10.814549105496624,
+        "y": 17.4,
+        "z": 1.5950728659957953
+      },
+      "actualEnd": {
+        "x": 10.814549105496624,
+        "y": 17.4,
+        "z": 1.5950728659957953,
+        "vx": 18.845541527501613,
+        "vy": 0,
+        "vz": 0.7021609756190196,
+        "id": 1,
+        "mode": "ironFlower",
+        "version": 1,
+        "life": 0.19999999999999998
+      },
+      "damage": 451,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 1,
+        "text": 5
+      },
+      "pass": true
+    },
+    {
+      "skill": "A09",
+      "actor": "archer",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/1",
+      "power": 0.62,
+      "ticks": 120,
+      "modes": [
+        "turnArrow"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 10.5,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 25.57118700696092,
+          "y": 17.4,
+          "z": -0.30800000000000005
+        },
+        "id": "terrain:water"
+      },
+      "previewFirst": {
+        "x": 25.57118700696092,
+        "y": 17.4,
+        "z": -0.30800000000000005
+      },
+      "previewEnd": {
+        "x": 25.57118700696092,
+        "y": 17.4,
+        "z": -0.30800000000000005
+      },
+      "actualEnd": {
+        "x": 25.57118700696092,
+        "y": 17.4,
+        "z": -0.30800000000000005,
+        "vx": 18.239196189477283,
+        "vy": 0,
+        "vz": -6.413152090401667,
+        "id": 1,
+        "mode": "turnArrow",
+        "version": 1,
+        "life": 0.9999999999999989
+      },
+      "damage": 0,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 2
+      },
+      "pass": true
+    },
+    {
+      "skill": "A10",
+      "actor": "archer",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": null,
+      "power": 0.62,
+      "ticks": 15,
+      "modes": [],
+      "born": 0,
+      "xyzShots": 0,
+      "previewMs": 0,
+      "firstError": null,
+      "endError": null,
+      "comparable": false,
+      "summonBolt": false,
+      "first": null,
+      "previewFirst": null,
+      "previewEnd": null,
+      "actualEnd": null,
+      "damage": 0,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "ring": 1,
+        "spark": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "A11",
+      "actor": "archer",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/2",
+      "power": 0.62,
+      "ticks": 154,
+      "modes": [
+        "dropArrow"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 11.200000002980232,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 17.345852897589253,
+          "y": 17.4,
+          "z": 0.032
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 17.345852897589253,
+        "y": 17.4,
+        "z": 0.032
+      },
+      "previewEnd": {
+        "x": 17.345852897589253,
+        "y": 17.4,
+        "z": 0.032
+      },
+      "actualEnd": {
+        "x": 17.345852897589253,
+        "y": 17.4,
+        "z": 0.032,
+        "vx": 7.876207437294412,
+        "vy": 0,
+        "vz": -16.488178091754925,
+        "id": 1,
+        "mode": "dropArrow",
+        "version": 1,
+        "life": 1.2833333333333312
+      },
+      "damage": 0,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 2
+      },
+      "pass": true
+    },
+    {
+      "skill": "A12",
+      "actor": "archer",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "B/1",
+      "power": 0.62,
+      "ticks": 112,
+      "modes": [
+        "return"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 9.299999997019768,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 21.662485431320327,
+          "y": 17.4,
+          "z": 0.032
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 21.662485431320327,
+        "y": 17.4,
+        "z": 0.032
+      },
+      "previewEnd": {
+        "x": 22.29518388726236,
+        "y": 17.4,
+        "z": 0.21447362904603842
+      },
+      "actualEnd": {
+        "x": 22.29518388726236,
+        "y": 17.4,
+        "z": 0.21447362904603842,
+        "vx": 17.129418681811867,
+        "vy": 0,
+        "vz": -5.454084759596185,
+        "id": 1,
+        "mode": "return",
+        "version": 1,
+        "life": 0.8916666666666659
+      },
+      "damage": 0,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 2
+      },
+      "pass": true
+    },
+    {
+      "skill": "A13",
+      "actor": "archer",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/1",
+      "power": 0.62,
+      "ticks": 24,
+      "modes": [
+        "homing"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 4.700000002980232,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.738,
+          "y": 17.4,
+          "z": 1.31608099814888
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 10.738,
+        "y": 17.4,
+        "z": 1.31608099814888
+      },
+      "previewEnd": {
+        "x": 10.738,
+        "y": 17.4,
+        "z": 1.31608099814888
+      },
+      "actualEnd": {
+        "x": 10.738,
+        "y": 17.4,
+        "z": 1.31608099814888,
+        "vx": 18.848144197088498,
+        "vy": 0,
+        "vz": -2.366856880911569,
+        "id": 1,
+        "mode": "homing",
+        "version": 1,
+        "life": 0.19999999999999998
+      },
+      "damage": 117,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 2,
+        "text": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "A14",
+      "actor": "archer",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/1",
+      "power": 0.62,
+      "ticks": 117,
+      "modes": [
+        "windArrow"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 9.799999997019768,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 28.14817072604738,
+          "y": 17.4,
+          "z": 0.032
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 28.14817072604738,
+        "y": 17.4,
+        "z": 0.032
+      },
+      "previewEnd": {
+        "x": 28.14817072604738,
+        "y": 17.4,
+        "z": 0.032
+      },
+      "actualEnd": {
+        "x": 28.14817072604738,
+        "y": 17.4,
+        "z": 0.032,
+        "vx": 21.606175388578897,
+        "vy": 0,
+        "vz": -5.991799404497176,
+        "id": 1,
+        "mode": "windArrow",
+        "version": 1,
+        "life": 0.974999999999999
+      },
+      "damage": 0,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 2
+      },
+      "pass": true
+    },
+    {
+      "skill": "A15",
+      "actor": "archer",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "B/1",
+      "power": 0.62,
+      "ticks": 199,
+      "modes": [
+        "seekRain",
+        "seekChild"
+      ],
+      "born": 8,
+      "xyzShots": 8,
+      "previewMs": 132.1000000089407,
+      "firstError": null,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": null,
+      "previewFirst": null,
+      "previewEnd": {
+        "x": 13.50388642604069,
+        "y": 17.4,
+        "z": 3.855606957150367
+      },
+      "actualEnd": {
+        "x": 13.50388642604069,
+        "y": 17.4,
+        "z": 3.855606957150367,
+        "vx": 11.169714174213484,
+        "vy": 0,
+        "vz": 1.6946654589609722,
+        "id": 1,
+        "mode": "seekRain",
+        "version": 1,
+        "life": 0.5833333333333337
+      },
+      "damage": 255,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 8,
+        "text": 4
+      },
+      "pass": true
+    },
+    {
+      "skill": "A99",
+      "actor": "archer",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/1",
+      "power": 0.62,
+      "ticks": 118,
+      "modes": [
+        "executeArrow"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 4.9000000059604645,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 28.9004216741511,
+          "y": 17.4,
+          "z": 0.032
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 28.9004216741511,
+        "y": 17.4,
+        "z": 0.032
+      },
+      "previewEnd": {
+        "x": 28.9004216741511,
+        "y": 17.4,
+        "z": 0.032
+      },
+      "actualEnd": {
+        "x": 28.9004216741511,
+        "y": 17.4,
+        "z": 0.032,
+        "vx": 21.855394895895685,
+        "vy": 0,
+        "vz": -6.02378507436296,
+        "id": 1,
+        "mode": "executeArrow",
+        "version": 1,
+        "life": 0.9833333333333323
+      },
+      "damage": 0,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 2
+      },
+      "pass": true
+    },
+    {
+      "skill": "M01",
+      "actor": "mage",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/1",
+      "power": 0.62,
+      "ticks": 119,
+      "modes": [
+        "qiPulse"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 4.600000008940697,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 17.038161904578,
+          "y": 17.4,
+          "z": 0.06
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 17.038161904578,
+        "y": 17.4,
+        "z": 0.06
+      },
+      "previewEnd": {
+        "x": 17.038161904578,
+        "y": 17.4,
+        "z": 0.06
+      },
+      "actualEnd": {
+        "x": 17.038161904578,
+        "y": 17.4,
+        "z": 0.06,
+        "vx": 10.043128936087534,
+        "vy": 0,
+        "vz": -5.6046105087607785,
+        "id": 1,
+        "mode": "qiPulse",
+        "version": 1,
+        "life": 0.9916666666666656
+      },
+      "damage": 0,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 1,
+        "qiBurst": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "M02",
+      "actor": "mage",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "B/2",
+      "power": 0.62,
+      "ticks": 347,
+      "modes": [
+        "gourdIce",
+        "frostChip"
+      ],
+      "born": 10,
+      "xyzShots": 10,
+      "previewMs": 10.100000008940697,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 17.028745792580175,
+          "y": 17.4,
+          "z": 0.09
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 17.028745792580175,
+        "y": 17.4,
+        "z": 0.09
+      },
+      "previewEnd": {
+        "x": 22.394546228673622,
+        "y": 17.4,
+        "z": 0.31374586574690244
+      },
+      "actualEnd": {
+        "x": 22.394546228673622,
+        "y": 17.4,
+        "z": 0.31374586574690244,
+        "vx": 2.7261145071690054,
+        "vy": 0,
+        "vz": -1.771259601064652,
+        "id": 1,
+        "mode": "gourdIce",
+        "version": 1,
+        "life": 2.66666666666666
+      },
+      "damage": 0,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 1,
+        "ring": 3,
+        "burst": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "M03",
+      "actor": "mage",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/1",
+      "power": 0.62,
+      "ticks": 45,
+      "modes": [
+        "waveArc"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 3.2000000029802322,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.71,
+          "y": 17.4,
+          "z": 1.3868635765773247
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 10.71,
+        "y": 17.4,
+        "z": 1.3868635765773247
+      },
+      "previewEnd": {
+        "x": 10.71,
+        "y": 17.4,
+        "z": 1.3868635765773247
+      },
+      "actualEnd": {
+        "x": 10.71,
+        "y": 17.4,
+        "z": 1.3868635765773247,
+        "vx": 10.447150672872377,
+        "vy": 0,
+        "vz": -0.6233922644908453,
+        "id": 1,
+        "mode": "waveArc",
+        "version": 1,
+        "life": 0.37500000000000033
+      },
+      "damage": 156,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 1,
+        "skillGeometry": 1,
+        "inkImpact": 1,
+        "text": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "M04",
+      "actor": "mage",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/2",
+      "power": 0.62,
+      "ticks": 162,
+      "modes": [
+        "gourdThunder"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 4.600000008940697,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 17.701149183295538,
+          "y": 17.4,
+          "z": 0.09
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 17.701149183295538,
+        "y": 17.4,
+        "z": 0.09
+      },
+      "previewEnd": {
+        "x": 17.701149183295538,
+        "y": 17.4,
+        "z": 0.09
+      },
+      "actualEnd": {
+        "x": 17.701149183295538,
+        "y": 17.4,
+        "z": 0.09,
+        "vx": 7.711239135201735,
+        "vy": 0,
+        "vz": -7.050775581190085,
+        "id": 1,
+        "mode": "gourdThunder",
+        "version": 1,
+        "life": 1.3499999999999976
+      },
+      "damage": 0,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 1,
+        "burst": 1,
+        "ring": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "M05",
+      "actor": "mage",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/2",
+      "power": 0.62,
+      "ticks": 196,
+      "modes": [
+        "gourdSky",
+        "skyWait"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 8.700000002980232,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 16.64634579051801,
+          "y": 17.4,
+          "z": 0.09
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 16.64634579051801,
+        "y": 17.4,
+        "z": 0.09
+      },
+      "previewEnd": {
+        "x": 16.64634579051801,
+        "y": 17.4,
+        "z": 0.09
+      },
+      "actualEnd": {
+        "x": 16.64634579051801,
+        "y": 17.4,
+        "z": 0.09,
+        "vx": 7.3184168695016005,
+        "vy": 0,
+        "vz": -6.793972833137665,
+        "id": 1,
+        "mode": "gourdSky",
+        "version": 1,
+        "life": 1.2833333333333312
+      },
+      "damage": 0,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 1,
+        "inkLine": 1,
+        "burst": 1,
+        "ring": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "M06",
+      "actor": "mage",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/2",
+      "power": 0.62,
+      "ticks": 156,
+      "modes": [
+        "gourdFire",
+        "fireChip"
+      ],
+      "born": 10,
+      "xyzShots": 10,
+      "previewMs": 8,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 16.64634579051801,
+          "y": 17.4,
+          "z": 0.09
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 16.64634579051801,
+        "y": 17.4,
+        "z": 0.09
+      },
+      "previewEnd": {
+        "x": 16.64634579051801,
+        "y": 17.4,
+        "z": 0.09
+      },
+      "actualEnd": {
+        "x": 16.64634579051801,
+        "y": 17.4,
+        "z": 0.09,
+        "vx": 7.3184168695016005,
+        "vy": 0,
+        "vz": -6.793972833137665,
+        "id": 1,
+        "mode": "gourdFire",
+        "version": 1,
+        "life": 1.2833333333333312
+      },
+      "damage": 0,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 1,
+        "fireBloom": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "M07",
+      "actor": "mage",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/2",
+      "power": 0.62,
+      "ticks": 171,
+      "modes": [
+        "stakeBlast"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 6.0999999940395355,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 16.418989899900836,
+          "y": 17.4,
+          "z": 0.09
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 16.418989899900836,
+        "y": 17.4,
+        "z": 0.09
+      },
+      "previewEnd": {
+        "x": 16.418989899900836,
+        "y": 17.4,
+        "z": 0.09
+      },
+      "actualEnd": {
+        "x": 16.418989899900836,
+        "y": 17.4,
+        "z": 0.09,
+        "vx": 6.39841171694216,
+        "vy": 0,
+        "vz": -7.398585486763591,
+        "id": 1,
+        "mode": "stakeBlast",
+        "version": 1,
+        "life": 1.4249999999999974
+      },
+      "damage": 0,
+      "stakes": 1,
+      "summons": [],
+      "events": {
+        "spark": 2
+      },
+      "pass": true
+    },
+    {
+      "skill": "M08",
+      "actor": "mage",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/2",
+      "power": 0.62,
+      "ticks": 169,
+      "modes": [
+        "stakePull"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 5.0999999940395355,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 16.091912101965,
+          "y": 17.4,
+          "z": 0.09
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 16.091912101965,
+        "y": 17.4,
+        "z": 0.09
+      },
+      "previewEnd": {
+        "x": 16.091912101965,
+        "y": 17.4,
+        "z": 0.09
+      },
+      "actualEnd": {
+        "x": 16.091912101965,
+        "y": 17.4,
+        "z": 0.09,
+        "vx": 6.287988392227903,
+        "vy": 0,
+        "vz": -7.301837157523778,
+        "id": 1,
+        "mode": "stakePull",
+        "version": 1,
+        "life": 1.4083333333333308
+      },
+      "damage": 0,
+      "stakes": 1,
+      "summons": [],
+      "events": {
+        "spark": 2
+      },
+      "pass": true
+    },
+    {
+      "skill": "M09",
+      "actor": "mage",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/2",
+      "power": 0.62,
+      "ticks": 162,
+      "modes": [
+        "stakeGate"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 5.300000011920929,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 15.246882496724417,
+          "y": 17.4,
+          "z": 0.09
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 15.246882496724417,
+        "y": 17.4,
+        "z": 0.09
+      },
+      "previewEnd": {
+        "x": 15.246882496724417,
+        "y": 17.4,
+        "z": 0.09
+      },
+      "actualEnd": {
+        "x": 15.246882496724417,
+        "y": 17.4,
+        "z": 0.09,
+        "vx": 5.9912160752365775,
+        "vy": 0,
+        "vz": -7.046141943897637,
+        "id": 1,
+        "mode": "stakeGate",
+        "version": 1,
+        "life": 1.3499999999999976
+      },
+      "damage": 0,
+      "stakes": 2,
+      "summons": [],
+      "events": {
+        "spark": 2
+      },
+      "pass": true
+    },
+    {
+      "skill": "M10",
+      "actor": "mage",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/2",
+      "power": 0.62,
+      "ticks": 165,
+      "modes": [
+        "stakeHeal"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 5.200000002980232,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 15.66442338927624,
+          "y": 17.4,
+          "z": 0.09
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 15.66442338927624,
+        "y": 17.4,
+        "z": 0.09
+      },
+      "previewEnd": {
+        "x": 15.66442338927624,
+        "y": 17.4,
+        "z": 0.09
+      },
+      "actualEnd": {
+        "x": 15.66442338927624,
+        "y": 17.4,
+        "z": 0.09,
+        "vx": 6.140025016088058,
+        "vy": 0,
+        "vz": -7.173520765540845,
+        "id": 1,
+        "mode": "stakeHeal",
+        "version": 1,
+        "life": 1.3749999999999976
+      },
+      "damage": 0,
+      "stakes": 1,
+      "summons": [],
+      "events": {
+        "spark": 2
+      },
+      "pass": true
+    },
+    {
+      "skill": "M11",
+      "actor": "mage",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/1",
+      "power": 0.62,
+      "ticks": 36,
+      "modes": [
+        "waveBounce"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 2.4000000059604645,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.710002434565864,
+          "y": 17.4,
+          "z": 1.4111882938499323
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 10.710002434565864,
+        "y": 17.4,
+        "z": 1.4111882938499323
+      },
+      "previewEnd": {
+        "x": 10.710002434565864,
+        "y": 17.4,
+        "z": 1.4111882938499323
+      },
+      "actualEnd": {
+        "x": 10.710002434565864,
+        "y": 17.4,
+        "z": 1.4111882938499323,
+        "vx": 13.133434753226998,
+        "vy": 0,
+        "vz": 0.13467802412087637,
+        "id": 1,
+        "mode": "waveBounce",
+        "version": 1,
+        "life": 0.3000000000000001
+      },
+      "damage": 163,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 1,
+        "inkImpact": 1,
+        "text": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "M12",
+      "actor": "mage",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "B/2",
+      "power": 0.62,
+      "ticks": 120,
+      "modes": [
+        "waveTriangle"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 4.5,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 17.427869366599445,
+          "y": 17.4,
+          "z": 0.06
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 17.427869366599445,
+        "y": 17.4,
+        "z": 0.06
+      },
+      "previewEnd": {
+        "x": 18.478617837014674,
+        "y": 17.4,
+        "z": 0.4780614086886763
+      },
+      "actualEnd": {
+        "x": 18.478617837014674,
+        "y": 17.4,
+        "z": 0.4780614086886763,
+        "vx": 9.70458439597842,
+        "vy": 0,
+        "vz": 3.2963755715172387,
+        "id": 1,
+        "mode": "waveTriangle",
+        "version": 1,
+        "life": 0.9999999999999989
+      },
+      "damage": 270,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 1,
+        "inkImpact": 2,
+        "skillGeometry": 1,
+        "text": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "M13",
+      "actor": "mage",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/2",
+      "power": 0.62,
+      "ticks": 269,
+      "modes": [
+        "gourdBurst",
+        "microEmitter",
+        "microWait"
+      ],
+      "born": 11,
+      "xyzShots": 11,
+      "previewMs": 4.899999991059303,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 15.747545183371773,
+          "y": 17.4,
+          "z": 0.09
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 15.747545183371773,
+        "y": 17.4,
+        "z": 0.09
+      },
+      "previewEnd": {
+        "x": 15.747545183371773,
+        "y": 17.4,
+        "z": 0.09
+      },
+      "actualEnd": {
+        "x": 15.747545183371773,
+        "y": 17.4,
+        "z": 0.09,
+        "vx": 6.963121793768746,
+        "vy": 0,
+        "vz": -6.567671833076665,
+        "id": 1,
+        "mode": "gourdBurst",
+        "version": 1,
+        "life": 1.2333333333333314
+      },
+      "damage": 0,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 1,
+        "fireBloom": 11
+      },
+      "pass": true
+    },
+    {
+      "skill": "M14",
+      "actor": "mage",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": null,
+      "power": 0.62,
+      "ticks": 15,
+      "modes": [
+        "waveRing"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 0,
+      "firstError": null,
+      "endError": null,
+      "comparable": false,
+      "summonBolt": false,
+      "first": null,
+      "previewFirst": null,
+      "previewEnd": null,
+      "actualEnd": {
+        "x": 6.5,
+        "y": 17.4,
+        "z": 0,
+        "version": 1,
+        "id": 1,
+        "mode": "waveRing",
+        "life": 0.008333333333333333,
+        "vx": 0,
+        "vy": 0,
+        "vz": 0
+      },
+      "damage": 0,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 1,
+        "skillGeometry": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "M15",
+      "actor": "mage",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "B/1",
+      "power": 0.62,
+      "ticks": 46,
+      "modes": [
+        "waveBagua"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 10.400000005960464,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.74048347327636,
+          "y": 17.4,
+          "z": 1.5394263201875817
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 10.74048347327636,
+        "y": 17.4,
+        "z": 1.5394263201875817
+      },
+      "previewEnd": {
+        "x": 10.74048347327636,
+        "y": 17.4,
+        "z": 1.5394263201875817
+      },
+      "actualEnd": {
+        "x": 10.74048347327636,
+        "y": 17.4,
+        "z": 1.5394263201875817,
+        "vx": 10.45559692219852,
+        "vy": 0,
+        "vz": -0.2458337087329166,
+        "id": 1,
+        "mode": "waveBagua",
+        "version": 1,
+        "life": 0.3833333333333337
+      },
+      "damage": 736,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 1,
+        "skillGeometry": 1,
+        "inkImpact": 1,
+        "text": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "M99",
+      "actor": "mage",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/2",
+      "power": 0.62,
+      "ticks": 169,
+      "modes": [
+        "stakeSeal"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 8.899999991059303,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 16.091912101965,
+          "y": 17.4,
+          "z": 0.09
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 16.091912101965,
+        "y": 17.4,
+        "z": 0.09
+      },
+      "previewEnd": {
+        "x": 16.091912101965,
+        "y": 17.4,
+        "z": 0.09
+      },
+      "actualEnd": {
+        "x": 16.091912101965,
+        "y": 17.4,
+        "z": 0.09,
+        "vx": 6.287988392227903,
+        "vy": 0,
+        "vz": -7.301837157523778,
+        "id": 1,
+        "mode": "stakeSeal",
+        "version": 1,
+        "life": 1.4083333333333308
+      },
+      "damage": 0,
+      "stakes": 1,
+      "summons": [],
+      "events": {
+        "spark": 2
+      },
+      "pass": true
+    },
+    {
+      "skill": "O01",
+      "actor": "occultist",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "B/1",
+      "power": 0.62,
+      "ticks": 51,
+      "modes": [
+        "spiritBolt"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 3.2000000029802322,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.709999999999999,
+          "y": 17.4,
+          "z": 0.9800216129662936
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 10.709999999999999,
+        "y": 17.4,
+        "z": 0.9800216129662936
+      },
+      "previewEnd": {
+        "x": 10.709999999999999,
+        "y": 17.4,
+        "z": 0.9800216129662936
+      },
+      "actualEnd": {
+        "x": 10.709999999999999,
+        "y": 17.4,
+        "z": 0.9800216129662936,
+        "vx": 9.449079545598181,
+        "vy": 0,
+        "vz": -0.2474128370472564,
+        "id": 1,
+        "mode": "spiritBolt",
+        "version": 1,
+        "life": 0.4250000000000005
+      },
+      "damage": 31,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "rune": 1,
+        "burst": 1,
+        "ring": 1,
+        "text": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "O02",
+      "actor": "occultist",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "B/4",
+      "power": 0.62,
+      "ticks": 196,
+      "modes": [
+        "phaseWraith"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 9.100000008940697,
+      "firstError": null,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": null,
+      "previewFirst": null,
+      "previewEnd": {
+        "x": 23.556410521155367,
+        "y": 17.4,
+        "z": -0.21284813135466563
+      },
+      "actualEnd": {
+        "x": 23.556410521155367,
+        "y": 17.4,
+        "z": -0.21284813135466563,
+        "vx": 10.35212201787937,
+        "vy": 0,
+        "vz": -2.132137377402214,
+        "id": 1,
+        "mode": "phaseWraith",
+        "version": 1,
+        "life": 1.63333333333333
+      },
+      "damage": 42,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "rune": 1,
+        "text": 2,
+        "burst": 2,
+        "ring": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "O03",
+      "actor": "occultist",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "B/1",
+      "power": 0.62,
+      "ticks": 328,
+      "modes": [
+        "reverseGhost",
+        "spiritRain"
+      ],
+      "born": 8,
+      "xyzShots": 8,
+      "previewMs": 5.5,
+      "firstError": null,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": null,
+      "previewFirst": null,
+      "previewEnd": {
+        "x": 16.691108890497542,
+        "y": 17.4,
+        "z": 8.572421204066282
+      },
+      "actualEnd": {
+        "x": 16.691108890497542,
+        "y": 17.4,
+        "z": 8.572421204066282,
+        "vx": 8.44007540688055,
+        "vy": 0,
+        "vz": 10.058337264015071,
+        "id": 1,
+        "mode": "reverseGhost",
+        "version": 1,
+        "life": 1.1916666666666649
+      },
+      "damage": 0,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "rune": 1,
+        "burst": 8,
+        "ring": 7
+      },
+      "pass": true
+    },
+    {
+      "skill": "O04",
+      "actor": "occultist",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "B/3",
+      "power": 0.62,
+      "ticks": 41,
+      "modes": [
+        "spiritLance"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 2.6000000089406967,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.709999999999999,
+          "y": 17.4,
+          "z": 1.0213052972840202
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 10.709999999999999,
+        "y": 17.4,
+        "z": 1.0213052972840202
+      },
+      "previewEnd": {
+        "x": 10.709999999999999,
+        "y": 17.4,
+        "z": 1.0213052972840202
+      },
+      "actualEnd": {
+        "x": 10.709999999999999,
+        "y": 17.4,
+        "z": 1.0213052972840202,
+        "vx": 11.684933572764836,
+        "vy": 0,
+        "vz": 0.14108383503579577,
+        "id": 1,
+        "mode": "spiritLance",
+        "version": 1,
+        "life": 0.3416666666666669,
+        "travelled": 3.980073893742487,
+        "distanceLimit": 11.06
+      },
+      "damage": 132,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "rune": 1,
+        "text": 1,
+        "burst": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "O05",
+      "actor": "occultist",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "B/2",
+      "power": 0.62,
+      "ticks": 281,
+      "modes": [
+        "wraithReturn"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 9,
+      "firstError": null,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": null,
+      "previewFirst": null,
+      "previewEnd": {
+        "x": 18.90888459795266,
+        "y": 17.4,
+        "z": 0.5341033803875784
+      },
+      "actualEnd": {
+        "x": 18.90888459795266,
+        "y": 17.4,
+        "z": 0.5341033803875784,
+        "vx": 9.90981684569505,
+        "vy": 0,
+        "vz": -1.1621652259614441,
+        "id": 1,
+        "mode": "wraithReturn",
+        "version": 1,
+        "life": 1.2333333333333314
+      },
+      "damage": 113,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "rune": 3,
+        "text": 2,
+        "burst": 2,
+        "ring": 2
+      },
+      "pass": true
+    },
+    {
+      "skill": "O06",
+      "actor": "occultist",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/1",
+      "power": 0.62,
+      "ticks": 44,
+      "modes": [
+        "curseWeak"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 2.5,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.71,
+          "y": 17.4,
+          "z": 1.3002711514380358
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 10.71,
+        "y": 17.4,
+        "z": 1.3002711514380358
+      },
+      "previewEnd": {
+        "x": 10.71,
+        "y": 17.4,
+        "z": 1.3002711514380358
+      },
+      "actualEnd": {
+        "x": 10.71,
+        "y": 17.4,
+        "z": 1.3002711514380358,
+        "vx": 10.895504476131032,
+        "vy": 0,
+        "vz": -0.29931872802540826,
+        "id": 1,
+        "mode": "curseWeak",
+        "version": 1,
+        "life": 0.366666666666667
+      },
+      "damage": 61,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "rune": 1,
+        "text": 1,
+        "spark": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "O07",
+      "actor": "occultist",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/1",
+      "power": 0.62,
+      "ticks": 43,
+      "modes": [
+        "curseBetray"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 3.0999999940395355,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.71,
+          "y": 17.4,
+          "z": 1.3202996985455706
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 10.71,
+        "y": 17.4,
+        "z": 1.3202996985455706
+      },
+      "previewEnd": {
+        "x": 10.71,
+        "y": 17.4,
+        "z": 1.3202996985455706
+      },
+      "actualEnd": {
+        "x": 10.71,
+        "y": 17.4,
+        "z": 1.3202996985455706,
+        "vx": 11.138085081113005,
+        "vy": 0,
+        "vz": -0.19228477060401256,
+        "id": 1,
+        "mode": "curseBetray",
+        "version": 1,
+        "life": 0.3583333333333336
+      },
+      "damage": 23,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "rune": 1,
+        "text": 1,
+        "spark": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "O08",
+      "actor": "occultist",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/1",
+      "power": 0.62,
+      "ticks": 42,
+      "modes": [
+        "curseManifest"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 3.7000000029802322,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.71,
+          "y": 17.4,
+          "z": 1.3390824793633669
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 10.71,
+        "y": 17.4,
+        "z": 1.3390824793633669
+      },
+      "previewEnd": {
+        "x": 10.71,
+        "y": 17.4,
+        "z": 1.3390824793633669
+      },
+      "actualEnd": {
+        "x": 10.71,
+        "y": 17.4,
+        "z": 1.3390824793633669,
+        "vx": 11.380665686094986,
+        "vy": 0,
+        "vz": -0.08755517177698875,
+        "id": 1,
+        "mode": "curseManifest",
+        "version": 1,
+        "life": 0.35000000000000026
+      },
+      "damage": 69,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "rune": 1,
+        "spark": 1,
+        "text": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "O09",
+      "actor": "occultist",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/1",
+      "power": 0.62,
+      "ticks": 42,
+      "modes": [
+        "curseEnthrall"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 2.2999999970197678,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.71,
+          "y": 17.4,
+          "z": 1.3390824793633669
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 10.71,
+        "y": 17.4,
+        "z": 1.3390824793633669
+      },
+      "previewEnd": {
+        "x": 10.71,
+        "y": 17.4,
+        "z": 1.3390824793633669
+      },
+      "actualEnd": {
+        "x": 10.71,
+        "y": 17.4,
+        "z": 1.3390824793633669,
+        "vx": 11.380665686094986,
+        "vy": 0,
+        "vz": -0.08755517177698875,
+        "id": 1,
+        "mode": "curseEnthrall",
+        "version": 1,
+        "life": 0.35000000000000026
+      },
+      "damage": 750,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "rune": 1,
+        "ring": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "O10",
+      "actor": "occultist",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/1",
+      "power": 0.62,
+      "ticks": 41,
+      "modes": [
+        "curseEarth"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 3.2000000029802322,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.709999999999999,
+          "y": 17.4,
+          "z": 1.3567272494509137
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 10.709999999999999,
+        "y": 17.4,
+        "z": 1.3567272494509137
+      },
+      "previewEnd": {
+        "x": 10.709999999999999,
+        "y": 17.4,
+        "z": 1.3567272494509137
+      },
+      "actualEnd": {
+        "x": 10.709999999999999,
+        "y": 17.4,
+        "z": 1.3567272494509137,
+        "vx": 11.623246291076978,
+        "vy": 0,
+        "vz": 0.01501073491398542,
+        "id": 1,
+        "mode": "curseEarth",
+        "version": 1,
+        "life": 0.3416666666666669
+      },
+      "damage": 232,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "rune": 1,
+        "text": 1,
+        "ring": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "O11",
+      "actor": "occultist",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/2",
+      "power": 0.62,
+      "ticks": 142,
+      "modes": [
+        "summonStalker"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 4.700000002980232,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 15.868872713316277,
+          "y": 17.4,
+          "z": 0.06
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 15.868872713316277,
+        "y": 17.4,
+        "z": 0.06
+      },
+      "previewEnd": {
+        "x": 15.868872713316277,
+        "y": 17.4,
+        "z": 0.06
+      },
+      "actualEnd": {
+        "x": 15.868872713316277,
+        "y": 17.4,
+        "z": 0.06,
+        "vx": 7.4389686410132105,
+        "vy": 0,
+        "vz": -6.385358829631637,
+        "id": 1,
+        "mode": "summonStalker",
+        "version": 1,
+        "life": 1.1833333333333316
+      },
+      "damage": 0,
+      "stakes": 0,
+      "summons": [
+        "stalker"
+      ],
+      "events": {
+        "rune": 1,
+        "ring": 1,
+        "spark": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "O12",
+      "actor": "occultist",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "B/4",
+      "power": 0.62,
+      "ticks": 111,
+      "modes": [
+        "summonLantern"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 3.2000000029802322,
+      "firstError": null,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": null,
+      "previewFirst": null,
+      "previewEnd": {
+        "x": 14.536992163088115,
+        "y": 17.4,
+        "z": 1.0419467031175524
+      },
+      "actualEnd": {
+        "x": 14.536992163088115,
+        "y": 17.4,
+        "z": 1.0419467031175524,
+        "vx": 8.247240317763847,
+        "vy": 0,
+        "vz": -1.4312540623356689,
+        "id": 1,
+        "mode": "summonLantern",
+        "version": 1,
+        "life": 0.9249999999999992
+      },
+      "damage": 0,
+      "stakes": 0,
+      "summons": [
+        "lantern"
+      ],
+      "events": {
+        "rune": 1,
+        "ring": 1,
+        "spark": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "O13",
+      "actor": "occultist",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/2",
+      "power": 0.62,
+      "ticks": 139,
+      "modes": [
+        "summonWarden"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 5.5,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 15.564891035545116,
+          "y": 17.4,
+          "z": 0.06
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 15.564891035545116,
+        "y": 17.4,
+        "z": 0.06
+      },
+      "previewEnd": {
+        "x": 15.564891035545116,
+        "y": 17.4,
+        "z": 0.06
+      },
+      "actualEnd": {
+        "x": 15.564891035545116,
+        "y": 17.4,
+        "z": 0.06,
+        "vx": 7.3040303209609565,
+        "vy": 0,
+        "vz": -6.313822319272071,
+        "id": 1,
+        "mode": "summonWarden",
+        "version": 1,
+        "life": 1.1583333333333317
+      },
+      "damage": 0,
+      "stakes": 0,
+      "summons": [
+        "warden"
+      ],
+      "events": {
+        "rune": 1,
+        "ring": 1,
+        "spark": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "O14",
+      "actor": "occultist",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/2",
+      "power": 0.62,
+      "ticks": 196,
+      "modes": [
+        "summonEater"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 6.799999997019768,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 18.017043178331587,
+          "y": 17.4,
+          "z": 0.06
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 18.017043178331587,
+        "y": 17.4,
+        "z": 0.06
+      },
+      "previewEnd": {
+        "x": 18.017043178331587,
+        "y": 17.4,
+        "z": 0.06
+      },
+      "actualEnd": {
+        "x": 18.017043178331587,
+        "y": 17.4,
+        "z": 0.06,
+        "vx": 6.517338019401953,
+        "vy": 0,
+        "vz": -4.803958543607228,
+        "id": 1,
+        "mode": "summonEater",
+        "version": 1,
+        "life": 1.63333333333333
+      },
+      "damage": 0,
+      "stakes": 0,
+      "summons": [
+        "eater"
+      ],
+      "events": {
+        "rune": 1,
+        "eaterSwallow": 1,
+        "ring": 1,
+        "spark": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "O15",
+      "actor": "occultist",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "B/2",
+      "power": 0.62,
+      "ticks": 135,
+      "modes": [
+        "summonEcho"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 4,
+      "firstError": null,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": null,
+      "previewFirst": null,
+      "previewEnd": {
+        "x": 15.58403859023881,
+        "y": 17.4,
+        "z": 2.2311255440147586
+      },
+      "actualEnd": {
+        "x": 15.58403859023881,
+        "y": 17.4,
+        "z": 2.2311255440147586,
+        "vx": 7.6082192154050405,
+        "vy": 0,
+        "vz": 0.14885040645688435,
+        "id": 1,
+        "mode": "summonEcho",
+        "version": 1,
+        "life": 1.1249999999999984
+      },
+      "damage": 0,
+      "stakes": 0,
+      "summons": [
+        "echo"
+      ],
+      "events": {
+        "rune": 1,
+        "ring": 1,
+        "spark": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "O16",
+      "actor": "occultist",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "B/1",
+      "power": 0.62,
+      "ticks": 301,
+      "modes": [
+        "spiritConverge",
+        "convergeSpirit"
+      ],
+      "born": 13,
+      "xyzShots": 13,
+      "previewMs": 3.199999988079071,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.709999999999999,
+          "y": 17.4,
+          "z": 1.1988682480505575
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 10.709999999999999,
+        "y": 17.4,
+        "z": 1.1988682480505575
+      },
+      "previewEnd": {
+        "x": 10.709999999999999,
+        "y": 17.4,
+        "z": 1.1988682480505575
+      },
+      "actualEnd": {
+        "x": 10.709999999999999,
+        "y": 17.4,
+        "z": 1.1988682480505575,
+        "vx": 10.076435745815184,
+        "vy": 0,
+        "vz": 0.3066239236247081,
+        "id": 1,
+        "mode": "spiritConverge",
+        "version": 1,
+        "life": 0.39166666666666705
+      },
+      "damage": 270,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "rune": 1,
+        "ring": 1,
+        "text": 12
+      },
+      "pass": true
+    },
+    {
+      "skill": "S00",
+      "actor": "knight",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": null,
+      "power": 0.62,
+      "ticks": 44,
+      "modes": [],
+      "born": 0,
+      "xyzShots": 0,
+      "previewMs": 0,
+      "firstError": null,
+      "endError": null,
+      "comparable": false,
+      "summonBolt": false,
+      "first": null,
+      "previewFirst": null,
+      "previewEnd": null,
+      "actualEnd": null,
+      "damage": 107,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 2,
+        "text": 1,
+        "swordCut": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "S01",
+      "actor": "knight",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/2",
+      "power": 0.62,
+      "ticks": 87,
+      "modes": [
+        "warriorLeap"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 3.7999999970197678,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.492513507931832,
+          "y": 17.4,
+          "z": 0
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 10.492513507931832,
+        "y": 17.4,
+        "z": 0
+      },
+      "previewEnd": {
+        "x": 10.492513507931832,
+        "y": 17.4,
+        "z": 0
+      },
+      "actualEnd": {
+        "x": 10.492513507931832,
+        "y": 17.4,
+        "z": 0,
+        "vx": 5.416661127281469,
+        "vy": 0,
+        "vz": -3.509037752259122,
+        "id": 1,
+        "mode": "warriorLeap",
+        "version": 1,
+        "life": 0.7249999999999999
+      },
+      "damage": 155,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 2,
+        "text": 1,
+        "swordCut": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "S02",
+      "actor": "knight",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": null,
+      "power": 0.62,
+      "ticks": 59,
+      "modes": [],
+      "born": 0,
+      "xyzShots": 0,
+      "previewMs": 0,
+      "firstError": null,
+      "endError": null,
+      "comparable": false,
+      "summonBolt": false,
+      "first": null,
+      "previewFirst": null,
+      "previewEnd": null,
+      "actualEnd": null,
+      "damage": 2369,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 2,
+        "text": 1,
+        "swordCut": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "S03",
+      "actor": "knight",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": null,
+      "power": 0.62,
+      "ticks": 44,
+      "modes": [],
+      "born": 0,
+      "xyzShots": 0,
+      "previewMs": 0,
+      "firstError": null,
+      "endError": null,
+      "comparable": false,
+      "summonBolt": false,
+      "first": null,
+      "previewFirst": null,
+      "previewEnd": null,
+      "actualEnd": null,
+      "damage": 191,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 2,
+        "text": 1,
+        "swordCut": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "S04",
+      "actor": "knight",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/2",
+      "power": 0.62,
+      "ticks": 113,
+      "modes": [
+        "warriorDive"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 5.5999999940395355,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 11.036833609979688,
+          "y": 17.4,
+          "z": 0
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 11.036833609979688,
+        "y": 17.4,
+        "z": 0
+      },
+      "previewEnd": {
+        "x": 11.036833609979688,
+        "y": 17.4,
+        "z": 0
+      },
+      "actualEnd": {
+        "x": 11.036833609979688,
+        "y": 17.4,
+        "z": 0,
+        "vx": 4.702123488094132,
+        "vy": 0,
+        "vz": -4.540165010200831,
+        "id": 1,
+        "mode": "warriorDive",
+        "version": 1,
+        "life": 0.9416666666666658
+      },
+      "damage": 119,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 2,
+        "text": 1,
+        "swordCut": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "S05",
+      "actor": "knight",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": null,
+      "power": 0.62,
+      "ticks": 67,
+      "modes": [],
+      "born": 0,
+      "xyzShots": 0,
+      "previewMs": 0,
+      "firstError": null,
+      "endError": null,
+      "comparable": false,
+      "summonBolt": false,
+      "first": null,
+      "previewFirst": null,
+      "previewEnd": null,
+      "actualEnd": null,
+      "damage": 120,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 3,
+        "text": 1,
+        "swordCut": 2
+      },
+      "pass": true
+    },
+    {
+      "skill": "S06",
+      "actor": "knight",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/2",
+      "power": 0.62,
+      "ticks": 68,
+      "modes": [
+        "warriorSweep"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 4,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.051787690428968,
+          "y": 17.4,
+          "z": 0
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 10.051787690428968,
+        "y": 17.4,
+        "z": 0
+      },
+      "previewEnd": {
+        "x": 10.051787690428968,
+        "y": 17.4,
+        "z": 0
+      },
+      "actualEnd": {
+        "x": 10.051787690428968,
+        "y": 17.4,
+        "z": 0,
+        "vx": 6.207608360030861,
+        "vy": 0,
+        "vz": -2.7590322472303073,
+        "id": 1,
+        "mode": "warriorSweep",
+        "version": 1,
+        "life": 0.5666666666666671
+      },
+      "damage": 0,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "S07",
+      "actor": "knight",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": null,
+      "power": 0.62,
+      "ticks": 80,
+      "modes": [],
+      "born": 0,
+      "xyzShots": 0,
+      "previewMs": 0,
+      "firstError": null,
+      "endError": null,
+      "comparable": false,
+      "summonBolt": false,
+      "first": null,
+      "previewFirst": null,
+      "previewEnd": null,
+      "actualEnd": null,
+      "damage": 304,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 5,
+        "text": 4,
+        "swordCut": 4
+      },
+      "pass": true
+    },
+    {
+      "skill": "S08",
+      "actor": "knight",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": null,
+      "power": 0.62,
+      "ticks": 15,
+      "modes": [],
+      "born": 0,
+      "xyzShots": 0,
+      "previewMs": 0,
+      "firstError": null,
+      "endError": null,
+      "comparable": false,
+      "summonBolt": false,
+      "first": null,
+      "previewFirst": null,
+      "previewEnd": null,
+      "actualEnd": null,
+      "damage": 0,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "swordCut": 1,
+        "spark": 2
+      },
+      "pass": true
+    },
+    {
+      "skill": "S09",
+      "actor": "knight",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/1",
+      "power": 0.62,
+      "ticks": 44,
+      "modes": [
+        "bladeMoon"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 3.8999999910593033,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.69,
+          "y": 17.4,
+          "z": 1.0668083234631671
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 10.69,
+        "y": 17.4,
+        "z": 1.0668083234631671
+      },
+      "previewEnd": {
+        "x": 10.673419919475016,
+        "y": 17.4,
+        "z": 1.0677205402972259
+      },
+      "actualEnd": {
+        "x": 10.673419919475016,
+        "y": 17.4,
+        "z": 1.0677205402972259,
+        "vx": 10.893734637012939,
+        "vy": 0,
+        "vz": -0.5768776996391278,
+        "id": 1,
+        "mode": "bladeMoon",
+        "version": 1,
+        "life": 0.366666666666667
+      },
+      "damage": 118,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 1,
+        "text": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "S10",
+      "actor": "knight",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/1",
+      "power": 0.62,
+      "ticks": 44,
+      "modes": [
+        "bladePull"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 4.200000002980232,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.69,
+          "y": 17.4,
+          "z": 1.0668083234631671
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 10.69,
+        "y": 17.4,
+        "z": 1.0668083234631671
+      },
+      "previewEnd": {
+        "x": 10.673419919475016,
+        "y": 17.4,
+        "z": 1.0677205402972259
+      },
+      "actualEnd": {
+        "x": 10.673419919475016,
+        "y": 17.4,
+        "z": 1.0677205402972259,
+        "vx": 10.893734637012939,
+        "vy": 0,
+        "vz": -0.5768776996391278,
+        "id": 1,
+        "mode": "bladePull",
+        "version": 1,
+        "life": 0.366666666666667
+      },
+      "damage": 187,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 2,
+        "text": 2,
+        "inkLine": 1,
+        "swordCut": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "S11",
+      "actor": "knight",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/2",
+      "power": 0.62,
+      "ticks": 106,
+      "modes": [
+        "bladePierce"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 5.799999997019768,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.69,
+          "y": 17.4,
+          "z": 1.0668083234631671
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 10.69,
+        "y": 17.4,
+        "z": 1.0668083234631671
+      },
+      "previewEnd": {
+        "x": 16.2241753939303,
+        "y": 17.4,
+        "z": 0.06
+      },
+      "actualEnd": {
+        "x": 16.2241753939303,
+        "y": 17.4,
+        "z": 0.06,
+        "vx": 10.588528026102907,
+        "vy": 0,
+        "vz": -3.3091547960104233,
+        "id": 1,
+        "mode": "bladePierce",
+        "version": 1,
+        "life": 0.8833333333333326
+      },
+      "damage": 115,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 2,
+        "text": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "S12",
+      "actor": "knight",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/2",
+      "power": 0.62,
+      "ticks": 106,
+      "modes": [
+        "bladeOrbit"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 38.5,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 16.2241753939303,
+          "y": 17.4,
+          "z": 0.06
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 16.2241753939303,
+        "y": 17.4,
+        "z": 0.06
+      },
+      "previewEnd": {
+        "x": 16.2241753939303,
+        "y": 17.4,
+        "z": 0.06
+      },
+      "actualEnd": {
+        "x": 16.2241753939303,
+        "y": 17.4,
+        "z": 0.06,
+        "vx": 10.588528026102907,
+        "vy": 0,
+        "vz": -3.3091547960104233,
+        "id": 1,
+        "mode": "bladeOrbit",
+        "version": 1,
+        "life": 0.8833333333333326
+      },
+      "damage": 270,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 2,
+        "text": 3
+      },
+      "pass": true
+    },
+    {
+      "skill": "S13",
+      "actor": "knight",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/2",
+      "power": 0.62,
+      "ticks": 103,
+      "modes": [
+        "warriorFollow"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 7.299999997019768,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.934962549162853,
+          "y": 17.4,
+          "z": 0
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 10.934962549162853,
+        "y": 17.4,
+        "z": 0
+      },
+      "previewEnd": {
+        "x": 10.934962549162853,
+        "y": 17.4,
+        "z": 0
+      },
+      "actualEnd": {
+        "x": 10.934962549162853,
+        "y": 17.4,
+        "z": 0,
+        "vx": 5.089665339598966,
+        "vy": 0,
+        "vz": -4.170107404334177,
+        "id": 1,
+        "mode": "warriorFollow",
+        "version": 1,
+        "life": 0.8583333333333327
+      },
+      "damage": 206,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 2,
+        "text": 1,
+        "swordCut": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "S14",
+      "actor": "knight",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "A/1",
+      "power": 0.62,
+      "ticks": 44,
+      "modes": [
+        "bladeBurst"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 4.4000000059604645,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.69,
+          "y": 17.4,
+          "z": 1.0668083234631671
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 10.69,
+        "y": 17.4,
+        "z": 1.0668083234631671
+      },
+      "previewEnd": {
+        "x": 10.673419919475016,
+        "y": 17.4,
+        "z": 1.0677205402972259
+      },
+      "actualEnd": {
+        "x": 10.673419919475016,
+        "y": 17.4,
+        "z": 1.0677205402972259,
+        "vx": 10.893734637012939,
+        "vy": 0,
+        "vz": -0.5768776996391278,
+        "id": 1,
+        "mode": "bladeBurst",
+        "version": 1,
+        "life": 0.366666666666667
+      },
+      "damage": 138,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 1,
+        "text": 1,
+        "inkLine": 1,
+        "inkImpact": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "S15",
+      "actor": "knight",
+      "source": "player registry",
+      "variant": "standard",
+      "policy": "B/2",
+      "power": 0.62,
+      "ticks": 75,
+      "modes": [
+        "warriorDrive"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 3.699999988079071,
+      "firstError": null,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": null,
+      "previewFirst": null,
+      "previewEnd": {
+        "x": 11.640852976200174,
+        "y": 17.4,
+        "z": 0
+      },
+      "actualEnd": {
+        "x": 11.640852976200174,
+        "y": 17.4,
+        "z": 0,
+        "vx": 8.221253086308993,
+        "vy": 0,
+        "vz": 0,
+        "id": 1,
+        "mode": "warriorDrive",
+        "version": 1,
+        "life": 0.6250000000000002
+      },
+      "damage": 0,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "HBM01",
+      "actor": "hound",
+      "source": "active roster",
+      "variant": "standard",
+      "policy": null,
+      "power": 0.62,
+      "ticks": 142,
+      "modes": [],
+      "born": 0,
+      "xyzShots": 0,
+      "previewMs": 0,
+      "firstError": null,
+      "endError": null,
+      "comparable": false,
+      "summonBolt": false,
+      "first": null,
+      "previewFirst": null,
+      "previewEnd": null,
+      "actualEnd": null,
+      "damage": 25,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "text": 1,
+        "spark": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "HCW01",
+      "actor": "crow",
+      "source": "active roster",
+      "variant": "standard",
+      "policy": "A/1",
+      "power": 0.62,
+      "ticks": 29,
+      "modes": [
+        "honroRotFeather"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 3,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.7,
+          "y": 17.4,
+          "z": 0.4048895091846684
+        },
+        "id": "p-archer"
+      },
+      "previewFirst": {
+        "x": 10.7,
+        "y": 17.4,
+        "z": 0.4048895091846684
+      },
+      "previewEnd": {
+        "x": 10.7,
+        "y": 17.4,
+        "z": 0.4048895091846684
+      },
+      "actualEnd": {
+        "x": 10.7,
+        "y": 17.4,
+        "z": 0.4048895091846684,
+        "vx": 8.12317915069417,
+        "vy": 0,
+        "vz": -4.053078908481249,
+        "id": 1,
+        "mode": "honroRotFeather",
+        "version": 1,
+        "life": 0.47500000000000064
+      },
+      "damage": 13,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "rune": 1,
+        "burst": 1,
+        "ring": 1,
+        "text": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "HCW02",
+      "actor": "crow",
+      "source": "active roster",
+      "variant": "standard",
+      "policy": "A/1",
+      "power": 0.62,
+      "ticks": 29,
+      "modes": [
+        "honroFeatherBurst"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 3,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.744353152862816,
+          "y": 17.4,
+          "z": 0.06
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 10.744353152862816,
+        "y": 17.4,
+        "z": 0.06
+      },
+      "previewEnd": {
+        "x": 10.744353152862816,
+        "y": 17.4,
+        "z": 0.06
+      },
+      "actualEnd": {
+        "x": 10.744353152862816,
+        "y": 17.4,
+        "z": 0.06,
+        "vx": 8.057269211489984,
+        "vy": 0,
+        "vz": -5.091323506070744,
+        "id": 1,
+        "mode": "honroFeatherBurst",
+        "version": 1,
+        "life": 0.483333333333334
+      },
+      "damage": 18,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "rune": 1,
+        "burst": 1,
+        "ring": 1,
+        "text": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "HBM03",
+      "actor": "stag",
+      "source": "active roster",
+      "variant": "standard",
+      "policy": null,
+      "power": 0.62,
+      "ticks": 142,
+      "modes": [],
+      "born": 0,
+      "xyzShots": 0,
+      "previewMs": 0,
+      "firstError": null,
+      "endError": null,
+      "comparable": false,
+      "summonBolt": false,
+      "first": null,
+      "previewFirst": null,
+      "previewEnd": null,
+      "actualEnd": null,
+      "damage": 24,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "text": 1,
+        "spark": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "HGS01",
+      "actor": "ghost",
+      "source": "active roster",
+      "variant": "standard",
+      "policy": "A/1",
+      "power": 0.62,
+      "ticks": 36,
+      "modes": [
+        "honroDeadBreath"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 3.5999999940395355,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.7,
+          "y": 17.4,
+          "z": 1.0787814326422867
+        },
+        "id": "p-archer"
+      },
+      "previewFirst": {
+        "x": 10.7,
+        "y": 17.4,
+        "z": 1.0787814326422867
+      },
+      "previewEnd": {
+        "x": 10.7,
+        "y": 17.4,
+        "z": 1.0787814326422867
+      },
+      "actualEnd": {
+        "x": 10.7,
+        "y": 17.4,
+        "z": 1.0787814326422867,
+        "vx": 6.561463357726444,
+        "vy": 0,
+        "vz": -0.6774178320906651,
+        "id": 1,
+        "mode": "honroDeadBreath",
+        "version": 1,
+        "life": 0.6000000000000003
+      },
+      "damage": 15,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "rune": 1,
+        "burst": 1,
+        "ring": 1,
+        "text": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "HGS02",
+      "actor": "ghost",
+      "source": "active roster",
+      "variant": "standard",
+      "policy": "A/1",
+      "power": 0.62,
+      "ticks": 39,
+      "modes": [
+        "honroFuneralShade"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 3.0999999940395355,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.7,
+          "y": 17.4,
+          "z": 0.7081574044275323
+        },
+        "id": "p-archer"
+      },
+      "previewFirst": {
+        "x": 10.7,
+        "y": 17.4,
+        "z": 0.7081574044275323
+      },
+      "previewEnd": {
+        "x": 10.7,
+        "y": 17.4,
+        "z": 0.7081574044275323
+      },
+      "actualEnd": {
+        "x": 10.7,
+        "y": 17.4,
+        "z": 0.7081574044275323,
+        "vx": 6.007013549107061,
+        "vy": 0,
+        "vz": -1.5418005056755497,
+        "id": 1,
+        "mode": "honroFuneralShade",
+        "version": 1,
+        "life": 0.6500000000000001
+      },
+      "damage": 17,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "rune": 1,
+        "burst": 1,
+        "ring": 1,
+        "text": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "HBM02",
+      "actor": "boar",
+      "source": "active roster",
+      "variant": "standard",
+      "policy": null,
+      "power": 0.62,
+      "ticks": 142,
+      "modes": [],
+      "born": 0,
+      "xyzShots": 0,
+      "previewMs": 0,
+      "firstError": null,
+      "endError": null,
+      "comparable": false,
+      "summonBolt": false,
+      "first": null,
+      "previewFirst": null,
+      "previewEnd": null,
+      "actualEnd": null,
+      "damage": 26,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "text": 1,
+        "spark": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "HBT01",
+      "actor": "bat",
+      "source": "active roster",
+      "variant": "standard",
+      "policy": "A/1",
+      "power": 0.62,
+      "ticks": 30,
+      "modes": [
+        "honroSonic"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 3.1000000089406967,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.7,
+          "y": 17.4,
+          "z": 0.6267071253339183
+        },
+        "id": "p-archer"
+      },
+      "previewFirst": {
+        "x": 10.7,
+        "y": 17.4,
+        "z": 0.6267071253339183
+      },
+      "previewEnd": {
+        "x": 10.7,
+        "y": 17.4,
+        "z": 0.6267071253339183
+      },
+      "actualEnd": {
+        "x": 10.7,
+        "y": 17.4,
+        "z": 0.6267071253339183,
+        "vx": 7.822082104515521,
+        "vy": 0,
+        "vz": -2.0361711920358383,
+        "id": 1,
+        "mode": "honroSonic",
+        "version": 1,
+        "life": 0.49166666666666736
+      },
+      "damage": 16,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "rune": 1,
+        "burst": 1,
+        "ring": 1,
+        "text": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "HBT02",
+      "actor": "bat",
+      "source": "active roster",
+      "variant": "standard",
+      "policy": "A/1",
+      "power": 0.62,
+      "ticks": 26,
+      "modes": [
+        "honroEchoNeedle"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 2.5,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.7,
+          "y": 17.4,
+          "z": 0.7519832678657532
+        },
+        "id": "p-archer"
+      },
+      "previewFirst": {
+        "x": 10.7,
+        "y": 17.4,
+        "z": 0.7519832678657532
+      },
+      "previewEnd": {
+        "x": 10.7,
+        "y": 17.4,
+        "z": 0.7519832678657532
+      },
+      "actualEnd": {
+        "x": 10.7,
+        "y": 17.4,
+        "z": 0.7519832678657532,
+        "vx": 8.895879030218351,
+        "vy": 0,
+        "vz": -2.0636729014555155,
+        "id": 1,
+        "mode": "honroEchoNeedle",
+        "version": 1,
+        "life": 0.43333333333333385
+      },
+      "damage": 11,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "rune": 1,
+        "burst": 1,
+        "ring": 1,
+        "text": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "A01",
+      "actor": "archer",
+      "source": "player registry",
+      "variant": "reverse",
+      "policy": "A/1",
+      "power": 0.36,
+      "ticks": 34,
+      "modes": [
+        "arrow"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 2.3999999910593033,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 6.7620000000000005,
+          "y": 17.4,
+          "z": 1.2630451585641256
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 6.7620000000000005,
+        "y": 17.4,
+        "z": 1.2630451585641256
+      },
+      "previewEnd": {
+        "x": 6.7620000000000005,
+        "y": 17.4,
+        "z": 1.2630451585641256
+      },
+      "actualEnd": {
+        "x": 6.7620000000000005,
+        "y": 17.4,
+        "z": 1.2630451585641256,
+        "vx": -12.965106986682622,
+        "vy": -1.6078157041459456e-15,
+        "vz": -1.3666622281976404,
+        "id": 1,
+        "mode": "arrow",
+        "version": 1,
+        "life": 0.2833333333333334
+      },
+      "damage": 75,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 2,
+        "text": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "A02",
+      "actor": "archer",
+      "source": "player registry",
+      "variant": "reverse",
+      "policy": "A/1",
+      "power": 0.36,
+      "ticks": 93,
+      "modes": [
+        "pierce"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 4.799999997019768,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 6.74773352922654,
+          "y": 17.4,
+          "z": 1.4952765999378672
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 6.74773352922654,
+        "y": 17.4,
+        "z": 1.4952765999378672
+      },
+      "previewEnd": {
+        "x": -1.0278672182295054,
+        "y": 17.4,
+        "z": 0.032
+      },
+      "actualEnd": {
+        "x": -1.0278672182295054,
+        "y": 17.4,
+        "z": 0.032,
+        "vx": -14.478499462263942,
+        "vy": -1.8378897154864365e-15,
+        "vz": -5.329464180005673,
+        "id": 1,
+        "mode": "pierce",
+        "version": 1,
+        "life": 0.7749999999999997
+      },
+      "damage": 134,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 2,
+        "text": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "A09",
+      "actor": "archer",
+      "source": "player registry",
+      "variant": "reverse",
+      "policy": "A/1",
+      "power": 0.36,
+      "ticks": 32,
+      "modes": [
+        "turnArrow"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 2.7999999970197678,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 6.699538896321216,
+          "y": 17.4,
+          "z": 1.5797887771759698
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 6.699538896321216,
+        "y": 17.4,
+        "z": 1.5797887771759698
+      },
+      "previewEnd": {
+        "x": 6.699538896321216,
+        "y": 17.4,
+        "z": 1.5797887771759698
+      },
+      "actualEnd": {
+        "x": 6.699538896321216,
+        "y": 17.4,
+        "z": 1.5797887771759698,
+        "vx": -13.948749378815139,
+        "vy": -1.7306307332832382e-15,
+        "vz": -0.10504543233899036,
+        "id": 1,
+        "mode": "turnArrow",
+        "version": 1,
+        "life": 0.26666666666666666
+      },
+      "damage": 109,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 2,
+        "text": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "A11",
+      "actor": "archer",
+      "source": "player registry",
+      "variant": "reverse",
+      "policy": "A/2",
+      "power": 0.36,
+      "ticks": 122,
+      "modes": [
+        "dropArrow"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 5.200000002980232,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 4.574028145049755,
+          "y": 17.4,
+          "z": 0.032
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 4.574028145049755,
+        "y": 17.4,
+        "z": 0.032
+      },
+      "previewEnd": {
+        "x": 4.574028145049755,
+        "y": 17.4,
+        "z": 0.032
+      },
+      "actualEnd": {
+        "x": 4.574028145049755,
+        "y": 17.4,
+        "z": 0.032,
+        "vx": -5.348336303740761,
+        "vy": -7.393151356081258e-16,
+        "vz": -13.838260296345402,
+        "id": 1,
+        "mode": "dropArrow",
+        "version": 1,
+        "life": 1.0166666666666655
+      },
+      "damage": 0,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 2
+      },
+      "pass": true
+    },
+    {
+      "skill": "A12",
+      "actor": "archer",
+      "source": "player registry",
+      "variant": "reverse",
+      "policy": "B/1",
+      "power": 0.36,
+      "ticks": 103,
+      "modes": [
+        "return"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 5.5,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 6.725663347402132,
+          "y": 17.4,
+          "z": 1.543116691813104
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 6.725663347402132,
+        "y": 17.4,
+        "z": 1.543116691813104
+      },
+      "previewEnd": {
+        "x": 1.1142658919206077,
+        "y": 17.4,
+        "z": 0.4814278773590579
+      },
+      "actualEnd": {
+        "x": 1.1142658919206077,
+        "y": 17.4,
+        "z": 0.4814278773590579,
+        "vx": -12.736686230908958,
+        "vy": -1.6196230293442759e-15,
+        "vz": -4.5531536231332534,
+        "id": 1,
+        "mode": "return",
+        "version": 1,
+        "life": 0.7249999999999999
+      },
+      "damage": 162,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 2,
+        "text": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "A13",
+      "actor": "archer",
+      "source": "player registry",
+      "variant": "reverse",
+      "policy": "A/1",
+      "power": 0.36,
+      "ticks": 32,
+      "modes": [
+        "homing"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 3.5999999940395355,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 6.7620000000000005,
+          "y": 17.4,
+          "z": 1.1857771245649578
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 6.7620000000000005,
+        "y": 17.4,
+        "z": 1.1857771245649578
+      },
+      "previewEnd": {
+        "x": 6.7620000000000005,
+        "y": 17.4,
+        "z": 1.1857771245649578
+      },
+      "actualEnd": {
+        "x": 6.7620000000000005,
+        "y": 17.4,
+        "z": 1.1857771245649578,
+        "vx": -14.034045371375365,
+        "vy": 1.719379989545469e-15,
+        "vz": -2.262260503194618,
+        "id": 1,
+        "mode": "homing",
+        "version": 1,
+        "life": 0.26666666666666666
+      },
+      "damage": 119,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 2,
+        "text": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "A15",
+      "actor": "archer",
+      "source": "player registry",
+      "variant": "reverse",
+      "policy": "B/1",
+      "power": 0.36,
+      "ticks": 169,
+      "modes": [
+        "seekRain",
+        "seekChild"
+      ],
+      "born": 8,
+      "xyzShots": 8,
+      "previewMs": 63.8999999910593,
+      "firstError": null,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": null,
+      "previewFirst": null,
+      "previewEnd": {
+        "x": 5.937405511042029,
+        "y": 17.4,
+        "z": 3.0656204964388136
+      },
+      "actualEnd": {
+        "x": 5.937405511042029,
+        "y": 17.4,
+        "z": 3.0656204964388136,
+        "vx": -8.933522446637577,
+        "vy": -1.135297270062482e-15,
+        "vz": 1.2377556566899965,
+        "id": 1,
+        "mode": "seekRain",
+        "version": 1,
+        "life": 0.5000000000000007
+      },
+      "damage": 248,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 8,
+        "text": 4
+      },
+      "pass": true
+    },
+    {
+      "skill": "M02",
+      "actor": "mage",
+      "source": "player registry",
+      "variant": "reverse",
+      "policy": "B/2",
+      "power": 0.36,
+      "ticks": 283,
+      "modes": [
+        "gourdIce",
+        "frostChip"
+      ],
+      "born": 10,
+      "xyzShots": 10,
+      "previewMs": 8.700000002980232,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 4.5949327458354325,
+          "y": 17.4,
+          "z": 0.09
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 4.5949327458354325,
+        "y": 17.4,
+        "z": 0.09
+      },
+      "previewEnd": {
+        "x": 1.6937182484735087,
+        "y": 17.4,
+        "z": 0.16841591390979638
+      },
+      "actualEnd": {
+        "x": 1.6937182484735087,
+        "y": 17.4,
+        "z": 0.16841591390979638,
+        "vx": -1.2889052565001935,
+        "vy": -2.654264549493518e-16,
+        "vz": -2.013868848066361,
+        "id": 1,
+        "mode": "gourdIce",
+        "version": 1,
+        "life": 2.291666666666661
+      },
+      "damage": 0,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 1,
+        "ring": 3,
+        "burst": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "M03",
+      "actor": "mage",
+      "source": "player registry",
+      "variant": "reverse",
+      "policy": "A/1",
+      "power": 0.36,
+      "ticks": 63,
+      "modes": [
+        "waveArc"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 2.9000000059604645,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 6.79,
+          "y": 17.4,
+          "z": 0.799297543804214
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 6.79,
+        "y": 17.4,
+        "z": 0.799297543804214
+      },
+      "previewEnd": {
+        "x": 6.79,
+        "y": 17.4,
+        "z": 0.799297543804214
+      },
+      "actualEnd": {
+        "x": 6.79,
+        "y": 17.4,
+        "z": 0.799297543804214,
+        "vx": -7.3401956413413725,
+        "vy": -9.41776030259351e-16,
+        "vz": -2.7634481298429305,
+        "id": 1,
+        "mode": "waveArc",
+        "version": 1,
+        "life": 0.5250000000000006
+      },
+      "damage": 156,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 1,
+        "skillGeometry": 1,
+        "inkImpact": 1,
+        "text": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "M05",
+      "actor": "mage",
+      "source": "player registry",
+      "variant": "reverse",
+      "policy": "A/2",
+      "power": 0.36,
+      "ticks": 169,
+      "modes": [
+        "gourdSky",
+        "skyWait"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 4.100000008940697,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 4.763586671359074,
+          "y": 17.4,
+          "z": 0.09
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 4.763586671359074,
+        "y": 17.4,
+        "z": 0.09
+      },
+      "previewEnd": {
+        "x": 4.763586671359074,
+        "y": 17.4,
+        "z": 0.09
+      },
+      "actualEnd": {
+        "x": 4.763586671359074,
+        "y": 17.4,
+        "z": 0.09,
+        "vx": -5.079143952860824,
+        "vy": -7.074451982521648e-16,
+        "vz": -5.858251351097582,
+        "id": 1,
+        "mode": "gourdSky",
+        "version": 1,
+        "life": 1.058333333333332
+      },
+      "damage": 245,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 1,
+        "inkLine": 1,
+        "lightningBolt": 1,
+        "burst": 1,
+        "ring": 1,
+        "text": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "M07",
+      "actor": "mage",
+      "source": "player registry",
+      "variant": "reverse",
+      "policy": "A/2",
+      "power": 0.36,
+      "ticks": 138,
+      "modes": [
+        "stakeBlast"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 3.8999999910593033,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 5.193357114545221,
+          "y": 17.4,
+          "z": 0.09
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 5.193357114545221,
+        "y": 17.4,
+        "z": 0.09
+      },
+      "previewEnd": {
+        "x": 5.193357114545221,
+        "y": 17.4,
+        "z": 0.09
+      },
+      "actualEnd": {
+        "x": 5.193357114545221,
+        "y": 17.4,
+        "z": 0.09,
+        "vx": -4.23531480858902,
+        "vy": -6.112058055958429e-16,
+        "vz": -6.232388921099956,
+        "id": 1,
+        "mode": "stakeBlast",
+        "version": 1,
+        "life": 1.1499999999999984
+      },
+      "damage": 0,
+      "stakes": 1,
+      "summons": [],
+      "events": {
+        "spark": 2
+      },
+      "pass": true
+    },
+    {
+      "skill": "M09",
+      "actor": "mage",
+      "source": "player registry",
+      "variant": "reverse",
+      "policy": "A/2",
+      "power": 0.36,
+      "ticks": 133,
+      "modes": [
+        "stakeGate"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 3.7000000029802322,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 5.699930065947897,
+          "y": 17.4,
+          "z": 0.09
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 5.699930065947897,
+        "y": 17.4,
+        "z": 0.09
+      },
+      "previewEnd": {
+        "x": 5.699930065947897,
+        "y": 17.4,
+        "z": 0.09
+      },
+      "actualEnd": {
+        "x": 5.699930065947897,
+        "y": 17.4,
+        "z": 0.09,
+        "vx": -4.016076673963452,
+        "vy": -5.807965141542619e-16,
+        "vz": -6.0432441716788645,
+        "id": 1,
+        "mode": "stakeGate",
+        "version": 1,
+        "life": 1.1083333333333318
+      },
+      "damage": 0,
+      "stakes": 2,
+      "summons": [],
+      "events": {
+        "spark": 2
+      },
+      "pass": true
+    },
+    {
+      "skill": "M11",
+      "actor": "mage",
+      "source": "player registry",
+      "variant": "reverse",
+      "policy": "A/1",
+      "power": 0.36,
+      "ticks": 48,
+      "modes": [
+        "waveBounce"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 2.7000000029802322,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 6.79,
+          "y": 17.4,
+          "z": 1.0980978928417742
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 6.79,
+        "y": 17.4,
+        "z": 1.0980978928417742
+      },
+      "previewEnd": {
+        "x": 6.79,
+        "y": 17.4,
+        "z": 1.0980978928417742
+      },
+      "actualEnd": {
+        "x": 6.79,
+        "y": 17.4,
+        "z": 1.0980978928417742,
+        "vx": -9.743761062236688,
+        "vy": -1.2262198592669055e-15,
+        "vz": -1.5083650950934293,
+        "id": 1,
+        "mode": "waveBounce",
+        "version": 1,
+        "life": 0.4000000000000004
+      },
+      "damage": 163,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 1,
+        "inkImpact": 1,
+        "text": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "M12",
+      "actor": "mage",
+      "source": "player registry",
+      "variant": "reverse",
+      "policy": "B/2",
+      "power": 0.36,
+      "ticks": 97,
+      "modes": [
+        "waveTriangle"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 4.700000002980232,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 4.130752946329237,
+          "y": 17.4,
+          "z": 0.06
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 4.130752946329237,
+        "y": 17.4,
+        "z": 0.06
+      },
+      "previewEnd": {
+        "x": 3.823310070587642,
+        "y": 17.4,
+        "z": 0.23062052528012025
+      },
+      "actualEnd": {
+        "x": 3.823310070587642,
+        "y": 17.4,
+        "z": 0.23062052528012025,
+        "vx": -6.933943353975572,
+        "vy": -9.043128859791874e-16,
+        "vz": 3.5496939002652326,
+        "id": 1,
+        "mode": "waveTriangle",
+        "version": 1,
+        "life": 0.8083333333333329
+      },
+      "damage": 270,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 1,
+        "inkImpact": 2,
+        "skillGeometry": 1,
+        "text": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "M15",
+      "actor": "mage",
+      "source": "player registry",
+      "variant": "reverse",
+      "policy": "B/1",
+      "power": 0.36,
+      "ticks": 60,
+      "modes": [
+        "waveBagua"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 3.300000011920929,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 6.79,
+          "y": 17.4,
+          "z": 1.0747019305912795
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 6.79,
+        "y": 17.4,
+        "z": 1.0747019305912795
+      },
+      "previewEnd": {
+        "x": 6.79,
+        "y": 17.4,
+        "z": 1.0747019305912795
+      },
+      "actualEnd": {
+        "x": 6.79,
+        "y": 17.4,
+        "z": 1.0747019305912795,
+        "vx": -7.744106552079912,
+        "vy": -9.891875247984108e-16,
+        "vz": -2.106064046329267,
+        "id": 1,
+        "mode": "waveBagua",
+        "version": 1,
+        "life": 0.5000000000000007
+      },
+      "damage": 736,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 1,
+        "skillGeometry": 1,
+        "inkImpact": 1,
+        "text": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "S01",
+      "actor": "knight",
+      "source": "player registry",
+      "variant": "reverse",
+      "policy": "A/2",
+      "power": 0.36,
+      "ticks": 67,
+      "modes": [
+        "warriorLeap"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 2.3999999910593033,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 8.762208817166286,
+          "y": 17.4,
+          "z": 0
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 8.762208817166286,
+        "y": 17.4,
+        "z": 0
+      },
+      "previewEnd": {
+        "x": 8.762208817166286,
+        "y": 17.4,
+        "z": 0
+      },
+      "actualEnd": {
+        "x": 8.762208817166286,
+        "y": 17.4,
+        "z": 0,
+        "vx": -3.823447031381759,
+        "vy": -5.070310543754281e-16,
+        "vz": -2.7276114377479925,
+        "id": 1,
+        "mode": "warriorLeap",
+        "version": 1,
+        "life": 0.5583333333333338
+      },
+      "damage": 0,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 2,
+        "swordCut": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "S04",
+      "actor": "knight",
+      "source": "player registry",
+      "variant": "reverse",
+      "policy": "A/2",
+      "power": 0.36,
+      "ticks": 86,
+      "modes": [
+        "warriorDive"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 3.4000000059604645,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 8.530808128265615,
+          "y": 17.4,
+          "z": 0
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 8.530808128265615,
+        "y": 17.4,
+        "z": 0
+      },
+      "previewEnd": {
+        "x": 8.530808128265615,
+        "y": 17.4,
+        "z": 0
+      },
+      "actualEnd": {
+        "x": 8.530808128265615,
+        "y": 17.4,
+        "z": 0,
+        "vx": -3.183994376143866,
+        "vy": -4.396727928194019e-16,
+        "vz": -3.467218483654891,
+        "id": 1,
+        "mode": "warriorDive",
+        "version": 1,
+        "life": 0.7166666666666666
+      },
+      "damage": 0,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 2,
+        "swordCut": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "S06",
+      "actor": "knight",
+      "source": "player registry",
+      "variant": "reverse",
+      "policy": "A/2",
+      "power": 0.36,
+      "ticks": 52,
+      "modes": [
+        "warriorSweep"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 3.5999999940395355,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 9.015847334829578,
+          "y": 17.4,
+          "z": 0
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 9.015847334829578,
+        "y": 17.4,
+        "z": 0
+      },
+      "previewEnd": {
+        "x": 9.015847334829578,
+        "y": 17.4,
+        "z": 0
+      },
+      "actualEnd": {
+        "x": 9.015847334829578,
+        "y": 17.4,
+        "z": 0,
+        "vx": -4.441205927055365,
+        "vy": -5.7397067992779725e-16,
+        "vz": -2.1314596325484483,
+        "id": 1,
+        "mode": "warriorSweep",
+        "version": 1,
+        "life": 0.43333333333333385
+      },
+      "damage": 0,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "S11",
+      "actor": "knight",
+      "source": "player registry",
+      "variant": "reverse",
+      "policy": "A/2",
+      "power": 0.36,
+      "ticks": 97,
+      "modes": [
+        "bladePierce"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 4,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 6.81,
+          "y": 17.4,
+          "z": 0.8572783597981241
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 6.81,
+        "y": 17.4,
+        "z": 0.8572783597981241
+      },
+      "previewEnd": {
+        "x": 3.9690386237489212,
+        "y": 17.4,
+        "z": 0.06
+      },
+      "actualEnd": {
+        "x": 3.9690386237489212,
+        "y": 17.4,
+        "z": 0.06,
+        "vx": -8.026173623282967,
+        "vy": -1.0389659597537813e-15,
+        "vz": -3.1811370055300463,
+        "id": 1,
+        "mode": "bladePierce",
+        "version": 1,
+        "life": 0.8083333333333329
+      },
+      "damage": 115,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 2,
+        "text": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "S12",
+      "actor": "knight",
+      "source": "player registry",
+      "variant": "reverse",
+      "policy": "A/2",
+      "power": 0.36,
+      "ticks": 97,
+      "modes": [
+        "bladeOrbit"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 19.899999991059303,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 3.9690386237489212,
+          "y": 17.4,
+          "z": 0.06
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 3.9690386237489212,
+        "y": 17.4,
+        "z": 0.06
+      },
+      "previewEnd": {
+        "x": 3.9690386237489212,
+        "y": 17.4,
+        "z": 0.06
+      },
+      "actualEnd": {
+        "x": 3.9690386237489212,
+        "y": 17.4,
+        "z": 0.06,
+        "vx": -8.026173623282967,
+        "vy": -1.0389659597537813e-15,
+        "vz": -3.1811370055300463,
+        "id": 1,
+        "mode": "bladeOrbit",
+        "version": 1,
+        "life": 0.8083333333333329
+      },
+      "damage": 90,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 2,
+        "text": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "S13",
+      "actor": "knight",
+      "source": "player registry",
+      "variant": "reverse",
+      "policy": "A/2",
+      "power": 0.36,
+      "ticks": 78,
+      "modes": [
+        "warriorFollow"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 2.5999999940395355,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 8.56212591235025,
+          "y": 17.4,
+          "z": 0
+        },
+        "id": "terrain:ground"
+      },
+      "previewFirst": {
+        "x": 8.56212591235025,
+        "y": 17.4,
+        "z": 0
+      },
+      "previewEnd": {
+        "x": 8.56212591235025,
+        "y": 17.4,
+        "z": 0
+      },
+      "actualEnd": {
+        "x": 8.56212591235025,
+        "y": 17.4,
+        "z": 0,
+        "vx": -3.513892764512547,
+        "vy": -4.754739034054768e-16,
+        "vz": -3.1515971667524276,
+        "id": 1,
+        "mode": "warriorFollow",
+        "version": 1,
+        "life": 0.6500000000000001
+      },
+      "damage": 0,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 2,
+        "swordCut": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "S15",
+      "actor": "knight",
+      "source": "player registry",
+      "variant": "reverse",
+      "policy": "B/2",
+      "power": 0.36,
+      "ticks": 58,
+      "modes": [
+        "warriorDrive"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 2.7999999970197678,
+      "firstError": null,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": null,
+      "previewFirst": null,
+      "previewEnd": {
+        "x": 8.203195289976808,
+        "y": 17.4,
+        "z": 0
+      },
+      "actualEnd": {
+        "x": 8.203195289976808,
+        "y": 17.4,
+        "z": 0,
+        "vx": -5.680788789837638,
+        "vy": -7.29226740431887e-16,
+        "vz": 0,
+        "id": 1,
+        "mode": "warriorDrive",
+        "version": 1,
+        "life": 0.483333333333334
+      },
+      "damage": 0,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "O02",
+      "actor": "occultist",
+      "source": "player registry",
+      "variant": "reverse",
+      "policy": "B/4",
+      "power": 0.36,
+      "ticks": 152,
+      "modes": [
+        "phaseWraith"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 6.199999988079071,
+      "firstError": null,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": null,
+      "previewFirst": null,
+      "previewEnd": {
+        "x": 0.9346115543990964,
+        "y": 17.4,
+        "z": 0.24023542281246518
+      },
+      "actualEnd": {
+        "x": 0.9346115543990964,
+        "y": 17.4,
+        "z": 0.24023542281246518,
+        "vx": -7.735268705270953,
+        "vy": -9.71717261291086e-16,
+        "vz": -1.6531958598953511,
+        "id": 1,
+        "mode": "phaseWraith",
+        "version": 1,
+        "life": 1.2666666666666646
+      },
+      "damage": 42,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "rune": 1,
+        "text": 2,
+        "burst": 2,
+        "ring": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "O03",
+      "actor": "occultist",
+      "source": "player registry",
+      "variant": "reverse",
+      "policy": "B/1",
+      "power": 0.36,
+      "ticks": 264,
+      "modes": [
+        "reverseGhost",
+        "spiritRain"
+      ],
+      "born": 8,
+      "xyzShots": 8,
+      "previewMs": 6,
+      "firstError": null,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": null,
+      "previewFirst": null,
+      "previewEnd": {
+        "x": 4.246475129963681,
+        "y": 17.4,
+        "z": 5.913714410063828
+      },
+      "actualEnd": {
+        "x": 4.246475129963681,
+        "y": 17.4,
+        "z": 5.913714410063828,
+        "vx": -6.799247286194772,
+        "vy": -8.572134138411587e-16,
+        "vz": 8.14365703545976,
+        "id": 1,
+        "mode": "reverseGhost",
+        "version": 1,
+        "life": 0.9583333333333324
+      },
+      "damage": 37,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "rune": 1,
+        "burst": 8,
+        "ring": 7,
+        "text": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "O04",
+      "actor": "occultist",
+      "source": "player registry",
+      "variant": "reverse",
+      "policy": "B/3",
+      "power": 0.36,
+      "ticks": 52,
+      "modes": [
+        "spiritLance"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 2.300000011920929,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 6.79,
+          "y": 17.4,
+          "z": 0.9949365208141483
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 6.79,
+        "y": 17.4,
+        "z": 0.9949365208141483
+      },
+      "previewEnd": {
+        "x": 6.79,
+        "y": 17.4,
+        "z": 0.9949365208141483
+      },
+      "actualEnd": {
+        "x": 6.79,
+        "y": 17.4,
+        "z": 0.9949365208141483,
+        "vx": -9.248796785939502,
+        "vy": -1.138230993051578e-15,
+        "vz": -0.01179655677983075,
+        "id": 1,
+        "mode": "spiritLance",
+        "version": 1,
+        "life": 0.43333333333333385,
+        "travelled": 3.9796723962029077,
+        "distanceLimit": 7.68
+      },
+      "damage": 132,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "rune": 1,
+        "text": 1,
+        "burst": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "O05",
+      "actor": "occultist",
+      "source": "player registry",
+      "variant": "reverse",
+      "policy": "B/2",
+      "power": 0.36,
+      "ticks": 196,
+      "modes": [
+        "wraithReturn"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 4.700000002980232,
+      "firstError": null,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": null,
+      "previewFirst": null,
+      "previewEnd": {
+        "x": 3.1234385518982863,
+        "y": 17.4,
+        "z": 0.6680117866738561
+      },
+      "actualEnd": {
+        "x": 3.1234385518982863,
+        "y": 17.4,
+        "z": 0.6680117866738561,
+        "vx": -7.657813054855088,
+        "vy": -9.608561979669689e-16,
+        "vz": -0.9393376201656246,
+        "id": 1,
+        "mode": "wraithReturn",
+        "version": 1,
+        "life": 0.9916666666666656
+      },
+      "damage": 113,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "rune": 3,
+        "text": 2,
+        "burst": 2,
+        "ring": 2
+      },
+      "pass": true
+    },
+    {
+      "skill": "O12",
+      "actor": "occultist",
+      "source": "player registry",
+      "variant": "reverse",
+      "policy": "B/4",
+      "power": 0.36,
+      "ticks": 92,
+      "modes": [
+        "summonLantern"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 4.799999997019768,
+      "firstError": null,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": null,
+      "previewFirst": null,
+      "previewEnd": {
+        "x": 5.910263968995696,
+        "y": 17.4,
+        "z": 0.9422619369736129
+      },
+      "actualEnd": {
+        "x": 5.910263968995696,
+        "y": 17.4,
+        "z": 0.9422619369736129,
+        "vx": -6.091691412868586,
+        "vy": -7.889215968045369e-16,
+        "vz": -1.2622191813782941,
+        "id": 1,
+        "mode": "summonLantern",
+        "version": 1,
+        "life": 0.7666666666666664
+      },
+      "damage": 0,
+      "stakes": 0,
+      "summons": [
+        "lantern"
+      ],
+      "events": {
+        "rune": 1,
+        "ring": 1,
+        "spark": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "O15",
+      "actor": "occultist",
+      "source": "player registry",
+      "variant": "reverse",
+      "policy": "B/2",
+      "power": 0.36,
+      "ticks": 108,
+      "modes": [
+        "summonEcho"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 4.100000008940697,
+      "firstError": null,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": null,
+      "previewFirst": null,
+      "previewEnd": {
+        "x": 5.44800360791735,
+        "y": 17.4,
+        "z": 1.7346039051617483
+      },
+      "actualEnd": {
+        "x": 5.44800360791735,
+        "y": 17.4,
+        "z": 1.7346039051617483,
+        "vx": -5.546387420120258,
+        "vy": -7.406715037390213e-16,
+        "vz": 0.1055953169389393,
+        "id": 1,
+        "mode": "summonEcho",
+        "version": 1,
+        "life": 0.8999999999999992
+      },
+      "damage": 0,
+      "stakes": 0,
+      "summons": [
+        "echo"
+      ],
+      "events": {
+        "rune": 1,
+        "ring": 1,
+        "spark": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "O16",
+      "actor": "occultist",
+      "source": "player registry",
+      "variant": "reverse",
+      "policy": "B/1",
+      "power": 0.36,
+      "ticks": 314,
+      "modes": [
+        "spiritConverge",
+        "convergeSpirit"
+      ],
+      "born": 13,
+      "xyzShots": 13,
+      "previewMs": 4.299999997019768,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 6.79,
+          "y": 17.4,
+          "z": 1.1061464215011996
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 6.79,
+        "y": 17.4,
+        "z": 1.1061464215011996
+      },
+      "previewEnd": {
+        "x": 6.79,
+        "y": 17.4,
+        "z": 1.1061464215011996
+      },
+      "actualEnd": {
+        "x": 6.79,
+        "y": 17.4,
+        "z": 1.1061464215011996,
+        "vx": -7.79963916051221,
+        "vy": -9.615564754864239e-16,
+        "vz": -0.13563194055510377,
+        "id": 1,
+        "mode": "spiritConverge",
+        "version": 1,
+        "life": 0.5000000000000007
+      },
+      "damage": 270,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "rune": 1,
+        "ring": 1,
+        "text": 12
+      },
+      "pass": true
+    },
+    {
+      "skill": "A01",
+      "actor": "archer",
+      "source": "player registry",
+      "variant": "volley",
+      "policy": "A/1",
+      "power": 0.62,
+      "ticks": 158,
+      "modes": [
+        "arrow"
+      ],
+      "born": 3,
+      "xyzShots": 3,
+      "previewMs": 2.7000000029802322,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": false,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.740928821871071,
+          "y": 17.4,
+          "z": 1.4490656455583206
+        },
+        "id": "foe-0"
+      },
+      "previewFirst": {
+        "x": 10.740928821871071,
+        "y": 17.4,
+        "z": 1.4490656455583206
+      },
+      "previewEnd": {
+        "x": 10.740928821871071,
+        "y": 17.4,
+        "z": 1.4490656455583206
+      },
+      "actualEnd": {
+        "x": 10.740928821871071,
+        "y": 17.4,
+        "z": 1.4490656455583206,
+        "vx": 18.2492949588806,
+        "vy": 0,
+        "vz": -0.052448741103022,
+        "id": 1,
+        "mode": "arrow",
+        "version": 1,
+        "life": 0.20833333333333331
+      },
+      "damage": 116,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 4,
+        "text": 3,
+        "ring": 2
+      },
+      "pass": true
+    },
+    {
+      "skill": "A09",
+      "actor": "archer",
+      "source": "player registry",
+      "variant": "queued-turn",
+      "policy": "A/1",
+      "power": 0.62,
+      "ticks": 120,
+      "modes": [
+        "turnArrow"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 6.5,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 22.253190497314147,
+          "y": 24.9091199020846,
+          "z": -0.30800000000000005
+        },
+        "id": "terrain:water"
+      },
+      "previewFirst": {
+        "x": 22.253190497314147,
+        "y": 24.9091199020846,
+        "z": -0.30800000000000005
+      },
+      "previewEnd": {
+        "x": 22.253190497314147,
+        "y": 24.9091199020846,
+        "z": -0.30800000000000005
+      },
+      "actualEnd": {
+        "x": 22.253190497314147,
+        "y": 24.9091199020846,
+        "z": -0.30800000000000005,
+        "vx": 14.531958665119985,
+        "vy": 8.390030247159544,
+        "vz": -6.413152090401667,
+        "id": 1,
+        "mode": "turnArrow",
+        "version": 1,
+        "life": 0.9999999999999989
+      },
+      "damage": 0,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "spark": 2,
+        "ring": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "O12",
+      "actor": "occultist",
+      "source": "player registry",
+      "variant": "lantern",
+      "policy": "B/4",
+      "power": 0.62,
+      "ticks": 111,
+      "modes": [
+        "summonLantern",
+        "summonBolt"
+      ],
+      "born": 2,
+      "xyzShots": 2,
+      "previewMs": 3.5,
+      "firstError": null,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": true,
+      "first": null,
+      "previewFirst": null,
+      "previewEnd": {
+        "x": 14.536992163088115,
+        "y": 17.4,
+        "z": 1.0419467031175524
+      },
+      "actualEnd": {
+        "x": 14.536992163088115,
+        "y": 17.4,
+        "z": 1.0419467031175524,
+        "vx": 8.247240317763847,
+        "vy": 0,
+        "vz": -1.4312540623356689,
+        "id": 1,
+        "mode": "summonLantern",
+        "version": 1,
+        "life": 0.9249999999999992
+      },
+      "damage": 42,
+      "stakes": 0,
+      "summons": [
+        "lantern"
+      ],
+      "events": {
+        "rune": 2,
+        "ring": 1,
+        "spark": 1,
+        "text": 1,
+        "burst": 1
+      },
+      "pass": true
+    },
+    {
+      "skill": "HCW01",
+      "actor": "crow",
+      "source": "active roster",
+      "variant": "ai-pick",
+      "policy": "A/1",
+      "power": 0.58,
+      "ticks": 30,
+      "modes": [
+        "honroRotFeather"
+      ],
+      "born": 1,
+      "xyzShots": 1,
+      "previewMs": 7.5,
+      "firstError": 0,
+      "endError": 0,
+      "comparable": true,
+      "summonBolt": false,
+      "first": {
+        "xyz": {
+          "x": 10.7,
+          "y": 17.4,
+          "z": 0.365900635041844
+        },
+        "id": "p-archer"
+      },
+      "previewFirst": {
+        "x": 10.7,
+        "y": 17.4,
+        "z": 0.365900635041844
+      },
+      "previewEnd": {
+        "x": 10.7,
+        "y": 17.4,
+        "z": 0.365900635041844
+      },
+      "actualEnd": {
+        "x": 10.7,
+        "y": 17.4,
+        "z": 0.365900635041844,
+        "vx": 7.890084702313713,
+        "vy": 0,
+        "vz": -4.096546057951419,
+        "id": 1,
+        "mode": "honroRotFeather",
+        "version": 1,
+        "life": 0.49166666666666736
+      },
+      "damage": 13,
+      "stakes": 0,
+      "summons": [],
+      "events": {
+        "rune": 1,
+        "burst": 1,
+        "ring": 1,
+        "text": 1
+      },
+      "pass": true
+    }
+  ],
+  "summary": {
+    "playerSkills": 64,
+    "enemySkills": 9,
+    "enemyRoles": [
+      "hound",
+      "crow",
+      "stag",
+      "ghost",
+      "boar",
+      "bat"
+    ],
+    "cases": 106,
+    "passed": 106,
+    "previewComparisons": 94,
+    "fixtureTimeMs": 1682.7999999970198
+  }
+}
