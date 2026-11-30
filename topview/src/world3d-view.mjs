@@ -37,6 +37,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     environment=buildWorldEnvironment(map,packet,propsReport,decoration);
     world.add(decoration);
   }
+  const query=new URLSearchParams(location.search);
+  const art5Preview=query.has('art5')&&query.get('art5')!=='0'&&location.pathname.endsWith('/world3d.html')
+    ? await import('./world3d-art5-preview.mjs').then(({prepareArt5Preview})=>
+      prepareArt5Preview(query,{map,terrain,packet,propsReport})) : null;
   const screen=document.createElement('canvas');
   const gl=screen.getContext('webgl2',{antialias:true,alpha:true,powerPreference:'high-performance'});
   if(!gl)throw Error('연목 3D 검토판을 시작하려면 WebGL 2가 필요합니다.');
@@ -97,10 +101,17 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.actors3d=actorLibrary.create(this.actorGroup,terrain,projection);
       this.marks3d=new WorldMarks(world,terrain,spatial);
       this.projectiles3d=new WorldProjectiles(world,spatial,terrain.scale);
+      if(art5Preview)this.art5Preview=art5Preview(world);
       this.worldStats={device};
       const host=canvas.parentElement;
       host.classList.add('tv-world3d-view');
       canvas.before(screen);
+      this.art5Preview?.attach(host,()=>{
+        const {x,y}=this.art5Preview.focus;
+        this.centerAt(x,y,true);
+        this.manual=true;
+        this.placeCamera(this.cx,this.cy,1.7);
+      });
       // The native app replaces its battle subtree when retrying, resting or leaving.
       this.worldObserver=new MutationObserver(()=>{if(!canvas.isConnected)this.releaseWorld();});
       this.worldObserver.observe(host.closest('.battle').parentElement,{childList:true,subtree:true});
@@ -112,6 +123,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.marks3d?.dispose();
       this.projectiles3d?.dispose();
       this.actors3d?.dispose();
+      this.art5Preview?.dispose();
       this.actorGroup?.removeFromParent();
       if(mounted===this){screen.remove();mounted=null;}
     }
@@ -259,6 +271,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.projectiles3d.update(e,prediction,C.CLASSES[e.active?.cls]?.color??'#ddd7bf',effectDt,time,skill);
       const projectileVisualMs=performance.now()-afterGuide;
       terrain.update(time);
+      this.art5Preview?.update(camera,paused?0:dt,this.reducedMotion.matches);
       lighting.render(camera,actors,this.marks3d,this,e.b);
       const renderMs=performance.now()-start;
       ui.setTransform(d,0,0,d,0,0);
