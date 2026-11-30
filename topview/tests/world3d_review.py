@@ -111,6 +111,7 @@ def main():
     parser.add_argument('--timing',action='store_true')
     parser.add_argument('--hardware',action='store_true',help='Use and require a hardware WebGL renderer')
     parser.add_argument('--portrait',action='store_true')
+    parser.add_argument('--smoke',action='store_true',help='Check the live 3D frame and save JSON without a screenshot')
     args=parser.parse_args()
     if args.views and not args.evidence:parser.error('--views requires --evidence')
     args.out.mkdir(parents=True,exist_ok=True)
@@ -125,10 +126,17 @@ def main():
                               is_mobile=args.portrait,has_touch=args.portrait)
         errors=[]
         fetched=[]
+        browser_errors=[]
+        failed_requests=[]
         page.on('pageerror',lambda error:errors.append(str(error)))
-        page.on('console',lambda message:errors.append(message.text)
-                if message.type=='error' and ('Shader Error' in message.text or 'VALIDATE_STATUS' in message.text) else None)
+        def console_error(message):
+            if message.type!='error':return
+            browser_errors.append(message.text)
+            if 'Shader Error' in message.text or 'VALIDATE_STATUS' in message.text:
+                errors.append(message.text)
+        page.on('console',console_error)
         page.on('response',lambda response:fetched.append((urlparse(response.url).path,response.status)))
+        page.on('requestfailed',lambda request:failed_requests.append((urlparse(request.url).path,request.failure)))
         page.add_init_script(f'localStorage.setItem({json.dumps(normal_key)}, "world3d-isolation-fixture")')
         if args.evidence:
             # Diagnostic captures retain the actual WebGL color buffer. Use a
@@ -139,11 +147,26 @@ def main():
                 return original.call(this,type,type==='webgl2'?{...options,preserveDrawingBuffer:true}:options);
               };
             }""")
-        page.goto(args.base,wait_until='domcontentloaded')
-        enter_chapter(page,args.portrait)
-        ready(page)
-        page.wait_for_function("""()=>HonroApp.scene?.world3d &&
-          HonroApp.scene.visibleActors?.some(a=>a.u.id===HonroApp.engine.b.active)""",timeout=45000)
+        phase='load page'
+        try:
+            page.goto(args.base,wait_until='domcontentloaded')
+            phase='open title and chapter'
+            page.wait_for_function("""()=>document.querySelector('[data-startup-retry]') ||
+              document.querySelector('.honro-title .title-actions button[data-action]')""",timeout=90000)
+            assert not page.locator('[data-startup-retry]').count(), 'The game startup offered Retry'
+            enter_chapter(page,args.portrait)
+            phase='advance opening dialogue and draw the battlefield'
+            ready(page)
+            page.wait_for_function("""()=>HonroApp.scene?.world3d &&
+              HonroApp.scene.visibleActors?.some(a=>a.u.id===HonroApp.engine.b.active)""",timeout=45000)
+        except Exception as failure:
+            issues={'phase':phase,'failure':str(failure), 'console':browser_errors[-10:],
+                    'failedRequests':failed_requests[-12:], 'responseErrors':[(p,s) for p,s in fetched if s>=400][-12:]}
+            (args.out/'startup-failure.json').write_text(json.dumps(issues,ensure_ascii=False,indent=2)+'\n')
+            if os.environ.get('GITHUB_ACTIONS'):
+                description=json.dumps(issues,ensure_ascii=False).replace('%','%25')
+                print(f'::error title=Yeonmok browser startup::{description}',flush=True)
+            raise
         data=page.evaluate("""()=>{
           const s=HonroApp.scene;
           return {...s.worldStats,reviewKey:HonroTopview.profileKey,chapter:HonroApp.stage.id,
@@ -155,7 +178,7 @@ def main():
         if args.hardware:
             assert not any(word in data['device'].lower() for word in ('swiftshader','llvmpipe','softpipe','software')),data['device']
         assert not data['hasAtlasTile'] and data['reviewKey']==review_key and data['profileIsolated'],data
-        assert data['props']>=56 and data['triangles']>0,data
+        assert data['props']>=56 and data['frame']>0 and data['triangles']>0,data
         assert not any(path.endswith('/characters/worker.mjs') for path,_ in fetched),fetched
         assert not errors,errors
         data['errors']=errors
@@ -179,7 +202,7 @@ def main():
             }""")
             (args.out/f'{name}.jpg').write_bytes(base64.b64decode(jpeg))
         if args.evidence:capture_field('entry')
-        elif not (args.timing or args.video or args.routes):page.screenshot(path=args.out/'entry.jpg',quality=87)
+        elif not (args.smoke or args.timing or args.video or args.routes):page.screenshot(path=args.out/'entry.jpg',quality=87)
         if args.video:
             path=Path(__file__).resolve().parents[2]/'experiments/act1-monsters/scripts'
             sys.path.insert(0,str(path))
