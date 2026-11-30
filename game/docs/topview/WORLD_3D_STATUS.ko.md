@@ -1,5 +1,25 @@
 # 연목 Full 3D 작업 상태
 
+## M3 · 기본 Pages 진입과 포격 조작
+
+실행 기준은 [전환 기획서 11절](WORLD_3D_TRANSITION.ko.md#11-m3--포격-플레이-개선-및-기본-pages-진입-최신-사용자-결정)의 `9e04545d73bf5732c80b65b3d7a812db4259a294`다. [작업 브랜치](https://github.com/sys8994/honro/tree/codex/world-3d-m3)
+
+1. 기본 주소의 1장에 M2 XYZ 전투를 켜고 ART-1·2를 연결한다. 실제 진입·발사·XY 저장 이행·2장 전환을 확인한 뒤 중간 발행한다.
+2. 지표면 투영선, 몬스터 공격 피격체, 예상 피해 표시, 충전과 발사 동기화를 검증한다.
+3. 대표 탄 하나를 예측하고 A04와 AP01에 방위각·고도각 산개를 적용한다.
+4. 실제 전투 및 영향 범위를 집중 검수하고 성능을 인계한 뒤 최종 발행한다.
+
+### 11.1 · 기본 진입 및 ART-1·2
+
+[기본 주소](https://sys8994.github.io/honro/)의 제목·캠페인·운영 저장 키 `honro-topview-1-profile-v1`를 이어 쓴다. [별도 연목 검토판](https://sys8994.github.io/honro/topview/world3d.html)의 저장은 `honro-yeonmok-world3d-review-v1`에 유지한다. 2장 이후는 기존 XY 경로를 사용한다. 기존 XY 표현 검사에는 별도 저장을 쓰는 `?view=xy` 진단 주소를 지정했다.
+
+미술 기준 `68e86e43829cb8569ba789f03aa106b1d8056cdb`의 조명·룩 모듈을 그대로 가져와 M2 장면에 연결했다. 정적 그림자와 접지, 시간대 색을 적용했다. M2의 전투·카메라·좌표계를 유지했다. [ART-1·2 인계](WORLD_3D_ART_STATUS.ko.md)
+
+Cloud Chromium에서 기본 주소의 평사가 실제 적에 명중했고, 입력값으로 다시 예측한 최초 접촉점과 실탄의 XYZ가 일치했다. 이 단계에서는 이전 충전 동작을 유지해 마지막 표시값과 발사값은 달랐다. 공개 URL의 Cloud 직접 요청은 403을 반환해 Pages 공개 검증 워크플로를 사용한다. 하드웨어 GPU 및 모바일 실기는 미측정이다.
+
+실제 XY 전투에서 저장한 비행 중 화살을 기본 주소의 ‘이어서 걷기’로 복원했다. 라운드·활성 배우·좌표·체력·기력·미니맵 설정과 화살 ID를 유지했고, 화살은 버전 1 XYZ로 이어졌다. 검토판 저장 키에는 쓰지 않았다. 연목의 15:30 조명과 1024px 그림자 베이크를 확인했다. 빌드와 지형·충돌·탄도 검사 15건이 통과했다. [XY 저장 이행 자료](../../../experiments/world-3d/m3-evidence/promotion.json) · [조명 및 복원된 화살](../../../experiments/world-3d/m3-evidence/production-lighting.jpg) · [기본 주소 실발사](../../../experiments/world-3d/m3-evidence/production-first-hit.jpg)
+
+
 ## M2 · 공통 XYZ 전투
 
 기준 `7b18bfc060be6f1f2de9300c9bde577a30cbe4e6`. 실제 3D 전투는 [Full 3D 연목 검토판](https://sys8994.github.io/honro/topview/world3d.html)의 1장에 적용한다. 운영 기본 주소와 2장 이후는 이전 XY 전투를 이어간다. 기존 탑뷰 저장 키와 검토판 저장 키를 보존하며, M1 검토판의 비행 상태는 저장 좌표와 남은 기예 단계를 이용해 버전 1 XYZ로 이행한다. 과거 가상 고도에서 실제 높이와 속도를 복원할 수 없으므로 M1 변환의 고도는 발점과 기예 데이터로 추정한다.

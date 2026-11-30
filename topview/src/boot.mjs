@@ -1,7 +1,11 @@
-const world3d=document.documentElement.hasAttribute('data-honro-world3d');
-const terrainLab=!world3d&&new URLSearchParams(location.search).get('field')==='terrain-lab';
-const profileKey=world3d?'honro-yeonmok-world3d-review-v1':terrainLab?'honro-terrain-lab-profile-v1':'honro-topview-1-profile-v1';
-globalThis.HonroTopview={terrainLab,world3d,profileKey};
+const params=new URLSearchParams(location.search);
+const review=document.documentElement.hasAttribute('data-honro-world3d');
+const terrainLab=!review&&params.get('field')==='terrain-lab';
+const planarReview=!review&&!terrainLab&&params.get('view')==='xy';
+const world3d=!terrainLab&&!planarReview;
+const profileKey=review?'honro-yeonmok-world3d-review-v1':
+  terrainLab?'honro-terrain-lab-profile-v1':planarReview?'honro-topview-xy-diagnostic-v1':'honro-topview-1-profile-v1';
+globalThis.HonroTopview={terrainLab,world3d,review,profileKey};
 try {
   const response=await fetch(new URL('../generated/native.json',import.meta.url));
   if(!response.ok)throw Error('데모 빌드가 필요합니다. node topview/build.mjs');

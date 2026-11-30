@@ -270,7 +270,8 @@ with sync_playwright() as p:
             page.wait_for_function("performance.now()>=(HonroApp.journeyInputAfter||0)")
             tap(page.locator('[data-action=journey-enter]:visible').first)
         page.wait_for_function("HonroApp.engine?.b.honroTopview===1&&HonroApp.engine.b.honroStage===2")
-        log['checks']['nextChapter']=page.evaluate("()=>({stage:HonroApp.stage.id,place:HonroApp.stage.name,profile:HonroApp.profile.cleared[1]})")
+        log['checks']['nextChapter']=page.evaluate("()=>({stage:HonroApp.stage.id,place:HonroApp.stage.name,profile:HonroApp.profile.cleared[1],world:!!HonroApp.engine.usesWorldCombat})")
+        assert not log['checks']['nextChapter']['world'], log['checks']['nextChapter']
         note('행렬이 있는 2장 도착',log['checks']['nextChapter']);capture('next-chapter')
         if args.save_checkpoint:
             entry=page.evaluate("()=>localStorage.getItem(HonroTopview.profileKey)")

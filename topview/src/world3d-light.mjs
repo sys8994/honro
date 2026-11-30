@@ -1,0 +1,149 @@
+import {THREE} from '../characters/world-api.mjs';
+import {afternoon,readWorldLook} from './world3d-look.mjs';
+
+const reference={
+  sun:0xf5ecd8, strength:2.12, direction:[-15,26,8],
+  sky:0xe3e4d8, ground:0x57655a, fill:1.49, exposure:.88,
+  fog:0x46544d, near:28, far:106,
+};
+
+const firstAfternoon={
+  sun:0xffead0, strength:2.26, direction:[-.65,.93,-.54],
+  sky:0xdbe4ec, ground:0x7f8e8b, fill:1.23, exposure:.92,
+  fog:0x626f71, near:23, far:89,
+};
+
+export function worldLight(world, renderer, landscape, props) {
+  const query=new URLSearchParams(location.search);
+  const pass=query.get('artPass')??'E';
+  const original=pass==='A';
+  const casters=query.get('artCasters');
+  const casting=!original&&pass!=='B'&&casters!=='off';
+  const contact=pass==='D'||pass==='E';
+  const air=pass==='E';
+  const initial=query.get('artGrade')==='initial';
+  const followsClock=!query.has('artPass')&&!initial;
+  const preview=query.get('look');
+  const liveCasters=casting&&(casters==='all'||initial&&casters!=='props');
+  const style=original?reference:initial?firstAfternoon:afternoon;
+  const fog=air?style:reference;
+  world.fog=new THREE.Fog(fog.fog,fog.near,fog.far);
+  const hemisphere=new THREE.HemisphereLight(style.sky,style.ground,style.fill);
+  const sun=new THREE.DirectionalLight(style.sun,style.strength);
+  sun.position.fromArray(style.direction);
+  world.add(hemisphere,sun);
+  renderer.toneMapping=query.get('artTone')==='agx'?THREE.AgXToneMapping:THREE.NeutralToneMapping;
+  renderer.toneMappingExposure=style.exposure;
+
+  const depthSize=query.get('artShadow')==='2048'?2048:1024;
+  const shadow=sun.shadow;
+  const direction=new THREE.Vector3().fromArray(style.direction).normalize();
+  let lightDistance=1, minutes, profile;
+  if(casting){
+    sun.castShadow=true;
+    renderer.shadowMap.enabled=true;
+    renderer.shadowMap.type=THREE.PCFShadowMap;
+    shadow.mapSize.set(depthSize,depthSize);
+    shadow.bias=-.00018;
+    shadow.normalBias=.034;
+    shadow.radius=initial?1.25:1.05;
+    shadow.intensity=initial?.87:.81;
+    // World-space extents keep the light and its texels fixed while the player pans.
+    const bounds=new THREE.Box3().setFromObject(landscape).expandByObject(props);
+    const sphere=bounds.getBoundingSphere(new THREE.Sphere());
+    const extent=sphere.radius+1;
+    sun.target.position.copy(sphere.center);
+    lightDistance=extent*2;
+    sun.position.copy(direction).multiplyScalar(lightDistance).add(sphere.center);
+    world.add(sun.target);
+    Object.assign(shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent,
+      near:extent,far:extent*3});
+    shadow.camera.updateProjectionMatrix();
+    // Relief occludes sunlight over the ramp and the lower bank. Water stays out of the pass.
+    for(const mesh of landscape.children){
+      mesh.castShadow=['cliff','bank','riser'].includes(mesh.userData.terrain);
+    }
+    shadow.autoUpdate=liveCasters;
+    shadow.needsUpdate=true;
+  }
+
+  const marked=new WeakSet();
+  let shadowCalls=0,shadowTriangles=0,shadowBakes=0;
+  let lastShadowCalls=0,lastShadowTriangles=0;
+  const drawShadow=renderer.shadowMap.render.bind(renderer.shadowMap);
+  if(casting){
+    renderer.info.autoReset=false;
+    renderer.shadowMap.render=(...args)=>{
+      drawShadow(...args);
+      shadowCalls=renderer.info.render.calls;
+      shadowTriangles=renderer.info.render.triangles;
+      if(shadowCalls){
+        shadowBakes++;
+        lastShadowCalls=shadowCalls;
+        lastShadowTriangles=shadowTriangles;
+      }
+    };
+  }
+  const nextDirection=new THREE.Vector3(), targetDirection=new THREE.Vector3(), tint=new THREE.Color();
+  function useLook(scene,battle){
+    const {left,right,mix,minutes:at,profile:name}=readWorldLook(globalThis.HonroTimeOfDay,scene,battle,preview);
+    if(at===minutes&&name===profile)return;
+    minutes=at;
+    profile=name;
+    const number=key=>THREE.MathUtils.lerp(left[key],right[key],mix);
+    const color=(target,key)=>target.setHex(left[key]).lerp(tint.setHex(right[key]),mix);
+    color(sun.color,'sun');
+    color(hemisphere.color,'sky');
+    color(hemisphere.groundColor,'ground');
+    color(world.fog.color,'fog');
+    sun.intensity=number('strength');
+    hemisphere.intensity=number('fill');
+    renderer.toneMappingExposure=number('exposure');
+    world.fog.near=number('near');
+    world.fog.far=number('far');
+    shadow.intensity=number('shadow');
+    const shouldCast=casting&&shadow.intensity>0;
+    if(shouldCast&&!sun.castShadow)shadow.needsUpdate=true;
+    sun.castShadow=shouldCast;
+    nextDirection.fromArray(left.direction).lerp(targetDirection.fromArray(right.direction),mix).normalize();
+    // Retain the static depth map until the sun has moved half a degree.
+    // Update illumination and shadow projection together on that frame.
+    if(liveCasters||nextDirection.dot(direction)<.999962){
+      direction.copy(nextDirection);
+      sun.position.copy(direction).multiplyScalar(lightDistance).add(sun.target.position);
+      shadow.needsUpdate=true;
+    }
+    const backdrop=renderer.domElement.parentElement?.style;
+    if(backdrop){
+      backdrop.backgroundBlendMode='soft-light';
+      backdrop.backgroundColor=world.fog.color.getStyle();
+    }
+  }
+  return {
+    render(camera, actors, marks, scene, battle){
+      if(followsClock)useLook(scene,battle);
+      if(casting&&(liveCasters||!initial)){
+        for(const {root} of actors.values()){
+          if(marked.has(root))continue;
+          marked.add(root);
+          root.traverse(part=>{
+            if(!part.isMesh)return;
+            part.castShadow=liveCasters;
+            part.receiveShadow=true;
+          });
+        }
+      }
+      const opacity=contact?(initial?.91:.84):.72;
+      if(marks.shadows.material.opacity!==opacity)marks.shadows.material.opacity=opacity;
+      if(casting)renderer.info.reset();
+      renderer.render(world,camera);
+    },
+    stats(){
+      const {calls,triangles}=renderer.info.render;
+      return {calls:calls-shadowCalls,triangles:triangles-shadowTriangles,
+        totalCalls:calls,totalTriangles:triangles,shadowCalls,shadowTriangles,
+        shadowSize:sun.castShadow?depthSize:0,shadowBakes,lastShadowCalls,lastShadowTriangles,
+        artPass:pass,lookMinutes:minutes,lookProfile:profile};
+    },
+  };
+}
