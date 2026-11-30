@@ -26,7 +26,13 @@
 
 - 일반 주소의 새 프로필에서 실제 평사와 피격, 새 지표의 저장 재개와 나무꾼 사건을 진행했다. 연목은 7라운드에 완료했고 기존 XY 2장 강 건너 상여길로 이동했다. [캠페인 원자료](../../../experiments/world-3d/m33-evidence/campaign.json) · [2장 도착](../../../experiments/world-3d/m33-evidence/next-chapter.jpg)
 
-[제작과 재현](WORLD_3D_PRODUCTION_SOP.ko.md#연목의-minor-elevation-저작-m33). 필요한 빌드와 Tiled 계약 검사를 통과했다. 실제 Tiled GUI, 하드웨어 GPU 및 모바일 실기는 이 Cloud에서 미검증이다. 공개 검증 결과는 해당 런타임 SHA 기준으로 기록한다.
+- 상류 목교 먼 줌, 7인, 1,180×637, 48프레임 SwiftShader 표본에서 컬러 패스 드로 콜은 35회로 같았고 삼각형은 119,142→121,811개였다. 프레임 간격 중앙값·p95는 449.9/849.9→483.3/983.3ms, CPU 작업은 8.4/16.1→6.9/24.6ms였다. 실행당 한 표본이며 하드웨어 결과는 미측정이다. [평탄판 계측](../../../experiments/world-3d/m33-evidence/flat-timing.json) · [Hybrid 계측](../../../experiments/world-3d/m33-evidence/hybrid-timing.json)
+
+[제작과 재현](WORLD_3D_PRODUCTION_SOP.ko.md#연목의-minor-elevation-저작-m33). 필요한 빌드와 Tiled 계약 검사를 통과했다. 실제 Tiled GUI, 하드웨어 GPU 및 모바일 실기는 이 Cloud에서 미검증이다.
+
+### 공개 배포
+
+런타임 `f4404ead55323eccbe1821f9665e334cfead1e1a`가 master에 반영됐다. Cloud에서 공개 URL 직접 접근이 HTTP 403이므로 기존 공개 워크플로를 사용한다. [Pages](https://github.com/sys8994/honro/actions/runs/46463617363) · [공개 브라우저 실행](https://github.com/sys8994/honro/actions/runs/46463619909/job/142006212465)
 
 
 ## M3.2 · 자유 카메라
