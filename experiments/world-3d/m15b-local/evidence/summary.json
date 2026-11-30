@@ -1,0 +1,416 @@
+{
+  "sourceSha": "0c631de166adb01b945fab9c147870ea39264af4",
+  "viewport": {
+    "width": 1180,
+    "height": 760
+  },
+  "dpr": 1,
+  "headless": false,
+  "seconds": 5,
+  "reps": 3,
+  "version": "158.0.8127.37",
+  "systemGPU": {
+    "devices": [
+      {
+        "vendorId": 4098,
+        "deviceId": 6400,
+        "subSysId": 830017603,
+        "revision": 182,
+        "vendorString": "",
+        "deviceString": "AMD Radeon 780M Graphics",
+        "driverVendor": "AMD",
+        "driverVersion": "32.0.22024.3004"
+      },
+      {
+        "vendorId": 5140,
+        "deviceId": 140,
+        "subSysId": 0,
+        "revision": 0,
+        "vendorString": "",
+        "deviceString": "Microsoft Basic Render Driver",
+        "driverVendor": "",
+        "driverVersion": "10.0.26100.9818"
+      }
+    ],
+    "featureStatus": {
+      "2d_canvas": "enabled",
+      "direct_rendering_display_compositor": "disabled_off_ok",
+      "gpu_compositing": "enabled",
+      "multiple_raster_threads": "enabled_on",
+      "opengl": "enabled_on",
+      "rasterization": "enabled",
+      "skia_graphite": "enabled_on",
+      "trees_in_viz": "disabled_off",
+      "video_decode": "enabled",
+      "video_encode": "enabled",
+      "webgl": "enabled",
+      "webgpu": "enabled",
+      "webnn": "disabled_off"
+    }
+  },
+  "device": "ANGLE (AMD, AMD Radeon 780M Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "cases": {
+    "entry": {
+      "render": [
+        1180,
+        637
+      ],
+      "overlay": [
+        1180,
+        637
+      ],
+      "calls": [
+        36,
+        36
+      ],
+      "triangles": [
+        134643,
+        134643
+      ],
+      "actors": [
+        5,
+        5
+      ],
+      "textures": [
+        25,
+        25
+      ],
+      "view": {
+        "cx": 340.82338849395256,
+        "cy": 720.9692403644548,
+        "zoom": 1.7194556411391448
+      },
+      "fps": 56.69,
+      "fpsRuns": [
+        56.69,
+        56.71,
+        56.51
+      ],
+      "frameMs": [
+        17.7,
+        18.2
+      ],
+      "sceneCpuMs": [
+        3.1,
+        3.7
+      ],
+      "updateSubmitMs": [
+        1.9,
+        2.8
+      ],
+      "workWithOverlayMs": [
+        3,
+        3.6
+      ],
+      "gpuMs": [
+        1.003,
+        1.188
+      ],
+      "gpuSamples": 213
+    },
+    "bridge": {
+      "render": [
+        1180,
+        637
+      ],
+      "overlay": [
+        1180,
+        637
+      ],
+      "calls": [
+        34,
+        34
+      ],
+      "triangles": [
+        106870,
+        106870
+      ],
+      "actors": [
+        7,
+        7
+      ],
+      "textures": [
+        27,
+        27
+      ],
+      "view": {
+        "cx": 992,
+        "cy": 308,
+        "zoom": 1.1560000000000001
+      },
+      "fps": 56.78,
+      "fpsRuns": [
+        56.71,
+        56.83,
+        56.78
+      ],
+      "frameMs": [
+        17.7,
+        18.2
+      ],
+      "sceneCpuMs": [
+        3.6,
+        4.4
+      ],
+      "updateSubmitMs": [
+        2.6,
+        3.4
+      ],
+      "workWithOverlayMs": [
+        3.5,
+        4.2
+      ],
+      "gpuMs": [
+        1.096,
+        1.127
+      ],
+      "gpuSamples": 213
+    },
+    "24-regular": {
+      "render": [
+        1180,
+        637
+      ],
+      "overlay": [
+        1180,
+        637
+      ],
+      "calls": [
+        54,
+        54
+      ],
+      "triangles": [
+        195618,
+        195618
+      ],
+      "actors": [
+        24,
+        24
+      ],
+      "textures": [
+        43,
+        43
+      ],
+      "view": {
+        "cx": 992,
+        "cy": 308,
+        "zoom": 1.1560000000000001
+      },
+      "fps": 56.72,
+      "fpsRuns": [
+        56.72,
+        56.72,
+        56.72
+      ],
+      "frameMs": [
+        17.7,
+        18.2
+      ],
+      "sceneCpuMs": [
+        4,
+        4.9
+      ],
+      "updateSubmitMs": [
+        3.5,
+        4.3
+      ],
+      "workWithOverlayMs": [
+        3.8,
+        4.7
+      ],
+      "gpuMs": [
+        2.808,
+        3.893
+      ],
+      "gpuSamples": 213
+    },
+    "48-idle": {
+      "render": [
+        1180,
+        637
+      ],
+      "overlay": [
+        1180,
+        637
+      ],
+      "calls": [
+        78,
+        78
+      ],
+      "triangles": [
+        250290,
+        250290
+      ],
+      "actors": [
+        48,
+        48
+      ],
+      "textures": [
+        67,
+        67
+      ],
+      "view": {
+        "cx": 992,
+        "cy": 308,
+        "zoom": 1.1560000000000001
+      },
+      "fps": 56.46,
+      "fpsRuns": [
+        56.39,
+        56.46,
+        56.51
+      ],
+      "frameMs": [
+        17.7,
+        18.2
+      ],
+      "sceneCpuMs": [
+        4.6,
+        5.7
+      ],
+      "updateSubmitMs": [
+        4.1,
+        5.2
+      ],
+      "workWithOverlayMs": [
+        4.5,
+        5.6
+      ],
+      "gpuMs": [
+        3.147,
+        4.163
+      ],
+      "gpuSamples": 213
+    },
+    "48-motion": {
+      "render": [
+        1180,
+        637
+      ],
+      "overlay": [
+        1180,
+        637
+      ],
+      "calls": [
+        78,
+        78
+      ],
+      "triangles": [
+        250290,
+        250290
+      ],
+      "actors": [
+        48,
+        48
+      ],
+      "textures": [
+        67,
+        67
+      ],
+      "view": {
+        "cx": 992,
+        "cy": 308,
+        "zoom": 1.1560000000000001
+      },
+      "fps": 56.47,
+      "fpsRuns": [
+        56.41,
+        56.48,
+        56.47
+      ],
+      "frameMs": [
+        17.7,
+        18.3
+      ],
+      "sceneCpuMs": [
+        5.1,
+        6.1
+      ],
+      "updateSubmitMs": [
+        4.7,
+        5.6
+      ],
+      "workWithOverlayMs": [
+        5,
+        5.9
+      ],
+      "gpuMs": [
+        3.041,
+        4.208
+      ],
+      "gpuSamples": 213
+    }
+  },
+  "confirmedClips": {
+    "24-regular": {
+      "Walk": 1,
+      "Idle": 23
+    },
+    "48-motion": {
+      "Walk": 48
+    }
+  },
+  "input": {
+    "fps": 56.11,
+    "rafFrames": 175,
+    "sceneFrames": 176,
+    "frameMs": [
+      17.7,
+      18.2
+    ],
+    "sceneCpuMs": [
+      4.3,
+      6.8
+    ],
+    "updateSubmitMs": [
+      2.2,
+      3.6
+    ],
+    "workWithOverlayMs": [
+      3.6,
+      6.6
+    ],
+    "gpuMs": null,
+    "gpuSamples": 0,
+    "render": [
+      1180,
+      637
+    ],
+    "overlay": [
+      1180,
+      637
+    ],
+    "calls": [
+      29,
+      40
+    ],
+    "triangles": [
+      121523,
+      140567
+    ],
+    "actors": [
+      4,
+      7
+    ],
+    "textures": [
+      25,
+      25
+    ],
+    "latenciesMs": {
+      "move": 21.1,
+      "pan": 18.2,
+      "zoom": 5.8,
+      "aim": 12.0,
+      "charge": 16.0,
+      "release": 11.7
+    },
+    "releasePoseMs": 11.7,
+    "targetHitMs": 245.0,
+    "worstFrameMs": 35.5
+  },
+  "sourceChecksums": {
+    "topview/world3d.html": "d23b5fd6bd6369032cc6d072c35aff88d6b510870f3b80a73ad4c51e6e698f4a",
+    "topview/data/yeonmok-world3d.json": "0fe14300ffdb76c9a824b2198309a412459310e648c1ce9af183b5bc9af75ae8",
+    "topview/src/world3d-view.mjs": "cfcff795044f1330bca55d4a6ebad26e99a052ac039fd4f65efc04eb6b28e620"
+  }
+}

@@ -1,0 +1,292 @@
+{
+  "pine-litter": {
+    "source": "https://polyhaven.com/a/forrest_ground_03",
+    "licenseUrl": "https://polyhaven.com/license",
+    "metadata": [
+      "https://api.polyhaven.com/info/forrest_ground_03",
+      "https://api.polyhaven.com/files/forrest_ground_03"
+    ],
+    "assetId": "forrest_ground_03",
+    "title": "Forest Ground 03",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "version": "2K source maps pinned by SHA-256",
+    "dimensionsM": [
+      2.0,
+      2.0
+    ],
+    "saturation": 0.87,
+    "normalStrength": 0.66,
+    "original": {
+      "color": {
+        "file": "original/pine-litter/forrest_ground_03_diff_2k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forrest_ground_03/forrest_ground_03_diff_2k.jpg",
+        "bytes": 3522953,
+        "sha256": "187a8e33773473939c0e85b5e10ae94eb9e8d91463ab8b74e122d833d2d84dc6"
+      },
+      "normal": {
+        "file": "original/pine-litter/forrest_ground_03_nor_gl_2k.png",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/forrest_ground_03/forrest_ground_03_nor_gl_2k.png",
+        "bytes": 11122971,
+        "sha256": "f4dd375de8676c981a24056e213149b8464cf38e6228eaa09749d9bd4e4fd8c4"
+      },
+      "rough": {
+        "file": "original/pine-litter/forrest_ground_03_rough_2k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forrest_ground_03/forrest_ground_03_rough_2k.jpg",
+        "bytes": 1877319,
+        "sha256": "b3b04dddd8ed6f441dc0271c3e6e4ac4d6ba882ab9c1028d13b08ddd39f091fa"
+      }
+    },
+    "license": "CC0-1.0",
+    "normalConvention": "OpenGL (+Y)"
+  },
+  "leaf-litter": {
+    "source": "https://polyhaven.com/a/forest_leaves_04",
+    "licenseUrl": "https://polyhaven.com/license",
+    "metadata": [
+      "https://api.polyhaven.com/info/forest_leaves_04",
+      "https://api.polyhaven.com/files/forest_leaves_04"
+    ],
+    "assetId": "forest_leaves_04",
+    "title": "Forest Leaves 04",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "version": "2K source maps pinned by SHA-256",
+    "dimensionsM": [
+      1.5,
+      1.5000001192092896
+    ],
+    "saturation": 0.85,
+    "normalStrength": 0.64,
+    "original": {
+      "color": {
+        "file": "original/leaf-litter/forest_leaves_04_diff_2k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_leaves_04/forest_leaves_04_diff_2k.jpg",
+        "bytes": 1539210,
+        "sha256": "a4f964eb32909ef9b41dbf4000bde142995711b7b755850f6523eb4d99c4a5d4"
+      },
+      "normal": {
+        "file": "original/leaf-litter/forest_leaves_04_nor_gl_2k.png",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/forest_leaves_04/forest_leaves_04_nor_gl_2k.png",
+        "bytes": 24187753,
+        "sha256": "4bdcfe8df17aba2bca329cb2d785a7ee36f0aa7bebbbd29f29ebfdc36a47c093"
+      },
+      "rough": {
+        "file": "original/leaf-litter/forest_leaves_04_rough_2k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_leaves_04/forest_leaves_04_rough_2k.jpg",
+        "bytes": 1227328,
+        "sha256": "80db3af88b964a24fbe3f9e2c1284c5d8426e51a0b776d8f1fca5a4e0fdd8b2f"
+      }
+    },
+    "license": "CC0-1.0",
+    "normalConvention": "OpenGL (+Y)"
+  },
+  "packed-earth": {
+    "source": "https://polyhaven.com/a/dirt",
+    "licenseUrl": "https://polyhaven.com/license",
+    "metadata": [
+      "https://api.polyhaven.com/info/dirt",
+      "https://api.polyhaven.com/files/dirt"
+    ],
+    "assetId": "dirt",
+    "title": "Dirt",
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "version": "2K source maps pinned by SHA-256",
+    "dimensionsM": [
+      2.0,
+      2.0
+    ],
+    "saturation": 0.88,
+    "normalStrength": 0.65,
+    "original": {
+      "color": {
+        "file": "original/packed-earth/dirt_diff_2k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dirt/dirt_diff_2k.jpg",
+        "bytes": 3053062,
+        "sha256": "126d3e4886cc94b494ba609ddc323a77ff0362a1b156c3750d5d2a0a0ead02b8"
+      },
+      "normal": {
+        "file": "original/packed-earth/dirt_nor_gl_2k.png",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/dirt/dirt_nor_gl_2k.png",
+        "bytes": 23484882,
+        "sha256": "d269f7e4c8f113474735c1d9e346f48272dcb5c2cba72c3976b0181a0867d7aa"
+      },
+      "rough": {
+        "file": "original/packed-earth/dirt_rough_2k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dirt/dirt_rough_2k.jpg",
+        "bytes": 964887,
+        "sha256": "a17048230e1a86fc874b381360f6a821df1f6b0174ca7f85a59596c4290080fa"
+      }
+    },
+    "license": "CC0-1.0",
+    "normalConvention": "OpenGL (+Y)"
+  },
+  "weathered-rock": {
+    "source": "https://polyhaven.com/a/rock_01",
+    "licenseUrl": "https://polyhaven.com/license",
+    "metadata": [
+      "https://api.polyhaven.com/info/rock_01",
+      "https://api.polyhaven.com/files/rock_01"
+    ],
+    "assetId": "rock_01",
+    "title": "Rock 01",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "version": "2K source maps pinned by SHA-256",
+    "dimensionsM": [
+      1.5,
+      1.5
+    ],
+    "saturation": 0.88,
+    "normalStrength": 0.64,
+    "original": {
+      "color": {
+        "file": "original/weathered-rock/rock_01_diff_2k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_01/rock_01_diff_2k.jpg",
+        "bytes": 3020379,
+        "sha256": "fe9013368539b5604602e64bfa48bef1a2a4c452fcb6894868fb556d0b14501c"
+      },
+      "normal": {
+        "file": "original/weathered-rock/rock_01_nor_gl_2k.png",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/rock_01/rock_01_nor_gl_2k.png",
+        "bytes": 7379889,
+        "sha256": "62334aa81d4779fe5a28ebffc36143063d708aa99cc3530896a6e5414c443686"
+      },
+      "rough": {
+        "file": "original/weathered-rock/rock_01_rough_2k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rock_01/rock_01_rough_2k.jpg",
+        "bytes": 1772336,
+        "sha256": "fad2e7353b9af032a36d394d33b23154ec7bce3371f9e9436cf318c5f863d64d"
+      }
+    },
+    "license": "CC0-1.0",
+    "normalConvention": "OpenGL (+Y)"
+  },
+  "wet-gravel": {
+    "source": "https://polyhaven.com/a/brown_mud_rocks_01",
+    "licenseUrl": "https://polyhaven.com/license",
+    "metadata": [
+      "https://api.polyhaven.com/info/brown_mud_rocks_01",
+      "https://api.polyhaven.com/files/brown_mud_rocks_01"
+    ],
+    "assetId": "brown_mud_rocks_01",
+    "title": "Brown Mud Rocks 01",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "version": "2K source maps pinned by SHA-256",
+    "dimensionsM": [
+      1.299996018409729,
+      1.299996018409729
+    ],
+    "saturation": 0.84,
+    "normalStrength": 0.68,
+    "original": {
+      "color": {
+        "file": "original/wet-gravel/brown_mud_rocks_01_diff_2k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_rocks_01/brown_mud_rocks_01_diff_2k.jpg",
+        "bytes": 3144138,
+        "sha256": "aa4b314c8e488c2d3d0db399e1023420ffb2198293f7ed07441bde7e70c8c57e"
+      },
+      "normal": {
+        "file": "original/wet-gravel/brown_mud_rocks_01_nor_gl_2k.png",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/brown_mud_rocks_01/brown_mud_rocks_01_nor_gl_2k.png",
+        "bytes": 8868191,
+        "sha256": "a0ab0d6bde9f05204ef8cbf00864479229865b0c04d416b88ed379e7ccda07ac"
+      },
+      "rough": {
+        "file": "original/wet-gravel/brown_mud_rocks_01_rough_2k.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_rocks_01/brown_mud_rocks_01_rough_2k.jpg",
+        "bytes": 2676813,
+        "sha256": "7e3be7bd34556f174a4a201ad4735873c575a60dd9a5a7032e160a169c5428ac"
+      }
+    },
+    "license": "CC0-1.0",
+    "normalConvention": "OpenGL (+Y)"
+  },
+  "ground-moss": {
+    "source": "https://ambientcg.com/view?id=Ground037",
+    "licenseUrl": "https://docs.ambientcg.com/license/",
+    "metadata": [
+      "https://ambientcg.com/api/v2/full_json?id=Ground037&include=downloadData"
+    ],
+    "assetId": "Ground037",
+    "title": "Ground 037",
+    "authors": [
+      "ambientCG"
+    ],
+    "version": "Ground037_2K-JPG.zip",
+    "archiveSha256": "defa9f880ec692eb3ef5435fd7bc7b8721c0d577f7824ea18ac68537f01ab65b",
+    "dimensionsM": [
+      2.1,
+      2.1
+    ],
+    "saturation": 0.75,
+    "normalStrength": 0.6,
+    "original": {
+      "color": {
+        "file": "original/ground-moss/Ground037_2K-JPG_Color.jpg",
+        "url": "https://ambientcg.com/get?file=Ground037_2K-JPG.zip",
+        "bytes": 8674228,
+        "sha256": "86af35a54593548543a291a54bddfd3568fd90268f8f65d0f8e743b37d714782"
+      },
+      "normal": {
+        "file": "original/ground-moss/Ground037_2K-JPG_NormalGL.jpg",
+        "url": "https://ambientcg.com/get?file=Ground037_2K-JPG.zip",
+        "bytes": 10341826,
+        "sha256": "99743f03f5f818d4a0ee3dca289d5c6f125b1e05f1e624a541455e2f7fb29eec"
+      },
+      "rough": {
+        "file": "original/ground-moss/Ground037_2K-JPG_Roughness.jpg",
+        "url": "https://ambientcg.com/get?file=Ground037_2K-JPG.zip",
+        "bytes": 3058522,
+        "sha256": "5484c117706e5937afa103c82795cbacb6c3b76d1a056b47942ca91d00efbbb9"
+      }
+    },
+    "license": "CC0-1.0",
+    "normalConvention": "OpenGL (+Y)"
+  },
+  "lichen-granite": {
+    "source": "https://3d.freegameui.net/en/materials/stone-granite-boulder-weathered-lichen-patch-gray",
+    "licenseUrl": "https://3d.freegameui.net/en/license",
+    "assetId": "stone-granite-boulder-weathered-lichen-patch-gray",
+    "title": "Weathered Gray Granite with Lichen",
+    "authors": [
+      "Free Game 3D Assets"
+    ],
+    "version": "2026-11-23, 2K PNG",
+    "dimensionsM": [
+      1,
+      1
+    ],
+    "saturation": 0.86,
+    "normalStrength": 0.63,
+    "original": {
+      "color": {
+        "file": "original/lichen-granite/stone-granite-boulder-weathered-lichen-patch-gray_basecolor.png",
+        "url": "https://3d-api.freegameui.net/files/materials/stone-granite-boulder-weathered-lichen-patch-gray/574f5f1ccb06/map_basecolor.png?dl=1",
+        "bytes": 8406452,
+        "sha256": "574f5f1ccb064ddcd932783e4b317828cd7bbb2b04c2960e6293e7a225e31a1e"
+      },
+      "normal": {
+        "file": "original/lichen-granite/stone-granite-boulder-weathered-lichen-patch-gray_normal.png",
+        "url": "https://3d-api.freegameui.net/files/materials/stone-granite-boulder-weathered-lichen-patch-gray/e5fdc02be83c/map_normal.png?dl=1",
+        "bytes": 8669026,
+        "sha256": "e5fdc02be83c117ec7a03e9762e2285c36af14f6f2b781e86e5d8c7789417d68"
+      },
+      "rough": {
+        "file": "original/lichen-granite/stone-granite-boulder-weathered-lichen-patch-gray_roughness.png",
+        "url": "https://3d-api.freegameui.net/files/materials/stone-granite-boulder-weathered-lichen-patch-gray/cd03ead9fbe6/map_roughness.png?dl=1",
+        "bytes": 1903610,
+        "sha256": "cd03ead9fbe65b68e6a243644116b4d6a719349fd909c5572322d8a780e6aa65"
+      }
+    },
+    "license": "CC0-1.0",
+    "normalConvention": "OpenGL (+Y)"
+  }
+}
