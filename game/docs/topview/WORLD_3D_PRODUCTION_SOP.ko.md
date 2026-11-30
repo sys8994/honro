@@ -15,7 +15,7 @@
 | 사당·건축 / 교량 | 2k~8k / 1k~4k | 1~3개, 512~1024px 아틀라스 |
 | 작은 소품·월드 투사체 | 0.1k~0.6k | 1개, 공용 맵 256~512px 또는 정점색 |
 
-배우의 승인된 형태와 모션을 기준으로 예외를 배분한다. 같은 모델 20개를 인스턴싱해도 삼각형 처리량에는 20개가 남는다. GLB 프리미티브 수와 실제 호출 수, 설치 용량과 GPU 메모리를 구분한다. 연목의 새 맵 10장은 512²다. RGBA8에 밉맵 전체를 가정하면 약 13.3MiB로, 브라우저 전송량이나 실측 VRAM과 구분한다.
+배우의 승인된 형태와 모션을 기준으로 예외를 배분한다. 같은 모델 20개를 인스턴싱해도 삼각형 처리량에는 20개가 남는다. GLB 프리미티브 수와 실제 호출 수, 설치 용량과 GPU 메모리를 구분한다. 연목 M1.5b의 활성 맵 16장은 512²다. RGBA8에 밉맵 전체를 가정한 약 21.33MiB와 브라우저 전송량, 실측 VRAM을 구분한다.
 
 ## 2. 레퍼런스, 모델, 공용 재질
 
@@ -26,26 +26,30 @@
 | 숲바닥 | 숲길 밖 바닥, 바깥 계곡, 흙길 가장자리 | 숲 토양과 이끼 군집, Base Color sRGB · Normal/Roughness linear |
 | 다져진 흙·자갈 | 길, 돌비탈, 노출 흙과 하상 | 땅의 흙과 얕은 자갈, 같은 세 채널 |
 | 풍화 화강암 | 절벽, 둑, 계단과 암반 | 넓은 암면, 드문 절리, 같은 세 채널 |
+| 이끼 / 젖은 자갈 | 절벽의 습한 틈 / 둑 하단과 얕은 물 | 부위별 색·노멀·거칠기와 하상색 |
 | 계류 | 수면과 접안 | 물결 Normal linear, 수면색·거품은 컴파일 가중치로 계산 |
 
-연목 파일은 결정론적 원본에서 생성한 무손실 RGB WebP다. 현행 재질의 생성자는 저장소 스크립트다. Poly Haven의 CC0 정책은 확인했으며 Cloud에서 Poly Haven·ambientCG 카탈로그와 다운로드가 403으로 막혀 외부 맵을 사용하지 않았다. 외부 재질을 쓰는 다음 작업은 실제 asset URL, 원본 파일·버전, 라이선스와 조정 내용을 원본 옆에 남긴다. [공용 맵](../../../topview/assets/world3d/materials/) · [재질 생성기](../../../experiments/environment-3d/scripts/world-materials.py) · [Poly Haven 정책 원문](https://raw.githubusercontent.com/Poly-Haven/polyhaven.com/master/public/locales/en/license.json)
+연목 M1.5b는 Poly Haven과 ambientCG의 CC0 원본을 로컬에서 받아 512px 무손실 RGB WebP로 가공했다. 승인한 색 덩어리를 되살리기 위해 숲바닥·다져진 흙·풍화 암반의 원본색을 저장소의 저작색과 오프라인에서 섞었다. 노멀과 거칠기는 외부 원본에서 줄인 채널을 사용한다. 이끼와 젖은 자갈에는 이 색 혼합을 적용하지 않았다. 원본 다운로드 URL, 라이선스와 SHA-256은 `sources.json`, 후보 가공 해시는 `runtime.json`에 있다. 실제 검토판에는 선택한 15개 파생 맵과 내부 생성 물결 노멀만 사용한다. [CC0 원본과 가공 이력](../../../experiments/world-3d/m15b-local/README.ko.md) · [공용 맵](../../../topview/assets/world3d/materials/) · [선택과 재현](../../../experiments/environment-3d/scripts/yeonmok-release-materials.py)
 
 ## 3. Tiled 저작에서 런타임까지
 
 1. **Macro.** Tiled의 Elevation, Material, Connector, Trail, Doodad에 높이·물길·판정 경계·다리·길·배치를 기록한다. 2D 저작 규격의 atlas 높이 보정은 컴파일에서 한 차례 역산한다. 배우와 조준, 실제 월드 위치는 M1의 XY/Z 변환과 동일하다.
 2. **Meso.** 컴파일러가 절벽 마루와 발치, 연결부의 지지선을 고정한다. 가로로 길게 이어지는 단면을 서로 다른 깊이·폭의 암괴와 비스듬한 절리로 끊고, 필요할 때 얕은 암반 정수리를 같은 암괴에 연결한다. 얕은 덧면은 보행 원천을 바꾸지 않는다. 강둑은 단면 위치에 따라 폭을 조정한 뒤 수면과 하상을 같은 경계에서 삼각화한다. 재투영 뒤 스냅 결과에서 유효한 다각형과 중복 없는 수면 단면을 확인한다. M2 충돌은 Tiled 경계·지지면에서 단순화하고 큰 암괴와 가림, 교각 아래 통과 영역을 실제 전장과 비교한다.
-3. **Micro.** 컴파일된 정점 가중치가 이끼, 습기, 넓은 표면 변화, 길의 가장자리를 정한다. 암면은 단면의 진행 방향과 표고로 UV를 얻는다. 보통 지면은 한 PBR 세트를 읽는다. 길 가장자리와 일부 암벽·둑에서는 공용 숲바닥의 색·노멀·거칠기를 같은 가중치로 섞는다. 두 노멀은 같은 방향의 UV 축에서 샘플링하고, 섞은 뒤 정규화한다. 수면과 젖은 암반은 기존 광원에서 확인한다.
+3. **Micro.** 컴파일된 정점 가중치가 이끼, 습기, 넓은 표면 변화, 길의 가장자리를 정한다. 암면은 단면의 진행 방향과 표고로 UV를 얻는다. 보통 지면은 한 PBR 세트를 읽는다. 길 가장자리는 숲바닥을, 절벽과 둑은 각각 이끼와 젖은 자갈을 섞는다. 각 표면은 색·노멀·거칠기에 동일한 가중치를 사용한다. 두 노멀은 같은 방향의 UV 축에서 샘플링하고, 섞은 뒤 정규화한다. 수면과 젖은 암반은 기존 광원에서 확인한다.
 4. **런타임.** 기존 공용 Three.js 장면과 카메라로 확인한다. 넓은 단면·습기·접점은 지도 원본을 변경해 다시 만든다. 지형 오류를 나무나 바위의 수량으로 가리지 않는다. 편집 원본과 게임 패킷, 검수 증거의 버전을 함께 보존한다.
 
 지형과 재질을 조정할 때 원천과 출력을 함께 본다. 단면·유속은 컴파일러의 `world3d_profiles.py`, 정점 필드와 접합은 `world3d.py`, 공용 맵 샘플링은 `world3d-materials.mjs`에서 소유한다. [형상과 흐름 생성](../../../topview/authoring/world3d_profiles.py) · [전체 지도 컴파일](../../../topview/authoring/world3d.py) · [런타임 재질](../../../topview/src/world3d-materials.mjs)
 
-연목의 수면은 불투명 메시다. 얕은 곳의 하상색은 화강암 공용 맵과 컴파일된 수심으로 근사한다. 노멀 두 표본을 흐름을 따라 이동시키고 교각과 수변의 암석 주변에만 포말 가중치를 둔다. 컴파일러는 남북 단면마다 가장 긴 물 구간의 중심을 이으므로 분기·회귀·폭포·해안에 일반화할 근거는 없다. 그런 지형이 필요한 장에서는 편집기의 의미 있는 수로 축과 유향을 저작한다.
+연목의 수면은 불투명 메시다. 얕은 곳의 하상색은 젖은 자갈의 색과 컴파일된 수심으로 근사한다. 노멀 두 표본을 흐름을 따라 이동시키고 교각과 수변의 암석 주변에만 포말 가중치를 둔다. 컴파일러는 남북 단면마다 가장 긴 물 구간의 중심을 이으므로 분기·회귀·폭포·해안에 일반화할 근거는 없다. 그런 지형이 필요한 장에서는 편집기의 의미 있는 수로 축과 유향을 저작한다.
 
 ```sh
 npm ci
 npm --prefix game ci
 python -m pip install 'shapely==2.1.2' 'pillow==13.0.0' 'numpy==2.3.5' 'playwright==1.58.0'
 python experiments/environment-3d/scripts/world-materials.py
+python experiments/world-3d/m15b-local/materials/prepare.py
+python experiments/environment-3d/scripts/yeonmok-release-materials.py
+python experiments/environment-3d/scripts/yeonmok-release-materials.py --check
 python topview/authoring/compile.py topview/editable/terrain/yeonmok.tmj
 python topview/authoring/bake_contract.py
 python topview/authoring/check_world3d_regeneration.py --out /tmp/yeonmok-regeneration.json
@@ -75,7 +79,7 @@ python topview/tools/package.py /tmp/honro-world3d-release
 
 첫 명령은 실제 WebGL과 전장 오버레이 버퍼를 저장한다. 프레임 시간은 캡처용 버퍼를 쓰지 않은 브라우저에서 비교한다. 장면당 삼각형·드로 콜·가시 배우, CPU 구간, 전체 프레임 간격, 텍스처 크기, 장치를 함께 적는다. WebGL2 기능·조작을 확인한 Cloud SwiftShader와 물리 GPU 성능을 구분한다. 전체 캠페인 입력과 연결부 테스트의 시작점 설정도 구분해 기록한다.
 
-접합만 다시 볼 때는 `--evidence --views ramp stairs upper-bridge cart`로 촬영을 좁힌다. 실기 전후는 같은 M1.5b 검사 스크립트로 `9aaca333f` 기준판과 후보판을 각각 제공하는 로컬 서버에 `--hardware --timing`을 실행한다. 동일 장치·브라우저·해상도·DPR·줌·배우 수를 기록한다. 도구는 소프트웨어 렌더러가 돌아올 경우 실기 표본으로 통과시키지 않는다. 이 명령의 고정 7인 표본과 24·48인 별도 부하를 구분한다.
+접합만 다시 볼 때는 `--evidence --views ramp stairs upper-bridge cart`로 촬영을 좁힌다. 실기는 두 빌드를 각각 같은 로컬 서버와 [780M 기준 측정 도구](../../../experiments/world-3d/m15b-local/README.ko.md)로 재생한다. 동일 장치·브라우저·해상도·DPR·줌·배우 수를 기록한다. 검토판의 `--hardware --timing`은 고정 7인 빠른 점검을 제공하며 소프트웨어 렌더러에서 중단한다. 24·48인 리그 부하와 실제 전투 부하를 따로 기록한다.
 
 촬영은 Chromium과 FFmpeg를 사용한다. Chromium 실행 파일이 `/usr/bin/chromium`과 다른 환경에서는 `CHROMIUM`으로 경로를 지정한다.
 

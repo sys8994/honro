@@ -19,7 +19,8 @@ const land = {
 const stoneFaces = new Set(['cliff', 'riser']);
 const stoneGround = new Set(['rock', 'bank', 'stairs']);
 const featheredTrack = new Set(['pathEdge', 'ramp']);
-const rockCover = new Set(['cliff', 'bank']);
+const surfaceCover = {cliff: 'moss', bank: 'wet'};
+const tileFrequency = {forest: .45, track: .68, granite: .66, moss: .48, wet: .77};
 
 function shaderFields(shader) {
   shader.vertexShader = 'attribute vec4 terrainField; varying vec4 vTerrainField;\n'
@@ -42,16 +43,19 @@ function landShader(material, key, cover) {
       shader.uniforms.honroCover = {value: base};
       shader.uniforms.honroCoverNormal = {value: detail};
       shader.uniforms.honroCoverRoughness = {value: response};
-      shader.uniforms.honroCoverTint = {value: new THREE.Color(edge ? land.grass[1] : 0x989c86)};
+      const tint = edge ? land.grass[1] : key === 'bank' ? 0xb2b5a9 : 0x989c86;
+      shader.uniforms.honroCoverTint = {value: new THREE.Color(tint)};
       shader.fragmentShader = `
         uniform sampler2D honroCover, honroCoverNormal, honroCoverRoughness;
         uniform vec3 honroCoverTint;
       ` + shader.fragmentShader;
       albedo = `
-        vec2 coverUV = vMapUv * ${edge ? '(0.45 / 0.68)' : '.77'};
+        vec2 coverUV = vMapUv * ${edge ? '(.45/.68)' : key === 'bank' ? '(.77/.66)' : '(.48/.66)'};
         float coverMix = ${edge
           ? '1.0 - smoothstep(.06, .92, vTerrainField.w)'
-          : 'smoothstep(.34,.82, vTerrainField.x + (vTerrainField.z-.5)*.17)*.43'};
+          : key === 'bank'
+            ? 'smoothstep(.31,.91,vTerrainField.y + (vTerrainField.z-.5)*.21)*.76'
+            : 'smoothstep(.34,.82,vTerrainField.x + (vTerrainField.z-.5)*.17)*.47'};
         vec3 baseColor = diffuseColor.rgb * texture2D(map, vMapUv).rgb;
         vec3 coverColor = texture2D(honroCover, coverUV).rgb * honroCoverTint;
         diffuseColor.rgb = mix(baseColor, coverColor, coverMix);
@@ -117,7 +121,7 @@ function creekShader(material, time, bed) {
       vec3 rippleA = texture2D(normalMap, uv*.83 - flow*(.38*phaseA)).xyz*2.0-1.0;
       vec3 rippleB = texture2D(normalMap, uv*1.19 + vec2(.29,.23) - flow*(.46*phaseB)).xyz*2.0-1.0;
       vec3 reachNormal = mix(rippleA, rippleB, abs(phaseA*2.0-1.0));
-      vec3 bedColor = texture2D(honroBed, uv*.78 + reachNormal.xy*.012).rgb;
+      vec3 bedColor = texture2D(honroBed, uv*1.08 + reachNormal.xy*.012).rgb;
       float bedVisible = 1.0-smoothstep(.07,.75,depth);
       vec3 waterColor = mix(honroChannel, mix(honroShallows, bedColor*vec3(.71,.78,.70), .58), bedVisible);
       float current = dot(reachNormal.xy, vec2(.76,.46));
@@ -142,7 +146,7 @@ export function terrainUV(positions, key, alongFace) {
     } else if (stoneFaces.has(key)) {
       uv.push((x + z * .69) * .52, y * .66);
     } else {
-      const frequency = land[key]?.[0] === 'track' ? .68 : stoneGround.has(key) ? .58 : .45;
+      const frequency = tileFrequency[land[key]?.[0]] ?? tileFrequency.forest;
       uv.push(x * frequency, z * frequency);
     }
   }
@@ -154,7 +158,8 @@ export function terrainMaterials() {
   const textures = new Map(), pending = new Map(), waterTime = {value: 0};
 
   function load(family, channel) {
-    const name = family + '-' + channel;
+    const prefix = family === 'water' ? family : `cc0-${family}`;
+    const name = `${prefix}-${channel}`;
     if (!pending.has(name)) {
       pending.set(name, loader.loadAsync(new URL(name + '.webp', assets).href).then(texture => {
         texture.colorSpace = channel === 'color' ? THREE.SRGBColorSpace : THREE.NoColorSpace;
@@ -179,8 +184,8 @@ export function terrainMaterials() {
     let ready;
     if (loader && profile) {
       const [family, tint] = profile;
-      const cover = (featheredTrack.has(key) || rockCover.has(key))
-        ? Promise.all(['color','normal','rough'].map(channel => load('forest',channel))) : null;
+      const secondary = featheredTrack.has(key) ? 'forest' : surfaceCover[key];
+      const cover = secondary ? Promise.all(['color', 'normal', 'rough'].map(channel => load(secondary, channel))) : null;
       ready = Promise.all([load(family, 'color'), load(family, 'normal'), load(family, 'rough'), cover])
         .then(([colorMap, normalMap, roughnessMap, coverMaps]) => {
           material.map = colorMap;
@@ -193,7 +198,7 @@ export function terrainMaterials() {
           material.needsUpdate = true;
         });
     } else if (loader && water) {
-      ready = Promise.all([load('water', 'normal'), load('granite', 'color')]).then(([normalMap, bed]) => {
+      ready = Promise.all([load('water', 'normal'), load('wet', 'color')]).then(([normalMap, bed]) => {
         material.normalMap = normalMap;
         material.normalScale.setScalar(.49);
         // Use the normal texture for directional ripple and foam without a second material pass.
