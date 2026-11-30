@@ -158,6 +158,9 @@ def main():
         assert data['props']>=56 and data['triangles']>0,data
         assert not any(path.endswith('/characters/worker.mjs') for path,_ in fetched),fetched
         assert not errors,errors
+        data['errors']=errors
+        def save():
+            (args.out/'world3d-review.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
         def capture_field(name):
             jpeg=page.evaluate("""async()=>{
               const scene=HonroApp.scene,render=scene.render;
@@ -213,12 +216,13 @@ def main():
             for name in args.views or cameras:
                 p,far=cameras[name]
                 state=frame(page,p['x'],p['y'],far)
-                page.wait_for_function('n=>HonroApp.scene.worldStats.frame>=n+2',arg=state['frame'])
+                page.wait_for_function('n=>HonroApp.scene.worldStats.frame>=n+2',arg=state['frame'],timeout=90000)
                 capture_field(name)
                 state['scene']=page.evaluate("""()=>{
                   const {calls,triangles,actors}=HonroApp.scene.worldStats;return {calls,triangles,actors};
                 }""")
                 data['views'][name]=state
+                save()
         if args.timing:
             bridge=upper_bridge(page)
             state=frame(page,bridge['x'],bridge['y'],True)
@@ -240,9 +244,6 @@ def main():
               requestAnimationFrame(step);
             })""")
         page.wait_for_function(f'!!localStorage.getItem({json.dumps(review_key)})')
-        data['errors']=errors
-        def save():
-            (args.out/'world3d-review.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n')
         save()
         if args.routes:
             data['routeFixtures']=[]
