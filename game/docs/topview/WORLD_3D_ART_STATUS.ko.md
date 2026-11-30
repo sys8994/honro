@@ -2,6 +2,69 @@
 
 2026-11-30 KST · `codex/world-3d-art`
 
+## ART-4 · 수관과 소품의 재질·가독성
+
+기준은 ART-3의 `045d558d920f134024963b82b6f6cb223aebbd8a`다. 원격 `master`의 `4523d9491286587e8a98866c90030c7e24be2b3d`까지 M3 운영 진입, 발사·피격 예고, 연발, 지형 데이터 재시도를 확인했다. 실측은 ART-3이 적용된 독립 미술 브랜치의 동일한 연목을 기준으로 했다. ART-4 런타임은 `21131647c435773e1be93e28e6a430e8e8280f5a`다.
+
+### 소나무 · 메시와 솔잎 카드
+
+기존 소나무 GLB의 뿌리·줄기·가지 1,616삼각형과 일곱 주가지의 끝점을 사용했다. 가지 끝을 따르는 얇고 짧은 다발 사이에 빈 공간을 두고, 회녹색 솔잎을 측면과 끝에만 넣었다. 기존 접지점·크기 제한과 계단 쪽 나무의 폭 제한은 원래 배치에서 가져온다. M2 입력 레이캐스트는 기존 수관 메시를 계속 사용하며 새 수관과 카드는 렌더링과 그림자에 쓰인다.
+
+| 나무 1그루 | 삼각형 | 재질 프리미티브 | 화면 관찰 |
+| --- | ---: | ---: | --- |
+| 원래 수관 | 3,592 | 2 | 어두운 덩어리가 이어져 가지 끝이 가려지고 바위처럼 보였다. |
+| 불투명 메시 | 2,864 | 2 | 층 사이 여백과 가늘어지는 가지가 가장 잘 보였다. 가까운 구도에서 넓고 각진 잎판이 활엽수처럼 읽혔다. |
+| 첫 혼합안 | 3,072 | 3 | 솔잎 결이 생겼고 밝은 카드가 밀집된 곳에서 층이 다시 합쳐졌다. |
+| 채택한 혼합안 | 2,968 | 3 | 다발당 카드 4장을 2장으로 줄이고 폭·채도를 낮췄다. 가지 사이 여백을 살리면서 끝의 얇은 솔잎을 보강했다. |
+
+두 번째 블라인드 비교에서는 메시안이 가지 사이 공간을 더 선명하게 보였고, 보정한 혼합안은 특히 계단 옆 나무에서 잎 끝이 더 가늘게 읽혔다. 두 안 모두 계단과 하단 진입부가 보였다. 혼합안을 채택했고 기본 줌에서 일부 넓은 잎판이 남는다. 참고한 성목의 수평 가지와 수관 층, 두 잎씩 모이는 잎은 형태 판단에 사용했다. 카드 그림은 생성 스크립트에서 따로 만들었다. [국립생물자원관 소나무](https://www.nibr.go.kr/aiibook/access/ecatalogt.jsp?Dir=316&callmode=admin&catimage=&eclang=ko&start=186&um=s) · [국립수목원 수목생태지](https://www.forest.go.kr/newkfsweb/cmm/fms/BoardFileDown.do?atchFileId=FILE_000000000697334&bbsId=&dwldHistYn=&fileSn=0)
+
+### 바위·건축·교량·배우
+
+화강암은 기존 절리면과 이끼를 살리고 윗면에 밝은 노출면, 발치에 습윤 톤을 분리했다. 사당은 기단 윗면과 흙이 닿는 단, 회청색 기와와 어두운 처마를 구분했다. 산문과 사당 목부는 기존 부재에 마모된 색을 얹었다. 목교는 상판의 보행면과 젖은 하부, 석교는 밝은 판석 윗면과 짙은 교대를 구분했다. 원래 GLB의 외곽·기단·교량 접근로를 사용했다. [국립민속박물관 한국 건축 기단 자료](https://folkency.nfm.go.kr/api/file/download/dictionary/201)
+
+첫 표면 보정은 원거리에서 비교 검수상 동률이었다. 최종안에서 노출 상판과 습윤 접점의 명도차를 키웠다. 설오의 어두운 천과 갈색 멧돼지의 어두운 중간톤에만 작은 명도 보정을 했다. 지붕과 배우의 세부 편차는 원거리보다 기본 줌에서 드러난다.
+
+15:30의 같은 카메라·줌·배우 수로 맞춘 10개 구도에서 비교했다. 버전별 카메라와 장면 수치는 JSON에 남겼다. [소나무와 계단 전후](../../../experiments/world-3d/art-review/evidence/art4/pine-before-after.jpg) · [메시와 혼합안 비교](../../../experiments/world-3d/art-review/evidence/art4/canopy-options.jpg) · [바위·사당·교량 전후](../../../experiments/world-3d/art-review/evidence/art4/prop-finishes.jpg) · [카메라와 장면 기록](../../../experiments/world-3d/art-review/evidence/art4/matched-views.json)
+
+### Radeon 780M 기준선 대비
+
+Ryzen 7 260 · Radeon 780M · RAM 32GB · Windows 11 · Chrome 158.0.8127.37 일반 창의 ANGLE D3D11 하드웨어 경로다. 기준과 최종 커밋의 정적 사본을 각각 실행했다. 15:30, viewport 1180×760, WebGL 1180×637, DPR 1을 맞췄다. 예열 1.8초 뒤 5초간 세 번 실행한 회차별 통계의 중앙값이다.
+
+| 장면 | FPS 전 → 후 | 프레임 p50/p95 ms 전 → 후 | 갱신·제출 CPU p50/p95 ms 전 → 후 | WebGL GPU p50/p95 ms 전 → 후 | 상시 드로 / 삼각형 전 → 후 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 실제 입구 5인 | 56.55 → 56.42 | 17.7/18.2 → 17.7/18.3 | 2.4/3.1 → 2.6/3.6 | 1.737/1.888 → 1.523/1.548 | 39/153,656 → 40/140,552 |
+| 실제 상류 목교 7인 | 56.53 → 56.47 | 17.7/18.2 → 17.7/18.2 | 2.9/4.1 → 3.3/4.4 | 1.911/2.012 → 1.806/1.846 | 37/125,883 → 38/112,779 |
+| 목교 24인 · 1인 조깅 | 56.46 → 56.55 | 17.7/18.3 → 17.7/18.2 | 3.9/4.4 → 4.2/5.3 | 2.863/3.974 → 2.322/2.389 | 57/214,631 → 58/201,527 |
+| 목교 48인 · 전원 조깅 | 56.42 → 56.49 | 17.7/18.2 → 17.7/18.2 | 6.8/7.5 → 6.8/7.6 | 3.137/4.301 → 3.056/4.258 | 81/269,303 → 82/256,199 |
+
+24·48인 부하는 같은 전장의 고정 위치에서 3D 애니메이션을 재생한다. 다중 AI, 연발, 장시간 성능과 모바일 실기는 미측정이다. WebGL 타이머는 운영체제의 화면 합성 비용을 포함하지 않는다. [ART-3 기준선](../../../experiments/world-3d/art-review/evidence/art4/baseline-gpu.json.gz) · [ART-4 최종](../../../experiments/world-3d/art-review/evidence/art4/final-gpu.json.gz) · [초기 수관 후보 실측](../../../experiments/world-3d/art-review/evidence/art4/pilot-gpu.json.gz)
+
+연목 소나무 21그루에서 프레임당 13,104삼각형을 줄였다. 공유 카드 배치의 알파 테스트 삼각형은 2,184개이며 상시 드로 한 개가 늘었다. 1024² 정적 그림자 갱신은 26드로/109,912삼각형에서 27드로/96,808삼각형으로 바뀌었다. 24인 텍스처는 51장에서 52장으로 늘었다. 아틀라스의 RGBA8 전체 밉맵 추정치는 0.17MiB다. 실제 VRAM과 알파 테스트 픽셀 비용은 미측정이다. [수관 파일 해시와 프리미티브 수](../../../experiments/world-3d/art-review/evidence/art4/pine-assets.json)
+
+### 실제 플레이와 보존
+
+키보드·우클릭 이동과 실제 평사를 확인했다. 해제 시 확정된 세기로 계산한 예측점과 최초 명중점이 모두 `(11.0824, 26.5695, 0.9835)m`였고 대상 HP는 1로 줄었다. 해제 직전 마지막 표시에는 직전 프레임의 충전값이 찍혔다. 최신 M3의 표시·해제 충전 동기화는 이 브랜치 실측과 별개다. 상류 목교·수레길 석교·옛 초소 계단은 목표 2.35 지도 단위 이내에 도달했고, 산문 돌비탈은 이동 도중 기존 승리 조건이 발동했다. 밤 Look Profile에서도 입구·먼 줌을 같은 카메라로 비교했다. HUD와 조준선은 양쪽 화면에서 읽혔고 수관은 어두운 녹색으로 남았다. [실제 발사](../../../experiments/world-3d/art-review/evidence/art4/native-play.json) · [명중 화면](../../../experiments/world-3d/art-review/evidence/art4/native-hit.jpg) · [연결로](../../../experiments/world-3d/art-review/evidence/art4/routes.json) · [밤 전후](../../../experiments/world-3d/art-review/evidence/art4/night-before-after.jpg) · [밤 카메라 기록](../../../experiments/world-3d/art-review/evidence/art4/night-views.json)
+
+1막 1~10장 Tiled, 월드 패킷 전체 및 분리된 M2 충돌 삼각형 3,559개, 배우 리그·모션 GLB, ART-1~3 조명·지표 자산, 전투·저장 코드의 기준 해시가 일치했다. 수관 재생성으로 두 GLB가 커밋 파일과 바이트 단위로 일치했다. 수관 외곽과 기존 가림 레이캐스트, 지형·충돌·탄도 관련 Node 검사 19건을 통과했다. [보존 해시](../../../experiments/world-3d/art-review/evidence/art4/source-preservation.json)
+
+### 재현과 통합
+
+소나무의 기존 Blender 원본과 런타임 GLB를 보존했다. 새 수관의 편집 입력은 등록된 가지 좌표와 Python 생성기다. Pillow로 256×128 RGBA 아틀라스를 만들고 메시·혼합안 GLB에 각각 내보낸다. 런타임은 기본 URL에서 ART-4, `?art4=0`에서 ART-3의 소품·배우 표현, `?art4=mesh`와 `?art4=hybrid`에서 수관만 비교한다.
+
+```powershell
+python -X utf8 experiments/world-3d/art-review/prepare-pine.py
+node --test topview/tests/world3d-object-art.test.mjs
+$chrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
+$entry = 'http://127.0.0.1:8783/topview/world3d.html'
+python -X utf8 experiments/world-3d/art-review/review.py --base $entry --browser $chrome --out "$env:TEMP/honro-art4" --variant 'baseline=art4=0' 'mesh=art4=mesh' 'hybrid=art4=hybrid' current --views pine pine-far grove shrine bridge lower entry
+python -X utf8 experiments/world-3d/m15b-local/bench.py --base $entry --browser $chrome --out "$env:TEMP/honro-art4-gpu" --source-sha (git rev-parse HEAD) --viewport 1180x760 --dpr 1 --cases entry bridge 24-regular 48-motion
+```
+
+실행에는 아래 ART-1·2의 정적 서버 절차를 사용한다. ART-4 비교는 ART-3 커밋과 ART-4 런타임 커밋을 각각 서빙하고 벤치마크의 `--source-sha`를 해당 커밋으로 지정한다. 희소 체크아웃은 필요할 때 `experiments/world-3d/m15b-local`을 추가한다. 수관 생성에는 Pillow, 화면 검수와 벤치마크에는 Playwright와 Chrome이 필요하다.
+
+최신 `master`에 ART-4 런타임만 적용하는 3-way 사전 대조에서 `topview/src/world3d-view.mjs`와 개발용 `review.py`가 겹쳤다. 메인에서 통합할 때 렌더러의 초기화에 `objectArt` 호출과 소품·배우 로더 인수, 통계 필드만 옮기고 M3의 조준 예고·피격 피드백 프레임 순서를 유지한다. 비교 스크립트는 기존 M3 옵션과 ART-4 구도를 함께 연결한다. 통합 후 동일 발사·교량·그림자 검수를 다시 수행할 수 있다.
+
 ## ART-3 · 지표, 절벽 발치와 수변
 
 원격 `master`의 `d5cfe25400b621bdb9f1f2d8a26f1719e98f8636`를 미술 브랜치에 통합했다. 통합 커밋 `555575100b75b5ea18e4056c7651ef2d3264277f`을 전후 성능 기준으로 고정했다. M2 렌더러의 실제 좌표·예상 궤적·투사체 갱신·입력은 유지하고 렌더러 호출부에 기존 ART-1·2 조명을 연결했다. 최종 ART-3 표현 코드는 `d77a7f8a0845bbc7cc2f572e9ed3fd40f95c7a10`이다.
