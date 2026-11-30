@@ -28,7 +28,9 @@
 
 - 상류 목교 먼 줌, 7인, 1,180×637, 48프레임 SwiftShader 표본에서 컬러 패스 드로 콜은 35회로 같았고 삼각형은 119,142→121,811개였다. 프레임 간격 중앙값·p95는 449.9/849.9→483.3/983.3ms, CPU 작업은 8.4/16.1→6.9/24.6ms였다. 실행당 한 표본이며 하드웨어 결과는 미측정이다. [평탄판 계측](../../../experiments/world-3d/m33-evidence/flat-timing.json) · [Hybrid 계측](../../../experiments/world-3d/m33-evidence/hybrid-timing.json)
 
-[제작과 재현](WORLD_3D_PRODUCTION_SOP.ko.md#연목의-minor-elevation-저작-m33). 필요한 빌드와 Tiled 계약 검사를 통과했다. 실제 Tiled GUI, 하드웨어 GPU 및 모바일 실기는 이 Cloud에서 미검증이다.
+- Tiled 1.11.2의 실제 내보내기를 재컴파일해 활성 패킷과 바이트가 일치했다. 같은 Tiled 스크립팅 API로 테스트 복제본의 국소 제어점을 저장하고 다시 열어, 월드 XY (6.4, 33.6)m의 지면 −0.15m와 기존 XY 지형 판본 보존을 확인했다. [Tiled 실행 기록](../../../experiments/world-3d/m33-evidence/tiled-native.json)
+
+[제작과 재현](WORLD_3D_PRODUCTION_SOP.ko.md#연목의-minor-elevation-저작-m33). 필요한 빌드와 Tiled 소스 계약을 통과했다. 대화상자를 통한 Tiled 메뉴 조작, 하드웨어 GPU 및 모바일 실기는 미검증이다.
 
 ### 공개 배포
 

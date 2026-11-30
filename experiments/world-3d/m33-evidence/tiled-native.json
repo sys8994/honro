@@ -1,0 +1,12 @@
+{
+  "Tiled": "1.11.2",
+  "sourceRevision": "3c3ce7d9597b388e",
+  "editedRevision": "239419cd81212761",
+  "sourceXY": 140988219796022,
+  "check": "native MapObject point, export, reopen and compile",
+  "actualPoint": [
+    6.4,
+    33.6,
+    -0.15
+  ]
+}
