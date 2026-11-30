@@ -490,15 +490,15 @@ def palisade():
     return model
 
 
-def gate_leaf(model, hinge, direction, part):
+def gate_leaf(model, hinge, direction, part, leaf_w):
     hx,hz=hinge
     model.origins[part]=(hx,0.,hz)
     height=1.89
-    leaf_w=1.26
     dx,dz=cos(direction),sin(direction)
-    for a in range(5):
-        s=(a+.5)*leaf_w/5
-        model.box(part,(hx+s*dx,.15+height/2,hz+s*dz),(leaf_w/5-.011,height,.081),
+    board_count=round(leaf_w/.25)
+    for a in range(board_count):
+        s=(a+.5)*leaf_w/board_count
+        model.box(part,(hx+s*dx,.15+height/2,hz+s*dz),(leaf_w/board_count-.011,height,.081),
                   "wood",model.rng.uniform(.74,.94),-direction)
     for y in (.47,1.58):
         model.box(part,(hx+leaf_w/2*dx,y,hz+leaf_w/2*dz),(leaf_w+.047,.119,.127),
@@ -509,22 +509,23 @@ def gate_leaf(model, hinge, direction, part):
 def refuge_gate():
     model=Model(911)
     part="Portal frame and timber cap"
-    x=1.45
+    # Chapter 4 leaves at least 4m between even the widest parts of the stone feet.
+    x=2.31
     for sign in (-1,1):
         model.box(part,(sign*x,.135,0),(.53,.27,.48),"stone",.86,yaw=sign*.087)
         model.box(part,(sign*x,1.66,0),(.37,2.79,.369),"beam",.99,yaw=sign*.029)
         model.box(part,(sign*x,2.75,0),(.52,.18,.51),"wood",.96)
-        model.tube(part,(sign*x,2.14,0),(sign*.99,2.66,.003),.077,.058,"beam",1.,5)
-        model.tube(part,(sign*1.58,.12,-.49),(sign*1.48,1.76,-.13),.089,.068,"wood",.93,5)
-    model.box(part,(0,2.841,0),(3.97,.260,.35),"beam",1.)
-    model.box(part,(0,3.02,0),(4.06,.13,.49),"wood",.95)
-    model.box(part,(0,3.10,0),(3.46,.094,.37),"beam",.90)
+        model.tube(part,(sign*x,2.14,0),(sign*(x-.46),2.66,.003),.077,.058,"beam",1.,5)
+        model.tube(part,(sign*(x+.13),.12,-.49),(sign*(x+.03),1.76,-.13),.089,.068,"wood",.93,5)
+    model.box(part,(0,2.841,0),(2*x+1.07,.260,.35),"beam",1.)
+    model.box(part,(0,3.02,0),(2*x+1.16,.13,.49),"wood",.95)
+    model.box(part,(0,3.10,0),(2*x+.56,.094,.37),"beam",.90)
     for s in (-1,1):
         for i in range(2):
-            raw_post(model,part,(s*(1.91+i*.27),0,-.05),1.78+i*.16,.143,(.035*s,-.041))
-        model.box(part,(s*1.95,1.06,-.18),(.67,.15,.12),"beam",.98)
-    gate_leaf(model,(-1.45,-.098),-1.89,"West gate leaf and hinge")
-    gate_leaf(model,(1.45,-.098),-1.25,"East gate leaf and hinge")
+            raw_post(model,part,(s*(x+.46+i*.27),0,-.05),1.78+i*.16,.143,(.035*s,-.041))
+        model.box(part,(s*(x+.50),1.06,-.18),(.67,.15,.12),"beam",.98)
+    gate_leaf(model,(-x,-.098),-1.89,"West gate leaf and hinge",x-.10)
+    gate_leaf(model,(x,-.098),-1.25,"East gate leaf and hinge",x-.10)
     return model
 
 

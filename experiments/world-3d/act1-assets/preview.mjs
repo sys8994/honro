@@ -20,8 +20,8 @@ const districts={
     ['mountain-grass',32.56,19.46,-.16,.8],
   ]},
   gate:{focus:[34.15,14.8], props:[
-    ['refuge_gate',34.47,14.45,-.15],['palisade',30.69,14.03,-.22],
-    ['palisade',38.33,14.69,-.02],['lookout',39.58,12.18,-.18],
+    ['refuge_gate',34.47,14.45,-.15],['palisade',29.50,13.93,-.22],
+    ['palisade',39.39,14.88,-.02],['lookout',39.58,12.18,-.18],
     ['cargo_crate',36.51,16.07,.18,.94],['bedrock-slab',31.53,15.66,.82,[.64,.39,.63],-.05],
   ]},
   landing:{focus:[27.15,17.4], props:[

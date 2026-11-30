@@ -11,6 +11,11 @@ const terrain={textures:new Map()};
 
 test('four finishes retain the authored Yeonmok passage and stay out of raycasts',async()=>{
   const source=JSON.stringify(packet);
+  const defaultScene=new THREE.Scene();
+  const defaultView=addAct1Connectors({THREE,scene:defaultScene,map,packet,terrain});
+  assert.deepEqual(defaultView.parts.map(part=>part.style),['stone-stair']);
+  await defaultView.ready;
+  defaultView.dispose();
   for(const style of ['natural','bedrock','timber']){
     const scene=new THREE.Scene();
     const ramp=packet.connectors.find(link=>link.kind==='ramp');

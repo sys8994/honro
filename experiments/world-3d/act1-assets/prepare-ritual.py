@@ -296,7 +296,7 @@ def well():
                 m.face(face[::-1] if reverse else face,c,STONE,.74)
     m.part='dark interior and old bucket'
     rim=[(.685*sin(i*pi/16),.012,.656*cos(i*pi/16)) for i in range(32)]
-    m.face(rim,'232a28',PLAIN)
+    m.face(rim,'2f2820',PLAIN)
     m.tube([(.23,.58,.51,.109,.105),(.25,.75,.52,.123,.114)],9,'857052',seed=7)
     m.sockets['mouth']=(0,.58,0)
     return m

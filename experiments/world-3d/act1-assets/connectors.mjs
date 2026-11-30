@@ -76,14 +76,15 @@ function facetedPlate(mesh,point,border,crest,lift,[crestA,crestB,foot],buriedRi
 function shoulderPlates(mesh,point,frame,buried){
   // Unlike banks. The inner tips taper into the tread of the existing cut.
   const cap=Math.min(.42/frame.width,.32);
-  const shelves=[[[.10,.49,1],[.56,.78,.44]],[[.23,.39,.57],[.46,.89,.91]]];
+  const shelves=buried?[[[.15,.37,.81]],[[.59,.81,.86]]]:
+    [[[.10,.49,1],[.56,.78,.44]],[[.23,.39,.57],[.46,.89,.91]]];
   shelves.forEach((shelf,side)=>shelf.forEach(([lo,hi,size],i)=>{
     const inner=cap*size;
     const rim=(u,v)=>[side?1-u:u,mix(lo,hi,v)];
     const outer=buried?.045:0;
     const ring=[rim(outer+.012,0),rim(inner*.49,.11),rim(inner*.71,.23),rim(inner,.47),
       rim(inner*.82,.70),rim(inner*.27,.84),rim(outer+.009,1),rim(outer*.70+.005,.56)];
-    const shade=buried?[0xbab8a5,0xa8ab96,0x62634c]:
+    const shade=buried?[0xcac2a6,0xbcba9f,0xa6a184]:
       [stoneCrests[(i+side+2)%4],stoneCrests[(i+side+1)%4],stoneRoots[i]];
     facetedPlate(mesh,point,ring,rim(inner*.40,.51),(buried?.046:.078)*size,shade,buried);
   }));
@@ -183,7 +184,7 @@ export function addAct1Connectors({THREE,scene,map,packet,terrain,styles={},wood
   });
   const parts=[];
   for(const link of packet.connectors){
-    const style=styles[link.id]??(link.kind==='stairs'?'stone-stair':'natural');
+    const style=styles[link.id]??(link.kind==='stairs'?'stone-stair':'off');
     if(style==='off')continue;
     if(link.kind==='stairs'?style!=='stone-stair':!['natural','bedrock','timber'].includes(style)){
       throw Error('Incompatible A01 connector finish: '+link.id+' / '+style);
