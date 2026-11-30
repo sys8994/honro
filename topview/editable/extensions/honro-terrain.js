@@ -80,8 +80,8 @@ tiled.extendMenu('Map',[action('HonroConnector','혼로 · 선택한 선에 연�
 // Minor samples are defined on the selected Major surface in atlas coordinates.
 // Reuse Tiled selection and the real compiler to preview conflicts before save.
 tiled.extendMenu('Map',[action('HonroMinor','혼로 · 선택한 미세 고도 지정',()=>{
-    const map=tiled.activeAsset,layer=map.currentLayer;
-    if(!owner()||layer?.name!=='MinorElevation'||!map.selectedObjects.length)return;
+    const map=tiled.activeAsset;
+    if(!owner()||map.currentLayer?.name!=='MinorElevation'||!map.selectedObjects.length)return;
     const objects=map.selectedObjects,first=objects[0];
     const mode=tiled.prompt('point / offset / flat / smooth / generate',
         first.property('mode')||'offset');

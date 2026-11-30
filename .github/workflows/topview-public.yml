@@ -14,7 +14,7 @@ permissions:
 jobs:
   public-entry:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 18
     env:
       PUBLIC_ROOT: https://sys8994.github.io/honro/
       CHROMIUM: /usr/bin/google-chrome
@@ -34,8 +34,9 @@ jobs:
       - run: python -m pip install 'playwright==1.58.0' 'shapely==2.1.2'
       - name: Check Tiled source and published terrain assets
         run: |
-          node --test topview/tests/space.test.mjs topview/tests/world3d-terrain.test.mjs topview/tests/world3d-collision.test.mjs topview/tests/world3d-ballistics.test.mjs
+          node --test topview/tests/space.test.mjs topview/tests/world3d-terrain.test.mjs topview/tests/world3d-collision.test.mjs topview/tests/world3d-ballistics.test.mjs topview/tests/world3d-elevation.test.mjs
           python topview/tests/test_terrain_authoring.py
+          python topview/tests/test_world3d_elevation.py
           python topview/authoring/bake_contract.py
       - name: Wait for the checkout to reach Pages
         id: public-bytes
@@ -76,6 +77,7 @@ jobs:
           world = Path('topview/world3d.html')
           if world.is_file():
               world_files = [world, Path('topview/data/yeonmok-world3d.json'),
+                             Path('topview/data/yeonmok-world3d-hybrid.json'),
                              Path('topview/characters/world-api.mjs'),
                              models.with_name('woodcutter.glb'),
                              *Path('topview/src').glob('world3d-*.mjs'),
@@ -106,6 +108,9 @@ jobs:
       - name: Resume a saved XY battle in production Full 3D
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
         run: python topview/tests/world3d-promotion.py --base "${PUBLIC_ROOT}" --out _local/public-entry/world3d-promotion
+      - name: Resume a pre-Hybrid XYZ flight and retry on the current surface
+        if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
+        run: python topview/tests/public_test.py topview/tests/m33_save.py --base "${PUBLIC_ROOT}" --out _local/public-entry/m33-save
       - name: Play through Yeonmok from a new profile and continue to Chapter 2
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
         run: python topview/tests/public_test.py topview/tests/play_chapter.py --base "${PUBLIC_ROOT}" --out _local/public-entry

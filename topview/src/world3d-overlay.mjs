@@ -32,6 +32,8 @@ export class WorldMarks {
     this.ink.frustumCulled=false;
     this.color=new THREE.Color();
     this.pose=new THREE.Object3D();
+    this.up=new THREE.Vector3(0,1,0);
+    this.surfaceNormal=new THREE.Vector3();
     this.texture=shadowMap();
     const plane=new THREE.PlaneGeometry().rotateX(-Math.PI/2);
     this.shadows=new THREE.InstancedMesh(plane,new THREE.MeshBasicMaterial({color:0x1a211d,map:this.texture,
@@ -47,12 +49,18 @@ export class WorldMarks {
     }
     this.texture.dispose();
   }
+  placeShadow(x,y,z,normal){
+    this.pose.position.set(x,z,y);
+    if(normal)this.pose.quaternion.setFromUnitVectors(this.up,this.surfaceNormal.set(normal.x,normal.z,normal.y));
+    else this.pose.quaternion.identity();
+  }
   update(scene,e,actors,time){
     let shadowCount=0;
     for(const {u,foot,body} of actors.values()){
       if(u.dead||!foot||shadowCount>=maxShadows)continue;
       const width=body.rx/40;
-      this.pose.position.set(foot.x,foot.y+.018,foot.z);
+      const floor=this.spatial.elevated&&this.spatial.support(foot.x,foot.z,foot.y+.03);
+      this.placeShadow(foot.x,foot.z,(floor?.z??foot.y)+.018,floor?.normal);
       this.pose.scale.set(Math.max(.7,width*3.35),1,Math.max(.73,width*2.7));
       this.pose.updateMatrix();
       this.shadows.setMatrixAt(shadowCount++,this.pose.matrix);
@@ -63,7 +71,7 @@ export class WorldMarks {
       const floor=this.spatial?.support(p.x,p.y,p.z);
       if(!floor||p.z-floor.z>8)continue;
       const size=(shot.mode.startsWith('gourd')?.50:.28)/(1+.25*(p.z-floor.z));
-      this.pose.position.set(p.x,floor.z+.02,p.y);
+      this.placeShadow(p.x,p.y,floor.z+.02,this.spatial.elevated?floor.normal:null);
       this.pose.scale.set(size,1,size*.78);
       this.pose.updateMatrix();
       this.shadows.setMatrixAt(shadowCount++,this.pose.matrix);

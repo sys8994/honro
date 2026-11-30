@@ -8,7 +8,6 @@ const map=read('yeonmok'),flat=read('yeonmok-world3d'),packet=read('yeonmok-worl
 const world=createWorldCombat(map,packet),old=createWorldCombat(map,flat);
 const near=(a,b,epsilon=1e-5)=>assert.ok(Math.abs(a-b)<epsilon,`${a} differs from ${b}`);
 const key=(x,y,z)=>[x,y,z].join(',');
-const horizontal=(x,y)=>[Math.round(x*1e5)/1e5,Math.round(y*1e5)/1e5];
 
 test('the hybrid physical and display ground reuse the same vertices and triangle planes',()=>{
   const rendered=new Set();
@@ -47,11 +46,15 @@ test('a single Major cliff has varying physical crest and foot and its profiles 
   const gaps=[];
   for(const face of map.relief.faces){
     const [a,b]=face.line;
+    const sx=packet.metersPerCell/map.tileWidth,sy=packet.metersPerCell/map.tileHeight;
+    const dx=(b[0]-a[0])*sx,dy=(b[1]-a[1])*sy,n=Math.hypot(dx,dy);
     for(const t of [.15,.32,.51,.72,.86]){
-      const [px,py]=a.map((x,i)=>x+(b[i]-x)*t);
-      const [x,y]=horizontal(px*packet.metersPerCell/map.tileWidth,
-        (py+face.high*map.relief.rise)*packet.metersPerCell/map.tileHeight);
-      const top=world.groundSurface(x,y,face.high),bottom=world.groundSurface(x,y,face.low);
+      const x=a[0]*sx+dx*t,y=(a[1]+face.high*map.relief.rise)*sy+dy*t;
+      // Sample from each side of the surveyed point so a rounded clip vertex
+      // on the shared edge cannot fall outside both triangle tolerances.
+      const side=[-1,1].map(k=>[x-dy/n*.018*k,y+dx/n*.018*k]);
+      const top=side.map(([x,y])=>world.groundSurface(x,y,face.high)).find(Boolean);
+      const bottom=side.map(([x,y])=>world.groundSurface(x,y,face.low)).find(Boolean);
       if(top&&bottom)gaps.push(top.z-bottom.z);
     }
   }
@@ -83,4 +86,23 @@ test('keeping projected XY preserves anchors and gives the same physical support
     assert.equal(above.id,deck.id);assert.equal(below.kind,'water');
     near(above.z,.025);near(below.z,-.34);
   }
+});
+
+test('A11 tolerates a continuous minor crest but does not go through obstacle shapes',()=>{
+  const strip=(x,z,next,nextZ)=>[x,0,z,next,0,nextZ,next,1,nextZ,x,0,z,next,1,nextZ,x,1,z];
+  const ground={kind:'ground',id:'test:ground',landable:true,level:0,
+    points:[...strip(0,0,1,.15),...strip(1,.15,2,0)]};
+  const wall={kind:'wall',id:'test:wall',landable:false,
+    points:[1.4,0,0,1.4,1,0,1.4,1,.8,1.4,0,0,1.4,1,.8,1.4,0,.8]};
+  const terrain=(surfaces,elevated)=>{
+    const p={...packet,elevationRevision:elevated?'fixture':undefined,collision:{version:1,surfaces}};
+    const w=createWorldCombat(map,p);
+    class Base {constructor(){this.b={honroStage:1,projectiles:[]};}}
+    const Engine=w.wrapEngine(Base,{},{});
+    return new Engine();
+  };
+  const mark={at:{x:.04,y:.5,z:.006},ground:ground.id};
+  assert.equal(terrain([ground],false).dropSurfacePoint(mark,1.96,.5),null);
+  assert.ok(terrain([ground],true).dropSurfacePoint(mark,1.96,.5));
+  assert.equal(terrain([ground,wall],true).dropSurfacePoint(mark,1.96,.5),null);
 });

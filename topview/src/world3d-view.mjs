@@ -192,7 +192,11 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const corners=[[0,0],[w,0],[w,h],[0,h]].flatMap(([x,y])=>{
         const p=planePoint(x,y,w,h,elevation);
         if(!p)return [];
-        const q=terrain.legacy(p);
+        // Reproject each corner against the surface under its horizontal
+        // footprint. Off-map rays keep the focus plane for minimap clipping.
+        const floor=spatial.elevated&&spatial.support(p.x,p.z,Infinity,t=>t.landable||t.kind==='water');
+        const contact=floor&&planePoint(x,y,w,h,floor.z);
+        const q=terrain.legacy(contact||p);
         return [projection.forward(q.x,q.y)];
       });
       return this.lens={cx,cy,k,w,h,screen,corners,distance,elevation,yaw,requestedPitch,pitch,opticalX:w/2};

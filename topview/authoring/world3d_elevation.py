@@ -97,8 +97,9 @@ class MinorField:
                 if row['mode']=='point':
                     check(dry_shape.covers(geom),row['name'],'point is not on dry land')
                     key = (round(geom.x/CELL),round(geom.y/CELL))
-                    check(geom.distance(Point(key[0]*CELL,key[1]*CELL))<=CELL/sqrt(2)+1.e-6,
-                          row['name'],'point is outside its lattice cell')
+                    snapped=Point(key[0]*CELL,key[1]*CELL)
+                    check(dry_shape.buffer(.0001).covers(snapped),
+                          row['name'],'nearest grid sample is outside dry land on this Major level')
                     check(key not in points,row['name'],'more than one point selects the same lattice sample')
                     points[key] = row
             fixed, values = {}, {}
@@ -117,7 +118,8 @@ class MinorField:
                 strength = (1-.64*path_weight)*(1-.24*wet_weight)
                 key = i,j
                 pins = []
-                if fixed_area.covers(point):
+                fixed_feature = fixed_area.covers(point)
+                if fixed_feature:
                     pins.append((0,'protected landing/water/foundation'))
                 for row,geom in edits:
                     if row['mode']=='point' or not geom.covers(point) or not dry_shape.covers(point):
@@ -127,6 +129,7 @@ class MinorField:
                     if mode=='flat':
                         pins.append((row['height'],row['name']))
                     elif mode=='offset':
+                        check(not fixed_feature or row['height']==0,row['name'],'offset overlaps a protected surface')
                         offset += UNIT*row['height']
                     elif mode=='smooth':
                         fine *= .15

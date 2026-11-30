@@ -491,7 +491,7 @@ export function withWorldCombat(Base,C,space,world){
       const u=this.unit(p.owner);
       if(!u)return;
       const at=p.xyz,foot=support(at.x,at.y,at.z+.1);
-      const valid=foot?.landable?toLegacy({...at,z:foot.z}):{x:p.returnX,y:p.returnY-u.h*.5};
+      const valid=foot?.landable?toLegacy({...at,z:foot.z},world.elevated&&foot):{x:p.returnX,y:p.returnY-u.h*.5};
       u.x=valid.x;u.y=valid.y+u.h*.5;u.airborne=false;u.jumping=false;u.landing=.24;
     }
     landRush(p,h){
@@ -502,7 +502,7 @@ export function withWorldCombat(Base,C,space,world){
       const u=this.unit(p.owner);
       if(!s?.landable||landed.z-s.z>.58||!u)return false;
       const at={...landed,z:s.z};
-      const lp=toLegacy(at);
+      const lp=toLegacy(at,world.elevated&&s);
       if(!space.legal(lp,u.r))return false;
       this.commitFlight(p,{...lp,xyz:at});
       return true;
