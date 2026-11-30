@@ -25,6 +25,26 @@
 
 다른 물길·통로에 맞는 실제 굴곡과 폭, 절벽의 옹벽 같은 큰 골격은 지도 설계에 남는다. 이번 연결로 외형은 연목의 기존 폭과 발 디딜 면 안에서 재사용할 수 있다.
 
+### §8.4 최종 접합부 보완 · 2026-12-01 KST
+
+기준은 `ec6a46cc2`, 표시 구현은 `9a6cb9b31438c2b2c343a8876e081fe645eb3926`이다. 산문 돌비탈은 어깨의 폭과 노출 암반을 비대칭으로 다듬고, 하단에서 흙색이 끊기던 재질 혼합값을 비탈과 아랫길 양쪽에 맞췄다. 아랫길의 기존 표시 삼각형 하나를 세 개로 나눠 같은 평면 위에서 보간했다. 옛 초소 계단은 흙에 묻힌 석판 모서리가 디딤판과 수직면에 이어지도록 하고, 상·하단에 비스듬한 흙 경계와 단마다 다른 명암을 적용했다. 기본 줌에서는 흙길 접합과 모서리 차이가 보이고 먼 줌에서는 흙길이 이어진다. 직선형 통로와 큰 암벽 외곽은 여전히 읽히며, 실제 곡률·폭·고도 변경은 이후 맵 설계 범위다. [같은 구도 전후](../../../experiments/world-3d/art-review/evidence/artq2/connectors-final.jpg) · [카메라·드로·보행 기록](../../../experiments/world-3d/art-review/evidence/artq2/connectors-final.json)
+
+Radeon 780M·ANGLE D3D11의 같은 오후, WebGL 1180×637, 기본 1.70·먼 1.156에서 비교했다. 각 구도의 드로와 그림자 베이크 삼각형은 같았고 컬러 패스만 2삼각형 늘었다. 재질·텍스처·광원 자산 변경이 없어 기존 PBR 실측을 재사용했다. FPS와 모바일 실기는 이번에 측정하지 않았다. 실제 우클릭 보행에서 계단 목표 오차는 2.35 지도 단위였고 산문에서는 기존 승리 조건이 발동했다. 지형·충돌 관련 검사 15건을 통과했다. 발 디딜 면·조준·가림의 위치 배열과 충돌 3,559면을 담은 연목 패킷이 기준과 같다. 지도·전투·저장 소스와 기존 미술 자산은 같은 Git 객체를 가리킨다.
+
+기존 정적 서버와 Chrome을 사용해 `python -X utf8 experiments/world-3d/art-review/review.py --base http://127.0.0.1:8785/topview/world3d.html --browser <Chrome 실행 파일> --out <출력 폴더> --variant day=look=afternoon --views ramp ramp-far cliff cliff-far`로 직행 캡처한다. 기준 커밋에서도 동일 명령을 실행한다. 희소 체크아웃에는 `experiments/world-3d/m15b-local/bench.py`도 포함한다. 기존 보행 검사는 `topview/tests/world3d_review.py`의 `--hardware --routes --route-family grades`를 사용한다.
+
+### M3.5 통합 인계
+
+원격 메인의 M3.1 인계 `3a35191e8`까지 확인했다. 통합은 메인의 월드 카메라·입력·가림·실제 지형 및 전투 계약 위에 아래 표시부를 연결한다.
+
+| 적용 범위 | 가져갈 자산·모듈과 연결 지점 |
+| --- | --- |
+| 지형·소품·배우 | `topview/assets/world3d/props/`의 `pine-canopy-q2.glb`, `rock-q2.glb`와 기존 `pine-compact.glb`, `rock.glb`, `structures.glb`, `shrine.glb`를 함께 사용한다. `world3d/materials/`의 CC0 PBR과 `world3d/art3/`의 색상 파생본을 유지한다. 뷰 초기화 때 `terrainArt`와 `objectArt`를 `buildWorldTerrain`, `buildWorldProps`, `loadWorldActors`에 넘긴다. 표시 지형 의존성은 `world3d-materials.mjs`, `world3d-surface-art.mjs`, `world3d-connector-art.mjs`이며 주변 장식과 사당 마감은 `world3d-environment.mjs`, `world3d-artq-shrine.mjs`에서 붙인다. 배우는 `actorFinish` 재질만 적용한다. |
+| 조명·석등 | `world3d-light.mjs`의 `worldLight`에 장면·지형·소품 그룹을 연결하고 `world3d-look.mjs`를 통해 기존 스토리 시간을 공급한다. `world3d-artq-light.mjs`의 `bridgeLantern`에 기존 석등 변환에서 계산한 등실과 길쪽 소켓을 준다. 소켓 예시는 `artQPreviewLanternSocket`에 있다. 현재 채택안은 어두울 때만 범위 3.60m의 스폿과 256² 정적 그림자 한 개를 사용한다. |
+| 발광 | 등불과 종이 혼령은 `world3d-emission.mjs`의 표시 재질을 재사용한다. 기예는 실제 확정 이벤트에서 `world3d-artq-effects.mjs`의 `createArtQSkillGlow(kind, xyz, xyz2)`에 Z-up 월드 미터의 적중점과 뇌광의 상단점을 준다. 경과 초와 해제는 호출자가 관리한다. `world3d-art5-preview.mjs`의 고정 좌표·샘플 순환·카메라 이동은 시연용이다. [소켓·타이밍 계약](#메인-인계-계약) |
+
+통합 검수는 M3.2 카메라의 기본·먼 줌과 각도 변화에서 배우·조준선·절벽 가림을, M3.3 연속 고도에서 접지·등실 차폐와 표시 삼각형의 실제 지지면 일치를 확인한다. 현재 분할은 평면 쿼드를 전제로 하며 `rampProfile()`은 연목의 첫 경사로 하나만 대상으로 한다. 복수 경사로와 비평면 표면은 별도 검증이 필요하다. 스토리 시계 복원과 낮·밤 전환, 실제 동시 기예의 수명·해제와 층간 빛 누출을 확인한 뒤 통합 비용이 달라진 구도만 Radeon·모바일에서 측정한다. 본 인계의 보행·캡처 범위는 고정 기울기의 독립 연목 검토판이다.
+
 ## ART-Q · 연목의 큰 형태, 수변과 광원
 
 기준은 명세 §7이 추가된 `39552966909d39bc1adb3d1240c02efe5c189123`과 그 안의 ART-5 화면이다. 시작 시 확인한 원격 `master`는 `9843946cbba7617187cea70f002bea1fc180ab1b`이다. 종료 전 `244db5a8bbd0ac610f78e064778202c909267e77`까지 확인했다. 추가 변경은 M3 이후 로드맵 문서였다. 실측 렌더 런타임은 `afc978aa311221a8e680270988ec8ea57d3641a9`다. 이후 캡처 진입과 절벽 가림 테스트 표본을 보완했다. 범위는 독립 연목 검토판이다.
