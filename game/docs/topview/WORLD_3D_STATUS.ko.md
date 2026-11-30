@@ -16,7 +16,7 @@
 
 월드 버퍼 1180×637, DPR 1에서 기본 1.70×와 먼 1.156×로 전후를 맞췄다. 10개 뷰의 화면 앵커·깊이·스케일 기록이 일치했다. [전체 네 구역 전후](../../../experiments/world-3d/m15b-evidence/comparison-overview.jpg) · [목교 먼 줌](../../../experiments/world-3d/m15b-evidence/comparison-creek-far.jpg) · [카메라 좌표 대조](../../../experiments/world-3d/m15b-evidence/comparison-camera.json)
 
-형상 확정 빌드에서 실제 캠페인 입력으로 이동·조준·충전·발사, 예상점과 실제 명중 일치, 저장 재개, 수레·증언·후속 습격, 연목 완료와 2장 진입을 확인했다. 이어서 보완한 최종 외부 재질은 같은 게임 코드와 형상 위에서 위의 화면 비교를 거쳤다. [명중 게임 화면](../../../experiments/world-3d/m15b-evidence/yeonmok-hit.jpg) · [완료 화면](../../../experiments/world-3d/m15b-evidence/yeonmok-result.jpg) · [캠페인 결과](../../../experiments/world-3d/m15b-evidence/campaign-geometry.json)
+형상 확정 빌드에서 실제 캠페인 입력으로 이동·조준·충전·발사, 예상점과 실제 명중 일치, 저장 재개, 수레·증언·후속 습격, 연목 완료와 2장 진입을 확인했다. 최종 재질을 올린 뒤 같은 게임에서 두 교량·옛 초소 계단·산문 돌비탈로 다시 이동했다. 각 연결로 입구를 지정한 뒤 실제 우클릭으로 이동하는 검사였다. 두 교량과 계단은 지정점과의 오차 2.35 지도 단위 이하였고 돌비탈은 진입 중 승리 조건에 도달했다. 26초 영상은 소프트웨어 캡처로 이동·팬·줌을 보여준다. [플레이 영상](../../../experiments/world-3d/m15b-evidence/yeonmok-play.mp4) · [연결로 결과](../../../experiments/world-3d/m15b-evidence/route-fixtures.json) · [명중](../../../experiments/world-3d/m15b-evidence/yeonmok-hit.jpg) · [완료](../../../experiments/world-3d/m15b-evidence/yeonmok-result.jpg) · [캠페인 결과](../../../experiments/world-3d/m15b-evidence/campaign-geometry.json)
 
 `npm run build`와 정적 패키징(1,010개 파일, 113.9MiB), JS 검사 18개, Python 저작 검사 20개가 통과했다. Tiled GUI 내보내기 검사 1개는 실행 파일이 없는 환경에서 건너뛰었다. 임시 물길 원본의 재컴파일에는 약 6.6초가 걸렸다. [검증 명령](WORLD_3D_PRODUCTION_SOP.ko.md)
 
@@ -27,8 +27,10 @@
 | 지형 패킷 원본 바이트 | 635,473 | 2,435,054 |
 | 활성 지형 텍스처와 파일 합계 | 10장 / 969,044 B | 16장 / 4,961,458 B |
 | 실제 목교 먼 줌 7인, 드로 콜 / 제출 삼각형 | 34 / 106,870 | 34 / 119,142 |
+| 같은 장면 Cloud SwiftShader 프레임 간격 p50 / p95 | 266.7 / 333.3ms | 316.7 / 616.6ms |
+| 같은 장면 갱신·제출 CPU 구간 p50 / p95 | 7.5 / 23.6ms | 3.4 / 11.4ms |
 
-M1.5b 지형은 35k 시작 예산의 약 49%다. RGBA8 전체 밉맵 가정 메모리는 13.33MiB에서 21.33MiB로 늘었다. 이는 전송량·실측 VRAM과 구분한다. 신규 암벽·교량 접합은 표시 기하다. M2에서 원본 경계·지지면에 맞춰 단순 충돌 형상을 만들고 암반 정수리, 양안 받침과 중앙 교량 밑 개구를 확인한다.
+M1.5b 지형은 35k 시작 예산의 약 49%다. 패킷은 gzip 9에서 384,986B다. RGBA8 전체 밉맵 가정 메모리는 13.33MiB에서 21.33MiB로 늘었다. 이는 전송량·실측 VRAM과 구분한다. 같은 구도의 Cloud 48프레임 표본에서는 전체 간격이 늘었다. CPU 제출과 실제 GPU 실행 시간을 구분하며, 이 표에는 하드웨어 실행 시간이 없다. 신규 암벽·교량 접합은 표시 기하다. M2에서 원본 경계·지지면에 맞춰 단순 충돌 형상을 만들고 암반 정수리, 양안 받침과 중앙 교량 밑 개구를 확인한다. [Cloud 프레임 원자료](../../../experiments/world-3d/m15b-evidence/frame-timing.json)
 
 로컬 Radeon 780M의 M1.5 기준 목교 7인 표본은 전체 프레임 p50/p95 17.7/18.2ms, WebGL GPU p50/p95 1.10/1.13ms였다. 같은 장치의 24인(1인 조깅)과 48인(전원 조깅)에서 GPU 중앙값은 2.81ms와 3.04ms였다. 24·48인 수치는 고정 위치의 골격 부하다. M1.5b에서 같은 장치로 재측정한 값과 모바일 결과는 별도 검증 대상이다. [780M 원자료와 재측정 명령](../../../experiments/world-3d/m15b-local/README.ko.md#radeon-780m-하드웨어-기준선)
 
