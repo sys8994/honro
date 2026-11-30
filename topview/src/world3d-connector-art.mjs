@@ -73,13 +73,13 @@ function wornRamp(s,t,path,rock){
   const stone=Math.max(shelf(.16,.28,.174,.128,.58),shelf(.83,.61,.179,.167,-.64),
     .53*shelf(.15,.76,.127,.105,.82))*fade*rim*shoulder;
   const track=lerp(path,tread,fade*.92);
-  const clay=colorMix([1.31,1.07,.73],[1.23,1.035,.81],fade);
-  const earth=colorMix(clay,[.94,1.02,.89],bank);
+  const clay=colorMix([1,1,1],[1.16,1.035,.84],fade);
+  const earth=colorMix(clay,[.94,1.02,.89],bank*fade);
   if(rock){
     const hue=colorMix([.81,.92,.82],[1.29,1.23,1.18],1-bank);
     return {track,stone,color:hue.map(value=>value*(.92+.12*stone))};
   }
-  return {track,stone,color:colorMix(earth,[1.12,1.15,1.16],stone)};
+  return {track,stone,color:colorMix(earth,[.92,.96,.91],stone)};
 }
 
 /** Dress the fixed passage surface. Every generated point is interpolated
