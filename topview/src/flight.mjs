@@ -11,6 +11,7 @@ export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,tur
   const sim=new e.constructor(b),actor=sim.unit(u.id);
   if(!actor)return fallback();
   sim.previewing=true;
+  sim.inspectWorldImpact=e.inspectWorldImpact;
   Object.assign(b,{active:actor.id,side:actor.side,phase:'aim',mode:'practice'});
   Object.assign(actor,{loadout:[s.id],focus:1e6,maxFocus:1e6,cooldowns:{},acted:false,airborne:false,meleeFollow:undefined});
   sim.grounded=sim.canAct=()=>true;
@@ -72,7 +73,9 @@ export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,tur
   }
   const combatTarget=spatial&&target?sim.unit(target.id):null;
   const damage=combatTarget?Math.max(0,target.hp-combatTarget.hp):undefined;
-  return {...actual,points,paths,geometry,damage,affected,...(spatial&&s.id==='A11'?{footprint:sim.lastDropImpact?.footprint??null}:null),turnIndex,turnSamples:s.id==='A09'?points.filter(p=>p.age>0):undefined,closest,unit:contact?.unit?.id,terrain:contact?.terrain?.id,firstContact:firstContact&&{x:firstContact.x,y:firstContact.y,...(firstContact.xyz?{xyz:firstContact.xyz}:null)},time:elapsed,goal:spatial?actual:plan?.goal||actual,radius,lob:plan?.lob,seconds:plan?.arcSeconds||plan?.seconds||elapsed};
+  return {...actual,points,paths,geometry,damage,affected,...(spatial&&s.id==='A11'?{footprint:sim.lastDropImpact?.footprint??null}:null),
+    ...(sim.lastWorldImpact?{spatialImpact:sim.lastWorldImpact}:null),
+    turnIndex,turnSamples:s.id==='A09'?points.filter(p=>p.age>0):undefined,closest,unit:contact?.unit?.id,terrain:contact?.terrain?.id,firstContact:firstContact&&{x:firstContact.x,y:firstContact.y,...(firstContact.xyz?{xyz:firstContact.xyz}:null)},time:elapsed,goal:spatial?actual:plan?.goal||actual,radius,lob:plan?.lob,seconds:plan?.arcSeconds||plan?.seconds||elapsed};
 }
 function markerRadius(C,e,u,s,p){
   if(s.cls==='archer')return C.PRECISION_RADIUS;

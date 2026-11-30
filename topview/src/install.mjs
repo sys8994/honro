@@ -419,13 +419,13 @@ function bindField(app){
     if(!hold)return;
     if(hold.actor!==u||!app.canInput()||scene.aimMode()){product.cancelFieldMove();return;}
     if(!hold.pending||!force&&now-hold.lastAt<95)return;
-    const {x,y}=hold.pending;hold.pending=null;
-    const {w,h}=scene.size();
-    if(x<0||y<0||x>=w||y>=h)return;
+    const {x,y}=hold.pending;hold.pending=null;hold.lastAt=now;
+    const rect=canvas.getBoundingClientRect();
+    if(x<0||y<0||x>=rect.width||y>=rect.height||document.elementFromPoint(rect.left+x,rect.top+y)!==canvas)return;
     const goal=scene.moveTarget?scene.moveTarget(x,y):scene.world(x,y);
     const threshold=(app.engine.combat3d?.scale??100)*.3;
     if(!goal||hold.lastGoal&&dist(goal,hold.lastGoal)<threshold)return;
-    hold.lastAt=now;hold.lastGoal=goal;
+    hold.lastGoal=goal;
     if(u.moveLeft<=0)return;
     const path=space.route(center(u),goal,u.r);
     if(!path.length)return;
@@ -442,7 +442,7 @@ function bindField(app){
     if(scene.uiBlocked())return;
     scene.mousePoint=null;const p=xy(ev);
     if(mouse&&ev.button===2){
-      if(ev.buttons!==2||pointers.size||!app.canInput()||scene.aimMode()||control.x||control.y)return;
+      if(ev.buttons!==2||ev.shiftKey||pointers.size||!app.canInput()||scene.aimMode()||control.x||control.y)return;
       moveHold={id:ev.pointerId,actor:app.engine.active,pending:p,lastAt:-Infinity};
       canvas.setPointerCapture(ev.pointerId);updateMove(true);return;
     }

@@ -140,11 +140,27 @@ with sync_playwright() as p:
                     const dx=(b.xyz?.x??b.x)-(a.xyz?.x??a.x),dy=(b.xyz?.y??b.y)-(a.xyz?.y??a.y);
                     const d=(e.usesWorldCombat?scene.directionProjection(e.active,26):HonroTopview.projection).forward(dx,dy);
                     return {...d,angle:Math.atan2(-dy,dx)*180/Math.PI};}''')
+            page.evaluate('''()=>{
+                const {engine:e}=HonroApp,face=e.face;
+                window.padFirstStep=null;
+                e.face=function(u,...v){
+                    const before=HonroApp.displayAngle(u);
+                    face.call(this,u,...v);
+                    const step=(HonroApp.displayAngle(u)-before+540)%360-180;
+                    if(padFirstStep===null&&Math.abs(step)>1e-5&&HonroTopview.controls.source==='stick'){
+                        window.padFirstStep=step;this.face=face;
+                    }
+                };
+            }''')
             joystick('touchStart');steer(aim['x'],aim['y'])
             page.wait_for_function('a=>Math.abs(HonroApp.engine.active.angle-a)<2',arg=aim['angle'])
             joystick('touchEnd');after=state()
             assert before['x']==after['x'] and before['y']==after['y']
-            log['checks']['stationaryAim']={'requested':aim['angle'],'actual':after['angle']}
+            page.wait_for_timeout(130)
+            assert state()['angle']==after['angle'], 'A neutral pad continued to rotate'
+            step=page.evaluate('window.padFirstStep')
+            assert step is None or abs(step)<1.0, step
+            log['checks']['stationaryAim']={'requested':aim['angle'],'actual':after['angle'],'firstScreenStep':step}
         else:point(tgt['x'],tgt['y'])
         charge=1100
         if page.evaluate('HonroApp.engine.usesWorldCombat===true'):

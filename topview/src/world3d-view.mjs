@@ -246,6 +246,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const time=this.reducedMotion.matches?0:this.time;
       this.activeTargets=activeTargets(this,e);
       const C=globalThis.HONRO_CORE,skill=C.SKILLS[selected];
+      e.inspectWorldImpact=!!this.viewOptions?.debugWorldImpact;
       const beforeGuide=performance.now();
       const prediction=worldAimPreview(this,e,skill,power,charging);
       const afterGuide=performance.now();

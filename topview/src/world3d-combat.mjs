@@ -419,14 +419,15 @@ export function withWorldCombat(Base,C,space,world){
       return {...body,parts};
     }
     projectileContact(from,to,u,radius,body,policy){
+      if(!policy||u.side!==1||u.summoned||u.honroObjectiveTarget)return sweepActor(from,to,body,radius);
+      const [width]=projectileAllowance[actorKind(u)]??[.12,.22];
       const parts=body.parts??[body];
       if(!parts.some(part=>{
-        const r=(part.radius+.20)*1.20+radius;
+        const r=(part.radius+width)*1.20+radius;
         return part.x>=Math.min(from.x,to.x)-r&&part.x<=Math.max(from.x,to.x)+r
           &&part.y>=Math.min(from.y,to.y)-r&&part.y<=Math.max(from.y,to.y)+r;
       }))return null;
       const normalHit=sweepActor(from,to,body,radius);
-      if(!policy||u.side!==1||u.summoned||u.honroObjectiveTarget)return normalHit;
       let extended;
       for(const part of this.attackShape(u,body).parts){
         const candidate=part.grounded?sweepGroundEnvelope(from,to,part,radius):sweepCapsule(from,to,part,radius);
@@ -567,6 +568,13 @@ export function withWorldCombat(Base,C,space,world){
       for(const row of super.blastUnitTargets(x,y,r,owner,body,p,provenance)){
         if((!p||this.spatialEffectAllows(row.unit,p,r))&&(!provenance?.worldAnchor||this.worldZoneAllows(row.unit,provenance)))yield row;
       }
+    }
+    blast(x,y,r,damage,owner,body,p,...rest){
+      if(this.inspectWorldImpact&&p?.xyz&&r>0){
+        const xyz=this.flightOffset(p,{x,y}).xyz;
+        this.lastWorldImpact={xyz,blast:{at:xyz,radius:r/scale}};
+      }
+      return super.blast(x,y,r,damage,owner,body,p,...rest);
     }
     impact(p,h){
       if(!p.xyz)return super.impact(p,h);
