@@ -113,12 +113,14 @@ def main():
     parser.add_argument("--browser",required=True,type=Path)
     parser.add_argument("--probe",type=Path,default=HERE.parent/"m15b-local"/"bench.py")
     parser.add_argument("--out",required=True,type=Path)
-    parser.add_argument("--modes",nargs="+",choices=CASES,default=list(CASES))
+    parser.add_argument("--modes",nargs="+",choices=CASES,default=[mode for mode in CASES if mode!="legacy-fx"])
     parser.add_argument("--light-only",action="store_true")
     parser.add_argument("--ffmpeg",type=Path)
     args=parser.parse_args()
+    if args.ffmpeg and not {"before","shadow"}.issubset(args.modes):
+        parser.error("--ffmpeg needs both before and shadow comparison modes")
     args.out.mkdir(parents=True,exist_ok=True)
-    probe=read_probe(args.probe)
+    probe=read_probe(args.probe, capture_entry=True)
     results={}
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=args.browser,headless=False)

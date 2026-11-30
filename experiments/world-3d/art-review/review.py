@@ -12,10 +12,13 @@ from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent
 
 
-def read_probe(path):
+def read_probe(path, *, capture_entry=False):
     spec = importlib.util.spec_from_file_location("honro_radeon", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    if capture_entry:
+        from native_entry import enter_capture
+        module.enter_chapter = enter_capture
     return module
 
 
@@ -87,7 +90,7 @@ def main():
     if args.browser is None:
         parser.error("Pass --browser or set CHROMIUM to the desktop Chrome executable")
     args.out.mkdir(parents=True, exist_ok=True)
-    probe = read_probe(args.probe)
+    probe = read_probe(args.probe, capture_entry=True)
     width, height = map(int, args.viewport.split("x"))
     viewport = {"width": width, "height": height}
     results = {}

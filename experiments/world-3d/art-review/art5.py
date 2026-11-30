@@ -118,7 +118,7 @@ def main():
     if args.ffmpeg and not ("bridge" in args.scenes and {"before","local"}<=set(args.variants)):
         cli.error("--ffmpeg needs the bridge scene and the local and before variants")
     args.out.mkdir(parents=True,exist_ok=True)
-    probe=read_probe(args.probe)
+    probe=read_probe(args.probe, capture_entry=True)
     results={}
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=args.browser,headless=False)

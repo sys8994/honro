@@ -1,4 +1,4 @@
-"""Use the production title, opening player and rest menu for the playable fork."""
+"""Enter the native battle from the full journey or an isolated capture context."""
 def enter_chapter(page, mobile=False):
     def press(button):
         if mobile: button.tap(timeout=30000)
@@ -25,3 +25,18 @@ def enter_chapter(page, mobile=False):
         page.wait_for_function("performance.now()>=(HonroApp.journeyInputAfter||0)")
         press(page.locator('[data-action="journey-enter"]:visible').first)
     page.wait_for_function("!!HonroApp.engine?.b.honroTopview",timeout=30000)
+
+def enter_capture(page):
+    """Start Yeonmok from its existing campaign loader, skipping journey presentation."""
+    page.wait_for_function("window.HonroApp?.screen === 'title' && window.HonroTopview?.world3d")
+    page.evaluate("""async ()=>{
+      const app=HonroApp;
+      if(app.profile.honroBattle||Object.keys(app.profile.cleared).length||app.profileStore.locked)
+        throw Error('Direct capture needs a fresh, isolated browser context');
+      await HonroCampaignLoader.ensureStage(1);
+      app.launch(1);
+      if(app.engine?.b.honroStage!==1||!app.engine?.b.honroTopview)
+        throw Error('The native Yeonmok battle did not mount');
+      if(app.dialogue?.after==='entry')HonroStory.finish(app);
+    }""")
+    page.wait_for_function("HonroApp.screen==='battle' && !document.querySelector('#campaign-opening,.rest-screen')")

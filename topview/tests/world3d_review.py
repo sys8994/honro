@@ -10,7 +10,7 @@ from urllib.parse import urlparse
 
 from playwright.sync_api import sync_playwright
 
-from native_entry import enter_chapter
+from native_entry import enter_capture, enter_chapter
 
 
 def ready(page):
@@ -150,12 +150,15 @@ def main():
         phase='load page'
         try:
             page.goto(args.base,wait_until='domcontentloaded')
-            phase='open title and chapter'
-            page.wait_for_function("""()=>document.querySelector('[data-startup-retry]') ||
-              document.querySelector('.honro-title .title-actions button[data-action]')""",timeout=90000)
-            assert not page.locator('[data-startup-retry]').count(), 'The game startup offered Retry'
-            enter_chapter(page,args.portrait)
-            phase='advance opening dialogue and draw the battlefield'
+            phase='open native chapter'
+            if args.smoke or args.timing or args.video or args.routes:
+                page.wait_for_function("""()=>document.querySelector('[data-startup-retry]') ||
+                  document.querySelector('.honro-title .title-actions button[data-action]')""",timeout=90000)
+                assert not page.locator('[data-startup-retry]').count(), 'The game startup offered Retry'
+                enter_chapter(page,args.portrait)
+            else:
+                enter_capture(page)
+            phase='draw the battlefield and finish turn presentation'
             ready(page)
             page.wait_for_function("""()=>HonroApp.scene?.world3d &&
               HonroApp.scene.visibleActors?.some(a=>a.u.id===HonroApp.engine.b.active)""",timeout=45000)
