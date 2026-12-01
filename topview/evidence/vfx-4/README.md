@@ -2,7 +2,7 @@
 
 연목 허공터의 같은 조준·카메라·충돌 스텝에서 전후를 캡처했다. 1경지 비교에서는 카메라 충격을 끄고 불꽃 핵과 검끝을 대조했다. 영상은 두 편 모두 채택 표현으로 960×618, 24fps, 5.71초다. 화호·파산격·연폭호·천뢰호 순서로 실제 충격이 발생한다.
 
-[카메라 충격 켬](camera-on.webm) · [카메라 충격 끔](camera-off.webm) · [판정·성능·등록부](measurements.json) · [프레임 원자료](frames.json.gz) · [SKILL-Q와 장비 검사](skill-q.json) · [작업 보고서](../../../game/docs/topview/WORLD_3D_VFX_WORKLOG.ko.md#vfx-4--기예-미리보기와-확정-타격-통합)
+[카메라 충격 켬](camera-on.webm) · [카메라 충격 끔](camera-off.webm) · [판정·성능·등록부](measurements.json) · [프레임 원자료](frames.json.gz) · [SKILL-Q와 장비 검사](skill-q.json) · [XY 진단판](xy-diagnostic.json) · [작업 보고서](../../../game/docs/topview/WORLD_3D_VFX_WORKLOG.ko.md#vfx-4--기예-미리보기와-확정-타격-통합)
 
 | 실제 시연 | VFX-3 | VFX-4 |
 |---|---|---|
