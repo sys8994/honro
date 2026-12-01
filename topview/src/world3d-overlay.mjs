@@ -112,7 +112,7 @@ export class WorldMarks {
       }
     };
     const active=e.active,path=active?.tvPath??[];
-    for(const m of scene.activeTargets??[])ring(m,43+Math.sin(time*2)*3,m.kind==='hostile'?0xd59b83:0xead097);
+    for(const m of scene.cutscene?[]:scene.activeTargets??[])ring(m,43+Math.sin(time*2)*3,m.kind==='hostile'?0xd59b83:0xead097);
     if(active&&active.side===0&&!scene.storyFrozen){
       const at=center(active);
       if(scene.aimMode?.()&&e.usesWorldCombat){
@@ -176,7 +176,7 @@ export function worldAimPreview(scene,e,skill,power,charging){
 }
 export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,power,charging,time,effectDt){
   const C=globalThis.HONRO_CORE,b=e.b,active=e.active,fx=scene.arcFx,skill=C.SKILLS[selected];
-  for(const {u,body,renderFoot} of actors.values()){
+  for(const {u,body,renderFoot} of scene.cutscene?[]:actors.values()){
     if(u.dead||!(u.side===0||u.side===2||u.honroAlly||u.awake||u.hurt>0))continue;
     const head=scene.screenXYZ({x:renderFoot.x,y:renderFoot.z,z:renderFoot.y+(body.size+6)/40});
     if(head.depth<=.1||head.x<-35||head.x>lens.w+35||head.y<-10||head.y>lens.h)continue;
@@ -190,7 +190,7 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
     ui.fillStyle=u.side===0?'#a5bd85':u.side===2||u.honroAlly?'#dfb952':'#bd806e';
     ui.fillRect(head.x-w/2,head.y,w*Math.max(0,u.hp/u.maxHp),3);
   }
-  if(scene.pred?.conditional&&scene.pred.xyz){
+  if(!scene.cutscene&&scene.pred?.conditional&&scene.pred.xyz){
     const end=scene.screenXYZ(scene.pred.xyz);
     if(end.depth>.1&&end.x>110&&end.x<lens.w-110&&end.y>56&&end.y<lens.h-96){
       ui.save();
@@ -201,12 +201,12 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
       ui.restore();
     }
   }
-  drawAttention(scene,e,ui,ui,lens,projection,time,true);
+  if(!scene.cutscene)drawAttention(scene,e,ui,ui,lens,projection,time,true);
   if(fx){
     fx.time=scene.time;
     fx.scale=scene.scale;
   }
-  for(const stake of b.stakes??[]){
+  for(const stake of scene.cutscene?[]:b.stakes??[]){
     if((stake.expires??Infinity)<=b.round)continue;
     const point=stake.xyz??scene.pointXYZ(stake.x,stake.y);
     const p=scene.screenXYZ({...point,z:point.z+.87});

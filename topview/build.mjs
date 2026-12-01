@@ -122,7 +122,7 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${actOne
     }
     return emit(name,parts.join('await yieldIfNeeded();').replace('./'+loader,'../../web/runtime/'+loader));
   }
-  const story=await adaptPublished('act1-story','ordered-game-23',{HonroInteractions:'interactions'});
+  const story=await adaptPublished('act1-story','ordered-game-23',{HonroStory:'story',HonroInteractions:'interactions'});
   const menu=await adaptPublished('act1-menu','ordered-game-24',{
     HonroMenuUI:'menu-ui',
     HonroEquipmentUI:'equipment-ui',

@@ -554,9 +554,12 @@ def humanoid(kind):
         'ghost':('929387','d8d1bf','d1c9b8','48433f',.97,.26,.16),
         'shade':('8d8268','b7aa8d','39352e','52493e',.94,.20,.15),
         'woodcutter':('746a57','bfb299','a8836c','4d4034',.93,.22,.055),
+        'village_woman':('484955','c1ad91','b3977c','372c26',.93,.24,.025),
+        'village_healer':('5a4738','8c7459','ad886d','40332a',.93,.24,.033),
     }
     base,bright,flesh,hair,h,hem,drop=robes[kind]
     base,bright,flesh,hair=map(tone,(base,bright,flesh,hair))
+    civilian=kind in {'village_woman','village_healer'}
     ragged=kind in {'possessed','medium','mourner','ghost'}
     floating=kind in {'ghost','shade'}
     pelvis=(0,.052,.79)
@@ -571,6 +574,8 @@ def humanoid(kind):
         bones[1]=('head',(0,-.07,1.36),cranium,spine)
         bones.insert(1,(spine,rib_pivot,shoulder,'core'))
     chest=lambda p,j:mix(base,bright,clamp(.29+.16*math.sin(p.y*30+p.z*20+j*.43)-p.y*.47))
+    if civilian:
+        chest=lambda p,j:mix(base,bright,.71+.14*smooth((p.z-1.05)/.25))
     if kind=='medium':
         # The ivory mantle breaks at the waist. The head and hands sit forward of it.
         chest=lambda p,j:mix(base,bright,.54+.38*smooth((p.z-1.10)/.20))
@@ -622,7 +627,7 @@ def humanoid(kind):
                 if kind=='possessed' and j>=3:
                     zz+=.071*math.sin(i*1.75+k*1.56)
                     fold*=1+.14*math.cos(i*1.3+k)
-                color=mix(base,bright,clamp(value*.24 if kind=='medium' else value))
+                color=mix(base,bright,clamp(value*.24 if kind=='medium' or civilian else value))
                 row.append(skin.point((math.cos(rad)*rx*fold,.026+math.sin(rad)*ry*fold,zz),color,bone))
             segments.append(row)
         for row,nxt in zip(segments,segments[1:]):
@@ -663,6 +668,9 @@ def humanoid(kind):
                   [.082,.079,.037,.011],[.064,.047,.032,.018],['head']*4,hair,13)
         skin.tube([(.02,-.001,1.576),(.037,.063,1.572),(.018,.091,1.547)],
                   [.056,.048,.019],[.042,.038,.022],['head']*3,bright if kind=='medium' else hair,10)
+        if civilian:
+            skin.tube([(.035,.035,1.593),(.039,.095,1.555),(.011,.132,1.496)],
+                      [.041,.034,.016],[.032,.031,.017],['head']*3,hair,10)
         if kind=='medium':
             for i,s in enumerate((1,-1,1)):
                 skin.tube([(s*.056,-.048,1.593-i*.043),(s*(.120+i*.04),.12+i*.044,1.50-i*.12),
@@ -1631,7 +1639,7 @@ MODELS={'hound':hound,'crow':crow,'boar':lambda:tusked_or_antlered(False),
         'stag':lambda:tusked_or_antlered(True),'bat':bat,
         'lantern':lantern,'empty_bier':empty_bier,'ferry_warden':ferry_warden,'shade':ritual_shroud,'ghost':wandering_ghost,
         **{kind:(lambda n=kind:guardian(n)) for kind in ('warden','pier_warden','binding')},
-        **{kind:(lambda n=kind:humanoid(n)) for kind in ('possessed','mourner','medium','woodcutter')},
+        **{kind:(lambda n=kind:humanoid(n)) for kind in ('possessed','mourner','medium','woodcutter','village_woman','village_healer')},
         **{'summon_'+kind:(lambda n=kind:summon_form(n)) for kind in ('stalker','lantern','charger','warden','host','eater','echo','earthbound')}}
 
 if __name__=='__main__':

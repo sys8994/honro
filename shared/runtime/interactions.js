@@ -52,7 +52,12 @@ function choicePriority(v){
 function candidates(app){if(!app.engine||app.done)return[];const e=app.engine,u=e.active;if(!u||u.side!==0||u.dead)return[];const v4=G.HonroAct23V4,chapter13=e.b.honroStage===13&&v4?.active(e.b);
  const ready=chapter13?new Set(v4.readySteps(e.b).map(s=>s.id)):null;
  const gate=e.gateCandidate(),markers=[...(e.b.honroMarkers||[]),...(gate?[{...gate,id:'skillGate-'+gate.id,action:'skillGate',label:'축지진목'}]:[])];return markers.filter(m=>m.action&&!m.collected&&(m.action!=='act5'||G.HonroAct5?.current(e.b,m))&&!automaticMarker(e.b,m)&&(!ready||m.action!=='act2'||ready.has(m.id))&&!(m.action==='act2'&&G.HonroAct2.retiredSafety(e.b,m.id))).flatMap(m=>{const point=G.HonroObjectives.interactionTarget(e.b,m);return point&&reachDistance(e.b,u,point)<=RANGE+70?[{marker:m,d:Math.hypot(u.x-point.x,u.y-point.y),...eligibility(app,m)}]:[];}).sort((a,b)=>choicePriority(b)-choicePriority(a)||Number(a.marker.action==='readSite')-Number(b.marker.action==='readSite')||a.d-b.d);}
-function linesFor(app,m){return G.HonroStoryContent.interaction(app,m)||[];}
+function linesFor(app,m){
+ const lines=G.HonroStoryContent.interaction(app,m)||[];
+ if(!app.engine.b.tvMap3||!['ledger','ritual','rescue'].includes(m.action))return lines;
+ const cutsceneContext={marker:m.id,actor:app.engine.active?.id};
+ return lines.map(([who,text,meta])=>[who,text,{...meta,cutsceneContext}]);
+}
 function use(app,m){const ok=eligibility(app,m);if(!ok.ok)return false;if(m?.action==='skillGate'){const used=app.engine.useGate();if(used){app.dirty=true;app.updateHUD(true);}refresh(app);return used;}const e=app.engine,b=e.b,hs=b.honroState,u=e.active;
  if(m.action==='act5'){const used=G.HonroAct5.use(app,m);refresh(app);return used;}
  if(m.action==='act3'){const used=G.HonroAct3.use(app,m);refresh(app);return used;}

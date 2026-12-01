@@ -194,7 +194,7 @@ function sceneryTransform(map, terrain, object) {
   return {key: asset, at, yaw, slope, scale: [size, size, size]};
 }
 
-export async function buildWorldProps(map, group, terrain, art) {
+export async function buildWorldProps(map, group, terrain, art, animatedGate) {
   const [entries,canopy,granite] = await Promise.all([
     loadAssets(),loadPropVariant(art?.pine?'pine-canopy-'+art.pine:null,folder),
     loadPropVariant(art?.rock?(art.q2?'rock-q2':'rock-q'):null,folder),
@@ -243,6 +243,10 @@ export async function buildWorldProps(map, group, terrain, art) {
     scale.fromArray(transform.scale);
     const matrix = transform.matrix ?? new THREE.Matrix4().compose(transform.at, rotation, scale);
     const sector=Math.floor(transform.at.x/sectors)+':'+Math.floor(transform.at.z/sectors);
+    if(object.id===animatedGate){
+      placed.set(object.id,{asset:object.asset,transform,modelCount:models.length});
+      continue;
+    }
     if(granite&&transform.key==='rock'){
       if(!rockInstances.has(sector))rockInstances.set(sector,[]);
       rockInstances.get(sector).push(matrix);

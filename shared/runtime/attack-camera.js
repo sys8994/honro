@@ -22,6 +22,7 @@ function update(scene,e){const s=states.get(scene);if(!s)return;const b=e.b,key=
  if(key&&!e.active?.retreat&&e.active?.meleeFollow!=='ready'){if(key!==s.playerTurn&&resume(scene))s.playerTurn=key;}
  else if(b.side!==0||b.phase==='ally'||b.phase==='summon')s.playerTurn=null;
 }
+function returnedFromStory(scene,e,manual){const s=states.get(scene);if(s){s.playerTurn=playerTurn(e.b);s.manual=!!manual;s.gesture=false;}}
 function begin(scene,actorId){const s=states.get(scene);if(!s)return;s.intent++;s.attacks++;s.actorId=actorId;s.manual=s.gesture;scene.manual=s.manual;scene.focusId=null;scene.focusUntil=scene.speakerUntil=0;
  // A new accepted action supersedes old insert/release ownership. Keep an
  // active required dialogue frame; ordinary input cannot cast through it.
@@ -33,5 +34,5 @@ function attach(app,e){if(attached.has(e))return;attached.add(e);const fire=e.fi
  e.fire=function(...args){const actor=e.active?.id,continuation=e.active?.meleeFollow==='ready',accepted=fire(...args);if(accepted&&!continuation)start(actor);return accepted;};
  e.onAttackStart=actorId=>{previous?.(actorId);start(actorId);};
 }
-G.HonroAttackCamera={prime,snapshot,canRestore,blocksFocus,manual,endGesture,resume,update,begin,attach,status:scene=>{const s=states.get(scene);return s?{intent:s.intent,attacks:s.attacks,manual:s.manual,gesture:s.gesture,actorId:s.actorId}:null;}};
+G.HonroAttackCamera={prime,snapshot,canRestore,blocksFocus,manual,endGesture,resume,update,returnedFromStory,begin,attach,status:scene=>{const s=states.get(scene);return s?{intent:s.intent,attacks:s.attacks,manual:s.manual,gesture:s.gesture,actorId:s.actorId}:null;}};
 })(globalThis);

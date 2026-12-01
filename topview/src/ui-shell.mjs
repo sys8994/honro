@@ -348,6 +348,7 @@ export function bindUi(product){
         this.ui1=controlRegister(this,footer);
         resetHintProgress(this.ui1,this.engine.b);
         this.updateHUD(true);
+        if(this.dialogue&&this.scene.cutscene)globalThis.HonroStory.draw(this);
         const scene=this.scene;
         let start;
         const hands=new Set();

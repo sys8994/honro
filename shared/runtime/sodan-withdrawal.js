@@ -106,6 +106,7 @@ function drawGate(c,b){
 }
 function frame(app,dt){const b=app.engine?.b,s=b&&active(b)&&memory(b);if(!s||s.phase!=='withdrawing')return false;
  let node=document.getElementById('sodan-withdrawal');if(!node){node=document.createElement('section');node.id='sodan-withdrawal';node.className='sodan-withdrawal';node.setAttribute('role','status');node.textContent=s.version===2?'네 사람 대피 완료 · 동쪽 외문을 닫는다':'퇴로 확보 · 일행 철수';app.root.appendChild(node);}
+ G.HonroTopview?.cutscenes?.withdrawal(app);
  app.acc=0;app.scene?.render?.(app.engine,0,app.selected,app.power,false,0,true);
  if(document.hidden)return true;s.elapsed=Math.min(1.1,(s.elapsed||0)+dt);if(s.elapsed<1.1)return true;
  // Only presentation time advances after extraction. The live battle, survivors,
