@@ -34,7 +34,7 @@ html:is([data-ui-coarse],[data-ui-touch=true]) .ui1-hint span:first-child{displa
 [data-honro-ui] .honro #app .battle .aim3d-elevation:disabled{opacity:1}
 [data-honro-ui] .honro #app .battle .aim3d-elevation small{font-size:10px;color:var(--dim-paper)}
 .aim3d-charge{
-  position:absolute;left:50%;top:57%;transform:translateX(-50%);z-index:2;pointer-events:none;
+  position:absolute;left:calc(50% + clamp(24px,8vw,46px));top:57%;transform:translateX(-50%);z-index:2;pointer-events:none;
   display:grid;justify-items:center;gap:4px;width:clamp(66px,12vw,104px);color:#f9e8b8;
 }
 .aim3d-charge>span{width:100%;height:4px;border-radius:2px;background:#151b18b8;border:1px solid #d5c4968c;overflow:hidden}
