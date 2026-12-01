@@ -1649,10 +1649,19 @@ export function withWorldCombat(Base,C,space,world){
       return yield* this.worldShotSteps(u,s,target);
     }
     bestShot(u,s,target){
+      if(!primary(s))return super.bestShot(u,s,target);
+      // Direct callers can still ask for the same settled answer twice. Combat
+      // turns and ally planning use the resumable generator above.
+      const a=this.aimWorld(u),b=this.aimWorld(target);
+      const stamp=[this.b.round,u.id,target.id,s.id,this.b.physics?.revision,
+        ...[a.x,a.y,a.z,b.x,b.y,b.z].map(n=>Math.round(n*8))].join('|');
+      const saved=this.aiWorldShot;
+      if(saved?.stamp===stamp&&Math.abs(this.b.turnAge-saved.when)<.22)return saved.answer;
       const steps=this.worldShotSteps(u,s,target);
       let result=steps.next();
       while(!result.done)result=steps.next();
-      return result.value;
+      this.aiWorldShot={stamp,when:this.b.turnAge,answer:result.value};
+      return this.aiWorldShot.answer;
     }
   };
 }
