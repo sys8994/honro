@@ -8360,7 +8360,7 @@
                         {
                          "name":"windowCenter",
                          "type":"float",
-                         "value":0.402
+                         "value":0.462
                         },
                         {
                          "name":"windowTop",
@@ -8370,7 +8370,7 @@
                         {
                          "name":"windowWidth",
                          "type":"float",
-                         "value":2.72
+                         "value":3.86
                         }],
                  "rotation":0,
                  "type":"",
@@ -10244,8 +10244,8 @@
                  "type":"",
                  "visible":true,
                  "width":0,
-                 "x":2380.8,
-                 "y":853.6
+                 "x":2344.96,
+                 "y":906.4
                 },
                 {
                  "height":0,

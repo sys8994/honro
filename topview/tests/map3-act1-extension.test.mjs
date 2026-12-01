@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {terrainSpace} from '../src/terrain.mjs';
+import {spatialEngine} from '../src/engine.mjs';
 import {createWorldCombat} from '../src/world3d-combat.mjs';
 import {THREE} from '../characters/world-api.mjs';
 
@@ -86,15 +87,42 @@ test('09 and 10 use the same ordered objects and physical shrine sockets',()=>{
   }
 });
 
-test('05 cliff socket has water in the closed shot and open rock clearance',()=>{
+test('05 both overlooks have water in the closed shot and open rock clearance',()=>{
   const map=read('../data/act1-05-map3.json'),packet=read('../data/act1-05-world3d-map3.json');
   const world=createWorldCombat(map,packet),socket=world.waterfall.target;
-  const {x,y}=map.anchors.upperShot;
-  const start=world.toWorld(x*map.cell,y*map.cell,1.11);
   const end={...socket,z:socket.z+1.11};
-  const closed=world.collision.sweep(start,end,.038);
-  assert.equal(closed?.id,'waterfall-window');
-  assert.equal(world.collision.sweep(start,end,.038,triangle=>triangle.id!=='waterfall-window'),undefined);
+  for(const key of ['upperShot','shoreShot']){
+    const {x,y}=map.anchors[key];
+    const start=world.toWorld(x*map.cell,y*map.cell,1.11);
+    assert.equal(world.collision.sweep(start,end,.038)?.id,'waterfall-window',key);
+    assert.equal(world.collision.sweep(start,end,.038,triangle=>triangle.id!=='waterfall-window'),undefined,key);
+  }
+});
+
+test('07 captives cannot wake distant household encounters',()=>{
+  const map=read('../data/act1-07-map3.json'),space=terrainSpace(map);
+  const at=(key,extra)=>{
+    const position=space.point(key);
+    return {...position,y:position.y+35,h:70,hp:600,...extra};
+  };
+  const hero=at('start',{side:0});
+  const resident=at('resident2',{side:2,honroCivilian:true,honroAlly:true});
+  const foe=at('resident2',{side:1,aggroUntil:0});
+  foe.x-=140;
+  class Base {
+    constructor(){this.b={honroTopview:1,tvMap3:1,honroStage:7,units:[hero,resident,foe],projectiles:[],round:1};}
+    actors(side){return this.b.units.filter(unit=>unit.side===side);}
+    combatEnemies(){return this.actors(1).filter(unit=>unit.awake);}
+  }
+  const Engine=spatialEngine({Engine:Base},space);
+  const engine=new Engine();
+  engine.refreshActivation();
+  assert.equal(foe.awake,false);
+  assert.deepEqual(engine.combatEnemies(),[]);
+  hero.x=resident.x;hero.y=resident.y;
+  engine.refreshActivation();
+  assert.equal(foe.awake,true);
+  assert.deepEqual(engine.combatEnemies(),[foe]);
 });
 
 test('06 seven surveyed cliff seams block view and projectiles below the rim',()=>{
