@@ -227,8 +227,9 @@ export function worldAimPreview(scene,e,skill,power,charging,paused=false){
     u.facing,u.tvHeading?.x,u.tvHeading?.y,u.slowed,u.summonXYZ,u.focus]);
   // Save time only when the simulator inputs are the same. Moving a cached
   // XY guide would place its XYZ contact on the wrong side of a ledge.
-  const key=JSON.stringify([b.shot,b.round,b.active,b.rng,b.sceneVersion,b.wind,b.physics?.revision,
-    actorState,b.fields,b.drafts,b.stakes,b.zones,b.honroState?.waterfallSight,active.ranks,active.tune,active.equipmentIds,active.equipment,skill.id,angle,elevation,targetPower,planned?.order,e.inspectWorldImpact]);
+  const key=JSON.stringify([b.shot,b.round,b.active,b.rng,b.sceneVersion,b.wind,b.physics?.revision,b.honroState?.waterfallSight,
+    actorState,b.fields,b.drafts,b.stakes,b.zones,active.ranks,active.tune,active.equipmentIds,active.equipment,
+    skill.id,angle,elevation,targetPower,planned?.order,e.inspectWorldImpact]);
   if(scene.xyzPreview?.battle!==b||scene.xyzPreview.key!==key){
     const prediction=planned?.order?e.predictTurn(active,angle,targetPower,planned.order):
       e.predict(active,skill,angle,targetPower,undefined,true,false,elevation);
@@ -285,7 +286,7 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
     }
   }
   const indicateAim=controlledField(scene,e)?aimingNow(scene,charging):e.canAct()&&!scene.storyFrozen;
-  if(indicateAim&&skill&&!e.aimElevation?.(active,skill)){
+  if(indicateAim&&skill&&scene.pred?.spatialShape?.kind!=='meleeSector'&&!e.aimElevation?.(active,skill)){
     const targetPower=charging?power:(active.lastPower??power);
     const origin=e.projectileOrigin(active,skill,active.angle);
     const transform=plane(scene,origin.x,origin.y,bowPlane,origin.xyz);

@@ -243,7 +243,10 @@ export class WorldProjectiles {
     this.sheets=new THREE.Mesh(faces,new THREE.MeshBasicMaterial({color:0xdfe6df,transparent:true,
       opacity:.16,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));
     this.sheets.frustumCulled=false;
-    this.group.add(this.sheets);
+    this.guideSheets=new THREE.Mesh(faces.clone(),this.sheets.material);
+    this.guideSheets.frustumCulled=false;
+    this.guideSheets.visible=false;
+    this.group.add(this.sheets,this.guideSheets);
     world.add(this.group);
   }
 
@@ -363,6 +366,27 @@ export class WorldProjectiles {
     }
     return points;
   }
+
+  meleeOutline(e,{at,radius,angle,span,conditional}){
+    const full=span>=Math.PI*2-1e-6;
+    const count=full?48:Math.max(8,Math.ceil(span*8));
+    const lift=p=>({...p,z:p.z+baseY});
+    const edge=Array.from({length:count+1},(_,i)=>{
+      const bearing=angle+span*(i/count-.5);
+      const end={x:at.x+Math.cos(bearing)*radius,y:at.y+Math.sin(bearing)*radius,z:at.z};
+      const hit=e.sweepTerrain(at,end,0);
+      return lift(hit?.point??end);
+    });
+    const origin=lift(at);
+    return {origin,edge,outline:full?edge:[origin,...edge,origin],conditional};
+  }
+
+  drawMeleeGuide({origin,edge,outline,conditional}){
+    this.color.set(conditional?'#c9c8af':'#efdbaf');
+    this.path(outline,conditional);
+    if(!conditional)for(let i=1;i<edge.length;i++)this.sheet(origin,edge[i-1],edge[i]);
+  }
+
   guide(e,pred, color) {
     if (!pred) return;
     const points=pred.points ?? [];
@@ -376,7 +400,8 @@ export class WorldProjectiles {
       this.color.set('#f2d39c');
       this.path(points.slice(pred.turnIndex), true);
     } else this.path(points, true);
-    if(pred.spatialShape){
+    if(pred.spatialShape?.kind==='meleeSector')this.drawMeleeGuide(this.meleeOutline(e,pred.spatialShape));
+    else if(pred.spatialShape){
       this.color.set('#d5dfd9').multiplyScalar(.78);
       this.spatialShape(pred.spatialShape,true);
     }
@@ -402,17 +427,25 @@ export class WorldProjectiles {
     const lines=this.guideLines;
     lines.visible=!!pred;
     this.stats.guideBuildMs=0;
-    if(!pred){this.guidePrediction=null;this.stats.guideSegments=0;return;}
+    if(!pred){
+      this.guidePrediction=null;this.guideSheets.visible=false;this.stats.guideSegments=0;
+      return;
+    }
     const baseOnly=!!this.guideBaseOnly;
     if(this.guidePrediction===pred&&this.guideColor===color&&this.lastGuideBaseOnly===baseOnly){
       lines.visible=lines.geometry.drawRange.count>0;
       return;
     }
-    const start=performance.now(),previous={vertices:this.vertices,colors:this.colors,count:this.count};
+    const start=performance.now(),previous={vertices:this.vertices,colors:this.colors,count:this.count,
+      sheets:this.sheets,sheetCount:this.sheetCount};
     const g=lines.geometry;
     this.vertices=g.getAttribute('position');this.colors=g.getAttribute('color');this.count=0;
+    this.sheets=this.guideSheets;this.sheetCount=0;
     try{
       this.guide(e,pred,color);
+      this.guideSheets.geometry.setDrawRange(0,this.sheetCount);
+      this.guideSheets.visible=this.sheetCount>0;
+      if(this.guideSheets.visible)this.guideSheets.geometry.getAttribute('position').needsUpdate=true;
       g.setDrawRange(0,this.count);
       lines.visible=this.count>0;
       for(const attribute of [this.vertices,this.colors]){
@@ -874,6 +907,7 @@ export class WorldProjectiles {
     this.guideLines.geometry.dispose();
     this.lines.geometry.dispose();
     this.lines.material.dispose();
+    this.guideSheets.geometry.dispose();
     this.sheets.geometry.dispose();this.sheets.material.dispose();
     this.group.removeFromParent();
     this.clearEffects();

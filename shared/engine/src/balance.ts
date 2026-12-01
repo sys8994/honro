@@ -4,6 +4,7 @@ import { clamp } from './math';
 export const GAME_NAME = 'ARCFALL';
 export const GAME_NAME_KO = '아크폴';
 export const ACTION_REVIEW_SECONDS = .65;
+export const WORLD_ACTION_REVIEW_SECONDS = 1.4;
 export const CHARGE_ACCELERATION = 480;
 export const MAX_CHARGE_SECONDS = 5;
 export const VOLLEY_INTERVAL = .5;

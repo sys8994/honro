@@ -82,11 +82,16 @@ def main():
 
         move_frames = frame_samples(22)
         foot = page.evaluate('HonroApp.engine.actorWorld(HonroApp.engine.active)')
+        moved='foot=>{const {engine:e}=HonroApp,q=e.actorWorld(e.active);return q.x!==foot.x||q.y!==foot.y;}'
         if args.mobile:
             pad(19,-12)
+            page.wait_for_function(moved, arg=foot)
         else:
-            page.keyboard.down('d');page.wait_for_timeout(210);page.keyboard.up('d')
-        page.wait_for_function('foot=>HonroApp.engine.actorWorld(HonroApp.engine.active).x!==foot.x || HonroApp.engine.actorWorld(HonroApp.engine.active).y!==foot.y', arg=foot)
+            page.keyboard.down('w');page.keyboard.down('d')
+            try:
+                page.wait_for_function(moved, arg=foot)
+            finally:
+                page.keyboard.up('d');page.keyboard.up('w')
         assert page.evaluate('trajProof.requests===0 && !HonroApp.scene.pred && !HonroApp.scene.projectiles3d.guideLines.visible'), 'MOVE predicted a shot'
         toggle_aim()
         page.wait_for_function('!!HonroApp.scene.pred?.points?.length')

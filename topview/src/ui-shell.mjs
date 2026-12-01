@@ -400,7 +400,7 @@ function cinematic(app,shot){
 }
 export function bindUi(product){
   const configure=product.configure,aim3d=!product.review;
-  const hints=loadHints(hintKey);
+  const hints=loadHints(product.storageKey(hintKey));
   if(aim3d){
     product.helpControls=aim3dHelp;
     product.renderAim3dHud=renderAim3dHud;
@@ -415,7 +415,19 @@ export function bindUi(product){
   product.configure=App=>{
     configure(App);
     const P=App.prototype;
-    const {bind,mount,stopBattle,updateHUD,updateChargeDisplay,open,showCamp}=P;
+    const {bind,mount,stopBattle,updateHUD,updateChargeDisplay,open,showCamp,showTitle}=P;
+    if(aim3d&&product.aim3dRevision)P.showTitle=function(...args){
+      const result=showTitle.apply(this,args);
+      const footer=this.root.querySelector('.honro-title .footer');
+      if(footer&&!footer.querySelector('.aim3d-build')){
+        const label=document.createElement('span');label.className='aim3d-build';
+        const revision=product.aim3dRevision;
+        label.textContent='AIM-3D 실험판 · '+revision.slice(0,7);
+        label.title=revision;
+        footer.prepend(label);
+      }
+      return result;
+    };
     P.bind=function(...args){
       const result=bind.apply(this,args);presentationTransitions(this,hints);
       this.root.addEventListener('pointerdown',event=>{

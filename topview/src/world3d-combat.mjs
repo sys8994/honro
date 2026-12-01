@@ -44,8 +44,8 @@ const elevationBounds={
   M01:[-15,45],M02:[0,75],M03:[-15,45],M04:[0,75],M05:[0,75],M06:[0,75],
   M07:[10,75],M08:[10,75],M09:[10,75],M10:[10,75],M11:[0,0],M12:[35,55],
   M13:[0,75],M15:[-10,45],M99:[10,75],
-  S01:[32,32],S04:[43,43],S06:[23,23],S09:[-15,25],S10:[-15,25],S11:[-15,25],
-  S12:[-15,25],S13:[38,38],S14:[-15,25],S15:[0,0],
+  S01:[22,42],S04:[33,53],S06:[15,32],S09:[-15,25],S10:[-15,25],S11:[-15,25],
+  S12:[-15,25],S13:[28,48],S14:[-15,25],S15:[0,0],
   O01:[-45,60],O02:[-45,70],O03:[0,60],O04:[-45,70],O05:[-30,45],O06:[-20,45],
   O07:[-20,45],O08:[-20,45],O09:[-20,45],O10:[-20,45],O11:[10,65],O12:[-30,60],
   O13:[10,65],O14:[10,65],O15:[-15,45],O16:[-30,45],
@@ -57,7 +57,7 @@ export function createWorldCombat(map,packet){
   // rounded to 10 μm. Resolve contact at a shared edge within that precision.
   const collision=buildWorldCollision(packet,map.meta.map3 ? .00002 : 0);
   const xy=worldCoordinates(map,packet,collision);
-  const result={...xy,collision,support:collision.support,waterfall:packet.falls?.[0],step:1/60};
+  const result={...xy,collision,support:collision.support,waterfall:packet.falls?.[0],step:1/30};
   result.wrapEngine=(Base,C,space)=>withWorldCombat(Base,C,space,result);
   return result;
 }
@@ -1784,17 +1784,26 @@ export function withWorldCombat(Base,C,space,world){
       return [...known];
     }
     predict(u,s,angle,power,target,collect=true,ignoreUnits=false,elevation){
+      const meleeGuide=this.usesHybridAim&&playerCaster(u);
       if(this.usesWorldCombat&&s.id==='S05'&&this.spatialSpinSlash()){
         const at=this.spinSlashCenter(u),range=C.meleeRange(u,s,power)*173/144;
         const affected=this.b.units.filter(t=>this.guidanceTarget(u,t)&&this.attackAllows(t,u.id)&&
           this.spinSlashContact(u,t,range)).map(t=>t.id);
-        return {...legacy(at),points:[],affected,spatialShape:{kind:'slash',at,radius:range/scale}};
+        const spatialShape=meleeGuide?{kind:'meleeSector',at,radius:range/scale,angle:0,span:2*Math.PI}:
+          {kind:'slash',at,radius:range/scale};
+        return {...legacy(at),points:[],affected,spatialShape};
       }
-      if(this.usesWorldCombat&&C.meleeSkill(s)&&s.mode!=='counterStance'){
-        const range=C.meleeRange(u,s,power),span=C.meleeSpan(u,s,power),at=this.spinSlashCenter(u);
-        const affected=ignoreUnits?[]:this.b.units.filter(t=>this.guidanceTarget(u,t)&&this.attackAllows(t,u.id)&&
-          this.spatialMeleeContact(u,t,range,-angle*rad,span)).map(t=>t.id);
-        return {...legacy(at),points:[],affected,unit:affected.includes(target?.id)?target.id:undefined};
+      const counter=s.mode==='counterStance';
+      if(this.usesWorldCombat&&C.meleeSkill(s)&&(!counter||meleeGuide)){
+        const range=C.meleeRange(u,s,power),span=C.meleeSpan(u,s,power),at=this.spinSlashCenter(u),heading=-angle*rad;
+        const targets=ignoreUnits||counter?[]:this.b.units.filter(t=>this.guidanceTarget(u,t)&&this.attackAllows(t,u.id)&&
+          this.spatialMeleeContact(u,t,range,heading,span));
+        const combo=meleeGuide&&s.mode==='meleeCombo';
+        if(combo)targets.sort((a,b)=>flat(a.x-u.x,a.y-u.y)-flat(b.x-u.x,b.y-u.y));
+        const affected=(combo?targets.slice(0,1):targets).map(t=>t.id);
+        const spatialShape=meleeGuide?{kind:'meleeSector',at,radius:range/scale,angle:heading,span,conditional:counter}:undefined;
+        return {...legacy(at),points:[],affected,unit:affected.includes(target?.id)?target.id:undefined,
+          ...(spatialShape?{spatialShape,conditional:combo}:null)};
       }
       if(!this.usesWorldCombat||!primary(s)&&s.id!=='M14')return super.predict(u,s,angle,power,target,collect,ignoreUnits);
       return previewFlight(C,this,u,s,angle,power,target,collect,ignoreUnits,undefined,elevation);
