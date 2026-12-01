@@ -1,1 +1,43 @@
-{"mode": "practice", "map3": 1, "inPractice": true, "revision": "3af7e9d0ca3d680b", "terrainRevision": "3af7e9d0ca3d680b", "shots": 0, "supports": 14812, "stations": [{"x": 27.360000000000003, "y": 24.48, "z": 0.025}, {"x": 30.72, "y": 23.84, "z": 0}, {"x": 31.52, "y": 26.72, "z": 0}], "crash": false, "error": null, "packets": [["http://127.0.0.1:39401/topview/data/yeonmok-world3d-map3.json.gz", 200]]}
+{
+  "mode": "practice",
+  "map3": 1,
+  "inPractice": true,
+  "revision": "3af7e9d0ca3d680b",
+  "terrainRevision": "3af7e9d0ca3d680b",
+  "shots": 0,
+  "supports": 14812,
+  "stations": [
+    {
+      "x": 27.360000000000003,
+      "y": 24.48,
+      "z": 0.025
+    },
+    {
+      "x": 30.72,
+      "y": 23.84,
+      "z": 0
+    },
+    {
+      "x": 31.52,
+      "y": 26.72,
+      "z": 0
+    }
+  ],
+  "crash": false,
+  "error": null,
+  "packets": [
+    [
+      "http://127.0.0.1:39401/topview/data/yeonmok-world3d-map3.json.gz",
+      200
+    ]
+  ],
+  "boundarySamples": {
+    "count": 1716,
+    "uncovered": 0,
+    "firstSurface": {
+      "bank": 902,
+      "grass": 807,
+      "water": 7
+    }
+  }
+}

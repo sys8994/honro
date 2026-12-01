@@ -1241,9 +1241,9 @@ export function withWorldCombat(Base,C,space,world){
       const t=Math.max(0,(dx*a.vx+dy*a.vy+dz*a.vz)/speed2);
       return flat(dx-a.vx*t,dy-a.vy*t,dz-a.vz*t)<=this.actorShape(target).radius*.52;
     }
-    attackShape(u,body=this.actorShape(u)){
+    attackShape(u,body=this.actorShape(u),projectile=false){
       if(u.side!==1||u.summoned||u.honroObjectiveTarget)return body;
-      if(air(u)&&!u.groundedByPull){
+      if(projectile&&air(u)&&!u.groundedByPull){
         return {...body,parts:(body.parts??[body]).map(part=>({...part,
           radius:part.radius+.26,low:part.low-.18,high:part.high+.25}))};
       }
@@ -1273,7 +1273,7 @@ export function withWorldCombat(Base,C,space,world){
       }))return null;
       const normalHit=sweepActor(from,to,body,radius);
       let extended;
-      for(const part of this.attackShape(u,body).parts){
+      for(const part of this.attackShape(u,body,true).parts){
         const candidate=part.grounded?sweepGroundEnvelope(from,to,part,radius):sweepCapsule(from,to,part,radius);
         if(!candidate||candidate.t>=(extended?.t??normalHit?.t??Infinity))continue;
         // A generous silhouette may not protrude through bridge decks or cliffs.

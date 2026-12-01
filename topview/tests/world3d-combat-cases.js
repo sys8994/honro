@@ -230,6 +230,24 @@
     return {footing,oldHorizontalRadius:.23+.12,groundHit:{middle:middle.xyz,edge:edge.xyz},
       flyingHit:airborne.xyz,airSide:sideHit.xyz,airAbove:overhead.xyz};
   });
+  run('XYZ enemy prepares and releases a real shot',()=>{
+    const {e,user,target,skill}=fixture('A01',xy(6.5,20),xy(9,20));
+    Object.assign(user,{side:1,awake:true,moveLeft:0});
+    target.side=0;
+    Object.assign(e.b,{side:1,phase:'enemy',turnAge:.5});
+    e.enemyAction();
+    const aim=user.aiAim;
+    assert(aim?.skill===skill.id&&aim.targetId===target.id,'Enemy did not prepare a reachable skill');
+    let fired;
+    for(let i=0;i<240&&!fired;i++){
+      e.tick(C.STEP);
+      fired=e.b.projectiles.find(p=>p.owner===user.id&&p.xyz);
+    }
+    assert(fired,'Enemy did not release the planned XYZ shot');
+    const actual=play(e,fired);
+    assert(actual.first?.unit===target.id&&target.hp<5000,'Enemy shot did not reach the target');
+    return {target:actual.first.unit,damage:5000-target.hp};
+  });
   run('A11 shares its footprint and rejects other surfaces',()=>{
     const {e,user,target,skill,angle}=fixture('A11',low,high),power=.38875;
     const landing=e.predict(user,skill,angle,power);

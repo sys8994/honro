@@ -704,7 +704,7 @@ function bindField(app){
       moveCursorTo(p);
       if(dist(p,moveHold.screen)<1)return;
       moveHold.screen=p;
-      moveHold.pending=p;updateMove();return;
+      moveHold.pending=p;return;
     }
     if(!prev){if(ev.pointerType==='mouse'&&!ev.buttons&&!scene.uiBlocked())scene.mousePoint=p;return;}
     pointers.set(ev.pointerId,{...prev,...p});
