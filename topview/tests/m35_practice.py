@@ -31,7 +31,7 @@ def test(page, base, out, mobile=False, old_save=None):
     state = page.evaluate("""()=>{
         const a=HonroApp,e=a.engine,b=e.b;
         return {mode:b.mode,revision:b.tvElevationRevision,targets:b.units.filter(v=>v.side===1).length,
-          ownedProfile:a.profile!==a.practiceProfile,heights:b.units.filter(v=>
+          ownedProfile:!!a.practiceProfile&&a.profile!==a.practiceProfile,heights:b.units.filter(v=>
             ['elevation','air','precision'].includes(v.honroTrainingStation)).map(v=>({
               station:v.honroTrainingStation,z:e.actorWorld(v).z,foot:e.combat3d.toWorld(v.x,v.y-v.h/2).z})),
           world:a.scene.worldStats};
@@ -133,6 +133,15 @@ def test(page, base, out, mobile=False, old_save=None):
     assert page.evaluate('HonroApp.engine.b.units.length') == 19
     page.screenshot(path=out/'arena.jpg',quality=86)
     press('[data-action=pause]')
+    press('.dialog [data-action=settings]')
+    assert page.locator('.dialog [data-id=records]').count()==0
+    press('.dialog [data-id=play]')
+    press('#world-hitboxes-setting')
+    assert page.evaluate('HonroApp.scene.viewOptions.debugWorldHitboxes')
+    press('.dialog [data-action=settings-back]')
+    press('.dialog [data-action=close]')
+    if page.locator('.pause-dialog:visible').count()==0:
+        press('[data-action=pause]')
     press('.dialog [data-action=title]')
     page.locator(menu).wait_for(timeout=15000)
     after=page.evaluate("""key=>({storage:localStorage.getItem(key),profile:JSON.stringify(HonroApp.profile)})""",KEY)

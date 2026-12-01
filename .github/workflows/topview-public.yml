@@ -34,7 +34,7 @@ jobs:
       - run: python -m pip install 'playwright==1.58.0' 'shapely==2.1.2'
       - name: Check Tiled source and published terrain assets
         run: |
-          node --test topview/tests/space.test.mjs topview/tests/world3d-terrain.test.mjs topview/tests/world3d-collision.test.mjs topview/tests/world3d-ballistics.test.mjs topview/tests/world3d-elevation.test.mjs
+          node --test topview/tests/space.test.mjs topview/tests/world3d-terrain.test.mjs topview/tests/world3d-collision.test.mjs topview/tests/world3d-ballistics.test.mjs topview/tests/world3d-elevation.test.mjs topview/tests/world3d-art.test.mjs topview/tests/world3d-skill-geometry.test.mjs
           python topview/tests/test_terrain_authoring.py
           python topview/tests/test_world3d_elevation.py
           python topview/authoring/bake_contract.py

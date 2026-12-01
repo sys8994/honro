@@ -153,7 +153,7 @@
             this.persist();
         } this.engine = null; this.scene = null; this.keys.clear(); this.releaseStick(); this.charging = false; this.spatialCharge=null; this.dialogue = null; this.banterQueue=[];this.banterCurrent=null; this.turnNotice=null;this.lastTurnNotice=null;this.storyCamera=null;document.body.classList.remove('story-lock');
           if(this.customMap){this.profile=this.customMap.returnProfile;this.stageId=this.customMap.returnStageId;this.customMap=null;}
-          if(this.practiceProfile){this.profile=this.practiceProfile;this.practiceProfile=null;this.stageId=this.profile.lastStage||1;this.training=false;}
+          if(this.practiceProfile){this.profile=this.practiceProfile;this.practiceProfile=null;this.stageId=this.profile.lastStage||1;this.training=false;this.audio?.configure(this.profile.settings);this.applyOrientation();}
         }
         isOpen(st) { return this.debugMode || st.requires.every(id => this.profile.cleared[id]); }
         showRest(){if(!this.campaignReady())return;const out=G.HonroRestJourney.showRest(this);G.HonroEquipmentUI.tick(this);return out;}
@@ -255,13 +255,13 @@
         settings(page='root') { G.HonroMenuUI.settings(this,page); }
         setViewPreference(key,value) {
             this.profile.settings[key]=value;
-            if(this.debugMode&&!G.HONRO_EMBEDDED&&!this.customMap){
+            if(this.debugMode&&!G.HONRO_EMBEDDED&&!this.customMap&&!this.practiceProfile){
                 this.normalProfile.settings[key]=value;
                 if(!this.profileStore.save(this.normalProfile))this.notify('설정을 저장하지 못했습니다.');
             }else this.persist();
         }
         setDebugDisplay(key,enabled) {
-            if(!this.debugMode)return;
+            if(!this.debugMode&&!this.practiceProfile)return;
             this.setViewPreference(key,!!enabled);
             if(this.scene){this.scene.viewOptions??={};this.scene.viewOptions[key]=!!enabled;
                 if(this.engine)this.scene.render(this.engine,0,this.selected,this.power,this.charging,0,true);}
@@ -273,7 +273,7 @@
             const dock=$('minimap-dock');if(dock)dock.hidden=!visible;
             if(visible&&this.engine)this.updateHUD(true);
             // View preferences persist in debug mode without writing debug progress.
-            if(this.debugMode&&!G.HONRO_EMBEDDED&&!this.customMap){
+            if(this.debugMode&&!G.HONRO_EMBEDDED&&!this.customMap&&!this.practiceProfile){
                 this.normalProfile.settings.minimapVisible=visible;
                 if(!this.profileStore.save(this.normalProfile))this.notify('미니맵 설정을 저장하지 못했습니다.');
             }else this.persist();
@@ -1359,9 +1359,10 @@
                     const frozen=this.dialogue||G.HonroStory.turnPaused(this,now)||this.modal.classList.contains('open');
                     this.scene.viewOptions??={};this.scene.viewOptions.debugTerrainOutline=!!this.debugMode&&this.profile.settings.debugTerrainOutline===true;
                     if(this.scene.world3d){
-                        this.scene.viewOptions.debugWorldHitboxes=!!this.debugMode&&this.profile.settings.debugWorldHitboxes===true;
-                        this.scene.viewOptions.debugWorldCollision=!!this.debugMode&&this.profile.settings.debugWorldCollision===true;
-                        this.scene.viewOptions.debugWorldImpact=!!this.debugMode&&this.profile.settings.debugWorldImpact===true;
+                        const showWorldDiagnostics=this.debugMode||this.practiceProfile;
+                        this.scene.viewOptions.debugWorldHitboxes=!!showWorldDiagnostics&&this.profile.settings.debugWorldHitboxes===true;
+                        this.scene.viewOptions.debugWorldCollision=!!showWorldDiagnostics&&this.profile.settings.debugWorldCollision===true;
+                        this.scene.viewOptions.debugWorldImpact=!!showWorldDiagnostics&&this.profile.settings.debugWorldImpact===true;
                     }
                     this.renderBattleFrame(e,this.dialogue||this.modal.classList.contains('open')?0:dt,frozen?0:this.charging?dt:simulated,!!frozen||!!this.done);
                     G.HonroUnitInfo.tick(this);

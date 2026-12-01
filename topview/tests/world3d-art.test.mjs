@@ -128,3 +128,28 @@ test('scattered weathering is deterministic, bounded and owned by an independent
   assert.ok(decoration.children.every(mesh=>!terrain.occlusion.includes(mesh)&&!terrain.ground.includes(mesh)));
   terrain.dispose();
 });
+
+test('the Hybrid ramp finish uses the same triangle planes as movement and aiming',()=>{
+  const hybrid=read('yeonmok-world3d-hybrid'), group=new THREE.Group();
+  const field=buildWorldTerrain(map,hybrid,group,art);
+  const proxy=field.ground.find(mesh=>mesh.name==='ramp'), display=group.getObjectByName('ramp');
+  const material=new THREE.MeshBasicMaterial({side:THREE.DoubleSide});
+  const surface=new THREE.Mesh(proxy.geometry,material);
+  const points=display.geometry.attributes.position, point=new THREE.Vector3();
+  const ray=new THREE.Raycaster(new THREE.Vector3(),new THREE.Vector3(0,-1,0));
+  assert.ok(points.count>proxy.geometry.attributes.position.count);
+  for(let i=0;i<points.count;i+=3){
+    point.set(
+      (points.getX(i)+points.getX(i+1)+points.getX(i+2))/3,
+      (points.getY(i)+points.getY(i+1)+points.getY(i+2))/3,
+      (points.getZ(i)+points.getZ(i+1)+points.getZ(i+2))/3
+    );
+    ray.ray.origin.set(point.x,point.y+.005,point.z);
+    const [hit]=ray.intersectObject(surface);
+    assert.ok(hit&&Math.abs(hit.point.y-point.y)<1e-5);
+  }
+  assert.equal(proxy.parent,null);
+  assert.equal(display.geometry.attributes.connectorStone.count,points.count);
+  material.dispose();
+  field.dispose();
+});

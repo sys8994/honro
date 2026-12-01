@@ -150,3 +150,13 @@ python topview/tests/world3d_flight_video.py --base http://127.0.0.1:39252/ --ou
 ```
 
 실기에서는 기존 [Radeon 780M 계측 도구](../../../experiments/world-3d/m15b-local/README.ko.md)를 같은 해상도와 24·48인 설정으로 다시 실행한다. 위 입력 검사로 게이지·표시 방위각·실발사·최초 XYZ 접촉을 기록한다. `worldStats.guideMs`는 프리뷰, `projectileVisualMs`는 투사체 표시 준비, `submitMs`는 CPU 장면 갱신과 제출을 포함한다. AI 재계획과 고정 물리 스텝은 `world3d-combat-check.py --registry`의 분리 표본을 함께 확인한다.
+
+### M3.5 허공터·공간 기예 검수
+
+일반 타이틀에서 허공터를 연다. 기존 연목의 Hybrid 패킷과 전투 상태를 사용하며, 별도 브라우저 컨텍스트에서 캠페인 저장 그대로 재개되는지 확인한다. 수련의 설정은 임시 프로필에만 적용한다. 일시정지 → 설정 → 플레이에서 실제 피격체·지형 충돌체·예상/실제 착점을 볼 수 있다. 설치 효과나 소환이 남아 있으면 명시적인 재수련으로 정리한다. 승인된 표시용 연결로 메시는 해당 지지면을 참조하고 XYZ 충돌 패킷을 그대로 둔다.
+
+```sh
+python topview/tests/m35_practice.py --base http://127.0.0.1:39263/ --out /tmp/honro-practice
+python topview/tests/m35_practice.py --mobile --base http://127.0.0.1:39263/HONRO.html --out /tmp/honro-practice-touch
+python topview/tests/world3d-skill-redesign.py --skill-q --base http://127.0.0.1:39263/ --out /tmp/honro-m35-skills
+```
