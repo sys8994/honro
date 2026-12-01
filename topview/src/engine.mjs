@@ -357,7 +357,11 @@ export function spatialEngine(C,space,projection,world) {
       if(b.honroStage>1&&C.monsterTurn(this,u))return;
       if(this.usesWorldCombat&&u.aiAim&&u.aiAim.age<C.ENEMY_AIM_TELEGRAPH)return;
       const t=(b.honroStage>1&&(C.monsterPriorityTarget(this,u)||C.targetFor(this,u)))||this.heroesAlive().sort((a,c)=>this.damageDistance(a,this.damageAim(u))-this.damageDistance(c,this.damageAim(u)))[0];
-      if(!t){if(this.usesWorldCombat&&!this.checkEnd())this.finishAction();return;}
+      if(!t){
+        const ended=this.checkEnd();
+        if(!ended&&this.usesWorldCombat)this.finishAction();
+        return ended;
+      }
       const a=center(u),z=center(t),d=Math.hypot(z.x-a.x,z.y-a.y),v=direction(z.x-a.x,z.y-a.y);
       const available=(u.loadout||[]).map(id=>C.SKILLS[id]).filter(s=>s&&!s.passive&&(this.usesWorldCombat?
         this.canAfford(s,u,.08)&&this.skillAllowed(s,u)&&!this.cooldownLeft(u,s.id):this.manaCost(s,u)<=u.focus));
