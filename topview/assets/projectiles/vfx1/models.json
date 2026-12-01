@@ -27,6 +27,14 @@
       0
     ]
   },
+  "displayScale": {
+    "precision": 0.8,
+    "arc": 0.8,
+    "heavy": 0.8,
+    "arrow": 0.8,
+    "gourd": 0.7,
+    "stake": 0.75
+  },
   "models": {
     "precision": {
       "triangles": 150,

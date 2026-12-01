@@ -11,6 +11,7 @@ cli.add_argument('--base',required=True)
 cli.add_argument('--out',type=Path,required=True)
 cli.add_argument('--cases',default='ground,wall,air,ice,bolt,sky,burst,spirit,arrow,iron,sword,stake,qi,melee,spread')
 cli.add_argument('--baseline',action='store_true')
+cli.add_argument('--vfx3',action='store_true',help='Compare with the integrated VFX-2 renderer')
 cli.add_argument('--night',action='store_true')
 cli.add_argument('--rotate',type=float,default=0)
 cli.add_argument('--zoom',type=float,default=1.66)
@@ -20,7 +21,10 @@ cli.add_argument('--video',action='store_true')
 cli.add_argument('--encoder',default=os.environ.get('FFMPEG','ffmpeg'))
 args=cli.parse_args()
 args.out.mkdir(parents=True,exist_ok=True)
-url=args.base+('?impact=baseline' if args.baseline else '?impact=candidate')
+if args.vfx3:
+    url=args.base+('?vfx3=0' if args.baseline else '?vfx3=1')
+else:
+    url=args.base+'?vfx3=0'+('&impact=baseline' if args.baseline else '')
 if args.night:
     url+='&look=night'
 
@@ -55,9 +59,11 @@ with sync_playwright() as pw:
     for name in args.cases.split(','):
         setup=page.evaluate('o=>stageImpact(...o)',[name,args.population,args.rotate,args.zoom])
         # Locate the first genuine contact or melee hit, then replay the same cast.
-        mark=page.evaluate('''()=>{
-          for(let i=0;i<380&&!vfxTrial.contactDetails.length&&!vfxTrial.impactEvents.length;i++)vfxTrial.step(1);
-          return vfxTrial.contactDetails[0]??vfxTrial.impactEvents[0];}''')
+        mark={'step':setup['startAt'],'fixedSample':True} if 'startAt' in setup else page.evaluate('''anchor=>{
+          const find=()=>anchor?vfxTrial.impactEvents.find(e=>e.name===anchor):
+            vfxTrial.contactDetails[0]??vfxTrial.impactEvents[0];
+          for(let i=0;i<480&&!find();i++)vfxTrial.step(1);
+          return find();}''',setup.get('anchor'))
         assert mark,(name,errors)
         if args.bench:
             page.evaluate("()=>{for(let i=0;i<6;i++){vfxTrial.step(10);vfxTrial.draw(1/12);}}")
@@ -106,7 +112,7 @@ with sync_playwright() as pw:
         elif writer:
             start=max(0,frame-42)
             page.evaluate('n=>{vfxTrial.step(n);vfxTrial.draw(0)}',start)
-            for tick in range(start,frame+min(setup['linger'],128),5):
+            for tick in range(start,frame+min(setup['linger'],149),5):
                 if tick!=start:
                     page.evaluate('()=>{vfxTrial.step(5);vfxTrial.draw(1/24)}')
                 writer.stdin.write(picture(page))
@@ -114,7 +120,7 @@ with sync_playwright() as pw:
         else:
             last=0
             for label,offset in setup['stills']:
-                tick=frame+offset
+                tick=max(0,frame+offset)
                 page.evaluate('''count=>{for(let i=0;i<count;i+=2){
                   const n=Math.min(2,count-i);vfxTrial.step(n);vfxTrial.draw(n/120);}}
                 ''',tick-last)

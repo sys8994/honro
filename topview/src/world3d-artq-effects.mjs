@@ -1,3 +1,4 @@
+import {richStrike} from './world3d-vfx-lightning.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {glowLife} from './world3d-emission.mjs';
 
@@ -8,18 +9,19 @@ const vec = xyz => new THREE.Vector3(...xyz);
 const clamp = THREE.MathUtils.clamp;
 const ease = (value, start, end) => THREE.MathUtils.smoothstep(value, start, end);
 const color = hex => new THREE.Color(hex);
-const sink = () => ({position:[], color:[], drift:[]});
+const sink = () => ({position:[], color:[], drift:[], alpha:[]});
 
-function sample(to, p, c, drift = [0,0,0]){
+function sample(to, p, c, drift = [0,0,0], alpha=1){
   to.position.push(p.x, p.y, p.z);
   to.color.push(c.r, c.g, c.b);
   to.drift.push(...drift);
+  to.alpha.push(alpha);
 }
 
 function geometry(data){
   const result = new THREE.BufferGeometry();
   for(const [key,values] of Object.entries(data)){
-    result.setAttribute(key, new THREE.Float32BufferAttribute(values,3));
+    result.setAttribute(key, new THREE.Float32BufferAttribute(values,key==='alpha'?1:3));
   }
   result.computeVertexNormals();
   result.computeBoundingSphere();
@@ -65,10 +67,15 @@ function glow(data, options={}){
     vertexShader:`
       uniform float uAge, uSpread;
       attribute vec3 drift;
+      attribute float alpha;
       varying vec3 pigment;
+      varying float coverage;
       #include <fog_pars_vertex>
       void main(){
-        ${motion==='radial'?`vec3 p=position*(.19+.81*uSpread)+drift*uSpread;
+        ${motion==='flame'?`vec3 p=position*(.29+.71*uSpread)*(1.-.27*smoothstep(.20,.49,uAge))+drift*uSpread;
+        p.x+=sin(position.z*13.+uAge*19.)*.066*uSpread;
+        p.y+=.49*uAge*uAge;
+        p.z+=sin(position.x*18.+uAge*13.)*.056*uSpread;`:motion==='radial'?`vec3 p=position*(.19+.81*uSpread)+drift*uSpread;
         p.y+=.42*uAge*uAge;
         p.x+=.06*sin(position.z*19.+uAge*17.)*uSpread;`:(motion==='scatter'||motion==='ember')?`vec3 p=position+drift*uSpread;
         p.y+=${motion==='ember'?'(.28+.4*max(0.,drift.y))*uAge': '-.33*uAge*uAge'};`:`vec3 p=position+drift*uAge;
@@ -77,6 +84,7 @@ function glow(data, options={}){
         }
         p.x+=${bend.toFixed(3)}*position.y*position.y*sin(uAge*17.0+position.y*5.5+position.z*3.0);`}
         pigment=color;
+        coverage=alpha;
         vec4 mvPosition=modelViewMatrix*vec4(p,1.0);
         gl_Position=projectionMatrix*mvPosition;
         #include <fog_vertex>
@@ -86,9 +94,10 @@ function glow(data, options={}){
       uniform float uOpacity;
       uniform vec3 uTint;
       varying vec3 pigment;
+      varying float coverage;
       #include <fog_pars_fragment>
       void main(){
-        gl_FragColor=vec4(pigment*uEnergy*uTint,uOpacity);
+        gl_FragColor=vec4(pigment*uEnergy*uTint,uOpacity*coverage);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         #include <fog_fragment>
@@ -327,6 +336,42 @@ function flameLobes(){
   return data;
 }
 
+// Open skins reuse the ART-Q flame profiles. Cool rims and pointed tips
+// fade through the mesh while the middle carries a slender hot vein.
+function flameFolds(){
+  const data=sink(), ash=color(0xb33619), red=color(0xf16021),
+    gold=color(0xff8f2d), white=color(0xffda9d);
+  for(let i=0;i<15;i++){
+    const axis=radialDirection(i+(i%3===0?3:0));
+    const turn=new THREE.Quaternion().setFromUnitVectors(up,axis);
+    const {profile,widths}=fireLicks[i%fireLicks.length];
+    const core=i>=13;
+    const length=core?.51:.61+.38*phase(i+17);
+    const width=core?1.32:1.01+.35*phase(i+21);
+    const drift=axis.multiplyScalar(core?.055:.14+.23*phase(i+44)).toArray();
+    for(let fold=0;fold<(i%3===0?2:1);fold++){
+      const angle=i*2.31+fold*Math.PI*.48, c=Math.cos(angle), sn=Math.sin(angle);
+      const rows=profile.map(([x,y,z],j)=>{
+        const t=j/(profile.length-1);
+        return [-1,-.38,.31,1].map((offset,k)=>{
+          const w=widths[j]*width*offset;
+          const bend=Math.sin(t*4.4+i)*.13*t*t;
+          const at=vec([x*length+bend+w*c,y*length,z*length+w*sn+.10*w*w]).applyQuaternion(turn);
+          const rim=k===0||k===3;
+          const pigment=(rim?red:k===2?red:gold).clone().lerp(rim?ash:white,rim?t*.50:(core?.68:.34)*(1-t));
+          const edge=[0,.94,.78,0][k], tip=1-ease(t,.65,1);
+          return {at,pigment,alpha:edge*tip*(.26+.74*ease(t,0,.29))};
+        });
+      });
+      for(let row=1;row<rows.length;row++)for(let k=0;k<3;k++){
+        const a=rows[row-1],b=rows[row];
+        for(const v of [a[k],a[k+1],b[k+1],a[k],b[k+1],b[k]])sample(data,v.at,v.pigment,drift,v.alpha);
+      }
+    }
+  }
+  return data;
+}
+
 function shards(kind){
   const data=sink(), frost=kind==='frost';
   const tones=frost?palette(0x91b9c8,0xf3fcff,0x527f99,0xaad2df):kind==='fire'?
@@ -440,12 +485,14 @@ function radialImpact(group, kind, receipt){
   const smoke=kind==='chip'?null:haze(group,fire?(size>=1.6?8:5):frost?5:4,hazeColor,
     fire?.90:frost?-.19:kind==='spirit'?.38:.20);
   const flash=elemental||kind==='sky'?haze(group,1,fire?0xffe0a2:0xdcf4ff,0,true):null;
-  const body=fire?glow(sharedGeometry('flameLobes',flameLobes),{motion:'radial',side:THREE.FrontSide}):null;
+  const open=fire&&receipt.refined;
+  const body=fire?glow(open?sharedGeometry('flameFolds',flameFolds):sharedGeometry('flameLobes',flameLobes),
+    {motion:open?'flame':'radial',side:open?THREE.DoubleSide:THREE.FrontSide}):null;
   const chipKind=elemental?kind:'chip';
   const chips=['dust','spirit'].includes(kind)?null:glow(sharedGeometry(chipKind,()=>shards(chipKind)),
     {motion:fire?'ember':'scatter',blend:frost?THREE.NormalBlending:THREE.AdditiveBlending});
   if(body){
-    body.name='Fire volume';
+    body.name=open?'Fire tongues':'Fire volume';
     group.add(body);
   }
   if(chips){
@@ -457,8 +504,9 @@ function radialImpact(group, kind, receipt){
     const spread=1-Math.pow(1-clamp(age/(fire?.23:.26),0,1),2.35);
     if(body){
       const opacity=(.54+.46*ease(age,0,.052))*(1-ease(age,.19,.48));
-      body.material.depthWrite=opacity>.91;
-      pulse(body,age,1.12-.37*ease(age,.12,.45),opacity,spread);
+      body.material.depthWrite=!open&&opacity>.91;
+      const energy=open?1.68-.56*ease(age,.08,.44):1.12-.37*ease(age,.12,.45);
+      pulse(body,age,energy,opacity*(open?.66:1),spread);
     }
     flash?.(age,(fire?.69:.61)*(1-ease(age,.018,fire?.09:.16)),.42+spread*.85);
     if(chips)pulse(chips,age,1.18,(frost?.97:.84)*(1-ease(t,.27,.96)),Math.min(1,.13+age*(elemental?2.3:4.6)));
@@ -468,7 +516,12 @@ function radialImpact(group, kind, receipt){
 
 /** One display-only effect. XYZ is authoritative Z-up world metres. */
 export function createArtQSkillGlow(kind, xyz, xyz2, receipt){
-  const life=receipt&&Object.hasOwn(impactLife,kind)?impactLife[kind]:
+  const pathSource=globalThis.HONRO_CORE?.cheonroeLightningPaths;
+  const rich=kind==='thunder'&&receipt?.refined&&receipt.skill==='M05'&&Number.isFinite(receipt.lightningSeed)&&pathSource;
+  // Delays stagger presentation only. All confirmed contacts have already
+  // occurred together at the existing 42-step cast boundary.
+  const onset=rich&&receipt.ordinal>0?.014+.080*(receipt.lightningSeed/4294967296):0;
+  const life=rich?.9+onset:receipt&&Object.hasOwn(impactLife,kind)?impactLife[kind]:
     Object.hasOwn(glowLife,kind)?glowLife[kind]:0;
   if(!life||!valid(xyz)||kind==='thunder'&&!valid(xyz2))return null;
   const start=point(xyz);
@@ -478,18 +531,23 @@ export function createArtQSkillGlow(kind, xyz, xyz2, receipt){
   group.name=(receipt?'Impact · ':'ART-Q · ')+kind;
   group.position.copy(start);
   group.visible=false;
-  const animate=receipt&&kind!=='thunder'?radialImpact(group,kind,receipt):
+  const strike=rich?richStrike(group,start,end,receipt.lightningSeed,pathSource,haze):null;
+  const animate=strike?null:receipt&&kind!=='thunder'?radialImpact(group,kind,receipt):
     {thunder,fire,frost}[kind](group,start,end,receipt);
   // Visual meshes never participate in aim picking or shadow passes.
   group.traverse(item=>{if(item.isMesh)item.raycast=()=>{};});
   return {
-    group, life,
+    group, life, onset,
     update(age,reduced){
-      group.visible=age>=0&&age<life;
-      if(group.visible)animate(age,clamp(age/life,0,1),reduced);
+      group.visible=age>=onset&&age<life;
+      if(group.visible){
+        if(strike)strike.update(age-onset,reduced);
+        else animate(age,clamp(age/life,0,1),reduced);
+      }
     },
     dispose(){
       group.removeFromParent();
+      strike?.dispose();
       group.traverse(item=>{
         if(!item.isMesh)return;
         if(!item.geometry.userData.sharedImpact)item.geometry.dispose();

@@ -587,7 +587,7 @@ export function withWorldCombat(Base,C,space,world){
         this.setWorldFlight(child,policy,origin,{vx:d.x*speed,vy:d.y*speed,vz:d.z*speed},0,0);
         child.trail=[this.flightPoint(child)];this.b.projectiles.push(child);
       }
-      this.emit('fx',{name:'inkImpact',...legacy(at),color:'#c4b7d2',size:32});
+      this.emit('fx',{name:'inkImpact',...legacy(at),color:'#c4b7d2',size:32,impact:{kind:'spirit',radius:.54,skill:p.skill,id:p.id},art3:true});
       this.remove(p);
     }
     spatialDistance(a,b){
@@ -862,7 +862,7 @@ export function withWorldCombat(Base,C,space,world){
       const gear=C.gearHas(p,'da_sky')&&C.gearBody(p);
       for(const [i,{target,distance,body}] of candidates.entries()){
         const head={x:body.x,y:body.y,z:Math.min(at.z+height,body.high+(body.grounded?0:body.radius))};
-        this.emit('fx',{name:'lightningBolt',...legacy({...head,z:at.z+height}),xyz2:head,color:'#bccfdf',size:3.4,targetId:target.id,lightningSeed:C.cheonroeVisualSeed(p.id,target.id),impact:{skill:p.skill,id:p.id}});
+        this.emit('fx',{name:'lightningBolt',...legacy({...head,z:at.z+height}),xyz2:head,color:'#bccfdf',size:3.4,targetId:target.id,lightningSeed:C.cheonroeVisualSeed(p.id,target.id),impact:{skill:p.skill,id:p.id,ordinal:i}});
         const falloff=1-.58*clamp(distance/radius,0,1);
         this.hurt(target,p.damage*falloff*(gear?(i===0?1.8:.60):1),p.owner,false,p,p);
       }
@@ -1371,7 +1371,26 @@ export function withWorldCombat(Base,C,space,world){
       finally{this.impactWorld=receipt;}
       const placed=this.b.stakes?.at(-1);
       if(placed?.xyz&&placed!==previousStake)this.impactFx('stake',placed.xyz,p,.68,'#d0bc91',placed.normal);
-      if(!this.b.projectiles.includes(p))return;
+      if(!this.b.projectiles.includes(p)){
+        if(!this.previewing&&p.skill.startsWith('A')&&!p.body&&!p.mode.endsWith('Chip')&&h.xyz&&(h.unit||h.worldSurface)){
+          const surface=h.worldSurface, target=h.unit;
+          const velocity=h.velocity??{x:before.vx,y:before.vy,z:before.vz};
+          const marked=target?.salheun?.[p.owner]?.projectiles.includes(p.id);
+          // Rock already receives a sharp chip effect. Wooden and earthen
+          // surfaces, and actual terminal body contacts, can carry the arrow.
+          if(flat(velocity.x,velocity.y,velocity.z)>.05&&
+            (target||!['rock','cliff','water','riverbed'].includes(surface?.kind))){
+            const at=surface?.point??h.xyz;
+            const branch=C.SKILLS[p.skill]?.branch;
+            const model=branch==='speed'?'heavy':branch==='drop'?'arc':'precision';
+            const terrain=this.b.terrain.find(t=>t.id===h.terrain?.id);
+            this.emit('fx',{name:'arrowLodged',...legacy(at),arrow:{id:p.id,owner:p.owner,round:this.b.round,
+              model,velocity,target:target?.id,actorAt:target?this.actorWorld(target):null,
+              markTurn:marked?this.unit(p.owner)?.arrowTurn:undefined,terrain:terrain?.id}});
+          }
+        }
+        return;
+      }
       if(this.flightActor===p&&h.xyz&&h.t>=0&&h.t<1)this.stepContact=h;
       const surface=h.worldSurface;
       if(surface&&p.bounces>oldBounce){
@@ -1402,6 +1421,17 @@ export function withWorldCombat(Base,C,space,world){
       }
     }
     emit(type,extra={}){
+      if(type==='fx'&&extra.name==='swordCut'&&!this.previewing){
+        const owner=this.b.units.find(u=>Math.abs(u.x-extra.x)<.01&&Math.abs(u.y-u.h*.5-extra.y)<.01);
+        if(owner&&Number.isFinite(extra.size)&&extra.size>0){
+          const foot=this.actorWorld(owner), landing=this.flightActor?.owner===owner.id;
+          const v=landing?this.flightActor.xyz:null;
+          const angle=v&&flat(v.vx,v.vy)>.1?Math.atan2(v.vy,v.vx):-owner.angle*rad;
+          const arc=extra.text?JSON.parse(extra.text):{angle,span:extra.y2===3?Math.PI*1.40:Math.PI*.81};
+          extra={...extra,xyz:{...foot,z:foot.z+(extra.y2===3?.16:.94)},
+            cut:{...arc,radius:extra.size/scale,variant:extra.y2??0}};
+        }
+      }
       if(this.usesWorldCombat&&type==='fx'&&!extra.xyz){
         const q=this.impactWorld??this.flightActor?.xyz;
         if(q&&Number.isFinite(extra.x)&&Number.isFinite(extra.y)

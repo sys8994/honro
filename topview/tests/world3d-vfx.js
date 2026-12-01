@@ -16,12 +16,12 @@
   };
   const names={archer:'설오',mage:'담허',knight:'휘겸',occultist:'소단'};
   const toLegacy=(x,y,z)=>w.toLegacy({x,y,z},true);
-  window.vfxStage=(id,{population=7,rotate=0,zoom=1.32,watch=false,damage=false,cast,targets,rank,manualIce=false}={})=>{
+  window.vfxStage=(id,{population=7,rotate=0,zoom=1.32,watch=false,damage=false,cast,targets,rank,passives,manualIce=false}={})=>{
     const [x,y,angle,power,frame]=cast??cases[id],b=structuredClone(stock),u=structuredClone(source),s=C.SKILLS[id];
     const floor=w.support(x,y);
     if(!floor?.landable)throw Error('No caster support '+id);
     const at=toLegacy(x,y,floor.z);
-    Object.assign(u,{cls:s.cls,name:names[s.cls],x:at.x,y:at.y+u.h*.5,loadout:[id],ranks:{[id]:rank??(id==='O16'?8:1)},
+    Object.assign(u,{cls:s.cls,name:names[s.cls],x:at.x,y:at.y+u.h*.5,loadout:[id],ranks:{...passives,[id]:rank??(id==='O16'?8:1)},
       angle,facing:Math.cos(angle*Math.PI/180)>=0?1:-1,tune:power,lastPower:power,acted:false,
       awake:true,airborne:false,retreat:false,fixed:false,hp:240,maxHp:240,focus:245,maxFocus:245,
       attack:1,critChance:0,cooldowns:{},equipmentIds:[],tvHeading:{x:Math.cos(angle*Math.PI/180),y:-Math.sin(angle*Math.PI/180)}});
@@ -76,8 +76,8 @@
     if(!window.vfxOriginalEvent)window.vfxOriginalEvent=e.onEvent;
     e.onEvent=ev=>{
       if(watch&&ev.name==='worldSkillShape')shapeEvents.push(JSON.parse(ev.text));
-      if(watch&&ev.type==='fx'&&(ev.impact||ev.name==='lightningBolt'||ev.name==='fireBloom'))
-        impactEvents.push({step:steps,name:ev.name,xyz:ev.xyz,xyz2:ev.xyz2,target:ev.targetId,impact:ev.impact});
+      if(watch&&ev.type==='fx'&&(ev.impact||['lightningBolt','fireBloom','swordCut','worldSkillShape','arrowLodged'].includes(ev.name)))
+        impactEvents.push({step:steps,name:ev.name,xyz:ev.xyz,xyz2:ev.xyz2,target:ev.targetId,impact:ev.impact,arrow:ev.arrow,cut:ev.cut,shape:ev.name==='worldSkillShape'?JSON.parse(ev.text):undefined});
       return window.vfxOriginalEvent(ev);
     };
     render(e,0,id,power,false,0);
@@ -98,7 +98,10 @@
       const before=performance.now();
       render(e,dt,id,power,false,dt);
       const stat=scene.worldStats;
-      return {cpu:performance.now()-before,projectiles:stat.projectileVisualMs,calls:stat.calls,tris:stat.triangles,
+      const impactDraws=scene.projectiles3d.effects.filter(f=>f.glow?.onset!==undefined);
+      const lightning=impactDraws.filter(f=>f.glow.group.name==='Impact · thunder').map(f=>
+        [f.glow.onset,f.age,f.glow.group.visible,...f.glow.group.position.toArray()]);
+      return {cpu:performance.now()-before,lightning,projectiles:stat.projectileVisualMs,calls:stat.calls,tris:stat.triangles,
         width:stat.width,height:stat.height,actors:stat.actors,vfx:stat.flightVfx};
     };
     const trace=()=>{
