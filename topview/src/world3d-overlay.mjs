@@ -203,9 +203,13 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
     ui.save();ui.font='11px serif';ui.fillStyle='#ddd2b0';ui.textAlign='center';
     ui.fillText(`${C.SKILLS[stake.skill]?.name??'진목'}${remaining}`,p.x,p.y);ui.restore();
   }
-  if(active&&b.units.some(u=>u.bladeScreen||u.salheun)){
+  const spatialWounds=scene.projectiles3d?.refined;
+  if(active&&b.units.some(u=>u.bladeScreen||!spatialWounds&&u.salheun)){
     const foot=center(active),transform=plane(scene,foot.x,foot.y,bowPlane);
-    if(transform){ui.save();ui.transform(...transform);C.drawCombatPassives(ui,e,time);ui.restore();}
+    if(transform){
+      const passives=spatialWounds?{b:{units:b.units.filter(u=>u.bladeScreen).map(u=>({...u,salheun:undefined}))}}:e;
+      ui.save();ui.transform(...transform);C.drawCombatPassives(ui,passives,time);ui.restore();
+    }
   }
   if(e.canAct()&&skill&&!scene.storyFrozen){
     const targetPower=charging?power:(active.lastPower??power);

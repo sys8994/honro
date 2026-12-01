@@ -1,3 +1,4 @@
+import {displayScale,gourdMouth,stakePivot} from '../src/world3d-vfx-scale.mjs';
 import {mkdir,writeFile} from 'node:fs/promises';
 
 // Editable metre-scale profiles. Mesh coordinates are already Three/glTF Y-up.
@@ -171,8 +172,8 @@ function attribute(values,width,bounds=false) {
   const bufferView=doc.bufferViews.push({buffer:0,byteOffset:offset,byteLength:bytes.length,target:34962})-1;offset+=bytes.length;
   return doc.accessors.push({bufferView,componentType:5126,count:values.length/width,type:'VEC'+width,...(bounds?{min,max}:{})})-1;
 }
-const manifest={axis:'Three Y-up, metres',pivots:{arrowTip:[0,0,0],gourdCentre:[0,0,0],gourdEmission:[.028,.27,.035],
-  stakeFoot:[0,0,0],stakeFlight:[0,.36,0]},models:{}};
+const manifest={axis:'Three Y-up, metres',pivots:{arrowTip:[0,0,0],gourdCentre:[0,0,0],gourdEmission:gourdMouth,
+  stakeFoot:[0,0,0],stakeFlight:stakePivot},displayScale,models:{}};
 for(const [name,parts] of models){
   const primitives=[];
   let triangles=0;

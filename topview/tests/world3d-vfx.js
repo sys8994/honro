@@ -16,23 +16,23 @@
   };
   const names={archer:'설오',mage:'담허',knight:'휘겸',occultist:'소단'};
   const toLegacy=(x,y,z)=>w.toLegacy({x,y,z},true);
-  window.vfxStage=(id,{population=7,rotate=0,zoom=1.32,watch=false,damage=false}={})=>{
-    const [x,y,angle,power,frame]=cases[id],b=structuredClone(stock),u=structuredClone(source),s=C.SKILLS[id];
+  window.vfxStage=(id,{population=7,rotate=0,zoom=1.32,watch=false,damage=false,cast,targets,rank,passives,manualIce=false}={})=>{
+    const [x,y,angle,power,frame]=cast??cases[id],b=structuredClone(stock),u=structuredClone(source),s=C.SKILLS[id];
     const floor=w.support(x,y);
     if(!floor?.landable)throw Error('No caster support '+id);
     const at=toLegacy(x,y,floor.z);
-    Object.assign(u,{cls:s.cls,name:names[s.cls],x:at.x,y:at.y+u.h*.5,loadout:[id],ranks:{[id]:id==='O16'?8:1},
+    Object.assign(u,{cls:s.cls,name:names[s.cls],x:at.x,y:at.y+u.h*.5,loadout:[id],ranks:{...passives,[id]:rank??(id==='O16'?8:1)},
       angle,facing:Math.cos(angle*Math.PI/180)>=0?1:-1,tune:power,lastPower:power,acted:false,
       awake:true,airborne:false,retreat:false,fixed:false,hp:240,maxHp:240,focus:245,maxFocus:245,
       attack:1,critChance:0,cooldowns:{},equipmentIds:[],tvHeading:{x:Math.cos(angle*Math.PI/180),y:-Math.sin(angle*Math.PI/180)}});
     delete u.moveTarget;delete u.tvPath;delete u.equipmentState;delete u.meleeFollow;
     const hits={A01:[[14.25,23]],M11:[[7.483,15.58],[7.321,13.2],[8.761,17.25]],S04:[[3,10.469]]};
-    const rows=(damage?hits[id]??[]:[]).map(([px,py],i)=>{
-      const f=w.support(px,py,.48);
+    const rows=(targets??(damage?hits[id]??[]:[])).map(([px,py,kind='hound',lift=0],i)=>{
+      const f=w.support(px,py,targets?Infinity:.48);
       if(!f?.landable)throw Error('Missing expected target support '+id);
       const p=toLegacy(px,py,f.z);
       return C.makeUnit('knight',1,p.x,p.y+100*.5,{id:'vfx-receipt-'+i,name:'검수 표적',h:100,r:24,
-        honroType:'hound',fixed:true,hp:500,maxHp:500,shield:0,armor:0,critChance:0,
+        honroType:kind,summonFloating:!!lift,summonXYZ:lift?{x:px,y:py,z:f.z+lift}:undefined,fixed:true,hp:500,maxHp:500,shield:0,armor:0,critChance:0,
         honroActive:true,awake:true,loadout:[]});
     });
     for(let i=1;rows.length<population-1&&i<150;i++){
@@ -49,6 +49,10 @@
     Object.assign(b,{mode:'practice',practiceCombat:true,active:u.id,round:1,side:0,phase:'aim',controlMode:'aim',
       units:[u,...rows],projectiles:[],zones:[],stakes:[],honroEvents:[],volley:undefined,wind:0,shot:0,rng:3171151,nextId:1001});
     e.b=b;
+    if(document.querySelector('.training-tools')){
+      app.trainingClass=s.cls;app.trainingSkill=id;app.trainingRanks={...u.ranks};
+      document.querySelector('.training-tools').outerHTML=HonroTraining.toolbar(app);
+    }
     app.pause=()=>{};app.dirty=false;app.selected=id;app.charging=false;app.power=power;
     e.grounded=()=>true;
     scene.resetCameraAngle();scene.storyFrame=null;scene.storyTween=null;scene.storyFrozen=false;
@@ -60,11 +64,20 @@
     scene.placeCamera(c.x,c.y,zoom);
     if(rotate)scene.orbitCamera(rotate,20);
     scene.xyzPreview=null;scene.pred=null;
-    let contacts=[],shapeEvents=[];
-    e.onWorldContact=(p,h)=>{if(watch)contacts.push([p.id,h.xyz?.x,h.xyz?.y,h.xyz?.z,h.terrain?.id??h.unit?.id??null]);};
+    let steps=0,detonated=false;
+    const contacts=[],shapeEvents=[],impactEvents=[],contactDetails=[];
+    e.onWorldContact=(p,h)=>{
+      if(!watch)return;
+      const target=h.terrain?.id??h.unit?.id??null;
+      contacts.push([p.id,h.xyz?.x,h.xyz?.y,h.xyz?.z,target]);
+      contactDetails.push({step:steps,id:p.id,mode:p.mode,target,surface:h.worldSurface?.kind,
+        normal:h.worldSurface?.normal,at:h.xyz,unit:h.unit?.id});
+    };
     if(!window.vfxOriginalEvent)window.vfxOriginalEvent=e.onEvent;
     e.onEvent=ev=>{
       if(watch&&ev.name==='worldSkillShape')shapeEvents.push(JSON.parse(ev.text));
+      if(watch&&ev.type==='fx'&&(ev.impact||['lightningBolt','fireBloom','swordCut','worldSkillShape','arrowLodged'].includes(ev.name)))
+        impactEvents.push({step:steps,name:ev.name,xyz:ev.xyz,xyz2:ev.xyz2,target:ev.targetId,impact:ev.impact,arrow:ev.arrow,cut:ev.cut,shape:ev.name==='worldSkillShape'?JSON.parse(ev.text):undefined});
       return window.vfxOriginalEvent(ev);
     };
     render(e,0,id,power,false,0);
@@ -72,8 +85,10 @@
     if(!e.fire(id,angle,power))throw Error('Cast rejected '+id);
     const paid=b.cast?.cost??245-u.focus;
     app.updateHUD(true);
-    let steps=0;
     const tick=()=>{
+      if(u.meleeAction)C.tickWarrior(e,C.STEP);
+      if(manualIce&&!detonated&&b.projectiles.some(p=>p.mode==='gourdIce'&&p.bounces>0)&&
+          steps>=(contactDetails[0]?.step??0)+22)detonated=e.detonateIceGourd();
       if(id==='S04'&&steps===39)e.manualDive();
       for(const p of [...b.projectiles])if(b.projectiles.includes(p))e.stepProjectile(p,C.STEP);
       steps++;
@@ -83,7 +98,10 @@
       const before=performance.now();
       render(e,dt,id,power,false,dt);
       const stat=scene.worldStats;
-      return {cpu:performance.now()-before,projectiles:stat.projectileVisualMs,calls:stat.calls,tris:stat.triangles,
+      const impactDraws=scene.projectiles3d.effects.filter(f=>f.glow?.onset!==undefined);
+      const lightning=impactDraws.filter(f=>f.glow.group.name==='Impact · thunder').map(f=>
+        [f.glow.onset,f.age,f.glow.group.visible,...f.glow.group.position.toArray()]);
+      return {cpu:performance.now()-before,lightning,projectiles:stat.projectileVisualMs,calls:stat.calls,tris:stat.triangles,
         width:stat.width,height:stat.height,actors:stat.actors,vfx:stat.flightVfx};
     };
     const trace=()=>{
@@ -95,7 +113,12 @@
     const receipt=()=>({shots:b.shot,phase:b.phase,focus:u.focus,paid,hp:rows.map(t=>t.hp),
       rng:b.rng,contacts,shapeEvents,stakes:b.stakes,units:b.units.length,active:b.projectiles.map(p=>[p.id,p.skill,p.mode,p.xyz]),
       pred:{xyz:pred.xyz,points:pred.points.length,shape:pred.spatialShape},trace:trace()});
-    window.vfxTrial={step,draw,receipt,frame,stat:()=>scene.worldStats,trace};
+    window.vfxTrial={step,draw,receipt,frame,stat:()=>scene.worldStats,trace,impactEvents,contactDetails,
+      aimAt(at,close=zoom){
+        HonroAttackCamera.manual(scene);
+        const focus=toLegacy(at.x,at.y,at.z), screen=HonroTopview.projection.forward(focus.x,focus.y);
+        scene.placeCamera(screen.x,screen.y,close);
+      }};
     return {frame,device:scene.worldStats.device,assets:!!scene.projectiles3d.history,arrow:C.SKILLS[id].branch};
   };
   window.vfxTemporal=()=>{

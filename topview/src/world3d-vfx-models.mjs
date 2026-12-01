@@ -1,4 +1,5 @@
 import {THREE,GLTFLoader} from '../characters/world-api.mjs';
+import {displayScale,gourdMouth} from './world3d-vfx-scale.mjs';
 
 // Colour and local flame/frost silhouettes adapted from ART-5, 77f4a8b8e,
 // topview/src/world3d-emission.mjs. The source's impact demo is not used here.
@@ -9,15 +10,45 @@ const piece=(geometry,material,tint=false)=>({geometry,material,tint});
 const glow=(color,emissive,strength)=>new THREE.MeshStandardMaterial({
   color,emissive,emissiveIntensity:strength,roughness:.83,metalness:0
 });
-export function elementalModels(){
-  // ART-5's tapered fire tongue and four-sided ice shards, shortened to fit the mouth.
-  const profile=[[0,0],[.105,.09],[.134,.31],[.067,.61],[0,1]];
-  const flame=new THREE.LatheGeometry(profile.map(([r,y])=>new THREE.Vector2(r,y)),7).scale(.79,.32,.79);
+function flightFlame(refined){
+  if(!refined){
+    const profile=[[0,0],[.105,.09],[.134,.31],[.067,.61],[0,1]];
+    const flame=new THREE.LatheGeometry(profile.map(([r,y])=>new THREE.Vector2(r,y)),7).scale(.79,.32,.79);
+    return piece(flame,glow(0xb85838,colors.fire[0],.82));
+  }
+  // An open pair of tapering flame folds reuses the ART-Q flight palette.
+  const tongue=new THREE.BufferGeometry();
+  const positions=[],rgba=[];
+  const rows=[[.014,0,0],[.079,.052,.012],[.057,.122,-.011],[.029,.221,-.045],[.003,.328,-.067]];
+  const colors3=[new THREE.Color(0xe34119),new THREE.Color(0xffcb79),new THREE.Color(0xffefd1)];
+  const layers=(a,b)=>{
+    for(let i=1;i<rows.length;i++){
+      const emit=(row,j)=>{
+        const [w,y,z]=rows[row], q=colors3[j===0?row<=2?2:1:row<3?1:0];
+        positions.push(a*w*j + y*.17,y,b*w*j+z);
+        rgba.push(q.r,q.g,q.b,j===0?[.18,.65,.53,.38,0][row]:[0,.13,.16,.09,0][row]);
+      };
+      for(const k of [-1,0]){
+        emit(i-1,k);emit(i-1,k+1);emit(i,k+1);
+        emit(i-1,k);emit(i,k+1);emit(i,k);
+      }
+    }
+  };
+  layers(1,0);layers(.31,.80);
+  tongue.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  tongue.setAttribute('color',new THREE.Float32BufferAttribute(rgba,4));
+  const flameMaterial=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,
+    side:THREE.DoubleSide,forceSinglePass:true,blending:THREE.AdditiveBlending,toneMapped:false});
+  return piece(tongue,flameMaterial);
+}
+
+export function elementalModels(refined){
+  // Keep the ART-5 four-sided frost shard and its original shared batch.
   const shard=new THREE.ConeGeometry(.064,.19,4).translate(0,.015,0);
   const ember=new THREE.OctahedronGeometry(.042,0);
   const metal=new THREE.OctahedronGeometry(.058,0).scale(.62,1.55,.51);
   return {
-    flame:[piece(flame,glow(0xb85838,colors.fire[0],.82))],
+    flame:[flightFlame(refined)],
     ember:[piece(ember,glow(0xd38541,colors.fire[1],.62))],
     frost:[piece(shard,glow(0xa8c2ca,colors.frost[1],.70))],
     fragment:[piece(metal,new THREE.MeshStandardMaterial({color:0xeee0c9,roughness:.69}),true)]
@@ -45,7 +76,7 @@ export function loadFlightModels(){
 const up=new THREE.Vector3(0,1,0), forward=new THREE.Vector3();
 const axis=new THREE.Vector3(), vector=new THREE.Vector3(), inverse=new THREE.Vector3();
 const rotation=new THREE.Quaternion();
-const socket=new THREE.Vector3(.028,.27,.035);
+const socket=new THREE.Vector3(...gourdMouth);
 const place=(q,out)=>out.set(q.x,q.z,q.y);
 const tint=new THREE.Color();
 const salt=(id,n)=>Math.sin(id*17.873+n*36.79);
@@ -62,7 +93,7 @@ export function drawFlightElement(draw,kind,row,live,reduced){
   };
   const socketAt=q=>{
     gourdPose(id,q.t,rotation);
-    return vector.copy(socket).applyQuaternion(rotation).add(place(q,forward));
+    return vector.copy(socket).multiplyScalar(draw.refined?displayScale.gourd:1).applyQuaternion(rotation).add(place(q,forward));
   };
   if(live){
     const start=socketAt(head);
