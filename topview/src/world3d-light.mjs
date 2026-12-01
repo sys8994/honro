@@ -13,9 +13,10 @@ const firstAfternoon={
   fog:0x626f71, near:23, far:89,
 };
 
-export function worldLight(world, renderer, landscape, props) {
+export function worldLight(world, renderer, landscape, props, artLamp=null) {
   const query=new URLSearchParams(location.search);
   const pass=query.get('artPass')??'E';
+  const artQ=query.get('artq')!=='0'&&query.get('artqLook')!=='0';
   const original=pass==='A';
   const casters=query.get('artCasters');
   const casting=!original&&pass!=='B'&&casters!=='off';
@@ -86,10 +87,15 @@ export function worldLight(world, renderer, landscape, props) {
   }
   const nextDirection=new THREE.Vector3(), targetDirection=new THREE.Vector3(), tint=new THREE.Color();
   function useLook(scene,battle){
-    const {left,right,mix,minutes:at,profile:name}=readWorldLook(globalThis.HonroTimeOfDay,scene,battle,preview);
+    let {left,right,mix,minutes:at,profile:name}=readWorldLook(globalThis.HonroTimeOfDay,scene,battle,preview,artQ||!!artLamp);
     if(at===minutes&&name===profile)return;
     minutes=at;
     profile=name;
+    const gain=THREE.MathUtils.lerp(left.practical??0,right.practical??0,mix);
+    artLamp?.update(gain);
+    if(!artQ&&artLamp){
+      ({left,right}=readWorldLook(globalThis.HonroTimeOfDay,scene,battle,preview));
+    }
     const number=key=>THREE.MathUtils.lerp(left[key],right[key],mix);
     const color=(target,key)=>target.setHex(left[key]).lerp(tint.setHex(right[key]),mix);
     color(sun.color,'sun');
@@ -102,6 +108,7 @@ export function worldLight(world, renderer, landscape, props) {
     world.fog.near=number('near');
     world.fog.far=number('far');
     shadow.intensity=number('shadow');
+
     const shouldCast=casting&&shadow.intensity>0;
     if(shouldCast&&!sun.castShadow)shadow.needsUpdate=true;
     sun.castShadow=shouldCast;
@@ -143,7 +150,7 @@ export function worldLight(world, renderer, landscape, props) {
       return {calls:calls-shadowCalls,triangles:triangles-shadowTriangles,
         totalCalls:calls,totalTriangles:triangles,shadowCalls,shadowTriangles,
         shadowSize:sun.castShadow?depthSize:0,shadowBakes,lastShadowCalls,lastShadowTriangles,
-        artPass:pass,lookMinutes:minutes,lookProfile:profile};
+        artPass:pass,lookMinutes:minutes,lookProfile:profile,...(artLamp&&{artLamp:artLamp.stats()})};
     },
   };
 }

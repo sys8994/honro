@@ -1,4 +1,5 @@
 import {THREE, GLTFLoader} from '../characters/world-api.mjs';
+import {loadPropVariant,objectFinish} from './world3d-object-art.mjs';
 
 const folder = new URL('../assets/world3d/props/', import.meta.url);
 const files = ['structures', 'pine-compact', 'rock', 'shrine'];
@@ -141,9 +142,34 @@ function sceneryTransform(map, terrain, object) {
   return {key: asset, at, yaw, slope, scale: [size, size, size]};
 }
 
-export async function buildWorldProps(map, group, terrain) {
-  const entries = await loadAssets();
-  const batches = new Map();
+export async function buildWorldProps(map, group, terrain, art) {
+  const [entries,canopy,granite] = await Promise.all([
+    loadAssets(),loadPropVariant(art?.pine?'pine-canopy-'+art.pine:null,folder),
+    loadPropVariant(art?.rock?(art.q2?'rock-q2':'rock-q'):null,folder),
+  ]);
+  const finishes=new Map();
+  if(art?.finish){
+    await terrain.ready;
+    const stone=terrain.textures.get('cc0-granite-color');
+    const normal=art.rockMaps?terrain.textures.get('cc0-granite-normal'):null;
+    const rough=art.rockMaps?terrain.textures.get('cc0-granite-rough'):null;
+    for(const [kind,parts] of entries){
+      for(const part of parts)finishes.set(part,objectFinish(part,kind,stone,art.q2));
+    }
+    for(const part of granite??[]){
+      const material=part.material.clone();
+      if(stone)material.map=stone;
+      else material.color.setHex(0x9f9f92);
+      if(normal&&rough){
+        // The same OpenGL normal and roughness maps are already loaded for cliffs.
+        material.normalMap=normal;
+        material.roughnessMap=rough;
+        material.normalScale.setScalar(.56);
+      }
+      finishes.set(part,material);
+    }
+  }
+  const batches = new Map(), rockInstances = [];
   const placed = new Map();
   const up = new THREE.Vector3(0, 1, 0);
   const rotation = new THREE.Quaternion();
@@ -157,6 +183,7 @@ export async function buildWorldProps(map, group, terrain) {
     if (transform.slope) rotation.premultiply(slopeRotation.setFromUnitVectors(up, transform.slope));
     scale.fromArray(transform.scale);
     const matrix = transform.matrix ?? new THREE.Matrix4().compose(transform.at, rotation, scale);
+    if(granite&&transform.key==='rock')rockInstances.push(matrix);
     for (const model of models) {
       if (!batches.has(model)) batches.set(model, []);
       const instance = new THREE.Matrix4().multiplyMatrices(matrix, model.matrixWorld);
@@ -167,18 +194,39 @@ export async function buildWorldProps(map, group, terrain) {
     }
     placed.set(object.id, {asset: object.asset, transform, modelCount: models.length});
   }
-  let triangles = 0;
-  for (const [model, instances] of batches) {
-    const mesh = new THREE.InstancedMesh(model.geometry, model.material, instances.length);
+  let triangles=0,drawBatches=0,alphaTriangles=0;
+  function instanceBatch(model,instances,lookupOnly=false,displayOnly=false){
+    const material=finishes.get(model)??model.material;
+    const mesh = new THREE.InstancedMesh(model.geometry, material, instances.length);
     mesh.name = 'Yeonmok · ' + model.name;
-    mesh.castShadow = true;
+    mesh.castShadow = !lookupOnly;
     mesh.receiveShadow = true;
+    mesh.visible = !lookupOnly;
+    if(displayOnly)mesh.raycast=()=>{};
     instances.forEach((matrix, index) => mesh.setMatrixAt(index, matrix));
     mesh.instanceMatrix.needsUpdate = true;
     mesh.computeBoundingBox();
     mesh.computeBoundingSphere();
     group.add(mesh);
-    triangles += (mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count) / 3 * mesh.count;
+    if(!lookupOnly){
+      const count=(mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count)/3*mesh.count;
+      drawBatches++;
+      triangles+=count;
+      if(material.alphaTest>0)alphaTriangles+=count;
+    }
   }
-  return {placed, instances: placed.size, batches: batches.size, triangles};
+  const preservedCrown=canopy&&entries.get('pine').find(model=>model.name.includes('needle_cohorts'));
+  if(canopy&&!preservedCrown)throw Error('Pine selection mesh missing');
+  const preservedRock=new Set(granite?entries.get('rock'):[]);
+  for(const [model,instances] of batches){
+    const isCrown=model===preservedCrown;
+    // Three.js still raycasts original hidden meshes for both form studies.
+    instanceBatch(model,instances,isCrown||preservedRock.has(model));
+    if(isCrown)for(const display of canopy)instanceBatch(display,instances,false,true);
+  }
+  for(const display of granite??[]){
+    if(rockInstances.length)instanceBatch(display,rockInstances.map(matrix=>
+      new THREE.Matrix4().multiplyMatrices(matrix,display.matrixWorld)),false,true);
+  }
+  return {placed,instances:placed.size,batches:drawBatches,triangles,alphaTriangles};
 }

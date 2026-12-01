@@ -3,6 +3,7 @@
 import argparse
 import json
 from pathlib import Path
+import sys
 
 from playwright.sync_api import sync_playwright
 
@@ -21,6 +22,16 @@ CLOCK = """() => {
 def restore_clock(page, probe):
     start = page.evaluate(CLOCK)
     assert start["round"] == 1 and start["minutes"] == 930, start
+    page.evaluate("""()=>{
+      const scene=HonroApp.scene, native=scene.render, frames=[];
+      scene.render=function(...args){
+        const now=performance.now();
+        native.apply(this,args);
+        const {submitMs,frameWorkMs,shadowCalls,lookMinutes}=scene.worldStats;
+        frames.push({now,submitMs,frameWorkMs,shadowCalls,lookMinutes,round:args[0].b.round});
+      };
+      window.honroClockTrace=()=>{scene.render=native;return frames;};
+    }""")
     for _ in range(12):
         probe.ready(page)
         if page.evaluate("HonroApp.engine.b.round > 1"):
@@ -34,6 +45,11 @@ def restore_clock(page, probe):
     assert start["minutes"] <= changing["minutes"] <= settled["minutes"], (start, changing, settled)
     assert settled["text"].endswith("15:43"), settled
     assert settled["shadowBakes"] > start["shadowBakes"], (start, settled)
+    frames = page.evaluate("honroClockTrace()")
+    intervals = [b["now"]-a["now"] for a,b in zip(frames,frames[1:])]
+    shadow = [i for i,row in enumerate(frames) if row["shadowCalls"] and row["round"] == 2]
+    trace = {"frameMs":probe.percentiles(intervals),"shadowFrames":[
+        {**frames[i],"nextFrameMs":intervals[i] if i<len(intervals) else None} for i in shadow]}
     stored = page.evaluate("""()=>{
       const a=HonroApp;
       a.dirty=true;
@@ -58,10 +74,18 @@ def restore_clock(page, probe):
     endpoint = page.evaluate(CLOCK)
     assert endpoint["text"].endswith("17:00"), endpoint
     return {"entry":start,"duringTransition":changing,"settled":settled,"stored":stored,
-            "restored":restored,"round8Fixture":endpoint}
+            "restored":restored,"round8Fixture":endpoint,"transition":trace}
 
 
-def record_play(page, probe):
+def record_play(page, probe, output):
+    if page.evaluate("HonroApp.engine.usesWorldCombat===true"):
+        sys.path.insert(0,str(HERE.parents[2] / "topview/tests"))
+        import world3d_flight_video
+        # This context already records real browser video. Reuse native inputs and
+        # the XYZ assertions without starting a second encoder in the same run.
+        world3d_flight_video.start_recording=lambda _page: lambda _file: None
+        world3d_flight_video.normal_flight(page,output)
+        return {"flight":json.loads((output/"xyz-flight-video.json").read_text(encoding="utf-8"))}
     page.evaluate((probe.HERE / "sample.js").read_text(encoding="utf-8"))
     raw = probe.native_input(page)
     return {"summary":probe.summary(raw),"nativeInput":raw["inputs"]}
@@ -91,7 +115,7 @@ def main():
         probe.ready(page)
         page.wait_for_function(ENTRY)
         if args.video:
-            ans = record_play(page,probe)
+            ans = record_play(page,probe,args.out)
         else:
             ans = restore_clock(page,probe)
         page.screenshot(path=args.out/("hit.jpg" if args.video else "clock-end.jpg"),quality=94)

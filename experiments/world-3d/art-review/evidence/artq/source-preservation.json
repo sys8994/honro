@@ -1,0 +1,43 @@
+{
+  "baseline": "39552966909d39bc1adb3d1240c02efe5c189123",
+  "runtime": "afc978aa311221a8e680270988ec8ea57d3641a9",
+  "protectedGitObjects": {
+    "topview/editable": "5392172c348b64eff24e879a51e4a6f65353ef15",
+    "topview/data": "050396916070b1501965fa93cf6da9efb92ada29",
+    "topview/authoring": "7932916e982c15fe82159dbe6b16d37166f4d486",
+    "topview/generated": "17b3e23aa68d0fa1d546c947e499817095bbc761",
+    "topview/assets/characters3d": "aefd8080f3a3ddcc8552abbf20b79266d634925f",
+    "topview/assets/world3d/materials": "14959abf22b2d53684d67d715dd1001a8d1d90dd",
+    "topview/assets/world3d/art3": "0261f5d41bff3718a2f29d0093822832eb02a203",
+    "shared/engine": "6a65f5cd66d4eac485fdda1098fa83e8b67cdc88",
+    "shared/runtime": "fa6dd4fb1a12a3d51bab0f714f777c155ef00d71",
+    "shared/data": "ee131641d284ac296ab8a7c4d2613061410d2fbb",
+    "web": "e71c216a9b722bd6440c6d81a41ee62fab0ec75c",
+    ".github/workflows": "6b7ffc8c80d32907afaf9307bd1299d92f0c77e2",
+    "topview/src/world3d-combat.mjs": "f364e95fa09249d2d48cdd7d384e2aafa960c108",
+    "topview/src/world3d-projectiles.mjs": "5d307b789902986c0df35c30c1f9e10f65beebc3",
+    "topview/src/install.mjs": "65ed603b3ad7b9f43ff15d4a0c692da8ed41681d",
+    "topview/src/boot.mjs": "aead14ec2a09eb6543b5a32a3cae0fc9f442f6f4",
+    "topview/index.html": "611f7ca5a49a51e37487d703e78cf44f35c22805",
+    "topview/world3d.html": "0908a4e0c6249c996af1dff581078efce086d2d8",
+    "topview/assets/world3d/props/rock.glb": "d5f9dd1d63ae7868133c1cada27bebaf8686effd",
+    "topview/assets/world3d/props/shrine.glb": "b41747dbea48d8eebb2aa7875372ca10e9c8c5ae",
+    "topview/assets/world3d/props/structures.glb": "d3145f31f04c5de5d6ba44bca94772370b25365a",
+    "topview/assets/world3d/props/pine-compact.glb": "5f64ef6e0e0bafa817b9b98d5c1e5f723fa6c70c",
+    "topview/assets/world3d/props/pine-canopy-hybrid.glb": "6458a935e377c49e728ca84cb9177240db718dbc",
+    "topview/assets/world3d/props/pine-canopy-mesh.glb": "3d42e2ab200c8ee52f73a5eaab3926b254448586"
+  },
+  "mapPacketSha256": "29446ac16aa56df6bb0963e3fb8e99f3be4dc5d86e59dbf9ccf469d9bd9154ee",
+  "collisionSha256": "eb01b29a60a223d357584daa38850952176d4564ea27dd5bc59fe73f1c543096",
+  "collisionTriangles": 3559,
+  "byteIdenticalReproduction": {
+    "pine-canopy-q.glb": {
+      "bytes": 166704,
+      "sha256": "791894684a023164142f155e87f08444edec918df34f25b22174664b21509d61"
+    },
+    "rock-q.glb": {
+      "bytes": 14580,
+      "sha256": "a5deea561c2fb72361df6c65b53f8d2b8c944e4e7869f91ec8c71f166ab873f1"
+    }
+  }
+}

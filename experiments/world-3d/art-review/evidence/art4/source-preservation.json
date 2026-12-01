@@ -1,0 +1,29 @@
+{
+  "baseline": "045d558d920f134024963b82b6f6cb223aebbd8a",
+  "runtime": "21131647c435773e1be93e28e6a430e8e8280f5a",
+  "trees": {
+    ".github/workflows": "6b7ffc8c80d32907afaf9307bd1299d92f0c77e2",
+    "shared/data": "ee131641d284ac296ab8a7c4d2613061410d2fbb",
+    "shared/engine": "6a65f5cd66d4eac485fdda1098fa83e8b67cdc88",
+    "shared/runtime": "fa6dd4fb1a12a3d51bab0f714f777c155ef00d71",
+    "topview/assets/characters3d": "aefd8080f3a3ddcc8552abbf20b79266d634925f",
+    "topview/assets/world3d/art3": "0261f5d41bff3718a2f29d0093822832eb02a203",
+    "topview/assets/world3d/materials": "14959abf22b2d53684d67d715dd1001a8d1d90dd",
+    "topview/authoring": "7932916e982c15fe82159dbe6b16d37166f4d486",
+    "topview/data": "050396916070b1501965fa93cf6da9efb92ada29",
+    "topview/editable": "5392172c348b64eff24e879a51e4a6f65353ef15",
+    "topview/generated": "17b3e23aa68d0fa1d546c947e499817095bbc761",
+    "web": "e71c216a9b722bd6440c6d81a41ee62fab0ec75c"
+  },
+  "unchangedFilesSha256": {
+    "topview/src/world3d-light.mjs": "b18a6c1e49f879ca4c455a920c3b2c9a17a1ebf2ef72ed828ec2df15e0239855",
+    "topview/src/world3d-look.mjs": "f9c82a6473bc3ac5a85798115d52f787d4c7113932f80b02d2b14557e84b4420",
+    "topview/data/yeonmok-world3d.json": "29446ac16aa56df6bb0963e3fb8e99f3be4dc5d86e59dbf9ccf469d9bd9154ee",
+    "topview/assets/world3d/props/pine-compact.glb": "9886aaa64128f2dc5d11520843f8e801a280c13bfbd5c6a59287bb3320011bee",
+    "topview/assets/world3d/props/rock.glb": "92ffcaf222090d7157aa14f3745a06171fb71e5fd039f97e9e74ac0586735ead",
+    "topview/assets/world3d/props/shrine.glb": "608c583da4dd965e8a6470189d6d3aff1ae5a66e006fa171cfaf01e0bcc14d82",
+    "topview/assets/world3d/props/structures.glb": "8708a804c3e13e9306a67221c89b9571f67b0d047c758768a073000cf5de1991"
+  },
+  "unchangedCollisionSha256": "eb01b29a60a223d357584daa38850952176d4564ea27dd5bc59fe73f1c543096",
+  "collisionTriangles": 3559
+}

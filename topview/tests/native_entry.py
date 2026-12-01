@@ -48,3 +48,19 @@ def _enter_chapter(page, mobile, wait_for_battle):
         press(page.locator('[data-action="journey-enter"]:visible').first)
     if wait_for_battle:
         page.wait_for_function("!!HonroApp.engine?.b.honroTopview",timeout=30000)
+
+
+def enter_capture(page):
+    """Start Yeonmok from its existing campaign loader, skipping journey presentation."""
+    page.wait_for_function("window.HonroApp?.screen === 'title' && window.HonroTopview?.world3d")
+    page.evaluate("""async ()=>{
+      const app=HonroApp;
+      if(app.profile.honroBattle||Object.keys(app.profile.cleared).length||app.profileStore.locked)
+        throw Error('Direct capture needs a fresh, isolated browser context');
+      await HonroCampaignLoader.ensureStage(1);
+      app.launch(1);
+      if(app.engine?.b.honroStage!==1||!app.engine?.b.honroTopview)
+        throw Error('The native Yeonmok battle did not mount');
+      if(app.dialogue?.after==='entry')HonroStory.finish(app);
+    }""")
+    page.wait_for_function("HonroApp.screen==='battle' && !document.querySelector('#campaign-opening,.rest-screen')")

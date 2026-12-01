@@ -2,13 +2,14 @@ import {THREE,GLTFLoader,cloneSkeleton,MeshoptDecoder} from '../characters/world
 import {ActorMotion,kindOf,playable,visualHeading} from './character-motion.mjs';
 import {actorBody} from './body.mjs';
 import {center} from './terrain.mjs';
+import {actorFinish} from './world3d-object-art.mjs';
 
 const pixelsPerMetre=40;
 const chapterModels=['seolo','damheo','hwigyeom','sodan','hound','boar','stag','crow','bat','ghost','woodcutter'];
 const modelKind=unit=>unit.id==='npc-woodcutter'?'woodcutter':kindOf(unit);
 const loop=name=>name==='Idle'||name==='Walk';
 
-export async function loadWorldActors(base){
+export async function loadWorldActors(base, art){
   const assets=new URL('assets/characters3d/',base);
   const response=await fetch(new URL('manifest.json',assets));
   if(!response.ok)throw Error('3D world character manifest '+response.status);
@@ -17,6 +18,7 @@ export async function loadWorldActors(base){
   function load(kind){
     if(pending.has(kind))return pending.get(kind);
     const task=loader.loadAsync(new URL(kind+'.glb',assets).href).then(model=>{
+      if(art?.finish)actorFinish(model.scene,kind);
       model.clips=new Map(model.animations.map(clip=>[clip.name,clip]));
       if(kind==='woodcutter'){
         manifest[kind]={clips:Object.fromEntries(model.animations.map(clip=>[clip.name,clip.duration])),strideM:.45};
