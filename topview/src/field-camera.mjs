@@ -6,14 +6,18 @@ import {actorBody,bowPlane} from './body.mjs';
 export function followField(scene,e,dt,projection,width,height){
   const {HonroReinforcementCamera:inserts,HonroStoryFraming:story,HonroAttackCamera:attack}=globalThis;
   const b=e.b,active=e.active,now=performance.now(),axis=projection.forward(1,1);
-  if(scene.cutscene?.camera(scene,e,width,height))return;
+  if(scene.cutscene?.camera(scene,e,width,height)){
+    if(scene.cutscene.card.reinforcement)inserts?.interrupt(scene);
+    return;
+  }
   const unit=id=>b.units.find(u=>u.id===id)||b.honroConvoyActors?.find(u=>u.id===id);
   const yaw=!scene.authoredCamera?(scene.viewYaw??0):0;
   const offset=(p,amount)=>({x:p.x-Math.sin(yaw)*amount/axis.y,y:p.y-Math.cos(yaw)*amount/axis.y});
   const actorPoint=u=>offset(center(u),actorBody(u).size*.51);
   if(!scene.storyFrame&&!scene.storyFrozen&&!scene.storyTween&&!inserts?.active(scene))attack?.update(scene,e);
   const before={x:scene.x,y:scene.y,scale:scene.scale};
-  const inserted=inserts?.update(scene,e,width,height,now);
+  const returning=scene.storyTween?.cutscene&&!scene.storyFrozen;
+  const inserted=!returning&&inserts?.update(scene,e,width,height,now);
   if(inserted&&attack?.blocksFocus(scene))Object.assign(scene,before);
   if(!inserted){
     if(scene.storyFrame)story?.apply(scene,e,now);
@@ -24,7 +28,10 @@ export function followField(scene,e,dt,projection,width,height){
         const raw=scene.reducedMotion.matches?1:Math.max(0,Math.min(1,(now-tw.start)/Math.max(1,tw.duration)));
         const t=raw*raw*(3-2*raw);
         for(const k of ['x','y','scale'])scene[k]=tw.from[k]+(target[k]-tw.from[k])*t;
-        if(raw===1&&tw.kind==='static'){scene.manual=!!tw.manual;scene.storyTween=null;}
+        if(raw===1&&tw.kind==='static'){
+          scene.manual=!!tw.manual;scene.storyTween=null;
+          if(returning)attack?.returnedFromStory(scene,e,tw.manual);
+        }
       }
     }else if(scene.goalFocus){
       scene.x=scene.goalFocus.x;scene.y=scene.goalFocus.y;

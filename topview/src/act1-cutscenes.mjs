@@ -18,7 +18,7 @@ const rescue=(id,place,gesture,towards)=>({stage:7,source:`interaction.rescue.${
   ]});
 
 export const act1Cutscenes={
-  '01-1':{stage:1,source:'1.events.cart',when:(b,_,meta)=>!!meta.reinforcementIds?.length,beats:[
+  '01-1':{stage:1,source:'1.events.cart',reinforcement:true,when:(b,_,meta)=>!!meta.reinforcementIds?.length,beats:[
     {at:-1,shot:shot([P('cart'),hero],.94,{near:14})},
     {at:0,shot:shot([P('cart'),hero],.94,{near:14}),acts:[act(hero,P('cart-wave'),'guard')],
       after:.85,next:shot([A('$reinforcement'),P('cart-wave')],.95,{cut:true,near:17}),gate:2.65}
@@ -134,7 +134,7 @@ export const act1Cutscenes={
     {at:2,shot:shot([boss,west,east],.88,{near:28}),acts:[act(mage,west,'staffSet')]},
     {at:4,shot:shot([boss,P('ritual')],1.16),acts:[act(boss,mage,'recover')],gate:1.2}
   ]},
-  '10-2b':{stage:10,source:'10.cooperationDefense',when:b=>b.honroState.sodanCoop&&b.honroState.sodanBreach?.units.length>0,beats:[
+  '10-2b':{stage:10,source:'10.cooperationDefense',reinforcement:true,when:b=>b.honroState.sodanCoop&&b.honroState.sodanBreach?.units.length>0,beats:[
     {at:0,shot:shot([A('$breachEast'),P('eastHall')],.83,{near:18}),acts:[act(knight,P('eastHall'),'guard')],gate:1.45},
     {at:1,shot:shot([A('$breachWest'),P('westHall')],.84,{near:18,cut:true}),gate:1.10},
     {at:2,shot:shot([boss,P('ritual')],1.11,{cut:true}),acts:[act(boss,P('eastHall'),'brace')],gate:1.25},

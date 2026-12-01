@@ -106,7 +106,7 @@ export function sampleCutsceneActor(block,time,baseAngle){
 class Director {
   constructor(app,card){
     this.app=app;this.card=card;this.scene=app.scene;this.dialogue=app.dialogue;
-    this.elapsed=0;this.motionTime=0;this.actors=new Map();this.headings=new Map();
+    this.elapsed=0;this.motionTime=0;this.clock=0;this.actors=new Map();this.headings=new Map();
   }
 
   read(index,context,subtitles){
@@ -126,7 +126,9 @@ class Director {
     this.index=index;this.motionTime=0;this.lastTick=null;this.subtitles=subtitles;
     this.pending=null;
     this.actors.clear();
-    if(!revisited&&beat?.sound)app.audio?.play(beat.sound);
+    if(!revisited&&beat?.sound&&this.dialogue?.cutsceneSound!==index){
+      this.dialogue.cutsceneSound=index;app.audio?.play(beat.sound);
+    }
     if(!revisited)for(const action of beat?.acts||[]){
       const resolved=block(app.engine,action,this.context);
       if(resolved){
@@ -163,7 +165,7 @@ class Director {
     const dt=this.lastTick==null?0:Math.min(.18,Math.max(0,(now-this.lastTick)/1000));
     this.lastTick=now;
     if(document.hidden||this.app.storyHistoryOpen||this.app.modal?.classList.contains('open'))return;
-    this.motionTime+=dt;this.elapsed+=dt;
+    this.motionTime+=dt;this.elapsed+=dt;this.clock+=dt;
     if(this.cueShot&&this.motionTime>=this.cueShot.at){this.setShot(this.cueShot.shot);this.cueShot=null;}
     if(this.pending&&this.motionTime>=this.gate&&!this.ownerMoving()){const next=this.pending;this.pending=null;next();}
   }

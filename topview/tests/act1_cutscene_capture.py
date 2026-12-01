@@ -117,7 +117,14 @@ fixture='''([id,variant])=>{
     function install(key){const m=mark(key);for(const u of e.actors(1))if(Math.hypot(u.x-m.x,u.y-m.y)<270)u.stunnedRound=b.round;use(m,'p-mage');}
     install(sites[0]);
     if(id==='09-2'){
-      boundary(()=>HonroStory.drain(a));finish();install(sites[1]);
+      for(let i=0;i<900&&!a.dialogue;i++){
+        e.tick(1/120);
+        if(!a.dialogue)HonroStory.drain(a);
+      }
+      if(a.dialogue?.staging?.id!=='act1-sodan-first-receiver-v1')throw Error('First receiver story missed its action boundary');
+      finish();
+      if(!e.unit('npc-sodan'))throw Error('First receiver did not reveal the original actor');
+      install(sites[1]);
       // The ordinary outcome follows the actual second installation.
       if(b.phase==='won'&&!a.dialogue)a.outcome();
     }
@@ -181,9 +188,13 @@ def clip(page, context, card, output):
             await wait(ms);
             const button=document.querySelector('.ui1-cinematic-actions button:last-child')||document.querySelector('#dialogue-root [data-action=dialogue-next]');
             if(button&&!button.disabled)button.click();else HonroStory.next(a);
-            const end=performance.now()+115000;
+            const end=performance.now()+180000;
             while(a.scene?.cutscene?.card.id===id&&a.dialogue?.index===state.index){
-              if(performance.now()>end)throw Error('Reader stalled at '+id+':'+state.index);
+              if(performance.now()>end){
+                const s=a.dialogue?.staging,cs=a.scene?.cutscene;
+                throw Error('Reader stalled '+JSON.stringify({id,index:state.index,elapsed:cs?.motionTime,gate:cs?.gate,
+                  cue:s?.cue,move:s?.cues?.[s?.cue?.index],frames:a.scene?.worldStats?.frame,error:a.lastError}));
+              }
               await wait(75);
             }
           }
@@ -209,11 +220,24 @@ def clip(page, context, card, output):
         except Exception:
             if page.evaluate('HonroApp.scene?.cutscene?.card.id')!=title:break
             print('stalled',state,page.evaluate('HonroApp.scene.cutscene.motionTime'),errors,flush=True);raise
-    page.wait_for_timeout(800)
+    after=page.evaluate('''async ()=>{
+      const a=HonroApp;
+      const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+      const followUps=[];
+      for(let i=0;i<4&&!a.scene?.cutscene&&a.dialogue&&!a.dialogue.after;i++){
+        const [who,line,meta]=a.dialogue.lines[a.dialogue.index];
+        followUps.push({who,line,row:meta?.rowId,source:meta?.eventSource});
+        await wait(1200);HonroStory.next(a);
+      }
+      await wait(800);
+      const b=a.engine?.b;
+      return {phase:b?.phase,card:a.scene?.cutscene?.card.id,control:a.canInput(),outcome:a.done,
+        turn:b?.round,active:b?.active,followUps};
+    }''')
     if args.still:page.screenshot(path=output/'after.jpg',quality=84)
     end=time.monotonic()-clock
     if not sections or errors:raise RuntimeError(f'Playback did not complete cleanly: {errors}')
-    return {'fixture':info,'cuts':sections,'errors':errors,'elapsed':end-start_video,'viewport':size,'shadowMap':not args.no_shadow_map,'readingPace':args.pace},start_video,end
+    return {'fixture':info,'cuts':sections,'errors':errors,'elapsed':end-start_video,'return':after,'viewport':size,'shadowMap':not args.no_shadow_map,'readingPace':args.pace},start_video,end
 
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--disable-background-timer-throttling'])
@@ -233,6 +257,7 @@ with sync_playwright() as pw:
                 print(card,'finished',len(receipt['cuts']),flush=True)
             except Exception as exc:
                 failures.append(card)
+                print(card,'capture error',repr(exc),flush=True)
                 try:
                     page.screenshot(path=output/'failure.jpg',timeout=6000)
                     print(card,'failed',page.evaluate('''()=>({shot:HonroApp.scene?.cutscene?.card?.id,d:HonroApp.dialogue?.lines?.slice(0,2),error:HonroApp.lastError,stage:HonroApp.stage?.id,markers:HonroApp.engine?.b.honroMarkers?.map(m=>[m.id,m.action]),screen:HonroApp.screen})'''),str(exc),flush=True)

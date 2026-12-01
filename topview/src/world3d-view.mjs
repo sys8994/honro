@@ -216,6 +216,14 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     }
     get strength(){return 0;}
     get authoredCamera(){return !!(this.cutscene||this.storyFrame||this.storyFrozen||this.storyTween&&!this.storyTween.released);}
+    storyRelease(camera,duration){
+      if(!camera?.cutscene)return super.storyRelease(camera,duration);
+      // The intervening actor turns took place behind Story's input lock.
+      // Rebind the saved view to this renderer's current Camera owner.
+      const live=globalThis.HonroAttackCamera?.snapshot(this);
+      super.storyRelease({...camera,cameraToken:live?.cameraToken,cameraIntent:live?.cameraIntent},duration);
+      if(this.storyTween?.released)this.storyTween.cutscene=true;
+    }
     orbitCamera(dx,dy){
       globalThis.HonroReinforcementCamera.cancel(this,true);
       this.viewYaw=THREE.MathUtils.euclideanModulo(this.viewYaw+dx*.36*rad,2*Math.PI);
@@ -442,7 +450,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const beforeProjectiles=performance.now();
       this.projectiles3d.update(e,prediction,C.CLASSES[e.active?.cls]?.color??'#ddd7bf',effectDt,time,skill,this.reducedMotion.matches,camera,this.actors3d.entries);
       const projectileVisualMs=performance.now()-beforeProjectiles;
-      terrain.update(time,!!e.b.honroState?.waterfallSight);
+      const waterfallTime=!this.reducedMotion.matches&&e.b.honroStage===5?time+(this.cutscene?.clock??0):time;
+      terrain.update(waterfallTime,!!e.b.honroState?.waterfallSight);
       this.art5Preview?.update(camera,paused?0:dt,this.reducedMotion.matches);
       this.cameraImpacts?.bind(e.b);
       const blocked=this.reducedMotion.matches||paused||charging||this.authoredCamera||
