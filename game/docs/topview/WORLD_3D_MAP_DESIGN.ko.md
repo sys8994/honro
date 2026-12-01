@@ -1,5 +1,7 @@
 # 혼로 Full 3D 맵 디자인 및 게임플레이 이벤트 기획 기준
 
+> **컷신 설계의 MAP 통합 (2026-12-01):** [스테이지 제작 SOP v1.3](../STAGE_PRODUCTION_SOP.md) 및 [공통 컷신 SOP](WORLD_3D_CUTSCENE_SOP.ko.md)의 연출 설계 항목을 MAP-1/2에서 전술·서사·이벤트와 동시에 작성한다. 1막 연결 부록 [공통 제작 계약 및 26개 카드](map-design/ACT1_CUTSCENE_IMPLEMENTATION_PLAN.ko.md), [01~05장](map-design/ACT1_01_05_CUTSCENE_DETAIL.ko.md), [06~10장](map-design/ACT1_06_10_CUTSCENE_DETAIL.ko.md)을 실제 사건 소유권/맵 정합성 설계의 사례로 삼는다. 2막부터 각 장의 설계에 scene ID, 트리거/안전 경계, 실제 배우·고도/앵커, shot/beat, 대사 rowId, P/C 상태 변화, 신규 에셋/모션 및 normal/skip/reload 수락 기준을 동시에 인계한다. 컷신을 별도 전투·서사 진실 원천으로 만들지 않는다.
+
 작성: 2026-11-30 KST. 상태: 사용자 요구 및 설계 원칙 정리. 장별 신규 기획은 별도 채팅에서 진행한다.
 
 ## 1. 배경과 목표
