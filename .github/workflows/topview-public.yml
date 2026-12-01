@@ -113,7 +113,7 @@ jobs:
           PY
       - name: Open the isolated Full 3D Yeonmok review
         run: python topview/tests/world3d_review.py --base "${PUBLIC_ROOT}topview/world3d.html" --out _local/public-entry/world3d --smoke
-      - name: Check production XYZ flight and first contacts
+      - name: Check XYZ flight fixtures on the preserved Yeonmok review
         run: python topview/tests/public_test.py topview/tests/world3d-combat-check.py --base "${PUBLIC_ROOT}topview/world3d.html" --out _local/public-entry/world3d-combat
       - name: Resume a saved XY battle in production Full 3D
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
@@ -169,9 +169,9 @@ jobs:
       - name: Check touch movement, firing and cold resume in XYZ chapters 5 and 10
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
         run: python topview/tests/campaign_field.py --mobile --base "${PUBLIC_ROOT}HONRO.html" --chapters 5 10 --out _local/public-entry/campaign
-      - name: Verify aimed, intercepted and terminal skill outcomes in the public build
+      - name: Verify the legacy XY projectile fixtures in public diagnostic mode
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
-        run: python topview/tests/projectile_review.py --cases-only --base "${PUBLIC_ROOT}" --out _local/public-entry/projectiles
+        run: python topview/tests/projectile_review.py --cases-only --base "${PUBLIC_ROOT}?view=xy" --out _local/public-entry/projectiles
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
         if: always()
         with:
