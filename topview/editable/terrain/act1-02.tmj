@@ -1781,6 +1781,11 @@
                         }],
                  "properties":[
                         {
+                         "name":"finish",
+                         "type":"string",
+                         "value":"bedrock"
+                        },
+                        {
                          "name":"kind",
                          "type":"string",
                          "value":"ramp"
@@ -1812,6 +1817,11 @@
                          "y":84.25510416
                         }],
                  "properties":[
+                        {
+                         "name":"finish",
+                         "type":"string",
+                         "value":"stone-stair"
+                        },
                         {
                          "name":"kind",
                          "type":"string",
@@ -1845,6 +1855,11 @@
                         }],
                  "properties":[
                         {
+                         "name":"finish",
+                         "type":"string",
+                         "value":"stone-stair"
+                        },
+                        {
                          "name":"kind",
                          "type":"string",
                          "value":"stairs"
@@ -1876,6 +1891,11 @@
                          "y":57.14558852
                         }],
                  "properties":[
+                        {
+                         "name":"finish",
+                         "type":"string",
+                         "value":"stone-stair"
+                        },
                         {
                          "name":"kind",
                          "type":"string",
@@ -1909,6 +1929,11 @@
                         }],
                  "properties":[
                         {
+                         "name":"finish",
+                         "type":"string",
+                         "value":"stone-stair"
+                        },
+                        {
                          "name":"kind",
                          "type":"string",
                          "value":"stairs"
@@ -1940,6 +1965,11 @@
                          "y":-90.77409136
                         }],
                  "properties":[
+                        {
+                         "name":"finish",
+                         "type":"string",
+                         "value":"stone-stair"
+                        },
                         {
                          "name":"kind",
                          "type":"string",
@@ -1973,6 +2003,11 @@
                         }],
                  "properties":[
                         {
+                         "name":"finish",
+                         "type":"string",
+                         "value":"stone-stair"
+                        },
+                        {
                          "name":"kind",
                          "type":"string",
                          "value":"stairs"
@@ -2004,6 +2039,11 @@
                          "y":-100.31728817
                         }],
                  "properties":[
+                        {
+                         "name":"finish",
+                         "type":"string",
+                         "value":"stone-stair"
+                        },
                         {
                          "name":"kind",
                          "type":"string",
@@ -2037,6 +2077,11 @@
                         }],
                  "properties":[
                         {
+                         "name":"finish",
+                         "type":"string",
+                         "value":"stone-stair"
+                        },
+                        {
                          "name":"kind",
                          "type":"string",
                          "value":"stairs"
@@ -2068,6 +2113,11 @@
                          "y":-72.33568432
                         }],
                  "properties":[
+                        {
+                         "name":"finish",
+                         "type":"string",
+                         "value":"stone-stair"
+                        },
                         {
                          "name":"kind",
                          "type":"string",
@@ -2101,6 +2151,11 @@
                         }],
                  "properties":[
                         {
+                         "name":"finish",
+                         "type":"string",
+                         "value":"bedrock"
+                        },
+                        {
                          "name":"kind",
                          "type":"string",
                          "value":"ramp"
@@ -2132,6 +2187,11 @@
                          "y":-159.55480933
                         }],
                  "properties":[
+                        {
+                         "name":"finish",
+                         "type":"string",
+                         "value":"bedrock"
+                        },
                         {
                          "name":"kind",
                          "type":"string",
@@ -2165,6 +2225,11 @@
                         }],
                  "properties":[
                         {
+                         "name":"finish",
+                         "type":"string",
+                         "value":"bedrock"
+                        },
+                        {
                          "name":"kind",
                          "type":"string",
                          "value":"ramp"
@@ -2197,6 +2262,11 @@
                         }],
                  "properties":[
                         {
+                         "name":"finish",
+                         "type":"string",
+                         "value":"bedrock"
+                        },
+                        {
                          "name":"kind",
                          "type":"string",
                          "value":"ramp"
@@ -2228,6 +2298,11 @@
                          "y":-99.04898285
                         }],
                  "properties":[
+                        {
+                         "name":"finish",
+                         "type":"string",
+                         "value":"bedrock"
+                        },
                         {
                          "name":"kind",
                          "type":"string",
@@ -5446,7 +5521,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"fern"
                         },
                         {
                          "name":"scale",
@@ -5475,7 +5550,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"fern"
                         },
                         {
                          "name":"scale",
@@ -5562,7 +5637,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"fern"
                         },
                         {
                          "name":"scale",
@@ -5591,7 +5666,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"mountain-grass"
                         },
                         {
                          "name":"scale",
@@ -5620,7 +5695,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"fern"
                         },
                         {
                          "name":"scale",
@@ -6084,7 +6159,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"fern"
                         },
                         {
                          "name":"scale",
@@ -6113,7 +6188,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"fern"
                         },
                         {
                          "name":"scale",
@@ -6143,7 +6218,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"mountain-grass"
                         },
                         {
                          "name":"scale",
@@ -6230,7 +6305,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"mountain-grass"
                         },
                         {
                          "name":"scale",
@@ -6259,7 +6334,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"fern"
                         },
                         {
                          "name":"scale",
@@ -6288,7 +6363,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"fern"
                         },
                         {
                          "name":"scale",
@@ -6839,7 +6914,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"fern"
                         },
                         {
                          "name":"scale",
@@ -6868,7 +6943,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"mountain-grass"
                         },
                         {
                          "name":"scale",
@@ -6897,7 +6972,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"fern"
                         },
                         {
                          "name":"scale",
@@ -6984,7 +7059,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"fern"
                         },
                         {
                          "name":"scale",
@@ -7013,7 +7088,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"fern"
                         },
                         {
                          "name":"scale",
@@ -7042,7 +7117,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"mountain-grass"
                         },
                         {
                          "name":"scale",
@@ -7361,7 +7436,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"mountain-grass"
                         },
                         {
                          "name":"scale",
@@ -7390,7 +7465,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"fern"
                         },
                         {
                          "name":"scale",
@@ -7419,7 +7494,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"fern"
                         },
                         {
                          "name":"scale",
@@ -7797,7 +7872,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"fern"
                         },
                         {
                          "name":"scale",
@@ -7826,7 +7901,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"mountain-grass"
                         },
                         {
                          "name":"scale",
@@ -7855,7 +7930,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"fern"
                         },
                         {
                          "name":"scale",
@@ -8319,7 +8394,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"fern"
                         },
                         {
                          "name":"scale",
@@ -8348,7 +8423,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"fern"
                         },
                         {
                          "name":"scale",
@@ -8377,7 +8452,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"mountain-grass"
                         },
                         {
                          "name":"scale",
@@ -8464,7 +8539,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"mountain-grass"
                         },
                         {
                          "name":"scale",
@@ -8841,7 +8916,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"fern"
                         },
                         {
                          "name":"scale",
@@ -8870,7 +8945,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"fern"
                         },
                         {
                          "name":"scale",
@@ -8958,7 +9033,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"fern"
                         },
                         {
                          "name":"scale",
@@ -8987,7 +9062,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"mountain-grass"
                         },
                         {
                          "name":"scale",
@@ -9016,7 +9091,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"fern"
                         },
                         {
                          "name":"scale",
@@ -9509,7 +9584,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"fern"
                         },
                         {
                          "name":"scale",
@@ -9538,7 +9613,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"fern"
                         },
                         {
                          "name":"scale",
@@ -9567,7 +9642,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"mountain-grass"
                         },
                         {
                          "name":"scale",
@@ -9654,7 +9729,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"mountain-grass"
                         },
                         {
                          "name":"scale",
@@ -9683,7 +9758,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"fern"
                         },
                         {
                          "name":"scale",
@@ -9973,7 +10048,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"fern"
                         },
                         {
                          "name":"scale",
@@ -10060,7 +10135,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"fern"
                         },
                         {
                          "name":"scale",
@@ -10089,7 +10164,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"mountain-grass"
                         },
                         {
                          "name":"scale",
@@ -10118,7 +10193,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"fern"
                         },
                         {
                          "name":"scale",
@@ -10583,7 +10658,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"fern"
                         },
                         {
                          "name":"scale",
@@ -10612,7 +10687,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"fern"
                         },
                         {
                          "name":"scale",
@@ -10641,7 +10716,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"mountain-grass"
                         },
                         {
                          "name":"scale",
@@ -10728,7 +10803,7 @@
                         {
                          "name":"asset",
                          "type":"string",
-                         "value":"shrub"
+                         "value":"mountain-grass"
                         },
                         {
                          "name":"scale",

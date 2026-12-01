@@ -196,8 +196,8 @@ function sceneryTransform(map, terrain, object) {
 export async function buildWorldProps(map, group, terrain) {
   const entries = await loadAssets();
   const act1Entries=new Map();
-  if(map.meta.map3&&map.meta.stage>=4){
-    const assets=[...new Set(map.objects.filter(o=>o.act1Model||Object.hasOwn(act1Props,o.asset)).map(o=>o.asset))];
+  if(map.meta.map3){
+    const assets=[...new Set(map.objects.filter(o=>o.act1Model||map.meta.stage>=4&&Object.hasOwn(act1Props,o.asset)).map(o=>o.asset))];
     await Promise.all(assets.map(async asset=>act1Entries.set('act1:'+asset,await loadAct1Prop(asset))));
   }
   const batches = new Map();

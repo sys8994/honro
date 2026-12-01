@@ -111,6 +111,12 @@ def use_released_hashes(map_data, released):
             if key in previous:
                 current[key]=previous[key]
 
+def pilot_physics(packet):
+    result={key:value for key,value in packet.items() if key not in ('visualHash','elevationRevision')}
+    result['connectors']=[{key:value for key,value in link.items() if key!='finish'}
+                          for link in packet['connectors']]
+    return result
+
 if __name__=='__main__':
     ap=argparse.ArgumentParser();ap.add_argument('files',nargs='*',type=Path);ap.add_argument('--validate',action='store_true');ap.add_argument('--check',action='store_true');args=ap.parse_args()
     files=args.files or sorted(SOURCE.glob('*.tmj'))
@@ -118,16 +124,23 @@ if __name__=='__main__':
     for file in files:
         try:
             m=compile_source(file);dest,world=destinations(file,m)
-            if (not m['meta'].get('map3') or m['meta']['stage']<=3) and dest.exists():
-                use_released_hashes(m,json.loads(dest.read_bytes()))
+            is_pilot=m['meta'].get('map3') and m['meta']['stage']<=3
+            previous=json.loads(dest.read_bytes()) if dest.exists() and (is_pilot or not m['meta'].get('map3')) else None
+            if previous:use_released_hashes(m,previous)
+            packet=canonical_geometry(compile_world3d(m)) if world else None
+            if (is_pilot and previous and world.exists() and m['meta']['revision']==previous['meta']['revision']
+                    and m['meta']['elevationRevision']!=previous['meta']['elevationRevision']):
+                # Display-only refreshes can keep the released save surface.
+                if pilot_physics(json.loads(encode(packet)))==pilot_physics(json.loads(world.read_bytes())):
+                    packet['elevationRevision']=m['meta']['elevationRevision']=previous['meta']['elevationRevision']
             data=encode(m)
             if args.check and (not dest.exists() or dest.read_bytes()!=data):raise ValueError('compiled data differs; recompile from Tiled')
             pending.append((dest,data));print(f"{file.name}: {len(m['relief']['faces'])} edge segments, {len(m['objects'])} doodads")
             if world:
-                packet=encode_world3d(m)
-                if args.check and (not world.exists() or world.read_bytes()!=packet):
+                world_data=encode(packet)
+                if args.check and (not world.exists() or world.read_bytes()!=world_data):
                     raise ValueError('compiled 3D geometry differs; recompile from Tiled')
-                pending.append((world,packet))
+                pending.append((world,world_data))
         except (KeyError,TypeError,ValueError) as err:ap.exit(1,f'{file.name}: {err}\n')
     if not args.validate and not args.check:
         for dest,data in pending:atomic(dest,data)
