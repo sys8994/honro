@@ -40,19 +40,13 @@ function controlRegister(app,footer){
   const vitals=footer.querySelector('.hud-vitals');
   const stick=byId('joystick'),fire=byId('fire'),slots=byId('combat-skills');
   const party=byId('hero-switches'),status=byId('combat-status');
-  const command=section('ui1-command'),actor=section('ui1-actor'),folio=section('ui1-folio');
-  const portrait=section('ui1-portrait');portrait.setAttribute('aria-hidden','true');
   const instrument=section('ui1-instruments'),keys=section('ui1-keys'),wheel=section('ui1-wheel');
   const guide=section('ui1-hint');guide.setAttribute('role','status');guide.hidden=true;
-  const name=document.createElement('strong');
-  const overview=section('ui1-actor-name');overview.append(name,status);
-  folio.append(overview,vitals);actor.append(portrait,folio);
-  command.append(actor,slots);
   keys.append(byId('move-lock'),radial.querySelector('.honro-defend'));
   wheel.append(fire,byId('read-aim'));instrument.append(keys,wheel);
   const pad=section('ui1-pad');
   pad.append(stick,stick.querySelector('.tv-wind'));
-  footer.classList.remove('arcfall-hud');footer.classList.add('ui1-console');
+  footer.classList.remove('arcfall-hud','honro-compact-hud');footer.classList.add('ui1-console');
   for(const [el,old] of [[vitals,'hud-vitals'],[slots,'skill-strip'],[party,'hero-switches']]){
     el.classList.remove(old);el.classList.add('ui1-'+old);
   }
@@ -60,13 +54,11 @@ function controlRegister(app,footer){
   // Keep native events, pointer capture, accessible Names and actual input IDs.
   keys.firstElementChild.querySelector('.fire-inner span').textContent='조준';
   fire.setAttribute('aria-keyshortcuts','Space');
-  footer.append(guide,party,pad,command,instrument);
+  footer.append(guide,status,party,pad,slots,vitals,instrument);
   prior.remove();oldControls.remove();
   const battle=footer.closest('.battle');battle.classList.add('ui1-battle');
   const reset=byId('camera-reset');
   if(reset){battle.append(reset);reset.classList.add('ui1-camera-reset');}
-  const marker=footer.querySelector('.charge-dial');
-  marker.insertAdjacentHTML('afterbegin','<circle class="ui1-charge-notches" cx="50" cy="50" r="42" pathLength="100"/>');
   const scene=app.scene;
   const observer=new ResizeObserver(()=>{
     battle.style.setProperty('--ui-deck',footer.offsetHeight+'px');
@@ -74,19 +66,13 @@ function controlRegister(app,footer){
     scene.uiMarkerBounds={left:deck.left-canvas.left,right:deck.right-canvas.left,top:deck.top-canvas.top};
   });
   observer.observe(footer);observer.observe(scene.canvas);app.ui1Observer?.disconnect();app.ui1Observer=observer;
-  return {battle,footer,guide,portrait,name,party,fire};
+  return {battle,footer,guide,party,fire};
 }
 function renderActor(app,ui){
   const e=app.engine,b=e.b,players=b.units.filter(u=>u.side===0&&!u.summoned);
   const u=(e.active?.side===0&&!e.active.summoned?e.active:null)||players.find(v=>v.id===ui.actorId&&!v.dead)||players.find(v=>!v.dead)||players[0];
   if(!u)return;
   ui.actorId=u.id;
-  if(ui.portrait.dataset.hero!==u.cls){
-    ui.portrait.dataset.hero=u.cls;
-    ui.portrait.innerHTML=G.HonroPortraits.markup(u.cls,'bust','ui1-active');
-    app.drawPortraits();
-  }
-  text(ui.name,G.HONRO_CONTENT.hero[u.cls]?.name||u.name);
   for(const chip of ui.party.children){
     const ally=e.unit(chip.dataset.id);if(!ally)continue;
     const hp=Math.max(0,ally.hp)/ally.maxHp*100;
@@ -199,6 +185,70 @@ function dressCamp(app,expanded){
   summary.textContent='동행 능력치';stats.before(details);details.append(summary,stats);
 }
 
+function restStage(app){
+  return G.HonroRestJourney.restNext(app)?.stageId??app.profile.lastStage??1;
+}
+
+function mountRest(app,screen){
+  const previous=screen.querySelector('.rest-landscape'),old=previous?.querySelector('.rest-world');
+  if(!old||restStage(app)>10)return false;
+  G.HonroRestJourney.stopMotion(app);
+  // The native panorama owns pan and pinch on its former display node.
+  const landscape=previous.cloneNode(false);
+  landscape.removeAttribute('style');landscape.append(...previous.childNodes);previous.replaceWith(landscape);
+  screen.classList.add('ui2-rest');
+  const people=new Map(),targets=section('ui2-rest-targets');
+  const fire=old.querySelector('.rest-fire');
+  fire.removeAttribute('style');targets.append(fire);
+  const response=section('ui2-rest-response');response.hidden=true;response.setAttribute('role','status');
+  for(const button of old.querySelectorAll('.rest-person')){
+    const cls=button.dataset.class;
+    button.removeAttribute('style');button.querySelector('canvas')?.remove();
+    if(button.disabled&&!button.querySelector('.rest-person-label small')){
+      button.disabled=false;button.removeAttribute('aria-disabled');button.removeAttribute('data-action');
+      button.setAttribute('aria-label',G.HONRO_CONTENT.hero[cls].name+' · 휴식');
+    }
+    button.addEventListener('click',()=>{
+      if(app.dialogue||app.modal.classList.contains('open'))return;
+      app.ui2Rest?.renderer?.react(cls);
+      if(button.dataset.action)return;
+      response.textContent=G.HONRO_CONTENT.hero[cls].name+' · 모닥불 곁에서 쉬고 있다.';
+      response.hidden=false;
+      clearTimeout(response.dismiss);
+      response.dismiss=setTimeout(()=>{response.hidden=true;},2200);
+    });
+    people.set(cls,button);targets.append(button);
+  }
+  targets.append(response);old.replaceWith(targets);
+  landscape.querySelector('[data-rest-center]')?.remove();
+  const depart=landscape.querySelector('.rest-next:not(:disabled)');
+  if(depart)depart.textContent='출정';
+  let rest=app.ui2Rest;
+  if(!rest){
+    const view=section('ui2-rest-view'),status=section('ui2-rest-status');
+    const canvas=document.createElement('canvas');canvas.className='ui2-rest-canvas';canvas.setAttribute('aria-hidden','true');
+    status.setAttribute('role','status');status.textContent='쉼터를 준비하는 중';view.append(canvas,status);
+    rest={view,renderer:null,mode:'rest',parent:landscape,controls:null};app.ui2Rest=rest;
+    import('./ui2-rest.mjs').then(module=>module.buildRestView(app,view,canvas)).then(renderer=>{
+      if(app.ui2Rest!==rest){renderer?.dispose();return;}
+      rest.renderer=renderer;renderer?.attach(rest.parent,rest.mode,rest.controls);
+    }).catch(error=>{
+      if(app.ui2Rest!==rest)return;
+      console.error('Full 3D rest view',error);
+      status.textContent='쉼터를 그릴 수 없습니다';view.dataset.ready='failed';
+    });
+  }
+  updateRestView(rest,landscape,'rest',{people,fire});
+  return true;
+}
+
+function updateRestView(rest,parent,mode,controls=null){
+  Object.assign(rest,{parent,mode});
+  if(controls)rest.controls=controls;
+  if(rest.renderer)rest.renderer.attach(parent,mode,controls);
+  else parent.prepend(rest.view);
+}
+
 function presentationTransitions(app,hints){
   let first=app.root.firstElementChild;
   let fromPrologue=false;
@@ -218,14 +268,18 @@ function presentationTransitions(app,hints){
     first=screen;
     if(screen.matches('.rest-screen')){
       const fire=screen.querySelector('.rest-fire');
-      if(fire&&hints.on&&app.profile.cleared[1]&&!hints.done.has('camp')){
+      const spatial=mountRest(app,screen);
+      if(!spatial&&fire&&hints.on&&app.profile.cleared[1]&&!hints.done.has('camp')){
         const hint=section('ui1-rest-hint');hint.textContent=phrases.camp[0];fire.after(hint);
       }
       if(fromPrologue){
         fromPrologue=false;
-        const title=section('ui1-act-title');title.textContent='제1막';title.setAttribute('role','status');
+        const title=section('ui1-act-title');title.textContent='1막';title.setAttribute('role','status');
         screen.append(title);setTimeout(()=>title.remove(),1800);
       }
+    }
+    if(app.ui2Rest&&!screen.matches('.ui2-rest,.camp-screen')){
+      app.ui2Rest.renderer?.dispose();app.ui2Rest=null;
     }
     if(screen.matches('.rest-screen,.battle-screen,.journey-screen')&&!reducedMotion()&&!document.hidden){
       screen.classList.add('ui1-screen-enter');
@@ -330,6 +384,8 @@ export function bindUi(product){
       const result=showCamp.apply(this,args);
       if(this.screen==='camp'){
         dressCamp(this,expanded);
+        const layer=this.root.querySelector('.camp-screen');
+        if(layer&&this.ui2Rest){layer.classList.add('ui2-camp-layer');updateRestView(this.ui2Rest,layer,'camp');}
         if(!this.debugMode)complete(hints,'camp');
       }
       return result;

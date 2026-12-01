@@ -27,7 +27,7 @@ export function modelKind(unit,battle){
 }
 const loop=name=>name==='Idle'||name==='Walk';
 
-export async function loadWorldActors(base, art){
+export async function loadWorldActors(base, art, initialModels=chapterModels){
   const assets=new URL('assets/characters3d/',base);
   const response=await fetch(new URL('manifest.json',assets));
   if(!response.ok)throw Error('3D world character manifest '+response.status);
@@ -58,7 +58,7 @@ export async function loadWorldActors(base, art){
     pending.set(kind,task);
     return task;
   }
-  await Promise.all(chapterModels.map(load));
+  await Promise.all(initialModels.map(load));
   return {create:(group,terrain,projection)=>new WorldActors(manifest,models,load,group,terrain,projection)};
 }
 
