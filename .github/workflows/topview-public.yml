@@ -117,7 +117,7 @@ jobs:
         run: python topview/tests/public_test.py topview/tests/world3d-combat-check.py --base "${PUBLIC_ROOT}topview/world3d.html" --out _local/public-entry/world3d-combat
       - name: Resume a saved XY battle in production Full 3D
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
-        run: python topview/tests/world3d-promotion.py --base "${PUBLIC_ROOT}" --out _local/public-entry/world3d-promotion
+        run: python topview/tests/public_test.py topview/tests/world3d-promotion.py --base "${PUBLIC_ROOT}" --out _local/public-entry/world3d-promotion
       - name: Resume a pre-Hybrid XYZ flight and retry on the current surface
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
         run: python topview/tests/public_test.py topview/tests/m33_save.py --base "${PUBLIC_ROOT}" --out _local/public-entry/m33-save

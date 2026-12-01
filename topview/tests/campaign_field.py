@@ -32,10 +32,16 @@ places={1:'cart-wave',2:'procession',3:'ferry',4:'gate',5:'cleat',6:'midDeck',7:
 def record():
     (args.out/(mode+'.json')).write_text(json.dumps(report,ensure_ascii=False,indent=2))
 def ready(p):
-    end=time.monotonic()+28
+    end=time.monotonic()+40
     while time.monotonic()<end:
         skip=p.locator('[data-action="dialogue-skip"]:visible')
-        if skip.count():skip.first.click(force=True,timeout=2800)
+        if skip.count():
+            # The in-game dialog stays on the same page. Send the native input
+            # without waiting for a browser navigation during GPU warmup.
+            box=skip.first.bounding_box(timeout=12000)
+            if box:
+                pointer=p.touchscreen.tap if args.mobile else p.mouse.click
+                pointer(box['x']+box['width']/2,box['y']+box['height']/2)
         elif p.evaluate("!!HonroApp.engine && HonroApp.canInput() && !HonroStory.turnPaused(HonroApp)"):return
         p.wait_for_timeout(100)
     raise AssertionError(p.locator('body').inner_text()[-420:])
