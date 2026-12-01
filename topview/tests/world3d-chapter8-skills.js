@@ -1,5 +1,6 @@
 allSkills => {
   const live=HonroApp.engine,C=HONRO_CORE,world=live.combat3d;
+  const step=live.simulationStep??C.STEP;
   const base=structuredClone(live.b);
   const source=live.actorWorld(live.unit('s8-4')),x=source.x,y=source.y+2.5;
   const floor=world.support(x,y,Infinity,s=>s.landable);
@@ -24,7 +25,7 @@ allSkills => {
       sim.planningBudget(4);
       peakProjectiles=Math.max(peakProjectiles,b.projectiles.length);
       const begin=performance.now();
-      sim.tick(C.STEP);
+      sim.tick(step);
       ticks.push(performance.now()-begin);
     }
     ticks.sort((a,b)=>a-b);

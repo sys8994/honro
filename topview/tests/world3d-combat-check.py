@@ -14,6 +14,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--base', required=True, help='Absolute URL of topview/world3d.html')
     parser.add_argument('--out', required=True, type=Path)
+    parser.add_argument('--hz', type=int, choices=(60, 30), help='Override the world step for this comparison')
     parser.add_argument('--registry', action='store_true', help='Also audit the full detached skill registry')
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
@@ -29,6 +30,8 @@ def main():
         enter_chapter(page)
         ready(page)
         page.wait_for_function('() => HonroApp.scene?.world3d && HonroApp.scene.worldStats.frame > 0')
+        if args.hz:
+            page.evaluate('hz=>HonroApp.engine.combat3d.step=1/hz', args.hz)
         result = page.evaluate(Path(__file__).with_name('world3d-combat-cases.js').read_text())
         if args.registry:
             registry = page.evaluate(Path(__file__).with_name('world3d-spatial-skills.js').read_text())

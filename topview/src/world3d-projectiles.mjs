@@ -233,7 +233,11 @@ export class WorldProjectiles {
       vertexColors:true, transparent:true, opacity:.83, depthWrite:false, toneMapped:false
     }));
     this.lines.frustumCulled = false;
-    this.group.add(this.lines);
+    const guideGeometry=geometry.clone();
+    this.guideLines=new THREE.LineSegments(guideGeometry,this.lines.material);
+    this.guideLines.frustumCulled=false;
+    this.guideLines.visible=false;
+    this.group.add(this.lines,this.guideLines);
     const faces=new THREE.BufferGeometry();
     faces.setAttribute('position',new THREE.BufferAttribute(new Float32Array(3072),3).setUsage(THREE.DynamicDrawUsage));
     this.sheets=new THREE.Mesh(faces,new THREE.MeshBasicMaterial({color:0xdfe6df,transparent:true,
@@ -362,13 +366,10 @@ export class WorldProjectiles {
   guide(e,pred, color) {
     if (!pred) return;
     const points=pred.points ?? [];
-    if(this.groundPrediction!==pred){
-      this.groundPrediction=pred;
-      this.groundSegments=projectGroundPath(points,this.spatial.support);
-      this.dropGuide=pred.footprint?this.dropOutline(e,pred.footprint):null;
-    }
+    const groundSegments=projectGroundPath(points,this.spatial.support);
+    const dropGuide=pred.footprint?this.dropOutline(e,pred.footprint):null;
     this.color.set('#bdbca3').multiplyScalar(.72);
-    for(const [a,b] of this.groundSegments)this.segment(a,b);
+    for(const [a,b] of groundSegments)this.segment(a,b);
     this.color.set(color).multiplyScalar(.86);
     if (pred.turnIndex !== undefined) {
       this.path(points.slice(0,pred.turnIndex+1), true);
@@ -383,7 +384,7 @@ export class WorldProjectiles {
     if (valid(at) && Number.isFinite(pred.radius) && pred.radius>0) {
       const floor=this.groundedAt(at);
       if(pred.geometry)this.shape(pred.geometry,at,1,true);
-      else if(this.dropGuide)this.path(this.dropGuide,true);
+      else if(dropGuide)this.path(dropGuide,true);
       else if(!Object.hasOwn(pred,'footprint'))
         this.ring(floor??at,pred.radius/this.scale,!!floor,true,44);
       this.color.set(color);
@@ -395,6 +396,34 @@ export class WorldProjectiles {
       this.color.set('#e7d9b7');
       this.ring(touched,.15,false,true,20);
     }
+  }
+
+  updateGuide(e,pred,color){
+    const lines=this.guideLines;
+    lines.visible=!!pred;
+    this.stats.guideBuildMs=0;
+    if(!pred){this.guidePrediction=null;this.stats.guideSegments=0;return;}
+    const baseOnly=!!this.guideBaseOnly;
+    if(this.guidePrediction===pred&&this.guideColor===color&&this.lastGuideBaseOnly===baseOnly){
+      lines.visible=lines.geometry.drawRange.count>0;
+      return;
+    }
+    const start=performance.now(),previous={vertices:this.vertices,colors:this.colors,count:this.count};
+    const g=lines.geometry;
+    this.vertices=g.getAttribute('position');this.colors=g.getAttribute('color');this.count=0;
+    try{
+      this.guide(e,pred,color);
+      g.setDrawRange(0,this.count);
+      lines.visible=this.count>0;
+      for(const attribute of [this.vertices,this.colors]){
+        attribute.clearUpdateRanges();
+        attribute.addUpdateRange(0,this.count*3);
+        attribute.needsUpdate=lines.visible;
+      }
+      this.guidePrediction=pred;this.guideColor=color;this.lastGuideBaseOnly=baseOnly;
+      this.stats.guideSegments=this.count/2;
+      this.stats.guideBuildMs=performance.now()-start;
+    }finally{Object.assign(this,previous);}
   }
 
   bindFlight(e){
@@ -411,7 +440,7 @@ export class WorldProjectiles {
     e.onWorldFlight=this.observeFlight;
   }
 
-  shot(p) {
+  shot(p,step) {
     const at=p.xyz;
     if (!valid(at)) return;
     if(p.worldSkill?.kind==='tetra'&&p.worldSkill.children){
@@ -443,9 +472,9 @@ export class WorldProjectiles {
         if(p.worldOrbit){
           const frame=p.worldOrbit.frame??directionFrame({x:at.vx,y:at.vy,z:at.vz});
           const head=orbitWorldPoint(at,frame,blade,p.age,this.scale);
-          const next=orbitWorldPoint(at,frame,blade,p.age+1/120,this.scale);
+          const next=orbitWorldPoint(at,frame,blade,p.age+step,this.scale);
           position(head,this.pose.position);
-          this.heading.set((next.x-head.x)*120+at.vx,(next.z-head.z)*120+at.vz,(next.y-head.y)*120+at.vy);
+          this.heading.set((next.x-head.x)/step+at.vx,(next.z-head.z)/step+at.vz,(next.y-head.y)/step+at.vy);
           this.pose.quaternion.identity();
           if(this.heading.lengthSq()>1e-8)this.pose.quaternion.setFromUnitVectors(up,this.heading.normalize());
           this.pose.scale.setScalar(.8);this.pose.updateMatrix();
@@ -457,9 +486,9 @@ export class WorldProjectiles {
           }
           continue;
         }
-        const now=C.orbitPoint(p,blade), next=C.orbitPoint(p,blade,p.age+1/120);
+        const now=C.orbitPoint(p,blade), next=C.orbitPoint(p,blade,p.age+C.STEP);
         this.pose.position.set(at.x+(now.x-p.x)/this.scale,at.z,at.y+(now.y-p.y)/this.scale);
-        this.heading.set((next.x-now.x)*120/this.scale+(at.vx??0),at.vz??0,(next.y-now.y)*120/this.scale+(at.vy??0));
+        this.heading.set((next.x-now.x)/(C.STEP*this.scale)+(at.vx??0),at.vz??0,(next.y-now.y)/(C.STEP*this.scale)+(at.vy??0));
         this.pose.quaternion.identity();
         if(this.heading.lengthSq()>1e-8)this.pose.quaternion.setFromUnitVectors(up,this.heading.normalize());
         this.pose.scale.setScalar(.8);
@@ -630,7 +659,9 @@ export class WorldProjectiles {
     }
     if(shape.kind==='skyColumn'){
       const {at,radius,height}=shape,top={...at,z:at.z+height};
-      this.ring(at,radius,false,true,48);this.ring(top,radius,false,true,48);
+      this.ring(at,radius,false,true,48);
+      if(guide&&this.guideBaseOnly)return;
+      this.ring(top,radius,false,true,48);
       for(let i=0;i<8;i++){
         const angle=i*Math.PI/4,x=at.x+radius*Math.cos(angle),y=at.y+radius*Math.sin(angle);
         this.path([{x,y,z:at.z},{x,y,z:top.z}],true);
@@ -640,6 +671,12 @@ export class WorldProjectiles {
     if(shape.kind==='baguaWall'){
       const {at,vertices,radius,height}=shape,top=q=>({...q,z:q.z+height});
       this.ring(at,radius,false,guide,32);
+      if(guide&&this.guideBaseOnly){
+        for(const [i,b] of vertices.entries()){
+          this.path([at,b,vertices[(i+1)%8]],true);
+        }
+        return;
+      }
       this.ring(top(at),radius,false,guide,32);
       for(const [i,b] of vertices.entries())for(const a of [at,vertices[(i+1)%8]]){
         this.path([a,b,top(b),top(a)],guide);
@@ -758,7 +795,8 @@ export class WorldProjectiles {
     if(this.history&&this.traceBattle!==e.b){
       this.history.clear();this.flightHeadings.clear();this.traceBattle=e.b;
     }
-    for (const shot of e.b.projectiles) this.shot(shot);
+    const step=e.simulationStep??globalThis.HONRO_CORE.STEP;
+    for (const shot of e.b.projectiles) this.shot(shot,step);
     if(this.history){
       this.ribbons.begin();
       const dense=this.history.rows.size>=10;
@@ -815,7 +853,7 @@ export class WorldProjectiles {
       this.color.set('#dfc998').multiplyScalar(.78);
       this.path(this.dropImpact,true);
     }
-    this.guide(e,pred,color);
+    this.updateGuide(e,pred,color);
     this.sheets.geometry.setDrawRange(0,this.sheetCount);
     this.sheets.visible=this.sheetCount>0;
     this.sheets.geometry.getAttribute('position').needsUpdate=this.sheets.visible;
@@ -833,6 +871,7 @@ export class WorldProjectiles {
     this.ribbons?.dispose();this.history?.clear();
     this.ink?.dispose();
     for (const model of Object.values(this.models)) model.dispose();
+    this.guideLines.geometry.dispose();
     this.lines.geometry.dispose();
     this.lines.material.dispose();
     this.sheets.geometry.dispose();this.sheets.material.dispose();

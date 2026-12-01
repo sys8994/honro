@@ -1,5 +1,6 @@
 () => {
   const {engine: live, scene, stage} = HonroApp, C = HONRO_CORE;
+  const step=live.simulationStep??C.STEP;
   const assert = (value,message) => {if (!value) throw Error(message);};
   assert(stage.id===1 && live.usesWorldCombat && !!live.combat3d && scene.world3d, 'Missing real Yeonmok M2 runtime');
   const world=live.combat3d;
@@ -46,7 +47,7 @@
       for(;ticks<limit&&e.b.projectiles.length;ticks++) {
         for(const active of [...e.b.projectiles])if(e.b.projectiles.includes(active)){
           modes.add(active.mode);
-          e.stepProjectile(active,C.STEP);
+          e.stepProjectile(active,step);
         }
         returned ||= !!p.returning;
         children=Math.max(children,e.b.projectiles.filter(unit=>unit!==p).length);
@@ -132,10 +133,10 @@
     assert(stableState(e)===before,'Lance forecast mutated battle');
     assert(e.fire(skill.id,0,1),'Lance refused its cast');
     const p=e.b.projectiles[0],actual=play(e,p),policy=C.spatialPolicy(skill);
-    assert(!actual.first&&!actual.remaining&&actual.ticks*C.STEP<policy.trigger,'Distance did not win over time');
+    assert(!actual.first&&!actual.remaining&&actual.ticks*step<policy.trigger,'Distance did not win over time');
     assert(Math.abs(actual.end.travelled-policy.triggerDistance)<1e-7&&near(predicted.xyz,actual.end)<1e-7,
       JSON.stringify({actual,predicted}));
-    return {distance:actual.end.travelled,time:actual.ticks*C.STEP,endpoint:actual.end,timeLimit:policy.trigger};
+    return {distance:actual.end.travelled,time:actual.ticks*step,endpoint:actual.end,timeLimit:policy.trigger};
   });
   run('real normal reflection',()=>{
     const shot=cast('M02',xy(4.6,10.95),high,.43);
@@ -240,7 +241,7 @@
     assert(aim?.skill===skill.id&&aim.targetId===target.id,'Enemy did not prepare a reachable skill');
     let fired;
     for(let i=0;i<240&&!fired;i++){
-      e.tick(C.STEP);
+      e.tick(step);
       fired=e.b.projectiles.find(p=>p.owner===user.id&&p.xyz);
     }
     assert(fired,'Enemy did not release the planned XYZ shot');
@@ -367,6 +368,27 @@
     };
     return {samples:[shot('A04',1),shot('A04',8),shot('A01',1)]};
   });
+  run('S12 highlights a local orbit candidate without predicting blade damage',()=>{
+    const {e,user,target,skill}=fixture('S12',xy(6.5,20),xy(9.0,20.45));
+    const distant=structuredClone(target);
+    distant.id='outside-orbit';
+    position(distant,xy(6.5,27));
+    e.b.units.push(distant);
+    const rank=8,power=.62,angle=0;
+    user.ranks.S12=rank;
+    const before=stableState(e),prediction=e.predict(user,skill,angle,power);
+    assert(stableState(e)===before,'Orbit guide changed live state');
+    assert(!prediction.affected.length&&prediction.highlighted.includes(target.id)&&
+      !prediction.highlighted.includes(distant.id),'Display candidates ignored the local XYZ envelope');
+    assert(e.fire(skill.id,angle,power),'Orbit cast refused');
+    const p=e.b.projectiles[0];
+    e.stepProjectile(p,step);
+    assert(near(p.xyz,prediction.points[1].xyz)<1e-7,'Guide did not follow the real orbit center');
+    const actual=play(e,p);
+    assert(!actual.remaining&&p.orbit.blades.every(b=>Object.values(b.hits).every(n=>n<=2)), 'Orbit hit limit or terminal changed');
+    return {candidates:prediction.highlighted,affected:prediction.affected,blades:p.orbit.blades.length,
+      targetDamage:5000-target.hp,actual};
+  });
   run('area height and blocked AI use real layers',()=>{
     const {e,user,target,skill}=fixture('A01',low,high);
     const t0=performance.now(),prediction=e.bestShot(user,skill,target),planMs=performance.now()-t0;
@@ -384,7 +406,8 @@
     const originalPreview=e.predict(user,skill,angle,.74,undefined,true);
     assert(e.fire(skill.id,angle,.74),'Restore fixture cast rejected');
     const projectile=e.b.projectiles[0];
-    for(let tick=0;tick<10;tick++)e.stepProjectile(projectile,C.STEP);
+    for(let age=0;age+step<=.084;age+=step)e.stepProjectile(projectile,step);
+    assert(e.b.projectiles.includes(projectile),'Save fixture already resolved');
     const at=structuredClone(projectile.xyz), save=JSON.parse(stableState(e)), oldProjectile=structuredClone(save.projectiles[0]);
     const restored=new live.constructor(save), p=restored.b.projectiles.find(q=>q.id===projectile.id);
     assert(JSON.stringify(at)===JSON.stringify(p?.xyz),'XYZ flight state changed on restore');
@@ -407,5 +430,5 @@
     }
   }
   return {scope:'Actual Yeonmok review runtime; isolated controlled battles, not a campaign playthrough',
-    stage:stage.id,stepSeconds:C.STEP,worldCollision:world.collision.stats,cases,rangeSamples};
+    stage:stage.id,stepSeconds:step,worldCollision:world.collision.stats,cases,rangeSamples};
 }

@@ -715,9 +715,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const C=globalThis.HONRO_CORE,skill=C.SKILLS[selected];
       e.inspectWorldImpact=!!this.viewOptions?.debugWorldImpact;
       const beforeGuide=performance.now();
-      const prediction=worldAimPreview(this,e,skill,power,charging);
+      const prediction=worldAimPreview(this,e,skill,power,charging,paused);
       const afterGuide=performance.now();
-      const actors=this.actors3d.update(e,paused?0:dt,charging,this.time,this,camera,prediction?.affected,{power,skill});
+      const actors=this.actors3d.update(e,paused?0:dt,charging,this.time,this,camera,
+        prediction?.highlighted??prediction?.affected,{power,skill});
       this.visibleActors=[...actors.values()];
       this.cutsceneArt?.update(this,e);
       this.hoverUnitId=this.mousePoint&&!this.uiBlocked?.()?this.pickScreenUnit(this.mousePoint)?.id:null;

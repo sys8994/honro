@@ -1328,24 +1328,25 @@
                                 {this.power = this.chargePower(now);this.audio?.skills?.updateCharge(this.engine.active,this.selected,(now-this.chargeAt)/1000,this.canInput(),e.usesHybridAim?this.power:undefined);}
                         }
                         this.acc += dt * this.playbackSpeed();
-                        // .06s frame cap × 4 speed × 120Hz needs up to 29 substeps.
+                        const step=e.simulationStep??C.STEP;
+                        const catchUp=Math.round((32*C.STEP)/step);
                         e.planningBudget(4);
                         const moving=e.b.side===0&&e.b.phase==='aim'?e.active:null;
                         const beforeMotion=moving&&[moving.x,moving.y,moving.vx,moving.vy,moving.moveLeft];
                         try{
-                        for (let k = 0; k < 32 && this.acc >= 1 / 120; k++) {
+                        for (let k = 0; k < catchUp && this.acc >= step; k++) {
                             if (e.canAct()) {
                                 let x = clamp(((this.keys.has('ArrowRight')||this.keys.has('KeyD')) ? 1 : 0) - ((this.keys.has('ArrowLeft')||this.keys.has('KeyA')) ? 1 : 0) + this.stick.x, -1, 1);
                                 if (Math.abs(x) > .01) {
-                                    e.move(x, 1 / 120);
+                                    e.move(x, step);
                                     if(e.active?.meleeFollow!=='ready')G.HonroAttackCamera?.resume(this.scene);
                                 }
                             }
-                            e.tick(1 / 120);
+                            e.tick(step);
                             this.validateStick();
-                            simulated+=1/120;
-                            if(!this.dialogue&&!G.HonroAct3Void?.blocked(this))this.missionTick(1 / 120);
-                            this.acc -= 1 / 120;
+                            simulated+=step;
+                            if(!this.dialogue&&!G.HonroAct3Void?.blocked(this))this.missionTick(step);
+                            this.acc -= step;
                             if(!G.HonroAct3Void?.blocked(this)&&['aim','enemy','ally','summon'].includes(e.b.phase))G.HonroStory.turn(this);
                             if (G.HonroAct3Void?.blocked(this)||this.dialogue||G.HonroStory.turnPaused(this)||['won', 'lost'].includes(e.b.phase)){this.acc=0;break;}
                         }

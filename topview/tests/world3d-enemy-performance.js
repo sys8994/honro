@@ -1,5 +1,6 @@
 withQueue => {
   const live=HonroApp.engine,C=HONRO_CORE;
+  const step=live.simulationStep??C.STEP;
   const battle=structuredClone(live.b),world=live.combat3d;
   const hero=live.active,foe=live.unit('s8-4');
   if(battle.honroStage!==8||!foe||foe.honroType!=='mourner')throw Error('Open the production Chapter 8 arena first');
@@ -69,7 +70,7 @@ withQueue => {
     while(samples.length<1660&&sim.b.active===enemy.id&&performance.now()-begin<16500){
       sim.planningBudget(4);
       const tick=performance.now(),before=probeCount(),x0=enemy.x,y0=enemy.y;
-      sim.tick(C.STEP);
+      sim.tick(step);
       if(sim.worldAttackPlan?.phase==='move'&&(enemy.x!==x0||enemy.y!==y0))movementProbes+=probeCount()-before;
       samples.push({ms:performance.now()-tick,phase:sim.b.phase,count:predictions.length});
     }
@@ -97,7 +98,7 @@ withQueue => {
       if(i>0&&phase==='aim')break;
       sim.planningBudget(4);
       const actor=sim.b.active,probes=probeCount(),begin=performance.now();
-      sim.tick(C.STEP);
+      sim.tick(step);
       const ms=performance.now()-begin;
       if(phase==='transition'&&!selected&&sim.b.side===1)selected=[...sim.b.queue];
       if(phase!=='transition'&&actor!==sim.b.active&&sim.unit(actor))
@@ -115,5 +116,5 @@ withQueue => {
       casts:casts.map(x=>({actor:x.actor,id:x.id})),contacts,
       predictionMs:predictions.reduce((sum,p)=>sum+p.ms,0)};
   }
-  return {enemy:foe.id,origin,actors:battle.units.length,triangles:world.collision.stats.triangles,traces,queue};
+  return {step,enemy:foe.id,origin,actors:battle.units.length,triangles:world.collision.stats.triangles,traces,queue};
 }

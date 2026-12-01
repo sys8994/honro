@@ -196,7 +196,7 @@ export function spatialEngine(C,space,projection,world) {
       u.vx=Math.abs(z.x-a.x)<.001?0:u.vx*damp;u.vy=Math.abs(z.y-a.y)<.001?0:u.vy*damp;
       u.x=z.x;u.y=z.y+u.h*.5;u.jumping=false;return true;
     }
-    tick(dt){
+    tick(dt=this.simulationStep??C.STEP){
       const product=globalThis.HonroTopview,app=globalThis.HonroApp;
       if(app?.engine===this){const turn=this.b.round+'|'+this.b.active;
         if(this.controlTurn!==undefined&&this.controlTurn!==turn)app.cancelInput({keepPan:this.b.side===0&&this.b.phase==='aim'});this.controlTurn=turn;
@@ -300,7 +300,7 @@ export function spatialEngine(C,space,projection,world) {
         if(Math.hypot(a.x-z.x,a.y-z.y)>range&&this.beginWorldEnemyMove(u,t,range,false))plan.phase='move';
       }
       if(plan.phase==='move'){
-        if(u.moveLeft>3&&u.tvPath?.length&&this.travelToward(u,u.tvPath.at(-1),1/120)){u.intent='사선 찾기';return;}
+        if(u.moveLeft>3&&u.tvPath?.length&&this.travelToward(u,u.tvPath.at(-1),this.simulationStep)){u.intent='사선 찾기';return;}
         delete u.tvPath;
         plan.phase='aim';
       }
@@ -355,7 +355,7 @@ export function spatialEngine(C,space,projection,world) {
       if(b.turnAge<.22)return;
       if(this.usesWorldCombat&&!u.aiAim&&u.moveLeft>3){
         const lure=C.lureStakeFor(this,u);
-        if(lure&&this.travelToward(u,{x:lure.x,y:lure.y},1/120)){u.intent='유인진목에 이끌림';return;}
+        if(lure&&this.travelToward(u,{x:lure.x,y:lure.y},this.simulationStep)){u.intent='유인진목에 이끌림';return;}
       }
       if(b.honroStage>1&&C.monsterTurn(this,u))return;
       if(this.usesWorldCombat&&u.aiAim&&u.aiAim.age<C.ENEMY_AIM_TELEGRAPH)return;
@@ -373,14 +373,14 @@ export function spatialEngine(C,space,projection,world) {
       const skill=available[(b.round+u.id.length)%available.length],melee=skill.mode.startsWith('beast');
       const blocked=this.usesWorldCombat?null:space.nearest(a,z,3,true,[],true);
       if((d>(melee?u.r+t.r+20:820)||blocked)&&u.moveLeft>3){
-        if(!this.travelToward(u,z,1/120)){u.intent='사선 찾기';this.finishAction();}
+        if(!this.travelToward(u,z,C.STEP)){u.intent='사선 찾기';this.finishAction();}
         return;
       }
       delete u.tvPath;u.tvEnemyBearing=v;u.tvHeading=v;u.facing=v.x>=0?1:-1;
       if(blocked||(melee?d>u.r+t.r+34:d>900)){u.intent='길목 경계';this.finishAction();return;}
       const shot=melee?{angle:angleTo(a,z),power:.7}:this.bestShot(u,skill,t);
       if(!melee&&shot?.reachable===false){
-        if(u.moveLeft>3&&this.travelToward(u,z,1/120))return;
+        if(u.moveLeft>3&&this.travelToward(u,z,C.STEP))return;
         u.intent='사선 찾기';this.finishAction();return;
       }
       u.aiAim={skill:skill.id,angle:shot.angle,power:shot.power,age:0,targetId:t.id};

@@ -209,26 +209,26 @@ function plane(scene,x,y,height=0,xyz){
   return [ax,ay,bx,by,p.x-ax*x-bx*y,p.y-ay*x-by*y];
 }
 const hiddenEffect=[0,0,0,0,-100,-100];
-export function worldAimPreview(scene,e,skill,power,charging){
+export function worldAimPreview(scene,e,skill,power,charging,paused=false){
   const active=e.active,b=e.b;
   const field=controlledField(scene,e);
-  if(field&&!aimingNow(scene,charging)){
+  if(!active||!skill||skill.passive||paused||scene.cutscene||scene.storyFrozen||!e.canAct()||
+    (field?!aimingNow(scene,charging):!charging&&!scene.aimMode?.()&&(e.keyboardWalker===active||active.tvPath?.length))){
     scene.xyzPreview=null;
     return scene.pred=null;
   }
-  if(!active||!skill||skill.passive||scene.cutscene||scene.storyFrozen||!e.canAct())return scene.pred=null;
-  if(!field&&!charging&&!scene.aimMode?.()&&(e.keyboardWalker===active||active.tvPath?.length))return scene.pred=null;
   const planned=skill.id==='A09'?scene.plannedTurn:null;
   const targetPower=planned?.power??(charging?power:active.lastPower??power);
   const angle=planned?.angle??active.angle;
   const elevation=e.aimElevation?.(active,skill)?.angle;
   const actorState=b.units.map(u=>[u.id,u.x,u.y,u.h,u.r,u.hp,u.shield,u.dead,u.side,u.airborne,u.groundedByPull,
     u.honroVariant,u.honroType,u.enthrall,u.bound,u.summonKind,u.summonFloating,u.summonXYZ?.z,
-    u.eaterCapturedBy,u.honroMonsterState?.mergedInto,u.existenceShift]);
+    u.eaterCapturedBy,u.honroMonsterState?.mergedInto,u.honroMonsterState?.merge?.length,u.existenceShift,
+    u.facing,u.tvHeading?.x,u.tvHeading?.y,u.slowed,u.summonXYZ,u.focus]);
   // Save time only when the simulator inputs are the same. Moving a cached
   // XY guide would place its XYZ contact on the wrong side of a ledge.
   const key=JSON.stringify([b.shot,b.round,b.active,b.rng,b.sceneVersion,b.wind,b.physics?.revision,
-    actorState,b.fields,b.stakes,active.ranks,active.tune,active.equipmentIds,active.equipment,skill.id,angle,elevation,targetPower,planned?.order,e.inspectWorldImpact]);
+    actorState,b.fields,b.drafts,b.stakes,b.zones,b.honroState?.waterfallSight,active.ranks,active.tune,active.equipmentIds,active.equipment,skill.id,angle,elevation,targetPower,planned?.order,e.inspectWorldImpact]);
   if(scene.xyzPreview?.battle!==b||scene.xyzPreview.key!==key){
     const prediction=planned?.order?e.predictTurn(active,angle,targetPower,planned.order):
       e.predict(active,skill,angle,targetPower,undefined,true,false,elevation);
@@ -261,17 +261,6 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
     }
     ui.fillStyle=u.side===0?'#a5bd85':u.side===2||u.honroAlly?'#dfb952':'#bd806e';
     ui.fillRect(head.x-w/2,head.y,w*Math.max(0,u.hp/u.maxHp),3);
-  }
-  if(!scene.cutscene&&scene.pred?.conditional&&scene.pred.xyz){
-    const end=scene.screenXYZ(scene.pred.xyz);
-    if(end.depth>.1&&end.x>110&&end.x<lens.w-110&&end.y>56&&end.y<lens.h-96){
-      ui.save();
-      ui.font='11px serif';ui.textAlign='center';ui.lineWidth=3;
-      ui.strokeStyle='#242b2a';ui.fillStyle='#dfd3b1';
-      const note='후속 타격은 대상과 발동 조건에 따라 달라짐';
-      ui.strokeText(note,end.x,end.y+17);ui.fillText(note,end.x,end.y+17);
-      ui.restore();
-    }
   }
   if(!scene.cutscene)drawAttention(scene,e,ui,ui,lens,projection,time,true);
   if(fx){

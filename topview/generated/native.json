@@ -4,7 +4,7 @@
     "web/runtime/title-scene.63b44eb84d35b848.js",
     "web/runtime/ordered-common-1.157bf882c2b280e9.js",
     "topview/generated/act1-title-markup.00a6ff5ff11c04c5.mjs",
-    "topview/generated/core.fa9b274f7a5a2852.mjs",
+    "topview/generated/core.bd3286e357188b64.mjs",
     "web/runtime/ordered-common-3.8fa186e5585aa384.js",
     "topview/generated/act1-campaign-rules.269556f5ed1cdf01.mjs",
     "topview/generated/chapter.b7b76a5c3f8230a6.mjs",
@@ -19,7 +19,7 @@
     "topview/generated/act1-menu.1ca9c74ba21b7977.mjs",
     "topview/generated/act1-optional.563a9b3477f7c890.mjs",
     "topview/src/install.mjs",
-    "topview/generated/native-main.3857dca598722399.mjs"
+    "topview/generated/native-main.90e245cdb34a8a6f.mjs"
   ],
   "project": "topview/generated/act1-project.2e294185c905ce18.json",
   "optional": [

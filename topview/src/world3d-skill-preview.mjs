@@ -91,7 +91,7 @@ function start(p){
         if(!arrived){
           const outward=skill.id==='M99'&&stake.active;
           const motion=outward?{x:1,y:0}:{x:dx,y:dy};
-          if(Math.hypot(motion.x,motion.y)>.005&&e.walkVector(actor,motion.x,motion.y,p.C.STEP)>0)return;
+          if(Math.hypot(motion.x,motion.y)>.005&&e.walkVector(actor,motion.x,motion.y,e.simulationStep)>0)return;
         }
       }else if(scenario.enemy&&!p.enemyFired&&e.fire('LA01',180,.42,true)){p.enemyFired=true;return;}
     }
@@ -151,7 +151,8 @@ function advance(p,dt){
   p.age+=dt;
   action(p);
   p.acc+=dt;
-  for(let i=0;i<12&&p.acc>=p.C.STEP;i++,p.acc-=p.C.STEP)p.e.tick(p.C.STEP);
+  const step=p.e.simulationStep;
+  for(let i=0;i<Math.round(.1/step)&&p.acc>=step;i++,p.acc-=step)p.e.tick(step);
   if(p.control)advance(p.control,dt);
 }
 

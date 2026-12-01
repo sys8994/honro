@@ -13,11 +13,14 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   const origin=e.projectileOrigin(u,s,angle),spatial=!!e.usesWorldCombat;
   const fallback=()=>{if(spatial)return {...origin,points:[],closest:Infinity};const basic=C.unobstructed(e,u,s,angle,power,origin);return {...basic,points:[origin,basic],closest:Infinity};};
   if(e.previewing)return fallback();
+  const dt=e.simulationStep??C.STEP;
+  const horizon=Math.round(12.5/dt),sampleEvery=Math.max(1,Math.round((1/30)/dt));
   let geometry,spatialShape;
   const b=structuredClone({...e.b,projectiles:[],volley:undefined});
   const sim=new e.constructor(b),actor=sim.unit(u.id);
   if(!actor)return fallback();
   sim.previewing=true;
+  if(spatial)sim.sharePreviewShapes(e);
   sim.verifyingEnemyShot=verify;
   sim.inspectWorldImpact=e.inspectWorldImpact;
   Object.assign(b,{active:actor.id,side:actor.side,phase:'aim',mode:verify?e.b.mode:'practice'});
@@ -71,29 +74,29 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
     if(q!==p)return;
     contact=h;
     if(h.unit||h.terrain)firstContact??=h;
-    if(spatial&&collect&&h.xyz)points.push({x:h.x,y:h.y,xyz:h.xyz,age:elapsed+C.STEP});
+    if(spatial&&collect&&h.xyz)points.push({x:h.x,y:h.y,xyz:h.xyz,age:elapsed+dt});
   };
   if(spatial)sim.onWorldContact=traced;
   const impact=sim.impact.bind(sim);
   sim.impact=(q,h)=>{if(!spatial)traced(q,h);return impact(q,h);};
   let steps=0;
-  for(;steps<1500&&b.projectiles.includes(p);steps++){
+  for(;steps<horizon&&b.projectiles.includes(p);steps++){
     const i=steps;
-    sim.stepProjectile(p,C.STEP);
-    elapsed+=C.STEP;
+    sim.stepProjectile(p,dt);
+    elapsed+=dt;
     if(p.turned&&turnIndex===undefined)turnIndex=points.length-1;
     if(target)closest=Math.min(closest,sim.damageDistance(target,p));
     const finished=!b.projectiles.includes(p)||plan&&p.mode!==plan.mode||p.wraithState==='manifest'||p.returning;
-    if(collect&&(i%4===0||finished))points.push(at(p,elapsed,finished));
+    if(collect&&(i%sampleEvery===0||finished))points.push(at(p,elapsed,finished));
     if(finished){steps++;break;}
     if(i%4===3)yield;
   }
   const actual=spatial?sim.flightPoint(p):{x:p.x,y:p.y},radius=markerRadius(C,e,u,s,p);
   if(collect&&(p.returning||p.wraithState==='manifest')){
     const path=[actual];
-    for(let i=0;i<1500&&b.projectiles.includes(p);i++){
-      sim.stepProjectile(p,C.STEP);
-      if(i%4===0||!b.projectiles.includes(p)){
+    for(let i=0;i<horizon&&b.projectiles.includes(p);i++){
+      sim.stepProjectile(p,dt);
+      if(i%sampleEvery===0||!b.projectiles.includes(p)){
         if(spatial)points.push(sim.flightPoint(p));
         else path.push({x:p.x,y:p.y});
       }
@@ -102,8 +105,8 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
     if(!spatial)paths.push(path);
   }
   if(spatial&&(target||collect)&&p.mode==='skyWait'){
-    for(let i=0;i<60&&b.projectiles.includes(p);i++){
-      sim.stepProjectile(p,C.STEP);
+    for(let i=0;i<Math.round(.5/dt)&&b.projectiles.includes(p);i++){
+      sim.stepProjectile(p,dt);
       if(i%4===3)yield;
     }
   }
@@ -111,14 +114,16 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
     // Special casts and returned fragments are verified with the real effects.
     // Their work shares the original step horizon rather than starting it again.
     let count=0;
-    for(;steps<1500&&b.projectiles.length;steps++){
+    for(;steps<horizon&&b.projectiles.length;steps++){
       for(const child of [...b.projectiles]){
-        if(b.projectiles.includes(child))sim.stepProjectile(child,C.STEP);
+        if(b.projectiles.includes(child))sim.stepProjectile(child,dt);
         if(++count%4===0)yield;
       }
     }
   }
   const affected=forecast();
+  const conditional=spatial&&collect&&['A04','A15','M02','M13','S12','O03','O16'].includes(s.id);
+  const highlighted=conditional&&!ignoreUnits?e.conditionalHighlights(u,p,points,affected):affected;
   if(!spatial&&collect&&['A04','A15','M11'].includes(s.id)){
     const traces=new Map(),track=q=>q!==p&&!q.echoSource&&(q.mode===s.mode||q.mode==='seekChild');
     for(let i=0;i<900;i++){
@@ -134,8 +139,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   }
   const combatTarget=spatial&&target?sim.unit(target.id):null;
   const damage=combatTarget?Math.max(0,(before.get(target.id)?.hp??combatTarget.hp)-combatTarget.hp):undefined;
-  const conditional=spatial&&collect&&['A04','A15','M02','M13','S12','O03','O16'].includes(s.id);
-  return {...actual,points,paths,geometry,spatialShape,spatialHits:sim.worldSkillHits,damage,affected,losses:losses(),conditional,...(spatial&&s.id==='A11'?{footprint:sim.lastDropImpact?.footprint??null}:null),
+  return {...actual,points,paths,geometry,spatialShape,spatialHits:sim.worldSkillHits,damage,affected,highlighted,losses:losses(),...(spatial&&s.id==='A11'?{footprint:sim.lastDropImpact?.footprint??null}:null),
     ...(sim.lastWorldImpact?{spatialImpact:sim.lastWorldImpact}:null),
     turnIndex,turnSamples:s.id==='A09'&&!p.worldArc?points.filter(p=>p.age>0):undefined,closest,unit:contact?.unit?.id,terrain:contact?.terrain?.id,firstContact:firstContact&&{x:firstContact.x,y:firstContact.y,...(firstContact.xyz?{xyz:firstContact.xyz}:null)},time:elapsed,goal:spatial?actual:plan?.goal||actual,radius,lob:plan?.lob,seconds:plan?.arcSeconds||plan?.seconds||elapsed};
 }

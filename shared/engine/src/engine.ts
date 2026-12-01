@@ -2924,7 +2924,7 @@ export class Engine {
         }
         else if (b.phase === 'transition' && b.turnAge > .16 && !this.settleBusy())
             this.switchTeam();
-        else if (b.phase === 'aim' && this.counter % 30 === 0)
+        else if (b.phase === 'aim' && this.counter % Math.max(1,Math.round(.25/dt)) === 0)
             this.checkEnd();
     }
 }

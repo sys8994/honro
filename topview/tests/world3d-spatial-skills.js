@@ -103,9 +103,9 @@
       for(;ticks<1550&&busy();ticks++){
         const pending=[...b.projectiles];
         for(const p of pending)watch(p);
-        if(engineTick)e.tick(C.STEP);
+        if(engineTick)e.tick(e.simulationStep);
         else for(const p of pending)if(b.projectiles.includes(p)){
-          e.stepProjectile(p,C.STEP);
+          e.stepProjectile(p,e.simulationStep);
           watch(p);
         }
         if(root&&!end&&(!b.projectiles.includes(root)||root.mode!==rootMode||root.returning||root.wraithState==='manifest'))
@@ -122,7 +122,7 @@
         if(!b.units.some(u=>u.summonKind==='lantern')||!e.runSummonTurn(cast.id))throw Error('Native lantern turn did not begin');
         for(let i=0;i<900&&b.phase==='summon';i++){
           const shots=[...b.projectiles];
-          e.tick(C.STEP);
+          e.tick(e.simulationStep);
           for(const shot of shots){watch(shot);summonBolt ||= shot.mode==='summonBolt'&&shot.xyz?.version===1;}
         }
         if(!summonBolt)throw Error('Native lantern turn emitted no XYZ homing bolt');

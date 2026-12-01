@@ -128,11 +128,15 @@ export function buildWorldCollision(packet,supportMargin=0) {
   }
   if (!triangles) throw Error('Empty world collision mesh');
 
+  const shortNeighborhoods=new Map();
   function nearby(x0,y0,x1,y1,start,delta,radius) {
     const a=Math.max(left,cell(x0)), b=Math.max(top,cell(y0));
     const c=Math.min(right,cell(x1)), d=Math.min(bottom,cell(y1));
     if (a>c || b>d) return NO_TRIANGLES;
     if (a===c && b===d) return cells.get(key(a,b)) ?? NO_TRIANGLES;
+    const short=(c-a+1)*(d-b+1)<=4;
+    const region=short?key(a,b)+':'+key(c,d):null;
+    if(short&&shortNeighborhoods.has(region))return shortNeighborhoods.get(region);
     const found=new Set();
     const diagonal=start&&Math.abs(delta.x)>EPS&&c-a>=2&&d-b>=2;
     for (let x=a;x<=c;x++) {
@@ -149,7 +153,11 @@ export function buildWorldCollision(packet,supportMargin=0) {
         for (const triangle of cells.get(key(x,y)) ?? NO_TRIANGLES) found.add(triangle);
       }
     }
-    return found;
+    if(!short)return found;
+    if(shortNeighborhoods.size>=64)shortNeighborhoods.delete(shortNeighborhoods.keys().next().value);
+    const ordered=[...found];
+    shortNeighborhoods.set(region,ordered);
+    return ordered;
   }
 
   function sweep(start,end,radius=0,accept,firstHit=false) {

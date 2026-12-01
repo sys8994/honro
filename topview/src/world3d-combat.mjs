@@ -57,7 +57,7 @@ export function createWorldCombat(map,packet){
   // rounded to 10 μm. Resolve contact at a shared edge within that precision.
   const collision=buildWorldCollision(packet,map.meta.map3 ? .00002 : 0);
   const xy=worldCoordinates(map,packet,collision);
-  const result={...xy,collision,support:collision.support,waterfall:packet.falls?.[0]};
+  const result={...xy,collision,support:collision.support,waterfall:packet.falls?.[0],step:1/60};
   result.wrapEngine=(Base,C,space)=>withWorldCombat(Base,C,space,result);
   return result;
 }
@@ -91,6 +91,33 @@ export function sweepCapsule(a,b,body,radius=0){
   if(t>1)return null;
   const q=point(a,b,t),dz=q.z-clamp(q.z,low,high),len=flat(q.x-x,q.y-y,dz)||1;
   return {...q,t,normal:{x:(q.x-x)/len,y:(q.y-y)/len,z:dz/len}};
+}
+
+function sweptBounds(a,b,r){
+  return {minX:Math.min(a.x,b.x)-r,maxX:Math.max(a.x,b.x)+r,
+    minY:Math.min(a.y,b.y)-r,maxY:Math.max(a.y,b.y)+r,
+    minZ:Math.min(a.z,b.z)-r,maxZ:Math.max(a.z,b.z)+r};
+}
+
+function extendBounds(a,b){
+  a.minX=Math.min(a.minX,b.minX);a.maxX=Math.max(a.maxX,b.maxX);
+  a.minY=Math.min(a.minY,b.minY);a.maxY=Math.max(a.maxY,b.maxY);
+  a.minZ=Math.min(a.minZ,b.minZ);a.maxZ=Math.max(a.maxZ,b.maxZ);
+  return a;
+}
+
+function intersects(a,b){
+  return a.minX<=b.maxX&&a.maxX>=b.minX&&a.minY<=b.maxY&&a.maxY>=b.minY&&a.minZ<=b.maxZ&&a.maxZ>=b.minZ;
+}
+
+function capsuleBounds(body){
+  let bounds;
+  for(const part of body.parts??[body]){
+    const {x,y,low,high,radius}=part;
+    const box=sweptBounds({x,y,z:low},{x,y,z:high},radius);
+    bounds=bounds?extendBounds(bounds,box):box;
+  }
+  return bounds;
 }
 
 function sweepActor(a,b,body,radius){
@@ -171,6 +198,7 @@ export function withWorldCombat(Base,C,space,world){
       for(const p of this.b.projectiles)this.ensureWorldFlight(p);
     }
     get usesWorldCombat(){return true;}
+    get simulationStep(){return world.step;}
     get usesHybridAim(){
       const topview=globalThis.HonroTopview;
       return !!(topview?.world3d&&!topview.review);
@@ -245,16 +273,40 @@ export function withWorldCombat(Base,C,space,world){
       return {...body,parts};
     }
     cachedActorShape(u){
-      if(u.airborne)return this.actorShape(u);
       const cache=this.actorShapes??=new WeakMap();
-      const state=[u.x,u.y,u.h,u.r,u.side,u.cls,u.name,u.allyRole,u.honroObjectiveTarget,
-        u.groundedByPull,u.honroVariant,u.honroType,u.summonKind,
-        u.summonFloating,u.summonXYZ?.z,u.honroMonsterState?.merge?.length,u.facing,u.tvHeading?.x,u.tvHeading?.y];
+      const mover=u.airborne&&this.b.projectiles.find(p=>p.owner===u.id&&p.body&&p.xyz)?.xyz;
+      const state=[u.x,u.y,u.h,u.r,u.side,u.cls,u.name,u.allyRole,u.honroObjectiveTarget,u.airborne,
+        mover?.x,mover?.y,mover?.z,u.groundedByPull,u.honroVariant,u.honroType,u.summonKind,
+        u.summonFloating,u.summonXYZ?.z,u.honroMonsterState?.merge?.length,u.facing,u.tvHeading?.x,u.tvHeading?.y,
+        this.b.sceneVersion,this.b.tvMap3,this.b.honroStage];
+      const same=saved=>saved&&state.every((value,index)=>value===saved.state[index]);
       const saved=cache.get(u);
-      if(saved&&state.every((value,index)=>value===saved.state[index]))return saved.shape;
-      const shape=this.actorShape(u);
+      if(same(saved))return saved.shape;
+      const source=this.previewShapeSource,originalUnit=this.previewShapeActors?.get(u.id);
+      if(originalUnit)source.cachedActorShape(originalUnit);
+      const original=originalUnit&&source.actorShapes?.get(originalUnit);
+      if(same(original)){
+        cache.set(u,original);
+        return original.shape;
+      }
+      const shape=this.actorShape(u,mover||undefined);
       cache.set(u,{state,shape});
       return shape;
+    }
+    sharePreviewShapes(source){
+      this.previewShapeSource=source;
+      this.previewShapeActors=new Map(source.b.units.map(u=>[u.id,u]));
+    }
+    actorCollisionGeometry(u,policy,body=this.cachedActorShape(u)){
+      const source=this.actorShapes?.get(u);
+      const saved=source?.shape===body?source:null;
+      const bounds=saved?(saved.bounds??=capsuleBounds(body)):capsuleBounds(body);
+      if(!policy||u.side!==1||u.summoned||u.honroObjectiveTarget)return {bounds,body};
+      if(saved?.projectile)return saved.projectile;
+      const extended=this.attackShape(u,body,true);
+      const geometry={body,extended,bounds:extendBounds(capsuleBounds(extended),bounds)};
+      if(saved)saved.projectile=geometry;
+      return geometry;
     }
     aimWorld(u,q=this.cachedActorShape(u)){
       if(this.b.tvMap3&&this.b.honroStage===4&&u.id==='objective'){
@@ -462,7 +514,7 @@ export function withWorldCombat(Base,C,space,world){
         if(p.age>=.35)return this.resolveSkyColumn(p,this.worldWaveShape(p));
         return;
       }
-      // The original enemy visual acceleration uses two fixed substeps.
+      // Preserve the enemy cast’s 2× flight speed at the selected world step.
       if(!paced&&p.mode.startsWith('honro')){
         for(let i=0;i<2&&this.b.projectiles.includes(p);i++)this.stepProjectile(p,dt,true);
         return;
@@ -611,14 +663,23 @@ export function withWorldCombat(Base,C,space,world){
     }
     spatialCrescentSweep(p,u,a,b){
       if(!a.xyz||!b.xyz)return;
-      const frame=directionFrame({x:p.xyz.vx,y:p.xyz.vy,z:p.xyz.vz});
-      const from=crescentEdge(a.xyz,frame),to=crescentEdge(b.xyz,frame),body=this.actorShape(u);
+      let sweep=this.crescentSweep;
+      if(sweep?.a!==a||sweep.b!==b){
+        const frame=directionFrame({x:p.xyz.vx,y:p.xyz.vy,z:p.xyz.vz});
+        const from=crescentEdge(a.xyz,frame),to=crescentEdge(b.xyz,frame);
+        const paths=from.map((start,i)=>({start,end:to[i],bounds:sweptBounds(start,to[i],.055)}));
+        const bounds=paths.reduce((box,path)=>extendBounds(box,path.bounds),{...paths[0].bounds});
+        sweep=this.crescentSweep={a,b,paths,bounds};
+      }
+      const {body,bounds}=this.actorCollisionGeometry(u,null);
+      if(!intersects(sweep.bounds,bounds))return null;
       let first;
-      for(const [i,start] of from.entries()){
-        const end=to[i],wall=collision.sweep(start,end,.055);
-        const hit=sweepActor(start,end,body,.055);
-        if(!hit||hit.t>=(wall?.t??Infinity)||hit.t>=(first?.t??Infinity))continue;
-        if(!collision.sweep(point(a.xyz,b.xyz,hit.t),hit,0))first=hit;
+      for(const path of sweep.paths){
+        if(!intersects(path.bounds,bounds))continue;
+        const {start,end}=path,hit=sweepActor(start,end,body,.055);
+        if(!hit||hit.t>=(first?.t??Infinity))continue;
+        if(path.wall===undefined)path.wall=collision.sweep(start,end,.055)??null;
+        if(hit.t<(path.wall?.t??Infinity)&&!collision.sweep(point(a.xyz,b.xyz,hit.t),hit,0))first=hit;
       }
       return first?this.worldHit(first,u):null;
     }
@@ -950,33 +1011,44 @@ export function withWorldCombat(Base,C,space,world){
       const limit=collision.bounds;
       if(next.xyz.x<limit[0]||next.xyz.y<limit[1]||next.xyz.x>limit[2]||next.xyz.y>limit[3]||next.xyz.z< -2)
         return this.remove(p);
-      const block=collision.sweep(at,next.xyz,.04);
-      if(this.previewing&&!this.verifyingEnemyShot&&block){
-        this.recordWorldSkillFlight(p,{...next.xyz,...worldPoint(block)},dt*block.t);
-        this.flightContact(p,this.worldHit(block));return this.remove(p);
-      }
       p.worldOrbit.frame=b;
       const age=p.age;
       this.recordWorldSkillFlight(p,next.xyz,dt);
+      // The carrier defines the orbit center and does not collide. Each blade
+      // still stops independently at its first terrain contact.
       if(this.previewing&&!this.verifyingEnemyShot)return;
-      const damage={...p,autonomous:true};
+      const damage={...p,autonomous:true},policy=this.policyFor(p),radius=.071;
+      const segments=[];
+      let cluster;
       for(const [index,blade] of p.orbit.blades.entries()){
         if(blade.blocked)continue;
-        const head=orbitWorldPoint(next.xyz,b,blade,p.age,scale),tail=orbitWorldPoint(at,a,blade,age,scale);
-        const contact=collision.sweep(tail,head,.044);
-        const end=contact??head;
+        const tail=orbitWorldPoint(at,a,blade,age,scale),head=orbitWorldPoint(next.xyz,b,blade,p.age,scale);
+        const bounds=sweptBounds(tail,head,radius);
+        cluster=cluster?extendBounds(cluster,bounds):{...bounds};
+        segments.push({blade,index,tail,head,bounds});
+      }
+      const gather=()=>this.b.units.filter(target=>!dead(target)&&target.id!==p.owner&&
+        this.attackAllows(target,p.owner,damage)&&intersects(cluster,this.actorCollisionGeometry(target,policy).bounds));
+      let candidates=cluster?gather():[];
+      for(const {blade,index,tail,head,bounds} of segments){
+        const contact=collision.sweep(tail,head,.044),end=contact??head;
         if(this.onWorldFlight){
           this.onWorldFlight(p,tail,at.life,'orbit'+index);
           this.onWorldFlight(p,end,at.life+dt*(contact?.t??1),'orbit'+index,!!contact);
         }
-        for(const target of this.b.units){
-          if(dead(target)||target.id===p.owner||!this.attackAllows(target,p.owner,damage)||
+        let changed=false;
+        for(const target of candidates){
+          if(dead(target)||!this.attackAllows(target,p.owner,damage)||
              (blade.hits[target.id]??0)>=2||p.age-(blade.lastHits[target.id]??-10)<.28)continue;
-          const hit=this.projectileContact(tail,end,target,.071,this.actorShape(target),this.policyFor(p));
+          const geometry=this.actorCollisionGeometry(target,policy);
+          if(!intersects(bounds,geometry.bounds))continue;
+          const hit=this.projectileContact(tail,end,target,radius,geometry.body,policy,geometry);
           if(!hit)continue;
           blade.hits[target.id]=(blade.hits[target.id]??0)+1;blade.lastHits[target.id]=p.age;
           this.hurt(target,p.damage,p.owner,true,damage,legacy(hit));
+          changed=true;
         }
+        if(changed)candidates=gather();
         if(contact){
           blade.blocked=true;this.emit('fx',{name:'spark',...legacy(contact),color:'#d9dfd8',size:11});
         }
@@ -1345,18 +1417,11 @@ export function withWorldCombat(Base,C,space,world){
       });
       return {...body,parts};
     }
-    projectileContact(from,to,u,radius,body,policy){
-      if(!policy||u.side!==1||u.summoned||u.honroObjectiveTarget)return sweepActor(from,to,body,radius);
-      const width=air(u)&&!u.groundedByPull ? .26 : (projectileAllowance[actorKind(u)]??[.12])[0];
-      const parts=body.parts??[body];
-      if(!parts.some(part=>{
-        const r=(part.radius+width)*1.20+radius;
-        return part.x>=Math.min(from.x,to.x)-r&&part.x<=Math.max(from.x,to.x)+r
-          &&part.y>=Math.min(from.y,to.y)-r&&part.y<=Math.max(from.y,to.y)+r;
-      }))return null;
-      const normalHit=sweepActor(from,to,body,radius);
+    projectileContact(from,to,u,radius,body,policy,geometry=this.actorCollisionGeometry(u,policy,body)){
+      const normalHit=sweepActor(from,to,geometry.body,radius);
+      if(!geometry.extended)return normalHit;
       let extended;
-      for(const part of this.attackShape(u,body,true).parts){
+      for(const part of geometry.extended.parts){
         const candidate=part.grounded?sweepGroundEnvelope(from,to,part,radius):sweepCapsule(from,to,part,radius);
         if(!candidate||candidate.t>=(extended?.t??normalHit?.t??Infinity))continue;
         // A generous silhouette may not protrude through bridge decks or cliffs.
@@ -1378,12 +1443,12 @@ export function withWorldCombat(Base,C,space,world){
       let contact=terrain&&(!policy||policy.stopper===1||policy.stopper===2)?this.sweepTerrain(from,to,radius,skip.length?(face=>!skip.includes(face.id)):undefined):null;
       let target;
       if(units&&(!policy||policy.stopper===1||policy.stopper===3)){
-        const left=(Math.min(from.x,to.x)-radius-3)*scale,right=(Math.max(from.x,to.x)+radius+3)*scale;
+        const bounds=sweptBounds(from,to,radius);
         for(const u of this.b.units){
           if(dead(u)||u.id===owner||hit.includes(u.id)||!this.attackAllows(u,owner,attack))continue;
-          if(this.previewing&&!u.airborne&&!u.honroObjectiveTarget&&(u.x<left||u.x>right))continue;
-          const shape=this.cachedActorShape(u);
-          const q=this.projectileContact(from,to,u,radius,shape,policy);
+          const geometry=this.actorCollisionGeometry(u,policy);
+          if(!intersects(bounds,geometry.bounds))continue;
+          const q=this.projectileContact(from,to,u,radius,geometry.body,policy,geometry);
           if(q&&(!contact||q.t<contact.t-1e-8)){contact=q;target=u;}
         }
       }
@@ -1643,6 +1708,8 @@ export function withWorldCombat(Base,C,space,world){
       }
     }
     emit(type,extra={}){
+      if(this.previewing&&type!=='fx')return;
+      if(this.previewing&&extra.name!=='worldSkillShape'&&extra.name!=='skillGeometry')return;
       if(type==='fx'&&extra.name==='swordCut'&&!this.previewing){
         const flight=this.flightActor,cast=extra.cutOrigin;
         const owner=cast?this.unit(cast.owner):this.b.units.find(u=>Math.abs(u.x-extra.x)<.01&&Math.abs(u.y-u.h*.5-extra.y)<.01)
@@ -1674,6 +1741,47 @@ export function withWorldCombat(Base,C,space,world){
         }
       }
       return super.emit(type,extra);
+    }
+    conditionalHighlights(owner,p,points,affected){
+      const path=points.map(q=>q.xyz).filter(Boolean),at=path.at(-1);
+      if(!at)return affected;
+      const segments=[];
+      const segment=(a,b,r)=>segments.push({a,b,r,bounds:sweptBounds(a,b,r)});
+      const blast=Math.max(.20,p.blast/scale||0);
+      if(p.skill==='A04'||p.skill==='S12'||p.skill==='O16'){
+        const launch=path[0],spread=C.SPATIAL_ARROW_SPREAD.scatter;
+        const orbit=p.skill==='S12'?Math.max(0,...(p.orbit?.blades??[]).map(b=>b.radius*(1+b.mod)/scale))+.071:0;
+        for(let i=1;i<path.length;i++){
+          const q=path[i];
+          const distance=flat(q.x-launch.x,q.y-launch.y,q.z-launch.z);
+          const radius=p.skill==='A04'?.075+distance*Math.tan(Math.max(spread.yaw,spread.pitch)*rad):
+            p.skill==='S12'?orbit:.4+Math.min(1.3,distance*.24);
+          segment(path[i-1],q,radius);
+        }
+      }
+      if(p.skill==='M02'||p.skill==='M13'||p.skill==='O16')segment(at,at,blast);
+      if(p.skill==='A15')segment(at,at,8);
+      if(p.skill==='O03'){
+        const floor=support(at.x,at.y,at.z);
+        const drop=Math.max(0,Math.min(9,at.z-(floor?.z??at.z-9)));
+        for(let i=1;i<=3;i++){
+          const a={...at,z:at.z-drop*(i-1)/3},b={...at,z:at.z-drop*i/3};
+          const radius=blast*.62+Math.min(3.2,drop*i*.25);
+          segment(a,b,radius);
+        }
+      }
+      const known=new Set(affected);
+      for(const target of this.b.units){
+        if(known.has(target.id)||!this.guidanceTarget(owner,target)||target.side!==1||target.honroAlly)continue;
+        const {body,extended,bounds}=this.actorCollisionGeometry(target,this.policyFor(p));
+        const aim=this.aimWorld(target,body);
+        for(const {a,b,r,bounds:box} of segments){
+          if(!intersects(box,bounds))continue;
+          const hit=sweepActor(a,b,extended??body,r);
+          if(hit&&!this.sweepTerrain(hit,aim,0)){known.add(target.id);break;}
+        }
+      }
+      return [...known];
     }
     predict(u,s,angle,power,target,collect=true,ignoreUnits=false,elevation){
       if(this.usesWorldCombat&&s.id==='S05'&&this.spatialSpinSlash()){
