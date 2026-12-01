@@ -78,8 +78,9 @@ function controlRegister(app,footer){
 }
 function renderActor(app,ui){
   const e=app.engine,b=e.b,players=b.units.filter(u=>u.side===0&&!u.summoned);
-  const u=(e.active?.side===0&&!e.active.summoned?e.active:null)||players.find(v=>!v.dead)||players[0];
+  const u=(e.active?.side===0&&!e.active.summoned?e.active:null)||players.find(v=>v.id===ui.actorId&&!v.dead)||players.find(v=>!v.dead)||players[0];
   if(!u)return;
+  ui.actorId=u.id;
   if(ui.portrait.dataset.hero!==u.cls){
     ui.portrait.dataset.hero=u.cls;
     ui.portrait.innerHTML=G.HonroPortraits.markup(u.cls,'bust','ui1-active');
@@ -111,14 +112,44 @@ function showHint(host,id,hints){
     key.textContent=line[0];finger.textContent=line[1];host.replaceChildren(key,finger);
   }
 }
+function resetHintProgress(ui,b){
+  ui.hintOffer=null;
+  ui.moveStart=null;
+  ui.aimRequested=false;
+  ui.shotStart=b?.shots||0;
+  ui.interaction=null;
+}
+function noteMovement(app){
+  if(!app.ui1||!app.canInput()||app.scene.aimMode?.())return;
+  const u=app.engine.active;
+  if(u&&app.ui1.moveStart?.id!==u.id)app.ui1.moveStart={id:u.id,stride:u.tvStride||0};
+}
+function noteAim(app){
+  if(app.ui1&&app.canInput()&&!app.scene.aimMode?.())app.ui1.aimRequested=true;
+}
+function noteInteraction(app,id){
+  if(!app.ui1||!app.canInput())return;
+  const current=G.HonroInteractions.nearest(app);
+  if(current&&!current.collected&&(!id||id===current.id))app.ui1.interaction=current;
+}
+// Loaded before the native window input listener, which consumes movement and aim keys.
+window.addEventListener('keydown',event=>{
+  const app=G.HonroApp;
+  if(!app?.ui1||event.repeat||event.ctrlKey||event.metaKey||event.altKey||
+    event.target.closest?.('input,textarea,select,[contenteditable]'))return;
+  if(!event.shiftKey&&moveKeys.has(event.code))noteMovement(app);
+  if(['KeyZ','ShiftLeft','ShiftRight'].includes(event.code))noteAim(app);
+  if(event.code==='KeyE')noteInteraction(app);
+},{capture:true});
 function contextual(app,ui,hints){
   const e=app.engine,b=e.b;
   if(!hints.on||app.debugMode||!hints.relearn&&(b.honroStage!==1||app.training||app.profile.cleared[1])){ui.guide.hidden=true;return;}
   const travelled=ui.moveStart;
   if(travelled&&e.unit(travelled.id)?.tvStride>travelled.stride+2)complete(hints,'move');
-  if(app.scene.aimMode?.()||b.shot>0)complete(hints,'aim');
-  if(b.shot>0)complete(hints,'fire');
-  if(b.markers?.some(m=>m.collected&&m.action))complete(hints,'interact');
+  const fired=b.shots>(hints.relearn?ui.shotStart:0);
+  if(fired||ui.aimRequested&&app.scene.aimMode?.())complete(hints,'aim');
+  if(fired)complete(hints,'fire');
+  if(ui.interaction?.collected)complete(hints,'interact');
   if(!app.canInput()||app.charging){ui.guide.hidden=true;return;}
   const interact=byId('context-interact')?.querySelector('button:not(:disabled)');
   const pending=interact&&!hints.done.has('interact')?'interact':['move','aim','fire','camera'].find(id=>!hints.done.has(id));
@@ -140,7 +171,7 @@ function mountGuideSettings(app,hints){
   toggle.onchange=()=>{hints.on=toggle.checked;storeHints(hints);};
   area.querySelector('button').onclick=()=>{
     hints.on=true;hints.relearn=true;hints.done.clear();storeHints(hints);toggle.checked=true;
-    if(app.ui1){app.ui1.hintOffer=null;app.ui1.moveStart=null;}
+    if(app.ui1)resetHintProgress(app.ui1,app.engine?.b);
     app.notify('조작 안내를 다시 표시합니다.');
   };
 }
@@ -168,12 +199,34 @@ function dressCamp(app,expanded){
   summary.textContent='동행 능력치';stats.before(details);details.append(summary,stats);
 }
 
-function presentationTransitions(app){
+function presentationTransitions(app,hints){
   let first=app.root.firstElementChild;
-  new MutationObserver(()=>{
+  let fromPrologue=false;
+  let prologuePress=false;
+  document.addEventListener('pointerdown',event=>{
+    prologuePress=!!event.target.closest?.('#campaign-opening');
+  },{capture:true,passive:true});
+  // A held skip can finish before pointerup. Consume only that gesture on the newly revealed rest screen.
+  document.addEventListener('click',event=>{
+    if(!prologuePress||!event.detail||app.screen!=='rest'||byId('campaign-opening'))return;
+    prologuePress=false;event.preventDefault();event.stopImmediatePropagation();
+  },{capture:true});
+  new MutationObserver(records=>{
+    if(records.some(record=>[...record.addedNodes].some(node=>node.id==='campaign-opening')))fromPrologue=true;
     const screen=app.root.firstElementChild;
     if(!screen||screen===first)return;
     first=screen;
+    if(screen.matches('.rest-screen')){
+      const fire=screen.querySelector('.rest-fire');
+      if(fire&&hints.on&&app.profile.cleared[1]&&!hints.done.has('camp')){
+        const hint=section('ui1-rest-hint');hint.textContent=phrases.camp[0];fire.after(hint);
+      }
+      if(fromPrologue){
+        fromPrologue=false;
+        const title=section('ui1-act-title');title.textContent='제1막';title.setAttribute('role','status');
+        screen.append(title);setTimeout(()=>title.remove(),1800);
+      }
+    }
     if(screen.matches('.rest-screen,.battle-screen,.journey-screen')&&!reducedMotion()&&!document.hidden){
       screen.classList.add('ui1-screen-enter');
       screen.addEventListener('animationend',event=>{
@@ -221,20 +274,17 @@ export function bindUi(product){
   product.configure=App=>{
     configure(App);
     const P=App.prototype;
-    const {bind,mount,stopBattle,updateHUD,updateChargeDisplay,open,showRest,showCamp}=P;
+    const {bind,mount,stopBattle,updateHUD,updateChargeDisplay,open,showCamp}=P;
     P.bind=function(...args){
-      const result=bind.apply(this,args);presentationTransitions(this);
-      const noteMovement=()=>{
-        if(!this.ui1||!this.canInput()||this.scene.aimMode?.())return;
-        const u=this.engine.active;
-        if(u&&this.ui1.moveStart?.id!==u.id)this.ui1.moveStart={id:u.id,stride:u.tvStride||0};
-      };
-      document.addEventListener('keydown',event=>{
-        if(!event.repeat&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&!event.shiftKey&&moveKeys.has(event.code))noteMovement();
-      },{capture:true});
+      const result=bind.apply(this,args);presentationTransitions(this,hints);
       this.root.addEventListener('pointerdown',event=>{
-        if(event.target.closest('#joystick')||event.target.id==='battlecanvas'&&event.button===2)noteMovement();
+        if(event.target.closest('#joystick')||event.target.id==='battlecanvas'&&event.button===2)noteMovement(this);
       },{capture:true,passive:true});
+      this.root.addEventListener('click',event=>{
+        if(event.target.closest('#move-lock'))noteAim(this);
+        const action=event.target.closest('[data-context-interact]:not(:disabled)');
+        if(action)noteInteraction(this,action.dataset.contextInteract);
+      },{capture:true});
       return result;
     };
     P.mount=function(...args){
@@ -242,6 +292,7 @@ export function bindUi(product){
       const footer=byId('battle-bottom');
       if(this.scene?.world3d&&footer){
         this.ui1=controlRegister(this,footer);
+        resetHintProgress(this.ui1,this.engine.b);
         this.updateHUD(true);
         const scene=this.scene;
         let start;
@@ -274,15 +325,6 @@ export function bindUi(product){
       return result;
     };
     P.open=function(...args){const result=open.apply(this,args);mountGuideSettings(this,hints);dressModal(this);return result;};
-    P.showRest=function(...args){
-      const result=showRest.apply(this,args);
-      // Attach to the native fire button. CSS holds the offer until the existing dialogue closes.
-      if(this.screen==='rest'&&hints.on&&this.profile.cleared[1]&&!hints.done.has('camp')){
-        const fire=this.root.querySelector('.rest-fire');
-        if(fire){const hint=section('ui1-rest-hint');hint.textContent=phrases.camp[0];fire.after(hint);}
-      }
-      return result;
-    };
     P.showCamp=function(...args){
       const expanded=this.root.querySelector('.ui1-camp-stats')?.open;
       const result=showCamp.apply(this,args);

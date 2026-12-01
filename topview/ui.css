@@ -193,7 +193,7 @@ html[data-honro-ui]{
 .honro #app .ui1-battle .ui1-pad #stick-knob{width:32px!important;height:32px!important;margin:-16px!important;background:#5a5946!important;border:1px solid #c6b47d!important}
 .honro #app .ui1-battle .ui1-pad .stick-value,.honro #app .ui1-battle .ui1-pad :is(.axis-h,.axis-v){display:none}
 .honro #app .ui1-battle .ui1-pad .tv-wind{bottom:-5px;z-index:3;transform:translateX(-50%);white-space:nowrap}
-.honro #app .ui1-battle :is([data-ui-phase=resolve],[data-ui-phase=enemy]){--bronze:#5c5d4d}
+.honro #app .ui1-battle:is([data-ui-phase=resolve],[data-ui-phase=enemy]){--bronze:#5c5d4d}
 .honro #app .ui1-battle:is([data-ui-phase=aim],[data-ui-phase=charge]) .ui1-command{border-image-source:var(--iron-frame);filter:drop-shadow(0 0 3px #bd9f634d)}
 .honro #app .ui1-battle[data-ui-cinematic] :is(.ui1-console,.battle-head,.allied-roster,.minimap-dock,#camera-reset,.training-tools,.context-interact,#dialogue-root){
   visibility:hidden!important;pointer-events:none!important
@@ -333,6 +333,12 @@ html[data-honro-ui]{
   white-space:nowrap;pointer-events:none;font:600 11px/1.5 system-ui;
 }
 .story-lock .ui1-rest-hint{display:none}
+.ui1-act-title{
+  position:absolute;z-index:9;inset:max(18%,env(safe-area-inset-top)) 0 auto;margin:auto;width:max-content;
+  padding:5px 22px 6px 42px;pointer-events:none;border-bottom:1px solid #ab9362;
+  background:#171a14e8 var(--seal-mark) 12px center/18px no-repeat;color:#f0dcad;
+  font:600 clamp(22px,4vw,31px)/1.3 var(--font-story,serif);letter-spacing:.10em;
+}
 [data-honro-ui] .honro #app .journey-screen{background:#131815;color:var(--paper)}
 [data-honro-ui] .honro #app .journey-screen>.top{background:#1b211b;border-color:#6c6449}
 [data-honro-ui] .honro #app .journey-screen .journey-acts{background:#1d231b;border-color:#655e45}
@@ -553,7 +559,9 @@ html[data-honro-ui]{
 [data-honro-ui] .honro #equipment-acquired .equipment-icon{width:23px;height:27px}
 [data-honro-ui] .honro:has(.camp-screen,.journey-screen,.rest-screen) #equipment-acquired{top:auto;bottom:max(72px,calc(env(safe-area-inset-bottom) + 64px));left:auto;right:9px;transform:none}
 [data-honro-ui] .honro #equipment-acquired small{margin-bottom:0;font-size:9px}
-[data-honro-ui] .honro:has(.ui1-battle) #bgm-now-playing:not([hidden]){right:auto;left:50%;bottom:1px;transform:translateX(-50%);text-align:center}
+[data-honro-ui] .honro:has(.ui1-battle) #bgm-now-playing:not([hidden]){
+  right:auto;left:50%;bottom:max(2px,env(safe-area-inset-bottom));transform:translateX(-50%);text-align:center
+}
 @media(orientation:portrait) and (max-width:430px){
   .honro #app .ui1-battle .ui1-hero-switches .player-chip{grid-template-columns:25px minmax(0,1fr);gap:3px}
   .honro #app .ui1-battle .ui1-hero-switches .player-chip canvas{width:25px}
