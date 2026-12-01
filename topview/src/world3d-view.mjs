@@ -52,3 +52,358 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const art5Preview=showSamples?await previewModule.prepareArt5Preview(query,{map,terrain,packet,propsReport}):null;
   const artLamp=showLantern?bridgeLantern(world,artQLanternSocket(review?query:new URLSearchParams(),{propsReport}),
     query.get('artqLamp'),!!art5Preview):null;
+  const screen=document.createElement('canvas');
+  const gl=screen.getContext('webgl2',{antialias:true,alpha:true,powerPreference:'high-performance'});
+  if(!gl)throw Error('연목 3D 검토판을 시작하려면 WebGL 2가 필요합니다.');
+  const renderer=new THREE.WebGLRenderer({canvas:screen,context:gl,alpha:true,antialias:true});
+  renderer.setClearColor(0x000000,0);
+  renderer.setPixelRatio(1);
+  const lighting=worldLight(world,renderer,landscape,props,artLamp);
+  screen.className='tv-world3d';
+  screen.setAttribute('aria-hidden','true');
+  const info=gl.getExtension('WEBGL_debug_renderer_info');
+  const device=gl.getParameter(info?.UNMASKED_RENDERER_WEBGL??gl.RENDERER);
+  const ground=terrain.ground;
+  const aimSurfaces=[...ground,...terrain.water];
+  const unitOccluders=[...ground,...terrain.occlusion];
+  const camera=new THREE.PerspectiveCamera(fov,1,.08,200);
+  const aim=new THREE.Vector3(),projected=new THREE.Vector3(),local=new THREE.Vector3();
+  const combatPoint=new THREE.Vector3();
+  const ndc=new THREE.Vector2(),caster=new THREE.Raycaster(),hitPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+  let mounted;
+  function toScreen(point,w,h,k,distance) {
+    projected.copy(point).project(camera);
+    const depth=-local.copy(point).applyMatrix4(camera.matrixWorldInverse).z;
+    return {x:(1+projected.x)*w/2,y:(1-projected.y)*h/2,scale:k*distance/Math.max(.1,depth),depth};
+  }
+  function setView(cx,cy,zoom,w,h,yaw,pitch) {
+    const focus=projection.inverse(cx,cy);
+    aim.copy(terrain.position(focus.x,focus.y));
+    const distance=h/(2*Math.tan(fov*Math.PI/360)*zoom*mapPixelsPerMeter);
+    camera.aspect=w/h;
+    let arm=distance;
+    const place=()=>{
+      const run=Math.cos(pitch)*arm;
+      camera.position.set(aim.x+Math.sin(yaw)*run,aim.y+Math.sin(pitch)*arm,aim.z+Math.cos(yaw)*run);
+    };
+    place();
+    // Keep the near plane above the physical surface at the camera, while a
+    // ridge between the viewer and the focus still occludes the battlefield.
+    for(let i=0;i<12;i++){
+      const {x,y,z}=camera.position,floor=spatial?.support(x,z);
+      if(!floor||y>=floor.z+.35)break;
+      if(pitch<80*rad)pitch=Math.min(80*rad,pitch+5*rad);
+      else arm+=(floor.z+.35-y)/Math.sin(pitch)+.05;
+      place();
+    }
+    camera.lookAt(aim);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    return {distance:arm,pitch};
+  }
+  function screenRay(x,y,w,h) {
+    ndc.set(x/w*2-1,1-y/h*2);
+    caster.setFromCamera(ndc,camera);
+    return caster.ray;
+  }
+  function surfacePoint(x,y,w,h,height=0) {
+    const ray=screenRay(x,y,w,h);
+    ray.origin.y-=height/mapPixelsPerMeter;
+    return caster.intersectObjects(aimSurfaces,false)[0]?.point;
+  }
+  function planePoint(x,y,w,h,height) {
+    hitPlane.constant=-height;
+    return screenRay(x,y,w,h).intersectPlane(hitPlane,new THREE.Vector3());
+  }
+  function fieldHit(x,y,w,h){
+    if(x<0||y<0||x>=w||y>=h)return null;
+    const {origin,direction}=screenRay(x,y,w,h);
+    const start={x:origin.x,y:origin.z,z:origin.y};
+    const end={x:start.x+direction.x*camera.far,y:start.y+direction.z*camera.far,z:start.z+direction.y*camera.far};
+    return spatial.collision.sweep(start,end);
+  }
+  function fieldLanding(x,y,w,h){
+    const hit=fieldHit(x,y,w,h);
+    if(hit?.landable)return hit;
+    if(hit?.kind!=='riser')return null;
+    // Exactly at a stair lip, the ray approaches the riser more directly
+    // than the tread. Accept the tread only if it meets that same point.
+    const p=hit.point;
+    const tread=spatial.support(p.x,p.y,p.z+.001,t=>t.landable&&t.id===hit.id);
+    return tread&&Math.abs(tread.z-p.z)<.001?{...tread,point:tread}:null;
+  }
+
+  return class World3dReviewScene extends Base {
+    constructor(canvas){
+      super(canvas);
+      mounted?.releaseWorld();
+      mounted=this;
+      this.world3d=true;
+      this.viewYaw=0;this.viewPitch=defaultPitch;
+      this.actorGroup=new THREE.Group();
+      world.add(this.actorGroup);
+      this.actors3d=actorLibrary.create(this.actorGroup,terrain,projection);
+      this.marks3d=new WorldMarks(world,terrain,spatial);
+      this.diagnostics=new WorldBattleDiagnostics(world,packet);
+      this.projectiles3d=new WorldProjectiles(world,spatial,terrain.scale);
+      if(art5Preview)this.art5Preview=art5Preview(world);
+      this.worldStats={device};
+      const host=canvas.parentElement;
+      host.classList.add('tv-world3d-view');
+      canvas.before(screen);
+      this.art5Preview?.attach(host,()=>{
+        const {x,y}=this.art5Preview.focus;
+        this.centerAt(x,y,true);
+        this.manual=true;
+        this.placeCamera(this.cx,this.cy,1.7);
+      });
+      // The native app replaces its battle subtree when retrying, resting or leaving.
+      this.worldObserver=new MutationObserver(()=>{if(!canvas.isConnected)this.releaseWorld();});
+      this.worldObserver.observe(host.closest('.battle').parentElement,{childList:true,subtree:true});
+    }
+    releaseWorld(){
+      if(this.worldReleased)return;
+      this.worldReleased=true;
+      this.worldObserver?.disconnect();
+      this.marks3d?.dispose();
+      this.diagnostics?.dispose();
+      this.projectiles3d?.dispose();
+      this.actors3d?.dispose();
+      this.art5Preview?.dispose();
+      this.actorGroup?.removeFromParent();
+      if(mounted===this){screen.remove();mounted=null;}
+    }
+    recordActorMotion(ev){this.actors3d.recordMotion(this,ev);}
+    event(ev){
+      if(ev.type==='fx'&&this.projectiles3d&&!(ev.damage>0&&ev.targetId)){
+        let worldEvent=ev;
+        if(ev.name==='lightningBolt'&&!ev.xyz2&&ev.targetId){
+          const engine=this.lastEngine,unit=engine?.unit(ev.targetId),foot=unit&&engine.actorWorld?.(unit);
+          if(foot){
+            const head={...foot,z:foot.z+actorBody(unit).size/mapPixelsPerMeter};
+            const sky={...head,z:head.z+5.7};
+            const ceiling=spatial?.collision.sweep({...head,z:head.z+.04},sky,0);
+            worldEvent={...ev,xyz:ceiling??sky,xyz2:head};
+          }
+        }
+        if(this.projectiles3d.record(worldEvent))return;
+      }
+      super.event(ev);
+      if(ev.type==='fx'&&ev.name==='text'&&ev.xyz){
+        const fx=this.arcFx?.fxs?.at(-1);
+        if(fx?.kind==='text')fx.xyz=ev.xyz;
+      }
+    }
+    get strength(){return 0;}
+    get authoredCamera(){return !!(this.storyFrame||this.storyFrozen||this.storyTween&&!this.storyTween.released);}
+    orbitCamera(dx,dy){
+      globalThis.HonroReinforcementCamera.cancel(this,true);
+      this.viewYaw=THREE.MathUtils.euclideanModulo(this.viewYaw+dx*.36*rad,2*Math.PI);
+      this.viewPitch=clamp(this.viewPitch+dy*.28*rad,25*rad,80*rad);
+    }
+    resetCameraAngle(){
+      globalThis.HonroReinforcementCamera.cancel(this);
+      this.viewYaw=0;this.viewPitch=defaultPitch;
+    }
+    cameraLimits(x,y,want=this.zoomLevel){
+      const view=this.viewport??this.size();
+      const limit=fieldZoom(view.w,view.h);
+      const zoom=THREE.MathUtils.clamp(want,limit.min,limit.max);
+      return {x:THREE.MathUtils.clamp(x,0,field.width),y:THREE.MathUtils.clamp(y,0,field.height),zoom};
+    }
+    currentLens(){
+      const {w,h}=this.viewport??this.size(),k=this.zoomLevel;
+      const cx=this.cx??field.width/2,cy=this.cy??field.height/2;
+      const fixed=this.authoredCamera||globalThis.HonroReinforcementCamera?.active(this);
+      const yaw=fixed?0:this.viewYaw,requestedPitch=fixed?defaultPitch:this.viewPitch;
+      const current=this.lens;
+      if(current&&current.cx===cx&&current.cy===cy&&current.k===k&&current.w===w&&current.h===h&&
+         current.yaw===yaw&&current.requestedPitch===requestedPitch)return current;
+      const {distance,pitch}=setView(cx,cy,k,w,h,yaw,requestedPitch);
+      const elevation=aim.y;
+      const screen=(x,y)=>{
+        const p=projection.inverse(x,y);
+        const at=toScreen(terrain.position(p.x,p.y),w,h,k,distance);
+        // Behind-camera objectives still indicate their direction at the near edge.
+        return at.depth>.08?at:{...at,x:w/2+Math.sign(local.x)*w/2,y:h+32};
+      };
+      const corners=[[0,0],[w,0],[w,h],[0,h]].flatMap(([x,y])=>{
+        const p=planePoint(x,y,w,h,elevation);
+        if(!p)return [];
+        // Reproject each corner against the surface under its horizontal
+        // footprint. Off-map rays keep the focus plane for minimap clipping.
+        const floor=spatial.elevated&&spatial.support(p.x,p.z,Infinity,t=>t.landable||t.kind==='water');
+        const contact=floor&&planePoint(x,y,w,h,floor.z);
+        const q=terrain.legacy(contact||p);
+        return [projection.forward(q.x,q.y)];
+      });
+      return this.lens={cx,cy,k,w,h,screen,corners,distance,elevation,yaw,requestedPitch,pitch,opticalX:w/2};
+    }
+    translateView(dx,dz){
+      const expected={x:aim.x+dx,y:aim.z+dz,z:aim.y};
+      const q=spatial.toLegacy(expected);
+      const at=projection.forward(q.x,q.y);
+      this.placeCamera(at.x,at.y);
+    }
+    panScreen(from,to){
+      const {w,h,elevation}=this.currentLens();
+      const a=planePoint(from.x,from.y,w,h,elevation),b=planePoint(to.x,to.y,w,h,elevation);
+      if(!a||!b)return;
+      globalThis.HonroReinforcementCamera.cancel(this,true);
+      this.translateView(a.x-b.x,a.z-b.z);
+    }
+    zoom(f,x,y,gesture=false){
+      const {w,h,elevation}=this.currentLens();
+      const anchor=surfacePoint(x,y,w,h)??planePoint(x,y,w,h,elevation);
+      globalThis.HonroReinforcementCamera.cancel(this,gesture);
+      this.placeCamera(this.cx,this.cy,this.zoomLevel*f);
+      if(!anchor)return;
+      for(let i=0;i<2;i++){
+        this.currentLens();
+        const next=planePoint(x,y,w,h,anchor.y);
+        if(!next||Math.hypot(anchor.x-next.x,anchor.z-next.z)<.002)break;
+        this.translateView(anchor.x-next.x,anchor.z-next.z);
+      }
+    }
+    screenPoint(x,y,height=0){
+      const {w,h,k,distance}=this.currentLens();
+      return toScreen(terrain.position(x,y,height/mapPixelsPerMeter),w,h,k,distance);
+    }
+    pointXYZ(x,y,height=0){
+      if(spatial)return spatial.toWorld(x,y,height/mapPixelsPerMeter);
+      const p=terrain.position(x,y,height/mapPixelsPerMeter,combatPoint);
+      return {x:p.x,y:p.z,z:p.y};
+    }
+    screenXYZ(point){
+      const {w,h,k,distance}=this.currentLens();
+      return toScreen(combatPoint.set(point.x,point.z,point.y),w,h,k,distance);
+    }
+    damageNumberAnchor(u,ev){
+      const at=u&&this.lastEngine?.actorWorld?.(u);
+      const point=at?this.screenXYZ({...at,z:at.z+(actorBody(u).size+4)/mapPixelsPerMeter}):
+        ev.xyz?this.screenXYZ(ev.xyz):super.damageNumberAnchor(u,ev);
+      return point.depth<=.08?{x:-1000,y:-1000}:point;
+    }
+    world(x,y,height=0){
+      const {w,h}=this.currentLens();
+      if(!height&&spatial.elevated){
+        const floor=fieldLanding(x,y,w,h);
+        if(floor)return spatial.toLegacy(floor.point,floor);
+      }
+      const hit=surfacePoint(x,y,w,h,height);
+      return hit?terrain.legacy(hit):null;
+    }
+    aimTarget(x,y){
+      const {w,h}=this.currentLens();
+      return fieldHit(x,y,w,h)?.point??null;
+    }
+    moveTarget(x,y){
+      const {w,h}=this.currentLens();
+      const hit=fieldLanding(x,y,w,h);
+      return hit?spatial.toLegacy(hit.point,hit):null;
+    }
+    directionProjection(u,height=0){
+      const x=u.x,y=u.y-u.h*.5,step=8;
+      const root=this.lastEngine?.actorWorld?.(u);
+      let q=root?{...root,z:root.z+height/mapPixelsPerMeter}:this.pointXYZ(x,y,height);
+      const unit=spatial?step/spatial.scale:0;
+      let p=this.screenXYZ(q);
+      // An actor can be behind a manually panned or rotated camera. Use the
+      // camera's tangent at the focus for controls until the actor is visible.
+      if(p.depth<.25){
+        q={x:aim.x,y:aim.z,z:aim.y};p=this.screenXYZ(q);
+      }
+      const a=this.screenXYZ({...q,x:q.x+unit}),b=this.screenXYZ({...q,y:q.y+unit});
+      const xx=(a.x-p.x)/step,xy=(a.y-p.y)/step,yx=(b.x-p.x)/step,yy=(b.y-p.y)/step;
+      const det=xx*yy-xy*yx;
+      if(Math.abs(det)<1e-5){
+        const {yaw,pitch}=this.currentLens(),cos=Math.cos(yaw),sin=Math.sin(yaw),grade=Math.sin(pitch);
+        return {forward:(x,y)=>({x:cos*x-sin*y,y:grade*(sin*x+cos*y)}),
+          inverse:(x,y)=>({x:cos*x+sin*y/grade,y:-sin*x+cos*y/grade})};
+      }
+      return {forward:(x,y)=>({x:xx*x+yx*y,y:xy*x+yy*y}),inverse:(x,y)=>({x:(yy*x-yx*y)/det,y:(xx*y-xy*x)/det})};
+    }
+    frameStorySubjects(box,rect,reinforcement,maxScale){
+      const {w,h}=this.viewport??this.size(),axis=projection.forward(1,1);
+      const a=projection.forward(box.x,box.y),b=projection.forward(box.right,box.bottom);
+      const width=Math.max(b.x-a.x,reinforcement?1200*axis.x:1),height=Math.max(1,b.y-a.y);
+      let k=Math.min(maxScale/axis.x,rect.w/width,rect.h/height)*.87;
+      const focus={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+      let v=this.cameraLimits(focus.x,focus.y,k);
+      for(let i=0;i<3;i++){
+        const {distance}=setView(v.x,v.y,v.zoom,w,h,0,defaultPitch);
+        const point=(x,y)=>{
+          const p=projection.inverse(x,y);
+          return toScreen(terrain.position(p.x,p.y),w,h,v.zoom,distance);
+        };
+        const samples=[point(a.x,a.y),point(b.x,a.y),point(a.x,b.y),point(b.x,b.y)];
+        const mid=point(focus.x,focus.y);
+        if(i===0){
+          const x=w/2+mid.x-(rect.x+rect.w/2),y=h/2+mid.y-(rect.y+rect.h/2);
+          const ground=surfacePoint(x,y,w,h)??planePoint(x,y,w,h,aim.y);
+          if(ground){
+            const p=terrain.legacy(ground),at=projection.forward(p.x,p.y);
+            v=this.cameraLimits(at.x,at.y,v.zoom);
+          }
+          continue;
+        }
+        if(samples.every(p=>p.x>=rect.x&&p.x<=rect.x+rect.w&&p.y>=rect.y&&p.y<=rect.y+rect.h))break;
+        k*=.85;v=this.cameraLimits(v.x,v.y,k);
+      }
+      this.lens=null;
+      return {camera:{...projection.inverse(v.x,v.y),scale:v.zoom*axis.x},
+        boundary:{overscanX:false,overscanY:false}};
+    }
+    pickScreenUnit(point){
+      if(!this.actors3d)return null;
+      const {w,h}=this.currentLens();
+      if(point.x<0||point.y<0||point.x>=w||point.y>=h)return null;
+      const ray=screenRay(point.x,point.y,w,h);
+      const unit=this.actors3d.pick(ray,Infinity);
+      if(!unit)return null;
+      const land=caster.intersectObjects(unitOccluders,false)[0]?.distance??Infinity;
+      const scenery=caster.intersectObject(props,true)[0]?.distance??Infinity;
+      return this.actors3d.pick(ray,Math.min(land,scenery));
+    }
+    render(e,dt,selected,power,charging,effectDt=dt,paused=false){
+      this.prepareFrame(e,dt,paused);
+      const lens=this.currentLens(),ui=this.ctx,{d}=this.viewport;
+      const {w,h}=lens,pixelRatio=Math.min(1.45,d,Math.max(1,Math.sqrt(1750000/(w*h))));
+      if(renderer.domElement.width!==Math.floor(w*pixelRatio)||renderer.domElement.height!==Math.floor(h*pixelRatio)){
+        renderer.setPixelRatio(pixelRatio);
+        renderer.setSize(w,h,false);
+      }
+      const start=performance.now();
+      const time=this.reducedMotion.matches?0:this.time;
+      this.activeTargets=activeTargets(this,e);
+      const C=globalThis.HONRO_CORE,skill=C.SKILLS[selected];
+      e.inspectWorldImpact=!!this.viewOptions?.debugWorldImpact;
+      const beforeGuide=performance.now();
+      const prediction=worldAimPreview(this,e,skill,power,charging);
+      const afterGuide=performance.now();
+      const actors=this.actors3d.update(e,paused?0:dt,charging,this.time,this,camera,prediction?.affected);
+      this.visibleActors=[...actors.values()];
+      this.hoverUnitId=this.mousePoint&&!this.uiBlocked?.()?this.pickScreenUnit(this.mousePoint)?.id:null;
+      const cursor=this.hoverUnitId?'pointer':'';
+      if(this.canvas.style.cursor!==cursor)this.canvas.style.cursor=cursor;
+      this.marks3d.update(this,e,actors,time);
+      this.diagnostics.update(e,prediction,this.viewOptions);
+      const beforeProjectiles=performance.now();
+      this.projectiles3d.update(e,prediction,C.CLASSES[e.active?.cls]?.color??'#ddd7bf',effectDt,time,skill);
+      const projectileVisualMs=performance.now()-beforeProjectiles;
+      terrain.update(time);
+      this.art5Preview?.update(camera,paused?0:dt,this.reducedMotion.matches);
+      lighting.render(camera,actors,this.marks3d,this,e.b);
+      const renderMs=performance.now()-start;
+      ui.setTransform(d,0,0,d,0,0);
+      ui.clearRect(0,0,w,h);
+      drawWorldOverlay(this,e,ui,lens,projection,actors,selected,power,charging,time,effectDt);
+      this.worldStats={device,elevationRevision:packet.elevationRevision,collisionTriangles:spatial.collision.stats.triangles,...renderer.info.render,...renderer.info.memory,...lighting.stats(),actors:actors.size,
+        props:propsReport.instances,propBatches:propsReport.batches,propTriangles:propsReport.triangles,
+        propAlphaTriangles:propsReport.alphaTriangles,environment,connectorTrim:trim?.parts,
+        guideMs:afterGuide-beforeGuide,projectileVisualMs,
+        width:screen.width,height:screen.height,submitMs:renderMs,frameWorkMs:performance.now()-start};
+      this.time+=dt;
+    }
+  };
+}
