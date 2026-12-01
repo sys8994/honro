@@ -41,7 +41,9 @@ export function installChapterMotion(product){
         if(v.honroObjectiveTarget||distance(center(v),center(car))>=690)return false;
         if(!b.tvMap3)return true;
         const from=e.aimWorld(v),to=e.aimWorld(car);
-        return Math.abs(from.z-to.z)<2.2&&!e.combat3d.collision.sweep(from,to,.06);
+        if(Math.abs(from.z-to.z)>=2.2||e.combat3d.collision.sweep(from,to,.06))return false;
+        const melee=v.loadout.every(skill=>skill.startsWith('HBM'));
+        return !melee||!product.space.nearest(center(v),center(car),v.r);
       };
       const threat=e.actors(1).some(threatened);
       q.tvCarBudget=threat||(b.honroState.carriagePauseUntilRound??-1)>=b.round?0:560;}

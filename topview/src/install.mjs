@@ -155,10 +155,13 @@ product.atGroundSite=(b,u,m,radius)=>{
   const p=center(u);
   if(Math.hypot(p.x-m.x,p.y-m.y)>radius)return false;
   if(!b.tvMap3)return true;
-  const world=product.spatial,{x,y,z}=world.toWorld(p.x,p.y),goal=world.toWorld(m.x,m.y);
+  const world=product.spatial,engine=G.HonroApp?.engine;
+  const position=engine?.b===b?engine.actorWorld(u):world.toWorld(p.x,p.y);
+  const {x,y,z}=position,goal=world.toWorld(m.x,m.y);
+  const floor=world.support(x,y,z+.035,surface=>surface.landable);
+  const target=world.support(goal.x,goal.y,goal.z+.035,surface=>surface.landable);
   const offset=.22;
-  return world.support(x,y,z+.035)?.landable&&world.support(goal.x,goal.y,goal.z+.035)?.landable&&
-    Math.abs(z-goal.z)<.42&&
+  return !!floor&&!!target&&Math.abs(z-floor.z)<.06&&Math.abs(z-goal.z)<.42&&
     !world.collision.sweep({x,y,z:z+offset},{...goal,z:goal.z+offset},0);
 };
 product.atExit=(b,u,m)=>product.atGroundSite(b,u,m,120);
