@@ -107,7 +107,7 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${actOne
   const models=modelFiles.filter(name=>!omittedModel.test(name)).map(runtime);
   const maps=['bounds','environment','geometry','terrain-domain','stage7-reentry','platform-passages','open-structures','projectile-targets','visual-style','vector-art','space-layout','schema','units','compiler'].map(n=>'shared/map/'+n+'.js');
   const model=await group('campaign-rules',[...models,...['camera','attack-camera','reinforcement-camera'].map(runtime),...maps]);
-  const view=await group('presentation',['renderer','time-of-day','combat-feedback','tooltips'].map(runtime));
+  const view=await group('presentation',['renderer','art-dark','terrain-skirt','time-of-day','combat-feedback','tooltips'].map(runtime));
   // Retain the published registration order and asset manifests when replacing
   // components that the current topview build uses directly from shared source.
   async function adaptPublished(name,groupName,owner,source){
