@@ -12,14 +12,21 @@ const phrases={
   interact:['가까이에서 E를 눌러 상호작용','가까이에서 표시된 행동을 누르기'],
   camp:['모닥불에서 동행의 기예와 장비를 준비','모닥불에서 동행의 기예와 장비를 준비']
 };
-function loadHints(){
+const aim3dPhrases={
+  aim:['Z로 조준 · 드래그나 방향키로 방향과 고도 조절','조준을 누르고 패드를 좌우·상하로 밀어 조준'],
+  camera:['V로 전술·포격 시점 전환 · Ctrl+드래그로 회전','시점 버튼으로 전환 · 두 손가락으로 회전']
+};
+const aim3dHelp=`<section><h3>이동과 조준</h3><p>이동 모드에서는 WASD·방향키·우클릭 또는 왼쪽 패드로 걷습니다. 전장의 적을 누르면 정보가 열리고, 행동할 수 있는 동행을 누르면 교대합니다.</p><p>Z나 조준 버튼으로 조준과 이동을 오갑니다. 조준 중에는 좌우로 방위를 돌리고 상하로 고도각을 조절합니다. PC에서는 좌드래그나 WASD·방향키, 터치에서는 왼쪽 패드를 사용하세요. 전술 시점에서 지점을 클릭하면 방위만 맞춥니다. Shift를 누른 동안에도 제자리에서 조준할 수 있습니다. 고도각을 누르면 기예의 기본값으로 돌아갑니다.</p></section>
+<section><h3>사격과 엄호</h3><p>충전륜이나 Space를 누른 채 각도를 맞추고 놓으면 발사합니다. 바위나 동행이 먼저 맞는지 예상 궤적을 확인하세요. F는 수비, 1–4는 기예 선택, E는 가까운 목표와 상호작용입니다.</p></section>
+<section><h3>전술·포격 시점</h3><p>V나 시점 버튼으로 전환합니다. Ctrl+좌드래그나 두 손가락으로 시점을 돌리고, 휠이나 두 손가락 간격으로 확대·축소합니다. ↶로 시점을 정렬하고, 미니맵이나 동행 초상으로 전장을 살핍니다.</p><p>설정의 플레이 메뉴에서 자동 시점 전환과 조준·충전 속도를 조절할 수 있습니다.</p></section>`;
+function loadHints(key){
   try{
-    const saved=JSON.parse(localStorage.getItem(hintKey));
-    return {on:saved?.on!==false,relearn:saved?.relearn===true,done:new Set(Array.isArray(saved?.done)?saved.done:[])};
-  }catch{return {on:true,relearn:false,done:new Set()};}
+    const saved=JSON.parse(localStorage.getItem(key));
+    return {key,on:saved?.on!==false,relearn:saved?.relearn===true,done:new Set(Array.isArray(saved?.done)?saved.done:[])};
+  }catch{return {key,on:true,relearn:false,done:new Set()};}
 }
 function storeHints(hints){
-  try{localStorage.setItem(hintKey,JSON.stringify({on:hints.on,relearn:hints.relearn,done:[...hints.done]}));}catch{}
+  try{localStorage.setItem(hints.key,JSON.stringify({on:hints.on,relearn:hints.relearn,done:[...hints.done]}));}catch{}
 }
 function complete(hints,id){
   if(hints.done.has(id))return;
@@ -33,6 +40,53 @@ function text(node,value){if(node.textContent!==value)node.textContent=value;}
 function section(className){
   const node=document.createElement('div');node.className=className;return node;
 }
+function registerAim3d(app,battle,footer){
+  const scene=app.scene,stick=byId('joystick');
+  const view=document.createElement('button');
+  view.type='button';view.id='aim3d-view';view.className='icon aim3d-view';
+  view.setAttribute('aria-keyshortcuts','V');view.dataset.shortcut='V';
+  view.onclick=()=>scene.toggleAim3dView();
+  battle.querySelector('.battle-head').append(view);
+  const angle=document.createElement('button');
+  angle.type='button';angle.className='aim3d-elevation';angle.hidden=true;
+  angle.onclick=()=>scene.resetAim3dElevation();
+  const value=document.createElement('strong'),range=document.createElement('small');
+  angle.append(value,range);footer.append(angle);
+  attr(battle,'data-aim3d',true);
+  attr(scene.canvas,'aria-label','전장. 왼쪽 패드로 이동하거나 조준하고, 오른쪽 충전륜을 누른 뒤 떼어 발사합니다.');
+  return {view,angle,value,range,stick,stickLabel:stick.querySelector('.stick-mode')};
+}
+function degrees(value){
+  const n=Math.round(value);
+  return (n>0?'+':n<0?'−':'')+Math.abs(n)+'°';
+}
+function renderAim3dHud(app){
+  const ui=app.ui1?.aim3d;
+  if(!ui)return;
+  const state=app.scene?.aim3dHud?.();
+  if(!state)return;
+  const {view,angle,value,range,stick,stickLabel}=ui;
+  const artillery=state.view==='artillery'&&!state.fallback;
+  const viewName=artillery?'포격':'전술';
+  text(view,state.fallback?'전술\n가림':viewName);
+  attr(view,'aria-pressed',artillery);
+  attr(view,'aria-label',state.fallback?'포격 시야가 가려져 전술 시점 표시 중. 시점 전환':`${viewName} 시점. 시점 전환`);
+  attr(view,'data-tooltip',state.fallback?'시야가 가려져 전술 시점 표시 중':'전술·포격 시점 전환');
+  view.disabled=state.canToggle===false;
+  const showAngle=state.aiming&&Number.isFinite(state.elevation)&&!!state.range;
+  angle.hidden=!showAngle;
+  attr(app.ui1.battle,'data-aim3d-elevation',showAngle);
+  const fixed=showAngle&&state.range[0]===state.range[1];
+  if(stickLabel)text(stickLabel,state.aiming?(showAngle&&!fixed?'조준 ↔↕':'조준 ↔'):'이동');
+  attr(stick,'aria-label',state.aiming?(showAngle&&!fixed?'조준 패드. 좌우로 방위, 상하로 고도각 조절':'조준 패드. 좌우로 방위 조절'):'이동 패드');
+  if(!showAngle)return;
+  const current=`고도 ${degrees(state.elevation)}`;
+  const limit=fixed?'고정':`${degrees(state.range[0])}~${degrees(state.range[1])}`;
+  text(value,current);text(range,fixed?limit:`${limit} ↺`);
+  attr(angle,'aria-label',fixed?`${current} 고정`:`${current}. 범위 ${limit}. 기본 고도각으로 복원`);
+  attr(angle,'data-tooltip',fixed?'이 기예의 고도각은 고정입니다.':'누르면 이 기예의 기본 고도각으로 돌아갑니다.');
+  angle.disabled=fixed;
+}
 function controlRegister(app,footer){
   const party=byId('hero-switches'),fire=byId('fire');
   const guide=section('ui1-hint');guide.setAttribute('role','status');guide.hidden=true;
@@ -45,7 +99,7 @@ function controlRegister(app,footer){
     scene.uiMarkerBounds={left:deck.left-canvas.left,right:deck.right-canvas.left,top:deck.top-canvas.top};
   });
   observer.observe(footer);observer.observe(scene.canvas);app.ui1Observer?.disconnect();app.ui1Observer=observer;
-  return {battle,footer,guide,party,fire};
+  return {battle,footer,guide,party,fire,aim3d:scene.aim3dHud&&registerAim3d(app,battle,footer)};
 }
 function renderActor(app,ui){
   const e=app.engine,b=e.b,players=b.units.filter(u=>u.side===0&&!u.summoned);
@@ -66,8 +120,8 @@ function renderActor(app,ui){
     ['flight','review'].includes(phase)?'resolve':b.side!==0||['enemy','ally','summon'].includes(phase)?'enemy':app.scene.aimMode?.()?'aim':'move');
   if(!ui.battle.hasAttribute('data-ui-cinematic'))ui.footer.inert=!!app.dialogue;
 }
-function showHint(host,id,hints){
-  const line=id&&hints.on&&!hints.done.has(id)?phrases[id]:null;
+function showHint(host,id,hints,aim3d){
+  const line=id&&hints.on&&!hints.done.has(id)?(aim3d&&aim3dPhrases[id]||phrases[id]):null;
   host.hidden=!line;
   if(line&&host.dataset.hint!==id){
     host.dataset.hint=id;
@@ -121,7 +175,18 @@ function contextual(app,ui,hints){
   const offer=ui.hintOffer;
   if(b.round>offer.first&&offer.last===undefined){offer.last=b.round;offer.time=performance.now();}
   const active=interact&&pending==='interact'||performance.now()-offer.time<12000;
-  showHint(ui.guide,active?pending:null,hints);
+  showHint(ui.guide,active?pending:null,hints,!!ui.aim3d);
+}
+function mountAim3dSettings(app){
+  if(app.modalKind!=='settings-dialog'||app.settingsPage!=='play')return;
+  const body=app.modal.querySelector('.menu-body');
+  if(!body||body.querySelector('#aim3d-auto-view'))return;
+  const row=section('setting');
+  row.innerHTML='<label for="aim3d-auto-view">이동·조준 시점 자동 전환</label><input id="aim3d-auto-view" type="checkbox">';
+  const toggle=row.querySelector('input');
+  toggle.checked=app.profile.settings.aim3dAutoView!==false;
+  toggle.onchange=()=>app.setViewPreference('aim3dAutoView',toggle.checked);
+  body.append(row);
 }
 function mountGuideSettings(app,hints){
   if(app.modalKind!=='settings-dialog'||app.settingsPage!=='play'||app.practiceProfile)return;
@@ -305,7 +370,12 @@ function cinematic(app,shot){
   actions.lastElementChild?.focus({preventScroll:true});
 }
 export function bindUi(product){
-  const configure=product.configure,hints=loadHints();
+  const configure=product.configure,aim3d=!product.review;
+  const hints=loadHints(product.storageKey(hintKey));
+  if(aim3d){
+    product.helpControls=aim3dHelp;
+    product.renderAim3dHud=renderAim3dHud;
+  }
   product.presentation={reducedMotion,setCinematic:cinematic};
   const touchCapability=()=>document.documentElement.toggleAttribute('data-ui-coarse',mediaTouch.matches);
   touchCapability();mediaTouch.addEventListener('change',touchCapability);
@@ -316,7 +386,19 @@ export function bindUi(product){
   product.configure=App=>{
     configure(App);
     const P=App.prototype;
-    const {bind,mount,stopBattle,updateHUD,updateChargeDisplay,open,showCamp}=P;
+    const {bind,mount,stopBattle,updateHUD,updateChargeDisplay,open,showCamp,showTitle}=P;
+    P.showTitle=function(...args){
+      const result=showTitle.apply(this,args);
+      const footer=this.root.querySelector('.honro-title .footer');
+      if(aim3d&&footer&&!footer.querySelector('.aim3d-build')){
+        const label=document.createElement('span');label.className='aim3d-build';
+        const revision=product.aim3dRevision;
+        label.textContent='AIM-3D 실험판'+(revision?' · '+revision.slice(0,7):'');
+        if(revision)label.title=revision;
+        footer.prepend(label);
+      }
+      return result;
+    };
     P.bind=function(...args){
       const result=bind.apply(this,args);presentationTransitions(this,hints);
       this.root.addEventListener('pointerdown',event=>{
@@ -358,16 +440,22 @@ export function bindUi(product){
     P.updateHUD=function(...args){
       const result=updateHUD.apply(this,args);
       if(this.ui1?.battle.isConnected&&this.engine){
-        renderActor(this,this.ui1);contextual(this,this.ui1,hints);
+        renderActor(this,this.ui1);renderAim3dHud(this);contextual(this,this.ui1,hints);
       }
       return result;
     };
     P.updateChargeDisplay=function(...args){
       const result=updateChargeDisplay.apply(this,args);
-      if(this.ui1?.battle.isConnected&&this.charging)this.ui1.battle.dataset.uiPhase='charge';
+      if(this.ui1?.battle.isConnected&&this.charging){
+        this.ui1.battle.dataset.uiPhase='charge';renderAim3dHud(this);
+      }
       return result;
     };
-    P.open=function(...args){const result=open.apply(this,args);mountGuideSettings(this,hints);dressModal(this);return result;};
+    P.open=function(...args){
+      const result=open.apply(this,args);
+      if(aim3d)mountAim3dSettings(this);
+      mountGuideSettings(this,hints);dressModal(this);return result;
+    };
     P.showCamp=function(...args){
       const expanded=this.root.querySelector('.ui1-camp-stats')?.open;
       const result=showCamp.apply(this,args);

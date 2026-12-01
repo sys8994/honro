@@ -3,9 +3,12 @@ const review=document.documentElement.hasAttribute('data-honro-world3d');
 const terrainLab=!review&&params.get('field')==='terrain-lab';
 const planarReview=!review&&!terrainLab&&params.get('view')==='xy';
 const world3d=!terrainLab&&!planarReview;
-const profileKey=review?'honro-yeonmok-world3d-review-v1':
-  terrainLab?'honro-terrain-lab-profile-v1':planarReview?'honro-topview-xy-diagnostic-v1':'honro-topview-1-profile-v1';
-globalThis.HonroTopview={terrainLab,world3d,review,profileKey};
+const storageKey=key=>`honro-aim3d-20261201:${key}`;
+const profileKey=storageKey(review?'honro-yeonmok-world3d-review-v1':
+  terrainLab?'honro-terrain-lab-profile-v1':planarReview?'honro-topview-xy-diagnostic-v1':'honro-topview-1-profile-v1');
+const aim3dRevision=document.querySelector('meta[name="honro-aim3d-revision"]')?.content
+  || location.pathname.match(/\/sys8994\/honro\/([a-f0-9]{40})\//)?.[1];
+globalThis.HonroTopview={terrainLab,world3d,review,profileKey,storageKey,aim3dRevision};
 try {
   const response=await fetch(new URL('../generated/native.json',import.meta.url));
   if(!response.ok)throw Error('데모 빌드가 필요합니다. node topview/build.mjs');

@@ -207,7 +207,9 @@ export function spatialEngine(C,space,projection,world) {
         const keyboard=keys.source==='keyboard';
         const walking=!aiming&&keyboard&&(dx||dy);
         if(!aiming&&!dx&&!dy)product.updateFieldMove?.();
-        if(dx||dy){
+        if(aiming&&this.usesHybridAim){
+          if(dx||dy)product.updateAim3d?.(this,u,dt/app.playbackSpeed(),dx,dy,keys.source);
+        }else if(dx||dy){
           const view=app.scene?.directionProjection?.(u,aiming?bowPlane:0)||projection;
           const raw=view.inverse(dx,dy),want=direction(raw.x,raw.y);
           const prev=u.tvHeading??{x:Math.cos(u.angle*Math.PI/180),y:-Math.sin(u.angle*Math.PI/180)};
