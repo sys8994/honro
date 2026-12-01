@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {THREE} from '../characters/world-api.mjs';
+import {displayScale,gourdMouth,stakePivot} from '../src/world3d-vfx-scale.mjs';
+import {createArtQSkillGlow} from '../src/world3d-artq-effects.mjs';
+import {boltInSpace} from '../src/world3d-vfx-lightning.mjs';
+import {LodgedArrows} from '../src/world3d-vfx-lodged.mjs';
+
+test('the art manifest and runtime share scale and socket values',async()=>{
+  const model=JSON.parse(await readFile(new URL('../assets/projectiles/vfx1/models.json',import.meta.url),'utf8'));
+  assert.deepEqual(model.displayScale,displayScale);
+  assert.deepEqual(model.pivots.arrowTip,[0,0,0]);
+  assert.deepEqual(model.pivots.gourdEmission,gourdMouth);
+  assert.deepEqual(model.pivots.stakeFlight,stakePivot);
+});
+
+test('radial fire uses open tapered opacity and never writes depth',()=>{
+  const effect=createArtQSkillGlow('fire',{x:1,y:2,z:3},null,{radius:1,seed:4,refined:true});
+  effect.update(.15,false);
+  const mesh=effect.group.getObjectByName('Fire tongues');
+  const alpha=mesh.geometry.getAttribute('alpha').array;
+  assert.equal(mesh.material.depthWrite,false);
+  assert.ok(mesh.material.depthTest&&mesh.material.transparent);
+  assert.ok(alpha.includes(0)&&alpha.some(v=>v>.7));
+  assert.ok(mesh.material.uniforms.uOpacity.value<=.66);
+  effect.dispose();
+});
+
+test('rich thunder retains its two exact endpoints and staggers just visibility',()=>{
+  const paths=(x,y,x2,len,phase)=>{
+    const joint={x:0,y:len*.5}, fork=[joint,{x:7,y:len*.53},{x:14,y:len*.6}, {x:20,y:len*.7}];
+    return {trunk:[{x:0,y:0},{x:(phase+1)*2,y:len*.22},joint,{x:0,y:len}],
+      forks:[fork],twigs:[[fork[2],{x:19,y:len*.69}]]};
+  };
+  const expected=boltInSpace(paths(0,0,0,1125,0),500,10);
+  assert.deepEqual(expected.trunk[0].toArray(),[0,0,0]);
+  assert.deepEqual(expected.trunk.at(-1).toArray(),[0,10,0]);
+  assert.ok(expected.twigs[0][0].equals(expected.forks[0][2]));
+  assert.equal(expected.contact.length,9);
+  globalThis.HONRO_CORE={cheonroeLightningPaths:paths};
+  try{
+    const at={x:4,y:7,z:15}, end={x:6,y:8,z:1}, seed=0x7fb292ce;
+    const first=createArtQSkillGlow('thunder',at,end,{skill:'M05',refined:true,lightningSeed:seed,ordinal:0});
+    const later=createArtQSkillGlow('thunder',at,end,{skill:'M05',refined:true,lightningSeed:seed,ordinal:1});
+    assert.equal(first.onset,0);
+    assert.ok(later.onset>0&&later.onset<.1);
+    assert.ok(Math.abs(later.life-later.onset-.9)<1e-7);
+    first.update(.012,false);later.update(.012,false);
+    assert.equal(first.group.visible,true);
+    assert.equal(later.group.visible,false);
+    later.update(.11,false);
+    const contact=later.group.children[1].position.clone().add(later.group.position);
+    assert.ok(contact.distanceTo(new THREE.Vector3(end.x,end.z,end.y))<1e-9);
+    assert.equal(later.group.visible,true);
+    first.dispose();later.dispose();
+  }finally{delete globalThis.HONRO_CORE;}
+});
+
+test('body decorations are unique and fall within target and field caps',()=>{
+  const lodge=new LodgedArrows();
+  for(let i=0;i<7;i++)lodge.add({xyz:{x:i,y:2,z:3},arrow:{id:i,target:'tester'}});
+  assert.deepEqual([...lodge.rows.keys()],[3,4,5,6]);
+  lodge.add({xyz:{x:99,y:2,z:3},arrow:{id:6,target:'tester'}});
+  assert.equal(lodge.rows.get(6).xyz.x,6);
+  for(let i=7;i<100;i++)lodge.add({xyz:{x:i,y:2,z:3},arrow:{id:i}});
+  assert.equal(lodge.rows.size,56);
+  lodge.clear();
+  assert.equal(lodge.rows.size,0);
+});

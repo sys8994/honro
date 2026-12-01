@@ -1,0 +1,148 @@
+import {THREE} from '../characters/world-api.mjs';
+import {displayScale} from './world3d-vfx-scale.mjs';
+
+const limit=56, perTarget=4, rounds=2;
+const up=new THREE.Vector3(0,1,0);
+const straw=new THREE.Color(0xd4c2a0);
+const rust=new THREE.Color(0xc68b79);
+const vec=(p,out)=>out.set(p.x,p.z,p.y);
+const xyz=v=>({x:v.x,y:v.z,z:v.y});
+const coreName=/spine|chest|pelvis|torso|neck|head|body|rib|hip/i;
+
+export class LodgedArrows{
+  constructor(){
+    this.rows=new Map();
+    this.pose=new THREE.Object3D();
+    this.world=new THREE.Matrix4();
+    this.position=new THREE.Vector3();
+    this.direction=new THREE.Vector3();
+    this.boneAt=new THREE.Vector3();
+    this.nearest=new THREE.Vector3();
+    this.vertex=new THREE.Vector3();
+  }
+
+  clear(){this.rows.clear();}
+
+  add(ev){
+    const {arrow,xyz}=ev;
+    if(!arrow||this.rows.has(arrow.id))return;
+    if(arrow.target){
+      const same=[...this.rows.values()].filter(r=>r.target===arrow.target);
+      if(same.length>=perTarget)this.rows.delete(same[0].id);
+    }
+    if(this.rows.size>=limit)this.rows.delete(this.rows.keys().next().value);
+    this.rows.set(arrow.id,{...arrow,xyz});
+  }
+
+  chooseAnchor(entry,contact,weightBone){
+    const root=entry.root;
+    root.updateWorldMatrix(true,true);
+    entry.arrowAnchors??=entry.meshes.flatMap(({part})=>part.skeleton?.bones??[])
+      .filter((b,i,list)=>coreName.test(b.name)&&list.indexOf(b)===i).slice(0,18);
+    let closest=weightBone??root, distance=.52*.52;
+    for(const bone of entry.arrowAnchors){
+      const d=this.boneAt.setFromMatrixPosition(bone.matrixWorld).distanceToSquared(contact);
+      if(d<distance){distance=d;closest=bone;}
+    }
+    return closest;
+  }
+
+  placeOnSkin(entry,contact){
+    entry.root.updateWorldMatrix(true,true);
+    const limit=Math.max(10,Math.floor(288/entry.meshes.length));
+    let best=.96*.96,bone;
+    this.nearest.copy(contact);
+    for(const {part} of entry.meshes){
+      const vertices=part.geometry.getAttribute('position');
+      const weights=part.geometry.getAttribute('skinWeight'), indices=part.geometry.getAttribute('skinIndex');
+      if(!vertices||!part.visible)continue;
+      const step=Math.max(1,Math.ceil(vertices.count/limit));
+      for(let i=0;i<vertices.count;i+=step){
+        part.getVertexPosition(i,this.vertex).applyMatrix4(part.matrixWorld);
+        const d=this.vertex.distanceToSquared(contact);
+        if(d>=best)continue;
+        best=d;this.nearest.copy(this.vertex);bone=undefined;
+        if(part.skeleton&&weights&&indices){
+          let weight=.02;
+          for(let j=0;j<4;j++){
+            const candidate=part.skeleton.bones[indices.getComponent(i,j)];
+            const amount=weights.getComponent(i,j);
+            if(amount>weight&&candidate){bone=candidate;weight=amount;}
+          }
+        }
+      }
+    }
+    contact.copy(this.nearest);
+    return bone;
+  }
+
+  bind(row,entry){
+    const {pose,position,direction}=this;
+    vec(row.xyz,position);
+    vec(row.velocity,direction).normalize();
+    let bone;
+    if(entry&&row.actorAt){
+      // The actor may already have moved a simulation substep since this receipt.
+      position.x+=entry.root.position.x-row.actorAt.x;
+      position.y+=entry.root.position.y-row.actorAt.z;
+      position.z+=entry.root.position.z-row.actorAt.y;
+      bone=this.placeOnSkin(entry,position);
+    }
+    pose.position.copy(position).addScaledVector(direction,row.target?.048:.018);
+    pose.quaternion.setFromUnitVectors(up,direction);
+    pose.scale.setScalar(displayScale[row.model]??displayScale.arrow);
+    pose.updateMatrix();
+    row.local=pose.matrix.clone();
+    if(entry){
+      row.anchor=this.chooseAnchor(entry,pose.position,bone);
+      row.entry=entry;
+      row.local.premultiply(this.world.copy(row.anchor.matrixWorld).invert());
+    }
+  }
+
+  update(e,actors,models,ink){
+    let count=0,wounds=0;
+    const marked=new Set();
+    for(const [id,row] of this.rows){
+      const unit=row.target?e.unit(row.target):null,entry=unit&&actors.get(unit.id);
+      if(e.b.round>row.round+rounds||!e.unit(row.owner)||
+          row.target&&(!unit||unit.dead||unit.hp<=0||unit.eaterCapturedBy||row.unit&&row.unit!==unit)||
+          row.terrain&&!e.b.terrain.some(t=>t.id===row.terrain&&!t.broken)||
+          entry&&row.entry&&row.entry!==entry){
+        this.rows.delete(id);continue;
+      }
+      if(unit&&!entry)continue;
+      if(unit)row.unit=unit;
+      if(entry&&!entry.root.visible)continue;
+      if(!row.local)this.bind(row,entry);
+      const model=models[row.model]??models.arrow;
+      if(!model)continue;
+      const matrix=this.world.copy(row.local);
+      if(row.anchor){
+        row.anchor.updateWorldMatrix(true,false);
+        matrix.premultiply(row.anchor.matrixWorld);
+      }
+      const active=unit?.salheun?.[row.owner]?.entries.some(q=>q.turn===row.markTurn&&q.damage>0);
+      model.add(matrix,active?rust:straw);
+      row.renderAt=xyz(this.position.setFromMatrixPosition(matrix));
+      if(active){
+        const d=xyz(this.direction.set(0,-1,0).transformDirection(matrix));
+        ink.wound(row.renderAt,d,Math.min(1,(unit.salheunFlash??0)/.22));
+        marked.add(unit.id);
+        wounds++;
+      }
+      count++;
+    }
+    // Old saves and evicted decorative arrows still show an existing wound.
+    for(const unit of e.b.units){
+      if(!unit.salheun||marked.has(unit.id)||unit.dead||unit.hp<=0||unit.eaterCapturedBy)continue;
+      if(!Object.values(unit.salheun).some(h=>h.entries.some(q=>q.damage>0)))continue;
+      const entry=actors.get(unit.id);
+      if(!entry?.root.visible)continue;
+      const q=e.aimWorld(unit),d={x:Math.sin(entry.root.rotation.y),y:Math.cos(entry.root.rotation.y),z:0};
+      ink.wound({x:q.x+d.x*.19,y:q.y+d.y*.19,z:q.z+.035},d,Math.min(1,(unit.salheunFlash??0)/.22));
+      wounds++;
+    }
+    return {lodged:count,wounds};
+  }
+}

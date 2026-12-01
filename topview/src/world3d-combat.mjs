@@ -491,6 +491,15 @@ export function withWorldCombat(Base,C,space,world){
       return travel;
     }
     spatialRushLanded(u,p){
+      const drop=Math.max(0,(p.worldApex??p.xyz.z)-p.xyz.z);
+      if(!this.previewing&&['S01','S04','S06','S13','S15'].includes(p.skill)&&
+        (p.skill!=='S15'||p.hit.length>0)){
+        this.emit('fx',{name:'worldLanding',...legacy(p.xyz),impact:{skill:p.skill,id:p.id,drop}});
+      }
+      if(p.skill==='S04'){
+        const reach=(p.dived?p.blast:80)/scale;
+        this.impactFx('dust',p.xyz,p,Math.min(reach,.72+drop*.42),'#d6c7a5');
+      }
       if(!world.elevated||!C.gearHas(p,'hw_takeoff')||!C.gearBody(p)||
         !['S01','S04','S06','S13'].includes(p.skill)||p.launchSupport?.level===undefined)return;
       const at=p.xyz,floor=support(at.x,at.y,at.z+.06,face=>face.landable),paid=this.b.cast;
@@ -582,7 +591,7 @@ export function withWorldCombat(Base,C,space,world){
         this.setWorldFlight(child,policy,origin,{vx:d.x*speed,vy:d.y*speed,vz:d.z*speed},0,0);
         child.trail=[this.flightPoint(child)];this.b.projectiles.push(child);
       }
-      this.emit('fx',{name:'inkImpact',...legacy(at),color:'#c4b7d2',size:32});
+      this.emit('fx',{name:'inkImpact',...legacy(at),color:'#c4b7d2',size:32,impact:{kind:'spirit',radius:.54,skill:p.skill,id:p.id},art3:true});
       this.remove(p);
     }
     spatialDistance(a,b){
@@ -666,13 +675,24 @@ export function withWorldCombat(Base,C,space,world){
       child.trail=[this.flightPoint(child)];
       child.fuseAt=child.mode==='microWait'?.04+seed*.16:undefined;
     }
+    impactFx(kind,at,p,radius,color,normal){
+      if(this.previewing)return;
+      this.emit('fx',{name:'worldImpact',...legacy(at),impact:{kind,radius,skill:p.skill,mode:p.mode,id:p.id,color,normal}});
+    }
+    hurt(target,amount,owner,direct,source,...rest){
+      const sword=source?.skill==='S00'&&!this.previewing;
+      const hp=sword?target.hp+target.shield:0;
+      const result=super.hurt(target,amount,owner,direct,source,...rest);
+      if(sword&&target.hp+target.shield<hp)this.impactFx('chip',this.aimWorld(target),source,.40,'#e5d9bb');
+      return result;
+    }
     spatialThunder(p,reach,factor){
       const owner=this.unit(p.owner),damage={...p,secondary:false,autonomous:true};
       for(const target of this.b.units){
         if(!this.guidanceTarget(owner,target)||!this.attackAllows(target,p.owner,damage)||
           !this.worldSphereTarget(target,p.xyz,reach/scale))continue;
         const head=this.aimWorld(target);
-        this.emit('fx',{name:'lightningBolt',...legacy(p.xyz),xyz2:head,color:'#b3c4d4',size:2.7});
+        this.emit('fx',{name:'lightningBolt',...legacy(p.xyz),xyz2:head,color:'#b3c4d4',size:2.7,targetId:target.id,lightningSeed:C.cheonroeVisualSeed(p.id,target.id),impact:{skill:p.skill,id:p.id}});
         this.hurt(target,p.damage*.45*factor,p.owner,false,damage,p);
       }
       return true;
@@ -846,7 +866,7 @@ export function withWorldCombat(Base,C,space,world){
       const gear=C.gearHas(p,'da_sky')&&C.gearBody(p);
       for(const [i,{target,distance,body}] of candidates.entries()){
         const head={x:body.x,y:body.y,z:Math.min(at.z+height,body.high+(body.grounded?0:body.radius))};
-        this.emit('fx',{name:'lightningBolt',...legacy({...head,z:at.z+height}),xyz2:head,color:'#bccfdf',size:3.4});
+        this.emit('fx',{name:'lightningBolt',...legacy({...head,z:at.z+height}),xyz2:head,color:'#bccfdf',size:3.4,targetId:target.id,lightningSeed:C.cheonroeVisualSeed(p.id,target.id),impact:{skill:p.skill,id:p.id,ordinal:i}});
         const falloff=1-.58*clamp(distance/radius,0,1);
         this.hurt(target,p.damage*falloff*(gear?(i===0?1.8:.60):1),p.owner,false,p,p);
       }
@@ -1052,6 +1072,11 @@ export function withWorldCombat(Base,C,space,world){
         if(visual?.p===p)this.onWorldFlight?.(p,h.xyz,visual.t+visual.dt*clamp(h.t??1,0,1),undefined,true);
         if(this.inspectWorldImpact)this.lastWorldImpact={xyz:h.xyz,at:performance.now()};
         this.onWorldContact?.(p,h);
+        if(C.SKILLS[p.skill]?.cls==='archer'&&(h.unit||h.terrain)){
+          const surface=h.worldSurface;
+          const tint=h.unit?'#e1cbb5':/wood|bridge|roof|deck/i.test(surface?.kind+' '+surface?.id)?'#d4b28a':'#e1dfd5';
+          this.impactFx('chip',surface?.point??h.xyz,p,p.mode==='ironChip'?.23:.34,tint,surface?.normal);
+        }
       }
       return super.flightContact(p,h);
     }
@@ -1299,8 +1324,9 @@ export function withWorldCombat(Base,C,space,world){
     }
     fx(name,x,y,color,size,text){
       const blast=this.worldBlastFx;
-      if(blast&&x===blast.x&&y===blast.y&&(name==='fireBloom'||name==='burst'&&blast.frost)){
-        this.emit('fx',{name:name==='fireBloom'?name:'frostBloom',x,y,color,size,text,xyz:blast.xyz});
+      if(blast?.impact&&x===blast.x&&y===blast.y&&(name==='fireBloom'||name==='frostBloom'||name==='qiBurst'||name==='burst'||name==='ring')){
+        const fx=name==='burst'&&blast.frost?'frostBloom':name;
+        this.emit('fx',{name:fx,x,y,color,size,text,xyz:blast.xyz,impact:blast.impact});
         return;
       }
       return super.fx(name,x,y,color,size,text);
@@ -1310,7 +1336,10 @@ export function withWorldCombat(Base,C,space,world){
       const xyz=this.flightOffset(p,{x,y}).xyz;
       if(this.inspectWorldImpact)this.lastWorldImpact={xyz,blast:{at:xyz,radius:r/scale}};
       const prior=this.worldBlastFx;
-      this.worldBlastFx={x,y,xyz,frost:p.mode==='gourdIce'||p.mode==='frost'};
+      const frost=p.mode==='gourdIce'||p.mode==='frost';
+      const kind=frost?'frost':p.skill==='M06'||p.skill==='M13'?'fire':p.skill==='M04'?'sky':
+        p.skill==='O01'||p.skill==='O16'?'spirit':p.skill==='M01'?'dust':null;
+      this.worldBlastFx={x,y,xyz,frost,impact:kind?{kind,radius:r/scale,skill:p.skill,mode:p.mode,id:p.id}:null};
       try{return super.blast(x,y,r,damage,owner,body,p,...rest);}
       finally{this.worldBlastFx=prior;}
     }
@@ -1331,6 +1360,7 @@ export function withWorldCombat(Base,C,space,world){
           if(h.worldSurface?.point)this.commitFlight(p,legacy(h.worldSurface.point));
           p.mode='skyWait';p.xyz={...p.xyz,mode:p.mode,vx:0,vy:0,vz:0};p.vx=p.vy=p.age=0;
           this.emit('sound',{name:'ceramic'});
+          this.impactFx('sky',p.xyz,p,.62,'#aebecf');
           this.worldShapeEvent(p,this.worldWaveShape(p));
           return;
         }
@@ -1340,12 +1370,35 @@ export function withWorldCombat(Base,C,space,world){
       const receipt=this.impactWorld;
       this.impactWorld=p.xyz;
       const startCount=this.b.projectiles.length;
+      const previousStake=this.b.stakes?.at(-1);
       try{super.impact(p,h);}
       finally{this.impactWorld=receipt;}
-      if(!this.b.projectiles.includes(p))return;
+      const placed=this.b.stakes?.at(-1);
+      if(placed?.xyz&&placed!==previousStake)this.impactFx('stake',placed.xyz,p,.68,'#d0bc91',placed.normal);
+      if(!this.b.projectiles.includes(p)){
+        if(!this.previewing&&p.skill.startsWith('A')&&!p.body&&!p.mode.endsWith('Chip')&&h.xyz&&(h.unit||h.worldSurface)){
+          const surface=h.worldSurface, target=h.unit;
+          const velocity=h.velocity??{x:before.vx,y:before.vy,z:before.vz};
+          const marked=target?.salheun?.[p.owner]?.projectiles.includes(p.id);
+          // Rock already receives a sharp chip effect. Wooden and earthen
+          // surfaces, and actual terminal body contacts, can carry the arrow.
+          if(flat(velocity.x,velocity.y,velocity.z)>.05&&
+            (target||!['rock','cliff','water','riverbed'].includes(surface?.kind))){
+            const at=surface?.point??h.xyz;
+            const branch=C.SKILLS[p.skill]?.branch;
+            const model=branch==='speed'?'heavy':branch==='drop'?'arc':'precision';
+            const terrain=this.b.terrain.find(t=>t.id===h.terrain?.id);
+            this.emit('fx',{name:'arrowLodged',...legacy(at),arrow:{id:p.id,owner:p.owner,round:this.b.round,
+              model,velocity,target:target?.id,actorAt:target?this.actorWorld(target):null,
+              markTurn:marked?this.unit(p.owner)?.arrowTurn:undefined,terrain:terrain?.id}});
+          }
+        }
+        return;
+      }
       if(this.flightActor===p&&h.xyz&&h.t>=0&&h.t<1)this.stepContact=h;
       const surface=h.worldSurface;
       if(surface&&p.bounces>oldBounce){
+        if(p.skill==='M02')this.impactFx('chip',surface.point??p.xyz,p,.43,'#b7e4ef',surface.normal);
         const legacyHeading=Math.atan2(p.vy,p.vx);
         const v=h.velocity??{x:before.vx,y:before.vy,z:before.vz},n=surface.normal;
         const approach=v.x*n.x+v.y*n.y+v.z*n.z;
@@ -1372,6 +1425,17 @@ export function withWorldCombat(Base,C,space,world){
       }
     }
     emit(type,extra={}){
+      if(type==='fx'&&extra.name==='swordCut'&&!this.previewing){
+        const owner=this.b.units.find(u=>Math.abs(u.x-extra.x)<.01&&Math.abs(u.y-u.h*.5-extra.y)<.01);
+        if(owner&&Number.isFinite(extra.size)&&extra.size>0){
+          const foot=this.actorWorld(owner), landing=this.flightActor?.owner===owner.id;
+          const v=landing?this.flightActor.xyz:null;
+          const angle=v&&flat(v.vx,v.vy)>.1?Math.atan2(v.vy,v.vx):-owner.angle*rad;
+          const arc=extra.text?JSON.parse(extra.text):{angle,span:extra.y2===3?Math.PI*1.40:Math.PI*.81};
+          extra={...extra,xyz:{...foot,z:foot.z+(extra.y2===3?.16:.94)},
+            cut:{...arc,radius:extra.size/scale,variant:extra.y2??0,skill:owner.meleeAction?.skill??this.b.cast?.skill}};
+        }
+      }
       if(this.usesWorldCombat&&type==='fx'&&!extra.xyz){
         const q=this.impactWorld??this.flightActor?.xyz;
         if(q&&Number.isFinite(extra.x)&&Number.isFinite(extra.y)

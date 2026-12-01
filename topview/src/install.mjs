@@ -202,7 +202,7 @@ function selectField(id,version=defaultVersion(id)){
   return chapter;
 }
 installRiverStory();
-installSpatialPreviews(G,product);
+installSpatialPreviews(G,product,loadField);
 // World art is mounted by the native entry controller on demand.
 product.controls={x:0,y:0};
 // Save and skill formulas retain their native precision. HUD points use tenths.
@@ -534,6 +534,8 @@ function bindField(app){
   dial.innerHTML='<i class="wind-compass" aria-hidden="true"><b></b></i><small></small>';
   product.windDial(app,app.engine.active);
   const stickLabel=stick.querySelector('.stick-mode');
+  scene.shakeInput=()=>pointers.size>0||!!miniPointer||!!moveHold||!!(control.x||control.y||control.shift)||
+    !!app.engine?.active?.tvPath?.length||scene.aimMode?.();
   scene.aimMode=()=>!!(battle.tvMoveLocked||control.shift||app.charging)&&app.canInput();
   function showLock(){
     const aiming=!!(battle.tvMoveLocked||control.shift);
@@ -713,7 +715,7 @@ function bindField(app){
   handle('pointerup',release);handle('pointercancel',release);
   canvas.addEventListener('lostpointercapture',release);
   canvas.addEventListener('pointerleave',()=>{scene.mousePoint=null;});
-  handle('wheel',ev=>{if(!scene.uiBlocked()){const p=xy(ev);scene.zoom(Math.exp(-ev.deltaY*.001),p.x,p.y);}});
+  handle('wheel',ev=>{if(!scene.uiBlocked()){scene.cameraImpacts?.cancel();const p=xy(ev);scene.zoom(Math.exp(-ev.deltaY*.001),p.x,p.y);}});
   function releaseCameraInput(){
     const ids=[...pointers.keys()],miniId=miniPointer;
     if(pair?.frame!=null)cancelAnimationFrame(pair.frame);
