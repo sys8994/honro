@@ -1,5 +1,7 @@
 async () => {
   const C=HONRO_CORE,{engine:live}=HonroApp,{combat3d:world}=live;
+  const dt=live.simulationStep??C.STEP;
+  const ticksFor=legacyTicks=>Math.ceil(legacyTicks*C.STEP/dt-1e-8);
   const seedBattle=structuredClone(live.b);
   const assert=(value,message)=>{if(!value)throw Error(message);};
   const cases={};
@@ -65,8 +67,8 @@ async () => {
         if(p.worldSkill?.kind==='ricochet')zError=Math.max(zError,Math.abs(p.xyz.z-origin.z),Math.abs(p.xyz.vz));
       }
       if(b.projectiles.some(p=>p.worldSkill?.kind==='ricochet')&&hits.length)damageBeforeExpiry=true;
-      if(b.projectiles.length)for(const p of [...b.projectiles])e.stepProjectile(p,C.STEP);
-      else e.tick(C.STEP);
+      if(b.projectiles.length)for(const p of [...b.projectiles])e.stepProjectile(p,dt);
+      else e.tick(dt);
     }
     assert(steps<500,'Unresolved '+id);
     return {pred,shape,hits,contact,restored,parts,origin,steps,zError,damageBeforeExpiry,
@@ -143,7 +145,7 @@ async () => {
     const p=e.b.projectiles[0],at={...p.xyz};
     assert(p.worldArc&&!p.turnOrder&&!e.turnArrow(),'New arc accepted a turn');
     assert(Math.abs(Math.atan2(at.vz,Math.hypot(at.vx,at.vy))*180/Math.PI-60)<1e-6,'Wrong pitch');
-    for(let i=0;i<500&&e.b.projectiles.length;i++)e.stepProjectile(p,C.STEP);
+    for(let i=0;i<500&&e.b.projectiles.length;i++)e.stepProjectile(p,dt);
     assert(near(q.xyz,p.xyz)&&p.worldApex>at.z+2,'Actual arc did not match guide');
     return {origin:at,end:p.xyz,apex:p.worldApex,points:q.points.length};
   });
@@ -190,7 +192,7 @@ async () => {
       const preview=e.predict(caster,C.SKILLS.A15,0,power);
       assert(e.fire('A15',0,power),'Cast rejected');
       const parent=b.projectiles[0];
-      for(let i=0;i<360&&b.projectiles.includes(parent);i++)e.stepProjectile(parent,C.STEP);
+      for(let i=0;i<360&&b.projectiles.includes(parent);i++)e.stepProjectile(parent,dt);
       assert(b.projectiles.length===7&&b.projectiles.every(p=>p.worldArrow==='seek'),JSON.stringify(b.projectiles.map(p=>p.mode)));
       const vectors=b.projectiles.map(p=>[p.xyz.vx,p.xyz.vy,p.xyz.vz]);
       assert(Math.max(...vectors.map(p=>p[2]))-Math.min(...vectors.map(p=>p[2]))>6,'Vertical spread is missing');
@@ -202,11 +204,11 @@ async () => {
       const {e,b}=fixture('S12');
       assert(e.fire('S12',0,.70),'Cast rejected');
       const p=b.projectiles[0];
-      for(let i=0;i<18;i++)e.stepProjectile(p,C.STEP);
+      for(let i=0;i<ticksFor(18);i++)e.stepProjectile(p,dt);
       const frame=p.worldOrbit?.frame;
       assert(frame&&Math.abs(frame.d.x*frame.right.x+frame.d.y*frame.right.y+frame.d.z*frame.right.z)<1e-8,'Invalid flight frame');
       const clone=new live.constructor(JSON.parse(JSON.stringify(b))),restored=clone.b.projectiles[0];
-      for(let i=0;i<30;i++){e.stepProjectile(p,C.STEP);clone.stepProjectile(restored,C.STEP);}
+      for(let i=0;i<ticksFor(30);i++){e.stepProjectile(p,dt);clone.stepProjectile(restored,dt);}
       assert(JSON.stringify(p.xyz)===JSON.stringify(restored.xyz)&&JSON.stringify(p.orbit)===JSON.stringify(restored.orbit),'Orbiter restore diverged');
       return {frame,current:p.xyz,blades:p.orbit.blades.length};
     });
@@ -215,13 +217,13 @@ async () => {
       const {e,b}=fixture('O16');
       assert(e.fire('O16',0,.51),'Cast rejected');
       const root=b.projectiles[0];
-      for(let i=0;i<350&&b.projectiles.includes(root);i++)e.stepProjectile(root,C.STEP);
+      for(let i=0;i<350&&b.projectiles.includes(root);i++)e.stepProjectile(root,dt);
       const children=b.projectiles.filter(p=>p.mode==='convergeSpirit');
       assert(children.length===10,'Wrong spirit count '+children.length);
       const curves=children.map(p=>p.curve),goal=curves[0].goal.xyz;
       assert(curves.every(c=>near(c.goal.xyz,goal)&&c.spread.xyz.z>c.start.xyz.z&&c.control.xyz),'Bad path data');
       assert(new Set(curves.map(c=>c.spread.xyz.z)).size>7,'Elevation collapsed to a flat curve');
-      for(let i=0;i<300;i++)for(const p of [...b.projectiles])e.stepProjectile(p,C.STEP);
+      for(let i=0;i<ticksFor(300);i++)for(const p of [...b.projectiles])e.stepProjectile(p,dt);
       assert(!b.projectiles.length,'Spirit failed to converge');
       return {goal,spread:curves.map(c=>c.spread.xyz)};
     });
@@ -250,7 +252,7 @@ async () => {
         assert(path.length,'No walking path');
         const trace=[];
         for(let i=0;i<1000&&caster.tvPath?.length;i++){
-          e.travelToward(caster,to.q,C.STEP);
+          e.travelToward(caster,to.q,dt);
           const support=e.supportUnder(caster),route=caster.equipmentState?.majorRoute;
           const stamp=[support?.kind,support?.level,support?.id,route?.from,route?.id,caster.equipmentState?.majorTurn];
           if(JSON.stringify(trace.at(-1)?.stamp)!==JSON.stringify(stamp))trace.push({stamp,i,x:caster.x,y:caster.y});
@@ -288,7 +290,7 @@ async () => {
     };
     const finish=(e,steps=500)=>{
       for(let i=0;i<steps&&e.b.projectiles.length;i++)
-        for(const p of [...e.b.projectiles])if(e.b.projectiles.includes(p))e.stepProjectile(p,C.STEP);
+        for(const p of [...e.b.projectiles])if(e.b.projectiles.includes(p))e.stepProjectile(p,dt);
       assert(!e.b.projectiles.length,'Unresolved flight');
     };
     test('SKILL-Q O16 all eight ranks, repeatable seed, resumed 14-spirit damage',()=>{
@@ -301,7 +303,7 @@ async () => {
         assert(e.fire('O16',0,.70),'O16 rejected');
         const root=b.projectiles[0],steps=300;
         root.damage=100;root.damageRoll=1;
-        for(let i=0;i<steps&&b.projectiles.includes(root);i++)e.stepProjectile(root,C.STEP);
+        for(let i=0;i<steps&&b.projectiles.includes(root);i++)e.stepProjectile(root,dt);
         const children=b.projectiles.filter(p=>p.mode==='convergeSpirit');
         const curves=children.map(p=>p.curve);
         const expected=Math.round(10+4*(rank-1)/7);
@@ -326,7 +328,7 @@ async () => {
           const midRow=fixture('O16',point(8,23),[{at:point(p.x,p.y),type:'bat',flying:true,shapeAt:p.z-.28}]).rows[0];
           midRow.id='path-spirit';
           b.units.push(midRow,row);
-          for(let i=0;i<38;i++)for(const p of [...b.projectiles])e.stepProjectile(p,C.STEP);
+          for(let i=0;i<ticksFor(38);i++)for(const p of [...b.projectiles])e.stepProjectile(p,dt);
         }
         return {f,curves,levels,bearings,pred};
       }
@@ -369,7 +371,7 @@ async () => {
             e=new live.constructor(JSON.parse(JSON.stringify(b)));b=e.b;p=b.projectiles[0];watch();
             assert(p.worldApex===savedApex,'Apex lost in flight');
           }
-          e.stepProjectile(p,C.STEP);
+          e.stepProjectile(p,dt);
         }
         const landed=e.actorWorld(e.active),floor=e.supportUnder(e.active);
         const travel=Math.hypot(landed.x-launch.x,landed.y-launch.y);
@@ -415,7 +417,7 @@ async () => {
       assert(near(resumed.actorWorld(r),after),'Pull grounding lost on resume');
       Object.assign(resumed.b,{phase:'enemy',side:1,active:r.id,queue:[r.id]});
       resumed.enemyAction=()=>{};
-      resumed.tick(C.STEP);
+      resumed.tick(dt);
       const next=resumed.actorWorld(r);
       assert(!r.groundedByPull&&next.z-after.z>1,'Native flight did not resume');
       stageQ.S10=()=>({f:fixture('S10',from,[target(at,'bat')]),angle,power:1});
@@ -536,7 +538,7 @@ async () => {
               e=new live.constructor(resumed);b=e.b;p=b.projectiles[0];listen();
             }
           }
-          e.stepProjectile(p,C.STEP);
+          e.stepProjectile(p,dt);
         }
         assert(!b.projectiles.length,'Tetrahedron did not resolve');
         assert(JSON.stringify(pred.spatialShape)===JSON.stringify(actual)&&JSON.stringify(actual)===JSON.stringify(shape),'Aim/execution tetrahedron diverged');
@@ -554,7 +556,7 @@ async () => {
         e.fire('M12',angle,power);
         const p=b.projectiles[0];
         p.damage=100;p.damageRoll=1;
-        for(let i=0;i<500&&p.worldSkill.children?.filter(c=>c.landed).length!==1;i++)e.stepProjectile(p,C.STEP);
+        for(let i=0;i<500&&p.worldSkill.children?.filter(c=>c.landed).length!==1;i++)e.stepProjectile(p,dt);
         const landed=p.worldSkill.children.filter(c=>c.landed).length;
         app.engine.b=b;
         app.profile.honroBattle=b;
@@ -587,7 +589,7 @@ async () => {
       e.hurt(low,20000,seal.caster.id,false,undefined,undefined,'normal','O10');
       const ghost=seal.b.units.find(u=>u.summonKind==='earthbound');
       assert(ghost?.summonXYZ&&near(ghost.summonXYZ,anchor.xyz),'Earthbound spirit missed the actual death support');
-      for(let i=0;i<8;i++)e.tick(C.STEP);
+      for(let i=0;i<ticksFor(8);i++)e.tick(dt);
       assert(uncovered.hp<before&&air.hp===airBefore&&!ghost.auraHits[air.id]&&ghost.auraHits[uncovered.id],
         'Earthbound aura crossed altitude '+JSON.stringify({before,near:uncovered.hp,air:air.hp,hits:ghost.auraHits}));
       return {manifested:marked.id,bound:low.id,highHp:air.hp,anchor:anchor.xyz,ghost:ghost.summonXYZ,nearDamage:before-uncovered.hp};
@@ -602,7 +604,7 @@ async () => {
         if(mark){caster.ranks.OP02=8;rows[0].curseOwner=caster.id;}
         const distances=rows.map(t=>e.spatialDistance(u,t));
         e.endTeam(0);
-        e.tick(C.STEP);
+        e.tick(dt);
         return {target:b.summonTurn?.targetId,distances};
       }
       const ordinary=choose(false),marked=choose(true);
@@ -754,8 +756,8 @@ async () => {
         assert(e.fire(id,0,.48),'No gourd shot '+id);
         const root=b.projectiles[0],children=new Map();
         for(let i=0;i<500&&b.projectiles.length;i++){
-          if(id==='M02'&&i===28)assert(e.detonateIceGourd(),'No ice gourd recast');
-          for(const p of [...b.projectiles])if(b.projectiles.includes(p))e.stepProjectile(p,C.STEP);
+          if(id==='M02'&&i===ticksFor(28))assert(e.detonateIceGourd(),'No ice gourd recast');
+          for(const p of [...b.projectiles])if(b.projectiles.includes(p))e.stepProjectile(p,dt);
           for(const p of b.projectiles)if(p!==root&&p.xyz&&!children.has(p.id))children.set(p.id,{mode:p.mode,at:p.xyz});
         }
         const rows=[...children.values()];
@@ -779,7 +781,7 @@ async () => {
         e.hurt=(u,damage,...args)=>{hits.push(u.id);return hurt(u,damage,...args);};
         rows[0].moveLeft=rows[1].moveLeft=200;
         b.side=1;b.phase="enemy";
-        for(let i=0;i<8;i++)C.tickRedesign(e,C.STEP);
+        for(let i=0;i<ticksFor(8);i++)C.tickRedesign(e,dt);
         assert(hits.join(',')==='preview0'&&rows[1].moveLeft===200,
           'Stake first damage or altitude contract '+JSON.stringify({id,hits}));
         assert(id==='M08'?rows[0].moveLeft===0:z.active&&rows[0].moveLeft<200,
@@ -867,18 +869,18 @@ async () => {
       if(rotated)scene.orbitCamera(97,35);
       if(phase!=='aim'){
         assert(e.fire(f.id,angle,power),'Evidence shot rejected');
-        if(id==='S05')for(let i=0;i<38;i++)C.Engine.prototype.tick.call(e,C.STEP);
+        if(id==='S05')for(let i=0;i<ticksFor(38);i++)C.Engine.prototype.tick.call(e,dt);
         else if(id==='O16'){
           const root=b.projectiles[0];
-          for(let i=0;i<350&&b.projectiles.includes(root);i++)e.stepProjectile(root,C.STEP);
-          for(let i=0;i<102;i++)for(const p of [...b.projectiles])e.stepProjectile(p,C.STEP);
+          for(let i=0;i<350&&b.projectiles.includes(root);i++)e.stepProjectile(root,dt);
+          for(let i=0;i<ticksFor(102);i++)for(const p of [...b.projectiles])e.stepProjectile(p,dt);
         }else {
           const root=b.projectiles[0];
           for(let i=0;i<500&&b.projectiles.length;i++){
             if(diveAt!==undefined&&!root.dived&&root.age>=diveAt)e.manualDive();
             if(id==='A09'&&phase==='arc'&&root.age>.92)break;
             if(id==='M12'&&phase==='partial'&&root.worldSkill.children?.filter(c=>c.landed).length===1)break;
-            for(const p of [...b.projectiles])if(b.projectiles.includes(p))e.stepProjectile(p,C.STEP);
+            for(const p of [...b.projectiles])if(b.projectiles.includes(p))e.stepProjectile(p,dt);
           }
         }
       }
