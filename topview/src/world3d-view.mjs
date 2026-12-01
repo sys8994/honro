@@ -9,6 +9,7 @@ import {drawWorldOverlay, WorldMarks, worldAimPreview} from './world3d-overlay.m
 import {WorldBattleDiagnostics} from './world3d-debug.mjs';
 import {worldLight} from './world3d-light.mjs';
 import {WorldProjectiles} from './world3d-projectiles.mjs';
+import {loadFlightModels} from './world3d-vfx-models.mjs';
 
 const mapPixelsPerMeter=40;
 const fov=38;
@@ -21,7 +22,12 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const landscape=new THREE.Group(),props=new THREE.Group();
   world.add(landscape,props);
   const terrain=buildWorldTerrain(map,packet,landscape,spatial);
-  const [propsReport,actorLibrary]=await Promise.all([buildWorldProps(map,props,terrain),loadWorldActors(base),terrain.ready]);
+  const vfxEnabled=new URLSearchParams(location.search).get('vfx')!=='0';
+  const [propsReport,actorLibrary,projectileModels]=await Promise.all([
+    buildWorldProps(map,props,terrain),loadWorldActors(base),
+    vfxEnabled?loadFlightModels().catch(error=>{console.warn('Full 3D projectile models unavailable',error);return null;}):null,
+    terrain.ready,
+  ]);
   const screen=document.createElement('canvas');
   const gl=screen.getContext('webgl2',{antialias:true,alpha:true,powerPreference:'high-performance'});
   if(!gl)throw Error('연목 3D 검토판을 시작하려면 WebGL 2가 필요합니다.');
@@ -115,7 +121,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.actors3d=actorLibrary.create(this.actorGroup,terrain,projection);
       this.marks3d=new WorldMarks(world,terrain,spatial);
       this.diagnostics=new WorldBattleDiagnostics(world,packet);
-      this.projectiles3d=new WorldProjectiles(world,spatial,terrain.scale);
+      this.projectiles3d=new WorldProjectiles(world,spatial,terrain.scale,projectileModels);
       this.worldStats={device};
       const host=canvas.parentElement;
       host.classList.add('tv-world3d-view');
@@ -351,7 +357,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.marks3d.update(this,e,actors,time);
       this.diagnostics.update(e,prediction,this.viewOptions);
       const beforeProjectiles=performance.now();
-      this.projectiles3d.update(e,prediction,C.CLASSES[e.active?.cls]?.color??'#ddd7bf',effectDt,time,skill);
+      this.projectiles3d.update(e,prediction,C.CLASSES[e.active?.cls]?.color??'#ddd7bf',effectDt,time,skill,this.reducedMotion.matches);
       const projectileVisualMs=performance.now()-beforeProjectiles;
       terrain.update(time);
       lighting.render(camera,actors,this.marks3d,this,e.b);
@@ -361,7 +367,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       drawWorldOverlay(this,e,ui,lens,projection,actors,selected,power,charging,time,effectDt);
       this.worldStats={device,elevationRevision:packet.elevationRevision,collisionTriangles:spatial.collision.stats.triangles,...renderer.info.render,...renderer.info.memory,...lighting.stats(),actors:actors.size,
         props:propsReport.instances,propBatches:propsReport.batches,
-        guideMs:afterGuide-beforeGuide,projectileVisualMs,
+        guideMs:afterGuide-beforeGuide,projectileVisualMs,flightVfx:this.projectiles3d.stats,
         width:screen.width,height:screen.height,submitMs:renderMs,frameWorkMs:performance.now()-start};
       this.time+=dt;
     }

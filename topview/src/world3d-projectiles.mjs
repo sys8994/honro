@@ -1,6 +1,9 @@
 import {THREE} from '../characters/world-api.mjs';
 import {tetraEdges,tetraFaces,shellPoint,directionFrame,orbitWorldPoint,crescentProfile} from './world3d-skill-geometry.mjs';
 
+import {FlightHistory,FlightRibbons,flightProfile,arrowForm,flyPalette} from './world3d-vfx-flight.mjs';
+import {drawFlightElement,elementalModels,gourdPose} from './world3d-vfx-models.mjs';
+
 const up = new THREE.Vector3(0, 1, 0);
 const xAxis = new THREE.Vector3(1, 0, 0);
 const batchSize = 48;
@@ -99,7 +102,8 @@ function crescentModel() {
 }
 
 class Models {
-  constructor(group, parts) {
+  constructor(group, parts, shared=false) {
+    this.shared=shared;
     this.group = group;
     this.parts = parts;
     this.batches = [];
@@ -147,7 +151,7 @@ class Models {
       mesh.removeFromParent();
       mesh.dispose();
     }
-    for (const {geometry, material} of this.parts) { geometry.dispose(); material.dispose(); }
+    if(!this.shared)for (const {geometry, material} of this.parts) { geometry.dispose(); material.dispose(); }
   }
 }
 
@@ -162,21 +166,31 @@ export function projectileKind(shot) {
 }
 
 export class WorldProjectiles {
-  constructor(world, spatial, scale) {
+  constructor(world, spatial, scale, artifacts) {
     this.group = new THREE.Group();
     this.group.name = 'world-projectiles';
     this.spatial = spatial;
     this.scale = scale;
     this.effects = [];
     this.models = {
-      arrow: new Models(this.group, arrowModel()),
-      gourd: new Models(this.group, gourdModel()),
-      stake: new Models(this.group, stakeModel()),
+      ...(!artifacts?{
+        arrow:new Models(this.group,arrowModel()),gourd:new Models(this.group,gourdModel()),
+        stake:new Models(this.group,stakeModel()),
+        spirit:new Models(this.group,[piece(new THREE.OctahedronGeometry(.115),0xffffff,true,
+          new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}))])
+      }:Object.fromEntries(Object.entries(artifacts).map(([name,parts])=>[name,new Models(this.group,parts,true)]))),
       blade: new Models(this.group, bladeModel()),
-      crescent: new Models(this.group, crescentModel()),
-      spirit: new Models(this.group, [piece(new THREE.OctahedronGeometry(.115), 0xffffff, true,
-        new THREE.MeshBasicMaterial({color:0xffffff, toneMapped:false}))])
+      crescent: new Models(this.group, crescentModel())
     };
+    if(artifacts){
+      this.history=new FlightHistory();
+      this.ribbons=new FlightRibbons(this.group);
+      this.emissionPose=new THREE.Object3D();
+      this.flightHeadings=new Map();
+      this.socketOffset=new THREE.Vector3();
+      const visuals=elementalModels();
+      for(const [name,parts] of Object.entries(visuals))this.models[name]=new Models(this.group,parts);
+    }
     this.pose = new THREE.Object3D();
     this.heading = new THREE.Vector3();
     this.edgeAxes=Array.from({length:3},()=>new THREE.Vector3());
@@ -308,29 +322,48 @@ export class WorldProjectiles {
     }
   }
 
+  bindFlight(e){
+    if(!this.history||this.flightEngine===e)return;
+    if(this.flightEngine&&this.flightEngine.onWorldFlight===this.observeFlight)this.flightEngine.onWorldFlight=undefined;
+    this.flightEngine=e;
+    this.observeFlight=(p,q,t,part,corner)=>{
+      if(this.traceBattle!==e.b){
+        this.history.clear();this.flightHeadings.clear();this.traceBattle=e.b;
+      }
+      const at=p.body&&q?{...q,z:q.z+.66}:q;
+      this.history.record(p,at,t,part,corner);
+    };
+    e.onWorldFlight=this.observeFlight;
+  }
+
   shot(p) {
     const at=p.xyz;
     if (!valid(at)) return;
     if(p.worldSkill?.kind==='tetra'&&p.worldSkill.children){
-      p.worldSkill.children.forEach(child=>{
+      p.worldSkill.children.forEach((child,index)=>{
         this.pose.position.set(child.x,child.z,child.y);
         this.pose.quaternion.identity();
         this.pose.scale.setScalar(child.landed?.59:.90);
         this.pose.updateMatrix();
         this.color.set(child.landed?'#becbc7':'#e4e8dc');
-        this.models.spirit.add(this.pose.matrix,this.color);
-        if(!child.landed){
+        this.models[this.history?'wave':'spirit'].add(this.pose.matrix,this.color);
+        if(this.history){
+          if(!child.landed)this.history.mark(p,'tetra'+index);
+        }else if(!child.landed){
           const tail={x:child.x-child.vx*.038,y:child.y-child.vy*.038,z:child.z-child.vz*.038};
           this.segment(tail,child);
         }
       });
       return;
     }
-    const kind=projectileKind(p);
+    const profile=this.history?flightProfile(p):null;
+    const kind=this.history?profile?.kind:projectileKind(p);
+    if(this.history&&kind!=='body'&&!p.orbit&&kind)this.history.mark(p);
+    if(this.history&&kind==='body')this.history.mark(p);
     if(p.orbit?.blades?.length){
       const C=globalThis.HONRO_CORE;
       this.color.set(p.color??'#d3ddd2');
-      for(const blade of p.orbit.blades){
+      for(const [index,blade] of p.orbit.blades.entries()){
         if(blade.blocked)continue;
         if(p.worldOrbit){
           const frame=p.worldOrbit.frame??directionFrame({x:at.vx,y:at.vy,z:at.vz});
@@ -342,8 +375,11 @@ export class WorldProjectiles {
           if(this.heading.lengthSq()>1e-8)this.pose.quaternion.setFromUnitVectors(up,this.heading.normalize());
           this.pose.scale.setScalar(.8);this.pose.updateMatrix();
           this.models.blade.add(this.pose.matrix,this.color);
-          const previous=orbitWorldPoint(at,frame,blade,p.age-.05,this.scale);
-          this.segment({x:previous.x-at.vx*.05,y:previous.y-at.vy*.05,z:previous.z-at.vz*.05},head);
+          if(this.history)this.history.mark(p,'orbit'+index);
+          else{
+            const previous=orbitWorldPoint(at,frame,blade,p.age-.05,this.scale);
+            this.segment({x:previous.x-at.vx*.05,y:previous.y-at.vy*.05,z:previous.z-at.vz*.05},head);
+          }
           continue;
         }
         const now=C.orbitPoint(p,blade), next=C.orbitPoint(p,blade,p.age+1/120);
@@ -355,7 +391,7 @@ export class WorldProjectiles {
         this.pose.updateMatrix();
         this.models.blade.add(this.pose.matrix,this.color);
       }
-    }else if (kind) {
+    }else if(kind&&kind!=='body'){
       position(at,this.pose.position);
       this.heading.set(at.vx??0,at.vz??0,at.vy??0);
       this.pose.quaternion.identity();
@@ -365,14 +401,39 @@ export class WorldProjectiles {
         position(d,axes[0]);position(lift,axes[1]);position(right,axes[2]);
         this.pose.quaternion.setFromRotationMatrix(this.edgeBasis.makeBasis(...axes));
       }else if(this.heading.lengthSq()>1e-8)this.pose.quaternion.setFromUnitVectors(up,this.heading.normalize());
-      if (kind==='gourd') this.pose.rotateOnAxis(xAxis,(p.age??0)*11+(p.id??0)*.7);
-      this.pose.scale.setScalar(kind==='spirit' && p.secondary ? .61 : 1);
-      this.pose.updateMatrix();
+      let model=kind;
+      let size=kind==='spirit'&&p.secondary?.61:1;
+      const life=at.life??p.age;
       this.color.set(p.color??'#c9d4b0');
-      if (kind==='gourd') this.color.lerp(clay,.76);
-      if (kind==='stake') this.color.setHex(stakeColors[p.skill] ?? stakeColors.M07);
-      this.models[kind].add(this.pose.matrix,this.color);
+      if(kind==='stake')this.color.setHex(stakeColors[p.skill]??stakeColors.M07);
+      if(this.history){
+        if(this.heading.lengthSq()>1e-8&&kind!=='crescent'){
+          let previous=this.flightHeadings.get(p.id);
+          if(!previous){previous=new THREE.Quaternion();this.flightHeadings.set(p.id,previous);}
+          previous.copy(this.pose.quaternion);
+        }else if(kind!=='crescent'&&this.flightHeadings.has(p.id))this.pose.quaternion.copy(this.flightHeadings.get(p.id));
+        if(kind==='arrow')model=arrowForm(globalThis.HONRO_CORE?.SKILLS[p.skill]);
+        if(kind==='gourd'){gourdPose(p.id,life,this.pose.quaternion);this.color.setHex(flyPalette[p.skill]?.binding??0xc3ae82);}
+        if(kind==='stake'){
+          this.pose.rotateOnAxis(xAxis,Math.PI);
+          this.pose.position.sub(this.socketOffset.set(0,.36,0).applyQuaternion(this.pose.quaternion));
+        }
+        if(kind==='charm')this.pose.rotateOnAxis(xAxis,.30*Math.sin(life*14+p.id));
+        if(kind==='spirit'){
+          this.pose.rotateY(.22*Math.sin(life*9+p.id));
+          this.pose.rotateOnAxis(xAxis,.14*Math.sin(life*6+p.id));
+          if(p.mode==='convergeSpirit')size=.71;
+          if(p.skill==='O04')this.pose.scale.set(.76,1.59,.76);
+        }
+      }else if(kind==='gourd'){
+        this.pose.rotateOnAxis(xAxis,(p.age??0)*11+(p.id??0)*.7);
+        this.color.lerp(clay,.76);
+      }
+      if(!(this.history&&kind==='spirit'&&p.skill==='O04'))this.pose.scale.setScalar(size);
+      this.pose.updateMatrix();
+      this.models[model].add(this.pose.matrix,this.color);
     }
+    if(this.history)return;
     if (kind==='arrow' && !p.child && !p.returning&&!p.worldArc) return;
     const tail=p.trail;
     if (!tail?.length) return;
@@ -571,7 +632,7 @@ export class WorldProjectiles {
     } else this.ring(center,r*(.25+.75*t),!!grounded,name==='rune',28);
   }
 
-  update(e, pred, color, dt, time=0, selected) {
+  update(e, pred, color, dt, time=0, selected, reduced=false) {
     if (this.battle && this.battle!==e.b) this.effects.length=0;
     this.battle=e.b;
     const geometry=this.lines.geometry;
@@ -579,9 +640,30 @@ export class WorldProjectiles {
     this.colors=geometry.getAttribute('color');
     this.count=0;this.sheetCount=0;
     for (const model of Object.values(this.models)) model.begin();
+    this.bindFlight(e);
+    if(this.history&&this.traceBattle!==e.b){
+      this.history.clear();this.flightHeadings.clear();this.traceBattle=e.b;
+    }
     for (const shot of e.b.projectiles) this.shot(shot);
+    if(this.history){
+      this.ribbons.begin();
+      const dense=this.history.rows.size>=10;
+      for(const row of this.history.visible(dt)){
+        this.ribbons.draw(row,dense,reduced);
+        const element=flyPalette[row.skill]?.kind;
+        if(row.profile.kind==='gourd'&&element)drawFlightElement(this,element,row,row.fading===0,reduced);
+      }
+      this.ribbons.finish();
+      for(const id of this.flightHeadings.keys())if(!e.b.projectiles.some(p=>p.id===id))this.flightHeadings.delete(id);
+    }
     for (const stake of e.b.stakes ?? []) if ((stake.expires??Infinity)>e.b.round) this.stake(e,stake,selected);
     for (const model of Object.values(this.models)) model.finish();
+    const active=Object.values(this.models).filter(model=>model.count>0);
+    this.stats={ribbons:this.ribbons?.routes??0,trailVertices:this.ribbons?.count??0,
+      instances:active.reduce((n,m)=>n+m.count,0),
+      materialBatches:active.reduce((n,m)=>n+m.parts.length*Math.ceil(m.count/batchSize),0),
+      triangles:active.reduce((n,m)=>n+m.count*m.parts.reduce((t,part)=>t+
+        (part.geometry.index?.count??part.geometry.attributes.position.count)/3,0),(this.ribbons?.count??0)/3)};
     for (const effect of this.effects) { effect.age+=dt; if(effect.age<effect.life)this.drawEffect(effect); }
     this.effects=this.effects.filter(effect=>effect.age<effect.life);
     this.areas(e,time);
@@ -605,6 +687,8 @@ export class WorldProjectiles {
   }
 
   dispose() {
+    if(this.flightEngine?.onWorldFlight===this.observeFlight&&this.flightEngine)this.flightEngine.onWorldFlight=undefined;
+    this.ribbons?.dispose();this.history?.clear();
     for (const model of Object.values(this.models)) model.dispose();
     this.lines.geometry.dispose();
     this.lines.material.dispose();
