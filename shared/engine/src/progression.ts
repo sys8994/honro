@@ -64,6 +64,12 @@ function skillBaseEffectRows(id:string,rank:number):EffectRow[]{
  const row=(label:string,value:string):EffectRow=>({label,value});
  if(!s.passive){
   const rr=s.basic?1:Math.max(1,r),dmg=Math.round(s.damage*skillBalanceFactor(s)*skillDamageFactor(rr)*(s.cls==='mage'&&s.redesigned&&!s.enemyOnly?PLAYER_MAGE_DAMAGE_MULTIPLIER*PLAYER_MAGE_OFFENSE_BOOST:1)*10)/10,mp=Math.round(s.cost*skillManaFactor(rr)*MANA_COST_MULTIPLIER),rad=s.redesigned?({A07:70,M03:waveArcDimensions(rr).radius,M15:220+(rr-1)*10,M07:shatterStakeDimensions(rr).effect,M10:45,M08:260+(rr-1)*15,M09:45,M99:220} as Record<string,number>)[id]??Math.round(s.radius*skillRadiusFactor(rr)*(s.cls==='mage'&&s.branch==='gourd'?MAGE_AREA_SCALE:1)):Math.round(s.radius*skillRadiusFactor(rr));
+  const spatial=(globalThis as any).HonroTopview?.skillPresentation?.[id];
+  if(spatial){
+   const baseDamage=id==='S05'?Math.round(dmg*48/41*10)/10:dmg;
+   return [row('기본 피해',num(baseDamage)),row('기력',num(mp)),...spatial.rows(rr).map(([label,value]:[string,string])=>row(label,value)),
+    ...(id==='S05'?[row('속발 / 최대 축세 피해','88% / 135%'),row('최대 축세 사거리','123%'),row('속발 비용','75%'),row('속발 수세','최대 12% 피해 감소 · 다음 내 턴까지')]:[])];
+  }
   const mix=(a:number,b:number)=>a+(b-a)*(rr-1)/7;
   if(s.martial){
    const melee=s.branch==='sword',extra:Record<string,EffectRow[]>={

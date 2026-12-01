@@ -113,7 +113,10 @@
       }
       if(busy())throw Error('Action exceeded the fixed-step bound');
       if(variant==='volley'&&born.size<3)throw Error(`Expected autonomous arrows, saw ${born.size}`);
-      if(order&&(!root?.turned||preview.turnIndex===undefined))throw Error('Queued arrow turn was not applied');
+      if(order){
+        if(root?.worldArc?(root.turned||root.turnOrder||preview.turnIndex!==undefined):(!root?.turned||preview.turnIndex===undefined))
+          throw Error('The active A09 cast did not follow its versioned steering policy');
+      }
       let summonBolt=false;
       if(variant==='lantern'){
         if(!b.units.some(u=>u.summonKind==='lantern')||!e.runSummonTurn(cast.id))throw Error('Native lantern turn did not begin');
@@ -126,7 +129,9 @@
       }
       const firstExpected=preview?.firstContact?.xyz;
       const firstError=delta(firstExpected,first?.xyz),endError=delta(preview?.xyz,end);
-      const comparable=!!preview&&variant!=='volley';
+      // S12 predicts the centre only. Its last surviving blade may resolve
+      // after that centre reaches a surface.
+      const comparable=!!preview&&variant!=='volley'&&!root?.worldOrbit;
       const parityProblem=comparable&&(!!firstExpected!==!!first||firstError!==null&&firstError>1e-6
         ||endError===null||endError>1e-6);
       Object.assign(result,{policy:policy&&`${policy.type}/${policy.stopper}`,power:shotPower,ticks,modes:[...modes],born:born.size,

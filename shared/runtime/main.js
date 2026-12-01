@@ -576,7 +576,7 @@
             if (!sk || sk.passive || !this.engine.skillAllowed(sk,u) || !this.engine.canAfford(sk,u,0) || this.engine.cooldownLeft(u, sk.id) > 0)
             return false; this.charging = true; this.chargeAt = performance.now(); this.power = 0;
             this.spatialCharge = this.engine.usesWorldCombat
-                ? {engine:this.engine,actor:u.id,skill:sk.id,angle:u.angle,displayAngle:this.displayAngle(u),power:0}
+                ? {engine:this.engine,actor:u.id,skill:sk.id,angle:u.angle,displayAngle:this.displayAngle(u),power:0,rendered:false}
                 : null;
             this.audio?.skills?.startCharge(u,this.selected); return true; }
         chargePower(now=performance.now()) {
@@ -585,14 +585,21 @@
         }
         playbackSpeed() { return clamp(Number(this.engine.b.side===1?this.profile.settings.speed:this.profile.settings.playerSpeed)||1,1,4); }
         releaseCharge() { this.audio?.skills?.stopCharge();if(this.engine?.noncombatWalk()){this.charging=false;this.spatialCharge=null;return;} if (!this.charging)
-            return; const shot=this.spatialCharge;this.spatialCharge=null;this.charging = false; if (this.canInput()) {
+            return; const shot=this.spatialCharge;
+            if(shot&&!shot.rendered&&this.canInput()){
+                // A tap can release before the next animation frame. Paint its
+                // zero-charge trajectory and gauge before using that snapshot.
+                this.power=shot.power;this.updateChargeDisplay();
+                this.renderBattleFrame(this.engine,0,0,false);
+            }
+            this.spatialCharge=null;this.charging = false; if (this.canInput()) {
             const u = this.engine.active;
             if(this.engine.usesWorldCombat&&(shot?.engine!==this.engine||shot.actor!==u.id||shot.skill!==this.selected))return;
             const angle=shot?shot.angle:u.angle;
             this.power = shot?shot.power:this.chargePower();
             u.lastPower = this.power;
             this.scene.turnTarget=undefined;
-            if(this.selected==='A09'){
+            if(this.selected==='A09'&&!this.engine.usesWorldCombat){
                 const path=this.engine.predict(u,S.A09,angle,this.power).turnSamples;
                 if(path?.length){
                     this.scene.plannedTurn={actor:u.id,x:u.x,y:u.y,shot:this.engine.b.shot,version:this.engine.b.sceneVersion,wind:this.engine.b.wind,angle,power:this.power,path};
@@ -734,7 +741,7 @@
                 const shot=this.spatialCharge,u=e.active;
                 if(this.charging&&shot?.engine===e&&shot.actor===u?.id&&shot.skill===this.selected&&!paused){
                     // A release between frames uses the same input as the guide and HUD on screen.
-                    Object.assign(shot,{angle:u.angle,displayAngle:this.displayAngle(u),power:this.power});
+                    Object.assign(shot,{angle:u.angle,displayAngle:this.displayAngle(u),power:this.power,rendered:true});
                 }
             };
             if(!stablePause){scene._pausedBattleFrame=null;return paint();}

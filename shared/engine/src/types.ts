@@ -184,7 +184,7 @@ export interface Unit {
     meleeFollowOrigin?: DamageOrigin & {round?:number};
     meleeFollow?: 'landing'|'ready'|'spent';
     beastAction?: DamageOrigin & {skill:string;target:string;elapsed:number;damage:number;shot:number;facing:number;travel:number;struck:boolean};
-    meleeAction?: DamageOrigin & {skill:string;elapsed:number;index:number;damage:number;range:number;power:number;shot:number;target?:string;lifeCost?:number;angle?:number;span?:number};
+    meleeAction?: DamageOrigin & {skill:string;elapsed:number;index:number;damage:number;range:number;power:number;shot:number;target?:string;lifeCost?:number;angle?:number;span?:number;worldSpin?:true};
     mageWardShot?: number;
     retreat?: boolean;
     prepared?: {rank:number;expires:number};
@@ -215,6 +215,7 @@ export interface Unit {
     summonGrowthHits?: number;
     auraHits?: Record<string,string>;
     summonFloating?: boolean;
+    groundedByPull?: true;
     summonXYZ?: WorldPoint;
     spiritSight?: boolean;
     manifested?: boolean;
@@ -226,7 +227,7 @@ export interface Unit {
     soulDefenseBonus?: number;
     soulBonusUntil?: number;
     enthrall?: DamageOrigin & {owner:string;actions:number;captureRatio:number;originalMaxHp:number;originalAttack:number;originalArmor:number;power:number};
-    earthbind?: DamageOrigin & {autonomous?:boolean;owner:string;until:number;damage:number;equipmentPull?:{x:number;y:number;used:boolean}};
+    earthbind?: DamageOrigin & {autonomous?:boolean;owner:string;until:number;damage:number;equipmentPull?:Vec & {used:boolean}};
     nextSummonDiscount?: number;
     soulRemnants?: number;
     impactCooldown?: number;
@@ -329,7 +330,19 @@ export interface Unit {
 export interface CombatReportSource {cls?:string|null;side?:Side;kind:string;skill:string;id?:string|null;parent?:string|null;}
 export interface Projectile extends DamageOrigin {
     xyz?: WorldFlight;
+    worldSkill?: {kind:'ricochet';ground:number;distance:number;travelled:number;vertices:WorldPoint[]}
+      | {kind:'tetra';heading:number;splitAt:number;split?:WorldPoint;children?:((WorldPoint&{vx:number;vy:number;vz:number;landed?:true})[])};
+    worldWave?: {heading:number};
+    worldConverge?: true;
+    worldRain?: true;
+    worldSword?: true;
+    worldFragment?: {normal?:WorldPoint};
+    worldArrow?: 'split'|'seek'|'chain';
+    worldOrbit?: {frame?:{d:WorldPoint;right:WorldPoint;up:WorldPoint}};
+    worldArc?: true;
+    worldApex?: number;
     launchXYZ?: WorldPoint;
+    launchSupport?: {z:number;level?:number};
     enemyEffectAttack?: EnemyEffectAttack;
     enemyEffectWind?: number;
     honroReportSource?: CombatReportSource;
@@ -353,7 +366,7 @@ export interface Projectile extends DamageOrigin {
     sizeBoost?: number;
     dived?: boolean;
     salheunPrimary?: boolean;
-    orbit?: {seed:number;blades:{radius:number;omega:number;phase:number;mod:number;hits:Record<string,number>;lastHits:Record<string,number>}[]};
+    orbit?: {seed:number;blades:{radius:number;omega:number;phase:number;mod:number;hits:Record<string,number>;lastHits:Record<string,number>;blocked?:true}[]};
     apexY?: number;
     preparedRank?: number;
     turned?: boolean;
@@ -489,7 +502,7 @@ export interface Battle {
     stakes?: (DamageOrigin & {xyz?:WorldPoint;normal?:WorldPoint;equipmentHealScale?:number;effectBoost?:number;id:number;skill:string;owner:string;side:Side;x:number;y:number;rank:number;damage:number;shot:number;active?:boolean;expires?:number;authoredPassage?:true;lastTriggerRound?:number;usedRounds?:Record<string,number>;inside?:string[];crossed?:Record<string,string>;budgetTurns?:Record<string,string>})[];
     physics?:PhysicsEnvironment;
     summonTurn?:{queue:string[];index:number;stage:'approach'|'attack'|'wait';elapsed:number;hold:number;start?:Vec;destination?:Vec;targetId?:string;returnActive:string;practice:boolean;afterActor?:boolean};
-    occultTraps?: (DamageOrigin & {autonomous?:boolean;id:number;x:number;y:number;owner:string;skill:string;rank:number;damage:number;expires:number})[];
+    occultTraps?: (DamageOrigin & {worldAnchor?:WorldPoint;x:number;y:number;autonomous?:boolean;id:number;owner:string;skill:string;rank:number;damage:number;expires:number})[];
     vertical?: boolean;
     routePoints?: Vec[];
     volley?: {template: Projectile; remaining: number; elapsed: number; interval: number; index: number; angle: number; power: number};
