@@ -1,5 +1,9 @@
 # 연목 Full 3D 작업 상태
 
+## SKILL-Q2 · 전수 실행과 오방봉진 성능
+
+운영 UI-1/VFX-5 계통에서 64개 액티브의 대표 동작을 124회 확인했다. 오방봉진의 차폐 비용, 근접의 2m 높이, 공중 예상 피격, 먹귀의 포획·HP 전달·방출, 기존 감상 단계, 진목 바닥 문양과 화염을 보완했다. [작업 보고서와 검수표](WORLD_3D_SKILL_Q2_REPORT.ko.md) · [비교 화면·영상](../../../topview/evidence/skill-q2/README.md)
+
 ## M3.5 · 승인 미술, 공간 기예와 허공터
 
 - 실행 기준은 [M3.5 통합 명세](WORLD_3D_M35_INTEGRATION.ko.md) `74cf6f85`다. 미술 및 ART-A1 `e63f395c2`, 공간 기예 및 SKILL-Q `a26ae4bac`를 반영했다. 추가 지시에 따라 1–3장 `d625765d`를 조상으로 포함하는 4–10장 최종 `e3b520c2`를 함께 통합했다. 운영의 신규 입장과 재도전은 MAP-3를, 이어하기는 저장한 XYZ/XY 판본을 선택한다. [1–3장 제작 검수](map-design/ACT1_01_03_MAP3_REPORT.ko.md) · [4–10장 제작 검수](map-design/ACT1_04_10_MAP3_REPORT.ko.md)

@@ -72,3 +72,7 @@ python topview/tests/play_chapter.py --base http://127.0.0.1:49871/index.html --
 - Windows에서 기예 수정 전 표준 `npm run build`를 실행해 `act1-02: stale or modified terrain bake`를 재현했다. 타일 해시의 POSIX 경로 정규화 진단은 저장된 해시와 일치했으며 이후 연목 3D 지형 재생성 바이트 차이가 드러났다. 진단은 메모리에서 실행했다. 지형 패킷과 표준 검증 게이트를 보존했다. Windows 브라우저는 기존 지형 패킷과 런타임 모듈로 검사했다.
 - Ubuntu의 Python 3.12·Shapely 2.1.2 환경에서 표준 `npm run build`와 관련 검사가 통과했다. 같은 워크플로의 최초 실패는 희소 체크아웃에 기존 설치 훅의 `tools`가 빠진 것이었고 다음 실행부터 포함했다. [통합 후보 표준 빌드](https://github.com/sys8994/honro/actions/runs/46535990937)
 - GPU·모바일 실기 성능과 장비·패시브 조합 전체는 후속 검수 범위다. 테스트용 전투의 중심 효과와 실제 위치·저장을 확인했다. 통달, M3.5 승인 미술, M4 장 확대는 후속 통합 범위다.
+
+## SKILL-Q2 · Full 3D 전수 실행과 우선 결함
+
+64개 액티브를 실제 격리 전투에서 124회 실행했다. 오방봉진의 지속 차폐 비용을 제거하고, 0~2m 근접 판정·공중 예상 피격·먹귀 포획과 방출·결과 감상을 집중 검수했다. [기예별 결과와 사례](WORLD_3D_SKILL_Q2_REPORT.ko.md) · [실제 화면과 영상](../../../topview/evidence/skill-q2/README.md)
