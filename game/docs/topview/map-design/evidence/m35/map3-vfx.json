@@ -1,0 +1,1085 @@
+{
+  "cases": {
+    "M02": {
+      "setup": {
+        "frame": 0.29,
+        "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "assets": true,
+        "arrow": "gourd"
+      },
+      "capture": {
+        "shots": 1,
+        "phase": "flight",
+        "focus": 211,
+        "paid": 34,
+        "hp": [
+          621,
+          540,
+          540,
+          621,
+          540,
+          621
+        ],
+        "rng": 3171151,
+        "contacts": [],
+        "shapeEvents": [],
+        "stakes": [],
+        "units": 7,
+        "active": [
+          [
+            1001,
+            "M02",
+            "gourdIce",
+            {
+              "x": 7.142904969873336,
+              "y": 14.645150758400211,
+              "z": 3.806290443789667,
+              "vx": -2.6346707742224633,
+              "vy": -7.238698459873249,
+              "vz": 2.5678084087019646,
+              "id": 1001,
+              "mode": "gourdIce",
+              "version": 1,
+              "life": 0.29166666666666674
+            }
+          ]
+        ],
+        "pred": {
+          "xyz": {
+            "x": 4.296384360626425,
+            "y": 5.417967225707466,
+            "z": 3.074587915727261
+          },
+          "points": 83,
+          "shape": null
+        },
+        "trace": [
+          {
+            "key": 1001,
+            "kind": "gourd",
+            "duration": 0.45,
+            "points": 8,
+            "history": 0.29166666666666674,
+            "fade": 0,
+            "head": {
+              "x": 7.142904969873336,
+              "y": 14.645150758400211,
+              "z": 3.806290443789667,
+              "t": 0.29166666666666674
+            },
+            "first": {
+              "x": 7.920955344653623,
+              "y": 16.782826594307256,
+              "z": 2.62725,
+              "t": 0
+            },
+            "corners": [],
+            "length": 2.571009296911309
+          }
+        ]
+      },
+      "terminal": {
+        "shots": 1,
+        "phase": "flight",
+        "focus": 211,
+        "paid": 34,
+        "hp": [
+          621,
+          540,
+          540,
+          621,
+          540,
+          621
+        ],
+        "rng": 10992566029,
+        "contacts": [
+          [
+            1001,
+            5.210311559286731,
+            9.33539400182672,
+            2.935534548966719,
+            "terrain:ground:2"
+          ],
+          [
+            1001,
+            4.328851368532107,
+            6.686828217913174,
+            3.0458478606750994,
+            "terrain:ground:2"
+          ],
+          [
+            1001,
+            4.137654229455756,
+            6.042743879962265,
+            3.2653914428160475,
+            "schist-69"
+          ],
+          [
+            1001,
+            4.225843408594694,
+            5.638292325578848,
+            3.0579863280703155,
+            "terrain:ground:2"
+          ],
+          [
+            1005,
+            3.7167908908021916,
+            5.062067117688689,
+            3.0118639532012,
+            "terrain:ground:2"
+          ],
+          [
+            1004,
+            3.791776444292862,
+            5.78825343726648,
+            3.242124362419144,
+            "schist-69"
+          ],
+          [
+            1002,
+            4.947810612955396,
+            5.95502737463052,
+            2.973394586883913,
+            "terrain:ground:2"
+          ],
+          [
+            1007,
+            5.074929414052442,
+            4.919740723563676,
+            2.974271770927404,
+            "terrain:ground:2"
+          ]
+        ],
+        "shapeEvents": [],
+        "stakes": [],
+        "units": 7,
+        "active": [],
+        "pred": {
+          "xyz": {
+            "x": 4.296384360626425,
+            "y": 5.417967225707466,
+            "z": 3.074587915727261
+          },
+          "points": 83,
+          "shape": null
+        },
+        "trace": [
+          {
+            "key": 1001,
+            "kind": "gourd",
+            "duration": 0.45,
+            "points": 13,
+            "history": 0.5166666666666648,
+            "fade": 0,
+            "head": {
+              "x": 4.296384360626425,
+              "y": 5.417967225707466,
+              "z": 3.074587915727261,
+              "t": 2.5749999999999935
+            },
+            "first": {
+              "x": 4.161263481412463,
+              "y": 5.941783547524684,
+              "z": 3.305801128092544,
+              "t": 2.0583333333333287
+            },
+            "corners": [
+              {
+                "x": 4.225843408594694,
+                "y": 5.638292325578848,
+                "z": 3.0579863280703155,
+                "t": 2.293650011562257,
+                "corner": true
+              }
+            ],
+            "length": 0.6897890893608958
+          },
+          {
+            "key": 1002,
+            "kind": "fragment",
+            "duration": 0.2,
+            "points": 7,
+            "history": 0.24166666666666672,
+            "fade": 0,
+            "head": {
+              "x": 4.947810612955396,
+              "y": 5.95502737463052,
+              "z": 2.973394586883913,
+              "t": 0.2833333333333334
+            },
+            "first": {
+              "x": 4.448463547925875,
+              "y": 5.543346991547625,
+              "z": 3.1293542613753056,
+              "t": 0.041666666666666664
+            },
+            "corners": [
+              {
+                "x": 4.947810612955396,
+                "y": 5.95502737463052,
+                "z": 2.973394586883913,
+                "t": 0.2765331803285867,
+                "corner": true
+              }
+            ],
+            "length": 0.6822305308862561
+          },
+          {
+            "key": 1003,
+            "kind": "fragment",
+            "duration": 0.2,
+            "points": 6,
+            "history": 0.23333333333333403,
+            "fade": 0,
+            "head": {
+              "x": 4.317416702752982,
+              "y": 6.058745073726071,
+              "z": 3.2838511352086877,
+              "t": 0.483333333333334
+            },
+            "first": {
+              "x": 4.308137412624134,
+              "y": 5.776039347272716,
+              "z": 3.4973119588903967,
+              "t": 0.24999999999999997
+            },
+            "corners": [],
+            "length": 0.33421597709927925
+          },
+          {
+            "key": 1004,
+            "kind": "fragment",
+            "duration": 0.2,
+            "points": 7,
+            "history": 0.2333333333333333,
+            "fade": 0,
+            "head": {
+              "x": 3.791776444292862,
+              "y": 5.78825343726648,
+              "z": 3.242124362419144,
+              "t": 0.2333333333333333
+            },
+            "first": {
+              "x": 4.239919813978469,
+              "y": 5.459401460860939,
+              "z": 3.1227538697724935,
+              "t": 0
+            },
+            "corners": [
+              {
+                "x": 3.791776444292862,
+                "y": 5.78825343726648,
+                "z": 3.242124362419144,
+                "t": 0.23226254839139623,
+                "corner": true
+              }
+            ],
+            "length": 0.5871609410040763
+          },
+          {
+            "key": 1005,
+            "kind": "fragment",
+            "duration": 0.2,
+            "points": 7,
+            "history": 0.21666666666666665,
+            "fade": 0,
+            "head": {
+              "x": 3.7167908908021916,
+              "y": 5.062067117688689,
+              "z": 3.0118639532012,
+              "t": 0.21666666666666665
+            },
+            "first": {
+              "x": 4.22572979348219,
+              "y": 5.374581698803101,
+              "z": 3.0933129844024694,
+              "t": 0
+            },
+            "corners": [
+              {
+                "x": 3.7167908908021916,
+                "y": 5.062067117688689,
+                "z": 3.0118639532012,
+                "t": 0.21060347398245902,
+                "corner": true
+              }
+            ],
+            "length": 0.6149333394113702
+          },
+          {
+            "key": 1006,
+            "kind": "fragment",
+            "duration": 0.2,
+            "points": 6,
+            "history": 0.23333333333333403,
+            "fade": 0,
+            "head": {
+              "x": 4.427314455382267,
+              "y": 4.484966949855119,
+              "z": 3.085615921967219,
+              "t": 0.483333333333334
+            },
+            "first": {
+              "x": 4.369549213236314,
+              "y": 4.896598721430278,
+              "z": 3.3865364325612606,
+              "t": 0.24999999999999997
+            },
+            "corners": [],
+            "length": 0.47650704661911697
+          },
+          {
+            "key": 1007,
+            "kind": "fragment",
+            "duration": 0.2,
+            "points": 7,
+            "history": 0.24166666666666686,
+            "fade": 0,
+            "head": {
+              "x": 5.074929414052442,
+              "y": 4.919740723563676,
+              "z": 2.974271770927404,
+              "t": 0.3250000000000002
+            },
+            "first": {
+              "x": 4.551540469860926,
+              "y": 5.254681189472179,
+              "z": 3.1678783815077183,
+              "t": 0.08333333333333333
+            },
+            "corners": [
+              {
+                "x": 5.074929414052442,
+                "y": 4.919740723563676,
+                "z": 2.974271770927404,
+                "t": 0.3170460633512052,
+                "corner": true
+              }
+            ],
+            "length": 0.6668723511090082
+          }
+        ]
+      },
+      "samples": [
+        {
+          "cpu": 984.6000000238419,
+          "projectiles": 2.600000023841858,
+          "calls": 32,
+          "tris": 95612,
+          "width": 1180,
+          "height": 637,
+          "actors": 3,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 6,
+            "instances": 4,
+            "materialBatches": 3,
+            "triangles": 472
+          }
+        },
+        {
+          "cpu": 32.80000001192093,
+          "projectiles": 21.5,
+          "calls": 32,
+          "tris": 95614,
+          "width": 1180,
+          "height": 637,
+          "actors": 3,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 12,
+            "instances": 4,
+            "materialBatches": 3,
+            "triangles": 474
+          }
+        },
+        {
+          "cpu": 22.200000017881393,
+          "projectiles": 3.5,
+          "calls": 32,
+          "tris": 95624,
+          "width": 1180,
+          "height": 637,
+          "actors": 3,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 18,
+            "instances": 5,
+            "materialBatches": 3,
+            "triangles": 484
+          }
+        },
+        {
+          "cpu": 10.700000017881393,
+          "projectiles": 0.30000001192092896,
+          "calls": 32,
+          "tris": 95626,
+          "width": 1180,
+          "height": 637,
+          "actors": 3,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 24,
+            "instances": 5,
+            "materialBatches": 3,
+            "triangles": 486
+          }
+        },
+        {
+          "cpu": 11,
+          "projectiles": 0.30000001192092896,
+          "calls": 32,
+          "tris": 95634,
+          "width": 1180,
+          "height": 637,
+          "actors": 3,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 24,
+            "instances": 6,
+            "materialBatches": 3,
+            "triangles": 494
+          }
+        },
+        {
+          "cpu": 17.599999994039536,
+          "projectiles": 0.4000000059604645,
+          "calls": 32,
+          "tris": 95636,
+          "width": 1180,
+          "height": 637,
+          "actors": 3,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 30,
+            "instances": 6,
+            "materialBatches": 3,
+            "triangles": 496
+          }
+        },
+        {
+          "cpu": 33.400000005960464,
+          "projectiles": 0.29999998211860657,
+          "calls": 31,
+          "tris": 91878,
+          "width": 1180,
+          "height": 637,
+          "actors": 3,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 36,
+            "instances": 6,
+            "materialBatches": 3,
+            "triangles": 498
+          }
+        },
+        {
+          "cpu": 10.899999976158142,
+          "projectiles": 0.20000001788139343,
+          "calls": 31,
+          "tris": 91888,
+          "width": 1180,
+          "height": 637,
+          "actors": 3,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 42,
+            "instances": 7,
+            "materialBatches": 3,
+            "triangles": 508
+          }
+        },
+        {
+          "cpu": 12.900000005960464,
+          "projectiles": 0.20000001788139343,
+          "calls": 31,
+          "tris": 91888,
+          "width": 1180,
+          "height": 637,
+          "actors": 3,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 42,
+            "instances": 7,
+            "materialBatches": 3,
+            "triangles": 508
+          }
+        }
+      ],
+      "wallMs": 8839.0
+    },
+    "O01": {
+      "setup": {
+        "frame": 0.84,
+        "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "assets": true,
+        "arrow": null
+      },
+      "capture": {
+        "shots": 1,
+        "phase": "flight",
+        "focus": 245,
+        "paid": 0,
+        "hp": [
+          621,
+          540,
+          540,
+          621,
+          540,
+          621
+        ],
+        "rng": 3171151,
+        "contacts": [],
+        "shapeEvents": [],
+        "stakes": [],
+        "units": 7,
+        "active": [
+          [
+            1001,
+            "O01",
+            "spiritBolt",
+            {
+              "x": 15.252500266051218,
+              "y": 22,
+              "z": 2.31697602572423,
+              "vx": 11.891575218435301,
+              "vy": 0,
+              "vz": -0.8611291824489095,
+              "id": 1001,
+              "mode": "spiritBolt",
+              "version": 1,
+              "life": 0.8416666666666661
+            }
+          ]
+        ],
+        "pred": {
+          "xyz": {
+            "x": 21.46850067729017,
+            "y": 22,
+            "z": 1.6253484030824312
+          },
+          "points": 44,
+          "shape": null
+        },
+        "trace": [
+          {
+            "key": 1001,
+            "kind": "spirit",
+            "duration": 2,
+            "points": 21,
+            "history": 0.8416666666666661,
+            "fade": 0,
+            "head": {
+              "x": 15.252500266051218,
+              "y": 22,
+              "z": 2.31697602572423,
+              "t": 0.8416666666666661
+            },
+            "first": {
+              "x": 5.231111111111111,
+              "y": 22,
+              "z": 2.4167,
+              "t": 0
+            },
+            "corners": [],
+            "length": 9.929017876526391
+          }
+        ]
+      },
+      "terminal": {
+        "shots": 1,
+        "phase": "flight",
+        "focus": 245,
+        "paid": 0,
+        "hp": [
+          621,
+          540,
+          540,
+          621,
+          540,
+          621
+        ],
+        "rng": 3171151,
+        "contacts": [
+          [
+            1001,
+            21.46850067729017,
+            22,
+            1.6253484030824312,
+            null
+          ]
+        ],
+        "shapeEvents": [],
+        "stakes": [],
+        "units": 7,
+        "active": [],
+        "pred": {
+          "xyz": {
+            "x": 21.46850067729017,
+            "y": 22,
+            "z": 1.6253484030824312
+          },
+          "points": 44,
+          "shape": null
+        },
+        "trace": [
+          {
+            "key": 1001,
+            "kind": "spirit",
+            "duration": 2,
+            "points": 34,
+            "history": 1.3749999999999976,
+            "fade": 0,
+            "head": {
+              "x": 21.46850067729017,
+              "y": 22,
+              "z": 1.6253484030824312,
+              "t": 1.3749999999999976,
+              "corner": true
+            },
+            "first": {
+              "x": 5.231111111111111,
+              "y": 22,
+              "z": 2.4167,
+              "t": 0
+            },
+            "corners": [
+              {
+                "x": 21.46850067729017,
+                "y": 22,
+                "z": 1.6253484030824312,
+                "t": 1.3749999999999976,
+                "corner": true
+              }
+            ],
+            "length": 16.284256677680126
+          }
+        ]
+      },
+      "samples": [
+        {
+          "cpu": 515.7000000178814,
+          "projectiles": 0.9000000059604645,
+          "calls": 37,
+          "tris": 98994,
+          "width": 1180,
+          "height": 637,
+          "actors": 3,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 18,
+            "instances": 1,
+            "materialBatches": 3,
+            "triangles": 187
+          }
+        },
+        {
+          "cpu": 3.4000000059604645,
+          "projectiles": 0.09999999403953552,
+          "calls": 37,
+          "tris": 99000,
+          "width": 1180,
+          "height": 637,
+          "actors": 3,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 36,
+            "instances": 1,
+            "materialBatches": 3,
+            "triangles": 193
+          }
+        },
+        {
+          "cpu": 3.4000000059604645,
+          "projectiles": 0.09999999403953552,
+          "calls": 37,
+          "tris": 99006,
+          "width": 1180,
+          "height": 637,
+          "actors": 3,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 54,
+            "instances": 1,
+            "materialBatches": 3,
+            "triangles": 199
+          }
+        },
+        {
+          "cpu": 4.399999976158142,
+          "projectiles": 0.19999998807907104,
+          "calls": 37,
+          "tris": 99012,
+          "width": 1180,
+          "height": 637,
+          "actors": 3,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 72,
+            "instances": 1,
+            "materialBatches": 3,
+            "triangles": 205
+          }
+        },
+        {
+          "cpu": 2.600000023841858,
+          "projectiles": 0.19999998807907104,
+          "calls": 37,
+          "tris": 99012,
+          "width": 1180,
+          "height": 637,
+          "actors": 3,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 72,
+            "instances": 1,
+            "materialBatches": 3,
+            "triangles": 205
+          }
+        },
+        {
+          "cpu": 2.4000000059604645,
+          "projectiles": 0.10000002384185791,
+          "calls": 37,
+          "tris": 99018,
+          "width": 1180,
+          "height": 637,
+          "actors": 3,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 90,
+            "instances": 1,
+            "materialBatches": 3,
+            "triangles": 211
+          }
+        },
+        {
+          "cpu": 2.4000000059604645,
+          "projectiles": 0.10000002384185791,
+          "calls": 37,
+          "tris": 99024,
+          "width": 1180,
+          "height": 637,
+          "actors": 3,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 108,
+            "instances": 1,
+            "materialBatches": 3,
+            "triangles": 217
+          }
+        },
+        {
+          "cpu": 2.100000023841858,
+          "projectiles": 0,
+          "calls": 37,
+          "tris": 99030,
+          "width": 1180,
+          "height": 637,
+          "actors": 3,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 126,
+            "instances": 1,
+            "materialBatches": 3,
+            "triangles": 223
+          }
+        },
+        {
+          "cpu": 2.699999988079071,
+          "projectiles": 0.09999999403953552,
+          "calls": 37,
+          "tris": 99036,
+          "width": 1180,
+          "height": 637,
+          "actors": 3,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 144,
+            "instances": 1,
+            "materialBatches": 3,
+            "triangles": 229
+          }
+        },
+        {
+          "cpu": 2.5999999940395355,
+          "projectiles": 0.09999999403953552,
+          "calls": 37,
+          "tris": 99036,
+          "width": 1180,
+          "height": 637,
+          "actors": 3,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 144,
+            "instances": 1,
+            "materialBatches": 3,
+            "triangles": 229
+          }
+        },
+        {
+          "cpu": 2.5,
+          "projectiles": 0.19999998807907104,
+          "calls": 37,
+          "tris": 99042,
+          "width": 1180,
+          "height": 637,
+          "actors": 3,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 162,
+            "instances": 1,
+            "materialBatches": 3,
+            "triangles": 235
+          }
+        },
+        {
+          "cpu": 2.5,
+          "projectiles": 0.09999999403953552,
+          "calls": 37,
+          "tris": 99048,
+          "width": 1180,
+          "height": 637,
+          "actors": 3,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 180,
+            "instances": 1,
+            "materialBatches": 3,
+            "triangles": 241
+          }
+        },
+        {
+          "cpu": 2.0999999940395355,
+          "projectiles": 0.09999999403953552,
+          "calls": 37,
+          "tris": 99054,
+          "width": 1180,
+          "height": 637,
+          "actors": 3,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 198,
+            "instances": 1,
+            "materialBatches": 3,
+            "triangles": 247
+          }
+        },
+        {
+          "cpu": 2.4000000059604645,
+          "projectiles": 0.19999998807907104,
+          "calls": 37,
+          "tris": 99060,
+          "width": 1180,
+          "height": 637,
+          "actors": 3,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 216,
+            "instances": 1,
+            "materialBatches": 3,
+            "triangles": 253
+          }
+        },
+        {
+          "cpu": 2.2999999821186066,
+          "projectiles": 0.19999998807907104,
+          "calls": 37,
+          "tris": 99060,
+          "width": 1180,
+          "height": 637,
+          "actors": 3,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 216,
+            "instances": 1,
+            "materialBatches": 3,
+            "triangles": 253
+          }
+        },
+        {
+          "cpu": 2.5,
+          "projectiles": 0.20000001788139343,
+          "calls": 37,
+          "tris": 99066,
+          "width": 1180,
+          "height": 637,
+          "actors": 3,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 234,
+            "instances": 1,
+            "materialBatches": 3,
+            "triangles": 259
+          }
+        },
+        {
+          "cpu": 3.9000000059604645,
+          "projectiles": 0.20000001788139343,
+          "calls": 37,
+          "tris": 99072,
+          "width": 1180,
+          "height": 637,
+          "actors": 3,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 252,
+            "instances": 1,
+            "materialBatches": 3,
+            "triangles": 265
+          }
+        },
+        {
+          "cpu": 2.4000000059604645,
+          "projectiles": 0.19999998807907104,
+          "calls": 37,
+          "tris": 99078,
+          "width": 1180,
+          "height": 637,
+          "actors": 3,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 270,
+            "instances": 1,
+            "materialBatches": 3,
+            "triangles": 271
+          }
+        },
+        {
+          "cpu": 2.5999999940395355,
+          "projectiles": 0.29999998211860657,
+          "calls": 37,
+          "tris": 99084,
+          "width": 1180,
+          "height": 637,
+          "actors": 3,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 288,
+            "instances": 1,
+            "materialBatches": 3,
+            "triangles": 277
+          }
+        },
+        {
+          "cpu": 2,
+          "projectiles": 0.09999999403953552,
+          "calls": 37,
+          "tris": 99084,
+          "width": 1180,
+          "height": 637,
+          "actors": 3,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 288,
+            "instances": 1,
+            "materialBatches": 3,
+            "triangles": 277
+          }
+        },
+        {
+          "cpu": 2,
+          "projectiles": 0.09999999403953552,
+          "calls": 37,
+          "tris": 99090,
+          "width": 1180,
+          "height": 637,
+          "actors": 3,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 306,
+            "instances": 1,
+            "materialBatches": 3,
+            "triangles": 283
+          }
+        },
+        {
+          "cpu": 2.2999999821186066,
+          "projectiles": 0.09999999403953552,
+          "calls": 37,
+          "tris": 99096,
+          "width": 1180,
+          "height": 637,
+          "actors": 3,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 324,
+            "instances": 1,
+            "materialBatches": 3,
+            "triangles": 289
+          }
+        },
+        {
+          "cpu": 2.2000000178813934,
+          "projectiles": 0.20000001788139343,
+          "calls": 38,
+          "tris": 102332,
+          "width": 1180,
+          "height": 637,
+          "actors": 4,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 342,
+            "instances": 1,
+            "materialBatches": 3,
+            "triangles": 295
+          }
+        },
+        {
+          "cpu": 2,
+          "projectiles": 0.10000002384185791,
+          "calls": 38,
+          "tris": 102338,
+          "width": 1180,
+          "height": 637,
+          "actors": 4,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 360,
+            "instances": 1,
+            "materialBatches": 3,
+            "triangles": 301
+          }
+        },
+        {
+          "cpu": 2.5999999940395355,
+          "projectiles": 0.09999999403953552,
+          "calls": 38,
+          "tris": 102338,
+          "width": 1180,
+          "height": 637,
+          "actors": 4,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 360,
+            "instances": 1,
+            "materialBatches": 3,
+            "triangles": 301
+          }
+        },
+        {
+          "cpu": 2.199999988079071,
+          "projectiles": 0,
+          "calls": 38,
+          "tris": 102344,
+          "width": 1180,
+          "height": 637,
+          "actors": 4,
+          "vfx": {
+            "ribbons": 1,
+            "trailVertices": 378,
+            "instances": 1,
+            "materialBatches": 3,
+            "triangles": 307
+          }
+        }
+      ],
+      "wallMs": 16146.5
+    }
+  },
+  "errors": [],
+  "view": "candidate",
+  "population": 7,
+  "fast": 1,
+  "temporal": null
+}

@@ -111,13 +111,16 @@ jobs:
               raise SystemExit('Pages did not serve the checked-out files')
           print('Matched public bytes for', len(expected), 'files')
           PY
+      - name: Check integrated skill contracts in Yeonmok
+        if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
+        run: python topview/tests/public_test.py topview/tests/world3d-skill-redesign.py --skill-q --base "${PUBLIC_ROOT}topview/world3d.html" --out _local/public-entry/m35-skills
       - name: Open the isolated Full 3D Yeonmok review
         run: python topview/tests/world3d_review.py --base "${PUBLIC_ROOT}topview/world3d.html" --out _local/public-entry/world3d --smoke
       - name: Check XYZ flight fixtures on the preserved Yeonmok review
         run: python topview/tests/public_test.py topview/tests/world3d-combat-check.py --base "${PUBLIC_ROOT}topview/world3d.html" --out _local/public-entry/world3d-combat
       - name: Resume a saved XY battle in production Full 3D
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
-        run: python topview/tests/world3d-promotion.py --base "${PUBLIC_ROOT}" --out _local/public-entry/world3d-promotion
+        run: python topview/tests/public_test.py topview/tests/world3d-promotion.py --base "${PUBLIC_ROOT}" --out _local/public-entry/world3d-promotion
       - name: Resume a pre-Hybrid XYZ flight and retry on the current surface
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
         run: python topview/tests/public_test.py topview/tests/m33_save.py --base "${PUBLIC_ROOT}" --out _local/public-entry/m33-save
@@ -133,9 +136,6 @@ jobs:
       - name: Exercise public Full 3D practice on touch input
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
         run: python topview/tests/public_test.py topview/tests/m35_practice.py --mobile --base "${PUBLIC_ROOT}HONRO.html" --out _local/public-entry/m35-practice-touch
-      - name: Check integrated skill contracts in Yeonmok
-        if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
-        run: python topview/tests/public_test.py topview/tests/world3d-skill-redesign.py --skill-q --base "${PUBLIC_ROOT}topview/world3d.html" --out _local/public-entry/m35-skills
       - name: Verify actual flight history and impact art in production
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
         run: python topview/tests/public_test.py topview/tests/world3d-vfx.py --cases A01,M02,O01 --base "${PUBLIC_ROOT}topview/world3d.html" --out _local/public-entry/m35-vfx
