@@ -73,6 +73,7 @@ with sync_playwright() as pw:
         page.set_default_timeout(40000)
         failures=[]
         page.on('pageerror',lambda e:failures.append(str(e)))
+        page.on('console',lambda message:failures.append(message.text) if message.type=='error' else None)
         open_case(page)
         first=page.evaluate(ledger)
         assert first['original']['viewYaw']==.23 and first['original']['viewPitch']==.876,first
@@ -91,9 +92,10 @@ with sync_playwright() as pw:
             page.locator('.ui1-cinematic-actions button',has_text='이전').click()
             page.wait_for_function('HonroApp.dialogue?.index===0')
         final=close_case(page,case)
+        assert page.evaluate('!HonroApp.lastError && !HonroApp.crashShown')
         assert not failures,failures
         assert final['open'] and final['ritual']['holderId']=='p-mage' and final['journal']==1,final
-        assert final['hud'] and final['yaw']==.23 and final['pitch']==.876 and final['manual'],final
+        assert final['hud'] and final['control'] and final['yaw']==.23 and final['pitch']==.876 and final['manual'],final
         for key in ('x','y','scale'):
             assert math.isclose(first['original'][key],final['camera'][key],abs_tol=.04),(key,first['original'],final['camera'])
         cases[case]={'opening':first,'restored':restored,'return':final}

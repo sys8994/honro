@@ -55,6 +55,8 @@ jobs:
               entries[path] = path
           for path in ['topview/ui.css','topview/src/ui-shell.mjs','topview/src/ui2-rest.mjs','topview/src/world3d-view.mjs','topview/src/world3d-vfx-profile.mjs','topview/src/world3d-hit-vfx.mjs']:
               entries[path] = path
+          for path in [Path('topview/src/act1-cutscenes.mjs'), *Path('topview/src').glob('cutscene-*.mjs')]:
+              entries[path.as_posix()] = path.as_posix()
           for path in Path('topview/assets/ui').glob('*.svg'):
               entries[path.as_posix()] = path.as_posix()
           for path in Path('topview/assets/terrain/yeonmok').glob('*'):
@@ -118,6 +120,12 @@ jobs:
       - name: Open production Full 3D skill and passive previews
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
         run: python topview/tests/public_test.py topview/tests/ui2_review.py --previews --base "${PUBLIC_ROOT}" --out _local/public-entry/ui2-previews
+      - name: Verify Q2 skill contacts and result review in practice
+        if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
+        run: python topview/tests/public_test.py topview/tests/world3d-skill-q2-priority.py --base "${PUBLIC_ROOT}" --out _local/public-entry/skill-q2
+      - name: Verify Act 1 cutscene controls, camera return and resume
+        if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
+        run: python topview/tests/public_test.py topview/tests/act1_cutscene_state.py --base "${PUBLIC_ROOT}?artCasters=off" --out _local/public-entry/map-cs/controls.json
       - name: Check integrated skill contracts in Yeonmok
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
         run: python topview/tests/public_test.py topview/tests/world3d-skill-redesign.py --skill-q --base "${PUBLIC_ROOT}topview/world3d.html" --out _local/public-entry/m35-skills

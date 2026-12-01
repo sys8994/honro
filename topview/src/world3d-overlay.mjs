@@ -113,7 +113,7 @@ export class WorldMarks {
     };
     const active=e.active,path=active?.tvPath??[];
     for(const m of scene.cutscene?[]:scene.activeTargets??[])ring(m,43+Math.sin(time*2)*3,m.kind==='hostile'?0xd59b83:0xead097);
-    if(active&&active.side===0&&!scene.storyFrozen){
+    if(active&&active.side===0&&!scene.cutscene&&!scene.storyFrozen){
       const at=center(active);
       if(scene.aimMode?.()&&e.usesWorldCombat){
         const base=e.actorWorld(active),heading=-(active.angle||0)*Math.PI/180;
@@ -157,7 +157,7 @@ function plane(scene,x,y,height=0,xyz){
 const hiddenEffect=[0,0,0,0,-100,-100];
 export function worldAimPreview(scene,e,skill,power,charging){
   const active=e.active,b=e.b;
-  if(!active||!skill||skill.passive||scene.storyFrozen||!e.canAct())return scene.pred=null;
+  if(!active||!skill||skill.passive||scene.cutscene||scene.storyFrozen||!e.canAct())return scene.pred=null;
   const planned=skill.id==='A09'?scene.plannedTurn:null;
   const targetPower=planned?.power??(charging?power:active.lastPower??power);
   const angle=planned?.angle??active.angle;

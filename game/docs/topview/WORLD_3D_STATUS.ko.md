@@ -1,5 +1,11 @@
 # 연목 Full 3D 작업 상태
 
+## SKILL-Q2와 1막 MAP-CS 통합
+
+- 운영 기준 master `98693b3da`에 SKILL-Q2 `b4efc781b`와 1막 MAP-CS `49671223e`를 통합했다. UI-2의 3D 패시브 비교와 주막, VFX-5의 경지·피격 연출, MAP-3의 지도와 저장 판본을 유지했다. 미리보기에서는 Q2의 조준·배치·피격 연출과 UI-2의 비교용 3D 장면을 같은 렌더러에 연결했다. 컷씬은 장별 배우를 로드하고 재생 중 전술 표식과 예상 피격 계산을 멈춘다. [기예 보고서](WORLD_3D_SKILL_Q2_REPORT.ko.md) · [1막 26개 컷씬 보고서](map-design/ACT1_CUTSCENE_PRODUCTION_REPORT.ko.md)
+- 통합판 로컬 타입 검사와 관련 자동 검사 32건을 통과했다. 브라우저에서 허공터의 공중·방호·먹귀·결과 감상 등 SKILL-Q2 사례 31건과 일반 기예 4개·패시브 20개의 3D 미리보기를 확인했다. 5장 `05-2`의 정상 진행·건너뛰기·저장 후 이어하기에서 의식과 일지의 단일 기록, 동일한 전투 상태, 수동 중심·줌·yaw·pitch 및 입력 복귀를 확인했다. [공개 검증 절차](https://github.com/sys8994/honro/actions/workflows/topview-public.yml)
+- 연출 잔여 항목은 `02-2` 등 일부 원거리 대화의 거리감, 운구·구조 시 배우의 손 접촉, 세로 구도의 일시적 가림과 일부 음향이다. 통합판의 실제 모바일 기기 성능 및 장시간 GPU 부하는 미측정이다. [컷씬 검수 범위와 잔여 장면](map-design/ACT1_CUTSCENE_PRODUCTION_REPORT.ko.md#남은-문제와-검수-범위)
+
 ## SKILL-Q2 · 전수 실행과 오방봉진 성능
 
 운영 UI-1/VFX-5 계통에서 64개 액티브의 대표 동작을 124회 확인했다. 오방봉진의 차폐 비용, 근접의 2m 높이, 공중 예상 피격, 먹귀의 포획·HP 전달·방출, 기존 감상 단계, 진목 바닥 문양과 화염을 보완했다. [작업 보고서와 검수표](WORLD_3D_SKILL_Q2_REPORT.ko.md) · [비교 화면·영상](../../../topview/evidence/skill-q2/README.md)

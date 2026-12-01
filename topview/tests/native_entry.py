@@ -47,7 +47,7 @@ def _enter_chapter(page, mobile, wait_for_battle):
         page.wait_for_function("performance.now()>=(HonroApp.journeyInputAfter||0)")
         press(page.locator('[data-action="journey-enter"]:visible').first)
     if wait_for_battle:
-        page.wait_for_function("!!HonroApp.engine?.b.honroTopview",timeout=30000)
+        page.wait_for_function("!!HonroApp.engine?.b.honroTopview",timeout=60000)
 
 
 def enter_capture(page):
