@@ -224,7 +224,7 @@ export function withWorldCombat(Base,C,space,world){
       const yaw=followup?angle+signed()*repeat.yaw:angle;
       const altitudeOffset=followup?signed()*repeat.pitch:0;
       const center={angle:yaw,altitudeOffset};
-      if(s.id!=='A04'||this.previewing&&!this.previewAffected)return [center];
+      if(s.id!=='A04'||this.previewing)return [center];
       const {count}=C.multishotProfile(s,rank);
       return Array.from({length:count},(_,index)=>{
         if(index===Math.floor(count/2))return center;
@@ -585,7 +585,7 @@ export function withWorldCombat(Base,C,space,world){
       if(!p.worldRain)return super.releaseSpiritRain(p);
       const at=p.xyz,frame=directionFrame({x:0,y:0,z:-1});
       const policy=C.spatialChildPolicy(primary(C.SKILLS[p.skill]),'spiritRain');
-      if(!this.previewing||this.previewAffected)for(let i=0;i<7;i++){
+      if(!this.previewing)for(let i=0;i<7;i++){
         const d=i===0?frame.d:spreadDirection(frame,(i-1)*Math.PI/3,(31+(i%3)*7)*rad);
         const origin=add(at,d,.055);
         if(collision.solidAt(origin)||collision.sweep(at,origin,0))continue;
@@ -842,10 +842,10 @@ export function withWorldCombat(Base,C,space,world){
       const at=p.xyz,owner=this.unit(p.owner);
       const velocity={x:at.vx,y:at.vy,z:at.vz},frame=directionFrame(velocity);
       const skill=C.SKILLS[p.skill],policy=C.spatialChildPolicy(primary(skill),'seekChild');
-      const targets=this.previewing&&!this.previewAffected?[]:this.b.units.filter(t=>this.guidanceTarget(owner,t)).map(t=>{
+      const targets=this.previewing?[]:this.b.units.filter(t=>this.guidanceTarget(owner,t)).map(t=>{
         const aim=this.aimWorld(t),d=sub(aim,at);return {t,aim,distance:flat(d.x,d.y,d.z)};
       }).filter(q=>q.distance<=8&&!collision.sweep(at,q.aim,0)).sort((a,b)=>a.distance-b.distance||a.t.id.localeCompare(b.t.id));
-      if(!this.previewing||this.previewAffected)for(let i=0;i<7;i++){
+      if(!this.previewing)for(let i=0;i<7;i++){
         const d=i===0?frame.d:spreadDirection(frame,(i-1)*Math.PI/3,45*rad);
         const origin=add(at,d,.065);
         if(collision.solidAt(origin)||collision.sweep(at,origin,0))continue;
@@ -1291,8 +1291,10 @@ export function withWorldCombat(Base,C,space,world){
       let contact=terrain&&(!policy||policy.stopper===1||policy.stopper===2)?this.sweepTerrain(from,to,radius,skip.length?(face=>!skip.includes(face.id)):undefined):null;
       let target;
       if(units&&(!policy||policy.stopper===1||policy.stopper===3)){
+        const left=(Math.min(from.x,to.x)-radius-3)*scale,right=(Math.max(from.x,to.x)+radius+3)*scale;
         for(const u of this.b.units){
           if(dead(u)||u.id===owner||hit.includes(u.id)||!this.attackAllows(u,owner,attack))continue;
+          if(this.previewing&&!u.airborne&&!u.honroObjectiveTarget&&(u.x<left||u.x>right))continue;
           const q=this.projectileContact(from,to,u,radius,this.actorShape(u),policy);
           if(q&&(!contact||q.t<contact.t-1e-8)){contact=q;target=u;}
         }

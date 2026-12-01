@@ -190,6 +190,17 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
     ui.fillStyle=u.side===0?'#a5bd85':u.side===2||u.honroAlly?'#dfb952':'#bd806e';
     ui.fillRect(head.x-w/2,head.y,w*Math.max(0,u.hp/u.maxHp),3);
   }
+  if(scene.pred?.conditional&&scene.pred.xyz){
+    const end=scene.screenXYZ(scene.pred.xyz);
+    if(end.depth>.1&&end.x>110&&end.x<lens.w-110&&end.y>56&&end.y<lens.h-96){
+      ui.save();
+      ui.font='11px serif';ui.textAlign='center';ui.lineWidth=3;
+      ui.strokeStyle='#242b2a';ui.fillStyle='#dfd3b1';
+      const note='후속 타격은 대상과 발동 조건에 따라 달라짐';
+      ui.strokeText(note,end.x,end.y+17);ui.fillText(note,end.x,end.y+17);
+      ui.restore();
+    }
+  }
   drawAttention(scene,e,ui,ui,lens,projection,time,true);
   if(fx){
     fx.time=scene.time;

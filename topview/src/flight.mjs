@@ -11,9 +11,6 @@ export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,tur
   const sim=new e.constructor(b),actor=sim.unit(u.id);
   if(!actor)return fallback();
   sim.previewing=true;
-  const branchForecast=spatial&&collect&&!ignoreUnits&&['A04','A15','O03','M13'].includes(s.id)&&
-    b.units.some(t=>t.side===1&&!t.dead&&!t.eaterCapturedBy);
-  sim.previewAffected=branchForecast;
   sim.inspectWorldImpact=e.inspectWorldImpact;
   Object.assign(b,{active:actor.id,side:actor.side,phase:'aim',mode:'practice'});
   Object.assign(actor,{loadout:[s.id],focus:1e6,maxFocus:1e6,cooldowns:{},acted:false,airborne:false,meleeFollow:undefined});
@@ -25,10 +22,15 @@ export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,tur
     if(ev.name==='worldSkillShape')spatialShape=JSON.parse(ev.text);
   };
   if(ignoreUnits){const sweep=sim.collision.bind(sim);sim.collision=(a,z,r,o,h,_units,skip,terrain,proj,p)=>sweep(a,z,r,o,h,false,skip,terrain,proj,p);}
+  // Loading a private battle can normalize old creature records. Compare the
+  // resolved cast to that normalized starting state, never to pre-load HP.
+  const before=spatial&&(collect||target)?new Map(b.units.map(t=>[t.id,{hp:t.hp,shield:t.shield??0}])):null;
   if(!sim.fire(s.id,angle,power,actor.side!==0||!!s.enemyOnly,turnOrder))return fallback();
-  const forecast=()=>spatial&&collect?e.b.units.filter(t=>
-    t.side===1&&!t.honroAlly&&!t.dead&&t.hp>0&&
-      (sim.unit(t.id)?.hp<t.hp||sim.unit(t.id)?.shield<(t.shield??0))).map(t=>t.id):undefined;
+  const forecast=()=>spatial&&collect?e.b.units.filter(t=>{
+    if(t.side!==1||t.honroAlly||t.dead||t.hp<=0)return false;
+    const start=before.get(t.id),after=sim.unit(t.id);
+    return start&&after&&(after.hp<start.hp||(after.shield??0)<start.shield);
+  }).map(t=>t.id):undefined;
   const roots=b.projectiles.filter(p=>!p.echoSource),p=roots[Math.floor(roots.length/2)];
   if(!p)return {...origin,points:[],closest:Infinity,affected:forecast()};
   const at=(q,age=0,end=false)=>q.xyz ? {...sim.flightPoint(q),age}:
@@ -44,12 +46,8 @@ export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,tur
   if(spatial)sim.onWorldContact=traced;
   const impact=sim.impact.bind(sim);
   sim.impact=(q,h)=>{if(!spatial)traced(q,h);return impact(q,h);};
-  const branchTick=()=>{
-    for(const q of [...b.projectiles])if(q.skill===s.id&&!q.echoSource&&b.projectiles.includes(q))sim.stepProjectile(q,C.STEP);
-  };
   for(let i=0;i<1500&&b.projectiles.includes(p);i++){
-    if(branchForecast)branchTick();
-    else sim.stepProjectile(p,C.STEP);
+    sim.stepProjectile(p,C.STEP);
     elapsed+=C.STEP;
     if(p.turned&&turnIndex===undefined)turnIndex=points.length-1;
     if(target)closest=Math.min(closest,sim.damageDistance(target,p));
@@ -72,10 +70,6 @@ export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,tur
   if(spatial&&(target||collect)&&p.mode==='skyWait'){
     for(let i=0;i<60&&b.projectiles.includes(p);i++)sim.stepProjectile(p,C.STEP);
   }
-  if(branchForecast){
-    // Continue the seeded branch hits without changing the single displayed path.
-    for(let i=0;i<480&&b.projectiles.some(q=>q.skill===s.id&&!q.echoSource);i++)branchTick();
-  }
   const affected=forecast();
   if(!spatial&&collect&&['A04','A15','M11'].includes(s.id)){
     const traces=new Map(),track=q=>q!==p&&!q.echoSource&&(q.mode===s.mode||q.mode==='seekChild');
@@ -90,8 +84,9 @@ export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,tur
     paths.push(...traces.values());
   }
   const combatTarget=spatial&&target?sim.unit(target.id):null;
-  const damage=combatTarget?Math.max(0,target.hp-combatTarget.hp):undefined;
-  return {...actual,points,paths,geometry,spatialShape,spatialHits:sim.worldSkillHits,damage,affected,...(spatial&&s.id==='A11'?{footprint:sim.lastDropImpact?.footprint??null}:null),
+  const damage=combatTarget?Math.max(0,(before.get(target.id)?.hp??combatTarget.hp)-combatTarget.hp):undefined;
+  const conditional=spatial&&collect&&['A04','A15','M02','M13','S12','O03','O16'].includes(s.id);
+  return {...actual,points,paths,geometry,spatialShape,spatialHits:sim.worldSkillHits,damage,affected,conditional,...(spatial&&s.id==='A11'?{footprint:sim.lastDropImpact?.footprint??null}:null),
     ...(sim.lastWorldImpact?{spatialImpact:sim.lastWorldImpact}:null),
     turnIndex,turnSamples:s.id==='A09'&&!p.worldArc?points.filter(p=>p.age>0):undefined,closest,unit:contact?.unit?.id,terrain:contact?.terrain?.id,firstContact:firstContact&&{x:firstContact.x,y:firstContact.y,...(firstContact.xyz?{xyz:firstContact.xyz}:null)},time:elapsed,goal:spatial?actual:plan?.goal||actual,radius,lob:plan?.lob,seconds:plan?.arcSeconds||plan?.seconds||elapsed};
 }

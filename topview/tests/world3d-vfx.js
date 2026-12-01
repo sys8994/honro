@@ -27,12 +27,12 @@
       attack:1,critChance:0,cooldowns:{},equipmentIds:[],tvHeading:{x:Math.cos(angle*Math.PI/180),y:-Math.sin(angle*Math.PI/180)}});
     delete u.moveTarget;delete u.tvPath;delete u.equipmentState;delete u.meleeFollow;
     const hits={A01:[[14.25,23]],M11:[[7.483,15.58],[7.321,13.2],[8.761,17.25]],S04:[[3,10.469]]};
-    const rows=(targets??(damage?hits[id]??[]:[])).map(([px,py,kind='hound',lift=0],i)=>{
+    const rows=(targets??(damage?hits[id]??[]:[])).map(([px,py,kind='hound',lift=0,shield=0],i)=>{
       const f=w.support(px,py,targets?Infinity:.48);
       if(!f?.landable)throw Error('Missing expected target support '+id);
       const p=toLegacy(px,py,f.z);
       return C.makeUnit('knight',1,p.x,p.y+100*.5,{id:'vfx-receipt-'+i,name:'검수 표적',h:100,r:24,
-        honroType:kind,summonFloating:!!lift,summonXYZ:lift?{x:px,y:py,z:f.z+lift}:undefined,fixed:true,hp:500,maxHp:500,shield:0,armor:0,critChance:0,
+        honroType:kind,summonFloating:!!lift,summonXYZ:lift?{x:px,y:py,z:f.z+lift}:undefined,fixed:true,hp:500,maxHp:500,shield,armor:0,critChance:0,
         honroActive:true,awake:true,loadout:[]});
     });
     for(let i=1;rows.length<population-1&&i<150;i++){
@@ -114,7 +114,7 @@
     const receipt=()=>({shots:b.shot,phase:b.phase,focus:u.focus,paid,hp:rows.map(t=>t.hp),
       rng:b.rng,contacts,shapeEvents,stakes:b.stakes,units:b.units.length,active:b.projectiles.map(p=>[p.id,p.skill,p.mode,p.xyz]),
       pred:{xyz:pred.xyz,points:pred.points.length,shape:pred.spatialShape},trace:trace()});
-    window.vfxTrial={step,draw,receipt,frame,stat:()=>scene.worldStats,trace,impactEvents,contactDetails,
+    window.vfxTrial={step,draw,receipt,prediction:pred,frame,stat:()=>scene.worldStats,trace,impactEvents,contactDetails,
       aimAt(at,close=zoom){
         HonroAttackCamera.manual(scene);
         const focus=toLegacy(at.x,at.y,at.z), screen=HonroTopview.projection.forward(focus.x,focus.y);

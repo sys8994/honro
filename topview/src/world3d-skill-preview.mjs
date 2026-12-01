@@ -27,6 +27,7 @@ const layouts={
   O01:{at:[7,28.5],power:.94,targets:[[15.67,28.5,'hound']],sweep:15},
   O08:{at:[8,28.5],power:.36,targets:[[12.7,28.5,'ghost'],[13.6,28.75,'shade'],[14.6,29.45,'boar']]},
   O03:{at:[8,28.5],power:.36,targets:[[14.86,28.5,'bat'],[12.83,28.5,'boar'],[15.69,29.97,'hound']],sweep:16},
+  O12:{at:[8,28.5],power:.46,targets:[[13.7,26.8,'hound'],[13.1,30.2,'bat']],sweep:12},
   O14:{at:[8,28.5],power:.36,targets:[[15.82,28.9,'boar'],[14.63,28.95,'hound'],[18.1,28.7,'crow',4.1]],sweep:12},
   O15:{at:[8,28.5],power:.36,targets:[[13.10,28.5,'bat',.42],[15.9,28.9,'boar']],sweep:12},
   O16:{at:[8,23],power:.70,targets:[[13.13,23,'bat',.77],[13.6,23.53,'boar'],[12.96,22.7,'ghost']],sweep:15},
