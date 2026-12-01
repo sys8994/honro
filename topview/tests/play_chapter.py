@@ -90,7 +90,7 @@ with sync_playwright() as p:
                         'touchPoints':[{'id':n+1,'x':x+dx+step*13,'y':y} for n,dx in enumerate([-24,24])]})
                 cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
                 yaw=page.evaluate('HonroApp.scene.currentLens().yaw*180/Math.PI')
-                assert yaw>35,yaw
+                assert 270<yaw<325,yaw
                 log['checks']['cameraYaw']=yaw
             def joystick(action,x=0,y=0):
                 points=[] if action=='touchEnd' else [{'x':jx+x,'y':jy+y}]

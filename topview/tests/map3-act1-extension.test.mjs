@@ -143,3 +143,44 @@ test('06 seven surveyed cliff seams block view and projectiles below the rim',()
     assert.equal(hit?.kind,'cliff',`at ${x}, ${y}`);
   }
 });
+
+test('02 river cliff has collision faces along all three repaired tier edges',()=>{
+  const map=read('../data/act1-02-map3.json');
+  const world=createWorldCombat(map,read('../data/act1-02-world3d-map3.json'));
+  for(const [x,y,z,nx,ny] of [
+    [32.825,41.293,2.25,.837,-.547],
+    [28.720,28.636,1.50,.995,-.100],
+    [29.758,22.515,.75,.970,.245],
+  ]){
+    const at=t=>({x:x+t*nx,y:y+t*ny,z});
+    const hit=world.collision.sweep(at(-.6),at(.6));
+    assert.equal(hit?.kind,'cliff',`river edge at ${x}, ${y}`);
+  }
+});
+
+test('XYZ enemy can wake at ranged distance and use a reachable alternative',()=>{
+  const ally={id:'ally',h:100,r:24,x:1050,y:100,side:0,hp:100};
+  const foe={id:'foe',h:100,r:24,x:0,y:100,side:1,hp:100,focus:100,loadout:['first','second']};
+  const skills={first:{id:'first',name:'first',mode:'arrow'},second:{id:'second',name:'second',mode:'arrow'}};
+  class Base {
+    constructor(){this.b={honroTopview:1,honroStage:1,units:[ally,foe],projectiles:[],round:1,turnAge:.5};}
+    get active(){return foe;}
+    get usesWorldCombat(){return true;}
+    heroesAlive(){return [ally];}
+    actors(side){return this.b.units.filter(unit=>unit.side===side);}
+    combatEnemies(){return this.actors(1).filter(unit=>unit.awake);}
+    manaCost(){return 1;}
+    emit(){}
+  }
+  const Engine=spatialEngine({Engine:Base,SKILLS:skills,lureStakeFor:()=>null},{nearest:()=>null});
+  const engine=new Engine();
+  engine.damageAim=u=>u;
+  engine.refreshActivation();
+  assert.deepEqual(engine.combatEnemies(),[foe]);
+  ally.x=650;
+  const attempts=[];
+  engine.bestShot=(_u,s)=>{attempts.push(s.id);return {angle:0,power:.6,reachable:s.id==='second'};};
+  engine.enemyAction();
+  assert.deepEqual(attempts,['first','second']);
+  assert.equal(foe.aiAim?.skill,'second');
+});

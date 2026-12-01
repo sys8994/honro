@@ -556,10 +556,12 @@ def humanoid(kind):
         'woodcutter':('746a57','bfb299','a8836c','4d4034',.93,.22,.055),
         'village_woman':('484955','c1ad91','b3977c','372c26',.93,.24,.025),
         'village_healer':('5a4738','8c7459','ad886d','40332a',.93,.24,.033),
+        'baeksan':('49372b','d5baa0','b17c5d','342920',.93,.24,.025),
+        'yeonsil':('514239','ccbaa2','b88871','2e2523',.93,.24,.025),
     }
     base,bright,flesh,hair,h,hem,drop=robes[kind]
     base,bright,flesh,hair=map(tone,(base,bright,flesh,hair))
-    civilian=kind in {'village_woman','village_healer'}
+    civilian=kind in {'village_woman','village_healer','yeonsil'}
     ragged=kind in {'possessed','medium','mourner','ghost'}
     floating=kind in {'ghost','shade'}
     pelvis=(0,.052,.79)
@@ -576,6 +578,8 @@ def humanoid(kind):
     chest=lambda p,j:mix(base,bright,clamp(.29+.16*math.sin(p.y*30+p.z*20+j*.43)-p.y*.47))
     if civilian:
         chest=lambda p,j:mix(base,bright,.71+.14*smooth((p.z-1.05)/.25))
+    if kind=='baeksan':
+        chest=lambda p,j:mix(base,bright,.18+.24*smooth((p.z-1.06)/.22))
     if kind=='medium':
         # The ivory mantle breaks at the waist. The head and hands sit forward of it.
         chest=lambda p,j:mix(base,bright,.54+.38*smooth((p.z-1.10)/.20))
@@ -588,7 +592,15 @@ def humanoid(kind):
                   ((-.017,-.027,1.126),.151,.130,{spine:.87,'core':.13},chest),
                   ((.007,-.075,1.225),.193,.126,spine,chest),((.013,-.09,1.309),.113,.085,spine,chest),
                   ((.02,-.105,1.363),.070,.068,{'head':.52,spine:.48},base)]
+    if kind=='baeksan':
+        for i in (3,4,5):
+            position,rx,ry,bone,color=body[i]
+            body[i]=(position,rx*1.17,ry*1.09,bone,color)
     skin.loft(body,14)
+    if kind in {'baeksan','yeonsil'}:
+        skin.loft([((0,-.086,1.322),.066,.056,'core',chest),
+                   ((0,-.105,1.376),.047,.045,{'head':.46,'core':.54},flesh),
+                   ((0,-.124,1.42),.043,.043,'head',flesh)],12)
     skin.tube([(0,-.129,1.393),(0,-.138,1.445),(0,-.135,1.514),
                (0,-.114,1.575),(0,-.092,1.616)],[.039,.066,.076,.066,.037],
               [.039,.058,.064,.055,.033],['head']*5,flesh,14)
@@ -608,7 +620,7 @@ def humanoid(kind):
         a=(i+.05*math.sin(i*4))*TAU/skirt_count
         b=a+TAU/skirt_count*(.81 if kind=='possessed' else .96 if ragged else 1.025)
         segments=[]
-        end=(.13 if floating else .36 if kind=='possessed' else .34)+drop*(.5+.5*math.sin(i*2.77))
+        end=(.13 if floating else .56 if kind=='baeksan' else .36 if kind=='possessed' else .34)+drop*(.5+.5*math.sin(i*2.77))
         knee_edge=.61
         if kind=='possessed':
             end+=(.11 if math.sin((a+b)*.5)<0 else -.027)+.072*math.cos(i*1.15)
@@ -681,6 +693,20 @@ def humanoid(kind):
                            ((s*.216,-.039,1.134),.084,.055,'core',bright),
                            ((s*.237,-.025,.955),.063,.039,'core',bright),
                            ((s*.218,.028,.77+(.07 if s>0 else 0)),.012,.014,'hem',bright)],10)
+    if kind=='yeonsil':
+        collar=tone('6e5648')
+        skin.loft([((-.091,-.114,1.304),.028,.013,'core',collar),
+                   ((-.037,-.142,1.222),.028,.013,'core',collar),
+                   ((.052,-.132,1.129),.025,.011,'core',collar)],8)
+        skin.tube([(.045,-.135,1.15),(.049,-.139,1.045),(.076,-.133,.936)],
+                  [.025,.021,.013],[.012,.012,.008],['core']*3,collar,8)
+    if kind=='baeksan':
+        band=tone('876e51')
+        band_path=[(.083*math.cos(a),-.107+.069*math.sin(a),1.548+.015*math.sin(a))
+                   for i in range(17) for a in [i*TAU/16]]
+        skin.tube(band_path,[.012]*17,[.012]*17,['head']*17,band,8)
+        skin.tube([(0,.004,1.611),(0,.032,1.646),(.011,.045,1.667)],
+                  [.041,.032,.014],[.038,.027,.013],['head']*3,hair,10)
     if kind=='ghost':
         for s in [-1,1]:
             skin.loft([((s*.06,-.089,1.596),.037,.039,'head',hair),
@@ -758,11 +784,12 @@ def humanoid(kind):
         bones += [(arm,root,elbow,spine),(fore,elbow,wrist,arm),(hand,wrist,(s*.235,-.138,.703),fore)]
         if kind!='shade':
             a,b,c=map(Vector,(root,elbow,wrist))
-            sleeve=.092 if kind=='ghost' else .052 if kind=='possessed' else .062
+            sleeve=.072 if kind=='yeonsil' else .092 if kind=='ghost' else .052 if kind=='possessed' else .067 if kind=='baeksan' else .062
+            sleeve_cloth=bright if kind in {'baeksan','yeonsil'} else chest
             seam=c if kind!='possessed' else b.lerp(c,.41 if s>0 else .28)
-            skin.loft([(a,sleeve,.064,spine,bright),(a.lerp(b,.47),sleeve,.063,arm,chest),
-                       (b,sleeve*.85,.052,{arm:.55,fore:.45},base),
-                       (b.lerp(seam,.72) if kind=='possessed' else b.lerp(c,.65),sleeve*.68,.043,fore,chest),
+            skin.loft([(a,sleeve,.064,spine,bright),(a.lerp(b,.47),sleeve,.063,arm,sleeve_cloth),
+                       (b,sleeve*.85,.052,{arm:.55,fore:.45},sleeve_cloth if sleeve_cloth is bright else base),
+                       (b.lerp(seam,.72) if kind=='possessed' else b.lerp(c,.65),sleeve*.68,.043,fore,sleeve_cloth),
                        (seam,sleeve*(.94 if kind=='ghost' else .58),.053,fore,bright)],11)
             if kind=='possessed':
                 skin.loft([(seam,.033,.032,fore,mix(base,flesh,.81)),
@@ -1639,7 +1666,7 @@ MODELS={'hound':hound,'crow':crow,'boar':lambda:tusked_or_antlered(False),
         'stag':lambda:tusked_or_antlered(True),'bat':bat,
         'lantern':lantern,'empty_bier':empty_bier,'ferry_warden':ferry_warden,'shade':ritual_shroud,'ghost':wandering_ghost,
         **{kind:(lambda n=kind:guardian(n)) for kind in ('warden','pier_warden','binding')},
-        **{kind:(lambda n=kind:humanoid(n)) for kind in ('possessed','mourner','medium','woodcutter','village_woman','village_healer')},
+    **{kind:(lambda n=kind:humanoid(n)) for kind in ('possessed','mourner','medium','woodcutter','village_woman','village_healer','baeksan','yeonsil')},
         **{'summon_'+kind:(lambda n=kind:summon_form(n)) for kind in ('stalker','lantern','charger','warden','host','eater','echo','earthbound')}}
 
 if __name__=='__main__':

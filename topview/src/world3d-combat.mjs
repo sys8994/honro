@@ -1243,6 +1243,10 @@ export function withWorldCombat(Base,C,space,world){
     }
     attackShape(u,body=this.actorShape(u)){
       if(u.side!==1||u.summoned||u.honroObjectiveTarget)return body;
+      if(air(u)&&!u.groundedByPull){
+        return {...body,parts:(body.parts??[body]).map(part=>({...part,
+          radius:part.radius+.26,low:part.low-.18,high:part.high+.25}))};
+      }
       const [width,height]=projectileAllowance[actorKind(u)]??[.12,.22];
       const grounded=groundedBody(u);
       const floor=grounded&&support(body.x,body.y,body.footZ+.06);
@@ -1260,7 +1264,7 @@ export function withWorldCombat(Base,C,space,world){
     }
     projectileContact(from,to,u,radius,body,policy){
       if(!policy||u.side!==1||u.summoned||u.honroObjectiveTarget)return sweepActor(from,to,body,radius);
-      const [width]=projectileAllowance[actorKind(u)]??[.12,.22];
+      const width=air(u)&&!u.groundedByPull ? .26 : (projectileAllowance[actorKind(u)]??[.12])[0];
       const parts=body.parts??[body];
       if(!parts.some(part=>{
         const r=(part.radius+width)*1.20+radius;

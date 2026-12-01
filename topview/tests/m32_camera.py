@@ -69,23 +69,23 @@ def desktop(page, capture):
     before = combat(page)
     capture('default')
     orbit(250,0)
-    east = view(page)
-    capture('yaw90')
+    west = view(page)
+    capture('yaw270')
     turned = combat(page)
-    assert abs(east['yaw']-90)<.8 and near(east,baseline,('cx','cy','zoom')), (baseline,east)
+    assert abs(west['yaw']-270)<.8 and near(west,baseline,('cx','cy','zoom')), (baseline,west)
     for key in ('world','angle','fireAngle','origin','contact','end','actual','damage','affected','move','aim','shot'):
         assert before.get(key)==turned.get(key),(key,before,turned)
     assert before['display'] != turned['display'] and before['screen'] != turned['screen']
     orbit(250,0)
     south = view(page)
-    assert abs(south['yaw']-180)<1 and near(east,south,('cx','cy','zoom'))
+    assert abs(south['yaw']-180)<1 and near(west,south,('cx','cy','zoom'))
     capture('yaw180')
 
-    orbit(0,-135)
+    orbit(0,135)
     low = view(page)
     assert low['requested']==25 and 24.99<=low['pitch']<=80.01
     capture('low')
-    orbit(0,280)
+    orbit(0,-280)
     high = view(page)
     assert high['requested']==80 and abs(high['pitch']-80)<.001
     capture('high')
@@ -103,7 +103,7 @@ def desktop(page, capture):
     page.mouse.up()
     page.keyboard.up('Control')
     chord=view(page)
-    assert chord['yaw']>8 and chord['path'] is None
+    assert 345<chord['yaw']<352 and chord['path'] is None
     assert chord['world']==neutral['world'] and chord['move']==neutral['move'] and chord['shot']==neutral['shot']
     reset.click()
 
@@ -139,6 +139,10 @@ def desktop(page, capture):
     page.mouse.move(dest['x'],dest['y'])
     page.mouse.down(button='right')
     ordered = page.wait_for_function('()=>HonroApp.engine.active.tvPath?.at(-1)').json_value()
+    page.mouse.move(dest['x']+7,dest['y']+3)
+    marker=page.locator('.tv-move-cursor.held').bounding_box()
+    assert marker and abs(marker['x']+marker['width']/2-dest['x']-7)<1
+    assert abs(marker['y']+marker['height']/2-dest['y']-3)<1
     page.mouse.move(-8,60)
     page.mouse.up(button='right')
     page.wait_for_function('!HonroApp.engine.active.tvPath?.length')
@@ -164,7 +168,7 @@ def desktop(page, capture):
     mini=page.locator('#minimap').bounding_box()
     page.mouse.click(mini['x']+mini['width']*.04,mini['y']+mini['height']*.12)
     edge = view(page)
-    assert abs(edge['yaw']-90)<.8 and all(math.isfinite(v) for p in edge['corners'] for v in p.values())
+    assert abs(edge['yaw']-270)<.8 and all(math.isfinite(v) for p in edge['corners'] for v in p.values())
     assert page.evaluate('HonroApp.scene.moveTarget(-4,0)===null')
     capture('edge')
 
@@ -233,7 +237,7 @@ def desktop(page, capture):
     assert receipt['angle']==receipt['displayAngle'] and receipt['power']==receipt['displayPower'],receipt
     assert near(receipt['actual'],receipt['expected'],('x','y','z')),receipt
     capture('shot')
-    return dict(baseline=baseline,east=east,south=south,low=low,high=high,edge=edge,
+    return dict(baseline=baseline,west=west,south=south,low=low,high=high,edge=edge,
         chord=chord,moved=moved,goal=ordered,story=story,restored=restored,before=before,after=turned,shot=receipt)
 
 
@@ -250,9 +254,9 @@ def mobile(page,capture):
     touch_event('touchStart',[(x-26,y),(x+26,y)])
     for step in range(1,10):
         touch_event('touchMove',[(x-26+step*12,y+step*4),(x+26+step*12,y+step*4)])
-    page.wait_for_function('HonroApp.scene.viewYaw*180/Math.PI>27')
+    page.wait_for_function('()=>{const yaw=HonroApp.scene.viewYaw*180/Math.PI;return yaw>290&&yaw<333;}')
     orbit=view(page)
-    assert orbit['yaw']>20 and orbit['pitch']>before['pitch'] and abs(orbit['zoom']-before['zoom'])<.08, (before,orbit)
+    assert 290<orbit['yaw']<340 and orbit['pitch']<before['pitch'] and abs(orbit['zoom']-before['zoom'])<.08, (before,orbit)
     capture('touch-orbit')
     # Lift only the second contact and keep dragging with the first.
     page.evaluate("""()=>{window.m32TouchEnds=0;

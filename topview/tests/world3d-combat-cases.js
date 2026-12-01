@@ -223,7 +223,12 @@
     target.honroType='crow';
     const low=scan(foot.z+.2,0),airborne=scan(e.aimWorld(target).z,0);
     assert(!low?.unit&&airborne?.unit===target,'The crow gained a grounded attack envelope');
-    return {footing,oldHorizontalRadius:.23+.12,groundHit:{middle:middle.xyz,edge:edge.xyz},flyingHit:airborne.xyz};
+    const flying=e.actorShape(target),wing=flying.parts?.[0]??flying;
+    const sideHit=scan(e.aimWorld(target).z,.40);
+    const overhead=scan(wing.high+wing.radius+.17,0);
+    assert(sideHit?.unit===target&&overhead?.unit===target,'Airborne tolerance should cover a near miss on both axes');
+    return {footing,oldHorizontalRadius:.23+.12,groundHit:{middle:middle.xyz,edge:edge.xyz},
+      flyingHit:airborne.xyz,airSide:sideHit.xyz,airAbove:overhead.xyz};
   });
   run('A11 shares its footprint and rejects other surfaces',()=>{
     const {e,user,target,skill,angle}=fixture('A11',low,high),power=.38875;

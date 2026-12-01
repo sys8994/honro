@@ -1,13 +1,16 @@
 """Tiled and headless authoring share this entry point and error vocabulary."""
 import argparse
+from collections import defaultdict
 import hashlib
 import json
 import os
 import tempfile
 from pathlib import Path
 from terrain import TV, SOURCE, load_map, props, check
-from world3d import compile_world3d
+from world3d import compile_world3d, complete_tier_faces, area
 from world3d_elevation import LAYER, read_elevation
+from shapely import affinity
+from shapely.geometry import LineString, box
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
@@ -31,8 +34,28 @@ def content_digest(value):
     return digest(json.dumps(value,sort_keys=True,ensure_ascii=False,
                              separators=(',',':'),allow_nan=False).encode())
 
-def encode_world3d(map):
-    return encode(canonical_geometry(compile_world3d(map)))
+def world3d_packet(m):
+    # The early Full 3D atlas and practice share this repair. Add the closed
+    # risers to the bake input without changing the walk map or save height ID.
+    if m['meta'].get('map3') and m['meta']['stage']<=3:
+        relief=m['relief']
+        rise=relief['rise']
+        tiers={int(level):affinity.translate(area(rings),yoff=int(level)*rise)
+               for level,rings in relief['levels'].items() if int(level)>=0}
+        faces=defaultdict(list)
+        for face in relief['faces']:
+            high,low=face['high'],face['low']
+            faces[high,low].append(affinity.translate(LineString(face['line']),yoff=high*rise))
+        counts={pair:len(lines) for pair,lines in faces.items()}
+        complete_tier_faces(tiers,faces,box(0,0,m['width']*m['tileWidth'],m['height']*m['tileHeight']))
+        added=[{'high':high,'low':low,'line':list(affinity.translate(line,yoff=-high*rise).coords)}
+               for (high,low),lines in faces.items() for line in lines[counts.get((high,low),0):]]
+        if added:
+            m={**m,'relief':{**relief,'faces':[*relief['faces'],*added]}}
+    return canonical_geometry(compile_world3d(m))
+
+def encode_world3d(m):
+    return encode(world3d_packet(m))
 
 def atomic(path,data):
     if path.exists() and path.read_bytes()==data:return
@@ -127,7 +150,7 @@ if __name__=='__main__':
             is_pilot=m['meta'].get('map3') and m['meta']['stage']<=3
             previous=json.loads(dest.read_bytes()) if dest.exists() and (is_pilot or not m['meta'].get('map3')) else None
             if previous:use_released_hashes(m,previous)
-            packet=canonical_geometry(compile_world3d(m)) if world else None
+            packet=world3d_packet(m) if world else None
             if (is_pilot and previous and world.exists() and m['meta']['revision']==previous['meta']['revision']
                     and m['meta']['elevationRevision']!=previous['meta']['elevationRevision']):
                 # Display-only refreshes can keep the released save surface.

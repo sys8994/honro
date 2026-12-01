@@ -113,6 +113,11 @@ export class WorldMarks {
     };
     const active=e.active,path=active?.tvPath??[];
     for(const m of scene.cutscene?[]:scene.activeTargets??[])ring(m,43+Math.sin(time*2)*3,m.kind==='hostile'?0xd59b83:0xead097);
+    const speaker=actors.get(scene.cutscene?.speakerId);
+    if(speaker){
+      const {x,y,z}=speaker.renderFoot;
+      groundMark({x,y:z,z:y},Math.max(.36,speaker.body.rx/40+.19),0,0xe6cb89,'segments');
+    }
     if(active&&active.side===0&&!scene.cutscene&&!scene.storyFrozen){
       const at=center(active);
       if(scene.aimMode?.()&&e.usesWorldCombat){
@@ -120,12 +125,7 @@ export class WorldMarks {
         groundMark(base,.43,heading-.49,0xe1ca96,'segments');
         groundMark(base,.52,heading-Math.PI/8,0xf1dab0,'heading');
       }else ring(at,28,0xd7b77a);
-      if(scene.moveMark&&scene.moveMark.until>performance.now()){
-        const m=scene.moveMark.point,foot=this.spatial?.toWorld(m.x,m.y);
-        if(foot)groundMark(foot,.24,0,0xc6d1a5,'complete');
-      }
       if(path.length){
-        ring(path.at(-1),26,0xb1d3bf);
         this.color.setHex(0xa4d8ae);
         let last=at;
         for(const p of path){
@@ -176,8 +176,18 @@ export function worldAimPreview(scene,e,skill,power,charging){
 }
 export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,power,charging,time,effectDt){
   const C=globalThis.HONRO_CORE,b=e.b,active=e.active,fx=scene.arcFx,skill=C.SKILLS[selected];
+  const speaker=actors.get(scene.cutscene?.speakerId);
+  if(speaker){
+    const {x,y,z}=speaker.renderFoot;
+    const head=scene.screenXYZ({x,y:z,z:y+speaker.body.size/40+.3});
+    if(head.depth>.1){
+      ui.save();ui.translate(head.x,head.y);
+      ui.beginPath();ui.moveTo(-7,-8);ui.lineTo(0,1);ui.lineTo(7,-8);ui.lineTo(0,-5);ui.closePath();
+      ui.lineWidth=3;ui.strokeStyle='#28251e';ui.fillStyle='#eed7a1';ui.stroke();ui.fill();ui.restore();
+    }
+  }
   for(const {u,body,renderFoot} of scene.cutscene?[]:actors.values()){
-    if(u.dead||!(u.side===0||u.side===2||u.honroAlly||u.awake||u.hurt>0))continue;
+    if(u.dead||u.hp<=0||u.honroVisualOnly)continue;
     const head=scene.screenXYZ({x:renderFoot.x,y:renderFoot.z,z:renderFoot.y+(body.size+6)/40});
     if(head.depth<=.1||head.x<-35||head.x>lens.w+35||head.y<-10||head.y>lens.h)continue;
     const w=Math.max(15,30*Math.min(1.65,head.scale));

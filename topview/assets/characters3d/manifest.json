@@ -50,10 +50,10 @@
       "action": "08"
     },
     "source": "model/candidates/08/damheo.blend",
-    "model": "model/final/damheo.blend",
+    "model": "experiments/party-3d/model/damheo-p0.blend",
     "glb": "runtime/final/damheo.glb",
-    "sha256": "dd8a350c26cc024572d411ff0a8f4dc1199f75ab899b8ccfbcbb88a5f622f100",
-    "glbSha256": "b467421226404ea149e3ad213eec137c8d73143a24289d518e6dbc22925bdaf9",
+    "sha256": "ca9fca7c2a85c6d1ded8a4cf7035c83d8ea1d9d6eda595af31b75a0354d76d8e",
+    "glbSha256": "89bf631f3ce31819b8523f2a14f8f9e4a74026e9087e15b3603b1bb2626ec9b1",
     "clips": {
       "Idle": 2,
       "Walk": 0.7083333333333334,
@@ -653,6 +653,44 @@
     "source": "experiments/act1-monsters/model/village_healer.blend",
     "glbSha256": "9904b76bd98f3664f3b101e413dde75a0ec678eef9c270cea0cad9dcd0b1b334",
     "strideM": 0.62,
+    "clips": {
+      "Idle": 1.2666666666666666,
+      "Walk": 0.8,
+      "Prepare": 0.6,
+      "Attack": 0.36666666666666664,
+      "Recover": 0.5666666666666667,
+      "Hurt": 0.4666666666666667,
+      "Death": 0.9333333333333333
+    },
+    "bounds": [
+      33.375,
+      67.665,
+      15.296
+    ]
+  },
+  "baeksan": {
+    "source": "experiments/act1-monsters/model/baeksan.blend",
+    "glbSha256": "e3d20bb3830de4bad94c58168617ca640a6f55395a4183f437f64c22b5b3dd81",
+    "strideM": 0.7,
+    "clips": {
+      "Idle": 1.2666666666666666,
+      "Walk": 0.8,
+      "Prepare": 0.6,
+      "Attack": 0.36666666666666664,
+      "Recover": 0.5666666666666667,
+      "Hurt": 0.4666666666666667,
+      "Death": 0.9333333333333333
+    },
+    "bounds": [
+      33.375,
+      68.013,
+      15.296
+    ]
+  },
+  "yeonsil": {
+    "source": "experiments/act1-monsters/model/yeonsil.blend",
+    "glbSha256": "33a3fdc9462d6911a7fd7df28be44ac14fe751c8824c8279772dd20814dc1934",
+    "strideM": 0.7,
     "clips": {
       "Idle": 1.2666666666666666,
       "Walk": 0.8,

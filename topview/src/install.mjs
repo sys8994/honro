@@ -85,7 +85,7 @@ const majorEquipment=[
 const base=new URL('../',import.meta.url);
 const entryRetryDelays=[250,750];
 function assetError(phase,url,status,cause){
-  return new Error(`${phase} ${url} (HTTP ${status??'unavailable'})${cause?': '+cause:''}`,{cause});
+  return Object.assign(new Error(`${phase} ${url} (HTTP ${status??'unavailable'})${cause?': '+cause:''}`,{cause}),{assetStatus:status});
 }
 async function readAsset(path,phase,read,delays=[],retryDecode=false){
   const url=new URL(path,base);
@@ -250,22 +250,33 @@ const top=G.HonroWorld.top;
 G.HonroWorld.top=function(b,x,y,...args){return b.honroTopview?(Number.isFinite(y)?y:space.point(map.meta.stage>1?'start':'cart-wave').y):top.call(this,b,x,y,...args);};
 const loader=G.HonroCampaignLoader;
 const inAct=id=>Number.isInteger(id)&&id>=1&&id<=10;
+const restartSavedBattle=new WeakSet();
+const compatibleSurface=(b,chapter)=>!!chapter&&(!b.honroTopview||b.honroTopview===1)&&(
+  b.tvElevationRevision ? chapter.elevationRevision===b.tvElevationRevision : !b.tvMap3
+);
 const journey=G.HonroJourneyContent, nativeNext=journey.next;
 journey.next=profile=>{const q=nativeNext(profile);return q&&inAct(q.stageId)?q:null;};
 G.HonroCampaignLoader={...loader,destination:profile=>Math.min(10,loader.destination(profile)),has:id=>inAct(id)&&loaded.has(fieldKey(id,defaultVersion(id)))&&loader.has(id),
   prewarmNext(id){if(id<10)loader.prewarmNext(id);},
   hasBattleArt(b){
+    if(restartSavedBattle.has(b))return true;
     const art=loader.hasBattleArt?.(b)??true;
     if(!art||!inAct(b?.honroStage))return art;
     const version=saveVersion(b),chapter=loaded.get(fieldKey(b.honroStage,version));
-    return !!chapter&&(!b.tvElevationRevision||chapter.elevationRevision===b.tvElevationRevision);
+    return compatibleSurface(b,chapter);
   },
   async ensureBattleArt(b){
-    await loader.ensureBattleArt?.(b);
-    if(!inAct(b?.honroStage))return;
-    const chapter=await loadField(b.honroStage,saveVersion(b));
-    if(b.tvElevationRevision&&chapter.elevationRevision!==b.tvElevationRevision)
-      throw Error('이 전투의 고도 판본을 찾을 수 없습니다.');
+    const id=b?.honroStage;
+    if(!inAct(id))return loader.ensureBattleArt?.(b);
+    const version=saveVersion(b);
+    try{
+      await loader.ensureBattleArt?.(b);
+      const chapter=await loadField(id,version);
+      if(!compatibleSurface(b,chapter))restartSavedBattle.add(b);
+    }catch(error){
+      if(version===defaultVersion(id)||![404,410].includes(error.assetStatus))throw error;
+      restartSavedBattle.add(b);
+    }
   },
   async ensureStage(id){
     if(!inAct(id))throw Error('탑뷰 1막의 마지막 장은 소단 — 놓지 못한 밤입니다.');
@@ -419,6 +430,7 @@ product.helpControls=`<section><h3>이동과 조준</h3><p>터치에서는 왼�
 <section><h3>화면 둘러보기</h3><p>전장이나 미니맵을 끌어 둘러보고, 휠 또는 두 손가락으로 확대합니다. 동행 초상을 누르면 그 동행으로 시야를 되돌립니다.</p></section>`;
 product.configure=function(App) {
   const P=App.prototype,mount=P.mount,launch=P.launch,cancel=P.cancelInput,charge=P.beginCharge,rest=P.showRest,title=P.showTitle;
+  const continueCampaign=P.continue;
   const open=P.open,selectHero=P.selectHero,startTraining=P.startTraining;
   let selectingHero=false;
   P.selectHero=function(...args){
@@ -468,6 +480,12 @@ product.configure=function(App) {
     return rest.apply(this,args);
   };
   P.cancelInput=function({keepPan=false}={}){const result=cancel.call(this);product.resetFieldInput?.(selectingHero||keepPan);return result;};
+  P.continue=function(...args){
+    const saved=this.profile.honroBattle,id=saved?.honroStage;
+    if(inAct(id)&&restartSavedBattle.has(saved))
+      G.HonroCampaignMapRevision.discard(this.profile,{incompatibleSurface:true});
+    return continueCampaign.apply(this,args);
+  };
   P.beginCharge=function(){const ok=charge.call(this);if(ok)product.cancelFieldMove?.();return ok;};
   P.mount=function(b,opts){
     // A resumed in-flight XYZ battle stays on its saved physical surface.
@@ -497,6 +515,13 @@ product.configure=function(App) {
 function bindField(app){
   const scene=app.scene,canvas=scene.canvas,control=product.controls,stick=document.getElementById('joystick');
   const orbitable=!!scene.orbitCamera;
+  const moveCursor=scene.world3d?document.createElement('span'):null;
+  if(moveCursor){
+    moveCursor.className='tv-move-cursor';moveCursor.hidden=true;moveCursor.setAttribute('aria-hidden','true');
+    for(let i=0;i<4;i++)moveCursor.append(document.createElement('i'));
+    canvas.after(moveCursor);
+    moveCursor.addEventListener('animationend',ev=>{if(ev.target===moveCursor&&!moveHold)moveCursor.hidden=true;});
+  }
   control.x=control.y=0;
   const hud=document.querySelector('.battle');hud.classList.add('tv-field');
   const mini=document.getElementById('minimap');
@@ -587,13 +612,21 @@ function bindField(app){
   }
   function stopMoveHold(){
     const id=moveHold?.id;moveHold=null;
+    if(id!=null&&moveCursor)moveCursor.classList.remove('held');
     if(id!=null&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
+  }
+  function moveCursorTo(point){
+    if(!moveCursor)return;
+    moveCursor.style.setProperty('--cursor-x',point.x+'px');
+    moveCursor.style.setProperty('--cursor-y',point.y+'px');
+    moveCursor.classList.add('held');moveCursor.hidden=false;
   }
   product.cancelFieldMove=()=>{
     stopMoveHold();
     if(moveActor)delete moveActor.tvPath;
     if(app.engine?.active)delete app.engine.active.tvPath;
     moveActor=null;scene.moveMark=null;
+    if(moveCursor)moveCursor.hidden=true;
   };
   function updateMove(force=false){
     const hold=moveHold,u=app.engine?.active,now=performance.now();
@@ -611,7 +644,8 @@ function bindField(app){
     const path=space.route(center(u),goal,u.r);
     if(!path.length)return;
     G.HonroAttackCamera.resume(scene);u.tvPath=path;moveActor=u;
-    scene.moveMark={point:path.at(-1),until:now+550};app.dirty=true;
+    if(!moveCursor)scene.moveMark={point:path.at(-1),until:now+550};
+    app.dirty=true;
   }
   product.updateFieldMove=updateMove;
   // Replace gestures on the field alone. Native HUD charge/release, defend and
@@ -646,7 +680,7 @@ function bindField(app){
     if(mouse&&ev.button===2){
       if(ev.buttons!==2||ev.shiftKey||pointers.size||!app.canInput()||scene.aimMode()||control.x||control.y)return;
       moveHold={id:ev.pointerId,actor:app.engine.active,screen:p,pending:p,lastAt:-Infinity};
-      canvas.setPointerCapture(ev.pointerId);updateMove(true);return;
+      moveCursorTo(p);canvas.setPointerCapture(ev.pointerId);updateMove(true);return;
     }
     if(ev.button!==0||moveHold||pointers.size>=2||pointers.size&&
         (ev.pointerType!=='touch'||pointers.values().next().value.type!=='touch'))return;
@@ -667,6 +701,7 @@ function bindField(app){
     if(moveHold?.id===ev.pointerId){
       if(!(ev.buttons&2)){stopMoveHold();return;}
       if(ev.buttons!==2){product.cancelFieldMove();return;}
+      moveCursorTo(p);
       if(dist(p,moveHold.screen)<1)return;
       moveHold.screen=p;
       moveHold.pending=p;updateMove();return;
@@ -699,7 +734,9 @@ function bindField(app){
   });
   function release(ev){
     if(moveHold?.id===ev.pointerId){
-      if(ev.type==='pointerup'&&ev.button===2){updateMove(true);stopMoveHold();}
+      if(ev.type==='pointerup'&&ev.button===2){
+        const p=xy(ev);moveCursorTo(p);moveHold.pending=p;updateMove(true);stopMoveHold();
+      }
       else product.cancelFieldMove();
       return;
     }

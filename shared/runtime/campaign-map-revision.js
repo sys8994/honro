@@ -35,8 +35,8 @@ function preserveGrowth(p,b){
   p.honroGrowth.stages[id]=merged;
  }
 }
-function discard(p){
- const b=p.honroBattle;if(!obsolete(b))return false;
+function discard(p,{incompatibleSurface=false}={}){
+ const b=p.honroBattle;if(!obsolete(b)&&!(incompatibleSurface&&campaign(b)))return false;
  const id=b.honroStage||p.lastStage||1;
  preserveGrowth(p,b);
  G.HonroSplitCampaign?.restartForMap(p,id,b.honroSplit);

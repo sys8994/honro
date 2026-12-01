@@ -135,8 +135,8 @@ function campfire(world,own){
   const points=new THREE.Points(sparksGeo,own(new THREE.PointsMaterial({color:0xffac51,size:.026,
     transparent:true,opacity:.84,depthWrite:false,toneMapped:false})));
   points.frustumCulled=false;hearth.add(points);
-  return t=>{
-    light.intensity=12+Math.sin(t*8)*.8+Math.sin(t*11+.5)*.65;
+  return (t,highlight)=>{
+    light.intensity=(highlight?15:12)+Math.sin(t*8)*.8+Math.sin(t*11+.5)*.65;
     for(const [i,m] of flames.entries()){
       const h=(i<2?.74:.55)+.18*Math.sin(t*8.1+i*2.6)+.09*Math.sin(t*16.1+i);
       m.position.y=.16+h*.5;m.scale.y=h;
@@ -189,7 +189,7 @@ export async function buildRestView(app,view,canvas){
   const shadeGeo=own(new THREE.PlaneGeometry(1.18,.87).rotateX(-Math.PI/2));
   const shadeMat=own(new THREE.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false}));
   let controls,mode='rest',raf,disposed=false,force=true,last=0,time=0,frames=0;
-  let width=0,height=0;
+  let width=0,height=0,zoom=1;
 
   function bind(restControls){
     if(!restControls){controls=null;return;}
@@ -224,7 +224,7 @@ export async function buildRestView(app,view,canvas){
     const sheet=mode==='camp'&&sideways>1.28;
     const center=sheet?1.62:0;
     camera.aspect=sideways;
-    camera.fov=2*Math.atan(Math.max(.28,.328/sideways))*180/Math.PI;
+    camera.fov=2*Math.atan(Math.max(.28,.328/sideways)/(mode==='rest'?zoom:1))*180/Math.PI;
     camera.position.set(1.22+center,3.45,8.1);
     camera.lookAt(center,.96,0);
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
@@ -234,6 +234,15 @@ export async function buildRestView(app,view,canvas){
     projected.set(x,y,z).project(camera);
     button.style.setProperty('--rest-x',((projected.x+1)*50).toFixed(2)+'%');
     button.style.setProperty('--rest-y',((1-projected.y)*50).toFixed(2)+'%');
+  }
+  function anchorPerson(actor){
+    const {site,button,head}=actor;
+    const y=groundHeight(site.x,site.z);
+    anchor(button,site.x,y,site.z+.03);
+    const foot=projected.y;
+    if(head)head.getWorldPosition(projected).project(camera);
+    else projected.set(site.x,y+(site.seated?1.1:1.6),site.z).project(camera);
+    button.style.setProperty('--rest-target-height',Math.max(72,(projected.y-foot)*height*.5+27)+'px');
   }
 
   function sit(entry,bones){
@@ -263,15 +272,24 @@ export async function buildRestView(app,view,canvas){
       setCamera(w,h);
     }
     const t=reduced.matches?0:time;
-    fire(t);
-    for(const {entry,site,head,knees,face,response,button} of active.values()){
-      const phase=(t/entry.model.clips.get('Idle').duration+site.phase)%1;
+    fire(t,controls?.fire.matches(':hover,:focus-visible'));
+    for(const actor of active.values()){
+      const {entry,site,head,knees,face,response,button}=actor;
+      if(head&&actor.baseHead)head.quaternion.copy(actor.baseHead);
+      if(knees&&actor.baseLegs)knees.forEach((bone,i)=>bone?.quaternion.copy(actor.baseLegs[i]));
+      const phase=((site.seated?0:t)/entry.model.clips.get('Idle').duration+site.phase)%1;
       actors.setPose(entry,{clip:'Idle',phase,active:true},now/1000);
       const beat=reduced.matches?0:Math.sin(Math.PI*THREE.MathUtils.clamp((time-response)/1.55,0,1));
-      entry.root.rotation.y=face*(1-.66*beat)+.07*Math.sin(t*.47+site.phase*3);
-      if(head)head.rotateX(.075*beat);
-      if(knees)sit(entry,knees);
-      if(controls)anchor(button,site.x,groundHeight(site.x,site.z)+(site.seated?.63:.94),site.z+.03);
+      entry.root.rotation.y=site.seated?face:face*(1-.66*beat)+.07*Math.sin(t*.47+site.phase*3);
+      if(head){actor.baseHead??=head.quaternion.clone();actor.baseHead.copy(head.quaternion);head.rotateX(.075*beat);}
+      if(knees){
+        if(!actor.seat){
+          actor.baseLegs=knees.map(bone=>bone?.quaternion.clone());
+          sit(entry,knees);actor.seat=knees.map(bone=>bone?.quaternion.clone());
+        }else knees.forEach((bone,i)=>bone?.quaternion.copy(actor.seat[i]));
+      }
+      actors.setFeedback(entry,controls&&button.matches(':hover,:focus-visible')?'hover':null);
+      if(controls)anchorPerson(actor);
     }
     if(controls)anchor(controls.fire,0,.18,.07);
     renderer.render(world,camera);
@@ -289,6 +307,8 @@ export async function buildRestView(app,view,canvas){
       mode=next;bind(restControls);width=0;force=true;
     },
     react(cls){const actor=active.get(cls);if(actor){actor.response=time;force=true;}},
+    refresh(){force=true;},
+    zoom(delta){zoom=THREE.MathUtils.clamp(zoom*Math.exp(-delta*.001),.86,1.24);width=0;force=true;},
     dispose(){
       disposed=true;cancelAnimationFrame(raf);actors.dispose();
       for(const resource of owned)resource.dispose();

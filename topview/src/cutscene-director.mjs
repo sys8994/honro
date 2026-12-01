@@ -251,10 +251,17 @@ export function installCutsceneDirector(product){
       const director=scene.cutscene;
       const index=stage||!row?.[2]?.rowId&&!card.staging&&d.after!=='entry'?-1:bibleIndex(card,d);
       const native=row?.[2]?.kind==='guide'||row?.[2]?.kind==='document';
+      const [speaker,line]=row||[];
+      director.speakerId=null;
+      if(!stage&&!native&&speaker&&speaker!=='서술'){
+        const named=u=>living(u)&&u.name===speaker;
+        director.speakerId=(G.HonroStoryDirection?.speaker(app,speaker)
+          ??scene.visibleActors?.find(entry=>named(entry.u))?.u
+          ??b.units.find(named)??b.honroConvoyActors?.find(named))?.id;
+      }
       director.read(index,{},!native);
       if(native){product.presentation.setCinematic(app,null);return false;}
       if(!app.ui1?.battle?.isConnected)return false;
-      const [speaker,line]=row||[];
       product.presentation.setCinematic(app,{speaker:speaker==='서술'?'':speaker,line,...controls});
       return true;
     },

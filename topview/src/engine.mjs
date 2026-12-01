@@ -106,13 +106,14 @@ export function spatialEngine(C,space,projection,world) {
     refreshActivation(){
       if(!this.b.honroTopview)return super.refreshActivation();
       const allies=this.activationAllies();
+      const sight=this.usesWorldCombat?1150:900;
       for(const foe of this.actors(1)){
         if(foe.awake)continue;
         const a=center(foe);
         if(foe.honroObjectiveTarget)continue;
         foe.awake=foe.aggroUntil>=this.b.round||allies.some(hero=>{
           const z=center(hero),d=Math.hypot(a.x-z.x,a.y-z.y);
-          return d<180||d<900&&!space.nearest(a,z,2,true,[],true);
+          return d<180||d<sight&&!space.nearest(a,z,2,true,[],true);
         });
       }
     }
@@ -120,7 +121,8 @@ export function spatialEngine(C,space,projection,world) {
       const foes=super.combatEnemies();
       if(!this.b.honroTopview)return foes;
       const allies=this.activationAllies();
-      return foes.filter(foe=>foe.aggroUntil>=this.b.round||allies.some(hero=>Math.hypot(hero.x-foe.x,center(hero).y-center(foe).y)<1320));
+      const pursuit=this.usesWorldCombat?1550:1320;
+      return foes.filter(foe=>foe.aggroUntil>=this.b.round||allies.some(hero=>Math.hypot(hero.x-foe.x,center(hero).y-center(foe).y)<pursuit));
     }
     damageDistance(u,p){const c=this.damageAim(u);return Math.hypot(c.x-p.x,c.y-p.y);}
     damageSweep(u,a,z,r){return sweptTorso(a,z,this.damageAim(u),r);}
@@ -246,6 +248,21 @@ export function spatialEngine(C,space,projection,world) {
       const a=center(u),z=center(t),d=Math.hypot(z.x-a.x,z.y-a.y),v=direction(z.x-a.x,z.y-a.y);
       const available=(u.loadout||[]).map(id=>C.SKILLS[id]).filter(s=>s&&!s.passive&&this.manaCost(s,u)<=u.focus);
       if(!available.length){u.intent='기력 회복';this.finishAction();return;}
+      if(this.usesWorldCombat){
+        const first=(b.round+u.id.length)%available.length;
+        for(let i=0;i<available.length;i++){
+          const skill=available[(first+i)%available.length],melee=skill.mode.startsWith('beast');
+          if(d>(melee?u.r+t.r+34:900))continue;
+          const shot=melee?{angle:angleTo(a,z),power:.7}:this.bestShot(u,skill,t);
+          if(!shot||shot.reachable===false)continue;
+          delete u.tvPath;
+          u.tvEnemyBearing=v;u.tvHeading=v;u.facing=v.x>=0?1:-1;
+          u.aiAim={skill:skill.id,angle:shot.angle,power:shot.power,age:0,targetId:t.id};
+          u.intent=skill.name+' · 준비';this.emit('change');return;
+        }
+        if(d>u.r+t.r&&u.moveLeft>3&&this.travelToward(u,z,1/120)){u.intent='사선 찾기';return;}
+        u.intent='길목 경계';this.finishAction();return;
+      }
       const skill=available[(b.round+u.id.length)%available.length],melee=skill.mode.startsWith('beast');
       const blocked=this.usesWorldCombat?null:space.nearest(a,z,3,true,[],true);
       if((d>(melee?u.r+t.r+20:820)||blocked)&&u.moveLeft>3){

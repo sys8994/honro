@@ -34,31 +34,10 @@ function section(className){
   const node=document.createElement('div');node.className=className;return node;
 }
 function controlRegister(app,footer){
-  const prior=footer.querySelector('.hud-roster');
-  const radial=footer.querySelector('.radial-actions');
-  const oldControls=footer.querySelector('.hud-controls-row');
-  const vitals=footer.querySelector('.hud-vitals');
-  const stick=byId('joystick'),fire=byId('fire'),slots=byId('combat-skills');
-  const party=byId('hero-switches'),status=byId('combat-status');
-  const instrument=section('ui1-instruments'),keys=section('ui1-keys'),wheel=section('ui1-wheel');
+  const party=byId('hero-switches'),fire=byId('fire');
   const guide=section('ui1-hint');guide.setAttribute('role','status');guide.hidden=true;
-  keys.append(byId('move-lock'),radial.querySelector('.honro-defend'));
-  wheel.append(fire,byId('read-aim'));instrument.append(keys,wheel);
-  const pad=section('ui1-pad');
-  pad.append(stick,stick.querySelector('.tv-wind'));
-  footer.classList.remove('arcfall-hud','honro-compact-hud');footer.classList.add('ui1-console');
-  for(const [el,old] of [[vitals,'hud-vitals'],[slots,'skill-strip'],[party,'hero-switches']]){
-    el.classList.remove(old);el.classList.add('ui1-'+old);
-  }
-  for(const button of [fire,...keys.children])button.classList.remove('fire-button','movement-button');
-  // Keep native events, pointer capture, accessible Names and actual input IDs.
-  keys.firstElementChild.querySelector('.fire-inner span').textContent='조준';
-  fire.setAttribute('aria-keyshortcuts','Space');
-  footer.append(guide,status,party,pad,slots,vitals,instrument);
-  prior.remove();oldControls.remove();
-  const battle=footer.closest('.battle');battle.classList.add('ui1-battle');
-  const reset=byId('camera-reset');
-  if(reset){battle.append(reset);reset.classList.add('ui1-camera-reset');}
+  footer.append(guide);
+  const battle=footer.closest('.battle');
   const scene=app.scene;
   const observer=new ResizeObserver(()=>{
     battle.style.setProperty('--ui-deck',footer.offsetHeight+'px');
@@ -82,8 +61,6 @@ function renderActor(app,ui){
     chip.style.setProperty('--ui-party-hp',Math.round(hp)+'%');
     attr(chip,'aria-label',G.HONRO_CONTENT.hero[ally.cls].name+' · 체력 '+Math.round(hp)+'%'+(mode==='dead'?' · 전투불능':mode==='acted'?' · 행동 완료':''));
   }
-  const skill=G.HONRO_CORE.SKILLS[app.selected];
-  if(skill)ui.fire.style.setProperty('--ui-skill',skill.color||'#b5a375');
   const phase=b.phase;
   attr(ui.battle,'data-ui-phase',app.dialogue?'story':app.done?'result':app.charging?'charge':
     ['flight','review'].includes(phase)?'resolve':b.side!==0||['enemy','ally','summon'].includes(phase)?'enemy':app.scene.aimMode?.()?'aim':'move');
@@ -221,6 +198,10 @@ function mountRest(app,screen){
   }
   targets.append(response);old.replaceWith(targets);
   landscape.querySelector('[data-rest-center]')?.remove();
+  landscape.addEventListener('wheel',event=>{
+    if(app.dialogue||app.modal.classList.contains('open')||!app.ui2Rest?.renderer)return;
+    event.preventDefault();app.ui2Rest.renderer.zoom(event.deltaY);
+  },{passive:false});
   const depart=landscape.querySelector('.rest-next:not(:disabled)');
   if(depart)depart.textContent='출정';
   let rest=app.ui2Rest;
@@ -244,7 +225,11 @@ function mountRest(app,screen){
 
 function updateRestView(rest,parent,mode,controls=null){
   Object.assign(rest,{parent,mode});
-  if(controls)rest.controls=controls;
+  if(controls){
+    rest.controls=controls;
+    for(const button of [controls.fire,...controls.people.values()])for(const event of ['pointerenter','pointerleave','focus','blur'])
+      button.addEventListener(event,()=>rest.renderer?.refresh());
+  }
   if(rest.renderer)rest.renderer.attach(parent,mode,controls);
   else parent.prepend(rest.view);
 }

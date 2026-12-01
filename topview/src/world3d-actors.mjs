@@ -9,8 +9,8 @@ import {actorFinish} from './world3d-object-art.mjs';
 const pixelsPerMetre=40;
 const chapterModels=['seolo','damheo','hwigyeom','sodan','hound','boar','stag','crow','bat','ghost','woodcutter'];
 const campaignModels={
-  'npc-woodcutter':'woodcutter','ally-bokman':'woodcutter','ally-baeksan':'hwigyeom',
-  'npc-yeonsil':'village_woman','npc-damheo':'damheo','npc-hwigyeom':'hwigyeom',
+  'npc-woodcutter':'woodcutter','ally-bokman':'woodcutter','ally-baeksan':'baeksan',
+  'npc-yeonsil':'yeonsil','npc-damheo':'damheo','npc-hwigyeom':'hwigyeom',
   'npc-chunrye':'village_healer','resident-1':'woodcutter','resident-2':'village_woman','resident-3':'woodcutter',
   'ally-ropeguard':'hwigyeom','npc-sodan':'sodan',
   objective:'empty_bier',ledger:'binding'
@@ -61,7 +61,7 @@ export async function loadWorldActors(base, art, initialModels=chapterModels, st
     pending.set(kind,task);
     return task;
   }
-  const guests=stage===2?['funeral_bier','village_woman']:stage===4?['refuge_gate','village_healer']:stage===7?['village_woman']:[];
+  const guests=stage===2?['funeral_bier','baeksan','yeonsil']:stage===4?['refuge_gate','village_healer']:stage===7?['village_woman']:[];
   await Promise.all([...initialModels,...guests].map(load));
   return {create:(group,terrain,projection)=>new WorldActors(manifest,models,load,group,terrain,projection)};
 }
@@ -74,7 +74,7 @@ class WorldActors extends ActorMotion {
     this.visible=new Map();
     this.departures=new Map();
     this.pending=new Set();
-    this.feedbackMaterials={hurt:new Map(),forecast:new Map()};
+    this.feedbackMaterials={hurt:new Map(),forecast:new Map(),hover:new Map()};
     this.point=new THREE.Vector3();
     this.frustum=new THREE.Frustum();
     this.viewProjection=new THREE.Matrix4();
@@ -146,8 +146,8 @@ class WorldActors extends ActorMotion {
     const tint=material=>{
       if(!cache.has(material)){
         const variant=material.clone();
-        variant.color?.multiply(new THREE.Color(style==='hurt'?'#ed998e':'#fff4b3'));
-        variant.emissive?.set(style==='hurt'?'#4d0c08':'#443810');
+        if(style!=='hover')variant.color?.multiply(new THREE.Color(style==='hurt'?'#ed998e':'#fff4b3'));
+        variant.emissive?.set(style==='hover'?'#30270f':style==='hurt'?'#4d0c08':'#443810');
         cache.set(material,variant);
       }
       return cache.get(material);
