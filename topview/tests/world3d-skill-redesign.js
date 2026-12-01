@@ -276,8 +276,9 @@ async () => {
 
   const stageQ={};
   if(window.worldSkillQ){
-    const G=await import('/topview/src/world3d-skill-geometry.mjs');
-    const {buildWorldCollision}=await import('/topview/src/world3d-collision.mjs');
+    const modules=new URL('topview/src/',document.baseURI);
+    const G=await import(new URL('world3d-skill-geometry.mjs',modules));
+    const {buildWorldCollision}=await import(new URL('world3d-collision.mjs',modules));
     const mid=(a,b)=>G.add(a,G.sub(b,a),.5);
     const target=(at,type='hound')=>({at,type});
     const available=at=>world.support(at.x,at.y,at.z??Infinity)?.landable;

@@ -1,0 +1,703 @@
+{
+  "entry": "http://127.0.0.1:39263/",
+  "mode": "desktop",
+  "actions": [
+    {
+      "at_s": 14.24,
+      "input": "다음",
+      "state": "이 고개만 넘으면 연목 나루다. 해가 더 기울기 전에 내려가야 해."
+    },
+    {
+      "at_s": 20.59,
+      "input": "다음",
+      "state": "……수레가 엎어져 있군. 짐승들 걸음걸이가 사나워. 주막에서 말한 들림인가."
+    },
+    {
+      "at_s": 27.13,
+      "input": "다음",
+      "state": "표시된 도착 지점으로 이동하세요"
+    },
+    {
+      "at_s": 32.85,
+      "input": "입장",
+      "state": {
+        "screen": "battle",
+        "phase": "aim",
+        "round": 1,
+        "active": "p-archer",
+        "who": null,
+        "line": null,
+        "modal": "",
+        "done": false,
+        "hp": 365,
+        "move": 1100,
+        "travel": 49.39635614091388,
+        "x": 594,
+        "y": 3763.9999999999995,
+        "groundY": 3717.9999999999995,
+        "angle": -68.62937773065674,
+        "route": 0,
+        "shot": 0,
+        "events": [],
+        "cast": 9,
+        "foes": 8,
+        "error": null
+      }
+    },
+    {
+      "at_s": 49.64,
+      "input": "XYZ 발사 가능 충전 구간",
+      "state": {
+        "angle": 33.21697023920754,
+        "spans": [
+          [
+            0.19,
+            1
+          ]
+        ],
+        "midpoint": 0.595
+      }
+    },
+    {
+      "at_s": 56.73,
+      "input": "평사 실제 피격",
+      "state": {
+        "prediction": {
+          "x": 1316.6500267353895,
+          "y": 3257.565607027937,
+          "id": "foe-0",
+          "power": 0.35023260262660116,
+          "angle": 33.21697023920754,
+          "skill": "A01",
+          "xyz": {
+            "x": 11.703555793203462,
+            "y": 28.956138729137216,
+            "z": 0.8409373484258942
+          }
+        },
+        "lastDisplayed": {
+          "x": 1316.6500267353895,
+          "y": 3257.565607027937,
+          "id": "foe-0",
+          "xyz": {
+            "x": 11.703555793203462,
+            "y": 28.956138729137216,
+            "z": 0.8409373484258942
+          },
+          "power": 0.35023260262660116,
+          "angle": 33.21697023920754,
+          "affected": [
+            "foe-0"
+          ],
+          "gauge": "35.023260262660116",
+          "feedback": "forecast"
+        },
+        "impact": {
+          "x": 1316.6500267353895,
+          "y": 3257.565607027937,
+          "id": "foe-0",
+          "xyz": {
+            "x": 11.703555793203462,
+            "y": 28.956138729137216,
+            "z": 0.8409373484258942
+          }
+        },
+        "afterHP": 0
+      }
+    },
+    {
+      "at_s": 95.58,
+      "input": "일반 이어가기",
+      "state": {
+        "screen": "battle",
+        "phase": "aim",
+        "round": 2,
+        "active": "p-archer",
+        "who": null,
+        "line": null,
+        "modal": "",
+        "done": false,
+        "hp": 341,
+        "move": 1100,
+        "travel": 199.3546894742442,
+        "x": 696.5546856853766,
+        "y": 3708.202076198753,
+        "groundY": 3662.202076198753,
+        "angle": 33.21697023920754,
+        "route": 0,
+        "shot": 2,
+        "events": [],
+        "cast": 9,
+        "foes": 8,
+        "error": null
+      }
+    },
+    {
+      "at_s": 106.95,
+      "input": "cart 이동",
+      "state": {
+        "screen": {
+          "x": 590,
+          "y": 318.5,
+          "scale": 1.7,
+          "depth": 13.602811243231612
+        },
+        "distance": 1718,
+        "state": {
+          "screen": "battle",
+          "phase": "aim",
+          "round": 2,
+          "active": "p-archer",
+          "who": null,
+          "line": null,
+          "modal": "",
+          "done": false,
+          "hp": 341,
+          "move": 1081.3611111111097,
+          "travel": 227.313022807579,
+          "x": 715.0942138492127,
+          "y": 3687.2747185480557,
+          "groundY": 3641.2747185480557,
+          "angle": 48.46229453760034,
+          "route": 1,
+          "shot": 2,
+          "events": [],
+          "cast": 9,
+          "foes": 8,
+          "error": null
+        }
+      }
+    },
+    {
+      "at_s": 153.49,
+      "input": "다음",
+      "state": "수풀에서 산개가 튀어나온다. 수레 앞길부터 비워야겠어."
+    },
+    {
+      "at_s": 197.63,
+      "input": "witness 이동",
+      "state": {
+        "screen": {
+          "x": 590,
+          "y": 318.5000000000002,
+          "scale": 1.7000000000000004,
+          "depth": 13.602811243231608
+        },
+        "distance": 2475,
+        "state": {
+          "screen": "battle",
+          "phase": "aim",
+          "round": 3,
+          "active": "p-archer",
+          "who": null,
+          "line": null,
+          "modal": "",
+          "done": false,
+          "hp": 365,
+          "move": 1081.3611111111097,
+          "travel": 1877.3130228075966,
+          "x": 1818.037294919875,
+          "y": 2478.9617924623517,
+          "groundY": 2432.9617924623517,
+          "angle": -12.008432398540931,
+          "route": 3,
+          "shot": 2,
+          "events": [
+            "cart"
+          ],
+          "cast": 13,
+          "foes": 12,
+          "error": null
+        }
+      }
+    },
+    {
+      "at_s": 247.72,
+      "input": "방어",
+      "state": {
+        "screen": "battle",
+        "phase": "review",
+        "round": 3,
+        "active": "p-archer",
+        "who": null,
+        "line": null,
+        "modal": "",
+        "done": false,
+        "hp": 365,
+        "move": 0,
+        "travel": 3499.354689474232,
+        "x": 3370.972683628529,
+        "y": 2702.307363530348,
+        "groundY": 2656.307363530348,
+        "angle": 44.827863272171925,
+        "route": 0,
+        "shot": 2,
+        "events": [
+          "cart"
+        ],
+        "cast": 13,
+        "foes": 12,
+        "error": null
+      }
+    },
+    {
+      "at_s": 286.77,
+      "input": "witness 이동",
+      "state": {
+        "screen": {
+          "x": 590,
+          "y": 318.5000000000002,
+          "scale": 1.7000000000000004,
+          "depth": 13.602811243231608
+        },
+        "distance": 1329,
+        "state": {
+          "screen": "battle",
+          "phase": "aim",
+          "round": 4,
+          "active": "p-archer",
+          "who": null,
+          "line": null,
+          "modal": "",
+          "done": false,
+          "hp": 365,
+          "move": 1083.0555555555566,
+          "travel": 3524.7713561408973,
+          "x": 3388.9988949117696,
+          "y": 2684.3891423235336,
+          "groundY": 2638.3891423235336,
+          "angle": 44.82786327217192,
+          "route": 2,
+          "shot": 2,
+          "events": [
+            "cart"
+          ],
+          "cast": 13,
+          "foes": 12,
+          "error": null
+        }
+      }
+    },
+    {
+      "at_s": 340.58,
+      "input": "다음",
+      "state": "머리 위에서 까마귀 떼가 내리꽂힌다. 위쪽 사선도 봐야겠군."
+    },
+    {
+      "at_s": 349.62,
+      "input": "다음",
+      "state": "수레 뒤에 몸을 숨겼던 나무꾼이 설오의 목소리에 수레 곁으로 몸을 내민다."
+    },
+    {
+      "at_s": 358.46,
+      "input": "다음",
+      "state": "거기 활 든 양반! 짐승들은 다 쫓았소?"
+    },
+    {
+      "at_s": 366.84,
+      "input": "다음",
+      "state": "수레 곁에 있던 놈들은 정리했습니다. 다친 데는 없으십니까?"
+    },
+    {
+      "at_s": 375.04,
+      "input": "다음",
+      "state": "몸은 성하오. 어젯밤에 갑자기 짐말이 미쳐 날뛰더니, 거품을 물고 쓰러지자마자 산개가 눈이 뒤집혀 덮쳤소."
+    },
+    {
+      "at_s": 382.18,
+      "input": "다음",
+      "state": "말이 쓰러질 때, 그 몸에서 무언가 빠져나오는 걸 보셨습니까?"
+    },
+    {
+      "at_s": 389.63,
+      "input": "다음",
+      "state": "그런 걸 볼 정신이 어딨소! 수레 밑으로 기어들어가 숨 죽이느라 바빴지. 저 짐승들이 밤새도록 저 지경이었소."
+    },
+    {
+      "at_s": 397.55,
+      "input": "다음",
+      "state": "이 고개에 원래도 이런 일이 있었습니까?"
+    },
+    {
+      "at_s": 406.05,
+      "input": "다음",
+      "state": "어쩌다 한 번씩이야 있었지, 이렇게 산 전체가 들썩이는 건 처음이오. 밤엔 산 위에서 웬 종소리까지 울리고……."
+    },
+    {
+      "at_s": 413.22,
+      "input": "다음",
+      "state": "저 위에 절이 있습니까?"
+    },
+    {
+      "at_s": 421.17,
+      "input": "다음",
+      "state": "내 평생 저 산에 절이 있단 소리는 못 들었소. 아, 맞다! 조금 전에 아래 골짜기로 장례 행렬이 내려갔는데, 그 길에도 짐승들이 득실거릴 텐데……."
+    },
+    {
+      "at_s": 429.43,
+      "input": "다음",
+      "state": "수레 곁에서 나오지 마십시오. 아래 행렬은 제가 내려가 보겠습니다."
+    },
+    {
+      "at_s": 486.39,
+      "input": "ridge 이동",
+      "state": {
+        "screen": {
+          "x": 590,
+          "y": 318.49999999999994,
+          "scale": 1.7617093415811884,
+          "depth": 13.126330528927397
+        },
+        "distance": 1306,
+        "state": {
+          "screen": "battle",
+          "phase": "aim",
+          "round": 5,
+          "active": "p-archer",
+          "who": null,
+          "line": null,
+          "modal": "",
+          "done": false,
+          "hp": 365,
+          "move": 1081.3611111111097,
+          "travel": 4879.479689474275,
+          "x": 4130.507927883003,
+          "y": 1588.8052329410502,
+          "groundY": 1542.8052329410502,
+          "angle": 13.848026109057166,
+          "route": 4,
+          "shot": 2,
+          "events": [
+            "cart",
+            "more",
+            "witness"
+          ],
+          "cast": 14,
+          "foes": 12,
+          "error": null
+        }
+      }
+    },
+    {
+      "at_s": 513.37,
+      "input": "다음",
+      "state": "능선 아래에 상여가 보인다. 걸음을 재촉하자."
+    },
+    {
+      "at_s": 517.95,
+      "input": "다음",
+      "state": "말이 쓰러지자마자 산개가 날뛰었다…… 죽은 몸에서 무언가 옮겨 붙는 건가."
+    },
+    {
+      "at_s": 522.52,
+      "input": "다음",
+      "state": "아래쪽 상여 행렬이 위험하다. 사람들이 쓰러진 짐승 곁에 다가가지 못하게 막아야 해."
+    },
+    {
+      "at_s": 528.95,
+      "input": "도착",
+      "state": {
+        "screen": "battle",
+        "phase": "won",
+        "round": 5,
+        "active": "p-archer",
+        "who": null,
+        "line": null,
+        "modal": "result",
+        "done": true,
+        "hp": 365,
+        "move": 278.194444444415,
+        "travel": 6084.229689474311,
+        "x": 5001.142857044673,
+        "y": 809.1942444566904,
+        "groundY": 763.1942444566904,
+        "angle": 21.287818503364328,
+        "route": 0,
+        "shot": 2,
+        "events": [
+          "cart",
+          "more",
+          "witness"
+        ],
+        "cast": 14,
+        "foes": 12,
+        "error": null
+      }
+    },
+    {
+      "at_s": 533.07,
+      "input": "장 정산",
+      "state": {
+        "visits": 1,
+        "record": {
+          "place": "연목 고갯길",
+          "text": "설오 · 말이 쓰러지자마자 산개가 날뛰었다…… 죽은 몸에서 무언가 옮겨 붙는 건가.\n설오 · 아래쪽 상여 행렬이 위험하다. 사람들이 쓰러진 짐승 곁에 다가가지 못하게 막아야 해."
+        },
+        "flags": {
+          "sector-0": true,
+          "sector-1": true,
+          "sector-2": true,
+          "event:cart": true,
+          "sector-3": true,
+          "event:more": true,
+          "event:witness": true,
+          "event:ridge": true
+        },
+        "storageIsolated": true,
+        "titleAction": [
+          [
+            "close",
+            ""
+          ],
+          [
+            "retry",
+            "다시 걷기"
+          ],
+          [
+            "clear-report",
+            "상세 보고서"
+          ],
+          [
+            "result-continue",
+            "연목 나루의 두 강둑으로 이어 걷기"
+          ]
+        ]
+      }
+    },
+    {
+      "at_s": 552.57,
+      "input": "행렬이 있는 2장 도착",
+      "state": {
+        "stage": 2,
+        "place": "강 건너 상여길",
+        "profile": {
+          "visits": 1,
+          "rounds": 5
+        },
+        "world": true
+      }
+    }
+  ],
+  "errors": [],
+  "checks": {
+    "nativeAudio": {
+      "unlocked": true,
+      "track": 1,
+      "src": "http://127.0.0.1:39263/assets/bgm/11_%EC%97%B0%EB%AA%A9_%EA%B3%A0%EA%B0%AF%EB%A7%88%EB%A3%A8.mp3?v=fb9cbc30b683a59eea98d0b343e1261478cab090",
+      "skills": true,
+      "context": "running"
+    },
+    "keyboard": {
+      "before": {
+        "screen": "battle",
+        "phase": "aim",
+        "round": 1,
+        "active": "p-archer",
+        "who": null,
+        "line": null,
+        "modal": "",
+        "done": false,
+        "hp": 365,
+        "move": 1100,
+        "travel": 49.39635614091388,
+        "x": 594,
+        "y": 3763.9999999999995,
+        "groundY": 3717.9999999999995,
+        "angle": -68.62937773065674,
+        "route": 0,
+        "shot": 0,
+        "events": [],
+        "cast": 9,
+        "foes": 8,
+        "error": null
+      },
+      "after": {
+        "screen": "battle",
+        "phase": "aim",
+        "round": 1,
+        "active": "p-archer",
+        "who": null,
+        "line": null,
+        "modal": "",
+        "done": false,
+        "hp": 365,
+        "move": 1044.0833333333348,
+        "travel": 133.27135614091188,
+        "x": 630.68607075877,
+        "y": 3702.87924686702,
+        "groundY": 3656.87924686702,
+        "angle": -0.0,
+        "route": 0,
+        "shot": 0,
+        "events": [],
+        "cast": 9,
+        "foes": 8,
+        "error": null
+      }
+    },
+    "rightClick": {
+      "screen": "battle",
+      "phase": "aim",
+      "round": 1,
+      "active": "p-archer",
+      "who": null,
+      "line": null,
+      "modal": "",
+      "done": false,
+      "hp": 365,
+      "move": 1000.0277777777803,
+      "travel": 199.3546894742442,
+      "x": 696.5546856853766,
+      "y": 3708.202076198753,
+      "groundY": 3662.202076198753,
+      "angle": -4.620021114500193,
+      "route": 0,
+      "shot": 0,
+      "events": [],
+      "cast": 9,
+      "foes": 8,
+      "error": null
+    },
+    "walkingEconomy": {
+      "worldPerRawPoint": 1.5,
+      "worldPerDisplayedPoint": 15.0,
+      "display": "100 / 110"
+    },
+    "shot": {
+      "prediction": {
+        "x": 1316.6500267353895,
+        "y": 3257.565607027937,
+        "id": "foe-0",
+        "power": 0.35023260262660116,
+        "angle": 33.21697023920754,
+        "skill": "A01",
+        "xyz": {
+          "x": 11.703555793203462,
+          "y": 28.956138729137216,
+          "z": 0.8409373484258942
+        }
+      },
+      "lastDisplayed": {
+        "x": 1316.6500267353895,
+        "y": 3257.565607027937,
+        "id": "foe-0",
+        "xyz": {
+          "x": 11.703555793203462,
+          "y": 28.956138729137216,
+          "z": 0.8409373484258942
+        },
+        "power": 0.35023260262660116,
+        "angle": 33.21697023920754,
+        "affected": [
+          "foe-0"
+        ],
+        "gauge": "35.023260262660116",
+        "feedback": "forecast"
+      },
+      "impact": {
+        "x": 1316.6500267353895,
+        "y": 3257.565607027937,
+        "id": "foe-0",
+        "xyz": {
+          "x": 11.703555793203462,
+          "y": 28.956138729137216,
+          "z": 0.8409373484258942
+        }
+      },
+      "afterHP": 0
+    },
+    "reload": {
+      "before": {
+        "screen": "battle",
+        "phase": "aim",
+        "round": 2,
+        "active": "p-archer",
+        "who": null,
+        "line": null,
+        "modal": "",
+        "done": false,
+        "hp": 341,
+        "move": 1100,
+        "travel": 199.3546894742442,
+        "x": 696.5546856853766,
+        "y": 3708.202076198753,
+        "groundY": 3662.202076198753,
+        "angle": 33.21697023920754,
+        "route": 0,
+        "shot": 2,
+        "events": [],
+        "cast": 9,
+        "foes": 8,
+        "error": null
+      },
+      "after": {
+        "screen": "battle",
+        "phase": "aim",
+        "round": 2,
+        "active": "p-archer",
+        "who": null,
+        "line": null,
+        "modal": "",
+        "done": false,
+        "hp": 341,
+        "move": 1100,
+        "travel": 199.3546894742442,
+        "x": 696.5546856853766,
+        "y": 3708.202076198753,
+        "groundY": 3662.202076198753,
+        "angle": 33.21697023920754,
+        "route": 0,
+        "shot": 2,
+        "events": [],
+        "cast": 9,
+        "foes": 8,
+        "error": null
+      }
+    },
+    "completion": {
+      "visits": 1,
+      "record": {
+        "place": "연목 고갯길",
+        "text": "설오 · 말이 쓰러지자마자 산개가 날뛰었다…… 죽은 몸에서 무언가 옮겨 붙는 건가.\n설오 · 아래쪽 상여 행렬이 위험하다. 사람들이 쓰러진 짐승 곁에 다가가지 못하게 막아야 해."
+      },
+      "flags": {
+        "sector-0": true,
+        "sector-1": true,
+        "sector-2": true,
+        "event:cart": true,
+        "sector-3": true,
+        "event:more": true,
+        "event:witness": true,
+        "event:ridge": true
+      },
+      "storageIsolated": true,
+      "titleAction": [
+        [
+          "close",
+          ""
+        ],
+        [
+          "retry",
+          "다시 걷기"
+        ],
+        [
+          "clear-report",
+          "상세 보고서"
+        ],
+        [
+          "result-continue",
+          "연목 나루의 두 강둑으로 이어 걷기"
+        ]
+      ]
+    },
+    "nextChapter": {
+      "stage": 2,
+      "place": "강 건너 상여길",
+      "profile": {
+        "visits": 1,
+        "rounds": 5
+      },
+      "world": true
+    }
+  }
+}

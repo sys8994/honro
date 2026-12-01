@@ -160,3 +160,5 @@ python topview/tests/m35_practice.py --base http://127.0.0.1:39263/ --out /tmp/h
 python topview/tests/m35_practice.py --mobile --base http://127.0.0.1:39263/HONRO.html --out /tmp/honro-practice-touch
 python topview/tests/world3d-skill-redesign.py --skill-q --base http://127.0.0.1:39263/ --out /tmp/honro-m35-skills
 ```
+
+MAP-3의 TMJ는 기존 컴파일러로 전술 지도와 XYZ 충돌 패킷을 생성한다. 표준 빌드가 Tiled와 원본 JSON을 대조한 뒤 XYZ 패킷의 gzip 배포본을 만든다. 공개 검수에서 전장마다 같은 공간 데이터가 제공되는지 원본과 복원 바이트를 대조한다. 기존 저장은 저장 시점의 판본으로 열며, 새 전투와 재도전에서 새 지도를 선택한다.
