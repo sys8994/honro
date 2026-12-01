@@ -1,0 +1,6546 @@
+{
+  "design": "8d49615a5",
+  "masterAtReview": "9e2936ba9",
+  "integratedVfx3": "566079c6450493e28a7d4eb973a31ac75ad4c6ae",
+  "runtime": "cdc699b57d8abc88689334af84fa43e5e991a634",
+  "device": "ANGLE (AMD, AMD Radeon 780M Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "benchmarks": {
+    "24": {
+      "ground": {
+        "before": {
+          "actors": 24,
+          "canvas": [
+            1180,
+            637
+          ],
+          "samples": 81,
+          "gpuSamples": 21,
+          "frameMsP50P95": [
+            16.7,
+            16.8
+          ],
+          "gpuMsP50P95": [
+            2.165,
+            2.278
+          ],
+          "submitMsP50P95": [
+            2.6,
+            4.3
+          ],
+          "projectileCpuMsP50P95": [
+            0.1,
+            0.2
+          ],
+          "maxDraws": 52,
+          "maxVfxTriangles": 900,
+          "maxFlightRibbons": 7,
+          "maxOffsetPx": 0.0,
+          "pulseCount": 0
+        },
+        "after": {
+          "actors": 24,
+          "canvas": [
+            1180,
+            637
+          ],
+          "samples": 81,
+          "gpuSamples": 21,
+          "frameMsP50P95": [
+            16.7,
+            16.8
+          ],
+          "gpuMsP50P95": [
+            2.162,
+            2.324
+          ],
+          "submitMsP50P95": [
+            2.8,
+            5
+          ],
+          "projectileCpuMsP50P95": [
+            0.1,
+            0.2
+          ],
+          "maxDraws": 52,
+          "maxVfxTriangles": 900,
+          "maxFlightRibbons": 7,
+          "maxOffsetPx": 1.52,
+          "pulseCount": 1
+        }
+      },
+      "wideSword": {
+        "before": {
+          "actors": 24,
+          "canvas": [
+            1180,
+            637
+          ],
+          "samples": 34,
+          "gpuSamples": 9,
+          "frameMsP50P95": [
+            16.7,
+            16.8
+          ],
+          "gpuMsP50P95": [
+            2.327,
+            2.717
+          ],
+          "submitMsP50P95": [
+            4.7,
+            5.7
+          ],
+          "projectileCpuMsP50P95": [
+            0.1,
+            0.3
+          ],
+          "maxDraws": 50,
+          "maxVfxTriangles": 140,
+          "maxFlightRibbons": 0,
+          "maxOffsetPx": 0.0,
+          "pulseCount": 0
+        },
+        "after": {
+          "actors": 24,
+          "canvas": [
+            1180,
+            637
+          ],
+          "samples": 34,
+          "gpuSamples": 9,
+          "frameMsP50P95": [
+            16.7,
+            16.7
+          ],
+          "gpuMsP50P95": [
+            2.286,
+            2.43
+          ],
+          "submitMsP50P95": [
+            4.9,
+            5.9
+          ],
+          "projectileCpuMsP50P95": [
+            0.1,
+            0.4
+          ],
+          "maxDraws": 50,
+          "maxVfxTriangles": 158,
+          "maxFlightRibbons": 0,
+          "maxOffsetPx": 0.0,
+          "pulseCount": 0
+        }
+      },
+      "spin": {
+        "before": {
+          "actors": 24,
+          "canvas": [
+            1180,
+            637
+          ],
+          "samples": 42,
+          "gpuSamples": 11,
+          "frameMsP50P95": [
+            16.7,
+            16.8
+          ],
+          "gpuMsP50P95": [
+            2.345,
+            2.583
+          ],
+          "submitMsP50P95": [
+            4.4,
+            5.3
+          ],
+          "projectileCpuMsP50P95": [
+            0.1,
+            0.5
+          ],
+          "maxDraws": 50,
+          "maxVfxTriangles": 400,
+          "maxFlightRibbons": 0,
+          "maxOffsetPx": 0.0,
+          "pulseCount": 0
+        },
+        "after": {
+          "actors": 24,
+          "canvas": [
+            1180,
+            637
+          ],
+          "samples": 42,
+          "gpuSamples": 11,
+          "frameMsP50P95": [
+            16.7,
+            16.8
+          ],
+          "gpuMsP50P95": [
+            2.22,
+            2.369
+          ],
+          "submitMsP50P95": [
+            4.3,
+            5.6
+          ],
+          "projectileCpuMsP50P95": [
+            0.2,
+            0.5
+          ],
+          "maxDraws": 50,
+          "maxVfxTriangles": 454,
+          "maxFlightRibbons": 0,
+          "maxOffsetPx": 0.0,
+          "pulseCount": 0
+        }
+      },
+      "sword": {
+        "before": {
+          "actors": 24,
+          "canvas": [
+            1180,
+            637
+          ],
+          "samples": 44,
+          "gpuSamples": 11,
+          "frameMsP50P95": [
+            16.7,
+            16.8
+          ],
+          "gpuMsP50P95": [
+            2.348,
+            2.427
+          ],
+          "submitMsP50P95": [
+            4.2,
+            5.6
+          ],
+          "projectileCpuMsP50P95": [
+            0.1,
+            0.4
+          ],
+          "maxDraws": 53,
+          "maxVfxTriangles": 348,
+          "maxFlightRibbons": 1,
+          "maxOffsetPx": 0.0,
+          "pulseCount": 0
+        },
+        "after": {
+          "actors": 24,
+          "canvas": [
+            1180,
+            637
+          ],
+          "samples": 44,
+          "gpuSamples": 11,
+          "frameMsP50P95": [
+            16.7,
+            16.8
+          ],
+          "gpuMsP50P95": [
+            2.368,
+            3.125
+          ],
+          "submitMsP50P95": [
+            4.3,
+            6.1
+          ],
+          "projectileCpuMsP50P95": [
+            0.1,
+            0.4
+          ],
+          "maxDraws": 53,
+          "maxVfxTriangles": 348,
+          "maxFlightRibbons": 1,
+          "maxOffsetPx": 1.724,
+          "pulseCount": 1
+        }
+      },
+      "burst": {
+        "before": {
+          "actors": 24,
+          "canvas": [
+            1180,
+            637
+          ],
+          "samples": 104,
+          "gpuSamples": 26,
+          "frameMsP50P95": [
+            16.7,
+            16.8
+          ],
+          "gpuMsP50P95": [
+            2.469,
+            2.529
+          ],
+          "submitMsP50P95": [
+            4.1,
+            5
+          ],
+          "projectileCpuMsP50P95": [
+            0.1,
+            0.2
+          ],
+          "maxDraws": 65,
+          "maxVfxTriangles": 3142,
+          "maxFlightRibbons": 1,
+          "maxOffsetPx": 0.0,
+          "pulseCount": 0
+        },
+        "after": {
+          "actors": 24,
+          "canvas": [
+            1180,
+            637
+          ],
+          "samples": 104,
+          "gpuSamples": 26,
+          "frameMsP50P95": [
+            16.7,
+            16.7
+          ],
+          "gpuMsP50P95": [
+            2.467,
+            2.522
+          ],
+          "submitMsP50P95": [
+            4.2,
+            5
+          ],
+          "projectileCpuMsP50P95": [
+            0.1,
+            0.2
+          ],
+          "maxDraws": 65,
+          "maxVfxTriangles": 3142,
+          "maxFlightRibbons": 1,
+          "maxOffsetPx": 2.339,
+          "pulseCount": 8
+        }
+      },
+      "skyCrowd": {
+        "before": {
+          "actors": 24,
+          "canvas": [
+            1180,
+            637
+          ],
+          "samples": 88,
+          "gpuSamples": 22,
+          "frameMsP50P95": [
+            16.7,
+            16.7
+          ],
+          "gpuMsP50P95": [
+            2.49,
+            2.58
+          ],
+          "submitMsP50P95": [
+            4.4,
+            6.5
+          ],
+          "projectileCpuMsP50P95": [
+            0.2,
+            0.9
+          ],
+          "maxDraws": 67,
+          "maxVfxTriangles": 11364,
+          "maxFlightRibbons": 1,
+          "maxOffsetPx": 0.0,
+          "pulseCount": 0
+        },
+        "after": {
+          "actors": 24,
+          "canvas": [
+            1180,
+            637
+          ],
+          "samples": 88,
+          "gpuSamples": 22,
+          "frameMsP50P95": [
+            16.7,
+            16.7
+          ],
+          "gpuMsP50P95": [
+            2.501,
+            2.565
+          ],
+          "submitMsP50P95": [
+            4.3,
+            6.1
+          ],
+          "projectileCpuMsP50P95": [
+            0.2,
+            0.9
+          ],
+          "maxDraws": 67,
+          "maxVfxTriangles": 11364,
+          "maxFlightRibbons": 1,
+          "maxOffsetPx": 2.947,
+          "pulseCount": 1
+        }
+      },
+      "bolt": {
+        "before": {
+          "actors": 24,
+          "canvas": [
+            1180,
+            637
+          ],
+          "samples": 42,
+          "gpuSamples": 11,
+          "frameMsP50P95": [
+            16.7,
+            16.7
+          ],
+          "gpuMsP50P95": [
+            2.486,
+            3.46
+          ],
+          "submitMsP50P95": [
+            3.8,
+            5.7
+          ],
+          "projectileCpuMsP50P95": [
+            0.1,
+            0.2
+          ],
+          "maxDraws": 64,
+          "maxVfxTriangles": 2386,
+          "maxFlightRibbons": 1,
+          "maxOffsetPx": 0.0,
+          "pulseCount": 0
+        },
+        "after": {
+          "actors": 24,
+          "canvas": [
+            1180,
+            637
+          ],
+          "samples": 42,
+          "gpuSamples": 11,
+          "frameMsP50P95": [
+            16.7,
+            16.8
+          ],
+          "gpuMsP50P95": [
+            2.458,
+            3.893
+          ],
+          "submitMsP50P95": [
+            4.1,
+            5.3
+          ],
+          "projectileCpuMsP50P95": [
+            0.1,
+            0.2
+          ],
+          "maxDraws": 64,
+          "maxVfxTriangles": 2386,
+          "maxFlightRibbons": 1,
+          "maxOffsetPx": 1.066,
+          "pulseCount": 1
+        }
+      },
+      "convergence": {
+        "before": {
+          "actors": 24,
+          "canvas": [
+            1180,
+            637
+          ],
+          "samples": 37,
+          "gpuSamples": 10,
+          "frameMsP50P95": [
+            16.7,
+            33.4
+          ],
+          "gpuMsP50P95": [
+            2.142,
+            3.377
+          ],
+          "submitMsP50P95": [
+            4.2,
+            5.2
+          ],
+          "projectileCpuMsP50P95": [
+            0.3,
+            0.5
+          ],
+          "maxDraws": 55,
+          "maxVfxTriangles": 3164,
+          "maxFlightRibbons": 14,
+          "maxOffsetPx": 0.0,
+          "pulseCount": 0
+        },
+        "after": {
+          "actors": 24,
+          "canvas": [
+            1180,
+            637
+          ],
+          "samples": 37,
+          "gpuSamples": 10,
+          "frameMsP50P95": [
+            16.7,
+            33.4
+          ],
+          "gpuMsP50P95": [
+            2.161,
+            3.334
+          ],
+          "submitMsP50P95": [
+            4.1,
+            5
+          ],
+          "projectileCpuMsP50P95": [
+            0.3,
+            0.6
+          ],
+          "maxDraws": 55,
+          "maxVfxTriangles": 3164,
+          "maxFlightRibbons": 14,
+          "maxOffsetPx": 0.0,
+          "pulseCount": 0
+        }
+      },
+      "tetra": {
+        "before": {
+          "actors": 24,
+          "canvas": [
+            1180,
+            637
+          ],
+          "samples": 43,
+          "gpuSamples": 11,
+          "frameMsP50P95": [
+            16.7,
+            16.8
+          ],
+          "gpuMsP50P95": [
+            2.415,
+            3.13
+          ],
+          "submitMsP50P95": [
+            4.4,
+            5.2
+          ],
+          "projectileCpuMsP50P95": [
+            0.5,
+            0.7
+          ],
+          "maxDraws": 54,
+          "maxVfxTriangles": 492,
+          "maxFlightRibbons": 3,
+          "maxOffsetPx": 0.0,
+          "pulseCount": 0
+        },
+        "after": {
+          "actors": 24,
+          "canvas": [
+            1180,
+            637
+          ],
+          "samples": 43,
+          "gpuSamples": 11,
+          "frameMsP50P95": [
+            16.7,
+            16.7
+          ],
+          "gpuMsP50P95": [
+            2.418,
+            2.476
+          ],
+          "submitMsP50P95": [
+            4.3,
+            5.2
+          ],
+          "projectileCpuMsP50P95": [
+            0.5,
+            0.7
+          ],
+          "maxDraws": 54,
+          "maxVfxTriangles": 492,
+          "maxFlightRibbons": 3,
+          "maxOffsetPx": 0.0,
+          "pulseCount": 0
+        }
+      }
+    },
+    "48": {
+      "skyCrowd": {
+        "before": {
+          "actors": 48,
+          "canvas": [
+            1180,
+            637
+          ],
+          "samples": 88,
+          "gpuSamples": 22,
+          "frameMsP50P95": [
+            16.7,
+            16.8
+          ],
+          "gpuMsP50P95": [
+            2.607,
+            2.878
+          ],
+          "submitMsP50P95": [
+            4.4,
+            8
+          ],
+          "projectileCpuMsP50P95": [
+            0.2,
+            0.8
+          ],
+          "maxDraws": 95,
+          "maxVfxTriangles": 11364,
+          "maxFlightRibbons": 1,
+          "maxOffsetPx": 0.0,
+          "pulseCount": 0
+        },
+        "after": {
+          "actors": 48,
+          "canvas": [
+            1180,
+            637
+          ],
+          "samples": 88,
+          "gpuSamples": 22,
+          "frameMsP50P95": [
+            16.7,
+            16.7
+          ],
+          "gpuMsP50P95": [
+            2.589,
+            2.865
+          ],
+          "submitMsP50P95": [
+            4.4,
+            8.5
+          ],
+          "projectileCpuMsP50P95": [
+            0.2,
+            0.8
+          ],
+          "maxDraws": 95,
+          "maxVfxTriangles": 11364,
+          "maxFlightRibbons": 1,
+          "maxOffsetPx": 2.947,
+          "pulseCount": 1
+        }
+      },
+      "convergence": {
+        "before": {
+          "actors": 48,
+          "canvas": [
+            1180,
+            637
+          ],
+          "samples": 37,
+          "gpuSamples": 10,
+          "frameMsP50P95": [
+            16.7,
+            33.4
+          ],
+          "gpuMsP50P95": [
+            2.452,
+            3.38
+          ],
+          "submitMsP50P95": [
+            3.4,
+            6.2
+          ],
+          "projectileCpuMsP50P95": [
+            0.3,
+            0.5
+          ],
+          "maxDraws": 70,
+          "maxVfxTriangles": 3164,
+          "maxFlightRibbons": 14,
+          "maxOffsetPx": 0.0,
+          "pulseCount": 0
+        },
+        "after": {
+          "actors": 48,
+          "canvas": [
+            1180,
+            637
+          ],
+          "samples": 37,
+          "gpuSamples": 10,
+          "frameMsP50P95": [
+            16.8,
+            33.4
+          ],
+          "gpuMsP50P95": [
+            2.4,
+            3.93
+          ],
+          "submitMsP50P95": [
+            2.7,
+            6.3
+          ],
+          "projectileCpuMsP50P95": [
+            0.3,
+            0.4
+          ],
+          "maxDraws": 70,
+          "maxVfxTriangles": 3164,
+          "maxFlightRibbons": 14,
+          "maxOffsetPx": 0.0,
+          "pulseCount": 0
+        }
+      }
+    }
+  },
+  "benchParity": {
+    "24": {
+      "ground": {
+        "hashBefore": "245fd4a328d3ec9d33f03dd17ee29cdc170b996aa732fa6f9f350e91be432b22",
+        "hashAfter": "245fd4a328d3ec9d33f03dd17ee29cdc170b996aa732fa6f9f350e91be432b22",
+        "events": [
+          {
+            "step": 140,
+            "name": "fireBloom",
+            "xyz": {
+              "x": 13.237689250719155,
+              "y": 28.5,
+              "z": 0.09
+            },
+            "xyz2": null,
+            "target": null,
+            "impact": {
+              "kind": "fire",
+              "radius": 0.8760888888888889,
+              "skill": "M06",
+              "mode": "gourdFire",
+              "id": 1001
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          }
+        ],
+        "contacts": [
+          {
+            "step": 140,
+            "id": 1001,
+            "mode": "gourdFire",
+            "target": "terrain:ground:0",
+            "surface": "ground",
+            "normal": {
+              "x": -0.0,
+              "y": 0,
+              "z": 1
+            },
+            "at": {
+              "x": 13.237689250719155,
+              "y": 28.5,
+              "z": 0.09
+            },
+            "unit": null
+          },
+          {
+            "step": 161,
+            "id": 1002,
+            "mode": "fireChip",
+            "target": "vfx-receipt-0",
+            "surface": null,
+            "normal": null,
+            "at": {
+              "x": 13.710113908915762,
+              "y": 28.792389378183053,
+              "z": 0.13736118348712403
+            },
+            "unit": "vfx-receipt-0"
+          },
+          {
+            "step": 164,
+            "id": 1005,
+            "mode": "fireChip",
+            "target": "terrain:ground:0",
+            "surface": "ground",
+            "normal": {
+              "x": 0,
+              "y": 0,
+              "z": 1
+            },
+            "at": {
+              "x": 12.714051515799724,
+              "y": 28.12095042138958,
+              "z": 0.028
+            },
+            "unit": null
+          },
+          {
+            "step": 174,
+            "id": 1003,
+            "mode": "fireChip",
+            "target": "vfx-receipt-0",
+            "surface": null,
+            "normal": null,
+            "at": {
+              "x": 13.275869290733436,
+              "y": 28.89158858744522,
+              "z": 0.5130238780244588
+            },
+            "unit": "vfx-receipt-0"
+          },
+          {
+            "step": 178,
+            "id": 1007,
+            "mode": "fireChip",
+            "target": "terrain:ground:0",
+            "surface": "ground",
+            "normal": {
+              "x": 0,
+              "y": 0,
+              "z": 1
+            },
+            "at": {
+              "x": 13.964891003173163,
+              "y": 27.98018769273378,
+              "z": 0.028
+            },
+            "unit": null
+          },
+          {
+            "step": 186,
+            "id": 1004,
+            "mode": "fireChip",
+            "target": "terrain:ground:0",
+            "surface": "ground",
+            "normal": {
+              "x": 0,
+              "y": -0.0,
+              "z": 1
+            },
+            "at": {
+              "x": 12.362493867782302,
+              "y": 28.97808092709133,
+              "z": 0.028
+            },
+            "unit": null
+          }
+        ],
+        "hp": [
+          451,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540
+        ],
+        "focus": 213,
+        "rng": 16487263468
+      },
+      "wideSword": {
+        "hashBefore": "328c18493e4bc1bcfcedcf3c66195d4196e5c179be70ac456084871cd47e6a87",
+        "hashAfter": "328c18493e4bc1bcfcedcf3c66195d4196e5c179be70ac456084871cd47e6a87",
+        "events": [
+          {
+            "step": 8,
+            "name": "swordCut",
+            "xyz": {
+              "x": 8,
+              "y": 28.5,
+              "z": 0.94
+            },
+            "xyz2": null,
+            "target": null,
+            "impact": null,
+            "arrow": null,
+            "cut": {
+              "angle": 0,
+              "span": 0.9494591130849153,
+              "radius": 1.83552,
+              "variant": 0,
+              "skill": "S03"
+            },
+            "shape": null
+          }
+        ],
+        "contacts": [],
+        "hp": [
+          424,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540
+        ],
+        "focus": 225,
+        "rng": 1834736964
+      },
+      "spin": {
+        "hashBefore": "270900a2cba796460febfda93eca82712451f60c1c7d100daeaa2167b4422781",
+        "hashAfter": "270900a2cba796460febfda93eca82712451f60c1c7d100daeaa2167b4422781",
+        "events": [
+          {
+            "step": 30,
+            "name": "worldSkillShape",
+            "xyz": {
+              "x": 10,
+              "y": 28.5,
+              "z": 0.92
+            },
+            "xyz2": null,
+            "target": null,
+            "impact": null,
+            "arrow": null,
+            "cut": null,
+            "shape": {
+              "kind": "slash",
+              "at": {
+                "x": 10,
+                "y": 28.5,
+                "z": 0.92
+              },
+              "radius": 1.7995075555555553
+            }
+          }
+        ],
+        "contacts": [],
+        "hp": [
+          442,
+          442,
+          442,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540
+        ],
+        "focus": 220,
+        "rng": 5497868590
+      },
+      "sword": {
+        "hashBefore": "deb473336601601db90d3469a3bc7c217ff833f6702ec518fa87ce41f2c06cdd",
+        "hashAfter": "deb473336601601db90d3469a3bc7c217ff833f6702ec518fa87ce41f2c06cdd",
+        "events": [
+          {
+            "step": 52,
+            "name": "worldLanding",
+            "xyz": {
+              "x": 9.40398917646553,
+              "y": 28.5,
+              "z": 0
+            },
+            "xyz2": null,
+            "target": null,
+            "impact": {
+              "skill": "S04",
+              "id": 1001,
+              "drop": 0.752706733850629
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 52,
+            "name": "worldImpact",
+            "xyz": {
+              "x": 9.40398917646553,
+              "y": 28.5,
+              "z": 0
+            },
+            "xyz2": null,
+            "target": null,
+            "impact": {
+              "kind": "dust",
+              "radius": 1.036136828217264,
+              "skill": "S04",
+              "mode": "warriorDive",
+              "id": 1001,
+              "color": "#d6c7a5",
+              "normal": null
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 52,
+            "name": "swordCut",
+            "xyz": {
+              "x": 9.40398917646553,
+              "y": 28.5,
+              "z": 0.16
+            },
+            "xyz2": null,
+            "target": null,
+            "impact": null,
+            "arrow": null,
+            "cut": {
+              "angle": 0,
+              "span": 4.39822971502571,
+              "radius": 1.5555555555555556,
+              "variant": 3,
+              "skill": "S04"
+            },
+            "shape": null
+          }
+        ],
+        "contacts": [
+          {
+            "step": 52,
+            "id": 1001,
+            "mode": "warriorDive",
+            "target": "terrain:ground:0",
+            "surface": "ground",
+            "normal": {
+              "x": 0,
+              "y": 0,
+              "z": 1
+            },
+            "at": {
+              "x": 9.40398917646553,
+              "y": 28.5,
+              "z": 0
+            },
+            "unit": null
+          }
+        ],
+        "hp": [
+          461,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540
+        ],
+        "focus": 211,
+        "rng": 1834736964
+      },
+      "burst": {
+        "hashBefore": "acffa6857214c0be99a8bc1c03e5a9fddbad6cfe7585026b4b3123e6a85055fa",
+        "hashAfter": "acffa6857214c0be99a8bc1c03e5a9fddbad6cfe7585026b4b3123e6a85055fa",
+        "events": [
+          {
+            "step": 144,
+            "name": "fireBloom",
+            "xyz": {
+              "x": 13.703897126580342,
+              "y": 28.5,
+              "z": 0.09
+            },
+            "xyz2": null,
+            "target": null,
+            "impact": {
+              "kind": "fire",
+              "radius": 1.3937777777777778,
+              "skill": "M13",
+              "mode": "gourdBurst",
+              "id": 1001
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 155,
+            "name": "fireBloom",
+            "xyz": {
+              "x": 13.966710803449601,
+              "y": 29.995047456498675,
+              "z": 0.6178635628874438
+            },
+            "xyz2": null,
+            "target": null,
+            "impact": {
+              "kind": "fire",
+              "radius": 0.4888888888888889,
+              "skill": "M13",
+              "mode": "microWait",
+              "id": 1002
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 184,
+            "name": "fireBloom",
+            "xyz": {
+              "x": 13.853844182296042,
+              "y": 29.370792174520314,
+              "z": 1.8835066647339491
+            },
+            "xyz2": null,
+            "target": null,
+            "impact": {
+              "kind": "fire",
+              "radius": 0.4888888888888889,
+              "skill": "M13",
+              "mode": "microWait",
+              "id": 1003
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 194,
+            "name": "fireBloom",
+            "xyz": {
+              "x": 14.059296748587233,
+              "y": 28.965278136146132,
+              "z": 0.4712059549825214
+            },
+            "xyz2": null,
+            "target": null,
+            "impact": {
+              "kind": "fire",
+              "radius": 0.4888888888888889,
+              "skill": "M13",
+              "mode": "microWait",
+              "id": 1004
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 204,
+            "name": "fireBloom",
+            "xyz": {
+              "x": 13.657471004462604,
+              "y": 29.644453394585753,
+              "z": 0.31678189724725603
+            },
+            "xyz2": null,
+            "target": null,
+            "impact": {
+              "kind": "fire",
+              "radius": 0.4888888888888889,
+              "skill": "M13",
+              "mode": "microWait",
+              "id": 1005
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 233,
+            "name": "fireBloom",
+            "xyz": {
+              "x": 13.99478534599998,
+              "y": 27.255648573117384,
+              "z": 1.597542093358989
+            },
+            "xyz2": null,
+            "target": null,
+            "impact": {
+              "kind": "fire",
+              "radius": 0.4888888888888889,
+              "skill": "M13",
+              "mode": "microWait",
+              "id": 1006
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 242,
+            "name": "fireBloom",
+            "xyz": {
+              "x": 12.405624817514445,
+              "y": 27.228548426408015,
+              "z": 0.9102245013718266
+            },
+            "xyz2": null,
+            "target": null,
+            "impact": {
+              "kind": "fire",
+              "radius": 0.4888888888888889,
+              "skill": "M13",
+              "mode": "microWait",
+              "id": 1007
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 271,
+            "name": "fireBloom",
+            "xyz": {
+              "x": 13.416562052522474,
+              "y": 28.675620370241866,
+              "z": 1.7483259694317514
+            },
+            "xyz2": null,
+            "target": null,
+            "impact": {
+              "kind": "fire",
+              "radius": 0.4888888888888889,
+              "skill": "M13",
+              "mode": "microWait",
+              "id": 1008
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          }
+        ],
+        "contacts": [
+          {
+            "step": 144,
+            "id": 1001,
+            "mode": "gourdBurst",
+            "target": "terrain:ground:0",
+            "surface": "ground",
+            "normal": {
+              "x": -0.0,
+              "y": 0,
+              "z": 1
+            },
+            "at": {
+              "x": 13.703897126580342,
+              "y": 28.5,
+              "z": 0.09
+            },
+            "unit": null
+          }
+        ],
+        "hp": [
+          441,
+          469,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540
+        ],
+        "focus": 199,
+        "rng": 45792316476
+      },
+      "skyCrowd": {
+        "hashBefore": "c464f378287af80abf616df9ab25c1fa2e9fc71b036c64d4b1eadff5f61e8416",
+        "hashAfter": "c464f378287af80abf616df9ab25c1fa2e9fc71b036c64d4b1eadff5f61e8416",
+        "events": [
+          {
+            "step": 140,
+            "name": "worldImpact",
+            "xyz": {
+              "x": 13.237689250719155,
+              "y": 28.5,
+              "z": 0
+            },
+            "xyz2": null,
+            "target": null,
+            "impact": {
+              "kind": "sky",
+              "radius": 0.62,
+              "skill": "M05",
+              "mode": "skyWait",
+              "id": 1001,
+              "color": "#aebecf",
+              "normal": null
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 140,
+            "name": "worldSkillShape",
+            "xyz": {
+              "x": 13.237689250719155,
+              "y": 28.5,
+              "z": 0
+            },
+            "xyz2": null,
+            "target": null,
+            "impact": null,
+            "arrow": null,
+            "cut": null,
+            "shape": {
+              "kind": "skyColumn",
+              "at": {
+                "x": 13.237689250719155,
+                "y": 28.5,
+                "z": 0
+              },
+              "radius": 1.8915555555555557,
+              "height": 15
+            }
+          },
+          {
+            "step": 182,
+            "name": "worldSkillShape",
+            "xyz": {
+              "x": 13.237689250719155,
+              "y": 28.5,
+              "z": 0
+            },
+            "xyz2": null,
+            "target": null,
+            "impact": null,
+            "arrow": null,
+            "cut": null,
+            "shape": {
+              "kind": "skyColumn",
+              "at": {
+                "x": 13.237689250719155,
+                "y": 28.5,
+                "z": 0
+              },
+              "radius": 1.8915555555555557,
+              "height": 15
+            }
+          },
+          {
+            "step": 182,
+            "name": "lightningBolt",
+            "xyz": {
+              "x": 13.8,
+              "y": 28.1,
+              "z": 15
+            },
+            "xyz2": {
+              "x": 13.8,
+              "y": 28.1,
+              "z": 1.04
+            },
+            "target": "vfx-receipt-4",
+            "impact": {
+              "skill": "M05",
+              "id": 1001,
+              "ordinal": 0
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 182,
+            "name": "lightningBolt",
+            "xyz": {
+              "x": 13.1,
+              "y": 27.45,
+              "z": 15
+            },
+            "xyz2": {
+              "x": 13.1,
+              "y": 27.45,
+              "z": 1.04
+            },
+            "target": "vfx-receipt-1",
+            "impact": {
+              "skill": "M05",
+              "id": 1001,
+              "ordinal": 1
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 182,
+            "name": "lightningBolt",
+            "xyz": {
+              "x": 14.1,
+              "y": 29.3,
+              "z": 15
+            },
+            "xyz2": {
+              "x": 14.1,
+              "y": 29.3,
+              "z": 1.04
+            },
+            "target": "vfx-receipt-8",
+            "impact": {
+              "skill": "M05",
+              "id": 1001,
+              "ordinal": 2
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 182,
+            "name": "lightningBolt",
+            "xyz": {
+              "x": 12.1,
+              "y": 28.2,
+              "z": 15
+            },
+            "xyz2": {
+              "x": 12.1,
+              "y": 28.2,
+              "z": 1.04
+            },
+            "target": "vfx-receipt-3",
+            "impact": {
+              "skill": "M05",
+              "id": 1001,
+              "ordinal": 3
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 182,
+            "name": "lightningBolt",
+            "xyz": {
+              "x": 13,
+              "y": 29.7,
+              "z": 15
+            },
+            "xyz2": {
+              "x": 13,
+              "y": 29.7,
+              "z": 1.04
+            },
+            "target": "vfx-receipt-7",
+            "impact": {
+              "skill": "M05",
+              "id": 1001,
+              "ordinal": 4
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 182,
+            "name": "lightningBolt",
+            "xyz": {
+              "x": 12.2,
+              "y": 29.3,
+              "z": 15
+            },
+            "xyz2": {
+              "x": 12.2,
+              "y": 29.3,
+              "z": 1.04
+            },
+            "target": "vfx-receipt-6",
+            "impact": {
+              "skill": "M05",
+              "id": 1001,
+              "ordinal": 5
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 182,
+            "name": "lightningBolt",
+            "xyz": {
+              "x": 14.1,
+              "y": 27.5,
+              "z": 15
+            },
+            "xyz2": {
+              "x": 14.1,
+              "y": 27.5,
+              "z": 1.04
+            },
+            "target": "vfx-receipt-2",
+            "impact": {
+              "skill": "M05",
+              "id": 1001,
+              "ordinal": 6
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 182,
+            "name": "lightningBolt",
+            "xyz": {
+              "x": 14.6,
+              "y": 28.5,
+              "z": 15
+            },
+            "xyz2": {
+              "x": 14.6,
+              "y": 28.5,
+              "z": 1.04
+            },
+            "target": "vfx-receipt-5",
+            "impact": {
+              "skill": "M05",
+              "id": 1001,
+              "ordinal": 7
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 182,
+            "name": "lightningBolt",
+            "xyz": {
+              "x": 12.4,
+              "y": 27.2,
+              "z": 15
+            },
+            "xyz2": {
+              "x": 12.4,
+              "y": 27.2,
+              "z": 1.04
+            },
+            "target": "vfx-receipt-0",
+            "impact": {
+              "skill": "M05",
+              "id": 1001,
+              "ordinal": 8
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 182,
+            "name": "lightningBolt",
+            "xyz": {
+              "x": 11.85,
+              "y": 30,
+              "z": 15
+            },
+            "xyz2": {
+              "x": 11.85,
+              "y": 30,
+              "z": 1.0915621211976267
+            },
+            "target": "vfx-target-1",
+            "impact": {
+              "skill": "M05",
+              "id": 1001,
+              "ordinal": 9
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          }
+        ],
+        "contacts": [
+          {
+            "step": 140,
+            "id": 1001,
+            "mode": "gourdSky",
+            "target": "terrain:ground:0",
+            "surface": "ground",
+            "normal": {
+              "x": -0.0,
+              "y": 0,
+              "z": 1
+            },
+            "at": {
+              "x": 13.237689250719155,
+              "y": 28.5,
+              "z": 0.09
+            },
+            "unit": null
+          }
+        ],
+        "hp": [
+          395,
+          365,
+          381,
+          372,
+          342,
+          383,
+          380,
+          375,
+          372,
+          456,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540
+        ],
+        "focus": 165,
+        "rng": 18318829281
+      },
+      "bolt": {
+        "hashBefore": "82564f9bc3b6596ef15f6764d0408acc9726239731b6d89bfc2a0c2025bdc7b3",
+        "hashAfter": "82564f9bc3b6596ef15f6764d0408acc9726239731b6d89bfc2a0c2025bdc7b3",
+        "events": [
+          {
+            "step": 146,
+            "name": "burst",
+            "xyz": {
+              "x": 13.966506702099457,
+              "y": 28.5,
+              "z": 0.09
+            },
+            "xyz2": null,
+            "target": null,
+            "impact": {
+              "kind": "sky",
+              "radius": 0.8163555555555556,
+              "skill": "M04",
+              "mode": "gourdThunder",
+              "id": 1001
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 146,
+            "name": "ring",
+            "xyz": {
+              "x": 13.966506702099457,
+              "y": 28.5,
+              "z": 0.09
+            },
+            "xyz2": null,
+            "target": null,
+            "impact": {
+              "kind": "sky",
+              "radius": 0.8163555555555556,
+              "skill": "M04",
+              "mode": "gourdThunder",
+              "id": 1001
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 146,
+            "name": "lightningBolt",
+            "xyz": {
+              "x": 13.966506702099457,
+              "y": 28.5,
+              "z": 0.09
+            },
+            "xyz2": {
+              "x": 13.8,
+              "y": 29.5,
+              "z": 0.706
+            },
+            "target": "vfx-receipt-0",
+            "impact": {
+              "skill": "M04",
+              "id": 1001
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 146,
+            "name": "lightningBolt",
+            "xyz": {
+              "x": 13.966506702099457,
+              "y": 28.5,
+              "z": 0.09
+            },
+            "xyz2": {
+              "x": 12.2,
+              "y": 29.8,
+              "z": 0.706
+            },
+            "target": "vfx-receipt-1",
+            "impact": {
+              "skill": "M04",
+              "id": 1001
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 146,
+            "name": "lightningBolt",
+            "xyz": {
+              "x": 13.966506702099457,
+              "y": 28.5,
+              "z": 0.09
+            },
+            "xyz2": {
+              "x": 14.8,
+              "y": 28.9,
+              "z": 0.706
+            },
+            "target": "vfx-receipt-2",
+            "impact": {
+              "skill": "M04",
+              "id": 1001
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 146,
+            "name": "lightningBolt",
+            "xyz": {
+              "x": 13.966506702099457,
+              "y": 28.5,
+              "z": 0.09
+            },
+            "xyz2": {
+              "x": 11.85,
+              "y": 30,
+              "z": 0.6611621211976267
+            },
+            "target": "vfx-target-1",
+            "impact": {
+              "skill": "M04",
+              "id": 1001
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 146,
+            "name": "lightningBolt",
+            "xyz": {
+              "x": 13.966506702099457,
+              "y": 28.5,
+              "z": 0.09
+            },
+            "xyz2": {
+              "x": 15.55,
+              "y": 30,
+              "z": 0.706
+            },
+            "target": "vfx-target-3",
+            "impact": {
+              "skill": "M04",
+              "id": 1001
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          }
+        ],
+        "contacts": [
+          {
+            "step": 146,
+            "id": 1001,
+            "mode": "gourdThunder",
+            "target": "terrain:ground:0",
+            "surface": "ground",
+            "normal": {
+              "x": -0.0,
+              "y": 0,
+              "z": 1
+            },
+            "at": {
+              "x": 13.966506702099457,
+              "y": 28.5,
+              "z": 0.09
+            },
+            "unit": null
+          }
+        ],
+        "hp": [
+          455,
+          477,
+          455,
+          516,
+          540,
+          517,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540
+        ],
+        "focus": 207,
+        "rng": 12824131842
+      },
+      "convergence": {
+        "hashBefore": "fe56c9d4e96c0a5a6865067503a59837d69a618ec70230aa9d36a3ab3ba3340d",
+        "hashAfter": "fe56c9d4e96c0a5a6865067503a59837d69a618ec70230aa9d36a3ab3ba3340d",
+        "events": [
+          {
+            "step": 427,
+            "name": "burst",
+            "xyz": {
+              "x": 21.870227007128015,
+              "y": 23,
+              "z": 0.8454951354146316
+            },
+            "xyz2": null,
+            "target": null,
+            "impact": {
+              "kind": "spirit",
+              "radius": 0.3377777777777778,
+              "skill": "O16",
+              "mode": "convergeSpirit",
+              "id": 1015
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 427,
+            "name": "ring",
+            "xyz": {
+              "x": 21.870227007128015,
+              "y": 23,
+              "z": 0.8454951354146316
+            },
+            "xyz2": null,
+            "target": null,
+            "impact": {
+              "kind": "spirit",
+              "radius": 0.3377777777777778,
+              "skill": "O16",
+              "mode": "convergeSpirit",
+              "id": 1015
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          }
+        ],
+        "contacts": [
+          {
+            "step": 427,
+            "id": 1015,
+            "mode": "convergeSpirit",
+            "target": null,
+            "surface": null,
+            "normal": null,
+            "at": {
+              "x": 21.870227007128015,
+              "y": 23,
+              "z": 0.8454951354146316,
+              "vx": 0.47616557461537923,
+              "vy": -0.06645104848161054,
+              "vz": -0.12466238581207989,
+              "id": 1015,
+              "mode": "convergeSpirit",
+              "version": 1,
+              "life": 2.258333333333328
+            },
+            "unit": null
+          }
+        ],
+        "hp": [
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540
+        ],
+        "focus": 170,
+        "rng": 23813526720
+      },
+      "tetra": {
+        "hashBefore": "dfb4c8907416f065c56e66a5026719c0778e645727dade29d61473f95234f44d",
+        "hashAfter": "dfb4c8907416f065c56e66a5026719c0778e645727dade29d61473f95234f44d",
+        "events": [
+          {
+            "step": 208,
+            "name": "worldSkillShape",
+            "xyz": {
+              "x": 17.578945247566264,
+              "y": 27.7,
+              "z": 0
+            },
+            "xyz2": null,
+            "target": null,
+            "impact": null,
+            "arrow": null,
+            "cut": null,
+            "shape": {
+              "kind": "tetra",
+              "vertices": [
+                {
+                  "x": 14.531008288143964,
+                  "y": 27.7,
+                  "z": 4.851796678899077
+                },
+                {
+                  "x": 17.578945247566264,
+                  "y": 27.7,
+                  "z": 0
+                },
+                {
+                  "x": 14.26411303930717,
+                  "y": 29.613819267756735,
+                  "z": 0
+                },
+                {
+                  "x": 14.26411303930717,
+                  "y": 25.786180732243263,
+                  "z": 0
+                }
+              ],
+              "edgeWidth": 0.35,
+              "faceWidth": 0.2
+            }
+          }
+        ],
+        "contacts": [],
+        "hp": [
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540
+        ],
+        "focus": 203,
+        "rng": 3171151
+      }
+    },
+    "48": {
+      "skyCrowd": {
+        "hashBefore": "b43f6687f7d3d06087cf1d948bdda919f8b23825840183fbe668f32f7755195f",
+        "hashAfter": "b43f6687f7d3d06087cf1d948bdda919f8b23825840183fbe668f32f7755195f",
+        "events": [
+          {
+            "step": 140,
+            "name": "worldImpact",
+            "xyz": {
+              "x": 13.237689250719155,
+              "y": 28.5,
+              "z": 0
+            },
+            "xyz2": null,
+            "target": null,
+            "impact": {
+              "kind": "sky",
+              "radius": 0.62,
+              "skill": "M05",
+              "mode": "skyWait",
+              "id": 1001,
+              "color": "#aebecf",
+              "normal": null
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 140,
+            "name": "worldSkillShape",
+            "xyz": {
+              "x": 13.237689250719155,
+              "y": 28.5,
+              "z": 0
+            },
+            "xyz2": null,
+            "target": null,
+            "impact": null,
+            "arrow": null,
+            "cut": null,
+            "shape": {
+              "kind": "skyColumn",
+              "at": {
+                "x": 13.237689250719155,
+                "y": 28.5,
+                "z": 0
+              },
+              "radius": 1.8915555555555557,
+              "height": 15
+            }
+          },
+          {
+            "step": 182,
+            "name": "worldSkillShape",
+            "xyz": {
+              "x": 13.237689250719155,
+              "y": 28.5,
+              "z": 0
+            },
+            "xyz2": null,
+            "target": null,
+            "impact": null,
+            "arrow": null,
+            "cut": null,
+            "shape": {
+              "kind": "skyColumn",
+              "at": {
+                "x": 13.237689250719155,
+                "y": 28.5,
+                "z": 0
+              },
+              "radius": 1.8915555555555557,
+              "height": 15
+            }
+          },
+          {
+            "step": 182,
+            "name": "lightningBolt",
+            "xyz": {
+              "x": 13.8,
+              "y": 28.1,
+              "z": 15
+            },
+            "xyz2": {
+              "x": 13.8,
+              "y": 28.1,
+              "z": 1.04
+            },
+            "target": "vfx-receipt-4",
+            "impact": {
+              "skill": "M05",
+              "id": 1001,
+              "ordinal": 0
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 182,
+            "name": "lightningBolt",
+            "xyz": {
+              "x": 13.1,
+              "y": 27.45,
+              "z": 15
+            },
+            "xyz2": {
+              "x": 13.1,
+              "y": 27.45,
+              "z": 1.04
+            },
+            "target": "vfx-receipt-1",
+            "impact": {
+              "skill": "M05",
+              "id": 1001,
+              "ordinal": 1
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 182,
+            "name": "lightningBolt",
+            "xyz": {
+              "x": 14.1,
+              "y": 29.3,
+              "z": 15
+            },
+            "xyz2": {
+              "x": 14.1,
+              "y": 29.3,
+              "z": 1.04
+            },
+            "target": "vfx-receipt-8",
+            "impact": {
+              "skill": "M05",
+              "id": 1001,
+              "ordinal": 2
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 182,
+            "name": "lightningBolt",
+            "xyz": {
+              "x": 12.1,
+              "y": 28.2,
+              "z": 15
+            },
+            "xyz2": {
+              "x": 12.1,
+              "y": 28.2,
+              "z": 1.04
+            },
+            "target": "vfx-receipt-3",
+            "impact": {
+              "skill": "M05",
+              "id": 1001,
+              "ordinal": 3
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 182,
+            "name": "lightningBolt",
+            "xyz": {
+              "x": 13,
+              "y": 29.7,
+              "z": 15
+            },
+            "xyz2": {
+              "x": 13,
+              "y": 29.7,
+              "z": 1.04
+            },
+            "target": "vfx-receipt-7",
+            "impact": {
+              "skill": "M05",
+              "id": 1001,
+              "ordinal": 4
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 182,
+            "name": "lightningBolt",
+            "xyz": {
+              "x": 12.2,
+              "y": 29.3,
+              "z": 15
+            },
+            "xyz2": {
+              "x": 12.2,
+              "y": 29.3,
+              "z": 1.04
+            },
+            "target": "vfx-receipt-6",
+            "impact": {
+              "skill": "M05",
+              "id": 1001,
+              "ordinal": 5
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 182,
+            "name": "lightningBolt",
+            "xyz": {
+              "x": 14.1,
+              "y": 27.5,
+              "z": 15
+            },
+            "xyz2": {
+              "x": 14.1,
+              "y": 27.5,
+              "z": 1.04
+            },
+            "target": "vfx-receipt-2",
+            "impact": {
+              "skill": "M05",
+              "id": 1001,
+              "ordinal": 6
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 182,
+            "name": "lightningBolt",
+            "xyz": {
+              "x": 14.6,
+              "y": 28.5,
+              "z": 15
+            },
+            "xyz2": {
+              "x": 14.6,
+              "y": 28.5,
+              "z": 1.04
+            },
+            "target": "vfx-receipt-5",
+            "impact": {
+              "skill": "M05",
+              "id": 1001,
+              "ordinal": 7
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 182,
+            "name": "lightningBolt",
+            "xyz": {
+              "x": 12.4,
+              "y": 27.2,
+              "z": 15
+            },
+            "xyz2": {
+              "x": 12.4,
+              "y": 27.2,
+              "z": 1.04
+            },
+            "target": "vfx-receipt-0",
+            "impact": {
+              "skill": "M05",
+              "id": 1001,
+              "ordinal": 8
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 182,
+            "name": "lightningBolt",
+            "xyz": {
+              "x": 11.85,
+              "y": 30,
+              "z": 15
+            },
+            "xyz2": {
+              "x": 11.85,
+              "y": 30,
+              "z": 1.0915621211976267
+            },
+            "target": "vfx-target-1",
+            "impact": {
+              "skill": "M05",
+              "id": 1001,
+              "ordinal": 9
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          }
+        ],
+        "contacts": [
+          {
+            "step": 140,
+            "id": 1001,
+            "mode": "gourdSky",
+            "target": "terrain:ground:0",
+            "surface": "ground",
+            "normal": {
+              "x": -0.0,
+              "y": 0,
+              "z": 1
+            },
+            "at": {
+              "x": 13.237689250719155,
+              "y": 28.5,
+              "z": 0.09
+            },
+            "unit": null
+          }
+        ],
+        "hp": [
+          395,
+          365,
+          381,
+          372,
+          342,
+          383,
+          380,
+          375,
+          372,
+          456,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540
+        ],
+        "focus": 165,
+        "rng": 18318829281
+      },
+      "convergence": {
+        "hashBefore": "ef244f0d2c73111a2b241ebff93e142216ec8717a93807f4ce98dceb59c5fe7a",
+        "hashAfter": "ef244f0d2c73111a2b241ebff93e142216ec8717a93807f4ce98dceb59c5fe7a",
+        "events": [
+          {
+            "step": 427,
+            "name": "burst",
+            "xyz": {
+              "x": 21.870227007128015,
+              "y": 23,
+              "z": 0.8454951354146316
+            },
+            "xyz2": null,
+            "target": null,
+            "impact": {
+              "kind": "spirit",
+              "radius": 0.3377777777777778,
+              "skill": "O16",
+              "mode": "convergeSpirit",
+              "id": 1015
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          },
+          {
+            "step": 427,
+            "name": "ring",
+            "xyz": {
+              "x": 21.870227007128015,
+              "y": 23,
+              "z": 0.8454951354146316
+            },
+            "xyz2": null,
+            "target": null,
+            "impact": {
+              "kind": "spirit",
+              "radius": 0.3377777777777778,
+              "skill": "O16",
+              "mode": "convergeSpirit",
+              "id": 1015
+            },
+            "arrow": null,
+            "cut": null,
+            "shape": null
+          }
+        ],
+        "contacts": [
+          {
+            "step": 427,
+            "id": 1015,
+            "mode": "convergeSpirit",
+            "target": null,
+            "surface": null,
+            "normal": null,
+            "at": {
+              "x": 21.870227007128015,
+              "y": 23,
+              "z": 0.8454951354146316,
+              "vx": 0.47616557461537923,
+              "vy": -0.06645104848161054,
+              "vz": -0.12466238581207989,
+              "id": 1015,
+              "mode": "convergeSpirit",
+              "version": 1,
+              "life": 2.258333333333328
+            },
+            "unit": null
+          }
+        ],
+        "hp": [
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540,
+          540
+        ],
+        "focus": 170,
+        "rng": 23813526720
+      }
+    }
+  },
+  "artParity": {
+    "ground": {
+      "hashBefore": "86e5b7efb81cb67f276438aac7b37ce58094ceb9075b2ff178610c54f387cf03",
+      "hashAfter": "86e5b7efb81cb67f276438aac7b37ce58094ceb9075b2ff178610c54f387cf03"
+    },
+    "wideSword": {
+      "hashBefore": "8f71e2bb412f947a719940e7b59ecc45f5cb7da141d2ecbbbc8045e0f20bfad8",
+      "hashAfter": "8f71e2bb412f947a719940e7b59ecc45f5cb7da141d2ecbbbc8045e0f20bfad8"
+    },
+    "spin": {
+      "hashBefore": "6d9d9fec4e382669c2fcf4697c61ee70c520c46d5c02650b7910cac02eedcc76",
+      "hashAfter": "6d9d9fec4e382669c2fcf4697c61ee70c520c46d5c02650b7910cac02eedcc76"
+    },
+    "sword": {
+      "hashBefore": "fd3cf547418714858a2891fdfc14cbac661cc07095c51bdef99dd25ecd3c9b53",
+      "hashAfter": "fd3cf547418714858a2891fdfc14cbac661cc07095c51bdef99dd25ecd3c9b53"
+    },
+    "burst": {
+      "hashBefore": "54e19f7f509b62baa023186cc5b75abd119709098d2524d729c7453a9b744e17",
+      "hashAfter": "54e19f7f509b62baa023186cc5b75abd119709098d2524d729c7453a9b744e17"
+    },
+    "skyCrowd": {
+      "hashBefore": "9f170c42fef9a19df99c7e3bb07072155bbd33a6c665e3d9aeaeb8cd038010ce",
+      "hashAfter": "9f170c42fef9a19df99c7e3bb07072155bbd33a6c665e3d9aeaeb8cd038010ce"
+    }
+  },
+  "videoParity": [
+    "ground",
+    "sword",
+    "burst",
+    "skyCrowd"
+  ],
+  "camera": {
+    "normal": {
+      "fill": {
+        "camera": [
+          540,
+          789.25,
+          1.21,
+          0.15707963267948966,
+          0.8656833089891874
+        ],
+        "guard": true,
+        "peak": 2.9470215474146046,
+        "last": {
+          "x": 0,
+          "y": 0,
+          "starts": 1
+        },
+        "first": 184,
+        "firstReceipt": 182,
+        "bolts": 10,
+        "shots": 1,
+        "rows": [
+          {
+            "step": 184,
+            "x": 1.388548754212783,
+            "y": 0.5775924877015775,
+            "starts": 1,
+            "aim": {
+              "x": 15.827639973870374,
+              "y": 27.24320797617331,
+              "z": 0
+            },
+            "inside": {
+              "x": 204.5787368882142,
+              "y": 261.3566887311072,
+              "scale": 1.1561658655743312,
+              "depth": 20.00126435319589
+            },
+            "outside": {
+              "x": 203.1901881340014,
+              "y": 260.77909624340566,
+              "scale": 1.1561658655743312,
+              "depth": 20.00126435319589
+            }
+          },
+          {
+            "step": 186,
+            "x": 2.6442183089754074,
+            "y": 1.3011708325216969,
+            "starts": 1,
+            "aim": {
+              "x": 15.827639973870374,
+              "y": 27.24320797617331,
+              "z": 0
+            },
+            "inside": {
+              "x": 205.83440644297684,
+              "y": 262.08026707592734,
+              "scale": 1.1561658655743312,
+              "depth": 20.00126435319589
+            },
+            "outside": {
+              "x": 203.1901881340014,
+              "y": 260.77909624340566,
+              "scale": 1.1561658655743312,
+              "depth": 20.00126435319589
+            }
+          },
+          {
+            "step": 188,
+            "x": 1.7349669831695274,
+            "y": 1.3774492735899397,
+            "starts": 1,
+            "aim": {
+              "x": 15.827639973870374,
+              "y": 27.24320797617331,
+              "z": 0
+            },
+            "inside": {
+              "x": 204.92515511717096,
+              "y": 262.1565455169956,
+              "scale": 1.1561658655743312,
+              "depth": 20.00126435319589
+            },
+            "outside": {
+              "x": 203.1901881340014,
+              "y": 260.77909624340566,
+              "scale": 1.1561658655743312,
+              "depth": 20.00126435319589
+            }
+          },
+          {
+            "step": 190,
+            "x": -0.0861970224976348,
+            "y": 0.9575188086786355,
+            "starts": 1,
+            "aim": {
+              "x": 15.827639973870374,
+              "y": 27.24320797617331,
+              "z": 0
+            },
+            "inside": {
+              "x": 203.1039911115038,
+              "y": 261.7366150520843,
+              "scale": 1.1561658655743312,
+              "depth": 20.00126435319589
+            },
+            "outside": {
+              "x": 203.1901881340014,
+              "y": 260.77909624340566,
+              "scale": 1.1561658655743312,
+              "depth": 20.00126435319589
+            }
+          },
+          {
+            "step": 192,
+            "x": -1.2613599636267012,
+            "y": 0.34247699175824947,
+            "starts": 1,
+            "aim": {
+              "x": 15.827639973870374,
+              "y": 27.24320797617331,
+              "z": 0
+            },
+            "inside": {
+              "x": 201.92882817037474,
+              "y": 261.1215732351639,
+              "scale": 1.1561658655743312,
+              "depth": 20.00126435319589
+            },
+            "outside": {
+              "x": 203.1901881340014,
+              "y": 260.77909624340566,
+              "scale": 1.1561658655743312,
+              "depth": 20.00126435319589
+            }
+          }
+        ]
+      },
+      "quicker": {
+        "camera": [
+          540,
+          789.25,
+          1.21,
+          0.15707963267948966,
+          0.8656833089891874
+        ],
+        "guard": true,
+        "peak": 2.9470215474146046,
+        "last": {
+          "x": 0,
+          "y": 0,
+          "starts": 1
+        },
+        "first": 184,
+        "firstReceipt": 182,
+        "bolts": 10,
+        "shots": 1,
+        "rows": [
+          {
+            "step": 184,
+            "x": 1.388548754212783,
+            "y": 0.5775924877015775,
+            "starts": 1,
+            "aim": {
+              "x": 15.827639973870374,
+              "y": 27.24320797617331,
+              "z": 0
+            },
+            "inside": {
+              "x": 204.5787368882142,
+              "y": 261.3566887311072,
+              "scale": 1.1561658655743312,
+              "depth": 20.00126435319589
+            },
+            "outside": {
+              "x": 203.1901881340014,
+              "y": 260.77909624340566,
+              "scale": 1.1561658655743312,
+              "depth": 20.00126435319589
+            }
+          },
+          {
+            "step": 186,
+            "x": 2.6442183089754074,
+            "y": 1.3011708325216969,
+            "starts": 1,
+            "aim": {
+              "x": 15.827639973870374,
+              "y": 27.24320797617331,
+              "z": 0
+            },
+            "inside": {
+              "x": 205.83440644297684,
+              "y": 262.08026707592734,
+              "scale": 1.1561658655743312,
+              "depth": 20.00126435319589
+            },
+            "outside": {
+              "x": 203.1901881340014,
+              "y": 260.77909624340566,
+              "scale": 1.1561658655743312,
+              "depth": 20.00126435319589
+            }
+          },
+          {
+            "step": 188,
+            "x": 1.7349669831695274,
+            "y": 1.3774492735899397,
+            "starts": 1,
+            "aim": {
+              "x": 15.827639973870374,
+              "y": 27.24320797617331,
+              "z": 0
+            },
+            "inside": {
+              "x": 204.92515511717096,
+              "y": 262.1565455169956,
+              "scale": 1.1561658655743312,
+              "depth": 20.00126435319589
+            },
+            "outside": {
+              "x": 203.1901881340014,
+              "y": 260.77909624340566,
+              "scale": 1.1561658655743312,
+              "depth": 20.00126435319589
+            }
+          },
+          {
+            "step": 190,
+            "x": -0.0861970224976348,
+            "y": 0.9575188086786355,
+            "starts": 1,
+            "aim": {
+              "x": 15.827639973870374,
+              "y": 27.24320797617331,
+              "z": 0
+            },
+            "inside": {
+              "x": 203.1039911115038,
+              "y": 261.7366150520843,
+              "scale": 1.1561658655743312,
+              "depth": 20.00126435319589
+            },
+            "outside": {
+              "x": 203.1901881340014,
+              "y": 260.77909624340566,
+              "scale": 1.1561658655743312,
+              "depth": 20.00126435319589
+            }
+          },
+          {
+            "step": 192,
+            "x": -1.2613599636267012,
+            "y": 0.34247699175824947,
+            "starts": 1,
+            "aim": {
+              "x": 15.827639973870374,
+              "y": 27.24320797617331,
+              "z": 0
+            },
+            "inside": {
+              "x": 201.92882817037474,
+              "y": 261.1215732351639,
+              "scale": 1.1561658655743312,
+              "depth": 20.00126435319589
+            },
+            "outside": {
+              "x": 203.1901881340014,
+              "y": 260.77909624340566,
+              "scale": 1.1561658655743312,
+              "depth": 20.00126435319589
+            }
+          }
+        ]
+      },
+      "dive": {
+        "camera": [
+          384,
+          783.75,
+          1.21,
+          0.15707963267948966,
+          0.8656833089891874
+        ],
+        "guard": true,
+        "peak": 1.7235086111053688,
+        "last": {
+          "x": 0,
+          "y": 0,
+          "starts": 1
+        },
+        "first": 54,
+        "firstReceipt": 52,
+        "bolts": 0,
+        "shots": 1,
+        "rows": [
+          {
+            "step": 54,
+            "x": 0.21615570070847445,
+            "y": 0.8288180771784692,
+            "starts": 1,
+            "aim": {
+              "x": 11.927639973870374,
+              "y": 27.043207976173306,
+              "z": 0
+            },
+            "inside": {
+              "x": 580.8557651296833,
+              "y": 318.1998069058055,
+              "scale": 1.208743074237843,
+              "depth": 19.131260899322847
+            },
+            "outside": {
+              "x": 580.6396094289747,
+              "y": 317.37098882862705,
+              "scale": 1.208743074237843,
+              "depth": 19.131260899322847
+            }
+          },
+          {
+            "step": 56,
+            "x": 0.33934237951838386,
+            "y": 1.6897717840043247,
+            "starts": 1,
+            "aim": {
+              "x": 11.927639973870374,
+              "y": 27.043207976173306,
+              "z": 0
+            },
+            "inside": {
+              "x": 580.9789518084931,
+              "y": 319.0607606126313,
+              "scale": 1.208743074237843,
+              "depth": 19.131260899322847
+            },
+            "outside": {
+              "x": 580.6396094289747,
+              "y": 317.37098882862705,
+              "scale": 1.208743074237843,
+              "depth": 19.131260899322847
+            }
+          },
+          {
+            "step": 58,
+            "x": 0.10355680295322132,
+            "y": 1.4569060697165148,
+            "starts": 1,
+            "aim": {
+              "x": 11.927639973870374,
+              "y": 27.043207976173306,
+              "z": 0
+            },
+            "inside": {
+              "x": 580.743166231928,
+              "y": 318.8278948983436,
+              "scale": 1.208743074237843,
+              "depth": 19.131260899322847
+            },
+            "outside": {
+              "x": 580.6396094289747,
+              "y": 317.37098882862705,
+              "scale": 1.208743074237843,
+              "depth": 19.131260899322847
+            }
+          },
+          {
+            "step": 60,
+            "x": -0.14239973757403115,
+            "y": 0.61308248433341,
+            "starts": 1,
+            "aim": {
+              "x": 11.927639973870374,
+              "y": 27.043207976173306,
+              "z": 0
+            },
+            "inside": {
+              "x": 580.4972096914007,
+              "y": 317.98407131296045,
+              "scale": 1.208743074237843,
+              "depth": 19.131260899322847
+            },
+            "outside": {
+              "x": 580.6396094289747,
+              "y": 317.37098882862705,
+              "scale": 1.208743074237843,
+              "depth": 19.131260899322847
+            }
+          },
+          {
+            "step": 62,
+            "x": -0.16034480818960362,
+            "y": -0.187499575386312,
+            "starts": 1,
+            "aim": {
+              "x": 11.927639973870374,
+              "y": 27.043207976173306,
+              "z": 0
+            },
+            "inside": {
+              "x": 580.4792646207851,
+              "y": 317.18348925324074,
+              "scale": 1.208743074237843,
+              "depth": 19.131260899322847
+            },
+            "outside": {
+              "x": 580.6396094289747,
+              "y": 317.37098882862705,
+              "scale": 1.208743074237843,
+              "depth": 19.131260899322847
+            }
+          }
+        ]
+      },
+      "fire": {
+        "camera": [
+          468,
+          783.75,
+          1.21,
+          0.15707963267948966,
+          0.8656833089891874
+        ],
+        "guard": true,
+        "peak": 1.5197710444592176,
+        "last": {
+          "x": 0,
+          "y": 0,
+          "starts": 1
+        },
+        "first": 142,
+        "firstReceipt": 140,
+        "bolts": 0,
+        "shots": 1,
+        "rows": [
+          {
+            "step": 142,
+            "x": 1.192764346436112,
+            "y": 0.5093763878882042,
+            "starts": 1,
+            "aim": {
+              "x": 14.027639973870375,
+              "y": 27.043207976173306,
+              "z": 0
+            },
+            "inside": {
+              "x": 280.32883288312144,
+              "y": 277.51822469407233,
+              "scale": 1.1743988413132767,
+              "depth": 19.690737337269812
+            },
+            "outside": {
+              "x": 279.1360685366854,
+              "y": 277.0088483061841,
+              "scale": 1.1743988413132767,
+              "depth": 19.690737337269812
+            }
+          },
+          {
+            "step": 144,
+            "x": 1.2511300614645264,
+            "y": 0.8627732012970913,
+            "starts": 1,
+            "aim": {
+              "x": 14.027639973870375,
+              "y": 27.043207976173306,
+              "z": 0
+            },
+            "inside": {
+              "x": 280.3871985981499,
+              "y": 277.87162150748117,
+              "scale": 1.1743988413132767,
+              "depth": 19.690737337269812
+            },
+            "outside": {
+              "x": 279.1360685366854,
+              "y": 277.0088483061841,
+              "scale": 1.1743988413132767,
+              "depth": 19.690737337269812
+            }
+          },
+          {
+            "step": 146,
+            "x": -0.37113139894837893,
+            "y": 0.4639443696552461,
+            "starts": 1,
+            "aim": {
+              "x": 14.027639973870375,
+              "y": 27.043207976173306,
+              "z": 0
+            },
+            "inside": {
+              "x": 278.764937137737,
+              "y": 277.47279267583934,
+              "scale": 1.1743988413132767,
+              "depth": 19.690737337269812
+            },
+            "outside": {
+              "x": 279.1360685366854,
+              "y": 277.0088483061841,
+              "scale": 1.1743988413132767,
+              "depth": 19.690737337269812
+            }
+          },
+          {
+            "step": 148,
+            "x": -0.7651139823119489,
+            "y": -0.07348725299710326,
+            "starts": 1,
+            "aim": {
+              "x": 14.027639973870375,
+              "y": 27.043207976173306,
+              "z": 0
+            },
+            "inside": {
+              "x": 278.37095455437344,
+              "y": 276.935361053187,
+              "scale": 1.1743988413132767,
+              "depth": 19.690737337269812
+            },
+            "outside": {
+              "x": 279.1360685366854,
+              "y": 277.0088483061841,
+              "scale": 1.1743988413132767,
+              "depth": 19.690737337269812
+            }
+          },
+          {
+            "step": 150,
+            "x": -1.273840861069102e-16,
+            "y": -0.280194821661516,
+            "starts": 1,
+            "aim": {
+              "x": 14.027639973870375,
+              "y": 27.043207976173306,
+              "z": 0
+            },
+            "inside": {
+              "x": 279.1360685366854,
+              "y": 276.7286534845226,
+              "scale": 1.1743988413132767,
+              "depth": 19.690737337269812
+            },
+            "outside": {
+              "x": 279.1360685366854,
+              "y": 277.0088483061841,
+              "scale": 1.1743988413132767,
+              "depth": 19.690737337269812
+            }
+          }
+        ]
+      },
+      "ice": {
+        "camera": [
+          510,
+          783.75,
+          1.21,
+          0.15707963267948966,
+          0.8656833089891874
+        ],
+        "guard": true,
+        "peak": 0.9923060033560653,
+        "last": {
+          "x": 0,
+          "y": 0,
+          "starts": 1
+        },
+        "first": 170,
+        "firstReceipt": 169,
+        "bolts": 0,
+        "shots": 1,
+        "rows": [
+          {
+            "step": 170,
+            "x": 0.9087675398535094,
+            "y": 0.3985131902523272,
+            "starts": 1,
+            "aim": {
+              "x": 15.077639973870374,
+              "y": 27.043207976173306,
+              "z": 0
+            },
+            "inside": {
+              "x": 166.17518077262133,
+              "y": 265.7022226332622,
+              "scale": 1.155989097722246,
+              "depth": 20.00432284271423
+            },
+            "outside": {
+              "x": 165.26641323276777,
+              "y": 265.3037094430099,
+              "scale": 1.155989097722246,
+              "depth": 20.00432284271423
+            }
+          },
+          {
+            "step": 172,
+            "x": 0.4293079687499999,
+            "y": 0.5091875511281424,
+            "starts": 1,
+            "aim": {
+              "x": 15.077639973870374,
+              "y": 27.043207976173306,
+              "z": 0
+            },
+            "inside": {
+              "x": 165.69572120151776,
+              "y": 265.812896994138,
+              "scale": 1.155989097722246,
+              "depth": 20.00432284271423
+            },
+            "outside": {
+              "x": 165.26641323276777,
+              "y": 265.3037094430099,
+              "scale": 1.155989097722246,
+              "depth": 20.00432284271423
+            }
+          },
+          {
+            "step": 174,
+            "x": -0.5485683745067576,
+            "y": 0.06886294122143566,
+            "starts": 1,
+            "aim": {
+              "x": 15.077639973870374,
+              "y": 27.043207976173306,
+              "z": 0
+            },
+            "inside": {
+              "x": 164.71784485826103,
+              "y": 265.37257238423126,
+              "scale": 1.155989097722246,
+              "depth": 20.00432284271423
+            },
+            "outside": {
+              "x": 165.26641323276777,
+              "y": 265.3037094430099,
+              "scale": 1.155989097722246,
+              "depth": 20.00432284271423
+            }
+          },
+          {
+            "step": 176,
+            "x": -0.06282361345921168,
+            "y": -0.18188796181640735,
+            "starts": 1,
+            "aim": {
+              "x": 15.077639973870374,
+              "y": 27.043207976173306,
+              "z": 0
+            },
+            "inside": {
+              "x": 165.20358961930862,
+              "y": 265.1218214811935,
+              "scale": 1.155989097722246,
+              "depth": 20.00432284271423
+            },
+            "outside": {
+              "x": 165.26641323276777,
+              "y": 265.3037094430099,
+              "scale": 1.155989097722246,
+              "depth": 20.00432284271423
+            }
+          },
+          {
+            "step": 178,
+            "x": 0.1926534375,
+            "y": -0.0968563361316004,
+            "starts": 1,
+            "aim": {
+              "x": 15.077639973870374,
+              "y": 27.043207976173306,
+              "z": 0
+            },
+            "inside": {
+              "x": 165.4590666702678,
+              "y": 265.20685310687827,
+              "scale": 1.155989097722246,
+              "depth": 20.00432284271423
+            },
+            "outside": {
+              "x": 165.26641323276777,
+              "y": 265.3037094430099,
+              "scale": 1.155989097722246,
+              "depth": 20.00432284271423
+            }
+          }
+        ]
+      },
+      "arrows": {
+        "camera": [
+          500,
+          783.75,
+          1.21,
+          0.15707963267948966,
+          0.8656833089891874
+        ],
+        "guard": true,
+        "peak": 0,
+        "last": {
+          "x": 0,
+          "y": 0,
+          "starts": 0
+        },
+        "first": null,
+        "firstReceipt": null,
+        "bolts": 0,
+        "shots": 1,
+        "rows": []
+      },
+      "motion": false,
+      "canvas": [
+        1180,
+        637
+      ],
+      "dpr": 1,
+      "pauseResume": {
+        "active": {
+          "x": 1.192764346436112,
+          "y": 0.5093763878882042,
+          "starts": 1
+        },
+        "paused": {
+          "x": 0,
+          "y": 0,
+          "starts": 1
+        },
+        "after": {
+          "x": 0,
+          "y": 0,
+          "starts": 1
+        },
+        "beforeSave": {
+          "x": 1.192764346436112,
+          "y": 0.5093763878882042,
+          "starts": 1
+        },
+        "resumed": {
+          "x": 0,
+          "y": 0,
+          "starts": 0
+        },
+        "unchanged": true
+      }
+    },
+    "reduced": {
+      "fill": {
+        "camera": [
+          540,
+          789.25,
+          1.21,
+          0.15707963267948966,
+          0.8656833089891874
+        ],
+        "guard": true,
+        "peak": 0,
+        "last": {
+          "x": 0,
+          "y": 0,
+          "starts": 0
+        },
+        "first": null,
+        "firstReceipt": 182,
+        "bolts": 10,
+        "shots": 1,
+        "rows": []
+      },
+      "quicker": {
+        "camera": [
+          540,
+          789.25,
+          1.21,
+          0.15707963267948966,
+          0.8656833089891874
+        ],
+        "guard": true,
+        "peak": 0,
+        "last": {
+          "x": 0,
+          "y": 0,
+          "starts": 0
+        },
+        "first": null,
+        "firstReceipt": 182,
+        "bolts": 10,
+        "shots": 1,
+        "rows": []
+      },
+      "dive": {
+        "camera": [
+          384,
+          783.75,
+          1.21,
+          0.15707963267948966,
+          0.8656833089891874
+        ],
+        "guard": true,
+        "peak": 0,
+        "last": {
+          "x": 0,
+          "y": 0,
+          "starts": 0
+        },
+        "first": null,
+        "firstReceipt": 52,
+        "bolts": 0,
+        "shots": 1,
+        "rows": []
+      },
+      "fire": {
+        "camera": [
+          468,
+          783.75,
+          1.21,
+          0.15707963267948966,
+          0.8656833089891874
+        ],
+        "guard": true,
+        "peak": 0,
+        "last": {
+          "x": 0,
+          "y": 0,
+          "starts": 0
+        },
+        "first": null,
+        "firstReceipt": 140,
+        "bolts": 0,
+        "shots": 1,
+        "rows": []
+      },
+      "ice": {
+        "camera": [
+          510,
+          783.75,
+          1.21,
+          0.15707963267948966,
+          0.8656833089891874
+        ],
+        "guard": true,
+        "peak": 0,
+        "last": {
+          "x": 0,
+          "y": 0,
+          "starts": 0
+        },
+        "first": null,
+        "firstReceipt": 169,
+        "bolts": 0,
+        "shots": 1,
+        "rows": []
+      },
+      "arrows": {
+        "camera": [
+          500,
+          783.75,
+          1.21,
+          0.15707963267948966,
+          0.8656833089891874
+        ],
+        "guard": true,
+        "peak": 0,
+        "last": {
+          "x": 0,
+          "y": 0,
+          "starts": 0
+        },
+        "first": null,
+        "firstReceipt": null,
+        "bolts": 0,
+        "shots": 1,
+        "rows": []
+      },
+      "motion": true,
+      "canvas": [
+        1180,
+        637
+      ],
+      "dpr": 1
+    },
+    "touch": {
+      "fill": {
+        "camera": [
+          540,
+          789.25,
+          1.21,
+          0.15707963267948966,
+          0.8656833089891874
+        ],
+        "guard": true,
+        "peak": 2.033444867716077,
+        "last": {
+          "x": 0,
+          "y": 0,
+          "starts": 1
+        },
+        "first": 184,
+        "firstReceipt": 182,
+        "bolts": 10,
+        "shots": 1,
+        "rows": [
+          {
+            "step": 184,
+            "x": 0.9580986404068201,
+            "y": 0.39853881651408846,
+            "starts": 1,
+            "aim": {
+              "x": 15.20967932742392,
+              "y": 27.722014262077572,
+              "z": 0
+            },
+            "inside": {
+              "x": 53.20121899095524,
+              "y": 151.02854037089298,
+              "scale": 1.1291068539074922,
+              "depth": 13.310778550285672
+            },
+            "outside": {
+              "x": 52.24312035054843,
+              "y": 150.63000155437894,
+              "scale": 1.1291068539074922,
+              "depth": 13.310778550285672
+            }
+          },
+          {
+            "step": 186,
+            "x": 1.824510633193031,
+            "y": 0.8978078744399708,
+            "starts": 1,
+            "aim": {
+              "x": 15.20967932742392,
+              "y": 27.722014262077572,
+              "z": 0
+            },
+            "inside": {
+              "x": 54.067630983741516,
+              "y": 151.5278094288189,
+              "scale": 1.1291068539074922,
+              "depth": 13.310778550285672
+            },
+            "outside": {
+              "x": 52.24312035054843,
+              "y": 150.63000155437894,
+              "scale": 1.1291068539074922,
+              "depth": 13.310778550285672
+            }
+          },
+          {
+            "step": 188,
+            "x": 1.1971272183869737,
+            "y": 0.9504399987770583,
+            "starts": 1,
+            "aim": {
+              "x": 15.20967932742392,
+              "y": 27.722014262077572,
+              "z": 0
+            },
+            "inside": {
+              "x": 53.44024756893538,
+              "y": 151.58044155315596,
+              "scale": 1.1291068539074922,
+              "depth": 13.310778550285672
+            },
+            "outside": {
+              "x": 52.24312035054843,
+              "y": 150.63000155437894,
+              "scale": 1.1291068539074922,
+              "depth": 13.310778550285672
+            }
+          },
+          {
+            "step": 190,
+            "x": -0.05947594552336801,
+            "y": 0.6606879779882585,
+            "starts": 1,
+            "aim": {
+              "x": 15.20967932742392,
+              "y": 27.722014262077572,
+              "z": 0
+            },
+            "inside": {
+              "x": 52.18364440502506,
+              "y": 151.29068953236717,
+              "scale": 1.1291068539074922,
+              "depth": 13.310778550285672
+            },
+            "outside": {
+              "x": 52.24312035054843,
+              "y": 150.63000155437894,
+              "scale": 1.1291068539074922,
+              "depth": 13.310778550285672
+            }
+          },
+          {
+            "step": 192,
+            "x": -0.8703383749024237,
+            "y": 0.23630912431319212,
+            "starts": 1,
+            "aim": {
+              "x": 15.20967932742392,
+              "y": 27.722014262077572,
+              "z": 0
+            },
+            "inside": {
+              "x": 51.37278197564599,
+              "y": 150.86631067869214,
+              "scale": 1.1291068539074922,
+              "depth": 13.310778550285672
+            },
+            "outside": {
+              "x": 52.24312035054843,
+              "y": 150.63000155437894,
+              "scale": 1.1291068539074922,
+              "depth": 13.310778550285672
+            }
+          }
+        ]
+      },
+      "quicker": {
+        "camera": [
+          540,
+          789.25,
+          1.21,
+          0.15707963267948966,
+          0.8656833089891874
+        ],
+        "guard": true,
+        "peak": 2.033444867716077,
+        "last": {
+          "x": 0,
+          "y": 0,
+          "starts": 1
+        },
+        "first": 184,
+        "firstReceipt": 182,
+        "bolts": 10,
+        "shots": 1,
+        "rows": [
+          {
+            "step": 184,
+            "x": 0.9580986404068201,
+            "y": 0.39853881651408846,
+            "starts": 1,
+            "aim": {
+              "x": 15.20967932742392,
+              "y": 27.722014262077572,
+              "z": 0
+            },
+            "inside": {
+              "x": 53.20121899095524,
+              "y": 151.02854037089298,
+              "scale": 1.1291068539074922,
+              "depth": 13.310778550285672
+            },
+            "outside": {
+              "x": 52.24312035054843,
+              "y": 150.63000155437894,
+              "scale": 1.1291068539074922,
+              "depth": 13.310778550285672
+            }
+          },
+          {
+            "step": 186,
+            "x": 1.824510633193031,
+            "y": 0.8978078744399708,
+            "starts": 1,
+            "aim": {
+              "x": 15.20967932742392,
+              "y": 27.722014262077572,
+              "z": 0
+            },
+            "inside": {
+              "x": 54.067630983741516,
+              "y": 151.5278094288189,
+              "scale": 1.1291068539074922,
+              "depth": 13.310778550285672
+            },
+            "outside": {
+              "x": 52.24312035054843,
+              "y": 150.63000155437894,
+              "scale": 1.1291068539074922,
+              "depth": 13.310778550285672
+            }
+          },
+          {
+            "step": 188,
+            "x": 1.1971272183869737,
+            "y": 0.9504399987770583,
+            "starts": 1,
+            "aim": {
+              "x": 15.20967932742392,
+              "y": 27.722014262077572,
+              "z": 0
+            },
+            "inside": {
+              "x": 53.44024756893538,
+              "y": 151.58044155315596,
+              "scale": 1.1291068539074922,
+              "depth": 13.310778550285672
+            },
+            "outside": {
+              "x": 52.24312035054843,
+              "y": 150.63000155437894,
+              "scale": 1.1291068539074922,
+              "depth": 13.310778550285672
+            }
+          },
+          {
+            "step": 190,
+            "x": -0.05947594552336801,
+            "y": 0.6606879779882585,
+            "starts": 1,
+            "aim": {
+              "x": 15.20967932742392,
+              "y": 27.722014262077572,
+              "z": 0
+            },
+            "inside": {
+              "x": 52.18364440502506,
+              "y": 151.29068953236717,
+              "scale": 1.1291068539074922,
+              "depth": 13.310778550285672
+            },
+            "outside": {
+              "x": 52.24312035054843,
+              "y": 150.63000155437894,
+              "scale": 1.1291068539074922,
+              "depth": 13.310778550285672
+            }
+          },
+          {
+            "step": 192,
+            "x": -0.8703383749024237,
+            "y": 0.23630912431319212,
+            "starts": 1,
+            "aim": {
+              "x": 15.20967932742392,
+              "y": 27.722014262077572,
+              "z": 0
+            },
+            "inside": {
+              "x": 51.37278197564599,
+              "y": 150.86631067869214,
+              "scale": 1.1291068539074922,
+              "depth": 13.310778550285672
+            },
+            "outside": {
+              "x": 52.24312035054843,
+              "y": 150.63000155437894,
+              "scale": 1.1291068539074922,
+              "depth": 13.310778550285672
+            }
+          }
+        ]
+      },
+      "dive": {
+        "camera": [
+          384,
+          783.75,
+          1.21,
+          0.15707963267948966,
+          0.8656833089891874
+        ],
+        "guard": true,
+        "peak": 1.1892209416627044,
+        "last": {
+          "x": 0,
+          "y": 0,
+          "starts": 1
+        },
+        "first": 54,
+        "firstReceipt": 52,
+        "bolts": 0,
+        "shots": 1,
+        "rows": [
+          {
+            "step": 54,
+            "x": 0.14914743348884735,
+            "y": 0.5718844732531437,
+            "starts": 1,
+            "aim": {
+              "x": 11.30967932742392,
+              "y": 27.522014262077576,
+              "z": 0
+            },
+            "inside": {
+              "x": 420.7939914180249,
+              "y": 206.44350467208417,
+              "scale": 1.2080671160357328,
+              "depth": 12.44077509641264
+            },
+            "outside": {
+              "x": 420.64484398453607,
+              "y": 205.87162019883104,
+              "scale": 1.2080671160357328,
+              "depth": 12.44077509641264
+            }
+          },
+          {
+            "step": 56,
+            "x": 0.23414624186768487,
+            "y": 1.165942530962984,
+            "starts": 1,
+            "aim": {
+              "x": 11.30967932742392,
+              "y": 27.522014262077576,
+              "z": 0
+            },
+            "inside": {
+              "x": 420.87899022640374,
+              "y": 207.037562729794,
+              "scale": 1.2080671160357328,
+              "depth": 12.44077509641264
+            },
+            "outside": {
+              "x": 420.64484398453607,
+              "y": 205.87162019883104,
+              "scale": 1.2080671160357328,
+              "depth": 12.44077509641264
+            }
+          },
+          {
+            "step": 58,
+            "x": 0.07145419403772271,
+            "y": 1.0052651881043952,
+            "starts": 1,
+            "aim": {
+              "x": 11.30967932742392,
+              "y": 27.522014262077576,
+              "z": 0
+            },
+            "inside": {
+              "x": 420.7162981785738,
+              "y": 206.8768853869354,
+              "scale": 1.2080671160357328,
+              "depth": 12.44077509641264
+            },
+            "outside": {
+              "x": 420.64484398453607,
+              "y": 205.87162019883104,
+              "scale": 1.2080671160357328,
+              "depth": 12.44077509641264
+            }
+          },
+          {
+            "step": 60,
+            "x": -0.09825581892608148,
+            "y": 0.42302691419005284,
+            "starts": 1,
+            "aim": {
+              "x": 11.30967932742392,
+              "y": 27.522014262077576,
+              "z": 0
+            },
+            "inside": {
+              "x": 420.54658816561,
+              "y": 206.29464711302109,
+              "scale": 1.2080671160357328,
+              "depth": 12.44077509641264
+            },
+            "outside": {
+              "x": 420.64484398453607,
+              "y": 205.87162019883104,
+              "scale": 1.2080671160357328,
+              "depth": 12.44077509641264
+            }
+          },
+          {
+            "step": 62,
+            "x": -0.11063791765082648,
+            "y": -0.1293747070165553,
+            "starts": 1,
+            "aim": {
+              "x": 11.30967932742392,
+              "y": 27.522014262077576,
+              "z": 0
+            },
+            "inside": {
+              "x": 420.53420606688525,
+              "y": 205.74224549181446,
+              "scale": 1.2080671160357328,
+              "depth": 12.44077509641264
+            },
+            "outside": {
+              "x": 420.64484398453607,
+              "y": 205.87162019883104,
+              "scale": 1.2080671160357328,
+              "depth": 12.44077509641264
+            }
+          }
+        ]
+      },
+      "fire": {
+        "camera": [
+          468,
+          783.75,
+          1.21,
+          0.15707963267948966,
+          0.8656833089891874
+        ],
+        "guard": true,
+        "peak": 1.04864202067686,
+        "last": {
+          "x": 0,
+          "y": 0,
+          "starts": 1
+        },
+        "first": 142,
+        "firstReceipt": 140,
+        "bolts": 0,
+        "shots": 1,
+        "rows": [
+          {
+            "step": 142,
+            "x": 0.8230073990409172,
+            "y": 0.35146970764286084,
+            "starts": 1,
+            "aim": {
+              "x": 13.40967932742392,
+              "y": 27.522014262077576,
+              "z": 0
+            },
+            "inside": {
+              "x": 124.80888624264873,
+              "y": 166.50762442272278,
+              "scale": 1.1560769614534023,
+              "depth": 13.000251534359606
+            },
+            "outside": {
+              "x": 123.98587884360782,
+              "y": 166.15615471507994,
+              "scale": 1.1560769614534023,
+              "depth": 13.000251534359606
+            }
+          },
+          {
+            "step": 144,
+            "x": 0.8632797424105232,
+            "y": 0.595313508894993,
+            "starts": 1,
+            "aim": {
+              "x": 13.40967932742392,
+              "y": 27.522014262077576,
+              "z": 0
+            },
+            "inside": {
+              "x": 124.8491585860183,
+              "y": 166.7514682239749,
+              "scale": 1.1560769614534023,
+              "depth": 13.000251534359606
+            },
+            "outside": {
+              "x": 123.98587884360782,
+              "y": 166.15615471507994,
+              "scale": 1.1560769614534023,
+              "depth": 13.000251534359606
+            }
+          },
+          {
+            "step": 146,
+            "x": -0.2560806652743815,
+            "y": 0.3201216150621198,
+            "starts": 1,
+            "aim": {
+              "x": 13.40967932742392,
+              "y": 27.522014262077576,
+              "z": 0
+            },
+            "inside": {
+              "x": 123.7297981783334,
+              "y": 166.47627633014204,
+              "scale": 1.1560769614534023,
+              "depth": 13.000251534359606
+            },
+            "outside": {
+              "x": 123.98587884360782,
+              "y": 166.15615471507994,
+              "scale": 1.1560769614534023,
+              "depth": 13.000251534359606
+            }
+          },
+          {
+            "step": 148,
+            "x": -0.5279286477952448,
+            "y": -0.05070620456800125,
+            "starts": 1,
+            "aim": {
+              "x": 13.40967932742392,
+              "y": 27.522014262077576,
+              "z": 0
+            },
+            "inside": {
+              "x": 123.45795019581256,
+              "y": 166.10544851051193,
+              "scale": 1.1560769614534023,
+              "depth": 13.000251534359606
+            },
+            "outside": {
+              "x": 123.98587884360782,
+              "y": 166.15615471507994,
+              "scale": 1.1560769614534023,
+              "depth": 13.000251534359606
+            }
+          },
+          {
+            "step": 150,
+            "x": -8.789501941376806e-17,
+            "y": -0.193334426946446,
+            "starts": 1,
+            "aim": {
+              "x": 13.40967932742392,
+              "y": 27.522014262077576,
+              "z": 0
+            },
+            "inside": {
+              "x": 123.98587884360782,
+              "y": 165.96282028813349,
+              "scale": 1.1560769614534023,
+              "depth": 13.000251534359606
+            },
+            "outside": {
+              "x": 123.98587884360782,
+              "y": 166.15615471507994,
+              "scale": 1.1560769614534023,
+              "depth": 13.000251534359606
+            }
+          }
+        ]
+      },
+      "ice": {
+        "camera": [
+          510,
+          783.75,
+          1.21,
+          0.15707963267948966,
+          0.8656833089891874
+        ],
+        "guard": true,
+        "peak": 0.6846911423156851,
+        "last": {
+          "x": 0,
+          "y": 0,
+          "starts": 1
+        },
+        "first": 170,
+        "firstReceipt": 169,
+        "bolts": 0,
+        "shots": 1,
+        "rows": [
+          {
+            "step": 170,
+            "x": 0.6270496024989215,
+            "y": 0.27497410127410576,
+            "starts": 1,
+            "aim": {
+              "x": 14.45967932742392,
+              "y": 27.522014262077576,
+              "z": 0
+            },
+            "inside": {
+              "x": 15.86584046761149,
+              "y": 155.32768648307183,
+              "scale": 1.1288474725234892,
+              "depth": 13.313837039804024
+            },
+            "outside": {
+              "x": 15.23879086511254,
+              "y": 155.0527123817977,
+              "scale": 1.1288474725234892,
+              "depth": 13.313837039804024
+            }
+          },
+          {
+            "step": 172,
+            "x": 0.2962224984374999,
+            "y": 0.3513394102784182,
+            "starts": 1,
+            "aim": {
+              "x": 14.45967932742392,
+              "y": 27.522014262077576,
+              "z": 0
+            },
+            "inside": {
+              "x": 15.535013363550046,
+              "y": 155.40405179207613,
+              "scale": 1.1288474725234892,
+              "depth": 13.313837039804024
+            },
+            "outside": {
+              "x": 15.23879086511254,
+              "y": 155.0527123817977,
+              "scale": 1.1288474725234892,
+              "depth": 13.313837039804024
+            }
+          },
+          {
+            "step": 174,
+            "x": -0.3785121784096627,
+            "y": 0.04751542944279061,
+            "starts": 1,
+            "aim": {
+              "x": 14.45967932742392,
+              "y": 27.522014262077576,
+              "z": 0
+            },
+            "inside": {
+              "x": 14.86027868670288,
+              "y": 155.1002278112405,
+              "scale": 1.1288474725234892,
+              "depth": 13.313837039804024
+            },
+            "outside": {
+              "x": 15.23879086511254,
+              "y": 155.0527123817977,
+              "scale": 1.1288474725234892,
+              "depth": 13.313837039804024
+            }
+          },
+          {
+            "step": 176,
+            "x": -0.043348293286856056,
+            "y": -0.12550269365332106,
+            "starts": 1,
+            "aim": {
+              "x": 14.45967932742392,
+              "y": 27.522014262077576,
+              "z": 0
+            },
+            "inside": {
+              "x": 15.195442571825703,
+              "y": 154.9272096881444,
+              "scale": 1.1288474725234892,
+              "depth": 13.313837039804024
+            },
+            "outside": {
+              "x": 15.23879086511254,
+              "y": 155.0527123817977,
+              "scale": 1.1288474725234892,
+              "depth": 13.313837039804024
+            }
+          },
+          {
+            "step": 178,
+            "x": 0.132930871875,
+            "y": -0.06683087193080427,
+            "starts": 1,
+            "aim": {
+              "x": 14.45967932742392,
+              "y": 27.522014262077576,
+              "z": 0
+            },
+            "inside": {
+              "x": 15.371721736987517,
+              "y": 154.9858815098669,
+              "scale": 1.1288474725234892,
+              "depth": 13.313837039804024
+            },
+            "outside": {
+              "x": 15.23879086511254,
+              "y": 155.0527123817977,
+              "scale": 1.1288474725234892,
+              "depth": 13.313837039804024
+            }
+          }
+        ]
+      },
+      "arrows": {
+        "camera": [
+          500,
+          783.75,
+          1.21,
+          0.15707963267948966,
+          0.8656833089891874
+        ],
+        "guard": true,
+        "peak": 0,
+        "last": {
+          "x": 0,
+          "y": 0,
+          "starts": 0
+        },
+        "first": null,
+        "firstReceipt": null,
+        "bolts": 0,
+        "shots": 1,
+        "rows": []
+      },
+      "motion": false,
+      "canvas": [
+        860,
+        414
+      ],
+      "dpr": 2
+    }
+  },
+  "nativeTouch": {
+    "shot": 1,
+    "plannedTurn": false,
+    "revision": "3c3ce7d9597b388e",
+    "beforeFirstFrame": {
+      "started": true,
+      "guide": 0,
+      "shot": 0,
+      "arc": true,
+      "plannedTurn": false
+    }
+  },
+  "preview": {
+    "MP04": {
+      "id": "MP04",
+      "rank": 1,
+      "stage": 1,
+      "skill": "M06",
+      "types": [
+        "spark",
+        "fireBloom",
+        "text",
+        "ring"
+      ],
+      "stats": {
+        "lodged": 0,
+        "wounds": 0,
+        "ribbons": 6,
+        "trailVertices": 198,
+        "instances": 4,
+        "materialBatches": 1,
+        "triangles": 98,
+        "impactDraws": 3,
+        "impactTriangles": 738,
+        "inkTriangles": 144
+      },
+      "fired": true,
+      "follow": false,
+      "casts": 1,
+      "targets": [
+        [
+          "preview-caster",
+          580,
+          0
+        ],
+        [
+          "preview-target-0",
+          2380,
+          0
+        ],
+        [
+          "preview-ally",
+          250,
+          42
+        ]
+      ],
+      "control": [
+        [
+          "preview-caster",
+          580,
+          0
+        ],
+        [
+          "preview-target-0",
+          2380,
+          0
+        ],
+        [
+          "preview-ally",
+          250,
+          0
+        ]
+      ],
+      "save": true
+    },
+    "AP05": {
+      "id": "AP05",
+      "rank": 1,
+      "stage": 1,
+      "skill": "A01",
+      "types": [
+        "spark",
+        "worldImpact",
+        "text",
+        "arrowLodged",
+        "inkLine"
+      ],
+      "stats": {
+        "lodged": 2,
+        "wounds": 2,
+        "ribbons": 0,
+        "trailVertices": 0,
+        "instances": 2,
+        "materialBatches": 2,
+        "triangles": 300,
+        "impactDraws": 1,
+        "impactTriangles": 56,
+        "inkTriangles": 36
+      },
+      "fired": true,
+      "follow": false,
+      "casts": 2,
+      "targets": [
+        [
+          "preview-caster",
+          580,
+          0
+        ],
+        [
+          "preview-target-0",
+          2248,
+          0
+        ]
+      ],
+      "control": [
+        [
+          "preview-caster",
+          580,
+          0
+        ],
+        [
+          "preview-target-0",
+          2257,
+          0
+        ]
+      ],
+      "save": true
+    },
+    "M06": {
+      "id": "M06",
+      "rank": 1,
+      "stage": 1,
+      "skill": "M06",
+      "types": [
+        "spark",
+        "fireBloom"
+      ],
+      "stats": {
+        "lodged": 0,
+        "wounds": 0,
+        "ribbons": 7,
+        "trailVertices": 186,
+        "instances": 11,
+        "materialBatches": 2,
+        "triangles": 150,
+        "impactDraws": 3,
+        "impactTriangles": 738,
+        "inkTriangles": 0
+      },
+      "fired": true,
+      "follow": false,
+      "casts": 1,
+      "targets": [
+        [
+          "preview-caster",
+          580,
+          0
+        ],
+        [
+          "preview-target-0",
+          2400,
+          0
+        ]
+      ],
+      "control": null,
+      "save": true
+    },
+    "M05": {
+      "id": "M05",
+      "rank": 1,
+      "stage": 1,
+      "skill": "M05",
+      "types": [
+        "spark",
+        "worldImpact",
+        "worldSkillShape",
+        "lightningBolt",
+        "text"
+      ],
+      "stats": {
+        "lodged": 0,
+        "wounds": 0,
+        "ribbons": 0,
+        "trailVertices": 0,
+        "instances": 0,
+        "materialBatches": 0,
+        "triangles": 0,
+        "impactDraws": 6,
+        "impactTriangles": 3326,
+        "inkTriangles": 0
+      },
+      "fired": true,
+      "follow": false,
+      "casts": 1,
+      "targets": [
+        [
+          "preview-caster",
+          580,
+          0
+        ],
+        [
+          "preview-target-0",
+          2171,
+          0
+        ],
+        [
+          "preview-target-1",
+          2250,
+          0
+        ],
+        [
+          "preview-target-2",
+          2142,
+          0
+        ]
+      ],
+      "control": null,
+      "save": true
+    },
+    "S05": {
+      "id": "S05",
+      "rank": 1,
+      "stage": 1,
+      "skill": "S05",
+      "types": [
+        "spark",
+        "text",
+        "worldSkillShape"
+      ],
+      "stats": {
+        "lodged": 0,
+        "wounds": 0,
+        "ribbons": 0,
+        "trailVertices": 0,
+        "instances": 0,
+        "materialBatches": 0,
+        "triangles": 0,
+        "impactDraws": 0,
+        "impactTriangles": 0,
+        "inkTriangles": 454
+      },
+      "fired": true,
+      "follow": false,
+      "casts": 1,
+      "targets": [
+        [
+          "preview-caster",
+          580,
+          0
+        ],
+        [
+          "preview-target-0",
+          2298,
+          0
+        ],
+        [
+          "preview-target-1",
+          2298,
+          0
+        ],
+        [
+          "preview-target-2",
+          2298,
+          0
+        ]
+      ],
+      "control": null,
+      "save": true
+    },
+    "A01": {
+      "id": "A01",
+      "rank": 1,
+      "stage": 1,
+      "skill": "A01",
+      "types": [
+        "spark",
+        "worldImpact",
+        "text",
+        "arrowLodged"
+      ],
+      "stats": {
+        "lodged": 1,
+        "wounds": 0,
+        "ribbons": 0,
+        "trailVertices": 0,
+        "instances": 1,
+        "materialBatches": 2,
+        "triangles": 150,
+        "impactDraws": 1,
+        "impactTriangles": 56,
+        "inkTriangles": 0
+      },
+      "fired": true,
+      "follow": false,
+      "casts": 1,
+      "targets": [
+        [
+          "preview-caster",
+          580,
+          0
+        ],
+        [
+          "preview-target-0",
+          2327,
+          0
+        ]
+      ],
+      "control": null,
+      "save": true
+    },
+    "M12": {
+      "id": "M12",
+      "rank": 1,
+      "stage": 1,
+      "skill": "M12",
+      "types": [
+        "spark",
+        "inkImpact",
+        "worldSkillShape"
+      ],
+      "stats": {
+        "lodged": 0,
+        "wounds": 0,
+        "ribbons": 3,
+        "trailVertices": 162,
+        "instances": 0,
+        "materialBatches": 0,
+        "triangles": 54,
+        "impactDraws": 0,
+        "impactTriangles": 0,
+        "inkTriangles": 84
+      },
+      "fired": true,
+      "follow": false,
+      "casts": 1,
+      "targets": [
+        [
+          "preview-caster",
+          580,
+          0
+        ]
+      ],
+      "control": null,
+      "save": true
+    },
+    "O16": {
+      "id": "O16",
+      "rank": 8,
+      "stage": 1,
+      "skill": "O16",
+      "types": [
+        "rune",
+        "ring"
+      ],
+      "stats": {
+        "lodged": 0,
+        "wounds": 0,
+        "ribbons": 14,
+        "trailVertices": 2604,
+        "instances": 5,
+        "materialBatches": 3,
+        "triangles": 1773,
+        "impactDraws": 0,
+        "impactTriangles": 0,
+        "inkTriangles": 0
+      },
+      "fired": true,
+      "follow": false,
+      "casts": 1,
+      "targets": [
+        [
+          "preview-caster",
+          580,
+          0
+        ],
+        [
+          "preview-target-0",
+          2400,
+          0
+        ],
+        [
+          "preview-target-1",
+          2400,
+          0
+        ]
+      ],
+      "control": null,
+      "save": true
+    },
+    "M02": {
+      "id": "M02",
+      "rank": 1,
+      "stage": 1,
+      "skill": "M02",
+      "types": [
+        "spark",
+        "ring",
+        "worldImpact",
+        "frostBloom",
+        "text"
+      ],
+      "stats": {
+        "lodged": 0,
+        "wounds": 0,
+        "ribbons": 0,
+        "trailVertices": 0,
+        "instances": 0,
+        "materialBatches": 0,
+        "triangles": 0,
+        "impactDraws": 0,
+        "impactTriangles": 0,
+        "inkTriangles": 0
+      },
+      "fired": true,
+      "follow": true,
+      "casts": 1,
+      "targets": [
+        [
+          "preview-caster",
+          580,
+          0
+        ],
+        [
+          "preview-target-0",
+          2384,
+          0
+        ]
+      ],
+      "control": null,
+      "save": true
+    },
+    "S04": {
+      "id": "S04",
+      "rank": 1,
+      "stage": 1,
+      "skill": "S04",
+      "types": [
+        "spark",
+        "worldLanding",
+        "worldImpact",
+        "text",
+        "swordCut"
+      ],
+      "stats": {
+        "lodged": 0,
+        "wounds": 0,
+        "ribbons": 0,
+        "trailVertices": 0,
+        "instances": 0,
+        "materialBatches": 0,
+        "triangles": 0,
+        "impactDraws": 0,
+        "impactTriangles": 0,
+        "inkTriangles": 0
+      },
+      "fired": true,
+      "follow": true,
+      "casts": 1,
+      "targets": [
+        [
+          "preview-caster",
+          580,
+          0
+        ],
+        [
+          "preview-target-0",
+          2330,
+          0
+        ]
+      ],
+      "control": null,
+      "save": true
+    },
+    "S13": {
+      "id": "S13",
+      "rank": 1,
+      "stage": 1,
+      "skill": "S13",
+      "types": [
+        "spark",
+        "worldLanding",
+        "text",
+        "swordCut",
+        "worldImpact"
+      ],
+      "stats": {
+        "lodged": 0,
+        "wounds": 0,
+        "ribbons": 0,
+        "trailVertices": 0,
+        "instances": 0,
+        "materialBatches": 0,
+        "triangles": 0,
+        "impactDraws": 0,
+        "impactTriangles": 0,
+        "inkTriangles": 0
+      },
+      "fired": true,
+      "follow": true,
+      "casts": 2,
+      "targets": [
+        [
+          "preview-caster",
+          580,
+          0
+        ],
+        [
+          "preview-target-0",
+          2140,
+          0
+        ],
+        [
+          "preview-target-1",
+          2285,
+          0
+        ]
+      ],
+      "control": null,
+      "save": true
+    },
+    "M09": {
+      "id": "M09",
+      "rank": 1,
+      "stage": 1,
+      "skill": "M09",
+      "types": [
+        "spark",
+        "worldImpact",
+        "ring"
+      ],
+      "stats": {
+        "lodged": 0,
+        "wounds": 0,
+        "ribbons": 0,
+        "trailVertices": 0,
+        "instances": 2,
+        "materialBatches": 2,
+        "triangles": 356,
+        "impactDraws": 0,
+        "impactTriangles": 0,
+        "inkTriangles": 0
+      },
+      "fired": true,
+      "follow": true,
+      "casts": 1,
+      "targets": [
+        [
+          "preview-caster",
+          580,
+          0
+        ],
+        [
+          "preview-target-0",
+          2400,
+          0
+        ],
+        [
+          "preview-target-1",
+          2400,
+          0
+        ]
+      ],
+      "control": null,
+      "save": true
+    },
+    "A09": {
+      "id": "A09",
+      "rank": 1,
+      "stage": 1,
+      "skill": "A09",
+      "types": [
+        "spark",
+        "worldImpact",
+        "arrowLodged"
+      ],
+      "stats": {
+        "lodged": 1,
+        "wounds": 0,
+        "ribbons": 0,
+        "trailVertices": 0,
+        "instances": 1,
+        "materialBatches": 2,
+        "triangles": 150,
+        "impactDraws": 0,
+        "impactTriangles": 0,
+        "inkTriangles": 0
+      },
+      "fired": true,
+      "follow": false,
+      "casts": 1,
+      "targets": [
+        [
+          "preview-caster",
+          580,
+          0
+        ],
+        [
+          "preview-target-0",
+          2400,
+          0
+        ]
+      ],
+      "control": null,
+      "save": true
+    },
+    "O13": {
+      "id": "O13",
+      "rank": 1,
+      "stage": 1,
+      "skill": "O13",
+      "types": [
+        "rune",
+        "ring",
+        "spark",
+        "text"
+      ],
+      "stats": {
+        "lodged": 0,
+        "wounds": 0,
+        "ribbons": 0,
+        "trailVertices": 0,
+        "instances": 0,
+        "materialBatches": 0,
+        "triangles": 0,
+        "impactDraws": 0,
+        "impactTriangles": 0,
+        "inkTriangles": 0
+      },
+      "fired": true,
+      "follow": false,
+      "casts": 1,
+      "targets": [
+        [
+          "preview-caster",
+          600,
+          0
+        ],
+        [
+          "preview-target-0",
+          2400,
+          0
+        ],
+        [
+          "preview-target-1",
+          2400,
+          0
+        ],
+        [
+          "preview-ally",
+          270,
+          0
+        ],
+        [
+          "summon-1002",
+          206,
+          0
+        ]
+      ],
+      "control": null,
+      "save": true
+    },
+    "M10": {
+      "id": "M10",
+      "rank": 1,
+      "stage": 1,
+      "skill": "M10",
+      "types": [
+        "spark",
+        "worldImpact",
+        "ring"
+      ],
+      "stats": {
+        "lodged": 0,
+        "wounds": 0,
+        "ribbons": 0,
+        "trailVertices": 0,
+        "instances": 1,
+        "materialBatches": 2,
+        "triangles": 178,
+        "impactDraws": 0,
+        "impactTriangles": 0,
+        "inkTriangles": 0
+      },
+      "fired": true,
+      "follow": false,
+      "casts": 1,
+      "targets": [
+        [
+          "preview-caster",
+          580,
+          0
+        ],
+        [
+          "preview-target-0",
+          2400,
+          0
+        ],
+        [
+          "preview-target-1",
+          2400,
+          0
+        ],
+        [
+          "preview-ally",
+          362,
+          0
+        ]
+      ],
+      "control": null,
+      "save": true
+    }
+  },
+  "registry": {
+    "active": 64,
+    "passive": [
+      "AP01",
+      "AP02",
+      "AP03",
+      "AP04",
+      "AP05",
+      "MP01",
+      "MP02",
+      "MP03",
+      "MP04",
+      "MP05",
+      "SP01",
+      "SP02",
+      "SP03",
+      "SP04",
+      "SP05",
+      "OP01",
+      "OP02",
+      "OP03",
+      "OP04",
+      "OP05"
+    ],
+    "gear": [
+      "se_drop",
+      "se_push",
+      "se_pierce",
+      "se_recover",
+      "da_stake",
+      "da_heal",
+      "da_sky",
+      "da_arc",
+      "hw_jump_cost",
+      "hw_life",
+      "hw_guard",
+      "hw_blade",
+      "so_echo",
+      "so_weak",
+      "so_basic",
+      "so_converge",
+      "co_jump",
+      "co_stable",
+      "co_wild",
+      "co_costly",
+      "co_cursed",
+      "co_friendly",
+      "co_soul",
+      "co_low_mp",
+      "co_noncrit",
+      "co_armor",
+      "da_reserve",
+      "da_cover",
+      "hw_brace",
+      "hw_takeoff",
+      "so_ground",
+      "so_land"
+    ],
+    "result": [
+      {
+        "id": "A01",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 0,
+          "trailVertices": 0,
+          "instances": 1,
+          "materialBatches": 2,
+          "triangles": 150,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "M01",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 1,
+          "triangles": 152,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "S09",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 1,
+          "triangles": 36,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "O01",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 72,
+          "instances": 1,
+          "materialBatches": 3,
+          "triangles": 205,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "A14",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 2,
+          "triangles": 158,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "A99",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 2,
+          "triangles": 158,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "A02",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 2,
+          "triangles": 158,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "S11",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 1,
+          "triangles": 48,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "A06",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 2,
+          "triangles": 158,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "A10",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": false,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 0,
+          "trailVertices": 0,
+          "instances": 0,
+          "materialBatches": 0,
+          "triangles": 0,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 144
+        }
+      },
+      {
+        "id": "A11",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 2,
+          "triangles": 158,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "A15",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 2,
+          "triangles": 158,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "A13",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 2,
+          "triangles": 158,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "A12",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 2,
+          "triangles": 158,
+          "impactDraws": 1,
+          "impactTriangles": 56,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "A09",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 2,
+          "triangles": 158,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "A05",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 2,
+          "triangles": 158,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "A04",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 3,
+          "trailVertices": 72,
+          "instances": 3,
+          "materialBatches": 2,
+          "triangles": 474,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "A07",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 48,
+          "instances": 1,
+          "materialBatches": 2,
+          "triangles": 166,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "A03",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 2,
+          "triangles": 158,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "A08",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 2,
+          "triangles": 158,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "M06",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 5,
+          "materialBatches": 4,
+          "triangles": 534,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "M13",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 5,
+          "materialBatches": 4,
+          "triangles": 534,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "M02",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 5,
+          "materialBatches": 3,
+          "triangles": 486,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "M04",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 2,
+          "triangles": 454,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "M05",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 2,
+          "triangles": 454,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "M03",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 1,
+          "triangles": 152,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "M11",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 1,
+          "triangles": 152,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "M12",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 1,
+          "triangles": 152,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "M14",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": false,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 0,
+          "trailVertices": 0,
+          "instances": 0,
+          "materialBatches": 0,
+          "triangles": 0,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 672
+        }
+      },
+      {
+        "id": "M15",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 1,
+          "triangles": 152,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "M07",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 2,
+          "triangles": 186,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "M08",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 2,
+          "triangles": 186,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "M10",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 2,
+          "triangles": 186,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "M09",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 2,
+          "triangles": 186,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "M99",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 2,
+          "triangles": 186,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "S00",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": false,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 0,
+          "trailVertices": 0,
+          "instances": 0,
+          "materialBatches": 0,
+          "triangles": 0,
+          "impactDraws": 1,
+          "impactTriangles": 56,
+          "inkTriangles": 140
+        }
+      },
+      {
+        "id": "S03",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": false,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 0,
+          "trailVertices": 0,
+          "instances": 0,
+          "materialBatches": 0,
+          "triangles": 0,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 158
+        }
+      },
+      {
+        "id": "S05",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": false,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 0,
+          "trailVertices": 0,
+          "instances": 0,
+          "materialBatches": 0,
+          "triangles": 0,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "S07",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": false,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 0,
+          "trailVertices": 0,
+          "instances": 0,
+          "materialBatches": 0,
+          "triangles": 0,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 140
+        }
+      },
+      {
+        "id": "S08",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": false,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 0,
+          "trailVertices": 0,
+          "instances": 0,
+          "materialBatches": 0,
+          "triangles": 0,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 314
+        }
+      },
+      {
+        "id": "S02",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": false,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 0,
+          "trailVertices": 0,
+          "instances": 0,
+          "materialBatches": 0,
+          "triangles": 0,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "S01",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 72,
+          "instances": 0,
+          "materialBatches": 0,
+          "triangles": 24,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "S04",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 72,
+          "instances": 0,
+          "materialBatches": 0,
+          "triangles": 24,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "S13",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 72,
+          "instances": 0,
+          "materialBatches": 0,
+          "triangles": 24,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "S06",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 72,
+          "instances": 0,
+          "materialBatches": 0,
+          "triangles": 24,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "S15",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 72,
+          "instances": 0,
+          "materialBatches": 0,
+          "triangles": 24,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "S10",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 1,
+          "triangles": 48,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "S14",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 1,
+          "triangles": 48,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "S12",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 5,
+          "trailVertices": 120,
+          "instances": 5,
+          "materialBatches": 1,
+          "triangles": 240,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "O02",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 48,
+          "instances": 1,
+          "materialBatches": 3,
+          "triangles": 197,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "O04",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 48,
+          "instances": 1,
+          "materialBatches": 3,
+          "triangles": 197,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "O03",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 48,
+          "instances": 1,
+          "materialBatches": 3,
+          "triangles": 197,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "O05",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 72,
+          "instances": 1,
+          "materialBatches": 3,
+          "triangles": 205,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "O06",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 1,
+          "triangles": 30,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "O07",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 1,
+          "triangles": 30,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "O08",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 1,
+          "triangles": 30,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "O09",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 1,
+          "triangles": 30,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "O10",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 1,
+          "triangles": 30,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "O11",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 1,
+          "triangles": 30,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "O12",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 48,
+          "instances": 1,
+          "materialBatches": 3,
+          "triangles": 197,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "O13",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 3,
+          "triangles": 189,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "O14",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 3,
+          "triangles": 189,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "O15",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 24,
+          "instances": 1,
+          "materialBatches": 3,
+          "triangles": 189,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      },
+      {
+        "id": "O16",
+        "fired": true,
+        "hasXYZ": true,
+        "hasCast": true,
+        "flight": true,
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 48,
+          "instances": 1,
+          "materialBatches": 3,
+          "triangles": 197,
+          "impactDraws": 0,
+          "impactTriangles": 0,
+          "inkTriangles": 0
+        }
+      }
+    ],
+    "unchanged": true
+  },
+  "equipment": {
+    "before": {
+      "receipts": [
+        {
+          "type": "fx",
+          "name": "ring",
+          "x": 1023.75,
+          "y": 2587.5,
+          "color": "#b6d1c1",
+          "size": 30,
+          "text": null
+        }
+      ],
+      "shield": [
+        0,
+        40,
+        0
+      ],
+      "hp": [
+        400,
+        400,
+        400
+      ],
+      "body": [
+        [
+          "p-archer",
+          {
+            "x": 8,
+            "y": 23,
+            "z": 0.15
+          }
+        ],
+        [
+          "cover-outer",
+          {
+            "x": 8.1,
+            "y": 25.1,
+            "z": 0.15
+          }
+        ],
+        [
+          "cover-receiver",
+          {
+            "x": 9.1,
+            "y": 23,
+            "z": 0.15
+          }
+        ],
+        [
+          "cover-air",
+          {
+            "x": 8.2,
+            "y": 23,
+            "z": 1.75
+          }
+        ]
+      ],
+      "stats": {
+        "lodged": 0,
+        "wounds": 0,
+        "ribbons": 0,
+        "trailVertices": 0,
+        "instances": 0,
+        "materialBatches": 0,
+        "triangles": 0,
+        "impactDraws": 0,
+        "impactTriangles": 0,
+        "inkTriangles": 0
+      },
+      "camera": {
+        "x": 0,
+        "y": 0,
+        "starts": 0
+      }
+    },
+    "after": {
+      "receipts": [
+        {
+          "type": "fx",
+          "name": "ring",
+          "x": 1023.75,
+          "y": 2587.5,
+          "color": "#b6d1c1",
+          "size": 30,
+          "text": null
+        }
+      ],
+      "shield": [
+        0,
+        40,
+        0
+      ],
+      "hp": [
+        400,
+        400,
+        400
+      ],
+      "body": [
+        [
+          "p-archer",
+          {
+            "x": 8,
+            "y": 23,
+            "z": 0.15
+          }
+        ],
+        [
+          "cover-outer",
+          {
+            "x": 8.1,
+            "y": 25.1,
+            "z": 0.15
+          }
+        ],
+        [
+          "cover-receiver",
+          {
+            "x": 9.1,
+            "y": 23,
+            "z": 0.15
+          }
+        ],
+        [
+          "cover-air",
+          {
+            "x": 8.2,
+            "y": 23,
+            "z": 1.75
+          }
+        ]
+      ],
+      "stats": {
+        "lodged": 0,
+        "wounds": 0,
+        "ribbons": 0,
+        "trailVertices": 0,
+        "instances": 0,
+        "materialBatches": 0,
+        "triangles": 0,
+        "impactDraws": 0,
+        "impactTriangles": 0,
+        "inkTriangles": 144
+      },
+      "camera": {
+        "x": 0,
+        "y": 0,
+        "starts": 0
+      }
+    }
+  },
+  "fields": {
+    "2": {
+      "stage": 2,
+      "revision": "a599046abfb34953",
+      "look": "night",
+      "boss": null,
+      "bossHp": null,
+      "first": {
+        "step": 91,
+        "name": "fireBloom",
+        "xyz": {
+          "x": 30.81318852338032,
+          "y": 92.8,
+          "z": 6.09
+        },
+        "xyz2": null,
+        "target": null,
+        "impact": {
+          "kind": "fire",
+          "radius": 0.8760888888888889,
+          "skill": "M06",
+          "mode": "gourdFire",
+          "id": 1001
+        },
+        "arrow": null,
+        "cut": null,
+        "shape": null
+      },
+      "stats": {
+        "lodged": 0,
+        "wounds": 0,
+        "ribbons": 7,
+        "trailVertices": 186,
+        "instances": 11,
+        "materialBatches": 2,
+        "triangles": 150,
+        "impactDraws": 3,
+        "impactTriangles": 738,
+        "inkTriangles": 0
+      },
+      "shots": 1
+    },
+    "4": {
+      "stage": 4,
+      "revision": "fff86f4824ddbdb4",
+      "look": "noon",
+      "boss": null,
+      "bossHp": null,
+      "first": {
+        "step": 93,
+        "name": "worldSkillShape",
+        "xyz": {
+          "x": 48.50886862483184,
+          "y": 50.56,
+          "z": 1.7162352669304226
+        },
+        "xyz2": null,
+        "target": null,
+        "impact": null,
+        "arrow": null,
+        "cut": null,
+        "shape": {
+          "kind": "baguaWall",
+          "at": {
+            "x": 48.50886862483184,
+            "y": 50.56,
+            "z": 1.7162352669304226
+          },
+          "vertices": [
+            {
+              "x": 50.4644241803874,
+              "y": 50.56,
+              "z": 1.7162352669304226
+            },
+            {
+              "x": 49.8916552191522,
+              "y": 51.94278659432036,
+              "z": 1.7162352669304226
+            },
+            {
+              "x": 48.50886862483184,
+              "y": 52.51555555555556,
+              "z": 1.7162352669304226
+            },
+            {
+              "x": 47.12608203051148,
+              "y": 51.94278659432036,
+              "z": 1.7162352669304226
+            },
+            {
+              "x": 46.553313069276285,
+              "y": 50.56,
+              "z": 1.7162352669304226
+            },
+            {
+              "x": 47.12608203051148,
+              "y": 49.177213405679645,
+              "z": 1.7162352669304226
+            },
+            {
+              "x": 48.50886862483184,
+              "y": 48.60444444444445,
+              "z": 1.7162352669304226
+            },
+            {
+              "x": 49.8916552191522,
+              "y": 49.177213405679645,
+              "z": 1.7162352669304226
+            }
+          ],
+          "radius": 0.6222222222222222,
+          "width": 0.19911111111111113,
+          "height": 5
+        }
+      },
+      "stats": {
+        "lodged": 0,
+        "wounds": 0,
+        "ribbons": 1,
+        "trailVertices": 60,
+        "instances": 0,
+        "materialBatches": 0,
+        "triangles": 20,
+        "impactDraws": 0,
+        "impactTriangles": 0,
+        "inkTriangles": 416
+      },
+      "shots": 1
+    },
+    "10": {
+      "stage": 10,
+      "revision": "e48c0ef7e6de22e8",
+      "look": "cave",
+      "boss": {
+        "id": "boss",
+        "name": "소단",
+        "world": {
+          "x": 42.24,
+          "y": 24.64,
+          "z": 7.5
+        },
+        "loadout": [
+          "O01",
+          "LO09",
+          "LO10"
+        ]
+      },
+      "bossBefore": 5803,
+      "bossHp": 5803,
+      "first": {
+        "step": 8,
+        "name": "swordCut",
+        "xyz": {
+          "x": 40.940000000000005,
+          "y": 24.64,
+          "z": 8.44
+        },
+        "xyz2": null,
+        "target": null,
+        "impact": null,
+        "arrow": null,
+        "cut": {
+          "angle": 0,
+          "span": 0.9564404300928925,
+          "radius": 1.85024,
+          "variant": 0,
+          "skill": "S03"
+        },
+        "shape": null
+      },
+      "stats": {
+        "lodged": 0,
+        "wounds": 0,
+        "ribbons": 0,
+        "trailVertices": 0,
+        "instances": 0,
+        "materialBatches": 0,
+        "triangles": 0,
+        "impactDraws": 0,
+        "impactTriangles": 0,
+        "inkTriangles": 140
+      },
+      "shots": 1
+    },
+    "bossFlight": {
+      "10": {
+        "stage": 10,
+        "revision": "e48c0ef7e6de22e8",
+        "look": "cave",
+        "boss": {
+          "id": "boss",
+          "name": "소단",
+          "world": {
+            "x": 42.24,
+            "y": 24.64,
+            "z": 7.5
+          },
+          "loadout": [
+            "O01",
+            "LO09",
+            "LO10"
+          ]
+        },
+        "fired": true,
+        "projectile": [],
+        "stats": {
+          "lodged": 0,
+          "wounds": 0,
+          "ribbons": 1,
+          "trailVertices": 36,
+          "instances": 0,
+          "materialBatches": 0,
+          "triangles": 12,
+          "impactDraws": 1,
+          "impactTriangles": 8,
+          "inkTriangles": 0
+        }
+      }
+    }
+  },
+  "skillQPassed": 24,
+  "touchWhileShaking": {
+    "duringImpact": {
+      "x": 0.8230073990409172,
+      "y": 0.35146970764286084,
+      "starts": 1
+    },
+    "held": {
+      "input": true,
+      "state": {
+        "x": 0,
+        "y": 0,
+        "starts": 1
+      }
+    },
+    "released": {
+      "input": false,
+      "state": {
+        "x": 0,
+        "y": 0,
+        "starts": 1
+      }
+    }
+  }
+}
