@@ -72,10 +72,15 @@ function glow(data, options={}){
       varying float coverage;
       #include <fog_pars_vertex>
       void main(){
-        ${motion==='flame'?`vec3 p=position*(.29+.71*uSpread)*(1.-.27*smoothstep(.20,.49,uAge))+drift*uSpread;
-        p.x+=sin(position.z*13.+uAge*19.)*.066*uSpread;
-        p.y+=.49*uAge*uAge;
-        p.z+=sin(position.x*18.+uAge*13.)*.056*uSpread;`:motion==='radial'?`vec3 p=position*(.19+.81*uSpread)+drift*uSpread;
+        float localAlpha=1.;
+        ${motion==='flame'?`float delay=.046*fract(sin(dot(drift,vec3(14.7,69.3,38.1)))*171.7);
+        float t=max(0.,uAge-delay),stretch=1.-exp(-t*24.);
+        vec3 p=position*(.19+.81*stretch)*(1.-.18*smoothstep(.23,.49,t))+drift*stretch;
+        float tip=min(1.,length(position)*1.3);
+        p.x+=sin(position.z*13.+t*22.)*.075*stretch*tip;
+        p.y+=.60*t*t;
+        p.z+=sin(position.x*18.+t*16.)*.061*stretch*tip;
+        localAlpha=smoothstep(0.,.022,t)*(1.-smoothstep(.17,.46,t+tip*.078));`:motion==='radial'?`vec3 p=position*(.19+.81*uSpread)+drift*uSpread;
         p.y+=.42*uAge*uAge;
         p.x+=.06*sin(position.z*19.+uAge*17.)*uSpread;`:(motion==='scatter'||motion==='ember')?`vec3 p=position+drift*uSpread;
         p.y+=${motion==='ember'?'(.28+.4*max(0.,drift.y))*uAge': '-.33*uAge*uAge'};`:`vec3 p=position+drift*uAge;
@@ -84,7 +89,7 @@ function glow(data, options={}){
         }
         p.x+=${bend.toFixed(3)}*position.y*position.y*sin(uAge*17.0+position.y*5.5+position.z*3.0);`}
         pigment=color;
-        coverage=alpha;
+        coverage=alpha*localAlpha;
         vec4 mvPosition=modelViewMatrix*vec4(p,1.0);
         gl_Position=projectionMatrix*mvPosition;
         #include <fog_vertex>
@@ -347,20 +352,20 @@ function flameFolds(){
     const turn=new THREE.Quaternion().setFromUnitVectors(up,axis);
     const {profile,widths}=fireLicks[i%fireLicks.length];
     const core=i>=13;
-    const length=core?.51:.61+.38*phase(i+17);
-    const width=core?1.32:1.01+.35*phase(i+21);
-    const drift=axis.multiplyScalar(core?.055:.14+.23*phase(i+44)).toArray();
+    const length=core?.48:.67+.28*phase(i+17);
+    const width=core?.93:.65+.24*phase(i+21);
+    const drift=axis.multiplyScalar(core?.055:.15+.18*phase(i+44)).toArray();
     for(let fold=0;fold<(i%3===0?2:1);fold++){
       const angle=i*2.31+fold*Math.PI*.48, c=Math.cos(angle), sn=Math.sin(angle);
       const rows=profile.map(([x,y,z],j)=>{
         const t=j/(profile.length-1);
         return [-1,-.38,.31,1].map((offset,k)=>{
-          const w=widths[j]*width*offset;
-          const bend=Math.sin(t*4.4+i)*.13*t*t;
+          const w=widths[j]*width*offset*(1-.48*ease(t,.43,1));
+          const bend=Math.sin(t*5.1+i)*.18*t*t;
           const at=vec([x*length+bend+w*c,y*length,z*length+w*sn+.10*w*w]).applyQuaternion(turn);
           const rim=k===0||k===3;
           const pigment=(rim?red:k===2?red:gold).clone().lerp(rim?ash:white,rim?t*.50:(core?.68:.34)*(1-t));
-          const edge=[0,.94,.78,0][k], tip=1-ease(t,.65,1);
+          const edge=[0,.94,.78,0][k], tip=1-ease(t,.71,1);
           return {at,pigment,alpha:edge*tip*(.26+.74*ease(t,0,.29))};
         });
       });

@@ -2,24 +2,34 @@ const angleRad=Math.PI/180;
 const classNames={archer:'설오',mage:'담허',knight:'휘겸',occultist:'소단'};
 const layouts={
   A01:{at:[8,28.5],power:.47,targets:[[14,28.5]],sweep:10},
-  M01:{at:[5,28.5],power:.51,targets:[[12,28.5]]},
+  M01:{at:[5,28.5],power:.51,targets:[[10.7,28.5,'bat'],[12.6,29.2,'boar']]},
   M02:{at:[3.45,28.5],power:.53,targets:[[13.65,29.1]]},
   M04:{at:[5,28.5],power:.48,targets:[[13.8,29.5],[12.2,29.8],[14.8,28.9]]},
-  M05:{at:[5,28.5],power:.48,targets:[[13.5,29.6],[15,29.1],[14,28.1]],sweep:16},
+  M05:{at:[5,28.5],power:.48,targets:[[13.5,29.6,'boar'],[15,29.1,'crow',2.85],[14,28.1,'ghost']],sweep:16},
   M06:{at:[5,28.5],power:.48,targets:[[13.9,29.3]]},
   M11:{at:[8,17],angle:110,power:1,targets:[[7.483,15.58],[7.321,13.2],[8.761,17.25]],sweep:19},
-  M12:{at:[5,27.7],power:.66,targets:[],sweep:17},
+  M07:{at:[8,28.5],power:.36,targets:[[14.2,28.5,'boar']]},
+  M08:{at:[8,28.5],power:.36,targets:[[15.55,28.5,'hound'],[16.9,29.7,'boar']]},
+  M09:{at:[8,28.5],power:.48,targets:[],sweep:11},
+  M10:{at:[8,28.5],power:.36,targets:[]},
+  M99:{at:[8,28.5],power:.38,targets:[[15.35,28.5,'hound'],[14.1,29.33,'boar'],[17.0,28.4,'bat',3.9]],sweep:11},
+  M12:{at:[5,27.7],power:.66,targets:[[16.35,27.7,'bat',1.76],[15.6,28.2,'boar'],[15.2,27.7,'hound'],[18.6,28.0,'crow',1.6]],sweep:17},
   M13:{at:[5,28.5],power:.57,targets:[[14,29.8],[14.7,29.4]]},
-  M14:{at:[11,28],power:.64,targets:[[8,28],[11,29]]},
-  M15:{at:[5,27.2],power:.5,targets:[],sweep:15},
-  A09:{at:[8,28.5],power:.38,targets:[[14,28.5]],sweep:13},
-  A10:{at:[8,28.5],power:.56,targets:[[15.3,28.5]]},
+  M14:{at:[8,23],power:.35,targets:[[11.84,23,'hound'],[8.5,23.9,'boar'],[13.7,23.75,'bat']]},
+  M15:{at:[8,23],power:.30,targets:[[13.3,23,'bat'],[13.7,24,'boar'],[14.35,23.1,'crow',5.8]],sweep:13},
+  A09:{at:[8,28.5],power:.38,targets:[[17.92,28.5,'boar'],[14.0,30.0,'hound']],sweep:14},
+  A10:{at:[8,28.5],power:.36,targets:[[13.0,28.5,'bat']]},
   S08:{at:[8,28.5],power:.58,targets:[[10.5,28.5]],sweep:7},
   S03:{at:[8,28.5],power:.64,targets:[[9.6,28.5]],sweep:6},
   S04:{at:[8,28.5],power:.44,targets:[[10.8,28.7]],sweep:10},
-  S05:{at:[10,28.5],power:.74,targets:[[8.85,28.5],[11.3,28.8],[10.3,27.1]],sweep:7},
-  O01:{at:[7,28.5],power:.94,targets:[[17,28.5]],sweep:15},
-  O16:{at:[8,23],power:.70,targets:[[13.5,23.5],[14,22.7]],sweep:15},
+  S05:{at:[10,28.5],power:.74,targets:[[8.85,28.5,'hound'],[11.3,28.8,'bat'],[10.3,27.1,'boar']],sweep:7},
+  S15:{at:[8,28.5],power:.74,targets:[[11.8,28.5,'hound'],[13.2,28.6,'boar'],[13.4,30.2,'bat',3.2]],sweep:10},
+  O01:{at:[7,28.5],power:.94,targets:[[15.67,28.5,'hound']],sweep:15},
+  O08:{at:[8,28.5],power:.36,targets:[[12.7,28.5,'ghost'],[13.6,28.75,'shade'],[14.6,29.45,'boar']]},
+  O03:{at:[8,28.5],power:.36,targets:[[14.86,28.5,'bat'],[12.83,28.5,'boar'],[15.69,29.97,'hound']],sweep:16},
+  O14:{at:[8,28.5],power:.36,targets:[[15.82,28.9,'boar'],[14.63,28.95,'hound'],[18.1,28.7,'crow',4.1]],sweep:12},
+  O15:{at:[8,28.5],power:.36,targets:[[13.10,28.5,'bat',.42],[15.9,28.9,'boar']],sweep:12},
+  O16:{at:[8,23],power:.70,targets:[[13.13,23,'bat',.77],[13.6,23.53,'boar'],[12.96,22.7,'ghost']],sweep:15},
 };
 // These passives share the same live-world sequence. Other passives retain the
 // native comparison fixture, including its specialized explanations and controls.
@@ -48,10 +58,15 @@ function start(p){
   const nominal=scenario.positions??(near?[455,510]:[1000,1150]);
   const positions=layout.targets??nominal.map((v,i)=>[origin[0]+(v-360)*(near?.013:.010),origin[1]+(i%2)*.42]);
   const targets=(passive?.miss?[]:positions).map((at,i)=>{
-    const flying=scenario.flying?.includes(i),u=C.makeUnit('knight',1,0,0,{id:'preview-target-'+i,name:'표적',
-      honroType:flying?'bat':'hound',honroVariant:flying?'bat':'hound',hp:scenario.hp??2400,maxHp:scenario.maxHp??scenario.hp??2400,
-      loadout:['LA01'],focus:1000,maxFocus:1000,armor:0,fixed:!scenario.movable,awake:true,honroActive:true});
-    return setAt(world,u,at);
+    const [x,y,model,altitude]=at;
+    const kind=model??(scenario.flying?.includes(i)?'bat':['hound','boar','stag'][i%3]);
+    const moving=!!scenario.movable||i===0&&['M07','M08','M99'].includes(skill.id);
+    const u=setAt(world,C.makeUnit('knight',1,0,0,{id:'preview-target-'+i,name:globalThis.HonroWorld.archetypes[kind]?.name??'표적',
+      honroType:kind,honroVariant:kind,hp:scenario.hp??2400,maxHp:scenario.maxHp??scenario.hp??2400,
+      loadout:['LA01'],focus:1000,maxFocus:1000,armor:0,fixed:!moving,awake:true,honroActive:true}),[x,y]);
+    if(altitude!==undefined){u.summonFloating=true;u.summonXYZ={x,y,z:world.support(x,y)?.z+altitude};}
+    if(moving){u.walkSpeed=230;u.maxMove=400;u.moveLeft=400;}
+    return u;
   });
   b.units=[caster,...targets];
   if(passive?.ally||['M10','O08','O13'].includes(skill.id))
@@ -65,15 +80,20 @@ function start(p){
     }
     p.view?.event(e,ev);
   },true);
-  e.suppressWorldHitVfx=true;
+  e.isolatedSkillPreview=true;
   e.checkEnd=()=>false;
   e.enemyAction=()=>{
     const actor=e.active;
-    if(scenario.enemy&&actor?.side===1&&!p.enemyFired){
-      if(b.stakes.length&&['M07','M99'].includes(skill.id)){
-        const stake=b.stakes[0];
-        if(e.walkVector(actor,stake.x-actor.x,stake.y-actor.y+actor.h*.5,p.C.STEP)>0)return;
-      }else if(e.fire('LA01',180,.42,true)){p.enemyFired=true;return;}
+    if(actor?.side===1){
+      if(actor===targets[0]&&b.stakes.length&&['M07','M08','M99'].includes(skill.id)){
+        const stake=b.stakes[0],dx=stake.x-actor.x,dy=stake.y-actor.y+actor.h*.5;
+        const arrived=stake.usedRounds?.[actor.id]===b.round||stake.crossed?.[actor.id];
+        if(!arrived){
+          const outward=skill.id==='M99'&&stake.active;
+          const motion=outward?{x:1,y:0}:{x:dx,y:dy};
+          if(Math.hypot(motion.x,motion.y)>.005&&e.walkVector(actor,motion.x,motion.y,p.C.STEP)>0)return;
+        }
+      }else if(scenario.enemy&&!p.enemyFired&&e.fire('LA01',180,.42,true)){p.enemyFired=true;return;}
     }
     e.finishAction(true);
   };
@@ -103,8 +123,10 @@ function start(p){
   const y0=Math.min(...visible.map(q=>q.y)),y1=Math.max(...visible.map(q=>q.y));
   const z=Math.max(...visible.map(q=>q.z));
   const sweep=layout.sweep??Math.max(6,Math.hypot(x1-x0,y1-y0)+2.6,z*2.8);
+  const viewAngle=skill.branch==='sword'?-.49:skill.id==='M11'||skill.id==='M12'?.36:angle*angleRad*.25-.28;
+  const tilt=skill.branch==='stake'?.84:skill.id==='M05'?.51:.64;
   const focus={x:(x0+x1)/2,y:(y0+y1)/2,z:Math.min(4.2,Math.max(.65,z*.45,skill.id==='M05'?3.0:0))};
-  Object.assign(p,{b,e,hero:caster,aim:{angle,power},pred,focus,sweep,age:0,acc:0,fired:false,
+  Object.assign(p,{b,e,hero:caster,aim:{angle,power},pred,focus,sweep,viewAngle,tilt,age:0,acc:0,fired:false,
     events:[],follow:false,casts:0,finishedAt:null});
   p.enemyFired=false;
   p.view?.reset(e);
@@ -143,10 +165,22 @@ function action(p){
   if(b.projectiles.length||hero.meleeAction)return;
   if(!p.follow&&skill.id==='S13'&&hero.meleeFollow==='ready')p.follow=fire(p,'S00');
   if(!p.follow&&skill.id==='A10'&&p.age>=1.52)p.follow=fire(p,'A14');
+  if(skill.id==='O14'){
+    const eater=b.units.find(u=>u.summonKind==='eater'&&!u.dead);
+    if(!p.follow&&eater&&p.age>=2.28){
+      const aim=e.bestShot(hero,p.C.SKILLS.O01,eater);
+      p.follow=fire(p,'O01',aim?.angle??0,aim?.power??.94);
+    }else if(p.follow&&eater&&p.age>=4.2){
+      // Let the actual expiry path release survivors after the demonstrated attack.
+      b.round=Math.max(b.round,eater.summonExpires+1);
+      e.expireSummon(eater);
+    }
+  }
   if(skill.id==='M09'&&b.phase==='aim'&&b.stakes.length===1&&p.casts===1)fire(p,'M09',315,.36);
   if(!p.follow&&skill.id==='M09'&&b.stakes.length===2)p.follow=e.useGate();
+  if(!p.follow&&skill.id==='O08'&&p.age>=2.05&&b.units.some(u=>u.manifested))p.follow=fire(p,'O01',0,.66);
   if(!p.follow&&skill.id==='O10'&&b.units.some(u=>u.earthbind)&&p.age>=1.8)p.follow=fire(p,'O01');
-  if(!p.follow&&skill.id==='O15'&&b.units.some(u=>u.summonKind==='echo')&&p.age>=2.3)p.follow=fire(p,'O01');
+  if(!p.follow&&skill.id==='O15'&&b.units.some(u=>u.summonKind==='echo')&&p.age>=2.3)p.follow=fire(p,'O01',0,.59);
   if(passive?.sequence&&p.casts<passive.sequence.length&&p.age>1.7&&b.phase==='aim'){
     b.round=Math.max(b.round,p.lastCastRound+1);
     fire(p,passive.sequence[p.casts]);
@@ -180,8 +214,9 @@ export function installSpatialPreviews(G,product,loadField){
     }).catch(error=>{
       if(current!==p||!canvas.isConnected)return;
       console.warn('Full 3D skill presentation unavailable',error);
+      const message=canvas.closest('.skill-preview-shell')?.querySelector('.preview-observation');
+      if(message)message.textContent='입체 시연을 불러오지 못했습니다.';
       release();
-      app.preview=legacySetup(app,id,hero,canvas,options);
     });
     return p;
   };
@@ -190,7 +225,7 @@ export function installSpatialPreviews(G,product,loadField){
     if(!p.canvas.isConnected){if(current===p)release();return;}
     if(!p.e)return;
     advance(p,dt);
-    p.stats=p.view.draw(p.e,dt,p.age,p.fired?null:p.pred,p.focus,p.sweep,!p.fired);
+    p.stats=p.view.draw(p.e,dt,p.age,p.fired?null:p.pred,p.focus,p.sweep,!p.fired,p.viewAngle,p.tilt);
     const observation=p.canvas.closest('.skill-preview-shell')?.querySelector('.preview-observation');
     if(observation){
       const measure=demo=>p.id==='MP04'?Math.max(...demo.b.units.map(u=>u.shield)):
@@ -200,10 +235,13 @@ export function installSpatialPreviews(G,product,loadField){
         p.skill.name+(p.fired?' · 실행':' · 조준');
       if(observation.textContent!==text)observation.textContent=text;
     }
-    const idle=p.fired&&!p.b.projectiles.length&&!p.hero.meleeAction;
+    const waitingForFollow=['A10','O08','O14','O15','S13'].includes(p.skill.id)&&!p.follow;
+    const eaterActive=p.skill.id==='O14'&&p.b.units.some(u=>u.summonKind==='eater'&&!u.dead);
+    const idle=p.fired&&!p.b.projectiles.length&&!p.hero.meleeAction&&p.b.phase!=='summon'&&
+      !eaterActive&&(!waitingForFollow||p.age>=6);
     if(idle)p.finishedAt??=p.age;
     else p.finishedAt=null;
-    if(!p.hold&&(p.age>12||(p.finishedAt!==null&&p.age-p.finishedAt>2.4&&p.age>3.4))){
+    if(!p.hold&&(p.age>12||(p.finishedAt!==null&&p.age-p.finishedAt>=2))){
       start(p);p.cycle++;
     }
   };

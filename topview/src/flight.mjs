@@ -11,6 +11,9 @@ export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,tur
   const sim=new e.constructor(b),actor=sim.unit(u.id);
   if(!actor)return fallback();
   sim.previewing=true;
+  const branchForecast=spatial&&collect&&!ignoreUnits&&['A04','A15','O03','M13'].includes(s.id)&&
+    b.units.some(t=>t.side===1&&!t.dead&&!t.eaterCapturedBy);
+  sim.previewAffected=branchForecast;
   sim.inspectWorldImpact=e.inspectWorldImpact;
   Object.assign(b,{active:actor.id,side:actor.side,phase:'aim',mode:'practice'});
   Object.assign(actor,{loadout:[s.id],focus:1e6,maxFocus:1e6,cooldowns:{},acted:false,airborne:false,meleeFollow:undefined});
@@ -24,7 +27,8 @@ export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,tur
   if(ignoreUnits){const sweep=sim.collision.bind(sim);sim.collision=(a,z,r,o,h,_units,skip,terrain,proj,p)=>sweep(a,z,r,o,h,false,skip,terrain,proj,p);}
   if(!sim.fire(s.id,angle,power,actor.side!==0||!!s.enemyOnly,turnOrder))return fallback();
   const forecast=()=>spatial&&collect?e.b.units.filter(t=>
-    t.side===1&&!t.honroAlly&&!t.dead&&t.hp>0&&sim.unit(t.id)?.hp<t.hp).map(t=>t.id):undefined;
+    t.side===1&&!t.honroAlly&&!t.dead&&t.hp>0&&
+      (sim.unit(t.id)?.hp<t.hp||sim.unit(t.id)?.shield<(t.shield??0))).map(t=>t.id):undefined;
   const roots=b.projectiles.filter(p=>!p.echoSource),p=roots[Math.floor(roots.length/2)];
   if(!p)return {...origin,points:[],closest:Infinity,affected:forecast()};
   const at=(q,age=0,end=false)=>q.xyz ? {...sim.flightPoint(q),age}:
@@ -40,8 +44,13 @@ export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,tur
   if(spatial)sim.onWorldContact=traced;
   const impact=sim.impact.bind(sim);
   sim.impact=(q,h)=>{if(!spatial)traced(q,h);return impact(q,h);};
+  const branchTick=()=>{
+    for(const q of [...b.projectiles])if(q.skill===s.id&&!q.echoSource&&b.projectiles.includes(q))sim.stepProjectile(q,C.STEP);
+  };
   for(let i=0;i<1500&&b.projectiles.includes(p);i++){
-    sim.stepProjectile(p,C.STEP);elapsed+=C.STEP;
+    if(branchForecast)branchTick();
+    else sim.stepProjectile(p,C.STEP);
+    elapsed+=C.STEP;
     if(p.turned&&turnIndex===undefined)turnIndex=points.length-1;
     if(target)closest=Math.min(closest,sim.damageDistance(target,p));
     const finished=!b.projectiles.includes(p)||plan&&p.mode!==plan.mode||p.wraithState==='manifest'||p.returning;
@@ -62,6 +71,10 @@ export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,tur
   }
   if(spatial&&(target||collect)&&p.mode==='skyWait'){
     for(let i=0;i<60&&b.projectiles.includes(p);i++)sim.stepProjectile(p,C.STEP);
+  }
+  if(branchForecast){
+    // Continue the seeded branch hits without changing the single displayed path.
+    for(let i=0;i<480&&b.projectiles.some(q=>q.skill===s.id&&!q.echoSource);i++)branchTick();
   }
   const affected=forecast();
   if(!spatial&&collect&&['A04','A15','M11'].includes(s.id)){

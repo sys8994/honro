@@ -205,7 +205,7 @@ export interface Unit {
     eaterReleasedShot?: number; // Legacy saves only; cleared on load.
     eaterReleasedProjectile?: number;
     eaterReleased?: boolean;
-    eaterOrigin?: {x:number;y:number};
+    eaterOrigin?: {x:number;y:number;xyz?:WorldPoint;support?:string};
     eaterRevision?: number;
     eaterTransferred?: number;
     eaterCaptureCount?: number;
@@ -624,6 +624,7 @@ export interface ActorVisualReceipt {
     rank?:number;
 }
 export interface Event {
+    xyz?:WorldPoint;
     actorVisual?:ActorVisualReceipt;
     cutOrigin?:{owner:string;skill:string;rank?:number;edgeRank?:number};
     id?:string;

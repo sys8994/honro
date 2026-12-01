@@ -1,3 +1,4 @@
+import {groundStakeMark} from './world3d-stake-marks.mjs';
 import {vfxProfile,passiveGrowth,passiveVfxProfile} from './world3d-vfx-profile.mjs';
 import {TargetReactions} from './world3d-hit-vfx.mjs';
 import {supportVisual} from './world3d-vfx-support.mjs';
@@ -283,6 +284,10 @@ export class WorldProjectiles {
         return true;
       }
     }
+    if(ev.name==='eaterSwallow'||ev.name==='eaterRelease'){
+      this.effects.push({name:ev.name,at:ev.xyz,color:ev.color,size:ev.size,age:0,life:.52});
+      return true;
+    }
     if(ev.name==='frostBloom')ev={...ev,name:'burst'};
     if(!Object.hasOwn(effectLife,ev.name))return false;
     if (['lightningBolt','inkLine','line'].includes(ev.name) && !valid(ev.xyz2)) return false;
@@ -515,38 +520,44 @@ export class WorldProjectiles {
     this.segment(xyzOf(tail.at(-1)),at);
   }
 
-  stake(e, stake, selected) {
-    const from=stake.xyz ?? this.spatial?.toWorld(stake.x,stake.y,0);
-    if (!valid(from)) return;
-    const support=this.spatial?.support(from.x,from.y,from.z+.10);
-    const at=stake.xyz ?? {x:from.x,y:from.y,z:support?.z??from.z};
+  stake(e,stake,selected,time){
+    const from=stake.xyz??this.spatial?.toWorld(stake.x,stake.y,0);
+    if(!valid(from))return;
+    const caster=e.unit(stake.owner);
+    const {effect,trigger}=globalThis.HONRO_CORE.stakeRanges(e,stake);
+    const key=[from.x,from.y,from.z,e.b.sceneVersion,e.b.physics?.revision,trigger,effect].join('/');
+    this.stakeMarks??=new WeakMap();
+    let mark=this.stakeMarks.get(stake);
+    if(mark?.key!==key){
+      mark={key,geometry:caster&&groundStakeMark(this.spatial,from,stake.skill,effect/this.scale,trigger/this.scale),
+        at:from,since:time,flash:-Infinity,round:stake.lastTriggerRound,active:stake.active};
+      this.stakeMarks.set(stake,mark);
+    }
+    const {at,geometry}=mark;
     position(at,this.pose.position);
     this.pose.quaternion.identity();
-    const n=stake.normal ?? support?.normal;
-    if (valid(n) && n.z>.40) this.pose.quaternion.setFromUnitVectors(up, position(n,this.heading).normalize());
+    const n=stake.normal??geometry?.normal;
+    if(valid(n)&&n.z>.40)this.pose.quaternion.setFromUnitVectors(up,position(n,this.heading).normalize());
     this.pose.rotateY(((stake.id??0)%20)*.31);
     this.pose.scale.setScalar(this.refined?displayScale.stake:1);
     this.pose.updateMatrix();
-    this.color.setHex(stakeColors[stake.skill] ?? stakeColors.M07);
+    this.color.setHex(stakeColors[stake.skill]??stakeColors.M07);
     this.models.stake.add(this.pose.matrix,this.color);
-    if(e.unit(stake.owner)){
-      const C=globalThis.HONRO_CORE, {effect,trigger}=C.stakeRanges(e,stake);
-      const growth=vfxProfile(stake.skill,{rank:stake.rank,enabled:this.growth});
-      this.color.multiplyScalar((stake.owner===e.active?.id&&stake.skill===selected?.id ? .83 : .36)*
-        (stake.active?growth.alpha:1));
-      this.ring(at,effect/this.scale,true,true,44);
-      if(stake.skill==='M99'&&stake.active){
-        const radius=effect/this.scale,top={...at,z:at.z+3.5};
-        this.ring(top,radius,false,true,44);
-        for(let i=0;i<12;i++){
-          const phi=i*Math.PI/6,x=at.x+Math.cos(phi)*radius,y=at.y+Math.sin(phi)*radius;
-          this.segment({x,y,z:at.z},{x,y,z:top.z});
-        }
-      }
-      if(stake.skill!=='M09'&&Math.abs(trigger-effect)>.1){
-        this.color.multiplyScalar(.72);
-        this.ring(at,trigger/this.scale,true,true,32);
-      }
+    if(!geometry||!this.ink)return;
+    if(mark.round!==stake.lastTriggerRound||mark.active!==stake.active)mark.flash=time;
+    mark.round=stake.lastTriggerRound;mark.active=stake.active;
+    const growth=vfxProfile(stake.skill,{rank:stake.rank,enabled:this.growth});
+    const focus=stake.owner===e.active?.id&&stake.skill===selected?.id;
+    const shimmer=Math.max(0,1-(time-mark.flash)*2.8);
+    const reveal=Math.max(.35,Math.min(1,(time-mark.since)*4.8));
+    const alpha=(stake.active?.74:focus?.62:.47)*reveal;
+    const color=this.color;
+    for(const path of geometry.boundary)this.ink.line(path,.016*growth.width,alpha*(stake.active?1:.62),color);
+    for(const path of geometry.mark)this.ink.line(path,.022*growth.width,Math.min(.93,alpha*growth.alpha+shimmer*.24),color);
+    for(const path of geometry.trigger)this.ink.line(path,.019,Math.min(.95,alpha+.15+shimmer*.18),color);
+    if(stake.active&&geometry.rim){
+      this.ink.line(geometry.rim,.013,alpha*.40,color);
+      for(const [a,b] of geometry.posts)this.ink.line([a,b],.018,alpha*.55,color);
     }
   }
 
@@ -698,6 +709,17 @@ export class WorldProjectiles {
     }
     const decorative=name==='spark'||name==='inkImpact'||name==='rune';
     const r=Math.min(4,Math.max(.09,size/this.scale)*(decorative?(growth?.size??1):1));
+    if(name==='eaterSwallow'||name==='eaterRelease'){
+      if(this.ink)for(let i=0;i<4;i++){
+        const sweep=i*Math.PI/2,closing=name==='eaterSwallow';
+        const points=Array.from({length:11},(_,j)=>{
+          const a=sweep+j*.11+t*.45,d=r*(.05+.72*(closing?1-t:t))*(.84+j*.016);
+          return {x:at.x+Math.cos(a)*d,y:at.y+Math.sin(a)*d,z:at.z+.09+.53*(closing?t:1-t)*j/10};
+        });
+        this.ink.line(points,.024,.61*(1-t),this.color,false,f=>Math.sin(Math.PI*f));
+      }
+      return;
+    }
     if (name==='spark' || name==='burst' || name==='inkImpact') {
       const count=name==='spark'?7:12;
       for (let i=0;i<count;i++) {
@@ -718,6 +740,7 @@ export class WorldProjectiles {
   clearEffects(){
     for(const effect of this.effects)effect.glow?.dispose();
     this.effects.length=0;
+    this.stakeMarks=new WeakMap();
     this.lodged?.clear();
     this.reactions?.clear();
   }
@@ -747,7 +770,7 @@ export class WorldProjectiles {
       this.ribbons.finish();
       for(const id of this.flightHeadings.keys())if(!e.b.projectiles.some(p=>p.id===id))this.flightHeadings.delete(id);
     }
-    for (const stake of e.b.stakes ?? []) if ((stake.expires??Infinity)>e.b.round) this.stake(e,stake,selected);
+    for (const stake of e.b.stakes ?? []) if ((stake.expires??Infinity)>e.b.round) this.stake(e,stake,selected,time);
     const marks=this.lodged&&actors?this.lodged.update(e,actors,this.models,this.ink,this.growth):null;
     for (const model of Object.values(this.models)) model.finish();
     const active=Object.values(this.models).filter(model=>model.count>0);
