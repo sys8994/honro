@@ -66,13 +66,15 @@ def main():
         def touch(event, at):
             cdp.send('Input.dispatchTouchEvent', {'type': event, 'touchPoints': [at] if at else []})
 
-        def pad(dx,dy):
+        def pad(dx,dy,until,arg):
             box = page.locator('#joystick').bounding_box()
             point = {'x': box['x']+box['width']/2, 'y': box['y']+box['height']/2}
             touch('touchStart', point)
             touch('touchMove', {'x': point['x']+dx, 'y': point['y']+dy})
-            page.wait_for_timeout(230)
-            touch('touchEnd', None)
+            try:
+                page.wait_for_function(until, arg=arg)
+            finally:
+                touch('touchEnd', None)
 
         def toggle_aim():
             if args.mobile:
@@ -84,8 +86,7 @@ def main():
         foot = page.evaluate('HonroApp.engine.actorWorld(HonroApp.engine.active)')
         moved='foot=>{const {engine:e}=HonroApp,q=e.actorWorld(e.active);return q.x!==foot.x||q.y!==foot.y;}'
         if args.mobile:
-            pad(19,-12)
-            page.wait_for_function(moved, arg=foot)
+            pad(19,-12,moved,foot)
         else:
             page.keyboard.down('w');page.keyboard.down('d')
             try:
@@ -96,12 +97,15 @@ def main():
         toggle_aim()
         page.wait_for_function('!!HonroApp.scene.pred?.points?.length')
         initial = page.evaluate('''()=>({angle:HonroApp.scene.xyzPreview.angle,elevation:HonroApp.scene.xyzPreview.elevation})''')
+        aimed='start=>{const p=HonroApp.scene.xyzPreview;return p&&p.angle!==start.angle&&p.elevation!==start.elevation;}'
         if args.mobile:
-            pad(-15,-15)
+            pad(-15,-15,aimed,initial)
         else:
-            page.keyboard.down('ArrowLeft');page.keyboard.down('ArrowUp');page.wait_for_timeout(260)
-            page.keyboard.up('ArrowUp');page.keyboard.up('ArrowLeft')
-        page.wait_for_function('start=>HonroApp.scene.xyzPreview?.angle!==start.angle && HonroApp.scene.xyzPreview?.elevation!==start.elevation', arg=initial)
+            page.keyboard.down('ArrowLeft');page.keyboard.down('ArrowUp')
+            try:
+                page.wait_for_function(aimed, arg=initial)
+            finally:
+                page.keyboard.up('ArrowUp');page.keyboard.up('ArrowLeft')
         aim_frames = frame_samples(22)
         calls = page.evaluate('trajProof.requests')
         if args.mobile:
@@ -115,6 +119,13 @@ def main():
         assert calls == page.evaluate('trajProof.requests'), 'Leaving AIM computed a shot'
         toggle_aim()
         page.wait_for_function('!!HonroApp.scene.xyzPreview')
+        page.evaluate("""()=>{
+          const app=HonroApp,frame=app.frame;let last=0;
+          app.frame=function(now){
+            if(this.charging&&now-last<130){requestAnimationFrame(t=>this.frame(t));return;}
+            last=now;return frame.call(this,now);
+          };
+        }""")
         if args.mobile:
             box = page.locator('#fire').bounding_box()
             touch('touchStart', {'x': box['x']+box['width']/2, 'y': box['y']+box['height']/2})

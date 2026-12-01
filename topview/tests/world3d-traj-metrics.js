@@ -71,7 +71,18 @@
           rows.push({baseOnly,redraw,segments:painter.guideLines?.geometry.drawRange.count/2 || 0,guide:stats(guide),visual:stats(visual)});
         }
       }
-      guides.push({id,kind:prediction.spatialShape?.kind,rows});
+      const submissions=[];
+      for(const baseOnly of [false,true]){
+        painter.guideBaseOnly=baseOnly;
+        const captures=[];
+        for(let i=0;i<5;i++){
+          scene.render(e,0,id,power,true,0,false);
+          const {frameWorkMs,guideMs,projectileVisualMs,calls,triangles}=scene.worldStats;
+          if(i>0)captures.push({frameWorkMs,guideMs,projectileVisualMs,calls,triangles});
+        }
+        submissions.push({baseOnly,captures});
+      }
+      guides.push({id,kind:prediction.spatialShape?.kind,rows,submissions});
     }
   }finally{painter.guideBaseOnly=false;painter.guidePrediction=null;}
   return {step,cases,guides};

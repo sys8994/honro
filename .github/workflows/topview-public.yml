@@ -117,6 +117,9 @@ jobs:
               raise SystemExit('Pages did not serve the checked-out files')
           print('Matched public bytes for', len(expected), 'files')
           PY
+      - name: Check TRAJ-1 live MOVE, aim cache and displayed shot
+        if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
+        run: python topview/tests/public_test.py topview/tests/world3d-traj-controls.py --base "${PUBLIC_ROOT}?artCasters=off" --out _local/public-entry/traj1
       - name: Open production Full 3D skill and passive previews
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
         run: python topview/tests/public_test.py topview/tests/ui2_review.py --previews --base "${PUBLIC_ROOT}" --out _local/public-entry/ui2-previews
@@ -135,6 +138,7 @@ jobs:
       - name: Open the isolated Full 3D Yeonmok review
         run: python topview/tests/world3d_review.py --base "${PUBLIC_ROOT}topview/world3d.html" --out _local/public-entry/world3d --smoke
       - name: Check XYZ flight fixtures on the preserved Yeonmok review
+        if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
         run: python topview/tests/public_test.py topview/tests/world3d-combat-check.py --base "${PUBLIC_ROOT}topview/world3d.html" --out _local/public-entry/world3d-combat
       - name: Resume a saved XY battle in production Full 3D
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}

@@ -227,7 +227,7 @@ export function worldAimPreview(scene,e,skill,power,charging,paused=false){
     u.facing,u.tvHeading?.x,u.tvHeading?.y,u.slowed,u.summonXYZ,u.focus]);
   // Save time only when the simulator inputs are the same. Moving a cached
   // XY guide would place its XYZ contact on the wrong side of a ledge.
-  const key=JSON.stringify([b.shot,b.round,b.active,b.rng,b.sceneVersion,b.wind,b.physics?.revision,b.honroState?.waterfallSight,
+  const key=JSON.stringify([b.shot,b.round,b.active,b.rng,b.sceneVersion,b.wind,b.physics?.revision,b.honroState?.waterfallSight,e.simulationStep,
     actorState,b.fields,b.drafts,b.stakes,b.zones,active.ranks,active.tune,active.equipmentIds,active.equipment,
     skill.id,angle,elevation,targetPower,planned?.order,e.inspectWorldImpact]);
   if(scene.xyzPreview?.battle!==b||scene.xyzPreview.key!==key){

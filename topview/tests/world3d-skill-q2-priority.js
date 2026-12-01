@@ -1,6 +1,6 @@
 () => {
   const {engine:e,scene}=HonroApp,C=HONRO_CORE,world=e.combat3d;
-  const tick=Object.getPrototypeOf(e).tick.bind(e);
+  const tick=Object.getPrototypeOf(e).tick.bind(e),step=e.simulationStep??C.STEP;
   const assert=(condition,label,data)=>{if(!condition)throw Error(label+' '+JSON.stringify(data));};
   const predicted=()=>vfxTrial.prediction.affected;
   const hit=()=>vfxTrial.impactEvents.filter(e=>e.name==='worldDamage').map(e=>({target:e.hit.targetId,damage:e.hit.actual,at:e.xyz,step:e.step}));
@@ -39,16 +39,16 @@
     e.enemyAction=()=>{};
     let enters,leaves,lastDamage=-1,lastBusy=-1;
     for(let i=1;i<930;i++){
-      tick(C.STEP);
+      tick(step);
       const latest=vfxTrial.impactEvents.filter(o=>o.name==='worldDamage'||o.name==='fireBloom'||o.name==='worldSkillShape').length;
       if(latest!==lastDamage){lastBusy=i;lastDamage=latest;}
       if(b.phase==='review'&&!enters)enters={i,left:b.reviewLeft,settle:b.resolveAge,active:b.active,projectiles:b.projectiles.length};
       if(enters&&b.phase!=='review'){leaves={i,active:b.active,phase:b.phase};break;}
     }
-    const row={start,enters,leaves,lastBusy,delta:enters&&leaves?(leaves.i-enters.i)*C.STEP:null,remainingHP:e.unit(target)?.hp};
+    const row={start,enters,leaves,lastBusy,delta:enters&&leaves?(leaves.i-enters.i)*step:null,remainingHP:e.unit(target)?.hp};
     cases[id+'-review']=row;
     const expected=enters&&1.4-Math.min(.25,enters.settle||0);
-    assert(enters&&leaves&&Math.abs(enters.left-expected)<1e-7&&Math.abs(row.delta-expected)<=C.STEP+1e-7&&
+    assert(enters&&leaves&&Math.abs(enters.left-expected)<1e-7&&Math.abs(row.delta-expected)<=step+1e-7&&
       enters.active===start&&enters.projectiles===0,'Review did not hold attack results for the expected duration',row);
   }
   vfxStage('O14',{cast:[8,28.5,0,.36,1],rank:8,watch:true,population:6,targets:[

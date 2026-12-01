@@ -1,5 +1,6 @@
 () => {
   const app=HonroApp,e=app.engine,scene=app.scene,C=HONRO_CORE,w=e.combat3d;
+  const dt=e.simulationStep??C.STEP,stepUnits=dt/C.STEP;
   const stock=structuredClone(e.b),source=stock.units.find(u=>u.side===0);
   const render=scene.render.bind(scene);
   const sound=app.audio?.setEnabled;
@@ -64,7 +65,7 @@
     scene.placeCamera(c.x,c.y,zoom);
     if(rotate)scene.orbitCamera(rotate,20);
     scene.xyzPreview=null;scene.pred=null;
-    let steps=0,detonated=false;
+    let steps=0,remaining=0,detonated=false,dived=false;
     const contacts=[],shapeEvents=[],impactEvents=[],contactDetails=[];
     e.onWorldContact=(p,h)=>{
       if(!watch)return;
@@ -86,15 +87,19 @@
     const paid=b.cast?.cost??245-u.focus;
     app.updateHUD(true);
     const tick=()=>{
-      if(u.meleeAction)C.tickWarrior(e,C.STEP);
-      if(id==='M07')e.updateStakes?.(C.STEP);
+      if(u.meleeAction)C.tickWarrior(e,dt);
+      if(id==='M07')e.updateStakes?.(dt);
       if(manualIce&&!detonated&&b.projectiles.some(p=>p.mode==='gourdIce'&&p.bounces>0)&&
           steps>=(contactDetails[0]?.step??0)+22)detonated=e.detonateIceGourd();
-      if(id==='S04'&&steps===39)e.manualDive();
-      for(const p of [...b.projectiles])if(b.projectiles.includes(p))e.stepProjectile(p,C.STEP);
-      steps++;
+      if(id==='S04'&&!dived&&steps>=39){e.manualDive();dived=true;}
+      for(const p of [...b.projectiles])if(b.projectiles.includes(p))e.stepProjectile(p,dt);
+      steps+=stepUnits;
     };
-    const step=(n)=>{for(let j=0;j<n;j++)tick();};
+    // Capture timings stay in their original 120-samples-per-second units.
+    const step=n=>{
+      remaining+=n;
+      while(remaining+1e-9>=stepUnits){remaining-=stepUnits;tick();}
+    };
     const draw=(dt,{paused=false,charging=false,effectDt=dt}={})=>{
       const before=performance.now();
       render(e,dt,id,power,charging,effectDt,paused);
@@ -140,12 +145,12 @@
     e.b=stored;
     vfxTrial.draw(0);
     if(vfxTrial.trace().length||stored.projectiles[0]?.id!==id)throw Error('Resume inherited stale visual samples');
-    for(let i=0;i<12;i++)for(const p of [...stored.projectiles])if(stored.projectiles.includes(p))e.stepProjectile(p,C.STEP);
+    for(let i=0;i<Math.round(.10/dt);i++)for(const p of [...stored.projectiles])if(stored.projectiles.includes(p))e.stepProjectile(p,dt);
     vfxTrial.draw(0);
     const resumed=vfxTrial.trace();
-    for(let i=0;i<12;i++){
+    for(let i=0;i<Math.round(.10/dt);i++){
       e.b=original;
-      for(const p of [...original.projectiles])if(original.projectiles.includes(p))e.stepProjectile(p,C.STEP);
+      for(const p of [...original.projectiles])if(original.projectiles.includes(p))e.stepProjectile(p,dt);
     }
     if(!resumed.length||resumed[0].history>.12||JSON.stringify(original.projectiles)!==JSON.stringify(stored.projectiles))
       throw Error('Recreating the view changed a resumed shot');
