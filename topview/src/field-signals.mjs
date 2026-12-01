@@ -14,6 +14,7 @@ export function activeTargets(scene,e){
 export function drawAttention(scene,e,ground,ui,lens,projection,time,worldMarkers=false){
   const current=scene.activeTargets||[],destination=e.active?.tvPath?.at(-1);
   const marks=destination?[...current,{...destination,destination:true}]:current;
+  const deck=worldMarkers&&scene.uiMarkerBounds;
   let arrow;
   for(const m of marks){
     const p=projection.forward(m.x,m.y),at=lens.screen(p.x,p.y);
@@ -25,12 +26,15 @@ export function drawAttention(scene,e,ground,ui,lens,projection,time,worldMarker
       for(let i=0;i<4;i++){const start=i*Math.PI/2+.18;ground.moveTo(radius*Math.cos(start),radius*Math.sin(start));ground.arc(0,0,radius,start,start+.92);}
       ground.stroke();ground.restore();
     }
-    if(!m.destination&&(at.x<18||at.x>lens.w-18||at.y<72||at.y>lens.h-18)&&!arrow)arrow={at,color,label:m.label||"목표"};
+    const covered=deck&&at.x>deck.left&&at.x<deck.right&&at.y>deck.top-14;
+    if(!m.destination&&(at.x<18||at.x>lens.w-18||at.y<72||at.y>lens.h-18||covered)&&!arrow){
+      arrow={at,color,label:m.label||'목표',floor:covered?deck.top-14:lens.h-22};
+    }
   }
   if(arrow&&!scene.storyFrozen&&!globalThis.HonroApp?.dialogue){
     const dx=arrow.at.x-lens.w/2,dy=arrow.at.y-lens.h/2;
     const f=Math.min((lens.w/2-22)/Math.max(1,Math.abs(dx)),(lens.h/2-(dy<0?83:22))/Math.max(1,Math.abs(dy)));
-    const x=lens.w/2+dx*f,y=Math.max(lens.w<500?108:85,lens.h/2+dy*f);
+    const x=lens.w/2+dx*f,y=Math.max(lens.w<500?108:85,Math.min(arrow.floor,lens.h/2+dy*f));
     ui.save();ui.translate(x,y);ui.rotate(Math.atan2(dy,dx));ui.fillStyle=arrow.color;ui.strokeStyle='#262c28';ui.lineWidth=2;
     ui.beginPath();ui.moveTo(7,0);ui.lineTo(-5,-5);ui.lineTo(-2,0);ui.lineTo(-5,5);ui.closePath();ui.stroke();ui.fill();ui.restore();
     ui.save();ui.textAlign=x>lens.w/2?"right":"left";ui.font="600 11px sans-serif";ui.lineWidth=3;ui.strokeStyle="#18221e";ui.fillStyle=arrow.color;const tx=x+(x>lens.w/2?-10:10);ui.strokeText(arrow.label,tx,y+4);ui.fillText(arrow.label,tx,y+4);ui.restore();
