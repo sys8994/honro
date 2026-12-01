@@ -53,6 +53,10 @@ jobs:
           for file in ['boot','install','field-camera','field-signals','field-exterior','perspective','scene','space','engine','flight','field-art','field-textures','support-art','landscape','shore','terrain','campaign-field','chapter-motion','river-chapters','fall-flow','headwater','alluvial-banks','terraces','relief']:
               path = f'topview/src/{file}.mjs'
               entries[path] = path
+          for path in ['topview/ui.css','topview/src/ui-shell.mjs','topview/src/world3d-view.mjs','topview/src/world3d-vfx-profile.mjs','topview/src/world3d-hit-vfx.mjs']:
+              entries[path] = path
+          for path in Path('topview/assets/ui').glob('*.svg'):
+              entries[path.as_posix()] = path.as_posix()
           for path in Path('topview/assets/terrain/yeonmok').glob('*'):
               entries[str(path)] = str(path)
           for path in ['topview/assets/projectiles/physical.png','topview/assets/terrain/valley-depth.webp','topview/assets/terrain/grass_texture.png','topview/data/terrain-lab.json','topview/assets/terrain/terrain-lab/field.json']:
