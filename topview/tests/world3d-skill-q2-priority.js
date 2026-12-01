@@ -42,12 +42,14 @@
       tick(C.STEP);
       const latest=vfxTrial.impactEvents.filter(o=>o.name==='worldDamage'||o.name==='fireBloom'||o.name==='worldSkillShape').length;
       if(latest!==lastDamage){lastBusy=i;lastDamage=latest;}
-      if(b.phase==='review'&&!enters)enters={i,left:b.reviewLeft,active:b.active,projectiles:b.projectiles.length};
+      if(b.phase==='review'&&!enters)enters={i,left:b.reviewLeft,settle:b.resolveAge,active:b.active,projectiles:b.projectiles.length};
       if(enters&&b.phase!=='review'){leaves={i,active:b.active,phase:b.phase};break;}
     }
     const row={start,enters,leaves,lastBusy,delta:enters&&leaves?(leaves.i-enters.i)*C.STEP:null,remainingHP:e.unit(target)?.hp};
     cases[id+'-review']=row;
-    assert(enters&&leaves&&enters.left>=1.75&&row.delta>=1.75&&row.delta<=2.01&&enters.active===start&&enters.projectiles===0,'Review did not hold attack results',row);
+    const expected=enters&&1.4-Math.min(.25,enters.settle||0);
+    assert(enters&&leaves&&Math.abs(enters.left-expected)<1e-7&&Math.abs(row.delta-expected)<=C.STEP+1e-7&&
+      enters.active===start&&enters.projectiles===0,'Review did not hold attack results for the expected duration',row);
   }
   vfxStage('O14',{cast:[8,28.5,0,.36,1],rank:8,watch:true,population:6,targets:[
     [15.9,28.75,'hound'],[14.6,28.92,'boar'],[16.2,29.8,'warden'],[15.75,28.65,'crow',4.1],[20.2,28.5,'hound']

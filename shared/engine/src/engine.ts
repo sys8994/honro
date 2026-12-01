@@ -31,7 +31,7 @@ import type {PhysicsPatch} from './physics';
 import {multishotProfile,volleyAngles,waveCount} from './projectileGrowth';
 import {MAGE_AREA_SCALE} from './mageGeometry';
 import {resolveGate} from './gateTravel';
-import { migrateCampaignEnemyDamage, migrateCampaignActionBudget, ACTION_REVIEW_SECONDS, CHARGE_ACCELERATION, MAX_CHARGE_SECONDS, VOLLEY_INTERVAL, VOLLEY_SPREAD, DIFFICULTIES, MANA_COST_MULTIPLIER, PLAYER_MAGE_DAMAGE_MULTIPLIER, PLAYER_MAGE_OFFENSE_BOOST } from './balance';
+import { migrateCampaignEnemyDamage, migrateCampaignActionBudget, ACTION_REVIEW_SECONDS, WORLD_ACTION_REVIEW_SECONDS, CHARGE_ACCELERATION, MAX_CHARGE_SECONDS, VOLLEY_INTERVAL, VOLLEY_SPREAD, DIFFICULTIES, MANA_COST_MULTIPLIER, PLAYER_MAGE_DAMAGE_MULTIPLIER, PLAYER_MAGE_OFFENSE_BOOST } from './balance';
 import { skillBalanceFactor } from './balanceModel';
 import { evaluateStageEnd } from './stageRules';
 import type { Battle, Unit, Projectile, Skill, Side, Terrain, Vec, WorldPoint, Zone, Event, Profile } from './types';
@@ -1633,7 +1633,7 @@ export class Engine {
             }
             const exposed=b.projectiles.some(p=>p.owner===u.id)||Object.values(b.reviewDamage||{}).some(d=>d>0);
             const worldReview=(this as any).usesWorldCombat&&!(this as any).previewing&&!(this as any).isolatedSkillPreview;
-            u.anim=.75;t.stage='wait';t.elapsed=0;t.hold=worldReview&&exposed?2:ACTION_REVIEW_SECONDS;
+            u.anim=.75;t.stage='wait';t.elapsed=0;t.hold=worldReview&&exposed?WORLD_ACTION_REVIEW_SECONDS:ACTION_REVIEW_SECONDS;
             this.emit('change');this.emit('save');
         }
         if(t.stage==='wait'){
@@ -2532,7 +2532,7 @@ export class Engine {
     worldAttackReview(){return !!(this as any).usesWorldCombat&&!(this as any).previewing&&!(this as any).isolatedSkillPreview&&
         this.b.phase==='flight'&&(this.active?.side===0||Object.values(this.b.reviewDamage||{}).some(d=>d>0));}
     actionReviewSeconds(){
-        if(this.worldAttackReview())return 2-Math.min(.25,this.b.resolveAge||0);
+        if(this.worldAttackReview())return WORLD_ACTION_REVIEW_SECONDS-Math.min(.25,this.b.resolveAge||0);
         return this.active?.side!==0&&!Object.keys(this.b.reviewDamage||{}).length?.18:ACTION_REVIEW_SECONDS;
     }
     finishAction(reviewed=false) {

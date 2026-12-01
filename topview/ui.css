@@ -20,6 +20,53 @@ html:is([data-ui-coarse],[data-ui-touch=true]) .ui1-hint span:first-child{displa
 [data-honro-ui] .honro .battle[data-ui-cinematic] :is(#battle-bottom,.battle-head,.allied-roster,.minimap-dock,#camera-reset,.training-tools,.context-interact,#dialogue-root){
   visibility:hidden;pointer-events:none;
 }
+[data-honro-ui] .honro #app .battle .aim3d-view{
+  font:600 12px/1.15 system-ui,sans-serif;color:var(--paper);background:#18211dec;border-color:var(--frame-line);white-space:pre-line;
+}
+[data-honro-ui] .honro #app .battle .aim3d-view[aria-pressed=true]{color:#f8e2a7;background:#393526;border-color:#ae935f}
+[data-honro-ui] .honro #app .battle .aim3d-elevation{
+  position:absolute;right:max(8px,env(safe-area-inset-right));bottom:calc(100% + 4px);z-index:2;
+  display:grid;align-content:center;justify-items:center;gap:1px;min-width:82px;min-height:44px;padding:2px 7px;
+  border:1px solid var(--frame-line);border-radius:2px;background:#171e17ed;color:var(--paper);
+  font:600 12px/1.15 system-ui,sans-serif;font-variant-numeric:tabular-nums;touch-action:manipulation;
+}
+[data-honro-ui] .honro #app .battle .aim3d-elevation[hidden]{display:none}
+[data-honro-ui] .honro #app .battle .aim3d-elevation:disabled{opacity:1}
+[data-honro-ui] .honro #app .battle .aim3d-elevation small{font-size:10px;color:var(--dim-paper)}
+.aim3d-charge{
+  position:absolute;left:calc(50% + clamp(24px,8vw,46px));top:57%;transform:translateX(-50%);z-index:2;pointer-events:none;
+  display:grid;justify-items:center;gap:4px;width:clamp(66px,12vw,104px);color:#f9e8b8;
+}
+.aim3d-charge>span{width:100%;height:4px;border-radius:2px;background:#151b18b8;border:1px solid #d5c4968c;overflow:hidden}
+.aim3d-charge>span::before{content:"";display:block;width:var(--aim3d-charge-power,0%);height:100%;background:#eed09d}
+.aim3d-charge[data-full=true]>span{border-color:#f6dfa6}
+.aim3d-charge[data-full=true]>span::before{background:#fff2bc}
+.aim3d-charge>small{display:none;font:600 10px/1 system-ui,sans-serif;text-shadow:0 1px 2px #121711}
+.aim3d-charge[data-full=true]>small{display:block}
+.aim3d-fps-hint{
+  position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);pointer-events:none;
+  width:max-content;max-width:calc(100vw - 110px);padding:4px 8px;color:var(--paper);background:#141a15ed;
+  border-inline-start:2px solid #9b8458;font:600 11px/1.35 system-ui,sans-serif;text-align:center;
+}
+:is(.aim3d-charge,.aim3d-fps-hint)[hidden],.battle[data-ui-cinematic] .aim3d-charge{display:none}
+[data-honro-ui] .honro #app .battle[data-aim3d] #joystick .stick-mode{
+  font-size:10px!important;line-height:13px!important;color:var(--paper)!important;background:#17211fee!important;
+}
+[data-honro-ui] .honro #app .aim3d-build{font-size:11px;color:var(--paper);white-space:nowrap}
+@media(orientation:portrait) and (max-width:460px){
+  [data-honro-ui] .honro #app .battle .aim3d-view{
+    position:absolute;right:calc(0px - var(--battle-map-reserve) - 8px);
+    top:max(50px,calc(var(--honro-minimap-max-height) + 5px));
+  }
+  [data-honro-ui] .honro .battle[data-aim3d-elevation=true] .ui1-hint{
+    left:8px;transform:none;max-width:calc(100vw - 104px);text-align:left;
+  }
+}
+@media(max-width:899px) and (pointer:coarse){
+  [data-honro-ui] .honro #app .battle[data-aim3d-elevation=true] .context-interact{
+    left:max(12px,env(safe-area-inset-left));right:auto;
+  }
+}
 
 /* Travel and story. The artwork, locations, cut players and native UI actions are shared. */
 [data-honro-ui] .honro #app .honro-title{color:var(--paper)}

@@ -6,6 +6,7 @@ import {actorBody,bowPlane} from './body.mjs';
 export function followField(scene,e,dt,projection,width,height){
   const {HonroReinforcementCamera:inserts,HonroStoryFraming:story,HonroAttackCamera:attack}=globalThis;
   const b=e.b,active=e.active,now=performance.now(),axis=projection.forward(1,1);
+  scene.artilleryTrackingZ=undefined;
   if(scene.cutscene?.camera(scene,e,width,height)){
     if(scene.cutscene.card.reinforcement)inserts?.interrupt(scene);
     return;
@@ -37,10 +38,12 @@ export function followField(scene,e,dt,projection,width,height){
       scene.x=scene.goalFocus.x;scene.y=scene.goalFocus.y;
     }else if(!scene.manual&&active){
       const speaker=now<scene.speakerUntil&&unit(scene.speakerId),focus=now<scene.focusUntil&&unit(scene.focusId);
+      const tracked=scene.artilleryFocus?.(e);
       const missile=b.projectiles.find(q=>!q.child)||b.projectiles[0];
       const reviewing=b.phase==='review'||b.phase==='ally'&&b.honroState?.allyQueue?.phase==='after'||b.phase==='summon'&&b.summonTurn?.stage==='wait';
       let p,speed;
       if(speaker){p=actorPoint(speaker);speed=6.4;}
+      else if(tracked){p=tracked;speed=7;scene.artilleryTrackingZ=tracked.z;}
       else if(missile){p=offset(missile,bowPlane);speed=7;}
       else if(reviewing&&b.reviewFocus){p=b.reviewFocus;speed=7.2;}
       else if(focus){p=actorPoint(focus);speed=6;}
