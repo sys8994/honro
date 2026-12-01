@@ -8,6 +8,8 @@ import {actorBody} from './body.mjs';
 import {drawWorldOverlay, WorldMarks, worldAimPreview} from './world3d-overlay.mjs';
 import {WorldBattleDiagnostics} from './world3d-debug.mjs';
 import {worldLight} from './world3d-light.mjs';
+import {previewView} from './world3d-skill-preview-view.mjs';
+import {CameraImpacts} from './world3d-camera-impact.mjs';
 import {WorldProjectiles} from './world3d-projectiles.mjs';
 import {artQLanternSocket,bridgeLantern} from './world3d-artq-light.mjs';
 import {addAct1Connectors} from './world3d-connector-trim.mjs';
@@ -140,6 +142,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   }
 
   return class World3dReviewScene extends Base {
+    static createSkillPreview(canvas){
+      return previewView(canvas,{packet,spatial,terrain,projection,actorLibrary,projectileModels,polished:query.get('vfx4')!=='0',growth:query.get('vfx5')!=='0'});
+    }
     constructor(canvas){
       super(canvas);
       mounted?.releaseWorld();
@@ -152,8 +157,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.marks3d=new WorldMarks(world,terrain,spatial);
       this.diagnostics=new WorldBattleDiagnostics(world,packet);
       this.projectiles3d=new WorldProjectiles(world,spatial,terrain.scale,projectileModels,
-        query.get('artq')!=='0'&&query.get('artqFx')!=='legacy');
+        query.get('artq')!=='0'&&query.get('artqFx')!=='legacy',query.get('impact')!=='baseline',query.get('vfx3')!=='0',query.get('vfx4')!=='0',query.get('vfx5')!=='0');
       if(art5Preview)this.art5Preview=art5Preview(world);
+      this.cameraImpacts=query.get('shake')==='0'?null:new CameraImpacts(query.get('vfx5')!=='0');
       this.worldStats={device};
       const host=canvas.parentElement;
       host.classList.add('tv-world3d-view');
@@ -172,6 +178,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(this.worldReleased)return;
       this.worldReleased=true;
       this.worldObserver?.disconnect();
+      this.cameraImpacts?.cancel();
       this.marks3d?.dispose();
       this.diagnostics?.dispose();
       this.projectiles3d?.dispose();
@@ -193,7 +200,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
             worldEvent={...ev,xyz:ceiling??sky,xyz2:head};
           }
         }
-        if(this.projectiles3d.record(worldEvent))return;
+        this.cameraImpacts?.record(worldEvent,this.lastEngine?.b);
+        if(worldEvent.name==='worldLanding'||this.projectiles3d.record(worldEvent,this.lastEngine))return;
       }
       super.event(ev);
       if(ev.type==='fx'&&ev.name==='text'&&ev.xyz){
@@ -396,19 +404,34 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.marks3d.update(this,e,actors,time);
       this.diagnostics.update(e,prediction,this.viewOptions);
       const beforeProjectiles=performance.now();
-      this.projectiles3d.update(e,prediction,C.CLASSES[e.active?.cls]?.color??'#ddd7bf',effectDt,time,skill,this.reducedMotion.matches);
+      this.projectiles3d.update(e,prediction,C.CLASSES[e.active?.cls]?.color??'#ddd7bf',effectDt,time,skill,this.reducedMotion.matches,camera,this.actors3d.entries);
       const projectileVisualMs=performance.now()-beforeProjectiles;
       terrain.update(time,!!e.b.honroState?.waterfallSight);
       this.art5Preview?.update(camera,paused?0:dt,this.reducedMotion.matches);
-      lighting.render(camera,actors,this.marks3d,this,e.b);
-      const renderMs=performance.now()-start;
-      ui.setTransform(d,0,0,d,0,0);
-      ui.clearRect(0,0,w,h);
-      drawWorldOverlay(this,e,ui,lens,projection,actors,selected,power,charging,time,effectDt);
+      this.cameraImpacts?.bind(e.b);
+      const blocked=this.reducedMotion.matches||paused||charging||this.authoredCamera||
+        globalThis.HonroReinforcementCamera?.active(this)||this.shakeInput?.()||this.uiBlocked?.();
+      const offset=this.cameraImpacts?.sample(dt,lens,p=>this.screenXYZ(p),blocked);
+      const grid=camera.projectionMatrix.elements,shift=offset&&(offset.x||offset.y);
+      const x0=grid[8],y0=grid[9];
+      let renderMs;
+      try{
+        // An off-axis projection shifts the world and its canvas labels in
+        // CSS pixels. Viewpoint, zoom, picking and the HUD keep their basis.
+        if(shift){grid[8]-=2*offset.x/w;grid[9]+=2*offset.y/h;}
+        lighting.render(camera,actors,this.marks3d,this,e.b);
+        renderMs=performance.now()-start;
+        ui.setTransform(d,0,0,d,0,0);
+        ui.clearRect(0,0,w,h);
+        drawWorldOverlay(this,e,ui,lens,projection,actors,selected,power,charging,time,effectDt);
+      }finally{
+        if(shift){grid[8]=x0;grid[9]=y0;}
+      }
       this.worldStats={device,elevationRevision:packet.elevationRevision,collisionTriangles:spatial.collision.stats.triangles,...renderer.info.render,...renderer.info.memory,...lighting.stats(),actors:actors.size,
         props:propsReport.instances,propBatches:propsReport.batches,propTriangles:propsReport.triangles,
         propAlphaTriangles:propsReport.alphaTriangles,environment,connectorTrim:trim?.parts,
         guideMs:afterGuide-beforeGuide,projectileVisualMs,flightVfx:this.projectiles3d.stats,
+        cameraImpact:offset&&{...offset,starts:this.cameraImpacts.starts},
         width:screen.width,height:screen.height,submitMs:renderMs,frameWorkMs:performance.now()-start};
       this.time+=dt;
     }

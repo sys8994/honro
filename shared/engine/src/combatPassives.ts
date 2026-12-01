@@ -33,7 +33,7 @@ export function recordSalheun(e:Engine,p:Projectile|undefined,u:Unit,t:Unit,actu
  const weight=h.projectiles.length===0?1:.35;
  if(!h.projectiles.includes(p.id)){
   h.projectiles.push(p.id);const eligible=Math.max(0,Math.min(actual*weight,h.cap-h.recorded));h.recorded+=eligible;
-  let bucket=h.entries.find(v=>v.turn===turn);if(!bucket){bucket={turn,damage:0};h.entries.push(bucket);}bucket.damage+=eligible;
+  let bucket=h.entries.find(v=>v.turn===turn);if(!bucket){bucket={turn,damage:0,...((e as any).usesWorldCombat?{visualRank:r}:null)};h.entries.push(bucket);}bucket.damage+=eligible;
  }
  if(echo>0&&t.hp>0){t.salheunFlash=.22;e.emit('fx',{name:'inkLine',x:t.x-9,y:t.y-t.h*.55,x2:t.x+14,y2:t.y-t.h*.55-7,color:'#af8372',size:1.2});e.emit('sound',{name:'arrowhit'});e.hurt(t,echo,u.id,false,undefined,undefined,'salheun','AP05');}
  if(t.hp<=0)delete t.salheun;
@@ -43,13 +43,13 @@ export function beginPlayerCast(e:Engine,u:Unit,s:Skill,actualKiSpent:number){
  const boost=jucheonBoost(u,s),r=passiveRank(u,'MP05');
  if(u.cls==='mage'&&r&&s.cls==='mage'&&s.cost>0){
   if(boost){u.jucheon=0;u.jucheonReady=false;}
-   else if(actualKiSpent>0){u.jucheon=Math.min(JUCHEON_THRESHOLD[r-1],(u.jucheon||0)+actualKiSpent);if(u.jucheon>=JUCHEON_THRESHOLD[r-1]){u.jucheonReady=true;e.fx('circulation',u.x,u.y-u.h*.5,'#cbd8d2',u.h*.65);e.emit('sound',{name:'qiRebound'});e.message('주천완성 · 다음 도술 강화');}}
+   else if(actualKiSpent>0){u.jucheon=Math.min(JUCHEON_THRESHOLD[r-1],(u.jucheon||0)+actualKiSpent);if(u.jucheon>=JUCHEON_THRESHOLD[r-1]){u.jucheonReady=true;e.fx('circulation',u.x,u.y-u.h*.5,'#cbd8d2',u.h*.65,undefined,{targetId:u.id,kind:'circulation',skill:'MP05',rank:r});e.emit('sound',{name:'qiRebound'});e.message('주천완성 · 다음 도술 강화');}}
  }
  if(u.side===0&&u.cls==='knight'&&s.martial){
   const hadHarmony=!!u.harmony;u.harmony=false;
   const rank=passiveRank(u,'SP04');if(rank){
    u.swordChain??=[];if(!u.swordChain.includes(s.branch!))u.swordChain.push(s.branch!);
-   if(u.swordChain.length===3){u.swordChain=[];u.harmony=true;u.focus=Math.min(u.maxFocus,u.focus+u.maxFocus*passiveTuning(rank).harmonyRecovery);u.martialGuard={round:e.b.round,reduction:passiveTuning(rank).harmonyGuard};e.fx('text',u.x,u.y-u.h-18,'#cad4cd',16,'합세');e.emit('sound',{name:'sword'});}
+   if(u.swordChain.length===3){u.swordChain=[];u.harmony=true;u.focus=Math.min(u.maxFocus,u.focus+u.maxFocus*passiveTuning(rank).harmonyRecovery);u.martialGuard={round:e.b.round,reduction:passiveTuning(rank).harmonyGuard};e.fx('text',u.x,u.y-u.h-18,'#cad4cd',16,'합세',{targetId:u.id,kind:'ward',skill:'SP04',rank});e.emit('sound',{name:'sword'});}
   }
   return {effectBoost:0,harmony:hadHarmony};
  }

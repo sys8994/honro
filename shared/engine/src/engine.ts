@@ -196,7 +196,10 @@ export class Engine {
     audioScope<T>(owner:string,skill:string,shot:number,fn:()=>T,autonomous=false):T{const prior=this.audioContext;this.audioContext=this.audioOrigin(owner,skill,shot,autonomous);try{return fn();}finally{this.audioContext=prior;}}
     skillSound(phase:SkillAudioPhase,owner?:string,skill?:string,shot?:number,target?:string,autonomous=false,material?:SkillAudioSignal['material']){const o=owner&&skill?this.audioOrigin(owner,skill,shot,autonomous):this.audioContext;if(o)this.emit('sound',{name:'playerSkill',skillAudio:{...o,phase,target,material}});return !!o;}
     emit(type: Event['type'], e: Partial<Event> = {}) { if(type==='sound'&&this.audioContext&&!e.skillAudio&&!['down','jump','turn','win','lose','dialogue','mukjongKeeper'].includes(e.name||''))return;this.onEvent({ type, ...e }); }
-    fx(name: string, x: number, y: number, color: string, size = 50, text?: string) { this.emit('fx', { name, x, y, color, size, text }); }
+    fx(name: string, x: number, y: number, color: string, size = 50, text?: string, actorVisual?: import('./types').ActorVisualReceipt) {
+        this.emit('fx', { name, x, y, color, size, text, ...((this as any).usesWorldCombat&&actorVisual?{actorVisual}:null) });
+    }
+    presentHpHit(_target:Unit,_actual:number,_direct:boolean,_p?:Projectile,_source?:Vec) {}
     message(text: string) { this.b.events.push(text); this.b.events = this.b.events.slice(-30); this.emit('message', { text }); }
     random() { let a = this.b.rng += 0x6D2B79F5; a = Math.imul(a ^ a >>> 15, 1 | a); a ^= a + Math.imul(a ^ a >>> 7, 61 | a); return ((a ^ a >>> 14) >>> 0) / 4294967296; }
     alive(side: Side) { return this.b.units.filter(u => u.side === side && !u.dead && u.hp > 0 && u.summonKind!=='eater' && !u.honroObjectiveTarget); }
@@ -917,7 +920,7 @@ export class Engine {
       v.elapsed+=dt;
       while(v.remaining>0&&v.elapsed+1e-8>=v.interval){v.elapsed-=v.interval;v.remaining--;v.index++;
         const sk=SKILLS[v.template.skill],launches=this.arrowLaunches(sk,v.template.skillRank||u.ranks[sk.id]||1,v.angle,true);
-        for(const {angle,altitudeOffset} of launches){const o=this.projectileOrigin(u,sk,angle),vel=this.velocity(u,sk,angle,v.power);const p:Projectile={...JSON.parse(JSON.stringify(v.template)),id:b.nextId++,x:o.x,y:o.y,...vel,prevVy:vel.vy,age:0,apex:false,hit:[],trail:[o],phase:0,bounces:0,pierces:0,emissions:0,rolled:0,fieldHits:[],amplification:1,damage:v.template.damage*volleyDamage(passiveRank(u,'AP01'),v.index),followup:true,autonomous:true,repeatIndex:v.index,launchX:o.x,launchY:o.y,carry:[]};this.initializeFlight(p,u,sk,angle,v.power,altitudeOffset);b.projectiles.push(p);}
+        for(const {angle,altitudeOffset} of launches){const o=this.projectileOrigin(u,sk,angle),vel=this.velocity(u,sk,angle,v.power);const p:Projectile={...JSON.parse(JSON.stringify(v.template)),id:b.nextId++,x:o.x,y:o.y,...vel,prevVy:vel.vy,age:0,apex:false,hit:[],trail:[o],phase:0,bounces:0,pierces:0,emissions:0,rolled:0,fieldHits:[],amplification:1,damage:v.template.damage*volleyDamage(passiveRank(u,'AP01'),v.index),followup:true,autonomous:true,repeatIndex:v.index,launchX:o.x,launchY:o.y,carry:[]};if((this as any).usesWorldCombat)p.visualPassiveRank=passiveRank(u,'AP01');this.initializeFlight(p,u,sk,angle,v.power,altitudeOffset);b.projectiles.push(p);}
         u.anim=.6;this.fx('ring',u.x,u.y-u.h*.6,sk.color,20);if(!this.skillSound('launch',u.id,sk.id,b.shot,`volley:${v.index}`,true))this.emit('sound',{name:'arrow'});
       }
       if(v.remaining<=0)b.volley=undefined;
@@ -1071,13 +1074,15 @@ export class Engine {
             // Melee identity: close engagements reward the knight without turning long-range crescents into nukes.
             if(travel<280)conditionBonuses.push(.42); else if(travel<560)conditionBonuses.push(.18);
         }
-        if(p&&src)conditionBonuses.push(...redesignConditionBonuses(p,src,source||p,direct));
+        const trajectory=p&&src?redesignConditionBonuses(p,src,source||p,direct):[];
+        conditionBonuses.push(...trajectory);
         if (src?.side === 1 && src.combatBaseAttack===undefined)
             dmg *= this.b.difficulty === 'explorer' ? .48 : this.b.difficulty === 'story' ? .60 : this.b.difficulty === 'normal' ? .82 : this.b.difficulty === 'veteran' ? .98 : 1.08;
         if (src?.side === 1 && src.combatBaseAttack===undefined && this.b.mode === 'campaign' && this.b.stageId === 1)
             dmg *= .85;
         // Soul-line damage is conditional on this medium's live mark; neither unrelated marks nor owner spells qualify.
-        if(damageSource==='normal'&&src?.side===0&&src.cls==='occultist'&&(rawSrc?.summoned||rawSrc?.enthrall)&&u.side===1&&((u.curseOwner===src.id&&(u.curseTurns||0)>0)||(u.earthbind?.owner===src.id&&u.earthbind.until>=this.b.round)))conditionBonuses.push(passiveTuning(passiveRank(src,'OP02')).markedSummonDamage);
+        const soulLink=damageSource==='normal'&&src?.side===0&&src.cls==='occultist'&&(rawSrc?.summoned||rawSrc?.enthrall)&&u.side===1&&((u.curseOwner===src.id&&(u.curseTurns||0)>0)||(u.earthbind?.owner===src.id&&u.earthbind.until>=this.b.round));
+        if(soulLink&&src)conditionBonuses.push(passiveTuning(passiveRank(src,'OP02')).markedSummonDamage);
         const preCondition=1+conditionBonuses.reduce((sum,bonus)=>sum+bonus,0);
         dmg*=preCondition*criticalMultiplier;
         if(p&&src&&newSkill(p))dmg=redrawDamage(this,p,src,u,dmg,source||p,direct,!!critical);
@@ -1141,7 +1146,9 @@ export class Engine {
         if(damageSource==='normal')dmg=gearGuard(this,u,owner,p||provenance,dmg);
         if(u.side===0&&u.cls==='occultist'&&!u.summoned&&!u.enthrall&&passiveRank(u,'OP03')&&dmg>0){
             const near=this.actors(0).filter(v=>v.summoned&&v.summonOwner===u.id&&(this.spatialDistance(v,u)??Math.hypot(v.x-u.x,v.y-u.y))<340).sort((a,c)=>(this.spatialDistance(a,u)??Math.hypot(a.x-u.x,a.y-u.y))-(this.spatialDistance(c,u)??Math.hypot(c.x-u.x,c.y-u.y)))[0];
-            if(near){const shared=Math.min(Math.round(dmg*passiveTuning(passiveRank(u,'OP03')).soulShare),Math.round(u.maxHp*passiveTuning(passiveRank(u,'OP03')).soulShareCap),near.hp);dmg-=shared;this.hurt(near,shared,owner,false,undefined,source,'salheun',damageSkill||p?.skill);}
+            if(near){const shared=Math.min(Math.round(dmg*passiveTuning(passiveRank(u,'OP03')).soulShare),Math.round(u.maxHp*passiveTuning(passiveRank(u,'OP03')).soulShareCap),near.hp);dmg-=shared;this.hurt(near,shared,owner,false,undefined,source,'salheun',damageSkill||p?.skill);
+                if(shared>0&&(this as any).usesWorldCombat)this.fx('rune',near.x,near.y-near.h*.5,'#bbb5c6',26,undefined,
+                    {targetId:near.id,kind:'ward',skill:'OP03',rank:passiveRank(u,'OP03')});}
         }
         if (absorbed)
             this.fx('ring', u.x, u.y - u.h * .5, '#b1daf4', 32);
@@ -1157,7 +1164,7 @@ export class Engine {
                 dmg=(globalThis as any).HonroQuestTargets.damage(this,u,dmg,owner,p||provenance);
                 if(!dmg){endHit(this.b,u,contribution);return;}
             }else u.hp = Math.max((this.b.mode==='practice'&&this.b.practiceCombat&&u.side!==1)||(u as any).honroNonlethal?1:((globalThis as any).HonroAct5?.damageFloor(this.b,u)||0), u.hp - dmg);
-            if(u.hp===0&&!u.lastStandUsed&&equippedRank(u,'SP05')){u.lastStandUsed=true;u.hp=Math.max(1,Math.round(u.maxHp*passiveTuning(passiveRank(u,'SP05')).lastStandHp));u.martialGuard={round:this.b.round,reduction:passiveTuning(passiveRank(u,'SP05')).lastStandGuard};this.fx('spark',u.x,u.y-u.h*.5,'#ccd3c4',24);this.fx('text',u.x,u.y-u.h-25,'#f4d6a3',18,'불굴');}
+            if(u.hp===0&&!u.lastStandUsed&&equippedRank(u,'SP05')){u.lastStandUsed=true;u.hp=Math.max(1,Math.round(u.maxHp*passiveTuning(passiveRank(u,'SP05')).lastStandHp));u.martialGuard={round:this.b.round,reduction:passiveTuning(passiveRank(u,'SP05')).lastStandGuard};this.fx('spark',u.x,u.y-u.h*.5,'#ccd3c4',24);this.fx('text',u.x,u.y-u.h-25,'#f4d6a3',18,'불굴',{targetId:u.id,kind:'ward',skill:'SP05',rank:passiveRank(u,'SP05')});}
             const actual=Math.max(0,hpBefore-u.hp);keeperPressure(this,u,owner,actual);
             // Commit this HP interval before on-hit effects can recursively hurt again.
             endHit(this.b,u,contribution);
@@ -1165,6 +1172,16 @@ export class Engine {
             if(src && (src.side!==2||(src as any).honroAlly)){this.b.reviewDamage??={};this.b.reviewDamage[u.id]=(this.b.reviewDamage[u.id]||0)+actual;this.b.reviewFocus={x:u.x,y:u.y-u.h*.7};}
             u.hurt = .7;
             if(damageSource!=='eaterTransfer')this.emit('fx',{name:'text',x:u.x,y:u.y-u.h-7,color:critical?'#ffd45c':u.side===0?'#ffaaa3':'#fff0d2',size:critical?26:19,text:(critical?'치명! −':'−')+dmg,critical:!!critical,damage:dmg,targetId:u.id,attackId:`${owner||'environment'}:${this.b.round}:${p?.shot??this.b.shot}`});
+            if(actual>0){
+                this.presentHpHit(u,actual,direct,p,source);
+                if((this as any).usesWorldCombat&&src){
+                    const passive=critical&&passiveRank(src,'AP02')>0?'AP02':
+                        trajectory[0]>0&&p?.equipment?.dropBonus===undefined&&passiveRank(src,'AP04')>0?'AP04':
+                        soulLink&&passiveRank(src,'OP02')>0?'OP02':'';
+                    if(passive)this.fx('spark',u.x,u.y-u.h*.52,passive==='OP02'?'#a9a3a6':'#ded5b4',18,undefined,
+                        {targetId:u.id,kind:'curse',skill:passive,rank:passiveRank(src,passive)});
+                }
+            }
             if (src?.side === 0 && u.side === 1 && !u.summoned) {
                 this.b.hits++;
                 u.damageBy[src.id] = (u.damageBy[src.id] || 0) + actual;
@@ -1175,9 +1192,10 @@ export class Engine {
                     const ally=this.actors(0).filter(v=>!v.summoned&&!v.enthrall&&v.id!==src.id&&this.spatialLinkClear(v,u)&&(this.spatialDistance(v,u)??Math.hypot(v.x-u.x,(v.y-v.h*.5)-(u.y-u.h*.5)))<520).sort((a,b)=>(this.spatialDistance(a,u)??Math.hypot(a.x-u.x,a.y-u.y))-(this.spatialDistance(b,u)??Math.hypot(b.x-u.x,b.y-u.y)))[0]||src;
                     const shieldBefore=ally.shield;ally.shield=Math.max(ally.shield,Math.min(Math.round(ally.maxHp*passiveTuning(wardRank).wardCap),ally.shield+Math.round(ally.maxHp*passiveTuning(wardRank).ward)));
                     shielded(this.b,ally,src.id,shieldBefore);ally.shieldUntil=Math.max(ally.shieldUntil||0,this.b.teamEnds[1]+1);
-                    this.fx('ring',ally.x,ally.y-ally.h*.5,'#b4d8d1',34);
+                    this.fx('ring',ally.x,ally.y-ally.h*.5,'#b4d8d1',34,undefined,
+                        (ally.shield>shieldBefore?{targetId:ally.id,kind:'ward',skill:'MP04',rank:wardRank}:undefined));
                 }
-                if(p&&!newSkill(p)&&equippedRank(src,'MP03')&&src.refundShot!==p.shot){src.refundShot=p.shot;src.focus=Math.min(src.maxFocus,src.focus+5*equippedRank(src,'MP03'));this.fx('rune',src.x,src.y-src.h*.5,'#98d9db',30);}
+                if(p&&!newSkill(p)&&equippedRank(src,'MP03')&&src.refundShot!==p.shot){src.refundShot=p.shot;src.focus=Math.min(src.maxFocus,src.focus+5*equippedRank(src,'MP03'));this.fx('rune',src.x,src.y-src.h*.5,'#98d9db',30,undefined,{targetId:src.id,kind:'restore',skill:'MP03',rank:passiveRank(src,'MP03')});}
                 u.aggroUntil = this.b.round + 3;
                 u.awake = true;
                 // A player can flush the roost with a deliberate damaging cast
@@ -1418,20 +1436,21 @@ export class Engine {
         if(kind==='betray'){target.curseTurns=Math.max(target.curseTurns||0,duration);target.betrayalUntil=Math.max(target.betrayalUntil||0,this.b.round+duration-1);}
         if(kind==='dot'||kind==='chain'){if(damage>=(target.curseDamage||0))target.curseAutonomous=this.autonomousAttack(owner.id,attack);target.curseTurns=Math.max(target.curseTurns||0,duration);target.curseDamage=Math.max(target.curseDamage||0,Math.round(damage));}
         if(kind==='bind'){keeperBindingReplaced(target);target.curseTurns=Math.max(target.curseTurns||0,duration);target.bound=Math.max(target.bound,2);target.curseAttack=Math.max(target.curseAttack||0,.18);}
-        this.skillSound('status',owner.id,attack?.skill||this.audioContext?.skill,attack?.shot,target.id);this.fx('spark',target.x,target.y-target.h*.55,kind==='betray'?'#bd9c8f':'#c1b399',30);
+        this.skillSound('status',owner.id,attack?.skill||this.audioContext?.skill,attack?.shot,target.id);this.fx('spark',target.x,target.y-target.h*.55,kind==='betray'?'#bd9c8f':'#c1b399',30,undefined,
+          attack?.skill&&!trap?{targetId:target.id,kind:'curse',skill:attack.skill,rank}:undefined);
     }
     private manifest(target:Unit,owner:Unit,rank:number,bonus=0){
         if(target.dead||target.eaterCapturedBy||target.side!==1)return;
         target.manifestedUntil=Math.max(target.manifestedUntil||0,this.b.round+Math.max(1,MANIFEST_TURNS[clamp(rank,1,8)-1]+bonus)-1);
         (target as any).honroManifestOwner=owner.id;target.manifested=true;target.revealSpiritToParty=true;target.formDamageTakenBonus=MANIFEST_FORM_BONUS[clamp(rank,1,8)-1];target.curseOwner=owner.id;
-        this.skillSound('status',owner.id,this.audioContext?.skill,undefined,target.id);this.fx('spark',target.x,target.y-target.h*.55,'#d9d0b1',32);
+        this.skillSound('status',owner.id,this.audioContext?.skill,undefined,target.id);this.fx('spark',target.x,target.y-target.h*.55,'#d9d0b1',32,undefined,{targetId:target.id,kind:'curse',skill:'O08',rank});
     }
     private captureEnemy(target:Unit,owner:Unit,rank:number,empowered=false,reportSkill?:string,origin?:DamageOrigin){
         if(target.honroObjectiveTarget||target.dead||target.eaterCapturedBy||target.summoned||target.side!==1||target.boss||target.honroMidboss||(target as any).honroAct2Boss||target.elite||target.enthrall)return false;
         const power=ENTHRALL_POWER[clamp(rank,1,8)-1],ratio=target.hp/target.maxHp;
         target.enthrall={attackSide:this.allegiance(owner),damageRoll:origin?.damageRoll,owner:owner.id,actions:ENTHRALL_ACTIONS[clamp(rank,1,8)-1]+(empowered?1:0),captureRatio:ratio,originalMaxHp:target.maxHp,originalAttack:target.attack,originalArmor:target.armor,power};
         this.skillSound('status',owner.id,reportSkill,undefined,target.id);target.side=0;(target as any).honroReportSkill=reportSkill;ownerRegistered(this.b,target);target.maxHp=Math.max(1,Math.round(target.maxHp*power));target.hp=Math.max(1,Math.round(target.maxHp*ratio));target.attack*=power;target.armor=clamp(target.armor*power,0,.75);target.acted=true;
-        this.fx('ring',target.x,target.y-target.h*.5,'#beb89a',55);this.emit('change');return true;
+        this.fx('ring',target.x,target.y-target.h*.5,'#beb89a',55,undefined,{targetId:target.id,kind:'curse',skill:'O09',rank});this.emit('change');return true;
     }
     private releaseEnemy(target:Unit){
         const state=target.enthrall;if(!state)return;
@@ -1460,7 +1479,8 @@ export class Engine {
             if(trap.skill==='O08')this.manifest(target,owner,trap.rank,-Math.floor(MANIFEST_TURNS[clamp(trap.rank,1,8)-1]/2));
             else this.applyCurse(target,owner,trap.skill==='O06'?'weak':'betray',trap.damage,trap.rank,0,true,trap);
             if(trap.damage>0)this.hurt(target,trap.damage,owner.id,false,undefined,undefined,'normal',trap.skill,trap);
-            this.fx('spark',trap.x,trap.y,'#c2b9a0',25);b.occultTraps=b.occultTraps!.filter(z=>z.id!==trap.id);
+            this.fx('spark',trap.x,trap.y,'#c2b9a0',25,undefined,trap.visualRank?
+            {targetId:target.id,kind:'curse',skill:'OP01',rank:trap.visualRank}:undefined);b.occultTraps=b.occultTraps!.filter(z=>z.id!==trap.id);
         }
         for(const anchor of b.units){if(anchor.dead||anchor.summonKind!=='earthbound')continue;
             const token=String(b.round),support=this.spatialEarthSupport(anchor),xyz=anchor.summonXYZ??support;
@@ -1476,7 +1496,7 @@ export class Engine {
         if(owner&&rank&&u.summonKind!=='earthbound'){
             owner.focus=Math.min(owner.maxFocus,owner.focus+owner.maxFocus*passiveTuning(rank).expiryRecovery);
             owner.nextSummonDiscount=Math.max(owner.nextSummonDiscount||0,passiveTuning(rank).expiryDiscount);
-            this.fx('spark',u.x,u.y-u.h*.5,'#c8c1a9',24);
+            this.fx('spark',u.x,u.y-u.h*.5,'#c8c1a9',24,undefined,{targetId:owner.id,kind:'restore',skill:'OP04',rank});
         }
         this.skillSound('depart',u.summonOwner,(u as any).honroReportSkill,undefined,u.id);if(u.summonKind==='eater')releaseEater(this,u);else {u.dead=true;u.hp=0;}return true;
     }
@@ -1502,7 +1522,8 @@ export class Engine {
             const echoes=this.b.units.filter(v=>!v.dead&&v.summonKind==='echo'&&v.summonOwner===owner.id);
             if(echoes.length>=ECHO_LIMIT[clamp(rank,1,8)-1])echoes.sort((a,c)=>(a.summonExpires||0)-(c.summonExpires||0))[0].dead=true;
         }
-        summon.summonDamageOrigin={attackSide:origin?.attackSide??this.allegiance(owner),damageRoll:origin?.damageRoll};(summon as any).honroReportSkill=reportSkill;summon.spawnX=summon.x;summon.spawnY=summon.y;this.b.units.push(summon);ownerRegistered(this.b,summon);if(kind==='eater')captureEater(this,summon);this.fx('ring',summon.x,summon.y-summon.h*.45,'#aeb9aa',48);this.fx('spark',summon.x,summon.y-summon.h*.45,'#c4c7b4',24);this.skillSound('summon',owner.id,reportSkill,undefined,summon.id);return summon;
+        summon.summonDamageOrigin={attackSide:origin?.attackSide??this.allegiance(owner),damageRoll:origin?.damageRoll};(summon as any).honroReportSkill=reportSkill;summon.spawnX=summon.x;summon.spawnY=summon.y;this.b.units.push(summon);ownerRegistered(this.b,summon);if(kind==='eater')captureEater(this,summon);this.fx('ring',summon.x,summon.y-summon.h*.45,'#aeb9aa',48,undefined,
+        reportSkill?{targetId:summon.id,kind:'summon',skill:reportSkill,rank:(origin as Projectile|undefined)?.skillRank??rank}:undefined);this.fx('spark',summon.x,summon.y-summon.h*.45,'#c4c7b4',24);this.skillSound('summon',owner.id,reportSkill,undefined,summon.id);return summon;
     }
     private summonAtProjectile(p:Projectile,kind:Unit['summonKind'],landing?:Collision){const owner=this.creditUnit(this.unit(p.owner));if(!owner||!kind)return;this.spawnSummon(owner,kind,p.x,p.y,1,p.skillRank||1,!!p.soulBoost,landing,p.skill,p);this.remove(p);}
     /**
@@ -1525,6 +1546,7 @@ export class Engine {
         const owner=s.summonOwner?this.unit(s.summonOwner):undefined,bounded=!!owner&&playerRangeApplies(owner,SKILLS.O12);
         if(bounded&&(this.spatialDistance(s,target)??n)>PLAYER_LANTERN_RANGE.reach+target.r)return;
         const p:Projectile={attackSide:s.summonDamageOrigin?.attackSide,damageRoll:s.summonDamageOrigin?.damageRoll,id:this.b.nextId++,skill:'O12',owner:s.id,side:0,x,y,vx:dx/n*1250,vy:dy/n*1250,prevVy:dy/n*1250,age:0,radius:6,damage:s.attack*SUMMON_TUNING.lantern.damage,blast:0,wind:0,mode:'summonBolt',color:'#acdded',bounces:0,pierces:0,apex:true,hit:[],phase:0,body:false,returnX:s.x,returnY:s.y,trail:[{x,y}],child:true,autonomous:true,rolled:0,shot:this.b.shot,emissions:99,fieldHits:[],amplification:1,launchX:x,launchY:y,gravityScale:0,drag:.006,phaseMode:'all',targetId:target.id,skillRank:1,...(bounded?{rangeRevision:1 as const,flightRange:{x,y,distance:PLAYER_LANTERN_RANGE.distance,seconds:PLAYER_LANTERN_RANGE.seconds},flightAge:0}:{})};
+        if((this as any).usesWorldCombat)p.visualRank=s.summonRank;
         this.b.projectiles.push(p);
     }
     private stepSummonBolt(p:Projectile,dt:number){
@@ -1582,7 +1604,7 @@ export class Engine {
         }
         if(t.stage==='attack'){
             const center={x:u.x,y:u.y-u.h*.5};
-            if(kind==='warden'){let n=0;for(const ally of this.actors(0)){if((this.spatialDistance(ally,u)??Math.hypot(ally.x-center.x,ally.y-ally.h*.5-center.y))>cfg.reach||!this.spatialLinkClear(ally,u))continue;const shieldBefore=ally.shield;if(!ally.summoned&&!ally.enthrall&&ally.wardenRecoveryRound!==b.round){ally.wardenRecoveryRound=b.round;const before=ally.hp,r=Math.max(1,Math.min(8,u.summonRank||1));ally.hp=Math.min(ally.maxHp,ally.hp+Math.round(ally.maxHp*(.025+.005*(r-1))));ally.focus=Math.min(ally.maxFocus,ally.focus+Math.round(ally.maxFocus*(.035+.005*(r-1))));healed(b,ally,u.id,before,(u as any).honroReportSkill);if(ally.hp>before)this.fx('text',ally.x,ally.y-ally.h-10,'#b8d7bc',12,'+'+(ally.hp-before));}ally.shield=Math.max(ally.shield,Math.round(22+u.attack*10));shielded(b,ally,u.summonOwner||u.id,shieldBefore);(ally as any).honroSoulAffinityOwner=u.summonOwner||u.id;(ally as any).honroSoulDefenseOwner=u.summonOwner||u.id;ally.shieldUntil=b.teamEnds[1]+1;ally.soulAffinityBonus=Math.max(ally.soulAffinityBonus||0,.06+.01*(u.summonRank||1));ally.soulDefenseBonus=Math.max(ally.soulDefenseBonus||0,.06+.01*(u.summonRank||1));ally.soulBonusUntil=b.round+1;n++;}this.fx('ring',center.x,center.y,'#9ccfd7',220);if(!this.skillSound('heal',u.id,(u as any).honroReportSkill||'O13',b.round,undefined,true))this.emit('sound',{name:'spiritSummon'});this.message(`${u.name} · ${n}명 방호`);}
+            if(kind==='warden'){let n=0;for(const ally of this.actors(0)){if((this.spatialDistance(ally,u)??Math.hypot(ally.x-center.x,ally.y-ally.h*.5-center.y))>cfg.reach||!this.spatialLinkClear(ally,u))continue;const shieldBefore=ally.shield;if(!ally.summoned&&!ally.enthrall&&ally.wardenRecoveryRound!==b.round){ally.wardenRecoveryRound=b.round;const before=ally.hp,r=Math.max(1,Math.min(8,u.summonRank||1));ally.hp=Math.min(ally.maxHp,ally.hp+Math.round(ally.maxHp*(.025+.005*(r-1))));ally.focus=Math.min(ally.maxFocus,ally.focus+Math.round(ally.maxFocus*(.035+.005*(r-1))));healed(b,ally,u.id,before,(u as any).honroReportSkill);if(ally.hp>before)this.fx('text',ally.x,ally.y-ally.h-10,'#b8d7bc',12,'+'+(ally.hp-before),{targetId:ally.id,kind:'restore',skill:'O13',rank:u.summonRank});}ally.shield=Math.max(ally.shield,Math.round(22+u.attack*10));shielded(b,ally,u.summonOwner||u.id,shieldBefore);(ally as any).honroSoulAffinityOwner=u.summonOwner||u.id;(ally as any).honroSoulDefenseOwner=u.summonOwner||u.id;ally.shieldUntil=b.teamEnds[1]+1;ally.soulAffinityBonus=Math.max(ally.soulAffinityBonus||0,.06+.01*(u.summonRank||1));ally.soulDefenseBonus=Math.max(ally.soulDefenseBonus||0,.06+.01*(u.summonRank||1));ally.soulBonusUntil=b.round+1;n++;}this.fx('ring',center.x,center.y,'#9ccfd7',220,undefined,{targetId:u.id,kind:'ward',skill:'O13',rank:u.summonRank});if(!this.skillSound('heal',u.id,(u as any).honroReportSkill||'O13',b.round,undefined,true))this.emit('sound',{name:'spiritSummon'});this.message(`${u.name} · ${n}명 방호`);}
             else if(kind==='lantern'){
                 const targets=this.actors(1).filter(e=>this.attackAllows(e,u.id)&&(this.spatialDistance(e,u)??Math.hypot(e.x-center.x,e.y-e.h*.5-center.y))<=cfg.reach+e.r).sort((a,c)=>(c.curseOwner===u.summonOwner?1:0)-(a.curseOwner===u.summonOwner?1:0)).slice(0,(u.summonRank||1)<4?1:2);
                 if(targets.length)this.onAttackStart?.(u.id);
@@ -1623,12 +1645,12 @@ export class Engine {
         else if(!['curseDot','curseChain'].includes(p.mode)&&(h?.terrain||!p.damage||['curseManifest','curseEarth'].includes(p.mode)))this.emit('sound',{name:'spiritImpact'});
         if(['curseWeak','curseBetray','curseBind'].includes(p.mode)){
             if(h?.unit){this.hurt(h.unit,p.damage,p.owner,true,p,h);this.applyCurse(h.unit,owner,p.mode==='curseWeak'?'weak':p.mode==='curseBetray'?'betray':'bind',p.damage*.28,p.skillRank||1,p.soulBoost?1:0,false,p);}
-            else if(h?.terrain&&['O06','O07'].includes(p.skill)&&passiveRank(owner,'OP01')){this.b.occultTraps??=[];this.b.occultTraps.push({attackSide:p.attackSide,damageRoll:p.damageRoll,id:this.b.nextId++,x:p.x,y:p.y,owner:owner.id,skill:p.skill,rank:p.skillRank||1,autonomous:this.autonomousAttack(p.owner,p),damage:p.damage*passiveTuning(passiveRank(owner,'OP01')).trapDamage,expires:this.b.round+1+Math.floor(passiveRank(owner,'OP01')/3)});if(this.b.occultTraps.length>24)this.b.occultTraps.shift();}
+            else if(h?.terrain&&['O06','O07'].includes(p.skill)&&passiveRank(owner,'OP01')){this.b.occultTraps??=[];this.b.occultTraps.push({attackSide:p.attackSide,damageRoll:p.damageRoll,id:this.b.nextId++,x:p.x,y:p.y,owner:owner.id,skill:p.skill,rank:p.skillRank||1,...((this as any).usesWorldCombat?{visualRank:passiveRank(owner,'OP01')}:null),autonomous:this.autonomousAttack(p.owner,p),damage:p.damage*passiveTuning(passiveRank(owner,'OP01')).trapDamage,expires:this.b.round+1+Math.floor(passiveRank(owner,'OP01')/3)});if(this.b.occultTraps.length>24)this.b.occultTraps.shift();}
             this.remove(p);return true;
         }
         if(p.mode==='curseManifest'){
             for(const t of this.b.units)if(!t.dead&&this.attackAllows(t,p.owner,p)&&this.spatialCurseContains(t,p,p.blast,h?.unit)){if(t.side===1)this.manifest(t,owner,p.skillRank||1,p.soulBoost?1:0);this.hurt(t,p.damage,p.owner,false,p,p);}
-            if(h?.terrain&&passiveRank(owner,'OP01')){this.b.occultTraps??=[];this.b.occultTraps.push({attackSide:p.attackSide,damageRoll:p.damageRoll,id:this.b.nextId++,x:p.x,y:p.y,worldAnchor:this.flightPoint(p).xyz,owner:owner.id,skill:p.skill,rank:p.skillRank||1,autonomous:this.autonomousAttack(p.owner,p),damage:p.damage,expires:this.b.round+1+Math.floor(passiveRank(owner,'OP01')/3)});if(this.b.occultTraps.length>24)this.b.occultTraps.shift();}
+            if(h?.terrain&&passiveRank(owner,'OP01')){this.b.occultTraps??=[];this.b.occultTraps.push({attackSide:p.attackSide,damageRoll:p.damageRoll,id:this.b.nextId++,x:p.x,y:p.y,worldAnchor:this.flightPoint(p).xyz,owner:owner.id,skill:p.skill,rank:p.skillRank||1,...((this as any).usesWorldCombat?{visualRank:passiveRank(owner,'OP01')}:null),autonomous:this.autonomousAttack(p.owner,p),damage:p.damage,expires:this.b.round+1+Math.floor(passiveRank(owner,'OP01')/3)});if(this.b.occultTraps.length>24)this.b.occultTraps.shift();}
             this.remove(p);return true;
         }
         if(p.mode==='curseEnthrall'){if(h?.unit)this.captureEnemy(h.unit,owner,p.skillRank||1,!!p.soulBoost,p.skill,p);this.remove(p);return true;}
@@ -2182,6 +2204,7 @@ export class Engine {
         const fall = Math.ceil(u.maxHp * .2),hpBefore=u.hp;
         u.hp = Math.max((this.b.mode==='practice'&&this.b.practiceCombat&&u.side!==1)||(u as any).honroNonlethal?1:0, u.hp - fall);
         environmentalLoss(this.b,u,hpBefore);
+        if(hpBefore>u.hp)this.presentHpHit(u,hpBefore-u.hp,false);
         u.hurt = .7;
         this.fx('text', u.x, Math.min(this.b.height, u.y - u.h), '#efa797', 18, '−' + fall);
         if (u.hp === 0) {

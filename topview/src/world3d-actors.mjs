@@ -14,7 +14,7 @@ const campaignModels={
   objective:'empty_bier',ledger:'binding'
 };
 const staticModels=new Set(['refuge_gate','field_stretcher','binding_wood','binding_post']);
-function modelKind(unit,battle){
+export function modelKind(unit,battle){
   if(battle.tvMap3&&battle.honroStage===5&&unit.id==='cliff-cleat')return 'binding_wood';
   if(battle.tvMap3&&battle.honroStage===8&&unit.id.startsWith('bier-knot-'))return 'binding_post';
   if(battle.tvMap3&&battle.honroStage===10&&unit.id==='sodan-binding')return 'binding_wood';

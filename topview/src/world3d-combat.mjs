@@ -140,6 +140,8 @@ export function withWorldCombat(Base,C,space,world){
     stopper:2,hit:'none',drag:0,radius:0,gravity:0});
   const legacy=(q,surface)=>({...toLegacy(q,world.elevated&&surface||false),xyz:worldPoint(q)});
   const synthetic=(q)=>q.xyz??toWorld(q.x,q.y,1.02);
+  const visualOrigin=p=>({skill:p.skill,rank:p.visualRank??p.skillRank,id:p.id,mode:p.mode,environment:p.visualEnvironment,
+    ...(p.skill.startsWith('M')&&p.visualPassiveRank>0?{passive:{id:'MP01',rank:p.visualPassiveRank}}:null)});
 
   return class WorldCombatEngine extends Base {
     constructor(...args){
@@ -237,6 +239,7 @@ export function withWorldCombat(Base,C,space,world){
       const player=u.side===0&&!u.summoned&&!u.enthrall;
       if(player&&['M03','M05','M14','M15'].includes(s.id))p.worldWave={heading:-angle*rad};
       if(player&&s.id==='O16')p.worldConverge=true;
+      if(s.cls==='occultist'&&this.b.honroVfxProfile&&!p.visualEnvironment)p.visualEnvironment=this.b.honroVfxProfile;
       if(player&&s.id==='O03')p.worldRain=true;
       if(player&&['S06','S14'].includes(s.id))p.worldSword=true;
       if(player&&s.id==='S12')p.worldOrbit={};
@@ -255,6 +258,7 @@ export function withWorldCombat(Base,C,space,world){
       }
       const origin=this.projectileOrigin(u,s,angle).xyz;
       const mobility=player&&s.branch==='rush'?C.passiveRank(u,'SP03'):0;
+      if(mobility>0)p.visualPassiveRank=mobility;
       const speed=(policy.speedMin+(policy.speedMax-policy.speedMin)*clamp(power,0,1))*(1+.015*mobility);
       const heading=-angle*rad,pitch=(policy.altitude+altitudeOffset)*rad;
       if(policy===highArc){p.worldArc=true;delete p.turnOrder;delete p.turnStraight;delete p.turned;}
@@ -491,6 +495,15 @@ export function withWorldCombat(Base,C,space,world){
       return travel;
     }
     spatialRushLanded(u,p){
+      const drop=Math.max(0,(p.worldApex??p.xyz.z)-p.xyz.z);
+      if(!this.previewing&&['S01','S04','S06','S13','S15'].includes(p.skill)&&
+        (p.skill!=='S15'||p.hit.length>0)){
+        this.emit('fx',{name:'worldLanding',...legacy(p.xyz),impact:{...visualOrigin(p),drop}});
+      }
+      if(p.skill==='S04'){
+        const reach=(p.dived?p.blast:80)/scale;
+        this.impactFx('dust',p.xyz,p,Math.min(reach,.72+drop*.42),'#d6c7a5');
+      }
       if(!world.elevated||!C.gearHas(p,'hw_takeoff')||!C.gearBody(p)||
         !['S01','S04','S06','S13'].includes(p.skill)||p.launchSupport?.level===undefined)return;
       const at=p.xyz,floor=support(at.x,at.y,at.z+.06,face=>face.landable),paid=this.b.cast;
@@ -582,7 +595,7 @@ export function withWorldCombat(Base,C,space,world){
         this.setWorldFlight(child,policy,origin,{vx:d.x*speed,vy:d.y*speed,vz:d.z*speed},0,0);
         child.trail=[this.flightPoint(child)];this.b.projectiles.push(child);
       }
-      this.emit('fx',{name:'inkImpact',...legacy(at),color:'#c4b7d2',size:32});
+      this.emit('fx',{name:'inkImpact',...legacy(at),color:'#c4b7d2',size:32,impact:{...visualOrigin(p),kind:'spirit',radius:.54},art3:true});
       this.remove(p);
     }
     spatialDistance(a,b){
@@ -661,10 +674,35 @@ export function withWorldCombat(Base,C,space,world){
       const d=spreadDirection(frame,azimuth,Math.acos(cos));
       const origin=add(at,d,child.mode==='microWait'?Math.hypot(child.x-p.x,child.y-p.y)/scale:.085);
       if(collision.solidAt(origin)||collision.sweep(at,origin,0)){this.remove(child);return;}
+      const owner=this.unit(p.owner);
+      if(owner&&s.cls==='mage')child.visualPassiveRank=C.passiveRank(owner,'MP01');
       const speed=flat(child.vx,child.vy)/scale,policy=C.spatialChildPolicy(primary(s),child.mode);
       this.setWorldFlight(child,policy,origin,{vx:d.x*speed,vy:d.y*speed,vz:d.z*speed},0,0);
       child.trail=[this.flightPoint(child)];
       child.fuseAt=child.mode==='microWait'?.04+seed*.16:undefined;
+    }
+    impactFx(kind,at,p,radius,color,normal){
+      if(this.previewing)return;
+      this.emit('fx',{name:'worldImpact',...legacy(at),impact:{...visualOrigin(p),kind,radius,color,normal}});
+    }
+    presentHpHit(target,actual,direct,p,source){
+      if(this.previewing||this.suppressWorldHitVfx||target.eaterCapturedBy)return;
+      const body=this.attackShape(target),center=this.aimWorld(target);
+      const tag=this.stepContact?.unit?.id===target.id?this.stepContact.xyz:null;
+      const contact=direct&&Number.isFinite(p?.id)?tag??source?.xyz:null;
+      const at=contact&&flat(contact.x-center.x,contact.y-center.y)<body.radius+.65&&
+        contact.z>=body.low-.32&&contact.z<=body.high+.32?contact:center;
+      const hit={id:this.hitFxSerial=(this.hitFxSerial??0)+1,actual,targetId:target.id,
+        extent:Math.max(body.high-body.low,body.radius*2),
+        ...(direct&&p?.xyz?{direction:{x:p.xyz.vx,y:p.xyz.vy,z:p.xyz.vz}}:null)};
+      this.emit('fx',{name:'worldDamage',...legacy(at),hit});
+    }
+    hurt(target,amount,owner,direct,source,...rest){
+      const sword=source?.skill==='S00'&&!this.previewing;
+      const hp=sword?target.hp+target.shield:0;
+      const result=super.hurt(target,amount,owner,direct,source,...rest);
+      if(sword&&target.hp+target.shield<hp)this.impactFx('chip',this.aimWorld(target),source,.40,'#e5d9bb');
+      return result;
     }
     spatialThunder(p,reach,factor){
       const owner=this.unit(p.owner),damage={...p,secondary:false,autonomous:true};
@@ -672,7 +710,7 @@ export function withWorldCombat(Base,C,space,world){
         if(!this.guidanceTarget(owner,target)||!this.attackAllows(target,p.owner,damage)||
           !this.worldSphereTarget(target,p.xyz,reach/scale))continue;
         const head=this.aimWorld(target);
-        this.emit('fx',{name:'lightningBolt',...legacy(p.xyz),xyz2:head,color:'#b3c4d4',size:2.7});
+        this.emit('fx',{name:'lightningBolt',...legacy(p.xyz),xyz2:head,color:'#b3c4d4',size:2.7,targetId:target.id,lightningSeed:C.cheonroeVisualSeed(p.id,target.id),impact:visualOrigin(p)});
         this.hurt(target,p.damage*.45*factor,p.owner,false,damage,p);
       }
       return true;
@@ -787,7 +825,11 @@ export function withWorldCombat(Base,C,space,world){
     }
     worldShapeEvent(p,shape){
       if(this.inspectWorldImpact)this.lastWorldImpact={xyz:worldPoint(p.xyz),shape,at:performance.now()};
-      this.emit('fx',{name:'worldSkillShape',...legacy(p.xyz),color:p.color,text:JSON.stringify(shape)});
+      const visual=visualOrigin(p);
+      const owner=this.unit(p.owner);
+      if(owner&&p.skill.startsWith('M')&&['arcShell','ringShell','baguaWall'].includes(shape.kind))
+        visual.passive={id:'MP01',rank:C.passiveRank(owner,'MP01')};
+      this.emit('fx',{name:'worldSkillShape',...legacy(p.xyz),color:p.color,text:JSON.stringify(shape),visual});
     }
     cancelWorldSkill(p){
       this.worldShapeEvent(p,{kind:'invalid',at:worldPoint(p.xyz)});
@@ -846,7 +888,7 @@ export function withWorldCombat(Base,C,space,world){
       const gear=C.gearHas(p,'da_sky')&&C.gearBody(p);
       for(const [i,{target,distance,body}] of candidates.entries()){
         const head={x:body.x,y:body.y,z:Math.min(at.z+height,body.high+(body.grounded?0:body.radius))};
-        this.emit('fx',{name:'lightningBolt',...legacy({...head,z:at.z+height}),xyz2:head,color:'#bccfdf',size:3.4});
+        this.emit('fx',{name:'lightningBolt',...legacy({...head,z:at.z+height}),xyz2:head,color:'#bccfdf',size:3.4,targetId:target.id,lightningSeed:C.cheonroeVisualSeed(p.id,target.id),impact:{...visualOrigin(p),ordinal:i,...(gear&&i===0?{gear:{fired:true,accent:0xc4e7ff}}:null)}});
         const falloff=1-.58*clamp(distance/radius,0,1);
         this.hurt(target,p.damage*falloff*(gear?(i===0?1.8:.60):1),p.owner,false,p,p);
       }
@@ -1052,6 +1094,11 @@ export function withWorldCombat(Base,C,space,world){
         if(visual?.p===p)this.onWorldFlight?.(p,h.xyz,visual.t+visual.dt*clamp(h.t??1,0,1),undefined,true);
         if(this.inspectWorldImpact)this.lastWorldImpact={xyz:h.xyz,at:performance.now()};
         this.onWorldContact?.(p,h);
+        if(C.SKILLS[p.skill]?.cls==='archer'&&(h.unit||h.terrain)){
+          const surface=h.worldSurface;
+          const tint=h.unit?'#e1cbb5':/wood|bridge|roof|deck/i.test(surface?.kind+' '+surface?.id)?'#d4b28a':'#e1dfd5';
+          this.impactFx('chip',surface?.point??h.xyz,p,p.mode==='ironChip'?.23:.34,tint,surface?.normal);
+        }
       }
       return super.flightContact(p,h);
     }
@@ -1089,7 +1136,9 @@ export function withWorldCombat(Base,C,space,world){
     spinSlashEffect(owner,range){
       const at=this.spinSlashCenter(owner);
       this.emit('fx',{name:'worldSkillShape',...legacy(at),color:'#e0e6e2',
-        text:JSON.stringify({kind:'slash',at,radius:range/scale})});
+        text:JSON.stringify({kind:'slash',at,radius:range/scale}),
+        visual:{skill:'S05',rank:owner.meleeAction?.visualRank,
+          passive:{id:'SP01',rank:owner.meleeAction?.visualEdgeRank}}});
     }
     spatialEffectAllows(u,p,r){
       if(!p.xyz)return true;
@@ -1297,20 +1346,24 @@ export function withWorldCombat(Base,C,space,world){
         if((!p||this.spatialEffectAllows(row.unit,p,r))&&(!provenance?.worldAnchor||this.worldZoneAllows(row.unit,provenance)))yield row;
       }
     }
-    fx(name,x,y,color,size,text){
+    fx(name,x,y,color,size,text,actorVisual){
       const blast=this.worldBlastFx;
-      if(blast&&x===blast.x&&y===blast.y&&(name==='fireBloom'||name==='burst'&&blast.frost)){
-        this.emit('fx',{name:name==='fireBloom'?name:'frostBloom',x,y,color,size,text,xyz:blast.xyz});
+      if(blast?.impact&&x===blast.x&&y===blast.y&&(name==='fireBloom'||name==='frostBloom'||name==='qiBurst'||name==='burst'||name==='ring')){
+        const fx=name==='burst'&&blast.frost?'frostBloom':name;
+        this.emit('fx',{name:fx,x,y,color,size,text,xyz:blast.xyz,impact:blast.impact});
         return;
       }
-      return super.fx(name,x,y,color,size,text);
+      return super.fx(name,x,y,color,size,text,actorVisual);
     }
     blast(x,y,r,damage,owner,body,p,...rest){
       if(!p?.xyz||r<=0)return super.blast(x,y,r,damage,owner,body,p,...rest);
       const xyz=this.flightOffset(p,{x,y}).xyz;
       if(this.inspectWorldImpact)this.lastWorldImpact={xyz,blast:{at:xyz,radius:r/scale}};
       const prior=this.worldBlastFx;
-      this.worldBlastFx={x,y,xyz,frost:p.mode==='gourdIce'||p.mode==='frost'};
+      const frost=p.mode==='gourdIce'||p.mode==='frost';
+      const kind=frost?'frost':p.skill==='M06'||p.skill==='M13'?'fire':p.skill==='M04'?'sky':
+        p.skill==='O01'||p.skill==='O16'?'spirit':p.skill==='M01'?'dust':null;
+      this.worldBlastFx={x,y,xyz,frost,impact:kind?{...visualOrigin(p),kind,radius:r/scale}:null};
       try{return super.blast(x,y,r,damage,owner,body,p,...rest);}
       finally{this.worldBlastFx=prior;}
     }
@@ -1331,6 +1384,7 @@ export function withWorldCombat(Base,C,space,world){
           if(h.worldSurface?.point)this.commitFlight(p,legacy(h.worldSurface.point));
           p.mode='skyWait';p.xyz={...p.xyz,mode:p.mode,vx:0,vy:0,vz:0};p.vx=p.vy=p.age=0;
           this.emit('sound',{name:'ceramic'});
+          this.impactFx('sky',p.xyz,p,.62,'#aebecf');
           this.worldShapeEvent(p,this.worldWaveShape(p));
           return;
         }
@@ -1340,12 +1394,35 @@ export function withWorldCombat(Base,C,space,world){
       const receipt=this.impactWorld;
       this.impactWorld=p.xyz;
       const startCount=this.b.projectiles.length;
+      const previousStake=this.b.stakes?.at(-1);
       try{super.impact(p,h);}
       finally{this.impactWorld=receipt;}
-      if(!this.b.projectiles.includes(p))return;
+      const placed=this.b.stakes?.at(-1);
+      if(placed?.xyz&&placed!==previousStake)this.impactFx('stake',placed.xyz,p,.68,'#d0bc91',placed.normal);
+      if(!this.b.projectiles.includes(p)){
+        if(!this.previewing&&p.skill.startsWith('A')&&!p.body&&!p.mode.endsWith('Chip')&&h.xyz&&(h.unit||h.worldSurface)){
+          const surface=h.worldSurface, target=h.unit;
+          const velocity=h.velocity??{x:before.vx,y:before.vy,z:before.vz};
+          const marked=target?.salheun?.[p.owner]?.projectiles.includes(p.id);
+          // Rock already receives a sharp chip effect. Wooden and earthen
+          // surfaces, and actual terminal body contacts, can carry the arrow.
+          if(flat(velocity.x,velocity.y,velocity.z)>.05&&
+            (target||!['rock','cliff','water','riverbed'].includes(surface?.kind))){
+            const at=surface?.point??h.xyz;
+            const branch=C.SKILLS[p.skill]?.branch;
+            const model=branch==='speed'?'heavy':branch==='drop'?'arc':'precision';
+            const terrain=this.b.terrain.find(t=>t.id===h.terrain?.id);
+            this.emit('fx',{name:'arrowLodged',...legacy(at),arrow:{id:p.id,owner:p.owner,round:this.b.round,
+              model,velocity,target:target?.id,actorAt:target?this.actorWorld(target):null,
+              markTurn:marked?this.unit(p.owner)?.arrowTurn:undefined,terrain:terrain?.id}});
+          }
+        }
+        return;
+      }
       if(this.flightActor===p&&h.xyz&&h.t>=0&&h.t<1)this.stepContact=h;
       const surface=h.worldSurface;
       if(surface&&p.bounces>oldBounce){
+        if(p.skill==='M02')this.impactFx('chip',surface.point??p.xyz,p,.43,'#b7e4ef',surface.normal);
         const legacyHeading=Math.atan2(p.vy,p.vx);
         const v=h.velocity??{x:before.vx,y:before.vy,z:before.vz},n=surface.normal;
         const approach=v.x*n.x+v.y*n.y+v.z*n.z;
@@ -1372,13 +1449,34 @@ export function withWorldCombat(Base,C,space,world){
       }
     }
     emit(type,extra={}){
+      if(type==='fx'&&extra.name==='swordCut'&&!this.previewing){
+        const flight=this.flightActor,cast=extra.cutOrigin;
+        const owner=cast?this.unit(cast.owner):this.b.units.find(u=>Math.abs(u.x-extra.x)<.01&&Math.abs(u.y-u.h*.5-extra.y)<.01)
+          ??(flight?.body?this.unit(flight.owner):undefined);
+        if(owner&&Number.isFinite(extra.size)&&extra.size>0){
+          const landing=flight?.body&&flight.owner===owner.id;
+          const foot=landing?(this.stepContact?.xyz??flight.xyz):this.actorWorld(owner);
+          const v=landing?flight.xyz:null;
+          const angle=v&&flat(v.vx,v.vy)>.1?Math.atan2(v.vy,v.vx):-owner.angle*rad;
+          const arc=extra.text?JSON.parse(extra.text):{angle,span:extra.y2===3?Math.PI*1.40:Math.PI*.81};
+          extra={...extra,xyz:{...foot,z:foot.z+(extra.y2===3?.16:.94)},
+            cut:{...arc,radius:extra.size/scale,variant:extra.y2??0,skill:cast?.skill??(landing?flight.skill:owner.meleeAction?.skill??this.b.cast?.skill),
+              rank:cast?.rank??(landing?flight.skillRank:owner.meleeAction?.visualRank),edgeRank:cast?.edgeRank}};
+        }
+      }
+      if(this.usesWorldCombat&&type==='fx'&&!extra.xyz){
+        const visual=extra.actorVisual,target=visual&&this.unit(visual.targetId);
+        if(target)extra={...extra,xyz:worldPoint(this.actorWorld(target))};
+      }
       if(this.usesWorldCombat&&type==='fx'&&!extra.xyz){
         const q=this.impactWorld??this.flightActor?.xyz;
         if(q&&Number.isFinite(extra.x)&&Number.isFinite(extra.y)
           &&flat(extra.x-toLegacy(q).x,extra.y-toLegacy(q).y)<45){
           const xyz2=Number.isFinite(extra.x2)&&Number.isFinite(extra.y2)?
             {x:q.x+(extra.x2-extra.x)/scale,y:q.y+(extra.y2-extra.y)/scale,z:q.z}:undefined;
-          extra={...extra,xyz:worldPoint(q),...(xyz2?{xyz2}:null)};
+          const p=this.flightActor;
+          extra={...extra,xyz:worldPoint(q),...(xyz2?{xyz2}:null),
+            ...(p&&!extra.visual?{visual:visualOrigin(p)}:null)};
         }
       }
       return super.emit(type,extra);
