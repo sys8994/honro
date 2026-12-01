@@ -36,7 +36,8 @@ def combat(page):
       const shot=sim.b.projectiles[0],hp=sim.b.units.map(unit=>unit.hp);
       let actual;
       sim.onWorldContact=(q,hit)=>{if(q===shot)actual??=hit.xyz;};
-      for(let i=0;i<1500&&sim.b.projectiles.includes(shot);i++)sim.stepProjectile(shot,HONRO_CORE.STEP);
+      const step=sim.simulationStep??HONRO_CORE.STEP;
+      for(let i=0;i<Math.ceil(12.5/step)&&sim.b.projectiles.includes(shot);i++)sim.stepProjectile(shot,step);
       const damage=sim.b.units.map((unit,i)=>hp[i]-unit.hp);
       if(!actual||!p.firstContact?.xyz||Math.hypot(...['x','y','z'].map(k=>actual[k]-p.firstContact.xyz[k]))>1e-7)
         throw Error('Preview and physical engine disagreed '+JSON.stringify({actual,expected:p.firstContact?.xyz,damage}));
@@ -151,10 +152,10 @@ def desktop(page, capture):
     assert near(ordered,clicked,('x','y')) and arrived['move']<moved['move'], (ordered,clicked,arrived)
 
     page.keyboard.press('z')
-    page.keyboard.down('ArrowUp')
+    page.keyboard.down('ArrowLeft')
     angled = view(page)
     page.wait_for_function('a=>Math.abs(HonroApp.engine.active.angle-a)>.7',arg=angled['angle'])
-    page.keyboard.up('ArrowUp')
+    page.keyboard.up('ArrowLeft')
     assert view(page)['world']==angled['world']
     page.keyboard.press('z')
     page.keyboard.down('Shift')
@@ -217,11 +218,11 @@ def desktop(page, capture):
     page.evaluate("""()=>{
       const a=HonroApp,e=a.engine,fire=e.fire;
       window.m32Shot={};
-      e.fire=function(id,angle,power,...args){
-        const expected=this.predict(this.active,HONRO_CORE.SKILLS[id],angle,power);
+      e.fire=function(id,angle,power,ai,order,elevation){
+        const expected=this.predict(this.active,HONRO_CORE.SKILLS[id],angle,power,undefined,true,false,elevation);
         Object.assign(m32Shot,{id,angle,power,expected:expected.firstContact?.xyz,
           displayAngle:a.scene.xyzPreview.angle,displayPower:a.scene.xyzPreview.power});
-        return fire.call(this,id,angle,power,...args);
+        return fire.call(this,id,angle,power,ai,order,elevation);
       };
       e.onWorldContact=(_p,h)=>{m32Shot.actual??=h.xyz;};
     }""")
