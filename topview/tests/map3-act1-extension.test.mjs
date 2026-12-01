@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {terrainSpace} from '../src/terrain.mjs';
 import {createWorldCombat} from '../src/world3d-combat.mjs';
+import {THREE} from '../characters/world-api.mjs';
 
 const read=path=>JSON.parse(fs.readFileSync(new URL(path,import.meta.url)));
 const chapters=[
@@ -73,6 +74,9 @@ test('09 and 10 use the same ordered objects and physical shrine sockets',()=>{
   const aw=createWorldCombat(a,read('../data/act1-09-world3d-map3.json'));
   const bw=createWorldCombat(b,read('../data/act1-10-world3d-map3.json'));
   assert.deepEqual(b.objects.slice(0,a.objects.length),a.objects);
+  assert.equal(a.minorElevation.seed,b.minorElevation.seed);
+  const sharedEdits=new Map(b.minorElevation.edits.map(edit=>[edit.name,edit]));
+  for(const edit of a.minorElevation.edits)assert.deepEqual(sharedEdits.get(edit.name),edit);
   for(const [one,two] of [['receiverWest','receiverWest'],['receiverEast','receiverEast'],['sodan','ritual'],['well','start']]){
     assert.deepEqual(a.anchors[one],b.anchors[two]);
     const {x,y}=a.anchors[one];
@@ -91,4 +95,23 @@ test('05 cliff socket has water in the closed shot and open rock clearance',()=>
   const closed=world.collision.sweep(start,end,.038);
   assert.equal(closed?.id,'waterfall-window');
   assert.equal(world.collision.sweep(start,end,.038,triangle=>triangle.id!=='waterfall-window'),undefined);
+});
+
+test('06 seven surveyed cliff seams block view and projectiles below the rim',()=>{
+  const map=read('../data/act1-06-map3.json'),packet=read('../data/act1-06-world3d-map3.json');
+  const world=createWorldCombat(map,packet);
+  const aim=world.toWorld(19.8*360,8.08*360);
+  const w=1240,h=657,zoom=.43,fov=38,pitch=38*Math.PI/180,yaw=.1;
+  const arm=h/(2*Math.tan(fov*Math.PI/360)*zoom*40),run=Math.cos(pitch)*arm;
+  const camera=new THREE.PerspectiveCamera(fov,w/h,.08,200);
+  camera.position.set(aim.x+Math.sin(yaw)*run,aim.z+Math.sin(pitch)*arm,aim.y+Math.cos(yaw)*run);
+  camera.lookAt(aim.x,aim.z,aim.y);
+  camera.updateMatrixWorld();
+  const ray=new THREE.Raycaster();
+  for(const [x,y] of [[480,260],[478,248],[493,256],[495,252],[507,266],[524,275],[719,288]]){
+    ray.setFromCamera(new THREE.Vector2(x/w*2-1,1-y/h*2),camera);
+    const {origin:o,direction:d}=ray.ray;
+    const hit=world.collision.sweep({x:o.x,y:o.z,z:o.y},{x:o.x+200*d.x,y:o.z+200*d.z,z:o.y+200*d.y});
+    assert.equal(hit?.kind,'cliff',`at ${x}, ${y}`);
+  }
 });

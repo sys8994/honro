@@ -72,11 +72,35 @@ def exterior_water(water, h, px_per_meter):
     return unary_union([water, *additions])
 
 
+def complete_tier_faces(tops, groups, field):
+    """Recover coincident cliff runs separated by Tiled rounding."""
+    surveyed=unary_union([edge for edges in groups.values() for edge in edges])
+    covered=surveyed.buffer(.008).union(field.boundary.buffer(.008))
+    for high,upper in reversed(sorted(tops.items())):
+        if high<=0:
+            continue
+        for line in parts(upper.boundary.difference(covered),'LineString'):
+            for a,b in zip(line.coords,list(line.coords)[1:]):
+                dx,dy=b[0]-a[0],b[1]-a[1]
+                length=hypot(dx,dy)
+                if length<.06:
+                    continue
+                x,y=(a[0]+b[0])/2,(a[1]+b[1])/2
+                nx,ny=dy/length,-dx/length
+                if upper.covers(Point(x+nx*.012,y+ny*.012)):
+                    nx,ny=-nx,-ny
+                neighbor=Point(x+nx*.035,y+ny*.035)
+                low=next((level for level,shape in tops.items() if shape.covers(neighbor)),None)
+                if low is not None and low<high:
+                    groups[(high,low)].append(LineString((a,b)))
+
+
 def compile_world3d(m):
     scale_x, scale_z = (m[key] / METERS_PER_CELL for key in ('tileWidth', 'tileHeight'))
     rise = m['relief']['rise']
     collision = CollisionBake(scale_x,scale_z,rise,METERS_PER_LEVEL)
     width, height = m['width'] * m['tileWidth'], m['height'] * m['tileHeight']
+    stitched=m['meta'].get('map3') and m['meta']['stage']>=4
     xpad, zpad = EXTERIOR_METERS * scale_x, EXTERIOR_METERS * scale_z
     levels = {int(level): area(polys) for level, polys in m['relief']['levels'].items()}
     material_areas = {name: area(polys) for name, polys in m['surfaceRegions'].items()}
@@ -312,6 +336,19 @@ def compile_world3d(m):
     else:
         valley_water=exterior_water(water0,height,scale_z) if not water0.is_empty else water0
     exterior = extent.difference(higher.union(valley_water)).difference(cut)
+    aprons=[]
+    def join_surfaces(upper,upper_height,lower,lower_height):
+        if lower.geom_type=='GeometryCollection':
+            lower=unary_union(parts(lower,'Polygon'))
+        for edge in parts(upper.boundary.intersection(lower.boundary),'LineString'):
+            for a,b in zip(edge.coords,list(edge.coords)[1:]):
+                ya,yb=upper_height(*a),upper_height(*b)
+                za,zb=lower_height(*a),lower_height(*b)
+                if abs(ya-za)+abs(yb-zb)<=.0001:
+                    continue
+                face=((a[0],ya,a[1]),(b[0],yb,b[1]),(b[0],zb,b[1]),(a[0],za,a[1]))
+                quad('cliff',*face)
+                collision.atlas_quad('cliff',face)
     # Continue the known ridges into the exterior at map edges. The apron slopes
     # back into the valley and has no impact on navigation within the original map.
     blend = 5.5
@@ -325,7 +362,7 @@ def compile_world3d(m):
             apron = unary_union(parts(apron,'Polygon'))
             if apron.is_empty:
                 continue
-        def shoulder(x,z):
+        def shoulder(x,z,level=level,upper_metric=upper_metric):
             edge = Point(x/scale_x,z/scale_z)
             return level*METERS_PER_LEVEL*max(0,1-upper_metric.distance(edge)/blend)
         flat('valley',apron,shoulder,spacing=4.5)
@@ -339,9 +376,16 @@ def compile_world3d(m):
                         face = ((a[0],ya,a[1]),(b[0],yb,b[1]),(b[0],y0,b[1]),(a[0],y0,a[1]))
                         quad('cliff',*face)
                         collision.atlas_quad('cliff',face)
+        if stitched:
+            for prior,altitude in aprons:
+                join_surfaces(prior,altitude,apron,shoulder)
+            aprons.append((apron,shoulder))
         exterior = exterior.difference(apron)
     flat('valley',exterior,0,spacing=8)
     collision.flat('valley',exterior,0,landable=True)
+    if stitched:
+        for apron,altitude in aprons:
+            join_surfaces(apron,altitude,exterior,lambda *_:0)
     for level, water in water_regions:
         if level == 0:
             water = valley_water
@@ -445,6 +489,8 @@ def compile_world3d(m):
     for face in m['relief']['faces']:
         high, low = face['high'], face['low']
         face_groups[(high,low)].append(affinity.translate(LineString(face['line']),yoff=high*rise))
+    if stitched:
+        complete_tier_faces(tops,face_groups,box(0,0,width,height))
     face_edges = meters(unary_union([edge for edges in face_groups.values() for edge in edges]),scale_x,scale_z)
     for (high,low),edges in face_groups.items():
         upper = meters(tops[high],scale_x,scale_z)
