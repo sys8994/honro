@@ -1,0 +1,36 @@
+{
+  "xyz": true,
+  "revision": "e48c0ef7e6de22e8",
+  "rows": [
+    {
+      "location": "altar",
+      "id": "sodan-binding",
+      "start": {
+        "x": 70.4,
+        "y": 19.2,
+        "z": 4.5
+      },
+      "target": {
+        "x": 84.8,
+        "y": 28.8,
+        "z": 5.51464
+      },
+      "distance": 17.306646122227143,
+      "before": 3366,
+      "answer": {
+        "aim": -33.69006752597981,
+        "power": 0.82,
+        "predicted": 83,
+        "sample": {
+          "x": 84.47258099249001,
+          "y": 28.6143990508787,
+          "z": 4.78387753002436
+        },
+        "fired": true,
+        "after": 3283,
+        "damage": 83
+      }
+    }
+  ],
+  "errors": []
+}

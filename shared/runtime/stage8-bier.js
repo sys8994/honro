@@ -124,9 +124,19 @@ function cancelScene(app){const b=app.engine.b,m=memory(b),owned=ownedScene(app)
  if(owned)G.HonroStory.draw(app);if(changed){G.HonroStory.save(app);app.dirty=true;}return changed;
 }
 const waveLabels={'stage8-first-seal':'서쪽 창고 산개 3','stage8-settled-crows':'높은 가지 까마귀 3','stage8-low-health':'동쪽 후미 산개 2'};
+const map3WaveLabels={'stage8-first-seal':'서쪽 창고 산개 2 · 상두꾼 2','stage8-settled-crows':'중앙 마당 까마귀 3 · 박쥐 1','stage8-low-health':'동쪽 후미 산개 2 · 상두꾼 2'};
 function noticeText(b){const m=memory(b),parts=[];if(['won','lost'].includes(b.phase))return'';
  if(m.status==='announced')parts.push('상여 → 중앙 아래뜰');else if(m.status==='blocked')parts.push('상여 이동 보류'+(m.blockers?.length?' ('+[...new Set(m.blockers.map(p=>p.label))].slice(0,3).join('·')+')':''));else if(m.status==='moving')parts.push('상여가 중앙 아래뜰로 이동 중');
- for(const source of sources){const w=m.warnings[source];if(w&&!w.cancelled&&!m.entries[source])parts.push((G.HonroEncounterDensity?.active(b)?({'stage8-first-seal':'서쪽 창고 산개 2 · 까마귀 1','stage8-settled-crows':'마당 위 까마귀 3','stage8-low-health':(w.entry?.label||'중앙 마당 동쪽 오름길')+' 산개 1 · 혼불 1'}[source]):waveLabels[source])+(w.status==='blocked'?' 진입 보류':''));}
+ for(const source of sources){
+  const w=m.warnings[source];if(!w||w.cancelled||m.entries[source])continue;
+  let label=waveLabels[source];
+  if(b.tvMap3)label=map3WaveLabels[source];
+  else if(G.HonroEncounterDensity?.active(b))label={
+   'stage8-first-seal':'서쪽 창고 산개 2 · 까마귀 1','stage8-settled-crows':'마당 위 까마귀 3',
+   'stage8-low-health':(w.entry?.label||'중앙 마당 동쪽 오름길')+' 산개 1 · 혼불 1'
+  }[source];
+  parts.push(label+(w.status==='blocked'?' 진입 보류':''));
+ }
  return parts.length?parts.join(' · ')+' · 다음 행동 끝에 안전 확인':'';
 }
 function publishNotice(app){const b=app.engine.b,m=memory(b),text=ended(app)?'':noticeText(b);if(text){if((typeof app.eventText==='string'?app.eventText:m.notice)!==text)app.event(text);m.notice=text;}else if(m.notice){if(app.eventText===m.notice){app.eventText='';app.eventUntil=0;app.dirty=true;}if(b.honroState?.tacticalNotices)b.honroState.tacticalNotices=b.honroState.tacticalNotices.filter(n=>n.text!==m.notice);delete m.notice;}return text;}
@@ -144,7 +154,10 @@ function cleanup(app){const b=app.engine?.b;if(!active(b))return false;
 }
 function warnWave(app,source){const b=app.engine.b,m=memory(b);if(m.warnings[source]||m.entries[source]||ended(app)||source!==sources[0]&&!alive(boss(b)))return;const at=entryFor(b,source);if(!at)return;
  m.warnings[source]={status:'announced',serial:serial(b),eligibleAfterSerial:serial(b)+1,round:b.round,side:at.side,offered:{},...(G.HonroEncounterDensity?.active(b)&&source==='stage8-low-health'?{entry:clone(at),entryRegion:at.region}: {})};b.honroState.flags['event:'+gate(source)]=true;
- if(G.HonroEncounterDensity?.active(b)&&source==='stage8-low-health'){const ev=(b.honroEvents||[]).find(ev=>ev.id===source);if(ev){ev.warning=ev.text=at.label+'에서 산개 한 마리와 혼불이 다가온다. 다음 행동에 그 입구를 살피세요.';ev.entry={x:at.x,y:at.y};}}
+ if(b.tvMap3){
+  const [position]=G.HonroTopview.map3SpawnActions(source),ev=b.honroEvents?.find(q=>q.id===source);
+  if(position&&ev){ev.warning=ev.text=map3WaveLabels[source]+' · 다음 행동에 입구를 살피세요.';ev.entry={x:position.x,y:position.y};}
+ }else if(G.HonroEncounterDensity?.active(b)&&source==='stage8-low-health'){const ev=(b.honroEvents||[]).find(ev=>ev.id===source);if(ev){ev.warning=ev.text=at.label+'에서 산개 한 마리와 혼불이 다가온다. 다음 행동에 그 입구를 살피세요.';ev.entry={x:at.x,y:at.y};}}
  publishNotice(app);app.dirty=true;offer(app);
 }
 function prepareWaves(app){const b=app.engine?.b;if(!active(b)||cleanup(app)||paused(app))return;const m=memory(b),seals=G.HonroQuestTargets.records(b).filter(t=>t.honroSeal);m.sealIdsSeen=seals.filter(t=>t.broken).map(t=>t.id);
@@ -245,6 +258,11 @@ function pendingCrowWarning(b){
  if(!active(b)||!G.HonroEncounterDensity?.active(b)||['won','lost'].includes(b.phase)||!alive(boss(b)))return null;
  const source='stage8-settled-crows',m=b.honroState?.stage8Bier,w=m?.warnings?.[source],at=b.honroStage8BierSpec?.entries?.[source];
  if(!w||w.cancelled||m.entries?.[source]||!['announced','blocked'].includes(w.status)||!Number.isFinite(at?.x)||!Number.isFinite(at?.y))return null;
+ if(b.tvMap3){
+  const [position]=G.HonroTopview.map3SpawnActions(source);if(!position)return null;
+  return {id:'stage8-settled-crows-warning',kind:'reinforcement-warning',x:position.x,y:position.y,
+    label:map3WaveLabels[source]+(w.status==='blocked'?' 진입 대기':' 예고')};
+ }
  // Geometry-only bodies reuse the exact spawn clearance predicate. Do not call
  // createEnemy here: its unit constructor advances a global actor sequence.
  const def=G.HonroWorld.archetypes.crow,n=(b.honroEvents||[]).find(e=>e.id===source)?.action?.n||3,choices=[at,...(at.alternates||[]).filter(p=>!p.side||p.side===at.side)];let selected=null;

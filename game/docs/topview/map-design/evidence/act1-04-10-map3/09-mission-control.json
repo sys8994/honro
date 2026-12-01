@@ -1,0 +1,84 @@
+{
+  "id": 9,
+  "checks": [
+    {
+      "name": "all player or mission approaches connected",
+      "pass": true,
+      "details": {
+        "start": true,
+        "receiverWest": true,
+        "well": true,
+        "receiverEast": true,
+        "sodan": true,
+        "exit": true,
+        "lookout": true,
+        "receiver-west": true,
+        "receiver-east": true,
+        "npc-sodan": true,
+        "marker-0": true,
+        "marker-1": true,
+        "marker-2": true,
+        "marker-3": true,
+        "marker-4": true,
+        "marker-5": true,
+        "marker-6": true,
+        "p-archer": true,
+        "p-mage": true,
+        "p-knight": true
+      }
+    },
+    {
+      "name": "entry is pending",
+      "pass": true
+    },
+    {
+      "name": "still courtyard",
+      "pass": true
+    },
+    {
+      "name": "contested site refuses installation",
+      "pass": true,
+      "details": {
+        "ready": false,
+        "reason": "터 곁의 적을 밀쳐내거나 제압하세요",
+        "used": false
+      }
+    },
+    {
+      "name": "receiver-west installed on legal ground",
+      "pass": true,
+      "details": {
+        "ready": true,
+        "reason": "상호작용",
+        "used": true
+      }
+    },
+    {
+      "name": "receiver-east installed on legal ground",
+      "pass": true,
+      "details": {
+        "ready": true,
+        "reason": "상호작용",
+        "used": true
+      }
+    },
+    {
+      "name": "both receivers required",
+      "pass": true
+    },
+    {
+      "name": "native victory phase",
+      "pass": true,
+      "details": {
+        "summary": "주민 대피 후 받이진 준비 · 2/2 · 위협 24명"
+      }
+    }
+  ],
+  "measurements": {},
+  "input": "controlled mission, not continuous play",
+  "errors": [],
+  "world": {
+    "xyz": true,
+    "revision": "ee3aaac1f6e095e6"
+  }
+}

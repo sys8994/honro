@@ -1,0 +1,332 @@
+{
+  "id": 10,
+  "checks": [
+    {
+      "name": "all player or mission approaches connected",
+      "pass": true,
+      "details": {
+        "start": true,
+        "altar": true,
+        "eastHall": true,
+        "exit": true,
+        "outerEast": true,
+        "receiverEast": true,
+        "receiverWest": true,
+        "ritual": true,
+        "westHall": true,
+        "receiver-west": true,
+        "receiver-east": true,
+        "boss": true,
+        "sodan-binding": true,
+        "marker-0": true,
+        "marker-1": true,
+        "marker-2": true,
+        "marker-3": true,
+        "marker-4": true,
+        "marker-5": true,
+        "marker-6": true,
+        "p-archer": true,
+        "p-mage": true,
+        "p-knight": true
+      }
+    },
+    {
+      "name": "entry is pending",
+      "pass": true
+    },
+    {
+      "name": "bound Sodan is protected, two arrays inherited",
+      "pass": true
+    },
+    {
+      "name": "break outer binding without killing Sodan",
+      "pass": true
+    },
+    {
+      "name": "cooperation earns first real two-front wave",
+      "pass": true,
+      "details": {
+        "phase": "protecting",
+        "sources": [
+          "west",
+          "east"
+        ]
+      }
+    },
+    {
+      "name": "channeler loss fails",
+      "pass": true
+    },
+    {
+      "name": "six completed enemy intervals unlock withdrawal",
+      "pass": true,
+      "details": {
+        "hold": 6,
+        "waves": 4
+      }
+    },
+    {
+      "name": "bounded wave schedule uses actual west/east/south slots",
+      "pass": true,
+      "details": [
+        {
+          "index": 0,
+          "units": [
+            [
+              "west",
+              "hound",
+              {
+                "x": 5.4000594,
+                "y": 48.0098218912,
+                "z": 2.9375037125
+              }
+            ],
+            [
+              "west",
+              "hound",
+              {
+                "x": 7.545,
+                "y": 48.171058072,
+                "z": 2.96956431475
+              }
+            ],
+            [
+              "west",
+              "hound",
+              {
+                "x": 8.836858425600001,
+                "y": 50.5334936368,
+                "z": 2.97082832385
+              }
+            ],
+            [
+              "west",
+              "hound",
+              {
+                "x": 5.9140360496,
+                "y": 51.150454508799996,
+                "z": 2.9969034067999996
+              }
+            ],
+            [
+              "east",
+              "crow",
+              {
+                "x": 106.64208995040002,
+                "y": 18.579275928,
+                "z": 7.130602372749999
+              }
+            ],
+            [
+              "east",
+              "crow",
+              {
+                "x": 108.6531966,
+                "y": 17.0051253456,
+                "z": 7.1768225608
+              }
+            ],
+            [
+              "east",
+              "crow",
+              {
+                "x": 111.0813735504,
+                "y": 17.2965986176,
+                "z": 7.21922578335
+              }
+            ],
+            [
+              "east",
+              "crow",
+              {
+                "x": 106.8216965248,
+                "y": 21.116971708799998,
+                "z": 7.1381783202549
+              }
+            ]
+          ]
+        },
+        {
+          "index": 1,
+          "units": [
+            [
+              "south",
+              "hound",
+              {
+                "x": 93.7464965744,
+                "y": 78.00659367200001,
+                "z": 0.037706319225347056
+              }
+            ],
+            [
+              "south",
+              "hound",
+              {
+                "x": 96.29893812479999,
+                "y": 78.0934388,
+                "z": 0.04041996249999991
+              }
+            ],
+            [
+              "south",
+              "hound",
+              {
+                "x": 98.1346167744,
+                "y": 79.20332963679999,
+                "z": 0.03329245727093441
+              }
+            ],
+            [
+              "south",
+              "boar",
+              {
+                "x": 92.65225384960002,
+                "y": 79.9712350912,
+                "z": 0.05461715077440923
+              }
+            ],
+            [
+              "south",
+              "boar",
+              {
+                "x": 94.1408198752,
+                "y": 81.824683928,
+                "z": 0.01512075165000041
+              }
+            ],
+            [
+              "south",
+              "boar",
+              {
+                "x": 95.6385872496,
+                "y": 82.0430576368,
+                "z": 0.013845327434135492
+              }
+            ]
+          ]
+        },
+        {
+          "index": 3,
+          "units": [
+            [
+              "high",
+              "crow",
+              {
+                "x": 64.1478331504,
+                "y": 7.504429928,
+                "z": 8.65
+              }
+            ],
+            [
+              "high",
+              "crow",
+              {
+                "x": 64.6535988752,
+                "y": 6.008399128,
+                "z": 8.65
+              }
+            ],
+            [
+              "high",
+              "crow",
+              {
+                "x": 67.3406556,
+                "y": 5.8359861824,
+                "z": 8.608791302252168
+              }
+            ],
+            [
+              "high",
+              "crow",
+              {
+                "x": 66.2305566752,
+                "y": 9.1852253088,
+                "z": 8.65
+              }
+            ],
+            [
+              "east",
+              "bat",
+              {
+                "x": 108.9499972992,
+                "y": 21.256873817600002,
+                "z": 7.15
+              }
+            ],
+            [
+              "east",
+              "bat",
+              {
+                "x": 111.5910248,
+                "y": 20.6282131632,
+                "z": 7.15536833865
+              }
+            ]
+          ]
+        },
+        {
+          "index": 5,
+          "units": [
+            [
+              "south",
+              "hound",
+              {
+                "x": 104.9915390992,
+                "y": 90.1902854544,
+                "z": -0.03155357954999999
+              }
+            ],
+            [
+              "south",
+              "hound",
+              {
+                "x": 107.4024580256,
+                "y": 92.5372317456,
+                "z": -0.018981281439382477
+              }
+            ],
+            [
+              "south",
+              "boar",
+              {
+                "x": 104.82583355039998,
+                "y": 93.7792802912,
+                "z": -0.08701274111761424
+              }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "three companions are insufficient",
+      "pass": true
+    },
+    {
+      "name": "Sodan walks to the same eastern gate",
+      "pass": true,
+      "details": {
+        "distance": 117,
+        "people": 4
+      }
+    },
+    {
+      "name": "normal act completion stored",
+      "pass": true
+    },
+    {
+      "name": "native victory phase",
+      "pass": true,
+      "details": {
+        "summary": "네 사람 모두 동쪽 외문으로 대피 완료"
+      }
+    }
+  ],
+  "measurements": {},
+  "input": "controlled mission, not continuous play",
+  "errors": [],
+  "world": {
+    "xyz": true,
+    "revision": "c2371d47e408abd8"
+  }
+}

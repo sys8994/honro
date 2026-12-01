@@ -1,0 +1,80 @@
+{
+  "mode": "isolated profile handoff after native stage-10 victory and ending",
+  "sequence": [
+    {
+      "screen": "act-ending",
+      "seen": false,
+      "still": "act1-release",
+      "beat": "0",
+      "focus": "he-root"
+    },
+    {
+      "screen": "act-ending",
+      "seen": false,
+      "still": "act1-release",
+      "beat": "1",
+      "focus": "he-root"
+    },
+    {
+      "screen": "act-ending",
+      "seen": false,
+      "still": "act1-2",
+      "beat": "0",
+      "focus": "he-root"
+    },
+    {
+      "screen": "act-ending",
+      "seen": false,
+      "still": "act1-2",
+      "beat": "1",
+      "focus": "he-root"
+    },
+    {
+      "screen": "title",
+      "seen": true,
+      "still": null,
+      "beat": null,
+      "focus": "honro"
+    }
+  ],
+  "fullGame": {
+    "next": 11,
+    "joined": false,
+    "cleared": true,
+    "pendingAct": false,
+    "isTopview": false,
+    "screen": "title",
+    "store": [
+      null,
+      null
+    ]
+  },
+  "errors": [],
+  "entryPath": "web/entries/game-normal51.19e5508a9931ddd7.js",
+  "entered": {
+    "stage": 11,
+    "party": [
+      [
+        "p-archer",
+        "archer",
+        575
+      ],
+      [
+        "p-mage",
+        "mage",
+        454
+      ],
+      [
+        "p-knight",
+        "knight",
+        762
+      ],
+      [
+        "p-occultist",
+        "occultist",
+        604
+      ]
+    ],
+    "sodanJoined": true
+  }
+}

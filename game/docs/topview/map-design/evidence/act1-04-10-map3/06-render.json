@@ -1,0 +1,505 @@
+{
+  "stage": 6,
+  "stageName": "끊어진 나무다리",
+  "xyz": true,
+  "screen": "battle",
+  "revision": "130523f1b0cda41c",
+  "levels": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+  ],
+  "population": 30,
+  "units": [
+    {
+      "id": "p-archer",
+      "name": "설오",
+      "team": 0,
+      "hp": 365,
+      "location": {
+        "x": 6.72,
+        "y": 48,
+        "z": 1.5
+      }
+    },
+    {
+      "id": "p-mage",
+      "name": "담허",
+      "team": 0,
+      "hp": 390,
+      "location": {
+        "x": 9.92,
+        "y": 48,
+        "z": 1.48
+      }
+    },
+    {
+      "id": "p-knight",
+      "name": "휘겸",
+      "team": 0,
+      "hp": 659,
+      "location": {
+        "x": 8.746666666666666,
+        "y": 50.10888888888889,
+        "z": 1.4766683249088706
+      }
+    },
+    {
+      "id": "objective",
+      "name": "부상자 운반대",
+      "team": 2,
+      "hp": 1850,
+      "location": {
+        "x": 46.4,
+        "y": 50.56,
+        "z": 0
+      }
+    },
+    {
+      "id": "ally-ropeguard",
+      "name": "노위",
+      "team": 2,
+      "hp": 690,
+      "location": {
+        "x": 40.096000000000004,
+        "y": 36.64,
+        "z": 2.9530000000000003
+      }
+    },
+    {
+      "id": "midboss-stage6",
+      "name": "부러진 교각귀",
+      "team": 1,
+      "hp": 734,
+      "location": {
+        "x": 89.6,
+        "y": 52.47999999999999,
+        "z": 1.5
+      }
+    },
+    {
+      "id": "foe-0",
+      "name": "들린 산개",
+      "team": 1,
+      "hp": 281,
+      "location": {
+        "x": 24.0710029504,
+        "y": 52.793301271999994,
+        "z": -0.05200968281708809
+      }
+    },
+    {
+      "id": "foe-0-cluster",
+      "name": "들린 산개",
+      "team": 1,
+      "hp": 281,
+      "location": {
+        "x": 26.297320124800002,
+        "y": 53.224592145600006,
+        "z": -0.07346299089999947
+      }
+    },
+    {
+      "id": "foe-1",
+      "name": "들린 멧돼지",
+      "team": 1,
+      "hp": 281,
+      "location": {
+        "x": 27.7901624752,
+        "y": 55.4654450544,
+        "z": -0.08503289325
+      }
+    },
+    {
+      "id": "foe-1-cluster",
+      "name": "들린 멧돼지",
+      "team": 1,
+      "hp": 281,
+      "location": {
+        "x": 24.824263350400003,
+        "y": 56.6201928,
+        "z": -0.06300618254702121
+      }
+    },
+    {
+      "id": "foe-2",
+      "name": "들린 상두꾼",
+      "team": 1,
+      "hp": 407,
+      "location": {
+        "x": 85.5412427744,
+        "y": 33.8528216,
+        "z": 3
+      }
+    },
+    {
+      "id": "foe-2-cluster",
+      "name": "들린 상두꾼",
+      "team": 1,
+      "hp": 509,
+      "location": {
+        "x": 87.30267987520001,
+        "y": 32.4245921456,
+        "z": 3
+      }
+    },
+    {
+      "id": "foe-3",
+      "name": "들린 산개",
+      "team": 1,
+      "hp": 281,
+      "location": {
+        "x": 89.9788533504,
+        "y": 32.7214010544,
+        "z": 2.9763216655999996
+      }
+    },
+    {
+      "id": "foe-3-cluster",
+      "name": "들린 산개",
+      "team": 1,
+      "hp": 281,
+      "location": {
+        "x": 88.9569982256,
+        "y": 35.735669128,
+        "z": 2.8935399245618125
+      }
+    },
+    {
+      "id": "foe-4",
+      "name": "들린 숫사슴",
+      "team": 1,
+      "hp": 281,
+      "location": {
+        "x": 98.7421825504,
+        "y": 54.6265476368,
+        "z": 0
+      }
+    },
+    {
+      "id": "foe-4-cluster",
+      "name": "들린 산개",
+      "team": 1,
+      "hp": 281,
+      "location": {
+        "x": 100.6867262,
+        "y": 55.79327381760001,
+        "z": -0.0029206370572518203
+      }
+    },
+    {
+      "id": "foe-5",
+      "name": "들린 산개",
+      "team": 1,
+      "hp": 301,
+      "location": {
+        "x": 101.3231222992,
+        "y": 58.4095689088,
+        "z": 0
+      }
+    },
+    {
+      "id": "foe-5-cluster",
+      "name": "혼을 삼킨 등불",
+      "team": 1,
+      "hp": 224,
+      "location": {
+        "x": 98.14114177440001,
+        "y": 58.48027956319999,
+        "z": 1.1330873976633704
+      }
+    },
+    {
+      "id": "foe-6",
+      "name": "들린 상두꾼",
+      "team": 1,
+      "hp": 407,
+      "location": {
+        "x": 105.98717839999999,
+        "y": 14.181242763200002,
+        "z": 4.46893548865
+      }
+    },
+    {
+      "id": "foe-6-cluster",
+      "name": "들린 상두꾼",
+      "team": 1,
+      "hp": 509,
+      "location": {
+        "x": 107.4154078496,
+        "y": 15.9426798544,
+        "z": 4.5
+      }
+    },
+    {
+      "id": "foe-7",
+      "name": "혼을 삼킨 등불",
+      "team": 1,
+      "hp": 224,
+      "location": {
+        "x": 107.1185989504,
+        "y": 18.6188533456,
+        "z": 5.65
+      }
+    },
+    {
+      "id": "foe-7-cluster",
+      "name": "들린 까마귀",
+      "team": 1,
+      "hp": 174,
+      "location": {
+        "x": 104.1043308752,
+        "y": 17.5969982176,
+        "z": 5.5565206797
+      }
+    },
+    {
+      "id": "foe-8",
+      "name": "들린 까마귀",
+      "team": 1,
+      "hp": 187,
+      "location": {
+        "x": 13.5564540752,
+        "y": 9.958782436800002,
+        "z": 5.5375727613
+      }
+    },
+    {
+      "id": "foe-8-cluster",
+      "name": "들린 까마귀",
+      "team": 1,
+      "hp": 174,
+      "location": {
+        "x": 15.4356667744,
+        "y": 8.6895071632,
+        "z": 5.5323656973294
+      }
+    },
+    {
+      "id": "foe-9",
+      "name": "들린 산박쥐",
+      "team": 1,
+      "hp": 152,
+      "location": {
+        "x": 18.075788,
+        "y": 9.218430508800001,
+        "z": 5.603584787114519
+      }
+    },
+    {
+      "id": "foe-9-cluster",
+      "name": "들린 산박쥐",
+      "team": 1,
+      "hp": 152,
+      "location": {
+        "x": 16.7951105504,
+        "y": 12.132167854399999,
+        "z": 5.550000000000001
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "midboss-stage6-seen",
+      "when": {
+        "progress": 5130.635809846994
+      },
+      "type": null,
+      "n": null,
+      "spawns": null
+    },
+    {
+      "id": "bridge-crows",
+      "when": {
+        "progress": 4788
+      },
+      "type": "multi",
+      "n": null,
+      "spawns": 3
+    },
+    {
+      "id": "bridge-boars",
+      "when": {
+        "progress": 10080
+      },
+      "type": "multi",
+      "n": null,
+      "spawns": 3
+    },
+    {
+      "id": "pursuit",
+      "when": {
+        "rescued": true
+      },
+      "type": "multi",
+      "n": null,
+      "spawns": 3
+    }
+  ],
+  "errors": [],
+  "renders": [
+    {
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "elevationRevision": "130523f1b0cda41c",
+      "collisionTriangles": 102018,
+      "frame": 29,
+      "calls": 41,
+      "triangles": 221461,
+      "points": 0,
+      "lines": 196,
+      "geometries": 58,
+      "textures": 36,
+      "totalCalls": 41,
+      "totalTriangles": 221461,
+      "shadowCalls": 0,
+      "shadowTriangles": 0,
+      "shadowSize": 1024,
+      "shadowBakes": 1,
+      "lastShadowCalls": 206,
+      "lastShadowTriangles": 428364,
+      "artPass": "E",
+      "lookMinutes": 660,
+      "lookProfile": "default",
+      "actors": 4,
+      "props": 280,
+      "propBatches": 203,
+      "guideMs": 0,
+      "projectileVisualMs": 0.7999999998137355,
+      "width": 1240,
+      "height": 657,
+      "submitMs": 57.59999999962747,
+      "frameWorkMs": 65.19999999925494
+    },
+    {
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "elevationRevision": "130523f1b0cda41c",
+      "collisionTriangles": 102018,
+      "frame": 33,
+      "calls": 266,
+      "triangles": 559518,
+      "points": 0,
+      "lines": 196,
+      "geometries": 77,
+      "textures": 63,
+      "totalCalls": 266,
+      "totalTriangles": 559518,
+      "shadowCalls": 0,
+      "shadowTriangles": 0,
+      "shadowSize": 1024,
+      "shadowBakes": 1,
+      "lastShadowCalls": 206,
+      "lastShadowTriangles": 428364,
+      "artPass": "E",
+      "lookMinutes": 660,
+      "lookProfile": "default",
+      "actors": 26,
+      "props": 280,
+      "propBatches": 203,
+      "guideMs": 0,
+      "projectileVisualMs": 0.6000000005587935,
+      "width": 1240,
+      "height": 657,
+      "submitMs": 72.79999999981374,
+      "frameWorkMs": 73.70000000018626
+    },
+    {
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "elevationRevision": "130523f1b0cda41c",
+      "collisionTriangles": 102018,
+      "frame": 36,
+      "calls": 145,
+      "triangles": 356948,
+      "points": 0,
+      "lines": 196,
+      "geometries": 77,
+      "textures": 63,
+      "totalCalls": 145,
+      "totalTriangles": 356948,
+      "shadowCalls": 0,
+      "shadowTriangles": 0,
+      "shadowSize": 1024,
+      "shadowBakes": 1,
+      "lastShadowCalls": 206,
+      "lastShadowTriangles": 428364,
+      "artPass": "E",
+      "lookMinutes": 660,
+      "lookProfile": "default",
+      "actors": 9,
+      "props": 280,
+      "propBatches": 203,
+      "guideMs": 0,
+      "projectileVisualMs": 1.599999999627471,
+      "width": 1240,
+      "height": 657,
+      "submitMs": 84.5,
+      "frameWorkMs": 89.40000000037253
+    },
+    {
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "elevationRevision": "130523f1b0cda41c",
+      "collisionTriangles": 102018,
+      "frame": 40,
+      "calls": 49,
+      "triangles": 200880,
+      "points": 0,
+      "lines": 196,
+      "geometries": 77,
+      "textures": 63,
+      "totalCalls": 49,
+      "totalTriangles": 200880,
+      "shadowCalls": 0,
+      "shadowTriangles": 0,
+      "shadowSize": 1024,
+      "shadowBakes": 1,
+      "lastShadowCalls": 206,
+      "lastShadowTriangles": 428364,
+      "artPass": "E",
+      "lookMinutes": 660,
+      "lookProfile": "default",
+      "actors": 2,
+      "props": 280,
+      "propBatches": 203,
+      "guideMs": 0,
+      "projectileVisualMs": 0.6999999992549419,
+      "width": 1240,
+      "height": 657,
+      "submitMs": 25.299999999813735,
+      "frameWorkMs": 25.700000000186265
+    },
+    {
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "elevationRevision": "130523f1b0cda41c",
+      "collisionTriangles": 102018,
+      "frame": 43,
+      "calls": 82,
+      "triangles": 277279,
+      "points": 0,
+      "lines": 196,
+      "geometries": 77,
+      "textures": 63,
+      "totalCalls": 82,
+      "totalTriangles": 277279,
+      "shadowCalls": 0,
+      "shadowTriangles": 0,
+      "shadowSize": 1024,
+      "shadowBakes": 1,
+      "lastShadowCalls": 206,
+      "lastShadowTriangles": 428364,
+      "artPass": "E",
+      "lookMinutes": 660,
+      "lookProfile": "default",
+      "actors": 9,
+      "props": 280,
+      "propBatches": 203,
+      "guideMs": 0.09999999962747097,
+      "projectileVisualMs": 0.5,
+      "width": 1240,
+      "height": 657,
+      "submitMs": 63.700000000186265,
+      "frameWorkMs": 72.5
+    }
+  ]
+}

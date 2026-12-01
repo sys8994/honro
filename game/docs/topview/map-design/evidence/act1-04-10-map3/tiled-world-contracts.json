@@ -1,0 +1,323 @@
+[
+  {
+    "stage": 4,
+    "name": "문 밖에 남은 사람들",
+    "tiled": [
+      56,
+      44
+    ],
+    "worldMetres": [
+      89.6,
+      70.4
+    ],
+    "highestLevel": 4,
+    "trails": 16,
+    "connectors": 8,
+    "bridges": 0,
+    "props": {
+      "bedrock": 4,
+      "bedrock-slab": 10,
+      "cargo": 4,
+      "cargo_crate": 1,
+      "cargo_sack": 2,
+      "fern": 37,
+      "grain_cart": 2,
+      "guardtree": 1,
+      "hut": 2,
+      "lookout": 1,
+      "mountain-grass": 17,
+      "palisade": 2,
+      "pine_a": 22,
+      "pine_b": 24,
+      "rock_large": 23,
+      "schist": 14,
+      "shed": 1,
+      "shrub": 19,
+      "terrace_wall": 4
+    },
+    "actors": 14,
+    "waves": {
+      "siege-0": 4,
+      "siege-mid": 4,
+      "siege-1": 4
+    },
+    "stationaryTriangles": 35130,
+    "packetSize": 8344244,
+    "revision": "fff86f4824ddbdb4"
+  },
+  {
+    "stage": 5,
+    "name": "폭포 틈의 한 발",
+    "tiled": [
+      64,
+      56
+    ],
+    "worldMetres": [
+      102.4,
+      89.6
+    ],
+    "highestLevel": 11,
+    "trails": 20,
+    "connectors": 22,
+    "bridges": 2,
+    "props": {
+      "bedrock": 11,
+      "bedrock-slab": 24,
+      "bridge_ne": 1,
+      "bridge_se": 1,
+      "cargo_basket": 1,
+      "cut-log": 1,
+      "fern": 60,
+      "guardtree": 1,
+      "mountain-grass": 31,
+      "pine_a": 43,
+      "pine_b": 52,
+      "rock_large": 45,
+      "schist": 33,
+      "shrub": 33,
+      "stone_lantern": 1,
+      "stump": 1
+    },
+    "actors": 16,
+    "waves": {
+      "lower-beasts": 4,
+      "pine-flight": 4
+    },
+    "stationaryTriangles": 134135,
+    "packetSize": 35200779,
+    "revision": "5ff4367b39f709c3"
+  },
+  {
+    "stage": 6,
+    "name": "끊어진 나무다리",
+    "tiled": [
+      76,
+      44
+    ],
+    "worldMetres": [
+      121.6,
+      70.4
+    ],
+    "highestLevel": 5,
+    "trails": 18,
+    "connectors": 15,
+    "bridges": 3,
+    "props": {
+      "bedrock": 8,
+      "bedrock-slab": 18,
+      "bridge_se": 1,
+      "broken_pier": 2,
+      "cargo_basket": 2,
+      "cargo_sack": 1,
+      "deadfall": 1,
+      "fern": 52,
+      "grain_cart": 1,
+      "hut": 1,
+      "lookout": 1,
+      "mountain-grass": 24,
+      "pine_a": 35,
+      "pine_b": 42,
+      "rock_large": 37,
+      "schist": 26,
+      "shrub": 26,
+      "stump": 1,
+      "terrace_wall": 1
+    },
+    "actors": 21,
+    "waves": {
+      "pursuit": 3,
+      "bridge-boars": 3,
+      "bridge-crows": 3
+    },
+    "stationaryTriangles": 102027,
+    "packetSize": 26777686,
+    "revision": "130523f1b0cda41c"
+  },
+  {
+    "stage": 7,
+    "name": "돌당골",
+    "tiled": [
+      52,
+      72
+    ],
+    "worldMetres": [
+      83.2,
+      115.2
+    ],
+    "highestLevel": 7,
+    "trails": 24,
+    "connectors": 22,
+    "bridges": 3,
+    "props": {
+      "bedrock": 9,
+      "bedrock-slab": 19,
+      "bridge_ne": 2,
+      "bridge_se": 1,
+      "cargo": 1,
+      "cargo_basket": 1,
+      "cargo_sack": 1,
+      "fern": 59,
+      "guardtree": 1,
+      "hut": 3,
+      "mountain-grass": 27,
+      "pine_a": 38,
+      "pine_b": 45,
+      "rock_large": 35,
+      "schist": 28,
+      "shed": 1,
+      "shrub": 28,
+      "stone_lantern": 1,
+      "terrace_wall": 1
+    },
+    "actors": 22,
+    "waves": {
+      "yard-hounds": 4,
+      "upper-crows": 4
+    },
+    "stationaryTriangles": 167083,
+    "packetSize": 43250140,
+    "revision": "45df782877ce9e1b"
+  },
+  {
+    "stage": 8,
+    "name": "돌아오는 빈 상여",
+    "tiled": [
+      80,
+      60
+    ],
+    "worldMetres": [
+      128,
+      96
+    ],
+    "highestLevel": 5,
+    "trails": 26,
+    "connectors": 20,
+    "bridges": 0,
+    "props": {
+      "bedrock": 9,
+      "bedrock-slab": 23,
+      "cargo": 1,
+      "cargo_basket": 2,
+      "cargo_crate": 2,
+      "fern": 71,
+      "hut": 2,
+      "lookout": 1,
+      "mountain-grass": 35,
+      "pine_a": 52,
+      "pine_b": 55,
+      "rock_large": 45,
+      "schist": 32,
+      "shed": 5,
+      "shrub": 34,
+      "terrace_wall": 1
+    },
+    "actors": 37,
+    "waves": {
+      "stage8-first-seal": 4,
+      "stage8-settled-crows": 4,
+      "stage8-low-health": 4
+    },
+    "stationaryTriangles": 142518,
+    "packetSize": 34655327,
+    "revision": "9c8ad34bef9d1d89"
+  },
+  {
+    "stage": 9,
+    "name": "바람 없는 마당",
+    "tiled": [
+      48,
+      56
+    ],
+    "worldMetres": [
+      76.8,
+      89.6
+    ],
+    "highestLevel": 6,
+    "trails": 20,
+    "connectors": 19,
+    "bridges": 0,
+    "props": {
+      "bedrock": 8,
+      "bedrock-slab": 19,
+      "cargo": 1,
+      "cargo_basket": 1,
+      "cargo_crate": 1,
+      "fern": 51,
+      "grain_cart": 1,
+      "guardtree": 1,
+      "hut": 2,
+      "jangseung-quiet": 1,
+      "mountain-grass": 26,
+      "pine_a": 34,
+      "pine_b": 44,
+      "rock_large": 31,
+      "schist": 27,
+      "shrine": 2,
+      "shrub": 25,
+      "stone_lantern": 1,
+      "stump": 1,
+      "terrace_wall": 1,
+      "well": 1
+    },
+    "actors": 24,
+    "waves": {
+      "evac-beasts": 4,
+      "evac-crows": 4
+    },
+    "stationaryTriangles": 96546,
+    "packetSize": 23844265,
+    "revision": "f1244a0e072fca3f"
+  },
+  {
+    "stage": 10,
+    "name": "소단 — 놓지 못한 밤",
+    "tiled": [
+      72,
+      64
+    ],
+    "worldMetres": [
+      115.2,
+      102.4
+    ],
+    "highestLevel": 6,
+    "trails": 31,
+    "connectors": 25,
+    "bridges": 0,
+    "props": {
+      "bedrock": 12,
+      "bedrock-slab": 31,
+      "cargo": 3,
+      "cargo_basket": 1,
+      "cargo_crate": 1,
+      "fern": 86,
+      "grain_cart": 1,
+      "guardtree": 1,
+      "hut": 3,
+      "jangseung-quiet": 2,
+      "mountain-grass": 44,
+      "pine_a": 60,
+      "pine_b": 75,
+      "rock_large": 55,
+      "ruin_gate": 1,
+      "schist": 43,
+      "shed": 1,
+      "shrine": 3,
+      "shrub": 43,
+      "stone_lantern": 1,
+      "stump": 1,
+      "terrace_wall": 1,
+      "well": 1
+    },
+    "actors": 17,
+    "waves": {
+      "finale-west": 4,
+      "finale-high": 4,
+      "finale-lower": 6,
+      "finale-east": 6,
+      "finale-tail": 3
+    },
+    "stationaryTriangles": 164461,
+    "packetSize": 40478255,
+    "revision": "e48c0ef7e6de22e8"
+  }
+]
