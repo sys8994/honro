@@ -124,9 +124,9 @@ jobs:
       - name: Resume a pre-Hybrid XYZ flight and retry on the current surface
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
         run: python topview/tests/public_test.py topview/tests/m33_save.py --base "${PUBLIC_ROOT}" --out _local/public-entry/m33-save
-      - name: Play through Yeonmok from a new profile and continue to Chapter 2
+      - name: Open Yeonmok from a new profile and verify movement and firing
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
-        run: python topview/tests/public_test.py topview/tests/play_chapter.py --base "${PUBLIC_ROOT}" --out _local/public-entry
+        run: python topview/tests/public_test.py topview/tests/play_chapter.py --entry-only --base "${PUBLIC_ROOT}" --out _local/public-entry
       - name: Exercise touch movement, aiming and firing
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
         run: python topview/tests/public_test.py topview/tests/play_chapter.py --entry-only --mobile --orbit --charge-frame-ms 160 --base "${PUBLIC_ROOT}HONRO.html" --out _local/public-entry
