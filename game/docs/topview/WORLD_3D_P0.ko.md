@@ -21,6 +21,27 @@
 
 기존의 컷씬과 일반 대사를 다시 열어 초상이 디코딩됐고, 880×530과 390×844에서 이름·본문·이동 버튼을 확인했다. [컷씬 가로](../../../experiments/world-3d/p0-evidence/hitch-cinematic.jpg) · [컷씬 세로](../../../experiments/world-3d/p0-evidence/hitch-cinematic-mobile.jpg) · [일반 대사](../../../experiments/world-3d/p0-evidence/hitch-native-dialog.jpg) · [비교 측정](../../../experiments/world-3d/p0-evidence/hitch-performance.json)
 
+같은 8장의 전체 42개체를 유지한 상태에서 네 직업의 64개 기예를 34·62·86%로 예측하고 62%로 발사했다. 모든 발사가 처리되고 비행 상태가 종료됐다. 일반 몬스터 11개 계열의 현행 기예 19개도 연목의 격리 전장에서 발사·접촉 20건으로 검수했다. 들린 사람의 평사·관통시는 저장 이행을 거친 실제 적 ID로 발사했다. [64개 기예의 상세 시간](../../../experiments/world-3d/p0-evidence/hitch-player-scan.json)
+
+| 전체 명부에서 별도로 재현된 병목 | 수정 전 | 수정 후 |
+| --- | ---: | ---: |
+| 소단 `O02` 발사 호출 | 648.4ms | 1.2ms |
+| 소단 `O05` 발사 호출 | 211.8ms | 0.8ms |
+| 설오 칠성추혼 비행 틱 p95 | 297.7ms | 25.7ms |
+| 소단 만혼귀결 비행 틱 p95 | 27.2ms | 2.3ms |
+| 휘겸 쇄진돌격의 문제 착지 조건 | 1,456틱 / 12.13초 | 107틱 / 0.89초 |
+
+- 메아리 소환체가 있을 때만 혼 기예의 합류점을 예측한다. 합류점을 쓰는 메아리는 같은 방식으로 예측하고 발사한다. 지형의 긴 사선 질의는 지나갈 수 있는 그리드 셀을 좁히고, 유도탄의 차폐 여부는 첫 접촉에서 판정한다. 위치와 자세가 그대로인 배우의 피격체를 같은 전투 인스턴스에서 재사용한다. 8장 실제 충돌 데이터의 광선과 구체 스윕 840개에서 기존과 같은 접촉 452개 및 최초 접촉 좌표·법선을 얻었다.
+- 쇄진돌격은 부적합한 착지 뒤 수평 이동을 멈추고 낙하를 시작했지만 지면 추종이 매 스텝 수직 속도를 0으로 다시 만들었다. 유효한 지지면으로 착지하거나 기존 발점으로 복귀하도록 고쳤다. 게임에서 직접 재생한 상여추는 설오의 HP를 31 깎았다. [실제 8장 피격 화면](../../../experiments/world-3d/p0-evidence/hitch-mourner-live.jpg)
+- 위 수치는 Cloud 브라우저의 CPU 시간 표본이다. 칠성추혼의 분열 후 사선 질의는 남은 비용이 크며, 일부 조준 기예도 각도가 새로 들어올 때 긴 예측 표본이 남았다. 저장과 XYZ 충돌을 유지하면서 진행했으며, 모든 조합이나 하드웨어 GPU·모바일 실기 성능은 미측정이다.
+
+재현은 로컬에서 게임을 정적 서빙한 뒤 아래 명령으로 실행한다. 기준 커밋을 로컬에 보존했다면 `--reference a27b38240`을 추가해 원래 경로를 호출한다.
+
+```sh
+CHROMIUM=/usr/bin/chromium python topview/tests/world3d_enemy_performance.py \
+  --base 'http://localhost:8000/?artCasters=off' --skills --out _local/reports/chapter8
+```
+
 ## UI와 조작
 
 - 전투는 기존 compact HUD 마크업과 기본 배치를 사용한다. 390×844에서 4인·4슬롯 HUD 높이 171px과 전장 673px, 667×333에서 HUD 106px과 전장 227px를 측정했다. 일반 대사의 기본 초상 크기를 복원했고, 인게임 컷씬은 실제로 말하는 3D 인물의 발밑 고리와 머리 위 표식으로 표시한다. [세로 HUD](../../../experiments/world-3d/p0-evidence/hud-portrait.jpg) · [짧은 가로 HUD](../../../experiments/world-3d/p0-evidence/hud-short.jpg) · [대사 초상](../../../experiments/world-3d/p0-evidence/dialogue-portrait.jpg)

@@ -394,22 +394,12 @@
           "mourner"
         ],
         "cases": 20,
-        "passed": 18,
-        "previewComparisons": 15,
-        "fixtureTimeMs": 490.5
+        "passed": 20,
+        "previewComparisons": 17,
+        "fixtureTimeMs": 239.40000000596046
       },
-      "rejected": [
-        {
-          "actor": "human",
-          "skill": "A01",
-          "error": "Error: Native fire rejected the cast"
-        },
-        {
-          "actor": "human",
-          "skill": "A02",
-          "error": "Error: Native fire rejected the cast"
-        }
-      ]
+      "loadout": "migrated enemy skill IDs",
+      "rejected": []
     },
     "after": {
       "summary": {
@@ -429,27 +419,102 @@
           "mourner"
         ],
         "cases": 20,
-        "passed": 18,
-        "previewComparisons": 15,
-        "fixtureTimeMs": 890.5999999940395
+        "passed": 20,
+        "previewComparisons": 17,
+        "fixtureTimeMs": 456.5
       },
-      "rejected": [
-        {
-          "actor": "human",
-          "skill": "A01",
-          "error": "Error: Native fire rejected the cast"
-        },
-        {
-          "actor": "human",
-          "skill": "A02",
-          "error": "Error: Native fire rejected the cast"
-        }
-      ]
+      "loadout": "migrated enemy skill IDs",
+      "rejected": []
     }
   },
   "playerSkillAudit": {
     "cases": 124,
     "passed": 124,
     "distinctSkills": 64
+  },
+  "live": {
+    "shots": [
+      {
+        "id": "HMO02",
+        "flight": [
+          {
+            "x": 95.75516187519999,
+            "y": 75.1715205088,
+            "z": 2.40121641025641,
+            "vx": 4.60499322192285e-16,
+            "vy": 7.520524652706438,
+            "vz": 3.1922733197573665,
+            "id": 1,
+            "mode": "honroBierWeight",
+            "version": 1,
+            "life": 0
+          }
+        ]
+      }
+    ],
+    "contacts": [
+      {
+        "unit": "p-archer",
+        "at": {
+          "x": 95.75516187519999,
+          "y": 77.01652050880001,
+          "z": 2.7970059724090843
+        }
+      }
+    ],
+    "damage": [
+      {
+        "type": "fx",
+        "name": "worldDamage",
+        "x": 10772.45571096,
+        "y": 8702.04605724,
+        "xyz": {
+          "x": 95.75516187519999,
+          "y": 77.35152050880001,
+          "z": 2.385678776799999
+        },
+        "hit": {
+          "id": 1,
+          "actual": 31,
+          "targetId": "p-archer",
+          "extent": 1.26,
+          "direction": {
+            "x": 4.542857704951108e-16,
+            "y": 7.419049652706438,
+            "z": 0.02052373623083807
+          }
+        }
+      }
+    ],
+    "stage": 8,
+    "lastError": null,
+    "crash": null,
+    "portraitEvidence": {
+      "cinematic": {
+        "size": [
+          202.390625,
+          242.875
+        ],
+        "src": null,
+        "canvas": "ready"
+      },
+      "portraitPhone": {
+        "size": [
+          124.796875,
+          149.75
+        ],
+        "src": null,
+        "canvas": "ready"
+      },
+      "native": {
+        "size": [
+          276.53125,
+          304.1875
+        ],
+        "src": null,
+        "canvas": "ready"
+      }
+    },
+    "consoleErrors": []
   }
 }

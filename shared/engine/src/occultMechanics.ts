@@ -32,10 +32,12 @@ export function beginOccultCast(e:Engine,u:Unit,s:Skill,roots:Projectile[],paid=
  if(summon)u.nextSummonDiscount=0;
  for(const p of roots){p.soulBoost=empowered;if(empowered&&soul)p.damage*=1+passiveTuning(u.ranks.OP05||0).remnantDamage;}
  if(!soul)return;
+ const echoes=e.b.units.filter(v=>!v.dead&&v.summonKind==='echo'&&v.summonOwner===u.id&&(v.summonExpires??0)>=e.b.round);
+ // The root flies from the cast angle and power. Only echoes need its predicted meeting point.
+ if(!echoes.length)return;
  const prediction=e.predict(u,s,u.angle,u.lastPower,undefined,true);
  const point={x:prediction.x,y:prediction.y,xyz:prediction.xyz};
  for(const p of roots){p.targetPoint={...point};if(prediction.unit)p.targetId=prediction.unit;}
- const echoes=e.b.units.filter(v=>!v.dead&&v.summonKind==='echo'&&v.summonOwner===u.id&&(v.summonExpires??0)>=e.b.round);
  const extra=paid>0&&gearHas(roots[0],'so_echo')?echoes.find(v=>!v.equipmentState?.echoUsed&&(v.summonExpires!-e.b.round+1)>=2):undefined;
  if(extra){gearState(extra).echoUsed=true;extra.summonExpires!--;}
  for(const [i,echo] of echoes.entries()){
