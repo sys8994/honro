@@ -89,7 +89,7 @@ export function drawFlightElement(draw,kind,row,live,reduced){
   const emit=(asset,at,d,s)=>{
     pose.position.copy(at);
     pose.quaternion.setFromUnitVectors(up,d.normalize());
-    pose.scale.setScalar(s);pose.updateMatrix();draw.models[asset].add(pose.matrix,tint);
+    pose.scale.setScalar(s*(profile.size??1));pose.updateMatrix();draw.models[asset].add(pose.matrix,tint);
   };
   const socketAt=q=>{
     gourdPose(id,q.t,rotation);
@@ -115,7 +115,7 @@ export function drawFlightElement(draw,kind,row,live,reduced){
   for(let i=points.length-1;i>=0&&drawn<(kind==='storm'?4:9);i--){
     const p=points[i],age=head.t-p.t+row.fading;
     if(age>profile.tau)break;
-    if(last-p.t<(kind==='storm'?.07:.055))continue;
+    if(last-p.t<Math.max(kind==='storm'?.07:.055,profile.rank>1?profile.tau/(kind==='storm'?5:10):0))continue;
     last=p.t;drawn++;
     const k=1-age/profile.tau,birth=socketAt(p),phase=i+id*.69;
     const dx=Math.sin(phase*2.7),dz=Math.sin(phase*3.53);
@@ -123,8 +123,9 @@ export function drawFlightElement(draw,kind,row,live,reduced){
       // Short, locally branching ART-5 arcs; each starts from a mouth socket sample.
       if(!live||age>.19||Math.sin(phase*4+head.t*37)<-.49)continue;
       const a={x:birth.x,y:birth.z,z:birth.y};
-      const bend={x:a.x+dx*.13,y:a.y+dz*.13,z:a.z+.11*Math.sin(phase+1)};
-      const b={x:bend.x+dx*.13,y:bend.y-dz*.06,z:bend.z+.08};
+      const strength=profile.size??1;
+      const bend={x:a.x+dx*.13*strength,y:a.y+dz*.13*strength,z:a.z+.11*Math.sin(phase+1)*strength};
+      const b={x:bend.x+dx*.13*strength,y:bend.y-dz*.06*strength,z:bend.z+.08*strength};
       draw.color.setHex(colors.storm[1]).multiplyScalar(.84);
       draw.segment(a,bend);draw.segment(bend,b);
       draw.color.setHex(colors.storm[0]).multiplyScalar(.62);

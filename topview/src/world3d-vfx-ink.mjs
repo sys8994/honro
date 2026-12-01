@@ -1,3 +1,4 @@
+import {vfxProfile} from './world3d-vfx-profile.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {add,sub,tetraEdges,tetraFaces,shellPoint} from './world3d-skill-geometry.mjs';
 
@@ -6,6 +7,7 @@ const white=new THREE.Color(0xf4eee0);
 const ink=new THREE.Color(0xb5cdca);
 const rust=new THREE.Color(0xa85e51);
 const wound=new THREE.Color(0xc49280);
+const base=vfxProfile('');
 const sat=t=>Math.max(0,Math.min(1,t));
 const lerp=(a,b,t)=>add(a,sub(b,a),t);
 const spatialOf=v=>({x:v.x,y:v.z,z:v.y});
@@ -85,14 +87,15 @@ export class WorldInk{
     }
   }
 
-  cut(shape,t){
+  cut(shape,t,growth,passive){
     const {at,radius,angle=0,span=2*Math.PI,variant=0}=shape;
-    const full=span>5, lifetime=(1-t)**1.08;
+    const full=span>5, lifetime=(1-t)**1.08, glow=growth.glow;
+    const width=Math.max(growth.width,passive?.width??1);
     const pass=sat((full?.32:.54)+t*(full?2.47:2.9));
     const count=Math.max(14,Math.ceil(40*span/(2*Math.PI)));
     const reverse=variant===1?-1:1;
     const tilt=variant===2?.41:variant===3?.09:.33*reverse;
-    const strong=full?.265:variant===2?.27:.255;
+    const strong=Math.min(.34,(full?.265:variant===2?.27:.255)*growth.alpha);
     const rim=[];
     const feather=f=>(.16+.84*f)**1.52;
     let priorNarrow,priorWide;
@@ -110,40 +113,43 @@ export class WorldInk{
       rim.push(outer);priorNarrow=narrow;priorWide=wide;
     }
     const accent=this.polished&&(shape.skill==='S03'||full)?1-sat(t/.36):0;
-    this.line(rim,Math.min(.047,radius*.035)*(1+.25*accent),lifetime,white,true,feather);
+    this.line(rim,Math.min(.047,radius*.035)*(1+.25*accent)*width,Math.min(1,lifetime*glow),white,true,feather);
     if(accent>0){
       const tip=rim.slice(-Math.max(4,Math.ceil(count*.25)));
-      this.line(tip,Math.min(.024,radius*.018),.72*accent,white,true,f=>f**.8);
+      this.line(tip,Math.min(.024,radius*.018)*width,Math.min(.94,.72*accent*glow),white,true,f=>f**.8);
     }
   }
 
-  support(at,kind,tint,t){
-    const ward=kind==='ward',circulation=kind==='circulation',rise=(ward?.15:.29)+t*(ward?.24:.96);
+  support(at,kind,tint,t,growth=base){
+    const ward=kind==='ward',circulation=kind==='circulation'||kind==='summon';
+    const crown=kind==='curse';
+    const rise=((crown?.57:ward?.15:.29)+t*(crown?.48:ward?.24:.96))*growth.size;
     for(let i=0;i<2;i++){
-      const arc=Array.from({length:13},(_,j)=>rimPoint(at,(ward?.46:.31)+t*.22,
+      const arc=Array.from({length:13},(_,j)=>rimPoint(at,((ward?.46:.31)+t*.22)*growth.size,
         i*Math.PI+t*(circulation?3.3:1.45)+(j/12)*Math.PI*.82,rise+j*(ward?.009:.022)));
-      this.line(arc,ward?.034:.025,.88*(1-t)**1.4,tint);
+      this.line(arc,(ward?.034:.025)*growth.width,Math.min(.94,.88*(1-t)**1.4*growth.alpha),tint);
     }
   }
 
-  wound(at,outward,flash=0){
+  wound(at,outward,flash=0,growth=base){
     const d=outward??{x:1,y:0,z:0};
     const p=add(at,d,.027),end={x:p.x+.072,y:p.y+.022,z:p.z-.068};
-    this.line([{x:p.x-.06,y:p.y-.02,z:p.z+.058},p,end],.015,.62+flash*.25,flash>0?white:wound);
-    if(flash>0)this.line([p,add(end,d,.13)],.020,flash*.78,white);
+    this.line([{x:p.x-.06,y:p.y-.02,z:p.z+.058},p,end],.015*growth.width,Math.min(.95,(.62+flash*.25)*growth.alpha),flash>0?white:wound);
+    if(flash>0)this.line([p,add(end,d,.13)],.020*growth.width,Math.min(.95,flash*.78*growth.alpha),white);
   }
 
-  shape(shape,t){
-    if(shape.kind==='slash'){this.cut(shape,t);return true;}
-    const energy=(1-t)**1.28;
-    const wash=energy*.133;
+  shape(shape,t,growth=base,passive){
+    if(shape.kind==='slash'){this.cut(shape,t,growth,passive);return true;}
+    const energy=Math.min(1,(1-t)**1.28*growth.glow);
+    const wash=Math.min(.18,energy*.133*Math.max(growth.alpha,passive?.alpha??1));
+    const inkWidth=growth.width;
     if(shape.kind==='ricochet'){
       for(const [a,b] of [...shape.outbound,...shape.returning]){
         const v=sub(b,a),span=Math.hypot(v.x,v.y);
         if(span<1e-6)continue;
         const n={x:-v.y/span,y:v.x/span,z:0},r=shape.width*.5;
         this.quad(add(a,n,-r),add(a,n,r),add(b,n,r),add(b,n,-r),ink,wash,wash,wash,wash);
-        this.line([a,lerp(a,b,.5),b],Math.min(.115,r*.55),energy);
+        this.line([a,lerp(a,b,.5),b],Math.min(.115,r*.55)*inkWidth,energy);
       }
       return true;
     }
@@ -153,7 +159,7 @@ export class WorldInk{
         const mid=lerp(lerp(v[i],v[j],.5),v[k],1/3);
         for(const [a,b] of [[i,j],[j,k],[k,i]])this.tri(v[a],v[b],mid,ink,white,ink,wash*1.23,wash*.99,wash*.53);
       }
-      for(const [i,j] of tetraEdges)this.line([v[i],lerp(v[i],v[j],.49),v[j]],Math.min(.094,shape.edgeWidth*.49),energy);
+      for(const [i,j] of tetraEdges)this.line([v[i],lerp(v[i],v[j],.49),v[j]],Math.min(.094,shape.edgeWidth*.49)*inkWidth,energy);
       return true;
     }
     if(shape.kind==='arcShell'||shape.kind==='ringShell'){
@@ -164,7 +170,7 @@ export class WorldInk{
         const p=wash*(1.42+.22*Math.sin(i*.87+j+t*12));
         this.quad(a[i-1],a[i],b[i],b[i-1],ink,p*strength[j-1],p*strength[j-1],p*strength[j],p*strength[j]);
       }
-      this.line(band[2],Math.min(.087,shape.width*.5),energy*.92);
+      this.line(band[2],Math.min(.087,shape.width*.5)*inkWidth,energy*.92);
       return true;
     }
     if(shape.kind==='baguaWall'){
@@ -172,9 +178,9 @@ export class WorldInk{
       for(const [i,b] of vertices.entries())for(const a of [at,vertices[(i+1)%8]]){
         const rail=a!==at;
         this.quad(a,b,top(b),top(a),ink,wash*.76,wash*.76,wash*.96,wash*.96);
-        this.line([a,b],.047,energy*(rail?.74:.49));
-        this.line([top(a),top(b)],.040,energy*(rail?.87:.48));
-        this.line([b,top(b)],.056,energy*(rail?.90:.41));
+        this.line([a,b],.047*inkWidth,energy*(rail?.74:.49));
+        this.line([top(a),top(b)],.040*inkWidth,energy*(rail?.87:.48));
+        this.line([b,top(b)],.056*inkWidth,energy*(rail?.90:.41));
         const seam=lerp(a,b,.35+.20*Math.sin(i*4.2+t*4));
         this.line([add(seam,{x:0,y:0,z:1},height*(.18+t*.57)),add(seam,{x:0,y:0,z:1},height*(.39+t*.57))],
           .028,energy*.36,ink);
@@ -184,7 +190,7 @@ export class WorldInk{
     if(shape.kind==='bladePanel'){
       const [a,b,c,d]=shape.vertices;
       this.quad(a,b,c,d,ink,wash*.12,wash*.12,wash*1.52,wash*1.52);
-      this.line([d,lerp(d,c,.49),c],Math.min(.071,shape.width/3),energy);
+      this.line([d,lerp(d,c,.49),c],Math.min(.071,shape.width/3)*inkWidth,energy);
       return true;
     }
     return false;

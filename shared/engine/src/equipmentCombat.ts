@@ -34,7 +34,7 @@ export function gearShield(e:Engine,u:Unit,fraction:number){
  const shield=Math.ceil(u.maxHp*fraction);
  if(u.shield>=shield)return false;
  u.shield=shield;u.shieldUntil=Math.max(u.shieldUntil??0,e.b.teamEnds[1]+1);
- e.fx('ring',u.x,u.y-u.h*.5,'#b6d1c1',30);
+ e.fx('ring',u.x,u.y-u.h*.5,'#b6d1c1',30,undefined,{targetId:u.id,kind:'ward',skill:''});
  return true;
 }
 export function gearDefend(e:Engine,u:Unit){
@@ -79,7 +79,7 @@ export function gearGuard(e:Engine,u:Unit,owner:string,p:Partial<Projectile>|und
  const st=gearState(u);delete st.guardImpact;
  if(!equipmentEffect(u,'co_low_mp')||hpDamage<=0)return hpDamage;
  const cycle=gearCycle(e.b),cost=u.maxFocus*.05;if(st.guardCycle===cycle||u.focus+1e-8<cost)return hpDamage;
- u.focus-=cost;st.guardCycle=cycle;st.guardImpact={owner,shot:p?.shot??e.b.shot,scale:.25};e.fx('ring',u.x,u.y-u.h*.5,'#b9c9c3',30);return hpDamage*.85;
+ u.focus-=cost;st.guardCycle=cycle;st.guardImpact={owner,shot:p?.shot??e.b.shot,scale:.25};e.fx('ring',u.x,u.y-u.h*.5,'#b9c9c3',30,undefined,{targetId:u.id,kind:'ward',skill:''});return hpDamage*.85;
 }
 export function gearImpulse(e:Engine,u:Unit,vx:number,vy:number,p?:Partial<Projectile>){
  if(!gearEnemyBody(e,u,p?.owner||'',p))return{vx,vy};
@@ -99,7 +99,7 @@ export function gearAlly(e:Engine,u:Unit,owner:Unit,p:Partial<Projectile>){
   owner.hp-=amount/3;u.hp+=amount;gearState(owner).healCycle=gearCycle(e.b);
   // System heal drains eligible wounds without minting healing contribution/XP.
   (globalThis as any).HonroProgression?.recordHeal(e.b,u,'',amount);
-  (globalThis as any).HonroClearReport?.heal(e.b,u,owner.id,amount,p.skill);e.fx('ring',u.x,u.y-u.h*.5,'#b6c79f',34);e.fx('text',u.x,u.y-u.h-12,'#c5d5b0',14,'+'+Math.round(amount));return true;
+  (globalThis as any).HonroClearReport?.heal(e.b,u,owner.id,amount,p.skill);e.fx('ring',u.x,u.y-u.h*.5,'#b6c79f',34,undefined,{targetId:u.id,kind:'restore',skill:''});e.fx('text',u.x,u.y-u.h-12,'#c5d5b0',14,'+'+Math.round(amount));return true;
  }
  return false;
 }

@@ -62,8 +62,9 @@ export function meleeTerrainContact(e:Engine,u:Unit,t:Terrain,range:number,angle
   const hit=e.collision(origin,point,1,u.id,[],false);if(hit?.terrain?.id===t.id)return{x:hit.x,y:hit.y};
  }return null;
 }
-function stroke(e:Engine,u:Unit,range:number,facing=u.facing,color='#dbe2dd',variant=0,angle?:number,span?:number){
- const c=at(u);e.emit('fx',{name:'swordCut',x:c.x,y:c.y,x2:facing,y2:variant,color,size:range,text:angle===undefined?undefined:JSON.stringify({angle,span})});u.anim=.55;
+function stroke(e:Engine,u:Unit,range:number,facing=u.facing,color='#dbe2dd',variant=0,angle?:number,span?:number,skill?:string,rank?:number,edgeRank?:number){
+ const c=at(u);e.emit('fx',{name:'swordCut',x:c.x,y:c.y,x2:facing,y2:variant,color,size:range,text:angle===undefined?undefined:JSON.stringify({angle,span}),
+  ...((e as any).usesWorldCombat&&skill?{cutOrigin:{owner:u.id,skill,rank,edgeRank}}:null)});u.anim=.55;
  // Player weapon sound belongs to action windup/launch, not this contact-only visual.
  if(u.side!==0||u.summoned||u.enthrall)e.emit('sound',{name:'sword'});e.fx('spark',u.x+facing*25,u.y,'#958e76',12);
 }
@@ -83,13 +84,13 @@ export function startWarriorCast(e:Engine,s:Skill,u:Unit){
   if(s.mode==='counterStance'){
    const rank=u.ranks[s.id]||1,before=u.hp;
    u.hp=Math.min(u.maxHp,u.hp+Math.round(u.maxHp*(.02+.005*(rank-1))));
-   healed(e.b,u,u.id,before,s.id);if(u.hp>before)e.fx('ring',u.x,u.y-u.h*.5,'#b8d2bc',28);
-   u.martialGuard={equipment:p.equipment,attackSide:p.attackSide,damageRoll:p.damageRoll,round:e.b.round,reduction:.25+.10*(rank-1)/7,counter:true,rank,angle:-rad(u.angle),span:meleeSpan(u,s,power)};stroke(e,u,45);return;
+   healed(e.b,u,u.id,before,s.id);if(u.hp>before)e.fx('ring',u.x,u.y-u.h*.5,'#b8d2bc',28,undefined,{targetId:u.id,kind:'ward',skill:s.id,rank});
+   u.martialGuard={equipment:p.equipment,attackSide:p.attackSide,damageRoll:p.damageRoll,round:e.b.round,reduction:.25+.10*(rank-1)/7,counter:true,rank,angle:-rad(u.angle),span:meleeSpan(u,s,power)};stroke(e,u,45,u.facing,undefined,0,undefined,undefined,s.id,rank);return;
   }
-  if(s.mode==='bladeScreen'){u.bladeScreen={round:e.b.round,rank:u.ranks[s.id]||1,hits:0,facing:u.facing};stroke(e,u,110);return;}
+  if(s.mode==='bladeScreen'){u.bladeScreen={round:e.b.round,rank:u.ranks[s.id]||1,hits:0,facing:u.facing};stroke(e,u,110,u.facing,undefined,0,undefined,undefined,s.id,u.bladeScreen.rank);return;}
   const lifeCost=s.mode==='lifeSlash'?Math.floor(u.hp/3):0;
   if(lifeCost){const replaced=Math.floor(lifeCost/2),mp=replaced*equipmentParam(u,'hw_life','focusPerHp',.25);if(gearHas(p,'hw_life')&&u.focus>=mp){u.focus-=mp;u.hp-=lifeCost-replaced;}else u.hp-=lifeCost;}
-  u.meleeAction={equipment:p.equipment,attackSide:p.attackSide,damageRoll:p.damageRoll,skill:s.id,elapsed:0,index:0,damage:damage+(lifeCost*(1.08+.405*((u.ranks[s.id]||1)-1)/7)),range:meleeRange(u,s,s.mode==='lifeSlash'?0:power)*(worldSpin?173/144:1),power,shot:e.b.shot,lifeCost,angle:-rad(u.angle),span:worldSpin?2*Math.PI:meleeSpan(u,s,power),...(worldSpin?{worldSpin:true as const}:{})};
+  u.meleeAction={equipment:p.equipment,attackSide:p.attackSide,damageRoll:p.damageRoll,skill:s.id,...((e as any).usesWorldCombat?{visualRank:p.skillRank,visualEdgeRank:passiveRank(u,'SP01')}:null),elapsed:0,index:0,damage:damage+(lifeCost*(1.08+.405*((u.ranks[s.id]||1)-1)/7)),range:meleeRange(u,s,s.mode==='lifeSlash'?0:power)*(worldSpin?173/144:1),power,shot:e.b.shot,lifeCost,angle:-rad(u.angle),span:worldSpin?2*Math.PI:meleeSpan(u,s,power),...(worldSpin?{worldSpin:true as const}:{})};
   if(power<.30&&s.mode!=='lifeSlash')u.martialGuard={round:e.b.round,reduction:.12*(1-power/.30)};
   return;
  }
@@ -126,7 +127,7 @@ export function tickWarrior(e:Engine,dt:number){
     }else for(const t of targets)strike(e,u,t,a.damage,s,a.shot,s.mode==='meleeCombo'||a.index>0,a);
     for(const t of e.b.terrain){const contact=meleeTerrainContact(e,u,t,a.range,angle,span);if(contact){e.damageTerrain(t,a.damage*(s.terrain||1),0,u.id,{autonomous:s.mode==='meleeCombo'||a.index>0} as Projectile);e.fx('spark',contact.x,contact.y,'#cfb783',22);}}
     if(a.worldSpin){e.spinSlashEffect(u,a.range);u.anim=.40;}
-    else stroke(e,u,a.range,facing,s.mode==='lifeSlash'?'#d8c4bd':'#dbe2dd',s.mode==='lifeSlash'?2:a.index%2,angle,span);
+    else stroke(e,u,a.range,facing,s.mode==='lifeSlash'?'#d8c4bd':'#dbe2dd',s.mode==='lifeSlash'?2:a.index%2,angle,span,s.id,a.visualRank,a.visualEdgeRank);
     a.index++;
    }
    if(a.index>=count&&a.elapsed>delay+(count-1)*interval+.17)delete u.meleeAction;
@@ -139,7 +140,7 @@ export function tickWarrior(e:Engine,dt:number){
     const tactical=gearHas(guard,'hw_guard')&&gearState(u).counterCycle!==gearCycle(e.b),factor=guard.equipment?.skillDamage||1;
     for(const t of targets){strike(e,u,t,52*u.attack*(1.10+.20*((guard.rank||1)-1)/7)*factor,SKILLS.S08,e.b.shot,true,guard);if(tactical&&!t.dead&&!t.boss&&!t.honroMidboss&&!t.fixed)gearMove(e,t,(e.b as any).honroTopview?Math.cos(angle)*100:Math.sign(t.x-u.x||u.facing)*100,(e.b as any).honroTopview?Math.sin(angle)*100:0);}
     if(tactical){gearState(u).counterCycle=gearCycle(e.b);gearMove(e,u,(e.b as any).honroTopview?-Math.cos(angle)*120:-Math.sign(Math.cos(angle)||u.facing)*120,(e.b as any).honroTopview?-Math.sin(angle)*120:0);}
-    stroke(e,u,range,Math.cos(angle)<0?-1:1,'#dbe2dd',0,angle,span);}
+    stroke(e,u,range,Math.cos(angle)<0?-1:1,'#dbe2dd',0,angle,span,'S08',guard.rank);}
   }
  }
 }
@@ -337,7 +338,7 @@ export function bladeScreenPass(e:Engine,p:Projectile,a:Vec,b:Vec){
   if(!ts.some(t=>t>=0&&t<=1&&(a.x+dx*t-c.x)*s.facing>=0))continue;
   const beforeScreen={...p};p.fieldHits.push(key);s.hits++;const saved=p.damage*(.50+.20*(s.rank-1)/7);p.damage-=saved;const sources=((p as any).honroScreenProtection??={}),remaining=p.damage/Math.max(.0001,p.damage+saved);for(const id of Object.keys(sources))sources[id]/=remaining;sources[u.id]=(sources[u.id]||0)+saved/Math.max(.0001,p.damage);
   u.bladeStored=Math.min(.35+.10*(s.rank-1)/7,(u.bladeStored||0)+saved/Math.max(1,u.attack*180));
-  e.emit('fx',{name:'swordCut',x:c.x,y:c.y,x2:s.facing,y2:1,color:'#becdc9',size:175});if(!e.skillSound('block',u.id,'S08',e.b.shot,p.owner))e.emit('sound',{name:'sword'});
+  e.emit('fx',{name:'swordCut',x:c.x,y:c.y,x2:s.facing,y2:1,color:'#becdc9',size:175,...((e as any).usesWorldCombat?{cutOrigin:{owner:u.id,skill:'S08',rank:s.rank}}:null)});if(!e.skillSound('block',u.id,'S08',e.b.shot,p.owner))e.emit('sound',{name:'sword'});
   if(p.damage<5){intercepted(e,beforeScreen,u.id);e.remove(p);}
  }
 }

@@ -65,6 +65,7 @@ function start(p){
     }
     p.view?.event(e,ev);
   },true);
+  e.suppressWorldHitVfx=true;
   e.checkEnd=()=>false;
   e.enemyAction=()=>{
     const actor=e.active;

@@ -11,6 +11,8 @@ cli.add_argument('--base',required=True)
 cli.add_argument('--out',type=Path,required=True)
 cli.add_argument('--cases',default='ground,wall,air,ice,bolt,sky,burst,spirit,arrow,iron,sword,stake,qi,melee,spread')
 cli.add_argument('--baseline',action='store_true')
+cli.add_argument('--vfx5',action='store_true',help='Compare with the VFX-4 presentation using the same cast')
+cli.add_argument('--rank',type=int,choices=range(1,9))
 cli.add_argument('--vfx4',action='store_true',help='Compare with the integrated VFX-3 renderer and no camera impact')
 cli.add_argument('--no-shake',action='store_true')
 cli.add_argument('--look',choices=['night','noon','cave'])
@@ -24,7 +26,10 @@ cli.add_argument('--video',action='store_true')
 cli.add_argument('--encoder',default=os.environ.get('FFMPEG','ffmpeg'))
 args=cli.parse_args()
 args.out.mkdir(parents=True,exist_ok=True)
-if args.vfx4:
+if args.vfx5:
+    url=args.base+('?vfx5=0' if args.baseline else '?vfx5=1')
+    if args.no_shake:url+='&shake=0'
+elif args.vfx4:
     url=args.base+('?vfx4=0&shake=0' if args.baseline else '?vfx4=1')
     if args.no_shake and not args.baseline:
         url+='&shake=0'
@@ -64,7 +69,7 @@ with sync_playwright() as pw:
 
     result={}
     for name in args.cases.split(','):
-        setup=page.evaluate('o=>stageImpact(...o)',[name,args.population,args.rotate,args.zoom])
+        setup=page.evaluate('o=>stageImpact(...o)',[name,args.population,args.rotate,args.zoom,args.rank])
         # Locate the first genuine contact or melee hit, then replay the same cast.
         mark={'step':setup['startAt'],'fixedSample':True} if 'startAt' in setup else page.evaluate('''anchor=>{
           const find=()=>anchor?vfxTrial.impactEvents.find(e=>e.name===anchor):
@@ -74,7 +79,7 @@ with sync_playwright() as pw:
         assert mark,(name,errors)
         if args.bench:
             page.evaluate("()=>{for(let i=0;i<6;i++){vfxTrial.step(10);vfxTrial.draw(1/12);}}")
-        page.evaluate('o=>stageImpact(...o)',[name,args.population,args.rotate,args.zoom])
+        page.evaluate('o=>stageImpact(...o)',[name,args.population,args.rotate,args.zoom,args.rank])
         capture=[]
         frame=mark['step']+1
         if args.bench:
@@ -146,7 +151,7 @@ with sync_playwright() as pw:
         writer.stdin.close()
         assert writer.wait(timeout=40)==0
     data={'baseline':args.baseline,'night':args.night,'population':args.population,
-          'viewport':[1180,760],'dpr':1,'cases':result,'errors':errors}
+          'viewport':[1180,760],'dpr':1,'rank':args.rank,'cases':result,'errors':errors}
     (args.out/'receipt.json').write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
     browser.close()
     assert not errors,errors

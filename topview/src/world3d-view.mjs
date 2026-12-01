@@ -143,7 +143,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
 
   return class World3dReviewScene extends Base {
     static createSkillPreview(canvas){
-      return previewView(canvas,{packet,spatial,terrain,projection,actorLibrary,projectileModels,polished:query.get('vfx4')!=='0'});
+      return previewView(canvas,{packet,spatial,terrain,projection,actorLibrary,projectileModels,polished:query.get('vfx4')!=='0',growth:query.get('vfx5')!=='0'});
     }
     constructor(canvas){
       super(canvas);
@@ -157,9 +157,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.marks3d=new WorldMarks(world,terrain,spatial);
       this.diagnostics=new WorldBattleDiagnostics(world,packet);
       this.projectiles3d=new WorldProjectiles(world,spatial,terrain.scale,projectileModels,
-        query.get('artq')!=='0'&&query.get('artqFx')!=='legacy',query.get('impact')!=='baseline',query.get('vfx3')!=='0',query.get('vfx4')!=='0');
+        query.get('artq')!=='0'&&query.get('artqFx')!=='legacy',query.get('impact')!=='baseline',query.get('vfx3')!=='0',query.get('vfx4')!=='0',query.get('vfx5')!=='0');
       if(art5Preview)this.art5Preview=art5Preview(world);
-      this.cameraImpacts=query.get('shake')==='0'?null:new CameraImpacts();
+      this.cameraImpacts=query.get('shake')==='0'?null:new CameraImpacts(query.get('vfx5')!=='0');
       this.worldStats={device};
       const host=canvas.parentElement;
       host.classList.add('tv-world3d-view');

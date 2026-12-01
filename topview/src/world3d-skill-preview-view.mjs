@@ -23,7 +23,7 @@ function previewSurface(packet){
 }
 
 /** Reuse the battle's model library, event painter and geometry in one small canvas. */
-export function previewView(canvas,{packet,spatial,terrain,projection,actorLibrary,projectileModels,polished}){
+export function previewView(canvas,{packet,spatial,terrain,projection,actorLibrary,projectileModels,polished,growth}){
   const renderer=new THREE.WebGLRenderer({antialias:true});
   renderer.setPixelRatio(1);
   const world=new THREE.Scene(),group=new THREE.Group();
@@ -34,7 +34,7 @@ export function previewView(canvas,{packet,spatial,terrain,projection,actorLibra
   light.position.set(3,11,18);
   world.add(light);
   const actors=actorLibrary.create(group,terrain,projection);
-  const projectiles=new WorldProjectiles(world,spatial,terrain.scale,projectileModels,true,true,true,polished);
+  const projectiles=new WorldProjectiles(world,spatial,terrain.scale,projectileModels,true,true,true,polished,growth,false);
   const camera=new THREE.OrthographicCamera(-1,1,1,-1,.1,100);
   const facing=new THREE.Vector3(-.29,.64,.71).normalize();
   const focus=new THREE.Vector3(),sample=new THREE.Vector3(),point=new THREE.Vector3();

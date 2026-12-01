@@ -1,3 +1,4 @@
+import {passiveVfxProfile} from './world3d-vfx-profile.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {displayScale} from './world3d-vfx-scale.mjs';
 
@@ -100,7 +101,7 @@ export class LodgedArrows{
     }
   }
 
-  update(e,actors,models,ink){
+  update(e,actors,models,ink,growth=true){
     let count=0,wounds=0;
     const marked=new Set();
     for(const [id,row] of this.rows){
@@ -122,12 +123,12 @@ export class LodgedArrows{
         row.anchor.updateWorldMatrix(true,false);
         matrix.premultiply(row.anchor.matrixWorld);
       }
-      const active=unit?.salheun?.[row.owner]?.entries.some(q=>q.turn===row.markTurn&&q.damage>0);
+      const active=unit?.salheun?.[row.owner]?.entries.find(q=>q.turn===row.markTurn&&q.damage>0);
       model.add(matrix,active?rust:straw);
       row.renderAt=xyz(this.position.setFromMatrixPosition(matrix));
       if(active){
         const d=xyz(this.direction.set(0,-1,0).transformDirection(matrix));
-        ink.wound(row.renderAt,d,Math.min(1,(unit.salheunFlash??0)/.22));
+        ink.wound(row.renderAt,d,Math.min(1,(unit.salheunFlash??0)/.22),passiveVfxProfile('AP05',active.visualRank,growth)??undefined);
         marked.add(unit.id);
         wounds++;
       }
@@ -136,11 +137,12 @@ export class LodgedArrows{
     // Old saves and evicted decorative arrows still show an existing wound.
     for(const unit of e.b.units){
       if(!unit.salheun||marked.has(unit.id)||unit.dead||unit.hp<=0||unit.eaterCapturedBy)continue;
-      if(!Object.values(unit.salheun).some(h=>h.entries.some(q=>q.damage>0)))continue;
+      const rank=Math.max(0,...Object.values(unit.salheun).flatMap(h=>h.entries.filter(q=>q.damage>0).map(q=>q.visualRank??1)));
+      if(!rank)continue;
       const entry=actors.get(unit.id);
       if(!entry?.root.visible)continue;
       const q=e.aimWorld(unit),d={x:Math.sin(entry.root.rotation.y),y:Math.cos(entry.root.rotation.y),z:0};
-      ink.wound({x:q.x+d.x*.19,y:q.y+d.y*.19,z:q.z+.035},d,Math.min(1,(unit.salheunFlash??0)/.22));
+      ink.wound({x:q.x+d.x*.19,y:q.y+d.y*.19,z:q.z+.035},d,Math.min(1,(unit.salheunFlash??0)/.22),passiveVfxProfile('AP05',rank,growth)??undefined);
       wounds++;
     }
     return {lodged:count,wounds};

@@ -1,7 +1,9 @@
+import {vfxProfile} from './world3d-vfx-profile.mjs';
+
 const landings={S01:[1.7,.14],S06:[1.5,.13],S13:[1.85,.15],S15:[1.5,.13]};
 const blasts={M06:[2.05,.15],M02:[1.35,.12],M04:[1.45,.12],M13:[2.65,.21]};
 
-export function cameraImpulse(event){
+export function cameraImpulse(event,enabled=true){
   const {name,impact,xyz,xyz2}=event, skill=impact?.skill;
   if(!Number.isFinite(impact?.id))return null;
   let profile,point=xyz;
@@ -17,10 +19,11 @@ export function cameraImpulse(event){
   }
   if(!profile||!point)return null;
   return {key:skill+':'+impact.id,point,vertical:name==='worldLanding'&&skill==='S04',
-    peak:profile[0],life:profile[1],minor:skill==='M13'&&impact.mode==='microWait'};
+    peak:profile[0]*vfxProfile(skill,{rank:impact.rank,enabled}).kick,life:profile[1],minor:skill==='M13'&&impact.mode==='microWait'};
 }
 
 export class CameraImpacts {
+  constructor(growth=true){this.growth=growth;}
   pending=[];
   pulses=[];
   seen=new Set();
@@ -34,7 +37,7 @@ export class CameraImpacts {
   }
   record(event,battle){
     this.bind(battle);
-    const pulse=cameraImpulse(event);
+    const pulse=cameraImpulse(event,this.growth);
     if(pulse&&this.pending.length<64)this.pending.push(pulse);
   }
   sample(dt,lens,project,blocked){

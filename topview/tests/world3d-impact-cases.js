@@ -1,6 +1,14 @@
 () => {
 
 const impactCases={
+  rankExecute:{skill:'A99',cast:[5,28.5,0,.76,.6],targets:[[16.7,28.5]],focus:[13.5,28.5,0],startAt:50,stills:[['execute',0]],linger:53},
+  rankDrop:{skill:'A11',cast:[8,28.5,0,.56,.8],targets:[],focus:[12.7,28.5,0],startAt:113,stills:[['drop',0]],linger:58},
+  rankSeek:{skill:'A15',cast:[5,27.5,0,.68,.9],targets:[[14,28],[15,27.0],[16,28.3]],focus:[13.1,27.9,0],startAt:195,stills:[['seek',0]],linger:73},
+  rankPhase:{skill:'O02',cast:[8,28.5,0,.93,.8],targets:[],focus:[13.7,28.5,0],startAt:66,stills:[['phase',0]],linger:56},
+  rankCharm:{skill:'O06',cast:[8,28.5,0,.53,.9],targets:[[14.3,28.5]],focus:[12,28.5,0],startAt:27,stills:[['charm',0]],linger:59},
+  rankLantern:{skill:'O12',cast:[5,28.5,0,.46,.9],targets:[],focus:[11.7,28.5,0],startAt:119,stills:[['lantern',0]],linger:56},
+  rankBasicSpirit:{skill:'O01',cast:[5,28.5,0,.94,.9],targets:[],focus:[13.7,28.5,0],startAt:68,stills:[['basic-spirit',0]],linger:52},
+  rankHitMix:{skill:'M05',cast:[5,28.5,0,.48,.9],targets:[[13.5,29.6,'hound'],[15,29.1,'boar'],[14,28.1,'ghost'],[13.5,27.6,'crow']],focus:[13.7,28.8,0],anchor:'worldDamage',stills:[['hit-mix',13]],linger:89},
   plainModel:{skill:'A01',cast:[8,28.5,0,.47,.3],targets:[[14,28.5]],focus:[10.6,28.5,0],stills:[['plain-model',-19]],linger:48},
   heavyModel:{skill:'A05',cast:[8,28.5,0,.44,.7],targets:[[14,28.5]],focus:[10.6,28.5,0],stills:[['heavy-model',-18]],linger:51},
   arcModel:{skill:'A11',cast:[8,28.5,0,.44,.8],targets:[[14,28.5]],focus:[11.1,28.5,0],stills:[['arc-model',-67]],linger:58},
@@ -37,9 +45,9 @@ const impactCases={
   sword:{skill:'S04',cast:[8,28.5,0,.44,.7],targets:[[10.8,28.7]],focus:[9.6,28.5,0],stills:[['sword-landing',12]],linger:65},
   stake:{skill:'M07',cast:[8,28.5,0,.39,1.3],targets:[],focus:[14.6,28.5,0],stills:[['stake-ground',11]],linger:55}
 };
-window.stageImpact=(key,population,rotate,zoom)=>{
+window.stageImpact=(key,population,rotate,zoom,rank)=>{
   const plan=impactCases[key];
-  const bounds=vfxStage(plan.skill,{...plan,population:plan.cappedPopulation??population,rotate,zoom,manualIce:key==='ice',watch:true});
+  const bounds=vfxStage(plan.skill,{...plan,rank:rank??plan.rank,population:plan.cappedPopulation??population,rotate,zoom,manualIce:key==='ice',watch:true});
   if(plan.focus)vfxTrial.aimAt({x:plan.focus[0],y:plan.focus[1],z:plan.focus[2]},plan.cameraZoom??zoom);
   return {...bounds,...plan};
 };

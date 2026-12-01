@@ -88,7 +88,7 @@ function meshGeometry(paths){
   return geo;
 }
 
-export function richStrike(group,start,end,seed,pathSource,haze){
+export function richStrike(group,start,end,seed,pathSource,haze,growth){
   const axis=end.clone().sub(start),len=axis.length();
   const bolt=new THREE.Group();
   bolt.quaternion.setFromUnitVectors(directUp,axis.normalize());
@@ -98,19 +98,20 @@ export function richStrike(group,start,end,seed,pathSource,haze){
   const material=new THREE.ShaderMaterial({
     fog:true,transparent:true,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,
     blending:THREE.AdditiveBlending,
-    uniforms:{...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),power:{value:0}},
+    uniforms:{...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),power:{value:0},width:{value:growth?.width??1},energy:{value:growth?.glow??1}},
     vertexShader:`
       attribute vec3 along;
       attribute float offset;
       attribute vec4 inkColor;
       varying vec4 ink;
+      uniform float width;
       #include <fog_pars_vertex>
       void main(){
         vec4 mvPosition=modelViewMatrix*vec4(position,1.0);
         vec3 d=normalize(mat3(modelViewMatrix)*along);
         vec3 side=cross(d,normalize(-mvPosition.xyz));
         if(dot(side,side)<.0001)side=cross(d,vec3(0.0,1.0,0.0));
-        mvPosition.xyz+=normalize(side)*offset;
+        mvPosition.xyz+=normalize(side)*offset*width;
         gl_Position=projectionMatrix*mvPosition;
         ink=inkColor;
         #include <fog_vertex>
@@ -118,9 +119,10 @@ export function richStrike(group,start,end,seed,pathSource,haze){
     fragmentShader:`
       varying vec4 ink;
       uniform float power;
+      uniform float energy;
       #include <fog_pars_fragment>
       void main(){
-        gl_FragColor=vec4(ink.rgb*(.79+power*.66),ink.a*power);
+        gl_FragColor=vec4(ink.rgb*(.79+power*.66)*energy,min(1.,ink.a*power));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         #include <fog_fragment>
@@ -132,7 +134,7 @@ export function richStrike(group,start,end,seed,pathSource,haze){
   const contact=new THREE.Group();
   contact.position.copy(end).sub(start);
   group.add(contact);
-  const halo=haze(contact,1,0xaed6ff,0,true);
+  const halo=haze(contact,1,growth?.accent??0xaed6ff,0,true);
   return {
     update(age,reduced){
       const t=age/.9,phase=reduced?0:Math.min(2,Math.floor(t*7));
@@ -140,7 +142,7 @@ export function richStrike(group,start,end,seed,pathSource,haze){
       const flicker=reduced?1:1-.21*Math.sin(age*64)**2+.11*Math.sin(age*26);
       mesh.geometry=geometry(phase);
       material.uniforms.power.value=envelope*flicker;
-      halo(age,.84*envelope*flicker,1.35+t*.46);
+      halo(age,Math.min(.96,.84*envelope*flicker*(growth?.alpha??1)),(1.35+t*.46)*(growth?.size??1));
     },
     dispose(){
       for(const form of geometries)if(form&&form!==mesh.geometry)form.dispose();

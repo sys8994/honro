@@ -1,3 +1,4 @@
+import {vfxProfile,passiveVfxProfile} from './world3d-vfx-profile.mjs';
 import {THREE} from '../characters/world-api.mjs';
 
 const make=(kind,tau,width,alpha,tint,fray=0)=>Object.freeze({kind,tau,width,alpha,tint,fray});
@@ -30,12 +31,20 @@ const profiles={
 const noFlight=new Set(['waveRing','skyWait','microWait','ironEmitter','microEmitter','scope','concentrate']);
 const spiritChild=veil(1.5,.22);
 const childArrow=arrow(.35);
-export function flightProfile(p){
+export function flightProfile(p,enabled=true){
   if(noFlight.has(p.mode))return null;
-  if(p.mode.endsWith('Chip'))return fragment;
-  if(p.mode==='spiritRain')return spiritChild;
-  if(p.worldArrow==='seek')return childArrow;
-  return profiles[p.skill]??(p.body?rush:p.mode.startsWith('gourd')?fire:p.skill.startsWith('A')?childArrow:wave);
+  const child=p.mode.endsWith('Chip')||p.mode==='spiritRain'||p.worldArrow==='seek';
+  const base=p.mode.endsWith('Chip')?fragment:p.mode==='spiritRain'?spiritChild:p.worldArrow==='seek'?childArrow:
+    profiles[p.skill]??(p.body?rush:p.mode.startsWith('gourd')?fire:p.skill.startsWith('A')?childArrow:wave);
+  const v=vfxProfile(p.skill,{rank:p.visualRank??p.skillRank,environment:p.visualEnvironment,enabled});
+  const passiveId=p.followup?'AP01':p.body?'SP03':p.skill.startsWith('M')?'MP01':null;
+  const passive=passiveVfxProfile(passiveId,p.visualPassiveRank,enabled);
+  if(!enabled||v.rank===1&&!v.palette&&(!passive||passive.rank===1))return base;
+  const end=(child?v.childTau:v.tau)??base.tau;
+  const mix=(v.rank-1)/7;
+  return {...base,rank:v.rank,tau:base.tau+Math.max(0,end-base.tau)*mix,
+    width:base.width*Math.max(v.width,passive?.width??1),alpha:Math.min(.91,base.alpha*Math.max(v.alpha,passive?.alpha??1)),
+    tint:v.palette?.tint??base.tint,edge:v.palette?.edge,size:v.size,glow:v.glow};
 }
 export const flyPalette={
   M02:{kind:'frost',binding:0x91afad}, M04:{kind:'storm',binding:0x627d9b}, M05:{kind:'storm',binding:0x627d9b},
@@ -53,13 +62,21 @@ const finite=q=>q&&Number.isFinite(q.x)&&Number.isFinite(q.y)&&Number.isFinite(q
 
 // Render-owned history. Samples come from committed engine steps and exact contacts.
 export class FlightHistory {
-  constructor(){this.rows=new Map();}
-  clear(){this.rows.clear();}
+  constructor(enabled=true){this.enabled=enabled;this.rows=new Map();this.profiles=new WeakMap();}
+  clear(){this.rows.clear();this.profiles=new WeakMap();}
+  profile(p){
+    const prev=this.profiles.get(p);
+    if(prev?.mode===p.mode&&prev?.arrow===p.worldArrow)return prev.value;
+    const value=flightProfile(p,this.enabled);
+    this.profiles.set(p,{mode:p.mode,arrow:p.worldArrow,value});
+    return value;
+  }
   record(p,q,t,part,corner=false){
-    const profile=flightProfile(p);
-    if(!profile?.tau||!finite(q)||!Number.isFinite(t))return;
+    if(!finite(q)||!Number.isFinite(t))return;
     const key=traceKey(p,part);
     let row=this.rows.get(key);
+    const profile=this.profile(p);
+    if(!profile?.tau)return;
     if(!row){
       if(this.rows.size>=maxTraces){
         const expired=[...this.rows].find(([,r])=>r.fading>0);
@@ -71,6 +88,7 @@ export class FlightHistory {
       this.rows.set(key,row);return;
     }
     if(t<row.head.t-1e-5)return;
+    row.profile=profile;
     const prev=row.points.at(-1);
     if(t===row.head.t&&sq(row.head,q)<1e-9)return;
     row.head=point(q,t,corner);
@@ -191,11 +209,12 @@ export class FlightRibbons {
   }
   draw(row,dense,reduced){
     const p=row.profile,isSpirit=p.kind==='spirit';
-    this.color.setHex(p.tint);
+    this.color.setHex(p.tint).multiplyScalar(p.glow??1);
     this.routes++;
     const swim=isSpirit?(dense?.14:.32):p.kind==='body'?.075:0;
     this.stroke(row,0,dense?.74:1,swim,reduced);
     const count=isSpirit?(dense?0:p.fray):reduced?0:p.fray;
+    if(count&&p.edge)this.color.setHex(p.edge);
     for(let i=0;i<count;i++)this.stroke(row,i===0?1:-1,1,swim*1.28,reduced);
   }
   finish(){

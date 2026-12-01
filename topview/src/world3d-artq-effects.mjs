@@ -147,6 +147,7 @@ function thunder(group, start, end, receipt){
   const direction = end.sub(start);
   strike.quaternion.setFromUnitVectors(up,direction.clone().normalize());
   strike.scale.y=direction.length()/3.3;
+  const growth=receipt?.growth;
   if(receipt){
     strike.rotateY(receipt.seed);
     strike.scale.x=strike.scale.z=receipt.skill==='M05'?1.20:.92;
@@ -187,8 +188,8 @@ function thunder(group, start, end, receipt){
     const t=reduced ? .08 : age;
     const rebound=reduced ? .58 : Math.max(.27,1-t*2.2)*(1-.30*Math.sin(t*51)**2);
     const body=1-ease(phase,receipt?.24:.53,.97);
-    pulse(core,t,(receipt?1.55:1.25)*rebound+.35,body*.94);
-    pulse(sheath,t,.74,body*.34*rebound);
+    pulse(core,t,((receipt?1.55:1.25)*rebound+.35)*(growth?.glow??1),Math.min(.98,body*.94*(growth?.alpha??1)));
+    pulse(sheath,t,.74*(growth?.glow??1),body*.34*rebound*(growth?.alpha??1));
     pulse(sparks,t,.95, .79*ease(phase,.02,.18)*(1-ease(phase,.39,1)));
   };
 }
@@ -471,7 +472,8 @@ function haze(group, count, tint, lift, flash=false){
 }
 
 function radialImpact(group, kind, receipt){
-  const {radius,seed}=receipt, fire=kind==='fire', frost=kind==='frost', elemental=fire||frost;
+  const {radius,seed,growth}=receipt, fire=kind==='fire', frost=kind==='frost', elemental=fire||frost;
+  const bloom=growth?.impactSize??1,energyScale=growth?.glow??1,opacityScale=Math.max(growth?.alpha??1,receipt.passive?.alpha??1);
   const size=clamp(radius,elemental?.35:.16,elemental?4.5:1.8);
   group.scale.setScalar(size);
   group.rotation.y=seed;
@@ -480,7 +482,7 @@ function radialImpact(group, kind, receipt){
     group.quaternion.setFromUnitVectors(up,point(receipt.normal).normalize());
     group.rotateY(seed);
   }
-  const hazeColor={fire:0x463538,frost:0xc0d5dc,dust:0x9f876c,spirit:0xa789b9,
+  const hazeColor=kind==='spirit'&&growth?.palette?growth.palette.tint:{fire:0x463538,frost:0xc0d5dc,dust:0x9f876c,spirit:0xa789b9,
     stake:0xb6ac89,sky:0xabc9e2,chip:0xb6a18a}[kind];
   const smoke=kind==='chip'?null:haze(group,fire?(size>=1.6?8:5):frost?5:4,hazeColor,
     fire?.90:frost?-.19:kind==='spirit'?.38:.20);
@@ -493,10 +495,12 @@ function radialImpact(group, kind, receipt){
     {motion:fire?'ember':'scatter',blend:frost?THREE.NormalBlending:THREE.AdditiveBlending});
   if(body){
     body.name=open?'Fire tongues':'Fire volume';
+    if(open)body.scale.setScalar(bloom);
     group.add(body);
   }
   if(chips){
     if(!elemental)chips.material.uniforms.uTint.value.set(receipt.tint);
+    chips.scale.setScalar(bloom);
     chips.renderOrder=3;
     group.add(chips);
   }
@@ -507,12 +511,12 @@ function radialImpact(group, kind, receipt){
       body.material.depthWrite=!open&&opacity>.91;
       const accent=open&&receipt.polished&&receipt.skill==='M06'?.24*(1-ease(age,.045,.145)):0;
       const energy=open?1.68+accent-.56*ease(age,.08,.44):1.12-.37*ease(age,.12,.45);
-      pulse(body,age,energy,opacity*(open?.66:1),spread);
+      pulse(body,age,energy*energyScale,Math.min(open?.66:1,opacity*(open?.66:1)*opacityScale),spread);
     }
     const fireAccent=open&&receipt.polished&&receipt.skill==='M06';
-    flash?.(age,(fire?(fireAccent?.77:.69):.61)*(1-ease(age,.018,fire?(fireAccent?.098:.09):.16)),.42+spread*.85);
-    if(chips)pulse(chips,age,1.18,(frost?.97:.84)*(1-ease(t,.27,.96)),Math.min(1,.13+age*(elemental?2.3:4.6)));
-    smoke?.(age,(fire?.43:frost?.36:.38)*ease(t,.04,.33)*(1-ease(t,.49,1))*(reduced?.60:1),spread*.81+t*.17);
+    flash?.(age,(fire?(fireAccent?.77:.69):.61)*(1-ease(age,.018,fire?(fireAccent?.098:.09):.16)),.42+spread*.85*bloom);
+    if(chips)pulse(chips,age,1.18*energyScale,Math.min(.98,(frost?.97:.84)*(1-ease(t,.27,.96))*opacityScale),Math.min(1,.13+age*(elemental?2.3:4.6)));
+    smoke?.(age,(fire?.43:frost?.36:.38)*ease(t,.04,.33)*(1-ease(t,.49,1))*(reduced?.60:1), (spread*.81+t*.17)*bloom);
   };
 }
 
@@ -533,7 +537,7 @@ export function createArtQSkillGlow(kind, xyz, xyz2, receipt){
   group.name=(receipt?'Impact · ':'ART-Q · ')+kind;
   group.position.copy(start);
   group.visible=false;
-  const strike=rich?richStrike(group,start,end,receipt.lightningSeed,pathSource,haze):null;
+  const strike=rich?richStrike(group,start,end,receipt.lightningSeed,pathSource,haze,receipt.growth):null;
   const animate=strike?null:receipt&&kind!=='thunder'?radialImpact(group,kind,receipt):
     {thunder,fire,frost}[kind](group,start,end,receipt);
   // Visual meshes never participate in aim picking or shadow passes.

@@ -76,8 +76,8 @@
     if(!window.vfxOriginalEvent)window.vfxOriginalEvent=e.onEvent;
     e.onEvent=ev=>{
       if(watch&&ev.name==='worldSkillShape')shapeEvents.push(JSON.parse(ev.text));
-      if(watch&&ev.type==='fx'&&(ev.impact||['lightningBolt','fireBloom','swordCut','worldSkillShape','arrowLodged'].includes(ev.name)))
-        impactEvents.push({step:steps,name:ev.name,xyz:ev.xyz,xyz2:ev.xyz2,target:ev.targetId,impact:ev.impact,arrow:ev.arrow,cut:ev.cut,shape:ev.name==='worldSkillShape'?JSON.parse(ev.text):undefined});
+      if(watch&&ev.type==='fx'&&(ev.impact||ev.hit||ev.actorVisual||['lightningBolt','fireBloom','swordCut','worldSkillShape','arrowLodged'].includes(ev.name)))
+        impactEvents.push({step:steps,name:ev.name,xyz:ev.xyz,xyz2:ev.xyz2,target:ev.targetId,impact:ev.impact,hit:ev.hit,visual:ev.visual??ev.actorVisual,arrow:ev.arrow,cut:ev.cut,shape:ev.name==='worldSkillShape'?JSON.parse(ev.text):undefined});
       return window.vfxOriginalEvent(ev);
     };
     render(e,0,id,power,false,0);
@@ -87,6 +87,7 @@
     app.updateHUD(true);
     const tick=()=>{
       if(u.meleeAction)C.tickWarrior(e,C.STEP);
+      if(id==='M07')e.updateStakes?.(C.STEP);
       if(manualIce&&!detonated&&b.projectiles.some(p=>p.mode==='gourdIce'&&p.bounces>0)&&
           steps>=(contactDetails[0]?.step??0)+22)detonated=e.detonateIceGourd();
       if(id==='S04'&&steps===39)e.manualDive();
@@ -107,7 +108,7 @@
     const trace=()=>{
       const h=scene.projectiles3d.history;
       return [...h?.rows??[]].map(([key,r])=>({key,kind:r.profile.kind,duration:r.profile.tau,
-        points:r.points.length,history:r.head.t-r.points[0].t,fade:r.fading,head:r.head,
+        points:r.points.length,width:r.profile.width,alpha:r.profile.alpha,tint:r.profile.tint,rank:r.profile.rank??1,history:r.head.t-r.points[0].t,fade:r.fading,head:r.head,
         first:r.points[0],corners:r.points.filter(p=>p.corner),length:r.points.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p.x-r.points[i].x,p.y-r.points[i].y,p.z-r.points[i].z),0)}));
     };
     const receipt=()=>({shots:b.shot,phase:b.phase,focus:u.focus,paid,hp:rows.map(t=>t.hp),

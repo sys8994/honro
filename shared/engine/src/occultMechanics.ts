@@ -1,6 +1,7 @@
 import {setPlanarFlight,unobstructed} from './planarFlight';
 import {gearHas,gearState} from './equipmentCombat';
 import {initializeReturningWraith} from './returningWraith';
+import {passiveRank} from './progression';
 import {passiveTuning} from './passiveBalance';
 import type {Engine} from './engine';
 import type {Projectile,Skill,Unit,Vec} from './types';
@@ -27,7 +28,7 @@ export function beginOccultCast(e:Engine,u:Unit,s:Skill,roots:Projectile[],paid=
  if(u.side!==0||u.summoned||!s.id.startsWith('O')||s.enemyOnly)return;
  const soul=SOUL_SKILLS.has(s.id),summon=SUMMON_SKILLS.has(s.id);
  const empowered=(u.soulRemnants||0)>=3;
- if(empowered){u.soulRemnants=0;e.fx('spark',u.x,u.y-u.h*.6,'#d8cfaa',34);}
+ if(empowered){u.soulRemnants=0;e.fx('spark',u.x,u.y-u.h*.6,'#d8cfaa',34,undefined,{targetId:u.id,kind:'circulation',skill:'OP05',rank:passiveRank(u,'OP05')});}
  if(summon)u.nextSummonDiscount=0;
  for(const p of roots){p.soulBoost=empowered;if(empowered&&soul)p.damage*=1+passiveTuning(u.ranks.OP05||0).remnantDamage;}
  if(!soul)return;
