@@ -248,6 +248,43 @@
     assert(actual.first?.unit===target.id&&target.hp<5000,'Enemy shot did not reach the target');
     return {target:actual.first.unit,damage:5000-target.hp};
   });
+  run('XYZ enemy compensates for uniform flow and drag using its live launch socket',()=>{
+    const {e,user,target,skill}=fixture('HMO02',xy(6.5,20),xy(9,20));
+    Object.assign(user,{side:1,awake:true,moveLeft:0});
+    target.side=0;
+    Object.assign(e.b,{side:1,phase:'enemy',turnAge:.5,wind:20});
+    e.setEnvironment({dragScale:2,flow:{x:70,y:270}});
+    if(e.worldShotCandidates){
+      const uniform=e.worldShotCandidates(user,skill,target)[0];
+      assert(uniform&&uniform.angle>.001&&uniform.power>.08&&uniform.power<.99,
+        'No interior ballistics solution steering against the flow');
+    }
+    e.enemyAction();
+    const aim=user.aiAim;
+    assert(aim?.skill===skill.id,'No verified enemy shot in uniform wind');
+    const origin=e.projectileOrigin(user,skill,aim.angle).xyz;
+    assert(e.fire(aim.skill,aim.angle,aim.power,true),'Could not fire verified XYZ shot');
+    const fired=e.b.projectiles[0],liveLaunch={...fired.xyz};
+    assert(near(origin,liveLaunch)<1e-8,'Verified origin differs from launch socket');
+    const outcome=play(e,fired);
+    assert(outcome.first?.unit===target.id&&target.hp<5000,'Wind shot did not hit');
+    const regional=fixture('A01',xy(6.5,20),xy(9,20));
+    const r=regional.e,u=regional.user,t=regional.target;
+    Object.assign(u,{side:1,awake:true,moveLeft:0});
+    t.side=0;
+    Object.assign(r.b,{side:1,phase:'enemy',turnAge:.5,wind:20});
+    r.setEnvironment({regions:[{id:'test-crosswind',x:u.x+95,y:u.y-180,w:85,h:280,flow:{x:70,y:270},dragScale:2,projectileOnly:true}]});
+    r.enemyAction();
+    const share=r.worldAttackPlan?.probes??0;
+    assert(!r.worldShotCandidates||share<=5,'Non-uniform field exhausted the action budget');
+    if(u.aiAim){
+      assert(r.fire(u.aiAim.skill,u.aiAim.angle,u.aiAim.power,true),'Could not fire in the shifted force region');
+      play(r,r.b.projectiles[0]);
+      assert(t.hp<5000,'The accepted regional candidate did not hit');
+    }
+    return {angle:aim.angle,power:aim.power,damage:5000-target.hp,launch:liveLaunch,contact:outcome.first.xyz,
+      regional:{probes:share,damage:5000-t.hp}};
+  });
   run('A11 shares its footprint and rejects other surfaces',()=>{
     const {e,user,target,skill,angle}=fixture('A11',low,high),power=.38875;
     const landing=e.predict(user,skill,angle,power);

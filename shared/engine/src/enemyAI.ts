@@ -47,6 +47,10 @@ export function* rankEnemyQueueSteps(e:Engine,units:Unit[]):Generator<void,Enemy
  return rows.sort((a,b)=>b.tier-a.tier||a.band-b.band||a.unit.lastAct-b.unit.lastAct||a.distance-b.distance||a.unit.id.localeCompare(b.unit.id));
 }
 function* queueShotReadySteps(e:Engine,u:Unit,target:Unit):Generator<void,boolean,unknown>{
+ if(e.aiShotOpportunity){
+  return u.loadout.map(id=>SKILLS[id]).filter(s=>s&&!s.passive&&s.damage>0&&e.manaCost(s,u)<=u.focus
+    &&e.skillAllowed(s,u)&&!e.cooldownLeft(u,s.id)).slice(0,2).some(s=>e.aiShotOpportunity!(u,s,target)>0);
+ }
  const skills=u.loadout.map(id=>SKILLS[id]).filter(s=>s&&!s.passive&&s.damage>0&&e.manaCost(s,u)<=u.focus&&!((u.cooldowns?.[s.id]||0)>e.b.round)&&e.npcShotInReach(u,s)).slice(0,3);
  const right=target.x>=u.x,budget=6,perSkill=Math.floor(budget/Math.max(1,skills.length));
  for(const skill of skills){const seeds=e.shotSeeds(u,skill,target).slice(0,perSkill-1);seeds.push({angle:right?50:130,power:1});
@@ -273,7 +277,7 @@ export function targetFor(e:Engine,u:Unit):Unit|undefined{
   return priority(a)-priority(c);
  })[0];
 }
-function preferredRange(u:Unit):[number,number]{
+export function preferredRange(u:Unit):[number,number]{
  const kind=(u as any).honroType;
  if(beastKind(u))return [u.r+22,u.r+55];
  if(kind==='beast'||kind==='mourner')return [80,250];
@@ -464,6 +468,11 @@ function* legacyShotOpportunity(e:Engine,u:Unit,target:Unit,p:Vec):Generator<voi
 /** Screening predictions one move plan may spend on lane scoring (reset per plan). */
 let screenBudget=Infinity;
 function* shotOpportunity(e:Engine,u:Unit,target:Unit,p:Vec):Generator<void,number,unknown>{
+ if(e.aiShotOpportunity){
+  const ghost={...u,...p};
+  return Math.max(-90,...u.loadout.map(id=>SKILLS[id]).filter(s=>s&&!s.passive&&e.manaCost(s,u)<=u.focus)
+    .slice(0,2).map(s=>e.aiShotOpportunity!(ghost,s,target)));
+ }
  if(!smartAim(e))return yield* legacyShotOpportunity(e,u,target,p);
  if(beastKind(u)){const ghost={...u,...p,facing:target.x>=p.x?1:-1};return beastContact(e,ghost,target)?100:-Math.min(100,Math.hypot(p.x-target.x,p.y-target.y)*.2);}
  if(waterfallTactics(e))return yield* waterfallShotOpportunity(e,u,target,p);

@@ -160,17 +160,23 @@ test('02 river cliff has collision faces along all three repaired tier edges',()
 
 test('XYZ enemy can wake at ranged distance and use a reachable alternative',()=>{
   const ally={id:'ally',h:100,r:24,x:1050,y:100,side:0,hp:100};
-  const foe={id:'foe',h:100,r:24,x:0,y:100,side:1,hp:100,focus:100,loadout:['first','second']};
+  const foe={id:'foe',h:100,r:24,x:0,y:100,side:1,hp:100,focus:100,moveLeft:0,loadout:['first','second']};
   const skills={first:{id:'first',name:'first',mode:'arrow'},second:{id:'second',name:'second',mode:'arrow'}};
   class Base {
-    constructor(){this.b={honroTopview:1,honroStage:1,units:[ally,foe],projectiles:[],round:1,turnAge:.5};}
+    constructor(){this.combat3d={scale:112.5};this.b={honroTopview:1,honroStage:1,units:[ally,foe],projectiles:[],round:1,turnAge:.5};}
     get active(){return foe;}
     get usesWorldCombat(){return true;}
     heroesAlive(){return [ally];}
     actors(side){return this.b.units.filter(unit=>unit.side===side);}
     combatEnemies(){return this.actors(1).filter(unit=>unit.awake);}
     manaCost(){return 1;}
+    skillAllowed(){return true;}
+    canAfford(){return true;}
+    cooldownLeft(){return 0;}
+    actorWorld(u){return {x:u.x/112.5,y:u.y/112.5,z:0};}
+    aimWorld(u){return this.actorWorld(u);}
     emit(){}
+    finishAction(){this.finished=true;}
     planningKey(){return null;}
     planningStale(){return false;}
     continuePlanning(steps){
@@ -179,7 +185,7 @@ test('XYZ enemy can wake at ranged distance and use a reachable alternative',()=
       return next;
     }
   }
-  const Engine=spatialEngine({Engine:Base,SKILLS:skills,lureStakeFor:()=>null},{nearest:()=>null});
+  const Engine=spatialEngine({Engine:Base,SKILLS:skills,lureStakeFor:()=>null,preferredRange:()=>[0,900],targetOptions:(_e,_u,t)=>[t]},{nearest:()=>null});
   const engine=new Engine();
   engine.damageAim=u=>u;
   engine.refreshActivation();
@@ -196,4 +202,22 @@ test('XYZ enemy can wake at ranged distance and use a reachable alternative',()=
   engine.enemyAction();
   assert.deepEqual(attempts,['first','second']);
   assert.equal(foe.aiAim?.skill,'second');
+
+  delete foe.aiAim;
+  engine.worldAttackPlan=null;
+  let probes=0;
+  engine.worldShotSteps=function*(_u,_s,_target,takeProbe){while(takeProbe()){probes++;yield;}return null;};
+  engine.enemyAction();
+  assert.equal(probes,5);
+  assert.equal(engine.finished,true);
+
+  engine.finished=false;
+  engine.continuePlanning=steps=>{steps.next();};
+  let generation=0;
+  engine.planningKey=()=>generation;
+  engine.planningStale=key=>key!==generation;
+  probes=0;
+  for(;generation<4;generation++)engine.enemyAction();
+  assert.equal(probes,3);
+  assert.equal(engine.finished,true);
 });
