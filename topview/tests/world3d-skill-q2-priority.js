@@ -74,7 +74,17 @@
   const freed=crowd.slice(0,2).map(u=>({id:u.id,xyz:e.actorWorld(u),captured:u.eaterCapturedBy??null}));
   assert(freed.every(u=>!u.captured&&world.support(u.xyz.x,u.xyz.y,u.xyz.z+.10)?.landable)&&
     Math.hypot(freed[0].xyz.x-freed[1].xyz.x,freed[0].xyz.y-freed[1].xyz.y)>.15,'Release placement',freed);
-  cases.O14={captured:captured.map(u=>({id:u.id,origin:u.eaterOrigin})),excluded:crowd.slice(2).map(u=>u.id),transferred,captives,freed};
+  const restoredOrigins=captured.map(u=>({id:u.id,origin:u.eaterOrigin}));
+  const container=restored.unit(eater.id),source=restored.unit(owner.id),partial=captured.map(u=>u.hp);
+  const rupture=[];
+  restored.onEvent=ev=>{if(ev.name==='eaterRelease')rupture.push(ev.text);};
+  container.hp=7;
+  restored.hurt(container,1000,source.id,true,undefined,{x:source.x,y:source.y});
+  const lost=captured.map((u,i)=>partial[i]-u.hp);
+  assert(container.dead&&rupture.join(',')==='rupture'&&lost.every(n=>n===7)&&captured.every(u=>!u.eaterCapturedBy),
+    'Rupture must transfer the actual seven HP and release once',{lost,rupture});
+
+  cases.O14={rupture:{lost,events:rupture},captured:restoredOrigins,excluded:crowd.slice(2).map(u=>u.id),transferred,captives,freed};
 
   return cases;
 }

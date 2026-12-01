@@ -12,7 +12,7 @@ const layouts={
   M08:{at:[8,28.5],power:.36,targets:[[15.55,28.5,'hound'],[16.9,29.7,'boar']]},
   M09:{at:[8,28.5],power:.48,targets:[],sweep:11},
   M10:{at:[8,28.5],power:.36,targets:[]},
-  M99:{at:[8,28.5],power:.38,targets:[[15.35,28.5,'hound'],[14.1,29.33,'boar'],[17.0,28.4,'bat',3.9]],sweep:11},
+  M99:{at:[8,28.5],power:.38,targets:[[15.35,28.5,'hound'],[14.1,29.33,'boar'],[17.0,28.4,'bat',3.9]],sweep:13.4},
   M12:{at:[5,27.7],power:.66,targets:[[16.35,27.7,'bat',1.76],[15.6,28.2,'boar'],[15.2,27.7,'hound'],[18.6,28.0,'crow',1.6]],sweep:17},
   M13:{at:[5,28.5],power:.57,targets:[[14,29.8],[14.7,29.4]]},
   M14:{at:[8,23],power:.35,targets:[[11.84,23,'hound'],[8.5,23.9,'boar'],[13.7,23.75,'bat']]},
