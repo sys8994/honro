@@ -1,0 +1,1166 @@
+{
+  "mode": "normal title and actual desktop inputs, fresh browser profile",
+  "steps": [
+    {
+      "s": 16.55,
+      "action": "normal title -> chapter 1",
+      "data": {
+        "chapter": 1,
+        "phase": "aim",
+        "round": 1,
+        "actor": "p-archer",
+        "side": 0,
+        "x": 594,
+        "y": 3717.9999999999995,
+        "z": 0,
+        "move": 1100,
+        "hp": 365,
+        "path": null,
+        "shot": 0,
+        "flags": {},
+        "done": false,
+        "cast": 8,
+        "enemies": 8,
+        "world": true,
+        "revision": "3af7e9d0ca3d680b",
+        "convoy": null,
+        "settlement": null,
+        "ledger": false,
+        "teamEnds": [
+          0,
+          0,
+          0
+        ],
+        "stride": 49.39635614091388,
+        "limit": 3,
+        "combat": [],
+        "statistics": {
+          "calls": 39,
+          "triangles": 132396
+        },
+        "error": null
+      }
+    },
+    {
+      "s": 19.74,
+      "action": "live shot charge band",
+      "data": {
+        "target": "foe-0",
+        "percent": [
+          26,
+          100
+        ],
+        "before": 76
+      }
+    },
+    {
+      "s": 53.35,
+      "action": "released actual shot",
+      "data": {
+        "target": "foe-0",
+        "hp": 1,
+        "state": {
+          "chapter": 1,
+          "phase": "aim",
+          "round": 2,
+          "actor": "p-archer",
+          "side": 0,
+          "x": 594,
+          "y": 3717.9999999999995,
+          "z": 0,
+          "move": 1100,
+          "hp": 365,
+          "path": null,
+          "shot": 1,
+          "flags": {},
+          "done": false,
+          "cast": 8,
+          "enemies": 8,
+          "world": true,
+          "revision": "3af7e9d0ca3d680b",
+          "convoy": null,
+          "settlement": null,
+          "ledger": false,
+          "teamEnds": [
+            1,
+            1,
+            0
+          ],
+          "stride": 49.39635614091388,
+          "limit": 3,
+          "combat": [],
+          "statistics": {
+            "calls": 39,
+            "triangles": 132396
+          },
+          "error": null
+        }
+      }
+    },
+    {
+      "s": 55.78,
+      "action": "chapter 1 first shot hit",
+      "data": true
+    },
+    {
+      "s": 65.75,
+      "action": "right click cart",
+      "data": {
+        "chapter": 1,
+        "phase": "aim",
+        "round": 2,
+        "actor": "p-archer",
+        "side": 0,
+        "x": 1117.0947188101552,
+        "y": 3152.78815407149,
+        "z": 0.07267631202121444,
+        "move": 586.5833333333345,
+        "hp": 365,
+        "path": 1,
+        "shot": 1,
+        "flags": {
+          "sector-0": true,
+          "sector-1": true
+        },
+        "done": false,
+        "cast": 8,
+        "enemies": 8,
+        "world": true,
+        "revision": "3af7e9d0ca3d680b",
+        "convoy": null,
+        "settlement": null,
+        "ledger": false,
+        "teamEnds": [
+          1,
+          1,
+          0
+        ],
+        "stride": 819.5213561409029,
+        "limit": 3,
+        "combat": [],
+        "statistics": {
+          "calls": 40,
+          "triangles": 135456
+        },
+        "error": null
+      }
+    },
+    {
+      "s": 75.74,
+      "action": "right click cart",
+      "data": {
+        "chapter": 1,
+        "phase": "aim",
+        "round": 2,
+        "actor": "p-archer",
+        "side": 0,
+        "x": 1584.9451108812834,
+        "y": 2647.268648307048,
+        "z": 0,
+        "move": 127.38888888889771,
+        "hp": 365,
+        "path": 1,
+        "shot": 1,
+        "flags": {
+          "sector-0": true,
+          "sector-1": true,
+          "sector-2": true
+        },
+        "done": false,
+        "cast": 8,
+        "enemies": 8,
+        "world": true,
+        "revision": "3af7e9d0ca3d680b",
+        "convoy": null,
+        "settlement": null,
+        "ledger": false,
+        "teamEnds": [
+          1,
+          1,
+          0
+        ],
+        "stride": 1508.3130228075802,
+        "limit": 3,
+        "combat": [],
+        "statistics": {
+          "calls": 37,
+          "triangles": 129466
+        },
+        "error": null
+      }
+    },
+    {
+      "s": 78.35,
+      "action": "right click cart",
+      "data": {
+        "chapter": 1,
+        "phase": "aim",
+        "round": 2,
+        "actor": "p-archer",
+        "side": 0,
+        "x": 1714.735317041722,
+        "y": 2507.0283450322277,
+        "z": 0,
+        "move": 8.204548151979907e-14,
+        "hp": 365,
+        "path": 1,
+        "shot": 1,
+        "flags": {
+          "sector-0": true,
+          "sector-1": true,
+          "sector-2": true
+        },
+        "done": false,
+        "cast": 8,
+        "enemies": 8,
+        "world": true,
+        "revision": "3af7e9d0ca3d680b",
+        "convoy": null,
+        "settlement": null,
+        "ledger": false,
+        "teamEnds": [
+          1,
+          1,
+          0
+        ],
+        "stride": 1699.3963561409284,
+        "limit": 3,
+        "combat": [],
+        "statistics": {
+          "calls": 38,
+          "triangles": 131744
+        },
+        "error": null
+      }
+    },
+    {
+      "s": 78.38,
+      "action": "defend to recover movement",
+      "data": {
+        "chapter": 1,
+        "phase": "aim",
+        "round": 2,
+        "actor": "p-archer",
+        "side": 0,
+        "x": 1714.735317041722,
+        "y": 2507.0283450322277,
+        "z": 0,
+        "move": 8.204548151979907e-14,
+        "hp": 365,
+        "path": 1,
+        "shot": 1,
+        "flags": {
+          "sector-0": true,
+          "sector-1": true,
+          "sector-2": true
+        },
+        "done": false,
+        "cast": 8,
+        "enemies": 8,
+        "world": true,
+        "revision": "3af7e9d0ca3d680b",
+        "convoy": null,
+        "settlement": null,
+        "ledger": false,
+        "teamEnds": [
+          1,
+          1,
+          0
+        ],
+        "stride": 1699.3963561409284,
+        "limit": 3,
+        "combat": [],
+        "statistics": {
+          "calls": 38,
+          "triangles": 131744
+        },
+        "error": null
+      }
+    },
+    {
+      "s": 121.55,
+      "action": "right click cart",
+      "data": {
+        "chapter": 1,
+        "phase": "aim",
+        "round": 3,
+        "actor": "p-archer",
+        "side": 0,
+        "x": 1763.7569389574371,
+        "y": 2376.1139048271853,
+        "z": 0,
+        "move": 1006.8055555555486,
+        "hp": 365,
+        "path": 0,
+        "shot": 1,
+        "flags": {
+          "sector-0": true,
+          "sector-1": true,
+          "sector-2": true,
+          "event:cart": true
+        },
+        "done": false,
+        "cast": 12,
+        "enemies": 12,
+        "world": true,
+        "revision": "3af7e9d0ca3d680b",
+        "convoy": null,
+        "settlement": null,
+        "ledger": false,
+        "teamEnds": [
+          2,
+          2,
+          0
+        ],
+        "stride": 1839.1880228075993,
+        "limit": 3,
+        "combat": [],
+        "statistics": {
+          "calls": 41,
+          "triangles": 139530
+        },
+        "error": null
+      }
+    },
+    {
+      "s": 121.58,
+      "action": "reached cart",
+      "data": {
+        "chapter": 1,
+        "phase": "aim",
+        "round": 3,
+        "actor": "p-archer",
+        "side": 0,
+        "x": 1763.7569389574371,
+        "y": 2376.1139048271853,
+        "z": 0,
+        "move": 1006.8055555555486,
+        "hp": 365,
+        "path": 0,
+        "shot": 1,
+        "flags": {
+          "sector-0": true,
+          "sector-1": true,
+          "sector-2": true,
+          "event:cart": true
+        },
+        "done": false,
+        "cast": 12,
+        "enemies": 12,
+        "world": true,
+        "revision": "3af7e9d0ca3d680b",
+        "convoy": null,
+        "settlement": null,
+        "ledger": false,
+        "teamEnds": [
+          2,
+          2,
+          0
+        ],
+        "stride": 1839.1880228075993,
+        "limit": 3,
+        "combat": [],
+        "statistics": {
+          "calls": 41,
+          "triangles": 139530
+        },
+        "error": null
+      }
+    },
+    {
+      "s": 136.24,
+      "action": "right click witness",
+      "data": {
+        "chapter": 1,
+        "phase": "aim",
+        "round": 3,
+        "actor": "p-archer",
+        "side": 0,
+        "x": 2139.2093837256384,
+        "y": 2467.1573349143655,
+        "z": 0,
+        "move": 749.2499999999799,
+        "hp": 365,
+        "path": 3,
+        "shot": 1,
+        "flags": {
+          "sector-0": true,
+          "sector-1": true,
+          "sector-2": true,
+          "event:cart": true
+        },
+        "done": false,
+        "cast": 12,
+        "enemies": 12,
+        "world": true,
+        "revision": "3af7e9d0ca3d680b",
+        "convoy": null,
+        "settlement": null,
+        "ledger": false,
+        "teamEnds": [
+          2,
+          2,
+          0
+        ],
+        "stride": 2225.521356140946,
+        "limit": 3,
+        "combat": [],
+        "statistics": {
+          "calls": 38,
+          "triangles": 133958
+        },
+        "error": null
+      }
+    },
+    {
+      "s": 146.24,
+      "action": "right click witness",
+      "data": {
+        "chapter": 1,
+        "phase": "aim",
+        "round": 3,
+        "actor": "p-archer",
+        "side": 0,
+        "x": 2591.2343665715653,
+        "y": 2576.768832979844,
+        "z": 0.025,
+        "move": 439.16666666663264,
+        "hp": 365,
+        "path": 3,
+        "shot": 1,
+        "flags": {
+          "sector-0": true,
+          "sector-1": true,
+          "sector-2": true,
+          "event:cart": true
+        },
+        "done": false,
+        "cast": 12,
+        "enemies": 12,
+        "world": true,
+        "revision": "3af7e9d0ca3d680b",
+        "convoy": null,
+        "settlement": null,
+        "ledger": false,
+        "teamEnds": [
+          2,
+          2,
+          0
+        ],
+        "stride": 2690.6463561409646,
+        "limit": 3,
+        "combat": [],
+        "statistics": {
+          "calls": 39,
+          "triangles": 112952
+        },
+        "error": null
+      }
+    },
+    {
+      "s": 156.24,
+      "action": "right click witness",
+      "data": {
+        "chapter": 1,
+        "phase": "aim",
+        "round": 3,
+        "actor": "p-archer",
+        "side": 0,
+        "x": 3060.549922531817,
+        "y": 2690.5731205888105,
+        "z": 0.025,
+        "move": 117.222222222174,
+        "hp": 365,
+        "path": 3,
+        "shot": 1,
+        "flags": {
+          "sector-0": true,
+          "sector-1": true,
+          "sector-2": true,
+          "event:cart": true
+        },
+        "done": false,
+        "cast": 12,
+        "enemies": 12,
+        "world": true,
+        "revision": "3af7e9d0ca3d680b",
+        "convoy": null,
+        "settlement": null,
+        "ledger": false,
+        "teamEnds": [
+          2,
+          2,
+          0
+        ],
+        "stride": 3173.5630228076507,
+        "limit": 3,
+        "combat": [],
+        "statistics": {
+          "calls": 37,
+          "triangles": 129422
+        },
+        "error": null
+      }
+    },
+    {
+      "s": 160.56,
+      "action": "right click witness",
+      "data": {
+        "chapter": 1,
+        "phase": "aim",
+        "round": 3,
+        "actor": "p-archer",
+        "side": 0,
+        "x": 3208.972399638149,
+        "y": 2596.296244310977,
+        "z": 0,
+        "move": 5.823119764158946e-14,
+        "hp": 365,
+        "path": 0,
+        "shot": 1,
+        "flags": {
+          "sector-0": true,
+          "sector-1": true,
+          "sector-2": true,
+          "event:cart": true
+        },
+        "done": false,
+        "cast": 12,
+        "enemies": 12,
+        "world": true,
+        "revision": "3af7e9d0ca3d680b",
+        "convoy": null,
+        "settlement": null,
+        "ledger": false,
+        "teamEnds": [
+          2,
+          2,
+          0
+        ],
+        "stride": 3349.3963561409164,
+        "limit": 3,
+        "combat": [],
+        "statistics": {
+          "calls": 38,
+          "triangles": 130214
+        },
+        "error": null
+      }
+    },
+    {
+      "s": 160.58,
+      "action": "defend to recover movement",
+      "data": {
+        "chapter": 1,
+        "phase": "aim",
+        "round": 3,
+        "actor": "p-archer",
+        "side": 0,
+        "x": 3208.972399638149,
+        "y": 2596.296244310977,
+        "z": 0,
+        "move": 5.823119764158946e-14,
+        "hp": 365,
+        "path": 0,
+        "shot": 1,
+        "flags": {
+          "sector-0": true,
+          "sector-1": true,
+          "sector-2": true,
+          "event:cart": true
+        },
+        "done": false,
+        "cast": 12,
+        "enemies": 12,
+        "world": true,
+        "revision": "3af7e9d0ca3d680b",
+        "convoy": null,
+        "settlement": null,
+        "ledger": false,
+        "teamEnds": [
+          2,
+          2,
+          0
+        ],
+        "stride": 3349.3963561409164,
+        "limit": 3,
+        "combat": [],
+        "statistics": {
+          "calls": 38,
+          "triangles": 130214
+        },
+        "error": null
+      }
+    },
+    {
+      "s": 223.5,
+      "action": "right click witness",
+      "data": {
+        "chapter": 1,
+        "phase": "aim",
+        "round": 4,
+        "actor": "p-archer",
+        "side": 0,
+        "x": 3257.994021553856,
+        "y": 2465.3818041059344,
+        "z": 0,
+        "move": 1006.8055555555522,
+        "hp": 365,
+        "path": 0,
+        "shot": 1,
+        "flags": {
+          "sector-0": true,
+          "sector-1": true,
+          "sector-2": true,
+          "event:cart": true
+        },
+        "done": false,
+        "cast": 12,
+        "enemies": 12,
+        "world": true,
+        "revision": "3af7e9d0ca3d680b",
+        "convoy": null,
+        "settlement": null,
+        "ledger": false,
+        "teamEnds": [
+          3,
+          3,
+          0
+        ],
+        "stride": 3489.1880228075916,
+        "limit": 3,
+        "combat": [],
+        "statistics": {
+          "calls": 37,
+          "triangles": 129422
+        },
+        "error": null
+      }
+    },
+    {
+      "s": 233.54,
+      "action": "right click witness",
+      "data": {
+        "chapter": 1,
+        "phase": "aim",
+        "round": 4,
+        "actor": "p-archer",
+        "side": 0,
+        "x": 3507.4482518622835,
+        "y": 2350.8268523088423,
+        "z": 0,
+        "move": 823.8055555555478,
+        "hp": 365,
+        "path": 2,
+        "shot": 1,
+        "flags": {
+          "sector-0": true,
+          "sector-1": true,
+          "sector-2": true,
+          "event:cart": true
+        },
+        "done": false,
+        "cast": 12,
+        "enemies": 12,
+        "world": true,
+        "revision": "3af7e9d0ca3d680b",
+        "convoy": null,
+        "settlement": null,
+        "ledger": false,
+        "teamEnds": [
+          3,
+          3,
+          0
+        ],
+        "stride": 3763.688022807612,
+        "limit": 3,
+        "combat": [],
+        "statistics": {
+          "calls": 43,
+          "triangles": 141430
+        },
+        "error": null
+      }
+    },
+    {
+      "s": 243.44,
+      "action": "right click witness",
+      "data": {
+        "chapter": 1,
+        "phase": "aim",
+        "round": 4,
+        "actor": "p-archer",
+        "side": 0,
+        "x": 3807.717232789057,
+        "y": 2212.936632553083,
+        "z": 0.8459641369115369,
+        "move": 603.5277777777928,
+        "hp": 365,
+        "path": 2,
+        "shot": 1,
+        "flags": {
+          "sector-0": true,
+          "sector-1": true,
+          "sector-2": true,
+          "event:cart": true
+        },
+        "done": false,
+        "cast": 12,
+        "enemies": 12,
+        "world": true,
+        "revision": "3af7e9d0ca3d680b",
+        "convoy": null,
+        "settlement": null,
+        "ledger": false,
+        "teamEnds": [
+          3,
+          3,
+          0
+        ],
+        "stride": 4094.104689474266,
+        "limit": 3,
+        "combat": [],
+        "statistics": {
+          "calls": 44,
+          "triangles": 140092
+        },
+        "error": null
+      }
+    },
+    {
+      "s": 253.46,
+      "action": "right click witness",
+      "data": {
+        "chapter": 1,
+        "phase": "aim",
+        "round": 4,
+        "actor": "p-archer",
+        "side": 0,
+        "x": 3935.456912616766,
+        "y": 1943.6206808818451,
+        "z": 1.5,
+        "move": 401.8888888889109,
+        "hp": 365,
+        "path": 1,
+        "shot": 1,
+        "flags": {
+          "sector-0": true,
+          "sector-1": true,
+          "sector-2": true,
+          "event:cart": true,
+          "sector-3": true
+        },
+        "done": false,
+        "cast": 12,
+        "enemies": 12,
+        "world": true,
+        "revision": "3af7e9d0ca3d680b",
+        "convoy": null,
+        "settlement": null,
+        "ledger": false,
+        "teamEnds": [
+          3,
+          3,
+          0
+        ],
+        "stride": 4396.56302280763,
+        "limit": 3,
+        "combat": [],
+        "statistics": {
+          "calls": 43,
+          "triangles": 94628
+        },
+        "error": null
+      }
+    },
+    {
+      "s": 263.65,
+      "action": "right click witness",
+      "data": {
+        "chapter": 1,
+        "phase": "aim",
+        "round": 4,
+        "actor": "p-archer",
+        "side": 0,
+        "x": 4063.963199768834,
+        "y": 1641.9782604775037,
+        "z": 1.5,
+        "move": 183.30555555557723,
+        "hp": 365,
+        "path": 1,
+        "shot": 1,
+        "flags": {
+          "sector-0": true,
+          "sector-1": true,
+          "sector-2": true,
+          "event:cart": true,
+          "sector-3": true
+        },
+        "done": false,
+        "cast": 12,
+        "enemies": 12,
+        "world": true,
+        "revision": "3af7e9d0ca3d680b",
+        "convoy": null,
+        "settlement": null,
+        "ledger": false,
+        "teamEnds": [
+          3,
+          3,
+          0
+        ],
+        "stride": 4724.438022807669,
+        "limit": 3,
+        "combat": [],
+        "statistics": {
+          "calls": 45,
+          "triangles": 98220
+        },
+        "error": null
+      }
+    },
+    {
+      "s": 266.74,
+      "action": "right click witness",
+      "data": {
+        "chapter": 1,
+        "phase": "aim",
+        "round": 4,
+        "actor": "p-archer",
+        "side": 0,
+        "x": 4103.81011051366,
+        "y": 1548.4457270187934,
+        "z": 1.5,
+        "move": 115.5277777778004,
+        "hp": 365,
+        "path": 0,
+        "shot": 1,
+        "flags": {
+          "sector-0": true,
+          "sector-1": true,
+          "sector-2": true,
+          "event:cart": true,
+          "sector-3": true
+        },
+        "done": false,
+        "cast": 12,
+        "enemies": 12,
+        "world": true,
+        "revision": "3af7e9d0ca3d680b",
+        "convoy": null,
+        "settlement": null,
+        "ledger": false,
+        "teamEnds": [
+          3,
+          3,
+          0
+        ],
+        "stride": 4826.104689474348,
+        "limit": 3,
+        "combat": [],
+        "statistics": {
+          "calls": 42,
+          "triangles": 98528
+        },
+        "error": null
+      }
+    },
+    {
+      "s": 266.76,
+      "action": "movement attempt limit witness",
+      "data": {
+        "chapter": 1,
+        "phase": "aim",
+        "round": 4,
+        "actor": "p-archer",
+        "side": 0,
+        "x": 4103.81011051366,
+        "y": 1548.4457270187934,
+        "z": 1.5,
+        "move": 115.5277777778004,
+        "hp": 365,
+        "path": 0,
+        "shot": 1,
+        "flags": {
+          "sector-0": true,
+          "sector-1": true,
+          "sector-2": true,
+          "event:cart": true,
+          "sector-3": true
+        },
+        "done": false,
+        "cast": 12,
+        "enemies": 12,
+        "world": true,
+        "revision": "3af7e9d0ca3d680b",
+        "convoy": null,
+        "settlement": null,
+        "ledger": false,
+        "teamEnds": [
+          3,
+          3,
+          0
+        ],
+        "stride": 4826.104689474348,
+        "limit": 3,
+        "combat": [],
+        "statistics": {
+          "calls": 42,
+          "triangles": 98528
+        },
+        "error": null
+      }
+    },
+    {
+      "s": 368.14,
+      "action": "right click ridge",
+      "data": {
+        "chapter": 1,
+        "phase": "aim",
+        "round": 5,
+        "actor": "p-archer",
+        "side": 0,
+        "x": 4463.902458417607,
+        "y": 1423.205703539663,
+        "z": 1.5069454403930844,
+        "move": 845.8333333333062,
+        "hp": 365,
+        "path": 3,
+        "shot": 1,
+        "flags": {
+          "sector-0": true,
+          "sector-1": true,
+          "sector-2": true,
+          "event:cart": true,
+          "sector-3": true,
+          "event:more": true,
+          "event:witness": true
+        },
+        "done": false,
+        "cast": 12,
+        "enemies": 12,
+        "world": true,
+        "revision": "3af7e9d0ca3d680b",
+        "convoy": null,
+        "settlement": null,
+        "ledger": false,
+        "teamEnds": [
+          4,
+          4,
+          0
+        ],
+        "stride": 5207.354689474393,
+        "limit": 3,
+        "combat": [],
+        "statistics": {
+          "calls": 39,
+          "triangles": 99404
+        },
+        "error": null
+      }
+    },
+    {
+      "s": 378.77,
+      "action": "right click ridge",
+      "data": {
+        "chapter": 1,
+        "phase": "aim",
+        "round": 5,
+        "actor": "p-archer",
+        "side": 0,
+        "x": 4862.672757108896,
+        "y": 1067.9749326381109,
+        "z": 2.863562385112972,
+        "move": 488.30555555554463,
+        "hp": 365,
+        "path": 2,
+        "shot": 1,
+        "flags": {
+          "sector-0": true,
+          "sector-1": true,
+          "sector-2": true,
+          "event:cart": true,
+          "sector-3": true,
+          "event:more": true,
+          "event:witness": true
+        },
+        "done": false,
+        "cast": 12,
+        "enemies": 12,
+        "world": true,
+        "revision": "3af7e9d0ca3d680b",
+        "convoy": null,
+        "settlement": null,
+        "ledger": false,
+        "teamEnds": [
+          4,
+          4,
+          0
+        ],
+        "stride": 5743.646356140991,
+        "limit": 3,
+        "combat": [],
+        "statistics": {
+          "calls": 32,
+          "triangles": 68780
+        },
+        "error": null
+      }
+    },
+    {
+      "s": 385.96,
+      "action": "right click ridge",
+      "data": {
+        "chapter": 1,
+        "phase": "won",
+        "round": 5,
+        "actor": "p-archer",
+        "side": 0,
+        "x": 5044.272750975532,
+        "y": 817.3503603394504,
+        "z": 3,
+        "move": 281.5833333333277,
+        "hp": 365,
+        "path": null,
+        "shot": 1,
+        "flags": {
+          "sector-0": true,
+          "sector-1": true,
+          "sector-2": true,
+          "event:cart": true,
+          "sector-3": true,
+          "event:more": true,
+          "event:witness": true,
+          "event:ridge": true
+        },
+        "done": false,
+        "cast": 12,
+        "enemies": 12,
+        "world": true,
+        "revision": "3af7e9d0ca3d680b",
+        "convoy": null,
+        "settlement": null,
+        "ledger": false,
+        "teamEnds": [
+          4,
+          4,
+          0
+        ],
+        "stride": 6053.729689474356,
+        "limit": 3,
+        "combat": [],
+        "statistics": {
+          "calls": 25,
+          "triangles": 56628
+        },
+        "error": null
+      }
+    },
+    {
+      "s": 389.86,
+      "action": "chapter 1 outcome",
+      "data": {
+        "chapter": 1,
+        "phase": "won",
+        "round": 5,
+        "actor": "p-archer",
+        "side": 0,
+        "x": 5044.272750975532,
+        "y": 817.3503603394504,
+        "z": 3,
+        "move": 281.5833333333277,
+        "hp": 365,
+        "path": null,
+        "shot": 1,
+        "flags": {
+          "sector-0": true,
+          "sector-1": true,
+          "sector-2": true,
+          "event:cart": true,
+          "sector-3": true,
+          "event:more": true,
+          "event:witness": true,
+          "event:ridge": true
+        },
+        "done": true,
+        "cast": 12,
+        "enemies": 12,
+        "world": true,
+        "revision": "3af7e9d0ca3d680b",
+        "convoy": null,
+        "settlement": null,
+        "ledger": false,
+        "teamEnds": [
+          4,
+          4,
+          0
+        ],
+        "stride": 6053.729689474356,
+        "limit": 3,
+        "combat": [],
+        "statistics": {
+          "calls": 25,
+          "triangles": 56628
+        },
+        "error": null
+      }
+    },
+    {
+      "s": 418.15,
+      "action": "normal transition",
+      "data": {
+        "chapter": 2,
+        "phase": "aim",
+        "round": 1,
+        "actor": "p-archer",
+        "side": 0,
+        "x": 2880,
+        "y": 10440,
+        "z": 4.5,
+        "move": 1100,
+        "hp": 365,
+        "path": null,
+        "shot": 0,
+        "flags": {},
+        "done": false,
+        "cast": 12,
+        "enemies": 12,
+        "world": true,
+        "revision": "a599046abfb34953",
+        "convoy": {
+          "step": null,
+          "hp": 1700,
+          "x": 6634.8,
+          "y": 10152,
+          "z": 0
+        },
+        "settlement": null,
+        "ledger": false,
+        "teamEnds": [
+          0,
+          0,
+          0
+        ],
+        "stride": null,
+        "limit": 4,
+        "combat": [],
+        "statistics": {
+          "calls": 41,
+          "triangles": 174848
+        },
+        "error": null
+      }
+    },
+    {
+      "s": 431.36,
+      "action": "interrupted",
+      "data": "TypeError(\"unsupported operand type(s) for -: 'float' and 'NoneType'\")"
+    },
+    {
+      "s": 434.75,
+      "action": "browser recording",
+      "data": "/workspace/scratch/honro-evidence/page@fb08fcd00a6f206845e0886555210c4b.webm"
+    }
+  ],
+  "errors": []
+}
