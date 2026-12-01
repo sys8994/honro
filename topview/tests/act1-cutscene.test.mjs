@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {test} from 'node:test';
+import {GLTFLoader,THREE} from '../characters/world-api.mjs';
+import {act1Cutscenes} from '../src/act1-cutscenes.mjs';
+import {sampleCutsceneActor} from '../src/cutscene-director.mjs';
+import {restoreCutscenePose,setCutscenePose} from '../src/cutscene-poses.mjs';
+
+const load=path=>readFile(new URL(path,import.meta.url));
+const json=async path=>JSON.parse(await load(path));
+
+test('all 26 cards resolve authored map focus sites and existing narrative rows',async()=>{
+  const catalogue=await json('../../shared/data/narrative-current.json');
+  const cards=Object.entries(act1Cutscenes);
+  assert.equal(cards.length,26);
+  for(const [id,card] of cards){
+    assert.equal(card.stage,Number(id.slice(0,2)));
+    const name=card.stage===1?'yeonmok':`act1-${id.slice(0,2)}`;
+    const map=await json(`../data/${name}-map3.json`);
+    const nativeSource=card.source?.match(/^\d+\.(story|outro)$/);
+    if(nativeSource)assert.ok(catalogue.stages[card.stage][nativeSource[1]].length,id);
+    else if(card.source&&!card.story&&card.source!=='stage10-east-gate-retreat')assert.ok(catalogue.scenes[card.source]?.length,id);
+    for(const [i,beat] of card.beats.entries()){
+      if(i)assert.ok(beat.at>card.beats[i-1].at,id);
+      const refs=[...(beat.shot?.at||[]),...(beat.next?.at||[]),...(beat.acts||[]).map(action=>action.towards)];
+      for(const ref of refs.filter(ref=>ref.anchor&&!ref.anchor.startsWith('$'))){
+        assert.ok(map.anchors[ref.anchor]||ref.anchor==='villageThread'&&map.objects.some(o=>o.id==='hut-90'),`${id}/${ref.anchor}`);
+      }
+    }
+  }
+});
+
+test('local blocking ends at the original foot after a continuous travel and return',()=>{
+  const motion={angle:.3,pose:'inspect',step:{dx:.5,dy:.35,travel:Math.hypot(.5,.35)}};
+  const start=sampleCutsceneActor(motion,0,0),middle=sampleCutsceneActor(motion,1.12,0),end=sampleCutsceneActor(motion,2.5,0);
+  assert.deepEqual(start.offset,{x:0,y:0});
+  assert.deepEqual(middle.offset,{x:.5,y:.35});
+  assert.deepEqual(end.offset,start.offset);
+  assert.equal(end.stride,null);
+  assert.equal(end.weight,0);
+});
+
+test('Sodan can lower her body with both ankles placed and her bell held',async()=>{
+  const bytes=await load('../assets/characters3d/sodan.glb');
+  const model=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+  const rig=model.scene,root=new THREE.Group();root.add(rig);
+  root.position.set(4,3,8);root.rotation.y=.87;
+  const mixer=new THREE.AnimationMixer(rig),idle=model.animations.find(c=>c.name==='Idle');
+  const action=mixer.clipAction(idle).play();action.time=.21;mixer.update(0);root.updateMatrixWorld(true);
+  const ankle=['foot_l','foot_r'].map(name=>rig.getObjectByName(name));
+  const position=bone=>bone.getWorldPosition(new THREE.Vector3());
+  const before=ankle.map(position);
+  const waist=rig.getObjectByName('pelvis'),beltY=position(waist).y;
+  const hand=rig.getObjectByName('hand_l'),bell=rig.getObjectByName('Held');
+  const grip=()=>hand.worldToLocal(position(bell));
+  const offset=grip(),entry={kind:'sodan',root,rig};
+  setCutscenePose(entry,'exhausted',1,1);
+  ankle.forEach((bone,i)=>assert.ok(position(bone).distanceTo(before[i])<.002));
+  assert.ok(position(waist).y<beltY-.26);
+  assert.ok(grip().distanceTo(offset)<.002);
+  restoreCutscenePose(entry);
+  assert.ok(Math.abs(position(waist).y-beltY)<.002);
+  assert.ok(grip().distanceTo(offset)<.002);
+});

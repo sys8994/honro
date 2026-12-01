@@ -629,5 +629,43 @@
       57.161,
       9.185
     ]
+  },
+  "village_woman": {
+    "source": "experiments/act1-monsters/model/village_woman.blend",
+    "glbSha256": "c2a95bf2337e9859d65dbb7a5375a23c0b91457c72340646730626f09b7bd2c2",
+    "strideM": 0.62,
+    "clips": {
+      "Idle": 1.2666666666666666,
+      "Walk": 0.8,
+      "Prepare": 0.6,
+      "Attack": 0.36666666666666664,
+      "Recover": 0.5666666666666667,
+      "Hurt": 0.4666666666666667,
+      "Death": 0.9333333333333333
+    },
+    "bounds": [
+      33.375,
+      67.665,
+      15.296
+    ]
+  },
+  "village_healer": {
+    "source": "experiments/act1-monsters/model/village_healer.blend",
+    "glbSha256": "9904b76bd98f3664f3b101e413dde75a0ec678eef9c270cea0cad9dcd0b1b334",
+    "strideM": 0.62,
+    "clips": {
+      "Idle": 1.2666666666666666,
+      "Walk": 0.8,
+      "Prepare": 0.6,
+      "Attack": 0.36666666666666664,
+      "Recover": 0.5666666666666667,
+      "Hurt": 0.4666666666666667,
+      "Death": 0.9333333333333333
+    },
+    "bounds": [
+      33.375,
+      67.665,
+      15.296
+    ]
   }
 }

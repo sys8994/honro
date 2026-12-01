@@ -9,7 +9,7 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[3]
 ASSETS = ROOT / 'topview/assets/characters3d'
 STRIDES = {'hound': .45, 'boar': .51, 'stag': .74, 'crow': 1.08, 'bat': .91,
-           'possessed': .62, 'mourner': .62, 'medium': .62}
+           'possessed': .62, 'mourner': .62, 'medium': .62, 'village_woman': .62, 'village_healer': .62}
 
 
 def card(path, kind):

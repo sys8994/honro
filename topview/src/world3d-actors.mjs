@@ -1,3 +1,5 @@
+import {sampleCutsceneActor} from './cutscene-director.mjs';
+import {restoreCutscenePose,setCutscenePose} from './cutscene-poses.mjs';
 import {THREE,GLTFLoader,cloneSkeleton,MeshoptDecoder} from '../characters/world-api.mjs';
 import {ActorMotion,kindOf,playable,visualHeading} from './character-motion.mjs';
 import {actorBody} from './body.mjs';
@@ -8,18 +10,19 @@ const pixelsPerMetre=40;
 const chapterModels=['seolo','damheo','hwigyeom','sodan','hound','boar','stag','crow','bat','ghost','woodcutter'];
 const campaignModels={
   'npc-woodcutter':'woodcutter','ally-bokman':'woodcutter','ally-baeksan':'hwigyeom',
-  'npc-yeonsil':'medium','npc-damheo':'damheo','npc-hwigyeom':'hwigyeom',
-  'npc-chunrye':'medium','resident-1':'woodcutter','resident-2':'medium','resident-3':'woodcutter',
+  'npc-yeonsil':'village_woman','npc-damheo':'damheo','npc-hwigyeom':'hwigyeom',
+  'npc-chunrye':'village_healer','resident-1':'woodcutter','resident-2':'village_woman','resident-3':'woodcutter',
   'ally-ropeguard':'hwigyeom','npc-sodan':'sodan',
   objective:'empty_bier',ledger:'binding'
 };
-const staticModels=new Set(['refuge_gate','field_stretcher','binding_wood','binding_post']);
+const staticModels=new Set(['refuge_gate','field_stretcher','binding_wood','binding_post','funeral_bier']);
 export function modelKind(unit,battle){
   if(battle.tvMap3&&battle.honroStage===5&&unit.id==='cliff-cleat')return 'binding_wood';
   if(battle.tvMap3&&battle.honroStage===8&&unit.id.startsWith('bier-knot-'))return 'binding_post';
   if(battle.tvMap3&&battle.honroStage===10&&unit.id==='sodan-binding')return 'binding_wood';
   if(battle.tvMap3&&battle.honroStage===10&&unit.id==='boss')return 'sodan';
   if(unit.id==='objective'&&battle.tvMap3){
+    if(battle.honroStage===2)return 'funeral_bier';
     if(battle.honroStage===4)return 'refuge_gate';
     if(battle.honroStage===6)return 'field_stretcher';
   }
@@ -27,7 +30,7 @@ export function modelKind(unit,battle){
 }
 const loop=name=>name==='Idle'||name==='Walk';
 
-export async function loadWorldActors(base, art){
+export async function loadWorldActors(base,art,stage){
   const assets=new URL('assets/characters3d/',base);
   const response=await fetch(new URL('manifest.json',assets));
   if(!response.ok)throw Error('3D world character manifest '+response.status);
@@ -36,7 +39,7 @@ export async function loadWorldActors(base, art){
   function load(kind){
     if(pending.has(kind))return pending.get(kind);
     const root=staticModels.has(kind)?new URL('assets/world3d/act1/',base):assets;
-    const task=loader.loadAsync(new URL(kind+'.glb',root).href).then(model=>{
+    const task=loader.loadAsync(new URL((kind==='funeral_bier'?'funeral-bier':kind)+'.glb',root).href).then(model=>{
       if(art?.finish)actorFinish(model.scene,kind);
       if(staticModels.has(kind)){
         model.animations=[new THREE.AnimationClip('Idle',1,[])];
@@ -58,7 +61,8 @@ export async function loadWorldActors(base, art){
     pending.set(kind,task);
     return task;
   }
-  await Promise.all(chapterModels.map(load));
+  const guests=stage===2?['funeral_bier','village_woman']:stage===4?['refuge_gate','village_healer']:stage===7?['village_woman']:[];
+  await Promise.all([...chapterModels,...guests].map(load));
   return {create:(group,terrain,projection)=>new WorldActors(manifest,models,load,group,terrain,projection)};
 }
 
@@ -177,7 +181,9 @@ class WorldActors extends ActorMotion {
       if(u.honroMonsterState?.mergedInto)continue;
       if(u.dead&&!this.departures.has(u.id))this.departures.set(u.id,seconds);
       if(!u.dead)this.departures.delete(u.id);
-      if(u.dead&&seconds-this.departures.get(u.id)>1.45)continue;
+      const remains=scene?.cutscene?.card.id==='08-2'&&u.id==='boss';
+      const departed=u.dead&&seconds-this.departures.get(u.id)>1.45;
+      if(departed&&!remains)continue;
       const kind=modelKind(u,b);
       if(!kind||!this.manifest[kind]&&!staticModels.has(kind))throw Error(`Missing campaign 3D actor for ${u.id} (${kind})`);
       if(!this.models.has(kind)){
@@ -218,12 +224,35 @@ class WorldActors extends ActorMotion {
       const heading=visualHeading(u,warning,motion,player?1:-1);
       const spin=u.meleeAction?.worldSpin?Math.min(1,u.meleeAction.elapsed/.34)*Math.PI*2:0;
       entry.root.rotation.y=kind==='refuge_gate'?0:Math.atan2(heading.x,heading.y)+spin;
-      const subject=player?this.player(u,kind,this.projection,now-this.origin,charging,b.active,motion):
+      let subject=player?this.player(u,kind,this.projection,now-this.origin,charging,b.active,motion):
         this.creature(u,kind,this.projection,now-this.origin,b.active,motion);
+      restoreCutscenePose(entry);
+      const blocking=scene?.cutscene?.actor(u.id);
+      let acting;
+      if(blocking){
+        acting=sampleCutsceneActor(blocking.state,blocking.time,entry.root.rotation.y);
+        entry.root.rotation.y=acting.yaw;
+        if(acting.offset){
+          const {x,y}=acting.offset;
+          entry.root.position.x+=x;entry.root.position.z+=y;
+          entry.foot.x+=x;entry.foot.z+=y;
+          entry.pickBounds.translate(this.point.set(x,0,y));
+        }
+        if(scene.cutscene.card.id==='05-2'&&acting.pose==='staffSet'&&entry.model.clips.has('Plant')){
+          const t=blocking.time,phase=t<.68?t/.68*.55:.55+Math.min(.449,Math.max(0,t-1.64)*.8);
+          subject={clip:'Plant',active:true,phase:Math.max(0,phase)};
+          acting.weight=0;
+        }else if(acting.stride!==null&&entry.model.clips.has('Walk')){
+          const stride=this.manifest[kind].strideM??1.2;
+          subject={clip:'Walk',active:true,phase:(acting.stride/stride)%1};
+        }else if(!u.dead)subject={clip:'Idle',active:true,phase:(now/this.manifest[kind].clips.Idle)%1};
+      }
       const inView=!camera||this.frustum.intersectsBox(this.cullBounds.copy(entry.pickBounds).expandByScalar(.75));
       entry.root.visible=inView;
       if(!inView)continue;
+      if(departed&&entry.model.clips.has('Death'))subject={clip:'Death',active:false,phase:.999};
       this.setPose(entry,subject,now);
+      if(acting)setCutscenePose(entry,acting.pose,acting.weight,blocking.rest);
       const feedback=!u.dead&&(scene?.hitFlashVisible?.(u)?'hurt':forecast?.includes(u.id)?'forecast':null);
       this.setFeedback(entry,feedback);
       if(!u.dead)this.visible.set(u.id,{u,body,root:entry.root,foot:entry.foot,renderFoot:entry.root.position});

@@ -6,6 +6,7 @@ import {actorBody,bowPlane} from './body.mjs';
 export function followField(scene,e,dt,projection,width,height){
   const {HonroReinforcementCamera:inserts,HonroStoryFraming:story,HonroAttackCamera:attack}=globalThis;
   const b=e.b,active=e.active,now=performance.now(),axis=projection.forward(1,1);
+  if(scene.cutscene?.camera(scene,e,width,height))return;
   const unit=id=>b.units.find(u=>u.id===id)||b.honroConvoyActors?.find(u=>u.id===id);
   const yaw=!scene.authoredCamera?(scene.viewYaw??0):0;
   const offset=(p,amount)=>({x:p.x-Math.sin(yaw)*amount/axis.y,y:p.y-Math.cos(yaw)*amount/axis.y});

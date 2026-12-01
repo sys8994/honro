@@ -1,0 +1,275 @@
+import {act1Cutscenes} from './act1-cutscenes.mjs';
+import {fieldZoom} from './perspective.mjs';
+import {center} from './terrain.mjs';
+
+const G=globalThis;
+const clamp=value=>Math.max(0,Math.min(1,value));
+const ease=value=>{const t=clamp(value);return t*t*(3-2*t);};
+const living=unit=>unit&&!unit.dead&&unit.hp>0;
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const cards=Object.entries(act1Cutscenes).map(([id,card])=>({...card,id}));
+const byStage=new Map();
+for(const card of cards){
+  if(!byStage.has(card.stage))byStage.set(card.stage,[]);
+  byStage.get(card.stage).push(card);
+}
+const specific=(meta,source)=>source&&meta.rowId?.startsWith(source+':');
+const owns=(card,meta={})=>specific(meta,card.source)||card.extra?.includes(meta.rowId)||
+  Object.keys(card.related||{}).some(source=>specific(meta,source))||card.story?.includes(meta.storyId);
+
+function cardFor(b,stage,line,options){
+  const candidate=byStage.get(stage)||[],meta=line?.[2]||{};
+  const canonical=candidate.find(card=>card.staging&&card.staging===options.staging?.id);
+  if(canonical&&(!canonical.source||!meta.rowId||owns(canonical,meta)))return canonical;
+  return candidate.find(card=>{
+    const nativeSource=options.after==='entry'?`${stage}.story`:options.after==='outcome'?`${stage}.outro`:null;
+    return (owns(card,meta)||card.source&&card.source===nativeSource)&&(!card.when||card.when(b,options,meta));
+  });
+}
+
+function target(engine,ref,context,shot=false){
+  if(!ref)return null;
+  const b=engine.b,id=ref.actor?.startsWith('$')?context[ref.actor.slice(1)]:ref.actor;
+  if(id){
+    const u=engine.unit(id)||b.honroConvoyActors?.find(unit=>unit.id===id)||
+      (shot?b.honroStaging?.hidden?.[id]:null);
+    if(u&&(living(u)||shot&&ref.remains))return {u,...center(u),world:engine.actorWorld(u)};
+  }else{
+    const markerId=ref.marker==='$trigger'?context.marker:ref.marker;
+    const space=G.HonroTopview.space;
+    const at=ref.anchor;
+    if(at==='$window'){
+      const p=engine.combat3d.waterfall?.target;
+      return p&&{world:{...p,z:p.z+1.1}};
+    }
+    const object=at==='villageThread'?space?.map.objects.find(o=>o.id==='hut-90'):null;
+    const p=object?{x:object.x*space.cell,y:object.y*space.cell}:markerId?b.honroMarkers?.find(m=>m.id===markerId):
+      at==='$gate'?G.HonroSodanWithdrawal.gate(b):
+      space?.map.anchors[at]&&space.point(at);
+    if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y))return {...p,world:engine.combat3d.toWorld(p.x,p.y,0,p.support)};
+  }
+  return null;
+}
+
+function localStep(engine,unit,from,to,metres){
+  if(!metres||!from||!to||unit.airborne||unit.jumping)return null;
+  const combat=engine.combat3d,len=distance(from,to);
+  if(len<1.0||len>7||Math.abs(to.z-from.z)>.5)return null;
+  const start=combat.support(from.x,from.y,from.z+.04,s=>s.landable);
+  if(!start||Math.abs(start.z-from.z)>.1)return null;
+  const travel=Math.min(metres,len-.75),radius=Math.max(.23,Math.min(.5,unit.r/combat.scale));
+  if(travel<.28)return null;
+  const dx=(to.x-from.x)*travel/len,dy=(to.y-from.y)*travel/len;
+  const at=t=>({x:from.x+dx*t,y:from.y+dy*t});
+  for(let i=1;i<=8;i++){
+    const p=at(i/8),floor=combat.support(p.x,p.y,from.z+.12,s=>s.landable);
+    if(!floor||floor.id!==start.id||Math.abs(floor.z-start.z)>.055)return null;
+    if(engine.b.units.some(other=>{
+      if(other===unit||!living(other))return false;
+      const q=engine.actorWorld(other);
+      return q&&Math.abs(q.z-from.z)<1.5&&distance(p,q)<radius+Math.max(.25,Math.min(.6,other.r/combat.scale));
+    }))return null;
+  }
+  for(const z of [.35,1.12]){
+    if(combat.collision.sweep({...from,z:from.z+z},{...at(1),z:from.z+z},radius))return null;
+  }
+  return {dx,dy,travel};
+}
+
+function block(engine,action,context){
+  const actor=target(engine,action.actor,context),aim=target(engine,action.towards,context,true);
+  if(!actor||actor.u.honroScenePose?.kind==='move'||!actor.world)return null;
+  const {u,world}=actor,to=aim?.world;
+  const angle=to&&distance(to,world)>.04?Math.atan2(to.x-world.x,to.y-world.y):null;
+  const step=localStep(engine,u,world,to,action.step);
+  return {id:u.id,angle,step,pose:action.pose};
+}
+
+function direction(a,b){return Math.atan2(Math.sin(b-a),Math.cos(b-a));}
+
+export function sampleCutsceneActor(block,time,baseAngle){
+  const {angle,step,pose}=block;
+  baseAngle=block.before??baseAngle;
+  let heading=angle??baseAngle;
+  const turning=ease(time/.48);
+  let progress=0,walk=0;
+  if(step){
+    if(time>=1.24){heading+=Math.PI*ease((time-1.24)/.34)*(1-ease((time-2.15)/.32));progress=1-ease((time-1.56)/.62);walk=1-progress;}
+    else {progress=ease((time-.40)/.58);walk=progress;}
+  }
+  const weight=ease((time-(step ? .82 : .19))/.42)*(1-ease((time-(step ? 1.32 : 1.10))/.4));
+  return {yaw:baseAngle+direction(baseAngle,heading)*turning,pose,weight,
+    offset:step&&{x:step.dx*progress,y:step.dy*progress},
+    stride:step&&progress>0&&progress<1?walk*step.travel:null};
+}
+
+class Director {
+  constructor(app,card){
+    this.app=app;this.card=card;this.scene=app.scene;this.dialogue=app.dialogue;
+    this.elapsed=0;this.motionTime=0;this.actors=new Map();this.headings=new Map();
+  }
+
+  read(index,context,subtitles){
+    const {app,card}=this;
+    if(this.index===index&&this.subtitles===subtitles)return;
+    const row=this.dialogue?.lines[this.dialogue.index]?.[2];
+    const engine=app.engine,b=engine.b;
+    const reinforcements=b.honroState.sodanBreach?.units||[];
+    this.context={...this.dialogue?.staging?.context,...row?.cutsceneContext,
+      reinforcement:row?.reinforcementIds?.find(id=>living(engine.unit(id))),
+      breachEast:reinforcements.find(id=>living(engine.unit(id))&&engine.unit(id).honroSpawnSource==='east')??reinforcements.at(-1),
+      breachWest:reinforcements[0],...context};
+    const beat=card.beats.find(b=>b.at===index);
+    const latest=card.beats.findLast(b=>b.at<=index&&b.shot)?.shot??card.beats.find(b=>b.shot)?.shot;
+    const revisited=this.index!==undefined&&index<=this.frontier;
+    this.frontier=Math.max(this.frontier??-1,index);
+    this.index=index;this.motionTime=0;this.lastTick=null;this.subtitles=subtitles;
+    this.pending=null;
+    this.actors.clear();
+    if(!revisited&&beat?.sound)app.audio?.play(beat.sound);
+    if(!revisited)for(const action of beat?.acts||[]){
+      const resolved=block(app.engine,action,this.context);
+      if(resolved){
+        resolved.before=this.headings.get(resolved.id);
+        this.actors.set(resolved.id,resolved);
+        if(resolved.angle!=null)this.headings.set(resolved.id,resolved.angle);
+      }
+    }
+    this.gate=revisited?0:beat?.gate??0;
+    this.cueShot=!revisited&&beat?.next?{at:beat.after,shot:beat.next}:null;
+    if(!revisited&&[...this.actors.values()].some(a=>a.step))this.gate=Math.max(this.gate,2.47);
+    if(this.shot!==latest||this.tracking!==latest?.track){
+      this.setShot(latest);
+    }
+  }
+
+  setShot(shot){
+    const {scene}=this;
+    this.fromCamera={x:scene.cx,y:scene.cy,zoom:scene.zoomLevel,z:scene.lens?.elevation};this.elapsed=0;
+    this.shot=shot;this.tracking=shot?.track;this.framed=null;
+    scene.goalFocus=null;scene.cinematic=null;scene.storyTween=null;scene.storyFrame=null;
+  }
+
+  ownerMoving(){
+    const staging=this.dialogue?.staging;
+    if(!staging)return false;
+    if(staging.bierMotion&&!staging.bierMotion.complete)return true;
+    if(!staging.complete)return true;
+    const {cue}=staging;
+    return cue?.index===this.dialogue.index&&staging.cues?.[cue.index]?.some((step,i)=>step.type==='move'&&!cue.done[i]);
+  }
+
+  update(now){
+    const dt=this.lastTick==null?0:Math.min(.18,Math.max(0,(now-this.lastTick)/1000));
+    this.lastTick=now;
+    if(document.hidden||this.app.storyHistoryOpen||this.app.modal?.classList.contains('open'))return;
+    this.motionTime+=dt;this.elapsed+=dt;
+    if(this.cueShot&&this.motionTime>=this.cueShot.at){this.setShot(this.cueShot.shot);this.cueShot=null;}
+    if(this.pending&&this.motionTime>=this.gate&&!this.ownerMoving()){const next=this.pending;this.pending=null;next();}
+  }
+
+  ready(next){
+    if(this.motionTime>=this.gate&&!this.ownerMoving())return true;
+    this.pending=next;return false;
+  }
+
+  camera(scene,engine,w,h){
+    const shot=this.shot;
+    if(!shot)return false;
+    if(!this.framed||w!==this.frameW||h!==this.frameH||shot.track&&this.elapsed>=(this.nextTrackingFit??0)){
+      let points=shot.at.map(ref=>target(engine,ref,this.context,true)).filter(Boolean);
+      const primary=points[0];
+      if(primary&&shot.near)points=points.filter(p=>!p.world||!primary.world||distance(p.world,primary.world)<=shot.near);
+      if(!points.length)return false;
+      this.framed=scene.frameCutscene(points,fieldZoom(w,h).normal*shot.zoom,shot.focusHeight);
+      this.nextTrackingFit=this.elapsed+.13;
+      this.frameW=w;this.frameH=h;
+    }
+    if(!this.framed)return false;
+    const t=shot.cut||scene.reducedMotion.matches?1:ease(this.elapsed/(shot.track ? .80 : .52));
+    const camera=key=>{
+      const start=this.fromCamera?.[key],goal=this.framed[key];
+      return Number.isFinite(start)&&Number.isFinite(goal)?start+(goal-start)*t:goal;
+    };
+    this.focusZ=camera('z');
+    scene.placeCamera(camera('x'),camera('y'),camera('zoom'));
+    return true;
+  }
+
+  actor(id){
+    const state=this.actors.get(id);
+    const rest=this.card.id==='10-3b'&&id==='boss'&&this.index>=3?(this.index===3?ease(this.motionTime/1.14):1):0;
+    if(state)return {state,time:this.motionTime,rest};
+    const angle=this.headings.get(id);
+    return (angle!=null||rest>0)&&{state:{angle,before:angle},time:this.motionTime,rest};
+  }
+}
+
+function enabled(app){return app.scene?.world3d&&app.engine?.b.tvMap3&&!app.training&&!app.engine.b.honroCustom&&G.HonroTopview.presentation;}
+function bibleIndex(card,d){
+  const meta=d.lines[d.index]?.[2],row=meta?.rowId;
+  if(card.staging&&card.staging===d.staging?.id){
+    if(!card.source)return d.index;
+    if(!row){
+      const first=d.lines.findIndex(line=>owns(card,line[2]));
+      return d.index<first?d.index-first:20+d.lines.slice(first,d.index).filter(line=>!line[2]?.rowId).length;
+    }
+  }
+  const related=Object.entries(card.related||{}).find(([source])=>specific(meta,source));
+  const [key,offset]=related??[card.source,0];
+  const catalogue=G.HonroNarrativeCatalogue?.data;
+  const stageKey=key?.match(/^(\d+)\.(story|outro)$/);
+  const source=stageKey?catalogue?.stages[stageKey[1]]?.[stageKey[2]]:catalogue?.scenes[key];
+  const original=source?.findIndex(line=>line[2]?.rowId===row);
+  if(d.after==='entry'&&/^arrival\./.test(row??''))return -1;
+  if(d.after==='outcome'&&!owns(card,meta))return -1;
+  return offset+(original>=0?original:d.lines.slice(0,d.index).filter(line=>owns(card,line[2])).length);
+}
+
+export function installCutsceneDirector(product){
+  function close(app){
+    if(!app.scene?.cutscene)return;
+    delete app.scene.cutscene;
+    product.presentation?.setCinematic(app,null);
+  }
+
+  product.cutscenes={
+    authored(app,lines,options){
+      if(!enabled(app))return false;
+      const b=app.engine.b;
+      return lines.some(line=>cardFor(b,b.honroStage,line,options));
+    },
+    display(app,row,controls,{stage=false}={}){
+      if(!enabled(app))return false;
+      const {dialogue:d,scene}=app,b=app.engine.b;
+      const card=d&&(cardFor(b,b.honroStage,row,d)||
+        (stage||!row?.[2]?.rowId)&&d.lines.map(line=>cardFor(b,b.honroStage,line,d)).find(Boolean));
+      if(!card){close(app);return false;}
+      if(scene.cutscene?.dialogue!==d||scene.cutscene.card!==card){close(app);scene.cutscene=new Director(app,card);}
+      const director=scene.cutscene;
+      const index=stage||!row?.[2]?.rowId&&!card.staging&&d.after!=='entry'?-1:bibleIndex(card,d);
+      const native=row?.[2]?.kind==='guide'||row?.[2]?.kind==='document';
+      director.read(index,{},!native);
+      if(native){product.presentation.setCinematic(app,null);return false;}
+      if(!app.ui1?.battle?.isConnected)return false;
+      const [speaker,line]=row||[];
+      product.presentation.setCinematic(app,{speaker:speaker==='서술'?'':speaker,line,...controls});
+      return true;
+    },
+    close,
+    withdrawal(app){
+      if(!enabled(app)||app.engine.b.honroState.sodanWithdrawal?.version!==2)return;
+      if(app.scene.cutscene?.card.id==='10-3b')return;
+      const card=byStage.get(10).find(card=>card.id==='10-3b');
+      app.scene.cutscene=new Director(app,card);
+      app.scene.cutscene.read(-1,{},false);
+    },
+    tick(app,now){
+      const director=app.scene?.cutscene;
+      if(!director)return;
+      if(director.dialogue!==app.dialogue)close(app);
+      else director.update(now);
+    },
+    advance(app,action){return app.scene?.cutscene?.ready(action)??true;}
+  };
+}

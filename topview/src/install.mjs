@@ -1,3 +1,4 @@
+import {installCutsceneDirector} from './cutscene-director.mjs';
 import {fieldPalette} from './palette.mjs';
 import {placePractice} from './world3d-practice.mjs';
 import {installSpatialPreviews} from './world3d-skill-preview.mjs';
@@ -273,6 +274,7 @@ G.HonroCampaignLoader={...loader,destination:profile=>Math.min(10,loader.destina
   }
 };
 installChapterMotion(product);
+installCutsceneDirector(product);
 function prepare(b,stage,spatial) {
   if(b.honroTopview){
     if(b.honroTopview!==1||!inAct(b.honroStage))throw Error('알 수 없는 탑뷰 지도 판본');
