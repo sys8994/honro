@@ -5,6 +5,7 @@ import {clamp} from './math';
 const IDS:Record<string,string>={hound:'HBM01',boar:'HBM02',stag:'HBM03'};
 export function beastKind(u:Unit){const k=u.honroVariant||u.honroType||'';return u.side===1&&!u.boss&&!u.honroMidboss&&!(u as any).honroFinalBoss&&!u.summoned&&IDS[k]&&u.loadout.some(id=>id===IDS[k]||id==='HBR01'||id==='HBR02')?k:undefined;}
 export function beastReach(u:Unit){return beastKind(u)==='stag'?34:beastKind(u)==='boar'?28:24;}
+export function beastTravelCap(u:Unit){return beastKind(u)==='boar'?72:24;}
 export function migrateBeastSkills(u:Unit){
  const k=beastKind(u);if(!k||!u.loadout.some(id=>id==='HBR01'||id==='HBR02'))return;
  const rank=Math.max(1,...u.loadout.map(id=>u.ranks[id]||1));
@@ -41,7 +42,7 @@ export function tickBeasts(e:Engine,dt:number){
    u.intent=a.skill==='HBM01'?'깨물기':a.skill==='HBM02'?'돌진':'뿔 받기';
    if(t&&!a.struck&&e.grounded(u)){
     const gap=(e.b as any).honroTopview?groundGap(u,t):(t.x-u.x)*a.facing;
-    const cap=beastKind(u)==='boar'?72:24,remaining=Math.min(cap-a.travel,Math.max(0,gap-u.r-t.r));
+    const cap=beastTravelCap(u),remaining=Math.min(cap-a.travel,Math.max(0,gap-u.r-t.r));
     const before=u.x,beforeY=u.y,speed=u.walkSpeed;
     u.walkSpeed=Math.max(speed,beastKind(u)==='boar'?380:240);
     // walkTerrain sweeps walls, respects flight reservations, supports and the existing budget.

@@ -57,7 +57,7 @@ export function terrainSpace(map) {
   const nav=new Map(),step=cell/2,cols=map.width*2,rows=map.height*2;
   const adjacent=[[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[-1,-1],[1,-1]];
   const pos=i=>({x:(i%cols+.5)*step,y:(Math.floor(i/cols)+.5)*step});
-  function route(start,goal,r,flight=false){
+  function route(start,goal,r,flight=false,searchRadius=Infinity){
     if(!legal(goal,r,flight))return [];
     if(!nearest(start,goal,r,flight))return [goal];
     const cacheKey=r+'|'+flight;
@@ -67,6 +67,7 @@ export function terrainSpace(map) {
     }
     const edges=nav.get(cacheKey);
     const index=p=>Math.floor(p.y/step)*cols+Math.floor(p.x/step);
+    const limited=Number.isFinite(searchRadius);
     const startIdx=index(start),end=index(goal),parent=new Map([[startIdx,-1]]),queue=[startIdx];
     for(let n=0;n<queue.length&&!parent.has(end);n++){
       const i=queue[n],from=i===startIdx?start:pos(i);
@@ -75,7 +76,7 @@ export function terrainSpace(map) {
         const col=i%cols+x,row=Math.floor(i/cols)+y;
         if(col<0||row<0||col>=cols||row>=rows)continue;
         const j=row*cols+col,to=j===end?goal:pos(j);
-        if(parent.has(j))continue;
+        if(parent.has(j)||limited&&Math.hypot(to.x-start.x,to.y-start.y)>searchRadius)continue;
         const key=i*adjacent.length+dir,interior=i!==startIdx&&j!==end;
         let pass=interior?edges[key]:0;
         if(!pass){

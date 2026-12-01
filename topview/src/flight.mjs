@@ -3,13 +3,13 @@ import {bowPlane} from "./body.mjs";
 // Flight and preview share the native cast and collision handlers. The replay owns a
 // private battle, including its RNG, targets, stakes, and destructible terrain.
 export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,turnOrder,elevation){
-  const steps=previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUnits,turnOrder,elevation);
+  const steps=previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUnits,turnOrder,false,elevation);
   let result=steps.next();
   while(!result.done)result=steps.next();
   return result.value;
 }
 
-export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUnits,turnOrder,elevation){
+export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUnits,turnOrder,verify=false,elevation){
   const origin=e.projectileOrigin(u,s,angle),spatial=!!e.usesWorldCombat;
   const fallback=()=>{if(spatial)return {...origin,points:[],closest:Infinity};const basic=C.unobstructed(e,u,s,angle,power,origin);return {...basic,points:[origin,basic],closest:Infinity};};
   if(e.previewing)return fallback();
@@ -18,10 +18,13 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   const sim=new e.constructor(b),actor=sim.unit(u.id);
   if(!actor)return fallback();
   sim.previewing=true;
+  sim.verifyingEnemyShot=verify;
   sim.inspectWorldImpact=e.inspectWorldImpact;
-  Object.assign(b,{active:actor.id,side:actor.side,phase:'aim',mode:'practice'});
-  Object.assign(actor,{loadout:[s.id],focus:1e6,maxFocus:1e6,cooldowns:{},acted:false,airborne:false,meleeFollow:undefined});
-  sim.grounded=sim.canAct=()=>true;
+  Object.assign(b,{active:actor.id,side:actor.side,phase:'aim',mode:verify?e.b.mode:'practice'});
+  // Constructor migration is for loaded saves. This copy verifies the live kit.
+  if(verify)Object.assign(actor,{loadout:[...u.loadout],ranks:{...u.ranks}});
+  else Object.assign(actor,{loadout:[s.id],focus:1e6,maxFocus:1e6,cooldowns:{},acted:false,airborne:false,meleeFollow:undefined});
+  if(!verify)sim.grounded=sim.canAct=()=>true;
   sim.ignoreWorldSkillUnits=ignoreUnits;
   sim.onEvent=ev=>{
     if(ev.type!=='fx'||!ev.text)return;
@@ -31,7 +34,26 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   if(ignoreUnits){const sweep=sim.collision.bind(sim);sim.collision=(a,z,r,o,h,_units,skip,terrain,proj,p)=>sweep(a,z,r,o,h,false,skip,terrain,proj,p);}
   // Loading a private battle can normalize old creature records. Compare the
   // resolved cast to that normalized starting state, never to pre-load HP.
-  const before=spatial&&(collect||target)?new Map(b.units.map(t=>[t.id,{hp:t.hp,shield:t.shield??0}])):null;
+  const before=spatial&&(collect||target||verify)?new Map(b.units.map(t=>[t.id,{hp:t.hp,shield:t.shield??0}])):null;
+  if(verify)yield;
+  const losses=()=>{
+    if(!verify)return;
+    const hit={enemyDamage:0,friendlyDamage:0,targetDamage:0,friendlyKill:false};
+    for(const unit of b.units){
+      if(unit.id===actor.id)continue;
+      const start=before?.get(unit.id);
+      if(!start)continue;
+      const loss=Math.max(0,start.hp-unit.hp+start.shield-(unit.shield??0));
+      if(unit.id===target?.id)hit.targetDamage=loss;
+      if(unit.id===target?.id||(actor.side===1?(unit.side===0||unit.side===2&&(unit.honroAlly||unit.id==='objective')):unit.side===1))
+        hit.enemyDamage+=loss;
+      else if(actor.side===1?unit.side===1:unit.side!==1){
+        hit.friendlyDamage+=loss*(unit.dead?1.8:1);
+        if(loss>0&&unit.dead)hit.friendlyKill=true;
+      }
+    }
+    return hit;
+  };
   if(!sim.fire(s.id,angle,power,actor.side!==0||!!s.enemyOnly,turnOrder,elevation))return fallback();
   yield;
   const forecast=()=>spatial&&collect?e.b.units.filter(t=>{
@@ -40,7 +62,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
     return start&&after&&(after.hp<start.hp||(after.shield??0)<start.shield);
   }).map(t=>t.id):undefined;
   const roots=b.projectiles.filter(p=>!p.echoSource),p=roots[Math.floor(roots.length/2)];
-  if(!p)return {...origin,points:[],closest:Infinity,affected:forecast()};
+  if(!p)return {...origin,points:[],closest:Infinity,affected:forecast(),losses:losses()};
   const at=(q,age=0,end=false)=>q.xyz ? {...sim.flightPoint(q),age}:
     {x:q.x,y:q.y,age,height:end&&q.planar?.lob?0:C.arcSample(q,bowPlane).height};
   const plan=p.planar,points=[at(p)],paths=[];
@@ -54,14 +76,16 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   if(spatial)sim.onWorldContact=traced;
   const impact=sim.impact.bind(sim);
   sim.impact=(q,h)=>{if(!spatial)traced(q,h);return impact(q,h);};
-  for(let i=0;i<1500&&b.projectiles.includes(p);i++){
+  let steps=0;
+  for(;steps<1500&&b.projectiles.includes(p);steps++){
+    const i=steps;
     sim.stepProjectile(p,C.STEP);
     elapsed+=C.STEP;
     if(p.turned&&turnIndex===undefined)turnIndex=points.length-1;
     if(target)closest=Math.min(closest,sim.damageDistance(target,p));
     const finished=!b.projectiles.includes(p)||plan&&p.mode!==plan.mode||p.wraithState==='manifest'||p.returning;
     if(collect&&(i%4===0||finished))points.push(at(p,elapsed,finished));
-    if(finished)break;
+    if(finished){steps++;break;}
     if(i%4===3)yield;
   }
   const actual=spatial?sim.flightPoint(p):{x:p.x,y:p.y},radius=markerRadius(C,e,u,s,p);
@@ -83,6 +107,17 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
       if(i%4===3)yield;
     }
   }
+  if(verify){
+    // Special casts and returned fragments are verified with the real effects.
+    // Their work shares the original step horizon rather than starting it again.
+    let count=0;
+    for(;steps<1500&&b.projectiles.length;steps++){
+      for(const child of [...b.projectiles]){
+        if(b.projectiles.includes(child))sim.stepProjectile(child,C.STEP);
+        if(++count%4===0)yield;
+      }
+    }
+  }
   const affected=forecast();
   if(!spatial&&collect&&['A04','A15','M11'].includes(s.id)){
     const traces=new Map(),track=q=>q!==p&&!q.echoSource&&(q.mode===s.mode||q.mode==='seekChild');
@@ -100,7 +135,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   const combatTarget=spatial&&target?sim.unit(target.id):null;
   const damage=combatTarget?Math.max(0,(before.get(target.id)?.hp??combatTarget.hp)-combatTarget.hp):undefined;
   const conditional=spatial&&collect&&['A04','A15','M02','M13','S12','O03','O16'].includes(s.id);
-  return {...actual,points,paths,geometry,spatialShape,spatialHits:sim.worldSkillHits,damage,affected,conditional,...(spatial&&s.id==='A11'?{footprint:sim.lastDropImpact?.footprint??null}:null),
+  return {...actual,points,paths,geometry,spatialShape,spatialHits:sim.worldSkillHits,damage,affected,losses:losses(),conditional,...(spatial&&s.id==='A11'?{footprint:sim.lastDropImpact?.footprint??null}:null),
     ...(sim.lastWorldImpact?{spatialImpact:sim.lastWorldImpact}:null),
     turnIndex,turnSamples:s.id==='A09'&&!p.worldArc?points.filter(p=>p.age>0):undefined,closest,unit:contact?.unit?.id,terrain:contact?.terrain?.id,firstContact:firstContact&&{x:firstContact.x,y:firstContact.y,...(firstContact.xyz?{xyz:firstContact.xyz}:null)},time:elapsed,goal:spatial?actual:plan?.goal||actual,radius,lob:plan?.lob,seconds:plan?.arcSeconds||plan?.seconds||elapsed};
 }

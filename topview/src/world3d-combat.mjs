@@ -3,6 +3,7 @@
 import {buildWorldCollision} from './world3d-collision.mjs';
 import {worldCoordinates} from './world3d-coordinates.mjs';
 import {previewFlight,previewFlightSteps} from './flight.mjs';
+import {flightTerms,inverseBallistics} from './inverse-ballistics.mjs';
 import {actorKind} from './body.mjs';
 import {add,sub,ricochet,tetra,validTetra,tetraContact,bandContact,advanceRicochet,directionFrame,shellContact,cylinderContact,wallContact,unitVector,transportedFrame,orbitWorldPoint,spreadDirection,panelContact,crescentEdge} from './world3d-skill-geometry.mjs';
 
@@ -127,9 +128,8 @@ function sweepGroundEnvelope(a,b,{x,y,low,high,radius},padding){
 
 export function integrateWorld(a,v,acceleration,drag,dt){
   const dec=Math.exp(-drag*dt);
-  const age=drag>1e-7?-Math.expm1(-drag*dt)/drag:dt;
-  const gain=drag>1e-7?(dt-age)/drag:dt*dt*.5;
-  const vGain=drag>1e-7?age:dt;
+  const {f:age,g:gain}=flightTerms(dt,drag);
+  const vGain=age;
   return {x:a.x+v.x*age+acceleration.x*gain,y:a.y+v.y*age+acceleration.y*gain,
     z:a.z+v.z*age+acceleration.z*gain,vx:v.x*dec+acceleration.x*vGain,
     vy:v.y*dec+acceleration.y*vGain,vz:v.z*dec+acceleration.z*vGain};
@@ -285,7 +285,7 @@ export function withWorldCombat(Base,C,space,world){
       const yaw=followup?angle+signed()*repeat.yaw:angle;
       const altitudeOffset=followup?signed()*repeat.pitch:0;
       const center={angle:yaw,altitudeOffset};
-      if(s.id!=='A04'||this.previewing)return [center];
+      if(s.id!=='A04'||this.previewing&&!this.verifyingEnemyShot)return [center];
       const {count}=C.multishotProfile(s,rank);
       return Array.from({length:count},(_,index)=>{
         if(index===Math.floor(count/2))return center;
@@ -293,6 +293,23 @@ export function withWorldCombat(Base,C,space,world){
         return {angle:yaw+scatter.yaw*range*Math.cos(direction),
           altitudeOffset:altitudeOffset+scatter.pitch*range*Math.sin(direction)};
       });
+    }
+    worldLaunchModel(u,s,high=true){
+      const player=u.side===0&&!u.summoned&&!u.enthrall;
+      const policy=player&&s.id==='A09'&&high?highArc:player&&s.id==='M11'?ricochetFlight:
+        player&&s.id==='M12'?tetraArc:primary(s);
+      const mobility=player&&s.branch==='rush'?C.passiveRank(u,'SP03'):0;
+      const factor=1+.015*mobility;
+      return {policy,mobility,speedMin:(policy?.speedMin??0)*factor,speedMax:(policy?.speedMax??0)*factor};
+    }
+    worldForces(p,policy,reduced=1){
+      const forces=this.acceleration({...p,drag:0});
+      const env=C.environmentAt(this.b.physics??C.makePhysics(),p.x,p.y);
+      const drag=(policy?.drag??p.drag??.04)*env.dragScale;
+      const stillStraight=p.turnStraight>0;
+      const acceleration={x:stillStraight?0:(forces.x+drag*env.flow.x)/scale,
+        y:stillStraight?0:(forces.y+drag*env.flow.y)/scale,z:-(policy?.gravity??9.81)*reduced};
+      return {acceleration,drag};
     }
     initializeFlight(p,u,s,angle,power,altitudeOffset=0){
       if(!this.usesWorldCombat)return super.initializeFlight(p,u,s,angle,power);
@@ -306,7 +323,7 @@ export function withWorldCombat(Base,C,space,world){
       if(player&&s.id==='A15')p.worldArrow='split';
       if(player&&s.id==='A03')p.worldArrow='chain';
       if(player&&['A08','M02','M04','M06','M13'].includes(s.id))p.worldFragment={};
-      const policy=castPolicy(s,player,!p.followup||p.worldArc);
+      const {policy,speedMin,speedMax,mobility}=this.worldLaunchModel(u,s,!p.followup||p.worldArc);
       if(!policy){
         if(s.mode==='waveRing'){
           const at=this.actorWorld(u);
@@ -316,9 +333,8 @@ export function withWorldCombat(Base,C,space,world){
         return;
       }
       const origin=this.projectileOrigin(u,s,angle).xyz;
-      const mobility=player&&s.branch==='rush'?C.passiveRank(u,'SP03'):0;
       if(mobility>0)p.visualPassiveRank=mobility;
-      const speed=(policy.speedMin+(policy.speedMax-policy.speedMin)*clamp(power,0,1))*(1+.015*mobility);
+      const speed=speedMin+(speedMax-speedMin)*clamp(power,0,1);
       const cast=this.castElevation;
       const elevation=p.followup?p.launchElevation:cast?.actor===u&&cast.skillId===s.id?cast.angle:undefined;
       const bounds=Number.isFinite(elevation)&&this.usesHybridAim&&playerCaster(u)?elevationBounds[s.id]:null;
@@ -655,7 +671,7 @@ export function withWorldCombat(Base,C,space,world){
       if(!p.worldRain)return super.releaseSpiritRain(p);
       const at=p.xyz,frame=directionFrame({x:0,y:0,z:-1});
       const policy=C.spatialChildPolicy(primary(C.SKILLS[p.skill]),'spiritRain');
-      if(!this.previewing)for(let i=0;i<7;i++){
+      if(!this.previewing||this.verifyingEnemyShot)for(let i=0;i<7;i++){
         const d=i===0?frame.d:spreadDirection(frame,(i-1)*Math.PI/3,(31+(i%3)*7)*rad);
         const origin=add(at,d,.055);
         if(collision.solidAt(origin)||collision.sweep(at,origin,0))continue;
@@ -912,10 +928,10 @@ export function withWorldCombat(Base,C,space,world){
       const at=p.xyz,owner=this.unit(p.owner);
       const velocity={x:at.vx,y:at.vy,z:at.vz},frame=directionFrame(velocity);
       const skill=C.SKILLS[p.skill],policy=C.spatialChildPolicy(primary(skill),'seekChild');
-      const targets=this.previewing?[]:this.b.units.filter(t=>this.guidanceTarget(owner,t)).map(t=>{
+      const targets=this.previewing&&!this.verifyingEnemyShot?[]:this.b.units.filter(t=>this.guidanceTarget(owner,t)).map(t=>{
         const aim=this.aimWorld(t),d=sub(aim,at);return {t,aim,distance:flat(d.x,d.y,d.z)};
       }).filter(q=>q.distance<=8&&!collision.sweep(at,q.aim,0)).sort((a,b)=>a.distance-b.distance||a.t.id.localeCompare(b.t.id));
-      if(!this.previewing)for(let i=0;i<7;i++){
+      if(!this.previewing||this.verifyingEnemyShot)for(let i=0;i<7;i++){
         const d=i===0?frame.d:spreadDirection(frame,(i-1)*Math.PI/3,45*rad);
         const origin=add(at,d,.065);
         if(collision.solidAt(origin)||collision.sweep(at,origin,0))continue;
@@ -936,14 +952,14 @@ export function withWorldCombat(Base,C,space,world){
       if(next.xyz.x<limit[0]||next.xyz.y<limit[1]||next.xyz.x>limit[2]||next.xyz.y>limit[3]||next.xyz.z< -2)
         return this.remove(p);
       const block=collision.sweep(at,next.xyz,.04);
-      if(this.previewing&&block){
+      if(this.previewing&&!this.verifyingEnemyShot&&block){
         this.recordWorldSkillFlight(p,{...next.xyz,...worldPoint(block)},dt*block.t);
         this.flightContact(p,this.worldHit(block));return this.remove(p);
       }
       p.worldOrbit.frame=b;
       const age=p.age;
       this.recordWorldSkillFlight(p,next.xyz,dt);
-      if(this.previewing)return;
+      if(this.previewing&&!this.verifyingEnemyShot)return;
       const damage={...p,autonomous:true};
       for(const [index,blade] of p.orbit.blades.entries()){
         if(blade.blocked)continue;
@@ -1182,13 +1198,8 @@ export function withWorldCombat(Base,C,space,world){
           v.z+=(wish-v.z)*Math.min(1,agility*dt);
         }
       }
-      const forces=this.acceleration({...p,drag:0}),gravity=policy?.gravity??9.81;
       const reduced=p.skill==='A11'&&p.apex?p.gravityScale??1:(p.returning||p.mode==='seekChild')?.38:1;
-      const stillStraight=p.turnStraight>0;
-      const env=C.environmentAt(this.b.physics??C.makePhysics(),p.x,p.y);
-      const drag=(policy?.drag??p.drag??.04)*env.dragScale;
-      const acceleration={x:stillStraight?0:(forces.x+drag*env.flow.x)/scale,
-        y:stillStraight?0:(forces.y+drag*env.flow.y)/scale,z:-gravity*reduced};
+      const {acceleration,drag}=this.worldForces(p,policy,reduced);
       let xyz={...at,...integrateWorld(at,v,acceleration,drag,dt)};
       let groundFollowFailed=false;
       // A timed rush whose landing was rejected is now falling. Snapping it
@@ -1682,40 +1693,136 @@ export function withWorldCombat(Base,C,space,world){
       return previewFlight(C,this,u,s,angle,power,target,collect,ignoreUnits,undefined,elevation);
     }
     *aiPredictSteps(u,s,angle,power,target,coarse=true){
-      if(!this.usesWorldCombat||!primary(s))return yield* super.aiPredictSteps(u,s,angle,power,target,coarse);
-      return yield* previewFlightSteps(C,this,u,s,angle,power,target,false);
+      if(!this.usesWorldCombat||!primary(s)&&s.id!=='M14')return yield* super.aiPredictSteps(u,s,angle,power,target,coarse);
+      return yield* previewFlightSteps(C,this,u,s,angle,power,target,false,undefined,undefined,true);
     }
-    *worldShotSteps(u,s,target){
-      if(!this.usesWorldCombat||!primary(s))return super.bestShot(u,s,target);
-      const a=this.aimWorld(u),b=this.aimWorld(target),angle=Math.atan2(a.y-b.y,b.x-a.x)/rad;
+    worldShotCandidates(u,s,target,maxPower=1,quick=false){
+      const {policy,mobility,speedMin,speedMax}=this.worldLaunchModel(u,s);
+      const a=this.aimWorld(u),body=this.cachedActorShape(target),b=this.aimWorld(target,body);
+      const bearing=Math.atan2(a.y-b.y,b.x-a.x)/rad;
+      if(!policy)return [{angle:bearing,power:Math.min(.58,maxPower)}];
+      const minimum=u.side===0&&!u.summoned?0:.08;
+      if(maxPower<minimum)return [];
+      const stride=speedMax-speedMin;
+      const cap=clamp(maxPower,minimum,1),pitch=policy.altitude*rad;
+      const minSpeed=speedMin+stride*minimum,maxSpeedAllowed=speedMin+stride*cap;
+      const direct=!mobility&&s.id!=='A11'&&policy.type==='A'&&['impact','pierce'].includes(policy.reaction)
+        &&['resolve','burst'].includes(policy.terminal);
+      const sample=(angle)=> {
+        const origin=this.projectileOrigin(u,s,angle);
+        return {origin,...this.worldForces({...origin,wind:s.wind,gravityScale:s.gravity,skill:s.id,mode:s.mode},policy)};
+      };
+      const initial=sample(bearing);
+      if(direct&&!this.b.fields.length&&!this.b.drafts.length&&!this.b.physics?.regions?.length){
+        const {f,g}=flightTerms(12,initial.drag);
+        const range=maxSpeedAllowed*Math.cos(pitch)*f+Math.hypot(initial.acceleration.x,initial.acceleration.y)*g;
+        const splash=policy.terminal==='burst'?this.effective(s,u).radius/scale:0;
+        const reach=(body.parts??[body]).reduce((max,q)=>Math.max(max,flat(b.x-q.x,b.y-q.y)+q.radius),0);
+        if(flat(b.x-initial.origin.xyz.x,b.y-initial.origin.xyz.y)>range+splash+reach+policy.radius+.7)return [];
+      }
+      const points=policy.stopper===2&&policy.terminal==='burst'
+        ?[{...b,z:body.footZ+.04},b]:[b,{...b,z:body.low},{...b,z:body.high}];
+      const solve=(goal,launch)=>{
+        const answer=inverseBallistics(sub(goal,launch.origin.xyz),launch.acceleration,launch.drag,pitch,minSpeed,maxSpeedAllowed,12);
+        this.onWorldSolve?.(answer.evaluations);
+        return answer.solutions[0];
+      };
+      const candidates=[];
+      if(direct){
+        for(const goal of quick?points.slice(0,1):points){
+          let solution=solve(goal,initial);
+          if(!solution)continue;
+          const angle=-solution.heading/rad;
+          // A lateral breeze changes the muzzle position as the shooter turns.
+          if(Math.abs(Math.sin((angle-bearing)*rad))>.001)solution=solve(goal,sample(angle));
+          if(!solution)continue;
+          const power=stride>1e-8?clamp((solution.speed-speedMin)/stride,minimum,cap):minimum;
+          const heading=-solution.heading/rad;
+          if(this.canAfford(s,u,power)&&!candidates.some(q=>Math.abs(q.power-power)<.025&&Math.abs(q.angle-heading)<.8))
+            candidates.push({angle:heading,power,time:solution.time});
+          if(candidates.length>=(quick?1:2))break;
+        }
+      }
+      if(candidates.length||quick&&direct)return candidates;
+
+      // One representative for an effect with a deadline, or a shot at the
+      // edge of a hit volume when none of the sampled points has a free-flight root.
+      const d=sub(points[0],initial.origin.xyz),distance=flat(d.x,d.y),horizontal=Math.abs(Math.cos(pitch));
+      const duration=power=>{
+        const trigger=policy.trigger===undefined?12:(policy.triggerMin??policy.trigger)+
+          (policy.trigger-(policy.triggerMin??policy.trigger))*power;
+        const speed=speedMin+stride*power,reach=policy.triggerDistance;
+        const distanceLimit=reach===undefined?Infinity:(policy.triggerDistanceMin??reach)+
+          (reach-(policy.triggerDistanceMin??reach))*power;
+        return Math.min(trigger,distanceLimit/Math.max(speed,1e-6));
+      };
+      let power=clamp(.58,minimum,cap);
+      if(policy.type==='B'){
+        let lo=minimum,hi=cap;
+        for(let i=0;i<6;i++){
+          power=(lo+hi)*.5;
+          const {f,g}=flightTerms(duration(power),initial.drag);
+          const v=speedMin+stride*power;
+          if(v*horizontal*f<flat(d.x-initial.acceleration.x*g,d.y-initial.acceleration.y*g))lo=power;
+          else hi=power;
+        }
+        power=(lo+hi)*.5;
+      }else if(direct&&d.z<distance*Math.tan(pitch)){
+        power=cap;
+      }
+      const speed=speedMin+stride*power;
+      const flight=Math.min(duration(power),distance/Math.max(.01,speed*horizontal));
+      const {g}=flightTerms(flight,initial.drag);
+      const q={x:d.x-initial.acceleration.x*g,y:d.y-initial.acceleration.y*g};
+      return this.canAfford(s,u,power)?[{angle:-Math.atan2(q.y,q.x)/rad,power,time:flight}]:[];
+    }
+    aiShotOpportunity(u,s,target){
+      if(!primary(s)&&s.id!=='M14')return this.worldMeleeAim(u,s,target)?100:-90;
+      const first=this.worldShotCandidates(u,s,target,1,true)[0];
+      if(!first)return -90;
+      if(!primary(s))return 15;
+      const origin=this.projectileOrigin(u,s,first.angle).xyz;
+      const b=this.aimWorld(target),q=point(origin,b,Math.min(.35,1/Math.max(1,flat(b.x-origin.x,b.y-origin.y))));
+      return this.sweepTerrain(origin,q,0)?-30:45;
+    }
+    *worldShotSteps(u,s,target,takeProbe=()=>true,maxPower=1){
+      if(!primary(s)&&s.id!=='M14'){
+        const melee=this.worldMeleeAim(u,s,target);
+        return melee&&{...melee,score:1000,reachable:true};
+      }
+      const b=this.aimWorld(target);
       let best=null;
-      for(const d of [0,-2.5,2.5])for(const power of [.58,.31,.83,.12,1]){
-        const h=yield* this.aiPredictSteps(u,s,angle+d,power,target);
-        const hit=h.unit===target.id||h.damage>0;
+      for(const {angle,power} of this.worldShotCandidates(u,s,target,maxPower)){
+        if(!takeProbe())break;
+        const h=yield* this.aiPredictSteps(u,s,angle,power,target);
+        const hit=h.losses?h.losses.targetDamage>0&&!h.losses.friendlyKill&&
+          (!C.smartAim(this)||h.losses.enemyDamage>h.losses.friendlyDamage*1.15):
+          h.unit===target.id||h.damage>0;
         const loc=h.xyz,error=hit?0:loc?flat(loc.x-b.x,loc.y-b.y,loc.z-b.z)*scale:Infinity;
-        if(hit||!best||error<best.error)best={angle:angle+d,power,error,hit:h,score:1000-error,reachable:hit};
+        if(hit||!best||error<best.error)best={angle,power,error,hit:h,score:1000-error,reachable:hit};
         if(hit)return best;
         yield;
       }
       return best;
     }
     *searchShot(u,s,target,allowAllyTarget=false,maxPower=1){
-      if(!primary(s))return yield* super.searchShot(u,s,target,allowAllyTarget,maxPower);
-      return yield* this.worldShotSteps(u,s,target);
+      const shot=yield* this.worldShotSteps(u,s,target,()=>true,maxPower);
+      if(shot)return shot;
+      const a=this.aimWorld(u),b=this.aimWorld(target);
+      return {angle:Math.atan2(a.y-b.y,b.x-a.x)/rad,power:maxPower,score:-1e9,reachable:false};
     }
     bestShot(u,s,target){
       if(!primary(s))return super.bestShot(u,s,target);
       // Direct callers can still ask for the same settled answer twice. Combat
       // turns and ally planning use the resumable generator above.
       const a=this.aimWorld(u),b=this.aimWorld(target);
-      const stamp=[this.b.round,u.id,target.id,s.id,this.b.physics?.revision,
-        ...[a.x,a.y,a.z,b.x,b.y,b.z].map(n=>Math.round(n*8))].join('|');
-      const saved=this.aiWorldShot;
-      if(saved?.stamp===stamp&&Math.abs(this.b.turnAge-saved.when)<.22)return saved.answer;
+      const stamp=[u.id,target.id,s.id].join('|'),saved=this.aiWorldShot;
+      if(saved?.stamp===stamp&&Math.abs(this.b.turnAge-saved.when)<.22&&
+          !this.worldAttackStale(u,target,saved.key))return saved.answer;
       const steps=this.worldShotSteps(u,s,target);
       let result=steps.next();
       while(!result.done)result=steps.next();
-      this.aiWorldShot={stamp,when:this.b.turnAge,answer:result.value};
+      this.aiWorldShot={stamp,key:this.worldAttackKey(u,target),when:this.b.turnAge,answer:result.value??{angle:Math.atan2(a.y-b.y,b.x-a.x)/rad,power:0,score:-1e9,reachable:false,hit:{xyz:b}}};
       return this.aiWorldShot.answer;
     }
   };
