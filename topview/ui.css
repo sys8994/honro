@@ -138,7 +138,8 @@ html:is([data-ui-coarse],[data-ui-touch=true]) .ui1-hint span:first-child{displa
   background:#20271e;border-color:#5d553f;border-radius:2px
 }
 [data-honro-ui] .honro .battle .training-tools{
-  left:var(--ui-safe-l);right:auto;top:calc(var(--ui-top) + var(--battle-head-height) + 9px);
+  left:max(var(--battle-head-inset,12px),env(safe-area-inset-left));right:auto;
+  top:calc(var(--battle-head-top,10px) + var(--battle-head-height,44px) + 9px);
   border:1px solid var(--frame-line);border-radius:0;padding:1px 2px;box-shadow:none
 }
 [data-honro-ui] .honro .training-current :is(canvas,img){background:#292b23;border-radius:2px}
