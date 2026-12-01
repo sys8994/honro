@@ -61,7 +61,7 @@ fixture='''([id,variant])=>{
     if(!q.broken)throw Error('Original target remains intact '+id);
   };
   const kill=u=>Object.assign(u,{dead:true,hp:0});
-  if(id==='01-1')event('cart');
+  if(id==='01-1'){const cart=point('cart');put(hero,{x:cart.x+160,y:cart.y+95});event('cart');}
   if(id==='01-2'){
     const p=point('witness');put(hero,{x:p.x+(variant==='portrait'?-95:170),y:p.y+150});event('witness');
   }

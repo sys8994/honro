@@ -77,7 +77,7 @@ export const act1Cutscenes={
   ]},
   '05-3':{stage:5,source:'5.events.bell',when:b=>!!b.units.find(u=>u.id==='cliff-cleat')?.dead||
     !!globalThis.HonroQuestTargets?.records(b).find(t=>t.id==='cliff-cleat')?.broken,beats:[
-    {at:0,shot:shot([window,P('waterfallFoot')],1.20,{near:8,focusHeight:true}),acts:[act(hero,cleat,'resolve')],sound:'sodanBell',gate:2.5}
+    {at:0,shot:shot([window,P('waterfallFoot')],1.20,{near:8,focusHeight:true,cut:true}),acts:[act(hero,cleat,'resolve')],sound:'sodanBell',gate:2.5}
   ]},
   '06-1':{stage:6,source:'6.story',beats:[
     {at:0,shot:shot([P('westDeck'),P('midDeck'),P('pillarNest')],.79,{near:22}),acts:[act(knight,stretcher,'point')],gate:1},
