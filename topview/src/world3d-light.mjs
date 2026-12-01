@@ -39,7 +39,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null) {
   const depthSize=query.get('artShadow')==='2048'?2048:1024;
   const shadow=sun.shadow;
   const direction=new THREE.Vector3().fromArray(style.direction).normalize();
-  let lightDistance=1, minutes, profile;
+  let lightDistance=1, minutes, profile, lastSky;
   if(casting){
     sun.castShadow=true;
     renderer.shadowMap.enabled=true;
@@ -86,11 +86,12 @@ export function worldLight(world, renderer, landscape, props, artLamp=null) {
     };
   }
   const nextDirection=new THREE.Vector3(), targetDirection=new THREE.Vector3(), tint=new THREE.Color();
-  function useLook(scene,battle){
-    let {left,right,mix,minutes:at,profile:name}=readWorldLook(globalThis.HonroTimeOfDay,scene,battle,preview,artQ||!!artLamp);
-    if(at===minutes&&name===profile)return;
+  function useLook(scene,battle,sky){
+    let {left,right,mix,minutes:at,profile:name,indoors}=readWorldLook(globalThis.HonroTimeOfDay,scene,battle,preview,artQ||!!artLamp);
+    if(at===minutes&&name===profile&&sky===lastSky)return;
     minutes=at;
     profile=name;
+    lastSky=sky;
     const gain=THREE.MathUtils.lerp(left.practical??0,right.practical??0,mix);
     artLamp?.update(gain);
     if(!artQ&&artLamp){
@@ -120,15 +121,18 @@ export function worldLight(world, renderer, landscape, props, artLamp=null) {
       sun.position.copy(direction).multiplyScalar(lightDistance).add(sun.target.position);
       shadow.needsUpdate=true;
     }
-    const backdrop=renderer.domElement.parentElement?.style;
-    if(backdrop){
-      backdrop.backgroundBlendMode='soft-light';
-      backdrop.backgroundColor=world.fog.color.getStyle();
-    }
+    sky.look(left,right,mix,name,direction,world.fog.color,sun.color,indoors);
   }
   return {
-    render(camera, actors, marks, scene, battle){
-      if(followsClock)useLook(scene,battle);
+    render(camera, actors, marks, scene, battle, sky, time){
+      if(followsClock)useLook(scene,battle,sky);
+      else if(sky!==lastSky){
+        const key={...style,backdrop:afternoon.backdrop};
+        const indoors=globalThis.HonroTimeOfDay?.entry(battle)?.profile==='cave';
+        sky.look(key,key,0,'default',direction,world.fog.color,sun.color,indoors);
+        lastSky=sky;
+      }
+      sky.render(time);
       if(casting&&(liveCasters||!initial)){
         for(const {root} of actors.values()){
           if(marked.has(root))continue;

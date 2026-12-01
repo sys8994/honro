@@ -9,6 +9,7 @@ import {actorBody} from './body.mjs';
 import {drawWorldOverlay, WorldMarks, worldAimPreview} from './world3d-overlay.mjs';
 import {WorldBattleDiagnostics} from './world3d-debug.mjs';
 import {worldLight} from './world3d-light.mjs';
+import {createWorldSky} from './world3d-sky.mjs';
 import {previewView} from './world3d-skill-preview-view.mjs';
 import {CameraImpacts} from './world3d-camera-impact.mjs';
 import {WorldProjectiles} from './world3d-projectiles.mjs';
@@ -188,6 +189,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.artilleryArm=5;
       this.actorGroup=new THREE.Group();
       world.add(this.actorGroup);
+      this.sky=createWorldSky(world,map.meta.stage);
       this.actors3d=actorLibrary.create(this.actorGroup,terrain,projection);
       this.marks3d=new WorldMarks(world,terrain,spatial);
       if(map.meta.map3)this.cutsceneArt=createCutsceneArt(world,map,terrain,propsReport.placed,gateModel);
@@ -221,6 +223,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.projectiles3d?.dispose();
       this.actors3d?.dispose();
       this.art5Preview?.dispose();
+      this.sky?.dispose();
       this.actorGroup?.removeFromParent();
       if(mounted===this){screen.remove();mounted=null;}
     }
@@ -743,7 +746,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         // An off-axis projection shifts the world and its canvas labels in
         // CSS pixels. Viewpoint, zoom, picking and the HUD keep their basis.
         if(shift){grid[8]-=2*offset.x/w;grid[9]+=2*offset.y/h;}
-        lighting.render(camera,actors,this.marks3d,this,e.b);
+        lighting.render(camera,actors,this.marks3d,this,e.b,this.sky,time);
         renderMs=performance.now()-start;
         ui.setTransform(d,0,0,d,0,0);
         ui.clearRect(0,0,w,h);
