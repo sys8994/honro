@@ -8,7 +8,7 @@ const impactCases={
   rankCharm:{skill:'O06',cast:[8,28.5,0,.53,.9],targets:[[14.3,28.5]],focus:[12,28.5,0],startAt:27,stills:[['charm',0]],linger:59},
   rankLantern:{skill:'O12',cast:[5,28.5,0,.46,.9],targets:[],focus:[11.7,28.5,0],startAt:119,stills:[['lantern',0]],linger:56},
   rankBasicSpirit:{skill:'O01',cast:[5,28.5,0,.94,.9],targets:[],focus:[13.7,28.5,0],startAt:68,stills:[['basic-spirit',0]],linger:52},
-  rankHitMix:{skill:'M05',cast:[5,28.5,0,.48,.9],targets:[[13.5,29.6,'hound'],[15,29.1,'boar'],[14,28.1,'ghost'],[13.5,27.6,'crow']],focus:[13.7,28.8,0],anchor:'worldDamage',stills:[['hit-mix',13]],linger:89},
+  rankHitMix:{skill:'M05',cast:[5,28.5,0,.48,.9],targets:[[13.5,29.6,'hound'],[15,29.1,'boar'],[14,28.1,'ghost'],[13.5,27.6,'crow']],focus:[13.7,28.8,0],anchor:'lightningBolt',stills:[['hit-mix',13]],linger:89},
   plainModel:{skill:'A01',cast:[8,28.5,0,.47,.3],targets:[[14,28.5]],focus:[10.6,28.5,0],stills:[['plain-model',-19]],linger:48},
   heavyModel:{skill:'A05',cast:[8,28.5,0,.44,.7],targets:[[14,28.5]],focus:[10.6,28.5,0],stills:[['heavy-model',-18]],linger:51},
   arcModel:{skill:'A11',cast:[8,28.5,0,.44,.8],targets:[[14,28.5]],focus:[11.1,28.5,0],stills:[['arc-model',-67]],linger:58},
