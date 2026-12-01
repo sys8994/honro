@@ -1,6 +1,6 @@
 # 혼로 UI-2 · 전투 콘솔과 3D 쉼터
 
-작업 브랜치는 `codex/world-3d-ui1`이다. 운영에 반영된 UI-1과 VFX-5를 포함하는 master `c63505586298090821a4843bc46d8e35a5962a54`를 출발점으로 삼았다. 최종 후보는 master 병합 전 검수용이다. [UI-1 보고서](WORLD_3D_UIUX_REPORT.ko.md)
+작업 브랜치는 `codex/world-3d-ui1`이다. 운영에 반영된 UI-1과 VFX-5를 포함하는 master `c63505586298090821a4843bc46d8e35a5962a54`를 출발점으로 삼았다. [UI-1 보고서](WORLD_3D_UIUX_REPORT.ko.md)
 
 ## 전투 화면
 
@@ -43,6 +43,12 @@
 
 새 빌드에서 장비 상세·장착·해제, 평사의 기본 3D 미리보기와 레거시 경로의 실제 재생을 확인했다. 전체 UI 검수에서 `HonroApp.lastError`는 `null`, `crashShown`은 `false`, 콘솔 오류와 `pageerror`는 0건이었다. [장비](ui2-evidence/portrait-equipment.jpg) · [3D 미리보기](ui2-evidence/portrait-skill.jpg) · [레거시 미리보기](ui2-evidence/portrait-legacy-preview.jpg) · [검수 기록](ui2-evidence/portrait-flow.json)
 
+### 운영 경로의 3D 미리보기
+
+일반 기예와 기존에 이행한 패시브 4개는 연목의 XYZ 전투를 재생한다. 나머지 패시브 16개는 적용 전후 비교에 쓰던 계산과 관측값을 공용 3D 렌더러에 연결했다. 실제 카메라에서 인물·표적·투사체 메시와 리깅 모션을 그린다. 3D 초기화가 실패하면 패널에 오류를 표시한다. 지도 요청에 404를 주입해 오류 표시를 확인했고, 같은 기예를 다시 열어 3D 재생을 확인했다. 별도 `?view=xy`는 이전 판정과 화면을 비교하는 경로다.
+
+패시브 20개와 일반 기예 4개의 실제 모델 재생을 확인했다. 연속 시위는 후속 화살, 도약 패시브는 발점 상승, 잔부는 설치까지 확인했다. [평사](ui2-evidence/preview-A01.jpg) · [연속 시위](ui2-evidence/preview-AP01.jpg) · [도약 패시브](ui2-evidence/preview-SP03.jpg) · [잔부](ui2-evidence/preview-OP01.jpg) · [검수 기록](ui2-evidence/portrait-previews.json)
+
 ## 재현
 
 ```sh
@@ -56,6 +62,7 @@ python topview/tests/ui2_review.py --base http://127.0.0.1:39401/ --view portrai
 python topview/tests/ui2_review.py --base http://127.0.0.1:39401/ --view portrait --layout --out /tmp/honro-ui2
 python topview/tests/ui2_review.py --base http://127.0.0.1:39401/ --view short --layout --out /tmp/honro-ui2
 python topview/tests/ui2_review.py --base http://127.0.0.1:39401/ --view narrow --layout --out /tmp/honro-ui2
+python topview/tests/ui2_review.py --base http://127.0.0.1:39401/ --previews --out /tmp/honro-ui2
 python topview/tests/play_chapter.py --base http://127.0.0.1:39401/HONRO.html --entry-only --mobile --orbit --charge-frame-ms 160 --viewport 667x333 --out /tmp/honro-ui2-touch
 ```
 

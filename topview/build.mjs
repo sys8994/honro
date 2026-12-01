@@ -129,6 +129,7 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${actOne
   });
   const titleMarkup=await group('title-markup',[runtime('title-markup')]);
   const training=await group('training',[runtime('training')]);
+  const skillPreview=await group('skill-preview',[runtime('skill-preview')]);
   const optional=await emit('act1-optional',`globalThis.HONRO_OPTIONAL_MODULES={
   training:{url:new URL(${JSON.stringify('./'+path.basename(training))},import.meta.url).href,global:'HonroTraining'}
 };
@@ -136,7 +137,7 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${actOne
   const main=await emit('native-main',await read(runtime('main')));
   const modules=[data,title,original('ordered-common-1'),titleMarkup,core,
     original('ordered-common-3'),model,chapter,original('ordered-common-13'),original('party-alias'),original('ordered-common-14'),view,original('ordered-game-22'),original('shared-runtime-stage-rules'),
-    story,original('shared-runtime-skill-preview'),menu,optional,'topview/src/install.mjs',main];
+    story,skillPreview,menu,optional,'topview/src/install.mjs',main];
   const metadata={modules,project,optional:[training],styles:manifest.styles,nativeEntry:manifest.gameEntry};
   await writeGenerated(path.join(out,'native.json'),JSON.stringify(metadata,null,2)+'\n');
   const publicHtml = await titleShell(manifest,'./');

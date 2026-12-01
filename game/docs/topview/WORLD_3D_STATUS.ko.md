@@ -42,6 +42,10 @@ UI-1 `a3805b6f5`와 VFX-5 `08d6eeedc`를 함께 병합했다. 진행 중 추가�
 
 통합판의 새 연목에서 가로 터치 회전, 이동, 충전과 평사 명중을 확인했다. 예상과 실제 최초 피격 XYZ가 일치했다. 허공터의 8경지 화호와 천뢰호 표본이 실제 착탄·피격 반응을 표시했고, 타입 검사와 관련 계약 검사 21건이 통과했다. 기존 공개 검증이 UI CSS·SVG와 VFX 경지·피격 모듈도 배포 파일과 대조한다. [VFX-5 표준 빌드와 계약 검사](https://github.com/sys8994/honro/actions/runs/46593378039/job/142456431415) · [공개 검증](https://github.com/sys8994/honro/actions/workflows/topview-public.yml)
 
+## UI-2 · 전투 HUD, 휴식터와 기예 미리보기
+
+세로 4인·4슬롯 HUD 높이를 109px로 줄이고, 1막 휴식터를 실제 3D 장면과 모닥불 정비 패널로 교체했다. 운영 기예 화면의 XYZ 시연을 유지하고, 구형 비교 계산을 쓰는 패시브 16개도 같은 3D 렌더러에 연결했다. 공개 검증에 기본 주소의 미리보기 재생을 포함한다. [UI 검수와 화면](WORLD_3D_UI2_REPORT.ko.md) · [공개 검증](https://github.com/sys8994/honro/actions/workflows/topview-public.yml)
+
 ## SKILL · 공간 기예 독립 브랜치
 
 연목 M3.3에서 월벽시, 반탄파, 사면파, 회신참 및 후속 공간 기예를 독립 브랜치에 구현했다. 데스크톱·터치 에뮬레이션·XY 비교·구판 저장·연목 완료의 검수 근거와 미술 및 배포 상태를 [SKILL 작업 기록](WORLD_3D_SKILL_WORKLOG.ko.md)에 남겼다.

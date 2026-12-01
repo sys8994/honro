@@ -23,18 +23,21 @@ function previewSurface(packet){
 }
 
 /** Reuse the battle's model library, event painter and geometry in one small canvas. */
-export function previewView(canvas,{packet,spatial,terrain,projection,actorLibrary,projectileModels,polished,growth}){
+export function previewView(canvas,{packet,spatial,terrain,projection,actorLibrary,projectileModels,polished,growth},fixture){
   const renderer=new THREE.WebGLRenderer({antialias:true});
   renderer.setPixelRatio(1);
   const world=new THREE.Scene(),group=new THREE.Group();
   world.background=new THREE.Color(0x1c2729);
-  const surface=previewSurface(packet);
+  const surface=fixture?new THREE.Mesh(new THREE.PlaneGeometry(fixture.width,14).rotateX(-Math.PI/2),
+    new THREE.MeshStandardMaterial({color:0x34423b,roughness:.96})):previewSurface(packet);
+  if(fixture)surface.position.x=fixture.width*.5;
   world.add(group,surface,new THREE.HemisphereLight(0xffeadb,0x708980,2.1));
   const light=new THREE.DirectionalLight(0xffe4c9,2.25);
   light.position.set(3,11,18);
   world.add(light);
   const actors=actorLibrary.create(group,terrain,projection);
-  const projectiles=new WorldProjectiles(world,spatial,terrain.scale,projectileModels,true,true,true,polished,growth,false);
+  const projectiles=new WorldProjectiles(world,fixture?.space??spatial,fixture?.space.scale??terrain.scale,
+    projectileModels,true,true,true,polished,growth,false);
   const camera=new THREE.OrthographicCamera(-1,1,1,-1,.1,100);
   const facing=new THREE.Vector3(-.29,.64,.71).normalize();
   const focus=new THREE.Vector3(),sample=new THREE.Vector3(),point=new THREE.Vector3();
@@ -67,7 +70,7 @@ export function previewView(canvas,{packet,spatial,terrain,projection,actorLibra
         ctx.fillStyle='#241f20';ctx.fillRect(x-12,y,24,3);
         ctx.fillStyle='#c98670';ctx.fillRect(x-12,y,24*Math.max(0,u.hp/u.maxHp),3);
       }
-      return projectiles.stats;
+      return {...projectiles.stats,actors:visible.size,sceneTriangles:renderer.info.render.triangles};
     },
     dispose(){
       actors.dispose();projectiles.dispose();surface.geometry.dispose();surface.material.dispose();renderer.dispose();renderer.forceContextLoss();

@@ -406,7 +406,8 @@ G.HonroUnitInfo.tick=function(app){
   const foot=center(u),body=actorBody(u),pt=scene.screenPoint(foot.x,foot.y,body.size+body.lift),z=pt.scale;
   if(scene.world3d&&pt.depth<=.08)return;
   const bounds=scene.canvas.getBoundingClientRect(),r=panel.getBoundingClientRect();
-  const roof=Math.max(76,bounds.top+8),floor=Math.min(bounds.bottom,document.querySelector('.honro-compact-hud').getBoundingClientRect().top)-10;
+  const deck=document.getElementById('battle-bottom')?.getBoundingClientRect();
+  const roof=Math.max(76,bounds.top+8),floor=Math.min(bounds.bottom,deck?.top??bounds.bottom)-10;
   const x=bounds.left+pt.x,y=bounds.top+pt.y,offset=body.rx*z+12;
   panel.style.left=Math.max(12,Math.min(innerWidth-r.width-12,x+offset+r.width>innerWidth-12?x-offset-r.width:x+offset))+'px';
   panel.style.top=Math.max(roof,Math.min(floor-r.height,y))+'px';

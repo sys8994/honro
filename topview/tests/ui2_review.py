@@ -229,12 +229,48 @@ def flow(page, args, touch):
     return {'screens':shots, **events}
 
 
+def preview_modes(page, args):
+    events = watch(page)
+    page.goto(args.base, wait_until='domcontentloaded')
+    page.wait_for_function('!!window.HonroApp && HonroTopview.world3d')
+    checked = {}
+    passive_ids = page.evaluate('Object.keys(HonroSkillPreview.passiveScenarios)')
+    for id in ['A01', 'M02', 'S03', 'O06', *passive_ids]:
+        # Use the game's detail view. A fresh profile has locked passives.
+        page.evaluate('id=>HonroApp.talent(id)', id)
+        page.wait_for_function('''id=>{
+          const p=HonroApp.preview;
+          return p?.id===id&&p.spatial&&p.fired&&p.stats?.actors>0&&p.stats.sceneTriangles>100;
+        }''', arg=id)
+        checked[id] = page.evaluate('''()=>{
+          const p=HonroApp.preview;
+          return {mode:p.comparison?'comparison':'xyz',actors:p.stats.actors,triangles:p.stats.sceneTriangles,
+            headless:p.comparison?!(p.demo.scene||p.demo.control.scene):null};
+        }''')
+        if checked[id]['mode'] == 'comparison':
+            assert checked[id]['headless'], checked[id]
+            assert page.locator('.preview-observation').inner_text() != ''
+        if id in ['AP01', 'SP03', 'OP01']:
+            page.wait_for_function('''id=>{
+              const {metrics}=HonroApp.preview.demo;
+              return id==='AP01'?metrics.followups.size>0:id==='SP03'?metrics.jump>0:metrics.traps>0;
+            }''', arg=id)
+        if id in ['A01', 'AP01', 'SP03', 'OP01']:
+            page.screenshot(path=args.out/f'preview-{id}.jpg',quality=86)
+        page.keyboard.press('Escape')
+        page.wait_for_selector('#modal.open', state='detached')
+        record_health(page, events)
+    return {'previews':checked, **events}
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--base',required=True)
     parser.add_argument('--out',type=Path,required=True)
     parser.add_argument('--view',choices=(*VIEWS,'desktop'),default='portrait')
-    parser.add_argument('--layout',action='store_true')
+    modes=parser.add_mutually_exclusive_group()
+    modes.add_argument('--layout',action='store_true')
+    modes.add_argument('--previews',action='store_true')
     args=parser.parse_args()
     args.out.mkdir(parents=True,exist_ok=True)
     touch=args.view!='desktop'
@@ -247,14 +283,20 @@ def main():
         page=context.new_page()
         page.set_default_timeout(65000)
         try:
-            result=layout(page,args,args.view) if args.layout else flow(page,args,touch)
+            if args.layout:
+                result=layout(page,args,args.view)
+            elif args.previews:
+                result=preview_modes(page,args)
+            else:
+                result=flow(page,args,touch)
         except Exception:
             page.screenshot(path=args.out/f'{args.view}-failed.jpg',quality=82)
             print(page.evaluate("()=>({screen:HonroApp?.screen,modal:HonroApp?.modalKind,lastError:HonroApp?.lastError,crash:HonroApp?.crashShown})"),flush=True)
             raise
         finally:
             browser.close()
-    (args.out/f'{args.view}-{"layout" if args.layout else "flow"}.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
+    mode='layout' if args.layout else 'previews' if args.previews else 'flow'
+    (args.out/f'{args.view}-{mode}.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
     print(json.dumps(result,ensure_ascii=False),flush=True)
 
 

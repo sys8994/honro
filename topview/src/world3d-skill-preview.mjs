@@ -21,8 +21,7 @@ const layouts={
   O01:{at:[7,28.5],power:.94,targets:[[17,28.5]],sweep:15},
   O16:{at:[8,23],power:.70,targets:[[13.5,23.5],[14,22.7]],sweep:15},
 };
-// These passives share the same live-world sequence. Other passives retain the
-// native comparison fixture, including its specialized explanations and controls.
+// These comparisons have authored sequences in the XYZ combat engine.
 const spatialPassives=new Set(['AP05','MP03','MP04','MP05']);
 
 function setAt(world,u,[x,y]){
@@ -153,6 +152,52 @@ function action(p){
   }
 }
 
+// Keep the comparison rules for the remaining passives and draw their live
+// state with the same meshes, poses and effects as the XYZ previews.
+function comparisonView(p,setup){
+  const demo=setup(p.app,p.id,p.heroProfile,p.canvas,{headless:true});
+  demo.hold=true;
+  const scale=p.field.spatial.scale,width=demo.b.width/scale,floor=demo.b.terrain[0].y;
+  const toWorld=(x,_y,z=0)=>({x:x/scale,y:0,z});
+  const support=(x,y,ceiling=Infinity)=>ceiling>=0?{x,y,z:0}:null;
+  const toPoint=(x,y)=>toWorld(x,y,Math.max(0,(floor-y)/scale));
+  const space={scale,toWorld,support};
+  p.view??=p.field.Scene.createSkillPreview(p.canvas,{width,space});
+  const b={...demo.b};
+  const render={b,combat3d:space,actorWorld:u=>toPoint(u.x,u.y),unit:id=>demo.e.unit(id),
+    get active(){return demo.e.active;}};
+  Object.assign(p,{demo,render,toPoint,focus:{x:(demo.bounds.left+demo.bounds.right)/2/scale,y:0,z:1},
+    sweep:Math.max(6,(demo.bounds.right-demo.bounds.left)/scale+2),finishedAt:null});
+  p.view.reset(render);
+}
+
+function drawComparison(p,dt,api,setup,tick){
+  const {demo,render,toPoint}=p;
+  tick(p.app,demo,dt);
+  const projectiles=demo.b.projectiles.map(q=>{
+    const xyz={...toPoint(q.x,q.y),vx:q.vx/render.combat3d.scale,vy:0,vz:-q.vy/render.combat3d.scale};
+    return {...q,xyz};
+  });
+  Object.assign(render.b,demo.b,{projectiles});
+  for(const q of projectiles)render.onWorldFlight?.(q,q.xyz,demo.age);
+  for(const ev of demo.events.splice(0)){
+    if(ev.type!=='fx')continue;
+    p.view.event(render,{...ev,xyz:toPoint(ev.x,ev.y),
+      xyz2:Number.isFinite(ev.x2)&&Number.isFinite(ev.y2)?toPoint(ev.x2,ev.y2):undefined});
+  }
+  p.age=demo.age;p.fired=demo.fired;
+  p.stats=p.view.draw(render,dt,demo.age,null,p.focus,p.sweep,!demo.fired);
+  const observation=p.canvas.closest('.skill-preview-shell')?.querySelector('.preview-observation');
+  if(observation){
+    const label=p.passive.label+' · '+api.describe(demo);
+    if(observation.textContent!==label)observation.textContent=label;
+  }
+  if(demo.fired&&!projectiles.length&&!demo.hero.meleeAction&&api.passiveResolved(demo))p.finishedAt??=demo.age;
+  if(!p.hold&&(demo.age>24||p.finishedAt!==null&&demo.age-p.finishedAt>2.2&&demo.age>4)){
+    comparisonView(p,setup);p.cycle++;
+  }
+}
+
 export function installSpatialPreviews(G,product,loadField){
   const api=G.HonroSkillPreview;
   if(!api)return;
@@ -166,28 +211,39 @@ export function installSpatialPreviews(G,product,loadField){
   api.setup=(app,id,hero,canvas,options)=>{
     const C=G.HONRO_CORE,passive=api.passiveScenarios[id],skill=C.SKILLS[id==='MP04'?'M06':passive?.cast??id];
     release();
-    if(!product.world3d||options?.quiet||passive&&!spatialPassives.has(id)||!skill||!api.scenarios[skill.id])
-      return legacySetup(app,id,hero,canvas,options);
+    if(!product.world3d)return legacySetup(app,id,hero,canvas,options);
     const p={app,id,canvas,C,skill,passive,rank:Math.max(1,hero.ranks[id]||0),
-      scenario:api.scenarios[skill.id],spatial:true,cycle:0};
+      scenario:api.scenarios[skill?.id],spatial:true,cycle:0,heroProfile:hero,
+      comparison:!!passive&&!spatialPassives.has(id)};
     current=p;
+    const status=document.createElement('p');
+    status.setAttribute('role','status');status.dataset.previewLoad='';
+    status.textContent='3D 미리보기 준비 중…';canvas.after(status);
     p.observer=new MutationObserver(()=>{if(current===p&&!canvas.isConnected)release();});
     p.observer.observe(app.modal,{childList:true,subtree:true});
     loadField(1).then(field=>{
       if(current!==p||!canvas.isConnected)return;
-      p.field=field;p.view=field.Scene.createSkillPreview(canvas);
-      start(p);
+      p.field=field;
+      if(p.comparison)comparisonView(p,legacySetup);
+      else{
+        if(!skill||!p.scenario)throw Error('Missing 3D skill scenario: '+id);
+        p.view=field.Scene.createSkillPreview(canvas);
+        start(p);
+      }
+      status.remove();
     }).catch(error=>{
       if(current!==p||!canvas.isConnected)return;
       console.warn('Full 3D skill presentation unavailable',error);
       release();
-      app.preview=legacySetup(app,id,hero,canvas,options);
+      p.view=null;p.e=null;p.demo=null;
+      status.textContent='3D 미리보기를 불러오지 못했습니다.';
     });
     return p;
   };
   api.tick=(app,p,dt)=>{
     if(!p.spatial)return legacyTick(app,p,dt);
     if(!p.canvas.isConnected){if(current===p)release();return;}
+    if(p.demo){drawComparison(p,dt,api,legacySetup,legacyTick);return;}
     if(!p.e)return;
     advance(p,dt);
     p.stats=p.view.draw(p.e,dt,p.age,p.fired?null:p.pred,p.focus,p.sweep,!p.fired);

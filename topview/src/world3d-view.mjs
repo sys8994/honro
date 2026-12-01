@@ -142,8 +142,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   }
 
   return class World3dReviewScene extends Base {
-    static createSkillPreview(canvas){
-      return previewView(canvas,{packet,spatial,terrain,projection,actorLibrary,projectileModels,polished:query.get('vfx4')!=='0',growth:query.get('vfx5')!=='0'});
+    static createSkillPreview(canvas,fixture){
+      return previewView(canvas,{packet,spatial,terrain,projection,actorLibrary,projectileModels,polished:query.get('vfx4')!=='0',growth:query.get('vfx5')!=='0'},fixture);
     }
     constructor(canvas){
       super(canvas);

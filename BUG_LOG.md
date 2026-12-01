@@ -1,3 +1,7 @@
+## UI-2 운영 기예 미리보기의 3D 적용
+
+운영 미리보기에서 패시브 16개가 2D 렌더러를 선택했다. 적용 전후 비교 계산과 관측값을 공용 3D 카메라와 실제 모델·투사체에 연결했다. 3D 초기화 실패를 패널에 표시한다. 기존 패시브 4개 및 일반 기예의 XYZ 시연과 명시적 XY 경로를 유지했다. [3D 미리보기 검수](game/docs/topview/WORLD_3D_UI2_REPORT.ko.md#운영-경로의-3d-미리보기)
+
 ## UI-2 기예 미리보기의 지형 등록 누락
 
 UI-1에서 레거시 기예 미리보기를 열 때 `Scene.render`가 `this.terrainSkirt is not a function`으로 중단됐다. 앱의 프레임 루프가 예외를 받으므로 브라우저의 `pageerror`만으로는 발견하기 어려웠다. 탑뷰 번들에 공통 지형 렌더러의 `art-dark`와 `terrain-skirt` 등록을 복원하고, 같은 정비 화면에서 장비 상세·장착·해제와 기본 3D 및 레거시 2D 기예 재생을 확인했다. [재현 및 검수](game/docs/topview/WORLD_3D_UI2_REPORT.ko.md#기예-미리보기-오류)

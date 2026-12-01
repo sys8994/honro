@@ -66,9 +66,10 @@ function setup(app,selectedId,h,canvas,options={}){
  if(id==='O06'||id==='O07')for(const target of b.units.filter(v=>v.side===1))target.attack=1;
  for(const [i,height] of (scenario.heights||[]).entries()){if(height>0&&!scenario.flying?.includes(i))b.terrain.push({id:'preview-platform-'+i,x:positions[i]-65,y:floor-height,w:130,h:height,mat:'rock',hp:99999,maxHp:99999,indestructible:true});}
  b.active=hero.id;b.side=0;b.phase='aim';b.queue=[];
- const pr={id:selectedId,castId:id,passive,quiet:options.quiet,b,canvas,hero,age:0,acc:0,fired:false,follow:false,cycle:0,trace:{before:[],after:[]},turns:0,events:[],h:structuredClone(h),scenario,enemyActions:0,finishedAt:null};
- pr.scene=new G.HonroScene(canvas);pr.scene.manual=true;pr.scene.skillPreview=true;pr.scene.scale=pr.scene.scale||1;pr.scene.x=pr.scene.x||0;pr.scene.y=pr.scene.y||0;pr.e=new C.Engine(b,event=>{
-  pr.events.push(event);pr.metrics?.events.add(event.name||event.type);if(event.name==='skillGeometry'&&pr.metrics){const geometry=JSON.parse(event.text);pr.metrics.geometry.add(geometry.kind);pr.metrics.geometryDetails.push(geometry);}if(pr.events.length>300)pr.events.shift();pr.scene.event(event);
+ const pr={id:selectedId,castId:id,passive,quiet:options.quiet||options.headless,b,canvas,hero,age:0,acc:0,fired:false,follow:false,cycle:0,trace:{before:[],after:[]},turns:0,events:[],h:structuredClone(h),scenario,enemyActions:0,finishedAt:null};
+ if(!options.headless){pr.scene=new G.HonroScene(canvas);pr.scene.manual=true;pr.scene.skillPreview=true;pr.scene.scale=pr.scene.scale||1;pr.scene.x=pr.scene.x||0;pr.scene.y=pr.scene.y||0;}
+ pr.e=new C.Engine(b,event=>{
+  pr.events.push(event);pr.metrics?.events.add(event.name||event.type);if(event.name==='skillGeometry'&&pr.metrics){const geometry=JSON.parse(event.text);pr.metrics.geometry.add(geometry.kind);pr.metrics.geometryDetails.push(geometry);}if(pr.events.length>300)pr.events.shift();pr.scene?.event(event);
   if(event.name==='skillGeometry'&&pr.bounds){const points=C.geometryPaths(JSON.parse(event.text)).flat();for(const p of points){pr.bounds.left=Math.min(pr.bounds.left,p.x-20);pr.bounds.right=Math.max(pr.bounds.right,p.x+20);pr.bounds.top=Math.min(pr.bounds.top,p.y-20);pr.bounds.bottom=Math.max(pr.bounds.bottom,p.y+20);}}
  },true);pr.e.checkEnd=()=>false;
  pr.metrics={events:new Set(),modes:new Set(),geometry:new Set(),geometryDetails:[],maxProjectiles:0,returning:false,wraithReturn:false,apex:false,prepared:false,enthrall:false,manifest:false,earthbind:false,captured:false,prisonCross:false,effectBoost:0,projectiles:new Set(),followups:new Set(),secondary:new Set(),bounces:0,damage:0,hits:[],orbiters:0,sharedDamage:0,heroHpMin:hero.hp,heroHpMax:hero.hp,guard:false,counter:false,traps:0,curse:0,soulBoost:false,shield:0,jucheon:0,jucheonReady:false,harmony:false,lastStand:false,remnants:0,expiry:0,jump:0,retreat:0,summons:0,stakes:0,casts:[]};
@@ -124,7 +125,7 @@ function setup(app,selectedId,h,canvas,options={}){
  if(close)pr.bounds.top=floor-235;if(ring){pr.bounds.left=hero.x-365;pr.bounds.right=hero.x+365;pr.bounds.top=floor-385;}
  pr.initial={terrain:b.terrain.map(t=>({id:t.id,mat:t.mat,hp:t.hp})),hero:{hp:hero.hp,focus:hero.focus,x:hero.x,y:hero.y,maxHp:hero.maxHp,maxFocus:hero.maxFocus,armor:hero.armor,move:hero.maxMove,critChance:hero.critChance,critMultiplier:hero.critMultiplier},targets:b.units.filter(u=>u.side===1).map(u=>({id:u.id,x:u.x,y:u.y,hp:u.hp}))};
  if(passive?.incoming){const enemy=b.units[1];enemy.attack=passive.lowHealth?20:4;b.active=enemy.id;b.side=1;b.phase='enemy';pr.aim=shortShot(pr.e,enemy,C.SKILLS.LA01,hero);}
- if(passive&&!options.noControl){pr.control=setup(app,selectedId,h,canvas,{passiveOff:true,noControl:true,quiet:true});pr.control.hold=true;}
+ if(passive&&!options.noControl){pr.control=setup(app,selectedId,h,canvas,{passiveOff:true,noControl:true,quiet:true,headless:options.headless});pr.control.hold=true;}
  return pr;
 }
 function ready(p,id){const u=p.hero,b=p.b;b.active=u.id;b.side=0;b.phase='aim';u.acted=false;u.retreat=false;u.focus=9999;u.loadout=[id];u.ranks[id]??=1;u.cooldowns={};}
@@ -219,5 +220,5 @@ function describe(p){const m=p.metrics,q=p.control,number=x=>Math.round(x*100)/1
 }
 const activeLabels={single:'기본 발사',distance:'먼 표적 정밀 사격',execution:'먼 거리의 약해진 적',line:'일렬 관통',recovery:'명중 후 체력·기력 회수',prepare:'집중 후 강화 사격',apex:'최고점 이후 낙하',offset:'높은 발판의 표적 추적',return:'나가는 길과 돌아오는 길',push:'적을 밀어 뒤의 적과 충돌',spread:'비행 군집에 펼치는 부채꼴',break:'파괴 가능한 목재', 'ground-chain':'적 사이 연속 도약',fragments:'명중 뒤 파편', 'delayed-burst':'착탄 뒤 후속 폭발','bounce-ice':'반사 뒤 재입력 폭발',lightning:'군집에 연결되는 번개',sky:'착탄 뒤 수직 천뢰',arc:'충돌 방향의 양옆 원호',reflection:'벽·천장 반사',ring:'원주 타격 · 중심은 안전',bagua:'팔각형과 기선',trap:'진목을 밟은 적',lure:'진목 쪽으로 유인',prison:'봉쇄 경계 통과', 'healing-stake':'손상된 동행이 진목 이용',gate:'진목 사이 상호작용',melee:'전방 베기',turn:'앞뒤 베기',combo:'처치 후 다음 적으로 연속 베기',counter:'회복·방어 후 적 공격에 반격',life:'체력을 써서 일격 강화',rush:'비행 중 베고 착지',sweep:'비행 경로 연속 베기','ground-air':'지상 적 운반·비행 적 통과',pull:'적을 끌어온 뒤 베기','burst-blade':'충돌점에서 수직 검압',orbit:'공전하는 검기의 다중 명중','phase-wall':'벽을 통과하는 혼행','reverse-rain':'위로 솟은 뒤 원혼비','reverse-path':'원래 궤적을 거슬러 귀환',weakness:'공격·방어 약화',betrayal:'적의 공격 대상 변경',manifest:'숨은 혼령 현형',enthrall:'적을 동맹으로 섭혼',earthbound:'저주 후 사망한 자리에 지박령',summon:'소환 뒤 소환령의 차례',warden:'동행 방호·회복',eater:'포획 후 먹귀 피해 전달',echo:'소환 뒤 혼행 동시 사격',converge:'흩어졌다 귀결점으로 모이는 혼령'};
 function updateReadout(p){const el=p.canvas.closest?.('.skill-preview-shell')?.querySelector('.preview-observation');if(!el)return;const text=`${p.scenario.label||activeLabels[p.scenario.kind]||'격리 시연'} · ${C.SKILLS[p.id].passive?'미적용 → 적용 비교 · ':''}${describe(p).replace(p.scenario.kind+' · ','')}`;if(el.textContent!==text)el.textContent=text;}
-G.HonroSkillPreview={setup,tick,scenarios,passiveScenarios,snapshot,describe};
+G.HonroSkillPreview={setup,tick,scenarios,passiveScenarios,snapshot,describe,passiveResolved};
 })(globalThis);
