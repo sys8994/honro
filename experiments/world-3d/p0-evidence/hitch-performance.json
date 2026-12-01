@@ -1,0 +1,455 @@
+{
+  "a27b38240": {
+    "enemy": "s8-4",
+    "origin": {
+      "x": 95.75516187519999,
+      "y": 74.85152050880001,
+      "z": 1.5
+    },
+    "actors": 42,
+    "triangles": 142514,
+    "traces": [
+      {
+        "scenario": "ridge approach",
+        "summary": {
+          "ticks": 18,
+          "maxMs": 1415.9000000059605,
+          "p95Ms": 1415.9000000059605,
+          "probes": 540,
+          "finished": false
+        },
+        "casts": [],
+        "contacts": [],
+        "targetHP": 365,
+        "elapsed": 16857.59999999404
+      },
+      {
+        "scenario": "distant ledge",
+        "summary": {
+          "ticks": 108,
+          "maxMs": 25.600000023841858,
+          "p95Ms": 0.4000000059604645,
+          "probes": 0,
+          "finished": true
+        },
+        "casts": [],
+        "contacts": [],
+        "targetHP": 365,
+        "elapsed": 39
+      },
+      {
+        "scenario": "blocked ground",
+        "summary": {
+          "ticks": 43,
+          "maxMs": 0.699999988079071,
+          "p95Ms": 0.20000001788139343,
+          "probes": 0,
+          "finished": true
+        },
+        "casts": [],
+        "contacts": [],
+        "targetHP": 365,
+        "elapsed": 2.699999988079071
+      },
+      {
+        "scenario": "near east",
+        "summary": {
+          "ticks": 367,
+          "maxMs": 349,
+          "p95Ms": 0.5,
+          "probes": 16,
+          "finished": true
+        },
+        "casts": [
+          {
+            "id": "HMO01",
+            "projectiles": [
+              {
+                "x": 96.07516187519998,
+                "y": 74.85152050880001,
+                "z": 2.40121641025641,
+                "vx": 6.789420926068362,
+                "vy": -0.0,
+                "vz": 0.47476256030251673,
+                "id": 1,
+                "mode": "honroMournerWail",
+                "version": 1,
+                "life": 0
+              }
+            ]
+          }
+        ],
+        "contacts": [
+          {
+            "mode": "honroMournerWail",
+            "at": {
+              "x": 97.60167197809733,
+              "y": 74.85152050880001,
+              "z": 2.4479456569015765
+            },
+            "kind": null,
+            "unit": "s8-26"
+          }
+        ],
+        "targetHP": 342,
+        "elapsed": 473.90000000596046
+      },
+      {
+        "scenario": "near south",
+        "summary": {
+          "ticks": 366,
+          "maxMs": 25.80000001192093,
+          "p95Ms": 0.20000001788139343,
+          "probes": 1,
+          "finished": true
+        },
+        "casts": [
+          {
+            "id": "HMO02",
+            "projectiles": [
+              {
+                "x": 95.75516187519999,
+                "y": 75.1715205088,
+                "z": 2.40121641025641,
+                "vx": 4.60499322192285e-16,
+                "vy": 7.520524652706438,
+                "vz": 3.1922733197573665,
+                "id": 1,
+                "mode": "honroBierWeight",
+                "version": 1,
+                "life": 0
+              }
+            ]
+          }
+        ],
+        "contacts": [
+          {
+            "mode": "honroBierWeight",
+            "at": {
+              "x": 95.75516187519999,
+              "y": 77.01652050880001,
+              "z": 2.7970059724090843
+            },
+            "kind": null,
+            "unit": "p-archer"
+          }
+        ],
+        "targetHP": 334,
+        "elapsed": 104.7000000178814
+      },
+      {
+        "scenario": "near west",
+        "summary": {
+          "ticks": 370,
+          "maxMs": 24.5,
+          "p95Ms": 3.7999999821186066,
+          "probes": 1,
+          "finished": true
+        },
+        "casts": [
+          {
+            "id": "HMO02",
+            "projectiles": [
+              {
+                "x": 95.4351618752,
+                "y": 74.85152050880001,
+                "z": 2.40121641025641,
+                "vx": -7.520524652706438,
+                "vy": -9.2099864438457e-16,
+                "vz": 3.1922733197573665,
+                "id": 1,
+                "mode": "honroBierWeight",
+                "version": 1,
+                "life": 0
+              }
+            ]
+          }
+        ],
+        "contacts": [
+          {
+            "mode": "honroBierWeight",
+            "at": {
+              "x": 93.09016187519998,
+              "y": 74.85152050880001,
+              "z": 2.7693728743043695
+            },
+            "kind": null,
+            "unit": "p-archer"
+          }
+        ],
+        "targetHP": 332,
+        "elapsed": 113.7999999821186
+      }
+    ],
+    "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+  },
+  "budgeted": {
+    "enemy": "s8-4",
+    "origin": {
+      "x": 95.75516187519999,
+      "y": 74.85152050880001,
+      "z": 1.5
+    },
+    "actors": 42,
+    "triangles": 142514,
+    "traces": [
+      {
+        "scenario": "ridge approach",
+        "summary": {
+          "ticks": 467,
+          "maxMs": 31.5,
+          "p95Ms": 9.199999988079071,
+          "probes": 210,
+          "finished": true
+        },
+        "casts": [],
+        "contacts": [],
+        "targetHP": 365,
+        "elapsed": 2267.199999988079
+      },
+      {
+        "scenario": "distant ledge",
+        "summary": {
+          "ticks": 108,
+          "maxMs": 24.69999998807907,
+          "p95Ms": 0.30000001192092896,
+          "probes": 0,
+          "finished": true
+        },
+        "casts": [],
+        "contacts": [],
+        "targetHP": 365,
+        "elapsed": 33.900000005960464
+      },
+      {
+        "scenario": "blocked ground",
+        "summary": {
+          "ticks": 43,
+          "maxMs": 0.4000000059604645,
+          "p95Ms": 0.20000001788139343,
+          "probes": 0,
+          "finished": true
+        },
+        "casts": [],
+        "contacts": [],
+        "targetHP": 365,
+        "elapsed": 1.5
+      },
+      {
+        "scenario": "near east",
+        "summary": {
+          "ticks": 399,
+          "maxMs": 25.19999998807907,
+          "p95Ms": 6.699999988079071,
+          "probes": 16,
+          "finished": true
+        },
+        "casts": [
+          {
+            "id": "HMO01",
+            "projectiles": [
+              {
+                "x": 96.07516187519998,
+                "y": 74.85152050880001,
+                "z": 2.40121641025641,
+                "vx": 6.789420926068362,
+                "vy": -0.0,
+                "vz": 0.47476256030251673,
+                "id": 1,
+                "mode": "honroMournerWail",
+                "version": 1,
+                "life": 0
+              }
+            ]
+          }
+        ],
+        "contacts": [
+          {
+            "mode": "honroMournerWail",
+            "at": {
+              "x": 97.60167197809733,
+              "y": 74.85152050880001,
+              "z": 2.4479456569015765
+            },
+            "kind": null,
+            "unit": "s8-26"
+          }
+        ],
+        "targetHP": 342,
+        "elapsed": 361
+      },
+      {
+        "scenario": "near south",
+        "summary": {
+          "ticks": 367,
+          "maxMs": 7,
+          "p95Ms": 0.9000000059604645,
+          "probes": 1,
+          "finished": true
+        },
+        "casts": [
+          {
+            "id": "HMO02",
+            "projectiles": [
+              {
+                "x": 95.75516187519999,
+                "y": 75.1715205088,
+                "z": 2.40121641025641,
+                "vx": 4.60499322192285e-16,
+                "vy": 7.520524652706438,
+                "vz": 3.1922733197573665,
+                "id": 1,
+                "mode": "honroBierWeight",
+                "version": 1,
+                "life": 0
+              }
+            ]
+          }
+        ],
+        "contacts": [
+          {
+            "mode": "honroBierWeight",
+            "at": {
+              "x": 95.75516187519999,
+              "y": 77.01652050880001,
+              "z": 2.7970059724090843
+            },
+            "kind": null,
+            "unit": "p-archer"
+          }
+        ],
+        "targetHP": 334,
+        "elapsed": 94.80000001192093
+      },
+      {
+        "scenario": "near west",
+        "summary": {
+          "ticks": 372,
+          "maxMs": 6.100000023841858,
+          "p95Ms": 4.199999988079071,
+          "probes": 1,
+          "finished": true
+        },
+        "casts": [
+          {
+            "id": "HMO02",
+            "projectiles": [
+              {
+                "x": 95.4351618752,
+                "y": 74.85152050880001,
+                "z": 2.40121641025641,
+                "vx": -7.520524652706438,
+                "vy": -9.2099864438457e-16,
+                "vz": 3.1922733197573665,
+                "id": 1,
+                "mode": "honroBierWeight",
+                "version": 1,
+                "life": 0
+              }
+            ]
+          }
+        ],
+        "contacts": [
+          {
+            "mode": "honroBierWeight",
+            "at": {
+              "x": 93.09016187519998,
+              "y": 74.85152050880001,
+              "z": 2.7693728743043695
+            },
+            "kind": null,
+            "unit": "p-archer"
+          }
+        ],
+        "targetHP": 332,
+        "elapsed": 112.40000000596046
+      }
+    ],
+    "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+  },
+  "initialReproduction": {
+    "ref": "a27b38240",
+    "scenario": "ridge approach",
+    "ticks": 29,
+    "maxMs": 792,
+    "p95Ms": 777.5999999940395,
+    "probes": 870
+  },
+  "enemySkillAudit": {
+    "before": {
+      "summary": {
+        "playerSkills": 64,
+        "enemySkills": 19,
+        "enemyRoles": [
+          "hound",
+          "crow",
+          "stag",
+          "ghost",
+          "boar",
+          "bat",
+          "shade",
+          "human",
+          "lantern",
+          "warden",
+          "mourner"
+        ],
+        "cases": 20,
+        "passed": 18,
+        "previewComparisons": 15,
+        "fixtureTimeMs": 490.5
+      },
+      "rejected": [
+        {
+          "actor": "human",
+          "skill": "A01",
+          "error": "Error: Native fire rejected the cast"
+        },
+        {
+          "actor": "human",
+          "skill": "A02",
+          "error": "Error: Native fire rejected the cast"
+        }
+      ]
+    },
+    "after": {
+      "summary": {
+        "playerSkills": 64,
+        "enemySkills": 19,
+        "enemyRoles": [
+          "hound",
+          "crow",
+          "stag",
+          "ghost",
+          "boar",
+          "bat",
+          "shade",
+          "human",
+          "lantern",
+          "warden",
+          "mourner"
+        ],
+        "cases": 20,
+        "passed": 18,
+        "previewComparisons": 15,
+        "fixtureTimeMs": 890.5999999940395
+      },
+      "rejected": [
+        {
+          "actor": "human",
+          "skill": "A01",
+          "error": "Error: Native fire rejected the cast"
+        },
+        {
+          "actor": "human",
+          "skill": "A02",
+          "error": "Error: Native fire rejected the cast"
+        }
+      ]
+    }
+  },
+  "playerSkillAudit": {
+    "cases": 124,
+    "passed": 124,
+    "distinctSkills": 64
+  }
+}

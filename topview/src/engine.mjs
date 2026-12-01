@@ -235,6 +235,16 @@ export function spatialEngine(C,space,projection,world) {
       }
       return best;
     }
+    *worldAttackSteps(u,target,skills,distance,bearing){
+      const first=(this.b.round+u.id.length)%skills.length;
+      for(let i=0;i<skills.length;i++){
+        const skill=skills[(first+i)%skills.length],melee=skill.mode.startsWith('beast');
+        if(distance>(melee?u.r+target.r+34:900))continue;
+        const shot=melee?{angle:bearing,power:.7}:yield* this.worldShotSteps(u,skill,target);
+        if(shot&&shot.reachable!==false)return {skill,shot};
+      }
+      return null;
+    }
     enemyAction(){
       const b=this.b,u=this.active;if(!u||u.dead||u.aiAim||u.enemyEffectCast||u.enemyEffectRecovery)return super.enemyAction();
       if(b.turnAge<.22)return;
@@ -249,18 +259,25 @@ export function spatialEngine(C,space,projection,world) {
       const available=(u.loadout||[]).map(id=>C.SKILLS[id]).filter(s=>s&&!s.passive&&this.manaCost(s,u)<=u.focus);
       if(!available.length){u.intent='기력 회복';this.finishAction();return;}
       if(this.usesWorldCombat){
-        const first=(b.round+u.id.length)%available.length;
-        for(let i=0;i<available.length;i++){
-          const skill=available[(first+i)%available.length],melee=skill.mode.startsWith('beast');
-          if(d>(melee?u.r+t.r+34:900))continue;
-          const shot=melee?{angle:angleTo(a,z),power:.7}:this.bestShot(u,skill,t);
-          if(!shot||shot.reachable===false)continue;
+        let plan=this.worldAttackPlan;
+        if(plan?.actor!==u||plan.target!==t||this.planningStale(plan.key)){
+          plan=this.worldAttackPlan={actor:u,target:t,key:this.planningKey(),
+            steps:this.worldAttackSteps(u,t,available,d,angleTo(a,z))};
+        }
+        if(!plan.result){
+          plan.result=this.continuePlanning(plan.steps);
+          if(!plan.result)return;
+        }
+        if(plan.result.value){
+          const {skill,shot}=plan.result.value;
+          this.worldAttackPlan=null;
           delete u.tvPath;
           u.tvEnemyBearing=v;u.tvHeading=v;u.facing=v.x>=0?1:-1;
           u.aiAim={skill:skill.id,angle:shot.angle,power:shot.power,age:0,targetId:t.id};
           u.intent=skill.name+' · 준비';this.emit('change');return;
         }
         if(d>u.r+t.r&&u.moveLeft>3&&this.travelToward(u,z,1/120)){u.intent='사선 찾기';return;}
+        this.worldAttackPlan=null;
         u.intent='길목 경계';this.finishAction();return;
       }
       const skill=available[(b.round+u.id.length)%available.length],melee=skill.mode.startsWith('beast');

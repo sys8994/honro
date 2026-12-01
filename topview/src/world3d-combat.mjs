@@ -2,7 +2,7 @@
 // The atlas projection is used only for existing walking, effects and campaign data.
 import {buildWorldCollision} from './world3d-collision.mjs';
 import {worldCoordinates} from './world3d-coordinates.mjs';
-import {previewFlight} from './flight.mjs';
+import {previewFlight,previewFlightSteps} from './flight.mjs';
 import {actorKind} from './body.mjs';
 import {add,sub,ricochet,tetra,validTetra,tetraContact,bandContact,advanceRicochet,directionFrame,shellContact,cylinderContact,wallContact,unitVector,transportedFrame,orbitWorldPoint,spreadDirection,panelContact,crescentEdge} from './world3d-skill-geometry.mjs';
 
@@ -194,6 +194,18 @@ export function withWorldCombat(Base,C,space,world){
         parts.push({x:q.x+dx*shift,y:q.y+dy*shift,low:z,high:z,radius:r*modelFactor});
       }
       return {...body,parts};
+    }
+    previewActorShape(u){
+      if(u.airborne)return this.actorShape(u);
+      const cache=this.previewActorShapes??=new WeakMap();
+      const state=[u.x,u.y,u.h,u.r,u.side,u.cls,u.name,u.allyRole,u.honroObjectiveTarget,
+        u.groundedByPull,u.honroVariant,u.honroType,u.summonKind,
+        u.summonFloating,u.summonXYZ?.z,u.honroMonsterState?.merge?.length,u.facing,u.tvHeading?.x,u.tvHeading?.y];
+      const saved=cache.get(u);
+      if(saved&&state.every((value,index)=>value===saved.state[index]))return saved.shape;
+      const shape=this.actorShape(u);
+      cache.set(u,{state,shape});
+      return shape;
     }
     aimWorld(u,q=this.actorShape(u)){
       if(this.b.tvMap3&&this.b.honroStage===4&&u.id==='objective'){
@@ -1299,7 +1311,8 @@ export function withWorldCombat(Base,C,space,world){
         for(const u of this.b.units){
           if(dead(u)||u.id===owner||hit.includes(u.id)||!this.attackAllows(u,owner,attack))continue;
           if(this.previewing&&!u.airborne&&!u.honroObjectiveTarget&&(u.x<left||u.x>right))continue;
-          const q=this.projectileContact(from,to,u,radius,this.actorShape(u),policy);
+          const shape=this.previewing?this.previewActorShape(u):this.actorShape(u);
+          const q=this.projectileContact(from,to,u,radius,shape,policy);
           if(q&&(!contact||q.t<contact.t-1e-8)){contact=q;target=u;}
         }
       }
@@ -1606,25 +1619,33 @@ export function withWorldCombat(Base,C,space,world){
       if(!this.usesWorldCombat||!primary(s)&&s.id!=='M14')return super.predict(u,s,angle,power,target,collect,ignoreUnits);
       return previewFlight(C,this,u,s,angle,power,target,collect,ignoreUnits);
     }
-    bestShot(u,s,target){
+    *aiPredictSteps(u,s,angle,power,target,coarse=true){
+      if(!this.usesWorldCombat||!primary(s))return yield* super.aiPredictSteps(u,s,angle,power,target,coarse);
+      return yield* previewFlightSteps(C,this,u,s,angle,power,target,false);
+    }
+    *worldShotSteps(u,s,target){
       if(!this.usesWorldCombat||!primary(s))return super.bestShot(u,s,target);
       const a=this.aimWorld(u),b=this.aimWorld(target),angle=Math.atan2(a.y-b.y,b.x-a.x)/rad;
-      const stamp=[this.b.round,u.id,target.id,s.id,this.b.physics?.revision,
-        ...[a.x,a.y,a.z,b.x,b.y,b.z].map(n=>Math.round(n*8))].join('|');
-      const saved=this.aiWorldShot;
-      if(saved?.stamp===stamp&&Math.abs(this.b.turnAge-saved.when)<.22)return saved.answer;
-      const remember=answer=>{
-        this.aiWorldShot={stamp,when:this.b.turnAge,answer};return answer;
-      };
       let best=null;
       for(const d of [0,-2.5,2.5])for(const power of [.58,.31,.83,.12,1]){
-        const h=this.predict(u,s,angle+d,power,target,false);
+        const h=yield* this.aiPredictSteps(u,s,angle+d,power,target);
         const hit=h.unit===target.id||h.damage>0;
         const loc=h.xyz,error=hit?0:loc?flat(loc.x-b.x,loc.y-b.y,loc.z-b.z)*scale:Infinity;
         if(hit||!best||error<best.error)best={angle:angle+d,power,error,hit:h,score:1000-error,reachable:hit};
-        if(hit)return remember(best);
+        if(hit)return best;
+        yield;
       }
-      return remember(best);
+      return best;
+    }
+    *searchShot(u,s,target,allowAllyTarget=false,maxPower=1){
+      if(!primary(s))return yield* super.searchShot(u,s,target,allowAllyTarget,maxPower);
+      return yield* this.worldShotSteps(u,s,target);
+    }
+    bestShot(u,s,target){
+      const steps=this.worldShotSteps(u,s,target);
+      let result=steps.next();
+      while(!result.done)result=steps.next();
+      return result.value;
     }
   };
 }

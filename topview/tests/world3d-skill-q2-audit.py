@@ -1,4 +1,4 @@
-import argparse, base64, json, math
+import argparse, base64, json, math, os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 def capture_event(skill,row):
@@ -106,7 +106,9 @@ args.add_argument('--port',type=int,default=49881);args.add_argument('--out',typ
 args.out.mkdir(exist_ok=True,parents=True)
 if args.capture:(args.out/'preview').mkdir(exist_ok=True)
 with sync_playwright() as pw:
-    b=pw.chromium.launch(args=['--use-angle=d3d11'])
+    flags=['--use-angle=d3d11'] if os.name=='nt' else [
+        '--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']
+    b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'),args=flags)
     page=b.new_page(viewport={'width':1180,'height':840})
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))

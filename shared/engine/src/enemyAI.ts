@@ -50,7 +50,14 @@ function* queueShotReadySteps(e:Engine,u:Unit,target:Unit):Generator<void,boolea
  const skills=u.loadout.map(id=>SKILLS[id]).filter(s=>s&&!s.passive&&s.damage>0&&e.manaCost(s,u)<=u.focus&&!((u.cooldowns?.[s.id]||0)>e.b.round)&&e.npcShotInReach(u,s)).slice(0,3);
  const right=target.x>=u.x,budget=6,perSkill=Math.floor(budget/Math.max(1,skills.length));
  for(const skill of skills){const seeds=e.shotSeeds(u,skill,target).slice(0,perSkill-1);seeds.push({angle:right?50:130,power:1});
-  for(const aim of seeds){const ok=smartAim(e)?(()=>{const hit=e.aiPredict(u,skill,aim.angle,aim.power,target),v=shotImpactValue(e,u,skill,hit);return v.enemyDamage>0&&v.net>2;})():shotViable(e,u,skill,target,aim.angle,aim.power).ok;yield;if(ok)return true;}
+  for(const aim of seeds){
+   const smart=smartAim(e);
+   const hit=yield* e.aiPredictSteps(u,skill,aim.angle,aim.power,smart?target:undefined,smart);
+   const value=shotImpactValue(e,u,skill,hit);
+   const ok=value.enemyDamage>0&&value.net>(smart?2:Math.max(2,value.enemyDamage*.05));
+   yield;
+   if(ok)return true;
+  }
  }
  return false;
 }
@@ -596,8 +603,8 @@ export function friendlyFireRisk(e:Engine,u:Unit,skill:Skill,angle:number,power:
  return risk;
 }
 
-export function shotViable(e:Engine,u:Unit,skill:Skill,target:Unit,angle:number,power:number,allowedTargetId?:string){
- const hit=e.predict(u,skill,angle,power,undefined,false),eff=e.effective(skill,u),allow=Math.max(85,eff.radius+target.r+55);
+export function shotViable(e:Engine,u:Unit,skill:Skill,target:Unit,angle:number,power:number,allowedTargetId?:string,prediction?:ReturnType<Engine['predict']>){
+ const hit=prediction??e.predict(u,skill,angle,power,undefined,false),eff=e.effective(skill,u),allow=Math.max(85,eff.radius+target.r+55);
  const miss=Math.hypot(hit.x-target.x,hit.y-(target.y-target.h*.5));
  const value=shotImpactValue(e,u,skill,hit,allowedTargetId),allyRisk=value.friendlyDamage;
  if(value.enemyDamage>0&&value.net>Math.max(2,value.enemyDamage*.05))return {ok:true,reason:'',hit,miss,risk:allyRisk,...value};

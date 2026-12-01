@@ -171,6 +171,13 @@ test('XYZ enemy can wake at ranged distance and use a reachable alternative',()=
     combatEnemies(){return this.actors(1).filter(unit=>unit.awake);}
     manaCost(){return 1;}
     emit(){}
+    planningKey(){return null;}
+    planningStale(){return false;}
+    continuePlanning(steps){
+      let next=steps.next();
+      while(!next.done)next=steps.next();
+      return next;
+    }
   }
   const Engine=spatialEngine({Engine:Base,SKILLS:skills,lureStakeFor:()=>null},{nearest:()=>null});
   const engine=new Engine();
@@ -179,7 +186,13 @@ test('XYZ enemy can wake at ranged distance and use a reachable alternative',()=
   assert.deepEqual(engine.combatEnemies(),[foe]);
   ally.x=650;
   const attempts=[];
-  engine.bestShot=(_u,s)=>{attempts.push(s.id);return {angle:0,power:.6,reachable:s.id==='second'};};
+  engine.worldShotSteps=function*(_u,s){attempts.push(s.id);yield;return {angle:0,power:.6,reachable:s.id==='second'};};
+  const drain=engine.continuePlanning;
+  engine.continuePlanning=steps=>{steps.next();};
+  engine.enemyAction();
+  assert.deepEqual(attempts,['first']);
+  assert.equal(foe.aiAim,undefined);
+  engine.continuePlanning=drain;
   engine.enemyAction();
   assert.deepEqual(attempts,['first','second']);
   assert.equal(foe.aiAim?.skill,'second');
