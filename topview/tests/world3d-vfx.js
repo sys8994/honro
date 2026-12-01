@@ -9,14 +9,14 @@
   scene.viewOptions={...scene.viewOptions,debugWorldImpact:false};
   const cases={
     A01:[8,23,0,.40,.31],A15:[8,23,0,.62,.98],
-    M01:[8,23,0,.51,.40],M06:[8,23,0,.48,.40],M02:[8,17,110,.56,.48],
-    M04:[8,23,0,.56,.52],M11:[8,17,110,1,.65],M07:[8,23,0,.46,1.28],
+    M01:[8,23,0,.51,.40],M06:[8,23,0,.48,.40],M02:[8,17,110,.56,.29],
+    M04:[8,23,0,.56,.52],M11:[8,17,110,1,.47],M07:[8,23,31,.39,1.28],
     S04:[3,9,270,.40,.47],S09:[8,23,0,.64,.34],S12:[8,23,0,.74,.40],
-    O01:[5,22,0,.94,1.03],O16:[8,23,0,.70,1.48]
+    O01:[5,22,0,.94,.84],O16:[8,23,0,.70,2.10]
   };
   const names={archer:'설오',mage:'담허',knight:'휘겸',occultist:'소단'};
   const toLegacy=(x,y,z)=>w.toLegacy({x,y,z},true);
-  window.vfxStage=(id,{population=7,rotate=0,zoom=1.32,watch=false}={})=>{
+  window.vfxStage=(id,{population=7,rotate=0,zoom=1.32,watch=false,damage=false}={})=>{
     const [x,y,angle,power,frame]=cases[id],b=structuredClone(stock),u=structuredClone(source),s=C.SKILLS[id];
     const floor=w.support(x,y);
     if(!floor?.landable)throw Error('No caster support '+id);
@@ -26,7 +26,15 @@
       awake:true,airborne:false,retreat:false,fixed:false,hp:240,maxHp:240,focus:245,maxFocus:245,
       attack:1,critChance:0,cooldowns:{},equipmentIds:[],tvHeading:{x:Math.cos(angle*Math.PI/180),y:-Math.sin(angle*Math.PI/180)}});
     delete u.moveTarget;delete u.tvPath;delete u.equipmentState;delete u.meleeFollow;
-    const rows=[];
+    const hits={A01:[[14.25,23]],M11:[[7.483,15.58],[7.321,13.2],[8.761,17.25]],S04:[[3,10.469]]};
+    const rows=(damage?hits[id]??[]:[]).map(([px,py],i)=>{
+      const f=w.support(px,py,.48);
+      if(!f?.landable)throw Error('Missing expected target support '+id);
+      const p=toLegacy(px,py,f.z);
+      return C.makeUnit('knight',1,p.x,p.y+100*.5,{id:'vfx-receipt-'+i,name:'검수 표적',h:100,r:24,
+        honroType:'hound',fixed:true,hp:500,maxHp:500,shield:0,armor:0,critChance:0,
+        honroActive:true,awake:true,loadout:[]});
+    });
     for(let i=1;rows.length<population-1&&i<150;i++){
       // Actors stand on the actual Yeonmok support. Keep the controlled cast lane open for A/B.
       const px=10+i%8*1.85,py=i%2===0?12+Math.floor(i/8)*1.7:30+Math.floor(i/8)*1.2;
@@ -82,12 +90,41 @@
       const h=scene.projectiles3d.history;
       return [...h?.rows??[]].map(([key,r])=>({key,kind:r.profile.kind,duration:r.profile.tau,
         points:r.points.length,history:r.head.t-r.points[0].t,fade:r.fading,head:r.head,
-        first:r.points[0],length:r.points.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p.x-r.points[i].x,p.y-r.points[i].y,p.z-r.points[i].z),0)}));
+        first:r.points[0],corners:r.points.filter(p=>p.corner),length:r.points.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p.x-r.points[i].x,p.y-r.points[i].y,p.z-r.points[i].z),0)}));
     };
     const receipt=()=>({shots:b.shot,phase:b.phase,focus:u.focus,paid,hp:rows.map(t=>t.hp),
-      rng:b.rng,contacts,shapeEvents,units:b.units.length,active:b.projectiles.map(p=>[p.id,p.skill,p.mode,p.xyz]),
+      rng:b.rng,contacts,shapeEvents,stakes:b.stakes,units:b.units.length,active:b.projectiles.map(p=>[p.id,p.skill,p.mode,p.xyz]),
       pred:{xyz:pred.xyz,points:pred.points.length,shape:pred.spatialShape},trace:trace()});
     window.vfxTrial={step,draw,receipt,frame,stat:()=>scene.worldStats,trace};
     return {frame,device:scene.worldStats.device,assets:!!scene.projectiles3d.history,arrow:C.SKILLS[id].branch};
+  };
+  window.vfxTemporal=()=>{
+    const trial=every=>{
+      vfxStage('O01');
+      for(let i=0;i<84;i+=every){
+        vfxTrial.step(Math.min(84-i,every));vfxTrial.draw(every/120);
+      }
+      return vfxTrial.trace();
+    };
+    const realtime=trial(2),fast=trial(8),sparse=trial(28);
+    const stable=JSON.stringify(realtime);
+    if(!realtime.length||stable!==JSON.stringify(fast)||stable!==JSON.stringify(sparse))
+      throw Error('Frame pacing changed the true active trail');
+    for(let i=0;i<4;i++)vfxTrial.draw(0);
+    if(stable!==JSON.stringify(vfxTrial.trace()))throw Error('Paused flight aged a trail');
+    const original=e.b,stored=JSON.parse(JSON.stringify(original)),id=stored.projectiles[0]?.id;
+    e.b=stored;
+    vfxTrial.draw(0);
+    if(vfxTrial.trace().length||stored.projectiles[0]?.id!==id)throw Error('Resume inherited stale visual samples');
+    for(let i=0;i<12;i++)for(const p of [...stored.projectiles])if(stored.projectiles.includes(p))e.stepProjectile(p,C.STEP);
+    vfxTrial.draw(0);
+    const resumed=vfxTrial.trace();
+    for(let i=0;i<12;i++){
+      e.b=original;
+      for(const p of [...original.projectiles])if(original.projectiles.includes(p))e.stepProjectile(p,C.STEP);
+    }
+    if(!resumed.length||resumed[0].history>.12||JSON.stringify(original.projectiles)!==JSON.stringify(stored.projectiles))
+      throw Error('Recreating the view changed a resumed shot');
+    return {stable:true,paused:true,samples:realtime[0].points,history:realtime[0].history,resumed:resumed[0]};
   };
 }

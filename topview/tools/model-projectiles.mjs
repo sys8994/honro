@@ -14,7 +14,8 @@ const mat=(name,roughness,metallic=0,extra={})=>({
   name,pbrMetallicRoughness:{baseColorFactor:[1,1,1,1],metallicFactor:metallic,roughnessFactor:roughness},...extra
 });
 const materials=[mat('Pigmented surfaces',.76),mat('Dyed binding',.91),mat('Forged point',.55,.32),
-  mat('Trailing silk',.86,0,{alphaMode:'BLEND',doubleSided:true,emissiveFactor:[.025,.014,.031]})];
+  mat('Trailing silk',.86,0,{alphaMode:'BLEND',doubleSided:true,emissiveFactor:[.025,.014,.031]}),
+  mat('Dyed thread inside the hood',.96,0,{emissiveFactor:[.085,.032,.064],doubleSided:true})];
 const models=new Map();
 let parts;
 function model(name,build){
@@ -126,8 +127,8 @@ model('spirit',()=>{
     ]});
   lath([[0,.18],[.068,.196],[.087,.216],[.064,.224],[0,.229]],9,
     (i,j)=>color(palette.face,.63+.18*(j%3)),{deform:(r,y,t)=>[r*Math.cos(t),y,r*Math.sin(t)*.75+.047]});
-  tri([-.057,.225,.062],[-.031,.229,.072],[-.024,.225,.060],color(0xc49b91));
-  tri([.024,.225,.060],[.034,.229,.072],[.058,.226,.059],color(0xaa7e8a));
+  tri([-.057,.225,.062],[-.031,.229,.072],[-.024,.225,.060],color(0xc49b91),4);
+  tri([.024,.225,.060],[.034,.229,.072],[.058,.226,.059],color(0xaa7e8a),4);
   for(let j=0;j<3;j++){
     const n=j*tau/3,side=Math.cos(n),z=Math.sin(n);
     const q=(r,y,a)=>[r*side+a*z,y,r*z-a*side];

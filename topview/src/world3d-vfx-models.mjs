@@ -13,13 +13,13 @@ export function elementalModels(){
   // ART-5's tapered fire tongue and four-sided ice shards, shortened to fit the mouth.
   const profile=[[0,0],[.105,.09],[.134,.31],[.067,.61],[0,1]];
   const flame=new THREE.LatheGeometry(profile.map(([r,y])=>new THREE.Vector2(r,y)),7).scale(.79,.32,.79);
-  const shard=new THREE.ConeGeometry(.053,.16,4).translate(0,.015,0);
+  const shard=new THREE.ConeGeometry(.064,.19,4).translate(0,.015,0);
   const ember=new THREE.OctahedronGeometry(.042,0);
   const metal=new THREE.OctahedronGeometry(.058,0).scale(.62,1.55,.51);
   return {
     flame:[piece(flame,glow(0xb85838,colors.fire[0],.82))],
     ember:[piece(ember,glow(0xd38541,colors.fire[1],.62))],
-    frost:[piece(shard,glow(0xa8c2ca,colors.frost[0],.54))],
+    frost:[piece(shard,glow(0xa8c2ca,colors.frost[1],.70))],
     fragment:[piece(metal,new THREE.MeshStandardMaterial({color:0xeee0c9,roughness:.69}),true)]
   };
 }

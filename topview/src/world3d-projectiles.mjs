@@ -91,14 +91,23 @@ function bladeModel() {
   return [piece(edge,0xffffff,true,new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}))];
 }
 
-function crescentModel() {
+function crescentModel(gauze=false) {
   const outline=new THREE.Shape();
   crescentProfile.forEach(({forward,height},i)=>i?outline.lineTo(forward,height):outline.moveTo(forward,height));
   for(const {forward,height} of crescentProfile.slice(1,-1).reverse())
     outline.lineTo(forward-.055,height);
   outline.closePath();
   const edge=new THREE.ExtrudeGeometry(outline,{depth:.034,bevelEnabled:false}).translate(0,0,-.017);
-  return [piece(edge,0xffffff,true,new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}))];
+  if(!gauze)return [piece(edge,0xffffff,true,new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}))];
+  const vertices=edge.attributes.position,rgba=new Float32Array(vertices.count*4);
+  for(let i=0;i<vertices.count;i++){
+    const h=vertices.getY(i),crest=crescentProfile.reduce((a,b)=>Math.abs(h-a.height)<Math.abs(h-b.height)?a:b);
+    const k=Math.max(0,Math.min(1,1+(vertices.getX(i)-crest.forward)/.055));
+    rgba.set([.66+.27*k,.74+.24*k,.75+.19*k,.12+.80*k],i*4);
+  }
+  edge.setAttribute('color',new THREE.BufferAttribute(rgba,4));
+  const lacquer=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,forceSinglePass:true});
+  return [piece(edge,0xffffff,true,lacquer)];
 }
 
 class Models {
@@ -180,7 +189,7 @@ export class WorldProjectiles {
           new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}))])
       }:Object.fromEntries(Object.entries(artifacts).map(([name,parts])=>[name,new Models(this.group,parts,true)]))),
       blade: new Models(this.group, bladeModel()),
-      crescent: new Models(this.group, crescentModel())
+      crescent: new Models(this.group, crescentModel(!!artifacts))
     };
     if(artifacts){
       this.history=new FlightHistory();
@@ -330,7 +339,7 @@ export class WorldProjectiles {
       if(this.traceBattle!==e.b){
         this.history.clear();this.flightHeadings.clear();this.traceBattle=e.b;
       }
-      const at=p.body&&q?{...q,z:q.z+.66}:q;
+      const at=p.body&&q?{...q,z:q.z+.87}:q;
       this.history.record(p,at,t,part,corner);
     };
     e.onWorldFlight=this.observeFlight;
@@ -423,6 +432,7 @@ export class WorldProjectiles {
           this.pose.rotateY(.22*Math.sin(life*9+p.id));
           this.pose.rotateOnAxis(xAxis,.14*Math.sin(life*6+p.id));
           if(p.mode==='convergeSpirit')size=.71;
+          if(p.skill==='O01'&&!p.secondary)size=1.14;
           if(p.skill==='O04')this.pose.scale.set(.76,1.59,.76);
         }
       }else if(kind==='gourd'){
