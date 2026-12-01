@@ -228,3 +228,7 @@ npm run build
 node --test topview/tests/world3d-vfx-5.test.mjs
 python topview/tests/world3d-impact.py --base http://127.0.0.1:49879/topview/world3d.html --out _local/vfx-5 --vfx5 --rank 8 --population 48 --zoom 1.60 --cases skyCrowd,convergence,burst,rankHitMix --bench
 ```
+
+## SKILL-Q2 · 진목 문양과 화염 후속
+
+VFX-5의 경지 성장과 대상 반응을 사용해 진목 다섯 종의 지지면 문양, 화염 자락의 테이퍼와 시차, 먹귀 포획·방출 표시를 보완했다. 실제 격리 전투의 피격 입자와 검흔을 미리보기에서도 그린다. [채택값과 비교](WORLD_3D_SKILL_Q2_REPORT.ko.md#진목-문양과-화염) · [인게임 사진·영상](../../../topview/evidence/skill-q2/README.md)

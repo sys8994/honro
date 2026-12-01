@@ -34,7 +34,7 @@ import {resolveGate} from './gateTravel';
 import { migrateCampaignEnemyDamage, migrateCampaignActionBudget, ACTION_REVIEW_SECONDS, CHARGE_ACCELERATION, MAX_CHARGE_SECONDS, VOLLEY_INTERVAL, VOLLEY_SPREAD, DIFFICULTIES, MANA_COST_MULTIPLIER, PLAYER_MAGE_DAMAGE_MULTIPLIER, PLAYER_MAGE_OFFENSE_BOOST } from './balance';
 import { skillBalanceFactor } from './balanceModel';
 import { evaluateStageEnd } from './stageRules';
-import type { Battle, Unit, Projectile, Skill, Side, Terrain, Vec, Zone, Event, Profile } from './types';
+import type { Battle, Unit, Projectile, Skill, Side, Terrain, Vec, WorldPoint, Zone, Event, Profile } from './types';
 import { SKILLS, STAGES, ENEMIES, CLASSES } from './data';
 import {attackForHit,attackForSkill,calculateDamage,existenceMultiplier,migrateAirborneBalance} from './existence';
 import {lureStakeFor} from './totemBehavior';
@@ -200,6 +200,9 @@ export class Engine {
         this.emit('fx', { name, x, y, color, size, text, ...((this as any).usesWorldCombat&&actorVisual?{actorVisual}:null) });
     }
     presentHpHit(_target:Unit,_actual:number,_direct:boolean,_p?:Projectile,_source?:Vec) {}
+    eaterFoot(_u:Unit):{xyz:WorldPoint;support?:string}|undefined{return undefined;}
+    spatialEaterAllows(_eater:Unit,_u:Unit,_reach:number):boolean|undefined{return undefined;}
+    spatialEaterRelease(_u:Unit,_eater:Unit|undefined,_angle:number):boolean{return false;}
     message(text: string) { this.b.events.push(text); this.b.events = this.b.events.slice(-30); this.emit('message', { text }); }
     random() { let a = this.b.rng += 0x6D2B79F5; a = Math.imul(a ^ a >>> 15, 1 | a); a ^= a + Math.imul(a ^ a >>> 7, 61 | a); return ((a ^ a >>> 14) >>> 0) / 4294967296; }
     alive(side: Side) { return this.b.units.filter(u => u.side === side && !u.dead && u.hp > 0 && u.summonKind!=='eater' && !u.honroObjectiveTarget); }
@@ -394,6 +397,7 @@ export class Engine {
     }
     spatialEffectAllows(u:Unit,p:Projectile,r:number){return true;}
     spatialMeleeAllows(owner:Unit,target:Unit){return true;}
+    spatialMeleeContact(_owner:Unit,_target:Unit,_range:number,_angle:number,_span:number):boolean|undefined{return undefined;}
     spatialEchoLaunch(p:Projectile,goal:Vec){}
     spatialFrostAnchor(p:Projectile):Vec|undefined{return undefined;}
     spatialFrostDistance(u:Unit,zone:Zone):number|undefined{return undefined;}
@@ -407,7 +411,10 @@ export class Engine {
     spatialEarthSupport(u:Unit):Vec['xyz']{return undefined;}
     spatialEarthPullAllowed(u:Unit,anchor:Vec){return true;}
     spatialCurseContains(t:Unit,at:Vec,r:number,direct?:Unit){return Math.hypot(t.x-at.x,t.y-t.h*.5-at.y)<r+t.r;}
-    spatialStakeDistance(u:Unit,stake:NonNullable<Battle['stakes']>[number]):number|undefined{return undefined;}
+    spatialStakeDistance(u:Unit,stake:NonNullable<Battle['stakes']>[number],_reach?:number):number|undefined{return undefined;}
+    spatialContainment(u:Unit,stake:NonNullable<Battle['stakes']>[number],reach:number,wasInside:boolean):
+      {distance:number;eligible:boolean}|null{return null;}
+    spatialContainmentImpulse(_u:Unit,_stake:NonNullable<Battle['stakes']>[number]){return false;}
     spatialStakeAbove(u:Unit,stake:NonNullable<Battle['stakes']>[number]){return false;}
     spatialCrescentSweep(p:Projectile,target:Unit,a:Vec,b:Vec):Collision|null|undefined{return undefined;}
     spatialRushSweep(p:Projectile,target:Unit,a:Vec,b:Vec):Collision|null|undefined{return undefined;}
@@ -1234,7 +1241,8 @@ export class Engine {
         if(damageSource==='normal'&&direct&&enemyEffectHpBefore>u.hp)gearHighGround(this,u,owner,p);
         tickEnemyEffects(this,0);
         if(u.summonKind==='eater'){
-            if(rawSrc&&this.allegiance(rawSrc)===0&&dmg>0){const shared=Math.min(dmg,Math.max(0,u.maxHp-(u.eaterTransferred||0)));u.eaterTransferred=(u.eaterTransferred||0)+shared;for(const target of this.b.units.filter(v=>v.eaterCapturedBy===u.id&&!v.dead))this.hurt(target,shared,owner,false,undefined,source,'eaterTransfer',damageSkill||p?.skill);}
+            const effective=(this as any).usesWorldCombat?Math.max(0,enemyEffectHpBefore-u.hp):dmg;
+            if(rawSrc&&this.allegiance(rawSrc)===0&&effective>0){const shared=Math.min(effective,Math.max(0,u.maxHp-(u.eaterTransferred||0)));u.eaterTransferred=(u.eaterTransferred||0)+shared;for(const target of this.b.units.filter(v=>v.eaterCapturedBy===u.id&&!v.dead))this.hurt(target,shared,owner,false,undefined,source,'eaterTransfer',damageSkill||p?.skill);}
             this.b.reviewFocus={x:u.x,y:u.y-u.h*.5};
             if(u.dead||u.hp<=0)releaseEater(this,u,p||provenance,true);
         }
@@ -1516,7 +1524,7 @@ export class Engine {
         const dur=kind==='eater'?eaterTuning(rank).turns:['charger','host','earthbound'].includes(kind)?base.dur:SPIRIT_TURNS[clamp(rank,1,8)-1]+(empowered?1:0);
         const grounded=kind==='stalker'||kind==='warden'||kind==='eater';
         const summon=makeUnit('occultist',kind==='eater'?1:0,planar?.x??clamp(x,30,this.b.width-30),planar?planar.y+base.h*.5:sy,{id:`summon-${this.b.nextId++}`,name:{stalker:'배회령',lantern:'등불귀',charger:'돌격귀',warden:'호혼령',host:'문지기귀',eater:'먹귀',echo:'반향령',earthbound:'지박령'}[kind],role:`summon-${kind}`,summoned:true,summonOwner:owner.id,summonKind:kind,summonRank:rank,summonExpires:this.b.round+dur-1,hp,maxHp:hp,r:base.r,h:base.h,attack:owner.attack*base.atk*atkScale,armor:kind==='eater'?0:kind==='warden'?.20:.07,focus:0,maxFocus:0,regen:0,loadout:[],fixed:floating,summonFloating:!grounded,acted:true,moveLeft:0,maxMove:grounded?SUMMON_TUNING[kind].move:0,walkSpeed:grounded?SUMMON_TUNING[kind].speed:0,ranks:{...owner.ranks},awake:true,xpBudget:0});
-        if(planar?.xyz&&floating)summon.summonXYZ=planar.xyz;
+        if(planar?.xyz&&(floating||kind==='eater'))summon.summonXYZ=planar.xyz;
         if(kind==='echo'){
             summon.summonExpires=this.b.round+ECHO_TURNS[clamp(rank,1,8)-1]-1;
             const echoes=this.b.units.filter(v=>!v.dead&&v.summonKind==='echo'&&v.summonOwner===owner.id);
@@ -1619,7 +1627,10 @@ export class Engine {
                     this.emit('fx',{name:'line',x:center.x,y:center.y,x2:target.x,y2:target.y-target.h*.5,color:'#caa8e6',size:8});this.fx('slash',target.x,target.y-target.h*.5,'#caa8e6',82);if(!this.skillSound('launch',u.id,(u as any).honroReportSkill||'O01',b.round,undefined,true))this.emit('sound',{name:'sword'});this.message(`${u.name} · ${target.name} 공격`);
                 }else this.message(`${u.name} · 추적 계속`);
             }
-            u.anim=.75;t.stage='wait';t.elapsed=0;t.hold=ACTION_REVIEW_SECONDS;this.emit('change');this.emit('save');
+            const exposed=b.projectiles.some(p=>p.owner===u.id)||Object.values(b.reviewDamage||{}).some(d=>d>0);
+            const worldReview=(this as any).usesWorldCombat&&!(this as any).previewing&&!(this as any).isolatedSkillPreview;
+            u.anim=.75;t.stage='wait';t.elapsed=0;t.hold=worldReview&&exposed?2:ACTION_REVIEW_SECONDS;
+            this.emit('change');this.emit('save');
         }
         if(t.stage==='wait'){
             if(b.projectiles.length)return;t.hold-=dt;if(t.hold>0)return;
@@ -2514,7 +2525,12 @@ export class Engine {
             this.emit('change');
             return;
     }
-    actionReviewSeconds(){return this.active?.side!==0&&!Object.keys(this.b.reviewDamage||{}).length?.18:ACTION_REVIEW_SECONDS;}
+    worldAttackReview(){return !!(this as any).usesWorldCombat&&!(this as any).previewing&&!(this as any).isolatedSkillPreview&&
+        this.b.phase==='flight'&&(this.active?.side===0||Object.values(this.b.reviewDamage||{}).some(d=>d>0));}
+    actionReviewSeconds(){
+        if(this.worldAttackReview())return 2-Math.min(.25,this.b.resolveAge||0);
+        return this.active?.side!==0&&!Object.keys(this.b.reviewDamage||{}).length?.18:ACTION_REVIEW_SECONDS;
+    }
     finishAction(reviewed=false) {
         offerEnemyEffectResponses(this);monsterPatternResponse(this);
         if(this.noncombatWalk())return;
@@ -2527,7 +2543,12 @@ export class Engine {
             arrowTurn(this,u!);
             if(finishRedesign(this,reviewed))return;
         }
-        if(b.mode!=='practice'&&!reviewed){b.phase='review';b.reviewLeft=this.actionReviewSeconds();b.reviewFocus??=u?{x:u.x,y:u.y-u.h}:undefined;this.emit('change');this.emit('save');return;}
+        if(!reviewed&&(b.mode!=='practice'||this.worldAttackReview())){
+            b.reviewLeft=this.actionReviewSeconds();
+            b.phase='review';
+            b.reviewFocus??=u?{x:u.x,y:u.y-u.h}:undefined;
+            this.emit('change');this.emit('save');return;
+        }
         enemyEffectActionCompleted(this,u);monsterActionCompleted(this,u);
         keeperActionCompleted(this,u);
         if (u) {

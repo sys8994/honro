@@ -1,0 +1,54 @@
+{
+  "M99": {
+    "rank": 8,
+    "age": 5.500000000000004,
+    "events": [
+      "spark",
+      "spark",
+      "worldImpact",
+      "rune",
+      "worldImpact",
+      "spark",
+      "ring",
+      "text",
+      "worldDamage",
+      "text",
+      "worldDamage",
+      "text",
+      "worldDamage"
+    ],
+    "sourceStable": true
+  },
+  "O14": {
+    "rank": 8,
+    "age": 5.166666666666669,
+    "events": [
+      "rune",
+      "eaterSwallow",
+      "ring",
+      "spark",
+      "rune",
+      "burst",
+      "ring",
+      "text",
+      "worldDamage",
+      "eaterRelease"
+    ],
+    "sourceStable": true
+  },
+  "S05": {
+    "rank": 8,
+    "age": 2.291666666666667,
+    "events": [
+      "spark",
+      "text",
+      "worldDamage",
+      "text",
+      "worldDamage",
+      "text",
+      "worldDamage",
+      "worldSkillShape"
+    ],
+    "sourceStable": true
+  }
+}

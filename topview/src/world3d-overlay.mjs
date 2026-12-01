@@ -161,12 +161,13 @@ export function worldAimPreview(scene,e,skill,power,charging){
   const planned=skill.id==='A09'?scene.plannedTurn:null;
   const targetPower=planned?.power??(charging?power:active.lastPower??power);
   const angle=planned?.angle??active.angle;
-  const actorState=b.units.map(u=>[u.id,u.x,u.y,u.h,u.hp,u.dead,u.side,u.airborne,u.honroVariant,u.honroType,
-    u.enthrall,u.bound,u.summonKind,u.summonXYZ?.z,u.eaterCapturedBy,u.honroMonsterState?.mergedInto]);
+  const actorState=b.units.map(u=>[u.id,u.x,u.y,u.h,u.r,u.hp,u.shield,u.dead,u.side,u.airborne,u.groundedByPull,
+    u.honroVariant,u.honroType,u.enthrall,u.bound,u.summonKind,u.summonFloating,u.summonXYZ?.z,
+    u.eaterCapturedBy,u.honroMonsterState?.mergedInto,u.existenceShift]);
   // Save time only when the simulator inputs are the same. Moving a cached
   // XY guide would place its XYZ contact on the wrong side of a ledge.
   const key=JSON.stringify([b.shot,b.round,b.active,b.rng,b.sceneVersion,b.wind,b.physics?.revision,
-    actorState,b.fields,b.stakes,active.ranks,active.tune,active.equipment,skill.id,angle,targetPower,planned?.order,e.inspectWorldImpact]);
+    actorState,b.fields,b.stakes,active.ranks,active.tune,active.equipmentIds,active.equipment,skill.id,angle,targetPower,planned?.order,e.inspectWorldImpact]);
   if(scene.xyzPreview?.battle!==b||scene.xyzPreview.key!==key){
     const prediction=planned?.order?e.predictTurn(active,angle,targetPower,planned.order):e.predict(active,skill,angle,targetPower);
     scene.xyzPreview={battle:b,key,prediction,power:targetPower,angle};
@@ -188,6 +189,17 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
     }
     ui.fillStyle=u.side===0?'#a5bd85':u.side===2||u.honroAlly?'#dfb952':'#bd806e';
     ui.fillRect(head.x-w/2,head.y,w*Math.max(0,u.hp/u.maxHp),3);
+  }
+  if(scene.pred?.conditional&&scene.pred.xyz){
+    const end=scene.screenXYZ(scene.pred.xyz);
+    if(end.depth>.1&&end.x>110&&end.x<lens.w-110&&end.y>56&&end.y<lens.h-96){
+      ui.save();
+      ui.font='11px serif';ui.textAlign='center';ui.lineWidth=3;
+      ui.strokeStyle='#242b2a';ui.fillStyle='#dfd3b1';
+      const note='후속 타격은 대상과 발동 조건에 따라 달라짐';
+      ui.strokeText(note,end.x,end.y+17);ui.fillText(note,end.x,end.y+17);
+      ui.restore();
+    }
   }
   drawAttention(scene,e,ui,ui,lens,projection,time,true);
   if(fx){

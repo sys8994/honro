@@ -9,10 +9,14 @@ export function eaterEligible(u:Unit){const v=u as any;return !u.honroObjectiveT
 export function captureEater(e:Engine,u:Unit){
  if(u.eaterRevision===1)return;
  u.eaterRevision=1;u.eaterTransferred=0;u.eaterCaptureCount=0;u.eaterCaptureRadius=eaterTuning(u.summonRank||1).radius;u.existenceDefense={form:1,qi:1,soul:1};u.armor=0;u.shield=0;
- const cx=u.x,cy=u.y-u.h*.5,targets=e.b.units.filter(v=>eaterEligible(v)&&Math.hypot(v.x-cx,v.y-v.h*.5-cy)<=u.eaterCaptureRadius!+v.r);
- for(const v of targets){v.eaterCapturedBy=u.id;v.eaterOrigin={x:v.x,y:v.y};v.vx=v.vy=0;v.airborne=false;v.jumping=false;v.acted=true;delete v.moveTarget;delete v.aiMove;delete v.platformDrop;delete v.shove;delete v.carriedBy;controlled(e.b,v,u.summonOwner||'',`eater:${u.id}`);}
- u.eaterCaptureCount=targets.length;u.summonGrowthHits=Math.min(5,targets.length);const scale=1+.14*u.summonGrowthHits;u.h*=scale;u.r*=scale;u.eaterSwallow=.9;
- e.fx('eaterSwallow',cx,cy,'#aaa79d',u.eaterCaptureRadius,String(targets.length));
+ const cx=u.x,cy=u.y-u.h*.5,foot=e.eaterFoot(u);
+ const targets=e.b.units.filter(v=>eaterEligible(v)&&(e.spatialEaterAllows(u,v,u.eaterCaptureRadius!+v.r)??
+   Math.hypot(v.x-cx,v.y-v.h*.5-cy)<=u.eaterCaptureRadius!+v.r));
+ for(const v of targets){v.eaterCapturedBy=u.id;v.eaterOrigin={x:v.x,y:v.y,...e.eaterFoot(v)};v.vx=v.vy=0;v.airborne=false;v.jumping=false;v.acted=true;delete v.moveTarget;delete v.aiMove;delete v.platformDrop;delete v.shove;delete v.carriedBy;controlled(e.b,v,u.summonOwner||'',`eater:${u.id}`);}
+ u.eaterCaptureCount=targets.length;u.summonGrowthHits=Math.min(5,targets.length);const scale=1+.14*u.summonGrowthHits;
+ if(foot)u.y+=u.h*(scale-1)*.5;
+ u.h*=scale;u.r*=scale;u.eaterSwallow=.9;
+ e.emit('fx',{name:'eaterSwallow',x:cx,y:cy,xyz:foot?.xyz,color:'#aaa79d',size:u.eaterCaptureRadius,text:String(targets.length)});
 }
 /** Local exposed support only. A continuous body sweep prevents wall/ceiling snaps.
  * Without nearby support, release into local clear air and let normal gravity work. */
@@ -35,10 +39,10 @@ function safeRelease(e:Engine,v:Unit,x:number,y:number,cx=x,cy=y){
 export function releaseEater(e:Engine,u:Unit,p?:Partial<Projectile>,rupture=false){
  if(u.eaterReleased)return;u.eaterReleased=true;
  const targets=e.b.units.filter(v=>v.eaterCapturedBy===u.id);u.dead=true;u.hp=0;u.vx=u.vy=0;
- for(let i=0;i<targets.length;i++){const v=targets[i];delete v.eaterCapturedBy;if(v.dead||v.hp<=0){v.dead=true;delete v.eaterOrigin;continue;}const a=2*Math.PI*i/Math.max(1,targets.length),dx=Math.cos(a);safeRelease(e,v,u.x+dx*(u.r+v.r+12),u.y,u.x,u.y);delete v.eaterOrigin;delete v.eaterReleasedShot;if(p?.id!==undefined)v.eaterReleasedProjectile=p.id;else delete v.eaterReleasedProjectile;v.hurt=0;delete (v as any).honroScenePose;v.acted=true;v.awake=true;v.aggroUntil=Math.max(v.aggroUntil,e.b.round+1);e.impulse(v,dx*45,-22-Math.abs(Math.sin(a))*25);}
- e.fx('eaterRelease',u.x,u.y-u.h*.5,'#c8c3ae',Math.max(70,u.r*2),rupture?'rupture':'expiry');
+ for(let i=0;i<targets.length;i++){const v=targets[i];delete v.eaterCapturedBy;if(v.dead||v.hp<=0){v.dead=true;delete v.eaterOrigin;continue;}const a=2*Math.PI*i/Math.max(1,targets.length),dx=Math.cos(a),spatial=e.spatialEaterRelease(v,u,a);if(!spatial)safeRelease(e,v,u.x+dx*(u.r+v.r+12),u.y,u.x,u.y);delete v.eaterOrigin;delete v.eaterReleasedShot;if(p?.id!==undefined)v.eaterReleasedProjectile=p.id;else delete v.eaterReleasedProjectile;v.hurt=0;delete (v as any).honroScenePose;v.acted=true;v.awake=true;v.aggroUntil=Math.max(v.aggroUntil,e.b.round+1);e.impulse(v,dx*45,spatial?Math.sin(a)*45:-22-Math.abs(Math.sin(a))*25);}
+ e.emit('fx',{name:'eaterRelease',x:u.x,y:u.y-u.h*.5,xyz:e.eaterFoot(u)?.xyz,color:'#c8c3ae',size:Math.max(70,u.r*2),text:rupture?'rupture':'expiry'});
 }
 /** Old floating eaters migrate inertly; loading never performs a new capture. */
 export function migrateEaters(e:Engine){for(const v of e.b.units)delete v.eaterReleasedShot;for(const u of e.b.units){if(u.summonKind!=='eater'||u.eaterRevision===1)continue;u.eaterRevision=1;u.side=1;u.fixed=false;u.summonFloating=false;u.armor=0;u.shield=0;u.existenceDefense={form:1,qi:1,soul:1};u.eaterCaptureCount=0;u.eaterTransferred=0;u.eaterCaptureRadius=eaterTuning(u.summonRank||1).radius;u.summonExpires=Math.min(u.summonExpires??e.b.round,e.b.round+eaterTuning(u.summonRank||1).turns-1);u.loadout=[];u.attack=0;u.moveLeft=u.maxMove=u.walkSpeed=0;delete u.summonAbsorbed;u.vx=u.vy=0;}
- for(const v of e.b.units){if(!v.eaterCapturedBy)continue;const u=e.unit(v.eaterCapturedBy);if(!u||u.dead||u.summonKind!=='eater'){delete v.eaterCapturedBy;safeRelease(e,v,v.eaterOrigin?.x??v.spawnX,v.eaterOrigin?.y??v.spawnY);delete v.eaterOrigin;}}
+ for(const v of e.b.units){if(!v.eaterCapturedBy)continue;const u=e.unit(v.eaterCapturedBy);if(!u||u.dead||u.summonKind!=='eater'){delete v.eaterCapturedBy;if(!e.spatialEaterRelease(v,undefined,0))safeRelease(e,v,v.eaterOrigin?.x??v.spawnX,v.eaterOrigin?.y??v.spawnY);delete v.eaterOrigin;}}
 }

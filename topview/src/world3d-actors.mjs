@@ -174,7 +174,7 @@ class WorldActors extends ActorMotion {
       if(!last||shot.age<last.age)this.launches.set(shot.owner,shot);
     }
     for(const u of b.units){
-      if(u.honroMonsterState?.mergedInto)continue;
+      if(u.eaterCapturedBy||u.honroMonsterState?.mergedInto)continue;
       if(u.dead&&!this.departures.has(u.id))this.departures.set(u.id,seconds);
       if(!u.dead)this.departures.delete(u.id);
       if(u.dead&&seconds-this.departures.get(u.id)>1.45)continue;
@@ -201,7 +201,7 @@ class WorldActors extends ActorMotion {
         entry.root.position.copy(entry.foot);
         entry.root.position.y+=body.lift/pixelsPerMetre;
       }
-      const scale=u.honroMonsterState?.merge?.length>1?1.4:1;
+      const scale=u.summonKind==='eater'?1+.14*Math.min(5,u.summonGrowthHits??0):u.honroMonsterState?.merge?.length>1?1.4:1;
       entry.root.scale.setScalar(scale);
       const rx=Math.max(.18,body.rx/pixelsPerMetre*scale),depth=Math.max(.2,body.ry/pixelsPerMetre*scale);
       const at=entry.root.position,bottom=at.y+.02,height=body.size/pixelsPerMetre*scale;

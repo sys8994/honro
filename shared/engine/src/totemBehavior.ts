@@ -20,9 +20,13 @@ export function stakeRanges(e:Engine,z:Stake){
 export function lureRadius(e:Engine,z:Stake){return (260+15*(z.rank-1))*stakeBoost(e,z);}
 export function lureStakeFor(e:Engine,u:Unit){
  if(u.dead||u.hp<=0||u.eaterCapturedBy||u.carriedBy!==undefined||u.summoned||u.boss||u.stunnedRound===e.b.round||(u.stun||0)>0||u.side!==1||e.b.side!==u.side||u.fixed&&!['bat','crow','lantern'].includes((u as any).honroType))return undefined;
- const distance=(z:Stake)=>e.spatialStakeDistance(u,z)??Math.hypot(u.x-z.x,u.y-u.h*.5-z.y);
- return (e.b.stakes||[]).filter(z=>z.skill==='M08'&&hostile(z,u)&&e.unit(z.owner)&&(z.expires===undefined||z.expires>e.b.round)&&distance(z)<lureRadius(e,z))
-  .sort((a,b)=>distance(a)-distance(b)||a.id-b.id)[0];
+ let closest:Stake|undefined,best=Infinity;
+ for(const z of e.b.stakes||[]){
+  if(z.skill!=='M08'||!hostile(z,u)||!e.unit(z.owner)||(z.expires??Infinity)<=e.b.round)continue;
+  const radius=lureRadius(e,z),distance=e.spatialStakeDistance(u,z,radius)??Math.hypot(u.x-z.x,u.y-u.h*.5-z.y);
+  if(distance<radius&&(distance<best||distance===best&&closest&&z.id<closest.id)){closest=z;best=distance;}
+ }
+ return closest;
 }
 export function triggerOffensiveStake(e:Engine,z:Stake,nearby:Unit[],p:Projectile,boost:number){return e.audioScope(z.owner,z.skill,z.shot,()=>triggerStake(e,z,nearby,p,boost));}
 function triggerStake(e:Engine,z:Stake,nearby:Unit[],p:Projectile,boost:number){
@@ -36,7 +40,7 @@ function triggerStake(e:Engine,z:Stake,nearby:Unit[],p:Projectile,boost:number){
   e.fx('burst',x,y,p.color,radius);e.fx('ring',x,y,p.color,radius);if(!audio)e.emit('sound',{name:'hit',value:radius});
   for(const u of b.units){
    if(u.dead||z.usedRounds[u.id]===b.round)continue;
-   const d=e.spatialStakeDistance(u,z)??Math.hypot(u.x-x,u.y-u.h*.45-y);if(d>=radius+u.r)continue;
+   const d=e.spatialStakeDistance(u,z,radius+u.r)??Math.hypot(u.x-x,u.y-u.h*.45-y);if(d>=radius+u.r)continue;
    z.usedRounds[u.id]=b.round;e.hurt(u,z.damage*(.42+.58*(1-clamp(d/radius,0,1))),z.owner,false,p,{x,y});
    if(!u.dead&&z.damage>15)e.impulse(u,Math.sign(u.x-x||1)*(1-d/(radius+u.r))*95,-45);
   }
@@ -45,4 +49,51 @@ function triggerStake(e:Engine,z:Stake,nearby:Unit[],p:Projectile,boost:number){
  }else{
   for(const u of fresh){z.usedRounds[u.id]=b.round;e.hurt(u,z.damage,z.owner,false,p,z);if(!u.boss){u.moveLeft=0;delete u.aiMove;delete u.moveTarget;u.moving=0;}e.fx('ring',u.x,u.y,p.color,45);}
  }
+}
+
+/** Full 3D containment has a smaller trigger than its active boundary. Eligibility
+ * loss (a wall, ceiling or different floor) is independent of radius crossing. */
+export function tickWorldContainment(e:Engine,z:Stake,p:Projectile,boost:number,{trigger,effect}:{trigger:number;effect:number}){
+ const b=e.b;
+ const check=(u:Unit)=>hostile(z,u)&&!u.eaterCapturedBy&&e.attackAllows(u,z.owner,p);
+ const initial=!z.active;
+ if(initial){
+  if(z.lastTriggerRound===b.round)return;
+  if(!b.units.some(u=>{
+   if(!check(u))return false;
+   const row=e.spatialContainment(u,z,trigger+u.r,false);
+   return row?.eligible&&row.distance<trigger+u.r;
+  }))return;
+  z.active=true;z.lastTriggerRound=b.round;
+  e.skillSound('trigger',z.owner,z.skill,z.shot,String(z.id)+':'+b.round);
+  e.fx('ring',z.x,z.y,'#d7c5a1',effect);
+  z.inside=[];z.crossed={};z.budgetTurns={};
+ }
+ const prior=z.inside??[],inside:string[]=[];
+ const crossed=z.crossed??={},budget=z.budgetTurns??={};
+ for(const u of b.units){
+  if(!check(u))continue;
+  const was=prior.includes(u.id),row=e.spatialContainment(u,z,effect,was);
+  if(!row?.eligible)continue;
+  const token=b.round+':'+b.teamEnds[u.side];
+  if(row.distance<=effect){
+   if(initial&&row.distance<effect)e.hurt(u,z.damage,z.owner,false,p,z);
+   if(u.dead||u.eaterCapturedBy)continue;
+   inside.push(u.id);
+   const slow=Math.min(.55,.45*boost);
+   if((u.slowed?.factor??0)<slow||u.slowed?.expires===b.round)
+    u.slowed={factor:slow,expires:b.round};
+   if(budget[u.id]!==token){
+    budget[u.id]=token;
+    u.moveLeft*=1-Math.min(.45,.35*boost);
+   }
+  }else if(was&&crossed[u.id]!==token){
+   crossed[u.id]=token;
+   e.skillSound('trigger',z.owner,z.skill,z.shot,String(z.id)+':'+token);
+   e.hurt(u,z.damage*22/35,z.owner,false,p,z);
+   if(!u.boss&&!u.fixed){e.spatialContainmentImpulse(u,z);u.moveLeft=0;}
+   else u.breaks=Math.max(1,u.breaks);
+  }
+ }
+ if(inside.length!==prior.length||inside.some((id,i)=>id!==prior[i]))z.inside=inside;
 }

@@ -37,21 +37,22 @@ export function previewView(canvas,{packet,spatial,terrain,projection,actorLibra
   world.add(light);
   const actors=actorLibrary.create(group,terrain,projection);
   const projectiles=new WorldProjectiles(world,fixture?.space??spatial,fixture?.space.scale??terrain.scale,
-    projectileModels,true,true,true,polished,growth,false);
+    projectileModels,true,true,true,polished,growth,!fixture);
   const camera=new THREE.OrthographicCamera(-1,1,1,-1,.1,100);
-  const facing=new THREE.Vector3(-.29,.64,.71).normalize();
+  const facing=new THREE.Vector3();
   const focus=new THREE.Vector3(),sample=new THREE.Vector3(),point=new THREE.Vector3();
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const ctx=canvas.getContext('2d');
   return {
     reset(e){projectiles.clearEffects();projectiles.battle=e.b;projectiles.bindFlight(e);},
     event(e,ev){if(ev.type==='fx')projectiles.record(ev,e);actors.recordMotion(this,ev);},
-    draw(e,dt,age,pred,focusPoint,sweep,charging){
+    draw(e,dt,age,pred,focusPoint,sweep,charging,yaw=-.28,tilt=.64){
       const w=Math.min(960,Math.max(280,Math.round(canvas.clientWidth*(devicePixelRatio>1?1.3:1))));
       const h=Math.min(540,Math.max(150,Math.round(canvas.clientHeight*(devicePixelRatio>1?1.3:1))));
       if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;renderer.setSize(w,h,false);}
       else if(renderer.domElement.width!==w||renderer.domElement.height!==h)renderer.setSize(w,h,false);
       focus.set(focusPoint.x,focusPoint.z,focusPoint.y);
+      facing.set(Math.sin(yaw),tilt,Math.cos(yaw)).normalize();
       camera.position.copy(focus).addScaledVector(facing,31);
       camera.lookAt(focus);
       camera.updateMatrixWorld(true);

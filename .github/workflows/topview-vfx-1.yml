@@ -1,7 +1,7 @@
 name: Verify Full 3D VFX on the candidate
 on:
   push:
-    branches: [work/world-3d-vfx-20261201, work/world-3d-vfx-2-20261201, work/world-3d-vfx-3-20261201, work/world-3d-vfx-4-20261201, work/world-3d-vfx-5-20261201]
+    branches: [work/world-3d-vfx-20261201, work/world-3d-vfx-2-20261201, work/world-3d-vfx-3-20261201, work/world-3d-vfx-4-20261201, work/world-3d-vfx-5-20261201, work/world-3d-skill-q2-20261201]
     paths:
       - 'topview/**'
       - '!topview/evidence/**'
@@ -47,7 +47,7 @@ jobs:
         run: node --test topview/tests/world3d-vfx-4.test.mjs
 
       - name: Verify VFX-5 rank and hit receipts
-        if: github.ref_name == 'work/world-3d-vfx-5-20261201'
+        if: github.ref_name == 'work/world-3d-vfx-5-20261201' || github.ref_name == 'work/world-3d-skill-q2-20261201'
         run: |
           npm --prefix game run typecheck
           node --test topview/tests/world3d-vfx-3.test.mjs topview/tests/world3d-vfx-4.test.mjs topview/tests/world3d-vfx-5.test.mjs
