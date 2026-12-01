@@ -735,7 +735,9 @@ function bindField(app){
   function release(ev){
     if(moveHold?.id===ev.pointerId){
       if(ev.type==='pointerup'&&ev.button===2){
-        const p=xy(ev);moveCursorTo(p);moveHold.pending=p;updateMove(true);stopMoveHold();
+        const p=xy(ev);moveCursorTo(p);
+        if(dist(p,moveHold.screen)>=1)moveHold.pending=p;
+        updateMove(true);stopMoveHold();
       }
       else product.cancelFieldMove();
       return;

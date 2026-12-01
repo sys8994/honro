@@ -37,7 +37,8 @@ def main():
             return page.evaluate("""()=>{
                 const a=HonroApp,{engine:e,scene:s}=a,u=e.active;
                 return {actor:u.id,x:u.x,y:u.y,groundY:u.y-u.h*.5,move:u.moveLeft,angle:a.displayAngle(u),worldAngle:u.angle,
-                    stride:u.tvStride??0,path:u.tvPath?.at(-1)??null,marker:!!s.moveMark,
+                    stride:u.tvStride??0,path:u.tvPath?.at(-1)??null,
+                    marker:!!document.querySelector('.tv-move-cursor:not([hidden])'),
                     cx:s.cx,cy:s.cy,zoom:s.zoomLevel,shot:e.b.shot,aim:!!s.aimMode()};
             }""")
 

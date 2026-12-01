@@ -6,7 +6,7 @@
 
 - 전투는 기존 compact HUD 마크업과 기본 배치를 사용한다. 390×844에서 4인·4슬롯 HUD 높이 171px과 전장 673px, 667×333에서 HUD 106px과 전장 227px를 측정했다. 일반 대사의 기본 초상 크기를 복원했고, 인게임 컷씬은 실제로 말하는 3D 인물의 발밑 고리와 머리 위 표식으로 표시한다. [세로 HUD](../../../experiments/world-3d/p0-evidence/hud-portrait.jpg) · [짧은 가로 HUD](../../../experiments/world-3d/p0-evidence/hud-short.jpg) · [대사 초상](../../../experiments/world-3d/p0-evidence/dialogue-portrait.jpg)
 - 쉼터와 오른쪽 정비창을 유지하고, 데스크톱 정비창에서도 기예 계열 하나씩 표시한다. 960×620에서 같은 541px 정비창 안의 계열 네 열(각 120px)이 한 목록(511px)으로 바뀌었다. 계열 탭을 전환하고 목록에서 실제 XYZ 시연을 재생했다. [전](../../../experiments/world-3d/p0-evidence/camp-tree-before.jpg) · [후](../../../experiments/world-3d/p0-evidence/camp-tree-after.jpg)
-- 마우스 이동 표식은 포인터 이벤트마다 화면 좌표를 받는다. 길찾기는 전투 업데이트에서 기존 95ms 제한으로 진행한다. Ctrl+드래그와 두 손가락 드래그 방향을 함께 반전했다.
+- 마우스 이동 표식은 포인터 이벤트마다 화면 좌표를 받는다. 길찾기는 전투 업데이트에서 기존 95ms 제한으로 진행한다. 멈춰 있는 마우스를 비교해 목적지 도착 뒤 버튼을 떼도 경로를 다시 보내지 않는다. [우클릭 이동 화면](../../../experiments/world-3d/p0-evidence/right-hold.jpg) · [포인터·이동 검수](../../../experiments/world-3d/p0-evidence/controls.json) Ctrl+드래그와 두 손가락 드래그 방향을 함께 반전했다.
 - 쉼터의 인물 클릭 영역은 머리에서 발까지 투영하고 이름은 발 아래에 배치한다. 인물에는 은은한 발광, 모닥불에는 국소광을 사용한다. 휠 줌 범위는 0.86–1.24배다. 테스트에서 설오의 클릭 영역 높이는 219px에서 확대 후 243px로 변했다. [쉼터](../../../experiments/world-3d/p0-evidence/rest-hover-after.jpg) · [2장 컷씬](../../../experiments/world-3d/p0-evidence/cast-after.jpg)
 
 ## 전투와 저장
@@ -46,4 +46,4 @@
 
 런타임 `7d921a0c9`의 master 통합과 Pages 배포를 완료했다. [운영 주소](https://sys8994.github.io/honro/) · [Pages](https://github.com/sys8994/honro/actions/runs/46638475446) · [공개 브라우저 검수](https://github.com/sys8994/honro/actions/runs/46638478062/job/142611123452)
 
-공개 브라우저 검사에서 HUD 복원이 허공터 메뉴에도 영향을 준 것을 확인했다. 복원한 헤더에는 이전 커스텀 CSS 위치 변수가 없어서 수련 도구가 일시정지 버튼을 덮었다. 수련 도구를 현재 헤더의 아래쪽에 배치했다. 수정 뒤 로컬 터치 브라우저에서 명중·재수련·일시정지·설정·타이틀 복귀·캠페인 저장 격리를 통과했다. [터치 화면](../../../experiments/world-3d/p0-evidence/practice-touch-arena.jpg) · [검사 결과](../../../experiments/world-3d/p0-evidence/practice-touch.json)
+공개 브라우저 검사에서 HUD 복원이 허공터 메뉴에도 영향을 준 것을 확인했다. 복원한 헤더에는 이전 커스텀 CSS 위치 변수가 없어서 수련 도구가 일시정지 버튼을 덮었다. 수련 도구를 현재 헤더의 아래쪽에 배치했다. 수정 뒤 로컬 데스크톱과 터치 브라우저에서 명중·재수련·일시정지·설정·타이틀 복귀·캠페인 저장 격리를 통과했다. 데스크톱은 기예 카드 84개와 중단했던 XYZ 비행도 확인했다. [터치 화면](../../../experiments/world-3d/p0-evidence/practice-touch-arena.jpg) · [검사 결과](../../../experiments/world-3d/p0-evidence/practice-touch.json)
