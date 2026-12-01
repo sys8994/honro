@@ -145,7 +145,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.actors3d=actorLibrary.create(this.actorGroup,terrain,projection);
       this.marks3d=new WorldMarks(world,terrain,spatial);
       this.diagnostics=new WorldBattleDiagnostics(world,packet);
-      this.projectiles3d=new WorldProjectiles(world,spatial,terrain.scale);
+      this.projectiles3d=new WorldProjectiles(world,spatial,terrain.scale,query.get('artq')!=='0'&&query.get('artqFx')!=='legacy');
       if(art5Preview)this.art5Preview=art5Preview(world);
       this.worldStats={device};
       const host=canvas.parentElement;
@@ -389,7 +389,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.marks3d.update(this,e,actors,time);
       this.diagnostics.update(e,prediction,this.viewOptions);
       const beforeProjectiles=performance.now();
-      this.projectiles3d.update(e,prediction,C.CLASSES[e.active?.cls]?.color??'#ddd7bf',effectDt,time,skill);
+      this.projectiles3d.update(e,prediction,C.CLASSES[e.active?.cls]?.color??'#ddd7bf',effectDt,time,skill,this.reducedMotion.matches);
       const projectileVisualMs=performance.now()-beforeProjectiles;
       terrain.update(time);
       this.art5Preview?.update(camera,paused?0:dt,this.reducedMotion.matches);

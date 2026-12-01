@@ -284,5 +284,13 @@ export function createArtQSkillGlow(kind, xyz, xyz2){
       group.visible=age>=0&&age<life;
       if(group.visible)animate(age,clamp(age/life,0,1),reduced);
     },
+    dispose(){
+      group.removeFromParent();
+      group.traverse(item=>{
+        if(!item.isMesh)return;
+        item.geometry.dispose();
+        item.material.dispose();
+      });
+    },
   };
 }

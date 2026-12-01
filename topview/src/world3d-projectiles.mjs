@@ -1,4 +1,6 @@
 import {THREE} from '../characters/world-api.mjs';
+import {createArtQSkillGlow} from './world3d-artq-effects.mjs';
+import {glowLife} from './world3d-emission.mjs';
 import {tetraEdges,tetraFaces,shellPoint,directionFrame,orbitWorldPoint,crescentProfile} from './world3d-skill-geometry.mjs';
 
 const up = new THREE.Vector3(0, 1, 0);
@@ -11,6 +13,7 @@ const zoneColors = {frost:0xa5dce5, fire:0xb9a5ed, delay:0xcbb5f2, bomb:0xefa1a1
 const stationary = new Set(['skyWait', 'ironEmitter', 'microEmitter', 'microWait']);
 const effectLife = {spark: .29, burst: .43, ring: .6, rune: .6, fireBloom: .85,
   qiBurst: .55, inkImpact: .8, lightningBolt: .9, inkLine: .6, line: .45, slash: .34, skillGeometry: .9, worldSkillShape:.43};
+const glowFor={lightningBolt:'thunder',fireBloom:'fire',frostBloom:'frost'};
 const baseY = 0.028;
 const clay = new THREE.Color(0x9a6a46);
 
@@ -162,12 +165,13 @@ export function projectileKind(shot) {
 }
 
 export class WorldProjectiles {
-  constructor(world, spatial, scale) {
+  constructor(world, spatial, scale, artFx=true) {
     this.group = new THREE.Group();
     this.group.name = 'world-projectiles';
     this.spatial = spatial;
     this.scale = scale;
     this.effects = [];
+    this.artFx=artFx;
     this.models = {
       arrow: new Models(this.group, arrowModel()),
       gourd: new Models(this.group, gourdModel()),
@@ -202,7 +206,19 @@ export class WorldProjectiles {
   }
 
   record(ev) {
-    if (!Object.hasOwn(effectLife, ev.name) || !valid(ev.xyz)) return false;
+    if(!valid(ev.xyz))return false;
+    const kind=glowFor[ev.name];
+    if(this.artFx&&kind){
+      const glow=createArtQSkillGlow(kind,ev.xyz,ev.xyz2);
+      if(glow){
+        this.group.add(glow.group);
+        glow.update(0,false);
+        this.effects.push({glow,age:0,life:glowLife[kind]});
+        return true;
+      }
+    }
+    if(ev.name==='frostBloom')ev={...ev,name:'burst'};
+    if(!Object.hasOwn(effectLife,ev.name))return false;
     if (['lightningBolt','inkLine','line'].includes(ev.name) && !valid(ev.xyz2)) return false;
     if (ev.name==='skillGeometry' && !ev.text) return false;
     this.effects.push({name:ev.name, at:{...ev.xyz}, to:ev.xyz2 && {...ev.xyz2}, color:ev.color ?? '#ddd7bf',
@@ -571,8 +587,13 @@ export class WorldProjectiles {
     } else this.ring(center,r*(.25+.75*t),!!grounded,name==='rune',28);
   }
 
-  update(e, pred, color, dt, time=0, selected) {
-    if (this.battle && this.battle!==e.b) this.effects.length=0;
+  clearEffects(){
+    for(const effect of this.effects)effect.glow?.dispose();
+    this.effects.length=0;
+  }
+
+  update(e, pred, color, dt, time=0, selected, reduced=false) {
+    if(this.battle&&this.battle!==e.b)this.clearEffects();
     this.battle=e.b;
     const geometry=this.lines.geometry;
     this.vertices=geometry.getAttribute('position');
@@ -582,7 +603,12 @@ export class WorldProjectiles {
     for (const shot of e.b.projectiles) this.shot(shot);
     for (const stake of e.b.stakes ?? []) if ((stake.expires??Infinity)>e.b.round) this.stake(e,stake,selected);
     for (const model of Object.values(this.models)) model.finish();
-    for (const effect of this.effects) { effect.age+=dt; if(effect.age<effect.life)this.drawEffect(effect); }
+    for(const effect of this.effects){
+      effect.age+=dt;
+      if(effect.age>=effect.life)effect.glow?.dispose();
+      else if(effect.glow)effect.glow.update(effect.age,reduced);
+      else this.drawEffect(effect);
+    }
     this.effects=this.effects.filter(effect=>effect.age<effect.life);
     this.areas(e,time);
     const impact=e.lastDropImpact;
@@ -610,6 +636,6 @@ export class WorldProjectiles {
     this.lines.material.dispose();
     this.sheets.geometry.dispose();this.sheets.material.dispose();
     this.group.removeFromParent();
-    this.effects.length=0;
+    this.clearEffects();
   }
 }

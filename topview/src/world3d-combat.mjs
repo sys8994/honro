@@ -1250,12 +1250,22 @@ export function withWorldCombat(Base,C,space,world){
         if((!p||this.spatialEffectAllows(row.unit,p,r))&&(!provenance?.worldAnchor||this.worldZoneAllows(row.unit,provenance)))yield row;
       }
     }
-    blast(x,y,r,damage,owner,body,p,...rest){
-      if(this.inspectWorldImpact&&p?.xyz&&r>0){
-        const xyz=this.flightOffset(p,{x,y}).xyz;
-        this.lastWorldImpact={xyz,blast:{at:xyz,radius:r/scale}};
+    fx(name,x,y,color,size,text){
+      const blast=this.worldBlastFx;
+      if(blast&&x===blast.x&&y===blast.y&&(name==='fireBloom'||name==='burst'&&blast.frost)){
+        this.emit('fx',{name:name==='fireBloom'?name:'frostBloom',x,y,color,size,text,xyz:blast.xyz});
+        return;
       }
-      return super.blast(x,y,r,damage,owner,body,p,...rest);
+      return super.fx(name,x,y,color,size,text);
+    }
+    blast(x,y,r,damage,owner,body,p,...rest){
+      if(!p?.xyz||r<=0)return super.blast(x,y,r,damage,owner,body,p,...rest);
+      const xyz=this.flightOffset(p,{x,y}).xyz;
+      if(this.inspectWorldImpact)this.lastWorldImpact={xyz,blast:{at:xyz,radius:r/scale}};
+      const prior=this.worldBlastFx;
+      this.worldBlastFx={x,y,xyz,frost:p.mode==='gourdIce'||p.mode==='frost'};
+      try{return super.blast(x,y,r,damage,owner,body,p,...rest);}
+      finally{this.worldBlastFx=prior;}
     }
     finishPlanarFlight(p){
       if(p.worldWave&&p.mode==='waveBagua')return this.resolveWorldSkill(p,this.worldWaveShape(p));

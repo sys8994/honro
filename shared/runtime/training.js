@@ -10,6 +10,8 @@ function toolbar(app){const s=S[app.trainingSkill];return `<nav class="training-
 function open(app){const id=app.trainingSkill;app.trainingDraft={cls:app.trainingClass,id,branch:branch(id),ranks:{...app.trainingRanks},passives:{...app.trainingPassives},active:id};render(app);}
 function render(app,focus){
  const d=app.trainingDraft,s=S[d.id],r=rank(d,s.id),br=C.BRANCHES[d.cls][d.branch],available=skills(d.cls,d.branch),passives=Object.keys(d.passives).filter(id=>d.passives[id]&&S[id].cls===d.cls);
+ const spatialRows=G.HonroTopview?.skillPresentation?.[s.id]?.rows(r);
+ const effectRows=spatialRows?.map(([label,value])=>({label,value}))??C.skillGrowthRows(s.id,r);
  const scroll=app.modal.querySelector('.training-body')?.scrollTop||0;
  const html=`
  <header class="training-heading"><div><h2 id="training-title">누구의 기예를 펼칠까요</h2><p>동행과 기예를 고르고, 원하는 경지에서 익혀 보세요.</p></div>${button('close','',G.HonroFA.icon('xmark','',20),'class="icon" aria-label="수련 설정 닫기"')}</header>
@@ -19,7 +21,8 @@ function render(app,focus){
   <aside class="training-detail" aria-label="선택한 기예"><div class="training-detail-name"><i>${stamp(s.id,42)}</i><div><small>${esc(br?.name||'기본 기예')}</small><h3>${esc(s.name)}</h3></div></div><p class="skill-desc">${esc(s.desc)}</p><p class="skill-mechanics">${esc(C.skillPlayNotes(s.id))}</p>${C.damageVarianceView(s)}${s.passive?'':C.existenceAttackView(s)}
  <fieldset class="training-level"><legend>기예의 경지 <strong>${r}${s.basic||s.ultimate?'':' / 8'}</strong></legend>${s.basic||s.ultimate?'<p>이 기예는 하나의 경지로 펼칩니다.</p>':`<div class="training-ranks" role="group" aria-label="기예 레벨">${Array.from({length:8},(_,i)=>button('rank',i+1,i+1,`aria-label="경지 ${i+1}" aria-pressed="${r===i+1}"`)).join('')}</div>`}</fieldset>
  ${s.passive?button('passive',s.id,`${d.passives[s.id]?'✓ 적용 중 · 눌러 해제':'＋ 이 상시 기예 적용'}`,`class="training-passive" aria-pressed="${!!d.passives[s.id]}"`):''}
- ${!s.basic&&!s.ultimate&&C.skillGrowthRows(s.id,r).length?`<div class="effect-compare training-effects" aria-label="선택 경지의 효과"><div class="training-effect-title">경지 ${r}의 효과</div>${C.skillGrowthRows(s.id,r).map(v=>`<div><span>${esc(v.label).replace(/MP/g,'기력')}</span><b>${esc(v.value)}</b></div>`).join('')}</div>`:''}
+ ${(spatialRows||!s.basic&&!s.ultimate)&&effectRows.length?`<div class="effect-compare training-effects" aria-label="선택 경지의 효과"><div class="training-effect-title">경지 ${r}의 효과</div>${effectRows.map(v=>`<div><span>${esc(v.label).replace(/MP/g,'기력')}</span><b>${esc(v.value)}</b></div>`).join('')}</div>`:''}
+ ${!s.passive&&app.scene?.world3d?button('preview',s.id,'기예 미리보기'):''}
  </aside></div></div>
  <footer class="training-footer"><div><strong>${H.hero[d.cls].name} · ${S[d.active].name} · 경지 ${rank(d,d.active)}</strong><span>상시 기예 ${passives.length}개${passives.length?' · '+passives.map(id=>`${S[id].name} ${rank(d,id)}`).join(' / '):''}</span></div>${button('apply','',s.passive?'이 구성으로 수련':'이 기예로 수련','class="training-apply"')}</footer>`;
  app.open(html,'training-dialog');
@@ -30,10 +33,25 @@ function render(app,focus){
 function act(app,action,value){
  if(action==='open'){open(app);return;}if(action==='close'){app.close();return;}
  const d=app.trainingDraft;if(!d)return;
+ if(action==='preview'){
+  app.talent(d.id,null,{...app.engine.b.heroes[d.cls],ranks:{...d.ranks,[d.id]:rank(d,d.id)}});
+  return;
+ }
  if(action==='apply'){
-  app.trainingClass=d.cls;app.trainingSkill=d.active;app.trainingRanks={...d.ranks};app.trainingPassives={...d.passives};
   const b=app.engine.b,old=b.units.find(v=>v.side===0&&!v.summoned&&!v.enthrall&&v.id.startsWith('p-'))||b.units.find(v=>v.side===0&&!v.summoned&&!v.enthrall);
   if(!old)return;
+  const spatial=!!app.scene?.world3d;
+  if(spatial){
+   const owned=list=>list?.some(effect=>effect.owner===old.id);
+   const persistent=owned(b.stakes)||owned(b.zones)||owned(b.occultTraps)||
+     b.units.some(unit=>unit!==old&&!unit.dead&&(unit.summoned||unit.enthrall));
+   if(persistent||owned(b.projectiles)||b.summonTurn||b.phase!=='aim'||b.side!==0){
+    app.close();
+    app.notify(persistent?'설치·소환 효과를 지우려면 다시 수련을 누르세요.':'진행 중인 행동이 끝나면 수련 설정을 바꿀 수 있습니다.');
+    return;
+   }
+  }
+  app.trainingClass=d.cls;app.trainingSkill=d.active;app.trainingRanks={...d.ranks};app.trainingPassives={...d.passives};
   const index=b.units.indexOf(old);
   // Rebuild only the controlled hero. Projectiles, terrain, stakes, summons,
   // enemy health and the current music session all remain in this battle.
@@ -41,6 +59,11 @@ function act(app,action,value){
   const u=C.makeUnit(d.cls,0,old.x,old.y,{id:old.id,name:H.hero[d.cls].name,loadout:[d.active],tune:old.tune});
   C.applyHero(u,b.heroes[d.cls],true);
   Object.assign(u,{x:old.x,y:old.y,spawnX:old.spawnX,spawnY:old.spawnY,vx:old.vx,vy:old.vy,angle:old.angle,lastPower:old.lastPower,facing:old.facing,acted:old.acted,moveLeft:old.moveLeft,focus:9999,maxFocus:9999,hp:Math.max(1,Math.round(u.maxHp*old.hp/Math.max(1,old.maxHp))),cooldowns:{}});
+  if(spatial){
+   // Keep the foot in place when the old and new bodies have different heights.
+   u.y+=(u.h-old.h)/2;u.spawnY+=(u.h-old.h)/2;
+   u.tvHeading=old.tvHeading;u.tvStride=old.tvStride;
+  }
   u.ranks={...b.heroes[d.cls].ranks,[d.active]:rank(d,d.active)};
   b.units[index]=u;
   // An enemy may be active while this modal is open. Never replace that enemy,

@@ -104,11 +104,17 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${actOne
   }
   const story=await adaptPublished('act1-story','ordered-game-23','HonroInteractions','interactions');
   const menu=await adaptPublished('act1-menu','ordered-game-24','HonroMenuUI','menu-ui');
+  const titleMarkup=await group('title-markup',[runtime('title-markup')]);
+  const training=await group('training',[runtime('training')]);
+  const optional=await emit('act1-optional',`globalThis.HONRO_OPTIONAL_MODULES={
+  training:{url:new URL(${JSON.stringify('./'+path.basename(training))},import.meta.url).href,global:'HonroTraining'}
+};
+`+(await read(runtime('optional-runtime-loader'))));
   const main=await emit('native-main',await read(runtime('main')));
-  const modules=[data,title,original('ordered-common-1'),original('shared-runtime-title-markup'),core,
+  const modules=[data,title,original('ordered-common-1'),titleMarkup,core,
     original('ordered-common-3'),model,chapter,original('ordered-common-13'),original('party-alias'),original('ordered-common-14'),view,original('ordered-game-22'),original('shared-runtime-stage-rules'),
-    story,original('shared-runtime-skill-preview'),menu,'topview/src/install.mjs',main];
-  const metadata={modules,project,styles:manifest.styles,nativeEntry:manifest.gameEntry};
+    story,original('shared-runtime-skill-preview'),menu,optional,'topview/src/install.mjs',main];
+  const metadata={modules,project,optional:[training],styles:manifest.styles,nativeEntry:manifest.gameEntry};
   await writeGenerated(path.join(out,'native.json'),JSON.stringify(metadata,null,2)+'\n');
   const publicHtml = await titleShell(manifest,'./');
   await writeGenerated(path.join(here,'index.html'),publicHtml.replace('<base href="./">','<base href="../">'));
@@ -117,7 +123,7 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${actOne
     .replace('<html lang="ko">','<html lang="ko" data-honro-world3d>')
     .replace('<title>혼로 · HONRO</title>','<title>혼로 · 연목 3D 검토판</title>'));
   for (const entry of ['index.html','HONRO.html']) await writeGenerated(path.join(root,entry),publicHtml);
-  const live = new Set([...modules,loader,project].map(file => path.basename(file)));
+  const live = new Set([...modules,loader,project,training].map(file => path.basename(file)));
   for (const file of await fs.readdir(out)) {
     if (/^(core|chapter|campaign-loader|act1-[a-z-]+|native-combat-feedback|native-profile-store|native-objectives|native-mission|native-main|native-field-ordered-(?:common|game)-\d+)\.[a-f0-9]{16}\.(?:mjs|json)$/.test(file) && !live.has(file)) await fs.unlink(path.join(out,file));
   }

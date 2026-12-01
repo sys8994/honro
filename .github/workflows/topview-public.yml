@@ -14,7 +14,7 @@ permissions:
 jobs:
   public-entry:
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 25
     env:
       PUBLIC_ROOT: https://sys8994.github.io/honro/
       CHROMIUM: /usr/bin/google-chrome
@@ -48,7 +48,7 @@ jobs:
           from urllib.request import urlopen
           native = json.loads(Path('topview/generated/native.json').read_bytes())
           entries = {'': 'index.html', 'HONRO.html': 'HONRO.html'}
-          for path in ['topview/generated/native.json','topview/data/yeonmok.json','topview/src/scene.mjs','topview/src/actors.mjs','topview/src/body.mjs','topview/src/palette.mjs','topview/style.css','topview/assets/props/bridge_ne-near.webp','topview/assets/props/bridge_se-near.webp','topview/assets/props/shrine-base.webp','topview/assets/actors/turns-stag.webp','topview/assets/actors/party-seolo.webp',native['project'],*native['modules'],*native['styles']]:
+          for path in ['topview/generated/native.json','topview/data/yeonmok.json','topview/src/scene.mjs','topview/src/actors.mjs','topview/src/body.mjs','topview/src/palette.mjs','topview/style.css','topview/assets/props/bridge_ne-near.webp','topview/assets/props/bridge_se-near.webp','topview/assets/props/shrine-base.webp','topview/assets/actors/turns-stag.webp','topview/assets/actors/party-seolo.webp',native['project'],*native['modules'],*native.get('optional',[]),*native['styles']]:
               entries[path] = path
           for file in ['boot','install','field-camera','field-signals','field-exterior','perspective','scene','space','engine','flight','field-art','field-textures','support-art','landscape','shore','terrain','campaign-field','chapter-motion','river-chapters','fall-flow','headwater','alluvial-banks','terraces','relief']:
               path = f'topview/src/{file}.mjs'
@@ -82,7 +82,8 @@ jobs:
                              models.with_name('woodcutter.glb'),
                              *Path('topview/src').glob('world3d-*.mjs'),
                              *Path('topview/assets/world3d/props').glob('*.glb'),
-                             *Path('topview/assets/world3d/materials').glob('*.webp')]
+                             *Path('topview/assets/world3d/materials').glob('*.webp'),
+                             *Path('topview/assets/world3d/art3').glob('*.webp')]
               for path in world_files:
                   entries[str(path)] = str(path)
           expected = {url: hashlib.sha256(Path(path).read_bytes()).digest() for url, path in entries.items()}
@@ -117,6 +118,15 @@ jobs:
       - name: Exercise touch movement, aiming and firing
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
         run: python topview/tests/public_test.py topview/tests/play_chapter.py --entry-only --mobile --orbit --charge-frame-ms 160 --base "${PUBLIC_ROOT}HONRO.html" --out _local/public-entry
+      - name: Exercise public Full 3D practice and preserve a suspended flight
+        if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
+        run: python topview/tests/public_test.py topview/tests/m35_practice.py --base "${PUBLIC_ROOT}" --out _local/public-entry/m35-practice
+      - name: Exercise public Full 3D practice on touch input
+        if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
+        run: python topview/tests/public_test.py topview/tests/m35_practice.py --mobile --base "${PUBLIC_ROOT}HONRO.html" --out _local/public-entry/m35-practice-touch
+      - name: Check integrated skill contracts in Yeonmok
+        if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
+        run: python topview/tests/public_test.py topview/tests/world3d-skill-redesign.py --skill-q --base "${PUBLIC_ROOT}" --out _local/public-entry/m35-skills
       - name: Check the rotated Full 3D camera
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
         run: python topview/tests/public_test.py topview/tests/m32_camera.py --base "${PUBLIC_ROOT}" --out _local/public-entry/m32-camera
