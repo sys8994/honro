@@ -1,0 +1,650 @@
+{
+  "desktop": {
+    "visible": {
+      "w": 1440,
+      "h": 900
+    },
+    "world": 10,
+    "rev": "3af7e9d0ca3d680b",
+    "errors": [],
+    "rects": {
+      ".battle-head": [
+        24,
+        9,
+        1191,
+        60,
+        "flex"
+      ],
+      "#minimap": [
+        1271,
+        9,
+        145,
+        75,
+        "block"
+      ],
+      "#hero-switches": [
+        400.5,
+        738,
+        504,
+        44,
+        "flex"
+      ],
+      "#battle-bottom": [
+        400.5,
+        705.5,
+        639,
+        185.5,
+        "grid"
+      ],
+      "#joystick": [
+        0,
+        0,
+        0,
+        0,
+        "none"
+      ],
+      "#fire": [
+        959.5,
+        797,
+        80,
+        80,
+        "grid"
+      ],
+      "#combat-skills": [
+        623.34375,
+        797,
+        269.15625,
+        82,
+        "grid"
+      ],
+      "#move-lock": [
+        911.5,
+        798.5,
+        44,
+        44,
+        "grid"
+      ],
+      "#camera-reset": [
+        1221,
+        9,
+        44,
+        44,
+        "grid"
+      ],
+      "#objective-text": [
+        157.15625,
+        37.5,
+        165.84375,
+        24,
+        "flow-root"
+      ]
+    }
+  },
+  "wide": {
+    "visible": {
+      "w": 1920,
+      "h": 720
+    },
+    "world": 10,
+    "rev": "3af7e9d0ca3d680b",
+    "errors": [],
+    "rects": {
+      ".battle-head": [
+        24,
+        9,
+        1671,
+        60,
+        "flex"
+      ],
+      "#minimap": [
+        1751,
+        9,
+        145,
+        75,
+        "block"
+      ],
+      "#hero-switches": [
+        640.5,
+        558,
+        504,
+        44,
+        "flex"
+      ],
+      "#battle-bottom": [
+        640.5,
+        555,
+        639,
+        156,
+        "grid"
+      ],
+      "#joystick": [
+        0,
+        0,
+        0,
+        0,
+        "none"
+      ],
+      "#fire": [
+        1199.5,
+        617,
+        80,
+        80,
+        "grid"
+      ],
+      "#combat-skills": [
+        863.34375,
+        617,
+        269.15625,
+        82,
+        "grid"
+      ],
+      "#move-lock": [
+        1151.5,
+        618.5,
+        44,
+        44,
+        "grid"
+      ],
+      "#camera-reset": [
+        1701,
+        9,
+        44,
+        44,
+        "grid"
+      ],
+      "#objective-text": [
+        157.15625,
+        37.5,
+        165.84375,
+        24,
+        "flow-root"
+      ]
+    }
+  },
+  "compact": {
+    "visible": {
+      "w": 1180,
+      "h": 637
+    },
+    "world": 9,
+    "rev": "3af7e9d0ca3d680b",
+    "errors": [],
+    "rects": {
+      ".battle-head": [
+        20.640625,
+        9,
+        937.71875,
+        60,
+        "flex"
+      ],
+      "#minimap": [
+        1014.359375,
+        9,
+        145,
+        75,
+        "block"
+      ],
+      "#hero-switches": [
+        270.5,
+        475,
+        504,
+        44,
+        "flex"
+      ],
+      "#battle-bottom": [
+        270.5,
+        472,
+        639,
+        156,
+        "grid"
+      ],
+      "#joystick": [
+        0,
+        0,
+        0,
+        0,
+        "none"
+      ],
+      "#fire": [
+        829.5,
+        534,
+        80,
+        80,
+        "grid"
+      ],
+      "#combat-skills": [
+        493.34375,
+        534,
+        269.15625,
+        82,
+        "grid"
+      ],
+      "#move-lock": [
+        781.5,
+        535.5,
+        44,
+        44,
+        "grid"
+      ],
+      "#camera-reset": [
+        964.359375,
+        9,
+        44,
+        44,
+        "grid"
+      ],
+      "#objective-text": [
+        153.796875,
+        37.5,
+        165.84375,
+        24,
+        "flow-root"
+      ]
+    }
+  },
+  "wide-touch": {
+    "visible": {
+      "w": 844,
+      "h": 390
+    },
+    "world": 12,
+    "rev": "3af7e9d0ca3d680b",
+    "errors": [],
+    "rects": {
+      ".battle-head": [
+        14.765625,
+        5,
+        613.46875,
+        60,
+        "flex"
+      ],
+      "#minimap": [
+        684.234375,
+        5,
+        145,
+        75,
+        "block"
+      ],
+      "#hero-switches": [
+        125,
+        251,
+        541,
+        40,
+        "flex"
+      ],
+      "#battle-bottom": [
+        57,
+        218.5,
+        730,
+        166.5,
+        "grid"
+      ],
+      "#joystick": [
+        57,
+        311,
+        61,
+        61,
+        "block"
+      ],
+      "#fire": [
+        721,
+        299.5,
+        66,
+        66,
+        "grid"
+      ],
+      "#combat-skills": [
+        360.84375,
+        307,
+        297.15625,
+        70,
+        "grid"
+      ],
+      "#move-lock": [
+        673,
+        294,
+        44,
+        44,
+        "grid"
+      ],
+      "#camera-reset": [
+        634.234375,
+        5,
+        44,
+        44,
+        "grid"
+      ],
+      "#objective-text": [
+        147.921875,
+        33.5,
+        165.84375,
+        24,
+        "flow-root"
+      ]
+    }
+  },
+  "low-touch": {
+    "visible": {
+      "w": 667,
+      "h": 333
+    },
+    "world": 16,
+    "rev": "3af7e9d0ca3d680b",
+    "errors": [],
+    "rects": {
+      ".battle-head": [
+        11.671875,
+        5,
+        487.65625,
+        60,
+        "flex"
+      ],
+      "#minimap": [
+        555.328125,
+        5,
+        100,
+        52,
+        "block"
+      ],
+      "#hero-switches": [
+        79.6796875,
+        194,
+        454.640625,
+        40,
+        "flex"
+      ],
+      "#battle-bottom": [
+        11.6796875,
+        161.5,
+        643.640625,
+        166.5,
+        "grid"
+      ],
+      "#joystick": [
+        11.6796875,
+        254,
+        61,
+        61,
+        "block"
+      ],
+      "#fire": [
+        589.3203125,
+        242.5,
+        66,
+        66,
+        "grid"
+      ],
+      "#combat-skills": [
+        278.5234375,
+        250,
+        247.796875,
+        70,
+        "grid"
+      ],
+      "#move-lock": [
+        541.3203125,
+        237,
+        44,
+        44,
+        "grid"
+      ],
+      "#camera-reset": [
+        505.328125,
+        5,
+        44,
+        44,
+        "grid"
+      ],
+      "#objective-text": [
+        144.828125,
+        33.5,
+        343.5,
+        24,
+        "flow-root"
+      ]
+    }
+  },
+  "portrait": {
+    "visible": {
+      "w": 390,
+      "h": 844
+    },
+    "world": 11,
+    "rev": "3af7e9d0ca3d680b",
+    "errors": [],
+    "rects": {
+      ".battle-head": [
+        8,
+        8,
+        268,
+        75,
+        "flex"
+      ],
+      "#minimap": [
+        282,
+        8,
+        100,
+        52,
+        "block"
+      ],
+      "#hero-switches": [
+        8,
+        606,
+        374,
+        44,
+        "flex"
+      ],
+      "#battle-bottom": [
+        8,
+        573.5,
+        374,
+        261.5,
+        "grid"
+      ],
+      "#joystick": [
+        13,
+        757,
+        65,
+        65,
+        "block"
+      ],
+      "#fire": [
+        316,
+        757,
+        64,
+        64,
+        "grid"
+      ],
+      "#combat-skills": [
+        153.578125,
+        661,
+        220.40625,
+        85,
+        "grid"
+      ],
+      "#move-lock": [
+        220,
+        774,
+        44,
+        44,
+        "grid"
+      ],
+      "#camera-reset": [
+        338,
+        68,
+        44,
+        44,
+        "grid"
+      ],
+      "#objective-text": [
+        66,
+        53,
+        204,
+        27,
+        "flow-root"
+      ]
+    }
+  },
+  "narrow": {
+    "visible": {
+      "w": 333,
+      "h": 740
+    },
+    "world": 12,
+    "rev": "3af7e9d0ca3d680b",
+    "errors": [],
+    "rects": {
+      ".battle-head": [
+        8,
+        8,
+        211,
+        78,
+        "flex"
+      ],
+      "#minimap": [
+        225,
+        8,
+        100,
+        52,
+        "block"
+      ],
+      "#hero-switches": [
+        8,
+        506,
+        317,
+        44,
+        "flex"
+      ],
+      "#battle-bottom": [
+        8,
+        473.5,
+        317,
+        257.5,
+        "grid"
+      ],
+      "#joystick": [
+        13,
+        657,
+        61,
+        61,
+        "block"
+      ],
+      "#fire": [
+        264,
+        658,
+        59,
+        59,
+        "grid"
+      ],
+      "#combat-skills": [
+        132.0625,
+        561,
+        184.9375,
+        85,
+        "grid"
+      ],
+      "#move-lock": [
+        168,
+        672.5,
+        44,
+        44,
+        "grid"
+      ],
+      "#camera-reset": [
+        281,
+        68,
+        44,
+        44,
+        "grid"
+      ],
+      "#objective-text": [
+        66,
+        53,
+        147,
+        30,
+        "flow-root"
+      ]
+    }
+  },
+  "short": {
+    "visible": {
+      "w": 333,
+      "h": 592
+    },
+    "world": 15,
+    "rev": "3af7e9d0ca3d680b",
+    "errors": [],
+    "rects": {
+      ".battle-head": [
+        8,
+        8,
+        211,
+        78,
+        "flex"
+      ],
+      "#minimap": [
+        225,
+        8,
+        100,
+        52,
+        "block"
+      ],
+      "#hero-switches": [
+        8,
+        358,
+        317,
+        44,
+        "flex"
+      ],
+      "#battle-bottom": [
+        8,
+        325.5,
+        317,
+        257.5,
+        "grid"
+      ],
+      "#joystick": [
+        13,
+        509,
+        61,
+        61,
+        "block"
+      ],
+      "#fire": [
+        264,
+        510,
+        59,
+        59,
+        "grid"
+      ],
+      "#combat-skills": [
+        132.0625,
+        413,
+        184.9375,
+        85,
+        "grid"
+      ],
+      "#move-lock": [
+        168,
+        524.5,
+        44,
+        44,
+        "grid"
+      ],
+      "#camera-reset": [
+        281,
+        68,
+        44,
+        44,
+        "grid"
+      ],
+      "#objective-text": [
+        66,
+        53,
+        147,
+        30,
+        "flow-root"
+      ]
+    }
+  }
+}

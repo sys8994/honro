@@ -1,0 +1,17 @@
+{
+  "settlement": {
+    "done": true,
+    "cleared": {
+      "visits": 1,
+      "rounds": 1
+    },
+    "summary": true
+  },
+  "detailActions": [
+    [
+      "close",
+      "×"
+    ]
+  ],
+  "controlled": true
+}

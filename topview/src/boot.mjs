@@ -10,7 +10,8 @@ try {
   const response=await fetch(new URL('../generated/native.json',import.meta.url));
   if(!response.ok)throw Error('데모 빌드가 필요합니다. node topview/build.mjs');
   const {modules,styles}=await response.json();
-  const css=styles.map(file=>new Promise((resolve,reject)=>{
+  if(world3d)document.documentElement.dataset.honroUi='';
+  const css=(world3d?[...styles,'topview/ui.css']:styles).map(file=>new Promise((resolve,reject)=>{
     const link=document.createElement('link');link.rel='stylesheet';link.href=new URL(file,document.baseURI);
     link.onload=resolve;link.onerror=()=>reject(Error(file));document.head.append(link);
   }));
@@ -22,12 +23,14 @@ try {
     document.head.append(link);
   }
   document.head.append(document.querySelector('link[href="topview/style.css"]'));
-  await Promise.all([...css,globalThis.HonroStartup.firstPaint()]);
+  const ui=world3d?import('./ui-shell.mjs'):null;
+  await Promise.all([...css,ui,globalThis.HonroStartup.firstPaint()]);
   globalThis.HonroStartup.progress('소리와 이야기 준비');
   for(const url of urls){
     if(url.pathname.includes('/core.'))globalThis.HonroStartup.progress('전투 규칙 준비');
     if(url.pathname.endsWith('/install.mjs'))globalThis.HonroStartup.progress('여정 연결');
     await import(url);
+    if(ui&&url.pathname.endsWith('/install.mjs'))(await ui).bindUi(globalThis.HonroTopview);
   }
   await globalThis.HONRO_APP_READY;
 } catch(error) {

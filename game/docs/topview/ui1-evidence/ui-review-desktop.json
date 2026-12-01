@@ -1,0 +1,85 @@
+{
+  "view": [
+    1440,
+    900
+  ],
+  "touchEmulated": false,
+  "screens": [
+    "desktop-title.jpg",
+    "desktop-opening.jpg",
+    "desktop-act-title.jpg",
+    "desktop-rest.jpg",
+    "desktop-camp.jpg",
+    "desktop-skill.jpg",
+    "desktop-equipment.jpg",
+    "desktop-journey.jpg",
+    "desktop-dialogue.jpg",
+    "desktop-field-move.jpg",
+    "desktop-field-aim.jpg",
+    "desktop-field-charge.jpg",
+    "desktop-field-release.jpg",
+    "desktop-field-next-turn.jpg",
+    "desktop-pause.jpg",
+    "desktop-settings.jpg",
+    "desktop-subtitle-fixture.jpg",
+    "desktop-result-fixture.jpg"
+  ],
+  "errors": [],
+  "controls": {
+    "#fire": {
+      "x": 959.5,
+      "y": 797,
+      "width": 80,
+      "height": 80
+    },
+    "#move-lock": {
+      "x": 911.5,
+      "y": 798.5,
+      "width": 44,
+      "height": 44
+    },
+    "[data-action=defend]": {
+      "x": 911.5,
+      "y": 845.5,
+      "width": 44,
+      "height": 44
+    },
+    "#combat-skills button:first-child": {
+      "x": 623.34375,
+      "y": 807,
+      "width": 62,
+      "height": 62
+    },
+    "#camera-reset": {
+      "x": 1221,
+      "y": 9,
+      "width": 44,
+      "height": 44
+    }
+  },
+  "flight": {
+    "phase": "flight",
+    "xyz": {
+      "x": 9.732582726099741,
+      "y": 30.16542121739054,
+      "z": 1.3210737766197993,
+      "vx": 13.172114437012935,
+      "vy": -8.218343497640825,
+      "vz": -1.2199012313153814,
+      "id": 1,
+      "mode": "arrow",
+      "version": 1,
+      "life": 0.29166666666666674,
+      "peak": 1.3971373332351746
+    }
+  },
+  "actions": [
+    "walk",
+    "aim",
+    "cancel",
+    "release/next turn",
+    "resume",
+    "settings/reset",
+    "controlled result"
+  ]
+}
