@@ -1,5 +1,7 @@
 # 1막 01~05장 실시간 인게임 컷신 상세 카드
 
+> **제작용 최신 연출 지시:** [MAP-CS Direction v1.1](ACT1_CUTSCENE_DIRECTION_REVIEW.ko.md)의 동일 scene ID별 수정안을 먼저 적용한다. 이 문서의 trigger, 기존 rowId/배우/앵커, 실제 상태 및 저장·스킵 계약은 유지한다. 아래 원안의 shot 설명·타임라인은 사건 및 대사 순서 참고용이며, 저각/반신/손·얼굴 근접·화자별 카메라 전환·고정 visual 초수는 v1.1의 D0/D1/D2 사선 구도와 읽기/동작 gate로 **대체**한다. 카메라를 2:1 사선 전술 뷰에서 벗어나게 하는 별도 지시로 해석하지 않는다.
+
 상위 계약: [ACT1_CUTSCENE_IMPLEMENTATION_PLAN.ko.md](ACT1_CUTSCENE_IMPLEMENTATION_PLAN.ko.md) 및 [컷신 SOP](../WORLD_3D_CUTSCENE_SOP.ko.md). 기준 2026-12-01 master 2f7886317. 기존 MAP-2 [01~03](ACT1_01_03_MAP2_DETAIL.ko.md), [04~10](ACT1_04_10_MAP2_DETAIL.ko.md), 실제 MAP-3 [01~03](ACT1_01_03_MAP3_REPORT.ko.md), [04~10](ACT1_04_10_MAP3_REPORT.ko.md). **기획 전용.** 본 문서의 샷 좌표는 월드 앵커 기준 오프셋/시선 목표이며 새로운 이동·스폰 위치가 아니다. S/O/E/I/A 및 P/C 표기는 상위 계약 §3. 타이밍은 대사 읽기 대기 제외, 겹쳐 실행되는 모션·환경 포함. 모든 대사는 현재 narrative-current.json의 활성 행 참조, 해당 revision의 실제 story resolver/조건/metadata 우선. 기존 대사 텍스트 복사·교체 금지. scene ID 접두사는 act1.cs. 각 카드의 진입·종료는 공통 Director 계약(실제 이벤트가 소유하는 safe boundary, HUD/카메라 복귀, P-only, 저장/스킵)을 상속한다.
 
 ## 01 연목 고갯길 — 혼로의 첫 인상

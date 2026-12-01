@@ -1,5 +1,7 @@
 # 1막 06~10장 실시간 인게임 컷신 상세 카드
 
+> **제작용 최신 연출 지시:** [MAP-CS Direction v1.1](ACT1_CUTSCENE_DIRECTION_REVIEW.ko.md)의 동일 scene ID별 수정안을 먼저 적용한다. 이 문서의 trigger, 기존 rowId/배우/앵커, 실제 상태 및 저장·스킵 계약은 유지한다. 아래 원안의 shot 설명·타임라인은 사건 및 대사 순서 참고용이며, 저각/반신/손·얼굴 근접·화자별 카메라 전환·고정 visual 초수는 v1.1의 D0/D1/D2 사선 구도와 읽기/동작 gate로 **대체**한다. 카메라를 2:1 사선 전술 뷰에서 벗어나게 하는 별도 지시로 해석하지 않는다.
+
 상위 계약: [ACT1_CUTSCENE_IMPLEMENTATION_PLAN.ko.md](ACT1_CUTSCENE_IMPLEMENTATION_PLAN.ko.md), [컷신 SOP](../WORLD_3D_CUTSCENE_SOP.ko.md). 기준 2026-12-01 master 2f7886317. 기존 [MAP-2 04~10](ACT1_04_10_MAP2_DETAIL.ko.md), [MAP-3 04~10](ACT1_04_10_MAP3_REPORT.ko.md), [01~05 컷신](ACT1_01_05_CUTSCENE_DETAIL.ko.md). **기획 전용.** S/O/E/I/A와 P/C 표기·타이밍·카메라 단위는 상위 계약 §3. 기존 narrative-current.json/활성 story resolver와 실제 이벤트가 정본이며, 본 카드는 대사나 목표를 추가하지 않는다. scene ID 접두사 act1.cs. 각 카드의 trigger/once/안전 경계/시점 복귀/저장·skip은 상위 계약을 상속한다. 08~10의 C 동작은 실제 owner가 담당, Director는 병행 연출만 수행한다.
 
 ## 06 끊어진 나무다리 — 높은 곳의 사격과 낮은 곳의 구조
