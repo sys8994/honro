@@ -37,6 +37,20 @@ const stationary=new Set(['waveRing','skyWait','microWait','ironEmitter','microE
 const returnModes=new Set(['return','wraithReturn']);
 const guidanceModes=new Set(['homing','seekChild','summonBolt','hunterBolt','arcBolt','nightBolt']);
 const dropHeightBand=.56;
+const elevationBounds={
+  A01:[-20,25],A02:[-20,25],A03:[-20,25],A04:[-20,25],A05:[-20,25],A06:[-20,25],
+  A07:[-20,25],A08:[-20,25],A09:[40,80],A11:[25,75],A12:[-15,25],A13:[-20,25],
+  A14:[-15,20],A15:[20,60],A99:[-15,20],
+  M01:[-15,45],M02:[0,75],M03:[-15,45],M04:[0,75],M05:[0,75],M06:[0,75],
+  M07:[10,75],M08:[10,75],M09:[10,75],M10:[10,75],M11:[0,0],M12:[35,55],
+  M13:[0,75],M15:[-10,45],M99:[10,75],
+  S01:[22,42],S04:[33,53],S06:[15,32],S09:[-15,25],S10:[-15,25],S11:[-15,25],
+  S12:[-15,25],S13:[28,48],S14:[-15,25],S15:[0,0],
+  O01:[-45,60],O02:[-45,70],O03:[0,60],O04:[-45,70],O05:[-30,45],O06:[-20,45],
+  O07:[-20,45],O08:[-20,45],O09:[-20,45],O10:[-20,45],O11:[10,65],O12:[-30,60],
+  O13:[10,65],O14:[10,65],O15:[-15,45],O16:[-30,45],
+};
+const playerCaster=u=>u?.side===0&&!u.summoned&&!u.enthrall&&!u.honroAlly&&!u.honroCivilian;
 
 export function createWorldCombat(map,packet){
   // Connector axes retain Tiled precision while baked triangle vertices are
@@ -138,6 +152,12 @@ export function withWorldCombat(Base,C,space,world){
     speedMax:tetra.maxSpeed,drag:0,radius:0,trigger:undefined,triggerMin:undefined});
   const ricochetFlight=Object.freeze({...primary(C.SKILLS?.M11),altitude:0,speedMin:ricochet.speed,speedMax:ricochet.speed,
     stopper:2,hit:'none',drag:0,radius:0,gravity:0});
+  const castPolicy=(s,player,arc=true)=>{
+    if(player&&s.id==='A09'&&arc)return highArc;
+    if(player&&s.id==='M11')return ricochetFlight;
+    if(player&&s.id==='M12')return tetraArc;
+    return primary(s);
+  };
   const legacy=(q,surface)=>({...toLegacy(q,world.elevated&&surface||false),xyz:worldPoint(q)});
   const synthetic=(q)=>q.xyz??toWorld(q.x,q.y,1.02);
   const visualOrigin=p=>({skill:p.skill,rank:p.visualRank??p.skillRank,id:p.id,mode:p.mode,environment:p.visualEnvironment,
@@ -151,6 +171,35 @@ export function withWorldCombat(Base,C,space,world){
       for(const p of this.b.projectiles)this.ensureWorldFlight(p);
     }
     get usesWorldCombat(){return true;}
+    get usesHybridAim(){
+      const topview=globalThis.HonroTopview;
+      return !!(topview?.world3d&&!topview.review);
+    }
+    aimElevation(u,s){
+      if(!this.usesHybridAim||!playerCaster(u)||!s)return null;
+      const bounds=elevationBounds[s.id];
+      if(!bounds)return null;
+      const [min,max]=bounds,defaultAngle=castPolicy(s,true).altitude;
+      const saved=u.tvAimElevation;
+      const angle=saved?.skill===s.id&&Number.isFinite(saved.angle)?clamp(saved.angle,min,max):defaultAngle;
+      return {min,max,default:defaultAngle,angle};
+    }
+    setAimElevation(u,s,angle){
+      const limits=this.aimElevation(u,s);
+      const next=limits&&Number.isFinite(angle)?clamp(angle,limits.min,limits.max):limits?.default;
+      if(!limits||next===limits.default){
+        if(u)delete u.tvAimElevation;
+        return;
+      }
+      u.tvAimElevation={skill:s.id,angle:next};
+    }
+    fire(skillId,angle,power,ai,turnOrder,elevation){
+      const actor=this.active,limits=Number.isFinite(elevation)&&!ai?this.aimElevation(actor,C.SKILLS[skillId]):null;
+      const prior=this.castElevation;
+      this.castElevation=limits?{actor,skillId,angle:clamp(elevation,limits.min,limits.max)}:null;
+      try{return super.fire(skillId,angle,power,ai,turnOrder);}
+      finally{this.castElevation=prior;}
+    }
     sweepTerrain(a,b,radius=0,accept){
       if(!world.waterfall||!this.b.honroState.waterfallSight)return collision.sweep(a,b,radius,accept);
       return collision.sweep(a,b,radius,t=>t.id!=='waterfall-window'&&(!accept||accept(t)));
@@ -247,8 +296,7 @@ export function withWorldCombat(Base,C,space,world){
     }
     worldLaunchModel(u,s,high=true){
       const player=u.side===0&&!u.summoned&&!u.enthrall;
-      const policy=player&&s.id==='A09'&&high?highArc:player&&s.id==='M11'?ricochetFlight:
-        player&&s.id==='M12'?tetraArc:primary(s);
+      const policy=castPolicy(s,player,high);
       const mobility=player&&s.branch==='rush'?C.passiveRank(u,'SP03'):0;
       const factor=1+.015*mobility;
       return {policy,mobility,speedMin:(policy?.speedMin??0)*factor,speedMax:(policy?.speedMax??0)*factor};
@@ -286,7 +334,14 @@ export function withWorldCombat(Base,C,space,world){
       const origin=this.projectileOrigin(u,s,angle).xyz;
       if(mobility>0)p.visualPassiveRank=mobility;
       const speed=speedMin+(speedMax-speedMin)*clamp(power,0,1);
-      const heading=-angle*rad,pitch=(policy.altitude+altitudeOffset)*rad;
+      const cast=this.castElevation;
+      const elevation=p.followup?p.launchElevation:cast?.actor===u&&cast.skillId===s.id?cast.angle:undefined;
+      const bounds=Number.isFinite(elevation)&&this.usesHybridAim&&playerCaster(u)?elevationBounds[s.id]:null;
+      const launchAngle=bounds?clamp(elevation,...bounds):policy.altitude;
+      // The scheduled volley clones its template after this cast returns.
+      // Preserve the center separately from that release's random deviation.
+      if(bounds&&s.cls==='archer')p.launchElevation=launchAngle;
+      const heading=-angle*rad,pitch=(launchAngle+altitudeOffset)*rad;
       if(policy===highArc){p.worldArc=true;delete p.turnOrder;delete p.turnStraight;delete p.turned;}
       if(s.cls==='archer'||s.id==='S04')p.worldApex=origin.z;
       if(s.cls==='archer'||s.branch==='rush'){
@@ -1620,21 +1675,30 @@ export function withWorldCombat(Base,C,space,world){
       }
       return super.emit(type,extra);
     }
-    predict(u,s,angle,power,target,collect=true,ignoreUnits=false){
+    predict(u,s,angle,power,target,collect=true,ignoreUnits=false,elevation){
+      const meleeGuide=this.usesHybridAim&&playerCaster(u);
       if(this.usesWorldCombat&&s.id==='S05'&&this.spatialSpinSlash()){
         const at=this.spinSlashCenter(u),range=C.meleeRange(u,s,power)*173/144;
         const affected=this.b.units.filter(t=>this.guidanceTarget(u,t)&&this.attackAllows(t,u.id)&&
           this.spinSlashContact(u,t,range)).map(t=>t.id);
-        return {...legacy(at),points:[],affected,spatialShape:{kind:'slash',at,radius:range/scale}};
+        const spatialShape=meleeGuide?{kind:'meleeSector',at,radius:range/scale,angle:0,span:2*Math.PI}:
+          {kind:'slash',at,radius:range/scale};
+        return {...legacy(at),points:[],affected,spatialShape};
       }
-      if(this.usesWorldCombat&&C.meleeSkill(s)&&s.mode!=='counterStance'){
-        const range=C.meleeRange(u,s,power),span=C.meleeSpan(u,s,power),at=this.spinSlashCenter(u);
-        const affected=ignoreUnits?[]:this.b.units.filter(t=>this.guidanceTarget(u,t)&&this.attackAllows(t,u.id)&&
-          this.spatialMeleeContact(u,t,range,-angle*rad,span)).map(t=>t.id);
-        return {...legacy(at),points:[],affected,unit:affected.includes(target?.id)?target.id:undefined};
+      const counter=s.mode==='counterStance';
+      if(this.usesWorldCombat&&C.meleeSkill(s)&&(!counter||meleeGuide)){
+        const range=C.meleeRange(u,s,power),span=C.meleeSpan(u,s,power),at=this.spinSlashCenter(u),heading=-angle*rad;
+        const targets=ignoreUnits||counter?[]:this.b.units.filter(t=>this.guidanceTarget(u,t)&&this.attackAllows(t,u.id)&&
+          this.spatialMeleeContact(u,t,range,heading,span));
+        const combo=meleeGuide&&s.mode==='meleeCombo';
+        if(combo)targets.sort((a,b)=>flat(a.x-u.x,a.y-u.y)-flat(b.x-u.x,b.y-u.y));
+        const affected=(combo?targets.slice(0,1):targets).map(t=>t.id);
+        const spatialShape=meleeGuide?{kind:'meleeSector',at,radius:range/scale,angle:heading,span,conditional:counter}:undefined;
+        return {...legacy(at),points:[],affected,unit:affected.includes(target?.id)?target.id:undefined,
+          ...(spatialShape?{spatialShape,conditional:combo}:null)};
       }
       if(!this.usesWorldCombat||!primary(s)&&s.id!=='M14')return super.predict(u,s,angle,power,target,collect,ignoreUnits);
-      return previewFlight(C,this,u,s,angle,power,target,collect,ignoreUnits);
+      return previewFlight(C,this,u,s,angle,power,target,collect,ignoreUnits,undefined,elevation);
     }
     *aiPredictSteps(u,s,angle,power,target,coarse=true){
       if(!this.usesWorldCombat||!primary(s)&&s.id!=='M14')return yield* super.aiPredictSteps(u,s,angle,power,target,coarse);

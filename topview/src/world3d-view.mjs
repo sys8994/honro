@@ -25,6 +25,12 @@ const fov=38;
 const rad=Math.PI/180;
 const defaultPitch=44*rad;
 const clamp=THREE.MathUtils.clamp;
+const artilleryFov=50;
+const swapAxes=p=>({x:p.x,y:p.z,z:p.y});
+const turnToward=(from,to,amount,limit=Infinity)=>{
+  const delta=to-from;
+  return from+clamp(Math.atan2(Math.sin(delta),Math.cos(delta))*amount,-limit,limit);
+};
 
 export async function world3dScene(Base,{base,map,field,projection,packet,spatial}) {
   const world=new THREE.Scene();
@@ -91,6 +97,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     aim.copy(terrain.position(focus.x,focus.y));
     if(Number.isFinite(focusZ))aim.y=focusZ;
     const distance=h/(2*Math.tan(fov*Math.PI/360)*zoom*mapPixelsPerMeter);
+    camera.fov=fov;
     camera.aspect=w/h;
     let arm=distance;
     const place=()=>{
@@ -111,6 +118,28 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     return {distance:arm,pitch};
+  }
+  function cameraArm(e,start,yaw,back,side,rise,minimum) {
+    const dx=Math.sin(yaw)*back+Math.cos(yaw)*side;
+    const dy=Math.cos(yaw)*back-Math.sin(yaw)*side;
+    const [left,top,right,bottom]=spatial.collision.bounds;
+    const tx=dx>0?(right-.25-start.x)/dx:dx<0?(left+.25-start.x)/dx:Infinity;
+    const ty=dy>0?(bottom-.25-start.y)/dy:dy<0?(top+.25-start.y)/dy:Infinity;
+    const limit=Math.min(1,tx,ty);
+    if(limit*back<minimum)return null;
+    const end={x:start.x+dx*limit,y:start.y+dy*limit,z:start.z+rise*limit};
+    const hit=e.sweepTerrain(start,end,.26);
+    const t=hit?Math.max(0,hit.t-.03):1;
+    if(t*limit*back<minimum)return null;
+    return new THREE.Vector3(start.x+dx*limit*t,start.z+rise*limit*t,start.y+dy*limit*t);
+  }
+  function artilleryLook(position,center,yaw,pitch,ahead){
+    const x=center.x-Math.sin(yaw)*ahead,y=center.y-Math.cos(yaw)*ahead;
+    const distance=Math.hypot(x-position.x,y-position.z);
+    return new THREE.Vector3(x,position.y-Math.tan(pitch)*distance,y);
+  }
+  function shotProjectile(e,shot){
+    return e.b.projectiles.find(p=>p.id===shot.projectile&&p.shot===shot.shot&&p.xyz);
   }
   function screenRay(x,y,w,h) {
     ndc.set(x/w*2-1,1-y/h*2);
@@ -154,6 +183,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       mounted=this;
       this.world3d=true;
       this.viewYaw=0;this.viewPitch=defaultPitch;
+      this.artilleryView=false;
+      this.artilleryVisible=false;
+      this.artilleryArm=5;
       this.actorGroup=new THREE.Group();
       world.add(this.actorGroup);
       this.actors3d=actorLibrary.create(this.actorGroup,terrain,projection);
@@ -224,18 +256,216 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       super.storyRelease({...camera,cameraToken:live?.cameraToken,cameraIntent:live?.cameraIntent},duration);
       if(this.storyTween?.released)this.storyTween.cutscene=true;
     }
+    get priorityCamera(){
+      return this.authoredCamera||this.storyTween||this.goalFocus||globalThis.HonroReinforcementCamera?.active(this);
+    }
+    restoreTacticalCamera(){
+      if(!this.tacticalReturn||!this.lastEngine?.canAct()||this.priorityCamera)return;
+      const {cx,cy,zoom,manual}=this.tacticalReturn;
+      this.tacticalReturn=null;
+      this.placeCamera(cx,cy,zoom);
+      if(manual)globalThis.HonroAttackCamera?.manual(this);
+      else if(this.manual)globalThis.HonroAttackCamera?.resume(this);
+    }
+    setArtilleryView(enabled,recenter=false){
+      if(recenter)this.tacticalReturn=null;
+      if(this.artilleryView===enabled)return;
+      this.artilleryView=enabled;
+      if(enabled){
+        this.tacticalReturn??={cx:this.cx,cy:this.cy,zoom:this.zoomLevel,manual:this.manual};
+        this.artilleryYaw=undefined;
+        this.artilleryPitch=undefined;
+        this.artilleryHeading=undefined;
+        this.artilleryObserver=null;
+      }else{
+        this.artilleryAttack=null;
+        this.artilleryBlocked=false;
+        this.restoreTacticalCamera();
+      }
+    }
+    alignArtillery(){this.artilleryObserver=null;}
+    resetArtilleryTurn(autoView){
+      if(autoView)this.artilleryView=false;
+      this.artilleryAiming=false;
+      this.artilleryAttack=null;
+      this.artilleryActor=null;
+      this.artilleryObserver=null;
+      this.artilleryYaw=this.artilleryPitch=this.artilleryHeading=undefined;
+      this.artilleryPose=this.artilleryTransition=this.artilleryDisplay=null;
+      this.artilleryTrackingZ=undefined;
+      this.artilleryVisible=this.artilleryBlocked=false;
+      this.lens=null;
+    }
+    captureArtilleryLaunch(e,skillId,angle){
+      if(!this.artilleryVisible||!this.artilleryView||this.priorityCamera||!e.canAct())return null;
+      const {active:u,b}=e;
+      const skill=globalThis.HONRO_CORE.SKILLS[skillId];
+      if(!skill||skill.passive||u.side!==0||u.summoned)return null;
+      // The accepted cast owns the camera only when the previous frame used the rear view.
+      const heading=(Number.isFinite(angle)?angle:u.angle)*rad-Math.PI/2;
+      const rendered=this.artilleryDisplay,position=rendered.position.clone();
+      const look=new THREE.Vector3(0,0,-1).applyQuaternion(rendered.rotation).add(position);
+      const launchPose={kind:'rear',position,look,fov:rendered.fov,elevation:this.artilleryPose.elevation};
+      return {actor:u.id,skill,heading,priorShot:b.shot,launchPose,actorYaw:this.artilleryYaw,
+        option:globalThis.HonroApp?.profile?.settings?.aim3dFlightCamera==='chase'?'chase':'tactical'};
+    }
+    acceptArtilleryLaunch(e,capture){
+      if(!capture||capture.priorShot===e.b.shot)return;
+      const {skill,actor}=capture,u=e.unit(actor),shot=e.b.shot;
+      if(!u)return;
+      const roots=e.b.projectiles.filter(p=>p.owner===actor&&p.shot===shot);
+      const followActor=skill.cls==='knight'&&(u.meleeAction||u.airborne||roots.some(p=>p.body)||
+        globalThis.HONRO_CORE.meleeSkill(skill));
+      const representative=roots.find(p=>p.xyz&&p.id===e.b.volley?.template?.id)??
+        roots.find(p=>p.xyz&&!p.child)??roots.find(p=>p.xyz);
+      if(!followActor&&!representative)return;
+      this.artilleryAttack={...capture,shot,followActor,projectile:representative?.id,
+        lastPoint:representative?.xyz,clock:0,phase:'launch'};
+      if(!followActor)this.artilleryTransition=null;
+      if(this.artilleryEngine!==e){
+        this.artilleryEngine=e;
+        const previous=e.onWorldContact;
+        e.onWorldContact=(projectile,hit)=>{
+          previous?.call(e,projectile,hit);
+          const attack=this.artilleryAttack;
+          if(attack&&!attack.followActor&&projectile.id===attack.projectile&&projectile.shot===attack.shot&&hit.xyz){
+            attack.impact??={...(hit.worldSurface?.point??hit.xyz)};
+          }
+        };
+      }
+    }
+    artilleryFocus(e){
+      const attack=this.artilleryAttack;
+      if(!attack||attack.followActor||e.b.side!==0||e.b.shot!==attack.shot||e.active?.id!==attack.actor)return null;
+      if(e.b.phase==='review'&&e.b.reviewFocus)return null;
+      const point=attack.impact??shotProjectile(e,attack)?.xyz??attack.lastPoint;
+      if(!point)return null;
+      const ground=spatial.support(point.x,point.y,point.z+.04)?.z??point.z;
+      return {...spatial.toLegacy(point),z:Math.min(point.z,ground+5)};
+    }
+    artilleryRearPose(e,foot,yaw,pitch){
+      const arm=this.artilleryArm,base={x:foot.x,y:foot.y,z:foot.z+1.35};
+      const rise=1.45*Math.min(1,arm/5);
+      const position=cameraArm(e,base,yaw,arm*.95,arm*.34,rise,1.45)??
+        cameraArm(e,base,yaw,arm*.95,arm*.14,rise,1.45);
+      if(!position)return null;
+      const footPitch=Math.atan2(position.y-foot.z,Math.hypot(position.x-foot.x,position.z-foot.y));
+      const actualPitch=this.artilleryObserver?pitch:Math.max(pitch,footPitch-23*rad);
+      return {kind:'rear',position,look:artilleryLook(position,foot,yaw,actualPitch,7.5),
+        fov:artilleryFov,elevation:foot.z};
+    }
+    artilleryChasePose(e,shot,point,dt){
+      const yaw=Math.hypot(point.vx,point.vy)>.3?Math.atan2(-point.vx,-point.vy):shot.yaw??shot.heading;
+      const pitch=clamp(8-Math.atan2(point.vz,Math.hypot(point.vx,point.vy))/rad*.33,-10,28)*rad;
+      shot.yaw=turnToward(shot.yaw??shot.heading,yaw,Math.min(1,dt*6),dt*100*rad);
+      shot.pitch=THREE.MathUtils.lerp(shot.pitch??pitch,pitch,Math.min(1,dt*5));
+      const base={x:point.x,y:point.y,z:point.z+.28};
+      const position=cameraArm(e,base,shot.yaw,3.05,.65,1.0,1.1);
+      return position&&{kind:'chase',position,look:artilleryLook(position,point,shot.yaw,shot.pitch,2.8),
+        fov:51,elevation:point.z};
+    }
+    updateArtilleryCamera(e,dt){
+      const priority=this.priorityCamera,previous=this.artilleryPose;
+      const ready=e.canAct(),owner=e.active,reduce=this.reducedMotion.matches;
+      let attack=this.artilleryAttack;
+      if(attack&&(priority||globalThis.HonroAttackCamera?.blocksFocus(this)||e.b.side!==0||
+        e.b.shot!==attack.shot||owner?.id!==attack.actor)){
+        this.artilleryAttack=attack=null;
+      }
+      if(!this.artilleryView&&!previous&&!this.artilleryTransition)return;
+      const canAim=this.artilleryView&&!priority&&owner?.side===0&&ready;
+      let pose=null;
+      let duration=.30;
+      if(canAim){
+        const foot=e.actorWorld(owner);
+        const heading=owner.angle*rad-Math.PI/2;
+        if(this.artilleryActor!==owner.id){
+          this.artilleryActor=owner.id;
+          this.artilleryYaw=heading;
+          this.artilleryHeading=heading;
+          this.artilleryObserver=null;
+        }
+        const yaw=this.artilleryObserver?.yaw??(this.artilleryAiming&&ready?heading:this.artilleryHeading??heading);
+        const amount=reduce?1:Math.min(1,dt*16);
+        this.artilleryYaw=turnToward(this.artilleryYaw??yaw,yaw,amount);
+        if(!this.artilleryObserver&&(this.artilleryAiming||this.artilleryHeading===undefined))this.artilleryHeading=heading;
+        const pitch=this.artilleryObserver?.pitch??clamp(13-(this.artilleryElevation??0)*.17,-5,22)*rad;
+        this.artilleryPitch=THREE.MathUtils.lerp(this.artilleryPitch??pitch,pitch,amount);
+        pose=this.artilleryRearPose(e,foot,this.artilleryYaw,this.artilleryPitch);
+      }else if(attack&&!ready){
+        attack.clock+=dt;
+        const projectile=shotProjectile(e,attack);
+        if(projectile)attack.lastPoint=projectile.xyz;
+        if(attack.phase!=='resolve'){
+          const activeBody=attack.followActor&&(owner.airborne||owner.meleeAction||e.b.phase==='flight'&&attack.clock<.22);
+          const launching=!attack.followActor&&projectile&&!attack.impact&&attack.clock<.20;
+          if(launching){
+            pose=attack.launchPose;
+          }else if(activeBody){
+            const foot=e.actorWorld(owner);
+            const velocity=owner.airborne?projectile?.xyz:null;
+            const yaw=velocity&&Math.hypot(velocity.vx,velocity.vy)>.6?
+              Math.atan2(-velocity.vx,-velocity.vy):attack.heading;
+            attack.actorYaw=turnToward(attack.actorYaw??attack.heading,yaw,Math.min(1,dt*6),dt*70*rad);
+            pose=this.artilleryRearPose(e,foot,attack.actorYaw,this.artilleryPitch??13*rad);
+            attack.phase=pose?'launch':'resolve';
+          }else if(!reduce&&!attack.followActor&&attack.option==='chase'&&projectile&&!attack.impact){
+            pose=this.artilleryChasePose(e,attack,projectile.xyz,dt);
+            attack.phase=pose?'chase':'resolve';
+            duration=.36;
+          }else{
+            attack.phase='resolve';
+          }
+        }
+        if(attack.phase==='resolve'){
+          const quickContact=(attack.impact||!projectile)&&attack.clock<.27;
+          duration=quickContact ? .58 : (attack.followActor||attack.option==='chase') ? .78 : 1;
+        }
+      }
+      this.artilleryPose=pose;
+      this.artilleryVisible=pose?.kind==='rear';
+      this.artilleryBlocked=canAim&&!pose;
+      const wasTransitioning=!!this.artilleryTransition;
+      if(priority||reduce)this.artilleryTransition=null;
+      else if(pose?.kind!==previous?.kind&&this.artilleryDisplay){
+        const {position,rotation,fov}=this.artilleryDisplay;
+        this.artilleryTransition={position:position.clone(),rotation:rotation.clone(),fov,age:0,duration};
+      }
+      if(this.artilleryTransition){
+        this.artilleryTransition.age+=dt;
+        if(this.artilleryTransition.age>=this.artilleryTransition.duration)this.artilleryTransition=null;
+      }
+      if(pose||previous||wasTransitioning)this.lens=null;
+    }
     orbitCamera(dx,dy){
       globalThis.HonroReinforcementCamera.cancel(this,true);
+      if(this.artilleryView&&!this.priorityCamera&&this.lastEngine?.canAct()){
+        const yaw=this.artilleryObserver?.yaw??this.artilleryYaw??0;
+        const pitch=this.artilleryObserver?.pitch??this.artilleryPitch??0;
+        this.artilleryObserver={yaw:yaw-dx*.36*rad,pitch:clamp(pitch+dy*.28*rad,-55*rad,75*rad)};
+        return;
+      }
       this.viewYaw=THREE.MathUtils.euclideanModulo(this.viewYaw-dx*.36*rad,2*Math.PI);
       this.viewPitch=clamp(this.viewPitch+dy*.28*rad,25*rad,80*rad);
     }
     resetCameraAngle(){
       globalThis.HonroReinforcementCamera.cancel(this);
+      if(this.artilleryView){
+        this.alignArtillery();
+        const actor=this.lastEngine?.active;
+        if(actor)this.artilleryHeading=actor.angle*rad-Math.PI/2;
+        return;
+      }
       this.viewYaw=0;this.viewPitch=defaultPitch;
     }
     cameraLimits(x,y,want=this.zoomLevel){
       const view=this.viewport??this.size();
       const limit=fieldZoom(view.w,view.h);
+      // Preserve the last valid lens when restored or authored framing has
+      // an incomplete center. Both interpolation and picking need a finite pose.
+      if(!Number.isFinite(x))x=Number.isFinite(this.cx)?this.cx:field.width/2;
+      if(!Number.isFinite(y))y=Number.isFinite(this.cy)?this.cy:field.height/2;
+      if(!Number.isFinite(want))want=Number.isFinite(this.zoomLevel)?this.zoomLevel:limit.normal;
       const zoom=THREE.MathUtils.clamp(want,limit.min,limit.max);
       return {x:THREE.MathUtils.clamp(x,0,field.width),y:THREE.MathUtils.clamp(y,0,field.height),zoom};
     }
@@ -243,12 +473,45 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const {w,h}=this.viewport??this.size(),k=this.zoomLevel;
       const cx=this.cx??field.width/2,cy=this.cy??field.height/2;
       const fixed=this.authoredCamera||globalThis.HonroReinforcementCamera?.active(this);
-      const yaw=fixed?0:this.viewYaw,requestedPitch=fixed?defaultPitch:this.viewPitch;
-      const current=this.lens,focusZ=this.cutscene?.focusZ;
+      const viewYaw=fixed?0:this.viewYaw,requestedPitch=fixed?defaultPitch:this.viewPitch;
+      const current=this.lens,focusZ=this.cutscene?.focusZ??this.artilleryTrackingZ;
       if(current&&current.cx===cx&&current.cy===cy&&current.k===k&&current.w===w&&current.h===h&&
-         current.yaw===yaw&&current.requestedPitch===requestedPitch&&current.focusZ===focusZ)return current;
-      const {distance,pitch}=setView(cx,cy,k,w,h,yaw,requestedPitch,focusZ);
-      const elevation=aim.y;
+         current.viewYaw===viewYaw&&current.requestedPitch===requestedPitch&&current.focusZ===focusZ)return current;
+      let {distance,pitch}=setView(cx,cy,k,w,h,viewYaw,requestedPitch,focusZ);
+      let yaw=viewYaw;
+      const pose=this.artilleryPose,transition=this.artilleryTransition;
+      const elevation=pose?.elevation??aim.y;
+      if(pose||transition){
+        if(pose){
+          camera.position.copy(pose.position);
+          camera.lookAt(pose.look);
+          camera.fov=pose.fov;
+        }
+        if(transition){
+          const t=transition.age/transition.duration,mix=t*t*(3-2*t);
+          const end=camera.position.clone(),start=transition.position;
+          const next=camera.position.copy(start).lerp(end,mix);
+          // A straight blend across a wall or ceiling cannot display a safe
+          // intermediate view. Use the already validated destination pose.
+          if(this.lastEngine.sweepTerrain(swapAxes(end),swapAxes(next),.20)){
+            camera.position.copy(end);
+            this.artilleryTransition=null;
+          }else{
+            camera.quaternion.slerp(transition.rotation,1-mix);
+            camera.fov=THREE.MathUtils.lerp(transition.fov,camera.fov,mix);
+          }
+        }
+        distance=h/(2*Math.tan(camera.fov*rad/2)*k*mapPixelsPerMeter);
+        camera.updateProjectionMatrix();
+        camera.updateMatrixWorld();
+        camera.getWorldDirection(local);
+        yaw=Math.atan2(-local.x,-local.z);
+        pitch=Math.asin(clamp(-local.y,-1,1));
+      }
+      this.artilleryDisplay??={position:new THREE.Vector3(),rotation:new THREE.Quaternion(),fov};
+      this.artilleryDisplay.position.copy(camera.position);
+      this.artilleryDisplay.rotation.copy(camera.quaternion);
+      this.artilleryDisplay.fov=camera.fov;
       const screen=(x,y)=>{
         const p=projection.inverse(x,y);
         const at=toScreen(terrain.position(p.x,p.y),w,h,k,distance);
@@ -256,7 +519,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         return at.depth>.08?at:{...at,x:w/2+Math.sign(local.x)*w/2,y:h+32};
       };
       const corners=[[0,0],[w,0],[w,h],[0,h]].flatMap(([x,y])=>{
-        const p=planePoint(x,y,w,h,elevation);
+        const p=planePoint(x,y,w,h,elevation)??(pose&&screenRay(x,y,w,h).at(camera.far*.5,new THREE.Vector3()));
         if(!p)return [];
         // Reproject each corner against the surface under its horizontal
         // footprint. Off-map rays keep the focus plane for minimap clipping.
@@ -265,7 +528,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         const q=terrain.legacy(contact||p);
         return [projection.forward(q.x,q.y)];
       });
-      return this.lens={cx,cy,k,w,h,screen,corners,distance,elevation,yaw,requestedPitch,pitch,focusZ,opticalX:w/2};
+      return this.lens={cx,cy,k,w,h,screen,corners,distance,elevation,yaw,viewYaw,requestedPitch,pitch,focusZ,opticalX:w/2};
     }
     translateView(dx,dz){
       const expected={x:aim.x+dx,y:aim.z+dz,z:aim.y};
@@ -274,6 +537,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.placeCamera(at.x,at.y);
     }
     panScreen(from,to){
+      if(this.artilleryView&&this.lastEngine?.canAct())return;
       const {w,h,elevation}=this.currentLens();
       const a=planePoint(from.x,from.y,w,h,elevation),b=planePoint(to.x,to.y,w,h,elevation);
       if(!a||!b)return;
@@ -281,6 +545,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.translateView(a.x-b.x,a.z-b.z);
     }
     zoom(f,x,y,gesture=false){
+      if(this.artilleryView&&!this.priorityCamera&&this.lastEngine?.canAct()){
+        this.artilleryArm=clamp(this.artilleryArm/f,3,8);
+        return;
+      }
       const {w,h,elevation}=this.currentLens();
       const anchor=surfacePoint(x,y,w,h)??planePoint(x,y,w,h,elevation);
       globalThis.HonroReinforcementCamera.cancel(this,gesture);
@@ -331,6 +599,14 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       return hit?spatial.toLegacy(hit.point,hit):null;
     }
     directionProjection(u,height=0){
+      if(this.artilleryVisible){
+        this.currentLens();
+        camera.getWorldDirection(local);
+        const length=Math.hypot(local.x,local.z)||1;
+        const x=local.x/length,y=local.z/length;
+        return {forward:(dx,dy)=>({x:-y*dx+x*dy,y:-x*dx-y*dy}),
+          inverse:(sx,sy)=>({x:-y*sx-x*sy,y:x*sx-y*sy})};
+      }
       const x=u.x,y=u.y-u.h*.5,step=8;
       const root=this.lastEngine?.actorWorld?.(u);
       let q=root?{...root,z:root.z+height/mapPixelsPerMeter}:this.pointXYZ(x,y,height);
@@ -425,6 +701,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     }
     render(e,dt,selected,power,charging,effectDt=dt,paused=false){
       this.prepareFrame(e,dt,paused);
+      if(!this.artilleryView)this.restoreTacticalCamera();
+      this.updateArtilleryCamera(e,dt);
       const lens=this.currentLens(),ui=this.ctx,{d}=this.viewport;
       const {w,h}=lens,pixelRatio=Math.min(1.45,d,Math.max(1,Math.sqrt(1750000/(w*h))));
       if(renderer.domElement.width!==Math.floor(w*pixelRatio)||renderer.domElement.height!==Math.floor(h*pixelRatio)){
@@ -439,7 +717,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const beforeGuide=performance.now();
       const prediction=worldAimPreview(this,e,skill,power,charging);
       const afterGuide=performance.now();
-      const actors=this.actors3d.update(e,paused?0:dt,charging,this.time,this,camera,prediction?.affected);
+      const actors=this.actors3d.update(e,paused?0:dt,charging,this.time,this,camera,prediction?.affected,{power,skill});
       this.visibleActors=[...actors.values()];
       this.cutsceneArt?.update(this,e);
       this.hoverUnitId=this.mousePoint&&!this.uiBlocked?.()?this.pickScreenUnit(this.mousePoint)?.id:null;

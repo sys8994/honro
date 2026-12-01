@@ -6,6 +6,51 @@ from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from native_entry import enter_chapter
+from m35_practice import wait_tactical_aim
+
+
+def aim_relative_pad(page, touch, angle):
+    stick=page.locator('#joystick').bounding_box()
+    x,y=stick['x']+stick['width']/2,stick['y']+stick['height']/2
+
+    def send(kind, dx=0):
+        points=[] if kind=='touchEnd' else [{'x':x+dx,'y':y}]
+        touch.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':points})
+
+    state="""angle=>{const {engine:e,selected}=HonroApp,u=e.active;
+      return {angle:u.angle,delta:(angle-u.angle+540)%360-180,position:[u.x,u.y],move:u.moveLeft,
+        elevation:e.aimElevation(u,HONRO_CORE.SKILLS[selected])?.angle};
+    }"""
+    before=page.evaluate(state,angle)
+
+    def steer(delta, amount):
+        reach=5+(stick['width']*.41-5)*amount
+        send('touchMove',-reach if delta>0 else reach)
+
+    send('touchStart')
+    try:
+        if abs(before['delta'])>.7:
+            steer(before['delta'],.075)
+            page.wait_for_function('a=>HonroApp.engine.active.angle!==a',arg=before['angle'])
+            for _ in range(8):
+                delta=page.evaluate(state,angle)['delta']
+                if abs(delta)<=.7:
+                    break
+                steer(delta,min(.60,max(.075,abs(delta)/75)))
+                # A dispatched touch can span several render frames. Re-read
+                # the direction if the heading crossed the target meanwhile.
+                page.wait_for_function('''([a,sign,tolerance])=>{
+                  const remaining=(a-HonroApp.engine.active.angle+540)%360-180;
+                  return remaining*sign<=tolerance;
+                }''',arg=[angle,1 if delta>0 else -1,max(.7,abs(delta)*.28)])
+    finally:
+        send('touchEnd')
+    after=page.evaluate(state,angle)
+    assert abs(after['delta'])<2 and all(before[k]==after[k] for k in ('position','move','elevation')), (before,after)
+    page.wait_for_timeout(130)
+    assert page.evaluate(state,angle)==after, 'A neutral pad continued to rotate'
+
+
 parser=argparse.ArgumentParser()
 parser.add_argument('--mobile',action='store_true')
 parser.add_argument('--orbit',action='store_true',help='Rotate the Full 3D camera with a two-finger gesture before touch play.')
@@ -66,6 +111,7 @@ with sync_playwright() as p:
         note('입장',state());capture('entry')
         log['checks']['nativeAudio']=page.evaluate("()=>{const a=HonroApp.audio,m=a.music;return {unlocked:m.unlocked,track:m.track,src:m.current?.src||m.current?.audio?.src,skills:!!a.skills,context:a.context?.state}}")
         pilot=page.evaluate('!!HonroApp.engine.b.tvMap3')
+        hybrid=page.evaluate('!!HonroApp.engine.usesHybridAim')
         map_name='yeonmok-map3.json' if pilot else 'yeonmok.json'
         mapdata=json.loads((root/'topview/data'/map_name).read_text())
         target_id='foe-0' if pilot else 'watch-1-pass-1-1'
@@ -73,9 +119,10 @@ with sync_playwright() as p:
         page.evaluate('id=>window.playChapterTarget=id',target_id)
         def arm_trace():
             page.evaluate("""()=>{const a=HonroApp,e=a.engine,nativeFire=e.fire,nativeImpact=e.impact;window.trajectoryEvidence={};
-            e.fire=function(s,ang,p,...args){const u=this.active;if(u?.side===0){const q=this.predict(u,HONRO_CORE.SKILLS[s],ang,p),who=q.unit,drawn=a.scene.pred;trajectoryEvidence.prediction={x:q.x,y:q.y,id:typeof who==='string'?who:who?.id||null,power:p,angle:ang,skill:s};if(q.xyz)trajectoryEvidence.prediction.xyz=q.xyz;
+            e.fire=function(s,ang,p,...args){const u=this.active,elevation=args[2];if(u?.side===0){const q=this.predict(u,HONRO_CORE.SKILLS[s],ang,p,undefined,true,false,elevation),who=q.unit,drawn=a.scene.pred;trajectoryEvidence.prediction={x:q.x,y:q.y,id:typeof who==='string'?who:who?.id||null,power:p,angle:ang,elevation,skill:s};if(q.xyz)trajectoryEvidence.prediction.xyz=q.xyz;
             if(drawn)trajectoryEvidence.lastDisplayed={x:drawn.x,y:drawn.y,id:typeof drawn.unit==='string'?drawn.unit:drawn.unit?.id||null,
               ...(drawn.xyz?{xyz:drawn.xyz,power:a.scene.xyzPreview?.power,angle:a.scene.xyzPreview?.angle,affected:drawn.affected,
+                elevation:a.scene.xyzPreview?.elevation,
                 gauge:document.getElementById('fire').style.getPropertyValue('--charge'),feedback:a.scene.actors3d.entries.get(window.playChapterTarget)?.feedback}:null)};}return nativeFire.call(this,s,ang,p,...args);};
              e.impact=function(p,h,...args){if(p.owner==='p-archer'&&h&&!trajectoryEvidence.impact)trajectoryEvidence.impact={x:h.x,y:h.y,id:h.unit?.id||h.terrain?.id||null,...(h.xyz?{xyz:h.xyz}:null)};return nativeImpact.call(this,p,h,...args);};
             }""")
@@ -137,9 +184,14 @@ with sync_playwright() as p:
                 raise AssertionError((entry,log['errors']))
             note('탑뷰 1장 이동 확인',entry)
         arm_trace()
-        if args.mobile:tap(page.locator('[data-lock]'))
-        else:page.keyboard.press('z')
-        page.wait_for_function("document.querySelector('[data-lock]').getAttribute('aria-pressed')==='true'")
+        def enter_aim():
+            if args.mobile:tap(page.locator('[data-lock]'))
+            else:page.keyboard.press('z')
+            page.wait_for_function("document.querySelector('[data-lock]').getAttribute('aria-pressed')==='true'")
+        if not args.mobile or not hybrid:
+            enter_aim()
+        if hybrid and not args.mobile:
+            wait_tactical_aim(page)
         if args.mobile:
             anchor=page.evaluate("()=>{const a=HonroApp,p=a.engine.damageAim(a.engine.unit(window.playChapterTarget)),s=HonroTopview.space;return [p.x/s.width,p.y/s.height]}")
             mini=page.locator('#minimap').bounding_box();point(mini['x']+anchor[0]*mini['width'],mini['y']+anchor[1]*mini['height'])
@@ -154,6 +206,8 @@ with sync_playwright() as p:
             for k in ['x','y','angle','move','route']:assert before[k]==after[k],(k,before,after)
             log['checks']['touchInspection']={'id':info.first.get_attribute('data-unit-id'),'stationary':True}
             tap(info.first.locator('.unit-info-close'))
+            if hybrid:
+                enter_aim()
             aim=page.evaluate('''()=>{const {engine:e,scene}=HonroApp,a=e.damageAim(e.active),b=e.damageAim(e.unit(window.playChapterTarget));
                     const dx=(b.xyz?.x??b.x)-(a.xyz?.x??a.x),dy=(b.xyz?.y??b.y)-(a.xyz?.y??a.y);
                     const d=(e.usesWorldCombat?scene.directionProjection(e.active,26):HonroTopview.projection).forward(dx,dy);
@@ -162,31 +216,37 @@ with sync_playwright() as p:
                 const {engine:e}=HonroApp,face=e.face;
                 window.padFirstStep=null;
                 e.face=function(u,...v){
-                    const before=HonroApp.displayAngle(u);
+                    const bearing=()=>e.usesHybridAim?u.angle:HonroApp.displayAngle(u);
+                    const before=bearing();
                     face.call(this,u,...v);
-                    const step=(HonroApp.displayAngle(u)-before+540)%360-180;
+                    const step=(bearing()-before+540)%360-180;
                     if(padFirstStep===null&&Math.abs(step)>1e-5&&HonroTopview.controls.source==='stick'){
                         window.padFirstStep=step;this.face=face;
                     }
                 };
             }''')
-            joystick('touchStart');steer(aim['x'],aim['y'])
-            page.wait_for_function('a=>Math.abs(HonroApp.engine.active.angle-a)<2',arg=aim['angle'])
-            joystick('touchEnd');after=state()
+            if hybrid:
+                aim_relative_pad(page,cdp,aim['angle'])
+                after=state()
+            else:
+                joystick('touchStart');steer(aim['x'],aim['y'])
+                page.wait_for_function('a=>Math.abs(HonroApp.engine.active.angle-a)<2',arg=aim['angle'])
+                joystick('touchEnd');after=state()
+                page.wait_for_timeout(130)
+                assert state()['angle']==after['angle'], 'A neutral pad continued to rotate'
             assert before['x']==after['x'] and before['y']==after['y']
-            page.wait_for_timeout(130)
-            assert state()['angle']==after['angle'], 'A neutral pad continued to rotate'
             step=page.evaluate('window.padFirstStep')
             assert step is None or abs(step)<1.0, step
-            log['checks']['stationaryAim']={'requested':aim['angle'],'actual':after['angle'],'firstScreenStep':step}
+            log['checks']['stationaryAim']={'requested':aim['angle'],'actual':after['angle'],
+                ('firstWorldStep' if hybrid else 'firstScreenStep'):step}
         else:point(tgt['x'],tgt['y'])
         charge=1100
         if page.evaluate('HonroApp.engine.usesWorldCombat===true'):
             shot=page.evaluate("""()=>{
               const e=HonroApp.engine,u=e.active,t=e.unit(window.playChapterTarget),s=HONRO_CORE.SKILLS.A01;
-              const spans=[];let current=null;
+              const spans=[],elevation=e.aimElevation?.(u,s)?.angle;let current=null;
               for(let n=0;n<=100;n++){
-                const q=n/100,hit=e.predict(u,s,u.angle,q,t,false);
+                const q=n/100,hit=e.predict(u,s,u.angle,q,t,false,false,elevation);
                 if(hit.unit!==t.id){current=null;continue;}
                 if(!current){current=[q,q];spans.push(current);}else current[1]=q;
               }
@@ -229,6 +289,7 @@ with sync_playwright() as p:
         drawn=evidence.get('lastDisplayed')
         if 'xyz' in point_of_impact:
             assert drawn and evidence['prediction']['power']==drawn['power'] and evidence['prediction']['angle']==drawn['angle'],evidence
+            assert evidence['prediction'].get('elevation')==drawn.get('elevation'),evidence
             assert abs(float(drawn['gauge'])-drawn['power']*100)<1e-7,evidence
             assert drawn['id'] in drawn['affected'] and drawn['feedback']=='forecast',evidence
         if drawn:comparisons.append(drawn)

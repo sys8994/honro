@@ -2,14 +2,14 @@ import {bowPlane} from "./body.mjs";
 
 // Flight and preview share the native cast and collision handlers. The replay owns a
 // private battle, including its RNG, targets, stakes, and destructible terrain.
-export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,turnOrder){
-  const steps=previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUnits,turnOrder);
+export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,turnOrder,elevation){
+  const steps=previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUnits,turnOrder,false,elevation);
   let result=steps.next();
   while(!result.done)result=steps.next();
   return result.value;
 }
 
-export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUnits,turnOrder,verify=false){
+export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUnits,turnOrder,verify=false,elevation){
   const origin=e.projectileOrigin(u,s,angle),spatial=!!e.usesWorldCombat;
   const fallback=()=>{if(spatial)return {...origin,points:[],closest:Infinity};const basic=C.unobstructed(e,u,s,angle,power,origin);return {...basic,points:[origin,basic],closest:Infinity};};
   if(e.previewing)return fallback();
@@ -54,7 +54,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
     }
     return hit;
   };
-  if(!sim.fire(s.id,angle,power,actor.side!==0||!!s.enemyOnly,turnOrder))return fallback();
+  if(!sim.fire(s.id,angle,power,actor.side!==0||!!s.enemyOnly,turnOrder,elevation))return fallback();
   yield;
   const forecast=()=>spatial&&collect?e.b.units.filter(t=>{
     if(t.side!==1||t.honroAlly||t.dead||t.hp<=0)return false;

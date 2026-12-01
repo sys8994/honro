@@ -359,6 +359,27 @@ export class WorldProjectiles {
     }
     return points;
   }
+
+  meleeOutline(e,{at,radius,angle,span,conditional}){
+    const full=span>=Math.PI*2-1e-6;
+    const count=full?48:Math.max(8,Math.ceil(span*8));
+    const lift=p=>({...p,z:p.z+baseY});
+    const edge=Array.from({length:count+1},(_,i)=>{
+      const bearing=angle+span*(i/count-.5);
+      const end={x:at.x+Math.cos(bearing)*radius,y:at.y+Math.sin(bearing)*radius,z:at.z};
+      const hit=e.sweepTerrain(at,end,0);
+      return lift(hit?.point??end);
+    });
+    const origin=lift(at);
+    return {origin,edge,outline:full?edge:[origin,...edge,origin],conditional};
+  }
+
+  drawMeleeGuide({origin,edge,outline,conditional}){
+    this.color.set(conditional?'#c9c8af':'#efdbaf');
+    this.path(outline,conditional);
+    if(!conditional)for(let i=1;i<edge.length;i++)this.sheet(origin,edge[i-1],edge[i]);
+  }
+
   guide(e,pred, color) {
     if (!pred) return;
     const points=pred.points ?? [];
@@ -366,6 +387,7 @@ export class WorldProjectiles {
       this.groundPrediction=pred;
       this.groundSegments=projectGroundPath(points,this.spatial.support);
       this.dropGuide=pred.footprint?this.dropOutline(e,pred.footprint):null;
+      this.meleeGuide=pred.spatialShape?.kind==='meleeSector'?this.meleeOutline(e,pred.spatialShape):null;
     }
     this.color.set('#bdbca3').multiplyScalar(.72);
     for(const [a,b] of this.groundSegments)this.segment(a,b);
@@ -375,7 +397,8 @@ export class WorldProjectiles {
       this.color.set('#f2d39c');
       this.path(points.slice(pred.turnIndex), true);
     } else this.path(points, true);
-    if(pred.spatialShape){
+    if(this.meleeGuide)this.drawMeleeGuide(this.meleeGuide);
+    else if(pred.spatialShape){
       this.color.set('#d5dfd9').multiplyScalar(.78);
       this.spatialShape(pred.spatialShape,true);
     }

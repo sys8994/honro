@@ -581,7 +581,8 @@
             if (!sk || sk.passive || !this.engine.skillAllowed(sk,u) || !this.engine.canAfford(sk,u,0) || this.engine.cooldownLeft(u, sk.id) > 0)
             return false; this.charging = true; this.chargeAt = performance.now(); this.power = 0;
             this.spatialCharge = this.engine.usesWorldCombat
-                ? {engine:this.engine,actor:u.id,skill:sk.id,angle:u.angle,displayAngle:this.displayAngle(u),power:0,rendered:false}
+                ? {engine:this.engine,actor:u.id,skill:sk.id,angle:u.angle,elevation:this.engine.aimElevation?.(u,sk)?.angle,
+                    displayAngle:this.displayAngle(u),power:0,rendered:false}
                 : null;
             this.audio?.skills?.startCharge(u,this.selected); return true; }
         chargePower(now=performance.now()) {
@@ -610,7 +611,7 @@
                     this.scene.plannedTurn={actor:u.id,x:u.x,y:u.y,shot:this.engine.b.shot,version:this.engine.b.sceneVersion,wind:this.engine.b.wind,angle,power:this.power,path};
                     this.updateHUD(true);
                 }else this.notify('선회할 수 있게 첫 궤적을 더 길게 조준하세요.');
-            }else this.engine.fire(this.selected, angle, this.power);
+            }else this.engine.fire(this.selected,angle,this.power,false,undefined,shot?.elevation);
         } }
         jump() { if (this.canInput()) {
             if(this.engine.jump())G.HonroAttackCamera?.resume(this.scene);
@@ -746,7 +747,8 @@
                 const shot=this.spatialCharge,u=e.active;
                 if(this.charging&&shot?.engine===e&&shot.actor===u?.id&&shot.skill===this.selected&&!paused){
                     // A release between frames uses the same input as the guide and HUD on screen.
-                    Object.assign(shot,{angle:u.angle,displayAngle:this.displayAngle(u),power:this.power,rendered:true});
+                    Object.assign(shot,{angle:u.angle,elevation:e.aimElevation?.(u,S[this.selected])?.angle,
+                        displayAngle:this.displayAngle(u),power:this.power,rendered:true});
                 }
             };
             if(!stablePause){scene._pausedBattleFrame=null;return paint();}
@@ -939,7 +941,7 @@
                     this.selectHero(arr[(i + 1) % arr.length].id);
             } if (!this.engine.noncombatWalk()&&/^Digit[1-4]$/.test(e.code)) {
                 let u = this.engine.active, id = u?.loadout[+e.code.slice(-1) - 1];
-                if (id) { this.cancelInput(); this.selected = id;this.audio?.skills?.prepareSkill(id); this.selectedByUnit[u.id] = id; }
+                if (id) { this.cancelInput({keepFpsLock:true}); this.selected = id;this.audio?.skills?.prepareSkill(id); this.selectedByUnit[u.id] = id; }
             } });
             document.addEventListener('keyup', e => { const alt=this.altDropKey===e.code; if(e.code==='AltLeft'||e.code==='AltRight')this.altDropKey=null;this.keys.delete(e.code);if(alt&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.getModifierState?.('AltGraph')&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&!e.target.isContentEditable&&!this.dialogue&&!this.modal.classList.contains('open'))this.drop(); if (e.code === 'Space' && this.firePointer == null)
                 this.releaseCharge(); });
@@ -1197,7 +1199,7 @@
                 case 'combat-skill':
                     if(this.engine?.noncombatWalk())break;
                     // Battle HUD taps only select a skill. Detail modals belong to the camp/training UI.
-                    this.cancelInput();
+                    this.cancelInput({keepFpsLock:true});
                     this.selected = sk;this.audio?.skills?.prepareSkill(sk);
                     if (this.engine?.active) {
                         this.selectedByUnit ??= {};
@@ -1323,7 +1325,7 @@
                             if (a)
                                 this.adjustAngle(e.active, a * dt * 62);
                             if (this.charging)
-                                {this.power = this.chargePower(now);this.audio?.skills?.updateCharge(this.engine.active,this.selected,(now-this.chargeAt)/1000,this.canInput());}
+                                {this.power = this.chargePower(now);this.audio?.skills?.updateCharge(this.engine.active,this.selected,(now-this.chargeAt)/1000,this.canInput(),e.usesHybridAim?this.power:undefined);}
                         }
                         this.acc += dt * this.playbackSpeed();
                         // .06s frame cap × 4 speed × 120Hz needs up to 29 substeps.

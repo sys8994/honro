@@ -10,6 +10,14 @@ KEY = 'honro-topview-1-profile-v1'
 FIXTURE = Path(__file__).with_name('fixtures') / 'yeonmok-flat-xyz.json'
 
 
+def wait_tactical_aim(page):
+    if page.evaluate('HonroApp.scene.artilleryView'):
+        page.keyboard.press('v')
+    page.wait_for_function("""()=>{const s=HonroApp.scene;
+      return s.aimMode()&&!s.artilleryView&&!s.artilleryVisible&&!s.artilleryTransition;
+    }""")
+
+
 def test(page, base, out, mobile=False, old_save=None):
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
@@ -97,6 +105,8 @@ def test(page, base, out, mobile=False, old_save=None):
     if not mobile:
         canvas.focus()
         page.keyboard.press('z')
+        if page.evaluate('!!HonroApp.engine.usesHybridAim'):
+            wait_tactical_aim(page)
     aim=page.evaluate("""()=>{
       const a=HonroApp,e=a.engine,t=e.b.units.find(u=>u.honroTrainingStation==='precision');
       const world=e.aimWorld(t),p=a.scene.screenXYZ(world);
