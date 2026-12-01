@@ -136,7 +136,7 @@ def test(page, base, out, mobile=False, old_save=None):
     press('.dialog [data-action=settings]')
     assert page.locator('.dialog [data-id=records]').count()==0
     press('.dialog [data-id=play]')
-    press('#world-hitboxes-setting')
+    press('[data-setting=debugWorldHitboxes]')
     assert page.evaluate('HonroApp.scene.viewOptions.debugWorldHitboxes')
     press('.dialog [data-action=settings-back]')
     press('.dialog [data-action=close]')

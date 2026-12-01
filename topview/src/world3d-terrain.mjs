@@ -52,7 +52,7 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial){
     mesh.name=key;
     mesh.userData.terrain=key;
     let visible=mesh;
-    if(art?.relief&&key==='cliff'&&!packet.elevationRevision){
+    if(art?.relief&&key==='cliff'){
       const sculpt=art.quality&&art.qualityRelief;
       const skin=sculptCliff(geometry,packet,map,sculpt);
       toCreasedNormals(skin,(sculpt?41:36)*Math.PI/180);

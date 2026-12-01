@@ -333,6 +333,20 @@ export function withWorldCombat(Base,C,space,world){
     stepProjectile(p,dt,paced=false,depth=0){
       if(!this.usesWorldCombat)return super.stepProjectile(p,dt,paced);
       this.ensureWorldFlight(p);
+      const observer=this.onWorldFlight;
+      if(!observer||this.previewing)return this.stepWorldProjectile(p,dt,paced,depth);
+      const at=p.xyz,t=at?.life??p.age;
+      const nested=this.visualStep;
+      this.visualStep={p,t,dt};
+      const root=()=>!p.worldOrbit&&!p.worldSkill?.children;
+      if(root())observer(p,at,t);
+      try{return this.stepWorldProjectile(p,dt,paced,depth);}
+      finally{
+        if(root())observer(p,p.xyz,p.xyz?.life??p.age);
+        this.visualStep=nested;
+      }
+    }
+    stepWorldProjectile(p,dt,paced,depth){
       if(p.worldSkill)return this.audioScope(p.owner,p.skill,p.shot,()=>this.stepWorldSkill(p,dt));
       if(p.worldOrbit&&p.orbit)return this.audioScope(p.owner,p.skill,p.shot,()=>this.stepWorldOrbit(p,dt));
       if(p.worldWave&&p.mode==='waveRing')return this.resolveWorldSkill(p,this.worldWaveShape(p));
@@ -726,11 +740,15 @@ export function withWorldCombat(Base,C,space,world){
       this.recordWorldSkillFlight(p,next.xyz,dt);
       if(this.previewing)return;
       const damage={...p,autonomous:true};
-      for(const blade of p.orbit.blades){
+      for(const [index,blade] of p.orbit.blades.entries()){
         if(blade.blocked)continue;
         const head=orbitWorldPoint(next.xyz,b,blade,p.age,scale),tail=orbitWorldPoint(at,a,blade,age,scale);
         const contact=collision.sweep(tail,head,.044);
         const end=contact??head;
+        if(this.onWorldFlight){
+          this.onWorldFlight(p,tail,at.life,'orbit'+index);
+          this.onWorldFlight(p,end,at.life+dt*(contact?.t??1),'orbit'+index,!!contact);
+        }
         for(const target of this.b.units){
           if(dead(target)||target.id===p.owner||!this.attackAllows(target,p.owner,damage)||
              (blade.hits[target.id]??0)>=2||p.age-(blade.lastHits[target.id]??-10)<.28)continue;
@@ -870,6 +888,7 @@ export function withWorldCombat(Base,C,space,world){
       if(state.kind==='ricochet'){
         if(!state.distance||collision.solidAt(at))return this.cancelWorldSkill(p);
         const motion=advanceRicochet(state,at,dt,collision,hit=>{
+          this.onWorldFlight?.(p,hit,state.travelled/ricochet.speed,undefined,true);
           this.onWorldContact?.(p,this.worldHit(hit));
           this.emit('fx',{name:'inkImpact',...legacy(hit),color:'#cbd1cc',size:13});
           this.emit('sound',{name:'qiRebound'});
@@ -909,6 +928,10 @@ export function withWorldCombat(Base,C,space,world){
       for(const [i,child] of state.children.entries()){
         if(child.landed)continue;
         const next=move(child,dt),hit=collision.sweep(child,next,0);
+        if(this.onWorldFlight){
+          this.onWorldFlight(p,child,p.xyz.life,'tetra'+i);
+          this.onWorldFlight(p,hit??next,p.xyz.life+dt*(hit?.t??1),'tetra'+i,!!hit);
+        }
         if(hit){
           state.children[i]={...worldPoint(hit),vx:0,vy:0,vz:0,landed:true};
           this.emit('fx',{name:'inkImpact',...legacy(hit),color:'#e4e7dd',size:15});
@@ -1003,6 +1026,8 @@ export function withWorldCombat(Base,C,space,world){
     }
     flightContact(p,h){
       if(h.xyz){
+        const visual=this.visualStep;
+        if(visual?.p===p)this.onWorldFlight?.(p,h.xyz,visual.t+visual.dt*clamp(h.t??1,0,1),undefined,true);
         if(this.inspectWorldImpact)this.lastWorldImpact={xyz:h.xyz,at:performance.now()};
         this.onWorldContact?.(p,h);
       }

@@ -153,3 +153,24 @@ test('the Hybrid ramp finish uses the same triangle planes as movement and aimin
   material.dispose();
   field.dispose();
 });
+
+test('Hybrid cliff weathering pins connected vertices and leaves the aim proxy intact',()=>{
+  const hybrid=read('yeonmok-world3d-hybrid'), group=new THREE.Group();
+  const field=buildWorldTerrain(map,hybrid,group,art);
+  const proxy=field.occlusion.find(mesh=>mesh.name==='cliff'), display=group.getObjectByName('cliff');
+  const physical=positions(proxy), beauty=positions(display), joined=new Set();
+  const key=(xyz,i)=>[0,1,2].map(j=>Math.round(xyz[i+j]*1e4)).join(',');
+  for(const [kind,xyz] of Object.entries(hybrid.surfaces)){
+    if(kind==='cliff'||kind==='valley')continue;
+    for(let i=0;i<xyz.length;i+=3)joined.add(key(xyz,i));
+  }
+  let largest=0, pins=0;
+  for(let i=0;i<physical.length;i+=3){
+    const distance=Math.hypot(...[0,1,2].map(j=>physical[i+j]-beauty[i+j]));
+    if(joined.has(key(physical,i))){assert.equal(distance,0);pins++;}
+    largest=Math.max(largest,distance);
+  }
+  assert.ok(pins>0&&largest>.025&&largest<.101,{pins,largest});
+  assert.equal(proxy.parent,null);
+  field.dispose();
+});

@@ -126,6 +126,16 @@ export function sculptCliff(source,packet,map,quality=false){
   const geometry=source.clone();
   const points=geometry.getAttribute('position');
   const bands=packet.metersPerLevel;
+  const junction=new Set();
+  const joinKey=(x,y,z)=>[x,y,z].map(v=>Math.round(v*1e4)).join(',');
+  if(packet.elevationRevision){
+    // Hybrid Minor elevations move the cap and toe off the old Major plane.
+    // Pin any vertex touching the compiled support, bank, or water by position.
+    for(const [kind,xyz] of Object.entries(packet.surfaces)){
+      if(kind==='cliff'||kind==='valley')continue;
+      for(let i=0;i<xyz.length;i+=3)junction.add(joinKey(xyz[i],xyz[i+1],xyz[i+2]));
+    }
+  }
   const faces=packet.connectors.concat(packet.bridges).map(link=>link.sides.flat().map(
     ([x,z])=>[x*packet.metersPerCell/map.tileWidth,z*packet.metersPerCell/map.tileHeight]));
   function nearJunction(x,z){
@@ -154,13 +164,13 @@ export function sculptCliff(source,packet,map,quality=false){
   for(let i=0;i<points.count;i++){
     const x=points.getX(i), y=points.getY(i), z=points.getZ(i), normal=normals.get(key(i));
     if(!normal||y<.10)continue;
-    if(nearJunction(x,z))continue;
+    if(nearJunction(x,z)||junction.has(joinKey(x,y,z)))continue;
     const vertical=(y%bands)/bands;
     const envelope=THREE.MathUtils.smoothstep(vertical,.09,.30)*
       (1-THREE.MathUtils.smoothstep(vertical,.67,.91));
     if(!envelope)continue;
     direction.set(normal.x,0,normal.z).normalize();
-    if(quality){
+    if(quality||packet.elevationRevision){
       const seam=x*.89+z*.68+y*.75;
       const slab=THREE.MathUtils.smoothstep(Math.sin(seam),-.68,.6);
       const fold=THREE.MathUtils.smoothstep(Math.sin(x*.48-z*.73),-.72,.60);
@@ -168,7 +178,8 @@ export function sculptCliff(source,packet,map,quality=false){
       // A broad recessed rounded face and shallow diagonal breaks. The cap, toe, and
       // the rims of all passages retain the authored edge exactly.
       const carve=-(.033+.102*slab+.042*fold)*envelope-(.026*fold)*mantle;
-      points.setXYZ(i,x+direction.x*carve,y,z+direction.z*carve);
+      const offset=packet.elevationRevision?Math.max(carve,-.10):carve;
+      points.setXYZ(i,x+direction.x*offset,y,z+direction.z*offset);
       continue;
     }
     const weather=Math.sin(x*1.48+z*1.83)*.6+Math.sin(x*3.71-z*2.30+y*3.75)*.4;

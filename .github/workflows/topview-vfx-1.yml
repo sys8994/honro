@@ -1,0 +1,37 @@
+name: Verify Full 3D flight VFX on the candidate
+on:
+  push:
+    branches: [work/world-3d-vfx-20261201]
+    paths:
+      - 'topview/**'
+      - '.github/workflows/topview-vfx-1.yml'
+permissions:
+  contents: read
+jobs:
+  standard-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          sparse-checkout: |
+            game
+            shared
+            topview
+            tools
+            web
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'shapely==2.1.2'
+      - run: npm ci && npm ci --prefix game
+      - run: npm run build
+      - name: Verify authored GLB and hit geometry
+        run: |
+          node topview/tools/model-projectiles.mjs
+          git diff --exit-code -- topview/assets/projectiles/vfx1
+          node --test topview/tests/world3d-skill-geometry.test.mjs topview/tests/world3d-collision.test.mjs

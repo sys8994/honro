@@ -83,7 +83,8 @@ jobs:
                              *Path('topview/src').glob('world3d-*.mjs'),
                              *Path('topview/assets/world3d/props').glob('*.glb'),
                              *Path('topview/assets/world3d/materials').glob('*.webp'),
-                             *Path('topview/assets/world3d/art3').glob('*.webp')]
+                             *Path('topview/assets/world3d/art3').glob('*.webp'),
+                             *Path('topview/assets/projectiles/vfx1').glob('*')]
               for path in world_files:
                   entries[str(path)] = str(path)
           expected = {url: hashlib.sha256(Path(path).read_bytes()).digest() for url, path in entries.items()}
@@ -127,6 +128,9 @@ jobs:
       - name: Check integrated skill contracts in Yeonmok
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
         run: python topview/tests/public_test.py topview/tests/world3d-skill-redesign.py --skill-q --base "${PUBLIC_ROOT}" --out _local/public-entry/m35-skills
+      - name: Verify actual flight history and impact art in production
+        if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
+        run: python topview/tests/public_test.py topview/tests/world3d-vfx.py --cases A01,M02,O01 --base "${PUBLIC_ROOT}" --out _local/public-entry/m35-vfx
       - name: Check the rotated Full 3D camera
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
         run: python topview/tests/public_test.py topview/tests/m32_camera.py --base "${PUBLIC_ROOT}" --out _local/public-entry/m32-camera

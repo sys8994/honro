@@ -15,6 +15,7 @@ import {dressShrine} from './world3d-artq-shrine.mjs';
 import {terrainArt} from './world3d-surface-art.mjs';
 import {buildWorldEnvironment} from './world3d-environment.mjs';
 import {objectArt} from './world3d-object-art.mjs';
+import {loadFlightModels} from './world3d-vfx-models.mjs';
 
 const mapPixelsPerMeter=40;
 const fov=38;
@@ -26,11 +27,15 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const world=new THREE.Scene();
   const landscape=new THREE.Group(),props=new THREE.Group();
   world.add(landscape,props);
-  const art=terrainArt(location.search);
-  const finish=objectArt(location.search);
+  const query=new URLSearchParams(location.search);
+  const art=terrainArt(query);
+  const finish=objectArt(query);
   const terrain=buildWorldTerrain(map,packet,landscape,art,spatial);
-  const [propsReport,actorLibrary]=await Promise.all([
-    buildWorldProps(map,props,terrain,finish),loadWorldActors(base,finish),terrain.ready,
+  const [propsReport,actorLibrary,projectileModels]=await Promise.all([
+    buildWorldProps(map,props,terrain,finish),loadWorldActors(base,finish),
+    query.get('vfx')==='0'?null:loadFlightModels().catch(error=>{
+      console.warn('Full 3D projectile models unavailable',error);return null;
+    }),terrain.ready,
   ]);
   const trim=art?.materialFinish&&packet.collision?addAct1Connectors({THREE,scene:landscape,map,packet,terrain}):null;
   if(trim)await trim.ready;
@@ -41,7 +46,6 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     environment=buildWorldEnvironment(map,packet,propsReport,decoration,art.quality);
     world.add(decoration);
   }
-  const query=new URLSearchParams(location.search);
   if(query.get('artq')!=='0'&&query.get('artqProps')!=='0'&&query.get('artqShrine')!=='0'){
     dressShrine(world,propsReport.placed);
   }
@@ -145,7 +149,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.actors3d=actorLibrary.create(this.actorGroup,terrain,projection);
       this.marks3d=new WorldMarks(world,terrain,spatial);
       this.diagnostics=new WorldBattleDiagnostics(world,packet);
-      this.projectiles3d=new WorldProjectiles(world,spatial,terrain.scale,query.get('artq')!=='0'&&query.get('artqFx')!=='legacy');
+      this.projectiles3d=new WorldProjectiles(world,spatial,terrain.scale,projectileModels,
+        query.get('artq')!=='0'&&query.get('artqFx')!=='legacy');
       if(art5Preview)this.art5Preview=art5Preview(world);
       this.worldStats={device};
       const host=canvas.parentElement;
@@ -401,7 +406,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.worldStats={device,elevationRevision:packet.elevationRevision,collisionTriangles:spatial.collision.stats.triangles,...renderer.info.render,...renderer.info.memory,...lighting.stats(),actors:actors.size,
         props:propsReport.instances,propBatches:propsReport.batches,propTriangles:propsReport.triangles,
         propAlphaTriangles:propsReport.alphaTriangles,environment,connectorTrim:trim?.parts,
-        guideMs:afterGuide-beforeGuide,projectileVisualMs,
+        guideMs:afterGuide-beforeGuide,projectileVisualMs,flightVfx:this.projectiles3d.stats,
         width:screen.width,height:screen.height,submitMs:renderMs,frameWorkMs:performance.now()-start};
       this.time+=dt;
     }
