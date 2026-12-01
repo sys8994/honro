@@ -100,6 +100,23 @@ html:is([data-ui-coarse],[data-ui-touch=true]) .ui1-hint span:first-child{displa
 }
 .ui1-cinematic h2{margin:0;color:#dfc593;font-size:13px}
 .ui1-cinematic p{max-height:32dvh;margin:0;overflow:auto;overscroll-behavior:contain;font-size:clamp(14px,2vw,18px);line-height:1.6}
+.ui1-cinematic.has-portrait{
+  --cast-portrait-width:clamp(126px,23vw,225px);
+  min-height:114px;align-content:end;padding-inline-start:calc(var(--cast-portrait-width) + 15px);
+  background:linear-gradient(90deg,#182020e8,#171b17f5 38%);
+}
+.ui1-cinematic-portrait{
+  position:absolute;inset:auto auto 0 0;width:var(--cast-portrait-width);
+  height:min(calc(var(--cast-portrait-width)*1.20),49dvh);pointer-events:none;
+  mask-image:linear-gradient(to bottom,#000 83%,transparent);
+}
+.ui1-cinematic-portrait[hidden]{display:none}
+.ui1-cinematic-portrait :is(img,canvas){width:100%;height:100%;object-fit:contain;object-position:bottom}
+.ui1-cinematic-portrait img{transform:scale(var(--portrait-zoom,1));transform-origin:bottom center}
+@media(max-width:540px){
+  .ui1-cinematic.has-portrait{--cast-portrait-width:clamp(105px,32vw,153px);padding-inline-start:calc(var(--cast-portrait-width) + 7px)}
+  .ui1-cinematic.has-portrait p{font-size:14px}
+}
 .ui1-cinematic-actions:empty{display:none}
 .ui1-cinematic-actions{display:flex;justify-content:flex-end;gap:6px}
 .honro .ui1-cinematic-actions button{min-height:44px;padding:4px 8px;border-radius:2px;border-color:#897b55;background:#282e23;color:#f4e0b2}

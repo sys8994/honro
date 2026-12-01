@@ -1,0 +1,2082 @@
+{
+  "fixture": "Actual Chapter 8 roster; private engine copies, lawful starting support 2.5m south of s8-4. Each player skill uses its class and rank 4. No scene rendering inside timing loops.",
+  "before": {
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "stage": 8,
+    "actors": 42,
+    "collisionTriangles": 142514,
+    "results": [
+      {
+        "id": "A01",
+        "cls": "archer",
+        "forecast": [
+          88.69999998807907,
+          23.5,
+          11.900000005960464
+        ],
+        "castMs": 1.9000000059604645,
+        "accepted": true,
+        "ticks": 24,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 18.599999994039536,
+        "flightTickP95Ms": 11.099999994039536
+      },
+      {
+        "id": "A02",
+        "cls": "archer",
+        "forecast": [
+          26.5,
+          26.399999976158142,
+          28.5
+        ],
+        "castMs": 1.7000000178813934,
+        "accepted": true,
+        "ticks": 69,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 9.900000005960464,
+        "flightTickP95Ms": 4.5
+      },
+      {
+        "id": "A03",
+        "cls": "archer",
+        "forecast": [
+          13,
+          11.900000005960464,
+          14.800000011920929
+        ],
+        "castMs": 1.199999988079071,
+        "accepted": true,
+        "ticks": 24,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 6,
+        "flightTickP95Ms": 3.699999988079071
+      },
+      {
+        "id": "A04",
+        "cls": "archer",
+        "forecast": [
+          7.5,
+          6.5999999940395355,
+          7.299999982118607
+        ],
+        "castMs": 4.200000017881393,
+        "accepted": true,
+        "ticks": 109,
+        "peakProjectiles": 6,
+        "phase": "review",
+        "flightTickMaxMs": 17,
+        "flightTickP95Ms": 13.5
+      },
+      {
+        "id": "A05",
+        "cls": "archer",
+        "forecast": [
+          8.699999988079071,
+          7.699999988079071,
+          6.700000017881393
+        ],
+        "castMs": 1.0999999940395355,
+        "accepted": true,
+        "ticks": 91,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 8.099999994039536,
+        "flightTickP95Ms": 6.5
+      },
+      {
+        "id": "A06",
+        "cls": "archer",
+        "forecast": [
+          8.5,
+          6.100000023841858,
+          6.199999988079071
+        ],
+        "castMs": 1.0999999940395355,
+        "accepted": true,
+        "ticks": 23,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 5,
+        "flightTickP95Ms": 4.300000011920929
+      },
+      {
+        "id": "A07",
+        "cls": "archer",
+        "forecast": [
+          12.200000017881393,
+          8.699999988079071,
+          8.800000011920929
+        ],
+        "castMs": 0.8999999761581421,
+        "accepted": true,
+        "ticks": 84,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 6.699999988079071,
+        "flightTickP95Ms": 2.2000000178813934
+      },
+      {
+        "id": "A08",
+        "cls": "archer",
+        "forecast": [
+          7.699999988079071,
+          5.5999999940395355,
+          5.9000000059604645
+        ],
+        "castMs": 2.300000011920929,
+        "accepted": true,
+        "ticks": 251,
+        "peakProjectiles": 5,
+        "phase": "review",
+        "flightTickMaxMs": 41.599999994039536,
+        "flightTickP95Ms": 9.300000011920929
+      },
+      {
+        "id": "A09",
+        "cls": "archer",
+        "forecast": [
+          27.200000017881393,
+          42.79999998211861,
+          35.70000001788139
+        ],
+        "castMs": 0.8999999761581421,
+        "accepted": true,
+        "ticks": 294,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 5,
+        "flightTickP95Ms": 3.0999999940395355
+      },
+      {
+        "id": "A10",
+        "cls": "archer",
+        "forecast": [
+          6,
+          3.5999999940395355,
+          4
+        ],
+        "castMs": 1.300000011920929,
+        "accepted": true,
+        "ticks": 15,
+        "peakProjectiles": 0,
+        "phase": "review",
+        "flightTickMaxMs": 0.30000001192092896,
+        "flightTickP95Ms": 0.30000001192092896
+      },
+      {
+        "id": "A11",
+        "cls": "archer",
+        "forecast": [
+          24.400000005960464,
+          26.5,
+          21.599999994039536
+        ],
+        "castMs": 0.7999999821186066,
+        "accepted": true,
+        "ticks": 155,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 10.399999976158142,
+        "flightTickP95Ms": 0.30000001192092896
+      },
+      {
+        "id": "A12",
+        "cls": "archer",
+        "forecast": [
+          23.200000017881393,
+          14,
+          31.599999994039536
+        ],
+        "castMs": 2.300000011920929,
+        "accepted": true,
+        "ticks": 76,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 26.200000017881393,
+        "flightTickP95Ms": 5.5
+      },
+      {
+        "id": "A13",
+        "cls": "archer",
+        "forecast": [
+          13.400000005960464,
+          8.699999988079071,
+          8.800000011920929
+        ],
+        "castMs": 1.199999988079071,
+        "accepted": true,
+        "ticks": 24,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 5.300000011920929,
+        "flightTickP95Ms": 3.899999976158142
+      },
+      {
+        "id": "A14",
+        "cls": "archer",
+        "forecast": [
+          6.800000011920929,
+          6,
+          5.9000000059604645
+        ],
+        "castMs": 0.699999988079071,
+        "accepted": true,
+        "ticks": 23,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 5.199999988079071,
+        "flightTickP95Ms": 4.4000000059604645
+      },
+      {
+        "id": "A15",
+        "cls": "archer",
+        "forecast": [
+          13.400000005960464,
+          14.099999994039536,
+          13.5
+        ],
+        "castMs": 0.9000000059604645,
+        "accepted": true,
+        "ticks": 284,
+        "peakProjectiles": 7,
+        "phase": "review",
+        "flightTickMaxMs": 384.30000001192093,
+        "flightTickP95Ms": 297.7000000178814
+      },
+      {
+        "id": "A99",
+        "cls": "archer",
+        "forecast": [
+          9.5,
+          5.199999988079071,
+          6.0999999940395355
+        ],
+        "castMs": 1.100000023841858,
+        "accepted": true,
+        "ticks": 22,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 4.600000023841858,
+        "flightTickP95Ms": 4
+      },
+      {
+        "id": "M01",
+        "cls": "mage",
+        "forecast": [
+          8.900000005960464,
+          9.699999988079071,
+          6
+        ],
+        "castMs": 1,
+        "accepted": true,
+        "ticks": 71,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 4.300000011920929,
+        "flightTickP95Ms": 2.9000000059604645
+      },
+      {
+        "id": "M02",
+        "cls": "mage",
+        "forecast": [
+          44.30000001192093,
+          48.69999998807907,
+          45.30000001192093
+        ],
+        "castMs": 1,
+        "accepted": true,
+        "ticks": 392,
+        "peakProjectiles": 9,
+        "phase": "review",
+        "flightTickMaxMs": 74.19999998807907,
+        "flightTickP95Ms": 18.100000023841858
+      },
+      {
+        "id": "M03",
+        "cls": "mage",
+        "forecast": [
+          12.400000005960464,
+          13.299999982118607,
+          52
+        ],
+        "castMs": 8,
+        "accepted": true,
+        "ticks": 34,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 15.700000017881393,
+        "flightTickP95Ms": 6
+      },
+      {
+        "id": "M04",
+        "cls": "mage",
+        "forecast": [
+          25.69999998807907,
+          21.80000001192093,
+          27.69999998807907
+        ],
+        "castMs": 1,
+        "accepted": true,
+        "ticks": 144,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 5.300000011920929,
+        "flightTickP95Ms": 0.30000001192092896
+      },
+      {
+        "id": "M05",
+        "cls": "mage",
+        "forecast": [
+          19,
+          22.099999994039536,
+          22.400000005960464
+        ],
+        "castMs": 1.5,
+        "accepted": true,
+        "ticks": 177,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 2.5,
+        "flightTickP95Ms": 0.3999999761581421
+      },
+      {
+        "id": "M06",
+        "cls": "mage",
+        "forecast": [
+          20.599999994039536,
+          18.5,
+          29.80000001192093
+        ],
+        "castMs": 1.4000000059604645,
+        "accepted": true,
+        "ticks": 193,
+        "peakProjectiles": 9,
+        "phase": "review",
+        "flightTickMaxMs": 20.19999998807907,
+        "flightTickP95Ms": 18.400000005960464
+      },
+      {
+        "id": "M07",
+        "cls": "mage",
+        "forecast": [
+          16.200000017881393,
+          17,
+          25.299999982118607
+        ],
+        "castMs": 1.300000011920929,
+        "accepted": true,
+        "ticks": 156,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 1.199999988079071,
+        "flightTickP95Ms": 0.4000000059604645
+      },
+      {
+        "id": "M08",
+        "cls": "mage",
+        "forecast": [
+          18.19999998807907,
+          15.800000011920929,
+          22.19999998807907
+        ],
+        "castMs": 0.9000000059604645,
+        "accepted": true,
+        "ticks": 153,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 0.800000011920929,
+        "flightTickP95Ms": 0.30000001192092896
+      },
+      {
+        "id": "M09",
+        "cls": "mage",
+        "forecast": [
+          19.5,
+          18.19999998807907,
+          19.600000023841858
+        ],
+        "castMs": 0.8999999761581421,
+        "accepted": true,
+        "ticks": 144,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 0.5,
+        "flightTickP95Ms": 0.20000001788139343
+      },
+      {
+        "id": "M10",
+        "cls": "mage",
+        "forecast": [
+          14.400000005960464,
+          17.5,
+          23
+        ],
+        "castMs": 1,
+        "accepted": true,
+        "ticks": 148,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 0.6000000238418579,
+        "flightTickP95Ms": 0.29999998211860657
+      },
+      {
+        "id": "M11",
+        "cls": "mage",
+        "forecast": [
+          6.699999988079071,
+          7.300000011920929,
+          6.699999988079071
+        ],
+        "castMs": 0.800000011920929,
+        "accepted": true,
+        "ticks": 55,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 17,
+        "flightTickP95Ms": 0.20000001788139343
+      },
+      {
+        "id": "M12",
+        "cls": "mage",
+        "forecast": [
+          28.599999994039536,
+          24.900000005960464,
+          23.5
+        ],
+        "castMs": 0.9000000059604645,
+        "accepted": true,
+        "ticks": 217,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 4.899999976158142,
+        "flightTickP95Ms": 0.4000000059604645
+      },
+      {
+        "id": "M13",
+        "cls": "mage",
+        "forecast": [
+          18.80000001192093,
+          17.599999994039536,
+          24.900000005960464
+        ],
+        "castMs": 1,
+        "accepted": true,
+        "ticks": 256,
+        "peakProjectiles": 3,
+        "phase": "review",
+        "flightTickMaxMs": 3.0999999940395355,
+        "flightTickP95Ms": 1.199999988079071
+      },
+      {
+        "id": "M14",
+        "cls": "mage",
+        "forecast": [
+          8.199999988079071,
+          7.0999999940395355,
+          5.5999999940395355
+        ],
+        "castMs": 1.100000023841858,
+        "accepted": true,
+        "ticks": 15,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 2.899999976158142,
+        "flightTickP95Ms": 2.899999976158142
+      },
+      {
+        "id": "M15",
+        "cls": "mage",
+        "forecast": [
+          14.799999982118607,
+          12.5,
+          11.200000017881393
+        ],
+        "castMs": 1.199999988079071,
+        "accepted": true,
+        "ticks": 34,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 6.9000000059604645,
+        "flightTickP95Ms": 4.199999988079071
+      },
+      {
+        "id": "M99",
+        "cls": "mage",
+        "forecast": [
+          15,
+          16.599999994039536,
+          23.900000005960464
+        ],
+        "castMs": 1.300000011920929,
+        "accepted": true,
+        "ticks": 153,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 1.199999988079071,
+        "flightTickP95Ms": 0.4000000059604645
+      },
+      {
+        "id": "O01",
+        "cls": "occultist",
+        "forecast": [
+          23.599999994039536,
+          16.19999998807907,
+          12.300000011920929
+        ],
+        "castMs": 16.5,
+        "accepted": true,
+        "ticks": 84,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 5.9000000059604645,
+        "flightTickP95Ms": 2.9000000059604645
+      },
+      {
+        "id": "O02",
+        "cls": "occultist",
+        "forecast": [
+          534.9000000059605,
+          456.09999999403954,
+          536
+        ],
+        "castMs": 648.4000000059605,
+        "accepted": true,
+        "ticks": 210,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 6.0999999940395355,
+        "flightTickP95Ms": 3.300000011920929
+      },
+      {
+        "id": "O03",
+        "cls": "occultist",
+        "forecast": [
+          8.400000005960464,
+          12.199999988079071,
+          8
+        ],
+        "castMs": 13.200000017881393,
+        "accepted": true,
+        "ticks": 142,
+        "peakProjectiles": 7,
+        "phase": "review",
+        "flightTickMaxMs": 25.80000001192093,
+        "flightTickP95Ms": 12.399999976158142
+      },
+      {
+        "id": "O04",
+        "cls": "occultist",
+        "forecast": [
+          10.400000005960464,
+          11,
+          7.699999988079071
+        ],
+        "castMs": 7.800000011920929,
+        "accepted": true,
+        "ticks": 33,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 4.199999988079071,
+        "flightTickP95Ms": 4.0999999940395355
+      },
+      {
+        "id": "O05",
+        "cls": "occultist",
+        "forecast": [
+          306.39999997615814,
+          228.2000000178814,
+          377.09999999403954
+        ],
+        "castMs": 211.80000001192093,
+        "accepted": true,
+        "ticks": 193,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 5.299999982118607,
+        "flightTickP95Ms": 3.4000000059604645
+      },
+      {
+        "id": "O06",
+        "cls": "occultist",
+        "forecast": [
+          10.300000011920929,
+          7.199999988079071,
+          7.9000000059604645
+        ],
+        "castMs": 1,
+        "accepted": true,
+        "ticks": 34,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 3.600000023841858,
+        "flightTickP95Ms": 3.5
+      },
+      {
+        "id": "O07",
+        "cls": "occultist",
+        "forecast": [
+          7.4000000059604645,
+          7.0999999940395355,
+          8.099999994039536
+        ],
+        "castMs": 1.199999988079071,
+        "accepted": true,
+        "ticks": 33,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 4.5,
+        "flightTickP95Ms": 4.299999982118607
+      },
+      {
+        "id": "O08",
+        "cls": "occultist",
+        "forecast": [
+          12.599999994039536,
+          11,
+          9
+        ],
+        "castMs": 1.2000000178813934,
+        "accepted": true,
+        "ticks": 33,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 5.5,
+        "flightTickP95Ms": 3
+      },
+      {
+        "id": "O09",
+        "cls": "occultist",
+        "forecast": [
+          7.299999982118607,
+          7.9000000059604645,
+          7.0999999940395355
+        ],
+        "castMs": 1.0999999940395355,
+        "accepted": true,
+        "ticks": 33,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 4.5,
+        "flightTickP95Ms": 3.5
+      },
+      {
+        "id": "O10",
+        "cls": "occultist",
+        "forecast": [
+          12.199999988079071,
+          11.599999994039536,
+          11.600000023841858
+        ],
+        "castMs": 1,
+        "accepted": true,
+        "ticks": 32,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 7.5,
+        "flightTickP95Ms": 3.899999976158142
+      },
+      {
+        "id": "O11",
+        "cls": "occultist",
+        "forecast": [
+          15.300000011920929,
+          15,
+          17.599999994039536
+        ],
+        "castMs": 1.2000000178813934,
+        "accepted": true,
+        "ticks": 118,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 1.0999999940395355,
+        "flightTickP95Ms": 0.30000001192092896
+      },
+      {
+        "id": "O12",
+        "cls": "occultist",
+        "forecast": [
+          11.799999982118607,
+          14.300000011920929,
+          14.699999988079071
+        ],
+        "castMs": 1,
+        "accepted": true,
+        "ticks": 125,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 0.800000011920929,
+        "flightTickP95Ms": 0.20000001788139343
+      },
+      {
+        "id": "O13",
+        "cls": "occultist",
+        "forecast": [
+          14.400000005960464,
+          13.099999994039536,
+          17.799999982118607
+        ],
+        "castMs": 1,
+        "accepted": true,
+        "ticks": 115,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 1.0999999940395355,
+        "flightTickP95Ms": 0.20000001788139343
+      },
+      {
+        "id": "O14",
+        "cls": "occultist",
+        "forecast": [
+          15.199999988079071,
+          20.5,
+          23.69999998807907
+        ],
+        "castMs": 1.2000000178813934,
+        "accepted": true,
+        "ticks": 161,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 3.199999988079071,
+        "flightTickP95Ms": 0.20000001788139343
+      },
+      {
+        "id": "O15",
+        "cls": "occultist",
+        "forecast": [
+          14,
+          15.599999994039536,
+          17.400000005960464
+        ],
+        "castMs": 1,
+        "accepted": true,
+        "ticks": 149,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 0.7999999821186066,
+        "flightTickP95Ms": 0.20000001788139343
+      },
+      {
+        "id": "O16",
+        "cls": "occultist",
+        "forecast": [
+          10.199999988079071,
+          8.199999988079071,
+          9.700000017881393
+        ],
+        "castMs": 9.5,
+        "accepted": true,
+        "ticks": 289,
+        "peakProjectiles": 12,
+        "phase": "review",
+        "flightTickMaxMs": 161.30000001192093,
+        "flightTickP95Ms": 27.19999998807907
+      },
+      {
+        "id": "S00",
+        "cls": "knight",
+        "forecast": [
+          5.9000000059604645,
+          5.699999988079071,
+          4.699999988079071
+        ],
+        "castMs": 1.2000000178813934,
+        "accepted": true,
+        "ticks": 44,
+        "peakProjectiles": 0,
+        "phase": "review",
+        "flightTickMaxMs": 6.5,
+        "flightTickP95Ms": 0.19999998807907104
+      },
+      {
+        "id": "S01",
+        "cls": "knight",
+        "forecast": [
+          15.099999994039536,
+          18.599999994039536,
+          14.800000011920929
+        ],
+        "castMs": 1,
+        "accepted": true,
+        "ticks": 100,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 2.5999999940395355,
+        "flightTickP95Ms": 0.29999998211860657
+      },
+      {
+        "id": "S02",
+        "cls": "knight",
+        "forecast": [
+          5.4000000059604645,
+          5.700000017881393,
+          4.5
+        ],
+        "castMs": 0.7999999821186066,
+        "accepted": true,
+        "ticks": 59,
+        "peakProjectiles": 0,
+        "phase": "review",
+        "flightTickMaxMs": 5.799999982118607,
+        "flightTickP95Ms": 0.20000001788139343
+      },
+      {
+        "id": "S03",
+        "cls": "knight",
+        "forecast": [
+          4.5999999940395355,
+          5.5999999940395355,
+          5.200000017881393
+        ],
+        "castMs": 1,
+        "accepted": true,
+        "ticks": 44,
+        "peakProjectiles": 0,
+        "phase": "review",
+        "flightTickMaxMs": 7.5,
+        "flightTickP95Ms": 0.19999998807907104
+      },
+      {
+        "id": "S04",
+        "cls": "knight",
+        "forecast": [
+          14.799999982118607,
+          17.900000005960464,
+          15.099999994039536
+        ],
+        "castMs": 1,
+        "accepted": true,
+        "ticks": 126,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 3,
+        "flightTickP95Ms": 0.20000001788139343
+      },
+      {
+        "id": "S05",
+        "cls": "knight",
+        "forecast": [
+          6.0999999940395355,
+          5.5999999940395355,
+          5.9000000059604645
+        ],
+        "castMs": 0.800000011920929,
+        "accepted": true,
+        "ticks": 65,
+        "peakProjectiles": 0,
+        "phase": "review",
+        "flightTickMaxMs": 7.199999988079071,
+        "flightTickP95Ms": 0.10000002384185791
+      },
+      {
+        "id": "S06",
+        "cls": "knight",
+        "forecast": [
+          107.5,
+          135.5,
+          246.40000000596046
+        ],
+        "castMs": 1.5999999940395355,
+        "accepted": true,
+        "ticks": 80,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 9.800000011920929,
+        "flightTickP95Ms": 6.4000000059604645
+      },
+      {
+        "id": "S07",
+        "cls": "knight",
+        "forecast": [
+          6,
+          5.700000017881393,
+          5.799999982118607
+        ],
+        "castMs": 0.9000000059604645,
+        "accepted": true,
+        "ticks": 80,
+        "peakProjectiles": 0,
+        "phase": "review",
+        "flightTickMaxMs": 11.300000011920929,
+        "flightTickP95Ms": 5.800000011920929
+      },
+      {
+        "id": "S08",
+        "cls": "knight",
+        "forecast": [
+          0.09999999403953552,
+          0,
+          0
+        ],
+        "castMs": 1.7000000178813934,
+        "accepted": true,
+        "ticks": 15,
+        "peakProjectiles": 0,
+        "phase": "review",
+        "flightTickMaxMs": 0.29999998211860657,
+        "flightTickP95Ms": 0.29999998211860657
+      },
+      {
+        "id": "S09",
+        "cls": "knight",
+        "forecast": [
+          92,
+          64.09999999403954,
+          55.20000001788139
+        ],
+        "castMs": 1.0999999940395355,
+        "accepted": true,
+        "ticks": 34,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 6.4000000059604645,
+        "flightTickP95Ms": 3.699999988079071
+      },
+      {
+        "id": "S10",
+        "cls": "knight",
+        "forecast": [
+          67.60000002384186,
+          55.19999998807907,
+          45.400000005960464
+        ],
+        "castMs": 1.2999999821186066,
+        "accepted": true,
+        "ticks": 36,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 6.200000017881393,
+        "flightTickP95Ms": 4.799999982118607
+      },
+      {
+        "id": "S11",
+        "cls": "knight",
+        "forecast": [
+          163.5,
+          125.40000000596046,
+          112.5
+        ],
+        "castMs": 1.2999999821186066,
+        "accepted": true,
+        "ticks": 72,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 4.699999988079071,
+        "flightTickP95Ms": 2.7000000178813934
+      },
+      {
+        "id": "S12",
+        "cls": "knight",
+        "forecast": [
+          18.19999998807907,
+          14.400000005960464,
+          11
+        ],
+        "castMs": 1.0999999940395355,
+        "accepted": true,
+        "ticks": 81,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 67.09999999403954,
+        "flightTickP95Ms": 14.699999988079071
+      },
+      {
+        "id": "S13",
+        "cls": "knight",
+        "forecast": [
+          14.300000011920929,
+          20.599999994039536,
+          12.400000005960464
+        ],
+        "castMs": 2.2999999821186066,
+        "accepted": true,
+        "ticks": 115,
+        "peakProjectiles": 1,
+        "phase": "aim",
+        "flightTickMaxMs": 3.5,
+        "flightTickP95Ms": 0.29999998211860657
+      },
+      {
+        "id": "S14",
+        "cls": "knight",
+        "forecast": [
+          73.2000000178814,
+          149.59999999403954,
+          45.79999998211861
+        ],
+        "castMs": 1.7000000178813934,
+        "accepted": true,
+        "ticks": 36,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 6.700000017881393,
+        "flightTickP95Ms": 3.300000011920929
+      },
+      {
+        "id": "S15",
+        "cls": "knight",
+        "forecast": [
+          123.40000000596046,
+          2950.4000000059605,
+          335.2999999821186
+        ],
+        "castMs": 2.100000023841858,
+        "accepted": true,
+        "ticks": 1456,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 59.599999994039536,
+        "flightTickP95Ms": 6.300000011920929
+      }
+    ]
+  },
+  "after": {
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "stage": 8,
+    "actors": 42,
+    "collisionTriangles": 142514,
+    "results": [
+      {
+        "id": "A01",
+        "cls": "archer",
+        "forecast": [
+          64.7000000178814,
+          14.699999988079071,
+          11.900000005960464
+        ],
+        "castMs": 2.2999999821186066,
+        "accepted": true,
+        "ticks": 24,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 11.800000011920929,
+        "flightTickP95Ms": 8.900000005960464
+      },
+      {
+        "id": "A02",
+        "cls": "archer",
+        "forecast": [
+          24.099999994039536,
+          24.19999998807907,
+          28.599999994039536
+        ],
+        "castMs": 4,
+        "accepted": true,
+        "ticks": 69,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 4.9000000059604645,
+        "flightTickP95Ms": 1.199999988079071
+      },
+      {
+        "id": "A03",
+        "cls": "archer",
+        "forecast": [
+          19.30000001192093,
+          13.399999976158142,
+          13.200000017881393
+        ],
+        "castMs": 4.699999988079071,
+        "accepted": true,
+        "ticks": 24,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 3.9000000059604645,
+        "flightTickP95Ms": 1.9000000059604645
+      },
+      {
+        "id": "A04",
+        "cls": "archer",
+        "forecast": [
+          11.5,
+          7.199999988079071,
+          8.800000011920929
+        ],
+        "castMs": 4.300000011920929,
+        "accepted": true,
+        "ticks": 109,
+        "peakProjectiles": 6,
+        "phase": "review",
+        "flightTickMaxMs": 3.899999976158142,
+        "flightTickP95Ms": 1.300000011920929
+      },
+      {
+        "id": "A05",
+        "cls": "archer",
+        "forecast": [
+          6.700000017881393,
+          7.4000000059604645,
+          6.399999976158142
+        ],
+        "castMs": 2.100000023841858,
+        "accepted": true,
+        "ticks": 91,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 2.699999988079071,
+        "flightTickP95Ms": 1.0999999940395355
+      },
+      {
+        "id": "A06",
+        "cls": "archer",
+        "forecast": [
+          8.300000011920929,
+          6.5,
+          8.900000005960464
+        ],
+        "castMs": 2.5999999940395355,
+        "accepted": true,
+        "ticks": 23,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 4.5,
+        "flightTickP95Ms": 4.199999988079071
+      },
+      {
+        "id": "A07",
+        "cls": "archer",
+        "forecast": [
+          8.5,
+          9.299999982118607,
+          9.200000017881393
+        ],
+        "castMs": 1.0999999940395355,
+        "accepted": true,
+        "ticks": 84,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 4.9000000059604645,
+        "flightTickP95Ms": 0.20000001788139343
+      },
+      {
+        "id": "A08",
+        "cls": "archer",
+        "forecast": [
+          13.700000017881393,
+          8.400000005960464,
+          5.699999988079071
+        ],
+        "castMs": 0.9000000059604645,
+        "accepted": true,
+        "ticks": 251,
+        "peakProjectiles": 5,
+        "phase": "review",
+        "flightTickMaxMs": 5,
+        "flightTickP95Ms": 1.0999999940395355
+      },
+      {
+        "id": "A09",
+        "cls": "archer",
+        "forecast": [
+          25.099999994039536,
+          34.400000005960464,
+          39.80000001192093
+        ],
+        "castMs": 0.7999999821186066,
+        "accepted": true,
+        "ticks": 294,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 2.600000023841858,
+        "flightTickP95Ms": 0.30000001192092896
+      },
+      {
+        "id": "A10",
+        "cls": "archer",
+        "forecast": [
+          7.5,
+          3.5,
+          3.2999999821186066
+        ],
+        "castMs": 0.9000000059604645,
+        "accepted": true,
+        "ticks": 15,
+        "peakProjectiles": 0,
+        "phase": "review",
+        "flightTickMaxMs": 0.20000001788139343,
+        "flightTickP95Ms": 0.20000001788139343
+      },
+      {
+        "id": "A11",
+        "cls": "archer",
+        "forecast": [
+          28.400000005960464,
+          30,
+          20.5
+        ],
+        "castMs": 1.0999999940395355,
+        "accepted": true,
+        "ticks": 155,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 10.900000005960464,
+        "flightTickP95Ms": 0.29999998211860657
+      },
+      {
+        "id": "A12",
+        "cls": "archer",
+        "forecast": [
+          22.900000005960464,
+          12.400000005960464,
+          21.400000005960464
+        ],
+        "castMs": 2.9000000059604645,
+        "accepted": true,
+        "ticks": 76,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 2.5,
+        "flightTickP95Ms": 0.5999999940395355
+      },
+      {
+        "id": "A13",
+        "cls": "archer",
+        "forecast": [
+          8,
+          6.4000000059604645,
+          6
+        ],
+        "castMs": 1,
+        "accepted": true,
+        "ticks": 24,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 2.4000000059604645,
+        "flightTickP95Ms": 1.5
+      },
+      {
+        "id": "A14",
+        "cls": "archer",
+        "forecast": [
+          5.5,
+          6.199999988079071,
+          5.600000023841858
+        ],
+        "castMs": 1.199999988079071,
+        "accepted": true,
+        "ticks": 23,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 4.0999999940395355,
+        "flightTickP95Ms": 1.199999988079071
+      },
+      {
+        "id": "A15",
+        "cls": "archer",
+        "forecast": [
+          11.400000005960464,
+          12.599999994039536,
+          14.599999994039536
+        ],
+        "castMs": 0.9000000059604645,
+        "accepted": true,
+        "ticks": 284,
+        "peakProjectiles": 7,
+        "phase": "review",
+        "flightTickMaxMs": 71.80000001192093,
+        "flightTickP95Ms": 25.69999998807907
+      },
+      {
+        "id": "A99",
+        "cls": "archer",
+        "forecast": [
+          13.300000011920929,
+          7.0999999940395355,
+          6.5999999940395355
+        ],
+        "castMs": 1,
+        "accepted": true,
+        "ticks": 22,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 3.5999999940395355,
+        "flightTickP95Ms": 3.0999999940395355
+      },
+      {
+        "id": "M01",
+        "cls": "mage",
+        "forecast": [
+          21.099999994039536,
+          10.900000005960464,
+          7.699999988079071
+        ],
+        "castMs": 1.199999988079071,
+        "accepted": true,
+        "ticks": 71,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 3.2000000178813934,
+        "flightTickP95Ms": 0.4000000059604645
+      },
+      {
+        "id": "M02",
+        "cls": "mage",
+        "forecast": [
+          54.900000005960464,
+          120.5,
+          51.30000001192093
+        ],
+        "castMs": 1.199999988079071,
+        "accepted": true,
+        "ticks": 392,
+        "peakProjectiles": 9,
+        "phase": "review",
+        "flightTickMaxMs": 10.099999994039536,
+        "flightTickP95Ms": 1.7000000178813934
+      },
+      {
+        "id": "M03",
+        "cls": "mage",
+        "forecast": [
+          17.30000001192093,
+          11.799999982118607,
+          11.200000017881393
+        ],
+        "castMs": 1.0999999940395355,
+        "accepted": true,
+        "ticks": 34,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 6.0999999940395355,
+        "flightTickP95Ms": 2.2999999821186066
+      },
+      {
+        "id": "M04",
+        "cls": "mage",
+        "forecast": [
+          20.400000005960464,
+          22.099999994039536,
+          30.099999994039536
+        ],
+        "castMs": 0.800000011920929,
+        "accepted": true,
+        "ticks": 144,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 5.4000000059604645,
+        "flightTickP95Ms": 0.4000000059604645
+      },
+      {
+        "id": "M05",
+        "cls": "mage",
+        "forecast": [
+          17.100000023841858,
+          18.5,
+          31.299999982118607
+        ],
+        "castMs": 0.9000000059604645,
+        "accepted": true,
+        "ticks": 177,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 2.399999976158142,
+        "flightTickP95Ms": 0.29999998211860657
+      },
+      {
+        "id": "M06",
+        "cls": "mage",
+        "forecast": [
+          17.599999994039536,
+          22,
+          26.30000001192093
+        ],
+        "castMs": 0.7999999821186066,
+        "accepted": true,
+        "ticks": 193,
+        "peakProjectiles": 9,
+        "phase": "review",
+        "flightTickMaxMs": 4.600000023841858,
+        "flightTickP95Ms": 1.5999999940395355
+      },
+      {
+        "id": "M07",
+        "cls": "mage",
+        "forecast": [
+          18.80000001192093,
+          18.099999994039536,
+          23.80000001192093
+        ],
+        "castMs": 1.0999999940395355,
+        "accepted": true,
+        "ticks": 156,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 1.4000000059604645,
+        "flightTickP95Ms": 0.30000001192092896
+      },
+      {
+        "id": "M08",
+        "cls": "mage",
+        "forecast": [
+          24.5,
+          17.400000005960464,
+          22.099999994039536
+        ],
+        "castMs": 0.9000000059604645,
+        "accepted": true,
+        "ticks": 153,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 1.5,
+        "flightTickP95Ms": 0.5
+      },
+      {
+        "id": "M09",
+        "cls": "mage",
+        "forecast": [
+          20.099999994039536,
+          15.699999988079071,
+          21.5
+        ],
+        "castMs": 0.800000011920929,
+        "accepted": true,
+        "ticks": 144,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 1.699999988079071,
+        "flightTickP95Ms": 0.3999999761581421
+      },
+      {
+        "id": "M10",
+        "cls": "mage",
+        "forecast": [
+          16.69999998807907,
+          17.200000017881393,
+          23.599999994039536
+        ],
+        "castMs": 0.699999988079071,
+        "accepted": true,
+        "ticks": 148,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 1.199999988079071,
+        "flightTickP95Ms": 0.30000001192092896
+      },
+      {
+        "id": "M11",
+        "cls": "mage",
+        "forecast": [
+          12.399999976158142,
+          6.800000011920929,
+          7.5999999940395355
+        ],
+        "castMs": 1.0999999940395355,
+        "accepted": true,
+        "ticks": 55,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 1.699999988079071,
+        "flightTickP95Ms": 0.4000000059604645
+      },
+      {
+        "id": "M12",
+        "cls": "mage",
+        "forecast": [
+          31.100000023841858,
+          33.19999998807907,
+          27.80000001192093
+        ],
+        "castMs": 0.9000000059604645,
+        "accepted": true,
+        "ticks": 217,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 3.5,
+        "flightTickP95Ms": 0.3999999761581421
+      },
+      {
+        "id": "M13",
+        "cls": "mage",
+        "forecast": [
+          19.19999998807907,
+          16.80000001192093,
+          23.899999976158142
+        ],
+        "castMs": 1.2000000178813934,
+        "accepted": true,
+        "ticks": 256,
+        "peakProjectiles": 3,
+        "phase": "review",
+        "flightTickMaxMs": 4.0999999940395355,
+        "flightTickP95Ms": 0.699999988079071
+      },
+      {
+        "id": "M14",
+        "cls": "mage",
+        "forecast": [
+          8.700000017881393,
+          6.799999982118607,
+          6.100000023841858
+        ],
+        "castMs": 0.699999988079071,
+        "accepted": true,
+        "ticks": 15,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 2.9000000059604645,
+        "flightTickP95Ms": 2.9000000059604645
+      },
+      {
+        "id": "M15",
+        "cls": "mage",
+        "forecast": [
+          20.200000017881393,
+          12.199999988079071,
+          12.200000017881393
+        ],
+        "castMs": 1.0999999940395355,
+        "accepted": true,
+        "ticks": 34,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 8.300000011920929,
+        "flightTickP95Ms": 2.5
+      },
+      {
+        "id": "M99",
+        "cls": "mage",
+        "forecast": [
+          20.69999998807907,
+          23.900000005960464,
+          25.80000001192093
+        ],
+        "castMs": 2.4000000059604645,
+        "accepted": true,
+        "ticks": 153,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 1.300000011920929,
+        "flightTickP95Ms": 0.4000000059604645
+      },
+      {
+        "id": "O01",
+        "cls": "occultist",
+        "forecast": [
+          12.800000011920929,
+          13.099999994039536,
+          8.699999988079071
+        ],
+        "castMs": 0.800000011920929,
+        "accepted": true,
+        "ticks": 84,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 4.0999999940395355,
+        "flightTickP95Ms": 0.5
+      },
+      {
+        "id": "O02",
+        "cls": "occultist",
+        "forecast": [
+          36.10000002384186,
+          37.79999998211861,
+          43
+        ],
+        "castMs": 1.2000000178813934,
+        "accepted": true,
+        "ticks": 210,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 4.199999988079071,
+        "flightTickP95Ms": 0.4000000059604645
+      },
+      {
+        "id": "O03",
+        "cls": "occultist",
+        "forecast": [
+          10.300000011920929,
+          9.199999988079071,
+          6.4000000059604645
+        ],
+        "castMs": 0.699999988079071,
+        "accepted": true,
+        "ticks": 142,
+        "peakProjectiles": 7,
+        "phase": "review",
+        "flightTickMaxMs": 8.400000005960464,
+        "flightTickP95Ms": 2.199999988079071
+      },
+      {
+        "id": "O04",
+        "cls": "occultist",
+        "forecast": [
+          7.4000000059604645,
+          8.300000011920929,
+          6.4000000059604645
+        ],
+        "castMs": 0.5999999940395355,
+        "accepted": true,
+        "ticks": 33,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 2.5,
+        "flightTickP95Ms": 0.800000011920929
+      },
+      {
+        "id": "O05",
+        "cls": "occultist",
+        "forecast": [
+          33.69999998807907,
+          21.599999994039536,
+          20.5
+        ],
+        "castMs": 0.800000011920929,
+        "accepted": true,
+        "ticks": 193,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 3.9000000059604645,
+        "flightTickP95Ms": 0.5
+      },
+      {
+        "id": "O06",
+        "cls": "occultist",
+        "forecast": [
+          17.80000001192093,
+          7.5999999940395355,
+          7.5
+        ],
+        "castMs": 0.9000000059604645,
+        "accepted": true,
+        "ticks": 34,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 3.7999999821186066,
+        "flightTickP95Ms": 1.0999999940395355
+      },
+      {
+        "id": "O07",
+        "cls": "occultist",
+        "forecast": [
+          8.099999994039536,
+          8.099999994039536,
+          6.9000000059604645
+        ],
+        "castMs": 1.300000011920929,
+        "accepted": true,
+        "ticks": 33,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 2.2999999821186066,
+        "flightTickP95Ms": 1.699999988079071
+      },
+      {
+        "id": "O08",
+        "cls": "occultist",
+        "forecast": [
+          14.599999994039536,
+          11.099999994039536,
+          12.100000023841858
+        ],
+        "castMs": 0.7999999821186066,
+        "accepted": true,
+        "ticks": 33,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 3.9000000059604645,
+        "flightTickP95Ms": 2.4000000059604645
+      },
+      {
+        "id": "O09",
+        "cls": "occultist",
+        "forecast": [
+          8.199999988079071,
+          6.200000017881393,
+          6.0999999940395355
+        ],
+        "castMs": 0.9000000059604645,
+        "accepted": true,
+        "ticks": 33,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 4.199999988079071,
+        "flightTickP95Ms": 0.699999988079071
+      },
+      {
+        "id": "O10",
+        "cls": "occultist",
+        "forecast": [
+          15.099999994039536,
+          19.200000017881393,
+          13.5
+        ],
+        "castMs": 1.0999999940395355,
+        "accepted": true,
+        "ticks": 32,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 6.799999982118607,
+        "flightTickP95Ms": 3.800000011920929
+      },
+      {
+        "id": "O11",
+        "cls": "occultist",
+        "forecast": [
+          14.599999994039536,
+          14.100000023841858,
+          22.5
+        ],
+        "castMs": 0.8999999761581421,
+        "accepted": true,
+        "ticks": 118,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 0.5999999940395355,
+        "flightTickP95Ms": 0.30000001192092896
+      },
+      {
+        "id": "O12",
+        "cls": "occultist",
+        "forecast": [
+          13.199999988079071,
+          14.200000017881393,
+          19.899999976158142
+        ],
+        "castMs": 2,
+        "accepted": true,
+        "ticks": 125,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 1.2000000178813934,
+        "flightTickP95Ms": 0.4000000059604645
+      },
+      {
+        "id": "O13",
+        "cls": "occultist",
+        "forecast": [
+          14.400000005960464,
+          14.799999982118607,
+          21
+        ],
+        "castMs": 19.900000005960464,
+        "accepted": true,
+        "ticks": 115,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 11.099999994039536,
+        "flightTickP95Ms": 1.199999988079071
+      },
+      {
+        "id": "O14",
+        "cls": "occultist",
+        "forecast": [
+          23.900000005960464,
+          23.899999976158142,
+          27.200000017881393
+        ],
+        "castMs": 1,
+        "accepted": true,
+        "ticks": 161,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 3.5999999940395355,
+        "flightTickP95Ms": 0.20000001788139343
+      },
+      {
+        "id": "O15",
+        "cls": "occultist",
+        "forecast": [
+          18,
+          18.399999976158142,
+          18.400000005960464
+        ],
+        "castMs": 1.2000000178813934,
+        "accepted": true,
+        "ticks": 149,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 1.300000011920929,
+        "flightTickP95Ms": 0.20000001788139343
+      },
+      {
+        "id": "O16",
+        "cls": "occultist",
+        "forecast": [
+          11.199999988079071,
+          9.400000005960464,
+          12.299999982118607
+        ],
+        "castMs": 2.2000000178813934,
+        "accepted": true,
+        "ticks": 289,
+        "peakProjectiles": 12,
+        "phase": "review",
+        "flightTickMaxMs": 23.900000005960464,
+        "flightTickP95Ms": 2.300000011920929
+      },
+      {
+        "id": "S00",
+        "cls": "knight",
+        "forecast": [
+          8,
+          6.4000000059604645,
+          6.5999999940395355
+        ],
+        "castMs": 1.5,
+        "accepted": true,
+        "ticks": 44,
+        "peakProjectiles": 0,
+        "phase": "review",
+        "flightTickMaxMs": 8.099999994039536,
+        "flightTickP95Ms": 0.30000001192092896
+      },
+      {
+        "id": "S01",
+        "cls": "knight",
+        "forecast": [
+          14.099999994039536,
+          16.80000001192093,
+          15.699999988079071
+        ],
+        "castMs": 1.300000011920929,
+        "accepted": true,
+        "ticks": 100,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 2.800000011920929,
+        "flightTickP95Ms": 0.3999999761581421
+      },
+      {
+        "id": "S02",
+        "cls": "knight",
+        "forecast": [
+          6.199999988079071,
+          5.300000011920929,
+          6.5
+        ],
+        "castMs": 0.699999988079071,
+        "accepted": true,
+        "ticks": 59,
+        "peakProjectiles": 0,
+        "phase": "review",
+        "flightTickMaxMs": 5.5999999940395355,
+        "flightTickP95Ms": 0.20000001788139343
+      },
+      {
+        "id": "S03",
+        "cls": "knight",
+        "forecast": [
+          5.799999982118607,
+          5.5,
+          6.200000017881393
+        ],
+        "castMs": 0.5999999940395355,
+        "accepted": true,
+        "ticks": 44,
+        "peakProjectiles": 0,
+        "phase": "review",
+        "flightTickMaxMs": 4.9000000059604645,
+        "flightTickP95Ms": 0.10000002384185791
+      },
+      {
+        "id": "S04",
+        "cls": "knight",
+        "forecast": [
+          17.099999994039536,
+          20.900000005960464,
+          16
+        ],
+        "castMs": 1.199999988079071,
+        "accepted": true,
+        "ticks": 126,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 5.4000000059604645,
+        "flightTickP95Ms": 0.30000001192092896
+      },
+      {
+        "id": "S05",
+        "cls": "knight",
+        "forecast": [
+          8.900000005960464,
+          6.199999988079071,
+          5.5
+        ],
+        "castMs": 1.199999988079071,
+        "accepted": true,
+        "ticks": 65,
+        "peakProjectiles": 0,
+        "phase": "review",
+        "flightTickMaxMs": 9.299999982118607,
+        "flightTickP95Ms": 0.10000002384185791
+      },
+      {
+        "id": "S06",
+        "cls": "knight",
+        "forecast": [
+          21.599999994039536,
+          22.700000017881393,
+          22.599999994039536
+        ],
+        "castMs": 1,
+        "accepted": true,
+        "ticks": 80,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 3.0999999940395355,
+        "flightTickP95Ms": 0.699999988079071
+      },
+      {
+        "id": "S07",
+        "cls": "knight",
+        "forecast": [
+          5.5,
+          6.5,
+          6.5999999940395355
+        ],
+        "castMs": 0.7999999821186066,
+        "accepted": true,
+        "ticks": 80,
+        "peakProjectiles": 0,
+        "phase": "review",
+        "flightTickMaxMs": 6.800000011920929,
+        "flightTickP95Ms": 5.4000000059604645
+      },
+      {
+        "id": "S08",
+        "cls": "knight",
+        "forecast": [
+          0,
+          0,
+          0
+        ],
+        "castMs": 1,
+        "accepted": true,
+        "ticks": 15,
+        "peakProjectiles": 0,
+        "phase": "review",
+        "flightTickMaxMs": 0.4000000059604645,
+        "flightTickP95Ms": 0.4000000059604645
+      },
+      {
+        "id": "S09",
+        "cls": "knight",
+        "forecast": [
+          88.40000000596046,
+          62.900000005960464,
+          67.40000000596046
+        ],
+        "castMs": 0.7999999821186066,
+        "accepted": true,
+        "ticks": 34,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 4.0999999940395355,
+        "flightTickP95Ms": 3.7000000178813934
+      },
+      {
+        "id": "S10",
+        "cls": "knight",
+        "forecast": [
+          13.099999994039536,
+          11.900000005960464,
+          11.700000017881393
+        ],
+        "castMs": 2.399999976158142,
+        "accepted": true,
+        "ticks": 36,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 2.5,
+        "flightTickP95Ms": 2.300000011920929
+      },
+      {
+        "id": "S11",
+        "cls": "knight",
+        "forecast": [
+          18.100000023841858,
+          16.5,
+          12.799999982118607
+        ],
+        "castMs": 1.9000000059604645,
+        "accepted": true,
+        "ticks": 72,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 2.5999999940395355,
+        "flightTickP95Ms": 0.4000000059604645
+      },
+      {
+        "id": "S12",
+        "cls": "knight",
+        "forecast": [
+          19.5,
+          14.399999976158142,
+          10.400000005960464
+        ],
+        "castMs": 0.800000011920929,
+        "accepted": true,
+        "ticks": 81,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 13.5,
+        "flightTickP95Ms": 13.099999994039536
+      },
+      {
+        "id": "S13",
+        "cls": "knight",
+        "forecast": [
+          13.400000005960464,
+          16.099999994039536,
+          14.199999988079071
+        ],
+        "castMs": 1,
+        "accepted": true,
+        "ticks": 115,
+        "peakProjectiles": 1,
+        "phase": "aim",
+        "flightTickMaxMs": 4.0999999940395355,
+        "flightTickP95Ms": 0.29999998211860657
+      },
+      {
+        "id": "S14",
+        "cls": "knight",
+        "forecast": [
+          15.900000005960464,
+          19.30000001192093,
+          12.399999976158142
+        ],
+        "castMs": 0.800000011920929,
+        "accepted": true,
+        "ticks": 36,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 3.5,
+        "flightTickP95Ms": 2.300000011920929
+      },
+      {
+        "id": "S15",
+        "cls": "knight",
+        "forecast": [
+          18.599999994039536,
+          19.900000005960464,
+          17.099999994039536
+        ],
+        "castMs": 1,
+        "accepted": true,
+        "ticks": 107,
+        "peakProjectiles": 1,
+        "phase": "review",
+        "flightTickMaxMs": 2.199999988079071,
+        "flightTickP95Ms": 0.5
+      }
+    ]
+  },
+  "geometry": {
+    "rays": 840,
+    "contacts": 452,
+    "longRays": 120,
+    "baselineMs": [
+      2.275784000000158,
+      25.037960999999996,
+      70.39797700000008
+    ],
+    "candidateMs": [
+      0.8539630000000216,
+      21.47255700000005,
+      76.27849400000014
+    ]
+  }
+}

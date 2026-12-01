@@ -128,29 +128,42 @@ export function buildWorldCollision(packet,supportMargin=0) {
   }
   if (!triangles) throw Error('Empty world collision mesh');
 
-  function nearby(x0,y0,x1,y1) {
+  function nearby(x0,y0,x1,y1,start,delta,radius) {
     const a=Math.max(left,cell(x0)), b=Math.max(top,cell(y0));
     const c=Math.min(right,cell(x1)), d=Math.min(bottom,cell(y1));
     if (a>c || b>d) return NO_TRIANGLES;
     if (a===c && b===d) return cells.get(key(a,b)) ?? NO_TRIANGLES;
     const found=new Set();
-    for (let x=a;x<=c;x++) for (let y=b;y<=d;y++) {
-      for (const triangle of cells.get(key(x,y)) ?? NO_TRIANGLES) found.add(triangle);
+    const diagonal=start&&Math.abs(delta.x)>EPS&&c-a>=2&&d-b>=2;
+    for (let x=a;x<=c;x++) {
+      let first=b,last=d;
+      if(diagonal){
+        // A long line of sight uses only the rows it can touch in this column.
+        const t0=(x*CELL-radius-start.x)/delta.x,t1=((x+1)*CELL+radius-start.x)/delta.x;
+        const y0=start.y+delta.y*Math.max(0,Math.min(t0,t1));
+        const y1=start.y+delta.y*Math.min(1,Math.max(t0,t1));
+        first=Math.max(b,cell(Math.min(y0,y1)-radius-EPS));
+        last=Math.min(d,cell(Math.max(y0,y1)+radius+EPS));
+      }
+      for(let y=first;y<=last;y++){
+        for (const triangle of cells.get(key(x,y)) ?? NO_TRIANGLES) found.add(triangle);
+      }
     }
     return found;
   }
 
-  function sweep(start,end,radius=0,accept) {
+  function sweep(start,end,radius=0,accept,firstHit=false) {
     const min=point(Math.min(start.x,end.x)-radius,Math.min(start.y,end.y)-radius,Math.min(start.z,end.z)-radius);
     const max=point(Math.max(start.x,end.x)+radius,Math.max(start.y,end.y)+radius,Math.max(start.z,end.z)+radius);
     const delta=offset(end,start);
     let best, time=1+EPS, approach=-Infinity;
-    for (const triangle of nearby(min.x,min.y,max.x,max.y)) {
+    for (const triangle of nearby(min.x,min.y,max.x,max.y,start,delta,radius)) {
       if (triangle.min.x>max.x+EPS || triangle.max.x<min.x-EPS || triangle.min.y>max.y+EPS ||
           triangle.max.y<min.y-EPS || triangle.min.z>max.z+EPS || triangle.max.z<min.z-EPS ||
           (accept && !accept(triangle))) continue;
       const hit=sweptTriangle(triangle,start,delta,radius,time+EPS);
       if (!hit || hit.t>1+EPS) continue;
+      if(firstHit)return true;
       const facing=-dot(delta,hit.normal);
       if (hit.t>time-EPS && facing<=approach+EPS) continue;
       time=hit.t;
@@ -211,5 +224,6 @@ export function buildWorldCollision(packet,supportMargin=0) {
     return spans;
   }
 
-  return {sweep,support,solidAt,freeSegments,bounds:packet.bounds,stats:{triangles,cells:cells.size}};
+  const occluded=(start,end,radius=0,accept)=>sweep(start,end,radius,accept,true)===true;
+  return {sweep,occluded,support,solidAt,freeSegments,bounds:packet.bounds,stats:{triangles,cells:cells.size}};
 }

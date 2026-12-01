@@ -158,6 +158,7 @@ const hiddenEffect=[0,0,0,0,-100,-100];
 export function worldAimPreview(scene,e,skill,power,charging){
   const active=e.active,b=e.b;
   if(!active||!skill||skill.passive||scene.cutscene||scene.storyFrozen||!e.canAct())return scene.pred=null;
+  if(!charging&&!scene.aimMode?.()&&(e.keyboardWalker===active||active.tvPath?.length))return scene.pred=null;
   const planned=skill.id==='A09'?scene.plannedTurn:null;
   const targetPower=planned?.power??(charging?power:active.lastPower??power);
   const angle=planned?.angle??active.angle;

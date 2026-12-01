@@ -34,7 +34,8 @@ function* safeAllyAimSteps(e,u,skill,target){
  if(Math.hypot(target.x-u.x,(target.y-u.y)*.75)>maxRange)return null;
  const base=yield* e.searchShot(u,skill,target,false,.82);
  const a={...base,angle:clamp(base.angle,-85,265),power:clamp(base.power,.08,.82)};
- const result=C.shotViable(e,u,skill,target,a.angle,a.power);yield;if(result.ok)return a;
+ const prediction=yield* e.aiPredictSteps(u,skill,a.angle,a.power,undefined,false);
+ const result=C.shotViable(e,u,skill,target,a.angle,a.power,undefined,prediction);yield;if(result.ok)return a;
  return null;
 }
 function* allyShot(e,u,skill,targets){for(const target of targets){const aim=yield* safeAllyAimSteps(e,u,skill,target);if(aim)return{aim,targetId:target.id};}return null;}

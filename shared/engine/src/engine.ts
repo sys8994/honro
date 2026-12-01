@@ -154,6 +154,9 @@ export class Engine {
      * segments instead of 1/80 s; every shot is confirmed at full precision before firing. */
     aiCoarse=0;
     aiPredict(u:Unit,s:Skill,angle:number,power:number,target?:Unit){this.aiCoarse++;try{return this.predict(u,s,angle,power,target,false);}finally{this.aiCoarse--;}}
+    *aiPredictSteps(u:Unit,s:Skill,angle:number,power:number,target?:Unit,coarse=true){
+        return coarse?this.aiPredict(u,s,angle,power,target):this.predict(u,s,angle,power,target,false);
+    }
     private enemyPlanning?:{key:ReturnType<Engine['planningKey']>;steps:Generator<void,void,unknown>};
     /** Runtime-only work budget; saves resume an unfinished decision from its input state. */
     planningBudget(ms?:number){this.planningRemaining=ms??Infinity;}

@@ -281,6 +281,7 @@ function presentationTransitions(app,hints){
 function cinematic(app,shot){
   const ui=app.ui1;if(!ui?.battle.isConnected)return;
   let host=ui.battle.querySelector('.ui1-cinematic');
+  if(host)G.HonroPortraits.release?.(host);
   if(!shot){
     host?.remove();delete ui.battle.dataset.uiCinematic;ui.footer.inert=!!app.dialogue;
     if(!app.dialogue&&!app.modal.classList.contains('open')&&ui.cinematicFocus?.isConnected)ui.cinematicFocus.focus({preventScroll:true});
@@ -292,13 +293,15 @@ function cinematic(app,shot){
   }
   ui.battle.dataset.uiCinematic='true';ui.footer.inert=true;
   const speaker=document.createElement('h2'),line=document.createElement('p'),actions=section('ui1-cinematic-actions');
+  const portrait=section('ui1-cinematic-portrait');portrait.hidden=true;
+  host.classList.remove('has-portrait');
   speaker.textContent=shot.speaker||'';speaker.hidden=!shot.speaker;
   line.textContent=shot.line||'';line.setAttribute('aria-live','polite');
   for(const [label,action] of [['이전',shot.previous],['건너뛰기',shot.skip],['다음',shot.next]]){
     if(typeof action!=='function')continue;
     const button=document.createElement('button');button.type='button';button.textContent=label;button.onclick=action;actions.append(button);
   }
-  host.replaceChildren(speaker,line,actions);
+  host.replaceChildren(portrait,speaker,line,actions);
   actions.lastElementChild?.focus({preventScroll:true});
 }
 export function bindUi(product){

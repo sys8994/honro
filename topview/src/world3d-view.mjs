@@ -227,7 +227,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     orbitCamera(dx,dy){
       globalThis.HonroReinforcementCamera.cancel(this,true);
       this.viewYaw=THREE.MathUtils.euclideanModulo(this.viewYaw-dx*.36*rad,2*Math.PI);
-      this.viewPitch=clamp(this.viewPitch-dy*.28*rad,25*rad,80*rad);
+      this.viewPitch=clamp(this.viewPitch+dy*.28*rad,25*rad,80*rad);
     }
     resetCameraAngle(){
       globalThis.HonroReinforcementCamera.cancel(this);

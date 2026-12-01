@@ -3,6 +3,13 @@ import {bowPlane} from "./body.mjs";
 // Flight and preview share the native cast and collision handlers. The replay owns a
 // private battle, including its RNG, targets, stakes, and destructible terrain.
 export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,turnOrder){
+  const steps=previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUnits,turnOrder);
+  let result=steps.next();
+  while(!result.done)result=steps.next();
+  return result.value;
+}
+
+export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUnits,turnOrder){
   const origin=e.projectileOrigin(u,s,angle),spatial=!!e.usesWorldCombat;
   const fallback=()=>{if(spatial)return {...origin,points:[],closest:Infinity};const basic=C.unobstructed(e,u,s,angle,power,origin);return {...basic,points:[origin,basic],closest:Infinity};};
   if(e.previewing)return fallback();
@@ -26,6 +33,7 @@ export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,tur
   // resolved cast to that normalized starting state, never to pre-load HP.
   const before=spatial&&(collect||target)?new Map(b.units.map(t=>[t.id,{hp:t.hp,shield:t.shield??0}])):null;
   if(!sim.fire(s.id,angle,power,actor.side!==0||!!s.enemyOnly,turnOrder))return fallback();
+  yield;
   const forecast=()=>spatial&&collect?e.b.units.filter(t=>{
     if(t.side!==1||t.honroAlly||t.dead||t.hp<=0)return false;
     const start=before.get(t.id),after=sim.unit(t.id);
@@ -54,6 +62,7 @@ export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,tur
     const finished=!b.projectiles.includes(p)||plan&&p.mode!==plan.mode||p.wraithState==='manifest'||p.returning;
     if(collect&&(i%4===0||finished))points.push(at(p,elapsed,finished));
     if(finished)break;
+    if(i%4===3)yield;
   }
   const actual=spatial?sim.flightPoint(p):{x:p.x,y:p.y},radius=markerRadius(C,e,u,s,p);
   if(collect&&(p.returning||p.wraithState==='manifest')){
@@ -64,11 +73,15 @@ export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,tur
         if(spatial)points.push(sim.flightPoint(p));
         else path.push({x:p.x,y:p.y});
       }
+      if(i%4===3)yield;
     }
     if(!spatial)paths.push(path);
   }
   if(spatial&&(target||collect)&&p.mode==='skyWait'){
-    for(let i=0;i<60&&b.projectiles.includes(p);i++)sim.stepProjectile(p,C.STEP);
+    for(let i=0;i<60&&b.projectiles.includes(p);i++){
+      sim.stepProjectile(p,C.STEP);
+      if(i%4===3)yield;
+    }
   }
   const affected=forecast();
   if(!spatial&&collect&&['A04','A15','M11'].includes(s.id)){
@@ -80,6 +93,7 @@ export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,tur
         sim.stepProjectile(q,C.STEP);
         if(i%5===0||!b.projectiles.includes(q))path.push({x:q.x,y:q.y});
       }
+      if(i%4===3)yield;
     }
     paths.push(...traces.values());
   }

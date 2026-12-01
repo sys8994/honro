@@ -81,11 +81,11 @@ def desktop(page, capture):
     assert abs(south['yaw']-180)<1 and near(west,south,('cx','cy','zoom'))
     capture('yaw180')
 
-    orbit(0,135)
+    orbit(0,-135)
     low = view(page)
     assert low['requested']==25 and 24.99<=low['pitch']<=80.01
     capture('low')
-    orbit(0,-280)
+    orbit(0,280)
     high = view(page)
     assert high['requested']==80 and abs(high['pitch']-80)<.001
     capture('high')
@@ -256,7 +256,7 @@ def mobile(page,capture):
         touch_event('touchMove',[(x-26+step*12,y+step*4),(x+26+step*12,y+step*4)])
     page.wait_for_function('()=>{const yaw=HonroApp.scene.viewYaw*180/Math.PI;return yaw>290&&yaw<333;}')
     orbit=view(page)
-    assert 290<orbit['yaw']<340 and orbit['pitch']<before['pitch'] and abs(orbit['zoom']-before['zoom'])<.08, (before,orbit)
+    assert 290<orbit['yaw']<340 and orbit['pitch']>before['pitch'] and abs(orbit['zoom']-before['zoom'])<.08, (before,orbit)
     capture('touch-orbit')
     # Lift only the second contact and keep dragging with the first.
     page.evaluate("""()=>{window.m32TouchEnds=0;

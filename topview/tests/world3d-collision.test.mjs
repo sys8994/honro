@@ -35,6 +35,22 @@ test('finite swept radius reaches a grazing edge and vertex without thickening a
   close(vertex.point.y,1); close(vertex.point.z,1);
   assert.equal(field.sweep(point(0,1.12,0),point(10,1.12,0),.1),undefined);
 });
+test('long diagonal occlusion includes grazing edges with the same radius as contact',()=>{
+  const shifted=(x,y,id)=>{
+    const face=wall(x,id);
+    return {...face,points:face.points.map((n,i)=>i%3===1?n+y:n)};
+  };
+  const field=buildWorldCollision({bounds:[0,0,24,24],collision:{version:1,surfaces:[
+    shifted(0,24,'off-path-left'),shifted(12,13.1,'edge'),shifted(24,0,'off-path-right'),
+  ]}});
+  const a=point(0,0,0),b=point(24,24,0);
+  for(const [first,last] of [[a,b],[b,a]]){
+    assert.equal(field.occluded(first,last),false);
+    assert.equal(field.occluded(first,last,.15),true);
+    assert.equal(field.sweep(first,last,.15).id,'edge');
+    assert.equal(field.occluded(first,last,.15,t=>t.id!=='edge'),false);
+  }
+});
 
 function deckSample(deck,t,side=0) {
   const [[a,b],[c,d]]=deck.sides;
