@@ -5960,7 +5960,7 @@
           ],
           "damage": 36,
           "ticks": 442,
-          "max": 28.400000005960464,
+          "max": 40.60000002384186,
           "p95": 0.20000001788139343,
           "phase": "aim",
           "intent": "깨물기",
@@ -5978,7 +5978,7 @@
           ],
           "damage": 33,
           "ticks": 442,
-          "max": 8.199999988079071,
+          "max": 8.5,
           "p95": 0.10000002384185791,
           "phase": "aim",
           "intent": "뿔 받기",
@@ -5996,8 +5996,8 @@
           ],
           "damage": 35,
           "ticks": 442,
-          "max": 4.5,
-          "p95": 0.09999999403953552,
+          "max": 6.9000000059604645,
+          "p95": 0.10000002384185791,
           "phase": "aim",
           "intent": "멧돼지 돌진",
           "ended": true
@@ -6014,9 +6014,9 @@
             "HGS01"
           ],
           "damage": 18,
-          "ticks": 369,
-          "max": 23.099999994039536,
-          "p95": 0.29999998211860657,
+          "ticks": 370,
+          "max": 24.900000005960464,
+          "p95": 0.4000000059604645,
           "phase": "aim",
           "intent": "범위 공격",
           "ended": true
@@ -6033,8 +6033,8 @@
             "HCW01"
           ],
           "damage": 16,
-          "ticks": 374,
-          "max": 6.4000000059604645,
+          "ticks": 375,
+          "max": 10.200000017881393,
           "p95": 0.20000001788139343,
           "phase": "aim",
           "intent": "정밀 사격",
@@ -6080,9 +6080,9 @@
             "HMO02"
           ],
           "damage": 50,
-          "ticks": 375,
-          "max": 9.799999982118607,
-          "p95": 0.5,
+          "ticks": 374,
+          "max": 19.700000017881393,
+          "p95": 0.30000001192092896,
           "phase": "aim",
           "intent": "대기",
           "ended": true
@@ -6100,8 +6100,8 @@
           ],
           "damage": 31,
           "ticks": 373,
-          "max": 11.599999994039536,
-          "p95": 0.5,
+          "max": 12.300000011920929,
+          "p95": 0.30000001192092896,
           "phase": "aim",
           "intent": "도약 준비",
           "ended": true
@@ -6119,7 +6119,7 @@
           ],
           "damage": 38,
           "ticks": 383,
-          "max": 7.5,
+          "max": 5.4000000059604645,
           "p95": 0.20000001788139343,
           "phase": "aim",
           "intent": "방패 견제",
@@ -6138,7 +6138,7 @@
           ],
           "damage": 24,
           "ticks": 406,
-          "max": 22.5,
+          "max": 4.4000000059604645,
           "p95": 0.20000001788139343,
           "phase": "aim",
           "intent": "범위 공격",
@@ -6157,8 +6157,8 @@
           ],
           "damage": 42,
           "ticks": 373,
-          "max": 6.199999988079071,
-          "p95": 0.20000001788139343,
+          "max": 6.300000011920929,
+          "p95": 0.19999998807907104,
           "phase": "aim",
           "intent": "범위 공격",
           "ended": true
@@ -6175,9 +6175,9 @@
             "HCW01"
           ],
           "damage": 25,
-          "ticks": 375,
-          "max": 19.69999998807907,
-          "p95": 0.20000001788139343,
+          "ticks": 374,
+          "max": 11.700000017881393,
+          "p95": 0.4000000059604645,
           "phase": "aim",
           "intent": "정밀 사격",
           "ended": true
@@ -6194,9 +6194,9 @@
             "HWD01"
           ],
           "damage": 25,
-          "ticks": 370,
-          "max": 6,
-          "p95": 0.20000001788139343,
+          "ticks": 373,
+          "max": 35.5,
+          "p95": 0.5,
           "phase": "aim",
           "intent": "방패 견제",
           "ended": true
@@ -6213,8 +6213,8 @@
           ],
           "damage": 57,
           "ticks": 442,
-          "max": 9.300000011920929,
-          "p95": 0.19999998807907104,
+          "max": 11.5,
+          "p95": 0.7000000178813934,
           "phase": "aim",
           "intent": "멧돼지 돌진",
           "ended": true
@@ -6231,7 +6231,7 @@
           ],
           "damage": 57,
           "ticks": 442,
-          "max": 2.300000011920929,
+          "max": 8.699999988079071,
           "p95": 0.10000002384185791,
           "phase": "aim",
           "intent": "멧돼지 돌진",
@@ -6249,9 +6249,9 @@
             "LA01"
           ],
           "damage": 57,
-          "ticks": 341,
-          "max": 5.5999999940395355,
-          "p95": 0.20000001788139343,
+          "ticks": 343,
+          "max": 11,
+          "p95": 0.30000001192092896,
           "phase": "aim",
           "intent": "정밀 사격",
           "ended": true
@@ -6268,9 +6268,9 @@
             "HWD01"
           ],
           "damage": 25,
-          "ticks": 371,
-          "max": 4.199999988079071,
-          "p95": 0.20000001788139343,
+          "ticks": 372,
+          "max": 8.5,
+          "p95": 0.29999998211860657,
           "phase": "aim",
           "intent": "방패 견제",
           "ended": true
@@ -6287,8 +6287,8 @@
             "HBT01"
           ],
           "damage": 34,
-          "ticks": 368,
-          "max": 5.199999988079071,
+          "ticks": 369,
+          "max": 12.199999988079071,
           "p95": 0.20000001788139343,
           "phase": "aim",
           "intent": "전격 공격",
@@ -6306,9 +6306,9 @@
             "HCW01"
           ],
           "damage": 25,
-          "ticks": 371,
-          "max": 4.799999982118607,
-          "p95": 0.30000001192092896,
+          "ticks": 374,
+          "max": 11.799999982118607,
+          "p95": 1.699999988079071,
           "phase": "aim",
           "intent": "정밀 사격",
           "ended": true
@@ -6353,8 +6353,8 @@
           ],
           "damage": 46.799999999999955,
           "ticks": 410,
-          "max": 16,
-          "p95": 0.29999998211860657,
+          "max": 13.099999994039536,
+          "p95": 0.30000001192092896,
           "phase": "aim",
           "intent": "대기",
           "ended": true
@@ -6363,5 +6363,707 @@
       "lastError": null,
       "crash": null
     }
+  },
+  "repeatRidge": {
+    "scenario": "ridge approach",
+    "casts": [],
+    "contacts": [],
+    "predictions": [
+      {
+        "id": "HMO02",
+        "ms": 27.30000001192093,
+        "slices": 2,
+        "angle": -0.0,
+        "power": 0.8485387388030454,
+        "target": "p-archer",
+        "losses": {
+          "enemyDamage": 0,
+          "friendlyDamage": 15,
+          "targetDamage": 0,
+          "friendlyKill": false
+        },
+        "contact": "s8-26",
+        "first": {
+          "x": 10976.155515087177,
+          "y": 8420.79605724,
+          "xyz": {
+            "x": 97.56582680077491,
+            "y": 74.85152050880001,
+            "z": 2.440510601658503
+          }
+        }
+      },
+      {
+        "id": "HMO02",
+        "ms": 10.699999988079071,
+        "slices": 2,
+        "angle": -0.0,
+        "power": 0.6600465519608053,
+        "target": "p-archer",
+        "losses": {
+          "enemyDamage": 0,
+          "friendlyDamage": 15,
+          "targetDamage": 0,
+          "friendlyKill": false
+        },
+        "contact": "s8-26",
+        "first": {
+          "x": 10976.155515087177,
+          "y": 8420.79605724,
+          "xyz": {
+            "x": 97.56582680077491,
+            "y": 74.85152050880001,
+            "z": 2.440278154192316
+          }
+        }
+      },
+      {
+        "id": "HMO01",
+        "ms": 7,
+        "slices": 2,
+        "angle": -0.0,
+        "power": 0.4227946479892191,
+        "target": "p-archer",
+        "losses": {
+          "enemyDamage": 0,
+          "friendlyDamage": 27,
+          "targetDamage": 0,
+          "friendlyKill": false
+        },
+        "contact": "s8-26",
+        "first": {
+          "x": 10980.188097535949,
+          "y": 8420.79605724,
+          "xyz": {
+            "x": 97.60167197809733,
+            "y": 74.85152050880001,
+            "z": 2.409728560990216
+          }
+        }
+      }
+    ],
+    "routing": [
+      {
+        "ms": 0.800000011920929,
+        "reposition": false,
+        "accepted": true
+      },
+      {
+        "ms": 0,
+        "reposition": true,
+        "accepted": false
+      }
+    ],
+    "samples": [
+      {
+        "ms": 6.200000017881393,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 1.399999976158142,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.10000002384185791,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.29999998211860657,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.20000001788139343,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.09999999403953552,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.09999999403953552,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.09999999403953552,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.20000001788139343,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.19999998807907104,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.09999999403953552,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.20000001788139343,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.09999999403953552,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.09999999403953552,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.19999998807907104,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.10000002384185791,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.09999999403953552,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.19999998807907104,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.09999999403953552,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.10000002384185791,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.19999998807907104,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.09999999403953552,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.09999999403953552,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.20000001788139343,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.09999999403953552,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.19999998807907104,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.10000002384185791,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.09999999403953552,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.09999999403953552,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.09999999403953552,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.09999999403953552,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.10000002384185791,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.09999999403953552,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.09999999403953552,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.09999999403953552,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.09999999403953552,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.10000002384185791,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.09999999403953552,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.19999998807907104,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.09999999403953552,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.10000002384185791,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.09999999403953552,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.09999999403953552,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.09999999403953552,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0.20000001788139343,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 0,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 8.5,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 5.5,
+        "phase": "enemy",
+        "count": 0
+      },
+      {
+        "ms": 19.299999982118607,
+        "phase": "enemy",
+        "count": 1
+      },
+      {
+        "ms": 4.9000000059604645,
+        "phase": "enemy",
+        "count": 1
+      },
+      {
+        "ms": 6.800000011920929,
+        "phase": "enemy",
+        "count": 2
+      },
+      {
+        "ms": 7.5999999940395355,
+        "phase": "enemy",
+        "count": 3
+      },
+      {
+        "ms": 0.699999988079071,
+        "phase": "review",
+        "count": 3
+      },
+      {
+        "ms": 0,
+        "phase": "review",
+        "count": 3
+      },
+      {
+        "ms": 0,
+        "phase": "review",
+        "count": 3
+      },
+      {
+        "ms": 0.09999999403953552,
+        "phase": "review",
+        "count": 3
+      },
+      {
+        "ms": 0,
+        "phase": "review",
+        "count": 3
+      },
+      {
+        "ms": 0,
+        "phase": "review",
+        "count": 3
+      },
+      {
+        "ms": 0,
+        "phase": "review",
+        "count": 3
+      },
+      {
+        "ms": 0,
+        "phase": "review",
+        "count": 3
+      },
+      {
+        "ms": 0,
+        "phase": "review",
+        "count": 3
+      },
+      {
+        "ms": 0,
+        "phase": "review",
+        "count": 3
+      },
+      {
+        "ms": 0,
+        "phase": "review",
+        "count": 3
+      },
+      {
+        "ms": 0,
+        "phase": "review",
+        "count": 3
+      },
+      {
+        "ms": 0,
+        "phase": "review",
+        "count": 3
+      },
+      {
+        "ms": 0,
+        "phase": "review",
+        "count": 3
+      },
+      {
+        "ms": 0,
+        "phase": "review",
+        "count": 3
+      },
+      {
+        "ms": 0,
+        "phase": "review",
+        "count": 3
+      },
+      {
+        "ms": 0.09999999403953552,
+        "phase": "review",
+        "count": 3
+      },
+      {
+        "ms": 0,
+        "phase": "review",
+        "count": 3
+      },
+      {
+        "ms": 0,
+        "phase": "review",
+        "count": 3
+      },
+      {
+        "ms": 0,
+        "phase": "review",
+        "count": 3
+      },
+      {
+        "ms": 0.09999999403953552,
+        "phase": "review",
+        "count": 3
+      },
+      {
+        "ms": 0,
+        "phase": "review",
+        "count": 3
+      },
+      {
+        "ms": 1.4000000059604645,
+        "phase": "transition",
+        "count": 3
+      },
+      {
+        "ms": 0.19999998807907104,
+        "phase": "transition",
+        "count": 3
+      },
+      {
+        "ms": 0.20000001788139343,
+        "phase": "transition",
+        "count": 3
+      },
+      {
+        "ms": 0,
+        "phase": "transition",
+        "count": 3
+      },
+      {
+        "ms": 0,
+        "phase": "transition",
+        "count": 3
+      },
+      {
+        "ms": 0.19999998807907104,
+        "phase": "transition",
+        "count": 3
+      },
+      {
+        "ms": 0.09999999403953552,
+        "phase": "transition",
+        "count": 3
+      },
+      {
+        "ms": 0.09999999403953552,
+        "phase": "transition",
+        "count": 3
+      },
+      {
+        "ms": 0,
+        "phase": "transition",
+        "count": 3
+      },
+      {
+        "ms": 0.10000002384185791,
+        "phase": "transition",
+        "count": 3
+      },
+      {
+        "ms": 0,
+        "phase": "transition",
+        "count": 3
+      },
+      {
+        "ms": 0,
+        "phase": "transition",
+        "count": 3
+      },
+      {
+        "ms": 0,
+        "phase": "transition",
+        "count": 3
+      },
+      {
+        "ms": 0.09999999403953552,
+        "phase": "transition",
+        "count": 3
+      },
+      {
+        "ms": 0.19999998807907104,
+        "phase": "transition",
+        "count": 3
+      },
+      {
+        "ms": 0.09999999403953552,
+        "phase": "transition",
+        "count": 3
+      },
+      {
+        "ms": 0,
+        "phase": "transition",
+        "count": 3
+      },
+      {
+        "ms": 0.10000002384185791,
+        "phase": "transition",
+        "count": 3
+      },
+      {
+        "ms": 0,
+        "phase": "transition",
+        "count": 3
+      },
+      {
+        "ms": 0.09999999403953552,
+        "phase": "transition",
+        "count": 3
+      },
+      {
+        "ms": 2.5,
+        "phase": "aim",
+        "count": 3
+      }
+    ],
+    "elapsed": 72.90000000596046,
+    "targetHP": 365,
+    "summary": {
+      "ticks": 114,
+      "maxMs": 19.299999982118607,
+      "p95Ms": 5.5,
+      "cpuMs": 72.19999998807907,
+      "predictionMs": 45,
+      "probes": 3,
+      "movementProbes": 0,
+      "completedProbes": 3,
+      "solver": {
+        "calls": 5,
+        "evaluations": 17
+      },
+      "planRestarts": 0,
+      "finished": true
+    }
+  },
+  "preparedCastRestore": {
+    "age": 0.08333333333333333,
+    "continued": {
+      "shots": [
+        "HMO02"
+      ],
+      "ticks": 360,
+      "hp": 334,
+      "finished": true
+    },
+    "resumed": {
+      "shots": [
+        "HMO02"
+      ],
+      "ticks": 417,
+      "hp": 334,
+      "finished": true
+    },
+    "lastError": null,
+    "crashShown": null
   }
 }
