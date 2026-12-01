@@ -1,6 +1,5 @@
 import {THREE} from '../characters/world-api.mjs';
 import {createArtQSkillGlow} from './world3d-artq-effects.mjs';
-import {glowLife} from './world3d-emission.mjs';
 import {tetraEdges,tetraFaces,shellPoint,directionFrame,orbitWorldPoint,crescentProfile} from './world3d-skill-geometry.mjs';
 
 import {FlightHistory,FlightRibbons,flightProfile,arrowForm,flyPalette} from './world3d-vfx-flight.mjs';
@@ -178,13 +177,14 @@ export function projectileKind(shot) {
 }
 
 export class WorldProjectiles {
-  constructor(world, spatial, scale, artifacts, artFx=true) {
+  constructor(world, spatial, scale, artifacts, artFx=true, impactFx=true) {
     this.group = new THREE.Group();
     this.group.name = 'world-projectiles';
     this.spatial = spatial;
     this.scale = scale;
     this.effects = [];
     this.artFx=artFx;
+    this.impactFx=artFx&&impactFx;
     this.models = {
       ...(!artifacts?{
         arrow:new Models(this.group,arrowModel()),gourd:new Models(this.group,gourdModel()),
@@ -232,13 +232,18 @@ export class WorldProjectiles {
 
   record(ev) {
     if(!valid(ev.xyz))return false;
-    const kind=glowFor[ev.name];
-    if(this.artFx&&kind){
-      const glow=createArtQSkillGlow(kind,ev.xyz,ev.xyz2);
+    const impact=this.impactFx?ev.impact:null;
+    if(ev.name==='worldImpact'&&!impact)return true;
+    if(ev.name==='ring'&&['frost','sky','spirit'].includes(impact?.kind))return true;
+    const kind=impact?.kind??glowFor[ev.name];
+    if(this.artFx&&kind&&ev.name!=='ring'){
+      const seed=Number.isFinite(ev.lightningSeed)?ev.lightningSeed/4294967296*Math.PI*2:
+        ev.xyz.x*7+ev.xyz.y*13+(impact?.id??0)*.618;
+      const glow=createArtQSkillGlow(kind,ev.xyz,ev.xyz2,impact?{...impact,seed,tint:impact.color??'#f7efe6'}:null);
       if(glow){
         this.group.add(glow.group);
         glow.update(0,false);
-        this.effects.push({glow,age:0,life:glowLife[kind]});
+        this.effects.push({glow,age:0,life:glow.life});
         return true;
       }
     }
@@ -704,6 +709,14 @@ export class WorldProjectiles {
       else this.drawEffect(effect);
     }
     this.effects=this.effects.filter(effect=>effect.age<effect.life);
+    this.stats.impactDraws=0;this.stats.impactTriangles=0;
+    for(const effect of this.effects)if(effect.glow?.group.visible){
+      for(const group of effect.glow.group.children)group.traverseVisible(mesh=>{
+        if(!mesh.isMesh)return;
+        this.stats.impactDraws++;
+        this.stats.impactTriangles+=(mesh.geometry.index?.count??mesh.geometry.attributes.position.count)/3;
+      });
+    }
     this.areas(e,time);
     const impact=e.lastDropImpact;
     if(impact&&performance.now()-impact.at<440){
