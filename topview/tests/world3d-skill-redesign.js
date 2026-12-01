@@ -767,6 +767,20 @@ async () => {
         return {id,children:rows.length,sample:rows.slice(0,3)};
       })};
     });
+    test('TRAJ-1 M02 forecasts a midflight detonation without forecasting automatic damage',()=>{
+      const from=point(8,23),at=point(11,23),power=.48;
+      const {e,b,caster,rows}=fixture('M02',from,[target(at),{at,type:'bat',flying:true,shapeAt:9}]);
+      const saved=JSON.stringify(b),prediction=e.predict(caster,C.SKILLS.M02,0,power);
+      assert(JSON.stringify(b)===saved,'Candidate forecast changed the live battle');
+      assert(!prediction.affected.includes(rows[0].id)&&prediction.highlighted?.includes(rows[0].id),
+        'Missing midflight-only candidate');
+      assert(!prediction.highlighted.includes(rows[1].id),'Candidate leaked into a distant altitude');
+      assert(e.fire('M02',0,power),'No ice gourd shot');
+      for(let i=0;i<ticksFor(28);i++)e.stepProjectile(b.projectiles[0],dt);
+      assert(e.detonateIceGourd()&&rows[0].hp<rows[0].maxHp&&rows[1].hp===rows[1].maxHp,
+        'Midflight detonation did not hit the near target alone');
+      return {affected:prediction.affected,highlighted:prediction.highlighted,hp:rows.map(u=>u.hp)};
+    });
     test('SKILL-Q M08 and M99 affect the native lower lane without catching an elevated target',()=>{
       return {stakes:['M08','M99'].map(id=>{
         const {e,b}=fixture(id,point(8,23));

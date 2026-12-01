@@ -6827,6 +6827,7 @@
       "SKILL-Q da_cover selects the closest injured ally on connected real support": true,
       "SKILL-Q O15 produces two different actual emission origins": true,
       "SKILL-Q M02/M06/M13 spawn independent fragments in free XYZ": true,
+      "TRAJ-1 M02 forecasts a midflight detonation without forecasting automatic damage": true,
       "SKILL-Q M08 and M99 affect the native lower lane without catching an elevated target": true,
       "SKILL-Q S05 clearance, low and high targets around an actual wood trunk": true,
       "SKILL-Q S06 path sweep and S12 blade damage stay tied to their live flight": true,
@@ -6834,5 +6835,809 @@
     },
     "surfaceCount": 8750,
     "browserErrors": []
+  },
+  "conditionalRecheck": {
+    "practiceCases": {
+      "A04": {
+        "inputs": 54,
+        "withAdditionalCandidatesBefore": 36,
+        "withAdditionalCandidatesAfter": 36,
+        "confirmedTargetsAndTrajectoriesEqual": true
+      },
+      "A15": {
+        "inputs": 54,
+        "withAdditionalCandidatesBefore": 54,
+        "withAdditionalCandidatesAfter": 54,
+        "confirmedTargetsAndTrajectoriesEqual": true
+      },
+      "M02": {
+        "inputs": 54,
+        "withAdditionalCandidatesBefore": 0,
+        "withAdditionalCandidatesAfter": 50,
+        "confirmedTargetsAndTrajectoriesEqual": true
+      },
+      "M13": {
+        "inputs": 54,
+        "withAdditionalCandidatesBefore": 7,
+        "withAdditionalCandidatesAfter": 26,
+        "confirmedTargetsAndTrajectoriesEqual": true
+      },
+      "S12": {
+        "inputs": 54,
+        "withAdditionalCandidatesBefore": 48,
+        "withAdditionalCandidatesAfter": 48,
+        "confirmedTargetsAndTrajectoriesEqual": true
+      },
+      "O03": {
+        "inputs": 54,
+        "withAdditionalCandidatesBefore": 47,
+        "withAdditionalCandidatesAfter": 47,
+        "confirmedTargetsAndTrajectoriesEqual": true
+      },
+      "O16": {
+        "inputs": 54,
+        "withAdditionalCandidatesBefore": 54,
+        "withAdditionalCandidatesAfter": 54,
+        "confirmedTargetsAndTrajectoriesEqual": true
+      }
+    },
+    "candidateTimingMs": {
+      "samples": 40,
+      "batch": 30,
+      "actors": 42,
+      "pathPoints": 84,
+      "forecast": [
+        "s8-4",
+        "s8-0"
+      ],
+      "affected": [],
+      "endpointOnly": [
+        0.03333333333333333,
+        0.03333333333333333,
+        0.029999999205271403,
+        0.03333333333333333,
+        0.029999999205271403,
+        0.04333333373069763,
+        0.06333333253860474,
+        0.04333333373069763,
+        0.0700000007947286,
+        0.05333333313465118,
+        0.01999999980131785,
+        0.016666666666666666,
+        0.020000000794728596,
+        0.016666666666666666,
+        0.016666666666666666,
+        0.016666666666666666,
+        0.01999999980131785,
+        0.01999999980131785,
+        0.016666666666666666,
+        0.016666666666666666,
+        0.01999999980131785,
+        0.01999999980131785,
+        0.016666666666666666,
+        0.016666666666666666,
+        0.016666666666666666,
+        0.016666666666666666,
+        0.023333333929379783,
+        0.016666666666666666,
+        0.03333333333333333,
+        0.03000000019868215,
+        0.020000000794728596,
+        0.016666666666666666,
+        0.026666667064030966,
+        0.01999999980131785,
+        0.01999999980131785,
+        0.016666666666666666,
+        0.020000000794728596,
+        0.03333333333333333,
+        0.03666666646798452,
+        0.023333332935969033
+      ],
+      "fullPath": [
+        0.046666666865348816,
+        0.04333333373069763,
+        0.05,
+        0.04333333373069763,
+        0.0600000003973643,
+        0.046666666865348816,
+        0.06333333353201548,
+        0.0600000003973643,
+        0.046666665871938066,
+        0.03333333333333333,
+        0.03000000019868215,
+        0.03333333333333333,
+        0.02666666607062022,
+        0.029999999205271403,
+        0.026666667064030966,
+        0.03000000019868215,
+        0.03333333333333333,
+        0.05,
+        0.03333333333333333,
+        0.03333333333333333,
+        0.026666667064030966,
+        0.03000000019868215,
+        0.03333333333333333,
+        0.03000000019868215,
+        0.026666667064030966,
+        0.029999999205271403,
+        0.043333332737286887,
+        0.05666666626930237,
+        0.03333333333333333,
+        0.0399999996026357,
+        0.03666666646798452,
+        0.029999999205271403,
+        0.03000000019868215,
+        0.026666667064030966,
+        0.03333333333333333,
+        0.03000000019868215,
+        0.029999999205271403,
+        0.03333333333333333,
+        0.05,
+        0.03000000019868215
+      ]
+    },
+    "manualIceDetonation": {
+      "pass": true,
+      "affected": [],
+      "highlighted": [
+        "preview0"
+      ],
+      "hp": [
+        4968,
+        4000
+      ]
+    },
+    "stage8Final30": {
+      "actors": 42,
+      "queue": {
+        "actions": {
+          "ticks": 490,
+          "cpuMs": 117.5,
+          "maxMs": 16.599999994039536,
+          "p95Ms": 1
+        },
+        "ranking": {
+          "ticks": 2,
+          "cpuMs": 11.599999994039536,
+          "maxMs": 6.0999999940395355,
+          "p95Ms": 6.0999999940395355
+        },
+        "finished": true,
+        "probes": 3,
+        "queueProbes": 0,
+        "targetHP": 164,
+        "casts": [
+          {
+            "actor": "s8-0",
+            "id": "HBM01"
+          },
+          {
+            "actor": "s8-4",
+            "id": "HMO02"
+          },
+          {
+            "actor": "s8-26",
+            "id": "HMO01"
+          },
+          {
+            "actor": "s8-31",
+            "id": "HMO01"
+          },
+          {
+            "actor": "s8-6",
+            "id": "HBM01"
+          }
+        ]
+      },
+      "representativeCasts": [
+        {
+          "id": "A01",
+          "rank": 1,
+          "castMs": 2.0999999940395355,
+          "fired": true,
+          "ended": true,
+          "step": 0.03333333333333333,
+          "simSeconds": 0.2,
+          "tick": {
+            "count": 6,
+            "sum": 4.4000000059604645,
+            "median": 0.19999998807907104,
+            "p95": 2.800000011920929,
+            "max": 2.800000011920929
+          },
+          "tickCpuPerSecond": 22.000000029802322,
+          "count": {
+            "shapes": 2,
+            "narrow": 1,
+            "terrain": 7
+          },
+          "preview": {
+            "count": 5,
+            "sum": 55.80000001192093,
+            "median": 7.299999982118607,
+            "p95": 19.80000001192093,
+            "max": 19.80000001192093
+          },
+          "first": {
+            "target": "s8-4",
+            "surface": null,
+            "xyz": {
+              "x": 95.75516187519999,
+              "y": 75.31765384213334,
+              "z": 2.8404602973715396
+            }
+          },
+          "previewFirst": {
+            "x": 10772.45571096,
+            "y": 8473.236057240001,
+            "xyz": {
+              "x": 95.75516187519999,
+              "y": 75.31765384213334,
+              "z": 2.8404602973715396
+            }
+          },
+          "guidePoints": 5,
+          "affected": [
+            "s8-4"
+          ],
+          "highlighted": [
+            "s8-4"
+          ],
+          "damage": [
+            [
+              "s8-4",
+              45
+            ]
+          ],
+          "blades": null
+        },
+        {
+          "id": "A09",
+          "rank": 4,
+          "castMs": 1.7000000178813934,
+          "fired": true,
+          "ended": true,
+          "step": 0.03333333333333333,
+          "simSeconds": 2.433333333333333,
+          "tick": {
+            "count": 73,
+            "sum": 27.399999976158142,
+            "median": 0.30000001192092896,
+            "p95": 0.800000011920929,
+            "max": 1.7999999821186066
+          },
+          "tickCpuPerSecond": 11.260273962804717,
+          "count": {
+            "shapes": 0,
+            "narrow": 0,
+            "terrain": 73
+          },
+          "preview": {
+            "count": 5,
+            "sum": 172.19999998807907,
+            "median": 33.900000005960464,
+            "p95": 48.900000005960464,
+            "max": 48.900000005960464
+          },
+          "first": {
+            "target": null,
+            "surface": "cliff",
+            "xyz": {
+              "x": 95.75516187519999,
+              "y": 61.858323756572524,
+              "z": 1.943012035085039
+            }
+          },
+          "previewFirst": {
+            "x": 10772.45571096,
+            "y": 6959.061422614409,
+            "xyz": {
+              "x": 95.75516187519999,
+              "y": 61.858323756572524,
+              "z": 1.943012035085039
+            }
+          },
+          "guidePoints": 72,
+          "affected": [],
+          "highlighted": [],
+          "damage": [],
+          "blades": null
+        },
+        {
+          "id": "A11",
+          "rank": 4,
+          "castMs": 1.699999988079071,
+          "fired": true,
+          "ended": true,
+          "step": 0.03333333333333333,
+          "simSeconds": 1.3,
+          "tick": {
+            "count": 39,
+            "sum": 14.5,
+            "median": 0.29999998211860657,
+            "p95": 1.100000023841858,
+            "max": 3.2000000178813934
+          },
+          "tickCpuPerSecond": 11.153846153846153,
+          "count": {
+            "shapes": 0,
+            "narrow": 0,
+            "terrain": 39
+          },
+          "preview": {
+            "count": 5,
+            "sum": 74.7000000178814,
+            "median": 12.599999994039536,
+            "p95": 26.30000001192093,
+            "max": 26.30000001192093
+          },
+          "first": {
+            "target": null,
+            "surface": "ground",
+            "xyz": {
+              "x": 95.75516187519999,
+              "y": 67.19207595410691,
+              "z": 3.0311579874300536
+            }
+          },
+          "previewFirst": {
+            "x": 10772.45571096,
+            "y": 7559.108544837028,
+            "xyz": {
+              "x": 95.75516187519999,
+              "y": 67.19207595410691,
+              "z": 3.0311579874300536
+            }
+          },
+          "guidePoints": 38,
+          "affected": [],
+          "highlighted": [],
+          "damage": [],
+          "blades": null
+        },
+        {
+          "id": "M02",
+          "rank": 4,
+          "castMs": 1.7999999821186066,
+          "fired": true,
+          "ended": true,
+          "step": 0.03333333333333333,
+          "simSeconds": 3.3,
+          "tick": {
+            "count": 99,
+            "sum": 69.00000002980232,
+            "median": 0.20000001788139343,
+            "p95": 2.9000000059604645,
+            "max": 14.5
+          },
+          "tickCpuPerSecond": 20.909090918121915,
+          "count": {
+            "shapes": 84,
+            "narrow": 0,
+            "terrain": 194
+          },
+          "preview": {
+            "count": 5,
+            "sum": 270.60000002384186,
+            "median": 38.19999998807907,
+            "p95": 101.2999999821186,
+            "max": 101.2999999821186
+          },
+          "first": {
+            "target": null,
+            "surface": "ground",
+            "xyz": {
+              "x": 95.75516187519999,
+              "y": 68.8992672315418,
+              "z": 3.09
+            }
+          },
+          "previewFirst": {
+            "x": 10772.45571096,
+            "y": 7751.167563548453,
+            "xyz": {
+              "x": 95.75516187519999,
+              "y": 68.8992672315418,
+              "z": 3.09
+            }
+          },
+          "guidePoints": 84,
+          "affected": [],
+          "highlighted": [
+            "s8-4",
+            "s8-0"
+          ],
+          "damage": [],
+          "blades": null
+        },
+        {
+          "id": "M05",
+          "rank": 4,
+          "castMs": 3.199999988079071,
+          "fired": true,
+          "ended": true,
+          "step": 0.03333333333333333,
+          "simSeconds": 1.5,
+          "tick": {
+            "count": 45,
+            "sum": 13.600000023841858,
+            "median": 0.20000001788139343,
+            "p95": 0.5,
+            "max": 3.7999999821186066
+          },
+          "tickCpuPerSecond": 9.06666668256124,
+          "count": {
+            "shapes": 39,
+            "narrow": 0,
+            "terrain": 34
+          },
+          "preview": {
+            "count": 5,
+            "sum": 172.40000000596046,
+            "median": 16.099999994039536,
+            "p95": 107.10000002384186,
+            "max": 107.10000002384186
+          },
+          "first": {
+            "target": null,
+            "surface": "ground",
+            "xyz": {
+              "x": 95.75516187519999,
+              "y": 69.28746914824725,
+              "z": 3.09
+            }
+          },
+          "previewFirst": {
+            "x": 10772.45571096,
+            "y": 7794.840279177816,
+            "xyz": {
+              "x": 95.75516187519999,
+              "y": 69.28746914824725,
+              "z": 3.09
+            }
+          },
+          "guidePoints": 33,
+          "affected": [],
+          "highlighted": [],
+          "damage": [],
+          "blades": null
+        },
+        {
+          "id": "M15",
+          "rank": 4,
+          "castMs": 1.2999999821186066,
+          "fired": true,
+          "ended": true,
+          "step": 0.03333333333333333,
+          "simSeconds": 0.26666666666666666,
+          "tick": {
+            "count": 8,
+            "sum": 14.5,
+            "median": 0.4000000059604645,
+            "p95": 12.399999976158142,
+            "max": 12.399999976158142
+          },
+          "tickCpuPerSecond": 54.375,
+          "count": {
+            "shapes": 42,
+            "narrow": 1,
+            "terrain": 9
+          },
+          "preview": {
+            "count": 5,
+            "sum": 69.5,
+            "median": 14.199999988079071,
+            "p95": 16.100000023841858,
+            "max": 16.100000023841858
+          },
+          "first": {
+            "target": "s8-4",
+            "surface": null,
+            "xyz": {
+              "x": 95.75516187519999,
+              "y": 75.34565384213334,
+              "z": 2.828363102179133
+            }
+          },
+          "previewFirst": {
+            "x": 10772.45571096,
+            "y": 8476.38605724,
+            "xyz": {
+              "x": 95.75516187519999,
+              "y": 75.34565384213334,
+              "z": 2.828363102179133
+            }
+          },
+          "guidePoints": 7,
+          "affected": [
+            "s8-4",
+            "s8-26",
+            "s8-0"
+          ],
+          "highlighted": [
+            "s8-4",
+            "s8-26",
+            "s8-0"
+          ],
+          "damage": [
+            [
+              "s8-4",
+              409
+            ],
+            [
+              "s8-26",
+              199
+            ],
+            [
+              "s8-0",
+              223
+            ]
+          ],
+          "blades": null
+        },
+        {
+          "id": "O02",
+          "rank": 4,
+          "castMs": 1.300000011920929,
+          "fired": true,
+          "ended": true,
+          "step": 0.03333333333333333,
+          "simSeconds": 1.7666666666666666,
+          "tick": {
+            "count": 53,
+            "sum": 13.899999976158142,
+            "median": 0.19999998807907104,
+            "p95": 0.699999988079071,
+            "max": 1.300000011920929
+          },
+          "tickCpuPerSecond": 7.867924514806496,
+          "count": {
+            "shapes": 1,
+            "narrow": 0,
+            "terrain": 0
+          },
+          "preview": {
+            "count": 5,
+            "sum": 95.5,
+            "median": 19.599999994039536,
+            "p95": 23.30000001192093,
+            "max": 23.30000001192093
+          },
+          "first": null,
+          "previewFirst": null,
+          "guidePoints": 51,
+          "affected": [
+            "s8-4"
+          ],
+          "highlighted": [
+            "s8-4"
+          ],
+          "damage": [
+            [
+              "s8-4",
+              47
+            ]
+          ],
+          "blades": null
+        },
+        {
+          "id": "S09",
+          "rank": 4,
+          "castMs": 1.300000011920929,
+          "fired": true,
+          "ended": true,
+          "step": 0.03333333333333333,
+          "simSeconds": 0.26666666666666666,
+          "tick": {
+            "count": 8,
+            "sum": 3.5,
+            "median": 0.29999998211860657,
+            "p95": 1.5,
+            "max": 1.5
+          },
+          "tickCpuPerSecond": 13.125,
+          "count": {
+            "shapes": 1,
+            "narrow": 0,
+            "terrain": 8
+          },
+          "preview": {
+            "count": 5,
+            "sum": 42.80000001192093,
+            "median": 8.800000011920929,
+            "p95": 10.100000023841858,
+            "max": 10.100000023841858
+          },
+          "first": {
+            "target": "s8-4",
+            "surface": null,
+            "xyz": {
+              "x": 95.75516187519999,
+              "y": 75.28307336381404,
+              "z": 2.53700236895196
+            }
+          },
+          "previewFirst": {
+            "x": 10772.45571096,
+            "y": 8469.345753429081,
+            "xyz": {
+              "x": 95.75516187519999,
+              "y": 75.28307336381404,
+              "z": 2.53700236895196
+            }
+          },
+          "guidePoints": 7,
+          "affected": [
+            "s8-4"
+          ],
+          "highlighted": [
+            "s8-4"
+          ],
+          "damage": [
+            [
+              "s8-4",
+              79
+            ]
+          ],
+          "blades": null
+        },
+        {
+          "id": "S12",
+          "rank": 1,
+          "castMs": 3.100000023841858,
+          "fired": true,
+          "ended": true,
+          "step": 0.03333333333333333,
+          "simSeconds": 0.6,
+          "tick": {
+            "count": 18,
+            "sum": 11.699999958276749,
+            "median": 0.5,
+            "p95": 1.5,
+            "max": 1.5
+          },
+          "tickCpuPerSecond": 19.49999993046125,
+          "count": {
+            "shapes": 2,
+            "narrow": 3,
+            "terrain": 5
+          },
+          "preview": {
+            "count": 5,
+            "sum": 446.09999999403954,
+            "median": 86.2000000178814,
+            "p95": 187.59999999403954,
+            "max": 187.59999999403954
+          },
+          "first": null,
+          "previewFirst": null,
+          "guidePoints": 48,
+          "affected": [],
+          "highlighted": [
+            "s8-4",
+            "s8-0"
+          ],
+          "damage": [
+            [
+              "s8-4",
+              124
+            ]
+          ],
+          "blades": [
+            {
+              "blocked": true,
+              "hits": {
+                "s8-4": 1
+              }
+            },
+            {
+              "blocked": true,
+              "hits": {}
+            },
+            {
+              "blocked": true,
+              "hits": {}
+            },
+            {
+              "blocked": true,
+              "hits": {
+                "s8-4": 1
+              }
+            },
+            {
+              "blocked": true,
+              "hits": {}
+            }
+          ]
+        },
+        {
+          "id": "S12",
+          "rank": 8,
+          "castMs": 1.2999999821186066,
+          "fired": true,
+          "ended": true,
+          "step": 0.03333333333333333,
+          "simSeconds": 0.6333333333333333,
+          "tick": {
+            "count": 19,
+            "sum": 10.5,
+            "median": 0.4000000059604645,
+            "p95": 2.5999999940395355,
+            "max": 2.5999999940395355
+          },
+          "tickCpuPerSecond": 16.578947368421055,
+          "count": {
+            "shapes": 3,
+            "narrow": 6,
+            "terrain": 6
+          },
+          "preview": {
+            "count": 5,
+            "sum": 65.40000000596046,
+            "median": 11.800000011920929,
+            "p95": 17.900000005960464,
+            "max": 17.900000005960464
+          },
+          "first": null,
+          "previewFirst": null,
+          "guidePoints": 48,
+          "affected": [],
+          "highlighted": [
+            "s8-4",
+            "s8-0"
+          ],
+          "damage": [
+            [
+              "s8-4",
+              289
+            ]
+          ],
+          "blades": [
+            {
+              "blocked": true,
+              "hits": {
+                "s8-4": 1
+              }
+            },
+            {
+              "blocked": true,
+              "hits": {}
+            },
+            {
+              "blocked": true,
+              "hits": {}
+            },
+            {
+              "blocked": true,
+              "hits": {
+                "s8-4": 1
+              }
+            },
+            {
+              "blocked": true,
+              "hits": {}
+            },
+            {
+              "blocked": true,
+              "hits": {}
+            },
+            {
+              "blocked": true,
+              "hits": {}
+            },
+            {
+              "blocked": true,
+              "hits": {
+                "s8-4": 1
+              }
+            },
+            {
+              "blocked": true,
+              "hits": {}
+            }
+          ]
+        }
+      ]
+    }
   }
 }

@@ -1746,8 +1746,17 @@ export function withWorldCombat(Base,C,space,world){
       const path=points.map(q=>q.xyz).filter(Boolean),at=path.at(-1);
       if(!at)return affected;
       const segments=[];
-      const segment=(a,b,r)=>segments.push({a,b,r,bounds:sweptBounds(a,b,r)});
+      let area;
+      const segment=(a,b,r)=>{
+        const bounds=sweptBounds(a,b,r);
+        segments.push({a,b,r,bounds});
+        area=area?extendBounds(area,bounds):{...bounds};
+      };
       const blast=Math.max(.20,p.blast/scale||0);
+      if(p.skill==='M02'){
+        // A second fire input can burst the gourd anywhere along its flight.
+        for(let i=1;i<path.length;i++)segment(path[i-1],path[i],blast);
+      }
       if(p.skill==='A04'||p.skill==='S12'||p.skill==='O16'){
         const launch=path[0],spread=C.SPATIAL_ARROW_SPREAD.scatter;
         const orbit=p.skill==='S12'?Math.max(0,...(p.orbit?.blades??[]).map(b=>b.radius*(1+b.mod)/scale))+.071:0;
@@ -1759,7 +1768,10 @@ export function withWorldCombat(Base,C,space,world){
           segment(path[i-1],q,radius);
         }
       }
-      if(p.skill==='M02'||p.skill==='M13'||p.skill==='O16')segment(at,at,blast);
+      // The secondary bursts can reach 240 units from the main detonation,
+      // with a further 55 units of splash (skillMechanics.ts).
+      if(p.skill==='M13')segment(at,at,Math.max(blast,(240+55)/scale));
+      if(p.skill==='O16')segment(at,at,blast);
       if(p.skill==='A15')segment(at,at,8);
       if(p.skill==='O03'){
         const floor=support(at.x,at.y,at.z);
@@ -1770,15 +1782,16 @@ export function withWorldCombat(Base,C,space,world){
           segment(a,b,radius);
         }
       }
-      const known=new Set(affected);
+      if(!area)return affected;
+      const known=new Set(affected),policy=this.policyFor(p);
       for(const target of this.b.units){
         if(known.has(target.id)||!this.guidanceTarget(owner,target)||target.side!==1||target.honroAlly)continue;
-        const {body,extended,bounds}=this.actorCollisionGeometry(target,this.policyFor(p));
-        const aim=this.aimWorld(target,body);
+        const {body,extended,bounds}=this.actorCollisionGeometry(target,policy);
+        if(!intersects(area,bounds))continue;
         for(const {a,b,r,bounds:box} of segments){
           if(!intersects(box,bounds))continue;
           const hit=sweepActor(a,b,extended??body,r);
-          if(hit&&!this.sweepTerrain(hit,aim,0)){known.add(target.id);break;}
+          if(hit&&!this.sweepTerrain(hit,this.aimWorld(target,body),0)){known.add(target.id);break;}
         }
       }
       return [...known];
