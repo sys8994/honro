@@ -1,0 +1,345 @@
+{
+  "1": {
+    "access": "isolated prerequisite clears",
+    "errors": [],
+    "httpErrors": [],
+    "entry": {
+      "chapter": 1,
+      "revision": 74392041944709,
+      "round": 1,
+      "stage": "연목 고갯길",
+      "active": "p-archer",
+      "phase": "aim",
+      "roster": 8,
+      "actors": [
+        "p-archer"
+      ],
+      "objective": "연목 나루 방향 · 고개 끝까지 이동",
+      "x": 576,
+      "y": 3717.9999999999995,
+      "move": 1100,
+      "shots": 0,
+      "cast": 9
+    },
+    "world": {
+      "chapter": 1,
+      "xyz": true,
+      "map3": 1,
+      "revision": "3af7e9d0ca3d680b",
+      "sourceRevision": "3af7e9d0ca3d680b",
+      "triangles": 102556,
+      "calls": 29
+    },
+    "ok": true
+  },
+  "2": {
+    "access": "isolated prerequisite clears",
+    "errors": [],
+    "httpErrors": [],
+    "entry": {
+      "chapter": 2,
+      "revision": 276011711645477,
+      "round": 1,
+      "stage": "강 건너 상여길",
+      "active": "p-archer",
+      "phase": "aim",
+      "roster": 12,
+      "actors": [
+        "p-archer"
+      ],
+      "objective": "상여 엄호 · 적 12명 / 뒤따르는 기척 있음",
+      "x": 2880,
+      "y": 10486,
+      "move": 1100,
+      "shots": 0,
+      "cast": 18
+    },
+    "world": {
+      "chapter": 2,
+      "xyz": true,
+      "map3": 1,
+      "revision": "a599046abfb34953",
+      "sourceRevision": "a599046abfb34953",
+      "triangles": 146431,
+      "calls": 28
+    },
+    "ok": true
+  },
+  "3": {
+    "access": "isolated prerequisite clears",
+    "errors": [],
+    "httpErrors": [],
+    "entry": {
+      "chapter": 3,
+      "revision": 177698037646324,
+      "round": 1,
+      "stage": "서낭나루",
+      "active": "p-archer",
+      "phase": "aim",
+      "roster": 14,
+      "actors": [
+        "p-archer",
+        "p-mage"
+      ],
+      "objective": "나루장승을 경계하며 움막의 장부 찾기",
+      "x": 766.8,
+      "y": 3271.6000000000004,
+      "move": 1100,
+      "shots": 0,
+      "cast": 16
+    },
+    "world": {
+      "chapter": 3,
+      "xyz": true,
+      "map3": 1,
+      "revision": "7a256a138833e4aa",
+      "sourceRevision": "7a256a138833e4aa",
+      "triangles": 162088,
+      "calls": 42
+    },
+    "ok": true
+  },
+  "4": {
+    "access": "isolated prerequisite clears",
+    "errors": [],
+    "httpErrors": [],
+    "entry": {
+      "chapter": 4,
+      "revision": 181691731583129,
+      "round": 1,
+      "stage": "문 밖에 남은 사람들",
+      "active": "p-archer",
+      "phase": "aim",
+      "roster": 14,
+      "actors": [
+        "p-archer",
+        "p-mage"
+      ],
+      "objective": "피란민 통로 보호 · 0/8턴",
+      "x": 4677.75,
+      "y": 5734,
+      "move": 1100,
+      "shots": 0,
+      "cast": 18
+    },
+    "world": {
+      "chapter": 4,
+      "xyz": true,
+      "map3": 1,
+      "revision": "fff86f4824ddbdb4",
+      "sourceRevision": "fff86f4824ddbdb4",
+      "triangles": 55327,
+      "calls": 26
+    },
+    "ok": true
+  },
+  "5": {
+    "access": "isolated prerequisite clears",
+    "errors": [],
+    "httpErrors": [],
+    "entry": {
+      "chapter": 5,
+      "revision": 95143799541170,
+      "round": 1,
+      "stage": "폭포 틈의 한 발",
+      "active": "p-archer",
+      "phase": "aim",
+      "roster": 16,
+      "actors": [
+        "p-archer",
+        "p-mage"
+      ],
+      "objective": "담허로 물길진에 접근 · 의식 한 번 시작",
+      "x": 861.7499999999999,
+      "y": 9154,
+      "move": 1100,
+      "shots": 0,
+      "cast": 19
+    },
+    "world": {
+      "chapter": 5,
+      "xyz": true,
+      "map3": 1,
+      "revision": "5ff4367b39f709c3",
+      "sourceRevision": "5ff4367b39f709c3",
+      "triangles": 204633,
+      "calls": 38
+    },
+    "ok": true
+  },
+  "6": {
+    "access": "isolated prerequisite clears",
+    "errors": [],
+    "httpErrors": [],
+    "entry": {
+      "chapter": 6,
+      "revision": 227580395856399,
+      "round": 1,
+      "stage": "끊어진 나무다리",
+      "active": "p-archer",
+      "phase": "aim",
+      "roster": 21,
+      "actors": [
+        "p-archer",
+        "p-mage",
+        "p-knight"
+      ],
+      "objective": "부러진 교각귀를 제압해 호송로 확보",
+      "x": 756,
+      "y": 5446,
+      "move": 1100,
+      "shots": 0,
+      "cast": 26
+    },
+    "world": {
+      "chapter": 6,
+      "xyz": true,
+      "map3": 1,
+      "revision": "130523f1b0cda41c",
+      "sourceRevision": "130523f1b0cda41c",
+      "triangles": 148515,
+      "calls": 26
+    },
+    "ok": true
+  },
+  "7": {
+    "access": "isolated prerequisite clears",
+    "errors": [],
+    "httpErrors": [],
+    "entry": {
+      "chapter": 7,
+      "revision": 189137335408079,
+      "round": 1,
+      "stage": "돌당골",
+      "active": "p-archer",
+      "phase": "aim",
+      "roster": 22,
+      "actors": [
+        "p-archer",
+        "p-mage",
+        "p-knight"
+      ],
+      "objective": "들린 주민 구조 · 0/3 · 주변 위협 22명",
+      "x": 378,
+      "y": 11673.999999999998,
+      "move": 1100,
+      "shots": 0,
+      "cast": 28
+    },
+    "world": {
+      "chapter": 7,
+      "xyz": true,
+      "map3": 1,
+      "revision": "45df782877ce9e1b",
+      "sourceRevision": "45df782877ce9e1b",
+      "triangles": 206190,
+      "calls": 34
+    },
+    "ok": true
+  },
+  "8": {
+    "access": "isolated prerequisite clears",
+    "errors": [],
+    "httpErrors": [],
+    "entry": {
+      "chapter": 8,
+      "revision": 205448561670516,
+      "round": 1,
+      "stage": "돌아오는 빈 상여",
+      "active": "p-archer",
+      "phase": "aim",
+      "roster": 37,
+      "actors": [
+        "p-archer",
+        "p-mage",
+        "p-knight"
+      ],
+      "objective": "빈 상여의 결박부터 파괴 · 0/2",
+      "x": 12707.999999999998,
+      "y": 9406,
+      "move": 1100,
+      "shots": 0,
+      "cast": 42
+    },
+    "world": {
+      "chapter": 8,
+      "xyz": true,
+      "map3": 1,
+      "revision": "9c8ad34bef9d1d89",
+      "sourceRevision": "9c8ad34bef9d1d89",
+      "triangles": 160708,
+      "calls": 15
+    },
+    "ok": true
+  },
+  "9": {
+    "access": "isolated prerequisite clears",
+    "errors": [],
+    "httpErrors": [],
+    "entry": {
+      "chapter": 9,
+      "revision": 64333383195711,
+      "round": 1,
+      "stage": "바람 없는 마당",
+      "active": "p-archer",
+      "phase": "aim",
+      "roster": 24,
+      "actors": [
+        "p-archer",
+        "p-mage",
+        "p-knight"
+      ],
+      "objective": "주민 대피 후 받이진 준비 · 0/2 · 위협 24명",
+      "x": 900,
+      "y": 8974,
+      "move": 1100,
+      "shots": 0,
+      "cast": 27
+    },
+    "world": {
+      "chapter": 9,
+      "xyz": true,
+      "map3": 1,
+      "revision": "f1244a0e072fca3f",
+      "sourceRevision": "f1244a0e072fca3f",
+      "triangles": 156361,
+      "calls": 42
+    },
+    "ok": true
+  },
+  "10": {
+    "access": "isolated prerequisite clears",
+    "errors": [],
+    "httpErrors": [],
+    "entry": {
+      "chapter": 10,
+      "revision": 20649073835767,
+      "round": 1,
+      "stage": "소단 — 놓지 못한 밤",
+      "active": "p-archer",
+      "phase": "aim",
+      "roster": 17,
+      "actors": [
+        "p-archer",
+        "p-mage",
+        "p-knight"
+      ],
+      "objective": "바깥 주박을 약화하기",
+      "x": 3276,
+      "y": 7426,
+      "move": 1100,
+      "shots": 0,
+      "cast": 21
+    },
+    "world": {
+      "chapter": 10,
+      "xyz": true,
+      "map3": 1,
+      "revision": "e48c0ef7e6de22e8",
+      "sourceRevision": "e48c0ef7e6de22e8",
+      "triangles": 227378,
+      "calls": 44
+    },
+    "ok": true
+  }
+}
