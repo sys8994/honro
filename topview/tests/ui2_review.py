@@ -53,6 +53,10 @@ def layout(page, args, name):
         }));
       a.updateHUD(true);
     }""")
+    page.wait_for_function("""()=>{
+      const slots=[...document.querySelectorAll('#combat-skills button[data-skill]')];
+      return slots.length===4 && slots.every(slot=>[...slot.querySelectorAll('img')].every(img=>img.complete&&img.naturalWidth>0));
+    }""")
     metrics = page.evaluate("""()=>{
       const deck=document.querySelector('#battle-bottom'),hint=deck.querySelector('.ui1-hint');
       const clicks=[...deck.querySelectorAll('#hero-switches button,#combat-skills button,#fire,#move-lock,#joystick,[data-action=defend],.status-trigger')];
@@ -63,6 +67,10 @@ def layout(page, args, name):
       return {deck:rect(deck),canvas:rect(document.querySelector('#battlecanvas')),
         party:deck.querySelector('#hero-switches').children.length,slots:deck.querySelector('#combat-skills').children.length,
         heightWithHint,heightWithoutHint,actorPortraits:deck.querySelectorAll('.ui1-portrait').length,
+        vitals:[...deck.querySelectorAll('[data-vital]')].map(n=>{
+          const bar=rect(n.querySelector('.meter')),values=[...n.querySelectorAll('label>span')].map(rect);
+          return {id:n.dataset.vital,width:bar.width,unclipped:values.every(v=>v.x>=bar.x&&v.x+v.width<=bar.x+bar.width)};
+        }),
         controls:clicks.map(n=>{
           const box=rect(n),hit=document.elementFromPoint(box.x+box.width/2,box.y+box.height/2);
           return {id:n.id||n.getAttribute('aria-label')||n.dataset.action,...box,reachable:n.disabled||n.contains(hit)};
@@ -72,6 +80,7 @@ def layout(page, args, name):
     assert metrics['actorPortraits'] == 0 and metrics['heightWithHint'] == metrics['heightWithoutHint'], metrics
     assert metrics['deck']['height'] <= (100 if name == 'short' else 116), metrics
     assert metrics['canvas']['width'] == width and metrics['canvas']['height'] == height, metrics
+    assert all(v['unclipped'] for v in metrics['vitals']), metrics['vitals']
     for b in metrics['controls']:
         assert min(b['width'], b['height']) >= 43.8, b
         assert b['x'] >= 0 and b['x']+b['width'] <= width+.5 and b['y']+b['height'] <= height+.5, b
@@ -146,6 +155,11 @@ def flow(page, args, touch):
     press('[data-action=equipment-slot]')
     press('.equipment-bag-item')
     page.wait_for_selector('[data-equipment-detail]')
+    assert not hanja_labels(page, '.equipment-panel')
+    assert page.evaluate("""()=>{
+      const item=Object.values(HONRO_CORE.EQUIPMENT_MAP).find(entry=>entry.effectCategory==='unique');
+      return HonroEquipmentUI.card(item.itemId,false).includes('>✦</span>');
+    }""")
     screen('equipment')
     press('[data-action=equipment-detail-close]')
     press('.equipment-bag-item')
@@ -206,6 +220,10 @@ def flow(page, args, touch):
     page.evaluate("""()=>{const a=HonroApp;a.engine.b.phase='lost';a.engine.b.winnerReason='동행을 지키지 못했다.';a.outcome(true);}""")
     page.wait_for_selector('#modal.open .result')
     assert not hanja_labels(page, '#modal .result')
+    assert page.locator('.result-title').evaluate('''node=>{
+      const style=getComputedStyle(node);
+      return node.clientHeight <= parseFloat(style.lineHeight)+1;
+    }''')
     screen('result')
     record_health(page, events)
     return {'screens':shots, **events}

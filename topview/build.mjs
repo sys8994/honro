@@ -110,17 +110,23 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${actOne
   const view=await group('presentation',['renderer','art-dark','terrain-skirt','time-of-day','combat-feedback','tooltips'].map(runtime));
   // Retain the published registration order and asset manifests when replacing
   // components that the current topview build uses directly from shared source.
-  async function adaptPublished(name,groupName,owner,source){
+  async function adaptPublished(name,groupName,components){
     const body=await read(original(groupName));
     const loader=body.match(/from"\.\/(load-data\.[a-f0-9]+\.js)"/)?.[1];
     const parts=body.split('await yieldIfNeeded();');
-    const index=parts.findIndex(part=>part.includes('G.'+owner+'={'));
-    if(!loader||index<1)throw Error('Missing published component '+owner);
-    parts[index]=(await read(runtime(source)))+';';
+    if(!loader)throw Error('Missing published loader in '+groupName);
+    for(const [owner, source] of Object.entries(components)){
+      const index=parts.findIndex(part=>part.includes('G.'+owner+'={'));
+      if(index<1)throw Error('Missing published component '+owner);
+      parts[index]=(await read(runtime(source)))+';';
+    }
     return emit(name,parts.join('await yieldIfNeeded();').replace('./'+loader,'../../web/runtime/'+loader));
   }
-  const story=await adaptPublished('act1-story','ordered-game-23','HonroInteractions','interactions');
-  const menu=await adaptPublished('act1-menu','ordered-game-24','HonroMenuUI','menu-ui');
+  const story=await adaptPublished('act1-story','ordered-game-23',{HonroInteractions:'interactions'});
+  const menu=await adaptPublished('act1-menu','ordered-game-24',{
+    HonroMenuUI:'menu-ui',
+    HonroEquipmentUI:'equipment-ui',
+  });
   const titleMarkup=await group('title-markup',[runtime('title-markup')]);
   const training=await group('training',[runtime('training')]);
   const optional=await emit('act1-optional',`globalThis.HONRO_OPTIONAL_MODULES={
