@@ -296,8 +296,7 @@ export function withWorldCombat(Base,C,space,world){
     }
     worldLaunchModel(u,s,high=true){
       const player=u.side===0&&!u.summoned&&!u.enthrall;
-      const policy=player&&s.id==='A09'&&high?highArc:player&&s.id==='M11'?ricochetFlight:
-        player&&s.id==='M12'?tetraArc:primary(s);
+      const policy=castPolicy(s,player,high);
       const mobility=player&&s.branch==='rush'?C.passiveRank(u,'SP03'):0;
       const factor=1+.015*mobility;
       return {policy,mobility,speedMin:(policy?.speedMin??0)*factor,speedMax:(policy?.speedMax??0)*factor};

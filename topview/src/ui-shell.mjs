@@ -17,8 +17,8 @@ const aim3dPhrases={
   camera:['V로 전술·포격 시점 전환 · Ctrl+드래그로 회전','시점 버튼으로 전환 · 두 손가락으로 회전']
 };
 const aim3dHelp=`<section><h3>이동과 조준</h3><p>이동 모드에서는 WASD·방향키·우클릭 또는 왼쪽 패드로 걷습니다. 전장의 적을 누르면 정보가 열리고, 행동할 수 있는 동행을 누르면 교대합니다.</p><p>Z나 조준 버튼으로 조준과 이동을 오갑니다. 조준 중에는 좌우로 방위를 돌리고 상하로 고도각을 조절합니다. PC에서는 좌드래그나 WASD·방향키, 터치에서는 왼쪽 패드를 사용하세요. 전술 시점에서 지점을 클릭하면 방위만 맞춥니다. Shift를 누른 동안에도 제자리에서 조준할 수 있습니다. 고도각을 누르면 기예의 기본값으로 돌아갑니다.</p></section>
-<section><h3>사격과 엄호</h3><p>충전륜이나 Space를 누른 채 각도를 맞추고 놓으면 발사합니다. 바위나 동행이 먼저 맞는지 예상 궤적을 확인하세요. F는 수비, 1–4는 기예 선택, E는 가까운 목표와 상호작용입니다.</p></section>
-<section><h3>전술·포격 시점</h3><p>V나 시점 버튼으로 전환합니다. Ctrl+좌드래그나 두 손가락으로 시점을 돌리고, 휠이나 두 손가락 간격으로 확대·축소합니다. ↶로 시점을 정렬하고, 미니맵이나 동행 초상으로 전장을 살핍니다.</p><p>설정의 플레이 메뉴에서 자동 시점 전환과 조준·충전 속도를 조절할 수 있습니다.</p></section>`;
+<section><h3>사격과 엄호</h3><p>충전륜이나 Space를 누른 채 각도를 맞추고 놓으면 발사합니다. 바위나 동행이 먼저 맞는지 예상 궤적을 확인하세요. F는 수비, 1–4는 기예 선택, E는 가까운 목표와 상호작용입니다.</p><p>설정의 플레이 메뉴에서 마우스 직접 조준(FPS)을 선택할 수 있습니다. 후방 조준에서 마우스로 겨누고 좌버튼을 눌러 충전한 뒤 놓아 발사합니다. 화면을 클릭해 포인터를 다시 잠글 수 있습니다. Z나 Esc로 충전을 취소하고 잠금을 풉니다.</p></section>
+<section><h3>전술·포격 시점</h3><p>V나 시점 버튼으로 전환합니다. Ctrl+좌드래그나 두 손가락으로 시점을 돌리고, 휠이나 두 손가락 간격으로 확대·축소합니다. ↶로 시점을 정렬하고, 미니맵이나 동행 초상으로 전장을 살핍니다.</p><p>설정의 플레이 메뉴에서 후방 발사 후 전술 추적과 투사체 동행을 고르고, 자동 시점 전환과 조준·충전 속도를 조절할 수 있습니다.</p></section>`;
 function loadHints(key){
   try{
     const saved=JSON.parse(localStorage.getItem(key));
@@ -52,9 +52,19 @@ function registerAim3d(app,battle,footer){
   angle.onclick=()=>scene.resetAim3dElevation();
   const value=document.createElement('strong'),range=document.createElement('small');
   angle.append(value,range);footer.append(angle);
+  const charge=section('aim3d-charge'),chargeTrack=document.createElement('span'),chargeFull=document.createElement('small');
+  charge.hidden=true;
+  charge.setAttribute('role','meter');charge.setAttribute('aria-label','발사 충전');
+  charge.setAttribute('aria-valuemin','0');charge.setAttribute('aria-valuemax','100');
+  chargeFull.setAttribute('aria-hidden','true');chargeFull.textContent='100%';
+  charge.append(chargeTrack,chargeFull);
+  scene.canvas.parentElement.append(charge);
+  const fpsHint=section('aim3d-fps-hint');
+  fpsHint.hidden=true;fpsHint.textContent='마우스 조준 · 좌클릭 충전/발사 · Z/Esc 해제 · V 시점';
+  footer.append(fpsHint);
   attr(battle,'data-aim3d',true);
   attr(scene.canvas,'aria-label','전장. 왼쪽 패드로 이동하거나 조준하고, 오른쪽 충전륜을 누른 뒤 떼어 발사합니다.');
-  return {view,angle,value,range,stick,stickLabel:stick.querySelector('.stick-mode')};
+  return {view,angle,value,range,stick,stickLabel:stick.querySelector('.stick-mode'),charge,fpsHint};
 }
 function degrees(value){
   const n=Math.round(value);
@@ -63,10 +73,22 @@ function degrees(value){
 function renderAim3dHud(app){
   const ui=app.ui1?.aim3d;
   if(!ui)return;
-  const state=app.scene?.aim3dHud?.();
+  const scene=app.scene,state=scene?.aim3dHud?.();
   if(!state)return;
-  const {view,angle,value,range,stick,stickLabel}=ui;
+  const {view,angle,value,range,stick,stickLabel,charge,fpsHint}=ui;
   const artillery=state.view==='artillery'&&!state.fallback;
+  fpsHint.hidden=!scene.fpsAimLocked||!state.aiming;
+  const snapshot=app.spatialCharge;
+  const charging=app.charging&&state.aiming&&scene.artilleryVisible&&snapshot?.rendered;
+  charge.hidden=!charging;
+  if(charging){
+    const percent=Math.round(snapshot.power*100);
+    if(charge.dataset.power!==String(percent)){
+      charge.style.setProperty('--aim3d-charge-power',percent+'%');
+      attr(charge,'aria-valuenow',percent);attr(charge,'data-power',percent);
+    }
+    attr(charge,'data-full',snapshot.power>=1);
+  }
   const viewName=artillery?'포격':'전술';
   text(view,state.fallback?'전술\n가림':viewName);
   attr(view,'aria-pressed',artillery);
@@ -167,7 +189,7 @@ function contextual(app,ui,hints){
   if(fired||ui.aimRequested&&app.scene.aimMode?.())complete(hints,'aim');
   if(fired)complete(hints,'fire');
   if(ui.interaction?.collected)complete(hints,'interact');
-  if(!app.canInput()||app.charging){ui.guide.hidden=true;return;}
+  if(!app.canInput()||app.charging||app.scene.fpsAimLocked){ui.guide.hidden=true;return;}
   const interact=byId('context-interact')?.querySelector('button:not(:disabled)');
   const pending=interact&&!hints.done.has('interact')?'interact':['move','aim','fire','camera'].find(id=>!hints.done.has(id));
   // A hint is offered initially and once more after a later turn. The setting explicitly rearms it.
@@ -181,12 +203,19 @@ function mountAim3dSettings(app){
   if(app.modalKind!=='settings-dialog'||app.settingsPage!=='play')return;
   const body=app.modal.querySelector('.menu-body');
   if(!body||body.querySelector('#aim3d-auto-view'))return;
-  const row=section('setting');
-  row.innerHTML='<label for="aim3d-auto-view">이동·조준 시점 자동 전환</label><input id="aim3d-auto-view" type="checkbox">';
-  const toggle=row.querySelector('input');
-  toggle.checked=app.profile.settings.aim3dAutoView!==false;
+  const area=document.createElement('section'),settings=app.profile.settings;
+  area.innerHTML=`<div class="setting"><label for="aim3d-auto-view">이동·조준 시점 자동 전환</label><input id="aim3d-auto-view" type="checkbox"></div>
+    <div class="setting"><label for="aim3d-flight-camera">발사 카메라</label><select id="aim3d-flight-camera"><option value="tactical">전술 추적</option><option value="chase">투사체 동행</option></select></div>
+    <div class="setting"><label for="aim3d-pc-aim">PC 조준 방식</label><select id="aim3d-pc-aim"><option value="drag">기존(드래그)</option><option value="fps">마우스 직접 조준(FPS)</option></select></div>`;
+  const toggle=area.querySelector('#aim3d-auto-view');
+  toggle.checked=settings.aim3dAutoView!==false;
   toggle.onchange=()=>app.setViewPreference('aim3dAutoView',toggle.checked);
-  body.append(row);
+  const flight=area.querySelector('#aim3d-flight-camera'),pc=area.querySelector('#aim3d-pc-aim');
+  flight.value=settings.aim3dFlightCamera==='chase'?'chase':'tactical';
+  pc.value=settings.aim3dPcAim==='fps'?'fps':'drag';
+  flight.onchange=()=>app.setViewPreference('aim3dFlightCamera',flight.value);
+  pc.onchange=()=>app.setViewPreference('aim3dPcAim',pc.value);
+  body.append(area);
 }
 function mountGuideSettings(app,hints){
   if(app.modalKind!=='settings-dialog'||app.settingsPage!=='play'||app.practiceProfile)return;
@@ -446,8 +475,10 @@ export function bindUi(product){
     };
     P.updateChargeDisplay=function(...args){
       const result=updateChargeDisplay.apply(this,args);
-      if(this.ui1?.battle.isConnected&&this.charging){
-        this.ui1.battle.dataset.uiPhase='charge';renderAim3dHud(this);
+      if(this.ui1?.battle.isConnected){
+        if(this.charging)this.ui1.battle.dataset.uiPhase='charge';
+        const controls=this.ui1.aim3d;
+        if(controls&&(this.charging||!controls.charge.hidden||controls.fpsHint.hidden===!!this.scene.fpsAimLocked))renderAim3dHud(this);
       }
       return result;
     };

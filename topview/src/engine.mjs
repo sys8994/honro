@@ -200,10 +200,11 @@ export function spatialEngine(C,space,projection,world) {
       const product=globalThis.HonroTopview,app=globalThis.HonroApp;
       if(app?.engine===this){const turn=this.b.round+'|'+this.b.active;
         if(this.controlTurn!==undefined&&this.controlTurn!==turn)app.cancelInput({keepPan:this.b.side===0&&this.b.phase==='aim'});this.controlTurn=turn;
+        if(this.usesHybridAim)app.scene?.syncAim3dTurn?.();
       }
       if(this.canAct()&&app?.engine===this&&app.canInput()){
         const u=this.active,keys=product.controls,dx=keys.x,dy=keys.y;
-        const aiming=this.b.tvMoveLocked||keys.shift||app.charging;
+        const aiming=this.b.tvMoveLocked||keys.shift||app.charging||this.usesHybridAim&&app.scene?.aimMode();
         const keyboard=keys.source==='keyboard';
         const walking=!aiming&&keyboard&&(dx||dy);
         if(!aiming&&!dx&&!dy)product.updateFieldMove?.();

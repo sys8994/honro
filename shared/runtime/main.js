@@ -941,7 +941,7 @@
                     this.selectHero(arr[(i + 1) % arr.length].id);
             } if (!this.engine.noncombatWalk()&&/^Digit[1-4]$/.test(e.code)) {
                 let u = this.engine.active, id = u?.loadout[+e.code.slice(-1) - 1];
-                if (id) { this.cancelInput(); this.selected = id;this.audio?.skills?.prepareSkill(id); this.selectedByUnit[u.id] = id; }
+                if (id) { this.cancelInput({keepFpsLock:true}); this.selected = id;this.audio?.skills?.prepareSkill(id); this.selectedByUnit[u.id] = id; }
             } });
             document.addEventListener('keyup', e => { const alt=this.altDropKey===e.code; if(e.code==='AltLeft'||e.code==='AltRight')this.altDropKey=null;this.keys.delete(e.code);if(alt&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.getModifierState?.('AltGraph')&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&!e.target.isContentEditable&&!this.dialogue&&!this.modal.classList.contains('open'))this.drop(); if (e.code === 'Space' && this.firePointer == null)
                 this.releaseCharge(); });
@@ -1199,7 +1199,7 @@
                 case 'combat-skill':
                     if(this.engine?.noncombatWalk())break;
                     // Battle HUD taps only select a skill. Detail modals belong to the camp/training UI.
-                    this.cancelInput();
+                    this.cancelInput({keepFpsLock:true});
                     this.selected = sk;this.audio?.skills?.prepareSkill(sk);
                     if (this.engine?.active) {
                         this.selectedByUnit ??= {};
@@ -1325,7 +1325,7 @@
                             if (a)
                                 this.adjustAngle(e.active, a * dt * 62);
                             if (this.charging)
-                                {this.power = this.chargePower(now);this.audio?.skills?.updateCharge(this.engine.active,this.selected,(now-this.chargeAt)/1000,this.canInput());}
+                                {this.power = this.chargePower(now);this.audio?.skills?.updateCharge(this.engine.active,this.selected,(now-this.chargeAt)/1000,this.canInput(),e.usesHybridAim?this.power:undefined);}
                         }
                         this.acc += dt * this.playbackSpeed();
                         // .06s frame cap × 4 speed × 120Hz needs up to 29 substeps.
