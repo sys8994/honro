@@ -5,7 +5,7 @@ const arrow=(tau,heavy=false)=>make('arrow',tau,heavy?.078:.049,.43,heavy?0xd8d2
 const veil=(tau,width,fray=1)=>make('spirit',tau,width,.76,0xbda0bd,fray);
 const wave=make('wave',.38,.17,.48,0xc7d5cb);
 const sword=make('blade',.28,.12,.50,0xd5e1df);
-const rush=make('body',.33,.09,.33,0xc7d3d2,2);
+const rush=make('body',.33,.10,.51,0xd1dbd8,2);
 const stake=make('stake',.30,.050,.32,0xc4ae87);
 const paper=make('charm',.35,.071,.36,0xb193a5);
 const fragment=make('fragment',.20,.042,.47,0xe1c9a7);
@@ -47,7 +47,7 @@ export function arrowForm(skill){
 export const traceKey=(p,part)=>part===undefined?p.id:`${p.id}:${part}`;
 const clamp=x=>Math.max(0,Math.min(1,x));
 const maxPoints=72, maxTraces=96;
-const point=(q,t)=>({x:q.x,y:q.y,z:q.z,t});
+const point=(q,t,corner)=>({x:q.x,y:q.y,z:q.z,t,...(corner?{corner:true}:{})});
 const sq=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2+(a.z-b.z)**2;
 const finite=q=>q&&Number.isFinite(q.x)&&Number.isFinite(q.y)&&Number.isFinite(q.z);
 
@@ -66,14 +66,14 @@ export class FlightHistory {
         if(!expired)return;
         this.rows.delete(expired[0]);
       }
-      const head=point(q,t);
+      const head=point(q,t,corner);
       row={id:p.id,skill:p.skill,profile,echo:!!p.echoSource,points:[head],head,active:false,fading:0};
       this.rows.set(key,row);return;
     }
     if(t<row.head.t-1e-5)return;
     const prev=row.points.at(-1);
     if(t===row.head.t&&sq(row.head,q)<1e-9)return;
-    row.head=point(q,t);
+    row.head=point(q,t,corner);
     const enoughTime=t-prev.t>=.034, moved=sq(prev,q);
     if(moved<1e-8||!corner&&(!enoughTime&&moved<.30))return;
     row.points.push(row.head);
@@ -170,14 +170,15 @@ export class FlightRibbons {
       const drift=(reduced?0:swim)*Math.sin(u*Math.PI)*(.96+.29*wave(11));
       const phase=lane===0?.0:lane*.94+age*2.2;
       c.copy(side).multiplyScalar(Math.cos(phase)).addScaledVector(up,Math.sin(phase));
-      pos(p,a).addScaledVector(side,drift*(wave(9)+lane*.78)).addScaledVector(up,drift*.92*wave(12));
+      const wing=profile.kind==='body'?lane*.26*(.72+.28*Math.sin(u*Math.PI*.86)):0;
+      pos(p,a).addScaledVector(side,wing+drift*(wave(9)+lane*.78)).addScaledVector(up,drift*.92*wave(12));
       // Shape a long body with a narrow attachment and an uneven, translucent skirt.
-      const spread=lane===0?1:.39;
+      const spread=lane===0?1:profile.kind==='body'?.56:.39;
       const taper=fresh**.70;
       const root=profile.kind==='spirit'?.52+.72*Math.sin(Math.min(1,u*4)*1.9):.70+.30*fresh;
       const width=profile.width*spread*taper*root*(1+.17*wave(11));
       const fade=1-clamp(row.fading/(profile.kind==='spirit'?.78:.17));
-      const alpha=profile.alpha*scale*fade*fresh**1.15*(lane===0?1:.47)*(row.echo?.58:1);
+      const alpha=profile.alpha*scale*fade*fresh**1.15*(lane===0?1:profile.kind==='body'?.72:.47)*(row.echo?.58:1);
       b.copy(a).addScaledVector(c,width*.50);
       a.addScaledVector(c,-width*.50);
       if(hasPrior&&this.count+6<=maxVertices){
@@ -192,7 +193,7 @@ export class FlightRibbons {
     const p=row.profile,isSpirit=p.kind==='spirit';
     this.color.setHex(p.tint);
     this.routes++;
-    const swim=isSpirit?(dense?.14:.32):p.kind==='body'?.036:0;
+    const swim=isSpirit?(dense?.14:.32):p.kind==='body'?.075:0;
     this.stroke(row,0,dense?.74:1,swim,reduced);
     const count=isSpirit?(dense?0:p.fray):reduced?0:p.fray;
     for(let i=0;i<count;i++)this.stroke(row,i===0?1:-1,1,swim*1.28,reduced);

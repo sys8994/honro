@@ -34,4 +34,4 @@ jobs:
         run: |
           node topview/tools/model-projectiles.mjs
           git diff --exit-code -- topview/assets/projectiles/vfx1
-          node --test topview/tests/world3d-skill-geometry.test.mjs topview/tests/world3d-collision.test.mjs
+          node --test topview/tests/world3d-vfx-contract.test.mjs topview/tests/world3d-skill-geometry.test.mjs topview/tests/world3d-collision.test.mjs

@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 from playwright.sync_api import sync_playwright
 
@@ -10,13 +11,17 @@ parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--base',required=True)
 parser.add_argument('--out',type=Path,required=True)
 parser.add_argument('--helpers',type=Path,default=Path(__file__).parent)
-parser.add_argument('--cases',default='A01,A15,M01,M06,M02,M04,M11,M07,S04,S09,S12,O01,O16')
+parser.add_argument('--cases',default='A01,A15,M01,M06,M02,M04,M11,M07,M12,S04,S09,S12,O01,O16')
 parser.add_argument('--view',choices=['candidate','baseline'],default='candidate')
 parser.add_argument('--night',action='store_true')
 parser.add_argument('--rotate',type=float,default=0)
 parser.add_argument('--zoom',type=float,default=1.32)
 parser.add_argument('--bench',action='store_true')
+parser.add_argument('--temporal',action='store_true')
+parser.add_argument('--damage',action='store_true')
+parser.add_argument('--gpu',action='store_true',help='Use the native GPU if Chromium exposes it')
 parser.add_argument('--video',action='store_true')
+parser.add_argument('--encoder',default=os.environ.get('FFMPEG','ffmpeg'))
 parser.add_argument('--fast',type=int,default=1)
 parser.add_argument('--population',type=int,default=7)
 args=parser.parse_args()
@@ -30,12 +35,19 @@ args_url=f'?vfx={int(args.view=="candidate")}'
 if args.night:
     args_url+='&look=night'
 with sync_playwright() as pw:
+    render_flags=(['--use-angle=d3d11'] if os.name=='nt' else []) if args.gpu else [
+        '--use-angle=swiftshader','--enable-unsafe-swiftshader']
     browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'),args=[
-        '--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader',
-        '--disk-cache-size=2097152','--disable-gpu-shader-disk-cache',
+        '--no-sandbox','--disk-cache-size=2097152','--disable-gpu-shader-disk-cache',*render_flags,
     ])
-    video={'record_video_dir':args.out,'record_video_size':{'width':760,'height':490}} if args.video else {}
-    page=browser.new_page(viewport={'width':1180,'height':760},**video)
+    page=browser.new_page(viewport={'width':1180,'height':760})
+    writer=None
+    if args.video:
+        writer=subprocess.Popen([args.encoder,'-hide_banner','-loglevel','error','-y',
+            '-f','image2pipe','-framerate','24','-vcodec','mjpeg','-i','pipe:0',
+            '-vf','scale=960:618','-an','-c:v','libvpx','-b:v','1150k',
+            str(args.out/'flight.webm')], stdin=subprocess.PIPE,
+            creationflags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0)
     errors=[]
     page.on('pageerror',lambda error:errors.append(str(error)))
     page.on('console',lambda event:errors.append(event.text) if event.type in ('error','warning') and ('THREE' in event.text or 'projectile models unavailable' in event.text or 'Error:' in event.text) else None)
@@ -49,7 +61,7 @@ with sync_playwright() as pw:
     page.evaluate(script)
     result={}
     for skill in args.cases.split(','):
-        setup=page.evaluate('([id,o])=>vfxStage(id,o)',[skill,{'population':args.population,'rotate':args.rotate,'zoom':args.zoom,'watch':True}])
+        setup=page.evaluate('([id,o])=>vfxStage(id,o)',[skill,{'population':args.population,'rotate':args.rotate,'zoom':args.zoom,'watch':True,'damage':args.damage}])
         assert setup['assets']==(args.view=='candidate'),(setup,errors)
         n=round(setup['frame']*120)
         samples=[]
@@ -57,7 +69,9 @@ with sync_playwright() as pw:
         if args.bench:
             # Camera and actor population are identical between the two render paths.
             # Tick with fixed substeps and sample presentation at the same simulated ages.
-            page.evaluate('n=>vfxTrial.step(n)',n)
+            page.evaluate('''n=>{for(let i=0;i<n;i+=12){
+              const steps=Math.min(12,n-i);vfxTrial.step(steps);vfxTrial.draw(steps/120);
+            }}''',n)
             samples=page.evaluate('''async fast=>{
               const frames=[];
               let previous;
@@ -70,18 +84,15 @@ with sync_playwright() as pw:
               }
               return frames;
             }''',args.fast)
-        elif args.video:
-            # Replay live simulation positions through the native renderer at review speed.
-            # Images are taken separately, with the video recorder disabled.
-            samples=page.evaluate('''async n=>{
-              const frames=[];
-              for(let i=0;i<n+45;i+=4){
-                await new Promise(requestAnimationFrame);
-                vfxTrial.step(Math.min(4,n+45-i));
-                frames.push(vfxTrial.draw(1/30));
-              }
-              return frames;
-            }''',n)
+        elif writer:
+            # Each encoded frame comes from the native game canvas and HUD. Fixed-step
+            # playback avoids timing jitter in the software-rendered capture.
+            for frame in range(0,n+(65 if skill=='O01' else 33),5):
+                if frame:
+                    samples.append(page.evaluate('()=>{vfxTrial.step(5);return vfxTrial.draw(1/24);}'))
+                else:
+                    samples.append(page.evaluate('vfxTrial.draw(0)'))
+                writer.stdin.write(page.screenshot(type='jpeg',quality=80))
         else:
             partial=page.evaluate('''n=>{
               const live=[];
@@ -102,11 +113,11 @@ with sync_playwright() as pw:
         result[skill]={'setup':setup,'capture':capture,'terminal':terminal,'samples':samples,
                        'wallMs':page.evaluate('performance.now()')-start}
         print(skill,setup['assets'],len(capture['trace']),len(terminal['contacts']),flush=True)
-    video_handle=page.video
-    page.context.close()
-    if video_handle:
-        path=video_handle.path()
-        os.replace(path,args.out/'flight.webm')
+    temporal=page.evaluate('vfxTemporal()') if args.temporal else None
+    if writer:
+        writer.stdin.close()
+        if writer.wait(timeout=30):
+            raise RuntimeError('The native frame encoder failed')
     browser.close()
-    (args.out/'receipt.json').write_text(json.dumps({'cases':result,'errors':errors,'view':args.view,'population':args.population,'fast':args.fast},ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+    (args.out/'receipt.json').write_text(json.dumps({'cases':result,'errors':errors,'view':args.view,'population':args.population,'fast':args.fast,'temporal':temporal},ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     assert not errors,errors
