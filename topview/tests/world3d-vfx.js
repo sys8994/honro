@@ -86,6 +86,7 @@
     const paid=b.cast?.cost??245-u.focus;
     app.updateHUD(true);
     const tick=()=>{
+      if(u.meleeAction)C.tickWarrior(e,C.STEP);
       if(manualIce&&!detonated&&b.projectiles.some(p=>p.mode==='gourdIce'&&p.bounces>0)&&
           steps>=(contactDetails[0]?.step??0)+22)detonated=e.detonateIceGourd();
       if(id==='S04'&&steps===39)e.manualDive();

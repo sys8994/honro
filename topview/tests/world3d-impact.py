@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright
 cli=argparse.ArgumentParser(description=__doc__)
 cli.add_argument('--base',required=True)
 cli.add_argument('--out',type=Path,required=True)
-cli.add_argument('--cases',default='ground,wall,air,ice,bolt,sky,burst,spirit,arrow,iron,sword,stake')
+cli.add_argument('--cases',default='ground,wall,air,ice,bolt,sky,burst,spirit,arrow,iron,sword,stake,qi,melee,spread')
 cli.add_argument('--baseline',action='store_true')
 cli.add_argument('--night',action='store_true')
 cli.add_argument('--rotate',type=float,default=0)
@@ -54,10 +54,10 @@ with sync_playwright() as pw:
     result={}
     for name in args.cases.split(','):
         setup=page.evaluate('o=>stageImpact(...o)',[name,args.population,args.rotate,args.zoom])
-        # Locate the first genuine collision, then replay with the same seed and cast.
+        # Locate the first genuine contact or melee hit, then replay the same cast.
         mark=page.evaluate('''()=>{
-          for(let i=0;i<380&&!vfxTrial.contactDetails.length;i++)vfxTrial.step(1);
-          return vfxTrial.contactDetails[0];}''')
+          for(let i=0;i<380&&!vfxTrial.contactDetails.length&&!vfxTrial.impactEvents.length;i++)vfxTrial.step(1);
+          return vfxTrial.contactDetails[0]??vfxTrial.impactEvents[0];}''')
         assert mark,(name,errors)
         if args.bench:
             page.evaluate("()=>{for(let i=0;i<6;i++){vfxTrial.step(10);vfxTrial.draw(1/12);}}")
@@ -128,7 +128,7 @@ with sync_playwright() as pw:
                 last=tick
             page.evaluate('vfxTrial.step(440)')
         result[name]={'setup':setup,'first':mark,'terminal':page.evaluate('impactReceipt()'),'samples':capture}
-        print(name,mark['target'],mark['step'],len(result[name]['terminal']['fx']),flush=True)
+        print(name,mark.get('target'),mark['step'],len(result[name]['terminal']['fx']),flush=True)
     if writer:
         writer.stdin.close()
         assert writer.wait(timeout=40)==0
