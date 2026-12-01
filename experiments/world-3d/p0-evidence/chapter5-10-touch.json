@@ -1,0 +1,96 @@
+{
+  "5": {
+    "access": "isolated prerequisite clears",
+    "errors": [],
+    "httpErrors": [],
+    "entry": {
+      "chapter": 5,
+      "revision": 95143799541170,
+      "round": 1,
+      "stage": "폭포 틈의 한 발",
+      "active": "p-archer",
+      "phase": "aim",
+      "roster": 16,
+      "actors": [
+        "p-archer",
+        "p-mage"
+      ],
+      "objective": "담허로 물길진에 접근 · 의식 한 번 시작",
+      "x": 861.7499999999999,
+      "y": 9154,
+      "move": 1100,
+      "shots": 0,
+      "cast": 19
+    },
+    "walked": 57.44,
+    "released": 1,
+    "resume": {
+      "chapter": 5,
+      "revision": 95143799541170,
+      "round": 1,
+      "stage": "폭포 틈의 한 발",
+      "active": "p-mage",
+      "phase": "aim",
+      "roster": 16,
+      "actors": [
+        "p-archer",
+        "p-mage"
+      ],
+      "objective": "담허로 물길진에 접근 · 의식 한 번 시작",
+      "x": 1154.25,
+      "y": 9154,
+      "move": 1120,
+      "shots": 1,
+      "cast": 19
+    },
+    "ok": true
+  },
+  "10": {
+    "access": "isolated prerequisite clears",
+    "errors": [],
+    "httpErrors": [],
+    "entry": {
+      "chapter": 10,
+      "revision": 20649073835767,
+      "round": 1,
+      "stage": "소단 — 놓지 못한 밤",
+      "active": "p-archer",
+      "phase": "aim",
+      "roster": 17,
+      "actors": [
+        "p-archer",
+        "p-mage",
+        "p-knight"
+      ],
+      "objective": "바깥 주박을 약화하기",
+      "x": 3276,
+      "y": 7426,
+      "move": 1100,
+      "shots": 0,
+      "cast": 21
+    },
+    "walked": 42.75,
+    "released": 1,
+    "resume": {
+      "chapter": 10,
+      "revision": 20649073835767,
+      "round": 1,
+      "stage": "소단 — 놓지 못한 밤",
+      "active": "p-mage",
+      "phase": "aim",
+      "roster": 17,
+      "actors": [
+        "p-archer",
+        "p-mage",
+        "p-knight"
+      ],
+      "objective": "바깥 주박을 약화하기",
+      "x": 3636,
+      "y": 7426,
+      "move": 1120,
+      "shots": 1,
+      "cast": 21
+    },
+    "ok": true
+  }
+}

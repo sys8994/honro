@@ -18,7 +18,7 @@
 
 ## 조형과 지형
 
-- 담허의 겉옷·안감·옆감·바지에 낮은 채도의 밝은 회색 계열을 적용했다. 승인 Blender 원본에서 다시 내보냈고 GLB에서 정점색 영역 21,789바이트만 달라진 것을 확인했다. 쉼터의 앉은 하체는 고정 Idle 프레임과 재사용한 관절 자세를 사용한다.
+- 담허의 겉옷·안감·옆감·바지에 낮은 채도의 밝은 회색 계열을 적용했다. 승인 Blender 원본에서 다시 내보냈고 GLB에서 정점색 영역 21,789바이트만 달라진 것을 확인했다. 쉼터의 앉은 하체는 고정 Idle 프레임과 재사용한 관절 자세를 사용한다. 실제 4장 쉼터의 대기 자세에서 네 하체 관절의 회전 편차가 3.054rad에서 0.000014rad 이하로 줄었다. [앉은 자세 전](../../../experiments/world-3d/p0-evidence/damheo-seat-before.jpg) · [후](../../../experiments/world-3d/p0-evidence/damheo-seat-after.jpg) · [표본](../../../experiments/world-3d/p0-evidence/damheo-seat.json)
 - 백산과 연실은 2장용 개별 Blender 메시, 리그와 GLB를 사용한다. 백산은 기존 보조 인물 이미지의 두건·넓은 짧은 갈색 겹옷·자연스러운 팔다리, 연실은 승인 초상화의 흰 윗옷·갈색 옷깃과 치마·묶은 머리를 기준으로 삼았다. `experiments/act1-monsters/scripts/creatures.py`에서 빌드하고 `register.py baeksan yeonsil`로 등록한다. 독립 A/B 검수는 변경본의 백산·연실 원화 일치와 인게임 가독성에 통과를 부여했다. 백산의 좌우 발 간격과 소매 대비는 개선 여지가 있다. 이 정지 비교에서 담허의 장비와 세 인물의 모션은 미검증이다. [동일 카메라 전](../../../experiments/world-3d/p0-evidence/ch2-cast-before.jpg) · [후](../../../experiments/world-3d/p0-evidence/ch2-cast-after.jpg) 담허의 염색은 `experiments/party-3d/scripts/damheo_cloth.py`와 기존 캐릭터 리그 내보내기를 사용한다.
 - 평면 투영의 면적 0.015㎡ 이상 열린 홀을 1–10장의 컴파일 패킷에서 검사했다. 2장의 문제는 평면이 비어 있는 형태보다 수직 절벽 면 누락이었다. 4–10장이 쓰는 경계 복구를 1–3장의 공통 3D 베이크에도 적용했다. 2장에서 물가의 16.09m에 해당하는 세 절벽 경계를 복구했다. 11개 관련 이동·지형 검사와 신규 세 위치 충돌 검사에 통과했다. 1·3장에서는 같은 종류의 누락을 찾지 못했다. [2장 절벽 전](../../../experiments/world-3d/p0-evidence/river-cliff-before.jpg) · [후](../../../experiments/world-3d/p0-evidence/river-cliff-after.jpg)
 - 허공터의 실제 메뉴로 들어가 `yeonmok-world3d-map3.json.gz` HTTP 200, 캠페인과 동일한 연목 고도 판본 `3af7e9d0ca3d680b`, 물가 수련 표적 3곳과 앱 무오류를 확인했다. 검은 선이 보이는 물가 구역의 화면 광선 1,716건은 모두 강둑·지면·물 표면에 닿았다. [인게임 물가](../../../experiments/world-3d/p0-evidence/practice-river.jpg) · [로드·좌표 기록](../../../experiments/world-3d/p0-evidence/practice-packet.json)
@@ -37,8 +37,11 @@
 
 - 정지·조준 상태에서 메인 패스 약 187k triangles와 18 draw calls를 기록했다. 정적 그림자 갱신에서 약 421k triangles가 제출됐다. `artCasters=off`에서 그림자 제출이 0이었지만 이동과 조준의 예측 지연이 남았다. 두 번째 런의 동시 부하와 작은 표본으로 그림자 전후 FPS는 비교할 수 없다.
 - `worldAimPreview`는 현재 위치·각도·충전량과 전투 입력을 묶어 결과를 캐싱한다. 패닝은 키를 유지하고, 이동·조준·충전은 키를 바꿔 같은 렌더 프레임 안에서 실제 시뮬레이션을 다시 계산한다. 평상시 `tick` 중앙값은 0.1–0.6ms였다. 발사 뒤에는 `tick` 27.2ms와 렌더 호출 448.4ms의 최대값도 있었다. 해당 스파이크의 셰이더·VFX·오디오별 분해와 하드웨어의 간헐적 재현은 미측정이다.
+- 같은 뷰포트의 로컬 계측에서 평사 예측을 16회씩 호출했다. 1장(배우 9, 충돌 삼각형 14,812)의 중앙값은 5.9ms, 8장(배우 42, 142,514)은 26.45ms였다. 이 중 투사체 시뮬레이션은 3.8ms와 22.5ms, 전투 복제는 0.5ms와 1.65ms였다. 각 장의 사선과 스텝 수는 달랐다. [예측 함수 분해 기록](../../../experiments/world-3d/p0-evidence/preview-cost.json)
 - 계측은 테스트 브라우저에만 삽입했다. [기준 데이터](../../../experiments/world-3d/p0-evidence/stage8-before-profile.json) · [그림자 끈 진단](../../../experiments/world-3d/p0-evidence/stage8-shadow-off.json) 8장 입력 지연을 하드웨어에서 재현할 때는 동일 장면에서 전체 프레임, guideMs, 실제 GPU 시간, 첫 발사·피격 전후를 별도로 봐야 한다.
 
 ## 출시 전 회귀
 
-- 표준 빌드, 타입 검사, 터치 및 데스크톱 자유 카메라, 5장 컷씬 정상·건너뛰기·새로고침 복귀를 확인했다. [회전 후 실발사](../../../experiments/world-3d/p0-evidence/camera-shot.jpg) · [데스크톱](../../../experiments/world-3d/p0-evidence/camera-desktop.json) · [터치](../../../experiments/world-3d/p0-evidence/camera-touch.json) SKILL-Q2·MAP-CS 통합판 공개 검수는 2–10장 개별 진입을 통과했다. 해당 기준선의 5·10장 터치 이동·발사·콜드 재개 묶음 한 단계는 실패했다. [기준선 공개 검사](https://github.com/sys8994/honro/actions/runs/46631422713/job/142586655263)
+- 표준 빌드, 타입 검사, 터치 및 데스크톱 자유 카메라, 5장 컷씬 정상·건너뛰기·새로고침 복귀를 확인했다. [회전 후 실발사](../../../experiments/world-3d/p0-evidence/camera-shot.jpg) · [데스크톱](../../../experiments/world-3d/p0-evidence/camera-desktop.json) · [터치](../../../experiments/world-3d/p0-evidence/camera-touch.json) SKILL-Q2·MAP-CS 통합판 공개 검수는 2–10장 개별 진입을 통과했다. 해당 기준선의 5·10장 터치 검사는 기존 대사창 버튼만 찾다가 새 컷씬의 건너뛰기를 누르지 못했다. 검사에서 실제 컷씬 건너뛰기 버튼도 찾아 탭하도록 고친 뒤 5·10장의 이동, 발사 1회와 브라우저 재개를 로컬에서 각각 통과했다. [기준선 공개 검사](https://github.com/sys8994/honro/actions/runs/46631422713/job/142586655263) · [5·10장 터치 기록](../../../experiments/world-3d/p0-evidence/chapter5-10-touch.json)
+
+런타임 `7d921a0c9`의 master 통합과 Pages 배포를 완료했다. [운영 주소](https://sys8994.github.io/honro/) · [Pages](https://github.com/sys8994/honro/actions/runs/46638475446) · [공개 브라우저 검수](https://github.com/sys8994/honro/actions/runs/46638478062/job/142611123452)

@@ -34,7 +34,8 @@ def record():
 def ready(p):
     end=time.monotonic()+40
     while time.monotonic()<end:
-        skip=p.locator('[data-action="dialogue-skip"]:visible')
+        skip=p.locator('[data-action="dialogue-skip"]:visible').or_(
+            p.locator('.ui1-cinematic-actions button:visible',has_text='건너뛰기'))
         if skip.count():
             # The in-game dialog stays on the same page. Send the native input
             # without waiting for a browser navigation during GPU warmup.
