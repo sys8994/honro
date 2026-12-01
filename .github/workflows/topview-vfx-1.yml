@@ -1,7 +1,7 @@
-name: Verify Full 3D flight VFX on the candidate
+name: Verify Full 3D VFX on the candidate
 on:
   push:
-    branches: [work/world-3d-vfx-20261201]
+    branches: [work/world-3d-vfx-20261201, work/world-3d-vfx-2-20261201]
     paths:
       - 'topview/**'
       - '.github/workflows/topview-vfx-1.yml'
@@ -35,3 +35,6 @@ jobs:
           node topview/tools/model-projectiles.mjs
           git diff --exit-code -- topview/assets/projectiles/vfx1
           node --test topview/tests/world3d-vfx-contract.test.mjs topview/tests/world3d-skill-geometry.test.mjs topview/tests/world3d-collision.test.mjs
+      - name: Verify the impact renderer
+        if: github.ref_name == 'work/world-3d-vfx-2-20261201'
+        run: node --test topview/tests/world3d-impact.test.mjs topview/tests/world3d-emission.test.mjs

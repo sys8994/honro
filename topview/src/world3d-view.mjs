@@ -152,7 +152,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.marks3d=new WorldMarks(world,terrain,spatial);
       this.diagnostics=new WorldBattleDiagnostics(world,packet);
       this.projectiles3d=new WorldProjectiles(world,spatial,terrain.scale,projectileModels,
-        query.get('artq')!=='0'&&query.get('artqFx')!=='legacy');
+        query.get('artq')!=='0'&&query.get('artqFx')!=='legacy',query.get('impact')!=='baseline');
       if(art5Preview)this.art5Preview=art5Preview(world);
       this.worldStats={device};
       const host=canvas.parentElement;
