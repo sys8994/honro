@@ -170,7 +170,7 @@ Radeon 780M D3D11, 1180×637 CSS px, DPR 1에서 같은 카메라와 시드로 �
 
 ## VFX-5 · 경지 성장과 대상 피격
 
-기획 `53e49098`의 §1–10을 구현했다. 착수 기준 master와 VFX-4 최종 후보 `adcf5dcf`를 통합했고, 작업 중 올라온 2막 기획 문서 두 건까지 포함한 master `2f7886317`을 병합했다. 런타임은 `3cf57f35`, 통합 후보는 `work/world-3d-vfx-5-20261201`에 있다. [VFX-5 기획서](WORLD_3D_DYNAMIC_VFX_PLAN.ko.md) · [선별한 인게임 이미지와 영상](../../../topview/evidence/vfx-5/README.md)
+기획 `53e49098`의 §1–10을 구현했다. 착수 기준 master와 VFX-4 최종 후보 `adcf5dcf`를 통합했고, 작업 중 올라온 2막 기획 문서까지 포함한 최종 master `cadaf3cba`를 병합했다. 런타임은 `3cf57f35`, 통합 후보는 `work/world-3d-vfx-5-20261201`에 있다. [VFX-5 기획서](WORLD_3D_DYNAMIC_VFX_PLAN.ko.md) · [선별한 인게임 이미지와 영상](../../../topview/evidence/vfx-5/README.md)
 
 ### 적용값과 연출
 
