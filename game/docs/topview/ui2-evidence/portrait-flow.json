@@ -1,0 +1,18 @@
+{
+  "screens": [
+    "rest",
+    "talk",
+    "camp",
+    "equipment",
+    "skill",
+    "legacy-preview",
+    "settings",
+    "journey",
+    "result"
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "lastError": null,
+  "crashShown": false,
+  "crashNotice": false
+}
