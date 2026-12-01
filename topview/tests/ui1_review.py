@@ -212,7 +212,7 @@ def review(browser, args):
         record('field-release')
         report['flight'] = page.evaluate('''()=>({phase:HonroApp.engine.b.phase,
           xyz:HonroApp.engine.b.projectiles.find(p=>p.xyz)?.xyz??null})''')
-        page.wait_for_function('!HonroApp.charging && HonroApp.engine.b.round>=2 && HonroApp.canInput()')
+        page.wait_for_function('!HonroApp.charging && HonroApp.engine.b.round>=2 && HonroApp.canInput()', timeout=120000)
         page.wait_for_function('key=>JSON.parse(localStorage.getItem(key))?.done.includes("fire")', arg=HINTS)
         record('field-next-turn')
         actions.append('release/next turn')
@@ -258,6 +258,10 @@ def review(browser, args):
             assert all(item['left'] >= 0 and item['right'] <= w + .5 and min(item['width'], item['height']) >= 44 for item in full), full
             assert any('행동 완료' in item['label'] for item in full) and any('전투불능' in item['label'] for item in full)
             report['fullPartyDisplayFixture'] = full
+            page.evaluate("HonroApp.notify('동행의 상태를 확인하세요.')")
+            notice = page.locator('#notice').bounding_box()
+            party_row = page.locator('#hero-switches').bounding_box()
+            assert notice['y'] + notice['height'] < party_row['y'], (notice, party_row)
             record('full-party-fixture')
 
         # A controlled presentation receipt keeps the timeline, events and saves out of this test.

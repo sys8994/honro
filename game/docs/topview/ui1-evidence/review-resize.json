@@ -1,0 +1,44 @@
+{
+  "resize": [
+    {
+      "width": 390,
+      "height": 844,
+      "active": "p-archer",
+      "target": "p-archer",
+      "pick": "p-archer",
+      "shot": 0,
+      "aim": -68.62937773065681,
+      "stage": 1,
+      "profile": "honro-yeonmok-world3d-review-v1"
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "active": "p-archer",
+      "target": "p-archer",
+      "pick": "p-archer",
+      "shot": 0,
+      "aim": -68.62937773065681,
+      "stage": 1,
+      "profile": "honro-yeonmok-world3d-review-v1"
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "active": "p-archer",
+      "target": "p-archer",
+      "pick": "p-archer",
+      "shot": 0,
+      "aim": -68.62937773065681,
+      "stage": 1,
+      "profile": "honro-yeonmok-world3d-review-v1"
+    }
+  ],
+  "planar": {
+    "world": false,
+    "key": "honro-topview-xy-diagnostic-v1",
+    "ui": false,
+    "root": "title"
+  },
+  "errors": []
+}
