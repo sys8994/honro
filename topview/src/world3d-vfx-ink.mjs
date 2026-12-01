@@ -14,7 +14,8 @@ const cross=(a,b)=>({x:a.y*b.z-a.z*b.y,y:a.z*b.x-a.x*b.z,z:a.x*b.y-a.y*b.x});
 
 // One depth-tested mesh for live brush strokes, washes, and small wound marks.
 export class WorldInk{
-  constructor(parent){
+  constructor(parent,polished=true){
+    this.polished=polished;
     const g=new THREE.BufferGeometry();
     this.points=new THREE.BufferAttribute(new Float32Array(cap*3),3).setUsage(THREE.DynamicDrawUsage);
     this.paint=new THREE.BufferAttribute(new Float32Array(cap*4),4).setUsage(THREE.DynamicDrawUsage);
@@ -108,7 +109,21 @@ export class WorldInk{
       }
       rim.push(outer);priorNarrow=narrow;priorWide=wide;
     }
-    this.line(rim,Math.min(.047,radius*.035),lifetime,white,true,feather);
+    const accent=this.polished&&(shape.skill==='S03'||full)?1-sat(t/.36):0;
+    this.line(rim,Math.min(.047,radius*.035)*(1+.25*accent),lifetime,white,true,feather);
+    if(accent>0){
+      const tip=rim.slice(-Math.max(4,Math.ceil(count*.25)));
+      this.line(tip,Math.min(.024,radius*.018),.72*accent,white,true,f=>f**.8);
+    }
+  }
+
+  support(at,kind,tint,t){
+    const ward=kind==='ward',circulation=kind==='circulation',rise=(ward?.15:.29)+t*(ward?.24:.96);
+    for(let i=0;i<2;i++){
+      const arc=Array.from({length:13},(_,j)=>rimPoint(at,(ward?.46:.31)+t*.22,
+        i*Math.PI+t*(circulation?3.3:1.45)+(j/12)*Math.PI*.82,rise+j*(ward?.009:.022)));
+      this.line(arc,ward?.034:.025,.88*(1-t)**1.4,tint);
+    }
   }
 
   wound(at,outward,flash=0){

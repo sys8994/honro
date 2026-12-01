@@ -1,3 +1,4 @@
+import {supportVisual} from './world3d-vfx-support.mjs';
 import {LodgedArrows} from './world3d-vfx-lodged.mjs';
 import {WorldInk} from './world3d-vfx-ink.mjs';
 import {displayScale,stakePivot} from './world3d-vfx-scale.mjs';
@@ -180,7 +181,7 @@ export function projectileKind(shot) {
 }
 
 export class WorldProjectiles {
-  constructor(world, spatial, scale, artifacts, artFx=true, impactFx=true, refined=true) {
+  constructor(world, spatial, scale, artifacts, artFx=true, impactFx=true, refined=true,polished=true) {
     this.group = new THREE.Group();
     this.group.name = 'world-projectiles';
     this.spatial = spatial;
@@ -189,7 +190,8 @@ export class WorldProjectiles {
     this.artFx=artFx;
     this.impactFx=artFx&&impactFx;
     this.refined=refined;
-    this.ink=refined?new WorldInk(this.group):null;
+    this.polished=polished;
+    this.ink=refined?new WorldInk(this.group,polished):null;
     this.lodged=refined?new LodgedArrows():null;
     this.models = {
       ...(!artifacts?{
@@ -236,7 +238,12 @@ export class WorldProjectiles {
     world.add(this.group);
   }
 
-  record(ev) {
+  record(ev,e) {
+    const support=this.polished&&this.ink&&supportVisual(e,ev);
+    if(support){
+      this.effects.push({support,age:0,life:support.kind==='circulation'?.64:.44});
+      if(ev.name!=='text')return true;
+    }
     if(!valid(ev.xyz))return false;
     if(ev.name==='arrowLodged'){
       this.lodged?.add(ev);
@@ -254,7 +261,7 @@ export class WorldProjectiles {
     if(this.artFx&&kind&&ev.name!=='ring'){
       const seed=Number.isFinite(ev.lightningSeed)?ev.lightningSeed/4294967296*Math.PI*2:
         ev.xyz.x*7+ev.xyz.y*13+(impact?.id??0)*.618;
-      const glow=createArtQSkillGlow(kind,ev.xyz,ev.xyz2,impact?{...impact,seed,lightningSeed:ev.lightningSeed,refined:this.refined,tint:impact.color??'#f7efe6'}:null);
+      const glow=createArtQSkillGlow(kind,ev.xyz,ev.xyz2,impact?{...impact,seed,lightningSeed:ev.lightningSeed,refined:this.refined,polished:this.polished,tint:impact.color??'#f7efe6'}:null);
       if(glow){
         this.group.add(glow.group);
         glow.update(0,false);
@@ -734,7 +741,10 @@ export class WorldProjectiles {
         }
         effect.glow.update(effect.age,reduced);
       }
-      else this.drawEffect(effect);
+      else if(effect.support){
+        const u=e.unit(effect.support.receiver);
+        if(u&&!u.dead)this.ink.support(e.actorWorld(u),effect.support.kind,this.color.set(effect.support.color),effect.age/effect.life);
+      }else this.drawEffect(effect);
     }
     this.effects=this.effects.filter(effect=>effect.age<effect.life);
     this.stats.impactDraws=0;this.stats.impactTriangles=0;

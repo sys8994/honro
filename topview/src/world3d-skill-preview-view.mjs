@@ -1,0 +1,76 @@
+import {THREE} from '../characters/world-api.mjs';
+import {WorldProjectiles} from './world3d-projectiles.mjs';
+
+function previewSurface(packet){
+  const vertices=[],colors=[];
+  for(const {points,kind,landable} of packet.collision.surfaces){
+    const tint=new THREE.Color(landable?0x34423b:kind==='water'?0x273c42:0x58635b);
+    for(let i=0;i<points.length;i+=9){
+      const x=[points[i],points[i+3],points[i+6]],y=[points[i+1],points[i+4],points[i+7]];
+      if(Math.max(...x)<1||Math.min(...x)>29||Math.max(...y)<9||Math.min(...y)>34)continue;
+      for(let p=i;p<i+9;p+=3){
+        vertices.push(points[p],points[p+2],points[p+1]);
+        colors.push(tint.r,tint.g,tint.b);
+      }
+    }
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  geometry.computeVertexNormals();
+  return new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({vertexColors:true,
+    side:THREE.DoubleSide,roughness:.96,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));
+}
+
+/** Reuse the battle's model library, event painter and geometry in one small canvas. */
+export function previewView(canvas,{packet,spatial,terrain,projection,actorLibrary,projectileModels,polished}){
+  const renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(1);
+  const world=new THREE.Scene(),group=new THREE.Group();
+  world.background=new THREE.Color(0x1c2729);
+  const surface=previewSurface(packet);
+  world.add(group,surface,new THREE.HemisphereLight(0xffeadb,0x708980,2.1));
+  const light=new THREE.DirectionalLight(0xffe4c9,2.25);
+  light.position.set(3,11,18);
+  world.add(light);
+  const actors=actorLibrary.create(group,terrain,projection);
+  const projectiles=new WorldProjectiles(world,spatial,terrain.scale,projectileModels,true,true,true,polished);
+  const camera=new THREE.OrthographicCamera(-1,1,1,-1,.1,100);
+  const facing=new THREE.Vector3(-.29,.64,.71).normalize();
+  const focus=new THREE.Vector3(),sample=new THREE.Vector3(),point=new THREE.Vector3();
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const ctx=canvas.getContext('2d');
+  return {
+    reset(e){projectiles.clearEffects();projectiles.battle=e.b;projectiles.bindFlight(e);},
+    event(e,ev){if(ev.type==='fx')projectiles.record(ev,e);actors.recordMotion(this,ev);},
+    draw(e,dt,age,pred,focusPoint,sweep,charging){
+      const w=Math.min(960,Math.max(280,Math.round(canvas.clientWidth*(devicePixelRatio>1?1.3:1))));
+      const h=Math.min(540,Math.max(150,Math.round(canvas.clientHeight*(devicePixelRatio>1?1.3:1))));
+      if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;renderer.setSize(w,h,false);}
+      else if(renderer.domElement.width!==w||renderer.domElement.height!==h)renderer.setSize(w,h,false);
+      focus.set(focusPoint.x,focusPoint.z,focusPoint.y);
+      camera.position.copy(focus).addScaledVector(facing,31);
+      camera.lookAt(focus);
+      camera.updateMatrixWorld(true);
+      const half=Math.max(2.32,sweep*h/w*.5);
+      camera.top=half;camera.bottom=-half;camera.left=-half*w/h;camera.right=half*w/h;
+      camera.updateProjectionMatrix();
+      const visible=actors.update(e,dt,charging,age,this,camera,pred?.affected);
+      projectiles.update(e,pred,'#dfd3b4',dt,age,e.active?.loadout[0],reduced.matches,camera,actors.entries);
+      renderer.render(world,camera);
+      ctx.drawImage(renderer.domElement,0,0,w,h);
+      for(const {renderFoot,body,u} of visible.values()){
+        if(u.side===0)continue;
+        sample.copy(renderFoot);sample.y+=body.size/40+.12;
+        point.copy(sample).project(camera);
+        const x=(point.x+1)*w/2,y=(1-point.y)*h/2;
+        ctx.fillStyle='#241f20';ctx.fillRect(x-12,y,24,3);
+        ctx.fillStyle='#c98670';ctx.fillRect(x-12,y,24*Math.max(0,u.hp/u.maxHp),3);
+      }
+      return projectiles.stats;
+    },
+    dispose(){
+      actors.dispose();projectiles.dispose();surface.geometry.dispose();surface.material.dispose();renderer.dispose();renderer.forceContextLoss();
+    }
+  };
+}

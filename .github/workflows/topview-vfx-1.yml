@@ -1,7 +1,7 @@
 name: Verify Full 3D VFX on the candidate
 on:
   push:
-    branches: [work/world-3d-vfx-20261201, work/world-3d-vfx-2-20261201, work/world-3d-vfx-3-20261201]
+    branches: [work/world-3d-vfx-20261201, work/world-3d-vfx-2-20261201, work/world-3d-vfx-3-20261201, work/world-3d-vfx-4-20261201]
     paths:
       - 'topview/**'
       - '!topview/evidence/**'
@@ -40,5 +40,8 @@ jobs:
         if: github.ref_name != 'work/world-3d-vfx-20261201'
         run: node --test topview/tests/world3d-impact.test.mjs topview/tests/world3d-emission.test.mjs
       - name: Verify the VFX-3 visual contracts
-        if: github.ref_name == 'work/world-3d-vfx-3-20261201'
+        if: github.ref_name == 'work/world-3d-vfx-3-20261201' || github.ref_name == 'work/world-3d-vfx-4-20261201'
         run: node --test topview/tests/world3d-vfx-3.test.mjs
+      - name: Verify VFX-4 camera impulses and support effects
+        if: github.ref_name == 'work/world-3d-vfx-4-20261201'
+        run: node --test topview/tests/world3d-vfx-4.test.mjs

@@ -505,10 +505,12 @@ function radialImpact(group, kind, receipt){
     if(body){
       const opacity=(.54+.46*ease(age,0,.052))*(1-ease(age,.19,.48));
       body.material.depthWrite=!open&&opacity>.91;
-      const energy=open?1.68-.56*ease(age,.08,.44):1.12-.37*ease(age,.12,.45);
+      const accent=open&&receipt.polished&&receipt.skill==='M06'?.24*(1-ease(age,.045,.145)):0;
+      const energy=open?1.68+accent-.56*ease(age,.08,.44):1.12-.37*ease(age,.12,.45);
       pulse(body,age,energy,opacity*(open?.66:1),spread);
     }
-    flash?.(age,(fire?.69:.61)*(1-ease(age,.018,fire?.09:.16)),.42+spread*.85);
+    const fireAccent=open&&receipt.polished&&receipt.skill==='M06';
+    flash?.(age,(fire?(fireAccent?.77:.69):.61)*(1-ease(age,.018,fire?(fireAccent?.098:.09):.16)),.42+spread*.85);
     if(chips)pulse(chips,age,1.18,(frost?.97:.84)*(1-ease(t,.27,.96)),Math.min(1,.13+age*(elemental?2.3:4.6)));
     smoke?.(age,(fire?.43:frost?.36:.38)*ease(t,.04,.33)*(1-ease(t,.49,1))*(reduced?.60:1),spread*.81+t*.17);
   };

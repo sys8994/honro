@@ -11,6 +11,9 @@ cli.add_argument('--base',required=True)
 cli.add_argument('--out',type=Path,required=True)
 cli.add_argument('--cases',default='ground,wall,air,ice,bolt,sky,burst,spirit,arrow,iron,sword,stake,qi,melee,spread')
 cli.add_argument('--baseline',action='store_true')
+cli.add_argument('--vfx4',action='store_true',help='Compare with the integrated VFX-3 renderer and no camera impact')
+cli.add_argument('--no-shake',action='store_true')
+cli.add_argument('--look',choices=['night','noon','cave'])
 cli.add_argument('--vfx3',action='store_true',help='Compare with the integrated VFX-2 renderer')
 cli.add_argument('--night',action='store_true')
 cli.add_argument('--rotate',type=float,default=0)
@@ -21,12 +24,16 @@ cli.add_argument('--video',action='store_true')
 cli.add_argument('--encoder',default=os.environ.get('FFMPEG','ffmpeg'))
 args=cli.parse_args()
 args.out.mkdir(parents=True,exist_ok=True)
-if args.vfx3:
+if args.vfx4:
+    url=args.base+('?vfx4=0&shake=0' if args.baseline else '?vfx4=1')
+    if args.no_shake and not args.baseline:
+        url+='&shake=0'
+elif args.vfx3:
     url=args.base+('?vfx3=0' if args.baseline else '?vfx3=1')
 else:
     url=args.base+'?vfx3=0'+('&impact=baseline' if args.baseline else '')
-if args.night:
-    url+='&look=night'
+if args.night or args.look:
+    url+='&look='+('night' if args.night else args.look)
 
 def picture(page, path=None):
     return page.screenshot(path=path,type='jpeg',quality=84,timeout=30000)

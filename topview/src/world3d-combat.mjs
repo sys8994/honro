@@ -491,8 +491,12 @@ export function withWorldCombat(Base,C,space,world){
       return travel;
     }
     spatialRushLanded(u,p){
+      const drop=Math.max(0,(p.worldApex??p.xyz.z)-p.xyz.z);
+      if(!this.previewing&&['S01','S04','S06','S13','S15'].includes(p.skill)&&
+        (p.skill!=='S15'||p.hit.length>0)){
+        this.emit('fx',{name:'worldLanding',...legacy(p.xyz),impact:{skill:p.skill,id:p.id,drop}});
+      }
       if(p.skill==='S04'){
-        const drop=Math.max(0,(p.worldApex??p.xyz.z)-p.xyz.z);
         const reach=(p.dived?p.blast:80)/scale;
         this.impactFx('dust',p.xyz,p,Math.min(reach,.72+drop*.42),'#d6c7a5');
       }
@@ -1429,7 +1433,7 @@ export function withWorldCombat(Base,C,space,world){
           const angle=v&&flat(v.vx,v.vy)>.1?Math.atan2(v.vy,v.vx):-owner.angle*rad;
           const arc=extra.text?JSON.parse(extra.text):{angle,span:extra.y2===3?Math.PI*1.40:Math.PI*.81};
           extra={...extra,xyz:{...foot,z:foot.z+(extra.y2===3?.16:.94)},
-            cut:{...arc,radius:extra.size/scale,variant:extra.y2??0}};
+            cut:{...arc,radius:extra.size/scale,variant:extra.y2??0,skill:owner.meleeAction?.skill??this.b.cast?.skill}};
         }
       }
       if(this.usesWorldCombat&&type==='fx'&&!extra.xyz){

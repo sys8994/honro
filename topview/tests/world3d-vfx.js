@@ -94,15 +94,15 @@
       steps++;
     };
     const step=(n)=>{for(let j=0;j<n;j++)tick();};
-    const draw=(dt)=>{
+    const draw=(dt,{paused=false,charging=false,effectDt=dt}={})=>{
       const before=performance.now();
-      render(e,dt,id,power,false,dt);
+      render(e,dt,id,power,charging,effectDt,paused);
       const stat=scene.worldStats;
       const impactDraws=scene.projectiles3d.effects.filter(f=>f.glow?.onset!==undefined);
       const lightning=impactDraws.filter(f=>f.glow.group.name==='Impact · thunder').map(f=>
         [f.glow.onset,f.age,f.glow.group.visible,...f.glow.group.position.toArray()]);
       return {cpu:performance.now()-before,lightning,projectiles:stat.projectileVisualMs,calls:stat.calls,tris:stat.triangles,
-        width:stat.width,height:stat.height,actors:stat.actors,vfx:stat.flightVfx};
+        width:stat.width,height:stat.height,actors:stat.actors,vfx:stat.flightVfx,cameraImpact:stat.cameraImpact};
     };
     const trace=()=>{
       const h=scene.projectiles3d.history;
