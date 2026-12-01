@@ -60,7 +60,10 @@ export function drawFlightElement(draw,kind,row,live,reduced){
     pose.quaternion.setFromUnitVectors(up,d.normalize());
     pose.scale.setScalar(s);pose.updateMatrix();draw.models[asset].add(pose.matrix,tint);
   };
-  const socketAt=q=>vector.copy(socket).applyQuaternion((gourdPose(id,q.t,rotation),rotation)).add(place(q,forward));
+  const socketAt=q=>{
+    gourdPose(id,q.t,rotation);
+    return vector.copy(socket).applyQuaternion(rotation).add(place(q,forward));
+  };
   if(live){
     const start=socketAt(head);
     if(kind==='fire'){

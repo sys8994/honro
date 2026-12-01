@@ -197,6 +197,8 @@ export class WorldProjectiles {
       this.emissionPose=new THREE.Object3D();
       this.flightHeadings=new Map();
       this.socketOffset=new THREE.Vector3();
+      this.models.landingMarker=new Models(this.group,[piece(new THREE.OctahedronGeometry(.115),0xffffff,true,
+        new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}))]);
       const visuals=elementalModels();
       for(const [name,parts] of Object.entries(visuals))this.models[name]=new Models(this.group,parts);
     }
@@ -355,7 +357,8 @@ export class WorldProjectiles {
         this.pose.scale.setScalar(child.landed?.59:.90);
         this.pose.updateMatrix();
         this.color.set(child.landed?'#becbc7':'#e4e8dc');
-        this.models[this.history?'wave':'spirit'].add(this.pose.matrix,this.color);
+        const model=this.history?(child.landed?'landingMarker':'wave'):'spirit';
+        this.models[model].add(this.pose.matrix,this.color);
         if(this.history){
           if(!child.landed)this.history.mark(p,'tetra'+index);
         }else if(!child.landed){
@@ -367,8 +370,7 @@ export class WorldProjectiles {
     }
     const profile=this.history?flightProfile(p):null;
     const kind=this.history?profile?.kind:projectileKind(p);
-    if(this.history&&kind!=='body'&&!p.orbit&&kind)this.history.mark(p);
-    if(this.history&&kind==='body')this.history.mark(p);
+    if(this.history&&kind&&!p.orbit)this.history.mark(p);
     if(p.orbit?.blades?.length){
       const C=globalThis.HONRO_CORE;
       this.color.set(p.color??'#d3ddd2');
