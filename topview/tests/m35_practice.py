@@ -30,13 +30,13 @@ def test(page, base, out, mobile=False, old_save=None):
     page.wait_for_function("HonroApp.engine?.usesWorldCombat && HonroApp.scene?.worldStats.frame>0", timeout=45000)
     state = page.evaluate("""()=>{
         const a=HonroApp,e=a.engine,b=e.b;
-        return {mode:b.mode,revision:b.tvElevationRevision,targets:b.units.filter(v=>v.side===1).length,
+        return {mode:b.mode,revision:b.tvElevationRevision,targets:b.units.filter(v=>v.side===1).length, focus:e.active.focus,
           ownedProfile:!!a.practiceProfile&&a.profile!==a.practiceProfile,heights:b.units.filter(v=>
             ['elevation','air','precision'].includes(v.honroTrainingStation)).map(v=>({
               station:v.honroTrainingStation,z:e.actorWorld(v).z,foot:e.combat3d.toWorld(v.x,v.y-v.h/2).z})),
           world:a.scene.worldStats};
     }""")
-    assert state['mode'] == 'practice' and state['revision'] and state['targets'] == 18 and state['ownedProfile'], state
+    assert state['mode'] == 'practice' and state['revision'] and state['targets'] == 18 and state['focus']==9999 and state['ownedProfile'], state
     assert any(v['station']=='elevation' and v['z']>1.3 for v in state['heights']), state
     assert any(v['station']=='air' and v['z']>v['foot']+1 for v in state['heights'] if v.get('foot') is not None), state
 
@@ -128,9 +128,11 @@ def test(page, base, out, mobile=False, old_save=None):
         page.keyboard.up('Space')
     page.wait_for_function('practiceShots.some(s=>s.result&&s.xyz)',timeout=15000)
     shots=page.evaluate('practiceShots')
+    page.wait_for_function("HonroApp.engine.b.hits>0",timeout=18000)
+    hits=page.evaluate('HonroApp.engine.b.hits')
     press('[data-action=training-reset]')
     page.wait_for_function('HonroApp.engine.b.mode==="practice" && !HonroApp.engine.b.shots')
-    assert page.evaluate('HonroApp.engine.b.units.length') == 19
+    assert page.evaluate('HonroApp.engine.b.units.length===19 && HonroApp.engine.active.focus===9999')
     page.screenshot(path=out/'arena.jpg',quality=86)
     press('[data-action=pause]')
     press('.dialog [data-action=settings]')
@@ -160,7 +162,7 @@ def test(page, base, out, mobile=False, old_save=None):
         assert page.evaluate('practiceContinued')==old_save['xyz']
     assert not errors,errors
     return {'profileUnchanged': True, 'registry':len(registry), 'visibleCards':len(all_cards), 'state':state,
-            'swaps':swaps,'shots':shots,'legacyFlightResumed':bool(old_save)}
+            'swaps':swaps,'shots':shots,'hits':hits,'legacyFlightResumed':bool(old_save)}
 
 
 def main():

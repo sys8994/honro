@@ -9,7 +9,7 @@ const legacyStations={
 };
 
 const map3Stations={
-  precision:[[6,20.4],[6.7,19.5]],
+  precision:[[4.7,20.4],[6.1,19.5]],
   elevation:[[22.8,8.6],[26.6,4.8],[21.7,12.6]],
   shelter:[[10.8,14],[11.7,12.5]],
   water:[[17.1,15.3],[19.2,14.9],[19.7,16.7]],
@@ -28,6 +28,7 @@ export function placePractice(b,space,spatial){
     return surface?.landable&&Math.abs(q.z-surface.z)<.025;
   }
   for(const u of b.units){
+    if(u.side===0)u.focus=u.maxFocus=9999;
     const station=u.honroTrainingStation;
     const n=used.get(station)??0;
     const cell=station&&stations[station]?.[n];

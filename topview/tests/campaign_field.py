@@ -58,9 +58,10 @@ with sync_playwright() as pw:
             p.evaluate("""async id=>{const a=HonroApp;await HonroCampaignLoader.ensureStage(id);
                 for(let i=1;i<id;i++)a.profile.cleared[i]={visits:1};
                 a.launch(id);}""",id)
-            ready(p);row['entry']=snapshot(p)
+            if not args.xyz_entry:ready(p)
+            row['entry']=snapshot(p)
             if args.xyz_entry:
-                p.wait_for_function('HonroApp.scene?.worldStats?.frame>0 && HonroApp.scene.worldStats.actors>0',timeout=45000)
+                p.wait_for_function('HonroApp.scene?.worldStats?.frame>0 && HonroApp.scene.worldStats.triangles>0',timeout=45000)
                 row['world']=p.evaluate("""()=>{
                     const a=HonroApp,e=a.engine,b=e.b,t=HonroTopview.space.map.meta,s=a.scene.worldStats;
                     return {chapter:b.honroStage,xyz:e.usesWorldCombat,map3:b.tvMap3,
@@ -176,8 +177,8 @@ with sync_playwright() as pw:
                 print(f"::error title=Chapter {id} {mode} smoke::{text.replace('%','%25')}",flush=True)
             p.screenshot(path=str(args.out/f'{id:02}-{mode}-failure.jpg'),type='jpeg',quality=78)
         finally:
-            if args.xyz_entry:print(id,row.get('ok'),row.get('world') or row.get('failure'),flush=True)
-            record();print(id,row['ok'],row.get('failure','')[:240],flush=True)
+            record()
+            print(id,row['ok'],row.get('world') if args.xyz_entry and row['ok'] else row.get('failure','')[:240],flush=True)
             context.close()
     browser.close()
 if not all(row['ok'] for row in report.values()):raise SystemExit(1)

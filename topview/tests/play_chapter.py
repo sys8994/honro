@@ -137,7 +137,9 @@ with sync_playwright() as p:
                 raise AssertionError((entry,log['errors']))
             note('탑뷰 1장 이동 확인',entry)
         arm_trace()
-        tap(page.locator('[data-lock]'));assert page.locator('[data-lock]').get_attribute('aria-pressed')=='true'
+        if args.mobile:tap(page.locator('[data-lock]'))
+        else:page.keyboard.press('z')
+        page.wait_for_function("document.querySelector('[data-lock]').getAttribute('aria-pressed')==='true'")
         if args.mobile:
             anchor=page.evaluate("()=>{const a=HonroApp,p=a.engine.damageAim(a.engine.unit(window.playChapterTarget)),s=HonroTopview.space;return [p.x/s.width,p.y/s.height]}")
             mini=page.locator('#minimap').bounding_box();point(mini['x']+anchor[0]*mini['width'],mini['y']+anchor[1]*mini['height'])
