@@ -1,0 +1,170 @@
+{
+  "mode": "native stage entry with earlier clears seeded in isolated browser. Seolo repositioned to legal ledger approach. After real interaction and defend inputs, engine ticks and mission updates are advanced in batches.",
+  "stage2": {},
+  "stage3": {
+    "ledgerApproach": {
+      "initial": {
+        "ok": false,
+        "reason": "더 가까이 이동"
+      },
+      "site": {
+        "x": 6588,
+        "y": 3636
+      },
+      "wrong": {
+        "x": 7380,
+        "y": 1872
+      },
+      "upper": false,
+      "ready": {
+        "ok": true,
+        "reason": "상호작용"
+      },
+      "before": {
+        "complete": false,
+        "objectiveReady": false,
+        "minimumRound": 1,
+        "settleRounds": 2,
+        "summary": "나루장승을 경계하며 움막의 장부 찾기",
+        "targets": [
+          {
+            "kind": "interact",
+            "id": "ledger",
+            "x": 6588,
+            "y": 3636,
+            "label": "홍만의 장부 · 상호작용"
+          }
+        ],
+        "allTargets": [
+          {
+            "kind": "midboss",
+            "id": "midboss-stage3",
+            "x": 4356,
+            "y": 4765,
+            "label": "침수된 나루장승 · 중간 우두머리",
+            "unitId": "midboss-stage3"
+          },
+          {
+            "kind": "interact",
+            "id": "ledger",
+            "x": 6588,
+            "y": 3636,
+            "label": "홍만의 장부 · 상호작용"
+          }
+        ],
+        "blockReason": "",
+        "completionText": "장부 확보 뒤 적 행동을 두 번 버티면 완료",
+        "failureText": "동행 전원 전투불능",
+        "checklist": [],
+        "currentInstruction": "움막의 장부를 확인하세요",
+        "currentObjectiveId": "ledger",
+        "visibleChecklist": [
+          {
+            "id": "ledger",
+            "text": "움막의 장부를 확인하세요",
+            "done": false,
+            "current": true
+          }
+        ]
+      },
+      "teamEnds": [
+        0,
+        0,
+        0
+      ],
+      "boss": 848
+    },
+    "settlement": [
+      {
+        "round": 1,
+        "phase": "aim",
+        "ledger": true,
+        "settlement": {
+          "rounds": 2,
+          "progress": 0,
+          "preserved": false
+        },
+        "complete": false,
+        "waves": null,
+        "boss": 848,
+        "ends": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "round": 2,
+        "phase": "aim",
+        "ledger": true,
+        "settlement": {
+          "rounds": 2,
+          "progress": 1,
+          "preserved": false
+        },
+        "complete": false,
+        "waves": [
+          "event-1",
+          "event-2",
+          "event-3",
+          "event-4"
+        ],
+        "boss": 848,
+        "ends": [
+          1,
+          1,
+          0
+        ]
+      },
+      {
+        "round": 2,
+        "phase": "aim",
+        "ledger": true,
+        "settlement": {
+          "rounds": 2,
+          "progress": 1,
+          "preserved": false
+        },
+        "complete": false,
+        "waves": [
+          "event-1",
+          "event-2",
+          "event-3",
+          "event-4"
+        ],
+        "boss": 848,
+        "ends": [
+          1,
+          1,
+          0
+        ]
+      },
+      {
+        "round": 2,
+        "phase": "won",
+        "ledger": true,
+        "settlement": {
+          "rounds": 2,
+          "progress": 2,
+          "preserved": false
+        },
+        "complete": true,
+        "waves": [
+          "event-1",
+          "event-2",
+          "event-3",
+          "event-4"
+        ],
+        "boss": 848,
+        "ends": [
+          2,
+          2,
+          0
+        ]
+      }
+    ]
+  },
+  "errors": [],
+  "error": "TimeoutError('Page.wait_for_function: Timeout 30000ms exceeded.')",
+  "recording": "/workspace/scratch/honro-evidence/page@e2ec77c1a90fab8db3d77004dcd13045.webm"
+}

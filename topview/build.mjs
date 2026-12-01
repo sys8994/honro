@@ -1,4 +1,7 @@
 import fs from 'node:fs/promises';
+import {createReadStream,createWriteStream} from 'node:fs';
+import {pipeline} from 'node:stream/promises';
+import {createGzip} from 'node:zlib';
 import path from 'node:path';
 import vm from 'node:vm';
 import {execFileSync} from 'node:child_process';
@@ -38,6 +41,20 @@ async function titleShell(manifest, base) {
 export async function buildTopview() {
   execFileSync(process.env.PYTHON || 'python3',[path.join(here,'authoring/bake_contract.py')],{stdio:'inherit'});
   await fs.mkdir(out, {recursive:true});
+  // Keep the compiler's canonical JSON in Git. Pages downloads the same
+  // data compressed, without placing two copies of the maps in the site.
+  const dataDir=path.join(here,'data');
+  for(const name of await fs.readdir(dataDir)){
+    if(!name.endsWith('-world3d-map3.json'))continue;
+    const source=path.join(dataDir,name), target=source+'.gz';
+    const temporary=target+'.tmp';
+    try{
+      await pipeline(createReadStream(source),createGzip({level:6}),createWriteStream(temporary));
+      await fs.rename(temporary,target);
+    } finally {
+      await fs.rm(temporary,{force:true});
+    }
+  }
   // Pages serves the terrain library; the editable plates are excluded from deployment.
   await fs.copyFile(path.join(here,'assets/source/act1/valley-depth.webp'),path.join(here,'assets/terrain/valley-depth.webp'));
   const manifest = JSON.parse(await read('web/manifest.json'));

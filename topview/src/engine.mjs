@@ -94,9 +94,18 @@ export function spatialEngine(C,space,projection,world) {
       const spot={x:q.x,y:q.y+u.h*.5},reason=this.gateDestinationReason?.(spot,from,to);
       return reason?{ok:false,reason}:{ok:true,reason:'축지진목 사용',from,to,spot};
     }
+    activationAllies(){
+      const b=this.b;
+      if(!(b.honroStage>1))return this.heroesAlive();
+      // The three households are separate encounters. A captive can take damage,
+      // but cannot activate the encounter before the party comes to rescue them.
+      const separateHouseholds=b.tvMap3&&b.honroStage===7;
+      return b.units.filter(v=>!v.dead&&v.hp>0&&(v.side===0||v.honroAlly||v.id==='objective')&&
+        (!separateHouseholds||!v.honroCivilian));
+    }
     refreshActivation(){
       if(!this.b.honroTopview)return super.refreshActivation();
-      const allies=this.b.honroStage>1?this.b.units.filter(v=>!v.dead&&v.hp>0&&(v.side===0||v.honroAlly||v.id==='objective')):this.heroesAlive();
+      const allies=this.activationAllies();
       for(const foe of this.actors(1)){
         if(foe.awake)continue;
         const a=center(foe);
@@ -110,7 +119,7 @@ export function spatialEngine(C,space,projection,world) {
     combatEnemies(){
       const foes=super.combatEnemies();
       if(!this.b.honroTopview)return foes;
-      const allies=this.b.honroStage>1?this.b.units.filter(v=>!v.dead&&v.hp>0&&(v.side===0||v.honroAlly||v.id==='objective')):this.heroesAlive();
+      const allies=this.activationAllies();
       return foes.filter(foe=>foe.aggroUntil>=this.b.round||allies.some(hero=>Math.hypot(hero.x-foe.x,center(hero).y-center(foe).y)<1320));
     }
     damageDistance(u,p){const c=this.damageAim(u);return Math.hypot(c.x-p.x,c.y-p.y);}

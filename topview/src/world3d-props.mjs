@@ -2,6 +2,7 @@ import {THREE, GLTFLoader} from '../characters/world-api.mjs';
 import {loadPropVariant,objectFinish} from './world3d-object-art.mjs';
 
 const folder = new URL('../assets/world3d/props/', import.meta.url);
+const act1Folder = new URL('../assets/world3d/act1/', import.meta.url);
 const files = ['structures', 'pine-compact', 'rock', 'shrine'];
 const sharedMaps = new Set(['HONRO structure colours', 'weathered-red-pine-bark', 'pine-needle-mat']);
 const rockForms = {
@@ -10,6 +11,7 @@ const rockForms = {
   schist: [1, .65, .67],
   bedrock: [1, .55, .92],
   washstones: [1, .59, .72],
+  erratic: [1.07, .80, .93],
 };
 const visualSize = {
   grain_cart: [136, 1],
@@ -21,6 +23,22 @@ const visualSize = {
 const span = {bridge_ne: 10.544, bridge_se: 10.852};
 const bridgeDeckClearance = .025;
 let assetsPromise;
+const act1Assets=new Map();
+const act1Props={hut:188,shed:214,lookout:138,cargo:85,palisade:140,guardtree:187,well:85,
+  broken_pier:116,funeral_flags:28,bell_rack:140};
+
+function loadAct1Prop(asset){
+  if(!act1Assets.has(asset)){
+    const loader=new GLTFLoader();
+    const task=loader.loadAsync(new URL(asset+'.glb',act1Folder).href)
+      .then(model=>meshes(model.scene)).catch(error=>{
+        act1Assets.delete(asset);
+        throw error;
+      });
+    act1Assets.set(asset,task);
+  }
+  return act1Assets.get(asset);
+}
 
 function meshes(scene) {
   const result = [];
@@ -75,16 +93,17 @@ function atlasPoint(map, terrain, [x, y], level) {
 
 function bridgeTransform(map, terrain, object) {
   const deck = map.decks.find(candidate => candidate.id === object.id);
-  if (!deck || deck.broken) throw new Error('M1 bridge has no continuous authored deck: ' + object.id);
-  const a = atlasPoint(map, terrain, deck.start, 0);
-  const b = atlasPoint(map, terrain, deck.end, 0);
+  if (!deck || deck.broken && !map.meta.map3) throw new Error('M1 bridge has no continuous authored deck: ' + object.id);
+  const level = deck.level ?? 0;
+  const a = atlasPoint(map, terrain, deck.start, level);
+  const b = atlasPoint(map, terrain, deck.end, level);
   const middle = a.clone().lerp(b, .5);
   const along = b.clone().sub(a);
   const yaw = -Math.atan2(along.z, along.x);
   const [dx, dy] = deck.offset;
   const side = atlasPoint(map, terrain, [
     (deck.start[0] + deck.end[0]) / 2 + dx, (deck.start[1] + deck.end[1]) / 2 + dy,
-  ], 0).sub(middle);
+  ], level).sub(middle);
   if (along.x * side.z - along.z * side.x < 0) side.negate();
   const lengthAxis = along.multiplyScalar(1 / span[object.asset]);
   const widthAxis = side.multiplyScalar(1 / 1.05);
@@ -116,11 +135,35 @@ function sceneryTransform(map, terrain, object) {
     return {key: asset, ...gateTransform(map, terrain, object)};
   }
   const at = terrain.position(object.x * map.cell, object.y * map.cell);
+  if(asset==='broken_pier'&&object.deck){
+    const deck=map.decks.find(row=>row.id===object.id);
+    const start=atlasPoint(map,terrain,deck.start,deck.level);
+    const end=atlasPoint(map,terrain,deck.end,deck.level);
+    const outward=end.clone().sub(start);
+    const offset=atlasPoint(map,terrain,deck.start.map((n,i)=>n+deck.offset[i]),deck.level).sub(start);
+    if(outward.x*offset.z-outward.z*offset.x>0)offset.negate();
+    start.y+=bridgeDeckClearance;
+    const matrix=new THREE.Matrix4().makeBasis(offset.multiplyScalar(1/1.375),
+      new THREE.Vector3(0,1,0),outward.multiplyScalar(1/2.63)).setPosition(start);
+    return {key:'act1:broken_pier',at:start,scale:[1,1,1],yaw:0,matrix};
+  }
   // Repeat only the silhouette grammar. Individual rotations follow stable
   // authored positions instead of the order of Tiled objects.
   const phase = (object.x * 11.388 + object.y * 7.347) % (2 * Math.PI);
-  if (asset === 'pine_a' || asset === 'pine_b') {
-    const size = object.height / 197.86;
+  if(object.act1Model){
+    const {scale:size,axes}=object.act1Model;
+    return {key:'act1:'+asset,at,yaw:phase,scale:axes.map(axis=>axis*size)};
+  }
+  if(map.meta.map3&&map.meta.stage>=4&&Object.hasOwn(act1Props,asset)){
+    const size=object.width/act1Props[asset]*(asset==='guardtree'?.56:1);
+    return {key:'act1:'+asset,at,yaw:object.yaw??(asset==='palisade'?0:phase),scale:[size,size,size]};
+  }
+  if(asset==='terrace_wall'){
+    const size=object.width/126;
+    return {key:'rock',at,yaw:-Math.atan2(29.76/88,46.55/128),scale:[1.52*size,.45*size,.26*size]};
+  }
+  if (asset === 'pine_a' || asset === 'pine_b' || asset === 'guardtree') {
+    const size = asset==='guardtree'?object.width/187*1.18:object.height/197.86;
     // Keep the authored root beside the old watchpost. A narrower, west-facing
     // canopy leaves the stair entrance visible from the battle camera.
     if (object.id === 'wood-1-3') {
@@ -131,6 +174,15 @@ function sceneryTransform(map, terrain, object) {
   if (Object.hasOwn(rockForms, asset)) {
     const size = object.width / 95.04;
     return {key: 'rock', at, yaw: phase, scale: rockForms[asset].map(axis => axis * size)};
+  }
+  const shelters={hut:[188,1.32,.78,1.1],shed:[214,1.57,.85,1.18],lookout:[138,.71,1.05,.72]};
+  if(Object.hasOwn(shelters,asset)){
+    const [reference,...axes]=shelters[asset];
+    return {key:'shrine',at,yaw:phase,scale:axes.map(axis=>axis*object.width/reference)};
+  }
+  if(asset==='cargo'){
+    const size=object.width/136;
+    return {key:'grain_cart',at,yaw:phase,scale:[size,size,size]};
   }
   const proportions = visualSize[asset];
   if (!proportions) throw new Error('M1 environment model missing for ' + object.id + ' (' + asset + ')');
@@ -169,7 +221,14 @@ export async function buildWorldProps(map, group, terrain, art) {
       finishes.set(part,material);
     }
   }
-  const batches = new Map(), rockInstances = [];
+  const act1Entries=new Map();
+  if(map.meta.map3){
+    const assets=[...new Set(map.objects.filter(o=>o.act1Model||map.meta.stage>=4&&Object.hasOwn(act1Props,o.asset)).map(o=>o.asset))];
+    await Promise.all(assets.map(async asset=>act1Entries.set('act1:'+asset,await loadAct1Prop(asset))));
+  }
+  const batches=new Map(), rockInstances=new Map();
+  const sectors = map.meta.map3 ? 18 : Infinity;
+
   const placed = new Map();
   const up = new THREE.Vector3(0, 1, 0);
   const rotation = new THREE.Quaternion();
@@ -177,20 +236,26 @@ export async function buildWorldProps(map, group, terrain, art) {
   const scale = new THREE.Vector3();
   for (const object of map.objects) {
     const transform = sceneryTransform(map, terrain, object);
-    const models = entries.get(transform.key);
+    const models = act1Entries.get(transform.key)??entries.get(transform.key);
     if (!models?.length) throw new Error('Missing Yeonmok GLB mesh for ' + transform.key);
     rotation.setFromAxisAngle(up, transform.yaw);
     if (transform.slope) rotation.premultiply(slopeRotation.setFromUnitVectors(up, transform.slope));
     scale.fromArray(transform.scale);
     const matrix = transform.matrix ?? new THREE.Matrix4().compose(transform.at, rotation, scale);
-    if(granite&&transform.key==='rock')rockInstances.push(matrix);
+    const sector=Math.floor(transform.at.x/sectors)+':'+Math.floor(transform.at.z/sectors);
+    if(granite&&transform.key==='rock'){
+      if(!rockInstances.has(sector))rockInstances.set(sector,[]);
+      rockInstances.get(sector).push(matrix);
+    }
     for (const model of models) {
-      if (!batches.has(model)) batches.set(model, []);
+      if (!batches.has(model)) batches.set(model, new Map());
+      const groups=batches.get(model);
+      if(!groups.has(sector))groups.set(sector,[]);
       const instance = new THREE.Matrix4().multiplyMatrices(matrix, model.matrixWorld);
       if (transform.crownWidth && model.name.includes('needle_cohorts')) {
         for (const axis of [0, 4, 8]) instance.elements[axis] *= transform.crownWidth;
       }
-      batches.get(model).push(instance);
+      groups.get(sector).push(instance);
     }
     placed.set(object.id, {asset: object.asset, transform, modelCount: models.length});
   }
@@ -218,14 +283,14 @@ export async function buildWorldProps(map, group, terrain, art) {
   const preservedCrown=canopy&&entries.get('pine').find(model=>model.name.includes('needle_cohorts'));
   if(canopy&&!preservedCrown)throw Error('Pine selection mesh missing');
   const preservedRock=new Set(granite?entries.get('rock'):[]);
-  for(const [model,instances] of batches){
+  for(const [model,groups] of batches)for(const instances of groups.values()){
     const isCrown=model===preservedCrown;
     // Three.js still raycasts original hidden meshes for both form studies.
     instanceBatch(model,instances,isCrown||preservedRock.has(model));
     if(isCrown)for(const display of canopy)instanceBatch(display,instances,false,true);
   }
   for(const display of granite??[]){
-    if(rockInstances.length)instanceBatch(display,rockInstances.map(matrix=>
+    for(const matrices of rockInstances.values())instanceBatch(display,matrices.map(matrix=>
       new THREE.Matrix4().multiplyMatrices(matrix,display.matrixWorld)),false,true);
   }
   return {placed,instances:placed.size,batches:drawBatches,triangles,alphaTriangles};

@@ -1,0 +1,26 @@
+[
+  {
+    "stage": 1,
+    "previous": "3af7e9d0ca3d680b",
+    "current": "3af7e9d0ca3d680b",
+    "samePhysics": true,
+    "sameNavigationIdentity": true,
+    "sameAnchorsAndRoster": true
+  },
+  {
+    "stage": 2,
+    "previous": "a599046abfb34953",
+    "current": "a599046abfb34953",
+    "samePhysics": true,
+    "sameNavigationIdentity": true,
+    "sameAnchorsAndRoster": true
+  },
+  {
+    "stage": 3,
+    "previous": "7a256a138833e4aa",
+    "current": "7a256a138833e4aa",
+    "samePhysics": true,
+    "sameNavigationIdentity": true,
+    "sameAnchorsAndRoster": true
+  }
+]

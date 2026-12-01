@@ -1,0 +1,418 @@
+{
+  "stage": 4,
+  "stageName": "문 밖에 남은 사람들",
+  "xyz": true,
+  "screen": "battle",
+  "revision": "fff86f4824ddbdb4",
+  "levels": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4"
+  ],
+  "population": 26,
+  "units": [
+    {
+      "id": "p-archer",
+      "name": "설오",
+      "team": 0,
+      "hp": 365,
+      "location": {
+        "x": 41.58,
+        "y": 50.56,
+        "z": 1.5
+      }
+    },
+    {
+      "id": "p-mage",
+      "name": "담허",
+      "team": 0,
+      "hp": 390,
+      "location": {
+        "x": 44.18,
+        "y": 50.56,
+        "z": 1.5
+      }
+    },
+    {
+      "id": "objective",
+      "name": "피란문",
+      "team": 2,
+      "hp": 3600,
+      "location": {
+        "x": 43.2,
+        "y": 24.32,
+        "z": 1.5
+      }
+    },
+    {
+      "id": "npc-hwigyeom",
+      "name": "휘겸",
+      "team": 2,
+      "hp": 805,
+      "location": {
+        "x": 43.136,
+        "y": 27.712,
+        "z": 1.4339998467628654
+      }
+    },
+    {
+      "id": "foe-0",
+      "name": "들린 상두꾼",
+      "team": 1,
+      "hp": 272,
+      "location": {
+        "x": 13.3024722752,
+        "y": 14.254883128,
+        "z": 4.40453490225
+      }
+    },
+    {
+      "id": "foe-0-cluster",
+      "name": "들린 상두꾼",
+      "team": 1,
+      "hp": 272,
+      "location": {
+        "x": 16.4112137744,
+        "y": 16.0043762544,
+        "z": 4.4
+      }
+    },
+    {
+      "id": "foe-1",
+      "name": "매듭진 수의귀",
+      "team": 1,
+      "hp": 269,
+      "location": {
+        "x": 13.9000112496,
+        "y": 17.8472983632,
+        "z": 4.38437853984064
+      }
+    },
+    {
+      "id": "foe-1-cluster",
+      "name": "들린 멧돼지",
+      "team": 1,
+      "hp": 187,
+      "location": {
+        "x": 14.6288984,
+        "y": 55.4938938176,
+        "z": 0.03569330947217286
+      }
+    },
+    {
+      "id": "foe-2",
+      "name": "들린 멧돼지",
+      "team": 1,
+      "hp": 187,
+      "location": {
+        "x": 16.8843332256,
+        "y": 55.7295071632,
+        "z": -0.033090665150362526
+      }
+    },
+    {
+      "id": "foe-2-cluster",
+      "name": "들린 산개",
+      "team": 1,
+      "hp": 187,
+      "location": {
+        "x": 18.5667980752,
+        "y": 57.8317231632,
+        "z": -0.05724134885000004
+      }
+    },
+    {
+      "id": "foe-3",
+      "name": "들린 산개",
+      "team": 1,
+      "hp": 187,
+      "location": {
+        "x": 15.7128279744,
+        "y": 59.2405718912,
+        "z": -0.02951600520000025
+      }
+    },
+    {
+      "id": "foe-3-cluster",
+      "name": "들린 상두꾼",
+      "team": 1,
+      "hp": 272,
+      "location": {
+        "x": 31.2209678992,
+        "y": 58.13808418239999,
+        "z": 0
+      }
+    },
+    {
+      "id": "foe-4",
+      "name": "들린 상두꾼",
+      "team": 1,
+      "hp": 272,
+      "location": {
+        "x": 34.4371696496,
+        "y": 56.595020254400005,
+        "z": 0
+      }
+    },
+    {
+      "id": "foe-4-cluster",
+      "name": "들린 산개",
+      "team": 1,
+      "hp": 236,
+      "location": {
+        "x": 34.5064364496,
+        "y": 59.709133636800004,
+        "z": 0.047733257931171544
+      }
+    },
+    {
+      "id": "foe-5",
+      "name": "들린 사람",
+      "team": 1,
+      "hp": 187,
+      "location": {
+        "x": 73.1987566752,
+        "y": 50.4713603632,
+        "z": 1.4227718935413713
+      }
+    },
+    {
+      "id": "foe-5-cluster",
+      "name": "들린 사람",
+      "team": 1,
+      "hp": 187,
+      "location": {
+        "x": 73.8622436,
+        "y": 54.023794071999994,
+        "z": 1.4081939472629035
+      }
+    },
+    {
+      "id": "foe-6",
+      "name": "들린 까마귀",
+      "team": 1,
+      "hp": 116,
+      "location": {
+        "x": 68.4327568256,
+        "y": 14.306891091200002,
+        "z": 5.6085666958000004
+      }
+    },
+    {
+      "id": "foe-6-cluster",
+      "name": "들린 까마귀",
+      "team": 1,
+      "hp": 116,
+      "location": {
+        "x": 71.9138457248,
+        "y": 13.336313963200002,
+        "z": 5.550000000000001
+      }
+    },
+    {
+      "id": "npc-chunrye",
+      "name": "춘례",
+      "team": 2,
+      "hp": 373,
+      "location": {
+        "x": 42.93333333333333,
+        "y": 10.96,
+        "z": 1.5
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "siege-0",
+      "when": {
+        "round": 3
+      },
+      "type": "multi",
+      "n": null,
+      "spawns": 4
+    },
+    {
+      "id": "siege-mid",
+      "when": {
+        "round": 5
+      },
+      "type": "multi",
+      "n": null,
+      "spawns": 4
+    },
+    {
+      "id": "siege-1",
+      "when": {
+        "round": 7
+      },
+      "type": "multi",
+      "n": null,
+      "spawns": 4
+    }
+  ],
+  "errors": [],
+  "renders": [
+    {
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "elevationRevision": "fff86f4824ddbdb4",
+      "collisionTriangles": 35129,
+      "frame": 35,
+      "calls": 27,
+      "triangles": 68554,
+      "points": 0,
+      "lines": 210,
+      "geometries": 56,
+      "textures": 34,
+      "totalCalls": 27,
+      "totalTriangles": 68554,
+      "shadowCalls": 0,
+      "shadowTriangles": 0,
+      "shadowSize": 1024,
+      "shadowBakes": 1,
+      "lastShadowCalls": 175,
+      "lastShadowTriangles": 253207,
+      "artPass": "E",
+      "lookMinutes": 320,
+      "lookProfile": "default",
+      "actors": 2,
+      "props": 190,
+      "propBatches": 172,
+      "guideMs": 0.09999999962747097,
+      "projectileVisualMs": 0.2999999998137355,
+      "width": 1240,
+      "height": 657,
+      "submitMs": 12.599999999627471,
+      "frameWorkMs": 25.299999999813735
+    },
+    {
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "elevationRevision": "fff86f4824ddbdb4",
+      "collisionTriangles": 35129,
+      "frame": 39,
+      "calls": 218,
+      "triangles": 347606,
+      "points": 0,
+      "lines": 210,
+      "geometries": 68,
+      "textures": 55,
+      "totalCalls": 218,
+      "totalTriangles": 347606,
+      "shadowCalls": 0,
+      "shadowTriangles": 0,
+      "shadowSize": 1024,
+      "shadowBakes": 1,
+      "lastShadowCalls": 175,
+      "lastShadowTriangles": 253207,
+      "artPass": "E",
+      "lookMinutes": 320,
+      "lookProfile": "default",
+      "actors": 19,
+      "props": 190,
+      "propBatches": 172,
+      "guideMs": 0.09999999962747097,
+      "projectileVisualMs": 0.40000000037252903,
+      "width": 1240,
+      "height": 657,
+      "submitMs": 27.799999999813735,
+      "frameWorkMs": 28.09999999962747
+    },
+    {
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "elevationRevision": "fff86f4824ddbdb4",
+      "collisionTriangles": 35129,
+      "frame": 43,
+      "calls": 84,
+      "triangles": 143284,
+      "points": 0,
+      "lines": 210,
+      "geometries": 68,
+      "textures": 55,
+      "totalCalls": 84,
+      "totalTriangles": 143284,
+      "shadowCalls": 0,
+      "shadowTriangles": 0,
+      "shadowSize": 1024,
+      "shadowBakes": 1,
+      "lastShadowCalls": 175,
+      "lastShadowTriangles": 253207,
+      "artPass": "E",
+      "lookMinutes": 320,
+      "lookProfile": "default",
+      "actors": 5,
+      "props": 190,
+      "propBatches": 172,
+      "guideMs": 0.09999999962747097,
+      "projectileVisualMs": 0.09999999962747097,
+      "width": 1240,
+      "height": 657,
+      "submitMs": 110.29999999981374,
+      "frameWorkMs": 121.79999999981374
+    },
+    {
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "elevationRevision": "fff86f4824ddbdb4",
+      "collisionTriangles": 35129,
+      "frame": 47,
+      "calls": 91,
+      "triangles": 157593,
+      "points": 0,
+      "lines": 210,
+      "geometries": 68,
+      "textures": 55,
+      "totalCalls": 91,
+      "totalTriangles": 157593,
+      "shadowCalls": 0,
+      "shadowTriangles": 0,
+      "shadowSize": 1024,
+      "shadowBakes": 1,
+      "lastShadowCalls": 175,
+      "lastShadowTriangles": 253207,
+      "artPass": "E",
+      "lookMinutes": 320,
+      "lookProfile": "default",
+      "actors": 6,
+      "props": 190,
+      "propBatches": 172,
+      "guideMs": 0.09999999962747097,
+      "projectileVisualMs": 0.20000000018626451,
+      "width": 1240,
+      "height": 657,
+      "submitMs": 42.5,
+      "frameWorkMs": 46.5
+    },
+    {
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "elevationRevision": "fff86f4824ddbdb4",
+      "collisionTriangles": 35129,
+      "frame": 51,
+      "calls": 102,
+      "triangles": 151924,
+      "points": 0,
+      "lines": 210,
+      "geometries": 68,
+      "textures": 55,
+      "totalCalls": 102,
+      "totalTriangles": 151924,
+      "shadowCalls": 0,
+      "shadowTriangles": 0,
+      "shadowSize": 1024,
+      "shadowBakes": 1,
+      "lastShadowCalls": 175,
+      "lastShadowTriangles": 253207,
+      "artPass": "E",
+      "lookMinutes": 320,
+      "lookProfile": "default",
+      "actors": 5,
+      "props": 190,
+      "propBatches": 172,
+      "guideMs": 0,
+      "projectileVisualMs": 0.2999999998137355,
+      "width": 1240,
+      "height": 657,
+      "submitMs": 6.5,
+      "frameWorkMs": 6.900000000372529
+    }
+  ]
+}

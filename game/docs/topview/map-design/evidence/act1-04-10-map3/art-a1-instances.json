@@ -1,0 +1,198 @@
+{
+  "source": "e63f395c21eed87ed6082489ff06beefd0d698b1",
+  "maps": [
+    {
+      "stage": 1,
+      "staticTotal": 101,
+      "appliedCatalogGlbs": {
+        "fern": 15,
+        "mountain-grass": 6
+      },
+      "connectorFinishes": {
+        "natural": 3,
+        "stone-stair": 1
+      },
+      "missionModels": {}
+    },
+    {
+      "stage": 2,
+      "staticTotal": 209,
+      "appliedCatalogGlbs": {
+        "fern": 30,
+        "mountain-grass": 15
+      },
+      "connectorFinishes": {
+        "bedrock": 6,
+        "stone-stair": 9
+      },
+      "missionModels": {}
+    },
+    {
+      "stage": 3,
+      "staticTotal": 203,
+      "appliedCatalogGlbs": {
+        "fern": 28,
+        "mountain-grass": 13
+      },
+      "connectorFinishes": {
+        "natural": 3,
+        "stone-stair": 10
+      },
+      "missionModels": {}
+    },
+    {
+      "stage": 4,
+      "staticTotal": 190,
+      "appliedCatalogGlbs": {
+        "bedrock-slab": 10,
+        "cargo": 4,
+        "cargo_crate": 1,
+        "cargo_sack": 2,
+        "fern": 37,
+        "guardtree": 1,
+        "hut": 2,
+        "lookout": 1,
+        "mountain-grass": 17,
+        "palisade": 2,
+        "shed": 1
+      },
+      "connectorFinishes": {
+        "natural": 4,
+        "stone-stair": 3,
+        "timber": 1
+      },
+      "missionModels": {
+        "objective": "refuge_gate"
+      }
+    },
+    {
+      "stage": 5,
+      "staticTotal": 339,
+      "appliedCatalogGlbs": {
+        "bedrock-slab": 24,
+        "cargo_basket": 1,
+        "cut-log": 1,
+        "fern": 60,
+        "guardtree": 1,
+        "mountain-grass": 31
+      },
+      "connectorFinishes": {
+        "bedrock": 6,
+        "stone-stair": 16
+      },
+      "missionModels": {
+        "cliff-cleat": "binding_wood"
+      }
+    },
+    {
+      "stage": 6,
+      "staticTotal": 280,
+      "appliedCatalogGlbs": {
+        "bedrock-slab": 18,
+        "broken_pier": 2,
+        "cargo_basket": 2,
+        "cargo_sack": 1,
+        "deadfall": 1,
+        "fern": 52,
+        "hut": 1,
+        "lookout": 1,
+        "mountain-grass": 24
+      },
+      "connectorFinishes": {
+        "bedrock": 11,
+        "stone-stair": 4
+      },
+      "missionModels": {
+        "objective": "field_stretcher"
+      }
+    },
+    {
+      "stage": 7,
+      "staticTotal": 301,
+      "appliedCatalogGlbs": {
+        "bedrock-slab": 19,
+        "cargo": 1,
+        "cargo_basket": 1,
+        "cargo_sack": 1,
+        "fern": 59,
+        "guardtree": 1,
+        "hut": 3,
+        "mountain-grass": 27,
+        "shed": 1
+      },
+      "connectorFinishes": {
+        "natural": 15,
+        "stone-stair": 7
+      },
+      "missionModels": {}
+    },
+    {
+      "stage": 8,
+      "staticTotal": 370,
+      "appliedCatalogGlbs": {
+        "bedrock-slab": 23,
+        "cargo": 1,
+        "cargo_basket": 2,
+        "cargo_crate": 2,
+        "fern": 71,
+        "hut": 2,
+        "lookout": 1,
+        "mountain-grass": 35,
+        "shed": 5
+      },
+      "connectorFinishes": {
+        "natural": 16,
+        "stone-stair": 4
+      },
+      "missionModels": {
+        "bier-knot-0": "binding_post",
+        "bier-knot-1": "binding_post"
+      }
+    },
+    {
+      "stage": 9,
+      "staticTotal": 279,
+      "appliedCatalogGlbs": {
+        "bedrock-slab": 19,
+        "cargo": 1,
+        "cargo_basket": 1,
+        "cargo_crate": 1,
+        "fern": 51,
+        "guardtree": 1,
+        "hut": 2,
+        "jangseung-quiet": 1,
+        "mountain-grass": 26,
+        "well": 1
+      },
+      "connectorFinishes": {
+        "natural": 15,
+        "stone-stair": 4
+      },
+      "missionModels": {}
+    },
+    {
+      "stage": 10,
+      "staticTotal": 470,
+      "appliedCatalogGlbs": {
+        "bedrock-slab": 31,
+        "cargo": 3,
+        "cargo_basket": 1,
+        "cargo_crate": 1,
+        "fern": 86,
+        "guardtree": 1,
+        "hut": 3,
+        "jangseung-quiet": 2,
+        "mountain-grass": 44,
+        "shed": 1,
+        "well": 1
+      },
+      "connectorFinishes": {
+        "natural": 21,
+        "stone-stair": 4
+      },
+      "missionModels": {
+        "sodan-binding": "binding_wood"
+      }
+    }
+  ]
+}

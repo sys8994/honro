@@ -1,0 +1,1224 @@
+{
+  "yeonmok": {
+    "revision": "3af7e9d0ca3d680b",
+    "collisions": {
+      "triangles": 14812,
+      "cells": 754
+    },
+    "routes": [
+      {
+        "id": "AB",
+        "planned": 8.7,
+        "actual": 8.7,
+        "missing": []
+      },
+      {
+        "id": "BC",
+        "planned": 9,
+        "actual": 9,
+        "missing": []
+      },
+      {
+        "id": "CG",
+        "planned": 3.9,
+        "actual": 3.9,
+        "missing": []
+      },
+      {
+        "id": "GH",
+        "planned": 9.9,
+        "actual": 9.9,
+        "missing": []
+      },
+      {
+        "id": "HI",
+        "planned": 13.9,
+        "actual": 13.9,
+        "missing": []
+      },
+      {
+        "id": "IK",
+        "planned": 12,
+        "actual": 12.1,
+        "missing": []
+      },
+      {
+        "id": "CD",
+        "planned": 11.3,
+        "actual": 11.3,
+        "missing": []
+      },
+      {
+        "id": "DE",
+        "planned": 8,
+        "actual": 8,
+        "missing": []
+      },
+      {
+        "id": "EF",
+        "planned": 10.4,
+        "actual": 10.4,
+        "missing": []
+      },
+      {
+        "id": "FI",
+        "planned": 9.3,
+        "actual": 9.3,
+        "missing": []
+      },
+      {
+        "id": "HJ",
+        "planned": 10.4,
+        "actual": 10.4,
+        "missing": []
+      }
+    ],
+    "links": [
+      {
+        "id": "노송 비탈",
+        "kind": "ramp",
+        "width": 1.8,
+        "floor": [
+          0,
+          1
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "산문 오름",
+        "kind": "ramp",
+        "width": 1.9,
+        "floor": [
+          0,
+          1
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "동쪽 바위턱 석계",
+        "kind": "stairs",
+        "width": 2.3,
+        "floor": [
+          0,
+          1
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "고갯마루 돌비탈",
+        "kind": "ramp",
+        "width": 2.2,
+        "floor": [
+          1,
+          2
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "상류 목교",
+        "kind": "bridge",
+        "width": 1.6,
+        "floor": [
+          1,
+          1
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "수레길 석교",
+        "kind": "bridge",
+        "width": 1.6,
+        "floor": [
+          0,
+          0
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      }
+    ],
+    "convoy": [],
+    "actors": [
+      {
+        "id": "npc-woodcutter",
+        "kind": "npc",
+        "level": 1,
+        "support": 1,
+        "z": 1.5,
+        "expectedZ": 1.5
+      },
+      {
+        "id": "foe-0",
+        "kind": "hound",
+        "level": 0,
+        "support": 0,
+        "z": 0.02437387324920303,
+        "expectedZ": 0
+      },
+      {
+        "id": "foe-0-cluster",
+        "kind": "hound",
+        "level": 0,
+        "support": 0,
+        "z": 0.011248128924153927,
+        "expectedZ": 0
+      },
+      {
+        "id": "foe-1",
+        "kind": "stag",
+        "level": 0,
+        "support": 0,
+        "z": 0,
+        "expectedZ": 0
+      },
+      {
+        "id": "foe-1-cluster",
+        "kind": "hound",
+        "level": 1,
+        "support": 1,
+        "z": 1.5650002931170655,
+        "expectedZ": 1.5
+      },
+      {
+        "id": "watch-1-pine-2-1",
+        "kind": "hound",
+        "level": 1,
+        "support": 1,
+        "z": 1.5,
+        "expectedZ": 1.5
+      },
+      {
+        "id": "foe-2",
+        "kind": "boar",
+        "level": 1,
+        "support": 1,
+        "z": 1.4725022225646618,
+        "expectedZ": 1.5
+      },
+      {
+        "id": "foe-3",
+        "kind": "crow",
+        "level": 1,
+        "support": 1,
+        "z": 1.5,
+        "expectedZ": 1.5
+      },
+      {
+        "id": "foe-3-cluster",
+        "kind": "crow",
+        "level": 1,
+        "support": 1,
+        "z": 1.4612500000000002,
+        "expectedZ": 1.5
+      }
+    ],
+    "waves": [
+      {
+        "id": "cart-wave/0",
+        "kind": "hound",
+        "level": 0,
+        "support": 0,
+        "z": 0.06624999999999993,
+        "expectedZ": 0
+      },
+      {
+        "id": "cart-wave/1",
+        "kind": "hound",
+        "level": 0,
+        "support": 0,
+        "z": 0.04,
+        "expectedZ": 0
+      },
+      {
+        "id": "cart-wave/2",
+        "kind": "crow",
+        "level": 0,
+        "support": 0,
+        "z": 0,
+        "expectedZ": 0
+      },
+      {
+        "id": "cart-wave/3",
+        "kind": "crow",
+        "level": 0,
+        "support": 0,
+        "z": 0.015624999999999986,
+        "expectedZ": 0
+      }
+    ]
+  },
+  "act1-02": {
+    "revision": "a599046abfb34953",
+    "collisions": {
+      "triangles": 65878,
+      "cells": 1470
+    },
+    "routes": [
+      {
+        "id": "AB",
+        "planned": 17.4,
+        "actual": 17.4,
+        "missing": []
+      },
+      {
+        "id": "BD",
+        "planned": 26.9,
+        "actual": 27.3,
+        "missing": []
+      },
+      {
+        "id": "DF",
+        "planned": 28.4,
+        "actual": 28.4,
+        "missing": []
+      },
+      {
+        "id": "AC",
+        "planned": 25.9,
+        "actual": 25.9,
+        "missing": []
+      },
+      {
+        "id": "CU",
+        "planned": 14.8,
+        "actual": 14.8,
+        "missing": []
+      },
+      {
+        "id": "UE",
+        "planned": 14.1,
+        "actual": 14.1,
+        "missing": []
+      },
+      {
+        "id": "GE",
+        "planned": 28.8,
+        "actual": 28.8,
+        "missing": []
+      },
+      {
+        "id": "GF",
+        "planned": 23,
+        "actual": 23,
+        "missing": []
+      },
+      {
+        "id": "BH",
+        "planned": 16.3,
+        "actual": 16.3,
+        "missing": []
+      },
+      {
+        "id": "HI",
+        "planned": 11.8,
+        "actual": 11.8,
+        "missing": []
+      },
+      {
+        "id": "FJ",
+        "planned": 14,
+        "actual": 14,
+        "missing": []
+      },
+      {
+        "id": "JK",
+        "planned": 11.2,
+        "actual": 11.2,
+        "missing": []
+      },
+      {
+        "id": "LM",
+        "planned": 11.7,
+        "actual": 11.7,
+        "missing": []
+      },
+      {
+        "id": "MI",
+        "planned": 12.9,
+        "actual": 12.9,
+        "missing": []
+      },
+      {
+        "id": "IN",
+        "planned": 14.5,
+        "actual": 14.5,
+        "missing": []
+      },
+      {
+        "id": "NO",
+        "planned": 28.5,
+        "actual": 28.5,
+        "missing": []
+      },
+      {
+        "id": "OK",
+        "planned": 13.1,
+        "actual": 13.1,
+        "missing": []
+      },
+      {
+        "id": "KR",
+        "planned": 14.1,
+        "actual": 14.1,
+        "missing": []
+      },
+      {
+        "id": "PT",
+        "planned": 18.3,
+        "actual": 18.3,
+        "missing": []
+      },
+      {
+        "id": "TN",
+        "planned": 12.4,
+        "actual": 12.4,
+        "missing": []
+      },
+      {
+        "id": "TQ",
+        "planned": 18,
+        "actual": 18,
+        "missing": []
+      }
+    ],
+    "links": [
+      {
+        "id": "AB 1",
+        "kind": "ramp",
+        "width": 2.4,
+        "floor": [
+          3,
+          4
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "GE 1",
+        "kind": "stairs",
+        "width": 2,
+        "floor": [
+          4,
+          5
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "GE 2",
+        "kind": "stairs",
+        "width": 1.8,
+        "floor": [
+          3,
+          4
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "GF 1",
+        "kind": "stairs",
+        "width": 2.3,
+        "floor": [
+          4,
+          5
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "BH 1",
+        "kind": "stairs",
+        "width": 1.7,
+        "floor": [
+          3,
+          4
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "BH 2",
+        "kind": "stairs",
+        "width": 1.7,
+        "floor": [
+          2,
+          3
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "BH 3",
+        "kind": "stairs",
+        "width": 1.8,
+        "floor": [
+          1,
+          2
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "FJ 1",
+        "kind": "stairs",
+        "width": 1.7,
+        "floor": [
+          3,
+          4
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "FJ 2",
+        "kind": "stairs",
+        "width": 1.7,
+        "floor": [
+          2,
+          3
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "FJ 3",
+        "kind": "stairs",
+        "width": 1.7,
+        "floor": [
+          1,
+          2
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "MI 1",
+        "kind": "ramp",
+        "width": 3.6,
+        "floor": [
+          0,
+          1
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "NO 1",
+        "kind": "ramp",
+        "width": 3.7,
+        "floor": [
+          0,
+          1
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "OK 1",
+        "kind": "ramp",
+        "width": 4,
+        "floor": [
+          0,
+          1
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "PT 1",
+        "kind": "ramp",
+        "width": 2,
+        "floor": [
+          1,
+          2
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "TQ 1",
+        "kind": "ramp",
+        "width": 1.7,
+        "floor": [
+          1,
+          2
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "중류 목교",
+        "kind": "bridge",
+        "width": 2.3,
+        "floor": [
+          1,
+          1
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "북쪽 석교",
+        "kind": "bridge",
+        "width": 2.3,
+        "floor": [
+          1,
+          1
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      }
+    ],
+    "convoy": [
+      {
+        "plan": 11.7,
+        "route": 1,
+        "blocked": false
+      },
+      {
+        "plan": 3,
+        "route": 1,
+        "blocked": false
+      },
+      {
+        "plan": 6.1,
+        "route": 1,
+        "blocked": false
+      },
+      {
+        "plan": 3.8,
+        "route": 1,
+        "blocked": false
+      },
+      {
+        "plan": 14.5,
+        "route": 1,
+        "blocked": false
+      },
+      {
+        "plan": 8.7,
+        "route": 1,
+        "blocked": false
+      },
+      {
+        "plan": 3,
+        "route": 1,
+        "blocked": false
+      },
+      {
+        "plan": 6.1,
+        "route": 1,
+        "blocked": false
+      },
+      {
+        "plan": 10.7,
+        "route": 1,
+        "blocked": false
+      },
+      {
+        "plan": 3.2,
+        "route": 1,
+        "blocked": false
+      },
+      {
+        "plan": 6.1,
+        "route": 1,
+        "blocked": false
+      },
+      {
+        "plan": 3.8,
+        "route": 1,
+        "blocked": false
+      },
+      {
+        "plan": 6.4,
+        "route": 1,
+        "blocked": false
+      },
+      {
+        "plan": 7.7,
+        "route": 1,
+        "blocked": false
+      }
+    ],
+    "actors": [
+      {
+        "id": "objective",
+        "support": 0,
+        "z": 0,
+        "expectedZ": null
+      },
+      {
+        "id": "foe-0",
+        "kind": "hound",
+        "level": 3,
+        "support": 3,
+        "z": 4.45,
+        "expectedZ": 4.5
+      },
+      {
+        "id": "foe-0-cluster",
+        "kind": "hound",
+        "level": 3,
+        "support": 3,
+        "z": 4.502501628664494,
+        "expectedZ": 4.5
+      },
+      {
+        "id": "foe-3",
+        "kind": "hound",
+        "level": 3,
+        "support": 3,
+        "z": 4.4645,
+        "expectedZ": 4.5
+      },
+      {
+        "id": "foe-3-cluster",
+        "kind": "stag",
+        "level": 3,
+        "support": 3,
+        "z": 4.45,
+        "expectedZ": 4.5
+      },
+      {
+        "id": "foe-5",
+        "kind": "hound",
+        "level": 0,
+        "support": 0,
+        "z": 0,
+        "expectedZ": 0
+      },
+      {
+        "id": "foe-5-cluster",
+        "kind": "hound",
+        "level": 0,
+        "support": 0,
+        "z": -0.006751384826229191,
+        "expectedZ": 0
+      },
+      {
+        "id": "foe-2",
+        "kind": "boar",
+        "level": 0,
+        "support": 0,
+        "z": -0.02862800986775576,
+        "expectedZ": 0
+      },
+      {
+        "id": "foe-2-cluster",
+        "kind": "ghost",
+        "level": 1,
+        "support": 1,
+        "z": 1.4843763042245535,
+        "expectedZ": 1.5
+      },
+      {
+        "id": "foe-4",
+        "kind": "hound",
+        "level": 1,
+        "support": 1,
+        "z": 1.48775,
+        "expectedZ": 1.5
+      },
+      {
+        "id": "foe-4-cluster",
+        "kind": "hound",
+        "level": 1,
+        "support": 1,
+        "z": 1.4749999999999999,
+        "expectedZ": 1.5
+      },
+      {
+        "id": "foe-1",
+        "kind": "crow",
+        "level": 0,
+        "support": 0,
+        "z": 0,
+        "expectedZ": 0
+      },
+      {
+        "id": "foe-1-cluster",
+        "kind": "crow",
+        "level": 0,
+        "support": 0,
+        "z": -0.02125226473409358,
+        "expectedZ": 0
+      }
+    ],
+    "waves": [
+      {
+        "id": "road-pressure/0",
+        "kind": "hound",
+        "level": 2,
+        "support": 2,
+        "z": 3.0064993066666665,
+        "expectedZ": 3
+      },
+      {
+        "id": "road-pressure/1",
+        "kind": "hound",
+        "level": 2,
+        "support": 2,
+        "z": 2.95,
+        "expectedZ": 3
+      },
+      {
+        "id": "road-pressure/2",
+        "kind": "hound",
+        "level": 2,
+        "support": 2,
+        "z": 3.0216250000000002,
+        "expectedZ": 3
+      },
+      {
+        "id": "sniper-seen/0",
+        "kind": "crow",
+        "level": 2,
+        "support": 2,
+        "z": 2.9638721851912195,
+        "expectedZ": 3
+      },
+      {
+        "id": "sniper-seen/1",
+        "kind": "bat",
+        "level": 2,
+        "support": 2,
+        "z": 2.95,
+        "expectedZ": 3
+      },
+      {
+        "id": "sniper-seen/2",
+        "kind": "crow",
+        "level": 2,
+        "support": 2,
+        "z": 2.9830032849264976,
+        "expectedZ": 3
+      }
+    ]
+  },
+  "act1-03": {
+    "revision": "7a256a138833e4aa",
+    "collisions": {
+      "triangles": 37133,
+      "cells": 1344
+    },
+    "routes": [
+      {
+        "id": "AB",
+        "planned": 23.8,
+        "actual": 23.8,
+        "missing": []
+      },
+      {
+        "id": "BC",
+        "planned": 15.5,
+        "actual": 15.5,
+        "missing": []
+      },
+      {
+        "id": "CQ",
+        "planned": 24.3,
+        "actual": 24.3,
+        "missing": []
+      },
+      {
+        "id": "QI",
+        "planned": 12.2,
+        "actual": 12.2,
+        "missing": []
+      },
+      {
+        "id": "IK",
+        "planned": 22.6,
+        "actual": 22.6,
+        "missing": []
+      },
+      {
+        "id": "CF",
+        "planned": 17.6,
+        "actual": 17.6,
+        "missing": []
+      },
+      {
+        "id": "FG",
+        "planned": 29.8,
+        "actual": 29.8,
+        "missing": []
+      },
+      {
+        "id": "GH",
+        "planned": 22.9,
+        "actual": 22.9,
+        "missing": []
+      },
+      {
+        "id": "HP",
+        "planned": 15.5,
+        "actual": 15.5,
+        "missing": []
+      },
+      {
+        "id": "PL",
+        "planned": 14.5,
+        "actual": 14.5,
+        "missing": []
+      },
+      {
+        "id": "LM",
+        "planned": 14.6,
+        "actual": 14.6,
+        "missing": []
+      },
+      {
+        "id": "CE",
+        "planned": 15.7,
+        "actual": 15.7,
+        "missing": []
+      },
+      {
+        "id": "EQ",
+        "planned": 13,
+        "actual": 13,
+        "missing": []
+      },
+      {
+        "id": "QD",
+        "planned": 13.2,
+        "actual": 13.2,
+        "missing": []
+      },
+      {
+        "id": "DB",
+        "planned": 16.3,
+        "actual": 16.3,
+        "missing": []
+      },
+      {
+        "id": "DJ",
+        "planned": 17.8,
+        "actual": 17.8,
+        "missing": []
+      },
+      {
+        "id": "JI",
+        "planned": 17.5,
+        "actual": 17.5,
+        "missing": []
+      },
+      {
+        "id": "PK",
+        "planned": 13.5,
+        "actual": 13.5,
+        "missing": []
+      }
+    ],
+    "links": [
+      {
+        "id": "BC 1",
+        "kind": "ramp",
+        "width": 1.7,
+        "floor": [
+          0,
+          1
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "CF 1",
+        "kind": "stairs",
+        "width": 1.8,
+        "floor": [
+          1,
+          2
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "CF 2",
+        "kind": "stairs",
+        "width": 2,
+        "floor": [
+          2,
+          3
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "FG 1",
+        "kind": "stairs",
+        "width": 2.4,
+        "floor": [
+          3,
+          4
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "GH 1",
+        "kind": "stairs",
+        "width": 2.4,
+        "floor": [
+          3,
+          4
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "HP 1",
+        "kind": "stairs",
+        "width": 2.1,
+        "floor": [
+          2,
+          3
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "LM 1",
+        "kind": "stairs",
+        "width": 1.8,
+        "floor": [
+          2,
+          3
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "CE 1",
+        "kind": "stairs",
+        "width": 2.4,
+        "floor": [
+          1,
+          2
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "EQ 1",
+        "kind": "stairs",
+        "width": 2.2,
+        "floor": [
+          1,
+          2
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "QD 1",
+        "kind": "stairs",
+        "width": 2.1,
+        "floor": [
+          0,
+          1
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "JI 1",
+        "kind": "stairs",
+        "width": 1.7,
+        "floor": [
+          0,
+          1
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "PK 1",
+        "kind": "ramp",
+        "width": 1.7,
+        "floor": [
+          1,
+          2
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "KN 1",
+        "kind": "ramp",
+        "width": 2.1,
+        "floor": [
+          0,
+          1
+        ],
+        "unsupported": 0,
+        "planarRoute": 1
+      },
+      {
+        "id": "나루 목재 잔교",
+        "kind": "pier",
+        "width": 1.3,
+        "floor": [
+          0,
+          0
+        ],
+        "unsupported": 0,
+        "planarRoute": 0
+      }
+    ],
+    "convoy": [],
+    "actors": [
+      {
+        "id": "midboss-stage3",
+        "support": 0,
+        "z": 0,
+        "expectedZ": null
+      },
+      {
+        "id": "site-3-patrol-0-0",
+        "kind": "mourner",
+        "level": 0,
+        "support": 0,
+        "z": 0,
+        "expectedZ": 0
+      },
+      {
+        "id": "site-3-patrol-0-1",
+        "kind": "human",
+        "level": 0,
+        "support": 0,
+        "z": 0,
+        "expectedZ": 0
+      },
+      {
+        "id": "site-3-patrol-0-2",
+        "kind": "human",
+        "level": 0,
+        "support": 0,
+        "z": 0,
+        "expectedZ": 0
+      },
+      {
+        "id": "site-3-patrol-1-0",
+        "kind": "mourner",
+        "level": 2,
+        "support": 2,
+        "z": 2.9,
+        "expectedZ": 3
+      },
+      {
+        "id": "site-3-patrol-1-1",
+        "kind": "mourner",
+        "level": 2,
+        "support": 2,
+        "z": 2.9887488513201017,
+        "expectedZ": 3
+      },
+      {
+        "id": "site-3-patrol-1-2",
+        "kind": "hound",
+        "level": 2,
+        "support": 2,
+        "z": 2.915624097170274,
+        "expectedZ": 3
+      },
+      {
+        "id": "site-3-patrol-2-0",
+        "kind": "crow",
+        "level": 4,
+        "support": 4,
+        "z": 6,
+        "expectedZ": 6
+      },
+      {
+        "id": "map3-ferry-crow",
+        "kind": "crow",
+        "level": 4,
+        "support": 4,
+        "z": 5.95875,
+        "expectedZ": 6
+      },
+      {
+        "id": "site-3-patrol-3-0",
+        "kind": "hound",
+        "level": 0,
+        "support": 0,
+        "z": 0,
+        "expectedZ": 0
+      },
+      {
+        "id": "site-3-patrol-3-1",
+        "kind": "hound",
+        "level": 0,
+        "support": 0,
+        "z": 0,
+        "expectedZ": 0
+      },
+      {
+        "id": "site-3-patrol-3-2",
+        "kind": "ghost",
+        "level": 0,
+        "support": 0,
+        "z": 0,
+        "expectedZ": 0
+      },
+      {
+        "id": "site-3-patrol-3-3",
+        "kind": "human",
+        "level": 2,
+        "support": 2,
+        "z": 3,
+        "expectedZ": 3
+      },
+      {
+        "id": "site-3-patrol-3-4",
+        "kind": "human",
+        "level": 2,
+        "support": 2,
+        "z": 3.097498305415307,
+        "expectedZ": 3
+      }
+    ],
+    "waves": [
+      {
+        "id": "dock-beasts/0",
+        "kind": "hound",
+        "level": 0,
+        "support": 0,
+        "z": -0.037499999999999784,
+        "expectedZ": 0
+      },
+      {
+        "id": "dock-beasts/1",
+        "kind": "hound",
+        "level": 0,
+        "support": 0,
+        "z": -0.1,
+        "expectedZ": 0
+      },
+      {
+        "id": "dock-beasts/2",
+        "kind": "crow",
+        "level": 4,
+        "support": 4,
+        "z": 5.905625000000001,
+        "expectedZ": 6
+      },
+      {
+        "id": "dock-beasts/3",
+        "kind": "bat",
+        "level": 4,
+        "support": 4,
+        "z": 5.921250000000001,
+        "expectedZ": 6
+      }
+    ]
+  }
+}

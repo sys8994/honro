@@ -19,6 +19,7 @@ const tallIds=new Set(['pine_a','pine_b','shrine','ruin_gate','hut','shed','look
 export function fieldTextures(map,id){
   const files=new Map();
   for(const o of map.objects){
+    if(map.meta.map3&&(o.act1Model||o.asset==='broken_pier'))continue;
     if(tallIds.has(o.asset)){for(const part of ['base',o.asset.startsWith('pine')?'crown':'roof'])files.set(o.asset+'-'+part,'props/'+o.asset+'-'+part+'.webp');}
     else if(o.deck)files.set(o.asset+'-near','props/'+o.asset+'-near.webp');
     else files.set(o.asset,'props/'+o.asset+'.webp');

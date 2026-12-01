@@ -17,6 +17,7 @@ cli.add_argument('--out', required=True,type=Path)
 cli.add_argument('--chapters', nargs='+', type=int, default=list(range(2,11)))
 cli.add_argument('--mobile', action='store_true')
 cli.add_argument('--missions', action='store_true')
+cli.add_argument('--xyz-entry', action='store_true', help='Verify the rendered MAP-3 world for each chapter.')
 cli.add_argument('--art', action='store_true')
 cli.add_argument('--frames', action='store_true', help='Observe animation frame intervals on the authored camera at normal and minimum zoom.')
 cli.add_argument('--frame-zoom', type=float, help='Pin the first performance sample to this play zoom for comparison across builds.')
@@ -58,7 +59,19 @@ with sync_playwright() as pw:
                 for(let i=1;i<id;i++)a.profile.cleared[i]={visits:1};
                 a.launch(id);}""",id)
             ready(p);row['entry']=snapshot(p)
-            if args.art or args.frames:
+            if args.xyz_entry:
+                p.wait_for_function('HonroApp.scene?.worldStats?.frame>0 && HonroApp.scene.worldStats.actors>0',timeout=45000)
+                row['world']=p.evaluate("""()=>{
+                    const a=HonroApp,e=a.engine,b=e.b,t=HonroTopview.space.map.meta,s=a.scene.worldStats;
+                    return {chapter:b.honroStage,xyz:e.usesWorldCombat,map3:b.tvMap3,
+                      revision:b.tvElevationRevision,sourceRevision:t.elevationRevision,
+                      triangles:s.triangles,calls:s.calls};
+                }""")
+                w=row['world']
+                assert w['chapter']==id and w['xyz'] and w['map3']==1 and w['revision']==w['sourceRevision'] and w['triangles']>0,w
+                assert not row['httpErrors'],row['httpErrors']
+                if args.art:p.screenshot(path=args.out/f'{id:02}-xyz.jpg',quality=83,timeout=60000)
+            elif args.art or args.frames:
                 p.evaluate("""site=>{const a=HonroApp,t=HonroTopview.space,goal=t.point(site);a.scene.centerAt(goal.x,goal.y);}""",places[id])
                 p.wait_for_function("!document.getElementById('turn-banner')||document.getElementById('turn-banner').hidden")
                 p.wait_for_function("!document.getElementById('equipment-acquired')||document.getElementById('equipment-acquired').hidden")
@@ -163,6 +176,7 @@ with sync_playwright() as pw:
                 print(f"::error title=Chapter {id} {mode} smoke::{text.replace('%','%25')}",flush=True)
             p.screenshot(path=str(args.out/f'{id:02}-{mode}-failure.jpg'),type='jpeg',quality=78)
         finally:
+            if args.xyz_entry:print(id,row.get('ok'),row.get('world') or row.get('failure'),flush=True)
             record();print(id,row['ok'],row.get('failure','')[:240],flush=True)
             context.close()
     browser.close()

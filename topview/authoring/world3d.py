@@ -9,6 +9,7 @@ from shapely.ops import unary_union
 from terrain import parts
 from world3d_collision import CollisionBake
 from world3d_elevation import MinorField, grid_breaks
+from world3d_waterfall import bake_falls
 from world3d_profiles import (atlas, clamp, cliff_paths, cliff_profile, ground_variation,
                              meters, ChannelProfile, Stream)
 
@@ -20,7 +21,8 @@ EXTERIOR_METERS = 30
 
 
 def area(rings):
-    return unary_union([Polygon(outer, holes) for outer, *holes in rings])
+    polys = [Polygon(outer, holes) for outer, *holes in rings]
+    return unary_union([p if p.is_valid else p.buffer(0) for p in polys])
 
 
 def move(p, q, t):
@@ -46,8 +48,11 @@ def connector_record(link, rise, bridge=False):
         shifted[1].reverse()
         polygon = Polygon([*shifted[0], *reversed(shifted[1])])
     step_count = round(abs(levels[1] - levels[0]) * METERS_PER_LEVEL / .17) + 1 if link.get('kind') == 'stairs' else 1
-    return dict(id=link['id'], kind='bridge' if bridge else link['kind'], axis=ends,
-                levels=levels, sides=shifted, steps=step_count), polygon
+    record=dict(id=link['id'], kind='bridge' if bridge else link['kind'], axis=ends,
+                levels=levels, sides=shifted, steps=step_count)
+    if link.get('finish'):
+        record['finish']=link['finish']
+    return record,polygon
 
 
 def exterior_water(water, h, px_per_meter):
@@ -67,11 +72,35 @@ def exterior_water(water, h, px_per_meter):
     return unary_union([water, *additions])
 
 
+def complete_tier_faces(tops, groups, field):
+    """Recover coincident cliff runs separated by Tiled rounding."""
+    surveyed=unary_union([edge for edges in groups.values() for edge in edges])
+    covered=surveyed.buffer(.008).union(field.boundary.buffer(.008))
+    for high,upper in reversed(sorted(tops.items())):
+        if high<=0:
+            continue
+        for line in parts(upper.boundary.difference(covered),'LineString'):
+            for a,b in zip(line.coords,list(line.coords)[1:]):
+                dx,dy=b[0]-a[0],b[1]-a[1]
+                length=hypot(dx,dy)
+                if length<.06:
+                    continue
+                x,y=(a[0]+b[0])/2,(a[1]+b[1])/2
+                nx,ny=dy/length,-dx/length
+                if upper.covers(Point(x+nx*.012,y+ny*.012)):
+                    nx,ny=-nx,-ny
+                neighbor=Point(x+nx*.035,y+ny*.035)
+                low=next((level for level,shape in tops.items() if shape.covers(neighbor)),None)
+                if low is not None and low<high:
+                    groups[(high,low)].append(LineString((a,b)))
+
+
 def compile_world3d(m):
     scale_x, scale_z = (m[key] / METERS_PER_CELL for key in ('tileWidth', 'tileHeight'))
     rise = m['relief']['rise']
     collision = CollisionBake(scale_x,scale_z,rise,METERS_PER_LEVEL)
     width, height = m['width'] * m['tileWidth'], m['height'] * m['tileHeight']
+    stitched=m['meta'].get('map3') and m['meta']['stage']>=4
     xpad, zpad = EXTERIOR_METERS * scale_x, EXTERIOR_METERS * scale_z
     levels = {int(level): area(polys) for level, polys in m['relief']['levels'].items()}
     material_areas = {name: area(polys) for name, polys in m['surfaceRegions'].items()}
@@ -173,9 +202,18 @@ def compile_world3d(m):
         deck = {**deck, 'levels': [next(level for level, poly in reversed(sorted(levels.items()))
                                         if poly.covers(Point(deck['start'])))] * 2}
         rec, poly = connector_record(deck,rise,True)
+        if deck['broken']:
+            rec['kind']='pier'
         bridge_records.append(rec)
-        collision.bridge(rec,deck['skin'])
-        flat('bridgeSupport', poly, rec['levels'][0]*METERS_PER_LEVEL)
+        if rec['kind']=='pier' and not deck['skin']:
+            datum=rec['levels'][0]*METERS_PER_LEVEL+.025
+            collision.flat('deck',poly,datum,landable=True)
+        else:
+            collision.bridge(rec,deck['skin'])
+        if rec['kind']=='pier' and not deck['skin']:
+            flat('bridgeSupport',poly,datum)
+        else:
+            flat('bridgeSupport',poly,rec['levels'][0]*METERS_PER_LEVEL)
 
     if 'minorElevation' not in m:
         collision.scenery(m,levels,[rec for rec,_ in joins]+bridge_records)
@@ -225,7 +263,8 @@ def compile_world3d(m):
     for level, footprint in reversed(sorted(tops.items())):
         supported = footprint.difference(higher)
         higher = higher.union(footprint)
-        wet = supported.intersection(affinity.translate(source_water,yoff=level*rise))
+        wet = (GeometryCollection() if m['meta'].get('map3') and level!=0 and not m['relief']['falls'] else
+               supported.intersection(affinity.translate(source_water,yoff=level*rise)))
         if not wet.is_empty:
             water_regions.append((level, wet))
         dry = supported.difference(cut.union(wet))
@@ -235,12 +274,16 @@ def compile_world3d(m):
         footings = defaultdict(list)
         for obj in m['objects']:
             asset = obj['asset']
-            if asset not in ('ruin_gate','shrine','stone_lantern','grain_cart'):
+            if asset not in ('ruin_gate','shrine','stone_lantern','grain_cart','hut','shed','lookout','cargo'):
                 continue
             x,z = obj['x']*m['tileWidth'],obj['y']*m['tileHeight']
             level = next((n for n,p in reversed(sorted(levels.items())) if p.covers(Point(x,z))),0)
             if obj.get('foundations'):
                 footprint = unary_union([Polygon(ring) for ring in obj['foundations']]).convex_hull
+            elif asset in ('hut','shed','lookout','cargo'):
+                rx=obj['radius']*m['tileWidth']*1.24
+                rz=rx*scale_z/scale_x
+                footprint=box(x-rx,z-rz,x+rx,z+rz)
             else:
                 rx = max(.3,obj['width']/scale_x*.34)*scale_x
                 rz = rx*.83*scale_z/scale_x
@@ -285,8 +328,27 @@ def compile_world3d(m):
 
     extent = box(-xpad, -zpad, width+xpad, height+zpad)
     water0 = next((wet for level, wet in water_regions if level == 0), GeometryCollection())
-    valley_water = exterior_water(water0,height,scale_z) if not water0.is_empty else water0
+    transverse_water = bool(m['meta'].get('map3') and m['meta']['stage']==3)
+    if transverse_water:
+        transpose=[0,scale_x/scale_z,scale_z/scale_x,0,0,0]
+        rotated=affinity.affine_transform(water0,transpose)
+        valley_water=affinity.affine_transform(exterior_water(rotated,width/scale_x*scale_z,scale_z),transpose)
+    else:
+        valley_water=exterior_water(water0,height,scale_z) if not water0.is_empty else water0
     exterior = extent.difference(higher.union(valley_water)).difference(cut)
+    aprons=[]
+    def join_surfaces(upper,upper_height,lower,lower_height):
+        if lower.geom_type=='GeometryCollection':
+            lower=unary_union(parts(lower,'Polygon'))
+        for edge in parts(upper.boundary.intersection(lower.boundary),'LineString'):
+            for a,b in zip(edge.coords,list(edge.coords)[1:]):
+                ya,yb=upper_height(*a),upper_height(*b)
+                za,zb=lower_height(*a),lower_height(*b)
+                if abs(ya-za)+abs(yb-zb)<=.0001:
+                    continue
+                face=((a[0],ya,a[1]),(b[0],yb,b[1]),(b[0],zb,b[1]),(a[0],za,a[1]))
+                quad('cliff',*face)
+                collision.atlas_quad('cliff',face)
     # Continue the known ridges into the exterior at map edges. The apron slopes
     # back into the valley and has no impact on navigation within the original map.
     blend = 5.5
@@ -296,7 +358,11 @@ def compile_world3d(m):
         upper_metric = meters(footprint,scale_x,scale_z)
         apron = exterior.intersection(affinity.scale(upper_metric.buffer(blend,quad_segs=2),
                                                      xfact=scale_x,yfact=scale_z,origin=(0,0)))
-        def shoulder(x,z):
+        if m['meta'].get('map3'):
+            apron = unary_union(parts(apron,'Polygon'))
+            if apron.is_empty:
+                continue
+        def shoulder(x,z,level=level,upper_metric=upper_metric):
             edge = Point(x/scale_x,z/scale_z)
             return level*METERS_PER_LEVEL*max(0,1-upper_metric.distance(edge)/blend)
         flat('valley',apron,shoulder,spacing=4.5)
@@ -310,15 +376,22 @@ def compile_world3d(m):
                         face = ((a[0],ya,a[1]),(b[0],yb,b[1]),(b[0],y0,b[1]),(a[0],y0,a[1]))
                         quad('cliff',*face)
                         collision.atlas_quad('cliff',face)
+        if stitched:
+            for prior,altitude in aprons:
+                join_surfaces(prior,altitude,apron,shoulder)
+            aprons.append((apron,shoulder))
         exterior = exterior.difference(apron)
     flat('valley',exterior,0,spacing=8)
     collision.flat('valley',exterior,0,landable=True)
+    if stitched:
+        for apron,altitude in aprons:
+            join_surfaces(apron,altitude,exterior,lambda *_:0)
     for level, water in water_regions:
         if level == 0:
             water = valley_water
         y = level * METERS_PER_LEVEL
         wet = meters(water,scale_x,scale_z)
-        erosion = ChannelProfile(wet)
+        erosion = ChannelProfile(wet,transverse_water)
         shore_width = .52
         shore = erosion.contour(shore_width)
         if shore.is_empty:
@@ -336,6 +409,8 @@ def compile_world3d(m):
         for below,inner in levels_at_shore:
             above = bottom_depth
             far = inner.intersection(near)
+            if far.geom_type=='GeometryCollection':
+                far = unary_union(parts(far,'Polygon'))
             if far.is_empty:
                 break
             near_edge,far_edge = near.boundary,far.boundary
@@ -409,14 +484,17 @@ def compile_world3d(m):
         flat('riverbed',floor_shape,y-bottom_depth,spacing=2.6)
         collision.flat('riverbed',atlas(collision_shore,scale_x,scale_z),y-bottom_depth)
 
+    falls, grotto_edges = bake_falls(m,scale_x,scale_z,METERS_PER_LEVEL,WATER_DROP,collision,quad)
     face_groups = defaultdict(list)
     for face in m['relief']['faces']:
         high, low = face['high'], face['low']
         face_groups[(high,low)].append(affinity.translate(LineString(face['line']),yoff=high*rise))
+    if stitched:
+        complete_tier_faces(tops,face_groups,box(0,0,width,height))
     face_edges = meters(unary_union([edge for edges in face_groups.values() for edge in edges]),scale_x,scale_z)
     for (high,low),edges in face_groups.items():
         upper = meters(tops[high],scale_x,scale_z)
-        for path in cliff_paths(edges,cut,scale_x,scale_z):
+        for path in cliff_paths(edges,cut.union(unary_union(grotto_edges)) if grotto_edges else cut,scale_x,scale_z):
             profile = cliff_profile(path,upper,grid_breaks(path) if minor else ())
             if minor:
                 rows = []
@@ -528,4 +606,6 @@ def compile_world3d(m):
                 surfaceEffects={'water':water_impacts},collision=collision.packet())
     if minor:
         packet.update(elevationRevision=m['meta']['elevationRevision'],surfaceNormals=dict(surface_normals))
+    if falls:
+        packet['falls'] = falls
     return packet

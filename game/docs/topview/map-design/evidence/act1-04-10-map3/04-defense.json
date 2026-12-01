@@ -1,0 +1,761 @@
+{
+  "mode": "native campaign and existing tactics with batched ticks, no changes to actor HP, budget, encounter or cleared state",
+  "rounds": [
+    {
+      "st": 4,
+      "openWaterView": false,
+      "round": 1,
+      "phase": "aim",
+      "screen": "battle",
+      "done": false,
+      "notice": null,
+      "modal": "",
+      "reason": "",
+      "cast": 19,
+      "active": "p-archer",
+      "bier": null,
+      "escort": null,
+      "car": [
+        4860,
+        2791,
+        3600,
+        null
+      ],
+      "heroes": [
+        [
+          "p-archer",
+          365,
+          4678,
+          5734
+        ],
+        [
+          "p-mage",
+          390,
+          4970,
+          5734
+        ]
+      ],
+      "objectives": null,
+      "out": [],
+      "actions": 0,
+      "flags": []
+    },
+    {
+      "st": 4,
+      "openWaterView": false,
+      "round": 2,
+      "phase": "ally",
+      "screen": "battle",
+      "done": false,
+      "notice": null,
+      "modal": "",
+      "reason": "",
+      "cast": 19,
+      "active": "npc-hwigyeom",
+      "bier": null,
+      "escort": null,
+      "car": [
+        4860,
+        2791,
+        3600,
+        null
+      ],
+      "heroes": [
+        [
+          "p-archer",
+          365,
+          4860,
+          2782
+        ],
+        [
+          "p-mage",
+          390,
+          4860,
+          2782
+        ]
+      ],
+      "objectives": null,
+      "out": [
+        [
+          2,
+          "p-archer",
+          "defend",
+          "피란문"
+        ],
+        [
+          2,
+          "p-mage",
+          "defend",
+          "피란문"
+        ]
+      ],
+      "actions": 4,
+      "flags": []
+    },
+    {
+      "st": 4,
+      "openWaterView": false,
+      "round": 3,
+      "phase": "enemy",
+      "screen": "battle",
+      "done": false,
+      "notice": null,
+      "modal": "",
+      "reason": "",
+      "cast": 23,
+      "active": "foe-3-cluster",
+      "bier": null,
+      "escort": null,
+      "car": [
+        4860,
+        2791,
+        3600,
+        null
+      ],
+      "heroes": [
+        [
+          "p-archer",
+          365,
+          4860,
+          2782
+        ],
+        [
+          "p-mage",
+          390,
+          4860,
+          2782
+        ]
+      ],
+      "objectives": null,
+      "out": [
+        [
+          3,
+          "p-archer",
+          "defend",
+          "피란문"
+        ],
+        [
+          3,
+          "p-mage",
+          "defend",
+          "피란문"
+        ]
+      ],
+      "actions": 6,
+      "flags": [
+        "event:siege-0"
+      ]
+    },
+    {
+      "st": 4,
+      "openWaterView": false,
+      "round": 3,
+      "phase": "review",
+      "screen": "battle",
+      "done": false,
+      "notice": null,
+      "modal": "",
+      "reason": "",
+      "cast": 23,
+      "active": "event-3",
+      "bier": null,
+      "escort": null,
+      "car": [
+        4860,
+        2791,
+        3600,
+        null
+      ],
+      "heroes": [
+        [
+          "p-archer",
+          365,
+          4860,
+          2782
+        ],
+        [
+          "p-mage",
+          390,
+          4860,
+          2782
+        ]
+      ],
+      "objectives": null,
+      "out": [
+        [
+          3,
+          "p-archer",
+          "defend",
+          "피란문"
+        ],
+        [
+          3,
+          "p-mage",
+          "defend",
+          "피란문"
+        ]
+      ],
+      "actions": 6,
+      "flags": [
+        "event:siege-0"
+      ]
+    },
+    {
+      "st": 4,
+      "openWaterView": false,
+      "round": 4,
+      "phase": "enemy",
+      "screen": "battle",
+      "done": false,
+      "notice": null,
+      "modal": "",
+      "reason": "",
+      "cast": 23,
+      "active": "foe-3-cluster",
+      "bier": null,
+      "escort": null,
+      "car": [
+        4860,
+        2791,
+        3600,
+        null
+      ],
+      "heroes": [
+        [
+          "p-archer",
+          365,
+          4860,
+          2782
+        ],
+        [
+          "p-mage",
+          390,
+          4860,
+          2782
+        ]
+      ],
+      "objectives": null,
+      "out": [
+        [
+          4,
+          "p-archer",
+          "defend",
+          "피란문"
+        ],
+        [
+          4,
+          "p-mage",
+          "defend",
+          "피란문"
+        ]
+      ],
+      "actions": 8,
+      "flags": [
+        "event:siege-0"
+      ]
+    },
+    {
+      "st": 4,
+      "openWaterView": false,
+      "round": 5,
+      "phase": "aim",
+      "screen": "battle",
+      "done": false,
+      "notice": "문 밖에 남은 사람들",
+      "modal": "",
+      "reason": "",
+      "cast": 27,
+      "active": "p-mage",
+      "bier": null,
+      "escort": null,
+      "car": [
+        4860,
+        2791,
+        3600,
+        null
+      ],
+      "heroes": [
+        [
+          "p-archer",
+          365,
+          4860,
+          2782
+        ],
+        [
+          "p-mage",
+          390,
+          4860,
+          2782
+        ]
+      ],
+      "objectives": null,
+      "out": [
+        [
+          4,
+          "p-mage",
+          "defend",
+          "피란문"
+        ],
+        [
+          5,
+          "p-archer",
+          "defend",
+          "피란문"
+        ]
+      ],
+      "actions": 9,
+      "flags": [
+        "event:siege-0",
+        "event:siege-mid"
+      ]
+    },
+    {
+      "st": 4,
+      "openWaterView": false,
+      "round": 5,
+      "phase": "enemy",
+      "screen": "battle",
+      "done": false,
+      "notice": null,
+      "modal": "",
+      "reason": "",
+      "cast": 27,
+      "active": "event-2",
+      "bier": null,
+      "escort": null,
+      "car": [
+        4860,
+        2791,
+        3600,
+        null
+      ],
+      "heroes": [
+        [
+          "p-archer",
+          365,
+          4860,
+          2782
+        ],
+        [
+          "p-mage",
+          390,
+          4860,
+          2782
+        ]
+      ],
+      "objectives": null,
+      "out": [
+        [
+          5,
+          "p-archer",
+          "defend",
+          "피란문"
+        ],
+        [
+          5,
+          "p-mage",
+          "defend",
+          "피란문"
+        ]
+      ],
+      "actions": 10,
+      "flags": [
+        "event:siege-0",
+        "event:siege-mid"
+      ]
+    },
+    {
+      "st": 4,
+      "openWaterView": false,
+      "round": 6,
+      "phase": "enemy",
+      "screen": "battle",
+      "done": false,
+      "notice": null,
+      "modal": "",
+      "reason": "",
+      "cast": 27,
+      "active": "foe-3-cluster",
+      "bier": null,
+      "escort": null,
+      "car": [
+        4860,
+        2791,
+        3600,
+        null
+      ],
+      "heroes": [
+        [
+          "p-archer",
+          365,
+          4860,
+          2782
+        ],
+        [
+          "p-mage",
+          390,
+          4860,
+          2782
+        ]
+      ],
+      "objectives": null,
+      "out": [
+        [
+          6,
+          "p-archer",
+          "defend",
+          "피란문"
+        ],
+        [
+          6,
+          "p-mage",
+          "defend",
+          "피란문"
+        ]
+      ],
+      "actions": 12,
+      "flags": [
+        "event:siege-0",
+        "event:siege-mid"
+      ]
+    },
+    {
+      "st": 4,
+      "openWaterView": false,
+      "round": 7,
+      "phase": "enemy",
+      "screen": "battle",
+      "done": false,
+      "notice": null,
+      "modal": "",
+      "reason": "",
+      "cast": 31,
+      "active": "event-16",
+      "bier": null,
+      "escort": null,
+      "car": [
+        4860,
+        2791,
+        3600,
+        null
+      ],
+      "heroes": [
+        [
+          "p-archer",
+          365,
+          4860,
+          2782
+        ],
+        [
+          "p-mage",
+          390,
+          4860,
+          2782
+        ]
+      ],
+      "objectives": null,
+      "out": [
+        [
+          7,
+          "p-archer",
+          "defend",
+          "피란문"
+        ],
+        [
+          7,
+          "p-mage",
+          "defend",
+          "피란문"
+        ]
+      ],
+      "actions": 14,
+      "flags": [
+        "event:siege-0",
+        "event:siege-mid",
+        "event:siege-1"
+      ]
+    },
+    {
+      "st": 4,
+      "openWaterView": false,
+      "round": 8,
+      "phase": "ally",
+      "screen": "battle",
+      "done": false,
+      "notice": null,
+      "modal": "",
+      "reason": "",
+      "cast": 31,
+      "active": "npc-hwigyeom",
+      "bier": null,
+      "escort": null,
+      "car": [
+        4860,
+        2791,
+        3600,
+        null
+      ],
+      "heroes": [
+        [
+          "p-archer",
+          365,
+          4860,
+          2782
+        ],
+        [
+          "p-mage",
+          390,
+          4860,
+          2782
+        ]
+      ],
+      "objectives": null,
+      "out": [
+        [
+          8,
+          "p-archer",
+          "defend",
+          "피란문"
+        ],
+        [
+          8,
+          "p-mage",
+          "defend",
+          "피란문"
+        ]
+      ],
+      "actions": 16,
+      "flags": [
+        "event:siege-0",
+        "event:siege-mid",
+        "event:siege-1"
+      ]
+    },
+    {
+      "st": 4,
+      "openWaterView": false,
+      "round": 8,
+      "phase": "transition",
+      "screen": "battle",
+      "done": false,
+      "notice": null,
+      "modal": "",
+      "reason": "",
+      "cast": 31,
+      "active": "p-mage",
+      "bier": null,
+      "escort": null,
+      "car": [
+        4860,
+        2791,
+        3600,
+        null
+      ],
+      "heroes": [
+        [
+          "p-archer",
+          365,
+          4860,
+          2782
+        ],
+        [
+          "p-mage",
+          390,
+          4860,
+          2782
+        ]
+      ],
+      "objectives": null,
+      "out": [
+        [
+          8,
+          "p-archer",
+          "defend",
+          "피란문"
+        ],
+        [
+          8,
+          "p-mage",
+          "defend",
+          "피란문"
+        ]
+      ],
+      "actions": 16,
+      "flags": [
+        "event:siege-0",
+        "event:siege-mid",
+        "event:siege-1"
+      ]
+    },
+    {
+      "st": 4,
+      "openWaterView": false,
+      "round": 8,
+      "phase": "enemy",
+      "screen": "battle",
+      "done": false,
+      "notice": null,
+      "modal": "",
+      "reason": "",
+      "cast": 31,
+      "active": "event-18",
+      "bier": null,
+      "escort": null,
+      "car": [
+        4860,
+        2791,
+        3600,
+        null
+      ],
+      "heroes": [
+        [
+          "p-archer",
+          365,
+          4860,
+          2782
+        ],
+        [
+          "p-mage",
+          390,
+          4860,
+          2782
+        ]
+      ],
+      "objectives": null,
+      "out": [
+        [
+          8,
+          "p-archer",
+          "defend",
+          "피란문"
+        ],
+        [
+          8,
+          "p-mage",
+          "defend",
+          "피란문"
+        ]
+      ],
+      "actions": 16,
+      "flags": [
+        "event:siege-0",
+        "event:siege-mid",
+        "event:siege-1"
+      ]
+    },
+    {
+      "st": 4,
+      "openWaterView": false,
+      "round": 9,
+      "phase": "won",
+      "screen": "battle",
+      "done": false,
+      "notice": "문 밖에 남은 사람들",
+      "modal": "",
+      "reason": "북문에서 피란민이 빠져나올 길목을 지켰다. 주민 춘례는 방울 든 처녀가 붉은 실로 집을 지켰으나 어젯밤부터 폭포 쪽으로 줄이 당겨진다고 말했다. 안쪽 주민에게 가기 전, 폭포 절벽으로 이어진 실을 살피기로 했다.",
+      "cast": 31,
+      "active": "event-18",
+      "bier": null,
+      "escort": null,
+      "car": [
+        4860,
+        2791,
+        3600,
+        null
+      ],
+      "heroes": [
+        [
+          "p-archer",
+          365,
+          4860,
+          2782
+        ],
+        [
+          "p-mage",
+          390,
+          4860,
+          2782
+        ]
+      ],
+      "objectives": null,
+      "out": [
+        [
+          8,
+          "p-archer",
+          "defend",
+          "피란문"
+        ],
+        [
+          8,
+          "p-mage",
+          "defend",
+          "피란문"
+        ]
+      ],
+      "actions": 16,
+      "flags": [
+        "event:siege-0",
+        "event:siege-mid",
+        "event:siege-1"
+      ]
+    },
+    {
+      "st": 4,
+      "openWaterView": false,
+      "round": 9,
+      "phase": "won",
+      "screen": "battle",
+      "done": true,
+      "notice": null,
+      "modal": "result",
+      "reason": "북문에서 피란민이 빠져나올 길목을 지켰다. 주민 춘례는 방울 든 처녀가 붉은 실로 집을 지켰으나 어젯밤부터 폭포 쪽으로 줄이 당겨진다고 말했다. 안쪽 주민에게 가기 전, 폭포 절벽으로 이어진 실을 살피기로 했다.",
+      "cast": 31,
+      "active": "event-18",
+      "bier": null,
+      "escort": null,
+      "car": [
+        4860,
+        2791,
+        3600,
+        null
+      ],
+      "heroes": [
+        [
+          "p-archer",
+          365,
+          4860,
+          2782
+        ],
+        [
+          "p-mage",
+          390,
+          4860,
+          2782
+        ]
+      ],
+      "objectives": null,
+      "out": [
+        [
+          8,
+          "p-archer",
+          "defend",
+          "피란문"
+        ],
+        [
+          8,
+          "p-mage",
+          "defend",
+          "피란문"
+        ]
+      ],
+      "actions": 16,
+      "flags": [
+        "event:siege-0",
+        "event:siege-mid",
+        "event:siege-1"
+      ]
+    }
+  ],
+  "errors": [],
+  "complete": true
+}

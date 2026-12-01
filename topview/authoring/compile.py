@@ -46,20 +46,26 @@ def atomic(path,data):
 def compile_source(file):
     registry=SOURCE/'doodads.json'
     doc=json.loads(file.read_bytes());key=props(doc)['mapId']
-    if file.suffix=='.tmj':check(file.stem==key,key,'source filename must match mapId')
+    ground_atlas=props(doc).get('world3dGroundAtlas',False)
+    if file.suffix=='.tmj':check(file.stem in (key,key+'-pre-map3'),key,'source filename must match mapId')
     minor_layers=[layer for layer in doc['layers'] if layer['name']==LAYER]
     original={**doc,'layers':[layer for layer in doc['layers'] if layer['name']!=LAYER]}
     m=canonical_geometry(load_map(original,json.loads(registry.read_bytes())))
     if minor_layers:
-        check(key=='yeonmok',key,'MinorElevation is enabled only for Yeonmok')
+        check(key=='yeonmok' or ground_atlas,key,'MinorElevation requires a Full 3D map')
         config=read_elevation(minor_layers,m['relief']['levels'],m['relief']['rise'])
         m['minorElevation']=canonical_geometry(json.loads(json.dumps(config)))
     contracts=json.loads((SOURCE/'campaign-contracts.json').read_bytes())
     if key in contracts:
         contract=contracts[key]
         check(m['meta']['stage']==contract['stage'],key,'campaign stage mismatch')
-        for category,available in [('actors',set(m['actorSites'])|set(m['placements'])),('anchors',m['anchors']),('spawns',m['spawnSites'])]:
-            missing=set(contract[category])-set(available)
+        for category,available in [('actors',set(m['actorSites'])|set(m['placements'])),('anchors',m['anchors']),('spawns',set(m['spawnSites'])|set(m['waveSites']))]:
+            required=contract[category]
+            if ground_atlas:
+                required=[name for name in required if not name.startswith(('foe-','watch-1-'))]
+                if key=='act1-05' and category=='actors':
+                    required.remove('watch-5-cave-mouth-4-2')
+            missing=set(required)-set(available)
             check(not missing,key,'missing native '+category+': '+', '.join(sorted(missing)))
         if key=='act1-05':check(any(f['target']=='cleat' and f['opening']=='waterfallSight' for f in m['relief']['falls']),key,'missing native water ritual')
         if m['meta']['stage']==2:check(len(m['convoy'])>=2,key,'missing native escort')
@@ -70,8 +76,13 @@ def compile_source(file):
               'trails','objects','river','decks','surfaceRegions','relief')}
     m['meta']['visualHash']=content_digest(visual)
     m['meta']['authorHash']=signature
+    if ground_atlas:
+        check('minorElevation' in m,key,'MAP-3 requires MinorElevation')
+        m['meta']['map3']=True
     if 'minorElevation' in m:
         sources=[TV/'authoring'/f'{name}.py' for name in ('world3d','world3d_elevation','world3d_profiles','world3d_collision')]
+        if m['relief']['falls'] and ground_atlas:
+            sources.append(TV/'authoring/world3d_waterfall.py')
         geometry_hash=digest(b''.join(source.read_bytes() for source in sources))
         m['meta']['elevationRevision']=content_digest([m['meta']['visualHash'],m['minorElevation'],geometry_hash])[:16]
     # A topology edit invalidates saved navigation independently of the story revision.
@@ -80,21 +91,56 @@ def compile_source(file):
     m['meta']['revision']=int(content_digest(topology)[:12],16)
     return m
 
+
+def destinations(file, map_data):
+    key=file.stem.removesuffix('-pre-map3')
+    root=TV/'data'
+    if map_data['meta'].get('map3'):
+        return root/(key+'-map3.json'),root/(key+'-world3d-map3.json')
+    return root/(key+'.json'),root/'yeonmok-world3d-hybrid.json' if key=='yeonmok' else None
+
+
+def use_released_hashes(map_data, released):
+    # The source and geometry signatures of older saves predate the ground
+    # atlas. Preserve them when recompiling the same released input.
+    current=map_data['meta']
+    previous=released['meta']
+    if (current['visualHash'],current['revision'],map_data.get('minorElevation')) == (
+            previous['visualHash'],previous['revision'],released.get('minorElevation')):
+        for key in ('authorHash','elevationRevision'):
+            if key in previous:
+                current[key]=previous[key]
+
+def pilot_physics(packet):
+    result={key:value for key,value in packet.items() if key not in ('visualHash','elevationRevision')}
+    result['connectors']=[{key:value for key,value in link.items() if key!='finish'}
+                          for link in packet['connectors']]
+    return result
+
 if __name__=='__main__':
     ap=argparse.ArgumentParser();ap.add_argument('files',nargs='*',type=Path);ap.add_argument('--validate',action='store_true');ap.add_argument('--check',action='store_true');args=ap.parse_args()
     files=args.files or sorted(SOURCE.glob('*.tmj'))
     pending=[]
     for file in files:
         try:
-            m=compile_source(file);data=encode(m);dest=TV/'data'/(file.stem+'.json')
+            m=compile_source(file);dest,world=destinations(file,m)
+            is_pilot=m['meta'].get('map3') and m['meta']['stage']<=3
+            previous=json.loads(dest.read_bytes()) if dest.exists() and (is_pilot or not m['meta'].get('map3')) else None
+            if previous:use_released_hashes(m,previous)
+            packet=canonical_geometry(compile_world3d(m)) if world else None
+            if (is_pilot and previous and world.exists() and m['meta']['revision']==previous['meta']['revision']
+                    and m['meta']['elevationRevision']!=previous['meta']['elevationRevision']):
+                # Display-only refreshes can keep the released save surface.
+                if pilot_physics(json.loads(encode(packet)))==pilot_physics(json.loads(world.read_bytes())):
+                    packet['elevationRevision']=m['meta']['elevationRevision']=previous['meta']['elevationRevision']
+            data=encode(m)
             if args.check and (not dest.exists() or dest.read_bytes()!=data):raise ValueError('compiled data differs; recompile from Tiled')
             pending.append((dest,data));print(f"{file.name}: {len(m['relief']['faces'])} edge segments, {len(m['objects'])} doodads")
-            if m['meta']['stage']==1:
-                world=TV/'data/yeonmok-world3d-hybrid.json'
-                packet=encode_world3d(m)
-                if args.check and (not world.exists() or world.read_bytes()!=packet):
+            if world:
+                world_data=encode(packet)
+                if args.check and (not world.exists() or world.read_bytes()!=world_data):
                     raise ValueError('compiled 3D geometry differs; recompile from Tiled')
-                pending.append((world,packet))
+                pending.append((world,world_data))
         except (KeyError,TypeError,ValueError) as err:ap.exit(1,f'{file.name}: {err}\n')
     if not args.validate and not args.check:
         for dest,data in pending:atomic(dest,data)

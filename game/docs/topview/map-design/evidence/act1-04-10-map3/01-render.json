@@ -1,0 +1,203 @@
+{
+  "stage": 1,
+  "stageName": "연목 고갯길",
+  "xyz": true,
+  "screen": "battle",
+  "revision": "3af7e9d0ca3d680b",
+  "levels": [
+    "0",
+    "1",
+    "2"
+  ],
+  "population": 12,
+  "units": [
+    {
+      "id": "p-archer",
+      "name": "설오",
+      "team": 0,
+      "hp": 365,
+      "location": {
+        "x": 5.28,
+        "y": 33.04888888888888,
+        "z": 0
+      }
+    },
+    {
+      "id": "foe-0",
+      "name": "들린 산개",
+      "team": 1,
+      "hp": 76,
+      "location": {
+        "x": 12.32,
+        "y": 28.539999999999996,
+        "z": 0.02437387324920303
+      }
+    },
+    {
+      "id": "foe-0-cluster",
+      "name": "들린 산개",
+      "team": 1,
+      "hp": 76,
+      "location": {
+        "x": 14.519999999999998,
+        "y": 30.039999999999996,
+        "z": 0.011248128924153927
+      }
+    },
+    {
+      "id": "foe-1",
+      "name": "들린 숫사슴",
+      "team": 1,
+      "hp": 76,
+      "location": {
+        "x": 11.32,
+        "y": 30.639999999999997,
+        "z": 0
+      }
+    },
+    {
+      "id": "foe-1-cluster",
+      "name": "들린 산개",
+      "team": 1,
+      "hp": 76,
+      "location": {
+        "x": 10.1,
+        "y": 10.22,
+        "z": 1.5650002931170655
+      }
+    },
+    {
+      "id": "watch-1-pine-2-1",
+      "name": "들린 산개",
+      "team": 1,
+      "hp": 76,
+      "location": {
+        "x": 13,
+        "y": 12.32,
+        "z": 1.5
+      }
+    },
+    {
+      "id": "foe-2",
+      "name": "들린 멧돼지",
+      "team": 1,
+      "hp": 76,
+      "location": {
+        "x": 13.7,
+        "y": 10.32,
+        "z": 1.4725022225646618
+      }
+    },
+    {
+      "id": "foe-3",
+      "name": "들린 까마귀",
+      "team": 1,
+      "hp": 47,
+      "location": {
+        "x": 37.54,
+        "y": 27.560000000000002,
+        "z": 2.65
+      }
+    },
+    {
+      "id": "foe-3-cluster",
+      "name": "들린 까마귀",
+      "team": 1,
+      "hp": 47,
+      "location": {
+        "x": 40.74,
+        "y": 29.160000000000004,
+        "z": 2.61125
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "cart",
+      "when": {
+        "region": {
+          "x": 1835.9999999999998,
+          "y": 2414,
+          "radius": 260
+        }
+      },
+      "type": "multi",
+      "n": null,
+      "spawns": 4
+    },
+    {
+      "id": "more",
+      "when": {
+        "region": {
+          "x": 4104,
+          "y": 1586,
+          "radius": 260
+        }
+      },
+      "type": null,
+      "n": null,
+      "spawns": null
+    },
+    {
+      "id": "witness",
+      "when": {
+        "region": {
+          "x": 4104,
+          "y": 1586,
+          "radius": 260
+        }
+      },
+      "type": null,
+      "n": null,
+      "spawns": null
+    },
+    {
+      "id": "ridge",
+      "when": {
+        "region": {
+          "x": 5112,
+          "y": 758,
+          "radius": 220
+        }
+      },
+      "type": null,
+      "n": null,
+      "spawns": null
+    }
+  ],
+  "errors": [],
+  "renders": [
+    {
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "elevationRevision": "3af7e9d0ca3d680b",
+      "collisionTriangles": 14812,
+      "frame": 22,
+      "calls": 42,
+      "triangles": 135574,
+      "points": 0,
+      "lines": 151,
+      "geometries": 46,
+      "textures": 29,
+      "totalCalls": 42,
+      "totalTriangles": 135574,
+      "shadowCalls": 0,
+      "shadowTriangles": 0,
+      "shadowSize": 1024,
+      "shadowBakes": 1,
+      "lastShadowCalls": 69,
+      "lastShadowTriangles": 152742,
+      "artPass": "E",
+      "lookMinutes": 930,
+      "lookProfile": "default",
+      "actors": 4,
+      "props": 101,
+      "propBatches": 66,
+      "guideMs": 0.09999999962747097,
+      "projectileVisualMs": 0.19999999925494194,
+      "width": 1060,
+      "height": 557,
+      "submitMs": 11.400000000372529,
+      "frameWorkMs": 11.799999999813735
+    }
+  ]
+}

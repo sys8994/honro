@@ -37,10 +37,12 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       console.warn('Full 3D projectile models unavailable',error);return null;
     }),terrain.ready,
   ]);
-  const trim=art?.materialFinish&&packet.collision?addAct1Connectors({THREE,scene:landscape,map,packet,terrain}):null;
+  const styles=map.meta.map3?Object.fromEntries(packet.connectors.map(link=>[link.id,link.finish??'off'])):undefined;
+  const trim=packet.collision&&(styles||art?.materialFinish)
+    ?addAct1Connectors({THREE,scene:landscape,map,packet,terrain,styles}):null;
   if(trim)await trim.ready;
   let environment;
-  if(art?.scatter){
+  if(art?.scatter&&!map.meta.map3){
     const decoration=new THREE.Group();
     decoration.name='Terrain decoration';
     environment=buildWorldEnvironment(map,packet,propsReport,decoration,art.quality);
@@ -396,7 +398,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const beforeProjectiles=performance.now();
       this.projectiles3d.update(e,prediction,C.CLASSES[e.active?.cls]?.color??'#ddd7bf',effectDt,time,skill,this.reducedMotion.matches);
       const projectileVisualMs=performance.now()-beforeProjectiles;
-      terrain.update(time);
+      terrain.update(time,!!e.b.honroState?.waterfallSight);
       this.art5Preview?.update(camera,paused?0:dt,this.reducedMotion.matches);
       lighting.render(camera,actors,this.marks3d,this,e.b);
       const renderMs=performance.now()-start;

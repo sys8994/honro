@@ -49,7 +49,9 @@ def stream_sections(water):
 
 class ChannelProfile:
     """Variable erosion width for the unbranched north–south Yeonmok creek."""
-    def __init__(self, banks):
+    def __init__(self, banks, transverse=False):
+        self.transverse = transverse
+        banks = self.orient(banks)
         rows = stream_sections(banks)
         self.zs = [z for z,_,_ in rows]
         self.centers = [x for _,x,_ in rows]
@@ -57,6 +59,11 @@ class ChannelProfile:
                                              * min(1.25,width/1.8))) for z,x,width in rows]
         self.warped = self.transform(segmentize(banks,.4),False)
         self.banks = banks
+
+    def orient(self, geometry):
+        if not self.transverse:
+            return geometry
+        return transform(geometry,lambda xy:xy[:,::-1])
 
     def transform(self, geometry, restore):
         def points(coordinates):
@@ -69,7 +76,7 @@ class ChannelProfile:
     def contour(self, depth):
         profile = self.warped.buffer(-depth,quad_segs=3)
         restored = self.transform(segmentize(profile,.44),True).buffer(0)
-        return set_precision(restored,1.e-6).intersection(self.banks)
+        return self.orient(set_precision(restored,1.e-6).intersection(self.banks))
 
     def width(self,z):
         return float(np.interp(z,self.zs,self.scales))
@@ -78,7 +85,7 @@ class ChannelProfile:
 class Stream:
     def __init__(self, channel, profile, obstacles):
         self.shore = channel.boundary
-        self.rows = stream_sections(channel)
+        self.rows = stream_sections(profile.orient(channel))
         self.zs = [row[0] for row in self.rows]
         self.profile = profile
         near_channel = channel.buffer(.48)
@@ -96,14 +103,20 @@ class Stream:
         width = a[2]+(b[2]-a[2])*f
         return dx/length,dz/length,width
 
+    def current(self,x,z):
+        if not self.profile.transverse:
+            return self.at(z)
+        across,along,width = self.at(x)
+        return along,across,width
+
     def field(self,x,z):
-        flow_x,flow_z,half_width = self.at(z)
+        flow_x,flow_z,half_width = self.current(x,z)
         distance = self.shore.distance(Point(x,z))
-        depth = .56*self.profile.width(z)
+        depth = .56*self.profile.width(x if self.profile.transverse else z)
         return (clamp(distance/half_width), flow_x, flow_z, clamp(distance/depth))
 
     def impact(self,x,z):
-        flow_x,flow_z,_ = self.at(z)
+        flow_x,flow_z,_ = self.current(x,z)
         strongest = 0
         for ox,oz,radius in self.obstacles:
             dx,dz = x-ox,z-oz

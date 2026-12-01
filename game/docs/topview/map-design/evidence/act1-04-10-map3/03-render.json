@@ -1,0 +1,268 @@
+{
+  "stage": 3,
+  "stageName": "서낭나루",
+  "xyz": true,
+  "screen": "battle",
+  "revision": "7a256a138833e4aa",
+  "levels": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4"
+  ],
+  "population": 18,
+  "units": [
+    {
+      "id": "p-archer",
+      "name": "설오",
+      "team": 0,
+      "hp": 365,
+      "location": {
+        "x": 6.816,
+        "y": 28.672000000000004,
+        "z": 0.004000454775224751
+      }
+    },
+    {
+      "id": "p-mage",
+      "name": "담허",
+      "team": 0,
+      "hp": 390,
+      "location": {
+        "x": 8.992,
+        "y": 29.663999999999998,
+        "z": -0.02699999999999995
+      }
+    },
+    {
+      "id": "midboss-stage3",
+      "name": "침수된 나루장승",
+      "team": 1,
+      "hp": 848,
+      "location": {
+        "x": 38.72,
+        "y": 44.16,
+        "z": 0
+      }
+    },
+    {
+      "id": "site-3-patrol-0-0",
+      "name": "들린 상두꾼",
+      "team": 1,
+      "hp": 223,
+      "location": {
+        "x": 21.32,
+        "y": 46.56,
+        "z": 0
+      }
+    },
+    {
+      "id": "site-3-patrol-0-1",
+      "name": "들린 사람",
+      "team": 1,
+      "hp": 154,
+      "location": {
+        "x": 23.32,
+        "y": 48.56,
+        "z": 0
+      }
+    },
+    {
+      "id": "site-3-patrol-0-2",
+      "name": "들린 사람",
+      "team": 1,
+      "hp": 154,
+      "location": {
+        "x": 24.52,
+        "y": 46.76,
+        "z": 0
+      }
+    },
+    {
+      "id": "site-3-patrol-1-0",
+      "name": "들린 상두꾼",
+      "team": 1,
+      "hp": 279,
+      "location": {
+        "x": 35.2,
+        "y": 25.34,
+        "z": 2.9
+      }
+    },
+    {
+      "id": "site-3-patrol-1-1",
+      "name": "들린 상두꾼",
+      "team": 1,
+      "hp": 223,
+      "location": {
+        "x": 38.3,
+        "y": 26.939999999999998,
+        "z": 2.9887488513201017
+      }
+    },
+    {
+      "id": "site-3-patrol-1-2",
+      "name": "들린 산개",
+      "team": 1,
+      "hp": 154,
+      "location": {
+        "x": 37.3,
+        "y": 24.64,
+        "z": 2.915624097170274
+      }
+    },
+    {
+      "id": "site-3-patrol-2-0",
+      "name": "들린 까마귀",
+      "team": 1,
+      "hp": 95,
+      "location": {
+        "x": 42.76,
+        "y": 10.92,
+        "z": 7.15
+      }
+    },
+    {
+      "id": "map3-ferry-crow",
+      "name": "들린 까마귀",
+      "team": 1,
+      "hp": 95,
+      "location": {
+        "x": 45.76,
+        "y": 12.52,
+        "z": 7.108750000000001
+      }
+    },
+    {
+      "id": "site-3-patrol-3-0",
+      "name": "들린 산개",
+      "team": 1,
+      "hp": 154,
+      "location": {
+        "x": 54.379999999999995,
+        "y": 48.48,
+        "z": 0
+      }
+    },
+    {
+      "id": "site-3-patrol-3-1",
+      "name": "들린 산개",
+      "team": 1,
+      "hp": 154,
+      "location": {
+        "x": 57.07999999999999,
+        "y": 48.68,
+        "z": 0
+      }
+    },
+    {
+      "id": "site-3-patrol-3-2",
+      "name": "떠도는 혼",
+      "team": 1,
+      "hp": 154,
+      "location": {
+        "x": 56.17999999999999,
+        "y": 50.88,
+        "z": 0
+      }
+    },
+    {
+      "id": "site-3-patrol-3-3",
+      "name": "들린 사람",
+      "team": 1,
+      "hp": 154,
+      "location": {
+        "x": 87.76,
+        "y": 23,
+        "z": 3
+      }
+    },
+    {
+      "id": "site-3-patrol-3-4",
+      "name": "들린 사람",
+      "team": 1,
+      "hp": 154,
+      "location": {
+        "x": 90.46,
+        "y": 24.7,
+        "z": 3.097498305415307
+      }
+    },
+    {
+      "id": "npc-hwigyeom",
+      "name": "휘겸",
+      "team": 2,
+      "hp": 752,
+      "location": {
+        "x": 77.83111111111111,
+        "y": 42,
+        "z": 1.5
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "midboss-stage3-seen",
+      "when": {
+        "progress": 2499.135250544421
+      },
+      "type": null,
+      "n": null,
+      "spawns": null
+    },
+    {
+      "id": "dock-beasts",
+      "when": {
+        "ledger": true
+      },
+      "type": "multi",
+      "n": null,
+      "spawns": 4
+    },
+    {
+      "id": "transfer",
+      "when": {
+        "progress": 8687.310120815591
+      },
+      "type": null,
+      "n": null,
+      "spawns": null
+    }
+  ],
+  "errors": [],
+  "renders": [
+    {
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "elevationRevision": "7a256a138833e4aa",
+      "collisionTriangles": 37133,
+      "frame": 31,
+      "calls": 27,
+      "triangles": 144321,
+      "points": 0,
+      "lines": 90,
+      "geometries": 51,
+      "textures": 32,
+      "totalCalls": 27,
+      "totalTriangles": 144321,
+      "shadowCalls": 0,
+      "shadowTriangles": 0,
+      "shadowSize": 1024,
+      "shadowBakes": 1,
+      "lastShadowCalls": 188,
+      "lastShadowTriangles": 455147,
+      "artPass": "E",
+      "lookMinutes": 1130,
+      "lookProfile": "default",
+      "actors": 2,
+      "props": 203,
+      "propBatches": 185,
+      "guideMs": 0,
+      "projectileVisualMs": 0.19999999925494194,
+      "width": 1060,
+      "height": 557,
+      "submitMs": 13.700000000186265,
+      "frameWorkMs": 14.300000000745058
+    }
+  ]
+}

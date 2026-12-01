@@ -36,7 +36,16 @@ export function installChapterMotion(product){
   };
   product.carriageTurn=(e,u,q,dt)=>{
     const car=e.unit('objective'),b=e.b;if(!alive(car))return true;
-    if(q.tvCarBudget==null){const threat=e.actors(1).some(v=>!v.honroObjectiveTarget&&distance(center(v),center(car))<690);
+    if(q.tvCarBudget==null){
+      const threatened=v=>{
+        if(v.honroObjectiveTarget||distance(center(v),center(car))>=690)return false;
+        if(!b.tvMap3)return true;
+        const from=e.aimWorld(v),to=e.aimWorld(car);
+        if(Math.abs(from.z-to.z)>=2.2||e.combat3d.collision.sweep(from,to,.06))return false;
+        const melee=v.loadout.every(skill=>skill.startsWith('HBM'));
+        return !melee||!product.space.nearest(center(v),center(car),v.r);
+      };
+      const threat=e.actors(1).some(threatened);
       q.tvCarBudget=threat||(b.honroState.carriagePauseUntilRound??-1)>=b.round?0:560;}
     const spent=product.escortAdvance(e,car,Math.min(q.tvCarBudget,dt*480));q.tvCarBudget-=spent;
     const at=center(car),target=product.space.free({x:at.x-78,y:at.y+40},u.r);
@@ -59,7 +68,11 @@ export function installChapterMotion(product){
     const h=center(escort),nearExit=distance(h,exit)<270;
     if(!nearExit&&distance(at,h)<110)return;
     const before={x:car.x,y:car.y};
-    follow(e,car,nearExit?exit:h,dt*360);
+    if(e.b.tvMap3&&e.b.honroStage===6){
+      const mid=e.unit('midboss-stage6'),atBoss=mid&&center(mid);
+      if(alive(mid)&&distance(at,atBoss)<125)return;
+      product.escortAdvance(e,car,dt*360);
+    }else follow(e,car,nearExit?exit:h,dt*360);
     globalThis.HonroObjectiveContributions?.escort(e.b,'rescue-carrier',car,exit,[escort],before,0);
   };
   product.sodanWalk=(e,u,goal,dt)=>{follow(e,u,goal,310*dt);};

@@ -14,7 +14,7 @@ permissions:
 jobs:
   public-entry:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     env:
       PUBLIC_ROOT: https://sys8994.github.io/honro/
       CHROMIUM: /usr/bin/google-chrome
@@ -34,7 +34,7 @@ jobs:
       - run: python -m pip install 'playwright==1.58.0' 'shapely==2.1.2'
       - name: Check Tiled source and published terrain assets
         run: |
-          node --test topview/tests/space.test.mjs topview/tests/world3d-terrain.test.mjs topview/tests/world3d-collision.test.mjs topview/tests/world3d-ballistics.test.mjs topview/tests/world3d-elevation.test.mjs topview/tests/world3d-art.test.mjs topview/tests/world3d-skill-geometry.test.mjs
+          node --test topview/tests/space.test.mjs topview/tests/world3d-terrain.test.mjs topview/tests/world3d-collision.test.mjs topview/tests/world3d-ballistics.test.mjs topview/tests/world3d-elevation.test.mjs topview/tests/world3d-art.test.mjs topview/tests/world3d-skill-geometry.test.mjs topview/tests/map3-pilot.test.mjs topview/tests/map3-act1-extension.test.mjs
           python topview/tests/test_terrain_authoring.py
           python topview/tests/test_world3d_elevation.py
           python topview/authoring/bake_contract.py
@@ -42,7 +42,7 @@ jobs:
         id: public-bytes
         run: |
           python - <<'PY'
-          import hashlib, json, os, time
+          import gzip, hashlib, json, os, time
           from pathlib import Path
           from urllib.error import URLError
           from urllib.request import urlopen
@@ -62,6 +62,13 @@ jobs:
               for path in [f'topview/data/{key}.json', f'topview/assets/terrain/{key}/field.json',
                            f'topview/assets/terrain/{key}/preview.webp']:
                   entries[path] = path
+          for source in sorted(Path('topview/data').glob('*-world3d-map3.json')):
+              raw = source.read_bytes()
+              assert gzip.decompress(Path(str(source)+'.gz').read_bytes()) == raw, source
+              packet = str(source)+'.gz'
+              field = str(source).replace('-world3d-map3', '-map3')
+              entries[packet] = packet
+              entries[field] = field
           for path in ['topview/assets/props/bell_rack-roof.webp','topview/assets/actors/party-sodan.webp','topview/assets/props/fall_gate.webp','topview/assets/props/fall_veil.webp','topview/assets/props/fall-braids.webp','topview/assets/props/plunge-foam.webp','topview/assets/props/lookout-roof.webp','topview/assets/props/washstones.webp','topview/assets/actors/party-damheo.webp','topview/assets/actors/party-hwigyeom.webp','topview/assets/actors/bearing-funeral_bier.webp']:
               entries[path] = path
           models = Path('topview/assets/characters3d/manifest.json')
@@ -84,7 +91,8 @@ jobs:
                              *Path('topview/assets/world3d/props').glob('*.glb'),
                              *Path('topview/assets/world3d/materials').glob('*.webp'),
                              *Path('topview/assets/world3d/art3').glob('*.webp'),
-                             *Path('topview/assets/projectiles/vfx1').glob('*')]
+                             *Path('topview/assets/projectiles/vfx1').glob('*'),
+                             *Path('topview/assets/world3d/act1').glob('*')]
               for path in world_files:
                   entries[str(path)] = str(path)
           expected = {url: hashlib.sha256(Path(path).read_bytes()).digest() for url, path in entries.items()}
@@ -106,7 +114,7 @@ jobs:
       - name: Open the isolated Full 3D Yeonmok review
         run: python topview/tests/world3d_review.py --base "${PUBLIC_ROOT}topview/world3d.html" --out _local/public-entry/world3d --smoke
       - name: Check production XYZ flight and first contacts
-        run: python topview/tests/public_test.py topview/tests/world3d-combat-check.py --base "${PUBLIC_ROOT}" --out _local/public-entry/world3d-combat
+        run: python topview/tests/public_test.py topview/tests/world3d-combat-check.py --base "${PUBLIC_ROOT}topview/world3d.html" --out _local/public-entry/world3d-combat
       - name: Resume a saved XY battle in production Full 3D
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
         run: python topview/tests/world3d-promotion.py --base "${PUBLIC_ROOT}" --out _local/public-entry/world3d-promotion
@@ -127,19 +135,19 @@ jobs:
         run: python topview/tests/public_test.py topview/tests/m35_practice.py --mobile --base "${PUBLIC_ROOT}HONRO.html" --out _local/public-entry/m35-practice-touch
       - name: Check integrated skill contracts in Yeonmok
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
-        run: python topview/tests/public_test.py topview/tests/world3d-skill-redesign.py --skill-q --base "${PUBLIC_ROOT}" --out _local/public-entry/m35-skills
+        run: python topview/tests/public_test.py topview/tests/world3d-skill-redesign.py --skill-q --base "${PUBLIC_ROOT}topview/world3d.html" --out _local/public-entry/m35-skills
       - name: Verify actual flight history and impact art in production
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
-        run: python topview/tests/public_test.py topview/tests/world3d-vfx.py --cases A01,M02,O01 --base "${PUBLIC_ROOT}" --out _local/public-entry/m35-vfx
+        run: python topview/tests/public_test.py topview/tests/world3d-vfx.py --cases A01,M02,O01 --base "${PUBLIC_ROOT}topview/world3d.html" --out _local/public-entry/m35-vfx
       - name: Check the rotated Full 3D camera
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
-        run: python topview/tests/public_test.py topview/tests/m32_camera.py --base "${PUBLIC_ROOT}" --out _local/public-entry/m32-camera
+        run: python topview/tests/public_test.py topview/tests/m32_camera.py --base "${PUBLIC_ROOT}topview/world3d.html" --out _local/public-entry/m32-camera
       - name: Check touch orbit, one-finger handoff and pinch
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
-        run: python topview/tests/public_test.py topview/tests/m32_camera.py --mobile --base "${PUBLIC_ROOT}" --out _local/public-entry/m32-touch
+        run: python topview/tests/public_test.py topview/tests/m32_camera.py --mobile --base "${PUBLIC_ROOT}topview/world3d.html" --out _local/public-entry/m32-touch
       - name: Check Chapter 1 aim settings and continuous movement
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
-        run: python topview/tests/public_test.py topview/tests/m31_controls.py --base "${PUBLIC_ROOT}" --out _local/public-entry/m31-controls
+        run: python topview/tests/public_test.py topview/tests/m31_controls.py --base "${PUBLIC_ROOT}topview/world3d.html" --out _local/public-entry/m31-controls
       - name: Check field camera focus
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
         run: python topview/tests/check_field_camera.py --base "${PUBLIC_ROOT}?view=xy" --out _local/public-entry/field-camera
@@ -155,10 +163,10 @@ jobs:
           if test -f topview/assets/characters3d/manifest.json; then
             python topview/tests/check_character_worker.py --browser "$CHROMIUM" --base "${PUBLIC_ROOT}?view=xy" --out _local/public-entry/worker-fallback
           fi
-      - name: Check desktop fields 2 and 8 and resume the normal save
+      - name: Open authored XYZ chapters 2 through 10
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
-        run: python topview/tests/campaign_field.py --base "${PUBLIC_ROOT}" --chapters 2 8 --out _local/public-entry/campaign
-      - name: Check touch fields 5 and 10 and resume the normal save
+        run: python topview/tests/campaign_field.py --base "${PUBLIC_ROOT}" --xyz-entry --chapters 2 3 4 5 6 7 8 9 10 --out _local/public-entry/map3
+      - name: Check touch movement, firing and cold resume in XYZ chapters 5 and 10
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
         run: python topview/tests/campaign_field.py --mobile --base "${PUBLIC_ROOT}HONRO.html" --chapters 5 10 --out _local/public-entry/campaign
       - name: Verify aimed, intercepted and terminal skill outcomes in the public build

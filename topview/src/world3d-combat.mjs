@@ -38,8 +38,11 @@ const guidanceModes=new Set(['homing','seekChild','summonBolt','hunterBolt','arc
 const dropHeightBand=.56;
 
 export function createWorldCombat(map,packet){
-  const collision=buildWorldCollision(packet),xy=worldCoordinates(map,packet,collision);
-  const result={...xy,collision,support:collision.support};
+  // Connector axes retain Tiled precision while baked triangle vertices are
+  // rounded to 10 μm. Resolve contact at a shared edge within that precision.
+  const collision=buildWorldCollision(packet,map.meta.map3 ? .00002 : 0);
+  const xy=worldCoordinates(map,packet,collision);
+  const result={...xy,collision,support:collision.support,waterfall:packet.falls?.[0]};
   result.wrapEngine=(Base,C,space)=>withWorldCombat(Base,C,space,result);
   return result;
 }
@@ -143,10 +146,15 @@ export function withWorldCombat(Base,C,space,world){
       super(...args);
       this.combat3d=world;
       // A M1 save keeps its cast, paid resources and projectile identities.
-      if(this.b.honroStage===1)for(const p of this.b.projectiles)this.ensureWorldFlight(p);
+      for(const p of this.b.projectiles)this.ensureWorldFlight(p);
     }
-    get usesWorldCombat(){return this.b.honroStage===1;}
+    get usesWorldCombat(){return true;}
+    sweepTerrain(a,b,radius=0,accept){
+      if(!world.waterfall||!this.b.honroState.waterfallSight)return collision.sweep(a,b,radius,accept);
+      return collision.sweep(a,b,radius,t=>t.id!=='waterfall-window'&&(!accept||accept(t)));
+    }
     actorWorld(u){
+      if(u.id==='cliff-cleat'&&world.waterfall)return {...world.waterfall.target};
       const mover=u.airborne&&this.b.projectiles.find(p=>p.owner===u.id&&p.body&&p.xyz);
       if(mover)return worldPoint(mover.xyz);
       const at=center(u),q=toWorld(at.x,at.y);
@@ -158,6 +166,17 @@ export function withWorldCombat(Base,C,space,world){
     }
     actorShape(u){
       const q=this.actorWorld(u),kind=u.summonKind?'summon':actorKind(u);
+      if(this.b.tvMap3&&this.b.honroStage===4&&u.id==='objective'){
+        const pier={y:q.y,low:q.z+.40,high:q.z+2.78,radius:.40,footZ:q.z};
+        const parts=[-2.37,2.37].map(offset=>({...pier,x:q.x+offset}));
+        for(const offset of [-1.80,-1.20,-.60,0,.60,1.20,1.80]){
+          parts.push({...pier,x:q.x+offset,low:q.z+2.96,high:q.z+2.96,radius:.30});
+        }
+        return {...pier,x:q.x,parts};
+      }
+      if(u.id==='cliff-cleat'&&world.waterfall){
+        return {x:q.x,y:q.y,footZ:q.z,low:q.z+.27,high:q.z+1.77,radius:.29};
+      }
       const modelFactor=u.honroMonsterState?.merge?.length>1?1.4:1;
       const [base,top,width,half,head]=envelopes[kind]??[.04,clamp(u.h/52,.55,1.92),clamp(u.r/scale*.85,.14,.46)];
       const radius=width*modelFactor;
@@ -176,6 +195,9 @@ export function withWorldCombat(Base,C,space,world){
     }
     aimWorld(u){
       const q=this.actorShape(u);
+      if(this.b.tvMap3&&this.b.honroStage===4&&u.id==='objective'){
+        return {x:q.parts[0].x,y:q.y,z:q.low+(q.high-q.low)*.53};
+      }
       return {x:q.x,y:q.y,z:q.low+(q.high-q.low)*.53};
     }
     damageAim(u){
@@ -191,7 +213,7 @@ export function withWorldCombat(Base,C,space,world){
         archer?a.z+1.26:this.aimWorld(u).z;
       const length=archer?.55:Math.min(.32,(u.r+4)/scale),dir={x:Math.cos(angle*rad),y:-Math.sin(angle*rad)};
       const b={x:a.x+dir.x*length,y:a.y+dir.y*length,z:a.z};
-      const h=policy.stopper===1||policy.stopper===2?collision.sweep(a,b,policy.radius??.038):null;
+      const h=policy.stopper===1||policy.stopper===2?this.sweepTerrain(a,b,policy.radius??.038):null;
       return legacy(h?point(a,b,Math.max(0,h.t-.004)):b);
     }
     arrowLaunches(s,rank,angle,followup=false){
@@ -962,7 +984,7 @@ export function withWorldCombat(Base,C,space,world){
       }else if(p.worldArrow!=='seek'&&(guidanceModes.has(p.mode)||returnModes.has(p.mode)&&p.returning)){
         const target=p.returning?u:this.unit(p.targetId)??(p.mode==='homing'?
           this.b.units.filter(t=>!p.hit.includes(t.id)&&this.guidanceTarget(u,t))
-            .find(t=>flat(t.x-p.x,t.y-p.y)<630&&!collision.sweep(at,this.aimWorld(t),.025)):null);
+            .find(t=>flat(t.x-p.x,t.y-p.y)<630&&!this.sweepTerrain(at,this.aimWorld(t),.025)):null);
         if(target&&!dead(target)){
           const h=this.aimWorld(target),horizontal=flat(h.x-at.x,h.y-at.y),speed=flat(v.x,v.y);
           if(p.mode==='summonBolt'&&horizontal>.02){
@@ -1117,7 +1139,7 @@ export function withWorldCombat(Base,C,space,world){
         if(!candidate||candidate.t>=(extended?.t??normalHit?.t??Infinity))continue;
         // A generous silhouette may not protrude through bridge decks or cliffs.
         const inside={x:part.x,y:part.y,z:clamp(candidate.z,part.low+(part.grounded?.025:0),part.high)};
-        if(!collision.sweep(candidate,inside,0))extended=candidate;
+        if(!this.sweepTerrain(candidate,inside,0))extended=candidate;
       }
       return extended??normalHit;
     }
@@ -1131,7 +1153,7 @@ export function withWorldCombat(Base,C,space,world){
       const p=attack??this.flightActor,policy=projectile&&p?this.policyFor(p):null;
       const from=a.xyz??(p?.xyz&&flat(a.x-p.x,a.y-p.y)<.001?p.xyz:synthetic(a)),to=synthetic(b);
       const radius=(policy?.radius??r/scale);
-      let contact=terrain&&(!policy||policy.stopper===1||policy.stopper===2)?collision.sweep(from,to,radius,skip.length?(face=>!skip.includes(face.id)):undefined):null;
+      let contact=terrain&&(!policy||policy.stopper===1||policy.stopper===2)?this.sweepTerrain(from,to,radius,skip.length?(face=>!skip.includes(face.id)):undefined):null;
       let target;
       if(units&&(!policy||policy.stopper===1||policy.stopper===3)){
         for(const u of this.b.units){
@@ -1161,10 +1183,10 @@ export function withWorldCombat(Base,C,space,world){
         return {...contact,worldSurface:hit};
       };
       // Feet can contact a deck with the upper body still inside its open span.
-      const floor=make(collision.sweep(lift(from),lift(to),radius),radius);
+      const floor=make(this.sweepTerrain(lift(from),lift(to),radius),radius);
       const upper=Math.max(radius,.86);
       const upperAt=q=>({...q,z:q.z+upper});
-      const wall=make(collision.sweep(upperAt(from),upperAt(to),radius),upper);
+      const wall=make(this.sweepTerrain(upperAt(from),upperAt(to),radius),upper);
       return floor&&(!wall||floor.t<=wall.t)?floor:wall;
     }
     abortRush(p){
@@ -1241,7 +1263,7 @@ export function withWorldCombat(Base,C,space,world){
       }
       // A continuous walkable fold does not occlude an A11 landing on that
       // surface. Bridge decks, cliff faces, rock and water gaps still can.
-      return collision.sweep({...at,z:at.z+.045},q,0,t=>!sameGround||t.id!==floor.id)?null:q;
+      return this.sweepTerrain({...at,z:at.z+.045},q,0,t=>!sameGround||t.id!==floor.id)?null:q;
     }
     dropArrowTargets(p,owner){
       const mark=this.dropFootprint(p);
@@ -1256,7 +1278,7 @@ export function withWorldCombat(Base,C,space,world){
           if(Math.abs(foot.z-mark.at.z)>dropHeightBand||!this.dropSurfacePoint(mark,foot.x,foot.y))return false;
         }else{
           if(!this.spatialEffectAllows(u,p,p.blast))return false;
-          if(collision.sweep({...mark.at,z:mark.at.z+.045},this.aimWorld(u),0))return false;
+          if(this.sweepTerrain({...mark.at,z:mark.at.z+.045},this.aimWorld(u),0))return false;
         }
         return parts.some(part=>flat(part.x-mark.at.x,part.y-mark.at.y)<=mark.radius+part.radius);
       });

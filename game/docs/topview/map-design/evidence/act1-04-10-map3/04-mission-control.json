@@ -1,0 +1,67 @@
+{
+  "id": 4,
+  "checks": [
+    {
+      "name": "all player or mission approaches connected",
+      "pass": true,
+      "details": {
+        "start": true,
+        "gate": true,
+        "leftLane": true,
+        "cartChoke": true,
+        "rightLane": true,
+        "exit": true,
+        "watch": true,
+        "westVantage": true,
+        "objective": true,
+        "npc-hwigyeom": true,
+        "npc-chunrye": true,
+        "p-archer": true,
+        "p-mage": true
+      }
+    },
+    {
+      "name": "entry is pending",
+      "pass": true
+    },
+    {
+      "name": "gate destruction fails",
+      "pass": true
+    },
+    {
+      "name": "gate survives the authored final round",
+      "pass": true,
+      "details": {
+        "until": 9,
+        "waves": [
+          [
+            "siege-0",
+            3
+          ],
+          [
+            "siege-mid",
+            5
+          ],
+          [
+            "siege-1",
+            7
+          ]
+        ]
+      }
+    },
+    {
+      "name": "native victory phase",
+      "pass": true,
+      "details": {
+        "summary": "피란민 통로 보호 · 8/8턴"
+      }
+    }
+  ],
+  "measurements": {},
+  "input": "controlled mission, not continuous play",
+  "errors": [],
+  "world": {
+    "xyz": true,
+    "revision": "c8b7a6e898e57a08"
+  }
+}

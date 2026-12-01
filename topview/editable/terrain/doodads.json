@@ -672,5 +672,470 @@
     "orientation": "painted SE",
     "layer": "foot-sorted",
     "art": "guardtree"
+  },
+  "fern": {
+    "type": "ground",
+    "width": 47.2,
+    "height": 27.2,
+    "rx": 3,
+    "ry": 2.062,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": false,
+    "projectile": false,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "solid": [
+        1.18,
+        1.27,
+        0.68
+      ]
+    }
+  },
+  "mountain-grass": {
+    "type": "ground",
+    "width": 28.4,
+    "height": 31.2,
+    "rx": 3,
+    "ry": 2.062,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": false,
+    "projectile": false,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "solid": [
+        0.71,
+        0.64,
+        0.78
+      ]
+    }
+  },
+  "bedrock-slab": {
+    "type": "ground",
+    "width": 71.28,
+    "height": 23.56,
+    "rx": 27.801,
+    "ry": 19.113,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": true,
+    "projectile": true,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "axes": [
+        0.44,
+        0.44,
+        0.67
+      ],
+      "solid": [
+        1.188,
+        0.673,
+        0.637
+      ]
+    }
+  },
+  "cut-log": {
+    "type": "ground",
+    "width": 19.2,
+    "height": 16.8,
+    "rx": 12.3,
+    "ry": 8.456,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": true,
+    "projectile": true,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "axes": [
+        0.45,
+        0.45,
+        0.92
+      ],
+      "solid": [
+        0.216,
+        0.6075,
+        0.3864
+      ]
+    }
+  },
+  "firewood-stack": {
+    "type": "ground",
+    "width": 36.96,
+    "height": 26.544,
+    "rx": 28.354,
+    "ry": 19.493,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": true,
+    "projectile": true,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "axes": [
+        0.84,
+        0.84,
+        0.84
+      ],
+      "solid": [
+        0.924,
+        1.0752,
+        0.6636
+      ]
+    }
+  },
+  "deadfall": {
+    "type": "ground",
+    "width": 31.872,
+    "height": 23.04,
+    "rx": 13.0,
+    "ry": 8.938,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": true,
+    "projectile": true,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "axes": [
+        0.26,
+        0.26,
+        0.72
+      ],
+      "solid": [
+        0.4316,
+        0.9464,
+        0.576
+      ]
+    }
+  },
+  "cargo_sack": {
+    "type": "ground",
+    "width": 20.0,
+    "height": 23.2,
+    "rx": 8.0,
+    "ry": 5.5,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": false,
+    "projectile": false,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "solid": [
+        0.5,
+        0.37,
+        0.58
+      ]
+    }
+  },
+  "cargo_basket": {
+    "type": "ground",
+    "width": 29.6,
+    "height": 21.6,
+    "rx": 11.84,
+    "ry": 8.14,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": false,
+    "projectile": false,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "solid": [
+        0.74,
+        0.59,
+        0.54
+      ]
+    }
+  },
+  "cargo_crate": {
+    "type": "ground",
+    "width": 32.0,
+    "height": 21.6,
+    "rx": 21.129,
+    "ry": 14.526,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": true,
+    "projectile": true,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "solid": [
+        0.8,
+        0.69,
+        0.54
+      ]
+    }
+  },
+  "jangseung-watch": {
+    "type": "ground",
+    "width": 18.4,
+    "height": 86.4,
+    "rx": 13.736,
+    "ry": 9.444,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": true,
+    "projectile": true,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "solid": [
+        0.46,
+        0.51,
+        2.16
+      ]
+    }
+  },
+  "jangseung-quiet": {
+    "type": "ground",
+    "width": 17.6,
+    "height": 84.4,
+    "rx": 11.3,
+    "ry": 7.769,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": true,
+    "projectile": true,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "axes": [
+        0.83,
+        0.83,
+        1
+      ],
+      "solid": [
+        0.3652,
+        0.4067,
+        2.11
+      ]
+    }
+  },
+  "jangseung-worn": {
+    "type": "ground",
+    "width": 18.4,
+    "height": 84.0,
+    "rx": 13.588,
+    "ry": 9.342,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": true,
+    "projectile": true,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "solid": [
+        0.46,
+        0.5,
+        2.1
+      ]
+    }
+  },
+  "stone-offering-altar": {
+    "type": "ground",
+    "width": 43.8,
+    "height": 14.016,
+    "rx": 26.16,
+    "ry": 17.985,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": true,
+    "projectile": true,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "axes": [
+        0.73,
+        0.73,
+        0.73
+      ],
+      "solid": [
+        1.095,
+        0.7154,
+        0.3504
+      ]
+    }
+  },
+  "seonang-cairn": {
+    "type": "ground",
+    "width": 38.048,
+    "height": 26.896,
+    "rx": 22.478,
+    "ry": 15.453,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": true,
+    "projectile": true,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "axes": [
+        0.82,
+        0.82,
+        0.82
+      ],
+      "solid": [
+        0.9512,
+        0.5986,
+        0.6724
+      ]
+    }
+  },
+  "ritual_rope": {
+    "type": "ground",
+    "width": 66.64,
+    "height": 32.912,
+    "rx": 26.656,
+    "ry": 18.326,
+    "anchor": [
+      0.5,
+      0.84
+    ],
+    "movement": false,
+    "projectile": false,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "axes": [
+        0.68,
+        0.68,
+        0.68
+      ],
+      "solid": [
+        1.666,
+        0.068,
+        0.8228
+      ]
+    }
   }
 }

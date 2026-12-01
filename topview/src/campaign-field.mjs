@@ -33,6 +33,81 @@ export function placeBierEntries(b,space){
   }
   for(const entry of Object.values(b.honroStage8BierSpec.entries))locate(entry);
 }
+export function prepareMap3(b,space,stage){
+  const {actorSites,spawnSites}=space.map;
+  // Materialize the native middle defense wave before binding its Tiled slots.
+  if(b.honroStage===4)G.HonroEncounters.configure(b);
+  const original=new Map(b.units.map(unit=>[unit.id,unit]));
+  const boss=unit=>unit.honroMidboss||unit.honroFinalBoss||unit.id==='boss';
+  b.units=b.units.filter(unit=>unit.side!==1||unit.honroObjectiveTarget||boss(unit));
+  const enemyIds=new Set(b.units.map(unit=>unit.id));
+  let count=0;
+  for(const [id,site] of Object.entries(actorSites)){
+    if(!G.HonroWorld.archetypes[site.kind]||enemyIds.has(id))continue;
+    const prior=original.get(id);
+    const group=Number(site.role.slice(1));
+    const keep=site.kind===(prior?.honroVariant||prior?.honroType)&&!!prior.elite===!!site.elite;
+    const u=keep?prior:G.HonroWorld.createEnemy(b,stage,site.x*space.cell,site.kind,site.elite?10:0,site.y*space.cell,true);
+    if(!keep&&b.honroEncounterRevision){
+      u.combatBaseHp*=.6;
+      u.hp=u.maxHp=Math.max(1,Math.round(u.maxHp*.6));
+    }
+    Object.assign(u,{id,group,honroCluster:'map3-'+site.role,honroContributionId:id});
+    b.units.push(u);count++;
+  }
+  b.tvPopulation=count+b.units.filter(u=>u.side===1&&boss(u)).length+
+    Object.values(spawnSites).filter(site=>G.HonroWorld.archetypes[site.kind]).length;
+  if(b.honroStage===1){
+    for(const [id,key] of Object.entries({shrine:'witness',lookout:'more',woodcutter:'witness'})){
+      b.honroMapAnchors[id]??={};
+      // These native anchors are used by the story camera after projection.
+      b.honroMapAnchors[id].tvSite=key;
+    }
+  }
+}
+
+function projectMap3Events(b,space){
+  const {map}=space;
+  const escortEvents=new Set(['road-pressure','sniper-seen','right-cliff','last-flight']);
+  for(const event of b.honroEvents){
+    if(b.honroStage===1&&map.anchors[event.id]){
+      const point=space.point(event.id);
+      delete event.when.progress;
+      event.when.region={...point,y:point.y+38,radius:event.id==='ridge'?220:260};
+    }
+    if(b.honroStage===2&&event.id==='procession-seen'){
+      const point=space.point('archerPerch');
+      event.when={region:{...point,y:point.y+38,radius:270}};
+    }
+    if(b.honroStage===2&&escortEvents.has(event.id)){
+      const point=space.point(event.id);
+      const leg=map.convoy.findIndex(waypoint=>near(waypoint,point)<.01);
+      if(leg<0)throw Error('Missing escort event waypoint '+event.id);
+      event.when={...event.when,any:[{progress:leg},{enemiesAtMost:0}]};
+      delete event.when.progress;
+    }
+    const socket=b.honroStage===1&&event.id==='cart'?'cart-wave':event.id;
+    const actions=map3SpawnActions(space,socket);
+    if(!actions.length)continue;
+    if(b.honroStage===8){
+      // The bier encounter owns the warning, opportunity and atomic admission.
+      event.action.n=actions.length;
+    }else event.action={type:'multi',actions};
+  }
+  if(b.honroStage===10){
+    // The old hounds are part of the bounded finale schedule on this map.
+    const event=b.honroEvents.find(ev=>ev.id==='sodan-hounds');
+    if(event)event.action=null;
+  }
+}
+
+export function map3SpawnActions({map,cell},group){
+  return Object.entries(map.spawnSites).filter(([id])=>id.startsWith(group+'/')).map(([id,site])=>({
+    type:'spawn',n:1,kind:site.kind,x:site.x*cell,y:site.y*cell,maxDistance:cell,clearance:4,
+    tvAuthored:true,tvLevel:site.level,contributionSource:id
+  }));
+}
+
 // Native actors, named sites and event positions are authored in the original
 // stage coordinates. Preserve their local grouping on the corresponding shelf.
 export function projectBattle(b,space){
@@ -48,7 +123,8 @@ export function projectBattle(b,space){
     return {x:limits(sx/total,80,space.width-80),y:limits(sy/total,80,space.height-80)};
   }
   function pointFor(id,x,y){
-    const key=map.placements[id];return key?space.point(key):warp(x,y);
+    const key=map.placements[id]||(map.meta.map3&&map.anchors[id]?id:null);
+    return key?space.point(key):warp(x,y);
   }
   // Each threatened household has its own named guards in the original mission.
   // Put those same actors on the approach to their resident, within the native
@@ -105,7 +181,11 @@ export function projectBattle(b,space){
     for(const q of a.entryOptions||[])position(q);
   }
   function condition(w){if(!w)return;if(w.progress!=null)w.progress=warp(w.progress,baseline(w.progress)).x;
-    if(w.region){const q=w.region;const p=warp(q.x+q.width/2,q.y+q.height/2);Object.assign(q,{x:p.x-q.width/2,y:p.y-q.height/2});}
+    if(w.region){
+      const q=w.region;
+      if(map.meta.map3&&q.width===undefined)Object.assign(q,warp(q.x,q.y));
+      else{const p=warp(q.x+q.width/2,q.y+q.height/2);Object.assign(q,{x:p.x-q.width/2,y:p.y-q.height/2});}
+    }
     for(const q of w.any||[])condition(q);for(const q of w.all||[])condition(q);
   }
   for(const ev of b.honroEvents){condition(ev.when);action(ev.action,ev.id);}
@@ -123,12 +203,13 @@ export function projectBattle(b,space){
     movement.destinations=[{id:'central-court',...space.point('courtyard')}];
     movement.routes=[{id:'east-courtyard',points:map.convoy}];
   }
-  for(const [name,p] of Object.entries(old)){const dest=map.anchors[name]?space.point(name):warp(p.x,p.y);Object.assign(p,dest);}
+  for(const [name,p] of Object.entries(old)){const site=p.tvSite||name;const dest=map.anchors[site]?space.point(site):warp(p.x,p.y);Object.assign(p,dest);delete p.tvSite;}
   for(const cells of [b.honroMap?.positioning?.cells||[]])for(const cell of cells){if(cell.region)condition({region:cell.region});}
   b.honroTopview=1;b.tvTerrainRevision=map.meta.revision;b.width=space.width;b.height=space.height;b.vertical=false;
   for(const name of ['terrain','waters','drafts','fields','decor','honroElements','honroWorldTerrain','honroLandmarks','honroSurfaceZones','routePoints'])b[name]=[];
   const forces=[];
   riverLocations(b,space);
+  if(map.meta.map3)projectMap3Events(b,space);
   b.physics=G.HONRO_CORE.makePhysics({gravity:{x:0,y:0},regions:forces});
   if(b.honroStage===9)b.wind=0;
   if(b.honroStage===2)b.honroEscortGoalX=space.point('exit').x;

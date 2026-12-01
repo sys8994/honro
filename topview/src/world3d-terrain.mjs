@@ -7,6 +7,47 @@ import {dressConnector,dressRampLanding,isConnectorSurface} from './world3d-conn
 
 const heights = new Set(['grass','path','pathEdge','dirt','rock','stairs','ramp','bridgeSupport']);
 const screenBlockers = new Set(['cliff','riser','bank']);
+
+function addFalls(falls,group,meshes){
+  const time={value:0},windows=[];
+  for(const fall of falls??[]){
+    for(const key of ['curtain','window','surface']){
+      const geometry=new THREE.BufferGeometry();
+      const points=fall[key],uv=[];
+      if(!points)continue;
+      geometry.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+      for(let i=0;i<points.length;i+=3){
+        uv.push((points[i]-points[i+2])*.7071,key==='surface'?(points[i]+points[i+2])*.7071:points[i+1]);
+      }
+      geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+      const material=new THREE.ShaderMaterial({
+        transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{time},
+        vertexShader:`varying vec2 fallUv;
+          void main(){ fallUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+        fragmentShader:`varying vec2 fallUv; uniform float time;
+          void main(){
+            float x=fallUv.x, y=fallUv.y+time*5.8;
+            float threads=sin(x*25.+sin(y*.93+x*4.)*.65)*sin(x*9.6+y*.44);
+            float flow=sin(y*2.1-x*5.9)+.65*sin(y*4.6+x*10.3);
+            float streak=smoothstep(.18,.88,threads*.78+flow*.25);
+            float foam=(1.-smoothstep(-.28,1.1,fallUv.y))*.76+
+              smoothstep(13.8,14.68,fallUv.y)*.60;
+            vec3 color=mix(vec3(.28,.47,.48),vec3(.82,.91,.86),min(1.,streak+foam));
+            gl_FragColor=vec4(color,.64+streak*.22+foam*.10);
+          }`
+      });
+      const mesh=new THREE.Mesh(geometry,material);
+      mesh.name='돌당골 낙수 '+key;
+      meshes.push(mesh);
+      if(key==='window')windows.push(mesh);
+      group.add(mesh);
+    }
+  }
+  return (seconds,open)=>{
+    time.value=seconds;
+    for(const mesh of windows)mesh.visible=!open;
+  };
+}
 function geometryFor(positions, key, fields, surfaceUVs, normals, art) {
   const geometry=new THREE.BufferGeometry();
   if (fields && fields.length!==positions.length/3*4) throw Error('3D terrain field size: '+key);
@@ -45,14 +86,17 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial){
     const fields=packet.surfaceFields?.[key];
     if(key!=='bridgeSupport'&&!fields)throw Error('3D terrain is missing surface fields: '+key);
     const geometry=geometryFor(positions,key,fields,packet.surfaceUVs?.[key],packet.surfaceNormals?.[key],art);
-    const connector=art?.materialFinish&&(packet.elevationRevision?(key==='ramp'):isConnectorSurface(key));
+    const connector=art?.materialFinish&&!map.meta.map3&&(packet.elevationRevision?(key==='ramp'):isConnectorSurface(key));
     const rockRamp=connector&&key==='ramp'&&art.rockRamp;
     const {material,ready:materialReady}=materials.create(rockRamp?'rock':key);
+    if(key==='ramp'&&map.meta.map3&&art?.materialFinish&&!rockRamp){
+      geometry.setAttribute('connectorStone',new THREE.BufferAttribute(new Float32Array(positions.length/3),1));
+    }
     const mesh=new THREE.Mesh(geometry,material);
     mesh.name=key;
     mesh.userData.terrain=key;
     let visible=mesh;
-    if(art?.relief&&key==='cliff'){
+    if(art?.relief&&!map.meta.map3&&key==='cliff'){
       const sculpt=art.quality&&art.qualityRelief;
       const skin=sculptCliff(geometry,packet,map,sculpt);
       toCreasedNormals(skin,(sculpt?41:36)*Math.PI/180);
@@ -91,6 +135,7 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial){
     meshes.push(visible);
     group.add(visible);
   }
+  const updateFalls=addFalls(packet.falls,group,meshes);
   const ready=Promise.all(pending);
   function dispose(){
     const used=new Set([...meshes,...ground,...occlusion]);
@@ -104,5 +149,5 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial){
   return {position,positionOnLevel,legacy,normalAt,
     levelAt,
     scale,bounds:packet.bounds,ground,water,occlusion,textures:materials.textures,
-    ready,update:materials.update,dispose};
+    ready,update(seconds,open){materials.update(seconds);updateFalls(seconds,open);},dispose};
 }

@@ -84,7 +84,20 @@
     const u = e.active, at = loc(u), car = unit('objective'), boss = unit('boss');
     let dest, preferred, inter, reason;
     let clearBierRoad = false;
-    if (st === 2) {
+    if (st === 2 && b.tvMap3) {
+      const leg = car.tvConvoyStep ?? 0;
+      const perch = goal(leg <= 4 ? 'archerPerch' : leg <= 8 ? 'overwatchMiddle' : 'overwatchFerry');
+      preferred = nearest(car, threats(loc(car), 880));
+      const progress = trace.escortProgress ??= {leg, since: b.round};
+      if (progress.leg !== leg) {
+        progress.leg = leg;
+        progress.since = b.round;
+      }
+      const delayed = b.round - progress.since;
+      if (dist(at, perch) > 130 && delayed < 4) dest = perch;
+      else if (preferred && delayed >= 3) dest = firingSite(u, preferred, 615) || loc(preferred);
+      reason = '고지 엄호 및 가까운 위협 대응';
+    } else if (st === 2) {
       const dangers = threats(loc(car), 750);
       const hostile = nearest(car, dangers);
       const bird=unit('foe-1');
@@ -203,8 +216,9 @@
     for (const target of [ ...new Set(targets) ].slice(0, 5)) {
       const fr = e.damageAim(u), to = e.damageAim(target), ang = Math.atan2(fr.y - to.y, to.x - fr.x) * 180 / Math.PI;
       for (const skill of skills) {
-        for (const delta of [ 0, 1.4, -1.4 ]) {
-          const p = e.predict(u, skill, ang + delta, 1, target, false), hit = unit(p.unit);
+        const attempts = b.tvMap3 ? [[0,.38],[0,.3],[0,.7],[0,1],[1.4,.48],[-1.4,.48]] : [[0,1],[1.4,1],[-1.4,1]];
+        for (const [delta,power] of attempts) {
+          const p = e.predict(u, skill, ang + delta, power, target, false), hit = unit(p.unit);
           if (hit?.side === 0 || hit?.honroAlly || hit?.id === 'objective' || !hit) continue;
           if (st === 5 && hit.id === 'cliff-cleat' && (skill.id !== 'A01' || !hs.waterfallSight)) continue;
           if (st === 10 && hit.id === 'boss' && !hs.sodanCoop) continue;
@@ -214,6 +228,7 @@
             score: score,
             ang: ang + delta,
             skill: skill,
+            power,
             target: hit
           };
           if (hit === target) break;
@@ -229,7 +244,7 @@
         target: preferred
       };
     }
-    if (best && e.fire(best.skill.id, best.ang, 1)) {
+    if (best && e.fire(best.skill.id, best.ang, best.power ?? 1)) {
       trace.decisions.push([ b.round, u.id, best.skill.id, best.target.id ]);
       return;
     }

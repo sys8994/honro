@@ -12,12 +12,18 @@ function normalize(v) {
   return length>EPS ? point(v.x/length,v.y/length,v.z/length) : null;
 }
 
-function inside(triangle,p) {
+function inside(triangle,p,margin=0) {
   const {a,ab,ac,ab2,ac2,abac,area2} = triangle;
   const ap = offset(p,a);
   const alongAB = dot(ap,ab), alongAC = dot(ap,ac);
   const v = (ac2*alongAB-abac*alongAC)/area2;
   const w = (ab2*alongAC-abac*alongAB)/area2;
+  if(margin){
+    const maxV=EPS+margin*Math.sqrt(ac2/area2);
+    const maxW=EPS+margin*Math.sqrt(ab2/area2);
+    const maxEdge=EPS+margin*Math.sqrt((ab2+ac2-2*abac)/area2);
+    return v>=-maxV&&w>=-maxW&&v+w<=1+maxEdge;
+  }
   return v>=-EPS && w>=-EPS && v+w<=1+EPS;
 }
 
@@ -99,7 +105,7 @@ const cell = coordinate => Math.floor(coordinate/CELL);
 const key = (x,y) => `${x},${y}`;
 
 /** Whole-stage collision assembled from Tiled-derived XYZ shapes, independent of Three.js. */
-export function buildWorldCollision(packet) {
+export function buildWorldCollision(packet,supportMargin=0) {
   const collision = packet.collision;
   if (collision?.version!==1 || !collision.surfaces?.length) throw Error('Yeonmok is missing the baked M2 XYZ collision packet');
   const cells = new Map();
@@ -159,11 +165,12 @@ export function buildWorldCollision(packet) {
   // distinguishes the water below a span from the deck above it.
   function support(x,y,ceiling=Infinity,accept) {
     let best;
-    for (const triangle of nearby(x,y,x,y)) {
+    const edge=EPS+supportMargin;
+    for (const triangle of nearby(x-supportMargin,y-supportMargin,x+supportMargin,y+supportMargin)) {
       const {a,n,min,max} = triangle;
-      if ((accept&&!accept(triangle)) || n.z<=EPS || x<min.x-EPS || x>max.x+EPS || y<min.y-EPS || y>max.y+EPS || min.z>ceiling+EPS) continue;
+      if ((accept&&!accept(triangle)) || n.z<=EPS || x<min.x-edge || x>max.x+edge || y<min.y-edge || y>max.y+edge || min.z>ceiling+EPS) continue;
       const z=a.z-(n.x*(x-a.x)+n.y*(y-a.y))/n.z;
-      if (z>ceiling+EPS || z<(best?.z??-Infinity)-EPS || !inside(triangle,point(x,y,z))) continue;
+      if (z>ceiling+EPS || z<(best?.z??-Infinity)-EPS || !inside(triangle,point(x,y,z),supportMargin)) continue;
       const landable=triangle.landable && n.z>.35;
       if (best && z<=best.z+EPS && (!landable || best.landable)) continue;
       best={x,y,z,kind:triangle.kind,id:triangle.id,level:triangle.level,normal:n,landable};

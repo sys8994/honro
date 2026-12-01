@@ -11,9 +11,9 @@ import {fieldActors,fieldBreeze,drawPhysicalShot} from './field-art.mjs';
 
 export function groundScene(Base, space, images, projection, field, grass, characters, liveWorld=false) {
   const {map,cell}=space;
-  const props=map.objects.map(o=>({...o,x:o.x*cell,y:o.y*cell}));
+  const props=liveWorld?[]:map.objects.map(o=>({...o,x:o.x*cell,y:o.y*cell}));
   const scenery=props.map(o=>{const at=projection.forward(o.x,o.y);return {o,at,parts:sceneryParts(o,at,images).filter(p=>!o.deck||p.part!=='base')};});
-  const rails=(map.decks||[]).filter(d=>d.dimetric&&!d.skin).flatMap(d=>{
+  const rails=(liveWorld?[]:map.decks||[]).filter(d=>d.dimetric&&!d.skin).flatMap(d=>{
     const [x,y]=d.start,[z,w]=d.end,L=Math.hypot(z-x,w-y),tx=(z-x)/L;
     const sign=Math.sign(tx)||1,ox=d.offset[0]*(1-4/d.width)*sign,oy=d.offset[1]*(1-4/d.width)*sign,spans=Math.ceil(L/68);
     return Array.from({length:spans},(_,i)=>{

@@ -1,4 +1,4 @@
-const stations={
+const legacyStations={
   precision:[[7.1,17.8],[7.7,16.6]],
   elevation:[[24.6,4.8],[24,3.5],[23.3,5.6]],
   shelter:[[11.2,16.9],[11.7,15.2]],
@@ -8,9 +8,20 @@ const stations={
   elite:[[21.8,13.2]]
 };
 
+const map3Stations={
+  precision:[[6,20.4],[6.7,19.5]],
+  elevation:[[22.8,8.6],[26.6,4.8],[21.7,12.6]],
+  shelter:[[10.8,14],[11.7,12.5]],
+  water:[[17.1,15.3],[19.2,14.9],[19.7,16.7]],
+  mixed:[[25.3,17.7],[24.5,16.3],[26.4,17.1],[27,18.4]],
+  air:[[6.8,20.2],[7.7,19.1],[26.8,5.4]],
+  elite:[[28.2,20.9]]
+};
+
 // Stations are authored in the existing Yeonmok map cells. The collision
 // packet supplies the actual height, including the Minor height on a shelf.
 export function placePractice(b,space,spatial){
+  const stations=space.map.meta.map3?map3Stations:legacyStations;
   const used=new Map(),placed=[];
   function supported(p){
     const q=spatial.toWorld(p.x,p.y),surface=spatial.support(q.x,q.y,q.z+.025);

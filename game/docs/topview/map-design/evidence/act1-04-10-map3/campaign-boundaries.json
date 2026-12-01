@@ -1,0 +1,1682 @@
+{
+  "scope": "Native Act 1 progression observed before the user reduced acceptance scope to traversability. The final run was stopped at the user request.",
+  "checks": [
+    {
+      "stage": 1,
+      "normalBeforeLastAdjustments": {
+        "entry": {
+          "st": 1,
+          "openWaterView": false,
+          "round": 1,
+          "phase": "aim",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 9,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              365,
+              594,
+              3764
+            ]
+          ],
+          "objectives": null,
+          "out": [],
+          "actions": 0,
+          "flags": []
+        },
+        "outcome": {
+          "st": 1,
+          "openWaterView": false,
+          "round": 4,
+          "phase": "won",
+          "screen": "battle",
+          "done": true,
+          "notice": null,
+          "modal": "result",
+          "reason": "들림이 잦아진 고갯길에서 수레 뒤에 숨어 있던 나무꾼을 구했다. 절이 없다고 알려진 산 위에서 종소리가 울렸다고 한다. 설오는 짐승들이 몰려간 아래쪽 장례 행렬을 확인하러 내려간다.",
+          "cast": 14,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              365,
+              5065,
+              856
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              2,
+              "p-archer",
+              "A01",
+              "foe-0"
+            ],
+            [
+              3,
+              "p-archer",
+              "A01",
+              "event-2"
+            ]
+          ],
+          "actions": 3,
+          "flags": [
+            "event:cart",
+            "event:more",
+            "event:witness",
+            "event:ridge"
+          ]
+        },
+        "last": {
+          "st": 1,
+          "openWaterView": false,
+          "round": 4,
+          "phase": "won",
+          "screen": "battle",
+          "done": true,
+          "notice": null,
+          "modal": "result",
+          "reason": "들림이 잦아진 고갯길에서 수레 뒤에 숨어 있던 나무꾼을 구했다. 절이 없다고 알려진 산 위에서 종소리가 울렸다고 한다. 설오는 짐승들이 몰려간 아래쪽 장례 행렬을 확인하러 내려간다.",
+          "cast": 14,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              365,
+              5065,
+              856
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              2,
+              "p-archer",
+              "A01",
+              "foe-0"
+            ],
+            [
+              3,
+              "p-archer",
+              "A01",
+              "event-2"
+            ]
+          ],
+          "actions": 3,
+          "flags": [
+            "event:cart",
+            "event:more",
+            "event:witness",
+            "event:ridge"
+          ]
+        }
+      },
+      "normalAfterCataractAndActivationAdjustments": {
+        "entry": {
+          "st": 1,
+          "openWaterView": false,
+          "round": 1,
+          "phase": "aim",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 9,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              365,
+              594,
+              3764
+            ]
+          ],
+          "objectives": null,
+          "out": [],
+          "actions": 0,
+          "flags": []
+        },
+        "outcome": {
+          "st": 1,
+          "openWaterView": false,
+          "round": 4,
+          "phase": "won",
+          "screen": "battle",
+          "done": true,
+          "notice": null,
+          "modal": "result",
+          "reason": "들림이 잦아진 고갯길에서 수레 뒤에 숨어 있던 나무꾼을 구했다. 절이 없다고 알려진 산 위에서 종소리가 울렸다고 한다. 설오는 짐승들이 몰려간 아래쪽 장례 행렬을 확인하러 내려간다.",
+          "cast": 14,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              365,
+              5065,
+              856
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              2,
+              "p-archer",
+              "A01",
+              "foe-0"
+            ],
+            [
+              3,
+              "p-archer",
+              "A01",
+              "event-2"
+            ]
+          ],
+          "actions": 3,
+          "flags": [
+            "event:cart",
+            "event:more",
+            "event:witness",
+            "event:ridge"
+          ]
+        },
+        "last": {
+          "st": 1,
+          "openWaterView": false,
+          "round": 4,
+          "phase": "won",
+          "screen": "battle",
+          "done": true,
+          "notice": null,
+          "modal": "result",
+          "reason": "들림이 잦아진 고갯길에서 수레 뒤에 숨어 있던 나무꾼을 구했다. 절이 없다고 알려진 산 위에서 종소리가 울렸다고 한다. 설오는 짐승들이 몰려간 아래쪽 장례 행렬을 확인하러 내려간다.",
+          "cast": 14,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              365,
+              5065,
+              856
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              2,
+              "p-archer",
+              "A01",
+              "foe-0"
+            ],
+            [
+              3,
+              "p-archer",
+              "A01",
+              "event-2"
+            ]
+          ],
+          "actions": 3,
+          "flags": [
+            "event:cart",
+            "event:more",
+            "event:witness",
+            "event:ridge"
+          ]
+        }
+      }
+    },
+    {
+      "stage": 2,
+      "normalBeforeLastAdjustments": {
+        "entry": {
+          "st": 2,
+          "openWaterView": false,
+          "round": 1,
+          "phase": "aim",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 18,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": [
+            6635,
+            10207,
+            1700,
+            null
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              365,
+              2880,
+              10486
+            ]
+          ],
+          "objectives": null,
+          "out": [],
+          "actions": 0,
+          "flags": []
+        },
+        "outcome": {
+          "st": 2,
+          "openWaterView": false,
+          "round": 20,
+          "phase": "won",
+          "screen": "battle",
+          "done": true,
+          "notice": null,
+          "modal": "result",
+          "reason": "수소문해 찾아온 뱃사공 홍만은 이미 세상을 떠난 뒤였다. 딸 연실에게서 나루 움막에 홍만의 장부가 남아 있다는 말을 들었다. 들림이 급증한 까닭을 조사하는 도사 담허와 함께 나루로 내려간다.",
+          "cast": 24,
+          "active": "ally-bokman",
+          "bier": null,
+          "escort": null,
+          "car": [
+            5435,
+            1193,
+            1700,
+            14
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              365,
+              2869,
+              3034
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              19,
+              "p-archer",
+              "defend",
+              "고지 엄호 및 가까운 위협 대응"
+            ],
+            [
+              20,
+              "p-archer",
+              "defend",
+              "고지 엄호 및 가까운 위협 대응"
+            ]
+          ],
+          "actions": 20,
+          "flags": [
+            "event:procession-seen",
+            "event:road-pressure",
+            "event:sniper-seen",
+            "event:right-cliff",
+            "event:last-flight"
+          ]
+        },
+        "last": {
+          "st": 2,
+          "openWaterView": false,
+          "round": 20,
+          "phase": "won",
+          "screen": "battle",
+          "done": true,
+          "notice": null,
+          "modal": "result",
+          "reason": "수소문해 찾아온 뱃사공 홍만은 이미 세상을 떠난 뒤였다. 딸 연실에게서 나루 움막에 홍만의 장부가 남아 있다는 말을 들었다. 들림이 급증한 까닭을 조사하는 도사 담허와 함께 나루로 내려간다.",
+          "cast": 24,
+          "active": "ally-bokman",
+          "bier": null,
+          "escort": null,
+          "car": [
+            5435,
+            1193,
+            1700,
+            14
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              365,
+              2869,
+              3034
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              19,
+              "p-archer",
+              "defend",
+              "고지 엄호 및 가까운 위협 대응"
+            ],
+            [
+              20,
+              "p-archer",
+              "defend",
+              "고지 엄호 및 가까운 위협 대응"
+            ]
+          ],
+          "actions": 20,
+          "flags": [
+            "event:procession-seen",
+            "event:road-pressure",
+            "event:sniper-seen",
+            "event:right-cliff",
+            "event:last-flight"
+          ]
+        }
+      },
+      "normalAfterCataractAndActivationAdjustments": {
+        "entry": {
+          "st": 2,
+          "openWaterView": false,
+          "round": 1,
+          "phase": "aim",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 18,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": [
+            6635,
+            10207,
+            1700,
+            null
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              365,
+              2880,
+              10486
+            ]
+          ],
+          "objectives": null,
+          "out": [],
+          "actions": 0,
+          "flags": []
+        },
+        "outcome": {
+          "st": 2,
+          "openWaterView": false,
+          "round": 20,
+          "phase": "won",
+          "screen": "battle",
+          "done": true,
+          "notice": null,
+          "modal": "result",
+          "reason": "수소문해 찾아온 뱃사공 홍만은 이미 세상을 떠난 뒤였다. 딸 연실에게서 나루 움막에 홍만의 장부가 남아 있다는 말을 들었다. 들림이 급증한 까닭을 조사하는 도사 담허와 함께 나루로 내려간다.",
+          "cast": 24,
+          "active": "ally-bokman",
+          "bier": null,
+          "escort": null,
+          "car": [
+            5435,
+            1193,
+            1700,
+            14
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              365,
+              2869,
+              3034
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              19,
+              "p-archer",
+              "defend",
+              "고지 엄호 및 가까운 위협 대응"
+            ],
+            [
+              20,
+              "p-archer",
+              "defend",
+              "고지 엄호 및 가까운 위협 대응"
+            ]
+          ],
+          "actions": 20,
+          "flags": [
+            "event:procession-seen",
+            "event:road-pressure",
+            "event:sniper-seen",
+            "event:right-cliff",
+            "event:last-flight"
+          ]
+        },
+        "last": {
+          "st": 2,
+          "openWaterView": false,
+          "round": 20,
+          "phase": "won",
+          "screen": "battle",
+          "done": true,
+          "notice": null,
+          "modal": "result",
+          "reason": "수소문해 찾아온 뱃사공 홍만은 이미 세상을 떠난 뒤였다. 딸 연실에게서 나루 움막에 홍만의 장부가 남아 있다는 말을 들었다. 들림이 급증한 까닭을 조사하는 도사 담허와 함께 나루로 내려간다.",
+          "cast": 24,
+          "active": "ally-bokman",
+          "bier": null,
+          "escort": null,
+          "car": [
+            5435,
+            1193,
+            1700,
+            14
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              365,
+              2869,
+              3034
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              19,
+              "p-archer",
+              "defend",
+              "고지 엄호 및 가까운 위협 대응"
+            ],
+            [
+              20,
+              "p-archer",
+              "defend",
+              "고지 엄호 및 가까운 위협 대응"
+            ]
+          ],
+          "actions": 20,
+          "flags": [
+            "event:procession-seen",
+            "event:road-pressure",
+            "event:sniper-seen",
+            "event:right-cliff",
+            "event:last-flight"
+          ]
+        }
+      }
+    },
+    {
+      "stage": 3,
+      "normalBeforeLastAdjustments": {
+        "entry": {
+          "st": 3,
+          "openWaterView": false,
+          "round": 1,
+          "phase": "aim",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 17,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              365,
+              767,
+              3272
+            ],
+            [
+              "p-mage",
+              390,
+              1012,
+              3383
+            ]
+          ],
+          "objectives": null,
+          "out": [],
+          "actions": 0,
+          "flags": []
+        },
+        "outcome": {
+          "st": 3,
+          "openWaterView": false,
+          "round": 5,
+          "phase": "won",
+          "screen": "battle",
+          "done": true,
+          "notice": null,
+          "modal": "result",
+          "reason": "서낭나루에서 찾은 홍만의 장부에는 북쪽 산사람 열셋, 그중 아이 둘이 적혀 있었다. 연목 주막에서 하룻밤을 묵은 뒤 북문으로 향했다는 기록이다. 피란민을 지키던 무사 휘겸은 북문으로 먼저 떠났다.",
+          "cast": 21,
+          "active": "event-14",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              395,
+              6518,
+              3627
+            ],
+            [
+              "p-mage",
+              293,
+              5390,
+              3870
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              5,
+              "p-archer",
+              "defend",
+              "장부"
+            ],
+            [
+              5,
+              "p-mage",
+              "M03",
+              "midboss-stage3"
+            ]
+          ],
+          "actions": 10,
+          "flags": [
+            "event:midboss-stage3-seen",
+            "event:dock-beasts"
+          ]
+        },
+        "last": {
+          "st": 3,
+          "openWaterView": false,
+          "round": 5,
+          "phase": "won",
+          "screen": "battle",
+          "done": true,
+          "notice": null,
+          "modal": "result",
+          "reason": "서낭나루에서 찾은 홍만의 장부에는 북쪽 산사람 열셋, 그중 아이 둘이 적혀 있었다. 연목 주막에서 하룻밤을 묵은 뒤 북문으로 향했다는 기록이다. 피란민을 지키던 무사 휘겸은 북문으로 먼저 떠났다.",
+          "cast": 21,
+          "active": "event-14",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              395,
+              6518,
+              3627
+            ],
+            [
+              "p-mage",
+              293,
+              5390,
+              3870
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              5,
+              "p-archer",
+              "defend",
+              "장부"
+            ],
+            [
+              5,
+              "p-mage",
+              "M03",
+              "midboss-stage3"
+            ]
+          ],
+          "actions": 10,
+          "flags": [
+            "event:midboss-stage3-seen",
+            "event:dock-beasts"
+          ]
+        }
+      },
+      "normalAfterCataractAndActivationAdjustments": {
+        "entry": {
+          "st": 3,
+          "openWaterView": false,
+          "round": 1,
+          "phase": "aim",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 17,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              365,
+              767,
+              3272
+            ],
+            [
+              "p-mage",
+              390,
+              1012,
+              3383
+            ]
+          ],
+          "objectives": null,
+          "out": [],
+          "actions": 0,
+          "flags": []
+        },
+        "outcome": {
+          "st": 3,
+          "openWaterView": false,
+          "round": 5,
+          "phase": "won",
+          "screen": "battle",
+          "done": true,
+          "notice": null,
+          "modal": "result",
+          "reason": "서낭나루에서 찾은 홍만의 장부에는 북쪽 산사람 열셋, 그중 아이 둘이 적혀 있었다. 연목 주막에서 하룻밤을 묵은 뒤 북문으로 향했다는 기록이다. 피란민을 지키던 무사 휘겸은 북문으로 먼저 떠났다.",
+          "cast": 21,
+          "active": "event-14",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              395,
+              6518,
+              3627
+            ],
+            [
+              "p-mage",
+              293,
+              5390,
+              3870
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              5,
+              "p-archer",
+              "defend",
+              "장부"
+            ],
+            [
+              5,
+              "p-mage",
+              "M03",
+              "midboss-stage3"
+            ]
+          ],
+          "actions": 10,
+          "flags": [
+            "event:midboss-stage3-seen",
+            "event:dock-beasts"
+          ]
+        },
+        "last": {
+          "st": 3,
+          "openWaterView": false,
+          "round": 5,
+          "phase": "won",
+          "screen": "battle",
+          "done": true,
+          "notice": null,
+          "modal": "result",
+          "reason": "서낭나루에서 찾은 홍만의 장부에는 북쪽 산사람 열셋, 그중 아이 둘이 적혀 있었다. 연목 주막에서 하룻밤을 묵은 뒤 북문으로 향했다는 기록이다. 피란민을 지키던 무사 휘겸은 북문으로 먼저 떠났다.",
+          "cast": 21,
+          "active": "event-14",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              395,
+              6518,
+              3627
+            ],
+            [
+              "p-mage",
+              293,
+              5390,
+              3870
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              5,
+              "p-archer",
+              "defend",
+              "장부"
+            ],
+            [
+              5,
+              "p-mage",
+              "M03",
+              "midboss-stage3"
+            ]
+          ],
+          "actions": 10,
+          "flags": [
+            "event:midboss-stage3-seen",
+            "event:dock-beasts"
+          ]
+        }
+      }
+    },
+    {
+      "stage": 4,
+      "normalBeforeLastAdjustments": {
+        "entry": {
+          "st": 4,
+          "openWaterView": false,
+          "round": 1,
+          "phase": "aim",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 19,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": [
+            4860,
+            2791,
+            3600,
+            null
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              395,
+              4678,
+              5734
+            ],
+            [
+              "p-mage",
+              390,
+              4970,
+              5734
+            ]
+          ],
+          "objectives": null,
+          "out": [],
+          "actions": 0,
+          "flags": []
+        },
+        "outcome": {
+          "st": 4,
+          "openWaterView": false,
+          "round": 9,
+          "phase": "won",
+          "screen": "battle",
+          "done": true,
+          "notice": null,
+          "modal": "result",
+          "reason": "북문에서 피란민이 빠져나올 길목을 지켰다. 주민 춘례는 방울 든 처녀가 붉은 실로 집을 지켰으나 어젯밤부터 폭포 쪽으로 줄이 당겨진다고 말했다. 안쪽 주민에게 가기 전, 폭포 절벽으로 이어진 실을 살피기로 했다.",
+          "cast": 31,
+          "active": "event-18",
+          "bier": null,
+          "escort": null,
+          "car": [
+            4860,
+            2791,
+            3600,
+            null
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              395,
+              4860,
+              2782
+            ],
+            [
+              "p-mage",
+              390,
+              4860,
+              2782
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              8,
+              "p-archer",
+              "defend",
+              "피란문"
+            ],
+            [
+              8,
+              "p-mage",
+              "defend",
+              "피란문"
+            ]
+          ],
+          "actions": 16,
+          "flags": [
+            "event:siege-0",
+            "event:siege-mid",
+            "event:siege-1"
+          ]
+        },
+        "last": {
+          "st": 4,
+          "openWaterView": false,
+          "round": 9,
+          "phase": "won",
+          "screen": "battle",
+          "done": true,
+          "notice": null,
+          "modal": "result",
+          "reason": "북문에서 피란민이 빠져나올 길목을 지켰다. 주민 춘례는 방울 든 처녀가 붉은 실로 집을 지켰으나 어젯밤부터 폭포 쪽으로 줄이 당겨진다고 말했다. 안쪽 주민에게 가기 전, 폭포 절벽으로 이어진 실을 살피기로 했다.",
+          "cast": 31,
+          "active": "event-18",
+          "bier": null,
+          "escort": null,
+          "car": [
+            4860,
+            2791,
+            3600,
+            null
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              395,
+              4860,
+              2782
+            ],
+            [
+              "p-mage",
+              390,
+              4860,
+              2782
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              8,
+              "p-archer",
+              "defend",
+              "피란문"
+            ],
+            [
+              8,
+              "p-mage",
+              "defend",
+              "피란문"
+            ]
+          ],
+          "actions": 16,
+          "flags": [
+            "event:siege-0",
+            "event:siege-mid",
+            "event:siege-1"
+          ]
+        }
+      },
+      "normalAfterCataractAndActivationAdjustments": {
+        "entry": {
+          "st": 4,
+          "openWaterView": false,
+          "round": 1,
+          "phase": "aim",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 19,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": [
+            4860,
+            2791,
+            3600,
+            null
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              395,
+              4678,
+              5734
+            ],
+            [
+              "p-mage",
+              390,
+              4970,
+              5734
+            ]
+          ],
+          "objectives": null,
+          "out": [],
+          "actions": 0,
+          "flags": []
+        },
+        "outcome": {
+          "st": 4,
+          "openWaterView": false,
+          "round": 9,
+          "phase": "won",
+          "screen": "battle",
+          "done": true,
+          "notice": null,
+          "modal": "result",
+          "reason": "북문에서 피란민이 빠져나올 길목을 지켰다. 주민 춘례는 방울 든 처녀가 붉은 실로 집을 지켰으나 어젯밤부터 폭포 쪽으로 줄이 당겨진다고 말했다. 안쪽 주민에게 가기 전, 폭포 절벽으로 이어진 실을 살피기로 했다.",
+          "cast": 31,
+          "active": "event-18",
+          "bier": null,
+          "escort": null,
+          "car": [
+            4860,
+            2791,
+            3600,
+            null
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              395,
+              4860,
+              2782
+            ],
+            [
+              "p-mage",
+              390,
+              4860,
+              2782
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              8,
+              "p-archer",
+              "defend",
+              "피란문"
+            ],
+            [
+              8,
+              "p-mage",
+              "defend",
+              "피란문"
+            ]
+          ],
+          "actions": 16,
+          "flags": [
+            "event:siege-0",
+            "event:siege-mid",
+            "event:siege-1"
+          ]
+        },
+        "last": {
+          "st": 4,
+          "openWaterView": false,
+          "round": 9,
+          "phase": "won",
+          "screen": "battle",
+          "done": true,
+          "notice": null,
+          "modal": "result",
+          "reason": "북문에서 피란민이 빠져나올 길목을 지켰다. 주민 춘례는 방울 든 처녀가 붉은 실로 집을 지켰으나 어젯밤부터 폭포 쪽으로 줄이 당겨진다고 말했다. 안쪽 주민에게 가기 전, 폭포 절벽으로 이어진 실을 살피기로 했다.",
+          "cast": 31,
+          "active": "event-18",
+          "bier": null,
+          "escort": null,
+          "car": [
+            4860,
+            2791,
+            3600,
+            null
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              395,
+              4860,
+              2782
+            ],
+            [
+              "p-mage",
+              390,
+              4860,
+              2782
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              8,
+              "p-archer",
+              "defend",
+              "피란문"
+            ],
+            [
+              8,
+              "p-mage",
+              "defend",
+              "피란문"
+            ]
+          ],
+          "actions": 16,
+          "flags": [
+            "event:siege-0",
+            "event:siege-mid",
+            "event:siege-1"
+          ]
+        }
+      }
+    },
+    {
+      "stage": 5,
+      "normalBeforeLastAdjustments": {
+        "entry": {
+          "st": 5,
+          "openWaterView": false,
+          "round": 1,
+          "phase": "aim",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 19,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              395,
+              862,
+              9154
+            ],
+            [
+              "p-mage",
+              390,
+              1154,
+              9154
+            ]
+          ],
+          "objectives": null,
+          "out": [],
+          "actions": 0,
+          "flags": []
+        },
+        "outcome": {
+          "st": 5,
+          "openWaterView": false,
+          "round": 8,
+          "phase": "won",
+          "screen": "battle",
+          "done": true,
+          "notice": null,
+          "modal": "result",
+          "reason": "담허가 물길진으로 낙수를 둘로 가른 사이 설오가 동굴 안의 주박목을 쏘아 부쉈다. 그러나 옆으로 이어진 다른 실은 오히려 더 팽팽하게 당겨졌다. 일행은 나무다리의 부상자 운반대를 돕기 위해 내려간다.",
+          "cast": 23,
+          "active": "watch-5-pine-shot-3-1",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              455,
+              4932,
+              4546
+            ],
+            [
+              "p-mage",
+              454,
+              5665,
+              7322
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              8,
+              "p-archer",
+              "A14",
+              "watch-5-pine-shot-3-1"
+            ],
+            [
+              8,
+              "p-mage",
+              "M03",
+              "s5-cave-hound"
+            ]
+          ],
+          "actions": 16,
+          "flags": [
+            "event:lower-beasts-warning",
+            "event:lower-beasts",
+            "event:bell"
+          ]
+        },
+        "last": {
+          "st": 5,
+          "openWaterView": false,
+          "round": 8,
+          "phase": "won",
+          "screen": "battle",
+          "done": true,
+          "notice": null,
+          "modal": "result",
+          "reason": "담허가 물길진으로 낙수를 둘로 가른 사이 설오가 동굴 안의 주박목을 쏘아 부쉈다. 그러나 옆으로 이어진 다른 실은 오히려 더 팽팽하게 당겨졌다. 일행은 나무다리의 부상자 운반대를 돕기 위해 내려간다.",
+          "cast": 23,
+          "active": "watch-5-pine-shot-3-1",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              455,
+              4932,
+              4546
+            ],
+            [
+              "p-mage",
+              454,
+              5665,
+              7322
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              8,
+              "p-archer",
+              "A14",
+              "watch-5-pine-shot-3-1"
+            ],
+            [
+              8,
+              "p-mage",
+              "M03",
+              "s5-cave-hound"
+            ]
+          ],
+          "actions": 16,
+          "flags": [
+            "event:lower-beasts-warning",
+            "event:lower-beasts",
+            "event:bell"
+          ]
+        }
+      },
+      "normalAfterCataractAndActivationAdjustments": {
+        "entry": {
+          "st": 5,
+          "openWaterView": false,
+          "round": 1,
+          "phase": "aim",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 19,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              395,
+              862,
+              9154
+            ],
+            [
+              "p-mage",
+              390,
+              1154,
+              9154
+            ]
+          ],
+          "objectives": null,
+          "out": [],
+          "actions": 0,
+          "flags": []
+        },
+        "outcome": {
+          "st": 5,
+          "openWaterView": false,
+          "round": 8,
+          "phase": "won",
+          "screen": "battle",
+          "done": true,
+          "notice": null,
+          "modal": "result",
+          "reason": "담허가 물길진으로 낙수를 둘로 가른 사이 설오가 동굴 안의 주박목을 쏘아 부쉈다. 그러나 옆으로 이어진 다른 실은 오히려 더 팽팽하게 당겨졌다. 일행은 나무다리의 부상자 운반대를 돕기 위해 내려간다.",
+          "cast": 23,
+          "active": "watch-5-pine-shot-3-1",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              455,
+              4932,
+              4546
+            ],
+            [
+              "p-mage",
+              454,
+              5665,
+              7322
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              8,
+              "p-archer",
+              "A14",
+              "watch-5-pine-shot-3-1"
+            ],
+            [
+              8,
+              "p-mage",
+              "M03",
+              "s5-cave-hound"
+            ]
+          ],
+          "actions": 16,
+          "flags": [
+            "event:lower-beasts-warning",
+            "event:lower-beasts",
+            "event:bell"
+          ]
+        },
+        "last": {
+          "st": 5,
+          "openWaterView": false,
+          "round": 8,
+          "phase": "won",
+          "screen": "battle",
+          "done": true,
+          "notice": null,
+          "modal": "result",
+          "reason": "담허가 물길진으로 낙수를 둘로 가른 사이 설오가 동굴 안의 주박목을 쏘아 부쉈다. 그러나 옆으로 이어진 다른 실은 오히려 더 팽팽하게 당겨졌다. 일행은 나무다리의 부상자 운반대를 돕기 위해 내려간다.",
+          "cast": 23,
+          "active": "watch-5-pine-shot-3-1",
+          "bier": null,
+          "escort": null,
+          "car": null,
+          "heroes": [
+            [
+              "p-archer",
+              455,
+              4932,
+              4546
+            ],
+            [
+              "p-mage",
+              454,
+              5665,
+              7322
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              8,
+              "p-archer",
+              "A14",
+              "watch-5-pine-shot-3-1"
+            ],
+            [
+              8,
+              "p-mage",
+              "M03",
+              "s5-cave-hound"
+            ]
+          ],
+          "actions": 16,
+          "flags": [
+            "event:lower-beasts-warning",
+            "event:lower-beasts",
+            "event:bell"
+          ]
+        }
+      }
+    },
+    {
+      "stage": 6,
+      "normalBeforeLastAdjustments": {
+        "entry": {
+          "st": 6,
+          "openWaterView": false,
+          "round": 1,
+          "phase": "aim",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 26,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": [
+            5220,
+            5743,
+            1850,
+            null
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              455,
+              756,
+              5446
+            ],
+            [
+              "p-mage",
+              454,
+              1116,
+              5446
+            ],
+            [
+              "p-knight",
+              800,
+              984,
+              5683
+            ]
+          ],
+          "objectives": null,
+          "out": [],
+          "actions": 0,
+          "flags": []
+        },
+        "outcome": {
+          "st": 6,
+          "openWaterView": false,
+          "round": 12,
+          "phase": "won",
+          "screen": "battle",
+          "done": true,
+          "notice": null,
+          "modal": "result",
+          "reason": "휘겸과 함께 부상자 운반대를 북문 쉼터까지 무사히 데려왔다. 휘겸도 앞으로의 조사에 동행하기로 했다. 돌당골에는 제 몸을 가누지 못하는 살아 있는 주민들이 남아 있다.",
+          "cast": 35,
+          "active": "p-mage",
+          "bier": null,
+          "escort": null,
+          "car": [
+            12508,
+            5170,
+            1127,
+            17
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              485,
+              10688,
+              6189
+            ],
+            [
+              "p-mage",
+              486,
+              12211,
+              5515
+            ],
+            [
+              "p-knight",
+              509,
+              11082,
+              6427
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              12,
+              "p-archer",
+              "A01",
+              "foe-5-cluster"
+            ],
+            [
+              12,
+              "p-mage",
+              "M03",
+              "foe-4"
+            ]
+          ],
+          "actions": 35,
+          "flags": [
+            "event:bridge-crows",
+            "event:midboss-stage6-seen",
+            "event:pursuit",
+            "event:bridge-boars"
+          ]
+        },
+        "last": {
+          "st": 6,
+          "openWaterView": false,
+          "round": 12,
+          "phase": "won",
+          "screen": "battle",
+          "done": true,
+          "notice": null,
+          "modal": "result",
+          "reason": "휘겸과 함께 부상자 운반대를 북문 쉼터까지 무사히 데려왔다. 휘겸도 앞으로의 조사에 동행하기로 했다. 돌당골에는 제 몸을 가누지 못하는 살아 있는 주민들이 남아 있다.",
+          "cast": 35,
+          "active": "p-mage",
+          "bier": null,
+          "escort": null,
+          "car": [
+            12508,
+            5170,
+            1127,
+            17
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              485,
+              10688,
+              6189
+            ],
+            [
+              "p-mage",
+              486,
+              12211,
+              5515
+            ],
+            [
+              "p-knight",
+              509,
+              11082,
+              6427
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              12,
+              "p-archer",
+              "A01",
+              "foe-5-cluster"
+            ],
+            [
+              12,
+              "p-mage",
+              "M03",
+              "foe-4"
+            ]
+          ],
+          "actions": 35,
+          "flags": [
+            "event:bridge-crows",
+            "event:midboss-stage6-seen",
+            "event:pursuit",
+            "event:bridge-boars"
+          ]
+        }
+      },
+      "normalAfterCataractAndActivationAdjustments": {
+        "entry": {
+          "st": 6,
+          "openWaterView": false,
+          "round": 1,
+          "phase": "aim",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 26,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": [
+            5220,
+            5743,
+            1850,
+            null
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              455,
+              756,
+              5446
+            ],
+            [
+              "p-mage",
+              454,
+              1116,
+              5446
+            ],
+            [
+              "p-knight",
+              800,
+              984,
+              5683
+            ]
+          ],
+          "objectives": null,
+          "out": [],
+          "actions": 0,
+          "flags": []
+        },
+        "last": {
+          "st": 6,
+          "openWaterView": false,
+          "round": 9,
+          "phase": "flight",
+          "screen": "battle",
+          "done": false,
+          "notice": null,
+          "modal": "",
+          "reason": "",
+          "cast": 32,
+          "active": "p-archer",
+          "bier": null,
+          "escort": null,
+          "car": [
+            10656,
+            6310,
+            1414,
+            11
+          ],
+          "heroes": [
+            [
+              "p-archer",
+              455,
+              8877,
+              6148
+            ],
+            [
+              "p-mage",
+              486,
+              8901,
+              6213
+            ],
+            [
+              "p-knight",
+              645,
+              9199,
+              6078
+            ]
+          ],
+          "objectives": null,
+          "out": [
+            [
+              8,
+              "p-knight",
+              "S00",
+              "midboss-stage6"
+            ],
+            [
+              9,
+              "p-archer",
+              "A14",
+              "midboss-stage6"
+            ]
+          ],
+          "actions": 25,
+          "flags": [
+            "event:bridge-crows",
+            "event:midboss-stage6-seen",
+            "event:pursuit"
+          ]
+        }
+      }
+    }
+  ],
+  "errors": []
+}
