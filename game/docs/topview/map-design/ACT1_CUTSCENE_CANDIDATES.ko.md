@@ -1,5 +1,7 @@
 # 혼로 1막 실시간 컷신 후보 23개 (MAP 기획 인계)
 
+> **상세화 결과 (2026-12-01):** 본 23개는 초기 후보 이력으로 보존한다. 실제 MAP-3/서사/이벤트 대조를 거친 26개 제작 카드는 [공통 제작 계약](ACT1_CUTSCENE_IMPLEMENTATION_PLAN.ko.md), [01~05장](ACT1_01_05_CUTSCENE_DETAIL.ko.md), [06~10장](ACT1_06_10_CUTSCENE_DETAIL.ko.md)에 있다. 기존 08-M 실제 하강을 별도 보강하고, 10-2와 10-3은 각각 실제 상태 경계에 맞춰 두 카드로 분리했다. 구현 착수 시 이 상세 부록을 기준으로 하며 원본 후보 수/연출을 기계적으로 강제하지 않는다.
+
 2026-12-01 KST. 사용자 승인 사항: 컷신을 장별 스테이지 제작에 편입하고 본 후보 및 [공통 컷신 SOP](../WORLD_3D_CUTSCENE_SOP.ko.md)를 바탕으로 맵 기획 담당 ChatGPT 세션에서 상세화한다. 아래는 초기 시퀀스/연출 후보이며 맵·대사·사건을 새로 확정하거나 구현한 문서가 아니다. 최신 master의 실제 트리거/배우 ID/좌표와 대사를 대조하여 MAP-2 설계 카드를 보완한다. 기존 장별 명세에 덧붙이거나 연결하고 중복된 진실 원천을 만들지 않는다.
 
 근거: [1~3장 상세](ACT1_01_03_MAP2_DETAIL.ko.md), [4~10장 상세](ACT1_04_10_MAP2_DETAIL.ko.md), [1~3장 제작](ACT1_01_03_MAP3_REPORT.ko.md), [4~10장 제작](ACT1_04_10_MAP3_REPORT.ko.md), [현재 서사 원본](../../../../shared/data/narrative-current.json), [서사 기준](../../story/README.md), [대사 가이드](../../story/HONRO_NARRATIVE_VOICE_GUIDE_v2.0.md), [3D 현황](../WORLD_3D_STATUS.ko.md). 실제 실행판/후속 지도·기예 변경이 우선한다.
