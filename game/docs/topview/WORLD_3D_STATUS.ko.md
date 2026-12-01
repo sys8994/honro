@@ -7,14 +7,14 @@
 - ART-Q 천뢰는 확정 XYZ의 시작과 끝에 표시한다. 호리병의 화염·서리는 실제 폭발 좌표에 표시한다. 기예가 생성하는 반사·분열·설치·영역 형상과 피해 판정도 같은 월드 이벤트 및 공간 좌표를 사용한다. VFX-1 `c8b9746b`의 모델과 실제 비행 기록을 통합했다. 평사는 잔상 없이 표시하고, 다른 기예의 잔상은 실제 시뮬레이션 표본을 따른다. 기존 통달 `7a3cd624`는 별도 개편 결정까지 보류한다. [VFX-1 Ubuntu 검증](https://github.com/sys8994/honro/actions/runs/46556036726)
 - 타이틀의 **허공터**에서 연목의 기존 지형과 실제 XYZ 전투를 사용한다. 기존 일곱 수련 구역의 18개 표적을 합법적 지지면에 배치했다. 기존 네 동행·기예·경지·패시브 UI와 재수련을 사용한다. 진행 중 행동은 해결하고, 남아 있는 설치·소환 효과는 명시적인 재수련으로 초기화한 후 설정을 바꿀 수 있다. 수련 중 사용하는 프로필은 메모리 복제본이며 타이틀에 복귀할 때 기존 프로필 객체를 되돌린다.
 - 검증 진행 중이다. 표준 빌드, 타입 검사, 지형·연결로·공간 기예 정적 검사 38개가 통과했고 Cloud Chromium에서 허공터의 실제 지형 및 18개 표적 표시를 확인했다. 사동행 전환과 84개 기예, MP01 적용·해제 및 7경지, 실발사와 원래 XYZ 비행 저장의 복원을 검증했다. [수련 설정](../../../topview/evidence/m35/practice-menu.jpg) · [전장](../../../topview/evidence/m35/arena.jpg) · [충전](../../../topview/evidence/m35/charge.jpg) · [데스크톱](../../../topview/evidence/m35/practice-desktop.json) · [터치 에뮬레이션](../../../topview/evidence/m35/practice-touch.json)
-- Cloud SwiftShader 1180×637 전장 표본에서 33–34 draw calls, 약 98–123k triangles를 측정했다. 산문 경사로와 옛 초소 계단, 돌다리와 먼 줌 목교를 확인했다. 이 수치는 테스트 장면의 카운터이며 하드웨어 FPS와 모바일 실기 성능은 미측정이다. [전장 표본](../../../topview/evidence/m35/field.json) · [계단](../../../topview/evidence/m35/stairs.jpg) · [경사로](../../../topview/evidence/m35/ramp.jpg) · [목교 먼 줌](../../../topview/evidence/m35/upper-bridge-far.jpg) · [플레이 영상](../../../topview/evidence/m35/movement.mp4) · [회전 시점 빙호](../../../topview/evidence/m35/M02-rotated.jpg)
+- Cloud SwiftShader 1180×637 전장 표본에서 23–34 draw calls, 약 80–123k triangles를 측정했다. 산문 경사로와 옛 초소 계단, 돌다리와 먼 줌 목교를 확인했다. 이 수치는 테스트 장면의 카운터이며 하드웨어 FPS와 모바일 실기 성능은 미측정이다. [전장 표본](../../../topview/evidence/m35/field.json) · [계단](../../../topview/evidence/m35/stairs.jpg) · [경사로](../../../topview/evidence/m35/ramp.jpg) · [목교 먼 줌](../../../topview/evidence/m35/upper-bridge-far.jpg) · [플레이 영상](../../../topview/evidence/m35/movement.mp4) · [회전 시점 빙호](../../../topview/evidence/m35/M02-rotated.jpg) · [혼령탄](../../../topview/evidence/m35/O01.jpg) · [4개 기예의 비행·접촉 자료](../../../topview/evidence/m35/flight.json)
 - 공개 직접 접속은 Cloud의 프록시 CONNECT 단계에서 403이다. 정식 Pages 확인과 저장·조작 검사는 공개 Actions와 로컬 브라우저에 이어서 기록한다.
 
 ## SKILL · 공간 기예 독립 브랜치
 
 연목 M3.3에서 월벽시, 반탄파, 사면파, 회신참 및 후속 공간 기예를 독립 브랜치에 구현했다. 데스크톱·터치 에뮬레이션·XY 비교·구판 저장·연목 완료의 검수 근거와 미술 및 배포 상태를 [SKILL 작업 기록](WORLD_3D_SKILL_WORKLOG.ko.md)에 남겼다.
 
-SKILL-Q에서 만혼귀결의 고도 분산, 파산격의 실낙차, 견인참의 공중 표적 위치, 반탄파 약·강 충전과 사면파 복층 피해·저장을 보완·검수했다. 연목 집중 31건과 Ubuntu 표준 빌드가 통과했으며 결과는 통합 후보 브랜치에 있다. [집중 작업 기록](WORLD_3D_SKILL_WORKLOG.ko.md#skill-q--집중-보완-및-검수) · [실제 인게임 이미지](../../../topview/evidence/skill-q/README.md)
+SKILL-Q에서 만혼귀결의 고도 분산, 파산격의 실낙차, 견인참의 공중 표적 위치, 반탄파 약·강 충전과 사면파 복층 피해·저장을 보완·검수했다. 독립 브랜치에서 연목 집중 31건과 Ubuntu 표준 빌드를 통과했다. 통합판 실행 기록은 위 M3.5 항목에서 관리한다. [집중 작업 기록](WORLD_3D_SKILL_WORKLOG.ko.md#skill-q--집중-보완-및-검수) · [실제 인게임 이미지](../../../topview/evidence/skill-q/README.md)
 
 ## M3.3 · 연목 Hybrid Terrain Elevation
 
