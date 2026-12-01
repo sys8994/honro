@@ -29,6 +29,20 @@ export function modelKind(unit,battle){
   return campaignModels[unit.id]??kindOf(unit);
 }
 const loop=name=>name==='Idle'||name==='Walk';
+const chargeTicks=12,chargeAxis=new THREE.Vector3(0,0,1),fullChargeColor=new THREE.Color('#fff3c5');
+
+function chargeIndicator(){
+  const vertices=[];
+  for(let i=0;i<chargeTicks;i++){
+    const start=i*Math.PI*2/chargeTicks;
+    for(const angle of [start,start+Math.PI*1.35/chargeTicks])vertices.push(Math.sin(angle)*.30,Math.cos(angle)*.30,0);
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  const ring=new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({transparent:true,depthWrite:false,toneMapped:false}));
+  ring.name='aim3d-charge';
+  return ring;
+}
 
 export async function loadWorldActors(base, art, initialModels=chapterModels, stage){
   const assets=new URL('assets/characters3d/',base);
@@ -76,6 +90,7 @@ class WorldActors extends ActorMotion {
     this.pending=new Set();
     this.feedbackMaterials={hurt:new Map(),forecast:new Map(),hover:new Map()};
     this.point=new THREE.Vector3();
+    this.chargeDirection=new THREE.Vector3();
     this.frustum=new THREE.Frustum();
     this.viewProjection=new THREE.Matrix4();
     this.cullBounds=new THREE.Box3();
@@ -119,6 +134,11 @@ class WorldActors extends ActorMotion {
     }
     this.visible.clear();
     this.departures.clear();
+    if(this.chargeIndicator){
+      this.chargeIndicator.removeFromParent();
+      this.chargeIndicator.geometry.dispose();this.chargeIndicator.material.dispose();
+      this.chargeIndicator=null;
+    }
   }
 
   setPose(entry,subject,seconds){
@@ -157,7 +177,26 @@ class WorldActors extends ActorMotion {
     }
   }
 
-  update(e,_dt,charging,seconds,scene,camera,forecast){
+  chargeFeedback(e,scene,actor,skill,power){
+    if(power===null){
+      if(this.chargeIndicator)this.chargeIndicator.visible=false;
+      return;
+    }
+    const origin=scene.pred?.points?.[0]?.xyz??e.projectileOrigin(actor,skill,actor.angle).xyz??e.aimWorld(actor);
+    const heading=-actor.angle*Math.PI/180,pitch=(e.aimElevation(actor,skill)?.angle??0)*Math.PI/180;
+    this.chargeDirection.set(Math.cos(pitch)*Math.cos(heading),Math.sin(pitch),Math.cos(pitch)*Math.sin(heading));
+    if(!this.chargeIndicator){this.chargeIndicator=chargeIndicator();this.group.add(this.chargeIndicator);}
+    const ring=this.chargeIndicator,full=power>=1,reduced=scene.reducedMotion?.matches;
+    ring.visible=true;
+    ring.position.set(origin.x,origin.z,origin.y).addScaledVector(this.chargeDirection,.19);
+    ring.quaternion.setFromUnitVectors(chargeAxis,this.chargeDirection);
+    ring.geometry.setDrawRange(0,2*Math.max(1,Math.ceil(power*chargeTicks)));
+    ring.material.color.set(skill.color??globalThis.HONRO_CORE.CLASSES[actor.cls]?.color??'#ddc798');
+    if(full)ring.material.color.lerp(fullChargeColor,.72);
+    ring.material.opacity=.27+(reduced ? .31 : .49)*power;
+  }
+
+  update(e,dt,charging,seconds,scene,camera,forecast,charge){
     const b=e.b,now=performance.now()/1000;
     if(this.battle!==b){
       this.dispose();
@@ -167,6 +206,10 @@ class WorldActors extends ActorMotion {
     if(this.error)throw this.error;
     this.visible.clear();
     this.launches.clear();
+    const chargeActor=e.active;
+    const chargePower=charging&&e.usesHybridAim&&chargeActor&&charge?.skill&&Number.isFinite(charge.power)&&
+      scene.aimMode?.()&&!scene.uiBlocked?.()?Math.max(0,Math.min(1,charge.power)):null;
+    this.chargeFeedback(e,scene,chargeActor,charge?.skill,chargePower);
     const active=new Set();
     const signals=this.motions.get(scene);
     if(camera){
@@ -226,6 +269,15 @@ class WorldActors extends ActorMotion {
       entry.root.rotation.y=kind==='refuge_gate'?0:Math.atan2(heading.x,heading.y)+spin;
       let subject=player?this.player(u,kind,this.projection,now-this.origin,charging,b.active,motion):
         this.creature(u,kind,this.projection,now-this.origin,b.active,motion);
+      if(chargePower!==null&&u===chargeActor&&(subject.clip==='Draw'||subject.clip==='Hold')){
+        entry.chargeDraw=chargePower;
+        const held=chargePower>=1&&entry.model.clips.has('Hold');
+        subject={...subject,clip:held?'Hold':'Draw',phase:held?0:chargePower};
+      }else if(entry.chargeDraw>0&&subject.clip==='Idle'&&dt>0&&!scene.reducedMotion?.matches&&e.canAct()){
+        // Return along the same draw to lower the weapon after a cancelled hold.
+        entry.chargeDraw=Math.max(0,entry.chargeDraw-dt/.24);
+        if(entry.chargeDraw>0)subject={...subject,clip:'Draw',phase:entry.chargeDraw};
+      }else entry.chargeDraw=0;
       restoreCutscenePose(entry);
       const blocking=scene?.cutscene?.actor(u.id);
       let acting;

@@ -200,14 +200,17 @@ export function spatialEngine(C,space,projection,world) {
       const product=globalThis.HonroTopview,app=globalThis.HonroApp;
       if(app?.engine===this){const turn=this.b.round+'|'+this.b.active;
         if(this.controlTurn!==undefined&&this.controlTurn!==turn)app.cancelInput({keepPan:this.b.side===0&&this.b.phase==='aim'});this.controlTurn=turn;
+        if(this.usesHybridAim)app.scene?.syncAim3dTurn?.();
       }
       if(this.canAct()&&app?.engine===this&&app.canInput()){
         const u=this.active,keys=product.controls,dx=keys.x,dy=keys.y;
-        const aiming=this.b.tvMoveLocked||keys.shift||app.charging;
+        const aiming=this.b.tvMoveLocked||keys.shift||app.charging||this.usesHybridAim&&app.scene?.aimMode();
         const keyboard=keys.source==='keyboard';
         const walking=!aiming&&keyboard&&(dx||dy);
         if(!aiming&&!dx&&!dy)product.updateFieldMove?.();
-        if(dx||dy){
+        if(aiming&&this.usesHybridAim){
+          if(dx||dy)product.updateAim3d?.(this,u,dt/app.playbackSpeed(),dx,dy,keys.source);
+        }else if(dx||dy){
           const view=app.scene?.directionProjection?.(u,aiming?bowPlane:0)||projection;
           const raw=view.inverse(dx,dy),want=direction(raw.x,raw.y);
           const prev=u.tvHeading??{x:Math.cos(u.angle*Math.PI/180),y:-Math.sin(u.angle*Math.PI/180)};

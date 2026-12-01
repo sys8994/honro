@@ -85,7 +85,7 @@ async function fullLibrary(manifest){
 }
 export async function loadProject(file){const manifest=await request(file),refs=manifest.assetPaths;const [base,library,stages]=await Promise.all([loadData(manifest.base,refs?.base),fullLibrary(manifest),Promise.all(manifest.stages.map((file,i)=>loadData(file,refs?.stages[i])))]);return {...base,library,stages};}
 // The hint is read-only. App.load remains the sole migration/save authority.
-function savedHint(){try{const p=JSON.parse(localStorage.getItem('honro-first-act-profile-1'));return p?.game==='honro'&&[1,2,3,4,5].includes(p.schema)&&p.heroes&&Array.isArray(p.recruited)&&p.recruited.includes('archer')?p:null;}catch{return null;}}
+function savedHint(){try{const key=globalThis.HonroTopview?.profileKey||'honro-first-act-profile-1';const p=JSON.parse(localStorage.getItem(key));return p?.game==='honro'&&[1,2,3,4,5].includes(p.schema)&&p.heroes&&Array.isArray(p.recruited)&&p.recruited.includes('archer')?p:null;}catch{return null;}}
 export function destination(profile){
  const content=globalThis.HONRO_CONTENT?.stages;
  const last=content?.at(-1)?.id??(globalThis.HONRO_ACT5_RELEASE===true?50:globalThis.HONRO_ACT4_RELEASE===true?40:30);

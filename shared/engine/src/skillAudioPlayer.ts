@@ -34,7 +34,14 @@ export class SkillAudioPlayer{
   const ctx=this.audio.context!,group=ctx.createGain(),trim=trimGain(CHARGE_AUDIO_TRIM_DB[profile.charge]);group.gain.value=.22*trim;group.connect(this.audio.master!);const at=ctx.currentTime,join=at+Math.max(.02,buffer.duration-.04),first=this.voice(attack,'charge',1,1,group,at),held=this.voice(loop,'charge',0,1,group,join,true);if(!first||!held){if(first)this.stop(first);if(held)this.stop(held);group.disconnect();return false;}
   first.gain.gain.setValueAtTime(1,join);first.gain.gain.linearRampToValueAtTime(0,join+.04);held.gain.gain.setValueAtTime(0,join);held.gain.gain.linearRampToValueAtTime(1,join+.04);let remaining=2;for(const v of[first,held]){const ended=v.source.onended;v.source.onended=ev=>{ended?.call(v.source,ev);if(--remaining===0)group.disconnect();};}this.charge={actor:actor.id,skill,gain:group,voices:[first,held],target:.22*trim,trim};this.counts.chargeStarts++;return true;
  }
- updateCharge(actor:Unit|undefined,skill:string,seconds:number,valid:boolean){const c=this.charge;if(!c)return;if(!valid||!actor||actor.id!==c.actor||skill!==c.skill||actor.dead||!this.ready()){this.stopCharge();return;}const target=(.22+.05*Math.max(0,Math.min(1,seconds/2.4)))*c.trim;if(Math.abs(target-c.target)>.012*c.trim){c.gain.gain.setTargetAtTime(target,this.audio.context!.currentTime,.045);c.target=target;}}
+ updateCharge(actor:Unit|undefined,skill:string,seconds:number,valid:boolean,strength?:number){
+  const c=this.charge;if(!c)return;
+  if(!valid||!actor||actor.id!==c.actor||skill!==c.skill||actor.dead||!this.ready()){this.stopCharge();return;}
+  const level=Math.max(0,Math.min(1,strength??seconds/2.4)),target=(.22+.05*level)*c.trim;
+  if((level===1&&target!==c.target)||Math.abs(target-c.target)>.012*c.trim){
+   c.gain.gain.setTargetAtTime(target,this.audio.context!.currentTime,.045);c.target=target;
+  }
+ }
  stopCharge(){const c=this.charge;if(!c)return;this.charge=null;for(const v of c.voices)this.stop(v);}
  stopAll(){this.stopCharge();for(const v of[...this.voices.values()])this.stop(v);}
  setPaused(value:boolean){this.paused=value;if(value)this.stopAll();}

@@ -6,6 +6,29 @@ import {center} from './terrain.mjs';
 const maxMarks=512;
 const maxShadows=96;
 const shadowResolution=32;
+const facingOutline=[
+  [.47,-.24],[.58,-.245],[.91,-.027],[.78,-.042],
+  [.47,.24],[.58,.245],[.91,.027],[.78,.042],
+];
+const controlledField=(scene,e)=>e.usesHybridAim&&!!scene.playerCanInput;
+const aimingNow=(scene,charging=false)=>scene.playerCanInput()&&(charging||scene.aimMode?.());
+
+function facingMark(){
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.BufferAttribute(new Float32Array(facingOutline.length*3),3)
+    .setUsage(THREE.DynamicDrawUsage));
+  const colors=new Float32Array(facingOutline.length*3);
+  const bronze=new THREE.Color(0xb58a48),ivory=new THREE.Color(0xffe3a7);
+  for(let i=0;i<facingOutline.length;i++)(i%4<2?bronze:ivory).toArray(colors,i*3);
+  geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));
+  geometry.setIndex([0,1,2,0,2,3,4,5,6,4,6,7]);
+  const mark=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,
+    opacity:.83,depthWrite:false,toneMapped:false,side:THREE.DoubleSide,forceSinglePass:true,polygonOffset:true,
+    polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
+  mark.frustumCulled=false;
+  mark.visible=false;
+  return mark;
+}
 
 function shadowMap(){
   const bytes=new Uint8Array(shadowResolution**2*4);
@@ -41,13 +64,43 @@ export class WorldMarks {
     this.shadows.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.shadows.frustumCulled=false;
     this.shadows.count=0;
-    world.add(this.shadows,this.ink);
+    this.facing=facingMark();
+    world.add(this.shadows,this.ink,this.facing);
   }
   dispose(){
-    for(const mesh of [this.shadows,this.ink]){
+    for(const mesh of [this.shadows,this.ink,this.facing]){
       mesh.removeFromParent();mesh.geometry.dispose();mesh.material.dispose();
     }
     this.texture.dispose();
+  }
+  updateFacing(scene,e){
+    const mark=this.facing,active=e.active;
+    mark.visible=false;
+    if(!active||active.side!==0||active.summoned||active.enthrall||active.airborne||
+        !controlledField(scene,e)||!scene.playerCanInput()||scene.aimMode?.())return;
+    const foot=e.actorWorld(active),angle=-(active.angle||0)*Math.PI/180;
+    const previous=this.facingPose,version=e.b.sceneVersion,waterfall=e.b.honroState?.waterfallSight;
+    if(previous?.actor===active&&previous.angle===angle&&previous.version===version&&previous.waterfall===waterfall&&
+        previous.x===foot.x&&previous.y===foot.y&&previous.z===foot.z){
+      mark.visible=previous.supported;
+      return;
+    }
+    const pose=this.facingPose={...foot,angle,actor:active,version,waterfall,supported:false};
+    const dx=Math.cos(angle),dy=Math.sin(angle);
+    const sample=(forward,lateral)=>{
+      const floor=this.spatial.support(foot.x+dx*forward-dy*lateral,foot.y+dy*forward+dx*lateral,foot.z+.18);
+      return floor?.landable&&Math.abs(floor.z-foot.z)<.18?floor:null;
+    };
+    const ahead=sample(.90,0);
+    if(!ahead||e.sweepTerrain({...foot,z:foot.z+.13},{...ahead,z:ahead.z+.13}))return;
+    const points=mark.geometry.getAttribute('position');
+    for(let i=0;i<facingOutline.length;i++){
+      const floor=sample(...facingOutline[i]);
+      if(!floor)return;
+      points.setXYZ(i,floor.x,floor.z+.029,floor.y);
+    }
+    points.needsUpdate=true;
+    mark.visible=pose.supported=true;
   }
   placeShadow(x,y,z,normal){
     this.pose.position.set(x,z,y);
@@ -78,6 +131,7 @@ export class WorldMarks {
     }
     this.shadows.count=shadowCount;
     this.shadows.instanceMatrix.needsUpdate=true;
+    this.updateFacing(scene,e);
     const g=this.ink.geometry,xyz=g.getAttribute('position'),colors=g.getAttribute('color'),terrain=this.terrain;
     let count=0;
     const point=(x,y)=>{
@@ -157,21 +211,28 @@ function plane(scene,x,y,height=0,xyz){
 const hiddenEffect=[0,0,0,0,-100,-100];
 export function worldAimPreview(scene,e,skill,power,charging){
   const active=e.active,b=e.b;
+  const field=controlledField(scene,e);
+  if(field&&!aimingNow(scene,charging)){
+    scene.xyzPreview=null;
+    return scene.pred=null;
+  }
   if(!active||!skill||skill.passive||scene.cutscene||scene.storyFrozen||!e.canAct())return scene.pred=null;
-  if(!charging&&!scene.aimMode?.()&&(e.keyboardWalker===active||active.tvPath?.length))return scene.pred=null;
+  if(!field&&!charging&&!scene.aimMode?.()&&(e.keyboardWalker===active||active.tvPath?.length))return scene.pred=null;
   const planned=skill.id==='A09'?scene.plannedTurn:null;
   const targetPower=planned?.power??(charging?power:active.lastPower??power);
   const angle=planned?.angle??active.angle;
+  const elevation=e.aimElevation?.(active,skill)?.angle;
   const actorState=b.units.map(u=>[u.id,u.x,u.y,u.h,u.r,u.hp,u.shield,u.dead,u.side,u.airborne,u.groundedByPull,
     u.honroVariant,u.honroType,u.enthrall,u.bound,u.summonKind,u.summonFloating,u.summonXYZ?.z,
     u.eaterCapturedBy,u.honroMonsterState?.mergedInto,u.existenceShift]);
   // Save time only when the simulator inputs are the same. Moving a cached
   // XY guide would place its XYZ contact on the wrong side of a ledge.
   const key=JSON.stringify([b.shot,b.round,b.active,b.rng,b.sceneVersion,b.wind,b.physics?.revision,
-    actorState,b.fields,b.stakes,active.ranks,active.tune,active.equipmentIds,active.equipment,skill.id,angle,targetPower,planned?.order,e.inspectWorldImpact]);
+    actorState,b.fields,b.stakes,active.ranks,active.tune,active.equipmentIds,active.equipment,skill.id,angle,elevation,targetPower,planned?.order,e.inspectWorldImpact]);
   if(scene.xyzPreview?.battle!==b||scene.xyzPreview.key!==key){
-    const prediction=planned?.order?e.predictTurn(active,angle,targetPower,planned.order):e.predict(active,skill,angle,targetPower);
-    scene.xyzPreview={battle:b,key,prediction,power:targetPower,angle};
+    const prediction=planned?.order?e.predictTurn(active,angle,targetPower,planned.order):
+      e.predict(active,skill,angle,targetPower,undefined,true,false,elevation);
+    scene.xyzPreview={battle:b,key,prediction,power:targetPower,angle,elevation};
   }
   return scene.pred=scene.xyzPreview.prediction;
 }
@@ -234,7 +295,8 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
       ui.save();ui.transform(...transform);C.drawCombatPassives(ui,passives,time);ui.restore();
     }
   }
-  if(e.canAct()&&skill&&!scene.storyFrozen){
+  const indicateAim=controlledField(scene,e)?aimingNow(scene,charging):e.canAct()&&!scene.storyFrozen;
+  if(indicateAim&&skill&&!e.aimElevation?.(active,skill)){
     const targetPower=charging?power:(active.lastPower??power);
     const origin=e.projectileOrigin(active,skill,active.angle);
     const transform=plane(scene,origin.x,origin.y,bowPlane,origin.xyz);
