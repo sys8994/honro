@@ -35,8 +35,11 @@ export function placeBierEntries(b,space){
 }
 export function prepareMap3(b,space,stage){
   const {actorSites,spawnSites}=space.map;
+  // Materialize the native middle defense wave before binding its Tiled slots.
+  if(b.honroStage===4)G.HonroEncounters.configure(b);
   const original=new Map(b.units.map(unit=>[unit.id,unit]));
-  b.units=b.units.filter(unit=>unit.side!==1||unit.honroObjectiveTarget||unit.honroMidboss);
+  const boss=unit=>unit.honroMidboss||unit.honroFinalBoss||unit.id==='boss';
+  b.units=b.units.filter(unit=>unit.side!==1||unit.honroObjectiveTarget||boss(unit));
   const enemyIds=new Set(b.units.map(unit=>unit.id));
   let count=0;
   for(const [id,site] of Object.entries(actorSites)){
@@ -52,7 +55,8 @@ export function prepareMap3(b,space,stage){
     Object.assign(u,{id,group,honroCluster:'map3-'+site.role,honroContributionId:id});
     b.units.push(u);count++;
   }
-  b.tvPopulation=count+b.units.filter(u=>u.side===1&&u.honroMidboss).length+Object.keys(spawnSites).length;
+  b.tvPopulation=count+b.units.filter(u=>u.side===1&&boss(u)).length+
+    Object.values(spawnSites).filter(site=>G.HonroWorld.archetypes[site.kind]).length;
   if(b.honroStage===1){
     for(const [id,key] of Object.entries({shrine:'witness',lookout:'more',woodcutter:'witness'})){
       b.honroMapAnchors[id]??={};
@@ -63,7 +67,7 @@ export function prepareMap3(b,space,stage){
 }
 
 function projectMap3Events(b,space){
-  const {map,cell}=space;
+  const {map}=space;
   const escortEvents=new Set(['road-pressure','sniper-seen','right-cliff','last-flight']);
   for(const event of b.honroEvents){
     if(b.honroStage===1&&map.anchors[event.id]){
@@ -83,11 +87,25 @@ function projectMap3Events(b,space){
       delete event.when.progress;
     }
     const socket=b.honroStage===1&&event.id==='cart'?'cart-wave':event.id;
-    const sites=Object.entries(map.spawnSites).filter(([id])=>id.startsWith(socket+'/'));
-    if(!sites.length)continue;
-    event.action={type:'multi',actions:sites.map(([,site])=>({type:'spawn',n:1,
-      kind:site.kind,x:site.x*cell,y:site.y*cell,maxDistance:cell,clearance:4,tvAuthored:true,tvLevel:site.level}))};
+    const actions=map3SpawnActions(space,socket);
+    if(!actions.length)continue;
+    if(b.honroStage===8){
+      // The bier encounter owns the warning, opportunity and atomic admission.
+      event.action.n=actions.length;
+    }else event.action={type:'multi',actions};
   }
+  if(b.honroStage===10){
+    // The old hounds are part of the bounded finale schedule on this map.
+    const event=b.honroEvents.find(ev=>ev.id==='sodan-hounds');
+    if(event)event.action=null;
+  }
+}
+
+export function map3SpawnActions({map,cell},group){
+  return Object.entries(map.spawnSites).filter(([id])=>id.startsWith(group+'/')).map(([id,site])=>({
+    type:'spawn',n:1,kind:site.kind,x:site.x*cell,y:site.y*cell,maxDistance:cell,clearance:4,
+    tvAuthored:true,tvLevel:site.level,contributionSource:id
+  }));
 }
 
 // Native actors, named sites and event positions are authored in the original

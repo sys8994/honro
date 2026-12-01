@@ -7,7 +7,7 @@ import {groundScene} from './scene.mjs';
 import {riverPath} from './ground.mjs';
 import {fieldTextures} from './field-textures.mjs';
 import {installRiverStory,restoreRiverSites} from './river-chapters.mjs';
-import {prepareMap3, projectBattle,configureAirspace,placeBierEntries} from './campaign-field.mjs';
+import {prepareMap3, projectBattle,configureAirspace,placeBierEntries,map3SpawnActions} from './campaign-field.mjs';
 import {installChapterMotion} from './chapter-motion.mjs';
 import {bowPlane,actorBody} from './body.mjs';
 import {perspectiveAmount,minimapFootprint} from './perspective.mjs';
@@ -89,8 +89,8 @@ function loadExteriorGrass(){
   }
   return exteriorGrass;
 }
-const pilotStages=new Set([1,2,3]);
-const supportsMap3=id=>product.world3d&&!product.review&&pilotStages.has(id);
+const map3Stages=new Set([1,2,3,4,5,6,7,8,9,10]);
+const supportsMap3=id=>product.world3d&&!product.review&&map3Stages.has(id);
 const fieldKey=(id,version)=>version?id+':'+version:id;
 const defaultVersion=id=>supportsMap3(id)?'map3':'';
 function saveVersion(b){
@@ -165,9 +165,18 @@ product.atGroundSite=(b,u,m,radius)=>{
     !world.collision.sweep({x,y,z:z+offset},{...goal,z:goal.z+offset},0);
 };
 product.atExit=(b,u,m)=>product.atGroundSite(b,u,m,120);
+product.map3SpawnActions=group=>map3SpawnActions(product.space,group);
+product.rescueGuardOnShelf=(b,u,target)=>{
+  const e=G.HonroApp?.engine,world=product.spatial;
+  const foot=unit=>e?.b===b?e.actorWorld(unit):world.toWorld(center(unit).x,center(unit).y);
+  const support=unit=>{const p=foot(unit);return world.support(p.x,p.y,p.z+.035,t=>t.landable);};
+  const a=support(u),z=support(target);
+  return !!a&&!!z&&Math.abs(a.z-z.z)<.42&&
+    !world.collision.sweep({...a,z:a.z+.64},{...z,z:z.z+.64},.03);
+};
 
 const nativeCapacity=G.HonroEncounters.populationCap;
-G.HonroEncounters.populationCap=b=>b.honroTopview&&Number.isInteger(b.tvPopulation)?b.tvPopulation:nativeCapacity(b);
+G.HonroEncounters.populationCap=b=>b.honroTopview&&Number.isInteger(b.tvPopulation)&&b.honroStage!==8?b.tvPopulation:nativeCapacity(b);
 const rules=G.HonroStageRules, sanitize=rules.sanitizeStageBattle;
 rules.sanitizeStageBattle=b=>b?.honroTopview?b:sanitize(b);
 const place=G.HonroTerrain.place;

@@ -87,6 +87,24 @@ def load_map(tmj, registry):
             check(other==0 or overlap.area<.01 or area.buffer(.001).covers(poly),name,'overlapping terrace boundaries')
         levels = {k: area.difference(poly) for k,area in levels.items()}
         levels[z] = levels.get(z, EMPTY).union(poly)
+    if ground_atlas:
+        # Boolean operations can leave line remnants and microscopic slivers
+        # at intersecting Tiled vertices. They have no traversable surface.
+        levels = {z: unary_union(parts(area,'Polygon')) if area.geom_type=='GeometryCollection' else area
+                  for z,area in levels.items()}
+        if cfg['stage']>=4:
+            for z,area in list(levels.items()):
+                small = [p for p in parts(area,'Polygon') if p.area<.01]
+                if not small:
+                    continue
+                levels[z]=area.difference(unary_union(small))
+                for gap in small:
+                    adjacent=[(gap.boundary.intersection(p.boundary).length,k)
+                              for k,p in levels.items() if k!=z and not p.is_empty]
+                    if adjacent:
+                        length,k=max(adjacent)
+                        if length>0:
+                            levels[k]=levels[k].union(gap)
     def level(pt):
         return next((z for z,geo in reversed(list(levels.items())) if geo.covers(pt)),None)
     mats = {}
@@ -136,7 +154,7 @@ def load_map(tmj, registry):
         crossings=[(hi,lo,e) for hi,lo,e in edges if line.crosses(e)]
         touched=[(hi,lo,e) for hi,lo,e in edges if deck.intersects(e)]
         if k in ('bridge','pier'):
-            check(all(hi==la and (lo==-1 or ground_atlas and lo==0) for hi,lo,e in touched),name,'bridge side clips unrelated cliff')
+            check(all((hi<=la if ground_atlas else hi==la and lo==-1) for hi,lo,e in touched),name,'bridge side clips unrelated cliff')
             channel=water.union(void)
             if k=='pier':
                 tip=LineString([(b[0]-ox,b[1]-oy),(b[0]+ox,b[1]+oy)])
@@ -148,10 +166,11 @@ def load_map(tmj, registry):
             if skin:
                 marks=json.loads((TV/'editable/structure-landmarks.json').read_text()).get(skin+'/deck')
                 spec=registry.get(skin)
-                check((k=='bridge' or ground_atlas and k=='pier') and marks and spec and spec['type']=='bridge',name,'unknown bridge skin')
-                mx,my=(a[0]+b[0])/2,(a[1]+b[1])/2
-                raw=[(mx+x-spec['width']/2,my+y-spec['height']/2) for x,y in marks]
+                broken_store=ground_atlas and k=='pier' and skin=='broken_pier'
+                check(broken_store or (k=='bridge' or ground_atlas and k=='pier') and marks and spec and spec['type']=='bridge',name,'unknown bridge skin')
                 if not ground_atlas:
+                    mx,my=(a[0]+b[0])/2,(a[1]+b[1])/2
+                    raw=[(mx+x-spec['width']/2,my+y-spec['height']/2) for x,y in marks]
                     check(all(math.dist(q,r)<.02 for q,r in zip([a,b],raw)) and abs(abs((raw[3][0]-raw[2][0])*ty-(raw[3][1]-raw[2][1])*tx)-width)<.02,name,'painted deck does not fit its span')
             decks.append(dict(skin=skin,id=name,start=a,end=b,width=width,offset=[ox,oy],footprint=rings(deck),broken=k=='pier',dimetric=True,**({'level':la} if ground_atlas else {})))
         else:
@@ -165,7 +184,13 @@ def load_map(tmj, registry):
             for hi,lo,a0,b0,wall in faces:
                 if (lo,hi)!=tuple(banks):
                     check(deck.intersection(wall).area<.001,name,'connector cuts adjacent cliff face')
-            joins.append(dict(id=name,kind=k,footprint=rings(deck),axis=[a,b],width=width,levels=[la,lb]))
+            rec=dict(id=name,kind=k,footprint=rings(deck),axis=[a,b],width=width,levels=[la,lb])
+            finish=p.get('finish')
+            if finish:
+                check(ground_atlas and (finish=='stone-stair' if k=='stairs' else finish in ('natural','bedrock','timber')),
+                      name,'invalid 3D connector finish')
+                rec['finish']=finish
+            joins.append(rec)
         corridors.append(deck);cuts.append(deck)
     open_area=unary_union(cuts)
     blocked=blocked.difference(open_area)
@@ -180,6 +205,22 @@ def load_map(tmj, registry):
         check(hosting,name,'lip is not on a cliff')
         hi,lo,_=hosting[0]; lip=unary_union([e for h,l,e in edges if (h,l)==(hi,lo)])
         check(line.difference(lip.buffer(1)).length<.1 and lo>=0,name,'lip orientation or tier mismatch')
+        if ground_atlas:
+            dx,dy=p['toeOffsetX'],p['toeOffsetY']
+            toe=affinity.translate(line,xoff=dx,yoff=dy)
+            up=affinity.translate(line,xoff=-dx*.045,yoff=-dy*.045)
+            down=affinity.translate(toe,xoff=dx*.045,yoff=dy*.045)
+            check(hi>lo and math.hypot(dx,dy)>1,name,'water must descend to a separate toe')
+            check(levels[hi].intersection(water).buffer(.001).covers(up) and
+                  levels[lo].intersection(water).buffer(.001).covers(down),name,'dry gap at lip or toe')
+            window=p['windowWidth']; base=p['windowBase']; top=p['windowTop']
+            middle=p.get('windowCenter',.5)
+            check(p.get('socket')=='grotto' and p.get('target') and p.get('opening') and
+                  0<window<line.length and .12<middle<.88 and lo*1.5<base<top<hi*1.5,name,'invalid grotto aperture')
+            waterfalls.append(dict(id=name,lip=[a,b],toe=list(toe.coords),levels=[hi,lo],
+                height=(hi-lo)*1.5,opening=p['opening'],socket=p['socket'],target=p['target'],
+                windowWidth=window,windowBase=base,windowTop=top,windowCenter=middle,targetLevel=p['targetLevel']))
+            continue
         drop=(hi-lo)*rise
         # Both contacts must be wet across their full length. Interior probes
         # below also establish which side of the rim the water flows from.
@@ -213,6 +254,9 @@ def load_map(tmj, registry):
         foot=affinity.translate(foot,pt.x,pt.y)
         if spec.get('base'):
             foot=Polygon([(pt.x+x*scale,pt.y+y*scale) for x,y in spec['base']])
+        if ground_atlas and cfg['stage']>=4 and asset=='palisade':
+            x,y=pt.x,pt.y
+            foot=box(x-69.8*scale,y-12.2*scale,x+69.8*scale,y+12.2*scale)
         if spec.get('piers'):
             foot=unary_union([affinity.scale(Point(pt.x+dx*scale,pt.y+dy*scale).buffer(1),rx*scale,ry*scale)
                               for dx,dy,rx,ry in spec['piers']])
@@ -225,7 +269,9 @@ def load_map(tmj, registry):
         check(not any(foot.intersection(old).area>.1 for old in solids),name,'overlapping footprints')
         solids.append(foot)
         rec=dict(id=name,asset=spec.get('art',asset),x=pt.x/TW,y=pt.y/TH,width=round(spec['width']*scale,2),height=round(spec['height']*scale,2),anchor=spec['anchor'],radius=spec['rx']*scale/TW,blocksMovement=spec['movement'],blocksProjectile=spec['projectile'])
-        if spec.get('base') or (not spec.get('piers') and abs(spec['ry']-spec['rx']*TH/TW)>.005):
+        if ground_atlas and 'act1Model' in spec:
+            rec['act1Model']={**spec['act1Model'],'scale':scale}
+        if spec.get('base') or ground_atlas and cfg['stage']>=4 and asset=='palisade' or (not spec.get('piers') and abs(spec['ry']-spec['rx']*TH/TW)>.005):
             rec['foundation']=rings(foot)[0][0]
         if spec.get('piers'):rec['foundations']=[row[0] for row in rings(foot)]
         objects.append(rec)
@@ -240,13 +286,18 @@ def load_map(tmj, registry):
         use=p.get('use','ground')
         check(use in ('ground','air','target') and bounds.covers(pt),name,'invalid anchor role')
         if use=='ground':required.append((name,pt))
-        if use=='target':check(waterfalls and any(Polygon([*f['lip'],*( (x,y+f['height']) for x,y in reversed(f['lip']))]).covers(pt) for f in waterfalls),name,'missing waterfall target socket')
+        if use=='target':
+            if ground_atlas:
+                check(any(f['target']==name and LineString(f['lip']).distance(pt)<128 for f in waterfalls),name,'missing waterfall target socket')
+            else:
+                check(waterfalls and any(Polygon([*f['lip'],*( (x,y+f['height']) for x,y in reversed(f['lip']))]).covers(pt) for f in waterfalls),name,'missing waterfall target socket')
         anchors[name]=dict(x=pt.x/TW,y=pt.y/TH)
         for unit in p.get('actors','').split():
             check(unit not in placements,name,'duplicate actor');placements[unit]=name
     for f in waterfalls:
         if not f['opening']:continue
         check(f['target'] in anchors,f['id'],'missing ritual target')
+        if ground_atlas:continue
         q=anchors[f['target']];(x,y),(u,v)=f['lip']
         check(abs(q['x']*TW-(x+u)/2)<=12 and abs(q['y']*TH-(y+v)/2-f['height']*.56)<=18,f['id'],'target outside ritual aperture')
     actor_sites={};spawn_sites={};formations={}

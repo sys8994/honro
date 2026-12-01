@@ -68,7 +68,11 @@ export function installChapterMotion(product){
     const h=center(escort),nearExit=distance(h,exit)<270;
     if(!nearExit&&distance(at,h)<110)return;
     const before={x:car.x,y:car.y};
-    follow(e,car,nearExit?exit:h,dt*360);
+    if(e.b.tvMap3&&e.b.honroStage===6){
+      const mid=e.unit('midboss-stage6'),atBoss=mid&&center(mid);
+      if(alive(mid)&&distance(at,atBoss)<125)return;
+      product.escortAdvance(e,car,dt*360);
+    }else follow(e,car,nearExit?exit:h,dt*360);
     globalThis.HonroObjectiveContributions?.escort(e.b,'rescue-carrier',car,exit,[escort],before,0);
   };
   product.sodanWalk=(e,u,goal,dt)=>{follow(e,u,goal,310*dt);};

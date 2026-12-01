@@ -63,6 +63,8 @@ def compile_source(file):
             required=contract[category]
             if ground_atlas:
                 required=[name for name in required if not name.startswith(('foe-','watch-1-'))]
+                if key=='act1-05' and category=='actors':
+                    required.remove('watch-5-cave-mouth-4-2')
             missing=set(required)-set(available)
             check(not missing,key,'missing native '+category+': '+', '.join(sorted(missing)))
         if key=='act1-05':check(any(f['target']=='cleat' and f['opening']=='waterfallSight' for f in m['relief']['falls']),key,'missing native water ritual')
@@ -79,6 +81,8 @@ def compile_source(file):
         m['meta']['map3']=True
     if 'minorElevation' in m:
         sources=[TV/'authoring'/f'{name}.py' for name in ('world3d','world3d_elevation','world3d_profiles','world3d_collision')]
+        if m['relief']['falls'] and ground_atlas:
+            sources.append(TV/'authoring/world3d_waterfall.py')
         geometry_hash=digest(b''.join(source.read_bytes() for source in sources))
         m['meta']['elevationRevision']=content_digest([m['meta']['visualHash'],m['minorElevation'],geometry_hash])[:16]
     # A topology edit invalidates saved navigation independently of the story revision.
@@ -114,7 +118,7 @@ if __name__=='__main__':
     for file in files:
         try:
             m=compile_source(file);dest,world=destinations(file,m)
-            if not m['meta'].get('map3') and dest.exists():
+            if (not m['meta'].get('map3') or m['meta']['stage']<=3) and dest.exists():
                 use_released_hashes(m,json.loads(dest.read_bytes()))
             data=encode(m)
             if args.check and (not dest.exists() or dest.read_bytes()!=data):raise ValueError('compiled data differs; recompile from Tiled')

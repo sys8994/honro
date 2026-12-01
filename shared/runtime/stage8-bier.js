@@ -198,6 +198,15 @@ function entryFor(b,source){const base=spec(b).entries?.[source];if(!base||sourc
 function entryBodyClear(b,u,flying,e={b}){const point=G.HonroTerrain.place(b,u,{flying,maxDistance:0,clearance:18});return !!point&&point.x===u.x&&Math.abs(point.y-u.y)<=.01&&!hazards(b,u,{x:u.x-u.r-18,y:u.y-u.h-3,w:u.r*2+36,h:u.h+6}).length&&!terrainBlockers(e,u).length;}
 function spawn(app,action){const e=app.engine,b=e.b,m=memory(b),source=action.source;cleanup(app);acceptOpportunity(app);if(ended(app)||source!==sources[0]&&!alive(boss(b)))return false;if(m.entries[source])return true;const w=m.warnings[source],entry=entryFor(b,source);
  if(!entry||!w||w.cancelled||!w.opportunity||serial(b)<=w.serial||m.status==='moving'||!safeBoundary(app))return false;const key=boundary(app),n=action.n||1;if(b.honroState.lastCombatEventBoundary===key||e.alive(1).length+n>E.populationCap(b))return false;
+ if(b.tvMap3){
+  const actions=G.HonroTopview.map3SpawnActions(source).map(a=>({...a,source}));
+  if(actions.length!==n||execute(app,{type:'multi',actions})===false){w.status='blocked';return false;}
+  const units=b.units.slice(-n);
+  for(const u of units)u.honroStage8BierEntry=entry.side;
+  w.status='spawned';m.entries[source]={x:actions[0].x,y:actions[0].y,side:entry.side,
+    ids:units.map(u=>u.id),count:n,round:b.round,serial:serial(b)};
+  b.honroState.lastCombatEventBoundary=key;app.dirty=true;return true;
+ }
  const choices=[entry,...(entry.alternates||[]).filter(p=>!p.side||p.side===entry.side).map(p=>({...p,side:entry.side}))];
  for(const at of choices){if(G.HonroEncounterDensity?.active(b)&&at.members){if(!G.HonroEncounterDensity.spawnMembers(app,action,at))continue;const list=b.units.slice(-at.members.length);for(const u of list)u.honroStage8BierEntry=at.side;w.status='spawned';m.entries[source]={x:at.x,y:at.y,side:at.side,ids:list.map(u=>u.id),count:list.length,round:b.round,serial:serial(b)};b.honroState.lastCombatEventBoundary=key;app.dirty=true;return true;}const support=at.support||at.surfaceId,spacing=at.spacing??action.spacing??145,list=[],next=b.nextId,shadow={...b,units:[...b.units],nextId:b.nextId},flying=!!G.HonroWorld.archetypes[action.kind]?.flying;let valid=true;
   for(let i=0;i<n;i++){const x=at.x+(i-(n-1)/2)*spacing,contact=at.air&&flying?{y:at.y}:G.HonroMapEngine.surfaceY(b.terrain,x,at.y,support);if(!contact||(!at.air&&!support)||contact.t?.id&&contact.t.id!==support){valid=false;break;}const u=G.HonroWorld.createEnemy(shadow,app.stage,x,action.kind,next+i,contact.y,!!at.air);tuneOrdinary(shadow,u,app.stage,action.kind);

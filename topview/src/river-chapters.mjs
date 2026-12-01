@@ -74,6 +74,7 @@ export function riverLocations(b,space){
   for(const m of b.honroMarkers)if(spec.markers[m.id])m.label=spec.markers[m.id];
   for(const ev of b.honroEvents)if(spec.events[ev.id])ev.text=spec.events[ev.id];
   if(id!==5)return;
+  if(space.map.meta.map3)return; // The same native ritual flag drives the XYZ curtain.
   // Closed, the whole front face has current. Open, a single concave contour
   // runs down both sides and joins upstream, behind the visible target.
   const target=b.units.find(u=>u.id==='cliff-cleat'),center={x:target.x,y:target.y-target.h*.5};

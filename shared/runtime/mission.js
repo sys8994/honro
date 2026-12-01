@@ -1,12 +1,41 @@
 (function(G){'use strict';
 const FINALE_TURNS=6,FINALE_CAP=28;
+const MAP3_FINALE=[
+ [0,[['finale-west',0,4,'west'],['finale-east',0,4,'east']]],
+ [1,[['finale-lower',0,6,'south']]],
+ [3,[['finale-high',0,4,'high'],['finale-east',4,6,'east']]],
+ [5,[['finale-tail',0,3,'south']]],
+];
+function map3Rush(app,index,available){
+ const e=app.engine,b=e.b,hs=b.honroState,sodan=e.unit('boss');
+ const wave=MAP3_FINALE.find(([due])=>due<=index&&!(hs.finaleWaves||[]).some(row=>row.index===due));
+ if(!wave)return true;
+ const [due,groups]=wave;
+ const actions=groups.flatMap(([slot,start,end,source])=>G.HonroTopview.map3SpawnActions(slot)
+   .slice(start,end).map(a=>({...a,source,requireFlightClearance:true})));
+ if(!actions.length||actions.length>available)return false;
+ if(G.HonroAllies.execute(app,{type:'multi',actions})===false)return false;
+ const units=b.units.slice(-actions.length);
+ units.forEach((u,i)=>{
+  u.aggroUntil=b.round+10;
+  if(i%2===0){u.honroTargetId=sodan.id;u.honroTargetUntil=b.round+10;}
+ });
+ hs.finaleWaves??=[];
+ hs.finaleWaves.push({index:due,round:b.round,units:units.map(u=>u.id),sources:groups.map(g=>g[3])});
+ for(const [,,,slot] of groups){
+  const entry=actions.find(a=>a.source===slot);
+  if(entry)e.fx('ring',entry.x,entry.y-45,'#b85e5b',90);
+ }
+ app.event(due===0?'서쪽 산길과 동쪽 외문 밖에서 혼과 짐승이 몰려온다.':'동쪽 퇴로를 따라 새로운 무리가 들어온다.');
+ return true;
+}
 function finaleSites(b){const a=b.honroMapAnchors||{},site=(id,key,fraction,label)=>{const p=a[key]||{x:b.width*fraction};return{id,label,x:p.x,y:G.HonroWorld.top(b,p.x,p.y,p.support),support:p.support};};return[site('west','westHall',.33,'서쪽 전각'),site('east','eastHall',.71,'동쪽 전각')];}
 function ritualPosition(b,sodan){const a=b.honroMapAnchors?.ritual||{x:b.width*.5,y:sodan.spawnY||sodan.y};return G.HonroTerrain.place(b,sodan,{x:a.x,y:G.HonroWorld.top(b,a.x,a.y,a.support),flying:false,maxDistance:160,clearance:12});}
 function channeler(b,sodan,position,fraction){const C=G.HONRO_CORE,h=structuredClone(b.heroes.occultist),level=Math.floor(G.HonroProgression.plan(10).entryLevel);h.xp=Math.max(h.xp,C.xpAtLevel(level));C.autoTrain(h,'occultist');sodan.loadout=C.knownSkills(h,'occultist').filter(id=>!C.SKILLS[id].passive).slice(0,4);C.applyHero(sodan,h,true);
  Object.assign(sodan,position,{name:'소단',side:2,spiritSight:true,honroAlly:true,honroCivilian:false,allyRole:'channeler',fixed:true,acted:true,vx:0,vy:0,shield:0,hp:Math.max(1,Math.round(sodan.maxHp*fraction))});delete sodan.moveTarget;delete sodan.aiMove;sodan.airborne=sodan.jumping=false;
  Object.assign(b.honroState,{finaleAnchor:position,finaleRevision:2,finaleSites:finaleSites(b)});
 }
-function rush(app,index){const e=app.engine,b=e.b,hs=b.honroState,boss=e.unit('boss'),space=Math.max(0,FINALE_CAP-e.alive(1).length),n=Math.min(index===0?8:6,space);if(!n)return index>0;
+function rush(app,index){const e=app.engine,b=e.b,hs=b.honroState,boss=e.unit('boss'),space=Math.max(0,FINALE_CAP-e.alive(1).length),n=Math.min(index===0?8:6,space);if(b.tvMap3)return map3Rush(app,index,space);if(!n)return index>0;
  const before=new Set(b.units.map(u=>u.id)),sites=hs.finaleSites||finaleSites(b),front=sites[index%2===0?1:0],rear=sites[index%2===0?0:1];
  const actions=[{type:'spawn',n:Math.ceil(n*.5),kind:index%3===2?'boar':'hound',site:front},{type:'spawn',n:Math.floor(n*.5),kind:'crow',site:rear}].filter(a=>a.n).map(a=>({...a,x:a.site.x,y:a.site.y,support:a.site.support,spacing:140,maxDistance:288,requireFlightClearance:a.kind==='crow'&&!b.honroCustom&&b.honroMap?.stage10LocationPaint?.revision===1,source:a.site.id,contributionSource:`finale:${index}:${a.site.id}`}));
  if(G.HonroAllies.execute(app,{type:'multi',actions})===false)return false;
@@ -85,11 +114,12 @@ function tick(app,dt){
  }
  // Once started, only leaving the array (or losing the holder) releases it.
  // grounded() includes velocity: a small hit used to cancel it before any movement.
- if(st.id===5){const ritual=hs.ritual,veil=G.HonroQuestTargets.records(b).find(t=>t.id==='waterfall-veil'),cleat=G.HonroQuestTargets.records(b).find(t=>t.id==='cliff-cleat'),marker=b.honroMarkers.find(m=>m.id==='receiver-5'),holder=ritual?.holderId?e.unit(ritual.holderId):null;const valid=!!ritual?.active&&!!holder&&!holder.dead&&holder.hp>0&&holder.cls==='mage'&&!!marker&&Math.abs(holder.x-marker.x)<=125&&Math.abs(holder.y-marker.y)<=80;if(cleat?.broken){if(ritual)ritual.active=false;hs.waterfallSight=true;if(veil&&!G.HonroStage5Waterfall?.active(b)&&!veil.broken){veil.broken=true;b.sceneVersion++;}if(marker)marker.collected=true;}else if(valid){hs.waterfallSight=true;if(veil&&!G.HonroStage5Waterfall?.active(b)&&!veil.broken){veil.broken=true;b.sceneVersion++;}}else{if(ritual?.active){ritual.active=false;app.event(G.HonroStage5Waterfall?.active(b)?'담허가 물길진에서 벗어나 낙수가 다시 화살을 쓸어 내린다.':'담허가 받이진에서 벗어나 물틈이 다시 닫혔다.',{kind:'narration',source:'ritual-released'});}hs.waterfallSight=false;if(veil?.broken&&!G.HonroStage5Waterfall?.active(b)){veil.broken=false;b.sceneVersion++;}}G.HonroStage5WaterGeometry?.setOpen(b,!!hs.waterfallSight);}
+ if(st.id===5){const ritual=hs.ritual,veil=G.HonroQuestTargets.records(b).find(t=>t.id==='waterfall-veil'),cleat=G.HonroQuestTargets.records(b).find(t=>t.id==='cliff-cleat'),marker=b.honroMarkers.find(m=>m.id==='receiver-5'),holder=ritual?.holderId?e.unit(ritual.holderId):null;const valid=!!ritual?.active&&!!holder&&!holder.dead&&holder.hp>0&&holder.cls==='mage'&&!!marker&&Math.abs(holder.x-marker.x)<=125&&Math.abs(holder.y-marker.y)<=80&&(!b.tvMap3||G.HonroTopview.atGroundSite(b,holder,marker,150));if(cleat?.broken){if(ritual)ritual.active=false;hs.waterfallSight=true;if(veil&&!G.HonroStage5Waterfall?.active(b)&&!veil.broken){veil.broken=true;b.sceneVersion++;}if(marker)marker.collected=true;}else if(valid){hs.waterfallSight=true;if(veil&&!G.HonroStage5Waterfall?.active(b)&&!veil.broken){veil.broken=true;b.sceneVersion++;}}else{if(ritual?.active){ritual.active=false;app.event(G.HonroStage5Waterfall?.active(b)?'담허가 물길진에서 벗어나 낙수가 다시 화살을 쓸어 내린다.':'담허가 받이진에서 벗어나 물틈이 다시 닫혔다.',{kind:'narration',source:'ritual-released'});}hs.waterfallSight=false;if(veil?.broken&&!G.HonroStage5Waterfall?.active(b)){veil.broken=false;b.sceneVersion++;}}G.HonroStage5WaterGeometry?.setOpen(b,!!hs.waterfallSight);}
  const obj=e.unit('objective');
  if(st.objective==='rescue'&&obj&&!obj.dead){
-   if(!hs.rescued&&heroes.some(u=>Math.hypot(u.x-obj.x,u.y-obj.y)<205))hs.rescuePending=true;
-   if(hs.rescuePending&&!hs.rescued){const rescuer=heroes.find(u=>Math.hypot(u.x-obj.x,u.y-obj.y)<205);if(rescuer)G.HonroObjectiveContributions?.interact(b,'rescue-carrier',rescuer);hs.rescued=true;app.event('뒤처진 피란민이 일행을 따라오기 시작한다.',{kind:'narration',source:'refugee-following'});}
+   const contact=u=>b.tvMap3?G.HonroTopview.atGroundSite(b,u,{x:obj.x,y:obj.y-obj.h/2},205):Math.hypot(u.x-obj.x,u.y-obj.y)<205;
+   if(!hs.rescued&&heroes.some(contact))hs.rescuePending=true;
+   if(hs.rescuePending&&!hs.rescued){const rescuer=heroes.find(contact);if(rescuer)G.HonroObjectiveContributions?.interact(b,'rescue-carrier',rescuer);hs.rescued=true;app.event('뒤처진 피란민이 일행을 따라오기 시작한다.',{kind:'narration',source:'refugee-following'});}
    if(hs.rescued&&b.honroTopview&&b.phase!=='ally'){G.HonroTopview.guideCarrier(e,obj,heroes,dt);}
    else if(!b.honroTopview&&hs.rescued&&lead.x>obj.x+65&&b.phase!=='ally'){const before={x:obj.x,y:obj.y},exit=b.honroMarkers.find(m=>m.type==='exit')||b.honroMapAnchors?.exit||{x:b.width-130,y:obj.y};obj.x+=Math.min(dt*360,lead.x-obj.x-60);obj.y=G.HonroWorld.top(b,obj.x,obj.y);G.HonroObjectiveContributions?.escort(b,'rescue-carrier',obj,{x:exit.x-140,y:exit.y},[lead],before,0);}
  }

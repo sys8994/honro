@@ -9,6 +9,7 @@ from shapely.ops import unary_union
 from terrain import parts
 from world3d_collision import CollisionBake
 from world3d_elevation import MinorField, grid_breaks
+from world3d_waterfall import bake_falls
 from world3d_profiles import (atlas, clamp, cliff_paths, cliff_profile, ground_variation,
                              meters, ChannelProfile, Stream)
 
@@ -20,7 +21,8 @@ EXTERIOR_METERS = 30
 
 
 def area(rings):
-    return unary_union([Polygon(outer, holes) for outer, *holes in rings])
+    polys = [Polygon(outer, holes) for outer, *holes in rings]
+    return unary_union([p if p.is_valid else p.buffer(0) for p in polys])
 
 
 def move(p, q, t):
@@ -46,8 +48,11 @@ def connector_record(link, rise, bridge=False):
         shifted[1].reverse()
         polygon = Polygon([*shifted[0], *reversed(shifted[1])])
     step_count = round(abs(levels[1] - levels[0]) * METERS_PER_LEVEL / .17) + 1 if link.get('kind') == 'stairs' else 1
-    return dict(id=link['id'], kind='bridge' if bridge else link['kind'], axis=ends,
-                levels=levels, sides=shifted, steps=step_count), polygon
+    record=dict(id=link['id'], kind='bridge' if bridge else link['kind'], axis=ends,
+                levels=levels, sides=shifted, steps=step_count)
+    if link.get('finish'):
+        record['finish']=link['finish']
+    return record,polygon
 
 
 def exterior_water(water, h, px_per_meter):
@@ -234,7 +239,7 @@ def compile_world3d(m):
     for level, footprint in reversed(sorted(tops.items())):
         supported = footprint.difference(higher)
         higher = higher.union(footprint)
-        wet = (GeometryCollection() if m['meta'].get('map3') and level!=0 else
+        wet = (GeometryCollection() if m['meta'].get('map3') and level!=0 and not m['relief']['falls'] else
                supported.intersection(affinity.translate(source_water,yoff=level*rise)))
         if not wet.is_empty:
             water_regions.append((level, wet))
@@ -360,6 +365,8 @@ def compile_world3d(m):
         for below,inner in levels_at_shore:
             above = bottom_depth
             far = inner.intersection(near)
+            if far.geom_type=='GeometryCollection':
+                far = unary_union(parts(far,'Polygon'))
             if far.is_empty:
                 break
             near_edge,far_edge = near.boundary,far.boundary
@@ -433,6 +440,7 @@ def compile_world3d(m):
         flat('riverbed',floor_shape,y-bottom_depth,spacing=2.6)
         collision.flat('riverbed',atlas(collision_shore,scale_x,scale_z),y-bottom_depth)
 
+    falls, grotto_edges = bake_falls(m,scale_x,scale_z,METERS_PER_LEVEL,WATER_DROP,collision,quad)
     face_groups = defaultdict(list)
     for face in m['relief']['faces']:
         high, low = face['high'], face['low']
@@ -440,7 +448,7 @@ def compile_world3d(m):
     face_edges = meters(unary_union([edge for edges in face_groups.values() for edge in edges]),scale_x,scale_z)
     for (high,low),edges in face_groups.items():
         upper = meters(tops[high],scale_x,scale_z)
-        for path in cliff_paths(edges,cut,scale_x,scale_z):
+        for path in cliff_paths(edges,cut.union(unary_union(grotto_edges)) if grotto_edges else cut,scale_x,scale_z):
             profile = cliff_profile(path,upper,grid_breaks(path) if minor else ())
             if minor:
                 rows = []
@@ -552,4 +560,6 @@ def compile_world3d(m):
                 surfaceEffects={'water':water_impacts},collision=collision.packet())
     if minor:
         packet.update(elevationRevision=m['meta']['elevationRevision'],surfaceNormals=dict(surface_normals))
+    if falls:
+        packet['falls'] = falls
     return packet

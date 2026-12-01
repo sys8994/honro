@@ -36,7 +36,7 @@ def read_elevation(layers, levels, rise):
         check(type(strength) in (int,float) and 0 <= strength <= 1.5, name, 'strength must be 0–1.5')
         geom = shape(obj)
         check(geom.geom_type == ('Point' if mode == 'point' else 'Polygon'), name, 'mode requires a matching point or area')
-        tier = unary_union([Polygon(outer, holes) for outer, *holes in levels[str(level)]])
+        tier = unary_union([Polygon(outer, holes).buffer(0) for outer, *holes in levels[str(level)]])
         check(tier.buffer(.001).covers(geom), name, 'Minor geometry crosses its selected Major level')
         geom = affinity.translate(geom, yoff=rise*level)
         rows.append(dict(name=name,level=level,mode=mode,height=ticks,strength=strength,geometry=geom.__geo_interface__))

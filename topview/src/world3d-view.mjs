@@ -9,6 +9,7 @@ import {drawWorldOverlay, WorldMarks, worldAimPreview} from './world3d-overlay.m
 import {WorldBattleDiagnostics} from './world3d-debug.mjs';
 import {worldLight} from './world3d-light.mjs';
 import {WorldProjectiles} from './world3d-projectiles.mjs';
+import {addAct1Connectors} from './act1-connector-art.mjs';
 
 const mapPixelsPerMeter=40;
 const fov=38;
@@ -21,7 +22,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const landscape=new THREE.Group(),props=new THREE.Group();
   world.add(landscape,props);
   const terrain=buildWorldTerrain(map,packet,landscape,spatial);
-  const [propsReport,actorLibrary]=await Promise.all([buildWorldProps(map,props,terrain),loadWorldActors(base),terrain.ready]);
+  const finishes=packet.connectors.filter(link=>link.finish);
+  const trim=finishes.length?addAct1Connectors({THREE,scene:landscape,map,packet,terrain,
+    styles:Object.fromEntries(packet.connectors.map(link=>[link.id,link.finish??'off']))}):null;
+  const [propsReport,actorLibrary]=await Promise.all([buildWorldProps(map,props,terrain),loadWorldActors(base),terrain.ready,trim?.ready]);
   const screen=document.createElement('canvas');
   const gl=screen.getContext('webgl2',{antialias:true,alpha:true,powerPreference:'high-performance'});
   if(!gl)throw Error('연목 3D 검토판을 시작하려면 WebGL 2가 필요합니다.');
@@ -353,7 +357,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const beforeProjectiles=performance.now();
       this.projectiles3d.update(e,prediction,C.CLASSES[e.active?.cls]?.color??'#ddd7bf',effectDt,time,skill);
       const projectileVisualMs=performance.now()-beforeProjectiles;
-      terrain.update(time);
+      terrain.update(time,!!e.b.honroState?.waterfallSight);
       lighting.render(camera,actors,this.marks3d,this,e.b);
       const renderMs=performance.now()-start;
       ui.setTransform(d,0,0,d,0,0);

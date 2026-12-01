@@ -8,9 +8,22 @@ const chapterModels=['seolo','damheo','hwigyeom','sodan','hound','boar','stag','
 const campaignModels={
   'npc-woodcutter':'woodcutter','ally-bokman':'woodcutter','ally-baeksan':'hwigyeom',
   'npc-yeonsil':'medium','npc-damheo':'damheo','npc-hwigyeom':'hwigyeom',
+  'npc-chunrye':'medium','resident-1':'woodcutter','resident-2':'medium','resident-3':'woodcutter',
+  'ally-ropeguard':'hwigyeom','npc-sodan':'sodan',
   objective:'empty_bier',ledger:'binding'
 };
-const modelKind=unit=>campaignModels[unit.id]??kindOf(unit);
+const staticModels=new Set(['refuge_gate','field_stretcher','binding_wood','binding_post']);
+function modelKind(unit,battle){
+  if(battle.tvMap3&&battle.honroStage===5&&unit.id==='cliff-cleat')return 'binding_wood';
+  if(battle.tvMap3&&battle.honroStage===8&&unit.id.startsWith('bier-knot-'))return 'binding_post';
+  if(battle.tvMap3&&battle.honroStage===10&&unit.id==='sodan-binding')return 'binding_wood';
+  if(battle.tvMap3&&battle.honroStage===10&&unit.id==='boss')return 'sodan';
+  if(unit.id==='objective'&&battle.tvMap3){
+    if(battle.honroStage===4)return 'refuge_gate';
+    if(battle.honroStage===6)return 'field_stretcher';
+  }
+  return campaignModels[unit.id]??kindOf(unit);
+}
 const loop=name=>name==='Idle'||name==='Walk';
 
 export async function loadWorldActors(base){
@@ -21,7 +34,12 @@ export async function loadWorldActors(base){
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), models=new Map(), pending=new Map();
   function load(kind){
     if(pending.has(kind))return pending.get(kind);
-    const task=loader.loadAsync(new URL(kind+'.glb',assets).href).then(model=>{
+    const root=staticModels.has(kind)?new URL('assets/world3d/act1/',base):assets;
+    const task=loader.loadAsync(new URL(kind+'.glb',root).href).then(model=>{
+      if(staticModels.has(kind)){
+        model.animations=[new THREE.AnimationClip('Idle',1,[])];
+        manifest[kind]={clips:{Idle:1}};
+      }
       model.clips=new Map(model.animations.map(clip=>[clip.name,clip]));
       if(kind==='woodcutter'){
         manifest[kind]={clips:Object.fromEntries(model.animations.map(clip=>[clip.name,clip.duration])),strideM:.45};
@@ -158,8 +176,8 @@ class WorldActors extends ActorMotion {
       if(u.dead&&!this.departures.has(u.id))this.departures.set(u.id,seconds);
       if(!u.dead)this.departures.delete(u.id);
       if(u.dead&&seconds-this.departures.get(u.id)>1.45)continue;
-      const kind=modelKind(u);
-      if(!kind||!this.manifest[kind])throw Error(`Missing campaign 3D actor for ${u.id} (${kind})`);
+      const kind=modelKind(u,b);
+      if(!kind||!this.manifest[kind]&&!staticModels.has(kind))throw Error(`Missing campaign 3D actor for ${u.id} (${kind})`);
       if(!this.models.has(kind)){
         if(!this.pending.has(kind)){
           this.pending.add(kind);
@@ -185,13 +203,18 @@ class WorldActors extends ActorMotion {
       entry.root.scale.setScalar(scale);
       const rx=Math.max(.18,body.rx/pixelsPerMetre*scale),depth=Math.max(.2,body.ry/pixelsPerMetre*scale);
       const at=entry.root.position,bottom=at.y+.02,height=body.size/pixelsPerMetre*scale;
-      entry.pickBounds.min.set(at.x-rx,bottom,at.z-depth);
-      entry.pickBounds.max.set(at.x+rx,bottom+height,at.z+depth);
+      if(kind==='refuge_gate'){
+        entry.pickBounds.min.set(at.x-3.19,bottom,at.z-1.25);
+        entry.pickBounds.max.set(at.x+3.19,bottom+3.15,at.z+1.25);
+      }else{
+        entry.pickBounds.min.set(at.x-rx,bottom,at.z-depth);
+        entry.pickBounds.max.set(at.x+rx,bottom+height,at.z+depth);
+      }
       const motion=this.signalledMotion(signals,u,this.manifest[kind].clips,now,entry.sample);
       const warning=u.honroMonsterWindup||u.enemyEffectCast;
       const player=playable.has(kind);
       const heading=visualHeading(u,warning,motion,player?1:-1);
-      entry.root.rotation.y=Math.atan2(heading.x,heading.y);
+      entry.root.rotation.y=kind==='refuge_gate'?0:Math.atan2(heading.x,heading.y);
       const subject=player?this.player(u,kind,this.projection,now-this.origin,charging,b.active,motion):
         this.creature(u,kind,this.projection,now-this.origin,b.active,motion);
       const inView=!camera||this.frustum.intersectsBox(this.cullBounds.copy(entry.pickBounds).expandByScalar(.75));

@@ -1,0 +1,3311 @@
+{
+ "type": "map",
+ "orientation": "orthogonal",
+ "renderorder": "right-down",
+ "version": "1.10",
+ "tiledversion": "1.11.2",
+ "width": 38,
+ "height": 33,
+ "tilewidth": 64,
+ "tileheight": 44,
+ "nextobjectid": 103,
+ "nextlayerid": 11,
+ "tilesets": [],
+ "properties": [
+  {
+   "name": "mapId",
+   "type": "string",
+   "value": "act1-07"
+  },
+  {
+   "name": "stage",
+   "type": "int",
+   "value": 7
+  },
+  {
+   "name": "title",
+   "type": "string",
+   "value": "돌당골"
+  },
+  {
+   "name": "revision",
+   "type": "int",
+   "value": 1
+  },
+  {
+   "name": "climate",
+   "type": "string",
+   "value": "village"
+  },
+  {
+   "name": "waterStyle",
+   "type": "string",
+   "value": "ford"
+  },
+  {
+   "name": "cliffProjectiles",
+   "type": "string",
+   "value": "pass"
+  },
+  {
+   "name": "waterProjectiles",
+   "type": "string",
+   "value": "pass"
+  }
+ ],
+ "layers": [
+  {
+   "id": 1,
+   "image": "../../assets/terrain/act1-07/editor.webp",
+   "imageheight": 1452,
+   "imagewidth": 2432,
+   "locked": true,
+   "name": "Baked terrain",
+   "opacity": 1,
+   "type": "imagelayer",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "color": "#94bbbb",
+   "draworder": "topdown",
+   "id": 2,
+   "name": "Zone",
+   "objects": [
+    {
+     "id": 1,
+     "name": "아랫골",
+     "x": 100.0,
+     "y": 828.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "story",
+       "type": "string",
+       "value": "병든 주민과 마을 입구의 옹벽"
+      }
+     ],
+     "polygon": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 1050.0,
+       "y": 0.0
+      },
+      {
+       "x": 1050.0,
+       "y": 552.0
+      },
+      {
+       "x": 0.0,
+       "y": 552.0
+      }
+     ]
+    },
+    {
+     "id": 2,
+     "name": "중간 돌당",
+     "x": 1090.0,
+     "y": 594.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "story",
+       "type": "string",
+       "value": "중간 집과 지키는 적 사이의 계단"
+      }
+     ],
+     "polygon": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 1030.0,
+       "y": -74.0
+      },
+      {
+       "x": 1070.0,
+       "y": 397.0
+      },
+      {
+       "x": 60.0,
+       "y": 434.0
+      }
+     ]
+    },
+    {
+     "id": 3,
+     "name": "위 사당",
+     "x": 680.0,
+     "y": 95.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "story",
+       "type": "string",
+       "value": "윗집과 봉인 사당을 잇는 뒷길"
+      }
+     ],
+     "polygon": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 1630.0,
+       "y": 0.0
+      },
+      {
+       "x": 1630.0,
+       "y": 460.0
+      },
+      {
+       "x": 140.0,
+       "y": 508.0
+      }
+     ]
+    },
+    {
+     "id": 4,
+     "name": "길목",
+     "x": 0,
+     "y": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "story",
+       "type": "string",
+       "value": "돌당골 세 집의 주민을 찾아 위험을 무릅쓰고 마을 위 사당으로 오른다."
+      }
+     ],
+     "polygon": [
+      {
+       "x": 0,
+       "y": 0
+      },
+      {
+       "x": 2432,
+       "y": 0
+      },
+      {
+       "x": 2432,
+       "y": 1452
+      },
+      {
+       "x": 0,
+       "y": 1452
+      }
+     ]
+    }
+   ],
+   "opacity": 0.75,
+   "type": "objectgroup",
+   "visible": false,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "color": "#c2986a",
+   "draworder": "topdown",
+   "id": 3,
+   "name": "Elevation",
+   "objects": [
+    {
+     "id": 5,
+     "name": "돌당 중단",
+     "x": 574.0,
+     "y": 0.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "level",
+       "type": "int",
+       "value": 1
+      }
+     ],
+     "polygon": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 1858.0,
+       "y": 0.0
+      },
+      {
+       "x": 1858.0,
+       "y": 700.0
+      },
+      {
+       "x": 1666.0,
+       "y": 707.0
+      },
+      {
+       "x": 1536.0,
+       "y": 761.0
+      },
+      {
+       "x": 1436.0,
+       "y": 745.0
+      },
+      {
+       "x": 1316.0,
+       "y": 837.0
+      },
+      {
+       "x": 1196.0,
+       "y": 852.0
+      },
+      {
+       "x": 1116.0,
+       "y": 816.0
+      },
+      {
+       "x": 976.0,
+       "y": 839.0
+      },
+      {
+       "x": 836.0,
+       "y": 783.0
+      },
+      {
+       "x": 736.0,
+       "y": 798.0
+      },
+      {
+       "x": 606.0,
+       "y": 763.0
+      },
+      {
+       "x": 506.0,
+       "y": 785.0
+      },
+      {
+       "x": 396.0,
+       "y": 717.0
+      },
+      {
+       "x": 266.0,
+       "y": 752.0
+      },
+      {
+       "x": 176.0,
+       "y": 719.0
+      },
+      {
+       "x": 96.0,
+       "y": 752.0
+      },
+      {
+       "x": -21.0,
+       "y": 666.0
+      }
+     ]
+    },
+    {
+     "id": 6,
+     "name": "위 사당터",
+     "x": 827.0,
+     "y": 0.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "level",
+       "type": "int",
+       "value": 2
+      }
+     ],
+     "polygon": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 1605.0,
+       "y": 0.0
+      },
+      {
+       "x": 1605.0,
+       "y": 390.0
+      },
+      {
+       "x": 1453.0,
+       "y": 411.0
+      },
+      {
+       "x": 1323.0,
+       "y": 470.0
+      },
+      {
+       "x": 1243.0,
+       "y": 453.0
+      },
+      {
+       "x": 1143.0,
+       "y": 500.0
+      },
+      {
+       "x": 1033.0,
+       "y": 493.0
+      },
+      {
+       "x": 933.0,
+       "y": 550.0
+      },
+      {
+       "x": 803.0,
+       "y": 543.0
+      },
+      {
+       "x": 713.0,
+       "y": 574.0
+      },
+      {
+       "x": 603.0,
+       "y": 546.0
+      },
+      {
+       "x": 523.0,
+       "y": 576.0
+      },
+      {
+       "x": 423.0,
+       "y": 533.0
+      },
+      {
+       "x": 323.0,
+       "y": 550.0
+      },
+      {
+       "x": 193.0,
+       "y": 500.0
+      },
+      {
+       "x": 123.0,
+       "y": 518.0
+      },
+      {
+       "x": 28.0,
+       "y": 460.0
+      }
+     ]
+    },
+    {
+     "id": 7,
+     "name": "서쪽 골물",
+     "x": 0.0,
+     "y": 0.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "level",
+       "type": "int",
+       "value": -1
+      }
+     ],
+     "polygon": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 395.0,
+       "y": 0.0
+      },
+      {
+       "x": 354.0,
+       "y": 260.0
+      },
+      {
+       "x": 396.0,
+       "y": 341.0
+      },
+      {
+       "x": 341.0,
+       "y": 412.0
+      },
+      {
+       "x": 370.0,
+       "y": 499.0
+      },
+      {
+       "x": 312.0,
+       "y": 574.0
+      },
+      {
+       "x": 337.0,
+       "y": 662.0
+      },
+      {
+       "x": 274.0,
+       "y": 731.0
+      },
+      {
+       "x": 290.0,
+       "y": 785.0
+      },
+      {
+       "x": 202.0,
+       "y": 833.0
+      },
+      {
+       "x": 0.0,
+       "y": 809.0
+      }
+     ]
+    }
+   ],
+   "opacity": 0.75,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "color": "#f3ccb2",
+   "draworder": "topdown",
+   "id": 4,
+   "name": "Connector",
+   "objects": [
+    {
+     "id": 8,
+     "name": "아래 주민 돌계단",
+     "x": 850.0,
+     "y": 861.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "stairs"
+      },
+      {
+       "name": "width",
+       "type": "int",
+       "value": 59
+      }
+     ],
+     "polyline": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 0.0,
+       "y": -204.0
+      }
+     ]
+    },
+    {
+     "id": 9,
+     "name": "윗당 돌계단",
+     "x": 1370.0,
+     "y": 703.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "stairs"
+      },
+      {
+       "name": "width",
+       "type": "int",
+       "value": 56
+      }
+     ],
+     "polyline": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 0.0,
+       "y": -232.0
+      }
+     ]
+    },
+    {
+     "id": 10,
+     "name": "동쪽 장작 비탈",
+     "x": 1947.0,
+     "y": 944.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "ramp"
+      },
+      {
+       "name": "width",
+       "type": "int",
+       "value": 62
+      }
+     ],
+     "polyline": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 0.0,
+       "y": -244.0
+      }
+     ]
+    },
+    {
+     "id": 11,
+     "name": "사당 우회로",
+     "x": 2080.0,
+     "y": 606.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "ramp"
+      },
+      {
+       "name": "width",
+       "type": "int",
+       "value": 52
+      }
+     ],
+     "polyline": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 0.0,
+       "y": -242.0
+      }
+     ]
+    }
+   ],
+   "opacity": 0.75,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "color": "#cdbd81",
+   "draworder": "topdown",
+   "id": 5,
+   "name": "Trail",
+   "objects": [
+    {
+     "id": 12,
+     "name": "아랫골 방문로",
+     "x": 192.0,
+     "y": 1100.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "width",
+       "type": "int",
+       "value": 45
+      }
+     ],
+     "polyline": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 163.0,
+       "y": 50.0
+      },
+      {
+       "x": 384.0,
+       "y": -44.0
+      },
+      {
+       "x": 640.0,
+       "y": -88.0
+      },
+      {
+       "x": 658.0,
+       "y": -239.0
+      },
+      {
+       "x": 658.0,
+       "y": -443.0
+      }
+     ]
+    },
+    {
+     "id": 13,
+     "name": "돌당 연결로",
+     "x": 850.0,
+     "y": 657.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "width",
+       "type": "int",
+       "value": 40
+      }
+     ],
+     "polyline": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 170.0,
+       "y": -36.0
+      },
+      {
+       "x": 370.0,
+       "y": 32.0
+      },
+      {
+       "x": 520.0,
+       "y": 46.0
+      },
+      {
+       "x": 740.0,
+       "y": 57.0
+      },
+      {
+       "x": 942.0,
+       "y": 135.0
+      },
+      {
+       "x": 1097.0,
+       "y": 43.0
+      }
+     ]
+    },
+    {
+     "id": 14,
+     "name": "윗집 참배길",
+     "x": 1370.0,
+     "y": 703.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "width",
+       "type": "int",
+       "value": 37
+      }
+     ],
+     "polyline": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 0.0,
+       "y": -232.0
+      },
+      {
+       "x": 38.0,
+       "y": -351.0
+      },
+      {
+       "x": 166.0,
+       "y": -439.0
+      },
+      {
+       "x": 400.0,
+       "y": -357.0
+      },
+      {
+       "x": 614.0,
+       "y": -395.0
+      }
+     ]
+    },
+    {
+     "id": 15,
+     "name": "비탈 우회",
+     "x": 832.0,
+     "y": 1012.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "width",
+       "type": "int",
+       "value": 37
+      }
+     ],
+     "polyline": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 228.0,
+       "y": 108.0
+      },
+      {
+       "x": 578.0,
+       "y": -12.0
+      },
+      {
+       "x": 832.0,
+       "y": -70.0
+      },
+      {
+       "x": 1115.0,
+       "y": -68.0
+      },
+      {
+       "x": 1115.0,
+       "y": -312.0
+      },
+      {
+       "x": 1248.0,
+       "y": -406.0
+      },
+      {
+       "x": 1248.0,
+       "y": -648.0
+      },
+      {
+       "x": 1152.0,
+       "y": -704.0
+      }
+     ]
+    }
+   ],
+   "opacity": 0.75,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "color": "#cdbd81",
+   "draworder": "topdown",
+   "id": 6,
+   "name": "Anchor",
+   "objects": [
+    {
+     "id": 16,
+     "name": "start",
+     "x": 192.0,
+     "y": 1100.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "아랫골"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "actors",
+       "type": "string",
+       "value": "p-archer p-mage p-knight"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 17,
+     "name": "resident1",
+     "x": 576.0,
+     "y": 1056.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "아랫골"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "actors",
+       "type": "string",
+       "value": "resident-1 resident-marker-1"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 18,
+     "name": "knot1",
+     "x": 832.0,
+     "y": 1012.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "아랫골"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "actors",
+       "type": "string",
+       "value": ""
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 19,
+     "name": "turn1",
+     "x": 1216,
+     "y": 706,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "중간 돌당"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "actors",
+       "type": "string",
+       "value": ""
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 20,
+     "name": "resident2",
+     "x": 1792.0,
+     "y": 792.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "중간 돌당"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "actors",
+       "type": "string",
+       "value": "resident-2 resident-marker-2"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 21,
+     "name": "hollow",
+     "x": 1664,
+     "y": 942,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "중간 돌당"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "actors",
+       "type": "string",
+       "value": ""
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 22,
+     "name": "resident3",
+     "x": 1408.0,
+     "y": 352.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "위 사당"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "actors",
+       "type": "string",
+       "value": "resident-3 resident-marker-3"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 23,
+     "name": "upperShrine",
+     "x": 1536.0,
+     "y": 264.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "위 사당"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "actors",
+       "type": "string",
+       "value": ""
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 24,
+     "name": "exit",
+     "x": 1984.0,
+     "y": 308.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "위 사당"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "actors",
+       "type": "string",
+       "value": ""
+      }
+     ],
+     "point": true
+    }
+   ],
+   "opacity": 0.75,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "color": "#647c51",
+   "draworder": "topdown",
+   "id": 7,
+   "name": "Doodad",
+   "objects": [
+    {
+     "id": 25,
+     "name": "아랫골 집",
+     "x": 510,
+     "y": 1023,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "hut"
+      },
+      {
+       "name": "scale",
+       "type": "int",
+       "value": 1
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "아랫골"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 26,
+     "name": "돌당 움막",
+     "x": 1730,
+     "y": 750,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "hut"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.96
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "중간 돌당"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 27,
+     "name": "윗집",
+     "x": 1339,
+     "y": 324,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "hut"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 1.06
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "위 사당"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 28,
+     "name": "바람 사당",
+     "x": 1570,
+     "y": 192,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "shrine"
+      },
+      {
+       "name": "scale",
+       "type": "int",
+       "value": 1
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "위 사당"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 29,
+     "name": "마을 종",
+     "x": 1128,
+     "y": 663,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "bell_rack"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.9
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "중간 돌당"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 30,
+     "name": "샘터 장독",
+     "x": 707,
+     "y": 990,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "cargo"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.9
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "아랫골"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 31,
+     "name": "wood-0-0",
+     "x": 227,
+     "y": 1283,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "pine_a"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 1.08
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "아랫골"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 32,
+     "name": "wood-0-1",
+     "x": 284,
+     "y": 1253,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "pine_b"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.84
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "아랫골"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 33,
+     "name": "wood-0-2",
+     "x": 177,
+     "y": 1303,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "shrub"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.93
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "아랫골"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 34,
+     "name": "wood-0-3",
+     "x": 116,
+     "y": 1229,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "pine_b"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.96
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "아랫골"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 35,
+     "name": "wood-0-4",
+     "x": 295,
+     "y": 1305,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "rock_small"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.82
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "아랫골"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 36,
+     "name": "wood-1-0",
+     "x": 617,
+     "y": 1304,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "pine_a"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 1.08
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "아랫골"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 37,
+     "name": "wood-1-1",
+     "x": 674,
+     "y": 1274,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "pine_b"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.84
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "아랫골"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 38,
+     "name": "wood-1-2",
+     "x": 567,
+     "y": 1324,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "shrub"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.93
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "아랫골"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 39,
+     "name": "wood-1-3",
+     "x": 506,
+     "y": 1250,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "pine_b"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.96
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "아랫골"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 40,
+     "name": "wood-1-4",
+     "x": 685,
+     "y": 1326,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "rock_small"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.82
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "아랫골"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 41,
+     "name": "stone-2-0",
+     "x": 898,
+     "y": 1136,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "bedrock"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 1.14
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "아랫골"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 42,
+     "name": "stone-2-1",
+     "x": 831,
+     "y": 1118,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "schist"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.91
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "아랫골"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 43,
+     "name": "stone-2-2",
+     "x": 939,
+     "y": 1159,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "shrub"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.86
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "아랫골"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 44,
+     "name": "stone-2-3",
+     "x": 791,
+     "y": 1096,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "rock_small"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.74
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "아랫골"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 45,
+     "name": "wood-3-0",
+     "x": 1456,
+     "y": 1214,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "pine_a"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 1.08
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "길목"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 46,
+     "name": "wood-3-1",
+     "x": 1513,
+     "y": 1184,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "pine_b"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.84
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "길목"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 47,
+     "name": "wood-3-2",
+     "x": 1406,
+     "y": 1234,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "shrub"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.93
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "길목"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 48,
+     "name": "wood-3-3",
+     "x": 1345,
+     "y": 1160,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "pine_b"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.96
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "길목"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 49,
+     "name": "wood-3-4",
+     "x": 1524,
+     "y": 1236,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "rock_small"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.82
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "길목"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 50,
+     "name": "wood-5-0",
+     "x": 2240,
+     "y": 1035,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "pine_a"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 1.08
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "길목"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 51,
+     "name": "wood-5-1",
+     "x": 2183,
+     "y": 1005,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "pine_b"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.84
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "길목"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 52,
+     "name": "wood-5-2",
+     "x": 2290,
+     "y": 1055,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "shrub"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.93
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "길목"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 53,
+     "name": "wood-5-3",
+     "x": 2351,
+     "y": 981,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "pine_b"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.96
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "길목"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 54,
+     "name": "wood-5-4",
+     "x": 2172,
+     "y": 1057,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "rock_small"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.82
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "길목"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 55,
+     "name": "wood-6-0",
+     "x": 2263,
+     "y": 285,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "pine_a"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 1.08
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "위 사당"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 56,
+     "name": "wood-6-1",
+     "x": 2206,
+     "y": 255,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "pine_b"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.84
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "위 사당"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 57,
+     "name": "wood-6-2",
+     "x": 2313,
+     "y": 305,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "shrub"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.93
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "길목"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 58,
+     "name": "wood-6-3",
+     "x": 2374,
+     "y": 231,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "pine_b"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.96
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "길목"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 59,
+     "name": "wood-6-4",
+     "x": 2195,
+     "y": 307,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "rock_small"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.82
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "위 사당"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 60,
+     "name": "stone-7-2",
+     "x": 1804,
+     "y": 401,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "shrub"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.86
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "위 사당"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 61,
+     "name": "wood-8-0",
+     "x": 1053,
+     "y": 259,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "pine_a"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 1.08
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "위 사당"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 62,
+     "name": "wood-8-1",
+     "x": 1110,
+     "y": 229,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "pine_b"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.84
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "위 사당"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 63,
+     "name": "wood-8-2",
+     "x": 1003,
+     "y": 279,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "shrub"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.93
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "위 사당"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 64,
+     "name": "wood-8-3",
+     "x": 942,
+     "y": 205,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "pine_b"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.96
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "위 사당"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 65,
+     "name": "wood-8-4",
+     "x": 1121,
+     "y": 281,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "rock_small"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.82
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "위 사당"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 66,
+     "name": "stone-9-0",
+     "x": 629,
+     "y": 546,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "bedrock"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 1.14
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "길목"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 67,
+     "name": "stone-9-1",
+     "x": 696,
+     "y": 528,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "schist"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.91
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "길목"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 68,
+     "name": "stone-9-2",
+     "x": 588,
+     "y": 569,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "shrub"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.86
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "길목"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 69,
+     "name": "stone-9-3",
+     "x": 736,
+     "y": 506,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "rock_small"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.74
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "길목"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 70,
+     "name": "wood-10-0",
+     "x": 539,
+     "y": 886,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "pine_a"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 1.08
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "아랫골"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 71,
+     "name": "wood-10-1",
+     "x": 482,
+     "y": 856,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "pine_b"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.84
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "아랫골"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 72,
+     "name": "wood-10-2",
+     "x": 589,
+     "y": 906,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "shrub"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.93
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "아랫골"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 73,
+     "name": "wood-10-3",
+     "x": 650,
+     "y": 832,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "pine_b"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.96
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "아랫골"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 74,
+     "name": "wood-10-4",
+     "x": 471,
+     "y": 908,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "asset",
+       "type": "string",
+       "value": "rock_small"
+      },
+      {
+       "name": "scale",
+       "type": "float",
+       "value": 0.82
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "아랫골"
+      }
+     ],
+     "point": true
+    }
+   ],
+   "opacity": 0.75,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": 8,
+   "type": "objectgroup",
+   "name": "Actor",
+   "visible": true,
+   "opacity": 0.85,
+   "x": 0,
+   "y": 0,
+   "objects": [
+    {
+     "id": 75,
+     "name": "site-7-patrol-0-0",
+     "x": 528.49,
+     "y": 1094.43,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "role",
+       "type": "string",
+       "value": "hound"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "아랫골"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 37
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 76,
+     "name": "site-7-patrol-0-1",
+     "x": 989.0,
+     "y": 937.59,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "role",
+       "type": "string",
+       "value": "hound"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "아랫골"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 32
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 77,
+     "name": "site-7-patrol-0-2",
+     "x": 646.4,
+     "y": 1075.31,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "role",
+       "type": "string",
+       "value": "human"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "아랫골"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 21
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 78,
+     "name": "site-7-patrol-0-3",
+     "x": 925.14,
+     "y": 963.84,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "role",
+       "type": "string",
+       "value": "bat"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "아랫골"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "air"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 28
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 79,
+     "name": "site-7-patrol-0-4",
+     "x": 1089.99,
+     "y": 801.83,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "role",
+       "type": "string",
+       "value": "lantern"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "길목"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "air"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 33
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 80,
+     "name": "site-7-patrol-1-0",
+     "x": 1744.49,
+     "y": 817.86,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "role",
+       "type": "string",
+       "value": "ghost"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "중간 돌당"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 32
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 81,
+     "name": "site-7-patrol-1-1",
+     "x": 2065.97,
+     "y": 828.89,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "role",
+       "type": "string",
+       "value": "mourner"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "중간 돌당"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 44
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 82,
+     "name": "site-7-patrol-1-2",
+     "x": 1404.34,
+     "y": 854.55,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "role",
+       "type": "string",
+       "value": "stag"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "중간 돌당"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 42
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 83,
+     "name": "site-7-patrol-1-3",
+     "x": 1862.4,
+     "y": 811.31,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "role",
+       "type": "string",
+       "value": "human"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "중간 돌당"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 21
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 84,
+     "name": "site-7-patrol-1-4",
+     "x": 1227.63,
+     "y": 751.26,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "role",
+       "type": "string",
+       "value": "shade"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "중간 돌당"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 24
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 85,
+     "name": "site-7-patrol-1-5",
+     "x": 1821.87,
+     "y": 820.84,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "role",
+       "type": "string",
+       "value": "bat"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "중간 돌당"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "air"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 28
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 86,
+     "name": "site-7-patrol-2-0",
+     "x": 1420.49,
+     "y": 341.49,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "role",
+       "type": "string",
+       "value": "ghost"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "위 사당"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 32
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 87,
+     "name": "site-7-patrol-2-1",
+     "x": 1478.4,
+     "y": 371.31,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "role",
+       "type": "string",
+       "value": "human"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "위 사당"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 21
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 88,
+     "name": "site-7-patrol-2-2",
+     "x": 1414.13,
+     "y": 310.14,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "role",
+       "type": "string",
+       "value": "shade"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "위 사당"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 24
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 89,
+     "name": "site-7-patrol-2-3",
+     "x": 1386.4,
+     "y": 253.82,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "role",
+       "type": "string",
+       "value": "bat"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "위 사당"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "air"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 28
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 90,
+     "name": "site-7-patrol-2-4",
+     "x": 1607.19,
+     "y": 244.04,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "role",
+       "type": "string",
+       "value": "crow"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "위 사당"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "air"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 33
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 91,
+     "name": "site-7-patrol-3-0",
+     "x": 1401.4,
+     "y": 941.78,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "role",
+       "type": "string",
+       "value": "hound"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "중간 돌당"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 32
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 92,
+     "name": "site-7-patrol-3-1",
+     "x": 2177.83,
+     "y": 567.92,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "role",
+       "type": "string",
+       "value": "human"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "길목"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 21
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 93,
+     "name": "site-7-patrol-3-2",
+     "x": 1938.42,
+     "y": 966.08,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "role",
+       "type": "string",
+       "value": "stag"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "중간 돌당"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 42
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 94,
+     "name": "site-7-patrol-3-3",
+     "x": 2118.65,
+     "y": 854.15,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "role",
+       "type": "string",
+       "value": "crow"
+      },
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "중간 돌당"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "air"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 33
+      }
+     ],
+     "point": true
+    }
+   ]
+  },
+  {
+   "color": "#668cab",
+   "draworder": "topdown",
+   "id": 9,
+   "name": "Material",
+   "objects": [
+    {
+     "id": 95,
+     "name": "아랫집 마당",
+     "x": 400.0,
+     "y": 1054.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "surface",
+       "type": "string",
+       "value": "dirt"
+      }
+     ],
+     "polygon": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 44.0,
+       "y": -61.0
+      },
+      {
+       "x": 132.0,
+       "y": -70.0
+      },
+      {
+       "x": 207.0,
+       "y": -27.0
+      },
+      {
+       "x": 220.0,
+       "y": 19.0
+      },
+      {
+       "x": 152.0,
+       "y": 27.0
+      },
+      {
+       "x": 85.0,
+       "y": 52.0
+      }
+     ]
+    },
+    {
+     "id": 96,
+     "name": "중간집 마당",
+     "x": 1631.0,
+     "y": 740.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "surface",
+       "type": "string",
+       "value": "dirt"
+      }
+     ],
+     "polygon": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 61.0,
+       "y": -34.0
+      },
+      {
+       "x": 145.0,
+       "y": -17.0
+      },
+      {
+       "x": 203.0,
+       "y": 18.0
+      },
+      {
+       "x": 179.0,
+       "y": 68.0
+      },
+      {
+       "x": 84.0,
+       "y": 63.0
+      },
+      {
+       "x": 13.0,
+       "y": 45.0
+      }
+     ]
+    },
+    {
+     "id": 97,
+     "name": "사당 돌뜰",
+     "x": 1341.0,
+     "y": 359.0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "surface",
+       "type": "string",
+       "value": "rock"
+      }
+     ],
+     "polygon": [
+      {
+       "x": 0.0,
+       "y": 0.0
+      },
+      {
+       "x": 34.0,
+       "y": -56.0
+      },
+      {
+       "x": 119.0,
+       "y": -69.0
+      },
+      {
+       "x": 211.0,
+       "y": -108.0
+      },
+      {
+       "x": 269.0,
+       "y": -86.0
+      },
+      {
+       "x": 231.0,
+       "y": -44.0
+      },
+      {
+       "x": 143.0,
+       "y": -19.0
+      },
+      {
+       "x": 94.0,
+       "y": 11.0
+      }
+     ]
+    }
+   ],
+   "opacity": 0.75,
+   "type": "objectgroup",
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": 10,
+   "type": "objectgroup",
+   "name": "Spawn",
+   "visible": true,
+   "opacity": 0.85,
+   "x": 0,
+   "y": 0,
+   "objects": [
+    {
+     "id": 98,
+     "name": "yard-hounds/0",
+     "x": 770,
+     "y": 1033,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "아랫골"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 35
+      },
+      {
+       "name": "role",
+       "type": "string",
+       "value": "아랫집 수비"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 99,
+     "name": "yard-hounds/1",
+     "x": 660,
+     "y": 862,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "아랫골"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "air"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 35
+      },
+      {
+       "name": "role",
+       "type": "string",
+       "value": "돌담 박쥐"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 100,
+     "name": "upper-crows/0",
+     "x": 1258,
+     "y": 383,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "위 사당"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 35
+      },
+      {
+       "name": "role",
+       "type": "string",
+       "value": "윗집 뒷길"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 101,
+     "name": "upper-crows/1",
+     "x": 1457,
+     "y": 412,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "위 사당"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "ground"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 35
+      },
+      {
+       "name": "role",
+       "type": "string",
+       "value": "사당 문지기"
+      }
+     ],
+     "point": true
+    },
+    {
+     "id": 102,
+     "name": "upper-crows/2",
+     "x": 1344,
+     "y": 425,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "zone",
+       "type": "string",
+       "value": "위 사당"
+      },
+      {
+       "name": "use",
+       "type": "string",
+       "value": "air"
+      },
+      {
+       "name": "radius",
+       "type": "int",
+       "value": 35
+      },
+      {
+       "name": "role",
+       "type": "string",
+       "value": "윗집 처마"
+      }
+     ],
+     "point": true
+    }
+   ]
+  }
+ ]
+}

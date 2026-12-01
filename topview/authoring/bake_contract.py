@@ -40,7 +40,7 @@ def verify():
     for file,m in maps:
         out,world=destinations(file,m)
         name=out.stem
-        if not m['meta'].get('map3'):
+        if not m['meta'].get('map3') or m['meta']['stage']<=3:
             use_released_hashes(m,json.loads(out.read_bytes()))
         if out.read_bytes()!=encode(m):raise ValueError(f'{name}: runtime data differs from Tiled')
         if world and world.read_bytes()!=encode_world3d(m):

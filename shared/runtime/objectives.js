@@ -33,7 +33,7 @@ function rescueGuards(b,m){
  if(!target)return [];
  return b.units.filter(u=>m.rescueGuards.includes(u.id)&&u.side===1&&!u.dead&&u.hp>0&&!u.eaterCapturedBy&&
   !u.honroSubdued&&!u.stun&&u.stunnedRound!==b.round&&(u.stunUntil||0)<=b.round&&
-  Math.abs(u.y-target.y)<=190&&Math.abs(u.x-target.x)<=680);
+  Math.abs(u.y-target.y)<=190&&Math.abs(u.x-target.x)<=680&&(!b.tvMap3||G.HonroTopview.rescueGuardOnShelf(b,u,target)));
 }
 function rawState(b,st){
  if(b.honroCustom)return G.HonroAuthored.objectiveState(b);

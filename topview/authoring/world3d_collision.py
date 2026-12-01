@@ -101,6 +101,19 @@ class CollisionBake:
 
     def bridge(self, record, skin):
         id = record['id']
+        if skin=='broken_pier':
+            [a,b],[c,d] = [[(x/self.scale_x,y/self.scale_y) for x,y in side] for side in record['sides']]
+            datum = record['levels'][0]*self.level_height+.025
+            corners = [a,b,d,c]
+            self.prism('deck',id,[(x,y,datum-.11) for x,y in corners],
+                       [(x,y,datum) for x,y in corners],landable=True)
+            for t,w,z in ((.26,.34,.63),(.55,.34,.58),(.76,.38,.50)):
+                center_x,center_y=(a[0]+(c[0]-a[0])*t,a[1]+(c[1]-a[1])*t)
+                edge_x,edge_y = b[0]-a[0],b[1]-a[1]
+                # Weathered rail starts at the bank and terminates at the break.
+                self.box('rail',id,lambda x,y,h:(x+center_x+edge_x*.02,y+center_y+edge_y*.02,h+datum),
+                         (0,0,z/2),(.18,w,z))
+            return
         timber = skin == 'bridge_ne'
         length = 10.544 if timber else 10.852
         [a,b],[c,d] = [[(x/self.scale_x,y/self.scale_y) for x,y in side] for side in record['sides']]
@@ -142,7 +155,7 @@ class CollisionBake:
                       'bedrock': (1,.92,.55),'washstones': (1,.72,.59),'erratic': (1.07,.93,.80)}
         for obj in map_data['objects']:
             id, asset = obj['id'],obj['asset']
-            if asset.startswith('bridge_'):
+            if asset.startswith('bridge_') or obj.get('deck'):
                 continue
             if asset=='shrub':
                 self.non_colliding.append(dict(id=id,part='all'))
@@ -173,6 +186,47 @@ class CollisionBake:
                 def place(x,y,z):
                     return (ox+c*x*sx-s*y*sy, oy-s*x*sx-c*y*sy, oz+z*sz)
                 return place
+
+            if obj.get('act1Model'):
+                model=obj['act1Model']
+                if not obj['blocksProjectile']:
+                    self.non_colliding.append(dict(id=id,part='all'))
+                else:
+                    w,d,h = [value*model['scale'] for value in model['solid']]
+                    place=transform(phase,(1,)*3)
+                    self.box('doodad',id,place,(0,0,h/2),(w,d,h))
+                continue
+
+            if map_data['meta'].get('map3') and map_data['meta']['stage'] >= 4:
+                # Approximate the solid parts of the shared ART-A1 models.
+                structures = {
+                    'hut': (188, ((0,0,.14,4.43,3.37,.28),(0,0,1.21,3.70,2.82,1.86))),
+                    'shed': (214, ((0,0,.125,5.22,3.69,.25),(0,-1.60,1.28,4.89,.22,2.06),
+                                   (-2.34,0,1.28,.22,2.99,2.06),(2.34,0,1.28,.22,2.99,2.06))),
+                    'cargo': (85, ((0,0,.35,1.41,.94,.70),)),
+                    'palisade': (140, ((0,0,1.00,3.38,.38,2.0),)),
+                    'lookout': (138, ((0,0,2.94,2.36,2.09,.22),)),
+                    'well': (85, ((0,0,.34,2.02,1.94,.68),)),
+                    'terrace_wall': (126, ((0,0,.24,3.06,.65,.48),)),
+                }
+                if asset in structures:
+                    reference, envelopes = structures[asset]
+                    size = obj['width']/reference
+                    angle = 0 if asset=='palisade' else phase
+                    if asset=='terrace_wall':
+                        from math import atan2
+                        angle = -atan2(29.76/88,46.55/128)
+                    place = transform(obj.get('yaw', angle), (size,)*3)
+                    for x,y,z,w,d,h in envelopes:
+                        self.box('wall',id,place,(x,y,z),(w,d,h))
+                    if asset=='lookout':
+                        for x in (-.96,.96):
+                            for y in (-.85,.85):
+                                self.box('pillar',id,place,(x,y,1.45),(.24,.24,2.90))
+                    continue
+                if asset in ('funeral_flags','bell_rack'):
+                    self.non_colliding.append(dict(id=id,part='all'))
+                    continue
 
             if asset in ('pine_a','pine_b','guardtree','stump'):
                 is_pine = asset!='stump'
