@@ -1,0 +1,252 @@
+{
+  "entry": "http://127.0.0.1:3000/topview/",
+  "mode": "touch",
+  "actions": [
+    {
+      "at_s": 15.11,
+      "input": "다음",
+      "state": "이 고개만 넘으면 연목 나루다. 해가 더 기울기 전에 내려가야 해."
+    },
+    {
+      "at_s": 18.1,
+      "input": "다음",
+      "state": "……수레가 엎어져 있군. 짐승들 걸음걸이가 사나워. 주막에서 말한 들림인가."
+    },
+    {
+      "at_s": 21.51,
+      "input": "다음",
+      "state": "표시된 도착 지점으로 이동하세요"
+    },
+    {
+      "at_s": 24.55,
+      "input": "입장",
+      "state": {
+        "screen": "battle",
+        "phase": "aim",
+        "round": 1,
+        "active": "p-archer",
+        "who": null,
+        "line": null,
+        "modal": "",
+        "done": false,
+        "hp": 365,
+        "move": 1100,
+        "travel": 49.39635614091388,
+        "x": 594,
+        "y": 3763.9999999999995,
+        "groundY": 3717.9999999999995,
+        "angle": -68.62937773065674,
+        "route": 0,
+        "shot": 0,
+        "events": [],
+        "cast": 9,
+        "foes": 8,
+        "error": null
+      }
+    },
+    {
+      "at_s": 45.43,
+      "input": "탑뷰 1장 이동 확인",
+      "state": {
+        "chapter": 1,
+        "topview": 1,
+        "terrain": 74392041944709,
+        "foes": 8,
+        "actor": "p-archer",
+        "screen": "battle"
+      }
+    },
+    {
+      "at_s": 67.14,
+      "input": "XYZ 발사 가능 충전 구간",
+      "state": {
+        "angle": 29.230293865909264,
+        "spans": [
+          [
+            0.23,
+            1
+          ]
+        ],
+        "midpoint": 0.615
+      }
+    },
+    {
+      "at_s": 73.93,
+      "input": "평사 실제 피격",
+      "state": {
+        "prediction": {
+          "x": 1309.9446277639659,
+          "y": 3254.1151323692848,
+          "id": "foe-0",
+          "power": 0.5667261722377673,
+          "angle": 29.230293865909264,
+          "skill": "A01",
+          "xyz": {
+            "x": 11.643952246790807,
+            "y": 28.925467843282533,
+            "z": 1.241987808400054
+          }
+        },
+        "lastDisplayed": {
+          "x": 1309.9446277639659,
+          "y": 3254.1151323692848,
+          "id": "foe-0",
+          "xyz": {
+            "x": 11.643952246790807,
+            "y": 28.925467843282533,
+            "z": 1.241987808400054
+          },
+          "power": 0.5667261722377673,
+          "angle": 29.230293865909264,
+          "affected": [
+            "foe-0"
+          ],
+          "gauge": "56.67261722377673",
+          "feedback": "forecast"
+        },
+        "impact": {
+          "x": 1309.9446277639659,
+          "y": 3254.1151323692848,
+          "id": "foe-0",
+          "xyz": {
+            "x": 11.643952246790807,
+            "y": 28.925467843282533,
+            "z": 1.241987808400054
+          }
+        },
+        "afterHP": 1
+      }
+    },
+    {
+      "at_s": 75.65,
+      "input": "발사 버튼 해제와 명중 확인",
+      "state": {
+        "target": "foe-0",
+        "hp": 1
+      }
+    }
+  ],
+  "errors": [],
+  "checks": {
+    "nativeAudio": {
+      "unlocked": true,
+      "track": 1,
+      "src": "http://127.0.0.1:3000/assets/bgm/11_%EC%97%B0%EB%AA%A9_%EA%B3%A0%EA%B0%AF%EB%A7%88%EB%A3%A8.mp3?v=fb9cbc30b683a59eea98d0b343e1261478cab090",
+      "skills": true,
+      "context": "running"
+    },
+    "cameraYaw": 51.84000000000013,
+    "emptyTouch": {
+      "point": [
+        168.8,
+        112.2
+      ],
+      "stationary": true
+    },
+    "touchStick": {
+      "before": {
+        "screen": "battle",
+        "phase": "aim",
+        "round": 1,
+        "active": "p-archer",
+        "who": null,
+        "line": null,
+        "modal": "",
+        "done": false,
+        "hp": 365,
+        "move": 1100,
+        "travel": 49.39635614091388,
+        "x": 594,
+        "y": 3763.9999999999995,
+        "groundY": 3717.9999999999995,
+        "angle": -68.62937773065674,
+        "route": 0,
+        "shot": 0,
+        "events": [],
+        "cast": 9,
+        "foes": 8,
+        "error": null
+      },
+      "after": {
+        "screen": "battle",
+        "phase": "aim",
+        "round": 1,
+        "active": "p-archer",
+        "who": null,
+        "line": null,
+        "modal": "",
+        "done": false,
+        "hp": 365,
+        "move": 1049.0805916730653,
+        "travel": 125.77546863131732,
+        "x": 612.1091391668532,
+        "y": 3689.8006102223935,
+        "groundY": 3643.8006102223935,
+        "angle": 75.81543125574598,
+        "route": 0,
+        "shot": 0,
+        "events": [],
+        "cast": 9,
+        "foes": 8,
+        "error": null
+      }
+    },
+    "walkingEconomy": {
+      "worldPerRawPoint": 1.5,
+      "worldPerDisplayedPoint": 15.0,
+      "display": "105 / 110"
+    },
+    "touchInspection": {
+      "id": "foe-0",
+      "stationary": true
+    },
+    "stationaryAim": {
+      "requested": 29.230321215229978,
+      "actual": 29.230293865909264,
+      "firstScreenStep": 0.5833333333332575
+    },
+    "shot": {
+      "prediction": {
+        "x": 1309.9446277639659,
+        "y": 3254.1151323692848,
+        "id": "foe-0",
+        "power": 0.5667261722377673,
+        "angle": 29.230293865909264,
+        "skill": "A01",
+        "xyz": {
+          "x": 11.643952246790807,
+          "y": 28.925467843282533,
+          "z": 1.241987808400054
+        }
+      },
+      "lastDisplayed": {
+        "x": 1309.9446277639659,
+        "y": 3254.1151323692848,
+        "id": "foe-0",
+        "xyz": {
+          "x": 11.643952246790807,
+          "y": 28.925467843282533,
+          "z": 1.241987808400054
+        },
+        "power": 0.5667261722377673,
+        "angle": 29.230293865909264,
+        "affected": [
+          "foe-0"
+        ],
+        "gauge": "56.67261722377673",
+        "feedback": "forecast"
+      },
+      "impact": {
+        "x": 1309.9446277639659,
+        "y": 3254.1151323692848,
+        "id": "foe-0",
+        "xyz": {
+          "x": 11.643952246790807,
+          "y": 28.925467843282533,
+          "z": 1.241987808400054
+        }
+      },
+      "afterHP": 1
+    }
+  }
+}

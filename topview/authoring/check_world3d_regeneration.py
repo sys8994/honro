@@ -31,7 +31,7 @@ def version(source):
 
 
 def run():
-    source = SOURCE/'yeonmok.tmj'
+    source = SOURCE/'yeonmok-pre-map3.tmj'
     original = json.loads(source.read_text())
     water = next(obj for layer in original['layers'] if layer['name']=='Material'
                  for obj in layer['objects'] if props(obj).get('surface')=='water')

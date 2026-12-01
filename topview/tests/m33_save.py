@@ -51,7 +51,7 @@ def main():
         saved=page.evaluate('key=>JSON.parse(localStorage.getItem(key)).honroBattle.tvElevationRevision',KEY)
         assert saved==retry['revision'],(saved,retry)
         assert any(url.endswith('/yeonmok-world3d.json') and code==200 for url,code in served),served
-        assert any(url.endswith('/yeonmok-world3d-hybrid.json') and code==200 for url,code in served),served
+        assert any(url.endswith('/yeonmok-world3d-map3.json') and code==200 for url,code in served),served
         assert not errors,errors
         report={'resumed':original,'retry':retry,'saved':saved,'packets':served}
         (args.out/'save.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')

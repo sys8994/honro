@@ -48,7 +48,7 @@ with sync_playwright() as p:
         if args.mobile:page.touchscreen.tap(x,y)
         else:page.mouse.click(x,y,button=button)
     def state():
-        return page.evaluate("""()=>{const a=HonroApp,e=a.engine,b=e?.b,u=b?.units.find(u=>u.id==='p-archer');return {screen:a.screen,phase:b?.phase,round:b?.round,active:b?.active,who:a.dialogue?.lines?.[a.dialogue.index]?.[0],line:a.dialogue?.lines?.[a.dialogue.index]?.[1],modal:a.modal.classList.contains('open')?a.modalKind:'',done:a.done,hp:u?.hp,move:u?.moveLeft,travel:u?.tvStride||0,x:u?.x,y:u?.y,groundY:u&&u.y-u.h/2,angle:u?.angle,route:u?.tvPath?.length||0,shot:b?.shot,events:b?.honroState?.eventLog?.map(e=>e.id)||[],cast:b?.units.length,error:a.lastError}}""")
+        return page.evaluate("""()=>{const a=HonroApp,e=a.engine,b=e?.b,u=b?.units.find(u=>u.id==='p-archer');return {screen:a.screen,phase:b?.phase,round:b?.round,active:b?.active,who:a.dialogue?.lines?.[a.dialogue.index]?.[0],line:a.dialogue?.lines?.[a.dialogue.index]?.[1],modal:a.modal.classList.contains('open')?a.modalKind:'',done:a.done,hp:u?.hp,move:u?.moveLeft,travel:u?.tvStride||0,x:u?.x,y:u?.y,groundY:u&&u.y-u.h/2,angle:u?.angle,route:u?.tvPath?.length||0,shot:b?.shot,events:b?.honroState?.eventLog?.map(e=>e.id)||[],cast:b?.units.length,foes:b?.units.filter(u=>u.side===1).length,error:a.lastError}}""")
     def readers():
         for _ in range(38):
             btn=page.locator('[data-action="dialogue-next"]:visible')
@@ -65,13 +65,18 @@ with sync_playwright() as p:
         enter_chapter(page,args.mobile);readers();armed()
         note('입장',state());capture('entry')
         log['checks']['nativeAudio']=page.evaluate("()=>{const a=HonroApp.audio,m=a.music;return {unlocked:m.unlocked,track:m.track,src:m.current?.src||m.current?.audio?.src,skills:!!a.skills,context:a.context?.state}}")
-        mapdata=json.loads((root/'topview/data/yeonmok.json').read_text())
+        pilot=page.evaluate('!!HonroApp.engine.b.tvMap3')
+        map_name='yeonmok-map3.json' if pilot else 'yeonmok.json'
+        mapdata=json.loads((root/'topview/data'/map_name).read_text())
+        target_id='foe-0' if pilot else 'watch-1-pass-1-1'
+        target_hp=page.evaluate('id=>HonroApp.engine.unit(id).hp',target_id)
+        page.evaluate('id=>window.playChapterTarget=id',target_id)
         def arm_trace():
             page.evaluate("""()=>{const a=HonroApp,e=a.engine,nativeFire=e.fire,nativeImpact=e.impact;window.trajectoryEvidence={};
             e.fire=function(s,ang,p,...args){const u=this.active;if(u?.side===0){const q=this.predict(u,HONRO_CORE.SKILLS[s],ang,p),who=q.unit,drawn=a.scene.pred;trajectoryEvidence.prediction={x:q.x,y:q.y,id:typeof who==='string'?who:who?.id||null,power:p,angle:ang,skill:s};if(q.xyz)trajectoryEvidence.prediction.xyz=q.xyz;
             if(drawn)trajectoryEvidence.lastDisplayed={x:drawn.x,y:drawn.y,id:typeof drawn.unit==='string'?drawn.unit:drawn.unit?.id||null,
               ...(drawn.xyz?{xyz:drawn.xyz,power:a.scene.xyzPreview?.power,angle:a.scene.xyzPreview?.angle,affected:drawn.affected,
-                gauge:document.getElementById('fire').style.getPropertyValue('--charge'),feedback:a.scene.actors3d.entries.get('watch-1-pass-1-1')?.feedback}:null)};}return nativeFire.call(this,s,ang,p,...args);};
+                gauge:document.getElementById('fire').style.getPropertyValue('--charge'),feedback:a.scene.actors3d.entries.get(window.playChapterTarget)?.feedback}:null)};}return nativeFire.call(this,s,ang,p,...args);};
              e.impact=function(p,h,...args){if(p.owner==='p-archer'&&h&&!trajectoryEvidence.impact)trajectoryEvidence.impact={x:h.x,y:h.y,id:h.unit?.id||h.terrain?.id||null,...(h.xyz?{xyz:h.xyz}:null)};return nativeImpact.call(this,p,h,...args);};
             }""")
         if args.mobile:
@@ -128,26 +133,26 @@ with sync_playwright() as p:
         log['checks']['walkingEconomy']={'worldPerRawPoint':round(per_raw,3),'worldPerDisplayedPoint':round(per_raw*10,2),'display':page.locator('#move-label').inner_text()}
         if args.entry_only:
             entry=page.evaluate("""()=>{const a=HonroApp,b=a.engine.b;return {chapter:b.honroStage,topview:b.honroTopview,terrain:b.tvTerrainRevision,foes:b.units.filter(u=>u.side===1&&!u.dead).length,actor:b.active,screen:a.screen};}""")
-            if entry!={'chapter':1,'topview':1,'terrain':mapdata['meta']['revision'],'foes':12,'actor':'p-archer','screen':'battle'} or log['errors']:
+            if entry!={'chapter':1,'topview':1,'terrain':mapdata['meta']['revision'],'foes':8 if pilot else 12,'actor':'p-archer','screen':'battle'} or log['errors']:
                 raise AssertionError((entry,log['errors']))
             note('탑뷰 1장 이동 확인',entry)
         arm_trace()
         tap(page.locator('[data-lock]'));assert page.locator('[data-lock]').get_attribute('aria-pressed')=='true'
         if args.mobile:
-            anchor=page.evaluate("()=>{const a=HonroApp,p=a.engine.damageAim(a.engine.unit('watch-1-pass-1-1')),s=HonroTopview.space;return [p.x/s.width,p.y/s.height]}")
+            anchor=page.evaluate("()=>{const a=HonroApp,p=a.engine.damageAim(a.engine.unit(window.playChapterTarget)),s=HonroTopview.space;return [p.x/s.width,p.y/s.height]}")
             mini=page.locator('#minimap').bounding_box();point(mini['x']+anchor[0]*mini['width'],mini['y']+anchor[1]*mini['height'])
             page.wait_for_timeout(180)
-        tgt=page.evaluate("()=>{const a=HonroApp,e=a.engine,u=e.unit('watch-1-pass-1-1');const p=e.damageAim(u),q=p.xyz?a.scene.screenXYZ(p.xyz):a.scene.screenPoint(p.x,p.y,26);return {x:q.x,y:q.y};}")
+        tgt=page.evaluate("()=>{const a=HonroApp,e=a.engine,u=e.unit(window.playChapterTarget);const p=e.damageAim(u),q=p.xyz?a.scene.screenXYZ(p.xyz):a.scene.screenPoint(p.x,p.y,26);return {x:q.x,y:q.y};}")
         if args.mobile:
             before=state()
             point(tgt['x'],tgt['y'])
             info=page.locator('#unit-info:visible')
-            assert info.count() and info.first.get_attribute('data-unit-id')=='watch-1-pass-1-1'
+            assert info.count() and info.first.get_attribute('data-unit-id')==target_id
             after=state()
             for k in ['x','y','angle','move','route']:assert before[k]==after[k],(k,before,after)
             log['checks']['touchInspection']={'id':info.first.get_attribute('data-unit-id'),'stationary':True}
             tap(info.first.locator('.unit-info-close'))
-            aim=page.evaluate('''()=>{const {engine:e,scene}=HonroApp,a=e.damageAim(e.active),b=e.damageAim(e.unit('watch-1-pass-1-1'));
+            aim=page.evaluate('''()=>{const {engine:e,scene}=HonroApp,a=e.damageAim(e.active),b=e.damageAim(e.unit(window.playChapterTarget));
                     const dx=(b.xyz?.x??b.x)-(a.xyz?.x??a.x),dy=(b.xyz?.y??b.y)-(a.xyz?.y??a.y);
                     const d=(e.usesWorldCombat?scene.directionProjection(e.active,26):HonroTopview.projection).forward(dx,dy);
                     return {...d,angle:Math.atan2(-dy,dx)*180/Math.PI};}''')
@@ -176,7 +181,7 @@ with sync_playwright() as p:
         charge=1100
         if page.evaluate('HonroApp.engine.usesWorldCombat===true'):
             shot=page.evaluate("""()=>{
-              const e=HonroApp.engine,u=e.active,t=e.unit('watch-1-pass-1-1'),s=HONRO_CORE.SKILLS.A01;
+              const e=HonroApp.engine,u=e.active,t=e.unit(window.playChapterTarget),s=HONRO_CORE.SKILLS.A01;
               const spans=[];let current=null;
               for(let n=0;n<=100;n++){
                 const q=n/100,hit=e.predict(u,s,u.angle,q,t,false);
@@ -214,8 +219,8 @@ with sync_playwright() as p:
             page.mouse.move(x,y);page.mouse.down();hold();page.mouse.up()
         page.wait_for_function("HonroApp.engine.b.shot>=1")
         # Native pierce/arrow handlers may consume a unit contact before impact().
-        page.wait_for_function("HonroApp.engine.unit('watch-1-pass-1-1').hp<76",timeout=15000)
-        evidence=page.evaluate("()=>({...trajectoryEvidence,afterHP:HonroApp.engine.unit('watch-1-pass-1-1').hp})")
+        page.wait_for_function("hp=>HonroApp.engine.unit(window.playChapterTarget).hp<hp",arg=target_hp,timeout=30000)
+        evidence=page.evaluate("()=>({...trajectoryEvidence,afterHP:HonroApp.engine.unit(window.playChapterTarget).hp})")
         log['checks']['shot']=evidence;note('평사 실제 피격',evidence);capture('hit')
         point_of_impact=evidence['impact']
         comparisons=[evidence['prediction']]
@@ -273,7 +278,8 @@ with sync_playwright() as p:
                         last=v['d']
                     else:raise RuntimeError(('조이스틱 경로 제한 시간',waypoint,state()))
             finally:joystick('touchEnd')
-        for target in ['marker-4','marker-6','witness','ridge','marker-7']:
+        waypoints=['cart','witness','ridge'] if pilot else ['marker-4','marker-6','witness','ridge','marker-7']
+        for target in waypoints:
             q=mapdata['anchors'][target];cx=q['x']*mapdata['cell'];cy=q['y']*mapdata['cell']
             for attempt in range(18):
                 s=prompt_ready()
@@ -306,13 +312,15 @@ with sync_playwright() as p:
                 if v['move']<8 or v.get('line') or v['done']:continue
                 if abs(s['move']-v['move'])<.05:raise RuntimeError('경로 입력 후 이동 없음 '+str(v)+' '+str(loc))
             if state()['done']:break
+            if pilot and target in ('cart','witness') and target not in state()['events']:
+                tap(page.locator('[data-action="defend"]:visible').first);prompt_ready()
         readers();end=state();note('도착',end)
         if end['phase']!='won':raise AssertionError(end)
         page.wait_for_function("HonroApp.done&&!!HonroApp.profile.cleared[1]");capture('result')
         log['checks']['completion']=page.evaluate("()=>({visits:HonroApp.profile.cleared[1].visits,record:HonroApp.profile.record.at(-1),flags:HonroApp.engine.b.honroState.flags,storageIsolated:localStorage.getItem('honro-first-act-profile-1')==='topview-isolation-control',titleAction:[...document.querySelectorAll('#modal button')].map(e=>[e.dataset.action,e.textContent])})")
         note('장 정산',log['checks']['completion'])
         result=log['checks']['completion']
-        if not result['storageIsolated'] or not all(result['flags'].get('event:'+name) for name in ['cart','more','witness','ridge']) or end['cast']!=18:
+        if not result['storageIsolated'] or not all(result['flags'].get('event:'+name) for name in ['cart','more','witness','ridge']) or (end['foes']!=12 if pilot else end['cast']!=18):
             raise AssertionError(('사건·증원·저장 격리',result,end))
         tap(page.locator('#modal [data-action="result-continue"]:visible').first)
         page.wait_for_function("HonroApp.engine?.b.honroStage===2 || HonroApp.screen==='rest'")
@@ -321,7 +329,7 @@ with sync_playwright() as p:
             tap(page.locator('[data-action=journey-enter]:visible').first)
         page.wait_for_function("HonroApp.engine?.b.honroTopview===1&&HonroApp.engine.b.honroStage===2")
         log['checks']['nextChapter']=page.evaluate("()=>({stage:HonroApp.stage.id,place:HonroApp.stage.name,profile:HonroApp.profile.cleared[1],world:!!HonroApp.engine.usesWorldCombat})")
-        assert not log['checks']['nextChapter']['world'], log['checks']['nextChapter']
+        assert log['checks']['nextChapter']['world']==pilot, log['checks']['nextChapter']
         note('행렬이 있는 2장 도착',log['checks']['nextChapter']);capture('next-chapter')
         if args.save_checkpoint:
             entry=page.evaluate("()=>localStorage.getItem(HonroTopview.profileKey)")

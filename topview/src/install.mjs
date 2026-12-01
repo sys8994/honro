@@ -7,7 +7,7 @@ import {groundScene} from './scene.mjs';
 import {riverPath} from './ground.mjs';
 import {fieldTextures} from './field-textures.mjs';
 import {installRiverStory,restoreRiverSites} from './river-chapters.mjs';
-import {projectBattle,configureAirspace,placeBierEntries} from './campaign-field.mjs';
+import {prepareMap3, projectBattle,configureAirspace,placeBierEntries} from './campaign-field.mjs';
 import {installChapterMotion} from './chapter-motion.mjs';
 import {bowPlane,actorBody} from './body.mjs';
 import {perspectiveAmount,minimapFootprint} from './perspective.mjs';
@@ -89,42 +89,58 @@ function loadExteriorGrass(){
   }
   return exteriorGrass;
 }
-const flatKey='yeonmok-flat';
-const flatSave=b=>b?.honroStage===1&&product.world3d&&!b.tvElevationRevision;
-async function loadField(id,flat=false){
-  const key=flat?flatKey:id;
+const pilotStages=new Set([1,2,3]);
+const supportsMap3=id=>product.world3d&&!product.review&&pilotStages.has(id);
+const fieldKey=(id,version)=>version?id+':'+version:id;
+const defaultVersion=id=>supportsMap3(id)?'map3':'';
+function saveVersion(b){
+  const id=b?.honroStage;
+  if(!product.world3d)return '';
+  if(id===1&&!b.tvElevationRevision)return 'flat';
+  if(id===1&&supportsMap3(id)){
+    return loaded.get(fieldKey(1,'map3'))?.elevationRevision===b.tvElevationRevision?'map3':'hybrid';
+  }
+  return supportsMap3(id)&&b.tvElevationRevision?'map3':'';
+}
+async function loadField(id,version=defaultVersion(id)){
+  const key=fieldKey(id,version);
   if(loaded.has(key))return loaded.get(key);
   if(loading.has(key))return loading.get(key);
   const promise=(async()=>{
     const folder=id===2&&product.terrainLab?'terrain-lab':id===1?'yeonmok':'act1-'+String(id).padStart(2,'0');
-    const liveWorld=id===1&&product.world3d;
+    const pilot=version==='map3';
+    const liveWorld=product.world3d&&(pilot||id===1);
     if(!liveWorld)characterLoad??=loadCharacters(base,new URL(location.href).searchParams).catch(err=>{characterLoad=null;throw err;});
-    const [m,f,grass,characters]=await Promise.all([load('data/'+folder+'.json',entryRetryDelays,'field map'),load('assets/terrain/'+folder+'/field.json'),
+    const [m,legacyField,grass,characters]=await Promise.all([
+      load('data/'+folder+(pilot?'-map3':'')+'.json',entryRetryDelays,'field map'),
+      pilot?null:load('assets/terrain/'+folder+'/field.json'),
       liveWorld?null:loadExteriorGrass(),liveWorld?null:characterLoad]);
+    const f=legacyField??{width:m.width*m.tileWidth,height:m.height*m.tileHeight};
     const files=fieldTextures(m,id);
     const images=new Map(await Promise.all([...files].map(async ([key,path])=>[key,await bitmap('assets/'+path,key)])));
     const terrain=terrainSpace(m),projection=groundProjection(terrain.cell,m.tileWidth,m.tileHeight);
     const Standard=groundScene(G.HonroScene,terrain,images,projection,f,grass,characters,liveWorld);
     let Scene=Standard,spatial,elevationRevision;
     if(liveWorld){
+      const packetPath='data/'+folder+'-world3d'+(pilot?'-map3':version==='flat'?'':'-hybrid')+'.json';
       const [{world3dScene},{createWorldCombat},packet]=await Promise.all([
         import('./world3d-view.mjs'),import('./world3d-combat.mjs'),
-        load(flat?'data/yeonmok-world3d.json':'data/yeonmok-world3d-hybrid.json',entryRetryDelays,'XYZ terrain packet')]);
+        load(packetPath,entryRetryDelays,'XYZ terrain packet')]);
       elevationRevision=packet.elevationRevision;
-      if(!flat&&elevationRevision!==m.meta.elevationRevision)throw Error('연목 고도 원본과 물리 지형 판본이 다릅니다.');
+      if(version!=='flat'&&elevationRevision!==m.meta.elevationRevision)throw Error('고도 원본과 물리 지형 판본이 다릅니다.');
       spatial=createWorldCombat(m,packet);
       Scene=await world3dScene(Standard,{base,map:m,field:f,projection,packet,spatial});
     }
-    const item={images,map:m,space:terrain,field:f,projection,Engine:spatialEngine(G.HONRO_CORE,terrain,projection,spatial),Scene,elevationRevision};
+    const item={images,map:m,space:terrain,field:f,projection,Engine:spatialEngine(G.HONRO_CORE,terrain,projection,spatial),Scene,elevationRevision,liveWorld,spatial};
     if(characters?.benchmark)product.characterBench=characters;
     loaded.set(key,item);return item;
   })();
   loading.set(key,promise);try{return await promise;}finally{loading.delete(key);}
 }
-function selectField(id,flat=false){
-  const chapter=loaded.get(flat?flatKey:id);if(!chapter)throw Error('아직 불러오지 않은 전장 '+id);
-  skills.A11.desc=id===1&&product.world3d?spatialDropDescription:planarDropDescription;
-  ({map,space,field}=chapter);Object.assign(product,{space,projection:chapter.projection,Engine:chapter.Engine,Scene:chapter.Scene});
+function selectField(id,version=defaultVersion(id)){
+  const chapter=loaded.get(fieldKey(id,version));if(!chapter)throw Error('아직 불러오지 않은 전장 '+id);
+  skills.A11.desc=chapter.liveWorld?spatialDropDescription:planarDropDescription;
+  ({map,space,field}=chapter);Object.assign(product,{space,projection:chapter.projection,Engine:chapter.Engine,Scene:chapter.Scene,spatial:chapter.spatial});
   viewW=map.width*map.tileWidth;viewH=map.height*map.tileHeight;
   miniGround=chapter.mini??=minimapGround(chapter);
   return chapter;
@@ -134,7 +150,21 @@ installRiverStory();
 product.controls={x:0,y:0};
 // Save and skill formulas retain their native precision. HUD points use tenths.
 product.movePoints=value=>Math.round(Math.max(0,value)/10);
-product.atExit=(b,u,m)=>Math.hypot(u.x-m.x,center(u).y-m.y)<=120;
+product.atGroundSite=(b,u,m,radius)=>{
+  if(!m||u.dead||u.hp<=0)return false;
+  const p=center(u);
+  if(Math.hypot(p.x-m.x,p.y-m.y)>radius)return false;
+  if(!b.tvMap3)return true;
+  const world=product.spatial,engine=G.HonroApp?.engine;
+  const position=engine?.b===b?engine.actorWorld(u):world.toWorld(p.x,p.y);
+  const {x,y,z}=position,goal=world.toWorld(m.x,m.y);
+  const floor=world.support(x,y,z+.035,surface=>surface.landable);
+  const target=world.support(goal.x,goal.y,goal.z+.035,surface=>surface.landable);
+  const offset=.22;
+  return !!floor&&!!target&&Math.abs(z-floor.z)<.06&&Math.abs(z-goal.z)<.42&&
+    !world.collision.sweep({x,y,z:z+offset},{...goal,z:goal.z+offset},0);
+};
+product.atExit=(b,u,m)=>product.atGroundSite(b,u,m,120);
 
 const nativeCapacity=G.HonroEncounters.populationCap;
 G.HonroEncounters.populationCap=b=>b.honroTopview&&Number.isInteger(b.tvPopulation)?b.tvPopulation:nativeCapacity(b);
@@ -155,19 +185,20 @@ const loader=G.HonroCampaignLoader;
 const inAct=id=>Number.isInteger(id)&&id>=1&&id<=10;
 const journey=G.HonroJourneyContent, nativeNext=journey.next;
 journey.next=profile=>{const q=nativeNext(profile);return q&&inAct(q.stageId)?q:null;};
-G.HonroCampaignLoader={...loader,destination:profile=>Math.min(10,loader.destination(profile)),has:id=>inAct(id)&&loaded.has(id)&&loader.has(id),
+G.HonroCampaignLoader={...loader,destination:profile=>Math.min(10,loader.destination(profile)),has:id=>inAct(id)&&loaded.has(fieldKey(id,defaultVersion(id)))&&loader.has(id),
   prewarmNext(id){if(id<10)loader.prewarmNext(id);},
   hasBattleArt(b){
     const art=loader.hasBattleArt?.(b)??true;
-    if(!art||b?.honroStage!==1||!product.world3d)return art;
-    return flatSave(b)?loaded.has(flatKey):loaded.get(1)?.elevationRevision===b.tvElevationRevision;
+    if(!art||!inAct(b?.honroStage))return art;
+    const version=saveVersion(b),chapter=loaded.get(fieldKey(b.honroStage,version));
+    return !!chapter&&(!b.tvElevationRevision||chapter.elevationRevision===b.tvElevationRevision);
   },
   async ensureBattleArt(b){
     await loader.ensureBattleArt?.(b);
-    if(b?.honroStage!==1||!product.world3d)return;
-    if(flatSave(b))await loadField(1,true);
-    else if(loaded.get(1)?.elevationRevision!==b.tvElevationRevision)
-      throw Error('이 전투의 연목 고도 판본을 찾을 수 없습니다.');
+    if(!inAct(b?.honroStage))return;
+    const chapter=await loadField(b.honroStage,saveVersion(b));
+    if(b.tvElevationRevision&&chapter.elevationRevision!==b.tvElevationRevision)
+      throw Error('이 전투의 고도 판본을 찾을 수 없습니다.');
   },
   async ensureStage(id){
     if(!inAct(id))throw Error('탑뷰 1막의 마지막 장은 소단 — 놓지 못한 밤입니다.');
@@ -176,7 +207,7 @@ G.HonroCampaignLoader={...loader,destination:profile=>Math.min(10,loader.destina
   }
 };
 installChapterMotion(product);
-function prepare(b) {
+function prepare(b,stage) {
   if(b.honroTopview){
     if(b.honroTopview!==1||!inAct(b.honroStage))throw Error('알 수 없는 탑뷰 지도 판본');
     configureAirspace(b,space);
@@ -194,7 +225,8 @@ function prepare(b) {
     }
     return;
   }
-  if(b.honroStage>1&&inAct(b.honroStage)&&b.mode==='campaign'){projectBattle(b,space);return;}
+  if(map.meta.map3&&b.mode==='campaign')prepareMap3(b,space,stage);
+  if((map.meta.map3||b.honroStage>1)&&inAct(b.honroStage)&&b.mode==='campaign'){projectBattle(b,space);return;}
   if(b.honroStage!==1||b.mode!=='campaign')throw Error('장 배치가 없습니다.');
   b.honroTopview=1;b.tvTerrainRevision=map.meta.revision;
   b.tvPopulation=b.units.filter(u=>u.side===1).length+b.honroEvents.filter(ev=>ev.once&&ev.action?.type==='spawn').reduce((n,ev)=>n+ev.action.n,0);
@@ -230,6 +262,17 @@ function minimapGround(chapter){
   function paint(){
     c.setTransform(cv.width/W,0,0,cv.height/H,0,0);c.fillStyle='#294952';c.fillRect(0,0,W,H);
     if(preview.naturalWidth)c.drawImage(preview,0,0,W,H);
+    if(map.meta.map3){
+      for(const [tier,rings] of Object.entries(map.relief.levels)){
+        c.fillStyle=['#567164','#63775d','#77856c','#8a8c73','#a3a085','#b7ad95'][tier];
+        c.fill(riverPath(rings),'evenodd');
+      }
+      c.strokeStyle='#a69974';
+      for(const route of map.trails){
+        c.lineWidth=route.width*.46;c.beginPath();
+        route.points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke();
+      }
+    }
     c.fillStyle='#111c24a6';c.fill(riverPath(map.relief?.void||[]),'evenodd');
     for(const f of map.relief?.faces||[]){
       c.fillStyle='#1a252a4d';c.fill(riverPath(f.face),'evenodd');
@@ -245,7 +288,8 @@ function minimapGround(chapter){
       c.beginPath();c.moveTo(...link[0]);c.lineTo(...link[1]);c.strokeStyle='#e5c993a6';c.lineWidth=8;c.stroke();
     }
   }
-  paint();preview.onload=paint;preview.src=new URL('assets/terrain/'+(field.folder||'yeonmok')+'/preview.webp',base);
+  paint();
+  if(!map.meta.map3){preview.onload=paint;preview.src=new URL('assets/terrain/'+(field.folder||'yeonmok')+'/preview.webp',base);}
   return cv;
 }
 product.windDial=function(app,u){
@@ -356,9 +400,10 @@ product.configure=function(App) {
   P.mount=function(b,opts){
     // A resumed in-flight XYZ battle stays on its saved physical surface.
     // Launch/retry use the current packet even if an old battle was loaded.
-    const chapter=selectField(b.honroStage,!opts?.freshReport&&flatSave(b));
+    const chapter=selectField(b.honroStage,opts?.freshReport?defaultVersion(b.honroStage):saveVersion(b));
     if(chapter.elevationRevision)b.tvElevationRevision=chapter.elevationRevision;
-    prepare(b);
+    if(chapter.map.meta.map3)b.tvMap3=1;
+    prepare(b,this.stage);
     const bounds={left:0,top:0,right:space.width,bottom:space.height};
     b.honroPlayBounds=bounds;b.honroTerrainBounds={...bounds};b.honroCamera={...b.honroCamera,focusBounds:{...bounds}};
     const result=mount.call(this,b,opts);bindField(this);return result;

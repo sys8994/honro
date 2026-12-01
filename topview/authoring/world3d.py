@@ -173,9 +173,18 @@ def compile_world3d(m):
         deck = {**deck, 'levels': [next(level for level, poly in reversed(sorted(levels.items()))
                                         if poly.covers(Point(deck['start'])))] * 2}
         rec, poly = connector_record(deck,rise,True)
+        if deck['broken']:
+            rec['kind']='pier'
         bridge_records.append(rec)
-        collision.bridge(rec,deck['skin'])
-        flat('bridgeSupport', poly, rec['levels'][0]*METERS_PER_LEVEL)
+        if rec['kind']=='pier' and not deck['skin']:
+            datum=rec['levels'][0]*METERS_PER_LEVEL+.025
+            collision.flat('deck',poly,datum,landable=True)
+        else:
+            collision.bridge(rec,deck['skin'])
+        if rec['kind']=='pier' and not deck['skin']:
+            flat('bridgeSupport',poly,datum)
+        else:
+            flat('bridgeSupport',poly,rec['levels'][0]*METERS_PER_LEVEL)
 
     if 'minorElevation' not in m:
         collision.scenery(m,levels,[rec for rec,_ in joins]+bridge_records)
@@ -225,7 +234,8 @@ def compile_world3d(m):
     for level, footprint in reversed(sorted(tops.items())):
         supported = footprint.difference(higher)
         higher = higher.union(footprint)
-        wet = supported.intersection(affinity.translate(source_water,yoff=level*rise))
+        wet = (GeometryCollection() if m['meta'].get('map3') and level!=0 else
+               supported.intersection(affinity.translate(source_water,yoff=level*rise)))
         if not wet.is_empty:
             water_regions.append((level, wet))
         dry = supported.difference(cut.union(wet))
@@ -235,12 +245,16 @@ def compile_world3d(m):
         footings = defaultdict(list)
         for obj in m['objects']:
             asset = obj['asset']
-            if asset not in ('ruin_gate','shrine','stone_lantern','grain_cart'):
+            if asset not in ('ruin_gate','shrine','stone_lantern','grain_cart','hut','shed','lookout','cargo'):
                 continue
             x,z = obj['x']*m['tileWidth'],obj['y']*m['tileHeight']
             level = next((n for n,p in reversed(sorted(levels.items())) if p.covers(Point(x,z))),0)
             if obj.get('foundations'):
                 footprint = unary_union([Polygon(ring) for ring in obj['foundations']]).convex_hull
+            elif asset in ('hut','shed','lookout','cargo'):
+                rx=obj['radius']*m['tileWidth']*1.24
+                rz=rx*scale_z/scale_x
+                footprint=box(x-rx,z-rz,x+rx,z+rz)
             else:
                 rx = max(.3,obj['width']/scale_x*.34)*scale_x
                 rz = rx*.83*scale_z/scale_x
@@ -285,7 +299,13 @@ def compile_world3d(m):
 
     extent = box(-xpad, -zpad, width+xpad, height+zpad)
     water0 = next((wet for level, wet in water_regions if level == 0), GeometryCollection())
-    valley_water = exterior_water(water0,height,scale_z) if not water0.is_empty else water0
+    transverse_water = bool(m['meta'].get('map3') and m['meta']['stage']==3)
+    if transverse_water:
+        transpose=[0,scale_x/scale_z,scale_z/scale_x,0,0,0]
+        rotated=affinity.affine_transform(water0,transpose)
+        valley_water=affinity.affine_transform(exterior_water(rotated,width/scale_x*scale_z,scale_z),transpose)
+    else:
+        valley_water=exterior_water(water0,height,scale_z) if not water0.is_empty else water0
     exterior = extent.difference(higher.union(valley_water)).difference(cut)
     # Continue the known ridges into the exterior at map edges. The apron slopes
     # back into the valley and has no impact on navigation within the original map.
@@ -296,6 +316,10 @@ def compile_world3d(m):
         upper_metric = meters(footprint,scale_x,scale_z)
         apron = exterior.intersection(affinity.scale(upper_metric.buffer(blend,quad_segs=2),
                                                      xfact=scale_x,yfact=scale_z,origin=(0,0)))
+        if m['meta'].get('map3'):
+            apron = unary_union(parts(apron,'Polygon'))
+            if apron.is_empty:
+                continue
         def shoulder(x,z):
             edge = Point(x/scale_x,z/scale_z)
             return level*METERS_PER_LEVEL*max(0,1-upper_metric.distance(edge)/blend)
@@ -318,7 +342,7 @@ def compile_world3d(m):
             water = valley_water
         y = level * METERS_PER_LEVEL
         wet = meters(water,scale_x,scale_z)
-        erosion = ChannelProfile(wet)
+        erosion = ChannelProfile(wet,transverse_water)
         shore_width = .52
         shore = erosion.contour(shore_width)
         if shore.is_empty:

@@ -139,7 +139,7 @@ class CollisionBake:
         # Low-detail envelopes from the editable assets. No GLB vertices or
         # material data enter the simulation package.
         rock_sizes = {'rock_small': (1,.92,.84),'rock_large': (1,1,1),'schist': (1,.67,.65),
-                      'bedrock': (1,.92,.55),'washstones': (1,.72,.59)}
+                      'bedrock': (1,.92,.55),'washstones': (1,.72,.59),'erratic': (1.07,.93,.80)}
         for obj in map_data['objects']:
             id, asset = obj['id'],obj['asset']
             if asset.startswith('bridge_'):
@@ -174,9 +174,9 @@ class CollisionBake:
                     return (ox+c*x*sx-s*y*sy, oy-s*x*sx-c*y*sy, oz+z*sz)
                 return place
 
-            if asset in ('pine_a','pine_b','stump'):
+            if asset in ('pine_a','pine_b','guardtree','stump'):
                 is_pine = asset!='stump'
-                size = obj['height']/197.86 if is_pine else obj['width']/52*1.06
+                size = (obj['width']/187*1.18 if asset=='guardtree' else obj['height']/197.86) if is_pine else obj['width']/52*1.06
                 place = transform(-tau/16 if id=='wood-1-3' else phase,(size,)*3)
                 rows = [(0,0,0,.28),(-.25,.16,1.38,.172),(-.07,.24,2.86,.12),(.39,-.10,4.60,.044)] if is_pine else [(0,0,0,.24),(-.07,.06,.67,.133)]
                 rings = [[place(x+radius*cos(i*tau/6),y+radius*sin(i*tau/6),z) for i in range(6)]
@@ -192,15 +192,22 @@ class CollisionBake:
                 shoulder = [place(x,y,.46) for x,y in shape]
                 top = [place(x*.68+.12,y*.68-.17,z) for (x,y),z in zip(shape,(.81,1.17,1.62,1.44,1.24,.81))]
                 self.loft('rock',id,[low,shoulder,top])
-            elif asset=='shrine':
-                place = transform(0,(obj['width']/184,)*3)
+            elif asset in ('shrine','hut','shed','lookout'):
+                if asset=='shrine':
+                    place = transform(0,(obj['width']/184,)*3)
+                else:
+                    reference, width, depth, height = {'hut':(188,1.32,1.1,.78),
+                        'shed':(214,1.57,1.18,.85),'lookout':(138,.71,.72,1.05)}[asset]
+                    size=obj['width']/reference
+                    place=transform(phase,tuple(size*d for d in (width,depth,height)))
                 self.box('foundation',id,place,(0,0,.10),(2.0,1.84,.2))
                 self.box('wall',id,place,(0,0,1.28),(1.72,1.56,2.18))
                 for side in (-1,1):
                     ring = [(-1.31,0,3.29),(1.31,0,3.29),(1.31,side*1.14,2.50),(-1.31,side*1.14,2.50)]
                     self.prism('roof',id,[place(x,y,z-.15) for x,y,z in ring],[place(*point) for point in ring])
-            elif asset=='grain_cart':
-                place = transform(0,(obj['width']/136,)*3)
+            elif asset in ('grain_cart','cargo'):
+                size=obj['width']/136
+                place=transform(phase if asset=='cargo' else 0,(size,)*3)
                 self.box('cart',id,place,(0,0,.49),(1.32,1.84,.12))
                 for side in (-1,1):
                     self.box('cart',id,place,(side*.65,0,.76),(.10,1.84,.52))

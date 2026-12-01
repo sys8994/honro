@@ -1,0 +1,1130 @@
+[
+  {
+    "stage": 1,
+    "world": true,
+    "physics": true,
+    "revision": "3af7e9d0ca3d680b",
+    "stats": {
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "elevationRevision": "3af7e9d0ca3d680b",
+      "collisionTriangles": 14812,
+      "frame": 15,
+      "calls": 38,
+      "triangles": 131028,
+      "points": 0,
+      "lines": 151,
+      "geometries": 40,
+      "textures": 28,
+      "totalCalls": 38,
+      "totalTriangles": 131028,
+      "shadowCalls": 0,
+      "shadowTriangles": 0,
+      "shadowSize": 1024,
+      "shadowBakes": 1,
+      "lastShadowCalls": 62,
+      "lastShadowTriangles": 145308,
+      "artPass": "E",
+      "lookMinutes": 930,
+      "lookProfile": "default",
+      "actors": 4,
+      "props": 101,
+      "propBatches": 59,
+      "guideMs": 0.10000000009313226,
+      "projectileVisualMs": 0.3000000002793968,
+      "width": 1180,
+      "height": 637,
+      "submitMs": 5.2999999998137355,
+      "frameWorkMs": 5.7999999998137355
+    },
+    "units": [
+      [
+        "p-archer",
+        "설오",
+        0,
+        null,
+        null,
+        365,
+        {
+          "x": 5.28,
+          "y": 33.04888888888888,
+          "z": 0
+        }
+      ],
+      [
+        "foe-0",
+        "들린 산개",
+        1,
+        "hound",
+        false,
+        76,
+        {
+          "x": 12.32,
+          "y": 28.539999999999996,
+          "z": 0.02437387324920303
+        }
+      ],
+      [
+        "foe-0-cluster",
+        "들린 산개",
+        1,
+        "hound",
+        false,
+        76,
+        {
+          "x": 14.519999999999998,
+          "y": 30.039999999999996,
+          "z": 0.011248128924153927
+        }
+      ],
+      [
+        "foe-1",
+        "들린 숫사슴",
+        1,
+        "stag",
+        false,
+        76,
+        {
+          "x": 11.32,
+          "y": 30.639999999999997,
+          "z": 0
+        }
+      ],
+      [
+        "foe-1-cluster",
+        "들린 산개",
+        1,
+        "hound",
+        false,
+        76,
+        {
+          "x": 10.1,
+          "y": 10.22,
+          "z": 1.5650002931170655
+        }
+      ],
+      [
+        "watch-1-pine-2-1",
+        "들린 산개",
+        1,
+        "hound",
+        false,
+        76,
+        {
+          "x": 13,
+          "y": 12.32,
+          "z": 1.5
+        }
+      ],
+      [
+        "foe-2",
+        "들린 멧돼지",
+        1,
+        "boar",
+        false,
+        76,
+        {
+          "x": 13.7,
+          "y": 10.32,
+          "z": 1.4725022225646618
+        }
+      ],
+      [
+        "foe-3",
+        "들린 까마귀",
+        1,
+        "crow",
+        false,
+        47,
+        {
+          "x": 37.54,
+          "y": 27.560000000000002,
+          "z": 2.65
+        }
+      ],
+      [
+        "foe-3-cluster",
+        "들린 까마귀",
+        1,
+        "crow",
+        false,
+        47,
+        {
+          "x": 40.74,
+          "y": 29.160000000000004,
+          "z": 2.61125
+        }
+      ]
+    ],
+    "events": [
+      {
+        "id": "cart",
+        "when": {
+          "region": {
+            "x": 1835.9999999999998,
+            "y": 2414,
+            "radius": 260
+          }
+        },
+        "action": {
+          "type": "multi",
+          "actions": [
+            {
+              "type": "spawn",
+              "n": 1,
+              "kind": "hound",
+              "x": 4918.5,
+              "y": 3667.5,
+              "maxDistance": 180,
+              "clearance": 4,
+              "tvAuthored": true,
+              "tvLevel": 0
+            },
+            {
+              "type": "spawn",
+              "n": 1,
+              "kind": "hound",
+              "x": 5256,
+              "y": 3757.5,
+              "maxDistance": 180,
+              "clearance": 4,
+              "tvAuthored": true,
+              "tvLevel": 0
+            },
+            {
+              "type": "spawn",
+              "n": 1,
+              "kind": "crow",
+              "x": 5008.5,
+              "y": 3982.5,
+              "maxDistance": 180,
+              "clearance": 4,
+              "tvAuthored": true,
+              "tvLevel": 0
+            },
+            {
+              "type": "spawn",
+              "n": 1,
+              "kind": "crow",
+              "x": 5301,
+              "y": 3903.75,
+              "maxDistance": 180,
+              "clearance": 4,
+              "tvAuthored": true,
+              "tvLevel": 0
+            }
+          ]
+        },
+        "text": "개울가 수풀에서 들린 산개가 튀어나온다.",
+        "lines": [
+          [
+            "설오",
+            "사람이 없는데도 짐승 눈이 저 모양이군. 들린 건가."
+          ]
+        ],
+        "once": true
+      },
+      {
+        "id": "more",
+        "when": {
+          "region": {
+            "x": 4104,
+            "y": 1586,
+            "radius": 260
+          }
+        },
+        "action": null,
+        "text": "수풀 위 검은 새들이 설오 쪽으로 한꺼번에 고개를 돌린다.",
+        "lines": [
+          [
+            "설오",
+            "하루에 둘도 아니고… 소문보다 심하군."
+          ]
+        ],
+        "once": true
+      },
+      {
+        "id": "witness",
+        "when": {
+          "region": {
+            "x": 4104,
+            "y": 1586,
+            "radius": 260
+          }
+        },
+        "action": null,
+        "text": "길가 바위 뒤에 숨어 있던 나무꾼이 모습을 드러낸다.",
+        "lines": [
+          [
+            "나무꾼",
+            "죽였소? 저것들 말이오. 어젯밤부터 계속 움직였소."
+          ],
+          [
+            "설오",
+            "처음부터 저랬습니까?"
+          ],
+          [
+            "나무꾼",
+            "처음엔 말 한 마리였소. 말이 쓰러지니까 옆에 있던 짐승이 또 달려들었고."
+          ],
+          [
+            "설오",
+            "어디서부터 그랬는지 보셨습니까?"
+          ],
+          [
+            "나무꾼",
+            "모르오. 시작되기 전에 저 위에서 종소리를 한 번 들었소."
+          ],
+          [
+            "설오",
+            "절이 있습니까?"
+          ],
+          [
+            "나무꾼",
+            "없소. 이 산엔 절 같은 건 없소."
+          ]
+        ],
+        "once": true
+      },
+      {
+        "id": "ridge",
+        "when": {
+          "region": {
+            "x": 5112,
+            "y": 758,
+            "radius": 220
+          }
+        },
+        "action": null,
+        "text": "능선 끝에서 들린 숫사슴들이 길을 가로막는다.",
+        "lines": [
+          [
+            "설오",
+            "저 아래… 상여가 멈췄군. 뒤에 붙은 것도 같은 것들인가."
+          ]
+        ],
+        "once": true
+      }
+    ]
+  },
+  {
+    "stage": 2,
+    "world": true,
+    "physics": true,
+    "revision": "a599046abfb34953",
+    "stats": {
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "elevationRevision": "a599046abfb34953",
+      "collisionTriangles": 65878,
+      "frame": 24,
+      "calls": 26,
+      "triangles": 153248,
+      "points": 0,
+      "lines": 150,
+      "geometries": 48,
+      "textures": 40,
+      "totalCalls": 26,
+      "totalTriangles": 153248,
+      "shadowCalls": 0,
+      "shadowTriangles": 0,
+      "shadowSize": 1024,
+      "shadowBakes": 1,
+      "lastShadowCalls": 139,
+      "lastShadowTriangles": 345605,
+      "artPass": "E",
+      "lookMinutes": 1040,
+      "lookProfile": "default",
+      "actors": 1,
+      "props": 209,
+      "propBatches": 136,
+      "guideMs": 0,
+      "projectileVisualMs": 0.19999999972060323,
+      "width": 1180,
+      "height": 637,
+      "submitMs": 4.399999999906868,
+      "frameWorkMs": 5
+    },
+    "units": [
+      [
+        "p-archer",
+        "설오",
+        0,
+        null,
+        null,
+        365,
+        {
+          "x": 25.6,
+          "y": 92.8,
+          "z": 4.5
+        }
+      ],
+      [
+        "objective",
+        "장례 상여",
+        2,
+        null,
+        null,
+        1700,
+        {
+          "x": 58.976,
+          "y": 90.24,
+          "z": 0
+        }
+      ],
+      [
+        "ally-bokman",
+        "복만",
+        2,
+        null,
+        null,
+        387,
+        {
+          "x": 57.312000000000005,
+          "y": 87.80799999999999,
+          "z": -0.05
+        }
+      ],
+      [
+        "ally-baeksan",
+        "백산",
+        2,
+        null,
+        null,
+        529,
+        {
+          "x": 60.16,
+          "y": 92.416,
+          "z": 0
+        }
+      ],
+      [
+        "npc-damheo",
+        "담허",
+        2,
+        null,
+        null,
+        494,
+        {
+          "x": 60.96,
+          "y": 89.6,
+          "z": 0
+        }
+      ],
+      [
+        "npc-yeonsil",
+        "연실",
+        2,
+        null,
+        null,
+        324,
+        {
+          "x": 58.303999999999995,
+          "y": 92.83200000000001,
+          "z": 0
+        }
+      ],
+      [
+        "foe-0",
+        "들린 산개",
+        1,
+        "hound",
+        false,
+        128,
+        {
+          "x": 20.14,
+          "y": 66.4,
+          "z": 4.45
+        }
+      ],
+      [
+        "foe-0-cluster",
+        "들린 산개",
+        1,
+        "hound",
+        false,
+        116,
+        {
+          "x": 23.24,
+          "y": 67.7,
+          "z": 4.502501628664494
+        }
+      ],
+      [
+        "foe-3",
+        "들린 산개",
+        1,
+        "hound",
+        false,
+        128,
+        {
+          "x": 14.568000000000001,
+          "y": 40.4,
+          "z": 4.4645
+        }
+      ],
+      [
+        "foe-3-cluster",
+        "들린 숫사슴",
+        1,
+        "stag",
+        false,
+        116,
+        {
+          "x": 17.568,
+          "y": 39,
+          "z": 4.45
+        }
+      ],
+      [
+        "foe-5",
+        "들린 산개",
+        1,
+        "hound",
+        false,
+        128,
+        {
+          "x": 51.815999999999995,
+          "y": 79,
+          "z": 0
+        }
+      ],
+      [
+        "foe-5-cluster",
+        "들린 산개",
+        1,
+        "hound",
+        false,
+        116,
+        {
+          "x": 54.61599999999999,
+          "y": 79.5,
+          "z": -0.006751384826229191
+        }
+      ],
+      [
+        "foe-2",
+        "들린 멧돼지",
+        1,
+        "boar",
+        false,
+        128,
+        {
+          "x": 55.315999999999995,
+          "y": 81.2,
+          "z": -0.02862800986775576
+        }
+      ],
+      [
+        "foe-2-cluster",
+        "떠도는 혼",
+        1,
+        "ghost",
+        false,
+        116,
+        {
+          "x": 44.892,
+          "y": 53.9,
+          "z": 1.4843763042245535
+        }
+      ],
+      [
+        "foe-4",
+        "들린 산개",
+        1,
+        "hound",
+        false,
+        116,
+        {
+          "x": 46.992000000000004,
+          "y": 53,
+          "z": 1.48775
+        }
+      ],
+      [
+        "foe-4-cluster",
+        "들린 산개",
+        1,
+        "hound",
+        false,
+        116,
+        {
+          "x": 48.292,
+          "y": 55.2,
+          "z": 1.4749999999999999
+        }
+      ],
+      [
+        "foe-1",
+        "들린 까마귀",
+        1,
+        "crow",
+        false,
+        79,
+        {
+          "x": 40.2216570496,
+          "y": 26.195216071999997,
+          "z": 1.15
+        }
+      ],
+      [
+        "foe-1-cluster",
+        "들린 까마귀",
+        1,
+        "crow",
+        false,
+        79,
+        {
+          "x": 42.98,
+          "y": 27.88,
+          "z": 1.1287477352659063
+        }
+      ]
+    ],
+    "events": [
+      {
+        "id": "procession-seen",
+        "when": {
+          "region": {
+            "x": 4078.8,
+            "y": 9038,
+            "radius": 270
+          }
+        },
+        "action": null,
+        "text": "남안의 상여가 나루 쪽으로 움직인다.",
+        "lines": [
+          [
+            "담허",
+            "활 든 양반. 우리 편이면 왼쪽부터 좀 치워주시게."
+          ],
+          [
+            "설오",
+            "왜 왼쪽입니까?"
+          ],
+          [
+            "담허",
+            "오른쪽 놈은 아직 몸을 못 찾았거든."
+          ]
+        ],
+        "once": true
+      },
+      {
+        "id": "road-pressure",
+        "when": {
+          "any": [
+            {
+              "progress": 4
+            },
+            {
+              "enemiesAtMost": 0
+            }
+          ],
+          "after": null
+        },
+        "action": {
+          "type": "multi",
+          "actions": [
+            {
+              "type": "spawn",
+              "n": 1,
+              "kind": "hound",
+              "x": 7232.849999999999,
+              "y": 8336.25,
+              "maxDistance": 180,
+              "clearance": 4,
+              "tvAuthored": true,
+              "tvLevel": 2
+            },
+            {
+              "type": "spawn",
+              "n": 1,
+              "kind": "hound",
+              "x": 7424.099999999999,
+              "y": 8167.5,
+              "maxDistance": 180,
+              "clearance": 4,
+              "tvAuthored": true,
+              "tvLevel": 2
+            },
+            {
+              "type": "spawn",
+              "n": 1,
+              "kind": "hound",
+              "x": 7570.349999999999,
+              "y": 8403.75,
+              "maxDistance": 180,
+              "clearance": 4,
+              "tvAuthored": true,
+              "tvLevel": 2
+            }
+          ]
+        },
+        "text": "들린 산개들이 상여 앞으로 내려온다.",
+        "lines": [],
+        "once": true,
+        "required": true
+      },
+      {
+        "id": "sniper-seen",
+        "when": {
+          "any": [
+            {
+              "progress": 9
+            },
+            {
+              "enemiesAtMost": 0
+            }
+          ],
+          "after": "road-pressure"
+        },
+        "action": {
+          "type": "multi",
+          "actions": [
+            {
+              "type": "spawn",
+              "n": 1,
+              "kind": "crow",
+              "x": 6430.049999999999,
+              "y": 4500,
+              "maxDistance": 180,
+              "clearance": 4,
+              "tvAuthored": true,
+              "tvLevel": 2
+            },
+            {
+              "type": "spawn",
+              "n": 1,
+              "kind": "bat",
+              "x": 6632.549999999999,
+              "y": 4365,
+              "maxDistance": 180,
+              "clearance": 4,
+              "tvAuthored": true,
+              "tvLevel": 2
+            },
+            {
+              "type": "spawn",
+              "n": 1,
+              "kind": "crow",
+              "x": 6778.799999999999,
+              "y": 4612.5,
+              "maxDistance": 180,
+              "clearance": 4,
+              "tvAuthored": true,
+              "tvLevel": 2
+            }
+          ]
+        },
+        "text": "까마귀 떼가 여울을 가로질러 북안의 설오를 노린다.",
+        "lines": [
+          [
+            "설오",
+            "놈들이 내 자리를 알아챘다."
+          ],
+          [
+            "담허",
+            "아래는 내가 붙들지. 자네는 하늘부터 비우게."
+          ]
+        ],
+        "once": true,
+        "required": true
+      },
+      {
+        "id": "right-cliff",
+        "when": {
+          "any": [
+            {
+              "progress": 12
+            },
+            {
+              "enemiesAtMost": 0
+            }
+          ],
+          "after": "sniper-seen"
+        },
+        "action": {
+          "type": "wind",
+          "value": 18
+        },
+        "text": "동쪽 여울의 새들이 날개를 펴고 강으로 나선다.",
+        "lines": [],
+        "once": true,
+        "required": true
+      },
+      {
+        "id": "last-flight",
+        "when": {
+          "any": [
+            {
+              "progress": 14
+            },
+            {
+              "enemiesAtMost": 0
+            }
+          ],
+          "after": "right-cliff"
+        },
+        "action": null,
+        "text": "출구 앞에서 마지막 무리가 상여를 덮친다.",
+        "lines": [],
+        "once": true,
+        "required": true
+      }
+    ]
+  },
+  {
+    "stage": 3,
+    "world": true,
+    "physics": true,
+    "revision": "7a256a138833e4aa",
+    "stats": {
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "elevationRevision": "7a256a138833e4aa",
+      "collisionTriangles": 37133,
+      "frame": 26,
+      "calls": 32,
+      "triangles": 169497,
+      "points": 0,
+      "lines": 90,
+      "geometries": 43,
+      "textures": 32,
+      "totalCalls": 32,
+      "totalTriangles": 169497,
+      "shadowCalls": 0,
+      "shadowTriangles": 0,
+      "shadowSize": 1024,
+      "shadowBakes": 1,
+      "lastShadowCalls": 169,
+      "lastShadowTriangles": 440885,
+      "artPass": "E",
+      "lookMinutes": 1130,
+      "lookProfile": "default",
+      "actors": 2,
+      "props": 203,
+      "propBatches": 166,
+      "guideMs": 0.10000000009313226,
+      "projectileVisualMs": 0.10000000009313226,
+      "width": 1180,
+      "height": 637,
+      "submitMs": 4.2000000001862645,
+      "frameWorkMs": 4.600000000093132
+    },
+    "units": [
+      [
+        "p-archer",
+        "설오",
+        0,
+        null,
+        null,
+        365,
+        {
+          "x": 6.816,
+          "y": 28.672000000000004,
+          "z": 0.004000454775224751
+        }
+      ],
+      [
+        "p-mage",
+        "담허",
+        0,
+        null,
+        null,
+        390,
+        {
+          "x": 8.992,
+          "y": 29.663999999999998,
+          "z": -0.02699999999999995
+        }
+      ],
+      [
+        "midboss-stage3",
+        "침수된 나루장승",
+        1,
+        "warden",
+        true,
+        848,
+        {
+          "x": 38.72,
+          "y": 44.16,
+          "z": 0
+        }
+      ],
+      [
+        "site-3-patrol-0-0",
+        "들린 상두꾼",
+        1,
+        "mourner",
+        false,
+        223,
+        {
+          "x": 21.32,
+          "y": 46.56,
+          "z": 0
+        }
+      ],
+      [
+        "site-3-patrol-0-1",
+        "들린 사람",
+        1,
+        "human",
+        false,
+        154,
+        {
+          "x": 23.32,
+          "y": 48.56,
+          "z": 0
+        }
+      ],
+      [
+        "site-3-patrol-0-2",
+        "들린 사람",
+        1,
+        "human",
+        false,
+        154,
+        {
+          "x": 24.52,
+          "y": 46.76,
+          "z": 0
+        }
+      ],
+      [
+        "site-3-patrol-1-0",
+        "들린 상두꾼",
+        1,
+        "mourner",
+        true,
+        279,
+        {
+          "x": 35.2,
+          "y": 25.34,
+          "z": 2.9
+        }
+      ],
+      [
+        "site-3-patrol-1-1",
+        "들린 상두꾼",
+        1,
+        "mourner",
+        false,
+        223,
+        {
+          "x": 38.3,
+          "y": 26.939999999999998,
+          "z": 2.9887488513201017
+        }
+      ],
+      [
+        "site-3-patrol-1-2",
+        "들린 산개",
+        1,
+        "hound",
+        false,
+        154,
+        {
+          "x": 37.3,
+          "y": 24.64,
+          "z": 2.915624097170274
+        }
+      ],
+      [
+        "site-3-patrol-2-0",
+        "들린 까마귀",
+        1,
+        "crow",
+        false,
+        95,
+        {
+          "x": 42.76,
+          "y": 10.92,
+          "z": 7.15
+        }
+      ],
+      [
+        "map3-ferry-crow",
+        "들린 까마귀",
+        1,
+        "crow",
+        false,
+        95,
+        {
+          "x": 45.76,
+          "y": 12.52,
+          "z": 7.108750000000001
+        }
+      ],
+      [
+        "site-3-patrol-3-0",
+        "들린 산개",
+        1,
+        "hound",
+        false,
+        154,
+        {
+          "x": 54.379999999999995,
+          "y": 48.48,
+          "z": 0
+        }
+      ],
+      [
+        "site-3-patrol-3-1",
+        "들린 산개",
+        1,
+        "hound",
+        false,
+        154,
+        {
+          "x": 57.07999999999999,
+          "y": 48.68,
+          "z": 0
+        }
+      ],
+      [
+        "site-3-patrol-3-2",
+        "떠도는 혼",
+        1,
+        "ghost",
+        false,
+        154,
+        {
+          "x": 56.17999999999999,
+          "y": 50.88,
+          "z": 0
+        }
+      ],
+      [
+        "site-3-patrol-3-3",
+        "들린 사람",
+        1,
+        "human",
+        false,
+        154,
+        {
+          "x": 87.76,
+          "y": 23,
+          "z": 3
+        }
+      ],
+      [
+        "site-3-patrol-3-4",
+        "들린 사람",
+        1,
+        "human",
+        false,
+        154,
+        {
+          "x": 90.46,
+          "y": 24.7,
+          "z": 3.097498305415307
+        }
+      ],
+      [
+        "npc-hwigyeom",
+        "휘겸",
+        2,
+        null,
+        null,
+        752,
+        {
+          "x": 77.83111111111111,
+          "y": 42,
+          "z": 1.5
+        }
+      ]
+    ],
+    "events": [
+      {
+        "id": "midboss-stage3-seen",
+        "when": {
+          "progress": 2499.135250544421
+        },
+        "action": null,
+        "text": "물에 잠긴 장승이 나루 바닥에서 몸을 일으킨다.",
+        "lines": [
+          [
+            "휘겸",
+            "저 장승은 원래 배를 지키던 것이오. 안에 든 것만 떼어내시오."
+          ]
+        ],
+        "once": true
+      },
+      {
+        "id": "dock-beasts",
+        "when": {
+          "ledger": true
+        },
+        "action": {
+          "type": "multi",
+          "actions": [
+            {
+              "type": "spawn",
+              "n": 1,
+              "kind": "hound",
+              "x": 9787.5,
+              "y": 5922,
+              "maxDistance": 180,
+              "clearance": 4,
+              "tvAuthored": true,
+              "tvLevel": 0
+            },
+            {
+              "type": "spawn",
+              "n": 1,
+              "kind": "hound",
+              "x": 10068.75,
+              "y": 6090.75,
+              "maxDistance": 180,
+              "clearance": 4,
+              "tvAuthored": true,
+              "tvLevel": 0
+            },
+            {
+              "type": "spawn",
+              "n": 1,
+              "kind": "crow",
+              "x": 7222.5,
+              "y": 699.75,
+              "maxDistance": 180,
+              "clearance": 4,
+              "tvAuthored": true,
+              "tvLevel": 4
+            },
+            {
+              "type": "spawn",
+              "n": 1,
+              "kind": "bat",
+              "x": 7560,
+              "y": 823.5,
+              "maxDistance": 180,
+              "clearance": 4,
+              "tvAuthored": true,
+              "tvLevel": 4
+            }
+          ]
+        },
+        "text": "나루 아래에서 들린 짐승들이 올라온다.",
+        "lines": [],
+        "once": true,
+        "warning": "움막 건너편에서 발소리와 날갯짓이 들린다."
+      },
+      {
+        "id": "transfer",
+        "when": {
+          "progress": 8687.310120815591
+        },
+        "action": null,
+        "text": "부서진 그릇에서 빠져나온 기척을 따라 까마귀 떼가 들끓는다.",
+        "lines": [
+          [
+            "설오",
+            "하나를 쓰러뜨리면 옆의 놈이 바로 달려듭니다."
+          ],
+          [
+            "담허",
+            "몸만 바꿔 붙는 듯하군. 장부부터 찾고 나가세."
+          ]
+        ],
+        "once": true
+      }
+    ]
+  }
+]
