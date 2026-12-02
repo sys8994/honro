@@ -1,0 +1,26 @@
+{
+  "heroStartHP": 365,
+  "foeId": "cte-editor-unit-1",
+  "foeStart": {
+    "x": 8.8,
+    "y": 20,
+    "z": 12.4
+  },
+  "steps": 29,
+  "maxDepth": 0.2963618219627122,
+  "shots": [],
+  "contacts": [],
+  "sawEnemyTurn": true,
+  "foeEnd": {
+    "x": 11.085571886853787,
+    "y": 19.238142586572323,
+    "z": 11.703638178037288
+  },
+  "round": 1,
+  "side": 1,
+  "phase": "enemy",
+  "active": "cte-editor-unit-1",
+  "heroEndHP": 365,
+  "profileIsolated": true,
+  "pageErrors": []
+}
