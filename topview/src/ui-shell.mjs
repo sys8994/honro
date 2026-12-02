@@ -270,13 +270,35 @@ function mountRest(app,screen){
   const landscape=previous.cloneNode(false);
   landscape.removeAttribute('style');landscape.append(...previous.childNodes);previous.replaceWith(landscape);
   screen.classList.add('ui2-rest');
-  const people=new Map(),targets=section('ui2-rest-targets');
-  const fire=old.querySelector('.rest-fire');
-  fire.removeAttribute('style');targets.append(fire);
+  const prepare=!!G.HonroMaintenance;
+  const people=new Map(),talks=new Map(),targets=section('ui2-rest-targets');
+  const fire=prepare?null:old.querySelector('.rest-fire');
+  if(fire){fire.removeAttribute('style');targets.append(fire);}
   const response=section('ui2-rest-response');response.hidden=true;response.setAttribute('role','status');
   for(const button of old.querySelectorAll('.rest-person')){
     const cls=button.dataset.class;
     button.removeAttribute('style');button.querySelector('canvas')?.remove();
+    if(prepare){
+      const unread=button.querySelector('.rest-person-label i');
+      if(!button.disabled){
+        const talk=document.createElement('button');
+        talk.type='button';
+        talk.className='rest-talk-bubble';
+        talk.classList.toggle('unread',!!unread);
+        talk.dataset.action='rest-talk';
+        talk.dataset.class=cls;
+        talk.setAttribute('aria-label',button.getAttribute('aria-label'));
+        talk.textContent='···';
+        talk.addEventListener('click',()=>app.ui2Rest?.renderer?.react(cls));
+        talks.set(cls,talk);targets.append(talk);
+      }
+      unread?.remove();
+      button.type='button';button.disabled=false;button.removeAttribute('aria-disabled');
+      button.dataset.action='hero';
+      button.setAttribute('aria-label',G.HONRO_CONTENT.hero[cls].name+' 정비');
+      people.set(cls,button);targets.append(button);
+      continue;
+    }
     if(button.disabled&&!button.querySelector('.rest-person-label small')){
       button.disabled=false;button.removeAttribute('aria-disabled');button.removeAttribute('data-action');
       button.setAttribute('aria-label',G.HONRO_CONTENT.hero[cls].name+' · 휴식');
@@ -315,7 +337,7 @@ function mountRest(app,screen){
       status.textContent='쉼터를 그릴 수 없습니다';view.dataset.ready='failed';
     });
   }
-  updateRestView(rest,landscape,'rest',{people,fire});
+  updateRestView(rest,landscape,'rest',{people,talks,fire});
   return true;
 }
 
@@ -323,7 +345,9 @@ function updateRestView(rest,parent,mode,controls=null){
   Object.assign(rest,{parent,mode});
   if(controls){
     rest.controls=controls;
-    for(const button of [controls.fire,...controls.people.values()])for(const event of ['pointerenter','pointerleave','focus','blur'])
+    const buttons=[...controls.people.values(),...controls.talks.values()];
+    if(controls.fire)buttons.push(controls.fire);
+    for(const button of buttons)for(const event of ['pointerenter','pointerleave','focus','blur'])
       button.addEventListener(event,()=>rest.renderer?.refresh());
   }
   if(rest.renderer)rest.renderer.attach(parent,mode,controls);

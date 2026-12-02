@@ -365,6 +365,27 @@ html:is([data-ui-coarse],[data-ui-touch=true]) .ui1-hint span:first-child{displa
   color:#e9c88a;font-size:11px;line-height:1.2;
 }
 .honro #app .ui2-rest .rest-person-label small{display:inline;margin-left:4px}
+.honro #app .ui2-rest .rest-talk-bubble{
+  position:absolute;z-index:2;left:var(--rest-x,50%);top:var(--rest-y,46%);
+  transform:translate(-50%,calc(-100% - 8px));display:grid;place-items:center;
+  box-sizing:border-box;width:44px;height:44px;padding:0;
+  border:1px solid #9b8d6f;border-radius:14px;background:#242922;color:#f1e6ce;
+  font:700 22px/1 sans-serif;pointer-events:auto;touch-action:manipulation;
+}
+.honro #app .ui2-rest .rest-talk-bubble::before{
+  content:"";position:absolute;left:calc(50% - 4px);bottom:-5px;width:8px;height:8px;
+  transform:rotate(45deg);background:inherit;border-block-end:inherit;border-inline-end:inherit;
+}
+.honro #app .ui2-rest .rest-talk-bubble.unread{
+  border-color:#edc67c;color:#ffdf9b;box-shadow:0 0 0 2px #edc67c69;
+}
+.honro #app .ui2-rest .rest-talk-bubble.unread::after{
+  content:"";position:absolute;top:4px;right:4px;width:6px;height:6px;
+  border-radius:50%;background:#ffda8f;
+}
+.honro #app .ui2-rest .rest-talk-bubble:focus-visible{
+  outline:2px solid #fff0c0;outline-offset:3px;
+}
 .honro #app .ui2-rest .rest-fire{
   position:absolute;left:var(--rest-x,50%);top:var(--rest-y,57%);
   transform:translate(-50%,-55%);display:grid;place-content:end center;gap:1px;
@@ -385,7 +406,7 @@ html:is([data-ui-coarse],[data-ui-touch=true]) .ui1-hint span:first-child{displa
   position:absolute;left:50%;bottom:19%;transform:translateX(-50%);max-width:90%;width:max-content;
   padding:5px 9px;background:#1a2118eb;border-bottom:1px solid #8d744a;color:var(--paper);font-size:12px;
 }
-.ui2-rest-view:not([data-ready=true]) + .ui2-rest-targets .rest-person{visibility:hidden}
+.ui2-rest-view:not([data-ready=true]) + .ui2-rest-targets :is(.rest-person,.rest-talk-bubble){visibility:hidden}
 .honro #app .ui2-rest .rest-screen-controls{
   z-index:3;inset:max(6px,env(safe-area-inset-top)) max(7px,env(safe-area-inset-right)) auto max(7px,env(safe-area-inset-left));
   padding:0;gap:6px;

@@ -212,6 +212,7 @@ export async function buildRestView(app,view,canvas){
         active.set(cls,actor);
       }
       actor.button=button;
+      actor.talk=controls.talks.get(cls);
     }
     for(const [cls,actor] of active){
       if(live.has(cls))continue;
@@ -236,13 +237,17 @@ export async function buildRestView(app,view,canvas){
     button.style.setProperty('--rest-y',((1-projected.y)*50).toFixed(2)+'%');
   }
   function anchorPerson(actor){
-    const {site,button,head}=actor;
+    const {site,button,head,talk}=actor;
     const y=groundHeight(site.x,site.z);
     anchor(button,site.x,y,site.z+.03);
     const foot=projected.y;
     if(head)head.getWorldPosition(projected).project(camera);
     else projected.set(site.x,y+(site.seated?1.1:1.6),site.z).project(camera);
     button.style.setProperty('--rest-target-height',Math.max(72,(projected.y-foot)*height*.5+27)+'px');
+    if(talk){
+      talk.style.setProperty('--rest-x',((projected.x+1)*50).toFixed(2)+'%');
+      talk.style.setProperty('--rest-y',((1-projected.y)*50).toFixed(2)+'%');
+    }
   }
 
   function sit(entry,bones){
@@ -272,9 +277,9 @@ export async function buildRestView(app,view,canvas){
       setCamera(w,h);
     }
     const t=reduced.matches?0:time;
-    fire(t,controls?.fire.matches(':hover,:focus-visible'));
+    fire(t,controls?.fire?.matches(':hover,:focus-visible'));
     for(const actor of active.values()){
-      const {entry,site,head,knees,face,response,button}=actor;
+      const {entry,site,head,knees,face,response,button,talk}=actor;
       if(head&&actor.baseHead)head.quaternion.copy(actor.baseHead);
       if(knees&&actor.baseLegs)knees.forEach((bone,i)=>bone?.quaternion.copy(actor.baseLegs[i]));
       const phase=((site.seated?0:t)/entry.model.clips.get('Idle').duration+site.phase)%1;
@@ -288,10 +293,10 @@ export async function buildRestView(app,view,canvas){
           sit(entry,knees);actor.seat=knees.map(bone=>bone?.quaternion.clone());
         }else knees.forEach((bone,i)=>bone?.quaternion.copy(actor.seat[i]));
       }
-      actors.setFeedback(entry,controls&&button.matches(':hover,:focus-visible')?'hover':null);
+      actors.setFeedback(entry,controls&&(button.matches(':hover,:focus-visible')||talk?.matches(':hover,:focus-visible'))?'hover':null);
       if(controls)anchorPerson(actor);
     }
-    if(controls)anchor(controls.fire,0,.18,.07);
+    if(controls?.fire)anchor(controls.fire,0,.18,.07);
     renderer.render(world,camera);
     if(!frames++){
       view.dataset.ready='true';
