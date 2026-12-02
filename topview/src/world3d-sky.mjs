@@ -112,7 +112,7 @@ void main() {
 }
 `;
 
-// Keep the three small, deterministic source rasters in memory. Each mounted
+// Keep the small, deterministic source rasters in memory. Each mounted
 // scene owns and releases its own WebGL textures.
 let sourcePixels;
 function texture(data,width,height,format,wrapT=THREE.ClampToEdgeWrapping,mipmaps=false){
@@ -126,7 +126,7 @@ function texture(data,width,height,format,wrapT=THREE.ClampToEdgeWrapping,mipmap
   return result;
 }
 
-export function createWorldSky(world,stage,packet){
+export function createWorldSky(world,stage,packet,grass,art){
   sourcePixels??={ridge:skylinePixels(2048),mountains:mountainPixels(1024),
     cloud:cloudPixels(256),star:starPixels(2048,1024)};
   const uniforms={
@@ -141,7 +141,7 @@ export function createWorldSky(world,stage,packet){
     lightTint:{value:new THREE.Color()}, skyWeights:{value:new THREE.Vector3()},
     sunDirection:{value:new THREE.Vector3()}, moonDirection:{value:new THREE.Vector3()},
     glowDirection:{value:new THREE.Vector3()}, ridgeShape:{value:new THREE.Vector2()},
-    cloudTime:{value:0}, openSky:{value:1}, warmth:{value:0},
+    cloudTime:{value:0}, openSky:{value:1}, warmth:{value:0}, seamLight:{value:1},
   };
   const material=new THREE.ShaderMaterial({uniforms,vertexShader,fragmentShader,
     depthWrite:false,toneMapped:false});
@@ -155,7 +155,7 @@ export function createWorldSky(world,stage,packet){
   mesh.frustumCulled=false;
   mesh.raycast=()=>{};
   world.add(mesh);
-  const exterior=buildWorldHorizon(world,packet,stage,uniforms);
+  const exterior=buildWorldHorizon(world,packet,stage,uniforms,grass,art);
 
   const tint=new THREE.Color(), mixValue=THREE.MathUtils.lerp;
   function body(target,left,right,mix,direction,isMoon){
@@ -188,6 +188,7 @@ export function createWorldSky(world,stage,packet){
       if(a.accent&&b.accent)uniforms.accent.value.setHex(a.accent).lerp(tint.setHex(b.accent),mix);
       uniforms.lightTint.value.copy(sunColor);
       uniforms.lightDirection.value.copy(direction);
+      uniforms.seamLight.value=THREE.MathUtils.clamp(mixValue(left.strength,right.strength,mix)/1.93,.47,1.32);
       const sunWeight=body(uniforms.sunDirection.value,left,right,mix,direction,false);
       const moonWeight=body(uniforms.moonDirection.value,left,right,mix,direction,true);
       uniforms.skyWeights.value.set(sunWeight,moonWeight,mixValue(a.stars,b.stars,mix));
