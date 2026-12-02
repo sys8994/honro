@@ -272,13 +272,48 @@ function smoothHeight(topology,x,y,cells,z) {
   return mean([...samples.values()]);
 }
 
+function spreadPlateau(topology,painted,radius,distances,write) {
+  const {grid,fans,vertex}=topology;
+  const queue=[];
+  function offer(x,y,cell,distance) {
+    if(distance>=radius)return;
+    const fan=fans(x,y).find(cells=>cells.includes(cell));
+    // Diagonal cells touching at a point above void share a height in the
+    // source, but the shoulder cannot reach one from the other.
+    const cornerOnly=fan.length===2&&fan[0]%grid.width!==fan[1]%grid.width
+      &&Math.floor(fan[0]/grid.width)!==Math.floor(fan[1]/grid.width);
+    const key=vertex(x,y)+':'+(cornerOnly?cell:fan[0]);
+    if(distance+EPS>=(distances.get(key)??Infinity))return;
+    distances.set(key,distance);
+    queue.push({x,y,cell,fan,key,distance,cornerOnly});
+  }
+  for(const [cx,cy] of painted){
+    const cell=gridIndex(grid,cx,cy);
+    for(const [x,y] of allCorners(cx,cy))offer(x,y,cell,0);
+  }
+  for(const {x,y,cell,fan,key,distance,cornerOnly} of queue){
+    if(distance!==distances.get(key))continue;
+    const t=distance/radius;
+    write(x,y,cell,fan,1-t*t*(3-2*t));
+    for(const connected of cornerOnly?[cell]:fan){
+      const [cx,cy]=cellXY(grid,connected);
+      for(const [nx,ny] of allCorners(cx,cy)){
+        if(nx===x&&ny===y)continue;
+        offer(nx,ny,connected,distance+Math.hypot(nx-x,ny-y)*grid.cellMeters);
+      }
+    }
+  }
+}
+
 export function createTerrainStroke(map) {
   const base={...map,terrain:structuredClone(map.terrain),water:structuredClone(map.water)};
   const grid=map.grid, selected=new Set(),weights=new Map();
+  const plateauDistances=new Map();
   let original;
   let live=false;
   function apply(cells,options={}) {
-    const {tool='material',material='grass',level=0,amount=.25,smoothStrength=1,falloff='hard',center,brushSize=options.size??1}=options;
+    const {tool='material',material='grass',level=0,amount=.25,smoothStrength=1,falloff='hard',center,
+      brushSize=options.size??1,heightLimit,plateauTransition=0}=options;
     const valid=editableCells(map,cells);
     if(!valid.length)return false;
     if(tool==='material'){
@@ -305,34 +340,60 @@ export function createTerrainStroke(map) {
     if(!['raise','lower','plateau','smooth'].includes(tool))return false;
     heightValue(level);
     if(!Number.isFinite(amount)||amount<0)throw Error('고도 변경량을 확인하세요.');
+    const limited=heightLimit!==undefined&&(tool==='raise'||tool==='lower');
+    if(limited)heightValue(heightLimit);
+    if(tool==='plateau'&&(!Number.isFinite(plateauTransition)||plateauTransition<0))
+      throw Error('평탄화 전이 거리를 확인하세요.');
     const strength=tool==='smooth'?(Number.isFinite(smoothStrength)?Math.max(0,Math.min(1,smoothStrength)):1):1;
     if(strength===0)return false;
     const maxRadius=Math.SQRT2*brushSize/2+.01;
     const mapOverrides=map.terrain.splitVertices;
-    for(const [cx,cy] of valid){
-      const c=gridIndex(grid,cx,cy);
-      for(const [x,y] of allCorners(cx,cy)){
-        const vertex=vertexIndex(grid,x,y);
-        const cells=original.fans(x,y).find(fan=>fan.includes(c));
-        const key=vertex+':'+Math.min(...cells);
-        const weight=strength*(falloff==='soft'&&center&&brushSize>1
-          ?Math.max(.15,1-Math.hypot(x-center[0]-.5,y-center[1]-.5)/maxRadius):1);
-        if((weights.get(key)??0)>=weight)continue;
-        weights.set(key,weight);
-        const start=original.corner(x,y,c)[2];
-        const target=tool==='plateau'?level:tool==='smooth'?smoothHeight(original,x,y,cells,start)
-          :start+(tool==='raise'?amount:-amount);
-        const z=heightValue(Math.round((start+(target-start)*weight)*1e6)/1e6);
-        if(original.fans(x,y).length>1) {
-          const old=mapOverrides.find(o=>o.x===x&&o.y===y&&cells.includes(gridIndex(grid,o.cellX,o.cellY)));
-          if(old)old.z=z;else mapOverrides.push({x,y,cellX:cx,cellY:cy,z});
+    let wrote=false;
+    function write(x,y,cell,fan,weight) {
+      const vertex=vertexIndex(grid,x,y),key=vertex+':'+fan[0];
+      if((weights.get(key)??0)>=weight)return;
+      weights.set(key,weight);
+      const start=original.corner(x,y,cell)[2];
+      const target=tool==='plateau'?level:tool==='smooth'?smoothHeight(original,x,y,fan,start)
+        :start+(tool==='raise'?amount:-amount);
+      let z=tool==='plateau'&&plateauTransition>0&&weight===1
+        ?level:Math.round((start+(target-start)*weight)*1e6)/1e6;
+      if(limited){
+        if(tool==='raise'){
+          if(start>=heightLimit)return;
+          z=Math.max(start,Math.min(z,heightLimit));
         }else{
-          map.terrain.heights[vertex]=z;
-          for(const old of mapOverrides)if(old.x===x&&old.y===y)old.z=z;
+          if(start<=heightLimit)return;
+          z=Math.min(start,Math.max(z,heightLimit));
         }
       }
+      if(z===start)return;
+      heightValue(z);
+      if(original.fans(x,y).length>1){
+        const old=mapOverrides.find(o=>o.x===x&&o.y===y&&fan.includes(gridIndex(grid,o.cellX,o.cellY)));
+        if(old)old.z=z;
+        else{
+          const [cellX,cellY]=cellXY(grid,cell);
+          mapOverrides.push({x,y,cellX,cellY,z});
+        }
+      }else{
+        map.terrain.heights[vertex]=z;
+        if(original.groups.has(vertex))for(const old of mapOverrides)if(old.x===x&&old.y===y)old.z=z;
+      }
+      wrote=true;
     }
-    return live=true;
+    if(tool==='plateau'&&plateauTransition>0)spreadPlateau(original,valid,plateauTransition,plateauDistances,write);
+    else for(const [cx,cy] of valid){
+      const cell=gridIndex(grid,cx,cy);
+      for(const [x,y] of allCorners(cx,cy)){
+        const fan=original.fans(x,y).find(group=>group.includes(cell));
+        const weight=strength*(falloff==='soft'&&center&&brushSize>1
+          ?Math.max(.15,1-Math.hypot(x-center[0]-.5,y-center[1]-.5)/maxRadius):1);
+        write(x,y,cell,fan,weight);
+      }
+    }
+    live||=wrote;
+    return wrote;
   }
   return {apply,finish:()=>live};
 }

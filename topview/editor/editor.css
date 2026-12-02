@@ -126,6 +126,8 @@ summary { cursor: pointer }
 .palette-row label, .inline-field { display: flex; gap: 5px; align-items: center; justify-content: space-between; color: var(--muted); min-width: 0 }
 .palette-row label input, .inline-field input[type=number] { width: 70px; min-height: 29px }
 .inline-field select { max-width: 127px; min-height: 29px }
+.sculpt-toggle { display: flex; align-items: center; gap: 6px; color: var(--muted) }
+.sculpt-toggle input { accent-color: var(--accent) }
 .preset { min-width: 32px }
 .asset-toolbar { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 4px; min-width: 0 }
 .asset-toolbar select, .asset-toolbar input { width: 100%; min-height: 29px; padding-inline: 5px }

@@ -45,6 +45,7 @@ const spriteIcons=new Set(['rock_small','rock_large','schist','stone_lantern','g
   'well','washstones','erratic','broken_pier','altar','funeral_flags','terrace_wall','ruin_gate']);
 const history=mapHistory();
 const state={layer:'terrain',mode:'paint',tool:'material',material:'grass',size:1,shape:'square',falloff:'hard',
+  limitRaise:false,raiseMax:5,limitLower:false,lowerMin:0,smoothPlateau:true,plateauTransition:5,
   amount:.25,smoothStrength:1,level:0,waterLevel:0,flowX:0,flowY:0,asset:'pine_a',buildingAsset:'lookout',actor:'seolo',team:'player',scale:1,rotation:0,
   structure:'bridge',width:2.5,structureDrop:1.2,waterId:'',floodPreview:null,search:'',airZ:2.5,view:'game',grid:true,heights:false,walk:false,snap:true,
   visible:{terrain:true,doodads:true,units:true,structures:true,locations:true},locked:{},selected:new Set(),rect:null,hover:null,connector:null,clipboard:null,
@@ -549,8 +550,12 @@ function brushAt(hit,current,e) {
   const centers=(current.lastCell?lineCells(before,cell):[cell]);
   current.lastCell=cell;
   state.ctrl=!!e.ctrlKey;
+  const plateau=state.tool==='plateau';
+  const heightLimit=state.tool==='raise'&&state.limitRaise?state.raiseMax:
+    state.tool==='lower'&&state.limitLower?state.lowerMin:undefined;
   const config={tool:state.tool,material:state.material,level:state.tool==='water'?state.waterLevel:state.level,
-    amount:state.amount,smoothStrength:state.smoothStrength,falloff:state.falloff,flow:[state.flowX,state.flowY]};
+    amount:state.amount,smoothStrength:state.smoothStrength,falloff:plateau?'hard':state.falloff,flow:[state.flowX,state.flowY],
+    heightLimit,plateauTransition:plateau&&state.smoothPlateau?state.plateauTransition:0};
   if(state.tool==='fill'){
     if(!current.changed){
       fillMaterial(map,...cell,state.material);
@@ -561,7 +566,7 @@ function brushAt(hit,current,e) {
   }
   const cells=new Map();
   let changed=false;
-  const blended=state.falloff==='soft'&&['raise','lower','plateau','smooth'].includes(state.tool);
+  const blended=state.falloff==='soft'&&['raise','lower','smooth'].includes(state.tool);
   for(const [x,y] of centers){
     const size=state.ctrl?9:state.size,key=[x,y,size].join(',');
     if(current.visited.has(key))continue;
@@ -2115,7 +2120,14 @@ function installEvents() {
     if(e.target.id==='asset-category'){state.assetCategory=e.target.value;renderAssetGrid();return;}
     const setting=e.target.dataset.setting;
     if(setting){
+      if(e.target.type==='checkbox'){
+        state[setting]=e.target.checked;
+        renderPalette();
+        $('palette').querySelector(`[data-setting="${setting}"]`)?.focus({preventScroll:true});
+        updateOverlay();return;
+      }
       const value=e.target.type==='number'?e.target.valueAsNumber:e.target.value;
+      if(setting==='plateauTransition'&&value<0)return;
       if(value===''||typeof value!=='number'||Number.isFinite(value))state[setting]=value;
       if(setting==='waterLevel'&&state.tool==='flood'){
         const seed=state.floodPreview?.seed;
