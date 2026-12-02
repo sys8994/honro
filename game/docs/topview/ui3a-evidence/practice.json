@@ -1,0 +1,46 @@
+{
+  "practice": {
+    "id": "A14",
+    "rank": 4,
+    "time": 0.7100000000000002,
+    "stats": {
+      "lodged": 0,
+      "wounds": 0,
+      "ribbons": 1,
+      "trailVertices": 12,
+      "instances": 1,
+      "materialBatches": 2,
+      "triangles": 154,
+      "impactDraws": 0,
+      "impactTriangles": 0,
+      "hitParticles": 0,
+      "inkTriangles": 0,
+      "guideBuildMs": 0,
+      "guideSegments": 0,
+      "actors": 2,
+      "sceneTriangles": 30764
+    },
+    "fired": true,
+    "comparison": false,
+    "control": false,
+    "hp": [
+      [
+        2400,
+        2400
+      ]
+    ],
+    "observation": "급소시 · 실행",
+    "followups": null,
+    "pixels": [
+      98,
+      100,
+      82,
+      255
+    ]
+  },
+  "consoleErrors": [],
+  "pageErrors": [],
+  "lastError": null,
+  "crashShown": false,
+  "crashNotice": false
+}

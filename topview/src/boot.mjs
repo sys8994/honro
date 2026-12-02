@@ -17,7 +17,7 @@ try {
   if(!response.ok)throw Error('데모 빌드가 필요합니다. node topview/build.mjs');
   const {modules,styles}=await response.json();
   if(world3d)document.documentElement.dataset.honroUi='';
-  const css=(world3d?[...styles,'topview/ui.css']:styles).map(file=>new Promise((resolve,reject)=>{
+  const css=(world3d?[...styles,'topview/ui.css','topview/maintenance.css']:styles).map(file=>new Promise((resolve,reject)=>{
     const link=document.createElement('link');link.rel='stylesheet';link.href=new URL(file,document.baseURI);
     link.onload=resolve;link.onerror=()=>reject(Error(file));document.head.append(link);
   }));

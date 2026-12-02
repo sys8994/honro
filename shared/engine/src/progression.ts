@@ -55,16 +55,17 @@ export function skillGrowthRows(id:string,rank:number):EffectRow[]{
  return skillEffectRows(id,rank).filter(row=>variable.has(row.label)&&!(id==='M99'&&row.label==='봉쇄 유지'));
 }
 /** These values are shared by the detail panel and the actual formulas below/in Engine. */
-export function skillEffectRows(id:string,rank:number):EffectRow[]{
- const rows=skillBaseEffectRows(id,rank),s=SKILLS[id],spread=s?damageSpread(s):0;
+type SkillFieldPresentation = {rows(rank:number):[string,string][]};
+export function skillEffectRows(id:string,rank:number,field?:SkillFieldPresentation):EffectRow[]{
+ const rows=skillBaseEffectRows(id,rank,field),s=SKILLS[id],spread=s?damageSpread(s):0;
  return spread?[...rows,{label:'피해 기준',value:`표시 수치는 평균 · 행동당 ±${Math.round(spread*100)}%`}]:rows;
 }
-function skillBaseEffectRows(id:string,rank:number):EffectRow[]{
+function skillBaseEffectRows(id:string,rank:number,field?:SkillFieldPresentation):EffectRow[]{
  const s=SKILLS[id];if(!s)return [];const r=clamp(rank,0,8),p=rankPower(r),pct=(v:number)=>`${+(v*100).toFixed(1)}%`,num=(v:number)=>`${+v.toFixed(1)}`;
  const row=(label:string,value:string):EffectRow=>({label,value});
  if(!s.passive){
   const rr=s.basic?1:Math.max(1,r),dmg=Math.round(s.damage*skillBalanceFactor(s)*skillDamageFactor(rr)*(s.cls==='mage'&&s.redesigned&&!s.enemyOnly?PLAYER_MAGE_DAMAGE_MULTIPLIER*PLAYER_MAGE_OFFENSE_BOOST:1)*10)/10,mp=Math.round(s.cost*skillManaFactor(rr)*MANA_COST_MULTIPLIER),rad=s.redesigned?({A07:70,M03:waveArcDimensions(rr).radius,M15:220+(rr-1)*10,M07:shatterStakeDimensions(rr).effect,M10:45,M08:260+(rr-1)*15,M09:45,M99:220} as Record<string,number>)[id]??Math.round(s.radius*skillRadiusFactor(rr)*(s.cls==='mage'&&s.branch==='gourd'?MAGE_AREA_SCALE:1)):Math.round(s.radius*skillRadiusFactor(rr));
-  const spatial=(globalThis as any).HonroTopview?.skillPresentation?.[id];
+  const spatial=field??(globalThis as any).HonroTopview?.skillPresentation?.[id];
   if(spatial){
    const baseDamage=id==='S05'?Math.round(dmg*48/41*10)/10:dmg;
    return [row('기본 피해',num(baseDamage)),row('기력',num(mp)),...spatial.rows(rr).map(([label,value]:[string,string])=>row(label,value)),

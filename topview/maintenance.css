@@ -1,0 +1,406 @@
+/* Full 3D camp and the practice picker share the same choice controls. */
+.honro #app .maintenance-screen {
+  --maintenance-width: min(780px, max(650px, 62%));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  block-size: 100dvh;
+  max-block-size: 100%;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: #181b18;
+}
+
+.honro #app .maintenance-with-rest {
+  grid-template-columns: minmax(0, 1fr) var(--maintenance-width);
+}
+
+.maintenance-screen > .ui2-rest-view {
+  inset: 0 auto 0 0;
+  width: calc(100% - var(--maintenance-width));
+  z-index: 0;
+}
+
+.maintenance-with-rest > .maintenance-workspace {
+  grid-column: 2;
+  border-inline-start: 1px solid #6c6049;
+}
+
+.maintenance-workspace, .maintenance-training-dialog {
+  --maint-bg: #191d1a;
+  --maint-surface: #222823;
+  --maint-raised: #2b312a;
+  --maint-line: #52564a;
+  --maint-ink: #f0ead9;
+  --maint-muted: #c0bdab;
+  --maint-accent: #e4c78b;
+  min-inline-size: 0;
+  min-block-size: 0;
+  box-sizing: border-box;
+  container-type: inline-size;
+  color: var(--maint-ink);
+  background: var(--maint-bg);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.maintenance-workspace {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  z-index: 1;
+  overflow: hidden;
+  --pad: clamp(10px, 2.5cqi, 20px);
+}
+
+.maintenance-workspace *, .maintenance-training-dialog * { min-inline-size: 0; }
+.maintenance-workspace :is(h2,h3,p,dl,dd), .maintenance-training-dialog :is(h2,h3,p,dl,dd) { margin: 0; }
+.maintenance-workspace h2, .maintenance-training-dialog h2 { font-size: 20px; color: var(--maint-ink); }
+.maintenance-workspace h3, .maintenance-training-dialog h3 { font-size: 16px; }
+.maintenance-workspace p, .maintenance-training-dialog p { color: var(--maint-muted); }
+
+.maintenance-workspace button, .maintenance-training-dialog button {
+  box-sizing: border-box;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--maint-line);
+  border-radius: 4px;
+  background: var(--maint-surface);
+  color: var(--maint-ink);
+  font: inherit;
+  text-align: center;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+}
+
+.maintenance-workspace button:not(:disabled):hover, .maintenance-training-dialog button:not(:disabled):hover {
+  border-color: var(--maint-accent);
+}
+
+.maintenance-workspace :is(button,summary,[tabindex]):focus-visible,
+.maintenance-training-dialog :is(button,summary):focus-visible {
+  outline: 2px solid var(--maint-accent);
+  outline-offset: 2px;
+}
+
+.maintenance-workspace button:is([aria-pressed=true],[aria-selected=true]),
+.maintenance-training-dialog button[aria-pressed=true] {
+  border-color: var(--maint-accent);
+  box-shadow: inset 0 -2px var(--maint-accent);
+  background: #3c3628;
+}
+
+.maintenance-workspace button.maintenance-primary, .maintenance-training-dialog button.training-apply {
+  background: var(--maint-accent);
+  border-color: var(--maint-accent);
+  color: #211a0f;
+  font-weight: 700;
+}
+
+.maintenance-workspace button:disabled, .maintenance-training-dialog button:disabled { opacity: .58; }
+
+.maintenance-header, .maintenance-slots {
+  display: grid;
+  gap: 6px;
+  padding-inline: max(var(--pad),env(safe-area-inset-left)) max(var(--pad),env(safe-area-inset-right));
+  background: #20241f;
+}
+
+.maintenance-header {
+  padding-block: max(8px,env(safe-area-inset-top)) 0;
+  border-block-end: 1px solid var(--maint-line);
+}
+
+.maintenance-row, .maintenance-training > header,
+.maintenance-preview-controls, .maintenance-loadout-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.maintenance-training > header { justify-content: space-between; }
+.maintenance-budget { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--maint-muted); }
+.maintenance-budget strong { color: var(--maint-accent); }
+.maintenance-order { color: var(--maint-accent); margin-inline-end: 4px; font-weight: 400; }
+.maintenance-crew, .maintenance-tabs, .maintenance-branches, .maintenance-loadout,
+.maintenance-equipment-slots, .maintenance-skills, .maintenance-bag {
+  display: grid;
+  gap: 5px;
+}
+.maintenance-crew { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.maintenance-tabs { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.maintenance-tabs button { background: transparent; border-color: transparent; border-radius: 4px 4px 0 0; font-weight: 700; }
+.maintenance-tabs button[aria-selected=true] { border-color: var(--maint-line); border-bottom-color: var(--maint-accent); }
+.maintenance-branches { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.maintenance-branches button, .maintenance-crew button { padding-inline: 3px; }
+
+.maintenance-body {
+  min-block-size: 0;
+  min-inline-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #76664c #1b1f1b;
+  padding: 10px max(var(--pad),env(safe-area-inset-right)) 14px max(var(--pad),env(safe-area-inset-left));
+  display: block;
+  scroll-padding: 8px;
+}
+.maintenance-body > * + * { margin-block-start: 9px; }
+
+.maintenance-skills { grid-template-columns: repeat(5,minmax(0,1fr)); }
+.maintenance-workspace .maintenance-tile, .maintenance-training-dialog .maintenance-tile {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  align-items: start;
+  gap: 3px;
+  min-block-size: 78px;
+  padding: 4px 2px;
+  font-size: 13px;
+  line-height: 1.24;
+}
+.maintenance-tile strong { font-weight: 600; }
+.maintenance-tile small { color: var(--maint-muted); font-size: 12px; }
+.maintenance-tile[data-state=worn] small { color: var(--maint-accent); }
+.maintenance-tile[data-state=locked] .maintenance-tile-icon { opacity: .55; }
+.maintenance-tile[data-state=learned] .maintenance-tile-icon,
+.maintenance-tile[data-state=worn] .maintenance-tile-icon { border-color: #9b8054; }
+
+.maintenance-tile-icon, .maintenance-slot-icon {
+  display: grid;
+  place-items: center;
+  grid-template: minmax(0,1fr) / minmax(0,1fr);
+  inline-size: 40px;
+  block-size: 40px;
+  flex: 0 0 auto;
+  border: 1px solid var(--maint-line);
+  border-radius: 4px;
+  background: #141815;
+}
+.maintenance-slot-icon { inline-size: 34px; block-size: 34px; font-size: 20px; color: var(--maint-accent); }
+.maintenance-tile-icon img, .maintenance-slot-icon img { max-inline-size: 100%; max-block-size: 100%; object-fit: contain; }
+.maintenance-tile-icon img.equipment-icon, .maintenance-slot-icon img.equipment-icon {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  object-fit: contain;
+}
+.maintenance-slot-icon svg { max-inline-size: 25px; max-block-size: 25px; }
+.maintenance-empty { padding: 18px 4px; }
+
+.maintenance-detail, .maintenance-slot-picker, .maintenance-training-section {
+  border: 1px solid var(--maint-line);
+  border-radius: 5px;
+  background: var(--maint-surface);
+  padding: 10px;
+  display: grid;
+  gap: 8px;
+}
+.maintenance-detail-title { display: flex; align-items: center; gap: 10px; }
+.maintenance-detail-title h2 { line-height: 1.18; }
+.maintenance-detail-title p { margin-block-start: 3px; font-size: 13px; }
+
+.maintenance-rank {
+  display: grid;
+  grid-template-columns: 44px minmax(52px,auto) 44px minmax(0,1fr);
+  align-items: center;
+  gap: 6px;
+}
+.maintenance-rank strong { text-align: center; }
+.maintenance-rank button { font-size: 21px; padding: 0; }
+.maintenance-rank p { font-size: 13px; }
+.maintenance-detail-grid, .maintenance-equipment-grid { display: grid; gap: 10px; align-items: start; }
+
+.maintenance-workspace .maintenance-preview {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 0;
+  background: #101713;
+  border: 1px solid var(--maint-line);
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+}
+.maintenance-preview canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 2 / 1;
+  background: #111a16;
+}
+.maintenance-preview [data-preview-load] { padding: 6px; }
+.maintenance-preview:has(>[data-preview-load]) .maintenance-preview-controls,
+.maintenance-preview:has(>[data-preview-failed]) canvas { display: none; }
+.maintenance-preview-controls { justify-content: space-between; padding: 2px 6px; }
+.maintenance-preview-controls button { font-size: 13px; }
+.maintenance-preview .preview-observation { margin: 0; padding: 0; font-size: 13px; flex: 1; }
+.maintenance-copy { display: grid; gap: 5px; }
+.maintenance-copy .maintenance-preview-rank { font-size: 13px; color: var(--maint-accent); }
+.maintenance-values > div { display: flex; gap: 8px; justify-content: space-between; padding-block: 2px; }
+.maintenance-values dd { text-align: end; color: var(--maint-accent); }
+.maintenance-more { border-top: 1px solid var(--maint-line); }
+.maintenance-more summary { min-block-size: 44px; cursor: pointer; padding: 10px 0; }
+.maintenance-more summary small { color: var(--maint-muted); }
+.maintenance-more .existence-info { margin-block-start: 6px; }
+
+.maintenance-slots {
+  padding-block: 6px max(6px,env(safe-area-inset-bottom));
+  border-block-start: 1px solid var(--maint-line);
+}
+.maintenance-loadout { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.maintenance-loadout button, .maintenance-equipment-slots button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: start;
+  padding: 4px;
+}
+.maintenance-loadout button :is(strong,small), .maintenance-equipment-slots button :is(strong,small) { display: block; }
+.maintenance-loadout button small, .maintenance-equipment-slots button small { color: var(--maint-muted); font-size: 12px; }
+.maintenance-loadout button strong { font-size: 13px; }
+.maintenance-loadout-actions { justify-content: flex-end; }
+.maintenance-loadout-actions:empty { display: none; }
+.maintenance-loadout-actions span { margin-inline-end: auto; color: var(--maint-accent); }
+.maintenance-equipment-slots { grid-template-columns: repeat(2,minmax(0,1fr)); }
+
+.maintenance-equipment, .maintenance-training { display: grid; gap: 10px; }
+.maintenance-equipment-grid h2 small { color: var(--maint-muted); font-size: 14px; }
+.maintenance-bag { margin-block-start: 6px; grid-template-columns: repeat(auto-fill,minmax(72px,1fr)); }
+.maintenance-bag:has(> p) { grid-template-columns: minmax(0,1fr); }
+.maintenance-equipment .equipment-unclaimed { max-inline-size: 100%; justify-content: start; }
+.maintenance-equipment .equipment-detail-actions { justify-content: flex-start; margin: 0; }
+.maintenance-training progress { inline-size: 100%; block-size: 8px; accent-color: var(--maint-accent); }
+.maintenance-stats { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 5px; }
+.maintenance-stats > div { border: 1px solid var(--maint-line); background: var(--maint-surface); padding: 6px; }
+.maintenance-stats dt { color: var(--maint-muted); font-size: 13px; }
+.maintenance-stats dd { font-weight: 700; }
+.maintenance-gains { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px 10px; }
+.maintenance-gains b { color: var(--maint-accent); }
+
+@container (min-width: 640px) {
+  .maintenance-detail-grid { grid-template-columns: minmax(0,1.08fr) minmax(0,1fr); }
+  .maintenance-equipment-grid { grid-template-columns: minmax(0,1.12fr) minmax(0,1fr); }
+  .maintenance-equipment-grid > .maintenance-detail { position: sticky; top: 0; }
+}
+
+@container (max-width: 420px) {
+  .maintenance-workspace .maintenance-loadout button { flex-direction: column; gap: 2px; text-align: center; }
+  .maintenance-loadout button strong { font-size: 12px; line-height: 1.16; }
+  .maintenance-rank { grid-template-columns: 44px 58px 44px minmax(0,1fr); }
+}
+
+@media (max-width: 919px), (max-height: 540px), (orientation: portrait) {
+  .honro #app .maintenance-with-rest { grid-template-columns: minmax(0,1fr); }
+  .maintenance-screen > .ui2-rest-view { display: none; }
+  .maintenance-with-rest > .maintenance-workspace { grid-column: 1; border: 0; }
+}
+
+@media (max-height: 460px) and (min-width: 600px) {
+  .maintenance-header { grid-template-columns: minmax(0,1.7fr) minmax(0,1fr); }
+  .maintenance-context { gap: 4px; }
+  .maintenance-context .maintenance-budget { justify-content: stretch; }
+  .maintenance-budget { display: grid; gap: 0; }
+  .maintenance-slots:has(.maintenance-loadout-actions:not(:empty)) { grid-template-columns: minmax(0,1fr) auto; }
+  .maintenance-slots .maintenance-loadout button { padding-inline: 2px; }
+  .maintenance-crew button { min-inline-size: 0; }
+}
+
+@media (max-height: 310px), (max-width: 599px) and (max-height: 460px) {
+  .maintenance-workspace { display: block; overflow: auto; overscroll-behavior: contain; }
+  .maintenance-workspace .maintenance-body { overflow: visible; }
+}
+
+[data-honro-ui] .honro #modal .dialog.maintenance-training-dialog {
+  width: min(720px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  background: var(--maint-bg);
+  color: var(--maint-ink);
+  text-align: start;
+}
+.maintenance-practice-header, .maintenance-practice-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--maint-surface);
+}
+.maintenance-practice-header { border-bottom: 1px solid var(--maint-line); }
+.maintenance-practice-footer { border-top: 1px solid var(--maint-line); }
+.maintenance-practice-footer .training-apply { min-inline-size: 0; flex: 0 0 auto; }
+.maintenance-practice-footer p { font-size: 12px; }
+.maintenance-practice-body { flex: 1 1 auto; padding: 10px 12px; }
+.maintenance-practice-body > * + * { margin-block-start: 7px; }
+.maintenance-practice-branches { grid-template-columns: repeat(5,minmax(0,1fr)); }
+.maintenance-practice-ranks { display: grid; grid-template-columns: repeat(8,minmax(0,1fr)); gap: 4px; }
+@container (max-width: 440px) {
+  .maintenance-practice-ranks { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+@media (max-width: 640px), (max-height: 520px) {
+  [data-honro-ui] .honro #modal .dialog.maintenance-training-dialog {
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    max-width: 100vw;
+    border-radius: 0;
+  }
+  .maintenance-practice-header { padding-block-start: max(6px,env(safe-area-inset-top)); }
+  .maintenance-practice-footer { padding-block-end: max(6px,env(safe-area-inset-bottom)); }
+}
+
+.maintenance-tile[data-prerequisite] { position: relative; }
+.maintenance-tile[data-prerequisite]::before {
+  position: absolute;
+  content: "";
+  top: 24px;
+  left: -6px;
+  width: 5px;
+  border-top: 1px solid #8a795c;
+}
+.maintenance-save { padding: 6px; border: 1px solid #ac795f; }
+
+.maintenance-context {
+  display: grid;
+  grid-template-areas: "back crew budget";
+  grid-template-columns: auto minmax(0,1fr) auto;
+  align-items: center;
+  gap: 6px 10px;
+}
+.maintenance-back { grid-area: back; justify-self: start; }
+.maintenance-context .maintenance-crew { grid-area: crew; grid-template-columns: repeat(4,minmax(0,1fr)); }
+.maintenance-context .maintenance-crew:has(> :only-child) { grid-template-columns: minmax(0,1fr); justify-self: start; }
+.maintenance-context .maintenance-budget { grid-area: budget; justify-content: flex-end; }
+.maintenance-preview .preview-observation { border: 0; min-height: 0; }
+
+@container (max-width: 539px) {
+  .maintenance-context:has(.maintenance-crew > :nth-child(2)) {
+    grid-template-areas: "back budget" "crew crew";
+    grid-template-columns: auto minmax(0,1fr);
+  }
+}
+
+@container (min-width: 600px) {
+  .maintenance-slots:has(.maintenance-loadout-actions:not(:empty)) {
+    grid-template-columns: minmax(0,1fr) auto;
+  }
+}
+
+@media (max-height: 460px) and (min-width: 600px) {
+  .maintenance-body .maintenance-detail:has(.maintenance-rank) {
+    grid-template-columns: minmax(0,1fr) minmax(0,1.3fr);
+    row-gap: 6px;
+  }
+  .maintenance-body .maintenance-detail-grid { grid-column: 1 / -1; }
+}

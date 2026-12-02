@@ -8,12 +8,52 @@ const skills=(cls,b)=>Object.values(S).filter(s=>s.cls===cls&&!s.enemyOnly&&(C.T
 const button=(action,value,html,attrs='')=>`<button type="button" data-training-action="${action}" data-value="${value}" ${attrs}>${html}</button>`;
 function toolbar(app){const s=S[app.trainingSkill];return `<nav class="training-tools" aria-label="허공터 수련 설정">${button('open','',`${G.HonroPortraits.markup(app.trainingClass,'bust','training-current')}<span><small>${H.hero[app.trainingClass].name} · 허공터</small><strong>${s.name} <em>경지 ${rank({ranks:app.trainingRanks},s.id)}</em></strong></span>${stamp(s.id,24)}<span class="training-edit">기예 고르기</span>`,'class="training-current" aria-label="캐릭터와 기예, 경지 선택"')}<button class="icon" data-action="training-reset" aria-label="같은 설정으로 다시 수련">${G.HonroFA.icon('rotateRight','',18)}</button></nav>`;}
 function open(app){const id=app.trainingSkill;app.trainingDraft={cls:app.trainingClass,id,branch:branch(id),ranks:{...app.trainingRanks},passives:{...app.trainingPassives},active:id};render(app);}
+function maintenancePicker(d,s,r,available,passives,effects){
+ const tile=G.HonroMaintenance.skillTile;
+ const active=S[d.active];
+ return `<header class="maintenance-practice-header"><h2 id="training-title">허공터</h2>
+  ${button('close','','×','aria-label="수련 설정 닫기"')}</header>
+  <div class="training-body maintenance-practice-body">
+   <nav class="maintenance-crew" aria-label="수련할 동행">${heroes.map(cls=>button('hero',cls,esc(H.hero[cls].name),`aria-pressed="${cls===d.cls}"`)).join('')}</nav>
+   <nav class="maintenance-branches maintenance-practice-branches" aria-label="기예 계열">
+    ${[{name:'기본 · 비기'},...C.BRANCHES[d.cls]].map((b,i)=>button('branch',i-1,esc(b.name),`aria-pressed="${d.branch===i-1}"`)).join('')}
+   </nav>
+   <div class="maintenance-skills" aria-label="계열 기예">
+    ${available.map(sk=>tile(sk.id,sk.passive&&d.passives[sk.id]?'적용 중':
+      sk.basic||sk.ultimate?'고정':`${rank(d,sk.id)}/8`,d.id===sk.id,
+      `data-training-action="skill" data-value="${sk.id}"`,d.passives[sk.id]?'worn':'')).join('')}
+   </div>
+   <article class="maintenance-detail" aria-labelledby="training-skill-title">
+    <header class="maintenance-detail-title">
+     <span class="maintenance-tile-icon">${stamp(s.id)}</span><div><h3 id="training-skill-title">${esc(s.name)}</h3>
+      <p>${s.passive?'상시 기예':s.basic?'기본기':s.ultimate?'비기':'사용 기예'} · 경지 ${r}</p></div></header>
+    ${s.basic||s.ultimate?'':`<div class="maintenance-practice-ranks" role="group" aria-label="기예의 경지">
+     ${Array.from({length:8},(_,i)=>button('rank',i+1,i+1,`aria-label="경지 ${i+1}" aria-pressed="${r===i+1}"`)).join('')}
+    </div>`}
+    <div class="maintenance-row">
+     ${s.passive?button('passive',s.id,d.passives[s.id]?'적용 해제':'상시 기예 적용',`aria-pressed="${!!d.passives[s.id]}"`):''}
+     ${button('preview',s.id,'3D 시연')}
+    </div>
+    <p>${esc(s.desc)}</p>
+    <details class="maintenance-more"><summary>효과와 사용법</summary>
+     <p>${esc(C.skillPlayNotes(s.id))}</p>${C.damageVarianceView(s)}${s.passive?'':C.existenceAttackView(s)}
+     <dl class="maintenance-values">${effects.map(({label,value})=>`<div><dt>${esc(label).replace(/MP/g,'기력')}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>
+    </details>
+   </article>
+  </div>
+  <footer class="maintenance-practice-footer">
+   <div><strong>${esc(H.hero[d.cls].name)} · ${esc(active.name)} · 경지 ${rank(d,active.id)}</strong>
+    <p>${passives.length?'상시 '+passives.map(id=>`${esc(S[id].name)} ${rank(d,id)}`).join(' · '):'상시 기예 적용 없음'}</p></div>
+   ${button('apply','','이 구성으로 수련','class="training-apply"')}
+  </footer>`;
+}
 function render(app,focus){
  const d=app.trainingDraft,s=S[d.id],r=rank(d,s.id),br=C.BRANCHES[d.cls][d.branch],available=skills(d.cls,d.branch),passives=Object.keys(d.passives).filter(id=>d.passives[id]&&S[id].cls===d.cls);
  const spatialRows=G.HonroTopview?.skillPresentation?.[s.id]?.rows(r);
  const effectRows=spatialRows?.map(([label,value])=>({label,value}))??C.skillGrowthRows(s.id,r);
  const scroll=app.modal.querySelector('.training-body')?.scrollTop||0;
- const html=`
+ const maintenance=app.scene?.world3d&&G.HonroMaintenance;
+ const html=maintenance?maintenancePicker(d,s,r,available,passives,effectRows):`
  <header class="training-heading"><div><h2 id="training-title">누구의 기예를 펼칠까요</h2><p>동행과 기예를 고르고, 원하는 경지에서 익혀 보세요.</p></div>${button('close','',G.HonroFA.icon('xmark','',20),'class="icon" aria-label="수련 설정 닫기"')}</header>
  <div class="training-body"><nav class="training-heroes" aria-label="수련할 동행">${heroes.map(cls=>button('hero',cls,`${G.HonroPortraits.markup(cls,'bust','training-card-'+cls)}<span><strong>${H.hero[cls].name}</strong><small>${H.hero[cls].job}</small></span>`,`aria-pressed="${cls===d.cls}"`)).join('')}</nav>
  <nav class="training-branches" aria-label="기예 계통">${[{name:'기본 · 비기',color:'#c5caba'},...C.BRANCHES[d.cls]].map((b,i)=>button('branch',i-1,esc(b.name),`aria-pressed="${d.branch===i-1}" style="--branch:${b.color}"`)).join('')}</nav>
@@ -25,7 +65,7 @@ function render(app,focus){
  ${!s.passive&&app.scene?.world3d?button('preview',s.id,'기예 미리보기'):''}
  </aside></div></div>
  <footer class="training-footer"><div><strong>${H.hero[d.cls].name} · ${S[d.active].name} · 경지 ${rank(d,d.active)}</strong><span>상시 기예 ${passives.length}개${passives.length?' · '+passives.map(id=>`${S[id].name} ${rank(d,id)}`).join(' / '):''}</span></div>${button('apply','',s.passive?'이 구성으로 수련':'이 기예로 수련','class="training-apply"')}</footer>`;
- app.open(html,'training-dialog');
+ app.open(html,maintenance?'training-dialog maintenance-training-dialog':'training-dialog');
  const dialog=app.modal.querySelector('.training-dialog');dialog.setAttribute('aria-labelledby','training-title');dialog.style.setProperty('--training-accent',br?.color||s.color);dialog.querySelector(':scope > .close')?.remove();
  if(focus){app.modal.querySelector('.training-body').scrollTop=scroll;app.modal.querySelector(`[data-training-action="${focus.action}"][data-value="${focus.value}"]`)?.focus({preventScroll:true});}
  else app.modal.querySelector('[data-training-action="hero"][aria-pressed="true"]')?.focus({preventScroll:true});

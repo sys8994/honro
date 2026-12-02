@@ -132,6 +132,7 @@ function start(p){
   p.view?.reset(e);
   if(passive&&!p.controlOff){
     p.control??={app:p.app,id:p.id,C,field,skill,scenario,passive,rank:p.rank,controlOff:true};
+    p.control.rank=p.rank;
     start(p.control);
   }
 }
@@ -223,7 +224,7 @@ function drawComparison(p,dt,api,setup,tick){
   }
   p.age=demo.age;p.fired=demo.fired;
   p.stats=p.view.draw(render,dt,demo.age,null,p.focus,p.sweep,!demo.fired);
-  const observation=p.canvas.closest('.skill-preview-shell')?.querySelector('.preview-observation');
+  const observation=p.canvas.closest('.skill-preview-shell,[data-skill-preview]')?.querySelector('.preview-observation');
   if(observation){
     const label=p.passive.label+' · '+api.describe(demo);
     if(observation.textContent!==label)observation.textContent=label;
@@ -242,7 +243,24 @@ export function installSpatialPreviews(G,product,loadField){
   const release=()=>{
     current?.observer?.disconnect();
     current?.view?.dispose();
+    current?.status?.remove();
     current=null;
+  };
+  api.release=p=>{if(p&&current===p)release();};
+  api.replay=p=>{
+    if(!p||current!==p||!p.view)return false;
+    if(p.comparison)comparisonView(p,legacySetup);
+    else start(p);
+    p.cycle++;
+    return true;
+  };
+  api.updateRank=(p,hero)=>{
+    if(!p?.spatial)return;
+    const rank=Math.max(1,hero.ranks[p.id]||0);
+    p.heroProfile=hero;
+    if(p.rank===rank)return;
+    p.rank=rank;
+    api.replay(p);
   };
   api.setup=(app,id,hero,canvas,options)=>{
     const C=G.HONRO_CORE,passive=api.passiveScenarios[id],skill=C.SKILLS[id==='MP04'?'M06':passive?.cast??id];
@@ -254,9 +272,9 @@ export function installSpatialPreviews(G,product,loadField){
     current=p;
     const status=document.createElement('p');
     status.setAttribute('role','status');status.dataset.previewLoad='';
-    status.textContent='3D 미리보기 준비 중…';canvas.after(status);
+    status.textContent='3D 미리보기 준비 중…';canvas.after(status);p.status=status;
     p.observer=new MutationObserver(()=>{if(current===p&&!canvas.isConnected)release();});
-    p.observer.observe(app.modal,{childList:true,subtree:true});
+    p.observer.observe(app.root.contains(canvas)?app.root:app.modal,{childList:true,subtree:true});
     loadField(1).then(field=>{
       if(current!==p||!canvas.isConnected)return;
       p.field=field;
@@ -270,9 +288,16 @@ export function installSpatialPreviews(G,product,loadField){
     }).catch(error=>{
       if(current!==p||!canvas.isConnected)return;
       console.warn('Full 3D skill presentation unavailable',error);
-      release();
+      p.observer.disconnect();
+      p.view?.dispose();
       p.view=null;p.e=null;p.demo=null;
+      status.dataset.previewFailed='';
       status.textContent='3D 미리보기를 불러오지 못했습니다.';
+      if(options?.retry){
+        const retry=document.createElement('button');
+        retry.type='button';retry.textContent='다시 시도';retry.onclick=options.retry;
+        status.append(' ',retry);
+      }
     });
     return p;
   };
@@ -283,7 +308,7 @@ export function installSpatialPreviews(G,product,loadField){
     if(!p.e)return;
     advance(p,dt);
     p.stats=p.view.draw(p.e,dt,p.age,p.fired?null:p.pred,p.focus,p.sweep,!p.fired,p.viewAngle,p.tilt);
-    const observation=p.canvas.closest('.skill-preview-shell')?.querySelector('.preview-observation');
+    const observation=p.canvas.closest('.skill-preview-shell,[data-skill-preview]')?.querySelector('.preview-observation');
     if(observation){
       const measure=demo=>p.id==='MP04'?Math.max(...demo.b.units.map(u=>u.shield)):
         p.id==='AP05'?demo.events.filter(ev=>ev.damage>0).reduce((sum,ev)=>sum+ev.damage,0):
