@@ -1,5 +1,8 @@
 # 혼로 Full 3D 전장 제작 SOP
 
+> **CTE 제작 체계 전환 예정 (2026-12-02):** [CTE 정본](WORLD_3D_CTE_PLAN.ko.md)의 CTE1/1.5 완료 후 해당 맵에는 [전용 맵에디터](WORLD_3D_CTE15_EDITOR_PLAN.ko.md) 및 canonical JSON, 공통 validator/builder를 적용한다. 아래 Tiled/M3.3 Minor 절차는 기존 판본/마이그레이션용으로 보존한다. 이벤트·컷씬은 GUI가 아닌 AI가 기존 SOP 및 Location Note에 따라 구현한다. 현재 운영판은 미전환 상태다.
+
+
 연목에서 검증한 경로다. 전투·캐릭터·지도 저작의 기존 원본과 담당 파일을 사용한다. 기술과 효과의 실제 XYZ 판정은 전환 기획의 별도 단계에서 다룬다. [전환 기획 §9](WORLD_3D_TRANSITION.ko.md#9-m15--3d-지형-품질-개선과-제작-표준-확립) · [Tiled 제작 SOP](PRODUCTION_SOP.md) · [환경 모델 SOP](../../../experiments/environment-3d/SOP.ko.md) · [독립 검수](../../../.agents/skills/honro-character-refinement/SKILL.md)
 
 ## 0. 장별 실시간 인게임 컷신 (2026-12-01)

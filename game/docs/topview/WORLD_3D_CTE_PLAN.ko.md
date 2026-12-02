@@ -1,0 +1,32 @@
+# HONRO — CTE (Continuous Terrain Elevation) 총괄 기획 및 수정 계획
+
+작성: 2026-12-02 KST. 사용자 결정 반영. 상태: 설계/착수 지시용, 미구현. 조사 기준 master dfa6dfc897418301d2b166e9e3ff71a2df89c63d. CTE1만 이번 착수 대상이며 1.5/2/3은 별도 착수한다.
+
+## 1. 배경과 목표
+혼로는 이동과 위치 선점, 포물선 포격과 지형 반사, 동행 간 협력을 핵심으로 하는 한국형 다크 판타지 턴제 RPG다. 현재 HTE는 Major 층 L과 층 내부 h를 합산(H=1.5L+h)한다. 실제 1.6m 샘플, 0.05m 양자화, ±0.25m Minor, 인접 차이 0.15m 제한, 수변/기초/접점 보호 때문에 층 내부가 대부분 평탄하고 층간 이동은 연결 Doodad에 의존한다. 이전 분석에서 141/175개의 Minor 저작 객체가 flat(80.6%)이고, 실제 표면의 편차는 대략 2.5~4.7cm, 저경사 비중이 높았다고 보고했다. 객체 비중과 면적 비중은 다르며, 최신 패킷에서 재측정하여 정의·대상·분모를 기록한다. 이 문서의 수치는 과거 분석 인계값이지 이번 커밋에서 재실측한 값이 아니다.
+
+**CTE가 공식 명칭이다. HTE2나 단순 Minor 진폭 확대가 아니다.** 일반 지표는 절대 고도 H(x,y)와 연속 삼각면으로 표현하고, 의도된 절벽만 명시적 불연속이다. 높이 프리셋은 편집 편의용이다. 자연 경사로 층간 이동을 대신하고, 경사·지지면·실제 높이차가 이동, 사선, 곡사, 차폐, 반사, 배치에 영향을 준다. 지도 외곽/카메라 경계는 구분한다. Major/Meso/Micro는 디자인 스케일로만 쓸 수 있으며 물리적 층이나 독립 Minor 필드를 만들지 않는다. 지형은 한국 산세, 능선·안부·골짜기·구불구불한 산길·가파른 암벽·다방향 수계의 의미 있는 구조를 먼저 그린다. 큰 산세를 랜덤 노이즈로 대체하거나 모든 지역을 균일한 경사로 만드는 것을 금지한다. 건물, 휴식처, 전투 거점 등 의도된 평지는 유지한다.
+
+## 2. 마일스톤 및 의존성
+| 단계 | 정본 | 범위 / 종료 기준 |
+|---|---|---|
+| CTE1 | [공통 기술 및 수정 계획](WORLD_3D_CTE1_INFRA_PLAN.ko.md) | 절대고도·명시 절벽·수역/연결·동일 물리/렌더·경사 이동·원천/패킷·호환 계약. 전용 Lab 실제 전투로 검증. 운영 1~10장 미교체. |
+| CTE1.5 | [혼로 맵에디터](WORLD_3D_CTE15_EDITOR_PLAN.ko.md) | 스타1 조작 문법, 워크3식 핵심 높이 브러시, 실시간 렌더, 유효 배치, 파일 교환/Location Note, 실제 테스트. 사람이 직접 지형을 제작할 수 있어야 함. |
+| CTE2 | [1막 전환 및 장별 수정 계획](WORLD_3D_CTE2_3_MAP_PLAN.ko.md) §3~4 | 01 연목·02 강 건너 상여길만 본격 재설계. 사람/AI 공동 저작 및 실제 플레이·품질 검수. |
+| CTE3 | 같은 문서 §5~7 | 03~10장 순차 재제작, 공유 지도/이벤트/저장/전투 회귀 검수, 제작 SOP 확립. |
+
+CTE1.5는 CTE1 데이터/물리 계약을 확정한 후 시작한다. CTE1에서는 최소한의 headless 생성/검사 및 실험 전장만 제작한다. CTE1.5에서 모든 맵을 재제작하지 않는다. CTE2는 편집기 실사용 확인 후, CTE3는 파일럿 검수 및 사용자 피드백 이후 시작한다. 이번 문서 작성은 구현 또는 배포가 아니다.
+
+## 3. 현재 소스와 최신 기준
+- 기존 Tiled 프로젝트: topview/editable/honro.tiled-project, terrain/*.tmj 및 extensions/honro-terrain.js. 2~10장 초기 원천에는 editable/act1/fields.py 및 tools/compile-act1.py도 있다. 실제 운영 MAP-3 원천/패킷 경로 및 생성자 선택은 최신 checkout에서 확인한다.
+- 기존 Python bake: topview/authoring/{compile,terrain,world3d,world3d_elevation,world3d_collision,world3d_profiles,world3d_waterfall}.py. world3d_elevation.py의 CELL=1.6, UNIT=.05, STEP=3, 층별 Minor 제약을 CTE에 이식하지 않는다.
+- Runtime: topview/src/world3d-{coordinates,terrain,collision,combat,view,props,materials}.mjs, install.mjs, campaign-field.mjs. Three.js 경계만 Y-up, 물리 XY/Z(m). legacy projected XY는 어댑터에서 한 번만 변환.
+- [현재 상태](WORLD_3D_STATUS.ko.md), [TRAJ-1](WORLD_3D_TRAJ1_RESULTS.ko.md): 운영판은 XYZ 30Hz를 채택했다. 60/120Hz 재도입 금지. AI-1 역탄도, MOVE/AIM 분리, 최신 기예/VFX/카메라/HUD/컷씬·허공터를 보존한다.
+- [M3.3 역사 계약](WORLD_3D_POST_M3_PLAN.ko.md#6-m33--hybrid-terrain-elevation-후속-별도-작업), [맵 철학](WORLD_3D_MAP_DESIGN.ko.md), [제작 SOP](WORLD_3D_PRODUCTION_SOP.ko.md), [탑뷰 SOP](PRODUCTION_SOP.md), [스테이지 제작](../STAGE_PRODUCTION_SOP.md), [컷씬](WORLD_3D_CUTSCENE_SOP.ko.md), [에셋 카탈로그](ACT1_3D_ASSET_CATALOG.ko.md), [교전 배치](../ENCOUNTER_PLACEMENT.md), [교전 수락](../ENCOUNTER_ACCEPTANCE.md), [취향서](../taste/HONRO_TASTE_BIBLE.md), [서사 가이드](../story/HONRO_NARRATIVE_VOICE_GUIDE_v2.0.md).
+- 2막 CAVE-1/ART-A2/MAP-A2 및 별도 미술·기예 작업은 중단하거나 덮어쓰지 않는다. CTE1은 일반 복층/동굴 천장/오버행/심연 낙사 정책을 구현하지 않는다. [2막 인프라 계획](WORLD_3D_ACT2_INFRA_PLAN.ko.md)의 구판 HTE 저작 전제는 CTE 채택 시 별도 이행 조정 대상이다. CTE1~3 범위에 2막 전면 재설계를 추가하지 않는다.
+
+## 4. 사람과 AI
+사용자는 스타1 맵디자이너로 익숙한 인터페이스를 통해 공간 골격·전투 위치를 직접 디자인하고 AI 결과도 수정한다. AI는 같은 JSON 원본과 검증/컴파일러를 사용한다. AI는 기존 런타임과 SOP를 이용해 이벤트·대사·컷씬·퀘스트와 세부 미술을 구현한다. GUI에 트리거 편집기, 컷씬 타임라인, 자체 LLM, 복잡한 리뷰 시스템을 만들지 않는다. Location Note에 자연어 지시를 남기고 후속 AI가 읽어 구현한다. 저장된 노트 원문은 보존한다.
+
+## 5. 작업 운영
+최신 origin/master 및 병행 작업의 파일 소유권 확인 후 CTE 전용 브랜치/worktree를 사용한다. 이번 사용자 지시는 CTE 구현을 Codex에 명시 위임한다(AGENTS의 과거 일괄 금지보다 이 작업에 한해 우선). 승인된 사용자 지시 없이 다른 단계·새 막을 시작하지 않는다. 코드 변경은 필요한 관련 테스트와 실제 브라우저/플레이 사례로 검증한다. 문서만 변경하면 빌드/게임 테스트 불필요. 기존 운영판과 구판 저장, 캠페인 성장/장비/완료/사건/진행 중 물리 판본을 유지한다. generated 파일 수동 수정 금지. 작업 보고에 실제 파일/명령/결과/미검증/다음 단계 인계 및 원격 SHA를 남긴다. master 통합 및 운영 교체는 별도로 확인하고 CTE2/3의 실제 출시를 착수 승인과 혼동하지 않는다.

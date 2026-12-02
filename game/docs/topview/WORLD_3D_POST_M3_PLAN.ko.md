@@ -1,5 +1,8 @@
 # 혼로 Full 3D — M3 후속 개선 기획 및 수정 계획
 
+> **2026-12-02 후속 결정:** M3.3 HTE의 §6은 기존 구현 및 호환성 기록이다. 신규 CTE(Continuous Terrain Elevation)는 [CTE 총괄](WORLD_3D_CTE_PLAN.ko.md) 및 [CTE1 공통 인프라](WORLD_3D_CTE1_INFRA_PLAN.ko.md)를 따른다. HTE2가 아니며 Major/Minor 제약을 새 지형에 재적용하지 않는다. 현재 CTE는 설계 단계로 실제 운영 HTE를 유지한다.
+
+
 작성: 2026-11-30 KST. 상태: 사용자 승인된 기획, 구현 전.
 담당: 메인 Cloud Codex. 실제 실행은 단계별 사용자 착수 지시를 따른다.
 

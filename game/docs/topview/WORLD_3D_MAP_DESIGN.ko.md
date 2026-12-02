@@ -1,5 +1,8 @@
 # 혼로 Full 3D 맵 디자인 및 게임플레이 이벤트 기획 기준
 
+> **최신 지형 재설계 결정 (2026-12-02):** [CTE 총괄](WORLD_3D_CTE_PLAN.ko.md), [CTE1](WORLD_3D_CTE1_INFRA_PLAN.ko.md), [CTE1.5 맵에디터](WORLD_3D_CTE15_EDITOR_PLAN.ko.md), [CTE2/3 장별 수정](WORLD_3D_CTE2_3_MAP_PLAN.ko.md)이 신규 CTE 제작의 정본이다. 아래 §8.1·§10의 Major/Minor 물리 층·고정 높이 제약은 기존 HTE 판본의 기록이며 CTE에서는 절대 m 고도·연속 경사·명시 절벽·실제 보행/포격 관계로 대체한다. 승인된 장소/전투·서사·컷씬 설계 원칙은 유지한다. CTE1.5의 Locations/자연어 Note는 AI 인계용이며 실행 이벤트 편집기는 만들지 않는다.
+
+
 > **최신 컷신 카메라·연출 방향 (2026-12-01):** [Direction v1.1 — 1막 전수 검토](map-design/ACT1_CUTSCENE_DIRECTION_REVIEW.ko.md). 2막 이후에도 기본 2:1 사선 전술 시점 유지(SC1/2), 워크래프트 III의 배우 행동·공간 연출 문법, 필요한 부분 확대/최소 각도 변화, 실제 영상 기반 반복 검수. MAP-2 단계에서 컷신 카메라와 배우 블로킹을 해당 지형·이벤트에 맞게 동시에 설계한다.
 
 > **컷신 설계의 MAP 통합 (2026-12-01):** [스테이지 제작 SOP v1.3](../STAGE_PRODUCTION_SOP.md) 및 [공통 컷신 SOP](WORLD_3D_CUTSCENE_SOP.ko.md)의 연출 설계 항목을 MAP-1/2에서 전술·서사·이벤트와 동시에 작성한다. 1막 연결 부록 [공통 제작 계약 및 26개 카드](map-design/ACT1_CUTSCENE_IMPLEMENTATION_PLAN.ko.md), [01~05장](map-design/ACT1_01_05_CUTSCENE_DETAIL.ko.md), [06~10장](map-design/ACT1_06_10_CUTSCENE_DETAIL.ko.md)을 실제 사건 소유권/맵 정합성 설계의 사례로 삼는다. 2막부터 각 장의 설계에 scene ID, 트리거/안전 경계, 실제 배우·고도/앵커, shot/beat, 대사 rowId, P/C 상태 변화, 신규 에셋/모션 및 normal/skip/reload 수락 기준을 동시에 인계한다. 컷신을 별도 전투·서사 진실 원천으로 만들지 않는다.
