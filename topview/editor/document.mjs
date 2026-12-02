@@ -86,6 +86,19 @@ export function mapStructurePoints(row,project) {
   if(Array.isArray(row.lip))result.lip=row.lip.map(point);
   return result;
 }
+export function remapAutoBasin(row,ids) {
+  const from=ids.get(row.autoBasin?.from);
+  return from===undefined?row:{...row,autoBasin:{...row.autoBasin,from}};
+}
+export function mapDrainedBasins(hydrology,project) {
+  const rows=hydrology?.drainedBasins;
+  if(!Array.isArray(rows))return hydrology;
+  return {...hydrology,drainedBasins:rows.flatMap(row=>{
+    if(![row?.seed?.x,row?.seed?.y].every(Number.isFinite))return [row];
+    const point=project([row.seed.x,row.seed.y]);
+    return point?[{...row,seed:{...row.seed,x:point[0],y:point[1]}}]:[];
+  })};
+}
 export function translateItem(row,dx,dy) {
   const result=structuredClone(row);
   if(result.start&&result.end)return mapStructurePoints(result,([x,y])=>[x+dx,y+dy]);

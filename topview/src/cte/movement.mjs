@@ -140,8 +140,8 @@ export function createCteMovement(packet,collision) {
   const ground=(x,y)=>collision.support(x,y,Infinity,f=>f.landable&&f.surfaceId===terrainSurfaceId);
   const named=(x,y,id)=>collision.support(x,y,Infinity,f=>f.landable&&f.surfaceId===id);
   function waterDepth(p) {
-    const water=p&&collision.support(p.x,p.y,Infinity,f=>f.kind==='water'&&f.a.z>p.z+EPS);
-    return water?water.z-p.z:0;
+    const water=p&&collision.support(p.x,p.y,Infinity,f=>f.kind==='water');
+    return water&&water.z>p.z+EPS?water.z-p.z:0;
   }
 
   function nextSurface(a,x,y,r=0) {

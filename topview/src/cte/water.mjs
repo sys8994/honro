@@ -5,7 +5,7 @@ const signedArea = (a,b,c) => (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
 const at = (a,b,t) => [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
 const depth = (point,level) => level-point[2];
 
-function area(polygon) {
+export function area(polygon) {
   let sum=0;
   for(let i=1;i+1<polygon.length;i++)sum+=signedArea(polygon[0],polygon[i],polygon[i+1]);
   return sum/2;
@@ -23,7 +23,7 @@ export function wetPolygon(triangle,level) {
   return area(polygon)>EPS?polygon:[];
 }
 
-function segmentRange(a,b,level) {
+export function segmentRange(a,b,level) {
   const da=depth(a,level),db=depth(b,level);
   if(Math.max(da,db)<=EPS)return;
   if(da>=0&&db>=0)return [0,1];
@@ -36,7 +36,7 @@ const neighbors=[[[0,-1,1,'x',0,0],[1,0,2,'y',1,0],[0,0,0]],
 
 const neighborHalf=[1,0];
 
-function edgeAt(geometry,index,edge) {
+export function edgeAt(geometry,index,edge) {
   const {width,height}=geometry.grid,c=index>>1,half=index%2;
   const x=c%width,y=Math.floor(c/width);
   const [dx,dy,side,axis,ex,ey]=neighbors[half][edge];
@@ -46,8 +46,8 @@ function edgeAt(geometry,index,edge) {
     open:nx<0||ny<0||nx>=width||ny>=height};
 }
 
-const faceAt=(geometry,index)=>geometry.cells[index>>1]?.[index%2];
-const refAt=(geometry,index)=>[Math.floor(index/2)%geometry.grid.width,
+export const faceAt=(geometry,index)=>geometry.cells[index>>1]?.[index%2];
+export const refAt=(geometry,index)=>[Math.floor(index/2)%geometry.grid.width,
   Math.floor(index/2/geometry.grid.width),index%2];
 
 export function waterHalfRefs(row) {
@@ -59,7 +59,7 @@ export function waterCells(halves) {
     .sort((a,b)=>a[1]-b[1]||a[0]-b[0]);
 }
 
-function referenceIndex(geometry,reference) {
+export function referenceIndex(geometry,reference) {
   if(!Array.isArray(reference)||reference.length!==3||!reference.every(Number.isInteger))return -1;
   const [x,y,half]=reference,cell=geometry.cell(x,y);
   return cell<0||half<0||half>1?-1:cell*2+half;
@@ -69,7 +69,7 @@ function contains(p,face) {
   return face.every((a,i)=>signedArea(a,face[(i+1)%face.length],p)>=-EPS);
 }
 
-function seedIndex(geometry,seed,getPolygon,eligible=()=>true) {
+export function seedIndex(geometry,seed,getPolygon,eligible=()=>true) {
   if(!seed||![seed.x,seed.y].every(finite))return -1;
   const {origin,cellMeters}=geometry.grid;
   const x=Math.floor((seed.x-origin[0])/cellMeters),y=Math.floor((seed.y-origin[1])/cellMeters);
@@ -165,7 +165,7 @@ export function previewFlood(geometry,water,seed,level,{excludeId}={}) {
 }
 
 /** Materialize fixed membership over the current ground without adding new faces. */
-export function compileWater(geometry,rows,{claim,attempt,issue,render}) {
+export function compileWater(geometry,rows,{claim,attempt,issue,render,auto=false}) {
   const regions=new Map(),owners=new Map(),deepWater=[];
   for(const row of rows)attempt(row,'water',()=>{
     const id=claim(row,'water');
@@ -221,7 +221,7 @@ export function compileWater(geometry,rows,{claim,attempt,issue,render}) {
   });
 
   const reported=new Set();
-  for(const [index,row] of owners)eachWetEdge(geometry,index,row.level,(other,range,a,b,length)=>{
+  if(!auto)for(const [index,row] of owners)eachWetEdge(geometry,index,row.level,(other,range,a,b,length)=>{
     if(other.index<0||other.cliff)return;
     const adjacent=owners.get(other.index);
     if(adjacent===row)return;

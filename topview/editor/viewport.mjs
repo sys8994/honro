@@ -93,6 +93,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
   const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
   if(!gl)throw new Error('3D 맵 편집에는 WebGL 2가 필요합니다.');
   const renderer=new THREE.WebGLRenderer({canvas,context:gl,antialias:true});
+  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
   renderer.setPixelRatio(Math.min(1.5,devicePixelRatio||1));
   renderer.toneMapping=THREE.NeutralToneMapping;
   const scene=new THREE.Scene();
@@ -361,11 +362,13 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     }
     if(settings.walk&&depthPolicy){
       const levels=new Map(source.water.map(row=>[row.id,row.level]));
+      for(const [id,row] of packet.editorWaters??[])levels.set(id,row.level);
       for(const {id,points,level} of packet.cte.deepWater??[]){
         // Draw the exact depth cutoff on the visible water surface. The
         // compiler owns the XY footprint and movement uses it under the deck.
         const waterZ=level??levels.get(id);
-        addPolygon(deep,points.map(([x,y,z])=>({x,y,z:waterZ??z})));
+        addPolygon(deep,points.map(([x,y,z])=>({x,y,z:waterZ??
+          collision.support(x,y,Infinity,f=>f.kind==='water'&&f.id===id)?.z??z})));
       }
     }
     tintFaces(guides,blocked,color.invalid,.22);
@@ -464,6 +467,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
       const tint=preview.valid===false?color.invalid:color.flood;
       const polygons=preview.polygons??[],projected=polygons.filter(ring=>ring[0]?.[2]<preview.guideLevel);
       polygonGuide(waterMarks,polygons,tint,.36);
+      if(preview.hydrology?.polygons?.length)polygonGuide(waterMarks,preview.hydrology.polygons,color.flow,.38);
       if(projected.length)polygonGuide(waterMarks,projected,tint,.23,preview.guideLevel);
       if(preview.removePolygons?.length)polygonGuide(waterMarks,preview.removePolygons,color.invalid,.20);
     }
@@ -600,7 +604,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     if(redrawWaterGesture){redrawWaterGesture=false;buildWaterGesture();}
     if(redrawDomain){redrawDomain=false;buildDomain();}
     if(redrawAuthor){redrawAuthor=false;buildAuthorMarks();}
-    terrain.update(now/1000,true);
+    terrain.update(reducedMotion.matches?0:now/1000,true);
     renderer.render(scene,camera);
   }
 
@@ -643,7 +647,9 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     redrawMarks=redrawBrush=redrawWaterMarks=redrawWaterGesture=redrawDomain=redrawAuthor=true;
     if(changedGrid)fit();
     clearInterval(waterTimer);
-    waterTimer=packet.surfaces.water?.length?setInterval(()=>{if(!document.hidden)schedule();},110):0;
+    const activeFlow=packet.hydrology?.outlets?.length||packet.falls?.some(fall=>fall.auto);
+    const hasWater=packet.surfaces.water?.length||packet.falls?.length;
+    waterTimer=hasWater?setInterval(()=>{if(!document.hidden&&!reducedMotion.matches)schedule();},activeFlow?42:110):0;
     schedule();
   }
 

@@ -1,6 +1,6 @@
 import {CTE_SCHEMA, GROUND_MATERIALS, cteBounds, validateCteBounds, cteTerrainTopology, cteWaterGeometry} from '../src/cte/map.mjs';
 import {waterCells,wetPolygon} from '../src/cte/water.mjs';
-import {mapStructurePoints,uniqueId} from './document.mjs';
+import {mapDrainedBasins,mapStructurePoints,remapAutoBasin,uniqueId} from './document.mjs';
 import {extendTerrain} from './random-terrain.mjs';
 export {generateTerrain} from './random-terrain.mjs';
 
@@ -41,7 +41,7 @@ function heightValue(value) {
 }
 
 export function createMap({id='new-map',title='새 지도',width=32,height=24,cellMeters=1.6,
-  tileset='yeonmok',material,initialHeight,playInset=0,playBounds,cameraBounds}={}) {
+  tileset='yeonmok',material,initialHeight,playInset=0,playBounds,cameraBounds,hydrology}={}) {
   dimensions(width,height);
   if(!Number.isFinite(cellMeters)||cellMeters<.4||cellMeters>8)throw Error('셀 크기는 0.4~8m입니다.');
   const theme=CTE_TILESETS.find(row=>row.id===tileset);
@@ -56,6 +56,7 @@ export function createMap({id='new-map',title='새 지도',width=32,height=24,ce
     terrain:{surfaceId:'ground',heights:Array((width+1)*(height+1)).fill(initialHeight),
       materials:Array(width*height).fill(material),voidMask:Array(width*height).fill(false),cliffEdges:[],splitVertices:[]},
     playBounds:[...domain],waterPolicy:'depth',water:[],structures:[],entities:[],locations:[],
+    ...(hydrology?{hydrology:{...hydrology}}:{}),
     environment:{title,climate:theme.climate,tileset:theme.id,...(theme.look?{look:theme.look}:{}),
       ...(cameraBounds!=null?{cameraBounds:[...cameraBounds]}:{})},
     authoring:{initialMaterial:material,initialHeight},campaign:{stage:1}};
@@ -521,6 +522,7 @@ function extractMap(source,{x,y,width,height},withObjects,clipLocations) {
     return values.length?mean(values):terrain.heights[vertexIndex(grid,vx,vy)];
   });
   const bounds=worldBounds(grid);
+  if(map.hydrology)map.hydrology=mapDrainedBasins(map.hydrology,point=>pointIn(point,bounds)?point:null);
   map.water=map.water.flatMap(row=>{
     const cells=row.cells.map(([a,b])=>[a-x,b-y]).filter(p=>covered(grid,...p));
     if(!cells.length){record('water',row.id,'removed');return [];}
@@ -675,6 +677,7 @@ function mapTransform(source,action,{onWaterRemap}={}) {
   grid.width=t.width;grid.height=t.height;
   const m=grid.cellMeters,[ox,oy]=grid.origin;
   const world=([x,y])=>t.point((x-ox)/m,(y-oy)/m).map((v,i)=>grid.origin[i]+v*m);
+  if(map.hydrology)map.hydrology=mapDrainedBasins(map.hydrology,world);
   const rectangle=r=>{
     const ends=[world(r.slice(0,2)),world(r.slice(2))];
     return [Math.min(ends[0][0],ends[1][0]),Math.min(ends[0][1],ends[1][1]),
@@ -756,9 +759,18 @@ function copyInto(map,clip,x,y,zOffset,withObjects,preserveIds=new Set()) {
   if(clip.waterPolicy==='depth'&&clip.water.some(row=>row.halves))map.waterPolicy='depth';
   const destination=[grid.origin[0]+x*grid.cellMeters,grid.origin[1]+y*grid.cellMeters];
   const shift=p=>p.map((v,i)=>v-clip.grid.origin[i]+destination[i]);
+  if(map.hydrology?.mode==='auto'&&Array.isArray(clip.hydrology?.drainedBasins)&&clip.hydrology.drainedBasins.length){
+    const rows=Array.isArray(map.hydrology.drainedBasins)?[...map.hydrology.drainedBasins]:[];
+    for(const marker of mapDrainedBasins(clip.hydrology,shift).drainedBasins){
+      if(marker?.seed&&!rows.some(row=>Math.abs(row?.seed?.x-marker.seed.x)<EPS&&Math.abs(row?.seed?.y-marker.seed.y)<EPS))
+        rows.push(marker);
+    }
+    if(rows.length)map.hydrology={...map.hydrology,drainedBasins:rows};
+  }
   const ids=new Map([[clip.terrain.surfaceId,map.terrain.surfaceId]]);
   const reserved=[...preserveIds].map(id=>({id}));
   const nextId=(row,prefix)=>preserveIds.has(row.id)?row.id:uniqueId({...map,water:[...map.water,...reserved]},prefix);
+  const firstCopiedWater=map.water.length;
   for(const row of clip.water){
     const id=nextId(row,'water');ids.set(row.id,id);
     const [seedX,seedY]=row.seed?shift([row.seed.x,row.seed.y]):[];
@@ -767,6 +779,7 @@ function copyInto(map,clip,x,y,zOffset,withObjects,preserveIds=new Set()) {
       ...(row.halves&&{halves:row.halves.map(([a,b,half])=>[...moved(a,b),half])}),
       ...(row.seed&&{seed:{...row.seed,x:seedX,y:seedY,...(triangle&&{triangle})}})});
   }
+  for(let i=firstCopiedWater;i<map.water.length;i++)map.water[i]=remapAutoBasin(map.water[i],ids);
   if(withObjects){
     const bounds=worldBounds({...grid,width,height,origin:destination});
     // Mirroring replaces the target half. Features crossing the mirror line stay.
@@ -800,13 +813,20 @@ export function pasteTerrain(map,clipboard,x,y,zOffset=0) {
   cteTerrainTopology(draft);
   Object.assign(map,{terrain:draft.terrain,water:draft.water,structures:draft.structures});
   if(draft.waterPolicy!==undefined)map.waterPolicy=draft.waterPolicy;
+  if(draft.hydrology!==undefined)map.hydrology=draft.hydrology;
   return map;
 }
 
 export function clearTerrain(map,{x,y,width,height}) {
   const blank=createMap({width,height,cellMeters:map.grid.cellMeters,
     material:map.authoring?.initialMaterial,initialHeight:map.authoring?.initialHeight});
-  return pasteTerrain(map,blank,x,y);
+  pasteTerrain(map,blank,x,y);
+  if(map.hydrology){
+    const {origin:[ox,oy],cellMeters:m}=map.grid;
+    const area=worldBounds({...blank.grid,origin:[ox+x*m,oy+y*m]});
+    map.hydrology=mapDrainedBasins(map.hydrology,point=>pointIn(point,area)?null:point);
+  }
+  return map;
 }
 
 export function transformTerrainSelection(map,rect,action,options) {
