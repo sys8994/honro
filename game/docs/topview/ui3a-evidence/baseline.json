@@ -1,0 +1,350 @@
+{
+  "1440": {
+    "#armory": {
+      "width": 760,
+      "client": 744,
+      "scroll": 744,
+      "height": 842,
+      "template": "none"
+    },
+    ".armory-shell": {
+      "width": 716,
+      "client": 716,
+      "scroll": 716,
+      "height": 1824.671875,
+      "template": "none"
+    },
+    ".tree-grid": {
+      "width": 716,
+      "client": 716,
+      "scroll": 716,
+      "height": 558,
+      "template": "repeat(4, minmax(0px, 1fr))"
+    },
+    ".branch-tabs": {
+      "width": 716,
+      "client": 716,
+      "scroll": 716,
+      "height": 54,
+      "template": "177.5px 177.5px 177.5px 177.5px 0px 0px 0px 0px 0px 0px"
+    },
+    ".node-body": {
+      "width": 549,
+      "client": 549,
+      "scroll": 549,
+      "height": 48,
+      "template": "none"
+    },
+    ".node-stepper": {
+      "width": 34,
+      "client": 34,
+      "scroll": 34,
+      "height": 76,
+      "template": "34px"
+    },
+    ".branch.mobile-current": {
+      "width": 716,
+      "client": 714,
+      "scroll": 714,
+      "height": 558,
+      "template": "none"
+    },
+    ".ui2-rest-view": {
+      "width": 1440,
+      "client": 1440,
+      "scroll": 1440,
+      "height": 900,
+      "template": "none"
+    }
+  },
+  "1140": {
+    "#armory": {
+      "width": 661.1875,
+      "client": 645,
+      "scroll": 645,
+      "height": 662,
+      "template": "none"
+    },
+    ".armory-shell": {
+      "width": 617.1875,
+      "client": 617,
+      "scroll": 617,
+      "height": 1877.671875,
+      "template": "none"
+    },
+    ".tree-grid": {
+      "width": 617.1875,
+      "client": 617,
+      "scroll": 617,
+      "height": 558,
+      "template": "repeat(4, minmax(0px, 1fr))"
+    },
+    ".branch-tabs": {
+      "width": 617.1875,
+      "client": 617,
+      "scroll": 617,
+      "height": 54,
+      "template": "152.797px 152.797px 152.797px 152.797px 0px 0px 0px 0px 0px"
+    },
+    ".node-body": {
+      "width": 450.1875,
+      "client": 450,
+      "scroll": 450,
+      "height": 48,
+      "template": "none"
+    },
+    ".node-stepper": {
+      "width": 34,
+      "client": 34,
+      "scroll": 34,
+      "height": 76,
+      "template": "34px"
+    },
+    ".branch.mobile-current": {
+      "width": 617.1875,
+      "client": 615,
+      "scroll": 615,
+      "height": 558,
+      "template": "none"
+    },
+    ".ui2-rest-view": {
+      "width": 1140,
+      "client": 1140,
+      "scroll": 1140,
+      "height": 720,
+      "template": "none"
+    }
+  },
+  "1040": {
+    "#armory": {
+      "width": 603.1875,
+      "client": 587,
+      "scroll": 587,
+      "height": 662,
+      "template": "none"
+    },
+    ".armory-shell": {
+      "width": 559.1875,
+      "client": 559,
+      "scroll": 559,
+      "height": 1890.671875,
+      "template": "none"
+    },
+    ".tree-grid": {
+      "width": 559.1875,
+      "client": 559,
+      "scroll": 559,
+      "height": 552,
+      "template": "repeat(4, minmax(0px, 1fr))"
+    },
+    ".branch-tabs": {
+      "width": 559.1875,
+      "client": 559,
+      "scroll": 559,
+      "height": 54,
+      "template": "138.297px 138.297px 138.297px 138.297px 0px 0px 0px 0px"
+    },
+    ".node-body": {
+      "width": 407.1875,
+      "client": 407,
+      "scroll": 407,
+      "height": 48,
+      "template": "none"
+    },
+    ".node-stepper": {
+      "width": 34,
+      "client": 34,
+      "scroll": 34,
+      "height": 76,
+      "template": "34px"
+    },
+    ".branch.mobile-current": {
+      "width": 559.1875,
+      "client": 557,
+      "scroll": 557,
+      "height": 552,
+      "template": "none"
+    },
+    ".ui2-rest-view": {
+      "width": 1040,
+      "client": 1040,
+      "scroll": 1040,
+      "height": 720,
+      "template": "none"
+    }
+  },
+  "390": {
+    "#armory": {
+      "width": 390,
+      "client": 375,
+      "scroll": 375,
+      "height": 564,
+      "template": "none"
+    },
+    ".armory-shell": {
+      "width": 359,
+      "client": 359,
+      "scroll": 359,
+      "height": 1958.515625,
+      "template": "none"
+    },
+    ".tree-grid": {
+      "width": 359,
+      "client": 359,
+      "scroll": 359,
+      "height": 554,
+      "template": "repeat(2, minmax(0px, 1fr))"
+    },
+    ".branch-tabs": {
+      "width": 359,
+      "client": 359,
+      "scroll": 359,
+      "height": 54,
+      "template": "88.25px 88.25px 88.25px 88.25px 0px"
+    },
+    ".node-body": {
+      "width": 179,
+      "client": 179,
+      "scroll": 179,
+      "height": 49,
+      "template": "none"
+    },
+    ".node-stepper": {
+      "width": 34,
+      "client": 34,
+      "scroll": 34,
+      "height": 76,
+      "template": "34px"
+    },
+    ".branch.mobile-current": {
+      "width": 359,
+      "client": 357,
+      "scroll": 357,
+      "height": 554,
+      "template": "none"
+    },
+    ".ui2-rest-view": {
+      "width": 390,
+      "client": 390,
+      "scroll": 390,
+      "height": 244,
+      "template": "none"
+    }
+  },
+  "333": {
+    "#armory": {
+      "width": 333,
+      "client": 318,
+      "scroll": 318,
+      "height": 374.25,
+      "template": "none"
+    },
+    ".armory-shell": {
+      "width": 302,
+      "client": 302,
+      "scroll": 302,
+      "height": 2016.515625,
+      "template": "none"
+    },
+    ".tree-grid": {
+      "width": 302,
+      "client": 302,
+      "scroll": 302,
+      "height": 554,
+      "template": "repeat(2, minmax(0px, 1fr))"
+    },
+    ".branch-tabs": {
+      "width": 302,
+      "client": 302,
+      "scroll": 302,
+      "height": 54,
+      "template": "74px 74px 74px 74px"
+    },
+    ".node-body": {
+      "width": 122,
+      "client": 122,
+      "scroll": 122,
+      "height": 49,
+      "template": "none"
+    },
+    ".node-stepper": {
+      "width": 34,
+      "client": 34,
+      "scroll": 34,
+      "height": 76,
+      "template": "34px"
+    },
+    ".branch.mobile-current": {
+      "width": 302,
+      "client": 300,
+      "scroll": 300,
+      "height": 554,
+      "template": "none"
+    },
+    ".ui2-rest-view": {
+      "width": 333,
+      "client": 333,
+      "scroll": 333,
+      "height": 177.59375,
+      "template": "none"
+    }
+  },
+  "667": {
+    "#armory": {
+      "width": 667,
+      "client": 652,
+      "scroll": 652,
+      "height": 171,
+      "template": "none"
+    },
+    ".armory-shell": {
+      "width": 636,
+      "client": 636,
+      "scroll": 636,
+      "height": 1830.421875,
+      "template": "none"
+    },
+    ".tree-grid": {
+      "width": 636,
+      "client": 636,
+      "scroll": 636,
+      "height": 556,
+      "template": "repeat(2, minmax(0px, 1fr))"
+    },
+    ".branch-tabs": {
+      "width": 636,
+      "client": 636,
+      "scroll": 636,
+      "height": 54,
+      "template": "157.5px 157.5px 157.5px 157.5px 0px 0px 0px 0px 0px"
+    },
+    ".node-body": {
+      "width": 468,
+      "client": 468,
+      "scroll": 468,
+      "height": 48,
+      "template": "none"
+    },
+    ".node-stepper": {
+      "width": 34,
+      "client": 34,
+      "scroll": 34,
+      "height": 76,
+      "template": "34px"
+    },
+    ".branch.mobile-current": {
+      "width": 636,
+      "client": 634,
+      "scroll": 634,
+      "height": 556,
+      "template": "none"
+    },
+    ".ui2-rest-view": {
+      "width": 667,
+      "client": 667,
+      "scroll": 667,
+      "height": 112,
+      "template": "none"
+    }
+  }
+}

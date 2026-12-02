@@ -64,6 +64,7 @@ const skillPresentation={
   S05:{name:'회신참',desc:'한 바퀴 회전하며 검이 닿는 높이의 적을 한 번씩 벱니다. 축세로 사거리와 피해가 증가합니다.',
     rows:()=>[['기본 반경','1.54 m'],['전체 각도','360°'],['명중','검날 높이 · 대상당 1회']]}
 };
+product.maintenanceSkillPresentation=skillPresentation;
 const planarSkills=Object.fromEntries(Object.keys(skillPresentation).map(id=>[id,{name:skills[id].name,desc:skills[id].desc}]));
 const stakeEffect=G.HONRO_CORE.EQUIPMENT_EFFECT_MAP.da_stake;
 const planarStake={benefit:stakeEffect.benefit,limit:stakeEffect.limit,summary:stakeEffect.summary};

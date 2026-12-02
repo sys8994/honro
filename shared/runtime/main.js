@@ -170,7 +170,7 @@
             }
         }
 
-        showCamp(cls=this.cls){if(!this.campaignReady())return;if(!G.HonroRestJourney.state(this.profile).restStageId&&G.HonroSplitCampaign?.redirectRest(this))return;const y=G.HonroEquipmentUI.prepareCamp(this,cls),details=this.root.querySelector('[data-camp-details="training"]')?.open;this.stopBattle();this.close();const restoreFocus=G.HonroCampRenderer.captureFocus(this.root);this.screen='camp';this.prepareDebugCamp();if(!this.profile.recruited.includes(cls))cls=this.profile.recruited[0];this.cls=cls;let html=G.HonroUI.camp(this.profile,cls,this.top('모닥불','rest'),this.branch).replace('id="camp-scroll"','id="armory"');html=G.HonroEquipmentUI.campLayout(this,html);G.HonroCampRenderer.patch(this.root,html);this.drawPortraits();const training=this.root.querySelector('[data-camp-details="training"]');if(training)training.open=!!details;G.HonroPlayerTurnOrder?.camp(this);$('armory').scrollTop=y;restoreFocus();}
+        showCamp(cls=this.cls){if(!this.campaignReady())return;if(!G.HonroRestJourney.state(this.profile).restStageId&&G.HonroSplitCampaign?.redirectRest(this))return;if(G.HonroMaintenance&&!this.customMap&&!G.HONRO_EMBEDDED)return G.HonroMaintenance.render(this,cls);const y=G.HonroEquipmentUI.prepareCamp(this,cls),details=this.root.querySelector('[data-camp-details="training"]')?.open;this.stopBattle();this.close();const restoreFocus=G.HonroCampRenderer.captureFocus(this.root);this.screen='camp';this.prepareDebugCamp();if(!this.profile.recruited.includes(cls))cls=this.profile.recruited[0];this.cls=cls;let html=G.HonroUI.camp(this.profile,cls,this.top('모닥불','rest'),this.branch).replace('id="camp-scroll"','id="armory"');html=G.HonroEquipmentUI.campLayout(this,html);G.HonroCampRenderer.patch(this.root,html);this.drawPortraits();const training=this.root.querySelector('[data-camp-details="training"]');if(training)training.open=!!details;G.HonroPlayerTurnOrder?.camp(this);$('armory').scrollTop=y;restoreFocus();}
 
 
         debugLevelMarkup(cls){const level=C.levelOf(this.profile.heroes[cls]);return `<div class="camp-resume-note debug-level-control"><label for="debug-hero-level">디버그 · ${esc(H.hero[cls].name)} 경지</label> <select id="debug-hero-level" data-debug-level="${cls}">${Array.from({length:C.levelOf(Number.MAX_SAFE_INTEGER)},(_,i)=>`<option value="${i+1}" ${level===i+1?'selected':''}>경지 ${i+1}</option>`).join('')}</select><p>기예는 자유롭게 선택합니다. 경지를 낮추면 능력치 수련을 해당 경지의 수련점 한도로 맞춥니다. 준비는 새 진입·다시 걷기에 적용됩니다.</p></div>`;}
@@ -181,7 +181,11 @@
             this.saveCampAllocation(cls);this.showCamp(cls);
         }
 
-        saveCampAllocation(cls=this.cls){G.HonroProgression.markCampAllocation(this.profile,cls);this.persist();}
+        saveCampAllocation(cls=this.cls){
+            G.HonroProgression.markCampAllocation(this.profile,cls);
+            const saved=this.persist();
+            if(G.HonroMaintenance?.active(this))this.maintenance.saveFailed=saved===false;
+        }
 
         sig(id){return C.icon('skill:'+id,'',28);}
 
@@ -227,17 +231,17 @@
                 });
             };start();
         }
-        talent(id,context=null,practicePreview=null){const sk=S[id];if(!sk)return;const cls=sk.cls;this.cls=cls;const roster=this.training&&this.engine?{...this.profile,heroes:this.engine.b.heroes}:this.profile;const h=practicePreview??roster.heroes[cls];if(practicePreview)roster.heroes={...roster.heroes,[cls]:h};this.open(G.HonroUI.talent(roster,id),'detail '+(sk.ultimate?'ultimate-dialog':'talent-dialog'));
+        talent(id,context=null,practicePreview=null){const sk=S[id];if(!sk)return;const cls=sk.cls;this.cls=cls;const roster=this.training&&this.engine?{...this.profile,heroes:this.engine.b.heroes}:this.profile;const h=practicePreview??roster.heroes[cls];if(practicePreview)roster.heroes={...roster.heroes,[cls]:h};this.open(G.HonroUI.talent(roster,id,this.screen==='battle'),'detail '+(sk.ultimate?'ultimate-dialog':'talent-dialog'));
             this.detailSkill=id;
             const canvas=$('previewcanvas');
             if(context?.preview&&context.canvas&&canvas){canvas.replaceWith(context.canvas);this.preview=context.preview;this.preview.h=clone(h);return;}
             this.prepareSkillPreview(id,h,canvas);
         }
-        canEquip(id){const s=S[id];return !!s&&s.cls===this.cls&&!s.passive&&!s.basic&&!s.enemyOnly&&C.knownSkills(this.profile.heroes[this.cls],this.cls).includes(id);}
+        canEquip(id){const s=S[id];return this.screen!=='battle'&&!!s&&s.cls===this.cls&&!s.passive&&!s.basic&&!s.enemyOnly&&C.knownSkills(this.profile.heroes[this.cls],this.cls).includes(id);}
         equip(id,slot){if(!this.canEquip(id))return;if(!this.equipReturn)this.equipReturn=this.modal.querySelector('.talent-dialog,.ultimate-dialog')?this.talentContext(id):null;this.equipIncoming=id;this.slotIndex=Number.isInteger(slot)&&slot>0&&slot<4?slot:Math.max(1,this.profile.loadouts[this.cls].indexOf(id));this.open(G.HonroUI.equipChoice(this.profile,this.cls,id,this.slotIndex),'equip-dialog');}
         chooseSlot(i,selected=''){if(!Number.isInteger(i)||i<0||i>3)return;if(i===0){this.talent(C.baseSkill(this.cls));return;}this.slotIndex=i;this.open(G.HonroUI.slotLibrary(this.profile,this.cls,i,selected),'equip-dialog');}
-        unequip(i){if(!Number.isInteger(i)||i<1||i>3||!this.profile.loadouts[this.cls][i])return;const id=this.profile.loadouts[this.cls][i],context=this.equipReturn||(this.modal.querySelector('.talent-dialog,.ultimate-dialog')?this.talentContext(id):null);this.profile.loadouts[this.cls][i]='';C.sanitizeLoadout(this.profile,this.cls);this.saveCampAllocation();this.equipReturn=null;this.showCamp();if(context)this.restoreTalent(context);}
-        changeRank(id, delta, detail) { let h = this.profile.heroes[S[id].cls]; if (delta > 0) {
+        unequip(i){if(this.screen==='battle'||!Number.isInteger(i)||i<1||i>3||!this.profile.loadouts[this.cls][i])return;const id=this.profile.loadouts[this.cls][i],context=this.equipReturn||(this.modal.querySelector('.talent-dialog,.ultimate-dialog')?this.talentContext(id):null);this.profile.loadouts[this.cls][i]='';C.sanitizeLoadout(this.profile,this.cls);this.saveCampAllocation();this.equipReturn=null;this.showCamp();if(context)this.restoreTalent(context);}
+        changeRank(id, delta, detail) { if(this.screen==='battle'||!S[id])return;let h = this.profile.heroes[S[id].cls]; if (delta > 0) {
             if (!C.train(h, id))
                 return;
         }
@@ -897,7 +901,7 @@
             document.addEventListener('pointerup', e => {if(e.pointerType!=='mouse')wakeAudio();}, {capture:true});
             document.addEventListener('touchend', wakeAudio, {capture:true,passive:true});
             document.addEventListener('click', wakeAudio, {capture:true});
-            document.addEventListener('keydown', e => { if(G.HonroEquipmentUI.key(this,e))return;if(this.altDropKey&&e.code!==this.altDropKey)this.altDropKey=null; const records=this.screen==='journey'&&this.root.querySelector('.journey-records[open]');if(e.code==='Escape'&&records&&!this.modal.classList.contains('open')){e.preventDefault();records.open=false;records.querySelector('summary')?.focus();return;} if(this.modal.querySelector('.training-dialog'))return; if(G.HonroAct3Void?.key(this,e))return; void this.audio?.wake?.(true); if(this.dialogue){G.HonroStory.key(this,e);return;} if(this.screen==='title'&&!this.modal.classList.contains('open')&&(e.code==='ArrowDown'||e.code==='ArrowUp')){const buttons=[...this.root.querySelectorAll('.title-actions button:not([disabled])')],index=buttons.indexOf(document.activeElement);if(buttons.length){e.preventDefault();const next=index<0?(e.code==='ArrowDown'?0:buttons.length-1):(index+(e.code==='ArrowDown'?1:-1)+buttons.length)%buttons.length;buttons[next].focus({preventScroll:true});}return;} if (this.screen !== 'battle'&&!this.modal.classList.contains('open'))
+            document.addEventListener('keydown', e => { if(G.HonroMaintenance?.key(this,e)||G.HonroEquipmentUI.key(this,e))return;if(this.altDropKey&&e.code!==this.altDropKey)this.altDropKey=null; const records=this.screen==='journey'&&this.root.querySelector('.journey-records[open]');if(e.code==='Escape'&&records&&!this.modal.classList.contains('open')){e.preventDefault();records.open=false;records.querySelector('summary')?.focus();return;} if(this.modal.querySelector('.training-dialog'))return; if(G.HonroAct3Void?.key(this,e))return; void this.audio?.wake?.(true); if(this.dialogue){G.HonroStory.key(this,e);return;} if(this.screen==='title'&&!this.modal.classList.contains('open')&&(e.code==='ArrowDown'||e.code==='ArrowUp')){const buttons=[...this.root.querySelectorAll('.title-actions button:not([disabled])')],index=buttons.indexOf(document.activeElement);if(buttons.length){e.preventDefault();const next=index<0?(e.code==='ArrowDown'?0:buttons.length-1):(index+(e.code==='ArrowDown'?1:-1)+buttons.length)%buttons.length;buttons[next].focus({preventScroll:true});}return;} if (this.screen !== 'battle'&&!this.modal.classList.contains('open'))
                 return; if (e.code === 'Escape') {
                 e.preventDefault();
                 if(this.plannedTurn()){this.scene.plannedTurn=null;this.updateHUD(true);return;}
@@ -952,7 +956,7 @@
             } });
             window.addEventListener('blur', () => { this.cancelInput(); });
             document.addEventListener('click', e => { G.HonroEquipmentUI.outside(this,e);if(e.target===this.modal)return; let el = e.target.closest('[data-action]'); if (!el || el.disabled)
-                return; if(this.dialogue&&!['dialogue-prev','dialogue-next','dialogue-skip'].includes(el.dataset.action))return; const a = el.dataset.action, id = el.dataset.id, sk = el.dataset.skill; if(e.isTrusted&&((e.detail>0&&performance.now()<(this.journeyInputAfter||0))||(e.detail>1&&['journey-book','journey-travel','journey-enter','journey-replay','rest','confirm-journey-launch'].includes(a))))return; if(this.profileStore.locked&&!this.customMap&&['rest','journey-book','journey-select','journey-act','journey-travel','journey-enter','journey-replay','confirm-journey-launch','map','camp','hero','continue','launch','debug-act-ending-preview','debug-journal-ending-preview','act-ending-replay'].includes(a)){this.recoverProfile();return;} if(G.HonroPlayerTurnOrder?.handle(this,el,e))return;if(G.HonroEquipmentUI.handle(this,el))return; switch (a) {
+                return; if(this.dialogue&&!['dialogue-prev','dialogue-next','dialogue-skip'].includes(el.dataset.action))return; const a = el.dataset.action, id = el.dataset.id, sk = el.dataset.skill; if(e.isTrusted&&((e.detail>0&&performance.now()<(this.journeyInputAfter||0))||(e.detail>1&&['journey-book','journey-travel','journey-enter','journey-replay','rest','confirm-journey-launch'].includes(a))))return; if(this.profileStore.locked&&!this.customMap&&['rest','journey-book','journey-select','journey-act','journey-travel','journey-enter','journey-replay','confirm-journey-launch','map','camp','hero','continue','launch','debug-act-ending-preview','debug-journal-ending-preview','act-ending-replay'].includes(a)){this.recoverProfile();return;} if(G.HonroPlayerTurnOrder?.handle(this,el,e))return;if(G.HonroMaintenance?.handle(this,el)||G.HonroEquipmentUI.handle(this,el))return; switch (a) {
                 case 'title':
                     this.showTitle();
                     break;
@@ -1316,6 +1320,7 @@
                 G.HonroMukjongPitchDialogue?.tick(this);
                 G.HonroRestJourney?.frame(this,dt);G.HonroEquipmentUI.tick(this);
                 if(this.preview?.canvas.isConnected&&this.modal.classList.contains('open'))G.HonroSkillPreview.tick(this,this.preview,dt);
+                else G.HonroMaintenance?.tick(this,dt);
                 if (this.engine && this.scene && this.screen === 'battle') {
                     const e = this.engine;let simulated=0;
                     if(!this.modal.classList.contains('open')&&!this.dialogue&&['aim','enemy','ally','summon'].includes(e.b.phase))G.HonroStory.turn(this);

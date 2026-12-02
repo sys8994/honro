@@ -1,3 +1,5 @@
+import {active as maintenanceActive, handleMaintenance, maintenanceKey, renderMaintenance, skillTile, tickMaintenance} from './maintenance.mjs';
+
 const G=globalThis;
 const byId=id=>document.getElementById(id);
 const mediaTouch=matchMedia('(any-pointer: coarse)');
@@ -234,7 +236,7 @@ function mountGuideSettings(app,hints){
 }
 
 function dressModal(app){
-  if(app.modalKind!=='training-dialog')return;
+  if(app.modalKind!=='training-dialog'||app.modal.querySelector('.maintenance-training-dialog'))return;
   const modal=app.modal,heading=modal.querySelector('#training-title');
   if(heading)heading.textContent='허공터';
   modal.querySelector('.training-heading p')?.remove();
@@ -405,6 +407,10 @@ export function bindUi(product){
     product.helpControls=aim3dHelp;
     product.renderAim3dHud=renderAim3dHud;
   }
+  if(!product.cteLab&&!product.cteEditorTest)G.HonroMaintenance={
+    active:maintenanceActive, render:renderMaintenance, handle:handleMaintenance,
+    key:maintenanceKey, tick:tickMaintenance, skillTile
+  };
   product.presentation={reducedMotion,setCinematic:cinematic};
   const touchCapability=()=>document.documentElement.toggleAttribute('data-ui-coarse',mediaTouch.matches);
   touchCapability();mediaTouch.addEventListener('change',touchCapability);
@@ -491,9 +497,13 @@ export function bindUi(product){
       const expanded=this.root.querySelector('.ui1-camp-stats')?.open;
       const result=showCamp.apply(this,args);
       if(this.screen==='camp'){
-        dressCamp(this,expanded);
+        if(!maintenanceActive(this))dressCamp(this,expanded);
         const layer=this.root.querySelector('.camp-screen');
-        if(layer&&this.ui2Rest){layer.classList.add('ui2-camp-layer');updateRestView(this.ui2Rest,layer,'camp');}
+        const rest=this.ui2Rest;
+        if(layer&&rest&&rest.parent!==layer){
+          layer.classList.add(maintenanceActive(this)?'maintenance-with-rest':'ui2-camp-layer');
+          updateRestView(rest,layer,'camp');
+        }
         if(!this.debugMode)complete(hints,'camp');
       }
       return result;

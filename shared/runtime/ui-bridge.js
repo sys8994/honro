@@ -10,9 +10,10 @@ const actionMap={'camp-branch':'branch','talent-plus':'rank-plus','talent-minus'
 const marker='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABpfZFQAAAAABJRU5ErkJggg==#honro-';
 const portraitCache=Object.freeze(Object.fromEntries(C.CLASS_IDS.map(cls=>[cls,marker+cls])));
 function portraits(){return portraitCache;}
-function localize(html,profile){const box=document.createElement('div');box.innerHTML=html;const walk=document.createTreeWalker(box,NodeFilter.SHOW_TEXT);while(walk.nextNode()){let n=walk.currentNode;for(const [a,b]of translations)n.nodeValue=n.nodeValue.replace(a,b);}
+function localize(html,profile,readOnly=false){const box=document.createElement('div');box.innerHTML=html;const walk=document.createTreeWalker(box,NodeFilter.SHOW_TEXT);while(walk.nextNode()){let n=walk.currentNode;for(const [a,b]of translations)n.nodeValue=n.nodeValue.replace(a,b);}
  for(const n of box.querySelectorAll('[aria-label],[title]')){for(const a of ['aria-label','title']){if(n.hasAttribute(a)){let v=n.getAttribute(a);for(const [x,y]of translations)v=v.replace(x,y);n.setAttribute(a,v);}}}
  for(const el of box.querySelectorAll('[data-action]')){if(actionMap[el.dataset.action])el.dataset.action=actionMap[el.dataset.action];if(el.dataset.talent)el.dataset.skill=el.dataset.talent;if(el.dataset.branch)el.dataset.id=el.dataset.branch;}
+ if(readOnly)box.querySelectorAll('.skill-detail-actions,.rank-banner>span:last-child').forEach(el=>el.remove());
  // Same Arcfall geometry, less chrome: remove redundant prose, not information needed for decisions.
  for(const el of box.querySelectorAll('.micro-label,.section-caption h3>span,.section-caption>small,.ultimate-core p,.no-passives,.passive-caption>span'))el.remove();
  for(const tab of box.querySelectorAll('.hero-tab')){const cls=tab.dataset.class;const name=tab.querySelector('strong'),small=tab.querySelector('small');if(!profile.recruited.includes(cls)){tab.disabled=true;tab.setAttribute('aria-label','아직 만나지 못한 동행');name.textContent='미합류';small.textContent='';tab.querySelector('img')?.remove();tab.querySelector('.point-dot')?.remove();}}
@@ -24,7 +25,7 @@ function camp(profile,cls,header,branch){
  const view=localize(C.campView(profile,cls,portraits(),header,branch),profile);
  return profile.honroBattle?view.replace('<section class="hero-summary">','<p class="camp-resume-note" role="note">진행 중인 전투가 있습니다. 수련·되돌리기·갖춘 기예 변경은 다시 걷기나 다음 장부터 적용됩니다. 이어서 걷기는 저장된 체력·기력·소모품·행동 상태와 기예를 그대로 이어갑니다.</p><section class="hero-summary">'):view;
 }
-function talent(profile,id){const s=C.SKILLS[id];const text=localize(s.ultimate?C.ultimateView(profile,s.cls,''):C.talentView(profile,id,''),profile);return text.replace(/id="skill-preview"/g,'id="previewcanvas"');}
+function talent(profile,id,readOnly=false){const s=C.SKILLS[id];const text=localize(s.ultimate?C.ultimateView(profile,s.cls,''):C.talentView(profile,id,''),profile,readOnly);return text.replace(/id="skill-preview"/g,'id="previewcanvas"');}
 /** The original Arcfall battle-bottom geometry, localized to Honro. */
 function bottom(){
  const I=G.HonroFA?.icon||((n,c,s)=>''),vitals=[['hp','체력',''],['mp','기력','mp'],['move','이동도','movement']];

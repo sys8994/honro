@@ -25,7 +25,7 @@ export function damageVarianceView(skill:Skill){const spread=damageSpread(skill)
 export function existenceDefenseView(unit:Unit){return existenceBars('피해 반응',effectiveDefenseForUnit(unit),1.5,'100% = 보통 피해');}
 export function skillStamp(id:string,size=28){const s=SKILLS[id];return `<span class="skill-stamp ${s?.ultimate?'ultimate-stamp':s?.passive?'passive-stamp':''}" style="--branch:${color(id)}">${s?icon('skill:'+id,'',size):icon('plus','',size)}${s?`<b>${s.passive?'상시':tier(id)}</b>`:''}</span>`;}
 function yeonmokSpatial(p:Profile){return p.lastStage===1&&!!(globalThis as any).HonroTopview?.world3d;}
-function fieldSkillNotes(p:Profile,id:string){
+export function fieldSkillNotes(p:Profile,id:string){
  if(yeonmokSpatial(p)){
   const {scatter,followup}=SPATIAL_ARROW_SPREAD;
   if(id==='A04')return `중심 화살 하나와 나머지 화살을 함께 쏩니다. 중심을 기준으로 좌우 ±${scatter.yaw}°, 위아래 ±${scatter.pitch}° 안에서 흩어집니다.`;

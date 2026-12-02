@@ -30,14 +30,59 @@ function panel(app){const p=app.profile,cls=app.cls,all=compatible(p,cls),filter
  const focusAt=list.indexOf(selected(app)),bag=list.map((id,n)=>bagTile(app,id)+((n%2===1||n===list.length-1)&&Math.floor(n/2)===Math.floor(focusAt/2)&&focusAt>=0?detail(app):'')).join('');
  return `<section class="equipment-panel" aria-label="${esc(name(cls))} 장비"><div class="equipment-heading"><h3>${esc(name(cls))}의 장비</h3></div><div class="equipment-slots">${slot(app,'personal')}${slot(app,'common')}</div>${lock?`<p class="equipment-lock" role="status">${esc(lock)}</p>`:''}<div class="equipment-bag-heading"><h4>보유 물건 <span>${list.length}</span></h4>${filter?'<button data-action="equipment-all">전체 보기</button>':''}</div>${rewardLink(app)}<div class="equipment-inventory" id="equipment-bag">${bag||`<p class="equipment-empty">${filter?'이 칸에 맞는 물건이 없습니다.':'아직 보유한 물건이 없습니다.'}</p>`}</div>${list.length&&!selected(app)?'<p class="equipment-hint">물건을 누르면 장착할 수 있습니다.</p>':''}</section>`;
 }
+function maintenancePanel(app){
+ const {profile:p,cls}=app,filter=app.equipmentFilter,lock=lockedReason(app);
+ const list=compatible(p,cls).filter(id=>!filter||item(id).slot===filter);
+ const id=list.includes(selected(app))?selected(app):null;
+ const i=id&&item(id),from=id&&E.wearer(p,id),current=i&&p.equipment.equippedByClass[cls][i.slot];
+ const worn=!!id&&current===id,transfer=from&&from!==cls,confirm=transfer&&app.equipmentTransferId===id;
+ const slotButton=kind=>{
+  const key=p.equipment.equippedByClass[cls][kind];
+  return `<button type="button" data-action="equipment-slot" data-id="${kind}" aria-pressed="${filter===kind}">
+   <span class="maintenance-slot-icon">${key?icon(key):'+'}</span><span><small>${kind==='personal'?'전용':'공용'}</small>
+   <strong>${key?esc(item(key).name):'빈 칸'}</strong></span></button>`;
+ };
+ const tile=key=>{
+  const who=E.wearer(p,key);
+  return `<button type="button" class="maintenance-tile" data-action="equipment-inspect" data-id="${key}"
+    aria-pressed="${id===key}" data-state="${who===cls?'worn':''}">
+    <span class="maintenance-tile-icon">${icon(key)}</span><strong>${esc(item(key).name)}</strong>
+    <small>${who?who===cls?'착용 중':esc(name(who))+' 착용':item(key).characterClass?'전용':'공용'}</small></button>`;
+ };
+ return `<section class="maintenance-equipment" aria-label="${esc(name(cls))} 장비">
+   <div class="maintenance-equipment-slots">${slotButton('personal')}${slotButton('common')}</div>
+   ${lock?`<p role="status">${esc(lock)}</p>`:''}${rewardLink(app)}
+   <div class="maintenance-equipment-grid">
+    <section aria-labelledby="maintenance-inventory-title">
+     <header class="maintenance-row"><h2 id="maintenance-inventory-title">보유 물건 <small>${list.length}</small></h2>
+      ${filter?'<button type="button" data-action="equipment-all">전체 보기</button>':''}</header>
+     <div class="maintenance-bag">${list.map(tile).join('')||`<p>${filter?'이 칸에 맞는 물건이 없습니다.':'아직 보유한 물건이 없습니다.'}</p>`}</div>
+    </section>
+    ${i?`<article class="maintenance-detail" data-equipment-detail aria-labelledby="maintenance-item-title">
+     <header class="maintenance-detail-title">
+      <span class="maintenance-tile-icon">${icon(id)}</span><div><h2 id="maintenance-item-title">${esc(i.name)}</h2>
+      <p>${i.characterClass?'전용':'공용'} · ${i.tier}등급${i.effectCategory==='unique'?' · 고유 효과':''}</p></div></header>
+     <div class="equipment-options">${options(i)}</div>
+     ${i.effectId?`<p>${esc(effectBrief(i))}</p>`:''}
+     ${worn?'<p>착용 중</p>':statsComparison(p,cls,id)}
+     ${transfer?`<p>${esc(name(from))} 착용 중</p>`:current&&!worn?`<p>교체할 장비 · ${esc(item(current).name)}</p>`:''}
+     <div class="equipment-detail-actions maintenance-row">${confirm?`<span>${esc(name(from))}에게서 옮길까요?</span>
+      <button type="button" data-action="equipment-transfer-cancel">취소</button>
+      <button type="button" class="maintenance-primary" data-action="equipment-transfer" data-id="${id}" ${lock?'disabled':''}>이동 확인</button>`:
+      `<button type="button" class="${worn?'':'maintenance-primary'}" data-action="${worn?'equipment-remove':'equipment-equip'}"
+       data-id="${worn?i.slot:id}" ${lock?'disabled':''}>${worn?'장착 해제':transfer?'가져와 장착':'장착'}</button>`}</div>
+     ${i.lore?`<details class="maintenance-more"><summary>물건 이야기</summary><p>${esc(i.lore)}</p></details>`:''}
+    </article>`:'<p class="maintenance-empty">물건을 고르면 효과와 장착 상태를 볼 수 있습니다.</p>'}
+   </div></section>`;
+}
 function closeDetail(app,focus=false){const id=selected(app);app.equipmentSelected=null;app.equipmentTransferId=null;app.root?.querySelector('[data-equipment-detail]')?.remove();for(const tile of app.root?.querySelectorAll('.equipment-bag-item.selected')||[]){tile.classList.remove('selected');tile.setAttribute('aria-pressed','false');}if(focus&&id)app.root.querySelector(`.equipment-bag-item[data-id="${id}"]`)?.focus?.({preventScroll:true});}
 function key(app,e){const tab=e.target?.closest?.('[data-action=equipment-tab]');if(tab&&['ArrowLeft','ArrowRight','Home','End'].includes(e.code)){e.preventDefault();closeDetail(app);app.campTab=['ArrowLeft','Home'].includes(e.code)?'equipment':'skills';app.showCamp();app.root.querySelector('#camp-tab-'+app.campTab)?.focus?.({preventScroll:true});return true;}if(e.code!=='Escape'||app.screen!=='camp'||app.dialogue||app.modal?.classList.contains('open')||!selected(app))return false;e.preventDefault();closeDetail(app,true);return true;}
-function outside(app,e){if(app.screen!=='camp'||!selected(app)||app.dialogue||app.modal?.classList.contains('open')||e.target.closest?.('.equipment-detail,.equipment-bag-item,.equipment-worn'))return;closeDetail(app);}
+function outside(app,e){if(G.HonroMaintenance?.active(app))return;if(app.screen!=='camp'||!selected(app)||app.dialogue||app.modal?.classList.contains('open')||e.target.closest?.('.equipment-detail,.equipment-bag-item,.equipment-worn'))return;closeDetail(app);}
 function prepareCamp(app,cls){const nav=app.root?.querySelector('[data-camp-view-tabs]'),prior=nav?.dataset.campClass,tab=nav?.dataset.campTab;if(prior&&tab){(app.campPositions||={})[prior+':'+tab]=app.root.querySelector('#armory')?.scrollTop||0;(app.campFilters||={})[prior]=app.equipmentFilter;(app.campBranches||={})[prior]=app.branch;if(prior!==cls){app.equipmentFilter=app.campFilters[cls]||null;app.branch=app.campBranches[cls]||0;}}return app.campPositions?.[cls+':'+(app.campTab||'equipment')]||0;}
 function campLayout(app,html){const marker='<section class="stat-invest-panel">',at=html.indexOf(marker),end=html.lastIndexOf('</div></div></main>');if(at<0||end<at)return html;const tab=app.campTab==='skills'?'skills':'equipment';app.campTab=tab;let prefix=html.slice(0,at),skills=html.slice(at,end);const notice=prefix.match(/<p class="camp-resume-note"[\s\S]*?<\/p>/);if(notice){prefix=prefix.replace(notice[0],'');skills=notice[0]+skills;}const tabs=`<nav class="camp-view-tabs" data-camp-view-tabs data-camp-class="${app.cls}" data-camp-tab="${tab}" role="tablist" aria-label="동행 준비">${[['equipment','장비'],['skills','기예']].map(([id,label])=>`<button id="camp-tab-${id}" role="tab" data-action="equipment-tab" data-id="${id}" aria-controls="camp-panel-${id}" aria-selected="${tab===id}" tabindex="${tab===id?0:-1}">${label}</button>`).join('')}</nav>`;return prefix+tabs+`<section id="camp-panel-${tab}" role="tabpanel" aria-labelledby="camp-tab-${tab}">${tab==='equipment'?panel(app):(app.debugMode?app.debugLevelMarkup(app.cls):'')+skills}</section>`+html.slice(end);}
-function render(app){const host=app.root?.querySelector('.equipment-panel');if(!host)return;const id=selected(app),scroll=app.root.querySelector('#armory'),y=scroll?.scrollTop;host.outerHTML=panel(app);if(scroll)scroll.scrollTop=y;if(id)app.root.querySelector(`.equipment-bag-item[data-id="${id}"]`)?.focus?.({preventScroll:true});}
-function open(app,filter=null){if(app.screen==='battle')return;app.campTab='equipment';app.equipmentFilter=['personal','common'].includes(filter)?filter:null;app.equipmentTransferId=null;app.showCamp();app.root.querySelector('.equipment-panel')?.scrollIntoView?.({block:'nearest'});}
-function refresh(app,text){app.equipmentTransferId=null;app.showCamp();const id=selected(app);if(id)app.root.querySelector(`.equipment-bag-item[data-id="${id}"]`)?.focus?.({preventScroll:true});if(text)app.notify(text);}
+function render(app){if(G.HonroMaintenance?.active(app)){app.showCamp();return;}const host=app.root?.querySelector('.equipment-panel');if(!host)return;const id=selected(app),scroll=app.root.querySelector('#armory'),y=scroll?.scrollTop;host.outerHTML=panel(app);if(scroll)scroll.scrollTop=y;if(id)app.root.querySelector(`.equipment-bag-item[data-id="${id}"]`)?.focus?.({preventScroll:true});}
+function open(app,filter=null){if(app.screen==='battle')return;if(G.HonroMaintenance&&!G.HonroMaintenance.active(app))app.maintenanceEntryTab='equipment';app.campTab='equipment';app.equipmentFilter=['personal','common'].includes(filter)?filter:null;app.equipmentTransferId=null;app.showCamp();app.root.querySelector('.equipment-panel')?.scrollIntoView?.({block:'nearest'});}
+function refresh(app,text){app.equipmentTransferId=null;app.showCamp();if(G.HonroMaintenance?.active(app)){app.root.querySelector('.equipment-detail-actions button:not(:disabled)')?.focus({preventScroll:true});if(text)app.notify(text);return;}const id=selected(app);if(id)app.root.querySelector(`.equipment-bag-item[data-id="${id}"]`)?.focus?.({preventScroll:true});if(text)app.notify(text);}
 function rewardCard(id,selected){const i=item(id);return `<button class="equipment-reward-item ${itemStyle(i)}${selected?' selected':''}" data-action="equipment-inspect" data-id="${id}" aria-pressed="${selected}">${icon(id)}${seal(i)}<span><small>${i.characterClass?esc(name(i.characterClass))+' 전용':'공용'}</small><strong>${esc(i.name)}</strong><span class="equipment-options">${options(i)}</span>${i.effectId?`<span class="equipment-effect ${i.effectCategory==='basic'?'basic-modifier':''}"><small>${i.effectCategory==='basic'?'기초 보정':'고유능력'}</small> ${esc(effectBrief(i))}</span>`:''}</span><i aria-hidden="true">${selected?'✓':''}</i></button>`;}
 function choice(app,eventId){if(app.profile.equipment.rewardLedger[eventId]?.state!=='pending')return;app.equipmentChoice=eventId;app.equipmentSelected=null;renderChoice(app);}
 function rewardFooter(app,ev){const id=ev.itemIds.includes(app.equipmentSelected)?app.equipmentSelected:null,cls=id&&(item(id).characterClass||app.cls);return `${id?statsComparison(app.profile,cls,id):''}<p>하나만 챙길 수 있습니다. 챙긴 뒤에는 바꿀 수 없습니다.</p><div><button data-action="close">나중에</button><button class="primary equipment-confirm" data-action="equipment-choice-confirm" ${id?'':'disabled'}>${id?'챙긴다':'가져갈 물건을 고르세요'}</button></div>`;}
@@ -70,5 +115,5 @@ function handle(app,el){const a=el.dataset.action,id=el.dataset.id;if(!a?.starts
  if(a==='equipment-transfer-cancel'){app.equipmentTransferId=null;render(app);}if(a==='equipment-transfer'&&app.equipmentTransferId===id){if(E.equip(app,app.cls,id,true))refresh(app,`${name(app.cls)} · ${item(id).name} 장착`);else saveError(app);}
  if(a==='equipment-remove'){if(E.equip(app,app.cls,null,false,id))refresh(app,'장착을 해제했습니다.');else saveError(app);}return true;
 }
-G.HonroEquipmentUI={icon,card:rewardCard,panel,open,choice,listChoices,handle,tick,safe,statsComparison,effectBrief,closeDetail,key,outside,prepareCamp,campLayout};
+G.HonroEquipmentUI={icon,card:rewardCard,panel,maintenancePanel,open,choice,listChoices,handle,tick,safe,statsComparison,effectBrief,closeDetail,key,outside,prepareCamp,campLayout};
 })(globalThis);

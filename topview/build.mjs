@@ -124,6 +124,9 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${actOne
     }
     return emit(name,parts.join('await yieldIfNeeded();').replace('./'+loader,'../../web/runtime/'+loader));
   }
+  const camp=await adaptPublished('act1-camp','ordered-game-22',{
+    HonroUI:'ui-bridge',HonroCampRenderer:'camp-renderer'
+  });
   const story=await adaptPublished('act1-story','ordered-game-23',{HonroStory:'story',HonroInteractions:'interactions'});
   const menu=await adaptPublished('act1-menu','ordered-game-24',{
     HonroMenuUI:'menu-ui',
@@ -138,7 +141,7 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${actOne
 `+(await read(runtime('optional-runtime-loader'))));
   const main=await emit('native-main',await read(runtime('main')));
   const modules=[data,title,original('ordered-common-1'),titleMarkup,core,
-    original('ordered-common-3'),model,chapter,original('ordered-common-13'),original('party-alias'),original('ordered-common-14'),view,original('ordered-game-22'),original('shared-runtime-stage-rules'),
+    original('ordered-common-3'),model,chapter,original('ordered-common-13'),original('party-alias'),original('ordered-common-14'),view,camp,original('shared-runtime-stage-rules'),
     story,skillPreview,menu,optional,'topview/src/install.mjs',main];
   const metadata={modules,project,optional:[training],styles:manifest.styles,nativeEntry:manifest.gameEntry};
   await writeGenerated(path.join(out,'native.json'),JSON.stringify(metadata,null,2)+'\n');
