@@ -303,19 +303,23 @@ def fixture(page, url, out):
     events = watch(page)
     enter_rest(page, url)
     original = snapshot(page)
-    # Isolated debug profile supplies the catalog and joined heroes.
+    press(page, '.rest-screen-controls [data-action=settings]')
+    press(page, '[data-action=settings-page][data-id=records]')
+    press(page, '[data-action=settings-page][data-id=debug]')
+    press(page, 'label[for=debug-mode-setting]')
+    settle_rest(page)
+    press(page, '.rest-actions [data-action=journey-book]')
+    press(page, '.journey-pin[data-id="9"]')
+    press(page, '[data-action=journey-travel][data-id="9"]')
+    settle_rest(page)
+    assert page.locator('.ui2-rest .rest-person[data-action=hero]').count() == 4
+    # Isolated debug progression supplies the ranks needed for this fixture.
     page.evaluate("""()=>{
       const a=HonroApp,C=HONRO_CORE;
-      a.setDebugMode(true);
-      a.debugRestStage=9; HonroRestJourney.state(a.profile).restStageId=9;
-      const map=HONRO_PROJECT.stages.find(stage=>Number(stage.metadata.stageId)===9);
-      map.playerRoster=[...new Set([...map.playerRoster,'occultist'])];
-      a.prepareDebugCamp(); a.showRest();
       const h=a.profile.heroes.archer;
       h.xp=C.xpAtLevel(12);
       a.profile.loadouts.archer=['A01','A14','A03','A15'];
     }""")
-    settle_rest(page)
     open_maintenance(page)
     press(page, '[data-action=maintenance-order-open]')
     order = page.get_by_role('dialog', name='출정 순서 변경')
