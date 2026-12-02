@@ -33,6 +33,20 @@ const turnToward=(from,to,amount,limit=Infinity)=>{
   return from+clamp(Math.atan2(Math.sin(delta),Math.cos(delta))*amount,-limit,limit);
 };
 
+export function cameraArm(e,start,yaw,back,side,rise,minimum) {
+  const dx=Math.sin(yaw)*back+Math.cos(yaw)*side;
+  const dy=Math.cos(yaw)*back-Math.sin(yaw)*side;
+  const end={x:start.x+dx,y:start.y+dy,z:start.z+rise};
+  if(!Number.isFinite(end.x+end.y+end.z))return null;
+  // Actors and shots obey the field bounds. The camera eye can cross them,
+  // but the sweep still respects every actual surface along the arm.
+  const hit=e.sweepTerrain(start,end,.26);
+  const t=hit?Math.max(0,hit.t-.03):1;
+  if(t*back<minimum)return null;
+  return new THREE.Vector3(start.x+dx*t,start.z+rise*t,start.y+dy*t);
+}
+
+
 export async function world3dScene(Base,{base,map,field,projection,packet,spatial}) {
   const world=new THREE.Scene();
   const landscape=new THREE.Group(),props=new THREE.Group();
@@ -119,20 +133,6 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     return {distance:arm,pitch};
-  }
-  function cameraArm(e,start,yaw,back,side,rise,minimum) {
-    const dx=Math.sin(yaw)*back+Math.cos(yaw)*side;
-    const dy=Math.cos(yaw)*back-Math.sin(yaw)*side;
-    const [left,top,right,bottom]=spatial.collision.bounds;
-    const tx=dx>0?(right-.25-start.x)/dx:dx<0?(left+.25-start.x)/dx:Infinity;
-    const ty=dy>0?(bottom-.25-start.y)/dy:dy<0?(top+.25-start.y)/dy:Infinity;
-    const limit=Math.min(1,tx,ty);
-    if(limit*back<minimum)return null;
-    const end={x:start.x+dx*limit,y:start.y+dy*limit,z:start.z+rise*limit};
-    const hit=e.sweepTerrain(start,end,.26);
-    const t=hit?Math.max(0,hit.t-.03):1;
-    if(t*limit*back<minimum)return null;
-    return new THREE.Vector3(start.x+dx*limit*t,start.z+rise*limit*t,start.y+dy*limit*t);
   }
   function artilleryLook(position,center,yaw,pitch,ahead){
     const x=center.x-Math.sin(yaw)*ahead,y=center.y-Math.cos(yaw)*ahead;
@@ -350,7 +350,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const arm=this.artilleryArm,base={x:foot.x,y:foot.y,z:foot.z+1.35};
       const rise=1.45*Math.min(1,arm/5);
       const position=cameraArm(e,base,yaw,arm*.95,arm*.34,rise,1.45)??
-        cameraArm(e,base,yaw,arm*.95,arm*.14,rise,1.45);
+        cameraArm(e,base,yaw,arm*.95,arm*.14,rise,1.45)??
+        cameraArm(e,base,yaw,arm*.95,arm*.14,rise+.65,1.45)??
+        cameraArm(e,base,yaw,arm*.95,-arm*.28,rise,1.45);
       if(!position)return null;
       const footPitch=Math.atan2(position.y-foot.z,Math.hypot(position.x-foot.x,position.z-foot.y));
       const actualPitch=this.artilleryObserver?pitch:Math.max(pitch,footPitch-23*rad);
