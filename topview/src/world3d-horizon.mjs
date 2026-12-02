@@ -3,7 +3,7 @@ import {reliefNoise} from './world3d-sky-art.mjs';
 import {artFrequency} from './world3d-surface-art.mjs';
 
 const landKeys=['grass','rock','cliff','bank','path','pathEdge','ramp','stairs','dirt','water'];
-const rows=[0,1.1,2.7,4.5,6.3,8.7,12,16,21,27,34,42,51,61,72,86,103];
+const rows=[0,1.1,2.7,4.5,6.3,8.7,12,16,21,26,30,34,38,42,47,52,58,65,74,87,103];
 const {lerp,smoothstep}=THREE.MathUtils;
 
 // Read top surfaces in the actual boundary strip and its existing visual
@@ -50,30 +50,60 @@ function edgeSurface(packet){
 function ridges(bounds,stage){
   const [west,north,east,south]=bounds;
   const cx=(west+east)/2,cz=(north+south)/2;
-  const height=stage===5?1.25:stage===8?.86:1;
-  // Asymmetric granite head to the west, a long forest spur across the
-  // northern shoulder and lower rolling foothills across the river.
+  const scale=stage===5?1.22:stage===8?.90:1;
+  // Crest points are [x,z, height, left flank width, right flank width].
+  // Spurs start on the parent crest and lose both height and breadth downhill.
   return [
-    [west-39,cz-15,27,39,-.62,17*height],
-    [west-33,cz-24,12,19,-.43,6*height],
-    [west-47,cz-5,14,23,.54,5*height],
-    [west-52,cz+37,23,38,.93,12*height],
-    [cx-31,north-57,42,17,.28,14*height],
-    [east+45,cz-29,21,41,-.44,12*height],
-    [east+52,south+34,35,18,.54,15*height],
-    [cx-16,south+51,37,19,-.37,9*height],
-  ].map(([x,z,w,h,heading,peak])=>({x,z,w,h,cos:Math.cos(heading),sin:Math.sin(heading),peak}));
+    [west,cz,.96,[[-66,-48,3,20,23],[-55,-33,11,24,28],[-47,-22,16,26,31],
+      [-41,-11,23,23,24],[-45,-4,15,25,27],[-43,8,20,23,29],
+      [-49,18,13,23,31],[-57,30,12,29,32],[-65,48,3,23,28]]],
+    [west,cz,1.16,[[-41,-11,23,13,18],[-31,-7,16,12,16],[-25,-15,10,13,17],[-14,-18,2,11,13]]],
+    [west,cz,1.29,[[-43,8,20,15,17],[-36,15,14,13,19],[-28,19,9,12,16],[-16,28,2,10,13]]],
+    [west,cz,1.18,[[-57,30,12,16,18],[-44,37,10,13,17],[-30,39,4,13,15],[-24,50,1,9,11]]],
+    [cx,north,1.18,[[-54,-62,4,28,22],[-43,-54,15,31,27],[-29,-47,10,23,33],
+      [-12,-51,14,33,24],[7,-45,9,22,30],[22,-31,3,21,24]]],
+    [cx,north,1.25,[[-29,-47,10,17,13],[-19,-34,8,13,13],[-10,-26,4,10,10],[-1,-17,1,10,8]]],
+    [east,cz,1.08,[[55,-57,4,22,27],[43,-43,12,29,22],[39,-26,17,24,30],
+      [48,-16,12,21,33],[53,-2,11,23,28],[51,13,3,24,27]]],
+    [east,cz,1.20,[[39,-26,17,14,17],[32,-16,12,12,14],[32,2,8,10,19],[17,14,1,14,12]]],
+    [east,south,1.18,[[62,18,3,21,31],[55,31,12,21,27],[42,45,15,25,23],
+      [26,48,10,27,19],[15,57,4,20,25]]],
+    [cx,south,1.27,[[-52,54,3,27,24],[-35,48,9,24,30],[-17,48,12,19,23],
+      [-5,45,7,21,22],[5,27,2,19,13]]],
+  ].map(([ox,oz,profile,points])=>({
+    profile,
+    segments:points.slice(1).map(([bx,bz,bh,bl,br],i)=>{
+      const [ax,az,ah,al,ar]=points[i],dx=bx-ax,dz=bz-az;
+      return {x:ox+ax,z:oz+az,dx,dz,inverse:1/(dx*dx+dz*dz),
+        h0:ah*scale,h1:bh*scale,al,ar,bl,br};
+    }),
+  }));
 }
 
 function mountainHeight(ranges,x,z){
-  let y=0;
-  for(const {x:cx,z:cz,w,h,sin,cos,peak} of ranges){
-    const dx=x-cx,dz=z-cz;
-    const along=(dx*cos+dz*sin)/w,across=(dz*cos-dx*sin)/h;
-    y+=peak*Math.exp(-(along*along+across*across)*1.62);
+  let mass=0;
+  for(const {profile,segments} of ranges){
+    let nearest=Infinity,crest=0,width=0;
+    for(const s of segments){
+      const dx=x-s.x,dz=z-s.z;
+      const t=THREE.MathUtils.clamp((dx*s.dx+dz*s.dz)*s.inverse,0,1);
+      const u=dx-t*s.dx,v=dz-t*s.dz,distance=u*u+v*v;
+      if(distance>=nearest)continue;
+      nearest=distance;
+      crest=lerp(s.h0,s.h1,lerp(t,t*t*(3-2*t),.20));
+      width=dx*s.dz-dz*s.dx<0?lerp(s.al,s.bl,t):lerp(s.ar,s.br,t);
+    }
+    if(nearest>=width*width)continue;
+    const r=Math.sqrt(nearest)/width;
+    const flank=((r+.035)**profile-.035**profile)/(1.035**profile-.035**profile);
+    const height=crest*(1-flank)**1.24;
+    // A shallow union at junctions softens the join without filling the valleys.
+    const overlap=Math.max(0,1-Math.abs(mass-height));
+    mass=Math.max(mass,height)+overlap*overlap*.22*Math.min(1,mass,height);
   }
-  return y;
+  return mass;
 }
+
 
 function apronGeometry(sample,ranges,side,other,outward,flip){
   const segments=Math.ceil((side[1]-side[0])/1.65), stride=segments+1;
@@ -102,7 +132,7 @@ function apronGeometry(sample,ranges,side,other,outward,flip){
       1-smoothstep(Math.abs(t-center),.025,.095)),0);
     const valley=channelNear*smoothstep(t,0,.10)*(1-smoothstep(t,.90,1));
     const mass=mountainHeight(ranges,x,z);
-    const localRise=mass*(.69+variation*.47)+(grove-.46)*(2.8+mass*.29);
+    const localRise=mass*(.90+variation*.17)+(grove-.46)*(1.15+mass*.095);
     let y=lerp(edge.ground,-.45,fall)-(.012+Math.min(d,7)*.13);
     y+=rise*lerp(localRise,-1.85,valley*.88);
     y=lerp(y,-11+variation*4,tail);

@@ -1,12 +1,12 @@
 // Long Jirisan-like forest shoulders and two exposed granite complexes.
 // Each row is a separate range, including open saddles where the next range shows through.
 const ranges=[
-  [[0,2.2],[19,5.5],[34,8.1],[46,8.8],[55,7.8],[65,8.7],[77,5.7],[93,1.3],
-    [106,2.3],[117,6.8],[126,8.9],[143,10.8],[153,13.9],[159,14.2],[164,12.6],
-    [169,13.4],[178,11.3],[184,11.8],[194,8.6],[205,6.4],[220,3.1],[239,.5],
-    [255,2.1],[273,4.5],[290,7.1],[306,9.8],[312,12.1],[317,10.5],[322,11.1],
+  [[0,2.2],[19,5.5],[34,8.1],[44,8.2],[48,9.5,.46],[57,6.9],[65,8.1],[77,5.7],[93,1.3],
+    [106,2.3],[117,6.8],[126,8.9],[143,10.8],[152,13.0],[156,13.8],[159,15.4,.72],[163,12.4],[165,12.25],
+    [170,13.75,.58],[174,11.5],[180,10.9],[184,11.65],[194,8.6],[205,6.4],[220,3.1],[239,.5],
+    [255,2.1],[273,4.5],[290,7.1],[306,9.2],[309,10.4],[312,13.1,.70],[315,10.05],[318,10.4],[322,11.6,.43],
     [328,8.6],[340,6.1],[351,2.4]],
-  [[0,4.3],[19,2.5],[47,1.6],[75,4.2],[88,7.7],[98,9.6],[106,11.1],
+  [[0,4.3],[19,2.5],[47,1.6],[75,4.2],[88,7.7],[98,9.4],[103,9.8],[106,11.5,.42],
     [114,9.4],[124,8.5],[137,9.9],[150,7.2],[163,5.3],[185,3.6],[201,5.2],
     [215,7.4],[229,9.2],[242,8.8],[253,8.1],[266,4.2],[278,3.4],
     [295,1.9],[317,3.3],[333,5.1],[346,4.7]],
@@ -18,8 +18,8 @@ const ranges=[
 // Crest bearing, downhill drift, valley width, relief, exposed granite.
 // Unshared bends and tributaries define what each mass does below its skyline.
 const folds=[
-  [[38,-11,8,.54],[56,16,6,.31],[77,12,9,.58],[123,-10,7,.40],[146,-14,8,.76,1],
-    [158,6,4,.8,1],[170,15,5,.75,1],[185,18,9,.62],[199,19,10,.38],
+  [[46,-11,8,.54],[56,16,6,.31],[77,12,9,.58],[123,-10,7,.40],[146,-14,8,.76,1],
+    [159,8,4,.9,1],[170,15,5,.81,1],[185,18,9,.62],[199,19,10,.38],
     [277,-9,8,.48],[295,-15,6,.62],[312,10,6,.83,1],[324,18,7,.65,1],[344,16,9,.37]],
   [[339,14,10,.47],[74,-19,12,.58],[95,-6,7,.78],[110,14,9,.62,1],[134,18,12,.42],
     [211,-13,7,.55],[224,-11,6,.59],[241,13,9,.68],[254,17,6,.42],[269,14,7,.49]],
@@ -77,13 +77,13 @@ export function mountainPixels(width){
 }
 
 
-// Monotone cubic interpolation keeps authored crests and saddles from overshooting.
+// Most slopes keep their smooth crowns. Exposed summits retain a controlled break in slope.
 function ridgeAt(profile,angle){
   const n=profile.length;
   const next=profile.findIndex(([bearing])=>bearing>angle);
   const i=next<0?n-1:next-1;
-  const [x0,y0]=profile[i];
-  const [x1,y1]=profile[(i+1)%n];
+  const [x0,y0,edge0=0]=profile[i];
+  const [x1,y1,edge1=0]=profile[(i+1)%n];
   const [xBefore,yBefore]=profile[(i+n-1)%n];
   const [xAfter,yAfter]=profile[(i+2)%n];
   const arc=(a,b)=>(b-a+360)%360;
@@ -92,8 +92,9 @@ function ridgeAt(profile,angle){
   const m0=tangent((y0-yBefore)/arc(xBefore,x0),slope);
   const m1=tangent(slope,(yAfter-y1)/arc(x1,xAfter));
   const t=(angle-x0)/width, t2=t*t, t3=t2*t;
-  return (2*t3-3*t2+1)*y0+(t3-2*t2+t)*width*m0+
+  const rounded=(2*t3-3*t2+1)*y0+(t3-2*t2+t)*width*m0+
     (-2*t3+3*t2)*y1+(t3-t2)*width*m1;
+  return blend(rounded,blend(y0,y1,t),Math.max(edge0,edge1));
 }
 
 export function skylinePixels(width){
