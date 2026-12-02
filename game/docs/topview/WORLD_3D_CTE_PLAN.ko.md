@@ -1,6 +1,6 @@
 # HONRO — CTE (Continuous Terrain Elevation) 총괄 기획 및 수정 계획
 
-작성: 2026-12-02 KST. 사용자 결정 반영. 상태: 설계/착수 지시용, 미구현. 조사 기준 master dfa6dfc897418301d2b166e9e3ff71a2df89c63d. 최신 사용자 승인 착수 대상은 CTE1.6이다. CTE1/1.5 구현은 검토 브랜치에 존재하며 운영판 통합과 CTE2/3은 별도 승인한다.
+작성: 2026-12-02 KST. 사용자 결정 반영. 상태: 설계/착수 지시용, 미구현. 조사 기준 master dfa6dfc897418301d2b166e9e3ff71a2df89c63d. 최신 사용자 승인 착수 대상은 CTE1.7이다. CTE1/1.5/1.6 구현은 검토 브랜치에 존재하며 운영판 통합과 CTE2/3은 별도 승인한다.
 
 ## 1. 배경과 목표
 혼로는 이동과 위치 선점, 포물선 포격과 지형 반사, 동행 간 협력을 핵심으로 하는 한국형 다크 판타지 턴제 RPG다. 현재 HTE는 Major 층 L과 층 내부 h를 합산(H=1.5L+h)한다. 실제 1.6m 샘플, 0.05m 양자화, ±0.25m Minor, 인접 차이 0.15m 제한, 수변/기초/접점 보호 때문에 층 내부가 대부분 평탄하고 층간 이동은 연결 Doodad에 의존한다. 이전 분석에서 141/175개의 Minor 저작 객체가 flat(80.6%)이고, 실제 표면의 편차는 대략 2.5~4.7cm, 저경사 비중이 높았다고 보고했다. 객체 비중과 면적 비중은 다르며, 최신 패킷에서 재측정하여 정의·대상·분모를 기록한다. 이 문서의 수치는 과거 분석 인계값이지 이번 커밋에서 재실측한 값이 아니다.
@@ -13,10 +13,11 @@
 | CTE1 | [공통 기술 및 수정 계획](WORLD_3D_CTE1_INFRA_PLAN.ko.md) | 절대고도·명시 절벽·수역/연결·동일 물리/렌더·경사 이동·원천/패킷·호환 계약. 전용 Lab 실제 전투로 검증. 운영 1~10장 미교체. |
 | CTE1.5 | [혼로 맵에디터](WORLD_3D_CTE15_EDITOR_PLAN.ko.md) | 스타1 조작 문법, 워크3식 핵심 높이 브러시, 실시간 렌더, 유효 배치, 파일 교환/Location Note, 실제 테스트. 사람이 직접 지형을 제작할 수 있어야 함. |
 | CTE1.6 | [맵에디터·수계 제작 고도화](WORLD_3D_CTE16_PLAN.ko.md) | Tileset/초기값/resize, 랜덤 지형, Terrain-first Flood Fill, 수심 보행 및 폭포 연결. CTE1.5 개선 후 파일럿 착수. |
+| CTE1.7 | [지형 자동화·영역·UIUX 개편](WORLD_3D_CTE17_PLAN.ko.md) | Play Bounds, 8종 프리셋, Context Fill/Extend/Naturalize, Stamp/Auto Surface, Sketch/Path Grading 및 UIUX 개편(P0~P2 전부). |
 | CTE2 | [1막 전환 및 장별 수정 계획](WORLD_3D_CTE2_3_MAP_PLAN.ko.md) §3~4 | 01 연목·02 강 건너 상여길만 본격 재설계. 사람/AI 공동 저작 및 실제 플레이·품질 검수. |
 | CTE3 | 같은 문서 §5~7 | 03~10장 순차 재제작, 공유 지도/이벤트/저장/전투 회귀 검수, 제작 SOP 확립. |
 
-CTE1.5는 CTE1 데이터/물리 계약을 확정한 후 시작한다. CTE1에서는 최소한의 headless 생성/검사 및 실험 전장만 제작한다. CTE1.5에서 모든 맵을 재제작하지 않는다. CTE1.6은 CTE1.5의 실제 편집기 위에서 진행하고, CTE2는 CTE1.6 완료 및 편집기 실사용 확인 후, CTE3는 파일럿 검수 및 사용자 피드백 이후 시작한다. 이번 문서 작성은 구현 또는 배포가 아니다.
+CTE1.5는 CTE1 데이터/물리 계약을 확정한 후 시작한다. CTE1에서는 최소한의 headless 생성/검사 및 실험 전장만 제작한다. CTE1.5에서 모든 맵을 재제작하지 않는다. CTE1.6은 CTE1.5의 실제 편집기 위에서 진행하고, CTE1.7은 CTE1.6 위에서 P0~P2와 UIUX를 한 세션에서 구현한다. CTE2는 CTE1.7 완료 및 편집기 실사용 확인 후, CTE3는 파일럿 검수 및 사용자 피드백 이후 시작한다. 이번 문서 작성은 구현 또는 배포가 아니다.
 
 ## 3. 현재 소스와 최신 기준
 - 기존 Tiled 프로젝트: topview/editable/honro.tiled-project, terrain/*.tmj 및 extensions/honro-terrain.js. 2~10장 초기 원천에는 editable/act1/fields.py 및 tools/compile-act1.py도 있다. 실제 운영 MAP-3 원천/패킷 경로 및 생성자 선택은 최신 checkout에서 확인한다.

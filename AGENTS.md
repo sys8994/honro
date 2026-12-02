@@ -1,4 +1,4 @@
-> **최신 CTE 작업 지침 (2026-12-02):** 사용자 명시 요청으로 CTE1/CTE1.5/CTE1.6/CTE2/CTE3에 한해 Codex 사용을 승인한다. [CTE 총괄 및 단계별 정본](game/docs/topview/WORLD_3D_CTE_PLAN.ko.md)을 우선한다. 기존 HTE/Tiled SOP는 구판의 재현·이행 근거로 유지하며 CTE에는 최신 계약을 적용한다. 다른 작업의 기존 지침을 변경하지 않는다. 단계별 착수 승인 및 운영판 교체 경계를 지킨다.
+> **최신 CTE 작업 지침 (2026-12-02):** 사용자 명시 요청으로 CTE1/CTE1.5/CTE1.6/CTE1.7/CTE2/CTE3에 한해 Codex 사용을 승인한다. [CTE 총괄 및 단계별 정본](game/docs/topview/WORLD_3D_CTE_PLAN.ko.md)을 우선한다. 기존 HTE/Tiled SOP는 구판의 재현·이행 근거로 유지하며 CTE에는 최신 계약을 적용한다. 다른 작업의 기존 지침을 변경하지 않는다. 단계별 착수 승인 및 운영판 교체 경계를 지킨다.
 
 ## 탑뷰 지형 제작의 우선 지침
 

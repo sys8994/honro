@@ -1,5 +1,8 @@
 # CTE1.5 — 혼로 맵에디터 상세 설계 (간소화 정본)
 
+> **2026-12-02 추가 승인:** [CTE1.7 지형 제작 자동화 및 UIUX 수정 정본](WORLD_3D_CTE17_PLAN.ko.md)이 신규 기능 및 표시 방식의 우선 계약이다. 기존 네 계층·스타1식 조작·Location Note는 유지한다. 아이콘 중심, 그룹/드롭다운/모달, 현재 도구 속성만 표시, 커스텀 툴팁으로 정리. P0~P2(프리셋/Context Fill/Extend/Naturalize/Play Bounds/Stamp/Auto Surface/Sketch/Path Grading)는 사용자 승인으로 이번에 구현한다. 아래 이전 제외 목록 중 이 범위는 대체한다.
+
+
 > **2026-12-02 후속 승인:** [CTE1.6 상세 수정 정본](WORLD_3D_CTE16_PLAN.ko.md)을 적용한다. 새 맵 Tileset/초기값·크기 변경, 랜덤 지형 생성, Terrain-first 물 채우기, 수심 0.5m 보행, 폭포 연결 및 흐름 편집이 추가된다. 아래 §4·§9의 랜덤 생성/수역 제한 중 충돌 항목은 CTE1.6에서 대체한다. 기존 네 계층과 Note, 스타1 조작·최소 설계는 유지한다.
 
 
