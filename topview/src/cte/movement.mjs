@@ -77,6 +77,7 @@ function nearEnd(link,x,y,r) {
   const {t,u}=linkPosition(link,x,y);
   return Math.abs(u)<=link.width/2+EPS && (Math.abs(t)<=r+EPS||Math.abs(t-link.length)<=r+EPS);
 }
+const endHeightAt=(link,x,y)=>link.endZ[Number(linkPosition(link,x,y).t>link.length/2)];
 
 // Intersections with the boundary of a convex polygon expanded by the
 // footprint disc. The edge strips and vertex circles also catch short wet
@@ -107,6 +108,7 @@ export function createCteMovement(packet,collision) {
   const hasExterior=bounds.some((n,i)=>Math.abs(n-terrainBounds[i])>EPS);
   const {grid:{width,height,cellMeters,origin},terrainSurfaceId}=cte;
   const links=new Map(cte.links.map(link=>[link.id,link]));
+  const ramps=cte.links.filter(link=>link.kind==='ramp');
   const cliffEdges=cte.cliffs.map(edge=>({...edge,points:edge.ends.map(([x,y])=>({x,y})),
     maxZ:Math.max(...edge.heights.flat())}));
   const depthLimit=cte.waterDepthLimit;
@@ -148,12 +150,13 @@ export function createCteMovement(packet,collision) {
     if(link) {
       if(same)return same;
       const land=ground(x,y);
-      return land&&nearEnd(link,x,y,r)&&Math.abs(land.z-a.z)<.12 ? land : undefined;
+      const height=link.kind==='deck'?a.z:endHeightAt(link,x,y);
+      return land&&nearEnd(link,x,y,r)&&Math.abs(land.z-height)<.12 ? land : undefined;
     }
     for (const entry of links.values()) {
       if(!nearEnd(entry,x,y,r+.04))continue;
       const deck=named(x,y,entry.id);
-      if(deck&&Math.abs(deck.z-a.z)<.12)return deck;
+      if(deck&&Math.abs((entry.kind==='deck'?deck.z:endHeightAt(entry,x,y))-a.z)<.12)return deck;
     }
     return same;
   }
@@ -161,6 +164,18 @@ export function createCteMovement(packet,collision) {
   function touchingCliff(p,r,link) {
     return cliffEdges.some(edge=>(!link||edge.maxZ>p.z+EPS)
       &&edgeDistance2(p,...edge.points)<=sq(r+EPS));
+  }
+
+  function touchingRampFill(p,r) {
+    return ramps.some(link=>{
+      if(p.surfaceId===link.id)return false;
+      const {t,u}=linkPosition(link,p.x,p.y);
+      const at=Math.max(0,Math.min(link.length,t));
+      const across=Math.max(0,Math.abs(u)-link.width/2);
+      if(sq(t-at)+sq(across)>sq(r+EPS))return false;
+      const [a,b]=link.endZ;
+      return p.z+EPS<a+(b-a)*at/link.length;
+    });
   }
 
   function footprint(surface,r) {
@@ -181,6 +196,7 @@ export function createCteMovement(packet,collision) {
     if(!containsFootprint(terrainDomain?terrainBounds:bounds,p,r))return terrainDomain?'outside terrain bounds':'outside play bounds';
     if(occupied?.(p,r))return 'occupied by another actor';
     if(touchingCliff(p,r,links.get(p.surfaceId)))return 'footprint touches a cliff';
+    if(touchingRampFill(p,r))return 'footprint touches solid ramp fill';
     const prop=props.find(q=>q.id!==ignoreProp&&Math.abs(q.z-p.z)<1.9&&
       (q.foundations?q.foundations.some(points=>touches(p,r,points)):distance(p,q)<q.radius+r-EPS));
     if(prop)return `footprint overlaps ${prop.id}`;

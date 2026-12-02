@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {mkdir,readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {writeGenerated} from '../../shared/write-generated.mjs';
@@ -25,6 +26,8 @@ for(let stage=1;stage<=10;stage++){
 
   const collision=buildWorldCollision(packet,.00002,{prepareSweeps:false});
   const source=convertAct1Terrain(map,packet,collision);
+  if(source.terrain.cliffEdges.length||source.terrain.splitVertices.length)
+    throw Error(`${key}: Act I editor maps require a continuous height field`);
   source.mapId=id;
   source.environment={...source.environment,title:map.meta.title};
   addAct1Entities(source,map,packet,collision,catalog);
@@ -34,8 +37,8 @@ for(let stage=1;stage<=10;stage++){
     throw Error(`${key}: an editable player unit is needed for playtesting`);
   const text=JSON.stringify(source)+'\n';
   maps.push({entry:{id,stage,title:map.meta.title,file,sourceRevision:map.meta.revision,
-    elevationRevision:map.meta.elevationRevision},text});
-  console.log(`${number} ${source.grid.width}×${source.grid.height} · ${compiled.placements.length} placements · ${source.locations.length} locations · ${Buffer.byteLength(text)} bytes`);
+    elevationRevision:map.meta.elevationRevision,editorRevision:createHash('sha256').update(text).digest('hex').slice(0,12)},text});
+  console.log(`${number} ${source.grid.width}×${source.grid.height} · ${compiled.placements.length} placements · ${source.locations.length} locations · ${compiled.cte.links.length} bridges · ${source.water.length} pools · ${Buffer.byteLength(text)} bytes`);
 }
 
 await mkdir(outputDir,{recursive:true});

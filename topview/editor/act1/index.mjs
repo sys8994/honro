@@ -6,7 +6,8 @@ export default [
     "title": "연목 고갯길",
     "file": "act1-01-edit.hmap.json",
     "sourceRevision": 74392041944709,
-    "elevationRevision": "3af7e9d0ca3d680b"
+    "elevationRevision": "3af7e9d0ca3d680b",
+    "editorRevision": "bfb10694f6f7"
   },
   {
     "id": "act1-02-edit",
@@ -14,7 +15,8 @@ export default [
     "title": "강 건너 상여길",
     "file": "act1-02-edit.hmap.json",
     "sourceRevision": 276011711645477,
-    "elevationRevision": "a599046abfb34953"
+    "elevationRevision": "a599046abfb34953",
+    "editorRevision": "bdb3a648172e"
   },
   {
     "id": "act1-03-edit",
@@ -22,7 +24,8 @@ export default [
     "title": "서낭나루",
     "file": "act1-03-edit.hmap.json",
     "sourceRevision": 177698037646324,
-    "elevationRevision": "7a256a138833e4aa"
+    "elevationRevision": "7a256a138833e4aa",
+    "editorRevision": "e3ccf3cda79c"
   },
   {
     "id": "act1-04-edit",
@@ -30,7 +33,8 @@ export default [
     "title": "문 밖에 남은 사람들",
     "file": "act1-04-edit.hmap.json",
     "sourceRevision": 181691731583129,
-    "elevationRevision": "fff86f4824ddbdb4"
+    "elevationRevision": "fff86f4824ddbdb4",
+    "editorRevision": "8ead591e50ec"
   },
   {
     "id": "act1-05-edit",
@@ -38,7 +42,8 @@ export default [
     "title": "폭포 틈의 한 발",
     "file": "act1-05-edit.hmap.json",
     "sourceRevision": 95143799541170,
-    "elevationRevision": "5ff4367b39f709c3"
+    "elevationRevision": "5ff4367b39f709c3",
+    "editorRevision": "bc86bd9b7a77"
   },
   {
     "id": "act1-06-edit",
@@ -46,7 +51,8 @@ export default [
     "title": "끊어진 나무다리",
     "file": "act1-06-edit.hmap.json",
     "sourceRevision": 227580395856399,
-    "elevationRevision": "130523f1b0cda41c"
+    "elevationRevision": "130523f1b0cda41c",
+    "editorRevision": "46b8838de93b"
   },
   {
     "id": "act1-07-edit",
@@ -54,7 +60,8 @@ export default [
     "title": "돌당골",
     "file": "act1-07-edit.hmap.json",
     "sourceRevision": 189137335408079,
-    "elevationRevision": "45df782877ce9e1b"
+    "elevationRevision": "45df782877ce9e1b",
+    "editorRevision": "41b8e4442df7"
   },
   {
     "id": "act1-08-edit",
@@ -62,7 +69,8 @@ export default [
     "title": "돌아오는 빈 상여",
     "file": "act1-08-edit.hmap.json",
     "sourceRevision": 205448561670516,
-    "elevationRevision": "9c8ad34bef9d1d89"
+    "elevationRevision": "9c8ad34bef9d1d89",
+    "editorRevision": "c4ed6c252f97"
   },
   {
     "id": "act1-09-edit",
@@ -70,7 +78,8 @@ export default [
     "title": "바람 없는 마당",
     "file": "act1-09-edit.hmap.json",
     "sourceRevision": 64333383195711,
-    "elevationRevision": "f1244a0e072fca3f"
+    "elevationRevision": "f1244a0e072fca3f",
+    "editorRevision": "fab75635eff8"
   },
   {
     "id": "act1-10-edit",
@@ -78,6 +87,7 @@ export default [
     "title": "소단 — 놓지 못한 밤",
     "file": "act1-10-edit.hmap.json",
     "sourceRevision": 20649073835767,
-    "elevationRevision": "e48c0ef7e6de22e8"
+    "elevationRevision": "e48c0ef7e6de22e8",
+    "editorRevision": "e5d74d7aaceb"
   }
 ];

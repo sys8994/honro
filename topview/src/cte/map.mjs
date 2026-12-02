@@ -7,6 +7,8 @@ export const CTE_SCHEMA = 1;
 export const GROUND_MATERIALS = ['grass', 'path', 'dirt', 'rock'];
 const EPS = 1e-7;
 const SCALE = 112.5;
+const STAIR_RISE = .24;
+const STAIR_RUN = .23;
 const finite = Number.isFinite;
 const pair = v => Array.isArray(v) && v.length === 2 && v.every(finite);
 const key = (x, y) => x + ',' + y;
@@ -301,6 +303,26 @@ const readFaces = mesh => ({version:1,surfaces:[...mesh.collision.values()]});
 // edges are constructed on demand if a tool performs a sphere probe.
 const collisionFor = (mesh,bounds) => buildWorldCollision({collision:readFaces(mesh),bounds},0,{prepareSweeps:false});
 
+const stairTreadCount = drop => Math.ceil(drop/STAIR_RISE)+1;
+export function minimumCteConnectorRun(kind,drop) {
+  return kind==='stairs'?stairTreadCount(drop)*STAIR_RUN:drop/Math.tan(MAX_WALK_SLOPE);
+}
+
+function fillRamp(mesh,collision,id,rim) {
+  const xs=rim.map(([x])=>x),ys=rim.map(([,y])=>y);
+  let base=Math.min(...rim.map(([, ,z])=>z));
+  for(const face of collision.faces(Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)))
+    if(groundFace(face))base=Math.min(base,face.min.z);
+  // Sink the base into the terrain. The ground clips the walls where it
+  // rises against them, while a side facing a gap stays closed.
+  const bottom=rim.map(([x,y])=>[x,y,base-.025]);
+  mesh.quad('ramp',id,id,false,bottom.toReversed(),'cliff');
+  for(let i=0;i<rim.length;i++){
+    const next=(i+1)%rim.length;
+    mesh.quad('ramp',id,id,false,[rim[next],rim[i],bottom[i],bottom[next]],'cliff');
+  }
+}
+
 function addStructures(rows,mesh,collision,water,cellMeters,claim,attempt,candidates) {
   const links=[],falls=[];
   const atGround=(x,y)=>collision.support(x,y,Infinity,groundFace);
@@ -358,14 +380,19 @@ function addStructures(rows,mesh,collision,water,cellMeters,claim,attempt,candid
       }
     }
     const endZ=footingZ.map(z=>z+deckLift);
-    const [low,high]=endZ, dz=high-low;
-    const count=row.kind==='stairs'?Math.max(1,Math.ceil(Math.abs(dz)/.24)+1):1;
-    check(count===1?Math.abs(dz)/len<=Math.tan(MAX_WALK_SLOPE)+EPS:len/count>=.23,id,'connector grade or stair tread is unsafe');
+    const [startZ,endHeight]=endZ, dz=endHeight-startZ;
+    const drop=row.drop===undefined?Math.abs(dz):row.drop;
+    if(row.drop!==undefined)
+      check(row.kind!=='bridge'&&finite(drop)&&drop>0&&Math.abs(-dz-drop)<=EPS,
+        id,'the upper footing and lower footing do not match the specified drop');
+    const count=row.kind==='stairs'?stairTreadCount(drop):1;
+    check(count===1?Math.abs(dz)/len<=Math.tan(MAX_WALK_SLOPE)+EPS:len/count>=STAIR_RUN,
+      id,'connector grade or stair tread is unsafe');
     const kind=row.kind==='bridge'?'deck':row.kind, material=row.kind==='bridge'?'cteDeck':kind;
     const treads=[];
     for(let i=0;i<count;i++) {
       const from=len*i/count,to=len*(i+1)/count;
-      const z0=count===1?low:low+dz*i/(count-1), z1=count===1?high:z0;
+      const z0=count===1?startZ:startZ+dz*i/(count-1), z1=count===1?endHeight:z0;
       const n=Math.ceil((to-from)/.15);
       for(let j=1;j<=n;j++) for(let k=0;k<=sampleCount;k++) {
         const f=(j-.5)/n,p=xy(from+(to-from)*f,-half+row.width*k/sampleCount);
@@ -377,7 +404,7 @@ function addStructures(rows,mesh,collision,water,cellMeters,claim,attempt,candid
       }
       treads.push({from,to,z0,z1});
     }
-    let previous=low;
+    let previous=startZ;
     for(const [i,{from,to,z0,z1}] of treads.entries()){
       const point=(t,u,z)=>[...xy(t,u),z];
       const tl=point(from,-half,z0),tr=point(from,half,z0),bl=point(to,-half,z1),br=point(to,half,z1);
@@ -387,7 +414,7 @@ function addStructures(rows,mesh,collision,water,cellMeters,claim,attempt,candid
         const down=([x,y,z])=>[x,y,z-.18];
         mesh.quad('deck',id,id,false,[down(tr),down(br),down(bl),down(tl)],material);
         for(const [u,v] of [[tl,bl],[bl,br],[br,tr],[tr,tl]]) mesh.quad('deck',id,id,false,[v,u,down(u),down(v)],material);
-      }
+      }else if(row.kind==='ramp')fillRamp(mesh,collision,id,[tl,bl,br,tr]);
       previous=z1;
     }
     links.push({id,kind:row.kind,start:a,end:b,dir,across,width:row.width,length:len,endZ});

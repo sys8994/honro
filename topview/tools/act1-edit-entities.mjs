@@ -26,7 +26,7 @@ function offsets(step, radius) {
 }
 
 const actorOffsets = offsets(.25, 2);
-const doodadOffsets = offsets(.24, .48);
+const doodadOffsets = offsets(.24, 1.2);
 const round = n => +n.toFixed(6);
 const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 

@@ -42,6 +42,62 @@ test('brush interpolation and soft weighting write shared vertices once and resp
   assert.ok(buildCtePacket(map,catalog).cte.cliffs.length>4);
 });
 
+test('directional brush bounds clamp crossing heights and leave existing extremes intact',()=>{
+  const upper=createMap({width:8,height:8,cellMeters:1,initialHeight:4.5});
+  upper.terrain.heights[3*9+3]=5.5;
+  assert.ok(stamp(upper,[[3,3]],{tool:'raise',amount:2,heightLimit:5}));
+  assert.deepEqual([height(upper,3,3),height(upper,4,3),height(upper,4,4)],[5.5,5,5]);
+  assert.equal(stamp(upper,[[3,3]],{tool:'raise',amount:2,heightLimit:5}),false);
+  assert.ok(stamp(upper,[[3,3]],{tool:'raise',amount:2}));
+  assert.equal(height(upper,4,3),7);
+
+  const lower=createMap({width:8,height:8,cellMeters:1,initialHeight:.5});
+  lower.terrain.heights[3*9+3]=-.75;
+  assert.ok(stamp(lower,[[3,3]],{tool:'lower',amount:2,heightLimit:0}));
+  assert.deepEqual([height(lower,3,3),height(lower,4,3),height(lower,4,4)],[-.75,0,0]);
+  assert.equal(stamp(lower,[[3,3]],{tool:'lower',amount:2,heightLimit:0}),false);
+  assert.throws(()=>stamp(lower,[[3,3]],{tool:'lower',amount:2,heightLimit:NaN}),/고도/);
+});
+
+test('smooth plateaus keep a level core and blend overlapping shoulders in metres',()=>{
+  const map=createMap({width:20,height:18,cellMeters:1});
+  const options={tool:'plateau',level:5,plateauTransition:5};
+  const stroke=createTerrainStroke(map);
+  assert.ok(stroke.apply([[6,6]],options));
+  assert.deepEqual([height(map,6,6),height(map,7,7),height(map,8,6),height(map,11,6),height(map,12,6)],
+    [5,5,4.48,.52,0]);
+  const sample=height(map,8,6);
+  assert.equal(stroke.apply([[6,6]],options),false);
+  assert.ok(stroke.apply([[8,6]],options));
+  assert.equal(height(map,8,6),5);
+  assert.ok(stroke.finish());
+  const together=createMap({width:20,height:18,cellMeters:1});
+  stamp(together,[[8,6],[6,6]],options);
+  assert.deepEqual(map.terrain.heights,together.terrain.heights);
+
+  const half=createMap({width:36,height:36,cellMeters:.5});
+  stamp(half,[[12,12],[12,13],[13,12],[13,13]],options);
+  assert.equal(height(half,16,12),sample);
+  assert.equal(height(half,24,12),0);
+});
+
+test('plateau shoulders stop at explicit walls and at diagonal point contact over void',()=>{
+  const map=createMap({width:10,height:10,cellMeters:1});
+  stamp(map,[[4,4]],{tool:'cliff',level:3});
+  stamp(map,[[4,4]],{tool:'plateau',level:5,plateauTransition:5});
+  assert.equal(height(map,4,4,4,4),5);
+  assert.equal(height(map,4,4,3,4),0);
+  assert.equal(height(map,5,4,5,4),0);
+  assert.equal(height(map,6,4),0);
+  assert.ok(buildCtePacket(map,catalog));
+
+  const voidMap=createMap({width:2,height:2,cellMeters:1});
+  voidMap.terrain.voidMask=[true,false,false,true];
+  stamp(voidMap,[[0,1]],{tool:'plateau',level:5,plateauTransition:5});
+  assert.equal(height(voidMap,1,1,0,1),5);
+  assert.equal(height(voidMap,2,0,1,0),0);
+});
+
 test('flood fill respects cliff seams and replacement leaves elevation intact',()=>{
   const map=createMap();
   stamp(map,[[7,6]],{tool:'cliff',level:3});

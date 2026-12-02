@@ -492,13 +492,11 @@ function gradeSpan(source,path,settings,fragment=false) {
     }
   }
   const compiled=buildCtePacket(map,catalog,{draft:true});
-  const preexisting=new Set(original.diagnostics.map(row=>row.message));
-  const invalid=compiled.diagnostics.filter(row=>!preexisting.has(row.message));
+  const preexisting=new Set(original.diagnostics.filter(row=>row.kind==='water').map(row=>row.id));
+  const invalid=compiled.diagnostics.filter(row=>row.kind==='water'&&!preexisting.has(row.id));
   if(invalid.length)return result(null,path,0,invalid.map(row=>{
-    const entity=source.entities.find(({id})=>id===row.id),structure=source.structures.find(({id})=>id===row.id);
-    const water=source.water.find(({id})=>id===row.id)?.seed;
-    const where=entity?[[entity.x,entity.y]]:structure?[structure.start,structure.end]:water?[[water.x,water.y]]:[];
-    return issue('domain',row.message,where);
+    const seed=source.water.find(({id})=>id===row.id)?.seed;
+    return issue('domain',row.message,seed?[[seed.x,seed.y]]:[]);
   }),{minLength});
   const proof={path,cells,half,radius:actorRadius,slope,samples,pins:profile.pins,terrainSurfaceId,topology};
   const cache=obstacleCache(compiled,topology,terrainSurfaceId);

@@ -1,8 +1,7 @@
-import {buildCtePacket, cteWaterGeometry, previewCteFlood} from '../src/cte/map.mjs';
+import {buildCtePacket, cteWaterGeometry, minimumCteConnectorRun} from '../src/cte/map.mjs';
 import {containsFootprint} from '../src/cte/movement.mjs';
-import {traceWaterfall} from '../src/cte/waterfalls.mjs';
 import {previewFlood, waterHalfRefs, wetPolygon} from '../src/cte/water.mjs';
-import {uniqueId} from './document.mjs';
+import {fitWaterfall} from './waterfall-fit.mjs';
 import {createTerrainStroke} from './terrain-edit.mjs';
 
 const names={bridge:'교량',stairs:'계단',ramp:'경사로',waterfall:'폭포'};
@@ -13,11 +12,11 @@ const ground=(packet,x,y)=>packet.editorCollision.support(x,y,Infinity,face=>fac
 
 function inspect(source,row,original,catalog) {
   const compiled=buildCtePacket(source,catalog,{draft:true});
-  const before=new Set(original.diagnostics.map(key));
-  const issues=compiled.diagnostics.filter(issue=>!before.has(key(issue)));
-  const own=issues.find(issue=>issue.id===row.id);
+  const own=compiled.diagnostics.find(issue=>issue.id===row.id&&issue.kind==='structures');
   if(own)return {issue:own};
-  if(issues.length)return {issue:issues[0]};
+  const before=new Set(original.diagnostics.filter(issue=>issue.kind==='water').map(key));
+  const waterIssue=compiled.diagnostics.find(issue=>issue.kind==='water'&&!before.has(key(issue)));
+  if(waterIssue)return {issue:waterIssue};
   if(row.kind==='waterfall')return {};
 
   const link=compiled.cte.links.find(link=>link.id===row.id);
@@ -129,12 +128,21 @@ function connectorFooting(source,row,base) {
     const p=xy(first+(last-first)*i/n,cross+across);
     wetPeak=Math.max(wetPeak,base.editorCollision.support(...p,Infinity,face=>face.kind==='water')?.z??-Infinity);
   }
-  const highLimit=row.kind==='stairs'?Math.max(.24,Math.floor(length/.38-1)*.24):length*.4;
   let rise=ends[1]-ends[0];
-  if(row.kind!=='bridge'&&Math.abs(rise)<.12)rise=Math.min(1.2,highLimit,length*.25);
-  rise=clamp(rise,-highLimit,highLimit);
-  const middle=(ends[0]+ends[1])/2;
-  let z0=middle-rise/2,z1=middle+rise/2;
+  let z0=ends[0];
+  if(row.kind!=='bridge'&&row.drop!==undefined){
+    if(!Number.isFinite(row.drop)||row.drop<=0)throw Error('높이 차이는 0m보다 크게 입력하세요.');
+    const minimum=minimumCteConnectorRun(row.kind,row.drop);
+    if(length+1e-7<minimum)
+      throw Error(`높이 차이 ${row.drop}m에는 양 끝 사이가 최소 ${Math.ceil(minimum*100)/100}m 필요합니다. 아래쪽 지점을 더 멀리 지정하세요.`);
+    rise=-row.drop;
+  }else{
+    const highLimit=row.kind==='stairs'?Math.max(.24,Math.floor(length/.38-1)*.24):length*.4;
+    if(row.kind!=='bridge'&&Math.abs(rise)<.12)rise=Math.min(1.2,highLimit,length*.25);
+    rise=clamp(rise,-highLimit,highLimit);
+    z0=(ends[0]+ends[1]-rise)/2;
+  }
+  let z1=z0+rise;
   const clearance=Math.max(0,wetPeak+.15-Math.min(z0,z1));
   z0+=clearance;z1+=clearance;
   const treads=Math.ceil(Math.abs(rise)/.24)+1;
@@ -143,8 +151,8 @@ function connectorFooting(source,row,base) {
 
   const cells=cellsIn(axis,lo-1,hi+1,left,right);
   if(terrain.cliffEdges.length)stamp(map,cells,{tool:'eraseCliff'});
-  // Make both approaches a dry, walkable plane. Preserve any existing void or
-  // lower ground between them instead of raising a new belly beneath the deck.
+  // Make both approaches dry and walkable. The interior is lowered so
+  // the authored surface, rather than its old ground, carries movement.
   for(const [x,y] of [...cellsIn(axis,lo-1,lo,left,right),...cellsIn(axis,hi,hi+1,left,right)])
     map.terrain.voidMask[y*width+x]=false;
   for(let u=left;u<=right;u++)for(let t=lo-1;t<=hi+1;t++){
@@ -165,79 +173,6 @@ function depthWater(source) {
     source.structures.some(row=>row.kind==='waterfall'&&row.lip!==undefined);
 }
 
-function automaticFall(source,row,base,catalog) {
-  const axis=axisFor(source.grid,row.start,row.end);
-  const {lo,hi,step,xy,vertex,alongLimit,acrossLimit}=axis;
-  const seam=Math.round(axis.cross);
-  if(lo<1||hi>=alongLimit||hi-lo<1||seam<2||seam+2>acrossLimit)
-    throw Error('폭포 너비를 한 셀 이상 그으세요. 양쪽에 작은 수역을 만들도록 경계에서 두 셀 이상 떨어진 곳을 선택하세요.');
-  const cellsBefore=cellsIn(axis,lo-1,hi+1,seam-2,seam);
-  const cellsAfter=cellsIn(axis,lo-1,hi+1,seam,seam+2);
-  const footprint=new Set([...cellsBefore,...cellsAfter].map(p=>p.join(',')));
-  const map=structuredClone(source);
-  const keep=p=>!footprint.has(p.slice(0,2).join(','));
-  const affected=new Set(source.water.filter(w=>w.cells.some(p=>!keep(p))).map(w=>w.id));
-  map.water=map.water.filter(water=>{
-    if(!affected.has(water.id))return true;
-    water.cells=water.cells.filter(keep);
-    if(water.halves)water.halves=water.halves.filter(keep);
-    if(water.cells.length)return true;
-    if(source.structures.some(s=>s.kind==='waterfall'&&(s.from===water.id||s.to===water.id)))
-      throw Error(`수역 ${water.id}에 이미 연결된 폭포가 있습니다. 새 폭포의 너비를 줄이거나 옆에 배치하세요.`);
-    affected.delete(water.id);
-    return false;
-  });
-  const center=(lo+hi)/2;
-  const before=xy(center,seam-.65),after=xy(center,seam+.65);
-  const initial=source.authoring?.initialHeight??0;
-  const beforeZ=ground(base,...before)?.z??initial,afterZ=ground(base,...after)?.z??initial;
-  const forward=beforeZ>=afterZ;
-  const direction=vertex(0,forward?1:-1);
-  const flow=direction.map(value=>value*.45);
-  const {terrain:{heights},grid:{width}}=source;
-  const rim=cells=>cells.flatMap(([x,y])=>[heights[y*(width+1)+x],heights[y*(width+1)+x+1],
-    heights[(y+1)*(width+1)+x],heights[(y+1)*(width+1)+x+1]]);
-  const upperBed=Math.max(beforeZ,afterZ,...rim(forward?cellsBefore:cellsAfter))+.35;
-  const lowerBed=Math.min(beforeZ,afterZ,...rim(forward?cellsAfter:cellsBefore))-.65;
-  const pools=[
-    {prefix:'fall-upper',cells:forward?cellsBefore:cellsAfter,bed:upperBed,waterLevel:upperBed+.24,
-      seed:forward?before:after},
-    {prefix:'fall-lower',cells:forward?cellsAfter:cellsBefore,bed:lowerBed,waterLevel:lowerBed+.34,
-      seed:forward?after:before}
-  ];
-  if([...cellsBefore,...cellsAfter].some(([x,y])=>map.terrain.voidMask[y*map.grid.width+x]))
-    throw Error('폭포의 두 수역을 받칠 지표가 필요합니다. 지도 가장자리나 빈 땅에서 한 셀 안쪽으로 옮기세요.');
-  // Form both bounded terraces before running the ordinary flood algorithm.
-  for(const pool of pools)stamp(map,pool.cells,{tool:'cliff',level:pool.bed});
-  if(affected.size&&!refitWater(map,[],affected))
-    throw Error('폭포가 기존 물길을 가릅니다. 끝점을 옮기거나 폭포 너비를 줄이세요.');
-  const depth=depthWater(source);
-  const ids=pools.map(pool=>{
-    const id=uniqueId(map,pool.prefix);
-    const entry={id,cells:pool.cells,flow,level:pool.waterLevel};
-    if(depth){
-      const [x,y]=pool.seed;
-      const fill=previewCteFlood(map,{x,y},pool.waterLevel);
-      if(fill.openEdges.length||fill.cells.some(p=>!footprint.has(p.join(',')))||
-        fill.contacts.some(contact=>contact.kind!=='cliff'))
-        throw Error('폭포 수역이 기존 물길에 흘러들어갑니다. 시작·끝점을 조금 옮기세요.');
-      Object.assign(entry,{cells:fill.cells,halves:fill.halves,seed:fill.seed});
-    }
-    map.water.push(entry);
-    return id;
-  });
-
-  const start=xy(axis.first,seam),end=xy(axis.last,seam),[from,to]=ids;
-  const fitted={...row,start,end,from,to};
-  if(depth){
-    const preview=buildCtePacket(map,catalog,{draft:true});
-    const trace=traceWaterfall(preview.editorWaterfallCandidates,start,end,{from,to,maxDistance:step*.3});
-    fitted.start=trace.start;fitted.end=trace.end;fitted.lip=trace.lip;
-  }
-  map.structures.push(fitted);
-  return {map,row:fitted};
-}
-
 /** Install a validated structure and its support as one editable change. */
 export function fitStructure(source,row,catalog={},original=buildCtePacket(source,catalog,{draft:true})) {
   if(!Object.hasOwn(names,row?.kind)||typeof row.id!=='string'||!point(row.start)||!point(row.end))
@@ -246,27 +181,17 @@ export function fitStructure(source,row,catalog={},original=buildCtePacket(sourc
   if(len<source.grid.cellMeters/2)throw Error('시작점과 끝점을 조금 더 떨어뜨리세요.');
   if([row.start,row.end].some(([x,y])=>!containsFootprint(original.bounds,{x,y})))
     throw Error('지도 안에서 양 끝점을 선택하세요.');
-  if(row.kind!=='waterfall'&&(!Number.isFinite(row.width)||row.width<.8||
-    row.width>Math.min(original.bounds[2]-original.bounds[0],original.bounds[3]-original.bounds[1])))
+  if(!Number.isFinite(row.width)||row.width<.8||
+    row.width>Math.min(original.bounds[2]-original.bounds[0],original.bounds[3]-original.bounds[1]))
     throw Error('구조물 폭은 0.8m 이상이며 지도 너비 안에 들어와야 합니다.');
 
-  let direct=row;
-  if(row.kind==='waterfall'){
-    try{
-      const {start,end,lip,from,to}=traceWaterfall(original.editorWaterfallCandidates,row.start,row.end,{
-        from:row.from,to:row.to,maxDistance:Math.max(.35,source.grid.cellMeters*.45)});
-      direct={...row,start,end,lip,from,to};
-    }catch{
-      direct=row.from&&row.to&&!depthWater(source)?row:null;
-    }
-  }
-  if(direct){
-    const candidate={...source,structures:[...source.structures,direct]};
-    if(!inspect(candidate,direct,original,catalog).issue)return candidate;
+  if(row.kind!=='waterfall'){
+    const candidate={...source,structures:[...source.structures,row]};
+    if(!inspect(candidate,row,original,catalog).issue)return candidate;
   }
 
   try{
-    const fitted=row.kind==='waterfall'?automaticFall(source,row,original,catalog):connectorFooting(source,row,original);
+    const fitted=row.kind==='waterfall'?fitWaterfall(source,row,original):connectorFooting(source,row,original);
     let {issue}=inspect(fitted.map,fitted.row,original,catalog);
     if(issue?.kind==='water'&&fitted.changed){
       const area=new Set(fitted.changed.map(p=>p.join(',')));
@@ -278,7 +203,7 @@ export function fitStructure(source,row,catalog={},original=buildCtePacket(sourc
     return fitted.map;
   }catch(error){
     if(/^(cliff:|cliff vertex|splitVertices|cliffEdges )/.test(error.message))
-      throw Error('기존 절벽의 높낮이가 서로 바뀌는 지점입니다. 구조물 위치를 한 셀 옮겨 보세요.');
+      throw Error('기존 절벽 접합부와 구조물의 경계가 겹칩니다. 구조물 위치를 한 셀 옮겨 보세요.');
     throw error;
   }
 }

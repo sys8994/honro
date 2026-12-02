@@ -137,16 +137,22 @@ export function renderTerrainPalette({state,terrainTools,GROUND_MATERIALS,terrai
   previousTool=state.tool;
   const shape=()=>stateSelect('shape','모양',[['square','사각'],['circle','원형']],state.shape);
   const falloff=()=>stateSelect('falloff','가장자리',[['hard','균일'],['soft','부드럽게']],state.falloff);
+  const toggle=(key,label,detail)=>`<label class="sculpt-toggle" ${hint(label,detail)}><input type="checkbox" data-setting="${key}"${state[key]?' checked':''}><span>${label}</span></label>`;
   const level=()=>`<div class="level-settings">${stateInput('level','목표 m',state.level,'step=".05"')}<details data-dropdown class="inline-dropdown"><summary aria-expanded="false" ${hint('고도 프리셋','절대 고도 값을 빠르게 선택합니다.')}>${chromeIcon('down')}</summary><div class="menu level-menu">${[0,3,6,9,12].map(z=>`<button type="button" data-level="${z}" aria-pressed="${z===state.level}">${z} m</button>`).join('')}</div></details></div>`;
   const swatches=`<div class="swatches" role="group" aria-label="지표 재질">${GROUND_MATERIALS.map(key=>`<button class="swatch" type="button" data-material="${key}" aria-pressed="${key===state.material}" ${hint(materialNames[key])}><i aria-hidden="true" style="--swatch:${terrainColors[key]}"></i><span>${materialNames[key]}</span></button>`).join('')}</div>`;
   const sculptSetting=()=>{
     if(state.tool==='smooth')return stateInput('smoothStrength','강도',state.smoothStrength,'min="0" max="1" step=".1"');
-    if(state.tool==='plateau')return level();
-    return stateInput('amount','간격 m',state.amount,'min="0.01" max="8" step=".05"');
+    if(state.tool==='plateau')return level()+toggle('smoothPlateau','부드러운 평탄화','브러시 안을 평탄하게 맞추고 바깥 지형과 자연스럽게 이어 줍니다.')+
+      (state.smoothPlateau?stateInput('plateauTransition','전이 범위 m',state.plateauTransition,'min="0" step=".1"'):'');
+    const raise=state.tool==='raise',enabled=raise?'limitRaise':'limitLower';
+    const limit=raise?'raiseMax':'lowerMin',label=raise?'최대 높이':'최소 높이';
+    return stateInput('amount','간격 m',state.amount,'min="0.01" max="8" step=".05"')+
+      toggle(enabled,label+' 적용',raise?'지정한 높이보다 높아지지 않도록 올립니다.':'지정한 높이보다 낮아지지 않도록 내립니다.')+
+      (state[enabled]?stateInput(limit,label+' m',state[limit],'min="-100000" max="100000" step="any"'):'');
   };
   const localSettings={
     material:()=>`${swatches}<details class="panel-options"><summary>브러시 모양</summary>${shape()}</details>`,
-    sculpt:()=>`${sculptSetting()}<details class="panel-options"><summary>브러시 설정</summary>${falloff()}${shape()}</details>`,
+    sculpt:()=>`${sculptSetting()}<details class="panel-options"><summary>브러시 설정</summary>${state.tool==='plateau'?'':falloff()}${shape()}</details>`,
     water:()=>`${state.tool==='water'?`<p class="tool-help">바닥과 물가를 함께 조형합니다.</p>${stateInput('waterLevel','수위 m',state.waterLevel,'step="any"')}<div class="palette-row">${stateInput('flowX','흐름 X',state.flowX,'step=".1"')}${stateInput('flowY','흐름 Y',state.flowY,'step=".1"')}</div><details class="panel-options"><summary>브러시 모양</summary>${shape()}</details>`:''}${waterTool()?`${state.tool==='flood'?stateInput('waterLevel','수위 m',state.waterLevel,'step="any" required'):''}<div id="water-controls"></div>`:''}`,
   };
   const bar=Object.entries(groups).map(([key,[name,picture,,description]])=>`<button type="button" class="group-tool" data-tool-group="${key}" aria-pressed="${key===displayedGroup}" aria-controls="terrain-group-${key}" ${hint(name,description)}>${chromeIcon(picture)}</button>`).join('');
