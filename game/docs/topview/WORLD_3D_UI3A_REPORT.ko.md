@@ -1,4 +1,4 @@
-# 혼로 UI-3A 모닥불 정비
+# 혼로 UI-3A 정비와 여정첩
 
 기준은 작업 시작 시 원격 `master`의 `4d670e95a659c1744a8d9f91f89c3579131d8f91`이다. 작업 브랜치는 `codex/world-3d-ui3a`다. CTE1.7, MAP-CS, SKILL-Q2, Act I P0 원격 참조를 확인하고 UI 소스와 실행 그래프 범위에서 작업했다. [총괄](WORLD_3D_UI3_PLAN.ko.md) · [상세 명세](WORLD_3D_UI3A_INTERFACE_PLAN.ko.md)
 
@@ -47,7 +47,7 @@
 
 `npm run build`, `npm --prefix game run typecheck`, `npm run test:camp-persistence`를 통과했다. `test:growth-resume`의 23장 구지도 저장 대조는 기준판에서도 장비 원장 필드 차이로 같은 단언에 실패했다. 전투에서는 읽기 전용 상세를 열고 닫은 후 같은 전투 객체와 랭크가 유지됐다. XY 진단 경로의 기존 기예 재생을 확인했다. 보존된 Workshop 실행판은 기준판과 변경판 모두 50개 장과 편집기 캔버스를 열었으며 두 화면에서 동일한 리소스 404 콘솔 메시지가 한 건씩 있었다. [XY와 Workshop 실행 기록](ui3a-evidence/compatibility.json)
 
-검수 환경은 Chromium과 SwiftShader다. 터치는 브라우저 에뮬레이션으로 실행했다. iOS·Android 실기와 전 장 완주는 검수 범위에서 제외했다. 사용자 UX·미술 검수용 브랜치이며 master 병합과 운영판 배포는 보류한다.
+검수 환경은 Chromium과 SwiftShader다. 터치는 브라우저 에뮬레이션으로 실행했다. iOS·Android 실기와 전 장 완주는 검수 범위에서 제외했다. 1차 검수 시점에는 master 병합과 운영판 배포를 보류했다.
 
 ```sh
 npm run build
@@ -58,3 +58,19 @@ for mode in normal fixture practice failure; do
 done
 python topview/tests/ui3a_review.py --mode normal --viewport 667x333 --out /tmp/honro-ui3a-short
 ```
+
+## 2026-12-02 후속 조작 개정
+
+작업을 시작할 때 `origin/master`는 `287a38b91`이었다. `codex/ui3a-rest-journey`에서 1차 UI-3A `040a60e7f`를 먼저 합쳤다. 작업 중 master에 반영된 CTE 절벽 보정 `baf8fc8ed`도 병합했다. [후속 명세](WORLD_3D_UI3A_INTERFACE_PLAN.ko.md)
+
+| 단계 | 구현과 실제 확인 |
+| --- | --- |
+| 동행과 말풍선 | 동행 몸을 누르면 해당 인물의 정비가 기본 수련 탭에서 열린다. 모닥불은 씬에 보이고 터치 대상에서 빠졌다. 말풍선으로 설오의 선택 대화를 완료하자 새 대화 윤곽과 점이 사라졌다. 9장 디버그 휴식터에서는 설오의 정비를 닫고 담허의 몸을 눌러 장비 설정을 열었다. |
+| 정비 상단과 기예 | 큰 이름, 초상, 경지, 출정 순서 변경과 닫기를 첫 줄에 뒀다. 새 프로필에서는 순서 변경이 비활성화되고, 4인 프로필에서는 순서를 내렸다가 복원할 수 있었다. 기예 슬롯과 항상 보이는 버튼을 탭 헤더에 뒀다. 급소시 투자 전후 슬롯 열 폭이 같고 상세 제목 안에 랭크와 투자 구획이 1칸 표시됐다. |
+| 여정첩 모달 | 휴식터 위로 모달을 열고 길목을 선택했다. 닫기 버튼과 Escape를 각각 써서 같은 휴식터와 열기 버튼의 초점으로 돌아왔다. 세로 터치와 짧은 가로 터치에서 휴식터와 3D 캔버스 객체의 동일성을 확인했다. 1440×900 PC에서 모달 폭은 1060px였다. |
+
+PC 1440·1140·1040px의 정비 폭은 각각 780·706.8·650px였다. 333px 세로와 667px 짧은 가로를 포함한 아홉 화면에서 가로 스크롤은 0px였고, 기예·슬롯·탭의 중심은 44px 이상 터치 영역에서 조작할 수 있었다. 세로·가로 신규 프로필에서 수련점 3→2, 급소시 랭크와 장착, 전용 장비, 새로고침 후 저장 상태를 대조했다. 평사 시연 표적 체력은 2400→2327이었다. 4인 디버그 프로필에서 공용 장비 이동과 상시 기예 비교를 확인했다. 허공터의 임시 구성, 시연 재시도와 저장 실패 후 재시도도 확인했다.
+
+1차 전후 캡처는 위 표에 있다. 후속 실제 캡처와 브라우저 기록은 `_local/reports/ui3a-followup/`의 `desktop`, `fixture`, `portrait`, `landscape`, `practice`, `failure`에 남겼다.
+
+`npm run build`, `npm --prefix game run typecheck`, `npm run test:camp-persistence`, `npm run test:journey-stage-departure`를 통과했다. `test:rest-hub-journey-flow`는 이동·저장·디버그 11개 사례가 통과했고, 이어지는 허공터 케이스에서 테스트 더블의 `HonroPortraits.markup`이 없어 중단됐다. 동일한 중단을 기준판에서도 재현했고 실제 Chromium의 허공터는 통과했다.
