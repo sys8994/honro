@@ -36,8 +36,10 @@ test('new map defaults drive anchored resize without moving retained world geome
   assert.deepEqual(larger.map.grid.origin,[9,18]);
   assert.deepEqual(larger.oldBounds,[10,20,18,26]);
   assert.deepEqual(larger.newBounds,[9,18,18,27]);
-  assert.deepEqual(larger.map.playBounds,larger.newBounds);
-  assert.deepEqual(larger.map.environment.cameraBounds,[4,13,22,31]);
+  // CTE1.7 keeps established world domains when extending terrain alone.
+  assert.deepEqual(larger.map.playBounds,map.playBounds);
+  assert.deepEqual(larger.map.environment.cameraBounds,map.environment.cameraBounds);
+  assert.deepEqual(resizeMap(map,9,9,'center',{expandPlayBounds:true}).map.playBounds,larger.newBounds);
   assert.deepEqual(corners(larger.map,4,2),corners(map,3,0));
   assert.deepEqual(corners(larger.map,3,2),corners(map,2,0));
   assert.equal(larger.map.terrain.heights[0],1.25);

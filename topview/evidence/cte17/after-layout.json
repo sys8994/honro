@@ -1,0 +1,62 @@
+[
+  {
+    "body": 1440,
+    "innerWidth": 1440,
+    "world": {
+      "x": 236,
+      "y": 83,
+      "width": 1204,
+      "height": 788
+    },
+    "palette": {
+      "x": 10,
+      "y": 447,
+      "width": 205,
+      "height": 336.09375
+    },
+    "visibleControls": 16,
+    "fields": 1,
+    "width": 1440,
+    "height": 900
+  },
+  {
+    "body": 1280,
+    "innerWidth": 1280,
+    "world": {
+      "x": 236,
+      "y": 83,
+      "width": 1044,
+      "height": 608
+    },
+    "palette": {
+      "x": 10,
+      "y": 420,
+      "width": 205,
+      "height": 336.09375
+    },
+    "visibleControls": 16,
+    "fields": 1,
+    "width": 1280,
+    "height": 720
+  },
+  {
+    "body": 1024,
+    "innerWidth": 1024,
+    "world": {
+      "x": 226,
+      "y": 83,
+      "width": 798,
+      "height": 656
+    },
+    "palette": {
+      "x": 10,
+      "y": 420,
+      "width": 195,
+      "height": 336.09375
+    },
+    "visibleControls": 16,
+    "fields": 1,
+    "width": 1024,
+    "height": 768
+  }
+]

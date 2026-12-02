@@ -2,7 +2,7 @@
 // The atlas projection is used only for existing walking, effects and campaign data.
 import {buildWorldCollision} from './world3d-collision.mjs';
 import {worldCoordinates} from './world3d-coordinates.mjs';
-import {createCteMovement} from './cte/movement.mjs';
+import {createCteMovement, playBoundaryExit} from './cte/movement.mjs';
 import {previewFlight,previewFlightSteps} from './flight.mjs';
 import {flightTerms,inverseBallistics} from './inverse-ballistics.mjs';
 import {actorKind} from './body.mjs';
@@ -571,7 +571,17 @@ export function withWorldCombat(Base,C,space,world){
     }
     spatialFrostAnchor(p){
       const at=p.xyz,floor=support(at.x,at.y,at.z+.10,face=>face.landable);
-      return floor&&Math.abs(at.z-floor.z)<=.42?legacy(floor,floor):undefined;
+      const movement=world.movement;
+      return floor&&(!movement?.hasExterior||movement.withinPlay(floor))&&Math.abs(at.z-floor.z)<=.42
+        ?legacy(floor,floor):undefined;
+    }
+    createZone(p,kind,attached){
+      const movement=world.movement;
+      if(movement?.hasExterior){
+        const location=attached?this.actorWorld(attached):p.xyz??toWorld(p.x,p.y);
+        if(!movement.withinPlay(location))return;
+      }
+      return super.createZone(p,kind,attached);
     }
     spatialFrostDistance(u,zone){
       if(!this.usesWorldCombat||!zone.worldAnchor)return;
@@ -1489,7 +1499,13 @@ export function withWorldCombat(Base,C,space,world){
       const upper=Math.max(radius,.86);
       const upperAt=q=>({...q,z:q.z+upper});
       const wall=make(this.sweepTerrain(upperAt(from),upperAt(to),radius),upper);
-      return floor&&(!wall||floor.t<=wall.t)?floor:wall;
+      const physical=floor&&(!wall||floor.t<=wall.t)?floor:wall;
+      const exit=world.movement?.hasExterior&&playBoundaryExit(world.movement.playBounds,from,to,u.r/scale);
+      if(exit&&(!physical||exit.t<physical.t)){
+        const limit={...exit,id:'play-bounds',kind:'play-boundary',landable:false};
+        return {...this.worldHit(limit),worldSurface:limit};
+      }
+      return physical;
     }
     abortRush(p){
       const u=this.unit(p.owner);

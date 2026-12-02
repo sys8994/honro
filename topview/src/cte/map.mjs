@@ -1,5 +1,5 @@
 import {buildWorldCollision} from '../world3d-collision.mjs';
-import {createCteMovement, MAX_WALK_SLOPE, placementOverlaps} from './movement.mjs';
+import {containsFootprint, createCteMovement, MAX_WALK_SLOPE, placementOverlaps} from './movement.mjs';
 import {compileWater, previewFlood, WATER_DEPTH_LIMIT} from './water.mjs';
 import {validateWaterfall, waterfallCandidates} from './waterfalls.mjs';
 
@@ -23,6 +23,25 @@ function stable(value) {
 }
 export const serializeCteMap = source => JSON.stringify(stable(source), null, 2) + '\n';
 export const loadCteMap = text => JSON.parse(text);
+
+const isBounds=rect=>Array.isArray(rect)&&rect.length===4&&rect.every(finite)&&rect[0]<rect[2]&&rect[1]<rect[3];
+
+export function cteBounds({grid,playBounds,environment}) {
+  const {width,height,cellMeters,origin:[x,y]}=grid;
+  const terrainBounds=[x,y,x+width*cellMeters,y+height*cellMeters];
+  const cameraExplicit=environment?.cameraBounds!=null;
+  return {terrainBounds,playBounds:playBounds??terrainBounds,
+    cameraBounds:environment?.cameraBounds??playBounds??terrainBounds,cameraExplicit};
+}
+
+export function validateCteBounds(source) {
+  const result=cteBounds(source),{terrainBounds,playBounds,cameraBounds}=result;
+  check(isBounds(playBounds)&&playBounds[0]>=terrainBounds[0]-EPS&&playBounds[1]>=terrainBounds[1]-EPS
+    &&playBounds[2]<=terrainBounds[2]+EPS&&playBounds[3]<=terrainBounds[3]+EPS,
+    'playBounds','expected a rectangle inside the terrain grid');
+  check(isBounds(cameraBounds),'environment.cameraBounds','expected a world XY rectangle');
+  return result;
+}
 
 /** Connected height fans at an authored vertex, shared by the editor and compiler. */
 export function cteTerrainTopology(source,{ignoreOverrides=false}={}) {
@@ -405,8 +424,11 @@ function foundationSamples(rings) {
 }
 
 /** Resolve a draft anchor against the current geometry and catalog. */
-export function resolveCtePlacement(row,{collision,movement,bounds,doodads={},placements=[]}) {
+export function resolveCtePlacement(row,{collision,movement,bounds,playBounds,doodads={},placements=[]}) {
   const prop=row.kind==='doodad'&&Object.hasOwn(doodads,row.asset)?doodads[row.asset]:undefined;
+  const terrainDomain=!!prop&&!row.editorBuilding;
+  const limit=terrainDomain?(movement.terrainBounds??collision.bounds??bounds):
+    (movement.playBounds??playBounds??bounds??collision.bounds);
   const {id,x:px,y:py}=row;
   check([px,py,row.zOffset??0].every(finite)&&(row.kind==='unit'||prop&&prop.type!=='bridge'),
     id,'invalid actor coordinates or unregistered point Doodad');
@@ -417,19 +439,20 @@ export function resolveCtePlacement(row,{collision,movement,bounds,doodads={},pl
   check(finite(radius)&&radius>0,id,'invalid footprint radius');
   const surface=collision.support(px,py,row.ceiling??Infinity,f=>f.landable&&f.surfaceId===row.surfaceId);
   const z=row.airborne ? row.z : surface?.z+(row.zOffset??0);
-  check(finite(z)&&(foundations?foundations.flat().every(p=>p.x>=bounds[0]-EPS&&p.y>=bounds[1]-EPS&&p.x<=bounds[2]+EPS&&p.y<=bounds[3]+EPS)
-    :px-radius>=bounds[0]-EPS&&py-radius>=bounds[1]-EPS&&px+radius<=bounds[2]+EPS&&py+radius<=bounds[3]+EPS),
-    id,`invalid support ${row.surfaceId} at (${px}, ${py})`);
+  check(finite(z),id,`invalid support ${row.surfaceId} at (${px}, ${py})`);
+  check(foundations?foundations.flat().every(p=>containsFootprint(limit,p)):
+    containsFootprint(limit,{x:px,y:py},radius),id,
+    `footprint is outside ${terrainDomain?'terrain':'play'} bounds at (${px}, ${py})`);
   if(!row.airborne) {
     if(foundations){
       for(const p of foundationSamples(foundations)){
         const foot=collision.support(p.x,p.y,Infinity,f=>f.landable&&f.surfaceId===row.surfaceId);
-        const issue=movement.standIssue(foot,0,undefined,false,id);
+        const issue=movement.standIssue(foot,0,undefined,false,id,terrainDomain);
         check(!issue,id,`${issue} at foundation (${p.x}, ${p.y})`);
         check(prop.surfaces.includes(foot.material),id,`Doodad foundation has an invalid material at (${p.x}, ${p.y})`);
       }
     }else{
-      const issue=movement.standIssue(surface,radius,undefined,false,id);
+      const issue=movement.standIssue(surface,radius,undefined,false,id,terrainDomain);
       check(!issue,id,`${issue} at (${px}, ${py})`);
       if(prop)check(movement.footprint(surface,radius).every(f=>f&&prop.surfaces.includes(f.material)),id,
         `Doodad footprint has an invalid material at (${px}, ${py})`);
@@ -469,12 +492,7 @@ export function buildCtePacket(source,doodads={}, {draft=false}={}) {
   check([water,structures,entities,locations].every(Array.isArray),'source','water, structures, entities and locations must be arrays');
   const geometry=cteWaterGeometry(source),{grid,cells}=geometry;
   const {width:w,height:h,origin:[x,y],cellMeters:m}=grid;
-  const bounds=[x,y,x+w*m,y+h*m];
-  const playBounds=source.playBounds??bounds,cameraBounds=environment?.cameraBounds??bounds;
-  const rectangle=r=>Array.isArray(r)&&r.length===4&&r.every(finite)&&r[0]<r[2]&&r[1]<r[3];
-  check(rectangle(playBounds)&&playBounds[0]>=bounds[0]&&playBounds[1]>=bounds[1]
-    &&playBounds[2]<=bounds[2]&&playBounds[3]<=bounds[3],'playBounds','expected a rectangle inside the terrain grid');
-  check(rectangle(cameraBounds),'environment.cameraBounds','expected a world XY rectangle');
+  const {terrainBounds:bounds,playBounds,cameraBounds}=validateCteBounds(source);
   const ids=new Set([terrain.surfaceId]);
   const diagnostics=[],draftPlacements=[];
   const attempt=(row,kind,build)=>{
@@ -521,7 +539,7 @@ export function buildCtePacket(source,doodads={}, {draft=false}={}) {
   for(const row of entities) {
     const placed=attempt(row,'entities',()=>{
       claim(row,'entities');
-      return resolveCtePlacement(row,{collision,movement,bounds:playBounds,doodads,placements});
+      return resolveCtePlacement(row,{collision,movement,doodads,placements});
     });
     if(placed)placements.push(placed);
     else if(draft&&row&&finite(row.x)&&finite(row.y)){

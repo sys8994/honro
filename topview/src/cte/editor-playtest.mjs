@@ -102,6 +102,15 @@ export function launchCteEditorBattle(app,chapter,G=globalThis) {
     honroObjectives:enemies?[{id:'cte-editor-clear',type:'clear',label:'배치한 적 처치'}]:[],
     tvPopulation:enemies,honroActiveLimit:Math.max(1,enemies)
   });
+  if(spatial.movement?.hasExterior){
+    // Native winged AI uses this region for patrol and recoil; retain the
+    // full battle size for projectiles, rendering and the minimap.
+    const [x,y,right,bottom]=packet.cte.playBounds;
+    const leftTop=spatial.toLegacy({x,y}),rightBottom=spatial.toLegacy({x:right,y:bottom});
+    battle.honroMap={...battle.honroMap,flightRegion:{
+      left:leftTop.x,top:leftTop.y,right:rightBottom.x,bottom:rightBottom.y
+    }};
+  }
   battle.units=editorActors.map((entry,index)=>makeActor(G,battle,profile,app.stage,spatial,entry,index));
   battle.active=battle.units.find(u=>u.side===0).id;
   core.initializePlayerTurnOrder(battle,profile);

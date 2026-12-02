@@ -1,6 +1,7 @@
-import {CTE_SCHEMA, GROUND_MATERIALS, cteTerrainTopology, cteWaterGeometry} from '../src/cte/map.mjs';
+import {CTE_SCHEMA, GROUND_MATERIALS, cteBounds, validateCteBounds, cteTerrainTopology, cteWaterGeometry} from '../src/cte/map.mjs';
 import {waterCells,wetPolygon} from '../src/cte/water.mjs';
 import {uniqueId} from './document.mjs';
+import {extendTerrain} from './random-terrain.mjs';
 export {generateTerrain} from './random-terrain.mjs';
 
 const EPS=1e-7;
@@ -35,19 +36,34 @@ function heightValue(value) {
 }
 
 export function createMap({id='new-map',title='새 지도',width=32,height=24,cellMeters=1.6,
-  tileset='yeonmok',material,initialHeight}={}) {
+  tileset='yeonmok',material,initialHeight,playInset=0,playBounds,cameraBounds}={}) {
   dimensions(width,height);
   if(!Number.isFinite(cellMeters)||cellMeters<.4||cellMeters>8)throw Error('셀 크기는 0.4~8m입니다.');
   const theme=CTE_TILESETS.find(row=>row.id===tileset);
   if(!theme)throw Error('등록된 Tileset을 선택하세요.');
   material=materialValue(material??theme.material);
   initialHeight=heightValue(initialHeight??theme.height);
-  return {schemaVersion:CTE_SCHEMA,mapId:id,grid:{width,height,cellMeters,origin:[0,0]},
+  const insets=Array.isArray(playInset)?playInset:Array(4).fill(playInset);
+  if(!playBounds&&(insets.length!==4||insets.some(n=>!Number.isFinite(n)||n<0)))throw Error('플레이 여백을 확인하세요.');
+  const domain=playBounds??[insets[0]*cellMeters,insets[1]*cellMeters,
+    (width-insets[2])*cellMeters,(height-insets[3])*cellMeters];
+  const source={schemaVersion:CTE_SCHEMA,mapId:id,grid:{width,height,cellMeters,origin:[0,0]},
     terrain:{surfaceId:'ground',heights:Array((width+1)*(height+1)).fill(initialHeight),
       materials:Array(width*height).fill(material),voidMask:Array(width*height).fill(false),cliffEdges:[],splitVertices:[]},
-    waterPolicy:'depth',water:[],structures:[],entities:[],locations:[],
-    environment:{title,climate:theme.climate,tileset:theme.id,...(theme.look?{look:theme.look}:{})},
+    playBounds:[...domain],waterPolicy:'depth',water:[],structures:[],entities:[],locations:[],
+    environment:{title,climate:theme.climate,tileset:theme.id,...(theme.look?{look:theme.look}:{}),
+      ...(cameraBounds!=null?{cameraBounds:[...cameraBounds]}:{})},
     authoring:{initialMaterial:material,initialHeight},campaign:{stage:1}};
+  validateCteBounds(source);
+  return source;
+}
+
+export function setMapBounds(source,{playBounds=cteBounds(source).playBounds,cameraBounds}={}) {
+  const next={...source,playBounds:[...playBounds],environment:{...source.environment}};
+  if(cameraBounds===null)delete next.environment.cameraBounds;
+  else if(cameraBounds!==undefined)next.environment.cameraBounds=[...cameraBounds];
+  validateCteBounds(next);
+  return next;
 }
 
 export function brushCells(map,x,y,size=1,shape='square') {
@@ -257,7 +273,7 @@ export function createTerrainStroke(map) {
   let original;
   let live=false;
   function apply(cells,options={}) {
-    const {tool='material',material='grass',level=0,amount=.25,falloff='hard',center,brushSize=options.size??1}=options;
+    const {tool='material',material='grass',level=0,amount=.25,smoothStrength=1,falloff='hard',center,brushSize=options.size??1}=options;
     const valid=editableCells(map,cells);
     if(!valid.length)return false;
     if(tool==='material'){
@@ -284,6 +300,8 @@ export function createTerrainStroke(map) {
     if(!['raise','lower','plateau','smooth'].includes(tool))return false;
     heightValue(level);
     if(!Number.isFinite(amount)||amount<0)throw Error('고도 변경량을 확인하세요.');
+    const strength=tool==='smooth'?(Number.isFinite(smoothStrength)?Math.max(0,Math.min(1,smoothStrength)):1):1;
+    if(strength===0)return false;
     const maxRadius=Math.SQRT2*brushSize/2+.01;
     const mapOverrides=map.terrain.splitVertices;
     for(const [cx,cy] of valid){
@@ -292,8 +310,8 @@ export function createTerrainStroke(map) {
         const vertex=vertexIndex(grid,x,y);
         const cells=original.fans(x,y).find(fan=>fan.includes(c));
         const key=vertex+':'+Math.min(...cells);
-        const weight=falloff==='soft'&&center&&brushSize>1
-          ?Math.max(.15,1-Math.hypot(x-center[0]-.5,y-center[1]-.5)/maxRadius):1;
+        const weight=strength*(falloff==='soft'&&center&&brushSize>1
+          ?Math.max(.15,1-Math.hypot(x-center[0]-.5,y-center[1]-.5)/maxRadius):1);
         if((weights.get(key)??0)>=weight)continue;
         weights.set(key,weight);
         const start=original.corner(x,y,c)[2];
@@ -455,26 +473,28 @@ function extractMap(source,{x,y,width,height},withObjects,clipLocations) {
     map.entities=[];map.locations=[];
   }
   const oldBounds=worldBounds(old);
-  const adjust=(rect,camera)=>rect.map((v,i)=>{
-    const delta=v-oldBounds[i];
-    const overscan=i<2?delta<0:delta>0;
-    return Math.abs(delta)<=EPS||camera&&overscan?bounds[i]+delta:v;
-  });
-  if(map.playBounds)map.playBounds=intersection(adjust(map.playBounds,false),bounds)??bounds;
-  if(map.environment?.cameraBounds){
-    const camera=adjust(map.environment.cameraBounds,true);
-    map.environment.cameraBounds=intersection(camera,bounds)?camera:bounds;
-  }
+  if(map.playBounds)map.playBounds=intersection(map.playBounds,bounds)??bounds;
   cteTerrainTopology(map);
   return {map,removed,truncated,changes,oldBounds,newBounds:bounds};
 }
 
-export function resizeMap(map,width,height,anchor='top-left') {
+export function resizeMap(map,width,height,anchor='top-left',{expandPlayBounds=false,playBounds,extend}={}) {
   if(!RESIZE_ANCHORS.some(([id])=>id===anchor))throw Error('크기 변경 기준점을 지정하세요.');
   const dx=map.grid.width-width,dy=map.grid.height-height;
   const x=anchor.includes('left')?0:anchor.includes('right')?dx:Math.floor(dx/2);
   const y=anchor.includes('top')?0:anchor.includes('bottom')?dy:Math.floor(dy/2);
   const result=extractMap(map,{x,y,width,height},true,true);
+  const {oldBounds,newBounds}=result,before=cteBounds(map).playBounds;
+  // Preserve the established play domain in world coordinates. Opt-in
+  // expansion extends it only on newly added sides, preserving any inset.
+  const desired=expandPlayBounds?before.map((v,i)=>v+(i<2?Math.min(0,newBounds[i]-oldBounds[i]):
+    Math.max(0,newBounds[i]-oldBounds[i]))):before;
+  const after=playBounds??intersection(desired,newBounds);
+  result.map.playBounds=[...(after??before)];
+  result.playBoundsChange={before:[...before],after:after?[...after]:null,requiresReset:!after};
+  if(after)validateCteBounds(result.map);
+  if(extend&&(width>map.grid.width||height>map.grid.height))
+    result.map=extendTerrain(map,result.map,extend);
   const cells=map.grid.width*map.grid.height-Math.min(map.grid.width,width)*Math.min(map.grid.height,height);
   if(cells>0)result.removed.unshift(`지형 ${cells}셀`);
   return {...result,removedCells:cells};
@@ -487,18 +507,21 @@ export function copyTerrain(map,rect) {
 }
 
 function coordinateTransform(width,height,action) {
-  const rotate=action==='rotateCW'||action==='rotateCCW';
-  if(!rotate&&action!=='flipX'&&action!=='flipY')throw Error('지원하지 않는 맵 변환입니다.');
+  const swap=['rotateCW','rotateCCW','transpose','antiTranspose'].includes(action);
+  if(!swap&&action!=='rotate180'&&action!=='flipX'&&action!=='flipY')throw Error('지원하지 않는 맵 변환입니다.');
   function point(x,y) {
     if(action==='rotateCW')return [height-y,x];
     if(action==='rotateCCW')return [y,width-x];
+    if(action==='rotate180')return [width-x,height-y];
+    if(action==='transpose')return [y,x];
+    if(action==='antiTranspose')return [height-y,width-x];
     if(action==='flipX')return [width-x,y];
     return [x,height-y];
   }
   const zero=point(0,0);
   const vector=(x,y)=>point(x,y).map((v,i)=>v-zero[i]);
   const cell=(x,y)=>point(x+.5,y+.5).map(Math.floor);
-  return {point,cell,vector,width:rotate?height:width,height:rotate?width:height};
+  return {point,cell,vector,width:swap?height:width,height:swap?width:height};
 }
 
 function overlapArea(first,second) {
@@ -591,6 +614,8 @@ function mapTransform(source,action,{onWaterRemap}={}) {
     return [Math.min(ends[0][0],ends[1][0]),Math.min(ends[0][1],ends[1][1]),
       Math.max(ends[0][0],ends[1][0]),Math.max(ends[0][1],ends[1][1])];
   };
+  const sameDiagonal=['rotate180','transpose','antiTranspose'].includes(action);
+  const transformHalf=half=>action==='antiTranspose'?half:1-half;
   for(let y=0;y<=old.height;y++)for(let x=0;x<=old.width;x++)
     terrain.heights[vertexIndex(grid,...t.point(x,y))]=source.terrain.heights[vertexIndex(old,x,y)];
   for(let i=0;i<old.width*old.height;i++){
@@ -612,12 +637,13 @@ function mapTransform(source,action,{onWaterRemap}={}) {
     const seed=tri?{...row.seed,x,y}:undefined;
     if(seed){
       const [a,b]=t.cell(tri[0],tri[1]),u=(x-ox)/m-a,v=(y-oy)/m-b;
-      seed.triangle=[a,b,v>u?1:0];
+      seed.triangle=[a,b,sameDiagonal?transformHalf(tri[2]):v>u?1:0];
     }
     return {...row,flow:t.vector(...row.flow),cells:row.cells.map(p=>t.cell(...p)),
+      ...(sameDiagonal&&row.halves?{halves:row.halves.map(([x,y,half])=>[...t.cell(x,y),transformHalf(half)])}:null),
       ...(row.seed&&{seed:seed??{...row.seed,x,y}})};
   });
-  transformWetHalves(source,map,t,world,onWaterRemap);
+  if(!sameDiagonal)transformWetHalves(source,map,t,world,onWaterRemap);
   map.structures=map.structures.map(row=>({...row,start:world(row.start),end:world(row.end),
     ...(row.lip&&{lip:row.lip.map(world)})}));
   map.entities=map.entities.map(row=>{

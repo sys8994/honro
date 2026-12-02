@@ -1,0 +1,97 @@
+{
+  "base": 0,
+  "cellMeters": 1.6,
+  "height": 30,
+  "presets": [
+    {
+      "correlation": 28,
+      "description": "넓고 완만한 전술 지면",
+      "detail": 16,
+      "direction": 10,
+      "id": "plain",
+      "name": "들판",
+      "range": 1.5,
+      "sample": "presets/plain.hmap.json",
+      "thumbnail": "presets/plain.jpg"
+    },
+    {
+      "correlation": 20,
+      "description": "서로 이어지는 둥근 구릉",
+      "detail": 30,
+      "direction": 0,
+      "id": "rolling",
+      "name": "구릉",
+      "range": 5,
+      "sample": "presets/rolling.hmap.json",
+      "thumbnail": "presets/rolling.jpg"
+    },
+    {
+      "correlation": 21,
+      "description": "뾰족한 산마루와 갈라지는 지능선",
+      "detail": 34,
+      "direction": 24,
+      "id": "ridged",
+      "name": "산악 능선",
+      "range": 11,
+      "sample": "presets/ridged.hmap.json",
+      "thumbnail": "presets/ridged.jpg"
+    },
+    {
+      "correlation": 22,
+      "description": "두 고지 사이를 넘는 낮은 안부",
+      "detail": 28,
+      "direction": 18,
+      "id": "pass",
+      "name": "산마루·고개",
+      "range": 9,
+      "sample": "presets/pass.hmap.json",
+      "thumbnail": "presets/pass.jpg"
+    },
+    {
+      "correlation": 18,
+      "description": "높낮이가 다른 실제 암벽과 굽은 절벽선",
+      "detail": 36,
+      "direction": 78,
+      "id": "escarpment",
+      "name": "암벽·절벽",
+      "range": 8,
+      "sample": "presets/escarpment.hmap.json",
+      "thumbnail": "presets/escarpment.jpg"
+    },
+    {
+      "correlation": 20,
+      "description": "양쪽 사면 사이의 굽은 골",
+      "detail": 29,
+      "direction": 8,
+      "id": "valley",
+      "name": "계곡·협곡",
+      "range": 8,
+      "sample": "presets/valley.hmap.json",
+      "thumbnail": "presets/valley.jpg"
+    },
+    {
+      "correlation": 18,
+      "description": "비대칭 고지 아래에 자리한 넓은 저지",
+      "detail": 32,
+      "direction": 26,
+      "id": "basin",
+      "name": "분지",
+      "range": 6,
+      "sample": "presets/basin.hmap.json",
+      "thumbnail": "presets/basin.jpg"
+    },
+    {
+      "correlation": 20,
+      "description": "골·안부와 능선이 이어지는 지형",
+      "detail": 32,
+      "direction": 20,
+      "id": "mixed",
+      "name": "복합",
+      "range": 10,
+      "sample": "presets/mixed.hmap.json",
+      "thumbnail": "presets/mixed.jpg"
+    }
+  ],
+  "seed": 1727,
+  "width": 40
+}

@@ -38,13 +38,17 @@ export function terrainSpace(map,world) {
   }));
   const [left,top,right,bottom]=movement
     ?world.cte.playBounds.map((n,i)=>(n-(i%2===0?ox:oy))*scale):[0,0,width,height];
-  const walls=[{x:left-cell,y:top-cell,w:cell,h:bottom-top+2*cell},{x:right,y:top-cell,w:cell,h:bottom-top+2*cell},
-    {x:left,y:top-cell,w:right-left,h:cell},{x:left,y:bottom,w:right-left,h:cell}];
+  const bounds=[left,top,right,bottom],makeWalls=([l,t,r,b])=>[
+    {x:l-cell,y:t-cell,w:cell,h:b-t+2*cell},{x:r,y:t-cell,w:cell,h:b-t+2*cell},
+    {x:l,y:t-cell,w:r-l,h:cell},{x:l,y:b,w:r-l,h:cell}];
+  const walls=makeWalls(bounds),terrainBounds=[0,0,width,height];
+  const shotWalls=movement?.hasExterior?makeWalls(terrainBounds):walls;
   const mapEdge=solid('map-edge'),bank=solid('bank');
-  function boundary(a,z,r){
-    if(Math.min(a.x,z.x)>left+r&&Math.max(a.x,z.x)<right-r&&Math.min(a.y,z.y)>top+r&&Math.max(a.y,z.y)<bottom-r)return null;
+  function boundary(a,z,r,shot=false){
+    const [l,t,right,b]=shot?terrainBounds:bounds;
+    if(Math.min(a.x,z.x)>l+r&&Math.max(a.x,z.x)<right-r&&Math.min(a.y,z.y)>t+r&&Math.max(a.y,z.y)<b-r)return null;
     let best=null;
-    for(const wall of walls){const hit=sweepBox(a,z,wall,r);if(hit&&(!best||hit.t<best.t))best={...hit,terrain:mapEdge};}
+    for(const wall of shot?shotWalls:walls){const hit=sweepBox(a,z,wall,r);if(hit&&(!best||hit.t<best.t))best={...hit,terrain:mapEdge};}
     return best;
   }
   function nearest(a,z,r,flight=false,skip=[],shot=false){
@@ -54,7 +58,7 @@ export function terrainSpace(map,world) {
       const len=Math.hypot(z.x-a.x,z.y-a.y)||1;
       return {...result.point,t:result.distance/len,n:{x:(a.x-z.x)/len,y:(a.y-z.y)/len},terrain:bank};
     }
-    let hit=skip.includes(mapEdge.id)?null:boundary(a,z,r);
+    let hit=skip.includes(mapEdge.id)?null:boundary(a,z,r,shot);
     function add(h,t){if(h&&!skip.includes(t.id)&&(!hit||h.t<hit.t))hit={...h,terrain:t};}
     const left=Math.min(a.x,z.x)-r,right=Math.max(a.x,z.x)+r,top=Math.min(a.y,z.y)-r,bottom=Math.max(a.y,z.y)+r;
 

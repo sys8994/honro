@@ -9,6 +9,26 @@ const distance = (a,b)=>Math.hypot(b.x-a.x,b.y-a.y);
 const lerp = (a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
 const cross = (ax,ay,bx,by)=>ax*by-ay*bx;
 
+export function containsFootprint(bounds,{x,y},r=0) {
+  return x-r>=bounds[0]-EPS&&y-r>=bounds[1]-EPS&&x+r<=bounds[2]+EPS&&y+r<=bounds[3]+EPS;
+}
+
+// An actor-only sweep against the playable rectangle. This never adds a
+// terrain face, so camera/shot sweeps can reach the physical outer hills.
+export function playBoundaryExit(bounds,from,to,r=0) {
+  let t=1,normal;
+  for(const [i,axis] of ['x','y'].entries()){
+    const delta=to[axis]-from[axis];
+    for(const [sign,edge] of [[1,bounds[i]+r],[-1,bounds[i+2]-r]]){
+      if(delta*sign>=-EPS||(to[axis]-edge)*sign>=-EPS)continue;
+      const exit=Math.max(0,(edge-from[axis])/delta);
+      if(exit<t){t=exit;normal={x:axis==='x'?sign:0,y:axis==='y'?sign:0,z:0};}
+    }
+  }
+  return normal&&{t,normal,x:from.x+(to.x-from.x)*t,y:from.y+(to.y-from.y)*t,
+    z:from.z+(to.z-from.z)*t};
+}
+
 export function slopeCost(grade) {
   // Keep the native flat-ground feel through 10 degrees. Blend continuously
   // into the distance and uphill penalties at the 35-degree walk limit.
@@ -83,6 +103,8 @@ function footprintCuts(cuts,start,goal,points,r) {
 
 export function createCteMovement(packet,collision) {
   const {cte}=packet,bounds=cte.playBounds??packet.bounds;
+  const terrainBounds=packet.bounds;
+  const hasExterior=bounds.some((n,i)=>Math.abs(n-terrainBounds[i])>EPS);
   const {grid:{width,height,cellMeters,origin},terrainSurfaceId}=cte;
   const links=new Map(cte.links.map(link=>[link.id,link]));
   const cliffEdges=cte.cliffs.map(edge=>({...edge,points:edge.ends.map(([x,y])=>({x,y})),
@@ -152,11 +174,11 @@ export function createCteMovement(packet,collision) {
     }
     return faces;
   }
-  function standIssue(p,r=0,occupied,ignoreSlope=false,ignoreProp) {
+  function standIssue(p,r=0,occupied,ignoreSlope=false,ignoreProp,terrainDomain=false) {
     const stands=f=>f?.landable&&(ignoreSlope||walkable(f));
     if(!p?.landable)return 'missing landable support';
     if(!stands(p))return 'slope exceeds the walk limit';
-    if(p.x-r<bounds[0]-EPS||p.y-r<bounds[1]-EPS||p.x+r>bounds[2]+EPS||p.y+r>bounds[3]+EPS)return 'outside play bounds';
+    if(!containsFootprint(terrainDomain?terrainBounds:bounds,p,r))return terrainDomain?'outside terrain bounds':'outside play bounds';
     if(occupied?.(p,r))return 'occupied by another actor';
     if(touchingCliff(p,r,links.get(p.surfaceId)))return 'footprint touches a cliff';
     const prop=props.find(q=>q.id!==ignoreProp&&Math.abs(q.z-p.z)<1.9&&
@@ -338,5 +360,7 @@ export function createCteMovement(packet,collision) {
     for(let node=reached;node.prev;node=node.prev)points.unshift(node.p);
     return {points,cost:reached.cost};
   }
-  return {surfaceAt,waterDepth,waterDepthLimit:depthLimit,footprint,standIssue,canStand,walk,route};
+  const withinPlay=(p,r)=>containsFootprint(bounds,p,r);
+  return {surfaceAt,waterDepth,waterDepthLimit:depthLimit,footprint,standIssue,canStand,walk,route,
+    playBounds:bounds,terrainBounds,hasExterior,withinPlay};
 }

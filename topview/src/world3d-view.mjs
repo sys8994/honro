@@ -172,8 +172,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   }
   function fieldLanding(x,y,w,h,allowWading=false){
     const hit=fieldHit(x,y,w,h);
-    if(hit?.landable)return hit;
     const movement=spatial.movement;
+    if(allowWading&&hit&&movement?.hasExterior&&!movement.withinPlay(hit.point))return null;
+    if(hit?.landable)return hit;
     if(allowWading&&hit?.kind==='water'&&movement?.waterDepthLimit!==undefined){
       const {x,y,z}=hit.point;
       const floor=movement.surfaceAt(x,y,z,packet.cte.terrainSurfaceId);

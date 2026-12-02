@@ -25,6 +25,7 @@ pending.update([
     'topview/assets/ui/seal.svg',
     'game/docs/topview/WORLD_3D_CTE15_EDITOR_STATUS.ko.md',
     'game/docs/topview/WORLD_3D_CTE16_STATUS.ko.md',
+    'game/docs/topview/WORLD_3D_CTE17_STATUS.ko.md',
 ])
 pending.update('topview/characters/'+name for name in ('renderer.mjs','worker.mjs','world-api.mjs','THREE-LICENSE.txt','MESHOPT-LICENSE.txt'))
 pending.update(str(p.relative_to(root)) for p in (root/'topview/assets/characters3d').iterdir() if p.suffix in ('.glb','.json'))

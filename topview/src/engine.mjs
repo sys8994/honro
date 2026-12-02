@@ -87,7 +87,10 @@ export function spatialEngine(C,space,projection,world) {
       return points;
     }
     summonGround(p,r,air){
-      if(air)return {x:Math.max(r,Math.min(space.width-r,p.x)),y:Math.max(r,Math.min(space.height-r,p.y))};
+      if(air){
+        if(world?.movement?.hasExterior)return space.legal(p,r,true)?{x:p.x,y:p.y}:null;
+        return {x:Math.max(r,Math.min(space.width-r,p.x)),y:Math.max(r,Math.min(space.height-r,p.y))};
+      }
       return space.free(p,r,false,[],q=>Math.hypot(q.x-p.x,q.y-p.y)<150);
     }
     useGate(){const ok=super.useGate();if(ok)delete this.active.tvPath;return ok;}
@@ -157,7 +160,7 @@ export function spatialEngine(C,space,projection,world) {
       return h?{x:h.x+h.n.x*.05,y:h.y+h.n.y*.05}:z;
     }
     collision(a,z,r,owner,hit=[],units=true,skip=[],terrain=true,projectile=false,attack){
-      let h=terrain?space.nearest(a,z,r,projectile,skip,projectile):projectile&&attack?.planar?space.boundary(a,z,r):null;
+      let h=terrain?space.nearest(a,z,r,projectile,skip,projectile):projectile&&attack?.planar?space.boundary(a,z,r,true):null;
       if(units) for(const u of this.b.units){
         if(u.dead||u.id===owner||hit.includes(u.id)||!this.attackAllows(u,owner,attack))continue;
         const q=this.damageSweep(u,a,z,r);

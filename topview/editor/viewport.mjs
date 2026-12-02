@@ -100,8 +100,9 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
   const landscape=new THREE.Group(),props=new THREE.Group(),buildings=new THREE.Group(),actorsGroup=new THREE.Group();
   const guides=new THREE.Group(),marks=new THREE.Group(),brushLayer=new THREE.Group();
   const waterMarks=new THREE.Group(),waterGesture=new THREE.Group();
+  const domainMarks=new THREE.Group(),authorMarks=new THREE.Group();
   const placedPreview=new THREE.Group();
-  scene.add(landscape,props,buildings,actorsGroup,guides,marks,brushLayer,waterMarks,waterGesture,placedPreview);
+  scene.add(landscape,props,buildings,actorsGroup,guides,marks,brushLayer,waterMarks,waterGesture,domainMarks,authorMarks,placedPreview);
   const hemi=new THREE.HemisphereLight(),sun=new THREE.DirectionalLight();
   scene.add(hemi,sun);
 
@@ -115,7 +116,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
   let camera=ortho,span=20,yaw=Math.PI/4,pitch=Math.PI/6;
   let packet,source,collision,movement,cells,map,terrain,wh=1,ww=1,scope=80;
   let frame=0,waterTimer=0,disposed=false,redrawGuides=true,redrawMarks=true,redrawBrush=true;
-  let redrawWaterMarks=true,redrawWaterGesture=true;
+  let redrawWaterMarks=true,redrawWaterGesture=true,redrawDomain=true,redrawAuthor=true;
   let overlay={},objectPoints=[],invalid=new Set(),assetLibrary,actorRenderer;
   let propReports=[],propStamp,propsTask=0,actorsTask=0;
   let ghostKey,ghostTask=0,ghostReport,ghostActors,ghostMaterials=[];
@@ -287,13 +288,13 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
 
   function put(target,at,offset=.035) { target.push(at.x,at.z+offset,at.y); }
   function segment(target,a,b) { put(target,a);put(target,b); }
-  function draped(target,a,b) {
-    const samples=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/(packet.cte.grid.cellMeters*.5)));
-    let previous={...a,z:Number.isFinite(a.z)?a.z:zAt(a.x,a.y)};
+  function draped(target,a,b,spacing=.5,lift=0) {
+    const samples=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/(packet.cte.grid.cellMeters*spacing)));
+    let previous={...a,z:(Number.isFinite(a.z)?a.z:zAt(a.x,a.y))+lift};
     for(let i=1;i<=samples;i++){
       const t=i/samples,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;
       const z=Number.isFinite(a.z)&&Number.isFinite(b.z)?a.z+(b.z-a.z)*t:zAt(x,y);
-      const next={x,y,z};segment(target,previous,next);previous=next;
+      const next={x,y,z:z+lift};segment(target,previous,next);previous=next;
     }
   }
 
@@ -385,7 +386,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     }
   }
 
-  function resizeOutline(bounds,initialHeight) {
+  function resizeOutline(bounds,initialHeight,skip=2) {
     const [left,top,right,bottom]=bounds;
     const corners=[[left,top],[right,top],[right,bottom],[left,bottom]],edges=[];
     for(let i=0;i<4;i++){
@@ -395,9 +396,64 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
         const a=x+(xx-x)*t,b=y+(yy-y)*t;
         return {x:a,y:b,z:(upFace(a,b,packet.cte.terrainSurfaceId)?.z??initialHeight??target.y)+.11};
       };
-      for(let j=0;j<parts;j+=2)segment(edges,sample(j/parts),sample((j+1)/parts));
+      for(let j=0;j<parts;j+=skip)segment(edges,sample(j/parts),sample((j+1)/parts));
     }
     return edges;
+  }
+
+  function buildDomain() {
+    clear(domainMarks);
+    const domain=overlay.domain;
+    if(!domain)return;
+    const [left,top,right,bottom]=domain.play;
+    // The overlay uses copies of the actual ground triangles and stays out of
+    // ray picking. Clip the four exterior strips at the requested boundaries.
+    const outside=[],strips=[[0,left,-1],[0,right,1],[1,top,-1],[1,bottom,1]];
+    const clip=(ring,axis,value,side)=>{
+      const key=axis===0?'x':'y',result=[];
+      for(let i=0;i<ring.length;i++){
+        const a=ring[i],b=ring[(i+1)%ring.length],d=(a[key]-value)*side,e=(b[key]-value)*side;
+        if(d>=0)result.push(a);
+        if(d*e<0){const t=d/(d-e);result.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t});}
+      }
+      return result;
+    };
+    if(settings.visible.terrain&&domain.shade!==false&&domain.play.some((n,i)=>n!==packet.bounds[i]))for(const cell of cells.values()){
+      for(const tri of cell.triangles){
+        if(tri.every(p=>p.x>=left&&p.x<=right&&p.y>=top&&p.y<=bottom))continue;
+        addPolygon(outside,clip(tri,...strips[0]));addPolygon(outside,clip(tri,...strips[1]));
+        const middle=clip(clip(tri,0,left,1),0,right,-1);
+        addPolygon(outside,clip(middle,...strips[2]));addPolygon(outside,clip(middle,...strips[3]));
+      }
+    }
+    tintFaces(domainMarks,outside,0x111827,.27);
+    lines(domainMarks,resizeOutline(domain.play,undefined,1),0xe7d18b);
+    if(domain.camera)lines(domainMarks,resizeOutline(domain.camera,undefined),0x85b4ce);
+  }
+
+  function buildAuthorMarks() {
+    clear(authorMarks);
+    const {handles,guide}=overlay;
+    if(handles?.length){
+      const edges=[];
+      for(const [x,y] of handles)circle(edges,{x,y,z:zAt(x,y)+.17},Math.max(.12,span/wh*6));
+      lines(authorMarks,edges,0xf8dea0);
+    }
+    if(!guide)return;
+    const points=guide.points.map(position),edges=[],nodes=[],warnings=[];
+    for(let i=0;i<points.length;i++){
+      const p=points[i];
+      if(i)draped(edges,points[i-1],p,.25,.10);
+      circle(nodes,{...p,z:zAt(p.x,p.y)+.15},Math.max(.11,span/wh*(guide.selected===i?7:4)));
+    }
+    for(const issue of guide.issues??[]){
+      const path=(issue.points??[]).map(position).filter(Boolean);
+      for(let i=1;i<path.length;i++)draped(warnings,path[i-1],path[i],.25,.14);
+      if(path.length===1)circle(warnings,{...path[0],z:zAt(path[0].x,path[0].y)+.18},.32);
+    }
+    lines(authorMarks,edges,0x8de9dd);
+    lines(authorMarks,nodes,0xf4df9d);
+    lines(authorMarks,warnings,color.invalid);
   }
 
   function buildWaterMarks() {
@@ -541,6 +597,8 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     if(redrawBrush){redrawBrush=false;buildBrush();updateGhost();}
     if(redrawWaterMarks){redrawWaterMarks=false;buildWaterMarks();}
     if(redrawWaterGesture){redrawWaterGesture=false;buildWaterGesture();}
+    if(redrawDomain){redrawDomain=false;buildDomain();}
+    if(redrawAuthor){redrawAuthor=false;buildAuthorMarks();}
     terrain.update(now/1000,true);
     renderer.render(scene,camera);
   }
@@ -581,7 +639,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     updateModels();
     useLook();
     if(changedGeometry||settings.walk)redrawGuides=true;
-    redrawMarks=redrawBrush=redrawWaterMarks=redrawWaterGesture=true;
+    redrawMarks=redrawBrush=redrawWaterMarks=redrawWaterGesture=redrawDomain=redrawAuthor=true;
     if(changedGrid)fit();
     clearInterval(waterTimer);
     waterTimer=packet.surfaces.water?.length?setInterval(()=>{if(!document.hidden)schedule();},110):0;
@@ -722,6 +780,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     if(rescale){
       if(settings.heights)redrawGuides=true;
       if(source?.locations.length)redrawMarks=true;
+      if(overlay.handles?.length||overlay.guide)redrawAuthor=true;
     }
     schedule();onChange();
   }
@@ -732,7 +791,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     Object.assign(settings,rest);
     landscape.visible=settings.visible.terrain;
     props.visible=settings.visible.doodads;buildings.visible=actorsGroup.visible=settings.visible.units;
-    redrawGuides=redrawMarks=redrawWaterMarks=redrawWaterGesture=true;
+    redrawGuides=redrawMarks=redrawWaterMarks=redrawWaterGesture=redrawDomain=true;
     changed(true);
   }
 
@@ -745,10 +804,12 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
       if(key in next&&next[key]!==overlay[key])redrawWaterMarks=true;
     for(const key of ['waterfallPath','waterFlow'])
       if(key in next&&next[key]!==overlay[key])redrawWaterGesture=true;
+    if('domain' in next&&next.domain!==overlay.domain)redrawDomain=true;
+    if('handles' in next&&next.handles!==overlay.handles||'guide' in next&&next.guide!==overlay.guide)redrawAuthor=true;
     Object.assign(overlay,next);
     const key=JSON.stringify([overlay.brush,overlay.connector,overlay.ghost]);
     if(key!==brushKey){redrawBrush=true;brushKey=key;}
-    if(redrawMarks||redrawBrush||redrawWaterMarks||redrawWaterGesture)schedule();
+    if(redrawMarks||redrawBrush||redrawWaterMarks||redrawWaterGesture||redrawDomain||redrawAuthor)schedule();
   }
 
   function fit() {
@@ -814,7 +875,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     disposed=true;resize.disconnect();clearInterval(waterTimer);cancelAnimationFrame(frame);
     actorRenderer?.dispose();for(const report of propReports)report?.dispose();
     dropGhost();terrain?.dispose();materials.dispose();
-    for(const group of [guides,marks,brushLayer,waterMarks,waterGesture,placedPreview])clear(group);
+    for(const group of [guides,marks,brushLayer,waterMarks,waterGesture,domainMarks,authorMarks,placedPreview])clear(group);
     renderer.dispose();
   }
   return {setMap,setOptions,pick,pickObject,pointOnPlane,setOverlay,pan,orbit,zoom,focus,fit,bounds,screen,dispose};

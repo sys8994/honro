@@ -1,0 +1,214 @@
+{
+  "domains": {
+    "first": [
+      6.4,
+      6.4,
+      44.8,
+      32
+    ],
+    "dragged": [
+      6.4,
+      6.4,
+      43.2,
+      30.400000000000002
+    ],
+    "camera": [
+      -1.6,
+      0,
+      52.8,
+      40
+    ],
+    "outsideDoodad": {
+      "id": "prop-1",
+      "x": 2.4000000000000004,
+      "y": 13.600000000000001,
+      "surfaceId": "ground",
+      "rotation": 0,
+      "kind": "doodad",
+      "asset": "pine_a",
+      "scale": 1
+    },
+    "protectedShortcutVertices": 100
+  },
+  "generation": {
+    "rect": [
+      8,
+      4,
+      14,
+      13
+    ],
+    "contextVertices": 156,
+    "naturalizedVertices": 156,
+    "contextBefore": {
+      "mean": 4.08005433974359,
+      "relief": 2.986167,
+      "seamMedian": 0.09883593750000003
+    },
+    "contextAfter": {
+      "mean": 3.779136878205128,
+      "relief": 3.171292,
+      "seamMedian": 2.7755575615628914e-16
+    },
+    "naturalizedShape": {
+      "mean": 3.7791368653846154,
+      "relief": 3.209727,
+      "seamMedian": 0.006136875000000014
+    },
+    "grid": {
+      "width": 38,
+      "height": 28,
+      "cellMeters": 1.6,
+      "origin": [
+        -4.800000000000001,
+        -3.2
+      ]
+    },
+    "exteriorChangedVertices": 747
+  },
+  "p1": {
+    "surfaceCounts": {
+      "grass": 287,
+      "path": 4,
+      "rock": 773
+    },
+    "stampedTerrainChanged": true
+  },
+  "p2": {
+    "ridgeVertices": 32,
+    "valleyVertices": 24,
+    "gradedPathCells": 36,
+    "impossiblePath": "고정 높이 사이 1.6m에 최소 33.6m가 필요합니다."
+  },
+  "combinedWater": {
+    "levels": [
+      3.5999999999999996,
+      0.5999999999999996,
+      -5.4
+    ],
+    "falls": [
+      [
+        "waterfall-1",
+        "water-1",
+        "water-2"
+      ],
+      [
+        "waterfall-2",
+        "water-2",
+        "water-3"
+      ]
+    ]
+  },
+  "nativeGrade": {
+    "forecast": {
+      "direct": true,
+      "cost": 6.521235530232195,
+      "move": 1100,
+      "step": 0.03333333333333333,
+      "foot": {
+        "x": 13.599999999999998,
+        "y": 24.8,
+        "z": 2.523469
+      }
+    },
+    "walked": {
+      "foot": {
+        "x": 19.98703851543125,
+        "y": 24.799999999518956,
+        "z": 3.7217655479422165
+      },
+      "depth": 0,
+      "move": 612.000000000003
+    },
+    "start": [
+      13.600000000000001,
+      24.8
+    ],
+    "end": [
+      20.0,
+      24.8
+    ]
+  },
+  "authoringBuildMs": {
+    "samples": 42,
+    "p50": 15.600000001490116,
+    "p95": 58.400000002235174
+  },
+  "previewBuilds": [
+    {
+      "tool": "terrain",
+      "width": 32,
+      "height": 24,
+      "ms": 22
+    },
+    {
+      "tool": "terrain",
+      "width": 32,
+      "height": 24,
+      "ms": 37.400000002235174
+    },
+    {
+      "tool": "terrain",
+      "width": 32,
+      "height": 24,
+      "ms": 25.599999997764826
+    },
+    {
+      "tool": "exterior",
+      "width": 38,
+      "height": 28,
+      "ms": 29.400000002235174
+    },
+    {
+      "tool": "stamp",
+      "width": 38,
+      "height": 28,
+      "ms": 13.5
+    },
+    {
+      "tool": "surface",
+      "width": 38,
+      "height": 28,
+      "ms": 38.30000000074506
+    },
+    {
+      "tool": "sketch",
+      "width": 38,
+      "height": 28,
+      "ms": 131.10000000149012
+    },
+    {
+      "tool": "sketch",
+      "width": 38,
+      "height": 28,
+      "ms": 53.30000000074506
+    },
+    {
+      "tool": "grade",
+      "width": 38,
+      "height": 28,
+      "ms": 44.600000001490116
+    },
+    {
+      "tool": "stamp",
+      "width": 38,
+      "height": 28,
+      "ms": 71.89999999850988
+    }
+  ],
+  "largePreview": {
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "settledClickMs": 622.34,
+    "grid": {
+      "width": 80,
+      "height": 64,
+      "cellMeters": 1.6,
+      "origin": [
+        0,
+        0
+      ]
+    }
+  }
+}
