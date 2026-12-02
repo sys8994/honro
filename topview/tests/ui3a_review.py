@@ -78,6 +78,10 @@ def measure(page):
     }""")
 
 
+def reset_maintenance_scroll(page):
+    page.locator('.maintenance-workspace').evaluate("panel=>{panel.scrollTop=0;panel.querySelector('#armory').scrollTop=0}")
+
+
 def preview(page, skill, predicate='true', camp=True):
     owner = 'HonroApp.maintenance?.preview?.preview' if camp else 'HonroApp.preview'
     page.wait_for_function(f"""()=>{{
@@ -114,10 +118,50 @@ def open_maintenance(page, touch=False, cls='archer', tab='skills'):
         press(page, f'#maintenance-tab-{tab}', touch)
 
 
+def switch_visible_companions(page, out, width):
+    pane = page.locator('.maintenance-rest-pane')
+    page.wait_for_function("""()=>{
+      const pane=document.querySelector('.maintenance-rest-pane'),canvas=pane?.querySelector('canvas');
+      return canvas?.height===pane?.clientHeight;
+    }""")
+    positions = pane.evaluate("""pane=>{
+      const p=pane.getBoundingClientRect();
+      return [...pane.querySelectorAll('.rest-person')].map(button=>{
+        const body=button.getBoundingClientRect(), label=button.lastElementChild.getBoundingClientRect();
+        return {cls:button.dataset.class,hit:button.contains(document.elementFromPoint(
+          body.x+body.width/2, body.y+body.height/2)),
+          labelFits:label.left>=p.left&&label.right<=p.right&&label.top>=p.top&&label.bottom<=p.bottom};
+      });
+    }""")
+    assert [p['cls'] for p in positions] == ['archer', 'mage', 'knight', 'occultist'], positions
+    assert all(p['hit'] and p['labelFits'] for p in positions), positions
+    panel = page.locator('.maintenance-workspace').bounding_box()
+    scene = pane.bounding_box()
+    if width >= 920:
+        assert scene['x'] + scene['width'] == panel['x']
+    else:
+        assert scene['y'] + scene['height'] == panel['y']
+    page.evaluate("""window.campScene=document.querySelector('.maintenance-rest-pane');
+      window.campView=campScene.querySelector('canvas')""")
+    for cls in ['mage', 'knight', 'occultist', 'archer']:
+        press(page, f'.maintenance-rest-pane .rest-person[data-class={cls}]')
+        assert page.evaluate("""cls=>HonroApp.cls===cls && window.campScene.isConnected
+          && window.campView===campScene.querySelector('canvas')""", cls)
+        assert pane.locator(f'.rest-person[data-class={cls}]').get_attribute('aria-pressed') == 'true'
+        assert page.locator('#maintenance-tab-skills').get_attribute('aria-selected') == 'true'
+    shot(page, out, f'{width}-live-camp-switching')
+    return positions
+
+
 def rest_and_journey(page, out, touch):
     bubble = page.locator('.rest-talk-bubble[data-class=archer]')
     assert not page.locator('.ui2-rest .rest-fire').count()
     assert 'unread' in bubble.get_attribute('class')
+    assert bubble.bounding_box()['width'] >= 44
+    mark = bubble.locator('.rest-talk-mark').bounding_box()
+    assert 20 <= mark['width'] <= 37
+    if page.viewport_size['height'] <= 400:
+        assert mark['width'] < 35
     body = page.locator('.rest-person[data-class=archer]').bounding_box()
     head = bubble.bounding_box()
     assert head['y'] + head['height'] < body['y'] + body['height'] / 2
@@ -264,6 +308,8 @@ def fixture(page, url, out):
       const a=HonroApp,C=HONRO_CORE;
       a.setDebugMode(true);
       a.debugRestStage=9; HonroRestJourney.state(a.profile).restStageId=9;
+      const map=HONRO_PROJECT.stages.find(stage=>Number(stage.metadata.stageId)===9);
+      map.playerRoster=[...new Set([...map.playerRoster,'occultist'])];
       a.prepareDebugCamp(); a.showRest();
       const h=a.profile.heroes.archer;
       h.xp=C.xpAtLevel(12);
@@ -281,21 +327,37 @@ def fixture(page, url, out):
     press(page, '[data-action=maintenance-skill][data-skill=A14]')
     preview(page, 'A14')
     metrics = {}
+    switching = {}
     for w, h in SIZES:
         page.set_viewport_size({'width': w, 'height': h})
+        reset_maintenance_scroll(page)
         assert page.locator('[data-action=maintenance-skill][aria-pressed=true]').get_attribute('data-skill') == 'A14'
         page.wait_for_timeout(150)
         row = measure(page)
         assert row['scroll'][0] == row['scroll'][1] and not row['overflow'], row
         assert len(row['tiles']) == 5 and len(row['slots']) == 4, row
-        assert all(min(r['rect'][2:]) >= 43.8 and r['hit'] for r in row['tiles']+row['tabs']+row['slots']), row
+        assert all(min(r['rect'][2:]) >= 43.8 for r in row['tiles']+row['tabs']+row['slots']), row
+        assert all(r['hit'] for r in row['tabs']+row['slots']), row
+        if not all(r['hit'] for r in row['tiles']):
+            tiles = page.locator('[data-action=maintenance-skill]').all()
+            for tile in tiles:
+                tile.scroll_into_view_if_needed()
+                assert tile.evaluate("""el=>{const r=el.getBoundingClientRect();
+                  return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}""")
+            reset_maintenance_scroll(page)
         metrics[str(w)] = row
         if w in {1440, 1140, 390, 333, 667}:
             shot(page, out, f'{w}-after')
         if w in {333,667}:
             page.locator('.maintenance-preview').evaluate("n=>n.scrollIntoView({block:'start'})")
+            if w == 667:
+                canvas = page.locator('#maintenance-preview-canvas').bounding_box()
+                panel = page.locator('.maintenance-workspace').bounding_box()
+                assert panel['y'] <= canvas['y'] and canvas['y'] + canvas['height'] <= panel['y'] + panel['height']
             shot(page, out, f'{w}-preview-after')
-            page.locator('#armory').evaluate('el=>el.scrollTop=0')
+            reset_maintenance_scroll(page)
+        if w in {1140,390,667}:
+            switching[str(w)] = switch_visible_companions(page, out, w)
     page.set_viewport_size({'width':1140,'height':720})
     for _ in range(7):
         press(page, '[data-action=maintenance-rank][data-id="1"]')
@@ -347,7 +409,7 @@ def fixture(page, url, out):
     assert page.locator('[data-action=maintenance-rank][data-id="-1"]').is_disabled()
     assert '선행 기예' in page.locator('.maintenance-rank-note').inner_text()
     record_health(page, events)
-    return {'sizes': metrics, 'comparison': passive, 'xyzPassive': xyz_passive,
+    return {'sizes': metrics, 'switching': switching, 'comparison': passive, 'xyzPassive': xyz_passive,
             'prerequisiteRefundBlocked': True, **events}
 
 

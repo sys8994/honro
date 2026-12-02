@@ -224,10 +224,12 @@ export async function buildRestView(app,view,canvas){
     const sideways=w/h;
     const sheet=mode==='camp'&&sideways>1.28;
     const center=sheet?1.62:0;
+    const maintenance=mode==='maintenance';
+    const minimum=maintenance?.19:.28;
     camera.aspect=sideways;
-    camera.fov=2*Math.atan(Math.max(.28,.328/sideways)/(mode==='rest'?zoom:1))*180/Math.PI;
+    camera.fov=2*Math.atan(Math.max(minimum,.328/sideways)/(mode==='rest'?zoom:1))*180/Math.PI;
     camera.position.set(1.22+center,3.45,8.1);
-    camera.lookAt(center,.96,0);
+    camera.lookAt(center,maintenance?.87:.96,0);
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
   }
 
@@ -243,10 +245,12 @@ export async function buildRestView(app,view,canvas){
     const foot=projected.y;
     if(head)head.getWorldPosition(projected).project(camera);
     else projected.set(site.x,y+(site.seated?1.1:1.6),site.z).project(camera);
-    button.style.setProperty('--rest-target-height',Math.max(72,(projected.y-foot)*height*.5+27)+'px');
+    const actorHeight=(projected.y-foot)*height*.5;
+    button.style.setProperty('--rest-target-height',Math.max(mode==='maintenance'?44:72,actorHeight+27)+'px');
     if(talk){
       talk.style.setProperty('--rest-x',((projected.x+1)*50).toFixed(2)+'%');
       talk.style.setProperty('--rest-y',((1-projected.y)*50).toFixed(2)+'%');
+      talk.style.setProperty('--rest-actor-height',Math.round(actorHeight)+'px');
     }
   }
 

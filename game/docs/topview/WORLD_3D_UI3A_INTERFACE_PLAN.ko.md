@@ -12,6 +12,12 @@
 4. Full 3D 휴식터에서 여정첩을 열면 휴식터 위의 플로팅 모달로 표시한다. 좌상단 복귀와 우상단 지도 맞춤 버튼을 닫기 버튼 하나로 바꾼다. 지도 선택·확대·이동 및 스테이지 진입 확인은 기존 경로를 사용한다. 닫으면 같은 휴식터와 초점을 복원하고 진행 중 전투에도 영향을 주지 않는다.
 5. 진입과 대화, 정비 배치, 여정첩 순으로 구현하고 PC·좁은 화면에서 실조작을 확인한 뒤 최신 master에 병합한다. 이 여정첩 변경은 표현과 닫기 동작에 한한다. 새 휴식터/지도·전투 HUD·발행 경로 변경은 후속 범위다.
 
+### 정비 중 동행 전환과 말풍선 크기
+
+- 정비를 열어도 휴식터의 3D 동행 전원이 화면 안에 보이며, 동행 몸을 누르면 같은 정비창이 그 동행으로 전환된다. 현재 탭을 유지하고 선택된 동행의 이름표를 강조한다. 동행의 등장 조건과 성장·장착·저장 규칙은 기존 데이터를 따른다.
+- 넓은 PC는 왼쪽 휴식터와 오른쪽 정비창으로 구성한다. 모바일과 짧은 화면에서는 위쪽 휴식터와 아래쪽 정비창으로 쌓고, 정비 내용을 스크롤해도 동행은 위에 남는다. 네 명이 있는 휴식터를 기준으로 장면 프레이밍과 동행별 터치, 가로 모바일의 3D 시연을 확인한다.
+- 휴식터의 대화 말풍선은 투영된 동행 높이에 비례해 줄거나 커진다. 작은 화면에서 시각 크기를 줄여도 입력 영역은 44px 이상이며 새 대화의 테두리와 표시를 유지한다.
+
 ## A. 실제 구조 파악 및 작업 원칙
 
 최신 origin/master 및 병렬 브랜치를 확인하고 원격 기준 SHA를 기록한다. 실제 운영 HONRO.html / topview/index.html의 build graph를 확인. 주요 출발점: shared/engine/src/{campUI,progression,equipment,equipmentPresentation,equipmentSkillOptions}.ts, shared/runtime/{ui-bridge,equipment-ui,equipment-state,camp-renderer,main,training,skill-preview}.js, topview/src/{ui-shell,ui2-rest,world3d-skill-preview-view}.mjs, 관련 game/src CSS 및 topview/ui.css, topview/build.mjs. 실제 소유자를 추적하며 generated HTML/번들 직접 수정 금지. [UI-2 보고서](WORLD_3D_UI2_REPORT.ko.md)의 과거 캡처와 현재 실제 PC/세로/짧은 가로 baseline을 비교한다. 특히 1140×720 및 폭을 줄인 PC에서 기예 탭/긴 텍스트를 실제로 열어 폭 붕괴 원인을 조사.

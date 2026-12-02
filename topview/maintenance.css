@@ -1,6 +1,6 @@
 /* Full 3D camp and the practice picker share the same choice controls. */
 .honro #app .maintenance-screen {
-  --maintenance-width: min(780px, max(650px, 62%));
+  --maintenance-width: min(780px, max(600px, 62%));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
@@ -17,15 +17,21 @@
   grid-template-columns: minmax(0, 1fr) var(--maintenance-width);
 }
 
-.maintenance-screen > .ui2-rest-view {
-  inset: 0 auto 0 0;
-  width: calc(100% - var(--maintenance-width));
-  z-index: 0;
+.maintenance-rest-pane {
+  min-inline-size: 0;
+  min-block-size: 0;
 }
 
 .maintenance-with-rest > .maintenance-workspace {
   grid-column: 2;
   border-inline-start: 1px solid #6c6049;
+}
+
+.honro #app .maintenance-rest-pane .rest-talk-bubble { display: none; }
+.honro #app .maintenance-rest-pane .rest-person[aria-pressed=true] .rest-person-label {
+  color: #fff1c8;
+  background: #392e1e;
+  border-color: #e3c78f;
 }
 
 .maintenance-workspace, .maintenance-training-dialog {
@@ -323,18 +329,29 @@
   .maintenance-context button[data-action=maintenance-order-open] { padding-inline: 5px; font-size: 12px; }
 }
 
-@media (max-width: 919px), (max-height: 540px), (orientation: portrait) {
-  .honro #app .maintenance-with-rest { grid-template-columns: minmax(0,1fr); }
-  .maintenance-screen > .ui2-rest-view { display: none; }
-  .maintenance-with-rest > .maintenance-workspace { grid-column: 1; border: 0; }
+@media (max-width: 919px), (max-height: 540px), (orientation: portrait), (hover: none) and (pointer: coarse) {
+  .honro #app .maintenance-with-rest {
+    grid-template-columns: minmax(0,1fr);
+    grid-template-rows: clamp(124px, 30dvh, 238px) minmax(0,1fr);
+  }
+  .maintenance-with-rest > .maintenance-workspace {
+    grid-column: 1;
+    border-inline-start: 0;
+    border-block-start: 1px solid #6c6049;
+  }
 }
 
 @media (max-height: 460px) and (min-width: 600px) {
-  .maintenance-header { grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); align-items: center; }
+  .maintenance-header { grid-template-columns: auto auto auto minmax(0,1fr) 44px; align-items: center; }
+  .maintenance-header > .maintenance-context { display: contents; }
+  .maintenance-header .maintenance-identity { display: grid; }
+  .maintenance-header > .maintenance-tabline { grid-column: 4; grid-row: 1; }
+  .maintenance-header .maintenance-close { grid-column: 5; grid-row: 1; }
   .maintenance-slots { grid-column: 1 / -1; }
+  .maintenance-workspace .maintenance-detail-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 
-@media (max-height: 310px), (max-width: 599px) and (max-height: 460px) {
+@media (max-height: 460px), (max-width: 599px) and (max-height: 520px) {
   .maintenance-workspace { display: block; overflow: auto; overscroll-behavior: contain; }
   .maintenance-workspace .maintenance-body { overflow: visible; }
 }

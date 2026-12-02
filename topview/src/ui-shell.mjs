@@ -288,7 +288,8 @@ function mountRest(app,screen){
         talk.dataset.action='rest-talk';
         talk.dataset.class=cls;
         talk.setAttribute('aria-label',button.getAttribute('aria-label'));
-        talk.textContent='···';
+        const mark=document.createElement('span');mark.className='rest-talk-mark';
+        mark.textContent='···';talk.append(mark);
         talk.addEventListener('click',()=>app.ui2Rest?.renderer?.react(cls));
         talks.set(cls,talk);targets.append(talk);
       }
@@ -337,21 +338,36 @@ function mountRest(app,screen){
       status.textContent='쉼터를 그릴 수 없습니다';view.dataset.ready='failed';
     });
   }
-  updateRestView(rest,landscape,'rest',{people,talks,fire});
+  updateRestView(rest,landscape,'rest',{people,talks,fire,targets});
   return true;
 }
 
 function updateRestView(rest,parent,mode,controls=null){
   Object.assign(rest,{parent,mode});
-  if(controls){
-    rest.controls=controls;
+  if(controls&&controls!==rest.controls){
     const buttons=[...controls.people.values(),...controls.talks.values()];
     if(controls.fire)buttons.push(controls.fire);
     for(const button of buttons)for(const event of ['pointerenter','pointerleave','focus','blur'])
       button.addEventListener(event,()=>rest.renderer?.refresh());
   }
+  rest.controls=controls;
   if(rest.renderer)rest.renderer.attach(parent,mode,controls);
   else parent.prepend(rest.view);
+}
+
+function mountMaintenanceRest(layer,rest,cls){
+  if(!rest.controls)return;
+  if(rest.mode!=='maintenance'||rest.parent.parentElement!==layer){
+    const pane=section('ui2-rest maintenance-rest-pane');
+    pane.setAttribute('role','group');
+    pane.setAttribute('aria-label','휴식터 동행');
+    pane.append(rest.controls.targets);
+    layer.classList.add('maintenance-with-rest');
+    layer.prepend(pane);
+    updateRestView(rest,pane,'maintenance',rest.controls);
+  }
+  for(const [person,button] of rest.controls.people)
+    button.setAttribute('aria-pressed',String(person===cls));
 }
 
 function presentationTransitions(app,hints){
@@ -521,12 +537,16 @@ export function bindUi(product){
       const expanded=this.root.querySelector('.ui1-camp-stats')?.open;
       const result=showCamp.apply(this,args);
       if(this.screen==='camp'){
-        if(!maintenanceActive(this))dressCamp(this,expanded);
+        const maintenance=maintenanceActive(this);
+        if(!maintenance)dressCamp(this,expanded);
         const layer=this.root.querySelector('.camp-screen');
         const rest=this.ui2Rest;
-        if(layer&&rest&&rest.parent!==layer){
-          layer.classList.add(maintenanceActive(this)?'maintenance-with-rest':'ui2-camp-layer');
-          updateRestView(rest,layer,'camp');
+        if(layer&&rest){
+          if(maintenance)mountMaintenanceRest(layer,rest,this.cls);
+          else if(rest.parent!==layer){
+            layer.classList.add('ui2-camp-layer');
+            updateRestView(rest,layer,'camp');
+          }
         }
         if(!this.debugMode)complete(hints,'camp');
       }
