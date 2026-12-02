@@ -10,6 +10,7 @@ import {nearestWaterfallCandidate,traceWaterfall} from '../src/cte/waterfalls.mj
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {createCteMovement} from '../src/cte/movement.mjs';
 import {CTE_ACTORS,cteActor} from '../src/cte/editor-actors.mjs';
+import actOneMaps from './act1/index.mjs';
 
 const $=id=>document.getElementById(id),all=(selector,root=document)=>[...root.querySelectorAll(selector)];
 const encode=text=>String(text??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1094,6 +1095,7 @@ function showDialog(title,content,apply,label='적용') {
   $('dialog-title').textContent=title;
   $('dialog-body').innerHTML=content;
   $('dialog-confirm').textContent=label;
+  $('dialog-confirm').disabled=false;
   dialogApply=apply;
   if(!dialog.open)dialog.showModal();
   const first=$('dialog-body').querySelector('input,textarea,select,button');
@@ -1244,6 +1246,35 @@ async function openMap(forceImport=false) {
     }
   }
   mapFile.click();
+}
+function openAct1() {
+  const choices=actOneMaps.map(({id,stage,title})=>[id,`${stage}장 · ${title}`]);
+  showDialog('1막 지도 열기',menuSelect('act1Map','장',choices,choices[0][0])+
+    '<p>운영 지형을 CTE 격자로 옮긴 편집용 사본입니다. 기존 배치 중 일부는 위치 Note로 남아 있습니다. F5는 자유 전투로 열립니다.</p>'+
+    '<output id="act1-load-status" class="dialog-info" role="status"></output>',data=>{
+    const button=$('dialog-confirm');
+    const entry=actOneMaps.find(row=>row.id===data.get('act1Map'));
+    if(button.disabled||!entry||!changedCheck())return false;
+    const output=$('act1-load-status');
+    button.disabled=true;
+    output.textContent=`${entry.stage}장 지형을 불러오는 중…`;
+    loadAct1(entry,output).catch(error=>{
+      if(!dialog.open||!output.isConnected)return;
+      button.disabled=false;
+      output.textContent=error.message;
+    });
+    return false;
+  },'사본 열기');
+}
+async function loadAct1(entry,output) {
+  const response=await fetch(new URL('./act1/'+entry.file,import.meta.url));
+  if(!response.ok)throw Error(`${entry.stage}장 편집용 지도를 불러오지 못했습니다.`);
+  const raw=await response.text();
+  if(!dialog.open||!output.isConnected)return;
+  const source=readSource(raw);
+  setMap(source);
+  dialog.close();
+  notice(`${entry.stage}장 · ${entry.title} 편집용 사본을 열었습니다.`);
 }
 function markSaved(revision) {
   savedRevision=revision;
@@ -1722,6 +1753,7 @@ function deleteGuidePoint() {
 
 function help() {
   showDialog('조작법',`<ul>
+    <li>파일 → 1막 지도 열기에서 1~10장 중 하나를 사본으로 엽니다. 편집한 지도는 JSON으로 저장하고 파일 → 열기로 다시 엽니다.</li>
     <li>왼쪽 드래그로 브러시를 연속 적용합니다. Ctrl을 누르는 동안 9×9, [ ]로 기본 크기를 바꿉니다.</li>
     <li>Alt+클릭은 재질·고도·에셋을 채취합니다. V는 선택, B는 그리기입니다.</li>
     <li>휠은 커서 중심 확대, 휠 드래그는 이동, 오른쪽 드래그는 회전입니다.</li>
@@ -1731,11 +1763,11 @@ function help() {
     <li>도구 메뉴에서 플레이 영역을 지정하고, 선택 영역을 주변 지형에 맞춰 채우거나 선을 그어 능선·산길을 조형합니다.</li>
     <li>골을 만든 뒤 물 채우기에서 수위를 입력하고 바닥을 클릭합니다. 미리보기를 적용하면 수면이 생깁니다.</li>
     <li>위치를 그리거나 더블클릭하면 이름과 Note를 편집합니다. Ctrl S로 저장하고 F5로 테스트합니다.</li>
-  </ul><p><a href="../../game/docs/topview/WORLD_3D_CTE17_STATUS.ko.md" target="_blank" rel="noopener">자세한 사용법 및 검증 기록 ↗</a></p>`,()=>true,'닫기');
+  </ul><p><a href="https://github.com/sys8994/honro/blob/master/game/docs/topview/WORLD_3D_CTE17_STATUS.ko.md" target="_blank" rel="noopener">자세한 사용법 및 검증 기록 ↗</a></p>`,()=>true,'닫기');
 }
 
 const actions={
-  new:newMap,open:()=>openMap(),import:()=>openMap(true),save:()=>saveMap(),saveAs:()=>saveMap(true),
+  new:newMap,open:()=>openMap(),openAct1,import:()=>openMap(true),save:()=>saveMap(),saveAs:()=>saveMap(true),
   export:()=>saveMap(true,true),recover,properties,help,play:openPlaytest,closePlay:closePlaytest,mapSettings:optionDialog,
   randomSurface:()=>randomSurface(),presetGallery,exterior:()=>randomSurface(true),
   bounds:boundsDialog,drawBounds,applyBounds,drawPlay:()=>setBoundsGesture('play'),drawCamera:()=>setBoundsGesture('camera'),

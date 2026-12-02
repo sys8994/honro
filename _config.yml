@@ -13,7 +13,20 @@ exclude:
   - audit
   - experiments/world-3d
   - topview/assets/source
-  - topview/editable
+  # The public map editor and its playtest load the Doodad catalog and CTE Lab here.
+  - topview/editable/act1
+  - topview/editable/extensions
+  - 'topview/editable/*.py'
+  - 'topview/editable/*.tiled-project'
+  - 'topview/editable/*.tmj'
+  - 'topview/editable/*.tsj'
+  - topview/editable/art-requests.json
+  - topview/editable/isometric-art.json
+  - topview/editable/pose-cells.json
+  - topview/editable/structure-landmarks.json
+  - 'topview/editable/terrain/*.tmj'
+  - topview/editable/terrain/campaign-contracts.json
+  - topview/editable/terrain/legacy.json
   - topview/tests
   - topview/tools
   - topview/build.mjs

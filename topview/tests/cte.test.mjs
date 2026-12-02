@@ -102,6 +102,20 @@ test('invalid endpoints, occupied placement, and inverted splits identify author
   assert.throws(()=>buildCtePacket(reverse,catalog),/cliff:x:19:7: cliff drop reverses/);
 });
 
+test('a 25 mm deck footing lift remains walkable from either dry bank',()=>{
+  const copy=structuredClone(source);
+  const bridge=copy.structures.find(row=>row.id==='east-bridge');
+  bridge.deckLift=.025;
+  const raised=buildCtePacket(copy,catalog);
+  const navigation=createCteMovement(raised,buildWorldCollision(raised));
+  const from=navigation.surfaceAt(35.7,30.4),to=navigation.surfaceAt(46,30.4);
+  near(navigation.surfaceAt(40,30.4).z,.025);
+  assert.ok(navigation.walk(from,to,.34).complete);
+  assert.ok(navigation.walk(to,from,.34).complete);
+  bridge.deckLift=.051;
+  assert.throws(()=>buildCtePacket(copy,catalog),/east-bridge: only a bridge/);
+});
+
 test('nonzero world origin and the 30Hz XYZ adapter preserve support identity',()=>{
   const shifted={
     schemaVersion:1,mapId:'offset-world',grid:{width:2,height:2,cellMeters:1.6,origin:[-20,4]},

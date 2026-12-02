@@ -70,6 +70,7 @@ export const layerIcon=name=>chromeIcon(name==='terrain'?'sculpt':name);
 const commands={
   new:['새 지도','new','새 지도와 초기 고도·재질을 지정합니다.','Ctrl+N'],
   open:['열기','open','저장된 지도 JSON을 엽니다.','Ctrl+O'],
+  openAct1:['1막 지도 열기','open','운영 1막의 1~10장을 편집 가능한 사본으로 엽니다.'],
   save:['저장','save','현재 지도를 JSON으로 저장합니다.','Ctrl+S'],
   saveAs:['다른 이름으로 저장','save','별도 파일 이름으로 현재 지도를 저장합니다.','Ctrl+Shift+S'],
   export:['JSON 다운로드','download'],import:['JSON 가져오기','upload'],
@@ -167,7 +168,7 @@ export function renderTerrainPalette({state,terrainTools,GROUND_MATERIALS,terrai
 
 const line=null;
 const menus=[
-  ['파일',['new','open','save','saveAs',line,'export','import','recover',line,'presetGallery','sample']],
+  ['파일',['new','open','openAct1','save','saveAs',line,'export','import','recover',line,'presetGallery','sample']],
   ['편집',['undo','redo',line,'copy','cut','paste','pasteOffset','delete','properties','saveStamp',line,'rotateCW','flipX','flipY','mirrorX','mirrorY']],
   ['보기',['fit','grid','heights','walk','snap','showBounds']],
   ['도구',['bounds','resize','mapSettings',line,'randomSurface','exterior','stampLibrary','autoSurface','sketch','grade',line,'replace']],

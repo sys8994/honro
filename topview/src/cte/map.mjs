@@ -331,11 +331,14 @@ function addStructures(rows,mesh,collision,water,cellMeters,claim,attempt,candid
     }
     check(['bridge','ramp','stairs'].includes(row.kind)&&finite(row.width)&&row.width>=.8,
       id,'invalid connector kind, endpoints or width');
+    const deckLift=row.deckLift??0;
+    check(finite(deckLift)&&deckLift>=0&&deckLift<=.05&&(row.kind==='bridge'||deckLift===0),
+      id,'only a bridge may raise its deck by up to 0.05 m at its footings');
     const [a,b]=[row.start,row.end],len=Math.hypot(b[0]-a[0],b[1]-a[1]);
     check(len>=cellMeters/2,id,'connector is too short');
     const dir=[(b[0]-a[0])/len,(b[1]-a[1])/len], across=[-dir[1],dir[0]], half=row.width/2;
     const xy=(t,u=0)=>[a[0]+t*dir[0]+u*across[0],a[1]+t*dir[1]+u*across[1]];
-    const endZ=[atGround(...a)?.z,atGround(...b)?.z];
+    const footingZ=[atGround(...a)?.z,atGround(...b)?.z];
     const sampleCount=Math.ceil(row.width/.15);
     for (const [end,distance] of [0,len].entries()) {
       const outward=end?1:-1;
@@ -344,11 +347,12 @@ function addStructures(rows,mesh,collision,water,cellMeters,claim,attempt,candid
         const p=xy(distance,side),foot=atGround(...p);
         const outside=xy(distance+.025*outward,side),dry=atGround(...outside);
         const wet=collision.support(...outside,Infinity,waterFace);
-        check(foot&&dry&&Math.abs(foot.z-endZ[end])<.025&&Math.abs(dry.z-endZ[end])<.05&&
+        check(foot&&dry&&Math.abs(foot.z-footingZ[end])<.025&&Math.abs(dry.z-footingZ[end])<.05&&
           dry.normal.z>=Math.cos(MAX_WALK_SLOPE) && (!wet||wet.z<=dry.z+EPS),id,
           `endpoint ${end+1} lacks dry full-width support at ${p.join(',')}`);
       }
     }
+    const endZ=footingZ.map(z=>z+deckLift);
     const [low,high]=endZ, dz=high-low;
     const count=row.kind==='stairs'?Math.max(1,Math.ceil(Math.abs(dz)/.24)+1):1;
     check(count===1?Math.abs(dz)/len<=Math.tan(MAX_WALK_SLOPE)+EPS:len/count>=.23,id,'connector grade or stair tread is unsafe');
