@@ -153,20 +153,99 @@ function apronGeometry(sample,ranges,side,other,outward,flip){
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   geometry.setAttribute('surfaceMix',new THREE.Float32BufferAttribute(weights,3));
   geometry.setIndex(indices);
+  geometry.userData.reverse=reverse;
   geometry.computeVertexNormals();
   geometry.computeBoundingSphere();
   return geometry;
 }
+
+function canopyHull(){
+  const outline=[[1,0],[.45,.74],[-.47,.81],[-.90,.04],[-.29,-.83],[.52,-.70]];
+  const vertices=[], colors=[], indices=[];
+  // The two offset crowns overlap above ground and share the baked foliage.
+  for(const [ox,oz,radius,height] of [[-.33,.07,1,.88],[.60,-.17,.74,.56]]){
+    const base=vertices.length/3;
+    for(let ring=0;ring<2;ring++)for(const [x,z] of outline){
+      const scale=radius*(ring?.71:1);
+      vertices.push(ox+x*scale+(ring?.13:0),ring?height*.49:-.32,oz+z*scale);
+      colors.push(ring?.87:.40,1,-1);
+    }
+    const apex=vertices.length/3;
+    vertices.push(ox-.14,height,oz+.09);
+    colors.push(1,1,-1);
+    for(let i=0;i<outline.length;i++){
+      const a=base+i,b=base+(i+1)%outline.length,c=a+outline.length,d=b+outline.length;
+      indices.push(a,c,b,b,c,d,apex,d,c);
+    }
+  }
+  const result=new THREE.BufferGeometry();
+  result.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  result.setAttribute('surfaceMix',new THREE.Float32BufferAttribute(colors,3));
+  result.setIndex(indices);
+  result.computeVertexNormals();
+  return result;
+}
+
+function placeCanopies(slope,hull,material){
+  const {position,normal,surfaceMix}=slope.attributes;
+  const columns=position.count/rows.length, plants=[];
+  const point=new THREE.Vector3(),sum=new THREE.Vector3(),part=new THREE.Vector3();
+  for(let row=1;row<rows.length-1;row++){
+    if(rows[row]<21||rows[row]>58)continue;
+    for(let col=2;col<columns-2;col++){
+      const i=row*columns+col;
+      const n=normal.getY(i), wet=surfaceMix.getZ(i), grove=surfaceMix.getX(i);
+      if(n<.70||wet>.27||grove<.44||position.getY(i)<2.5)continue;
+      const x=position.getX(i),z=position.getZ(i);
+      const seed=reliefNoise(x*1.97+17,z*2.09-9);
+      if(seed<.83)continue;
+      // Interpolate inside an actual triangle on the exterior surface. The
+      // hull's bottom sits below it, even on the downhill lip of a grove.
+      const diagonal=slope.userData.reverse;
+      const indices=diagonal?[i,i+columns,i+1]:[i,i+1,i+columns];
+      const a=.13+.21*seed,b=.14+.26*reliefNoise(x*.77,z*1.41);
+      point.fromBufferAttribute(position,indices[0]).multiplyScalar(1-a-b);
+      sum.fromBufferAttribute(position,indices[1]);part.fromBufferAttribute(position,indices[2]);
+      point.addScaledVector(sum,a).addScaledVector(part,b);
+      if(plants.some(p=>p.at.distanceToSquared(point)<20))continue;
+      const scale=1.07+reliefNoise(x*.071-4,z*.083+11)*1.21;
+      plants.push({at:point.clone(),scale,yaw:seed*108});
+      if(plants.length>=31)break;
+    }
+    if(plants.length>=31)break;
+  }
+  if(!plants.length)return null;
+  const batch=new THREE.InstancedMesh(hull,material,plants.length);
+  const transform=new THREE.Object3D();
+  for(const [i,{at,scale,yaw}] of plants.entries()){
+    transform.position.copy(at);
+    transform.scale.setScalar(scale);
+    transform.rotation.y=yaw;
+    transform.updateMatrix();
+    batch.setMatrixAt(i,transform.matrix);
+  }
+  batch.raycast=()=>{};
+  batch.computeBoundingSphere();
+  batch.name='Forest crown groups';
+  return batch;
+}
+
 
 const vertexShader=`
 attribute vec3 surfaceMix;
 varying vec3 point, surfaceNormal;
 varying vec3 blend;
 void main(){
-  point=(modelMatrix*vec4(position,1.)).xyz;
-  surfaceNormal=mat3(modelMatrix)*normal;
+  vec4 local=vec4(position,1.);
+  vec3 localNormal=normal;
+  #ifdef USE_INSTANCING
+    local=instanceMatrix*local;
+    localNormal=mat3(instanceMatrix)*localNormal;
+  #endif
+  point=(modelMatrix*local).xyz;
+  surfaceNormal=mat3(modelMatrix)*localNormal;
   blend=surfaceMix;
-  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+  gl_Position=projectionMatrix*modelViewMatrix*local;
 }
 `;
 const fragmentShader=`
@@ -188,7 +267,9 @@ void main(){
   float steep=1.-max(normal.y,0.);
   float crest=smoothstep(3.,12.,point.y);
   float stone=smoothstep(.12,.40,steep+(shape-.39)*.41)*crest;
-  float forest=smoothstep(.30,.66,blend.x*.62+shape*.51);
+  bool crownHull=blend.z<0.;
+  if(crownHull)stone=0.;
+  float forest=crownHull?1.:smoothstep(.30,.66,blend.x*.62+shape*.51);
   vec3 shade=mix(ridgeShade,ridgeTint,clamp(face*.67+forest*.37,0.,1.));
   vec3 rock=mix(ridgeTint,ridgeMist,.34)*(.55+face*.39+wash*.46);
   vec3 land=mix(shade*(.68+forest*.54)*(.72+wash*.42),rock,stone);
@@ -202,7 +283,8 @@ void main(){
   }
   float distanceToEye=distance(point,cameraPosition);
 
-  float wooded=forest*(1.-stone)*smoothstep(.14,.49,blend.y)*(1.-.94*blend.z);
+  float wet=max(0.,blend.z);
+  float wooded=forest*(1.-stone)*smoothstep(.14,.49,blend.y)*(1.-.94*wet);
   float canopyStrength=wooded*(1.-smoothstep(70.,145.,distanceToEye));
   if(forestReady && canopyStrength>.022){
     vec2 across=vec2(.926,.378), uphill=vec2(-.378,.926);
@@ -221,8 +303,9 @@ void main(){
     vec3 between=land*mix(.51,.79,detail.b);
     land=mix(land,mix(between,canopy,albedo.a),clamp(canopyStrength*1.22,0.,1.));
   }
+  if(crownHull)land*=.71+.24*blend.x;
   float mist=clamp(smoothstep(18.,141.,distanceToEye)*.75+
-    blend.z*smoothstep(10.,76.,distanceToEye)*.24,0.,.94);
+    wet*smoothstep(10.,76.,distanceToEye)*.24,0.,.94);
   vec3 color=mix(land,ridgeMist,mist);
   gl_FragColor=vec4(color,1.);
   #include <colorspace_fragment>
@@ -241,6 +324,7 @@ export function buildWorldHorizon(world,packet,stage,sky,grass,art){
   const group=new THREE.Group();
   group.name='Outer valleys and foothills';
   const corners=new Map();
+  const hull=sky.forestReady.value?canopyHull():null;
   for(const [side,other,outward,flip] of [
     [[west,east],north,-1,false],[[west,east],south,1,false],
     [[north,south],west,-1,true],[[north,south],east,1,true],
@@ -263,13 +347,19 @@ export function buildWorldHorizon(world,packet,stage,sky,grass,art){
     const mesh=new THREE.Mesh(geometry,material);
     mesh.raycast=()=>{};
     group.add(mesh);
+    const groves=hull&&placeCanopies(geometry,hull,material);
+    if(groves)group.add(groves);
   }
   world.add(group);
   return {
     show(open){group.visible=open;},
     dispose(){
       group.removeFromParent();
-      for(const mesh of group.children)mesh.geometry.dispose();
+      for(const mesh of group.children){
+        if(mesh.isInstancedMesh)mesh.dispose();
+        else mesh.geometry.dispose();
+      }
+      hull?.dispose();
       material.dispose();
     },
   };
