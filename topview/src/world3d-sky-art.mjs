@@ -1,20 +1,81 @@
-// Angular profiles in degrees, clockwise from world +X toward world +Z.
-// The ranges follow long, asymmetric Korean ridgelines: broad shoulders, a few
-// exposed summits, and unequal saddles. Each row wraps independently.
+// Long Jirisan-like forest shoulders and two exposed granite complexes.
+// Each row is a separate range, including open saddles where the next range shows through.
 const ranges=[
-  [[0,4.4],[16,6.6],[26,9.2],[34,8.4],[46,8.6],[55,5.9],[71,4.2],[88,5.1],
-    [107,7.6],[123,11.9],[130,12.1],[141,11],[154,8.7],[170,3.7],[186,3.3],
-    [206,5.6],[213,6.5],[227,7.1],[242,4.8],[263,3.9],[276,6.3],[293,9.2],
-    [310,7.7],[319,8.4],[329,5.7],[350,4.2]],
-  [[0,2.1],[14,3.1],[27,4.6],[39,3.6],[58,1.4],[74,2],[83,3.9],[99,7.3],
-    [106,6.9],[115,7.6],[126,6.2],[153,4.4],[164,4.4],[180,6.3],[189,9.7],
-    [196,8.7],[208,6.4],[218,4],[232,2.2],[249,1.1],[263,2.8],[274,3.9],
-    [290,4.6],[298,3.5],[310,1.6],[328,3.9],[341,4.5],[354,2.9]],
-  [[0,1.3],[12,2.4],[34,.7],[52,.45],[72,1.5],[87,4.3],[96,4],[107,5.5],
-    [113,4.7],[128,2.3],[140,1.2],[164,.3],[177,1.4],[186,3.4],[198,3],
-    [211,1.3],[232,.65],[249,.9],[265,2.5],[278,6.5],[285,6.3],[293,4.4],
-    [306,3.9],[316,1.1],[332,.45],[350,1.15]],
+  [[0,2.2],[19,5.5],[34,8.1],[46,8.8],[55,7.8],[65,8.7],[77,5.7],[93,1.3],
+    [106,2.3],[117,6.8],[126,8.9],[143,10.8],[153,13.9],[159,14.2],[164,12.6],
+    [169,13.4],[178,11.3],[184,11.8],[194,8.6],[205,6.4],[220,3.1],[239,.5],
+    [255,2.1],[273,4.5],[290,7.1],[306,9.8],[312,12.1],[317,10.5],[322,11.1],
+    [328,8.6],[340,6.1],[351,2.4]],
+  [[0,4.3],[19,2.5],[47,1.6],[75,4.2],[88,7.7],[98,9.6],[106,11.1],
+    [114,9.4],[124,8.5],[137,9.9],[150,7.2],[163,5.3],[185,3.6],[201,5.2],
+    [215,7.4],[229,9.2],[242,8.8],[253,8.1],[266,4.2],[278,3.4],
+    [295,1.9],[317,3.3],[333,5.1],[346,4.7]],
+  [[0,3.1],[18,4.4],[39,6.7],[53,6.2],[67,6.9],[78,5.3],[97,3.3],[119,3.1],
+    [140,5.9],[156,7.7],[173,7.1],[188,6.6],[193,5.1],[208,4.6],[223,2.3],
+    [242,3.2],[254,4.9],[268,7.2],[283,6.8],[298,5.6],[315,4.1],[334,2.1],[350,2.8]],
 ];
+
+// Crest bearing, downhill drift, valley width, relief, exposed granite.
+// Unshared bends and tributaries define what each mass does below its skyline.
+const folds=[
+  [[38,-11,8,.54],[56,16,6,.31],[77,12,9,.58],[123,-10,7,.40],[146,-14,8,.76,1],
+    [158,6,4,.8,1],[170,15,5,.75,1],[185,18,9,.62],[199,19,10,.38],
+    [277,-9,8,.48],[295,-15,6,.62],[312,10,6,.83,1],[324,18,7,.65,1],[344,16,9,.37]],
+  [[339,14,10,.47],[74,-19,12,.58],[95,-6,7,.78],[110,14,9,.62,1],[134,18,12,.42],
+    [211,-13,7,.55],[224,-11,6,.59],[241,13,9,.68],[254,17,6,.42],[269,14,7,.49]],
+  [[29,-6,11,.34],[57,19,11,.43],[143,-10,10,.38],[165,16,12,.49],
+    [253,-14,9,.36],[275,11,13,.52],[296,16,11,.32]],
+];
+
+const clamp01=x=>Math.max(0,Math.min(1,x));
+const ease=t=>t*t*(3-2*t);
+const blend=(a,b,t)=>a+(b-a)*t;
+const angleDelta=(angle,center)=>(angle-center+540)%360-180;
+
+export function reliefNoise(x,y,period=0){
+  const ix=Math.floor(x),iy=Math.floor(y),fx=ease(x-ix),fy=ease(y-iy);
+  function node(a,b){
+    if(period)a=((a%period)+period)%period;
+    let v=Math.imul(a,374761393)+Math.imul(b,668265263);
+    v=Math.imul(v^(v>>>13),1274126177);
+    return ((v^(v>>>16))>>>0)/4294967295;
+  }
+  return blend(blend(node(ix,iy),node(ix+1,iy),fx),
+    blend(node(ix,iy+1),node(ix+1,iy+1),fx),fy);
+}
+
+export const mountainBand=128;
+export function mountainPixels(width){
+  const pixels=new Uint8Array(width*mountainBand*12);
+  for(let layer=0;layer<folds.length;layer++)for(let y=0;y<mountainBand;y++){
+    // Padding keeps trilinear filtering from borrowing the adjacent range.
+    const down=clamp01((y-5)/(mountainBand-11));
+    for(let x=0;x<width;x++){
+      const u=(x+.5)/width,bearing=u*360;
+      const warp=reliefNoise(35*u,down*6+layer*7,35)-.5;
+      let normal=0, granite=0, valley=0;
+      for(const [center,drift,width,weight,rock] of folds[layer]){
+        const axis=center+drift*(down*.62+down*down*.38);
+        const q=angleDelta(bearing+warp*(3+5*down),axis)/(width*(.62+.72*down));
+        if(Math.abs(q)>3)continue;
+        const side=Math.exp(-q*q*1.7);
+        normal+=q*side*weight;
+        valley=Math.max(valley,Math.exp(-3*(q-.83)**2)*weight*down);
+        if(rock)granite=Math.max(granite,side*weight*(1-down)*1.47);
+      }
+      const slope=reliefNoise(u*68-down*3,down*9+layer*13,68);
+      const crowns=reliefNoise(u*147+down*4,down*22+layer*19,147);
+      const joints=reliefNoise(u*108-down*6,down*9+layer*24,108);
+      const i=((layer*mountainBand+y)*width+x)*4;
+      pixels[i]=Math.round(clamp01(.5+normal*.88+(slope-.5)*.22)*255);
+      pixels[i+1]=Math.round(clamp01((granite-.18)*1.8)*(.52+joints*.48)*255);
+      pixels[i+2]=Math.round(clamp01(slope*.61+crowns*.31+.12*(1-granite))*255);
+      pixels[i+3]=Math.round(clamp01(valley)*255);
+    }
+  }
+  return pixels;
+}
+
 
 // Monotone cubic interpolation keeps authored crests and saddles from overshooting.
 function ridgeAt(profile,angle){
@@ -40,11 +101,9 @@ export function skylinePixels(width){
   for(let x=0;x<width;x++){
     const bearing=(x+.5)/width*360;
     for(let layer=0;layer<ranges.length;layer++){
-      // Slight rock outcrops vary along established shoulders at subordinate scale.
-      const turn=bearing*Math.PI/180;
-      const detail=(.15*Math.sin(turn*31+layer*2)+.09*Math.sin(turn*53+.4*layer))*
-        (.6+.4*Math.sin(7*turn-2*layer));
-      pixels[x*4+layer]=Math.round((ridgeAt(ranges[layer],bearing)+detail+1)/14*255);
+      const crest=ridgeAt(ranges[layer],bearing);
+      const chisel=reliefNoise(bearing*128/360,2+layer,128)-.5;
+      pixels[x*4+layer]=Math.round((crest+chisel*.37+2)/18*255);
     }
     pixels[x*4+3]=255;
   }

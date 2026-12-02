@@ -1,5 +1,6 @@
 import {THREE} from '../characters/world-api.mjs';
-import {cloudPixels,skylinePixels,starPixels} from './world3d-sky-art.mjs';
+import {cloudPixels,mountainBand,mountainPixels,skylinePixels,starPixels} from './world3d-sky-art.mjs';
+import {buildWorldHorizon} from './world3d-horizon.mjs';
 
 const vertexShader=`
 varying vec3 worldRay;
@@ -15,8 +16,9 @@ void main() {
 
 const fragmentShader=`
 varying vec3 worldRay;
-uniform vec3 zenith,horizon,air,ridgeTint,lightTint,sunDirection,moonDirection,glowDirection;
-uniform sampler2D skyline,clouds,stars;
+uniform vec3 zenith,horizon,air,ridgeTint,ridgeShade,ridgeMist,accent,lightTint,lightDirection;
+uniform vec3 sunDirection,moonDirection,glowDirection;
+uniform sampler2D skyline,mountains,clouds,stars;
 uniform vec3 skyWeights;
 uniform vec2 ridgeShape;
 uniform float cloudTime,openSky,warmth;
@@ -28,12 +30,23 @@ float disk(vec3 delta,float radius) {
   return 1.0-smoothstep(radius-edge,radius+edge,distanceToCenter);
 }
 
-vec3 mountain(vec3 behind,float top,float face,float elevation,float depth,float edge) {
-  float covered=1.0-smoothstep(top-edge,top+edge,elevation);
-  float mist=smoothstep(-.105,top-.002,elevation);
-  vec3 ink=ridgeTint*(.79+depth*(-.24+face*.52));
-  ink=mix(air,ink,(.39+.51*depth)*(.30+.70*mist));
-  return mix(behind,ink,covered);
+vec3 mountain(vec3 behind,float top,float elevation,float depth,float band,float u,
+  float reliefLight,float ember,float width) {
+  float coverage=1.-smoothstep(top-width,top+width,elevation);
+  if(coverage<=0.)return behind;
+  float downhill=clamp((top-elevation)/(top+.128),0.,1.);
+  vec4 mask=texture2D(mountains,vec2(u,(band+.045+downhill*.91)/3.));
+  float face=clamp(.47+(mask.r-.5)*(.93+reliefLight),.08,.91);
+  float woods=smoothstep(.25,.77,mask.b);
+  vec3 land=mix(ridgeShade,ridgeTint,face);
+  land*=.67+.67*woods;
+  vec3 stone=mix(ridgeShade,ridgeMist,.36+face*.36);
+  land=mix(land,stone,mask.g*(.37+depth*.56));
+  land=mix(land,accent*.37,ember*warmth*(.12+face*.27));
+  float distanceMist=1.-depth;
+  float valleyMist=smoothstep(.31,.97,downhill)*(.38+mask.a*.37);
+  land=mix(land,ridgeMist,clamp(distanceMist*.63+valleyMist,0.,.94));
+  return mix(behind,land,coverage);
 }
 
 void main() {
@@ -47,8 +60,8 @@ void main() {
     vec3 color=mix(horizon,zenith,pow(max(ray.y,0.),.52));
     color=mix(color,air,smoothstep(.015,.27,-elevation));
     float facing=dot(horizontal,normalize(glowDirection.xz));
-    float ember=pow(max(.0,facing),3.)*exp(-abs(elevation)*5.4);
-    color=mix(color,lightTint,ember*warmth);
+    float ember=pow(max(.0,facing),3.)*exp(-abs(elevation-.034)*4.8);
+    color=mix(color,accent,ember*warmth);
 
     if(skyWeights.z>.001 && elevation>0.) {
       float light=texture2D(stars,vec2(bearing,elevation/PI)).r;
@@ -76,25 +89,22 @@ void main() {
       float tendrils=texture2D(clouds,uv*1.76+vec2(.23,.14)).r;
       float density=broad*.77+tendrils*.23;
       float cover=smoothstep(.345,.535,density)*smoothstep(.025,.16,elevation);
-      vec3 litCloud=mix(horizon,lightTint,.13+max(facing,0.)*warmth*.50);
-      litCloud=mix(litCloud,zenith,smoothstep(.41,.55,broad)*.32);
+      vec3 litCloud=mix(zenith,horizon,.61);
+      litCloud=mix(litCloud,accent,warmth*ember*(.32+broad));
+      litCloud=mix(litCloud,zenith*.76,smoothstep(.43,.58,broad)*.47);
       color=mix(color,litCloud,cover*mix(.61,.27,skyWeights.z));
     }
 
-    if(elevation<.31) {
+    if(elevation<.36) {
       float u=bearing+ridgeShape.x;
       vec3 peaks=texture2D(skyline,vec2(u,.5)).rgb;
-      vec3 shoulder=texture2D(skyline,vec2(u+.010,.5)).rgb;
-      vec3 height=(peaks*14.-1.)*(PI/180.)*ridgeShape.y;
-      // Broader folds follow the contour as it runs down into the valley.
-      vec3 drop=clamp((height-elevation)*5.,0.,1.);
-      vec3 fold=texture2D(skyline,vec2(u+.016+drop.r*.063,.5)).rgb;
-      vec3 face=clamp(.46+(peaks-shoulder)*2.8+(fold-peaks)*drop*1.1,0.,1.);
-      float edge=max(.00065,fwidth(elevation)*.8);
-      color=mountain(color,height.b,face.b,elevation,.26,edge);
-      color=mountain(color,height.g,face.g,elevation,.57,edge);
-      color=mountain(color,height.r,face.r,elevation,.91,edge);
-      color=mix(color,air,smoothstep(.08,.38,-elevation));
+      vec3 height=(peaks*18.-2.)*(PI/180.)*ridgeShape.y;
+      float edge=max(.00065,fwidth(elevation)*.84);
+      float reliefLight=dot(lightDirection.xz,vec2(-horizontal.y,horizontal.x));
+      color=mountain(color,height.b,elevation,.33,2.,u,reliefLight,ember,edge);
+      color=mountain(color,height.g,elevation,.58,1.,u,reliefLight,ember,edge);
+      color=mountain(color,height.r,elevation,.86,0.,u,reliefLight,ember,edge);
+      color=mix(color,ridgeMist,smoothstep(.11,.38,-elevation));
     }
     gl_FragColor=vec4(color,1.);
   }
@@ -116,14 +126,18 @@ function texture(data,width,height,format,wrapT=THREE.ClampToEdgeWrapping,mipmap
   return result;
 }
 
-export function createWorldSky(world,stage){
-  sourcePixels??={ridge:skylinePixels(2048),cloud:cloudPixels(256),star:starPixels(2048,1024)};
+export function createWorldSky(world,stage,packet){
+  sourcePixels??={ridge:skylinePixels(2048),mountains:mountainPixels(1024),
+    cloud:cloudPixels(256),star:starPixels(2048,1024)};
   const uniforms={
     skyline:{value:texture(sourcePixels.ridge,2048,1,THREE.RGBAFormat)},
+    mountains:{value:texture(sourcePixels.mountains,1024,mountainBand*3,THREE.RGBAFormat,THREE.ClampToEdgeWrapping,true)},
     clouds:{value:texture(sourcePixels.cloud,256,256,THREE.RedFormat,THREE.RepeatWrapping,true)},
     stars:{value:texture(sourcePixels.star,2048,1024,THREE.RedFormat)},
     zenith:{value:new THREE.Color()}, horizon:{value:new THREE.Color()},
     air:{value:new THREE.Color()}, ridgeTint:{value:new THREE.Color()},
+    ridgeShade:{value:new THREE.Color()}, ridgeMist:{value:new THREE.Color()},
+    accent:{value:new THREE.Color()}, lightDirection:{value:new THREE.Vector3()},
     lightTint:{value:new THREE.Color()}, skyWeights:{value:new THREE.Vector3()},
     sunDirection:{value:new THREE.Vector3()}, moonDirection:{value:new THREE.Vector3()},
     glowDirection:{value:new THREE.Vector3()}, ridgeShape:{value:new THREE.Vector2()},
@@ -141,6 +155,7 @@ export function createWorldSky(world,stage){
   mesh.frustumCulled=false;
   mesh.raycast=()=>{};
   world.add(mesh);
+  const exterior=buildWorldHorizon(world,packet,stage,uniforms);
 
   const tint=new THREE.Color(), mixValue=THREE.MathUtils.lerp;
   function body(target,left,right,mix,direction,isMoon){
@@ -160,13 +175,19 @@ export function createWorldSky(world,stage){
     look(left,right,mix,profile,direction,fog,sunColor,indoors){
       const a=left.backdrop,b=right.backdrop;
       uniforms.openSky.value=indoors||a.closed||b.closed?0:1;
+      exterior.show(!!uniforms.openSky.value);
       uniforms.air.value.copy(fog);
       if(!uniforms.openSky.value)return;
       for(const key of ['zenith','horizon','ridgeTint']){
         uniforms[key].value.setHex(a[key]).lerp(tint.setHex(b[key]),mix);
       }
-      uniforms.horizon.value.lerp(fog,.20);
+      uniforms.horizon.value.lerp(fog,.11);
+      uniforms.ridgeShade.value.setHex(a.ridgeShade??a.ridgeTint).lerp(tint.setHex(b.ridgeShade??b.ridgeTint),mix);
+      uniforms.ridgeMist.value.setHex(a.ridgeMist??a.horizon).lerp(tint.setHex(b.ridgeMist??b.horizon),mix).lerp(fog,.16);
+      uniforms.accent.value.copy(sunColor);
+      if(a.accent&&b.accent)uniforms.accent.value.setHex(a.accent).lerp(tint.setHex(b.accent),mix);
       uniforms.lightTint.value.copy(sunColor);
+      uniforms.lightDirection.value.copy(direction);
       const sunWeight=body(uniforms.sunDirection.value,left,right,mix,direction,false);
       const moonWeight=body(uniforms.moonDirection.value,left,right,mix,direction,true);
       uniforms.skyWeights.value.set(sunWeight,moonWeight,mixValue(a.stars,b.stars,mix));
@@ -190,7 +211,9 @@ export function createWorldSky(world,stage){
       mesh.removeFromParent();
       geometry.dispose();
       material.dispose();
+      exterior.dispose();
       uniforms.skyline.value.dispose();
+      uniforms.mountains.value.dispose();
       uniforms.clouds.value.dispose();
       uniforms.stars.value.dispose();
     },

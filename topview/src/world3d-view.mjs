@@ -189,7 +189,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.artilleryArm=5;
       this.actorGroup=new THREE.Group();
       world.add(this.actorGroup);
-      this.sky=createWorldSky(world,map.meta.stage);
+      this.sky=createWorldSky(world,map.meta.stage,packet);
       this.actors3d=actorLibrary.create(this.actorGroup,terrain,projection);
       this.marks3d=new WorldMarks(world,terrain,spatial);
       if(map.meta.map3)this.cutsceneArt=createCutsceneArt(world,map,terrain,propsReport.placed,gateModel);

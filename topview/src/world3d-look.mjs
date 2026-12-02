@@ -94,13 +94,33 @@ const directionByLook=new Map([
   [emberDawn,{near:13,far:59,practical:.23}],
   [fixed.cave,{near:13,far:56,practical:.88}],
 ]);
-const artQLooks=new WeakMap();
+// Yeonmok's color relationships follow its story clock. Named place presets
+// keep their existing light values and use their own painted backdrop.
+const paint=(zenith,horizon,ridgeTint,ridgeShade,ridgeMist,accent,warmth,stars=0,moon=false)=>
+  ({zenith,horizon,ridgeTint,ridgeShade,ridgeMist,accent,warmth,stars,moon});
+const narrativeLooks=new Map([
+  [dawn,{sun:0xdfc4b3,sky:0xbdcad9,fog:0x687477,
+    backdrop:paint(0x394552,0x706d72,0x465354,0x35434a,0x687477,0xa68b78,.48,.14)}],
+  [noon,{sun:0xe4e0cd,sky:0xd7e0df,fog:0x74827f,
+    backdrop:paint(0x52636d,0x8c9590,0x4d5a51,0x354743,0x74827f,0xb4b5a0,.08)}],
+  [afternoon,{sun:0xe7d2b9,sky:0xd0dce2,fog:0x767c78,
+    backdrop:paint(0x525e67,0x8c8079,0x4c584f,0x384649,0x767c78,0xbea287,.24)}],
+  [lateAfternoon,{sun:0xe5beaa,sky:0xc0c9d8,fog:0x776e74,
+    backdrop:paint(0x484957,0x796970,0x514b4c,0x393d49,0x756a71,0xc18565,.43)}],
+  [sunset,{sun:0xe5a98e,sky:0xbcc3d8,fog:0x6a5962,
+    backdrop:paint(0x302c3d,0x554753,0x58434a,0x353342,0x645159,0xb4664d,.82,.02)}],
+  [night,{sun:0xb4cfcd,sky:0xa9bfcf,fog:0x435954,
+    backdrop:paint(0x131d2b,0x344653,0x2c3d43,0x1b2837,0x456260,0x9cb7b8,.023,1,true)}],
+]);
+const artQLooks=new WeakMap(), baseLooks=new WeakMap();
 function lookKey(style, artQ){
-  if(!artQ)return style;
-  let key=artQLooks.get(style);
+  const story=narrativeLooks.get(style);
+  if(!artQ&&!story)return style;
+  const cache=artQ?artQLooks:baseLooks;
+  let key=cache.get(style);
   if(!key){
-    key={...style,practical:0,...directionByLook.get(style)};
-    artQLooks.set(style,key);
+    key={...style,...(artQ?{practical:0,...directionByLook.get(style)}:null),...story};
+    cache.set(style,key);
   }
   return key;
 }
