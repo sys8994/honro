@@ -1,6 +1,6 @@
 import {CTE_SCHEMA, GROUND_MATERIALS, cteBounds, validateCteBounds, cteTerrainTopology, cteWaterGeometry} from '../src/cte/map.mjs';
 import {waterCells,wetPolygon} from '../src/cte/water.mjs';
-import {uniqueId} from './document.mjs';
+import {mapStructurePoints,uniqueId} from './document.mjs';
 import {extendTerrain} from './random-terrain.mjs';
 export {generateTerrain} from './random-terrain.mjs';
 
@@ -649,8 +649,7 @@ function mapTransform(source,action,{onWaterRemap}={}) {
       ...(row.seed&&{seed:seed??{...row.seed,x,y}})};
   });
   if(!sameDiagonal)transformWetHalves(source,map,t,world,onWaterRemap);
-  map.structures=map.structures.map(row=>({...row,start:world(row.start),end:world(row.end),
-    ...(row.lip&&{lip:row.lip.map(world)})}));
+  map.structures=map.structures.map(row=>mapStructurePoints(row,world));
   map.entities=map.entities.map(row=>{
     const [x,y]=world([row.x,row.y]);
     // Authored angle is a Three yaw, so positive rotation points from +X toward −Y.
@@ -719,8 +718,7 @@ function copyInto(map,clip,x,y,zOffset,withObjects,preserveIds=new Set()) {
   for(const row of clip.structures){
     if(!withObjects&&row.kind!=='waterfall')continue;
     const id=nextId(row,row.kind);ids.set(row.id,id);
-    map.structures.push({...structuredClone(row),id,start:shift(row.start),end:shift(row.end),
-      ...(row.lip&&{lip:row.lip.map(shift)}),
+    map.structures.push({...mapStructurePoints(structuredClone(row),shift),id,
       ...(row.kind==='waterfall'?{from:ids.get(row.from)??row.from,to:ids.get(row.to)??row.to}:{})});
   }
   if(!withObjects)return;

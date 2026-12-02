@@ -50,12 +50,12 @@ test('a bridge adjusts a flood-filled shoreline without consuming the rest of th
 
 test('a waterfall cuts a local two-level lip inside an existing pond and undoes as one edit',()=>{
   const source=withPond(),initial=structuredClone(source);
-  const next=fitStructure(source,connector('waterfall',[10,9],[12,9]));
+  const next=fitStructure(source,{...connector('waterfall',[10,9],[10,11]),drop:1.2});
   const [fall]=buildCtePacket(next).falls;
   assert.equal(fall.id,'test-waterfall');
   assert.equal(fall.segments.length,2);
-  assert.ok(fall.segments.every(s=>s.upperZ>s.lowerZ&&s.normal[1]===1));
-  assert.equal(next.water.length,3);
+  assert.ok(fall.segments.every(s=>s.upperZ===-.25&&s.lowerZ===-1.45&&s.normal[1]===1));
+  assert.equal(next.water.length,2);
   assert.ok(next.water[0].cells.some(([x,y])=>x===10&&y===12));
   assert.deepEqual(source,initial);
   const history=mapHistory();
@@ -68,7 +68,19 @@ test('a waterfall cuts a local two-level lip inside an existing pond and undoes 
 
 test('a failed terrain fit keeps the original water and terrain intact',()=>{
   const source=withPond(),before=structuredClone(source);
-  assert.throws(()=>fitStructure(source,connector('waterfall')),/폭포가 기존 물길을 가릅니다/);
+  assert.throws(()=>fitStructure(source,{...connector('waterfall',[.2,9],[2,9]),drop:1.2}),/격자 경계|둑을 만들 공간/);
   assert.throws(()=>fitStructure(source,connector('bridge',[0,4],[2,4])),/발판 한 셀씩이 필요/);
   assert.deepEqual(source,before);
+});
+
+test('a connector can reshape terrain while conflicting objects remain removable drafts',()=>{
+  const source=map();
+  source.entities.push({id:'unit-in-cut',kind:'unit',asset:'seolo',x:10.5,y:9.6,
+    radius:.2,surfaceId:source.terrain.surfaceId,team:'player'});
+  assert.equal(buildCtePacket(source).placements.length,1);
+  const next=fitStructure(source,{...connector('ramp'),drop:1.2});
+  const draft=buildCtePacket(next,{},{draft:true});
+  assert.equal(draft.cte.links[0].id,'test-ramp');
+  assert.deepEqual(next.entities,source.entities);
+  assert.ok(draft.diagnostics.some(({id,kind})=>id==='unit-in-cut'&&kind==='entities'));
 });

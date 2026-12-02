@@ -2,6 +2,7 @@ import {CTE_TILESETS,createMap} from './terrain-edit.mjs';
 import {TERRAIN_PRESETS,generateTerrain} from './random-terrain.mjs';
 
 const worldSizes=[[64,48],[100,100],[150,70],[192,144]];
+export const DEFAULT_CELL_METERS=1;
 const size=([width,height])=>`${width} × ${height}`;
 const meters=value=>Number(value.toFixed(2));
 const field=(name,title,value,min,max,step='any')=>
@@ -21,7 +22,7 @@ export function newMapContent() {
       <div class="size-choices">${choices('sizePreset',worldSizes.map(dimensions=>
         ({id:dimensions.join('x'),label:size(dimensions),checked:dimensions===worldSizes[1]})))}</div>
       <div class="metric-fields">${field('width','가로',100,1.6,2048)}${field('height','세로',100,1.6,2048)}
-        ${field('playInset','플레이 여백',0,0,1024)}</div>
+        ${field('playInset','플레이 여백',0,0,1024)}${field('cell','격자 간격',DEFAULT_CELL_METERS,.4,8)}</div>
       <output id="world-size" class="dialog-info" aria-live="polite"></output>
     </fieldset>
     <fieldset class="map-choices"><legend>시작 지형</legend><div class="terrain-start-choices">
@@ -36,7 +37,7 @@ export function newMapContent() {
         preview:`<img src="./${row.thumbnail}" alt="" loading="lazy">` })))}
     </div></fieldset>
     <details class="advanced"><summary>고급 설정</summary><div class="new-map-advanced">
-      ${field('cell','목표 셀 크기 (m)',2,.4,8)}${field('initialHeight','기준 고도 (m)',0,-100000,100000)}
+      ${field('initialHeight','기준 고도 (m)',0,-100000,100000)}
     </div></details>
     <div class="new-map-preview-buttons">
       <button type="button" data-dialog-preview="new-map">3D 미리보기</button>
@@ -45,26 +46,24 @@ export function newMapContent() {
   </div>`;
 }
 
-function mapDimensions(data) {
+export function readMetricGrid(data) {
   const value=name=>{
     const raw=data.get(name);
-    if(raw==null||raw==='')throw Error('크기와 플레이 여백의 값을 모두 입력하세요.');
+    if(raw==null||raw==='')throw Error('가로, 세로와 격자 간격을 입력하세요.');
     return Number(raw);
   };
-  const target=value('cell'),widthMeters=value('width'),heightMeters=value('height'),playInset=value('playInset');
-  if(!Number.isFinite(target)||target<.4||target>8)throw Error('셀 크기는 0.4~8m입니다.');
+  const cellMeters=value('cell'),widthMeters=value('width'),heightMeters=value('height');
+  if(!Number.isFinite(cellMeters)||cellMeters<.4||cellMeters>8)throw Error('격자 간격은 0.4~8m입니다.');
   if(![widthMeters,heightMeters].every(n=>Number.isFinite(n)&&n>=1.6&&n<=2048))
     throw Error('가로와 세로를 1.6~2048m 사이로 입력하세요.');
-  let width=Math.round(widthMeters/target),height=Math.round(heightMeters/target),cellMeters=target,best=Infinity;
-  // Prefer an exact meter extent whenever both dimensions share a viable
-  // square-cell resolution. Arbitrary decimal ratios may still need rounding.
-  for(let w=4;w<=256;w++){
-    const step=widthMeters/w,h=Math.round(heightMeters/step),error=Math.abs(step-target);
-    if(step<.4||step>8||h<4||h>256||Math.abs(h*step-heightMeters)>1e-7||error>=best)continue;
-    width=w;height=h;cellMeters=step;best=error;
-  }
+  const width=Math.round(widthMeters/cellMeters),height=Math.round(heightMeters/cellMeters);
   if(![width,height].every(n=>Number.isInteger(n)&&n>=4&&n<=256))
-    throw Error('가로와 세로는 각각 4~256셀 안에 들어가야 합니다. 크기 또는 셀 크기를 조정하세요.');
+    throw Error('이 간격에서는 가로·세로 각각 4~256칸이어야 합니다. 지도 크기나 격자 간격을 조정하세요.');
+  return {width,height,cellMeters};
+}
+
+function mapDimensions(data) {
+  const {width,height,cellMeters}=readMetricGrid(data),playInset=Number(data.get('playInset'));
   const [w,h]=[width*cellMeters,height*cellMeters];
   if(!Number.isFinite(playInset)||playInset<0||2*playInset>=Math.min(w,h))
     throw Error('플레이 여백은 짧은 지도 변의 절반보다 작아야 합니다.');
@@ -87,7 +86,7 @@ export function syncNewMapForm(form,event) {
   const output=form.querySelector('#world-size');
   try{
     const {width,height,cellMeters,playBounds:[x,y,right,bottom]}=mapDimensions(new FormData(form));
-    output.textContent=`지형 ${size([meters(width*cellMeters),meters(height*cellMeters)])} m · 플레이 ${size([meters(right-x),meters(bottom-y)])} m`;
+    output.textContent=`지형 ${size([meters(width*cellMeters),meters(height*cellMeters)])} m · ${size([width,height])}칸 · 플레이 ${size([meters(right-x),meters(bottom-y)])} m`;
     output.classList.remove('warning');
   }catch(error){
     output.textContent=error.message;

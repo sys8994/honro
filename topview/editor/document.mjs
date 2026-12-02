@@ -79,12 +79,18 @@ export function anchorOf(row) {
   if(row.start&&row.end)return {x:(row.start[0]+row.end[0])/2,y:(row.start[1]+row.end[1])/2};
   return {x:row.x,y:row.y};
 }
+export function mapStructurePoints(row,project) {
+  const result={...row};
+  const point=value=>Array.isArray(value)&&value.length===2&&value.every(Number.isFinite)?project(value):value;
+  for(const key of ['start','end','upperPoint','lowerPoint'])if(Object.hasOwn(row,key))result[key]=point(row[key]);
+  if(Array.isArray(row.lip))result.lip=row.lip.map(point);
+  return result;
+}
 export function translateItem(row,dx,dy) {
   const result=structuredClone(row);
+  if(result.start&&result.end)return mapStructurePoints(result,([x,y])=>[x+dx,y+dy]);
   if(result.rect){
     result.rect.x+=dx;result.rect.y+=dy;
-  }else if(result.start&&result.end){
-    for(const point of new Set([result.start,result.end,...result.lip??[]])){point[0]+=dx;point[1]+=dy;}
   }else {
     result.x+=dx;result.y+=dy;
   }

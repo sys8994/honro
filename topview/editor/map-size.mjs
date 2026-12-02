@@ -1,6 +1,7 @@
 import {cteBounds,cteTerrainTopology,cteWaterGeometry,validateCteBounds} from '../src/cte/map.mjs';
 import {previewFlood,waterCells,waterHalfRefs,wetPolygon} from '../src/cte/water.mjs';
 import {RESIZE_ANCHORS} from './terrain-edit.mjs';
+import {mapStructurePoints} from './document.mjs';
 
 const EPS=1e-7;
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
@@ -14,7 +15,7 @@ const faceCenter=([a,b,c])=>[(a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3];
 function axisFit(before,after,critical) {
   const source=[...new Set([0,...critical,before])].sort((a,b)=>a-b);
   if(source.length>after+1)
-    return {forward:x=>x*after/before,reverse:x=>x*before/after,hasSpace:false};
+    return {forward:x=>x*after/before,reverse:x=>x*before/after,hasSpace:false,linear:true};
   const result=[0];
   for(let i=1;i<source.length;i++)
     result.push(clamp(Math.round(source[i]*after/before),result[i-1]+1,after-source.length+i+1));
@@ -26,7 +27,18 @@ function axisFit(before,after,critical) {
     }
     return lerp(to[lower],to[upper],(value-from[lower])/(from[upper]-from[lower]));
   }
-  return {forward:value=>project(value,source,result),reverse:value=>project(value,result,source),hasSpace:true};
+  const linear=result.every((value,i)=>Math.abs(value-source[i]*after/before)<EPS);
+  return {forward:value=>project(value,source,result),reverse:value=>project(value,result,source),hasSpace:true,linear};
+}
+
+function worldAxis(axis,oldOrigin,newOrigin,oldStep,newStep,oldCells,newCells) {
+  if(axis.linear){
+    const scale=newCells*newStep/(oldCells*oldStep);
+    if(scale===1&&oldOrigin===newOrigin)return {forward:x=>x,reverse:x=>x,scale};
+    return {forward:x=>newOrigin+(x-oldOrigin)*scale,reverse:x=>oldOrigin+(x-newOrigin)/scale,scale};
+  }
+  return {forward:x=>newOrigin+axis.forward((x-oldOrigin)/oldStep)*newStep,
+    reverse:x=>oldOrigin+axis.reverse((x-newOrigin)/newStep)*oldStep};
 }
 
 function sampleHeight(original,topology,x,y,hintX=x,hintY=y) {
@@ -80,11 +92,6 @@ function transferCliffHeights(map,oldTerrain,oldTopology,px,py,warnings) {
       const mid=(z+elevations[i])/2;
       return edges.filter(({cells:[a,b]})=>(height(vertex,a)>mid)!==(height(vertex,b)>mid)).length>2;
     }))merge(vertex);
-  }
-  for(const {ends,cells:[a,b]} of topology.edges.values()){
-    const [first,second]=ends.map(point=>topology.vertex(...point));
-    const u=height(first,a)-height(first,b),v=height(second,a)-height(second,b);
-    if(u*v<0)merge(Math.abs(u)<Math.abs(v)?first:second);
   }
   for(const [vertex,fans] of corners){
     const [base,...other]=fans;
@@ -148,30 +155,38 @@ function rebuildWater(source,map,toOld,toWorld,warnings) {
 }
 
 /**
- * Stretch the authored horizontal plane to the selected rectangle. Heights,
- * water levels and unit/Doodad sizes stay in absolute meters.
+ * Resample the authored triangles onto the selected grid and footprint.
+ * Heights, water levels and unit/Doodad sizes stay in absolute meters.
  */
-export function fitMapSize(source,width,height,anchor='center',{expandPlayBounds=false}={}) {
+export function fitMapSize(source,width,height,anchor='center',{cellMeters=source.grid.cellMeters,expandPlayBounds=false}={}) {
   if(![width,height].every(n=>Number.isInteger(n)&&n>=1)||width*height>65536)
     throw Error('맵 크기는 양의 정수이며 최대 65,536셀입니다.');
+  if(!Number.isFinite(cellMeters)||cellMeters<.4||cellMeters>8)
+    throw Error('격자 크기는 0.4~8m 사이여야 합니다.');
   if(!RESIZE_ANCHORS.some(([id])=>id===anchor))throw Error('크기 변경 기준점을 지정하세요.');
-  const before=source.grid,m=before.cellMeters,[ox,oy]=before.origin;
+  const before=source.grid,oldStep=before.cellMeters,[ox,oy]=before.origin;
   const [fx,fy]=[anchor.includes('left')?0:anchor.includes('right')?1:.5,
     anchor.includes('top')?0:anchor.includes('bottom')?1:.5];
-  const nx=ox+(before.width-width)*m*fx,ny=oy+(before.height-height)*m*fy;
-  const {terrainBounds:oldBounds,playBounds}=cteBounds(source),newBounds=[nx,ny,nx+width*m,ny+height*m];
+  const nx=ox+(before.width*oldStep-width*cellMeters)*fx,ny=oy+(before.height*oldStep-height*cellMeters)*fy;
+  const {terrainBounds:oldBounds,playBounds}=cteBounds(source),newBounds=[nx,ny,nx+width*cellMeters,ny+height*cellMeters];
   const destination={map:structuredClone(source),oldBounds,newBounds,removed:[],truncated:[],removedCells:0,
     changes:{entities:[],locations:[],water:[],structures:[]},warnings:[],
     playBoundsChange:{before:playBounds,after:playBounds,requiresReset:false}};
-  if(width===before.width&&height===before.height)return destination;
+  if(width===before.width&&height===before.height&&cellMeters===oldStep){
+    if(expandPlayBounds)destination.playBoundsChange.after=destination.map.playBounds=newBounds;
+    return destination;
+  }
   const {map,warnings}=destination;
-  map.grid={...before,origin:[nx,ny],width,height};
+  map.grid={...before,origin:[nx,ny],width,height,cellMeters};
   const oldTopology=cteTerrainTopology(source),oldTerrain=source.terrain,terrain=map.terrain;
   const critical=[...oldTopology.edges.values()].flatMap(edge=>edge.ends);
   const px=axisFit(before.width,width,critical.map(p=>p[0]));
   const py=axisFit(before.height,height,critical.map(p=>p[1]));
-  const world=([x,y])=>[nx+px.forward((x-ox)/m)*m,ny+py.forward((y-oy)/m)*m];
-  const old=([x,y])=>[ox+px.reverse((x-nx)/m)*m,oy+py.reverse((y-ny)/m)*m];
+  const xAxis=worldAxis(px,ox,nx,oldStep,cellMeters,before.width,width);
+  const yAxis=worldAxis(py,oy,ny,oldStep,cellMeters,before.height,height);
+  const uniformScale=xAxis.scale===yAxis.scale?xAxis.scale:undefined;
+  const world=([x,y])=>[xAxis.forward(x),yAxis.forward(y)];
+  const old=([x,y])=>[xAxis.reverse(x),yAxis.reverse(y)];
   const rect=bounds=>[...world(bounds.slice(0,2)),...world(bounds.slice(2,4))];
 
   const srcIndex=i=>Math.floor(py.reverse(Math.floor(i/width)+.5))*before.width+
@@ -197,26 +212,41 @@ export function fitMapSize(source,width,height,anchor='center',{expandPlayBounds
     warnings.push('일부 절벽선이 축소 격자에서 같은 경계에 모였습니다.');
   transferCliffHeights(map,oldTerrain,oldTopology,px,py,warnings);
   map.water=rebuildWater(source,map,old,world,warnings).map(row=>{
+    if(uniformScale!==undefined)return row;
     const [dx,dy]=row.flow;
     const [x,y]=[dx*width/before.width,dy*height/before.height],speed=Math.hypot(dx,dy),length=Math.hypot(x,y);
     return length>0?{...row,flow:[x*speed/length,y*speed/length]}:row;
   });
   map.structures=source.structures.map(row=>{
-    const start=world(row.start),end=world(row.end);
-    if(row.kind==='waterfall')return {...row,start,end,...(row.lip?{lip:row.lip.map(world)}:{})};
+    const fitted=mapStructurePoints(row,world);
+    if(uniformScale===1)return fitted;
+    if(row.kind==='waterfall'){
+      if(row.width!==undefined&&Array.isArray(fitted.lip)&&fitted.lip.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite))){
+        fitted.width=fitted.lip.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p[0]-fitted.lip[i][0],p[1]-fitted.lip[i][1]),0);
+      }
+      return fitted;
+    }
+    if(![row.start,row.end].every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)))return fitted;
     const [dx,dy]=row.end.map((value,i)=>value-row.start[i]),length=Math.hypot(dx,dy);
+    if(length<EPS)return fitted;
     const around=row.start.map((value,i)=>(value+row.end[i])/2);
     const half=(row.width??.8)/2;
     const [a,b]=[-1,1].map(side=>world([around[0]-side*dy/length*half,around[1]+side*dx/length*half]));
-    return {...row,start,end,width:Math.max(.8,Math.hypot(a[0]-b[0],a[1]-b[1]))};
+    return {...fitted,width:Math.max(.8,Math.hypot(a[0]-b[0],a[1]-b[1]))};
   });
   map.entities=source.entities.map(row=>{
     const [x,y]=world([row.x,row.y]);
+    if(uniformScale!==undefined)return {...row,x,y};
     const angle=row.rotation??0,[a,b]=world([row.x+Math.cos(angle),row.y-Math.sin(angle)]);
     return {...row,x,y,rotation:Math.atan2(y-b,a-x)};
   });
   map.locations=source.locations.map(row=>{
-    const {x,y,width,height}=row.rect,[left,top,right,bottom]=rect([x,y,x+width,y+height]);
+    const {x,y,width,height}=row.rect;
+    if(uniformScale!==undefined){
+      const [left,top]=world([x,y]);
+      return {...row,rect:{...row.rect,x:left,y:top,width:width*uniformScale,height:height*uniformScale}};
+    }
+    const [left,top,right,bottom]=rect([x,y,x+width,y+height]);
     return {...row,rect:{...row.rect,x:left,y:top,width:right-left,height:bottom-top}};
   });
   map.playBounds=expandPlayBounds?newBounds:rect(playBounds);

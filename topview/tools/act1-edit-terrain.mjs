@@ -1,4 +1,5 @@
 import {createMap} from '../editor/terrain-edit.mjs';
+import {terrainNoise,terrainFade} from '../editor/terrain-noise.mjs';
 import {buildCtePacket,cteWaterGeometry} from '../src/cte/map.mjs';
 import {previewFlood} from '../src/cte/water.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
@@ -32,56 +33,98 @@ function terrainSample(index,x,y) {
   return index.support(x,y,Infinity,ground)??index.support(x,y,Infinity,wall);
 }
 
-function fitCliffs(source,centers,upperWater) {
-  const {width,height}=source.grid,{terrain}=source;
-  const get=(x,y)=>x>=0&&y>=0&&x<width&&y<height?centers[y*width+x]:undefined;
-  const edges=[],poolLimits=new Set();
-  function edge(axis,x,y,a,b,ai,bi) {
-    if(!a||!b)return;
-    const pond=upperWater[ai]!==upperWater[bi];
-    if(!pond&&(CONTINUOUS_KINDS.has(a.kind)||CONTINUOUS_KINDS.has(b.kind)||Math.abs(a.z-b.z)<1.05||
-      a.kind===b.kind&&a.kind==='ground'&&a.level===b.level))return;
-    const edge={axis,x,y};
-    edges.push(edge);
-    // The reservoir in stage 5 meets a multilevel escarpment. At this
-    // resolution its legacy polygon boundary can intersect a split fan.
-    if(pond)poolLimits.add(edge);
+function bridgeBand({start,end,width},[x,y],padding,entrancesOnly=false) {
+  const dx=end[0]-start[0],dy=end[1]-start[1],length=Math.hypot(dx,dy);
+  const u=x-start[0],v=y-start[1],along=(u*dx+v*dy)/length,across=(u*dy-v*dx)/length;
+  return Math.abs(across)<=width*.5+padding&&(entrancesOnly
+    ?Math.min(Math.abs(along),Math.abs(along-length))<=padding
+    :along>=-padding&&along<=length+padding);
+}
+
+function smoothLedges(source,centers,bridges,stage) {
+  const {grid:{width,height,cellMeters,origin},terrain}=source,stride=width+1;
+  const strength=new Float32Array(terrain.heights.length),seed=stage*16453;
+  const get=(x,y)=>x>=0&&x<width&&y>=0&&y<height?centers[y*width+x]:undefined;
+  function mark(x,y,a,b,axis) {
+    if(!a||!b||CONTINUOUS_KINDS.has(a.kind)||CONTINUOUS_KINDS.has(b.kind)||
+      a.kind===b.kind&&a.kind==='ground'&&a.level===b.level||Math.abs(a.z-b.z)<.6)return;
+    const cx=x+(axis==='x' ? .5 : 0),cy=y+(axis==='y' ? .5 : 0);
+    const radius=2.45+terrainNoise(seed,cx*.24,cy*.24)*.5;
+    for(let py=Math.max(0,y-3);py<=Math.min(height,y+3);py++)for(let px=Math.max(0,x-3);px<=Math.min(width,x+3);px++){
+      const distance=Math.hypot(px-cx,py-cy);
+      if(distance>=radius)continue;
+      const index=py*stride+px;
+      strength[index]=Math.max(strength[index],terrainFade(1-distance/radius));
+    }
   }
   for(let y=0;y<height;y++)for(let x=0;x<width;x++) {
-    const here=get(x,y);
-    if(x)edge('y',x,y,get(x-1,y),here,y*width+x-1,y*width+x);
-    if(y)edge('x',x,y,get(x,y-1),here,(y-1)*width+x,y*width+x);
+    const center=get(x,y);
+    if(x)mark(x,y,get(x-1,y),center,'y');
+    if(y)mark(x,y,get(x,y-1),center,'x');
   }
-  terrain.cliffEdges=edges;
-  const geometry=cteWaterGeometry(source);
-  const split=new Map();
-  for(const row of geometry.groups.keys()) {
-    const x=row%(width+1),y=Math.floor(row/(width+1)),fans=geometry.fans(x,y);
-    if(fans.length!==2)continue;
-    const heights=fans.map(cells=>mean(cells.map(cell=>centers[cell].z)));
-    if(Math.abs(heights[0]-heights[1])<.9)continue;
-    const low=heights[0]<heights[1]?0:1;
-    const high=1-low;
-    const original=terrain.heights[row];
-    const keep=Math.abs(original-heights[low])<Math.abs(original-heights[high])?low:high;
-    const replace=1-keep;
-    const cell=fans[replace][0], z=round(heights[replace]);
-    const byCell=new Map(fans.flatMap((fan,i)=>fan.map(c=>[c,i===keep?original:z])));
-    split.set(row,{row:{x,y,cellX:cell%width,cellY:Math.floor(cell/width),z},byCell});
+  for(let y=0;y<=height;y++)for(let x=0;x<=width;x++) {
+    const i=y*stride+x,blend=strength[i];
+    if(!blend||bridges.some(row=>bridgeBand(row,[origin[0]+x*cellMeters,origin[1]+y*cellMeters],cellMeters*1.65)))continue;
+    const radius=1.68+terrainNoise(seed+5,x*.19,y*.19)*.31;
+    let sum=0,total=0;
+    for(let dy=-2;dy<2;dy++)for(let dx=-2;dx<2;dx++){
+      const point=get(x+dx,y+dy),distance=Math.hypot(dx+.5,dy+.5);
+      if(!point||distance>=radius)continue;
+      const weight=1-distance/radius;
+      sum+=point.z*weight;total+=weight;
+    }
+    if(!total)continue;
+    const height=terrain.heights[i],target=sum/total;
+    const variation=terrainNoise(seed+17,x*.31,y*.31)*Math.min(.28,Math.abs(target-height)*.2);
+    terrain.heights[i]=round(height+(target-height+variation)*blend);
   }
-  // A split that flips sides along one stair-stepped edge is not a manifold wall.
-  for(const {cells:[a,b],ends:[first,second]} of geometry.edges.values()) {
-    const [i,j]=[first,second].map(([x,y])=>geometry.vertex(x,y));
-    const drop=k=>(split.get(k)?.byCell.get(a)??terrain.heights[k])-
-      (split.get(k)?.byCell.get(b)??terrain.heights[k]);
-    if(drop(i)*drop(j)<0){split.delete(i);split.delete(j);}
+}
+
+function containUpperWater(source,upperWater,bridges) {
+  if(!upperWater.length)return;
+  const {grid:{width,height,cellMeters,origin},terrain:{heights}}=source,stride=width+1;
+  for(let y=0;y<=height;y++)for(let x=0;x<=width;x++){
+    const touching=[[x-1,y-1],[x,y-1],[x-1,y],[x,y]].filter(([a,b])=>a>=0&&a<width&&b>=0&&b<height);
+    const sides=touching.map(([a,b])=>upperWater[b*width+a]);
+    const levels=sides.filter(Number.isFinite);
+    if(!levels.length)continue;
+    const i=y*stride+x,level=Math.max(...levels);
+    const point=[origin[0]+x*cellMeters,origin[1]+y*cellMeters];
+    const landing=bridges.some(row=>bridgeBand(row,point,cellMeters*1.7,true));
+    // A high pool must end at a physical bank now that no split fan
+    // separates its surface from the lower terrain.
+    heights[i]=round(!landing&&sides.every(z=>z===level)?Math.min(heights[i],level-.16):Math.max(heights[i],level+.16));
   }
-  terrain.cliffEdges=edges.filter(edge=>{
-    const {axis,x,y}=edge;
-    return poolLimits.has(edge)||[[x,y],[x+Number(axis==='x'),y+Number(axis==='y')]]
-      .some(p=>split.has(geometry.vertex(...p)));
-  });
-  terrain.splitVertices=[...split.values()].map(item=>item.row);
+}
+
+function tidyShoreLevels(source,levels) {
+  const {heights}=source.terrain;
+  // Keep sub-resolution shoreline slivers from straddling the flood area epsilon.
+  for(let i=0;i<heights.length;i++){
+    const close=levels.find(level=>Math.abs(heights[i]-level)<.035);
+    if(close!==undefined)heights[i]=close;
+  }
+}
+
+function levelBridgeEntrances(source,{start,end,width},index) {
+  const {grid:{origin,cellMeters,width:w,height:h},terrain}=source;
+  const length=Math.hypot(end[0]-start[0],end[1]-start[1]);
+  const dx=(end[0]-start[0])/length,dy=(end[1]-start[1])/length;
+  for(const [i,[x,y]] of [start,end].entries()){
+    const z=terrainSample(index,x,y)?.z;
+    if(!Number.isFinite(z))continue;
+    const side=i?1:-1,steps=Math.ceil(width/.12);
+    for(const t of [0,.025,.28])for(let j=0;j<=steps;j++){
+      const offset=width*(j/steps-.5);
+      const a=(x+t*side*dx-offset*dy-origin[0])/cellMeters;
+      const b=(y+t*side*dy+offset*dx-origin[1])/cellMeters;
+      const gx=Math.floor(a),gy=Math.floor(b);
+      if(gx<0||gy<0||gx>=w||gy>=h||terrain.voidMask[gy*w+gx])continue;
+      // Match the CTE cell diagonal and level only the triangles supporting the footing.
+      const corners=[[gx,gy],[gx+1,gy+1],a-gx>=b-gy?[gx+1,gy]:[gx,gy+1]];
+      for(const [vx,vy] of corners)terrain.heights[vy*(w+1)+vx]=round(z);
+    }
+  }
 }
 
 function fitWater(source,index,upperWater,primaryWaterLevel) {
@@ -160,11 +203,14 @@ export function convertAct1Terrain(map,packet,collision) {
       a>=0&&a<width&&b>=0&&b<height&&centers[b*width+a]?[centers[b*width+a].z]:[]);
     source.terrain.heights[y*(width+1)+x]=round(sample?.z??(neighbors.length?mean(neighbors):0));
   }
-  fitCliffs(source,centers,upperWater);
-  source.water=fitWater(source,index,upperWater,primaryWaterLevel);
   const bridges=linkReferences(map,packet,collision,packet.bridges??[]);
+  const usableBridges=bridges.filter(row=>row.kind==='bridge');
+  smoothLedges(source,centers,usableBridges,stage);
+  containUpperWater(source,upperWater,usableBridges);
+  tidyShoreLevels(source,[...new Set([primaryWaterLevel,...upperWater.filter(Number.isFinite)])]);
+  source.water=fitWater(source,index,upperWater,primaryWaterLevel);
   const connectors=linkReferences(map,packet,collision,packet.connectors??[]);
-  source.structures=bridges.filter(({kind})=>kind==='bridge')
+  source.structures=usableBridges
     .map(({id,kind,start,end,width})=>({id,kind,start,end,width,deckLift:.025}));
   const waterfalls=(packet.falls??[]).map(({target,curtain})=>{
     const lip=[],levels=[];
@@ -177,7 +223,20 @@ export function convertAct1Terrain(map,packet,collision) {
   });
   source.legacyReference={stage,mapRevision:map.meta.revision,packetRevision:packet.elevationRevision,
     geometry:{bridges,connectors,waterfalls}};
-  const converted=buildCtePacket(source,{}, {draft:true});
+  let converted=buildCtePacket(source,{}, {draft:true});
+  for(const bridge of source.structures){
+    const diagnostic=converted.diagnostics.find(row=>row.id===bridge.id);
+    if(!diagnostic?.message.includes('lacks dry full-width support'))continue;
+    const {terrain:{heights},water}=source;
+    source.terrain.heights=heights.slice();
+    levelBridgeEntrances(source,bridge,index);
+    source.water=fitWater(source,index,upperWater,primaryWaterLevel);
+    const attempt=buildCtePacket(source,{}, {draft:true});
+    if(attempt.diagnostics.some(row=>row.id===bridge.id||row.kind!=='structures')){
+      source.terrain.heights=heights;
+      source.water=water;
+    }else converted=attempt;
+  }
   const compatible=new Set(converted.cte.links.map(row=>row.id));
   source.structures=source.structures.filter(row=>compatible.has(row.id));
   source.legacyReference.geometry.unconvertedBridges=bridges.filter(row=>!compatible.has(row.id)).map(row=>row.id);

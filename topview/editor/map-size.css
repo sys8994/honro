@@ -5,6 +5,7 @@ dialog.map-preview-dialog:has(.new-map-fields) { width: min(430px, 92vw) }
 .map-choices legend { padding: 0 0 4px; color: var(--muted); font-size: 11px }
 .theme-choices, .size-choices, .map-preset-choices { display: grid; gap: 5px; grid-template-columns: repeat(4, minmax(0, 1fr)) }
 .terrain-start-choices, .metric-fields { display: grid; gap: 6px; grid-template-columns: repeat(3, minmax(0, 1fr)) }
+.new-map-fields .metric-fields { grid-template-columns: repeat(4, minmax(0, 1fr)) }
 .new-map-fields .map-choice { display: block; min-width: 0; position: relative; cursor: pointer }
 .map-choice > input { position: absolute; inline-size: 1px; block-size: 1px; margin: 0; opacity: 0 }
 .map-choice-card {
@@ -23,8 +24,8 @@ dialog.map-preview-dialog:has(.new-map-fields) { width: min(430px, 92vw) }
 .theme-dirt { background-color: #ad755b; background-image: url('../assets/world3d/materials/track-color.webp') }
 .theme-rock { background-color: #a6acb1; background-image: url('../assets/world3d/materials/granite-color.webp') }
 .theme-path { background-color: #c8ab75; background-image: url('../assets/world3d/materials/track-color.webp') }
-.new-map-fields .metric-fields label, .new-map-fields .new-map-advanced label { grid-template-columns: minmax(0, 1fr); gap: 2px; font-size: 11px }
-.new-map-fields .metric-fields input, .new-map-fields .new-map-advanced input { padding-inline: 5px; width: 100%; min-width: 0 }
+.dialog-body .metric-fields label, .new-map-fields .new-map-advanced label { grid-template-columns: minmax(0, 1fr); gap: 2px; font-size: 11px }
+.dialog-body .metric-fields input, .new-map-fields .new-map-advanced input { padding-inline: 5px; width: 100%; min-width: 0 }
 .new-map-advanced { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px }
 .new-map-fields #world-size { font-size: 11px }
 .new-map-preview-buttons { display: flex; gap: 6px; flex-wrap: wrap }
