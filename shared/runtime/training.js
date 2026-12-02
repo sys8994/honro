@@ -14,7 +14,7 @@ function maintenancePicker(d,s,r,available,passives,effects){
  return `<header class="maintenance-practice-header"><h2 id="training-title">허공터</h2>
   ${button('close','','×','aria-label="수련 설정 닫기"')}</header>
   <div class="training-body maintenance-practice-body">
-   <nav class="maintenance-crew" aria-label="수련할 동행">${heroes.map(cls=>button('hero',cls,esc(H.hero[cls].name),`aria-pressed="${cls===d.cls}"`)).join('')}</nav>
+   <nav class="maintenance-practice-crew" aria-label="수련할 동행">${heroes.map(cls=>button('hero',cls,esc(H.hero[cls].name),`aria-pressed="${cls===d.cls}"`)).join('')}</nav>
    <nav class="maintenance-branches maintenance-practice-branches" aria-label="기예 계열">
     ${[{name:'기본 · 비기'},...C.BRANCHES[d.cls]].map((b,i)=>button('branch',i-1,esc(b.name),`aria-pressed="${d.branch===i-1}"`)).join('')}
    </nav>

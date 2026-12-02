@@ -52,7 +52,7 @@
 .maintenance-workspace {
   position: relative;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
   z-index: 1;
   overflow: hidden;
   --pad: clamp(10px, 2.5cqi, 20px);
@@ -107,7 +107,7 @@
 
 .maintenance-workspace button:disabled, .maintenance-training-dialog button:disabled { opacity: .58; }
 
-.maintenance-header, .maintenance-slots {
+.maintenance-header {
   display: grid;
   gap: 6px;
   padding-inline: max(var(--pad),env(safe-area-inset-left)) max(var(--pad),env(safe-area-inset-right));
@@ -120,7 +120,7 @@
 }
 
 .maintenance-row, .maintenance-training > header,
-.maintenance-preview-controls, .maintenance-loadout-actions {
+.maintenance-preview-controls, .maintenance-equip-instruction {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -128,20 +128,19 @@
 }
 
 .maintenance-training > header { justify-content: space-between; }
-.maintenance-budget { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--maint-muted); }
+.maintenance-budget { align-self: center; color: var(--maint-muted); white-space: nowrap; }
 .maintenance-budget strong { color: var(--maint-accent); }
-.maintenance-order { color: var(--maint-accent); margin-inline-end: 4px; font-weight: 400; }
-.maintenance-crew, .maintenance-tabs, .maintenance-branches, .maintenance-loadout,
+.maintenance-practice-crew, .maintenance-tabs, .maintenance-branches, .maintenance-loadout,
 .maintenance-equipment-slots, .maintenance-skills, .maintenance-bag {
   display: grid;
   gap: 5px;
 }
-.maintenance-crew { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.maintenance-practice-crew { grid-template-columns: repeat(4,minmax(0,1fr)); }
 .maintenance-tabs { grid-template-columns: repeat(3,minmax(0,1fr)); }
 .maintenance-tabs button { background: transparent; border-color: transparent; border-radius: 4px 4px 0 0; font-weight: 700; }
 .maintenance-tabs button[aria-selected=true] { border-color: var(--maint-line); border-bottom-color: var(--maint-accent); }
 .maintenance-branches { grid-template-columns: repeat(4,minmax(0,1fr)); }
-.maintenance-branches button, .maintenance-crew button { padding-inline: 3px; }
+.maintenance-branches button, .maintenance-practice-crew button { padding-inline: 3px; }
 
 .maintenance-body {
   min-block-size: 0;
@@ -206,18 +205,34 @@
   gap: 8px;
 }
 .maintenance-detail-title { display: flex; align-items: center; gap: 10px; }
+.maintenance-skill-name { display: flex; align-items: center; gap: 8px; }
+.maintenance-detail-title:has(.maintenance-skill-name) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+}
+.maintenance-detail-title .maintenance-rank-note { grid-column: 1 / -1; text-align: end; }
 .maintenance-detail-title h2 { line-height: 1.18; }
 .maintenance-detail-title p { margin-block-start: 3px; font-size: 13px; }
 
 .maintenance-rank {
   display: grid;
-  grid-template-columns: 44px minmax(52px,auto) 44px minmax(0,1fr);
+  grid-template-columns: 44px minmax(62px, 84px) 44px;
   align-items: center;
   gap: 6px;
 }
 .maintenance-rank strong { text-align: center; }
 .maintenance-rank button { font-size: 21px; padding: 0; }
-.maintenance-rank p { font-size: 13px; }
+.maintenance-rank-meter { display: grid; gap: 3px; }
+.maintenance-rank-track { display: flex; gap: 2px; }
+.maintenance-rank-track i { flex: 1; height: 6px; background: #171b18; border: 1px solid #69614f; border-radius: 2px; }
+.maintenance-rank-track i.filled { background: var(--maint-accent); border-color: var(--maint-accent); }
+.maintenance-skills .maintenance-tile-icon, .maintenance-skill-name .maintenance-tile-icon {
+  inline-size: 48px;
+  block-size: 48px;
+}
+.maintenance-loadout .maintenance-slot-icon { inline-size: 45px; block-size: 45px; }
+.maintenance-loadout .maintenance-slot-icon svg { max-inline-size: 42px; max-block-size: 42px; }
 .maintenance-detail-grid, .maintenance-equipment-grid { display: grid; gap: 10px; align-items: start; }
 
 .maintenance-workspace .maintenance-preview {
@@ -256,7 +271,9 @@
 .maintenance-more .existence-info { margin-block-start: 6px; }
 
 .maintenance-slots {
-  padding-block: 6px max(6px,env(safe-area-inset-bottom));
+  display: grid;
+  gap: 5px;
+  padding-block: 5px 7px;
   border-block-start: 1px solid var(--maint-line);
 }
 .maintenance-loadout { grid-template-columns: repeat(4,minmax(0,1fr)); }
@@ -270,9 +287,10 @@
 .maintenance-loadout button :is(strong,small), .maintenance-equipment-slots button :is(strong,small) { display: block; }
 .maintenance-loadout button small, .maintenance-equipment-slots button small { color: var(--maint-muted); font-size: 12px; }
 .maintenance-loadout button strong { font-size: 13px; }
-.maintenance-loadout-actions { justify-content: flex-end; }
-.maintenance-loadout-actions:empty { display: none; }
-.maintenance-loadout-actions span { margin-inline-end: auto; color: var(--maint-accent); }
+.maintenance-loadout-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+.maintenance-loadout-actions button { white-space: nowrap; padding-inline: 4px; }
+.maintenance-loadout-actions button.maintenance-primary:disabled { background: var(--maint-surface); border-color: var(--maint-line); color: var(--maint-ink); }
+.maintenance-equip-instruction { justify-content: space-between; color: var(--maint-accent); }
 .maintenance-equipment-slots { grid-template-columns: repeat(2,minmax(0,1fr)); }
 
 .maintenance-equipment, .maintenance-training { display: grid; gap: 10px; }
@@ -298,7 +316,11 @@
 @container (max-width: 420px) {
   .maintenance-workspace .maintenance-loadout button { flex-direction: column; gap: 2px; text-align: center; }
   .maintenance-loadout button strong { font-size: 12px; line-height: 1.16; }
-  .maintenance-rank { grid-template-columns: 44px 58px 44px minmax(0,1fr); }
+  .maintenance-rank { grid-template-columns: 44px 60px 44px; gap: 3px; }
+  .maintenance-skill-name .maintenance-tile-icon { inline-size: 40px; block-size: 40px; }
+  .maintenance-skill-name .skill-art { max-inline-size: 38px; max-block-size: 38px; }
+  .maintenance-skill-name { gap: 4px; }
+  .maintenance-context button[data-action=maintenance-order-open] { padding-inline: 5px; font-size: 12px; }
 }
 
 @media (max-width: 919px), (max-height: 540px), (orientation: portrait) {
@@ -308,13 +330,8 @@
 }
 
 @media (max-height: 460px) and (min-width: 600px) {
-  .maintenance-header { grid-template-columns: minmax(0,1.7fr) minmax(0,1fr); }
-  .maintenance-context { gap: 4px; }
-  .maintenance-context .maintenance-budget { justify-content: stretch; }
-  .maintenance-budget { display: grid; gap: 0; }
-  .maintenance-slots:has(.maintenance-loadout-actions:not(:empty)) { grid-template-columns: minmax(0,1fr) auto; }
-  .maintenance-slots .maintenance-loadout button { padding-inline: 2px; }
-  .maintenance-crew button { min-inline-size: 0; }
+  .maintenance-header { grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); align-items: center; }
+  .maintenance-slots { grid-column: 1 / -1; }
 }
 
 @media (max-height: 310px), (max-width: 599px) and (max-height: 460px) {
@@ -373,34 +390,38 @@
 
 .maintenance-context {
   display: grid;
-  grid-template-areas: "back crew budget";
-  grid-template-columns: auto minmax(0,1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 6px 10px;
+  gap: 6px;
 }
-.maintenance-back { grid-area: back; justify-self: start; }
-.maintenance-context .maintenance-crew { grid-area: crew; grid-template-columns: repeat(4,minmax(0,1fr)); }
-.maintenance-context .maintenance-crew:has(> :only-child) { grid-template-columns: minmax(0,1fr); justify-self: start; }
-.maintenance-context .maintenance-budget { grid-area: budget; justify-content: flex-end; }
+.maintenance-portrait {
+  display: grid;
+  place-items: center;
+  width: 45px;
+  height: 45px;
+  border: 1px solid var(--maint-line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.maintenance-portrait :is(canvas,img) { width: 100%; height: 100%; object-fit: cover; }
+.maintenance-identity { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; }
+.maintenance-identity h2 { font-size: 25px; line-height: 1.2; }
+.maintenance-identity span { color: var(--maint-muted); font-size: 13px; white-space: nowrap; }
+.maintenance-workspace .maintenance-close { font-size: 24px; line-height: 1; }
+.maintenance-tabline { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .maintenance-preview .preview-observation { border: 0; min-height: 0; }
 
-@container (max-width: 539px) {
-  .maintenance-context:has(.maintenance-crew > :nth-child(2)) {
-    grid-template-areas: "back budget" "crew crew";
-    grid-template-columns: auto minmax(0,1fr);
-  }
+@container (min-width: 575px) {
+  .maintenance-slots { grid-template-columns: minmax(0, 1fr) 165px; align-items: center; }
 }
 
-@container (min-width: 600px) {
-  .maintenance-slots:has(.maintenance-loadout-actions:not(:empty)) {
-    grid-template-columns: minmax(0,1fr) auto;
-  }
+.honro #modal .maintenance-order-dialog { width: min(410px, 100%); }
+.maintenance-order-list { display: grid; gap: 6px; padding: 0; margin: 12px 0 0; }
+.maintenance-order-list li {
+  display: grid;
+  grid-template-columns: 24px minmax(0,1fr) 44px 44px;
+  align-items: center;
+  gap: 6px;
+  text-align: start;
 }
-
-@media (max-height: 460px) and (min-width: 600px) {
-  .maintenance-body .maintenance-detail:has(.maintenance-rank) {
-    grid-template-columns: minmax(0,1fr) minmax(0,1.3fr);
-    row-gap: 6px;
-  }
-  .maintenance-body .maintenance-detail-grid { grid-column: 1 / -1; }
-}
+.maintenance-order-list button { min-height: 44px; padding: 0; font-size: 18px; }

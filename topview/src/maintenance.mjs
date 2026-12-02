@@ -1,10 +1,10 @@
 const G = globalThis;
-const tabs = [['skills', '기예'], ['equipment', '장비'], ['training', '수련']];
+const tabs = [['training', '수련'], ['skills', '기예'], ['equipment', '장비']];
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c =>
   ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
 const core = () => G.HONRO_CORE;
 const name = cls => G.HONRO_CONTENT.hero[cls].name;
-const icon = id => core().icon('skill:' + id, '', 30);
+const icon = id => core().icon('skill:' + id, '', 42);
 const pressed = value => `aria-pressed="${!!value}"`;
 const localReason = value => value.replace(/용병 Lv\./g, '경지 ').replace(/Lv\./g, '랭크 ').replace(/선행 기술/g, '선행 기예').replace(/스킬 포인트/g, '수련점').replace(/미습득 기술/g, '아직 배우지 않았습니다.');
 const label = value => `aria-label="${esc(value)}"`;
@@ -27,21 +27,45 @@ function heroState(app) {
 function heading(app, hero) {
   const C = core(), cls = app.cls, active = app.campTab;
   return `<div class="maintenance-context">
-    <button type="button" class="maintenance-back" data-action="maintenance-back">‹ 휴식터</button>
-    <nav class="maintenance-crew" aria-label="동행 선택">
-      ${G.HonroPlayerTurnOrder.known(app.profile).map((c, i) => `<button type="button"
-        data-action="hero" data-class="${c}" ${pressed(c === cls)}
-        ${label(name(c) + ' · 행동 순서 ' + (i + 1))}>
-        <span class="maintenance-order" aria-hidden="true">${i + 1}</span>
-        <strong>${esc(name(c))}</strong></button>`).join('')}
-    </nav>
-    <div class="maintenance-budget" aria-live="polite"><span>${app.debugMode ? '디버그 · ' : ''}경지 ${C.levelOf(hero)}</span>
-      <strong>수련점 ${C.pointsLeft(hero, cls)}</strong></div>
+    <span class="maintenance-portrait" aria-hidden="true">${G.HonroPortraits.markup(cls, 'icon', 'maintenance')}</span>
+    <div class="maintenance-identity"><h2>${esc(name(cls))}</h2>
+      <span>${app.debugMode ? '디버그 · ' : ''}경지 ${C.levelOf(hero)}</span></div>
+    ${button('order-open', '출정 순서 변경', '', G.HonroPlayerTurnOrder.known(app.profile).length < 2 ? 'disabled' : '')}
+    ${button('close', '×', '', 'class="maintenance-close" aria-label="정비 닫기"')}
   </div>
-  <nav class="maintenance-tabs" role="tablist" aria-label="정비">
-    ${tabs.map(([id, title]) => button('tab', title, `id="maintenance-tab-${id}" data-id="${id}"`,
-      `role="tab" aria-selected="${active === id}" aria-controls="armory" tabindex="${active === id ? 0 : -1}"`)).join('')}
-  </nav>`;
+  <div class="maintenance-tabline">
+    <nav class="maintenance-tabs" role="tablist" aria-label="정비">
+      ${tabs.map(([id, title]) => button('tab', title, `id="maintenance-tab-${id}" data-id="${id}"`,
+        `role="tab" aria-selected="${active === id}" aria-controls="armory" tabindex="${active === id ? 0 : -1}"`)).join('')}
+    </nav>
+    <div class="maintenance-budget" aria-live="polite">수련점 <strong>${C.pointsLeft(hero, cls)}</strong></div>
+  </div>`;
+}
+
+function orderList(app) {
+  const crew = G.HonroPlayerTurnOrder.known(app.profile);
+  return crew.map((cls, index) => `<li><span>${index + 1}</span><strong>${esc(name(cls))}</strong>
+    ${[-1, 1].map(delta => button('order-move', delta < 0 ? '↑' : '↓',
+      `data-class="${cls}" data-id="${delta}"`,
+      `${label(name(cls) + (delta < 0 ? ' 앞으로' : ' 뒤로'))} ${!crew[index + delta] ? 'disabled' : ''}`)).join('')}
+  </li>`).join('');
+}
+
+function openOrder(app) {
+  app.open(`<h2 id="maintenance-order-title">출정 순서 변경</h2>
+    <ol class="maintenance-order-list">${orderList(app)}</ol>`, 'maintenance-order-dialog');
+  app.modal.querySelector('.maintenance-order-dialog').setAttribute('aria-labelledby', 'maintenance-order-title');
+}
+
+function moveOrder(app, el) {
+  const order = G.HonroPlayerTurnOrder, crew = order.known(app.profile);
+  const cls = el.dataset.class, delta = Number(el.dataset.id), index = crew.indexOf(cls);
+  const target = index >= 0 && (delta === -1 || delta === 1) && crew[index + delta];
+  if (!target || !order.commit(app, order.reordered(app.profile, cls, target))) return;
+  const list = app.modal.querySelector('.maintenance-order-list');
+  list.innerHTML = orderList(app);
+  const controls = [...list.querySelectorAll(`button[data-class="${cls}"]:enabled`)];
+  (controls.find(button => button.dataset.id === el.dataset.id) || controls[0])?.focus();
 }
 
 function selectedSkill(app) {
@@ -92,17 +116,24 @@ function skillDetail(app, id) {
   const previewRank = s.basic || s.ultimate ? '고정' : rank ? `${rank} 랭크` : '습득 시 · 1 랭크';
   return `<article class="maintenance-detail" aria-labelledby="maintenance-skill-title">
     <header class="maintenance-detail-title">
-      <span class="maintenance-tile-icon">${icon(id)}</span>
-      <div><h2 id="maintenance-skill-title">${esc(s.name)}</h2>
-      <p>${s.basic ? '고정 기본기' : s.passive ? (rank ? '상시 적용 중' : '습득 즉시 상시 적용') :
-        s.ultimate ? '비기' : worn > 0 ? `슬롯 ${worn + 1} 장착 중` : rank ? '습득' : '미습득'}${cost ? ' · 기력 ' + esc(cost) : ''}</p></div>
+      <div class="maintenance-skill-name">
+        <span class="maintenance-tile-icon">${icon(id)}</span>
+        <div><h2 id="maintenance-skill-title">${esc(s.name)}</h2>
+        <p>${s.basic ? '고정 기본기' : s.passive ? (rank ? '상시 적용 중' : '습득 즉시 상시 적용') :
+          s.ultimate ? '비기' : worn > 0 ? `슬롯 ${worn + 1} 장착 중` : rank ? '습득' : '미습득'}${cost ? ' · 기력 ' + esc(cost) : ''}</p></div>
+      </div>
+      ${t ? `<div class="maintenance-rank">
+        ${button('rank', '−', `data-id="-1" data-skill="${id}"`, `${label('1 랭크 회수')} ${refund ? 'disabled' : ''}`)}
+        <div class="maintenance-rank-meter" role="meter" aria-label="투자한 수련점" aria-valuemin="0" aria-valuemax="${t.maxRank}" aria-valuenow="${rank}">
+          <strong>${rank} / ${t.maxRank}</strong>
+          <span class="maintenance-rank-track" aria-hidden="true">
+            ${Array.from({length: t.maxRank}, (_, i) => `<i${i < rank ? ' class="filled"' : ''}></i>`).join('')}
+          </span>
+        </div>
+        ${button('rank', '+', `data-id="1" data-skill="${id}"`, `${label(rank ? '1 랭크 강화' : '기예 습득')} ${train ? 'disabled' : ''}`)}
+      </div>` : ''}
+      ${reasons.length ? `<p class="maintenance-rank-note">${reasons.map(reason => esc(localReason(reason))).join(' · ')}</p>` : ''}
     </header>
-    ${t ? `<div class="maintenance-rank">
-      ${button('rank', '−', `data-id="-1" data-skill="${id}"`, `${label('1 랭크 회수')} ${refund ? 'disabled' : ''}`)}
-      <strong>${rank} / ${t.maxRank}</strong>
-      ${button('rank', '+', `data-id="1" data-skill="${id}"`, `${label(rank ? '1 랭크 강화' : '기예 습득')} ${train ? 'disabled' : ''}`)}
-      ${reasons.length ? `<p>${reasons.map(reason => esc(localReason(reason))).join(' · ')}</p>` : ''}
-    </div>` : ''}
     ${ultimate && !C.ultimateUnlocked(h, app.cls) ? `<p>사용 계열을 모두 1 랭크 이상 습득하면 해금됩니다. ${ultimate.learned} / ${ultimate.total}</p>` : ''}
     <div class="maintenance-detail-grid">
       <section class="maintenance-preview" data-skill-preview id="maintenance-preview-${id}" data-camp-retain>
@@ -139,7 +170,10 @@ function slotPicker(app, slot) {
 function skills(app) {
   const C = core(), cls = app.cls, state = heroState(app), id = selectedSkill(app);
   const nodes = C.TALENTS.filter(t => t.cls === cls && t.branch === state.branch).sort((a, b) => a.row - b.row);
-  return `<nav class="maintenance-branches" aria-label="기예 계열">
+  const ultimate = C.ultimateSkill(cls);
+  return `${state.pickSlot ? `<div class="maintenance-equip-instruction">
+    <span>장착할 슬롯을 고르세요.</span>${button('cancel', '취소')}</div>` : ''}
+  <nav class="maintenance-branches" aria-label="기예 계열">
     ${C.BRANCHES[cls].map((branch, index) => button('branch', esc(branch.name),
       `data-id="${index}"`, pressed(state.branch === index))).join('')}</nav>
   <div class="maintenance-skills" aria-label="계열 기예">
@@ -149,14 +183,16 @@ function skills(app) {
         ${prereq && prereq === nodes[index - 1]?.id ? 'data-prerequisite' : ''}`, state);
     }).join('')}
   </div>
+  ${C.SKILLS[ultimate]?.ultimate ? button('special', esc(C.SKILLS[ultimate].name), `data-skill="${ultimate}"`) : ''}
   ${state.slot > 0 ? slotPicker(app, state.slot) : id ? skillDetail(app, id) :
     '<p class="maintenance-empty">기예를 고르면 효과와 시연을 볼 수 있습니다.</p>'}`;
 }
 
 function slots(app) {
   const C = core(), cls = app.cls, state = heroState(app), id = selectedSkill(app);
-  const loadout = app.profile.loadouts[cls], worn = loadout.indexOf(id), ultimate = C.ultimateSkill(cls);
-  return `<footer class="maintenance-slots" aria-label="갖춘 기예">
+  const loadout = app.profile.loadouts[cls], worn = loadout.indexOf(id);
+  const choosing = !!state.slot || state.pickSlot;
+  return `<section class="maintenance-slots" aria-label="갖춘 기예">
     <div class="maintenance-loadout">
       ${[0, 1, 2, 3].map(i => {
         const sk = loadout[i], title = C.SKILLS[sk]?.name ?? '빈 슬롯';
@@ -168,19 +204,16 @@ function slots(app) {
       }).join('')}
     </div>
     <div class="maintenance-loadout-actions">
-      ${state.pickSlot ? '<span>장착할 슬롯을 고르세요.</span>' : ''}
-      ${C.SKILLS[ultimate]?.ultimate && !state.slot && !state.pickSlot ? button('special', esc(C.SKILLS[ultimate].name), `data-skill="${ultimate}"`) : ''}
-      ${app.canEquip(id) && !state.slot && !state.pickSlot ? button('equip', worn > 0 ? '슬롯 변경' : '장착', '', 'class="maintenance-primary"') : ''}
-      ${worn > 0 && !state.slot && !state.pickSlot ? button('remove', '장착 해제', `data-slot="${worn}"`) : ''}
-      ${state.pickSlot ? button('cancel', '취소') : ''}
+      ${button('equip', worn > 0 || !id ? '슬롯 변경' : '장착', '',
+        `class="maintenance-primary" ${!app.canEquip(id) || choosing ? 'disabled' : ''}`)}
+      ${button('remove', '장착 해제', `data-slot="${worn}"`, worn < 1 || choosing ? 'disabled' : '')}
     </div>
-  </footer>`;
+  </section>`;
 }
 
 function training(app, h) {
   const C = core(), cls = app.cls, stats = C.heroStats(h, cls), level = C.levelOf(h);
   const trained = C.statTrainingRank(h), sp = C.pointsLeft(h, cls);
-  const crew = G.HonroPlayerTurnOrder.known(app.profile), index = crew.indexOf(cls);
   const entries = [
     ['체력', stats.hp], ['기력', stats.mp], ['공격', `${stats.attack.toFixed(2)}×`],
     ['방어', `${Math.round(stats.armor * 100)}%`], ['치명 확률', `${(stats.critChance * 100).toFixed(1)}%`],
@@ -214,28 +247,20 @@ function training(app, h) {
         ${button('bulk', '확인', `data-id="${confirm}"`)}${button('confirm', '취소')}
       </div>` : ''}
     </section>
-    ${crew.length > 1 ? `<section class="maintenance-training-section">
-      <h3>동행 행동 순서</h3><p>${crew.map(name).join(' → ')}</p>
-      <div class="maintenance-row">
-        ${button('order', '앞으로', 'data-id="-1"', index === 0 ? 'disabled' : '')}
-        ${button('order', '뒤로', 'data-id="1"', index === crew.length - 1 ? 'disabled' : '')}
-      </div>
-    </section>` : ''}
     ${app.debugMode ? app.debugLevelMarkup(cls) : ''}
   </section>`;
 }
 
 function workspace(app) {
   const hero = app.profile.heroes[app.cls], tab = app.campTab;
-  return `<header class="maintenance-header">${heading(app, hero)}</header>
+  return `<header class="maintenance-header">${heading(app, hero)}${tab === 'skills' ? slots(app) : ''}</header>
     <div id="armory" class="maintenance-body" role="tabpanel" aria-labelledby="maintenance-tab-${tab}" tabindex="0">
       ${app.maintenance.saveFailed ? `<div class="maintenance-row maintenance-save" role="alert">
         <span>변경을 기록에 저장하지 못했습니다.</span>${button('save', '다시 저장')}</div>` : ''}
       ${tab === 'skills' ? skills(app) : tab === 'equipment' ?
         G.HonroEquipmentUI.maintenancePanel(app) : training(app, hero)}
       ${app.profile.honroBattle ? '<details class="maintenance-more"><summary>진행 중인 전투</summary><p>수련과 기예 변경은 다시 걷기나 다음 장부터 적용됩니다. 이어서 걷기는 저장된 전투 상태와 기예를 사용합니다.</p></details>' : ''}
-    </div>
-    ${tab === 'skills' ? slots(app) : ''}`;
+    </div>`;
 }
 
 export function active(app) {
@@ -249,7 +274,7 @@ export function renderMaintenance(app, cls) {
     app.screen = 'camp';
     app.maintenance = {heroes: {}};
     const entryTab = app.maintenanceEntryTab;
-    app.campTab = entryTab || 'skills';
+    app.campTab = entryTab || 'training';
     app.maintenanceEntryTab = null;
     if (!entryTab) app.equipmentFilter = null;
     app.equipmentSelected = app.equipmentTransferId = null;
@@ -289,7 +314,8 @@ export function renderMaintenance(app, cls) {
   host.querySelector('#armory').scrollTop = bodyTop;
   host.scrollTop = hostTop;
   if (id) ensurePreview(app, id);
-  if (first) host.querySelector('.maintenance-back').focus({preventScroll: true});
+  app.drawPortraits();
+  if (first) host.querySelector('.maintenance-close').focus({preventScroll: true});
 }
 
 function releasePreview(app) {
@@ -350,14 +376,26 @@ export function maintenanceKey(app, event) {
   const state = heroState(app);
   event.preventDefault();
   if (state.pickSlot || state.slot !== undefined) handleMaintenance(app, {dataset: {action: 'maintenance-cancel'}});
-  else app.showRest();
+  else closeMaintenance(app);
   return true;
+}
+
+function closeMaintenance(app) {
+  const cls = app.cls;
+  releasePreview(app);
+  app.showRest();
+  requestAnimationFrame(() => app.root.querySelector(`.rest-person[data-class="${cls}"]`)?.focus({preventScroll: true}));
 }
 
 export function handleMaintenance(app, el) {
   const action = el.dataset.action;
   if (!action.startsWith('maintenance-')) return false;
-  if (!active(app) || app.modal.classList.contains('open')) return true;
+  if (!active(app)) return true;
+  if (app.modal.classList.contains('open')) {
+    if (action === 'maintenance-order-move' && app.modalKind === 'maintenance-order-dialog' && app.modal.contains(el))
+      moveOrder(app, el);
+    return true;
+  }
   const {id, skill} = el.dataset, slot = Number(el.dataset.slot);
   const state = heroState(app), selected = selectedSkill(app), cls = app.cls;
   const C = core(), loadout = app.profile.loadouts[cls];
@@ -365,9 +403,11 @@ export function handleMaintenance(app, el) {
     case 'maintenance-save':
       app.maintenance.saveFailed = app.persist() === false;
       break;
-    case 'maintenance-back':
-      releasePreview(app);
-      app.showRest();
+    case 'maintenance-close':
+      closeMaintenance(app);
+      return true;
+    case 'maintenance-order-open':
+      openOrder(app);
       return true;
     case 'maintenance-tab':
       if (tabs.some(([tab]) => tab === id)) app.campTab = id;
@@ -454,12 +494,6 @@ export function handleMaintenance(app, el) {
       C.sanitizeLoadout(app.profile, cls);
       app.saveCampAllocation();
       break;
-    case 'maintenance-order': {
-      const order = G.HonroPlayerTurnOrder, crew = order.known(app.profile);
-      const target = crew[crew.indexOf(cls) + Number(id)];
-      if (target) order.commit(app, order.reordered(app.profile, cls, target));
-      break;
-    }
   }
   app.showCamp();
   return true;
