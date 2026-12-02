@@ -2,11 +2,13 @@ import {THREE, toCreasedNormals} from '../characters/world-api.mjs';
 
 import {worldCoordinates} from './world3d-coordinates.mjs';
 import {buildWorldCollision} from './world3d-collision.mjs';
+import {GROUND_MATERIALS} from './cte/map.mjs';
+import {cteTerrainFinish} from './cte/terrain-finish.mjs';
 import {terrainMaterials, terrainUV} from './world3d-materials.mjs';
 import {sculptCliff} from './world3d-surface-art.mjs';
 import {dressConnector,dressRampLanding,isConnectorSurface} from './world3d-connector-art.mjs';
 
-const heights = new Set(['grass','path','pathEdge','dirt','rock','stairs','ramp','bridgeSupport','cteDeck']);
+const heights = new Set(['grass','path','pathEdge','dirt','rock','stairs','ramp','bridgeSupport','cteDeck','cteGround','cteSteep']);
 const screenBlockers = new Set(['cliff','riser','bank']);
 
 function addFalls(falls,group,meshes,cte){
@@ -123,14 +125,19 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
   const ground=[],water=[],occlusion=[],meshes=[],pending=[];
   const materials=materialPool??terrainMaterials(art);
   const pooled=new Set();
-  for(const [key,positions] of Object.entries(packet.surfaces)){
-    const fields=packet.surfaceFields?.[key];
+  const finish=packet.cte?cteTerrainFinish(packet):null;
+  const surfaces=Object.entries(packet.surfaces).filter(([key])=>!finish||!GROUND_MATERIALS.includes(key));
+  if(finish?.ground.positions.length)surfaces.push(['cteGround',finish.ground.positions]);
+  if(finish?.steep.positions.length)surfaces.push(['cteSteep',finish.steep.positions]);
+  let paint;
+  for(const [key,positions] of surfaces){
+    const fields=key==='cteGround'?finish.ground.fields:key==='cteSteep'?finish.steep.fields:packet.surfaceFields?.[key];
     if(key!=='bridgeSupport'&&!fields)throw Error('3D terrain is missing surface fields: '+key);
-    const geometry=geometryFor(positions,key,fields,packet.surfaceUVs?.[key],packet.surfaceNormals?.[key],art);
+    const geometry=geometryFor(positions,key==='cteSteep'?'cliff':key,fields,packet.surfaceUVs?.[key],packet.surfaceNormals?.[key],art);
     const connector=!packet.cte&&art?.materialFinish&&!map.meta.map3&&(packet.elevationRevision?(key==='ramp'):isConnectorSurface(key));
     const rockRamp=connector&&key==='ramp'&&art.rockRamp;
-    const materialKey=key==='water'&&packet.cte?.waterDepthLimit!==undefined?'cteWater':key;
-    const {material,ready:materialReady}=materials.create(rockRamp?'rock':materialKey);
+    const materialKey=key==='water'&&packet.cte?.waterDepthLimit!==undefined?'cteWater':key==='cteSteep'?'cliff':key;
+    const {material,ready:materialReady,bindGroundPaint}=materials.create(rockRamp?'rock':materialKey);
     if(materialPool)pooled.add(material);
     if(key==='ramp'&&(map.meta.map3||packet.cte)&&art?.materialFinish&&!rockRamp){
       geometry.setAttribute('connectorStone',new THREE.BufferAttribute(new Float32Array(positions.length/3),1));
@@ -138,6 +145,11 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
     const mesh=new THREE.Mesh(geometry,material);
     mesh.name=key;
     mesh.userData.terrain=key;
+    if(bindGroundPaint){
+      paint=new THREE.DataTexture(finish.paint,finish.textureWidth,finish.textureHeight);
+      paint.needsUpdate=true;
+      mesh.onBeforeRender=()=>bindGroundPaint(paint,packet.cte.grid);
+    }
     let visible=mesh;
     if(!packet.cte&&art?.relief&&!map.meta.map3&&key==='cliff'){
       const sculpt=art.quality&&art.qualityRelief;
@@ -181,6 +193,7 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
   const updateFalls=addFalls(packet.falls,group,meshes,!!packet.cte);
   const ready=Promise.all(pending);
   function dispose(){
+    paint?.dispose();
     const used=new Set([...meshes,...ground,...occlusion]);
     for(const mesh of used){
       mesh.geometry.dispose();

@@ -18,7 +18,12 @@ const edgeVertices=({x,y,axis})=>[[x,y],[x+Number(axis==='x'),y+Number(axis==='y
 const mean=values=>values.reduce((sum,z)=>sum+z,0)/values.length;
 const changed=(a,b)=>Math.abs(a-b)>EPS;
 
-export const CTE_TILESETS=[{id:'yeonmok',name:'연목 산지',climate:'pass',material:'grass',height:0,look:''}];
+export const CTE_TILESETS=[
+  {id:'yeonmok',name:'연목 산지',climate:'pass',material:'grass',height:0,look:''},
+  {id:'dirt',name:'황토 평야',climate:'pass',material:'dirt',height:0,look:''},
+  {id:'rock',name:'암석 지대',climate:'pass',material:'rock',height:0,look:''},
+  {id:'path',name:'마른 흙길',climate:'pass',material:'path',height:0,look:''}
+];
 export const RESIZE_ANCHORS=[['top-left','좌상'],['top','상'],['top-right','우상'],
   ['left','좌'],['center','중앙'],['right','우'],['bottom-left','좌하'],['bottom','하'],['bottom-right','우하']];
 

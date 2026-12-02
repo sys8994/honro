@@ -11,9 +11,7 @@ const paths={
   fit:'M9 4H4v5m11-5h5v5m0 6v5h-5M4 15v5h5',
   play:'m8 5 12 7-12 7V5Z',
   box:'M3 7 12 3l9 4v10l-9 4-9-4V7Zm0 0 9 4 9-4M12 11v10',
-  top:'M4 4h16v16H4zm0 8h16m-8-8v16',
-  orbit:'M20 12a8 8 0 1 1-4-7m1-3v5h-5m8 3v2h-2',
-  game:'M4 9h16v10H4zm5 0 2-4h3l2 4m-2 5a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
+  camera:'M4 9h16v10H4zm5 0 2-4h3l2 4m-2 5a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
   material:'m4 9 8-4 8 4-8 4-8-4Zm0 4 8 4 8-4m-16 4 8 4 8-4',
   fill:'m4 12 6-7 7 7-6 6-7-6Zm3-7 7 7m-9 0h11m4 2c-3 3-3 5 0 5s3-2 0-5Z',
   sculpt:'m3 17 7-9 5 6 3-4 3 7H3Zm-1 4h20',
@@ -65,7 +63,7 @@ const paths={
 };
 
 export const chromeIcon=name=>`<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="${paths[name]??paths.settings}"/></svg>`;
-export const layerIcon=name=>chromeIcon(name==='terrain'?'sculpt':name);
+export const layerIcon=name=>chromeIcon(name==='terrain'?'sculpt':name==='structures'?'bridge':name);
 
 const commands={
   new:['새 지도','new','새 지도와 초기 고도·재질을 지정합니다.','Ctrl+N'],
@@ -82,10 +80,12 @@ const commands={
   cut:['잘라내기','cut','선택을 복사한 후 현재 지도에서 지웁니다.','Ctrl+X'],
   paste:['붙여넣기','paste','커서 위치에 보관한 선택을 붙입니다.','Ctrl+V'],
   pasteOffset:['고도 오프셋 붙여넣기','height'],
-  delete:['삭제','delete','현재 선택을 제거합니다.','Del'],properties:['선택 속성','settings'],
+  delete:['삭제','delete','현재 선택을 제거합니다.','Del'],
+  properties:['선택 속성','settings','선택 항목의 속성을 오른쪽에 엽니다.','Enter'],
   rotateCW:['시계 방향 90° 회전','rotate'],flipX:['좌우 반전','flip'],flipY:['상하 반전','flip'],
   mirrorX:['왼쪽 → 오른쪽 대칭','flip'],mirrorY:['위쪽 → 아래쪽 대칭','flip'],
   fit:['지도 전체 보기','fit','편집 영역 전체를 3D 화면에 맞춥니다.'],
+  resetCamera:['시점 리셋','rotate','기본 게임 시점으로 돌아갑니다.'],
   grid:['격자 표시','grid','실제 지형에 격자를 겹쳐 표시합니다.'],heights:['고도 표시','height'],
   walk:['통행 표시','walk'],snap:['격자에 맞추기','snap'],showBounds:['영역 경계 표시','bounds'],
   replace:['재질 일괄 바꾸기','fill'],randomSurface:['지형 생성','generate','신규 형상, 주변 맞춤 또는 자연화로 지형을 다듬습니다.'],
@@ -98,8 +98,9 @@ const commands={
   sketch:['가이드 지형 조형','sketch','선을 따라 능선 또는 골짜기를 만듭니다.'],
   grade:['산길 경사 조정','grade','끝점 높이를 유지하며 선택한 폭의 산길을 다듬습니다.'],
   validate:['지금 검사','check'],play:['플레이테스트','play','현재 지도를 실제 30Hz 전투에서 엽니다.','F5'],
-  help:['조작법','info'],select:['선택','select','개별 항목이나 드래그 영역을 선택합니다.','V'],
+  help:['조작법','info'],select:['선택','select','개별 항목이나 드래그 영역을 선택합니다.','Esc'],
   paint:['그리기','paint','활성 브러시 또는 배치 도구를 사용합니다.','B'],
+  camera:['시점','camera','드래그로 회전합니다. Ctrl을 누른 채 드래그하면 화면이 이동합니다.','C'],
 };
 
 const toolNotes={
@@ -118,11 +119,9 @@ const toolNotes={
 const groups={
   material:['재질','material',['material','fill'],'지표 재질을 칠하거나 연결 면을 채웁니다.'],
   sculpt:['고도','sculpt',['raise','lower','plateau','smooth'],'연속 지면의 절대 고도와 경사를 조정합니다.'],
-  cliff:['절벽','cliff',['cliff','eraseCliff'],'양쪽 지표의 높이가 독립적인 경계를 편집합니다.'],
   water:['수역','water',['flood','water','flow','eraseWater'],'수면, 바닥 조형, 흐름과 배수를 편집합니다.'],
   generate:['생성','generate',[],'지형 생성, 스탬프와 가이드 도구를 엽니다.'],
 };
-const viewModes={isometric:['사선','box'],top:['탑뷰','top'],orbit:['자유','orbit'],game:['게임','game']};
 const escapeHTML=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hint=(title,detail,shortcut,disabled)=>`aria-label="${escapeHTML(title)}" data-tip="${escapeHTML(title)}"${detail?` data-tip-detail="${escapeHTML(detail)}"`:''}${shortcut?` data-tip-key="${escapeHTML(shortcut)}"`:''}${disabled?` data-tip-disabled="${escapeHTML(disabled)}"`:''}`;
 
@@ -148,29 +147,33 @@ export function renderTerrainPalette({state,terrainTools,GROUND_MATERIALS,terrai
   const localSettings={
     material:()=>`${swatches}<details class="panel-options"><summary>브러시 모양</summary>${shape()}</details>`,
     sculpt:()=>`${sculptSetting()}<details class="panel-options"><summary>브러시 설정</summary>${falloff()}${shape()}</details>`,
-    cliff:()=>`${state.tool==='cliff'?level():''}<details class="panel-options"><summary>브러시 모양</summary>${shape()}</details>`,
     water:()=>`${state.tool==='water'?`<p class="tool-help">바닥과 물가를 함께 조형합니다.</p>${stateInput('waterLevel','수위 m',state.waterLevel,'step="any"')}<div class="palette-row">${stateInput('flowX','흐름 X',state.flowX,'step=".1"')}${stateInput('flowY','흐름 Y',state.flowY,'step=".1"')}</div><details class="panel-options"><summary>브러시 모양</summary>${shape()}</details>`:''}${waterTool()?`${state.tool==='flood'?stateInput('waterLevel','수위 m',state.waterLevel,'step="any" required'):''}<div id="water-controls"></div>`:''}`,
   };
   const bar=Object.entries(groups).map(([key,[name,picture,,description]])=>`<button type="button" class="group-tool" data-tool-group="${key}" aria-pressed="${key===displayedGroup}" aria-controls="terrain-group-${key}" ${hint(name,description)}>${chromeIcon(picture)}</button>`).join('');
-  const body=Object.entries(groups).map(([key,[name,,keys]])=>{
+  const subtools=(name,keys,selected)=>{
     const buttons=keys.map(tool=>{
       const [picture,description]=toolNotes[tool];
       return `<button class="tool-icon" type="button" data-tool="${tool}" aria-pressed="${state.tool===tool&&state.mode==='paint'}" ${hint(terrainTools[tool],description,tool==='flood'||tool==='fill'||tool==='flow'?'':'Ctrl · 9×9')}>${chromeIcon(picture)}</button>`;
     }).join('');
-    const selected=key===currentGroup&&state.mode==='paint';
     const active=selected?terrainTools[state.tool]:name;
-    const contents=key==='generate'?`<div class="generation-tools">${['randomSurface','presetGallery','exterior','stampLibrary','autoSurface','sketch','grade'].map(id=>chromeCommand(id)).join('')}</div>`:`<div class="subtools" role="group" aria-label="${name} 도구">${buttons}<span class="active-tool-name">${escapeHTML(active)}</span></div>${selected||key==='material'?localSettings[key]():''}`;
+    return `<div class="subtools" role="group" aria-label="${name} 도구">${buttons}<span class="active-tool-name">${escapeHTML(active)}</span></div>`;
+  };
+  const body=Object.entries(groups).map(([key,[name,,keys]])=>{
+    const selected=key===currentGroup&&state.mode==='paint';
+    const contents=key==='generate'?`<div class="generation-tools">${['randomSurface','presetGallery','exterior','stampLibrary','autoSurface','sketch','grade'].map(id=>chromeCommand(id)).join('')}</div>`:`${subtools(name,keys,selected)}${selected||key==='material'?localSettings[key]():''}`;
     return `<section class="terrain-group" id="terrain-group-${key}" data-group-panel="${key}"${displayedGroup===key?'':' hidden'}>${contents}</section>`;
   }).join('');
+  const wallTools=['cliff','eraseCliff'],wallActive=wallTools.includes(state.tool)&&state.mode==='paint';
+  const walls=`<details class="panel-options"${wallActive?' open':''}><summary data-tool-group="cliff" ${hint('직접 벽 편집','양쪽 높이가 독립적인 기존 절벽을 그리거나 잇습니다.')}>직접 벽 편집</summary>${subtools('직접 벽',wallTools,wallActive)}${state.tool==='cliff'?level():''}${shape()}</details>`;
   const selection=state.mode==='select'?`<div class="selection-actions" role="group" aria-label="선택 편집">${chromeCommand('copy',{disabled:!state.rect})}${chromeCommand('saveStamp',{disabled:!state.rect})}</div>`:'';
-  return `${selection}<div class="tool-groups" role="group" aria-label="지형 기능 그룹">${bar}</div>${body}`;
+  return `${selection}<div class="tool-groups" role="group" aria-label="지형 기능 그룹">${bar}</div>${body}${walls}`;
 }
 
 const line=null;
 const menus=[
   ['파일',['new','open','openAct1','save','saveAs',line,'export','import','recover',line,'presetGallery','sample']],
   ['편집',['undo','redo',line,'copy','cut','paste','pasteOffset','delete','properties','saveStamp',line,'rotateCW','flipX','flipY','mirrorX','mirrorY']],
-  ['보기',['fit','grid','heights','walk','snap','showBounds']],
+  ['보기',['resetCamera','fit','grid','heights','walk','snap','showBounds']],
   ['도구',['bounds','resize','mapSettings',line,'randomSurface','exterior','stampLibrary','autoSurface','sketch','grade',line,'replace']],
   ['테스트',['validate','play']],['도움말',['help']],
 ];
@@ -183,12 +186,8 @@ export function syncEditorChrome(state) {
   const effective=state.ctrl?9:state.size;
   const brush=query('#brush-current');
   if(brush&&brush.textContent!==`${effective}×${effective}`)brush.textContent=`${effective}×${effective}`;
-  const current=query('#camera-current');
-  if(current&&current.dataset.current!==state.view){
-    const [title,icon]=viewModes[state.view]??viewModes.isometric;
-    current.dataset.current=state.view;
-    current.innerHTML=`${chromeIcon(icon)}<span>${title}</span>${chromeIcon('down')}`;
-  }
+  const world=query('#world');
+  if(world.dataset.editorMode!==state.mode)world.dataset.editorMode=state.mode;
   const playBounds=state.showBounds??state.boundsVisible??true;
   for(const button of document.querySelectorAll('[data-action=showBounds]')){
     if(button.getAttribute('aria-pressed')!==String(playBounds))button.setAttribute('aria-pressed',String(playBounds));
@@ -197,21 +196,23 @@ export function syncEditorChrome(state) {
 }
 
 function buildToolbar() {
-  const quick=(id,attribute='action')=>chromeCommand(id,{attribute,iconOnly:true});
+  const quick=id=>chromeCommand(id,{iconOnly:true});
+  const mode=id=>{
+    const [title,icon,detail,shortcut]=commands[id];
+    return `<button type="button" data-mode="${id}" ${hint(title,detail,shortcut)}>${chromeIcon(icon)}<span>${title}</span></button>`;
+  };
   const separator='<span class="separator" aria-hidden="true"></span>';
   const brush=`<details data-dropdown id="brush-menu" class="quick-menu"><summary ${hint('브러시 크기','브러시의 지속 크기를 설정합니다.','[ / ] · Ctrl 9×9')}>${chromeIcon('brush')}<span id="brush-current">1×1</span>${chromeIcon('down')}</summary><div class="menu size-menu">${[1,3,5,9].map(size=>`<button type="button" data-size="${size}" ${hint(`${size}×${size} 브러시`)}>${size}×${size}</button>`).join('')}</div></details>`;
-  query('#quick-tools').innerHTML=`${quick('new')}${quick('open')}${quick('save')}${separator}${quick('undo')}${quick('redo')}${separator}${quick('select','mode')}${quick('paint','mode')}${brush}${separator}${quick('grid')}${quick('fit')}`;
+  query('#quick-tools').innerHTML=`${quick('new')}${quick('open')}${quick('save')}${separator}${quick('undo')}${quick('redo')}${separator}${mode('select')}${mode('paint')}${mode('camera')}${quick('resetCamera')}${separator}${brush}${quick('grid')}${quick('fit')}`;
   query('#menus').innerHTML=menus.map(([label,list])=>`<details data-dropdown><summary>${label}</summary><div class="menu">${list.map(id=>id===null?'<hr>':chromeCommand(id,{attribute:['rotateCW','flipX','flipY','mirrorX','mirrorY'].includes(id)?'transform':'action'})).join('')}</div></details>`).join('');
-  query('#camera-menu').innerHTML=`<summary id="camera-current" ${hint('카메라 모드','사선, 탑뷰, 자유 시점 또는 게임 시점을 선택합니다.')}>${chromeIcon('box')}<span>사선</span>${chromeIcon('down')}</summary><div class="menu">${Object.entries(viewModes).map(([mode,[label,icon]])=>`<button type="button" data-view="${mode}" ${hint(label)}>${chromeIcon(icon)}<span>${label}</span></button>`).join('')}</div>`;
   query('#test-button-slot').innerHTML=chromeCommand('play',{primary:true});
 }
 
 function installTooltip() {
   const popup=query('#editor-tooltip');
   const title=popup.querySelector('strong'),detail=popup.querySelector('span'),shortcut=popup.querySelector('kbd');
-  let target=null,timer=0;
+  let target=null;
   function hide(){
-    clearTimeout(timer);
     if(target){
       const described=(target.getAttribute('aria-describedby')??'').split(/\s+/).filter(id=>id&&id!==popup.id);
       if(described.length)target.setAttribute('aria-describedby',described.join(' '));else target.removeAttribute('aria-describedby');
@@ -238,18 +239,18 @@ function installTooltip() {
     const described=(element.getAttribute('aria-describedby')??'').split(/\s+/).filter(Boolean);
     element.setAttribute('aria-describedby',[...new Set([...described,popup.id])].join(' '));
   }
-  function trigger(element,delay){
+  function trigger(element){
     if(!element||element===target)return;
     hide();
     if(element.hasAttribute('title')){element.dataset.legacyTip=element.title;element.removeAttribute('title');}
-    target=element;timer=setTimeout(()=>show(element),delay);
+    target=element;show(element);
   }
   const match=e=>e.target.closest?.('[data-tip], [data-legacy-tip], button[title]');
-  document.addEventListener('pointerover',e=>{if(e.pointerType==='mouse')trigger(match(e),390);});
+  document.addEventListener('pointerover',e=>{if(e.pointerType==='mouse')trigger(match(e));});
   document.addEventListener('pointerout',e=>{if(target&&target.contains(e.target)&&!(e.relatedTarget instanceof Node&&target.contains(e.relatedTarget)))hide();});
   document.addEventListener('focusin',e=>{
     const item=match(e);
-    if(item?.matches(':focus-visible'))trigger(item,80);
+    if(item?.matches(':focus-visible'))trigger(item);
   });
   for(const type of ['focusout','pointerdown','click','scroll','cancel','close'])document.addEventListener(type,hide,true);
   window.addEventListener('resize',hide);window.addEventListener('blur',hide);
@@ -274,7 +275,7 @@ export function installEditorChrome() {
     const {toolGroup}=button.dataset;
     if(toolGroup){
       displayedGroup=toolGroup;
-      for(const item of document.querySelectorAll('[data-tool-group]'))item.setAttribute('aria-pressed',String(item===button));
+      for(const item of document.querySelectorAll('button[data-tool-group]'))item.setAttribute('aria-pressed',String(item===button));
       for(const panel of document.querySelectorAll('[data-group-panel]'))panel.hidden=panel.dataset.groupPanel!==toolGroup;
     }
     if(e.detail===0&&['tool','layer','structure'].some(key=>button.dataset[key])){
@@ -288,7 +289,7 @@ export function installEditorChrome() {
   document.addEventListener('keydown',e=>{
     const popup=e.target.closest?.('details[data-dropdown][open]');
     if(e.key==='Escape'&&closureList().length){
-      e.preventDefault();e.stopImmediatePropagation();
+      e.preventDefault();
       for(const details of closureList())dismiss(details,details===popup);
       return;
     }

@@ -106,14 +106,14 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
   const hemi=new THREE.HemisphereLight(),sun=new THREE.DirectionalLight();
   scene.add(hemi,sun);
 
-  const settings={view:'isometric',grid:true,heights:false,walk:false,visible:{terrain:true,doodads:true,units:true,locations:true}};
+  const settings={view:'game',grid:true,heights:false,walk:false,visible:{terrain:true,doodads:true,units:true,locations:true,structures:true}};
   const params=new URLSearchParams(location.search),art=terrainArt(params),finish=objectArt(params);
   const materials=createTerrainMaterialPool(art);
   const ortho=new THREE.OrthographicCamera(-1,1,1,-1,.05,400);
   const game=new THREE.PerspectiveCamera(38,1,.08,400);
   const target=new THREE.Vector3(),raycaster=new THREE.Raycaster();
   const plane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
-  let camera=ortho,span=20,yaw=Math.PI/4,pitch=Math.PI/6;
+  let camera=game,span=20,yaw=0,pitch=44*RAD;
   let packet,source,collision,movement,cells,map,terrain,wh=1,ww=1,scope=80;
   let frame=0,waterTimer=0,disposed=false,redrawGuides=true,redrawMarks=true,redrawBrush=true;
   let redrawWaterMarks=true,redrawWaterGesture=true,redrawDomain=true,redrawAuthor=true;
@@ -148,10 +148,11 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
       camera=game;
       game.aspect=ww/wh;
       const distance=span/(2*Math.tan(38*RAD/2));
-      let angle=44*RAD,arm=distance;
+      let angle=pitch,arm=distance;
       game.far=Math.max(200,arm+viewRange*2);
       for(let i=0;i<12;i++){
-        game.position.set(target.x,target.y+Math.sin(angle)*arm,target.z+Math.cos(angle)*arm);
+        const reach=Math.cos(angle)*arm;
+        game.position.set(target.x+Math.sin(yaw)*reach,target.y+Math.sin(angle)*arm,target.z+Math.cos(yaw)*reach);
         const floor=upFace(game.position.x,game.position.z);
         if(!floor||game.position.y>=floor.z+.35)break;
         if(angle<80*RAD)angle=Math.min(80*RAD,angle+5*RAD);
@@ -261,7 +262,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     }
     const worldHit=pick(clientX,clientY,{inspect:false});
     const limit=worldHit?raycaster.ray.origin.distanceTo(toThree(worldHit))+.08:Infinity;
-    const group=layer==='units'?[actorsGroup,buildings]:[props];
+    const group=layer==='units'?[actorsGroup,buildings]:layer==='doodads'?[props]:[];
     for(const hit of raycaster.intersectObjects(group,true)){
       if(hit.distance>limit)break;
       let id=hit.object.userData.objectIds?.[hit.instanceId];
@@ -271,7 +272,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     }
     let nearest=null,distance=Infinity;
     for(const row of objectPoints){
-      const which=row.kind==='unit'||row.editorBuilding?'units':'doodads';
+      const which=row.kind==='structure'?'structures':row.kind==='unit'||row.editorBuilding?'units':'doodads';
       if(layer!==which)continue;
       const p=screen(row.x,row.y,row.z);
       const top=screen(row.x,row.y,row.z+(row.kind==='unit'?1.4:.65));
@@ -516,7 +517,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
         Math.max(.24,span/wh*19));
     }
     for(const row of objectPoints){
-      const which=row.kind==='unit'||row.editorBuilding?'units':'doodads';
+      const which=row.kind==='structure'?'structures':row.kind==='unit'||row.editorBuilding?'units':'doodads';
       if(!settings.visible[which])continue;
       const broken=row.invalid||invalid.has(row.id);
       if(!broken&&!selected.has(row.id)&&row.kind!=='unit')continue;
@@ -532,7 +533,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
         segment(problems,{x:row.x+r,y:row.y-r,z:row.z+.10},{x:row.x-r,y:row.y+r,z:row.z+.10});
       }
     }
-    if(settings.visible.doodads)for(const row of source.structures){
+    if(settings.visible.structures)for(const row of source.structures){
       if(row?.start&&row.end&&(row.invalid||invalid.has(row.id)||selected.has(row.id))){
         const target=invalid.has(row.id)?problems:selection;
         const fall=objectPoints.find(p=>p.id===row.id)?.path;
@@ -828,6 +829,18 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
   function focus(x,y) {
     target.set(x,zAt(x,y),y);changed();
   }
+  function resetCamera() {
+    settings.view='game';yaw=0;pitch=44*RAD;
+    fit();
+  }
+  function cameraPose() {
+    return {target:target.toArray(),span,yaw,pitch};
+  }
+  function restoreCamera(pose) {
+    target.fromArray(pose.target);
+    ({span,yaw,pitch}=pose);
+    changed(true);
+  }
 
   function pan(dx,dy) {
     const rect=canvas.getBoundingClientRect(),x=rect.left+rect.width/2,y=rect.top+rect.height/2;
@@ -837,11 +850,6 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
   }
 
   function orbit(dx,dy) {
-    if(settings.view!=='orbit'){
-      yaw=settings.view==='game'?0:Math.PI/4;
-      pitch=settings.view==='top'?84*RAD:settings.view==='game'?44*RAD:30*RAD;
-      settings.view='orbit';
-    }
     yaw-=dx*.007;
     pitch=clamp(pitch+dy*.006,12*RAD,87*RAD);
     changed();
@@ -878,5 +886,5 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     for(const group of [guides,marks,brushLayer,waterMarks,waterGesture,domainMarks,authorMarks,placedPreview])clear(group);
     renderer.dispose();
   }
-  return {setMap,setOptions,pick,pickObject,pointOnPlane,setOverlay,pan,orbit,zoom,focus,fit,bounds,screen,dispose};
+  return {setMap,setOptions,pick,pickObject,pointOnPlane,setOverlay,pan,orbit,zoom,focus,fit,resetCamera,cameraPose,restoreCamera,bounds,screen,dispose};
 }

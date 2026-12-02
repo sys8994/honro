@@ -69,7 +69,8 @@ export function uniqueId(map,prefix) {
 export const teamNames={player:'아군',enemy:'적',neutral:'중립'};
 export function itemCollection(map,layer) {
   if(layer==='locations')return map.locations;
-  if(layer==='doodads')return [...map.entities.filter(row=>row.kind==='doodad'&&!row.editorBuilding),...map.structures];
+  if(layer==='doodads')return map.entities.filter(row=>row.kind==='doodad'&&!row.editorBuilding);
+  if(layer==='structures')return map.structures;
   if(layer==='units')return map.entities.filter(row=>row.kind==='unit'||row.editorBuilding);
   return [];
 }

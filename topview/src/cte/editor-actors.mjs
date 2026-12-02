@@ -19,15 +19,19 @@ const civilians=[
   ['woodcutter','나무꾼'],['baeksan','백산'],['yeonsil','연실'],
   ['village_healer','마을 의원'],['village_woman','마을 주민']
 ];
+const namedEnemies=[
+  ['ferry_warden','나루장승',33],['pier_warden','부러진 교각귀',29]
+];
 const buildings=[
   ['binding','주박',.36,1.5,140],['refuge_gate','피난문',2.77,3.15,400]
 ];
 
 export const CTE_ACTORS=Object.fromEntries([
-  ...heroes.map(([id,name,cls])=>({id,name,model:id,cls,team:'player',radius:21/scale})),
-  ...monsters.map(([id,name,r,airborne=false,model=id])=>({id,name,model,archetype:id,airborne,team:'enemy',radius:r/scale})),
-  ...civilians.map(([id,name])=>({id,name,model:id,team:'neutral',radius:20/scale})),
-  ...buildings.map(([id,name,radius,height,hp])=>({id,name,model:id,team:'enemy',building:true,radius,height,hp}))
+  ...heroes.map(([id,name,cls])=>({id,name,model:id,cls,team:'player',radius:21/scale,paletteGroup:'character'})),
+  ...civilians.map(([id,name])=>({id,name,model:id,team:'neutral',radius:20/scale,paletteGroup:'character'})),
+  ...namedEnemies.map(([id,name,r])=>({id,name,model:id,archetype:'warden',team:'enemy',radius:r/scale,paletteGroup:'character'})),
+  ...monsters.map(([id,name,r,airborne=false,model=id])=>({id,name,model,archetype:id,airborne,team:'enemy',radius:r/scale,paletteGroup:'monster'})),
+  ...buildings.map(([id,name,radius,height,hp])=>({id,name,model:id,team:'enemy',building:true,radius,height,hp,paletteGroup:'building'}))
 ].map(actor=>[actor.id,{...actor,teams:sides[actor.team]}]));
 
 // CTE1 Lab predates authored actor references. Its explicit practice slots

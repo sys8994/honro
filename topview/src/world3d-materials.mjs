@@ -120,6 +120,93 @@ ${pigment} = mix(${pigment}, vec3(1.08,1.0,.91)
   material.customProgramCacheKey = () => `terrain-${key}-${finish?'artq2':art?.quality?'artq':art?'art3':'original'}`;
 }
 
+function cteGroundShader(material,ground,track,stone,art,mosaic) {
+  const frequency=art?artFrequency:tileFrequency;
+  const finish=art?.materialFinish;
+  material.onBeforeCompile=shader=>{
+    const forestDetail=landArt(shader,'grass',mosaic,art?.quality,finish);
+    shader.uniforms.honroPaint=ground.paint;
+    shader.uniforms.honroPaintGrid=ground.grid;
+    shader.uniforms.honroPaintWorld=ground.world;
+    for(const [name,maps] of [['Track',track],['Stone',stone]]) {
+      for(const [i,channel] of ['Color','Normal','Rough'].entries())
+        shader.uniforms['honro'+name+channel]={value:maps[i]};
+    }
+    for(const key of ['grass','path','dirt','rock'])
+      shader.uniforms['honroTint_'+key]={value:new THREE.Color(finish?finishedTints[key]:land[key][1])};
+    shader.fragmentShader=`
+      uniform sampler2D honroPaint, honroTrackColor, honroTrackNormal, honroTrackRough;
+      uniform sampler2D honroStoneColor, honroStoneNormal, honroStoneRough;
+      uniform vec4 honroPaintGrid;
+      uniform vec3 honroPaintWorld;
+      uniform vec3 honroTint_grass, honroTint_path, honroTint_dirt, honroTint_rock;
+
+      vec2 ctePaintCell(vec2 cell) {
+        if(any(lessThan(cell,vec2(0.)))||any(greaterThanEqual(cell,honroPaintGrid.xy)))return vec2(0.);
+        float index=cell.y*honroPaintGrid.x+cell.x;
+        vec2 pixel=vec2(mod(index,honroPaintGrid.z),floor(index/honroPaintGrid.z));
+        return floor(texture2D(honroPaint,(pixel+.5)/honroPaintGrid.zw).rg*255.+.5);
+      }
+      bool ctePaintOpen(vec2 cell,float bit) {
+        return cell.x>0. && mod(floor(cell.y/bit),2.)<1.;
+      }
+      vec4 ctePalette(float i) {
+        return max(1.-abs(vec4(1.,2.,3.,4.)-i),0.);
+      }
+      vec4 ctePaintMix(vec2 world,vec2 noise) {
+        vec2 local=(world-honroPaintWorld.xy)/honroPaintWorld.z;
+        vec2 cell=floor(local), offset=fract(local)-.5;
+        vec2 toward=step(vec2(0.),offset)*2.-1.;
+        vec2 span=smoothstep(vec2(.23),vec2(.77),abs(offset)+noise*toward);
+        vec2 bit=mix(vec2(1.,4.),vec2(2.,8.),step(vec2(0.),offset));
+        vec2 center=ctePaintCell(cell), sideX=ctePaintCell(cell+vec2(toward.x,0.));
+        vec2 sideY=ctePaintCell(cell+vec2(0.,toward.y));
+        vec2 diagonal=ctePaintCell(cell+toward);
+        if(!ctePaintOpen(center,bit.x)||sideX.x==0.)span.x=0.;
+        if(!ctePaintOpen(center,bit.y)||sideY.x==0.)span.y=0.;
+        if(diagonal.x==0.||(!ctePaintOpen(sideX,bit.y)&&!ctePaintOpen(sideY,bit.x)))diagonal=center;
+        return mix(mix(ctePalette(max(center.x,1.)),ctePalette(sideX.x),span.x),
+          mix(ctePalette(sideY.x),ctePalette(diagonal.x),span.x),span.y);
+      }
+      #define HONRO_GROUND_SAMPLE(tex, rate) texture2DGradEXT(tex, groundXY*rate, groundDx*rate, groundDy*rate)
+    `+shader.fragmentShader.replace('#include <map_fragment>',`
+      vec2 groundXY=vHonroSurface.xz;
+      vec2 groundDx=dFdx(groundXY), groundDy=dFdy(groundXY);
+      vec2 noise=vec2(honroGroundNoise(groundXY*1.41),honroGroundNoise(groundXY*1.29+vec2(13.2,8.7)));
+      vec4 paint=ctePaintMix(groundXY,(noise-.5)*.28);
+      float trackShare=paint.y+paint.z;
+      diffuseColor.rgb=vec3(0.);
+      if(paint.x>.001)diffuseColor.rgb+=HONRO_GROUND_SAMPLE(map,${frequency.forest}).rgb*honroTint_grass*paint.x;
+      if(trackShare>.001){
+        vec3 clay=HONRO_GROUND_SAMPLE(honroTrackColor,${frequency.track}).rgb;
+        ${finish?'clay=mix(clay,vec3(1.08,1.,.91)*dot(clay,vec3(.2126,.7152,.0722)),.38);':''}
+        diffuseColor.rgb+=clay*(honroTint_path*paint.y+honroTint_dirt*paint.z);
+      }
+      if(paint.w>.001)diffuseColor.rgb+=HONRO_GROUND_SAMPLE(honroStoneColor,${frequency.granite}).rgb*honroTint_rock*paint.w;
+      diffuseColor.rgb*=vec3(.83,.87,.86);
+      ${art?`if(paint.x>.001){
+        const float exposure=0.,damp=0.;
+        vec3 baseGround=diffuseColor.rgb;
+        ${forestDetail}
+        diffuseColor.rgb=mix(baseGround,diffuseColor.rgb,paint.x);
+      }`:''}
+    `).replace('#include <normal_fragment_maps>',`
+      vec3 groundN=vec3(0.);
+      if(paint.x>.001)groundN+=((HONRO_GROUND_SAMPLE(normalMap,${frequency.forest}).xyz*2.-1.)*vec3(.36,.36,1.))*paint.x;
+      if(trackShare>.001)groundN+=((HONRO_GROUND_SAMPLE(honroTrackNormal,${frequency.track}).xyz*2.-1.)*vec3(.42,.42,1.))*trackShare;
+      if(paint.w>.001)groundN+=((HONRO_GROUND_SAMPLE(honroStoneNormal,${frequency.granite}).xyz*2.-1.)*vec3(.55,.55,1.))*paint.w;
+      normal=normalize(tbn*groundN);
+    `).replace('#include <roughnessmap_fragment>',`
+      float roughnessFactor=0.;
+      if(paint.x>.001)roughnessFactor+=HONRO_GROUND_SAMPLE(roughnessMap,${frequency.forest}).g*paint.x;
+      if(trackShare>.001)roughnessFactor+=HONRO_GROUND_SAMPLE(honroTrackRough,${frequency.track}).g*trackShare;
+      if(paint.w>.001)roughnessFactor+=HONRO_GROUND_SAMPLE(honroStoneRough,${frequency.granite}).g*paint.w;
+      roughnessFactor*=roughness;
+    `);
+  };
+  material.customProgramCacheKey=()=>`terrain-cte-ground-${finish?'artq2':art?.quality?'artq':art?'art3':'original'}`;
+}
+
 function creekShader(material, time, bed, art, quality, finish, substrates) {
   material.onBeforeCompile = shader => {
     shaderFields(shader);
@@ -247,8 +334,26 @@ export function terrainMaterials(art) {
       metalness: 0,
       side: stoneFaces.has(key) ? THREE.DoubleSide : THREE.FrontSide,
     });
-    let ready;
-    if (loader && profile) {
+    let ready,bindGroundPaint;
+    if(key==='cteGround'){
+      const ground={paint:{value:null},grid:{value:new THREE.Vector4()},world:{value:new THREE.Vector3()}};
+      bindGroundPaint=(paint,{width,height,origin,cellMeters})=>{
+        ground.paint.value=paint;
+        ground.grid.value.set(width,height,paint.image.width,paint.image.height);
+        ground.world.value.set(...origin,cellMeters);
+      };
+      if(loader){
+        const maps=family=>Promise.all(['color','normal','rough'].map(channel=>load(family,channel)));
+        const mosaic=art?Promise.all([load('leaf','color'),load('granite','color')]):null;
+        ready=Promise.all([maps('forest'),maps('track'),maps('granite'),mosaic])
+          .then(([forest,track,stone,samples])=>{
+            [material.map,material.normalMap,material.roughnessMap]=forest;
+            material.color.set(art?.materialFinish?finishedTints.grass:land.grass[1]);
+            cteGroundShader(material,ground,track,stone,art,samples);
+            material.needsUpdate=true;
+          });
+      }
+    } else if (loader && profile) {
       const [family, tint] = profile;
       const secondary = featheredTrack.has(key) ? 'forest' : surfaceCover[key];
       const cover = secondary ? Promise.all(['color', 'normal', 'rough'].map(channel => load(secondary, channel))) : null;
@@ -288,7 +393,7 @@ export function terrainMaterials(art) {
         material.needsUpdate = true;
       });
     }
-    return {material, ready};
+    return {material,ready,bindGroundPaint};
   }
 
   return {textures, create, update(seconds){waterTime.value = seconds;},

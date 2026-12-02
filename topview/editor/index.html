@@ -7,6 +7,7 @@
   <title>혼로 맵에디터</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./editor.css">
+  <link rel="stylesheet" href="./map-size.css">
   <script type="module" src="./editor.mjs"></script>
 </head>
 <body>
@@ -43,10 +44,16 @@
     </aside>
     <section id="viewport" class="viewport" aria-label="3D 편집 화면">
       <canvas id="world" tabindex="0" aria-label="혼로 지형 편집 캔버스"></canvas>
-      <div class="view-tools" role="group" aria-label="카메라"><details data-dropdown id="camera-menu"></details></div>
       <div class="compass" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 6 15-6-4-6 4 6-15Z"/></svg><span>N</span></div>
       <div id="loading" class="loading" role="status">지형을 불러오는 중…</div>
     </section>
+    <aside id="inspector" class="inspector" aria-labelledby="inspector-title" hidden>
+      <header class="section-title">
+        <h2 id="inspector-title">선택 속성</h2>
+        <button type="button" class="small-icon" data-action="closeInspector" aria-label="속성 닫기" data-tip="속성 닫기"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+      </header>
+      <div id="inspector-body"></div>
+    </aside>
   </main>
   <footer class="statusbar">
     <output id="coords">셀 —</output>

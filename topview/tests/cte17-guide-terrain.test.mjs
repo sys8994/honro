@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {createMap,createTerrainStroke} from '../editor/terrain-edit.mjs';
 import {gradeTerrain,sketchTerrain} from '../editor/guide-terrain.mjs';
@@ -12,6 +13,7 @@ const placeHeights=(map,height)=>{
 };
 const heightAt=(map,x,y)=>map.terrain.heights[index(map,x,y)];
 const surfaceAt=(packet,p)=>packet.editorMovement.surfaceAt(...p,Infinity,packet.cte.terrainSurfaceId);
+const catalog=JSON.parse(readFileSync(new URL('../editable/terrain/doodads.json',import.meta.url)));
 
 test('Sketch raises a tapered curved crest and side branch, and cuts a separate soft valley',()=>{
   const map=terrain(),before=structuredClone(map);
@@ -34,7 +36,7 @@ test('Sketch raises a tapered curved crest and side branch, and cuts a separate 
   assert.deepEqual(map,before);
 });
 
-test('Sketch respects existing split cliff fans and reports centerline crossings',()=>{
+test('Sketch keeps both usable sides of a cliff or void without changing the protected surface',()=>{
   const map=terrain(),cliff=createTerrainStroke(map);
   for(let y=5;y<13;y++)for(let x=12;x<18;x++)cliff.apply([[x,y]],{tool:'cliff',level:4});
   cliff.finish();
@@ -45,12 +47,21 @@ test('Sketch respects existing split cliff fans and reports centerline crossings
   assert.deepEqual(side.map.terrain.cliffEdges,map.terrain.cliffEdges);
   assert.equal(heightAt(side.map,13,8),heightAt(map,13,8));
   assert.ok(heightAt(side.map,9,8)>heightAt(map,9,8));
+  const before=structuredClone(map);
   const across=sketchTerrain(map,[[8,8],[14,8]]);
-  assert.equal(across.map,null);
+  assert.equal(across.completedSpans,2);
+  assert.equal(across.skippedSpans,1);
   assert.equal(across.issues[0].code,'cliff');
+  assert.deepEqual(across.map.terrain.splitVertices,map.terrain.splitVertices);
+  assert.ok(heightAt(across.map,10,8)>heightAt(map,10,8));
+  assert.ok(heightAt(across.map,13,8)>heightAt(map,13,8));
   const hole=sketchTerrain(map,[[2.5,8.5],[7.5,8.5]]);
-  assert.equal(hole.map,null);
+  assert.equal(hole.completedSpans,2);
+  assert.equal(hole.skippedSpans,1);
   assert.equal(hole.issues[0].code,'void');
+  assert.deepEqual(hole.map.terrain.voidMask,map.terrain.voidMask);
+  assert.equal(heightAt(hole.map,4,8),heightAt(map,4,8));
+  assert.deepEqual(map,before);
 });
 
 test('Path Grading keeps true arbitrary-XY endpoints and smooths the whole playable width',()=>{
@@ -108,6 +119,46 @@ test('Grade never repairs a path through deep water or an authored cliff',()=>{
   stroke.apply([[12,7],[12,8],[12,9],[13,7],[13,8],[13,9]],{tool:'cliff',level:3});
   stroke.finish();
   const cliff=gradeTerrain(wall,[[6,9],[19,9]],{width:3});
-  assert.equal(cliff.map,null);
+  assert.equal(cliff.completedSpans,2);
   assert.equal(cliff.issues[0].code,'cliff');
+  assert.deepEqual(cliff.map.terrain.splitVertices,wall.terrain.splitVertices);
+  assert.equal(cliff.map.terrain.materials[9*wall.grid.width+12],'grass');
+  assert.equal(cliff.map.terrain.materials[9*wall.grid.width+7],'path');
+  assert.equal(cliff.map.terrain.materials[9*wall.grid.width+18],'path');
+});
+
+test('Sketch and grading preserve a local pool and foundation while editing the remaining guide',()=>{
+  const map=terrain(44,20);
+  placeHeights(map,(x,y)=>x>=17&&x<=21&&y>=7&&y<=11?-1.3:0);
+  const fill=previewCteFlood(map,{x:20,y:9},-.1);
+  map.water.push({id:'pool',level:-.1,flow:[0,0],seed:fill.seed,halves:fill.halves,cells:fill.cells});
+  map.entities.push({id:'test-well',kind:'doodad',asset:'well',x:31,y:9,scale:1,surfaceId:map.terrain.surfaceId});
+  const before=structuredClone(map);
+  const points=[[4,9],[40,9]],options={width:2,catalog};
+  const sketch=sketchTerrain(map,points,options);
+  const grade=gradeTerrain(map,points,options);
+  for(const candidate of [sketch,grade]){
+    assert.equal(candidate.completedSpans,3,candidate.issues.map(row=>row.message).join(', '));
+    assert.ok(candidate.issues.some(row=>row.code==='water'));
+    assert.ok(candidate.issues.some(row=>row.code==='foundation'));
+    assert.equal(heightAt(candidate.map,20,9),heightAt(map,20,9));
+    assert.equal(heightAt(candidate.map,31,9),heightAt(map,31,9));
+    assert.deepEqual(candidate.map.water,map.water);
+    assert.equal(buildCtePacket(candidate.map,catalog).placements[0].id,'test-well');
+  }
+  assert.deepEqual(map,before);
+  assert.equal(grade.map.terrain.materials[9*map.grid.width+9],'path');
+  assert.equal(grade.map.terrain.materials[9*map.grid.width+36],'path');
+});
+
+test('Grading publishes the stable approach when a localized endpoint drop needs more length',()=>{
+  const map=terrain();
+  placeHeights(map,x=>x<13?0:7);
+  const graded=gradeTerrain(map,[[4,9],[15,9]],{width:2,maxSlope:22});
+  assert.equal(graded.completedSpans,1);
+  assert.ok(graded.issues.some(row=>row.code==='length'));
+  assert.ok(graded.minLength>11);
+  assert.equal(graded.map.terrain.materials[9*map.grid.width+7],'path');
+  assert.equal(graded.map.terrain.materials[9*map.grid.width+14],'grass');
+  assert.equal(heightAt(graded.map,13,9),heightAt(map,13,9));
 });

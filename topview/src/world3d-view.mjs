@@ -203,7 +203,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.artilleryArm=5;
       this.actorGroup=new THREE.Group();
       world.add(this.actorGroup);
-      const grass=ground.find(mesh=>mesh.userData.terrain==='grass')?.material;
+      const grass=ground.find(mesh=>['grass','cteGround'].includes(mesh.userData.terrain))?.material;
       this.sky=createWorldSky(world,map.meta.stage,packet,grass,art,forest);
       this.actors3d=actorLibrary.create(this.actorGroup,terrain,projection);
       this.marks3d=new WorldMarks(world,terrain,spatial);
