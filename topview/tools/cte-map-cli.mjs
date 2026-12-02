@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {writeGenerated} from '../../shared/write-generated.mjs';
-import {buildCtePacket, loadCteMap, serializeCteMap} from '../src/cte/map.mjs';
+import {buildCtePacket, loadCteMap, previewCteFlood, serializeCteMap} from '../src/cte/map.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {createCteMovement} from '../src/cte/movement.mjs';
 import {worldCoordinates} from '../src/world3d-coordinates.mjs';
@@ -59,7 +59,13 @@ async function main([command,input,output,y,...rest]) {
     console.log(await writePacket(labSource,labPacket));
     return;
   }
-  if(!input)throw new Error('Usage: cte-map-cli.mjs validate MAP | format MAP OUT | build MAP OUT[.gz] | at MAP X Y [CEILING] | review-legacy MAP XYZ_PACKET | build-lab');
+  if(!input)throw new Error('Usage: cte-map-cli.mjs validate MAP | format MAP OUT | build MAP OUT[.gz] | at MAP X Y [CEILING] | flood MAP X Y LEVEL [EXCLUDE_ID] | review-legacy MAP XYZ_PACKET | build-lab');
+  if(command==='flood'&&[output,y,rest[0]].every(v=>v!==undefined&&Number.isFinite(Number(v)))) {
+    const source=loadCteMap(await readFile(input,'utf8'));
+    const seed={x:Number(output),y:Number(y)};
+    process.stdout.write(serializeCteMap(previewCteFlood(source,seed,Number(rest[0]),{excludeId:rest[1]})));
+    return;
+  }
   if(command==='review-legacy'&&output){
     const [map,packet]=await Promise.all([input,output].map(p=>readFile(p,'utf8').then(JSON.parse)));
     process.stdout.write(serializeCteMap(legacyReference(map,packet)));
@@ -83,7 +89,8 @@ async function main([command,input,output,y,...rest]) {
     const collision=buildWorldCollision(packet);
     const movement=createCteMovement(packet,collision);
     const p=movement.surfaceAt(Number(output),Number(y),rest.length?Number(rest[0]):Infinity);
-    console.log(JSON.stringify({surface:p??null,walkable:movement.canStand(p)}));
+    console.log(JSON.stringify({surface:p??null,walkable:movement.canStand(p),
+      ...(packet.cte.waterDepthLimit!==undefined?{waterDepth:movement.waterDepth(p)}:null)}));
     return;
   }
   throw new Error('Unknown command or invalid arguments: '+command);

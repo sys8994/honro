@@ -120,23 +120,28 @@ ${pigment} = mix(${pigment}, vec3(1.08,1.0,.91)
   material.customProgramCacheKey = () => `terrain-${key}-${finish?'artq2':art?.quality?'artq':art?'art3':'original'}`;
 }
 
-function creekShader(material, time, bed, art, quality, finish) {
+function creekShader(material, time, bed, art, quality, finish, substrates) {
   material.onBeforeCompile = shader => {
     shaderFields(shader);
     shader.vertexShader = 'attribute float waterImpact; varying float vWaterImpact;\n'
       + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWaterImpact = waterImpact;');
     shader.uniforms.honroWaterTime = time;
     shader.uniforms.honroBed = {value: bed};
-    shader.uniforms.honroShallows = {value: new THREE.Color(finish?0x7e8074:quality?0x818274:art?0x657469:0x4a574e)};
-    shader.uniforms.honroChannel = {value: new THREE.Color(finish?0x495853:quality?0x425850:art?0x374942:0x2b3e3e)};
+    shader.uniforms.honroShallows = {value: new THREE.Color(substrates?0x63847a:finish?0x7e8074:quality?0x818274:art?0x657469:0x4a574e)};
+    shader.uniforms.honroChannel = {value: new THREE.Color(substrates?0x314f59:finish?0x495853:quality?0x425850:art?0x374942:0x2b3e3e)};
     shader.uniforms.honroFoam = {value: new THREE.Color(quality?0xb9bbb0:0xa7b3a8)};
+    if(substrates){
+      for(const [index,name] of ['Forest','Track','Stone'].entries())
+        shader.uniforms['honroBed'+name]={value:substrates[index]};
+    }
     shader.fragmentShader = `
       varying float vWaterImpact;
       uniform float honroWaterTime;
       uniform sampler2D honroBed;
       uniform vec3 honroShallows, honroChannel, honroFoam;
+      ${substrates?'uniform sampler2D honroBedForest, honroBedTrack, honroBedStone;':''}
     ` + shader.fragmentShader.replace('#include <map_fragment>', `
-      float depth = clamp(vTerrainField.w, 0.0, 1.0);
+      float depth = ${substrates?'max(vTerrainField.w, 0.0)':'clamp(vTerrainField.w, 0.0, 1.0)'};
       vec2 flow = vTerrainField.yz;
       // Two crossfading, slowly drifting samples in fixed axes. Local flow
       // advects the pattern without twisting its UVs at bends.
@@ -147,9 +152,24 @@ function creekShader(material, time, bed, art, quality, finish) {
       vec3 rippleA = texture2D(normalMap, waveUV*.83 - flow*(.38*phaseA)).xyz*2.0-1.0;
       vec3 rippleB = texture2D(normalMap, waveUV*1.19 + vec2(.29,.23) - flow*(.46*phaseB)).xyz*2.0-1.0;
       vec3 reachNormal = mix(rippleA, rippleB, abs(phaseA*2.0-1.0));
-      vec3 bedColor = texture2D(honroBed, uv*1.08 + reachNormal.xy*.012).rgb;
-      float bedVisible = 1.0-smoothstep(${finish?'.21':quality?'.23':'.07'},${finish?'.84':quality?'.87':art?'.88':'.75'},depth);
-      vec3 waterColor = mix(honroChannel, mix(honroShallows, bedColor*${finish?'vec3(.97,.93,.84)':quality?'vec3(.91,.87,.77)':'vec3(.71,.78,.70)'}, ${quality?'.67':art?'.72':'.58'}), bedVisible);
+      ${substrates?`
+        // The CTE face carries its actual bottom material and depth in metres.
+        vec2 bedUV = uv + reachNormal.xy*.012;
+        float substrate = vTerrainField.x;
+        vec3 bedColor;
+        if(substrate>2.5) bedColor=texture2D(honroBedStone, bedUV*.93).rgb;
+        else if(substrate>.5){
+          bedColor=texture2D(honroBedTrack, bedUV*.97).rgb;
+          if(substrate>1.5)bedColor*=vec3(.91,.89,.79);
+        }else bedColor=texture2D(honroBedForest, bedUV*.69).rgb*vec3(.88,.96,.87);
+        float bedVisible = 1.0-smoothstep(.16,.61,depth);
+        vec3 shoalColor = mix(honroShallows, bedColor, .80*bedVisible);
+        vec3 waterColor = mix(shoalColor, honroChannel, smoothstep(.30,1.4,depth));
+      `:`
+        vec3 bedColor = texture2D(honroBed, uv*1.08 + reachNormal.xy*.012).rgb;
+        float bedVisible = 1.0-smoothstep(${finish?'.21':quality?'.23':'.07'},${finish?'.84':quality?'.87':art?'.88':'.75'},depth);
+        vec3 waterColor = mix(honroChannel, mix(honroShallows, bedColor*${finish?'vec3(.97,.93,.84)':quality?'vec3(.91,.87,.77)':'vec3(.71,.78,.70)'}, ${quality?'.67':art?'.72':'.58'}), bedVisible);
+      `}
       float current = dot(reachNormal.xy, vec2(.76,.46));
       float eddy = smoothstep(.045,.19, current + reachNormal.x*.43);
       float foam = eddy * smoothstep(.15,.80,vWaterImpact) * ${art?'.47':'.37'};
@@ -171,7 +191,8 @@ function creekShader(material, time, bed, art, quality, finish) {
       normal = normalize(tbn * vec3(reachNormal.xy * normalScale * (.75+vWaterImpact*.24), max(.4, reachNormal.z)));
     `);
   };
-  material.customProgramCacheKey = () => finish?'terrain-creek-artq2':quality?'terrain-creek-artq':art?'terrain-creek-art3':'terrain-creek';
+  material.customProgramCacheKey = () => 'terrain-creek'+(substrates?'-depth':'')+
+    (finish?'-artq2':quality?'-artq':art?'-art3':'');
 }
 
 export function terrainUV(positions, key, alongFace, art) {
@@ -218,7 +239,8 @@ export function terrainMaterials(art) {
 
   function create(key) {
     const profile = land[key];
-    const water = key === 'water';
+    const depthWater = key === 'cteWater';
+    const water = key === 'water'||depthWater;
     const material = new THREE.MeshStandardMaterial({
       color: profile?.[2] ?? (water ? 0x3d5349 : 0x59614a),
       roughness: water ? (art?.quality&&art.qualityWater ? .49 : art?.water ? .67 : .56) : 1,
@@ -254,12 +276,15 @@ export function terrainMaterials(art) {
         });
       }
     } else if (loader && water) {
-      ready = Promise.all([load('water', 'normal'), load('wet', 'color')]).then(([normalMap, bed]) => {
+      const bottom=depthWater
+        ?Promise.all(['forest','track','granite'].map(family=>load(family,'color')))
+        :load('wet','color');
+      ready = Promise.all([load('water', 'normal'), bottom]).then(([normalMap, bed]) => {
         material.normalMap = normalMap;
         material.normalScale.setScalar(.49);
         // Use the normal texture for directional ripple and foam without a second material pass.
         const quality=art?.quality&&art.qualityWater;
-        creekShader(material, waterTime, bed, art?.water, quality, quality&&art.materialFinish);
+        creekShader(material, waterTime, depthWater?null:bed, art?.water, quality, quality&&art.materialFinish,depthWater?bed:null);
         material.needsUpdate = true;
       });
     }

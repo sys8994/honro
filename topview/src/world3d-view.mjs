@@ -170,9 +170,15 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     const end={x:start.x+direction.x*camera.far,y:start.y+direction.z*camera.far,z:start.z+direction.y*camera.far};
     return spatial.collision.sweep(start,end);
   }
-  function fieldLanding(x,y,w,h){
+  function fieldLanding(x,y,w,h,allowWading=false){
     const hit=fieldHit(x,y,w,h);
     if(hit?.landable)return hit;
+    const movement=spatial.movement;
+    if(allowWading&&hit?.kind==='water'&&movement?.waterDepthLimit!==undefined){
+      const {x,y,z}=hit.point;
+      const floor=movement.surfaceAt(x,y,z,packet.cte.terrainSurfaceId);
+      return movement.canStand(floor)?{...floor,point:floor}:null;
+    }
     if(hit?.kind!=='riser')return null;
     // Exactly at a stair lip, the ray approaches the riser more directly
     // than the tread. Accept the tread only if it meets that same point.
@@ -609,7 +615,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     }
     moveTarget(x,y){
       const {w,h}=this.currentLens();
-      const hit=fieldLanding(x,y,w,h);
+      const hit=fieldLanding(x,y,w,h,true);
       return hit?spatial.toLegacy(hit.point,hit):null;
     }
     directionProjection(u,height=0){

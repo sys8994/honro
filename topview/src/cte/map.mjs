@@ -1,5 +1,7 @@
 import {buildWorldCollision} from '../world3d-collision.mjs';
 import {createCteMovement, MAX_WALK_SLOPE, placementOverlaps} from './movement.mjs';
+import {compileWater, previewFlood, WATER_DEPTH_LIMIT} from './water.mjs';
+import {validateWaterfall, waterfallCandidates} from './waterfalls.mjs';
 
 export const CTE_SCHEMA = 1;
 export const GROUND_MATERIALS = ['grass', 'path', 'dirt', 'rock'];
@@ -121,7 +123,7 @@ export function cteTerrainTopology(source,{ignoreOverrides=false}={}) {
   return {grid,xy,cell,vertex,groups,corner,edges,fans};
 }
 
-function gridGeometry(source) {
+export function cteWaterGeometry(source) {
   const topology=cteTerrainTopology(source),{cell,corner,groups,vertex}=topology;
   const {width:w,height:h}=topology.grid;
   const cells=[],shared=new Array((w+1)*(h+1));
@@ -138,7 +140,11 @@ function gridGeometry(source) {
   return {...topology,cells};
 }
 
-function wetPolygon(triangle, level) {
+export function previewCteFlood(source,seed,level,options) {
+  return previewFlood(cteWaterGeometry(source),source.water,seed,level,options);
+}
+
+function legacyWetPolygon(triangle, level) {
   const result=[];
   for (let j=0;j<3;j++) {
     const a=triangle[j],b=triangle[(j+1)%3],da=level-a[2],db=level-b[2];
@@ -151,7 +157,7 @@ function wetPolygon(triangle, level) {
 function builder() {
   const collision=new Map(), surfaces={}, surfaceFields={}, surfaceEffects={};
   let group;
-  function triangle(kind,id,surfaceId,landable,points,material,water,triangleId) {
+  function triangle(kind,id,surfaceId,landable,points,material,water,triangleId,substrate=0) {
     const [a,b,c]=points;
     const abx=b[0]-a[0],aby=b[1]-a[1],abz=b[2]-a[2],acx=c[0]-a[0],acy=c[1]-a[1],acz=c[2]-a[2];
     const nx=aby*acz-abz*acy,ny=abz*acx-abx*acz,nz=abx*acy-aby*acx;
@@ -168,7 +174,7 @@ function builder() {
     // XYZ -> Three XZY reverses winding.
     for (const [x,y,z,depth=0] of [a,c,b]) {
       rendered.push(x,z,y);
-      fields.push(0,water?.flow[0]??0,water?.flow[1]??0,depth);
+      fields.push(substrate,water?.flow[0]??0,water?.flow[1]??0,depth);
       if(water)(surfaceEffects.water??=[]).push(Math.min(1,depth));
     }
   }
@@ -205,13 +211,13 @@ function addCliffs(geometry, mesh) {
   });
 }
 
-function addWater(water,geometry,mesh,claim,attempt,requireWater) {
+function addLegacyWater(water,geometry,mesh,claim,attempt,requireWater) {
   const {grid,cells}=geometry;
   const owner=new Map(), regions=new Map();
   for(const row of water)attempt(row,'water',()=>{
     const id=claim(row,'water');
     check(finite(row.level)&&pair(row.flow)&&Array.isArray(row.cells)&&row.cells.length,id,'invalid water level, flow or cells');
-    const members=new Set();
+    const members=new Set(),wetFaces=new Map();
     for(const point of row.cells)attempt(row,'water',()=>{
       check(pair(point)&&point.every(Number.isInteger),id,'invalid water cell');
       const c=geometry.cell(...point);
@@ -219,18 +225,19 @@ function addWater(water,geometry,mesh,claim,attempt,requireWater) {
       owner.set(c,row);
       members.add(c);
       let wet=false;
-      for(const ground of cells[c]) {
-        const polygon=wetPolygon(ground,row.level);
+      for(const [half,ground] of cells[c].entries()) {
+        const polygon=legacyWetPolygon(ground,row.level);
         for(let i=1;i+1<polygon.length;i++) {
           const face=[polygon[0],polygon[i],polygon[i+1]];
           if(Math.abs(signedArea(face))<=EPS)continue;
           wet=true;
+          wetFaces.set(c*2+half,polygon);
           mesh.triangle('water',id,id,false,face,'water',row);
         }
       }
       requireWater(wet,id,`water cell ${point} is dry at ${row.level} m`);
     });
-    regions.set(id,{...row,members});
+    regions.set(id,{...row,members,triangleMembers:new Set(wetFaces.keys()),wetFaces});
   });
   const {width:w}=grid;
   for (const [c,row] of owner) {
@@ -254,6 +261,15 @@ function addWater(water,geometry,mesh,claim,attempt,requireWater) {
   return regions;
 }
 
+function addDepthWater(water,geometry,mesh,materials,claim,attempt,issue) {
+  const render=(row,polygon,cell)=>{
+    const {id}=row,substrate=GROUND_MATERIALS.indexOf(materials[cell]);
+    for(let i=1;i+1<polygon.length;i++)
+      mesh.triangle('water',id,id,false,[polygon[0],polygon[i],polygon[i+1]],'water',row,undefined,substrate);
+  };
+  return compileWater(geometry,water,{claim,attempt,issue,render});
+}
+
 const groundFace = face => face.kind==='ground';
 const waterFace = face => face.kind==='water';
 const readFaces = mesh => ({version:1,surfaces:[...mesh.collision.values()]});
@@ -261,7 +277,7 @@ const readFaces = mesh => ({version:1,surfaces:[...mesh.collision.values()]});
 // edges are constructed on demand if a tool performs a sphere probe.
 const collisionFor = (mesh,bounds) => buildWorldCollision({collision:readFaces(mesh),bounds},0,{prepareSweeps:false});
 
-function addStructures(rows,mesh,collision,water,cellMeters,claim,attempt) {
+function addStructures(rows,mesh,collision,water,cellMeters,claim,attempt,candidates) {
   const links=[],falls=[];
   const atGround=(x,y)=>collision.support(x,y,Infinity,groundFace);
   const [left,top,right,bottom]=collision.bounds;
@@ -270,6 +286,13 @@ function addStructures(rows,mesh,collision,water,cellMeters,claim,attempt) {
     const id=claim(row,'structures');
     check(onMap(row.start)&&onMap(row.end),id,'connector endpoints must be inside the terrain bounds');
     if(row.kind==='waterfall') {
+      if(candidates){
+        const fall=validateWaterfall(row,candidates,{links,falls});
+        for(const {start,end,lowerZ,upperZ} of fall.segments)
+          mesh.quad('water',id,id,false,[[...start,lowerZ],[...end,lowerZ],[...end,upperZ],[...start,upperZ]]);
+        falls.push(fall);
+        return;
+      }
       const upper=water.get(row.from),lower=water.get(row.to);
       check(upper&&lower&&upper.level>lower.level,id,'invalid waterfall or water region');
       const [a,b]=[row.start,row.end],len=Math.hypot(b[0]-a[0],b[1]-a[1]);
@@ -411,6 +434,15 @@ export function resolveCtePlacement(row,{collision,movement,bounds,doodads={},pl
       if(prop)check(movement.footprint(surface,radius).every(f=>f&&prop.surfaces.includes(f.material)),id,
         `Doodad footprint has an invalid material at (${px}, ${py})`);
     }
+    if(prop&&movement.waterDepthLimit!==undefined){
+      const shape={x:px,y:py,radius,foundations};
+      const points=foundations?foundations.flat():[{x:px-radius,y:py-radius},{x:px+radius,y:py+radius}];
+      const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
+      const wet=[...collision.faces(Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys))].find(face=>
+        face.kind==='water'&&face.n.z>EPS&&(surface?.kind==='ground'||face.a.z>(surface?.z??z)+EPS)
+        &&placementOverlaps(shape,{foundations:[face.vertices]}));
+      check(!wet,id,`Doodad footprint must be dry (water ${wet?.id})`);
+    }
     if(prop?.type==='cliff'){
       const reach=prop.rimDistance/27.5;
       const near=[...collision.faces(px-reach,py-reach,px+reach,py+reach)].some(face=>{
@@ -435,7 +467,7 @@ export function buildCtePacket(source,doodads={}, {draft=false}={}) {
   check(typeof source.mapId==='string'&&/^[a-z0-9][a-z0-9-]*$/.test(source.mapId),'mapId','expected a stable lowercase ID');
   const {terrain,water,structures,entities,locations,environment,campaign}=source;
   check([water,structures,entities,locations].every(Array.isArray),'source','water, structures, entities and locations must be arrays');
-  const geometry=gridGeometry(source),{grid,cells}=geometry;
+  const geometry=cteWaterGeometry(source),{grid,cells}=geometry;
   const {width:w,height:h,origin:[x,y],cellMeters:m}=grid;
   const bounds=[x,y,x+w*m,y+h*m];
   const playBounds=source.playBounds??bounds,cameraBounds=environment?.cameraBounds??bounds;
@@ -465,9 +497,15 @@ export function buildCtePacket(source,doodads={}, {draft=false}={}) {
       mesh.triangle('ground',terrain.surfaceId,terrain.surfaceId,true,face,terrain.materials[i],null,`${terrain.surfaceId}/cell/${i}/${half}`);
   const cliffs=addCliffs(geometry,mesh);
   for(const {id} of cliffs)claim({id},'terrain.cliffEdges');
-  const regions=addWater(water,geometry,mesh,claim,attempt,requireWater);
+  const depthPolicy=source.waterPolicy==='depth'||water.some(row=>row?.halves!==undefined)
+    ||structures.some(row=>row?.kind==='waterfall'&&row.lip!==undefined);
+  const {regions,deepWater}=depthPolicy?addDepthWater(water,geometry,mesh,terrain.materials,claim,attempt,requireWater)
+    :{regions:addLegacyWater(water,geometry,mesh,claim,attempt,requireWater)};
+  const candidates=depthPolicy?waterfallCandidates(geometry,regions):undefined;
+  const orderedStructures=candidates?[...structures.filter(row=>row?.kind!=='waterfall'),
+    ...structures.filter(row=>row?.kind==='waterfall')]:structures;
   const terrainCollision=collisionFor(mesh,bounds);
-  const {links,falls}=addStructures(structures,mesh,terrainCollision,regions,m,claim,attempt);
+  const {links,falls}=addStructures(orderedStructures,mesh,terrainCollision,regions,m,claim,attempt,candidates);
   for(const location of locations)attempt(location,'locations',()=>{
     const id=claim(location,'locations'), r=location.rect;
     check(typeof location.name==='string'&&typeof location.note==='string'&&r&&[r.x,r.y,r.width,r.height].every(finite)
@@ -475,7 +513,8 @@ export function buildCtePacket(source,doodads={}, {draft=false}={}) {
       id,'invalid location rectangle, name or note');
   });
   const cte={schemaVersion:CTE_SCHEMA,mapId:source.mapId,grid:{width:w,height:h,cellMeters:m,origin:[x,y]},
-    terrainSurfaceId:terrain.surfaceId,voidMask:terrain.voidMask,cliffs,links,playBounds};
+    terrainSurfaceId:terrain.surfaceId,voidMask:terrain.voidMask,cliffs,links,playBounds,
+    ...(depthPolicy?{waterDepthLimit:WATER_DEPTH_LIMIT,deepWater}:{})};
   const collision=links.length||falls.length?collisionFor(mesh,bounds):terrainCollision;
   const movement=createCteMovement({cte,bounds},collision);
   const placements=[];
@@ -520,7 +559,9 @@ export function buildCtePacket(source,doodads={}, {draft=false}={}) {
     surfaceFields:mesh.surfaceFields,surfaceEffects:mesh.surfaceEffects,...(draft?{diagnostics,draftPlacements}:{})};
   if(draft)Object.defineProperties(packet,{
     editorCollision:{value:collision},
-    editorMovement:{value:placements.some(p=>p.blocksMovement)?createCteMovement(packet,collision):movement}
+    editorMovement:{value:placements.some(p=>p.blocksMovement)?createCteMovement(packet,collision):movement},
+    editorWaters:{value:regions},
+    editorWaterfallCandidates:{value:candidates??[]}
   });
   return packet;
 }

@@ -18,7 +18,8 @@ const toThree=({x,y,z})=>new THREE.Vector3(x,z,y);
 const position=p=>Array.isArray(p)?{x:p[0],y:p[1],z:p[2]}:p;
 const cellKey=(x,y)=>x+','+y;
 const color={grid:0xeee1ad,brush:0x87e5d3,invalid:0xf4685d,selection:0xffdd79,
-  location:0xb8dc89,player:0x9ccdec,enemy:0xeb9378,neutral:0xcad8a4,connector:0x89c0dc};
+  location:0xb8dc89,player:0x9ccdec,enemy:0xeb9378,neutral:0xcad8a4,connector:0x89c0dc,
+  flood:0x63c5f4,flow:0x9ff6ed};
 
 function cellGeometry(packet) {
   const cells=new Map(),width=packet.cte.grid.width;
@@ -98,8 +99,9 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
   scene.background=new THREE.Color('#172423');
   const landscape=new THREE.Group(),props=new THREE.Group(),buildings=new THREE.Group(),actorsGroup=new THREE.Group();
   const guides=new THREE.Group(),marks=new THREE.Group(),brushLayer=new THREE.Group();
+  const waterMarks=new THREE.Group(),waterGesture=new THREE.Group();
   const placedPreview=new THREE.Group();
-  scene.add(landscape,props,buildings,actorsGroup,guides,marks,brushLayer,placedPreview);
+  scene.add(landscape,props,buildings,actorsGroup,guides,marks,brushLayer,waterMarks,waterGesture,placedPreview);
   const hemi=new THREE.HemisphereLight(),sun=new THREE.DirectionalLight();
   scene.add(hemi,sun);
 
@@ -113,6 +115,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
   let camera=ortho,span=20,yaw=Math.PI/4,pitch=Math.PI/6;
   let packet,source,collision,movement,cells,map,terrain,wh=1,ww=1,scope=80;
   let frame=0,waterTimer=0,disposed=false,redrawGuides=true,redrawMarks=true,redrawBrush=true;
+  let redrawWaterMarks=true,redrawWaterGesture=true;
   let overlay={},objectPoints=[],invalid=new Set(),assetLibrary,actorRenderer;
   let propReports=[],propStamp,propsTask=0,actorsTask=0;
   let ghostKey,ghostTask=0,ghostReport,ghostActors,ghostMaterials=[];
@@ -184,7 +187,12 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     return canvasRay(x,y).intersectPlane(plane,new THREE.Vector3());
   }
 
-  function pick(clientX,clientY,{surface='any'}={}) {
+  function pointOnPlane(x,y,z) {
+    const point=planePoint(x,y,z);
+    return point?asWorld(point):null;
+  }
+
+  function pick(clientX,clientY,{surface='any',inspect=true,radius=.28}={}) {
     if(!collision)return null;
     const ray=canvasRay(clientX,clientY);
     // The ray starts at a projected interval around the map, so near maps
@@ -205,14 +213,25 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     const groundIndex=kind==='ground'?Number(hit.triangleId?.split('/').at(-2)):NaN;
     const cellX=Number.isInteger(groundIndex)?groundIndex%width:clamp(Math.floor((p.x+dx-origin[0])/cellMeters),0,width-1);
     const cellY=Number.isInteger(groundIndex)?Math.floor(groundIndex/width):clamp(Math.floor((p.y+dy-origin[1])/cellMeters),0,height-1);
-    return {...p,kind,id:hit.id,surfaceId:hit.surfaceId,normal,landable:hit.landable,triangleId:hit.triangleId,
+    const info={...p,kind,id:hit.id,surfaceId:hit.surfaceId,normal,landable:hit.landable,triangleId:hit.triangleId,
       cellX,cellY,material:kind==='ground'?source.terrain.materials[cellY*width+cellX]:kind,
       slope:Math.acos(clamp(Math.abs(normal.z),0,1))/RAD};
+    if(!inspect)return info;
+    const support=kind==='water'?movement.surfaceAt(p.x,p.y,p.z,packet.cte.terrainSurfaceId):hit.landable?{...info}:null;
+    if(!support)return {...info,waterDepth:null,walkable:false,support:null};
+    const waterDepth=movement.waterDepth?.(support)??(kind==='water'?Math.max(0,p.z-support.z):0);
+    return {...info,waterDepth,walkable:movement.canStand(support,radius),support};
   }
 
   function screen(x,y,z) {
     const q=toThree({x,y,z:z??zAt(x,y)}).project(camera),box=canvas.getBoundingClientRect();
     return {x:box.left+(q.x+1)*.5*box.width,y:box.top+(1-q.y)*.5*box.height,depth:q.z};
+  }
+
+  function distanceToScreenSegment(x,y,a,b) {
+    const dx=b.x-a.x,dy=b.y-a.y;
+    const t=clamp(((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1),0,1);
+    return Math.hypot(x-a.x-t*dx,y-a.y-t*dy);
   }
 
   function bounds() {
@@ -231,7 +250,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
   function pickObject(clientX,clientY,layer) {
     if(!settings.visible[layer])return null;
     if(layer==='locations'){
-      const hit=pick(clientX,clientY);
+      const hit=pick(clientX,clientY,{inspect:false});
       if(!hit)return null;
       const row=[...source.locations].reverse().find(row=>{
         const r=row?.rect;
@@ -239,7 +258,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
       });
       return row&&{id:row.id,kind:'location',x:hit.x,y:hit.y,z:hit.z};
     }
-    const worldHit=pick(clientX,clientY);
+    const worldHit=pick(clientX,clientY,{inspect:false});
     const limit=worldHit?raycaster.ray.origin.distanceTo(toThree(worldHit))+.08:Infinity;
     const group=layer==='units'?[actorsGroup,buildings]:[props];
     for(const hit of raycaster.intersectObjects(group,true)){
@@ -255,9 +274,11 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
       if(layer!==which)continue;
       const p=screen(row.x,row.y,row.z);
       const top=screen(row.x,row.y,row.z+(row.kind==='unit'?1.4:.65));
-      const qx=top.x-p.x,qy=top.y-p.y;
-      const t=clamp(((clientX-p.x)*qx+(clientY-p.y)*qy)/(qx*qx+qy*qy||1),0,1);
-      const d=Math.hypot(clientX-(p.x+t*qx),clientY-(p.y+t*qy));
+      let d=distanceToScreenSegment(clientX,clientY,p,top);
+      if(row.path){
+        const path=row.path.map(({x,y,z})=>screen(x,y,z));
+        for(let i=1;i<path.length;i++)d=Math.min(d,distanceToScreenSegment(clientX,clientY,path[i-1],path[i]));
+      }
       const threshold=Math.max(13,Math.min(32,(row.radius??.35)*wh/span));
       if(d<distance&&d<=threshold){nearest=row;distance=d;}
     }
@@ -286,11 +307,37 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     for(let i=0;i<16;i++)draped(target,point(i),point(i+1));
   }
 
+  function addPolygon(faces,ring) {
+    for(let i=1;i+1<ring.length;i++)for(const p of [ring[0],ring[i],ring[i+1]])put(faces,p,.055);
+  }
+
+  function polygonGuide(group,polygons,tint,opacity,level) {
+    const faces=[],outline=[],edges=new Map();
+    const pointKey=p=>[p.x,p.y,p.z].map(value=>Math.round(value*1e5)).join(',');
+    for(const polygon of polygons){
+      const ring=polygon.map(([x,y,z])=>({x,y,z:level??z}));
+      addPolygon(faces,ring);
+      const keys=ring.map(pointKey);
+      for(let i=0;i<ring.length;i++){
+        const next=(i+1)%ring.length;
+        const a=keys[i],b=keys[next];
+        if(a===b)continue;
+        const key=a<b?`${a}|${b}`:`${b}|${a}`;
+        if(edges.has(key))edges.delete(key);
+        else edges.set(key,[ring[i],ring[next]]);
+      }
+    }
+    for(const [a,b] of edges.values())segment(outline,a,b);
+    tintFaces(group,faces,tint,opacity);
+    lines(group,outline,tint,.85);
+  }
+
   function buildGuides() {
     clear(guides);
     if(!cells||!settings.visible.terrain||!settings.grid&&!settings.walk&&!settings.heights)return;
-    const edges=[],blocked=[];
+    const edges=[],blocked=[],deep=[];
     const {width,cellMeters,origin}=packet.cte.grid;
+    const depthPolicy=Number.isFinite(packet.cte.waterDepthLimit);
     const spacing=Math.max(1,Math.ceil(40/(cellMeters*wh/span)));
     for(const [index,cell] of cells){
       const [a,b,c]=cell.triangles[0],d=cell.triangles[1][2];
@@ -303,13 +350,102 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
       if(settings.walk||settings.heights){
         const x=origin[0]+(cell.x+.5)*cellMeters,y=origin[1]+(cell.y+.5)*cellMeters;
         const face=movement.surfaceAt(x,y);
-        if(settings.walk&&!movement.canStand(face,.28))for(const tri of cell.triangles)for(const pt of tri)put(blocked,pt,.055);
+        const issue=settings.walk?movement.standIssue(face,.28):undefined;
+        const deepOnly=depthPolicy&&(issue==='water exceeds the walk depth'||issue?.startsWith('footprint touches deep water'));
+        if(issue&&!deepOnly)for(const tri of cell.triangles)for(const pt of tri)put(blocked,pt,.055);
         if(settings.heights&&face&&cell.x%spacing===0&&cell.y%spacing===0)
           label(guides,face.z.toFixed(1),{x,y,z:face.z+.16},color.grid,Math.max(.22,span/wh*17));
       }
     }
+    if(settings.walk&&depthPolicy){
+      const levels=new Map(source.water.map(row=>[row.id,row.level]));
+      for(const {id,points,level} of packet.cte.deepWater??[]){
+        // Draw the exact depth cutoff on the visible water surface. The
+        // compiler owns the XY footprint and movement uses it under the deck.
+        const waterZ=level??levels.get(id);
+        addPolygon(deep,points.map(([x,y,z])=>({x,y,z:waterZ??z})));
+      }
+    }
     tintFaces(guides,blocked,color.invalid,.22);
+    tintFaces(guides,deep,color.invalid,.34);
     lines(guides,edges,color.grid,.35);
+  }
+
+  function waterfallGuide(edges,faces,path,high,low,normal) {
+    if(!path||path.length<2||!Number.isFinite(high)||!Number.isFinite(low))return;
+    const dx=(normal?.x??normal?.[0]??0)*.035,dy=(normal?.y??normal?.[1]??0)*.035;
+    const point=([x,y],z)=>({x:x+dx,y:y+dy,z});
+    for(let i=1;i<path.length;i++){
+      const a=point(path[i-1],high+.045),b=point(path[i],high+.045);
+      const c=point(path[i],low+.045),d=point(path[i-1],low+.045);
+      segment(edges,a,b);segment(edges,d,c);
+      if(i===1)segment(edges,a,d);
+      if(i===path.length-1)segment(edges,b,c);
+      addPolygon(faces,[a,b,c,d]);
+    }
+  }
+
+  function resizeOutline(bounds,initialHeight) {
+    const [left,top,right,bottom]=bounds;
+    const corners=[[left,top],[right,top],[right,bottom],[left,bottom]],edges=[];
+    for(let i=0;i<4;i++){
+      const [x,y]=corners[i],[xx,yy]=corners[(i+1)%4];
+      const parts=Math.ceil(2*Math.hypot(xx-x,yy-y)/packet.cte.grid.cellMeters);
+      const sample=t=>{
+        const a=x+(xx-x)*t,b=y+(yy-y)*t;
+        return {x:a,y:b,z:(upFace(a,b,packet.cte.terrainSurfaceId)?.z??initialHeight??target.y)+.11};
+      };
+      for(let j=0;j<parts;j+=2)segment(edges,sample(j/parts),sample((j+1)/parts));
+    }
+    return edges;
+  }
+
+  function buildWaterMarks() {
+    clear(waterMarks);
+    const preview=overlay.waterPreview;
+    if(settings.visible.terrain&&preview){
+      const tint=preview.valid===false?color.invalid:color.flood;
+      const polygons=preview.polygons??[],projected=polygons.filter(ring=>ring[0]?.[2]<preview.guideLevel);
+      polygonGuide(waterMarks,polygons,tint,.36);
+      if(projected.length)polygonGuide(waterMarks,projected,tint,.23,preview.guideLevel);
+      if(preview.removePolygons?.length)polygonGuide(waterMarks,preview.removePolygons,color.invalid,.20);
+    }
+    if(settings.visible.doodads&&overlay.waterfallCandidates?.length){
+      const edges=[],faces=[];
+      for(const {start,end,upperZ,lowerZ,normal} of overlay.waterfallCandidates)
+        waterfallGuide(edges,faces,[start,end],upperZ,lowerZ,normal);
+      tintFaces(waterMarks,faces,color.flood,.19);lines(waterMarks,edges,color.flood,.95);
+    }
+    const resize=overlay.resizePreview;
+    if(resize){
+      if(resize.oldBounds)lines(waterMarks,resizeOutline(resize.oldBounds,resize.initialHeight),color.invalid);
+      if(resize.newBounds)lines(waterMarks,resizeOutline(resize.newBounds,resize.initialHeight),color.flow);
+    }
+  }
+
+  function buildWaterGesture() {
+    clear(waterGesture);
+    const path=overlay.waterfallPath;
+    if(settings.visible.doodads&&path){
+      const edges=[],faces=[],tint=path.valid===false?color.invalid:color.selection;
+      if(path.segments?.length){
+        for(const {start,end,normal} of path.segments)waterfallGuide(edges,faces,[start,end],path.upperZ,path.lowerZ,normal);
+      }else if(path.lip)waterfallGuide(edges,faces,path.lip,path.upperZ,path.lowerZ,path.normal);
+      tintFaces(waterGesture,faces,tint,.38);lines(waterGesture,edges,tint);
+    }
+    const flows=overlay.waterFlow;
+    if(!settings.visible.terrain||!flows)return;
+    const arrows=[];
+    for(const {start,end} of Array.isArray(flows)?flows:[flows]){
+      if(!start||!end)continue;
+      const a=position(start),b=position(end),dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy);
+      if(length<1e-4)continue;
+      const z=a.z??b.z??zAt(a.x,a.y),size=Math.min(length*.38,.44),x=dx*size/length,y=dy*size/length;
+      const endPoint={x:b.x,y:b.y,z:z+.075};
+      segment(arrows,{x:a.x,y:a.y,z:z+.075},endPoint);
+      for(const side of [-.6,.6])segment(arrows,endPoint,{x:b.x-x+y*side,y:b.y-y-x*side,z:z+.075});
+    }
+    lines(waterGesture,arrows,color.flow);
   }
 
   function buildMarks() {
@@ -342,7 +478,10 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     }
     if(settings.visible.doodads)for(const row of source.structures){
       if(row?.start&&row.end&&(row.invalid||invalid.has(row.id)||selected.has(row.id))){
-        draped(invalid.has(row.id)?problems:selection,position(row.start),position(row.end));
+        const target=invalid.has(row.id)?problems:selection;
+        const fall=objectPoints.find(p=>p.id===row.id)?.path;
+        const path=fall??[position(row.start),position(row.end)];
+        for(let i=1;i<path.length;i++)draped(target,path[i-1],path[i]);
       }
     }
     if(overlay.selection?.rect)rectangle(selection,overlay.selection.rect);
@@ -400,6 +539,8 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     if(redrawGuides){redrawGuides=false;buildGuides();}
     if(redrawMarks){redrawMarks=false;buildMarks();}
     if(redrawBrush){redrawBrush=false;buildBrush();updateGhost();}
+    if(redrawWaterMarks){redrawWaterMarks=false;buildWaterMarks();}
+    if(redrawWaterGesture){redrawWaterGesture=false;buildWaterGesture();}
     terrain.update(now/1000,true);
     renderer.render(scene,camera);
   }
@@ -427,16 +568,20 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     }
     invalid=new Set((packet.diagnostics??[]).map(row=>row.id));
     objectPoints=[...packet.placements,...packet.draftPlacements??[]];
+    const waterLevels=new Map(source.water.map(row=>[row.id,row.level]));
     for(const row of source.structures){
       const start=position(row?.start),end=position(row?.end);
       if(!start||!end)continue;
       const x=(start.x+end.x)/2,y=(start.y+end.y)/2;
-      objectPoints.push({id:row.id,kind:'structure',x,y,z:zAt(x,y),radius:.5});
+      const lip=Array.isArray(row.lip)&&row.lip.length>=2&&row.lip.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite))
+        ?row.lip:[row.start,row.end];
+      const path=row.kind==='waterfall'?lip.map(p=>({...position(p),z:waterLevels.get(row.from)})):null;
+      objectPoints.push({id:row.id,kind:'structure',x,y,z:zAt(x,y),radius:.5,path});
     }
     updateModels();
     useLook();
     if(changedGeometry||settings.walk)redrawGuides=true;
-    redrawMarks=redrawBrush=true;
+    redrawMarks=redrawBrush=redrawWaterMarks=redrawWaterGesture=true;
     if(changedGrid)fit();
     clearInterval(waterTimer);
     waterTimer=packet.surfaces.water?.length?setInterval(()=>{if(!document.hidden)schedule();},110):0;
@@ -587,7 +732,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     Object.assign(settings,rest);
     landscape.visible=settings.visible.terrain;
     props.visible=settings.visible.doodads;buildings.visible=actorsGroup.visible=settings.visible.units;
-    redrawGuides=redrawMarks=true;
+    redrawGuides=redrawMarks=redrawWaterMarks=redrawWaterGesture=true;
     changed(true);
   }
 
@@ -596,10 +741,14 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
       const key=JSON.stringify([[...next.selection?.ids??[]],next.selection?.rect]);
       if(key!==selectionKey){redrawMarks=true;selectionKey=key;}
     }
+    for(const key of ['waterPreview','waterfallCandidates','resizePreview'])
+      if(key in next&&next[key]!==overlay[key])redrawWaterMarks=true;
+    for(const key of ['waterfallPath','waterFlow'])
+      if(key in next&&next[key]!==overlay[key])redrawWaterGesture=true;
     Object.assign(overlay,next);
     const key=JSON.stringify([overlay.brush,overlay.connector,overlay.ghost]);
     if(key!==brushKey){redrawBrush=true;brushKey=key;}
-    if(redrawMarks||redrawBrush)schedule();
+    if(redrawMarks||redrawBrush||redrawWaterMarks||redrawWaterGesture)schedule();
   }
 
   function fit() {
@@ -638,7 +787,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
   }
 
   function zoom(deltaY,x,y) {
-    const hit=pick(x,y),level=hit?.z??target.y;
+    const hit=pick(x,y,{inspect:false}),level=hit?.z??target.y;
     const before=planePoint(x,y,level);
     span=clamp(span*Math.exp(clamp(deltaY,-500,500)*.0014),1.6,9000);
     updateCamera();
@@ -665,8 +814,8 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     disposed=true;resize.disconnect();clearInterval(waterTimer);cancelAnimationFrame(frame);
     actorRenderer?.dispose();for(const report of propReports)report?.dispose();
     dropGhost();terrain?.dispose();materials.dispose();
-    for(const group of [guides,marks,brushLayer,placedPreview])clear(group);
+    for(const group of [guides,marks,brushLayer,waterMarks,waterGesture,placedPreview])clear(group);
     renderer.dispose();
   }
-  return {setMap,setOptions,pick,pickObject,setOverlay,pan,orbit,zoom,focus,fit,bounds,screen,dispose};
+  return {setMap,setOptions,pick,pickObject,pointOnPlane,setOverlay,pan,orbit,zoom,focus,fit,bounds,screen,dispose};
 }

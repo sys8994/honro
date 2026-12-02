@@ -83,9 +83,7 @@ export function translateItem(row,dx,dy) {
   if(result.rect){
     result.rect.x+=dx;result.rect.y+=dy;
   }else if(result.start&&result.end){
-    for(const key of ['start','end']){
-      result[key][0]+=dx;result[key][1]+=dy;
-    }
+    for(const point of new Set([result.start,result.end,...result.lip??[]])){point[0]+=dx;point[1]+=dy;}
   }else {
     result.x+=dx;result.y+=dy;
   }

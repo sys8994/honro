@@ -13,33 +13,46 @@ function addFalls(falls,group,meshes,cte){
   const time={value:0},windows=[];
   for(const fall of falls??[]){
     for(const key of ['curtain','window','surface']){
-      const geometry=new THREE.BufferGeometry();
       const points=fall[key],uv=[];
       if(!points)continue;
+      const geometry=new THREE.BufferGeometry(),segments=key==='curtain'?fall.segments:null;
       geometry.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
-      for(let i=0;i<points.length;i+=3){
-        uv.push((points[i]-points[i+2])*.7071,key==='surface'?(points[i]+points[i+2])*.7071:points[i+1]);
+      if(segments?.length){
+        // Continue the same streaks and foam around a bend. Local XY axes
+        // reverse at corners, but the distance along the lip never does.
+        let across=0;
+        for(const {start,end,upperZ,lowerZ} of segments){
+          const next=across+Math.hypot(end[0]-start[0],end[1]-start[1]);
+          const drop=upperZ-lowerZ;
+          uv.push(across,0,next,0,next,drop,across,0,next,drop,across,drop);
+          across=next;
+        }
+      }else{
+        for(let i=0;i<points.length;i+=3)
+          uv.push((points[i]-points[i+2])*.7071,key==='surface'?(points[i]+points[i+2])*.7071:points[i+1]);
       }
       geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+      const connected=segments?.length>0,fallHeight=connected?segments[0].upperZ-segments[0].lowerZ:0;
       const material=new THREE.ShaderMaterial({
-        transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{time},
+        transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{time,fallHeight:{value:fallHeight}},
         ...(cte?{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}:null),
         vertexShader:`varying vec2 fallUv;
           void main(){ fallUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-        fragmentShader:`varying vec2 fallUv; uniform float time;
+        fragmentShader:`varying vec2 fallUv; uniform float time,fallHeight;
           void main(){
             float x=fallUv.x, y=fallUv.y+time*5.8;
             float threads=sin(x*25.+sin(y*.93+x*4.)*.65)*sin(x*9.6+y*.44);
             float flow=sin(y*2.1-x*5.9)+.65*sin(y*4.6+x*10.3);
             float streak=smoothstep(.18,.88,threads*.78+flow*.25);
-            float foam=(1.-smoothstep(-.28,1.1,fallUv.y))*.76+
-              smoothstep(13.8,14.68,fallUv.y)*.60;
+            float foam=${connected?`(1.-smoothstep(0.,max(.03,min(.85,fallHeight*.28)),fallUv.y))*.76+
+              smoothstep(max(0.,fallHeight-.28),fallHeight,fallUv.y)*.34`:`
+              (1.-smoothstep(-.28,1.1,fallUv.y))*.76+smoothstep(13.8,14.68,fallUv.y)*.60`};
             vec3 color=mix(vec3(.28,.47,.48),vec3(.82,.91,.86),min(1.,streak+foam));
             gl_FragColor=vec4(color,.64+streak*.22+foam*.10);
           }`
       });
       const mesh=new THREE.Mesh(geometry,material);
-      mesh.name='돌당골 낙수 '+key;
+      mesh.name=connected?'수계 낙수 '+fall.id:'돌당골 낙수 '+key;
       meshes.push(mesh);
       if(key==='window')windows.push(mesh);
       group.add(mesh);
@@ -116,7 +129,8 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
     const geometry=geometryFor(positions,key,fields,packet.surfaceUVs?.[key],packet.surfaceNormals?.[key],art);
     const connector=!packet.cte&&art?.materialFinish&&!map.meta.map3&&(packet.elevationRevision?(key==='ramp'):isConnectorSurface(key));
     const rockRamp=connector&&key==='ramp'&&art.rockRamp;
-    const {material,ready:materialReady}=materials.create(rockRamp?'rock':key);
+    const materialKey=key==='water'&&packet.cte?.waterDepthLimit!==undefined?'cteWater':key;
+    const {material,ready:materialReady}=materials.create(rockRamp?'rock':materialKey);
     if(materialPool)pooled.add(material);
     if(key==='ramp'&&(map.meta.map3||packet.cte)&&art?.materialFinish&&!rockRamp){
       geometry.setAttribute('connectorStone',new THREE.BufferAttribute(new Float32Array(positions.length/3),1));

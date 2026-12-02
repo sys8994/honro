@@ -1,5 +1,7 @@
-import {CTE_SCHEMA, GROUND_MATERIALS, cteTerrainTopology} from '../src/cte/map.mjs';
+import {CTE_SCHEMA, GROUND_MATERIALS, cteTerrainTopology, cteWaterGeometry} from '../src/cte/map.mjs';
+import {waterCells,wetPolygon} from '../src/cte/water.mjs';
 import {uniqueId} from './document.mjs';
+export {generateTerrain} from './random-terrain.mjs';
 
 const EPS=1e-7;
 const cellKey=(x,y)=>x+','+y;
@@ -15,6 +17,10 @@ const edgeVertices=({x,y,axis})=>[[x,y],[x+Number(axis==='x'),y+Number(axis==='y
 const mean=values=>values.reduce((sum,z)=>sum+z,0)/values.length;
 const changed=(a,b)=>Math.abs(a-b)>EPS;
 
+export const CTE_TILESETS=[{id:'yeonmok',name:'연목 산지',climate:'pass',material:'grass',height:0,look:''}];
+export const RESIZE_ANCHORS=[['top-left','좌상'],['top','상'],['top-right','우상'],
+  ['left','좌'],['center','중앙'],['right','우'],['bottom-left','좌하'],['bottom','하'],['bottom-right','우하']];
+
 function dimensions(width,height) {
   if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width*height>65536)
     throw Error('맵 크기는 양의 정수이며 최대 65,536셀입니다.');
@@ -28,12 +34,20 @@ function heightValue(value) {
   return value;
 }
 
-export function createMap({id='new-map',title='새 지도',width=32,height=24,cellMeters=1.6}={}) {
+export function createMap({id='new-map',title='새 지도',width=32,height=24,cellMeters=1.6,
+  tileset='yeonmok',material,initialHeight}={}) {
   dimensions(width,height);
+  if(!Number.isFinite(cellMeters)||cellMeters<.4||cellMeters>8)throw Error('셀 크기는 0.4~8m입니다.');
+  const theme=CTE_TILESETS.find(row=>row.id===tileset);
+  if(!theme)throw Error('등록된 Tileset을 선택하세요.');
+  material=materialValue(material??theme.material);
+  initialHeight=heightValue(initialHeight??theme.height);
   return {schemaVersion:CTE_SCHEMA,mapId:id,grid:{width,height,cellMeters,origin:[0,0]},
-    terrain:{surfaceId:'ground',heights:Array((width+1)*(height+1)).fill(0),
-      materials:Array(width*height).fill('grass'),voidMask:Array(width*height).fill(false),cliffEdges:[],splitVertices:[]},
-    water:[],structures:[],entities:[],locations:[],environment:{title,climate:'pass'},campaign:{stage:1}};
+    terrain:{surfaceId:'ground',heights:Array((width+1)*(height+1)).fill(initialHeight),
+      materials:Array(width*height).fill(material),voidMask:Array(width*height).fill(false),cliffEdges:[],splitVertices:[]},
+    waterPolicy:'depth',water:[],structures:[],entities:[],locations:[],
+    environment:{title,climate:theme.climate,tileset:theme.id,...(theme.look?{look:theme.look}:{})},
+    authoring:{initialMaterial:material,initialHeight},campaign:{stage:1}};
 }
 
 export function brushCells(map,x,y,size=1,shape='square') {
@@ -128,13 +142,18 @@ function paintCliff(map,base,original,selected,level,erase) {
   });
 }
 
+const filledWater=row=>row.halves!==undefined||row.seed!==undefined;
+
 function waterOwners(map) {
-  return new Map(map.water.flatMap(row=>row.cells.map(p=>[gridIndex(map.grid,...p),row])));
+  return new Map(map.water.filter(row=>!filledWater(row)).flatMap(row=>row.cells.map(p=>[gridIndex(map.grid,...p),row])));
 }
 
 function paintWater(map,base,original,selected,{level=0,flow=[0,0],depth=.8,waterId}={},erase) {
   const grid=map.grid;
   map.water=structuredClone(base.water);
+  const filled=map.water.filter(filledWater);
+  if(filled.some(row=>row.cells.some(p=>selected.has(gridIndex(grid,...p)))))
+    throw Error('채운 수역은 물 채우기 또는 배수 도구로 수정하세요.');
   const owners=waterOwners(map);
   if(!erase){
     heightValue(level);
@@ -150,7 +169,7 @@ function paintWater(map,base,original,selected,{level=0,flow=[0,0],depth=.8,wate
     }
     const coveredRegion=[...touching].filter(Boolean).find(w=>w.cells.every(p=>selected.has(gridIndex(grid,...p))));
     // Keep other water IDs because a waterfall may still refer to them.
-    const row=(waterId&&map.water.find(w=>w.id===waterId))
+    const row=(waterId&&map.water.find(w=>!filledWater(w)&&w.id===waterId))
       ||[...touching].filter(Boolean).find(sameLevel)
       ||coveredRegion
       ||{id:uniqueId(map,'water'),level,flow:[...flow],cells:[]};
@@ -161,9 +180,9 @@ function paintWater(map,base,original,selected,{level=0,flow=[0,0],depth=.8,wate
   }else{
     for(const i of selected)owners.delete(i);
   }
-  for(const row of map.water)row.cells=[];
+  for(const row of map.water)if(!filledWater(row))row.cells=[];
   for(const [i,row] of owners)row.cells.push(cellXY(grid,i));
-  map.water=map.water.filter(row=>row.cells.length);
+  map.water=map.water.filter(row=>row.cells.length||filledWater(row));
   const edges=new Map(base.terrain.cliffEdges.map(e=>[edgeKey(e),e])),vertices=new Map();
   const waterAt=(x,y)=>covered(grid,x,y)?owners.get(gridIndex(grid,x,y)):undefined;
   if(erase){
@@ -330,77 +349,139 @@ function intersection(a,b){
 }
 function locationBounds({x,y,width,height}){return [x,y,x+width,y+height];}
 function setRect(rect,[x,y,right,bottom]){return {...rect,x,y,width:right-x,height:bottom-y};}
-function collectRows(source,map,removed,clipLocations){
+const lipPoints=row=>row.lip??[row.start,row.end];
+function structurePoints(row){
+  if(row.kind==='waterfall'||!Number.isFinite(row.width)||row.width<=0)return lipPoints(row);
+  const dx=row.end[0]-row.start[0],dy=row.end[1]-row.start[1],length=Math.hypot(dx,dy);
+  if(length<=EPS)return [row.start,row.end];
+  const a=-dy*row.width/(2*length),b=dx*row.width/(2*length);
+  return [row.start,row.end].flatMap(([x,y])=>[[x+a,y+b],[x-a,y-b]]);
+}
+function collectRows(source,map,record,clipLocations){
   const bounds=worldBounds(map.grid);
   const waterIds=new Set(map.water.map(w=>w.id));
+  const droppedSupports=new Set();
   map.structures=source.structures.filter(row=>{
-    const keep=pointIn(row.start,bounds)&&pointIn(row.end,bounds)&&
-      (row.kind!=='waterfall'||waterIds.has(row.from)&&waterIds.has(row.to));
-    if(!keep)removed.push(row.id);
-    return keep;
+    const connected=row.kind!=='waterfall'||[row.from,row.to].every(id=>!source.water.some(w=>w.id===id)||waterIds.has(id));
+    if(connected&&structurePoints(row).every(point=>pointIn(point,bounds)))return true;
+    record('structures',row.id,'removed');
+    droppedSupports.add(row.id);
+    return false;
   });
-  const supports=new Set([map.terrain.surfaceId,...map.structures.map(row=>row.id)]);
   map.entities=source.entities.filter(row=>{
-    const keep=pointIn([row.x,row.y],bounds)&&(row.airborne||supports.has(row.surfaceId));
-    if(!keep)removed.push(row.id);
-    return keep;
+    if(pointIn([row.x,row.y],bounds)&&(row.airborne||!droppedSupports.has(row.surfaceId))){
+      if(Number.isFinite(row.radius)&&row.radius>0&&
+        [[row.x-row.radius,row.y-row.radius],[row.x+row.radius,row.y+row.radius]].some(point=>!pointIn(point,bounds)))
+        record('entities',row.id,'cropped');
+      return true;
+    }
+    record('entities',row.id,'removed');
+    return false;
   });
   map.locations=source.locations.flatMap(row=>{
     const rect=locationBounds(row.rect);
     if(pointIn(rect.slice(0,2),bounds)&&pointIn(rect.slice(2),bounds))return [row];
     const kept=clipLocations&&intersection(rect,bounds);
-    removed.push(row.id);
+    record('locations',row.id,kept?'cropped':'removed');
     return kept?[{...row,rect:setRect(row.rect,kept)}]:[];
   });
 }
 
 function extractMap(source,{x,y,width,height},withObjects,clipLocations) {
   dimensions(width,height);
-  if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0)throw Error('정수 셀 좌표가 필요합니다.');
+  if(!Number.isInteger(x)||!Number.isInteger(y))throw Error('정수 셀 좌표가 필요합니다.');
   const m=source.grid.cellMeters,old=source.grid,from=cteTerrainTopology(source);
   const grid={...old,width,height,origin:[old.origin[0]+x*m,old.origin[1]+y*m]};
-  const map=structuredClone({...source,grid}),terrain=map.terrain,removed=[];
+  const map=structuredClone({...source,grid}),terrain=map.terrain,removed=[],truncated=[];
+  const changes={entities:[],locations:[],water:[],structures:[]};
+  const record=(group,id,kind)=>{
+    if(kind==='removed'||kind==='cropped')removed.push(id);
+    if(kind==='cropped')truncated.push(id);
+    changes[group].push({id,kind});
+  };
+  const authoredHeight=source.authoring?.initialHeight,authoredMaterial=source.authoring?.initialMaterial;
+  const defaultHeight=Number.isFinite(authoredHeight)&&Math.abs(authoredHeight)<=1e5?authoredHeight:0;
+  const defaultMaterial=GROUND_MATERIALS.includes(authoredMaterial)?authoredMaterial:'grass';
   terrain.heights=Array.from({length:(width+1)*(height+1)},(_,i)=>{
-    const vx=Math.min(old.width,i%(width+1)+x),vy=Math.min(old.height,Math.floor(i/(width+1))+y);
-    return source.terrain.heights[vertexIndex(old,vx,vy)];
+    const vx=i%(width+1)+x,vy=Math.floor(i/(width+1))+y;
+    return vx>=0&&vx<=old.width&&vy>=0&&vy<=old.height?source.terrain.heights[vertexIndex(old,vx,vy)]:defaultHeight;
   });
   const oldCell=i=>{const [a,b]=cellXY(grid,i);return covered(old,a+x,b+y)?gridIndex(old,a+x,b+y):-1;};
-  terrain.materials=Array.from({length:width*height},(_,i)=>source.terrain.materials[oldCell(i)]??'grass');
+  terrain.materials=Array.from({length:width*height},(_,i)=>source.terrain.materials[oldCell(i)]??defaultMaterial);
   terrain.voidMask=Array.from({length:width*height},(_,i)=>source.terrain.voidMask[oldCell(i)]??false);
-  terrain.cliffEdges=terrain.cliffEdges.map(edge=>({...edge,x:edge.x-x,y:edge.y-y})).filter(edge=>
-    edgeCells(edge).every(([a,b])=>covered(grid,a,b)&&!terrain.voidMask[gridIndex(grid,a,b)]));
+  const validEdge=edge=>edgeCells(edge).every(([a,b])=>covered(grid,a,b)&&!terrain.voidMask[gridIndex(grid,a,b)]);
+  const edges=new Map();
+  for(const edge of terrain.cliffEdges){
+    const moved={...edge,x:edge.x-x,y:edge.y-y};
+    if(!validEdge(moved))continue;
+    edges.set(edgeKey(moved),moved);
+    const [start,end]=edgeVertices(edge),axis=edge.axis==='x'?0:1,limit=axis===0?old.width:old.height;
+    const cells=edgeCells(edge).map(([a,b])=>from.cell(a,b));
+    for(const [point,bound,step] of [[start,0,-1],[end,limit,1]]){
+      if(point[axis]!==bound||!changed(...cells.map(c=>from.corner(...point,c)[2])))continue;
+      // Preserve both existing fans at a newly interior boundary vertex. The
+      // seam tapers to the common default height one cell into the expansion.
+      const extra={...moved};extra[edge.axis]+=step;
+      if(validEdge(extra))edges.set(edgeKey(extra),extra);
+    }
+  }
+  terrain.cliffEdges=[...edges.values()];
   terrain.splitVertices=terrain.splitVertices.map(o=>({...o,x:o.x-x,y:o.y-y,cellX:o.cellX-x,cellY:o.cellY-y}))
     .filter(o=>covered(grid,o.cellX,o.cellY));
   const prior={terrain:{splitVertices:terrain.splitVertices}},vertices=new Map();
   appendVertices(vertices,terrain.splitVertices.map(o=>[o.x,o.y]));
   for(const edge of terrain.cliffEdges)appendVertices(vertices,edgeVertices(edge));
   rewriteFans(map,prior,vertices,(vx,vy,fan)=>{
-    const values=fan.map(oldCell).filter(c=>c>=0)
+    const values=fan.map(oldCell).filter(c=>c>=0&&!source.terrain.voidMask[c])
       .map(i=>from.corner(vx+x,vy+y,i)[2]);
     return values.length?mean(values):terrain.heights[vertexIndex(grid,vx,vy)];
   });
+  const bounds=worldBounds(grid);
   map.water=map.water.flatMap(row=>{
     const cells=row.cells.map(([a,b])=>[a-x,b-y]).filter(p=>covered(grid,...p));
-    if(!cells.length){removed.push(row.id);return [];}
-    if(cells.length!==row.cells.length)removed.push(row.id);
-    return [{...row,cells}];
+    if(!cells.length){record('water',row.id,'removed');return [];}
+    if(cells.length!==row.cells.length)record('water',row.id,'cropped');
+    const tri=row.seed?.triangle,triangle=tri&&[tri[0]-x,tri[1]-y,tri[2]];
+    if(row.seed&&(!pointIn([row.seed.x,row.seed.y],bounds)||triangle&&!covered(grid,triangle[0],triangle[1])))
+      record('water',row.id,'seed');
+    const halves=row.halves?.map(([a,b,half])=>[a-x,b-y,half]).filter(([a,b])=>covered(grid,a,b));
+    return [{...row,cells,...(halves&&{halves}),...(triangle&&{seed:{...row.seed,triangle}})}];
   });
-  if(withObjects)collectRows(map,map,removed,clipLocations);
-  else {map.entities=[];map.structures=[];map.locations=[];}
-  // Preserve camera framing, including deliberate overscan past the terrain.
-  if(map.playBounds)map.playBounds=intersection(map.playBounds,worldBounds(grid))??worldBounds(grid);
-  return {map,removed};
+  if(withObjects)collectRows({...map,water:source.water},map,record,clipLocations);
+  else {
+    const waters=new Set(map.water.filter(row=>!changes.water.some(entry=>entry.id===row.id)).map(row=>row.id));
+    map.structures=map.structures.filter(row=>row.kind==='waterfall'&&waters.has(row.from)&&waters.has(row.to)&&
+      lipPoints(row).every(point=>pointIn(point,bounds)));
+    map.entities=[];map.locations=[];
+  }
+  const oldBounds=worldBounds(old);
+  const adjust=(rect,camera)=>rect.map((v,i)=>{
+    const delta=v-oldBounds[i];
+    const overscan=i<2?delta<0:delta>0;
+    return Math.abs(delta)<=EPS||camera&&overscan?bounds[i]+delta:v;
+  });
+  if(map.playBounds)map.playBounds=intersection(adjust(map.playBounds,false),bounds)??bounds;
+  if(map.environment?.cameraBounds){
+    const camera=adjust(map.environment.cameraBounds,true);
+    map.environment.cameraBounds=intersection(camera,bounds)?camera:bounds;
+  }
+  cteTerrainTopology(map);
+  return {map,removed,truncated,changes,oldBounds,newBounds:bounds};
 }
 
-export function resizeMap(map,width,height) {
-  const result=extractMap(map,{x:0,y:0,width,height},true,true);
+export function resizeMap(map,width,height,anchor='top-left') {
+  if(!RESIZE_ANCHORS.some(([id])=>id===anchor))throw Error('크기 변경 기준점을 지정하세요.');
+  const dx=map.grid.width-width,dy=map.grid.height-height;
+  const x=anchor.includes('left')?0:anchor.includes('right')?dx:Math.floor(dx/2);
+  const y=anchor.includes('top')?0:anchor.includes('bottom')?dy:Math.floor(dy/2);
+  const result=extractMap(map,{x,y,width,height},true,true);
   const cells=map.grid.width*map.grid.height-Math.min(map.grid.width,width)*Math.min(map.grid.height,height);
   if(cells>0)result.removed.unshift(`지형 ${cells}셀`);
-  return result;
+  return {...result,removedCells:cells};
 }
 
 export function copyTerrain(map,rect) {
-  if(rect.x+rect.width>map.grid.width||rect.y+rect.height>map.grid.height)
+  if(rect.x<0||rect.y<0||rect.x+rect.width>map.grid.width||rect.y+rect.height>map.grid.height)
     throw Error('복사 범위가 맵 안에 있어야 합니다.');
   return extractMap(map,rect,false,false).map;
 }
@@ -420,7 +501,86 @@ function coordinateTransform(width,height,action) {
   return {point,cell,vector,width:rotate?height:width,height:rotate?width:height};
 }
 
-function mapTransform(source,action) {
+function overlapArea(first,second) {
+  const cross=(a,b,p)=>(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]);
+  let polygon=first;
+  for(const [i,a] of second.entries()){
+    const b=second[(i+1)%second.length],clipped=[];
+    for(const [j,p] of polygon.entries()){
+      const q=polygon[(j+1)%polygon.length],c=cross(a,b,p),d=cross(a,b,q);
+      if(c>=0)clipped.push(p);
+      if(c*d<0){
+        const t=c/(c-d);
+        clipped.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]);
+      }
+    }
+    polygon=clipped;
+    if(polygon.length<3)return 0;
+  }
+  return Math.abs(polygon.slice(1,-1).reduce((sum,p,j)=>sum+cross(polygon[0],p,polygon[j+2]),0))/2;
+}
+
+function transformWetHalves(source,map,t,world,onWaterRemap) {
+  const partialRows=source.water.filter(row=>row.halves);
+  if(!partialRows.length)return;
+  const before=cteWaterGeometry(source),after=cteWaterGeometry(map),candidates=new Map(),winners=new Map();
+  const results=new Map(partialRows.map(row=>[row.id,[]]));
+  for(const row of partialRows){
+    const projections=new Map();
+    for(const [x,y,half] of row.halves){
+      const ref=t.cell(x,y),key=cellKey(...ref),face=before.cells[before.cell(x,y)]?.[half];
+      const polygon=wetPolygon(face,row.level).map(world);
+      if(!polygon.length)continue;
+      if(!projections.has(key))projections.set(key,{ref,polygons:[]});
+      projections.get(key).polygons.push(polygon);
+    }
+    for(const {ref,polygons} of projections.values()){
+      for(const [half,face] of (after.cells[after.cell(...ref)]??[]).entries()){
+        const wet=wetPolygon(face,row.level);
+        if(!wet.length)continue;
+        const area=polygons.reduce((sum,polygon)=>sum+overlapArea(polygon,wet),0);
+        if(area<=EPS)continue;
+        const address=[...ref,half],key=cellKey(...ref);
+        if(!candidates.has(key))candidates.set(key,[[null],[null]]);
+        candidates.get(key)[half].push({id:row.id,address,area});
+      }
+    }
+  }
+  for(const [first,second] of candidates.values()){
+    let best=[],owners=0,area=0;
+    for(const a of first)for(const b of second){
+      const count=Number(a!==null)+Number(b!==null&&b.id!==a?.id),overlap=(a?.area??0)+(b?.area??0);
+      if(count<owners||count===owners&&overlap<=area)continue;
+      best=[a,b].filter(Boolean);owners=count;area=overlap;
+    }
+    for(const choice of best)winners.set(choice.address.join(','),choice);
+  }
+  for(const {id,address} of winners.values())results.get(id).push(address);
+  for(const row of map.water){
+    if(!results.has(row.id))continue;
+    const members=results.get(row.id);
+    if(!members.length&&row.cells.length){
+      // Keep the water ID and a diagnosable address when the new ground
+      // triangulation cannot represent its former wet footprint.
+      const candidates=row.cells.flatMap(p=>[[...p,0],[...p,1]]);
+      const available=candidates.find(ref=>!winners.has(ref.join(',')));
+      if(available){members.push(available);winners.set(available.join(','),{id:row.id,address:available,area:0});}
+    }
+    row.halves=members.sort((a,b)=>a[1]-b[1]||a[0]-b[0]||a[2]-b[2]);
+    row.cells=waterCells(row.halves);
+    const seed=row.seed,ref=seed?.triangle;
+    if(ref&&!members.some(p=>p.every((v,i)=>v===ref[i]))){
+      const [left,top]=after.xy(ref[0],ref[1]);
+      if(Math.abs((seed.x-left)-(seed.y-top))<=EPS){
+        const other=members.find(([x,y])=>x===ref[0]&&y===ref[1]);
+        if(other)seed.triangle=[...other];
+      }
+    }
+  }
+  onWaterRemap?.(partialRows.map(row=>row.id));
+}
+
+function mapTransform(source,action,{onWaterRemap}={}) {
   const old=source.grid,t=coordinateTransform(old.width,old.height,action);
   const map=structuredClone(source),grid=map.grid,terrain=map.terrain;
   grid.width=t.width;grid.height=t.height;
@@ -446,8 +606,20 @@ function mapTransform(source,action) {
     const [x,y]=t.point(o.x,o.y),[cellX,cellY]=t.cell(o.cellX,o.cellY);
     return {...o,x,y,cellX,cellY};
   });
-  map.water=map.water.map(row=>({...row,flow:t.vector(...row.flow),cells:row.cells.map(p=>t.cell(...p))}));
-  map.structures=map.structures.map(row=>({...row,start:world(row.start),end:world(row.end)}));
+  map.water=map.water.map(row=>{
+    const [x,y]=row.seed?world([row.seed.x,row.seed.y]):[];
+    const tri=row.seed?.triangle;
+    const seed=tri?{...row.seed,x,y}:undefined;
+    if(seed){
+      const [a,b]=t.cell(tri[0],tri[1]),u=(x-ox)/m-a,v=(y-oy)/m-b;
+      seed.triangle=[a,b,v>u?1:0];
+    }
+    return {...row,flow:t.vector(...row.flow),cells:row.cells.map(p=>t.cell(...p)),
+      ...(row.seed&&{seed:seed??{...row.seed,x,y}})};
+  });
+  transformWetHalves(source,map,t,world,onWaterRemap);
+  map.structures=map.structures.map(row=>({...row,start:world(row.start),end:world(row.end),
+    ...(row.lip&&{lip:row.lip.map(world)})}));
   map.entities=map.entities.map(row=>{
     const [x,y]=world([row.x,row.y]);
     // Authored angle is a Three yaw, so positive rotation points from +X toward −Y.
@@ -460,7 +632,7 @@ function mapTransform(source,action) {
   return map;
 }
 
-function copyInto(map,clip,x,y,zOffset,withObjects) {
+function copyInto(map,clip,x,y,zOffset,withObjects,preserveIds=new Set()) {
   const grid=map.grid,source=clip.grid,{width,height}=source;
   if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||x+width>grid.width||y+height>grid.height)
     throw Error('붙여넣기 범위가 맵을 벗어납니다.');
@@ -487,29 +659,40 @@ function copyInto(map,clip,x,y,zOffset,withObjects) {
   });
   map.water=map.water.flatMap(row=>{
     const cells=row.cells.filter(p=>!includes(...p));
-    return cells.length?[{...row,cells}]:[];
+    const halves=row.halves?.filter(([a,b])=>!includes(a,b));
+    return cells.length?[{...row,cells,...(halves&&{halves})}]:[];
   });
+  if(clip.waterPolicy==='depth'&&clip.water.some(row=>row.halves))map.waterPolicy='depth';
+  const destination=[grid.origin[0]+x*grid.cellMeters,grid.origin[1]+y*grid.cellMeters];
+  const shift=p=>p.map((v,i)=>v-clip.grid.origin[i]+destination[i]);
   const ids=new Map([[clip.terrain.surfaceId,map.terrain.surfaceId]]);
+  const reserved=[...preserveIds].map(id=>({id}));
+  const nextId=(row,prefix)=>preserveIds.has(row.id)?row.id:uniqueId({...map,water:[...map.water,...reserved]},prefix);
   for(const row of clip.water){
-    const id=uniqueId(map,'water');ids.set(row.id,id);
-    map.water.push({...structuredClone(row),id,level:row.level+zOffset,cells:row.cells.map(p=>moved(...p))});
+    const id=nextId(row,'water');ids.set(row.id,id);
+    const [seedX,seedY]=row.seed?shift([row.seed.x,row.seed.y]):[];
+    const tri=row.seed?.triangle,triangle=tri&&[...moved(tri[0],tri[1]),tri[2]];
+    map.water.push({...structuredClone(row),id,level:row.level+zOffset,cells:row.cells.map(p=>moved(...p)),
+      ...(row.halves&&{halves:row.halves.map(([a,b,half])=>[...moved(a,b),half])}),
+      ...(row.seed&&{seed:{...row.seed,x:seedX,y:seedY,...(triangle&&{triangle})}})});
   }
-  if(!withObjects)return;
-  const bounds=worldBounds({...grid,width,height,
-    origin:[grid.origin[0]+x*grid.cellMeters,grid.origin[1]+y*grid.cellMeters]});
-  // Mirroring replaces the target half. Features crossing the mirror line
-  // remain on the map when one of their endpoints lies outside that half.
-  map.structures=map.structures.filter(row=>!pointIn(row.start,bounds)||!pointIn(row.end,bounds));
-  map.entities=map.entities.filter(row=>!pointIn([row.x,row.y],bounds));
-  map.locations=map.locations.filter(row=>{
-    const r=locationBounds(row.rect);return !pointIn(r.slice(0,2),bounds)||!pointIn(r.slice(2),bounds);
-  });
-  const shift=p=>p.map((v,i)=>v-clip.grid.origin[i]+bounds[i]);
+  if(withObjects){
+    const bounds=worldBounds({...grid,width,height,origin:destination});
+    // Mirroring replaces the target half. Features crossing the mirror line stay.
+    map.structures=map.structures.filter(row=>lipPoints(row).some(point=>!pointIn(point,bounds)));
+    map.entities=map.entities.filter(row=>!pointIn([row.x,row.y],bounds));
+    map.locations=map.locations.filter(row=>{
+      const r=locationBounds(row.rect);return !pointIn(r.slice(0,2),bounds)||!pointIn(r.slice(2),bounds);
+    });
+  }
   for(const row of clip.structures){
-    const id=uniqueId(map,row.kind);ids.set(row.id,id);
+    if(!withObjects&&row.kind!=='waterfall')continue;
+    const id=nextId(row,row.kind);ids.set(row.id,id);
     map.structures.push({...structuredClone(row),id,start:shift(row.start),end:shift(row.end),
+      ...(row.lip&&{lip:row.lip.map(shift)}),
       ...(row.kind==='waterfall'?{from:ids.get(row.from)??row.from,to:ids.get(row.to)??row.to}:{})});
   }
+  if(!withObjects)return;
   for(const row of clip.entities){
     const [x,y]=shift([row.x,row.y]),id=uniqueId(map,row.kind);
     map.entities.push({...structuredClone(row),id,x,y,surfaceId:ids.get(row.surfaceId)??row.surfaceId,
@@ -522,24 +705,39 @@ function copyInto(map,clip,x,y,zOffset,withObjects) {
 }
 
 export function pasteTerrain(map,clipboard,x,y,zOffset=0) {
-  const draft={...map,terrain:structuredClone(map.terrain)};
+  const draft={...map,terrain:structuredClone(map.terrain),structures:[...map.structures]};
   copyInto(draft,clipboard,x,y,zOffset,false);
   cteTerrainTopology(draft);
-  Object.assign(map,{terrain:draft.terrain,water:draft.water});
+  Object.assign(map,{terrain:draft.terrain,water:draft.water,structures:draft.structures});
+  if(draft.waterPolicy!==undefined)map.waterPolicy=draft.waterPolicy;
   return map;
 }
 
 export function clearTerrain(map,{x,y,width,height}) {
-  const blank=createMap({width,height,cellMeters:map.grid.cellMeters});
+  const blank=createMap({width,height,cellMeters:map.grid.cellMeters,
+    material:map.authoring?.initialMaterial,initialHeight:map.authoring?.initialHeight});
   return pasteTerrain(map,blank,x,y);
 }
 
-export function transformMap(map,action) {
-  if(action!=='mirrorX'&&action!=='mirrorY')return mapTransform(map,action);
+export function transformTerrainSelection(map,rect,action,options) {
+  const extracted=copyTerrain(map,rect),clip=mapTransform(extracted,action,options);
+  const originallySelected=(x,y)=>x>=rect.x&&y>=rect.y&&x<rect.x+rect.width&&y<rect.y+rect.height;
+  const fullWater=map.water.filter(row=>row.cells.every(p=>originallySelected(...p)));
+  const preserved=new Set([...fullWater,...extracted.structures].map(row=>row.id));
+  const result=structuredClone(map);
+  result.structures=result.structures.filter(row=>!preserved.has(row.id));
+  clearTerrain(result,rect);
+  copyInto(result,clip,rect.x,rect.y,0,false,preserved);
+  cteTerrainTopology(result);
+  return {map:result,rect:{...rect,width:clip.grid.width,height:clip.grid.height}};
+}
+
+export function transformMap(map,action,options) {
+  if(action!=='mirrorX'&&action!=='mirrorY')return mapTransform(map,action,options);
   const {width,height}=map.grid;
   const x=action==='mirrorX'?Math.ceil(width/2):0,y=action==='mirrorY'?Math.ceil(height/2):0;
   if(x===width||y===height)return structuredClone(map);
-  const reflected=mapTransform(map,action==='mirrorX'?'flipX':'flipY');
+  const reflected=mapTransform(map,action==='mirrorX'?'flipX':'flipY',options);
   const clip=extractMap(reflected,{x,y,width:width-x,height:height-y},true,false).map;
   const result=structuredClone(map);
   copyInto(result,clip,x,y,0,true);
