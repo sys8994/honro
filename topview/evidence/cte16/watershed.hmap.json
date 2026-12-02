@@ -1,0 +1,3420 @@
+{
+  "authoring": {
+    "initialHeight": 12.4,
+    "initialMaterial": "dirt",
+    "randomSurface": {
+      "base": 12.4,
+      "correlation": 11,
+      "detail": 36,
+      "mode": "add",
+      "preset": "ridged",
+      "range": 5,
+      "rect": {
+        "height": 6,
+        "width": 24,
+        "x": 2,
+        "y": 1
+      },
+      "seed": 1816
+    }
+  },
+  "campaign": {
+    "stage": 1
+  },
+  "entities": [
+    {
+      "asset": "pine_a",
+      "id": "prop-1",
+      "kind": "doodad",
+      "rotation": 0,
+      "scale": 1,
+      "surfaceId": "ground",
+      "x": 10.4,
+      "y": 13.600000000000001
+    },
+    {
+      "asset": "pine_a",
+      "id": "prop-2",
+      "kind": "doodad",
+      "rotation": 0,
+      "scale": 1,
+      "surfaceId": "ground",
+      "x": 28,
+      "y": 26.400000000000002
+    },
+    {
+      "asset": "seolo",
+      "id": "unit-1",
+      "kind": "unit",
+      "radius": 0.18666666666666668,
+      "rotation": 0,
+      "surfaceId": "ground",
+      "team": "player",
+      "x": 13.600000000000001,
+      "y": 15.200000000000001
+    },
+    {
+      "asset": "hound",
+      "id": "unit-2",
+      "kind": "unit",
+      "radius": 0.28444444444444444,
+      "rotation": 0,
+      "surfaceId": "ground",
+      "team": "enemy",
+      "x": 8.8,
+      "y": 20
+    }
+  ],
+  "environment": {
+    "climate": "pass",
+    "tileset": "yeonmok",
+    "title": "세물목 여울"
+  },
+  "grid": {
+    "cellMeters": 1.6,
+    "height": 19,
+    "origin": [
+      1.6,
+      0
+    ],
+    "width": 27
+  },
+  "locations": [
+    {
+      "id": "loc-1",
+      "name": "여울과 수위",
+      "note": "세 수역의 수위와 여울을 유지해 주세요.\nKeep both falls and the footbridge.",
+      "rect": {
+        "height": 9.599999999999998,
+        "width": 14.4,
+        "x": 1.6,
+        "y": 12.8
+      }
+    }
+  ],
+  "mapId": "new-map",
+  "schemaVersion": 1,
+  "structures": [
+    {
+      "end": [
+        17.6,
+        22.400000000000002
+      ],
+      "id": "bridge-1",
+      "kind": "bridge",
+      "start": [
+        17.6,
+        14.4
+      ],
+      "width": 2.5
+    },
+    {
+      "end": [
+        19.200000000000003,
+        20.431998467697966
+      ],
+      "from": "water-1",
+      "id": "waterfall-1",
+      "kind": "waterfall",
+      "lip": [
+        [
+          19.200000000000003,
+          16.367999359210852
+        ],
+        [
+          19.200000000000003,
+          17.6
+        ],
+        [
+          19.200000000000003,
+          19.200000000000003
+        ],
+        [
+          19.200000000000003,
+          20.431998467697966
+        ]
+      ],
+      "start": [
+        19.200000000000003,
+        16.367999359210852
+      ],
+      "to": "water-2"
+    },
+    {
+      "end": [
+        27.200000000000003,
+        21.279999839495414
+      ],
+      "from": "water-2",
+      "id": "waterfall-2",
+      "kind": "waterfall",
+      "lip": [
+        [
+          27.200000000000003,
+          17.2800009907282
+        ],
+        [
+          27.200000000000003,
+          17.6
+        ],
+        [
+          27.200000000000003,
+          19.200000000000003
+        ],
+        [
+          27.200000000000003,
+          20.8
+        ],
+        [
+          27.200000000000003,
+          21.279999839495414
+        ]
+      ],
+      "start": [
+        27.200000000000003,
+        17.2800009907282
+      ],
+      "to": "water-3"
+    }
+  ],
+  "terrain": {
+    "cliffEdges": [
+      {
+        "axis": "x",
+        "x": 11,
+        "y": 9
+      },
+      {
+        "axis": "y",
+        "x": 11,
+        "y": 9
+      },
+      {
+        "axis": "x",
+        "x": 12,
+        "y": 9
+      },
+      {
+        "axis": "x",
+        "x": 13,
+        "y": 9
+      },
+      {
+        "axis": "x",
+        "x": 14,
+        "y": 9
+      },
+      {
+        "axis": "x",
+        "x": 15,
+        "y": 9
+      },
+      {
+        "axis": "y",
+        "x": 16,
+        "y": 9
+      },
+      {
+        "axis": "y",
+        "x": 11,
+        "y": 10
+      },
+      {
+        "axis": "y",
+        "x": 16,
+        "y": 10
+      },
+      {
+        "axis": "y",
+        "x": 11,
+        "y": 11
+      },
+      {
+        "axis": "y",
+        "x": 16,
+        "y": 11
+      },
+      {
+        "axis": "y",
+        "x": 11,
+        "y": 12
+      },
+      {
+        "axis": "y",
+        "x": 16,
+        "y": 12
+      },
+      {
+        "axis": "x",
+        "x": 11,
+        "y": 14
+      },
+      {
+        "axis": "y",
+        "x": 11,
+        "y": 13
+      },
+      {
+        "axis": "x",
+        "x": 12,
+        "y": 14
+      },
+      {
+        "axis": "x",
+        "x": 13,
+        "y": 14
+      },
+      {
+        "axis": "x",
+        "x": 14,
+        "y": 14
+      },
+      {
+        "axis": "y",
+        "x": 16,
+        "y": 13
+      },
+      {
+        "axis": "x",
+        "x": 15,
+        "y": 14
+      },
+      {
+        "axis": "x",
+        "x": 16,
+        "y": 10
+      },
+      {
+        "axis": "x",
+        "x": 17,
+        "y": 10
+      },
+      {
+        "axis": "x",
+        "x": 18,
+        "y": 10
+      },
+      {
+        "axis": "x",
+        "x": 19,
+        "y": 10
+      },
+      {
+        "axis": "x",
+        "x": 20,
+        "y": 10
+      },
+      {
+        "axis": "y",
+        "x": 21,
+        "y": 10
+      },
+      {
+        "axis": "y",
+        "x": 21,
+        "y": 11
+      },
+      {
+        "axis": "y",
+        "x": 21,
+        "y": 12
+      },
+      {
+        "axis": "y",
+        "x": 21,
+        "y": 13
+      },
+      {
+        "axis": "x",
+        "x": 16,
+        "y": 15
+      },
+      {
+        "axis": "y",
+        "x": 16,
+        "y": 14
+      },
+      {
+        "axis": "x",
+        "x": 17,
+        "y": 15
+      },
+      {
+        "axis": "x",
+        "x": 18,
+        "y": 15
+      },
+      {
+        "axis": "x",
+        "x": 19,
+        "y": 15
+      },
+      {
+        "axis": "y",
+        "x": 21,
+        "y": 14
+      },
+      {
+        "axis": "x",
+        "x": 20,
+        "y": 15
+      }
+    ],
+    "heights": [
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      11.220396000000001,
+      11.161772000000001,
+      11.151728,
+      11.243191,
+      11.366373,
+      11.425273,
+      11.953142,
+      11.519577,
+      11.580184000000001,
+      11.672600000000001,
+      11.263387,
+      11.315724,
+      11.573811000000001,
+      12.054044000000001,
+      12.726504,
+      12.835504,
+      13.07649,
+      12.562059,
+      12.154285,
+      12.119303,
+      12.073767,
+      11.905602,
+      11.743030000000001,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      11.251504,
+      9.9,
+      10.014219,
+      10.264406000000001,
+      10.468406,
+      10.586557,
+      11.134453,
+      10.431059000000001,
+      10.532894,
+      11.539314000000001,
+      10.559153,
+      10.572547,
+      11.062238,
+      11.861109,
+      12.322262,
+      12.459007,
+      13.485864,
+      13.409798,
+      13.231053000000001,
+      12.987482,
+      12.589474000000001,
+      11.769931,
+      11.794393,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      11.408461,
+      10.079968000000001,
+      10.280218000000001,
+      10.738408,
+      10.749234000000001,
+      10.579695000000001,
+      11.434890000000001,
+      10.551427,
+      10.581359,
+      11.335132,
+      11.004233000000001,
+      10.798165000000001,
+      11.048300000000001,
+      11.368244,
+      11.449626,
+      11.872157,
+      13.267116,
+      13.999149000000001,
+      13.757398,
+      13.44108,
+      12.915854,
+      11.934733,
+      11.775081,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      11.552356,
+      10.439756000000001,
+      10.690743000000001,
+      11.846300000000001,
+      11.510106,
+      10.690346,
+      10.747304,
+      11.171819000000001,
+      10.940626,
+      11.568529,
+      11.354904000000001,
+      10.984191000000001,
+      10.976370000000001,
+      10.993833,
+      10.975933000000001,
+      11.576358,
+      12.592270000000001,
+      13.830964,
+      13.911482,
+      12.910029,
+      12.003406,
+      11.414444,
+      11.695436,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      11.512859,
+      11.62432,
+      11.875907,
+      11.903919,
+      11.870557,
+      11.721006000000001,
+      11.538503,
+      11.820718000000001,
+      12.059643000000001,
+      12.12996,
+      12.032116,
+      11.816793,
+      11.705329,
+      11.680997,
+      11.742102000000001,
+      12.066690000000001,
+      12.554596,
+      13.119012,
+      13.65,
+      13.027613,
+      12.425955,
+      11.980935,
+      11.704376,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      11.65,
+      11.65,
+      11.65,
+      11.65,
+      11.65,
+      11.65,
+      8.2,
+      8.2,
+      8.2,
+      8.2,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      11.65,
+      11.65,
+      11.65,
+      11.15,
+      11.15,
+      11.65,
+      8.2,
+      8.2,
+      8.2,
+      8.2,
+      12.4,
+      2.15,
+      2.15,
+      2.15,
+      2.15,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      11.65,
+      11.65,
+      11.65,
+      11.15,
+      11.15,
+      11.65,
+      8.2,
+      8.2,
+      8.2,
+      8.2,
+      12.4,
+      2.15,
+      2.15,
+      2.15,
+      2.15,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      11.65,
+      11.65,
+      11.65,
+      11.65,
+      11.65,
+      11.65,
+      8.2,
+      8.2,
+      8.2,
+      8.2,
+      12.4,
+      2.15,
+      2.15,
+      2.15,
+      2.15,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      2.15,
+      2.15,
+      2.15,
+      2.15,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4,
+      12.4
+    ],
+    "materials": [
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt",
+      "dirt"
+    ],
+    "splitVertices": [
+      {
+        "cellX": 11,
+        "cellY": 9,
+        "x": 11,
+        "y": 9,
+        "z": 8.2
+      },
+      {
+        "cellX": 11,
+        "cellY": 9,
+        "x": 12,
+        "y": 9,
+        "z": 8.2
+      },
+      {
+        "cellX": 11,
+        "cellY": 9,
+        "x": 11,
+        "y": 10,
+        "z": 8.2
+      },
+      {
+        "cellX": 12,
+        "cellY": 9,
+        "x": 13,
+        "y": 9,
+        "z": 8.2
+      },
+      {
+        "cellX": 13,
+        "cellY": 9,
+        "x": 14,
+        "y": 9,
+        "z": 8.2
+      },
+      {
+        "cellX": 14,
+        "cellY": 9,
+        "x": 15,
+        "y": 9,
+        "z": 8.2
+      },
+      {
+        "cellX": 15,
+        "cellY": 9,
+        "x": 16,
+        "y": 9,
+        "z": 8.2
+      },
+      {
+        "cellX": 11,
+        "cellY": 10,
+        "x": 11,
+        "y": 11,
+        "z": 8.2
+      },
+      {
+        "cellX": 11,
+        "cellY": 11,
+        "x": 11,
+        "y": 12,
+        "z": 8.2
+      },
+      {
+        "cellX": 11,
+        "cellY": 12,
+        "x": 11,
+        "y": 13,
+        "z": 8.2
+      },
+      {
+        "cellX": 11,
+        "cellY": 13,
+        "x": 12,
+        "y": 14,
+        "z": 8.2
+      },
+      {
+        "cellX": 11,
+        "cellY": 13,
+        "x": 11,
+        "y": 14,
+        "z": 8.2
+      },
+      {
+        "cellX": 12,
+        "cellY": 13,
+        "x": 13,
+        "y": 14,
+        "z": 8.2
+      },
+      {
+        "cellX": 13,
+        "cellY": 13,
+        "x": 14,
+        "y": 14,
+        "z": 8.2
+      },
+      {
+        "cellX": 14,
+        "cellY": 13,
+        "x": 15,
+        "y": 14,
+        "z": 8.2
+      },
+      {
+        "cellX": 15,
+        "cellY": 9,
+        "x": 16,
+        "y": 10,
+        "z": 8.2
+      },
+      {
+        "cellX": 16,
+        "cellY": 10,
+        "x": 16,
+        "y": 10,
+        "z": 2.15
+      },
+      {
+        "cellX": 16,
+        "cellY": 10,
+        "x": 17,
+        "y": 10,
+        "z": 2.15
+      },
+      {
+        "cellX": 15,
+        "cellY": 10,
+        "x": 16,
+        "y": 11,
+        "z": 8.2
+      },
+      {
+        "cellX": 16,
+        "cellY": 10,
+        "x": 16,
+        "y": 11,
+        "z": 2.15
+      },
+      {
+        "cellX": 17,
+        "cellY": 10,
+        "x": 18,
+        "y": 10,
+        "z": 2.15
+      },
+      {
+        "cellX": 18,
+        "cellY": 10,
+        "x": 19,
+        "y": 10,
+        "z": 2.15
+      },
+      {
+        "cellX": 19,
+        "cellY": 10,
+        "x": 20,
+        "y": 10,
+        "z": 2.15
+      },
+      {
+        "cellX": 20,
+        "cellY": 10,
+        "x": 21,
+        "y": 10,
+        "z": 2.15
+      },
+      {
+        "cellX": 20,
+        "cellY": 10,
+        "x": 21,
+        "y": 11,
+        "z": 2.15
+      },
+      {
+        "cellX": 15,
+        "cellY": 11,
+        "x": 16,
+        "y": 12,
+        "z": 8.2
+      },
+      {
+        "cellX": 16,
+        "cellY": 11,
+        "x": 16,
+        "y": 12,
+        "z": 2.15
+      },
+      {
+        "cellX": 20,
+        "cellY": 11,
+        "x": 21,
+        "y": 12,
+        "z": 2.15
+      },
+      {
+        "cellX": 15,
+        "cellY": 12,
+        "x": 16,
+        "y": 13,
+        "z": 8.2
+      },
+      {
+        "cellX": 16,
+        "cellY": 12,
+        "x": 16,
+        "y": 13,
+        "z": 2.15
+      },
+      {
+        "cellX": 20,
+        "cellY": 12,
+        "x": 21,
+        "y": 13,
+        "z": 2.15
+      },
+      {
+        "cellX": 15,
+        "cellY": 13,
+        "x": 16,
+        "y": 14,
+        "z": 8.2
+      },
+      {
+        "cellX": 16,
+        "cellY": 13,
+        "x": 16,
+        "y": 14,
+        "z": 2.15
+      },
+      {
+        "cellX": 20,
+        "cellY": 13,
+        "x": 21,
+        "y": 14,
+        "z": 2.15
+      },
+      {
+        "cellX": 16,
+        "cellY": 14,
+        "x": 17,
+        "y": 15,
+        "z": 2.15
+      },
+      {
+        "cellX": 16,
+        "cellY": 14,
+        "x": 16,
+        "y": 15,
+        "z": 2.15
+      },
+      {
+        "cellX": 17,
+        "cellY": 14,
+        "x": 18,
+        "y": 15,
+        "z": 2.15
+      },
+      {
+        "cellX": 18,
+        "cellY": 14,
+        "x": 19,
+        "y": 15,
+        "z": 2.15
+      },
+      {
+        "cellX": 19,
+        "cellY": 14,
+        "x": 20,
+        "y": 15,
+        "z": 2.15
+      },
+      {
+        "cellX": 20,
+        "cellY": 14,
+        "x": 21,
+        "y": 15,
+        "z": 2.15
+      }
+    ],
+    "surfaceId": "ground",
+    "voidMask": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "water": [
+    {
+      "cells": [
+        [
+          5,
+          9
+        ],
+        [
+          6,
+          9
+        ],
+        [
+          7,
+          9
+        ],
+        [
+          8,
+          9
+        ],
+        [
+          9,
+          9
+        ],
+        [
+          10,
+          9
+        ],
+        [
+          5,
+          10
+        ],
+        [
+          6,
+          10
+        ],
+        [
+          7,
+          10
+        ],
+        [
+          8,
+          10
+        ],
+        [
+          9,
+          10
+        ],
+        [
+          10,
+          10
+        ],
+        [
+          5,
+          11
+        ],
+        [
+          6,
+          11
+        ],
+        [
+          7,
+          11
+        ],
+        [
+          8,
+          11
+        ],
+        [
+          9,
+          11
+        ],
+        [
+          10,
+          11
+        ],
+        [
+          5,
+          12
+        ],
+        [
+          6,
+          12
+        ],
+        [
+          7,
+          12
+        ],
+        [
+          8,
+          12
+        ],
+        [
+          9,
+          12
+        ],
+        [
+          10,
+          12
+        ],
+        [
+          5,
+          13
+        ],
+        [
+          6,
+          13
+        ],
+        [
+          7,
+          13
+        ],
+        [
+          8,
+          13
+        ],
+        [
+          9,
+          13
+        ],
+        [
+          10,
+          13
+        ]
+      ],
+      "flow": [
+        1.6,
+        0
+      ],
+      "halves": [
+        [
+          5,
+          9,
+          0
+        ],
+        [
+          5,
+          9,
+          1
+        ],
+        [
+          6,
+          9,
+          0
+        ],
+        [
+          6,
+          9,
+          1
+        ],
+        [
+          7,
+          9,
+          0
+        ],
+        [
+          7,
+          9,
+          1
+        ],
+        [
+          8,
+          9,
+          0
+        ],
+        [
+          8,
+          9,
+          1
+        ],
+        [
+          9,
+          9,
+          0
+        ],
+        [
+          9,
+          9,
+          1
+        ],
+        [
+          10,
+          9,
+          0
+        ],
+        [
+          10,
+          9,
+          1
+        ],
+        [
+          5,
+          10,
+          0
+        ],
+        [
+          5,
+          10,
+          1
+        ],
+        [
+          6,
+          10,
+          0
+        ],
+        [
+          6,
+          10,
+          1
+        ],
+        [
+          7,
+          10,
+          0
+        ],
+        [
+          7,
+          10,
+          1
+        ],
+        [
+          8,
+          10,
+          0
+        ],
+        [
+          8,
+          10,
+          1
+        ],
+        [
+          9,
+          10,
+          0
+        ],
+        [
+          9,
+          10,
+          1
+        ],
+        [
+          10,
+          10,
+          0
+        ],
+        [
+          10,
+          10,
+          1
+        ],
+        [
+          5,
+          11,
+          0
+        ],
+        [
+          5,
+          11,
+          1
+        ],
+        [
+          6,
+          11,
+          0
+        ],
+        [
+          6,
+          11,
+          1
+        ],
+        [
+          7,
+          11,
+          0
+        ],
+        [
+          7,
+          11,
+          1
+        ],
+        [
+          8,
+          11,
+          0
+        ],
+        [
+          8,
+          11,
+          1
+        ],
+        [
+          9,
+          11,
+          0
+        ],
+        [
+          9,
+          11,
+          1
+        ],
+        [
+          10,
+          11,
+          0
+        ],
+        [
+          10,
+          11,
+          1
+        ],
+        [
+          5,
+          12,
+          0
+        ],
+        [
+          5,
+          12,
+          1
+        ],
+        [
+          6,
+          12,
+          0
+        ],
+        [
+          6,
+          12,
+          1
+        ],
+        [
+          7,
+          12,
+          0
+        ],
+        [
+          7,
+          12,
+          1
+        ],
+        [
+          8,
+          12,
+          0
+        ],
+        [
+          8,
+          12,
+          1
+        ],
+        [
+          9,
+          12,
+          0
+        ],
+        [
+          9,
+          12,
+          1
+        ],
+        [
+          10,
+          12,
+          0
+        ],
+        [
+          10,
+          12,
+          1
+        ],
+        [
+          5,
+          13,
+          0
+        ],
+        [
+          6,
+          13,
+          0
+        ],
+        [
+          6,
+          13,
+          1
+        ],
+        [
+          7,
+          13,
+          0
+        ],
+        [
+          7,
+          13,
+          1
+        ],
+        [
+          8,
+          13,
+          0
+        ],
+        [
+          8,
+          13,
+          1
+        ],
+        [
+          9,
+          13,
+          0
+        ],
+        [
+          9,
+          13,
+          1
+        ],
+        [
+          10,
+          13,
+          0
+        ],
+        [
+          10,
+          13,
+          1
+        ]
+      ],
+      "id": "water-1",
+      "level": 12,
+      "seed": {
+        "triangle": [
+          7,
+          11,
+          0
+        ],
+        "x": 13.599999883763301,
+        "y": 18.399999741250923
+      }
+    },
+    {
+      "cells": [
+        [
+          11,
+          9
+        ],
+        [
+          12,
+          9
+        ],
+        [
+          13,
+          9
+        ],
+        [
+          14,
+          9
+        ],
+        [
+          15,
+          9
+        ],
+        [
+          11,
+          10
+        ],
+        [
+          12,
+          10
+        ],
+        [
+          13,
+          10
+        ],
+        [
+          14,
+          10
+        ],
+        [
+          15,
+          10
+        ],
+        [
+          11,
+          11
+        ],
+        [
+          12,
+          11
+        ],
+        [
+          13,
+          11
+        ],
+        [
+          14,
+          11
+        ],
+        [
+          15,
+          11
+        ],
+        [
+          11,
+          12
+        ],
+        [
+          12,
+          12
+        ],
+        [
+          13,
+          12
+        ],
+        [
+          14,
+          12
+        ],
+        [
+          15,
+          12
+        ],
+        [
+          11,
+          13
+        ],
+        [
+          12,
+          13
+        ],
+        [
+          13,
+          13
+        ],
+        [
+          14,
+          13
+        ],
+        [
+          15,
+          13
+        ]
+      ],
+      "flow": [
+        0,
+        0
+      ],
+      "halves": [
+        [
+          11,
+          9,
+          0
+        ],
+        [
+          11,
+          9,
+          1
+        ],
+        [
+          12,
+          9,
+          0
+        ],
+        [
+          12,
+          9,
+          1
+        ],
+        [
+          13,
+          9,
+          0
+        ],
+        [
+          13,
+          9,
+          1
+        ],
+        [
+          14,
+          9,
+          0
+        ],
+        [
+          14,
+          9,
+          1
+        ],
+        [
+          15,
+          9,
+          0
+        ],
+        [
+          15,
+          9,
+          1
+        ],
+        [
+          11,
+          10,
+          0
+        ],
+        [
+          11,
+          10,
+          1
+        ],
+        [
+          12,
+          10,
+          0
+        ],
+        [
+          12,
+          10,
+          1
+        ],
+        [
+          13,
+          10,
+          0
+        ],
+        [
+          13,
+          10,
+          1
+        ],
+        [
+          14,
+          10,
+          0
+        ],
+        [
+          14,
+          10,
+          1
+        ],
+        [
+          15,
+          10,
+          0
+        ],
+        [
+          15,
+          10,
+          1
+        ],
+        [
+          11,
+          11,
+          0
+        ],
+        [
+          11,
+          11,
+          1
+        ],
+        [
+          12,
+          11,
+          0
+        ],
+        [
+          12,
+          11,
+          1
+        ],
+        [
+          13,
+          11,
+          0
+        ],
+        [
+          13,
+          11,
+          1
+        ],
+        [
+          14,
+          11,
+          0
+        ],
+        [
+          14,
+          11,
+          1
+        ],
+        [
+          15,
+          11,
+          0
+        ],
+        [
+          15,
+          11,
+          1
+        ],
+        [
+          11,
+          12,
+          0
+        ],
+        [
+          11,
+          12,
+          1
+        ],
+        [
+          12,
+          12,
+          0
+        ],
+        [
+          12,
+          12,
+          1
+        ],
+        [
+          13,
+          12,
+          0
+        ],
+        [
+          13,
+          12,
+          1
+        ],
+        [
+          14,
+          12,
+          0
+        ],
+        [
+          14,
+          12,
+          1
+        ],
+        [
+          15,
+          12,
+          0
+        ],
+        [
+          15,
+          12,
+          1
+        ],
+        [
+          11,
+          13,
+          0
+        ],
+        [
+          11,
+          13,
+          1
+        ],
+        [
+          12,
+          13,
+          0
+        ],
+        [
+          12,
+          13,
+          1
+        ],
+        [
+          13,
+          13,
+          0
+        ],
+        [
+          13,
+          13,
+          1
+        ],
+        [
+          14,
+          13,
+          0
+        ],
+        [
+          14,
+          13,
+          1
+        ],
+        [
+          15,
+          13,
+          0
+        ],
+        [
+          15,
+          13,
+          1
+        ]
+      ],
+      "id": "water-2",
+      "level": 9,
+      "seed": {
+        "triangle": [
+          13,
+          11,
+          1
+        ],
+        "x": 23.19999910751623,
+        "y": 18.399999741250923
+      }
+    },
+    {
+      "cells": [
+        [
+          16,
+          10
+        ],
+        [
+          17,
+          10
+        ],
+        [
+          18,
+          10
+        ],
+        [
+          19,
+          10
+        ],
+        [
+          20,
+          10
+        ],
+        [
+          16,
+          11
+        ],
+        [
+          17,
+          11
+        ],
+        [
+          18,
+          11
+        ],
+        [
+          19,
+          11
+        ],
+        [
+          20,
+          11
+        ],
+        [
+          16,
+          12
+        ],
+        [
+          17,
+          12
+        ],
+        [
+          18,
+          12
+        ],
+        [
+          19,
+          12
+        ],
+        [
+          20,
+          12
+        ],
+        [
+          16,
+          13
+        ],
+        [
+          17,
+          13
+        ],
+        [
+          18,
+          13
+        ],
+        [
+          19,
+          13
+        ],
+        [
+          20,
+          13
+        ],
+        [
+          16,
+          14
+        ],
+        [
+          17,
+          14
+        ],
+        [
+          18,
+          14
+        ],
+        [
+          19,
+          14
+        ],
+        [
+          20,
+          14
+        ]
+      ],
+      "flow": [
+        0,
+        0
+      ],
+      "halves": [
+        [
+          16,
+          10,
+          0
+        ],
+        [
+          16,
+          10,
+          1
+        ],
+        [
+          17,
+          10,
+          0
+        ],
+        [
+          17,
+          10,
+          1
+        ],
+        [
+          18,
+          10,
+          0
+        ],
+        [
+          18,
+          10,
+          1
+        ],
+        [
+          19,
+          10,
+          0
+        ],
+        [
+          19,
+          10,
+          1
+        ],
+        [
+          20,
+          10,
+          0
+        ],
+        [
+          20,
+          10,
+          1
+        ],
+        [
+          16,
+          11,
+          0
+        ],
+        [
+          16,
+          11,
+          1
+        ],
+        [
+          17,
+          11,
+          0
+        ],
+        [
+          17,
+          11,
+          1
+        ],
+        [
+          18,
+          11,
+          0
+        ],
+        [
+          18,
+          11,
+          1
+        ],
+        [
+          19,
+          11,
+          0
+        ],
+        [
+          19,
+          11,
+          1
+        ],
+        [
+          20,
+          11,
+          0
+        ],
+        [
+          20,
+          11,
+          1
+        ],
+        [
+          16,
+          12,
+          0
+        ],
+        [
+          16,
+          12,
+          1
+        ],
+        [
+          17,
+          12,
+          0
+        ],
+        [
+          17,
+          12,
+          1
+        ],
+        [
+          18,
+          12,
+          0
+        ],
+        [
+          18,
+          12,
+          1
+        ],
+        [
+          19,
+          12,
+          0
+        ],
+        [
+          19,
+          12,
+          1
+        ],
+        [
+          20,
+          12,
+          0
+        ],
+        [
+          20,
+          12,
+          1
+        ],
+        [
+          16,
+          13,
+          0
+        ],
+        [
+          16,
+          13,
+          1
+        ],
+        [
+          17,
+          13,
+          0
+        ],
+        [
+          17,
+          13,
+          1
+        ],
+        [
+          18,
+          13,
+          0
+        ],
+        [
+          18,
+          13,
+          1
+        ],
+        [
+          19,
+          13,
+          0
+        ],
+        [
+          19,
+          13,
+          1
+        ],
+        [
+          20,
+          13,
+          0
+        ],
+        [
+          20,
+          13,
+          1
+        ],
+        [
+          16,
+          14,
+          0
+        ],
+        [
+          16,
+          14,
+          1
+        ],
+        [
+          17,
+          14,
+          0
+        ],
+        [
+          17,
+          14,
+          1
+        ],
+        [
+          18,
+          14,
+          0
+        ],
+        [
+          18,
+          14,
+          1
+        ],
+        [
+          19,
+          14,
+          0
+        ],
+        [
+          19,
+          14,
+          1
+        ],
+        [
+          20,
+          14,
+          0
+        ],
+        [
+          20,
+          14,
+          1
+        ]
+      ],
+      "id": "water-3",
+      "level": 3,
+      "seed": {
+        "triangle": [
+          18,
+          12,
+          1
+        ],
+        "x": 31.20000011623671,
+        "y": 20.000001267469433
+      }
+    }
+  ],
+  "waterPolicy": "depth"
+}

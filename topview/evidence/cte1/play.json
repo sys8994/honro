@@ -1,0 +1,141 @@
+{
+  "before": {
+    "x": 4.8,
+    "y": 26.8,
+    "z": 0
+  },
+  "target": {
+    "x": 22.4,
+    "y": 25.7,
+    "z": 6.411321687499998,
+    "kind": "ground",
+    "id": "lab-ground",
+    "level": null,
+    "normal": {
+      "x": -0.3415730115927041,
+      "y": -0.05110585706425669,
+      "z": 0.9384647404805458
+    },
+    "landable": true,
+    "surfaceId": "lab-ground",
+    "triangleId": "lab-ground/cell/525/0",
+    "material": "grass"
+  },
+  "expected": {
+    "points": [
+      {
+        "x": 2520,
+        "y": 2891.25,
+        "z": 6.411321687499998,
+        "surfaceId": "lab-ground"
+      }
+    ],
+    "cost": 1452.4162543157315
+  },
+  "move": 1964,
+  "radius": 0.18666666666666668,
+  "revision": "cte1-8fd7ab3e6d72be16",
+  "step": 0.03333333333333333,
+  "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "profile": "honro-cte1-lab:honro-topview-1-profile-v1",
+  "initialUnits": 19,
+  "click": {
+    "x": 1150.1630060329226,
+    "y": 286.13919657497684,
+    "hit": {
+      "x": 2519.999999999997,
+      "y": 2891.250000000001,
+      "z": 6.4113216874999885,
+      "surfaceId": "lab-ground"
+    }
+  },
+  "walked": {
+    "foot": {
+      "x": 22.392175693636982,
+      "y": 25.700488587373744,
+      "z": 6.40850048165459
+    },
+    "move": 512.22760906816,
+    "display": "6.4 m",
+    "predictions": 0
+  },
+  "shot": {
+    "id": 1,
+    "args": [
+      "A11",
+      -0.0,
+      1,
+      false,
+      null
+    ],
+    "preview": {
+      "x": 45.00968051401974,
+      "y": 25.700488587373744,
+      "z": 0.03199999999999997
+    },
+    "guide": {
+      "angle": -0.0,
+      "power": 1,
+      "elevation": 45
+    },
+    "hit": {
+      "xyz": {
+        "x": 45.00968051401974,
+        "y": 25.700488587373744,
+        "z": 0.03199999999999997
+      },
+      "kind": "ground",
+      "id": "lab-ground"
+    }
+  },
+  "frameSamples": [
+    {
+      "frameWorkMs": 6.7999999998137355,
+      "calls": 25,
+      "triangles": 44813,
+      "guideMs": 0
+    },
+    {
+      "frameWorkMs": 2.800000000046566,
+      "calls": 25,
+      "triangles": 44813,
+      "guideMs": 0
+    },
+    {
+      "frameWorkMs": 3.3999999999068677,
+      "calls": 25,
+      "triangles": 44813,
+      "guideMs": 0.09999999986030161
+    },
+    {
+      "frameWorkMs": 1.6999999999534339,
+      "calls": 25,
+      "triangles": 44813,
+      "guideMs": 0
+    },
+    {
+      "frameWorkMs": 2.800000000046566,
+      "calls": 25,
+      "triangles": 44813,
+      "guideMs": 0
+    },
+    {
+      "frameWorkMs": 5.100000000093132,
+      "calls": 25,
+      "triangles": 44813,
+      "guideMs": 0
+    },
+    {
+      "frameWorkMs": 2,
+      "calls": 25,
+      "triangles": 44813,
+      "guideMs": 0
+    },
+    {
+      "frameWorkMs": 2.699999999953434,
+      "calls": 25,
+      "triangles": 44813,
+      "guideMs": 0.10000000009313226
+    }
+  ]
+}

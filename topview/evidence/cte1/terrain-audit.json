@@ -1,0 +1,757 @@
+[
+  {
+    "map": 1,
+    "revision": "3af7e9d0ca3d680b",
+    "dryGroundM2": 1766.8487,
+    "slopePercent": [
+      86.7632,
+      13.2368,
+      0,
+      0,
+      0
+    ],
+    "zP05P50P95": [
+      0,
+      1.5,
+      3
+    ],
+    "localReliefP50P95": [
+      0,
+      0.1022
+    ],
+    "connections": 6,
+    "walk": {
+      "nodes": 2452,
+      "components": 5,
+      "largest": 2243
+    },
+    "other": {
+      "deckBody": {
+        "faces": 20,
+        "projectedM2": 32.8479,
+        "surfaceM2": 42.1202
+      },
+      "deck": {
+        "faces": 4,
+        "projectedM2": 32.8479,
+        "surfaceM2": 32.8479
+      },
+      "valley": {
+        "faces": 81,
+        "projectedM2": 8737.4772,
+        "surfaceM2": 8814.7125
+      },
+      "cliff": {
+        "faces": 7730,
+        "projectedM2": 85.5702,
+        "surfaceM2": 310.1528
+      },
+      "bank": {
+        "faces": 93,
+        "projectedM2": 141.5269,
+        "surfaceM2": 161.072
+      },
+      "water": {
+        "faces": 58,
+        "projectedM2": 257.8867,
+        "surfaceM2": 257.8867
+      },
+      "riverbed": {
+        "faces": 58,
+        "projectedM2": 257.8867,
+        "surfaceM2": 257.8867
+      },
+      "ramp": {
+        "faces": 6,
+        "projectedM2": 30.4497,
+        "surfaceM2": 31.7348
+      },
+      "stairs": {
+        "faces": 20,
+        "projectedM2": 7.8907,
+        "surfaceM2": 7.8907
+      }
+    }
+  },
+  {
+    "map": 2,
+    "revision": "a599046abfb34953",
+    "dryGroundM2": 7145.4331,
+    "slopePercent": [
+      86.164,
+      13.836,
+      0,
+      0,
+      0
+    ],
+    "zP05P50P95": [
+      0,
+      3.0743,
+      6.1401
+    ],
+    "localReliefP50P95": [
+      0.05,
+      0.1
+    ],
+    "connections": 17,
+    "walk": {
+      "nodes": 9978,
+      "components": 21,
+      "largest": 7920
+    },
+    "other": {
+      "deckBody": {
+        "faces": 20,
+        "projectedM2": 51.8006,
+        "surfaceM2": 62.6081
+      },
+      "deck": {
+        "faces": 4,
+        "projectedM2": 51.8006,
+        "surfaceM2": 51.8006
+      },
+      "valley": {
+        "faces": 155,
+        "projectedM2": 13974.8487,
+        "surfaceM2": 14524.8421
+      },
+      "cliff": {
+        "faces": 46538,
+        "projectedM2": 582.7132,
+        "surfaceM2": 2157.8775
+      },
+      "bank": {
+        "faces": 141,
+        "projectedM2": 262.9113,
+        "surfaceM2": 290.5059
+      },
+      "water": {
+        "faces": 88,
+        "projectedM2": 687.8235,
+        "surfaceM2": 687.8235
+      },
+      "riverbed": {
+        "faces": 88,
+        "projectedM2": 687.8235,
+        "surfaceM2": 687.8235
+      },
+      "ramp": {
+        "faces": 12,
+        "projectedM2": 90.3256,
+        "surfaceM2": 94.2375
+      },
+      "stairs": {
+        "faces": 180,
+        "projectedM2": 54.9779,
+        "surfaceM2": 54.9779
+      }
+    }
+  },
+  {
+    "map": 3,
+    "revision": "7a256a138833e4aa",
+    "dryGroundM2": 5834.0102,
+    "slopePercent": [
+      90.9375,
+      9.0625,
+      0,
+      0,
+      0
+    ],
+    "zP05P50P95": [
+      -0.0188,
+      2.9215,
+      5.993
+    ],
+    "localReliefP50P95": [
+      0,
+      0.1
+    ],
+    "connections": 14,
+    "walk": {
+      "nodes": 8114,
+      "components": 13,
+      "largest": 7159
+    },
+    "other": {
+      "deckBody": {
+        "faces": 10,
+        "projectedM2": 9.8975,
+        "surfaceM2": 11.8467
+      },
+      "deck": {
+        "faces": 2,
+        "projectedM2": 9.8975,
+        "surfaceM2": 9.8975
+      },
+      "valley": {
+        "faces": 100,
+        "projectedM2": 13247.6218,
+        "surfaceM2": 13581.8891
+      },
+      "cliff": {
+        "faces": 19927,
+        "projectedM2": 239.968,
+        "surfaceM2": 833.8171
+      },
+      "bank": {
+        "faces": 156,
+        "projectedM2": 277.8173,
+        "surfaceM2": 305.654
+      },
+      "water": {
+        "faces": 114,
+        "projectedM2": 672.6347,
+        "surfaceM2": 672.6347
+      },
+      "riverbed": {
+        "faces": 114,
+        "projectedM2": 672.6347,
+        "surfaceM2": 672.6347
+      },
+      "ramp": {
+        "faces": 6,
+        "projectedM2": 29.7828,
+        "surfaceM2": 30.9049
+      },
+      "stairs": {
+        "faces": 200,
+        "projectedM2": 75.7332,
+        "surfaceM2": 75.7332
+      }
+    }
+  },
+  {
+    "map": 4,
+    "revision": "fff86f4824ddbdb4",
+    "dryGroundM2": 6115.418,
+    "slopePercent": [
+      83.9257,
+      16.0743,
+      0,
+      0,
+      0
+    ],
+    "zP05P50P95": [
+      -0.0394,
+      1.55,
+      4.6
+    ],
+    "localReliefP50P95": [
+      0.05,
+      0.1
+    ],
+    "connections": 8,
+    "walk": {
+      "nodes": 8698,
+      "components": 9,
+      "largest": 8219
+    },
+    "other": {
+      "valley": {
+        "faces": 138,
+        "projectedM2": 13200,
+        "surfaceM2": 13533.4478
+      },
+      "cliff": {
+        "faces": 21251,
+        "projectedM2": 254.1048,
+        "surfaceM2": 1091.0714
+      },
+      "bank": {
+        "faces": 47,
+        "projectedM2": 38.958,
+        "surfaceM2": 46.7792
+      },
+      "water": {
+        "faces": 27,
+        "projectedM2": 68.7139,
+        "surfaceM2": 68.7139
+      },
+      "riverbed": {
+        "faces": 27,
+        "projectedM2": 68.7139,
+        "surfaceM2": 68.7139
+      },
+      "ramp": {
+        "faces": 10,
+        "projectedM2": 58.922,
+        "surfaceM2": 61.1441
+      },
+      "stairs": {
+        "faces": 60,
+        "projectedM2": 25.8281,
+        "surfaceM2": 25.8281
+      }
+    }
+  },
+  {
+    "map": 5,
+    "revision": "5ff4367b39f709c3",
+    "dryGroundM2": 8016.6895,
+    "slopePercent": [
+      88.7843,
+      11.2157,
+      0,
+      0,
+      0
+    ],
+    "zP05P50P95": [
+      0,
+      4.5079,
+      14.9799
+    ],
+    "localReliefP50P95": [
+      0.0306,
+      0.1
+    ],
+    "connections": 24,
+    "walk": {
+      "nodes": 9609,
+      "components": 112,
+      "largest": 6522
+    },
+    "other": {
+      "deckBody": {
+        "faces": 20,
+        "projectedM2": 54.0022,
+        "surfaceM2": 67.7268
+      },
+      "deck": {
+        "faces": 4,
+        "projectedM2": 54.0022,
+        "surfaceM2": 54.0022
+      },
+      "valley": {
+        "faces": 513,
+        "projectedM2": 14853.9933,
+        "surfaceM2": 16490.2995
+      },
+      "cliff": {
+        "faces": 104698,
+        "projectedM2": 1094.1623,
+        "surfaceM2": 6897.8377
+      },
+      "bank": {
+        "faces": 330,
+        "projectedM2": 412.9307,
+        "surfaceM2": 459.7155
+      },
+      "water": {
+        "faces": 224,
+        "projectedM2": 868.1256,
+        "surfaceM2": 992.6325
+      },
+      "riverbed": {
+        "faces": 214,
+        "projectedM2": 848.772,
+        "surfaceM2": 848.772
+      },
+      "ramp": {
+        "faces": 12,
+        "projectedM2": 52.5014,
+        "surfaceM2": 55.6129
+      },
+      "stairs": {
+        "faces": 320,
+        "projectedM2": 110.1533,
+        "surfaceM2": 110.1533
+      }
+    }
+  },
+  {
+    "map": 6,
+    "revision": "130523f1b0cda41c",
+    "dryGroundM2": 7862.9334,
+    "slopePercent": [
+      86.8607,
+      13.1393,
+      0,
+      0,
+      0
+    ],
+    "zP05P50P95": [
+      -0.0955,
+      2.9738,
+      7.5
+    ],
+    "localReliefP50P95": [
+      0.0425,
+      0.1
+    ],
+    "connections": 18,
+    "walk": {
+      "nodes": 10069,
+      "components": 71,
+      "largest": 7267
+    },
+    "other": {
+      "deckBody": {
+        "faces": 30,
+        "projectedM2": 74.1666,
+        "surfaceM2": 89.7455
+      },
+      "deck": {
+        "faces": 6,
+        "projectedM2": 74.1666,
+        "surfaceM2": 74.1666
+      },
+      "valley": {
+        "faces": 323,
+        "projectedM2": 14651.1092,
+        "surfaceM2": 15419.2357
+      },
+      "cliff": {
+        "faces": 78164,
+        "projectedM2": 847.8289,
+        "surfaceM2": 3612.1259
+      },
+      "bank": {
+        "faces": 128,
+        "projectedM2": 219.0654,
+        "surfaceM2": 244.0249
+      },
+      "water": {
+        "faces": 94,
+        "projectedM2": 815.0735,
+        "surfaceM2": 815.0735
+      },
+      "riverbed": {
+        "faces": 94,
+        "projectedM2": 815.0735,
+        "surfaceM2": 815.0735
+      },
+      "ramp": {
+        "faces": 22,
+        "projectedM2": 106.0412,
+        "surfaceM2": 112.3122
+      },
+      "stairs": {
+        "faces": 80,
+        "projectedM2": 26.4174,
+        "surfaceM2": 26.4174
+      }
+    }
+  },
+  {
+    "map": 7,
+    "revision": "45df782877ce9e1b",
+    "dryGroundM2": 8876.1221,
+    "slopePercent": [
+      86.1826,
+      13.8174,
+      0,
+      0,
+      0
+    ],
+    "zP05P50P95": [
+      -0.006,
+      3.0997,
+      9.0162
+    ],
+    "localReliefP50P95": [
+      0.0358,
+      0.1
+    ],
+    "connections": 25,
+    "walk": {
+      "nodes": 10778,
+      "components": 163,
+      "largest": 5924
+    },
+    "other": {
+      "deckBody": {
+        "faces": 30,
+        "projectedM2": 70.4504,
+        "surfaceM2": 83.9254
+      },
+      "deck": {
+        "faces": 6,
+        "projectedM2": 70.4504,
+        "surfaceM2": 70.4504
+      },
+      "valley": {
+        "faces": 504,
+        "projectedM2": 15238.9748,
+        "surfaceM2": 15983.9001
+      },
+      "cliff": {
+        "faces": 135620,
+        "projectedM2": 1340.002,
+        "surfaceM2": 6968.1124
+      },
+      "bank": {
+        "faces": 145,
+        "projectedM2": 272.5868,
+        "surfaceM2": 304.2231
+      },
+      "water": {
+        "faces": 103,
+        "projectedM2": 532.1377,
+        "surfaceM2": 532.1377
+      },
+      "riverbed": {
+        "faces": 103,
+        "projectedM2": 532.1377,
+        "surfaceM2": 532.1377
+      },
+      "ramp": {
+        "faces": 30,
+        "projectedM2": 123.9208,
+        "surfaceM2": 131.2874
+      },
+      "stairs": {
+        "faces": 140,
+        "projectedM2": 44.898,
+        "surfaceM2": 44.898
+      }
+    }
+  },
+  {
+    "map": 8,
+    "revision": "9c8ad34bef9d1d89",
+    "dryGroundM2": 11910.6554,
+    "slopePercent": [
+      85.7161,
+      14.2839,
+      0,
+      0,
+      0
+    ],
+    "zP05P50P95": [
+      -0.0217,
+      4.365,
+      7.5263
+    ],
+    "localReliefP50P95": [
+      0.0473,
+      0.1
+    ],
+    "connections": 20,
+    "walk": {
+      "nodes": 15529,
+      "components": 79,
+      "largest": 13539
+    },
+    "other": {
+      "valley": {
+        "faces": 444,
+        "projectedM2": 16917.6807,
+        "surfaceM2": 17810.9258
+      },
+      "cliff": {
+        "faces": 108786,
+        "projectedM2": 1204.3696,
+        "surfaceM2": 5194.5299
+      },
+      "bank": {
+        "faces": 80,
+        "projectedM2": 91.1205,
+        "surfaceM2": 103.1055
+      },
+      "water": {
+        "faces": 52,
+        "projectedM2": 213.9488,
+        "surfaceM2": 213.9488
+      },
+      "riverbed": {
+        "faces": 52,
+        "projectedM2": 213.9488,
+        "surfaceM2": 213.9488
+      },
+      "ramp": {
+        "faces": 32,
+        "projectedM2": 169.3964,
+        "surfaceM2": 179.6642
+      },
+      "stairs": {
+        "faces": 80,
+        "projectedM2": 25.1983,
+        "surfaceM2": 25.1983
+      }
+    }
+  },
+  {
+    "map": 9,
+    "revision": "f1244a0e072fca3f",
+    "dryGroundM2": 6555.1903,
+    "slopePercent": [
+      87.1073,
+      12.8927,
+      0,
+      0,
+      0
+    ],
+    "zP05P50P95": [
+      0,
+      4.497,
+      9
+    ],
+    "localReliefP50P95": [
+      0.0272,
+      0.1
+    ],
+    "connections": 19,
+    "walk": {
+      "nodes": 8175,
+      "components": 78,
+      "largest": 6437
+    },
+    "other": {
+      "valley": {
+        "faces": 341,
+        "projectedM2": 13357.8791,
+        "surfaceM2": 14337.2301
+      },
+      "cliff": {
+        "faces": 73234,
+        "projectedM2": 737.9695,
+        "surfaceM2": 3852.7362
+      },
+      "bank": {
+        "faces": 173,
+        "projectedM2": 178.6187,
+        "surfaceM2": 200.8784
+      },
+      "water": {
+        "faces": 123,
+        "projectedM2": 221.3318,
+        "surfaceM2": 221.3318
+      },
+      "riverbed": {
+        "faces": 123,
+        "projectedM2": 221.3318,
+        "surfaceM2": 221.3318
+      },
+      "ramp": {
+        "faces": 30,
+        "projectedM2": 127.4716,
+        "surfaceM2": 135.3023
+      },
+      "stairs": {
+        "faces": 80,
+        "projectedM2": 24.7887,
+        "surfaceM2": 24.7887
+      }
+    }
+  },
+  {
+    "map": 10,
+    "revision": "e48c0ef7e6de22e8",
+    "dryGroundM2": 11286.0786,
+    "slopePercent": [
+      85.0773,
+      14.9227,
+      0,
+      0,
+      0
+    ],
+    "zP05P50P95": [
+      0,
+      4.3155,
+      8.9842
+    ],
+    "localReliefP50P95": [
+      0.0425,
+      0.1
+    ],
+    "connections": 25,
+    "walk": {
+      "nodes": 14020,
+      "components": 110,
+      "largest": 10333
+    },
+    "other": {
+      "valley": {
+        "faces": 412,
+        "projectedM2": 16569.657,
+        "surfaceM2": 17739.2
+      },
+      "cliff": {
+        "faces": 126617,
+        "projectedM2": 1301.867,
+        "surfaceM2": 6127.3636
+      },
+      "bank": {
+        "faces": 185,
+        "projectedM2": 152.9257,
+        "surfaceM2": 180.2358
+      },
+      "water": {
+        "faces": 141,
+        "projectedM2": 238.6277,
+        "surfaceM2": 238.6277
+      },
+      "riverbed": {
+        "faces": 141,
+        "projectedM2": 238.6277,
+        "surfaceM2": 238.6277
+      },
+      "ramp": {
+        "faces": 42,
+        "projectedM2": 180.4025,
+        "surfaceM2": 191.3175
+      },
+      "stairs": {
+        "faces": 80,
+        "projectedM2": 24.7887,
+        "surfaceM2": 24.7887
+      }
+    }
+  },
+  {
+    "map": "cte-lab",
+    "revision": "cte1-8fd7ab3e6d72be16",
+    "dryGroundM2": 1754.5867,
+    "slopePercent": [
+      39.9775,
+      0.5107,
+      6.5656,
+      42.6767,
+      10.2695
+    ],
+    "zP05P50P95": [
+      0,
+      1.3848,
+      9.5105
+    ],
+    "localReliefP50P95": [
+      0.5889,
+      1.7765
+    ],
+    "connections": 2,
+    "walk": {
+      "nodes": 2490,
+      "components": 5,
+      "largest": 2375
+    },
+    "voidM2": 23.04,
+    "other": {
+      "cliff": {
+        "faces": 58,
+        "projectedM2": 0,
+        "surfaceM2": 275.76
+      },
+      "water": {
+        "faces": 302,
+        "projectedM2": 270.3733,
+        "surfaceM2": 288.2933
+      },
+      "stairs": {
+        "faces": 12,
+        "projectedM2": 12.48,
+        "surfaceM2": 12.48
+      },
+      "deck": {
+        "faces": 2,
+        "projectedM2": 24.8,
+        "surfaceM2": 24.8
+      },
+      "deckBody": {
+        "faces": 10,
+        "projectedM2": 24.8,
+        "surfaceM2": 28.796
+      }
+    }
+  }
+]

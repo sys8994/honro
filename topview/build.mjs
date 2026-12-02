@@ -12,6 +12,7 @@ import {modelFiles,projectAuthors} from '../shared/build.mjs';
 import {unpackJson} from '../shared/json-pool.mjs';
 import {writeGenerated} from '../shared/write-generated.mjs';
 import {minify} from 'terser';
+import {writePacket,labSource,labPacket} from './tools/cte-map-cli.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.dirname(here);
@@ -44,6 +45,7 @@ export async function buildTopview() {
   // Keep the compiler's canonical JSON in Git. Pages downloads the same
   // data compressed, without placing two copies of the maps in the site.
   const dataDir=path.join(here,'data');
+  await writePacket(labSource,labPacket);
   for(const name of await fs.readdir(dataDir)){
     if(!name.endsWith('-world3d-map3.json'))continue;
     const source=path.join(dataDir,name), target=source+'.gz';
