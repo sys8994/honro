@@ -189,7 +189,7 @@ export function createCteMovement(packet,collision) {
     }
     return faces;
   }
-  function standIssue(p,r=0,occupied,ignoreSlope=false,ignoreProp,terrainDomain=false) {
+  function standIssue(p,r=0,occupied,ignoreSlope=false,ignoreProp,terrainDomain=false,{allowWater=false}={}) {
     const stands=f=>f?.landable&&(ignoreSlope||walkable(f));
     if(!p?.landable)return 'missing landable support';
     if(!stands(p))return 'slope exceeds the walk limit';
@@ -204,7 +204,7 @@ export function createCteMovement(packet,collision) {
     if(link) {
       const {t,u}=linkPosition(link,p.x,p.y);
       if(Math.abs(u)+r>link.width/2+EPS)return 'connector is too narrow for this footprint';
-      if((t>=r&&link.length-t>=r)||footprint(p,r).every(f=>stands(f)&&!waterDepth(f)))return;
+      if((t>=r&&link.length-t>=r)||footprint(p,r).every(f=>stands(f)&&(allowWater||!waterDepth(f))))return;
       return 'unsupported connector entrance';
     }
     // The ground-side half of a body may overlap an entrance at the same
@@ -214,7 +214,7 @@ export function createCteMovement(packet,collision) {
       const end=t<entry.length/2?0:1;
       if(nearEnd(entry,p.x,p.y,r)&&Math.abs(u)+r<=entry.width/2+EPS
         && Math.abs(p.z-entry.endZ[end])<.06
-        && footprint(p,r).every(f=>stands(f)&&!waterDepth(f)))return;
+        && footprint(p,r).every(f=>stands(f)&&(allowWater||!waterDepth(f))))return;
     }
     const step=cellMeters;
     const col=x=>Math.max(0,Math.min(width-1,Math.floor((x-origin[0])/step)));
@@ -224,7 +224,7 @@ export function createCteMovement(packet,collision) {
       const dx=p.x-(origin[0]+cx*step),dy=p.y-(origin[1]+cy*step);
       if(sq(dx-Math.max(0,Math.min(step,dx)))+sq(dy-Math.max(0,Math.min(step,dy)))<=sq(r+EPS))return 'footprint touches void';
     }
-    if(depthLimit!==undefined){
+    if(!allowWater&&depthLimit!==undefined){
       if(waterDepth(p)>depthLimit+EPS)return 'water exceeds the walk depth';
       if(r>EPS)for(const area of deepAreas(p.x-r,p.y-r,p.x+r,p.y+r)){
         if(area.points.some((a,i)=>edgeDistance2(p,a,area.points[(i+1)%area.points.length])<sq(r-EPS)))
@@ -232,7 +232,8 @@ export function createCteMovement(packet,collision) {
       }
     }
     for(const face of collision.faces(p.x-r,p.y-r,p.x+r,p.y+r)) {
-      if(depthLimit===undefined&&face.kind==='water'&&face.n.z>EPS || !ignoreSlope&&face.kind==='ground'&&face.n.z<MIN_NORMAL-EPS) {
+      const blockedWater=!allowWater&&depthLimit===undefined&&face.kind==='water'&&face.n.z>EPS;
+      if(blockedWater||!ignoreSlope&&face.kind==='ground'&&face.n.z<MIN_NORMAL-EPS) {
         if(touches(p,r,face.vertices))return face.kind==='water'?`footprint touches water ${face.id}`:'footprint overlaps a steep triangle';
       }
     }

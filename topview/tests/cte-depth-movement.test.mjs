@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {createMap} from '../editor/terrain-edit.mjs';
-import {buildCtePacket,previewCteFlood} from '../src/cte/map.mjs';
+import {buildCtePacket,cteRuntimeMap,previewCteFlood} from '../src/cte/map.mjs';
+import {CTE_ACTORS} from '../src/cte/editor-actors.mjs';
 import {createCteMovement} from '../src/cte/movement.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 
@@ -70,4 +72,32 @@ test('A dry deck remains walkable above a flooded non-walkable channel',()=>{
   assert.equal(movement.waterDepth(bottom),1);
   assert.equal(movement.canStand(bottom,.18),false);
   assert.equal(movement.walk(movement.surfaceAt(1.6,3),movement.surfaceAt(7.4,3),.18).complete,true);
+});
+
+test('Wet Doodads and buildings use the terrain height in both water policies',()=>{
+  const catalog=JSON.parse(readFileSync(new URL('../editable/terrain/doodads.json',import.meta.url)));
+  for(const legacy of [false,true]){
+    const map=fill(createMap({width:20,height:14,cellMeters:1,initialHeight:-1.25}),3.5,3.5,0);
+    if(legacy){
+      delete map.waterPolicy;
+      delete map.water[0].seed;
+      delete map.water[0].halves;
+    }
+    const surfaceId=map.terrain.surfaceId;
+    map.entities=[
+      {id:'rock',kind:'doodad',asset:'rock_small',x:3.5,y:3.5,surfaceId},
+      {id:'pine',kind:'doodad',asset:'pine_a',x:6.5,y:3.5,surfaceId},
+      {id:'ruin',kind:'doodad',asset:'ruin_gate',editorBuilding:true,x:7.5,y:9.5,surfaceId},
+      {id:'gate',kind:'unit',asset:'refuge_gate',radius:CTE_ACTORS.refuge_gate.radius,x:15,y:8,surfaceId}
+    ];
+    const packet=buildCtePacket(map,catalog);
+    assert.deepEqual(packet.placements.map(({id,z})=>[id,z]),
+      [['rock',-1.25],['pine',-1.25],['ruin',-1.25],['gate',-1.25]]);
+    assert.ok(packet.placements.find(row=>row.id==='ruin').foundations.length>1);
+    assert.ok(cteRuntimeMap(packet).objects.every(row=>row.cteAnchor.z===-1.25));
+    const movement=createCteMovement(packet,buildWorldCollision(packet));
+    assert.equal(movement.canStand(movement.surfaceAt(12,2),.25),false);
+    map.entities.push({id:'hero',kind:'unit',asset:'seolo',x:12,y:2,surfaceId});
+    assert.throws(()=>buildCtePacket(map,catalog),/hero: (?:footprint touches water|water exceeds the walk depth)/);
+  }
 });

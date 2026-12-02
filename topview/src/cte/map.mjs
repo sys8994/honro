@@ -2,6 +2,7 @@ import {buildWorldCollision} from '../world3d-collision.mjs';
 import {containsFootprint, createCteMovement, MAX_WALK_SLOPE, placementOverlaps} from './movement.mjs';
 import {compileWater, previewFlood, WATER_DEPTH_LIMIT} from './water.mjs';
 import {validateWaterfall, waterfallCandidates} from './waterfalls.mjs';
+import {cteActor} from './editor-actors.mjs';
 
 export const CTE_SCHEMA = 1;
 export const GROUND_MATERIALS = ['grass', 'path', 'dirt', 'rock'];
@@ -463,6 +464,7 @@ function foundationSamples(rings) {
 export function resolveCtePlacement(row,{collision,movement,bounds,playBounds,doodads={},placements=[]}) {
   const prop=row.kind==='doodad'&&Object.hasOwn(doodads,row.asset)?doodads[row.asset]:undefined;
   const terrainDomain=!!prop&&!row.editorBuilding;
+  const allowWater=!!prop||row.kind==='unit'&&cteActor(row)?.building===true;
   const limit=terrainDomain?(movement.terrainBounds??collision.bounds??bounds):
     (movement.playBounds??playBounds??bounds??collision.bounds);
   const {id,x:px,y:py}=row;
@@ -483,24 +485,15 @@ export function resolveCtePlacement(row,{collision,movement,bounds,playBounds,do
     if(foundations){
       for(const p of foundationSamples(foundations)){
         const foot=collision.support(p.x,p.y,Infinity,f=>f.landable&&f.surfaceId===row.surfaceId);
-        const issue=movement.standIssue(foot,0,undefined,false,id,terrainDomain);
+        const issue=movement.standIssue(foot,0,undefined,false,id,terrainDomain,{allowWater});
         check(!issue,id,`${issue} at foundation (${p.x}, ${p.y})`);
         check(prop.surfaces.includes(foot.material),id,`Doodad foundation has an invalid material at (${p.x}, ${p.y})`);
       }
     }else{
-      const issue=movement.standIssue(surface,radius,undefined,false,id,terrainDomain);
+      const issue=movement.standIssue(surface,radius,undefined,false,id,terrainDomain,{allowWater});
       check(!issue,id,`${issue} at (${px}, ${py})`);
       if(prop)check(movement.footprint(surface,radius).every(f=>f&&prop.surfaces.includes(f.material)),id,
         `Doodad footprint has an invalid material at (${px}, ${py})`);
-    }
-    if(prop&&movement.waterDepthLimit!==undefined){
-      const shape={x:px,y:py,radius,foundations};
-      const points=foundations?foundations.flat():[{x:px-radius,y:py-radius},{x:px+radius,y:py+radius}];
-      const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
-      const wet=[...collision.faces(Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys))].find(face=>
-        face.kind==='water'&&face.n.z>EPS&&(surface?.kind==='ground'||face.a.z>(surface?.z??z)+EPS)
-        &&placementOverlaps(shape,{foundations:[face.vertices]}));
-      check(!wet,id,`Doodad footprint must be dry (water ${wet?.id})`);
     }
     if(prop?.type==='cliff'){
       const reach=prop.rimDistance/27.5;
