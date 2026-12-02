@@ -74,3 +74,11 @@ PC 1440·1140·1040px의 정비 폭은 각각 780·706.8·650px였다. 333px 세
 1차 전후 캡처는 위 표에 있다. 후속 실제 캡처와 브라우저 기록은 `_local/reports/ui3a-followup/`의 `desktop`, `fixture`, `portrait`, `landscape`, `practice`, `failure`에 남겼다.
 
 `npm run build`, `npm --prefix game run typecheck`, `npm run test:camp-persistence`, `npm run test:journey-stage-departure`를 통과했다. `test:rest-hub-journey-flow`는 이동·저장·디버그 11개 사례가 통과했고, 이어지는 허공터 케이스에서 테스트 더블의 `HonroPortraits.markup`이 없어 중단됐다. 동일한 중단을 기준판에서도 재현했고 실제 Chromium의 허공터는 통과했다.
+
+## 정비 중 동행 직접 전환
+
+정비를 열 때 기존 장면의 캔버스와 동행 클릭 대상을 함께 이동한다. PC에서는 왼쪽, 모바일에서는 위쪽에 둔다. 동행을 누르면 같은 캔버스와 정비창을 유지한 채 선택 인물이 바뀌고, 현재 탭을 이어서 사용한다. 선택 인물은 이름표에 표시한다. 667×333에서는 아래 정비창만 스크롤해 3D 시연과 설명을 함께 볼 수 있다.
+
+격리한 브라우저에서 9장 휴식터에 네 동행이 있는 조건을 구성했다. 1140×720, 390×844, 667×333에서 각 동행을 직접 선택해 인물과 이름표, 탭, 캔버스 동일성을 대조했다. 667×333에서는 정비창을 스크롤한 뒤 3D 시연 캔버스 전체와 네 동행이 동시에 보였다. 모바일 세로와 짧은 가로에서도 급소시 투자·장착·새로고침 후 기록을 확인했다. 모델 높이에 따라 말풍선 그림이 PC의 37px에서 짧은 가로의 약 31px로 줄었으며, 입력 영역은 44×44px였다.
+
+실제 캡처는 `_local/reports/ui3a-live-camp/fixture-final/`의 `1140-live-camp-switching.jpg`, `390-live-camp-switching.jpg`, `667-live-camp-switching.jpg`, `667-preview-after.jpg`에 남겼다.
