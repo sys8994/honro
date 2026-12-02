@@ -9,7 +9,7 @@ import {actorBody} from './body.mjs';
 import {drawWorldOverlay, WorldMarks, worldAimPreview} from './world3d-overlay.mjs';
 import {WorldBattleDiagnostics} from './world3d-debug.mjs';
 import {worldLight} from './world3d-light.mjs';
-import {createWorldSky} from './world3d-sky.mjs';
+import {createWorldSky,prepareForestCanopy} from './world3d-sky.mjs';
 import {previewView} from './world3d-skill-preview-view.mjs';
 import {CameraImpacts} from './world3d-camera-impact.mjs';
 import {WorldProjectiles} from './world3d-projectiles.mjs';
@@ -56,11 +56,11 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const finish=objectArt(query);
   const terrain=buildWorldTerrain(map,packet,landscape,art,spatial);
   const gate=loadCutsceneGate(base,map);
-  const [propsReport,actorLibrary,projectileModels,gateModel]=await Promise.all([
+  const [propsReport,actorLibrary,projectileModels,gateModel,,forest]=await Promise.all([
     gate.then(model=>buildWorldProps(map,props,terrain,finish,model&&withdrawalGateId)),loadWorldActors(base,finish,undefined,map.meta.stage),
     query.get('vfx')==='0'?null:loadFlightModels().catch(error=>{
       console.warn('Full 3D projectile models unavailable',error);return null;
-    }),gate,terrain.ready,
+    }),gate,terrain.ready,prepareForestCanopy(),
   ]);
   const styles=map.meta.map3?Object.fromEntries(packet.connectors.map(link=>[link.id,link.finish??'off'])):undefined;
   const trim=packet.collision&&(styles||art?.materialFinish)
@@ -190,7 +190,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.actorGroup=new THREE.Group();
       world.add(this.actorGroup);
       const grass=ground.find(mesh=>mesh.userData.terrain==='grass')?.material;
-      this.sky=createWorldSky(world,map.meta.stage,packet,grass,art);
+      this.sky=createWorldSky(world,map.meta.stage,packet,grass,art,forest);
       this.actors3d=actorLibrary.create(this.actorGroup,terrain,projection);
       this.marks3d=new WorldMarks(world,terrain,spatial);
       if(map.meta.map3)this.cutsceneArt=createCutsceneArt(world,map,terrain,propsReport.placed,gateModel);

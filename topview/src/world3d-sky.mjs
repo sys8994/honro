@@ -126,13 +126,59 @@ function texture(data,width,height,format,wrapT=THREE.ClampToEdgeWrapping,mipmap
   return result;
 }
 
-export function createWorldSky(world,stage,packet,grass,art){
-  sourcePixels??={ridge:skylinePixels(2048),mountains:mountainPixels(1024),
+let canopyLoad;
+export function prepareForestCanopy(){
+  if(!canopyLoad){
+    const loader=new THREE.ImageLoader();
+    const maps=['canopy-albedo','canopy-normal-ao'].map(role=>
+      loader.loadAsync(new URL('../assets/world3d/forest/'+role+'.webp',import.meta.url).href));
+    canopyLoad=Promise.all(maps).then(([albedo,detail])=>{
+      const canvas=document.createElement('canvas');
+      const size=128;
+      canvas.width=canvas.height=size;
+      const ctx=canvas.getContext('2d',{willReadFrequently:true});
+      ctx.drawImage(albedo,0,0,size,size);
+      const leaves=ctx.getImageData(0,0,size,size).data;
+      ctx.clearRect(0,0,size,size);
+      ctx.drawImage(detail,0,0,size,size);
+      const occlusion=ctx.getImageData(0,0,size,size).data;
+      // Filter the same bake into the angular atlas. No new far-sky sample.
+      function crown(u,v){
+        const x=Math.floor(u*size)&(size-1),y=Math.floor(v*size)&(size-1);
+        const i=(y*size+x)*4;
+        return leaves[i+3]/255*(.29+.71*occlusion[i+2]/255);
+      }
+      return {albedo,detail,ridge:skylinePixels(2048,crown),mountains:mountainPixels(1024,crown)};
+    }).catch(error=>{
+      console.warn('Full 3D forest canopy maps unavailable',error);
+      canopyLoad=null;
+      return null;
+    });
+  }
+  return canopyLoad;
+}
+
+function forestTexture(image,colorSpace){
+  if(!image)return null;
+  const texture=new THREE.Texture(image);
+  texture.colorSpace=colorSpace;
+  texture.flipY=false;
+  texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+  texture.anisotropy=4;
+  texture.needsUpdate=true;
+  return texture;
+}
+
+export function createWorldSky(world,stage,packet,grass,art,forest){
+  sourcePixels??={
     cloud:cloudPixels(256),star:starPixels(2048,1024)};
   const uniforms={
-    skyline:{value:texture(sourcePixels.ridge,2048,1,THREE.RGBAFormat)},
-    mountains:{value:texture(sourcePixels.mountains,1024,mountainBand*3,THREE.RGBAFormat,THREE.ClampToEdgeWrapping,true)},
+    skyline:{value:texture(forest?.ridge??skylinePixels(2048),2048,1,THREE.RGBAFormat)},
+    mountains:{value:texture(forest?.mountains??mountainPixels(1024),1024,mountainBand*3,THREE.RGBAFormat,THREE.ClampToEdgeWrapping,true)},
     clouds:{value:texture(sourcePixels.cloud,256,256,THREE.RedFormat,THREE.RepeatWrapping,true)},
+    canopyAlbedo:{value:forestTexture(forest?.albedo,THREE.SRGBColorSpace)},
+    canopyDetail:{value:forestTexture(forest?.detail,THREE.NoColorSpace)},
+    forestReady:{value:!!forest},
     stars:{value:texture(sourcePixels.star,2048,1024,THREE.RedFormat)},
     zenith:{value:new THREE.Color()}, horizon:{value:new THREE.Color()},
     air:{value:new THREE.Color()}, ridgeTint:{value:new THREE.Color()},
@@ -217,6 +263,8 @@ export function createWorldSky(world,stage,packet,grass,art){
       uniforms.mountains.value.dispose();
       uniforms.clouds.value.dispose();
       uniforms.stars.value.dispose();
+      uniforms.canopyAlbedo.value?.dispose();
+      uniforms.canopyDetail.value?.dispose();
     },
   };
 }

@@ -171,7 +171,8 @@ void main(){
 `;
 const fragmentShader=`
 uniform vec3 ridgeTint,ridgeShade,ridgeMist,lightTint,lightDirection;
-uniform sampler2D clouds,grassMap;
+uniform sampler2D clouds,grassMap,canopyAlbedo,canopyDetail;
+uniform bool forestReady;
 uniform vec3 grassTint;
 uniform float grassFrequency,seamLight;
 varying vec3 point,surfaceNormal;
@@ -200,7 +201,27 @@ void main(){
     land=mix(ground,land,smoothstep(.025,.60,blend.y+shape*.035));
   }
   float distanceToEye=distance(point,cameraPosition);
-  float mist=clamp(smoothstep(16.,132.,distanceToEye)*.79+
+
+  float wooded=forest*(1.-stone)*smoothstep(.14,.49,blend.y)*(1.-.94*blend.z);
+  float canopyStrength=wooded*(1.-smoothstep(70.,145.,distanceToEye));
+  if(forestReady && canopyStrength>.022){
+    vec2 across=vec2(.926,.378), uphill=vec2(-.378,.926);
+    vec2 crownUV=vec2(dot(uv,across),dot(uv,uphill))*.04166667;
+    crownUV+=vec2(shape*.28,wash*.11);
+    vec4 albedo=texture2D(canopyAlbedo,crownUV);
+    vec3 detail=texture2D(canopyDetail,crownUV).rgb;
+    vec3 east=vec3(across.x,0.,across.y), south=vec3(uphill.x,0.,uphill.y);
+    vec3 tangent=normalize(east-normal*dot(normal,east));
+    vec3 bitangent=normalize(south-normal*dot(normal,south)-tangent*dot(tangent,south));
+    vec2 folds=(detail.rg*2.-1.)*.35;
+    float crownLight=dot(normalize(normal+tangent*folds.x+bitangent*folds.y),lightDirection)*.5+.5;
+    vec3 canopy=mix(ridgeShade*.70,ridgeTint*.97,crownLight);
+    canopy*=(.35+albedo.g*2.34)*mix(.52,1.08,detail.b);
+    canopy=mix(canopy,canopy*(lightTint*.39+vec3(.70)),crownLight*.30);
+    vec3 between=land*mix(.51,.79,detail.b);
+    land=mix(land,mix(between,canopy,albedo.a),clamp(canopyStrength*1.22,0.,1.));
+  }
+  float mist=clamp(smoothstep(18.,141.,distanceToEye)*.75+
     blend.z*smoothstep(10.,76.,distanceToEye)*.24,0.,.94);
   vec3 color=mix(land,ridgeMist,mist);
   gl_FragColor=vec4(color,1.);
@@ -211,7 +232,7 @@ void main(){
 export function buildWorldHorizon(world,packet,stage,sky,grass,art){
   const [west,north,east,south]=packet.bounds;
   const sample=edgeSurface(packet), ranges=ridges(packet.bounds,stage);
-  const keys=['ridgeTint','ridgeShade','ridgeMist','lightTint','lightDirection','clouds','seamLight'];
+  const keys=['ridgeTint','ridgeShade','ridgeMist','lightTint','lightDirection','clouds','seamLight','canopyAlbedo','canopyDetail','forestReady'];
   const uniforms=Object.fromEntries(keys.map(key=>[key,sky[key]]));
   uniforms.grassMap={value:grass?.map??null};
   uniforms.grassTint={value:grass?.color??new THREE.Color(0xffffff)};

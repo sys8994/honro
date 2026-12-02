@@ -45,7 +45,7 @@ export function reliefNoise(x,y,period=0){
 }
 
 export const mountainBand=128;
-export function mountainPixels(width){
+export function mountainPixels(width,crown){
   const pixels=new Uint8Array(width*mountainBand*12);
   for(let layer=0;layer<folds.length;layer++)for(let y=0;y<mountainBand;y++){
     // Padding keeps trilinear filtering from borrowing the adjacent range.
@@ -64,12 +64,14 @@ export function mountainPixels(width){
         if(rock)granite=Math.max(granite,side*weight*(1-down)*1.47);
       }
       const slope=reliefNoise(u*68-down*3,down*9+layer*13,68);
-      const crowns=reliefNoise(u*147+down*4,down*22+layer*19,147);
+      const crowns=crown?crown(u*(62+layer*16)+down*.91,down*(3+layer)+layer*.37):
+        reliefNoise(u*147+down*4,down*22+layer*19,147);
       const joints=reliefNoise(u*108-down*6,down*9+layer*24,108);
       const i=((layer*mountainBand+y)*width+x)*4;
       pixels[i]=Math.round(clamp01(.5+normal*.88+(slope-.5)*.22)*255);
       pixels[i+1]=Math.round(clamp01((granite-.18)*1.8)*(.52+joints*.48)*255);
-      pixels[i+2]=Math.round(clamp01(slope*.61+crowns*.31+.12*(1-granite))*255);
+      const textureWeight=(.52-.095*layer)*(1-clamp01(granite));
+      pixels[i+2]=Math.round(clamp01(blend(slope,crowns,textureWeight)+.10*(1-granite))*255);
       pixels[i+3]=Math.round(clamp01(valley)*255);
     }
   }
@@ -97,14 +99,16 @@ function ridgeAt(profile,angle){
   return blend(rounded,blend(y0,y1,t),Math.max(edge0,edge1));
 }
 
-export function skylinePixels(width){
+export function skylinePixels(width,crown){
   const pixels=new Uint8Array(width*4);
   for(let x=0;x<width;x++){
     const bearing=(x+.5)/width*360;
     for(let layer=0;layer<ranges.length;layer++){
       const crest=ridgeAt(ranges[layer],bearing);
       const chisel=reliefNoise(bearing*128/360,2+layer,128)-.5;
-      pixels[x*4+layer]=Math.round((crest+chisel*.37+2)/18*255);
+      const exposed=folds[layer].some(([center,,span,,rock])=>rock&&Math.abs(angleDelta(bearing,center))<span*.85);
+      const crowns=crown&&!exposed?crown(bearing*(62+16*layer)/360,.41+layer*.11)*(.23-.067*layer):0;
+      pixels[x*4+layer]=Math.round((crest+chisel*.37+crowns+2)/18*255);
     }
     pixels[x*4+3]=255;
   }
