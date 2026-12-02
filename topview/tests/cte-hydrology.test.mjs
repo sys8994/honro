@@ -99,6 +99,11 @@ test('continuous heightfield carries varying depth and direction into all four k
     assert.ok(Math.abs(water.z-z)<1e-5&&Math.abs(movement.waterDepth(support)-d)<1e-5);
   }
   assert.deepEqual(source,initial);
+  const roundedPacket=structuredClone(packet);
+  const roughness=roundedPacket.surfaceEffects.waterCurrent;
+  const visualIndex=roughness.findIndex(n=>n>0);
+  roughness[visualIndex]+=Number.EPSILON*4;
+  assert.deepEqual(cteRevisionPayload(roundedPacket),cteRevisionPayload(packet));
   flat(source,line(18,20,9),9.8);
   assert.ok(resolveCteHydrology(source).water[0].halves.length<330);
 });

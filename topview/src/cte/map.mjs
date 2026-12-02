@@ -218,10 +218,14 @@ export function applyCteHydrology(source) {
 
 export function cteRevisionPayload(packet) {
   const {collision,cte,placements,bounds,falls,hydrology,surfaceFields,surfaceEffects}=packet;
-  return {cte,bounds,collision,placements,falls,...(hydrology?{
+  const geometry={cte,bounds,collision,placements,falls};
+  if(!hydrology)return geometry;
+  // JS engines can round atan/pow in these shader coefficients differently.
+  // Canonicalize their hash precision while preserving physical vertices.
+  return {...geometry,
     hydrology:{mode:hydrology.mode,autoBasins:hydrology.autoBasins,outlets:hydrology.outlets,reaches:hydrology.reaches},
-    waterFields:surfaceFields.water,waterCurrent:surfaceEffects.waterCurrent
-  }:{})};
+    waterFields:surfaceFields.water,
+    waterCurrent:surfaceEffects.waterCurrent.map(n=>Math.round(n*1e6)/1e6)};
 }
 
 function legacyWetPolygon(triangle, level) {
