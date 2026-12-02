@@ -126,12 +126,21 @@ function gateTransform(map, terrain, object) {
   return {at: a.lerp(b, .5), yaw: -Math.atan2(d.z, d.x), scale: [Math.hypot(d.x, d.z) / 1.55, size, size]};
 }
 
+function cteGateTransform(object,at,yaw) {
+  const size=object.width/176,foundation=object.cteAnchor.foundations;
+  if(!foundation)return {at,yaw,scale:[size,size,size]};
+  const [a,b]=foundation.map(ring=>ring.reduce((center,p)=>center.addScaledVector(
+    new THREE.Vector2(p.x,p.y),1/ring.length),new THREE.Vector2()));
+  const delta=b.sub(a);
+  return {at,yaw:-delta.angle(),scale:[delta.length()/1.55,size,size]};
+}
+
 function sceneryTransform(map, terrain, object) {
-  const {asset} = object;
+  const asset=map.meta.cte?(object.modelAsset??object.asset):object.asset;
   if (Object.hasOwn(span, asset)) {
     return {key: asset, ...bridgeTransform(map, terrain, object)};
   }
-  if (asset === 'ruin_gate') {
+  if (asset === 'ruin_gate'&&!map.meta.cte) {
     return {key: asset, ...gateTransform(map, terrain, object)};
   }
   const at = terrain.position(object.x * map.cell, object.y * map.cell);
@@ -150,24 +159,32 @@ function sceneryTransform(map, terrain, object) {
   }
   // Repeat only the silhouette grammar. Individual rotations follow stable
   // authored positions instead of the order of Tiled objects.
-  const phase = object.cteAnchor?.rotation??(object.x * 11.388 + object.y * 7.347) % (2 * Math.PI);
+  const cteYaw=Number.isFinite(object.cteAnchor?.rotation)?object.cteAnchor.rotation:undefined;
+  const phase = cteYaw??(object.x * 11.388 + object.y * 7.347) % (2 * Math.PI);
   if(object.act1Model){
     const {scale:size,axes}=object.act1Model;
     return {key:'act1:'+asset,at,yaw:phase,scale:axes.map(axis=>axis*size)};
   }
-  if(map.meta.map3&&map.meta.stage>=4&&Object.hasOwn(act1Props,asset)){
+  if(map.meta.cte&&asset==='ruin_gate'){
+    return {key:asset,...cteGateTransform(object,at,cteYaw??0)};
+  }
+  if(map.meta.cte&&asset==='altar'){
+    const size=object.width/60;
+    return {key:'act1:stone-offering-altar',at,yaw:cteYaw??0,scale:[size,size,size]};
+  }
+  if((map.meta.cte||map.meta.map3&&map.meta.stage>=4)&&Object.hasOwn(act1Props,asset)){
     const size=object.width/act1Props[asset]*(asset==='guardtree'?.56:1);
-    return {key:'act1:'+asset,at,yaw:object.yaw??(asset==='palisade'?0:phase),scale:[size,size,size]};
+    return {key:'act1:'+asset,at,yaw:cteYaw??object.yaw??(asset==='palisade'?0:phase),scale:[size,size,size]};
   }
   if(asset==='terrace_wall'){
     const size=object.width/126;
-    return {key:'rock',at,yaw:-Math.atan2(29.76/88,46.55/128),scale:[1.52*size,.45*size,.26*size]};
+    return {key:'rock',at,yaw:(cteYaw??0)-Math.atan2(29.76/88,46.55/128),scale:[1.52*size,.45*size,.26*size]};
   }
   if (asset === 'pine_a' || asset === 'pine_b' || asset === 'guardtree') {
     const size = asset==='guardtree'?object.width/187*1.18:object.height/197.86;
     // Keep the authored root beside the old watchpost. A narrower, west-facing
     // canopy leaves the stair entrance visible from the battle camera.
-    if (object.id === 'wood-1-3') {
+    if (!map.meta.cte&&object.id === 'wood-1-3') {
       return {key: 'pine', at, yaw: -Math.PI / 8, scale: [size, size, size], crownWidth: .54};
     }
     return {key: 'pine', at, yaw: phase, scale: [size, size, size]};
@@ -191,7 +208,7 @@ function sceneryTransform(map, terrain, object) {
   const size = modelSize * object.width / referenceWidth;
   if (asset === 'shrub') at.y -= size * .086;
   const slope = asset === 'shrub' ? terrain.normalAt(object.x * map.cell, object.y * map.cell) : null;
-  const yaw = asset === 'shrub' || asset === 'stump' ? phase : 0;
+  const yaw = cteYaw??(asset === 'shrub' || asset === 'stump' ? phase : 0);
   return {key: asset, at, yaw, slope, scale: [size, size, size]};
 }
 
@@ -223,8 +240,12 @@ export async function buildWorldProps(map, group, terrain, art, animatedGate) {
     }
   }
   const act1Entries=new Map();
-  if(map.meta.map3){
-    const assets=[...new Set(map.objects.filter(o=>o.act1Model||map.meta.stage>=4&&Object.hasOwn(act1Props,o.asset)).map(o=>o.asset))];
+  if(map.meta.map3||map.meta.cte){
+    const assets=[...new Set(map.objects.map(o=>{
+      const asset=map.meta.cte?(o.modelAsset??o.asset):o.asset;
+      if(map.meta.cte&&asset==='altar')return 'stone-offering-altar';
+      if(o.act1Model||(map.meta.cte||map.meta.stage>=4)&&Object.hasOwn(act1Props,asset))return asset;
+    }).filter(Boolean))];
     await Promise.all(assets.map(async asset=>act1Entries.set('act1:'+asset,await loadAct1Prop(asset))));
   }
   const batches=new Map(), rockInstances=new Map();
@@ -250,7 +271,7 @@ export async function buildWorldProps(map, group, terrain, art, animatedGate) {
     }
     if(granite&&transform.key==='rock'){
       if(!rockInstances.has(sector))rockInstances.set(sector,[]);
-      rockInstances.get(sector).push(matrix);
+      rockInstances.get(sector).push({matrix,id:object.id});
     }
     for (const model of models) {
       if (!batches.has(model)) batches.set(model, new Map());
@@ -260,11 +281,12 @@ export async function buildWorldProps(map, group, terrain, art, animatedGate) {
       if (transform.crownWidth && model.name.includes('needle_cohorts')) {
         for (const axis of [0, 4, 8]) instance.elements[axis] *= transform.crownWidth;
       }
-      groups.get(sector).push(instance);
+      groups.get(sector).push({matrix:instance,id:object.id});
     }
     placed.set(object.id, {asset: object.asset, transform, modelCount: models.length});
   }
   let triangles=0,drawBatches=0,alphaTriangles=0;
+  const built=[];
   function instanceBatch(model,instances,lookupOnly=false,displayOnly=false){
     const material=finishes.get(model)??model.material;
     const mesh = new THREE.InstancedMesh(model.geometry, material, instances.length);
@@ -273,11 +295,13 @@ export async function buildWorldProps(map, group, terrain, art, animatedGate) {
     mesh.receiveShadow = true;
     mesh.visible = !lookupOnly;
     if(displayOnly)mesh.raycast=()=>{};
-    instances.forEach((matrix, index) => mesh.setMatrixAt(index, matrix));
+    mesh.userData.objectIds=instances.map(({id})=>id);
+    instances.forEach(({matrix}, index) => mesh.setMatrixAt(index, matrix));
     mesh.instanceMatrix.needsUpdate = true;
     mesh.computeBoundingBox();
     mesh.computeBoundingSphere();
     group.add(mesh);
+    built.push(mesh);
     if(!lookupOnly){
       const count=(mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count)/3*mesh.count;
       drawBatches++;
@@ -295,8 +319,15 @@ export async function buildWorldProps(map, group, terrain, art, animatedGate) {
     if(isCrown)for(const display of canopy)instanceBatch(display,instances,false,true);
   }
   for(const display of granite??[]){
-    for(const matrices of rockInstances.values())instanceBatch(display,matrices.map(matrix=>
-      new THREE.Matrix4().multiplyMatrices(matrix,display.matrixWorld)),false,true);
+    for(const matrices of rockInstances.values())instanceBatch(display,matrices.map(({matrix,id})=>({
+      matrix:new THREE.Matrix4().multiplyMatrices(matrix,display.matrixWorld),id
+    })),false,true);
   }
-  return {placed,instances:placed.size,batches:drawBatches,triangles,alphaTriangles};
+  return {
+    placed,instances:placed.size,batches:drawBatches,triangles,alphaTriangles,
+    dispose() {
+      for(const mesh of built){mesh.removeFromParent();mesh.dispose();}
+      for(const [model,material] of finishes)if(material!==model.material)material.dispose();
+    },
+  };
 }

@@ -16,6 +16,8 @@ import {bowPlane,actorBody} from './body.mjs';
 import {perspectiveAmount,minimapFootprint} from './perspective.mjs';
 
 const G=globalThis, product=G.HonroTopview;
+const editorTestRuntime=product.cteEditorTest?await import('./cte/editor-playtest.mjs'):null;
+const editorTestVersion=editorTestRuntime?.CTE_EDITOR_TEST;
 const hybridAim=product.world3d&&!product.review;
 // The same descriptions feed the field HUD and the party skill list.
 const skills=G.HONRO_CORE.SKILLS;
@@ -162,17 +164,19 @@ async function loadField(id,version=defaultVersion(id)){
   if(loading.has(key))return loading.get(key);
   const promise=(async()=>{
     const folder=id===2&&product.terrainLab?'terrain-lab':id===1?'yeonmok':'act1-'+String(id).padStart(2,'0');
-    const pilot=version==='map3',cte=version===cteVersion;
+    const pilot=version==='map3',editorTest=version===editorTestVersion,cte=version===cteVersion||editorTest;
     const liveWorld=product.world3d&&(pilot||cte||id===1);
     if(!liveWorld)characterLoad??=loadCharacters(base,new URL(location.href).searchParams).catch(err=>{characterLoad=null;throw err;});
-    const ctePacket=cte?load('data/cte-lab-world3d.json.gz',entryRetryDelays,'CTE terrain packet'):null;
+    const ctePacket=editorTest
+      ?load('editable/terrain/doodads.json',entryRetryDelays,'CTE Doodad catalog').then(editorTestRuntime.loadCteEditorField)
+      :cte?load('data/cte-lab-world3d.json.gz',entryRetryDelays,'CTE terrain packet'):null;
     const [m,legacyField,grass,characters]=await Promise.all([
       cte?Promise.all([ctePacket,import('./cte/map.mjs')]).then(([packet,{cteRuntimeMap}])=>cteRuntimeMap(packet))
         :load('data/'+folder+(pilot?'-map3':'')+'.json',entryRetryDelays,'field map'),
       cte||pilot?null:load('assets/terrain/'+folder+'/field.json'),
       liveWorld?null:loadExteriorGrass(),liveWorld?null:characterLoad]);
     const f=legacyField??{width:m.width*m.tileWidth,height:m.height*m.tileHeight};
-    const files=fieldTextures(m,id);
+    const files=editorTest?new Map():fieldTextures(m,id);
     const images=new Map(await Promise.all([...files].map(async ([key,path])=>[key,await bitmap('assets/'+path,key)])));
     let view,spatial,elevationRevision,packet;
     if(liveWorld){
@@ -458,7 +462,7 @@ product.helpControls=`<section><h3>이동과 조준</h3><p>터치에서는 왼�
 <section><h3>화면 둘러보기</h3><p>전장이나 미니맵을 끌어 둘러보고, 휠 또는 두 손가락으로 확대합니다. 동행 초상을 누르면 그 동행으로 시야를 되돌립니다.</p></section>`;
 product.configure=function(App) {
   const P=App.prototype,mount=P.mount,launch=P.launch,cancel=P.cancelInput,charge=P.beginCharge,rest=P.showRest,title=P.showTitle;
-  const {renderBattleFrame,releaseCharge,stopBattle}=P;
+  const {renderBattleFrame,releaseCharge,stopBattle,retry,resultContinue}=P;
   const continueCampaign=P.continue;
   const open=P.open,selectHero=P.selectHero,startTraining=P.startTraining;
   let selectingHero=false;
@@ -468,6 +472,17 @@ product.configure=function(App) {
     finally{selectingHero=false;}
   };
   P.open=function(html,kind,...args){
+    if(product.cteEditorTest&&(kind==='pause-dialog'||kind==='result')){
+      const result=open.call(this,html,kind,...args);
+      const exit=this.modal.querySelector(kind==='pause-dialog'
+        ?'[data-action="rest"],[data-action="title"]':'[data-action="result-continue"]');
+      if(exit){
+        const text=exit.querySelector('strong')??exit;
+        text.textContent='맵에디터로 돌아가기';
+        if(kind==='pause-dialog')exit.dataset.action='title';
+      }
+      return result;
+    }
     if(kind!=='settings-dialog'||this.settingsPage!=='screen'||this.scene?.world3d)return open.call(this,html,kind,...args);
     const settings=this.profile.settings,on=settings.perspective!==false;
     const amount=perspectiveAmount(settings.perspectiveAmount);
@@ -491,6 +506,10 @@ product.configure=function(App) {
     return result;
   };
   P.showTitle=function(...args){
+    if(product.cteEditorTest){
+      if(this.customMap||this.screen==='battle')this.exitCteEditorTest();
+      return;
+    }
     if(this.training)return title.apply(this,args);
     const p=this.profile,j=p.honroJourney;
     if(j&&!j.topviewAct1Campaign&&!this.debugMode&&!this.profileStore.locked){
@@ -503,6 +522,7 @@ product.configure=function(App) {
     return title.apply(this,args);
   };
   P.showRest=function(...args){
+    if(product.cteEditorTest)return this.exitCteEditorTest();
     if(this.profile.cleared[10]&&this.profile.seen?.['act-ending-v1:10']&&!this.profile.honroBattle&&!this.profile.honroActEnding&&!this.debugRestStage&&!this.profile.honroJourney?.restStageId){
       this.profile.honroJourney.restStageId=10;this.persist();if(this.screen==='act-ending')return this.showTitle();
     }
@@ -545,6 +565,7 @@ product.configure=function(App) {
   };
   const battleTitleMarkup=P.battleTitleMarkup;
   P.battleTitleMarkup=function(){
+    if(product.cteEditorTest)return '<b class="cte-editor-map-title"></b><output class="cte-height" aria-label="현재 절대 고도"></output>';
     return this.training&&map?.meta.cte
       ?'<b>연속 지형 시험장 · CTE1</b><output class="cte-height" aria-label="현재 절대 고도"></output>'
       :battleTitleMarkup.call(this);
@@ -553,7 +574,8 @@ product.configure=function(App) {
     this.scene?.disposeFpsAim?.();
     // A resumed in-flight XYZ battle stays on its saved physical surface.
     // Launch/retry use the current packet even if an old battle was loaded.
-    const version=opts?.freshReport?(product.cteLab&&b.mode==='practice'?cteVersion:defaultVersion(b.honroStage)):saveVersion(b);
+    const version=b.tvCteEditorTest?editorTestVersion
+      :opts?.freshReport?(product.cteLab&&b.mode==='practice'?cteVersion:defaultVersion(b.honroStage)):saveVersion(b);
     const chapter=selectField(b.honroStage,version);
     if(b.tvCteMapId&&!opts?.freshReport&&chapter.elevationRevision!==b.tvElevationRevision)
       throw Error('저장한 CTE 지형 판본을 찾을 수 없습니다.');
@@ -577,9 +599,40 @@ product.configure=function(App) {
     const result=mount.call(this,b,opts);bindField(this);return result;
   };
   P.launch=function(id=1,training=false,skill=null){
+    if(product.cteEditorTest)return this.retry();
     if(!inAct(id)||training&&(id!==1||!product.world3d)){this.notify('탑뷰 1막은 소단의 동쪽 외문까지 이어집니다.');return;}
     if(G.HonroCampaignEntry.defer(this,id,()=>this.launch(id,training,skill)))return;
     return launch.call(this,id,training,skill);
+  };
+  P.launchCteEditorTest=async function(){
+    const chapter=await loadField(1,editorTestVersion);
+    const engine=editorTestRuntime.launchCteEditorBattle(this,chapter);
+    G.HonroStartup.ready();
+    editorTestRuntime.reportCtePlaytest('ready');
+    return engine;
+  };
+  P.exitCteEditorTest=function(){
+    this.stopBattle();
+    this.close();
+    this.screen='title';
+    const link=document.createElement('a');
+    link.href=new URL('editor/',base);
+    link.textContent='맵에디터로 돌아가기';
+    this.root.replaceChildren(link);
+    this.updateAudio();
+    editorTestRuntime.reportCtePlaytest('exit');
+  };
+  P.retry=function(...args){
+    if(!product.cteEditorTest)return retry.apply(this,args);
+    return this.launchCteEditorTest().catch(error=>{
+      console.error(error);
+      this.notify(error.message);
+      editorTestRuntime.reportCtePlaytest('error',error);
+    });
+  };
+  P.resultContinue=function(...args){
+    if(product.cteEditorTest)return this.exitCteEditorTest();
+    return resultContinue.apply(this,args);
   };
   P.startTraining=function(){
     if(!product.world3d){this.notify('허공터는 기본 Full 3D 주소에서 열 수 있습니다.');return;}

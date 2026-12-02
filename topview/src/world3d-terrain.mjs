@@ -64,8 +64,28 @@ function geometryFor(positions, key, fields, surfaceUVs, normals, art) {
   return geometry;
 }
 
+// The editor replaces terrain meshes while keeping existing materials, texture
+// uploads and shader programs alive. A mounted battle owns its own library.
+export function createTerrainMaterialPool(art) {
+  const library=terrainMaterials(art), materials=new Map();
+  return {
+    ...library,
+    create(key) {
+      if(!materials.has(key))materials.set(key,library.create(key));
+      return materials.get(key);
+    },
+    dispose() {
+      for(const {material} of materials.values()) material.dispose();
+      library.dispose();
+      const pending=[...materials.values()].map(row=>row.ready);
+      Promise.allSettled(pending).then(()=>library.dispose());
+      materials.clear();
+    },
+  };
+}
+
 /** Adapt the authored projected XY game positions to the M1 XYZ review world. */
-export function buildWorldTerrain(map,packet,group,art=null,spatial){
+export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool){
   if(packet.cte){
     if(packet.version!==2||packet.cte.schemaVersion!==1||!map.meta.cte)throw Error('CTE 지형과 물리 패킷 판본이 다릅니다.');
   }else if(packet.version!==1||packet.visualHash!==map.meta.visualHash){
@@ -88,7 +108,8 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial){
   }
 
   const ground=[],water=[],occlusion=[],meshes=[],pending=[];
-  const materials=terrainMaterials(art);
+  const materials=materialPool??terrainMaterials(art);
+  const pooled=new Set();
   for(const [key,positions] of Object.entries(packet.surfaces)){
     const fields=packet.surfaceFields?.[key];
     if(key!=='bridgeSupport'&&!fields)throw Error('3D terrain is missing surface fields: '+key);
@@ -96,6 +117,7 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial){
     const connector=!packet.cte&&art?.materialFinish&&!map.meta.map3&&(packet.elevationRevision?(key==='ramp'):isConnectorSurface(key));
     const rockRamp=connector&&key==='ramp'&&art.rockRamp;
     const {material,ready:materialReady}=materials.create(rockRamp?'rock':key);
+    if(materialPool)pooled.add(material);
     if(key==='ramp'&&(map.meta.map3||packet.cte)&&art?.materialFinish&&!rockRamp){
       geometry.setAttribute('connectorStone',new THREE.BufferAttribute(new Float32Array(positions.length/3),1));
     }
@@ -150,8 +172,8 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial){
       mesh.geometry.dispose();
       mesh.removeFromParent();
     }
-    for(const material of new Set([...used].map(mesh=>mesh.material)))material.dispose();
-    materials.dispose();
+    for(const material of new Set([...used].map(mesh=>mesh.material)))if(!pooled.has(material))material.dispose();
+    if(!materialPool)materials.dispose();
   }
   return {position,positionOnLevel,legacy,normalAt,
     levelAt,

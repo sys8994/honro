@@ -1,5 +1,5 @@
 import {buildWorldCollision} from '../world3d-collision.mjs';
-import {createCteMovement, MAX_WALK_SLOPE} from './movement.mjs';
+import {createCteMovement, MAX_WALK_SLOPE, placementOverlaps} from './movement.mjs';
 
 export const CTE_SCHEMA = 1;
 export const GROUND_MATERIALS = ['grass', 'path', 'dirt', 'rock'];
@@ -22,7 +22,8 @@ function stable(value) {
 export const serializeCteMap = source => JSON.stringify(stable(source), null, 2) + '\n';
 export const loadCteMap = text => JSON.parse(text);
 
-function gridGeometry(source) {
+/** Connected height fans at an authored vertex, shared by the editor and compiler. */
+export function cteTerrainTopology(source,{ignoreOverrides=false}={}) {
   const {grid, terrain} = source;
   const {width:w,height:h,cellMeters:step,origin} = grid ?? {};
   check(Number.isInteger(w) && Number.isInteger(h) && w>0 && h>0 && w*h<=65536
@@ -61,7 +62,7 @@ function gridGeometry(source) {
     }
   }
   const overrides = new Map();
-  for (const split of splitVertices) {
+  for (const split of ignoreOverrides?[]:splitVertices) {
     const {x,y,cellX,cellY,z} = split ?? {};
     const at = `splitVertices (${x},${y}) / (${cellX},${cellY})`;
     check([x,y,cellX,cellY].every(Number.isInteger) && validHeight(z)
@@ -74,10 +75,11 @@ function gridGeometry(source) {
     check(!overrides.has(address),at,'duplicate override');
     overrides.set(address,{z,at});
   }
-  const groups = new Map();
+  const ringAt=(x,y)=>[cell(x-1,y-1),cell(x,y-1),cell(x,y),cell(x-1,y)];
+  const groups = new Map(),fansByVertex=new Map();
   for (const [i,seams] of incident) {
     const x=i%(w+1), y=Math.floor(i/(w+1));
-    const ring=[cell(x-1,y-1),cell(x,y-1),cell(x,y),cell(x-1,y)];
+    const ring=ringAt(x,y);
     const components=new Map(ring.filter(c=>c>=0).map(c=>[c,c]));
     for (let j=0;j<4;j++) {
       const a=ring[j], b=ring[(j+1)%4];
@@ -86,6 +88,12 @@ function gridGeometry(source) {
       const other=Math.max(components.get(a),from);
       for (const [c,label] of components) if (label===other) components.set(c,to);
     }
+    const fans=new Map();
+    for(const [c,g] of components){
+      if(!fans.has(g))fans.set(g,[]);
+      fans.get(g).push(c);
+    }
+    fansByVertex.set(i,[...fans.values()]);
     const values=new Map();
     for (const [c,group] of components) {
       const address=key(i,c), override=overrides.get(address);
@@ -105,14 +113,29 @@ function gridGeometry(source) {
   }
   for (const override of overrides.values()) fail(override.at,'vertex does not touch a cliff');
   const corner = (x,y,c) => [...xy(x,y),groups.get(vertex(x,y))?.get(c)??heights[vertex(x,y)]];
-  const cells=[];
+  if(!ignoreOverrides)for(const {id,cells:[left,right],ends:[a,b]} of edges.values()){
+    const drop=p=>corner(...p,left)[2]-corner(...p,right)[2];
+    check(drop(a)*drop(b)>=0,id,'cliff drop reverses sign along the edge');
+  }
+  const fans=(x,y)=>fansByVertex.get(vertex(x,y))??[ringAt(x,y).filter(c=>c>=0)];
+  return {grid,xy,cell,vertex,groups,corner,edges,fans};
+}
+
+function gridGeometry(source) {
+  const topology=cteTerrainTopology(source),{cell,corner,groups,vertex}=topology;
+  const {width:w,height:h}=topology.grid;
+  const cells=[],shared=new Array((w+1)*(h+1));
+  const point=(x,y,c)=>{
+    const i=vertex(x,y);
+    return groups.has(i)?corner(x,y,c):shared[i]??=corner(x,y,c);
+  };
   for (let y=0;y<h;y++) for (let x=0;x<w;x++) {
     const c=cell(x,y);
     if(c<0){cells.push(null);continue;}
-    const a=corner(x,y,c),b=corner(x+1,y,c),c1=corner(x+1,y+1,c),d=corner(x,y+1,c);
+    const a=point(x,y,c),b=point(x+1,y,c),c1=point(x+1,y+1,c),d=point(x,y+1,c);
     cells.push([[a,b,c1],[a,c1,d]]);
   }
-  return {grid,xy,cell,vertex,groups,corner,edges,cells};
+  return {...topology,cells};
 }
 
 function wetPolygon(triangle, level) {
@@ -127,22 +150,25 @@ function wetPolygon(triangle, level) {
 
 function builder() {
   const collision=new Map(), surfaces={}, surfaceFields={}, surfaceEffects={};
+  let group;
   function triangle(kind,id,surfaceId,landable,points,material,water,triangleId) {
     const [a,b,c]=points;
-    const ab=b.map((n,i)=>n-a[i]),ac=c.map((n,i)=>n-a[i]);
-    if (Math.hypot(ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],signedArea(points))<=EPS) return;
-    const groupKey=JSON.stringify([kind,id,surfaceId,landable,material]);
-    if (!collision.has(groupKey)) collision.set(groupKey,{kind,id,surfaceId,landable,material,points:[],triangleIds:[]});
-    const group=collision.get(groupKey);
+    const abx=b[0]-a[0],aby=b[1]-a[1],abz=b[2]-a[2],acx=c[0]-a[0],acy=c[1]-a[1],acz=c[2]-a[2];
+    const nx=aby*acz-abz*acy,ny=abz*acx-abx*acz,nz=abx*acy-aby*acx;
+    if(nx*nx+ny*ny+nz*nz<=EPS*EPS)return;
+    if(!group||group.kind!==kind||group.id!==id||group.surfaceId!==surfaceId||group.landable!==landable||group.material!==material){
+      const groupKey=JSON.stringify([kind,id,surfaceId,landable,material]);
+      if(!collision.has(groupKey))collision.set(groupKey,{kind,id,surfaceId,landable,material,points:[],triangleIds:[]});
+      group=collision.get(groupKey);
+    }
     group.triangleIds.push(triangleId??`${id}/${kind}/${Number(landable)}/${group.triangleIds.length}`);
-    group.points.push(...points.flatMap(p=>p.slice(0,3)));
+    for(const p of points)group.points.push(p[0],p[1],p[2]);
     if (!material) return;
-    surfaces[material]??=[];
-    surfaceFields[material]??=[];
+    const rendered=surfaces[material]??=[],fields=surfaceFields[material]??=[];
     // XYZ -> Three XZY reverses winding.
     for (const [x,y,z,depth=0] of [a,c,b]) {
-      surfaces[material].push(x,z,y);
-      surfaceFields[material].push(0,water?.flow[0]??0,water?.flow[1]??0,depth);
+      rendered.push(x,z,y);
+      fields.push(0,water?.flow[0]??0,water?.flow[1]??0,depth);
       if(water)(surfaceEffects.water??=[]).push(Math.min(1,depth));
     }
   }
@@ -159,7 +185,6 @@ function addCliffs(geometry, mesh) {
     const [a,b]=ends.map(p=>corner(...p,cells[0]));
     const [c,d]=ends.map(p=>corner(...p,cells[1]));
     const p=a[2]-c[2], q=b[2]-d[2];
-    check(p*q>=0,id,'cliff drop reverses sign along the edge');
     // Split the vertical boundary at all incident heights. Adjacent walls
     // therefore share their boundary segments at bends and junctions.
     const columns=ends.map((point,i)=>{
@@ -180,14 +205,14 @@ function addCliffs(geometry, mesh) {
   });
 }
 
-function addWater(water,geometry,mesh,claim) {
+function addWater(water,geometry,mesh,claim,attempt,requireWater) {
   const {grid,cells}=geometry;
   const owner=new Map(), regions=new Map();
-  for(const row of water) {
+  for(const row of water)attempt(row,'water',()=>{
     const id=claim(row,'water');
     check(finite(row.level)&&pair(row.flow)&&Array.isArray(row.cells)&&row.cells.length,id,'invalid water level, flow or cells');
     const members=new Set();
-    for(const point of row.cells) {
+    for(const point of row.cells)attempt(row,'water',()=>{
       check(pair(point)&&point.every(Number.isInteger),id,'invalid water cell');
       const c=geometry.cell(...point);
       check(c>=0&&!owner.has(c),id,`water cell ${point} is void, outside the grid, or already assigned`);
@@ -203,10 +228,10 @@ function addWater(water,geometry,mesh,claim) {
           mesh.triangle('water',id,id,false,face,'water',row);
         }
       }
-      check(wet,id,`water cell ${point} is dry at ${row.level} m`);
-    }
+      requireWater(wet,id,`water cell ${point} is dry at ${row.level} m`);
+    });
     regions.set(id,{...row,members});
-  }
+  });
   const {width:w}=grid;
   for (const [c,row] of owner) {
     const x=c%w,y=Math.floor(c/w);
@@ -215,14 +240,14 @@ function addWater(water,geometry,mesh,claim) {
       const nx=x+dx,ny=y+dy,adjacent=geometry.cell(nx,ny);
       if(nx<0||ny<0||nx>=w||ny>=grid.height||owner.has(adjacent))continue;
       const closedByCliff=geometry.edges.has(`cliff:${dx?'y':'x'}:${a[0]}:${a[1]}`);
-      check(closedByCliff||[a,b].every(p=>geometry.corner(...p,c)[2]>=row.level-EPS),
+      requireWater(closedByCliff||[a,b].every(p=>geometry.corner(...p,c)[2]>=row.level-EPS),
         row.id,`wet edge leaks into unassigned cell ${nx},${ny}`);
     }
     for(const [dx,dy] of [[1,0],[0,1]]) {
       const next=owner.get(geometry.cell(x+dx,y+dy));
       if(!next || next.level===row.level) continue;
       const axis=dx?'y':'x';
-      check(geometry.edges.has(`cliff:${axis}:${x+dx}:${y+dy}`),row.id,
+      requireWater(geometry.edges.has(`cliff:${axis}:${x+dx}:${y+dy}`),row.id,
         `different water levels require a cliff at cell ${x},${y}`);
     }
   }
@@ -232,16 +257,21 @@ function addWater(water,geometry,mesh,claim) {
 const groundFace = face => face.kind==='ground';
 const waterFace = face => face.kind==='water';
 const readFaces = mesh => ({version:1,surfaces:[...mesh.collision.values()]});
-const collisionFor = (mesh,bounds) => buildWorldCollision({collision:readFaces(mesh),bounds});
+// The authoring index mostly samples heights and point rays. Rounded sweep
+// edges are constructed on demand if a tool performs a sphere probe.
+const collisionFor = (mesh,bounds) => buildWorldCollision({collision:readFaces(mesh),bounds},0,{prepareSweeps:false});
 
-function addStructures(rows,mesh,collision,water,cellMeters,claim) {
+function addStructures(rows,mesh,collision,water,cellMeters,claim,attempt) {
   const links=[],falls=[];
   const atGround=(x,y)=>collision.support(x,y,Infinity,groundFace);
-  for (const row of rows) {
+  const [left,top,right,bottom]=collision.bounds;
+  const onMap=p=>pair(p)&&p[0]>=left-EPS&&p[0]<=right+EPS&&p[1]>=top-EPS&&p[1]<=bottom+EPS;
+  for (const row of rows)attempt(row,'structures',()=>{
     const id=claim(row,'structures');
+    check(onMap(row.start)&&onMap(row.end),id,'connector endpoints must be inside the terrain bounds');
     if(row.kind==='waterfall') {
       const upper=water.get(row.from),lower=water.get(row.to);
-      check(upper&&lower&&upper.level>lower.level&&pair(row.start)&&pair(row.end),id,'invalid waterfall or water region');
+      check(upper&&lower&&upper.level>lower.level,id,'invalid waterfall or water region');
       const [a,b]=[row.start,row.end],len=Math.hypot(b[0]-a[0],b[1]-a[1]);
       check(len>EPS,id,'empty waterfall lip');
       const normal=[-(b[1]-a[1])/len,(b[0]-a[0])/len];
@@ -255,9 +285,9 @@ function addStructures(rows,mesh,collision,water,cellMeters,claim) {
       const curtain=[points[0],points[1],points[2],points[0],points[2],points[3]].flatMap(([x,y,z])=>[x,z,y]);
       mesh.quad('water',id,id,false,points);
       falls.push({id,curtain});
-      continue;
+      return;
     }
-    check(['bridge','ramp','stairs'].includes(row.kind)&&pair(row.start)&&pair(row.end)&&finite(row.width)&&row.width>=.8,
+    check(['bridge','ramp','stairs'].includes(row.kind)&&finite(row.width)&&row.width>=.8,
       id,'invalid connector kind, endpoints or width');
     const [a,b]=[row.start,row.end],len=Math.hypot(b[0]-a[0],b[1]-a[1]);
     check(len>=cellMeters/2,id,'connector is too short');
@@ -281,19 +311,10 @@ function addStructures(rows,mesh,collision,water,cellMeters,claim) {
     const count=row.kind==='stairs'?Math.max(1,Math.ceil(Math.abs(dz)/.24)+1):1;
     check(count===1?Math.abs(dz)/len<=Math.tan(MAX_WALK_SLOPE)+EPS:len/count>=.23,id,'connector grade or stair tread is unsafe');
     const kind=row.kind==='bridge'?'deck':row.kind, material=row.kind==='bridge'?'cteDeck':kind;
-    let previous=low;
+    const treads=[];
     for(let i=0;i<count;i++) {
       const from=len*i/count,to=len*(i+1)/count;
       const z0=count===1?low:low+dz*i/(count-1), z1=count===1?high:z0;
-      const point=(t,u,z)=>[...xy(t,u),z];
-      const tl=point(from,-half,z0),tr=point(from,half,z0),bl=point(to,-half,z1),br=point(to,half,z1);
-      mesh.quad(kind,id,id,true,[tl,bl,br,tr],material);
-      if(i)mesh.quad('riser',id,id,false,[tl,tr,point(from,half,previous),point(from,-half,previous)],'riser');
-      if(row.kind==='bridge') {
-        const down=([x,y,z])=>[x,y,z-.18];
-        mesh.quad('deck',id,id,false,[down(tr),down(br),down(bl),down(tl)],material);
-        for(const [u,v] of [[tl,bl],[bl,br],[br,tr],[tr,tl]]) mesh.quad('deck',id,id,false,[v,u,down(u),down(v)],material);
-      }
       const n=Math.ceil((to-from)/.15);
       for(let j=1;j<=n;j++) for(let k=0;k<=sampleCount;k++) {
         const f=(j-.5)/n,p=xy(from+(to-from)*f,-half+row.width*k/sampleCount);
@@ -303,10 +324,23 @@ function addStructures(rows,mesh,collision,water,cellMeters,claim) {
           `connector intersects terrain or water at ${p.join(',')}`);
         for(const link of links) check(!linkContains(link,...p),id,`connector overlaps ${link.id}`);
       }
+      treads.push({from,to,z0,z1});
+    }
+    let previous=low;
+    for(const [i,{from,to,z0,z1}] of treads.entries()){
+      const point=(t,u,z)=>[...xy(t,u),z];
+      const tl=point(from,-half,z0),tr=point(from,half,z0),bl=point(to,-half,z1),br=point(to,half,z1);
+      mesh.quad(kind,id,id,true,[tl,bl,br,tr],material);
+      if(i)mesh.quad('riser',id,id,false,[tl,tr,point(from,half,previous),point(from,-half,previous)],'riser');
+      if(row.kind==='bridge') {
+        const down=([x,y,z])=>[x,y,z-.18];
+        mesh.quad('deck',id,id,false,[down(tr),down(br),down(bl),down(tl)],material);
+        for(const [u,v] of [[tl,bl],[bl,br],[br,tr],[tr,tl]]) mesh.quad('deck',id,id,false,[v,u,down(u),down(v)],material);
+      }
       previous=z1;
     }
     links.push({id,kind:row.kind,start:a,end:b,dir,across,width:row.width,length:len,endZ});
-  }
+  });
   return {links,falls};
 }
 
@@ -316,33 +350,87 @@ function linkContains(link,x,y) {
   return t>EPS&&t<link.length-EPS&&Math.abs(u)<link.width/2-EPS;
 }
 
+function doodadVisual(prop,scale) {
+  return {width:prop.width*scale,height:prop.height*scale,anchor:prop.anchor,
+    ...(prop.art?{modelAsset:prop.art}:{}),
+    ...(prop.act1Model?{act1Model:{...prop.act1Model,scale}}:{})};
+}
+
+function doodadFoundations(row,prop,scale) {
+  const yaw=row.rotation??0,c=Math.cos(yaw),s=Math.sin(yaw);
+  const world=([x,y])=>({x:row.x+(x*c+y*s)*scale,y:row.y+(y*c-x*s)*scale});
+  if(prop.piers)return prop.piers.map(([dx,dy,rx,ry])=>Array.from({length:12},(_,i)=>{
+    const a=i*Math.PI/6;
+    return world([(dx+rx*Math.cos(a))/40,(dy+ry*Math.sin(a))/27.5]);
+  }));
+  if(prop.base)return [prop.base.map(([x,y])=>world([x/40,y/27.5]))];
+  const solid=prop.act1Model?.solid;
+  if(solid||row.asset==='palisade'){
+    const [width,length]=solid??[139.6/40,24.4/27.5];
+    return [[[-width/2,-length/2],[width/2,-length/2],[width/2,length/2],[-width/2,length/2]].map(world)];
+  }
+}
+
+function foundationSamples(rings) {
+  return rings.flatMap(ring=>{
+    const center={x:ring.reduce((s,p)=>s+p.x,0)/ring.length,y:ring.reduce((s,p)=>s+p.y,0)/ring.length};
+    return [center,...ring.flatMap((p,i)=>{
+      const q=ring[(i+1)%ring.length],n=Math.max(1,Math.ceil(Math.hypot(q.x-p.x,q.y-p.y)/.16));
+      return Array.from({length:n},(_,j)=>({x:p.x+(q.x-p.x)*j/n,y:p.y+(q.y-p.y)*j/n}));
+    })];
+  });
+}
+
 /** Resolve a draft anchor against the current geometry and catalog. */
 export function resolveCtePlacement(row,{collision,movement,bounds,doodads={},placements=[]}) {
   const prop=row.kind==='doodad'&&Object.hasOwn(doodads,row.asset)?doodads[row.asset]:undefined;
   const {id,x:px,y:py}=row;
-  check([px,py,row.zOffset??0].every(finite)&&(row.kind==='unit'||prop),id,'invalid actor coordinates or unregistered Doodad');
+  check([px,py,row.zOffset??0].every(finite)&&(row.kind==='unit'||prop&&prop.type!=='bridge'),
+    id,'invalid actor coordinates or unregistered point Doodad');
   const scale=row.scale??1;
-  check(finite(scale)&&scale>0&&(row.rotation===undefined||finite(row.rotation)),id,'invalid scale or rotation');
+  check(finite(scale)&&scale>0&&(!prop||scale>=.55&&scale<=1.6)&&(row.rotation===undefined||finite(row.rotation)),id,'invalid scale or rotation');
+  const foundations=prop&&doodadFoundations(row,prop,scale);
   const radius=row.radius??(prop?Math.max(prop.rx/40,prop.ry/27.5)*scale:.36);
   check(finite(radius)&&radius>0,id,'invalid footprint radius');
   const surface=collision.support(px,py,row.ceiling??Infinity,f=>f.landable&&f.surfaceId===row.surfaceId);
   const z=row.airborne ? row.z : surface?.z+(row.zOffset??0);
-  check(finite(z)&&px-radius>=bounds[0]-EPS&&py-radius>=bounds[1]-EPS&&px+radius<=bounds[2]+EPS&&py+radius<=bounds[3]+EPS,
+  check(finite(z)&&(foundations?foundations.flat().every(p=>p.x>=bounds[0]-EPS&&p.y>=bounds[1]-EPS&&p.x<=bounds[2]+EPS&&p.y<=bounds[3]+EPS)
+    :px-radius>=bounds[0]-EPS&&py-radius>=bounds[1]-EPS&&px+radius<=bounds[2]+EPS&&py+radius<=bounds[3]+EPS),
     id,`invalid support ${row.surfaceId} at (${px}, ${py})`);
   if(!row.airborne) {
-    const issue=movement.standIssue(surface,radius);
-    check(!issue,id,`${issue} at (${px}, ${py})`);
-    if(prop) check(movement.footprint(surface,radius).every(f=>f&&prop.surfaces.includes(f.material)),id,
-      `Doodad footprint has an invalid material at (${px}, ${py})`);
+    if(foundations){
+      for(const p of foundationSamples(foundations)){
+        const foot=collision.support(p.x,p.y,Infinity,f=>f.landable&&f.surfaceId===row.surfaceId);
+        const issue=movement.standIssue(foot,0,undefined,false,id);
+        check(!issue,id,`${issue} at foundation (${p.x}, ${p.y})`);
+        check(prop.surfaces.includes(foot.material),id,`Doodad foundation has an invalid material at (${p.x}, ${p.y})`);
+      }
+    }else{
+      const issue=movement.standIssue(surface,radius,undefined,false,id);
+      check(!issue,id,`${issue} at (${px}, ${py})`);
+      if(prop)check(movement.footprint(surface,radius).every(f=>f&&prop.surfaces.includes(f.material)),id,
+        `Doodad footprint has an invalid material at (${px}, ${py})`);
+    }
+    if(prop?.type==='cliff'){
+      const reach=prop.rimDistance/27.5;
+      const near=[...collision.faces(px-reach,py-reach,px+reach,py+reach)].some(face=>{
+        if(face.kind!=='cliff'||face.max.z-face.min.z+EPS<prop.minDrop||
+          Math.abs(face.max.z-z)>.4)return false;
+        const dx=Math.max(face.min.x-px,0,px-face.max.x),dy=Math.max(face.min.y-py,0,py-face.max.y);
+        return Math.hypot(dx,dy)<=reach&&(px-face.a.x)*face.n.x+(py-face.a.y)*face.n.y<0;
+      });
+      check(near,id,`wrong cliff socket height or direction at (${px}, ${py})`);
+    }
   } else check(!collision.solidAt({x:px,y:py,z}),id,'airborne anchor lies inside terrain');
+  const placed={...row,z,radius,blocksMovement:!!prop?.movement,blocksProjectile:!!prop?.projectile,
+    ...(prop?{visual:doodadVisual(prop,scale)}:{}),...(foundations?{foundations}:{})};
   for(const other of placements)
-    if(other.id!==id)check(Math.abs(z-other.z)>2||Math.hypot(px-other.x,py-other.y)>=radius+other.radius,
+    if(other.id!==id)check(Math.abs(z-other.z)>2||!placementOverlaps(placed,other),
       id,`footprint overlaps ${other.id} at (${px}, ${py})`);
-  return {...row,z,radius,blocksMovement:!!prop?.movement,blocksProjectile:!!prop?.projectile,
-    ...(prop?{visual:{width:prop.width*scale,height:prop.height*scale,anchor:prop.anchor}}:{})};
+  return placed;
 }
 
-export function buildCtePacket(source,doodads={}) {
+export function buildCtePacket(source,doodads={}, {draft=false}={}) {
   check(source?.schemaVersion===CTE_SCHEMA,'schemaVersion','unsupported CTE schema');
   check(typeof source.mapId==='string'&&/^[a-z0-9][a-z0-9-]*$/.test(source.mapId),'mapId','expected a stable lowercase ID');
   const {terrain,water,structures,entities,locations,environment,campaign}=source;
@@ -356,6 +444,15 @@ export function buildCtePacket(source,doodads={}) {
     &&playBounds[2]<=bounds[2]&&playBounds[3]<=bounds[3],'playBounds','expected a rectangle inside the terrain grid');
   check(rectangle(cameraBounds),'environment.cameraBounds','expected a world XY rectangle');
   const ids=new Set([terrain.surfaceId]);
+  const diagnostics=[],draftPlacements=[];
+  const attempt=(row,kind,build)=>{
+    if(!draft)return build();
+    try{return build();}
+    catch(error){diagnostics.push({id:row?.id,kind,message:error.message});}
+  };
+  const requireWater=(ok,id,message)=>{
+    if(!ok)attempt({id},'water',()=>fail(id,message));
+  };
   const claim=(row,group)=>{
     const id=row?.id;
     check(typeof id==='string'&&id&&!ids.has(id),group,`missing or duplicate ID ${id}`);
@@ -368,39 +465,64 @@ export function buildCtePacket(source,doodads={}) {
       mesh.triangle('ground',terrain.surfaceId,terrain.surfaceId,true,face,terrain.materials[i],null,`${terrain.surfaceId}/cell/${i}/${half}`);
   const cliffs=addCliffs(geometry,mesh);
   for(const {id} of cliffs)claim({id},'terrain.cliffEdges');
-  const regions=addWater(water,geometry,mesh,claim);
-  const {links,falls}=addStructures(structures,mesh,collisionFor(mesh,bounds),regions,m,claim);
-  for(const location of locations) {
+  const regions=addWater(water,geometry,mesh,claim,attempt,requireWater);
+  const terrainCollision=collisionFor(mesh,bounds);
+  const {links,falls}=addStructures(structures,mesh,terrainCollision,regions,m,claim,attempt);
+  for(const location of locations)attempt(location,'locations',()=>{
     const id=claim(location,'locations'), r=location.rect;
     check(typeof location.name==='string'&&typeof location.note==='string'&&r&&[r.x,r.y,r.width,r.height].every(finite)
       &&r.width>0&&r.height>0&&r.x>=x&&r.y>=y&&r.x+r.width<=bounds[2]+EPS&&r.y+r.height<=bounds[3]+EPS,
       id,'invalid location rectangle, name or note');
-  }
+  });
   const cte={schemaVersion:CTE_SCHEMA,mapId:source.mapId,grid:{width:w,height:h,cellMeters:m,origin:[x,y]},
     terrainSurfaceId:terrain.surfaceId,voidMask:terrain.voidMask,cliffs,links,playBounds};
-  const collision=collisionFor(mesh,bounds);
+  const collision=links.length||falls.length?collisionFor(mesh,bounds):terrainCollision;
   const movement=createCteMovement({cte,bounds},collision);
   const placements=[];
   for(const row of entities) {
-    claim(row,'entities');
-    placements.push(resolveCtePlacement(row,{collision,movement,bounds:playBounds,doodads,placements}));
+    const placed=attempt(row,'entities',()=>{
+      claim(row,'entities');
+      return resolveCtePlacement(row,{collision,movement,bounds:playBounds,doodads,placements});
+    });
+    if(placed)placements.push(placed);
+    else if(draft&&row&&finite(row.x)&&finite(row.y)){
+      const prop=row.kind==='doodad'&&Object.hasOwn(doodads,row.asset)?doodads[row.asset]:undefined;
+      const z=row.airborne&&finite(row.z)?row.z:
+        (collision.support(row.x,row.y,Infinity,f=>f.landable)?.z??0)+(finite(row.zOffset)?row.zOffset:0);
+      const scale=finite(row.scale)&&row.scale>0?row.scale:1;
+      draftPlacements.push({...row,z,scale,invalid:true,...(prop?{visual:doodadVisual(prop,scale)}:{})});
+    }
   }
   for(const p of placements.filter(p=>p.blocksProjectile)) {
-    const {x,y,z,radius:r,id}=p, height=p.asset.startsWith('pine')?3:p.asset.startsWith('rock')?.8:1.5;
-    const points=Array.from({length:8},(_,i)=>[x+r*Math.cos(i*Math.PI/4),y+r*Math.sin(i*Math.PI/4),z-.15]);
-    const top=points.map(([a,b])=>[a,b,z+height]);
-    for(let i=0;i<8;i++){
-      const j=(i+1)%8;
-      mesh.quad('prop',id,p.surfaceId,false,[points[i],points[j],top[j],top[i]]);
-      if(i>0&&i<7){
-        mesh.triangle('prop',id,p.surfaceId,false,[top[0],top[i],top[i+1]]);
-        mesh.triangle('prop',id,p.surfaceId,false,[points[0],points[i+1],points[i]]);
+    const {x,y,z,radius:r,id}=p,model=p.visual?.act1Model;
+    const height=model?model.solid[2]*model.scale:p.asset.startsWith('pine')?3:p.asset.startsWith('rock')?.8:1.5;
+    const outlines=p.foundations?.map(ring=>ring.map(q=>[q.x,q.y,z]))??
+      [Array.from({length:8},(_,i)=>[x+r*Math.cos(i*Math.PI/4),y+r*Math.sin(i*Math.PI/4),z-.15])];
+    for(const outline of outlines){
+      const winding=outline.reduce((sum,[a,b],i)=>{
+        const [c,d]=outline[(i+1)%outline.length];
+        return sum+a*d-b*c;
+      },0);
+      const points=winding<0?outline.toReversed():outline;
+      const top=points.map(([a,b])=>[a,b,z+height]);
+      for(let i=0;i<points.length;i++){
+        const j=(i+1)%points.length;
+        mesh.quad('prop',id,p.surfaceId,false,[points[i],points[j],top[j],top[i]]);
+        if(i>0&&i<points.length-1){
+          mesh.triangle('prop',id,p.surfaceId,false,[top[0],top[i],top[i+1]]);
+          mesh.triangle('prop',id,p.surfaceId,false,[points[0],points[i+1],points[i]]);
+        }
       }
     }
   }
-  return {version:2,cte,metersPerCell:m,bounds,cameraBounds,connectors:[],bridges:[],falls,placements,
+  const packet={version:2,cte,metersPerCell:m,bounds,cameraBounds,connectors:[],bridges:[],falls,placements,
     environment,campaign,collision:readFaces(mesh),surfaces:mesh.surfaces,
-    surfaceFields:mesh.surfaceFields,surfaceEffects:mesh.surfaceEffects};
+    surfaceFields:mesh.surfaceFields,surfaceEffects:mesh.surfaceEffects,...(draft?{diagnostics,draftPlacements}:{})};
+  if(draft)Object.defineProperties(packet,{
+    editorCollision:{value:collision},
+    editorMovement:{value:placements.some(p=>p.blocksMovement)?createCteMovement(packet,collision):movement}
+  });
+  return packet;
 }
 
 // Compatibility units are unprojected. Only the camera/minimap use pixel scaling.

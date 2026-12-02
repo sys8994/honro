@@ -1,0 +1,45 @@
+const scale=112.5;
+const sides={
+  player:['player','enemy','neutral'],
+  enemy:['enemy','neutral'],
+  neutral:['neutral']
+};
+
+const heroes=[
+  ['seolo','설오','archer'],['damheo','담허','mage'],
+  ['hwigyeom','휘겸','knight'],['sodan','소단','occultist']
+];
+const monsters=[
+  ['ghost','떠도는 혼',21],['shade','매듭진 수의귀',22],['hound','들린 산개',32],
+  ['boar','들린 멧돼지',41],['stag','들린 숫사슴',38],['bat','들린 산박쥐',28,true],
+  ['crow','들린 까마귀',33,true],['human','들린 사람',21,false,'possessed'],
+  ['lantern','혼을 삼킨 등불',25,true],['warden','들린 장승',32],['mourner','들린 상두꾼',26]
+];
+const civilians=[
+  ['woodcutter','나무꾼'],['baeksan','백산'],['yeonsil','연실'],
+  ['village_healer','마을 의원'],['village_woman','마을 주민']
+];
+const buildings=[
+  ['binding','주박',.36,1.5,140],['refuge_gate','피난문',2.77,3.15,400]
+];
+
+export const CTE_ACTORS=Object.fromEntries([
+  ...heroes.map(([id,name,cls])=>({id,name,model:id,cls,team:'player',radius:21/scale})),
+  ...monsters.map(([id,name,r,airborne=false,model=id])=>({id,name,model,archetype:id,airborne,team:'enemy',radius:r/scale})),
+  ...civilians.map(([id,name])=>({id,name,model:id,team:'neutral',radius:20/scale})),
+  ...buildings.map(([id,name,radius,height,hp])=>({id,name,model:id,team:'enemy',building:true,radius,height,hp}))
+].map(actor=>[actor.id,{...actor,teams:sides[actor.team]}]));
+
+// CTE1 Lab predates authored actor references. Its explicit practice slots
+// resolve to the same native archetypes when opened in the editor.
+const practice={
+  precision:['human','hound'],elevation:['human','shade','boar'],shelter:['ghost','human'],
+  water:['ghost','hound','stag'],mixed:['hound','mourner','shade','human'],
+  air:['bat','crow','lantern'],elite:['warden']
+};
+
+export function cteActor(row) {
+  const asset=row.asset??row.actorRef??(row.id==='p-archer'?'seolo':
+    (Object.hasOwn(practice,row.practiceStation)?practice[row.practiceStation][row.slot]:undefined));
+  return Object.hasOwn(CTE_ACTORS,asset)?CTE_ACTORS[asset]:undefined;
+}

@@ -17,6 +17,7 @@ const campaignModels={
 };
 const staticModels=new Set(['refuge_gate','field_stretcher','binding_wood','binding_post','funeral_bier']);
 export function modelKind(unit,battle){
+  if(battle.tvCteEditorTest&&unit.tvCteActorModel)return unit.tvCteActorModel;
   if(battle.tvMap3&&battle.honroStage===5&&unit.id==='cliff-cleat')return 'binding_wood';
   if(battle.tvMap3&&battle.honroStage===8&&unit.id.startsWith('bier-knot-'))return 'binding_post';
   if(battle.tvMap3&&battle.honroStage===10&&unit.id==='sodan-binding')return 'binding_wood';
@@ -77,7 +78,7 @@ export async function loadWorldActors(base, art, initialModels=chapterModels, st
   }
   const guests=stage===2?['funeral_bier','baeksan','yeonsil']:stage===4?['refuge_gate','village_healer']:stage===7?['village_woman']:[];
   await Promise.all([...initialModels,...guests].map(load));
-  return {create:(group,terrain,projection)=>new WorldActors(manifest,models,load,group,terrain,projection)};
+  return {ensure:load,create:(group,terrain,projection)=>new WorldActors(manifest,models,load,group,terrain,projection)};
 }
 
 class WorldActors extends ActorMotion {
@@ -250,13 +251,17 @@ class WorldActors extends ActorMotion {
         entry.root.position.copy(entry.foot);
         entry.root.position.y+=body.lift/pixelsPerMetre;
       }
-      const scale=u.summonKind==='eater'?1+.14*Math.min(5,u.summonGrowthHits??0):u.honroMonsterState?.merge?.length>1?1.4:1;
+      const normalScale=u.summonKind==='eater'?1+.14*Math.min(5,u.summonGrowthHits??0):u.honroMonsterState?.merge?.length>1?1.4:1;
+      const scale=normalScale*(b.tvCteEditorTest?(u.tvCteActorScale??1):1);
       entry.root.scale.setScalar(scale);
       const rx=Math.max(.18,body.rx/pixelsPerMetre*scale),depth=Math.max(.2,body.ry/pixelsPerMetre*scale);
       const at=entry.root.position,bottom=at.y+.02,height=body.size/pixelsPerMetre*scale;
       if(kind==='refuge_gate'){
-        entry.pickBounds.min.set(at.x-3.19,bottom,at.z-1.25);
-        entry.pickBounds.max.set(at.x+3.19,bottom+3.15,at.z+1.25);
+        const yaw=b.tvCteEditorTest?(u.tvCteActorRotation??0):0;
+        const extentX=scale*(Math.abs(Math.cos(yaw))*3.19+Math.abs(Math.sin(yaw))*1.25);
+        const extentY=scale*(Math.abs(Math.sin(yaw))*3.19+Math.abs(Math.cos(yaw))*1.25);
+        entry.pickBounds.min.set(at.x-extentX,bottom,at.z-extentY);
+        entry.pickBounds.max.set(at.x+extentX,bottom+3.15*scale,at.z+extentY);
       }else{
         entry.pickBounds.min.set(at.x-rx,bottom,at.z-depth);
         entry.pickBounds.max.set(at.x+rx,bottom+height,at.z+depth);
@@ -266,7 +271,7 @@ class WorldActors extends ActorMotion {
       const player=playable.has(kind);
       const heading=visualHeading(u,warning,motion,player?1:-1);
       const spin=u.meleeAction?.worldSpin?Math.min(1,u.meleeAction.elapsed/.34)*Math.PI*2:0;
-      entry.root.rotation.y=kind==='refuge_gate'?0:Math.atan2(heading.x,heading.y)+spin;
+      entry.root.rotation.y=kind==='refuge_gate'?(b.tvCteEditorTest?(u.tvCteActorRotation??0):0):Math.atan2(heading.x,heading.y)+spin;
       let subject=player?this.player(u,kind,this.projection,now-this.origin,charging,b.active,motion):
         this.creature(u,kind,this.projection,now-this.origin,b.active,motion);
       if(chargePower!==null&&u===chargeActor&&(subject.clip==='Draw'||subject.clip==='Hold')){

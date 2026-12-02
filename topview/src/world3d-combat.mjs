@@ -243,22 +243,26 @@ export function withWorldCombat(Base,C,space,world){
         if(air(u))q.z=world.cte&&Number.isFinite(u.tvCteAirZ)?u.tvCteAirZ:q.z+(u.summonKind==='lantern'?1.32:1.15);
         if(u.summonFloating&&u.summonXYZ)q.z=u.summonXYZ.z;
       }
+      if(this.b.tvCteEditorTest)q.z+=u.tvCteZOffset??0;
       return q;
     }
     actorShape(u,q=this.actorWorld(u)){
       const kind=u.summonKind?'summon':actorKind(u);
-      if(this.b.tvMap3&&this.b.honroStage===4&&u.id==='objective'){
-        const pier={y:q.y,low:q.z+.40,high:q.z+2.78,radius:.40,footZ:q.z};
-        const parts=[-2.37,2.37].map(offset=>({...pier,x:q.x+offset}));
+      const authoredGate=this.b.tvCteEditorTest&&u.tvCteActorModel==='refuge_gate';
+      if(authoredGate||this.b.tvMap3&&this.b.honroStage===4&&u.id==='objective'){
+        const scale=authoredGate?u.tvCteActorScale:1,heading=authoredGate?u.tvCteActorRotation:0;
+        const pier={x:q.x,y:q.y,low:q.z+.40*scale,high:q.z+2.78*scale,radius:.40*scale,footZ:q.z};
+        const along=offset=>({x:q.x+offset*scale*Math.cos(heading),y:q.y-offset*scale*Math.sin(heading)});
+        const parts=[-2.37,2.37].map(offset=>({...pier,...along(offset)}));
         for(const offset of [-1.80,-1.20,-.60,0,.60,1.20,1.80]){
-          parts.push({...pier,x:q.x+offset,low:q.z+2.96,high:q.z+2.96,radius:.30});
+          parts.push({...pier,...along(offset),low:q.z+2.96*scale,high:q.z+2.96*scale,radius:.30*scale});
         }
-        return {...pier,x:q.x,parts};
+        return {...pier,parts};
       }
       if(u.id==='cliff-cleat'&&world.waterfall){
         return {x:q.x,y:q.y,footZ:q.z,low:q.z+.27,high:q.z+1.77,radius:.29};
       }
-      const modelFactor=u.honroMonsterState?.merge?.length>1?1.4:1;
+      const modelFactor=(u.honroMonsterState?.merge?.length>1?1.4:1)*(u.tvCteActorScale??1);
       const [base,top,width,half,head]=envelopes[kind]??[.04,clamp(u.h/52,.55,1.92),clamp(u.r/scale*.85,.14,.46)];
       const radius=width*modelFactor;
       const low=q.z+Math.min((base+width)*modelFactor,(base+top)*modelFactor*.5);

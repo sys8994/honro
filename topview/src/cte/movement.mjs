@@ -29,6 +29,18 @@ function touches(p,r,points) {
   if(signs.every(s=>s>=-EPS)||signs.every(s=>s<=EPS))return true;
   return points.some((a,i)=>edgeDistance2(p,a,points[(i+1)%points.length])<r*r-EPS);
 }
+export function placementOverlaps(a,b) {
+  if(!a.foundations&&!b.foundations)return distance(a,b)<a.radius+b.radius-EPS;
+  if(!a.foundations)return b.foundations.some(points=>touches(a,a.radius,points));
+  if(!b.foundations)return a.foundations.some(points=>touches(b,b.radius,points));
+  const separated=(ring,other)=>ring.some((p,i)=>{
+    const q=ring[(i+1)%ring.length],nx=p.y-q.y,ny=q.x-p.x;
+    const projection=v=>v.x*nx+v.y*ny;
+    const axis=ring.map(projection),across=other.map(projection);
+    return Math.max(...axis)<=Math.min(...across)+EPS||Math.max(...across)<=Math.min(...axis)+EPS;
+  });
+  return a.foundations.some(r=>b.foundations.some(s=>!separated(r,s)&&!separated(s,r)));
+}
 function edgeCut(a,b,c,d) {
   const dx=b.x-a.x,dy=b.y-a.y,ex=d.x-c.x,ey=d.y-c.y;
   const det=cross(dx,dy,ex,ey);
@@ -90,14 +102,15 @@ export function createCteMovement(packet,collision) {
     }
     return faces;
   }
-  function standIssue(p,r=0,occupied,ignoreSlope=false) {
+  function standIssue(p,r=0,occupied,ignoreSlope=false,ignoreProp) {
     const stands=f=>f?.landable&&(ignoreSlope||walkable(f));
     if(!p?.landable)return 'missing landable support';
     if(!stands(p))return 'slope exceeds the walk limit';
     if(p.x-r<bounds[0]-EPS||p.y-r<bounds[1]-EPS||p.x+r>bounds[2]+EPS||p.y+r>bounds[3]+EPS)return 'outside play bounds';
     if(occupied?.(p,r))return 'occupied by another actor';
     if(touchingCliff(p,r,links.get(p.surfaceId)))return 'footprint touches a cliff';
-    const prop=props.find(q=>Math.abs(q.z-p.z)<1.9 && distance(p,q)<q.radius+r-EPS);
+    const prop=props.find(q=>q.id!==ignoreProp&&Math.abs(q.z-p.z)<1.9&&
+      (q.foundations?q.foundations.some(points=>touches(p,r,points)):distance(p,q)<q.radius+r-EPS));
     if(prop)return `footprint overlaps ${prop.id}`;
     const link=links.get(p.surfaceId);
     if(link) {

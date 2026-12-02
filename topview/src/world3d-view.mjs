@@ -41,8 +41,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const finish=objectArt(query);
   const terrain=buildWorldTerrain(map,packet,landscape,art,spatial);
   const gate=loadCutsceneGate(base,map);
+  const authoredModels=packet.editorActors&&[...new Set(packet.editorActors.map(({actor})=>actor.model))];
   const [propsReport,actorLibrary,projectileModels,gateModel]=await Promise.all([
-    gate.then(model=>buildWorldProps(map,props,terrain,finish,model&&withdrawalGateId)),loadWorldActors(base,finish,undefined,map.meta.stage),
+    gate.then(model=>buildWorldProps(map,props,terrain,finish,model&&withdrawalGateId)),
+    loadWorldActors(base,finish,authoredModels,map.meta.stage),
     query.get('vfx')==='0'?null:loadFlightModels().catch(error=>{
       console.warn('Full 3D projectile models unavailable',error);return null;
     }),gate,terrain.ready,

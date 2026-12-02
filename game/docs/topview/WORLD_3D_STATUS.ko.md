@@ -1,5 +1,9 @@
 # 연목 Full 3D 작업 상태
 
+## CTE1.5 · 혼로 맵에디터
+
+검토 브랜치 `codex/cte15-map-editor`에서 `/topview/editor/`를 연다. 네 편집 계층, CTE 절대고도 브러시, Location Note JSON과 실제 30Hz 전투를 연결했다. 빈 지도에서 마우스로 저작해 저장하고, 외부 수정본으로 다시 열어 이동·포격을 검수했다. [조작법·검증·스크린샷](WORLD_3D_CTE15_EDITOR_STATUS.ko.md)
+
 ## CTE1 · 연속 절대고도 시험장
 
 검토 브랜치 `codex/cte1-infrastructure`의 시험장은 같은 30Hz XYZ 전투에서 연속 경사, 가변 낙차, 수역과 연결로를 사용한다. 운영 1~10장은 기존 MAP-3를 선택한다. 구현 규격, 1~10장 기준선, Chromium 검증 및 CTE1.5 인계 사항은 별도 상태 문서에 기록했다. [CTE1 구현 및 검증 상태](WORLD_3D_CTE1_STATUS.ko.md)
