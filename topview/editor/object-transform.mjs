@@ -6,10 +6,11 @@ const rounded=value=>Number(value.toFixed(4));
 
 export function objectGizmo(row,placement,screen) {
   const {x,y}=row;
-  const z=placement.z+.09,angle=row.rotation??0;
+  // Three's positive yaw is negative in the map's XY plane, where +Y is +Z.
+  const z=placement.z+.09,angle=-(row.rotation??0);
   const rx=Math.max(.28,placement.radius??.35);
   const sin=Math.sin(angle),cos=Math.cos(angle);
-  const toLocal=point=>[(point[0]-x)*cos+(point[1]-y)*sin,(point[1]-y)*cos-(point[0]-x)*sin];
+  const toLocal=({x:px,y:py})=>[(px-x)*cos+(py-y)*sin,(py-y)*cos-(px-x)*sin];
   const footprint=placement.foundations?.flat().map(toLocal);
   const width=footprint?.length?Math.max(.28,...footprint.map(([a])=>Math.abs(a))):rx;
   const depth=footprint?.length?Math.max(.28,...footprint.map(([,b])=>Math.abs(b))):rx;
@@ -30,7 +31,8 @@ export function dragObject(gizmo,handle,start,point) {
   const {row}=gizmo;
   if(handle.id==='rotate'){
     const angle=at=>Math.atan2(at.y-row.y,at.x-row.x);
-    return {...row,rotation:((row.rotation??0)+angle(point)-angle(start)+4*Math.PI)%(2*Math.PI)};
+    const turn=2*Math.PI,rotation=(row.rotation??0)-angle(point)+angle(start);
+    return {...row,rotation:((rotation%turn)+turn)%turn};
   }
   const {opposite,pivot}=handle;
   const u=handle.x-opposite.x,v=handle.y-opposite.y;

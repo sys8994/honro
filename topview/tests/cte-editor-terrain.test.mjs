@@ -4,6 +4,7 @@ import {test} from 'node:test';
 import {buildCtePacket,cteTerrainTopology,loadCteMap,serializeCteMap} from '../src/cte/map.mjs';
 import {brushCells,copyTerrain,createMap,createTerrainStroke,fillMaterial,lineCells,pasteTerrain,
   replaceMaterial,resizeMap,transformMap} from '../editor/terrain-edit.mjs';
+import {dragObject,objectGizmo} from '../editor/object-transform.mjs';
 
 const catalog=JSON.parse(await readFile(new URL('../editable/terrain/doodads.json',import.meta.url)));
 const stamp=(map,cells,options)=>createTerrainStroke(map).apply(cells,options);
@@ -117,4 +118,17 @@ test('selection clipboard, rotation, mirror and resize preserve notes and unknow
   const mirrored=transformMap(map,'mirrorX');
   assert.ok(mirrored.locations.some(loc=>loc.id!=='loc-1'&&loc.note===map.locations[0].note));
   assert.deepEqual(loadCteMap(serializeCteMap(mirrored)),mirrored);
+});
+
+test('an XY transform follows native yaw and sizes handles to a Doodad foundation',()=>{
+  const row={kind:'doodad',x:10,y:10,rotation:Math.PI/2};
+  const placement={z:1,radius:.5,foundations:[[{x:9,y:8},{x:11,y:8},{x:11,y:12},{x:9,y:12}]]};
+  const gizmo=objectGizmo(row,placement,(x,y)=>({x:x*30,y:y*30}));
+  const east=gizmo.grips.find(handle=>handle.id==='e');
+  assert.deepEqual([east.x,east.y],[10,8]);
+  const scaled=dragObject(gizmo,east,east,{x:10,y:7});
+  assert.deepEqual([scaled.x,scaled.y,scaled.scale],[10,9.5,1.25]);
+  const grip=gizmo.grips.find(handle=>handle.id==='rotate');
+  const rotated=dragObject(gizmo,grip,grip,{x:10,y:8});
+  assert.equal(rotated.rotation,0);
 });
