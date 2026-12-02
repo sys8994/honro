@@ -7,9 +7,11 @@
 2026-12-02 KST. [실행 정본 §9](WORLD_3D_SKYLINE_PLAN.ko.md#9-art-sky-q--산릉-조형-선행-산림-수관-재질-및-저비용-입체감-2026-12-02)의 Q-A→Q-B→Q-C를 `work/art-sky-1-20261202`에서 진행했다. [SKY-2·Q-A·최종 비교 화면](art-sky-q-evidence.jpg)
 
 - **Q-A** `125964e8f`. 고도와 양쪽 사면 폭이 다른 주능선과 지능선으로 중경을 만들었다. 주봉·안부의 높낮이와 가지 사이 골이 읽히도록 봉우리 주변 거리 행을 조정했다. 초원경은 노출 암봉에만 더 날카로운 윤곽을 남기고 사면의 골과 이어지게 했다.
-- **Q-B** `0a8c909b9`. 기존 [혼로 ART-Q2 소나무 수관 GLB](../../../topview/assets/world3d/props/pine-canopy-q2.glb)의 실제 삼각형과 알파를 위에서 투영했다. 활엽 수관을 섞은 24m 타일에 시드 `72166`으로 86개 수관을 놓았다. 512² 알베도·coverage는 sRGB, 512² 높이 유래 노멀·AO는 선형으로 저장했다. 두 WebP는 합계 347,832바이트이며 재베이크 SHA-256이 일치했다. `python topview/tools/bake-forest-canopy.py`로 재현한다. 혼로 수관의 파생 자산이며 주광 방향과 시간대 색은 기존 런타임에서 적용한다. 중경 숲 영역만 최대 두 텍스처를 더 읽으며 초원경은 같은 베이크를 기존 사면 아틀라스에 반영한다. [베이크 소스](../../../topview/tools/bake-forest-canopy.py) · [원거리 숲 표면 참고](https://diglib.eg.org/items/9de7c594-877a-4d97-a2e0-bcab5acb10bf)
+- **Q-B** `0a8c909b9`. 기존 [혼로 ART-Q2 소나무 수관 GLB](../../../topview/assets/world3d/props/pine-canopy-q2.glb)의 실제 삼각형과 알파를 위에서 투영했다. 활엽 수관을 섞은 24m 타일에 시드 `72166`으로 86개 수관을 놓았다. 512² 알베도·coverage는 sRGB, 512² 높이 유래 노멀·AO는 선형으로 저장했다. 두 WebP는 합계 347,832바이트이며 NumPy 2.4.4, Pillow 12.2.0, libwebp 1.6.0에서 재베이크 SHA-256이 일치했다. `python topview/tools/bake-forest-canopy.py`로 재현한다. 혼로 수관의 파생 자산이며 주광 방향과 시간대 색은 기존 런타임에서 적용한다. 중경 숲 영역만 최대 두 텍스처를 더 읽으며 초원경은 같은 베이크를 기존 사면 아틀라스에 반영한다. [베이크 소스](../../../topview/tools/bake-forest-canopy.py) · [원거리 숲 표면 참고](https://diglib.eg.org/items/9de7c594-877a-4d97-a2e0-bcab5acb10bf)
 - **Q-C** `2bc017c9c`. Q-B 뒤에도 가까운 능선의 윤곽이 매끈하게 남아, 21–58m 중경의 숲 사면에 36삼각형 수관 군집을 제한적으로 앉혔다. 연목 11개, 5장 25개, 8장 23개를 확인했다. 군집은 렌더 전용이며 암릉과 물길, 전장 주변의 조작 공간을 비웠다.
 - **검수·비용** 연목의 같은 후방 구도에서 단계별 형태, 낮·황혼·밤, 360° 회전, 5장 능선을 확인했다. 8장 35인 후방, Radeon 780M/ANGLE D3D11, 1050×527, DPR 1, 그림자 캐스터 끔에서 60프레임씩 비교했다. SKY-2→Q의 드로는 235→238, 삼각형은 509,199→512,075, 프레임 간격 p95는 18.6→18.2ms였다. 모바일 실기와 장시간 성능은 미측정이다. 가까운 일부 모서리의 기존 지면 색 전이는 남아 있다.
+
+운영 통합 커밋 `72cd69546`의 Pages 배포가 성공했다. 공개 주소의 진입점·렌더러·수관 자산 8개가 커밋과 바이트 단위로 일치했다. 운영 연목에서 새 프로필로 입장해 경계 밖 포격 시점, 실제 발사·투사체 동행, 예상점과 첫 탄착의 일치를 확인했다. 통합 전 연목 저장으로도 기존 저장 키와 미니맵 설정을 유지한 채 재개했다. [운영판](https://sys8994.github.io/honro/) · [Pages 배포](https://github.com/sys8994/honro/actions/runs/46808353232) · [Linux 표준 빌드·카메라 회귀 검사](https://github.com/sys8994/honro/actions/runs/46807582769)
 
 [독립 테스트판](https://button-rivers-prizes-plot.trycloudflare.com/)
 
