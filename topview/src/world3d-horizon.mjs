@@ -1,5 +1,6 @@
 import {THREE} from '../characters/world-api.mjs';
 import {reliefNoise} from './world3d-sky-art.mjs';
+import {artFrequency} from './world3d-surface-art.mjs';
 
 const landKeys=['grass','rock','cliff','bank','path','pathEdge','ramp','stairs','dirt','water'];
 const rows=[0,1.1,2.7,4.5,6.3,8.7,12,16,21,27,34,42,51,61,72,86,103];
@@ -140,7 +141,9 @@ void main(){
 `;
 const fragmentShader=`
 uniform vec3 ridgeTint,ridgeShade,ridgeMist,lightTint,lightDirection;
-uniform sampler2D clouds;
+uniform sampler2D clouds,grassMap;
+uniform vec3 grassTint;
+uniform float grassFrequency,seamLight;
 varying vec3 point,surfaceNormal;
 varying vec3 blend;
 void main(){
@@ -159,7 +162,13 @@ void main(){
   vec3 rock=mix(ridgeTint,ridgeMist,.34)*(.55+face*.39+wash*.46);
   vec3 land=mix(shade*(.68+forest*.54)*(.72+wash*.42),rock,stone);
   land=mix(land,land*(lightTint*.5+vec3(.63)),face*.35);
-  land=mix(ridgeTint*(.88+shape*.22),land,smoothstep(0.,.31,blend.y));
+  // Sample the same forest substrate at the join, then leave the open field
+  // color behind as the terrain drops into the wooded valley.
+  if(grassFrequency>0. && blend.y<.60) {
+    vec3 ground=texture2D(grassMap,uv*grassFrequency).rgb*grassTint;
+    ground*=mix(vec3(1.09,1.08,.60),lightTint,.22)*seamLight*(.88+shape*.31);
+    land=mix(ground,land,smoothstep(.025,.60,blend.y+shape*.035));
+  }
   float distanceToEye=distance(point,cameraPosition);
   float mist=clamp(smoothstep(16.,132.,distanceToEye)*.79+
     blend.z*smoothstep(10.,76.,distanceToEye)*.24,0.,.94);
@@ -169,11 +178,14 @@ void main(){
 }
 `;
 
-export function buildWorldHorizon(world,packet,stage,sky){
+export function buildWorldHorizon(world,packet,stage,sky,grass,art){
   const [west,north,east,south]=packet.bounds;
   const sample=edgeSurface(packet), ranges=ridges(packet.bounds,stage);
-  const keys=['ridgeTint','ridgeShade','ridgeMist','lightTint','lightDirection','clouds'];
+  const keys=['ridgeTint','ridgeShade','ridgeMist','lightTint','lightDirection','clouds','seamLight'];
   const uniforms=Object.fromEntries(keys.map(key=>[key,sky[key]]));
+  uniforms.grassMap={value:grass?.map??null};
+  uniforms.grassTint={value:grass?.color??new THREE.Color(0xffffff)};
+  uniforms.grassFrequency={value:grass?.map?(art?artFrequency.forest:.45):0};
   const material=new THREE.ShaderMaterial({uniforms,vertexShader,fragmentShader,toneMapped:false});
   const group=new THREE.Group();
   group.name='Outer valleys and foothills';
