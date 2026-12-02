@@ -373,7 +373,7 @@ function presentationTransitions(app,hints){
     first=screen;
     if(screen.matches('.rest-screen')){
       const fire=screen.querySelector('.rest-fire');
-      const spatial=mountRest(app,screen);
+      const spatial=screen.matches('.ui2-rest')||mountRest(app,screen);
       if(!spatial&&fire&&hints.on&&app.profile.cleared[1]&&!hints.done.has('camp')){
         const hint=section('ui1-rest-hint');hint.textContent=phrases.camp[0];fire.after(hint);
       }
@@ -383,7 +383,7 @@ function presentationTransitions(app,hints){
         screen.append(title);setTimeout(()=>title.remove(),1800);
       }
     }
-    if(app.ui2Rest&&!screen.matches('.ui2-rest,.camp-screen')){
+    if(app.ui2Rest&&!screen.matches('.ui2-rest,.camp-screen')&&!app.endingGallery?.book?.overlay){
       app.ui2Rest.renderer?.dispose();app.ui2Rest=null;
     }
     if(screen.matches('.rest-screen,.battle-screen,.journey-screen')&&!reducedMotion()&&!document.hidden){

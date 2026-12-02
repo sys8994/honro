@@ -16,14 +16,14 @@
     "web/runtime/shared-runtime-stage-rules.d77b19a2010f2791.js",
     "topview/generated/act1-story.8ccce2557c22f3a4.mjs",
     "topview/generated/act1-skill-preview.71f28b1033cdede2.mjs",
-    "topview/generated/act1-menu.2ce2f5e093c17671.mjs",
-    "topview/generated/act1-optional.aa4630725f049e72.mjs",
+    "topview/generated/act1-menu.98520bebf7e025ae.mjs",
+    "topview/generated/act1-optional.43ca27c06485ad60.mjs",
     "topview/src/install.mjs",
     "topview/generated/native-main.22134c5f12924a71.mjs"
   ],
   "project": "topview/generated/act1-project.2e294185c905ce18.json",
   "optional": [
-    "topview/generated/act1-training.47a61cb1af7de6c1.mjs"
+    "topview/generated/act1-training.96b8579f46c57995.mjs"
   ],
   "styles": [
     "web/styles/game-vendor-ui-arcfall-layout.5dfc699852420d32.css",

@@ -104,12 +104,56 @@ def snapshot(page):
     }""")
 
 
+def open_maintenance(page, touch=False, cls='archer', tab='skills'):
+    press(page, f'.ui2-rest .rest-person[data-action=hero][data-class={cls}]', touch)
+    assert page.evaluate('HonroApp.cls') == cls
+    assert page.locator('#maintenance-tab-training').get_attribute('aria-selected') == 'true'
+    assert not page.locator('.maintenance-crew').count()
+    assert page.locator('.maintenance-portrait canvas, .maintenance-portrait img').count()
+    if tab != 'training':
+        press(page, f'#maintenance-tab-{tab}', touch)
+
+
+def rest_and_journey(page, out, touch):
+    bubble = page.locator('.rest-talk-bubble[data-class=archer]')
+    assert not page.locator('.ui2-rest .rest-fire').count()
+    assert 'unread' in bubble.get_attribute('class')
+    body = page.locator('.rest-person[data-class=archer]').bounding_box()
+    head = bubble.bounding_box()
+    assert head['y'] + head['height'] < body['y'] + body['height'] / 2
+    shot(page, out, 'companion-and-new-dialogue')
+    press(page, '.rest-talk-bubble[data-class=archer]', touch)
+    page.wait_for_function("HonroApp.dialogue?.restKind==='optional'&&HonroApp.dialogue.restClass==='archer'")
+    settle_rest(page, touch)
+    assert 'unread' not in bubble.get_attribute('class')
+    page.evaluate("""window.ui3RestNode=document.querySelector('.rest-screen');
+      window.ui3Rest=HonroApp.ui2Rest.view.querySelector('canvas')""")
+    press(page, '.rest-actions [data-action=journey-book]', touch)
+    dialog = page.get_by_role('dialog', name='여정첩')
+    assert dialog.is_visible()
+    assert not dialog.locator('.journey-exit, .journey-fit').count()
+    assert page.evaluate('window.ui3RestNode.inert && window.ui3RestNode.isConnected')
+    press(page, '.journey-pin[data-id="1"]', touch)
+    page.wait_for_function("HonroApp.journeySelection===1")
+    shot(page, out, 'journey-overlay')
+    press(page, '[data-journey-close]', touch)
+    assert not dialog.count()
+    assert page.evaluate("""HonroApp.screen==='rest' && !window.ui3RestNode.inert
+      && window.ui3RestNode===document.querySelector('.rest-screen')
+      && window.ui3Rest===HonroApp.ui2Rest.view.querySelector('canvas')""")
+    assert page.locator('.rest-actions [data-action=journey-book]').evaluate('el=>el===document.activeElement')
+
+
 def normal(page, url, out, touch):
     events = watch(page)
     enter_rest(page, url, touch)
-    page.evaluate('window.ui3Rest=HonroApp.ui2Rest.canvas')
-    press(page, '.ui2-rest .rest-fire', touch)
-    assert page.locator('.maintenance-crew button').count() == 1
+    rest_and_journey(page, out, touch)
+    open_maintenance(page, touch)
+    assert page.locator('.maintenance-identity h2').inner_text() == '설오'
+    assert page.locator('.maintenance-header .maintenance-slots').count() == 1
+    assert page.locator('[data-action=maintenance-equip]').is_disabled()
+    assert page.locator('.maintenance-loadout-actions [data-action=maintenance-remove]').is_disabled()
+    slot_width = page.locator('.maintenance-loadout').bounding_box()['width']
     assert page.locator('.maintenance-detail').count() == 0
     assert page.locator('[data-action=maintenance-slot]').count() == 4
     initial = snapshot(page)
@@ -127,6 +171,8 @@ def normal(page, url, out, touch):
     assert learned['points'] == initial['points'] - 1 and learned['ranks']['A14'] == 1
     # The engine fills a missing slot on first learning. Explicit blanks remain blank.
     assert learned['loadout'][1] == 'A14'
+    assert page.locator('.maintenance-detail-title .maintenance-rank-track .filled').count() == 1
+    assert page.locator('.maintenance-loadout').bounding_box()['width'] == slot_width
     preview(page, 'A14', 'p.rank===1')
     press(page, '[data-action=maintenance-rank][data-id="1"]', touch)
     preview(page, 'A14', 'p.rank===2')
@@ -164,7 +210,7 @@ def normal(page, url, out, touch):
     press(page, '[data-action=maintenance-skill][data-skill=AP01]', touch)
     passive = preview(page, 'AP01', 'p.fired&&p.demo?.metrics.followups.size>0')
     shot(page, out, '03-passive-preview')
-    assert not page.locator('[data-action=maintenance-equip]').count()
+    assert page.locator('[data-action=maintenance-equip]').is_disabled()
     press(page, '[data-action=maintenance-branch][data-id="0"]', touch)
     assert page.locator('[data-action=maintenance-skill][aria-pressed=true]').get_attribute('data-skill') == 'A14'
     selected = page.locator('#maintenance-tab-skills')
@@ -199,9 +245,9 @@ def normal(page, url, out, touch):
     assert snapshot(page) == before_stat
     press(page, '#maintenance-tab-equipment', touch)
     assert page.locator('[data-action=equipment-inspect][aria-pressed=true]').count() == 1
-    press(page, '[data-action=maintenance-back]', touch)
+    press(page, '[data-action=maintenance-close]', touch)
     settle_rest(page, touch)
-    assert page.evaluate('window.ui3Rest===HonroApp.ui2Rest.canvas && !HonroApp.maintenance.preview')
+    assert page.evaluate('window.ui3Rest===HonroApp.ui2Rest.view.querySelector("canvas") && !HonroApp.maintenance.preview')
     saved = snapshot(page)
     enter_rest(page, url, touch)
     assert snapshot(page) == saved
@@ -217,13 +263,21 @@ def fixture(page, url, out):
     page.evaluate("""()=>{
       const a=HonroApp,C=HONRO_CORE;
       a.setDebugMode(true);
+      a.debugRestStage=9; HonroRestJourney.state(a.profile).restStageId=9;
+      a.prepareDebugCamp(); a.showRest();
       const h=a.profile.heroes.archer;
       h.xp=C.xpAtLevel(12);
       a.profile.loadouts.archer=['A01','A14','A03','A15'];
     }""")
     settle_rest(page)
-    press(page, '.ui2-rest .rest-fire')
-    assert page.locator('.maintenance-crew button').count() == 4
+    open_maintenance(page)
+    press(page, '[data-action=maintenance-order-open]')
+    order = page.get_by_role('dialog', name='출정 순서 변경')
+    assert order.locator('li').count() == 4
+    press(page, '[data-action=maintenance-order-move][data-class=archer][data-id="1"]')
+    assert order.locator('li').nth(1).locator('strong').inner_text() == '설오'
+    press(page, '[data-action=maintenance-order-move][data-class=archer][data-id="-1"]')
+    page.keyboard.press('Escape')
     press(page, '[data-action=maintenance-skill][data-skill=A14]')
     preview(page, 'A14')
     metrics = {}
@@ -268,7 +322,9 @@ def fixture(page, url, out):
     press(page, f'[data-action=equipment-inspect][data-id="{common}"]')
     press(page, '[data-action=equipment-equip]')
     assert snapshot(page)['equipment']['common'] == common
-    press(page, '[data-action=hero][data-class=mage]')
+    press(page, '[data-action=maintenance-close]')
+    settle_rest(page)
+    open_maintenance(page, cls='mage', tab='equipment')
     press(page, f'[data-action=equipment-inspect][data-id="{common}"]')
     press(page, '[data-action=equipment-equip]')
     press(page, '[data-action=equipment-transfer-cancel]')
@@ -277,15 +333,10 @@ def fixture(page, url, out):
     press(page, '[data-action=equipment-transfer]')
     assert snapshot(page)['equipment']['common'] is None
     assert page.evaluate('HonroApp.profile.equipment.equippedByClass.mage.common') == common
-    press(page, '[data-action=hero][data-class=archer]')
-    press(page, '#maintenance-tab-training')
-    press(page, '[data-action=maintenance-order][data-id="1"]')
-    assert page.locator('.maintenance-crew button').nth(1).get_attribute('data-class') == 'archer'
-    press(page, '[data-action=maintenance-back]')
+    press(page, '[data-action=maintenance-close]')
     page.evaluate('HonroApp.setDebugMode(false)')
     settle_rest(page)
-    press(page, '.ui2-rest .rest-fire')
-    assert page.locator('.maintenance-crew button').count() == 1
+    open_maintenance(page)
     assert snapshot(page) == original
     # A separate normal-profile fixture advances only XP to enable the second node.
     page.evaluate("HonroApp.profile.heroes.archer.xp=HONRO_CORE.xpAtLevel(3); HonroApp.showCamp()")
@@ -294,7 +345,7 @@ def fixture(page, url, out):
         press(page, '[data-action=maintenance-rank][data-id="1"]')
     press(page, '[data-action=maintenance-skill][data-skill=A14]')
     assert page.locator('[data-action=maintenance-rank][data-id="-1"]').is_disabled()
-    assert '선행 기예' in page.locator('.maintenance-rank').inner_text()
+    assert '선행 기예' in page.locator('.maintenance-rank-note').inner_text()
     record_health(page, events)
     return {'sizes': metrics, 'comparison': passive, 'xyzPassive': xyz_passive,
             'prerequisiteRefundBlocked': True, **events}
@@ -336,7 +387,7 @@ def failure(page, url, out):
         routed.append(route.request.url)
         route.fulfill(status=404, body='injected preview error')
     page.route(path, missing)
-    press(page, '.ui2-rest .rest-fire', True)
+    open_maintenance(page, True)
     press(page, '[data-action=maintenance-skill][data-skill=A14]', True)
     page.get_by_role('button', name='다시 시도', exact=True).wait_for(timeout=60000)
     assert routed and page.locator('[data-preview-load]').inner_text().startswith('3D 미리보기를 불러오지 못했습니다.')
@@ -358,7 +409,7 @@ def failure(page, url, out):
     assert not page.locator('.maintenance-save').count()
     assert page.evaluate('localStorage.getItem(HonroTopview.profileKey)') != saved
     press(page, '[data-action=maintenance-skill][data-skill=A02]', True)
-    press(page, '[data-action=maintenance-back]', True)
+    press(page, '[data-action=maintenance-close]', True)
     settle_rest(page, True)
     page.wait_for_function('!HonroApp.maintenance.preview && !document.querySelector("[data-preview-load]")')
     record_health(page, events)

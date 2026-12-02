@@ -125,6 +125,36 @@ html:is([data-ui-coarse],[data-ui-touch=true]) .ui1-hint span:first-child{displa
 [data-honro-ui] .honro #app .journey-detail h2{color:#ede0be}
 [data-honro-ui] .honro #app .journey-detail p{color:#c3b79c}
 [data-honro-ui] .honro #app .journey-detail button:not(:disabled){color:#ebd6a7;border-color:#92835a;background:#24291e;border-radius:2px}
+[data-honro-ui] .honro #app .journey-overlay{
+  position:absolute;inset:0;z-index:25;display:grid;place-items:center;
+  padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right))
+    max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+  background:#0c100db3;
+}
+[data-honro-ui] .honro #app .journey-overlay>.journey-screen{
+  width:min(1060px,100%);height:min(740px,100%);min-height:0;min-width:0;
+  box-sizing:border-box;border:1px solid #a58b60;border-radius:5px;
+  box-shadow:0 16px 64px #000b;overflow:hidden;
+}
+[data-honro-ui] .honro #app .journey-overlay .journey-heading{
+  display:grid;grid-template-columns:auto minmax(0,1fr) 44px;gap:8px;
+  padding:8px 12px;border-bottom:1px solid #6c6449;
+}
+[data-honro-ui] .honro #app .journey-overlay .journey-acts{width:100%;margin:0;justify-self:center}
+[data-honro-ui] .honro #app .journey-overlay .journey-acts button{min-height:44px}
+[data-honro-ui] .honro #app .journey-close{
+  grid-column:3;grid-row:1;width:44px;height:44px;padding:0;
+  border:1px solid #6c6449;background:#262d25;color:#efdfbb;font:24px/1 sans-serif;
+}
+[data-honro-ui] .honro #app .journey-close:focus-visible{outline:2px solid #e9ce93;outline-offset:-3px}
+[data-honro-ui] .honro #app .journey-overlay .journey-detail{min-height:0;padding:8px 12px}
+[data-honro-ui] .honro #app .journey-overlay .journey-map-viewport{min-height:0}
+@media(max-width:500px){
+  [data-honro-ui] .honro #app .journey-overlay{padding:8px}
+  [data-honro-ui] .honro #app .journey-overlay .journey-heading{grid-template-columns:minmax(0,1fr) 44px}
+  [data-honro-ui] .honro #app .journey-overlay .journey-acts{grid-column:1 / -1;grid-row:2}
+  [data-honro-ui] .honro #app .journey-close{grid-column:2}
+}
 
 [data-honro-ui] .honro :is(#banter,#act4-banter):not([hidden]){
   color:#efdfb6;background:#1b2219ef;border:0;border-inline-start:2px solid #927a50;

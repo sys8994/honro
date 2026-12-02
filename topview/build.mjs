@@ -131,6 +131,7 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${actOne
   const menu=await adaptPublished('act1-menu','ordered-game-24',{
     HonroMenuUI:'menu-ui',
     HonroEquipmentUI:'equipment-ui',
+    HonroRestJourney:'rest-journey',
   });
   const titleMarkup=await group('title-markup',[runtime('title-markup')]);
   const training=await group('training',[runtime('training')]);

@@ -138,7 +138,22 @@ function nextStory(app){if(app.debugMode&&app.debugRestStage)return false;if(app
  return !!talk.length&&G.HonroStory.start(app,talk,{id:talkId,title:location(p).restName,after:'rest',restKind:'arrival-talk'});
 }
 function saveStory(app){if(app.screen!=='rest')return;const d=app.dialogue,s=state(app.profile);s.story=d?{id:d.id,index:d.index,kind:d.restKind,cls:d.restClass,completed:d.restCompleted,description:!!d.restDescription,evidenceRevision:d.restEvidenceRevision||0,stageId:restNext(app)?.stageId??null}:null;app.persist();}
-function finishStory(app,d){if(app.screen!=='rest'||d.after!=='rest')return false;const s=state(app.profile);s.story=null;if(d.restKind==='optional'){s.talked[d.id]=true;app.persist();app.root.innerHTML=restMarkup(app);startMotion(app);document.querySelector(`[data-action="rest-talk"][data-class="${d.restClass}"]`)?.focus?.({preventScroll:true});return true;}app.persist();if(!nextStory(app))document.querySelector('[data-action="camp"]')?.focus?.({preventScroll:true});return true;}
+function focusRestAction(app,selector){
+ const focus=()=>app.root.querySelector(selector)?.focus({preventScroll:true});
+ if(G.HonroMaintenance)requestAnimationFrame(focus);else focus();
+}
+function finishStory(app,d){
+ if(app.screen!=='rest'||d.after!=='rest')return false;
+ const s=state(app.profile);s.story=null;
+ if(d.restKind==='optional'){
+  s.talked[d.id]=true;app.persist();app.root.innerHTML=restMarkup(app);startMotion(app);
+  focusRestAction(app,`[data-action="rest-talk"][data-class="${d.restClass}"]`);
+  return true;
+ }
+ app.persist();
+ if(!nextStory(app))focusRestAction(app,'.rest-screen [data-action="hero"], .rest-screen [data-action="camp"]');
+ return true;
+}
 function talk(app,cls){if(app.screen!=='rest'||app.dialogue||!app.profile.recruited.includes(cls))return;const next=restNext(app),lines=optionalLines(app,cls,next?.stageId??null);if(lines?.length)G.HonroStory.start(app,lines,{id:talkId(next,cls,app.profile),title:`${(restNext(app)||data().ending).restName} · ${speakerId(cls)}`,after:'rest',restKind:'optional',restClass:cls});}
 function status(profile,place){if((active(profile)||data().next(profile))&&currentId(profile)===place.stageId)return active(profile)?'진행 중인 전투':'현재 길목';if(profile.cleared[place.stageId])return '지나온 길';return H.stages[place.stageId-1].requires.every(id=>profile.cleared[id])?'열린 길':'아직 닿지 않은 길';}
 function unlocked(profile,place,debug=false){return debug||!!profile.cleared[place.stageId]||H.stages[place.stageId-1].requires.every(id=>!!profile.cleared[id]);}
@@ -216,10 +231,71 @@ function bookMarkup(app){
  const routes=allowed&&def?routeMarkup(act,def,visible,p,current):'';
  const details=!selected?'<div><p>길목을 선택하세요.</p></div>':`<div><h2>${esc(selected.place)}</h2><p>${endSelected?'막 끝 · 휴식':status(p,selected)}</p></div>${bookRecords(app,selected.stageId)}<button class="primary" data-action="journey-travel" data-id="${endSelected?'end':selected.stageId}">${endSelected||hasRest(selected.stageId)?'휴식터로':'진입'}</button>`;
  const tabs=Array.from({length:6},(_,i)=>{const n=i+1,implemented=n===6?!!G.HonroAct6Journey:H.stages.some(s=>(s.act||1)===n),open=actOpen(p,n,app.debugMode);return `<button data-action="journey-act" data-id="${n}" aria-pressed="${act===n}" aria-label="${n}막${!implemented?' · 준비 중':!open?' · 잠김':''}" ${open?'':'disabled'}><span>${n}막</span></button>`;}).join('');
- return `<main class="screen journey-screen journey-image-screen journey-act-${act}"><header class="journey-heading" aria-label="여정첩"><button class="journey-exit" data-action="rest" aria-label="휴식터로 돌아가기" data-tooltip="휴식터로 돌아가기">‹</button><nav class="journey-acts" aria-label="막 선택">${tabs}</nav><button class="journey-fit" data-action="journey-fit" aria-label="지도 맞춤" aria-describedby="journey-help" data-tooltip="지도 맞춤 · 키보드: + / − 확대, 0 맞춤, 방향 키 이동">⛶</button><span id="journey-help" class="journey-sr-help">드래그·방향 키로 이동, 휠·두 손가락·더하기/빼기 키로 확대와 축소, 0 키로 지도 맞춤.</span></header><section class="journey-map-viewport" aria-label="${act}막 지리와 지나온 길">${special?`<aside class="journey6-legend"><strong>${esc(def.title)}</strong><span>실선 같은 공간 · 점선 접힌 길</span></aside>`:''}${allowed&&def?`<div class="journey-map-scroll" tabindex="0" aria-label="여정 지도" aria-describedby="journey-help"><div class="journey-map" style="--journey-zoom:${app.journeyZoom||1};aspect-ratio:${def.width}/${def.height}"><div class="journey-image-host" aria-hidden="true"></div>${special?.fog??fog}${special?.routes??routes}${special?.pins??pins}</div></div><p class="journey-image-status" role="status">지도를 불러오는 중입니다. 길목은 선택할 수 있습니다.</p>`:'<p>이전 막을 완료하면 지도가 열립니다.</p>'}</section><section class="journey-detail" aria-live="polite">${special?.details??details}</section></main>`;
+ const floating=!!bookOverlay(app);
+ const heading=floating?
+  `<h1 id="journey-sheet-title">여정첩</h1><nav class="journey-acts" aria-label="막 선택">${tabs}</nav><button type="button" class="journey-close" data-journey-close aria-label="여정첩 닫기">×</button>`:
+  `<button class="journey-exit" data-action="rest" aria-label="휴식터로 돌아가기" data-tooltip="휴식터로 돌아가기">‹</button><nav class="journey-acts" aria-label="막 선택">${tabs}</nav><button class="journey-fit" data-action="journey-fit" aria-label="지도 맞춤" aria-describedby="journey-help" data-tooltip="지도 맞춤 · 키보드: + / − 확대, 0 맞춤, 방향 키 이동">⛶</button>`;
+ return `<main class="screen journey-screen journey-image-screen journey-act-${act}" ${floating?'role="dialog" aria-modal="true" aria-labelledby="journey-sheet-title"':''}><header class="journey-heading" aria-label="여정첩">${heading}<span id="journey-help" class="journey-sr-help">드래그·방향 키로 이동, 휠·두 손가락·더하기/빼기 키로 확대와 축소, 0 키로 지도 맞춤.</span></header><section class="journey-map-viewport" aria-label="${act}막 지리와 지나온 길">${special?`<aside class="journey6-legend"><strong>${esc(def.title)}</strong><span>실선 같은 공간 · 점선 접힌 길</span></aside>`:''}${allowed&&def?`<div class="journey-map-scroll" tabindex="0" aria-label="여정 지도" aria-describedby="journey-help"><div class="journey-map" style="--journey-zoom:${app.journeyZoom||1};aspect-ratio:${def.width}/${def.height}"><div class="journey-image-host" aria-hidden="true"></div>${special?.fog??fog}${special?.routes??routes}${special?.pins??pins}</div></div><p class="journey-image-status" role="status">지도를 불러오는 중입니다. 길목은 선택할 수 있습니다.</p>`:'<p>이전 막을 완료하면 지도가 열립니다.</p>'}</section><section class="journey-detail" aria-live="polite">${special?.details??details}</section></main>`;
 }
-function captureBook(app){if(app.screen!=='journey')return null;const viewport=document.querySelector('.journey-map-scroll');viewport?._journeyCancel?.();return{node:app.root.firstElementChild,act:app.journeyAct,layer:app.journeyLayer,selection:app.journeySelection,zoom:app.journeyZoom,left:viewport?.scrollLeft||0,top:viewport?.scrollTop||0,focus:document.activeElement};}
-function restoreBook(app,book){app.screen='journey';app.journeyAct=book.act;app.journeyLayer=book.layer;app.journeySelection=book.selection;app.journeyZoom=book.zoom;app.root.replaceChildren(book.node);layoutBook(app);G.HonroJourneyImages.mount(app);const viewport=document.querySelector('.journey-map-scroll');if(viewport){viewport.scrollLeft=book.left;viewport.scrollTop=book.top;}layoutLabels();book.focus?.focus?.({preventScroll:true});app.journeyInputAfter=performance.now()+350;app.updateAudio();}
+
+const bookOverlay=app=>G.HonroMaintenance?app.root.querySelector('.journey-overlay'):null;
+function closeBook(app,overlay){
+ if(app.screen!=='journey'||app.modal.classList.contains('open'))return;
+ overlay.querySelector('.journey-map-scroll')?._journeyCancel?.();
+ const rest=overlay.previousElementSibling;
+ app.screen='rest';
+ overlay.remove();
+ rest.inert=false;
+ app.updateAudio();
+ const trigger=overlay.returnFocus;
+ (trigger?.isConnected?trigger:rest.querySelector('[data-action="journey-book"]'))?.focus({preventScroll:true});
+}
+function openBookOverlay(app){
+ if(app.screen!=='rest'||!G.HonroMaintenance||!app.root.firstElementChild?.matches('.ui2-rest'))return;
+ const rest=app.root.firstElementChild,overlay=document.createElement('div');
+ overlay.className='journey-overlay';
+ overlay.returnFocus=document.activeElement;
+ rest.inert=true;
+ app.root.append(overlay);
+ overlay.addEventListener('click',event=>{
+  if(event.target===overlay||event.target.closest('[data-journey-close]'))closeBook(app,overlay);
+ });
+ overlay.addEventListener('keydown',event=>{
+  if(app.modal.classList.contains('open'))return;
+  if(event.key==='Escape'){
+   const records=overlay.querySelector('.journey-records[open]');
+   if(records){records.open=false;records.querySelector('summary')?.focus();}
+   else closeBook(app,overlay);
+   event.preventDefault();event.stopPropagation();return;
+  }
+  if(event.key!=='Tab')return;
+  const controls=[...overlay.querySelectorAll('button:enabled,summary,[tabindex="0"]')].filter(node=>node.getClientRects().length);
+  const first=controls[0],last=controls.at(-1);
+  if(event.shiftKey&&document.activeElement===first||!event.shiftKey&&document.activeElement===last){
+   event.preventDefault();(event.shiftKey?last:first)?.focus();
+  }
+ });
+}
+function renderBook(app,focus=false){
+ const host=bookOverlay(app)||app.root,actSelected=document.activeElement?.closest?.('[data-action="journey-act"]');
+ host.innerHTML=bookMarkup(app);mountBook(app);
+ if(focus)host.querySelector(actSelected?`[data-action="journey-act"][data-id="${app.journeyAct}"]`:'[data-journey-close]')?.focus({preventScroll:true});
+}
+function captureBook(app){
+ if(app.screen!=='journey')return null;
+ const viewport=document.querySelector('.journey-map-scroll'),overlay=bookOverlay(app);
+ viewport?._journeyCancel?.();
+ return {node:app.root.firstElementChild,overlay,act:app.journeyAct,layer:app.journeyLayer,selection:app.journeySelection,zoom:app.journeyZoom,left:viewport?.scrollLeft||0,top:viewport?.scrollTop||0,focus:document.activeElement};
+}
+function restoreBook(app,book){
+ app.screen='journey';app.journeyAct=book.act;app.journeyLayer=book.layer;app.journeySelection=book.selection;app.journeyZoom=book.zoom;
+ app.root.replaceChildren(...(book.overlay?[book.node,book.overlay]:[book.node]));
+ layoutBook(app);G.HonroJourneyImages.mount(app);
+ const viewport=document.querySelector('.journey-map-scroll');
+ if(viewport){viewport.scrollLeft=book.left;viewport.scrollTop=book.top;}
+ layoutLabels();book.focus?.focus?.({preventScroll:true});
+ app.journeyInputAfter=performance.now()+350;app.updateAudio();
+}
 function layoutLabels(){
  const viewport=document.querySelector('.journey-map-scroll');if(!viewport?.getBoundingClientRect)return;const vr=viewport.getBoundingClientRect(),pins=[...viewport.querySelectorAll('.journey-pin')],placed=[];
  const overlap=(a,b)=>Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
@@ -293,11 +369,12 @@ function showBook(app,id,layer,act){
  const d=data(),target=id==='end'?d.ending:d.at(+id)||d.at(app.journeySelection)||d.at(currentId(app.profile))||d.places[0];
  const six=journal6(app);
  act=Number(act)||(six&&!six.debug&&app.screen==='rest'?6:actOf(target.stageId));
+ openBookOverlay(app);
  if(act===6&&six){
   if(app.screen==='rest')app.stopBattle();
   app.close();app.screen='journey';app.journeyAct=6;app.journeyLayer=null;app.journeyZoom=1;
   app.journeySelection=six.debug?((+id>=51&&+id<=60)?+id:51):six.current||six.through;
-  app.root.innerHTML=bookMarkup(app);mountBook(app);fitBook(app);app.updateAudio();return;
+  renderBook(app,true);fitBook(app);app.updateAudio();return;
  }
  if(app.journeyAct===6)app.journeyZoom=1;
  if(!actOpen(app.profile,act,app.debugMode))act=1;
@@ -305,18 +382,18 @@ function showBook(app,id,layer,act){
  app.stopBattle();app.close();app.screen='journey';app.journeyAct=act;app.journeyLayer=layer;app.journeyZoom??=1;
  const visible=places.filter(v=>unlocked(app.profile,v,app.debugMode));
  app.journeySelection=id==='end'&&!active(app.profile)&&!d.next(app.profile)&&act===actOf(d.ending.stageId)?'end':visible.some(v=>v.stageId===target.stageId)?target.stageId:visible[0]?.stageId||null;
- app.root.innerHTML=bookMarkup(app);mountBook(app);revealBook(app);app.updateAudio();
+ renderBook(app,true);revealBook(app);app.updateAudio();
 }
 function selectBook(app,id){if(app.screen!=='journey')return;
  if(app.journeyAct===6){
   const view=journal6(app),def=mapDefinition(6),q=Number(id),el=document.querySelector('.journey-map-scroll');
   if(!view||q>view.through||!def?.stages.some(row=>row.stageNumber===q))return;
   const pos=[el?.scrollLeft||0,el?.scrollTop||0];app.journeySelection=q;
-  app.root.innerHTML=bookMarkup(app);mountBook(app);
+  renderBook(app);
   const viewport=document.querySelector('.journey-map-scroll');if(viewport){[viewport.scrollLeft,viewport.scrollTop]=pos;layoutLabels();}
   app.root.querySelector(`[data-action="journey-select"][data-id="${q}"]`)?.focus?.({preventScroll:true});return;
  }
- const place=id==='end'?data().ending:data().at(+id);if(!place||actOf(place.stageId)!==app.journeyAct||!actOpen(app.profile,app.journeyAct,app.debugMode)||!unlocked(app.profile,place,app.debugMode))return;app.journeySelection=!active(app.profile)&&!data().next(app.profile)&&place.stageId===data().ending.stageId?'end':+id;app.root.innerHTML=bookMarkup(app);mountBook(app);revealBook(app);document.querySelector(`[data-action="journey-select"][data-id="${id}"]`)?.focus?.({preventScroll:true});}
+ const place=id==='end'?data().ending:data().at(+id);if(!place||actOf(place.stageId)!==app.journeyAct||!actOpen(app.profile,app.journeyAct,app.debugMode)||!unlocked(app.profile,place,app.debugMode))return;app.journeySelection=!active(app.profile)&&!data().next(app.profile)&&place.stageId===data().ending.stageId?'end':+id;renderBook(app);revealBook(app);document.querySelector(`[data-action="journey-select"][data-id="${id}"]`)?.focus?.({preventScroll:true});}
 function canTravel(app,id){const place=data().at(id);return !!place&&actOpen(app.profile,actOf(id),app.debugMode)&&unlocked(app.profile,place,app.debugMode);}
 function discardBattle(app){
  // The caller has explicit approval. Persist growth before severing both live
