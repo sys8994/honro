@@ -1,5 +1,8 @@
 # HONRO CTE1.7 — 지형 제작 자동화, Play Bounds 및 맵에디터 UIUX 상세 수정 계획
 
+> **2026-12-03 후속 승인:** [CTE1.8 Auto Hydrology](WORLD_3D_CTE18_PLAN.ko.md)가 신규 수계 제작의 우선 계약이다. 최신 CTE1.7 및 후속 에디터 기능을 유지하며 폭포는 구조물 대신 지형과 수역으로부터 자동 파생한다. 계류·급류·경사 폭포·자유 낙수 모두 이번 범위. 기존 수동 폭포 및 특수 기믹은 호환/명시 이행한다.
+
+
 2026-12-02 KST · 사용자 승인 기획 / 구현 전. [CTE 총괄](WORLD_3D_CTE_PLAN.ko.md) · [CTE1.5](WORLD_3D_CTE15_EDITOR_PLAN.ko.md) · [CTE1.6](WORLD_3D_CTE16_PLAN.ko.md) · [CTE2/3](WORLD_3D_CTE2_3_MAP_PLAN.ko.md). 신규 맵의 제작 생산성을 높이는 마지막 인프라 작업. P0~P2와 UIUX를 이번 한 세션에서 모두 구현한다. 우선순위는 구현 순서/중요도를 뜻하며 P1/P2를 생략해도 된다는 뜻이 아니다. 운영 캠페인 교체 및 CTE2/3은 별도 승인.
 
 ## 0. 현재 기준과 작업 경계
