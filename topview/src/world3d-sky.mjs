@@ -1,0 +1,270 @@
+import {THREE} from '../characters/world-api.mjs';
+import {cloudPixels,mountainBand,mountainPixels,skylinePixels,starPixels} from './world3d-sky-art.mjs';
+import {buildWorldHorizon} from './world3d-horizon.mjs';
+
+const vertexShader=`
+varying vec3 worldRay;
+void main() {
+  // Reconstruct the world ray from the actual perspective, including off-axis
+  // camera impulses. Camera translation never enters this calculation.
+  vec2 xy=(position.xy+projectionMatrix[2].xy)/
+    vec2(projectionMatrix[0][0],projectionMatrix[1][1]);
+  worldRay=vec3(xy,-1.0)*mat3(viewMatrix);
+  gl_Position=vec4(position.xy,1.0,1.0);
+}
+`;
+
+const fragmentShader=`
+varying vec3 worldRay;
+uniform vec3 zenith,horizon,air,ridgeTint,ridgeShade,ridgeMist,accent,lightTint,lightDirection;
+uniform vec3 sunDirection,moonDirection,glowDirection;
+uniform sampler2D skyline,mountains,clouds,stars;
+uniform vec3 skyWeights;
+uniform vec2 ridgeShape;
+uniform float cloudTime,openSky,warmth;
+const float PI=3.14159265;
+
+float disk(vec3 delta,float radius) {
+  float distanceToCenter=length(delta);
+  float edge=max(.0004,fwidth(distanceToCenter)*.65);
+  return 1.0-smoothstep(radius-edge,radius+edge,distanceToCenter);
+}
+
+vec3 mountain(vec3 behind,float top,float elevation,float depth,float band,float u,
+  float reliefLight,float ember,float width) {
+  float coverage=1.-smoothstep(top-width,top+width,elevation);
+  if(coverage<=0.)return behind;
+  float downhill=clamp((top-elevation)/(top+.128),0.,1.);
+  vec4 mask=texture2D(mountains,vec2(u,(band+.045+downhill*.91)/3.));
+  float face=clamp(.47+(mask.r-.5)*(.93+reliefLight),.08,.91);
+  float woods=smoothstep(.25,.77,mask.b);
+  vec3 land=mix(ridgeShade,ridgeTint,face);
+  land*=.67+.67*woods;
+  vec3 stone=mix(ridgeShade,ridgeMist,.36+face*.36);
+  land=mix(land,stone,mask.g*(.37+depth*.56));
+  land=mix(land,accent*.37,ember*warmth*(.12+face*.27));
+  float distanceMist=1.-depth;
+  float valleyMist=smoothstep(.31,.97,downhill)*(.38+mask.a*.37);
+  land=mix(land,ridgeMist,clamp(distanceMist*.63+valleyMist,0.,.94));
+  return mix(behind,land,coverage);
+}
+
+void main() {
+  if(openSky<.5) {
+    gl_FragColor=vec4(air,1.);
+  } else {
+    vec3 ray=normalize(worldRay);
+    float elevation=asin(clamp(ray.y,-1.,1.));
+    vec2 horizontal=ray.xz/max(length(ray.xz),.00001);
+    float bearing=atan(horizontal.y,horizontal.x+1e-8)/(2.0*PI);
+    vec3 color=mix(horizon,zenith,pow(max(ray.y,0.),.52));
+    color=mix(color,air,smoothstep(.015,.27,-elevation));
+    float facing=dot(horizontal,normalize(glowDirection.xz));
+    float ember=pow(max(.0,facing),3.)*exp(-abs(elevation-.034)*4.8);
+    color=mix(color,accent,ember*warmth);
+
+    if(skyWeights.z>.001 && elevation>0.) {
+      float light=texture2D(stars,vec2(bearing,elevation/PI)).r;
+      color+=vec3(.63,.74,.87)*light*skyWeights.z*smoothstep(.05,.29,elevation)*.31;
+    }
+    if(skyWeights.x>.001) {
+      vec3 offset=ray-sunDirection;
+      float halo=exp(-length(offset)*15.0);
+      color+=lightTint*skyWeights.x*(halo*.23+disk(offset,.0115)*.77);
+    }
+    if(skyWeights.y>.001) {
+      vec3 offset=ray-moonDirection;
+      vec3 east=normalize(cross(vec3(0.,1.,0.),moonDirection));
+      vec2 face=vec2(dot(offset,east),dot(offset,cross(moonDirection,east)))/.0105;
+      float seas=.15*exp(-14.*dot(face+vec2(.20,-.24),face+vec2(.20,-.24)))+
+        .20*exp(-9.*dot(face-vec2(.34,-.22),face-vec2(.34,-.22)));
+      float halo=exp(-length(offset)*27.0);
+      color+=vec3(.76,.86,1.)*skyWeights.y*(halo*.085+disk(offset,.0105)*(.66-seas));
+    }
+    if(elevation>.025) {
+      // A slowly drifting, world-oriented cloud field fades into horizon haze.
+      vec2 uv=ray.xz/(ray.y+.29)*vec2(.36,.53)+vec2(.22,.68);
+      uv+=vec2(cloudTime,-.31*cloudTime);
+      float broad=texture2D(clouds,uv).r;
+      float tendrils=texture2D(clouds,uv*1.76+vec2(.23,.14)).r;
+      float density=broad*.77+tendrils*.23;
+      float cover=smoothstep(.345,.535,density)*smoothstep(.025,.16,elevation);
+      vec3 litCloud=mix(zenith,horizon,.61);
+      litCloud=mix(litCloud,accent,warmth*ember*(.32+broad));
+      litCloud=mix(litCloud,zenith*.76,smoothstep(.43,.58,broad)*.47);
+      color=mix(color,litCloud,cover*mix(.61,.27,skyWeights.z));
+    }
+
+    if(elevation<.36) {
+      float u=bearing+ridgeShape.x;
+      vec3 peaks=texture2D(skyline,vec2(u,.5)).rgb;
+      vec3 height=(peaks*18.-2.)*(PI/180.)*ridgeShape.y;
+      float edge=max(.00065,fwidth(elevation)*.84);
+      float reliefLight=dot(lightDirection.xz,vec2(-horizontal.y,horizontal.x));
+      color=mountain(color,height.b,elevation,.33,2.,u,reliefLight,ember,edge);
+      color=mountain(color,height.g,elevation,.58,1.,u,reliefLight,ember,edge);
+      color=mountain(color,height.r,elevation,.86,0.,u,reliefLight,ember,edge);
+      color=mix(color,ridgeMist,smoothstep(.11,.38,-elevation));
+    }
+    gl_FragColor=vec4(color,1.);
+  }
+  #include <colorspace_fragment>
+}
+`;
+
+// Keep the small, deterministic source rasters in memory. Each mounted
+// scene owns and releases its own WebGL textures.
+let sourcePixels;
+function texture(data,width,height,format,wrapT=THREE.ClampToEdgeWrapping,mipmaps=false){
+  const result=new THREE.DataTexture(data,width,height,format);
+  result.wrapS=THREE.RepeatWrapping;
+  result.wrapT=wrapT;
+  result.magFilter=THREE.LinearFilter;
+  result.minFilter=mipmaps?THREE.LinearMipmapLinearFilter:THREE.LinearFilter;
+  result.generateMipmaps=mipmaps;
+  result.needsUpdate=true;
+  return result;
+}
+
+let canopyLoad;
+export function prepareForestCanopy(){
+  if(!canopyLoad){
+    const loader=new THREE.ImageLoader();
+    const maps=['canopy-albedo','canopy-normal-ao'].map(role=>
+      loader.loadAsync(new URL('../assets/world3d/forest/'+role+'.webp',import.meta.url).href));
+    canopyLoad=Promise.all(maps).then(([albedo,detail])=>{
+      const canvas=document.createElement('canvas');
+      const size=128;
+      canvas.width=canvas.height=size;
+      const ctx=canvas.getContext('2d',{willReadFrequently:true});
+      ctx.drawImage(albedo,0,0,size,size);
+      const leaves=ctx.getImageData(0,0,size,size).data;
+      ctx.clearRect(0,0,size,size);
+      ctx.drawImage(detail,0,0,size,size);
+      const occlusion=ctx.getImageData(0,0,size,size).data;
+      // Filter the same bake into the angular atlas. No new far-sky sample.
+      function crown(u,v){
+        const x=Math.floor(u*size)&(size-1),y=Math.floor(v*size)&(size-1);
+        const i=(y*size+x)*4;
+        return leaves[i+3]/255*(.29+.71*occlusion[i+2]/255);
+      }
+      return {albedo,detail,ridge:skylinePixels(2048,crown),mountains:mountainPixels(1024,crown)};
+    }).catch(error=>{
+      console.warn('Full 3D forest canopy maps unavailable',error);
+      canopyLoad=null;
+      return null;
+    });
+  }
+  return canopyLoad;
+}
+
+function forestTexture(image,colorSpace){
+  if(!image)return null;
+  const texture=new THREE.Texture(image);
+  texture.colorSpace=colorSpace;
+  texture.flipY=false;
+  texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+  texture.anisotropy=4;
+  texture.needsUpdate=true;
+  return texture;
+}
+
+export function createWorldSky(world,stage,packet,grass,art,forest){
+  sourcePixels??={
+    cloud:cloudPixels(256),star:starPixels(2048,1024)};
+  const uniforms={
+    skyline:{value:texture(forest?.ridge??skylinePixels(2048),2048,1,THREE.RGBAFormat)},
+    mountains:{value:texture(forest?.mountains??mountainPixels(1024),1024,mountainBand*3,THREE.RGBAFormat,THREE.ClampToEdgeWrapping,true)},
+    clouds:{value:texture(sourcePixels.cloud,256,256,THREE.RedFormat,THREE.RepeatWrapping,true)},
+    canopyAlbedo:{value:forestTexture(forest?.albedo,THREE.SRGBColorSpace)},
+    canopyDetail:{value:forestTexture(forest?.detail,THREE.NoColorSpace)},
+    forestReady:{value:!!forest},
+    stars:{value:texture(sourcePixels.star,2048,1024,THREE.RedFormat)},
+    zenith:{value:new THREE.Color()}, horizon:{value:new THREE.Color()},
+    air:{value:new THREE.Color()}, ridgeTint:{value:new THREE.Color()},
+    ridgeShade:{value:new THREE.Color()}, ridgeMist:{value:new THREE.Color()},
+    accent:{value:new THREE.Color()}, lightDirection:{value:new THREE.Vector3()},
+    lightTint:{value:new THREE.Color()}, skyWeights:{value:new THREE.Vector3()},
+    sunDirection:{value:new THREE.Vector3()}, moonDirection:{value:new THREE.Vector3()},
+    glowDirection:{value:new THREE.Vector3()}, ridgeShape:{value:new THREE.Vector2()},
+    cloudTime:{value:0}, openSky:{value:1}, warmth:{value:0}, seamLight:{value:1},
+  };
+  const material=new THREE.ShaderMaterial({uniforms,vertexShader,fragmentShader,
+    depthWrite:false,toneMapped:false});
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));
+  const mesh=new THREE.Mesh(geometry,material);
+  mesh.name='360° sky and distant ridges';
+  // Draw after opaque scenery (early depth rejection), before transparent
+  // batches. This triangle cannot affect raycasts, depth or shadow bounds.
+  mesh.renderOrder=1e6;
+  mesh.frustumCulled=false;
+  mesh.raycast=()=>{};
+  world.add(mesh);
+  const exterior=buildWorldHorizon(world,packet,stage,uniforms,grass,art);
+
+  const tint=new THREE.Color(), mixValue=THREE.MathUtils.lerp;
+  function body(target,left,right,mix,direction,isMoon){
+    const a=left.backdrop.moon===isMoon,b=right.backdrop.moon===isMoon;
+    if(a===b){
+      target.copy(direction);
+      return Number(a);
+    }
+    target.fromArray(a?left.direction:right.direction).normalize();
+    const weight=a?1-mix:mix;
+    // Keep the two bodies at their respective authored light bearings during
+    // a crossfade. Fade a disk when the actual key light has moved away.
+    return THREE.MathUtils.smoothstep(weight,.48,1)*
+      THREE.MathUtils.smoothstep(target.dot(direction),.978,.9996);
+  }
+  return {
+    look(left,right,mix,profile,direction,fog,sunColor,indoors){
+      const a=left.backdrop,b=right.backdrop;
+      uniforms.openSky.value=indoors||a.closed||b.closed?0:1;
+      exterior.show(!!uniforms.openSky.value);
+      uniforms.air.value.copy(fog);
+      if(!uniforms.openSky.value)return;
+      for(const key of ['zenith','horizon','ridgeTint']){
+        uniforms[key].value.setHex(a[key]).lerp(tint.setHex(b[key]),mix);
+      }
+      uniforms.horizon.value.lerp(fog,.11);
+      uniforms.ridgeShade.value.setHex(a.ridgeShade??a.ridgeTint).lerp(tint.setHex(b.ridgeShade??b.ridgeTint),mix);
+      uniforms.ridgeMist.value.setHex(a.ridgeMist??a.horizon).lerp(tint.setHex(b.ridgeMist??b.horizon),mix).lerp(fog,.16);
+      uniforms.accent.value.copy(sunColor);
+      if(a.accent&&b.accent)uniforms.accent.value.setHex(a.accent).lerp(tint.setHex(b.accent),mix);
+      uniforms.lightTint.value.copy(sunColor);
+      uniforms.lightDirection.value.copy(direction);
+      uniforms.seamLight.value=THREE.MathUtils.clamp(mixValue(left.strength,right.strength,mix)/1.93,.47,1.32);
+      const sunWeight=body(uniforms.sunDirection.value,left,right,mix,direction,false);
+      const moonWeight=body(uniforms.moonDirection.value,left,right,mix,direction,true);
+      uniforms.skyWeights.value.set(sunWeight,moonWeight,mixValue(a.stars,b.stars,mix));
+      uniforms.glowDirection.value.copy(uniforms.sunDirection.value);
+      uniforms.warmth.value=mixValue(a.warmth,b.warmth,mix);
+      if(profile==='coast'){
+        uniforms.ridgeShape.value.set(.39,.38);
+      }else if(profile==='uncanny'){
+        uniforms.ridgeShape.value.set(.48,.64);
+      }else if(stage===5){
+        uniforms.ridgeShape.value.set(.17,1.23);
+        uniforms.ridgeTint.value.lerp(tint.setHex(0x6e7880),.13);
+      }else{
+        uniforms.ridgeShape.value.set(0,1);
+      }
+    },
+    render(time){
+      uniforms.cloudTime.value=(time*.0024)%100;
+    },
+    dispose(){
+      mesh.removeFromParent();
+      geometry.dispose();
+      material.dispose();
+      exterior.dispose();
+      uniforms.skyline.value.dispose();
+      uniforms.mountains.value.dispose();
+      uniforms.clouds.value.dispose();
+      uniforms.stars.value.dispose();
+      uniforms.canopyAlbedo.value?.dispose();
+      uniforms.canopyDetail.value?.dispose();
+    },
+  };
+}
