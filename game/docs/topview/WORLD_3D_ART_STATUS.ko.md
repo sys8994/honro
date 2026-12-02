@@ -2,6 +2,17 @@
 
 2026-11-30 KST · `codex/world-3d-art`
 
+## ART-SKY-2 · 연목의 산자락과 시간대 색채
+
+2026-12-02 KST. 원격 master `dfa6dfc89`의 [실행 정본 §5·§8](WORLD_3D_SKYLINE_PLAN.ko.md)에 따라 기존 `work/art-sky-1-20261202`에서 진행했다. 카메라 패치는 `159c0857b`, 산세·색채 구현은 `70408cfb2`, 접합부 보정은 `c52434e2c`다.
+
+- **산세와 질감** 지리산의 긴 숲 능선과 깊은 골, 내장산의 굽은 산자락, 설악의 국소 화강암을 형태 참고로 삼았다. 인왕제색도의 큰 먹면과 안개, 정양사도와 심사정 산수도의 암산·토산 대비를 세 개의 독립적인 방위 윤곽과 1024×384 사면 아틀라스로 옮겼다. 사면의 주름 방향, 화강암 노출, 숲 덩어리, 계곡 연무를 분리해 하나의 배경 드로에서 합성한다. 텍스처와 조형 데이터는 혼로용 원본이다. [지리산](https://iucngreenlist.org/sites/Jirisan-National-Park/) · [내장산](https://english.visitkorea.or.kr/svc/whereToGo/locIntrdn/rgnContentsView.do?vcontsId=74158) · [설악산 울산바위](https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=110952) · [인왕제색도](https://www.museum.go.kr/ENG/contents/E0401000000.do?relicRecommendId=1818797&schM=view) · [정양사도](https://www.museum.go.kr/MUSEUM/contents/M0501000000.do?relicRecommendId=16845&schM=view) · [심사정 산수도](https://www.museum.go.kr/MUSEUM/contents/M0501000000.do?relicRecommendId=450617&schM=view)
+- **시간대** 새벽은 회청과 바랜 여명, 낮은 회녹 산과 잿빛 하늘, 오후는 남은 온기, 황혼은 먹보라와 서쪽의 녹슨 주홍, 밤은 먹청과 계곡의 녹청 연무로 연결했다. 기존 시간·주광 방향·전투 안개 거리의 키를 사용하며, 연목 계열의 하늘·광원색·안개색을 같은 키에서 보간한다.
+- **외곽** `world3d-horizon.mjs`가 패킷의 지표·절벽·물과 하안의 경계 높이를 샘플링한다. 포격 시점에서 경계 너머 산자락과 골이 서로 다른 깊이로 움직인다. 접합부는 기존 숲바닥 텍스처를 공유하고, 산자락은 사면·암릉과 거리별 안개로 이어진다. 외곽은 렌더 전용 그룹이다. 전술 맵 패킷, 충돌과 전투 소스의 차이가 비어 있음을 확인했다. 가까운 포격 시점에서는 일부 모서리의 기존 지면 높이와 색 전이가 보인다.
+- **플레이 검수** 공개 테스트판의 실제 연목 전장에서 발점 `(0.85, 0.45, 3.00)m`의 카메라가 최대 거리에서 `(-6.45, -3.00, 5.80)m`로 나갔다. 세로 화면과 안·밖·평행 방향, 발사와 투사체 동행을 확인했다. 실제 탄착은 표시 예측과 같은 지점이었다. 연목 낮·황혼·밤·새벽과 5장 고지의 인게임 화면을 남겼다. [인게임 비교](art-sky-2-evidence.jpg)
+- **렌더 비용** 8장 35인 후방, Radeon 780M/ANGLE D3D11, 1050×527, DPR 1, 그림자 캐스터 끔에서 60프레임씩 비교했다. 드로 231→235, 삼각형 500,431→509,199, 프레임 간격 p50 16.7→16.7ms, p95 16.8→16.8ms였다. 모바일 실기와 전 장 순회는 미검수다.
+- **인계** 기존 임시 HTTPS 주소와 테스트 저장 네임스페이스를 재사용했다. 통합은 `topview/src/world3d-{view,sky,sky-art,horizon,look,light}.mjs`와 Full 3D 배경 CSS 경로에 한정된다. [독립 테스트판](https://button-rivers-prizes-plot.trycloudflare.com/) · [표준 빌드와 카메라 회귀 검사](https://github.com/sys8994/honro/actions/runs/46793838970)
+
 ## ART-SKY-1 · 공용 360° 하늘과 초원경
 
 2026-12-02 KST. 기준은 원격 master `1d2dbb1e5`, 원경 구현은 `48f58d551`이다. 1막 Full 3D 전장과 허공터의 공용 렌더러가 실제 카메라 방향을 읽어 360° 하늘과 세 겹 능선을 그린다. 기존 시간대 룩과 주광을 재사용해 새벽·낮·오후·황혼·밤의 배경색, 해·달, 별, 구름을 전환한다. 5장은 고지 능선 프리셋을 사용한다. 해안·이상 공간의 룩에는 별도 색과 능선 배율이 있고, 동굴 룩에는 천체와 산세가 표시되지 않는다.
