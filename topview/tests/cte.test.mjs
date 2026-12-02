@@ -90,16 +90,37 @@ test('cost and speed share direction, budget, radius, and explicit surface trans
   near(cost,route.cost);
 });
 
-test('invalid endpoints, occupied placement, and inverted splits identify authored IDs',()=>{
+test('invalid endpoints and occupied placements identify authored IDs',()=>{
   const bad=structuredClone(source);
   bad.structures[1].start=[40,30.4];
   assert.throws(()=>buildCtePacket(bad,catalog),/east-bridge: endpoint 1/);
   const wet=structuredClone(source);
   wet.entities[0].x=40;
   assert.throws(()=>buildCtePacket(wet,catalog),/p-archer: footprint touches water/);
+});
+
+test('a reversing cliff drop compiles on both sides of the zero crossing without changing the source',()=>{
   const reverse=structuredClone(source);
   reverse.terrain.splitVertices.find(v=>v.x===20&&v.cellY===6).z=-.25;
-  assert.throws(()=>buildCtePacket(reverse,catalog),/cliff:x:19:7: cliff drop reverses/);
+  const original=structuredClone(reverse),result=buildCtePacket(reverse,catalog);
+  assert.deepEqual(reverse,original);
+  const id='cliff:x:19:7',wall=result.collision.surfaces.find(row=>row.id===id);
+  const render=result.surfaces.cliff;
+  const field=buildWorldCollision(result);
+  const [[left,y],[right]]=result.cte.cliffs.find(row=>row.id===id).ends;
+  const crossing=left+(right-left)*10.5/10.75;
+  assert.equal(wall.points.length,18);
+  const sharesCrossing=points=>points.some((x,i)=>i%3===0&&Math.abs(x-crossing)<1e-7
+    &&Math.abs(points[i+1]-y)<1e-7&&Math.abs(points[i+2])<1e-7);
+  assert.ok(sharesCrossing(wall.points.slice(0,9))&&sharesCrossing(wall.points.slice(9)));
+  assert.ok(render.some((x,i)=>i%3===0&&Math.abs(x-crossing)<1e-7
+    &&Math.abs(render[i+1])<1e-7&&Math.abs(render[i+2]-y)<1e-7));
+  const faces=[...field.faces(left,y-.1,right,y+.1)].filter(face=>face.id===id);
+  assert.deepEqual(faces.sort((a,b)=>a.min.x-b.min.x).map(face=>face.n.y),[1,-1]);
+  const cast=(x,z)=>field.sweep({x,y:y-1,z},{x,y:y+1,z},0,face=>face.id===id);
+  assert.equal(cast((left+crossing)/2,1)?.id,id);
+  assert.equal(cast((crossing+right)/2,-.06)?.id,id);
+  assert.ok(!cast((crossing+right)/2,1));
 });
 
 test('a 25 mm deck footing lift remains walkable from either dry bank',()=>{

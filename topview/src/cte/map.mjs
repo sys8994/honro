@@ -134,10 +134,6 @@ export function cteTerrainTopology(source,{ignoreOverrides=false}={}) {
   }
   for (const override of overrides.values()) fail(override.at,'vertex does not touch a cliff');
   const corner = (x,y,c) => [...xy(x,y),groups.get(vertex(x,y))?.get(c)??heights[vertex(x,y)]];
-  if(!ignoreOverrides)for(const {id,cells:[left,right],ends:[a,b]} of edges.values()){
-    const drop=p=>corner(...p,left)[2]-corner(...p,right)[2];
-    check(drop(a)*drop(b)>=0,id,'cliff drop reverses sign along the edge');
-  }
   const fans=(x,y)=>fansByVertex.get(vertex(x,y))??[ringAt(x,y).filter(c=>c>=0)];
   return {grid,xy,cell,vertex,groups,corner,edges,fans};
 }
@@ -218,14 +214,23 @@ function addCliffs(geometry, mesh) {
       return heights.map(z=>[a,b][i].slice(0,2).concat(z));
     });
     const [left,right]=columns;
-    const forward=horizontal ? p+q<0 : p+q>0;
-    const face=points=>mesh.triangle('cliff',id,id,false,forward?points:points.toReversed(),'cliff');
-    let i=0,j=0;
-    while(i+1<left.length||j+1<right.length) {
-      if(j+1===right.length||i+1<left.length&&left[i+1][2]<=right[j+1][2]) {
-        face([left[i],right[j],left[++i]]);
-      } else face([left[i],right[j],right[++j]]);
+    function span(from,to,drop) {
+      const forward=horizontal ? drop<0 : drop>0;
+      const face=points=>mesh.triangle('cliff',id,id,false,forward?points:points.toReversed(),'cliff');
+      let i=0,j=0;
+      while(i+1<from.length||j+1<to.length) {
+        if(j+1===to.length||i+1<from.length&&from[i+1][2]<=to[j+1][2]) {
+          face([from[i],to[j],from[++i]]);
+        } else face([from[i],to[j],to[++j]]);
+      }
     }
+    if(p*q<0) {
+      // Both linear edges meet where the drop is zero. Build two walls
+      // with opposite orientations around the same XYZ point.
+      const crossing=[mix(a,b,p/(p-q))];
+      span(left,crossing,p);
+      span(crossing,right,q);
+    } else span(left,right,p+q);
     return {id,ends:[a.slice(0,2),b.slice(0,2)],heights:[[a[2],b[2]],[c[2],d[2]]]};
   });
 }
