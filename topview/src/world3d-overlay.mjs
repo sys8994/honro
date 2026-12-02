@@ -224,7 +224,8 @@ export function worldAimPreview(scene,e,skill,power,charging,paused=false){
   const actorState=b.units.map(u=>[u.id,u.x,u.y,u.h,u.r,u.hp,u.shield,u.dead,u.side,u.airborne,u.groundedByPull,
     u.honroVariant,u.honroType,u.enthrall,u.bound,u.summonKind,u.summonFloating,u.summonXYZ?.z,
     u.eaterCapturedBy,u.honroMonsterState?.mergedInto,u.honroMonsterState?.merge?.length,u.existenceShift,
-    u.facing,u.tvHeading?.x,u.tvHeading?.y,u.slowed,u.summonXYZ,u.focus]);
+    u.facing,u.tvHeading?.x,u.tvHeading?.y,u.slowed,u.summonXYZ,u.focus,
+    ...(e.combat3d.cte?[u.tvCteSupport,u.tvCteAirZ]:[])]);
   // Save time only when the simulator inputs are the same. Moving a cached
   // XY guide would place its XYZ contact on the wrong side of a ledge.
   const key=JSON.stringify([b.shot,b.round,b.active,b.rng,b.sceneVersion,b.wind,b.physics?.revision,b.honroState?.waterfallSight,e.simulationStep,

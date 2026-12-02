@@ -1,14 +1,15 @@
 const params=new URLSearchParams(location.search);
 const review=document.documentElement.hasAttribute('data-honro-world3d');
 const terrainLab=!review&&params.get('field')==='terrain-lab';
-const planarReview=!review&&!terrainLab&&params.get('view')==='xy';
+const cteLab=!review&&params.get('field')==='cte-lab';
+const planarReview=!review&&!terrainLab&&!cteLab&&params.get('view')==='xy';
 const world3d=!terrainLab&&!planarReview;
 // Only the independently packaged preview stamps a revision into the entry.
 const aim3dRevision=document.querySelector('meta[name="honro-aim3d-revision"]')?.content;
-const storageKey=key=>aim3dRevision?`honro-aim3d-20261201:${key}`:key;
+const storageKey=key=>cteLab?`honro-cte1-lab:${key}`:aim3dRevision?`honro-aim3d-20261201:${key}`:key;
 const profileKey=storageKey(review?'honro-yeonmok-world3d-review-v1':
   terrainLab?'honro-terrain-lab-profile-v1':planarReview?'honro-topview-xy-diagnostic-v1':'honro-topview-1-profile-v1');
-globalThis.HonroTopview={terrainLab,world3d,review,profileKey,storageKey,aim3dRevision};
+globalThis.HonroTopview={terrainLab,cteLab,world3d,review,profileKey,storageKey,aim3dRevision};
 try {
   const response=await fetch(new URL('../generated/native.json',import.meta.url));
   if(!response.ok)throw Error('데모 빌드가 필요합니다. node topview/build.mjs');

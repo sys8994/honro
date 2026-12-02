@@ -135,6 +135,7 @@ function sceneryTransform(map, terrain, object) {
     return {key: asset, ...gateTransform(map, terrain, object)};
   }
   const at = terrain.position(object.x * map.cell, object.y * map.cell);
+  if(object.cteAnchor)at.y=object.cteAnchor.z;
   if(asset==='broken_pier'&&object.deck){
     const deck=map.decks.find(row=>row.id===object.id);
     const start=atlasPoint(map,terrain,deck.start,deck.level);
@@ -149,7 +150,7 @@ function sceneryTransform(map, terrain, object) {
   }
   // Repeat only the silhouette grammar. Individual rotations follow stable
   // authored positions instead of the order of Tiled objects.
-  const phase = (object.x * 11.388 + object.y * 7.347) % (2 * Math.PI);
+  const phase = object.cteAnchor?.rotation??(object.x * 11.388 + object.y * 7.347) % (2 * Math.PI);
   if(object.act1Model){
     const {scale:size,axes}=object.act1Model;
     return {key:'act1:'+asset,at,yaw:phase,scale:axes.map(axis=>axis*size)};

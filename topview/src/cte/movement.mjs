@@ -1,0 +1,270 @@
+export const WALK_COST_START = 10*Math.PI/180;
+export const MAX_WALK_SLOPE = 35*Math.PI/180;
+export const UPHILL_FACTOR = .5;
+const MIN_NORMAL = Math.cos(MAX_WALK_SLOPE);
+const EPS = 1e-7;
+const CONTACT_STEP = .16;
+const sq = v=>v*v;
+const distance = (a,b)=>Math.hypot(b.x-a.x,b.y-a.y);
+const lerp = (a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
+const cross = (ax,ay,bx,by)=>ax*by-ay*bx;
+
+export function slopeCost(grade) {
+  // Keep the native flat-ground feel through 10 degrees. Blend continuously
+  // into the distance and uphill penalties at the 35-degree walk limit.
+  const blend=Math.min(1,Math.max(0,(Math.abs(Math.atan(grade))-WALK_COST_START)/(MAX_WALK_SLOPE-WALK_COST_START)));
+  return 1+blend*(Math.hypot(1,grade)+UPHILL_FACTOR*Math.max(0,grade)-1);
+}
+
+function edgeDistance2(p,a,b) {
+  const dx=b.x-a.x,dy=b.y-a.y;
+  const t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1)));
+  return sq(p.x-a.x-t*dx)+sq(p.y-a.y-t*dy);
+}
+function touches(p,r,points) {
+  const signs=points.map((a,i)=>{
+    const b=points[(i+1)%points.length];
+    return cross(b.x-a.x,b.y-a.y,p.x-a.x,p.y-a.y);
+  });
+  if(signs.every(s=>s>=-EPS)||signs.every(s=>s<=EPS))return true;
+  return points.some((a,i)=>edgeDistance2(p,a,points[(i+1)%points.length])<r*r-EPS);
+}
+function edgeCut(a,b,c,d) {
+  const dx=b.x-a.x,dy=b.y-a.y,ex=d.x-c.x,ey=d.y-c.y;
+  const det=cross(dx,dy,ex,ey);
+  if(Math.abs(det)<EPS)return;
+  const rx=c.x-a.x,ry=c.y-a.y;
+  const t=cross(rx,ry,ex,ey)/det,u=cross(rx,ry,dx,dy)/det;
+  if(t>EPS&&t<1-EPS&&u>=-EPS&&u<=1+EPS)return t;
+}
+function linkPosition(link,x,y) {
+  const dx=x-link.start[0],dy=y-link.start[1];
+  return {t:dx*link.dir[0]+dy*link.dir[1],u:dx*link.across[0]+dy*link.across[1]};
+}
+function nearEnd(link,x,y,r) {
+  const {t,u}=linkPosition(link,x,y);
+  return Math.abs(u)<=link.width/2+EPS && (Math.abs(t)<=r+EPS||Math.abs(t-link.length)<=r+EPS);
+}
+
+export function createCteMovement(packet,collision) {
+  const {cte}=packet,bounds=cte.playBounds??packet.bounds;
+  const {grid:{width,height,cellMeters,origin},terrainSurfaceId}=cte;
+  const links=new Map(cte.links.map(link=>[link.id,link]));
+  const cliffEdges=cte.cliffs.map(edge=>({...edge,points:edge.ends.map(([x,y])=>({x,y})),
+    maxZ:Math.max(...edge.heights.flat())}));
+  const props=(packet.placements??[]).filter(p=>p.blocksMovement);
+  const walkable = f=>f.landable&&f.normal.z>=MIN_NORMAL-EPS;
+  const ground=(x,y)=>collision.support(x,y,Infinity,f=>f.landable&&f.surfaceId===terrainSurfaceId);
+  const named=(x,y,id)=>collision.support(x,y,Infinity,f=>f.landable&&f.surfaceId===id);
+  const wet=(x,y,z)=>!!collision.support(x,y,Infinity,f=>f.kind==='water'&&f.a.z>z+EPS);
+
+  function nextSurface(a,x,y,r=0) {
+    if(!a?.surfaceId)return collision.support(x,y,Infinity,f=>f.landable);
+    const same=named(x,y,a.surfaceId), link=links.get(a.surfaceId);
+    if(link) {
+      if(same)return same;
+      const land=ground(x,y);
+      return land&&nearEnd(link,x,y,r)&&Math.abs(land.z-a.z)<.12 ? land : undefined;
+    }
+    for (const entry of links.values()) {
+      if(!nearEnd(entry,x,y,r+.04))continue;
+      const deck=named(x,y,entry.id);
+      if(deck&&Math.abs(deck.z-a.z)<.12)return deck;
+    }
+    return same;
+  }
+
+  function touchingCliff(p,r,link) {
+    return cliffEdges.some(edge=>(!link||edge.maxZ>p.z+EPS)
+      &&edgeDistance2(p,...edge.points)<=sq(r+EPS));
+  }
+
+  function footprint(surface,r) {
+    if(!surface)return [];
+    const link=links.get(surface.surfaceId);
+    const faces=[];
+    const n=r?Math.max(12,Math.ceil(r*12)):0;
+    for(let i=-1;i<n;i++) {
+      const x=surface.x+(i<0?0:r*Math.cos(2*Math.PI*i/n)),y=surface.y+(i<0?0:r*Math.sin(2*Math.PI*i/n));
+      faces.push(nextSurface(surface,x,y,r+.025));
+    }
+    return faces;
+  }
+  function standIssue(p,r=0,occupied,ignoreSlope=false) {
+    const stands=f=>f?.landable&&(ignoreSlope||walkable(f));
+    if(!p?.landable)return 'missing landable support';
+    if(!stands(p))return 'slope exceeds the walk limit';
+    if(p.x-r<bounds[0]-EPS||p.y-r<bounds[1]-EPS||p.x+r>bounds[2]+EPS||p.y+r>bounds[3]+EPS)return 'outside play bounds';
+    if(occupied?.(p,r))return 'occupied by another actor';
+    if(touchingCliff(p,r,links.get(p.surfaceId)))return 'footprint touches a cliff';
+    const prop=props.find(q=>Math.abs(q.z-p.z)<1.9 && distance(p,q)<q.radius+r-EPS);
+    if(prop)return `footprint overlaps ${prop.id}`;
+    const link=links.get(p.surfaceId);
+    if(link) {
+      const {t,u}=linkPosition(link,p.x,p.y);
+      if(Math.abs(u)+r>link.width/2+EPS)return 'connector is too narrow for this footprint';
+      if((t>=r&&link.length-t>=r)||footprint(p,r).every(f=>stands(f)&&!wet(f.x,f.y,f.z)))return;
+      return 'unsupported connector entrance';
+    }
+    // The ground-side half of a body may overlap an entrance at the same
+    // height. The deck supports the other half over the water or the gap.
+    for(const entry of links.values()){
+      const {t,u}=linkPosition(entry,p.x,p.y);
+      const end=t<entry.length/2?0:1;
+      if(nearEnd(entry,p.x,p.y,r)&&Math.abs(u)+r<=entry.width/2+EPS
+        && Math.abs(p.z-entry.endZ[end])<.06
+        && footprint(p,r).every(f=>stands(f)&&!wet(f.x,f.y,f.z)))return;
+    }
+    const step=cellMeters;
+    const col=x=>Math.max(0,Math.min(width-1,Math.floor((x-origin[0])/step)));
+    const row=y=>Math.max(0,Math.min(height-1,Math.floor((y-origin[1])/step)));
+    for(let cy=row(p.y-r);cy<=row(p.y+r);cy++)for(let cx=col(p.x-r);cx<=col(p.x+r);cx++){
+      if(!cte.voidMask[cy*width+cx])continue;
+      const dx=p.x-(origin[0]+cx*step),dy=p.y-(origin[1]+cy*step);
+      if(sq(dx-Math.max(0,Math.min(step,dx)))+sq(dy-Math.max(0,Math.min(step,dy)))<=sq(r+EPS))return 'footprint touches void';
+    }
+    for(const face of collision.faces(p.x-r,p.y-r,p.x+r,p.y+r)) {
+      if(face.kind==='water'&&face.n.z>EPS || !ignoreSlope&&face.kind==='ground'&&face.n.z<MIN_NORMAL-EPS) {
+        if(touches(p,r,face.vertices))return face.kind==='water'?`footprint touches water ${face.id}`:'footprint overlaps a steep triangle';
+      }
+    }
+  }
+  const canStand=(...args)=>!standIssue(...args);
+
+  function surfaceAt(x,y,ceiling=Infinity,surfaceId) {
+    return collision.support(x,y,ceiling,f=>f.landable&&(!surfaceId||f.surfaceId===surfaceId));
+  }
+
+  function walk(start,goal,r=0,{budget=Infinity,occupied,ignoreSlope=false}={}) {
+    const length=distance(start,goal);
+    const result={point:start,cost:0,distance:0,complete:false};
+    if(length<EPS){result.complete=!goal.surfaceId||goal.surfaceId===start.surfaceId;return result;}
+    const valid=f=>canStand(f,r,occupied,ignoreSlope);
+    if(!valid(start))return result;
+    const cuts=[0,1];
+    for(let i=1,n=Math.ceil(length/CONTACT_STEP);i<n;i++)cuts.push(i/n);
+    const left=Math.min(start.x,goal.x),right=Math.max(start.x,goal.x);
+    const top=Math.min(start.y,goal.y),bottom=Math.max(start.y,goal.y);
+    const advance={x:goal.x-start.x,y:goal.y-start.y};
+    function closest(p) {
+      const t=((p.x-start.x)*advance.x+(p.y-start.y)*advance.y)/sq(length);
+      if(t>EPS&&t<1-EPS)cuts.push(t);
+    }
+    for(const face of collision.faces(left-r,top-r,right+r,bottom+r,start,advance,r)) {
+      if(face.min.x>right+r||face.max.x<left-r||face.min.y>bottom+r||face.max.y<top-r)continue;
+      if(!face.landable&&face.kind!=='water')continue;
+      for(let i=0;i<3;i++){
+        const t=edgeCut(start,goal,face.vertices[i],face.vertices[(i+1)%3]);
+        if(t!==undefined)cuts.push(t);
+        if(r&&(face.kind==='water'||face.n.z<MIN_NORMAL-EPS))closest(face.vertices[i]);
+      }
+    }
+    for(const edge of cliffEdges){
+      const t=edgeCut(start,goal,...edge.points);
+      if(t!==undefined)cuts.push(t);
+      if(r)edge.points.forEach(closest);
+    }
+    if(r)props.forEach(closest);
+    cuts.sort((a,b)=>a-b);
+    const dx=(goal.x-start.x)/length,dy=(goal.y-start.y)/length;
+    let lo=0;
+    for(const hi of cuts.slice(1)){
+      if(hi-lo<EPS)continue;
+      const mid=lerp(start,goal,(lo+hi)/2),head=result.point;
+      const face=nextSurface(head,mid.x,mid.y,r+.04);
+      if(face&&face.surfaceId===head.surfaceId&&face.kind==='ground') {
+        // Same surface ID can exist on both sides of a split vertex.
+        const here=named(head.x+dx*EPS*10,head.y+dy*EPS*10,head.surfaceId);
+        if(here&&Math.abs(here.z-head.z)>.004)break;
+      }
+      const link=links.get(face?.surfaceId);
+      const grade=link?.kind==='stairs'
+        ? (link.endZ[1]-link.endZ[0])/link.length*(dx*link.dir[0]+dy*link.dir[1])
+        : face?-(face.normal.x*dx+face.normal.y*dy)/face.normal.z:0;
+      const rate=ignoreSlope?1:slopeCost(grade);
+      const cap=Math.min(hi,lo+Math.max(0,budget-result.cost)/(length*rate));
+      if(cap-lo<EPS)break;
+      const at=t=>{
+        const p=lerp(start,goal,t);
+        return nextSurface(head,p.x,p.y,r+.04);
+      };
+      // The middle catches a water pocket or a thin unsupported interval
+      // even if its exit happens to be valid.
+      const m=(lo+cap)/2, middle=at(m), end=at(cap);
+      let point=end,t=cap;
+      if(!valid(middle)||!valid(end)){
+        let l=lo,h=cap;
+        if(!valid(middle))h=m;else l=m;
+        point=l===lo?head:middle;t=l;
+        for(let i=0;i<15;i++){
+          const test=(l+h)/2,p=at(test);
+          if(valid(p)){l=test;t=test;point=p;}else h=test;
+        }
+      }
+      if(point){
+        result.point=point;
+        result.cost+=(t-lo)*length*rate;
+        result.distance=t*length;
+      }
+      if(t<hi-EPS)break;
+      lo=hi;
+    }
+    result.complete=result.distance>=length-EPS&&(!goal.surfaceId||goal.surfaceId===result.point.surfaceId);
+    return result;
+  }
+
+  const step=cellMeters/2;
+  const index=p=>[Math.floor((p.x-origin[0])/step),Math.floor((p.y-origin[1])/step)];
+  const id=(x,y,s)=>`${x},${y}:${s}`;
+  const anchors=new Map();
+  for(const link of links.values()){
+    const count=Math.ceil(link.length/(step*.8));
+    for(let i=-1;i<=count+1;i++){
+      const t=i<0?-.12:i>count?link.length+.12:link.length*i/count;
+      const x=link.start[0]+t*link.dir[0],y=link.start[1]+t*link.dir[1];
+      const p=surfaceAt(x,y,Infinity,i<0||i>count?terrainSurfaceId:link.id);
+      if(!p)continue;
+      const key=index(p).join(',');
+      if(!anchors.has(key))anchors.set(key,[]);
+      anchors.get(key).push({p,key:link.id+'/'+i});
+    }
+  }
+  const adjacent=[[0,0],[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[-1,-1],[1,-1]];
+  function route(start,goal,r,{searchRadius=Infinity,occupied}={}) {
+    if(!canStand(start,r,occupied)||!canStand(goal,r,occupied))return {points:[],cost:Infinity};
+    const direct=walk(start,goal,r,{occupied});
+    if(direct.complete)return {points:[goal],cost:direct.cost};
+    const from=index(start),to=index(goal);
+    const entry={p:start,col:from[0],row:from[1],cost:0,estimate:distance(start,goal),key:'start'};
+    const open=[entry],best=new Map([[entry.key,0]]);
+    let reached;
+    while(open.length){
+      open.sort((a,b)=>b.estimate-a.estimate);
+      const node=open.pop(),{p,col,row,cost}=node;
+      if(cost>best.get(node.key)+EPS)continue;
+      if(col===to[0]&&row===to[1]&&p.surfaceId===goal.surfaceId){
+        const final=walk(p,goal,r,{occupied});
+        if(final.complete){reached={p:goal,prev:node,cost:cost+final.cost};break;}
+      }
+      for(const [ox,oy] of adjacent){
+        const x=col+ox,y=row+oy;
+        if(x<0||x>=width*2||y<0||y>=height*2)continue;
+        const options=[{p:{x:origin[0]+(x+.5)*step,y:origin[1]+(y+.5)*step}},...anchors.get([x,y].join(','))??[]];
+        for(const option of options){
+          if(distance(start,option.p)>searchRadius||distance(p,option.p)<EPS)continue;
+          const segment=walk(p,option.p,r,{occupied});
+          if(!segment.complete)continue;
+          const value=cost+segment.cost,q=segment.point,key=option.key??id(x,y,q.surfaceId);
+          if(value>=(best.get(key)??Infinity)-EPS)continue;
+          best.set(key,value);
+          open.push({p:q,col:x,row:y,cost:value,estimate:value+distance(q,goal),prev:node,key});
+        }
+      }
+    }
+    if(!reached)return {points:[],cost:Infinity};
+    const points=[];
+    for(let node=reached;node.prev;node=node.prev)points.unshift(node.p);
+    return {points,cost:reached.cost};
+  }
+  return {surfaceAt,footprint,standIssue,canStand,walk,route};
+}

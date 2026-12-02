@@ -30,7 +30,31 @@ export function spatialEngine(C,space,projection,world) {
         u.x=p.x;u.y=p.y+u.h*.5;
       }
     }
-    grounded(u){return !u.dead&&!u.airborne&&Math.hypot(u.vx||0,u.vy||0)<3&&space.legal(center(u),u.r,flying(u));}
+    grounded(u){return !u.dead&&!u.airborne&&Math.hypot(u.vx||0,u.vy||0)<3&&space.legal(this.walkOrigin(u),u.r,flying(u));}
+    walkOrigin(u){
+      const at=center(u),held=u.tvCteSupport;
+      return world?.cte&&held&&Math.hypot(held.x-at.x,held.y-at.y)<.001?held:at;
+    }
+    cteActorPosition(u){
+      const at=this.walkOrigin(u);
+      return world.toWorld(at.x,at.y,0,at.surfaceId,Number.isFinite(at.z)?at.z+.003:Infinity);
+    }
+    walkOccupancy(u){
+      if(!world?.cte||flying(u))return;
+      const origin=this.cteActorPosition(u);
+      const actors=this.b.units.filter(t=>t!==u&&!t.dead&&!t.airborne&&!flying(t)&&!t.eaterCapturedBy&&
+        !t.summonFloating&&t.summonKind!=='lantern'&&!t.honroMonsterState?.mergedInto&&!t.honroVisualOnly)
+        .map(t=>({...this.cteActorPosition(t),radius:t.r/world.scale}));
+      return (p,r)=>actors.some(t=>Math.abs(p.z-t.z)<1.2&&Math.hypot(p.x-t.x,p.y-t.y)<
+        Math.min(t.radius+r,Math.hypot(origin.x-t.x,origin.y-t.y))-.00001);
+    }
+    walkRoute(u,to,searchRadius=Infinity){
+      return space.route(this.walkOrigin(u),to,u.r,flying(u),searchRadius,this.walkOccupancy(u));
+    }
+    planWalk(u,to){
+      const plan=space.plan(this.walkOrigin(u),to,u.r,Infinity,this.walkOccupancy(u));
+      return {...plan,cost:plan.cost/strideFactor(u)};
+    }
     stepProjectile(p,dt,paced=false){
       const previous=p.trail?.at(-1),result=super.stepProjectile(p,dt,paced);
       const point=p.trail?.at(-1);
@@ -149,12 +173,14 @@ export function spatialEngine(C,space,projection,world) {
     walkVector(u,dx,dy,dt){
       const winged=this.b.honroStage>1&&u&&C.flyingEnemy(u);
       if(!u||u.fixed&&!winged||u.dead||u.bound>0&&u.moveLeft<=0||u.meleeFollow==='ready')return 0;
-      const d=direction(dx,dy),a=center(u),factor=strideFactor(u),budget=Math.min(u.moveLeft*factor,u.walkSpeed*dt);
+      const d=direction(dx,dy),a=this.walkOrigin(u),factor=strideFactor(u),budget=Math.min(u.moveLeft*factor,u.walkSpeed*dt);
       if(budget<=0)return 0;
-      const z=space.move(a,d.x*budget,d.y*budget,u.r,flying(u)),travel=Math.hypot(z.x-a.x,z.y-a.y);
+      const cte=space.walk&&!flying(u)?space.walk(a,{x:a.x+d.x*budget,y:a.y+d.y*budget},u.r,budget,this.walkOccupancy(u)):null;
+      const z=cte?.point??space.move(a,d.x*budget,d.y*budget,u.r,flying(u)),travel=cte?.distance??Math.hypot(z.x-a.x,z.y-a.y);
       if(travel<.001)return 0;
       if(winged&&!C.flightClear(this,u,{x:z.x,y:z.y+u.h*.5})&&C.flightClear(this,u,u))return 0;
-      u.x=z.x;u.y=z.y+u.h*.5;u.moveLeft=Math.max(0,u.moveLeft-travel/factor);u.moving=.14;
+      if(cte)u.tvCteSupport=z;
+      u.x=z.x;u.y=z.y+u.h*.5;u.moveLeft=Math.max(0,u.moveLeft-(cte?.cost??travel)/factor);u.moving=.14;
       u.tvStride=(u.tvStride||0)+travel;this.face(u,d.x,d.y);
       return travel;
     }
@@ -181,7 +207,7 @@ export function spatialEngine(C,space,projection,world) {
     canDrop(){return false;}
     travelToward(u,to,dt){
       const a=center(u);let path=u.tvPath;
-      if(!path?.length){path=space.route(a,to,u.r,flying(u));u.tvPath=path;}
+      if(!path?.length){path=this.walkRoute(u,to);u.tvPath=path;}
       const g=path[0];if(!g)return false;
       const d=Math.hypot(g.x-a.x,g.y-a.y);
       if(d<=3){path.shift();return true;}
@@ -190,9 +216,10 @@ export function spatialEngine(C,space,projection,world) {
     }
     integrateBody(u,dt){
       if(Math.hypot(u.vx||0,u.vy||0)<2){u.vx=u.vy=0;u.jumping=false;return false;}
-      const a=center(u),intended={x:a.x+u.vx*dt,y:a.y+u.vy*dt};
+      const a=this.walkOrigin(u),intended={x:a.x+u.vx*dt,y:a.y+u.vy*dt};
       if(u.equipmentState?.wallSlow){const h=space.nearest(a,intended,u.r,flying(u));if(h)C.gearWallContact(this,u,h.n);}
       const z=space.move(a,u.vx*dt,u.vy*dt,u.r,flying(u)),damp=Math.exp(-9*dt);
+      if(world?.cte&&z.surfaceId)u.tvCteSupport=z;
       u.vx=Math.abs(z.x-a.x)<.001?0:u.vx*damp;u.vy=Math.abs(z.y-a.y)<.001?0:u.vy*damp;
       u.x=z.x;u.y=z.y+u.h*.5;u.jumping=false;return true;
     }
@@ -277,7 +304,7 @@ export function spatialEngine(C,space,projection,world) {
       const step=travel/distance;
       const goal=this.combat3d.toLegacy({x:a.x+dx*step-dy/distance*offset,y:a.y+dy*step+dx/distance*offset,z:a.z},true);
       if(!C.routeGuardAllows(this,u,{x:goal.x,y:goal.y+u.h*.5}))return false;
-      u.tvPath=space.route(center(u),goal,u.r,flying(u),u.moveLeft+2*space.cell);
+      u.tvPath=this.walkRoute(u,goal,u.moveLeft+2*space.cell);
       return !!u.tvPath?.length;
     }
     worldEnemyAction(u,t,available){

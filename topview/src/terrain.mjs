@@ -2,8 +2,29 @@ import {makeShore} from './shore.mjs';
 import {sweepBox,sweepDisc,slide} from './space.mjs';
 
 export const center = u => ({x:u.x,y:u.y-u.h*.5});
-export function terrainSpace(map) {
+export function terrainSpace(map,world) {
   const cell=map.cell, width=cell*map.width, height=cell*map.height;
+  const movement=world?.movement;
+  const [ox,oy]=world?.cte?.grid.origin??[0,0],scale=world?.scale;
+  const xyz=p=>({x:p.x/scale+ox,y:p.y/scale+oy});
+  const surface=p=>{
+    const {x,y}=xyz(p);
+    return movement.surfaceAt(x,y,Number.isFinite(p.z)?p.z+.003:Infinity,p.surfaceId);
+  };
+  const legacy=p=>world.toLegacy(p,p);
+  function walk(start,goal,r,budget=Infinity,occupied,ignoreSlope=false){
+    const a=surface(start);
+    if(!a)return {point:start,distance:0,cost:0,complete:false};
+    const b={...xyz(goal),surfaceId:goal.surfaceId};
+    const out=movement.walk(a,b,r/scale,{budget:budget/scale,occupied,ignoreSlope});
+    return {...out,point:legacy(out.point),distance:out.distance*scale,cost:out.cost*scale};
+  }
+  function plan(start,goal,r,searchRadius=Infinity,occupied){
+    const a=surface(start),b=surface(goal);
+    if(!a||!b)return {points:[],cost:Infinity};
+    const route=movement.route(a,b,r/scale,{searchRadius:searchRadius/scale,occupied});
+    return {points:route.points.map(legacy),cost:route.cost*scale};
+  }
   const records=new Map();
   function solid(id, mat='rock'){
     if (!records.has(id)) records.set(id,{id,mat,hp:99999,maxHp:99999,route:false,broken:false});
@@ -15,15 +36,24 @@ export function terrainSpace(map) {
   const props=map.objects.filter(o=>!o.foundations&&!o.foundation&&(o.blocksMovement||o.blocksProjectile)).map(o=>({
     ...o,x:o.x*cell,y:o.y*cell,r:o.radius*cell,terrain:solid(o.id)
   }));
-  const walls=[{x:-cell,y:-cell,w:cell,h:height+2*cell},{x:width,y:-cell,w:cell,h:height+2*cell},{x:0,y:-cell,w:width,h:cell},{x:0,y:height,w:width,h:cell}];
+  const [left,top,right,bottom]=movement
+    ?world.cte.playBounds.map((n,i)=>(n-(i%2===0?ox:oy))*scale):[0,0,width,height];
+  const walls=[{x:left-cell,y:top-cell,w:cell,h:bottom-top+2*cell},{x:right,y:top-cell,w:cell,h:bottom-top+2*cell},
+    {x:left,y:top-cell,w:right-left,h:cell},{x:left,y:bottom,w:right-left,h:cell}];
   const mapEdge=solid('map-edge'),bank=solid('bank');
   function boundary(a,z,r){
-    if(Math.min(a.x,z.x)>r&&Math.max(a.x,z.x)<width-r&&Math.min(a.y,z.y)>r&&Math.max(a.y,z.y)<height-r)return null;
+    if(Math.min(a.x,z.x)>left+r&&Math.max(a.x,z.x)<right-r&&Math.min(a.y,z.y)>top+r&&Math.max(a.y,z.y)<bottom-r)return null;
     let best=null;
     for(const wall of walls){const hit=sweepBox(a,z,wall,r);if(hit&&(!best||hit.t<best.t))best={...hit,terrain:mapEdge};}
     return best;
   }
   function nearest(a,z,r,flight=false,skip=[],shot=false){
+    if(movement&&!flight&&!shot){
+      const result=walk(a,z,r,Infinity,undefined,true);
+      if(result.complete)return null;
+      const len=Math.hypot(z.x-a.x,z.y-a.y)||1;
+      return {...result.point,t:result.distance/len,n:{x:(a.x-z.x)/len,y:(a.y-z.y)/len},terrain:bank};
+    }
     let hit=skip.includes(mapEdge.id)?null:boundary(a,z,r);
     function add(h,t){if(h&&!skip.includes(t.id)&&(!hit||h.t<hit.t))hit={...h,terrain:t};}
     const left=Math.min(a.x,z.x)-r,right=Math.max(a.x,z.x)+r,top=Math.min(a.y,z.y)-r,bottom=Math.max(a.y,z.y)+r;
@@ -38,7 +68,8 @@ export function terrainSpace(map) {
     return hit;
   }
   function legal(p,r,flight=false){
-    if(p.x<r||p.y<r||p.x>width-r||p.y>height-r)return false;
+    if(p.x<left+r||p.y<top+r||p.x>right-r||p.y>bottom-r)return false;
+    if(movement&&!flight)return movement.canStand(surface(p),r/scale);
     if(!flight&&shore.contains(p,r))return false;
     if(foundations.some(f=>(flight?f.obj.blocksProjectile:f.obj.blocksMovement)&&f.body.contains(p,r)))return false;
     return props.every(o=>!(flight?o.blocksProjectile:o.blocksMovement)||(p.x-o.x)**2+(p.y-o.y)**2>(r+o.r)**2);
@@ -57,7 +88,8 @@ export function terrainSpace(map) {
   const nav=new Map(),step=cell/2,cols=map.width*2,rows=map.height*2;
   const adjacent=[[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[-1,-1],[1,-1]];
   const pos=i=>({x:(i%cols+.5)*step,y:(Math.floor(i/cols)+.5)*step});
-  function route(start,goal,r,flight=false,searchRadius=Infinity){
+  function route(start,goal,r,flight=false,searchRadius=Infinity,occupied){
+    if(movement&&!flight)return plan(start,goal,r,searchRadius,occupied).points;
     if(!legal(goal,r,flight))return [];
     if(!nearest(start,goal,r,flight))return [goal];
     const cacheKey=r+'|'+flight;
@@ -104,10 +136,14 @@ export function terrainSpace(map) {
   }
   let terraces;
   function elevation(p){
+    if(movement)return (surface(p)?.z??0)*scale;
     terraces??=Object.entries(map.relief?.levels||{}).map(([n,polys])=>[Number(n),makeShore(polys,map)]).sort((a,b)=>b[0]-a[0]);
     const level=terraces.find(([,area])=>area.contains(p,0));
     return (level?.[0]||0)*(map.relief?.rise||0)*cell/map.tileWidth;
   }
   return {map,cell,width,height,elevation,nearest,boundary,legal,free,landing,route,point:id=>({x:map.anchors[id].x*cell,y:map.anchors[id].y*cell}),
-    move:(p,dx,dy,r,flight=false)=>slide(p,dx,dy,(a,z)=>nearest(a,z,r,flight))};
+    ...(movement?{walk,surface,plan}:null),
+    move:(p,dx,dy,r,flight=false)=>movement&&!flight
+      ?walk(p,{x:p.x+dx,y:p.y+dy},r,Infinity,undefined,true).point
+      :slide(p,dx,dy,(a,z)=>nearest(a,z,r,flight))};
 }

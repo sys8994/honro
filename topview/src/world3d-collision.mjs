@@ -85,7 +85,7 @@ function sweptTriangle(triangle,start,delta,radius,limit) {
   return best;
 }
 
-function createTriangle(points,i,kind,id,landable,level) {
+function createTriangle(points,i,kind,id,landable,level,surfaceId,material,triangleId) {
   const a=point(...points.slice(i,i+3)), b=point(...points.slice(i+3,i+6)), c=point(...points.slice(i+6,i+9));
   const ab=offset(b,a), ac=offset(c,a), perpendicular=cross(ab,ac);
   const n=normalize(perpendicular);
@@ -97,8 +97,10 @@ function createTriangle(points,i,kind,id,landable,level) {
   });
   const min=point(Math.min(a.x,b.x,c.x),Math.min(a.y,b.y,c.y),Math.min(a.z,b.z,c.z));
   const max=point(Math.max(a.x,b.x,c.x),Math.max(a.y,b.y,c.y),Math.max(a.z,b.z,c.z));
-  return {a,ab,ac,ab2:dot(ab,ab),ac2:dot(ac,ac),abac:dot(ab,ac),area2:dot(perpendicular,perpendicular),
+  const triangle={a,ab,ac,ab2:dot(ab,ab),ac2:dot(ac,ac),abac:dot(ab,ac),area2:dot(perpendicular,perpendicular),
     n,vertices,edges,min,max,kind,id,landable,level};
+  if(surfaceId!==undefined)Object.assign(triangle,{surfaceId,material,triangleId});
+  return triangle;
 }
 
 const cell = coordinate => Math.floor(coordinate/CELL);
@@ -110,10 +112,10 @@ export function buildWorldCollision(packet,supportMargin=0) {
   if (collision?.version!==1 || !collision.surfaces?.length) throw Error('Yeonmok is missing the baked M2 XYZ collision packet');
   const cells = new Map();
   let triangles=0, left=Infinity, top=Infinity, right=-Infinity, bottom=-Infinity;
-  for (const {kind,id,landable,points,level} of collision.surfaces) {
+  for (const {kind,id,landable,points,level,surfaceId,material,triangleIds} of collision.surfaces) {
     if (!points.length || points.length%9 || !points.every(Number.isFinite)) throw Error(`Invalid world collision shape ${id}`);
     for (let i=0;i<points.length;i+=9) {
-      const triangle=createTriangle(points,i,kind,id,landable,level);
+      const triangle=createTriangle(points,i,kind,id,landable,level,surfaceId,material,triangleIds?.[i/9]);
       if (!triangle) continue;
       triangles++;
       const {min,max}=triangle;
@@ -177,7 +179,8 @@ export function buildWorldCollision(packet,supportMargin=0) {
       time=hit.t;
       approach=facing;
       best={t:Math.min(1,time),...hit.center,point:hit.point,normal:hit.normal,kind:triangle.kind,id:triangle.id,
-        level:triangle.level,landable:triangle.landable && hit.normal.z>.35};
+        level:triangle.level,landable:triangle.landable && hit.normal.z>.35,
+        ...(triangle.surfaceId===undefined?null:{surfaceId:triangle.surfaceId,triangleId:triangle.triangleId})};
     }
     return best;
   }
@@ -194,7 +197,8 @@ export function buildWorldCollision(packet,supportMargin=0) {
       if (z>ceiling+EPS || z<(best?.z??-Infinity)-EPS || !inside(triangle,point(x,y,z),supportMargin)) continue;
       const landable=triangle.landable && n.z>.35;
       if (best && z<=best.z+EPS && (!landable || best.landable)) continue;
-      best={x,y,z,kind:triangle.kind,id:triangle.id,level:triangle.level,normal:n,landable};
+      best={x,y,z,kind:triangle.kind,id:triangle.id,level:triangle.level,normal:n,landable,
+        ...(triangle.surfaceId===undefined?null:{surfaceId:triangle.surfaceId,triangleId:triangle.triangleId,material:triangle.material})};
     }
     return best;
   }
@@ -233,5 +237,5 @@ export function buildWorldCollision(packet,supportMargin=0) {
   }
 
   const occluded=(start,end,radius=0,accept)=>sweep(start,end,radius,accept,true)===true;
-  return {sweep,occluded,support,solidAt,freeSegments,bounds:packet.bounds,stats:{triangles,cells:cells.size}};
+  return {sweep,occluded,support,solidAt,freeSegments,faces:nearby,bounds:packet.bounds,stats:{triangles,cells:cells.size}};
 }

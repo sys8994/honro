@@ -489,3 +489,6 @@ html:is([data-ui-coarse],[data-ui-touch=true]) .ui1-hint span:first-child{displa
   .tv-move-cursor{animation-duration:160ms}
   .tv-move-cursor.held i{animation:none}
 }
+
+.cte-height{color:#c7d3c5;font-variant-numeric:tabular-nums;font-size:.82em;margin-inline-start:.65rem}
+.tv-move-cursor[data-cte-cost]::after{content:attr(data-cte-cost);position:absolute;top:34px;left:50%;transform:translateX(-50%);white-space:nowrap;color:#f0e4ca;background:#192427e8;padding:2px 6px;border-radius:3px;font-size:11px}
