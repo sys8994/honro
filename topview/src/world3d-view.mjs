@@ -56,18 +56,20 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const finish=objectArt(query);
   const terrain=buildWorldTerrain(map,packet,landscape,art,spatial);
   const gate=loadCutsceneGate(base,map);
+  const authoredModels=packet.editorActors&&[...new Set(packet.editorActors.map(({actor})=>actor.model))];
   const [propsReport,actorLibrary,projectileModels,gateModel,,forest]=await Promise.all([
-    gate.then(model=>buildWorldProps(map,props,terrain,finish,model&&withdrawalGateId)),loadWorldActors(base,finish,undefined,map.meta.stage),
+    gate.then(model=>buildWorldProps(map,props,terrain,finish,model&&withdrawalGateId)),
+    loadWorldActors(base,finish,authoredModels,map.meta.stage),
     query.get('vfx')==='0'?null:loadFlightModels().catch(error=>{
       console.warn('Full 3D projectile models unavailable',error);return null;
     }),gate,terrain.ready,prepareForestCanopy(),
   ]);
   const styles=map.meta.map3?Object.fromEntries(packet.connectors.map(link=>[link.id,link.finish??'off'])):undefined;
-  const trim=packet.collision&&(styles||art?.materialFinish)
+  const trim=!packet.cte&&packet.collision&&(styles||art?.materialFinish)
     ?addAct1Connectors({THREE,scene:landscape,map,packet,terrain,styles}):null;
   if(trim)await trim.ready;
   let environment;
-  if(art?.scatter&&!map.meta.map3){
+  if(!packet.cte&&art?.scatter&&!map.meta.map3){
     const decoration=new THREE.Group();
     decoration.name='Terrain decoration';
     environment=buildWorldEnvironment(map,packet,propsReport,decoration,art.quality);
@@ -98,6 +100,11 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const aimSurfaces=[...ground,...terrain.water];
   const unitOccluders=[...ground,...terrain.occlusion];
   const camera=new THREE.PerspectiveCamera(fov,1,.08,200);
+  const cameraBounds=packet.cte?packet.cameraBounds.map((n,i)=>{
+    const horizontal=i%2===0;
+    const meters=(n-packet.cte.grid.origin[horizontal?0:1])/packet.metersPerCell;
+    return meters*(horizontal?map.tileWidth:map.tileHeight);
+  }):[0,0,field.width,field.height];
   const aim=new THREE.Vector3(),projected=new THREE.Vector3(),local=new THREE.Vector3();
   const combatPoint=new THREE.Vector3();
   const ndc=new THREE.Vector2(),caster=new THREE.Raycaster(),hitPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
@@ -473,7 +480,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(!Number.isFinite(y))y=Number.isFinite(this.cy)?this.cy:field.height/2;
       if(!Number.isFinite(want))want=Number.isFinite(this.zoomLevel)?this.zoomLevel:limit.normal;
       const zoom=THREE.MathUtils.clamp(want,limit.min,limit.max);
-      return {x:THREE.MathUtils.clamp(x,0,field.width),y:THREE.MathUtils.clamp(y,0,field.height),zoom};
+      return {x:THREE.MathUtils.clamp(x,cameraBounds[0],cameraBounds[2]),
+        y:THREE.MathUtils.clamp(y,cameraBounds[1],cameraBounds[3]),zoom};
     }
     currentLens(){
       const {w,h}=this.viewport??this.size(),k=this.zoomLevel;

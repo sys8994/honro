@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#141b1f">
+  <title>혼로 맵에디터</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./editor.css">
+  <script type="module" src="./editor.mjs"></script>
+</head>
+<body>
+  <header class="titlebar">
+    <a class="brand" href="./" aria-label="혼로 맵에디터">
+      <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M4 24 13 8l5 9 3-5 7 12M9 24h14M13 8l-1 9 6 0"/></svg></span>
+      <span>혼로 <b>맵에디터</b></span>
+    </a>
+    <div class="document-tab"><span id="map-name">새 지도</span><span id="dirty-dot" title="저장하지 않은 변경" hidden></span></div>
+    <button class="primary" data-action="play">▶ <span>플레이테스트</span><kbd>F5</kbd></button>
+  </header>
+  <div class="toolbars">
+    <nav id="menus" aria-label="편집 메뉴">
+      <details><summary>파일</summary><div class="menu">
+        <button data-action="new">새 지도</button><button data-action="open">열기 <kbd>Ctrl O</kbd></button>
+        <button data-action="save">저장 <kbd>Ctrl S</kbd></button><button data-action="saveAs">다른 이름으로 저장</button>
+        <button data-action="export">JSON 다운로드</button><button data-action="import">JSON 가져오기</button>
+        <hr><button data-action="recover">자동복구 열기</button><button data-action="sample">CTE 시험장 예제</button>
+      </div></details>
+      <details><summary>편집</summary><div class="menu">
+        <button data-action="undo">실행 취소 <kbd>Ctrl Z</kbd></button><button data-action="redo">다시 실행 <kbd>Ctrl Y</kbd></button>
+        <hr><button data-action="copy">복사 <kbd>Ctrl C</kbd></button><button data-action="cut">잘라내기 <kbd>Ctrl X</kbd></button>
+        <button data-action="paste">붙여넣기 <kbd>Ctrl V</kbd></button><button data-action="pasteOffset">고도 오프셋 붙여넣기</button>
+        <button data-action="delete">삭제 <kbd>Del</kbd></button><button data-action="properties">선택 속성</button>
+        <hr><button data-transform="rotateCW">시계 방향 90° 회전</button><button data-transform="flipX">좌우 반전</button><button data-transform="flipY">상하 반전</button>
+        <button data-transform="mirrorX">왼쪽 → 오른쪽 대칭</button><button data-transform="mirrorY">위쪽 → 아래쪽 대칭</button>
+      </div></details>
+      <details><summary>보기</summary><div class="menu">
+        <button data-action="fit">지도 전체 보기</button><button data-action="grid">격자 표시</button>
+        <button data-action="heights">고도 표시</button><button data-action="walk">통행 표시</button>
+        <button data-action="snap">격자에 맞추기</button>
+      </div></details>
+      <details><summary>도구</summary><div class="menu">
+        <button data-action="replace">재질 일괄 바꾸기</button><button data-action="resize">지도 크기 변경</button><button data-action="mapSettings">지도 속성</button>
+      </div></details>
+      <details><summary>테스트</summary><div class="menu">
+        <button data-action="validate">지금 검사</button><button data-action="play">플레이테스트 <kbd>F5</kbd></button>
+      </div></details>
+      <details><summary>도움말</summary><div class="menu"><button data-action="help">조작법</button></div></details>
+    </nav>
+    <div class="tools" role="toolbar" aria-label="빠른 도구">
+      <button data-action="new" title="새 지도" aria-label="새 지도">＋</button>
+      <button data-action="open" title="열기 · Ctrl O" aria-label="열기"><svg viewBox="0 0 24 24"><path d="M3 18V6h7l2 2h8v10zM3 18l4-7h15l-4 7z"/></svg></button>
+      <button data-action="save" title="저장 · Ctrl S" aria-label="저장"><svg viewBox="0 0 24 24"><path d="M5 4h12l3 3v13H4V4zM8 4v6h8V4M8 20v-6h8v6"/></svg></button>
+      <span class="separator"></span>
+      <button data-action="undo" title="실행 취소 · Ctrl Z" aria-label="실행 취소"><svg viewBox="0 0 24 24"><path d="m9 5-5 5 5 5M4 10h10a5 5 0 0 1 5 5v3"/></svg></button>
+      <button data-action="redo" title="다시 실행 · Ctrl Y" aria-label="다시 실행"><svg viewBox="0 0 24 24"><path d="m15 5 5 5-5 5m5-5H10a5 5 0 0 0-5 5v3"/></svg></button>
+      <span class="separator"></span>
+      <button data-mode="select" title="선택 · V" aria-label="선택"><svg viewBox="0 0 24 24"><path d="m6 4 12 8-6 1-2 6z"/></svg><span>선택</span></button>
+      <button data-mode="paint" title="그리기 · B" aria-label="그리기"><svg viewBox="0 0 24 24"><path d="m8 13 9-9 3 3-9 9zM9 14c-4-1-4 4-5 6 3 0 7-1 7-4"/></svg><span>그리기</span></button>
+      <span class="separator"></span>
+      <div class="sizes" aria-label="브러시 크기">
+        <button data-size="1" title="1×1 브러시">1×1</button><button data-size="3" title="3×3 브러시">3×3</button>
+        <button data-size="5" title="5×5 브러시">5×5</button><button data-size="9" title="9×9 브러시">9×9</button>
+      </div>
+      <span class="separator"></span>
+      <button data-action="grid" title="격자 표시" aria-label="격자"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 9h16M4 15h16M9 4v16M15 4v16"/></svg></button>
+      <button data-action="fit" title="지도 전체 보기" aria-label="지도 전체 보기"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5m0 6v5h-5M4 15v5h5"/></svg></button>
+    </div>
+  </div>
+  <main class="workspace">
+    <aside class="sidebar">
+      <section class="map-panel">
+        <div class="section-title"><h2>미니맵</h2><output id="map-size"></output></div>
+        <canvas id="minimap" width="472" height="270" aria-label="클릭 또는 드래그하여 시점 이동"></canvas>
+      </section>
+      <section class="layers-panel">
+        <div class="section-title"><h2>계층</h2></div>
+        <div id="layers" role="group" aria-label="편집 계층"></div>
+      </section>
+      <section class="palette-panel">
+        <div class="section-title"><h2 id="palette-title">지형 팔레트</h2></div>
+        <div id="palette"></div>
+      </section>
+      <details id="diagnostics" class="diagnostics">
+        <summary><span>배치 검사</span><output id="issue-count">0</output></summary>
+        <div id="issue-list"></div>
+      </details>
+    </aside>
+    <section id="viewport" class="viewport" aria-label="3D 편집 화면">
+      <canvas id="world" tabindex="0" aria-label="혼로 지형 편집 캔버스"></canvas>
+      <div class="view-tools" role="group" aria-label="카메라">
+        <button data-view="isometric">사선</button><button data-view="top">탑뷰</button><button data-view="orbit">자유</button><button data-view="game">게임</button>
+      </div>
+      <div class="compass" aria-hidden="true">↑<span>N</span></div>
+      <div id="loading" class="loading" role="status">지형을 불러오는 중…</div>
+    </section>
+  </main>
+  <footer class="statusbar">
+    <output id="coords">셀 —</output>
+    <output id="notice" role="status"></output>
+    <output id="tool-status"></output>
+    <span id="save-state">저장됨</span>
+  </footer>
+  <input hidden id="map-file" type="file" accept=".hmap.json,.json,application/json">
+  <dialog id="dialog"><form id="dialog-form"><div class="dialog-title"><h2 id="dialog-title"></h2><button type="button" data-dialog-close aria-label="닫기">×</button></div><div class="dialog-body" id="dialog-body"></div><div class="dialog-footer"><button type="button" data-dialog-close>취소</button><button class="primary" type="submit" id="dialog-confirm">적용</button></div></form></dialog>
+  <section id="playtest" class="playtest" hidden>
+    <header><button data-action="closePlay">← 편집기로 돌아가기</button><b>지도 플레이테스트</b><output id="play-status" role="status"></output></header>
+    <iframe id="test-game" title="혼로 실제 전투 플레이테스트"></iframe>
+  </section>
+</body>
+</html>

@@ -34,9 +34,17 @@ export function placePractice(b,space,spatial){
     const cell=station&&stations[station]?.[n];
     if(station&&!cell)throw Error('허공터 수련 위치 누락 '+station);
     used.set(station,n+1);
-    const {x,y}=cell?{x:cell[0]*space.cell,y:cell[1]*space.cell}:space.point('p-archer');
-    const foot=space.free({x,y},u.r,false,placed,supported);
+    const anchor=spatial.cte&&spatial.placements.find(p=>station?p.practiceStation===station&&p.slot===n:p.id==='p-archer');
+    if(spatial.cte&&!anchor)throw Error('CTE 시험장 발점 누락 '+(station??u.id));
+    const {x,y}=anchor?spatial.toLegacy(anchor):cell?{x:cell[0]*space.cell,y:cell[1]*space.cell}:space.point('p-archer');
+    const foot=anchor?{x,y}:space.free({x,y},u.r,false,placed,supported);
     if(!foot)throw Error('허공터 지지면 없음 '+(station??u.id));
+    if(anchor?.airborne)u.tvCteAirZ=anchor.z;
+    else if(anchor){
+      const p=spatial.toLegacy(anchor,anchor);
+      if(!space.legal(p,u.r))throw Error('CTE 시험장 발자국이 지형을 벗어남 '+anchor.id);
+      u.tvCteSupport=p;
+    }
     Object.assign(u,{x:foot.x,y:foot.y+u.h/2,spawnX:foot.x,spawnY:foot.y+u.h/2,
       vx:0,vy:0,angle:0,tvHeading:{x:u.side===0?1:-1,y:0}});
     placed.push(u);

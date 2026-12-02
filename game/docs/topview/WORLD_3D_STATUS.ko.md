@@ -6,6 +6,14 @@
 
 운영 통합 커밋 `72cd69546`의 Pages 배포가 성공했다. 공개 주소의 진입점·렌더러·수관 자산 8개가 커밋과 바이트 단위로 일치했다. 운영 연목에서 새 프로필로 입장해 경계 밖 포격 시점, 실제 발사·투사체 동행, 예상점과 첫 탄착의 일치를 확인했다. 통합 전 연목 저장으로도 기존 저장 키와 미니맵 설정을 유지한 채 재개했다. [운영판](https://sys8994.github.io/honro/) · [Pages 배포](https://github.com/sys8994/honro/actions/runs/46808353232) · [Linux 표준 빌드·카메라 회귀 검사](https://github.com/sys8994/honro/actions/runs/46807582769)
 
+## CTE1.5 · 혼로 맵에디터
+
+검토 브랜치 `codex/cte15-map-editor`에서 `/topview/editor/`를 연다. 네 편집 계층, CTE 절대고도 브러시, Location Note JSON과 실제 30Hz 전투를 연결했다. 빈 지도에서 마우스로 저작해 저장하고, 외부 수정본으로 다시 열어 이동·포격을 검수했다. [조작법·검증·스크린샷](WORLD_3D_CTE15_EDITOR_STATUS.ko.md)
+
+## CTE1 · 연속 절대고도 시험장
+
+검토 브랜치 `codex/cte1-infrastructure`의 시험장은 같은 30Hz XYZ 전투에서 연속 경사, 가변 낙차, 수역과 연결로를 사용한다. 운영 1~10장은 기존 MAP-3를 선택한다. 구현 규격, 1~10장 기준선, Chromium 검증 및 CTE1.5 인계 사항은 별도 상태 문서에 기록했다. [CTE1 구현 및 검증 상태](WORLD_3D_CTE1_STATUS.ko.md)
+
 ## TRAJ-1 · 탄도와 전투 성능
 
 AI-1과 공식 AIM-3D 운영판 `3b1bc38f` 위에서 XYZ 물리 60Hz와 30Hz를 비교해 30Hz를 채택했다. 실제 8장 적 턴의 CPU는 60Hz 181.9ms에서 30Hz 102.2ms로 감소했다. MOVE에서 조준 예측을 건너뛰고, 정확한 충돌 후보를 추리며 동일 조준·형상·가이드 자료를 재사용한다. 회륜검기와 월영참의 중복 충돌 계산을 줄였다. [TRAJ-1 비교와 검수](WORLD_3D_TRAJ1_RESULTS.ko.md)

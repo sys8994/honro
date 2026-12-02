@@ -245,6 +245,14 @@ export function terrainMaterials(art) {
           landShader(material, key, coverMaps, art, samples);
           material.needsUpdate = true;
         });
+    } else if(key==='cteDeck'){
+      material.color.setHex(0x946e4e);
+      if(loader){
+        ready=loader.loadAsync(new URL('../assets/terrain/deck-grain.webp',import.meta.url).href).then(map=>{
+          map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.RepeatWrapping;
+          material.map=map;material.needsUpdate=true;textures.set('cteDeck',map);
+        });
+      }
     } else if (loader && water) {
       ready = Promise.all([load('water', 'normal'), load('wet', 'color')]).then(([normalMap, bed]) => {
         material.normalMap = normalMap;

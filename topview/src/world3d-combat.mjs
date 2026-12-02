@@ -2,6 +2,7 @@
 // The atlas projection is used only for existing walking, effects and campaign data.
 import {buildWorldCollision} from './world3d-collision.mjs';
 import {worldCoordinates} from './world3d-coordinates.mjs';
+import {createCteMovement} from './cte/movement.mjs';
 import {previewFlight,previewFlightSteps} from './flight.mjs';
 import {flightTerms,inverseBallistics} from './inverse-ballistics.mjs';
 import {actorKind} from './body.mjs';
@@ -57,7 +58,8 @@ export function createWorldCombat(map,packet){
   // rounded to 10 μm. Resolve contact at a shared edge within that precision.
   const collision=buildWorldCollision(packet,map.meta.map3 ? .00002 : 0);
   const xy=worldCoordinates(map,packet,collision);
-  const result={...xy,collision,support:collision.support,waterfall:packet.falls?.[0],step:1/30};
+  const result={...xy,collision,support:collision.support,waterfall:packet.cte?undefined:packet.falls?.[0],step:1/30,
+    ...(packet.cte?{cte:packet.cte,movement:createCteMovement(packet,collision),placements:packet.placements}:null)};
   result.wrapEngine=(Base,C,space)=>withWorldCombat(Base,C,space,result);
   return result;
 }
@@ -236,27 +238,31 @@ export function withWorldCombat(Base,C,space,world){
       if(u.id==='cliff-cleat'&&world.waterfall)return {...world.waterfall.target};
       const mover=u.airborne&&this.b.projectiles.find(p=>p.owner===u.id&&p.body&&p.xyz);
       if(mover)return worldPoint(mover.xyz);
-      const at=center(u),q=toWorld(at.x,at.y);
+      const at=center(u),q=world.cte?this.cteActorPosition(u):toWorld(at.x,at.y);
       if(!u.groundedByPull){
-        if(air(u))q.z+=u.summonKind==='lantern'?1.32:1.15;
+        if(air(u))q.z=world.cte&&Number.isFinite(u.tvCteAirZ)?u.tvCteAirZ:q.z+(u.summonKind==='lantern'?1.32:1.15);
         if(u.summonFloating&&u.summonXYZ)q.z=u.summonXYZ.z;
       }
+      if(this.b.tvCteEditorTest)q.z+=u.tvCteZOffset??0;
       return q;
     }
     actorShape(u,q=this.actorWorld(u)){
       const kind=u.summonKind?'summon':actorKind(u);
-      if(this.b.tvMap3&&this.b.honroStage===4&&u.id==='objective'){
-        const pier={y:q.y,low:q.z+.40,high:q.z+2.78,radius:.40,footZ:q.z};
-        const parts=[-2.37,2.37].map(offset=>({...pier,x:q.x+offset}));
+      const authoredGate=this.b.tvCteEditorTest&&u.tvCteActorModel==='refuge_gate';
+      if(authoredGate||this.b.tvMap3&&this.b.honroStage===4&&u.id==='objective'){
+        const scale=authoredGate?u.tvCteActorScale:1,heading=authoredGate?u.tvCteActorRotation:0;
+        const pier={x:q.x,y:q.y,low:q.z+.40*scale,high:q.z+2.78*scale,radius:.40*scale,footZ:q.z};
+        const along=offset=>({x:q.x+offset*scale*Math.cos(heading),y:q.y-offset*scale*Math.sin(heading)});
+        const parts=[-2.37,2.37].map(offset=>({...pier,...along(offset)}));
         for(const offset of [-1.80,-1.20,-.60,0,.60,1.20,1.80]){
-          parts.push({...pier,x:q.x+offset,low:q.z+2.96,high:q.z+2.96,radius:.30});
+          parts.push({...pier,...along(offset),low:q.z+2.96*scale,high:q.z+2.96*scale,radius:.30*scale});
         }
-        return {...pier,x:q.x,parts};
+        return {...pier,parts};
       }
       if(u.id==='cliff-cleat'&&world.waterfall){
         return {x:q.x,y:q.y,footZ:q.z,low:q.z+.27,high:q.z+1.77,radius:.29};
       }
-      const modelFactor=u.honroMonsterState?.merge?.length>1?1.4:1;
+      const modelFactor=(u.honroMonsterState?.merge?.length>1?1.4:1)*(u.tvCteActorScale??1);
       const [base,top,width,half,head]=envelopes[kind]??[.04,clamp(u.h/52,.55,1.92),clamp(u.r/scale*.85,.14,.46)];
       const radius=width*modelFactor;
       const low=q.z+Math.min((base+width)*modelFactor,(base+top)*modelFactor*.5);
@@ -278,7 +284,8 @@ export function withWorldCombat(Base,C,space,world){
       const state=[u.x,u.y,u.h,u.r,u.side,u.cls,u.name,u.allyRole,u.honroObjectiveTarget,u.airborne,
         mover?.x,mover?.y,mover?.z,u.groundedByPull,u.honroVariant,u.honroType,u.summonKind,
         u.summonFloating,u.summonXYZ?.z,u.honroMonsterState?.merge?.length,u.facing,u.tvHeading?.x,u.tvHeading?.y,
-        this.b.sceneVersion,this.b.tvMap3,this.b.honroStage];
+        this.b.sceneVersion,this.b.tvMap3,this.b.honroStage,
+        ...(world.cte?[u.tvCteSupport?.surfaceId,u.tvCteSupport?.z,u.tvCteAirZ]:[])];
       const same=saved=>saved&&state.every((value,index)=>value===saved.state[index]);
       const saved=cache.get(u);
       if(same(saved))return saved.shape;
@@ -595,7 +602,7 @@ export function withWorldCombat(Base,C,space,world){
     }
     walkVector(u,dx,dy,dt){
       if(this.usesWorldCombat&&u)dt*=1-Math.max(u.slowed?.factor??0,C.gearFrostSlow(this,u));
-      if(!this.usesWorldCombat||!world.elevated||u!==this.active||this.b.side!==0||this.b.phase!=='aim'||
+      if(!this.usesWorldCombat||!world.elevated||world.cte||u!==this.active||this.b.side!==0||this.b.phase!=='aim'||
         !C.equipmentActor(u)||!['co_jump','co_soul','so_land'].some(id=>C.equipmentEffect(u,id)))
         return super.walkVector(u,dx,dy,dt);
       const before=this.supportUnder(u),budget=u.moveLeft,phase=this.unitTurn(u),x=u.x,y=u.y;
@@ -752,6 +759,11 @@ export function withWorldCombat(Base,C,space,world){
       return !this.usesWorldCombat||!collision.sweep(this.aimWorld(a),this.aimWorld(b),0);
     }
     connectedSupport(from,to){
+      if(world.cte){
+        const a=world.movement.surfaceAt(from.x,from.y,from.z+.06);
+        const b=world.movement.surfaceAt(to.x,to.y,to.z+.06);
+        return !!a&&!!b&&Math.abs(a.z-from.z)<.08&&Math.abs(b.z-to.z)<.08&&world.movement.walk(a,b).complete;
+      }
       const start=support(from.x,from.y,from.z+.06,face=>face.landable);
       if(!start||Math.abs(start.z-from.z)>.08)return false;
       const distance=flat(to.x-from.x,to.y-from.y);
@@ -1486,6 +1498,7 @@ export function withWorldCombat(Base,C,space,world){
       const settled=foot?.landable?toLegacy({...at,z:foot.z},world.elevated&&foot):null;
       const valid=settled&&space.legal(settled,u.r)?settled:{x:p.returnX,y:p.returnY-u.h*.5};
       u.x=valid.x;u.y=valid.y+u.h*.5;u.airborne=false;u.jumping=false;u.landing=.24;
+      if(world.cte&&valid.surfaceId)u.tvCteSupport=valid;
     }
     landRush(p,h){
       const q=h?.xyz??p.xyz,from=this.flightStart??q;
@@ -1498,6 +1511,7 @@ export function withWorldCombat(Base,C,space,world){
       const lp=toLegacy(at,world.elevated&&s);
       if(!space.legal(lp,u.r))return false;
       this.commitFlight(p,{...lp,xyz:{...at,peak:h?.xyz?.peak}});
+      if(world.cte)u.tvCteSupport=lp;
       return true;
     }
     settleRush(p,h){
@@ -1524,7 +1538,12 @@ export function withWorldCombat(Base,C,space,world){
     summonGround(p,r,airborne){
       if(!p.xyz)return super.summonGround(p,r,airborne);
       const q=p.xyz;
-      if(airborne)return {...toLegacy(q),xyz:worldPoint(q)};
+      if(airborne){
+        const at=toLegacy(q);
+        if(world.cte&&(!space.legal(at,r,true)||collision.solidAt(q)||
+          collision.sweep(q,{...q,z:q.z+.55},r/scale)))return null;
+        return {...at,xyz:worldPoint(q)};
+      }
       const s=support(q.x,q.y,q.z+.12);
       if(!s?.landable||q.z-s.z>.5)return null;
       const at=legacy({...q,z:s.z},s);

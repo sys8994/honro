@@ -1,14 +1,15 @@
 import {THREE, toCreasedNormals} from '../characters/world-api.mjs';
 
 import {worldCoordinates} from './world3d-coordinates.mjs';
+import {buildWorldCollision} from './world3d-collision.mjs';
 import {terrainMaterials, terrainUV} from './world3d-materials.mjs';
 import {sculptCliff} from './world3d-surface-art.mjs';
 import {dressConnector,dressRampLanding,isConnectorSurface} from './world3d-connector-art.mjs';
 
-const heights = new Set(['grass','path','pathEdge','dirt','rock','stairs','ramp','bridgeSupport']);
+const heights = new Set(['grass','path','pathEdge','dirt','rock','stairs','ramp','bridgeSupport','cteDeck']);
 const screenBlockers = new Set(['cliff','riser','bank']);
 
-function addFalls(falls,group,meshes){
+function addFalls(falls,group,meshes,cte){
   const time={value:0},windows=[];
   for(const fall of falls??[]){
     for(const key of ['curtain','window','surface']){
@@ -22,6 +23,7 @@ function addFalls(falls,group,meshes){
       geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
       const material=new THREE.ShaderMaterial({
         transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{time},
+        ...(cte?{polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}:null),
         vertexShader:`varying vec2 fallUv;
           void main(){ fallUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
         fragmentShader:`varying vec2 fallUv; uniform float time;
@@ -62,10 +64,35 @@ function geometryFor(positions, key, fields, surfaceUVs, normals, art) {
   return geometry;
 }
 
+// The editor replaces terrain meshes while keeping existing materials, texture
+// uploads and shader programs alive. A mounted battle owns its own library.
+export function createTerrainMaterialPool(art) {
+  const library=terrainMaterials(art), materials=new Map();
+  return {
+    ...library,
+    create(key) {
+      if(!materials.has(key))materials.set(key,library.create(key));
+      return materials.get(key);
+    },
+    dispose() {
+      for(const {material} of materials.values()) material.dispose();
+      library.dispose();
+      const pending=[...materials.values()].map(row=>row.ready);
+      Promise.allSettled(pending).then(()=>library.dispose());
+      materials.clear();
+    },
+  };
+}
+
 /** Adapt the authored projected XY game positions to the M1 XYZ review world. */
-export function buildWorldTerrain(map,packet,group,art=null,spatial){
-  if(packet.version!==1||packet.visualHash!==map.meta.visualHash)throw Error('연목 3D 지형 원천이 바뀌었습니다. Tiled 지도를 다시 컴파일하세요.');
-  const {scale,stepHeight,rise,yPerMeter,toWorld,toLegacy,levelAt,groundSurface}=spatial??worldCoordinates(map,packet);
+export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool){
+  if(packet.cte){
+    if(packet.version!==2||packet.cte.schemaVersion!==1||!map.meta.cte)throw Error('CTE 지형과 물리 패킷 판본이 다릅니다.');
+  }else if(packet.version!==1||packet.visualHash!==map.meta.visualHash){
+    throw Error('연목 3D 지형 원천이 바뀌었습니다. Tiled 지도를 다시 컴파일하세요.');
+  }
+  const {scale,stepHeight,rise,yPerMeter,toWorld,toLegacy,levelAt,groundSurface}=spatial??
+    worldCoordinates(map,packet,packet.cte?buildWorldCollision(packet):undefined);
 
   function positionOnLevel(x,y,level,extraMeters=0,out=new THREE.Vector3()){
     return out.set(x/scale,level*stepHeight+extraMeters,y/scale+level*rise/yPerMeter);
@@ -81,22 +108,24 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial){
   }
 
   const ground=[],water=[],occlusion=[],meshes=[],pending=[];
-  const materials=terrainMaterials(art);
+  const materials=materialPool??terrainMaterials(art);
+  const pooled=new Set();
   for(const [key,positions] of Object.entries(packet.surfaces)){
     const fields=packet.surfaceFields?.[key];
     if(key!=='bridgeSupport'&&!fields)throw Error('3D terrain is missing surface fields: '+key);
     const geometry=geometryFor(positions,key,fields,packet.surfaceUVs?.[key],packet.surfaceNormals?.[key],art);
-    const connector=art?.materialFinish&&!map.meta.map3&&(packet.elevationRevision?(key==='ramp'):isConnectorSurface(key));
+    const connector=!packet.cte&&art?.materialFinish&&!map.meta.map3&&(packet.elevationRevision?(key==='ramp'):isConnectorSurface(key));
     const rockRamp=connector&&key==='ramp'&&art.rockRamp;
     const {material,ready:materialReady}=materials.create(rockRamp?'rock':key);
-    if(key==='ramp'&&map.meta.map3&&art?.materialFinish&&!rockRamp){
+    if(materialPool)pooled.add(material);
+    if(key==='ramp'&&(map.meta.map3||packet.cte)&&art?.materialFinish&&!rockRamp){
       geometry.setAttribute('connectorStone',new THREE.BufferAttribute(new Float32Array(positions.length/3),1));
     }
     const mesh=new THREE.Mesh(geometry,material);
     mesh.name=key;
     mesh.userData.terrain=key;
     let visible=mesh;
-    if(art?.relief&&!map.meta.map3&&key==='cliff'){
+    if(!packet.cte&&art?.relief&&!map.meta.map3&&key==='cliff'){
       const sculpt=art.quality&&art.qualityRelief;
       const skin=sculptCliff(geometry,packet,map,sculpt);
       toCreasedNormals(skin,(sculpt?41:36)*Math.PI/180);
@@ -135,7 +164,7 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial){
     meshes.push(visible);
     group.add(visible);
   }
-  const updateFalls=addFalls(packet.falls,group,meshes);
+  const updateFalls=addFalls(packet.falls,group,meshes,!!packet.cte);
   const ready=Promise.all(pending);
   function dispose(){
     const used=new Set([...meshes,...ground,...occlusion]);
@@ -143,8 +172,8 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial){
       mesh.geometry.dispose();
       mesh.removeFromParent();
     }
-    for(const material of new Set([...used].map(mesh=>mesh.material)))material.dispose();
-    materials.dispose();
+    for(const material of new Set([...used].map(mesh=>mesh.material)))if(!pooled.has(material))material.dispose();
+    if(!materialPool)materials.dispose();
   }
   return {position,positionOnLevel,legacy,normalAt,
     levelAt,
