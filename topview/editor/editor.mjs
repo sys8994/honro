@@ -44,7 +44,8 @@ const assetNames={pine_a:'소나무',pine_b:'굽은 소나무',rock_small:'작�
   shrine:'사당',hut:'초가',shed:'곳간',lookout:'망루',ruin_gate:'폐허 문',stone_lantern:'석등',grain_cart:'곡물 수레',shrub:'관목',
   stump:'그루터기',bedrock:'너럭바위',palisade:'목책',cargo:'짐 더미',well:'우물',guardtree:'당산나무',washstones:'물가 돌',
   erratic:'선바위',broken_pier:'끊어진 잔교',bell_rack:'종틀',altar:'제단',funeral_flags:'상여 깃발',terrace_wall:'돌담',
-  'jangseung-watch':'장승 · 지킴', 'jangseung-quiet':'장승 · 고요', 'jangseung-worn':'장승 · 풍화'};
+  'jangseung-watch':'장승 · 지킴', 'jangseung-quiet':'장승 · 고요', 'jangseung-worn':'장승 · 풍화',
+  'tavern-daybed':'주막 평상', 'tavern-eave-lantern':'처마 한지등'};
 const favorites=['pine_a','pine_b','rock_small','rock_large','stone_lantern','shrub','lookout','hut','shrine','jangseung-watch'];
 const baseIcons=new Set(['pine_a','pine_b','lookout','hut','shed','shrine','guardtree','bell_rack']);
 const spriteIcons=new Set(['rock_small','rock_large','schist','stone_lantern','grain_cart','shrub','stump','bedrock','palisade','cargo',

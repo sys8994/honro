@@ -1,4 +1,7 @@
 # MR-MAP — 1막 실제 휴식터 외곽 저작 인계
+
+01의 현재 검수 후보와 정확한 발점·조명·카메라·동선은 [1장 주막 미술 마감 v3](STAGE01_TAVERN_ART_HANDOFF.ko.md)에서 확인한다. 같은 문서의 적용 순서는 03~09의 휴식터 국소 재작업에 사용한다.
+
 2026-12-03 · MAP-REST master ba2fc3b3의 §5/§8.1/§10 및 개정 MAP-DRAFT SOP 우선. CTE3 원천은 pilot/act1-cte3-production의 98e9ad90 기준 후보, 01/02 승인 CTE2 보존. 기존 전투 플레이 경계와 world XY, 지형·기믹/ID 보존. 07은 미완 후보를 계속 고친다.
 
 ## 소유권 및 MR-1 계약 요청

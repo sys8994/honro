@@ -106,7 +106,7 @@ const socket=(x,y,radius)=>{
   assert.ok(x+radius<playBounds[0]&&walk.canStand(at,radius)&&!occupied(at),`Socket ${x},${y}`);
   return xyz(at);
 };
-const innkeeper=socket(3.08,38.78,.22);
+const innkeeper=socket(3.2,39.03,.22);
 const fire=socket(3.42,39.82,.56);
 const sign=socket(4.9,40.85,.22);
 const lookout=socket(1.12,40.18,.46);
@@ -132,6 +132,7 @@ for(const [id,asset,team,p,to] of [
   ['review-innkeeper','village_woman','neutral',innkeeper,arts.sockets.seolo]]){
   preview.entities.push({id,asset,kind:'unit',x:p[0],y:p[1],surfaceId,team,radius:.18,rotation:face(p,to)});
 }
+buildCtePacket(preview,catalog);
 
 await mkdir(outputDir,{recursive:true});
 for(const [name,data] of Object.entries({'final.hmap.json':map,'final.receipt.json':receipt,'tavern-art.receipt.json':arts,'preview.hmap.json':preview}))

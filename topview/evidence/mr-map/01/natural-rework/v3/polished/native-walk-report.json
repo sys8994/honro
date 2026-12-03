@@ -1,0 +1,144 @@
+{
+  "scope": "Native F5 combat playground. QA only expands bounds and places the original player at the authored rest foot. Live right-button movement and existing 30Hz engine. Not MAP-REST runtime.",
+  "stops": [
+    {
+      "target": [
+        6.1,
+        41.3,
+        0.015670124999999882
+      ],
+      "ray": {
+        "x": 864.6917348933999,
+        "y": 553.2415889044416,
+        "z": 0.015670124999999882,
+        "depth": 0,
+        "valid": true,
+        "target": {
+          "x": 4286.25,
+          "y": 4646.250000000017,
+          "z": 0.01567012500000234,
+          "surfaceId": "ground"
+        },
+        "clickable": true
+      },
+      "actor": {
+        "point": {
+          "x": 6.099999730872348,
+          "y": 41.29999981948856,
+          "z": 0.01567012018070674
+        },
+        "radius": 0.1867,
+        "step": 0.03333333333333333,
+        "budget": 837.5000229414327,
+        "stage": 1,
+        "rev": "cte1-9db8a8cd1bce3fba",
+        "round": 1,
+        "shot": 0,
+        "depth": 0
+      }
+    },
+    {
+      "target": [
+        7.6,
+        44.1,
+        0.08148562499999999
+      ],
+      "ray": {
+        "x": 816.3281533199785,
+        "y": 552.3411180089792,
+        "z": 0.08148562499999999,
+        "depth": 0,
+        "valid": true,
+        "target": {
+          "x": 4455,
+          "y": 4961.250000000011,
+          "z": 0.0814856250000019,
+          "surfaceId": "ground"
+        },
+        "clickable": true
+      },
+      "actor": {
+        "point": {
+          "x": 7.59361837835025,
+          "y": 44.08808841940451,
+          "z": 0.08117091376611393
+        },
+        "radius": 0.1867,
+        "step": 0.03333333333333333,
+        "budget": 600.2778007192165,
+        "stage": 1,
+        "rev": "cte1-9db8a8cd1bce3fba",
+        "round": 1,
+        "shot": 0,
+        "depth": 0
+      }
+    },
+    {
+      "target": [
+        11.2,
+        46.8,
+        0.1833499999999998
+      ],
+      "ray": {
+        "x": 985.8591492537926,
+        "y": 544.7553460162983,
+        "z": 0.1833499999999998,
+        "depth": 0,
+        "valid": true,
+        "target": {
+          "x": 4859.999999999999,
+          "y": 5264.999999999997,
+          "z": 0.18334999999999912,
+          "surfaceId": "ground"
+        },
+        "clickable": true
+      },
+      "actor": {
+        "point": {
+          "x": 11.199999694895055,
+          "y": 46.800000385241475,
+          "z": 0.18335000576693264
+        },
+        "radius": 0.1867,
+        "step": 0.03333333333333333,
+        "budget": 261.8586131749835,
+        "stage": 1,
+        "rev": "cte1-9db8a8cd1bce3fba",
+        "round": 1,
+        "shot": 0,
+        "depth": 0
+      }
+    }
+  ],
+  "start": {
+    "point": {
+      "x": 4,
+      "y": 38.5,
+      "z": -0.03148112500000005
+    },
+    "radius": 0.1867,
+    "step": 0.03333333333333333,
+    "budget": 1100,
+    "stage": 1,
+    "rev": "cte1-9db8a8cd1bce3fba",
+    "round": 1,
+    "shot": 0,
+    "depth": 0
+  },
+  "arrival": {
+    "point": {
+      "x": 11.199999694895055,
+      "y": 46.800000385241475,
+      "z": 0.18335000576693264
+    },
+    "radius": 0.1867,
+    "step": 0.03333333333333333,
+    "budget": 261.8586131749835,
+    "stage": 1,
+    "rev": "cte1-9db8a8cd1bce3fba",
+    "round": 1,
+    "shot": 0,
+    "depth": 0
+  },
+  "captureStatus": "All three live moves and final XYZ recorded. Locator screenshot timed out waiting for a stable element after arrival."
+}
