@@ -17,13 +17,13 @@
     "topview/generated/act1-story.8ccce2557c22f3a4.mjs",
     "topview/generated/act1-skill-preview.71f28b1033cdede2.mjs",
     "topview/generated/act1-menu.8972737a2348670d.mjs",
-    "topview/generated/act1-optional.43ca27c06485ad60.mjs",
+    "topview/generated/act1-optional.0812ba16c4233c8a.mjs",
     "topview/src/install.mjs",
     "topview/generated/native-main.22134c5f12924a71.mjs"
   ],
   "project": "topview/generated/act1-project.2e294185c905ce18.json",
   "optional": [
-    "topview/generated/act1-training.96b8579f46c57995.mjs"
+    "topview/generated/act1-training.395498dcc2d85b46.mjs"
   ],
   "styles": [
     "web/styles/game-vendor-ui-arcfall-layout.5dfc699852420d32.css",

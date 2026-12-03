@@ -207,11 +207,24 @@ function mountAim3dSettings(app){
   if(!body||body.querySelector('#aim3d-auto-view'))return;
   const area=document.createElement('section'),settings=app.profile.settings;
   area.innerHTML=`<div class="setting"><label for="aim3d-auto-view">이동·조준 시점 자동 전환</label><input id="aim3d-auto-view" type="checkbox"></div>
+    <div class="setting"><span id="aim3d-shoulder-label">포격 카메라 위치</span><div class="aim3d-shoulder" role="group" aria-labelledby="aim3d-shoulder-label">
+      <button type="button" value="left">왼쪽</button><button type="button" value="right">오른쪽</button>
+    </div></div>
     <div class="setting"><label for="aim3d-flight-camera">발사 카메라</label><select id="aim3d-flight-camera"><option value="tactical">전술 추적</option><option value="chase">투사체 동행</option></select></div>
     <div class="setting"><label for="aim3d-pc-aim">PC 조준 방식</label><select id="aim3d-pc-aim"><option value="drag">기존(드래그)</option><option value="fps">마우스 직접 조준(FPS)</option></select></div>`;
   const toggle=area.querySelector('#aim3d-auto-view');
   toggle.checked=settings.aim3dAutoView!==false;
   toggle.onchange=()=>app.setViewPreference('aim3dAutoView',toggle.checked);
+  const shoulders=area.querySelectorAll('.aim3d-shoulder button');
+  const showShoulder=()=>{
+    const active=settings.aim3dShoulder==='left'?'left':'right';
+    for(const button of shoulders)attr(button,'aria-pressed',button.value===active);
+  };
+  for(const button of shoulders)button.onclick=()=>{
+    app.setViewPreference('aim3dShoulder',button.value);
+    showShoulder();
+  };
+  showShoulder();
   const flight=area.querySelector('#aim3d-flight-camera'),pc=area.querySelector('#aim3d-pc-aim');
   flight.value=settings.aim3dFlightCamera==='chase'?'chase':'tactical';
   pc.value=settings.aim3dPcAim==='fps'?'fps':'drag';

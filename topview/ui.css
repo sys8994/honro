@@ -313,6 +313,10 @@ html:is([data-ui-coarse],[data-ui-touch=true]) .ui1-hint span:first-child{displa
   box-shadow:none;min-height:49px;margin-block-end:4px
 }
 [data-honro-ui] .honro #modal .menu-body .menu-row small{color:#bbb294}
+[data-honro-ui] .honro #modal #aim3d-shoulder-label{font-size:15px}
+[data-honro-ui] .honro #modal .aim3d-shoulder{display:flex;gap:4px;flex:none}
+[data-honro-ui] .honro #modal .aim3d-shoulder button{min-width:52px;padding:4px 8px;border:1px solid #655a41}
+[data-honro-ui] .honro #modal .aim3d-shoulder button[aria-pressed=true]{background:#cbb37b;color:#1e2016;border-color:#dac494}
 [data-honro-ui] .honro #modal .menu-fixed .fullscreen-setting{
   min-height:44px;background:#262b21;color:#ded0ab;border:1px solid #61553e;border-radius:2px
 }

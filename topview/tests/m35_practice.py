@@ -56,6 +56,26 @@ def test(page, base, out, mobile=False, old_save=None):
     def switch(action, value):
         press(selection.format(action) + '[data-value="'+str(value)+'"]')
 
+    def apply_skill(skill):
+        switch('branch', page.evaluate('(id)=>HONRO_CORE.TALENT_MAP[id]?.branch??-1', skill))
+        switch('skill', skill)
+        if page.locator(selection.format('rank')).count():
+            switch('rank', 8)
+        press(selection.format('apply'))
+        assert page.evaluate('(skill)=>HonroApp.selected===skill', skill), skill
+
+    def cast_to_next_turn(skill):
+        # Resolve the actual native action without waiting in real time for all 18 practice targets.
+        assert page.evaluate("""skill=>{
+          const e=HonroApp.engine,b=e.b,actor=b.active,round=b.round;
+          if(!e.fire(skill,0,.34,false,undefined,36))return false;
+          for(let i=0;i<2400;i++){
+            e.tick();
+            if(b.phase==='aim'&&b.side===0&&b.active===actor&&b.round>round)return true;
+          }
+          return false;
+        }""", skill), skill
+
     if old_save:
         for cls, skill, kind in hero_casts:
             switch('hero', cls)
@@ -144,6 +164,42 @@ def test(page, base, out, mobile=False, old_save=None):
     page.wait_for_function('HonroApp.engine.b.mode==="practice" && !HonroApp.engine.b.shots')
     assert page.evaluate('HonroApp.engine.b.units.length===19 && HonroApp.engine.active.focus===9999')
     page.screenshot(path=out/'arena.jpg',quality=86)
+    press(selection.format('open'))
+    switch('hero', 'occultist')
+    apply_skill('O11')
+    cast_to_next_turn('O11')
+    assert page.evaluate("""()=>{
+      const e=HonroApp.engine,b=e.b;
+      const spirit=b.units.find(u=>u.summonKind==='stalker'&&!u.dead);
+      window.practiceDeployment={e,b,spirit,owner:b.active,round:b.round};
+      return spirit?.summonOwner===b.active;
+    }""")
+    press(selection.format('open'))
+    apply_skill('O01')
+    press(selection.format('open'))
+    switch('hero', 'mage')
+    apply_skill('M09')
+    assert page.evaluate("""()=>{
+      const p=practiceDeployment,e=HonroApp.engine,b=e.b;
+      return e===p.e&&b.active===p.owner&&b.round===p.round&&b.units.includes(p.spirit)&&!p.spirit.dead;
+    }""")
+    cast_to_next_turn('M09')
+    assert page.evaluate("""()=>{
+      const p=practiceDeployment,b=HonroApp.engine.b;
+      p.gates=b.stakes?.filter(s=>s.skill==='M09'&&s.owner===p.owner);
+      return p.gates?.length===2&&p.spirit.summonActionRound===b.round-1;
+    }""")
+    press(selection.format('open'))
+    switch('hero', 'archer')
+    press(selection.format('apply'))
+    page.wait_for_function("HonroApp.scene.actors3d.entries.get(practiceDeployment.owner)?.kind==='seolo'")
+    assert page.evaluate("""()=>{
+      const p=practiceDeployment,b=HonroApp.engine.b;
+      return b===p.b&&b.units.includes(p.spirit)&&!p.spirit.dead&&p.gates.every(g=>b.stakes.includes(g));
+    }""")
+    press('[data-action=training-reset]')
+    page.wait_for_function('HonroApp.engine!==practiceDeployment.e && HonroApp.engine.b.mode==="practice"')
+    assert page.evaluate('!HonroApp.engine.b.stakes?.length && !HonroApp.engine.b.units.some(u=>u.summoned)')
     press('[data-action=pause]')
     press('.dialog [data-action=settings]')
     assert page.locator('.dialog [data-id=records]').count()==0
@@ -172,7 +228,7 @@ def test(page, base, out, mobile=False, old_save=None):
         assert page.evaluate('practiceContinued')==old_save['xyz']
     assert not errors,errors
     return {'profileUnchanged': True, 'registry':len(registry), 'visibleCards':len(all_cards), 'state':state,
-            'swaps':swaps,'shots':shots,'hits':hits,'legacyFlightResumed':bool(old_save)}
+            'swaps':swaps,'shots':shots,'hits':hits,'deploymentsPreserved':True,'legacyFlightResumed':bool(old_save)}
 
 
 def main():

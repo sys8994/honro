@@ -28,6 +28,7 @@ const rad=Math.PI/180;
 const defaultPitch=44*rad;
 const clamp=THREE.MathUtils.clamp;
 const artilleryFov=50;
+const defaultArtilleryArm=4.25;
 const swapAxes=p=>({x:p.x,y:p.z,z:p.y});
 const turnToward=(from,to,amount,limit=Infinity)=>{
   const delta=to-from;
@@ -50,15 +51,12 @@ export function cameraArm(e,start,yaw,back,side,rise,minimum) {
   return new THREE.Vector3(start.x+(end.x-start.x)*t,start.z+rise*t,start.y+(end.y-start.y)*t);
 }
 
-export function artilleryArm(e,start,yaw,arms,minimum){
-  const eye=cameraEye(start,yaw,...arms[0]);
+export function rearArtilleryEye(e,start,yaw,arm=defaultArtilleryArm,shoulder){
+  const side=arm*.20*(shoulder==='left'?-1:1);
+  const eye=cameraEye(start,yaw,arm*.95,side,1.45*Math.min(1,arm/5));
   if(!Number.isFinite(eye.x+eye.y+eye.z))return null;
-  const preferred=new THREE.Vector3(eye.x,eye.z,eye.y);
-  for(const arm of arms){
-    const safe=cameraArm(e,start,yaw,...arm,minimum);
-    if(safe)return {safe,preferred};
-  }
-  return {safe:null,preferred};
+  // The sweep changes the cutaway width while the lens stays at the selected shoulder.
+  return {position:new THREE.Vector3(eye.x,eye.z,eye.y),cutaway:!!e.sweepTerrain(start,eye,.26)};
 }
 
 export async function world3dScene(Base,{base,map,field,projection,packet,spatial}) {
@@ -233,7 +231,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.viewYaw=0;this.viewPitch=defaultPitch;
       this.artilleryView=false;
       this.artilleryVisible=false;
-      this.artilleryArm=5;
+      this.artilleryArm=defaultArtilleryArm;
       this.actorGroup=new THREE.Group();
       world.add(this.actorGroup);
       const grass=ground.find(mesh=>['grass','cteGround'].includes(mesh.userData.terrain))?.material;
@@ -398,29 +396,12 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const ground=spatial.support(point.x,point.y,point.z+.04)?.z??point.z;
       return {...spatial.toLegacy(point),z:Math.min(point.z,ground+5)};
     }
-    artilleryEye(e,base,yaw,arms,minimum,kind,dt){
-      const arm=artilleryArm(e,base,yaw,arms,minimum);
-      if(!arm)return null;
-      const wasInside=this.artilleryPose?.kind===kind&&this.artilleryPose.cutaway;
-      this.artilleryClearAge=wasInside&&arm.safe?(this.artilleryClearAge??0)+dt:0;
-      const inside=!arm.safe||wasInside&&!this.reducedMotion.matches&&this.artilleryClearAge<.17;
-      return {position:inside?arm.preferred:arm.safe,cutaway:inside};
-    }
-    artilleryRearPose(e,foot,yaw,pitch,dt,facing=yaw){
-      const arm=this.artilleryArm,base={x:foot.x,y:foot.y,z:foot.z+1.35};
-      const rise=1.45*Math.min(1,arm/5);
-      const back=arm*.95;
-      const eye=this.artilleryEye(e,base,yaw,[[back,arm*.34,rise],[back,arm*.14,rise],
-        [back,arm*.14,rise+.65],[back,-arm*.28,rise]],1.45,'rear',dt);
+    artilleryRearPose(e,foot,yaw,pitch,facing=yaw){
+      const base={x:foot.x,y:foot.y,z:foot.z+1.35};
+      const shoulder=globalThis.HonroApp?.profile?.settings?.aim3dShoulder;
+      const eye=rearArtilleryEye(e,base,yaw,this.artilleryArm,shoulder);
       if(!eye)return null;
       const {position}=eye;
-      if(eye.cutaway&&back>3.2&&spatial.collision.solidAt(swapAxes(position))){
-        // Keep the actor more prominent when the eye is underneath the raised terrain skin.
-        const overhead=spatial.support(position.x,position.z,Infinity,t=>t.landable);
-        const tight=THREE.MathUtils.smoothstep((overhead?.z??position.y)-position.y,.10,.38);
-        const closer=cameraEye(base,yaw,Math.max(3.05,back*(1-.24*tight)),arm*.34*(1-.52*tight),rise);
-        position.set(closer.x,closer.z,closer.y);
-      }
       const footPitch=Math.atan2(position.y-foot.z,Math.hypot(position.x-foot.x,position.z-foot.y));
       const actualPitch=this.artilleryObserver?pitch:Math.max(pitch,footPitch-23*rad);
       return {...eye,kind:'rear',look:artilleryLook(position,foot,yaw,actualPitch,7.5),
@@ -433,10 +414,18 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       shot.yaw=turnToward(shot.yaw??shot.heading,yaw,Math.min(1,dt*6),dt*100*rad);
       shot.pitch=THREE.MathUtils.lerp(shot.pitch??pitch,pitch,Math.min(1,dt*5));
       const base={x:point.x,y:point.y,z:point.z+.28};
-      const eye=this.artilleryEye(e,base,shot.yaw,[[3.05,.65,1]],1.1,'chase',dt);
-      if(!eye)return null;
+      const safe=cameraArm(e,base,shot.yaw,3.05,.65,1,1.1);
+      const wasInside=this.artilleryPose?.kind==='chase'&&this.artilleryPose.cutaway;
+      this.artilleryChaseClearAge=wasInside&&safe?(this.artilleryChaseClearAge??0)+dt:0;
+      const cutaway=!safe||wasInside&&!this.reducedMotion.matches&&this.artilleryChaseClearAge<.17;
+      let position=safe;
+      if(cutaway){
+        const eye=cameraEye(base,shot.yaw,3.05,.65,1);
+        if(!Number.isFinite(eye.x+eye.y+eye.z))return null;
+        position=new THREE.Vector3(eye.x,eye.z,eye.y);
+      }
       const ground=spatial.support(point.x,point.y,point.z)?.z??point.z-.8;
-      return {...eye,kind:'chase',look:artilleryLook(eye.position,point,shot.yaw,shot.pitch,2.8),
+      return {position,cutaway,kind:'chase',look:artilleryLook(position,point,shot.yaw,shot.pitch,2.8),
         focus:{point:new THREE.Vector3(base.x,base.z,base.y),floor:Math.min(point.z-.2,ground+.12),yaw:shot.yaw},
         fov:51,elevation:point.z};
     }
@@ -467,7 +456,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         if(!this.artilleryObserver&&(this.artilleryAiming||this.artilleryHeading===undefined))this.artilleryHeading=heading;
         const pitch=this.artilleryObserver?.pitch??clamp(13-(this.artilleryElevation??0)*.17,-5,22)*rad;
         this.artilleryPitch=THREE.MathUtils.lerp(this.artilleryPitch??pitch,pitch,amount);
-        pose=this.artilleryRearPose(e,foot,this.artilleryYaw,this.artilleryPitch,dt,this.artilleryAiming?heading:yaw);
+        pose=this.artilleryRearPose(e,foot,this.artilleryYaw,this.artilleryPitch,this.artilleryAiming?heading:yaw);
       }else if(attack&&!ready){
         attack.clock+=dt;
         const projectile=shotProjectile(e,attack);
@@ -483,7 +472,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
             const yaw=velocity&&Math.hypot(velocity.vx,velocity.vy)>.6?
               Math.atan2(-velocity.vx,-velocity.vy):attack.heading;
             attack.actorYaw=turnToward(attack.actorYaw??attack.heading,yaw,Math.min(1,dt*6),dt*70*rad);
-            pose=this.artilleryRearPose(e,foot,attack.actorYaw,this.artilleryPitch??13*rad,dt);
+            pose=this.artilleryRearPose(e,foot,attack.actorYaw,this.artilleryPitch??13*rad);
             attack.phase=pose?'launch':'resolve';
           }else if(!reduce&&!attack.followActor&&attack.option==='chase'&&projectile&&!attack.impact){
             pose=this.artilleryChasePose(e,attack,projectile.xyz,dt);
@@ -504,7 +493,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.cutawayDt=dt;
       const wasTransitioning=!!this.artilleryTransition;
       if(priority||reduce)this.artilleryTransition=null;
-      else if((pose?.kind!==previous?.kind||pose?.cutaway!==previous?.cutaway)&&this.artilleryDisplay){
+      else if((pose?.kind!==previous?.kind||pose?.kind==='chase'&&pose.cutaway!==previous?.cutaway)&&this.artilleryDisplay){
         const {position,rotation,fov}=this.artilleryDisplay;
         const sameView=pose?.kind===previous?.kind;
         this.artilleryTransition={position:position.clone(),rotation:rotation.clone(),fov,age:0,
@@ -573,7 +562,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           const end=camera.position.clone(),start=transition.position;
           const next=camera.position.copy(start).lerp(end,mix);
           // Only an intermediate eye close enough to the rear target can use the local mask.
-          const blendCutaway=(pose?.cutaway||transition.cutaway)&&pose?.focus&&next.distanceTo(pose.focus.point)<8.5;
+          const blendCutaway=(pose?.kind==='rear'||pose?.cutaway||transition.cutaway)&&pose?.focus&&next.distanceTo(pose.focus.point)<8.5;
           if(!blendCutaway&&this.lastEngine.sweepTerrain(swapAxes(end),swapAxes(next),.20)){
             camera.position.copy(end);
             this.artilleryTransition=null;
