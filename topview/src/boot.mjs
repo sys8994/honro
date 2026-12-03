@@ -5,19 +5,22 @@ const cteLab=!review&&params.get('field')==='cte-lab';
 const cteEditorTest=!review&&params.get('field')==='cte-editor-test';
 const planarReview=!review&&!terrainLab&&!cteLab&&!cteEditorTest&&params.get('view')==='xy';
 const world3d=!terrainLab&&!planarReview;
+const ui3b=world3d&&!review&&!cteLab&&!cteEditorTest&&params.get('ui')==='3b';
 // Only the independently packaged preview stamps a revision into the entry.
 const aim3dRevision=document.querySelector('meta[name="honro-aim3d-revision"]')?.content;
 const storageKey=key=>cteEditorTest?`honro-cte-editor-test:${key}`
-  :cteLab?`honro-cte1-lab:${key}`:aim3dRevision?`honro-aim3d-20261201:${key}`:key;
+  :cteLab?`honro-cte1-lab:${key}`:ui3b?`honro-ui3b:${key}`:aim3dRevision?`honro-aim3d-20261201:${key}`:key;
 const profileKey=storageKey(review?'honro-yeonmok-world3d-review-v1':
   terrainLab?'honro-terrain-lab-profile-v1':planarReview?'honro-topview-xy-diagnostic-v1':'honro-topview-1-profile-v1');
-globalThis.HonroTopview={terrainLab,cteLab,cteEditorTest,world3d,review,profileKey,storageKey,aim3dRevision};
+globalThis.HonroTopview={terrainLab,cteLab,cteEditorTest,world3d,review,ui3b,profileKey,storageKey,aim3dRevision};
 try {
   const response=await fetch(new URL('../generated/native.json',import.meta.url));
   if(!response.ok)throw Error('데모 빌드가 필요합니다. node topview/build.mjs');
   const {modules,styles}=await response.json();
   if(world3d)document.documentElement.dataset.honroUi='';
-  const css=(world3d?[...styles,'topview/ui.css','topview/maintenance.css']:styles).map(file=>new Promise((resolve,reject)=>{
+  const uiStyles=world3d?['topview/ui.css','topview/maintenance.css']:[];
+  if(ui3b){document.documentElement.dataset.ui3b='';uiStyles.push('topview/ui3b.css');}
+  const css=[...styles,...uiStyles].map(file=>new Promise((resolve,reject)=>{
     const link=document.createElement('link');link.rel='stylesheet';link.href=new URL(file,document.baseURI);
     link.onload=resolve;link.onerror=()=>reject(Error(file));document.head.append(link);
   }));
