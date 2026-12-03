@@ -1,0 +1,109 @@
+name: Act I CTE3 actual stage production
+on:
+  push:
+    branches: ['pilot/act1-cte3-production']
+    paths: ['.github/workflows/chat-cte3-production.yml']
+permissions:
+  contents: write
+concurrency:
+  group: chat-cte3-production
+  cancel-in-progress: false
+jobs:
+  stage:
+    strategy:
+      fail-fast: false
+      matrix:
+        stage: [3,4,5,6,7,8,10]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    env:
+      CHROMIUM: /usr/bin/google-chrome
+      PLAN: game/docs/topview/map-design/act1-map-draft
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          sparse-checkout: |
+            topview
+            shared
+            web/runtime
+            web/data
+            web/entries
+            web/fonts
+            web/graphics
+            web/styles
+            HONRO.html
+            index.html
+            package.json
+            game/docs/topview/map-design/act1-map-draft
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'playwright==1.58.0'
+      - name: Retrieve accepted Stage 03 pilot inputs
+        if: matrix.stage == 3
+        run: |
+          mkdir -p /tmp/cte3-prior
+          for f in stage03.hmap.json stage03.draft.hmap.json selected.final-plan.json selected.mapplan.json; do
+            curl --retry 3 -fsSL "https://raw.githubusercontent.com/sys8994/honro/3c1487e4318932d5234d72fcc4cc85314d902ed8/topview/evidence/act1-03-chat-pilot-v4/$f" > "/tmp/cte3-prior/$f"
+          done
+      - name: Generate and refine using actual MAP-DRAFT and common editor
+        run: node "$PLAN/generate_cte3.mjs" "${{ matrix.stage }}" "$PLAN" /tmp/cte3-result /tmp/cte3-prior
+      - name: Validate compiled HMAP and capture actual editor and free battle
+        if: always()
+        run: |
+          mkdir -p /tmp/cte3-result
+          stages="${{ matrix.stage }}"
+          if [ "$stages" = 10 ]; then stages="9 10"; fi
+          for stage in $stages; do
+            tag=$(printf '%02d' "$stage")
+            p="/tmp/cte3-result/topview/editable/cte/act1-$tag"
+            e="/tmp/cte3-result/topview/evidence/cte3/$tag"
+            if [ -f "$p/final.hmap.json" ]; then
+              node topview/tools/cte-map-cli.mjs validate "$p/final.hmap.json" > "$e/strict-validate.txt" 2>&1 || true
+            fi
+          done
+          python3 -m http.server 3000 >/tmp/cte3-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 20); do
+            curl -fsS http://127.0.0.1:3000/topview/editor/ >/dev/null && break
+            sleep 1
+          done
+          python "$PLAN/capture_cte3.py" /tmp/cte3-result $stages
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cte3-stage-${{ matrix.stage }}
+          path: /tmp/cte3-result
+          if-no-files-found: warn
+          retention-days: 14
+  collect:
+    if: always()
+    needs: stage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          sparse-checkout: |
+            topview/editable/cte
+            topview/evidence/cte3
+            game/docs/topview/map-design/act1-map-draft
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: cte3-stage-*
+          merge-multiple: true
+          path: /tmp/cte3-collected
+      - name: Preserve actual outputs and failed diagnostics on isolated branch
+        run: |
+          test "$GITHUB_REF" = 'refs/heads/pilot/act1-cte3-production'
+          cp -a /tmp/cte3-collected/. .
+          git config user.name 'honro-cte3-pilot[bot]'
+          git config user.email 'honro-cte3-pilot@users.noreply.github.com'
+          git add -- topview/editable/cte topview/evidence/cte3
+          if ! git diff --cached --quiet; then
+            git commit -m 'Record Act I CTE3 actual HMAP production and verification candidates'
+            git push origin HEAD:refs/heads/pilot/act1-cte3-production
+          fi
