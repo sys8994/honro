@@ -1,7 +1,7 @@
 import {THREE,GLTFLoader} from '../characters/world-api.mjs';
 import {loadWorldActors} from './world3d-actors.mjs';
 import {objectArt} from './world3d-object-art.mjs';
-import {sampleDeparture} from './rest-layout.mjs';
+import {restFov,restObjectHeight,sampleDeparture} from './rest-layout.mjs';
 
 const base=new URL('../',import.meta.url);
 const assets=new URL('assets/world3d/',base);
@@ -210,10 +210,12 @@ export async function buildRestView(app,rest,canvas){
     const [x,y]=objectSites[role];return {x,y,z:groundHeight(x,y)};
   };
   const fire=layout?.rest.objects.campfire?null:campfire(world,own,objectFoot('campfire'));
+  const markers=new Map();
   for(const role of ['practice','departure']){
     if(layout?.rest.objects[role])continue;
     const marker=restMarker(world,own,role),foot=objectFoot(role);
     marker.position.set(foot.x,foot.z,foot.y);
+    markers.set(role,marker);
   }
   const actors=mapView?.actors??loaded.actors.create(world);
   const camera=new THREE.PerspectiveCamera(40,1,.08,layout?200:68);
@@ -234,12 +236,17 @@ export async function buildRestView(app,rest,canvas){
   const shadeMat=own(new THREE.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false}));
   let controls,mode='rest',raf,disposed=false,force=true,last=0,time=0,frames=0;
   let width=0,height=0,zoom=1,departure;
+  const resumeClock=()=>{last=0;};
 
   function resetDeparture(){
     if(!departure)return;
     departure.targets.inert=false;
     if(departure.toolbar)departure.toolbar.inert=false;
+    const {entry,shadow,site}=active.get('archer');
+    entry.root.position.set(site.x,site.height,site.z);
+    shadow.position.set(site.x,site.height+.018,site.z);
     departure.skip.remove();delete view.dataset.departing;
+    document.removeEventListener('visibilitychange',resumeClock);
     departure=null;
   }
 
@@ -281,11 +288,12 @@ export async function buildRestView(app,rest,canvas){
     const maintenance=mode==='maintenance';
     const minimum=maintenance?.19:.28;
     camera.aspect=sideways;
-    camera.fov=2*Math.atan(Math.max(minimum,.328/sideways)/(mode==='rest'?zoom:1))*180/Math.PI;
+    camera.fov=restFov(sideways,mode==='rest'?zoom:1,minimum);
     if(layout){
       const {rest:meta,forward,floor}=layout,[x,z]=meta.center,y=floor(x,z)?.z??layout.campfire.z;
-      if(meta.camera){
-        const [ex,ez,ey]=meta.camera.eye,[tx,tz,ty]=meta.camera.target;
+      const cameraPose=sideways<1&&meta.camera?.portrait||meta.camera;
+      if(cameraPose){
+        const [ex,ez,ey]=cameraPose.eye,[tx,tz,ty]=cameraPose.target;
         camera.position.set(ex,ey,ez);viewTarget.set(tx,ty,tz);
       }else{
         camera.position.set(x-forward[0]*5.6+forward[1]*2.5,y+5,z-forward[1]*5.6-forward[0]*2.5);
@@ -296,6 +304,7 @@ export async function buildRestView(app,rest,canvas){
       viewTarget.set(center,maintenance?.87:.96,0);
     }
     camera.lookAt(viewTarget);
+    for(const marker of markers.values())marker.rotation.y=Math.atan2(camera.position.x-marker.position.x,camera.position.z-marker.position.z);
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
   }
 
@@ -378,7 +387,7 @@ export async function buildRestView(app,rest,canvas){
     if(controls?.fire)anchor(controls.fire,0,.18,.07);
     if(departure){
       const {route,floor}=layout,{entry,shadow}=active.get('archer');
-      departure.elapsed+=Math.min(.25,elapsed);
+      departure.elapsed+=elapsed;
       const distance=Math.max(0,departure.elapsed-.65)*1.2;
       const point=sampleDeparture(route,distance,floor),origin=route[0];
       const dx=point.x-origin.x,dy=point.y-origin.y,dz=point.z-origin.z;
@@ -401,7 +410,7 @@ export async function buildRestView(app,rest,canvas){
       controls.activateObjects();
       for(const [role,button] of controls.objects){
         const foot=objectFoot(role);
-        anchor(button,foot.x,foot.z+.4,foot.y);
+        anchor(button,foot.x,foot.z+restObjectHeight[role],foot.y);
         button.hidden=mode!=='rest'||!!departure;
       }
     }
@@ -440,6 +449,7 @@ export async function buildRestView(app,rest,canvas){
         eye:camera.position.clone(),target:viewTarget.clone(),fov:camera.fov,end:mapView.entryLens(route.at(-1),width,height)};
       controls.targets.inert=true;if(toolbar)toolbar.inert=true;
       view.dataset.departing='';view.parentElement.append(skip);skip.focus({preventScroll:true});
+      document.addEventListener('visibilitychange',resumeClock);
       last=performance.now();force=true;
       return true;
     },

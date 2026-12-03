@@ -299,6 +299,8 @@ function mountRest(app,screen){
       if(!buttons.length)continue;
       const object=section('rest-world-object');object.dataset.restObject=role;
       for(const button of buttons){
+        button.querySelector('svg')?.remove();
+        const label=document.createElement('span');label.append(...button.childNodes);button.append(label);
         button.removeAttribute('class');
         if(button.dataset.action==='continue')button.classList.add('rest-resume');
         object.append(button);
@@ -364,12 +366,13 @@ function mountRest(app,screen){
   app.restReturnView=null;
   let rest=app.ui2Rest;
   const stage=restStage(app);
-  if(rest&&(rest.stage!==stage||rest.renderer?.released)){rest.renderer?.dispose();rest=null;}
+  const cast=[...people.keys()].join(',');
+  if(rest&&(rest.stage!==stage||rest.cast!==cast||rest.renderer?.released)){rest.renderer?.dispose();rest=null;}
   if(!rest){
     const view=section('ui2-rest-view'),status=section('ui2-rest-status');
     const canvas=document.createElement('canvas');canvas.className='ui2-rest-canvas';canvas.setAttribute('aria-hidden','true');
     status.setAttribute('role','status');status.textContent='쉼터를 준비하는 중';view.append(canvas,status);
-    rest={view,renderer:null,mode:'rest',parent:landscape,controls:null,stage};app.ui2Rest=rest;
+    rest={view,renderer:null,mode:'rest',parent:landscape,controls:null,stage,cast};app.ui2Rest=rest;
     import('./ui2-rest.mjs').then(module=>module.buildRestView(app,rest,canvas)).then(renderer=>{
       if(app.ui2Rest!==rest){renderer?.dispose();return;}
       rest.renderer=renderer;renderer?.attach(rest.parent,rest.mode,rest.controls);

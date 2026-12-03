@@ -1,0 +1,25 @@
+{
+  "round": 1,
+  "stage": 1,
+  "foot": {
+    "x": 11.200000000000003,
+    "y": 46.79999999999999,
+    "z": 0.18334999999999965
+  },
+  "sameCanvas": true,
+  "elapsedMs": 6980,
+  "revision": "cte1-f970c597531a8bcd",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "skipped": true,
+  "mountMs": 6895,
+  "health": {
+    "consoleErrors": [],
+    "pageErrors": [],
+    "lastError": null,
+    "crashShown": false,
+    "crashNotice": false
+  }
+}
