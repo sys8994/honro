@@ -8,7 +8,7 @@ const {draftScatter,draftSurface}=await imp('topview/editor/map-draft-ecology.mj
 const {buildCtePacket,cteBounds,cteTerrainTopology,serializeCteMap}=await imp('topview/src/cte/map.mjs');
 const {createEditorPlacements}=await imp('topview/editor/placement-edit.mjs');
 const {indexMapRows}=await imp('topview/editor/document.mjs');
-const out=process.argv[2],baseDir='topview/editable/cte/act1-01';
+const out=process.argv[2],only=process.argv[3],baseDir='topview/editable/cte/act1-01';
 const read=async p=>JSON.parse(await fs.readFile(p,'utf8'));
 const write=async(p,o)=>{await fs.mkdir(resolve(p,'..'),{recursive:true});await fs.writeFile(p,serializeCteMap(o));};
 const original=await read(baseDir+'/pre-rest.final.hmap.json'),recipe=await read(baseDir+'/plan.mapplan.json'),catalog=await read('topview/editable/terrain/doodads.json');
@@ -17,7 +17,7 @@ const same=(a,b)=>serializeCteMap(a)===serializeCteMap(b),round=n=>Math.round(n*
 const inside=(x,y,r)=>x>=r[0]&&y>=r[1]&&x<=r[2]&&y<=r[3];
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const variants=[
- {id:'A-context',description:'Original terrain context extension, no regeneration of old strip',seed:9201,preset:'rolling',range:2.6,correlation:14,detail:32},
+ {id:'A-context',description:'Original terrain context extension, no regeneration of old strip',seed:9201,preset:'rolling',range:1.6,correlation:12,detail:23},
  {id:'B-foothill',description:'Broad gently rolling western foothill, locally generated before choosing any site',seed:129061+831,preset:'rolling',range:2.8,base:-.55,correlation:16,detail:24,direction:-20,patch:true},
  {id:'C-valley',description:'Lower oblique fold at western mountain foot, local generated landform',seed:129061+1447,preset:'valley',range:2.5,base:-.65,correlation:16,detail:29,direction:64,patch:true}
 ];
@@ -51,77 +51,88 @@ function make(v){
  if(packet.diagnostics.length)throw Error('candidate invalid '+JSON.stringify(packet.diagnostics.slice(0,4)));
  // Regional texture and ecology use existing natural tools; no dirt pad or road.
  const tex={...recipe,seed:v.seed,regions:[],surface:{slopeDegrees:29,transitionDegrees:10,shoreMeters:1.3}};
- const before=map.terrain.materials.slice();
  map=draftSurface(map,tex,{catalog,protectedAt:(x,y)=>x>=0,report:{}});
  // No changes to existing authored material, including boundary cells.
- const ec={...recipe,seed:v.seed,regions:[],ecology:{...recipe.ecology,density:.88,variation:.5,clusterMeters:7,minSpacing:.9,allowCliff:false,maxObjects:map.entities.filter(e=>e.generatedBy===recipe.generatorVersion).length+185}};
- const report={};draftScatter(map,ec,{catalog,protectedAt:(x,y)=>x>=-.25,report});
  const protect=preservation(map);if(!protect.ok)throw Error('preservation '+JSON.stringify(protect));
- return {map,ops,removed,protect,scatter:report.scatter};
+ return {map,ops,removed,protect};
 }
+// Coarse screening and at most 4 site candidates / variant. No A* search.
 function survey(map,v){
- const full=setMapBounds(map,{playBounds:cteBounds(map).terrainBounds}),packet=buildCtePacket(full,catalog,{draft:true}),mov=packet.editorMovement,editor=createEditorPlacements(packet,catalog,indexMapRows(full));
+ const full=setMapBounds(map,{playBounds:cteBounds(map).terrainBounds}),packet=buildCtePacket(full,catalog,{draft:true});
+ const mov=packet.editorMovement,editor=createEditorPlacements(packet,catalog,indexMapRows(full));
  const ground=(x,y)=>mov.surfaceAt(x,y,Infinity,sid),slope=q=>q?Math.acos(Math.max(-1,Math.min(1,q.normal.z)))*180/Math.PI:999;
- const safe=(p,r=.24,max=23)=>p&&slope(p)<=max&&mov.waterDepth(p)<.025&&mov.canStand(p,r);
- const goal=ground(...start);const quick=[];
- // Sample the existing terrain, rather than fit a rectangle. Prioritize natural low land
- // near the true 10–14m walking radius, with a few independent dry standing spots.
- for(let y=35;y<=58;y+=.5)for(let x=-3.5;x<=5.1;x+=.5){
-  if(dist([x,y],start)<9.6||dist([x,y],start)>13.9)continue;
-  const a=ground(x,y);if(!safe(a,.28,18)||a.z>goal.z-.12)continue;
-  const candidates=[];
-  for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const q=ground(x+i*.75,y+j*.75);if(safe(q,.24,22))candidates.push(q);}
-  if(candidates.length<16)continue;
-  const house=[];
-  // Inspect plausible building supports upslope/side of clearing, not a rigid central plan.
-  for(const [hx,hy] of [[x-4.2,y-2.8],[x-3.8,y+3.4],[x-4.6,y],[x-1.5,y-4.9],[x-1.5,y+4.9]]){
-   if(hx+2.5>=pb[0])continue;
-   const p=ground(hx,hy);if(!p||slope(p)>24||mov.waterDepth(p)>.025)continue;
-   const a=editor.preview({id:'survey-hut',kind:'doodad',asset:'hut',x:hx,y:hy,surfaceId:sid,rotation:Math.atan2(x-hx,y-hy),scale:1.0});
-   const support=[];
-   for(const i of [-1,0,1])for(const j of [-1,0,1]){const q=ground(hx+i,hy+j);if(q)support.push(q.z);}
-   if(support.length!==9)continue;
-   const relief=Math.max(...support)-Math.min(...support);
-   if(!a.issue||relief<.8)house.push({xy:[hx,hy],z:p.z,rotation:Math.atan2(x-hx,y-hy),needsFoundation:!!a.issue,foundationRelief:relief,issue:a.issue});
-  }
-  if(!house.length)continue;
-  house.sort((a,b)=>Number(a.needsFoundation)-Number(b.needsFoundation)+.4*(a.foundationRelief-b.foundationRelief));
-  const rise=goal.z-a.z;
-  quick.push({a,house:house[0],standing:candidates.length,rank:Math.abs(rise-.65)*3+Math.abs(dist([x,y],start)-12)*.35+Number(house[0].needsFoundation)*1.5+(25-candidates.length)*.12+house[0].foundationRelief});
+ const safe=(p,r=.22,max=25)=>p&&slope(p)<=max&&mov.waterDepth(p)<.025&&mov.canStand(p,r);
+ const goal=ground(...start),quick=[];
+ for(let y=36;y<=57;y+=1.1)for(let x=-3.6;x<=4.8;x+=.9){
+  const d=dist([x,y],start);
+  if(d<9.6||d>13.9)continue;
+  const a=ground(x,y);
+  if(!safe(a,.28,20)||a.z>goal.z-.14)continue;
+  const near=[[-1,-.8],[0,-1.4],[1.1,-.7],[-1.2,.9],[0,1.4],[1.1,.9]].map(([u,w])=>ground(x+u,y+w));
+  const count=near.filter(p=>safe(p,.2,25)).length;
+  if(count<4)continue;
+  quick.push({a,standing:count,rank:Math.abs(goal.z-a.z-.65)*2.5+Math.abs(d-12)*.4+(6-count)*.25});
  }
  quick.sort((a,b)=>a.rank-b.rank);
- const measured=[];
- for(const c of quick.slice(0,24)){
-  const a=c.a;const r=mov.route(a,goal,.28,{maxVisited:6500,searchRadius:18,occupied:p=>mov.waterDepth(p)>.025});
-  if(!r.points.length)continue;
-  const points=[a,...r.points],samples=[a];
-  for(let i=1;i<points.length;i++){
-   const u=points[i-1],w=points[i],n=Math.ceil(Math.hypot(w.x-u.x,w.y-u.y)/.28);
-   for(let j=1;j<=n;j++){const t=j/n,p=ground(u.x+(w.x-u.x)*t,u.y+(w.y-u.y)*t);if(p)samples.push(p);}
+ const shortlisted=[];
+ // Spatially diverse shortlist, not dozens of adjacent points.
+ for(const c of quick){if(shortlisted.every(q=>dist([q.a.x,q.a.y],[c.a.x,c.a.y])>2.1))shortlisted.push(c);if(shortlisted.length===4)break;}
+ let tests=0;const measured=[];
+ for(const c of shortlisted){
+  const a=c.a,x=a.x,y=a.y,house=[];
+  for(const [hx,hy] of [[x-4.2,y-2.8],[x-3.8,y+3.4],[x-4.6,y],[x-1.5,y-4.9],[x-1.5,y+4.9]]){
+   if(hx+2.5>=pb[0])continue;
+   const p=ground(hx,hy);if(!p||slope(p)>25||mov.waterDepth(p)>.025)continue;
+   const support=[-1,0,1].flatMap(i=>[-1,0,1].map(j=>ground(hx+i,hy+j)?.z));
+   if(support.some(z=>!Number.isFinite(z)))continue;
+   const relief=Math.max(...support)-Math.min(...support);
+   const rotation=Math.atan2(x-hx,y-hy);
+   const check=editor.preview({id:'survey-hut',kind:'doodad',asset:'hut',x:hx,y:hy,surfaceId:sid,rotation,scale:.93});
+   if(!check.issue||relief<.7&&check.issue.includes('slope'))house.push({xy:[round(hx),round(hy)],z:round(p.z),rotation,needsFoundation:!!check.issue,foundationRelief:round(relief),issue:check.issue});
   }
-  let length=0,downhill=0;
-  for(let i=1;i<samples.length;i++){const u=samples[i-1],w=samples[i];length+=Math.hypot(w.x-u.x,w.y-u.y,w.z-u.z);downhill+=Math.max(0,u.z-w.z);}
-  if(length<9.6||length>14.4||downhill>.7)continue;
-  const p=c.house.xy;
-  if(samples.some(s=>Math.hypot(s.x-p[0],s.y-p[1])<2.1))continue;
-  const vec=[a.x-p[0],a.y-p[1]],mag=Math.hypot(...vec);
-  const center=[round(a.x),round(a.y),round(a.z)];
-  const mid=samples[Math.floor(samples.length*.45)];
-  measured.push({id:v.id,center,house:c.house,route:points.map(q=>[round(q.x),round(q.y),round(q.z)]),samples:samples.map(q=>[round(q.x),round(q.y),round(q.z)]),length:round(length),rise:round(goal.z-a.z),downhill:round(downhill),standingSamples:c.standing,rank:round(c.rank+downhill*4+Math.abs(length-12)*.5),camera:{target:[(a.x+p[0])*.5,a.z+.65,(a.y+p[1])*.5],yaw:Math.atan2(vec[0]/mag,vec[1]/mag),pitch:Math.PI/6,span:14},mid:[mid.x,mid.y,mid.z]});
+  house.sort((p,q)=>Number(p.needsFoundation)-Number(q.needsFoundation)+.8*(p.foundationRelief-q.foundationRelief));
+  if(!house.length)continue;
+  const dx=goal.x-x,dy=goal.y-y,mag=Math.hypot(dx,dy);
+  // Actual support on three simple, visually legible paths. No combinatorial search.
+  const pathOptions=[[a,goal],...[1.2,-1.2].map(bend=>[a,ground(x+dx*.48-dy/mag*bend,y+dy*.48+dx/mag*bend),goal])];
+  for(const path of pathOptions){
+   if(path.some(q=>!safe(q,.28,35)))continue;
+   const approx=path.slice(1).reduce((s,p,i)=>s+Math.hypot(p.x-path[i].x,p.y-path[i].y,p.z-path[i].z),0);
+   if(approx>14.4)continue;
+   const samples=[a];
+   for(let i=1;i<path.length;i++){const u=path[i-1],w=path[i],n=Math.ceil(Math.hypot(w.x-u.x,w.y-u.y)/.45);for(let j=1;j<=n;j++){const t=j/n;const p=ground(u.x+(w.x-u.x)*t,u.y+(w.y-u.y)*t);if(p)samples.push(p);}}
+   let length=0,downhill=0;
+   for(let i=1;i<samples.length;i++){const u=samples[i-1],w=samples[i];length+=Math.hypot(w.x-u.x,w.y-u.y,w.z-u.z);downhill+=Math.max(0,u.z-w.z);}
+   if(length<9.6||length>14.4||downhill>.8||samples.some(p=>!p||slope(p)>35||mov.waterDepth(p)>.025))continue;
+   tests++;
+   if(path.slice(1).some((q,i)=>!mov.walk(path[i],q,.28,{occupied:p=>mov.waterDepth(p)>.025}).complete))continue;
+   const h=house.find(h=>samples.every(q=>dist([q.x,q.y],h.xy)>1.9));if(!h)continue;
+   const p=h.xy,vec=[a.x-p[0],a.y-p[1]],len=Math.hypot(...vec),center=[round(a.x),round(a.y),round(a.z)];
+   measured.push({id:v.id,center,house:h,route:path.map(q=>[round(q.x),round(q.y),round(q.z)]),samples:samples.map(q=>[round(q.x),round(q.y),round(q.z)]),length:round(length),rise:round(goal.z-a.z),downhill:round(downhill),standingSamples:c.standing,rank:round(c.rank+downhill*3+Math.abs(length-12)*.4+Number(h.needsFoundation)*1.2),camera:{target:[(x+p[0])/2,a.z+.65,(y+p[1])/2],yaw:Math.atan2(vec[0]/len,vec[1]/len),pitch:Math.PI/6,span:14}});
+   break;
+  }
  }
  measured.sort((a,b)=>a.rank-b.rank);
- return {site:measured[0]??null,candidateCount:quick.length,measuredCount:measured.length};
+ const fallback=shortlisted[0]?.a;
+ return {site:measured[0]??null,candidateCount:quick.length,shortlisted:shortlisted.map(c=>[round(c.a.x),round(c.a.y),round(c.a.z)]),walkTests:tests,camera:fallback?{target:[fallback.x-1,fallback.z+.5,fallback.y],yaw:1.5,pitch:.55,span:16}:{target:[-1,.5,40],yaw:1.5,pitch:.55,span:20}};
 }
-const results=[];
-for(const v of variants){
+for(const v of variants.filter(v=>!only||v.id===only)){
+ const started=performance.now(),log=(phase,details={})=>console.log(JSON.stringify({id:v.id,phase,elapsedMs:Math.round(performance.now()-started),...details}));
+ const file=out+'/candidates/'+v.id+'.hmap.json';
  try{
-  const {map,ops,removed,protect,scatter}=make(v);
-  const q=survey(map,v);const record={variant:v,...q,ops,removedExteriorInvalid:removed,protection:protect,scatter:scatter.accepted};
-  // Even a rejected/no-site context can be inspected visually.
-  if(!q.site)record.camera={target:[-1,.5,40],yaw:1.5,pitch:.55,span:20};
-  await write(out+'/candidates/'+v.id+'.hmap.json',map);results.push(record);console.log(v.id,JSON.stringify({site:q.site&&{center:q.site.center,house:q.site.house,length:q.site.length,rise:q.site.rise,downhill:q.site.downhill},count:q.candidateCount}));
- }catch(e){results.push({variant:v,error:e.stack??String(e)});console.log(e.message);}
+  log('generate');const {map,ops,removed,protect}=make(v);
+  // Persist immediately, before any expensive path/placement work.
+  await write(file,map);
+  await write(out+'/candidates/'+v.id+'.json',{variant:v,ops,removedExteriorInvalid:removed,protection:protect,phase:'terrain-saved'});
+  log('terrain-saved');
+  const q=survey(map,v);log('bounded-survey',q.site?{center:q.site.center,length:q.site.length,rise:q.site.rise,walkTests:q.walkTests}:{walkTests:q.walkTests,shortlisted:q.shortlisted});
+  const site=q.site,ec={...recipe,seed:v.seed,regions:[],ecology:{...recipe.ecology,density:.95,variation:.55,clusterMeters:7,minSpacing:1.0,allowCliff:false,maxObjects:map.entities.filter(e=>e.generatedBy===recipe.generatorVersion).length+160}};
+  const rep={};
+  draftScatter(map,ec,{catalog,protectedAt:(x,y)=>x>=-.25||!!site&&(dist([x,y],site.center)<2.5||dist([x,y],site.house.xy)<2.5),paths:site?[{points:site.samples.map(p=>p.slice(0,2)),width:1.5,actorRadius:.3}]:[],report:rep});
+  const verify=preservation(map);if(!verify.ok)throw Error('preservation '+JSON.stringify(verify));
+  await write(file,map);
+  const record={variant:v,...q,ops,removedExteriorInvalid:removed,protection:verify,scatter:rep.scatter.accepted,phase:'natural-site-survey',elapsedMs:Math.round(performance.now()-started)};
+  await write(out+'/candidates/'+v.id+'.json',record);log('survey-saved',{site:!!site,scatter:record.scatter});
+ }catch(e){log('error',{message:e.message,stack:e.stack});await write(out+'/candidates/'+v.id+'.error.json',{variant:v,error:e.stack??String(e),elapsedMs:Math.round(performance.now()-started)});}
  global.gc?.();
 }
-await write(out+'/site-survey.json',results);
-if(!results.some(v=>v.site))throw Error('No survey site; inspect evidence and revise the exterior landform, not a camp pad.');
