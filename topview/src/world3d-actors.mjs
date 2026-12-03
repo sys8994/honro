@@ -18,10 +18,10 @@ const campaignModels={
 const staticModels=new Set(['refuge_gate','field_stretcher','binding_wood','binding_post','funeral_bier']);
 export function modelKind(unit,battle){
   if(battle.tvCteEditorTest&&unit.tvCteActorModel)return unit.tvCteActorModel;
-  if(battle.tvMap3&&battle.honroStage===5&&unit.id==='cliff-cleat')return 'binding_wood';
-  if(battle.tvMap3&&battle.honroStage===8&&unit.id.startsWith('bier-knot-'))return 'binding_post';
-  if(battle.tvMap3&&battle.honroStage===10&&unit.id==='sodan-binding')return 'binding_wood';
-  if(battle.tvMap3&&battle.honroStage===10&&unit.id==='boss')return 'sodan';
+  if((battle.tvMap3||battle.tvCteCampaign)&&battle.honroStage===5&&unit.id==='cliff-cleat')return 'binding_wood';
+  if((battle.tvMap3||battle.tvCteCampaign)&&battle.honroStage===8&&unit.id.startsWith('bier-knot-'))return 'binding_post';
+  if((battle.tvMap3||battle.tvCteCampaign)&&battle.honroStage===10&&unit.id==='sodan-binding')return 'binding_wood';
+  if((battle.tvMap3||battle.tvCteCampaign)&&battle.honroStage===10&&unit.id==='boss')return 'sodan';
   if(unit.id==='objective'&&(battle.tvMap3||battle.tvCteCampaign)){
     if(battle.honroStage===2)return 'funeral_bier';
     if(battle.honroStage===4)return 'refuge_gate';

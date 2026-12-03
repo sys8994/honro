@@ -71,12 +71,12 @@ with sync_playwright() as pw:
                 p.wait_for_function('HonroApp.scene?.worldStats?.frame>0 && HonroApp.scene.worldStats.triangles>0',timeout=45000)
                 row['world']=p.evaluate("""()=>{
                     const a=HonroApp,e=a.engine,b=e.b,t=HonroTopview.space.map.meta,s=a.scene.worldStats;
-                    return {chapter:b.honroStage,xyz:e.usesWorldCombat,map3:b.tvMap3,
+                    return {chapter:b.honroStage,xyz:e.usesWorldCombat,map3:b.tvMap3,cte:b.tvCteCampaign,
                       revision:b.tvElevationRevision,sourceRevision:t.elevationRevision,
                       triangles:s.triangles,calls:s.calls};
                 }""")
                 w=row['world']
-                assert w['chapter']==id and w['xyz'] and w['map3']==1 and w['revision']==w['sourceRevision'] and w['triangles']>0,w
+                assert w['chapter']==id and w['xyz'] and (w.get('cte')=='cte-act1' or w.get('map3')==1) and w['revision']==w['sourceRevision'] and w['triangles']>0,w
                 assert not row['httpErrors'],row['httpErrors']
                 if args.art:p.screenshot(path=args.out/f'{id:02}-xyz.jpg',quality=83,timeout=60000)
             elif args.art or args.frames:

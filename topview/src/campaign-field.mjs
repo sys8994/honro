@@ -46,6 +46,17 @@ export function prepareMap3(b,space,stage){
   const boss=unit=>unit.honroMidboss||unit.honroFinalBoss||unit.id==='boss';
   b.units=b.units.filter(unit=>unit.side!==1||unit.honroObjectiveTarget||boss(unit));
   const enemyIds=new Set(b.units.map(unit=>unit.id));
+  if(b.honroStage===7&&space.map.campaignPlacement){
+    const assigned=new Set();
+    for(const marker of b.honroMarkers.filter(m=>m.rescueGuards?.length)){
+      const person=actorSites[marker.target];
+      if(!person)continue;
+      const guards=Object.entries(actorSites).filter(([id,site])=>!enemyIds.has(id)&&!assigned.has(id)&&site.kind==='hound')
+        .sort(([,a],[,z])=>near(a,person)-near(z,person)).slice(0,marker.rescueGuards.length);
+      marker.rescueGuards=guards.map(([id])=>id);
+      for(const id of marker.rescueGuards)assigned.add(id);
+    }
+  }
   let count=0;
   for(const [id,site] of Object.entries(actorSites)){
     if(!G.HonroWorld.archetypes[site.kind]||enemyIds.has(id))continue;
@@ -153,7 +164,7 @@ export function projectBattle(b,space){
   const placed=[],groupCount=new Map();
   function seat(u,hidden=false){
     const authored=map.actorSites?.[u.id],key=map.placements[u.id];let p=guardSites.get(u.id)||pointFor(u.id,u.x,u.y);
-    if(authored)p={x:authored.x*map.cell,y:authored.y*map.cell,
+    if(authored&&!(campaign&&guardSites.has(u.id)))p={x:authored.x*map.cell,y:authored.y*map.cell,
       ...(campaign?{z:authored.z,surfaceId:authored.surfaceId}:null)};
     else if(key){
       const n=groupCount.get(key)||0;groupCount.set(key,n+1);
@@ -184,6 +195,13 @@ export function projectBattle(b,space){
     const dest=target?(campaign&&target.tvCteSupport||center(target)):space.free(p,27)||space.landing(p,27);
     if(dest)Object.assign(m,dest);
     if(m.action==='climbSite'&&m.to){
+      if(campaign){
+        const crossing=map.crossingMarkers[m.id];
+        if(!crossing)throw Error('Missing CTE crossing '+m.id);
+        const [from,to]=crossing;
+        Object.assign(m,from,{label:'나무다리 건너기'});Object.assign(m.to,to);
+        continue;
+      }
       const routes=map.relief?map.relief.connectors.map(j=>j.axis):map.stairs;
       const steps=routes[m.id.endsWith('-0')?0:1];
       if(!steps)throw Error('Missing climb connector '+m.id);

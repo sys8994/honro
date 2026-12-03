@@ -29,13 +29,17 @@ export function compileRestMetadata(stage,locations,manifest,placements){
   for(const [role,foot] of Object.entries(sockets)){
     if(!roles.includes(role)||!xy(foot)||!inside(foot))throw Error(`Invalid rest ${role} socket for ${id}`);
   }
+  const {innkeeper,lamps}=source;
+  if(innkeeper&&(!xy(innkeeper)||!inside(innkeeper)))throw Error(`Invalid innkeeper socket for ${id}`);
+  if(lamps&&(!Array.isArray(lamps)||lamps.length>3||lamps.some(p=>!Array.isArray(p)||
+    p.length!==3||!p.every(Number.isFinite)||!inside(p.slice(0,2)))))throw Error(`Invalid rest lamps for ${id}`);
   const objects={},used=new Set();
   for(const [role,ref] of Object.entries(source.objects??{})){
     const model=placements.find(p=>p.kind==='doodad'&&p.id===ref);
     if(!roles.includes(role)||!model||used.has(ref)||!inside([model.x,model.y]))throw Error(`Invalid rest ${role} for ${id}`);
     used.add(ref);objects[role]={id:ref,x:model.x,y:model.y,z:model.z,radius:model.radius};
   }
-  return {id,name:location.name,rect:[x,y,x+width,y+height],stage,center,direction,objects,sockets,start,route,camera};
+  return {id,name:location.name,rect:[x,y,x+width,y+height],stage,center,direction,objects,sockets,start,route,camera,innkeeper,lamps};
 }
 
 export function placeMapRest(packet,spatial,classes){
@@ -114,6 +118,7 @@ export function placeMapRest(packet,spatial,classes){
   }
   const actors=new Map();
   if(route&&classes.includes('archer'))actors.set('archer',requireSite(findSite(rest.route[0],0,0,.28,[samples[0]]),'departure actor'));
+  const innkeeper=rest.innkeeper&&requireSite(findSite(rest.innkeeper,0,0,.22,[samples[0]]),'innkeeper');
   for(const [role,foot] of Object.entries(rest.objects)){
     for(const view of views)view.anchors.push(project(view,foot,restObjectHeight[role]));
   }
@@ -140,7 +145,7 @@ export function placeMapRest(packet,spatial,classes){
   }
   const practice=object('practice',-1.95,.48,.36);
   const departure=object('departure',1.9,.6,.32);
-  return {rest,actors,forward,campfire,practice,departure,route,floor};
+  return {rest,actors,forward,campfire,practice,departure,innkeeper,route,floor};
 }
 
 export function sampleDeparture(route,meters,floor){

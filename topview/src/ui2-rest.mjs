@@ -218,6 +218,12 @@ export async function buildRestView(app,rest,canvas){
     markers.set(role,marker);
   }
   const actors=mapView?.actors??loaded.actors.create(world);
+  const host=layout?.innkeeper&&actors.createEntry({id:'rest-innkeeper'},'village_woman');
+  if(host){
+    const foot=layout.innkeeper,[x,y]=layout.rest.center;
+    host.root.position.set(foot.x,foot.z,foot.y);
+    host.root.rotation.y=Math.atan2(x-foot.x,y-foot.y);
+  }
   const camera=new THREE.PerspectiveCamera(40,1,.08,layout?200:68);
   const viewTarget=new THREE.Vector3(),walkTarget=new THREE.Vector3();
   const projected=new THREE.Vector3();
@@ -318,13 +324,14 @@ export async function buildRestView(app,rest,canvas){
     const y=site.height??groundHeight(site.x,site.z);
     anchor(button,site.x,y,site.z+.03);
     const foot=projected.y;
+    projected.set(site.x,y+(site.seated?1.37:1.87),site.z).project(camera);
+    const actorHeight=(projected.y-foot)*height*.5;
+    button.style.setProperty('--rest-target-height',Math.max(mode==='maintenance'?44:72,actorHeight+27)+'px');
     if(head){
       head.getWorldPosition(projected);
       projected.y+=site.seated?.24:.26;
       projected.project(camera);
-    }else projected.set(site.x,y+(site.seated?1.37:1.87),site.z).project(camera);
-    const actorHeight=(projected.y-foot)*height*.5;
-    button.style.setProperty('--rest-target-height',Math.max(mode==='maintenance'?44:72,actorHeight+27)+'px');
+    }
     if(talk){
       const x=(projected.x+1)*width*.5,y=(1-projected.y)*height*.5;
       talk.style.setProperty('--rest-x',Math.round(THREE.MathUtils.clamp(x+(y<54?(x<width*.5?27:-27):0),23,width-23))+'px');
@@ -362,6 +369,7 @@ export async function buildRestView(app,rest,canvas){
       if(departure)departure.end=mapView.entryLens(layout.route.at(-1),w,h);
     }
     const t=reduced.matches?0:time;
+    if(host)actors.setPose(host,{clip:'Idle',phase:(t/host.model.clips.get('Idle').duration+.42)%1,active:true},now/1000);
     fire?.(t,(controls?.objects?.get('campfire')??controls?.fire)?.matches(':hover,:focus-within'));
     for(const actor of active.values()){
       const {entry,site,head,knees,face,response,button,talk}=actor;

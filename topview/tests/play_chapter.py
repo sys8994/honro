@@ -110,10 +110,12 @@ with sync_playwright() as p:
         enter_chapter(page,args.mobile);readers();armed()
         note('입장',state());capture('entry')
         log['checks']['nativeAudio']=page.evaluate("()=>{const a=HonroApp.audio,m=a.music;return {unlocked:m.unlocked,track:m.track,src:m.current?.src||m.current?.audio?.src,skills:!!a.skills,context:a.context?.state}}")
-        pilot=page.evaluate('!!HonroApp.engine.b.tvMap3')
+        cte=page.evaluate('HonroApp.engine.b.tvCteCampaign')
+        pilot=page.evaluate('!!HonroApp.engine.b.tvMap3') or bool(cte)
         hybrid=page.evaluate('!!HonroApp.engine.usesHybridAim')
         map_name='yeonmok-map3.json' if pilot else 'yeonmok.json'
-        mapdata=json.loads((root/'topview/data'/map_name).read_text())
+        mapdata=(page.evaluate('HonroTopview.space.map') if cte else
+                 json.loads((root/'topview/data'/map_name).read_text()))
         target_id='foe-0' if pilot else 'watch-1-pass-1-1'
         target_hp=page.evaluate('id=>HonroApp.engine.unit(id).hp',target_id)
         page.evaluate('id=>window.playChapterTarget=id',target_id)

@@ -226,7 +226,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     static async openMapRest(host,cast){
       const layout=placeMapRest(packet,spatial,cast.map(([cls])=>cls));
       if(!layout)return null;
-      await Promise.all(cast.map(([,kind])=>actorLibrary.ensure(kind)));
+      const models=cast.map(([,kind])=>kind);
+      if(layout.innkeeper)models.push('village_woman');
+      await Promise.all(models.map(kind=>actorLibrary.ensure(kind)));
       if(!host.isConnected)return null;
       mounted?.releaseWorld();restView?.release();
       const group=new THREE.Group(),sky=createSky();
@@ -234,6 +236,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const battle={honroStage:map.meta.stage,round:1};
       const stillLook={reducedMotion:{matches:true}};
       world.add(group);
+      for(const [x,y,z] of layout.rest.lamps??[]){
+        const glow=new THREE.PointLight(0xffaf61,6.3,3.1,2);
+        glow.position.set(x,z,y);group.add(glow);
+      }
       screen.classList.add('ui2-rest-canvas');
       host.prepend(screen);
       const view={layout,group,actors,renderer,canvas:screen,released:false,
@@ -278,7 +284,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.sky=createSky();
       this.actors3d=actorLibrary.create(this.actorGroup,terrain,projection);
       this.marks3d=new WorldMarks(world,terrain,spatial);
-      if(map.meta.map3)this.cutsceneArt=createCutsceneArt(world,map,terrain,propsReport.placed,gateModel,propCutawayMaterial);
+      if(map.meta.map3||map.meta.cteCampaign)this.cutsceneArt=createCutsceneArt(world,map,terrain,propsReport.placed,gateModel,propCutawayMaterial);
       this.diagnostics=new WorldBattleDiagnostics(world,packet);
       this.projectiles3d=new WorldProjectiles(world,spatial,terrain.scale,projectileModels,
         query.get('artq')!=='0'&&query.get('artqFx')!=='legacy',query.get('impact')!=='baseline',query.get('vfx3')!=='0',query.get('vfx4')!=='0',query.get('vfx5')!=='0');

@@ -45,7 +45,7 @@ def _enter_chapter(page, mobile, wait_for_battle):
     page.wait_for_function("['battle','rest'].includes(HonroApp.screen)")
     if page.evaluate("HonroApp.screen==='rest'"):
         page.wait_for_function("performance.now()>=(HonroApp.journeyInputAfter||0)")
-        resume=page.locator('.rest-actions .rest-resume:visible')
+        resume=page.locator('.rest-screen .rest-resume:visible')
         press(resume if resume.count() else page.locator('[data-action="journey-enter"]:visible').first)
     if wait_for_battle:
         page.wait_for_function("!!HonroApp.engine?.b.honroTopview",timeout=60000)

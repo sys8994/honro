@@ -34,7 +34,7 @@ jobs:
       - run: python -m pip install 'playwright==1.58.0' 'shapely==2.1.2'
       - name: Check Tiled source and published terrain assets
         run: |
-          node --test topview/tests/space.test.mjs topview/tests/world3d-terrain.test.mjs topview/tests/world3d-collision.test.mjs topview/tests/world3d-ballistics.test.mjs topview/tests/world3d-elevation.test.mjs topview/tests/world3d-art.test.mjs topview/tests/world3d-skill-geometry.test.mjs topview/tests/map3-pilot.test.mjs topview/tests/map3-act1-extension.test.mjs topview/tests/world3d-vfx-contract.test.mjs
+          node --test topview/tests/space.test.mjs topview/tests/cte-release.test.mjs topview/tests/world3d-terrain.test.mjs topview/tests/world3d-collision.test.mjs topview/tests/world3d-ballistics.test.mjs topview/tests/world3d-elevation.test.mjs topview/tests/world3d-art.test.mjs topview/tests/world3d-skill-geometry.test.mjs topview/tests/map3-pilot.test.mjs topview/tests/map3-act1-extension.test.mjs topview/tests/world3d-vfx-contract.test.mjs
           python topview/tests/test_terrain_authoring.py
           python topview/tests/test_world3d_elevation.py
           python topview/authoring/bake_contract.py
@@ -71,6 +71,8 @@ jobs:
               for path in [f'topview/data/{key}.json', f'topview/assets/terrain/{key}/field.json',
                            f'topview/assets/terrain/{key}/preview.webp']:
                   entries[path] = path
+          for file in [*Path('topview/data').glob('cte-act1-*-world3d.json.gz'), *Path('topview/src/cte').glob('*.mjs'), Path('topview/src/rest-layout.mjs')]:
+              entries[file.as_posix()] = file.as_posix()
           for source in sorted(Path('topview/data').glob('*-world3d-map3.json')):
               raw = source.read_bytes()
               assert gzip.decompress(Path(str(source)+'.gz').read_bytes()) == raw, source
@@ -120,9 +122,14 @@ jobs:
               raise SystemExit('Pages did not serve the checked-out files')
           print('Matched public bytes for', len(expected), 'files')
           PY
-      - name: Check TRAJ-1 live MOVE, aim cache and displayed shot
+      - name: Verify the ordinary address opens the finished tavern and the CTE campaign
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
-        run: python topview/tests/public_test.py topview/tests/world3d-traj-controls.py --base "${PUBLIC_ROOT}?artCasters=off" --out _local/public-entry/traj1
+        run: |
+          python topview/tests/map_rest_01.py "${PUBLIC_ROOT}" _local/public-entry/cte-inn
+          python topview/tests/map_rest_01.py "${PUBLIC_ROOT}HONRO.html" _local/public-entry/cte-inn-touch --portrait --skip
+      - name: Check TRAJ-1 live MOVE, aim cache and displayed shot on the retained geometry
+        if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
+        run: python topview/tests/public_test.py topview/tests/world3d-traj-controls.py --base "${PUBLIC_ROOT}?ui=3b&artCasters=off" --out _local/public-entry/traj1
       - name: Open production Full 3D skill and passive previews
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
         run: python topview/tests/public_test.py topview/tests/ui2_review.py --previews --base "${PUBLIC_ROOT}" --out _local/public-entry/ui2-previews
@@ -131,10 +138,10 @@ jobs:
         run: python topview/tests/public_test.py topview/tests/world3d-skill-q2-priority.py --base "${PUBLIC_ROOT}" --out _local/public-entry/skill-q2
       - name: Verify Act 1 cutscene controls, camera return and resume
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
-        run: python topview/tests/public_test.py topview/tests/act1_cutscene_state.py --base "${PUBLIC_ROOT}?artCasters=off" --out _local/public-entry/map-cs/controls.json
+        run: python topview/tests/public_test.py topview/tests/act1_cutscene_state.py --base "${PUBLIC_ROOT}?ui=3b&artCasters=off" --out _local/public-entry/map-cs/controls.json
       - name: Exercise the early Chapter 8 mourner on the production roster
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
-        run: python topview/tests/public_test.py topview/tests/world3d_enemy_performance.py --queue --base "${PUBLIC_ROOT}?artCasters=off" --out _local/public-entry/chapter8-mourner
+        run: python topview/tests/public_test.py topview/tests/world3d_enemy_performance.py --queue --base "${PUBLIC_ROOT}?ui=3b&artCasters=off" --out _local/public-entry/chapter8-mourner
       - name: Check integrated skill contracts in Yeonmok
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
         run: python topview/tests/public_test.py topview/tests/world3d-skill-redesign.py --skill-q --base "${PUBLIC_ROOT}topview/world3d.html" --out _local/public-entry/m35-skills
@@ -148,13 +155,13 @@ jobs:
         run: python topview/tests/public_test.py topview/tests/world3d-promotion.py --base "${PUBLIC_ROOT}" --out _local/public-entry/world3d-promotion
       - name: Resume a pre-Hybrid XYZ flight and retry on the current surface
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
-        run: python topview/tests/public_test.py topview/tests/m33_save.py --base "${PUBLIC_ROOT}" --out _local/public-entry/m33-save
+        run: python topview/tests/public_test.py topview/tests/m33_save.py --base "${PUBLIC_ROOT}?ui=3b" --out _local/public-entry/m33-save
       - name: Open Yeonmok from a new profile and verify movement and firing
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
-        run: python topview/tests/public_test.py topview/tests/play_chapter.py --entry-only --base "${PUBLIC_ROOT}" --out _local/public-entry
+        run: python topview/tests/public_test.py topview/tests/play_chapter.py --entry-only --base "${PUBLIC_ROOT}?ui=3b" --out _local/public-entry
       - name: Exercise touch movement, aiming and firing
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
-        run: python topview/tests/public_test.py topview/tests/play_chapter.py --entry-only --mobile --orbit --charge-frame-ms 160 --base "${PUBLIC_ROOT}HONRO.html" --out _local/public-entry
+        run: python topview/tests/public_test.py topview/tests/play_chapter.py --entry-only --mobile --orbit --charge-frame-ms 160 --base "${PUBLIC_ROOT}HONRO.html?ui=3b" --out _local/public-entry
       - name: Exercise public Full 3D practice and preserve a suspended flight
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
         run: python topview/tests/public_test.py topview/tests/m35_practice.py --base "${PUBLIC_ROOT}" --out _local/public-entry/m35-practice

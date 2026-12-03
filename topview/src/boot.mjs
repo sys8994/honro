@@ -12,6 +12,7 @@ const world3d=!terrainLab&&!planarReview;
 const aim3dRevision=document.querySelector('meta[name="honro-aim3d-revision"]')?.content;
 const ui3b=world3d&&!review&&!cteLab&&!cteEditorTest&&!aim3dRevision;
 const ui3bReview=ui3b&&params.get('ui')==='3b';
+const cteCampaign=ui3b&&!ctePilot&&!ui3bReview;
 if(ui3b){
   document.documentElement.dataset.ui3b='';
   document.querySelector('meta[name="viewport"]')?.setAttribute('content','width=device-width,initial-scale=1,viewport-fit=cover');
@@ -40,7 +41,7 @@ function canvasFont(role,fallback,weight=500){
   }
   return canvasFonts.get(key);
 }
-globalThis.HonroTopview={terrainLab,cteLab,cteEditorTest,ctePilot,world3d,review,ui3b,ui3bReview,profileKey,storageKey,aim3dRevision,canvasFont};
+globalThis.HonroTopview={terrainLab,cteLab,cteEditorTest,ctePilot,cteCampaign,world3d,review,ui3b,ui3bReview,profileKey,storageKey,aim3dRevision,canvasFont};
 try {
   const response=await fetch(new URL('../generated/native.json',import.meta.url));
   if(!response.ok)throw Error('데모 빌드가 필요합니다. node topview/build.mjs');

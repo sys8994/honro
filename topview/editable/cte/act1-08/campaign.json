@@ -758,5 +758,16 @@
         53.303
       ]
     ]
+  },
+  "rest": {
+    "locationId": "rest-act1-08",
+    "center": [
+      142,
+      89
+    ],
+    "heading": [
+      -1,
+      0
+    ]
   }
 }

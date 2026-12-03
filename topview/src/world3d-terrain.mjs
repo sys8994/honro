@@ -250,13 +250,14 @@ function addAutoFalls(falls,group,meshes,time,polished){
   if(polished)mesh.renderOrder=.1;
   group.add(mesh);meshes.push(mesh);
   addFallImpacts(impacts,group,meshes,time,polished);
+  return mesh;
 }
 
 function addFalls(falls,group,meshes,cte,polished){
   const time={value:0},windows=[];
-  const autoFalls=[];
+  const autoFalls=[],gatedFalls=[];
   for(const fall of falls??[]){
-    if(fall.auto){autoFalls.push(fall);continue;}
+    if(fall.auto){(fall.ritualWindow?gatedFalls:autoFalls).push(fall);continue;}
     for(const key of ['curtain','window','surface']){
       const points=fall[key],uv=[];
       if(!points)continue;
@@ -304,6 +305,8 @@ function addFalls(falls,group,meshes,cte,polished){
     }
   }
   addAutoFalls(autoFalls,group,meshes,time,polished);
+  const gate=addAutoFalls(gatedFalls,group,meshes,time,polished);
+  if(gate)windows.push(gate);
   return (seconds,open)=>{
     time.value=seconds;
     for(const mesh of windows)mesh.visible=!open;

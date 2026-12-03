@@ -279,6 +279,24 @@
     ]
   },
   "convoy": [],
+  "crossingMarkers": {
+    "site-stairs-0": {
+      "bridge": "middle-bridge",
+      "reverse": false
+    },
+    "site-down-0": {
+      "bridge": "middle-bridge",
+      "reverse": true
+    },
+    "site-stairs-1": {
+      "bridge": "north-bridge",
+      "reverse": true
+    },
+    "site-down-1": {
+      "bridge": "north-bridge",
+      "reverse": false
+    }
+  },
   "mapId": "act1-07-cte3",
   "placements": {
     "p-archer": "p-archer",
@@ -396,6 +414,17 @@
         16.107,
         87.749
       ]
+    ]
+  },
+  "rest": {
+    "locationId": "rest-act1-07",
+    "center": [
+      -6,
+      110
+    ],
+    "heading": [
+      1,
+      0
     ]
   }
 }

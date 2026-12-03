@@ -34,7 +34,7 @@ def test(page, base, out, mobile=False, old_save=None):
     selection = '[data-training-action="{}"]'
     page.wait_for_function("window.HonroApp?.screen==='title'", timeout=90000)
     from_hub = page.evaluate('!!HonroRestJourney.hubEnabled?.()')
-    menu = '.rest-actions [data-action=training]' if from_hub else '.honro-title [data-action=training]'
+    menu = '.rest-screen [data-action=training]' if from_hub else '.honro-title [data-action=training]'
     if from_hub:
         enter_rest(page, base, mobile)
     page.locator(menu).wait_for(timeout=60000)

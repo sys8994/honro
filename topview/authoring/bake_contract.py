@@ -158,8 +158,10 @@ def verify():
     for file,m in maps:
         out,world=destinations(file,m)
         name=out.stem
-        if not m['meta'].get('map3') or m['meta']['stage']<=3:
-            use_released_hashes(m,json.loads(out.read_bytes()))
+        # A Doodad used only by CTE changes the shared catalogue's source hash
+        # without changing a frozen Tiled map. Verify every map and world
+        # field below, retaining the released identifiers on equivalent data.
+        use_released_hashes(m,json.loads(out.read_bytes()))
         released, generated = out.read_bytes(), encode(m)
         if released != generated and not same_map_data(released, generated):
             raise ValueError(f'{name}: runtime data differs from Tiled')

@@ -15,13 +15,13 @@ const river = {
   },
   5:{
     title:'폭포 틈의 한 발',
-    goal:'담허로 물길을 가른 뒤 남서 물가에서 동굴의 주박목 파괴',
-    guide:'담허가 서쪽 물길진을 붙들면 낙수가 두 갈래로 벌어집니다. 설오를 남서쪽 사격터로 보내 북동쪽 동굴을 겨누세요. 물에 닿은 화살은 하류로 휩쓸리고, 담허가 진을 떠나면 장막이 닫힙니다. 주박목 파괴 뒤 두 적 턴을 견디세요.',
+    goal:'담허로 물길을 가른 뒤 맞은편 물가에서 동굴의 주박목 파괴',
+    guide:'담허가 서쪽 물길진을 붙들면 낙수가 두 갈래로 벌어집니다. 설오를 맞은편 사격터로 보내 낙수 뒤 동굴을 겨누세요. 물에 닿은 화살은 하류로 휩쓸리고, 담허가 진을 떠나면 장막이 닫힙니다. 주박목 파괴 뒤 두 적 턴을 견디세요.',
     story:{
       3:'서쪽 물굽이에 물길진이 남아 있군. 내가 여기서 낙수를 둘로 갈라 놓겠네.',
       4:'발을 떼면 물이 다시 합쳐질 걸세. 양쪽 물기둥 사이로 드러나는 주박목을 쏘게. 그 옆에 걸린 실은 건드리지 말고!',
-      5:'그럼 저는 남서쪽 물가로 돌겠습니다. 거기서 북동쪽을 보면 동굴 안까지 곧게 들어가겠어요.'},
-    markers:{'marker-3':'남서 물굽이 사격터','marker-5':'두 낙수 사이의 동굴','habitat-5-1':'서쪽 솔숲 새 둥지'},
+      5:'그럼 저는 맞은편 물가로 돌겠습니다. 거기서 낙수 쪽을 보면 동굴 안까지 곧게 들어가겠어요.'},
+    markers:{'marker-3':'맞은편 물굽이 사격터','marker-5':'두 낙수 사이의 동굴','habitat-5-1':'서쪽 솔숲 새 둥지'},
     events:{'pine-flight-warning':'서쪽 솔숲에서 날갯짓이 가까워진다.','pine-flight':'솔숲의 까마귀가 물가로 날아든다.'}
   }
 };
@@ -74,7 +74,7 @@ export function riverLocations(b,space){
   for(const m of b.honroMarkers)if(spec.markers[m.id])m.label=spec.markers[m.id];
   for(const ev of b.honroEvents)if(spec.events[ev.id])ev.text=spec.events[ev.id];
   if(id!==5)return;
-  if(space.map.meta.map3)return; // The same native ritual flag drives the XYZ curtain.
+  if(space.map.meta.map3||space.map.meta.cteCampaign)return; // The same ritual flag drives the XYZ curtain.
   // Closed, the whole front face has current. Open, a single concave contour
   // runs down both sides and joins upstream, behind the visible target.
   const target=b.units.find(u=>u.id==='cliff-cleat'),center={x:target.x,y:target.y-target.h*.5};

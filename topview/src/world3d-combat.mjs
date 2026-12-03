@@ -59,7 +59,7 @@ export function createWorldCombat(map,packet){
   // rounded to 10 μm. Resolve contact at a shared edge within that precision.
   const collision=buildWorldCollision(packet,map.meta.map3 ? .00002 : 0);
   const xy=worldCoordinates(map,packet,collision);
-  const result={...xy,collision,support:collision.support,waterfall:packet.cte?undefined:packet.falls?.[0],step:1/30,
+  const result={...xy,collision,support:collision.support,waterfall:packet.falls?.find(fall=>fall.target),step:1/30,
     ...(packet.cte?{cte:packet.cte,movement:createCteMovement(packet,collision),placements:packet.placements}:null)};
   result.wrapEngine=(Base,C,space)=>withWorldCombat(Base,C,space,result);
   return result;
@@ -250,7 +250,7 @@ export function withWorldCombat(Base,C,space,world){
     actorShape(u,q=this.actorWorld(u)){
       const kind=u.summonKind?'summon':actorKind(u);
       const authoredGate=this.b.tvCteEditorTest&&u.tvCteActorModel==='refuge_gate';
-      if(authoredGate||this.b.tvMap3&&this.b.honroStage===4&&u.id==='objective'){
+      if(authoredGate||(this.b.tvMap3||this.b.tvCteCampaign)&&this.b.honroStage===4&&u.id==='objective'){
         const scale=authoredGate?u.tvCteActorScale:1,heading=authoredGate?u.tvCteActorRotation:0;
         const pier={x:q.x,y:q.y,low:q.z+.40*scale,high:q.z+2.78*scale,radius:.40*scale,footZ:q.z};
         const along=offset=>({x:q.x+offset*scale*Math.cos(heading),y:q.y-offset*scale*Math.sin(heading)});
@@ -317,7 +317,7 @@ export function withWorldCombat(Base,C,space,world){
       return geometry;
     }
     aimWorld(u,q=this.cachedActorShape(u)){
-      if(this.b.tvMap3&&this.b.honroStage===4&&u.id==='objective'){
+      if((this.b.tvMap3||this.b.tvCteCampaign)&&this.b.honroStage===4&&u.id==='objective'){
         return {x:q.parts[0].x,y:q.y,z:q.low+(q.high-q.low)*.53};
       }
       return {x:q.x,y:q.y,z:q.low+(q.high-q.low)*.53};

@@ -1,5 +1,7 @@
 # HONRO AI 맵 제작 SOP — Plan → Generate → Refine → Validate
 
+> **상시 완료 기준 · 2026-12-03.** 명시적인 실험판 유지 또는 배포 보류 지시가 없는 경우, 기능·미술·관련 회귀 검수 후 정식 원천 반영, master 병합, Pages 배포와 공개 주소 확인까지 수행한다. 과거 단계의 재승인·배포 보류는 해당 시점의 기록이다. 필수 검수 실패나 저장 손상 위험을 해결한 뒤 공개한다. [상시 운영 원칙](../../../AGENTS.md#혼로-상시-완료-기준)
+
 > **2026-12-03 MAP-REST 개정(필수):** [휴식터 통합 정본](WORLD_3D_MAP_REST_PLAN.ko.md) §5~10을 신규 및 개편 장의 제작 계약에 편입한다. 01~10 모두 실제 hasRest 판정, 01/03~09는 다음 장 지도 Extension(Terrain Bounds 안, Play Bounds 밖)의 안전한 휴식터, 02/10은 없음. 01은 주막·주모·등불·평상·분위기 전환 산길 및 약 10초 무전환 출발의 특수 저작. 현재 완성/진행 지도는 외곽 국소 보완 우선, 원래 전술/수계/ID 보호. 공통 3D 상호작용은 휴식터 metadata에서 자동 생성, MAP-REST 담당과 계약 합의. 09/10 공유 지형 parity 보존.
 
 2026-12-03 KST · MAP-DRAFT 1 검토판에서 사용하는 신규 CTE 자연 지형 제작 절차다. 기존 Tiled/HTE/MAP-2/3는 사건·공간 관계·구판 재현 근거로 유지한다. [MAP-DRAFT 1 실행과 실제 Plan 예제](WORLD_3D_MAP_DRAFT_STATUS.ko.md) · [초안 생성 상세 기획](WORLD_3D_MAP_DRAFT_PLAN.ko.md) · [CTE2/3](WORLD_3D_CTE2_3_MAP_PLAN.ko.md) · [Full 3D 제작 SOP](WORLD_3D_PRODUCTION_SOP.ko.md) · [스테이지 SOP](../STAGE_PRODUCTION_SOP.md)

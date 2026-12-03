@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {gunzipSync} from 'node:zlib';
+import {test} from 'node:test';
+import {cteCampaignPacketPath,cteCampaignStages} from '../src/cte/campaign-pilot.mjs';
+import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
+import {placeMapRest} from '../src/rest-layout.mjs';
+import {createWorldCombat,integrateWorld} from '../src/world3d-combat.mjs';
+import {inverseBallistics} from '../src/inverse-ballistics.mjs';
+
+const packet=stage=>readFile(new URL('../'+cteCampaignPacketPath(stage),import.meta.url))
+  .then(bytes=>JSON.parse(gunzipSync(bytes)));
+
+test('the ordinary campaign ships all ten fields with rested and direct chapter boundaries',async()=>{
+  for(const stage of cteCampaignStages){
+    const data=await packet(stage),map=cteCampaignMap(data,data.campaign.manifest);
+    const world=createWorldCombat(map,data);
+    assert.equal(map.meta.stage,stage);
+    assert.equal(map.meta.cteCampaign,true);
+    const {movement}=world, start=movement.surfaceAt(...data.campaign.manifest.anchors.start);
+    assert([[2,0],[-2,0],[0,2],[0,-2]].some(([dx,dy])=>
+      movement.walk(start,{x:start.x+dx,y:start.y+dy},.26).complete),stage+' initial walking');
+    const [x0,y0]=data.cte.grid.origin,units=map.campaignPlacement.unitsPerMeter;
+    const convoy=map.convoy.map(({x,y,surfaceId})=>movement.surfaceAt(x/units+x0,y/units+y0,Infinity,surfaceId));
+    for(let leg=1;leg<convoy.length;leg++){
+      const [a,b]=convoy.slice(leg-1,leg+1);
+      assert(movement.route(a,b,.50).points.length,stage+' convoy leg '+leg);
+    }
+    if(stage===7){
+      const crossings=map.crossingMarkers;
+      for(const leg of [0,1]){
+        const forward=crossings['site-stairs-'+leg],reverse=crossings['site-down-'+leg];
+        assert.deepEqual(forward,reverse.toReversed());
+        const [a,b]=forward.map(({x,y})=>movement.surfaceAt(x/units+x0,y/units+y0));
+        assert(movement.route(a,b,.26).points.length);
+      }
+      assert.notDeepEqual(crossings['site-stairs-0'],crossings['site-stairs-1']);
+    }
+    const cast=['archer',...(stage>=3?['mage']:[]),...(stage>=6?['knight']:[])];
+    const rest=placeMapRest(data,world,cast);
+    if(stage===2||stage===10){
+      assert.equal(rest,null);
+    }else{
+      assert.equal(rest.rest.id,'rest-act1-'+String(stage).padStart(2,'0'));
+      for(const id of ['campfire','practice','departure'])
+        assert(!world.movement.withinPlay(rest[id],.22),stage+' '+id+' stays outside combat');
+      if(stage===1){
+        assert(rest.innkeeper&&rest.rest.lamps.length===2);
+        assert.equal(data.elevationRevision,'cte1-f970c597531a8bcd','use the signed-off tavern and ascent');
+        const {x,y,z}=rest.route.at(-1);
+        assert.deepEqual({x,y},{x:11.2,y:46.8});
+        assert(Math.abs(z-.18335)<1e-6);
+      }
+    }
+  }
+});
+
+test('09 and 10 share terrain and fixed objects while retaining separate play bounds',async()=>{
+  const [a,b]=await Promise.all([packet(9),packet(10)]);
+  assert.deepEqual(a.cte.grid,b.cte.grid);
+  assert.deepEqual(a.cte.voidMask,b.cte.voidMask);
+  assert.deepEqual(a.surfaces,b.surfaces);
+  assert.deepEqual(a.placements.filter(p=>p.kind==='doodad'),b.placements.filter(p=>p.kind==='doodad'));
+  assert.notDeepEqual(a.cte.playBounds,b.cte.playBounds);
+  const [x,y]=a.campaign.rest.center,[left,top,right,bottom]=b.cte.playBounds;
+  assert(x<left||x>right||y<top||y>bottom);
+});
+
+test('a normal-footprint path reaches the CTE firing point and the open water slot admits a basic arrow',async()=>{
+  const data=await packet(5),{manifest}=data.campaign;
+  const world=createWorldCombat(cteCampaignMap(data,manifest),data);
+  const {movement,collision,waterfall}=world;
+  const start=movement.surfaceAt(...manifest.anchors.start),shore=movement.surfaceAt(...manifest.anchors.shoreShot);
+  assert(movement.route(start,shore,.26).points.length,'reachable firing shore');
+  const goal={...waterfall.target,z:waterfall.target.z+1};
+  const dx=goal.x-shore.x,dy=goal.y-shore.y,run=Math.hypot(dx,dy);
+  const origin={x:shore.x+dx/run*.55,y:shore.y+dy/run*.55,z:shore.z+1.26};
+  const displacement={x:goal.x-origin.x,y:goal.y-origin.y,z:goal.z-origin.z};
+  const pitch=28*Math.PI/180,acceleration={x:0,y:0,z:-9.81};
+  const [flight]=inverseBallistics(displacement,acceleration,.034,pitch,6.2,26,9).solutions;
+  assert(flight,'the trajectory uses the normal basic-arrow speed range');
+  const v={x:flight.speed*Math.cos(pitch)*Math.cos(flight.heading),
+    y:flight.speed*Math.cos(pitch)*Math.sin(flight.heading),z:flight.speed*Math.sin(pitch)};
+  let from=origin,closed;
+  for(let step=1;step<=Math.ceil(flight.time*30);step++){
+    const next=integrateWorld(origin,v,acceleration,.034,Math.min(step/30,flight.time));
+    closed??=collision.sweep(from,next,.032);
+    assert.equal(collision.sweep(from,next,.032,face=>face.id!=='waterfall-window'),undefined,'the open arc avoids the rock and remaining curtain');
+    from=next;
+  }
+  assert.equal(closed?.id,'waterfall-window');
+});

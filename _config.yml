@@ -15,8 +15,7 @@ exclude:
   - topview/assets/source
   # The public map editor and its playtest load the Doodad catalog and CTE Lab here.
   - topview/editable/act1
-  - topview/editable/cte/act1-01
-  - topview/editable/cte/act1-02
+  - 'topview/editable/cte/act1-*'
   - topview/editable/extensions
   - 'topview/editable/*.py'
   - 'topview/editable/*.tiled-project'

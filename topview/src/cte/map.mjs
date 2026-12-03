@@ -1,3 +1,4 @@
+import {ritualGrotto} from './ritual-grotto.mjs';
 import {buildWorldCollision} from '../world3d-collision.mjs';
 import {containsFootprint, createCteMovement, createCtePlacementIndex, MAX_WALK_SLOPE, placementBounds, placementsConflict} from './movement.mjs';
 import {cliffAttachmentFromHit, resolveVegetationSupport, vegetationProfile} from './vegetation.mjs';
@@ -284,7 +285,7 @@ function legacyWetPolygon(triangle, level) {
   return result;
 }
 
-function builder() {
+function builder(grotto) {
   const collision=new Map(), surfaces={}, surfaceFields={}, surfaceEffects={};
   let group,waterShore,waterReach;
   function setWaterShore(hydrology) {
@@ -295,6 +296,20 @@ function builder() {
     surfaceEffects.waterReach=[];
   }
   function triangle(kind,id,surfaceId,landable,points,material,water,triangleId,substrate=0,waterHalf=-1) {
+    const falling=grotto&&kind==='water'&&id===grotto.fallId;
+    if(grotto&&(falling||kind==='ground'||kind==='cliff'&&id!=='ritual-grotto')){
+      const {outside,inside}=grotto.cut(points);
+      if(inside.length){
+        for(const [i,cut] of outside.entries())emitTriangle(kind,id,surfaceId,landable,cut,material,water,
+          triangleId&&triangleId+'/cut-'+i,substrate,waterHalf);
+        if(falling)for(const cut of inside)emitTriangle(kind,'waterfall-window',surfaceId,landable,cut,material,water,
+          undefined,substrate,waterHalf);
+        return;
+      }
+    }
+    emitTriangle(kind,id,surfaceId,landable,points,material,water,triangleId,substrate,waterHalf);
+  }
+  function emitTriangle(kind,id,surfaceId,landable,points,material,water,triangleId,substrate,waterHalf) {
     const [a,b,c]=points;
     const abx=b[0]-a[0],aby=b[1]-a[1],abz=b[2]-a[2],acx=c[0]-a[0],acy=c[1]-a[1],acz=c[2]-a[2];
     const nx=aby*acz-abz*acy,ny=abz*acx-abx*acz,nz=abx*acy-aby*acx;
@@ -801,11 +816,13 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
     ids.add(id);
     return id;
   };
-  const mesh=builder();
+  const grotto=campaign?.grotto?ritualGrotto(campaign.grotto):null;
+  const mesh=builder(grotto);
   for(const [i,faces] of cells.entries())
     for(const [half,face] of (faces??[]).entries())
       mesh.triangle('ground',terrain.surfaceId,terrain.surfaceId,true,face,terrain.materials[i],null,`${terrain.surfaceId}/cell/${i}/${half}`);
   const cliffs=addCliffs(geometry,mesh);
+  if(grotto)grotto.walls(mesh);
   for(const {id} of cliffs)claim({id},'terrain.cliffEdges');
   const auto=autoHydrology(source);
   if(auto){
@@ -865,9 +882,11 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
           hydrology.diagnostics.push({id:fall.id,kind:'hydrology',code:'blocked-deck',message:`낙수가 교량 ${blocked.id}의 상판을 가로지릅니다.`});
         mesh.quad('water',fall.id,fall.id,false,[top[0],top[1],bottom[1],bottom[0]]);
       }
-      falls.push(visual);
+      if(grotto?.fallId===fall.id)falls.push(...grotto.waterfall(visual));
+      else falls.push(visual);
     }
   }
+  if(grotto&&!falls.some(fall=>fall.ritualWindow))fail(grotto.fallId,'missing actual ritual waterfall');
   for(const location of locations)attempt(location,'locations',()=>{
     claim(location,'locations');
     validateCteLocation(location,bounds);

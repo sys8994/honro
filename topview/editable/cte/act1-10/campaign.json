@@ -681,5 +681,8 @@
         14
       ]
     ]
+  },
+  "rest": {
+    "enabled": false
   }
 }

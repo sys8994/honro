@@ -243,5 +243,16 @@
         14.351
       ]
     ]
+  },
+  "rest": {
+    "locationId": "rest-act1-03",
+    "center": [
+      -6,
+      34
+    ],
+    "heading": [
+      1,
+      0
+    ]
   }
 }

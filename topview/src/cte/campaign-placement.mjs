@@ -12,7 +12,7 @@ const EPS=1e-6;
 export function cteCampaignMap(packet,manifest) {
   const map=cteRuntimeMap(packet),{stage}=map.meta;
   const bad=(id,message)=>{throw Error(`CTE ${stage}장 ${id} · ${message}`);};
-  if(manifest?.schemaVersion!==1||manifest.stage!==stage||manifest.mapId!==packet.cte.mapId||![1,2].includes(stage))
+  if(manifest?.schemaVersion!==1||manifest.stage!==stage||manifest.mapId!==packet.cte.mapId||!Number.isInteger(stage)||stage<1||stage>10)
     bad('manifest','캠페인 배치 판본과 전장 ID가 다릅니다.');
   if(!manifest.anchors||!manifest.placements||!manifest.actorSites||!manifest.spawnSites||
     (stage===2&&!Array.isArray(manifest.convoy)))bad('manifest','배치 소켓과 호송 경유점을 확인하세요.');
@@ -38,8 +38,8 @@ export function cteCampaignMap(packet,manifest) {
   }
   for(const id of Object.keys(manifest.anchors))anchor(id);
   const required=stage===1?['start','exit','cart','more','witness','ridge','cart-wave','crosswind']:
-    ['start','archerPerch','procession','exit','overwatchMiddle','overwatchFerry',
-      'safeDescentUpper','safeDescentLower','firstWing','eastWing','leftBasin','rightBasin','rightShelf',...escortEvents];
+    stage===2?['start','archerPerch','procession','exit','overwatchMiddle','overwatchFerry',
+      'safeDescentUpper','safeDescentLower','firstWing','eastWing','leftBasin','rightBasin','rightShelf',...escortEvents]:['start','exit'];
   for(const id of required)anchor(id);
   if(!manifest.placements['p-archer'])bad('p-archer','설오 출발 소켓이 없습니다.');
   for(const id of Object.values(manifest.placements))anchor(id);
@@ -51,6 +51,15 @@ export function cteCampaignMap(packet,manifest) {
   const legacy=({x,y,z,surfaceId})=>({x:x*map.cell,y:y*map.cell,z,surfaceId});
   const convoy=(manifest.convoy??[]).map((site,index)=>legacy(authored(site,`convoy/${index}`)));
   const campaign={unitsPerMeter:map.cell/m};
+  const crossings=Object.fromEntries(packet.cte.links.filter(link=>link.kind==='bridge')
+    .map(({id,start,end})=>[id,[start,end].map(([x,y])=>legacy({x:(x-ox)/m,y:(y-oy)/m}))]));
+  const crossingMarkers=Object.fromEntries(Object.entries(manifest.crossingMarkers??{}).map(([id,{bridge,reverse}])=>{
+    if(!crossings[bridge]||typeof reverse!=='boolean')bad(id,'이동 표식에 실제 다리와 건너는 방향을 지정하세요.');
+    return [id,reverse?crossings[bridge].toReversed():crossings[bridge]];
+  }));
+  const waveSites=Object.fromEntries(Object.entries(manifest.waveSites??{}).map(([id,sites])=>[id,sites.map((site,index)=>{
+    const {x,y}=authored(site,`waveSites/${id}/${index}`);return [x,y];
+  })]));
   if(stage===2){
     const last=convoy.at(-1),start=convoy[0],home=legacy(anchor('procession')),exit=legacy(anchor('exit'));
     const at=(a,b)=>a&&Math.hypot(a.x-b.x,a.y-b.y)<.01&&a.surfaceId===b.surfaceId;
@@ -74,6 +83,6 @@ export function cteCampaignMap(packet,manifest) {
     if(!Number.isFinite(radius)||radius<=0||radius>8)bad(id,'이벤트 반경을 미터로 지정하세요.');
   }
   return {...map,meta:{...map.meta,cteCampaign:true},anchors,placements:{...manifest.placements},
-    actorSites:readSites(manifest.actorSites),spawnSites:readSites(manifest.spawnSites),convoy,
+    actorSites:readSites(manifest.actorSites),spawnSites:readSites(manifest.spawnSites),convoy,waveSites,crossingMarkers,
     campaignPlacement:{...campaign,triggerRadii}};
 }

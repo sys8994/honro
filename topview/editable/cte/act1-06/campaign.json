@@ -448,5 +448,16 @@
         68.182
       ]
     ]
+  },
+  "rest": {
+    "locationId": "rest-act1-06",
+    "center": [
+      -6,
+      58
+    ],
+    "heading": [
+      1,
+      0
+    ]
   }
 }

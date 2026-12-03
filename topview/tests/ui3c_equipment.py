@@ -86,7 +86,7 @@ def check(page, base, out, touch):
     assert page.evaluate("""HonroEquipment.transaction(HonroApp,
       p=>HonroEquipment.grant(p,'eq_se_ledger'))""")
     settle_rest(page, touch)
-    tap(".rest-actions [data-action=journey-enter]")
+    tap(".rest-screen [data-action=journey-enter]")
     ready(page)
     old = battle_stats(page)
     assert old["gear"] == ["itm_se_01"] and old["a01"] == 1.06, old
@@ -95,7 +95,7 @@ def check(page, base, out, touch):
     settle_rest(page, touch)
     saved = stored_battle(page)
 
-    tap(".rest-actions [data-action=journey-book]")
+    tap(".rest-screen [data-action=journey-book]")
     page.wait_for_function("""() => {
       const image=document.querySelector('.journey-image-host img');
       return image?.complete&&image.naturalWidth>0&&document.querySelector('.journey-image-status').hidden;

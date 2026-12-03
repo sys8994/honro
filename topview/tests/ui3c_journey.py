@@ -182,7 +182,10 @@ with sync_playwright() as p:
         assert page.locator(".rest-screen [data-action=journey-enter]").get_attribute("data-id") == "3"
         assert saved(page) == previous
         assert page.locator(".rest-resume").is_visible()
-        route = "**/topview/data/act1-03-world3d-map3.json.gz"
+        packet = page.evaluate("HonroTopview.cteCampaign")
+        route = "**/topview/data/" + (
+            "cte-act1-03-world3d.json.gz" if packet else "act1-03-world3d-map3.json.gz"
+        )
         page.route(
             route, lambda intercepted: intercepted.fulfill(status=503, body="UI3C injected map failure")
         )

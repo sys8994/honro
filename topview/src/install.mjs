@@ -14,7 +14,7 @@ import {prepareMap3, projectBattle,configureAirspace,placeBierEntries,map3SpawnA
 import {installChapterMotion} from './chapter-motion.mjs';
 import {bowPlane,actorBody} from './body.mjs';
 import {perspectiveAmount,minimapFootprint} from './perspective.mjs';
-import {CTE_PILOT,ctePilotStages,ctePilotPacketPath,matchesCtePilotSave} from './cte/campaign-pilot.mjs';
+import {CTE_CAMPAIGN,CTE_PILOT,cteCampaignStages,cteCampaignPacketPath,ctePilotStages,ctePilotPacketPath,matchesCteCampaignSave} from './cte/campaign-pilot.mjs';
 
 const G=globalThis, product=G.HonroTopview;
 const editorTestRuntime=product.cteEditorTest?await import('./cte/editor-playtest.mjs'):null;
@@ -150,13 +150,16 @@ const supportsMap3=id=>product.world3d&&!product.review&&map3Stages.has(id);
 const supportsCtePilot=id=>product.ctePilot&&ctePilotStages.includes(id);
 const fieldKey=(id,version)=>version?id+':'+version:id;
 const legacyVersion=id=>supportsMap3(id)?'map3':'';
-const defaultVersion=id=>supportsCtePilot(id)?CTE_PILOT:legacyVersion(id);
+const supportsCteCampaign=id=>product.cteCampaign&&cteCampaignStages.includes(id);
+const campaignField=id=>supportsCteCampaign(id)||supportsCtePilot(id);
+const defaultVersion=id=>supportsCteCampaign(id)?CTE_CAMPAIGN:supportsCtePilot(id)?CTE_PILOT:legacyVersion(id);
 const cteVersion='cte-lab';
 const practiceVersion=()=>product.cteLab?cteVersion:legacyVersion(1);
 function saveVersion(b){
   const id=b?.honroStage;
   if(!product.world3d)return '';
-  if(supportsCtePilot(id)&&b.tvCteCampaign===CTE_PILOT)return CTE_PILOT;
+  if(b.tvCteCampaign===CTE_CAMPAIGN&&cteCampaignStages.includes(id))return CTE_CAMPAIGN;
+  if(b.tvCteCampaign===CTE_PILOT&&ctePilotStages.includes(id))return CTE_PILOT;
   if(product.cteLab&&id===1&&b.tvCteMapId===cteVersion)return cteVersion;
   if(id===1&&!b.tvElevationRevision)return 'flat';
   if(id===1&&supportsMap3(id)){
@@ -170,16 +173,16 @@ async function loadField(id,version=defaultVersion(id)){
   if(loading.has(key))return loading.get(key);
   const promise=(async()=>{
     const folder=id===2&&product.terrainLab?'terrain-lab':id===1?'yeonmok':'act1-'+String(id).padStart(2,'0');
-    const pilot=version==='map3',campaignPilot=version===CTE_PILOT;
-    const editorTest=version===editorTestVersion,cte=version===cteVersion||editorTest||campaignPilot;
+    const pilot=version==='map3',campaignCte=version===CTE_PILOT||version===CTE_CAMPAIGN;
+    const editorTest=version===editorTestVersion,cte=version===cteVersion||editorTest||campaignCte;
     const liveWorld=product.world3d&&(pilot||cte||id===1);
     if(!liveWorld)characterLoad??=loadCharacters(base,new URL(location.href).searchParams).catch(err=>{characterLoad=null;throw err;});
-    const ctePacket=campaignPilot?load(ctePilotPacketPath(id),entryRetryDelays,'CTE2 campaign packet'):editorTest
+    const ctePacket=campaignCte?load(version===CTE_CAMPAIGN?cteCampaignPacketPath(id):ctePilotPacketPath(id),entryRetryDelays,'CTE campaign packet'):editorTest
       ?load('editable/terrain/doodads.json',entryRetryDelays,'CTE Doodad catalog').then(editorTestRuntime.loadCteEditorField)
       :cte?load('data/cte-lab-world3d.json.gz',entryRetryDelays,'CTE terrain packet'):null;
-    const cteMap=campaignPilot
+    const cteMap=campaignCte
       ?Promise.all([ctePacket,import('./cte/campaign-placement.mjs')]).then(([packet,{cteCampaignMap}])=>{
-        if(packet.campaign?.stage!==id||!packet.campaign.bindingRevision)throw Error('CTE2 장 배치 판본이 일치하지 않습니다.');
+        if(packet.campaign?.stage!==id||!packet.campaign.bindingRevision)throw Error('CTE 장 배치 판본이 일치하지 않습니다.');
         return cteCampaignMap(packet,packet.campaign.manifest);
       }):cte?Promise.all([ctePacket,import('./cte/map.mjs')]).then(([packet,{cteRuntimeMap}])=>cteRuntimeMap(packet)):null;
     const [m,legacyField,grass,characters]=await Promise.all([
@@ -187,7 +190,7 @@ async function loadField(id,version=defaultVersion(id)){
       cte||pilot?null:load('assets/terrain/'+folder+'/field.json'),
       liveWorld?null:loadExteriorGrass(),liveWorld?null:characterLoad]);
     const f=legacyField??{width:m.width*m.tileWidth,height:m.height*m.tileHeight};
-    const files=editorTest?new Map():fieldTextures(campaignPilot?{...m,objects:[]}:m,id);
+    const files=editorTest?new Map():fieldTextures(campaignCte?{...m,objects:[]}:m,id);
     const images=new Map(await Promise.all([...files].map(async ([key,path])=>[key,await bitmap('assets/'+path,key)])));
     let view,spatial,elevationRevision,packet;
     if(liveWorld){
@@ -224,7 +227,7 @@ function selectField(id,version=defaultVersion(id)){
   return chapter;
 }
 product.openMapRest=async(id,host,classes)=>{
-  if(!supportsCtePilot(id)||id===2||id===10)return null;
+  if(!campaignField(id)||id===2||id===10)return null;
   const chapter=await loadField(id);
   return chapter.Scene.openMapRest?.(host,classes);
 };
@@ -234,7 +237,7 @@ product.beginRestDeparture=(app,id,kind,commit)=>{
 };
 installRiverStory();
 installSpatialPreviews(G,product,(id,version)=>
-  loadField(id,version??(supportsCtePilot(id)?legacyVersion(id):undefined)));
+  loadField(id,version??(campaignField(id)?legacyVersion(id):undefined)));
 // World art is mounted by the native entry controller on demand.
 product.controls={x:0,y:0};
 // Save and skill formulas retain their native precision. HUD points use tenths.
@@ -283,9 +286,9 @@ const loader=G.HonroCampaignLoader;
 const inAct=id=>Number.isInteger(id)&&id>=1&&id<=10;
 const restartSavedBattle=new WeakSet();
 const compatibleSurface=(b,chapter)=>!!chapter&&(!b.honroTopview||b.honroTopview===1)&&
-  (b.tvCteCampaign||chapter.map.meta.cteCampaign?matchesCtePilotSave(b,chapter):
+  (b.tvCteCampaign||chapter.map.meta.cteCampaign?matchesCteCampaignSave(b,chapter):
     b.tvElevationRevision?chapter.elevationRevision===b.tvElevationRevision:!b.tvMap3);
-const needsPracticeField=id=>id===1&&(product.cteLab||product.ctePilot);
+const needsPracticeField=id=>id===1&&(product.cteLab||campaignField(id));
 const journey=G.HonroJourneyContent, nativeNext=journey.next;
 journey.next=profile=>{const q=nativeNext(profile);return q&&inAct(q.stageId)?q:null;};
 G.HonroCampaignLoader={...loader,destination:profile=>Math.min(10,loader.destination(profile)),has:id=>inAct(id)&&
@@ -612,7 +615,7 @@ product.configure=function(App) {
     if(chapter.elevationRevision)b.tvElevationRevision=chapter.elevationRevision;
     if(chapter.map.meta.map3)b.tvMap3=1;
     if(chapter.map.meta.cteCampaign){
-      b.tvCteCampaign=CTE_PILOT;b.tvCteMapId=chapter.packet.cte.mapId;
+      b.tvCteCampaign=version;b.tvCteMapId=chapter.packet.cte.mapId;
       b.tvCteBindingRevision=chapter.packet.campaign.bindingRevision;
     }
     if(!opts?.freshReport&&chapter.spatial&&!product.review){

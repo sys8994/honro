@@ -130,7 +130,7 @@ function noticeText(b){const m=memory(b),parts=[];if(['won','lost'].includes(b.p
  for(const source of sources){
   const w=m.warnings[source];if(!w||w.cancelled||m.entries[source])continue;
   let label=waveLabels[source];
-  if(b.tvMap3)label=map3WaveLabels[source];
+  if(b.tvMap3||b.tvCteCampaign)label=map3WaveLabels[source];
   else if(G.HonroEncounterDensity?.active(b))label={
    'stage8-first-seal':'서쪽 창고 산개 2 · 까마귀 1','stage8-settled-crows':'마당 위 까마귀 3',
    'stage8-low-health':(w.entry?.label||'중앙 마당 동쪽 오름길')+' 산개 1 · 혼불 1'
@@ -154,7 +154,7 @@ function cleanup(app){const b=app.engine?.b;if(!active(b))return false;
 }
 function warnWave(app,source){const b=app.engine.b,m=memory(b);if(m.warnings[source]||m.entries[source]||ended(app)||source!==sources[0]&&!alive(boss(b)))return;const at=entryFor(b,source);if(!at)return;
  m.warnings[source]={status:'announced',serial:serial(b),eligibleAfterSerial:serial(b)+1,round:b.round,side:at.side,offered:{},...(G.HonroEncounterDensity?.active(b)&&source==='stage8-low-health'?{entry:clone(at),entryRegion:at.region}: {})};b.honroState.flags['event:'+gate(source)]=true;
- if(b.tvMap3){
+ if(b.tvMap3||b.tvCteCampaign){
   const [position]=G.HonroTopview.map3SpawnActions(source),ev=b.honroEvents?.find(q=>q.id===source);
   if(position&&ev){ev.warning=ev.text=map3WaveLabels[source]+' · 다음 행동에 입구를 살피세요.';ev.entry={x:position.x,y:position.y};}
  }else if(G.HonroEncounterDensity?.active(b)&&source==='stage8-low-health'){const ev=(b.honroEvents||[]).find(ev=>ev.id===source);if(ev){ev.warning=ev.text=at.label+'에서 산개 한 마리와 혼불이 다가온다. 다음 행동에 그 입구를 살피세요.';ev.entry={x:at.x,y:at.y};}}
@@ -190,7 +190,7 @@ function advanceScene(app,dt,skip=false){const e=app.engine,b=e.b,m=memory(b),s=
   const r=walkStep(e,u,to,Math.min(4,budget));if(r.blocked){blockMotion(app,r.blocked);return false;}
   // Copy only actual locomotion outputs. No HP, action, AI, mana or ordinary
   // movement allowance is borrowed across frames or saved as a temporary value.
-  for(const k of ['x','y','facing','angle','moving','walkPhase','tvHeading','tvStride'])if(Object.hasOwn(r.pose,k))u[k]=r.pose[k];m.lastValidPose={x:u.x,y:u.y};s.applied[s.cursor]=true;s.results[s.cursor]={status:'moving',x:u.x,y:u.y};s.elapsed+=r.distance/900*1000;u.honroScenePose={kind:'move',time:s.elapsed/1000};budget-=Math.max(r.distance,.001);changed=true;
+  for(const k of ['x','y','facing','angle','moving','walkPhase','tvHeading','tvStride','tvCteSupport'])if(Object.hasOwn(r.pose,k))u[k]=r.pose[k];m.lastValidPose={x:u.x,y:u.y};s.applied[s.cursor]=true;s.results[s.cursor]={status:'moving',x:u.x,y:u.y};s.elapsed+=r.distance/900*1000;u.honroScenePose={kind:'move',time:s.elapsed/1000};budget-=Math.max(r.distance,.001);changed=true;
  }
  if(ownedScene(app)&&s.steps[s.cursor]?.type==='dialogue'){s.complete=true;settle(app);}if(ownedScene(app)){G.HonroStoryStaging.snapshot(app);b.honroStory=clone(app.dialogue);app.dirty=true;}return changed;
 }
@@ -211,7 +211,7 @@ function entryFor(b,source){const base=spec(b).entries?.[source];if(!base||sourc
 function entryBodyClear(b,u,flying,e={b}){const point=G.HonroTerrain.place(b,u,{flying,maxDistance:0,clearance:18});return !!point&&point.x===u.x&&Math.abs(point.y-u.y)<=.01&&!hazards(b,u,{x:u.x-u.r-18,y:u.y-u.h-3,w:u.r*2+36,h:u.h+6}).length&&!terrainBlockers(e,u).length;}
 function spawn(app,action){const e=app.engine,b=e.b,m=memory(b),source=action.source;cleanup(app);acceptOpportunity(app);if(ended(app)||source!==sources[0]&&!alive(boss(b)))return false;if(m.entries[source])return true;const w=m.warnings[source],entry=entryFor(b,source);
  if(!entry||!w||w.cancelled||!w.opportunity||serial(b)<=w.serial||m.status==='moving'||!safeBoundary(app))return false;const key=boundary(app),n=action.n||1;if(b.honroState.lastCombatEventBoundary===key||e.alive(1).length+n>E.populationCap(b))return false;
- if(b.tvMap3){
+ if(b.tvMap3||b.tvCteCampaign){
   const actions=G.HonroTopview.map3SpawnActions(source).map(a=>({...a,source}));
   if(actions.length!==n||execute(app,{type:'multi',actions})===false){w.status='blocked';return false;}
   const units=b.units.slice(-n);
@@ -258,7 +258,7 @@ function pendingCrowWarning(b){
  if(!active(b)||!G.HonroEncounterDensity?.active(b)||['won','lost'].includes(b.phase)||!alive(boss(b)))return null;
  const source='stage8-settled-crows',m=b.honroState?.stage8Bier,w=m?.warnings?.[source],at=b.honroStage8BierSpec?.entries?.[source];
  if(!w||w.cancelled||m.entries?.[source]||!['announced','blocked'].includes(w.status)||!Number.isFinite(at?.x)||!Number.isFinite(at?.y))return null;
- if(b.tvMap3){
+ if(b.tvMap3||b.tvCteCampaign){
   const [position]=G.HonroTopview.map3SpawnActions(source);if(!position)return null;
   return {id:'stage8-settled-crows-warning',kind:'reinforcement-warning',x:position.x,y:position.y,
     label:map3WaveLabels[source]+(w.status==='blocked'?' 진입 대기':' 예고')};
