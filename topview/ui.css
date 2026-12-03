@@ -401,7 +401,7 @@ html:is([data-ui-coarse],[data-ui-touch=true]) .ui1-hint span:first-child{displa
 .honro #app .ui2-rest .rest-person-label small{display:inline;margin-left:4px}
 .honro #app .ui2-rest .rest-talk-bubble{
   position:absolute;z-index:2;left:var(--rest-x,50%);top:var(--rest-y,46%);
-  transform:translate(-50%,calc(-100% - 6px));display:grid;place-items:end center;
+  transform:translate(-50%,calc(-100% - 16px));display:grid;place-items:end center;
   box-sizing:border-box;width:44px;height:44px;padding:0;
   border:0;background:transparent;box-shadow:none;
   pointer-events:auto;touch-action:manipulation;

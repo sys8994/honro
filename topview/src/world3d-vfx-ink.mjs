@@ -3,7 +3,7 @@ import {THREE} from '../characters/world-api.mjs';
 import {add,sub,tetraEdges,tetraFaces,shellPoint} from './world3d-skill-geometry.mjs';
 
 const cap=24576;
-const white=new THREE.Color(0xf4eee0);
+const white=new THREE.Color(0xfffaf2);
 const ink=new THREE.Color(0xb5cdca);
 const rust=new THREE.Color(0xa85e51);
 const wound=new THREE.Color(0xc49280);
@@ -13,6 +13,21 @@ const lerp=(a,b,t)=>add(a,sub(b,a),t);
 const spatialOf=v=>({x:v.x,y:v.z,z:v.y});
 const rimPoint=(at,r,a,lift=0)=>({x:at.x+Math.cos(a)*r,y:at.y+Math.sin(a)*r,z:at.z+lift});
 const cross=(a,b)=>({x:a.y*b.z-a.z*b.y,y:a.z*b.x-a.x*b.z,z:a.x*b.y-a.y*b.x});
+const ricochetBeat=count=>Math.min(.20,.85/Math.max(1,count-1));
+function drawTime(shape){
+  switch(shape.kind){
+    case 'ricochet': {
+      const count=shape.outbound.length+shape.returning.length;
+      return .20+Math.max(0,count-1)*ricochetBeat(count);
+    }
+    case 'tetra':return .54;
+    case 'ringShell':return .30;
+    case 'arcShell':return .24;
+    case 'baguaWall':return .40;
+    default:return 0;
+  }
+}
+export function worldShapeLife(shape){const time=drawTime(shape);return time?time+.34:.43;}
 
 // One depth-tested mesh for live brush strokes, washes, and small wound marks.
 export class WorldInk{
@@ -91,11 +106,11 @@ export class WorldInk{
     const {at,radius,angle=0,span=2*Math.PI,variant=0}=shape;
     const full=span>5, lifetime=(1-t)**1.08, glow=growth.glow;
     const width=Math.max(growth.width,passive?.width??1);
-    const pass=sat((full?.32:.54)+t*(full?2.47:2.9));
+    const pass=sat((full?.46:.64)+t*(full?3.05:3.2));
     const count=Math.max(14,Math.ceil(40*span/(2*Math.PI)));
     const reverse=variant===1?-1:1;
     const tilt=variant===2?.41:variant===3?.09:.33*reverse;
-    const strong=Math.min(.34,(full?.265:variant===2?.27:.255)*growth.alpha);
+    const strong=Math.min(.36,(full?.31:variant===2?.30:.29)*growth.alpha);
     const rim=[];
     const feather=f=>(.16+.84*f)**1.52;
     let priorNarrow,priorWide;
@@ -112,11 +127,14 @@ export class WorldInk{
       }
       rim.push(outer);priorNarrow=narrow;priorWide=wide;
     }
-    const accent=this.polished&&(shape.skill==='S03'||full)?1-sat(t/.36):0;
-    this.line(rim,Math.min(.047,radius*.035)*(1+.25*accent)*width,Math.min(1,lifetime*glow),white,true,feather);
+    const accent=this.polished?1-sat(t/.39):0;
+    const edge=shape.skill==='S08'?new THREE.Color(0xe7e1d0):white;
+    const rimSize=Math.min(.080,radius*.063)*width;
+    this.line(rim,rimSize*1.45,Math.min(.28,lifetime*.29),ink,true,feather);
+    this.line(rim,rimSize*(1+.18*accent),Math.min(1,lifetime*glow*1.23),edge,true,feather);
     if(accent>0){
       const tip=rim.slice(-Math.max(4,Math.ceil(count*.25)));
-      this.line(tip,Math.min(.024,radius*.018)*width,Math.min(.94,.72*accent*glow),white,true,f=>f**.8);
+      this.line(tip,Math.min(.034,radius*.029)*width,Math.min(.96,.84*accent*glow),edge,true,f=>f**.8);
     }
   }
 
@@ -138,52 +156,70 @@ export class WorldInk{
     if(flash>0)this.line([p,add(end,d,.13)],.020*growth.width,Math.min(.95,flash*.78*growth.alpha),white);
   }
 
-  shape(shape,t,growth=base,passive){
+  shape(shape,t,growth=base,passive,reduced=false){
     if(shape.kind==='slash'){this.cut(shape,t,growth,passive);return true;}
-    const energy=Math.min(1,(1-t)**1.28*growth.glow);
+    const duration=drawTime(shape),age=t*worldShapeLife(shape),fade=duration?sat((age-duration)/.34):t;
+    const progress=(start,length)=>reduced?1:age<start?0:Math.max(.02,sat((age-start)/length));
+    const energy=Math.min(1.14,(1-fade)**1.32*growth.glow);
     const wash=Math.min(.18,energy*.133*Math.max(growth.alpha,passive?.alpha??1));
     const inkWidth=growth.width;
     if(shape.kind==='ricochet'){
-      for(const [a,b] of [...shape.outbound,...shape.returning]){
-        const v=sub(b,a),span=Math.hypot(v.x,v.y);
+      const path=[...shape.outbound,...shape.returning],beat=ricochetBeat(path.length);
+      for(const [i,[a,end]] of path.entries()){
+        const reach=progress(i*beat,.20);
+        if(reach<=0)continue;
+        const b=lerp(a,end,reach),v=sub(b,a),span=Math.hypot(v.x,v.y);
         if(span<1e-6)continue;
         const n={x:-v.y/span,y:v.x/span,z:0},r=shape.width*.5;
-        this.quad(add(a,n,-r),add(a,n,r),add(b,n,r),add(b,n,-r),ink,wash,wash,wash,wash);
-        this.line([a,lerp(a,b,.5),b],Math.min(.115,r*.55)*inkWidth,energy);
+        this.quad(add(a,n,-r),add(a,n,r),add(b,n,r),add(b,n,-r),ink,wash*.45,wash*.45,wash,wash);
+        this.line([a,lerp(a,b,.64),b],Math.min(.125,r*.59)*inkWidth,energy,white,true,f=>.48+.52*f);
+        if(reach<1)this.line([lerp(a,b,.82),b],.039*inkWidth,energy,white,true,f=>f);
       }
       return true;
     }
     if(shape.kind==='tetra'){
       const v=shape.vertices;
-      for(const [i,j,k] of tetraFaces){
+      const faceAlpha=wash*progress(.37,.17);
+      if(faceAlpha>0)for(const [i,j,k] of tetraFaces){
         const mid=lerp(lerp(v[i],v[j],.5),v[k],1/3);
-        for(const [a,b] of [[i,j],[j,k],[k,i]])this.tri(v[a],v[b],mid,ink,white,ink,wash*1.23,wash*.99,wash*.53);
+        for(const [a,b] of [[i,j],[j,k],[k,i]])this.tri(v[a],v[b],mid,ink,white,ink,faceAlpha*1.23,faceAlpha*.99,faceAlpha*.53);
       }
-      for(const [i,j] of tetraEdges)this.line([v[i],lerp(v[i],v[j],.49),v[j]],Math.min(.094,shape.edgeWidth*.49)*inkWidth,energy);
+      for(const [index,[i,j]] of tetraEdges.entries()){
+        const reach=progress((index<3?0:.20)+(index%3)*.045,.25);
+        if(reach<=0)continue;
+        const end=lerp(v[i],v[j],reach);
+        this.line([v[i],lerp(v[i],end,.60),end],Math.min(.11,shape.edgeWidth*.53)*inkWidth,energy,white,true,f=>.50+.50*f);
+      }
       return true;
     }
     if(shape.kind==='arcShell'||shape.kind==='ringShell'){
-      const rows=[-1,-.49,0,.46,1],strength=[0,.34,1,.47,0],steps=shape.kind==='ringShell'?48:27;
-      const band=rows.map(p=>Array.from({length:steps+1},(_,i)=>shellPoint(shape,shape.yaw*(2*i/steps-1),p*shape.pitch)));
-      for(let j=1;j<band.length;j++)for(let i=1;i<=steps;i++){
-        const a=band[j-1],b=band[j];
-        const p=wash*(1.42+.22*Math.sin(i*.87+j+t*12));
-        this.quad(a[i-1],a[i],b[i],b[i-1],ink,p*strength[j-1],p*strength[j-1],p*strength[j],p*strength[j]);
+      const rows=[-1,-.49,0,.46,1],strength=[0,.34,1,.47,0],steps=shape.kind==='ringShell'?24:14;
+      const extent=progress(0,duration);
+      if(extent<=0)return true;
+      const count=Math.ceil(steps*extent),start=shape.startAngle??0;
+      for(const side of [-1,1]){
+        const band=rows.map(p=>Array.from({length:count+1},(_,i)=>shellPoint(shape,
+          start+shape.yaw*side*Math.min(extent,i/steps),p*shape.pitch)));
+        for(let j=1;j<band.length;j++)for(let i=1;i<=count;i++){
+          const a=band[j-1],b=band[j],alpha=wash*(1.40+.19*Math.sin(i*.87+j+t*12));
+          this.quad(a[i-1],a[i],b[i],b[i-1],ink,alpha*strength[j-1],alpha*strength[j-1],alpha*strength[j],alpha*strength[j]);
+        }
+        this.line(band[2],Math.min(.105,shape.width*.57)*inkWidth,energy*.95,white,true,f=>.51+.49*f);
       }
-      this.line(band[2],Math.min(.087,shape.width*.5)*inkWidth,energy*.92);
       return true;
     }
     if(shape.kind==='baguaWall'){
-      const {at,vertices,height}=shape,top=p=>({...p,z:p.z+height});
-      for(const [i,b] of vertices.entries())for(const a of [at,vertices[(i+1)%8]]){
-        const rail=a!==at;
-        this.quad(a,b,top(b),top(a),ink,wash*.76,wash*.76,wash*.96,wash*.96);
-        this.line([a,b],.047*inkWidth,energy*(rail?.74:.49));
-        this.line([top(a),top(b)],.040*inkWidth,energy*(rail?.87:.48));
-        this.line([b,top(b)],.056*inkWidth,energy*(rail?.90:.41));
-        const seam=lerp(a,b,.35+.20*Math.sin(i*4.2+t*4));
-        this.line([add(seam,{x:0,y:0,z:1},height*(.18+t*.57)),add(seam,{x:0,y:0,z:1},height*(.39+t*.57))],
-          .028,energy*.36,ink);
+      const {at,vertices,height}=shape;
+      for(const [i,a] of vertices.entries())for(const outer of [false,true]){
+        const start=outer?.082+(i%4)*.021:(i%4)*.013,reach=progress(start,.16);
+        if(reach<=0)continue;
+        const b=lerp(outer?a:at,outer?vertices[(i+1)%8]:a,reach),from=outer?a:at;
+        const rise=height*progress(start+.075,.18),top=p=>({...p,z:p.z+rise});
+        this.line([from,lerp(from,b,.62),b],.058*inkWidth,energy*(outer?.88:.68),white,true,f=>.63+.37*f);
+        if(rise<=0)continue;
+        this.quad(from,b,top(b),top(from),ink,wash*.66,wash*.80,wash*.43,wash*.28);
+        this.line([top(from),top(b)],.047*inkWidth,energy*(outer?.84:.50),white,true);
+        this.line([b,top(b)],.050*inkWidth,energy*(outer?.76:.44),white,true);
       }
       return true;
     }

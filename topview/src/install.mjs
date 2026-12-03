@@ -224,7 +224,8 @@ function selectField(id,version=defaultVersion(id)){
   return chapter;
 }
 installRiverStory();
-installSpatialPreviews(G,product,id=>loadField(id,supportsCtePilot(id)?legacyVersion(id):undefined));
+installSpatialPreviews(G,product,(id,version)=>
+  loadField(id,version??(supportsCtePilot(id)?legacyVersion(id):undefined)));
 // World art is mounted by the native entry controller on demand.
 product.controls={x:0,y:0};
 // Save and skill formulas retain their native precision. HUD points use tenths.
@@ -714,7 +715,7 @@ function bindField(app){
   product.windDial(app,app.engine.active);
   const stickLabel=stick.querySelector('.stick-mode');
   scene.shakeInput=()=>pointers.size>0||!!miniPointer||!!moveHold||!!(control.x||control.y||control.shift)||
-    !!app.engine?.active?.tvPath?.length||scene.aimMode?.();
+    battle.phase==='aim'&&!!app.engine?.active?.tvPath?.length;
   scene.aimMode=()=>aim3d?scene.playerCanInput()&&!!(battle.tvMoveLocked||control.shift||app.charging||app.plannedTurn()):
     !!(battle.tvMoveLocked||control.shift||app.charging)&&app.canInput();
   let fpsPending=false,fpsFailed=false;

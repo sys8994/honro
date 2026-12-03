@@ -93,6 +93,8 @@ test('target reaction palettes follow the actual model and zero or repeated HP r
   assert.deepEqual(hits.shots[1].at,xyz);
   const ink=new WorldInk(new THREE.Group());
   ink.begin();assert.ok(hits.update(ink,.085,false)>0);
+  assert.equal(hits.shots[0].age,0,'a late first frame must draw the full hit');
+  hits.update(ink,.085,false);
   hits.add(ev('boar',4),e);
   assert.equal(hits.shots.length,3);
   hits.clear();

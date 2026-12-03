@@ -1,6 +1,40 @@
 const angleRad=Math.PI/180;
 const classNames={archer:'설오',mage:'담허',knight:'휘겸',occultist:'소단'};
 const layouts={
+  A02:{power:.36,targets:[[11.6,28.5],[12.3,28.92],[13,28.5],[13.7,28.92],[14.4,28.5]]},
+  A03:{power:.60,targets:[[12,28.5],[12.8,28.92,'boar'],[13.6,28.5,'stag']]},
+  A04:{power:.48,targets:[[14.9,28.5,'bat'],[14.9,28.92,'bat'],[14.9,28.10,'bat']],tilt:.52},
+  A05:{power:.36,targets:[[12.3,28.5,'hound'],[13.15,28.92,'boar'],[14.5,28.5,'stag']]},
+  A06:{power:.36,focus:120,targets:[[14.4,28.5,'hound']],sweep:10},
+  A07:{power:.36,targets:[[14.4,28.5,'boar']],sweep:11},
+  A08:{power:.36,targets:[[14.4,28.5,'hound'],[15.9,28.92,'boar'],[14.8,27.9,'bat',1.05]]},
+  A11:{power:.36,targets:[[14.9,28.5,'boar']],tilt:.48},
+  A12:{power:.36,targets:[[8.7,28.5,'hound']],sweep:12},
+  A13:{angle:8,power:.36,targets:[[14.4,28.5,'hound']],sweep:10},
+  A14:{power:.36,targets:[[19.4,28.5,'stag']],sweep:15},
+  A15:{power:.36,targets:[[12.6,28.5,'hound'],[14.4,28.92,'boar'],[16.3,28.5,'stag']],tilt:.53},
+  A99:{power:.36,targets:[[21.2,28.5,'stag']],sweep:17},
+  M03:{power:.36,targets:[[14.4,28.5,'hound'],[15.9,28.92,'boar'],[12.9,32.7,'bat']],sweep:16},
+  O02:{at:[8,17],angle:20,power:.55,targets:[[13.39,15.037,'hound'],[14.65,14.59,'boar']],cover:['산길 전석'],sweep:12},
+  O04:{at:[8,17],angle:80,power:.55,targets:[[9.189,10.256,'hound'],[9.55,8.35,'boar']],cover:['wood-1-3'],sweep:11},
+  O05:{power:.36,targets:[[12.8,28.5,'hound'],[14.1,28.92,'boar']],sweep:13},
+  O06:{power:.36,targets:[[12.4,28.5,'hound'],[14.1,28.92,'boar']],sweep:9},
+  O07:{power:.36,targets:[[12.4,28.5,'hound'],[14.15,28.92,'boar']],sweep:9.5},
+  O09:{power:.36,targets:[[12.4,28.5,'hound'],[15,28.92,'boar']],sweep:11},
+  O10:{power:.36,targets:[[12.8,28.5,'hound']],sweep:9},
+  O11:{power:.36,targets:[[14.4,28.5,'hound']],sweep:11,tilt:.82},
+  O13:{power:.36,targets:[[14.4,28.5,'hound'],[15.9,28.92,'boar']],sweep:11},
+  S00:{power:.68,targets:[[9.235,28.5,'hound'],[9.95,28.92,'boar']],sweep:6},
+  S01:{power:.85,targets:[[14.4,28.5,'hound'],[15.9,28.92,'boar']],sweep:11},
+  S02:{power:.68,targets:[[9.235,28.5,'hound'],[9.95,28.92,'boar']],sweep:6},
+  S06:{power:.36,targets:[[9.4,28.5,'hound'],[10,28.92,'boar'],[10.6,28.5,'stag']],sweep:8},
+  S07:{power:.68,targets:[[9.235,28.5,'hound'],[10.08,28.92,'boar'],[10.925,28.5,'stag']],sweep:7},
+  S09:{power:.36,targets:[[14.4,28.5,'hound']],sweep:10},
+  S10:{power:.36,targets:[[12.7,28.5,'hound']],sweep:10},
+  S11:{power:.36,targets:[[11.6,28.5],[12.3,28.92],[13,28.5],[13.7,28.92],[14.4,28.5]],sweep:11},
+  S12:{power:.36,targets:[[14.4,28.5,'hound'],[15.9,28.92,'boar']],sweep:11},
+  S13:{power:.85,targets:[[14.4,28.5,'hound'],[15.9,28.92,'boar']],sweep:11},
+  S14:{power:.36,targets:[[12.8,28.5,'hound'],[13.05,28.92,'boar'],[13.3,28.5,'stag']],sweep:10},
   A01:{at:[8,28.5],power:.47,targets:[[14,28.5]],sweep:10},
   M01:{at:[5,28.5],power:.51,targets:[[10.7,28.5,'bat'],[12.6,29.2,'boar']]},
   M02:{at:[3.45,28.5],power:.53,targets:[[13.65,29.1]]},
@@ -17,11 +51,11 @@ const layouts={
   M13:{at:[5,28.5],power:.57,targets:[[14,29.8],[14.7,29.4]]},
   M14:{at:[8,23],power:.35,targets:[[11.84,23,'hound'],[8.5,23.9,'boar'],[13.7,23.75,'bat']]},
   M15:{at:[8,23],power:.30,targets:[[13.3,23,'bat'],[13.7,24,'boar'],[14.35,23.1,'crow',5.8]],sweep:13},
-  A09:{at:[8,28.5],power:.38,targets:[[17.92,28.5,'boar'],[14.0,30.0,'hound']],sweep:14},
+  A09:{at:[8,17],angle:110,power:.40,targets:[[5.604,10.416,'bat',4.58]],sweep:13,tilt:.55,cover:['wood-1-0']},
   A10:{at:[8,28.5],power:.36,targets:[[13.0,28.5,'bat']]},
   S08:{at:[8,28.5],power:.58,targets:[[10.5,28.5]],sweep:7},
   S03:{at:[8,28.5],power:.64,targets:[[9.6,28.5]],sweep:6},
-  S04:{at:[8,28.5],power:.44,targets:[[10.8,28.7]],sweep:10},
+  S04:{at:[3,9],angle:270,power:.44,targets:[[3,10.53,'hound']],sweep:6.8,tilt:.55,yaw:-.64},
   S05:{at:[10,28.5],power:.74,targets:[[8.85,28.5,'hound'],[11.3,28.8,'bat'],[10.3,27.1,'boar']],sweep:7},
   S15:{at:[8,28.5],power:.74,targets:[[11.8,28.5,'hound'],[13.2,28.6,'boar'],[13.4,30.2,'bat',3.2]],sweep:10},
   O01:{at:[7,28.5],power:.94,targets:[[15.67,28.5,'hound']],sweep:15},
@@ -43,7 +77,8 @@ function setAt(world,u,[x,y]){
 }
 
 function start(p){
-  const {field,C,skill,scenario,passive}=p,layout=layouts[skill.id]??{};
+  const {field,C,skill,scenario,passive}=p,layout=layouts[skill.id];
+  if(!layout)throw Error('Missing XYZ preview layout: '+skill.id);
   const world=field.spatial;
   const b=C.createBattle(1,structuredClone(p.app.profile),'practice',{party:[skill.cls],wind:0});
   for(const key of ['terrain','waters','drafts','fields','zones','stakes','honroEvents','projectiles','queue'])b[key]=[];
@@ -53,11 +88,8 @@ function start(p){
   const origin=layout.at??[8,28.5];
   const caster=setAt(world,C.makeUnit(skill.cls,0,0,0,{id:'preview-caster',name:classNames[skill.cls],
     loadout:[skill.id],ranks:{[skill.id]:p.rank,...(passive?{[p.id]:p.controlOff?0:p.rank}:null)},
-    hp:580,maxHp:800,focus:600,maxFocus:1000,critChance:0}),origin);
-  const near=skill.branch==='sword'||skill.id==='S08';
-  const nominal=scenario.positions??(near?[455,510]:[1000,1150]);
-  const positions=layout.targets??nominal.map((v,i)=>[origin[0]+(v-360)*(near?.013:.010),origin[1]+(i%2)*.42]);
-  const targets=(passive?.miss?[]:positions).map((at,i)=>{
+    hp:580,maxHp:800,focus:layout.focus??600,maxFocus:1000,critChance:0}),origin);
+  const targets=(passive?.miss?[]:layout.targets).map((at,i)=>{
     const [x,y,model,altitude]=at;
     const kind=model??(scenario.flying?.includes(i)?'bat':['hound','boar','stag'][i%3]);
     const moving=!!scenario.movable||i===0&&['M07','M08','M99'].includes(skill.id);
@@ -98,16 +130,7 @@ function start(p){
     e.finishAction(true);
   };
   const angle=layout.angle??0;
-  let power=layout.power??(near?.68:.54);
-  if(targets.length&&!near&&!layout.power){
-    const t=targets[0],dst=e.aimWorld(t);
-    let best=Infinity;
-    for(const charge of [.36,.48,.60,.72,.85]){
-      const hit=e.predict(caster,skill,angle,charge,undefined,false);
-      const d=hit.unit===t.id?0:hit.xyz?Math.hypot(hit.xyz.x-dst.x,hit.xyz.y-dst.y):Infinity;
-      if(d<best){best=d;power=charge;}
-    }
-  }
+  const power=layout.power;
   caster.angle=angle;caster.lastPower=power;caster.tvHeading={x:Math.cos(angle*angleRad),y:-Math.sin(angle*angleRad)};
   if(p.id==='MP04'){
     const ally=b.units.find(u=>u.id==='preview-ally');
@@ -117,16 +140,32 @@ function start(p){
     const ally=b.units.find(u=>u.id==='preview-ally');
     if(landing&&ally)setAt(world,ally,[landing.x-.30,landing.y+.25]);
   }
+  if(skill.id==='O11'){
+    const land=e.predict(caster,skill,angle,power,undefined,true,true).xyz;
+    if(land)setAt(world,targets[0],[land.x+.35,land.y-3.15]);
+  }
   const pred=e.predict(caster,skill,angle,power);
-  const visible=[...b.units.map(u=>e.actorWorld(u)),...pred.points.map(q=>q.xyz).filter(Boolean)];
+  const feet=b.units.map(u=>e.actorWorld(u));
+  const visible=[...feet,...pred.points.map(q=>q.xyz).filter(Boolean)];
+  const framing=[...visible,...feet.map(q=>({...q,z:q.z+1.6}))];
+  const shape=pred.spatialShape;
+  if(shape?.kind==='ringShell'){
+    const {at,radius,width,pitch}=shape,r=radius+width*.5;
+    for(let i=0;i<8;i++){
+      const theta=i*Math.PI/4,x=at.x+r*Math.cos(theta),y=at.y+r*Math.sin(theta);
+      for(const sign of [-1,1])framing.push({x,y,z:at.z+sign*r*Math.sin(pitch)});
+    }
+  }else if(shape?.kind==='baguaWall'){
+    framing.push(...shape.vertices.map(q=>({...q,z:q.z+shape.height})));
+  }
   const x0=Math.min(...visible.map(q=>q.x)),x1=Math.max(...visible.map(q=>q.x));
   const y0=Math.min(...visible.map(q=>q.y)),y1=Math.max(...visible.map(q=>q.y));
   const z=Math.max(...visible.map(q=>q.z));
   const sweep=layout.sweep??Math.max(6,Math.hypot(x1-x0,y1-y0)+2.6,z*2.8);
-  const viewAngle=skill.branch==='sword'?-.49:skill.id==='M11'||skill.id==='M12'?.36:angle*angleRad*.25-.28;
-  const tilt=skill.branch==='stake'?.84:skill.id==='M05'?.51:.64;
+  const viewAngle=layout.yaw??(skill.branch==='sword'?-.49:skill.id==='M11'||skill.id==='M12'?.36:angle*angleRad*.25-.28);
+  const tilt=layout.tilt??(skill.branch==='stake'?.84:skill.id==='M05'?.51:.64);
   const focus={x:(x0+x1)/2,y:(y0+y1)/2,z:Math.min(4.2,Math.max(.65,z*.45,skill.id==='M05'?3.0:0))};
-  Object.assign(p,{b,e,hero:caster,aim:{angle,power},pred,focus,sweep,viewAngle,tilt,age:0,acc:0,fired:false,
+  Object.assign(p,{b,e,hero:caster,aim:{angle,power},pred,focus,framing,sweep,viewAngle,tilt,age:0,acc:0,fired:false,
     events:[],follow:false,casts:0,finishedAt:null});
   p.enemyFired=false;
   p.view?.reset(e);
@@ -181,6 +220,10 @@ function action(p){
   if(skill.id==='M09'&&b.phase==='aim'&&b.stakes.length===1&&p.casts===1)fire(p,'M09',315,.36);
   if(!p.follow&&skill.id==='M09'&&b.stakes.length===2)p.follow=e.useGate();
   if(!p.follow&&skill.id==='O08'&&p.age>=2.05&&b.units.some(u=>u.manifested))p.follow=fire(p,'O01',0,.66);
+  if(!p.follow&&skill.id==='O09'&&p.age>=2.3&&b.phase==='aim'&&b.active===hero.id){
+    if(b.units.some(u=>u.enthrall?.owner===hero.id))e.wait();
+    else p.follow=true;
+  }
   if(!p.follow&&skill.id==='O10'&&b.units.some(u=>u.earthbind)&&p.age>=1.8)p.follow=fire(p,'O01');
   if(!p.follow&&skill.id==='O15'&&b.units.some(u=>u.summonKind==='echo')&&p.age>=2.3)p.follow=fire(p,'O01',0,.59);
   if(passive?.sequence&&p.casts<passive.sequence.length&&p.age>1.7&&b.phase==='aim'){
@@ -275,13 +318,15 @@ export function installSpatialPreviews(G,product,loadField){
     status.textContent='3D 미리보기 준비 중…';canvas.after(status);p.status=status;
     p.observer=new MutationObserver(()=>{if(current===p&&!canvas.isConnected)release();});
     p.observer.observe(app.root.contains(canvas)?app.root:app.modal,{childList:true,subtree:true});
-    loadField(1).then(field=>{
+    // The authored positions use the existing Yeonmok training ground, even
+    // when the campaign loads a different map revision through the title.
+    loadField(1,product.review?'':'hybrid').then(field=>{
       if(current!==p||!canvas.isConnected)return;
       p.field=field;
       if(p.comparison)comparisonView(p,legacySetup);
       else{
         if(!skill||!p.scenario)throw Error('Missing 3D skill scenario: '+id);
-        p.view=field.Scene.createSkillPreview(canvas);
+        p.view=field.Scene.createSkillPreview(canvas,undefined,layouts[skill.id]?.cover);
         start(p);
       }
       status.remove();
@@ -307,7 +352,7 @@ export function installSpatialPreviews(G,product,loadField){
     if(p.demo){drawComparison(p,dt,api,legacySetup,legacyTick);return;}
     if(!p.e)return;
     advance(p,dt);
-    p.stats=p.view.draw(p.e,dt,p.age,p.fired?null:p.pred,p.focus,p.sweep,!p.fired,p.viewAngle,p.tilt);
+    p.stats=p.view.draw(p.e,dt,p.age,p.fired?null:p.pred,p.focus,p.sweep,!p.fired,p.viewAngle,p.tilt,p.aim.power*Math.max(0,Math.min(1,(p.age-.40)/.24)),p.framing);
     const observation=p.canvas.closest('.skill-preview-shell,[data-skill-preview]')?.querySelector('.preview-observation');
     if(observation){
       const measure=demo=>p.id==='MP04'?Math.max(...demo.b.units.map(u=>u.shield)):
@@ -317,13 +362,13 @@ export function installSpatialPreviews(G,product,loadField){
         p.skill.name+(p.fired?' · 실행':' · 조준');
       if(observation.textContent!==text)observation.textContent=text;
     }
-    const waitingForFollow=['A10','O08','O14','O15','S13'].includes(p.skill.id)&&!p.follow;
+    const waitingForFollow=['A10','O08','O09','O14','O15','S13'].includes(p.skill.id)&&!p.follow;
     const eaterActive=p.skill.id==='O14'&&p.b.units.some(u=>u.summonKind==='eater'&&!u.dead);
     const idle=p.fired&&!p.b.projectiles.length&&!p.hero.meleeAction&&p.b.phase!=='summon'&&
-      !eaterActive&&(!waitingForFollow||p.age>=6);
+      !eaterActive&&!p.view.effectsPlaying()&&(!waitingForFollow||p.age>=(p.skill.id==='O09'?11:6));
     if(idle)p.finishedAt??=p.age;
     else p.finishedAt=null;
-    if(!p.hold&&(p.age>12||(p.finishedAt!==null&&p.age-p.finishedAt>=2))){
+    if(!p.hold&&(p.age>14||(p.finishedAt!==null&&p.age-p.finishedAt>=1.05))){
       start(p);p.cycle++;
     }
   };

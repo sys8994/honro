@@ -504,12 +504,13 @@ export interface Battle {
     cast?: {owner:string;skill:string;shot:number;cost:number;enemyDamage:number;refunded?:boolean};
     stakes?: (DamageOrigin & {xyz?:WorldPoint;normal?:WorldPoint;equipmentHealScale?:number;effectBoost?:number;id:number;skill:string;owner:string;side:Side;x:number;y:number;rank:number;damage:number;shot:number;active?:boolean;expires?:number;authoredPassage?:true;lastTriggerRound?:number;usedRounds?:Record<string,number>;inside?:string[];crossed?:Record<string,string>;budgetTurns?:Record<string,string>})[];
     physics?:PhysicsEnvironment;
-    summonTurn?:{queue:string[];index:number;stage:'approach'|'attack'|'wait';elapsed:number;hold:number;start?:Vec;destination?:Vec;targetId?:string;returnActive:string;practice:boolean;afterActor?:boolean};
+    summonTurn?:{queue:string[];index:number;stage:'approach'|'attack'|'wait';elapsed:number;hold:number;start?:Vec;destination?:Vec;targetId?:string;returnActive:string;practice:boolean;afterActor?:boolean;visualReview?:boolean};
     occultTraps?: (DamageOrigin & {visualRank?:number;worldAnchor?:WorldPoint;x:number;y:number;autonomous?:boolean;id:number;owner:string;skill:string;rank:number;damage:number;expires:number})[];
     vertical?: boolean;
     routePoints?: Vec[];
     volley?: {template: Projectile; remaining: number; elapsed: number; interval: number; index: number; angle: number; power: number};
     reviewLeft?: number;
+    visualReview?: boolean;
     reviewFocus?: Vec;
     reviewDamage?: Record<string, number>;
     version: 2;
@@ -625,6 +626,8 @@ export interface ActorVisualReceipt {
 }
 export interface Event {
     xyz?:WorldPoint;
+    xyz2?:WorldPoint;
+    visual?:{skill?:string;rank?:number};
     actorVisual?:ActorVisualReceipt;
     cutOrigin?:{owner:string;skill:string;rank?:number;edgeRank?:number};
     id?:string;

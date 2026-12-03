@@ -1,5 +1,8 @@
 # 혼로 SKILL-Q3 / VFX-Q — 전투 체감 품질, 조작·모션·휴식터·원경 연결 통합 개선
 
+후보 구현과 실제 검수는 [SKILL-Q3 작업 보고](WORLD_3D_SKILL_Q3_REPORT.ko.md)를 따른다. 운영 통합과 Pages 확인은 §9의 인계 범위다.
+
+
 작성: 2026-12-03 KST. 상태: 사용자 지시 반영, 구현 전. 조사 기준 master `2c78cf5ef14cf50568ee5fb29bfa82314fcfe179` (14:28 KST, [Pages 배포 성공](https://github.com/sys8994/honro/actions/runs/47042795122)). SKILL-Q2/VFX-1~5, UI-2, AIM-3D, AI-1, TRAJ-1(실제 30Hz), ART-SKY-Q, CAM-Q1 및 최신 휘겸/팔괘파 기능 수정이 포함되어 있다. 착수 시 최신 master와 활성 작업을 다시 확인.
 
 ## 1. 목표, 범위, 우선순위

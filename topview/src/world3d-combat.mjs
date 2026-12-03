@@ -766,6 +766,20 @@ export function withWorldCombat(Base,C,space,world){
       this.emit('fx',{name:'inkImpact',...legacy(at),color:'#c4b7d2',size:32,impact:{...visualOrigin(p),kind:'spirit',radius:.54},art3:true});
       this.remove(p);
     }
+    spatialSummonWalk(u,target,stop,dt){
+      const from=this.actorWorld(u),to=this.actorWorld(target);
+      const dx=to.x-from.x,dy=to.y-from.y,remain=flat(dx,dy)*scale-stop;
+      return remain>3&&u.moveLeft>0&&this.walkVector(u,dx,dy,Math.min(dt,remain/u.walkSpeed))>.001;
+    }
+    spatialSummonDrift(u,x,y){
+      const from=this.actorWorld(u),footY=y-u.h*.5,mapped=toWorld(x,footY),at={...mapped,z:from.z};
+      const radius=u.r/scale,lift=radius+.035;
+      if(this.sweepTerrain({...from,z:from.z+lift},{...at,z:at.z+lift},radius))return false;
+      if(!space.legal({x,y:footY},u.r,true))return false;
+      u.x=x;u.y=y;
+      if(u.summonXYZ)u.summonXYZ=worldPoint(at);
+      return true;
+    }
     spatialDistance(a,b){
       if(!this.usesWorldCombat)return;
       const d=sub(this.aimWorld(a),this.aimWorld(b));
@@ -817,22 +831,32 @@ export function withWorldCombat(Base,C,space,world){
     spatialEaterRelease(u,eater,angle){
       const at=eater?this.actorWorld(eater):u.eaterOrigin?.xyz??this.actorWorld(u);
       const origin=support(at.x,at.y,at.z+.09,s=>s.landable);
-      const base={...at,z:origin?.z??at.z},distance=eater?(eater.r+u.r+12)/scale:0;
+      const base={...at,z:origin?.z??at.z},distance=eater?(eater.r+u.r+12)/scale:0,radius=u.r/scale;
+      const clear=q=>!this.b.units.some(v=>{
+        if(v===u||v===eater||dead(v)||v.eaterCapturedBy)return false;
+        const foot=this.actorWorld(v);
+        return Math.abs(foot.z-q.z)<.68&&flat(foot.x-q.x,foot.y-q.y)<(v.r+u.r)/scale*.86;
+      });
       let release;
       if(origin){
-        for(const [turn,reach] of [[0,1],[.52,1],[-.52,1],[1.05,1],[-1.05,1],[0,.62],[Math.PI,.78],[0,0]]){
+        for(const [turn,reach] of [[0,1],[.52,1],[-.52,1],[1.05,1],[-1.05,1],[0,.62],[Math.PI,.78],[1.57,.48],[-1.57,.48],[0,0]]){
           const x=base.x+distance*reach*Math.cos(angle+turn),y=base.y+distance*reach*Math.sin(angle+turn);
           const floor=support(x,y,base.z+.48,s=>s.landable);
           if(!floor||Math.abs(floor.z-base.z)>.48||floor.level!==undefined&&origin.level!==undefined&&floor.level!==origin.level)continue;
-          const q={x,y,z:floor.z},loc=toLegacy(q,floor),radius=u.r/scale;
-          if(!space.legal(loc,u.r)||this.sweepTerrain({...base,z:base.z+radius+.07},{...q,z:q.z+radius+.07},radius))continue;
-          if(this.b.units.some(v=>{
-            if(v===u||v===eater||dead(v))return false;
-            const foot=this.actorWorld(v);
-            return Math.abs(foot.z-q.z)<.68&&flat(foot.x-x,foot.y-y)<(v.r+u.r)/scale*.86;
-          }))continue;
+          const q={x,y,z:floor.z},loc=toLegacy(q,floor);
+          if(!space.legal(loc,u.r)||!clear(q)||
+            this.sweepTerrain({...base,z:base.z+radius+.07},{...q,z:q.z+radius+.07},radius))continue;
           release=loc;break;
         }
+      }
+      // A crowded narrow ledge can exhaust the local destinations. Prefer the
+      // captured actor's own nearby unobstructed support over an occupied center.
+      const saved=u.eaterOrigin?.xyz;
+      if(!release&&saved&&flat(saved.x-base.x,saved.y-base.y)<=3.4){
+        const floor=support(saved.x,saved.y,saved.z+.08,s=>s.landable);
+        const point=floor&&{...saved,z:floor.z};
+        if(point&&Math.abs(point.z-base.z)<.48&&floor.level===origin?.level&&clear(point)&&
+          this.connectedSupport(base,point))release=toLegacy(point,floor);
       }
       const loc=release??toLegacy(base,origin??false);
       Object.assign(u,{x:loc.x,y:loc.y+u.h*.5,vx:0,vy:0,airborne:false,jumping:false});
@@ -942,7 +966,7 @@ export function withWorldCombat(Base,C,space,world){
       const at=contact&&flat(contact.x-center.x,contact.y-center.y)<body.radius+.65&&
         contact.z>=body.low-.32&&contact.z<=body.high+.32?contact:center;
       const hit={id:this.hitFxSerial=(this.hitFxSerial??0)+1,actual,targetId:target.id,
-        extent:Math.max(body.high-body.low,body.radius*2),
+        extent:Math.max(body.high-body.low,body.radius*2),radius:body.radius,surface:at===contact,
         ...(direct&&p?.xyz?{direction:{x:p.xyz.vx,y:p.xyz.vy,z:p.xyz.vz}}:null)};
       this.emit('fx',{name:'worldDamage',...legacy(at),hit});
     }
@@ -1116,7 +1140,7 @@ export function withWorldCombat(Base,C,space,world){
       if(p.skill==='M14'){
         const radius=p.blast/scale,width=(34+16*(rank-1)/7)*C.MAGE_AREA_SCALE*boost/scale;
         at.z+=.86;
-        return {kind:'ringShell',at,radius,width,yaw:Math.PI,pitch:15*rad,
+        return {kind:'ringShell',at,radius,width,yaw:Math.PI,pitch:15*rad,startAngle:angle,
           frame:directionFrame({x:1,y:0,z:0})};
       }
       const guide=C.skillGeometry(s,rank,0,0,angle,.5,undefined,undefined,boost);

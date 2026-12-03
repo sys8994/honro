@@ -412,6 +412,8 @@ export class Engine {
     spatialHighGroundGap(p:Projectile,target:Unit):number|undefined{return undefined;}
     spatialDistance(a:Unit,b:Unit):number|undefined{return undefined;}
     spatialLinkClear(a:Unit,b:Unit){return true;}
+    spatialSummonWalk(u:Unit,target:Unit,stop:number,dt:number):boolean|undefined{return undefined;}
+    spatialSummonDrift(u:Unit,x:number,y:number):boolean|undefined{return undefined;}
     spatialDefendLink(a:Unit,b:Unit){return this.spatialLinkClear(a,b);}
     spatialEarthSupport(u:Unit):Vec['xyz']{return undefined;}
     spatialEarthPullAllowed(u:Unit,anchor:Vec){return true;}
@@ -1575,8 +1577,30 @@ export class Engine {
         if(this.counter%2===0){p.trail.push(this.flightPoint(p));if(p.trail.length>28)p.trail.shift();}
         if(p.age>(p.rangeRevision===1?PLAYER_LANTERN_RANGE.seconds:4.5))this.remove(p);
     }
+    visualReviewManaged=false;
+    private visualReviewSilence=0;
+    private waitForVisualReview(dt:number){
+        if(!this.visualReviewManaged)return false;
+        this.visualReviewSilence+=dt;
+        return this.visualReviewSilence<2;
+    }
+    private consumeActionReview(dt:number){
+        this.b.reviewLeft=Math.max(0,(this.b.reviewLeft||0)-dt);
+        if(this.b.reviewLeft<=1e-8)this.finishAction(true);
+    }
+    advanceVisualReview(dt:number,effectsPlaying:boolean){
+        this.visualReviewSilence=0;
+        if(effectsPlaying||dt<=0)return;
+        const {phase,summonTurn:t,visualReview,projectiles}=this.b;
+        if(phase==='review'&&visualReview)this.consumeActionReview(dt);
+        if(phase==='summon'&&t?.stage==='wait'&&t.visualReview&&!projectiles.length){
+            t.hold=Math.max(0,t.hold-dt);
+            if(t.hold<=1e-8){t.hold=0;delete t.visualReview;this.stepSummonTurn(0);}
+        }
+    }
     private stepSummonTurn(dt:number){
         const b=this.b,t=b.summonTurn;if(!t){this.completeTeamTransition();return;}
+        if(t.stage==='wait'&&t.visualReview&&this.waitForVisualReview(dt))return;
         if(this.checkEnd())return;
         if(t.index>=t.queue.length){b.active=t.returnActive;delete b.summonTurn;b.reviewFocus=undefined;
             if(t.practice){this.resetPractice();}else if(t.afterActor)this.advanceAfterAction();else this.completeTeamTransition();return;}
@@ -1590,14 +1614,15 @@ export class Engine {
             }
         }
         if(!u.enthrall)u.summonFloating=!groundBound;
+        const distanceTo=(target:Unit)=>this.spatialDistance(u,target)??Math.hypot(target.x-u.x,target.y-target.h*.5-u.y+u.h*.5);
         if(t.stage==='approach'){
             if(!t.start){
                 delete u.groundedByPull;
                 const owner=u.summonOwner?this.unit(u.summonOwner):u.enthrall?.owner?this.unit(u.enthrall.owner):undefined,mark=owner?passiveRank(owner,'OP02'):0;
-                const score=(target:Unit)=>(this.spatialDistance(u,target)??Math.hypot(target.x-u.x,target.y-target.h*.5-u.y+u.h*.5))
+                const score=(target:Unit)=>distanceTo(target)
                     -(mark&&(target.curseOwner===owner?.id||target.earthbind?.owner===owner?.id)?170+mark*35:0);
                 const enemies=this.actors(1).filter(v=>this.attackAllows(v,u.id)).sort((a,c)=>score(a)-score(c));
-                let target=enemies[0];if(kind==='warden'){target=this.heroesAlive().sort((a,c)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(c.x-u.x,c.y-u.y))[0]||target;}
+                let target=enemies[0];if(kind==='warden'){target=this.heroesAlive().sort((a,c)=>distanceTo(a)-distanceTo(c))[0]||target;}
                 if(!target){t.index=t.queue.length;return;}
                 t.targetId=target.id;t.start={x:u.x,y:u.y};const dx=target.x-u.x,dy=target.y-target.h*.5-(u.y-u.h*.5),distance=groundBound?Math.abs(dx):Math.hypot(dx,dy),stop=kind==='lantern'?cfg.reach*.58:cfg.reach*.62,travel=Math.min(cfg.move,Math.max(0,distance-stop));
                 t.destination=kind==='lantern'&&u.summonXYZ?{x:u.x,y:u.y}:
@@ -1606,12 +1631,21 @@ export class Engine {
                 u.intent=kind==='warden'?'수호 위치로 이동':'영체 추적';u.anim=.4;this.emit('change');
             }
             t.elapsed+=dt;const a=t.start!,d=t.destination!,distance=Math.hypot(d.x-a.x,d.y-a.y);let progress=distance>1?Math.min(1,t.elapsed*cfg.speed/distance):1;
-            if(groundBound){
+            const target=t.targetId?this.unit(t.targetId):undefined;
+            const worldWalking=groundBound&&target?this.spatialSummonWalk(u,target,cfg.reach*.62,dt):undefined;
+            if(worldWalking!==undefined)progress=worldWalking?0:1;
+            else if(groundBound){
                 const before=u.x,remaining=Math.abs(d.x-u.x);
                 if(remaining>3&&u.moveLeft>0)this.walk(u,Math.sign(d.x-u.x),Math.min(dt,remaining/cfg.speed),true);
                 progress=remaining>3&&Math.abs(u.x-before)>0.1&&u.moveLeft>0?0:1;
-            }else{u.x=a.x+(d.x-a.x)*progress;u.y=a.y+(d.y-a.y)*progress;}
-            u.vx=u.vy=0;u.facing=d.x>=a.x?1:-1;
+            }else{
+                const x=a.x+(d.x-a.x)*progress,y=a.y+(d.y-a.y)*progress;
+                const drift=this.spatialSummonDrift(u,x,y);
+                if(drift===undefined){u.x=x;u.y=y;}
+                else if(!drift)progress=1;
+            }
+            u.vx=u.vy=0;
+            if(worldWalking===undefined)u.facing=d.x>=a.x?1:-1;
             b.reviewFocus={x:u.x,y:u.y-u.h*.5};
             if(progress<1){u.moving=.1;if(this.counter%12===0)this.fx('spark',u.x,u.y-u.h*.5,'#a995d6',16);return;}
             t.stage='attack';t.elapsed=0;
@@ -1620,26 +1654,35 @@ export class Engine {
             const center={x:u.x,y:u.y-u.h*.5};
             if(kind==='warden'){let n=0;for(const ally of this.actors(0)){if((this.spatialDistance(ally,u)??Math.hypot(ally.x-center.x,ally.y-ally.h*.5-center.y))>cfg.reach||!this.spatialLinkClear(ally,u))continue;const shieldBefore=ally.shield;if(!ally.summoned&&!ally.enthrall&&ally.wardenRecoveryRound!==b.round){ally.wardenRecoveryRound=b.round;const before=ally.hp,r=Math.max(1,Math.min(8,u.summonRank||1));ally.hp=Math.min(ally.maxHp,ally.hp+Math.round(ally.maxHp*(.025+.005*(r-1))));ally.focus=Math.min(ally.maxFocus,ally.focus+Math.round(ally.maxFocus*(.035+.005*(r-1))));healed(b,ally,u.id,before,(u as any).honroReportSkill);if(ally.hp>before)this.fx('text',ally.x,ally.y-ally.h-10,'#b8d7bc',12,'+'+(ally.hp-before),{targetId:ally.id,kind:'restore',skill:'O13',rank:u.summonRank});}ally.shield=Math.max(ally.shield,Math.round(22+u.attack*10));shielded(b,ally,u.summonOwner||u.id,shieldBefore);(ally as any).honroSoulAffinityOwner=u.summonOwner||u.id;(ally as any).honroSoulDefenseOwner=u.summonOwner||u.id;ally.shieldUntil=b.teamEnds[1]+1;ally.soulAffinityBonus=Math.max(ally.soulAffinityBonus||0,.06+.01*(u.summonRank||1));ally.soulDefenseBonus=Math.max(ally.soulDefenseBonus||0,.06+.01*(u.summonRank||1));ally.soulBonusUntil=b.round+1;n++;}this.fx('ring',center.x,center.y,'#9ccfd7',220,undefined,{targetId:u.id,kind:'ward',skill:'O13',rank:u.summonRank});if(!this.skillSound('heal',u.id,(u as any).honroReportSkill||'O13',b.round,undefined,true))this.emit('sound',{name:'spiritSummon'});this.message(`${u.name} · ${n}명 방호`);}
             else if(kind==='lantern'){
-                const targets=this.actors(1).filter(e=>this.attackAllows(e,u.id)&&(this.spatialDistance(e,u)??Math.hypot(e.x-center.x,e.y-e.h*.5-center.y))<=cfg.reach+e.r).sort((a,c)=>(c.curseOwner===u.summonOwner?1:0)-(a.curseOwner===u.summonOwner?1:0)).slice(0,(u.summonRank||1)<4?1:2);
+                const targets=this.actors(1).filter(e=>this.attackAllows(e,u.id)&&distanceTo(e)<=cfg.reach+e.r&&this.spatialLinkClear(u,e)).sort((a,c)=>(c.curseOwner===u.summonOwner?1:0)-(a.curseOwner===u.summonOwner?1:0)).slice(0,(u.summonRank||1)<4?1:2);
                 if(targets.length)this.onAttackStart?.(u.id);
                 for(const target of targets)this.launchSummonBolt(u,target);
                 this.fx('rune',center.x,center.y,'#c4e6ef',90);this.message(`${u.name} · ${targets.length}명 동시 추적탄`);if(targets.length&&!this.skillSound('launch',u.id,(u as any).honroReportSkill||'O01',b.round,undefined,true))this.emit('sound',{name:'spiritCast'});
             }else{
-                const target=this.actors(1).filter(v=>this.attackAllows(v,u.id)).sort((a,c)=>Math.hypot(a.x-center.x,a.y-a.h*.5-center.y)-Math.hypot(c.x-center.x,c.y-c.h*.5-center.y))[0];
-                if(target&&Math.hypot(target.x-center.x,target.y-target.h*.5-center.y)<=cfg.reach+target.r){
+                const target=this.actors(1).filter(v=>this.attackAllows(v,u.id)&&this.spatialLinkClear(u,v)).sort((a,c)=>distanceTo(a)-distanceTo(c))[0];
+                if(target&&distanceTo(target)<=cfg.reach+target.r){
                     this.onAttackStart?.(u.id);
                     this.hurt(target,u.attack*cfg.damage,u.id,true,undefined,center,'normal',undefined,u.enthrall||u.summonDamageOrigin);
-                    if(kind==='charger')this.impulse(target,Math.sign(target.x-u.x||u.facing)*350,-160);
-                    this.emit('fx',{name:'line',x:center.x,y:center.y,x2:target.x,y2:target.y-target.h*.5,color:'#caa8e6',size:8});this.fx('slash',target.x,target.y-target.h*.5,'#caa8e6',82);if(!this.skillSound('launch',u.id,(u as any).honroReportSkill||'O01',b.round,undefined,true))this.emit('sound',{name:'sword'});this.message(`${u.name} · ${target.name} 공격`);
+                    const from=this.damageAim(u),to=this.damageAim(target);
+                    if(kind==='charger'){
+                        const dx=target.x-u.x,dy=target.y-target.h*.5-center.y,len=Math.hypot(dx,dy)||1;
+                        if(from.xyz&&to.xyz)this.impulse(target,350*dx/len,350*dy/len);
+                        else this.impulse(target,Math.sign(dx||u.facing)*350,-160);
+                    }
+                    this.emit('fx',{name:'line',x:center.x,y:center.y,x2:target.x,y2:target.y-target.h*.5,color:'#caa8e6',size:8,
+                        ...(from.xyz&&to.xyz?{xyz:from.xyz,xyz2:to.xyz,visual:{skill:(u as any).honroReportSkill,rank:u.summonRank}}:null)});this.fx('slash',target.x,target.y-target.h*.5,'#caa8e6',82);if(!this.skillSound('launch',u.id,(u as any).honroReportSkill||'O01',b.round,undefined,true))this.emit('sound',{name:'sword'});this.message(`${u.name} · ${target.name} 공격`);
                 }else this.message(`${u.name} · 추적 계속`);
             }
             const exposed=b.projectiles.some(p=>p.owner===u.id)||Object.values(b.reviewDamage||{}).some(d=>d>0);
             const worldReview=(this as any).usesWorldCombat&&!(this as any).previewing&&!(this as any).isolatedSkillPreview;
-            u.anim=.75;t.stage='wait';t.elapsed=0;t.hold=worldReview&&exposed?WORLD_ACTION_REVIEW_SECONDS:ACTION_REVIEW_SECONDS;
+            if(worldReview&&exposed&&this.visualReviewManaged)t.visualReview=true;
+            u.anim=.75;t.stage='wait';t.elapsed=0;t.hold=t.visualReview?1:worldReview&&exposed?WORLD_ACTION_REVIEW_SECONDS:ACTION_REVIEW_SECONDS;
             this.emit('change');this.emit('save');
         }
         if(t.stage==='wait'){
-            if(b.projectiles.length)return;t.hold-=dt;if(t.hold>0)return;
+            if(b.projectiles.length||t.visualReview&&this.visualReviewManaged&&this.visualReviewSilence<2)return;
+            t.hold-=dt;if(t.hold>0)return;
+            delete t.visualReview;
             u.summonActionRound=b.round;if(u.enthrall&&--u.enthrall.actions<=0)this.releaseEnemy(u);
             t.index++;t.stage='approach';t.elapsed=0;t.start=undefined;t.destination=undefined;t.targetId=undefined;b.reviewDamage={};b.reviewFocus=undefined;
         }
@@ -2542,15 +2585,18 @@ export class Engine {
         if(this.noncombatWalk())return;
         const b = this.b, u = this.active;
         if(['won','lost','transition'].includes(b.phase))return;
+        if(reviewed)delete b.visualReview;
         const live=!this.unavailableActor(u);if(u)this.clearDisabledActor(u);
         if(live){
             if(u?.platformDrop&&u.platformDrop.phase!=='land')return;
-            if(finishWarrior(this))return;
+            const reviewBeforeFollow=!reviewed&&u?.meleeFollow==='landing'&&this.visualReviewManaged&&this.worldAttackReview();
+            if(!reviewBeforeFollow&&finishWarrior(this))return;
             arrowTurn(this,u!);
             if(finishRedesign(this,reviewed))return;
         }
         if(!reviewed&&(b.mode!=='practice'||this.worldAttackReview())){
-            b.reviewLeft=this.actionReviewSeconds();
+            if(this.visualReviewManaged&&this.worldAttackReview())b.visualReview=true;
+            b.reviewLeft=b.visualReview?1:this.actionReviewSeconds();
             b.phase='review';
             b.reviewFocus??=u?{x:u.x,y:u.y-u.h}:undefined;
             this.emit('change');this.emit('save');return;
@@ -2851,6 +2897,7 @@ export class Engine {
         const {win,lose,reason}=result;
         if (win || lose) {
             b.phase = win ? 'won' : 'lost';finishMonsterPatterns(this);clearEnemyEffects(b);clearKeeperRitual(b);delete b.summonTurn;
+            delete b.visualReview;
             b.winnerReason = reason;
             for(const p of b.projectiles)this.releaseCarried(p);b.projectiles = [];b.volley=undefined;
             this.cancelMovement();
@@ -2879,7 +2926,10 @@ export class Engine {
         tickMonsterPatterns(this);
         tickKeeperRitual(this,dt);
         if (b.phase === 'won' || b.phase === 'lost'){cleanupPassiveHistory(this);return;}
-        if(b.phase==='review'){b.reviewLeft=Math.max(0,(b.reviewLeft||0)-dt);if(b.reviewLeft<=1e-8)this.finishAction(true);return;}
+        if(b.phase==='review'){
+            if(!b.visualReview||!this.waitForVisualReview(dt))this.consumeActionReview(dt);
+            return;
+        }
         this.counter++;
         b.turnAge += dt;
         this.stepUnits(dt);

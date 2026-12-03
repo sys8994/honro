@@ -220,8 +220,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   }
 
   return class World3dReviewScene extends Base {
-    static createSkillPreview(canvas,fixture){
-      return previewView(canvas,{packet,spatial,terrain,projection,actorLibrary,projectileModels,polished:query.get('vfx4')!=='0',growth:query.get('vfx5')!=='0'},fixture);
+    static createSkillPreview(canvas,fixture,cover){
+      return previewView(canvas,{packet,spatial,terrain,projection,actorLibrary,projectileModels,polished:query.get('vfx4')!=='0',growth:query.get('vfx5')!=='0'},fixture,cover&&propsReport.previewObjects(cover));
     }
     constructor(canvas){
       super(canvas);
@@ -235,7 +235,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.actorGroup=new THREE.Group();
       world.add(this.actorGroup);
       const grass=ground.find(mesh=>['grass','cteGround'].includes(mesh.userData.terrain))?.material;
-      this.sky=createWorldSky(world,map.meta.stage,packet,grass,art,forest);
+      this.sky=createWorldSky(world,map.meta.stage,packet,grass,art,forest,terrain.textures);
       this.actors3d=actorLibrary.create(this.actorGroup,terrain,projection);
       this.marks3d=new WorldMarks(world,terrain,spatial);
       if(map.meta.map3)this.cutsceneArt=createCutsceneArt(world,map,terrain,propsReport.placed,gateModel,propCutawayMaterial);
@@ -786,6 +786,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     }
     render(e,dt,selected,power,charging,effectDt=dt,paused=false){
       this.prepareFrame(e,dt,paused);
+      const now=performance.now(),elapsed=(now-(this.effectFrameAt??now))/1000;
+      this.effectFrameAt=now;
+      const visibleDt=paused||document.hidden?0:Math.min(.20,elapsed);
       if(!this.artilleryView)this.restoreTacticalCamera();
       this.updateArtilleryCamera(e,dt);
       const lens=this.currentLens(),ui=this.ctx,{d}=this.viewport;
@@ -812,7 +815,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.marks3d.update(this,e,actors,time);
       this.diagnostics.update(e,prediction,this.viewOptions);
       const beforeProjectiles=performance.now();
-      this.projectiles3d.update(e,prediction,C.CLASSES[e.active?.cls]?.color??'#ddd7bf',effectDt,time,skill,this.reducedMotion.matches,camera,this.actors3d.entries);
+      this.projectiles3d.update(e,prediction,C.CLASSES[e.active?.cls]?.color??'#ddd7bf',effectDt,time,skill,this.reducedMotion.matches,camera,this.actors3d.entries,visibleDt);
       const projectileVisualMs=performance.now()-beforeProjectiles;
       const waterfallTime=!this.reducedMotion.matches&&e.b.honroStage===5?time+(this.cutscene?.clock??0):time;
       terrain.update(waterfallTime,!!e.b.honroState?.waterfallSight);
@@ -845,6 +848,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         cameraImpact:offset&&{...offset,starts:this.cameraImpacts.starts},
         width:screen.width,height:screen.height,submitMs:renderMs,frameWorkMs:performance.now()-start};
       this.time+=dt;
+      e.visualReviewManaged=true;
+      e.advanceVisualReview(visibleDt,this.projectiles3d.hasMajorEffect(e.b));
     }
   };
 }

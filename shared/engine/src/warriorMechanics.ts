@@ -198,7 +198,7 @@ function bladeHit(e:Engine,p:Projectile,t:Unit){
  if(p.mode==='bladePull'){
   e.hurt(t,p.damage,p.owner,true,p,p);
   pullToFront(e,u,t);
-  if(foe(u,t)&&e.attackAllows(t,u.id,{autonomous:true})&&meleeContains(e,u,t,SKILLS.S00.radius,p.planar?-rad(u.angle):u.facing===1?0:Math.PI)){strike(e,u,t,52*u.attack*.85,SKILLS.S00,p.shot,true,p);stroke(e,u,SKILLS.S00.radius);}
+  if(foe(u,t)&&e.attackAllows(t,u.id,{autonomous:true})&&meleeContains(e,u,t,SKILLS.S00.radius,p.planar?-rad(u.angle):u.facing===1?0:Math.PI)){strike(e,u,t,52*u.attack*.85,SKILLS.S00,p.shot,true,p);stroke(e,u,SKILLS.S00.radius,u.facing,undefined,0,undefined,undefined,'S00',1,passiveRank(u,'SP01'));}
  }else e.hurt(t,p.damage,p.owner,true,p,p);
 }
 function land(e:Engine,p:Projectile,h?:Collision){
@@ -213,12 +213,12 @@ function land(e:Engine,p:Projectile,h?:Collision){
   const fullBonusDrop=p.xyz?2.5*112.5:540;
   const factor=p.dived?1.35+.30*clamp(drop/fullBonusDrop,0,1):.75,radius=p.dived?p.blast:80;
   for(const t of e.b.units.filter(t=>foe(u,t)&&e.spatialEffectAllows(t,p,radius))){const d=Math.hypot(t.x-p.x,t.y-t.h*.45-p.y);if(d<radius+t.r)e.hurt(t,p.damage*factor*(1-.65*clamp(d/radius,0,1)),p.owner,true,p,p);}
-  stroke(e,u,radius,u.facing,'#d2d7cb',3);if(!e.skillSound('landing',p.owner,p.skill,p.shot))e.emit('sound',{name:'hit'});
+  stroke(e,u,radius,u.facing,'#d2d7cb',3,undefined,undefined,p.skill,p.skillRank,passiveRank(u,'SP01'));if(!e.skillSound('landing',p.owner,p.skill,p.shot))e.emit('sound',{name:'hit'});
  }else if(p.mode==='warriorLeap'){
   const struckInAir=p.xyz&&!h?.unit&&p.hit.length>0;
   const t=struckInAir?undefined:h?.unit??e.b.units.filter(t=>foe(u,t)&&e.spatialEffectAllows(t,p,p.blast)&&Math.hypot(t.x-p.x,t.y-t.h*.5-p.y)<p.blast+t.r).sort((a,b)=>p.planar?e.damageDistance(a,p)-e.damageDistance(b,p):Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
   if(t)e.hurt(t,p.damage,p.owner,true,p,h?.unit?h:p);
-  if(!struckInAir)stroke(e,u,95);
+  if(!struckInAir)stroke(e,u,95,u.facing,undefined,0,undefined,undefined,p.skill,p.skillRank,passiveRank(u,'SP01'));
   if((t||struckInAir)&&gearHas(p,'hw_jump_cost')){
    if(p.planar){
     const speed=Math.hypot(p.vx,p.vy),heading=-rad(u.angle);
@@ -302,7 +302,7 @@ export function stepWarrior(e:Engine,p:Projectile,dt:number){
    }p.hit.push(t.id);
    if(p.xyz&&h)e.flightContact(p,{...e.flightLerp(a,end,h.t),t:h.t,n:h.n,unit:t});
    if(rush){if(p.mode==='warriorDive')continue;if(p.mode==='warriorLeap'){p.x=a.x+(end.x-a.x)*h!.t;p.y=a.y+(end.y-a.y)*h!.t;land(e,p,{...h!,x:p.x,y:p.y,unit:t});return true;}
-    e.hurt(t,p.damage,p.owner,true,p,end);stroke(e,{...u,x:end.x,y:end.y+u.h*.5},70);
+    e.hurt(t,p.damage,p.owner,true,p,end);stroke(e,{...u,x:end.x,y:end.y+u.h*.5},70,u.facing,undefined,0,undefined,undefined,p.skill,p.skillRank,passiveRank(u,'SP01'));
     if(p.mode==='warriorDrive'&&!t.fixed&&!t.airborne&&!t.jumping&&(p.planar?e.rushCanPush(t):e.surface(t.x,t.y-5,t.y+5)))e.impulse(t,p.planar?300*p.vx/(Math.hypot(p.vx,p.vy)||1):Math.sign(p.vx||u.facing)*300,p.planar?300*p.vy/(Math.hypot(p.vx,p.vy)||1):0,p);
    }else {if(p.mode==='bladeBurst'){burstBlade(e,p,e.flightLerp(a,end,h!.t));return true;}bladeHit(e,p,t);if(p.mode!=='bladePierce'){e.remove(p);return true;}}
   }
@@ -314,7 +314,7 @@ export function stepWarrior(e:Engine,p:Projectile,dt:number){
    else{
     if(wall.unit){e.commitFlight(p,wall);e.hurt(wall.unit,p.damage,p.owner,true,p,wall);}
     (e as any).settleRush(p,wall);
-    if(wall.unit)stroke(e,u,95);
+    if(wall.unit)stroke(e,u,95,u.facing,undefined,0,undefined,undefined,p.skill,p.skillRank,passiveRank(u,'SP01'));
    }
    return true;
  }

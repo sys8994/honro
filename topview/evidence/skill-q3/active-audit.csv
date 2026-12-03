@@ -1,0 +1,125 @@
+﻿기예,경지,실제 기대 동작,통과,피해 횟수,표적,상태
+A01,1,직접 명중과 실제 화살 부착,True,1,preview-target-0,
+A02,1,한 화살이 일렬 표적을 관통,True,2,preview-target-0/preview-target-1,
+A02,8,한 화살이 일렬 표적을 관통,True,5,preview-target-0/preview-target-1/preview-target-2/preview-target-3/preview-target-4,
+A03,1,접촉 뒤 다른 표적으로 연쇄,True,2,preview-target-0/preview-target-1,
+A03,8,접촉 뒤 다른 표적으로 연쇄,True,3,preview-target-0/preview-target-1/preview-target-2,
+A04,1,정상 충전 발사에서 산개탄과 실제 명중,True,1,preview-target-0,
+A04,8,정상 충전 발사에서 산개탄과 실제 명중,True,3,preview-target-0/preview-target-1/preview-target-2,
+A05,1,실제 피해와 표적 밀침,True,1,preview-target-0,
+A05,8,실제 피해와 표적 밀침,True,1,preview-target-0,
+A06,1,명중한 물리 스텝에서 시전자의 체력과 기력을 회수,True,1,preview-target-0,
+A06,8,명중한 물리 스텝에서 시전자의 체력과 기력을 회수,True,1,preview-target-0,
+A07,1,쇄암시 중심 타격과 실제 부착,True,1,preview-target-0,
+A07,8,쇄암시 중심 타격과 실제 부착,True,1,preview-target-0,
+A08,1,철화 파편의 분출 및 피해,True,4,preview-target-0,
+A08,8,철화 파편의 분출 및 피해,True,5,preview-target-0,
+A09,1,가려진 표적에 고각으로 도달해 실제 직격,True,1,preview-target-0,
+A09,8,가려진 표적에 고각으로 도달해 실제 직격,True,1,preview-target-0,
+A10,1,정심 상태 뒤 실제 강화 화살,True,1,preview-target-0,prepared
+A10,8,정심 상태 뒤 실제 강화 화살,True,1,preview-target-0,prepared
+A11,1,큰 낙차와 실제 단일 타격,True,1,preview-target-0,
+A11,8,큰 낙차와 실제 단일 타격,True,1,preview-target-0,
+A12,1,실제 귀환 궤적과 피해,True,1,preview-target-0,
+A12,8,실제 귀환 궤적과 피해,True,1,preview-target-0,
+A13,1,실제 비행 중 수평으로 방향을 바꾸어 명중,True,1,preview-target-0,
+A13,8,실제 비행 중 수평으로 방향을 바꾸어 명중,True,1,preview-target-0,
+A14,1,멀리서 실제 급소시 명중,True,1,preview-target-0,
+A14,8,멀리서 실제 급소시 명중,True,1,preview-target-0,
+A15,1,"모탄 1·자탄 7, 다대상 피해",True,4,preview-target-1/preview-target-2,
+A15,8,"모탄 1·자탄 7, 다대상 피해",True,4,preview-target-1/preview-target-2,
+A99,1,절명시 장거리 명중,True,1,preview-target-0,
+A99,8,절명시 장거리 명중,True,1,preview-target-0,
+M01,1,압축파 실제 직격,True,1,preview-target-0,
+M02,1,빙호 반사·수동 기폭 및 감속,True,2,preview-target-0,slowed
+M02,8,빙호 반사·수동 기폭 및 감속,True,3,preview-target-0,slowed
+M03,1,구면 파면의 실제 명중,True,1,preview-target-0,
+M03,8,구면 파면의 실제 명중,True,1,preview-target-0,
+M04,1,착탄에서 실제 뇌호 방전,True,5,preview-target-0/preview-target-1/preview-target-2,
+M04,8,착탄에서 실제 뇌호 방전,True,5,preview-target-0/preview-target-1/preview-target-2,
+M05,1,천뢰호의 다대상 수직 타격,True,3,preview-target-0/preview-target-1/preview-target-2,
+M05,8,천뢰호의 다대상 수직 타격,True,3,preview-target-0/preview-target-1/preview-target-2,
+M06,1,구형 화염 폭발 및 실제 HP 감소,True,3,preview-target-0,
+M06,8,구형 화염 폭발 및 실제 HP 감소,True,3,preview-target-0,
+M07,1,진목 설치·적 턴 접근·파진 피해,True,1,preview-target-0,
+M07,8,진목 설치·적 턴 접근·파진 피해,True,1,preview-target-0,
+M08,1,접근과 접촉 피해·이동 종료,True,1,preview-target-0,
+M08,8,접근과 접촉 피해·이동 종료,True,1,preview-target-0,
+M09,1,연결된 쌍 진목으로 실제 축지,True,0,,
+M09,8,연결된 쌍 진목으로 실제 축지,True,0,,
+M10,1,실제 부상 동행의 체력·기력 회복,True,0,,
+M10,8,실제 부상 동행의 체력·기력 회복,True,0,,
+M11,1,"벽 반사·실제 왕복 피해, 8경지 중첩 표적에 두 번 타격",True,3,preview-target-0/preview-target-1/preview-target-2,
+M11,8,"벽 반사·실제 왕복 피해, 8경지 중첩 표적에 두 번 타격",True,4,preview-target-0/preview-target-1/preview-target-2,
+M12,1,사면체 유효 모서리·면 타격과 바깥 제외,True,3,preview-target-0/preview-target-1/preview-target-2,
+M12,8,사면체 유효 모서리·면 타격과 바깥 제외,True,3,preview-target-0/preview-target-1/preview-target-2,
+M13,1,연속 실제 착탄과 피해,True,7,preview-target-0/preview-target-1,
+M13,8,연속 실제 착탄과 피해,True,8,preview-target-0/preview-target-1,
+M14,1,둥근 띠가 중앙을 비우고 타격,True,1,preview-target-0,
+M14,8,둥근 띠가 중앙을 비우고 타격,True,1,preview-target-0,
+M15,1,팔괘 기벽과 높은 표적 제외,True,2,preview-target-0/preview-target-1,
+M15,8,팔괘 기벽과 높은 표적 제외,True,2,preview-target-0/preview-target-1,
+M99,1,접근 후 활성화·감속·실제 경계 타격,True,3,preview-target-0/preview-target-1,slowed
+M99,8,접근 후 활성화·감속·실제 경계 타격,True,3,preview-target-0/preview-target-1,slowed
+O01,1,혼령탄 비행과 직접 명중,True,1,preview-target-0,
+O02,1,바위를 통과하고 대상을 스친 뒤 비행을 계속함,True,2,preview-target-0/preview-target-1,
+O02,8,바위를 통과하고 대상을 스친 뒤 비행을 계속함,True,2,preview-target-0/preview-target-1,
+O03,1,원혼비 7기와 실제 피해,True,3,preview-target-0/preview-target-1/preview-target-2,
+O03,8,원혼비 7기와 실제 피해,True,3,preview-target-0/preview-target-1/preview-target-2,
+O04,1,물리 장벽을 통과해 처음 만난 표적에서 정지,True,1,preview-target-0,
+O04,8,물리 장벽을 통과해 처음 만난 표적에서 정지,True,1,preview-target-0,
+O05,1,돌아오는 혼령의 피해,True,3,preview-target-0/preview-target-1,
+O05,8,돌아오는 혼령의 피해,True,3,preview-target-0/preview-target-1,
+O06,1,쇠약의 실제 상태와 피해,True,1,preview-target-0,curseArmor/curseAttack
+O06,8,쇠약의 실제 상태와 피해,True,1,preview-target-0,curseArmor/curseAttack
+O07,1,증오의 실제 상태와 피해,True,1,preview-target-0,betrayalUntil
+O07,8,증오의 실제 상태와 피해,True,1,preview-target-0,betrayalUntil
+O08,1,혼령의 현형·후속 탄,True,2,preview-target-0,manifested
+O08,8,혼령의 현형·후속 탄,True,2,preview-target-0,manifested
+O09,1,"편입된 대상의 실제 공격, 사역 종료와 원래 진영 복귀",True,3,preview-target-0/preview-target-1,enthrall
+O09,8,"편입된 대상의 실제 공격, 사역 종료와 원래 진영 복귀",True,7,preview-target-0/preview-target-1,enthrall
+O10,1,지박 상태·후속 혼령탄,True,4,preview-target-0,earthbind/slowed
+O10,8,지박 상태·후속 혼령탄,True,4,preview-target-0,earthbind/slowed
+O11,1,배회령의 실제 남북 이동과 소환 귀속 피해,True,1,preview-target-0,
+O11,8,배회령의 실제 남북 이동과 소환 귀속 피해,True,1,preview-target-0,
+O12,1,등불귀의 실제 경지별 추적 공격,True,1,preview-target-0,
+O12,8,등불귀의 실제 경지별 추적 공격,True,2,preview-target-0/preview-target-1,
+O13,1,호혼령의 실제 회복과 아군 방호,True,0,,soulAffinityBonus
+O13,8,호혼령의 실제 회복과 아군 방호,True,0,,soulAffinityBonus
+O14,1,먹귀 실제 포획·HP 전달·만료 방출,True,0,,eaterCaptureCount/eaterCapturedBy/eaterReleased/eaterTransferred
+O14,8,먹귀 실제 포획·HP 전달·만료 방출,True,0,,eaterCaptureCount/eaterCapturedBy/eaterReleased/eaterTransferred
+O15,1,반향령과 본체의 교차 공격,True,2,preview-target-0,
+O15,8,반향령과 본체의 교차 공격,True,2,preview-target-0,
+O16,1,만혼귀결의 실제 자혼령 수와 귀결 피해,True,20,preview-target-0/preview-target-2,
+O16,8,만혼귀결의 실제 자혼령 수와 귀결 피해,True,28,preview-target-0/preview-target-2,
+S00,1,평참 실피격,True,2,preview-target-0/preview-target-1,
+S01,1,도약 후 실제 착지 타격,True,1,preview-target-0,
+S01,8,도약 후 실제 착지 타격,True,1,preview-target-0,
+S02,1,사생참 체력 소비와 적 HP 감소,True,2,preview-target-0/preview-target-1,
+S02,8,사생참 체력 소비와 적 HP 감소,True,2,preview-target-0/preview-target-1,
+S03,1,횡참 sector 타격,True,1,preview-target-0,
+S03,8,횡참 sector 타격,True,1,preview-target-0,
+S04,1,상판에서 1.5m 이상 수동 급강하 후 착지 피해,True,1,preview-target-0,
+S04,8,상판에서 1.5m 이상 수동 급강하 후 착지 피해,True,1,preview-target-0,
+S05,1,회전 한 번으로 주위 세 표적 타격,True,3,preview-target-0/preview-target-1/preview-target-2,
+S05,8,회전 한 번으로 주위 세 표적 타격,True,3,preview-target-0/preview-target-1/preview-target-2,
+S06,1,이동 경로 회전 베기와 착지,True,3,preview-target-0/preview-target-1/preview-target-2,
+S06,8,이동 경로 회전 베기와 착지,True,3,preview-target-0/preview-target-1/preview-target-2,
+S07,1,실제 연속 베기,True,2,preview-target-0/preview-target-1,
+S07,8,실제 연속 베기,True,2,preview-target-0/preview-target-1,
+S08,1,적 공격 수신·응수세 반격,True,1,preview-target-0,martialGuard
+S08,8,적 공격 수신·응수세 반격,True,1,preview-target-0,martialGuard
+S09,1,반달 검기의 실제 비행과 피해,True,1,preview-target-0,
+S09,8,반달 검기의 실제 비행과 피해,True,1,preview-target-0,
+S10,1,실제 견인 이동 및 검기의 타격,True,2,preview-target-0,
+S10,8,실제 견인 이동 및 검기의 타격,True,2,preview-target-0,
+S11,1,검기의 실제 관통,True,3,preview-target-0/preview-target-2/preview-target-4,
+S11,8,검기의 실제 관통,True,3,preview-target-0/preview-target-2/preview-target-4,
+S12,1,여러 공전 검기의 실제 타격,True,3,preview-target-0/preview-target-1,
+S12,8,여러 공전 검기의 실제 타격,True,8,preview-target-0/preview-target-1,
+S13,1,파진연격 착지 뒤 실제 평참 후속,True,3,preview-target-0/preview-target-1,meleeFollow
+S13,8,파진연격 착지 뒤 실제 평참 후속,True,3,preview-target-0/preview-target-1,meleeFollow
+S14,1,검압 실제 종점 피해,True,2,preview-target-0/preview-target-1,
+S14,8,검압 실제 종점 피해,True,2,preview-target-0/preview-target-1,
+S15,1,지면 돌격과 타격·착지,True,2,preview-target-0/preview-target-1,
+S15,8,지면 돌격과 타격·착지,True,2,preview-target-0/preview-target-1,

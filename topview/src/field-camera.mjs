@@ -8,6 +8,7 @@ export function followField(scene,e,dt,projection,width,height){
   const b=e.b,active=e.active,now=performance.now(),axis=projection.forward(1,1);
   scene.artilleryTrackingZ=undefined;
   if(scene.cutscene?.camera(scene,e,width,height)){
+    scene.moveLook=null;
     if(scene.cutscene.card.reinforcement)inserts?.interrupt(scene);
     return;
   }
@@ -20,6 +21,7 @@ export function followField(scene,e,dt,projection,width,height){
   const returning=scene.storyTween?.cutscene&&!scene.storyFrozen;
   const inserted=!returning&&inserts?.update(scene,e,width,height,now);
   if(inserted&&attack?.blocksFocus(scene))Object.assign(scene,before);
+  let moveFollow=false;
   if(!inserted){
     if(scene.storyFrame)story?.apply(scene,e,now);
     else if(scene.storyTween){
@@ -47,11 +49,27 @@ export function followField(scene,e,dt,projection,width,height){
       else if(missile){p=offset(missile,bowPlane);speed=7;}
       else if(reviewing&&b.reviewFocus){p=b.reviewFocus;speed=7.2;}
       else if(focus){p=actorPoint(focus);speed=6;}
-      else{p=actorPoint(active);speed=4.2;}
-      const amount=scene.reducedMotion.matches?1:Math.min(1,dt*speed);
+      else if(e.usesWorldCombat&&b.side===0&&b.phase==='aim'&&!scene.artilleryView&&!scene.artilleryTransition&&
+        !scene.aimMode?.()&&!active.retreat){
+        moveFollow=true;
+        const base=actorPoint(active),foot=e.actorWorld(active),heading=active.tvHeading;
+        const reduced=scene.reducedMotion.matches,walking=active.moving>.01&&!active.airborne;
+        const scale=e.combat3d.scale,look=reduced?0:(walking?1:.27)*scale;
+        const x=(heading?.x??active.facing)*look,y=(heading?.y??0)*look;
+        const m=scene.moveLook?.actor===active.id?scene.moveLook:
+          {actor:active.id,x:0,y:0,z:foot.z,carryX:scene.x-base.x,carryY:scene.y-base.y};
+        const smooth=reduced?1:-Math.expm1(-dt/.23);
+        m.x+=(x-m.x)*smooth;m.y+=(y-m.y)*smooth;m.z+=(foot.z-m.z)*smooth;
+        m.carryX*=1-smooth;m.carryY*=1-smooth;
+        scene.moveLook=m;
+        scene.artilleryTrackingZ=m.z;
+        p={x:base.x+m.x+m.carryX,y:base.y+m.y+m.carryY};
+      }else{p=actorPoint(active);speed=4.2;}
+      const amount=moveFollow||scene.reducedMotion.matches?1:Math.min(1,dt*speed);
       scene.x+=(p.x-scene.x)*amount;scene.y+=(p.y-scene.y)*amount;
     }
   }
+  if(!moveFollow)scene.moveLook=null;
   const point=projection.forward(scene.x,scene.y);
   scene.placeCamera(point.x,point.y,scene.scale/axis.x);
   inserts?.checkpoint(scene);

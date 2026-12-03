@@ -22,7 +22,7 @@ function edgeSurface(packet){
       if(left>west+.11&&right<east-.11&&top>north+.11&&bottom<south-.11)continue;
       const determinant=ux*vz-uz*vx;
       if(Math.abs(determinant)<1e-8)continue;
-      const triangle={ax,ay,az,ux,uy,uz,vx,vy,vz,inverse:1/determinant,water:kind==='water'};
+      const triangle={ax,ay,az,ux,uy,uz,vx,vy,vz,inverse:1/determinant,kind};
       for(let x=Math.floor(left/tile);x<=Math.floor(right/tile);x++){
         for(let z=Math.floor(top/tile);z<=Math.floor(bottom/tile);z++){
           const index=x+','+z;
@@ -34,16 +34,16 @@ function edgeSurface(packet){
     }
   }
   return (x,z)=>{
-    let land=-Infinity,water=-Infinity;
+    let land=-Infinity,water=-Infinity,kind='grass';
     for(const t of cells.get(Math.floor(x/tile)+','+Math.floor(z/tile))??[]){
       const dx=x-t.ax,dz=z-t.az;
       const u=(dx*t.vz-dz*t.vx)*t.inverse,v=(t.ux*dz-t.uz*dx)*t.inverse;
       if(u<-.0001||v<-.0001||u+v>1.0001)continue;
       const y=t.ay+t.uy*u+t.vy*v;
-      if(t.water)water=Math.max(water,y);
-      else land=Math.max(land,y);
+      if(t.kind==='water')water=Math.max(water,y);
+      else if(y>land){land=y;kind=t.kind;}
     }
-    return {land,water};
+    return {land,water,kind};
   };
 }
 
@@ -107,7 +107,7 @@ function mountainHeight(ranges,x,z){
 
 function apronGeometry(sample,ranges,side,other,outward,flip){
   const segments=Math.ceil((side[1]-side[0])/1.65), stride=segments+1;
-  const positions=[], weights=[], indices=[];
+  const positions=[], weights=[], edgeProfile=[], indices=[];
   const coord=(t,d)=>{
     const s=lerp(side[0],side[1],t)+(2*t-1)*d;
     const v=other+outward*d;
@@ -117,7 +117,11 @@ function apronGeometry(sample,ranges,side,other,outward,flip){
     const [x,z]=coord(i/segments,0), inner=coord(i/segments,-.07);
     const edge=sample(x,z), near=sample(...inner);
     const ground=Number.isFinite(edge.land)?edge.land:Number.isFinite(near.land)?near.land:0;
+    const kind=Number.isFinite(edge.land)?edge.kind:near.kind;
     return {ground:Math.min(ground,edge.water>ground-.28?edge.water-.24:Infinity),
+      grade:Number.isFinite(near.land)?THREE.MathUtils.clamp((ground-near.land)/.07,-.32,.32):0,
+      stone:['rock','cliff','bank','stairs'].includes(kind)?1:0,
+      track:['path','pathEdge','ramp','dirt'].includes(kind)?1:0,
       channel:edge.water>ground-.28};
   });
   // Narrow channels widen into the valley as their existing long banks recede.
@@ -133,7 +137,8 @@ function apronGeometry(sample,ranges,side,other,outward,flip){
     const valley=channelNear*smoothstep(t,0,.10)*(1-smoothstep(t,.90,1));
     const mass=mountainHeight(ranges,x,z);
     const localRise=mass*(.90+variation*.17)+(grove-.46)*(1.15+mass*.095);
-    let y=lerp(edge.ground,-.45,fall)-(.012+Math.min(d,7)*.13);
+    const continuation=edge.ground+edge.grade*Math.min(d,2.7)*(1-smoothstep(d,2.7,8.7));
+    let y=lerp(continuation,-.45,fall)-(.012+smoothstep(d,1.1,12)*.90);
     y+=rise*lerp(localRise,-1.85,valley*.88);
     y=lerp(y,-11+variation*4,tail);
     const existing=sample(x,z);
@@ -141,6 +146,7 @@ function apronGeometry(sample,ranges,side,other,outward,flip){
       existing.water===-Infinity?Infinity:existing.water-.23);
     positions.push(x,y,z);
     weights.push(grove,fall,valley*rise);
+    edgeProfile.push(d,edge.stone,edge.track);
   }
   // Let the light pick out the slope of each spur across a smooth shared mesh.
   const reverse=flip?outward<0:outward>0;
@@ -152,6 +158,7 @@ function apronGeometry(sample,ranges,side,other,outward,flip){
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   geometry.setAttribute('surfaceMix',new THREE.Float32BufferAttribute(weights,3));
+  geometry.setAttribute('edgeProfile',new THREE.Float32BufferAttribute(edgeProfile,3));
   geometry.setIndex(indices);
   geometry.userData.reverse=reverse;
   geometry.computeVertexNormals();
@@ -181,6 +188,8 @@ function canopyHull(){
   const result=new THREE.BufferGeometry();
   result.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
   result.setAttribute('surfaceMix',new THREE.Float32BufferAttribute(colors,3));
+  result.setAttribute('edgeProfile',new THREE.Float32BufferAttribute(
+    Array.from({length:vertices.length/3},()=>[103,0,0]).flat(),3));
   result.setIndex(indices);
   result.computeVertexNormals();
   return result;
@@ -232,9 +241,9 @@ function placeCanopies(slope,hull,material){
 
 
 const vertexShader=`
-attribute vec3 surfaceMix;
-varying vec3 point, surfaceNormal;
-varying vec3 blend;
+attribute vec3 surfaceMix, edgeProfile;
+varying vec3 point, surfaceNormal, blend, nearSurface;
+varying float viewDepth;
 void main(){
   vec4 local=vec4(position,1.);
   vec3 localNormal=normal;
@@ -245,17 +254,22 @@ void main(){
   point=(modelMatrix*local).xyz;
   surfaceNormal=mat3(modelMatrix)*localNormal;
   blend=surfaceMix;
-  gl_Position=projectionMatrix*modelViewMatrix*local;
+  nearSurface=edgeProfile;
+  vec4 eye=modelViewMatrix*local;
+  viewDepth=-eye.z;
+  gl_Position=projectionMatrix*eye;
 }
 `;
 const fragmentShader=`
 uniform vec3 ridgeTint,ridgeShade,ridgeMist,lightTint,lightDirection;
-uniform sampler2D clouds,grassMap,canopyAlbedo,canopyDetail;
+uniform sampler2D clouds,grassMap,trackMap,stoneMap,canopyAlbedo,canopyDetail;
 uniform bool forestReady;
-uniform vec3 grassTint;
-uniform float grassFrequency,seamLight;
-varying vec3 point,surfaceNormal;
-varying vec3 blend;
+uniform vec3 grassTint,trackTint,stoneTint,fillSky,fillEarth,air;
+uniform vec3 nearFrequency;
+uniform vec2 fogDepth;
+uniform float keyStrength;
+varying vec3 point,surfaceNormal,blend,nearSurface;
+varying float viewDepth;
 void main(){
   vec3 normal=normalize(surfaceNormal);
   vec2 uv=point.xz;
@@ -274,13 +288,6 @@ void main(){
   vec3 rock=mix(ridgeTint,ridgeMist,.34)*(.55+face*.39+wash*.46);
   vec3 land=mix(shade*(.68+forest*.54)*(.72+wash*.42),rock,stone);
   land=mix(land,land*(lightTint*.5+vec3(.63)),face*.35);
-  // Sample the same forest substrate at the join, then leave the open field
-  // color behind as the terrain drops into the wooded valley.
-  if(grassFrequency>0. && blend.y<.60) {
-    vec3 ground=texture2D(grassMap,uv*grassFrequency).rgb*grassTint;
-    ground*=mix(vec3(1.09,1.08,.60),lightTint,.22)*seamLight*(.88+shape*.31);
-    land=mix(ground,land,smoothstep(.025,.60,blend.y+shape*.035));
-  }
   float distanceToEye=distance(point,cameraPosition);
 
   float wet=max(0.,blend.z);
@@ -307,20 +314,41 @@ void main(){
   float mist=clamp(smoothstep(18.,141.,distanceToEye)*.75+
     wet*smoothstep(10.,76.,distanceToEye)*.24,0.,.94);
   vec3 color=mix(land,ridgeMist,mist);
+  if(nearSurface.x<19. && nearFrequency.x>0.){
+    vec3 ground=texture2D(grassMap,uv*nearFrequency.x).rgb*grassTint;
+    if(nearSurface.y>.001)ground=mix(ground,texture2D(stoneMap,uv*nearFrequency.z).rgb*stoneTint,nearSurface.y);
+    if(nearSurface.z>.001)ground=mix(ground,texture2D(trackMap,uv*nearFrequency.y).rgb*trackTint,nearSurface.z);
+    vec3 irradiance=mix(fillEarth,fillSky,normal.y*.5+.5)+lightTint*keyStrength*max(0.,dot(normal,lightDirection));
+    ground*=irradiance*.31830989*(.88+.17*shape);
+    #ifdef TONE_MAPPING
+      ground=toneMapping(ground);
+    #endif
+    ground=mix(ground,air,smoothstep(fogDepth.x,fogDepth.y,viewDepth));
+    color=mix(ground,color,smoothstep(1.1,19.,nearSurface.x));
+  }
   gl_FragColor=vec4(color,1.);
   #include <colorspace_fragment>
 }
 `;
 
-export function buildWorldHorizon(world,packet,stage,sky,grass,art){
+export function buildWorldHorizon(world,packet,stage,sky,grass,art,textures){
   const [west,north,east,south]=packet.bounds;
   const sample=edgeSurface(packet), ranges=ridges(packet.bounds,stage);
-  const keys=['ridgeTint','ridgeShade','ridgeMist','lightTint','lightDirection','clouds','seamLight','canopyAlbedo','canopyDetail','forestReady'];
+  const keys=['ridgeTint','ridgeShade','ridgeMist','lightTint','lightDirection','clouds','air','canopyAlbedo','canopyDetail','forestReady'];
   const uniforms=Object.fromEntries(keys.map(key=>[key,sky[key]]));
   uniforms.grassMap={value:grass?.map??null};
   uniforms.grassTint={value:grass?.color??new THREE.Color(0xffffff)};
-  uniforms.grassFrequency={value:grass?.map?(art?artFrequency.forest:.45):0};
-  const material=new THREE.ShaderMaterial({uniforms,vertexShader,fragmentShader,toneMapped:false});
+  uniforms.trackMap={value:textures?.get('cc0-track-color')??grass?.map??null};
+  uniforms.stoneMap={value:textures?.get('cc0-granite-color')??grass?.map??null};
+  uniforms.trackTint={value:new THREE.Color(art?.materialFinish?0xd4cec8:0xd5c8b1)};
+  uniforms.stoneTint={value:new THREE.Color(art?.materialFinish?0xc6c9cf:0xc9cbc2)};
+  uniforms.nearFrequency={value:grass?.map?new THREE.Vector3(art?artFrequency.forest:.45,
+    art?artFrequency.track:.68,art?artFrequency.granite:.66):new THREE.Vector3()};
+  uniforms.fillSky={value:new THREE.Color()};
+  uniforms.fillEarth={value:new THREE.Color()};
+  uniforms.fogDepth={value:new THREE.Vector2(28,106)};
+  uniforms.keyStrength={value:1.93};
+  const material=new THREE.ShaderMaterial({uniforms,vertexShader,fragmentShader,toneMapped:true});
   const group=new THREE.Group();
   group.name='Outer valleys and foothills';
   const corners=new Map();
@@ -351,7 +379,15 @@ export function buildWorldHorizon(world,packet,stage,sky,grass,art){
     if(groves)group.add(groves);
   }
   world.add(group);
+  const tint=new THREE.Color();
   return {
+    look(left,right,mix){
+      const fill=lerp(left.fill,right.fill,mix);
+      uniforms.fillSky.value.setHex(left.sky).lerp(tint.setHex(right.sky),mix).multiplyScalar(fill);
+      uniforms.fillEarth.value.setHex(left.ground).lerp(tint.setHex(right.ground),mix).multiplyScalar(fill);
+      uniforms.keyStrength.value=lerp(left.strength,right.strength,mix);
+      uniforms.fogDepth.value.set(world.fog.near,world.fog.far);
+    },
     show(open){group.visible=open;},
     dispose(){
       group.removeFromParent();
