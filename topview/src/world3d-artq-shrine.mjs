@@ -42,4 +42,5 @@ export function dressShrine(group,placed){
   mesh.receiveShadow=true;
   mesh.raycast=()=>{};
   group.add(mesh);
+  return finish;
 }

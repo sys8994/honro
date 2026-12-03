@@ -392,7 +392,8 @@ async function buildLegacyWorldProps(map, group, terrain, art, animatedGate) {
     placed.set(object.id, {asset: object.asset, transform, modelCount: models.length});
   }
   let triangles=0,drawBatches=0,alphaTriangles=0;
-  const built=[];
+  const built=[],rendered=[],cutawayMaterials=new Map(),visualHits=[];
+  const visualBounds=new THREE.Box3(),visualEnd=new THREE.Vector3();
   function instanceBatch(model,instances,lookupOnly=false,displayOnly=false){
     const material=finishes.get(model)??model.material;
     const mesh = new THREE.InstancedMesh(model.geometry, material, instances.length);
@@ -409,6 +410,7 @@ async function buildLegacyWorldProps(map, group, terrain, art, animatedGate) {
     group.add(mesh);
     built.push(mesh);
     if(!lookupOnly){
+      rendered.push(mesh);
       const count=(mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count)/3*mesh.count;
       drawBatches++;
       triangles+=count;
@@ -429,11 +431,49 @@ async function buildLegacyWorldProps(map, group, terrain, art, animatedGate) {
       matrix:new THREE.Matrix4().multiplyMatrices(matrix,display.matrixWorld),id
     })),false,true);
   }
+  function cutawayMaterial(source,install){
+    let material=cutawayMaterials.get(source);
+    if(!material){
+      // The GLB library shares source materials with the editor and other scenes.
+      material=source.clone();
+      material.onBeforeCompile=source.onBeforeCompile;
+      material.customProgramCacheKey=source.customProgramCacheKey.bind(source);
+      install(material);
+      cutawayMaterials.set(source,material);
+    }
+    return material;
+  }
   return {
     placed,instances:placed.size,batches:drawBatches,triangles,alphaTriangles,
+    installCutaway(install){
+      const variant=source=>cutawayMaterial(source,install);
+      for(const mesh of rendered)mesh.material=variant(mesh.material);
+      return variant;
+    },
+    visualOccluded(caster,firstVisible,distance){
+      const far=caster.far;
+      caster.far=distance;
+      visualBounds.makeEmpty().expandByPoint(caster.ray.origin).expandByPoint(caster.ray.at(distance,visualEnd));
+      try{
+        for(const mesh of rendered){
+          if(!mesh.visible)continue;
+          // The sector box is already in world coordinates for these placed batches.
+          // Use the visible variant in place of the hidden editor lookup mesh.
+          if(!visualBounds.intersectsBox(mesh.boundingBox)||!caster.ray.intersectsBox(mesh.boundingBox))continue;
+          visualHits.length=0;
+          THREE.InstancedMesh.prototype.raycast.call(mesh,caster,visualHits);
+          if(firstVisible(visualHits))return true;
+        }
+        return false;
+      }finally{
+        visualHits.length=0;
+        caster.far=far;
+      }
+    },
     dispose() {
       for(const mesh of built){mesh.removeFromParent();mesh.dispose();}
       for(const [model,material] of finishes)if(material!==model.material)material.dispose();
+      for(const material of cutawayMaterials.values())material.dispose();
     },
   };
 }
