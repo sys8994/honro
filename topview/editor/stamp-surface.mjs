@@ -1,4 +1,5 @@
 import {buildCtePacket, CTE_SCHEMA, GROUND_MATERIALS, cteTerrainTopology, cteWaterGeometry} from '../src/cte/map.mjs';
+import {vegetationProfile} from '../src/cte/vegetation.mjs';
 import {mapDrainedBasins,remapAutoBasin,uniqueId} from './document.mjs';
 import {copyTerrain, pasteTerrain, transformMap} from './terrain-edit.mjs';
 import {terrainNoise} from './terrain-noise.mjs';
@@ -76,21 +77,25 @@ function cleanStamp({id,name,source,warnings=[]}) {
   if(source?.schemaVersion!==CTE_SCHEMA||!Array.isArray(source.water)||!Array.isArray(source.structures))
     throw Error('지원하는 CTE 스탬프 원본이 아닙니다.');
   if(!source.structures.every(row=>row?.kind==='waterfall'))throw Error('스탬프는 수역과 폭포만 함께 담을 수 있습니다.');
+  const entities=source.entities??[];
+  if(!Array.isArray(entities)||entities.some(row=>row?.kind!=='doodad'||!vegetationProfile(row.asset)||
+      typeof row.id!=='string'||![row.x,row.y].every(finite)))throw Error('스탬프 자연물 좌표와 에셋을 확인하세요.');
   const clip={schemaVersion:CTE_SCHEMA,mapId:'stamp-source',grid:structuredClone(source.grid),terrain:structuredClone(source.terrain),
-    water:structuredClone(source.water),structures:structuredClone(source.structures),entities:[],locations:[],
+    water:structuredClone(source.water),structures:structuredClone(source.structures),entities:structuredClone(entities),locations:[],
     ...(source.hydrology?{hydrology:structuredClone(source.hydrology)}:{}),
     ...(source.waterPolicy==='depth'?{waterPolicy:'depth'}:null)};
   const topology=cteTerrainTopology(clip),{width,height}=clip.grid;
-  if(clip.water.length||clip.structures.length)buildCtePacket(clip);
+  if(clip.water.length||clip.structures.length)buildCtePacket({...clip,entities:[]});
   const storedId=id??stampId(name,clip);
   if(typeof storedId!=='string'||!/^stamp-[a-z0-9-]{1,64}$/.test(storedId))throw Error('유효한 스탬프 ID가 아닙니다.');
   return {id:storedId,name,width,height,baseHeight:referenceHeight(topology,width/2,height/2),
     thumbnail:thumbnail(clip,topology),source:clip,warnings:Array.isArray(warnings)?warnings.filter(v=>typeof v==='string'):[]};
 }
 
-export function createTerrainStamp(map,rect,{name='새 스탬프',includeWater=false}={}) {
+export function createTerrainStamp(map,rect,{name='새 스탬프',includeWater=false,includeVegetation=false}={}) {
   validRect(map.grid,rect);
-  const clip=copyTerrain(map,rect),warnings=[];
+  const clip=copyTerrain(map,rect,{vegetation:includeVegetation}),warnings=[];
+  if(clip.entities.some(row=>row.attachment?.invalid))warnings.push('스탬프 경계에서 잘린 절벽 부착은 배치 검사에 표시됩니다.');
   const complete=new Set(map.water.filter(row=>row.cells.every(([x,y])=>contains(rect,x,y))).map(row=>row.id));
   if(includeWater){
     const clipped=clip.water.filter(row=>!complete.has(row.id));
@@ -138,6 +143,7 @@ function scaleClip(source,scale) {
     terrain.voidMask.push(source.terrain.voidMask[i]);
   }
   const scaled={...source,terrain,grid:{...old,width,height}};
+  scaled.entities=source.entities.map(row=>({...row,x:old.origin[0]+(row.x-old.origin[0])*scale,y:old.origin[1]+(row.y-old.origin[1])*scale}));
   if(source.hydrology)scaled.hydrology=mapDrainedBasins(source.hydrology,
     point=>point.map((coordinate,i)=>old.origin[i]+(coordinate-old.origin[i])*scale));
   return scaled;
@@ -206,7 +212,7 @@ function blendSeam(draft,original,rect,feather) {
 }
 
 export function previewTerrainStamp(map,stamp,{x,y,rotation=0,flipX=false,flipY=false,scale=1,
-  heightMode='relative',zOffset=0,feather=0,includeWater=true}={}) {
+  heightMode='relative',zOffset=0,feather=0,includeWater=true,includeVegetation=true}={}) {
   if(!stamp?.source)throw Error('배치할 지형 스탬프를 선택하세요.');
   if(![0,90,180,270].includes(rotation)||![1,2].includes(scale)||
       !['relative','absolute'].includes(heightMode)||!finite(zOffset)||!finite(feather)||feather<0||feather>8)
@@ -236,7 +242,7 @@ export function previewTerrainStamp(map,stamp,{x,y,rotation=0,flipX=false,flipY=
   // Paste its own members using the same compiler-facing clipboard routine,
   // then merge with the existing registry and remap only the imported refs.
   draft.water=[];
-  pasteTerrain(draft,clip,x,y,offset);
+  pasteTerrain(draft,clip,x,y,offset,{vegetation:includeVegetation});
   const incoming=draft.water,ids=new Map();
   draft.water=existingWater;
   for(const row of incoming){

@@ -127,6 +127,10 @@ summary { cursor: pointer }
 .palette-row label, .inline-field { display: flex; gap: 5px; align-items: center; justify-content: space-between; color: var(--muted); min-width: 0 }
 .palette-row label input, .inline-field input[type=number] { width: 70px; min-height: 29px }
 .inline-field select { max-width: 127px; min-height: 29px }
+.vegetation-settings .check-field { display: flex; align-items: center; gap: 6px }
+.vegetation-settings .palette-row > label { flex: 1 0 100% }
+.vegetation-settings [hidden] { display: none }
+.inspector-form fieldset { border: 1px solid var(--border); min-width: 0; padding: 7px }
 .sculpt-toggle { display: flex; align-items: center; gap: 6px; color: var(--muted) }
 .sculpt-toggle input { accent-color: var(--accent) }
 .preset { min-width: 32px }

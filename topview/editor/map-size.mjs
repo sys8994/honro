@@ -1,5 +1,6 @@
 import {cteBounds,cteTerrainTopology,cteWaterGeometry,validateCteBounds} from '../src/cte/map.mjs';
 import {previewFlood,waterCells,waterHalfRefs,wetPolygon} from '../src/cte/water.mjs';
+import {remapCliffAttachment} from '../src/cte/vegetation.mjs';
 import {RESIZE_ANCHORS} from './terrain-edit.mjs';
 import {mapDrainedBasins,mapStructurePoints} from './document.mjs';
 
@@ -244,9 +245,10 @@ export function fitMapSize(source,width,height,anchor='center',{cellMeters=sourc
   });
   map.entities=source.entities.map(row=>{
     const [x,y]=world([row.x,row.y]);
-    if(uniformScale!==undefined)return {...row,x,y};
+    const fitted=remapCliffAttachment(row,source,map,world);
+    if(uniformScale!==undefined)return {...fitted,x,y};
     const angle=row.rotation??0,[a,b]=world([row.x+Math.cos(angle),row.y-Math.sin(angle)]);
-    return {...row,x,y,rotation:Math.atan2(y-b,a-x)};
+    return {...fitted,x,y,rotation:Math.atan2(y-b,a-x)};
   });
   map.locations=source.locations.map(row=>{
     const {x,y,width,height}=row.rect;

@@ -6,7 +6,9 @@ import {TERRAIN_PRESETS,generateTerrain,contextTerrain} from './random-terrain.m
 import {createTerrainStamp,previewTerrainStamp,readStampLibrary,writeStampLibrary,autoSurface} from './stamp-surface.mjs';
 import {sketchTerrain,gradeTerrain} from './guide-terrain.mjs';
 import {renderTerrainPalette,layerIcon,chromeIcon,chromeCommand,syncEditorChrome,installEditorChrome} from './ui.mjs';
-import {applyCteHydrology,buildCtePacket,loadCteMap,serializeCteMap,previewCteFlood,cteBounds,GROUND_MATERIALS} from '../src/cte/map.mjs';
+import {applyCteHydrology,buildCtePacket,cliffAttachmentAt,draftCtePlacement,loadCteMap,serializeCteMap,previewCteFlood,cteBounds,GROUND_MATERIALS} from '../src/cte/map.mjs';
+import {cliffAttachmentPose,cliffEdgeId,remapCliffAttachment,vegetationProfile} from '../src/cte/vegetation.mjs';
+import {freshVegetationSeed,nextVegetationSeed,updateVegetationRows,vegetationCandidate,vegetationDefaults,vegetationLabels} from './vegetation-tools.mjs';
 import {traceWaterfall} from '../src/cte/waterfalls.mjs';
 import {CTE_ACTORS,cteActor} from '../src/cte/editor-actors.mjs';
 import actOneMaps from './act1/index.mjs?v=2';
@@ -22,6 +24,7 @@ const fixed=(n,places=2)=>Number.isFinite(n)?Number(n.toFixed(places)):0;
 const world=$('world'),mini=$('minimap'),dialog=$('dialog'),loading=$('loading');
 const mapFile=$('map-file'),form=$('dialog-form');
 const storageKey='honro-cte-editor-recovery-v1',playKey='honro-cte-editor-test',stampKey='honro-cte-editor-stamps-v1';
+const vegetationKey='honro-cte-editor-vegetation-v1';
 const catalogUrl=new URL('../editable/terrain/doodads.json',import.meta.url);
 const LabUrl=new URL('../editable/cte/cte-lab.hmap.json',import.meta.url);
 const terrainColors={grass:'#697b58',dirt:'#9a7758',rock:'#8a8e83',path:'#bba57b'};
@@ -32,6 +35,7 @@ const terrainTools={material:'재질',raise:'올리기',lower:'내리기',platea
   cliff:'절벽',eraseCliff:'절벽 잇기',water:'물길 조형',eraseWater:'물 지우기',fill:'재질 채우기',flood:'물 채우기',flow:'흐름 방향'};
 const surfacePresets=TERRAIN_PRESETS.map(row=>[row.id,row.name]);
 const elevationTools=new Set(['raise','lower','plateau','smooth']);
+const cliffPlantHelp='절벽에 붙이려면 절벽 부착을 지원하는 자연물의 경사 접지를 켜세요.';
 const structureNames={bridge:'교량',stairs:'계단',ramp:'경사로',waterfall:'폭포'};
 const transformNames={rotateCW:'시계 방향 90° 회전',flipX:'좌우 반전',flipY:'상하 반전',mirrorX:'왼쪽 → 오른쪽 대칭',mirrorY:'위쪽 → 아래쪽 대칭'};
 const assetNames={pine_a:'소나무',pine_b:'굽은 소나무',rock_small:'작은 바위',rock_large:'큰 바위',schist:'편암',
@@ -54,6 +58,8 @@ let catalog,actors,map,view,packet,movement,placements,issues=[],indexedRows,iss
 let openHandle,savedRevision,pointer,pendingFrame=0,miniFrame=0,dialogApply,dialogUpdate,dialogAction,dialogPreview,recoveryTimer;
 let pendingFull=false,issueListDirty=true,pendingStampId;
 const pendingEntities=new Set(),pendingLocations=new Set(),nextIds=new Map();
+const vegetationSeeds=new Map();
+let vegetationSettings={},nextPlant=null;
 let boundsPreview,domainCache,stampLibrary=[],objectOverlay;
 const performanceSamples=[];
 const compilePhases=[],compileCache={};
@@ -234,6 +240,8 @@ function renderAssetGrid() {
 }
 
 function renderPalette() {
+  const placementOpen=$('palette').querySelector('[data-placement-settings]')?.open;
+  const advancedOpen=$('palette').querySelector('[data-vegetation-advanced]')?.open;
   $('palette-title').textContent=layerNames[state.layer]+' 팔레트';
   let html='';
   if(state.layer==='terrain')html=terrainPalette();
@@ -251,7 +259,8 @@ function renderPalette() {
       if(def?.airborne)html+=stateInput('airZ','공중 Z m',state.airZ,'step=".1"');
     }
     const scale=state.layer==='doodads'||state.building?stateInput('scale','크기',state.scale,'min=".55" max="1.6" step=".05"'):'';
-    html+=`<details class="panel-options"><summary>배치 설정</summary><div class="palette-row">${scale}${stateInput('rotation','방향 °',state.rotation,'step="5"')}</div></details>`;
+    const profile=!unitLayer&&vegetationProfile(selected);
+    html+=`<details class="panel-options" data-placement-settings ${profile?'data-vegetation-settings':''} ${placementOpen?'open':''}><summary>배치 설정</summary><div class="palette-row">${scale}${stateInput('rotation','방향 °',state.rotation,'step="5"')}</div>${profile?vegetationPalette(selected,profile,advancedOpen):''}</details>`;
   }
   if(state.layer==='structures'){
     if(autoHydrology()&&state.structure==='waterfall')state.structure='bridge';
@@ -278,6 +287,67 @@ function renderPalette() {
   renderAssetGrid();
   renderWaterControls();
   status();
+}
+const vegetationCheck=(key,label,value)=>`<label class="check-field"><input type="checkbox" data-veg="${key}" ${value?'checked':''}><span>${label}</span></label>`;
+const vegetationNumber=(key,label,value,limits)=>`<label class="inline-field"><span>${label}</span><input type="number" data-veg="${key}" value="${encode(value)}" ${limits}></label>`;
+function seedForAsset(asset) {
+  if(!vegetationSeeds.has(asset))vegetationSeeds.set(asset,freshVegetationSeed());
+  return vegetationSeeds.get(asset);
+}
+function currentPlant() {
+  if(state.layer!=='doodads'||!vegetationProfile(state.asset))return null;
+  const asset=state.asset,seed=seedForAsset(asset),settings=vegetationSettings[asset];
+  if(nextPlant?.asset!==asset||nextPlant.seed!==seed||nextPlant.settings!==settings||nextPlant.scale!==state.scale||nextPlant.rotation!==state.rotation){
+    nextPlant={asset,seed,settings,scale:state.scale,rotation:state.rotation,
+      shape:vegetationCandidate(asset,seed,settings,{scale:state.scale,rotation:state.rotation*Math.PI/180})};
+  }
+  return nextPlant.shape;
+}
+function vegetationPalette(asset,profile,advancedOpen) {
+  const settings={...vegetationDefaults,...vegetationSettings[asset]};
+  const limits='min="-1" max="1" step=".05"';
+  return `<div class="vegetation-settings">${vegetationCheck('auto','자동 변형',settings.auto)}
+    <div class="vegetation-random" ${settings.auto?'':'hidden'}>${vegetationNumber('scaleMin','크기 최소',settings.scaleMin,'min=".55" max="1.6" step=".05"')}
+    ${vegetationNumber('scaleMax','크기 최대',settings.scaleMax,'min=".55" max="1.6" step=".05"')}
+    ${vegetationCheck('yaw','방향 무작위',settings.yaw)}${vegetationCheck('tint','색조 변주',settings.tint)}
+    ${vegetationNumber('strength','변형 강도',settings.strength,'min="0" max="1" step=".05"')}</div>
+    ${vegetationCheck('slopeAdapt','경사 접지',settings.slopeAdapt)}
+    <details class="panel-options" data-vegetation-advanced ${advancedOpen?'open':''}><summary>고급</summary>
+      <div class="palette-row">${vegetationNumber('seed','다음 Seed',seedForAsset(asset),'min="0" max="4294967295" step="1"')}
+      <button type="button" data-veg-reroll data-tip="다음 배치 Seed를 다시 뽑습니다.">재추첨</button></div>
+      <label class="inline-field"><span>변형 부위</span><select data-veg-part aria-label="변형 부위"><option value="">전체</option>${profile.parameters.map(key=>option(key,vegetationLabels[key],settings.part)).join('')}</select></label>
+      ${profile.parameters.map(key=>`<div class="palette-row" data-veg-parameter="${key}" ${settings.part&&settings.part!==key?'hidden':''}>
+      ${vegetationNumber(`${key}-min`,`${vegetationLabels[key]} 최소`,settings.limits?.[key]?.min??-1,limits)}${vegetationNumber(`${key}-max`,`${vegetationLabels[key]} 최대`,settings.limits?.[key]?.max??1,limits)}</div>`).join('')}
+    </details></div>`;
+}
+function syncVegetationSeed(seed) {
+  vegetationSeeds.set(state.asset,seed);
+  const input=$('palette').querySelector('[data-veg="seed"]');
+  if(input&&input!==document.activeElement)input.value=seed;
+}
+function changeVegetationSetting(input) {
+  const key=input.dataset.veg,asset=state.asset;
+  if(!vegetationProfile(asset))return;
+  if(key==='seed'){
+    if(input.validity.valid&&Number.isInteger(input.valueAsNumber))syncVegetationSeed(input.valueAsNumber);
+  }else{
+    const previous=vegetationSettings[asset]??{},settings={...previous};
+    if(input.hasAttribute('data-veg-part')){
+      settings.part=input.value;
+      for(const row of all('[data-veg-parameter]',$('palette')))row.hidden=Boolean(settings.part&&row.dataset.vegParameter!==settings.part);
+    }else if(input.type==='checkbox'){
+      settings[key]=input.checked;
+      if(key==='auto')$('palette').querySelector('.vegetation-random').hidden=!input.checked;
+    }else{
+      if(!input.validity.valid||!Number.isFinite(input.valueAsNumber))return;
+      const [parameter,end]=key.split('-');
+      if(end)settings.limits={...settings.limits,[parameter]:{...settings.limits?.[parameter],[end]:input.valueAsNumber}};
+      else settings[key]=input.valueAsNumber;
+    }
+    vegetationSettings[asset]=settings;
+    try{localStorage.setItem(vegetationKey,JSON.stringify(vegetationSettings));}catch{}
+  }
+  updateOverlay();
 }
 function recordTiming(samples,started) {
   samples.push(performance.now()-started);
@@ -600,7 +670,13 @@ function rowFor(hit,id) {
   const ground=hit.kind==='water'||hit.kind==='cliff'||hit.kind==='void'?map.terrain.surfaceId:hit.surfaceId??map.terrain.surfaceId;
   const base={id,x:p.x,y:p.y,surfaceId:ground,rotation:state.rotation*Math.PI/180};
   if(state.layer==='doodads'||state.building){
-    return {...base,kind:'doodad',asset:state.layer==='units'?state.buildingAsset:state.asset,scale:state.scale,
+    const plant=currentPlant(),asset=state.layer==='units'?state.buildingAsset:state.asset;
+    const profile=vegetationProfile(asset),onCliff=hit.kind==='cliff'&&profile;
+    const mayAttach=onCliff&&profile.cliff&&plant?.slopeAdapt;
+    const attachment=mayAttach?cliffAttachmentAt(packet,hit):null;
+    const placementIssue=mayAttach?'절벽 부착점의 바깥 면을 찾지 못했습니다.':cliffPlantHelp;
+    return {...base,kind:'doodad',asset,scale:state.scale,...plant,
+      ...(onCliff?{x:hit.x,y:hit.y,z:hit.z,...(attachment?{attachment}:{placementIssue})}:null),
       ...(state.layer==='units'?{editorBuilding:true}:null)};
   }
   const def=actors.get(state.actor);
@@ -616,11 +692,14 @@ function nextRowId(prefix) {
 }
 function placeEntity(hit,current) {
   const row=rowFor(hit,'');
-  const cell=row.x+'|'+row.y+'|'+row.surfaceId;
+  if(row.placementIssue){notice(row.placementIssue,true);return;}
+  const cell=row.attachment?`${hit.id}|${Math.floor(row.attachment.along*2)}|${Math.floor(row.z/.65)}`:
+    `${row.x}|${row.y}|${row.surfaceId}`;
   if(current.visited.has(cell))return;
   current.visited.add(cell);
   row.id=nextRowId(row.kind==='unit'?'unit':'prop');
   putRow(row,current.rowChanges);
+  if(row.variation)syncVegetationSeed(nextVegetationSeed(row.variation.seed));
   pendingStampId=row.id;
   current.changed=true;
   state.selected=new Set([row.id]);
@@ -637,16 +716,14 @@ function placementOverlay() {
   const hit=state.hover;
   if(!selectable()||state.mode!=='paint'||!hit||!['doodads','units'].includes(state.layer))return null;
   const row=rowFor(hit,'preview');
-  let valid=false,z=hit.z;
-  try{
-    const p=placements?.preview(row);
-    if(!p)return null;
-    valid=true;z=p.z;
-    return {...p,valid,kind:row.kind,radius:p.radius};
-  }catch(error){
-    if(!pointer)notice(error.message,true);
+  if(row.placementIssue){
+    if(!pointer)notice(row.placementIssue,true);
+    return {...draftCtePlacement(row,packet.editorCollision,catalog),...row,valid:false};
   }
-  return {...row,z,valid,radius:row.radius??.38};
+  const preview=placements?.preview(row);
+  if(!preview)return null;
+  if(preview.issue&&!pointer)notice(preview.issue,true);
+  return {...row,...preview.row,z:preview.row?.z??hit.z,valid:!preview.issue,radius:preview.row?.radius??row.radius??.38};
 }
 function updateOverlay() {
   if(!view||!map)return;
@@ -759,7 +836,7 @@ function hitAt(e) {
 
 function waterAt(hit) {
   if(hit?.kind==='water')return map.water.find(row=>row?.id===hit.id);
-  const above=hit&&collision?.support(hit.x,hit.y,Infinity,face=>face.kind==='water');
+  const above=hit&&packet?.editorCollision.support(hit.x,hit.y,Infinity,face=>face.kind==='water');
   return above?.z>hit?.z+1e-7&&map.water.find(row=>row?.id===above.id);
 }
 function chooseWater(row) {
@@ -968,8 +1045,15 @@ function applyDrag(current,hit) {
       const corner={x:(current.handle.east?rect.x+rect.width:rect.x)+dx,y:(current.handle.south?rect.y+rect.height:rect.y)+dy};
       moved.rect=locationAt(opposite,corner);
     }
-    if(!moved.rect&&!moved.start&&current.rows.length===1&&moveSupport(hit))
-      moved.surfaceId=hit.surfaceId;
+    const profile=vegetationProfile(row.asset),onCliff=hit.kind==='cliff'&&current.rows.length===1&&profile;
+    const attachment=onCliff&&profile.cliff&&(row.attachment||row.slopeAdapt)?cliffAttachmentAt(packet,hit):null;
+    if(attachment){
+      Object.assign(moved,{x:hit.x,y:hit.y,z:hit.z,attachment});
+    }else if(row.attachment){
+      moved.attachment=remapCliffAttachment(row,map,map,([x,y])=>[x+dx,y+dy]).attachment;
+    }else if(onCliff){
+      notice(cliffPlantHelp,true);continue;
+    }else if(!moved.rect&&!moved.start&&current.rows.length===1&&moveSupport(hit))moved.surfaceId=hit.surfaceId;
     putRow(moved,current.rowChanges);
   }
   current.changed=true;
@@ -1234,7 +1318,7 @@ function beginPointer(e) {
     current.start=snapped(hit,true);
     current.rubber=locationAt(current.start,current.start);
   }else {
-    current.action='place';current.rowChanges=new Map();current.prevPlace=[hit.cellX,hit.cellY];placeEntity(hit,current);
+    current.action='place';current.rowChanges=new Map();current.prevPlace=hit;placeEntity(hit,current);
   }
   updateOverlay();status();
 }
@@ -1295,14 +1379,20 @@ function movePointer(e) {
     }catch(error){finishPointer(e,true);notice(error.message,true);return;}
   }
   if(current.action==='place'){
-    if(state.snap&&current.prevPlace){
-      for(const [x,y] of lineCells(current.prevPlace,[hit.cellX,hit.cellY])){
+    const previous=current.prevPlace;
+    if(hit.kind==='cliff'||previous?.kind==='cliff'){
+      for(const sample of samples){
+        const point=hitAt(sample);
+        if(point?.kind==='cliff')placeEntity(point,current);
+      }
+    }else if(state.snap&&previous){
+      for(const [x,y] of lineCells([previous.cellX,previous.cellY],[hit.cellX,hit.cellY]).slice(1,-1)){
         const p=asWorld(x+.5,y+.5),surface=movement?.surfaceAt(p.x,p.y);
         if(surface)placeEntity({...surface,cellX:x,cellY:y},current);
       }
     }
     placeEntity(hit,current);
-    current.prevPlace=[hit.cellX,hit.cellY];
+    current.prevPlace=hit;
   }
   if(current.action==='selectTerrain')state.rect=frameSelection(current.hit,hit);
   if(current.action==='newLocation')current.rubber=locationAt(current.start,snapped(hit,true));
@@ -1442,10 +1532,34 @@ function showInspector(title,content,apply) {
     else fields.querySelector('output').textContent=$('notice').textContent;
   });
 }
+function vegetationInspector(rows) {
+  const profiles=rows.map(row=>row.kind==='doodad'&&vegetationProfile(row.asset));
+  if(profiles.some(profile=>!profile))return '';
+  const parameters=profiles[0].parameters.filter(key=>profiles.every(profile=>profile.parameters.includes(key)));
+  const single=rows.length===1?rows[0]:null,variation=single?.variation;
+  const optional=(name,label,value,limits)=>`<label><span>${label}</span><input type="number" name="${name}" value="${encode(value)}" ${limits}></label>`;
+  return `<fieldset><legend>자연물 변형</legend>
+    ${menuSelect('slopeAdapt','경사 접지',[['keep','유지'],['on','적용'],['off','해제']],single?.slopeAdapt===true?'on':single?.slopeAdapt===false?'off':'keep')}
+    ${optional('vegSeed','Seed',variation?.seed,'step="1" min="0" max="4294967295"')}
+    ${checkbox('vegReroll','적용할 때 Seed 재추첨')}
+    ${optional('vegStrength','변형 강도',variation?.strength,'step="any" min="0" max="1"')}
+    ${parameters.map(key=>optional(`veg-${key}`,vegetationLabels[key],variation?.parameters?.[key],'step="any" min="-1" max="1"')).join('')}
+    ${single?.attachment?`<p class="tool-help">절벽 ${encode(`${single.attachment.edge?.axis}:${single.attachment.edge?.x}:${single.attachment.edge?.y}`)} · Ctrl+드래그로 부착 위치 이동</p>${number('vegHeightRatio','절벽 상대 높이',single.attachment.heightRatio,'step="any" min="0" max="1"')}`:''}
+    </fieldset>`;
+}
 function refreshInspector() {
   if($('inspector').hidden)return;
   const rows=selectable()?selectionItems():[];
   const [row]=rows;
+  if(rows.length>1){
+    const controls=vegetationInspector(rows);
+    if(controls){
+      showInspector(`${rows.length}개 자연물 속성`,controls,data=>editRows('자연물 변형',changes=>{
+        for(const changed of updateVegetationRows(rows,data).values())putRow(changed,changes);
+      }));
+      return;
+    }
+  }
   if(!row||rows.length>1){
     $('inspector-title').textContent='속성';
     $('inspector-body').textContent=rows.length>1?`${rows.length}개 선택됨 · 하나를 선택하면 크기와 방향을 편집할 수 있습니다.`:'속성을 볼 항목을 선택하세요.';
@@ -1501,14 +1615,24 @@ function refreshInspector() {
   const actor=cteActor(row),surfaceOptions=[[map.terrain.surfaceId,'지표면'],...(packet?.cte?.links??[]).map(link=>[link.id,link.id])];
   const team=actor?menuSelect('team','소속',actor.teams.map(t=>[t,teamNames[t]]),row.team??actor.team):'';
   const height=row.airborne?number('z','공중 Z m',row.z,'step="any"'):number('zOffset','지지면 오프셋 m',row.zOffset??0,'step="any"');
+  const degrees=fixed((row.rotation??0)*180/Math.PI);
   showInspector(idLabel(row)+' 속성',textInput('name','이름',row.name??idLabel(row))+
     number('x','X m',row.x,'step="any"')+number('y','Y m',row.y,'step="any"')+
-    number('rotation','방향 °',fixed((row.rotation??0)*180/Math.PI),'step="any"')+
+    number('rotation','방향 °',degrees,'step="any"')+
     number('scale','크기',row.scale??1,row.kind==='doodad'?'min=".55" max="1.6" step="any"':'min=".25" max="3" step="any"')+
-    menuSelect('surfaceId','지지면',surfaceOptions,row.surfaceId)+height+team,data=>editRows('배치 속성',changes=>{
-      const scale=+data.get('scale');
-      putRow({...row,x:+data.get('x'),y:+data.get('y'),name:data.get('name'),rotation:+data.get('rotation')*Math.PI/180,
-        scale,surfaceId:data.get('surfaceId'),...(row.airborne?{z:+data.get('z')}:{zOffset:+data.get('zOffset')}),
+    (row.attachment?'':menuSelect('surfaceId','지지면',surfaceOptions,row.surfaceId)+height)+team+vegetationInspector(rows),data=>editRows('배치 속성',changes=>{
+      const scale=+data.get('scale'),turn=+data.get('rotation');
+      const rotation=turn===degrees?row.rotation??0:turn*Math.PI/180;
+      const x=+data.get('x'),y=+data.get('y'),plant=updateVegetationRows(rows,data).get(row.id)??row;
+      let attachment=row.attachment;
+      let wallPosition;
+      if(attachment){
+        if(row.x!==x||row.y!==y)attachment=remapCliffAttachment(row,map,map,([a,b])=>[a+x-row.x,b+y-row.y]).attachment;
+        attachment={...attachment,heightRatio:+data.get('vegHeightRatio')};
+        if(attachment.edge)wallPosition=cliffAttachmentPose(movement.cliffAt(cliffEdgeId(attachment.edge)),attachment);
+      }
+      putRow({...plant,x,y,name:data.get('name'),rotation,scale,
+        ...(attachment?{attachment,z:wallPosition?.z??row.z}:{surfaceId:data.get('surfaceId'),...(row.airborne?{z:+data.get('z')}:{zOffset:+data.get('zOffset')})}),
         ...(actor?{asset:row.asset??actor.id,team:data.get('team'),radius:actor.radius*scale}:null)},changes);
     }));
 }
@@ -1517,12 +1641,13 @@ function copySelection() {
   if(!selectable())return false;
   if(state.layer==='terrain'){
     if(!state.rect){notice('복사할 지형을 드래그로 선택하세요.');return false;}
-    state.clipboard={layer:'terrain',data:copyTerrain(map,state.rect)};
+    state.clipboard={layer:'terrain',data:copyTerrain(map,state.rect,{attachedOnly:true})};
   }else{
     const rows=selectionItems();
     if(!rows.length){notice('복사할 항목을 선택하세요.');return false;}
     const points=rows.map(anchorOf);
-    state.clipboard={layer:state.layer,data:structuredClone(rows),origin:{x:Math.min(...points.map(p=>p.x)),y:Math.min(...points.map(p=>p.y))}};
+    state.clipboard={layer:state.layer,data:structuredClone(rows),grid:structuredClone(map.grid),
+      origin:{x:Math.min(...points.map(p=>p.x)),y:Math.min(...points.map(p=>p.y))}};
   }
   notice('선택 영역을 복사했습니다.');
   return true;
@@ -1549,16 +1674,19 @@ function pasteSelection(zOffset=0) {
   const cell=state.hover?[state.hover.cellX,state.hover.cellY]:fallback;
   if(state.layer==='terrain'){
     edit('지형 붙여넣기',()=>{
-      pasteTerrain(map,clip.data,...cell,zOffset);
+      pasteTerrain(map,clip.data,...cell,zOffset,{vegetation:true});
       state.rect=null;
     });
   }else{
-    const target=state.hover?snapped(state.hover,state.layer==='locations'):asWorld(cell[0]+.5,cell[1]+.5);
+    const wall=state.hover?.kind==='cliff'&&clip.data.length===1&&clip.data[0].attachment&&cliffAttachmentAt(packet,state.hover);
+    const target=wall?state.hover:state.hover?snapped(state.hover,state.layer==='locations'):asWorld(cell[0]+.5,cell[1]+.5);
     const editItems=state.layer==='structures'?edit:editRows;
     if(editItems('항목 붙여넣기',changes=>{
       const ids=new Set();
       for(const row of clip.data){
-        const clone=translateItem(row,target.x-clip.origin.x,target.y-clip.origin.y);
+        const dx=target.x-clip.origin.x,dy=target.y-clip.origin.y,clone=translateItem(row,dx,dy);
+        if(wall)Object.assign(clone,{attachment:wall,z:target.z});
+        else if(row.attachment)clone.attachment=remapCliffAttachment(row,{grid:clip.grid},map,([x,y])=>[x+dx,y+dy]).attachment;
         const prefix=row.rect?'loc':row.start?row.kind:row.kind==='unit'?'unit':'prop';
         clone.id=changes?nextRowId(prefix):uniqueId(map,prefix);
         if(clone.airborne)clone.z+=zOffset;
@@ -2052,8 +2180,8 @@ function saveStamp() {
   if(state.layer!=='terrain'||!state.rect){notice('먼저 복사할 지형을 선택하세요.',true);return;}
   const rect={...state.rect};
   showDialog('선택을 스탬프로 저장',textInput('name','이름','지형 스탬프')+
-    checkbox('includeWater','수역과 폭포도 포함'),data=>{
-      const stamp=createTerrainStamp(map,rect,{name:data.get('name'),includeWater:data.has('includeWater')});
+    checkbox('includeWater','수역과 폭포도 포함')+checkbox('includeVegetation','자연물도 포함'),data=>{
+      const stamp=createTerrainStamp(map,rect,{name:data.get('name'),includeWater:data.has('includeWater'),includeVegetation:data.has('includeVegetation')});
       storeStamps([...stampLibrary,stamp]);
       notice(stamp.warnings?.length?stamp.warnings.join(' · '):'스탬프를 라이브러리에 저장했습니다.');
     },'저장');
@@ -2085,11 +2213,13 @@ function stampDialog(stamp,initial={}) {
   finishQueued();
   const start=state.rect??{x:state.hover?.cellX??0,y:state.hover?.cellY??0};
   const sourceHasWater=Boolean(stamp.source?.water.length);
+  const sourceHasVegetation=Boolean(stamp.source?.entities.length);
   const settings={x:Math.min(start.x,Math.max(0,map.grid.width-stamp.width)),y:Math.min(start.y,Math.max(0,map.grid.height-stamp.height)),
-    rotation:'0',scale:'1',heightMode:'relative',zOffset:0,feather:2,includeWater:sourceHasWater,...initial};
+    rotation:'0',scale:'1',heightMode:'relative',zOffset:0,feather:2,includeWater:sourceHasWater,
+    includeVegetation:sourceHasVegetation,...initial};
   const options=data=>({x:+data.get('x'),y:+data.get('y'),rotation:+data.get('rotation'),scale:+data.get('scale'),
     flipX:data.has('flipX'),flipY:data.has('flipY'),heightMode:data.get('heightMode'),zOffset:+data.get('zOffset'),
-    feather:+data.get('feather'),includeWater:data.has('includeWater')});
+    feather:+data.get('feather'),includeWater:data.has('includeWater'),includeVegetation:data.has('includeVegetation')});
   let latest,key;
   const compute=data=>{
     const next=options(data),signature=JSON.stringify(next);
@@ -2104,6 +2234,7 @@ function stampDialog(stamp,initial={}) {
     menuSelect('heightMode','높이',[['relative','배치 지면 기준'],['absolute','원본 절대고도']],settings.heightMode)+
     number('zOffset','높이 오프셋 m',settings.zOffset,'step="any"')+number('feather','가장자리 혼합 셀',settings.feather,'min="0" max="8" step="1"')+
     (sourceHasWater?checkbox('includeWater','수역과 폭포도 포함',settings.includeWater):'')+
+    (sourceHasVegetation?checkbox('includeVegetation','자연물도 포함',settings.includeVegetation):'')+
     '<div class="palette-row"><button type="button" data-dialog-pick="stamp">지도에서 위치 지정</button><button type="button" data-dialog-preview="stamp">3D 미리보기</button></div><output id="stamp-result" class="dialog-info"></output>',data=>
       edit('스탬프 적용',()=>{const next=compute(data);notice('지형 스탬프를 적용했습니다.');return next.map;}));
   dialog.classList.add('map-preview-dialog');
@@ -2318,7 +2449,8 @@ function transformSelection(action) {
           transformed=mapStructurePoints(row,p=>transform(...p));
         }else{
           const [x,y]=transform(row.x,row.y),yaw=row.rotation??0;
-          transformed={...row,x,y,rotation:turn?yaw-Math.PI/2:action==='flipX'?Math.PI-yaw:-yaw};
+          transformed={...remapCliffAttachment(row,map,map,([a,b])=>transform(a,b)),x,y,
+            rotation:turn?yaw-Math.PI/2:action==='flipX'?Math.PI-yaw:-yaw};
         }
         putRow(transformed,changes);
       }
@@ -2333,6 +2465,7 @@ function buttonClick(e) {
   const button=e.target.closest('button');
   if(!button)return;
   const d=button.dataset;
+  if(d.vegReroll!==undefined){syncVegetationSeed(freshVegetationSeed());updateOverlay();return;}
   if(d.dialogClose!==undefined){dialog.close();return;}
   if(d.dialogPreview!==undefined||d.dialogReroll!==undefined||d.dialogPick!==undefined||d.dialogLibrary!==undefined){dialogAction?.(button);return;}
   if(d.presetLoad){loadPreset(d.presetLoad).catch(error=>notice(error.message,true));return;}
@@ -2429,6 +2562,7 @@ function installEvents() {
   $('palette').addEventListener('input',e=>{
     if(e.target.id==='asset-search'){state.search=e.target.value;renderAssetGrid();return;}
     if(e.target.id==='asset-category'){state.assetCategory=e.target.value;renderAssetGrid();return;}
+    if(e.target.dataset.veg||e.target.hasAttribute('data-veg-part')){changeVegetationSetting(e.target);return;}
     const setting=e.target.dataset.setting;
     if(setting){
       if(e.target.type==='checkbox'){
@@ -2521,6 +2655,7 @@ async function init() {
   const response=await fetch(catalogUrl);
   if(!response.ok)throw Error('기존 장식물 카탈로그를 불러오지 못했습니다.');
   catalog=await response.json();
+  try{vegetationSettings=JSON.parse(localStorage.getItem(vegetationKey))??{};}catch{}
   actors=new Map(Object.entries(CTE_ACTORS));
   objectOverlay=document.createElementNS('http://www.w3.org/2000/svg','svg');
   objectOverlay.setAttribute('class','object-overlay');
@@ -2546,6 +2681,7 @@ async function init() {
       issues:structuredClone(issues),selection:[...state.selected],bounds:view.bounds(),buildMs:[...performanceSamples],
       compile:structuredClone({stages:compileCache.stats??{},phases:compilePhases}),
       objectEdits:structuredClone({stats:editStats,phases:editPhases,rowHistoryMs,minimapMs}),render:view.stats(),
+      vegetationCandidate:structuredClone(currentPlant()),
       camera:view.cameraPose(),
       hydrology:packet?.hydrology?structuredClone({
         outlets:packet.hydrology.outlets,generated:packet.hydrology.generated?.map(row=>row.id),

@@ -1,6 +1,6 @@
 import {draftCtePlacement,resolveCtePlacement,validateCteLocation,validatePlacementOverlap} from '../src/cte/map.mjs';
 import {cteActor} from '../src/cte/editor-actors.mjs';
-import {createCteMovement,createCtePlacementIndex,placementOverlaps} from '../src/cte/movement.mjs';
+import {createCteMovement,createCtePlacementIndex,placementsConflict} from '../src/cte/movement.mjs';
 
 export function createEditorPlacements(packet,catalog,rows) {
   const collision=packet.editorCollision,support=packet.editorSupportMovement;
@@ -53,7 +53,7 @@ export function createEditorPlacements(packet,catalog,rows) {
       for(const row of candidates.query(footprint)){
         if(affected.has(row.id)||orderOf(row.id)<=order)continue;
         tested++;
-        if(Math.abs(row.z-footprint.z)>2||!placementOverlaps(row,footprint))continue;
+        if(!placementsConflict(row,footprint))continue;
         affected.add(row.id);visit?.(row.id);
       }
     }
@@ -87,7 +87,7 @@ export function createEditorPlacements(packet,catalog,rows) {
       }
       if(issue)geometryIssues.set(id,issue);else geometryIssues.delete(id);
       if(ids.has(id))inspectActor(row,id);
-      const next=issue?draftCtePlacement(row,collision,catalog):candidate;
+      const next=issue?draftCtePlacement(row,collision,catalog,candidate?.vegetationPose?candidate:undefined):candidate;
       if(next){
         points.set(id,next);
         if(ids.has(id)||!previous||Boolean(previous.invalid)!==Boolean(next.invalid))upsert.push(next);
@@ -106,10 +106,13 @@ export function createEditorPlacements(packet,catalog,rows) {
   return {movement,points,update,updateLocations,
     issues:()=>[...staticIssues,...locationIssues.values(),...geometryIssues.values(),...actorIssues.values()],
     preview:row=>{
-      const placed=resolveCtePlacement(row,options),near=valid.query(placed);
-      near.sort((a,b)=>(rows.get(a.id)?.index??-1)-(rows.get(b.id)?.index??-1));
-      validatePlacementOverlap(placed,near);
-      if(row.kind==='unit'&&!cteActor(row)?.teams?.includes(row.team))throw Error('유닛이나 소속을 다시 선택하세요.');
-      return placed;
+      let placed;
+      try{
+        placed=resolveCtePlacement(row,options);
+        const near=valid.query(placed).sort((a,b)=>(rows.get(a.id)?.index??-1)-(rows.get(b.id)?.index??-1));
+        validatePlacementOverlap(placed,near);
+        if(row.kind==='unit'&&!cteActor(row)?.teams?.includes(row.team))throw Error('유닛이나 소속을 다시 선택하세요.');
+        return {row:placed};
+      }catch(error){return {row:placed??draftCtePlacement(row,collision,catalog),issue:error.message};}
     }};
 }

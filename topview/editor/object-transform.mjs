@@ -5,7 +5,7 @@ const handles = [
 const rounded=value=>Number(value.toFixed(4));
 
 export function objectGizmo(row,placement,screen) {
-  const {x,y}=row;
+  const {x,y}=row.attachment?placement:row;
   // Three's positive yaw is negative in the map's XY plane, where +Y is +Z.
   const z=placement.z+.09,angle=-(row.rotation??0);
   const rx=Math.max(.28,placement.radius??.35);
@@ -24,13 +24,13 @@ export function objectGizmo(row,placement,screen) {
   const grips=handles.map(([id,a,b])=>({id,...point(a*halfWidth,b*halfDepth),
     opposite:point(-a*halfWidth,-b*halfDepth),pivot:point(-a*width,-b*depth)}));
   grips.push({id:'rotate',...point(0,-halfDepth-Math.max(.35,depth*.5,minDepth))});
-  return {row,z,grips,radius:placement.radius};
+  return {row,x,y,z,grips,radius:placement.radius};
 }
 
 export function dragObject(gizmo,handle,start,point) {
   const {row}=gizmo;
   if(handle.id==='rotate'){
-    const angle=at=>Math.atan2(at.y-row.y,at.x-row.x);
+    const angle=at=>Math.atan2(at.y-gizmo.y,at.x-gizmo.x);
     const turn=2*Math.PI,rotation=(row.rotation??0)-angle(point)+angle(start);
     return {...row,rotation:((rotation%turn)+turn)%turn};
   }
@@ -40,6 +40,7 @@ export function dragObject(gizmo,handle,start,point) {
   const proposed=initial*(1+((point.x-start.x)*u+(point.y-start.y)*v)/(u*u+v*v));
   const prop=row.kind==='doodad';
   const scale=rounded(Math.max(prop ? .55 : .25,Math.min(prop ? 1.6 : 3,proposed)));
+  if(row.attachment)return {...row,scale};
   const fraction=scale/initial;
   return {...row,scale,x:rounded(pivot.x+(row.x-pivot.x)*fraction),y:rounded(pivot.y+(row.y-pivot.y)*fraction),
     ...(row.kind==='unit'||row.radius?{radius:(row.radius??gizmo.radius)*fraction}:null)};

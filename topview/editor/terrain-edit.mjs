@@ -1,5 +1,6 @@
 import {CTE_SCHEMA, GROUND_MATERIALS, cteBounds, validateCteBounds, cteTerrainTopology, cteWaterGeometry} from '../src/cte/map.mjs';
 import {waterCells,wetPolygon} from '../src/cte/water.mjs';
+import {remapCliffAttachment,vegetationProfile} from '../src/cte/vegetation.mjs';
 import {mapDrainedBasins,mapStructurePoints,remapAutoBasin,uniqueId} from './document.mjs';
 import {extendTerrain} from './random-terrain.mjs';
 export {generateTerrain} from './random-terrain.mjs';
@@ -460,6 +461,7 @@ function collectRows(source,map,record,clipLocations){
         record('entities',row.id,'cropped');
       return true;
     }
+    if(clipLocations&&row.attachment){record('entities',row.id,'cropped');return true;}
     record('entities',row.id,'removed');
     return false;
   });
@@ -533,7 +535,10 @@ function extractMap(source,{x,y,width,height},withObjects,clipLocations) {
     const halves=row.halves?.map(([a,b,half])=>[a-x,b-y,half]).filter(([a,b])=>covered(grid,a,b));
     return [{...row,cells,...(halves&&{halves}),...(triangle&&{seed:{...row.seed,triangle}})}];
   });
-  if(withObjects)collectRows({...map,water:source.water},map,record,clipLocations);
+  if(withObjects){
+    collectRows({...map,water:source.water},map,record,clipLocations);
+    map.entities=map.entities.map(row=>remapCliffAttachment(row,source,map,point=>point));
+  }
   else {
     const waters=new Set(map.water.filter(row=>!changes.water.some(entry=>entry.id===row.id)).map(row=>row.id));
     map.structures=map.structures.filter(row=>row.kind==='waterfall'&&waters.has(row.from)&&waters.has(row.to)&&
@@ -568,10 +573,17 @@ export function resizeMap(map,width,height,anchor='top-left',{expandPlayBounds=f
   return {...result,removedCells:cells};
 }
 
-export function copyTerrain(map,rect) {
+export function copyTerrain(map,rect,{vegetation=false,attachedOnly=false}={}) {
   if(rect.x<0||rect.y<0||rect.x+rect.width>map.grid.width||rect.y+rect.height>map.grid.height)
     throw Error('복사 범위가 맵 안에 있어야 합니다.');
-  return extractMap(map,rect,false,false).map;
+  const clip=extractMap(map,rect,false,false).map;
+  if(vegetation||attachedOnly){
+    const bounds=worldBounds(clip.grid);
+    clip.entities=map.entities.filter(row=>row?.kind==='doodad'&&vegetationProfile(row.asset)&&
+      (!attachedOnly||row.attachment)&&pointIn([row.x,row.y],bounds))
+      .map(row=>remapCliffAttachment(structuredClone(row),map,clip,point=>point));
+  }
+  return clip;
 }
 
 function coordinateTransform(width,height,action) {
@@ -718,7 +730,7 @@ function mapTransform(source,action,{onWaterRemap}={}) {
     const [x,y]=world([row.x,row.y]);
     // Authored angle is a Three yaw, so positive rotation points from +X toward −Y.
     const a=row.rotation??0,[u,v]=t.vector(Math.cos(a),-Math.sin(a));
-    return {...row,x,y,rotation:Math.atan2(-v,u)};
+    return {...remapCliffAttachment(row,source,map,world),x,y,rotation:Math.atan2(-v,u)};
   });
   map.locations=map.locations.map(row=>({...row,rect:setRect(row.rect,rectangle(locationBounds(row.rect)))}));
   if(map.playBounds)map.playBounds=rectangle(map.playBounds);
@@ -726,7 +738,7 @@ function mapTransform(source,action,{onWaterRemap}={}) {
   return map;
 }
 
-function copyInto(map,clip,x,y,zOffset,withObjects,preserveIds=new Set()) {
+function copyInto(map,clip,x,y,zOffset,withObjects,preserveIds=new Set(),withVegetation=false) {
   const grid=map.grid,source=clip.grid,{width,height}=source;
   if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||x+width>grid.width||y+height>grid.height)
     throw Error('붙여넣기 범위가 맵을 벗어납니다.');
@@ -795,23 +807,26 @@ function copyInto(map,clip,x,y,zOffset,withObjects,preserveIds=new Set()) {
     map.structures.push({...mapStructurePoints(structuredClone(row),shift),id,
       ...(row.kind==='waterfall'?{from:ids.get(row.from)??row.from,to:ids.get(row.to)??row.to}:{})});
   }
-  if(!withObjects)return;
+  if(!withObjects&&!withVegetation)return;
   for(const row of clip.entities){
-    const [x,y]=shift([row.x,row.y]),id=uniqueId(map,row.kind);
-    map.entities.push({...structuredClone(row),id,x,y,surfaceId:ids.get(row.surfaceId)??row.surfaceId,
-      ...(row.airborne?{z:row.z+zOffset}:{})});
+    const [x,y]=shift([row.x,row.y]),id=nextId(row,row.kind);
+    map.entities.push({...remapCliffAttachment(structuredClone(row),clip,map,shift),id,x,y,
+      surfaceId:ids.get(row.surfaceId)??row.surfaceId,
+      ...((row.airborne||row.attachment)&&Number.isFinite(row.z)?{z:row.z+zOffset}:{})});
   }
+  if(!withObjects)return;
   for(const row of clip.locations){
     const [x,y]=shift([row.rect.x,row.rect.y]),id=uniqueId(map,'loc');
     map.locations.push({...structuredClone(row),id,rect:{...row.rect,x,y}});
   }
 }
 
-export function pasteTerrain(map,clipboard,x,y,zOffset=0) {
-  const draft={...map,terrain:structuredClone(map.terrain),structures:[...map.structures]};
-  copyInto(draft,clipboard,x,y,zOffset,false);
+export function pasteTerrain(map,clipboard,x,y,zOffset=0,{vegetation=false}={}) {
+  const draft={...map,terrain:structuredClone(map.terrain),structures:[...map.structures],
+    entities:vegetation?[...map.entities]:map.entities};
+  copyInto(draft,clipboard,x,y,zOffset,false,new Set(),vegetation);
   cteTerrainTopology(draft);
-  Object.assign(map,{terrain:draft.terrain,water:draft.water,structures:draft.structures});
+  Object.assign(map,{terrain:draft.terrain,water:draft.water,structures:draft.structures,entities:draft.entities});
   if(draft.waterPolicy!==undefined)map.waterPolicy=draft.waterPolicy;
   if(draft.hydrology!==undefined)map.hydrology=draft.hydrology;
   return map;
@@ -830,14 +845,17 @@ export function clearTerrain(map,{x,y,width,height}) {
 }
 
 export function transformTerrainSelection(map,rect,action,options) {
-  const extracted=copyTerrain(map,rect),clip=mapTransform(extracted,action,options);
+  const extracted=copyTerrain(map,rect,{attachedOnly:true}),clip=mapTransform(extracted,action,options);
   const originallySelected=(x,y)=>x>=rect.x&&y>=rect.y&&x<rect.x+rect.width&&y<rect.y+rect.height;
   const fullWater=map.water.filter(row=>row.cells.every(p=>originallySelected(...p)));
-  const preserved=new Set([...fullWater,...extracted.structures].map(row=>row.id));
+  const preserved=new Set([...fullWater,...extracted.structures,...extracted.entities].map(row=>row.id));
   const result=structuredClone(map);
   result.structures=result.structures.filter(row=>!preserved.has(row.id));
+  const originalOrder=new Map(result.entities.map((row,index)=>[row.id,index]));
+  result.entities=result.entities.filter(row=>!preserved.has(row.id));
   clearTerrain(result,rect);
-  copyInto(result,clip,rect.x,rect.y,0,false,preserved);
+  copyInto(result,clip,rect.x,rect.y,0,false,preserved,true);
+  result.entities.sort((a,b)=>originalOrder.get(a.id)-originalOrder.get(b.id));
   cteTerrainTopology(result);
   return {map:result,rect:{...rect,width:clip.grid.width,height:clip.grid.height}};
 }
