@@ -1,0 +1,43 @@
+[
+  {
+    "final": true,
+    "generation": true,
+    "highLow": 4.445830249999999,
+    "refinement": {
+      "actors": 17,
+      "buildings": 5,
+      "failures": [],
+      "issues": [],
+      "placed": 38
+    },
+    "river": {
+      "cells": 1955,
+      "maxX": 108,
+      "minX": 0,
+      "span": 108
+    },
+    "seed": 129519,
+    "selected": true,
+    "terrain": {
+      "cliffs": 0,
+      "max": 20.184271,
+      "min": -1.263923,
+      "p05": -1.063666,
+      "p50": 2.859238,
+      "p95": 9.972478
+    },
+    "water": [
+      {
+        "area": 1147.831351548031,
+        "cells": 1955,
+        "id": "naru-river",
+        "level": 0.18,
+        "ok": true,
+        "seed": {
+          "x": 44,
+          "y": 65
+        }
+      }
+    ]
+  }
+]
