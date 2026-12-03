@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "stage": 1,
+  "mapId": "act1-01-cte2",
+  "anchors": {
+    "start": [11.2, 46.8],
+    "p-archer": "start",
+    "first": [18, 45.2],
+    "cart": [22.7, 34.8],
+    "witness": [47.2, 23],
+    "more": "witness",
+    "ridge": [59.2, 12.8],
+    "exit": "ridge",
+    "cart-wave": [56, 48.4],
+    "crosswind": [41.2, 38.1],
+    "marker-0": "first",
+    "marker-1": "first",
+    "marker-2": "cart",
+    "marker-3": "cart",
+    "marker-4": "witness",
+    "marker-5": "witness",
+    "marker-6": "witness",
+    "marker-7": "ridge"
+  },
+  "placements": {"p-archer": "start"},
+  "actorSites": {
+    "npc-woodcutter": {"site":"witness", "kind":"npc", "role":"witness"},
+    "foe-0": {"site":[19.4,44.8], "kind":"hound", "role":"E1"},
+    "foe-0-cluster": {"site":[21.1,46.2], "kind":"hound", "role":"E1"},
+    "foe-1": {"site":[16.8,46.7], "kind":"stag", "role":"E1"},
+    "foe-1-cluster": {"site":[14,19.2], "kind":"hound", "role":"E2"},
+    "watch-1-pine-2-1": {"site":[16.4,18.4], "kind":"hound", "role":"E2"},
+    "foe-2": {"site":[18.2,17.5], "kind":"boar", "role":"E2"},
+    "foe-3": {"site":[46.5,41.4], "kind":"crow", "role":"E3"},
+    "foe-3-cluster": {"site":[49,42.8], "kind":"crow", "role":"E3"}
+  },
+  "spawnSites": {
+    "cart-wave/0": {"site":[54.4,47.8], "kind":"hound", "role":"R1"},
+    "cart-wave/1": {"site":[57,47.6], "kind":"hound", "role":"R1"},
+    "cart-wave/2": {"site":[55.4,50], "kind":"crow", "role":"R1"},
+    "cart-wave/3": {"site":[57.8,49.6], "kind":"crow", "role":"R1"}
+  },
+  "triggerRadii": {"cart":2.35,"more":2.4,"witness":2.4,"ridge":2.05}
+}

@@ -1,0 +1,148 @@
+{
+  "schemaVersion": 1,
+  "generatorVersion": "map-draft-v2",
+  "mapId": "act1-01-cte2",
+  "title": "연목 고갯길",
+  "seed": 129061,
+  "grid": {"width": 90, "height": 78, "cellMeters": 0.8, "origin": [0, 0]},
+  "playBounds": [6.4, 6.4, 65.6, 56.8],
+  "cameraBounds": [3.2, 3.2, 68.8, 60.8],
+  "tileset": "yeonmok",
+  "terrain": {"preset": "rolling", "base": 1.2, "range": 3.9, "correlation": 19, "detail": 31, "direction": -16},
+  "regions": [
+    {
+      "id": "cart-road-floor",
+      "shape": {"polygon": [[3, 40], [9, 31], [19, 29], [25.2, 32], [27.5, 41.8], [25.7, 54], [17, 60], [6, 58.5]]},
+      "terrain": {"preset": "plain", "base": 0.17, "range": 0.82, "direction": 24},
+      "featherMeters": 7,
+      "ecology": {"density": 0.36, "assetWeights": {"pine_a": 0.6, "pine_b": 0.35, "rock_small": 0.75, "mountain-grass": 2}}
+    },
+    {
+      "id": "old-pine-shank",
+      "shape": {"polygon": [[0.8, 7], [10.7, 3], [22.7, 6], [26.1, 13.2], [22.8, 22.8], [15.4, 28.5], [5, 24.3]]},
+      "terrain": {"preset": "ridged", "base": 3.3, "range": 5.8, "direction": 26, "correlation": 15.5},
+      "featherMeters": 9,
+      "ecology": {"density": 1.07, "clusterMeters": 8.3, "assetWeights": {"pine_a": 2.4, "pine_b": 1.6, "rock_large": 1.3}}
+    },
+    {
+      "id": "creek-throat",
+      "shape": {"polygon": [[25.5, 2], [35.2, 3], [34, 14], [36, 22], [39, 33.6], [39.1, 40], [34.6, 48.2], [29, 62.4], [22.8, 60.4], [26.7, 47], [28.3, 38.4], [27.2, 30.7], [24.8, 24], [24.2, 13]]},
+      "terrain": {"preset": "valley", "base": 0.6, "range": 1.5, "direction": 75, "correlation": 18},
+      "featherMeters": 5.5,
+      "ecology": {"density": 0.72, "assetWeights": {"pine_a": 0.3, "pine_b": 0.3, "rock_small": 1.4, "washstones": 1.8, "fern": 1.8}}
+    },
+    {
+      "id": "saddle-back",
+      "shape": {"polygon": [[36.6, 11.6], [46.3, 4.0], [57.8, 1.4], [71.2, 4.0], [71.2, 25.5], [64.5, 30], [55, 27.2], [47.2, 26.1], [40.2, 18.5]]},
+      "terrain": {"preset": "pass", "base": 6.3, "range": 7.1, "direction": 148, "correlation": 21.5},
+      "featherMeters": 13,
+      "ecology": {"density": 0.87, "clusterMeters": 9.5, "assetWeights": {"pine_a": 1.3, "pine_b": 1.75, "rock_large": 1.25}}
+    },
+    {
+      "id": "timber-bank-shoulder",
+      "shape": {"polygon": [[17.2, 14.8], [21.8, 12.8], [25.5, 14.1], [26.3, 18.2], [22.7, 21.4], [17.8, 20.3]]},
+      "terrain": {"preset": "rolling", "base": 1.59, "range": 0.95, "direction": 12, "correlation": 17},
+      "priority": 1,
+      "featherMeters": 5.6
+    },
+    {
+      "id": "stone-bank-shoulder",
+      "shape": {"polygon": [[22.8, 33], [26.5, 31.2], [30.9, 31.7], [31.5, 35.5], [27.9, 38.9], [23.2, 38.8]]},
+      "terrain": {"preset": "rolling", "base": 0.41, "range": 0.65, "direction": 31, "correlation": 16},
+      "priority": 1,
+      "featherMeters": 4.7
+    },
+    {
+      "id": "witness-shoulder",
+      "shape": {"polygon": [[40.2, 24.6], [43.7, 20.7], [47.8, 19.7], [52.3, 22.0], [50.9, 26.8], [46.1, 29.9], [42.4, 28.7]]},
+      "terrain": {"preset": "rolling", "base": 3.38, "range": 1.65, "direction": 133, "correlation": 14},
+      "priority": 1,
+      "featherMeters": 7.4,
+      "ecology": {"density": 0.52, "assetWeights": {"pine_a": 0.6, "pine_b": 0.8, "rock_small": 1.2}}
+    },
+    {
+      "id": "east-tailwood",
+      "shape": {"polygon": [[43, 35.2], [56.1, 32.2], [70.8, 37.5], [71.2, 59.4], [63.7, 62.4], [49.7, 58.6], [43, 48.6]]},
+      "terrain": {"preset": "rolling", "base": 1.7, "range": 3.1, "direction": -28, "correlation": 15},
+      "featherMeters": 6,
+      "ecology": {"density": 0.95, "clusterMeters": 8}
+    }
+  ],
+  "features": [
+    {"id": "southwest-pine-crest", "kind": "ridge", "points": [[3.2, 15.7], [8.6, 12.3], [14.5, 11.9], [20.7, 15.1], [23, 19.0]], "width": 11.1, "amount": 2.3, "sharpness": 36},
+    {"id": "saddle-spine", "kind": "ridge", "points": [[37.3, 5.0], [44.6, 7.4], [52, 7], [58.8, 9.5], [64.7, 12.7], [70.5, 14.2]], "width": 18.5, "amount": 4.6, "sharpness": 34},
+    {"id": "east-spine-finger", "kind": "ridge", "points": [[61.4, 12.9], [62.5, 19.3], [59.8, 25.6], [57.4, 30.8], [60, 37.8]], "width": 11, "amount": 3.4, "sharpness": 43},
+    {"id": "west-bank-hollow", "kind": "valley", "points": [[24.1, 4], [26.5, 12.2], [29.8, 20.6], [31.9, 27.8], [34.4, 35.8], [32.8, 43.3], [28.7, 51.1], [25.9, 60.8]], "width": 9, "amount": 1.2, "sharpness": 26},
+    {"id": "east-rock-scar", "kind": "cliff", "mode": "explicit", "points": [[52.1, 38.7], [54.1, 36.5], [57.5, 35.3], [61.2, 31.2]], "width": 6.3, "highSide": "right", "dropRange": [1.5, 3.0]}
+  ],
+  "anchors": [
+    {"id": "start", "xy": [11.2, 46.8], "siteRadius": 1.7, "heightRange": [0, 0.42], "maxSlope": 9, "name": "설오 진입"},
+    {"id": "first", "xy": [18, 45.2], "siteRadius": 2.4, "heightRange": [0, 0.48], "maxSlope": 11, "name": "첫 평사"},
+    {"id": "cart", "xy": [22.7, 34.8], "siteRadius": 1.25, "heightRange": [0.1, 0.65], "maxSlope": 13, "name": "전복 수레"},
+    {"id": "stone-fork", "xy": [43, 33.5], "siteRadius": 1.1, "heightRange": [0.8, 1.8], "maxSlope": 20, "name": "돌다리 동쪽 갈림"},
+    {"id": "pine-pocket", "xy": [15.8, 18], "siteRadius": 2.2, "heightRange": [1.25, 2.9], "maxSlope": 20, "name": "서쪽 노송 입구"},
+    {"id": "upper-fork", "xy": [37.6, 17.5], "siteRadius": 1.15, "heightRange": [0.7, 1.9], "maxSlope": 21, "name": "목교 동편 안부"},
+    {"id": "witness", "xy": [47.2, 23], "siteRadius": 1.65, "heightRange": [3.25, 3.83], "maxSlope": 16, "name": "나무꾼의 산문 아래", "note": "기존 witness와 more 발동 지점. 두 다리에서 온 설오가 이 굽이에서 같은 목격자에게 닿고, 나무꾼과 접근자의 발점·시선을 기존 컷씬에서 확인한다."},
+    {"id": "ridge", "xy": [59.2, 12.8], "siteRadius": 1.3, "heightRange": [6.66, 7.28], "maxSlope": 23, "name": "고갯마루"},
+    {"id": "step-foot", "xy": [43.5, 40.8], "siteRadius": 0.64, "heightRange": [0.15, 1.70], "maxSlope": 20, "name": "석계단 아래"},
+    {"id": "stone-ledge", "xy": [47.2, 41.6], "siteRadius": 0.7, "heightRange": [1.31, 3.12], "maxSlope": 21, "name": "까마귀 암턱"},
+    {"id": "cart-wave", "xy": [56, 48.4], "siteRadius": 2.6, "heightRange": [0.85, 2.55], "maxSlope": 21, "name": "수레 뒤 숲 증원"},
+    {"id": "crosswind", "xy": [41.2, 38.1], "siteRadius": 0.33, "heightRange": [-0.3, 2.4], "maxSlope": 24, "name": "골짜기 바람"}
+  ],
+  "water": [
+    {"id": "north-spring", "seed": [30.6, 8], "level": 0.32, "flow": [0, 0.24], "basinRadius": 3.1, "depth": 0.88},
+    {"id": "south-run", "seed": [27.9, 56.5], "level": -0.60, "flow": [-0.12, 0.22], "basinRadius": 3.5, "depth": 0.94, "allowOpen": true}
+  ],
+  "outlets": [
+    {
+      "id": "yeonmok-brook", "from": "north-spring", "to": "south-run", "lip": [33.9, 28.2], "direction": [0.22, 0.98],
+      "mode": "continuous", "widthRange": [2.1, 7.8], "dropRange": [0.88, 0.97],
+      "guide": [[30.6, 8], [29.8, 11.4], [28.3, 16.7], [29.3, 22.2], [33.9, 28.2], [34.8, 36], [33.4, 41.4], [30.9, 46.1], [29.9, 50], [27.9, 56.5], [25.8, 62.4]],
+      "widths": [[0, 4.1], [0.24, 4.7], [0.43, 3.5], [0.65, 4.0], [1, 4.9]]
+    }
+  ],
+  "routes": [
+    {"id": "cart-approach", "from": "start", "to": "cart", "via": ["first"], "guide": [[11.2, 46.8], [18, 45.2], [22.4, 43.4], [23.3, 39.1], [22.7, 34.8]], "corridorMeters": 6.2, "width": 2.7, "maxSlope": 15, "required": true},
+    {"id": "witness-ascent", "from": "stone-fork", "to": "witness", "guide": [[43, 33.5], [43.5, 30.4], [44.8, 27.2], [46.1, 24.9], [47.2, 23]], "corridorMeters": 5.3, "width": 3.0, "maxSlope": 24, "required": true},
+    {"id": "ridge-track", "from": "witness", "to": "ridge", "guide": [[47.2, 23], [50.5, 21.1], [52.6, 18.4], [55.7, 16.2], [57.8, 15.0], [59.2, 12.8]], "corridorMeters": 6.8, "width": 2.7, "maxSlope": 28, "required": true},
+    {"id": "pine-shortcut", "from": "cart", "to": "pine-pocket", "guide": [[22.7, 34.8], [20.6, 29.3], [18.2, 24.3], [15.8, 18]], "corridorMeters": 7.3, "width": 2.35, "maxSlope": 28, "required": true},
+    {"id": "timber-crossing", "from": "pine-pocket", "to": "upper-fork", "guide": [[15.8, 18], [20.1, 16.9], [24, 16.5], [33.3, 16.9], [37.6, 17.5]], "corridorMeters": 7.4, "width": 2.25, "maxSlope": 27, "required": true, "crossing": {"id": "upper-bridge", "kind": "bridge", "start": [24, 16.5], "end": [33.3, 16.9], "width": 2.8, "required": true}},
+    {"id": "north-return", "from": "upper-fork", "to": "witness", "guide": [[37.6, 17.5], [40.1, 17.2], [43.2, 19.0], [45.7, 21.2], [47.2, 23]], "corridorMeters": 5, "width": 2.7, "maxSlope": 27, "required": true},
+    {"id": "ledge-approach", "from": "stone-fork", "to": "step-foot", "guide": [[43, 33.5], [42.1, 36.8], [43.5, 40.8]], "corridorMeters": 5, "width": 2.45, "maxSlope": 26, "required": true},
+    {"id": "stone-crossing", "from": "cart", "to": "stone-fork", "guide": [[22.7, 34.8], [27.8, 34.4], [39.4, 34.8], [43, 33.5]], "corridorMeters": 7.6, "width": 2.25, "maxSlope": 26, "required": true, "crossing": {"id": "cart-bridge", "kind": "bridge", "start": [27.8, 34.4], "end": [39.4, 34.8], "width": 3.1, "required": true}}
+  ],
+  "surface": {"slopeDegrees": 30, "transitionDegrees": 6, "shoreMeters": 2.2},
+  "ecology": {"profile": "yeonmok-mountain", "density": 0.76, "variation": 0.31, "slopeAdapt": true, "maxObjects": 374},
+  "protectedAreas": [
+    {"id": "first-shot-space", "shape": {"polygon": [[8.9, 44.3], [17, 42.9], [22.7, 43.4], [23.2, 48], [17.2, 49.9], [8.8, 49.3]]}, "noScatter": true, "dry": true},
+    {"id": "cart-film-frame", "shape": {"circle": {"center": [22.7, 34.8], "radius": 3.1}}, "noScatter": true, "dry": true},
+    {"id": "witness-film-frame", "shape": {"circle": {"center": [47.2, 23], "radius": 3.2}}, "noScatter": true, "dry": true},
+    {"id": "east-birds-air", "shape": {"circle": {"center": [47.2, 41.6], "radius": 3.1}}, "noScatter": true, "dry": true},
+    {"id": "wave-entry-space", "shape": {"circle": {"center": [56, 48.4], "radius": 3.4}}, "noScatter": true, "dry": true}
+  ],
+  "entities": [
+    {"id": "p-archer", "kind": "unit", "asset": "seolo", "team": "player", "anchor": "start", "radius": 0.1867},
+    {"id": "npc-woodcutter", "kind": "unit", "asset": "woodcutter", "team": "neutral", "anchor": "witness", "radius": 0.1778},
+    {"id": "foe-0", "kind": "unit", "asset": "hound", "team": "enemy", "xy": [19.4, 44.8], "radius": 0.2844},
+    {"id": "foe-0-cluster", "kind": "unit", "asset": "hound", "team": "enemy", "xy": [21.1, 46.2], "radius": 0.2844},
+    {"id": "foe-1", "kind": "unit", "asset": "stag", "team": "enemy", "xy": [16.8, 46.7], "radius": 0.3378},
+    {"id": "foe-1-cluster", "kind": "unit", "asset": "hound", "team": "enemy", "xy": [14, 19.2], "radius": 0.2844},
+    {"id": "watch-1-pine-2-1", "kind": "unit", "asset": "hound", "team": "enemy", "xy": [16.4, 18.4], "radius": 0.2844},
+    {"id": "foe-2", "kind": "unit", "asset": "boar", "team": "enemy", "xy": [18.2, 17.5], "radius": 0.3644},
+    {"id": "foe-3", "kind": "unit", "asset": "crow", "team": "enemy", "xy": [46.5, 41.4], "radius": 0.2933, "airborne": true, "z": 3.51},
+    {"id": "foe-3-cluster", "kind": "unit", "asset": "crow", "team": "enemy", "xy": [49, 42.8], "radius": 0.2933, "airborne": true, "z": 3.37},
+    {"id": "grain_cart-54", "kind": "doodad", "asset": "grain_cart", "xy": [19.8, 35.2], "rotation": 0.38},
+    {"id": "shrine-57", "kind": "doodad", "asset": "shrine", "xy": [49.6, 24.6], "rotation": 0.36, "scale": 0.86},
+    {"id": "stone_lantern-58", "kind": "doodad", "asset": "stone_lantern", "xy": [45.0, 22.9], "scale": 0.97},
+    {"id": "ruin_gate-59", "kind": "doodad", "asset": "ruin_gate", "xy": [56.9, 18.1], "rotation": 0.79, "scale": 0.95}
+  ],
+  "constraints": [
+    {"kind": "outletConnected", "ref": "yeonmok-brook", "hard": true},
+    {"kind": "routeConnected", "ref": "cart-approach", "hard": true},
+    {"kind": "routeConnected", "ref": "stone-crossing", "hard": true},
+    {"kind": "routeConnected", "ref": "witness-ascent", "hard": true},
+    {"kind": "routeConnected", "ref": "ridge-track", "hard": true},
+    {"kind": "routeConnected", "ref": "timber-crossing", "hard": true},
+    {"kind": "routeConnected", "ref": "north-return", "hard": true}
+  ]
+}
