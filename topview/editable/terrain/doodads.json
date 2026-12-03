@@ -828,6 +828,36 @@
       ]
     }
   },
+  "tavern-daybed": {
+    "type": "ground",
+    "width": 69.6,
+    "height": 39,
+    "rx": 34.8,
+    "ry": 12.5125,
+    "anchor": [0.5, 0.84],
+    "movement": true,
+    "projectile": true,
+    "surfaces": ["grass", "dirt", "path", "rock"],
+    "act1Model": {
+      "axes": [1, 1, 1],
+      "solid": [1.74, 0.91, 0.428]
+    }
+  },
+  "tavern-eave-lantern": {
+    "type": "ground",
+    "width": 11.28,
+    "height": 15,
+    "rx": 5.64,
+    "ry": 3.29,
+    "anchor": [0.5, 0.84],
+    "movement": false,
+    "projectile": false,
+    "surfaces": ["grass", "dirt", "path", "rock"],
+    "act1Model": {
+      "axes": [1, 1, 1],
+      "solid": [0.282, 0.239, 0.358]
+    }
+  },
   "deadfall": {
     "type": "ground",
     "width": 31.872,
