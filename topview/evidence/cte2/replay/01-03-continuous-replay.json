@@ -1,0 +1,7224 @@
+{
+  "mode": "accelerated 30 Hz production-engine replay",
+  "url": "http://127.0.0.1:3802/?field=cte2-pilot&artCasters=off",
+  "start": "fresh isolated private Chromium profile through production title and prologue",
+  "rules": "Engine tick 1/30, native walking, aim elevation, prediction, fire, defend, mission and results. Dialogue calls the production Skip and staging handlers.",
+  "rendering": "Battle frames are throttled between captures in the isolated replay browser.",
+  "sections": {
+    "1": {
+      "rounds": [
+        {
+          "stage": 1,
+          "phase": "aim",
+          "side": 0,
+          "round": 1,
+          "ticks": 0,
+          "shot": 0,
+          "battleRng": 19388,
+          "battleSeed": 19388,
+          "mode": "campaign",
+          "step": 0.03333333333333333,
+          "revision": "cte1-9dfc672a3e05583d",
+          "binding": "cte2-0a50c756d86dcb5c",
+          "cte": true,
+          "map3": false,
+          "custom": false,
+          "done": false,
+          "actor": {
+            "id": "p-archer",
+            "hp": 365,
+            "move": 1100,
+            "foot": {
+              "x": 11.199999999999998,
+              "y": 46.79999999999999,
+              "z": 0.18334999999999962
+            },
+            "convoy": null,
+            "stride": 0
+          },
+          "heroes": [
+            {
+              "id": "p-archer",
+              "hp": 365,
+              "move": 1100,
+              "foot": {
+                "x": 11.199999999999998,
+                "y": 46.79999999999999,
+                "z": 0.18334999999999962
+              },
+              "convoy": null,
+              "stride": 0
+            }
+          ],
+          "car": null,
+          "enemy": [
+            {
+              "id": "foe-0",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 19.399999999999995,
+                "y": 44.79999999999999,
+                "z": 0.0890309999999997
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-0-cluster",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 21.1,
+                "y": 46.2,
+                "z": 0.10425787499999993
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-1",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 16.8,
+                "y": 46.7,
+                "z": 0.18398437499999995
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-1-cluster",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 14,
+                "y": 19.199999999999996,
+                "z": 1.25
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "watch-1-pine-2-1",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 16.4,
+                "y": 18.399999999999995,
+                "z": 1.25
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-2",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 18.2,
+                "y": 17.5,
+                "z": 1.2504894818911378
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-3",
+              "hp": 47,
+              "move": 550,
+              "foot": {
+                "x": 46.5,
+                "y": 41.39999999999999,
+                "z": 2.6638778750000003
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-3-cluster",
+              "hp": 47,
+              "move": 550,
+              "foot": {
+                "x": 49,
+                "y": 42.79999999999999,
+                "z": 2.518892499999999
+              },
+              "convoy": null,
+              "stride": 0
+            }
+          ],
+          "events": [],
+          "flags": [],
+          "pending": null,
+          "waypoint": 0,
+          "dialogue": {
+            "title": "연목 고갯길",
+            "after": "entry",
+            "index": 0,
+            "card": null
+          },
+          "paused": false,
+          "outcome": "",
+          "cleared": [],
+          "actions": 0,
+          "skillTurns": 0
+        },
+        {
+          "stage": 1,
+          "phase": "aim",
+          "side": 0,
+          "round": 2,
+          "ticks": 354,
+          "shot": 2,
+          "battleRng": 1831585201,
+          "battleSeed": 19388,
+          "mode": "campaign",
+          "step": 0.03333333333333333,
+          "revision": "cte1-9dfc672a3e05583d",
+          "binding": "cte2-0a50c756d86dcb5c",
+          "cte": true,
+          "map3": false,
+          "custom": false,
+          "done": false,
+          "actor": {
+            "id": "p-archer",
+            "hp": 341,
+            "move": 1100,
+            "foot": {
+              "x": 11.359999999999998,
+              "y": 47.20888888888888,
+              "z": 0.19492909999999963
+            },
+            "convoy": null,
+            "stride": 49.39635614091387
+          },
+          "heroes": [
+            {
+              "id": "p-archer",
+              "hp": 341,
+              "move": 1100,
+              "foot": {
+                "x": 11.359999999999998,
+                "y": 47.20888888888888,
+                "z": 0.19492909999999963
+              },
+              "convoy": null,
+              "stride": 49.39635614091387
+            }
+          ],
+          "car": null,
+          "enemy": [
+            {
+              "id": "foe-0",
+              "hp": 1,
+              "move": 550,
+              "foot": {
+                "x": 14.716795245220046,
+                "y": 46.20314924106728,
+                "z": 0.18193982687589155
+              },
+              "convoy": null,
+              "stride": 549.9999999999983
+            },
+            {
+              "id": "foe-0-cluster",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 16.237128952945525,
+                "y": 46.70370601308754,
+                "z": 0.18926884494578244
+              },
+              "convoy": null,
+              "stride": 549.9999999999991
+            },
+            {
+              "id": "foe-1",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 12.09752081821918,
+                "y": 47.13989694960286,
+                "z": 0.20095212277110963
+              },
+              "convoy": null,
+              "stride": 531.3385811869219
+            },
+            {
+              "id": "foe-1-cluster",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 14,
+                "y": 19.199999999999996,
+                "z": 1.25
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "watch-1-pine-2-1",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 16.4,
+                "y": 18.399999999999995,
+                "z": 1.25
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-2",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 18.2,
+                "y": 17.5,
+                "z": 1.2504894818911378
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-3",
+              "hp": 47,
+              "move": 550,
+              "foot": {
+                "x": 46.29886740446249,
+                "y": 41.24915055334686,
+                "z": 2.6816448520327887
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-3-cluster",
+              "hp": 47,
+              "move": 550,
+              "foot": {
+                "x": 48.715555555555554,
+                "y": 42.79999999999999,
+                "z": 2.5401630111111104
+              },
+              "convoy": null,
+              "stride": 0
+            }
+          ],
+          "events": [],
+          "flags": [],
+          "pending": [],
+          "waypoint": 0,
+          "dialogue": null,
+          "paused": true,
+          "outcome": "",
+          "cleared": [],
+          "actions": 1,
+          "skillTurns": 1
+        },
+        {
+          "stage": 1,
+          "phase": "aim",
+          "side": 0,
+          "round": 3,
+          "ticks": 3335,
+          "shot": 2,
+          "battleRng": 1831585201,
+          "battleSeed": 19388,
+          "mode": "campaign",
+          "step": 0.03333333333333333,
+          "revision": "cte1-9dfc672a3e05583d",
+          "binding": "cte2-0a50c756d86dcb5c",
+          "cte": true,
+          "map3": false,
+          "custom": false,
+          "done": false,
+          "actor": {
+            "id": "p-archer",
+            "hp": 356,
+            "move": 1100,
+            "foot": {
+              "x": 20.93537190973567,
+              "y": 38.01524511046759,
+              "z": 0.195911908441148
+            },
+            "convoy": null,
+            "stride": 1699.3963561408723
+          },
+          "heroes": [
+            {
+              "id": "p-archer",
+              "hp": 356,
+              "move": 1100,
+              "foot": {
+                "x": 20.93537190973567,
+                "y": 38.01524511046759,
+                "z": 0.195911908441148
+              },
+              "convoy": null,
+              "stride": 1699.3963561408723
+            }
+          ],
+          "car": null,
+          "enemy": [
+            {
+              "id": "foe-0",
+              "hp": 1,
+              "move": 550,
+              "foot": {
+                "x": 17.673704864611253,
+                "y": 42.309831880428284,
+                "z": 0.04749753942169892
+              },
+              "convoy": null,
+              "stride": 1099.9999999999945
+            },
+            {
+              "id": "foe-0-cluster",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 18.562559762160213,
+                "y": 42.4032867173146,
+                "z": 0.0388445407037225
+              },
+              "convoy": null,
+              "stride": 1099.9999999999995
+            },
+            {
+              "id": "foe-1",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 15.498857648485846,
+                "y": 43.628181936255,
+                "z": 0.10127663836372647
+              },
+              "convoy": null,
+              "stride": 1081.3385811869214
+            },
+            {
+              "id": "foe-1-cluster",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 14,
+                "y": 19.199999999999996,
+                "z": 1.25
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "watch-1-pine-2-1",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 16.4,
+                "y": 18.399999999999995,
+                "z": 1.25
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-2",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 18.2,
+                "y": 17.5,
+                "z": 1.2504894818911378
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-3",
+              "hp": 47,
+              "move": 550,
+              "foot": {
+                "x": 46.784444444444446,
+                "y": 41.39999999999999,
+                "z": 2.6342234749999998
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-3-cluster",
+              "hp": 47,
+              "move": 550,
+              "foot": {
+                "x": 49.20113259553751,
+                "y": 42.649150553346864,
+                "z": 2.492598701919751
+              },
+              "convoy": null,
+              "stride": 0
+            }
+          ],
+          "events": [],
+          "flags": [],
+          "pending": [],
+          "waypoint": 1,
+          "dialogue": null,
+          "paused": true,
+          "outcome": "",
+          "cleared": [],
+          "actions": 2,
+          "skillTurns": 1
+        },
+        {
+          "stage": 1,
+          "phase": "aim",
+          "side": 0,
+          "round": 4,
+          "ticks": 5515,
+          "shot": 2,
+          "battleRng": 1831585201,
+          "battleSeed": 19388,
+          "mode": "campaign",
+          "step": 0.03333333333333333,
+          "revision": "cte1-9dfc672a3e05583d",
+          "binding": "cte2-0a50c756d86dcb5c",
+          "cte": true,
+          "map3": false,
+          "custom": false,
+          "done": false,
+          "actor": {
+            "id": "p-archer",
+            "hp": 365,
+            "move": 1100,
+            "foot": {
+              "x": 22.0223741921139,
+              "y": 36.03466983074379,
+              "z": 0.2952280552998739
+            },
+            "convoy": null,
+            "stride": 1953.5630228075345
+          },
+          "heroes": [
+            {
+              "id": "p-archer",
+              "hp": 365,
+              "move": 1100,
+              "foot": {
+                "x": 22.0223741921139,
+                "y": 36.03466983074379,
+                "z": 0.2952280552998739
+              },
+              "convoy": null,
+              "stride": 1953.5630228075345
+            }
+          ],
+          "car": null,
+          "enemy": [
+            {
+              "id": "foe-0",
+              "hp": 1,
+              "move": 550,
+              "foot": {
+                "x": 20.458381692188848,
+                "y": 38.29152259244987,
+                "z": 0.12937242588650452
+              },
+              "convoy": null,
+              "stride": 1649.999999999992
+            },
+            {
+              "id": "foe-0-cluster",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 18.562559762160213,
+                "y": 42.4032867173146,
+                "z": 0.0388445407037225
+              },
+              "convoy": null,
+              "stride": 1099.9999999999995
+            },
+            {
+              "id": "foe-1",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 15.498857648485846,
+                "y": 43.628181936255,
+                "z": 0.10127663836372647
+              },
+              "convoy": null,
+              "stride": 1081.3385811869214
+            },
+            {
+              "id": "foe-1-cluster",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 14,
+                "y": 19.199999999999996,
+                "z": 1.25
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "watch-1-pine-2-1",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 16.4,
+                "y": 18.399999999999995,
+                "z": 1.25
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-2",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 18.2,
+                "y": 17.5,
+                "z": 1.2504894818911378
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-3",
+              "hp": 47,
+              "move": 550,
+              "foot": {
+                "x": 46.2988674044625,
+                "y": 41.550849446653125,
+                "z": 2.6883721679576804
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-3-cluster",
+              "hp": 47,
+              "move": 550,
+              "foot": {
+                "x": 49.00000000000002,
+                "y": 43.01333333333333,
+                "z": 2.5355642333333313
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "event-2",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 54.4,
+                "y": 47.79999999999999,
+                "z": 1.076120750000001
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "event-3",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 57,
+                "y": 47.6,
+                "z": 1.1917864999999999
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "event-4",
+              "hp": 47,
+              "move": 550,
+              "foot": {
+                "x": 55.4,
+                "y": 50,
+                "z": 2.2433009999999998
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "event-5",
+              "hp": 47,
+              "move": 550,
+              "foot": {
+                "x": 57.266003502773145,
+                "y": 48.93439837836195,
+                "z": 2.288349838668404
+              },
+              "convoy": null,
+              "stride": 0
+            }
+          ],
+          "events": [
+            {
+              "id": "cart",
+              "phase": "transition",
+              "round": 3,
+              "side": 0,
+              "teamEnds": [
+                3,
+                2,
+                0
+              ]
+            }
+          ],
+          "flags": [
+            "event:cart"
+          ],
+          "pending": [],
+          "waypoint": 1,
+          "dialogue": null,
+          "paused": true,
+          "outcome": "",
+          "cleared": [],
+          "actions": 3,
+          "skillTurns": 1
+        },
+        {
+          "stage": 1,
+          "phase": "aim",
+          "side": 0,
+          "round": 5,
+          "ticks": 6548,
+          "shot": 2,
+          "battleRng": 1831585201,
+          "battleSeed": 19388,
+          "mode": "campaign",
+          "step": 0.03333333333333333,
+          "revision": "cte1-9dfc672a3e05583d",
+          "binding": "cte2-0a50c756d86dcb5c",
+          "cte": true,
+          "map3": false,
+          "custom": false,
+          "done": false,
+          "actor": {
+            "id": "p-archer",
+            "hp": 365,
+            "move": 1100,
+            "foot": {
+              "x": 36.38691703656297,
+              "y": 35.00000000000001,
+              "z": 0.7295308045622286
+            },
+            "convoy": null,
+            "stride": 3603.283726795189
+          },
+          "heroes": [
+            {
+              "id": "p-archer",
+              "hp": 365,
+              "move": 1100,
+              "foot": {
+                "x": 36.38691703656297,
+                "y": 35.00000000000001,
+                "z": 0.7295308045622286
+              },
+              "convoy": null,
+              "stride": 3603.283726795189
+            }
+          ],
+          "car": null,
+          "enemy": [
+            {
+              "id": "foe-0",
+              "hp": 1,
+              "move": 550,
+              "foot": {
+                "x": 25.246117649971705,
+                "y": 37.302169790637315,
+                "z": 0.34525132617376325
+              },
+              "convoy": null,
+              "stride": 2199.9999999999923
+            },
+            {
+              "id": "foe-0-cluster",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 18.562559762160213,
+                "y": 42.4032867173146,
+                "z": 0.0388445407037225
+              },
+              "convoy": null,
+              "stride": 1099.9999999999995
+            },
+            {
+              "id": "foe-1",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 15.498857648485846,
+                "y": 43.628181936255,
+                "z": 0.10127663836372647
+              },
+              "convoy": null,
+              "stride": 1081.3385811869214
+            },
+            {
+              "id": "foe-1-cluster",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 14,
+                "y": 19.199999999999996,
+                "z": 1.25
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "watch-1-pine-2-1",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 16.4,
+                "y": 18.399999999999995,
+                "z": 1.25
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-2",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 18.2,
+                "y": 17.5,
+                "z": 1.2504894818911378
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-3",
+              "hp": 47,
+              "move": 550,
+              "foot": {
+                "x": 46.5,
+                "y": 41.18666666666666,
+                "z": 2.6598280083333337
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-3-cluster",
+              "hp": 47,
+              "move": 550,
+              "foot": {
+                "x": 48.798867404462484,
+                "y": 42.64915055334687,
+                "z": 2.5216127257596908
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "event-2",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 50.6,
+                "y": 45.31407407407408,
+                "z": 1.2924981925925925
+              },
+              "convoy": null,
+              "stride": 549.004328507388
+            },
+            {
+              "id": "event-3",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 57,
+                "y": 47.6,
+                "z": 1.1917864999999999
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "event-4",
+              "hp": 47,
+              "move": 550,
+              "foot": {
+                "x": 55.4,
+                "y": 50,
+                "z": 2.2433009999999998
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "event-5",
+              "hp": 47,
+              "move": 550,
+              "foot": {
+                "x": 57.55044794721759,
+                "y": 48.934398378361934,
+                "z": 2.295336860890626
+              },
+              "convoy": null,
+              "stride": 0
+            }
+          ],
+          "events": [
+            {
+              "id": "cart",
+              "phase": "transition",
+              "round": 3,
+              "side": 0,
+              "teamEnds": [
+                3,
+                2,
+                0
+              ]
+            }
+          ],
+          "flags": [
+            "event:cart"
+          ],
+          "pending": [],
+          "waypoint": 2,
+          "dialogue": null,
+          "paused": true,
+          "outcome": "",
+          "cleared": [],
+          "actions": 4,
+          "skillTurns": 1
+        },
+        {
+          "stage": 1,
+          "phase": "aim",
+          "side": 0,
+          "round": 6,
+          "ticks": 9280,
+          "shot": 2,
+          "battleRng": 1831585201,
+          "battleSeed": 19388,
+          "mode": "campaign",
+          "step": 0.03333333333333333,
+          "revision": "cte1-9dfc672a3e05583d",
+          "binding": "cte2-0a50c756d86dcb5c",
+          "cte": true,
+          "map3": false,
+          "custom": false,
+          "done": false,
+          "actor": {
+            "id": "p-archer",
+            "hp": 365,
+            "move": 1100,
+            "foot": {
+              "x": 40.948300546886756,
+              "y": 33.72747106993117,
+              "z": 1.239464658139184
+            },
+            "convoy": null,
+            "stride": 4164.396484723774
+          },
+          "heroes": [
+            {
+              "id": "p-archer",
+              "hp": 365,
+              "move": 1100,
+              "foot": {
+                "x": 40.948300546886756,
+                "y": 33.72747106993117,
+                "z": 1.239464658139184
+              },
+              "convoy": null,
+              "stride": 4164.396484723774
+            }
+          ],
+          "car": null,
+          "enemy": [
+            {
+              "id": "foe-0",
+              "hp": 1,
+              "move": 550,
+              "foot": {
+                "x": 25.246117649971705,
+                "y": 37.302169790637315,
+                "z": 0.34525132617376325
+              },
+              "convoy": null,
+              "stride": 2199.9999999999923
+            },
+            {
+              "id": "foe-0-cluster",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 18.562559762160213,
+                "y": 42.4032867173146,
+                "z": 0.0388445407037225
+              },
+              "convoy": null,
+              "stride": 1099.9999999999995
+            },
+            {
+              "id": "foe-1",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 15.498857648485846,
+                "y": 43.628181936255,
+                "z": 0.10127663836372647
+              },
+              "convoy": null,
+              "stride": 1081.3385811869214
+            },
+            {
+              "id": "foe-1-cluster",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 14,
+                "y": 19.199999999999996,
+                "z": 1.25
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "watch-1-pine-2-1",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 16.4,
+                "y": 18.399999999999995,
+                "z": 1.25
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-2",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 18.2,
+                "y": 17.5,
+                "z": 1.2504894818911378
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-3",
+              "hp": 47,
+              "move": 550,
+              "foot": {
+                "x": 46.5,
+                "y": 41.18666666666666,
+                "z": 2.6598280083333337
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-3-cluster",
+              "hp": 47,
+              "move": 550,
+              "foot": {
+                "x": 49.284444444444446,
+                "y": 42.79999999999998,
+                "z": 2.4983847333333316
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "event-2",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 47.47093729811795,
+                "y": 41.55771930174601,
+                "z": 1.418768090989303
+              },
+              "convoy": null,
+              "stride": 1099.0043285073864
+            },
+            {
+              "id": "event-3",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 57,
+                "y": 47.6,
+                "z": 1.1917864999999999
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "event-4",
+              "hp": 47,
+              "move": 550,
+              "foot": {
+                "x": 55.4,
+                "y": 50,
+                "z": 2.2433009999999998
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "event-5",
+              "hp": 47,
+              "move": 550,
+              "foot": {
+                "x": 56.719486347096044,
+                "y": 48.74028347192471,
+                "z": 2.275950875280734
+              },
+              "convoy": null,
+              "stride": 0
+            }
+          ],
+          "events": [
+            {
+              "id": "cart",
+              "phase": "transition",
+              "round": 3,
+              "side": 0,
+              "teamEnds": [
+                3,
+                2,
+                0
+              ]
+            }
+          ],
+          "flags": [
+            "event:cart"
+          ],
+          "pending": [],
+          "waypoint": 2,
+          "dialogue": null,
+          "paused": true,
+          "outcome": "",
+          "cleared": [],
+          "actions": 5,
+          "skillTurns": 1
+        },
+        {
+          "stage": 1,
+          "phase": "aim",
+          "side": 0,
+          "round": 7,
+          "ticks": 10130,
+          "shot": 2,
+          "battleRng": 1831585201,
+          "battleSeed": 19388,
+          "mode": "campaign",
+          "step": 0.03333333333333333,
+          "revision": "cte1-9dfc672a3e05583d",
+          "binding": "cte2-0a50c756d86dcb5c",
+          "cte": true,
+          "map3": false,
+          "custom": false,
+          "done": false,
+          "actor": {
+            "id": "p-archer",
+            "hp": 365,
+            "move": 1100,
+            "foot": {
+              "x": 46.59996034790348,
+              "y": 24.28618901142415,
+              "z": 3.25
+            },
+            "convoy": null,
+            "stride": 5468.244180827732
+          },
+          "heroes": [
+            {
+              "id": "p-archer",
+              "hp": 365,
+              "move": 1100,
+              "foot": {
+                "x": 46.59996034790348,
+                "y": 24.28618901142415,
+                "z": 3.25
+              },
+              "convoy": null,
+              "stride": 5468.244180827732
+            }
+          ],
+          "car": null,
+          "enemy": [
+            {
+              "id": "foe-0",
+              "hp": 1,
+              "move": 550,
+              "foot": {
+                "x": 25.246117649971705,
+                "y": 37.302169790637315,
+                "z": 0.34525132617376325
+              },
+              "convoy": null,
+              "stride": 2199.9999999999923
+            },
+            {
+              "id": "foe-0-cluster",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 18.562559762160213,
+                "y": 42.4032867173146,
+                "z": 0.0388445407037225
+              },
+              "convoy": null,
+              "stride": 1099.9999999999995
+            },
+            {
+              "id": "foe-1",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 15.498857648485846,
+                "y": 43.628181936255,
+                "z": 0.10127663836372647
+              },
+              "convoy": null,
+              "stride": 1081.3385811869214
+            },
+            {
+              "id": "foe-1-cluster",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 14,
+                "y": 19.199999999999996,
+                "z": 1.25
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "watch-1-pine-2-1",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 16.4,
+                "y": 18.399999999999995,
+                "z": 1.25
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-2",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 18.2,
+                "y": 17.5,
+                "z": 1.2504894818911378
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-3",
+              "hp": 47,
+              "move": 550,
+              "foot": {
+                "x": 46.32222222222222,
+                "y": 41.18666666666666,
+                "z": 2.678101938888889
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-3-cluster",
+              "hp": 47,
+              "move": 550,
+              "foot": {
+                "x": 48.7988674044625,
+                "y": 42.95084944665312,
+                "z": 2.545190117147957
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "event-2",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 47.22471096409621,
+                "y": 36.67503488020744,
+                "z": 1.2884905441986798
+              },
+              "convoy": null,
+              "stride": 1649.004328507381
+            },
+            {
+              "id": "event-3",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 55.00830378311408,
+                "y": 43.13520652800787,
+                "z": 1.36012153224803
+              },
+              "convoy": null,
+              "stride": 549.9999999999976
+            },
+            {
+              "id": "event-4",
+              "hp": 47,
+              "move": 550,
+              "foot": {
+                "x": 54.56567686572999,
+                "y": 49.82088359818362,
+                "z": 2.2061338643101136
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "event-5",
+              "hp": 47,
+              "move": 550,
+              "foot": {
+                "x": 56.719486347096044,
+                "y": 48.74028347192471,
+                "z": 2.275950875280734
+              },
+              "convoy": null,
+              "stride": 0
+            }
+          ],
+          "events": [
+            {
+              "id": "cart",
+              "phase": "transition",
+              "round": 3,
+              "side": 0,
+              "teamEnds": [
+                3,
+                2,
+                0
+              ]
+            },
+            {
+              "id": "more",
+              "phase": "transition",
+              "round": 6,
+              "side": 0,
+              "teamEnds": [
+                6,
+                5,
+                0
+              ]
+            },
+            {
+              "id": "witness",
+              "phase": "transition",
+              "round": 6,
+              "side": 0,
+              "teamEnds": [
+                6,
+                5,
+                0
+              ]
+            }
+          ],
+          "flags": [
+            "event:cart",
+            "event:more",
+            "event:witness"
+          ],
+          "pending": [],
+          "waypoint": 2,
+          "dialogue": null,
+          "paused": true,
+          "outcome": "",
+          "cleared": [],
+          "actions": 6,
+          "skillTurns": 1
+        },
+        {
+          "stage": 1,
+          "phase": "aim",
+          "side": 0,
+          "round": 8,
+          "ticks": 10345,
+          "shot": 2,
+          "battleRng": 1831585201,
+          "battleSeed": 19388,
+          "mode": "campaign",
+          "step": 0.03333333333333333,
+          "revision": "cte1-9dfc672a3e05583d",
+          "binding": "cte2-0a50c756d86dcb5c",
+          "cte": true,
+          "map3": false,
+          "custom": false,
+          "done": false,
+          "actor": {
+            "id": "p-archer",
+            "hp": 365,
+            "move": 1100,
+            "foot": {
+              "x": 56.45835596515412,
+              "y": 15.29928114956717,
+              "z": 6.357297425899931
+            },
+            "convoy": null,
+            "stride": 6968.981012466764
+          },
+          "heroes": [
+            {
+              "id": "p-archer",
+              "hp": 365,
+              "move": 1100,
+              "foot": {
+                "x": 56.45835596515412,
+                "y": 15.29928114956717,
+                "z": 6.357297425899931
+              },
+              "convoy": null,
+              "stride": 6968.981012466764
+            }
+          ],
+          "car": null,
+          "enemy": [
+            {
+              "id": "foe-0",
+              "hp": 1,
+              "move": 550,
+              "foot": {
+                "x": 25.246117649971705,
+                "y": 37.302169790637315,
+                "z": 0.34525132617376325
+              },
+              "convoy": null,
+              "stride": 2199.9999999999923
+            },
+            {
+              "id": "foe-0-cluster",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 18.562559762160213,
+                "y": 42.4032867173146,
+                "z": 0.0388445407037225
+              },
+              "convoy": null,
+              "stride": 1099.9999999999995
+            },
+            {
+              "id": "foe-1",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 15.498857648485846,
+                "y": 43.628181936255,
+                "z": 0.10127663836372647
+              },
+              "convoy": null,
+              "stride": 1081.3385811869214
+            },
+            {
+              "id": "foe-1-cluster",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 14,
+                "y": 19.199999999999996,
+                "z": 1.25
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "watch-1-pine-2-1",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 16.4,
+                "y": 18.399999999999995,
+                "z": 1.25
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-2",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 18.2,
+                "y": 17.5,
+                "z": 1.2504894818911378
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-3",
+              "hp": 47,
+              "move": 550,
+              "foot": {
+                "x": 46.70113259553751,
+                "y": 41.24915055334686,
+                "z": 2.64004535948508
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-3-cluster",
+              "hp": 47,
+              "move": 550,
+              "foot": {
+                "x": 49,
+                "y": 42.58666666666666,
+                "z": 2.502220199999999
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "event-2",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 47.22471096409621,
+                "y": 36.67503488020744,
+                "z": 1.2884905441986798
+              },
+              "convoy": null,
+              "stride": 1649.004328507381
+            },
+            {
+              "id": "event-3",
+              "hp": 76,
+              "move": 550,
+              "foot": {
+                "x": 55.00830378311408,
+                "y": 43.13520652800787,
+                "z": 1.36012153224803
+              },
+              "convoy": null,
+              "stride": 549.9999999999976
+            },
+            {
+              "id": "event-4",
+              "hp": 47,
+              "move": 550,
+              "foot": {
+                "x": 55.198867404462504,
+                "y": 50.15084944665314,
+                "z": 2.238588814359179
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "event-5",
+              "hp": 47,
+              "move": 550,
+              "foot": {
+                "x": 56.719486347096044,
+                "y": 48.74028347192471,
+                "z": 2.275950875280734
+              },
+              "convoy": null,
+              "stride": 0
+            }
+          ],
+          "events": [
+            {
+              "id": "cart",
+              "phase": "transition",
+              "round": 3,
+              "side": 0,
+              "teamEnds": [
+                3,
+                2,
+                0
+              ]
+            },
+            {
+              "id": "more",
+              "phase": "transition",
+              "round": 6,
+              "side": 0,
+              "teamEnds": [
+                6,
+                5,
+                0
+              ]
+            },
+            {
+              "id": "witness",
+              "phase": "transition",
+              "round": 6,
+              "side": 0,
+              "teamEnds": [
+                6,
+                5,
+                0
+              ]
+            }
+          ],
+          "flags": [
+            "event:cart",
+            "event:more",
+            "event:witness"
+          ],
+          "pending": [],
+          "waypoint": 4,
+          "dialogue": null,
+          "paused": true,
+          "outcome": "",
+          "cleared": [],
+          "actions": 7,
+          "skillTurns": 1
+        }
+      ],
+      "scenes": [
+        {
+          "round": 1,
+          "title": "연목 고갯길",
+          "after": "entry",
+          "index": 0,
+          "card": null
+        },
+        {
+          "round": 3,
+          "title": "연목 고갯길 · 수레 뒤의 기척",
+          "after": null,
+          "index": 0,
+          "card": "01-1"
+        },
+        {
+          "round": 6,
+          "title": "연목 고갯길 · 고개에 모인 새들",
+          "after": null,
+          "index": 0,
+          "card": null
+        },
+        {
+          "round": 6,
+          "title": "연목 고갯길 · 나무꾼의 증언",
+          "after": null,
+          "index": 0,
+          "card": "01-2"
+        },
+        {
+          "round": 8,
+          "title": "연목 고갯길",
+          "after": "outcome",
+          "index": 0,
+          "card": null
+        }
+      ],
+      "initialCheckpoint": {
+        "sha256": "e031fbfcc1dc623229156028bc6c313d21f22f75e8d76f58d1e7208d0770aed1",
+        "round": 1,
+        "convoy": null
+      },
+      "latest": {
+        "stage": 1,
+        "phase": "won",
+        "side": 0,
+        "round": 8,
+        "ticks": 10379,
+        "shot": 2,
+        "battleRng": 1831585201,
+        "battleSeed": 19388,
+        "mode": "campaign",
+        "step": 0.03333333333333333,
+        "revision": "cte1-9dfc672a3e05583d",
+        "binding": "cte2-0a50c756d86dcb5c",
+        "cte": true,
+        "map3": false,
+        "custom": false,
+        "done": true,
+        "actor": {
+          "id": "p-archer",
+          "hp": 365,
+          "move": 869.5555555555541,
+          "foot": {
+            "x": 58.454789215414955,
+            "y": 13.479333729213423,
+            "z": 7.279999999999999
+          },
+          "convoy": null,
+          "stride": 7272.8966826121705
+        },
+        "heroes": [
+          {
+            "id": "p-archer",
+            "hp": 365,
+            "move": 869.5555555555541,
+            "foot": {
+              "x": 58.454789215414955,
+              "y": 13.479333729213423,
+              "z": 7.279999999999999
+            },
+            "convoy": null,
+            "stride": 7272.8966826121705
+          }
+        ],
+        "car": null,
+        "enemy": [
+          {
+            "id": "foe-0",
+            "hp": 1,
+            "move": 550,
+            "foot": {
+              "x": 25.246117649971705,
+              "y": 37.302169790637315,
+              "z": 0.34525132617376325
+            },
+            "convoy": null,
+            "stride": 2199.9999999999923
+          },
+          {
+            "id": "foe-0-cluster",
+            "hp": 76,
+            "move": 550,
+            "foot": {
+              "x": 18.562559762160213,
+              "y": 42.4032867173146,
+              "z": 0.0388445407037225
+            },
+            "convoy": null,
+            "stride": 1099.9999999999995
+          },
+          {
+            "id": "foe-1",
+            "hp": 76,
+            "move": 550,
+            "foot": {
+              "x": 15.498857648485846,
+              "y": 43.628181936255,
+              "z": 0.10127663836372647
+            },
+            "convoy": null,
+            "stride": 1081.3385811869214
+          },
+          {
+            "id": "foe-1-cluster",
+            "hp": 76,
+            "move": 550,
+            "foot": {
+              "x": 14,
+              "y": 19.199999999999996,
+              "z": 1.25
+            },
+            "convoy": null,
+            "stride": 0
+          },
+          {
+            "id": "watch-1-pine-2-1",
+            "hp": 76,
+            "move": 550,
+            "foot": {
+              "x": 16.4,
+              "y": 18.399999999999995,
+              "z": 1.25
+            },
+            "convoy": null,
+            "stride": 0
+          },
+          {
+            "id": "foe-2",
+            "hp": 76,
+            "move": 550,
+            "foot": {
+              "x": 18.2,
+              "y": 17.5,
+              "z": 1.2504894818911378
+            },
+            "convoy": null,
+            "stride": 0
+          },
+          {
+            "id": "foe-3",
+            "hp": 47,
+            "move": 550,
+            "foot": {
+              "x": 46.70113259553751,
+              "y": 41.24915055334686,
+              "z": 2.64004535948508
+            },
+            "convoy": null,
+            "stride": 0
+          },
+          {
+            "id": "foe-3-cluster",
+            "hp": 47,
+            "move": 550,
+            "foot": {
+              "x": 49,
+              "y": 42.58666666666666,
+              "z": 2.502220199999999
+            },
+            "convoy": null,
+            "stride": 0
+          },
+          {
+            "id": "event-2",
+            "hp": 76,
+            "move": 550,
+            "foot": {
+              "x": 47.22471096409621,
+              "y": 36.67503488020744,
+              "z": 1.2884905441986798
+            },
+            "convoy": null,
+            "stride": 1649.004328507381
+          },
+          {
+            "id": "event-3",
+            "hp": 76,
+            "move": 550,
+            "foot": {
+              "x": 55.00830378311408,
+              "y": 43.13520652800787,
+              "z": 1.36012153224803
+            },
+            "convoy": null,
+            "stride": 549.9999999999976
+          },
+          {
+            "id": "event-4",
+            "hp": 47,
+            "move": 550,
+            "foot": {
+              "x": 55.198867404462504,
+              "y": 50.15084944665314,
+              "z": 2.238588814359179
+            },
+            "convoy": null,
+            "stride": 0
+          },
+          {
+            "id": "event-5",
+            "hp": 47,
+            "move": 550,
+            "foot": {
+              "x": 56.719486347096044,
+              "y": 48.74028347192471,
+              "z": 2.275950875280734
+            },
+            "convoy": null,
+            "stride": 0
+          }
+        ],
+        "events": [
+          {
+            "id": "cart",
+            "phase": "transition",
+            "round": 3,
+            "side": 0,
+            "teamEnds": [
+              3,
+              2,
+              0
+            ]
+          },
+          {
+            "id": "more",
+            "phase": "transition",
+            "round": 6,
+            "side": 0,
+            "teamEnds": [
+              6,
+              5,
+              0
+            ]
+          },
+          {
+            "id": "witness",
+            "phase": "transition",
+            "round": 6,
+            "side": 0,
+            "teamEnds": [
+              6,
+              5,
+              0
+            ]
+          }
+        ],
+        "flags": [
+          "event:cart",
+          "event:more",
+          "event:witness",
+          "event:ridge"
+        ],
+        "pending": [],
+        "waypoint": 4,
+        "dialogue": null,
+        "paused": false,
+        "outcome": "들림이 잦아진 고갯길에서 수레 뒤에 숨어 있던 나무꾼을 구했다. 절이 없다고 알려진 산 위에서 종소리가 울렸다고 한다. 설오는 짐승들이 몰려간 아래쪽 장례 행렬을 확인하러 내려간다.",
+        "cleared": [
+          "1"
+        ],
+        "actions": 7,
+        "skillTurns": 1
+      },
+      "outcome": {
+        "stage": 1,
+        "phase": "won",
+        "side": 0,
+        "round": 8,
+        "ticks": 10379,
+        "shot": 2,
+        "battleRng": 1831585201,
+        "battleSeed": 19388,
+        "mode": "campaign",
+        "step": 0.03333333333333333,
+        "revision": "cte1-9dfc672a3e05583d",
+        "binding": "cte2-0a50c756d86dcb5c",
+        "cte": true,
+        "map3": false,
+        "custom": false,
+        "done": true,
+        "actor": {
+          "id": "p-archer",
+          "hp": 365,
+          "move": 869.5555555555541,
+          "foot": {
+            "x": 58.454789215414955,
+            "y": 13.479333729213423,
+            "z": 7.279999999999999
+          },
+          "convoy": null,
+          "stride": 7272.8966826121705
+        },
+        "heroes": [
+          {
+            "id": "p-archer",
+            "hp": 365,
+            "move": 869.5555555555541,
+            "foot": {
+              "x": 58.454789215414955,
+              "y": 13.479333729213423,
+              "z": 7.279999999999999
+            },
+            "convoy": null,
+            "stride": 7272.8966826121705
+          }
+        ],
+        "car": null,
+        "enemy": [
+          {
+            "id": "foe-0",
+            "hp": 1,
+            "move": 550,
+            "foot": {
+              "x": 25.246117649971705,
+              "y": 37.302169790637315,
+              "z": 0.34525132617376325
+            },
+            "convoy": null,
+            "stride": 2199.9999999999923
+          },
+          {
+            "id": "foe-0-cluster",
+            "hp": 76,
+            "move": 550,
+            "foot": {
+              "x": 18.562559762160213,
+              "y": 42.4032867173146,
+              "z": 0.0388445407037225
+            },
+            "convoy": null,
+            "stride": 1099.9999999999995
+          },
+          {
+            "id": "foe-1",
+            "hp": 76,
+            "move": 550,
+            "foot": {
+              "x": 15.498857648485846,
+              "y": 43.628181936255,
+              "z": 0.10127663836372647
+            },
+            "convoy": null,
+            "stride": 1081.3385811869214
+          },
+          {
+            "id": "foe-1-cluster",
+            "hp": 76,
+            "move": 550,
+            "foot": {
+              "x": 14,
+              "y": 19.199999999999996,
+              "z": 1.25
+            },
+            "convoy": null,
+            "stride": 0
+          },
+          {
+            "id": "watch-1-pine-2-1",
+            "hp": 76,
+            "move": 550,
+            "foot": {
+              "x": 16.4,
+              "y": 18.399999999999995,
+              "z": 1.25
+            },
+            "convoy": null,
+            "stride": 0
+          },
+          {
+            "id": "foe-2",
+            "hp": 76,
+            "move": 550,
+            "foot": {
+              "x": 18.2,
+              "y": 17.5,
+              "z": 1.2504894818911378
+            },
+            "convoy": null,
+            "stride": 0
+          },
+          {
+            "id": "foe-3",
+            "hp": 47,
+            "move": 550,
+            "foot": {
+              "x": 46.70113259553751,
+              "y": 41.24915055334686,
+              "z": 2.64004535948508
+            },
+            "convoy": null,
+            "stride": 0
+          },
+          {
+            "id": "foe-3-cluster",
+            "hp": 47,
+            "move": 550,
+            "foot": {
+              "x": 49,
+              "y": 42.58666666666666,
+              "z": 2.502220199999999
+            },
+            "convoy": null,
+            "stride": 0
+          },
+          {
+            "id": "event-2",
+            "hp": 76,
+            "move": 550,
+            "foot": {
+              "x": 47.22471096409621,
+              "y": 36.67503488020744,
+              "z": 1.2884905441986798
+            },
+            "convoy": null,
+            "stride": 1649.004328507381
+          },
+          {
+            "id": "event-3",
+            "hp": 76,
+            "move": 550,
+            "foot": {
+              "x": 55.00830378311408,
+              "y": 43.13520652800787,
+              "z": 1.36012153224803
+            },
+            "convoy": null,
+            "stride": 549.9999999999976
+          },
+          {
+            "id": "event-4",
+            "hp": 47,
+            "move": 550,
+            "foot": {
+              "x": 55.198867404462504,
+              "y": 50.15084944665314,
+              "z": 2.238588814359179
+            },
+            "convoy": null,
+            "stride": 0
+          },
+          {
+            "id": "event-5",
+            "hp": 47,
+            "move": 550,
+            "foot": {
+              "x": 56.719486347096044,
+              "y": 48.74028347192471,
+              "z": 2.275950875280734
+            },
+            "convoy": null,
+            "stride": 0
+          }
+        ],
+        "events": [
+          {
+            "id": "cart",
+            "phase": "transition",
+            "round": 3,
+            "side": 0,
+            "teamEnds": [
+              3,
+              2,
+              0
+            ]
+          },
+          {
+            "id": "more",
+            "phase": "transition",
+            "round": 6,
+            "side": 0,
+            "teamEnds": [
+              6,
+              5,
+              0
+            ]
+          },
+          {
+            "id": "witness",
+            "phase": "transition",
+            "round": 6,
+            "side": 0,
+            "teamEnds": [
+              6,
+              5,
+              0
+            ]
+          }
+        ],
+        "flags": [
+          "event:cart",
+          "event:more",
+          "event:witness",
+          "event:ridge"
+        ],
+        "pending": [],
+        "waypoint": 4,
+        "dialogue": null,
+        "paused": false,
+        "outcome": "들림이 잦아진 고갯길에서 수레 뒤에 숨어 있던 나무꾼을 구했다. 절이 없다고 알려진 산 위에서 종소리가 울렸다고 한다. 설오는 짐승들이 몰려간 아래쪽 장례 행렬을 확인하러 내려간다.",
+        "cleared": [
+          "1"
+        ],
+        "actions": 7,
+        "skillTurns": 1
+      },
+      "elapsedWallSeconds": 12.552
+    },
+    "2": {
+      "rounds": [
+        {
+          "stage": 2,
+          "phase": "aim",
+          "side": 0,
+          "round": 1,
+          "ticks": 0,
+          "shot": 0,
+          "battleRng": 19388,
+          "battleSeed": 19388,
+          "mode": "campaign",
+          "step": 0.03333333333333333,
+          "revision": "cte1-b80aa13daaf9840b",
+          "binding": "cte2-a03a3c178fc6222f",
+          "cte": true,
+          "map3": false,
+          "custom": false,
+          "done": false,
+          "actor": {
+            "id": "p-archer",
+            "hp": 365,
+            "move": 1100,
+            "foot": {
+              "x": 25.25,
+              "y": 92.1,
+              "z": 13.49023595
+            },
+            "convoy": null,
+            "stride": 0
+          },
+          "heroes": [
+            {
+              "id": "p-archer",
+              "hp": 365,
+              "move": 1100,
+              "foot": {
+                "x": 25.25,
+                "y": 92.1,
+                "z": 13.49023595
+              },
+              "convoy": null,
+              "stride": 0
+            }
+          ],
+          "car": {
+            "id": "objective",
+            "hp": 1700,
+            "move": 900,
+            "foot": {
+              "x": 66.2,
+              "y": 93,
+              "z": 1.7684281999999998
+            },
+            "convoy": null,
+            "stride": 0
+          },
+          "enemy": [
+            {
+              "id": "foe-0",
+              "hp": 128,
+              "move": 550,
+              "foot": {
+                "x": 30.1,
+                "y": 79.4,
+                "z": 13.755382700000002
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-0-cluster",
+              "hp": 116,
+              "move": 550,
+              "foot": {
+                "x": 27.9,
+                "y": 80.7,
+                "z": 14.1322218
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-3",
+              "hp": 128,
+              "move": 550,
+              "foot": {
+                "x": 24.6,
+                "y": 50.8,
+                "z": 14.145183399999999
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-3-cluster",
+              "hp": 116,
+              "move": 550,
+              "foot": {
+                "x": 23.8,
+                "y": 46.8,
+                "z": 12.9414822
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-5",
+              "hp": 128,
+              "move": 550,
+              "foot": {
+                "x": 55.6,
+                "y": 80.5,
+                "z": 1.9127705999999998
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-5-cluster",
+              "hp": 116,
+              "move": 550,
+              "foot": {
+                "x": 57.3,
+                "y": 81.2,
+                "z": 1.8346305000000003
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-2",
+              "hp": 128,
+              "move": 550,
+              "foot": {
+                "x": 57.9,
+                "y": 82.8,
+                "z": 1.8714982
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-2-cluster",
+              "hp": 116,
+              "move": 550,
+              "foot": {
+                "x": 52.4,
+                "y": 54.6,
+                "z": 2.6542537999999998
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-4",
+              "hp": 116,
+              "move": 550,
+              "foot": {
+                "x": 53.9,
+                "y": 55.6,
+                "z": 2.5851741
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-4-cluster",
+              "hp": 116,
+              "move": 550,
+              "foot": {
+                "x": 53.9,
+                "y": 57.6,
+                "z": 2.489075
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-1",
+              "hp": 79,
+              "move": 550,
+              "foot": {
+                "x": 45.3,
+                "y": 36.2,
+                "z": 3.0951030999999998
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-1-cluster",
+              "hp": 79,
+              "move": 550,
+              "foot": {
+                "x": 46.8,
+                "y": 37.8,
+                "z": 3.2849135999999994
+              },
+              "convoy": null,
+              "stride": 0
+            }
+          ],
+          "events": [],
+          "flags": [],
+          "pending": null,
+          "waypoint": 0,
+          "dialogue": {
+            "title": "강 건너 상여길",
+            "after": "entry",
+            "index": 0,
+            "card": "02-1"
+          },
+          "paused": false,
+          "outcome": "",
+          "cleared": [
+            "1"
+          ],
+          "actions": 7,
+          "skillTurns": 0
+        },
+        {
+          "stage": 2,
+          "phase": "aim",
+          "side": 0,
+          "round": 2,
+          "ticks": 657,
+          "shot": 3,
+          "battleRng": 18315677518,
+          "battleSeed": 19388,
+          "mode": "campaign",
+          "step": 0.03333333333333333,
+          "revision": "cte1-b80aa13daaf9840b",
+          "binding": "cte2-a03a3c178fc6222f",
+          "cte": true,
+          "map3": false,
+          "custom": false,
+          "done": false,
+          "actor": {
+            "id": "p-archer",
+            "hp": 328,
+            "move": 1100,
+            "foot": {
+              "x": 30.90889053083832,
+              "y": 82.95523290216526,
+              "z": 13.923113603682868
+            },
+            "convoy": null,
+            "stride": 1209.831754341654
+          },
+          "heroes": [
+            {
+              "id": "p-archer",
+              "hp": 328,
+              "move": 1100,
+              "foot": {
+                "x": 30.90889053083832,
+                "y": 82.95523290216526,
+                "z": 13.923113603682868
+              },
+              "convoy": null,
+              "stride": 1209.831754341654
+            }
+          ],
+          "car": {
+            "id": "objective",
+            "hp": 1700,
+            "move": 900,
+            "foot": {
+              "x": 63.75584608456128,
+              "y": 88.66359789196366,
+              "z": 1.7947368857081893
+            },
+            "convoy": 1,
+            "stride": 559.9999999999791
+          },
+          "enemy": [
+            {
+              "id": "foe-0",
+              "hp": 128,
+              "move": 550,
+              "foot": {
+                "x": 30.756388239519648,
+                "y": 82.28495535151842,
+                "z": 14.022942138062906
+              },
+              "convoy": null,
+              "stride": 332.8519859205374
+            },
+            {
+              "id": "foe-0-cluster",
+              "hp": 116,
+              "move": 550,
+              "foot": {
+                "x": 27.9,
+                "y": 80.7,
+                "z": 14.1322218
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-3",
+              "hp": 128,
+              "move": 550,
+              "foot": {
+                "x": 24.6,
+                "y": 50.8,
+                "z": 14.145183399999999
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-3-cluster",
+              "hp": 116,
+              "move": 550,
+              "foot": {
+                "x": 23.8,
+                "y": 46.8,
+                "z": 12.9414822
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-5",
+              "hp": 128,
+              "move": 550,
+              "foot": {
+                "x": 59.00519437849184,
+                "y": 84.00797460261454,
+                "z": 1.8644703099419324
+              },
+              "convoy": null,
+              "stride": 549.9999999999998
+            },
+            {
+              "id": "foe-2-cluster",
+              "hp": 116,
+              "move": 550,
+              "foot": {
+                "x": 52.4,
+                "y": 54.6,
+                "z": 2.6542537999999998
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-4",
+              "hp": 116,
+              "move": 550,
+              "foot": {
+                "x": 53.9,
+                "y": 55.6,
+                "z": 2.5851741
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-4-cluster",
+              "hp": 116,
+              "move": 550,
+              "foot": {
+                "x": 53.9,
+                "y": 57.6,
+                "z": 2.489075
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-1",
+              "hp": 79,
+              "move": 550,
+              "foot": {
+                "x": 45.09886740446249,
+                "y": 36.35084944665313,
+                "z": 3.089716555133273
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-1-cluster",
+              "hp": 79,
+              "move": 550,
+              "foot": {
+                "x": 46.80000000000002,
+                "y": 38.013333333333335,
+                "z": 3.2970316000000013
+              },
+              "convoy": null,
+              "stride": 0
+            }
+          ],
+          "events": [
+            {
+              "id": "procession-seen",
+              "phase": "ally",
+              "round": 1,
+              "side": 0,
+              "teamEnds": [
+                0,
+                0,
+                0
+              ]
+            }
+          ],
+          "flags": [
+            "event:procession-seen"
+          ],
+          "pending": [],
+          "waypoint": 0,
+          "dialogue": null,
+          "paused": true,
+          "outcome": "",
+          "cleared": [
+            "1"
+          ],
+          "actions": 8,
+          "skillTurns": 1
+        },
+        {
+          "stage": 2,
+          "phase": "aim",
+          "side": 0,
+          "round": 3,
+          "ticks": 1047,
+          "shot": 5,
+          "battleRng": 20147243331,
+          "battleSeed": 19388,
+          "mode": "campaign",
+          "step": 0.03333333333333333,
+          "revision": "cte1-b80aa13daaf9840b",
+          "binding": "cte2-a03a3c178fc6222f",
+          "cte": true,
+          "map3": false,
+          "custom": false,
+          "done": false,
+          "actor": {
+            "id": "p-archer",
+            "hp": 293,
+            "move": 1100,
+            "foot": {
+              "x": 30.90889053083832,
+              "y": 82.95523290216526,
+              "z": 13.923113603682868
+            },
+            "convoy": null,
+            "stride": 1209.831754341654
+          },
+          "heroes": [
+            {
+              "id": "p-archer",
+              "hp": 293,
+              "move": 1100,
+              "foot": {
+                "x": 30.90889053083832,
+                "y": 82.95523290216526,
+                "z": 13.923113603682868
+              },
+              "convoy": null,
+              "stride": 1209.831754341654
+            }
+          ],
+          "car": {
+            "id": "objective",
+            "hp": 1700,
+            "move": 900,
+            "foot": {
+              "x": 61.311692169122566,
+              "y": 84.32719578392728,
+              "z": 1.74246733262329
+            },
+            "convoy": 2,
+            "stride": 1119.9999999999618
+          },
+          "enemy": [
+            {
+              "id": "foe-0",
+              "hp": 128,
+              "move": 550,
+              "foot": {
+                "x": 30.775451025934483,
+                "y": 82.36874004534927,
+                "z": 14.010047277743771
+              },
+              "convoy": null,
+              "stride": 342.5186525872036
+            },
+            {
+              "id": "foe-0-cluster",
+              "hp": 116,
+              "move": 550,
+              "foot": {
+                "x": 27.9,
+                "y": 80.7,
+                "z": 14.1322218
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-3",
+              "hp": 128,
+              "move": 550,
+              "foot": {
+                "x": 24.6,
+                "y": 50.8,
+                "z": 14.145183399999999
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-3-cluster",
+              "hp": 116,
+              "move": 550,
+              "foot": {
+                "x": 23.8,
+                "y": 46.8,
+                "z": 12.9414822
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-2-cluster",
+              "hp": 116,
+              "move": 550,
+              "foot": {
+                "x": 52.4,
+                "y": 54.6,
+                "z": 2.6542537999999998
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-4",
+              "hp": 116,
+              "move": 550,
+              "foot": {
+                "x": 53.9,
+                "y": 55.6,
+                "z": 2.5851741
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-4-cluster",
+              "hp": 116,
+              "move": 550,
+              "foot": {
+                "x": 53.9,
+                "y": 57.6,
+                "z": 2.489075
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-1",
+              "hp": 79,
+              "move": 550,
+              "foot": {
+                "x": 45.29999999999999,
+                "y": 35.986666666666665,
+                "z": 3.0834891533333324
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-1-cluster",
+              "hp": 79,
+              "move": 550,
+              "foot": {
+                "x": 46.59886740446248,
+                "y": 37.64915055334688,
+                "z": 3.263337855060947
+              },
+              "convoy": null,
+              "stride": 0
+            }
+          ],
+          "events": [
+            {
+              "id": "procession-seen",
+              "phase": "ally",
+              "round": 1,
+              "side": 0,
+              "teamEnds": [
+                0,
+                0,
+                0
+              ]
+            }
+          ],
+          "flags": [
+            "event:procession-seen"
+          ],
+          "pending": [],
+          "waypoint": 0,
+          "dialogue": null,
+          "paused": true,
+          "outcome": "",
+          "cleared": [
+            "1"
+          ],
+          "actions": 10,
+          "skillTurns": 2
+        },
+        {
+          "stage": 2,
+          "phase": "aim",
+          "side": 0,
+          "round": 4,
+          "ticks": 1535,
+          "shot": 8,
+          "battleRng": 38462901461,
+          "battleSeed": 19388,
+          "mode": "campaign",
+          "step": 0.03333333333333333,
+          "revision": "cte1-b80aa13daaf9840b",
+          "binding": "cte2-a03a3c178fc6222f",
+          "cte": true,
+          "map3": false,
+          "custom": false,
+          "done": false,
+          "actor": {
+            "id": "p-archer",
+            "hp": 257,
+            "move": 1100,
+            "foot": {
+              "x": 30.90889053083832,
+              "y": 82.95523290216526,
+              "z": 13.923113603682868
+            },
+            "convoy": null,
+            "stride": 1209.831754341654
+          },
+          "heroes": [
+            {
+              "id": "p-archer",
+              "hp": 257,
+              "move": 1100,
+              "foot": {
+                "x": 30.90889053083832,
+                "y": 82.95523290216526,
+                "z": 13.923113603682868
+              },
+              "convoy": null,
+              "stride": 1209.831754341654
+            }
+          ],
+          "car": {
+            "id": "objective",
+            "hp": 1700,
+            "move": 900,
+            "foot": {
+              "x": 59.45730031770202,
+              "y": 79.75423488470847,
+              "z": 1.66262272360308
+            },
+            "convoy": 3,
+            "stride": 1679.999999999935
+          },
+          "enemy": [
+            {
+              "id": "foe-0",
+              "hp": 53,
+              "move": 550,
+              "foot": {
+                "x": 30.79451381234931,
+                "y": 82.4525247391801,
+                "z": 13.99715241742464
+              },
+              "convoy": null,
+              "stride": 352.18531925387026
+            },
+            {
+              "id": "foe-0-cluster",
+              "hp": 116,
+              "move": 550,
+              "foot": {
+                "x": 27.9,
+                "y": 80.7,
+                "z": 14.1322218
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-3",
+              "hp": 128,
+              "move": 550,
+              "foot": {
+                "x": 24.6,
+                "y": 50.8,
+                "z": 14.145183399999999
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-3-cluster",
+              "hp": 116,
+              "move": 550,
+              "foot": {
+                "x": 23.8,
+                "y": 46.8,
+                "z": 12.9414822
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-2-cluster",
+              "hp": 116,
+              "move": 550,
+              "foot": {
+                "x": 52.4,
+                "y": 54.6,
+                "z": 2.6542537999999998
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-4",
+              "hp": 116,
+              "move": 550,
+              "foot": {
+                "x": 54.79254652266823,
+                "y": 60.40672396469508,
+                "z": 2.2907121672992403
+              },
+              "convoy": null,
+              "stride": 549.9999999999884
+            },
+            {
+              "id": "foe-1",
+              "hp": 79,
+              "move": 550,
+              "foot": {
+                "x": 45.501132595537506,
+                "y": 36.35084944665313,
+                "z": 3.117410565321618
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-1-cluster",
+              "hp": 79,
+              "move": 550,
+              "foot": {
+                "x": 47.08444444444444,
+                "y": 37.79999999999999,
+                "z": 3.3035451155555546
+              },
+              "convoy": null,
+              "stride": 0
+            }
+          ],
+          "events": [
+            {
+              "id": "procession-seen",
+              "phase": "ally",
+              "round": 1,
+              "side": 0,
+              "teamEnds": [
+                0,
+                0,
+                0
+              ]
+            }
+          ],
+          "flags": [
+            "event:procession-seen"
+          ],
+          "pending": [],
+          "waypoint": 0,
+          "dialogue": null,
+          "paused": true,
+          "outcome": "",
+          "cleared": [
+            "1"
+          ],
+          "actions": 12,
+          "skillTurns": 3
+        },
+        {
+          "stage": 2,
+          "phase": "aim",
+          "side": 0,
+          "round": 5,
+          "ticks": 1935,
+          "shot": 12,
+          "battleRng": 45789164713,
+          "battleSeed": 19388,
+          "mode": "campaign",
+          "step": 0.03333333333333333,
+          "revision": "cte1-b80aa13daaf9840b",
+          "binding": "cte2-a03a3c178fc6222f",
+          "cte": true,
+          "map3": false,
+          "custom": false,
+          "done": false,
+          "actor": {
+            "id": "p-archer",
+            "hp": 224,
+            "move": 1100,
+            "foot": {
+              "x": 30.90889053083832,
+              "y": 82.95523290216526,
+              "z": 13.923113603682868
+            },
+            "convoy": null,
+            "stride": 1209.831754341654
+          },
+          "heroes": [
+            {
+              "id": "p-archer",
+              "hp": 224,
+              "move": 1100,
+              "foot": {
+                "x": 30.90889053083832,
+                "y": 82.95523290216526,
+                "z": 13.923113603682868
+              },
+              "convoy": null,
+              "stride": 1209.831754341654
+            }
+          ],
+          "car": {
+            "id": "objective",
+            "hp": 1700,
+            "move": 900,
+            "foot": {
+              "x": 58.23251081135276,
+              "y": 74.92949995845996,
+              "z": 1.6091455954131093
+            },
+            "convoy": 4,
+            "stride": 2239.9999999999327
+          },
+          "enemy": [
+            {
+              "id": "foe-0-cluster",
+              "hp": 116,
+              "move": 550,
+              "foot": {
+                "x": 30.358701695373718,
+                "y": 82.54285367087496,
+                "z": 14.061790846010059
+              },
+              "convoy": null,
+              "stride": 345.6757914773512
+            },
+            {
+              "id": "foe-3",
+              "hp": 128,
+              "move": 550,
+              "foot": {
+                "x": 24.6,
+                "y": 50.8,
+                "z": 14.145183399999999
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-3-cluster",
+              "hp": 116,
+              "move": 550,
+              "foot": {
+                "x": 23.8,
+                "y": 46.8,
+                "z": 12.9414822
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-2-cluster",
+              "hp": 116,
+              "move": 550,
+              "foot": {
+                "x": 52.423178413187784,
+                "y": 54.66241579876898,
+                "z": 2.6520793901041255
+              },
+              "convoy": null,
+              "stride": 7.490312834377409
+            },
+            {
+              "id": "foe-1",
+              "hp": 79,
+              "move": 550,
+              "foot": {
+                "x": 45.01555555555556,
+                "y": 36.2,
+                "z": 3.0755320200000003
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-1-cluster",
+              "hp": 79,
+              "move": 550,
+              "foot": {
+                "x": 46.59886740446249,
+                "y": 37.95084944665313,
+                "z": 3.2804692233195563
+              },
+              "convoy": null,
+              "stride": 0
+            }
+          ],
+          "events": [
+            {
+              "id": "procession-seen",
+              "phase": "ally",
+              "round": 1,
+              "side": 0,
+              "teamEnds": [
+                0,
+                0,
+                0
+              ]
+            }
+          ],
+          "flags": [
+            "event:procession-seen"
+          ],
+          "pending": [
+            "road-pressure"
+          ],
+          "waypoint": 0,
+          "dialogue": null,
+          "paused": true,
+          "outcome": "",
+          "cleared": [
+            "1"
+          ],
+          "actions": 14,
+          "skillTurns": 4
+        },
+        {
+          "stage": 2,
+          "phase": "aim",
+          "side": 0,
+          "round": 6,
+          "ticks": 2493,
+          "shot": 16,
+          "battleRng": 49452296339,
+          "battleSeed": 19388,
+          "mode": "campaign",
+          "step": 0.03333333333333333,
+          "revision": "cte1-b80aa13daaf9840b",
+          "binding": "cte2-a03a3c178fc6222f",
+          "cte": true,
+          "map3": false,
+          "custom": false,
+          "done": false,
+          "actor": {
+            "id": "p-archer",
+            "hp": 224,
+            "move": 1100,
+            "foot": {
+              "x": 30.90889053083832,
+              "y": 82.95523290216526,
+              "z": 13.923113603682868
+            },
+            "convoy": null,
+            "stride": 1209.831754341654
+          },
+          "heroes": [
+            {
+              "id": "p-archer",
+              "hp": 224,
+              "move": 1100,
+              "foot": {
+                "x": 30.90889053083832,
+                "y": 82.95523290216526,
+                "z": 13.923113603682868
+              },
+              "convoy": null,
+              "stride": 1209.831754341654
+            }
+          ],
+          "car": {
+            "id": "objective",
+            "hp": 1700,
+            "move": 900,
+            "foot": {
+              "x": 57.025097137907416,
+              "y": 70.10037748888897,
+              "z": 1.605378326205677
+            },
+            "convoy": 4,
+            "stride": 2799.999999999932
+          },
+          "enemy": [
+            {
+              "id": "foe-3",
+              "hp": 128,
+              "move": 550,
+              "foot": {
+                "x": 24.6,
+                "y": 50.8,
+                "z": 14.145183399999999
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-3-cluster",
+              "hp": 116,
+              "move": 550,
+              "foot": {
+                "x": 23.8,
+                "y": 46.8,
+                "z": 12.9414822
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-2-cluster",
+              "hp": 47,
+              "move": 550,
+              "foot": {
+                "x": 52.288051709516935,
+                "y": 54.61174328489241,
+                "z": 2.6559548915287574
+              },
+              "convoy": null,
+              "stride": 7.490312834377409
+            },
+            {
+              "id": "foe-1",
+              "hp": 79,
+              "move": 550,
+              "foot": {
+                "x": 45.5011325955375,
+                "y": 36.04915055334686,
+                "z": 3.1009537957884405
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-1-cluster",
+              "hp": 79,
+              "move": 550,
+              "foot": {
+                "x": 46.80000000000001,
+                "y": 37.586666666666666,
+                "z": 3.273629333333334
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "event-22",
+              "hp": 116,
+              "move": 550,
+              "foot": {
+                "x": 58.44284200911874,
+                "y": 73.11317518789723,
+                "z": 1.5634702167756538
+              },
+              "convoy": null,
+              "stride": 396.3333333333112
+            },
+            {
+              "id": "event-23",
+              "hp": 116,
+              "move": 550,
+              "foot": {
+                "x": 57.824541791191635,
+                "y": 70.07057402708865,
+                "z": 1.570883338132579
+              },
+              "convoy": null,
+              "stride": 515.096620011233
+            },
+            {
+              "id": "event-24",
+              "hp": 116,
+              "move": 550,
+              "foot": {
+                "x": 62.3,
+                "y": 71.8,
+                "z": 1.4501427
+              },
+              "convoy": null,
+              "stride": 0
+            }
+          ],
+          "events": [
+            {
+              "id": "procession-seen",
+              "phase": "ally",
+              "round": 1,
+              "side": 0,
+              "teamEnds": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": "road-pressure",
+              "phase": "transition",
+              "round": 5,
+              "side": 0,
+              "teamEnds": [
+                5,
+                4,
+                0
+              ]
+            }
+          ],
+          "flags": [
+            "event:procession-seen",
+            "event:road-pressure"
+          ],
+          "pending": [],
+          "waypoint": 0,
+          "dialogue": null,
+          "paused": true,
+          "outcome": "",
+          "cleared": [
+            "1"
+          ],
+          "actions": 16,
+          "skillTurns": 5
+        },
+        {
+          "stage": 2,
+          "phase": "aim",
+          "side": 0,
+          "round": 7,
+          "ticks": 2890,
+          "shot": 20,
+          "battleRng": 56778559591,
+          "battleSeed": 19388,
+          "mode": "campaign",
+          "step": 0.03333333333333333,
+          "revision": "cte1-b80aa13daaf9840b",
+          "binding": "cte2-a03a3c178fc6222f",
+          "cte": true,
+          "map3": false,
+          "custom": false,
+          "done": false,
+          "actor": {
+            "id": "p-archer",
+            "hp": 224,
+            "move": 1100,
+            "foot": {
+              "x": 30.90889053083832,
+              "y": 82.95523290216526,
+              "z": 13.923113603682868
+            },
+            "convoy": null,
+            "stride": 1209.831754341654
+          },
+          "heroes": [
+            {
+              "id": "p-archer",
+              "hp": 224,
+              "move": 1100,
+              "foot": {
+                "x": 30.90889053083832,
+                "y": 82.95523290216526,
+                "z": 13.923113603682868
+              },
+              "convoy": null,
+              "stride": 1209.831754341654
+            }
+          ],
+          "car": {
+            "id": "objective",
+            "hp": 1700,
+            "move": 900,
+            "foot": {
+              "x": 57.025097137907416,
+              "y": 70.10037748888897,
+              "z": 1.605378326205677
+            },
+            "convoy": 5,
+            "stride": 2799.999999999932
+          },
+          "enemy": [
+            {
+              "id": "foe-3",
+              "hp": 128,
+              "move": 550,
+              "foot": {
+                "x": 24.6,
+                "y": 50.8,
+                "z": 14.145183399999999
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-3-cluster",
+              "hp": 116,
+              "move": 550,
+              "foot": {
+                "x": 23.8,
+                "y": 46.8,
+                "z": 12.9414822
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-1",
+              "hp": 79,
+              "move": 550,
+              "foot": {
+                "x": 45.3,
+                "y": 36.413333333333334,
+                "z": 3.106948553333333
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-1-cluster",
+              "hp": 79,
+              "move": 550,
+              "foot": {
+                "x": 47.00113259553753,
+                "y": 37.950849446653116,
+                "z": 3.306673131386271
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "event-23",
+              "hp": 96,
+              "move": 550,
+              "foot": {
+                "x": 57.82148826534891,
+                "y": 70.0244751033371,
+                "z": 1.57123748340487
+              },
+              "convoy": null,
+              "stride": 519.1845620098939
+            },
+            {
+              "id": "event-24",
+              "hp": 116,
+              "move": 550,
+              "foot": {
+                "x": 58.54819366230445,
+                "y": 73.28667506412529,
+                "z": 1.5631023293750934
+              },
+              "convoy": null,
+              "stride": 454.0075950787822
+            }
+          ],
+          "events": [
+            {
+              "id": "procession-seen",
+              "phase": "ally",
+              "round": 1,
+              "side": 0,
+              "teamEnds": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": "road-pressure",
+              "phase": "transition",
+              "round": 5,
+              "side": 0,
+              "teamEnds": [
+                5,
+                4,
+                0
+              ]
+            }
+          ],
+          "flags": [
+            "event:procession-seen",
+            "event:road-pressure"
+          ],
+          "pending": [],
+          "waypoint": 0,
+          "dialogue": null,
+          "paused": true,
+          "outcome": "",
+          "cleared": [
+            "1"
+          ],
+          "actions": 17,
+          "skillTurns": 6
+        },
+        {
+          "stage": 2,
+          "phase": "aim",
+          "side": 0,
+          "round": 8,
+          "ticks": 3134,
+          "shot": 22,
+          "battleRng": 60441691217,
+          "battleSeed": 19388,
+          "mode": "campaign",
+          "step": 0.03333333333333333,
+          "revision": "cte1-b80aa13daaf9840b",
+          "binding": "cte2-a03a3c178fc6222f",
+          "cte": true,
+          "map3": false,
+          "custom": false,
+          "done": false,
+          "actor": {
+            "id": "p-archer",
+            "hp": 224,
+            "move": 1100,
+            "foot": {
+              "x": 30.90889053083832,
+              "y": 82.95523290216526,
+              "z": 13.923113603682868
+            },
+            "convoy": null,
+            "stride": 1209.831754341654
+          },
+          "heroes": [
+            {
+              "id": "p-archer",
+              "hp": 224,
+              "move": 1100,
+              "foot": {
+                "x": 30.90889053083832,
+                "y": 82.95523290216526,
+                "z": 13.923113603682868
+              },
+              "convoy": null,
+              "stride": 1209.831754341654
+            }
+          ],
+          "car": {
+            "id": "objective",
+            "hp": 1700,
+            "move": 900,
+            "foot": {
+              "x": 57.025097137907416,
+              "y": 70.10037748888897,
+              "z": 1.605378326205677
+            },
+            "convoy": 5,
+            "stride": 2799.999999999932
+          },
+          "enemy": [
+            {
+              "id": "foe-3",
+              "hp": 128,
+              "move": 550,
+              "foot": {
+                "x": 24.6,
+                "y": 50.8,
+                "z": 14.145183399999999
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-3-cluster",
+              "hp": 116,
+              "move": 550,
+              "foot": {
+                "x": 23.8,
+                "y": 46.8,
+                "z": 12.9414822
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-1",
+              "hp": 79,
+              "move": 550,
+              "foot": {
+                "x": 45.09886740446249,
+                "y": 36.04915055334687,
+                "z": 3.072795634678381
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-1-cluster",
+              "hp": 79,
+              "move": 550,
+              "foot": {
+                "x": 46.51555555555556,
+                "y": 37.80000000000001,
+                "z": 3.2665145955555563
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "event-23",
+              "hp": 41,
+              "move": 550,
+              "foot": {
+                "x": 57.82148826534891,
+                "y": 70.0244751033371,
+                "z": 1.57123748340487
+              },
+              "convoy": null,
+              "stride": 519.1845620098939
+            }
+          ],
+          "events": [
+            {
+              "id": "procession-seen",
+              "phase": "ally",
+              "round": 1,
+              "side": 0,
+              "teamEnds": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": "road-pressure",
+              "phase": "transition",
+              "round": 5,
+              "side": 0,
+              "teamEnds": [
+                5,
+                4,
+                0
+              ]
+            }
+          ],
+          "flags": [
+            "event:procession-seen",
+            "event:road-pressure"
+          ],
+          "pending": [],
+          "waypoint": 0,
+          "dialogue": null,
+          "paused": true,
+          "outcome": "",
+          "cleared": [
+            "1"
+          ],
+          "actions": 19,
+          "skillTurns": 7
+        },
+        {
+          "stage": 2,
+          "phase": "aim",
+          "side": 0,
+          "round": 9,
+          "ticks": 3345,
+          "shot": 23,
+          "battleRng": 64104822843,
+          "battleSeed": 19388,
+          "mode": "campaign",
+          "step": 0.03333333333333333,
+          "revision": "cte1-b80aa13daaf9840b",
+          "binding": "cte2-a03a3c178fc6222f",
+          "cte": true,
+          "map3": false,
+          "custom": false,
+          "done": false,
+          "actor": {
+            "id": "p-archer",
+            "hp": 224,
+            "move": 1100,
+            "foot": {
+              "x": 30.90889053083832,
+              "y": 82.95523290216526,
+              "z": 13.923113603682868
+            },
+            "convoy": null,
+            "stride": 1209.831754341654
+          },
+          "heroes": [
+            {
+              "id": "p-archer",
+              "hp": 224,
+              "move": 1100,
+              "foot": {
+                "x": 30.90889053083832,
+                "y": 82.95523290216526,
+                "z": 13.923113603682868
+              },
+              "convoy": null,
+              "stride": 1209.831754341654
+            }
+          ],
+          "car": {
+            "id": "objective",
+            "hp": 1700,
+            "move": 900,
+            "foot": {
+              "x": 57.025097137907416,
+              "y": 70.10037748888897,
+              "z": 1.605378326205677
+            },
+            "convoy": 5,
+            "stride": 2799.999999999932
+          },
+          "enemy": [
+            {
+              "id": "foe-3-cluster",
+              "hp": 116,
+              "move": 550,
+              "foot": {
+                "x": 23.8,
+                "y": 46.8,
+                "z": 12.9414822
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-1",
+              "hp": 79,
+              "move": 550,
+              "foot": {
+                "x": 45.58444444444444,
+                "y": 36.19999999999999,
+                "z": 3.115013926666666
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-1-cluster",
+              "hp": 79,
+              "move": 550,
+              "foot": {
+                "x": 47.0011325955375,
+                "y": 37.649150553346864,
+                "z": 3.2907147684248352
+              },
+              "convoy": null,
+              "stride": 0
+            }
+          ],
+          "events": [
+            {
+              "id": "procession-seen",
+              "phase": "ally",
+              "round": 1,
+              "side": 0,
+              "teamEnds": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": "road-pressure",
+              "phase": "transition",
+              "round": 5,
+              "side": 0,
+              "teamEnds": [
+                5,
+                4,
+                0
+              ]
+            }
+          ],
+          "flags": [
+            "event:procession-seen",
+            "event:road-pressure"
+          ],
+          "pending": [],
+          "waypoint": 0,
+          "dialogue": null,
+          "paused": true,
+          "outcome": "",
+          "cleared": [
+            "1"
+          ],
+          "actions": 20,
+          "skillTurns": 8
+        },
+        {
+          "stage": 2,
+          "phase": "aim",
+          "side": 0,
+          "round": 10,
+          "ticks": 3667,
+          "shot": 24,
+          "battleRng": 65936388656,
+          "battleSeed": 19388,
+          "mode": "campaign",
+          "step": 0.03333333333333333,
+          "revision": "cte1-b80aa13daaf9840b",
+          "binding": "cte2-a03a3c178fc6222f",
+          "cte": true,
+          "map3": false,
+          "custom": false,
+          "done": false,
+          "actor": {
+            "id": "p-archer",
+            "hp": 224,
+            "move": 1100,
+            "foot": {
+              "x": 30.90889053083832,
+              "y": 82.95523290216526,
+              "z": 13.923113603682868
+            },
+            "convoy": null,
+            "stride": 1209.831754341654
+          },
+          "heroes": [
+            {
+              "id": "p-archer",
+              "hp": 224,
+              "move": 1100,
+              "foot": {
+                "x": 30.90889053083832,
+                "y": 82.95523290216526,
+                "z": 13.923113603682868
+              },
+              "convoy": null,
+              "stride": 1209.831754341654
+            }
+          ],
+          "car": {
+            "id": "objective",
+            "hp": 1700,
+            "move": 900,
+            "foot": {
+              "x": 55.35718942877131,
+              "y": 65.41035025242847,
+              "z": 1.8937565905917322
+            },
+            "convoy": 5,
+            "stride": 3359.9999999999154
+          },
+          "enemy": [
+            {
+              "id": "foe-1",
+              "hp": 79,
+              "move": 550,
+              "foot": {
+                "x": 45.09886740446249,
+                "y": 36.35084944665313,
+                "z": 3.089716555133273
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "foe-1-cluster",
+              "hp": 79,
+              "move": 550,
+              "foot": {
+                "x": 46.34554126195241,
+                "y": 37.855860367063315,
+                "z": 3.258689310211086
+              },
+              "convoy": null,
+              "stride": 77.33333333333292
+            }
+          ],
+          "events": [
+            {
+              "id": "procession-seen",
+              "phase": "ally",
+              "round": 1,
+              "side": 0,
+              "teamEnds": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": "road-pressure",
+              "phase": "transition",
+              "round": 5,
+              "side": 0,
+              "teamEnds": [
+                5,
+                4,
+                0
+              ]
+            }
+          ],
+          "flags": [
+            "event:procession-seen",
+            "event:road-pressure"
+          ],
+          "pending": [],
+          "waypoint": 0,
+          "dialogue": null,
+          "paused": true,
+          "outcome": "",
+          "cleared": [
+            "1"
+          ],
+          "actions": 21,
+          "skillTurns": 9
+        },
+        {
+          "stage": 2,
+          "phase": "aim",
+          "side": 0,
+          "round": 11,
+          "ticks": 4141,
+          "shot": 26,
+          "battleRng": 69599520282,
+          "battleSeed": 19388,
+          "mode": "campaign",
+          "step": 0.03333333333333333,
+          "revision": "cte1-b80aa13daaf9840b",
+          "binding": "cte2-a03a3c178fc6222f",
+          "cte": true,
+          "map3": false,
+          "custom": false,
+          "done": false,
+          "actor": {
+            "id": "p-archer",
+            "hp": 224,
+            "move": 1100,
+            "foot": {
+              "x": 28.36312288619258,
+              "y": 68.54566114197583,
+              "z": 12.655507983278937
+            },
+            "convoy": null,
+            "stride": 2856.013510150839
+          },
+          "heroes": [
+            {
+              "id": "p-archer",
+              "hp": 224,
+              "move": 1100,
+              "foot": {
+                "x": 28.36312288619258,
+                "y": 68.54566114197583,
+                "z": 12.655507983278937
+              },
+              "convoy": null,
+              "stride": 2856.013510150839
+            }
+          ],
+          "car": {
+            "id": "objective",
+            "hp": 1700,
+            "move": 900,
+            "foot": {
+              "x": 53.68610172637354,
+              "y": 60.721456274916754,
+              "z": 2.3178008490065647
+            },
+            "convoy": 6,
+            "stride": 3919.9999999999013
+          },
+          "enemy": [
+            {
+              "id": "foe-1",
+              "hp": 54,
+              "move": 550,
+              "foot": {
+                "x": 44.4195744208422,
+                "y": 36.60081089873795,
+                "z": 3.0590650838950295
+              },
+              "convoy": null,
+              "stride": 77.33333333333084
+            }
+          ],
+          "events": [
+            {
+              "id": "procession-seen",
+              "phase": "ally",
+              "round": 1,
+              "side": 0,
+              "teamEnds": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": "road-pressure",
+              "phase": "transition",
+              "round": 5,
+              "side": 0,
+              "teamEnds": [
+                5,
+                4,
+                0
+              ]
+            }
+          ],
+          "flags": [
+            "event:procession-seen",
+            "event:road-pressure"
+          ],
+          "pending": [],
+          "waypoint": 0,
+          "dialogue": null,
+          "paused": true,
+          "outcome": "",
+          "cleared": [
+            "1"
+          ],
+          "actions": 22,
+          "skillTurns": 10
+        },
+        {
+          "stage": 2,
+          "phase": "aim",
+          "side": 0,
+          "round": 12,
+          "ticks": 4410,
+          "shot": 27,
+          "battleRng": 71431086095,
+          "battleSeed": 19388,
+          "mode": "campaign",
+          "step": 0.03333333333333333,
+          "revision": "cte1-b80aa13daaf9840b",
+          "binding": "cte2-a03a3c178fc6222f",
+          "cte": true,
+          "map3": false,
+          "custom": false,
+          "done": false,
+          "actor": {
+            "id": "p-archer",
+            "hp": 224,
+            "move": 1100,
+            "foot": {
+              "x": 28.36312288619258,
+              "y": 68.54566114197583,
+              "z": 12.655507983278937
+            },
+            "convoy": null,
+            "stride": 2856.013510150839
+          },
+          "heroes": [
+            {
+              "id": "p-archer",
+              "hp": 224,
+              "move": 1100,
+              "foot": {
+                "x": 28.36312288619258,
+                "y": 68.54566114197583,
+                "z": 12.655507983278937
+              },
+              "convoy": null,
+              "stride": 2856.013510150839
+            }
+          ],
+          "car": {
+            "id": "objective",
+            "hp": 1700,
+            "move": 900,
+            "foot": {
+              "x": 52.01201069700631,
+              "y": 56.03363259752336,
+              "z": 2.6121893668286438
+            },
+            "convoy": 6,
+            "stride": 4479.999999999898
+          },
+          "enemy": [],
+          "events": [
+            {
+              "id": "procession-seen",
+              "phase": "ally",
+              "round": 1,
+              "side": 0,
+              "teamEnds": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": "road-pressure",
+              "phase": "transition",
+              "round": 5,
+              "side": 0,
+              "teamEnds": [
+                5,
+                4,
+                0
+              ]
+            }
+          ],
+          "flags": [
+            "event:procession-seen",
+            "event:road-pressure"
+          ],
+          "pending": [
+            "sniper-seen"
+          ],
+          "waypoint": 0,
+          "dialogue": null,
+          "paused": true,
+          "outcome": "",
+          "cleared": [
+            "1"
+          ],
+          "actions": 24,
+          "skillTurns": 11
+        },
+        {
+          "stage": 2,
+          "phase": "aim",
+          "side": 0,
+          "round": 13,
+          "ticks": 4935,
+          "shot": 29,
+          "battleRng": 71431086095,
+          "battleSeed": 19388,
+          "mode": "campaign",
+          "step": 0.03333333333333333,
+          "revision": "cte1-b80aa13daaf9840b",
+          "binding": "cte2-a03a3c178fc6222f",
+          "cte": true,
+          "map3": false,
+          "custom": false,
+          "done": false,
+          "actor": {
+            "id": "p-archer",
+            "hp": 239,
+            "move": 1100,
+            "foot": {
+              "x": 26.708475743786973,
+              "y": 59.18001585756461,
+              "z": 13.436154889355926
+            },
+            "convoy": null,
+            "stride": 3925.965806802256
+          },
+          "heroes": [
+            {
+              "id": "p-archer",
+              "hp": 239,
+              "move": 1100,
+              "foot": {
+                "x": 26.708475743786973,
+                "y": 59.18001585756461,
+                "z": 13.436154889355926
+              },
+              "convoy": null,
+              "stride": 3925.965806802256
+            }
+          ],
+          "car": {
+            "id": "objective",
+            "hp": 1700,
+            "move": 900,
+            "foot": {
+              "x": 50.512102815829834,
+              "y": 51.287207842729224,
+              "z": 2.717515707750048
+            },
+            "convoy": 7,
+            "stride": 5039.999999999898
+          },
+          "enemy": [
+            {
+              "id": "event-34",
+              "hp": 71,
+              "move": 550,
+              "foot": {
+                "x": 54.33566757518923,
+                "y": 40.294332007478374,
+                "z": 5.463206390128962
+              },
+              "convoy": null,
+              "stride": 538.2929434890486
+            },
+            {
+              "id": "event-35",
+              "hp": 63,
+              "move": 550,
+              "foot": {
+                "x": 57.2,
+                "y": 36.5,
+                "z": 8.2915455
+              },
+              "convoy": null,
+              "stride": 0
+            },
+            {
+              "id": "event-36",
+              "hp": 71,
+              "move": 550,
+              "foot": {
+                "x": 56.09937469944786,
+                "y": 41.26991385159188,
+                "z": 7.668768633043001
+              },
+              "convoy": null,
+              "stride": 505.8391781899827
+            }
+          ],
+          "events": [
+            {
+              "id": "procession-seen",
+              "phase": "ally",
+              "round": 1,
+              "side": 0,
+              "teamEnds": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": "road-pressure",
+              "phase": "transition",
+              "round": 5,
+              "side": 0,
+              "teamEnds": [
+                5,
+                4,
+                0
+              ]
+            },
+            {
+              "id": "sniper-seen",
+              "phase": "transition",
+              "round": 12,
+              "side": 0,
+              "teamEnds": [
+                12,
+                11,
+                0
+              ]
+            }
+          ],
+          "flags": [
+            "event:procession-seen",
+            "event:road-pressure",
+            "event:sniper-seen"
+          ],
+          "pending": [],
+          "waypoint": 0,
+          "dialogue": null,
+          "paused": true,
+          "outcome": "",
+          "cleared": [
+            "1"
+          ],
+          "actions": 25,
+          "skillTurns": 11
+        },
+        {
+          "stage": 2,
+          "phase": "aim",
+          "side": 0,
+          "round": 14,
+          "ticks": 5451,
+          "shot": 30,
+          "battleRng": 75094217721,
+          "battleSeed": 19388,
+          "mode": "campaign",
+          "step": 0.03333333333333333,
+          "revision": "cte1-b80aa13daaf9840b",
+          "binding": "cte2-a03a3c178fc6222f",
+          "cte": true,
+          "map3": false,
+          "custom": false,
+          "done": false,
+          "actor": {
+            "id": "p-archer",
+            "hp": 239,
+            "move": 1100,
+            "foot": {
+              "x": 26.708475743786973,
+              "y": 59.18001585756461,
+              "z": 13.436154889355926
+            },
+            "convoy": null,
+            "stride": 3925.965806802256
+          },
+          "heroes": [
+            {
+              "id": "p-archer",
+              "hp": 239,
+              "move": 1100,
+              "foot": {
+                "x": 26.708475743786973,
+                "y": 59.18001585756461,
+                "z": 13.436154889355926
+              },
+              "convoy": null,
+              "stride": 3925.965806802256
+            }
+          ],
+          "car": {
+            "id": "objective",
+            "hp": 1700,
+            "move": 900,
+            "foot": {
+              "x": 49.01282953654891,
+              "y": 46.540582616742576,
+              "z": 2.689779960385058
+            },
+            "convoy": 8,
+            "stride": 5599.999999999894
+          },
+          "enemy": [
+            {
+              "id": "event-35",
+              "hp": 63,
+              "move": 550,
+              "foot": {
+                "x": 57.21201107365922,
+                "y": 37.95125065058059,
+                "z": 8.276511
+              },
+              "convoy": null,
+              "stride": 221.1285683945226
+            }
+          ],
+          "events": [
+            {
+              "id": "procession-seen",
+              "phase": "ally",
+              "round": 1,
+              "side": 0,
+              "teamEnds": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": "road-pressure",
+              "phase": "transition",
+              "round": 5,
+              "side": 0,
+              "teamEnds": [
+                5,
+                4,
+                0
+              ]
+            },
+            {
+              "id": "sniper-seen",
+              "phase": "transition",
+              "round": 12,
+              "side": 0,
+              "teamEnds": [
+                12,
+                11,
+                0
+              ]
+            }
+          ],
+          "flags": [
+            "event:procession-seen",
+            "event:road-pressure",
+            "event:sniper-seen"
+          ],
+          "pending": [],
+          "waypoint": 0,
+          "dialogue": null,
+          "paused": true,
+          "outcome": "",
+          "cleared": [
+            "1"
+          ],
+          "actions": 27,
+          "skillTurns": 12
+        },
+        {
+          "stage": 2,
+          "phase": "aim",
+          "side": 0,
+          "round": 15,
+          "ticks": 5704,
+          "shot": 31,
+          "battleRng": 76925783534,
+          "battleSeed": 19388,
+          "mode": "campaign",
+          "step": 0.03333333333333333,
+          "revision": "cte1-b80aa13daaf9840b",
+          "binding": "cte2-a03a3c178fc6222f",
+          "cte": true,
+          "map3": false,
+          "custom": false,
+          "done": false,
+          "actor": {
+            "id": "p-archer",
+            "hp": 239,
+            "move": 1100,
+            "foot": {
+              "x": 26.708475743786973,
+              "y": 59.18001585756461,
+              "z": 13.436154889355926
+            },
+            "convoy": null,
+            "stride": 3925.965806802256
+          },
+          "heroes": [
+            {
+              "id": "p-archer",
+              "hp": 239,
+              "move": 1100,
+              "foot": {
+                "x": 26.708475743786973,
+                "y": 59.18001585756461,
+                "z": 13.436154889355926
+              },
+              "convoy": null,
+              "stride": 3925.965806802256
+            }
+          ],
+          "car": {
+            "id": "objective",
+            "hp": 1700,
+            "move": 900,
+            "foot": {
+              "x": 45.66227414296195,
+              "y": 35.50448121215041,
+              "z": 1.9334852706473722
+            },
+            "convoy": 10,
+            "stride": 6897.9999999998945
+          },
+          "enemy": [],
+          "events": [
+            {
+              "id": "procession-seen",
+              "phase": "ally",
+              "round": 1,
+              "side": 0,
+              "teamEnds": [
+                0,
+                0,
+                0
+              ]
+            },
+            {
+              "id": "road-pressure",
+              "phase": "transition",
+              "round": 5,
+              "side": 0,
+              "teamEnds": [
+                5,
+                4,
+                0
+              ]
+            },
+            {
+              "id": "sniper-seen",
+              "phase": "transition",
+              "round": 12,
+              "side": 0,
+              "teamEnds": [
+                12,
+                11,
+                0
+              ]
+            },
+            {
+              "id": "right-cliff",
+              "phase": "ally",
+              "round": 14,
+              "side": 0,
+              "teamEnds": [
+                13,
+                13,
+                0
+              ]
+            },
+            {
+              "id": "last-flight",
+              "phase": "ally",
+              "round": 14,
+              "side": 0,
+              "teamEnds": [
+                13,
+                13,
+                0
+              ]
+            }
+          ],
+          "flags": [
+            "event:procession-seen",
+            "event:road-pressure",
+            "event:sniper-seen",
+            "event:right-cliff",
+            "event:last-flight"
+          ],
+          "pending": [],
+          "waypoint": 0,
+          "dialogue": null,
+          "paused": true,
+          "outcome": "",
+          "cleared": [
+            "1"
+          ],
+          "actions": 29,
+          "skillTurns": 13
+        }
+      ],
+      "scenes": [
+        {
+          "round": 1,
+          "title": "강 건너 상여길",
+          "after": "entry",
+          "index": 0,
+          "card": "02-1"
+        },
+        {
+          "round": 1,
+          "title": "강 건너 상여길 · 상여 엄호",
+          "after": null,
+          "index": 0,
+          "card": null
+        },
+        {
+          "round": 5,
+          "title": "강 건너 상여길 · 그릇에서 빠져나온 것",
+          "after": null,
+          "index": 0,
+          "card": null
+        },
+        {
+          "round": 12,
+          "title": "강 건너 상여길 · 머리 위의 까마귀",
+          "after": null,
+          "index": 0,
+          "card": null
+        },
+        {
+          "round": 14,
+          "title": "강 건너 상여길 · 바뀌는 바람",
+          "after": null,
+          "index": 0,
+          "card": null
+        },
+        {
+          "round": 14,
+          "title": "강 건너 상여길 · 행렬의 출구",
+          "after": null,
+          "index": 0,
+          "card": null
+        },
+        {
+          "round": 15,
+          "title": "강 건너 상여길",
+          "after": "outcome",
+          "index": 0,
+          "card": "02-2"
+        }
+      ],
+      "initialCheckpoint": {
+        "sha256": "57a5b5833061a2e683b530463d4df090cff61814d9fb90a3dfb9beccb9e16cb1",
+        "round": 1,
+        "convoy": null
+      },
+      "latest": {
+        "stage": 2,
+        "phase": "won",
+        "side": 0,
+        "round": 15,
+        "ticks": 6049,
+        "shot": 31,
+        "battleRng": 76925783534,
+        "battleSeed": 19388,
+        "mode": "campaign",
+        "step": 0.03333333333333333,
+        "revision": "cte1-b80aa13daaf9840b",
+        "binding": "cte2-a03a3c178fc6222f",
+        "cte": true,
+        "map3": false,
+        "custom": false,
+        "done": true,
+        "actor": {
+          "id": "npc-yeonsil",
+          "hp": 324,
+          "move": 1086.6666666666652,
+          "foot": {
+            "x": 47.25,
+            "y": 40.91352034321068,
+            "z": 2.3531739577883712
+          },
+          "convoy": null,
+          "stride": 6384.000000000002
+        },
+        "heroes": [
+          {
+            "id": "p-archer",
+            "hp": 395,
+            "move": 1136,
+            "foot": {
+              "x": 22.51181359093166,
+              "y": 45.24833384375909,
+              "z": 12.992952438798854
+            },
+            "convoy": null,
+            "stride": 5562.845588853262
+          }
+        ],
+        "car": {
+          "id": "objective",
+          "hp": 1700,
+          "move": 900,
+          "foot": {
+            "x": 46.66293305083982,
+            "y": 13.011709094188,
+            "z": 2.180671886106957
+          },
+          "convoy": 13,
+          "stride": 9527.999999999889
+        },
+        "enemy": [],
+        "events": [
+          {
+            "id": "procession-seen",
+            "phase": "ally",
+            "round": 1,
+            "side": 0,
+            "teamEnds": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "id": "road-pressure",
+            "phase": "transition",
+            "round": 5,
+            "side": 0,
+            "teamEnds": [
+              5,
+              4,
+              0
+            ]
+          },
+          {
+            "id": "sniper-seen",
+            "phase": "transition",
+            "round": 12,
+            "side": 0,
+            "teamEnds": [
+              12,
+              11,
+              0
+            ]
+          },
+          {
+            "id": "right-cliff",
+            "phase": "ally",
+            "round": 14,
+            "side": 0,
+            "teamEnds": [
+              13,
+              13,
+              0
+            ]
+          },
+          {
+            "id": "last-flight",
+            "phase": "ally",
+            "round": 14,
+            "side": 0,
+            "teamEnds": [
+              13,
+              13,
+              0
+            ]
+          }
+        ],
+        "flags": [
+          "event:procession-seen",
+          "event:road-pressure",
+          "event:sniper-seen",
+          "event:right-cliff",
+          "event:last-flight"
+        ],
+        "pending": [],
+        "waypoint": 0,
+        "dialogue": null,
+        "paused": false,
+        "outcome": "수소문해 찾아온 뱃사공 홍만은 이미 세상을 떠난 뒤였다. 딸 연실에게서 나루 움막에 홍만의 장부가 남아 있다는 말을 들었다. 들림이 급증한 까닭을 조사하는 도사 담허와 함께 나루로 내려간다.",
+        "cleared": [
+          "1",
+          "2"
+        ],
+        "actions": 32,
+        "skillTurns": 13
+      },
+      "latestCheckpoint": {
+        "sha256": "1fabcd6baf4873218b26516436048808b840490570adce05953f7d98393277a5",
+        "round": 15,
+        "convoy": 10
+      },
+      "outcome": {
+        "stage": 2,
+        "phase": "won",
+        "side": 0,
+        "round": 15,
+        "ticks": 6049,
+        "shot": 31,
+        "battleRng": 76925783534,
+        "battleSeed": 19388,
+        "mode": "campaign",
+        "step": 0.03333333333333333,
+        "revision": "cte1-b80aa13daaf9840b",
+        "binding": "cte2-a03a3c178fc6222f",
+        "cte": true,
+        "map3": false,
+        "custom": false,
+        "done": true,
+        "actor": {
+          "id": "npc-yeonsil",
+          "hp": 324,
+          "move": 1086.6666666666652,
+          "foot": {
+            "x": 47.25,
+            "y": 40.91352034321068,
+            "z": 2.3531739577883712
+          },
+          "convoy": null,
+          "stride": 6384.000000000002
+        },
+        "heroes": [
+          {
+            "id": "p-archer",
+            "hp": 395,
+            "move": 1136,
+            "foot": {
+              "x": 22.51181359093166,
+              "y": 45.24833384375909,
+              "z": 12.992952438798854
+            },
+            "convoy": null,
+            "stride": 5562.845588853262
+          }
+        ],
+        "car": {
+          "id": "objective",
+          "hp": 1700,
+          "move": 900,
+          "foot": {
+            "x": 46.66293305083982,
+            "y": 13.011709094188,
+            "z": 2.180671886106957
+          },
+          "convoy": 13,
+          "stride": 9527.999999999889
+        },
+        "enemy": [],
+        "events": [
+          {
+            "id": "procession-seen",
+            "phase": "ally",
+            "round": 1,
+            "side": 0,
+            "teamEnds": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "id": "road-pressure",
+            "phase": "transition",
+            "round": 5,
+            "side": 0,
+            "teamEnds": [
+              5,
+              4,
+              0
+            ]
+          },
+          {
+            "id": "sniper-seen",
+            "phase": "transition",
+            "round": 12,
+            "side": 0,
+            "teamEnds": [
+              12,
+              11,
+              0
+            ]
+          },
+          {
+            "id": "right-cliff",
+            "phase": "ally",
+            "round": 14,
+            "side": 0,
+            "teamEnds": [
+              13,
+              13,
+              0
+            ]
+          },
+          {
+            "id": "last-flight",
+            "phase": "ally",
+            "round": 14,
+            "side": 0,
+            "teamEnds": [
+              13,
+              13,
+              0
+            ]
+          }
+        ],
+        "flags": [
+          "event:procession-seen",
+          "event:road-pressure",
+          "event:sniper-seen",
+          "event:right-cliff",
+          "event:last-flight"
+        ],
+        "pending": [],
+        "waypoint": 0,
+        "dialogue": null,
+        "paused": false,
+        "outcome": "수소문해 찾아온 뱃사공 홍만은 이미 세상을 떠난 뒤였다. 딸 연실에게서 나루 움막에 홍만의 장부가 남아 있다는 말을 들었다. 들림이 급증한 까닭을 조사하는 도사 담허와 함께 나루로 내려간다.",
+        "cleared": [
+          "1",
+          "2"
+        ],
+        "actions": 32,
+        "skillTurns": 13
+      },
+      "elapsedWallSeconds": 20.775
+    }
+  },
+  "errors": [],
+  "complete": true,
+  "profile": {
+    "key": "honro-cte2-pilot:honro-topview-1-profile-v1",
+    "difficulty": "normal",
+    "hero": {
+      "xp": 0,
+      "ranks": {
+        "A01": 1
+      },
+      "statTraining": 0,
+      "kills": 0,
+      "damage": 0,
+      "skillRevision": 1,
+      "martialRevision": 1,
+      "equipmentIds": [
+        "itm_se_01"
+      ]
+    },
+    "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36"
+  },
+  "inputs": {
+    "actions": [
+      {
+        "serial": 1,
+        "stage": 1,
+        "round": 1,
+        "action": "fire A01",
+        "actor": {
+          "id": "p-archer",
+          "hp": 365,
+          "move": 1100,
+          "foot": {
+            "x": 11.359999999999998,
+            "y": 47.20888888888888,
+            "z": 0.19492909999999963
+          },
+          "convoy": null,
+          "stride": 49.39635614091387
+        },
+        "target": {
+          "id": "foe-0",
+          "hp": 76,
+          "move": 550,
+          "foot": {
+            "x": 19.399999999999995,
+            "y": 44.79999999999999,
+            "z": 0.0890309999999997
+          },
+          "convoy": null,
+          "stride": 0
+        },
+        "predicted": {
+          "x": 18.756526983005127,
+          "y": 44.99485200070252,
+          "z": 1.7028615957500035
+        },
+        "angle": 16.67890185015617,
+        "power": 1,
+        "elevation": 5,
+        "initialHeight": 1.1227290999999995,
+        "targetHeight": 0.7950309999999997,
+        "shot": 1
+      },
+      {
+        "serial": 2,
+        "stage": 1,
+        "round": 2,
+        "action": "defend",
+        "actor": {
+          "id": "p-archer",
+          "hp": 341,
+          "move": 0,
+          "foot": {
+            "x": 20.93537190973567,
+            "y": 38.01524511046759,
+            "z": 0.195911908441148
+          },
+          "convoy": null,
+          "stride": 1699.3963561408723
+        },
+        "reason": "continue to cart",
+        "moved": 14.666666666666245,
+        "goal": "cart"
+      },
+      {
+        "serial": 3,
+        "stage": 1,
+        "round": 3,
+        "action": "defend",
+        "actor": {
+          "id": "p-archer",
+          "hp": 356,
+          "move": 930.5555555555595,
+          "foot": {
+            "x": 22.0223741921139,
+            "y": 36.03466983074379,
+            "z": 0.2952280552998739
+          },
+          "convoy": null,
+          "stride": 1953.5630228075345
+        },
+        "reason": "finish the actor turn within the native cart region",
+        "moved": 2.259259259259208,
+        "goal": "cart"
+      },
+      {
+        "serial": 4,
+        "stage": 1,
+        "round": 4,
+        "action": "defend",
+        "actor": {
+          "id": "p-archer",
+          "hp": 365,
+          "move": 2.922107000813412e-13,
+          "foot": {
+            "x": 36.38691703656297,
+            "y": 35.00000000000001,
+            "z": 0.7295308045622286
+          },
+          "convoy": null,
+          "stride": 3603.283726795189
+        },
+        "reason": "continue to more",
+        "moved": 14.664184035445944,
+        "goal": "more"
+      },
+      {
+        "serial": 5,
+        "stage": 1,
+        "round": 5,
+        "action": "defend",
+        "actor": {
+          "id": "p-archer",
+          "hp": 365,
+          "move": 724.3167905819607,
+          "foot": {
+            "x": 40.948300546886756,
+            "y": 33.72747106993117,
+            "z": 1.239464658139184
+          },
+          "convoy": null,
+          "stride": 4164.396484723774
+        },
+        "reason": "continue to more",
+        "moved": 4.987668959365211,
+        "goal": "more"
+      },
+      {
+        "serial": 6,
+        "stage": 1,
+        "round": 6,
+        "action": "defend",
+        "actor": {
+          "id": "p-archer",
+          "hp": 365,
+          "move": 198.5555555555581,
+          "foot": {
+            "x": 46.59996034790348,
+            "y": 24.28618901142415,
+            "z": 3.25
+          },
+          "convoy": null,
+          "stride": 5468.244180827732
+        },
+        "reason": "finish the actor turn within the native more region",
+        "moved": 11.589757298701805,
+        "goal": "more"
+      },
+      {
+        "serial": 7,
+        "stage": 1,
+        "round": 7,
+        "action": "defend",
+        "actor": {
+          "id": "p-archer",
+          "hp": 365,
+          "move": 0,
+          "foot": {
+            "x": 56.45835596515412,
+            "y": 15.29928114956717,
+            "z": 6.357297425899931
+          },
+          "convoy": null,
+          "stride": 6968.981012466764
+        },
+        "reason": "continue to ridge",
+        "moved": 13.33988294790223,
+        "goal": "ridge"
+      },
+      {
+        "serial": 8,
+        "stage": 2,
+        "round": 1,
+        "action": "fire A01",
+        "actor": {
+          "id": "p-archer",
+          "hp": 365,
+          "move": 293.4444444444644,
+          "foot": {
+            "x": 30.90889053083832,
+            "y": 82.95523290216526,
+            "z": 13.923113603682868
+          },
+          "convoy": null,
+          "stride": 1209.831754341654
+        },
+        "target": {
+          "id": "foe-2",
+          "hp": 128,
+          "move": 550,
+          "foot": {
+            "x": 57.9,
+            "y": 82.8,
+            "z": 1.8714982
+          },
+          "convoy": null,
+          "stride": 0
+        },
+        "predicted": {
+          "x": 57.0022230038045,
+          "y": 82.80521487395315,
+          "z": 3.1534982
+        },
+        "angle": 0.3274837952399774,
+        "power": 0.8487262902497025,
+        "elevation": -12,
+        "initialHeight": 14.850913603682868,
+        "targetHeight": 2.4810982,
+        "shot": 1
+      },
+      {
+        "serial": 9,
+        "stage": 2,
+        "round": 2,
+        "action": "convoy waypoint",
+        "actor": {
+          "id": "p-archer",
+          "hp": 328,
+          "move": 1100,
+          "foot": {
+            "x": 30.90889053083832,
+            "y": 82.95523290216526,
+            "z": 13.923113603682868
+          },
+          "convoy": null,
+          "stride": 1209.831754341654
+        },
+        "car": {
+          "id": "objective",
+          "hp": 1700,
+          "move": 900,
+          "foot": {
+            "x": 63.75584608456128,
+            "y": 88.66359789196366,
+            "z": 1.7947368857081893
+          },
+          "convoy": 1,
+          "stride": 559.9999999999791
+        }
+      },
+      {
+        "serial": 10,
+        "stage": 2,
+        "round": 2,
+        "action": "fire A01",
+        "actor": {
+          "id": "p-archer",
+          "hp": 328,
+          "move": 1100,
+          "foot": {
+            "x": 30.90889053083832,
+            "y": 82.95523290216526,
+            "z": 13.923113603682868
+          },
+          "convoy": null,
+          "stride": 1209.831754341654
+        },
+        "target": {
+          "id": "foe-5",
+          "hp": 128,
+          "move": 550,
+          "foot": {
+            "x": 59.00519437849184,
+            "y": 84.00797460261454,
+            "z": 1.8644703099419324
+          },
+          "convoy": null,
+          "stride": 549.9999999999998
+        },
+        "predicted": {
+          "x": 58.38446584379351,
+          "y": 83.98507845557421,
+          "z": 3.016159619720361
+        },
+        "angle": -2.1636242301115423,
+        "power": 0.8561083332361195,
+        "elevation": -11,
+        "initialHeight": 14.850913603682868,
+        "targetHeight": 2.5704703099419324,
+        "shot": 4
+      },
+      {
+        "serial": 11,
+        "stage": 2,
+        "round": 3,
+        "action": "convoy waypoint",
+        "actor": {
+          "id": "p-archer",
+          "hp": 293,
+          "move": 1100,
+          "foot": {
+            "x": 30.90889053083832,
+            "y": 82.95523290216526,
+            "z": 13.923113603682868
+          },
+          "convoy": null,
+          "stride": 1209.831754341654
+        },
+        "car": {
+          "id": "objective",
+          "hp": 1700,
+          "move": 900,
+          "foot": {
+            "x": 61.311692169122566,
+            "y": 84.32719578392728,
+            "z": 1.74246733262329
+          },
+          "convoy": 2,
+          "stride": 1119.9999999999618
+        }
+      },
+      {
+        "serial": 12,
+        "stage": 2,
+        "round": 3,
+        "action": "fire A01",
+        "actor": {
+          "id": "p-archer",
+          "hp": 293,
+          "move": 1100,
+          "foot": {
+            "x": 30.90889053083832,
+            "y": 82.95523290216526,
+            "z": 13.923113603682868
+          },
+          "convoy": null,
+          "stride": 1209.831754341654
+        },
+        "target": {
+          "id": "foe-0",
+          "hp": 128,
+          "move": 550,
+          "foot": {
+            "x": 30.775451025934483,
+            "y": 82.36874004534927,
+            "z": 14.010047277743771
+          },
+          "convoy": null,
+          "stride": 342.5186525872036
+        },
+        "predicted": {
+          "x": 30.78687226434682,
+          "y": 82.41893863346345,
+          "z": 15.183113603682868
+        },
+        "angle": 102.81779755595272,
+        "power": 1,
+        "elevation": -6,
+        "initialHeight": 14.850913603682868,
+        "targetHeight": 14.71604727774377,
+        "shot": 6
+      },
+      {
+        "serial": 13,
+        "stage": 2,
+        "round": 4,
+        "action": "convoy waypoint",
+        "actor": {
+          "id": "p-archer",
+          "hp": 257,
+          "move": 1100,
+          "foot": {
+            "x": 30.90889053083832,
+            "y": 82.95523290216526,
+            "z": 13.923113603682868
+          },
+          "convoy": null,
+          "stride": 1209.831754341654
+        },
+        "car": {
+          "id": "objective",
+          "hp": 1700,
+          "move": 900,
+          "foot": {
+            "x": 59.45730031770202,
+            "y": 79.75423488470847,
+            "z": 1.66262272360308
+          },
+          "convoy": 3,
+          "stride": 1679.999999999935
+        }
+      },
+      {
+        "serial": 14,
+        "stage": 2,
+        "round": 4,
+        "action": "fire A01",
+        "actor": {
+          "id": "p-archer",
+          "hp": 257,
+          "move": 1100,
+          "foot": {
+            "x": 30.90889053083832,
+            "y": 82.95523290216526,
+            "z": 13.923113603682868
+          },
+          "convoy": null,
+          "stride": 1209.831754341654
+        },
+        "target": {
+          "id": "foe-0",
+          "hp": 53,
+          "move": 550,
+          "foot": {
+            "x": 30.79451381234931,
+            "y": 82.4525247391801,
+            "z": 13.99715241742464
+          },
+          "convoy": null,
+          "stride": 352.18531925387026
+        },
+        "predicted": {
+          "x": 30.78687226434682,
+          "y": 82.41893863346345,
+          "z": 15.183113603682868
+        },
+        "angle": 102.81779755595282,
+        "power": 1,
+        "elevation": -9,
+        "initialHeight": 14.850913603682868,
+        "targetHeight": 14.70315241742464,
+        "shot": 9
+      },
+      {
+        "serial": 15,
+        "stage": 2,
+        "round": 5,
+        "action": "convoy waypoint",
+        "actor": {
+          "id": "p-archer",
+          "hp": 224,
+          "move": 1100,
+          "foot": {
+            "x": 30.90889053083832,
+            "y": 82.95523290216526,
+            "z": 13.923113603682868
+          },
+          "convoy": null,
+          "stride": 1209.831754341654
+        },
+        "car": {
+          "id": "objective",
+          "hp": 1700,
+          "move": 900,
+          "foot": {
+            "x": 58.23251081135276,
+            "y": 74.92949995845996,
+            "z": 1.6091455954131093
+          },
+          "convoy": 4,
+          "stride": 2239.9999999999327
+        }
+      },
+      {
+        "serial": 16,
+        "stage": 2,
+        "round": 5,
+        "action": "fire A01",
+        "actor": {
+          "id": "p-archer",
+          "hp": 224,
+          "move": 1100,
+          "foot": {
+            "x": 30.90889053083832,
+            "y": 82.95523290216526,
+            "z": 13.923113603682868
+          },
+          "convoy": null,
+          "stride": 1209.831754341654
+        },
+        "target": {
+          "id": "foe-0-cluster",
+          "hp": 116,
+          "move": 550,
+          "foot": {
+            "x": 30.358701695373718,
+            "y": 82.54285367087496,
+            "z": 14.061790846010059
+          },
+          "convoy": null,
+          "stride": 345.6757914773512
+        },
+        "predicted": {
+          "x": 30.468789803069495,
+          "y": 82.6253672485768,
+          "z": 15.183113603682868
+        },
+        "angle": 143.1475946299164,
+        "power": 1,
+        "elevation": 0,
+        "initialHeight": 14.850913603682868,
+        "targetHeight": 14.767790846010058,
+        "shot": 13
+      },
+      {
+        "serial": 17,
+        "stage": 2,
+        "round": 6,
+        "action": "fire A01",
+        "actor": {
+          "id": "p-archer",
+          "hp": 224,
+          "move": 1100,
+          "foot": {
+            "x": 30.90889053083832,
+            "y": 82.95523290216526,
+            "z": 13.923113603682868
+          },
+          "convoy": null,
+          "stride": 1209.831754341654
+        },
+        "target": {
+          "id": "event-22",
+          "hp": 116,
+          "move": 550,
+          "foot": {
+            "x": 58.44284200911874,
+            "y": 73.11317518789723,
+            "z": 1.5634702167756538
+          },
+          "convoy": null,
+          "stride": 396.3333333333112
+        },
+        "predicted": {
+          "x": 57.659163050677726,
+          "y": 73.38909779194502,
+          "z": 2.866133465238068
+        },
+        "angle": 19.835902497670194,
+        "power": 0.8539444142748062,
+        "elevation": -10,
+        "initialHeight": 14.850913603682868,
+        "targetHeight": 2.2694702167756535,
+        "shot": 17
+      },
+      {
+        "serial": 18,
+        "stage": 2,
+        "round": 7,
+        "action": "convoy waypoint",
+        "actor": {
+          "id": "p-archer",
+          "hp": 224,
+          "move": 1100,
+          "foot": {
+            "x": 30.90889053083832,
+            "y": 82.95523290216526,
+            "z": 13.923113603682868
+          },
+          "convoy": null,
+          "stride": 1209.831754341654
+        },
+        "car": {
+          "id": "objective",
+          "hp": 1700,
+          "move": 900,
+          "foot": {
+            "x": 57.025097137907416,
+            "y": 70.10037748888897,
+            "z": 1.605378326205677
+          },
+          "convoy": 5,
+          "stride": 2799.999999999932
+        }
+      },
+      {
+        "serial": 19,
+        "stage": 2,
+        "round": 7,
+        "action": "fire A01",
+        "actor": {
+          "id": "p-archer",
+          "hp": 224,
+          "move": 1100,
+          "foot": {
+            "x": 30.90889053083832,
+            "y": 82.95523290216526,
+            "z": 13.923113603682868
+          },
+          "convoy": null,
+          "stride": 1209.831754341654
+        },
+        "target": {
+          "id": "event-24",
+          "hp": 116,
+          "move": 550,
+          "foot": {
+            "x": 58.54819366230445,
+            "y": 73.28667506412529,
+            "z": 1.5631023293750934
+          },
+          "convoy": null,
+          "stride": 454.0075950787822
+        },
+        "predicted": {
+          "x": 57.70769586028104,
+          "y": 73.58353131217206,
+          "z": 2.9145845223924365
+        },
+        "angle": 19.174249053997027,
+        "power": 0.8769611937625027,
+        "elevation": -10,
+        "initialHeight": 14.850913603682868,
+        "targetHeight": 2.2691023293750936,
+        "shot": 21
+      },
+      {
+        "serial": 20,
+        "stage": 2,
+        "round": 8,
+        "action": "fire A01",
+        "actor": {
+          "id": "p-archer",
+          "hp": 224,
+          "move": 1100,
+          "foot": {
+            "x": 30.90889053083832,
+            "y": 82.95523290216526,
+            "z": 13.923113603682868
+          },
+          "convoy": null,
+          "stride": 1209.831754341654
+        },
+        "target": {
+          "id": "foe-3",
+          "hp": 128,
+          "move": 550,
+          "foot": {
+            "x": 24.6,
+            "y": 50.8,
+            "z": 14.145183399999999
+          },
+          "convoy": null,
+          "stride": 0
+        },
+        "predicted": {
+          "x": 24.69441492350757,
+          "y": 51.30639006330262,
+          "z": 15.01079137729274
+        },
+        "angle": 101.36016371796487,
+        "power": 0.9187199929746047,
+        "elevation": 16,
+        "initialHeight": 14.850913603682868,
+        "targetHeight": 14.851183399999998,
+        "shot": 23
+      },
+      {
+        "serial": 21,
+        "stage": 2,
+        "round": 9,
+        "action": "fire A01",
+        "actor": {
+          "id": "p-archer",
+          "hp": 224,
+          "move": 1100,
+          "foot": {
+            "x": 30.90889053083832,
+            "y": 82.95523290216526,
+            "z": 13.923113603682868
+          },
+          "convoy": null,
+          "stride": 1209.831754341654
+        },
+        "target": {
+          "id": "foe-3-cluster",
+          "hp": 116,
+          "move": 550,
+          "foot": {
+            "x": 23.8,
+            "y": 46.8,
+            "z": 12.9414822
+          },
+          "convoy": null,
+          "stride": 0
+        },
+        "predicted": {
+          "x": 23.885999744867426,
+          "y": 47.23738763337537,
+          "z": 13.99707531560134
+        },
+        "angle": 101.12367493939213,
+        "power": 0.9405522921620261,
+        "elevation": 16,
+        "initialHeight": 14.850913603682868,
+        "targetHeight": 13.8338822,
+        "shot": 24
+      },
+      {
+        "serial": 22,
+        "stage": 2,
+        "round": 10,
+        "action": "fire A01",
+        "actor": {
+          "id": "p-archer",
+          "hp": 224,
+          "move": 5.402345237826012e-13,
+          "foot": {
+            "x": 28.36312288619258,
+            "y": 68.54566114197583,
+            "z": 12.655507983278937
+          },
+          "convoy": null,
+          "stride": 2856.013510150839
+        },
+        "target": {
+          "id": "foe-1-cluster",
+          "hp": 79,
+          "move": 550,
+          "foot": {
+            "x": 46.34554126195241,
+            "y": 37.855860367063315,
+            "z": 3.258689310211086
+          },
+          "convoy": null,
+          "stride": 77.33333333333292
+        },
+        "predicted": {
+          "x": 46.05220781202058,
+          "y": 38.340868443106274,
+          "z": 3.822249698703818
+        },
+        "angle": 60.03739066604754,
+        "power": 0.9945535579136302,
+        "elevation": -2,
+        "initialHeight": 13.583307983278937,
+        "targetHeight": 3.7852893102110863,
+        "shot": 25
+      },
+      {
+        "serial": 23,
+        "stage": 2,
+        "round": 11,
+        "action": "convoy waypoint",
+        "actor": {
+          "id": "p-archer",
+          "hp": 224,
+          "move": 1100,
+          "foot": {
+            "x": 28.36312288619258,
+            "y": 68.54566114197583,
+            "z": 12.655507983278937
+          },
+          "convoy": null,
+          "stride": 2856.013510150839
+        },
+        "car": {
+          "id": "objective",
+          "hp": 1700,
+          "move": 900,
+          "foot": {
+            "x": 53.68610172637354,
+            "y": 60.721456274916754,
+            "z": 2.3178008490065647
+          },
+          "convoy": 6,
+          "stride": 3919.9999999999013
+        }
+      },
+      {
+        "serial": 24,
+        "stage": 2,
+        "round": 11,
+        "action": "fire A01",
+        "actor": {
+          "id": "p-archer",
+          "hp": 224,
+          "move": 1100,
+          "foot": {
+            "x": 28.36312288619258,
+            "y": 68.54566114197583,
+            "z": 12.655507983278937
+          },
+          "convoy": null,
+          "stride": 2856.013510150839
+        },
+        "target": {
+          "id": "foe-1",
+          "hp": 54,
+          "move": 550,
+          "foot": {
+            "x": 44.4195744208422,
+            "y": 36.60081089873795,
+            "z": 3.0590650838950295
+          },
+          "convoy": null,
+          "stride": 77.33333333333084
+        },
+        "predicted": {
+          "x": 44.16838761617026,
+          "y": 37.11757716345553,
+          "z": 3.968213356642843
+        },
+        "angle": 62.92992152964608,
+        "power": 0.8144720626457833,
+        "elevation": 4,
+        "initialHeight": 13.583307983278937,
+        "targetHeight": 3.5856650838950297,
+        "shot": 27
+      },
+      {
+        "serial": 25,
+        "stage": 2,
+        "round": 12,
+        "action": "defend",
+        "actor": {
+          "id": "p-archer",
+          "hp": 224,
+          "move": 381.55555555555134,
+          "foot": {
+            "x": 26.708475743786973,
+            "y": 59.18001585756461,
+            "z": 13.436154889355926
+          },
+          "convoy": null,
+          "stride": 3925.965806802256
+        },
+        "reason": "escort 6 · overwatchMiddle",
+        "moved": 9.510687081346028,
+        "goal": "overwatchMiddle"
+      },
+      {
+        "serial": 26,
+        "stage": 2,
+        "round": 13,
+        "action": "convoy waypoint",
+        "actor": {
+          "id": "p-archer",
+          "hp": 239,
+          "move": 1100,
+          "foot": {
+            "x": 26.708475743786973,
+            "y": 59.18001585756461,
+            "z": 13.436154889355926
+          },
+          "convoy": null,
+          "stride": 3925.965806802256
+        },
+        "car": {
+          "id": "objective",
+          "hp": 1700,
+          "move": 900,
+          "foot": {
+            "x": 50.512102815829834,
+            "y": 51.287207842729224,
+            "z": 2.717515707750048
+          },
+          "convoy": 7,
+          "stride": 5039.999999999898
+        }
+      },
+      {
+        "serial": 27,
+        "stage": 2,
+        "round": 13,
+        "action": "fire A01",
+        "actor": {
+          "id": "p-archer",
+          "hp": 239,
+          "move": 1100,
+          "foot": {
+            "x": 26.708475743786973,
+            "y": 59.18001585756461,
+            "z": 13.436154889355926
+          },
+          "convoy": null,
+          "stride": 3925.965806802256
+        },
+        "target": {
+          "id": "event-34",
+          "hp": 71,
+          "move": 550,
+          "foot": {
+            "x": 54.33566757518923,
+            "y": 40.294332007478374,
+            "z": 5.463206390128962
+          },
+          "convoy": null,
+          "stride": 538.2929434890486
+        },
+        "predicted": {
+          "x": 53.913839867697426,
+          "y": 40.582689389998926,
+          "z": 6.2517545314595555
+        },
+        "angle": 34.35613772282638,
+        "power": 0.9972152050807509,
+        "elevation": -1,
+        "initialHeight": 14.363954889355925,
+        "targetHeight": 5.989806390128962,
+        "shot": 30
+      },
+      {
+        "serial": 28,
+        "stage": 2,
+        "round": 14,
+        "action": "convoy waypoint",
+        "actor": {
+          "id": "p-archer",
+          "hp": 239,
+          "move": 1100,
+          "foot": {
+            "x": 26.708475743786973,
+            "y": 59.18001585756461,
+            "z": 13.436154889355926
+          },
+          "convoy": null,
+          "stride": 3925.965806802256
+        },
+        "car": {
+          "id": "objective",
+          "hp": 1700,
+          "move": 900,
+          "foot": {
+            "x": 49.01282953654891,
+            "y": 46.540582616742576,
+            "z": 2.689779960385058
+          },
+          "convoy": 8,
+          "stride": 5599.999999999894
+        }
+      },
+      {
+        "serial": 29,
+        "stage": 2,
+        "round": 14,
+        "action": "fire A01",
+        "actor": {
+          "id": "p-archer",
+          "hp": 239,
+          "move": 1100,
+          "foot": {
+            "x": 26.708475743786973,
+            "y": 59.18001585756461,
+            "z": 13.436154889355926
+          },
+          "convoy": null,
+          "stride": 3925.965806802256
+        },
+        "target": {
+          "id": "event-35",
+          "hp": 63,
+          "move": 550,
+          "foot": {
+            "x": 57.21201107365922,
+            "y": 37.95125065058059,
+            "z": 8.276511
+          },
+          "convoy": null,
+          "stride": 221.1285683945226
+        },
+        "predicted": {
+          "x": 56.8486258542371,
+          "y": 38.196828811348915,
+          "z": 8.890689381648029
+        },
+        "angle": 35.18423251535002,
+        "power": 0.8777273969976306,
+        "elevation": 10,
+        "initialHeight": 14.363954889355925,
+        "targetHeight": 8.669311,
+        "shot": 31
+      },
+      {
+        "serial": 30,
+        "stage": 2,
+        "round": 15,
+        "action": "convoy waypoint",
+        "actor": {
+          "id": "p-archer",
+          "hp": 239,
+          "move": 1100,
+          "foot": {
+            "x": 26.708475743786973,
+            "y": 59.18001585756461,
+            "z": 13.436154889355926
+          },
+          "convoy": null,
+          "stride": 3925.965806802256
+        },
+        "car": {
+          "id": "objective",
+          "hp": 1700,
+          "move": 900,
+          "foot": {
+            "x": 45.66227414296195,
+            "y": 35.50448121215041,
+            "z": 1.9334852706473722
+          },
+          "convoy": 10,
+          "stride": 6897.9999999998945
+        }
+      },
+      {
+        "serial": 31,
+        "stage": 2,
+        "round": 15,
+        "action": "convoy waypoint",
+        "actor": {
+          "id": "p-archer",
+          "hp": 349,
+          "move": 456.1111111111092,
+          "foot": {
+            "x": 24.255913564904006,
+            "y": 51.038231946739934,
+            "z": 14.312045746331574
+          },
+          "convoy": null,
+          "stride": 4882.571151386683
+        },
+        "car": {
+          "id": "objective",
+          "hp": 1700,
+          "move": 900,
+          "foot": {
+            "x": 44.516135633482975,
+            "y": 30.56915172755785,
+            "z": 1.6540716970342857
+          },
+          "convoy": 11,
+          "stride": 7467.999999999891
+        }
+      },
+      {
+        "serial": 32,
+        "stage": 2,
+        "round": 15,
+        "action": "defend",
+        "actor": {
+          "id": "p-archer",
+          "hp": 349,
+          "move": 0,
+          "foot": {
+            "x": 22.51181359093166,
+            "y": 45.24833384375909,
+            "z": 12.992952438798854
+          },
+          "convoy": null,
+          "stride": 5562.845588853262
+        },
+        "reason": "escort 11 · overwatchFerry",
+        "moved": 14.550042507120052,
+        "goal": "overwatchFerry"
+      }
+    ],
+    "visits": [
+      {
+        "stage": 1,
+        "id": "first",
+        "round": 2,
+        "at": {
+          "x": 16.88237844317748,
+          "y": 45.400012188586444,
+          "z": 0.14082730663621118
+        },
+        "triggered": false
+      },
+      {
+        "stage": 1,
+        "id": "cart",
+        "round": 3,
+        "at": {
+          "x": 22.0223741921139,
+          "y": 36.03466983074379,
+          "z": 0.2952280552998739
+        },
+        "triggered": false
+      },
+      {
+        "stage": 1,
+        "id": "more",
+        "round": 6,
+        "at": {
+          "x": 46.59996034790348,
+          "y": 24.28618901142415,
+          "z": 3.25
+        },
+        "triggered": false
+      },
+      {
+        "stage": 1,
+        "id": "witness",
+        "round": 7,
+        "at": {
+          "x": 46.59996034790348,
+          "y": 24.28618901142415,
+          "z": 3.25
+        },
+        "triggered": true
+      },
+      {
+        "stage": 2,
+        "id": "archerPerch",
+        "round": 1,
+        "at": {
+          "x": 30.90889053083832,
+          "y": 82.95523290216526,
+          "z": 13.923113603682868
+        },
+        "triggered": false
+      },
+      {
+        "stage": 2,
+        "id": "overwatchMiddle",
+        "round": 12,
+        "at": {
+          "x": 26.708475743786973,
+          "y": 59.18001585756461,
+          "z": 13.436154889355926
+        },
+        "triggered": true
+      }
+    ],
+    "contacts": [
+      {
+        "stage": 1,
+        "round": 1,
+        "shot": 1,
+        "skill": "A01",
+        "id": "foe-0",
+        "xyz": {
+          "x": 18.756526983005127,
+          "y": 44.99485200070252,
+          "z": 1.7028615957500035
+        }
+      },
+      {
+        "stage": 2,
+        "round": 1,
+        "shot": 1,
+        "skill": "A01",
+        "id": "foe-2",
+        "xyz": {
+          "x": 57.0022230038045,
+          "y": 82.80521487395315,
+          "z": 3.1534982
+        }
+      },
+      {
+        "stage": 2,
+        "round": 2,
+        "shot": 4,
+        "skill": "A01",
+        "id": "foe-5",
+        "xyz": {
+          "x": 58.38446584379351,
+          "y": 83.98507845557421,
+          "z": 3.016159619720361
+        }
+      },
+      {
+        "stage": 2,
+        "round": 3,
+        "shot": 6,
+        "skill": "A01",
+        "id": "foe-0",
+        "xyz": {
+          "x": 30.78687226434682,
+          "y": 82.41893863346345,
+          "z": 15.183113603682868
+        }
+      },
+      {
+        "stage": 2,
+        "round": 4,
+        "shot": 9,
+        "skill": "A01",
+        "id": "foe-0",
+        "xyz": {
+          "x": 30.78687226434682,
+          "y": 82.41893863346345,
+          "z": 15.183113603682868
+        }
+      },
+      {
+        "stage": 2,
+        "round": 5,
+        "shot": 13,
+        "skill": "A01",
+        "id": "foe-0-cluster",
+        "xyz": {
+          "x": 30.468789803069495,
+          "y": 82.6253672485768,
+          "z": 15.183113603682868
+        }
+      },
+      {
+        "stage": 2,
+        "round": 6,
+        "shot": 17,
+        "skill": "A01",
+        "id": "event-22",
+        "xyz": {
+          "x": 57.659163050677726,
+          "y": 73.38909779194502,
+          "z": 2.866133465238068
+        }
+      },
+      {
+        "stage": 2,
+        "round": 7,
+        "shot": 21,
+        "skill": "A01",
+        "id": "event-24",
+        "xyz": {
+          "x": 57.70769586028104,
+          "y": 73.58353131217206,
+          "z": 2.9145845223924365
+        }
+      },
+      {
+        "stage": 2,
+        "round": 8,
+        "shot": 23,
+        "skill": "A01",
+        "id": "foe-3",
+        "xyz": {
+          "x": 24.69441492350757,
+          "y": 51.30639006330262,
+          "z": 15.01079137729274
+        }
+      },
+      {
+        "stage": 2,
+        "round": 9,
+        "shot": 24,
+        "skill": "A01",
+        "id": "foe-3-cluster",
+        "xyz": {
+          "x": 23.885999744867426,
+          "y": 47.23738763337537,
+          "z": 13.99707531560134
+        }
+      },
+      {
+        "stage": 2,
+        "round": 10,
+        "shot": 25,
+        "skill": "A01",
+        "id": "foe-1-cluster",
+        "xyz": {
+          "x": 46.05220781202058,
+          "y": 38.340868443106274,
+          "z": 3.822249698703818
+        }
+      },
+      {
+        "stage": 2,
+        "round": 11,
+        "shot": 27,
+        "skill": "A01",
+        "id": "foe-1",
+        "xyz": {
+          "x": 44.16838761617026,
+          "y": 37.11757716345553,
+          "z": 3.968213356642843
+        }
+      },
+      {
+        "stage": 2,
+        "round": 13,
+        "shot": 30,
+        "skill": "A01",
+        "id": "event-34",
+        "xyz": {
+          "x": 53.913839867697426,
+          "y": 40.582689389998926,
+          "z": 6.2517545314595555
+        }
+      },
+      {
+        "stage": 2,
+        "round": 14,
+        "shot": 31,
+        "skill": "A01",
+        "id": "event-35",
+        "xyz": {
+          "x": 56.8486258542371,
+          "y": 38.196828811348915,
+          "z": 8.890689381648029
+        }
+      }
+    ],
+    "perf": {
+      "calls": {
+        "tick/p-archer/aim/": {
+          "count": 553,
+          "totalMs": 79.19999998807907,
+          "maxMs": 20.5
+        },
+        "tick/p-archer/flight/": {
+          "count": 455,
+          "totalMs": 238.00000005960464,
+          "maxMs": 28.400000005960464
+        },
+        "tick/p-archer/review/": {
+          "count": 534,
+          "totalMs": 108.20000000298023,
+          "maxMs": 41.599999994039536
+        },
+        "route/ally-bokman/ally/move": {
+          "count": 326,
+          "totalMs": 425.9000001102686,
+          "maxMs": 39.20000000298023
+        },
+        "carriageTurn/ally-bokman/ally/move": {
+          "count": 423,
+          "totalMs": 601.0000002086163,
+          "maxMs": 40.1000000089407
+        },
+        "tick/p-archer/ally/begin": {
+          "count": 15,
+          "totalMs": 25.30000002682209,
+          "maxMs": 10.200000002980232
+        },
+        "tick/ally-bokman/ally/move": {
+          "count": 408,
+          "totalMs": 623.7000001966953,
+          "maxMs": 40.400000005960464
+        },
+        "tick/ally-bokman/ally/after": {
+          "count": 90,
+          "totalMs": 58.09999996423721,
+          "maxMs": 39.79999999701977
+        },
+        "route/ally-baeksan/ally/move": {
+          "count": 37,
+          "totalMs": 2796.7999999523163,
+          "maxMs": 866.7999999970198
+        },
+        "allyWalk/ally-baeksan/ally/move": {
+          "count": 554,
+          "totalMs": 3016.6999999433756,
+          "maxMs": 871.0999999940395
+        },
+        "tick/ally-bokman/ally/begin": {
+          "count": 15,
+          "totalMs": 943.9000000059605,
+          "maxMs": 871.6999999880791
+        },
+        "tick/ally-baeksan/ally/move": {
+          "count": 539,
+          "totalMs": 2188.0000000447035,
+          "maxMs": 329
+        },
+        "tick/ally-baeksan/ally/after": {
+          "count": 202,
+          "totalMs": 31.399999976158142,
+          "maxMs": 12.299999997019768
+        },
+        "route/npc-damheo/ally/move": {
+          "count": 23,
+          "totalMs": 685.5,
+          "maxMs": 611.7999999970198
+        },
+        "allyWalk/npc-damheo/ally/move": {
+          "count": 500,
+          "totalMs": 751.399999782443,
+          "maxMs": 612.6999999880791
+        },
+        "tick/ally-baeksan/ally/begin": {
+          "count": 15,
+          "totalMs": 665.4000000059605,
+          "maxMs": 613.1999999880791
+        },
+        "tick/npc-damheo/ally/move": {
+          "count": 485,
+          "totalMs": 308.89999987185,
+          "maxMs": 31.700000002980232
+        },
+        "tick/npc-damheo/ally/flight": {
+          "count": 134,
+          "totalMs": 54.400000005960464,
+          "maxMs": 21.299999997019768
+        },
+        "tick/npc-damheo/ally/after": {
+          "count": 160,
+          "totalMs": 8.000000014901161,
+          "maxMs": 0.29999999701976776
+        },
+        "route/npc-yeonsil/ally/move": {
+          "count": 23,
+          "totalMs": 221.40000000596046,
+          "maxMs": 88.8999999910593
+        },
+        "allyWalk/npc-yeonsil/ally/move": {
+          "count": 355,
+          "totalMs": 312.70000000298023,
+          "maxMs": 89.3999999910593
+        },
+        "tick/npc-damheo/ally/begin": {
+          "count": 15,
+          "totalMs": 135.39999997615814,
+          "maxMs": 89.3999999910593
+        },
+        "tick/npc-yeonsil/ally/move": {
+          "count": 340,
+          "totalMs": 204.59999997913837,
+          "maxMs": 37.400000005960464
+        },
+        "tick/npc-yeonsil/ally/after": {
+          "count": 84,
+          "totalMs": 6.999999955296516,
+          "maxMs": 0.8999999910593033
+        },
+        "tick/npc-yeonsil/ally/begin": {
+          "count": 14,
+          "totalMs": 80.70000000298023,
+          "maxMs": 30.30000001192093
+        },
+        "tick/p-archer/transition/": {
+          "count": 80,
+          "totalMs": 33.3999999910593,
+          "maxMs": 5.4000000059604645
+        },
+        "tick/foe-0/enemy/": {
+          "count": 102,
+          "totalMs": 28.000000044703484,
+          "maxMs": 4.200000002980232
+        },
+        "route/foe-0/enemy/": {
+          "count": 1,
+          "totalMs": 0.4000000059604645,
+          "maxMs": 0.4000000059604645
+        },
+        "tick/foe-0/flight/": {
+          "count": 105,
+          "totalMs": 18.000000029802322,
+          "maxMs": 5.399999991059303
+        },
+        "tick/foe-0/review/": {
+          "count": 114,
+          "totalMs": 1.300000011920929,
+          "maxMs": 0.20000000298023224
+        },
+        "tick/foe-0-cluster/enemy/": {
+          "count": 77,
+          "totalMs": 9.200000032782555,
+          "maxMs": 1.6000000089406967
+        },
+        "route/foe-0-cluster/enemy/": {
+          "count": 7,
+          "totalMs": 0.699999988079071,
+          "maxMs": 0.29999999701976776
+        },
+        "tick/foe-0-cluster/review/": {
+          "count": 56,
+          "totalMs": 4.700000002980232,
+          "maxMs": 3.5999999940395355
+        },
+        "tick/foe-5/enemy/": {
+          "count": 64,
+          "totalMs": 10.900000035762787,
+          "maxMs": 1.199999988079071
+        },
+        "route/foe-5/enemy/": {
+          "count": 1,
+          "totalMs": 0.8999999910593033,
+          "maxMs": 0.8999999910593033
+        },
+        "tick/foe-5/review/": {
+          "count": 6,
+          "totalMs": 0.4000000059604645,
+          "maxMs": 0.29999999701976776
+        },
+        "tick/foe-5/transition/": {
+          "count": 5,
+          "totalMs": 0.5999999940395355,
+          "maxMs": 0.5
+        },
+        "tick/foe-0-cluster/transition/": {
+          "count": 10,
+          "totalMs": 1.5,
+          "maxMs": 1
+        },
+        "tick/foe-4/enemy/": {
+          "count": 64,
+          "totalMs": 11.800000011920929,
+          "maxMs": 1.7000000029802322
+        },
+        "route/foe-4/enemy/": {
+          "count": 1,
+          "totalMs": 1.4000000059604645,
+          "maxMs": 1.4000000059604645
+        },
+        "tick/foe-4/review/": {
+          "count": 6,
+          "totalMs": 0.20000000298023224,
+          "maxMs": 0.20000000298023224
+        },
+        "tick/foe-4/transition/": {
+          "count": 5,
+          "totalMs": 0.5,
+          "maxMs": 0.4000000059604645
+        },
+        "tick/foe-2-cluster/enemy/": {
+          "count": 43,
+          "totalMs": 14.900000005960464,
+          "maxMs": 5.800000011920929
+        },
+        "route/foe-2-cluster/enemy/": {
+          "count": 1,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "tick/foe-2-cluster/flight/": {
+          "count": 46,
+          "totalMs": 9.999999940395355,
+          "maxMs": 2.0999999940395355
+        },
+        "tick/foe-2-cluster/review/": {
+          "count": 44,
+          "totalMs": 0.8999999910593033,
+          "maxMs": 0.4000000059604645
+        },
+        "tick/foe-0-cluster/flight/": {
+          "count": 35,
+          "totalMs": 1.4000000208616257,
+          "maxMs": 0.7999999970197678
+        },
+        "tick/event-22/enemy/": {
+          "count": 60,
+          "totalMs": 14.700000017881393,
+          "maxMs": 2
+        },
+        "route/event-22/enemy/": {
+          "count": 1,
+          "totalMs": 0.9000000059604645,
+          "maxMs": 0.9000000059604645
+        },
+        "tick/event-22/flight/": {
+          "count": 35,
+          "totalMs": 3.5000000298023224,
+          "maxMs": 0.7999999970197678
+        },
+        "tick/event-22/review/": {
+          "count": 38,
+          "totalMs": 0.5,
+          "maxMs": 0.20000000298023224
+        },
+        "tick/event-23/enemy/": {
+          "count": 117,
+          "totalMs": 24.599999949336052,
+          "maxMs": 1.5
+        },
+        "route/event-23/enemy/": {
+          "count": 4,
+          "totalMs": 1.2000000029802322,
+          "maxMs": 1
+        },
+        "tick/event-23/flight/": {
+          "count": 105,
+          "totalMs": 9.599999949336052,
+          "maxMs": 1.5
+        },
+        "tick/event-23/review/": {
+          "count": 18,
+          "totalMs": 0.9999999850988388,
+          "maxMs": 0.29999999701976776
+        },
+        "tick/event-24/enemy/": {
+          "count": 73,
+          "totalMs": 16.099999979138374,
+          "maxMs": 4.4000000059604645
+        },
+        "route/event-24/enemy/": {
+          "count": 3,
+          "totalMs": 0.7999999970197678,
+          "maxMs": 0.7000000029802322
+        },
+        "tick/event-24/review/": {
+          "count": 44,
+          "totalMs": 1.199999988079071,
+          "maxMs": 0.5
+        },
+        "tick/event-24/transition/": {
+          "count": 10,
+          "totalMs": 2,
+          "maxMs": 0.8999999910593033
+        },
+        "tick/event-24/flight/": {
+          "count": 35,
+          "totalMs": 6.200000002980232,
+          "maxMs": 3
+        },
+        "tick/event-23/transition/": {
+          "count": 5,
+          "totalMs": 0.5,
+          "maxMs": 0.20000000298023224
+        },
+        "tick//enemy/": {
+          "count": 10,
+          "totalMs": 1.5000000298023224,
+          "maxMs": 0.5
+        },
+        "tick//transition/": {
+          "count": 5,
+          "totalMs": 0.7999999970197678,
+          "maxMs": 0.7000000029802322
+        },
+        "tick/foe-1-cluster/enemy/": {
+          "count": 23,
+          "totalMs": 19.30000001192093,
+          "maxMs": 8.900000005960464
+        },
+        "route/foe-1-cluster/enemy/": {
+          "count": 1,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "tick/foe-1-cluster/review/": {
+          "count": 6,
+          "totalMs": 0.29999999701976776,
+          "maxMs": 0.29999999701976776
+        },
+        "tick/foe-1-cluster/transition/": {
+          "count": 5,
+          "totalMs": 0.5999999940395355,
+          "maxMs": 0.5
+        },
+        "tick/foe-1/enemy/": {
+          "count": 16,
+          "totalMs": 15.900000005960464,
+          "maxMs": 7.5
+        },
+        "route/foe-1/enemy/": {
+          "count": 1,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "tick/foe-1/review/": {
+          "count": 6,
+          "totalMs": 0.4000000059604645,
+          "maxMs": 0.4000000059604645
+        },
+        "tick/foe-1/transition/": {
+          "count": 5,
+          "totalMs": 0.5,
+          "maxMs": 0.20000000298023224
+        },
+        "tick/event-35/enemy/": {
+          "count": 237,
+          "totalMs": 145.39999994635582,
+          "maxMs": 38.29999999701977
+        },
+        "route/event-35/enemy/": {
+          "count": 3,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "tick/event-35/flight/": {
+          "count": 48,
+          "totalMs": 5.199999988079071,
+          "maxMs": 0.6000000089406967
+        },
+        "tick/event-35/review/": {
+          "count": 12,
+          "totalMs": 0.699999988079071,
+          "maxMs": 0.3999999910593033
+        },
+        "tick/event-34/enemy/": {
+          "count": 64,
+          "totalMs": 19,
+          "maxMs": 7.299999997019768
+        },
+        "route/event-34/enemy/": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "tick/event-34/review/": {
+          "count": 6,
+          "totalMs": 0.30000001192092896,
+          "maxMs": 0.20000000298023224
+        },
+        "tick/event-36/enemy/": {
+          "count": 74,
+          "totalMs": 13.700000032782555,
+          "maxMs": 5.200000002980232
+        },
+        "route/event-36/enemy/": {
+          "count": 1,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "tick/event-36/flight/": {
+          "count": 28,
+          "totalMs": 7.999999970197678,
+          "maxMs": 3.1000000089406967
+        },
+        "tick/event-36/review/": {
+          "count": 38,
+          "totalMs": 1.300000011920929,
+          "maxMs": 0.5
+        },
+        "tick/event-36/transition/": {
+          "count": 5,
+          "totalMs": 0.8000000268220901,
+          "maxMs": 0.4000000059604645
+        },
+        "tick/event-35/transition/": {
+          "count": 5,
+          "totalMs": 0.5999999940395355,
+          "maxMs": 0.29999999701976776
+        },
+        "route/p-archer/aim/": {
+          "count": 1,
+          "totalMs": 1.2999999970197678,
+          "maxMs": 1.2999999970197678
+        }
+      },
+      "slow": [
+        {
+          "name": "tick",
+          "actor": "p-archer",
+          "phase": "review",
+          "queue": null,
+          "round": 1,
+          "ms": 36.79999999701977
+        },
+        {
+          "name": "route",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 13,
+          "ms": 866.7999999970198,
+          "from": {
+            "x": 5731.086260471653,
+            "y": 5915.630395939876,
+            "z": 2.7096349084933435,
+            "surfaceId": "ground"
+          },
+          "to": {
+            "x": 6161.9555203088885,
+            "y": 4811.708925836
+          },
+          "radius": 20,
+          "points": 22
+        },
+        {
+          "name": "allyWalk",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 13,
+          "ms": 871.0999999940395
+        },
+        {
+          "name": "tick",
+          "actor": "ally-bokman",
+          "phase": "ally",
+          "queue": "begin",
+          "round": 13,
+          "ms": 871.6999999880791
+        },
+        {
+          "name": "route",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 13,
+          "ms": 226.09999999403954,
+          "from": {
+            "x": 5765.625,
+            "y": 5765.777735870068,
+            "z": 2.716908589372071,
+            "surfaceId": "ground"
+          },
+          "to": {
+            "x": 6167.45827561682,
+            "y": 4773.287598177232
+          },
+          "radius": 20,
+          "points": 19
+        },
+        {
+          "name": "allyWalk",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 13,
+          "ms": 226.79999999701977
+        },
+        {
+          "name": "tick",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 13,
+          "ms": 227.1000000089407
+        },
+        {
+          "name": "route",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 13,
+          "ms": 201.40000000596046,
+          "from": {
+            "x": 5782.101773335915,
+            "y": 5749.256223079728,
+            "z": 2.717502934444964,
+            "surfaceId": "ground"
+          },
+          "to": {
+            "x": 6159.536535506877,
+            "y": 4810.579405930052
+          },
+          "radius": 20,
+          "points": 19
+        },
+        {
+          "name": "allyWalk",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 13,
+          "ms": 202.20000000298023
+        },
+        {
+          "name": "tick",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 13,
+          "ms": 202.6000000089407
+        },
+        {
+          "name": "route",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 13,
+          "ms": 314.6000000089407,
+          "from": {
+            "x": 5821.875,
+            "y": 5649.032586667113,
+            "z": 2.718091352114721,
+            "surfaceId": "ground"
+          },
+          "to": {
+            "x": 6167.409068977962,
+            "y": 4773.263680197237
+          },
+          "radius": 20,
+          "points": 17
+        },
+        {
+          "name": "allyWalk",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 13,
+          "ms": 319.5
+        },
+        {
+          "name": "tick",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 13,
+          "ms": 329
+        },
+        {
+          "name": "route",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 13,
+          "ms": 234.5,
+          "from": {
+            "x": 5821.875,
+            "y": 5532.365920000448,
+            "z": 2.716603228448011,
+            "surfaceId": "ground"
+          },
+          "to": {
+            "x": 6167.052417816791,
+            "y": 4800.663178250515
+          },
+          "radius": 20,
+          "points": 15
+        },
+        {
+          "name": "allyWalk",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 13,
+          "ms": 236.09999999403954
+        },
+        {
+          "name": "tick",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 13,
+          "ms": 236.3999999910593
+        },
+        {
+          "name": "route",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 13,
+          "ms": 161,
+          "from": {
+            "x": 5903.704812947142,
+            "y": 5402.545187052858,
+            "z": 2.7041146923216077,
+            "surfaceId": "ground"
+          },
+          "to": {
+            "x": 6162.284613768239,
+            "y": 4770.644636312376
+          },
+          "radius": 20,
+          "points": 13
+        },
+        {
+          "name": "allyWalk",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 13,
+          "ms": 171.5
+        },
+        {
+          "name": "tick",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 13,
+          "ms": 171.79999999701977
+        },
+        {
+          "name": "route",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 13,
+          "ms": 111.90000000596046,
+          "from": {
+            "x": 5934.375,
+            "y": 5321.915861157338,
+            "z": 2.6924638531221503,
+            "surfaceId": "ground"
+          },
+          "to": {
+            "x": 6166.584702685132,
+            "y": 4800.404769489508
+          },
+          "radius": 20,
+          "points": 11
+        },
+        {
+          "name": "allyWalk",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 13,
+          "ms": 113.09999999403954
+        },
+        {
+          "name": "tick",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 13,
+          "ms": 113.29999999701977
+        },
+        {
+          "name": "route",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 13,
+          "ms": 83.3999999910593,
+          "from": {
+            "x": 5965.582080384203,
+            "y": 5287.218657931839,
+            "z": 2.6847483265197942,
+            "surfaceId": "ground"
+          },
+          "to": {
+            "x": 6162.28750374769,
+            "y": 4770.646186388901
+          },
+          "radius": 20,
+          "points": 10
+        },
+        {
+          "name": "allyWalk",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 13,
+          "ms": 84.09999999403954
+        },
+        {
+          "name": "tick",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 13,
+          "ms": 89.59999999403954
+        },
+        {
+          "name": "route",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 13,
+          "ms": 124.19999998807907,
+          "from": {
+            "x": 5978.901265389342,
+            "y": 5242.493082602094,
+            "z": 2.6750178780583114,
+            "surfaceId": "ground"
+          },
+          "to": {
+            "x": 6166.658235228085,
+            "y": 4800.445544763842
+          },
+          "radius": 20,
+          "points": 10
+        },
+        {
+          "name": "allyWalk",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 13,
+          "ms": 146.70000000298023
+        },
+        {
+          "name": "tick",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 13,
+          "ms": 146.90000000596046
+        },
+        {
+          "name": "route",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 13,
+          "ms": 57.79999999701977,
+          "from": {
+            "x": 6046.875,
+            "y": 5034.167838140968,
+            "z": 2.6199056282737883,
+            "surfaceId": "ground"
+          },
+          "to": {
+            "x": 6165.733367971207,
+            "y": 4763.023377716839
+          },
+          "radius": 20,
+          "points": 6
+        },
+        {
+          "name": "allyWalk",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 13,
+          "ms": 67.3999999910593
+        },
+        {
+          "name": "tick",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 13,
+          "ms": 67.59999999403954
+        },
+        {
+          "name": "tick",
+          "actor": "event-35",
+          "phase": "enemy",
+          "queue": null,
+          "round": 13,
+          "ms": 38.29999999701977
+        },
+        {
+          "name": "tick",
+          "actor": "p-archer",
+          "phase": "review",
+          "queue": null,
+          "round": 14,
+          "ms": 41.599999994039536
+        },
+        {
+          "name": "tick",
+          "actor": "ally-bokman",
+          "phase": "ally",
+          "queue": "after",
+          "round": 14,
+          "ms": 39.79999999701977
+        },
+        {
+          "name": "route",
+          "actor": "npc-yeonsil",
+          "phase": "ally",
+          "queue": "move",
+          "round": 14,
+          "ms": 36.099999994039536,
+          "from": {
+            "x": 5466.315338104879,
+            "y": 5080.620180131157,
+            "z": 2.6416748123304044,
+            "surfaceId": "ground"
+          },
+          "to": {
+            "x": 5311.523042561058,
+            "y": 4592.929150315341
+          },
+          "radius": 20,
+          "points": 1
+        },
+        {
+          "name": "allyWalk",
+          "actor": "npc-yeonsil",
+          "phase": "ally",
+          "queue": "move",
+          "round": 14,
+          "ms": 37
+        },
+        {
+          "name": "tick",
+          "actor": "npc-yeonsil",
+          "phase": "ally",
+          "queue": "move",
+          "round": 14,
+          "ms": 37.400000005960464
+        },
+        {
+          "name": "route",
+          "actor": "ally-bokman",
+          "phase": "ally",
+          "queue": "move",
+          "round": 15,
+          "ms": 39.20000000298023,
+          "from": {
+            "x": 5150.281037626775,
+            "y": 4194.5983908385115,
+            "z": 2.038965534297878,
+            "surfaceId": "ground"
+          },
+          "to": {
+            "x": 4902.7730498640085,
+            "y": 2316.510636818145
+          },
+          "radius": 20,
+          "points": 1
+        },
+        {
+          "name": "carriageTurn",
+          "actor": "ally-bokman",
+          "phase": "ally",
+          "queue": "move",
+          "round": 15,
+          "ms": 40.1000000089407
+        },
+        {
+          "name": "tick",
+          "actor": "ally-bokman",
+          "phase": "ally",
+          "queue": "move",
+          "round": 15,
+          "ms": 40.400000005960464
+        },
+        {
+          "name": "route",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 15,
+          "ms": 40,
+          "from": {
+            "x": 5327.128991225341,
+            "y": 4040.4263393864903,
+            "z": 2.0744158028080726,
+            "surfaceId": "ground"
+          },
+          "to": {
+            "x": 5085.907921818217,
+            "y": 2154.115035561541
+          },
+          "radius": 20,
+          "points": 1
+        },
+        {
+          "name": "allyWalk",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 15,
+          "ms": 40.6000000089407
+        },
+        {
+          "name": "tick",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 15,
+          "ms": 40.79999999701977
+        },
+        {
+          "name": "route",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 15,
+          "ms": 52.400000005960464,
+          "from": {
+            "x": 5312.330197273992,
+            "y": 3924.7020687744157,
+            "z": 2.013878434178322,
+            "surfaceId": "ground"
+          },
+          "to": {
+            "x": 5094.43347377963,
+            "y": 2125.7722538573553
+          },
+          "radius": 20,
+          "points": 1
+        },
+        {
+          "name": "allyWalk",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 15,
+          "ms": 54.70000000298023
+        },
+        {
+          "name": "tick",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 15,
+          "ms": 54.79999999701977
+        },
+        {
+          "name": "route",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 15,
+          "ms": 37.099999994039536,
+          "from": {
+            "x": 5298.301396429516,
+            "y": 3808.8819329690336,
+            "z": 1.9557825503311623,
+            "surfaceId": "ground"
+          },
+          "to": {
+            "x": 5102.926222112405,
+            "y": 2097.4267650404563
+          },
+          "radius": 20,
+          "points": 1
+        },
+        {
+          "name": "allyWalk",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 15,
+          "ms": 37.5
+        },
+        {
+          "name": "tick",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 15,
+          "ms": 37.69999998807907
+        },
+        {
+          "name": "route",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 15,
+          "ms": 80.69999998807907,
+          "from": {
+            "x": 5272.661498004096,
+            "y": 3576.9630867602755,
+            "z": 1.8547268427320898,
+            "surfaceId": "ground"
+          },
+          "to": {
+            "x": 5119.8022568475535,
+            "y": 2040.726069447281
+          },
+          "radius": 20,
+          "points": 1
+        },
+        {
+          "name": "allyWalk",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 15,
+          "ms": 81.09999999403954
+        },
+        {
+          "name": "tick",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 15,
+          "ms": 81.29999999701977
+        },
+        {
+          "name": "allyWalk",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 15,
+          "ms": 41.900000005960464
+        },
+        {
+          "name": "tick",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "move",
+          "round": 15,
+          "ms": 42.30000001192093
+        },
+        {
+          "name": "route",
+          "actor": "npc-damheo",
+          "phase": "ally",
+          "queue": "move",
+          "round": 15,
+          "ms": 611.7999999970198,
+          "from": {
+            "x": 5925.841645678709,
+            "y": 4674.34700243243,
+            "z": 2.5106305231044703,
+            "surfaceId": "ground"
+          },
+          "to": {
+            "x": 5315.540945400823,
+            "y": 2487.0514643969564
+          },
+          "radius": 20,
+          "points": 40
+        },
+        {
+          "name": "allyWalk",
+          "actor": "npc-damheo",
+          "phase": "ally",
+          "queue": "move",
+          "round": 15,
+          "ms": 612.6999999880791
+        },
+        {
+          "name": "tick",
+          "actor": "ally-baeksan",
+          "phase": "ally",
+          "queue": "begin",
+          "round": 15,
+          "ms": 613.1999999880791
+        },
+        {
+          "name": "route",
+          "actor": "npc-yeonsil",
+          "phase": "ally",
+          "queue": "move",
+          "round": 15,
+          "ms": 88.8999999910593,
+          "from": {
+            "x": 5342.893886088759,
+            "y": 4688.940303609089,
+            "z": 2.4155103495042165,
+            "surfaceId": "ground"
+          },
+          "to": {
+            "x": 5252.63234979626,
+            "y": 1882.0777080230682
+          },
+          "radius": 20,
+          "points": 51
+        },
+        {
+          "name": "allyWalk",
+          "actor": "npc-yeonsil",
+          "phase": "ally",
+          "queue": "move",
+          "round": 15,
+          "ms": 89.3999999910593
+        },
+        {
+          "name": "tick",
+          "actor": "npc-damheo",
+          "phase": "ally",
+          "queue": "begin",
+          "round": 15,
+          "ms": 89.3999999910593
+        }
+      ]
+    }
+  },
+  "entry03": {
+    "stage": 3,
+    "phase": "aim",
+    "mode": "campaign",
+    "map3": true,
+    "cte": false,
+    "revision": "7a256a138833e4aa",
+    "cleared": [
+      "1",
+      "2"
+    ],
+    "profileKey": "honro-cte2-pilot:honro-topview-1-profile-v1",
+    "custom": false
+  }
+}
