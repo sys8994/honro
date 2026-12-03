@@ -2795,6 +2795,50 @@
             "ecology": {
               "density": 0.75
             }
+          },
+          {
+            "id": "east-firing-terrace",
+            "shape": {
+              "polygon": [
+                [
+                  85,
+                  42
+                ],
+                [
+                  93,
+                  41
+                ],
+                [
+                  96,
+                  47
+                ],
+                [
+                  95,
+                  55
+                ],
+                [
+                  86,
+                  55
+                ],
+                [
+                  84,
+                  49
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 4.8,
+              "range": 1.2,
+              "correlation": 18,
+              "detail": 20,
+              "direction": 45
+            },
+            "featherMeters": 5,
+            "priority": 6,
+            "ecology": {
+              "density": 0.55
+            }
           }
         ],
         "features": [
@@ -2909,8 +2953,8 @@
           {
             "id": "shore-shot",
             "xy": [
-              68,
-              51
+              89,
+              48
             ],
             "heightRange": [
               3.5,
@@ -3174,8 +3218,8 @@
             "shape": {
               "circle": {
                 "center": [
-                  68,
-                  51
+                  89,
+                  48
                 ],
                 "radius": 1.8
               }
@@ -3642,6 +3686,78 @@
             "ecology": {
               "density": 0.8
             }
+          },
+          {
+            "id": "west-bridge-terrace",
+            "shape": {
+              "polygon": [
+                [
+                  49,
+                  61
+                ],
+                [
+                  59,
+                  61
+                ],
+                [
+                  59,
+                  71
+                ],
+                [
+                  49,
+                  71
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 2.5,
+              "range": 0.55,
+              "correlation": 18,
+              "detail": 14,
+              "direction": 0
+            },
+            "featherMeters": 4,
+            "priority": 8,
+            "ecology": {
+              "density": 0.24
+            }
+          },
+          {
+            "id": "east-bridge-terrace",
+            "shape": {
+              "polygon": [
+                [
+                  73,
+                  59
+                ],
+                [
+                  83,
+                  59
+                ],
+                [
+                  83,
+                  69
+                ],
+                [
+                  73,
+                  69
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 2.5,
+              "range": 0.55,
+              "correlation": 18,
+              "detail": 14,
+              "direction": 0
+            },
+            "featherMeters": 4,
+            "priority": 8,
+            "ecology": {
+              "density": 0.24
+            }
           }
         ],
         "features": [
@@ -3770,8 +3886,8 @@
           {
             "id": "west-landing",
             "xy": [
-              56,
-              65
+              51,
+              66
             ],
             "heightRange": [
               0.5,
@@ -3784,8 +3900,8 @@
           {
             "id": "east-landing",
             "xy": [
-              75,
-              65
+              80,
+              64
             ],
             "heightRange": [
               0.5,
@@ -3880,12 +3996,20 @@
                 62
               ],
               [
-                56,
-                65
+                51,
+                66
               ],
               [
-                75,
-                65
+                55,
+                66
+              ],
+              [
+                77,
+                64
+              ],
+              [
+                80,
+                64
               ],
               [
                 87,
@@ -3902,23 +4026,24 @@
             ],
             "width": 3.2,
             "maxSlope": 28,
-            "corridorMeters": 13,
+            "corridorMeters": 15,
             "allowFord": false,
             "required": true,
             "crossing": {
               "id": "lower-stone-bridge",
               "kind": "bridge",
               "start": [
-                58,
-                65
+                55,
+                66
               ],
               "end": [
-                73,
-                65
+                77,
+                64
               ],
               "width": 3.6,
               "required": true
-            }
+            },
+            "actorRadius": 0.45
           },
           {
             "id": "west-watch",
@@ -4190,8 +4315,8 @@
             "shape": {
               "circle": {
                 "center": [
-                  56,
-                  65
+                  51,
+                  66
                 ],
                 "radius": 1.8
               }
@@ -4204,8 +4329,8 @@
             "shape": {
               "circle": {
                 "center": [
-                  75,
-                  65
+                  80,
+                  64
                 ],
                 "radius": 1.8
               }
@@ -4462,9 +4587,9 @@
         "title": "돌당골",
         "seed": 129067,
         "grid": {
-          "width": 92,
-          "height": 122,
-          "cellMeters": 1,
+          "width": 74,
+          "height": 98,
+          "cellMeters": 1.25,
           "origin": [
             0,
             0
@@ -4665,6 +4790,222 @@
             "ecology": {
               "density": 1.55
             }
+          },
+          {
+            "id": "south-crossing-west-landing-region",
+            "shape": {
+              "polygon": [
+                [
+                  32,
+                  89
+                ],
+                [
+                  40,
+                  89
+                ],
+                [
+                  40,
+                  98
+                ],
+                [
+                  32,
+                  98
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 2.3320000000000003,
+              "range": 0.55,
+              "correlation": 18,
+              "detail": 14,
+              "direction": 0
+            },
+            "featherMeters": 5,
+            "priority": 8,
+            "ecology": {
+              "density": 0.25
+            }
+          },
+          {
+            "id": "south-crossing-east-landing-region",
+            "shape": {
+              "polygon": [
+                [
+                  53,
+                  89
+                ],
+                [
+                  61,
+                  89
+                ],
+                [
+                  61,
+                  98
+                ],
+                [
+                  53,
+                  98
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 2.3320000000000003,
+              "range": 0.55,
+              "correlation": 18,
+              "detail": 14,
+              "direction": 0
+            },
+            "featherMeters": 5,
+            "priority": 8,
+            "ecology": {
+              "density": 0.25
+            }
+          },
+          {
+            "id": "middle-crossing-west-landing-region",
+            "shape": {
+              "polygon": [
+                [
+                  32,
+                  56
+                ],
+                [
+                  40,
+                  56
+                ],
+                [
+                  40,
+                  65
+                ],
+                [
+                  32,
+                  65
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 2.596,
+              "range": 0.55,
+              "correlation": 18,
+              "detail": 14,
+              "direction": 0
+            },
+            "featherMeters": 5,
+            "priority": 8,
+            "ecology": {
+              "density": 0.25
+            }
+          },
+          {
+            "id": "middle-crossing-east-landing-region",
+            "shape": {
+              "polygon": [
+                [
+                  53,
+                  56
+                ],
+                [
+                  61,
+                  56
+                ],
+                [
+                  61,
+                  65
+                ],
+                [
+                  53,
+                  65
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 2.596,
+              "range": 0.55,
+              "correlation": 18,
+              "detail": 14,
+              "direction": 0
+            },
+            "featherMeters": 5,
+            "priority": 8,
+            "ecology": {
+              "density": 0.25
+            }
+          },
+          {
+            "id": "north-crossing-west-landing-region",
+            "shape": {
+              "polygon": [
+                [
+                  32,
+                  27
+                ],
+                [
+                  40,
+                  27
+                ],
+                [
+                  40,
+                  36
+                ],
+                [
+                  32,
+                  36
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 2.8280000000000003,
+              "range": 0.55,
+              "correlation": 18,
+              "detail": 14,
+              "direction": 0
+            },
+            "featherMeters": 5,
+            "priority": 8,
+            "ecology": {
+              "density": 0.25
+            }
+          },
+          {
+            "id": "north-crossing-east-landing-region",
+            "shape": {
+              "polygon": [
+                [
+                  53,
+                  27
+                ],
+                [
+                  61,
+                  27
+                ],
+                [
+                  61,
+                  36
+                ],
+                [
+                  53,
+                  36
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 2.8280000000000003,
+              "range": 0.55,
+              "correlation": 18,
+              "detail": 14,
+              "direction": 0
+            },
+            "featherMeters": 5,
+            "priority": 8,
+            "ecology": {
+              "density": 0.25
+            }
           }
         ],
         "features": [
@@ -4835,7 +5176,7 @@
           {
             "id": "south-west-bank",
             "xy": [
-              38,
+              34,
               93
             ],
             "heightRange": [
@@ -4849,8 +5190,8 @@
           {
             "id": "south-east-bank",
             "xy": [
-              54,
-              93
+              59,
+              94
             ],
             "heightRange": [
               0.4,
@@ -4863,7 +5204,7 @@
           {
             "id": "middle-west-bank",
             "xy": [
-              39,
+              34,
               60
             ],
             "heightRange": [
@@ -4877,8 +5218,8 @@
           {
             "id": "middle-east-bank",
             "xy": [
-              53,
-              60
+              59,
+              61
             ],
             "heightRange": [
               0.5,
@@ -4891,7 +5232,7 @@
           {
             "id": "north-west-bank",
             "xy": [
-              38,
+              34,
               31
             ],
             "heightRange": [
@@ -4905,8 +5246,8 @@
           {
             "id": "north-east-bank",
             "xy": [
-              54,
-              31
+              59,
+              32
             ],
             "heightRange": [
               0.8,
@@ -5025,6 +5366,14 @@
                 93
               ],
               [
+                36.5,
+                93
+              ],
+              [
+                56.5,
+                93.8
+              ],
+              [
                 54,
                 93
               ],
@@ -5039,23 +5388,24 @@
             ],
             "width": 2.2,
             "maxSlope": 32,
-            "corridorMeters": 14,
+            "corridorMeters": 16,
             "allowFord": false,
             "required": true,
             "crossing": {
               "id": "south-bridge",
               "kind": "bridge",
               "start": [
-                40,
+                36.5,
                 93
               ],
               "end": [
-                52,
-                93
+                56.5,
+                93.8
               ],
               "width": 2.5,
               "required": true
-            }
+            },
+            "actorRadius": 0.4
           },
           {
             "id": "middle-crossing",
@@ -5075,6 +5425,14 @@
                 60
               ],
               [
+                36.5,
+                60
+              ],
+              [
+                56.5,
+                60.8
+              ],
+              [
                 53,
                 60
               ],
@@ -5089,23 +5447,24 @@
             ],
             "width": 2.1,
             "maxSlope": 32,
-            "corridorMeters": 13,
+            "corridorMeters": 16,
             "allowFord": false,
             "required": true,
             "crossing": {
               "id": "middle-bridge",
               "kind": "bridge",
               "start": [
-                40,
+                36.5,
                 60
               ],
               "end": [
-                52,
-                60
+                56.5,
+                60.8
               ],
               "width": 2.5,
               "required": true
-            }
+            },
+            "actorRadius": 0.4
           },
           {
             "id": "north-crossing",
@@ -5126,6 +5485,14 @@
                 31
               ],
               [
+                36.5,
+                31
+              ],
+              [
+                56.5,
+                31.8
+              ],
+              [
                 54,
                 31
               ],
@@ -5144,23 +5511,24 @@
             ],
             "width": 2,
             "maxSlope": 33,
-            "corridorMeters": 14,
+            "corridorMeters": 16,
             "allowFord": false,
             "required": true,
             "crossing": {
               "id": "north-bridge",
               "kind": "bridge",
               "start": [
-                40,
+                36.5,
                 31
               ],
               "end": [
-                52,
-                31
+                56.5,
+                31.8
               ],
               "width": 2.4,
               "required": true
-            }
+            },
+            "actorRadius": 0.4
           }
         ],
         "water": [
@@ -5281,13 +5649,13 @@
         ],
         "ecology": {
           "profile": "yeonmok-mountain",
-          "density": 1.35,
+          "density": 1.1,
           "variation": 0.55,
           "slopeAdapt": true,
           "allowCliff": true,
           "clusterMeters": 8,
           "minSpacing": 0.9,
-          "maxObjects": 950,
+          "maxObjects": 650,
           "assetWeights": {
             "pine_a": 1.4,
             "pine_b": 1.4,
@@ -5418,7 +5786,7 @@
             "shape": {
               "circle": {
                 "center": [
-                  38,
+                  34,
                   93
                 ],
                 "radius": 1.8
@@ -5432,8 +5800,8 @@
             "shape": {
               "circle": {
                 "center": [
-                  54,
-                  93
+                  59,
+                  94
                 ],
                 "radius": 1.8
               }
@@ -5446,7 +5814,7 @@
             "shape": {
               "circle": {
                 "center": [
-                  39,
+                  34,
                   60
                 ],
                 "radius": 1.8
@@ -5460,8 +5828,8 @@
             "shape": {
               "circle": {
                 "center": [
-                  53,
-                  60
+                  59,
+                  61
                 ],
                 "radius": 1.8
               }
@@ -5474,7 +5842,7 @@
             "shape": {
               "circle": {
                 "center": [
-                  38,
+                  34,
                   31
                 ],
                 "radius": 1.8
@@ -5488,8 +5856,8 @@
             "shape": {
               "circle": {
                 "center": [
-                  54,
-                  31
+                  59,
+                  32
                 ],
                 "radius": 1.8
               }
@@ -7068,7 +7436,7 @@
             }
           },
           {
-            "id": "outer-east",
+            "id": "outer-east-massif",
             "shape": {
               "polygon": [
                 [
