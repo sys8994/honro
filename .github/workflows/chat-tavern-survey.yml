@@ -15,7 +15,7 @@ jobs:
     env:
       CHROMIUM: /usr/bin/google-chrome
       PLAN: game/docs/topview/map-design/act1-map-draft
-      OUT: topview/evidence/mr-map/01/natural-rework
+      OUT: topview/evidence/mr-map/01/natural-rework/v2
     steps:
       - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
         with:
@@ -75,7 +75,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: stage01-natural-survey
-          path: topview/evidence/mr-map/01/natural-rework
+          name: stage01-natural-survey-v2
+          path: topview/evidence/mr-map/01/natural-rework/v2
           if-no-files-found: warn
           retention-days: 14
