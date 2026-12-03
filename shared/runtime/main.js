@@ -215,6 +215,8 @@
         startTraining(){
             if(!G.HonroSplitCampaign.allowLaunch(this,1,true))return;
             if(this.deferTraining(()=>this.startTraining()))return;
+            this.practiceHub=G.HonroRestJourney?.hubEnabled()&&this.screen==='rest'?
+                {cls:this.cls,zoom:this.ui2Rest?.renderer?.zoomLevel}:null;
             this.trainingClass='archer';this.trainingSkill='A01';
             this.launch(1,true,'A01');G.HonroTraining.open(this);
         }
@@ -379,9 +381,12 @@
                 p.loadouts[this.trainingClass] = [skill || this.trainingSkill];
             }
             if (!training) p.recruited = G.HonroSplitCampaign.legacy(this.profile,st.id)?G.HonroSplitCampaign.roster(st.id,1):G.HonroStageRules.stageParty(st.id);
+            const journey=G.HonroRestJourney?.hubEnabled()&&!training?G.HonroRestJourney.state(this.profile):null;
+            const replayHub=journey&&this.root.firstElementChild?.matches('.ui2-rest')?G.HonroRestJourney.restNext(this)?.stageId:null;
             const battle=makeWorld(st, p, training, this.trainingClass, skill || this.trainingSkill);
             if(!training&&battle.honroEntryVariant)delete this.profile.honroRouteHandoff;
             if(!training)battle.honroJourneyReplay=!!this.profile.cleared[st.id];
+            if(journey&&battle.honroJourneyReplay&&replayHub)battle.honroJourneyReplayHub=replayHub;
             if(!training){delete this.profile.honroCampPending;delete this.profile.honroMapRestart;}
             this.trainingMusicSession=training?(trainingMusic||battle.session):null;
             // 0.6.8 settles the campaign spawn once at creation and again at mount.
@@ -390,6 +395,7 @@
             if(!training)delete this.profile.honroReportNotice;this.mount(battle,{freshReport:true,reportScope:training?'practice':this.debugMode?'debug':'campaign'});
             if(!training&&battle.honroSplit?.mode==='replay')this.notify('분할 재플레이 · 지난 분기 기록 없이 현재 성장과 입장 준비값으로 시작합니다.');
             if (!training) {
+                if(journey){delete journey.pendingDirect;delete journey.restStageId;}
                 this.profile.lastStage = st.id;
                 const entryBattle=this.engine.b;
                 if(st.id!==40||!G.HonroAct4Campaign?.ownsFreshHarborSnapshot?.(this,entryBattle)){
@@ -1023,6 +1029,9 @@
                     break;
                 case 'camp':
                     this.showCamp();
+                    break;
+                case 'practice-return':
+                    G.HonroRestJourney.returnFromPractice(this);
                     break;
                 case 'training':
                     this.startTraining();

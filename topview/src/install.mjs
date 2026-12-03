@@ -475,7 +475,7 @@ product.helpControls=`<section><h3>이동과 조준</h3><p>터치에서는 왼�
 <section><h3>화면 둘러보기</h3><p>전장이나 미니맵을 끌어 둘러보고, 휠 또는 두 손가락으로 확대합니다. 동행 초상을 누르면 그 동행으로 시야를 되돌립니다.</p></section>`;
 product.configure=function(App) {
   const P=App.prototype,mount=P.mount,launch=P.launch,cancel=P.cancelInput,charge=P.beginCharge,rest=P.showRest,title=P.showTitle;
-  const {renderBattleFrame,releaseCharge,stopBattle,retry,resultContinue}=P;
+  const {renderBattleFrame,releaseCharge,stopBattle,flushBattleSave,retry,resultContinue}=P;
   const continueCampaign=P.continue;
   const open=P.open,selectHero=P.selectHero,startTraining=P.startTraining;
   let selectingHero=false;
@@ -546,7 +546,15 @@ product.configure=function(App) {
     product.resetFieldInput?.(selectingHero||keepPan,keepFpsLock);
     return result;
   };
-  P.stopBattle=function(...args){this.scene?.disposeFpsAim?.();return stopBattle.apply(this,args);};
+  function rememberView(app){
+    const b=app.engine?.b,s=app.scene;
+    if(!product.ui3b||!s?.world3d||!b||app.training||app.customMap||app.dialogue||app.done)return;
+    const {cx,cy,zoomLevel,viewYaw,viewPitch,manual,artilleryView}=s;
+    if([cx,cy,zoomLevel,viewYaw,viewPitch].every(Number.isFinite))
+      b.tvSavedView={cx,cy,zoomLevel,viewYaw,viewPitch,manual:!!manual,artilleryView:!!artilleryView};
+  }
+  P.stopBattle=function(...args){rememberView(this);this.scene?.disposeFpsAim?.();return stopBattle.apply(this,args);};
+  P.flushBattleSave=function(...args){if(this.dirty)rememberView(this);return flushBattleSave.apply(this,args);};
   P.continue=function(...args){
     const saved=this.profile.honroBattle,id=saved?.honroStage;
     if(inAct(id)&&restartSavedBattle.has(saved))
@@ -613,7 +621,14 @@ product.configure=function(App) {
     b.honroPlayBounds=chapter.packet?.cte?localBounds(chapter.packet.cte.playBounds):bounds;
     b.honroTerrainBounds={...bounds};
     b.honroCamera={...b.honroCamera,focusBounds:chapter.packet?.cte?localBounds(chapter.packet.cameraBounds):{...bounds}};
-    const result=mount.call(this,b,opts);bindField(this);return result;
+    const result=mount.call(this,b,opts);bindField(this);
+    const v=b.tvSavedView,s=this.scene;
+    if(product.ui3b&&!opts?.freshReport&&!this.dialogue&&s.world3d&&v&&[v.cx,v.cy,v.zoomLevel,v.viewYaw,v.viewPitch].every(Number.isFinite)){
+      s.viewYaw=v.viewYaw;s.viewPitch=v.viewPitch;s.placeCamera(v.cx,v.cy,v.zoomLevel);
+      if(v.manual)G.HonroAttackCamera?.manual(s);
+      if(v.artilleryView)s.setArtilleryView(true);
+    }
+    return result;
   };
   P.launch=function(id=1,training=false,skill=null){
     if(product.cteEditorTest)return this.retry();

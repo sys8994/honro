@@ -323,7 +323,9 @@ export async function buildRestView(app,view,canvas){
     },
     react(cls){const actor=active.get(cls);if(actor){actor.response=time;force=true;}},
     refresh(){force=true;},
-    zoom(delta){zoom=THREE.MathUtils.clamp(zoom*Math.exp(-delta*.001),.86,1.24);width=0;force=true;},
+    get zoomLevel(){return zoom;},
+    setZoom(next){zoom=THREE.MathUtils.clamp(next,.86,1.24);width=0;force=true;},
+    zoom(delta){this.setZoom(zoom*Math.exp(-delta*.001));},
     dispose(){
       disposed=true;cancelAnimationFrame(raf);actors.dispose();
       for(const resource of owned)resource.dispose();

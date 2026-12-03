@@ -5,6 +5,11 @@ const data=()=>G.HonroJourneyContent;
 function state(profile){const old=profile.honroJourney;if(!old||old.version!==1)profile.honroJourney={version:1,talked:{}};const s=profile.honroJourney;s.talked??={};return s;}
 function location(profile){return data().next(profile)||data().ending;}
 function active(profile){return profile.honroBattle||null;}
+const hubEnabled=()=>!!G.HonroTopview?.ui3b&&!G.HONRO_EMBEDDED;
+function canSuspend(profile,b=active(profile)){
+ return hubEnabled()&&!!b&&hasRest(b.honroStage)&&!G.HonroSplitCampaign?.locked(profile)
+  &&!profile.honroMapRestart&&!b.honroStory&&!['won','lost'].includes(b.phase);
+}
 function currentId(profile){return active(profile)?.honroStage||profile.honroJourney?.restStageId||data().next(profile)?.stageId||H.stages.at(-1).id;}
 const {finalConsonant,towards}=G.HonroActionPrompts;
 function together(name){return name+(finalConsonant(name)?'과':'와');}
@@ -32,7 +37,15 @@ function restPeople(app){const p=app.profile,id=restNext(app)?.stageId??null,b=p
  const map=G.HONRO_PROJECT?.stages.find(m=>Number(m.metadata?.stageId)===Number(id));
  const authored=id>=24&&id<=28?G.HonroSplitCampaign.roster(id,version):map?.units?map.units.filter(u=>u.team==='player').map(u=>u.kind):map?.playerRoster;
  const units=b?.units?.filter(u=>u.side===0&&!u.summoned&&!u.enthrall);
- return (p.recruited||[]).filter(cls=>H.hero[cls]&&(debugCrew||!authored||authored.includes(cls))&&(!units||units.some(u=>u.cls===cls))).map(cls=>{const u=units?.find(u=>u.cls===cls),v=!u&&id>=24&&id<=28?p.honroSplitCampaign?.vitals?.[cls]:null;return{cls,incapacitated:!!(u?(u.dead||u.hp<=0):v&&(v.dead||v.hp<=0))};});
+ return (p.recruited||[]).filter(cls=>H.hero[cls]&&(debugCrew||!authored||authored.includes(cls))&&(!units||units.some(u=>u.cls===cls))).map(cls=>{const u=units?.find(u=>u.cls===cls),v=!u&&id>=24&&id<=28?p.honroSplitCampaign?.vitals?.[cls]:null;return{cls,incapacitated:!canSuspend(p,b)&&!!(u?(u.dead||u.hp<=0):v&&(v.dead||v.hp<=0))};});
+}
+function restDeparture(app,next){
+ const b=active(app.profile),resume=canSuspend(app.profile,b);
+ const resumeButton=resume?`<button class="rest-resume ${b.honroStage===next?.stageId?'primary rest-next':''}" data-action="continue">전투 재개${b.honroStage===next?.stageId?'':` · ${esc(chapterLabel(data().at(b.honroStage)))}`}</button>`:'';
+ if(!next)return resumeButton+'<button class="rest-next" disabled>다음 여정 준비 중</button>';
+ const same=resume&&b.honroStage===next.stageId;
+ const label=same?'처음부터 다시 걷기':hubEnabled()?(app.profile.cleared[next.stageId]?'다시 걷기':'출정'):'스테이지 진입';
+ return resumeButton+`<button class="${same?'rest-restart':'primary rest-next'}" data-action="journey-enter" data-id="${next.stageId}" aria-label="${esc(label)} · ${esc(towards(next.place))}">${label}</button>`;
 }
 function restMarkup(app){const p=app.profile,d=data(),next=restNext(app),place=next||d.ending,s=state(p),growth=unspentGrowth(p);
  // The signpost belongs to the displayed destination. A saved replay or an
@@ -41,7 +54,9 @@ function restMarkup(app){const p=app.profile,d=data(),next=restNext(app),place=n
 
  const positions={archer:[30,84],mage:[40,79],knight:[63,82],occultist:[73,78]};
  const heroes=restPeople(app).map(({cls,incapacitated})=>{const [x,y]=positions[cls]||[60,80],available=!incapacitated&&optionalLines(app,cls).length>0,unread=available&&!s.talked[talkId(next,cls,app.profile)];return `<button class="rest-person rest-${cls}" data-action="rest-talk" data-class="${cls}" ${available?'':'disabled aria-disabled="true"'} style="--person-x:${x}%;--person-y:${y}%" aria-label="${esc(together(speakerId(cls)))} 선택 대화${available?'':' 없음'}${unread?' · 새 대화':''}"><canvas width="220" height="300" data-rest-person="${cls}" aria-hidden="true"></canvas><span class="rest-person-label">${esc(speakerId(cls))}${incapacitated?'<small>전투불능</small>':''}${unread?'<i aria-hidden="true">···</i>':''}</span></button>`;}).join('');
- return `<main class="screen rest-screen"><nav class="rest-screen-controls" aria-label="화면 조작">${app.screenControls(null)}</nav><section class="rest-landscape" aria-label="${esc(place.restName)}"><div class="rest-world"><div class="rest-background" aria-hidden="true">${G.HonroJourneyArt.scene(place.variant,place.layer,place.stageId).replace('preserveAspectRatio="xMidYMid slice"','preserveAspectRatio="xMidYMax slice"')}</div><div class="rest-people">${heroes}</div><button class="rest-fire${growth.length?' has-new-sp':''}" data-action="camp" aria-label="모닥불 · 모든 동행 능력치와 기예 준비${growth.length?' · 새 수련점 있음':''}"><span>모닥불</span>${growth.length?'<small>새 수련점 · 동행의 성장</small>':''}</button></div>${G.HonroClearReportUI?.rest(app)||''}<div class="rest-location"><span>${esc(chapterLabel(place))}</span><h1>${esc(place.restName)}</h1></div>${!next?`<div class="rest-ending"><strong>${esc(d.ending.endingTitle||'하늘 아래, 잠시 머무르다')}</strong><span>${esc(d.ending.nextText||'다음 여정은 준비 중입니다.')}</span></div>`:''}<button class="rest-center" type="button" data-rest-center aria-label="쉼터 시점을 모닥불로 되돌리기" hidden>모닥불로 ↩</button><nav class="rest-actions" aria-label="쉼터에서 할 일"><button data-action="journey-book"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2V5Zm6-2v16m6-14v16"/></svg>여정첩</button><button class="rest-training" data-action="training">허공터</button>${next?`<button class="primary rest-next" data-action="journey-enter" data-id="${next.stageId}" aria-label="스테이지 진입 · ${esc(towards(next.place))} 진입">스테이지 진입 <span aria-hidden="true">→</span></button>`:'<button class="rest-next" disabled>다음 여정 준비 중</button>'}</nav></section><div id="dialogue-root"></div></main>`;
+ const actions=`<nav class="rest-actions" aria-label="쉼터에서 할 일"><button data-action="journey-book"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2V5Zm6-2v16m6-14v16"/></svg>여정첩</button><button class="rest-training" data-action="training">허공터</button>${restDeparture(app,next)}</nav>`;
+ const departure=canSuspend(p)?`<div class="rest-journey-footer"><p class="rest-suspended" role="status">전투를 저장했습니다. 정비는 다음 새 전투에 적용됩니다.</p>${actions}</div>`:actions;
+ return `<main class="screen rest-screen"><nav class="rest-screen-controls" aria-label="화면 조작">${app.screenControls(null)}</nav><section class="rest-landscape" aria-label="${esc(place.restName)}"><div class="rest-world"><div class="rest-background" aria-hidden="true">${G.HonroJourneyArt.scene(place.variant,place.layer,place.stageId).replace('preserveAspectRatio="xMidYMid slice"','preserveAspectRatio="xMidYMax slice"')}</div><div class="rest-people">${heroes}</div><button class="rest-fire${growth.length?' has-new-sp':''}" data-action="camp" aria-label="모닥불 · 모든 동행 능력치와 기예 준비${growth.length?' · 새 수련점 있음':''}"><span>모닥불</span>${growth.length?'<small>새 수련점 · 동행의 성장</small>':''}</button></div>${G.HonroClearReportUI?.rest(app)||''}<div class="rest-location"><span>${esc(chapterLabel(place))}</span><h1>${esc(place.restName)}</h1></div>${!next?`<div class="rest-ending"><strong>${esc(d.ending.endingTitle||'하늘 아래, 잠시 머무르다')}</strong><span>${esc(d.ending.nextText||'다음 여정은 준비 중입니다.')}</span></div>`:''}<button class="rest-center" type="button" data-rest-center aria-label="쉼터 시점을 모닥불로 되돌리기" hidden>모닥불로 ↩</button>${departure}</section><div id="dialogue-root"></div></main>`;
 }
 // Use the same cached pose-target renderer and idle clips as the battlefield.
 // Rest actors have no engine units, combat timers, or saved progression state.
@@ -91,7 +106,25 @@ function startMotion(app){const time=app.restMotion?.time||0;stopMotion(app);lay
 // while this rest screen exists, and redraw at 24 Hz (20 Hz on narrow screens).
 // No second rAF, timers, observers or per-entry listeners need cancellation.
 function frame(app,dt){const m=app.restMotion;if(app.screen!=='rest'){if(m)stopMotion(app);return;}if(!m||m.scene.isConnected===false){stopMotion(app);return;}if(app.dialogue||app.modal?.classList.contains('open'))m.scene._restCamera?.cancel();if(document.hidden){m.scene._restCamera?.cancel();m.paused=true;m.age=0;return;}const reduce=!!reducedMotion?.matches;if(reduce){if(!m.reduced)paintMotion(m,0);m.reduced=true;m.age=0;return;}if(m.paused||m.reduced){m.paused=false;m.reduced=false;m.age=0;return;}const step=Math.min(.06,Math.max(0,Number(dt)||0));m.time+=step;m.age+=step;const interval=G.innerWidth<=700?1/20:1/24;if(m.age+1e-9<interval)return;m.age=Math.max(0,m.age-interval*Math.floor((m.age+1e-9)/interval));paintMotion(m,m.time);}
-function showRest(app){if(G.HonroActEndings?.show(app))return;if(!state(app.profile).restStageId&&G.HonroSplitCampaign?.redirectRest(app))return;app.stopBattle();observeGrowth(app,active(app.profile));app.close();app.training=false;const pending=state(app.profile).pendingDirect,next=data().next(app.profile);if(!app.debugRestStage&&!state(app.profile).restStageId&&!active(app.profile)&&pending&&next?.stageId===pending)return launch(app,pending,'next');if(!active(app.profile))G.HonroProgression.recruitAtEntry(app.profile,next?.stageId||0);G.HonroAct2.recruit(app.profile);G.HonroProgression.repairRecruits(app.profile);app.screen='rest';G.HonroEquipment.observe(app);const s=state(app.profile);for(const cls of Object.keys(s.newGrowth||{}))if(!unspentGrowth(app.profile).includes(cls))delete s.newGrowth[cls];s.stageId=restNext(app)?.stageId||null;app.root.innerHTML=restMarkup(app);startMotion(app);app.persist();app.updateAudio();nextStory(app);}
+function showRest(app){
+ if(G.HonroActEndings?.show(app))return;
+ if(!state(app.profile).restStageId&&G.HonroSplitCampaign?.redirectRest(app))return;
+ app.stopBattle();app.close();app.training=false;
+ const p=app.profile,s=state(p),b=active(p),next=data().next(p),suspended=canSuspend(p,b);
+ if(!app.debugRestStage&&!s.restStageId&&!b&&s.pendingDirect&&next?.stageId===s.pendingDirect)return launch(app,s.pendingDirect,'next');
+ if(!suspended){
+  observeGrowth(app,b);
+  if(!b)G.HonroProgression.recruitAtEntry(p,next?.stageId||0);
+  G.HonroAct2.recruit(p);G.HonroProgression.repairRecruits(p);
+ }
+ app.screen='rest';
+ if(!suspended)G.HonroEquipment.observe(app);
+ for(const cls of Object.keys(s.newGrowth||{}))if(!unspentGrowth(p).includes(cls))delete s.newGrowth[cls];
+ s.stageId=restNext(app)?.stageId||null;
+ app.root.innerHTML=restMarkup(app);startMotion(app);app.persist();app.updateAudio();
+ if(!suspended)nextStory(app);
+ else if(s.story?.stageId===s.stageId)restoreStory(app);
+}
 function prelude(completed){if(G.HonroNarrativeCatalogue?.data.editorialVersion===2)return structuredClone(G.HonroStoryContent.mapScenes[completed]||[]);return (G.HonroStoryContent.mapScenes[completed]||[]).map(([who,text,meta={}])=>who==='서술'||meta.kind==='narration'?['설오',completed===0?'고개에 오르기 전에 주막에서 홍만의 소식을 물어봐야겠다.':text,{...meta,kind:'dialogue'}]:[who,text,meta]);}
 // Only story handoffs that otherwise depend on optional talk are spoken on
 // arrival. Keys are the *next* stage. A separate saved scene leaves all
@@ -131,7 +164,7 @@ function restoreStory(app){if(G.HonroAct23V4ReviewedChapters?.restoreRest(app))r
  const requiredPending=nextStage===data().next(app.profile)?.stageId&&((!app.profile.seen[mapId]&&prelude(completed).length)||!app.profile.seen[arrivalId]&&(!(G.HonroAct23V4Reviewed?.provider?.(nextStage)?.enabled()||G.HonroAct23V4Reviewed?.enabledFor?.(nextStage))||arrivalLines(app.profile,nextStage).length>0)||!app.profile.seen[arrivalTalkId(nextStage)]&&arrivalConversation(app.profile,nextStage).length>0);
  if(savedStage!==nextStage||(saved.stageId!==undefined&&saved.stageId!==savedStage)||(saved.kind==='optional'&&requiredPending)){state(app.profile).story=null;app.persist();return false;}
  let lines;if(saved.kind==='map')lines=prelude(saved.completed);else if(saved.kind==='optional')lines=optionalLines(app,saved.cls,nextStage);else if(saved.kind==='arrival-talk')lines=arrivalConversation(app.profile,nextStage);else lines=arrivalLines(app.profile,data().next(app.profile)?.stageId??null,saved.description===true,saved.evidenceRevision||0);if(!lines?.length){state(app.profile).story=null;return false;}return G.HonroStory.start(app,lines,{id:saved.id,index:saved.index||0,title:location(app.profile).restName,after:'rest',restKind:saved.kind,restClass:saved.cls,restCompleted:saved.completed,restDescription:saved.description===true,restEvidenceRevision:saved.evidenceRevision||0});}
-function nextStory(app){if(app.debugMode&&app.debugRestStage)return false;if(app.screen!=='rest'||app.dialogue)return false;if(restNext(app)?.stageId!==data().next(app.profile)?.stageId){const saved=state(app.profile).story;if(saved?.kind!=='optional')return false;return restoreStory(app);}if(restoreStory(app))return true;if(G.HonroAct23V4ReviewedChapters?.rest(app))return true;const p=app.profile,next=data().next(p),completed=next?next.stageId-1:H.stages.at(-1).id,mapId=`map-story-v${G.HonroStoryContent.version}-${completed}`,mapLines=prelude(completed);
+function nextStory(app){if(app.debugMode&&app.debugRestStage)return false;if(app.screen!=='rest'||app.dialogue||canSuspend(app.profile))return false;if(restNext(app)?.stageId!==data().next(app.profile)?.stageId){const saved=state(app.profile).story;if(saved?.kind!=='optional')return false;return restoreStory(app);}if(restoreStory(app))return true;if(G.HonroAct23V4ReviewedChapters?.rest(app))return true;const p=app.profile,next=data().next(p),completed=next?next.stageId-1:H.stages.at(-1).id,mapId=`map-story-v${G.HonroStoryContent.version}-${completed}`,mapLines=prelude(completed);
  if(mapLines?.length&&!p.seen[mapId])return G.HonroStory.start(app,mapLines,{id:mapId,index:p.honroMapStory?.id===mapId?p.honroMapStory.index:0,title:location(p).restName,after:'rest',restKind:'map',restCompleted:completed});
  const stageId=next?.stageId??null,id=`rest-interlude-v1-${next?.stageId||endStoryKey()}`;
  if(!p.seen[id]){const lines=arrivalLines(p,stageId,true,p.honroEvidenceRevision||0);if(lines.length&&G.HonroStory.start(app,lines,{id,title:location(p).restName,after:'rest',restKind:'arrival',restDescription:true,restEvidenceRevision:p.honroEvidenceRevision||0}))return true;}
@@ -156,7 +189,13 @@ function finishStory(app,d){
  return true;
 }
 function talk(app,cls){if(app.screen!=='rest'||app.dialogue||!app.profile.recruited.includes(cls))return;const next=restNext(app),lines=optionalLines(app,cls,next?.stageId??null);if(lines?.length)G.HonroStory.start(app,lines,{id:talkId(next,cls,app.profile),title:`${(restNext(app)||data().ending).restName} · ${speakerId(cls)}`,after:'rest',restKind:'optional',restClass:cls});}
-function status(profile,place){if((active(profile)||data().next(profile))&&currentId(profile)===place.stageId)return active(profile)?'진행 중인 전투':'현재 길목';if(profile.cleared[place.stageId])return '지나온 길';return H.stages[place.stageId-1].requires.every(id=>profile.cleared[id])?'열린 길':'아직 닿지 않은 길';}
+function status(profile,place){if(hubEnabled()){
+ const id=place.stageId;
+ if(active(profile)?.honroStage===id)return '저장된 전투';
+ if(data().next(profile)?.stageId===id)return '다음 여정';
+ if(profile.cleared[id])return '지나온 길';
+ return '열린 길';
+}if((active(profile)||data().next(profile))&&currentId(profile)===place.stageId)return active(profile)?'진행 중인 전투':'현재 길목';if(profile.cleared[place.stageId])return '지나온 길';return H.stages[place.stageId-1].requires.every(id=>profile.cleared[id])?'열린 길':'아직 닿지 않은 길';}
 function unlocked(profile,place,debug=false){return debug||!!profile.cleared[place.stageId]||H.stages[place.stageId-1].requires.every(id=>!!profile.cleared[id]);}
 const mapDefinition=act=>G.HonroJourneyImages.definition(act);
 const mapAnchor=(act,id)=>mapDefinition(act)?.stages.find(s=>s.stageNumber===Number(id));
@@ -221,16 +260,29 @@ function book6Body(app,view,def){
  const action=view.debug?`<button class="primary" data-action="journey-travel" data-id="${selected.stageNumber}">진입</button>`:here?'<button class="primary" data-action="rest">쉼터에서 이어가기</button>':'';
  return {pins:tags+pins,routes,fog,details:`<div class="journey6-detail"><p>${esc(selected.realm)} · 6막 ${selected.stageNumber-50}장 · ${short}</p><h2>${esc(selected.mapLabel)}</h2>${note?`<p>${note}</p>`:''}</div>${action}`};
 }
+function bookDestination(app,selected,endSelected){
+ const id=selected.stageId,rest=hasRest(id),floating=!!bookOverlay(app);
+ const saved=active(app.profile)?.honroStage===id&&hubEnabled();
+ const here=floating&&restNext(app)?.stageId===id&&hubEnabled();
+ const label=saved?'전투 재개':here?'여정첩 닫기':endSelected||rest?'휴식터로':hubEnabled()&&app.profile.cleared[id]?'다시 걷기':'진입';
+ const note=hubEnabled()&&!endSelected?[here?'현재 휴식터':null,status(app.profile,selected),rest?(here?null:'휴식터 있음'):'휴식 없이 이어지는 장입니다'].filter(Boolean).join(' · '):endSelected?'막 끝 · 휴식':status(app.profile,selected);
+ const action=saved?'data-action="continue"':here?'data-journey-close':`data-action="journey-travel" data-id="${endSelected?'end':id}"`;
+ return `<div><h2>${esc(selected.place)}</h2><p>${esc(note)}</p></div>${bookRecords(app,id)}<button class="primary" ${action}>${label}</button>`;
+}
 function bookMarkup(app){
  const p=app.profile,d=data(),act=app.journeyAct||actOf(currentId(p)),def=mapDefinition(act),finished=!active(p)&&!d.next(p),allowed=actOpen(p,act,app.debugMode),places=allowed?actPlaces(act):[],visible=places.filter(v=>unlocked(p,v,app.debugMode)),endSelected=app.journeySelection==='end'&&finished&&act===actOf(d.ending.stageId);
  const special=act===6&&allowed&&def?book6Body(app,journal6(app),def):null;
  const selected=endSelected?d.ending:visible.find(v=>v.stageId===app.journeySelection)||null,current=currentId(p);
- const pins=visible.map(v=>{const anchor=mapAnchor(act,v.stageId);if(!anchor)return '';const passed=!!p.cleared[v.stageId],here=v.stageId===current,picked=endSelected?v.stageId===d.ending.stageId:selected?.stageId===v.stageId;return `<button class="journey-pin ${passed?'passed':''} ${here?'current':''} ${picked?'selected':''}" data-action="journey-select" data-id="${v.stageId}" style="left:${anchor.x/def.width*100}%;top:${anchor.y/def.height*100}%;--label-side:${anchor.labelOffsetX<0?-1:1}" aria-label="${v.stageId}장 ${esc(anchor.mapLabel)} · ${status(p,v)}" aria-pressed="${picked}" ${here?'aria-current="location"':''}><i>${v.stageId}</i><span>${passed?'✓ ':''}${esc(anchor.mapLabel)}</span></button>`;}).join('');
+ const hub=bookOverlay(app)?restNext(app)?.stageId:null,latest=d.next(p)?.stageId,saved=active(p)?.honroStage;
+ const pins=visible.map(v=>{const anchor=mapAnchor(act,v.stageId);if(!anchor)return '';const id=v.stageId,passed=!!p.cleared[id],here=id===(hubEnabled()?hub:current),picked=endSelected?id===d.ending.stageId:selected?.stageId===id;
+   const resting=hubEnabled()&&hasRest(id),ongoing=hubEnabled()&&id===saved,next=hubEnabled()&&id===latest;
+   const marks=resting||ongoing||next?`<b class="journey-pin-marks" aria-hidden="true">${resting?'♨':''}${next?' ◆':''}${ongoing?' ◉':''}</b>`:'';
+   return `<button class="journey-pin ${passed?'passed':''} ${here?'current':''} ${picked?'selected':''}" data-action="journey-select" data-id="${v.stageId}" style="left:${anchor.x/def.width*100}%;top:${anchor.y/def.height*100}%;--label-side:${anchor.labelOffsetX<0?-1:1}" aria-label="${v.stageId}장 ${esc(anchor.mapLabel)} · ${status(p,v)}${here&&hubEnabled()?' · 현재 휴식터':''}${next&&ongoing?' · 다음 여정':''}${resting?' · 휴식터 있음':''}" aria-pressed="${picked}" ${here?'aria-current="location"':''}><i>${v.stageId}</i><span>${passed?'✓ ':''}${esc(anchor.mapLabel)}${marks}</span></button>`;}).join('');
  // Fog reveals only already-authorized places; no locked names, disabled pins,
  // or interactions are emitted. Art never grants progression permissions.
  const fog=allowed&&visible.length<places.length?`<svg class="journey-fog" viewBox="0 0 ${def.width} ${def.height}" aria-hidden="true"><defs><radialGradient id="journey-reveal"><stop offset=".3" stop-color="black"/><stop offset="1" stop-color="black" stop-opacity="0"/></radialGradient><mask id="journey-fog-mask"><rect width="100%" height="100%" fill="white"/>${visible.map(v=>{const a=mapAnchor(act,v.stageId);return `<ellipse cx="${a.x}" cy="${a.y}" rx="280" ry="240" fill="url(#journey-reveal)"/>`;}).join('')}</mask></defs><rect width="100%" height="100%" fill="#081416" opacity=".92" mask="url(#journey-fog-mask)"/></svg>`:'';
- const routes=allowed&&def?routeMarkup(act,def,visible,p,current):'';
- const details=!selected?'<div><p>길목을 선택하세요.</p></div>':`<div><h2>${esc(selected.place)}</h2><p>${endSelected?'막 끝 · 휴식':status(p,selected)}</p></div>${bookRecords(app,selected.stageId)}<button class="primary" data-action="journey-travel" data-id="${endSelected?'end':selected.stageId}">${endSelected||hasRest(selected.stageId)?'휴식터로':'진입'}</button>`;
+ const routes=allowed&&def?routeMarkup(act,def,visible,p,hubEnabled()?latest:current):'';
+ const details=!selected?'<div><p>길목을 선택하세요.</p></div>':bookDestination(app,selected,endSelected);
  const tabs=Array.from({length:6},(_,i)=>{const n=i+1,implemented=n===6?!!G.HonroAct6Journey:H.stages.some(s=>(s.act||1)===n),open=actOpen(p,n,app.debugMode);return `<button data-action="journey-act" data-id="${n}" aria-pressed="${act===n}" aria-label="${n}막${!implemented?' · 준비 중':!open?' · 잠김':''}" ${open?'':'disabled'}><span>${n}막</span></button>`;}).join('');
  const floating=!!bookOverlay(app);
  const heading=floating?
@@ -258,6 +310,7 @@ function openBookOverlay(app){
  overlay.returnFocus=document.activeElement;
  rest.inert=true;
  app.root.append(overlay);
+ if(hubEnabled())app.audio?.play?.('dialogue');
  overlay.addEventListener('click',event=>{
   if(event.target===overlay||event.target.closest('[data-journey-close]'))closeBook(app,overlay);
  });
@@ -406,12 +459,39 @@ function discardBattle(app){
  if(b?.honroSplit)G.HonroSplitCampaign.restartForMap(app.profile,b.honroStage,b.honroSplit);
  delete state(app.profile).pendingDirect;app.honroRouteRetry=null;app.dirty=false;app.persist();
 }
-function launch(app,id,kind){if(G.HonroCampaignEntry?.defer(app,id,()=>launch(app,id,kind)))return;app.pendingJourneyLaunch=null;delete state(app.profile).pendingDirect;delete state(app.profile).restStageId;const split=app.profile.honroSplitCampaign;if(split&&!split.finished&&id!==split.stage&&id!==split.nextStage)delete app.profile.honroSplitCampaign;app.launch(id);app.journeyInputAfter=performance.now()+400;if(app.engine&&!app.training){app.engine.b.honroJourneyReplay=kind==='replay';app.profile.honroBattle=clone(app.engine.b);app.persist();}}
-function travel(app,id){if(app.screen==='journey'&&id==='end'&&app.journeySelection==='end'&&!data().next(app.profile)&&!active(app.profile))return requestMove(app,{action:'rest',id:null});if(app.screen!=='journey'||+app.journeySelection!==Number(id)||!canTravel(app,id))return;if(hasRest(id))return requestMove(app,{action:'rest',id:Number(id)});return requestLaunch(app,id,app.profile.cleared[id]?'replay':'next');}
+function launch(app,id,kind){
+ if(G.HonroCampaignEntry?.defer(app,id,()=>launch(app,id,kind)))return;
+ // App.launch commits the new battle after mounting. Keep the previous
+ // snapshot present through preparation and growth reconciliation.
+ if(hubEnabled()){app.pendingJourneyLaunch=null;app.launch(id);app.journeyInputAfter=performance.now()+400;return;}
+app.pendingJourneyLaunch=null;delete state(app.profile).pendingDirect;delete state(app.profile).restStageId;const split=app.profile.honroSplitCampaign;if(split&&!split.finished&&id!==split.stage&&id!==split.nextStage)delete app.profile.honroSplitCampaign;app.launch(id);app.journeyInputAfter=performance.now()+400;if(app.engine&&!app.training){app.engine.b.honroJourneyReplay=kind==='replay';app.profile.honroBattle=clone(app.engine.b);app.persist();}}
+function travel(app,id){if(app.screen==='journey'&&id==='end'&&app.journeySelection==='end'&&!data().next(app.profile)&&!active(app.profile))return requestMove(app,{action:'rest',id:null});if(app.screen!=='journey'||+app.journeySelection!==Number(id)||!canTravel(app,id))return;if(hasRest(id))return hubEnabled()?enterRest(app,Number(id)):requestMove(app,{action:'rest',id:Number(id)});return requestLaunch(app,id,app.profile.cleared[id]?'replay':'next');}
+function returnFromPractice(app){
+ const hub=app.practiceHub;
+ if(!hub||!app.practiceProfile)return app.showTitle();
+ app.stopBattle();app.practiceHub=null;app.cls=hub.cls;app.restReturnView=hub;
+ return app.showRest();
+}
 function enterRest(app,id){app.journeyInputAfter=performance.now()+400;app.close();const s=state(app.profile);s.restStageId=id||null;if(app.debugMode){app.debugRestStage=id||null;app.prepareDebugCamp();}showRest(app);}
 function requestRest(app){
  if(G.HonroActEndings?.show(app))return;
  if(G.HonroCampaignStills?.openFresh(app,()=>requestRest(app)))return;
+ if(hubEnabled()&&!app.training&&!app.customMap){
+  const p=app.profile,b=app.engine?.b||active(p),s=state(p);
+  if(p.honroMapRestart||b&&!canSuspend(p,b)&&!app.debugMode){
+   if(app.screen==='battle')return app.showTitle();
+   return app.continue();
+  }
+  if(!b&&app.screen==='title'){
+   if(s.pendingDirect&&s.pendingDirect===data().next(p)?.stageId)return launch(app,s.pendingDirect,'next');
+   if(s.restStageId)return showRest(app);
+  }
+  if(canSuspend(p,b)){
+   if(!['title','battle'].includes(app.screen))return showRest(app);
+   const selected=app.screen==='title'?(s.story?.stageId??s.restStageId):null;
+   return enterRest(app,hasRest(selected)&&canTravel(app,selected)?selected:b.honroStage);
+  }
+ }
  // Practice/custom maps own no campaign battle; returning preserves their
  // protected owner. A later explicit campaign entry still asks to replace it.
  if(app.training||app.customMap||G.HONRO_EMBEDDED)return showRest(app);
@@ -426,6 +506,12 @@ function requestMove(app,move){
  const b=app.engine&&!app.training?app.engine.b:active(app.profile);
  if(b){
   app.pendingJourneyLaunch={...move,session:b.session,profile:app.profile,returnMenu:app.screen==='battle'&&app.modalKind==='pause-dialog'?'pause':null};
+  if(hubEnabled()&&move.action==='launch'){
+   const destination=data().at(move.id),saved=data().at(b.honroStage);
+   app.open(`<h2>${esc(destination.place)} · 새 전투</h2><p>${esc(saved?.place||'현재 장')}의 저장된 전투 진행을 잃습니다. 성장과 완료 기록은 유지됩니다.</p><div class="actions"><button data-action="cancel-journey-launch">취소</button><button class="primary" data-action="confirm-journey-launch">새로 시작</button></div>`,'journey-confirm');
+   app.pendingJourneyLaunch={...move,session:b.session,profile:app.profile};
+   return;
+  }
   const returning=move.action==='rest';
   app.open(`<h2>${returning?'휴식터로 돌아갈까요?':'스테이지에 진입할까요?'}</h2><p>진행 중인 전투는 초기화됩니다. ${returning?'휴식터로 돌아가시겠습니까?':'새 전투를 시작하시겠습니까?'}</p><p>성장과 완료 기록은 유지됩니다.</p><div class="actions"><button data-action="cancel-journey-launch">취소</button><button class="primary" data-action="confirm-journey-launch">${returning?'돌아가기':'새로 시작'}</button></div>`,'journey-confirm');return;
  }
@@ -435,6 +521,10 @@ function executeMove(app,move){if(move.action==='rest')return enterRest(app,move
 function requestLaunch(app,id,kind='next'){
  id=Number(id);if(!['rest','camp','journey'].includes(app.screen)||!canTravel(app,id))return;
  kind=app.profile.cleared[id]?'replay':'next';
+ if(hubEnabled()){
+  if(!G.HonroSplitCampaign.allowLaunch(app,id,false))return;
+  return requestMove(app,{action:'launch',id,kind});
+ }
  if(G.HonroCampaignEntry?.defer(app,id,()=>requestLaunch(app,id,kind)))return;
  requestMove(app,{action:'launch',id,kind});
 }
@@ -444,6 +534,10 @@ function confirmLaunch(app){
  if(pending.profile!==app.profile||b?.session!==pending.session){app.pendingJourneyLaunch=null;if(pending.returnMenu==='pause')app.pause();else app.close();app.notify('저장된 전투가 바뀌었습니다. 이동할 곳을 다시 골라 주세요.');return;}
  // Load first; a failed/cancelled load leaves the approved snapshot intact.
  if(pending.action==='launch'&&G.HonroCampaignEntry?.defer(app,pending.id,()=>confirmLaunch(app)))return;
+ if(hubEnabled()&&pending.action==='launch'){
+  if(!canTravel(app,pending.id)||!G.HonroSplitCampaign.allowLaunch(app,pending.id,false))return;
+  return launch(app,pending.id,pending.kind);
+ }
  app.pendingJourneyLaunch=null;discardBattle(app);executeMove(app,pending);
 }
 function observeGrowth(app,b){
@@ -455,6 +549,6 @@ function observeGrowth(app,b){
 }
 function recordOutcome(app,won){const b=app.engine?.b;observeGrowth(app,b);if(!won||b?.honroJourneyReplay)return;const next=data().next(app.profile),s=state(app.profile);if(next?.stageId===app.stage.id+1&&data().transitionAfter(app.stage.id)==='direct')s.pendingDirect=next.stageId;else delete s.pendingDirect;}
 function resultLabel(app){if(app.customMap)return '원래 여정으로 돌아가기';const splitLabel=G.HonroSplitCampaign?.resultLabel(app);if(splitLabel)return splitLabel;if(app.engine?.b.phase==='lost')return '쉼터로 돌아가기';const next=data().next(app.profile);return app.engine?.b.honroJourneyReplay?'여정첩으로':next&&next.stageId===app.stage.id+1&&data().transitionAfter(app.stage.id)==='direct'?`${towards(next.place)} 이어 걷기`:'다음 쉼터로';}
-function resultContinue(app){G.HonroRouteBranches?.continueFrom(app);if(G.HonroSplitCampaign?.resultContinue(app))return;if(!app.engine||!app.done)return;const b=app.engine.b,won=b.phase==='won',id=app.stage.id,replay=b.honroJourneyReplay;app.engine=null;app.profile.honroBattle=null;delete state(app.profile).restStageId;app.close();if(won)app.debugRestStage=null;if(replay)return showBook(app,id);const next=data().next(app.profile);if(won&&next?.stageId===id+1&&data().transitionAfter(id)==='direct')return launch(app,next.stageId,'next');return showRest(app);}
-G.HonroRestJourney={state,location,active,currentId,towards,chapterLabel,actOpen,actOf,hasRest,restNext,travel,requestRest,arrivalLines,unspentGrowth,observeGrowth,mountRestCamera,startEntry,restMarkup,restPeople,drawPeople,drawActor,restGeometry,layoutRest,startMotion,stopMotion,frame,showRest,nextStory,saveStory,finishStory,talk,bookMarkup,showBook,selectBook,captureBook,restoreBook,zoomBook,fitBook,revealBook,requestLaunch,confirmLaunch,recordOutcome,resultLabel,resultContinue};
+function resultContinue(app){G.HonroRouteBranches?.continueFrom(app);if(G.HonroSplitCampaign?.resultContinue(app))return;if(!app.engine||!app.done)return;const b=app.engine.b,won=b.phase==='won',id=app.stage.id,replay=b.honroJourneyReplay;app.engine=null;app.profile.honroBattle=null;delete state(app.profile).restStageId;app.close();if(won)app.debugRestStage=null;if(replay)return hubEnabled()&&b.honroJourneyReplayHub?enterRest(app,b.honroJourneyReplayHub):showBook(app,id);const next=data().next(app.profile);if(won&&next?.stageId===id+1&&data().transitionAfter(id)==='direct')return launch(app,next.stageId,'next');return showRest(app);}
+G.HonroRestJourney={state,hubEnabled,canSuspend,location,active,currentId,towards,chapterLabel,actOpen,actOf,hasRest,restNext,travel,requestRest,arrivalLines,unspentGrowth,observeGrowth,mountRestCamera,startEntry,restMarkup,restPeople,drawPeople,drawActor,restGeometry,layoutRest,startMotion,stopMotion,frame,showRest,nextStory,saveStory,finishStory,talk,bookMarkup,showBook,selectBook,captureBook,restoreBook,zoomBook,fitBook,revealBook,requestLaunch,confirmLaunch,recordOutcome,resultLabel,resultContinue,returnFromPractice};
 })(globalThis);

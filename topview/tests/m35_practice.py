@@ -6,6 +6,8 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
+from ui3a_review import enter_rest
+
 KEY = 'honro-topview-1-profile-v1'
 FIXTURE = Path(__file__).with_name('fixtures') / 'yeonmok-flat-xyz.json'
 
@@ -30,8 +32,12 @@ def test(page, base, out, mobile=False, old_save=None):
         (control.tap if mobile else control.click)(timeout=30000)
 
     selection = '[data-training-action="{}"]'
-    menu = '.honro-title [data-action=training]'
-    page.locator(menu).wait_for(timeout=45000)
+    page.wait_for_function("window.HonroApp?.screen==='title'", timeout=90000)
+    from_hub = page.evaluate('!!HonroRestJourney.hubEnabled?.()')
+    menu = '.rest-actions [data-action=training]' if from_hub else '.honro-title [data-action=training]'
+    if from_hub:
+        enter_rest(page, base, mobile)
+    page.locator(menu).wait_for(timeout=60000)
     snap = page.evaluate("""key=>({storage:localStorage.getItem(key),profile:JSON.stringify(HonroApp.profile)})""", KEY)
     press(menu)
     page.wait_for_selector('.training-dialog', timeout=60000)
@@ -54,12 +60,18 @@ def test(page, base, out, mobile=False, old_save=None):
     all_cards, swaps = set(), []
 
     def switch(action, value):
-        press(selection.format(action) + '[data-value="'+str(value)+'"]')
+        if action == 'rank' and page.locator('.ui3b-practice-rank meter').count():
+            current = int(page.locator('.ui3b-practice-rank meter').get_attribute('value'))
+            step = 1 if value > current else -1
+            for _ in range(abs(value-current)):
+                switch('rank-step', step)
+        else:
+            press(selection.format(action) + '[data-value="'+str(value)+'"]')
 
     def apply_skill(skill):
         switch('branch', page.evaluate('(id)=>HONRO_CORE.TALENT_MAP[id]?.branch??-1', skill))
         switch('skill', skill)
-        if page.locator(selection.format('rank')).count():
+        if page.locator(selection.format('rank')+','+selection.format('rank-step')).count():
             switch('rank', 8)
         press(selection.format('apply'))
         assert page.evaluate('(skill)=>HonroApp.selected===skill', skill), skill
@@ -85,7 +97,7 @@ def test(page, base, out, mobile=False, old_save=None):
                 all_cards.update(page.locator(selection.format('skill')).evaluate_all('els=>els.map(el=>el.dataset.value)'))
             switch('branch', branch)
             switch('skill', skill)
-            if page.locator(selection.format('rank')).count():
+            if page.locator(selection.format('rank')+','+selection.format('rank-step')).count():
                 switch('rank',8)
             if cls=='mage':
                 passive = page.evaluate("HONRO_CORE.TALENTS.find(t=>t.cls==='mage'&&t.passive).id")
@@ -210,7 +222,7 @@ def test(page, base, out, mobile=False, old_save=None):
     press('.dialog [data-action=close]')
     if page.locator('.pause-dialog:visible').count()==0:
         press('[data-action=pause]')
-    press('.dialog [data-action=title]')
+    press('.dialog [data-action=practice-return]' if from_hub else '.dialog [data-action=title]')
     page.locator(menu).wait_for(timeout=15000)
     after=page.evaluate("""key=>({storage:localStorage.getItem(key),profile:JSON.stringify(HonroApp.profile)})""",KEY)
     assert snap==after, 'Native practice modified the suspended campaign profile'
@@ -223,7 +235,7 @@ def test(page, base, out, mobile=False, old_save=None):
               return result;
             };
         }""")
-        press('.honro-title [data-action=continue]')
+        press('.rest-resume' if from_hub else '.honro-title [data-action=continue]')
         page.wait_for_function('!!window.practiceContinued',timeout=30000)
         assert page.evaluate('practiceContinued')==old_save['xyz']
     assert not errors,errors

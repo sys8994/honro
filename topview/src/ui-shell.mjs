@@ -335,7 +335,9 @@ function mountRest(app,screen){
     event.preventDefault();app.ui2Rest.renderer.zoom(event.deltaY);
   },{passive:false});
   const depart=landscape.querySelector('.rest-next:not(:disabled)');
-  if(depart)depart.textContent='출정';
+  if(depart&&!G.HonroRestJourney.hubEnabled())depart.textContent='출정';
+  const returned=app.restReturnView;
+  app.restReturnView=null;
   let rest=app.ui2Rest;
   if(!rest){
     const view=section('ui2-rest-view'),status=section('ui2-rest-status');
@@ -345,6 +347,7 @@ function mountRest(app,screen){
     import('./ui2-rest.mjs').then(module=>module.buildRestView(app,view,canvas)).then(renderer=>{
       if(app.ui2Rest!==rest){renderer?.dispose();return;}
       rest.renderer=renderer;renderer?.attach(rest.parent,rest.mode,rest.controls);
+      if(Number.isFinite(returned?.zoom))renderer?.setZoom(returned.zoom);
     }).catch(error=>{
       if(app.ui2Rest!==rest)return;
       console.error('Full 3D rest view',error);
@@ -352,6 +355,8 @@ function mountRest(app,screen){
     });
   }
   updateRestView(rest,landscape,'rest',{people,talks,fire,targets});
+  if(returned){if(Number.isFinite(returned.zoom))rest.renderer?.setZoom(returned.zoom);
+    landscape.querySelector('[data-action="training"]')?.focus({preventScroll:true});}
   return true;
 }
 

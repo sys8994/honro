@@ -57,6 +57,9 @@ jobs:
               entries[path] = path
           for path in [Path('topview/src/act1-cutscenes.mjs'), *Path('topview/src').glob('cutscene-*.mjs')]:
               entries[path.as_posix()] = path.as_posix()
+          for path in ['topview/typography.css','topview/ui3b.css','topview/maintenance.css',
+                       *[f'topview/assets/ui3b/{file.name}' for file in Path('topview/assets/ui3b').glob('*.webp')]]:
+              entries[path] = path
           for path in Path('topview/assets/ui').glob('*.svg'):
               entries[path.as_posix()] = path.as_posix()
           for path in Path('topview/assets/terrain/yeonmok').glob('*'):

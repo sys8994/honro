@@ -28,7 +28,11 @@ function maintenancePicker(d,s,r,available,passives,effects){
      <span class="maintenance-tile-icon">${stamp(s.id)}</span><div><h3 id="training-skill-title">${esc(s.name)}</h3>
       <p>${s.passive?'상시 기예':s.basic?'기본기':s.ultimate?'비기':'사용 기예'} · 경지 ${r}</p></div></header>
     ${s.basic||s.ultimate?'':`<div class="maintenance-practice-ranks" role="group" aria-label="기예의 경지">
-     ${Array.from({length:8},(_,i)=>button('rank',i+1,i+1,`aria-label="경지 ${i+1}" aria-pressed="${r===i+1}"`)).join('')}
+     ${G.HonroTopview?.ui3b?`<div class="ui3b-practice-rank">
+      ${button('rank-step',-1,'−',`aria-label="경지 낮추기" ${r===1?'disabled':''}`)}
+      <div><output aria-live="polite">경지 ${r} / 8</output><meter min="0" max="8" value="${r}" aria-label="선택 경지">${r}</meter></div>
+      ${button('rank-step',1,'+',`aria-label="경지 높이기" ${r===8?'disabled':''}`)}
+     </div>`:Array.from({length:8},(_,i)=>button('rank',i+1,i+1,`aria-label="경지 ${i+1}" aria-pressed="${r===i+1}"`)).join('')}
     </div>`}
     <div class="maintenance-row">
      ${s.passive?button('passive',s.id,d.passives[s.id]?'적용 해제':'상시 기예 적용',`aria-pressed="${!!d.passives[s.id]}"`):''}
@@ -67,7 +71,11 @@ function render(app,focus){
  <footer class="training-footer"><div><strong>${H.hero[d.cls].name} · ${S[d.active].name} · 경지 ${rank(d,d.active)}</strong><span>상시 기예 ${passives.length}개${passives.length?' · '+passives.map(id=>`${S[id].name} ${rank(d,id)}`).join(' / '):''}</span></div>${button('apply','',s.passive?'이 구성으로 수련':'이 기예로 수련','class="training-apply"')}</footer>`;
  app.open(html,maintenance?'training-dialog maintenance-training-dialog':'training-dialog');
  const dialog=app.modal.querySelector('.training-dialog');dialog.setAttribute('aria-labelledby','training-title');dialog.style.setProperty('--training-accent',br?.color||s.color);dialog.querySelector(':scope > .close')?.remove();
- if(focus){app.modal.querySelector('.training-body').scrollTop=scroll;app.modal.querySelector(`[data-training-action="${focus.action}"][data-value="${focus.value}"]`)?.focus({preventScroll:true});}
+ if(focus){
+  app.modal.querySelector('.training-body').scrollTop=scroll;
+  const target=dialog.querySelector(`[data-training-action="${focus.action}"][data-value="${focus.value}"]:enabled`);
+  (target||dialog.querySelector(`[data-training-action="${focus.action}"]:enabled`))?.focus({preventScroll:true});
+ }
  else app.modal.querySelector('[data-training-action="hero"][aria-pressed="true"]')?.focus({preventScroll:true});
 }
 function act(app,action,value){
@@ -112,10 +120,15 @@ function act(app,action,value){
  if(action==='branch'){d.branch=+value;d.id=skills(d.cls,d.branch)[0].id;if(!S[d.id].passive)d.active=d.id;}
  if(action==='skill'){d.id=value;if(!S[value].passive)d.active=value;}
  if(action==='rank')d.ranks[d.id]=+value;
+ if(action==='rank-step'){
+  const skill=S[d.id];
+  if(skill.basic||skill.ultimate)return;
+  d.ranks[d.id]=Math.max(1,Math.min(8,rank(d,d.id)+Number(value)));
+ }
  if(action==='passive')d.passives[value]=!d.passives[value];
  render(app,{action,value});
 }
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-training-action]');if(el&&G.HonroApp?.training)act(G.HonroApp,el.dataset.trainingAction,el.dataset.value);});
-document.addEventListener('keydown',ev=>{const dialog=document.querySelector('.training-dialog');if(!dialog)return;ev.stopImmediatePropagation();if(ev.key==='Escape'){ev.preventDefault();G.HonroApp.close();document.querySelector('.training-current')?.focus();}if(ev.key==='Tab'){const items=[...dialog.querySelectorAll('button:not([disabled])')],first=items[0],last=items.at(-1);if(ev.shiftKey&&document.activeElement===first){ev.preventDefault();last.focus();}else if(!ev.shiftKey&&document.activeElement===last){ev.preventDefault();first.focus();}}});
+document.addEventListener('keydown',ev=>{const dialog=document.querySelector('.training-dialog');if(!dialog)return;ev.stopImmediatePropagation();if(ev.key==='Escape'){ev.preventDefault();G.HonroApp.close();document.querySelector('.training-current')?.focus();}if(ev.key==='Tab'){const items=[...dialog.querySelectorAll('button:enabled,summary')].filter(node=>node.getClientRects().length),first=items[0],last=items.at(-1);if(ev.shiftKey&&document.activeElement===first){ev.preventDefault();last.focus();}else if(!ev.shiftKey&&document.activeElement===last){ev.preventDefault();first.focus();}}});
 G.HonroTraining={toolbar,open};
 })(globalThis);

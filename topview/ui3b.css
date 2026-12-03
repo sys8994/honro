@@ -950,3 +950,103 @@
   .ui3b-rank.ui3b-committed .maintenance-rank-track,
   .ui3b-item-actions.ui3b-committed { animation: none; }
 }
+
+/* Menus and read-only panels reuse the camp's painted surfaces. */
+[data-ui3b] .honro :is(#modal .dialog:is(:has(.menu-fixed),.journey-confirm,.maintenance-training-dialog,
+  .talent-dialog,.ultimate-dialog,.equipment-dialog,.ui3b-info-dialog,.ui3b-party-dialog,.result)),
+[data-ui3b] .honro #app .journey-overlay > .journey-screen {
+  --ui-frame: 8px;
+  color: #e1dac9;
+  border: var(--ui-frame) solid transparent;
+  border-image: url('./assets/ui3b/frame.webp') 45 / var(--ui-frame);
+  border-radius: 0;
+  background: linear-gradient(#14161186,#101311ab), #151615 url('./assets/ui3b/surface.webp') center / cover;
+}
+[data-ui3b] .honro #modal :is(.menu-fixed,.menu-header,.maintenance-practice-header,.maintenance-practice-footer,
+  .result-actions,.equipment-reward-head,.equipment-reward-footer) {
+  background: #23251f;
+  border-color: #5f5340;
+}
+[data-ui3b] .honro :is(#modal .dialog:is(:has(.menu-fixed),.journey-confirm,.maintenance-training-dialog,.result),
+  .rest-actions,.title-actions) button:not(.primary,.training-apply,[aria-pressed=true],.maintenance-tile) {
+  background: #292722 url('./assets/ui3b/key.webp') center / 100% 100%;
+  color: #e2d9bf;
+}
+[data-ui3b] .honro :is(.rest-actions,.title-actions,.journey-detail,.maintenance-training-dialog) button {
+  min-block-size: 44px;
+}
+[data-ui3b] .honro #modal .maintenance-training-dialog .maintenance-tile-icon {
+  border-radius: 50%;
+  overflow: hidden;
+  background: #151613 url('./assets/ui3b/rim.webp') center / contain no-repeat;
+}
+[data-ui3b] .honro #modal .maintenance-training-dialog [aria-pressed=true] .maintenance-tile-icon {
+  background-image: url('./assets/ui3b/rim-lit.webp');
+}
+[data-ui3b] .honro #modal .maintenance-training-dialog .maintenance-practice-ranks {
+  display: block;
+}
+.ui3b-practice-rank {
+  display: grid;
+  grid-template-columns: 44px minmax(0,1fr) 44px;
+  align-items: center;
+  gap: var(--space-8);
+}
+.ui3b-practice-rank > div { display: grid; gap: var(--space-4); text-align: center; }
+.ui3b-practice-rank meter { inline-size: 100%; block-size: 8px; accent-color: #cbb37b; }
+.ui3b-practice-rank meter::-webkit-meter-optimum-value { background: #cbb37b; }
+[data-ui3b] .honro #modal .maintenance-training-dialog .maintenance-practice-footer { gap: var(--space-8); }
+
+[data-ui3b] .honro #app .journey-overlay .journey-heading,
+[data-ui3b] .honro #app .journey-overlay .journey-detail {
+  background: #23251f;
+  border-color: #655a43;
+}
+[data-ui3b] .honro .journey-pin-marks {
+  padding-inline-start: .3em;
+  font-weight: 500;
+  white-space: nowrap;
+  color: #e0c38a;
+}
+[data-ui3b] .honro .journey-overlay { animation: journey-paper-in 140ms ease-out; }
+@keyframes journey-paper-in { from { opacity: .66; } to { opacity: 1; } }
+
+[data-ui3b] .honro .rest-journey-footer {
+  position: absolute;
+  z-index: 5;
+  inset: auto max(10px,env(safe-area-inset-right)) max(11px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+  display: grid;
+  gap: var(--space-4);
+  justify-items: center;
+}
+[data-ui3b] .honro #app .rest-journey-footer .rest-actions { position: static; }
+[data-ui3b] .honro.story-lock .rest-journey-footer { visibility: hidden; }
+[data-ui3b] .honro .rest-suspended {
+  margin: 0;
+  padding: 4px 8px;
+  background: #181a15ed;
+  color: #e3d9bd;
+  font: var(--type-body);
+  text-align: center;
+}
+[data-ui3b] .honro .title-actions > button.primary { border-color: #e0ce9e; }
+[data-ui3b] .honro #modal .equipment-choice-dialog .equipment-icon {
+  inline-size: clamp(48px, 13vh, 92px);
+  block-size: clamp(48px, 13vh, 92px);
+}
+[data-ui3b] .honro .story-overlay .dialogue-presentation { border-color: #65583e; }
+
+@media (max-width: 510px) {
+  [data-ui3b] .honro #app .rest-journey-footer .rest-actions {
+    display: grid;
+    inline-size: min(100%,360px);
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+  [data-ui3b] .honro #app .rest-journey-footer .rest-actions > button {
+    inline-size: auto;
+    min-inline-size: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-ui3b] .honro .journey-overlay { animation: none; }
+}
