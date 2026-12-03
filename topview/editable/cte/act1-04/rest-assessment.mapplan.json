@@ -1,0 +1,796 @@
+{
+  "anchors": [
+    {
+      "heightRange": [
+        1,
+        5
+      ],
+      "id": "start",
+      "maxSlope": 29,
+      "searchRadius": 3.5,
+      "siteRadius": 1.2,
+      "xy": [
+        49,
+        57
+      ]
+    },
+    {
+      "heightRange": [
+        2,
+        5.8
+      ],
+      "id": "gate",
+      "maxSlope": 29,
+      "searchRadius": 3.5,
+      "siteRadius": 2.3,
+      "xy": [
+        49,
+        31
+      ]
+    },
+    {
+      "heightRange": [
+        2,
+        6
+      ],
+      "id": "exit",
+      "maxSlope": 29,
+      "searchRadius": 3.5,
+      "siteRadius": 1.8,
+      "xy": [
+        49,
+        14
+      ]
+    },
+    {
+      "heightRange": [
+        1,
+        5
+      ],
+      "id": "left-lane",
+      "maxSlope": 29,
+      "searchRadius": 3.5,
+      "siteRadius": 1,
+      "xy": [
+        30,
+        50
+      ]
+    },
+    {
+      "heightRange": [
+        0,
+        4
+      ],
+      "id": "cart-choke",
+      "maxSlope": 29,
+      "searchRadius": 3.5,
+      "siteRadius": 1,
+      "xy": [
+        34,
+        65
+      ]
+    },
+    {
+      "heightRange": [
+        1,
+        5
+      ],
+      "id": "right-lane",
+      "maxSlope": 29,
+      "searchRadius": 3.5,
+      "siteRadius": 1,
+      "xy": [
+        70,
+        55
+      ]
+    },
+    {
+      "heightRange": [
+        4,
+        11
+      ],
+      "id": "west-vantage",
+      "maxSlope": 29,
+      "searchRadius": 3.5,
+      "siteRadius": 1,
+      "xy": [
+        24,
+        36
+      ]
+    },
+    {
+      "heightRange": [
+        4,
+        10
+      ],
+      "id": "watch",
+      "maxSlope": 29,
+      "searchRadius": 3.5,
+      "siteRadius": 1,
+      "xy": [
+        79,
+        37
+      ]
+    },
+    {
+      "heightRange": [
+        0,
+        4
+      ],
+      "id": "west-entry",
+      "maxSlope": 29,
+      "searchRadius": 3.5,
+      "siteRadius": 1,
+      "xy": [
+        12,
+        70
+      ]
+    },
+    {
+      "heightRange": [
+        0,
+        4
+      ],
+      "id": "east-entry",
+      "maxSlope": 29,
+      "searchRadius": 3.5,
+      "siteRadius": 1,
+      "xy": [
+        87,
+        68
+      ]
+    },
+    {
+      "heightRange": [
+        4,
+        12
+      ],
+      "id": "high-entry",
+      "maxSlope": 29,
+      "searchRadius": 3.5,
+      "siteRadius": 1,
+      "xy": [
+        89,
+        15
+      ]
+    }
+  ],
+  "cameraBounds": [
+    2,
+    2,
+    98,
+    80
+  ],
+  "constraints": [
+    {
+      "hard": true,
+      "kind": "anchorValid",
+      "ref": "start"
+    },
+    {
+      "hard": true,
+      "kind": "anchorValid",
+      "ref": "gate"
+    },
+    {
+      "hard": true,
+      "kind": "anchorValid",
+      "ref": "exit"
+    },
+    {
+      "hard": true,
+      "kind": "anchorValid",
+      "ref": "left-lane"
+    },
+    {
+      "hard": true,
+      "kind": "anchorValid",
+      "ref": "cart-choke"
+    },
+    {
+      "hard": true,
+      "kind": "anchorValid",
+      "ref": "right-lane"
+    },
+    {
+      "hard": true,
+      "kind": "anchorValid",
+      "ref": "west-vantage"
+    },
+    {
+      "hard": true,
+      "kind": "anchorValid",
+      "ref": "watch"
+    },
+    {
+      "hard": true,
+      "kind": "anchorValid",
+      "ref": "west-entry"
+    },
+    {
+      "hard": true,
+      "kind": "anchorValid",
+      "ref": "east-entry"
+    },
+    {
+      "hard": true,
+      "kind": "anchorValid",
+      "ref": "high-entry"
+    },
+    {
+      "hard": true,
+      "kind": "routeConnected",
+      "ref": "gate-main"
+    },
+    {
+      "hard": true,
+      "kind": "routeConnected",
+      "ref": "west-defense"
+    },
+    {
+      "hard": true,
+      "kind": "routeConnected",
+      "ref": "east-defense"
+    }
+  ],
+  "ecology": {
+    "allowCliff": true,
+    "assetWeights": {
+      "pine_a": 1.4,
+      "pine_b": 1.4,
+      "rock_large": 1.3,
+      "shrub": 1.1
+    },
+    "clusterMeters": 8,
+    "density": 1.35,
+    "maxObjects": 950,
+    "minSpacing": 0.9,
+    "profile": "yeonmok-mountain",
+    "slopeAdapt": true,
+    "variation": 0.55
+  },
+  "entities": [],
+  "features": [
+    {
+      "amount": 2.1,
+      "id": "western-rib",
+      "kind": "ridge",
+      "points": [
+        [
+          6,
+          17
+        ],
+        [
+          18,
+          21
+        ],
+        [
+          21,
+          35
+        ],
+        [
+          25,
+          48
+        ]
+      ],
+      "sharpness": 30,
+      "width": 19
+    },
+    {
+      "amount": 1.9,
+      "id": "east-rib",
+      "kind": "ridge",
+      "points": [
+        [
+          91,
+          10
+        ],
+        [
+          82,
+          23
+        ],
+        [
+          77,
+          38
+        ]
+      ],
+      "sharpness": 30,
+      "width": 17
+    }
+  ],
+  "generatorVersion": "map-draft-v2",
+  "grid": {
+    "cellMeters": 1,
+    "height": 97,
+    "origin": [
+      0,
+      0
+    ],
+    "width": 100
+  },
+  "locations": [],
+  "look": "afternoon",
+  "mapId": "act1-04-cte3",
+  "outlets": [],
+  "playBounds": [
+    5,
+    5,
+    95,
+    77
+  ],
+  "protectedAreas": [
+    {
+      "dry": true,
+      "id": "protect-start",
+      "noScatter": true,
+      "shape": {
+        "circle": {
+          "center": [
+            49,
+            57
+          ],
+          "radius": 2
+        }
+      }
+    },
+    {
+      "dry": true,
+      "id": "protect-gate",
+      "noScatter": true,
+      "shape": {
+        "circle": {
+          "center": [
+            49,
+            31
+          ],
+          "radius": 3.0999999999999996
+        }
+      }
+    },
+    {
+      "dry": true,
+      "id": "protect-exit",
+      "noScatter": true,
+      "shape": {
+        "circle": {
+          "center": [
+            49,
+            14
+          ],
+          "radius": 2.6
+        }
+      }
+    },
+    {
+      "dry": true,
+      "id": "protect-left-lane",
+      "noScatter": true,
+      "shape": {
+        "circle": {
+          "center": [
+            30,
+            50
+          ],
+          "radius": 1.8
+        }
+      }
+    },
+    {
+      "dry": true,
+      "id": "protect-cart-choke",
+      "noScatter": true,
+      "shape": {
+        "circle": {
+          "center": [
+            34,
+            65
+          ],
+          "radius": 1.8
+        }
+      }
+    },
+    {
+      "dry": true,
+      "id": "protect-right-lane",
+      "noScatter": true,
+      "shape": {
+        "circle": {
+          "center": [
+            70,
+            55
+          ],
+          "radius": 1.8
+        }
+      }
+    },
+    {
+      "dry": true,
+      "id": "protect-west-vantage",
+      "noScatter": true,
+      "shape": {
+        "circle": {
+          "center": [
+            24,
+            36
+          ],
+          "radius": 1.8
+        }
+      }
+    },
+    {
+      "dry": true,
+      "id": "protect-watch",
+      "noScatter": true,
+      "shape": {
+        "circle": {
+          "center": [
+            79,
+            37
+          ],
+          "radius": 1.8
+        }
+      }
+    },
+    {
+      "dry": true,
+      "id": "protect-west-entry",
+      "noScatter": true,
+      "shape": {
+        "circle": {
+          "center": [
+            12,
+            70
+          ],
+          "radius": 1.8
+        }
+      }
+    },
+    {
+      "dry": true,
+      "id": "protect-east-entry",
+      "noScatter": true,
+      "shape": {
+        "circle": {
+          "center": [
+            87,
+            68
+          ],
+          "radius": 1.8
+        }
+      }
+    },
+    {
+      "dry": true,
+      "id": "protect-high-entry",
+      "noScatter": true,
+      "shape": {
+        "circle": {
+          "center": [
+            89,
+            15
+          ],
+          "radius": 1.8
+        }
+      }
+    }
+  ],
+  "regions": [
+    {
+      "ecology": {
+        "density": 1.7
+      },
+      "featherMeters": 10,
+      "id": "west-spur",
+      "priority": 1,
+      "shape": {
+        "polygon": [
+          [
+            0,
+            10
+          ],
+          [
+            22,
+            8
+          ],
+          [
+            36,
+            20
+          ],
+          [
+            35,
+            42
+          ],
+          [
+            24,
+            54
+          ],
+          [
+            8,
+            49
+          ],
+          [
+            0,
+            43
+          ]
+        ]
+      },
+      "terrain": {
+        "base": 7,
+        "correlation": 22,
+        "detail": 34,
+        "direction": 70,
+        "preset": "ridged",
+        "range": 7,
+        "sharpness": 35
+      }
+    },
+    {
+      "ecology": {
+        "density": 1.5
+      },
+      "featherMeters": 10,
+      "id": "east-spur",
+      "priority": 1,
+      "shape": {
+        "polygon": [
+          [
+            74,
+            5
+          ],
+          [
+            100,
+            0
+          ],
+          [
+            100,
+            49
+          ],
+          [
+            86,
+            54
+          ],
+          [
+            69,
+            41
+          ],
+          [
+            67,
+            22
+          ]
+        ]
+      },
+      "terrain": {
+        "base": 5.8,
+        "correlation": 22,
+        "detail": 34,
+        "direction": 65,
+        "preset": "mixed",
+        "range": 6.5,
+        "sharpness": 35
+      }
+    },
+    {
+      "ecology": {
+        "density": 0.48
+      },
+      "featherMeters": 8,
+      "id": "gate-saddle",
+      "priority": 2,
+      "shape": {
+        "polygon": [
+          [
+            36,
+            8
+          ],
+          [
+            63,
+            7
+          ],
+          [
+            67,
+            33
+          ],
+          [
+            58,
+            50
+          ],
+          [
+            42,
+            52
+          ],
+          [
+            32,
+            37
+          ]
+        ]
+      },
+      "terrain": {
+        "base": 3.6,
+        "correlation": 21,
+        "detail": 34,
+        "direction": 90,
+        "preset": "rolling",
+        "range": 1.8,
+        "sharpness": 35
+      }
+    },
+    {
+      "ecology": {
+        "density": 1.1
+      },
+      "featherMeters": 9,
+      "id": "south-approaches",
+      "priority": 1,
+      "shape": {
+        "polygon": [
+          [
+            0,
+            57
+          ],
+          [
+            32,
+            55
+          ],
+          [
+            53,
+            54
+          ],
+          [
+            78,
+            57
+          ],
+          [
+            100,
+            55
+          ],
+          [
+            100,
+            82
+          ],
+          [
+            0,
+            82
+          ]
+        ]
+      },
+      "terrain": {
+        "base": 1.7,
+        "correlation": 25,
+        "detail": 34,
+        "direction": 12,
+        "preset": "rolling",
+        "range": 3,
+        "sharpness": 35
+      }
+    }
+  ],
+  "routes": [
+    {
+      "allowFord": false,
+      "corridorMeters": 12,
+      "from": "start",
+      "guide": [
+        [
+          49,
+          57
+        ],
+        [
+          48,
+          44
+        ],
+        [
+          49,
+          31
+        ],
+        [
+          49,
+          14
+        ]
+      ],
+      "id": "gate-main",
+      "maxSlope": 26,
+      "required": true,
+      "to": "exit",
+      "via": [
+        "gate"
+      ],
+      "width": 3
+    },
+    {
+      "allowFord": false,
+      "corridorMeters": 15,
+      "from": "west-entry",
+      "guide": [
+        [
+          12,
+          70
+        ],
+        [
+          34,
+          65
+        ],
+        [
+          30,
+          50
+        ],
+        [
+          25,
+          38
+        ],
+        [
+          38,
+          30
+        ],
+        [
+          49,
+          31
+        ]
+      ],
+      "id": "west-defense",
+      "maxSlope": 32,
+      "required": true,
+      "to": "gate",
+      "via": [
+        "cart-choke",
+        "left-lane",
+        "west-vantage"
+      ],
+      "width": 2.2
+    },
+    {
+      "allowFord": false,
+      "corridorMeters": 15,
+      "from": "east-entry",
+      "guide": [
+        [
+          87,
+          68
+        ],
+        [
+          70,
+          55
+        ],
+        [
+          79,
+          37
+        ],
+        [
+          65,
+          32
+        ],
+        [
+          49,
+          31
+        ]
+      ],
+      "id": "east-defense",
+      "maxSlope": 32,
+      "required": true,
+      "to": "gate",
+      "via": [
+        "right-lane",
+        "watch"
+      ],
+      "width": 2.2
+    }
+  ],
+  "schemaVersion": 1,
+  "seed": 129519,
+  "surface": {
+    "shoreMeters": 1.5,
+    "slopeDegrees": 30,
+    "transitionDegrees": 10
+  },
+  "terrain": {
+    "base": 3.4,
+    "correlation": 26,
+    "detail": 35,
+    "direction": 18,
+    "preset": "rolling",
+    "range": 5.5,
+    "sharpness": 38
+  },
+  "tileset": "yeonmok",
+  "title": "문 밖에 남은 사람들",
+  "water": []
+}

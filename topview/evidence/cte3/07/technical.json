@@ -1,0 +1,28 @@
+{
+  "blockers": [],
+  "campaign": "UNVERIFIED",
+  "diagnostics": [],
+  "expectedEnemy": 22,
+  "expectedSpawn": 8,
+  "failures": [
+    {
+      "asset": "shed",
+      "id": "stage-7-prop-7",
+      "optional": true,
+      "p": [
+        33,
+        33
+      ],
+      "reason": "stage-7-prop-7: slope exceeds the walk limit at (36.94, 30.725)"
+    }
+  ],
+  "fallbackAnchors": [],
+  "issues": [],
+  "normalEnemies": 22,
+  "ok": true,
+  "placed": 40,
+  "seed": 129173,
+  "spawnCount": 8,
+  "stage": 7,
+  "strict": true
+}

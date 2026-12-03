@@ -345,9 +345,9 @@
   ],
   "generatorVersion": "map-draft-v2",
   "ok": true,
-  "packetFingerprint": "e49142c5",
-  "packetRevision": "cte1-4bd71c46763f4dc8",
-  "planHash": "f8d51660",
+  "packetFingerprint": "33173a6a",
+  "packetRevision": "cte1-f8e70acf3a1d0c3e",
+  "planHash": "fccf859d",
   "protection": null,
   "routes": [
     {
@@ -1009,17 +1009,17 @@
   ],
   "seed": 129065,
   "stages": {
-    "assessment": 93.07,
-    "checks": 202.14,
-    "strict": 105.34
+    "assessment": 173.21,
+    "checks": 369.26,
+    "strict": 383.48
   },
   "terrain": {
     "cliffs": 16,
     "max": 19.005456,
     "min": -2.25,
-    "p05": -0.00756,
-    "p50": 4.60448,
-    "p95": 16.268505
+    "p05": 0.031968,
+    "p50": 3.318965,
+    "p95": 16.068038
   },
   "water": {
     "basins": [
