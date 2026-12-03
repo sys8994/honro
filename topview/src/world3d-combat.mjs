@@ -649,6 +649,7 @@ export function withWorldCombat(Base,C,space,world){
       }
       return travel;
     }
+    rushCanPush(u){return groundedBody(u)&&super.rushCanPush(u);}
     spatialRushLanded(u,p){
       const drop=Math.max(0,(p.worldApex??p.xyz.z)-p.xyz.z);
       if(!this.previewing&&['S01','S04','S06','S13','S15'].includes(p.skill)&&
@@ -1298,6 +1299,7 @@ export function withWorldCombat(Base,C,space,world){
       }
       const reduced=p.skill==='A11'&&p.apex?p.gravityScale??1:(p.returning||p.mode==='seekChild')?.38:1;
       const {acceleration,drag}=this.worldForces(p,policy,reduced);
+      if(p.mode==='warriorLeap'&&p.hit.length)acceleration.x=acceleration.y=0;
       let xyz={...at,...integrateWorld(at,v,acceleration,drag,dt)};
       let groundFollowFailed=false;
       // A timed rush whose landing was rejected is now falling. Snapping it
@@ -1487,8 +1489,16 @@ export function withWorldCombat(Base,C,space,world){
       }
       return result;
     }
-    bodyFlightCollision(u,a,b){
-      if(!this.usesWorldCombat)return super.bodyFlightCollision(u,a,b);
+    spatialRushContact(u,target,a,b){
+      const from=synthetic(a),to=synthetic(b),body=this.cachedActorShape(target);
+      const radius=clamp(u.r/scale*.8,.18,.43),upper=Math.max(radius,.86);
+      const hitAt=height=>sweepActor({...from,z:from.z+height},{...to,z:to.z+height},body,radius);
+      const lowerHit=hitAt(radius),upperHit=hitAt(upper);
+      const lower=lowerHit&&(!upperHit||lowerHit.t<=upperHit.t),hit=lower?lowerHit:upperHit;
+      return hit?this.worldHit({...hit,z:hit.z-(lower?radius:upper)},target):null;
+    }
+    bodyFlightCollision(u,a,b,attack){
+      if(!this.usesWorldCombat)return super.bodyFlightCollision(u,a,b,attack);
       const from=a.xyz??toWorld(a.x,a.y,feetOffset);
       const to=b.xyz??{x:from.x+(b.x-a.x)/scale,y:from.y+(b.y-a.y)/scale,z:from.z};
       const radius=clamp(u.r/scale*.8,.18,.43);
@@ -1504,13 +1514,20 @@ export function withWorldCombat(Base,C,space,world){
       const upper=Math.max(radius,.86);
       const upperAt=q=>({...q,z:q.z+upper});
       const wall=make(this.sweepTerrain(upperAt(from),upperAt(to),radius),upper);
-      const physical=floor&&(!wall||floor.t<=wall.t)?floor:wall;
+      let first=floor&&(!wall||floor.t<=wall.t)?floor:wall;
       const exit=world.movement?.hasExterior&&playBoundaryExit(world.movement.playBounds,from,to,u.r/scale);
-      if(exit&&(!physical||exit.t<physical.t)){
+      if(exit&&(!first||exit.t<first.t)){
         const limit={...exit,id:'play-bounds',kind:'play-boundary',landable:false};
-        return {...this.worldHit(limit),worldSurface:limit};
+        first={...this.worldHit(limit),worldSurface:limit};
       }
-      return physical;
+      if(attack?.mode==='warriorLeap'&&!attack.hit.length&&!this.ignoreWorldSkillUnits){
+        for(const target of this.b.units){
+          if(dead(target)||target.side===u.side||target.side===2||!this.attackAllows(target,u.id,attack))continue;
+          const h=this.spatialRushContact(u,target,{xyz:from},{xyz:to});
+          if(h&&(!first||h.t<first.t-1e-8))first=h;
+        }
+      }
+      return first;
     }
     abortRush(p){
       const u=this.unit(p.owner);
@@ -1528,17 +1545,33 @@ export function withWorldCombat(Base,C,space,world){
       const s=support(landed.x,landed.y,landed.z+.08);
       const u=this.unit(p.owner);
       if(!s?.landable||landed.z-s.z>.58||!u)return false;
-      const at={...landed,z:s.z};
-      const lp=toLegacy(at,world.elevated&&s);
-      if(!space.legal(lp,u.r))return false;
+      let at={...landed,z:s.z},lp=toLegacy(at,world.elevated&&s);
+      if(!space.legal(lp,u.r)){
+        if(p.mode!=='warriorLeap'||!p.hit.length||!p.launchXYZ||!h?.worldSurface?.landable)return false;
+        // An aerial hit can stop just outside the walkable footprint at a ledge.
+        // Try the launch side of the same support before the normal abort fallback.
+        const back=unitVector({x:p.launchXYZ.x-at.x,y:p.launchXYZ.y-at.y,z:0});
+        const edge=at;
+        lp=null;
+        for(const distance of [.06,.12,.20,.30]){
+          const q=add(edge,back,distance),floor=support(q.x,q.y,edge.z+.12,face=>face.landable);
+          if(!floor||Math.abs(floor.z-edge.z)>.12)continue;
+          q.z=floor.z;
+          const loc=toLegacy(q,world.elevated&&floor);
+          if(!space.legal(loc,u.r)||this.sweepTerrain({...edge,z:edge.z+.24},{...q,z:q.z+.24},.05))continue;
+          at=q;lp=loc;
+          break;
+        }
+        if(!lp)return false;
+      }
       this.commitFlight(p,{...lp,xyz:{...at,peak:h?.xyz?.peak}});
       if(world.cte)u.tvCteSupport=lp;
       return true;
     }
     settleRush(p,h){
-      const n=h.worldSurface.normal;
-      if(n.z>.4){this.abortRush(p);this.remove(p);return;}
-      const q={x:h.xyz.x+n.x*.018,y:h.xyz.y+n.y*.018,z:h.xyz.z+.018};
+      const n=h.worldSurface?.normal;
+      if(n?.z>.4){this.abortRush(p);this.remove(p);return;}
+      const q=n?{x:h.xyz.x+n.x*.018,y:h.xyz.y+n.y*.018,z:h.xyz.z+.018}:h.xyz;
       const at=legacy(q);
       at.xyz.peak=h.xyz.peak;
       this.commitFlight(p,at);

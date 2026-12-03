@@ -74,6 +74,7 @@ async () => {
     }
     assert(steps<500,'Unresolved '+id);
     return {pred,shape,hits,contact,firstContact,restored,parts,origin,steps,zError,damageBeforeExpiry,
+      landed:e.actorWorld(e.unit(caster.id)),
       hp:Object.fromEntries(b.units.map(u=>[u.id,u.hp])),cast:b.cast,turned:first?.turned,end:first?.xyz,childContacts,
       orbitBlocked:first?.orbit?.blades.filter(blade=>blade.blocked).length};
   }
@@ -215,6 +216,72 @@ async () => {
       const shot=cast(fixture('M15',point(8,23)),180,1);
       assert(!shot.firstContact&&!shot.shape&&!shot.pred.spatialShape&&!shot.hits.length,'A missed wave must not burst');
       return {flightSeconds:shot.pred.time,end:shot.end};
+    });
+  }
+
+  if(window.worldSkillIncludeWaves){
+    const from=point(8,23),power=.74;
+    const lane=[{at:point(10,23)},{at:point(11.35,23)}];
+    const flyers=[{at:point(10.3,23,1.2),flying:true},{at:point(11.5,23,1.1),flying:true}];
+    const victims=shot=>shot.hits.map(hit=>hit.id).join(',');
+    test('S01 stops at the first body, hits once and settles under an aerial contact after save/resume',()=>{
+      const empty=cast(fixture('S01',from),0,power);
+      const ground=cast(fixture('S01',from,lane),0,power);
+      const air=cast(fixture('S01',from,flyers),0,power,{resume:true});
+      for(const shot of [ground,air]){
+        assert(victims(shot)==='preview0'&&shot.firstContact?.unit?.id==='preview0','Leap passed through a body');
+        assert(near(shot.pred.firstContact.xyz,shot.firstContact.xyz)&&shot.pred.affected.join()==='preview0','Leap forecast diverged');
+        const floor=world.support(shot.landed.x,shot.landed.y,shot.landed.z+.08);
+        assert(Math.abs(shot.landed.x-shot.firstContact.xyz.x)<.05&&shot.landed.x<empty.landed.x-1&&
+          floor?.landable&&Math.abs(shot.landed.z-floor.z)<.08,'Leap missed the support beneath contact');
+      }
+      assert(air.restored&&air.firstContact.xyz.z>.5,'Missing suspended aerial landing replay');
+      const wall=cast(fixture('S01',point(12,26)),0,1);
+      assert(wall.firstContact?.worldSurface?.kind==='wall'&&!wall.hits.length,'Leap passed the shrine wall');
+      return {ground:ground.firstContact.xyz,air:air.firstContact.xyz,resumedLanding:air.landed,wall:wall.firstContact.xyz};
+    });
+
+    test('S04 uses the landing hit, while S06 and S13 strike through the path and keep travelling',()=>{
+      const empty=cast(fixture('S04',from),0,power);
+      const dive=cast(fixture('S04',from,[...lane,{at:point(empty.landed.x+.15,23)}]),0,power);
+      assert(near(dive.landed,empty.landed)&&victims(dive)==='preview2','Regular dive was intercepted mid-flight');
+
+      const sweep=cast(fixture('S06',from,flyers),0,power),sweepEmpty=cast(fixture('S06',from),0,power);
+      assert(near(sweep.landed,sweepEmpty.landed)&&victims(sweep)==='preview0,preview1','Wind slash failed to pass two flying targets');
+
+      const followEmpty=cast(fixture('S13',from),0,power);
+      const f=fixture('S13',from,[...lane,{at:point(followEmpty.landed.x+.90,23)}]);
+      f.caster.loadout.push('S00');f.caster.ranks.S00=1;
+      const follow=cast(f,0,power);
+      assert(near(follow.landed,followEmpty.landed)&&victims(follow)==='preview0,preview1','Follow-through failed its path strikes');
+      f.e.finishAction();
+      assert(f.caster.meleeFollow==='ready'&&f.e.fire('S00',0,.55),'Landing did not grant the follow-up sword attack');
+      for(let i=0;i<30&&f.caster.meleeAction;i++)f.e.tick(dt);
+      assert(f.rows[2].hp<5000&&follow.hp.preview2===5000,'Landing or follow-up damaged the wrong targets');
+      return {dive:dive.hits,sweep:sweep.hits,follow:follow.hits,followUpHp:f.rows[2].hp};
+    });
+
+    if(live.usesHybridAim)test('Production S01 settles at the walkable edge below an aerial hit',()=>{
+      const shot=cast(fixture('S01',from,flyers),0,power,{resume:true});
+      const contact=shot.firstContact?.xyz;
+      assert(shot.restored&&victims(shot)==='preview0'&&shot.firstContact?.unit?.id==='preview0','Missing airborne hit or resume');
+      assert(near(shot.pred.firstContact.xyz,contact)&&Math.hypot(shot.landed.x-contact.x,shot.landed.y-contact.y)<=.30&&
+        shot.landed.x<=contact.x,'Unsafe ledge settlement returned the caster to the start');
+      return {contact,landed:shot.landed};
+    });
+
+    test('S15 crosses grounded and low flying targets and pushes only the grounded one',()=>{
+      const empty=cast(fixture('S15',from),0,power);
+      const f=fixture('S15',from,[lane[0],{at:point(11.35,23,.50),type:'bat',flying:true},
+        {at:point(12.5,23,2.6),type:'crow',flying:true}]);
+      f.rows[0].fixed=f.rows[1].fixed=false;
+      const pushes=[],impulse=f.e.impulse.bind(f.e);
+      f.e.impulse=(unit,vx,vy,...args)=>{if(Math.abs(vx-300)<1&&Math.abs(vy)<1)pushes.push(unit.id);
+        return impulse(unit,vx,vy,...args);};
+      const drive=cast(f,0,power);
+      assert(near(drive.landed,empty.landed)&&victims(drive)==='preview0,preview1','Drive missed its actual path or stopped on a target');
+      assert(pushes.join()==='preview0','Drive pushed the wrong actors '+pushes);
+      return {hits:drive.hits,pushes};
     });
   }
 

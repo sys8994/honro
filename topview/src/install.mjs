@@ -800,7 +800,8 @@ function bindField(app){
     };
     scene.aim3dHud=()=>{
       const shot=app.charging?app.spatialCharge:null,el=elevation();
-      const artillery=scene.artilleryView&&(app.canInput()||scene.artilleryVisible);
+      const artillery=scene.artilleryView&&(app.canInput()||scene.artilleryVisible)||
+        scene.artilleryAttack?.melee&&scene.artilleryVisible;
       return {aiming:scene.aimMode(),view:artillery?'artillery':'tactical',
         elevation:shot?.rendered?shot.elevation:el?.angle,range:el?[el.min,el.max]:null,
         fallback:scene.artilleryBlocked,canToggle:viewAvailable()};
@@ -808,7 +809,8 @@ function bindField(app){
     scene.toggleAim3dView=()=>{
       if(!viewAvailable())return;
       if(scene.fpsAimLocked||fpsPending)app.cancelInput();
-      scene.setArtilleryView(!scene.artilleryView);
+      if(scene.artilleryAttack?.melee&&scene.artilleryVisible&&!scene.artilleryView)scene.artilleryAttack=null;
+      else scene.setArtilleryView(!scene.artilleryView);
       showLock();
     };
     scene.resetAim3dElevation=()=>{
