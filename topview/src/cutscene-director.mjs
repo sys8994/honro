@@ -46,7 +46,8 @@ function target(engine,ref,context,shot=false){
     const p=object?{x:object.x*space.cell,y:object.y*space.cell}:markerId?b.honroMarkers?.find(m=>m.id===markerId):
       at==='$gate'?G.HonroSodanWithdrawal.gate(b):
       space?.map.anchors[at]&&space.point(at);
-    if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y))return {...p,world:engine.combat3d.toWorld(p.x,p.y,0,p.support)};
+    if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y))return {...p,
+      world:engine.combat3d.toWorld(p.x,p.y,0,p.surfaceId??p.support,Number.isFinite(p.z)?p.z+.003:Infinity)};
   }
   return null;
 }
@@ -207,7 +208,10 @@ class Director {
   }
 }
 
-function enabled(app){return app.scene?.world3d&&app.engine?.b.tvMap3&&!app.training&&!app.engine.b.honroCustom&&G.HonroTopview.presentation;}
+function enabled(app){
+  const b=app.engine?.b;
+  return app.scene?.world3d&&(b?.tvMap3||b?.tvCteCampaign)&&!app.training&&!b.honroCustom&&G.HonroTopview.presentation;
+}
 function bibleIndex(card,d){
   const meta=d.lines[d.index]?.[2],row=meta?.rowId;
   if(card.staging&&card.staging===d.staging?.id){

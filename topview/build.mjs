@@ -13,6 +13,8 @@ import {unpackJson} from '../shared/json-pool.mjs';
 import {writeGenerated} from '../shared/write-generated.mjs';
 import {minify} from 'terser';
 import {writePacket,labSource,labPacket} from './tools/cte-map-cli.mjs';
+import {buildCteCampaign} from './tools/build-cte-campaign.mjs';
+import {ctePilotStages} from './src/cte/campaign-pilot.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.dirname(here);
@@ -46,6 +48,7 @@ export async function buildTopview() {
   // data compressed, without placing two copies of the maps in the site.
   const dataDir=path.join(here,'data');
   await writePacket(labSource,labPacket);
+  for(const stage of ctePilotStages)await buildCteCampaign(stage);
   for(const name of await fs.readdir(dataDir)){
     if(!name.endsWith('-world3d-map3.json'))continue;
     const source=path.join(dataDir,name), target=source+'.gz';

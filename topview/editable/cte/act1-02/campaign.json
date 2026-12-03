@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "stage": 2,
+  "mapId": "act1-02-cte2",
+  "anchors": {
+    "start": [25.25,92.1],
+    "archerPerch": [31.5,82],
+    "overwatchMiddle": [26.5,58],
+    "overwatchFerry": [19.5,35.25],
+    "safeDescentUpper": [40.65,64.9],
+    "safeDescentLower": [23.1,8.4],
+    "leftBasin": [60,82],
+    "rightBasin": [52,56],
+    "rightShelf": [57.4,38.8],
+    "firstWing": "leftBasin",
+    "eastWing": [46,37],
+    "procession": [66.2,93],
+    "exit": [47,12],
+    "procession-seen": "archerPerch",
+    "road-pressure": [57,70],
+    "sniper-seen": "eastWing",
+    "right-cliff": [43,24],
+    "last-flight": "exit",
+    "marker-0": "archerPerch",
+    "marker-1": "procession",
+    "marker-2": "leftBasin",
+    "marker-3": "rightBasin",
+    "marker-4": "overwatchMiddle",
+    "marker-5": "eastWing",
+    "marker-6": "exit",
+    "leadBearer": [65.2,91.6],
+    "rearBearer": [67,94.3],
+    "priest": [67.7,92.3],
+    "family": [66.05,94.35]
+  },
+  "placements": {
+    "p-archer": "start",
+    "ally-bokman": "leadBearer",
+    "ally-baeksan": "rearBearer",
+    "npc-damheo": "priest",
+    "npc-yeonsil": "family"
+  },
+  "actorSites": {
+    "objective": {"site":"procession", "role":"bier"},
+    "foe-0": {"site":[30.1,79.4], "kind":"hound","role":"E1"},
+    "foe-0-cluster": {"site":[27.9,80.7], "kind":"hound","role":"E1"},
+    "foe-3": {"site":[24.6,50.8], "kind":"hound","role":"E2"},
+    "foe-3-cluster": {"site":[23.8,46.8], "kind":"stag","role":"E2"},
+    "foe-5": {"site":[55.6,80.5], "kind":"hound","role":"E3"},
+    "foe-5-cluster": {"site":[57.3,81.2], "kind":"hound","role":"E3"},
+    "foe-2": {"site":[57.9,82.8], "kind":"boar","role":"E3"},
+    "foe-2-cluster": {"site":[52.4,54.6], "kind":"ghost","role":"E4"},
+    "foe-4": {"site":[53.9,55.6], "kind":"hound","role":"E4"},
+    "foe-4-cluster": {"site":[53.9,57.6], "kind":"hound","role":"E4"},
+    "foe-1": {"site":[45.3,36.2], "kind":"crow","role":"E5"},
+    "foe-1-cluster": {"site":[46.8,37.8], "kind":"crow","role":"E5"}
+  },
+  "spawnSites": {
+    "road-pressure/0": {"site":[61.1,70.8], "kind":"hound", "role":"R1"},
+    "road-pressure/1": {"site":[62.4,69.9], "kind":"hound", "role":"R1"},
+    "road-pressure/2": {"site":[62.3,71.8], "kind":"hound", "role":"R1"},
+    "sniper-seen/0": {"site":[55.7,36], "kind":"crow", "role":"R2"},
+    "sniper-seen/1": {"site":[57.2,36.5], "kind":"bat", "role":"R2"},
+    "sniper-seen/2": {"site":[58.5,37.5], "kind":"crow", "role":"R2"}
+  },
+  "convoy": [
+    "procession",[63.1,87.5],"leftBasin",[58.5,76],"road-pressure",[54.5,63],"rightBasin",
+    [50,49.66667],[48,43.33333],"sniper-seen",[44.5,30.5],"right-cliff",[45,18],"last-flight"
+  ],
+  "flightRegion": [9,6,78,104],
+  "triggerRadii": {"procession-seen":2.5}
+}

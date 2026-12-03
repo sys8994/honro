@@ -10,7 +10,12 @@ const limits=(n,a,b)=>Math.max(a,Math.min(b,n));
 // The opposite roost and the low funeral road now share a planar gorge. Both
 // the actual flying bodies and the announced reinforcements use these bounds.
 export function configureAirspace(b,space){
-  if(b.honroStage!==2||!b.honroMap?.flightRegion)return;
+  if(b.honroStage!==2)return;
+  if(space.map.campaignPlacement?.flightRegion){
+    (b.honroMap??={}).flightRegion={...space.map.campaignPlacement.flightRegion};
+    return;
+  }
+  if(!b.honroMap?.flightRegion)return;
   const upper=space.point('safeDescentUpper'),shelf=space.point('rightShelf'),basin=space.point('rightBasin');
   Object.assign(b.honroMap.flightRegion,{left:space.point('start').x-430,right:shelf.x+640,top:shelf.y-870,bottom:basin.y+690});
 }
@@ -68,16 +73,21 @@ export function prepareMap3(b,space,stage){
 
 function projectMap3Events(b,space){
   const {map}=space;
+  const campaign=map.campaignPlacement;
+  const region=(id,site,radius)=>{
+    const point=space.point(site);
+    return campaign?{...point,
+      radius:(campaign.triggerRadii[id]??radius/campaign.unitsPerMeter)*campaign.unitsPerMeter,tvCteSite:true}:
+      {...point,y:point.y+38,radius};
+  };
   const escortEvents=new Set(['road-pressure','sniper-seen','right-cliff','last-flight']);
   for(const event of b.honroEvents){
     if(b.honroStage===1&&map.anchors[event.id]){
-      const point=space.point(event.id);
       delete event.when.progress;
-      event.when.region={...point,y:point.y+38,radius:event.id==='ridge'?220:260};
+      event.when.region=region(event.id,event.id,event.id==='ridge'?220:260);
     }
     if(b.honroStage===2&&event.id==='procession-seen'){
-      const point=space.point('archerPerch');
-      event.when={region:{...point,y:point.y+38,radius:270}};
+      event.when={region:region(event.id,'archerPerch',270)};
     }
     if(b.honroStage===2&&escortEvents.has(event.id)){
       const point=space.point(event.id);
@@ -104,7 +114,8 @@ function projectMap3Events(b,space){
 export function map3SpawnActions({map,cell},group){
   return Object.entries(map.spawnSites).filter(([id])=>id.startsWith(group+'/')).map(([id,site])=>({
     type:'spawn',n:1,kind:site.kind,x:site.x*cell,y:site.y*cell,maxDistance:cell,clearance:4,
-    tvAuthored:true,tvLevel:site.level,contributionSource:id
+    tvAuthored:true,...(map.campaignPlacement?{tvSurface:{z:site.z,surfaceId:site.surfaceId}}:{tvLevel:site.level}),
+    contributionSource:id
   }));
 }
 
@@ -112,6 +123,11 @@ export function map3SpawnActions({map,cell},group){
 // stage coordinates. Preserve their local grouping on the corresponding shelf.
 export function projectBattle(b,space){
   const {map}=space,old=b.honroMapAnchors;
+  const campaign=map.campaignPlacement;
+  if(campaign){
+    b.width=space.width;b.height=space.height;
+    configureAirspace(b,space);
+  }
   const sites=Object.keys(old).filter(k=>map.anchors[k]).map(k=>({from:old[k],to:space.point(k)}));
   const points=sites.filter((v,i)=>sites.findIndex(w=>near(v.from,w.from)<1)===i);
   function warp(x,y){
@@ -123,7 +139,7 @@ export function projectBattle(b,space){
     return {x:limits(sx/total,80,space.width-80),y:limits(sy/total,80,space.height-80)};
   }
   function pointFor(id,x,y){
-    const key=map.placements[id]||(map.meta.map3&&map.anchors[id]?id:null);
+    const key=map.placements[id]||((map.meta.map3||campaign)&&map.anchors[id]?id:null);
     return key?space.point(key):warp(x,y);
   }
   // Each threatened household has its own named guards in the original mission.
@@ -137,16 +153,27 @@ export function projectBattle(b,space){
   const placed=[],groupCount=new Map();
   function seat(u,hidden=false){
     const authored=map.actorSites?.[u.id],key=map.placements[u.id];let p=guardSites.get(u.id)||pointFor(u.id,u.x,u.y);
-    if(authored)p={x:authored.x*map.cell,y:authored.y*map.cell};
+    if(authored)p={x:authored.x*map.cell,y:authored.y*map.cell,
+      ...(campaign?{z:authored.z,surfaceId:authored.surfaceId}:null)};
     else if(key){
       const n=groupCount.get(key)||0;groupCount.set(key,n+1);
-      if(n){const offset=[[108,45],[44,117],[-106,65],[-80,-70],[75,-95]][(n-1)%5];p={x:p.x+offset[0],y:p.y+offset[1]};}
+      if(n){const offset=[[108,45],[44,117],[-106,65],[-80,-70],[75,-95]][(n-1)%5];p={...p,x:p.x+offset[0],y:p.y+offset[1]};}
     }
     const flying=!!G.HonroWorld.archetypes[u.honroVariant||u.honroType]?.flying;
     const fixedSeal=b.honroStage===5&&u.id==='cliff-cleat';
-    const dest=fixedSeal?space.point('cleat'):space.free(p,u.r,flying,placed)||space.landing(p,u.r,flying,placed);
+    const accept=campaign&&p.surfaceId?q=>{
+      const floor=space.surface({x:q.x,y:q.y,surfaceId:p.surfaceId});
+      return floor&&Math.abs(floor.z-p.z)<=.5&&near(q,p)<=map.cell&&(!flying||
+        G.HONRO_CORE.flightClear({b:{...b,terrain:[],units:placed}},u,{x:q.x,y:q.y+u.h*.5}));
+    }:undefined;
+    const dest=fixedSeal?space.point('cleat'):space.free(p,u.r,flying,placed,accept)||
+      (!accept&&space.landing(p,u.r,flying,placed));
     if(!dest)throw Error(map.meta.title+' · 배치할 발점 없음 '+u.id);
     Object.assign(u,{x:dest.x,y:dest.y+u.h/2,spawnX:dest.x,spawnY:dest.y+u.h/2,vx:0,vy:0,tvHeading:{x:u.side===1?-1:1,y:0}});
+    if(campaign){
+      const ground=space.surface({x:dest.x,y:dest.y,surfaceId:p.surfaceId});
+      if(ground&&!flying)u.tvCteSupport={...dest,z:ground.z,surfaceId:ground.surfaceId};
+    }
     if(!hidden)placed.push(u);
   }
   b.units.slice().sort((a,c)=>(map.placements[c.id]?2:guardSites.has(c.id)?1:0)-(map.placements[a.id]?2:guardSites.has(a.id)?1:0)).forEach(u=>seat(u));
@@ -154,7 +181,7 @@ export function projectBattle(b,space){
   for(const t of b.honroQuestTargets||[]){const u=b.units.find(v=>v.id===t.id);if(u)Object.assign(t,{x:u.x-t.w/2,y:u.y-t.h});}
   for(const m of b.honroMarkers){
     const p=pointFor(m.id,m.x,m.y);const target=m.target&&b.units.find(u=>u.id===m.target);
-    const dest=target?center(target):space.free(p,27)||space.landing(p,27);
+    const dest=target?(campaign&&target.tvCteSupport||center(target)):space.free(p,27)||space.landing(p,27);
     if(dest)Object.assign(m,dest);
     if(m.action==='climbSite'&&m.to){
       const routes=map.relief?map.relief.connectors.map(j=>j.axis):map.stairs;
@@ -183,7 +210,7 @@ export function projectBattle(b,space){
   function condition(w){if(!w)return;if(w.progress!=null)w.progress=warp(w.progress,baseline(w.progress)).x;
     if(w.region){
       const q=w.region;
-      if(map.meta.map3&&q.width===undefined)Object.assign(q,warp(q.x,q.y));
+      if((map.meta.map3||campaign)&&q.width===undefined)Object.assign(q,warp(q.x,q.y));
       else{const p=warp(q.x+q.width/2,q.y+q.height/2);Object.assign(q,{x:p.x-q.width/2,y:p.y-q.height/2});}
     }
     for(const q of w.any||[])condition(q);for(const q of w.all||[])condition(q);
@@ -209,7 +236,7 @@ export function projectBattle(b,space){
   for(const name of ['terrain','waters','drafts','fields','decor','honroElements','honroWorldTerrain','honroLandmarks','honroSurfaceZones','routePoints'])b[name]=[];
   const forces=[];
   riverLocations(b,space);
-  if(map.meta.map3)projectMap3Events(b,space);
+  if(map.meta.map3||campaign)projectMap3Events(b,space);
   b.physics=G.HONRO_CORE.makePhysics({gravity:{x:0,y:0},regions:forces});
   if(b.honroStage===9)b.wind=0;
   if(b.honroStage===2)b.honroEscortGoalX=space.point('exit').x;

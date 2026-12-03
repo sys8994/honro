@@ -145,7 +145,11 @@ export function terrainSpace(map,world) {
     const level=terraces.find(([,area])=>area.contains(p,0));
     return (level?.[0]||0)*(map.relief?.rise||0)*cell/map.tileWidth;
   }
-  return {map,cell,width,height,elevation,nearest,boundary,legal,free,landing,route,point:id=>({x:map.anchors[id].x*cell,y:map.anchors[id].y*cell}),
+  function point(id){
+    const {x,y,z,surfaceId}=map.anchors[id];
+    return {x:x*cell,y:y*cell,...(surfaceId?{z,surfaceId}:null)};
+  }
+  return {map,cell,width,height,elevation,nearest,boundary,legal,free,landing,route,point,
     ...(movement?{walk,surface,plan}:null),
     move:(p,dx,dy,r,flight=false)=>movement&&!flight
       ?walk(p,{x:p.x+dx,y:p.y+dy},r,Infinity,undefined,true).point

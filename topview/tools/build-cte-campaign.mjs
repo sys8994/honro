@@ -1,0 +1,31 @@
+import {createHash} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+import {gzipSync} from 'node:zlib';
+import {writeGenerated} from '../../shared/write-generated.mjs';
+import {ctePilotPacketPath,ctePilotStages} from '../src/cte/campaign-pilot.mjs';
+import {serializeCteMap} from '../src/cte/map.mjs';
+import {compileFile} from './cte-map-cli.mjs';
+
+export async function buildCteCampaign(stage){
+  if(!ctePilotStages.includes(stage))throw Error('CTE2 파일럿 장은 1 또는 2입니다.');
+  const folder=new URL(`../editable/cte/act1-0${stage}/`,import.meta.url);
+  const [packet,manifest,{cteCampaignMap}]=await Promise.all([
+    compileFile(new URL('final.hmap.json',folder)),
+    readFile(new URL('campaign.json',folder),'utf8').then(JSON.parse),
+    import('../src/cte/campaign-placement.mjs')
+  ]);
+  const bindingRevision='cte2-'+createHash('sha256').update(serializeCteMap({
+    elevationRevision:packet.elevationRevision,manifest
+  })).digest('hex').slice(0,16);
+  packet.campaign={...packet.campaign,stage,manifest,bindingRevision};
+  cteCampaignMap(packet,manifest);
+  const target=new URL('../'+ctePilotPacketPath(stage),import.meta.url);
+  await writeGenerated(fileURLToPath(target),gzipSync(JSON.stringify(packet)+'\n',{level:6}));
+  return {stage,elevationRevision:packet.elevationRevision,bindingRevision};
+}
+
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+  const stages=process.argv.length>2?process.argv.slice(2).map(Number):ctePilotStages;
+  for(const stage of stages)console.log(await buildCteCampaign(stage));
+}

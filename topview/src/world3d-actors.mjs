@@ -22,7 +22,7 @@ export function modelKind(unit,battle){
   if(battle.tvMap3&&battle.honroStage===8&&unit.id.startsWith('bier-knot-'))return 'binding_post';
   if(battle.tvMap3&&battle.honroStage===10&&unit.id==='sodan-binding')return 'binding_wood';
   if(battle.tvMap3&&battle.honroStage===10&&unit.id==='boss')return 'sodan';
-  if(unit.id==='objective'&&battle.tvMap3){
+  if(unit.id==='objective'&&(battle.tvMap3||battle.tvCteCampaign)){
     if(battle.honroStage===2)return 'funeral_bier';
     if(battle.honroStage===4)return 'refuge_gate';
     if(battle.honroStage===6)return 'field_stretcher';

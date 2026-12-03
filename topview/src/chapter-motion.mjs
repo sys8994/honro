@@ -8,16 +8,21 @@ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export function installChapterMotion(product){
   function step(e,u,point,budget){
     if(budget<=0)return 0;
-    const a=center(u),len=distance(a,point);if(len<.01)return 0;
+    const cte=e.b?.tvCteCampaign&&product.space.walk;
+    const a=cte?e.walkOrigin(u):center(u),len=distance(a,point);if(len<.01)return 0;
     const travel=Math.min(len,budget),vx=(point.x-a.x)/len,vy=(point.y-a.y)/len;
-    const dest=product.space.move(a,vx*travel,vy*travel,u.r,false),moved=distance(a,dest);
+    const dest=cte?product.space.walk(a,travel===len?point:{x:a.x+vx*travel,y:a.y+vy*travel},u.r).point:
+      product.space.move(a,vx*travel,vy*travel,u.r,false);
+    const moved=distance(a,dest);
     if(moved<.001)return 0;
+    if(cte&&dest.surfaceId)u.tvCteSupport=dest;
     u.x=dest.x;u.y=dest.y+u.h/2;u.tvStride=(u.tvStride||0)+moved;u.moving=.15;e.face(u,vx,vy);return moved;
   }
   function follow(e,u,goal,budget){
     if(!alive(u)||!goal||distance(center(u),goal)<2)return 0;
     if(!u.tvEscortPath?.length||!u.tvEscortGoal||distance(u.tvEscortGoal,goal)>26){
-      u.tvEscortPath=product.space.route(center(u),goal,u.r);u.tvEscortGoal={...goal};
+      const from=e.b?.tvCteCampaign?e.walkOrigin(u):center(u);
+      u.tvEscortPath=product.space.route(from,goal,u.r);u.tvEscortGoal={...goal};
     }
     let traveled=0;
     while(budget>.01&&u.tvEscortPath.length){
@@ -39,11 +44,12 @@ export function installChapterMotion(product){
     if(q.tvCarBudget==null){
       const threatened=v=>{
         if(v.honroObjectiveTarget||distance(center(v),center(car))>=690)return false;
-        if(!b.tvMap3)return true;
+        if(!b.tvMap3&&!b.tvCteCampaign)return true;
         const from=e.aimWorld(v),to=e.aimWorld(car);
         if(Math.abs(from.z-to.z)>=2.2||e.combat3d.collision.sweep(from,to,.06))return false;
         const melee=v.loadout.every(skill=>skill.startsWith('HBM'));
-        return !melee||!product.space.nearest(center(v),center(car),v.r);
+        return !melee||!product.space.nearest(b.tvCteCampaign?e.walkOrigin(v):center(v),
+          b.tvCteCampaign?e.walkOrigin(car):center(car),v.r);
       };
       const threat=e.actors(1).some(threatened);
       q.tvCarBudget=threat||(b.honroState.carriagePauseUntilRound??-1)>=b.round?0:560;}

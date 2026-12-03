@@ -130,11 +130,20 @@ function prepareSpawn(b,st,a,hero){
    const space={...b,units:[...b.units,...list]},flying=!!W.archetypes[kind]?.flying;
    // Authored opt-in: reserve the same full-body air clearance used by flying
    // movement, including one-way branches. Other spawn policies stay unchanged.
-   const accept=a.tvAuthored?(x,y)=>G.HonroTopview.spatial.levelAt(x,y-u.h*.5)===a.tvLevel:
+   const authoredSurface=b.tvCteCampaign?a.tvSurface:null;
+   const surfaceAt=authoredSurface?(x,y)=>G.HonroTopview.space.surface({x,y:y-u.h*.5,surfaceId:authoredSurface.surfaceId}):null;
+   const accept=surfaceAt?(x,y)=>{
+     const ground=surfaceAt(x,y);
+     return ground&&Math.abs(ground.z-authoredSurface.z)<=.5&&(!flying||C.flightClear({b:space},u,{x,y}));
+   }:a.tvAuthored?(x,y)=>G.HonroTopview.spatial.levelAt(x,y-u.h*.5)===a.tvLevel:
      flying&&a.requireFlightClearance?(x,y)=>C.flightClear({b:space},u,{x,y}):null;
    const position=G.HonroTerrain.place(space,u,{flying,maxDistance:a.maxDistance??1600,clearance:a.clearance??18,accept});
    if(!position)return null;
    Object.assign(u,position,{honroContributionId:'wave:'+(a.contributionSource||a.source||[a.type,a.kind,a.x,a.y].join(':'))+':'+i,id:(ambush?'sniper-crow-':'event-')+id,awake:true,aggroUntil:b.round+(ambush?6:3),spawnX:position.x,spawnY:position.y});
+   if(surfaceAt&&!flying){
+     const ground=surfaceAt(position.x,position.y);
+     u.tvCteSupport={x:position.x,y:position.y-u.h*.5,z:ground.z,surfaceId:ground.surfaceId};
+   }
    if(a.source)u.honroSpawnSource=a.source;
    if(ambush){u.group=-2;u.honroTargetId=archer.id;u.honroTargetUntil=b.round+5;}
    if(!ambush&&!a.tvAuthored)G.HonroMonsterDiversity?.spawn(space,u,a.diversitySource||a.source,(a.diversityOffset||0)+i);
