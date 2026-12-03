@@ -1,0 +1,1972 @@
+{
+  "url": "http://127.0.0.1:3802/?field=cte2-pilot",
+  "actions": [
+    {
+      "atSec": 33.91,
+      "label": "entry",
+      "state": {
+        "screen": "battle",
+        "stage": 1,
+        "mode": "campaign",
+        "map3": false,
+        "custom": false,
+        "world": true,
+        "cte": true,
+        "step": 0.03333333333333333,
+        "phase": "aim",
+        "side": 0,
+        "round": 1,
+        "shot": 0,
+        "seed": 19388,
+        "rng": 19388,
+        "revision": "cte1-9dfc672a3e05583d",
+        "mapId": "act1-01-cte2",
+        "bindingRevision": "cte2-0a50c756d86dcb5c",
+        "renderRevision": "cte1-9dfc672a3e05583d",
+        "profileKey": "honro-cte2-pilot:honro-topview-1-profile-v1",
+        "difficulty": "normal",
+        "playback": {
+          "enemy": 1.5,
+          "player": 1.5
+        },
+        "cleared": [],
+        "heroes": {
+          "mage": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "M01": 1
+            }
+          },
+          "archer": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "A01": 1
+            }
+          },
+          "knight": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "S00": 1
+            }
+          },
+          "occultist": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "O01": 1,
+              "O06": 1
+            }
+          }
+        },
+        "recruited": [
+          "archer"
+        ],
+        "actor": {
+          "id": "p-archer",
+          "side": 0,
+          "hp": 365,
+          "maxHp": 365,
+          "move": 1100,
+          "r": 22,
+          "foot": {
+            "x": 11.199999999999998,
+            "y": 46.79999999999999,
+            "z": 0.18334999999999962
+          },
+          "path": 0,
+          "turn": false,
+          "dead": false,
+          "stride": 0,
+          "convoyStep": 0,
+          "surfaceId": "ground"
+        },
+        "car": null,
+        "enemies": 8,
+        "objective": "연목 나루 방향 · 고개 끝까지 이동",
+        "destination": {
+          "x": 6660,
+          "y": 1440,
+          "z": 7.28,
+          "surfaceId": "ground"
+        },
+        "events": [],
+        "eventFlags": [],
+        "airWarning": null,
+        "airReleased": false,
+        "dialogue": {
+          "index": 0,
+          "who": "설오",
+          "text": "이 고개만 넘으면 연목 나루다. 해가 더 기울기 전에 내려가야 해.",
+          "row": "1.story:ef0399ec3f",
+          "card": null,
+          "after": "entry",
+          "storyCamera": {
+            "x": 1259.9999999999998,
+            "y": 5198.236363636363,
+            "scale": 1.2088888888888891,
+            "manual": false,
+            "cameraToken": "4087fc8c-1510-47e3-a674-c467b07fa019:1",
+            "cameraIntent": 0
+          }
+        },
+        "camera": {
+          "yaw": 0,
+          "pitch": 0.767944870877505,
+          "zoom": 1.1560000000000001,
+          "manual": true,
+          "at": [
+            895.9999999999999,
+            2489.990894429841
+          ],
+          "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+        },
+        "error": null,
+        "canInput": false,
+        "done": false,
+        "modal": ""
+      },
+      "input": null
+    },
+    {
+      "atSec": 57.18,
+      "label": "default campaign camera",
+      "state": {
+        "screen": "battle",
+        "stage": 1,
+        "mode": "campaign",
+        "map3": false,
+        "custom": false,
+        "world": true,
+        "cte": true,
+        "step": 0.03333333333333333,
+        "phase": "aim",
+        "side": 0,
+        "round": 1,
+        "shot": 0,
+        "seed": 19388,
+        "rng": 19388,
+        "revision": "cte1-9dfc672a3e05583d",
+        "mapId": "act1-01-cte2",
+        "bindingRevision": "cte2-0a50c756d86dcb5c",
+        "renderRevision": "cte1-9dfc672a3e05583d",
+        "profileKey": "honro-cte2-pilot:honro-topview-1-profile-v1",
+        "difficulty": "normal",
+        "playback": {
+          "enemy": 1.5,
+          "player": 1.5
+        },
+        "cleared": [],
+        "heroes": {
+          "mage": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "M01": 1
+            }
+          },
+          "archer": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "A01": 1
+            }
+          },
+          "knight": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "S00": 1
+            }
+          },
+          "occultist": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "O01": 1,
+              "O06": 1
+            }
+          }
+        },
+        "recruited": [
+          "archer"
+        ],
+        "actor": {
+          "id": "p-archer",
+          "side": 0,
+          "hp": 365,
+          "maxHp": 365,
+          "move": 1100,
+          "r": 22,
+          "foot": {
+            "x": 11.359999999999998,
+            "y": 47.20888888888888,
+            "z": 0.19492909999999963
+          },
+          "path": 0,
+          "turn": false,
+          "dead": false,
+          "stride": 49.39635614091387,
+          "convoyStep": 0,
+          "surfaceId": "ground"
+        },
+        "car": null,
+        "enemies": 8,
+        "objective": "연목 나루 방향 · 고개 끝까지 이동",
+        "destination": {
+          "x": 6660,
+          "y": 1440,
+          "z": 7.28,
+          "surfaceId": "ground"
+        },
+        "events": [],
+        "eventFlags": [],
+        "airWarning": null,
+        "airReleased": false,
+        "dialogue": null,
+        "camera": {
+          "yaw": 0,
+          "pitch": 0.767944870877505,
+          "zoom": 1.7000000000000002,
+          "manual": false,
+          "at": [
+            905.332282345379,
+            2557.7563016207
+          ],
+          "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+        },
+        "error": null,
+        "canInput": true,
+        "done": false,
+        "modal": ""
+      },
+      "input": null
+    },
+    {
+      "atSec": 70.37,
+      "label": "wheel out campaign camera",
+      "state": {
+        "screen": "battle",
+        "stage": 1,
+        "mode": "campaign",
+        "map3": false,
+        "custom": false,
+        "world": true,
+        "cte": true,
+        "step": 0.03333333333333333,
+        "phase": "aim",
+        "side": 0,
+        "round": 1,
+        "shot": 0,
+        "seed": 19388,
+        "rng": 19388,
+        "revision": "cte1-9dfc672a3e05583d",
+        "mapId": "act1-01-cte2",
+        "bindingRevision": "cte2-0a50c756d86dcb5c",
+        "renderRevision": "cte1-9dfc672a3e05583d",
+        "profileKey": "honro-cte2-pilot:honro-topview-1-profile-v1",
+        "difficulty": "normal",
+        "playback": {
+          "enemy": 1.5,
+          "player": 1.5
+        },
+        "cleared": [],
+        "heroes": {
+          "mage": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "M01": 1
+            }
+          },
+          "archer": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "A01": 1
+            }
+          },
+          "knight": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "S00": 1
+            }
+          },
+          "occultist": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "O01": 1,
+              "O06": 1
+            }
+          }
+        },
+        "recruited": [
+          "archer"
+        ],
+        "actor": {
+          "id": "p-archer",
+          "side": 0,
+          "hp": 365,
+          "maxHp": 365,
+          "move": 1100,
+          "r": 22,
+          "foot": {
+            "x": 11.359999999999998,
+            "y": 47.20888888888888,
+            "z": 0.19492909999999963
+          },
+          "path": 0,
+          "turn": false,
+          "dead": false,
+          "stride": 49.39635614091387,
+          "convoyStep": 0,
+          "surfaceId": "ground"
+        },
+        "car": null,
+        "enemies": 8,
+        "objective": "연목 나루 방향 · 고개 끝까지 이동",
+        "destination": {
+          "x": 6660,
+          "y": 1440,
+          "z": 7.28,
+          "surfaceId": "ground"
+        },
+        "events": [],
+        "eventFlags": [],
+        "airWarning": null,
+        "airReleased": false,
+        "dialogue": null,
+        "camera": {
+          "yaw": 0,
+          "pitch": 0.767944870877505,
+          "zoom": 1.1560000000000001,
+          "manual": true,
+          "at": [
+            893.9026973092925,
+            2588.1729223172674
+          ],
+          "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+        },
+        "error": null,
+        "canInput": true,
+        "done": false,
+        "modal": ""
+      },
+      "input": null
+    },
+    {
+      "atSec": 79.01,
+      "label": "set enemy playback in Settings",
+      "state": {
+        "screen": "battle",
+        "stage": 1,
+        "mode": "campaign",
+        "map3": false,
+        "custom": false,
+        "world": true,
+        "cte": true,
+        "step": 0.03333333333333333,
+        "phase": "aim",
+        "side": 0,
+        "round": 1,
+        "shot": 0,
+        "seed": 19388,
+        "rng": 19388,
+        "revision": "cte1-9dfc672a3e05583d",
+        "mapId": "act1-01-cte2",
+        "bindingRevision": "cte2-0a50c756d86dcb5c",
+        "renderRevision": "cte1-9dfc672a3e05583d",
+        "profileKey": "honro-cte2-pilot:honro-topview-1-profile-v1",
+        "difficulty": "normal",
+        "playback": {
+          "enemy": 4,
+          "player": 1.5
+        },
+        "cleared": [],
+        "heroes": {
+          "mage": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "M01": 1
+            }
+          },
+          "archer": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "A01": 1
+            }
+          },
+          "knight": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "S00": 1
+            }
+          },
+          "occultist": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "O01": 1,
+              "O06": 1
+            }
+          }
+        },
+        "recruited": [
+          "archer"
+        ],
+        "actor": {
+          "id": "p-archer",
+          "side": 0,
+          "hp": 365,
+          "maxHp": 365,
+          "move": 1100,
+          "r": 22,
+          "foot": {
+            "x": 11.359999999999998,
+            "y": 47.20888888888888,
+            "z": 0.19492909999999963
+          },
+          "path": 0,
+          "turn": false,
+          "dead": false,
+          "stride": 49.39635614091387,
+          "convoyStep": 0,
+          "surfaceId": "ground"
+        },
+        "car": null,
+        "enemies": 8,
+        "objective": "연목 나루 방향 · 고개 끝까지 이동",
+        "destination": {
+          "x": 6660,
+          "y": 1440,
+          "z": 7.28,
+          "surfaceId": "ground"
+        },
+        "events": [],
+        "eventFlags": [],
+        "airWarning": null,
+        "airReleased": false,
+        "dialogue": null,
+        "camera": {
+          "yaw": 0,
+          "pitch": 0.767944870877505,
+          "zoom": 1.1560000000000001,
+          "manual": true,
+          "at": [
+            893.9026973092925,
+            2588.1729223172674
+          ],
+          "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+        },
+        "error": null,
+        "canInput": true,
+        "done": false,
+        "modal": ""
+      },
+      "input": 4
+    },
+    {
+      "atSec": 111.57,
+      "label": "aim candidates",
+      "state": {
+        "screen": "battle",
+        "stage": 1,
+        "mode": "campaign",
+        "map3": false,
+        "custom": false,
+        "world": true,
+        "cte": true,
+        "step": 0.03333333333333333,
+        "phase": "aim",
+        "side": 0,
+        "round": 1,
+        "shot": 0,
+        "seed": 19388,
+        "rng": 19388,
+        "revision": "cte1-9dfc672a3e05583d",
+        "mapId": "act1-01-cte2",
+        "bindingRevision": "cte2-0a50c756d86dcb5c",
+        "renderRevision": "cte1-9dfc672a3e05583d",
+        "profileKey": "honro-cte2-pilot:honro-topview-1-profile-v1",
+        "difficulty": "normal",
+        "playback": {
+          "enemy": 4,
+          "player": 1.5
+        },
+        "cleared": [],
+        "heroes": {
+          "mage": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "M01": 1
+            }
+          },
+          "archer": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "A01": 1
+            }
+          },
+          "knight": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "S00": 1
+            }
+          },
+          "occultist": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "O01": 1,
+              "O06": 1
+            }
+          }
+        },
+        "recruited": [
+          "archer"
+        ],
+        "actor": {
+          "id": "p-archer",
+          "side": 0,
+          "hp": 365,
+          "maxHp": 365,
+          "move": 1100,
+          "r": 22,
+          "foot": {
+            "x": 11.359999999999998,
+            "y": 47.20888888888888,
+            "z": 0.19492909999999963
+          },
+          "path": 0,
+          "turn": false,
+          "dead": false,
+          "stride": 49.39635614091387,
+          "convoyStep": 0,
+          "surfaceId": "ground"
+        },
+        "car": null,
+        "enemies": 8,
+        "objective": "연목 나루 방향 · 고개 끝까지 이동",
+        "destination": {
+          "x": 6660,
+          "y": 1440,
+          "z": 7.28,
+          "surfaceId": "ground"
+        },
+        "events": [],
+        "eventFlags": [],
+        "airWarning": null,
+        "airReleased": false,
+        "dialogue": null,
+        "camera": {
+          "yaw": 0,
+          "pitch": 0.767944870877505,
+          "zoom": 1.1560000000000001,
+          "manual": true,
+          "at": [
+            893.9026973092925,
+            2588.1729223172674
+          ],
+          "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+        },
+        "error": null,
+        "canInput": true,
+        "done": false,
+        "modal": ""
+      },
+      "input": [
+        [
+          "foe-1",
+          6,
+          1,
+          true
+        ],
+        [
+          "foe-0",
+          -2,
+          1,
+          true
+        ],
+        [
+          "watch-1-pine-2-1",
+          14,
+          1,
+          false
+        ],
+        [
+          "foe-2",
+          14,
+          1,
+          false
+        ]
+      ]
+    },
+    {
+      "atSec": 129.12,
+      "label": "A01 mouse charge/release",
+      "state": {
+        "screen": "battle",
+        "stage": 1,
+        "mode": "campaign",
+        "map3": false,
+        "custom": false,
+        "world": true,
+        "cte": true,
+        "step": 0.03333333333333333,
+        "phase": "review",
+        "side": 0,
+        "round": 1,
+        "shot": 1,
+        "seed": 19388,
+        "rng": 1831585201,
+        "revision": "cte1-9dfc672a3e05583d",
+        "mapId": "act1-01-cte2",
+        "bindingRevision": "cte2-0a50c756d86dcb5c",
+        "renderRevision": "cte1-9dfc672a3e05583d",
+        "profileKey": "honro-cte2-pilot:honro-topview-1-profile-v1",
+        "difficulty": "normal",
+        "playback": {
+          "enemy": 4,
+          "player": 1.5
+        },
+        "cleared": [],
+        "heroes": {
+          "mage": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "M01": 1
+            }
+          },
+          "archer": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "A01": 1
+            }
+          },
+          "knight": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "S00": 1
+            }
+          },
+          "occultist": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "O01": 1,
+              "O06": 1
+            }
+          }
+        },
+        "recruited": [
+          "archer"
+        ],
+        "actor": {
+          "id": "p-archer",
+          "side": 0,
+          "hp": 365,
+          "maxHp": 365,
+          "move": 1100,
+          "r": 22,
+          "foot": {
+            "x": 11.359999999999998,
+            "y": 47.20888888888888,
+            "z": 0.19492909999999963
+          },
+          "path": 0,
+          "turn": false,
+          "dead": false,
+          "stride": 49.39635614091387,
+          "convoyStep": 0,
+          "surfaceId": "ground"
+        },
+        "car": null,
+        "enemies": 8,
+        "objective": "연목 나루 방향 · 고개 끝까지 이동",
+        "destination": {
+          "x": 6660,
+          "y": 1440,
+          "z": 7.28,
+          "surfaceId": "ground"
+        },
+        "events": [],
+        "eventFlags": [],
+        "airWarning": null,
+        "airReleased": false,
+        "dialogue": null,
+        "camera": {
+          "yaw": 0,
+          "pitch": 0.767944870877505,
+          "zoom": 1.1560000000000001,
+          "manual": false,
+          "at": [
+            1265.1181317060752,
+            2557.556788642498
+          ],
+          "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+        },
+        "error": null,
+        "canInput": false,
+        "done": false,
+        "modal": ""
+      },
+      "input": {
+        "spec": {
+          "key": "A01",
+          "angle": 5.344224211961743,
+          "power": 1,
+          "elevation": 6,
+          "from": {
+            "x": 11.359999999999998,
+            "y": 47.20888888888888,
+            "z": 0.19492909999999963
+          },
+          "predicted": {
+            "x": 15.957159708292718,
+            "y": 46.77905239955089,
+            "z": 1.7594439951930296
+          },
+          "id": "foe-1",
+          "shownUnit": "foe-1",
+          "displayed": {
+            "angle": 5.344224211961743,
+            "power": 1,
+            "elevation": 6,
+            "xyz": {
+              "x": 15.957159708292718,
+              "y": 46.77905239955089,
+              "z": 1.7594439951930296
+            }
+          }
+        },
+        "owner": "p-archer",
+        "contact": {
+          "xyz": {
+            "x": 15.957159708292718,
+            "y": 46.77905239955089,
+            "z": 1.7594439951930296
+          },
+          "id": "foe-1"
+        },
+        "afterHP": 1,
+        "errorMeters": 0.0,
+        "displayMatches": true,
+        "displayImpactErrorMeters": 0.0,
+        "target": "foe-1",
+        "targetWasHit": true,
+        "verticalDifference": 0.010944724999999683,
+        "shot": 1
+      }
+    },
+    {
+      "atSec": 355.26,
+      "label": "reload and Continue",
+      "state": {
+        "screen": "battle",
+        "stage": 1,
+        "mode": "campaign",
+        "map3": false,
+        "custom": false,
+        "world": true,
+        "cte": true,
+        "step": 0.03333333333333333,
+        "phase": "aim",
+        "side": 0,
+        "round": 2,
+        "shot": 2,
+        "seed": 19388,
+        "rng": 1831585201,
+        "revision": "cte1-9dfc672a3e05583d",
+        "mapId": "act1-01-cte2",
+        "bindingRevision": "cte2-0a50c756d86dcb5c",
+        "renderRevision": "cte1-9dfc672a3e05583d",
+        "profileKey": "honro-cte2-pilot:honro-topview-1-profile-v1",
+        "difficulty": "normal",
+        "playback": {
+          "enemy": 4,
+          "player": 1.5
+        },
+        "cleared": [],
+        "heroes": {
+          "mage": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "M01": 1
+            }
+          },
+          "archer": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "A01": 1
+            }
+          },
+          "knight": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "S00": 1
+            }
+          },
+          "occultist": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "O01": 1,
+              "O06": 1
+            }
+          }
+        },
+        "recruited": [
+          "archer"
+        ],
+        "actor": {
+          "id": "p-archer",
+          "side": 0,
+          "hp": 341,
+          "maxHp": 365,
+          "move": 1100,
+          "r": 22,
+          "foot": {
+            "x": 11.359999999999998,
+            "y": 47.20888888888888,
+            "z": 0.19492909999999963
+          },
+          "path": 0,
+          "turn": false,
+          "dead": false,
+          "stride": 49.39635614091387,
+          "convoyStep": 0,
+          "surfaceId": "ground"
+        },
+        "car": null,
+        "enemies": 8,
+        "objective": "연목 나루 방향 · 고개 끝까지 이동",
+        "destination": {
+          "x": 6660,
+          "y": 1440,
+          "z": 7.28,
+          "surfaceId": "ground"
+        },
+        "events": [],
+        "eventFlags": [],
+        "airWarning": null,
+        "airReleased": false,
+        "dialogue": null,
+        "camera": {
+          "yaw": 0,
+          "pitch": 0.767944870877505,
+          "zoom": 1.7000000000000002,
+          "manual": false,
+          "at": [
+            908.7999999999998,
+            2563.8488888888883
+          ],
+          "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+        },
+        "error": null,
+        "canInput": true,
+        "done": false,
+        "modal": ""
+      },
+      "input": {
+        "size": 39506,
+        "stage": 1,
+        "revision": "cte1-9dfc672a3e05583d",
+        "shot": 2,
+        "index": null,
+        "phase": "aim"
+      }
+    },
+    {
+      "atSec": 370.59,
+      "label": "right-click cart",
+      "state": {
+        "screen": "battle",
+        "stage": 1,
+        "mode": "campaign",
+        "map3": false,
+        "custom": false,
+        "world": true,
+        "cte": true,
+        "step": 0.03333333333333333,
+        "phase": "aim",
+        "side": 0,
+        "round": 2,
+        "shot": 2,
+        "seed": 19388,
+        "rng": 1831585201,
+        "revision": "cte1-9dfc672a3e05583d",
+        "mapId": "act1-01-cte2",
+        "bindingRevision": "cte2-0a50c756d86dcb5c",
+        "renderRevision": "cte1-9dfc672a3e05583d",
+        "profileKey": "honro-cte2-pilot:honro-topview-1-profile-v1",
+        "difficulty": "normal",
+        "playback": {
+          "enemy": 4,
+          "player": 1.5
+        },
+        "cleared": [],
+        "heroes": {
+          "mage": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "M01": 1
+            }
+          },
+          "archer": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "A01": 1
+            }
+          },
+          "knight": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "S00": 1
+            }
+          },
+          "occultist": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "O01": 1,
+              "O06": 1
+            }
+          }
+        },
+        "recruited": [
+          "archer"
+        ],
+        "actor": {
+          "id": "p-archer",
+          "side": 0,
+          "hp": 341,
+          "maxHp": 365,
+          "move": 1070.4931296257714,
+          "r": 22,
+          "foot": {
+            "x": 11.527803003414455,
+            "y": 46.872196996585544,
+            "z": 0.18867561474537292
+          },
+          "path": 31,
+          "turn": false,
+          "dead": false,
+          "stride": 93.65666170225657,
+          "convoyStep": 0,
+          "surfaceId": "ground"
+        },
+        "car": null,
+        "enemies": 8,
+        "objective": "연목 나루 방향 · 고개 끝까지 이동",
+        "destination": {
+          "x": 6660,
+          "y": 1440,
+          "z": 7.28,
+          "surfaceId": "ground"
+        },
+        "events": [],
+        "eventFlags": [],
+        "airWarning": null,
+        "airReleased": false,
+        "dialogue": null,
+        "camera": {
+          "yaw": 0,
+          "pitch": 0.767944870877505,
+          "zoom": 1.7000000000000002,
+          "manual": false,
+          "at": [
+            1420.3693303764219,
+            2193.4237162442105
+          ],
+          "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+        },
+        "error": null,
+        "canInput": true,
+        "done": false,
+        "modal": ""
+      },
+      "input": {
+        "screen": [
+          589.9981681036154,
+          318.49996256553635
+        ],
+        "at": {
+          "x": 22.699999999999996,
+          "y": 34.8,
+          "z": 0.3126161249999998
+        },
+        "cost": 1310.6612170433211
+      }
+    },
+    {
+      "atSec": 458.71,
+      "label": "right-click cart",
+      "state": {
+        "screen": "battle",
+        "stage": 1,
+        "mode": "campaign",
+        "map3": false,
+        "custom": false,
+        "world": true,
+        "cte": true,
+        "step": 0.03333333333333333,
+        "phase": "aim",
+        "side": 0,
+        "round": 2,
+        "shot": 2,
+        "seed": 19388,
+        "rng": 1831585201,
+        "revision": "cte1-9dfc672a3e05583d",
+        "mapId": "act1-01-cte2",
+        "bindingRevision": "cte2-0a50c756d86dcb5c",
+        "renderRevision": "cte1-9dfc672a3e05583d",
+        "profileKey": "honro-cte2-pilot:honro-topview-1-profile-v1",
+        "difficulty": "normal",
+        "playback": {
+          "enemy": 4,
+          "player": 1.5
+        },
+        "cleared": [],
+        "heroes": {
+          "mage": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "M01": 1
+            }
+          },
+          "archer": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "A01": 1
+            }
+          },
+          "knight": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "S00": 1
+            }
+          },
+          "occultist": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "O01": 1,
+              "O06": 1
+            }
+          }
+        },
+        "recruited": [
+          "archer"
+        ],
+        "actor": {
+          "id": "p-archer",
+          "side": 0,
+          "hp": 341,
+          "maxHp": 365,
+          "move": 230.04868518135103,
+          "r": 22,
+          "foot": {
+            "x": 19.139084677219515,
+            "y": 38.64777196261929,
+            "z": -0.015621507082422246
+          },
+          "path": 1,
+          "turn": false,
+          "dead": false,
+          "stride": 1354.3233283688846,
+          "convoyStep": 0,
+          "surfaceId": "ground"
+        },
+        "car": null,
+        "enemies": 8,
+        "objective": "연목 나루 방향 · 고개 끝까지 이동",
+        "destination": {
+          "x": 6660,
+          "y": 1440,
+          "z": 7.28,
+          "surfaceId": "ground"
+        },
+        "events": [],
+        "eventFlags": [],
+        "airWarning": null,
+        "airReleased": false,
+        "dialogue": null,
+        "camera": {
+          "yaw": 0,
+          "pitch": 0.767944870877505,
+          "zoom": 1.7000000000000002,
+          "manual": false,
+          "at": [
+            1492.0332862590406,
+            2122.0293781811624
+          ],
+          "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+        },
+        "error": null,
+        "canInput": true,
+        "done": false,
+        "modal": ""
+      },
+      "input": {
+        "screen": [
+          858.5117488911948,
+          114.45080692314669
+        ],
+        "at": {
+          "x": 22.699999999999996,
+          "y": 34.8,
+          "z": 0.3126161249999998
+        },
+        "cost": 1233.6438238238475
+      }
+    },
+    {
+      "atSec": 471.81,
+      "label": "right-click cart",
+      "state": {
+        "screen": "battle",
+        "stage": 1,
+        "mode": "campaign",
+        "map3": false,
+        "custom": false,
+        "world": true,
+        "cte": true,
+        "step": 0.03333333333333333,
+        "phase": "aim",
+        "side": 0,
+        "round": 2,
+        "shot": 2,
+        "seed": 19388,
+        "rng": 1831585201,
+        "revision": "cte1-9dfc672a3e05583d",
+        "mapId": "act1-01-cte2",
+        "bindingRevision": "cte2-0a50c756d86dcb5c",
+        "renderRevision": "cte1-9dfc672a3e05583d",
+        "profileKey": "honro-cte2-pilot:honro-topview-1-profile-v1",
+        "difficulty": "normal",
+        "playback": {
+          "enemy": 4,
+          "player": 1.5
+        },
+        "cleared": [],
+        "heroes": {
+          "mage": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "M01": 1
+            }
+          },
+          "archer": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "A01": 1
+            }
+          },
+          "knight": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "S00": 1
+            }
+          },
+          "occultist": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "O01": 1,
+              "O06": 1
+            }
+          }
+        },
+        "recruited": [
+          "archer"
+        ],
+        "actor": {
+          "id": "p-archer",
+          "side": 0,
+          "hp": 341,
+          "maxHp": 365,
+          "move": 0,
+          "r": 22,
+          "foot": {
+            "x": 21.22246530156224,
+            "y": 36.39656086503722,
+            "z": 0.21147544440972135
+          },
+          "path": 1,
+          "turn": false,
+          "dead": false,
+          "stride": 1699.3963561409132,
+          "convoyStep": 0,
+          "surfaceId": "ground"
+        },
+        "car": null,
+        "enemies": 8,
+        "objective": "연목 나루 방향 · 고개 끝까지 이동",
+        "destination": {
+          "x": 6660,
+          "y": 1440,
+          "z": 7.28,
+          "surfaceId": "ground"
+        },
+        "events": [],
+        "eventFlags": [],
+        "airWarning": null,
+        "airReleased": false,
+        "dialogue": null,
+        "camera": {
+          "yaw": 0,
+          "pitch": 0.767944870877505,
+          "zoom": 1.7000000000000002,
+          "manual": false,
+          "at": [
+            1663.5696925946816,
+            1994.597892932594
+          ],
+          "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+        },
+        "error": null,
+        "canInput": true,
+        "done": false,
+        "modal": ""
+      },
+      "input": {
+        "screen": [
+          822.8663059928165,
+          153.24851252493232
+        ],
+        "at": {
+          "x": 22.699999999999996,
+          "y": 34.8,
+          "z": 0.3126161249999998
+        },
+        "cost": 393.1993793794275
+      }
+    },
+    {
+      "atSec": 473.99,
+      "label": "defend",
+      "state": {
+        "screen": "battle",
+        "stage": 1,
+        "mode": "campaign",
+        "map3": false,
+        "custom": false,
+        "world": true,
+        "cte": true,
+        "step": 0.03333333333333333,
+        "phase": "review",
+        "side": 0,
+        "round": 2,
+        "shot": 2,
+        "seed": 19388,
+        "rng": 1831585201,
+        "revision": "cte1-9dfc672a3e05583d",
+        "mapId": "act1-01-cte2",
+        "bindingRevision": "cte2-0a50c756d86dcb5c",
+        "renderRevision": "cte1-9dfc672a3e05583d",
+        "profileKey": "honro-cte2-pilot:honro-topview-1-profile-v1",
+        "difficulty": "normal",
+        "playback": {
+          "enemy": 4,
+          "player": 1.5
+        },
+        "cleared": [],
+        "heroes": {
+          "mage": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "M01": 1
+            }
+          },
+          "archer": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "A01": 1
+            }
+          },
+          "knight": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "S00": 1
+            }
+          },
+          "occultist": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "O01": 1,
+              "O06": 1
+            }
+          }
+        },
+        "recruited": [
+          "archer"
+        ],
+        "actor": {
+          "id": "p-archer",
+          "side": 0,
+          "hp": 356,
+          "maxHp": 365,
+          "move": 0,
+          "r": 22,
+          "foot": {
+            "x": 21.22246530156224,
+            "y": 36.39656086503722,
+            "z": 0.21147544440972135
+          },
+          "path": 0,
+          "turn": false,
+          "dead": false,
+          "stride": 1699.3963561409132,
+          "convoyStep": 0,
+          "surfaceId": "ground"
+        },
+        "car": null,
+        "enemies": 8,
+        "objective": "연목 나루 방향 · 고개 끝까지 이동",
+        "destination": {
+          "x": 6660,
+          "y": 1440,
+          "z": 7.28,
+          "surfaceId": "ground"
+        },
+        "events": [],
+        "eventFlags": [],
+        "airWarning": null,
+        "airReleased": false,
+        "dialogue": null,
+        "camera": {
+          "yaw": 0,
+          "pitch": 0.767944870877505,
+          "zoom": 1.7000000000000002,
+          "manual": false,
+          "at": [
+            1678.6467833236518,
+            1983.397381161657
+          ],
+          "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+        },
+        "error": null,
+        "canInput": false,
+        "done": false,
+        "modal": ""
+      },
+      "input": null
+    },
+    {
+      "atSec": 483.68,
+      "label": "cutscene 01-1",
+      "state": {
+        "screen": "battle",
+        "stage": 1,
+        "mode": "campaign",
+        "map3": false,
+        "custom": false,
+        "world": true,
+        "cte": true,
+        "step": 0.03333333333333333,
+        "phase": "transition",
+        "side": 0,
+        "round": 2,
+        "shot": 2,
+        "seed": 19388,
+        "rng": 1831585201,
+        "revision": "cte1-9dfc672a3e05583d",
+        "mapId": "act1-01-cte2",
+        "bindingRevision": "cte2-0a50c756d86dcb5c",
+        "renderRevision": "cte1-9dfc672a3e05583d",
+        "profileKey": "honro-cte2-pilot:honro-topview-1-profile-v1",
+        "difficulty": "normal",
+        "playback": {
+          "enemy": 4,
+          "player": 1.5
+        },
+        "cleared": [],
+        "heroes": {
+          "mage": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "M01": 1
+            }
+          },
+          "archer": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "A01": 1
+            }
+          },
+          "knight": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "S00": 1
+            }
+          },
+          "occultist": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "O01": 1,
+              "O06": 1
+            }
+          }
+        },
+        "recruited": [
+          "archer"
+        ],
+        "actor": {
+          "id": "p-archer",
+          "side": 0,
+          "hp": 356,
+          "maxHp": 365,
+          "move": 0,
+          "r": 22,
+          "foot": {
+            "x": 21.22246530156224,
+            "y": 36.39656086503722,
+            "z": 0.21147544440972135
+          },
+          "path": 0,
+          "turn": true,
+          "dead": false,
+          "stride": 1699.3963561409132,
+          "convoyStep": 0,
+          "surfaceId": "ground"
+        },
+        "car": null,
+        "enemies": 12,
+        "objective": "연목 나루 방향 · 고개 끝까지 이동",
+        "destination": {
+          "x": 6660,
+          "y": 1440,
+          "z": 7.28,
+          "surfaceId": "ground"
+        },
+        "events": [
+          "cart"
+        ],
+        "eventFlags": [
+          "event:cart"
+        ],
+        "airWarning": null,
+        "airReleased": false,
+        "dialogue": {
+          "index": 0,
+          "who": "설오",
+          "text": "수풀에서 산개가 튀어나온다. 수레 앞길부터 비워야겠어.",
+          "row": "1.events.cart:12ba459047",
+          "card": "01-1",
+          "after": null,
+          "storyCamera": {
+            "x": 2387.0136817977314,
+            "y": 4048.772098669329,
+            "scale": 1.2088888888888891,
+            "manual": false,
+            "cameraToken": "e1a53282-fac7-45e3-87ce-b82df4e508d8:1",
+            "cameraIntent": 3,
+            "viewYaw": 0,
+            "viewPitch": 0.767944870877505,
+            "cutscene": true
+          }
+        },
+        "camera": {
+          "yaw": 0,
+          "pitch": 0.767944870877505,
+          "zoom": 1.7000000000000002,
+          "manual": false,
+          "at": [
+            1697.431951500609,
+            1979.3996926827829
+          ],
+          "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+        },
+        "error": null,
+        "canInput": false,
+        "done": false,
+        "modal": ""
+      },
+      "input": {
+        "index": 0,
+        "who": "설오",
+        "text": "수풀에서 산개가 튀어나온다. 수레 앞길부터 비워야겠어.",
+        "row": "1.events.cart:12ba459047",
+        "card": "01-1",
+        "after": null,
+        "storyCamera": {
+          "x": 2387.0136817977314,
+          "y": 4048.772098669329,
+          "scale": 1.2088888888888891,
+          "manual": false,
+          "cameraToken": "e1a53282-fac7-45e3-87ce-b82df4e508d8:1",
+          "cameraIntent": 3,
+          "viewYaw": 0,
+          "viewPitch": 0.767944870877505,
+          "cutscene": true
+        }
+      }
+    },
+    {
+      "atSec": 539.62,
+      "label": "last visible state",
+      "state": {
+        "screen": "battle",
+        "stage": 1,
+        "mode": "campaign",
+        "map3": false,
+        "custom": false,
+        "world": true,
+        "cte": true,
+        "step": 0.03333333333333333,
+        "phase": "enemy",
+        "side": 1,
+        "round": 2,
+        "shot": 2,
+        "seed": 19388,
+        "rng": 1831585201,
+        "revision": "cte1-9dfc672a3e05583d",
+        "mapId": "act1-01-cte2",
+        "bindingRevision": "cte2-0a50c756d86dcb5c",
+        "renderRevision": "cte1-9dfc672a3e05583d",
+        "profileKey": "honro-cte2-pilot:honro-topview-1-profile-v1",
+        "difficulty": "normal",
+        "playback": {
+          "enemy": 4,
+          "player": 1.5
+        },
+        "cleared": [],
+        "heroes": {
+          "mage": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "M01": 1
+            }
+          },
+          "archer": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "A01": 1
+            }
+          },
+          "knight": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "S00": 1
+            }
+          },
+          "occultist": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "O01": 1,
+              "O06": 1
+            }
+          }
+        },
+        "recruited": [
+          "archer"
+        ],
+        "actor": {
+          "id": "event-4",
+          "side": 1,
+          "hp": 47,
+          "maxHp": 47,
+          "move": 550,
+          "r": 33,
+          "foot": {
+            "x": 55.4,
+            "y": 50,
+            "z": 2.2433009999999998
+          },
+          "path": 0,
+          "turn": false,
+          "dead": false,
+          "stride": 0,
+          "convoyStep": 0,
+          "surfaceId": null
+        },
+        "car": null,
+        "enemies": 12,
+        "objective": "연목 나루 방향 · 고개 끝까지 이동",
+        "destination": {
+          "x": 6660,
+          "y": 1440,
+          "z": 7.28,
+          "surfaceId": "ground"
+        },
+        "events": [
+          "cart"
+        ],
+        "eventFlags": [
+          "event:cart"
+        ],
+        "airWarning": null,
+        "airReleased": false,
+        "dialogue": null,
+        "camera": {
+          "yaw": 0,
+          "pitch": 0.767944870877505,
+          "zoom": 1.7000000000000002,
+          "manual": false,
+          "at": [
+            4125.466251389542,
+            2642.788667036977
+          ],
+          "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+        },
+        "error": null,
+        "canInput": false,
+        "done": false,
+        "modal": ""
+      },
+      "input": null
+    }
+  ],
+  "pageErrors": [],
+  "failedResponses": [],
+  "checkout": "aea6c13048d14d219033f2b7746d7bdbdcd800c6",
+  "scope": "actual mouse, keyboard and production title, turn, progression, save and scene controllers",
+  "browser": "156.0.8078.79",
+  "flags": [
+    "--no-sandbox",
+    "--disable-dev-shm-usage",
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader"
+  ],
+  "viewport": [
+    1180,
+    760
+  ],
+  "chapter1Layout": {
+    "anchors": {
+      "start": {
+        "x": 11.199999999999998,
+        "y": 46.79999999999999,
+        "z": 0.18334999999999962
+      },
+      "first": {
+        "x": 18,
+        "y": 45.2,
+        "z": 0.12076750000000003
+      },
+      "cart": {
+        "x": 22.699999999999996,
+        "y": 34.8,
+        "z": 0.3126161249999998
+      },
+      "more": {
+        "x": 47.2,
+        "y": 23,
+        "z": 3.25
+      },
+      "witness": {
+        "x": 47.2,
+        "y": 23,
+        "z": 3.25
+      },
+      "ridge": {
+        "x": 59.2,
+        "y": 12.8,
+        "z": 7.28
+      },
+      "exit": {
+        "x": 59.2,
+        "y": 12.8,
+        "z": 7.28
+      }
+    },
+    "convoy": [],
+    "events": [
+      [
+        "cart",
+        {
+          "region": {
+            "x": 2553.7499999999995,
+            "y": 3914.9999999999995,
+            "z": 0.31261612499999986,
+            "surfaceId": "ground",
+            "radius": 264.375,
+            "tvCteSite": true
+          }
+        }
+      ],
+      [
+        "more",
+        {
+          "region": {
+            "x": 5310,
+            "y": 2587.5,
+            "z": 3.25,
+            "surfaceId": "ground",
+            "radius": 270,
+            "tvCteSite": true
+          }
+        }
+      ],
+      [
+        "witness",
+        {
+          "region": {
+            "x": 5310,
+            "y": 2587.5,
+            "z": 3.25,
+            "surfaceId": "ground",
+            "radius": 270,
+            "tvCteSite": true
+          }
+        }
+      ],
+      [
+        "ridge",
+        {
+          "region": {
+            "x": 6660,
+            "y": 1440,
+            "z": 7.28,
+            "surfaceId": "ground",
+            "radius": 230.62499999999997,
+            "tvCteSite": true
+          }
+        }
+      ]
+    ],
+    "actors": [
+      {
+        "id": "p-archer",
+        "role": null,
+        "klass": "archer",
+        "side": 0,
+        "foot": {
+          "x": 11.359999999999998,
+          "y": 47.20888888888888,
+          "z": 0.19492909999999963
+        },
+        "hp": 365,
+        "radius": 0.19555555555555557,
+        "awake": true,
+        "loadout": [
+          "A01"
+        ]
+      },
+      {
+        "id": "foe-0",
+        "role": null,
+        "klass": "knight",
+        "side": 1,
+        "foot": {
+          "x": 19.399999999999995,
+          "y": 44.79999999999999,
+          "z": 0.0890309999999997
+        },
+        "hp": 76,
+        "radius": 0.28444444444444444,
+        "awake": false,
+        "loadout": [
+          "HBM01"
+        ]
+      },
+      {
+        "id": "foe-0-cluster",
+        "role": null,
+        "klass": "knight",
+        "side": 1,
+        "foot": {
+          "x": 21.1,
+          "y": 46.2,
+          "z": 0.10425787499999993
+        },
+        "hp": 76,
+        "radius": 0.28444444444444444,
+        "awake": false,
+        "loadout": [
+          "HBM01"
+        ]
+      },
+      {
+        "id": "foe-1",
+        "role": null,
+        "klass": "knight",
+        "side": 1,
+        "foot": {
+          "x": 16.8,
+          "y": 46.7,
+          "z": 0.18398437499999995
+        },
+        "hp": 76,
+        "radius": 0.3377777777777778,
+        "awake": false,
+        "loadout": [
+          "HBM03"
+        ]
+      },
+      {
+        "id": "foe-1-cluster",
+        "role": null,
+        "klass": "knight",
+        "side": 1,
+        "foot": {
+          "x": 14,
+          "y": 19.199999999999996,
+          "z": 1.25
+        },
+        "hp": 76,
+        "radius": 0.28444444444444444,
+        "awake": false,
+        "loadout": [
+          "HBM01"
+        ]
+      },
+      {
+        "id": "watch-1-pine-2-1",
+        "role": null,
+        "klass": "knight",
+        "side": 1,
+        "foot": {
+          "x": 16.4,
+          "y": 18.399999999999995,
+          "z": 1.25
+        },
+        "hp": 76,
+        "radius": 0.28444444444444444,
+        "awake": false,
+        "loadout": [
+          "HBM01"
+        ]
+      },
+      {
+        "id": "foe-2",
+        "role": null,
+        "klass": "knight",
+        "side": 1,
+        "foot": {
+          "x": 18.2,
+          "y": 17.5,
+          "z": 1.2504894818911378
+        },
+        "hp": 76,
+        "radius": 0.36444444444444446,
+        "awake": false,
+        "loadout": [
+          "HBM02"
+        ]
+      },
+      {
+        "id": "foe-3",
+        "role": null,
+        "klass": "archer",
+        "side": 1,
+        "foot": {
+          "x": 46.5,
+          "y": 41.39999999999999,
+          "z": 2.6638778750000003
+        },
+        "hp": 47,
+        "radius": 0.29333333333333333,
+        "awake": false,
+        "loadout": [
+          "HCW01",
+          "HCW02"
+        ]
+      },
+      {
+        "id": "foe-3-cluster",
+        "role": null,
+        "klass": "archer",
+        "side": 1,
+        "foot": {
+          "x": 49,
+          "y": 42.79999999999999,
+          "z": 2.518892499999999
+        },
+        "hp": 47,
+        "radius": 0.29333333333333333,
+        "awake": false,
+        "loadout": [
+          "HCW01",
+          "HCW02"
+        ]
+      }
+    ],
+    "victory": "arrival"
+  },
+  "chapter1Shot": {
+    "spec": {
+      "key": "A01",
+      "angle": 5.344224211961743,
+      "power": 1,
+      "elevation": 6,
+      "from": {
+        "x": 11.359999999999998,
+        "y": 47.20888888888888,
+        "z": 0.19492909999999963
+      },
+      "predicted": {
+        "x": 15.957159708292718,
+        "y": 46.77905239955089,
+        "z": 1.7594439951930296
+      },
+      "id": "foe-1",
+      "shownUnit": "foe-1",
+      "displayed": {
+        "angle": 5.344224211961743,
+        "power": 1,
+        "elevation": 6,
+        "xyz": {
+          "x": 15.957159708292718,
+          "y": 46.77905239955089,
+          "z": 1.7594439951930296
+        }
+      }
+    },
+    "owner": "p-archer",
+    "contact": {
+      "xyz": {
+        "x": 15.957159708292718,
+        "y": 46.77905239955089,
+        "z": 1.7594439951930296
+      },
+      "id": "foe-1"
+    },
+    "afterHP": 1,
+    "errorMeters": 0.0,
+    "displayMatches": true,
+    "displayImpactErrorMeters": 0.0,
+    "target": "foe-1",
+    "targetWasHit": true,
+    "verticalDifference": 0.010944724999999683,
+    "shot": 1
+  },
+  "failure": "TimeoutError('Locator.click: Timeout 25000ms exceeded.\\nCall log:\\n  - waiting for locator(\"[data-action=dialogue-next]:visible,.ui1-cinematic-actions button:visible:has-text(\\\\\"다음\\\\\")\").first\\n    - locator resolved to <button type=\"button\">다음</button>\\n  - attempting click action\\n    - waiting for element to be visible, enabled and stable\\n    - element is not stable\\n  - retrying click action\\n    - waiting for element to be visible, enabled and stable\\n  - element was detached from the DOM, retrying\\n')"
+}

@@ -1,5 +1,7 @@
 # MAP-DRAFT 1 · 의도 기반 맵 초안 생성
 
+연목과 상여길의 실전 제작, v2 수계와 캠페인 연동은 별도 보고서에 기록했다. [CTE2 검토판](WORLD_3D_CTE2_STATUS.ko.md)
+
 2026-12-03 · 검토 브랜치 `codex/map-draft-1`. 기획 `5c8c9403`과 PERF-VEG Step 2 `8f9449fb`를 계승하고, 작업 중 갱신된 master `fe1e546`을 통합했다. 고정 포격 구도와 좌우 어깨 설정, 허공터 설정 전환, 팔괘파의 최초 접촉 처리도 포함한다. [상세 기획](WORLD_3D_MAP_DRAFT_PLAN.ko.md) · [AI 맵 제작 SOP](WORLD_3D_MAP_DRAFT_SOP.ko.md) · [PERF-VEG Step 2](WORLD_3D_PERF_VEG_STATUS.ko.md#step-2--자연물-변형과-절벽-접지)
 
 ## 실행과 편집

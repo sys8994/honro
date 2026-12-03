@@ -1,0 +1,78 @@
+{
+  "chromium": "156.0.8078.79",
+  "viewportCssPx": {
+    "width": 1440,
+    "height": 900
+  },
+  "dpr": 1,
+  "flags": [
+    "--no-sandbox",
+    "--disable-dev-shm-usage",
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader"
+  ],
+  "reducedMotion": true,
+  "waterBeforeAfter": {
+    "sameWorldCamera": {
+      "target": [
+        43.50326085103711,
+        1.73,
+        54.92458341771321
+      ],
+      "span": 67.63556941995769,
+      "yaw": 0,
+      "pitch": 0.5585053567173488,
+      "position": [
+        43.50326085103711,
+        53.775478745810176,
+        138.21476086178387
+      ],
+      "orientation": [
+        -0.27563735393252425,
+        0,
+        0,
+        0.9612616964786833
+      ],
+      "projection": [
+        1.9007626010037777,
+        0,
+        0,
+        0,
+        0,
+        2.9042108776758226,
+        0,
+        0,
+        0,
+        0,
+        -1.0003174934560077,
+        -1,
+        0,
+        0,
+        -0.16002539947648062,
+        0
+      ]
+    },
+    "beforeSHA256": "c45cbcaa5d07c81897f6ccb68a55be374f80c151f93516acd43dcf25607fa89c",
+    "afterSHA256": "cc7fa5a4728a70577905af17b1195bb763877ee59a6b4d56e445fc9e4e94ebd8",
+    "grid": {
+      "cellMeters": 1,
+      "height": 110,
+      "origin": [
+        0,
+        0
+      ],
+      "width": 88
+    },
+    "beforeMapId": "act1-02-cte2",
+    "afterMapId": "act1-02-cte2",
+    "hiddenLayers": [
+      "doodads",
+      "units",
+      "locations"
+    ],
+    "beforeGenerator": "map-draft-v1",
+    "afterGenerator": "map-draft-v2",
+    "recipe": "water-test.mapplan.json",
+    "sameCanonicalSourcesReproduced": true
+  }
+}
