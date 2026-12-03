@@ -1,5 +1,9 @@
 # 연목 Full 3D 작업 상태
 
+## PERF-VEG Step 1 · 밀집 산림 편집과 공통 LOD
+
+검토 브랜치 `codex/perf-veg-step1`에서 CTE의 장식물 증분 편집, 구역별 인스턴싱, 소나무·바위·관목의 화면 크기 기준 LOD를 확인할 수 있다. 맵에디터와 F5 전투에서 예제 산림을 연다. [실행·전후 화면·계측](WORLD_3D_PERF_VEG_STATUS.ko.md)
+
 ## CTE1.9 · 지형과 물 렌더링 개선
 
 검토 브랜치 `codex/cte19-terrain-water-polish`에서 곡선 물가, 흐르는 거품, 낙수와 착수 표현, 사선 구조물 접합, 8방향 재질 블렌딩과 편집 갱신 개선을 확인할 수 있다. [전후 화면·영상과 검증](WORLD_3D_CTE19_STATUS.ko.md)
