@@ -18,7 +18,7 @@ const write=async(p,o)=>{await fs.mkdir(resolve(p,'..'),{recursive:true});await 
 const catalog=await read('topview/editable/terrain/doodads.json');
 const configs={
  1:{name:'고개 아래 주막',side:'west',expand:18,center:[-3.8,46.8],special:true,
-    props:[['hut',-5,4,1.55,.0],['shed',-5,-4,.95,0],['firewood-stack',-2.6,4.8,1.05,0],['cargo_basket',-2.5,3.8,1.0,0],['cargo_crate',-1.8,-4.6,1.0,0],['cut-log',-1.1,-3.8,1.2,0],['cut-log',1.1,3.8,1.0,0],['palisade',1.5,-5,1.2,1.57],['terrace_wall',1.5,5,1,1.57],['stone_lantern',-1.8,4.7,1,0],['jangseung-worn',4.8,2.2,.85,0]],
+    props:[['hut',-7,4,1.3,0],['shed',-7,-4,.9,0],['firewood-stack',-2.6,4.8,1.05,0],['cargo_basket',-2.5,3.8,1.0,0],['cargo_crate',-1.8,-4.6,1.0,0],['cut-log',-1.1,-3.8,1.2,0],['cut-log',1.1,3.8,1.0,0],['palisade',1.5,-5,1.2,1.57],['terrace_wall',1.5,5,1,1.57],['stone_lantern',-1.8,4.7,1,0],['jangseung-worn',4.8,2.2,.85,0]],
     scene:'A 주막 마당·생활 짐 → B 낮은 담장 끝과 장승 → C 숲 그늘·첫 전투 방향. 실제 처마등/평상/주모는 아래 소켓에 연결.'},
  3:{name:'서낭나루 내려가는 길',side:'west',expand:16,center:[-6,34],props:[['cargo_crate',-3,-4.5],['cargo_sack',-2,-4.2],['cut-log',0,4.6],['jangseung-quiet',2,4.4],['pine_a',-4,5.1]],scene:'나루의 강·잔교·창고 쪽을 바라보는 높은 안전 접근부.'},
  4:{name:'북문 바깥 길목',side:'south',expand:15,center:[49,87.5],props:[['palisade',-3,4.6,1.2,0],['cargo_sack',-2,-4.5],['grain_cart',-4,-4.8,.9,0],['cut-log',1,4.6],['jangseung-worn',3,-4.8]],scene:'목책과 피란민 짐. 산문 방어 이전의 잠시 숨 고르는 장소.'},
@@ -134,23 +134,27 @@ function paintOutsideRoute(map,points){
  createTerrainStroke(map).apply(paint,{tool:'material',material:'path'});
 }
 function propsAt(map,center,departure,route,cfg){
- const packet=buildCtePacket(map,catalog,{draft:true}),indexed=indexMapRows(map),editor=createEditorPlacements(packet,catalog,indexed);
+ const packet=fullPacket(map),indexed=indexMapRows(map),editor=createEditorPlacements(packet,catalog,indexed);
  const out=[],failed=[];
+ const pre=sampleCamp({editorMovement:editor.movement},center);
+ if(!pre)throw Error('camp support failed before prop placement');
  const core=rectAround(center,3.25,3.25),bp=fullBounds(map);
  const place=(asset,f,s,scale=1,rotation=0,index)=>{
   const p=shifted(center,f,s),def=catalog[asset],rad=Math.max(def.rx/40,def.ry/27.5)*scale;
   const id='rest-'+tag(stage)+'-prop-'+String(index+1).padStart(2,'0'),offsets=[[0,0]];
-  for(let r=.6;r<=2.5;r+=.6)for(let k=0;k<12;k++)offsets.push([r*Math.cos(k*Math.PI/6),r*Math.sin(k*Math.PI/6)]);
+  for(let r=.6;r<=3.6;r+=.6)for(let k=0;k<12;k++)offsets.push([r*Math.cos(k*Math.PI/6),r*Math.sin(k*Math.PI/6)]);
   for(const [dx,dy] of offsets){
    const x=r2(p[0]+dx),y=r2(p[1]+dy);
    if(!outsideRect([x-rad,y-rad,x+rad,y+rad])||!inside([x-rad,y-rad],bp)||!inside([x+rad,y+rad],bp))continue;
-   if(inside([x,y],[core[0]-rad*.7,core[1]-rad*.7,core[2]+rad*.7,core[3]+rad*.7]))continue;
+   if(inside([x,y],[core[0]-rad*.85,core[1]-rad*.85,core[2]+rad*.85,core[3]+rad*.85]))continue;
    if(route.some(q=>Math.hypot(q.x-x,q.y-y)<rad+1.0)||dist([x,y],departure)<rad+1.0)continue;
    const g=packet.editorSupportMovement.surfaceAt(x,y,Infinity,sourceSurface);
    if(!g||packet.editorSupportMovement.waterDepth(g)>.025)continue;
    const row={id,kind:'doodad',asset,x,y,rotation,scale,surfaceId:sourceSurface};
    const v=editor.preview(row);if(v.issue)continue;
-   writeMapRow(map,indexed,'entities',id,row);editor.update(new Set([id]),indexed);out.push({id,asset,x,y,z:v.row.z,scale,rotation});return;
+   writeMapRow(map,indexed,'entities',id,row);editor.update(new Set([id]),indexed);
+   if(!sampleCamp({editorMovement:editor.movement},center)){writeMapRow(map,indexed,'entities',id,null);editor.update(new Set([id]),indexed);continue;}
+   out.push({id,asset,x,y,z:v.row.z,scale,rotation});return;
   }
   failed.push({asset,target:p,id});
  };
@@ -173,7 +177,7 @@ for(const off of [0,-2,2,-4,4]){
   let map=extensionSide(old);
   const center=shifted(cfg.center,0,off),departure=shifted(center,stage===1?2.8:2.5,0);
   const removed=[],commands=[{operation:'resizeMap+extendTerrain',side:cfg.side,oldGrid:old.grid,newGrid:map.grid}];
-  const pad=rectAround(center,stage===1?5.2:4.5,stage===1?6:5.2);
+  const pad=stage===1?rectAround(shifted(center,-2.5,0),7.6,7.4):rectAround(center,4.5,5.8);
   const edge=cfg.side==='west'?[bounds[0]+.1,center[1]]:cfg.side==='east'?[bounds[2]-.1,center[1]]:[center[0],bounds[3]-.1];
   const edgeSupport=base.editorSupportMovement.surfaceAt(...edge,Infinity,sourceSurface);
   const z=stage===1?r2(actualStart.z-.9):r2((edgeSupport?.z??actualStart.z)-.08);
@@ -232,7 +236,7 @@ for(const off of [0,-2,2,-4,4]){
   const sockets=stage===1?{
    // These are authoring locations, not HMAP battle units or a new runtime schema.
    innkeeper:shifted(center,-1.5,2.7),platformA:shifted(center,-.8,-3.7),platformB:shifted(center,-2.8,-3.5),
-   lanternA:shifted(center,-4.2,3.0),lanternB:shifted(center,-4.2,4.5),lanternC:shifted(center,-3.3,2.0)
+   lanternA:shifted(center,-4.8,2.8),lanternB:shifted(center,-4.8,4.0),lanternC:shifted(center,-4.8,5.2)
   }:null;
   const socketFacts={};
   if(sockets)for(const [k,p] of Object.entries(sockets)){const q=onGround(full,p);socketFacts[k]={xy:p,support:q?xyz(q):null,model:k==='innkeeper'?'village_woman candidate; dedicated tavern owner visual pending':k.startsWith('lantern')?'warm hanging lantern asset pending; monster lantern forbidden':'pyeongsang asset pending'};}
