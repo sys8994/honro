@@ -61,6 +61,80 @@ export function placementOverlaps(a,b) {
   });
   return a.foundations.some(r=>b.foundations.some(s=>!separated(r,s)&&!separated(s,r)));
 }
+
+export function placementBounds({x,y,radius=0,foundations}) {
+  const bounds=[x-radius,y-radius,x+radius,y+radius];
+  for(const ring of foundations??[])for(const point of ring){
+    bounds[0]=Math.min(bounds[0],point.x);
+    bounds[1]=Math.min(bounds[1],point.y);
+    bounds[2]=Math.max(bounds[2],point.x);
+    bounds[3]=Math.max(bounds[3],point.y);
+  }
+  return bounds;
+}
+
+export function createCtePlacementIndex(rows=[]) {
+  const bucketMeters=4,maxBuckets=4096;
+  // A convex foundation accepts points infinitesimally outside an edge
+  // when its cross product rounds to zero.
+  const margin=1e-5;
+  const entries=new Map(),buckets=new Map(),large=new Set();
+  let nextOrder=0;
+
+  function bucketKeys(bounds) {
+    const [left,top,right,bottom]=bounds.map(n=>Math.floor(n/bucketMeters));
+    if(![left,top,right,bottom].every(Number.isSafeInteger)||(right-left+1)*(bottom-top+1)>maxBuckets)return;
+    const keys=[];
+    for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++)keys.push(x+','+y);
+    return keys;
+  }
+
+  function remove(id) {
+    const entry=entries.get(id);
+    if(!entry)return;
+    entries.delete(id);
+    if(!entry.keys)large.delete(entry);
+    for(const key of entry.keys??[]){
+      const bucket=buckets.get(key);
+      bucket.delete(entry);
+      if(!bucket.size)buckets.delete(key);
+    }
+  }
+
+  function add(row,order=entries.get(row.id)?.order??nextOrder) {
+    remove(row.id);
+    const bounds=placementBounds(row),keys=bucketKeys(bounds);
+    const entry={row,order,bounds,keys};
+    entries.set(row.id,entry);
+    nextOrder=Math.max(nextOrder,order+1);
+    if(!keys)large.add(entry);
+    for(const key of keys??[]){
+      if(!buckets.has(key))buckets.set(key,new Set());
+      buckets.get(key).add(entry);
+    }
+  }
+
+  function queryBounds(left,top,right,bottom) {
+    if(!entries.size)return [];
+    const keys=bucketKeys([left-margin,top-margin,right+margin,bottom+margin]);
+    let candidates=entries.values();
+    if(keys){
+      const local=new Set(large);
+      for(const key of keys)for(const entry of buckets.get(key)??[])local.add(entry);
+      candidates=local;
+    }
+    const matches=[];
+    for(const entry of candidates){
+      const [x,y,maxX,maxY]=entry.bounds;
+      if(maxX>=left-margin&&x<=right+margin&&maxY>=top-margin&&y<=bottom+margin)matches.push(entry);
+    }
+    return matches.sort((a,b)=>a.order-b.order).map(entry=>entry.row);
+  }
+
+  for(const row of rows)add(row);
+  return {add,remove,queryBounds,query:shape=>queryBounds(...placementBounds(shape)),get:id=>entries.get(id)?.row};
+}
+
 function edgeCut(a,b,c,d) {
   const dx=b.x-a.x,dy=b.y-a.y,ex=d.x-c.x,ey=d.y-c.y;
   const det=cross(dx,dy,ex,ey);
@@ -102,7 +176,7 @@ function footprintCuts(cuts,start,goal,points,r) {
   }
 }
 
-export function createCteMovement(packet,collision) {
+export function createCteMovement(packet,collision,{placementIndex}={}) {
   const {cte}=packet,bounds=cte.playBounds??packet.bounds;
   const terrainBounds=packet.bounds;
   const hasExterior=bounds.some((n,i)=>Math.abs(n-terrainBounds[i])>EPS);
@@ -135,7 +209,7 @@ export function createCteMovement(packet,collision) {
     }
     return areas;
   }
-  const props=(packet.placements??[]).filter(p=>p.blocksMovement);
+  const props=placementIndex??createCtePlacementIndex((packet.placements??[]).filter(p=>p.blocksMovement));
   const walkable = f=>f.landable&&f.normal.z>=MIN_NORMAL-EPS;
   const ground=(x,y)=>collision.support(x,y,Infinity,f=>f.landable&&f.surfaceId===terrainSurfaceId);
   const named=(x,y,id)=>collision.support(x,y,Infinity,f=>f.landable&&f.surfaceId===id);
@@ -197,7 +271,7 @@ export function createCteMovement(packet,collision) {
     if(occupied?.(p,r))return 'occupied by another actor';
     if(touchingCliff(p,r,links.get(p.surfaceId)))return 'footprint touches a cliff';
     if(touchingRampFill(p,r))return 'footprint touches solid ramp fill';
-    const prop=props.find(q=>q.id!==ignoreProp&&Math.abs(q.z-p.z)<1.9&&
+    const prop=props.query({x:p.x,y:p.y,radius:r}).find(q=>q.blocksMovement&&q.id!==ignoreProp&&Math.abs(q.z-p.z)<1.9&&
       (q.foundations?q.foundations.some(points=>touches(p,r,points)):distance(p,q)<q.radius+r-EPS));
     if(prop)return `footprint overlaps ${prop.id}`;
     const link=links.get(p.surfaceId);
@@ -275,7 +349,8 @@ export function createCteMovement(packet,collision) {
       if(t!==undefined)cuts.push(t);
       if(r)edge.points.forEach(closest);
     }
-    if(r)props.forEach(closest);
+    if(r)for(const prop of props.queryBounds(left-r,top-r,right+r,bottom+r))
+      if(prop.blocksMovement)closest(prop);
     cuts.sort((a,b)=>a-b);
     const dx=(goal.x-start.x)/length,dy=(goal.y-start.y)/length;
     let lo=0;

@@ -1,5 +1,5 @@
 import {buildWorldCollision} from '../world3d-collision.mjs';
-import {containsFootprint, createCteMovement, MAX_WALK_SLOPE, placementOverlaps} from './movement.mjs';
+import {containsFootprint, createCteMovement, createCtePlacementIndex, MAX_WALK_SLOPE, placementBounds, placementOverlaps} from './movement.mjs';
 import {area, compileWater, edgeAt, faceAt, previewFlood, refAt, referenceIndex, seedIndex, segmentRange, wetPolygon, WATER_DEPTH_LIMIT} from './water.mjs';
 import {connectorOverlap, validateWaterfall, waterfallCandidates} from './waterfalls.mjs';
 import {autoHydrology, resolveHydrology, trimAutoFall} from './hydrology.mjs';
@@ -602,8 +602,7 @@ function foundationSamples(rings) {
   });
 }
 
-/** Resolve a draft anchor against the current geometry and catalog. */
-export function resolveCtePlacement(row,{collision,movement,bounds,playBounds,doodads={},placements=[]}) {
+function resolveCteSupport(row,{collision,movement,bounds,playBounds,doodads={}}) {
   const prop=row.kind==='doodad'&&Object.hasOwn(doodads,row.asset)?doodads[row.asset]:undefined;
   const terrainDomain=!!prop&&!row.editorBuilding;
   const allowWater=!!prop||row.kind==='unit'&&cteActor(row)?.building===true;
@@ -648,12 +647,86 @@ export function resolveCtePlacement(row,{collision,movement,bounds,playBounds,do
       check(near,id,`wrong cliff socket height or direction at (${px}, ${py})`);
     }
   } else check(!collision.solidAt({x:px,y:py,z}),id,'airborne anchor lies inside terrain');
-  const placed={...row,z,radius,blocksMovement:!!prop?.movement,blocksProjectile:!!prop?.projectile,
+  return {...row,z,radius,blocksMovement:!!prop?.movement,blocksProjectile:!!prop?.projectile,
     ...(prop?{visual:doodadVisual(prop,scale)}:{}),...(foundations?{foundations}:{})};
-  for(const other of placements)
+}
+
+function validatePlacementOverlap(placed,others) {
+  const {id,x,y,z}=placed;
+  for(const other of others)
     if(other.id!==id)check(Math.abs(z-other.z)>2||!placementOverlaps(placed,other),
-      id,`footprint overlaps ${other.id} at (${px}, ${py})`);
+      id,`footprint overlaps ${other.id} at (${x}, ${y})`);
   return placed;
+}
+
+/** Resolve a draft anchor against the current geometry and catalog. */
+export function resolveCtePlacement(row,{placements=[],placementIndex,...support}) {
+  const placed=resolveCteSupport(row,support);
+  return validatePlacementOverlap(placed,placementIndex?.query(placed)??placements);
+}
+
+export function draftCtePlacement(row,collision,doodads) {
+  if(!row||!finite(row.x)||!finite(row.y))return;
+  const prop=row.kind==='doodad'&&Object.hasOwn(doodads,row.asset)?doodads[row.asset]:undefined;
+  const z=row.airborne&&finite(row.z)?row.z:
+    (collision.support(row.x,row.y,Infinity,f=>f.landable)?.z??0)+(finite(row.zOffset)?row.zOffset:0);
+  const scale=finite(row.scale)&&row.scale>0?row.scale:1;
+  return {...row,z,scale,invalid:true,...(prop?{visual:doodadVisual(prop,scale)}:{})};
+}
+
+// On terrain edits, retain known supports outside changed cell fans. Wet
+// surfaces can change far downstream, so new water-sensitive supports and
+// scenes with connectors must still be checked against the current collision.
+function draftSupports(cache,source,geometry,{collision,movement,doodads}) {
+  if(!cache)return row=>resolveCteSupport(row,{collision,movement,doodads});
+  const {materials,surfaceId,cliffEdges}=source.terrain;
+  const layout=JSON.stringify([source.grid,surfaceId,cliffEdges,movement.playBounds]);
+  const previous=cache.placementSupports;
+  const compatible=previous?.layout===layout&&previous.doodads===doodads;
+  const sameCollision=compatible&&previous.collision===collision;
+  const local=compatible&&!sameCollision&&!source.structures.length&&!previous.hasStructures;
+  const rows=new Map();
+  const {width,height,origin:[x,y],cellMeters:m}=geometry.grid;
+  const dirty=new Set();
+  if(local)for(const [i,cell] of geometry.cells.entries()){
+    const before=previous.geometry.cells[i];
+    const heightChanged=cell&&before&&cell!==before&&cell.some((tri,t)=>tri.some((point,p)=>point[2]!==before[t][p][2]));
+    if(materials[i]!==previous.materials[i]||Boolean(cell)!==Boolean(before)||heightChanged)dirty.add(i);
+  }
+  const stats=(cache.stats??={}).placementSupports??={runs:0,hits:0,ms:0};
+  cache.placementSupports={layout,collision,doodads,rows,geometry,materials:[...materials],
+    hasStructures:source.structures.length>0,hasWater:source.water.length>0};
+  const waterChanged=source.water.length>0||previous?.hasWater;
+
+  function affected(placed,prop) {
+    if(!dirty.size)return false;
+    const reach=prop?.type==='cliff'?prop.rimDistance/27.5:0;
+    const [left,top,right,bottom]=placementBounds({...placed,radius:Math.max(placed.radius,reach)});
+    const firstX=Math.max(0,Math.floor((left-x-EPS)/m)),lastX=Math.min(width-1,Math.floor((right-x+EPS)/m));
+    const firstY=Math.max(0,Math.floor((top-y-EPS)/m)),lastY=Math.min(height-1,Math.floor((bottom-y+EPS)/m));
+    for(let cy=firstY;cy<=lastY;cy++)for(let cx=firstX;cx<=lastX;cx++)if(dirty.has(cy*width+cx))return true;
+    return false;
+  }
+
+  return row=>{
+    const input=JSON.stringify(row),prior=compatible&&previous.rows.get(row.id);
+    const prop=row.kind==='doodad'&&Object.hasOwn(doodads,row.asset)?doodads[row.asset]:undefined;
+    if(prior?.input===input&&(sameCollision||
+      local&&(!waterChanged||prop||cteActor(row)?.building)&&!affected(prior.placed,prop))){
+      rows.set(row.id,prior);
+      stats.hits++;
+      return prior.placed;
+    }
+    const start=performance.now();
+    stats.runs++;
+    try {
+      const placed=resolveCteSupport(row,{collision,movement,doodads});
+      rows.set(row.id,{input,placed});
+      return placed;
+    } finally {
+      stats.ms+=performance.now()-start;
+    }
+  };
 }
 
 export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
@@ -763,19 +836,20 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
       ()=>collisionFor(mesh,bounds)):terrainCollision;
   if(memo&&!hasStructuralFaces)delete memo.sceneCollision;
   const movement=createCteMovement({cte,bounds},collision);
-  const placements=[];
+  const placements=[],placementIndex=createCtePlacementIndex();
+  const supportFor=draftSupports(memo,source,geometry,{collision,movement,doodads});
   for(const row of entities) {
     const placed=attempt(row,'entities',()=>{
       claim(row,'entities');
-      return resolveCtePlacement(row,{collision,movement,doodads,placements});
+      const support=supportFor(row);
+      return validatePlacementOverlap(support,placementIndex.query(support));
     });
-    if(placed)placements.push(placed);
-    else if(draft&&row&&finite(row.x)&&finite(row.y)){
-      const prop=row.kind==='doodad'&&Object.hasOwn(doodads,row.asset)?doodads[row.asset]:undefined;
-      const z=row.airborne&&finite(row.z)?row.z:
-        (collision.support(row.x,row.y,Infinity,f=>f.landable)?.z??0)+(finite(row.zOffset)?row.zOffset:0);
-      const scale=finite(row.scale)&&row.scale>0?row.scale:1;
-      draftPlacements.push({...row,z,scale,invalid:true,...(prop?{visual:doodadVisual(prop,scale)}:{})});
+    if(placed){
+      placements.push(placed);
+      placementIndex.add(placed);
+    }else if(draft){
+      const fallback=draftCtePlacement(row,collision,doodads);
+      if(fallback)draftPlacements.push(fallback);
     }
   }
   for(const p of placements.filter(p=>p.blocksProjectile)) {
@@ -810,7 +884,8 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
     ...(draft?{diagnostics,draftPlacements}:{})};
   if(draft)Object.defineProperties(packet,{
     editorCollision:{value:collision},
-    editorMovement:{value:placements.some(p=>p.blocksMovement)?createCteMovement(packet,collision):movement},
+    editorSupportMovement:{value:movement},
+    editorMovement:{value:placements.some(p=>p.blocksMovement)?createCteMovement(packet,collision,{placementIndex}):movement},
     editorWaters:{value:regions},
     editorWaterfallCandidates:{value:candidates??[]}
   });
