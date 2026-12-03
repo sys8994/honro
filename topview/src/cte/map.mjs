@@ -1,5 +1,6 @@
 import {buildWorldCollision} from '../world3d-collision.mjs';
-import {containsFootprint, createCteMovement, createCtePlacementIndex, MAX_WALK_SLOPE, placementBounds, placementOverlaps} from './movement.mjs';
+import {containsFootprint, createCteMovement, createCtePlacementIndex, MAX_WALK_SLOPE, placementBounds, placementsConflict} from './movement.mjs';
+import {cliffAttachmentFromHit, resolveVegetationSupport, vegetationProfile} from './vegetation.mjs';
 import {area, compileWater, edgeAt, faceAt, previewFlood, refAt, referenceIndex, seedIndex, segmentRange, wetPolygon, WATER_DEPTH_LIMIT} from './water.mjs';
 import {connectorOverlap, validateWaterfall, waterfallCandidates} from './waterfalls.mjs';
 import {autoHydrology, resolveHydrology, trimAutoFall} from './hydrology.mjs';
@@ -328,11 +329,25 @@ function builder() {
   return {triangle,quad,setWaterShore,surfaces,surfaceFields,surfaceEffects,collision};
 }
 
+function cliffCorners(geometry,{ends,cells}) {
+  return cells.flatMap(cell=>ends.map(point=>geometry.corner(...point,cell)));
+}
+
+export function cliffAttachmentAt(source,hit) {
+  if(!hit?.id?.startsWith('cliff:'))return;
+  if(source.cte)return cliffAttachmentFromHit(source.cte.cliffs.find(edge=>edge.id===hit.id),hit);
+  const geometry=cteTerrainTopology(source),edge=geometry.edges.get(hit.id);
+  if(!edge)return;
+  const [a,b,c,d]=cliffCorners(geometry,edge);
+  return cliffAttachmentFromHit({id:edge.id,ends:[a.slice(0,2),b.slice(0,2)],
+    heights:[[a[2],b[2]],[c[2],d[2]]]},hit);
+}
+
 function addCliffs(geometry, mesh) {
-  const {edges,corner,groups,vertex}=geometry;
-  return [...edges.values()].map(({id,cells,ends,horizontal})=>{
-    const [a,b]=ends.map(p=>corner(...p,cells[0]));
-    const [c,d]=ends.map(p=>corner(...p,cells[1]));
+  const {edges,groups,vertex}=geometry;
+  return [...edges.values()].map(edge=>{
+    const {id,ends,horizontal}=edge;
+    const [a,b,c,d]=cliffCorners(geometry,edge);
     const p=a[2]-c[2], q=b[2]-d[2];
     // Split the vertical boundary at all incident heights. Adjacent walls
     // therefore share their boundary segments at bends and junctions.
@@ -602,7 +617,19 @@ function foundationSamples(rings) {
   });
 }
 
-function resolveCteSupport(row,{collision,movement,bounds,playBounds,doodads={}}) {
+function addProjectileHull(mesh,{id,surfaceId},base,top) {
+  for(let i=0;i<base.length;i++){
+    const j=(i+1)%base.length;
+    mesh.quad('prop',id,surfaceId,false,[base[i],base[j],top[j],top[i]]);
+    if(i>0&&i<base.length-1){
+      mesh.triangle('prop',id,surfaceId,false,[top[0],top[i],top[i+1]]);
+      mesh.triangle('prop',id,surfaceId,false,[base[0],base[i+1],base[i]]);
+    }
+  }
+}
+
+function resolveCteSupport({vegetationPose,projectileHull,blockingHeights,...row},
+  {collision,movement,bounds,playBounds,doodads={}}) {
   const prop=row.kind==='doodad'&&Object.hasOwn(doodads,row.asset)?doodads[row.asset]:undefined;
   const terrainDomain=!!prop&&!row.editorBuilding;
   const allowWater=!!prop||row.kind==='unit'&&cteActor(row)?.building===true;
@@ -616,6 +643,16 @@ function resolveCteSupport(row,{collision,movement,bounds,playBounds,doodads={}}
   const foundations=prop&&doodadFoundations(row,prop,scale);
   const radius=row.radius??(prop?Math.max(prop.rx/40,prop.ry/27.5)*scale:.36);
   check(finite(radius)&&radius>0,id,'invalid footprint radius');
+  if(row.attachment||row.slopeAdapt===true){
+    const profile=terrainDomain&&vegetationProfile(row.asset);
+    check(profile&&!row.airborne,id,'this asset does not support adaptive terrain contact');
+    check(!row.attachment||!row.zOffset,id,'use the cliff height ratio to move an attached object vertically');
+    const {point,pose,body}=resolveVegetationSupport(row,{profile,prop,collision,cliffAt:movement.cliffAt,radius,scale});
+    check(containsFootprint(limit,point,radius)&&(!body.foundations||
+      body.foundations.flat().every(p=>containsFootprint(limit,p))),id,'root footprint is outside terrain bounds');
+    return {...row,...point,radius,blocksMovement:!!prop.movement,blocksProjectile:!!prop.projectile,
+      visual:doodadVisual(prop,scale),vegetationPose:pose,...body};
+  }
   const surface=collision.support(px,py,row.ceiling??Infinity,f=>f.landable&&f.surfaceId===row.surfaceId);
   const z=row.airborne ? row.z : surface?.z+(row.zOffset??0);
   check(finite(z),id,`invalid support ${row.surfaceId} at (${px}, ${py})`);
@@ -652,9 +689,9 @@ function resolveCteSupport(row,{collision,movement,bounds,playBounds,doodads={}}
 }
 
 export function validatePlacementOverlap(placed,others) {
-  const {id,x,y,z}=placed;
+  const {id,x,y}=placed;
   for(const other of others)
-    if(other.id!==id)check(Math.abs(z-other.z)>2||!placementOverlaps(placed,other),
+    if(other.id!==id)check(!placementsConflict(placed,other),
       id,`footprint overlaps ${other.id} at (${x}, ${y})`);
   return placed;
 }
@@ -665,13 +702,15 @@ export function resolveCtePlacement(row,{placements=[],placementIndex,...support
   return validatePlacementOverlap(placed,placementIndex?.query(placed)??placements);
 }
 
-export function draftCtePlacement(row,collision,doodads) {
+export function draftCtePlacement(row,collision,doodads,support) {
+  if(support)return {...support,invalid:true};
   if(!row||!finite(row.x)||!finite(row.y))return;
   const prop=row.kind==='doodad'&&Object.hasOwn(doodads,row.asset)?doodads[row.asset]:undefined;
-  const z=row.airborne&&finite(row.z)?row.z:
+  const z=(row.airborne||row.attachment)&&finite(row.z)?row.z:
     (collision.support(row.x,row.y,Infinity,f=>f.landable)?.z??0)+(finite(row.zOffset)?row.zOffset:0);
   const scale=finite(row.scale)&&row.scale>0?row.scale:1;
-  return {...row,z,scale,invalid:true,...(prop?{visual:doodadVisual(prop,scale)}:{})};
+  const {vegetationPose,projectileHull,blockingHeights,...authored}=row;
+  return {...authored,z,scale,invalid:true,...(prop?{visual:doodadVisual(prop,scale)}:{})};
 }
 
 export function validateCteLocation(location,[left,top,right,bottom]) {
@@ -844,9 +883,10 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
   const placements=[],placementIndex=createCtePlacementIndex(),placementCandidates=draft?[]:null;
   const supportFor=draftSupports(memo,source,geometry,{collision,movement,doodads});
   for(const row of entities) {
+    let support;
     const placed=attempt(row,'entities',()=>{
       claim(row,'entities');
-      const support=supportFor(row);
+      support=supportFor(row);
       placementCandidates?.push(support);
       return validatePlacementOverlap(support,placementIndex.query(support));
     });
@@ -854,12 +894,17 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
       placements.push(placed);
       placementIndex.add(placed);
     }else if(draft){
-      const fallback=draftCtePlacement(row,collision,doodads);
+      const fallback=draftCtePlacement(row,collision,doodads,support?.vegetationPose?support:undefined);
       if(fallback)draftPlacements.push(fallback);
     }
   }
   for(const p of placements.filter(p=>p.blocksProjectile)) {
-    const {x,y,z,radius:r,id}=p,model=p.visual?.act1Model;
+    const {x,y,z,radius:r}=p,model=p.visual?.act1Model;
+    if(p.projectileHull){
+      const coordinates=ring=>ring.map(q=>[q.x,q.y,q.z]);
+      addProjectileHull(mesh,p,coordinates(p.projectileHull.base),coordinates(p.projectileHull.top));
+      continue;
+    }
     const height=model?model.solid[2]*model.scale:p.asset.startsWith('pine')?3:p.asset.startsWith('rock')?.8:1.5;
     const outlines=p.foundations?.map(ring=>ring.map(q=>[q.x,q.y,z]))??
       [Array.from({length:8},(_,i)=>[x+r*Math.cos(i*Math.PI/4),y+r*Math.sin(i*Math.PI/4),z-.15])];
@@ -870,14 +915,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
       },0);
       const points=winding<0?outline.toReversed():outline;
       const top=points.map(([a,b])=>[a,b,z+height]);
-      for(let i=0;i<points.length;i++){
-        const j=(i+1)%points.length;
-        mesh.quad('prop',id,p.surfaceId,false,[points[i],points[j],top[j],top[i]]);
-        if(i>0&&i<points.length-1){
-          mesh.triangle('prop',id,p.surfaceId,false,[top[0],top[i],top[i+1]]);
-          mesh.triangle('prop',id,p.surfaceId,false,[points[0],points[i+1],points[i]]);
-        }
-      }
+      addProjectileHull(mesh,p,points,top);
     }
   }
   const packet={version:2,cte,metersPerCell:m,bounds,cameraBounds,connectors:[],bridges:[],falls,placements,
