@@ -61,6 +61,24 @@ class TerrainAuthoring(unittest.TestCase):
         self.assertFalse(same_collision(old, a+d+b + b+c+d))
         self.assertFalse(same_collision(old, a+b+d + b+[2,1.01,2]+d))
 
+    def test_map_data_keeps_water_footprint_across_ring_order(self):
+        from bake_contract import same_map_data
+        from compile import encode, navigation_revision
+
+        a, b, c, d = [0,0], [2,0], [2,2], [0,2]
+        empty = {name: {} for name in ('anchors','placements','convoy','actorSites','spawnSites')}
+        packet = {**empty, 'blockedWater':[[[a,b,c,d]]], 'blockedShots':[], 'objects':[], 'meta':{}}
+        packet['meta']['revision'] = navigation_revision(packet)
+        other = copy.deepcopy(packet)
+        other['blockedWater'][0][0] = [c,d,a,b]
+        self.assertFalse(same_map_data(encode(packet), encode(other)))
+        other['meta']['revision'] = navigation_revision(other)
+        self.assertTrue(same_map_data(encode(packet), encode(other)))
+
+        other['blockedWater'][0][0][0][0] += .001
+        other['meta']['revision'] = navigation_revision(other)
+        self.assertFalse(same_map_data(encode(packet), encode(other)))
+
     @unittest.skipUnless(os.environ.get('TILED') or shutil.which('tiled'), 'Tiled executable unavailable')
     def test_editor_export_matches_every_map(self):
         from compile import compile_source

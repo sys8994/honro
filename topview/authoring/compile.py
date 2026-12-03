@@ -108,11 +108,15 @@ def compile_source(file):
             sources.append(TV/'authoring/world3d_waterfall.py')
         geometry_hash=digest(b''.join(source.read_bytes() for source in sources))
         m['meta']['elevationRevision']=content_digest([m['meta']['visualHash'],m['minorElevation'],geometry_hash])[:16]
+    m['meta']['revision']=navigation_revision(m)
+    return m
+
+
+def navigation_revision(m):
     # A topology edit invalidates saved navigation independently of the story revision.
     topology={k:m[k] for k in ('blockedWater','blockedShots','anchors','placements','convoy','actorSites','spawnSites')}
     topology['footprints']=[[o['id'],o['x'],o['y'],o['radius'],o.get('foundation'),o.get('foundations'),o['blocksMovement'],o['blocksProjectile']] for o in m['objects'] if o['blocksMovement'] or o['blocksProjectile']]
-    m['meta']['revision']=int(content_digest(topology)[:12],16)
-    return m
+    return int(content_digest(topology)[:12],16)
 
 
 def destinations(file, map_data):

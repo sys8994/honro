@@ -4,8 +4,9 @@ import json
 from collections import Counter
 from fractions import Fraction
 from pathlib import PurePosixPath
+from shapely.geometry import Polygon
 from terrain import TV, SOURCE
-from compile import compile_source, destinations, encode, encode_world3d, use_released_hashes
+from compile import compile_source, destinations, encode, encode_world3d, navigation_revision, use_released_hashes
 
 def fingerprint(paths):
     hash=hashlib.sha256()
@@ -130,6 +131,18 @@ def same_world_geometry(released, generated):
         return False
     return True
 
+def same_map_data(released, generated):
+    # GEOS may rotate water rings or emit the same polygons in another order.
+    # The old revision includes that order. Validate both IDs before normalizing.
+    left, right = json.loads(released), json.loads(generated)
+    for data in (left, right):
+        if data['meta'].pop('revision') != navigation_revision(data):
+            return False
+        data['blockedWater'] = sorted(Polygon(group[0], group[1:]).normalize().wkb
+                                      for group in data['blockedWater'])
+    return left == right
+
+
 def verify():
     archive=json.loads((SOURCE/'legacy.json').read_text())
     for file,expected in archive['sources'].items():
@@ -147,7 +160,9 @@ def verify():
         name=out.stem
         if not m['meta'].get('map3') or m['meta']['stage']<=3:
             use_released_hashes(m,json.loads(out.read_bytes()))
-        if out.read_bytes()!=encode(m):raise ValueError(f'{name}: runtime data differs from Tiled')
+        released, generated = out.read_bytes(), encode(m)
+        if released != generated and not same_map_data(released, generated):
+            raise ValueError(f'{name}: runtime data differs from Tiled')
         if world:
             released, generated = world.read_bytes(), encode_world3d(m)
             if released != generated and not same_world_geometry(released, generated):
