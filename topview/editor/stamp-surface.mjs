@@ -279,7 +279,7 @@ function distanceToWet(x,y,z,polygon) {
 /** Material-only draft built from the same exact wet polygons and fan
  * triangles as terrain rendering and the common validator. */
 export function autoSurface(map,{rect,scope='all',protection='manual',slopeDegrees=31,shoreMeters=1.6,
-  transitionDegrees=6,seed=0,packet,catalog={}}={}) {
+  transitionDegrees=6,seed=0,packet,catalog={},profileAt,additionalWetPolygons=[]}={}) {
   if(!['all','selection','exterior'].includes(scope)||!['manual','initial','replace'].includes(protection)||
       !finite(slopeDegrees)||slopeDegrees<5||slopeDegrees>80||!finite(shoreMeters)||shoreMeters<0||shoreMeters>32||
       !finite(transitionDegrees)||transitionDegrees<0||transitionDegrees>20||!Number.isInteger(seed))
@@ -292,16 +292,16 @@ export function autoSurface(map,{rect,scope='all',protection='manual',slopeDegre
   const play=map.playBounds??[origin[0],origin[1],origin[0]+m*width,origin[1]+m*height];
   const wetCells=new Map();
   const waters=(packet?.editorWaters??(map.water.length?buildCtePacket(map,catalog,{draft:true}).editorWaters:new Map()));
-  for(const region of waters.values())for(const [half,poly] of region.wetFaces){
-    const cell=half>>1;
+  function addWet(cell,poly) {
     if(!wetCells.has(cell))wetCells.set(cell,[]);
     wetCells.get(cell).push(poly);
   }
+  for(const region of waters.values())for(const [half,poly] of region.wetFaces)addWet(half>>1,poly);
+  for(const {cell,polygon} of additionalWetPolygons)addWet(cell,polygon);
   const sampleZ=(a,b)=>{
     const triangle=geometry.cells[indexOf(width,a,b)][0];
     return (triangle[0][2]+triangle[2][2])/2;
   };
-  const nearby=wetCells.size?Math.ceil(shoreMeters*1.16/m)+1:0;
   const wavelength=Math.max(3,4*m);
   let changed=0,protectedCount=0;
   for(let y=0;y<height;y++)for(let x=0;x<width;x++){
@@ -314,19 +314,22 @@ export function autoSurface(map,{rect,scope='all',protection='manual',slopeDegre
       counts[current]++;protectedCount++;continue;
     }
     const z=sampleZ(x,y),worldX=wx+m*.5,worldY=wy+m*.5;
+    const profile=profileAt?.(worldX,worldY,z);
+    const localShore=profile?.shoreMeters??shoreMeters;
+    const nearby=wetCells.size?Math.ceil(localShore*1.16/m)+1:0;
     const jitter=.5+.5*terrainNoise(seed,worldX/wavelength,worldY/wavelength);
     const angle=Math.max(...geometry.cells[i].map(triangleSlope));
     const surrounding=[[x-1,y,'y',x,y],[x+1,y,'y',x+1,y],[x,y-1,'x',x,y],[x,y+1,'x',x,y+1]];
     const relief=surrounding.filter(([a,b,axis,u,v])=>geometry.cell(a,b)>=0&&!geometry.edges.has(`cliff:${axis}:${u}:${v}`))
       .map(([a,b])=>sampleZ(a,b));
     const ridge=relief.length>=2&&z-relief.reduce((sum,v)=>sum+v,0)/relief.length>m*.2;
-    const slope=slopeDegrees+transitionDegrees*(jitter-.5);
+    const slope=(profile?.slopeDegrees??slopeDegrees)+(profile?.transitionDegrees??transitionDegrees)*(jitter-.5);
     let near=Infinity;
     if(!wetCells.has(i)&&nearby&&angle<slope+8)for(let b=Math.max(0,y-nearby);b<=Math.min(height-1,y+nearby);b++)
       for(let a=Math.max(0,x-nearby);a<=Math.min(width-1,x+nearby);a++)
         for(const polygon of wetCells.get(indexOf(width,a,b))??[])
           near=Math.min(near,distanceToWet(worldX,worldY,z,polygon));
-    const shore=shoreMeters*(.86+jitter*.28);
+    const shore=localShore*(.86+jitter*.28);
     const material=wetCells.has(i)||near<shore**2&&angle<slope+8?'dirt':angle>=slope||ridge&&angle>=slope*.66?'rock':'grass';
     materials[i]=material;
     counts[material]++;

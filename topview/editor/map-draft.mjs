@@ -1,0 +1,464 @@
+import {applyCteHydrology,buildCtePacket,cteBounds,cteRevisionPayload,serializeCteMap} from '../src/cte/map.mjs';
+import {buildWorldCollision} from '../src/world3d-collision.mjs';
+import {createMap} from './terrain-edit.mjs';
+import {draftTerrain,draftAnchorCandidates,inspectDraftAnchor} from './map-draft-terrain.mjs';
+import {draftWater,seedDraftWater,assessDraftWater} from './map-draft-water.mjs';
+import {draftRoutes,assessDraftRoutes,assessForbiddenRoute} from './map-draft-routes.mjs';
+import {draftSurface,draftScatter} from './map-draft-ecology.mjs';
+import {MAP_DRAFT_LAYERS,distanceToLine,draftSeed,normalizeMapDraftPlan,shapeDistance} from './map-draft-plan.mjs';
+
+const EPS=1e-6;
+const CHUNK=8;
+const same=(a,b)=>serializeCteMap(a)===serializeCteMap(b);
+const point=(x,y)=>({x,y});
+const center=r=>[(r[0]+r[2])/2,(r[1]+r[3])/2];
+const border=(x,y,r)=>Math.min(x-r[0],r[2]-x,y-r[1],r[3]-y);
+const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+const asAnchors=rows=>Array.isArray(rows)?Object.fromEntries(rows.map(row=>[row.id,row])):rows??{};
+const status=entry=>entry?.status??(entry?.ok===true?'pass':entry?.ok===false?'fail':'pending');
+const hardPass=receipt=>receipt.diagnostics.every(row=>!row.hard||status(row)==='pass');
+
+function digest(value){
+  // A compact deterministic fingerprint for authoring ownership and preview identity.
+  const text=serializeCteMap(value);
+  return draftSeed(0,text).toString(16).padStart(8,'0');
+}
+
+export async function mapDraftPacketRevision(packet){
+  if(!packet||!globalThis.crypto?.subtle)return;
+  const data=new TextEncoder().encode(serializeCteMap(cteRevisionPayload(packet)));
+  const bytes=await globalThis.crypto.subtle.digest('SHA-256',data);
+  return 'cte1-'+Array.from(new Uint8Array(bytes,0,8),n=>n.toString(16).padStart(2,'0')).join('');
+}
+
+function note(report,kind,id,hard,result,message,extra){
+  report.diagnostics.push({kind,id,hard,status:result,message,...extra});
+}
+
+function blankReceipt(plan,catalog){
+  return {generatorVersion:plan.generatorVersion,seed:plan.seed,planHash:digest(plan),
+    catalogHash:digest(catalog),stages:{},diagnostics:[],ok:false};
+}
+
+function terrainFacts(map){
+  const z=[...map.terrain.heights].sort((a,b)=>a-b);
+  const at=p=>z[Math.round(p*(z.length-1))];
+  return {min:z[0],max:z.at(-1),p05:at(.05),p50:at(.5),p95:at(.95),cliffs:map.terrain.cliffEdges.length};
+}
+
+function shapeCenter(shape){
+  if(shape.rect)return center(shape.rect);
+  if(shape.circle)return shape.circle.center;
+  return [0,1].map(i=>shape.polygon.reduce((sum,p)=>sum+p[i],0)/shape.polygon.length);
+}
+
+/** For each requested layer, prefer the authored footprint and the actual selected route. */
+export function draftProtection(plan,{anchors=[],routes=[],map,owns=row=>row.generatedBy===plan.generatorVersion}={}){
+  const areas=[...plan.protectedAreas,...plan.features.filter(f=>f.kind==='keep-out'&&f.shape)];
+  const resolved=asAnchors(anchors);
+  const sites=plan.anchors.flatMap(row=>{
+    const p=resolved[row.id];
+    const where=p&&Number.isFinite(p.x)?[p.x,p.y]:row.xy;
+    return where?[{where,radius:Math.max(row.siteRadius??0,row.radius??.28)+.45}]:[];
+  });
+  const paths=routes.flatMap(({width,points,path,waypoints,parts})=>
+    (parts??[points??path??waypoints]).flatMap(line=>line?.length>1?
+      [{line:line.map(p=>Array.isArray(p)?p:[p.x,p.y]),width:width??2.5}]:[]));
+  const fixed=map?.entities.filter(row=>!owns(row))??[];
+  const structures=map?.structures.filter(row=>row.start&&row.end)??[];
+  return (x,y,layer='terrain')=>{
+    for(const area of areas){
+      const blocked=area.kind==='keep-out'&&!area.layers||
+        area.layers?.includes(layer)||
+        (layer==='terrain'&&(area.noTerrain??area.terrain))||
+        (layer==='materials'&&(area.noMaterial??area.noTerrain))||
+        (layer==='water'&&(area.dry??area.noWater))||
+        (layer==='scatter'&&(area.noScatter??true));
+      if(blocked&&shapeDistance(area.shape,x,y)>=-EPS)return true;
+    }
+    if(layer==='scatter'||map&&['terrain','materials'].includes(layer)){
+      if(sites.some(({where:[a,b],radius})=>Math.hypot(x-a,y-b)<=radius))return true;
+      if(layer!=='materials'&&paths.some(({line,width})=>distanceToLine(line,x,y)<=width/2+.7))return true;
+      if(fixed.some(row=>Math.hypot(x-row.x,y-row.y)<Math.max(.9,(row.scale??1)*(row.radius??1))))return true;
+      if(structures.some(row=>distanceToLine([row.start,row.end],x,y)<=row.width/2+1))return true;
+    }
+    return false;
+  };
+}
+
+function anchorAt(packet,anchor,x,y){
+  const movement=packet.editorSupportMovement??packet.editorMovement;
+  const site=inspectDraftAnchor(packet,{x,y},{...anchor,dry:anchor.dry!==false});
+  const floor=site.valid&&movement.surfaceAt(x,y,Infinity,site.surfaceId);
+  return {...site,depth:floor?movement.waterDepth(floor):null,slope:site.maxSlopeMeasured,reason:site.issue};
+}
+
+function resolveAnchors(plan,packet,proposed,{search=false}={}){
+  const hints=asAnchors(proposed);
+  return plan.anchors.map(anchor=>{
+    const prior=hints[anchor.id],origin=anchor.xy??shapeCenter(anchor.shape);
+    const preferred=Number.isFinite(prior?.x)&&Number.isFinite(prior?.y)?[prior.x,prior.y]:origin;
+    const attempt=anchorAt(packet,anchor,...preferred);
+    let result=attempt;
+    if(attempt.reason&&search){
+      for(const {x,y} of draftAnchorCandidates(anchor,plan.playBounds)){
+        if(x===preferred[0]&&y===preferred[1])continue;
+        const candidate=anchorAt(packet,anchor,x,y);
+        if(!candidate.reason){result=candidate;break;}
+      }
+    }
+    return {...prior,id:anchor.id,...result,xy:origin,ok:!result.reason,
+      moved:result.x===undefined?null:Math.hypot(result.x-origin[0],result.y-origin[1])};
+  });
+}
+
+function addPlannedRows(map,plan,anchors,report){
+  const resolved=asAnchors(anchors);
+  for(const row of plan.entities){
+    const {anchor,xy,...data}=row,p=resolved[anchor];
+    const pos=anchor&&p?.ok?[p.x,p.y]:!anchor?(xy??[row.x,row.y]):null;
+    if(!pos||!pos.every(Number.isFinite)){
+      note(report,'entity',row.id,true,'fail','명시 배치가 유효한 XY 또는 앵커를 요구합니다.');
+      continue;
+    }
+    map.entities.push({...data,x:pos[0],y:pos[1],surfaceId:row.surfaceId??p?.surfaceId??map.terrain.surfaceId});
+  }
+  for(const a of plan.anchors){
+    const p=resolved[a.id];
+    if(!p?.ok)continue;
+    const r=Math.max(.25,Math.min(a.siteRadius??1,p.x-map.grid.origin[0],p.y-map.grid.origin[1]));
+    const [, ,right,bottom]=cteBounds(map).terrainBounds;
+    map.locations.push({id:'draft-anchor-'+a.id,name:a.name??a.id,
+      note:[a.note,`XY ${p.x.toFixed(2)}, ${p.y.toFixed(2)} · Z ${p.z.toFixed(2)} m · ${p.surfaceId}`].filter(Boolean).join('\n'),
+      rect:{x:Math.max(map.grid.origin[0],p.x-r),y:Math.max(map.grid.origin[1],p.y-r),
+        width:Math.min(r*2,right-Math.max(map.grid.origin[0],p.x-r)),
+        height:Math.min(r*2,bottom-Math.max(map.grid.origin[1],p.y-r))}});
+  }
+  for(const row of plan.locations){
+    const p=resolved[row.anchor],r=row.radius??1;
+    map.locations.push({id:row.id,name:row.name??row.id,note:row.note??'',
+      rect:row.rect??(p?.ok?{x:p.x-r,y:p.y-r,width:r*2,height:r*2}:undefined)});
+  }
+}
+
+function assertionResult(map,plan,packet,report,constraint,context){
+  const {kind,ref,from,to}=constraint;
+  const row=list=>list?.find(item=>item.id===ref);
+  if(kind==='anchorValid'||kind==='anchorDry'||kind==='drySite'){
+    const anchor=row(report.anchors);
+    return anchor?{ok:anchor.ok&&(kind==='anchorValid'||!anchor.wet&&anchor.depth<=EPS),xy:anchor.xy}:
+      {ok:false,message:'거점 ID를 찾을 수 없습니다.'};
+  }
+  if(kind==='routeConnected'){
+    const route=row(report.routes);
+    return {ok:route?.connected??route?.ok??false,xy:route?.points?.[0]};
+  }
+  if(kind==='outletConnected'){
+    const outlet=row(report.water?.outlets);
+    return {ok:outlet?.ok??outlet?.connected??false,xy:outlet?.xy};
+  }
+  if(kind==='protectedUnchanged')return {ok:context.protection?context.protection.ok:undefined,
+    message:context.protection?'보호 영역 변경 검사':'비교 원본을 제공해야 보호 영역 변경을 평가합니다.'};
+  if(kind==='noPath'||kind==='routeBlocked')
+    return assessForbiddenRoute(map,plan,packet,asAnchors(report.anchors),constraint);
+  if(kind==='lineOfSight'){
+    const anchors=asAnchors(report.anchors),a=anchors[from],b=anchors[to];
+    if(!a?.ok||!b?.ok)return {ok:false,message:'사선의 양쪽 거점이 유효하지 않습니다.'};
+    if(!context.collision)context.collision=buildWorldCollision(packet);
+    const start={x:a.x,y:a.y,z:a.z+(constraint.eyeHeight??1.2)};
+    const end={x:b.x,y:b.y,z:b.z+(constraint.targetHeight??1.2)};
+    const range=Math.hypot(end.x-start.x,end.y-start.y,end.z-start.z);
+    const hit=context.collision.sweep(start,end,0,face=>face.kind!=='water');
+    return {ok:(!hit||hit.t>=1-EPS)&&(!constraint.maxDistance||range<=constraint.maxDistance),range,hit:hit?.id};
+  }
+  return {message:'현재 생성기의 기하 검사 범위를 벗어난 조건입니다.'};
+}
+
+function finishAssessment(map,plan,packet,report,{anchors,routes,protection}={}){
+  report.terrain={...report.terrain,...terrainFacts(map)};
+  report.anchors=resolveAnchors(plan,packet,anchors);
+  report.water=assessDraftWater(map,plan,packet);
+  report.routes=assessDraftRoutes(map,plan,packet,asAnchors(report.anchors),routes);
+  report.protection=protection??null;
+  for(const a of report.anchors){
+    if(!a.ok)note(report,'anchor',a.id,plan.anchors.find(row=>row.id===a.id)?.required!==false,'fail',a.reason,{xy:a.xy});
+  }
+  for(const r of report.routes){
+    if(!(r.connected??r.ok))note(report,'route',r.id,plan.routes.find(row=>row.id===r.id)?.required!==false,
+      'fail',r.message??r.reason??'실제 지지면에서 전체 경로가 연결되지 않습니다.',{xy:r.points?.[0]});
+  }
+  for(const w of report.water?.diagnostics??[])if(!report.diagnostics.some(d=>d.id===w.id&&d.message===w.message))
+    report.diagnostics.push({hard:false,status:'fail',...w});
+  for(const issue of packet.diagnostics??[])note(report,issue.kind,issue.id,true,'fail',issue.message);
+  const context={protection};
+  for(const constraint of plan.constraints){
+    const result=assertionResult(map,plan,packet,report,constraint,context)??{};
+    const {ok,message,status:verdict,...extra}=result;
+    note(report,constraint.kind,constraint.ref??constraint.id??constraint.kind,constraint.hard!==false,
+      ok===undefined?(verdict??'pending'):ok?'pass':'fail',message??constraint.kind,extra);
+  }
+  if(protection&&!protection.ok)note(report,'protection','protected-area',true,'fail','보호 영역이나 선택 밖의 원천에 영향이 있습니다.',protection);
+  report.ok=hardPass(report);
+  if(report.ok)report.packetFingerprint=digest(cteRevisionPayload(packet));
+  return report;
+}
+
+function runStage(report,name,callback){
+  const start=performance.now();
+  try{return callback();}
+  catch(error){note(report,'generation',name,true,'fail',error.message);}
+  finally{report.stages[name]=Math.round((performance.now()-start)*100)/100;}
+}
+
+function newDraft(plan,catalog,{onStage}={}){
+  const report=blankReceipt(plan,catalog), cache={};
+  const {grid,tileset,title,mapId,terrain}=plan;
+  let map=createMap({...grid,id:mapId,title,tileset,initialHeight:terrain.base,
+    ...(plan.water.length?{hydrology:{mode:'auto',autoBasins:true,flowVersion:2}}:{})});
+  map.grid.origin=[...grid.origin];
+  map.playBounds=[...plan.playBounds];
+  if(plan.cameraBounds)map.environment.cameraBounds=[...plan.cameraBounds];
+  if(plan.look)map.environment.look=plan.look;
+  const initial=map.terrain.heights.slice();
+  const stage=(name,work)=>{onStage?.(name);return runStage(report,name,work);};
+  const protection=draftProtection(plan);
+  const compile=()=>buildCtePacket(map,catalog,{draft:true,cache});
+  const hints=stage('terrain',()=>draftTerrain(map,plan,report,{protectedAt:protection,catalog}))??[];
+  map=stage('water',()=>draftWater(map,plan,report,{protectedAt:protection}))??map;
+  const first=stage('support',compile);
+  const anchors=first?resolveAnchors(plan,first,hints,{search:true}):[];
+  map=stage('routes',()=>draftRoutes(map,plan,report,{catalog,anchors:asAnchors(anchors),protectedAt:protection,packet:first}))??map;
+  if(map.water.length)map=stage('resolveWater',()=>applyCteHydrology(map,{cache}))??map;
+  const paths=report.routes??[];
+  addPlannedRows(map,plan,anchors,report);
+  const protectedAt=draftProtection(plan,{anchors,routes:paths,map});
+  const ecology={catalog,protectedAt,paths,report};
+  map=stage('materials',()=>draftSurface(map,plan,ecology))??map;
+  map=stage('scatter',()=>draftScatter(map,plan,ecology))??map;
+  let protectedVertices=0,firstChanged;
+  const [x,y]=grid.origin,m=grid.cellMeters;
+  for(let i=0;i<initial.length;i++){
+    if(Math.abs(initial[i]-map.terrain.heights[i])<=EPS)continue;
+    const p=[x+i%(grid.width+1)*m,y+Math.floor(i/(grid.width+1))*m];
+    if(protection(...p,'terrain')){protectedVertices++;firstChanged??=p;}
+  }
+  const compiled=stage('assessment',compile);
+  if(compiled)stage('checks',()=>finishAssessment(map,plan,compiled,report,{anchors,routes:paths,
+    protection:{ok:protectedVertices===0,protectedVertices,...(firstChanged?{xy:firstChanged}:{})}}));
+  const packet=report.ok?stage('strict',()=>buildCtePacket(map,catalog)):undefined;
+  report.ok=Boolean(packet)&&hardPass(report);
+  recordDraft(map,plan,report);
+  return {map,receipt:report,packet,previewPacket:compiled};
+}
+
+function chunkHashes(map){
+  const {width:w,height:h}=map.grid,{heights,materials,voidMask,cliffEdges,splitVertices}=map.terrain;
+  const byChunk=new Map();
+  for(const [kind,rows] of [['edge',cliffEdges],['split',splitVertices]])for(const row of rows){
+    // A vertex on a boundary participates in the fans of both adjacent chunks.
+    for(const x of new Set([Math.floor(row.x/CHUNK),Math.floor(Math.max(0,row.x-1)/CHUNK)]))
+      for(const y of new Set([Math.floor(row.y/CHUNK),Math.floor(Math.max(0,row.y-1)/CHUNK)])){
+        const key=x+','+y;
+        if(!byChunk.has(key))byChunk.set(key,[]);
+        byChunk.get(key).push([kind,row]);
+      }
+  }
+  const chunks={};
+  for(let y=0;y<h;y+=CHUNK)for(let x=0;x<w;x+=CHUNK){
+    const right=Math.min(w,x+CHUNK),bottom=Math.min(h,y+CHUNK);
+    const z=[],surfaces=[];
+    for(let b=y;b<=bottom;b++){
+      z.push(heights.slice(b*(w+1)+x,b*(w+1)+right+1));
+      if(b<bottom)surfaces.push([materials.slice(b*w+x,b*w+right),voidMask.slice(b*w+x,b*w+right)]);
+    }
+    const key=x/CHUNK+','+y/CHUNK;
+    chunks[key]={terrain:digest([z,surfaces.map(row=>row[1]),byChunk.get(key)??[]]),materials:digest(surfaces.map(row=>row[0]))};
+  }
+  return chunks;
+}
+
+function recordDraft(map,plan,receipt,{previous,dirty}={}){
+  const chunks=chunkHashes(map);
+  for(const key of Object.keys(chunks))for(const layer of ['terrain','materials'])
+    if(dirty?.[layer].has(key))chunks[key][layer]=previous.chunks[key]?.[layer]??null;
+  const generated={};
+  for(const row of [...map.entities,...map.water]){
+    if(!previous){
+      if(row.generatedBy===plan.generatorVersion||map.water.includes(row))generated[row.id]=digest(row);
+    }else if(Object.hasOwn(previous.generated??{},row.id))generated[row.id]=previous.generated[row.id];
+  }
+  map.authoring={...map.authoring,draft:{plan,planHash:receipt.planHash,catalogHash:receipt.catalogHash,chunks,
+    anchors:receipt.anchors??[],routes:(receipt.routes??[]).map(({id,width,points,parts,earthwork,paintedCells})=>
+      ({id,width,points,parts,earthwork,paintedCells})),generated}};
+  return generated;
+}
+
+function rectForSelection(grid,selection){
+  if(!selection)return [grid.origin[0],grid.origin[1],grid.origin[0]+grid.width*grid.cellMeters,
+    grid.origin[1]+grid.height*grid.cellMeters];
+  const {x,y,width,height}=selection,{origin:[a,b],cellMeters:m}=grid;
+  if(![x,y,width,height].every(Number.isInteger)||x<0||y<0||width<1||height<1||
+    x+width>grid.width||y+height>grid.height)throw Error('국소 생성 영역이 지도를 벗어났습니다.');
+  return [a+x*m,b+y*m,a+(x+width)*m,b+(y+height)*m];
+}
+
+function waterOutside(packet,canWrite){
+  const triangles=[];
+  for(const face of packet.collision.surfaces){
+    if(face.kind!=='water')continue;
+    for(let j=0;j<face.points.length;j+=9){
+      const v=face.points.slice(j,j+9);
+      if(![0,3,6].every(i=>canWrite(v[i],v[i+1],'water')))triangles.push(v.map(n=>Math.round(n*1e6)).join(','));
+    }
+  }
+  return triangles.sort();
+}
+
+function localized(plan,catalog,{base,selection,region,layers=MAP_DRAFT_LAYERS,onStage}){
+  const report=blankReceipt(plan,catalog),previous=base.authoring?.draft;
+  if(!Array.isArray(layers)||!layers.length||layers.some(layer=>!MAP_DRAFT_LAYERS.includes(layer)))
+    throw Error('갱신할 생성 계층을 선택하세요.');
+  if(base.mapId!==plan.mapId||!same(base.grid,plan.grid))throw Error('국소 생성은 같은 지도 ID, 월드 원점 및 격자를 사용해야 합니다.');
+  const map=structuredClone(base);
+  if(!previous?.chunks){
+    note(report,'protection','source',true,'fail','이 지도에는 생성 소유권이 없습니다. 기존 지도는 에디터 편집 도구로 수정할 수 있습니다.');
+    return {map,receipt:report};
+  }
+  const grid=map.grid,{width:w,cellMeters:m,origin:[ox,oy]}=grid;
+  const scope=rectForSelection(grid,selection),startChunks=chunkHashes(base);
+  const selectedRegion=region===undefined?null:plan.regions.find(row=>row.id===region);
+  if(region!==undefined&&!selectedRegion)throw Error('국소 생성에 사용할 계획 지역을 찾을 수 없습니다.');
+  const domainDistance=(x,y)=>Math.min(border(x,y,scope),selectedRegion?
+    shapeDistance(selectedRegion.shape,x,y):Infinity);
+  const dirty={terrain:new Set(),materials:new Set()};
+  for(const [key,chunk] of Object.entries(startChunks))
+    for(const layer of ['terrain','materials'])if(chunk[layer]!==previous.chunks[key]?.[layer])dirty[layer].add(key);
+  const saved=previous.generated??{};
+  const owned=row=>saved[row.id]===digest(row);
+  const protection=draftProtection({ ...plan,anchors:previous.plan.anchors,protectedAreas:[...previous.plan.protectedAreas,...plan.protectedAreas]},
+    {map,owns:owned,anchors:previous.anchors,routes:previous.routes});
+  const canWrite=(x,y,layer)=>{
+    if(domainDistance(x,y)<-EPS||protection(x,y,layer))return false;
+    const c=Math.floor((x-ox)/m),r=Math.floor((y-oy)/m);
+    if(layer!=='terrain'&&layer!=='materials')return true;
+    for(const a of new Set([c,c-Number(layer==='terrain'&&Math.abs((x-ox)/m-c)<EPS)]))
+      for(const b of new Set([r,r-Number(layer==='terrain'&&Math.abs((y-oy)/m-r)<EPS)])){
+        if(dirty[layer].has(Math.floor(a/CHUNK)+','+Math.floor(b/CHUNK)))return false;
+      }
+    return true;
+  };
+  const generated=new Map(),stage=(name,work)=>{onStage?.(name);return runStage(report,name,work);};
+  const counts={vertices:0,materials:0,water:0,scatterRemoved:0,scatterAdded:0};
+  const needsTerrain=layers.includes('terrain');
+  let seedMap;
+  if(needsTerrain){
+    // Use the same global field as the original recipe, then merge only the
+    // requested interior. Expensive scatter and route search stay local/unchanged.
+    seedMap=stage('regionalField',()=>{
+      const seed=createMap({...grid,id:plan.mapId,tileset:plan.tileset,initialHeight:plan.terrain.base});
+      seed.grid.origin=[...grid.origin];
+      seed.playBounds=map.playBounds;
+      const terrainPlan={...plan,anchors:[]};
+      draftTerrain(seed,terrainPlan,report,{catalog});
+      return seed;
+    });
+  }
+  if(seedMap&&layers.includes('terrain')){
+    const v=(index)=>[ox+(index%(w+1))*m,oy+Math.floor(index/(w+1))*m];
+    const edgeAt=(row)=>[ox+row.x*m,oy+row.y*m];
+    const allowFan=row=>{
+      const [x,y]=edgeAt(row);
+      return domainDistance(x,y)>2*m&&[[-1,-1],[1,-1],[1,1],[-1,1],[0,0]].every(([a,b])=>canWrite(x+a*m,y+b*m,'terrain'));
+    };
+    const merging=(key)=>[...map.terrain[key].filter(row=>!allowFan(row)),...seedMap.terrain[key].filter(allowFan)];
+    for(const key of ['cliffEdges','splitVertices'])map.terrain[key]=merging(key);
+    const fixedVertices=new Set(map.terrain.splitVertices.filter(row=>!allowFan(row)).map(row=>row.x+','+row.y));
+    const before=map.terrain.heights;
+    map.terrain.heights=before.map((z,i)=>{
+      const [x,y]=v(i),distance=domainDistance(x,y);
+      if(distance<=EPS||!canWrite(x,y,'terrain')||fixedVertices.has((i%(w+1))+','+Math.floor(i/(w+1))))return z;
+      const weight=smooth(distance/Math.max(3,2*m));
+      const next=Math.round((z+weight*(seedMap.terrain.heights[i]-z))*1e6)/1e6;
+      if(Math.abs(z-next)>EPS)counts.vertices++;
+      return next;
+    });
+  }
+  const waterInScope=row=>row.cells?.every(([a,b])=>canWrite(ox+(a+.5)*m,oy+(b+.5)*m,'water'));
+  const beforePacket=base.water.length||plan.water.length&&layers.includes('water')?
+    stage('originalSupport',()=>buildCtePacket(base,catalog,{draft:true})):null;
+  if(layers.includes('water')){
+    const component=(plan.water??[]).filter(row=>canWrite(...row.seed,'water'));
+    const eligibleIds=new Set(component.map(row=>row.id));
+    const blocked=base.water.some(row=>eligibleIds.has(row.id)&&(!owned(row)||!waterInScope(row)));
+    if(blocked)note(report,'protection','water',true,'fail','선택한 수역이 원본 편집분 또는 선택 밖과 이어져 있습니다.');
+    else if(component.length){
+      const dryPlan={...plan,water:component,outlets:plan.outlets.filter(row=>eligibleIds.has(row.from)&&(!row.to||eligibleIds.has(row.to)))};
+      const next=stage('water',()=>seedDraftWater(map,dryPlan,report));
+      const old=new Map(map.water.map(row=>[row.id,row]));
+      const updated=next?.water.filter(row=>!same(row,old.get(row.id)))??[];
+      const invalidChange=updated.some(row=>!waterInScope(row)||old.has(row.id)&&
+        (!owned(old.get(row.id))||!waterInScope(old.get(row.id))));
+      if(next&&!invalidChange){
+        for(const row of updated)generated.set(row.id,digest(row));
+        map.water=next.water;
+        map.hydrology=next.hydrology;
+        counts.water=updated.length;
+      }else note(report,'protection','water',true,'fail','생성된 수역 또는 지형의 영향이 선택을 벗어납니다.');
+    }
+  }
+  const options={catalog,paths:previous.routes,report,protectedAt:(x,y,layer)=>!canWrite(x,y,layer)};
+  if(layers.includes('materials')){
+    const previousMaterials=map.terrain.materials;
+    const painted=stage('materials',()=>draftSurface(map,plan,options));
+    if(painted){
+      map.terrain=painted.terrain;
+      counts.materials=previousMaterials.filter((n,i)=>n!==map.terrain.materials[i]).length;
+    }
+  }
+  if(layers.includes('scatter')){
+    const kept=map.entities.filter(row=>!row.generatedBy||!owned(row)||!canWrite(row.x,row.y,'scatter'));
+    counts.scatterRemoved=map.entities.length-kept.length;
+    map.entities=kept;
+    const beforeIds=new Set(kept.map(row=>row.id));
+    stage('scatter',()=>draftScatter(map,plan,options));
+    for(const row of map.entities){
+      if(beforeIds.has(row.id))continue;
+      counts.scatterAdded++;
+      generated.set(row.id,digest(row));
+    }
+  }
+  report.local={scope,...(region?{region}:{}),layers,counts,manualChunks:{terrain:dirty.terrain.size,materials:dirty.materials.size}};
+  const compiled=stage('assessment',()=>buildCtePacket(map,catalog,{draft:true}));
+  if(compiled){
+    const waterChanged=beforePacket&&!same(waterOutside(beforePacket,canWrite),waterOutside(compiled,canWrite));
+    const escaped=map.terrain.heights.findIndex((z,i)=>z!==base.terrain.heights[i]&&
+      !canWrite(ox+i%(w+1)*m,oy+Math.floor(i/(w+1))*m,'terrain'));
+    const protectedMaterials=map.terrain.materials.some((value,i)=>value!==base.terrain.materials[i]&&
+      !canWrite(ox+(i%w+.5)*m,oy+(Math.floor(i/w)+.5)*m,'materials'));
+    stage('checks',()=>finishAssessment(map,plan,compiled,report,{anchors:previous.anchors,routes:previous.routes,
+      protection:{ok:escaped<0&&!protectedMaterials&&!waterChanged,waterChanged:Boolean(waterChanged)}}));
+  }
+  const packet=report.ok?stage('strict',()=>buildCtePacket(map,catalog)):undefined;
+  report.ok=Boolean(packet)&&hardPass(report);
+  if(report.ok){
+    const ownedRows=recordDraft(map,plan,report,{previous,dirty});
+    for(const [id,hash] of generated)ownedRows[id]=hash;
+  }
+  return {map,receipt:report,packet,previewPacket:compiled};
+}
+
+export function generateMapDraft(raw,catalog={},options={}){
+  const plan=normalizeMapDraftPlan(raw);
+  return options.base?localized(plan,catalog,options):newDraft(plan,catalog,options);
+}
+
+export function assessMapDraft(map,raw=map.authoring?.draft?.plan,catalog={}){
+  const plan=normalizeMapDraftPlan(raw),report=blankReceipt(plan,catalog);
+  const compiled=runStage(report,'assessment',()=>buildCtePacket(map,catalog,{draft:true}));
+  const generated=map.authoring?.draft;
+  if(compiled)runStage(report,'checks',()=>finishAssessment(map,plan,compiled,report,{
+    anchors:generated?.anchors,routes:generated?.routes}));
+  const packet=report.ok?runStage(report,'strict',()=>buildCtePacket(map,catalog)):undefined;
+  report.ok=Boolean(packet)&&hardPass(report);
+  return {map,receipt:report,packet};
+}

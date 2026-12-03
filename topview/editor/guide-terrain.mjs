@@ -50,6 +50,8 @@ function guide(points) {
   }};
 }
 
+export {guide as terrainGuide};
+
 function selection(grid,rect={x:0,y:0,width:grid.width,height:grid.height}) {
   const {x,y,width,height}=rect,{origin,cellMeters}=grid;
   if(![x,y,width,height].every(Number.isInteger)||x<0||y<0||width<1||height<1||x+width>grid.width||y+height>grid.height)

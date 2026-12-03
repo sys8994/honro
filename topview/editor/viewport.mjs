@@ -462,7 +462,8 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
 
   function buildAuthorMarks() {
     clear(authorMarks);
-    const {handles,guide}=overlay;
+    const {handles,guide,draft}=overlay;
+    if(draft)buildDraftMarks(draft);
     if(handles?.length){
       const edges=[];
       for(const [x,y] of handles)circle(edges,{x,y,z:zAt(x,y)+.17},Math.max(.12,span/wh*6));
@@ -483,6 +484,67 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     lines(authorMarks,edges,0x8de9dd);
     lines(authorMarks,nodes,0xf4df9d);
     lines(authorMarks,warnings,color.invalid);
+  }
+
+  function buildDraftMarks({plan,receipt,selection,region}) {
+    const regions=[],features=[],paths=[],protection=[],water=[],anchors=[],warnings=[];
+    const valid=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y);
+    const line=(out,points,closed=false,lift=.16)=>{
+      const ring=(points??[]).map(position).filter(valid);
+      if(closed&&ring.length)ring.push(ring[0]);
+      for(let i=1;i<ring.length;i++){
+        const a=ring[i-1],b=ring[i];
+        draped(out,a,b,Math.max(.45,Math.hypot(a.x-b.x,a.y-b.y)/48),lift);
+      }
+    };
+    const shape=(out,area)=>{
+      if(area?.rect){
+        const [a,b,c,d]=area.rect;
+        line(out,[[a,b],[c,b],[c,d],[a,d]],true);
+      }else if(area?.circle){
+        const {center:[x,y],radius}=area.circle;
+        line(out,Array.from({length:24},(_,i)=>[x+radius*Math.cos(i*Math.PI/12),y+radius*Math.sin(i*Math.PI/12)]),true);
+      }else if(area?.polygon)line(out,area.polygon,true);
+    };
+    const point=(out,at,size,text,tint)=>{
+      const p=position(at);
+      if(!valid(p))return;
+      const z=Number.isFinite(p.z)?p.z:zAt(p.x,p.y);
+      const r=Math.max(size,span/wh*4);
+      circle(out,{x:p.x,y:p.y,z:z+.20},r);
+      if(text)label(authorMarks,text,{x:p.x,y:p.y,z:z+.4},tint,Math.max(.24,span/wh*16));
+    };
+    for(const row of plan.regions)shape(row.id===region?anchors:regions,row.shape);
+    for(const row of plan.protectedAreas)shape(protection,row.shape);
+    for(const row of plan.features){shape(features,row.shape);line(features,row.points);}
+    for(const row of plan.water)point(water,[...row.seed,row.level],.5,row.id,0x90d4ff);
+    for(const row of plan.outlets){
+      const [x,y]=row.lip,[u,v]=row.direction;
+      const level=plan.water.find(w=>w.id===row.from)?.level;
+      point(water,[x,y,level],.45,row.id,0x90d4ff);
+      line(water,[[x,y,level],[x+u*3,y+v*3,level]],false,.24);
+    }
+    for(const row of plan.anchors){
+      const actual=receipt.anchors?.find(anchor=>anchor.id===row.id);
+      if(actual?.ok)point(anchors,actual,.4,row.name??row.id,0xffdec1);
+      else if(row.xy)point(anchors,row.xy,.4,row.name??row.id,0xffdec1);
+      shape(anchors,row.shape);
+    }
+    for(const row of plan.routes){
+      const actual=receipt.routes?.find(route=>route.id===row.id);
+      const guide=row.guide??[row.from,...(row.via??[]),row.to].map(id=>plan.anchors.find(anchor=>anchor.id===id)?.xy).filter(Boolean);
+      line(actual?.connected?paths:features,actual?.points?.length?actual.points:guide,false,.23);
+      shape(features,row.corridor);
+    }
+    for(const row of receipt.diagnostics)if(row.status!=='pass'&&Array.isArray(row.xy))point(warnings,row.xy,.55,null,color.invalid);
+    if(selection){
+      const {cellMeters:m,origin:[x,y]}=packet.cte.grid;
+      const a=x+m*selection.x,b=y+m*selection.y;
+      rectangle(anchors,{x:a,y:b,width:selection.width*m,height:selection.height*m});
+    }
+    lines(authorMarks,regions,0xa9c4ef,.8);lines(authorMarks,features,0xe4bf9b,.86);
+    lines(authorMarks,paths,0x81eed5);lines(authorMarks,protection,0xf0d28d);
+    lines(authorMarks,water,0x76d3ff);lines(authorMarks,anchors,0xffdec1);lines(authorMarks,warnings,color.invalid);
   }
 
   function buildWaterMarks() {
@@ -537,12 +599,13 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
   function buildMarks() {
     clear(marks);
     const selected=new Set(overlay.selection?.ids??[]);
+    const draftAnchorLabels=overlay.draft?new Set(overlay.draft.plan.anchors.map(row=>'draft-anchor-'+row.id)):null;
     const edges=[],problems=[],selection=[],teams={player:[],enemy:[],neutral:[]};
     if(settings.visible.locations)for(const row of source.locations){
       if(!row?.rect||![row.rect.x,row.rect.y,row.rect.width,row.rect.height].every(Number.isFinite))continue;
       rectangle(selected.has(row.id)?selection:edges,row.rect);
       const {x,y}=row.rect;
-      label(marks,row.name||row.id,{x,y,z:zAt(x,y)+.26},selected.has(row.id)?color.selection:color.location,
+      if(!draftAnchorLabels?.has(row.id))label(marks,row.name||row.id,{x,y,z:zAt(x,y)+.26},selected.has(row.id)?color.selection:color.location,
         Math.max(.24,span/wh*19));
     }
     const marked=new Set([...invalid,...actorRows.keys(),...selected]);
@@ -851,7 +914,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     if(rescale){
       if(settings.heights)redrawGuides=true;
       if(source?.locations.length)redrawMarks=true;
-      if(overlay.handles?.length||overlay.guide)redrawAuthor=true;
+      if(overlay.handles?.length||overlay.guide||overlay.draft)redrawAuthor=true;
     }
     schedule();onChange();
   }
@@ -876,7 +939,8 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     for(const key of ['waterfallPath','waterFlow'])
       if(key in next&&next[key]!==overlay[key])redrawWaterGesture=true;
     if('domain' in next&&next.domain!==overlay.domain)redrawDomain=true;
-    if('handles' in next&&next.handles!==overlay.handles||'guide' in next&&next.guide!==overlay.guide)redrawAuthor=true;
+    if(['handles','guide','draft'].some(key=>key in next&&next[key]!==overlay[key]))redrawAuthor=true;
+    if('draft' in next&&Boolean(next.draft)!==Boolean(overlay.draft))redrawMarks=true;
     Object.assign(overlay,next);
     const key=JSON.stringify([overlay.brush,overlay.connector,overlay.ghost]);
     if(key!==brushKey){redrawBrush=true;brushKey=key;}

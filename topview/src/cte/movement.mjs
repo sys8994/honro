@@ -430,21 +430,31 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     }
   }
   const adjacent=[[0,0],[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[-1,-1],[1,-1]];
-  function route(start,goal,r,{searchRadius=Infinity,occupied}={}) {
-    if(!canStand(start,r,occupied)||!canStand(goal,r,occupied))return {points:[],cost:Infinity};
-    const direct=walk(start,goal,r,{occupied});
-    if(direct.complete)return {points:[goal],cost:direct.cost};
+  // Authoring may rank already-walkable edges or probe terrain for grading.
+  // Custom costs in walking metres must be at least the XY distance.
+  function route(start,goal,r,{searchRadius=Infinity,occupied,ignoreSlope=false,edgeCost,maxVisited=Infinity}={}) {
+    if(!canStand(start,r,occupied,ignoreSlope)||!canStand(goal,r,occupied,ignoreSlope))return {points:[],cost:Infinity};
+    const walkOptions={occupied,ignoreSlope};
+    const direct=walk(start,goal,r,walkOptions);
+    if(direct.complete&&!edgeCost)return {points:[goal],cost:direct.cost};
     const from=index(start),to=index(goal);
     const entry={p:start,col:from[0],row:from[1],cost:0,estimate:distance(start,goal),key:'start'};
     const open=[entry],best=new Map([[entry.key,0]]);
-    let reached;
+    const costOf=(start,segment,previous)=>edgeCost?.(start,segment.point,segment,previous)??segment.cost;
+    let reached=direct.complete?{p:goal,prev:entry,cost:costOf(start,direct)}:undefined,visited=0,limited=false;
     while(open.length){
       open.sort((a,b)=>b.estimate-a.estimate);
       const node=open.pop(),{p,col,row,cost}=node;
       if(cost>best.get(node.key)+EPS)continue;
+      if(reached&&node.estimate>=reached.cost-EPS)break;
+      if(visited++>=maxVisited){limited=true;break;}
       if(col===to[0]&&row===to[1]&&p.surfaceId===goal.surfaceId){
-        const final=walk(p,goal,r,{occupied});
-        if(final.complete){reached={p:goal,prev:node,cost:cost+final.cost};break;}
+        const final=walk(p,goal,r,walkOptions);
+        if(final.complete){
+          const value=cost+costOf(p,final,node.prev?.p);
+          if(!reached||value<reached.cost)reached={p:goal,prev:node,cost:value};
+          if(!edgeCost)break;
+        }
       }
       for(const [ox,oy] of adjacent){
         const x=col+ox,y=row+oy;
@@ -452,19 +462,19 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
         const options=[{p:{x:origin[0]+(x+.5)*step,y:origin[1]+(y+.5)*step}},...anchors.get([x,y].join(','))??[]];
         for(const option of options){
           if(distance(start,option.p)>searchRadius||distance(p,option.p)<EPS)continue;
-          const segment=walk(p,option.p,r,{occupied});
+          const segment=walk(p,option.p,r,walkOptions);
           if(!segment.complete)continue;
-          const value=cost+segment.cost,q=segment.point,key=option.key??id(x,y,q.surfaceId);
+          const value=cost+costOf(p,segment,node.prev?.p),q=segment.point,key=option.key??id(x,y,q.surfaceId);
           if(value>=(best.get(key)??Infinity)-EPS)continue;
           best.set(key,value);
           open.push({p:q,col:x,row:y,cost:value,estimate:value+distance(q,goal),prev:node,key});
         }
       }
     }
-    if(!reached)return {points:[],cost:Infinity};
+    if(!reached)return {points:[],cost:Infinity,...(limited&&{limited})};
     const points=[];
     for(let node=reached;node.prev;node=node.prev)points.unshift(node.p);
-    return {points,cost:reached.cost};
+    return {points,cost:reached.cost,...(limited&&{limited})};
   }
   const withinPlay=(p,r)=>containsFootprint(bounds,p,r);
   return {surfaceAt,waterDepth,waterDepthLimit:depthLimit,footprint,standIssue,canStand,walk,route,

@@ -11,7 +11,7 @@ const choices=(name,rows)=>rows.map(({id,label,preview='',extra='',checked=false
   `<label class="map-choice"><input name="${name}" type="radio" value="${id}"${checked?' checked':''}><span class="map-choice-card">${preview}<span>${label}</span>${extra}</span></label>`).join('');
 const optionIcon=(path)=>`<svg aria-hidden="true" viewBox="0 0 32 19" fill="none"><path d="${path}"/></svg>`;
 
-export function newMapContent() {
+export function newMapContent({draftContent=''}={}) {
   return `<div class="new-map-fields">
     <label class="new-map-title"><span>이름</span><input name="title" value="새 지도" required></label>
     <fieldset class="map-choices"><legend>타일셋</legend><div class="theme-choices">
@@ -29,20 +29,22 @@ export function newMapContent() {
       ${choices('startTerrain',[
         {id:'flat',label:'평지',checked:true,preview:optionIcon('M3 14h26M6 10h20')},
         {id:'preset',label:'프리셋',preview:optionIcon('M3 15 12 6l6 6 4-4 7 7Z')},
-        {id:'random',label:'자동 생성',preview:optionIcon('m6 15 7-8 5 5 3-3 6 6M24 2v5m-2.5-2.5h5')}
+        {id:'random',label:'자동 생성',preview:optionIcon('m6 15 7-8 5 5 3-3 6 6M24 2v5m-2.5-2.5h5')},
+        ...(draftContent?[{id:'draft',label:'맵 초안 생성',preview:optionIcon('M4 14 12 5l5 6 4-4 7 7M9 16l6-3 7 3')}]:[])
       ])}
     </div>
     <div id="new-map-presets" class="map-preset-choices" hidden>
       ${choices('preset',TERRAIN_PRESETS.map(row=>({id:row.id,label:row.name,checked:row.id==='rolling',
         preview:`<img src="./${row.thumbnail}" alt="" loading="lazy">` })))}
     </div></fieldset>
-    <details class="advanced"><summary>고급 설정</summary><div class="new-map-advanced">
+    <details class="advanced" id="new-map-height"><summary>고급 설정</summary><div class="new-map-advanced">
       ${field('initialHeight','기준 고도 (m)',0,-100000,100000)}
     </div></details>
-    <div class="new-map-preview-buttons">
+    <div class="new-map-preview-buttons" id="new-map-simple-preview">
       <button type="button" data-dialog-preview="new-map">3D 미리보기</button>
       <button type="button" data-dialog-reroll id="new-map-reroll" hidden>다시 뽑기</button>
     </div>
+    ${draftContent?`<section id="new-map-draft-controls" hidden>${draftContent}</section>`:''}
   </div>`;
 }
 
@@ -62,7 +64,7 @@ export function readMetricGrid(data) {
   return {width,height,cellMeters};
 }
 
-function mapDimensions(data) {
+export function mapDimensions(data) {
   const {width,height,cellMeters}=readMetricGrid(data),playInset=Number(data.get('playInset'));
   const [w,h]=[width*cellMeters,height*cellMeters];
   if(!Number.isFinite(playInset)||playInset<0||2*playInset>=Math.min(w,h))
@@ -83,6 +85,10 @@ export function syncNewMapForm(form,event) {
   const type=form.elements.startTerrain.value;
   form.querySelector('#new-map-presets').hidden=type!=='preset';
   form.querySelector('#new-map-reroll').hidden=type!=='random';
+  form.querySelector('#new-map-height').hidden=type==='draft';
+  form.querySelector('#new-map-simple-preview').hidden=type==='draft';
+  const draft=form.querySelector('#new-map-draft-controls');
+  if(draft)draft.hidden=type!=='draft';
   const output=form.querySelector('#world-size');
   try{
     const {width,height,cellMeters,playBounds:[x,y,right,bottom]}=mapDimensions(new FormData(form));
@@ -101,7 +107,7 @@ export function makeNewMap(data,seed=17) {
     tileset:data.get('tileset')??CTE_TILESETS[0].id,initialHeight,
     hydrology:{mode:'auto',autoBasins:true,flowVersion:2}});
   const type=data.get('startTerrain');
-  if(type==='flat')return source;
+  if(type==='flat'||type==='draft')return source;
   const preset=type==='random'?TERRAIN_PRESETS[seed%TERRAIN_PRESETS.length]:
     TERRAIN_PRESETS.find(row=>row.id===data.get('preset'));
   if(!preset)throw Error('시작 지형을 선택하세요.');
