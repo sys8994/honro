@@ -51,11 +51,11 @@ const layouts={
   M13:{at:[5,28.5],power:.57,targets:[[14,29.8],[14.7,29.4]]},
   M14:{at:[8,23],power:.35,targets:[[11.84,23,'hound'],[8.5,23.9,'boar'],[13.7,23.75,'bat']]},
   M15:{at:[8,23],power:.30,targets:[[13.3,23,'bat'],[13.7,24,'boar'],[14.35,23.1,'crow',5.8]],sweep:13},
-  A09:{at:[8,17],angle:110,power:.40,targets:[[5.604,10.416,'bat',4.58],[4.4,9.9,'boar']],sweep:13,tilt:.55,cover:['wood-1-0']},
+  A09:{at:[8,17],angle:110,power:.40,targets:[[5.604,10.416,'bat',4.58]],sweep:13,tilt:.55,cover:['wood-1-0']},
   A10:{at:[8,28.5],power:.36,targets:[[13.0,28.5,'bat']]},
   S08:{at:[8,28.5],power:.58,targets:[[10.5,28.5]],sweep:7},
   S03:{at:[8,28.5],power:.64,targets:[[9.6,28.5]],sweep:6},
-  S04:{at:[3,9],angle:270,power:.44,targets:[[3,10.53,'hound']],sweep:6.8,tilt:.55},
+  S04:{at:[3,9],angle:270,power:.44,targets:[[3,10.53,'hound']],sweep:6.8,tilt:.55,yaw:-.64},
   S05:{at:[10,28.5],power:.74,targets:[[8.85,28.5,'hound'],[11.3,28.8,'bat'],[10.3,27.1,'boar']],sweep:7},
   S15:{at:[8,28.5],power:.74,targets:[[11.8,28.5,'hound'],[13.2,28.6,'boar'],[13.4,30.2,'bat',3.2]],sweep:10},
   O01:{at:[7,28.5],power:.94,targets:[[15.67,28.5,'hound']],sweep:15},
@@ -145,15 +145,27 @@ function start(p){
     if(land)setAt(world,targets[0],[land.x+.35,land.y-3.15]);
   }
   const pred=e.predict(caster,skill,angle,power);
-  const visible=[...b.units.map(u=>e.actorWorld(u)),...pred.points.map(q=>q.xyz).filter(Boolean)];
+  const feet=b.units.map(u=>e.actorWorld(u));
+  const visible=[...feet,...pred.points.map(q=>q.xyz).filter(Boolean)];
+  const framing=[...visible,...feet.map(q=>({...q,z:q.z+1.6}))];
+  const shape=pred.spatialShape;
+  if(shape?.kind==='ringShell'){
+    const {at,radius,width,pitch}=shape,r=radius+width*.5;
+    for(let i=0;i<8;i++){
+      const theta=i*Math.PI/4,x=at.x+r*Math.cos(theta),y=at.y+r*Math.sin(theta);
+      for(const sign of [-1,1])framing.push({x,y,z:at.z+sign*r*Math.sin(pitch)});
+    }
+  }else if(shape?.kind==='baguaWall'){
+    framing.push(...shape.vertices.map(q=>({...q,z:q.z+shape.height})));
+  }
   const x0=Math.min(...visible.map(q=>q.x)),x1=Math.max(...visible.map(q=>q.x));
   const y0=Math.min(...visible.map(q=>q.y)),y1=Math.max(...visible.map(q=>q.y));
   const z=Math.max(...visible.map(q=>q.z));
   const sweep=layout.sweep??Math.max(6,Math.hypot(x1-x0,y1-y0)+2.6,z*2.8);
-  const viewAngle=skill.branch==='sword'?-.49:skill.id==='M11'||skill.id==='M12'?.36:angle*angleRad*.25-.28;
+  const viewAngle=layout.yaw??(skill.branch==='sword'?-.49:skill.id==='M11'||skill.id==='M12'?.36:angle*angleRad*.25-.28);
   const tilt=layout.tilt??(skill.branch==='stake'?.84:skill.id==='M05'?.51:.64);
   const focus={x:(x0+x1)/2,y:(y0+y1)/2,z:Math.min(4.2,Math.max(.65,z*.45,skill.id==='M05'?3.0:0))};
-  Object.assign(p,{b,e,hero:caster,aim:{angle,power},pred,focus,sweep,viewAngle,tilt,age:0,acc:0,fired:false,
+  Object.assign(p,{b,e,hero:caster,aim:{angle,power},pred,focus,framing,sweep,viewAngle,tilt,age:0,acc:0,fired:false,
     events:[],follow:false,casts:0,finishedAt:null});
   p.enemyFired=false;
   p.view?.reset(e);
@@ -340,7 +352,7 @@ export function installSpatialPreviews(G,product,loadField){
     if(p.demo){drawComparison(p,dt,api,legacySetup,legacyTick);return;}
     if(!p.e)return;
     advance(p,dt);
-    p.stats=p.view.draw(p.e,dt,p.age,p.fired?null:p.pred,p.focus,p.sweep,!p.fired,p.viewAngle,p.tilt,p.aim.power*Math.max(0,Math.min(1,(p.age-.40)/.24)));
+    p.stats=p.view.draw(p.e,dt,p.age,p.fired?null:p.pred,p.focus,p.sweep,!p.fired,p.viewAngle,p.tilt,p.aim.power*Math.max(0,Math.min(1,(p.age-.40)/.24)),p.framing);
     const observation=p.canvas.closest('.skill-preview-shell,[data-skill-preview]')?.querySelector('.preview-observation');
     if(observation){
       const measure=demo=>p.id==='MP04'?Math.max(...demo.b.units.map(u=>u.shield)):

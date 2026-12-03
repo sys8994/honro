@@ -2,30 +2,40 @@ import {THREE} from '../characters/world-api.mjs';
 import {WorldProjectiles} from './world3d-projectiles.mjs';
 
 function previewSurface(packet,textures){
-  const vertices=[],colors=[],uv=[];
-  const grass=new Set(['grass','cteGround']);
+  const surfaces=new Map();
+  const grass=new Set(['grass','valley','cteGround']);
   const track=new Set(['path','pathEdge','dirt','ramp','bridgeSupport','cteDeck']);
-  const shades={grass:0x708178,track:0xa49981,water:0x547986,face:0x6d7371};
-  for(const {points,kind,landable} of packet.collision.surfaces){
-    const tint=new THREE.Color(shades[grass.has(kind)?'grass':track.has(kind)?'track':kind==='water'?'water':'face']);
+  const styles={
+    grass:{map:'cc0-forest-color',color:0xb0bca2,frequency:.37},
+    track:{map:'cc0-track-color',color:0xc9bc9c,frequency:.57},
+    water:{color:0x436c70,frequency:.54},
+    stone:{map:'cc0-granite-color',color:0xa8a69c,frequency:.53},
+  };
+  for(const [kind,points] of Object.entries(packet.surfaces)){
+    const upright=['cliff','bank','riser'].includes(kind);
+    const style=styles[grass.has(kind)?'grass':track.has(kind)?'track':kind==='water'?'water':'stone'];
+    if(!surfaces.has(style))surfaces.set(style,{positions:[],uv:[]});
+    const {positions,uv}=surfaces.get(style);
     for(let i=0;i<points.length;i+=9){
-      const x=[points[i],points[i+3],points[i+6]],y=[points[i+1],points[i+4],points[i+7]];
-      if(Math.max(...x)<1||Math.min(...x)>29||Math.max(...y)<9||Math.min(...y)>34)continue;
+      const x=[points[i],points[i+3],points[i+6]],y=[points[i+2],points[i+5],points[i+8]];
+      if(Math.max(...x)<0||Math.min(...x)>31||Math.max(...y)<5||Math.min(...y)>37)continue;
       for(let p=i;p<i+9;p+=3){
-        vertices.push(points[p],points[p+2],points[p+1]);
-        colors.push(tint.r,tint.g,tint.b);
-        uv.push((points[p]+points[p+1]*.28)*.59,
-          (landable?points[p+1]:points[p+1]*.53+points[p+2])*.59);
+        const x=points[p],y=points[p+1],z=points[p+2];
+        positions.push(x,y,z);
+        uv.push((upright?x+z*.28:x)*style.frequency,(upright?z*.53+y:z)*style.frequency);
       }
     }
   }
-  const geometry=new THREE.BufferGeometry();
-  geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
-  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
-  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
-  geometry.computeVertexNormals();
-  return new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({vertexColors:true,map:textures.get('cc0-track-color')??null,
-    side:THREE.DoubleSide,roughness:.96,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));
+  const group=new THREE.Group();
+  for(const [style,{positions,uv}] of surfaces){
+    const geometry=new THREE.BufferGeometry();
+    geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+    geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    geometry.computeVertexNormals();
+    group.add(new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:style.color,map:textures.get(style.map)??null,
+      side:THREE.DoubleSide,roughness:.96,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1})));
+  }
+  return group;
 }
 
 /** Reuse the battle's model library, event painter and geometry in one small canvas. */
@@ -47,7 +57,8 @@ export function previewView(canvas,{packet,spatial,terrain,projection,actorLibra
     projectileModels,true,true,true,polished,growth,!fixture);
   const camera=new THREE.OrthographicCamera(-1,1,1,-1,.1,100);
   const facing=new THREE.Vector3();
-  const focus=new THREE.Vector3(),sample=new THREE.Vector3(),point=new THREE.Vector3();
+  const focus=new THREE.Vector3(),sample=new THREE.Vector3(),point=new THREE.Vector3(),fitCenter=new THREE.Vector3();
+  let fittedView;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const ctx=canvas.getContext('2d');
   return {
@@ -55,17 +66,32 @@ export function previewView(canvas,{packet,spatial,terrain,projection,actorLibra
     effectsPlaying(){return projectiles.effects.some(effect=>effect.action!==undefined)||!!projectiles.reactions?.shots.length;},
     reset(e){projectiles.clearEffects();projectiles.battle=e.b;projectiles.bindFlight(e);},
     event(e,ev){if(ev.type==='fx')projectiles.record(ev,e);actors.recordMotion(this,ev);},
-    draw(e,dt,age,pred,focusPoint,sweep,charging,yaw=-.28,tilt=.64,power=0){
+    draw(e,dt,age,pred,focusPoint,sweep,charging,yaw=-.28,tilt=.64,power=0,framing){
       const w=Math.min(960,Math.max(280,Math.round(canvas.clientWidth*(devicePixelRatio>1?1.3:1))));
       const h=Math.min(540,Math.max(150,Math.round(canvas.clientHeight*(devicePixelRatio>1?1.3:1))));
       if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;renderer.setSize(w,h,false);}
       else if(renderer.domElement.width!==w||renderer.domElement.height!==h)renderer.setSize(w,h,false);
       focus.set(focusPoint.x,focusPoint.z,focusPoint.y);
       facing.set(Math.sin(yaw),tilt,Math.cos(yaw)).normalize();
+      let half=Math.max(2.32,sweep*h/w*.5);
+      if(framing){
+        if(fittedView?.framing!==framing||fittedView.w!==w||fittedView.h!==h){
+          camera.position.copy(focus).addScaledVector(facing,31);
+          camera.lookAt(focus);camera.updateMatrixWorld(true);
+          let left=Infinity,right=-Infinity,bottom=Infinity,top=-Infinity;
+          for(const {x,y,z} of framing){
+            sample.set(x,z,y).applyMatrix4(camera.matrixWorldInverse);
+            left=Math.min(left,sample.x);right=Math.max(right,sample.x);
+            bottom=Math.min(bottom,sample.y);top=Math.max(top,sample.y);
+          }
+          fitCenter.set((left+right)*.5,(bottom+top)*.5,-31).applyMatrix4(camera.matrixWorld);
+          fittedView={framing,w,h,center:fitCenter.clone(),
+            half:Math.max(half,(top-bottom)*.5+.40,((right-left)*.5+.52)*h/w)};
+        }
+        focus.copy(fittedView.center);half=fittedView.half;
+      }
       camera.position.copy(focus).addScaledVector(facing,31);
-      camera.lookAt(focus);
-      camera.updateMatrixWorld(true);
-      const half=Math.max(2.32,sweep*h/w*.5);
+      camera.lookAt(focus);camera.updateMatrixWorld(true);
       camera.top=half;camera.bottom=-half;camera.left=-half*w/h;camera.right=half*w/h;
       camera.updateProjectionMatrix();
       const visible=actors.update(e,dt,charging,age,this,camera,pred?.affected,{skill:e.active?.loadout[0],power});
@@ -83,7 +109,9 @@ export function previewView(canvas,{packet,spatial,terrain,projection,actorLibra
       return {...projectiles.stats,actors:visible.size,sceneTriangles:renderer.info.render.triangles};
     },
     dispose(){
-      actors.dispose();projectiles.dispose();surface.geometry.dispose();surface.material.dispose();renderer.dispose();renderer.forceContextLoss();
+      actors.dispose();projectiles.dispose();
+      surface.traverse(mesh=>{if(mesh.isMesh){mesh.geometry.dispose();mesh.material.dispose();}});
+      renderer.dispose();renderer.forceContextLoss();
     }
   };
 }

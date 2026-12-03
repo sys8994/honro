@@ -1,0 +1,1774 @@
+{
+  "eaterLedges": [
+    {
+      "at": [
+        3,
+        9,
+        1.54375
+      ],
+      "before": [
+        "preview-target-0",
+        "preview-target-1",
+        "preview-target-2"
+      ],
+      "released": [
+        {
+          "id": "preview-target-0",
+          "at": {
+            "x": 3.757831111111111,
+            "y": 9,
+            "z": 1.5848624526926927
+          },
+          "radius": 0.18666666666666668,
+          "supported": true,
+          "level": 1,
+          "solid": null,
+          "stillCaptured": false
+        },
+        {
+          "id": "preview-target-1",
+          "at": {
+            "x": 2.6210844444444446,
+            "y": 9.65630099400041,
+            "z": 1.5319085732022069
+          },
+          "radius": 0.18666666666666668,
+          "supported": true,
+          "level": 1,
+          "solid": null,
+          "stillCaptured": false
+        },
+        {
+          "id": "preview-target-2",
+          "at": {
+            "x": 2.589084444444444,
+            "y": 8.30212978661794,
+            "z": 2.680908888888889
+          },
+          "radius": 0.18666666666666668,
+          "supported": true,
+          "level": 1,
+          "solid": null,
+          "stillCaptured": false
+        }
+      ],
+      "level": 1
+    },
+    {
+      "at": [
+        8,
+        28.5,
+        0
+      ],
+      "before": [
+        "preview-target-0",
+        "preview-target-1",
+        "preview-target-2"
+      ],
+      "released": [
+        {
+          "id": "preview-target-0",
+          "at": {
+            "x": 8.757831111111111,
+            "y": 28.5,
+            "z": 0
+          },
+          "radius": 0.18666666666666668,
+          "supported": true,
+          "level": 0,
+          "solid": null,
+          "stillCaptured": false
+        },
+        {
+          "id": "preview-target-1",
+          "at": {
+            "x": 7.621084444444444,
+            "y": 29.15630099400041,
+            "z": 0.033405283792333304
+          },
+          "radius": 0.18666666666666668,
+          "supported": true,
+          "level": 0,
+          "solid": null,
+          "stillCaptured": false
+        },
+        {
+          "id": "preview-target-2",
+          "at": {
+            "x": 7.621084444444444,
+            "y": 27.84369900599959,
+            "z": 1.1618423527463588
+          },
+          "radius": 0.18666666666666668,
+          "supported": true,
+          "level": 0,
+          "solid": null,
+          "stillCaptured": false
+        }
+      ],
+      "level": 0
+    }
+  ],
+  "combat": {
+    "native-s05-before": {
+      "capture": "운영 진입점",
+      "recordedFrames": 22,
+      "reviewMs": 245.1,
+      "visibleVfxFrames": 1,
+      "lastEffectToReviewEndMs": null,
+      "peakShakePx": 0.0,
+      "peakHitParticles": 0,
+      "events": [
+        {
+          "time": 136.3,
+          "name": "worldDamage",
+          "xyz": {
+            "x": 9.1,
+            "y": 28.5,
+            "z": 0.7622500000000001
+          },
+          "hit": 254,
+          "impact": null
+        },
+        {
+          "time": 138.6,
+          "name": "worldSkillShape",
+          "xyz": {
+            "x": 8,
+            "y": 28.5,
+            "z": 1.079375
+          },
+          "hit": null,
+          "impact": null
+        }
+      ],
+      "errors": []
+    },
+    "native-s05-after": {
+      "capture": "운영 진입점",
+      "recordedFrames": 94,
+      "reviewMs": 1401.0,
+      "visibleVfxFrames": 27,
+      "lastEffectToReviewEndMs": 998.4,
+      "peakShakePx": 0.0,
+      "peakHitParticles": 9,
+      "events": [
+        {
+          "time": 166.2,
+          "name": "worldDamage",
+          "xyz": {
+            "x": 9.1,
+            "y": 28.5,
+            "z": 0.7622500000000001
+          },
+          "hit": 254,
+          "impact": null
+        },
+        {
+          "time": 168.7,
+          "name": "worldSkillShape",
+          "xyz": {
+            "x": 8,
+            "y": 28.5,
+            "z": 1.079375
+          },
+          "hit": null,
+          "impact": null
+        }
+      ],
+      "errors": []
+    },
+    "review-s05-before": {
+      "capture": "검토판",
+      "recordedFrames": 27,
+      "reviewMs": 381.8,
+      "visibleVfxFrames": 5,
+      "lastEffectToReviewEndMs": 235.3,
+      "peakShakePx": 0.0,
+      "peakHitParticles": 7,
+      "events": [
+        {
+          "time": 83.8,
+          "name": "worldDamage",
+          "xyz": {
+            "x": 9.1,
+            "y": 28.5,
+            "z": 0.706
+          },
+          "hit": 254,
+          "impact": null
+        },
+        {
+          "time": 85.7,
+          "name": "worldSkillShape",
+          "xyz": {
+            "x": 8,
+            "y": 28.5,
+            "z": 0.92
+          },
+          "hit": null,
+          "impact": null
+        }
+      ],
+      "errors": []
+    },
+    "review-s05-after": {
+      "capture": "검토판",
+      "recordedFrames": 131,
+      "reviewMs": 1698.0,
+      "visibleVfxFrames": 46,
+      "lastEffectToReviewEndMs": 1001.4,
+      "peakShakePx": 0.0,
+      "peakHitParticles": 9,
+      "events": [
+        {
+          "time": 386.7,
+          "name": "worldDamage",
+          "xyz": {
+            "x": 9.1,
+            "y": 28.5,
+            "z": 0.706
+          },
+          "hit": 254,
+          "impact": null
+        },
+        {
+          "time": 388.9,
+          "name": "worldSkillShape",
+          "xyz": {
+            "x": 8,
+            "y": 28.5,
+            "z": 0.92
+          },
+          "hit": null,
+          "impact": null
+        }
+      ],
+      "errors": []
+    },
+    "native-m06-touch": {
+      "capture": "운영 진입점",
+      "recordedFrames": 138,
+      "reviewMs": 1819.3,
+      "visibleVfxFrames": 54,
+      "lastEffectToReviewEndMs": 984.3,
+      "peakShakePx": 3.02,
+      "peakHitParticles": 9,
+      "events": [
+        {
+          "time": 813.8,
+          "name": "fireBloom",
+          "xyz": {
+            "x": 11.13418320180617,
+            "y": 28.5,
+            "z": 0.11851951320939623
+          },
+          "hit": null,
+          "impact": "fire"
+        },
+        {
+          "time": 821.6,
+          "name": "worldDamage",
+          "xyz": {
+            "x": 11.38418320180617,
+            "y": 28.65,
+            "z": 0.7200623932046661
+          },
+          "hit": 344,
+          "impact": null
+        },
+        {
+          "time": 1035.1,
+          "name": "worldDamage",
+          "xyz": {
+            "x": 11.38418320180617,
+            "y": 28.65,
+            "z": 0.7200623932046661
+          },
+          "hit": 70,
+          "impact": null
+        },
+        {
+          "time": 1035.8,
+          "name": "worldDamage",
+          "xyz": {
+            "x": 11.38418320180617,
+            "y": 28.65,
+            "z": 0.7200623932046661
+          },
+          "hit": 70,
+          "impact": null
+        }
+      ],
+      "errors": []
+    },
+    "review-m06-before": {
+      "capture": "검토판",
+      "recordedFrames": 53,
+      "reviewMs": 610.1,
+      "visibleVfxFrames": 32,
+      "lastEffectToReviewEndMs": 117.8,
+      "peakShakePx": 1.05,
+      "peakHitParticles": 7,
+      "events": [
+        {
+          "time": 1167.4,
+          "name": "fireBloom",
+          "xyz": {
+            "x": 11.034186285984164,
+            "y": 28.5,
+            "z": 0.09
+          },
+          "hit": null,
+          "impact": "fire"
+        },
+        {
+          "time": 1175.0,
+          "name": "worldDamage",
+          "xyz": {
+            "x": 11.284186285984164,
+            "y": 28.65,
+            "z": 0.706
+          },
+          "hit": 344,
+          "impact": null
+        },
+        {
+          "time": 1177.9,
+          "name": "worldDamage",
+          "xyz": {
+            "x": 11.284186285984164,
+            "y": 28.65,
+            "z": 0.706
+          },
+          "hit": 70,
+          "impact": null
+        },
+        {
+          "time": 1178.5,
+          "name": "worldDamage",
+          "xyz": {
+            "x": 11.284186285984164,
+            "y": 28.65,
+            "z": 0.706
+          },
+          "hit": 70,
+          "impact": null
+        }
+      ],
+      "errors": []
+    },
+    "review-m06-after": {
+      "capture": "검토판",
+      "recordedFrames": 149,
+      "reviewMs": 2160.9,
+      "visibleVfxFrames": 70,
+      "lastEffectToReviewEndMs": 999.7,
+      "peakShakePx": 3.02,
+      "peakHitParticles": 9,
+      "events": [
+        {
+          "time": 1196.1,
+          "name": "fireBloom",
+          "xyz": {
+            "x": 11.034186285984164,
+            "y": 28.5,
+            "z": 0.09
+          },
+          "hit": null,
+          "impact": "fire"
+        },
+        {
+          "time": 1203.4,
+          "name": "worldDamage",
+          "xyz": {
+            "x": 11.284186285984164,
+            "y": 28.65,
+            "z": 0.706
+          },
+          "hit": 344,
+          "impact": null
+        },
+        {
+          "time": 1207.0,
+          "name": "worldDamage",
+          "xyz": {
+            "x": 11.284186285984164,
+            "y": 28.65,
+            "z": 0.706
+          },
+          "hit": 70,
+          "impact": null
+        },
+        {
+          "time": 1207.9,
+          "name": "worldDamage",
+          "xyz": {
+            "x": 11.284186285984164,
+            "y": 28.65,
+            "z": 0.706
+          },
+          "hit": 70,
+          "impact": null
+        }
+      ],
+      "errors": []
+    },
+    "review-m15-touch": {
+      "capture": "검토판",
+      "recordedFrames": 125,
+      "reviewMs": 2157.8,
+      "visibleVfxFrames": 39,
+      "lastEffectToReviewEndMs": 1000.0,
+      "peakShakePx": 0.0,
+      "peakHitParticles": 7,
+      "events": [
+        {
+          "time": 529.7,
+          "name": "worldSkillShape",
+          "xyz": {
+            "x": 11.351713194004725,
+            "y": 28.5,
+            "z": 0.06
+          },
+          "hit": null,
+          "impact": null
+        },
+        {
+          "time": 530.7,
+          "name": "worldDamage",
+          "xyz": {
+            "x": 13,
+            "y": 28.5,
+            "z": 1.6766
+          },
+          "hit": 803,
+          "impact": null
+        }
+      ],
+      "errors": []
+    },
+    "review-m05": {
+      "capture": "검토판",
+      "recordedFrames": 178,
+      "reviewMs": 1782.9,
+      "visibleVfxFrames": 72,
+      "lastEffectToReviewEndMs": 983.7,
+      "peakShakePx": 4.58,
+      "peakHitParticles": 7,
+      "events": [
+        {
+          "time": 963.8,
+          "name": "worldImpact",
+          "xyz": {
+            "x": 11.034186285984164,
+            "y": 28.5,
+            "z": 0
+          },
+          "hit": null,
+          "impact": "sky"
+        },
+        {
+          "time": 966.4,
+          "name": "worldSkillShape",
+          "xyz": {
+            "x": 11.034186285984164,
+            "y": 28.5,
+            "z": 0
+          },
+          "hit": null,
+          "impact": null
+        },
+        {
+          "time": 1330.0,
+          "name": "worldSkillShape",
+          "xyz": {
+            "x": 11.034186285984164,
+            "y": 28.5,
+            "z": 0
+          },
+          "hit": null,
+          "impact": null
+        },
+        {
+          "time": 1330.4,
+          "name": "lightningBolt",
+          "xyz": {
+            "x": 13,
+            "y": 28.5,
+            "z": 15
+          },
+          "hit": null,
+          "impact": null
+        },
+        {
+          "time": 1335.5,
+          "name": "worldDamage",
+          "xyz": {
+            "x": 13,
+            "y": 28.5,
+            "z": 1.5428
+          },
+          "hit": 527,
+          "impact": null
+        }
+      ],
+      "errors": []
+    },
+    "review-m13": {
+      "capture": "검토판",
+      "recordedFrames": 159,
+      "reviewMs": 2198.3,
+      "visibleVfxFrames": 87,
+      "lastEffectToReviewEndMs": 983.1,
+      "peakShakePx": 5.57,
+      "peakHitParticles": 18,
+      "events": [
+        {
+          "time": 530.3,
+          "name": "fireBloom",
+          "xyz": {
+            "x": 11.034186285984164,
+            "y": 28.5,
+            "z": 0.09
+          },
+          "hit": null,
+          "impact": "fire"
+        },
+        {
+          "time": 537.4,
+          "name": "worldDamage",
+          "xyz": {
+            "x": 11.284186285984164,
+            "y": 28.65,
+            "z": 0.706
+          },
+          "hit": 414,
+          "impact": null
+        },
+        {
+          "time": 632.7,
+          "name": "fireBloom",
+          "xyz": {
+            "x": 12.572468343087655,
+            "y": 27.934590466122554,
+            "z": 0.6000989612531965
+          },
+          "hit": null,
+          "impact": "fire"
+        },
+        {
+          "time": 646.1,
+          "name": "fireBloom",
+          "xyz": {
+            "x": 11.594263763980017,
+            "y": 28.220115042409912,
+            "z": 1.173207675504562
+          },
+          "hit": null,
+          "impact": "fire"
+        },
+        {
+          "time": 646.7,
+          "name": "worldDamage",
+          "xyz": {
+            "x": 11.284186285984164,
+            "y": 28.65,
+            "z": 0.706
+          },
+          "hit": 60,
+          "impact": null
+        },
+        {
+          "time": 687.6,
+          "name": "fireBloom",
+          "xyz": {
+            "x": 11.522133470730157,
+            "y": 29.43712321958861,
+            "z": 0.7237094751276737
+          },
+          "hit": null,
+          "impact": "fire"
+        },
+        {
+          "time": 688.6,
+          "name": "worldDamage",
+          "xyz": {
+            "x": 11.284186285984164,
+            "y": 28.65,
+            "z": 0.706
+          },
+          "hit": 95,
+          "impact": null
+        },
+        {
+          "time": 689.1,
+          "name": "fireBloom",
+          "xyz": {
+            "x": 10.451199678546752,
+            "y": 28.500872219699602,
+            "z": 0.186288531369948
+          },
+          "hit": null,
+          "impact": "fire"
+        },
+        {
+          "time": 690.0,
+          "name": "worldDamage",
+          "xyz": {
+            "x": 11.284186285984164,
+            "y": 28.65,
+            "z": 0.706
+          },
+          "hit": 65,
+          "impact": null
+        },
+        {
+          "time": 745.6,
+          "name": "fireBloom",
+          "xyz": {
+            "x": 10.863307006492208,
+            "y": 28.86318301668935,
+            "z": 0.5206671095751187
+          },
+          "hit": null,
+          "impact": "fire"
+        },
+        {
+          "time": 762.5,
+          "name": "fireBloom",
+          "xyz": {
+            "x": 12.150709134820447,
+            "y": 29.601747314626135,
+            "z": 0.7346778727117955
+          },
+          "hit": null,
+          "impact": "fire"
+        },
+        {
+          "time": 830.5,
+          "name": "fireBloom",
+          "xyz": {
+            "x": 10.625013810802836,
+            "y": 28.534912690596595,
+            "z": 1.3225864547216548
+          },
+          "hit": null,
+          "impact": "fire"
+        }
+      ],
+      "errors": []
+    },
+    "native-lethal-s05": {
+      "capture": "운영 진입점",
+      "recordedFrames": 117,
+      "reviewMs": 1565.8,
+      "visibleVfxFrames": 46,
+      "lastEffectToReviewEndMs": 983.8,
+      "peakShakePx": 0.0,
+      "peakHitParticles": 9,
+      "events": [
+        {
+          "time": 234.3,
+          "name": "worldDamage",
+          "xyz": {
+            "x": 9.1,
+            "y": 28.5,
+            "z": 0.7622500000000001
+          },
+          "hit": 1,
+          "impact": null
+        },
+        {
+          "time": 237.1,
+          "name": "worldSkillShape",
+          "xyz": {
+            "x": 8,
+            "y": 28.5,
+            "z": 1.079375
+          },
+          "hit": null,
+          "impact": null
+        },
+        {
+          "time": 2000.9,
+          "name": "result",
+          "xyz": null,
+          "hit": null,
+          "impact": null
+        }
+      ],
+      "errors": []
+    }
+  },
+  "motion": {
+    "pc": {
+      "lookAheadMeters": 0.96,
+      "movingFrames": 272,
+      "poses": {
+        "archer": {
+          "prepareMs": 257,
+          "preparePose": 0.61,
+          "chargeSamples": [
+            [
+              0,
+              0.61
+            ],
+            [
+              0.208,
+              0.694
+            ],
+            [
+              0.416,
+              0.775
+            ],
+            [
+              0.623,
+              0.856
+            ],
+            [
+              0.83,
+              0.936
+            ]
+          ],
+          "launch": [
+            "A01",
+            -180,
+            1
+          ]
+        },
+        "mage": {
+          "prepareMs": 402,
+          "preparePose": 0.8,
+          "chargeSamples": [
+            [
+              0,
+              0.801
+            ],
+            [
+              0.199,
+              0.841
+            ],
+            [
+              0.41,
+              0.883
+            ],
+            [
+              0.614,
+              0.924
+            ],
+            [
+              0.824,
+              0.966
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "launch": [
+            "M01",
+            -180,
+            1
+          ]
+        },
+        "knight": {
+          "prepareMs": 383,
+          "preparePose": 0.8,
+          "chargeSamples": [
+            [
+              0,
+              0.801
+            ],
+            [
+              0.2,
+              0.841
+            ],
+            [
+              0.404,
+              0.882
+            ],
+            [
+              0.616,
+              0.925
+            ],
+            [
+              0.82,
+              0.965
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "launch": [
+            "S00",
+            -180,
+            1
+          ]
+        },
+        "occultist": {
+          "prepareMs": 402,
+          "preparePose": 0.8,
+          "chargeSamples": [
+            [
+              0,
+              0.801
+            ],
+            [
+              0.199,
+              0.841
+            ],
+            [
+              0.411,
+              0.884
+            ],
+            [
+              0.623,
+              0.926
+            ],
+            [
+              0.835,
+              0.969
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "launch": [
+            "O01",
+            -180,
+            1
+          ]
+        }
+      },
+      "errors": []
+    },
+    "touch": {
+      "lookAheadMeters": 0.909,
+      "movingFrames": 132,
+      "poses": {
+        "archer": {
+          "prepareMs": 506,
+          "preparePose": 0.61,
+          "chargeSamples": [
+            [
+              0,
+              0.61
+            ],
+            [
+              0.133,
+              0.664
+            ],
+            [
+              0.267,
+              0.717
+            ],
+            [
+              0.4,
+              0.769
+            ],
+            [
+              0.534,
+              0.821
+            ],
+            [
+              0.668,
+              0.873
+            ]
+          ],
+          "launch": [
+            "A01",
+            -90.27455293705444,
+            0.687869507412317
+          ]
+        },
+        "mage": {
+          "prepareMs": 398,
+          "preparePose": 0.8,
+          "chargeSamples": [
+            [
+              0,
+              0.801
+            ],
+            [
+              0.144,
+              0.83
+            ],
+            [
+              0.289,
+              0.859
+            ],
+            [
+              0.434,
+              0.888
+            ],
+            [
+              0.58,
+              0.917
+            ],
+            [
+              0.725,
+              0.946
+            ]
+          ],
+          "launch": [
+            "M01",
+            -90.27455293705444,
+            0.7394882790264634
+          ]
+        },
+        "knight": {
+          "prepareMs": 376,
+          "preparePose": 0.8,
+          "chargeSamples": [
+            [
+              0,
+              0.801
+            ],
+            [
+              0.138,
+              0.829
+            ],
+            [
+              0.279,
+              0.857
+            ],
+            [
+              0.427,
+              0.887
+            ],
+            [
+              0.568,
+              0.915
+            ],
+            [
+              0.709,
+              0.943
+            ]
+          ],
+          "launch": [
+            "S00",
+            -90.27455293705444,
+            0.7162857594176109
+          ]
+        },
+        "occultist": {
+          "prepareMs": 398,
+          "preparePose": 0.8,
+          "chargeSamples": [
+            [
+              0,
+              0.801
+            ],
+            [
+              0.16,
+              0.834
+            ],
+            [
+              0.323,
+              0.866
+            ],
+            [
+              0.486,
+              0.899
+            ],
+            [
+              0.658,
+              0.933
+            ],
+            [
+              0.821,
+              0.966
+            ]
+          ],
+          "launch": [
+            "O01",
+            -90.27455293705444,
+            0.8290897678746598
+          ]
+        }
+      },
+      "errors": []
+    }
+  },
+  "terrain": {
+    "1": {
+      "before": {
+        "look": "afternoon",
+        "draws": [
+          30
+        ],
+        "frameWorkP95Ms": 5.5,
+        "bounds": [
+          0,
+          0,
+          51.2,
+          38.4
+        ],
+        "camera": {
+          "at": [
+            50.625,
+            2203.2
+          ],
+          "yaw": 1.5707963267948966,
+          "edge": {
+            "x": 550,
+            "y": 266.8259389139533,
+            "scale": 1.1321274018794094,
+            "depth": 17.86068264247503
+          }
+        },
+        "errors": [],
+        "device": "ANGLE (AMD, AMD Radeon 780M Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "after": {
+        "look": "afternoon",
+        "draws": [
+          30
+        ],
+        "frameWorkP95Ms": 4.1,
+        "bounds": [
+          0,
+          0,
+          51.2,
+          38.4
+        ],
+        "camera": {
+          "at": [
+            50.625,
+            2203.2
+          ],
+          "yaw": 1.5707963267948966,
+          "edge": {
+            "x": 550,
+            "y": 266.8259389139533,
+            "scale": 1.1321274018794094,
+            "depth": 17.86068264247503
+          }
+        },
+        "errors": [],
+        "device": "ANGLE (AMD, AMD Radeon 780M Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      }
+    },
+    "2": {
+      "before": {
+        "look": "night",
+        "draws": [
+          19
+        ],
+        "frameWorkP95Ms": 8.8,
+        "bounds": [
+          0,
+          0,
+          76.8,
+          102.4
+        ],
+        "camera": {
+          "at": [
+            50.625,
+            5875.200000000001
+          ],
+          "yaw": 1.5707963267948966,
+          "edge": {
+            "x": 550.0000000000006,
+            "y": 266.8259389139533,
+            "scale": 1.1321274018794096,
+            "depth": 17.860682642475027
+          }
+        },
+        "errors": [],
+        "device": "ANGLE (AMD, AMD Radeon 780M Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "after": {
+        "look": "night",
+        "draws": [
+          19
+        ],
+        "frameWorkP95Ms": 7.3,
+        "bounds": [
+          0,
+          0,
+          76.8,
+          102.4
+        ],
+        "camera": {
+          "at": [
+            50.625,
+            5875.200000000001
+          ],
+          "yaw": 1.5707963267948966,
+          "edge": {
+            "x": 550.0000000000006,
+            "y": 266.8259389139533,
+            "scale": 1.1321274018794096,
+            "depth": 17.860682642475027
+          }
+        },
+        "errors": [],
+        "device": "ANGLE (AMD, AMD Radeon 780M Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      }
+    },
+    "5": {
+      "before": {
+        "look": "dawn",
+        "draws": [
+          21
+        ],
+        "frameWorkP95Ms": 19,
+        "bounds": [
+          0,
+          0,
+          102.4,
+          89.6
+        ],
+        "camera": {
+          "at": [
+            50.625,
+            5140.8
+          ],
+          "yaw": 1.5707963267948966,
+          "edge": {
+            "x": 550,
+            "y": 266.8259389139533,
+            "scale": 1.1321274018794094,
+            "depth": 17.86068264247503
+          }
+        },
+        "errors": [],
+        "device": "ANGLE (AMD, AMD Radeon 780M Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "after": {
+        "look": "dawn",
+        "draws": [
+          21
+        ],
+        "frameWorkP95Ms": 19.3,
+        "bounds": [
+          0,
+          0,
+          102.4,
+          89.6
+        ],
+        "camera": {
+          "at": [
+            50.625,
+            5140.8
+          ],
+          "yaw": 1.5707963267948966,
+          "edge": {
+            "x": 550,
+            "y": 266.8259389139533,
+            "scale": 1.1321274018794094,
+            "depth": 17.86068264247503
+          }
+        },
+        "errors": [],
+        "device": "ANGLE (AMD, AMD Radeon 780M Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      }
+    },
+    "6": {
+      "before": {
+        "look": "cave",
+        "draws": [
+          20
+        ],
+        "frameWorkP95Ms": 13.4,
+        "bounds": [
+          0,
+          0,
+          121.6,
+          70.4
+        ],
+        "camera": {
+          "at": [
+            50.625,
+            4039.2000000000003
+          ],
+          "yaw": 1.5707963267948966,
+          "edge": {
+            "x": 550,
+            "y": 266.8259389139533,
+            "scale": 1.1321274018794094,
+            "depth": 17.86068264247503
+          }
+        },
+        "errors": [],
+        "device": "ANGLE (AMD, AMD Radeon 780M Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "after": {
+        "look": "cave",
+        "draws": [
+          20
+        ],
+        "frameWorkP95Ms": 13,
+        "bounds": [
+          0,
+          0,
+          121.6,
+          70.4
+        ],
+        "camera": {
+          "at": [
+            50.625,
+            4039.2000000000003
+          ],
+          "yaw": 1.5707963267948966,
+          "edge": {
+            "x": 550,
+            "y": 266.8259389139533,
+            "scale": 1.1321274018794094,
+            "depth": 17.86068264247503
+          }
+        },
+        "errors": [],
+        "device": "ANGLE (AMD, AMD Radeon 780M Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      }
+    },
+    "8": {
+      "before": {
+        "look": "noon",
+        "draws": [
+          15
+        ],
+        "frameWorkP95Ms": 29.2,
+        "bounds": [
+          0,
+          0,
+          128,
+          96
+        ],
+        "camera": {
+          "at": [
+            50.625,
+            5508
+          ],
+          "yaw": 1.5707963267948966,
+          "edge": {
+            "x": 550.0000000000003,
+            "y": 266.8259389139533,
+            "scale": 1.1321274018794096,
+            "depth": 17.860682642475027
+          }
+        },
+        "errors": [],
+        "device": "ANGLE (AMD, AMD Radeon 780M Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      },
+      "after": {
+        "look": "noon",
+        "draws": [
+          15
+        ],
+        "frameWorkP95Ms": 27.9,
+        "bounds": [
+          0,
+          0,
+          128,
+          96
+        ],
+        "camera": {
+          "at": [
+            50.625,
+            5508
+          ],
+          "yaw": 1.5707963267948966,
+          "edge": {
+            "x": 550.0000000000003,
+            "y": 266.8259389139533,
+            "scale": 1.1321274018794096,
+            "depth": 17.860682642475027
+          }
+        },
+        "errors": [],
+        "device": "ANGLE (AMD, AMD Radeon 780M Graphics (0x00001900) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      }
+    }
+  },
+  "m99": {
+    "before": {
+      "frames": 159,
+      "physicsP95Ms": 0.6,
+      "submitP95Ms": 10.3,
+      "intervalP95Ms": 16.7,
+      "tickCalls": {
+        "presence": 376,
+        "renderSupport": 0,
+        "aimWorld": 0,
+        "sweep": 0
+      },
+      "peak": 120
+    },
+    "after": {
+      "frames": 159,
+      "physicsP95Ms": 0.7,
+      "submitP95Ms": 10.8,
+      "intervalP95Ms": 16.8,
+      "tickCalls": {
+        "renderSupport": 0,
+        "aimWorld": 0,
+        "sweep": 0,
+        "presence": 376
+      },
+      "peak": 120
+    }
+  },
+  "previews": {
+    "touch": {
+      "cases": [
+        {
+          "skill": "S05",
+          "image": "preview-touch-0-S05-r1.jpg",
+          "rank": 1,
+          "cycle": 0,
+          "stats": {
+            "lodged": 0,
+            "wounds": 0,
+            "ribbons": 0,
+            "trailVertices": 0,
+            "instances": 0,
+            "materialBatches": 0,
+            "triangles": 0,
+            "impactDraws": 0,
+            "impactTriangles": 0,
+            "hitParticles": 25,
+            "inkTriangles": 794,
+            "guideBuildMs": 0,
+            "guideSegments": 0,
+            "actors": 4,
+            "sceneTriangles": 27335
+          },
+          "azimuth": 0,
+          "targets": [
+            "preview-target-0",
+            "preview-target-1",
+            "preview-target-2"
+          ]
+        },
+        {
+          "skill": "S05",
+          "image": "preview-touch-1-S05-r8.jpg",
+          "rank": 8,
+          "cycle": 0,
+          "stats": {
+            "lodged": 0,
+            "wounds": 0,
+            "ribbons": 0,
+            "trailVertices": 0,
+            "instances": 0,
+            "materialBatches": 0,
+            "triangles": 0,
+            "impactDraws": 0,
+            "impactTriangles": 0,
+            "hitParticles": 25,
+            "inkTriangles": 794,
+            "guideBuildMs": 0,
+            "guideSegments": 0,
+            "actors": 4,
+            "sceneTriangles": 27335
+          },
+          "azimuth": 0,
+          "targets": [
+            "preview-target-0",
+            "preview-target-1",
+            "preview-target-2"
+          ]
+        },
+        {
+          "skill": "S05",
+          "image": "preview-touch-2-S05-r4.jpg",
+          "rank": 4,
+          "cycle": 0,
+          "stats": {
+            "lodged": 0,
+            "wounds": 0,
+            "ribbons": 0,
+            "trailVertices": 0,
+            "instances": 0,
+            "materialBatches": 0,
+            "triangles": 0,
+            "impactDraws": 0,
+            "impactTriangles": 0,
+            "hitParticles": 25,
+            "inkTriangles": 794,
+            "guideBuildMs": 0,
+            "guideSegments": 0,
+            "actors": 4,
+            "sceneTriangles": 27335
+          },
+          "azimuth": 0,
+          "targets": [
+            "preview-target-0",
+            "preview-target-1",
+            "preview-target-2"
+          ]
+        },
+        {
+          "skill": "S05",
+          "image": "preview-touch-3-S05-r1.jpg",
+          "rank": 1,
+          "cycle": 0,
+          "stats": {
+            "lodged": 0,
+            "wounds": 0,
+            "ribbons": 0,
+            "trailVertices": 0,
+            "instances": 0,
+            "materialBatches": 0,
+            "triangles": 0,
+            "impactDraws": 0,
+            "impactTriangles": 0,
+            "hitParticles": 25,
+            "inkTriangles": 794,
+            "guideBuildMs": 0,
+            "guideSegments": 0,
+            "actors": 4,
+            "sceneTriangles": 27335
+          },
+          "azimuth": 0,
+          "targets": [
+            "preview-target-0",
+            "preview-target-1",
+            "preview-target-2"
+          ]
+        }
+      ],
+      "errors": []
+    },
+    "pc": {
+      "cases": [
+        {
+          "skill": "A09",
+          "image": "preview-pc-0-A09-r1.jpg",
+          "rank": 1,
+          "cycle": 0,
+          "stats": {
+            "lodged": 1,
+            "wounds": 0,
+            "ribbons": 0,
+            "trailVertices": 0,
+            "instances": 1,
+            "materialBatches": 2,
+            "triangles": 150,
+            "impactDraws": 1,
+            "impactTriangles": 56,
+            "hitParticles": 7,
+            "inkTriangles": 28,
+            "guideBuildMs": 0,
+            "guideSegments": 0,
+            "actors": 2,
+            "sceneTriangles": 33720
+          },
+          "azimuth": 110,
+          "targets": [
+            "preview-target-0"
+          ]
+        },
+        {
+          "skill": "S04",
+          "image": "preview-pc-1-S04-r1.jpg",
+          "rank": 1,
+          "cycle": 0,
+          "stats": {
+            "lodged": 0,
+            "wounds": 0,
+            "ribbons": 0,
+            "trailVertices": 0,
+            "instances": 0,
+            "materialBatches": 0,
+            "triangles": 0,
+            "impactDraws": 1,
+            "impactTriangles": 8,
+            "hitParticles": 9,
+            "inkTriangles": 520,
+            "guideBuildMs": 0,
+            "guideSegments": 0,
+            "actors": 2,
+            "sceneTriangles": 23025
+          },
+          "azimuth": 270,
+          "targets": []
+        },
+        {
+          "skill": "M11",
+          "image": "preview-pc-2-M11-r8.jpg",
+          "rank": 8,
+          "cycle": 0,
+          "stats": {
+            "lodged": 0,
+            "wounds": 0,
+            "ribbons": 0,
+            "trailVertices": 0,
+            "instances": 0,
+            "materialBatches": 0,
+            "triangles": 0,
+            "impactDraws": 0,
+            "impactTriangles": 0,
+            "hitParticles": 27,
+            "inkTriangles": 128,
+            "guideBuildMs": 0,
+            "guideSegments": 0,
+            "actors": 4,
+            "sceneTriangles": 26406
+          },
+          "azimuth": 110,
+          "targets": [
+            "preview-target-0",
+            "preview-target-1",
+            "preview-target-2"
+          ]
+        },
+        {
+          "skill": "O11",
+          "image": "preview-pc-3-O11-r4.jpg",
+          "rank": 4,
+          "cycle": 0,
+          "stats": {
+            "lodged": 0,
+            "wounds": 0,
+            "ribbons": 0,
+            "trailVertices": 0,
+            "instances": 0,
+            "materialBatches": 0,
+            "triangles": 0,
+            "impactDraws": 0,
+            "impactTriangles": 0,
+            "hitParticles": 9,
+            "inkTriangles": 186,
+            "guideBuildMs": 0,
+            "guideSegments": 0,
+            "actors": 3,
+            "sceneTriangles": 23941
+          },
+          "azimuth": 0,
+          "targets": []
+        },
+        {
+          "skill": "O14",
+          "image": "preview-pc-4-O14-r4.jpg",
+          "rank": 4,
+          "cycle": 0,
+          "stats": {
+            "lodged": 0,
+            "wounds": 0,
+            "ribbons": 1,
+            "trailVertices": 48,
+            "instances": 0,
+            "materialBatches": 0,
+            "triangles": 16,
+            "impactDraws": 0,
+            "impactTriangles": 0,
+            "hitParticles": 0,
+            "inkTriangles": 384,
+            "guideBuildMs": 0,
+            "guideSegments": 0,
+            "actors": 3,
+            "sceneTriangles": 23217
+          },
+          "azimuth": 0,
+          "targets": []
+        }
+      ],
+      "errors": []
+    }
+  },
+  "rest": {
+    "bubbles": [
+      {
+        "id": "archer",
+        "x": 54,
+        "y": 293,
+        "width": 44,
+        "height": 44,
+        "glyphBottom": 337,
+        "anchor": "353px",
+        "actorHeight": "128px"
+      },
+      {
+        "id": "mage",
+        "x": 142,
+        "y": 307,
+        "width": 44,
+        "height": 44,
+        "glyphBottom": 351,
+        "anchor": "367px",
+        "actorHeight": "78px"
+      },
+      {
+        "id": "knight",
+        "x": 306,
+        "y": 296,
+        "width": 44,
+        "height": 44,
+        "glyphBottom": 340,
+        "anchor": "356px",
+        "actorHeight": "138px"
+      }
+    ],
+    "selected": [
+      [
+        "archer",
+        "false"
+      ],
+      [
+        "mage",
+        "false"
+      ],
+      [
+        "knight",
+        "true"
+      ],
+      [
+        "occultist",
+        "false"
+      ]
+    ],
+    "errors": []
+  },
+  "stageSmoke": {
+    "1": {
+      "ok": true,
+      "world": {
+        "chapter": 1,
+        "xyz": true,
+        "map3": 1,
+        "revision": "3af7e9d0ca3d680b",
+        "sourceRevision": "3af7e9d0ca3d680b",
+        "triangles": 107037,
+        "calls": 34
+      },
+      "errors": [],
+      "httpErrors": []
+    },
+    "2": {
+      "ok": true,
+      "world": {
+        "chapter": 2,
+        "xyz": true,
+        "map3": 1,
+        "revision": "a599046abfb34953",
+        "sourceRevision": "a599046abfb34953",
+        "triangles": 157947,
+        "calls": 42
+      },
+      "errors": [],
+      "httpErrors": []
+    },
+    "3": {
+      "ok": true,
+      "world": {
+        "chapter": 3,
+        "xyz": true,
+        "map3": 1,
+        "revision": "7a256a138833e4aa",
+        "sourceRevision": "7a256a138833e4aa",
+        "triangles": 154320,
+        "calls": 43
+      },
+      "errors": [],
+      "httpErrors": []
+    },
+    "4": {
+      "ok": true,
+      "world": {
+        "chapter": 4,
+        "xyz": true,
+        "map3": 1,
+        "revision": "fff86f4824ddbdb4",
+        "sourceRevision": "fff86f4824ddbdb4",
+        "triangles": 63605,
+        "calls": 33
+      },
+      "errors": [],
+      "httpErrors": []
+    },
+    "5": {
+      "ok": true,
+      "world": {
+        "chapter": 5,
+        "xyz": true,
+        "map3": 1,
+        "revision": "5ff4367b39f709c3",
+        "sourceRevision": "5ff4367b39f709c3",
+        "triangles": 213126,
+        "calls": 36
+      },
+      "errors": [],
+      "httpErrors": []
+    },
+    "6": {
+      "ok": true,
+      "world": {
+        "chapter": 6,
+        "xyz": true,
+        "map3": 1,
+        "revision": "130523f1b0cda41c",
+        "sourceRevision": "130523f1b0cda41c",
+        "triangles": 171481,
+        "calls": 31
+      },
+      "errors": [],
+      "httpErrors": []
+    },
+    "7": {
+      "ok": true,
+      "world": {
+        "chapter": 7,
+        "xyz": true,
+        "map3": 1,
+        "revision": "45df782877ce9e1b",
+        "sourceRevision": "45df782877ce9e1b",
+        "triangles": 221905,
+        "calls": 42
+      },
+      "errors": [],
+      "httpErrors": []
+    },
+    "8": {
+      "ok": true,
+      "world": {
+        "chapter": 8,
+        "xyz": true,
+        "map3": 1,
+        "revision": "9c8ad34bef9d1d89",
+        "sourceRevision": "9c8ad34bef9d1d89",
+        "triangles": 177702,
+        "calls": 34
+      },
+      "errors": [],
+      "httpErrors": []
+    },
+    "9": {
+      "ok": true,
+      "world": {
+        "chapter": 9,
+        "xyz": true,
+        "map3": 1,
+        "revision": "f1244a0e072fca3f",
+        "sourceRevision": "f1244a0e072fca3f",
+        "triangles": 164738,
+        "calls": 48
+      },
+      "errors": [],
+      "httpErrors": []
+    },
+    "10": {
+      "ok": true,
+      "world": {
+        "chapter": 10,
+        "xyz": true,
+        "map3": 1,
+        "revision": "e48c0ef7e6de22e8",
+        "sourceRevision": "e48c0ef7e6de22e8",
+        "triangles": 251498,
+        "calls": 43
+      },
+      "errors": [],
+      "httpErrors": []
+    }
+  },
+  "worldAudit": {
+    "pass": 124,
+    "checks": 124
+  }
+}
