@@ -1,4 +1,5 @@
 import {area, edgeAt, faceAt, refAt, referenceIndex, seedIndex, segmentRange, waterCells, waterHalfRefs, wetPolygon} from './water.mjs';
+import {collectWaterShore,polishFlowBoundary} from './flow-boundary.mjs';
 
 const EPS=1e-7, MIN_DROP=.12, MAX_POOL_FACES=4096, MAX_BASINS=32, MAX_TRACE=16384;
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
@@ -646,5 +647,10 @@ export function resolveHydrology(source,geometry) {
   for(const outlet of allOutlets)trace(outlet,false);
   splitFlowEdges(result.patches,graph,report);
   stitchFlowSurfaces(graph,result,allOutlets,owners);
+  if(source.hydrology.flowVersion===2){
+    const basins=polishFlowBoundary(result,geometry,graph,owners,allOutlets,difference);
+    if(result.boundary.areaBefore-result.boundary.areaAfter>EPS)splitFlowEdges(result.patches,graph,report);
+    result.shore=collectWaterShore(result,geometry,graph,basins,allOutlets);
+  }
   return result;
 }

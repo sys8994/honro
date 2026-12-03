@@ -159,6 +159,48 @@ export function cteWaterGeometry(source) {
   return {...topology,cells};
 }
 
+// The editor owns one snapshot per stage. Compare input values because brushes
+// and history can modify source arrays in place. Strict/CLI builds are uncached.
+function cachedDraft(cache,stage,inputs,calculate) {
+  if(!cache)return calculate();
+  const stats=(cache.stats??={})[stage]??={runs:0,hits:0,ms:0};
+  const previous=cache[stage];
+  if(previous&&inputs.every((value,i)=>value===previous.inputs[i])){
+    stats.hits++;
+    return previous.value;
+  }
+  const start=performance.now();
+  const value=calculate();
+  stats.runs++;
+  stats.ms+=performance.now()-start;
+  cache[stage]={inputs,value};
+  return value;
+}
+
+function draftGeometry(source,cache) {
+  if(!cache)return cteWaterGeometry(source);
+  const terrain=source.terrain;
+  if(!terrain)return cteWaterGeometry(source);
+  const {heights,materials,voidMask,cliffEdges,splitVertices,surfaceId}=terrain;
+  const grid=source.grid;
+  check(Array.isArray(materials)&&materials.length===grid?.width*grid?.height&&
+    materials.every(material=>GROUND_MATERIALS.includes(material)),
+    'terrain.materials','expected one registered material per cell');
+  const input=JSON.stringify([grid,surfaceId,heights,voidMask,cliffEdges,splitVertices]);
+  return cachedDraft(cache,'geometry',[input],()=>cteWaterGeometry(source));
+}
+
+function draftHydrology(source,geometry,cache) {
+  if(!cache||!source.water?.length)return resolveHydrology(source,geometry);
+  // Placement/Note coordinates do not affect routing. Their IDs only
+  // participate if they could collide with a derived water ID.
+  const reserved=[source.entities,source.structures,source.locations]
+    .flatMap(rows=>(rows??[]).map(row=>row?.id))
+    .filter(id=>typeof id==='string'&&(id.startsWith('flow-')||id.startsWith('basin-'))).sort();
+  const input=JSON.stringify([source.hydrology,source.water,reserved]);
+  return cachedDraft(cache,'hydrology',[geometry,input],()=>resolveHydrology(source,geometry));
+}
+
 export function previewCteFlood(source,seed,level,options) {
   const geometry=cteWaterGeometry(source);
   if(!autoHydrology(source))return previewFlood(geometry,source.water,seed,level,options);
@@ -199,13 +241,14 @@ export function previewCteFlood(source,seed,level,options) {
 
 /** Shared by the editor and headless authoring. Compilation alone never
  * persists membership, creates a source row, or edits the heights. */
-export function resolveCteHydrology(source) {
-  return resolveHydrology(source,autoHydrology(source)&&source.water?.length?cteWaterGeometry(source):undefined);
+export function resolveCteHydrology(source,{cache}={}) {
+  const geometry=autoHydrology(source)&&source.water?.length?draftGeometry(source,cache):undefined;
+  return draftHydrology(source,geometry,cache);
 }
 
-export function applyCteHydrology(source) {
+export function applyCteHydrology(source,{cache}={}) {
   if(!autoHydrology(source)||!source.water?.length)return source;
-  const {water,generated}=resolveCteHydrology(source);
+  const {water,generated}=resolveCteHydrology(source,{cache});
   const resolved=new Map(water.map(row=>[row?.id,row]));
   const next=source.water.map(row=>{
     const effective=resolved.get(row?.id);
@@ -223,7 +266,8 @@ export function cteRevisionPayload(packet) {
   // JS engines can round atan/pow in these shader coefficients differently.
   // Canonicalize their hash precision while preserving physical vertices.
   return {...geometry,
-    hydrology:{mode:hydrology.mode,autoBasins:hydrology.autoBasins,outlets:hydrology.outlets,reaches:hydrology.reaches},
+    hydrology:{mode:hydrology.mode,autoBasins:hydrology.autoBasins,outlets:hydrology.outlets,reaches:hydrology.reaches,
+      ...(hydrology.flowVersion===2?{flowVersion:2}:{})},
     waterFields:surfaceFields.water,
     waterCurrent:surfaceEffects.waterCurrent.map(n=>Math.round(n*1e6)/1e6)};
 }
@@ -240,8 +284,15 @@ function legacyWetPolygon(triangle, level) {
 
 function builder() {
   const collision=new Map(), surfaces={}, surfaceFields={}, surfaceEffects={};
-  let group;
-  function triangle(kind,id,surfaceId,landable,points,material,water,triangleId,substrate=0) {
+  let group,waterShore,waterReach;
+  function setWaterShore(hydrology) {
+    waterShore=hydrology.shore;
+    waterReach=new Map(hydrology.reaches.map(({id},i)=>[id,i+1]));
+    surfaceEffects.waterBanks=waterShore?.banks??[];
+    surfaceEffects.waterShore=[];
+    surfaceEffects.waterReach=[];
+  }
+  function triangle(kind,id,surfaceId,landable,points,material,water,triangleId,substrate=0,waterHalf=-1) {
     const [a,b,c]=points;
     const abx=b[0]-a[0],aby=b[1]-a[1],abz=b[2]-a[2],acx=c[0]-a[0],acy=c[1]-a[1],acz=c[2]-a[2];
     const nx=aby*acz-abz*acy,ny=abz*acx-abx*acz,nz=abx*acy-aby*acx;
@@ -256,12 +307,17 @@ function builder() {
     if (!material) return;
     const rendered=surfaces[material]??=[],fields=surfaceFields[material]??=[];
     // XYZ -> Three XZY reverses winding.
-    for (const [x,y,z,depth=0] of [a,c,b]) {
+    for (const vertex of [a,c,b]) {
+      const [x,y,z,depth=0]=vertex;
       rendered.push(x,z,y);
       fields.push(substrate,water?.flow[0]??0,water?.flow[1]??0,depth);
       if(water){
         (surfaceEffects.water??=[]).push(Math.min(1,depth));
         if(surfaceEffects.waterCurrent)surfaceEffects.waterCurrent.push(water.speed??0,water.roughness??0);
+        if(waterReach){
+          surfaceEffects.waterShore.push(waterShore?.at(waterHalf,vertex)??1);
+          surfaceEffects.waterReach.push(waterReach.get(id)??0);
+        }
       }
     }
   }
@@ -269,7 +325,7 @@ function builder() {
     triangle(kind,id,surfaceId,landable,[a,b,c],material);
     triangle(kind,id,surfaceId,landable,[a,c,d],material);
   }
-  return {triangle,quad,surfaces,surfaceFields,surfaceEffects,collision};
+  return {triangle,quad,setWaterShore,surfaces,surfaceFields,surfaceEffects,collision};
 }
 
 function addCliffs(geometry, mesh) {
@@ -358,10 +414,10 @@ function addLegacyWater(water,geometry,mesh,claim,attempt,requireWater) {
 }
 
 function addDepthWater(water,geometry,mesh,materials,claim,attempt,issue,auto=false) {
-  const render=(row,polygon,cell)=>{
+  const render=(row,polygon,cell,half)=>{
     const {id}=row,substrate=GROUND_MATERIALS.indexOf(materials[cell]);
     for(let i=1;i+1<polygon.length;i++)
-      mesh.triangle('water',id,id,false,[polygon[0],polygon[i],polygon[i+1]],'water',row,undefined,substrate);
+      mesh.triangle('water',id,id,false,[polygon[0],polygon[i],polygon[i+1]],'water',row,undefined,substrate,half);
   };
   return compileWater(geometry,water,{claim,attempt,issue,render,auto});
 }
@@ -375,7 +431,7 @@ function addFlowSurfaces(hydrology,mesh,materials,deepWater) {
       polygon.reduce((sum,p)=>sum+p[j],0)/polygon.length):polygon[0];
     for(let i=patch.subdivided?0:1;i<(patch.subdivided?polygon.length:polygon.length-1);i++){
       const points=[anchor,polygon[i],polygon[(i+1)%polygon.length]];
-      mesh.triangle('water',id,id,false,points,'water',patch,undefined,substrate);
+      mesh.triangle('water',id,id,false,points,'water',patch,undefined,substrate,index);
       const deepest=points.map(([x,y,z,d])=>[x,y,WATER_DEPTH_LIMIT-d]);
       const deep=wetPolygon(deepest,0);
       if(deep.length)deepWater.push({id,points:deep.map(([x,y])=>[x,y,0])});
@@ -600,12 +656,13 @@ export function resolveCtePlacement(row,{collision,movement,bounds,playBounds,do
   return placed;
 }
 
-export function buildCtePacket(source,doodads={}, {draft=false}={}) {
+export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
   check(source?.schemaVersion===CTE_SCHEMA,'schemaVersion','unsupported CTE schema');
   check(typeof source.mapId==='string'&&/^[a-z0-9][a-z0-9-]*$/.test(source.mapId),'mapId','expected a stable lowercase ID');
   const {terrain,water,structures,entities,locations,environment,campaign}=source;
   check([water,structures,entities,locations].every(Array.isArray),'source','water, structures, entities and locations must be arrays');
-  const geometry=cteWaterGeometry(source),{grid,cells}=geometry;
+  const memo=draft?cache:undefined;
+  const geometry=draftGeometry(source,memo),{grid,cells}=geometry;
   const {width:w,height:h,origin:[x,y],cellMeters:m}=grid;
   const {terrainBounds:bounds,playBounds,cameraBounds}=validateCteBounds(source);
   const ids=new Set([terrain.surfaceId]);
@@ -641,18 +698,28 @@ export function buildCtePacket(source,doodads={}, {draft=false}={}) {
         (row.halves===undefined||Array.isArray(row.halves)),id,'invalid water level, flow or membership');
     });
   }
-  const hydrology=auto?resolveHydrology(source,geometry):null;
+  const resolved=auto?draftHydrology(source,geometry,memo):null;
+  const hydrology=resolved&&{...resolved,diagnostics:[...resolved.diagnostics]};
   const depthPolicy=auto||source.waterPolicy==='depth'||water.some(row=>row?.halves!==undefined)
     ||structures.some(row=>row?.kind==='waterfall'&&row.lip!==undefined);
   if(auto)mesh.surfaceEffects.waterCurrent=[];
+  const polished=auto&&source.hydrology.flowVersion===2;
+  if(polished)mesh.setWaterShore(hydrology);
   const {regions,deepWater}=depthPolicy?addDepthWater(hydrology?.water??water,geometry,mesh,terrain.materials,claim,attempt,requireWater,auto)
     :{regions:addLegacyWater(water,geometry,mesh,claim,attempt,requireWater)};
   if(auto)addFlowSurfaces(hydrology,mesh,terrain.materials,deepWater);
   const candidates=depthPolicy?waterfallCandidates(geometry,regions):undefined;
   const orderedStructures=candidates?[...structures.filter(row=>row?.kind!=='waterfall'),
     ...structures.filter(row=>row?.kind==='waterfall')]:structures;
-  const terrainCollision=collisionFor(mesh,bounds);
-  const {links,falls}=addStructures(orderedStructures,mesh,terrainCollision,regions,m,claim,attempt,candidates);
+  // Only authored structures need a ground/water index before they are
+  // checked. On a water-only map include automatic falls in the sole index.
+  const needsFootings=orderedStructures.length>0;
+  const terrainInputs=memo?[geometry,JSON.stringify(terrain.materials),
+    water.length?(resolved??JSON.stringify(water)):source.hydrology?.flowVersion,depthPolicy,needsFootings]:[];
+  const terrainCollision=needsFootings?
+    cachedDraft(memo,'terrainCollision',terrainInputs,()=>collisionFor(mesh,bounds)):null;
+  const {links,falls}=terrainCollision?
+    addStructures(orderedStructures,mesh,terrainCollision,regions,m,claim,attempt,candidates):{links:[],falls:[]};
   if(auto){
     const overrides=falls.flatMap(fall=>fall.segments??[]);
     for(const link of links.filter(link=>link.kind==='ramp')){
@@ -690,7 +757,11 @@ export function buildCtePacket(source,doodads={}, {draft=false}={}) {
   const cte={schemaVersion:CTE_SCHEMA,mapId:source.mapId,grid:{width:w,height:h,cellMeters:m,origin:[x,y]},
     terrainSurfaceId:terrain.surfaceId,voidMask:terrain.voidMask,cliffs,links,playBounds,
     ...(depthPolicy?{waterDepthLimit:WATER_DEPTH_LIMIT,deepWater}:{})};
-  const collision=links.length||falls.length?collisionFor(mesh,bounds):terrainCollision;
+  const hasStructuralFaces=terrainCollision&&(links.length||falls.length);
+  const collision=!terrainCollision?cachedDraft(memo,'terrainCollision',terrainInputs,()=>collisionFor(mesh,bounds)):
+    hasStructuralFaces?cachedDraft(memo,'sceneCollision',memo?[terrainCollision,JSON.stringify(structures)]:[],
+      ()=>collisionFor(mesh,bounds)):terrainCollision;
+  if(memo&&!hasStructuralFaces)delete memo.sceneCollision;
   const movement=createCteMovement({cte,bounds},collision);
   const placements=[];
   for(const row of entities) {
@@ -734,6 +805,7 @@ export function buildCtePacket(source,doodads={}, {draft=false}={}) {
     surfaceFields:mesh.surfaceFields,surfaceEffects:mesh.surfaceEffects,
     ...(auto?{hydrology:{mode:'auto',autoBasins:source.hydrology.autoBasins!==false,
       outlets:hydrology.outlets,reaches:hydrology.reaches,
+      ...(polished?{flowVersion:2,boundary:hydrology.boundary}:{}),
       generated:hydrology.generated,diagnostics:hydrology.diagnostics}}:{}),
     ...(draft?{diagnostics,draftPlacements}:{})};
   if(draft)Object.defineProperties(packet,{

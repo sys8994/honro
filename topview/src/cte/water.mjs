@@ -200,7 +200,7 @@ export function compileWater(geometry,rows,{claim,attempt,issue,render,auto=fals
       if(previous){report(`overlap:${previous.id}`,`water overlaps ${previous.id} at triangle ${ref}`);continue;}
       owners.set(index,region);
       region.members.add((index>>1));region.triangleMembers.add(index);region.wetFaces.set(index,polygon);
-      render(row,polygon,index>>1);
+      render(row,polygon,index>>1,index);
       const limit=row.level-WATER_DEPTH_LIMIT;
       const deep=wetPolygon(ground,limit);
       if(deep.length)deepWater.push({id,points:deep.map(([x,y,z,d])=>[x,y,z-d])});

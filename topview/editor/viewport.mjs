@@ -77,6 +77,7 @@ function label(group,text,at,tint,scale) {
 }
 
 function sameSurfaces(a,b) {
+  if(a?.editorCollision&&a.editorCollision===b.editorCollision)return true;
   if(!a||JSON.stringify(a.falls)!==JSON.stringify(b.falls))return false;
   for(const field of ['surfaces','surfaceFields','surfaceEffects']){
     const before=a[field]??{},after=b[field]??{};
@@ -116,7 +117,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
   const plane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
   let camera=game,span=20,yaw=0,pitch=44*RAD;
   let packet,source,collision,movement,cells,map,terrain,wh=1,ww=1,scope=80;
-  let frame=0,waterTimer=0,disposed=false,redrawGuides=true,redrawMarks=true,redrawBrush=true;
+  let frame=0,waterTimer=0,waterInterval=0,disposed=false,redrawGuides=true,redrawMarks=true,redrawBrush=true;
   let redrawWaterMarks=true,redrawWaterGesture=true,redrawDomain=true,redrawAuthor=true;
   let overlay={},objectPoints=[],invalid=new Set(),assetLibrary,actorRenderer;
   let propReports=[],propStamp,propsTask=0,actorsTask=0;
@@ -554,7 +555,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     clear(brushLayer);
     const paint=[],border=[],{width}=packet.cte.grid;
     const brush=overlay.brush;
-    const tint=brush?.valid===false?color.invalid:color.brush;
+    const tint=brush?.pending?color.selection:brush?.valid===false?color.invalid:color.brush;
     const footprint=(brush?.cells??[]).map(value=>Array.isArray(value)?{x:value[0],y:value[1]}:value)
       .filter(({x,y})=>x>=0&&x<width&&cells.has(y*width+x));
     const members=new Set(footprint.map(({x,y})=>cellKey(x,y)));
@@ -646,11 +647,16 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     if(changedGeometry||settings.walk)redrawGuides=true;
     redrawMarks=redrawBrush=redrawWaterMarks=redrawWaterGesture=redrawDomain=redrawAuthor=true;
     if(changedGrid)fit();
-    clearInterval(waterTimer);
     const activeFlow=packet.hydrology?.outlets?.length||packet.falls?.some(fall=>fall.auto);
     const hasWater=packet.surfaces.water?.length||packet.falls?.length;
-    waterTimer=hasWater?setInterval(()=>{if(!document.hidden&&!reducedMotion.matches)schedule();},activeFlow?42:110):0;
+    const interval=hasWater?(activeFlow?42:110):0;
+    if(interval!==waterInterval){
+      clearInterval(waterTimer);
+      waterInterval=interval;
+      waterTimer=interval?setInterval(()=>{if(!document.hidden&&!reducedMotion.matches)schedule();},interval):0;
+    }
     schedule();
+    return changedGeometry;
   }
 
   function updateModels() {

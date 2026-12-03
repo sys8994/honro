@@ -11,23 +11,36 @@ import {dressConnector,dressRampLanding,isConnectorSurface} from './world3d-conn
 const heights = new Set(['grass','path','pathEdge','dirt','rock','stairs','ramp','bridgeSupport','cteDeck','cteGround','cteSteep']);
 const screenBlockers = new Set(['cliff','riser','bank']);
 const quadCorners=[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]];
+const waterNoiseGlsl=`
+  float waterHash(vec2 p){
+    vec3 q=fract(vec3(p.xyx)*.1031);
+    q+=dot(q,q.yzx+33.33);
+    return fract((q.x+q.y)*q.z);
+  }
+  float waterNoise(vec2 p){
+    vec2 i=floor(p),f=fract(p);
+    f=f*f*(3.-2.*f);
+    return mix(mix(waterHash(i),waterHash(i+vec2(1.,0.)),f.x),
+      mix(waterHash(i+vec2(0.,1.)),waterHash(i+1.),f.x),f.y);
+  }
+`;
 
-function addFallImpacts(impacts,group,meshes,time){
+function addFallImpacts(impacts,group,meshes,time,polished){
   if(!impacts.length)return;
   const foamPosition=[],foamUV=[],foamStrength=[];
   const strength=drop=>Math.min(1,.36+Math.sqrt(drop)*.28);
-  const sprayCounts=impacts.map(({width,drop})=>Math.ceil(width*9*strength(drop)));
+  const sprayCounts=impacts.map(({width,drop})=>Math.ceil(width*(polished?7:9)*strength(drop)));
   const sprayRate=Math.min(1,360/sprayCounts.reduce((sum,count)=>sum+count,0));
   const sprayPosition=[],sprayUV=[],sprayDrift=[],sprayShape=[];
   let sprayTotal=0;
   for(const [index,{x,y,z,width,drop,flow}] of impacts.entries()){
     const direction=Math.hypot(...flow)||1,dx=flow[0]/direction,dy=flow[1]/direction;
-    const reach=Math.min(1.2,.26+drop*.21);
+    const reach=polished?Math.min(1.65,.27+Math.sqrt(drop)*.34):Math.min(1.2,.26+drop*.21);
     const amount=strength(drop);
     for(const [u,v] of quadCorners){
       const across=u*(width*.54+Math.min(.22,reach*.29)),along=(.52+v*.6)*reach;
       foamPosition.push(x+dx*along-dy*across,z+.018,y+dy*along+dx*across);
-      foamUV.push(u,v);
+      foamUV.push(u,polished?along:v);
       foamStrength.push(amount);
     }
     const count=Math.floor(sprayTotal+sprayCounts[index]*sprayRate)-Math.floor(sprayTotal);
@@ -37,11 +50,12 @@ function addFallImpacts(impacts,group,meshes,time){
       const offset=(((i+.5)/count)-.5)*width;
       const push=(.46+phase*.61)*reach,lateral=(phase-.5)*reach;
       const apex=Math.min(.82,.14+Math.sqrt(drop)*.19)*(.52+phase*.48);
+      const size=polished?.018+Math.pow(phase,2)*.061:.027+phase*.044;
       for(const [u,v] of quadCorners){
         sprayPosition.push(x-dy*offset,z+.045,y+dx*offset);
         sprayUV.push(u,v);
         sprayDrift.push(dx*push-dy*lateral,dy*push+dx*lateral);
-        sprayShape.push(phase,.93+phase*.85,apex,.027+phase*.044);
+        sprayShape.push(phase,.93+phase*.85,apex,size);
       }
     }
   }
@@ -61,7 +75,24 @@ function addFallImpacts(impacts,group,meshes,time){
         intensity=strength;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }`,
-    fragmentShader:`varying vec2 contactUv, worldXZ;
+    fragmentShader:polished?`varying vec2 contactUv, worldXZ;
+      varying float intensity;
+      uniform float time;
+      ${waterNoiseGlsl}
+      void main(){
+        float along=contactUv.y;
+        float edge=(1.-smoothstep(.56,1.,abs(contactUv.x)))
+          *smoothstep(-.09,.045,along)*exp(-along*(3.25-intensity*1.4));
+        float broad=waterNoise(worldXZ*vec2(3.9,4.2)+.33);
+        vec2 current=vec2(worldXZ.x+worldXZ.y*.323,along-time*(.56+intensity*.22));
+        float flecks=waterNoise(current*vec2(14.,9.)+vec2(broad*.84,0.));
+        float curls=waterNoise(current*vec2(3.8,17.)+vec2(broad,broad*.52));
+        float foam=smoothstep(.34,.76,flecks*.64+curls*.36)*(.6+broad*.4);
+        gl_FragColor=vec4(mix(vec3(.21,.39,.4),vec3(.75,.85,.79),foam),
+          (foam*.79+.055)*edge*intensity);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`:`varying vec2 contactUv, worldXZ;
       varying float intensity;
       uniform float time;
       void main(){
@@ -78,6 +109,7 @@ function addFallImpacts(impacts,group,meshes,time){
       }`
   }));
   foam.name='자동 폭포 착수 거품';
+  if(polished)foam.renderOrder=.2;
   group.add(foam);meshes.push(foam);
   if(!sprayPosition.length)return;
   const sprayGeometry=new THREE.BufferGeometry();
@@ -114,28 +146,85 @@ function addFallImpacts(impacts,group,meshes,time){
   sprayGeometry.computeBoundingSphere();
   sprayGeometry.boundingSphere.radius+=2.3;
   spray.name='자동 폭포 물보라';
+  if(polished)spray.renderOrder=.3;
   group.add(spray);meshes.push(spray);
 }
 
-function addAutoFalls(falls,group,meshes,time){
-  const positions=[],uv=[],impacts=[];
+function mergeImpactSpans(impacts) {
+  const result=[];
+  for(const row of impacts){
+    const [dx,dy]=row.flow,limit=.002;
+    let next={...row};
+    for(let i=0;i<result.length;i++){
+      const old=result[i];
+      const x=old.x-next.x,y=old.y-next.y;
+      if(dx*old.flow[0]+dy*old.flow[1]<.999||Math.abs(x*dx+y*dy)>.025||
+        Math.abs(next.z-old.z)>.025||Math.abs(next.drop-old.drop)>.20)continue;
+      const along=-x*dy+y*dx;
+      const left=Math.min(-next.width/2,along-old.width/2);
+      const right=Math.max(next.width/2,along+old.width/2);
+      // Only join actual contiguous impact intervals. Dry slots remain.
+      if(Math.abs(along)>(old.width+next.width)/2+limit)continue;
+      const center=(left+right)*.5,weight=old.width/(old.width+next.width);
+      next={...next,x:next.x-center*dy,y:next.y+center*dx,z:next.z+(old.z-next.z)*weight,
+        width:right-left,drop:next.drop+(old.drop-next.drop)*weight};
+      result.splice(i,1);i--;
+    }
+    result.push(next);
+  }
+  return result;
+}
+
+function addAutoFalls(falls,group,meshes,time,polished){
+  const positions=[],uv=[],impacts=[],seeds=[];
   for(const fall of falls){
     if(!fall.curtain?.length)continue;
     if(fall.uv?.length!==fall.curtain.length/3*2)throw Error('3D waterfall UV size: '+fall.id);
     for(const coordinate of fall.curtain)positions.push(coordinate);
     for(const coordinate of fall.uv)uv.push(coordinate);
-    for(const impact of fall.impacts??[])if(impact.width>0&&impact.drop>0)impacts.push(impact);
+    const valid=(fall.impacts??[]).filter(impact=>impact.width>0&&impact.drop>0);
+    for(const impact of polished?mergeImpactSpans(valid):valid)impacts.push(impact);
+    if(polished){
+      const seed=Array.from(fall.id).reduce((state,c)=>(state*33+c.charCodeAt(0))&65535,0)/65536;
+      for(let i=0;i<fall.curtain.length;i+=3)seeds.push(seed);
+    }
   }
   if(!positions.length)return;
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  if(polished)geometry.setAttribute('waterSeed',new THREE.Float32BufferAttribute(seeds,1));
   const material=new THREE.ShaderMaterial({
     transparent:true,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,
     polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,uniforms:{time},
-    vertexShader:`varying vec2 sheet;
+    vertexShader:polished?`attribute float waterSeed;
+      varying float sheetSeed;
+      varying vec2 sheet;
+      void main(){ sheet=uv; sheetSeed=waterSeed; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`
+      :`varying vec2 sheet;
       void main(){ sheet=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-    fragmentShader:`varying vec2 sheet;
+    fragmentShader:polished?`varying vec2 sheet;
+      varying float sheetSeed;
+      uniform float time;
+      ${waterNoiseGlsl}
+      void main(){
+        float x=sheet.x+sheetSeed*53.;
+        float drop=max(0.,sheet.y);
+        // Constant phase follows distance fallen under gravity.
+        float travel=(sqrt(2.56+19.62*drop)-1.6)/9.81-time;
+        float group=waterNoise(vec2(x*4.3,travel*2.6));
+        float wide=waterNoise(vec2(x*7.1+group*.57,travel*3.9));
+        float narrow=waterNoise(vec2(x*26.3+wide*.64,travel*5.5+group));
+        float torn=waterNoise(vec2(x*46.1+narrow*.36,travel*11.8));
+        float density=smoothstep(.22,.82,group*.6+wide*.4);
+        float strands=smoothstep(.35,.81,wide*.10+narrow*.57+torn*.33)*(.56+density*.44);
+        float crest=(1.-smoothstep(.0,.27,drop))*smoothstep(.18,.84,group)*.38;
+        vec3 base=mix(vec3(.055,.136,.156),vec3(.29,.47,.47),density);
+        gl_FragColor=vec4(mix(base,vec3(.78,.88,.83),clamp(strands*.94+crest,0.,1.)),
+          clamp(.24+density*.25+strands*.39+crest*.23,0.,.9));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`:`varying vec2 sheet;
       uniform float time;
       void main(){
         float x=sheet.x + sin(sheet.x*3.1)*.067 + sin(sheet.x*9.1)*.028;
@@ -158,11 +247,12 @@ function addAutoFalls(falls,group,meshes,time){
   });
   const mesh=new THREE.Mesh(geometry,material);
   mesh.name='자동 수계 낙수';
+  if(polished)mesh.renderOrder=.1;
   group.add(mesh);meshes.push(mesh);
-  addFallImpacts(impacts,group,meshes,time);
+  addFallImpacts(impacts,group,meshes,time,polished);
 }
 
-function addFalls(falls,group,meshes,cte){
+function addFalls(falls,group,meshes,cte,polished){
   const time={value:0},windows=[];
   const autoFalls=[];
   for(const fall of falls??[]){
@@ -213,7 +303,7 @@ function addFalls(falls,group,meshes,cte){
       group.add(mesh);
     }
   }
-  addAutoFalls(autoFalls,group,meshes,time);
+  addAutoFalls(autoFalls,group,meshes,time,polished);
   return (seconds,open)=>{
     time.value=seconds;
     for(const mesh of windows)mesh.visible=!open;
@@ -258,6 +348,125 @@ function finishWaterCurrent(geometry) {
     terrainField.setY(i,dx/d);terrainField.setZ(i,dy/d);
     waterCurrent.setXY(i,speed/count,turbulence/count);
   }
+}
+
+function finishPolishedCurrent(geometry,reach) {
+  const {position,normal,terrainField,waterCurrent}=geometry.attributes;
+  const {count}=position,velocity=new Float32Array(count*2),joined=new Map();
+  const point=i=>[position.getX(i),position.getY(i),position.getZ(i)];
+  const quantize=n=>Math.round(n*1e5);
+  for(let i=0;i<count;i++){
+    const speed=waterCurrent.getX(i);
+    if(!reach[i]||speed<=0)continue;
+    const p=point(i),first=i-i%3;
+    const a=point(first+(i+1)%3).map((v,k)=>v-p[k]);
+    const b=point(first+(i+2)%3).map((v,k)=>v-p[k]);
+    const cosine=a.reduce((sum,v,k)=>sum+v*b[k],0)/(Math.hypot(...a)*Math.hypot(...b));
+    const angle=Math.acos(Math.max(-1,Math.min(1,cosine)))||1e-4;
+    const [x,y,z]=p,bed=y-terrainField.getW(i);
+    const key=[reach[i],...p.map(quantize),quantize(bed)].join(',');
+    const group=joined.get(key)??{vertices:[],nx:0,ny:0,nz:0};
+    group.nx+=normal.getX(i)*angle;
+    group.ny+=normal.getY(i)*angle;
+    group.nz+=normal.getZ(i)*angle;
+    const sample={i,x:terrainField.getY(i),y:terrainField.getZ(i),angle,speed};
+    group.vertices.push(sample);
+    if(!group.dominant||angle*speed>group.dominant.angle*group.dominant.speed)group.dominant=sample;
+    joined.set(key,group);
+  }
+  for(const {vertices,nx,ny,nz,dominant} of joined.values()){
+    const n=Math.hypot(nx,ny,nz)||1;
+    const dx=dominant.x,dy=dominant.y;
+    let x=0,y=0,speed=0,turbulence=0,weight=0;
+    for(const row of vertices){
+      // An intersecting face cannot cancel the direction of the incoming
+      // current. Across bends aligned contributions have a softer influence.
+      const w=row.angle*Math.max(0,(row.x*dx+row.y*dy));
+      x+=row.x*w;y+=row.y*w;
+      speed+=row.speed*w;turbulence+=waterCurrent.getY(row.i)*w;weight+=w;
+    }
+    const length=Math.hypot(x,y);
+    x=length>0?x/length:dx;y=length>0?y/length:dy;
+    speed=weight>0?speed/weight:dominant.speed;
+    turbulence=weight>0?turbulence/weight:waterCurrent.getY(dominant.i);
+    // The proxy is measured along the sloping surface. Project that motion
+    // once into the world XY coordinates used by the translating texture.
+    const rise=-(nx*x+nz*y)/Math.max(Math.abs(ny),.03*n);
+    const horizontalSpeed=speed/Math.hypot(1,rise);
+    for(const {i} of vertices){
+      normal.setXYZ(i,nx/n,ny/n,nz/n);
+      terrainField.setY(i,x);terrainField.setZ(i,y);
+      waterCurrent.setXY(i,speed,turbulence);
+      velocity[i*2]=x*horizontalSpeed;velocity[i*2+1]=y*horizontalSpeed;
+    }
+  }
+  geometry.setAttribute('waterVelocity',new THREE.BufferAttribute(velocity,2));
+}
+
+function waterBankTexture(packet) {
+  const banks=packet.surfaceEffects?.waterBanks;
+  if(!banks?.length)return;
+  const {width,height,origin,cellMeters:step}=packet.cte.grid,[ox,oy]=origin;
+  const radius=step*.23;
+  const xCell=x=>Math.max(0,Math.min(width-1,Math.floor((x-ox)/step)));
+  const yCell=y=>Math.max(0,Math.min(height-1,Math.floor((y-oy)/step)));
+  let minX=width,minY=height,maxX=0,maxY=0;
+  for(const {start:a,end:b} of banks){
+    minX=Math.min(minX,xCell(Math.min(a[0],b[0])-radius));
+    minY=Math.min(minY,yCell(Math.min(a[1],b[1])-radius));
+    maxX=Math.max(maxX,xCell(Math.max(a[0],b[0])+radius));
+    maxY=Math.max(maxY,yCell(Math.max(a[1],b[1])+radius));
+  }
+  const cols=maxX-minX+1,rows=maxY-minY+1;
+  const density=Math.min(12,Math.floor(1536/Math.max(cols,rows)));
+  if(density<1)return;
+  const nx=cols*density,ny=rows*density,unit=step/density;
+  const x0=ox+minX*step,y0=oy+minY*step;
+  const mask=new Uint8Array(nx*ny);
+  const walls=new Uint8Array(width*height);
+  for(const {ends:[a,b]} of packet.cte.cliffs){
+    const x=Math.round((a[0]-ox)/step),y=Math.round((a[1]-oy)/step);
+    if(a[0]===b[0]){
+      walls[y*width+x]|=1;
+      walls[y*width+x-1]|=2;
+    }else{
+      walls[y*width+x]|=4;
+      walls[(y-1)*width+x]|=8;
+    }
+  }
+  const open=(x,y)=>x>=0&&x<width&&y>=0&&y<height&&!packet.cte.voidMask[y*width+x];
+  function adjacent(x,y,s,t){
+    if(!open(s,t))return false;
+    const flags=walls[y*width+x];
+    return !(flags&(s<x?1:s>x?2:t<y?4:8));
+  }
+  function connected(x,y,s,t){
+    if(x===s&&y===t)return true;
+    if(x===s||y===t)return adjacent(x,y,s,t);
+    return adjacent(x,y,s,y)&&adjacent(s,y,s,t)||adjacent(x,y,x,t)&&adjacent(x,t,s,t);
+  }
+  for(const {index,start:a,end:b,hard} of banks){
+    const cell=index>>1,ownerX=cell%width,ownerY=Math.floor(cell/width);
+    const vx=b[0]-a[0],vy=b[1]-a[1],length=vx*vx+vy*vy;
+    if(length<1e-10)continue;
+    const xStart=Math.max(0,Math.floor((Math.min(a[0],b[0])-radius-x0)/unit));
+    const xEnd=Math.min(nx-1,Math.floor((Math.max(a[0],b[0])+radius-x0)/unit));
+    const yStart=Math.max(0,Math.floor((Math.min(a[1],b[1])-radius-y0)/unit));
+    const yEnd=Math.min(ny-1,Math.floor((Math.max(a[1],b[1])+radius-y0)/unit));
+    for(let j=yStart;j<=yEnd;j++)for(let i=xStart;i<=xEnd;i++){
+      const tx=minX+Math.floor(i/density),ty=minY+Math.floor(j/density);
+      if(hard?(tx!==ownerX||ty!==ownerY):!connected(ownerX,ownerY,tx,ty))continue;
+      const dx=x0+(i+.5)*unit-a[0],dy=y0+(j+.5)*unit-a[1];
+      const t=Math.max(0,Math.min(1,(dx*vx+dy*vy)/length));
+      const q=Math.max(0,1-Math.hypot(dx-vx*t,dy-vy*t)/radius);
+      const at=j*nx+i;
+      mask[at]=Math.max(mask[at],Math.round(220*q*q*(3-2*q)));
+    }
+  }
+  const texture=new THREE.DataTexture(mask,nx,ny,THREE.RedFormat);
+  texture.minFilter=texture.magFilter=THREE.LinearFilter;
+  texture.needsUpdate=true;
+  return {texture,x:x0,y:y0,width:cols*step,height:rows*step,origin,step,density};
 }
 
 // The editor replaces terrain meshes while keeping existing materials, texture
@@ -307,6 +516,8 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
   const materials=materialPool??terrainMaterials(art);
   const pooled=new Set();
   const finish=packet.cte?cteTerrainFinish(packet):null;
+  const polished=packet.hydrology?.flowVersion===2;
+  const wetBanks=polished?waterBankTexture(packet):null;
   const surfaces=Object.entries(packet.surfaces).filter(([key])=>!finish||!GROUND_MATERIALS.includes(key));
   if(finish?.ground.positions.length)surfaces.push(['cteGround',finish.ground.positions]);
   if(finish?.steep.positions.length)surfaces.push(['cteSteep',finish.steep.positions]);
@@ -319,9 +530,10 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
     const rockRamp=connector&&key==='ramp'&&art.rockRamp;
     const waterCurrent=key==='water'?packet.surfaceEffects?.waterCurrent:null;
     const flowing=waterCurrent?.some((value,i)=>i%2===0&&value>0);
-    const materialKey=flowing?'cteFlowWater'
-      :key==='water'&&packet.cte?.waterDepthLimit!==undefined?'cteWater':key==='cteSteep'?'cliff':key;
-    const {material,ready:materialReady,bindGroundPaint}=materials.create(rockRamp?'rock':materialKey);
+    const materialKey=key==='water'&&polished?'ctePolishedWater':flowing?'cteFlowWater'
+      :key==='water'&&packet.cte?.waterDepthLimit!==undefined?'cteWater'
+      :key==='cteSteep'?(wetBanks?'cteWetRock':'cliff'):key==='cteGround'&&wetBanks?'cteWetGround':key;
+    const {material,ready:materialReady,bindGroundPaint,bindWetBanks}=materials.create(rockRamp?'rock':materialKey);
     if(materialPool)pooled.add(material);
     if(key==='ramp'&&(map.meta.map3||packet.cte)&&art?.materialFinish&&!rockRamp){
       geometry.setAttribute('connectorStone',new THREE.BufferAttribute(new Float32Array(positions.length/3),1));
@@ -332,8 +544,11 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
     if(bindGroundPaint){
       paint=new THREE.DataTexture(finish.paint,finish.textureWidth,finish.textureHeight);
       paint.needsUpdate=true;
-      mesh.onBeforeRender=()=>bindGroundPaint(paint,packet.cte.grid);
     }
+    if(bindGroundPaint||bindWetBanks)mesh.onBeforeRender=()=>{
+      bindGroundPaint?.(paint,packet.cte.grid);
+      bindWetBanks?.(wetBanks);
+    };
     let visible=mesh;
     if(!packet.cte&&art?.relief&&!map.meta.map3&&key==='cliff'){
       const sculpt=art.quality&&art.qualityRelief;
@@ -363,9 +578,14 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
       if(impact.length!==count)throw Error('3D terrain impact field size: water');
       geometry.setAttribute('waterImpact',new THREE.Float32BufferAttribute(impact,1));
       if(waterCurrent&&waterCurrent.length!==count*2)throw Error('3D terrain current field size: water');
-      if(flowing){
-        geometry.setAttribute('waterCurrent',new THREE.Float32BufferAttribute(waterCurrent,2));
-        finishWaterCurrent(geometry);
+      if(flowing||polished){
+        geometry.setAttribute('waterCurrent',new THREE.Float32BufferAttribute(waterCurrent??new Float32Array(count*2),2));
+        if(polished){
+          const {waterShore,waterReach}=packet.surfaceEffects;
+          if(waterShore?.length!==count||waterReach?.length!==count)throw Error('3D terrain shoreline field size: water');
+          geometry.setAttribute('waterShore',new THREE.Float32BufferAttribute(waterShore,1));
+          finishPolishedCurrent(geometry,waterReach);
+        }else finishWaterCurrent(geometry);
       }
       water.push(mesh);
     }
@@ -379,10 +599,11 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
     meshes.push(visible);
     group.add(visible);
   }
-  const updateFalls=addFalls(packet.falls,group,meshes,!!packet.cte);
+  const updateFalls=addFalls(packet.falls,group,meshes,!!packet.cte,polished);
   const ready=Promise.all(pending);
   function dispose(){
     paint?.dispose();
+    wetBanks?.texture.dispose();
     const used=new Set([...meshes,...ground,...occlusion]);
     for(const mesh of used){
       mesh.geometry.dispose();

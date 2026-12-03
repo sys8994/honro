@@ -43,29 +43,32 @@ test('waterline intersections give subcell spill width, split and merge, and str
 });
 
 test('a dry receiver is derived without mutation and commits as an ordinary stable water row',()=>{
-  const source=map('dry-catch');
-  lower(source,line(14,17,18),2.2);
-  const copy=structuredClone(source),r=resolveCteHydrology(source),[generated]=r.generated;
-  assert.ok(generated.level>1.15&&generated.level<1.65);
-  assert.equal(r.outlets[0].to,generated.id);
-  buildCtePacket(source,catalog);
-  assert.deepEqual(source,copy);
-  const committed=applyCteHydrology(source);
-  assert.deepEqual(committed.terrain,copy.terrain);
-  assert.deepEqual(committed.entities,copy.entities);
-  assert.deepEqual(committed.locations,copy.locations);
-  assert.deepEqual(committed.water.at(-1),generated);
-  assert.equal(applyCteHydrology(committed),committed);
-  const restored=loadCteMap(serializeCteMap(committed));
-  assert.deepEqual(cteRevisionPayload(buildCtePacket(restored,catalog)),cteRevisionPayload(buildCtePacket(committed,catalog)));
-  flat(committed,line(14,17,18),7.4);
-  assert.deepEqual(resolveCteHydrology(committed).outlets,[]);
-  assert.ok(committed.water.some(row=>row.id===generated.id));
-  lower(committed,line(14,17,18),2.2);
-  assert.equal(resolveCteHydrology(committed).outlets[0].to,generated.id);
-  committed.water.pop();
-  committed.hydrology.drainedBasins=[{id:generated.id,seed:generated.seed}];
-  assert.deepEqual(resolveCteHydrology(committed).generated,[]);
+  for(const version of [1,2]){
+    const source=map('dry-catch');
+    if(version===2)source.hydrology.flowVersion=2;
+    lower(source,line(14,17,18),2.2);
+    const copy=structuredClone(source),r=resolveCteHydrology(source),[generated]=r.generated;
+    assert.ok(generated.level>1.15&&generated.level<1.65);
+    assert.equal(r.outlets[0].to,generated.id);
+    buildCtePacket(source,catalog);
+    assert.deepEqual(source,copy);
+    const committed=applyCteHydrology(source);
+    assert.deepEqual(committed.terrain,copy.terrain);
+    assert.deepEqual(committed.entities,copy.entities);
+    assert.deepEqual(committed.locations,copy.locations);
+    assert.deepEqual(committed.water.at(-1),generated);
+    assert.equal(applyCteHydrology(committed),committed);
+    const restored=loadCteMap(serializeCteMap(committed));
+    assert.deepEqual(cteRevisionPayload(buildCtePacket(restored,catalog)),cteRevisionPayload(buildCtePacket(committed,catalog)));
+    flat(committed,line(14,17,18),7.4);
+    assert.deepEqual(resolveCteHydrology(committed).outlets,[]);
+    assert.ok(committed.water.some(row=>row.id===generated.id));
+    lower(committed,line(14,17,18),2.2);
+    assert.equal(resolveCteHydrology(committed).outlets[0].to,generated.id);
+    committed.water.pop();
+    committed.hydrology.drainedBasins=[{id:generated.id,seed:generated.seed}];
+    assert.deepEqual(resolveCteHydrology(committed).generated,[]);
+  }
 });
 
 test('continuous heightfield carries varying depth and direction into all four kinds of water',()=>{
@@ -144,4 +147,36 @@ test('an explicit old curtain keeps its ID and does not double-render the same a
   const automatic=packet.falls.find(fall=>fall.auto);
   const length=automatic.impacts.reduce((sum,row)=>sum+row.width,0);
   assert.ok(Math.abs(length-(outlet.width-1))<1e-5);
+});
+
+test('flow version 2 rounds the wetted ribbon locally and preserves outlet and Basin contracts',()=>{
+  const source=map('stream-edited'),before=resolveCteHydrology(source);
+  const originalPacket=buildCtePacket(source,catalog);
+  const next={...source,hydrology:{...source.hydrology,flowVersion:2}};
+  const frozen=structuredClone(next),after=resolveCteHydrology(next),packet=buildCtePacket(next,catalog);
+  assert.deepEqual(next,frozen);
+  assert.deepEqual(after.water,before.water);
+  assert.deepEqual(after.outlets,before.outlets);
+  assert.deepEqual(after.falls,before.falls);
+  assert.deepEqual(after.generated,before.generated);
+  assert.equal(originalPacket.hydrology.flowVersion,undefined);
+  assert.equal(cteRevisionPayload(packet).hydrology.flowVersion,2);
+  const {areaBefore,areaAfter,roundedCorners,maxInset}=after.boundary;
+  assert.ok(roundedCorners>=20&&maxInset>0&&maxInset<=next.grid.cellMeters*.24);
+  assert.ok(areaAfter<areaBefore&&areaBefore-areaAfter<areaBefore*.01);
+  const {waterBanks,waterShore,waterReach}=packet.surfaceEffects;
+  assert.equal(waterShore.length,packet.surfaces.water.length/3);
+  assert.equal(waterReach.length,waterShore.length);
+  assert.ok(waterBanks.some(row=>row.hard)&&waterBanks.some(row=>!row.hard));
+  assert.ok(waterShore.includes(0)&&waterShore.includes(1)&&waterShore.some(n=>n>0&&n<1));
+  assert.ok(waterReach.includes(0)&&waterReach.includes(1));
+  const collision=buildWorldCollision(packet),movement=createCteMovement(packet,collision);
+  // Known F5 probe positions stay on the same critical sides of the walk limit.
+  assert.ok(movement.canStand(movement.surfaceAt(16,12.25),.18));
+  assert.ok(!movement.canStand(movement.surfaceAt(17.5,25.25),.18));
+  assert.ok(!movement.canStand(movement.surfaceAt(14.75,19),.18));
+  const flow=collision.sweep({x:15.7,y:16.116,z:9.2},{x:15.7,y:16.116,z:8},
+    0,face=>face.id===after.outlets[0].id);
+  const wet=collision.support(15.7,16.116,Infinity,face=>face.id===after.outlets[0].id);
+  assert.ok(flow&&wet&&Math.abs(flow.point.z-wet.z)<1e-7);
 });
