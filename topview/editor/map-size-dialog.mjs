@@ -98,7 +98,7 @@ export function makeNewMap(data,seed=17) {
   const dimensions=mapDimensions(data);
   const initialHeight=Number(data.get('initialHeight')??0);
   const source=createMap({...dimensions,title:String(data.get('title')??'').trim()||'새 지도',
-    tileset:data.get('tileset')??CTE_TILESETS[0].id,initialHeight});
+    tileset:data.get('tileset')??CTE_TILESETS[0].id,initialHeight,hydrology:{mode:'auto',autoBasins:true}});
   const type=data.get('startTerrain');
   if(type==='flat')return source;
   const preset=type==='random'?TERRAIN_PRESETS[seed%TERRAIN_PRESETS.length]:

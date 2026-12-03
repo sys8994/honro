@@ -1,5 +1,5 @@
 import {buildCtePacket, CTE_SCHEMA, GROUND_MATERIALS, cteTerrainTopology, cteWaterGeometry} from '../src/cte/map.mjs';
-import {uniqueId} from './document.mjs';
+import {mapDrainedBasins,remapAutoBasin,uniqueId} from './document.mjs';
 import {copyTerrain, pasteTerrain, transformMap} from './terrain-edit.mjs';
 import {terrainNoise} from './terrain-noise.mjs';
 
@@ -78,6 +78,7 @@ function cleanStamp({id,name,source,warnings=[]}) {
   if(!source.structures.every(row=>row?.kind==='waterfall'))throw Error('스탬프는 수역과 폭포만 함께 담을 수 있습니다.');
   const clip={schemaVersion:CTE_SCHEMA,mapId:'stamp-source',grid:structuredClone(source.grid),terrain:structuredClone(source.terrain),
     water:structuredClone(source.water),structures:structuredClone(source.structures),entities:[],locations:[],
+    ...(source.hydrology?{hydrology:structuredClone(source.hydrology)}:{}),
     ...(source.waterPolicy==='depth'?{waterPolicy:'depth'}:null)};
   const topology=cteTerrainTopology(clip),{width,height}=clip.grid;
   if(clip.water.length||clip.structures.length)buildCtePacket(clip);
@@ -99,6 +100,7 @@ export function createTerrainStamp(map,rect,{name='새 스탬프',includeWater=f
   }else {
     clip.water=[];
     clip.structures=[];
+    delete clip.hydrology;
   }
   return cleanStamp({name,source:clip,warnings});
 }
@@ -135,7 +137,10 @@ function scaleClip(source,scale) {
     terrain.materials.push(source.terrain.materials[i]);
     terrain.voidMask.push(source.terrain.voidMask[i]);
   }
-  return {...source,terrain,grid:{...old,width,height}};
+  const scaled={...source,terrain,grid:{...old,width,height}};
+  if(source.hydrology)scaled.hydrology=mapDrainedBasins(source.hydrology,
+    point=>point.map((coordinate,i)=>old.origin[i]+(coordinate-old.origin[i])*scale));
+  return scaled;
 }
 
 // Keep every unmodified fan exactly. An interior fan is feathered towards
@@ -209,7 +214,10 @@ export function previewTerrainStamp(map,stamp,{x,y,rotation=0,flipX=false,flipY=
   const size=stamp.source.grid;
   if(Math.abs(map.grid.cellMeters-size.cellMeters)>EPS)throw Error('스탬프와 지도의 셀 크기가 같아야 합니다.');
   let clip=stamp.source;
-  if(!includeWater)clip={...clip,water:[],structures:[]};
+  if(!includeWater){
+    clip={...clip,water:[],structures:[]};
+    delete clip.hydrology;
+  }
   const remapped=new Set();
   const options={onWaterRemap:ids=>ids.forEach(id=>remapped.add(id))};
   if(flipX&&flipY){rotation=(rotation+180)%360;flipX=flipY=false;}
@@ -235,6 +243,7 @@ export function previewTerrainStamp(map,stamp,{x,y,rotation=0,flipX=false,flipY=
     const id=uniqueId(draft,'water');
     ids.set(row.id,id);draft.water.push({...row,id});
   }
+  for(let i=draft.water.length-incoming.length;i<draft.water.length;i++)draft.water[i]=remapAutoBasin(draft.water[i],ids);
   for(const row of draft.structures.slice(existingStructureCount)){
     row.from=ids.get(row.from)??row.from;
     row.to=ids.get(row.to)??row.to;

@@ -1,7 +1,7 @@
 import {cteBounds,cteTerrainTopology,cteWaterGeometry,validateCteBounds} from '../src/cte/map.mjs';
 import {previewFlood,waterCells,waterHalfRefs,wetPolygon} from '../src/cte/water.mjs';
 import {RESIZE_ANCHORS} from './terrain-edit.mjs';
-import {mapStructurePoints} from './document.mjs';
+import {mapDrainedBasins,mapStructurePoints} from './document.mjs';
 
 const EPS=1e-7;
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
@@ -106,6 +106,7 @@ function transferCliffHeights(map,oldTerrain,oldTopology,px,py,warnings) {
 function rebuildWater(source,map,toOld,toWorld,warnings) {
   if(!source.water.length)return [];
   const geometry=cteWaterGeometry(map);
+  const auto=source.hydrology?.mode==='auto';
   const depth=source.waterPolicy==='depth'||source.water.some(row=>row.halves!==undefined)||
     source.structures.some(row=>row.kind==='waterfall'&&row.lip!==undefined);
   const owners=new Map(source.water.flatMap(row=>waterHalfRefs(row).map(ref=>[key(ref),row])));
@@ -127,6 +128,12 @@ function rebuildWater(source,map,toOld,toWorld,warnings) {
       return {x,y,triangle:[a,b,half]};
     };
     let seed=mapped&&{...row.seed,x:mapped[0],y:mapped[1],triangle:refAt(map.grid,...mapped)};
+    if(auto){
+      if(!seed&&claimed.length)seed=sample(claimed[0]);
+      if(!claimed.length)warnings.push(`${id} 수역의 새 시작점을 확인하세요.`);
+      next.push({...row,cells:waterCells(claimed),halves:claimed,...(seed?{seed}:{})});
+      continue;
+    }
     if(depth){
       let region;
       for(const point of [seed,claimed[0]&&sample(claimed[0])].filter(Boolean)){
@@ -186,6 +193,7 @@ export function fitMapSize(source,width,height,anchor='center',{cellMeters=sourc
   const yAxis=worldAxis(py,oy,ny,oldStep,cellMeters,before.height,height);
   const uniformScale=xAxis.scale===yAxis.scale?xAxis.scale:undefined;
   const world=([x,y])=>[xAxis.forward(x),yAxis.forward(y)];
+  if(map.hydrology)map.hydrology=mapDrainedBasins(map.hydrology,world);
   const old=([x,y])=>[xAxis.reverse(x),yAxis.reverse(y)];
   const rect=bounds=>[...world(bounds.slice(0,2)),...world(bounds.slice(2,4))];
 

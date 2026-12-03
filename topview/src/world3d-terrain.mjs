@@ -10,10 +10,163 @@ import {dressConnector,dressRampLanding,isConnectorSurface} from './world3d-conn
 
 const heights = new Set(['grass','path','pathEdge','dirt','rock','stairs','ramp','bridgeSupport','cteDeck','cteGround','cteSteep']);
 const screenBlockers = new Set(['cliff','riser','bank']);
+const quadCorners=[[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]];
+
+function addFallImpacts(impacts,group,meshes,time){
+  if(!impacts.length)return;
+  const foamPosition=[],foamUV=[],foamStrength=[];
+  const strength=drop=>Math.min(1,.36+Math.sqrt(drop)*.28);
+  const sprayCounts=impacts.map(({width,drop})=>Math.ceil(width*9*strength(drop)));
+  const sprayRate=Math.min(1,360/sprayCounts.reduce((sum,count)=>sum+count,0));
+  const sprayPosition=[],sprayUV=[],sprayDrift=[],sprayShape=[];
+  let sprayTotal=0;
+  for(const [index,{x,y,z,width,drop,flow}] of impacts.entries()){
+    const direction=Math.hypot(...flow)||1,dx=flow[0]/direction,dy=flow[1]/direction;
+    const reach=Math.min(1.2,.26+drop*.21);
+    const amount=strength(drop);
+    for(const [u,v] of quadCorners){
+      const across=u*(width*.54+Math.min(.22,reach*.29)),along=(.52+v*.6)*reach;
+      foamPosition.push(x+dx*along-dy*across,z+.018,y+dy*along+dx*across);
+      foamUV.push(u,v);
+      foamStrength.push(amount);
+    }
+    const count=Math.floor(sprayTotal+sprayCounts[index]*sprayRate)-Math.floor(sprayTotal);
+    sprayTotal+=sprayCounts[index]*sprayRate;
+    for(let i=0;i<count;i++){
+      const phase=(i*.754877666+index*.569840296)%1;
+      const offset=(((i+.5)/count)-.5)*width;
+      const push=(.46+phase*.61)*reach,lateral=(phase-.5)*reach;
+      const apex=Math.min(.82,.14+Math.sqrt(drop)*.19)*(.52+phase*.48);
+      for(const [u,v] of quadCorners){
+        sprayPosition.push(x-dy*offset,z+.045,y+dx*offset);
+        sprayUV.push(u,v);
+        sprayDrift.push(dx*push-dy*lateral,dy*push+dx*lateral);
+        sprayShape.push(phase,.93+phase*.85,apex,.027+phase*.044);
+      }
+    }
+  }
+  const settings={transparent:true,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,uniforms:{time}};
+  const foamGeometry = new THREE.BufferGeometry();
+  foamGeometry.setAttribute('position',new THREE.Float32BufferAttribute(foamPosition,3));
+  foamGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(foamUV,2));
+  foamGeometry.setAttribute('strength',new THREE.Float32BufferAttribute(foamStrength,1));
+  const foam=new THREE.Mesh(foamGeometry,new THREE.ShaderMaterial({
+    ...settings,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2,
+    vertexShader:`attribute float strength;
+      varying vec2 contactUv, worldXZ;
+      varying float intensity;
+      void main(){
+        contactUv=uv;
+        worldXZ=position.xz;
+        intensity=strength;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`varying vec2 contactUv, worldXZ;
+      varying float intensity;
+      uniform float time;
+      void main(){
+        vec2 p=contactUv;
+        float edge=(1.-smoothstep(.55,1.,abs(p.x)))*(1.-smoothstep(.59,1.,abs(p.y)));
+        float ripplePhase=p.y*16.-time*5.7+sin(worldXZ.x*7.+worldXZ.y*9.)*1.79;
+        float ripples=sin(ripplePhase)*.68+sin(ripplePhase*.71+worldXZ.x*7.3-worldXZ.y*8.1)*.32;
+        float speck=sin(worldXZ.x*22.3+time*2.3)*sin(worldXZ.y*25.7-time*1.7);
+        float white=smoothstep(-.17,.86,ripples*.67+speck*.51);
+        gl_FragColor=vec4(mix(vec3(.26,.43,.44),vec3(.70,.81,.77),white),
+          (white*.74+.08)*edge*intensity);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
+  }));
+  foam.name='자동 폭포 착수 거품';
+  group.add(foam);meshes.push(foam);
+  if(!sprayPosition.length)return;
+  const sprayGeometry=new THREE.BufferGeometry();
+  sprayGeometry.setAttribute('position',new THREE.Float32BufferAttribute(sprayPosition,3));
+  sprayGeometry.setAttribute('uv',new THREE.Float32BufferAttribute(sprayUV,2));
+  sprayGeometry.setAttribute('drift',new THREE.Float32BufferAttribute(sprayDrift,2));
+  sprayGeometry.setAttribute('shape',new THREE.Float32BufferAttribute(sprayShape,4));
+  const spray=new THREE.Mesh(sprayGeometry,new THREE.ShaderMaterial({
+    ...settings,
+    vertexShader:`attribute vec2 drift;
+      attribute vec4 shape;
+      uniform float time;
+      varying vec2 spriteUV;
+      varying float fade;
+      void main(){
+        float age=fract(shape.x+time*shape.y);
+        vec3 at=position+vec3(drift.x*age,4.*shape.z*age*(1.-age),drift.y*age);
+        vec4 eye=modelViewMatrix*vec4(at,1.);
+        eye.xy+=uv*shape.w*(.65+age*.9)*vec2(.83,1.25);
+        gl_Position=projectionMatrix*eye;
+        spriteUV=uv;
+        fade=(1.-age)*smoothstep(0.,.13,age);
+      }`,
+    fragmentShader:`varying vec2 spriteUV;
+      varying float fade;
+      void main(){
+        float edge=1.-smoothstep(.19,1.,dot(spriteUV,spriteUV));
+        gl_FragColor=vec4(.72,.83,.79,edge*fade*.62);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
+  }));
+  // The animation expands beyond the fixed source positions.
+  sprayGeometry.computeBoundingSphere();
+  sprayGeometry.boundingSphere.radius+=2.3;
+  spray.name='자동 폭포 물보라';
+  group.add(spray);meshes.push(spray);
+}
+
+function addAutoFalls(falls,group,meshes,time){
+  const positions=[],uv=[],impacts=[];
+  for(const fall of falls){
+    if(!fall.curtain?.length)continue;
+    if(fall.uv?.length!==fall.curtain.length/3*2)throw Error('3D waterfall UV size: '+fall.id);
+    for(const coordinate of fall.curtain)positions.push(coordinate);
+    for(const coordinate of fall.uv)uv.push(coordinate);
+    for(const impact of fall.impacts??[])if(impact.width>0&&impact.drop>0)impacts.push(impact);
+  }
+  if(!positions.length)return;
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  const material=new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,
+    polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,uniforms:{time},
+    vertexShader:`varying vec2 sheet;
+      void main(){ sheet=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader:`varying vec2 sheet;
+      uniform float time;
+      void main(){
+        float x=sheet.x + sin(sheet.x*3.1)*.067 + sin(sheet.x*9.1)*.028;
+        // Distance along a falling sheet grows quadratically in travel time.
+        // Phase is expressed in time so fine streaks stretch as water falls.
+        float travel=(sqrt(2.2+2.0*max(sheet.y,0.))-sqrt(2.2))*3.7 - time*5.5;
+        float a=sin(x*15.7+sin(travel*1.63+x*3.7)*1.05);
+        float b=sin(x*31.1+sin(travel*2.1-x*2.0)*1.21);
+        float breaks=sin(travel*3.7+x*9.4)+sin(travel*6.8-x*4.3)*.45;
+        float threads=smoothstep(.13,.97,a*.60+b*.40+breaks*.31);
+        float lip=(1.-smoothstep(0.,.27,sheet.y))*(.48+.35*threads);
+        float water=smoothstep(-.6,.8,a*.57+b*.43);
+        vec3 base=mix(vec3(.075,.16,.18),vec3(.23,.39,.41),water);
+        vec3 white=vec3(.74,.84,.80);
+        gl_FragColor=vec4(mix(base,white,clamp(threads*.8+lip*.27,0.,1.)),
+          clamp(.22+water*.16+threads*.44+lip*.16,0.,.91));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
+  });
+  const mesh=new THREE.Mesh(geometry,material);
+  mesh.name='자동 수계 낙수';
+  group.add(mesh);meshes.push(mesh);
+  addFallImpacts(impacts,group,meshes,time);
+}
 
 function addFalls(falls,group,meshes,cte){
   const time={value:0},windows=[];
+  const autoFalls=[];
   for(const fall of falls??[]){
+    if(fall.auto){autoFalls.push(fall);continue;}
     for(const key of ['curtain','window','surface']){
       const points=fall[key],uv=[];
       if(!points)continue;
@@ -60,6 +213,7 @@ function addFalls(falls,group,meshes,cte){
       group.add(mesh);
     }
   }
+  addAutoFalls(autoFalls,group,meshes,time);
   return (seconds,open)=>{
     time.value=seconds;
     for(const mesh of windows)mesh.visible=!open;
@@ -77,6 +231,33 @@ function geometryFor(positions, key, fields, surfaceUVs, normals, art) {
   else geometry.computeVertexNormals();
   geometry.computeBoundingSphere();
   return geometry;
+}
+
+function finishWaterCurrent(geometry) {
+  const {position,normal,terrainField,waterCurrent}=geometry.attributes;
+  const joins=new Map();
+  const key=i=>Math.round(position.getX(i)*1e4)+','+Math.round(position.getZ(i)*1e4);
+  // Unequal neighboring water depths can share an XY edge. Interpolate
+  // lighting and current across that edge without moving either surface.
+  for(let i=0;i<position.count;i++){
+    const speed=waterCurrent.getX(i);
+    if(speed<=0)continue;
+    const edge=key(i);
+    const row=joins.get(edge)??{nx:0,ny:0,nz:0,dx:0,dy:0,speed:0,turbulence:0,count:0};
+    row.nx+=normal.getX(i);row.ny+=normal.getY(i);row.nz+=normal.getZ(i);
+    row.dx+=terrainField.getY(i);row.dy+=terrainField.getZ(i);
+    row.speed+=speed;row.turbulence+=waterCurrent.getY(i);row.count++;
+    joins.set(edge,row);
+  }
+  for(let i=0;i<position.count;i++){
+    if(waterCurrent.getX(i)<=0)continue;
+    const {nx,ny,nz,dx,dy,speed,turbulence,count}=joins.get(key(i));
+    if(count===1)continue;
+    const n=Math.hypot(nx,ny,nz)||1,d=Math.hypot(dx,dy)||1;
+    normal.setXYZ(i,nx/n,ny/n,nz/n);
+    terrainField.setY(i,dx/d);terrainField.setZ(i,dy/d);
+    waterCurrent.setXY(i,speed/count,turbulence/count);
+  }
 }
 
 // The editor replaces terrain meshes while keeping existing materials, texture
@@ -136,7 +317,10 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
     const geometry=geometryFor(positions,key==='cteSteep'?'cliff':key,fields,packet.surfaceUVs?.[key],packet.surfaceNormals?.[key],art);
     const connector=!packet.cte&&art?.materialFinish&&!map.meta.map3&&(packet.elevationRevision?(key==='ramp'):isConnectorSurface(key));
     const rockRamp=connector&&key==='ramp'&&art.rockRamp;
-    const materialKey=key==='water'&&packet.cte?.waterDepthLimit!==undefined?'cteWater':key==='cteSteep'?'cliff':key;
+    const waterCurrent=key==='water'?packet.surfaceEffects?.waterCurrent:null;
+    const flowing=waterCurrent?.some((value,i)=>i%2===0&&value>0);
+    const materialKey=flowing?'cteFlowWater'
+      :key==='water'&&packet.cte?.waterDepthLimit!==undefined?'cteWater':key==='cteSteep'?'cliff':key;
     const {material,ready:materialReady,bindGroundPaint}=materials.create(rockRamp?'rock':materialKey);
     if(materialPool)pooled.add(material);
     if(key==='ramp'&&(map.meta.map3||packet.cte)&&art?.materialFinish&&!rockRamp){
@@ -178,6 +362,11 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
       const impact=packet.surfaceEffects?.water ?? new Float32Array(count);
       if(impact.length!==count)throw Error('3D terrain impact field size: water');
       geometry.setAttribute('waterImpact',new THREE.Float32BufferAttribute(impact,1));
+      if(waterCurrent&&waterCurrent.length!==count*2)throw Error('3D terrain current field size: water');
+      if(flowing){
+        geometry.setAttribute('waterCurrent',new THREE.Float32BufferAttribute(waterCurrent,2));
+        finishWaterCurrent(geometry);
+      }
       water.push(mesh);
     }
     if(key==='bridgeSupport'){

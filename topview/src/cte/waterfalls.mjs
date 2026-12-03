@@ -120,7 +120,7 @@ function collinearSpan(a,b,c,d) {
   return (hi-lo)*width>EPS?[lo,hi]:null;
 }
 
-function connectorOverlap(segment,link) {
+export function connectorOverlap(segment,link) {
   if(link.kind!=='deck')return false;
   const local=(p,axis)=>(p[0]-link.start[0])*axis[0]+(p[1]-link.start[1])*axis[1];
   const travel=p=>local(p,link.dir),lateral=p=>local(p,link.across);
