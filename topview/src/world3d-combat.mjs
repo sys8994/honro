@@ -1545,9 +1545,25 @@ export function withWorldCombat(Base,C,space,world){
       const s=support(landed.x,landed.y,landed.z+.08);
       const u=this.unit(p.owner);
       if(!s?.landable||landed.z-s.z>.58||!u)return false;
-      const at={...landed,z:s.z};
-      const lp=toLegacy(at,world.elevated&&s);
-      if(!space.legal(lp,u.r))return false;
+      let at={...landed,z:s.z},lp=toLegacy(at,world.elevated&&s);
+      if(!space.legal(lp,u.r)){
+        if(p.mode!=='warriorLeap'||!p.hit.length||!p.launchXYZ||!h?.worldSurface?.landable)return false;
+        // An aerial hit can stop just outside the walkable footprint at a ledge.
+        // Try the launch side of the same support before the normal abort fallback.
+        const back=unitVector({x:p.launchXYZ.x-at.x,y:p.launchXYZ.y-at.y,z:0});
+        const edge=at;
+        lp=null;
+        for(const distance of [.06,.12,.20,.30]){
+          const q=add(edge,back,distance),floor=support(q.x,q.y,edge.z+.12,face=>face.landable);
+          if(!floor||Math.abs(floor.z-edge.z)>.12)continue;
+          q.z=floor.z;
+          const loc=toLegacy(q,world.elevated&&floor);
+          if(!space.legal(loc,u.r)||this.sweepTerrain({...edge,z:edge.z+.24},{...q,z:q.z+.24},.05))continue;
+          at=q;lp=loc;
+          break;
+        }
+        if(!lp)return false;
+      }
       this.commitFlight(p,{...lp,xyz:{...at,peak:h?.xyz?.peak}});
       if(world.cte)u.tvCteSupport=lp;
       return true;

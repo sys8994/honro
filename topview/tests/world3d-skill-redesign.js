@@ -261,6 +261,15 @@ async () => {
       return {dive:dive.hits,sweep:sweep.hits,follow:follow.hits,followUpHp:f.rows[2].hp};
     });
 
+    if(live.usesHybridAim)test('Production S01 settles at the walkable edge below an aerial hit',()=>{
+      const shot=cast(fixture('S01',from,flyers),0,power,{resume:true});
+      const contact=shot.firstContact?.xyz;
+      assert(shot.restored&&victims(shot)==='preview0'&&shot.firstContact?.unit?.id==='preview0','Missing airborne hit or resume');
+      assert(near(shot.pred.firstContact.xyz,contact)&&Math.hypot(shot.landed.x-contact.x,shot.landed.y-contact.y)<=.30&&
+        shot.landed.x<=contact.x,'Unsafe ledge settlement returned the caster to the start');
+      return {contact,landed:shot.landed};
+    });
+
     test('S15 crosses grounded and low flying targets and pushes only the grounded one',()=>{
       const empty=cast(fixture('S15',from),0,power);
       const f=fixture('S15',from,[lane[0],{at:point(11.35,23,.50),type:'bat',flying:true},
