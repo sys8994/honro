@@ -572,8 +572,8 @@
   ],
   "generatorVersion": "map-draft-v2",
   "ok": true,
-  "packetFingerprint": "6e1cf282",
-  "packetRevision": "cte1-69460c696ebd20a4",
+  "packetFingerprint": "87101db4",
+  "packetRevision": "cte1-6a333077406ab028",
   "planHash": "0f2c9896",
   "protection": null,
   "routes": [
@@ -3951,9 +3951,9 @@
   ],
   "seed": 129173,
   "stages": {
-    "assessment": 420.16,
-    "checks": 1979.94,
-    "strict": 508.34
+    "assessment": 413.48,
+    "checks": 2077.9,
+    "strict": 573.22
   },
   "terrain": {
     "cliffs": 0,

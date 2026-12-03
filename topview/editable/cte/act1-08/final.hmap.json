@@ -25583,6 +25583,2976 @@
       "surfaceId": "ground",
       "x": 146,
       "y": 93.6
+    },
+    {
+      "asset": "shrub",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-83-48",
+      "kind": "doodad",
+      "rotation": 3.03104,
+      "scale": 1.12563,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.16107,
+          "tint": -0.42208
+        },
+        "profile": "undergrowth",
+        "seed": 13563210,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 151.55052,
+      "y": 88.31261
+    },
+    {
+      "asset": "fern",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-77-30",
+      "kind": "doodad",
+      "rotation": 4.39246,
+      "scale": 1.13606,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.77213,
+          "tint": -0.11496
+        },
+        "profile": "undergrowth",
+        "seed": 14172064,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 140.40062,
+      "y": 54.9331
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-82-4",
+      "kind": "doodad",
+      "rotation": 4.62717,
+      "scale": 0.93615,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.74526,
+          "crown": 0.48925,
+          "spread": -0.18277,
+          "tint": -0.05833
+        },
+        "profile": "red-pine",
+        "seed": 21046195,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 149.62546,
+      "y": 8.83637
+    },
+    {
+      "asset": "rock_small",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-75-29",
+      "kind": "doodad",
+      "rotation": 1.94558,
+      "scale": 1.03076,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": 0.39363,
+          "tint": -0.37484
+        },
+        "profile": "mountain-stone",
+        "seed": 98834149,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 137.66236,
+      "y": 53.01004
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-83-53",
+      "kind": "doodad",
+      "rotation": 0.47658,
+      "scale": 0.82004,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": -0.89401,
+          "crown": -0.93603,
+          "spread": 0.77004,
+          "tint": 0.97361
+        },
+        "profile": "red-pine",
+        "seed": 99688491,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 150.95468,
+      "y": 96.81204
+    },
+    {
+      "asset": "shrub",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-78-38",
+      "kind": "doodad",
+      "rotation": 2.50149,
+      "scale": 1.19697,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.29546,
+          "tint": 0.05532
+        },
+        "profile": "undergrowth",
+        "seed": 105333011,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 142.61772,
+      "y": 69.11254
+    },
+    {
+      "asset": "shrub",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-81-6",
+      "kind": "doodad",
+      "rotation": 0.24814,
+      "scale": 0.80703,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": 0.01486,
+          "tint": 0.95932
+        },
+        "profile": "undergrowth",
+        "seed": 133505288,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 148.46692,
+      "y": 12.45073
+    },
+    {
+      "asset": "shrub",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-83-38",
+      "kind": "doodad",
+      "rotation": 5.67272,
+      "scale": 1.07379,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.48787,
+          "tint": 0.51986
+        },
+        "profile": "undergrowth",
+        "seed": 160135430,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 151.12442,
+      "y": 69.6078
+    },
+    {
+      "asset": "pine_b",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-82-34",
+      "kind": "doodad",
+      "rotation": 5.86628,
+      "scale": 1.04258,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.91706,
+          "crown": 0.52511,
+          "spread": 0.5845,
+          "tint": 0.59901
+        },
+        "profile": "red-pine",
+        "seed": 176749165,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 150.11783,
+      "y": 61.99394
+    },
+    {
+      "asset": "pine_b",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-78-36",
+      "kind": "doodad",
+      "rotation": 5.40133,
+      "scale": 0.78516,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": -0.60412,
+          "crown": -0.33805,
+          "spread": -0.42234,
+          "tint": 0.53874
+        },
+        "profile": "red-pine",
+        "seed": 218216156,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 142.88848,
+      "y": 66.11363
+    },
+    {
+      "asset": "pine_b",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-80-20",
+      "kind": "doodad",
+      "rotation": 1.04716,
+      "scale": 1.014,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.15327,
+          "crown": 0.46906,
+          "spread": -0.9873,
+          "tint": 0.82293
+        },
+        "profile": "red-pine",
+        "seed": 251977224,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 146.21692,
+      "y": 37.36879
+    },
+    {
+      "asset": "mountain-grass",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-79-32",
+      "kind": "doodad",
+      "rotation": 3.63432,
+      "scale": 0.88425,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.85347,
+          "tint": 0.94384
+        },
+        "profile": "undergrowth",
+        "seed": 252743477,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 144.68516,
+      "y": 58.60728
+    },
+    {
+      "asset": "mountain-grass",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-83-46",
+      "kind": "doodad",
+      "rotation": 1.65233,
+      "scale": 1.02453,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.99681,
+          "tint": 0.68938
+        },
+        "profile": "undergrowth",
+        "seed": 275220255,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 150.78956,
+      "y": 84.59575
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-77-20",
+      "kind": "doodad",
+      "rotation": 2.00175,
+      "scale": 1.10574,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": -0.20367,
+          "crown": 0.06195,
+          "spread": -0.43939,
+          "tint": 0.37305
+        },
+        "profile": "red-pine",
+        "seed": 291215597,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 141.04154,
+      "y": 37.6382
+    },
+    {
+      "asset": "mountain-grass",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-76-17",
+      "kind": "doodad",
+      "rotation": 4.7928,
+      "scale": 1.15699,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.61582,
+          "tint": -0.64514
+        },
+        "profile": "undergrowth",
+        "seed": 293526871,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 139.20969,
+      "y": 31.41461
+    },
+    {
+      "asset": "mountain-grass",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-78-2",
+      "kind": "doodad",
+      "rotation": 5.76893,
+      "scale": 1.20111,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": 0.09392,
+          "tint": 0.07533
+        },
+        "profile": "undergrowth",
+        "seed": 316672198,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 141.91542,
+      "y": 5.25938
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-81-39",
+      "kind": "doodad",
+      "rotation": 3.61908,
+      "scale": 1.11178,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": -0.65562,
+          "crown": 0.9773,
+          "spread": -0.77296,
+          "tint": 0.53969
+        },
+        "profile": "red-pine",
+        "seed": 323725223,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 148.46021,
+      "y": 71.62706
+    },
+    {
+      "asset": "fern",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-82-12",
+      "kind": "doodad",
+      "rotation": 2.81421,
+      "scale": 0.87092,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.40496,
+          "tint": -0.6456
+        },
+        "profile": "undergrowth",
+        "seed": 357677071,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 149.4997,
+      "y": 23.2439
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-82-36",
+      "kind": "doodad",
+      "rotation": 0.32801,
+      "scale": 1.01354,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": -0.61234,
+          "crown": 0.80368,
+          "spread": -0.77548,
+          "tint": 0.08045
+        },
+        "profile": "red-pine",
+        "seed": 365029760,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 149.38131,
+      "y": 66.66417
+    },
+    {
+      "asset": "bedrock",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-82-20",
+      "kind": "doodad",
+      "rotation": 4.53515,
+      "scale": 1.22151,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": 0.66727,
+          "tint": 0.2467
+        },
+        "profile": "mountain-stone",
+        "seed": 397165149,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 148.98743,
+      "y": 36.81446
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-80-22",
+      "kind": "doodad",
+      "rotation": 1.40683,
+      "scale": 0.84979,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.55376,
+          "crown": -0.06589,
+          "spread": -0.47008,
+          "tint": -0.66476
+        },
+        "profile": "red-pine",
+        "seed": 418756308,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 146.61269,
+      "y": 40.45947
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-77-5",
+      "kind": "doodad",
+      "rotation": 0.42625,
+      "scale": 0.90157,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": -0.84597,
+          "crown": 0.55409,
+          "spread": 0.40152,
+          "tint": 0.16034
+        },
+        "profile": "red-pine",
+        "seed": 426723631,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 140.24828,
+      "y": 9.73241
+    },
+    {
+      "asset": "pine_b",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-82-22",
+      "kind": "doodad",
+      "rotation": 0.63574,
+      "scale": 1.10436,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.70972,
+          "crown": -0.05234,
+          "spread": 0.0965,
+          "tint": -0.84009
+        },
+        "profile": "red-pine",
+        "seed": 432178366,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 150.27723,
+      "y": 41.35026
+    },
+    {
+      "asset": "rock_large",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-78-8",
+      "kind": "doodad",
+      "rotation": 3.96447,
+      "scale": 1.20194,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.34577,
+          "tint": 0.58108
+        },
+        "profile": "mountain-stone",
+        "seed": 444779280,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 143.09135,
+      "y": 14.98563
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-82-31",
+      "kind": "doodad",
+      "rotation": 4.51163,
+      "scale": 1.19935,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": -0.00781,
+          "crown": 0.20336,
+          "spread": -0.01913,
+          "tint": 0.87748
+        },
+        "profile": "red-pine",
+        "seed": 449086335,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 150.10357,
+      "y": 57.26111
+    },
+    {
+      "asset": "shrub",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-82-40",
+      "kind": "doodad",
+      "rotation": 3.91082,
+      "scale": 1.20114,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.12208,
+          "tint": 0.56386
+        },
+        "profile": "undergrowth",
+        "seed": 464981980,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 149.29667,
+      "y": 74.07395
+    },
+    {
+      "asset": "shrub",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-75-45",
+      "kind": "doodad",
+      "rotation": 5.39295,
+      "scale": 0.94588,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.48083,
+          "tint": 0.21461
+        },
+        "profile": "undergrowth",
+        "seed": 471491453,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 136.69794,
+      "y": 82.81316
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-83-13",
+      "kind": "doodad",
+      "rotation": 6.01327,
+      "scale": 1.03541,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": -0.84111,
+          "crown": -0.71593,
+          "spread": -0.54315,
+          "tint": -0.57885
+        },
+        "profile": "red-pine",
+        "seed": 489776793,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 150.98923,
+      "y": 25.03106
+    },
+    {
+      "asset": "pine_b",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-79-28",
+      "kind": "doodad",
+      "rotation": 1.4859,
+      "scale": 0.85257,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.96921,
+          "crown": -0.81513,
+          "spread": 0.94311,
+          "tint": 0.87457
+        },
+        "profile": "red-pine",
+        "seed": 515016185,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 144.3039,
+      "y": 52.07295
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-78-44",
+      "kind": "doodad",
+      "rotation": 2.41348,
+      "scale": 1.11172,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.39631,
+          "crown": -0.85565,
+          "spread": -0.26705,
+          "tint": 0.50095
+        },
+        "profile": "red-pine",
+        "seed": 520083295,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 142.71574,
+      "y": 80.65135
+    },
+    {
+      "asset": "bedrock",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-80-13",
+      "kind": "doodad",
+      "rotation": 1.09761,
+      "scale": 0.94093,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": 0.45299,
+          "tint": 0.83399
+        },
+        "profile": "mountain-stone",
+        "seed": 561364289,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 145.33967,
+      "y": 25.22451
+    },
+    {
+      "asset": "pine_b",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-79-41",
+      "kind": "doodad",
+      "rotation": 5.2617,
+      "scale": 0.81049,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": -0.15077,
+          "crown": 0.9042,
+          "spread": -0.44716,
+          "tint": 0.51403
+        },
+        "profile": "red-pine",
+        "seed": 581217189,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 143.97701,
+      "y": 75.46962
+    },
+    {
+      "asset": "pine_b",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-77-53",
+      "kind": "doodad",
+      "rotation": 0.55149,
+      "scale": 0.98229,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.0969,
+          "crown": 0.44162,
+          "spread": 0.59927,
+          "tint": 0.97985
+        },
+        "profile": "red-pine",
+        "seed": 582649479,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 140.55602,
+      "y": 97.44653
+    },
+    {
+      "asset": "fern",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-76-57",
+      "kind": "doodad",
+      "rotation": 3.02534,
+      "scale": 0.99185,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": 0.10506,
+          "tint": 0.54285
+        },
+        "profile": "undergrowth",
+        "seed": 595777593,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 138.11496,
+      "y": 103.84538
+    },
+    {
+      "asset": "schist",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-78-35",
+      "kind": "doodad",
+      "rotation": 3.12558,
+      "scale": 1.11752,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": 0.38434,
+          "tint": 0.53004
+        },
+        "profile": "mountain-stone",
+        "seed": 615048219,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 142.01307,
+      "y": 64.53275
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-79-40",
+      "kind": "doodad",
+      "rotation": 1.92435,
+      "scale": 1.03237,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": -0.12823,
+          "crown": -0.85546,
+          "spread": 0.33546,
+          "tint": -0.16533
+        },
+        "profile": "red-pine",
+        "seed": 620509709,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 144.47036,
+      "y": 74.13939
+    },
+    {
+      "asset": "pine_b",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-80-11",
+      "kind": "doodad",
+      "rotation": 2.5753,
+      "scale": 1.16566,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.80611,
+          "crown": 0.3525,
+          "spread": -0.97563,
+          "tint": 0.85264
+        },
+        "profile": "red-pine",
+        "seed": 627774739,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 145.54315,
+      "y": 20.88561
+    },
+    {
+      "asset": "bedrock",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-75-43",
+      "kind": "doodad",
+      "rotation": 6.05854,
+      "scale": 0.83083,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.45199,
+          "tint": -0.56525
+        },
+        "profile": "mountain-stone",
+        "seed": 641673971,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 137.37563,
+      "y": 78.18068
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-79-3",
+      "kind": "doodad",
+      "rotation": 2.36288,
+      "scale": 0.82377,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.07738,
+          "crown": -0.63654,
+          "spread": 0.56352,
+          "tint": -0.13408
+        },
+        "profile": "red-pine",
+        "seed": 664342883,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 144.37773,
+      "y": 6.14791
+    },
+    {
+      "asset": "rock_small",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-81-12",
+      "kind": "doodad",
+      "rotation": 0.35131,
+      "scale": 1.04338,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.89761,
+          "tint": 0.9452
+        },
+        "profile": "mountain-stone",
+        "seed": 678640508,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 147.81256,
+      "y": 22.2014
+    },
+    {
+      "asset": "shrub",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-76-29",
+      "kind": "doodad",
+      "rotation": 5.20853,
+      "scale": 1.03724,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.02748,
+          "tint": 0.18902
+        },
+        "profile": "undergrowth",
+        "seed": 684602132,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 138.75367,
+      "y": 52.93091
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-82-10",
+      "kind": "doodad",
+      "rotation": 4.59574,
+      "scale": 1.09026,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.29015,
+          "crown": 0.34154,
+          "spread": 0.8582,
+          "tint": 0.49808
+        },
+        "profile": "red-pine",
+        "seed": 711495007,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 148.96333,
+      "y": 19.26521
+    },
+    {
+      "asset": "shrub",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-82-13",
+      "kind": "doodad",
+      "rotation": 5.52448,
+      "scale": 0.98659,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": 0.32606,
+          "tint": -0.24383
+        },
+        "profile": "undergrowth",
+        "seed": 719136801,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 149.13829,
+      "y": 24.80557
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-83-19",
+      "kind": "doodad",
+      "rotation": 5.22049,
+      "scale": 0.78047,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.72864,
+          "crown": 0.96671,
+          "spread": -0.75098,
+          "tint": 0.8631
+        },
+        "profile": "red-pine",
+        "seed": 722357395,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 151.29727,
+      "y": 35.04938
+    },
+    {
+      "asset": "schist",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-78-26",
+      "kind": "doodad",
+      "rotation": 2.22086,
+      "scale": 1.22509,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": 0.7628,
+          "tint": -0.65165
+        },
+        "profile": "mountain-stone",
+        "seed": 737494832,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 142.21539,
+      "y": 48.35617
+    },
+    {
+      "asset": "fern",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-75-31",
+      "kind": "doodad",
+      "rotation": 2.63603,
+      "scale": 0.81462,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.34907,
+          "tint": 0.30684
+        },
+        "profile": "undergrowth",
+        "seed": 746441377,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 136.50172,
+      "y": 57.55442
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-79-21",
+      "kind": "doodad",
+      "rotation": 3.535,
+      "scale": 1.14636,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.47697,
+          "crown": -0.8188,
+          "spread": 0.13462,
+          "tint": 0.66902
+        },
+        "profile": "red-pine",
+        "seed": 771508046,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 144.04898,
+      "y": 38.40428
+    },
+    {
+      "asset": "mountain-grass",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-80-8",
+      "kind": "doodad",
+      "rotation": 4.22884,
+      "scale": 0.88291,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.75634,
+          "tint": 0.8723
+        },
+        "profile": "undergrowth",
+        "seed": 795946094,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 145.82356,
+      "y": 15.21416
+    },
+    {
+      "asset": "pine_b",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-81-44",
+      "kind": "doodad",
+      "rotation": 2.36889,
+      "scale": 0.92359,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": -0.8425,
+          "crown": -0.08022,
+          "spread": 0.79303,
+          "tint": -0.00931
+        },
+        "profile": "red-pine",
+        "seed": 808555051,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 148.12238,
+      "y": 81.47615
+    },
+    {
+      "asset": "rock_small",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-80-19",
+      "kind": "doodad",
+      "rotation": 0.21696,
+      "scale": 0.97329,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": 0.80888,
+          "tint": -0.26283
+        },
+        "profile": "mountain-stone",
+        "seed": 814722235,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 145.61928,
+      "y": 36.03248
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-76-20",
+      "kind": "doodad",
+      "rotation": 3.89701,
+      "scale": 0.87244,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.32335,
+          "crown": -0.90749,
+          "spread": 0.34725,
+          "tint": 0.8815
+        },
+        "profile": "red-pine",
+        "seed": 822980243,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 138.61577,
+      "y": 37.78461
+    },
+    {
+      "asset": "fern",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-76-10",
+      "kind": "doodad",
+      "rotation": 4.30743,
+      "scale": 1.00962,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": 0.1859,
+          "tint": -0.22343
+        },
+        "profile": "undergrowth",
+        "seed": 857817764,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 139.39433,
+      "y": 18.83958
+    },
+    {
+      "asset": "shrub",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-82-3",
+      "kind": "doodad",
+      "rotation": 1.9254,
+      "scale": 1.04468,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": 0.55583,
+          "tint": 0.45589
+        },
+        "profile": "undergrowth",
+        "seed": 861267754,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 150.3563,
+      "y": 6.23766
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-82-24",
+      "kind": "doodad",
+      "rotation": 3.42988,
+      "scale": 0.97141,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.39869,
+          "crown": 0.29483,
+          "spread": 0.1251,
+          "tint": -0.38743
+        },
+        "profile": "red-pine",
+        "seed": 867451736,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 149.37782,
+      "y": 45.05862
+    },
+    {
+      "asset": "shrub",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-75-24",
+      "kind": "doodad",
+      "rotation": 5.42775,
+      "scale": 1.19877,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.58678,
+          "tint": -0.34522
+        },
+        "profile": "undergrowth",
+        "seed": 914833790,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 137.4596,
+      "y": 44.90746
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-80-5",
+      "kind": "doodad",
+      "rotation": 5.94723,
+      "scale": 1.06192,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.23004,
+          "crown": 0.56496,
+          "spread": 0.2813,
+          "tint": -0.32338
+        },
+        "profile": "red-pine",
+        "seed": 917854726,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 145.58067,
+      "y": 9.71675
+    },
+    {
+      "asset": "mountain-grass",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-81-10",
+      "kind": "doodad",
+      "rotation": 1.72798,
+      "scale": 0.96024,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.37082,
+          "tint": -0.3761
+        },
+        "profile": "undergrowth",
+        "seed": 938933223,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 148.29693,
+      "y": 18.88232
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-77-26",
+      "kind": "doodad",
+      "rotation": 0.11296,
+      "scale": 0.84155,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": -0.27119,
+          "crown": 0.70222,
+          "spread": 0.37467,
+          "tint": 0.26823
+        },
+        "profile": "red-pine",
+        "seed": 954285524,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 140.67935,
+      "y": 47.46505
+    },
+    {
+      "asset": "schist",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-82-6",
+      "kind": "doodad",
+      "rotation": 5.38279,
+      "scale": 0.82461,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": 0.99534,
+          "tint": 0.36395
+        },
+        "profile": "mountain-stone",
+        "seed": 961236856,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 150.24129,
+      "y": 11.29162
+    },
+    {
+      "asset": "mountain-grass",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-77-3",
+      "kind": "doodad",
+      "rotation": 3.60761,
+      "scale": 1.10326,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": 0.50532,
+          "tint": -0.88839
+        },
+        "profile": "undergrowth",
+        "seed": 979505383,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 140.85017,
+      "y": 5.74109
+    },
+    {
+      "asset": "rock_small",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-77-33",
+      "kind": "doodad",
+      "rotation": 0.59175,
+      "scale": 1.20962,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": 0.42097,
+          "tint": 0.86914
+        },
+        "profile": "mountain-stone",
+        "seed": 980298481,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 141.06644,
+      "y": 61.32499
+    },
+    {
+      "asset": "pine_b",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-80-14",
+      "kind": "doodad",
+      "rotation": 0.28531,
+      "scale": 0.98846,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.36257,
+          "crown": 0.78563,
+          "spread": 0.49442,
+          "tint": -0.69366
+        },
+        "profile": "red-pine",
+        "seed": 991708735,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 146.77743,
+      "y": 26.17206
+    },
+    {
+      "asset": "shrub",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-78-42",
+      "kind": "doodad",
+      "rotation": 1.60689,
+      "scale": 1.2367,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.64851,
+          "tint": -0.81828
+        },
+        "profile": "undergrowth",
+        "seed": 1008449226,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 142.46328,
+      "y": 76.9936
+    },
+    {
+      "asset": "shrub",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-83-31",
+      "kind": "doodad",
+      "rotation": 3.71987,
+      "scale": 1.00406,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": 0.62149,
+          "tint": -0.44384
+        },
+        "profile": "undergrowth",
+        "seed": 1012748027,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 151.64332,
+      "y": 56.94378
+    },
+    {
+      "asset": "mountain-grass",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-78-14",
+      "kind": "doodad",
+      "rotation": 0.12863,
+      "scale": 0.83847,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.45362,
+          "tint": -0.24277
+        },
+        "profile": "undergrowth",
+        "seed": 1019094359,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 142.23369,
+      "y": 26.65744
+    },
+    {
+      "asset": "shrub",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-76-23",
+      "kind": "doodad",
+      "rotation": 4.75825,
+      "scale": 1.19716,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.24184,
+          "tint": -0.21253
+        },
+        "profile": "undergrowth",
+        "seed": 1027415954,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 138.61852,
+      "y": 43.19904
+    },
+    {
+      "asset": "shrub",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-80-31",
+      "kind": "doodad",
+      "rotation": 4.59661,
+      "scale": 1.20838,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": 0.47174,
+          "tint": 0.15439
+        },
+        "profile": "undergrowth",
+        "seed": 1054115870,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 145.45288,
+      "y": 57.36864
+    },
+    {
+      "asset": "shrub",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-76-33",
+      "kind": "doodad",
+      "rotation": 3.37023,
+      "scale": 0.78465,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.68348,
+          "tint": -0.80867
+        },
+        "profile": "undergrowth",
+        "seed": 1081914773,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 138.201,
+      "y": 61.3606
+    },
+    {
+      "asset": "pine_b",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-81-30",
+      "kind": "doodad",
+      "rotation": 3.10986,
+      "scale": 1.09515,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.34678,
+          "crown": -0.86612,
+          "spread": -0.71794,
+          "tint": -0.05528
+        },
+        "profile": "red-pine",
+        "seed": 1097457780,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 147.88755,
+      "y": 54.59059
+    },
+    {
+      "asset": "shrub",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-79-53",
+      "kind": "doodad",
+      "rotation": 1.79629,
+      "scale": 1.13778,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": 0.32534,
+          "tint": -0.22777
+        },
+        "profile": "undergrowth",
+        "seed": 1106082957,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 145.0111,
+      "y": 96.71122
+    },
+    {
+      "asset": "fern",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-78-39",
+      "kind": "doodad",
+      "rotation": 1.8327,
+      "scale": 0.91072,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.41732,
+          "tint": -0.45658
+        },
+        "profile": "undergrowth",
+        "seed": 1129891855,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 143.03543,
+      "y": 72.08138
+    },
+    {
+      "asset": "mountain-grass",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-82-2",
+      "kind": "doodad",
+      "rotation": 2.59792,
+      "scale": 0.98027,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": 0.00578,
+          "tint": 0.44471
+        },
+        "profile": "undergrowth",
+        "seed": 1164213802,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 150.07153,
+      "y": 4.49327
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-76-15",
+      "kind": "doodad",
+      "rotation": 6.18803,
+      "scale": 0.86247,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.07491,
+          "crown": 0.00711,
+          "spread": 0.15223,
+          "tint": 0.70232
+        },
+        "profile": "red-pine",
+        "seed": 1179289478,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 138.59687,
+      "y": 28.53964
+    },
+    {
+      "asset": "pine_b",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-83-12",
+      "kind": "doodad",
+      "rotation": 6.05887,
+      "scale": 1.05647,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.82965,
+          "crown": -0.506,
+          "spread": -0.57538,
+          "tint": -0.53528
+        },
+        "profile": "red-pine",
+        "seed": 1183544810,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 151.38216,
+      "y": 22.02392
+    },
+    {
+      "asset": "fern",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-75-11",
+      "kind": "doodad",
+      "rotation": 1.48227,
+      "scale": 1.20579,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": 0.52571,
+          "tint": 0.68572
+        },
+        "profile": "undergrowth",
+        "seed": 1199255221,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 137.46013,
+      "y": 20.17327
+    },
+    {
+      "asset": "fern",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-76-5",
+      "kind": "doodad",
+      "rotation": 2.49486,
+      "scale": 1.19202,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.53829,
+          "tint": -0.44501
+        },
+        "profile": "undergrowth",
+        "seed": 1239471970,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 138.19812,
+      "y": 9.90116
+    },
+    {
+      "asset": "pine_b",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-77-8",
+      "kind": "doodad",
+      "rotation": 3.98141,
+      "scale": 1.00269,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": -0.0177,
+          "crown": 0.76224,
+          "spread": -0.9593,
+          "tint": 0.42246
+        },
+        "profile": "red-pine",
+        "seed": 1243593601,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 141.2193,
+      "y": 15.57295
+    },
+    {
+      "asset": "fern",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-77-35",
+      "kind": "doodad",
+      "rotation": 0.46601,
+      "scale": 0.79861,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.99128,
+          "tint": 0.0293
+        },
+        "profile": "undergrowth",
+        "seed": 1252449056,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 140.51477,
+      "y": 64.1377
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-82-17",
+      "kind": "doodad",
+      "rotation": 4.07043,
+      "scale": 1.03403,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.96937,
+          "crown": -0.79012,
+          "spread": 0.1624,
+          "tint": 0.15064
+        },
+        "profile": "red-pine",
+        "seed": 1261419201,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 150.19164,
+      "y": 32.29521
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-80-54",
+      "kind": "doodad",
+      "rotation": 0.77898,
+      "scale": 1.17534,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.46109,
+          "crown": -0.6127,
+          "spread": 0.03142,
+          "tint": -0.0794
+        },
+        "profile": "red-pine",
+        "seed": 1287864548,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 146.31362,
+      "y": 98.89177
+    },
+    {
+      "asset": "fern",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-76-7",
+      "kind": "doodad",
+      "rotation": 6.16856,
+      "scale": 1.09966,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.81737,
+          "tint": -0.35743
+        },
+        "profile": "undergrowth",
+        "seed": 1289757274,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 138.11525,
+      "y": 13.78958
+    },
+    {
+      "asset": "shrub",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-79-55",
+      "kind": "doodad",
+      "rotation": 4.18799,
+      "scale": 0.85518,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.91319,
+          "tint": -0.07557
+        },
+        "profile": "undergrowth",
+        "seed": 1292537243,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 143.601,
+      "y": 101.04761
+    },
+    {
+      "asset": "shrub",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-80-33",
+      "kind": "doodad",
+      "rotation": 0.88141,
+      "scale": 0.84739,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.04271,
+          "tint": 0.03174
+        },
+        "profile": "undergrowth",
+        "seed": 1337525228,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 146.35232,
+      "y": 60.72921
+    },
+    {
+      "asset": "shrub",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-76-39",
+      "kind": "doodad",
+      "rotation": 3.53018,
+      "scale": 1.02111,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.54823,
+          "tint": -0.22828
+        },
+        "profile": "undergrowth",
+        "seed": 1346895753,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 139.09757,
+      "y": 71.0345
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-80-40",
+      "kind": "doodad",
+      "rotation": 3.83357,
+      "scale": 1.22111,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.16562,
+          "crown": -0.55814,
+          "spread": -0.20184,
+          "tint": 0.12844
+        },
+        "profile": "red-pine",
+        "seed": 1350662619,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 145.84667,
+      "y": 73.95673
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-76-44",
+      "kind": "doodad",
+      "rotation": 6.1223,
+      "scale": 0.7872,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.13436,
+          "crown": 0.94247,
+          "spread": -0.54969,
+          "tint": 0.58512
+        },
+        "profile": "red-pine",
+        "seed": 1364528181,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 138.52523,
+      "y": 80.95269
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-81-8",
+      "kind": "doodad",
+      "rotation": 3.93027,
+      "scale": 1.21031,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.83878,
+          "crown": -0.12338,
+          "spread": 0.9178,
+          "tint": 0.41923
+        },
+        "profile": "red-pine",
+        "seed": 1365436229,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 147.93925,
+      "y": 15.53921
+    },
+    {
+      "asset": "shrub",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-77-10",
+      "kind": "doodad",
+      "rotation": 0.15841,
+      "scale": 0.99536,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.67405,
+          "tint": -0.91674
+        },
+        "profile": "undergrowth",
+        "seed": 1386855200,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 140.31689,
+      "y": 18.81233
+    },
+    {
+      "asset": "fern",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-82-37",
+      "kind": "doodad",
+      "rotation": 6.07372,
+      "scale": 1.15439,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.56911,
+          "tint": -0.89189
+        },
+        "profile": "undergrowth",
+        "seed": 1391622780,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 148.99978,
+      "y": 68.06537
+    },
+    {
+      "asset": "fern",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-82-50",
+      "kind": "doodad",
+      "rotation": 2.74977,
+      "scale": 1.0127,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": 0.5905,
+          "tint": -0.49148
+        },
+        "profile": "undergrowth",
+        "seed": 1395303138,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 149.55758,
+      "y": 91.19225
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-82-56",
+      "kind": "doodad",
+      "rotation": 3.69794,
+      "scale": 0.99973,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.06083,
+          "crown": -0.13373,
+          "spread": 0.3195,
+          "tint": -0.91748
+        },
+        "profile": "red-pine",
+        "seed": 1398202123,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 149.91415,
+      "y": 101.82797
+    },
+    {
+      "asset": "rock_small",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-81-43",
+      "kind": "doodad",
+      "rotation": 3.81222,
+      "scale": 1.22703,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": 0.14296,
+          "tint": 0.64754
+        },
+        "profile": "mountain-stone",
+        "seed": 1423679924,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 148.33311,
+      "y": 78.82264
+    },
+    {
+      "asset": "shrub",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-79-26",
+      "kind": "doodad",
+      "rotation": 4.43783,
+      "scale": 0.8734,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": 0.53525,
+          "tint": -0.1134
+        },
+        "profile": "undergrowth",
+        "seed": 1425386792,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 144.41557,
+      "y": 47.87462
+    },
+    {
+      "asset": "fern",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-81-33",
+      "kind": "doodad",
+      "rotation": 4.26106,
+      "scale": 0.92846,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.32466,
+          "tint": 0.8301
+        },
+        "profile": "undergrowth",
+        "seed": 1435380976,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 147.388,
+      "y": 60.38728
+    },
+    {
+      "asset": "fern",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-81-37",
+      "kind": "doodad",
+      "rotation": 0.15082,
+      "scale": 1.15784,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": 0.40318,
+          "tint": 0.72216
+        },
+        "profile": "undergrowth",
+        "seed": 1465235936,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 148.35929,
+      "y": 67.57413
+    },
+    {
+      "asset": "mountain-grass",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-81-27",
+      "kind": "doodad",
+      "rotation": 2.12571,
+      "scale": 1.01008,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.61782,
+          "tint": -0.404
+        },
+        "profile": "undergrowth",
+        "seed": 1475324185,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 147.14867,
+      "y": 50.42997
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-75-3",
+      "kind": "doodad",
+      "rotation": 2.44214,
+      "scale": 1.07953,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": -0.95169,
+          "crown": 0.6675,
+          "spread": 0.8376,
+          "tint": -0.21403
+        },
+        "profile": "red-pine",
+        "seed": 1492537271,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 137.39727,
+      "y": 6.92797
+    },
+    {
+      "asset": "mountain-grass",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-82-5",
+      "kind": "doodad",
+      "rotation": 3.5889,
+      "scale": 0.96,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": 0.80459,
+          "tint": -0.87192
+        },
+        "profile": "undergrowth",
+        "seed": 1518905640,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 149.61767,
+      "y": 10.1015
+    },
+    {
+      "asset": "mountain-grass",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-79-35",
+      "kind": "doodad",
+      "rotation": 1.19044,
+      "scale": 0.85058,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.41917,
+          "tint": 0.68608
+        },
+        "profile": "undergrowth",
+        "seed": 1528910973,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 143.96506,
+      "y": 63.66259
+    },
+    {
+      "asset": "fern",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-75-36",
+      "kind": "doodad",
+      "rotation": 4.16281,
+      "scale": 1.10952,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.82082,
+          "tint": -0.6641
+        },
+        "profile": "undergrowth",
+        "seed": 1530625118,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 137.42975,
+      "y": 66.72816
+    },
+    {
+      "asset": "rock_large",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-78-6",
+      "kind": "doodad",
+      "rotation": 4.20711,
+      "scale": 0.87508,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": 0.09841,
+          "tint": -0.70226
+        },
+        "profile": "mountain-stone",
+        "seed": 1533310771,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 142.44185,
+      "y": 11.21273
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-81-7",
+      "kind": "doodad",
+      "rotation": 2.37313,
+      "scale": 0.84628,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.49736,
+          "crown": -0.56238,
+          "spread": -0.16072,
+          "tint": 0.39844
+        },
+        "profile": "red-pine",
+        "seed": 1539598128,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 147.91332,
+      "y": 14.16478
+    },
+    {
+      "asset": "fern",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-80-44",
+      "kind": "doodad",
+      "rotation": 5.86259,
+      "scale": 1.03892,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": 0.49539,
+          "tint": 0.95089
+        },
+        "profile": "undergrowth",
+        "seed": 1539815979,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 145.85735,
+      "y": 80.93815
+    },
+    {
+      "asset": "fern",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-77-41",
+      "kind": "doodad",
+      "rotation": 2.48762,
+      "scale": 1.13267,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": 0.96572,
+          "tint": 0.12842
+        },
+        "profile": "undergrowth",
+        "seed": 1548075354,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 141.18634,
+      "y": 75.76993
+    },
+    {
+      "asset": "fern",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-82-52",
+      "kind": "doodad",
+      "rotation": 2.59005,
+      "scale": 0.79755,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.0612,
+          "tint": -0.97788
+        },
+        "profile": "undergrowth",
+        "seed": 1597473942,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 149.05525,
+      "y": 94.87173
+    },
+    {
+      "asset": "pine_b",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-81-21",
+      "kind": "doodad",
+      "rotation": 2.40207,
+      "scale": 1.20689,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.44491,
+          "crown": 0.16967,
+          "spread": -0.44434,
+          "tint": 0.66362
+        },
+        "profile": "red-pine",
+        "seed": 1601271355,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 148.25832,
+      "y": 39.5308
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-79-27",
+      "kind": "doodad",
+      "rotation": 1.3633,
+      "scale": 0.824,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.83512,
+          "crown": 0.59542,
+          "spread": -0.46363,
+          "tint": -0.63284
+        },
+        "profile": "red-pine",
+        "seed": 1604669392,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 144.16253,
+      "y": 50.34121
+    },
+    {
+      "asset": "shrub",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-80-24",
+      "kind": "doodad",
+      "rotation": 6.06236,
+      "scale": 1.05037,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.01463,
+          "tint": 0.30581
+        },
+        "profile": "undergrowth",
+        "seed": 1652796492,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 146.50738,
+      "y": 45.06848
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-81-4",
+      "kind": "doodad",
+      "rotation": 0.70803,
+      "scale": 1.1282,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": -0.62709,
+          "crown": -0.43608,
+          "spread": -0.15981,
+          "tint": 0.30782
+        },
+        "profile": "red-pine",
+        "seed": 1674076377,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 147.98273,
+      "y": 8.14804
+    },
+    {
+      "asset": "shrub",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-80-28",
+      "kind": "doodad",
+      "rotation": 5.44266,
+      "scale": 0.85223,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.9135,
+          "tint": -0.34324
+        },
+        "profile": "undergrowth",
+        "seed": 1682791782,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 146.60517,
+      "y": 51.88592
+    },
+    {
+      "asset": "rock_large",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-80-35",
+      "kind": "doodad",
+      "rotation": 5.08727,
+      "scale": 1.11315,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.03636,
+          "tint": 0.39327
+        },
+        "profile": "mountain-stone",
+        "seed": 1688517501,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 146.35904,
+      "y": 63.77838
+    },
+    {
+      "asset": "mountain-grass",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-80-2",
+      "kind": "doodad",
+      "rotation": 5.01016,
+      "scale": 1.02207,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.83329,
+          "tint": 0.79314
+        },
+        "profile": "undergrowth",
+        "seed": 1702594103,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 146.62211,
+      "y": 4.01662
+    },
+    {
+      "asset": "rock_small",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-82-51",
+      "kind": "doodad",
+      "rotation": 2.11765,
+      "scale": 0.91372,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": 0.92179,
+          "tint": -0.49943
+        },
+        "profile": "mountain-stone",
+        "seed": 1716525171,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 149.21713,
+      "y": 93.99574
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-81-38",
+      "kind": "doodad",
+      "rotation": 0.58845,
+      "scale": 0.92245,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.87472,
+          "crown": 0.93946,
+          "spread": -0.82789,
+          "tint": 0.1436
+        },
+        "profile": "red-pine",
+        "seed": 1730142341,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 147.70165,
+      "y": 69.51667
+    },
+    {
+      "asset": "pine_b",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-76-32",
+      "kind": "doodad",
+      "rotation": 4.77963,
+      "scale": 1.1385,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.78998,
+          "crown": 0.84594,
+          "spread": 0.63527,
+          "tint": 0.86152
+        },
+        "profile": "red-pine",
+        "seed": 1769704471,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 139.21167,
+      "y": 59.51474
+    },
+    {
+      "asset": "shrub",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-80-15",
+      "kind": "doodad",
+      "rotation": 2.28948,
+      "scale": 1.18717,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": 0.71278,
+          "tint": -0.99618
+        },
+        "profile": "undergrowth",
+        "seed": 1791477130,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 146.6665,
+      "y": 27.80837
+    },
+    {
+      "asset": "pine_b",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-81-25",
+      "kind": "doodad",
+      "rotation": 5.91071,
+      "scale": 0.89953,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.34373,
+          "crown": 0.452,
+          "spread": 0.8206,
+          "tint": 0.48754
+        },
+        "profile": "red-pine",
+        "seed": 1804337641,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 148.50279,
+      "y": 46.667
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-76-6",
+      "kind": "doodad",
+      "rotation": 1.0907,
+      "scale": 0.90767,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": -0.73138,
+          "crown": -0.54591,
+          "spread": 0.65628,
+          "tint": 0.36836
+        },
+        "profile": "red-pine",
+        "seed": 1806047315,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 139.09917,
+      "y": 12.29624
+    },
+    {
+      "asset": "pine_b",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-75-35",
+      "kind": "doodad",
+      "rotation": 5.89345,
+      "scale": 1.14869,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": -0.74193,
+          "crown": -0.55596,
+          "spread": 0.695,
+          "tint": -0.33462
+        },
+        "profile": "red-pine",
+        "seed": 1811919607,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 137.519,
+      "y": 64.70679
+    },
+    {
+      "asset": "pine_b",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-78-34",
+      "kind": "doodad",
+      "rotation": 2.18481,
+      "scale": 1.20483,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": -0.28125,
+          "crown": 0.14277,
+          "spread": 0.13022,
+          "tint": -0.90916
+        },
+        "profile": "red-pine",
+        "seed": 1822467066,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 142.23361,
+      "y": 62.7034
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-75-26",
+      "kind": "doodad",
+      "rotation": 4.27146,
+      "scale": 1.06732,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.04132,
+          "crown": -0.68862,
+          "spread": -0.50981,
+          "tint": -0.29092
+        },
+        "profile": "red-pine",
+        "seed": 1830865510,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 137.60409,
+      "y": 48.70328
+    },
+    {
+      "asset": "mountain-grass",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-79-10",
+      "kind": "doodad",
+      "rotation": 5.53116,
+      "scale": 0.79974,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.07435,
+          "tint": -0.6932
+        },
+        "profile": "undergrowth",
+        "seed": 1849559545,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 144.79813,
+      "y": 19.4826
+    },
+    {
+      "asset": "schist",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-80-10",
+      "kind": "doodad",
+      "rotation": 3.05804,
+      "scale": 1.07819,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": 0.93872,
+          "tint": -0.58253
+        },
+        "profile": "mountain-stone",
+        "seed": 1862778689,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 145.85852,
+      "y": 18.79481
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-81-42",
+      "kind": "doodad",
+      "rotation": 1.34217,
+      "scale": 1.22692,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": -0.99009,
+          "crown": -0.9574,
+          "spread": 0.405,
+          "tint": 0.1679
+        },
+        "profile": "red-pine",
+        "seed": 1863730656,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 148.11596,
+      "y": 77.17899
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-82-21",
+      "kind": "doodad",
+      "rotation": 0.93769,
+      "scale": 1.18781,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": 0.64194,
+          "crown": -0.47312,
+          "spread": -0.53709,
+          "tint": 0.40928
+        },
+        "profile": "red-pine",
+        "seed": 1897574298,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 149.56198,
+      "y": 39.00736
+    },
+    {
+      "asset": "pine_a",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-77-31",
+      "kind": "doodad",
+      "rotation": 1.22685,
+      "scale": 0.89595,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": -0.1017,
+          "crown": -0.50212,
+          "spread": -0.58169,
+          "tint": -0.14593
+        },
+        "profile": "red-pine",
+        "seed": 1899946267,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 141.27751,
+      "y": 57.49634
+    },
+    {
+      "asset": "fern",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-83-56",
+      "kind": "doodad",
+      "rotation": 5.5772,
+      "scale": 0.88155,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.01171,
+          "tint": 0.57268
+        },
+        "profile": "undergrowth",
+        "seed": 1909649709,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 151.03893,
+      "y": 103.12192
+    },
+    {
+      "asset": "rock_small",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-80-27",
+      "kind": "doodad",
+      "rotation": 1.06593,
+      "scale": 1.15335,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.30293,
+          "tint": 0.76737
+        },
+        "profile": "mountain-stone",
+        "seed": 1912649787,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 146.15254,
+      "y": 50.3327
+    },
+    {
+      "asset": "pine_b",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-83-44",
+      "kind": "doodad",
+      "rotation": 3.25613,
+      "scale": 0.8082,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "bend": -0.60519,
+          "crown": -0.45998,
+          "spread": 0.77032,
+          "tint": 0.67974
+        },
+        "profile": "red-pine",
+        "seed": 1932336125,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 151.4073,
+      "y": 81.38452
+    },
+    {
+      "asset": "fern",
+      "generatedBy": "map-draft-v2",
+      "id": "draft-veg-78-21",
+      "kind": "doodad",
+      "rotation": 4.42995,
+      "scale": 1.06407,
+      "slopeAdapt": true,
+      "surfaceId": "ground",
+      "variation": {
+        "parameters": {
+          "form": -0.21504,
+          "tint": 0.6333
+        },
+        "profile": "undergrowth",
+        "seed": 1960618991,
+        "strength": 0.6,
+        "version": 1
+      },
+      "x": 142.75951,
+      "y": 39.30877
     }
   ],
   "environment": {
