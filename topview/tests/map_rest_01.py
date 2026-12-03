@@ -1,0 +1,86 @@
+"""Verify the unpublished CTE tavern with a locally compiled candidate packet."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+from ui2_review import record_health, watch
+from ui3a_review import enter_rest, press, settle_rest, shot
+
+parser = argparse.ArgumentParser()
+parser.add_argument('base', help='Topview URL with ?field=cte2-pilot')
+parser.add_argument('candidate', type=Path, help='Folder with candidate.json.gz and its tavern GLBs')
+parser.add_argument('out', type=Path)
+parser.add_argument('--portrait', action='store_true')
+parser.add_argument('--skip', action='store_true')
+parser.add_argument('--video', action='store_true')
+args = parser.parse_args()
+args.out.mkdir(parents=True, exist_ok=True)
+
+with sync_playwright() as playwright:
+    browser = playwright.chromium.launch(executable_path=os.environ.get('CHROMIUM'),
+        args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
+    width, height = (390, 844) if args.portrait else (960, 640)
+    context = browser.new_context(viewport={'width': width, 'height': height},
+        has_touch=args.portrait, is_mobile=args.portrait,
+        record_video_dir=args.out if args.video else None)
+    page = context.new_page()
+    events = watch(page)
+    page.route('**/cte2-act1-01-world3d.json.gz', lambda route: route.fulfill(
+        path=args.candidate / 'candidate.json.gz', content_type='application/gzip'))
+    page.route('**/tavern-*.glb', lambda route: route.fulfill(
+        path=args.candidate / route.request.url.rsplit('/', 1)[-1], content_type='model/gltf-binary'))
+    enter_rest(page, args.base, args.portrait)
+    scene = page.locator('.ui2-rest-view[data-ready=true][data-rest-location=rest-act1-01]')
+    assert scene.count() == 1
+    assert not page.locator('.rest-actions').count()
+    press(page, '.rest-person[data-action=hero]', args.portrait)
+    assert page.locator('.maintenance-workspace').is_visible()
+    press(page, '[data-action=maintenance-close]', args.portrait)
+    settle_rest(page, args.portrait)
+    press(page, '.rest-talk-bubble', args.portrait)
+    assert page.evaluate('HonroApp.dialogue?.restClass') == 'archer'
+    settle_rest(page, args.portrait)
+    press(page, '.rest-world-object[data-rest-object=campfire] button', args.portrait)
+    page.locator('.journey-overlay').wait_for()
+    page.keyboard.press('Escape')
+    press(page, '.rest-world-object[data-rest-object=practice] button', args.portrait)
+    page.locator('.maintenance-training-dialog').wait_for()
+    press(page, '.maintenance-training-dialog [data-training-action=close]', args.portrait)
+    press(page, '.battle-head [data-action=pause]', args.portrait)
+    press(page, '.pause-menu [data-action=practice-return]', args.portrait)
+    settle_rest(page, args.portrait)
+    assert page.evaluate("HonroApp.screen === 'rest' && !HonroApp.engine && !HonroApp.profile.honroBattle")
+    assert page.locator('.rest-world-object button').evaluate_all(
+        'buttons=>buttons.every(b=>{const r=b.getBoundingClientRect();return r.width>=44&&r.height>=44;})')
+    shot(page, args.out, 'tavern')
+
+    page.evaluate("window.restCanvas = document.querySelector('.ui2-rest-view canvas.tv-world3d')")
+    press(page, '.rest-world-object[data-rest-object=departure] [data-action=journey-enter]', args.portrait)
+    page.wait_for_selector('.ui2-rest-view[data-departing]')
+    start = page.evaluate('performance.now()')
+    assert page.evaluate('!HonroApp.engine && !HonroApp.profile.honroBattle')
+    if args.skip:
+        press(page, '.ui2-rest-skip', args.portrait)
+    else:
+        page.wait_for_timeout(3900)
+        shot(page, args.out, 'path')
+    page.wait_for_function("HonroApp.screen==='battle'", timeout=60000)
+    mounted = page.evaluate('performance.now()')
+    page.wait_for_function("HonroApp.screen==='battle' && HonroApp.scene?.worldStats?.frame>=1", timeout=60000)
+    outcome = page.evaluate("""start => {
+      const e=HonroApp.engine;
+      return {round:e.b.round,stage:e.b.honroStage,foot:e.actorWorld(e.active),
+        sameCanvas:restCanvas===document.querySelector('.battle canvas.tv-world3d'),
+        elapsedMs:Math.round(performance.now()-start),revision:e.b.tvElevationRevision};
+    }""", start)
+    assert outcome['round'] == 1 and outcome['stage'] == 1 and outcome['sameCanvas'], outcome
+    assert abs(outcome['foot']['x'] - 11.2) < .03 and abs(outcome['foot']['y'] - 46.8) < .03, outcome
+    shot(page, args.out, 'entry')
+    record_health(page, events)
+    outcome.update(viewport=page.viewport_size, skipped=args.skip, mountMs=round(mounted-start), health=events)
+    (args.out / 'flow.json').write_text(json.dumps(outcome, indent=2) + '\n', encoding='utf-8')
+    print(outcome, flush=True)
+    context.close()

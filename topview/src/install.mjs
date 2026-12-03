@@ -223,6 +223,15 @@ function selectField(id,version=defaultVersion(id)){
   miniGround=chapter.mini??=minimapGround(chapter);
   return chapter;
 }
+product.openMapRest=async(id,host,classes)=>{
+  if(!supportsCtePilot(id)||id===2||id===10)return null;
+  const chapter=await loadField(id);
+  return chapter.Scene.openMapRest?.(host,classes);
+};
+product.beginRestDeparture=(app,id,kind,commit)=>{
+  if(id!==1||kind!=='next'||app.screen!=='rest'||app.ui2Rest?.stage!==id||app.profile.honroBattle||app.debugMode)return false;
+  return app.ui2Rest.renderer?.depart(commit)??false;
+};
 installRiverStory();
 installSpatialPreviews(G,product,(id,version)=>
   loadField(id,version??(supportsCtePilot(id)?legacyVersion(id):undefined)));

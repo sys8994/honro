@@ -13,8 +13,8 @@ const catalogPath=new URL('../editable/terrain/doodads.json',import.meta.url);
 export const labSource=new URL('../editable/cte/cte-lab.hmap.json',import.meta.url);
 export const labPacket=new URL('../data/cte-lab-world3d.json.gz',import.meta.url);
 
-export async function compileFile(file) {
-  const [source,catalog]=await Promise.all([readFile(file,'utf8'),readFile(catalogPath,'utf8')]);
+export async function compileFile(file,catalogFile=catalogPath) {
+  const [source,catalog]=await Promise.all([readFile(file,'utf8'),readFile(catalogFile,'utf8')]);
   const packet=buildCtePacket(loadCteMap(source),JSON.parse(catalog));
   packet.elevationRevision='cte1-'+createHash('sha256')
     .update(serializeCteMap(cteRevisionPayload(packet))).digest('hex').slice(0,16);

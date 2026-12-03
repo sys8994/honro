@@ -151,7 +151,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null) {
         }
       }
       const opacity=contact?(initial?.91:.84):.72;
-      if(marks.shadows.material.opacity!==opacity)marks.shadows.material.opacity=opacity;
+      if(marks&&marks.shadows.material.opacity!==opacity)marks.shadows.material.opacity=opacity;
       if(casting)renderer.info.reset();
       renderer.render(world,camera);
     },

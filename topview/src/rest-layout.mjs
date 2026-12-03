@@ -1,0 +1,156 @@
+import {THREE} from '../characters/world-api.mjs';
+
+export const restObjectHeight={campfire:.44,practice:.76,departure:1.02};
+export const restFov=(aspect,zoom=1,minimum=.28)=>2*Math.atan(Math.max(minimum,.328/aspect)/zoom)*180/Math.PI;
+
+// CTE locations and campaign anchors are XY metres. Support supplies height.
+export function compileRestMetadata(stage,locations,manifest,placements){
+  if(stage===2||stage===10||manifest.rest?.enabled===false)return null;
+  const source=manifest.rest??{};
+  const id=source.locationId??`rest-act1-${String(stage).padStart(2,'0')}`;
+  const location=locations.find(row=>row.id===id);
+  if(!location){if(manifest.rest)throw Error(`Unknown rest location ${id}`);return null;}
+  const {x,y,width,height}=location.rect;
+  const start=manifest.anchors?.start;
+  const xy=point=>Array.isArray(point)&&point.length===2&&point.every(Number.isFinite);
+  const inside=([u,v])=>u>=x&&u<=x+width&&v>=y&&v<=y+height;
+  const center=source.center??[x+width/2,y+height/2];
+  if(!xy(start)||!xy(center)||!inside(center))throw Error(`Invalid rest center or start anchor for ${id}`);
+  const direction=source.heading??[start[0]-center[0],start[1]-center[1]];
+  if(!xy(direction)||Math.hypot(...direction)<.01)throw Error(`Invalid rest heading for ${id}`);
+  const route=source.departure?.route;
+  if(route&&(!Array.isArray(route)||route.length<2||!route.every(xy)||route.some((p,i)=>i&&Math.hypot(p[0]-route[i-1][0],p[1]-route[i-1][1])<.01)||!inside(route[0])||
+    Math.hypot(route.at(-1)[0]-start[0],route.at(-1)[1]-start[1])>.02))throw Error(`Invalid rest departure route for ${id}`);
+  const camera=source.camera;
+  const validCamera=pose=>[pose.eye,pose.target].every(p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite))&&
+    Math.hypot(...pose.eye.map((value,index)=>value-pose.target[index]))>=.5;
+  if(camera&&(!validCamera(camera)||camera.portrait&&!validCamera(camera.portrait)))throw Error(`Invalid rest camera for ${id}`);
+  const roles=['campfire','practice','departure'],sockets=source.sockets??{};
+  for(const [role,foot] of Object.entries(sockets)){
+    if(!roles.includes(role)||!xy(foot)||!inside(foot))throw Error(`Invalid rest ${role} socket for ${id}`);
+  }
+  const objects={},used=new Set();
+  for(const [role,ref] of Object.entries(source.objects??{})){
+    const model=placements.find(p=>p.kind==='doodad'&&p.id===ref);
+    if(!roles.includes(role)||!model||used.has(ref)||!inside([model.x,model.y]))throw Error(`Invalid rest ${role} for ${id}`);
+    used.add(ref);objects[role]={id:ref,x:model.x,y:model.y,z:model.z,radius:model.radius};
+  }
+  return {id,name:location.name,rect:[x,y,x+width,y+height],stage,center,direction,objects,sockets,start,route,camera};
+}
+
+export function placeMapRest(packet,spatial,classes){
+  const rest=packet.campaign?.rest;
+  if(!rest)return null;
+  const {rect:[left,top,right,bottom],center,direction}=rest;
+  const [px,py,pr,pb]=packet.cte.playBounds;
+  const overlapsPlay=(x,y,r)=>Math.hypot(Math.max(px-x,0,x-pr),Math.max(py-y,0,y-pb))<=r;
+  const d=Math.hypot(...direction),forward=direction.map(n=>n/d),side=[forward[1],-forward[0]];
+  const occupied=[];
+  const floor=(x,y)=>{
+    const support=spatial.support(x,y,Infinity,t=>t.landable&&t.kind!=='water');
+    const water=spatial.support(x,y,Infinity,t=>t.kind==='water');
+    if(!support||water&&water.z>=support.z-.02)return null;
+    return support;
+  };
+  const dryFoot=(foot,radius,ignoreProp)=>spatial.movement.canStand(foot,radius,undefined,false,ignoreProp,true)&&
+    spatial.movement.footprint(foot,radius).every(p=>p&&spatial.movement.waterDepth(p)<.02);
+  const samples=[[0,0],[0,-.5],[0,.5],[-.5,0],[.5,0],[-.45,-.45],[.45,-.45],[-.45,.45],[.45,.45],
+    [0,-1],[0,1],[-1,0],[1,0],[-.7,1],[.7,1],[-.7,-1],[.7,-1]];
+  const views=rest.camera?[[rest.camera,640,420],[rest.camera.portrait??rest.camera,333,720]].map(([pose,w,h])=>{
+    const [x,y,z]=pose.eye,[tx,ty,tz]=pose.target;
+    const camera=new THREE.PerspectiveCamera(restFov(w/h,.86),w/h,.08,200);
+    camera.position.set(x,z,y);camera.lookAt(tx,tz,ty);camera.updateMatrixWorld();
+    return {camera,w,h,eye:{x,y,z},anchors:[]};
+  }):[];
+  const project=({camera,w,h},{x,y,z},height)=>{
+    const p=new THREE.Vector3(x,z+height,y).project(camera);
+    return {x:THREE.MathUtils.clamp((p.x+1)*w/2,52,w-52),y:(1-p.y)*h/2,visible:Math.abs(p.x)<1&&p.z<1&&p.y>-.87&&p.y<.75};
+  };
+  function visible(foot,role){
+    const height=restObjectHeight[role];
+    return views.every(view=>{
+      const at=project(view,foot,height);
+      return at.visible&&view.anchors.every(p=>Math.abs(p.x-at.x)>=58||Math.abs(p.y-at.y)>=49)&&
+        !spatial.collision.sweep(view.eye,{...foot,z:foot.z+height},0);
+    });
+  }
+  function findSite(origin,across,ahead,radius,candidates=samples,role){
+    for(const [ax,ay] of candidates){
+      const x=origin[0]+side[0]*(across+ax)+forward[0]*(ahead+ay);
+      const y=origin[1]+side[1]*(across+ax)+forward[1]*(ahead+ay);
+      if(x-radius<left||x+radius>right||y-radius<top||y+radius>bottom||
+        overlapsPlay(x,y,radius))continue;
+      const foot=floor(x,y);
+      if(!dryFoot(foot,radius))continue;
+      if(role&&!visible({x,y,z:foot.z},role))continue;
+      if(occupied.some(p=>Math.hypot(p.x-x,p.y-y)<p.radius+radius+.17))continue;
+      occupied.push({x,y,radius});return {x,y,z:foot.z};
+    }
+    return null;
+  }
+  function requireSite(site,role){
+    if(!site)throw Error(`No dry, visible ${role} support at ${rest.id}`);
+    return site;
+  }
+  for(const p of Object.values(rest.objects)){
+    const r=p.radius??.45,foot=floor(p.x,p.y);
+    if(p.x-r<left||p.x+r>right||p.y-r<top||p.y+r>bottom||
+      overlapsPlay(p.x,p.y,r)||!dryFoot(foot,r,p.id)||
+      Math.abs(foot.z-p.z)>.12)throw Error(`Rest doodad lacks dry support at ${rest.id}: ${p.id}`);
+    occupied.push({...p,radius:r});
+  }
+  const route=rest.route?.map(([x,y])=>({x,y,z:floor(x,y)?.z}));
+  if(route){
+    if(route.some(p=>!Number.isFinite(p.z)))throw Error(`Rest route lacks support at ${rest.id}`);
+    for(let i=1;i<route.length;i++){
+      const a=route[i-1],b=route[i],run=Math.hypot(b.x-a.x,b.y-a.y),steps=Math.ceil(run/.24);
+      let previous=a.z;
+      for(let step=1;step<=steps;step++){
+        const x=a.x+(b.x-a.x)*step/steps,y=a.y+(b.y-a.y)*step/steps,foot=floor(x,y);
+        if(!dryFoot(foot,.28)||Math.abs(foot.z-previous)>.13)throw Error(`Rest route is blocked at ${rest.id}`);
+        previous=foot.z;
+      }
+    }
+  }
+  const actors=new Map();
+  if(route&&classes.includes('archer'))actors.set('archer',requireSite(findSite(rest.route[0],0,0,.28,[samples[0]]),'departure actor'));
+  for(const [role,foot] of Object.entries(rest.objects)){
+    for(const view of views)view.anchors.push(project(view,foot,restObjectHeight[role]));
+  }
+  function object(role,across,ahead,radius){
+    if(rest.objects[role])return rest.objects[role];
+    const origin=rest.sockets?.[role]??[center[0]+side[0]*across+forward[0]*ahead,center[1]+side[1]*across+forward[1]*ahead];
+    let foot=findSite(origin,0,0,radius,samples,role);
+    if(!foot){
+      const candidates=[];
+      for(let x=left+radius;x<=right-radius;x+=.45)for(let y=top+radius;y<=bottom-radius;y+=.45){
+        const dx=x-origin[0],dy=y-origin[1];
+        candidates.push([dx*side[0]+dy*side[1],dx*forward[0]+dy*forward[1]]);
+      }
+      candidates.sort((a,b)=>Math.hypot(...a)-Math.hypot(...b));
+      foot=requireSite(findSite(origin,0,0,radius,candidates,role),role);
+    }
+    for(const view of views)view.anchors.push(project(view,foot,restObjectHeight[role]));
+    return foot;
+  }
+  const campfire=object('campfire',0,-.85,.54);
+  const seats=[[-1,.24],[-.65,-1.28],[1,.24],[.65,-1.28]];
+  for(const [index,cls] of classes.entries()){
+    if(!actors.has(cls))actors.set(cls,requireSite(findSite(center,...seats[index],.3),cls));
+  }
+  const practice=object('practice',-1.95,.48,.36);
+  const departure=object('departure',1.9,.6,.32);
+  return {rest,actors,forward,campfire,practice,departure,route,floor};
+}
+
+export function sampleDeparture(route,meters,floor){
+  let remaining=meters;
+  for(let i=1;i<route.length;i++){
+    const a=route[i-1],b=route[i],dx=b.x-a.x,dy=b.y-a.y,run=Math.hypot(dx,dy);
+    if(remaining<=run||i===route.length-1){
+      const t=Math.max(0,Math.min(1,remaining/run)),x=a.x+dx*t,y=a.y+dy*t;
+      return {x,y,z:floor(x,y)?.z??a.z+(b.z-a.z)*t,heading:Math.atan2(dx,dy)};
+    }
+    remaining-=run;
+  }
+}

@@ -286,6 +286,32 @@ function mountRest(app,screen){
   const prepare=!!G.HonroMaintenance;
   const people=new Map(),talks=new Map(),targets=section('ui2-rest-targets');
   const fire=prepare?null:old.querySelector('.rest-fire');
+  const actions=G.HonroRestJourney.hubEnabled()&&landscape.querySelector('.rest-actions');
+  const objects=new Map();
+  function activateObjects(){
+    if(!actions||objects.size||!actions.isConnected)return;
+    const focused=actions.contains(document.activeElement)&&document.activeElement;
+    for(const [role,selector] of [
+      ['campfire','[data-action="journey-book"]'],['practice','[data-action="training"]'],
+      ['departure','[data-action="continue"], [data-action="journey-enter"], .rest-next:disabled'],
+    ]){
+      const buttons=[...actions.querySelectorAll(selector)];
+      if(!buttons.length)continue;
+      const object=section('rest-world-object');object.dataset.restObject=role;
+      for(const button of buttons){
+        button.querySelector('svg')?.remove();
+        const label=document.createElement('span');label.append(...button.childNodes);button.append(label);
+        button.removeAttribute('class');
+        if(button.dataset.action==='continue')button.classList.add('rest-resume');
+        object.append(button);
+        for(const event of ['pointerenter','pointerleave','focus','blur'])
+          button.addEventListener(event,()=>app.ui2Rest?.renderer?.refresh());
+      }
+      targets.append(object);objects.set(role,object);
+    }
+    actions.remove();
+    if(focused)focused.focus({preventScroll:true});
+  }
   if(fire){fire.removeAttribute('style');targets.append(fire);}
   const response=section('ui2-rest-response');response.hidden=true;response.setAttribute('role','status');
   for(const button of old.querySelectorAll('.rest-person')){
@@ -339,12 +365,15 @@ function mountRest(app,screen){
   const returned=app.restReturnView;
   app.restReturnView=null;
   let rest=app.ui2Rest;
+  const stage=restStage(app);
+  const cast=[...people.keys()].join(',');
+  if(rest&&(rest.stage!==stage||rest.cast!==cast||rest.renderer?.released)){rest.renderer?.dispose();rest=null;}
   if(!rest){
     const view=section('ui2-rest-view'),status=section('ui2-rest-status');
     const canvas=document.createElement('canvas');canvas.className='ui2-rest-canvas';canvas.setAttribute('aria-hidden','true');
     status.setAttribute('role','status');status.textContent='쉼터를 준비하는 중';view.append(canvas,status);
-    rest={view,renderer:null,mode:'rest',parent:landscape,controls:null};app.ui2Rest=rest;
-    import('./ui2-rest.mjs').then(module=>module.buildRestView(app,view,canvas)).then(renderer=>{
+    rest={view,renderer:null,mode:'rest',parent:landscape,controls:null,stage,cast};app.ui2Rest=rest;
+    import('./ui2-rest.mjs').then(module=>module.buildRestView(app,rest,canvas)).then(renderer=>{
       if(app.ui2Rest!==rest){renderer?.dispose();return;}
       rest.renderer=renderer;renderer?.attach(rest.parent,rest.mode,rest.controls);
       if(Number.isFinite(returned?.zoom))renderer?.setZoom(returned.zoom);
@@ -354,7 +383,7 @@ function mountRest(app,screen){
       status.textContent='쉼터를 그릴 수 없습니다';view.dataset.ready='failed';
     });
   }
-  updateRestView(rest,landscape,'rest',{people,talks,fire,targets});
+  updateRestView(rest,landscape,'rest',{people,talks,fire,targets,objects,activateObjects});
   if(returned){if(Number.isFinite(returned.zoom))rest.renderer?.setZoom(returned.zoom);
     landscape.querySelector('[data-action="training"]')?.focus({preventScroll:true});}
   return true;

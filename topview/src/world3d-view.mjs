@@ -5,10 +5,11 @@ import {buildWorldProps} from './world3d-props.mjs';
 import {loadWorldActors} from './world3d-actors.mjs';
 import {fieldZoom} from './perspective.mjs';
 import {activeTargets} from './field-signals.mjs';
-import {actorBody} from './body.mjs';
+import {actorBody,spriteSize} from './body.mjs';
 import {drawWorldOverlay, WorldMarks, worldAimPreview} from './world3d-overlay.mjs';
 import {WorldBattleDiagnostics} from './world3d-debug.mjs';
 import {worldLight} from './world3d-light.mjs';
+import {placeMapRest} from './rest-layout.mjs';
 import {createWorldSky,prepareForestCanopy} from './world3d-sky.mjs';
 import {previewView} from './world3d-skill-preview-view.mjs';
 import {CameraImpacts} from './world3d-camera-impact.mjs';
@@ -130,7 +131,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const aim=new THREE.Vector3(),projected=new THREE.Vector3(),local=new THREE.Vector3();
   const combatPoint=new THREE.Vector3();
   const ndc=new THREE.Vector2(),caster=new THREE.Raycaster(),hitPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
-  let mounted;
+  let mounted,restView;
+  const createSky=()=>createWorldSky(world,map.meta.stage,packet,
+    ground.find(mesh=>['grass','cteGround'].includes(mesh.userData.terrain))?.material,art,forest,terrain.textures);
   const firstVisible=hits=>hits.find(({point})=>!cutaway.faded(point.x,point.y,point.z));
   function toScreen(point,w,h,k,distance) {
     projected.copy(point).project(camera);
@@ -220,12 +223,50 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   }
 
   return class World3dReviewScene extends Base {
+    static async openMapRest(host,cast){
+      const layout=placeMapRest(packet,spatial,cast.map(([cls])=>cls));
+      if(!layout)return null;
+      await Promise.all(cast.map(([,kind])=>actorLibrary.ensure(kind)));
+      if(!host.isConnected)return null;
+      mounted?.releaseWorld();restView?.release();
+      const group=new THREE.Group(),sky=createSky();
+      const actors=actorLibrary.create(group,terrain,projection);
+      const battle={honroStage:map.meta.stage,round:1};
+      const stillLook={reducedMotion:{matches:true}};
+      world.add(group);
+      screen.classList.add('ui2-rest-canvas');
+      host.prepend(screen);
+      const view={layout,group,actors,renderer,canvas:screen,released:false,
+        render(lens,w,h,time){
+          terrain.update(time,false);
+          propsReport.updateCamera?.(lens,h);
+          lighting.render(lens,actors.entries,null,stillLook,battle,sky,time);
+        },
+        entryLens(foot,w,h){
+          const point=terrain.legacy(new THREE.Vector3(foot.x,foot.z,foot.y));
+          const p=projection.forward(point.x,point.y);
+          setView(clamp(p.x,cameraBounds[0],cameraBounds[2]),
+            clamp(p.y-spriteSize('seolo')*.51,cameraBounds[1],cameraBounds[3]),fieldZoom(w,h).normal,w,h,0,defaultPitch);
+          return {eye:camera.position.clone(),target:aim.clone(),fov};
+        },
+        release(handoff=false){
+          if(view.released)return;
+          view.released=true;
+          actors.dispose();group.removeFromParent();sky.dispose();
+          screen.classList.remove('ui2-rest-canvas');
+          if(!handoff)screen.remove();
+          if(restView===view)restView=null;
+        },
+      };
+      return restView=view;
+    }
     static createSkillPreview(canvas,fixture,cover){
       return previewView(canvas,{packet,spatial,terrain,projection,actorLibrary,projectileModels,polished:query.get('vfx4')!=='0',growth:query.get('vfx5')!=='0'},fixture,cover&&propsReport.previewObjects(cover));
     }
     constructor(canvas){
       super(canvas);
       mounted?.releaseWorld();
+      restView?.release(true);
       mounted=this;
       this.world3d=true;
       this.viewYaw=0;this.viewPitch=defaultPitch;
@@ -234,8 +275,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.artilleryArm=defaultArtilleryArm;
       this.actorGroup=new THREE.Group();
       world.add(this.actorGroup);
-      const grass=ground.find(mesh=>['grass','cteGround'].includes(mesh.userData.terrain))?.material;
-      this.sky=createWorldSky(world,map.meta.stage,packet,grass,art,forest,terrain.textures);
+      this.sky=createSky();
       this.actors3d=actorLibrary.create(this.actorGroup,terrain,projection);
       this.marks3d=new WorldMarks(world,terrain,spatial);
       if(map.meta.map3)this.cutsceneArt=createCutsceneArt(world,map,terrain,propsReport.placed,gateModel,propCutawayMaterial);

@@ -464,7 +464,11 @@ function launch(app,id,kind){
  if(G.HonroCampaignEntry?.defer(app,id,()=>launch(app,id,kind)))return;
  // App.launch commits the new battle after mounting. Keep the previous
  // snapshot present through preparation and growth reconciliation.
- if(hubEnabled()){app.pendingJourneyLaunch=null;app.launch(id);app.journeyInputAfter=performance.now()+400;return;}
+ if(hubEnabled()){
+  const commit=()=>{app.pendingJourneyLaunch=null;app.launch(id);app.journeyInputAfter=performance.now()+400;};
+  if(!G.HonroTopview?.beginRestDeparture?.(app,id,kind,commit))commit();
+  return;
+ }
 app.pendingJourneyLaunch=null;delete state(app.profile).pendingDirect;delete state(app.profile).restStageId;const split=app.profile.honroSplitCampaign;if(split&&!split.finished&&id!==split.stage&&id!==split.nextStage)delete app.profile.honroSplitCampaign;app.launch(id);app.journeyInputAfter=performance.now()+400;if(app.engine&&!app.training){app.engine.b.honroJourneyReplay=kind==='replay';app.profile.honroBattle=clone(app.engine.b);app.persist();}}
 function travel(app,id){if(app.screen==='journey'&&id==='end'&&app.journeySelection==='end'&&!data().next(app.profile)&&!active(app.profile))return requestMove(app,{action:'rest',id:null});if(app.screen!=='journey'||+app.journeySelection!==Number(id)||!canTravel(app,id))return;if(hasRest(id))return hubEnabled()?enterRest(app,Number(id)):requestMove(app,{action:'rest',id:Number(id)});return requestLaunch(app,id,app.profile.cleared[id]?'replay':'next');}
 function returnFromPractice(app){

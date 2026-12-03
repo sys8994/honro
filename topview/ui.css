@@ -380,6 +380,30 @@ html:is([data-ui-coarse],[data-ui-touch=true]) .ui1-hint span:first-child{displa
   color:#ddcea8;background:#1b221bdd;padding:5px 11px;font-size:12px;
 }
 .ui2-rest-targets{z-index:1;pointer-events:none}
+.honro #app .rest-world-object{
+  position:absolute;left:clamp(52px,var(--rest-x,50%),calc(100% - 52px));
+  top:var(--rest-y,60%);transform:translate(-50%,-22px);
+  display:grid;justify-items:center;gap:2px;
+}
+.honro #app .rest-world-object[hidden]{display:none}
+.honro #app .rest-world-object button{
+  display:grid;place-items:end center;min-width:44px;min-height:44px;margin:0;padding:0;
+  pointer-events:auto;touch-action:manipulation;white-space:nowrap;
+  background:transparent;border:0;box-shadow:none;font-size:12px;
+}
+.honro #app .rest-world-object button span{
+  padding:3px 5px;
+  color:#f1dcb5;background:#1b1d16e8;border:1px solid #82704c;border-radius:4px;
+}
+.honro #app .rest-world-object button:is(:hover,:focus-visible) span{background:#403425;color:#fff0cb;}
+.honro #app .rest-world-object[data-rest-object="departure"] button + button{font-size:11px;}
+.ui2-rest-view[data-rest-location]::after{background:none}
+.ui2-rest-view[data-departing] + .ui2-rest-targets{visibility:hidden}
+.rest-screen:has(.ui2-rest-view[data-departing]) :is(.rest-location,.rest-screen-controls){visibility:hidden}
+.honro #app .ui2-rest-skip{
+  position:absolute;z-index:4;right:max(12px,env(safe-area-inset-right));
+  bottom:max(12px,env(safe-area-inset-bottom));min-height:44px;
+}
 .honro #app .ui2-rest .rest-person{
   position:absolute;left:var(--rest-x,50%);top:var(--rest-y,46%);
   width:clamp(48px,8.8vw,103px);height:var(--rest-target-height,88px);
@@ -447,7 +471,16 @@ html:is([data-ui-coarse],[data-ui-touch=true]) .ui1-hint span:first-child{displa
   position:absolute;left:50%;bottom:19%;transform:translateX(-50%);max-width:90%;width:max-content;
   padding:5px 9px;background:#1a2118eb;border-bottom:1px solid #8d744a;color:var(--paper);font-size:12px;
 }
-.ui2-rest-view:not([data-ready=true]) + .ui2-rest-targets :is(.rest-person,.rest-talk-bubble){visibility:hidden}
+.ui2-rest-view:not([data-ready]) + .ui2-rest-targets :is(.rest-person,.rest-talk-bubble){visibility:hidden}
+.honro #app .ui2-rest-view[data-ready=failed] + .ui2-rest-targets{
+  inset:45% 8px auto;width:auto;height:auto;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;
+}
+.honro #app .ui2-rest-view[data-ready=failed] + .ui2-rest-targets :is(.rest-person,.rest-talk-bubble){
+  position:relative;inset:auto;transform:none;height:44px;width:auto;place-items:center;
+}
+.honro #app .ui2-rest-view[data-ready=failed] + .ui2-rest-targets .rest-person-label{
+  position:static;transform:none;min-height:44px;display:grid;place-content:center;
+}
 .honro #app .ui2-rest .rest-screen-controls{
   z-index:3;inset:max(6px,env(safe-area-inset-top)) max(7px,env(safe-area-inset-right)) auto max(7px,env(safe-area-inset-left));
   padding:0;gap:6px;
