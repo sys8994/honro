@@ -1,5 +1,9 @@
 # 연목 Full 3D 작업 상태
 
+## PERF-VEG Step 2 · 자연물 변형과 절벽 접지
+
+검토 브랜치 `codex/perf-veg-step2`에서 Seed로 자동 변형되는 소나무와 바위, 경사와 수직 절벽의 접지, CAM-Q1 포격 가림을 확인할 수 있다. 같은 지도의 편집기와 실제 전투가 자세와 물리를 공유한다. [실행·화면·계측](WORLD_3D_PERF_VEG_STATUS.ko.md#step-2--자연물-변형과-절벽-접지)
+
 ## PERF-VEG Step 1 · 밀집 산림 편집과 공통 LOD
 
 검토 브랜치 `codex/perf-veg-step1`에서 CTE의 장식물 증분 편집, 구역별 인스턴싱, 소나무·바위·관목의 화면 크기 기준 LOD를 확인할 수 있다. 맵에디터와 F5 전투에서 예제 산림을 연다. [실행·전후 화면·계측](WORLD_3D_PERF_VEG_STATUS.ko.md)

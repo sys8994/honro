@@ -1,0 +1,87 @@
+{
+  "aim": {
+    "x": 1050.722382304698,
+    "y": 574.6560226163546,
+    "z": 0,
+    "depth": 0,
+    "valid": true,
+    "target": {
+      "x": 6125.624999999997,
+      "y": 2081.249999999997,
+      "z": 0,
+      "surfaceId": "ground"
+    },
+    "clickable": true
+  },
+  "rearOn": {
+    "point": {
+      "x": 546.2054646059505,
+      "y": 472.49730058047146
+    },
+    "picked": "cte-editor-unit-0",
+    "anchor": "p-seolo",
+    "expected": "cte-editor-unit-0",
+    "active": true,
+    "samples": 2,
+    "discarded": 1,
+    "points": [
+      {
+        "x": 54.11094172881887,
+        "y": 1.7186980719002967,
+        "z": 13
+      }
+    ]
+  },
+  "rearOff": {
+    "picked": null,
+    "camera": true
+  },
+  "moveTarget": {
+    "x": 640,
+    "y": 476.47949676380824,
+    "z": 0,
+    "depth": 0,
+    "valid": true,
+    "target": {
+      "x": 6125.625,
+      "y": 1867.4999999999993,
+      "z": 0,
+      "surfaceId": "ground"
+    },
+    "clickable": true
+  },
+  "walk": {
+    "foot": {
+      "x": 54.45,
+      "y": 16.57851851851852,
+      "z": 0
+    },
+    "depth": 0,
+    "move": 944.1111111111101
+  },
+  "physics": {
+    "simulationStep": 0.03333333333333333,
+    "walkable": [
+      {
+        "slope": null,
+        "walkable": true
+      },
+      {
+        "slope": null,
+        "walkable": true
+      },
+      {
+        "slope": null,
+        "walkable": false
+      },
+      {
+        "slope": null,
+        "walkable": false
+      },
+      {
+        "slope": null,
+        "walkable": false
+      }
+    ]
+  }
+}

@@ -82,7 +82,7 @@ METER = r"""
 """
 
 
-def attach_meter(page):
+def attach_meter(page, prepare_battle=lambda body: body):
     page.add_init_script(METER)
 
     def replace_one(source, old, new):
@@ -158,7 +158,7 @@ def attach_meter(page):
               ()=>lighting.render(camera,actors,this.marks3d,this,e.b,this.sky,time),()=>lighting.stats());""")
 
     instrument('editor/viewport',editor_view)
-    instrument('src/world3d-view',battle_view)
+    instrument('src/world3d-view',lambda body:battle_view(prepare_battle(body)))
     instrument('editor/editor',lambda body:scopes(body,[
         'placeEntity','hitAt','objectAt','validatePlacement','drawMinimap','updateOverlay','refreshMap','flushMap','flushChanges','finishQueued']))
     instrument('editor/document',lambda body:scopes(body,['mapHistory'],True))
@@ -261,6 +261,9 @@ def camera_perf(editor):
     page.mouse.wheel(0,140)
     editor.settle()
     measured = summarize(stop(page,'camera'))
+    frame_work=editor.status().get('render',{}).get('frameCpuMs')
+    if frame_work and measured['submitMs']:
+        measured['editorDrawWorkMs']=distribution(frame_work[-measured['submitMs']['n']:])
     editor.click('#quick-tools [data-action=resetCamera]')
     return {'startingCamera':camera,'operations':'right-pan, left-orbit, wheel zoom/unzoom',**measured}
 
@@ -366,11 +369,15 @@ SHOT = r"""()=>{
 }"""
 
 
-def mouse_shot(editor, game, frame, folder):
+def mouse_shot(editor, game, frame, folder, aim=(35.5,30.5), tactical=False):
     frame.wait_for_function('HonroApp.canInput() && HonroApp.engine.active.side===0',timeout=65000)
     game.locator('#battlecanvas').focus()
-    editor.page.keyboard.press('z')
-    target=battle_point(editor,game,frame,[35.5,30.5],button='left')
+    if not tactical or not frame.evaluate('HonroApp.scene.aimMode()'):
+        editor.page.keyboard.press('z')
+    if tactical and frame.evaluate('HonroApp.scene.artilleryView'):
+        game.locator('#aim3d-view').click()
+        frame.wait_for_function('!HonroApp.scene.artilleryView')
+    target=battle_point(editor,game,frame,aim,button='left')
     frame.evaluate('''()=>{
       const a=HonroApp,e=a.engine,fire=e.fire,prior=e.onWorldContact;
       window.forestUiShot={};
@@ -396,7 +403,11 @@ def mouse_shot(editor, game, frame, folder):
         frame.wait_for_function('HonroApp.spatialCharge?.power>.16',timeout=25000)
     finally:
         editor.page.mouse.up()
-    frame.wait_for_function('window.forestUiShot?.actual',timeout=65000)
+    try:
+        frame.wait_for_function('window.forestUiShot?.actual',timeout=65000)
+    except Exception as error:
+        raise AssertionError(frame.evaluate('''()=>({receipt:forestUiShot,phase:HonroApp.engine.b.phase,
+          point:HonroApp.engine.actorWorld(HonroApp.engine.active)})''')) from error
     receipt=frame.evaluate('forestUiShot')
     assert receipt['id']=='A01' and receipt['angle']==receipt['displayAngle'],receipt
     assert receipt['power']==receipt['displayPower'] and receipt['elevation']==receipt['displayElevation'],receipt
