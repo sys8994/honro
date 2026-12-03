@@ -1,0 +1,487 @@
+{
+  "source": "real HONRO MAP-DRAFT editor/CLI",
+  "base": "bec9a6c855b3862f04a4be6b1fdb290d2fb3b9dd",
+  "placementAttempts": [
+    {
+      "asset": "shed",
+      "requested": [
+        36,
+        43
+      ],
+      "placed": true,
+      "row": {
+        "id": "prop-1",
+        "x": 36.5,
+        "y": 42.5,
+        "surfaceId": "ground",
+        "rotation": 0,
+        "kind": "doodad",
+        "asset": "shed",
+        "scale": 1
+      }
+    },
+    {
+      "asset": "hut",
+      "requested": [
+        66,
+        43
+      ],
+      "placed": true,
+      "row": {
+        "id": "prop-2",
+        "x": 66.5,
+        "y": 42.5,
+        "surfaceId": "ground",
+        "rotation": 0,
+        "kind": "doodad",
+        "asset": "hut",
+        "scale": 1
+      }
+    },
+    {
+      "asset": "cargo_crate",
+      "requested": [
+        27,
+        50
+      ],
+      "placed": true,
+      "row": {
+        "id": "prop-3",
+        "x": 26.5,
+        "y": 50.5,
+        "surfaceId": "ground",
+        "rotation": 0,
+        "kind": "doodad",
+        "asset": "cargo_crate",
+        "scale": 1
+      }
+    },
+    {
+      "asset": "cargo_sack",
+      "requested": [
+        29,
+        51
+      ],
+      "placed": true,
+      "row": {
+        "id": "prop-4",
+        "x": 28.5,
+        "y": 50.5,
+        "surfaceId": "ground",
+        "rotation": 0,
+        "kind": "doodad",
+        "asset": "cargo_sack",
+        "scale": 1
+      }
+    },
+    {
+      "asset": "cargo_basket",
+      "requested": [
+        25,
+        49
+      ],
+      "placed": true,
+      "row": {
+        "id": "prop-5",
+        "x": 25.5,
+        "y": 49.5,
+        "surfaceId": "ground",
+        "rotation": 0,
+        "kind": "doodad",
+        "asset": "cargo_basket",
+        "scale": 1
+      }
+    },
+    {
+      "asset": "seonang-cairn",
+      "requested": [
+        33,
+        33
+      ],
+      "placed": true,
+      "row": {
+        "id": "prop-6",
+        "x": 32.5,
+        "y": 32.5,
+        "surfaceId": "ground",
+        "rotation": 0,
+        "kind": "doodad",
+        "asset": "seonang-cairn",
+        "scale": 1
+      }
+    },
+    {
+      "asset": "jangseung-watch",
+      "requested": [
+        73,
+        42
+      ],
+      "placed": true,
+      "row": {
+        "id": "prop-7",
+        "x": 73.5,
+        "y": 41.5,
+        "surfaceId": "ground",
+        "rotation": 0,
+        "kind": "doodad",
+        "asset": "jangseung-watch",
+        "scale": 1
+      }
+    },
+    {
+      "asset": "damheo",
+      "requested": [
+        14,
+        37
+      ],
+      "placed": true,
+      "row": {
+        "id": "unit-1",
+        "x": 14.5,
+        "y": 37.5,
+        "surfaceId": "ground",
+        "rotation": 0,
+        "kind": "unit",
+        "asset": "damheo",
+        "team": "player",
+        "radius": 0.18666666666666668
+      }
+    },
+    {
+      "asset": "mourner",
+      "requested": [
+        24,
+        49
+      ],
+      "placed": true,
+      "row": {
+        "id": "unit-2",
+        "x": 23.5,
+        "y": 49.5,
+        "surfaceId": "ground",
+        "rotation": 0,
+        "kind": "unit",
+        "asset": "mourner",
+        "team": "enemy",
+        "radius": 0.2311111111111111
+      }
+    },
+    {
+      "asset": "human",
+      "requested": [
+        27,
+        54
+      ],
+      "placed": true,
+      "row": {
+        "id": "unit-3",
+        "x": 27.5,
+        "y": 53.5,
+        "surfaceId": "ground",
+        "rotation": 0,
+        "kind": "unit",
+        "asset": "human",
+        "team": "enemy",
+        "radius": 0.18666666666666668
+      }
+    },
+    {
+      "asset": "human",
+      "requested": [
+        30,
+        52
+      ],
+      "placed": true,
+      "row": {
+        "id": "unit-4",
+        "x": 30.5,
+        "y": 52.5,
+        "surfaceId": "ground",
+        "rotation": 0,
+        "kind": "unit",
+        "asset": "human",
+        "team": "enemy",
+        "radius": 0.18666666666666668
+      }
+    },
+    {
+      "asset": "mourner",
+      "requested": [
+        36,
+        34
+      ],
+      "placed": true,
+      "row": {
+        "id": "unit-5",
+        "x": 36.5,
+        "y": 34.5,
+        "surfaceId": "ground",
+        "rotation": 0,
+        "kind": "unit",
+        "asset": "mourner",
+        "team": "enemy",
+        "radius": 0.2311111111111111
+      }
+    },
+    {
+      "asset": "mourner",
+      "requested": [
+        40,
+        37
+      ],
+      "placed": true,
+      "row": {
+        "id": "unit-6",
+        "x": 39.5,
+        "y": 36.5,
+        "surfaceId": "ground",
+        "rotation": 0,
+        "kind": "unit",
+        "asset": "mourner",
+        "team": "enemy",
+        "radius": 0.2311111111111111
+      }
+    },
+    {
+      "asset": "hound",
+      "requested": [
+        39,
+        40
+      ],
+      "placed": true,
+      "row": {
+        "id": "unit-7",
+        "x": 39.5,
+        "y": 40.5,
+        "surfaceId": "ground",
+        "rotation": 0,
+        "kind": "unit",
+        "asset": "hound",
+        "team": "enemy",
+        "radius": 0.28444444444444444
+      }
+    },
+    {
+      "asset": "crow",
+      "requested": [
+        51,
+        17
+      ],
+      "placed": true,
+      "row": {
+        "id": "unit-8",
+        "x": 51.5,
+        "y": 16.5,
+        "surfaceId": "ground",
+        "rotation": 0,
+        "kind": "unit",
+        "asset": "crow",
+        "team": "enemy",
+        "radius": 0.29333333333333333,
+        "airborne": true,
+        "z": 2.5
+      }
+    },
+    {
+      "asset": "crow",
+      "requested": [
+        56,
+        15
+      ],
+      "placed": true,
+      "row": {
+        "id": "unit-9",
+        "x": 55.5,
+        "y": 15.5,
+        "surfaceId": "ground",
+        "rotation": 0,
+        "kind": "unit",
+        "asset": "crow",
+        "team": "enemy",
+        "radius": 0.29333333333333333,
+        "airborne": true,
+        "z": 2.5
+      }
+    },
+    {
+      "asset": "hound",
+      "requested": [
+        50,
+        49
+      ],
+      "placed": true,
+      "row": {
+        "id": "unit-10",
+        "x": 50.5,
+        "y": 49.5,
+        "surfaceId": "ground",
+        "rotation": 0,
+        "kind": "unit",
+        "asset": "hound",
+        "team": "enemy",
+        "radius": 0.28444444444444444
+      }
+    },
+    {
+      "asset": "hound",
+      "requested": [
+        53,
+        53
+      ],
+      "placed": true,
+      "row": {
+        "id": "unit-11",
+        "x": 53.5,
+        "y": 52.5,
+        "surfaceId": "ground",
+        "rotation": 0,
+        "kind": "unit",
+        "asset": "hound",
+        "team": "enemy",
+        "radius": 0.28444444444444444
+      }
+    },
+    {
+      "asset": "ghost",
+      "requested": [
+        56,
+        50
+      ],
+      "placed": true,
+      "row": {
+        "id": "unit-12",
+        "x": 55.5,
+        "y": 49.5,
+        "surfaceId": "ground",
+        "rotation": 0,
+        "kind": "unit",
+        "asset": "ghost",
+        "team": "enemy",
+        "radius": 0.18666666666666668
+      }
+    },
+    {
+      "asset": "human",
+      "requested": [
+        82,
+        34
+      ],
+      "placed": true,
+      "row": {
+        "id": "unit-13",
+        "x": 82.5,
+        "y": 34.5,
+        "surfaceId": "ground",
+        "rotation": 0,
+        "kind": "unit",
+        "asset": "human",
+        "team": "enemy",
+        "radius": 0.18666666666666668
+      }
+    },
+    {
+      "asset": "human",
+      "requested": [
+        86,
+        38
+      ],
+      "placed": true,
+      "row": {
+        "id": "unit-14",
+        "x": 86.5,
+        "y": 38.5,
+        "surfaceId": "ground",
+        "rotation": 0,
+        "kind": "unit",
+        "asset": "human",
+        "team": "enemy",
+        "radius": 0.18666666666666668
+      }
+    }
+  ],
+  "captures": {
+    "02-draft-overview": {
+      "target": [
+        54,
+        3.09054,
+        38
+      ],
+      "span": 94.91964809384164,
+      "yaw": 0,
+      "pitch": 0.767944870877505
+    },
+    "03-final-overview": {
+      "target": [
+        54,
+        3.09054,
+        38
+      ],
+      "span": 94.91964809384164,
+      "yaw": 0,
+      "pitch": 0.95993095486188
+    },
+    "04-opposite-oblique": {
+      "target": [
+        54,
+        3.09054,
+        38
+      ],
+      "span": 94.91964809384164,
+      "yaw": -1.96,
+      "pitch": 0.70249491970563
+    },
+    "05-ferry-and-river": {
+      "target": [
+        20.322269609136633,
+        3.09054,
+        56.59086646408108
+      ],
+      "span": 42.73553280387145,
+      "yaw": 0,
+      "pitch": 0.6108652810337551
+    },
+    "06-warehouse-and-ledger": {
+      "target": [
+        61.95246732290636,
+        3.090539999999943,
+        36.69448404543999
+      ],
+      "span": 42.73553280387145,
+      "yaw": 0,
+      "pitch": 0.71558476345563
+    },
+    "07-highland-lookout": {
+      "target": [
+        57.0689717591788,
+        3.09054,
+        16.199688007347596
+      ],
+      "span": 42.73553280387145,
+      "yaw": 0,
+      "pitch": 0.6108652810337551
+    }
+  },
+  "campaign": "not implemented or validated",
+  "guiCliPlanHashMatches": true,
+  "guiCliPacketRevisionMatches": true,
+  "finalIssues": [
+    {
+      "id": "unit-8",
+      "kind": "entities",
+      "message": "unit-8: airborne anchor lies inside terrain"
+    },
+    {
+      "id": "unit-9",
+      "kind": "entities",
+      "message": "unit-9: airborne anchor lies inside terrain"
+    },
+    {
+      "id": "unit-12",
+      "kind": "entities",
+      "message": "unit-12: footprint overlaps draft-veg-42-38 at (55.5, 49.5)"
+    }
+  ],
+  "finalEntityCount": 673,
+  "pageErrors": [],
+  "f5": "not verified: Locator.wait_for: Timeout 60000ms exceeded.\nCall log:\n  - waiting for locator(\"#test-game\").content_frame.locator(\"#battlecanvas\") to be visible\n"
+}

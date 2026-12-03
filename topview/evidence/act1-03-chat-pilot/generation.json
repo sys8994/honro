@@ -1,0 +1,16 @@
+[
+  {
+    "seed": 129063,
+    "code": 1,
+    "stdout": "",
+    "stderr": "lower-yard · 거점 경사 59.2°가 제한 24°를 넘습니다.\nlower-ferry-route · 유효한 경유점을 찾을 수 없습니다. lower-yard\npilot-ferry-warden · pilot-ferry-warden: footprint overlaps a steep triangle at (43, 51)\nlower-yard · anchorValid\nlower-ferry-route · routeConnected\n",
+    "receipt": "topview/evidence/act1-03-chat-pilot/seed-129063.receipt.json"
+  },
+  {
+    "seed": 129173,
+    "code": 0,
+    "stdout": "act1-03-seonangnaru-pilot cte1-60eb5853ab185d30\n",
+    "stderr": "",
+    "receipt": "topview/evidence/act1-03-chat-pilot/seed-129173.receipt.json"
+  }
+]
