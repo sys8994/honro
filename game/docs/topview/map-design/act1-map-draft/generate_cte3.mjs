@@ -182,7 +182,7 @@ if(stage===3){
  if(final.result.ok){await write(path(3)+'/original-v4-draft.hmap.json',originalDraft);await write(path(3)+'/original-v4-plan.json',await read(previous+'/selected.mapplan.json'));}
  else throw Error('03 binding validation failed');
 }else{
- const seeds=[cfg.plan.seed,129519,519078,129173,129631,129401,129283,72911];
+ const seeds=stage===7?[cfg.plan.seed,129519,129173]:[cfg.plan.seed,129519,519078];
  for(const seed of [...new Set(seeds)]){
   const plan=structuredClone({...cfg.plan,seed});
   console.log('Generate',stage,seed);
