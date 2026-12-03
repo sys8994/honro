@@ -15,7 +15,7 @@ const appearance={
   refuge_gate:['hard',0x9e947e],field_stretcher:['hard',0x907f64]
 };
 const fallback=['soft',0x9b9182];
-const motion={soft:[7,.24,.30,-.72],air:[6,.29,.29,-.19],hard:[6,.20,.24,-.80],spirit:[3,.36,.27,.31]};
+const motion={soft:[9,.48,.46,-.72],air:[7,.50,.42,-.19],hard:[7,.42,.40,-.80],spirit:[4,.57,.43,.31]};
 const white=new THREE.Color(0xe6d6b6);
 const cap=32,merge=.076;
 const mix=(a,b,s)=>a+(b-a)*s;
@@ -43,7 +43,7 @@ export class TargetReactions{
   next=0;
 
   clear(){this.shots.length=0;this.recent.clear();}
-  add(ev,e){
+  add(ev,e,action){
     const {hit,xyz}=ev,target=hit&&e?.unit(hit.targetId);
     if(!target||!(hit.actual>0)||!finite(xyz))return;
     const {id,targetId}=hit;
@@ -55,15 +55,18 @@ export class TargetReactions{
     const extent=Math.min(2.05,Math.max(.71,hit.extent??1));
     const salt=typeof id==='number'?id:++this.next;
     const seed=[...targetId].reduce((n,c)=>Math.imul(n^c.charCodeAt(0),16777619),7001^salt);
-    const tint=new THREE.Color(rgb).multiplyScalar(.88),bias=finite(hit.direction)?unit(hit.direction):v(0,0,0);
+    const tint=new THREE.Color(rgb).lerp(white,.15),bias=finite(hit.direction)?unit(hit.direction):v(0,0,0);
+    const radius=Math.max(.15,Math.min(.58,hit.radius??extent*.23));
     const particles=Array.from({length:count},(_,j)=>{
       const angle=(j*.618+rand(seed,j+9)*.31)*Math.PI*2, m=spread*(.52+rand(seed,j+31)*.56)*extent;
       const direction=v(Math.cos(angle)*m+bias.x*m*.25,Math.sin(angle)*m+bias.y*m*.25,
         (profile==='spirit'?.46:.24)*m+rand(seed,j+54)*m*.81+bias.z*m*.16);
-      return {direction,turn:angle,scale:extent*mix(.026,.061,rand(seed,j+63)),
-        color:tint.clone().multiplyScalar(mix(.86,1.02,rand(seed,j+85)))};
+      const outward=v(Math.cos(angle),Math.sin(angle),.10+rand(seed,j+17)*.29);
+      const spreadFromSurface=(hit.surface?.48:.94)*radius;
+      return {origin:ray(xyz,outward,spreadFromSurface),direction,turn:angle,scale:extent*mix(.043,.094,rand(seed,j+63)),
+        color:tint.clone().multiplyScalar(mix(.92,1.09,rand(seed,j+85)))};
     });
-    const row={id,targetId,at:{...xyz},age:0,life,model,profile,particles,gravity,extent,rgb,tint};
+    const row={id,targetId,action,at:{...xyz},age:0,life,model,profile,particles,gravity,extent,rgb,tint};
     this.recent.set(targetId,row);
     this.shots.push(row);
   }
@@ -72,7 +75,8 @@ export class TargetReactions{
     let visible=0;
     const dense=this.shots.length>12;
     for(const shot of this.shots){
-      shot.age+=dt;
+      if(shot.drawn)shot.age+=dt;
+      shot.drawn=true;
       if(shot.age>=shot.life){if(this.recent.get(shot.targetId)===shot)this.recent.delete(shot.targetId);continue;}
       const t=shot.age/shot.life,u=1-t;
       const age=1-u*u,form=shot.profile;
@@ -80,8 +84,8 @@ export class TargetReactions{
       const up=v(0,0,1);
       const n=dense||reduced?Math.ceil(shot.particles.length*.65):shot.particles.length;
       for(let i=0;i<n;i++){
-        const {direction,turn,scale,color}=shot.particles[i];
-        const center=ray(shot.at,direction,age);
+        const {origin,direction,turn,scale,color}=shot.particles[i];
+        const center=ray(origin,direction,age);
         center.z+=shot.gravity*t*t*.16*shot.extent;
         const phase=turn+(reduced?0:t*1.7),c=Math.cos(phase),s=Math.sin(phase),w=scale*(.75+.46*t);
         const a=ray(ray(center,right,c*w),up,s*w);

@@ -13,8 +13,8 @@ test('only approved, confirmed impacts qualify for camera movement',()=>{
   assert.equal(cameraImpulse(ev('swordCut','S03')),null);
   assert.equal(cameraImpulse(ev('arrowLodged','A01')),null);
   assert.equal(cameraImpulse(ev('ring','M04')),null);
-  assert.equal(cameraImpulse(ev('burst','M04')).peak,1.45);
-  assert.equal(cameraImpulse(ev('frostBloom','M02')).peak,1.35);
+  assert.equal(cameraImpulse(ev('burst','M04')).peak,2.9);
+  assert.equal(cameraImpulse(ev('frostBloom','M02')).peak,2.65);
   const low=cameraImpulse(ev('worldLanding','S04',2,{drop:.15}));
   const high=cameraImpulse(ev('worldLanding','S04',3,{drop:2.5}));
   assert.ok(high.vertical&&high.peak>low.peak);
@@ -32,7 +32,7 @@ test('a M05 cast starts one pulse, tiny bursts merge and viewport cap holds',()=
     peak=Math.max(peak,Math.hypot(p.x,p.y));
   }
   assert.equal(shake.starts,2);
-  assert.ok(peak>0&&peak<=2.4);
+  assert.ok(peak>=2.8&&peak<=3.9);
   assert.deepEqual(shake.sample(0,lens,project,false),{x:0,y:0});
 });
 

@@ -26,20 +26,24 @@ def check(skill,rank,row):
     rebuilt={s['skill']:s for s in row['stakes']}
     summon=lambda kind:any(u.get('summoned')==kind for u in row['final'])
     hits=bool(damage)
+    contact=next((a for a in row['hpChanges'] if a['lost']>0 and a['target']=='preview-target-0'),{})
+    path=next(iter(projectiles),{})
+    covered=path.get('crossed',[])
+    first_target=row['final'][1] if len(row['final'])>1 else {}
     outcomes={
       'A01':(hits and 'arrowLodged' in fx,'직접 명중과 실제 화살 부착'),
       'A02':(len(victims)>=2,'한 화살이 일렬 표적을 관통'),
       'A03':(len(victims)>=2,'접촉 뒤 다른 표적으로 연쇄'),
       'A04':(len(projectiles)>1 and hits,'정상 충전 발사에서 산개탄과 실제 명중'),
       'A05':(hits and moved,'실제 피해와 표적 밀침'),
-      'A06':(hits and 'inkLine' in fx,'실제 명중과 기력 회수 이펙트'),
+      'A06':(hits and contact.get('focusGain',0)>0 and contact.get('healed',0)>0,'명중한 물리 스텝에서 시전자의 체력과 기력을 회수'),
       'A07':(hits and 'arrowLodged' in fx,'쇄암시 중심 타격과 실제 부착'),
       'A08':(len(projectiles)>1 and hits,'철화 파편의 분출 및 피해'),
-      'A09':(hits and any(p.get('peak',0)>=2 for p in projectiles),'고각 이동과 실제 직격'),
+      'A09':(hits and row.get('directCover') and path.get('peak',0)>4 and 'arrowLodged' in fx,'가려진 표적에 고각으로 도달해 실제 직격'),
       'A10':('prepared' in all_states and [c['id'] for c in own[:2]]==['A10','A14'] and hits,'정심 상태 뒤 실제 강화 화살'),
       'A11':(hits and any(p.get('peak',0)>=2 for p in projectiles),'큰 낙차와 실제 단일 타격'),
       'A12':(hits and any(p.get('returned') for p in projectiles),'실제 귀환 궤적과 피해'),
-      'A13':(hits and 'worldImpact' in fx,'추혼시의 실제 추적 타격'),
+      'A13':(hits and abs(path.get('turn',0))>.08,'실제 비행 중 수평으로 방향을 바꾸어 명중'),
       'A14':(hits and 'arrowLodged' in fx,'멀리서 실제 급소시 명중'),
       'A15':(len(projectiles)==8 and len(victims)>=2,'모탄 1·자탄 7, 다대상 피해'),
       'A99':(hits and 'arrowLodged' in fx,'절명시 장거리 명중'),
@@ -65,7 +69,7 @@ def check(skill,rank,row):
       'S01':(hits and 'worldLanding' in fx,'도약 후 실제 착지 타격'),
       'S02':(hits and bool(own) and own[0]['before']['hp']>own[0]['after']['hp'],'사생참 체력 소비와 적 HP 감소'),
       'S03':(hits and 'swordCut' in fx,'횡참 sector 타격'),
-      'S04':(hits and row['follow'] and 'worldLanding' in fx,'수동 급강하와 착지 피해'),
+      'S04':(hits and row['follow'] and path.get('peak',0)-path['last']['z']>1.5 and 'worldLanding' in fx,'상판에서 1.5m 이상 수동 급강하 후 착지 피해'),
       'S05':(len(victims)>=3 and len(damage)==len(victims) and 'worldSkillShape' in fx,'회전 한 번으로 주위 세 표적 타격'),
       'S06':(hits and 'worldLanding' in fx and 'swordCut' in fx,'이동 경로 회전 베기와 착지'),
       'S07':(len(damage)>=2 and 'swordCut' in fx,'실제 연속 베기'),
@@ -78,17 +82,19 @@ def check(skill,rank,row):
       'S14':(hits and 'worldSkillShape' in fx,'검압 실제 종점 피해'),
       'S15':(hits and 'worldLanding' in fx,'지면 돌격과 타격·착지'),
       'O01':(hits and 'burst' in fx,'혼령탄 비행과 직접 명중'),
-      'O02':(hits and bool(projectiles),'투과령의 교전 표적 피해'),
+      'O02':(hits and '산길 전석' in covered and path.get('passedTarget'),'바위를 통과하고 대상을 스친 뒤 비행을 계속함'),
       'O03':(hits and 'spiritRain' in modes and len(projectiles)==8,'원혼비 7기와 실제 피해'),
-      'O04':(hits and bool(projectiles),'황천창의 실제 피해'),
+      'O04':(hits and 'wood-1-3' in covered and victims=={'preview-target-0'},'물리 장벽을 통과해 처음 만난 표적에서 정지'),
       'O05':(hits and any(p.get('returned') or 'wraithReturn' in p['modes'] for p in projectiles),'돌아오는 혼령의 피해'),
       'O06':(hits and bool({'curseAttack','curseArmor'}&all_states),'쇠약의 실제 상태와 피해'),
       'O07':(hits and bool({'betrayalUntil','curseDebuff'}&all_states),'증오의 실제 상태와 피해'),
       'O08':(hits and 'manifested' in all_states and row['follow'],'혼령의 현형·후속 탄'),
-      'O09':(hits and ('enthrall' in all_states or any(x[2]=='preview-target-0' and x[4]=='curse' for x in events))
-              and 'slash' in fx,'포획 사역과 표적의 실제 후속 공격'),
+      'O09':(hits and 'enthrall' in all_states and first_target.get('side')==1 and not first_target.get('enthrall')
+              and any(a['owner']=='preview-target-0' and a['target']=='preview-target-1' and a['lost']>0 for a in row['hpChanges']),
+              '편입된 대상의 실제 공격, 사역 종료와 원래 진영 복귀'),
       'O10':(hits and 'earthbind' in all_states and row['follow'],'지박 상태·후속 혼령탄'),
-      'O11':(summon('stalker') and hits and 'summon' in row['stages'],'배회령 소환 후 추적·공격'),
+      'O11':(summon('stalker') and hits and any(m['dy']>1.2 for m in row['summonMoves'].values())
+              and any(a['owner'].startswith('summon-') and a['lost']>0 for a in row['hpChanges']),'배회령의 실제 남북 이동과 소환 귀속 피해'),
       'O12':(summon('lantern') and len(victims)>=(1 if rank<4 else 2),'등불귀의 실제 경지별 추적 공격'),
       'O13':(summon('warden') and states.get('preview-ally',{}).get('shieldMax',0)>0 and ally.get('hp',0)>250,'호혼령의 실제 회복과 아군 방호'),
       'O14':('eaterSwallow' in fx and 'eaterRelease' in fx and
@@ -150,12 +156,22 @@ with sync_playwright() as pw:
         row=page.evaluate("""()=>{
           const a=HonroApp,p=a.preview,e=p.e,b=p.b;
           p.hold=true;p.view.draw=()=>p.stats;
-          const h=()=>b.units.map(u=>({id:u.id,at:e.actorWorld(u),hp:u.hp,shield:u.shield,focus:u.focus,move:u.moveLeft,
+          const h=()=>b.units.map(u=>({id:u.id,side:u.side,at:e.actorWorld(u),hp:u.hp,shield:u.shield,focus:u.focus,move:u.moveLeft,
             dead:u.dead,curse:u.curseOwner,enthrall:u.enthrall,manifestedUntil:u.manifestedUntil,betrayalUntil:u.betrayalUntil,curseDebuff:u.curseDebuff,
-            states:['weaken','curse','grudge','bound','slowed','earthbind','eaterCapturedBy','eaterTransferred','eaterCaptureCount','eaterReleased',
+            states:['enthrall','weaken','curse','grudge','bound','slowed','earthbind','eaterCapturedBy','eaterTransferred','eaterCaptureCount','eaterReleased',
               'prepared','martialGuard','curseAttack','curseArmor','manifested','curseDebuff','weakness','weakenedUntil','betrayalUntil','meleeFollow','ward','soulAffinityBonus','formation'].filter(k=>u[k]),
             summoned:u.summonKind,feints:u.defenseBroken,captured:u.eaterCapturedBy,transfer:u.eaterTransferred}));
-          const baseline=h(),events=[],projectiles={},casts=[],states={},stages=new Set(),turns=new Set();
+          const baseline=h(),events=[],projectiles={},casts=[],states={},stages=new Set(),turns=new Set(),
+            hpChanges=[],summonMoves={},measureCover=['A09','O02','O04'].includes(p.id),target=e.unit('preview-target-0');
+          const directCover=measureCover&&target?e.sweepTerrain(e.projectileOrigin(p.hero,p.skill,p.aim.angle).xyz,e.aimWorld(target),0)?.id:null;
+          const hurt=e.hurt.bind(e);
+          e.hurt=(victim,amount,owner,...rest)=>{
+            const source=e.unit(owner),hp=victim.hp,focus=source?.focus,life=source?.hp;
+            const result=hurt(victim,amount,owner,...rest);
+            if(victim.hp<hp)hpChanges.push({owner,target:victim.id,lost:hp-victim.hp,
+              focusGain:(source?.focus??0)-(focus??0),healed:(source?.hp??0)-(life??0)});
+            return result;
+          };
           const fire=e.fire.bind(e);e.fire=(id,...args)=>{
             const owner=e.active?.id,before={hp:e.active?.hp,focus:e.active?.focus};
             const ok=fire(id,...args);
@@ -172,13 +188,23 @@ with sync_playwright() as pw:
           };
           e.onWorldFlight=(q,at)=>{const f=projectiles[q.id]??={id:q.id,skill:q.skill,from:at,last:at,modes:[]};
             if(!f.modes.includes(q.mode))f.modes.push(q.mode);
+            if(measureCover&&f.last){
+              const cover=e.sweepTerrain(f.last,at,0);
+              if(cover&&!(f.crossed??=[]).includes(cover.id))f.crossed.push(cover.id);
+              if(p.id==='O02'&&target)f.passedTarget||=(at.x-e.actorWorld(target).x)*at.vx>7;
+            }
+            if(p.id==='A13'){
+              const bearing=Math.atan2(at.vy,at.vx),start=f.bearing??=bearing;
+              const turn=Math.atan2(Math.sin(bearing-start),Math.cos(bearing-start));
+              if(Math.abs(turn)>Math.abs(f.turn??0))f.turn=turn;
+            }
             f.last={x:at.x,y:at.y,z:at.z};
             f.peak=Math.max(f.peak??at.z,at.z);f.bounces=Math.max(f.bounces??0,q.bounces??0);
             f.returned||=!!q.returning||q.wraithState==='return';f.chain=Math.max(f.chain??0,q.chain??0);
             f.echo||=!!q.echoSource;
           };
           const begin=performance.now();
-          for(let i=0;i<410;i++){
+          for(let i=0;i<(p.id==='O09'?540:410);i++){
             advanceQ2(a,p,1/60);
             for(const q of b.projectiles){
               const f=projectiles[q.id]??={id:q.id,skill:q.skill,from:q.xyz,last:q.xyz,modes:[]};
@@ -187,6 +213,10 @@ with sync_playwright() as pw:
             if(p.fired&&(i%3===0||b.phase==='summon')){
               stages.add(b.phase);turns.add(b.round);
               for(const u of h()){
+                if(u.summoned){
+                  const m=summonMoves[u.id]??={from:u.at,dx:0,dy:0,dz:0};
+                  for(const dim of ['x','y','z'])m['d'+dim]=Math.max(m['d'+dim],Math.abs(u.at[dim]-m.from[dim]));
+                }
                 const s=states[u.id]??={touched:[],hpMin:u.hp,shieldMax:u.shield,focusMin:u.focus,moveMin:u.move};
                 s.hpMin=Math.min(s.hpMin,u.hp);
                 s.hpMax=Math.max(s.hpMax??u.hp,u.hp);s.focusMax=Math.max(s.focusMax??u.focus,u.focus);
@@ -198,7 +228,7 @@ with sync_playwright() as pw:
           }
           return {ms:Math.round(performance.now()-begin),id:p.skill.id,rank:p.rank,fired:p.fired,follow:p.follow,casts:p.casts,aim:p.aim,
             initial:baseline,final:h(),castsLog:casts,states,events,projectiles:Object.values(projectiles),stages:[...stages],turns:[...turns],
-            predicted:p.pred.affected,stakes:b.stakes,sourceStable:qaBefore===JSON.stringify([a.engine.b,a.profile,localStorage])};
+            predicted:p.pred.affected,stakes:b.stakes,directCover,hpChanges,summonMoves,sourceStable:qaBefore===JSON.stringify([a.engine.b,a.profile,localStorage])};
         }""")
         row['audit']=check(id,rank,row)
         results[f'{id}-{rank}']=row

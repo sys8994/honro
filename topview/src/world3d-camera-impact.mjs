@@ -1,21 +1,21 @@
 import {vfxProfile} from './world3d-vfx-profile.mjs';
 
-const landings={S01:[1.7,.14],S06:[1.5,.13],S13:[1.85,.15],S15:[1.5,.13]};
-const blasts={M06:[2.05,.15],M02:[1.35,.12],M04:[1.45,.12],M13:[2.65,.21]};
+const landings={S01:[4.15,.23],S06:[3.30,.20],S13:[4.10,.23],S15:[3.1,.19]};
+const blasts={M06:[5.6,.25],M02:[2.65,.19],M04:[2.90,.20],M13:[7.25,.29]};
 
 export function cameraImpulse(event,enabled=true){
   const {name,impact,xyz,xyz2}=event, skill=impact?.skill;
   if(!Number.isFinite(impact?.id))return null;
   let profile,point=xyz;
   if(name==='lightningBolt'&&skill==='M05'){
-    profile=[3.35,.23];
+    profile=[7.9,.30];
     point=xyz2;
   }else if(name==='fireBloom'&&(skill==='M06'||skill==='M13')){
-    profile=impact.mode==='microWait'?[.86,.105]:blasts[skill];
+    profile=impact.mode==='microWait'?[1.35,.16]:blasts[skill];
   }else if(name==='frostBloom'&&skill==='M02'||name==='burst'&&skill==='M04'){
     profile=blasts[skill];
   }else if(name==='worldLanding'){
-    profile=skill==='S04'?[1.25+1.90*Math.min(1,Math.max(0,impact.drop??0)/2.5),.19]:landings[skill];
+    profile=skill==='S04'?[2.80+4.10*Math.min(1,Math.max(0,impact.drop??0)/2.5),.27]:landings[skill];
   }
   if(!profile||!point)return null;
   return {key:skill+':'+impact.id,point,vertical:name==='worldLanding'&&skill==='S04',
@@ -72,7 +72,7 @@ export class CameraImpacts {
       x+=strength*(p.vertical?.21:.86)*kick;
       y+=strength*(p.vertical?1.16:.52)*rebound;
     }
-    const cap=Math.min(5,short*.008),amount=Math.hypot(x,y);
+    const cap=Math.min(7,short*.013),amount=Math.hypot(x,y);
     if(amount>cap){x*=cap/amount;y*=cap/amount;}
     return {x,y};
   }

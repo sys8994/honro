@@ -113,7 +113,9 @@ function validBattle(raw: unknown,legacyXp=false,oldXp=false): Battle {
                 return fail();
     if(b.physics!==undefined&&!validPhysics(b.physics))return fail();
     if((b.phase==='summon')!==!!b.summonTurn)return fail();
+    if(b.visualReview!==undefined&&(b.visualReview!==true||b.phase!=='review'))return fail();
     if(b.summonTurn){const t=b.summonTurn;
+        if(t.visualReview!==undefined&&(t.visualReview!==true||t.stage!=='wait'))return fail();
         if(b.side!==0||!Array.isArray(t.queue)||t.queue.length>64||new Set(t.queue).size!==t.queue.length||t.queue.some(id=>!ids.has(id)||!b.units.find(u=>u.id===id&&(u.summoned||u.enthrall)))||!Number.isInteger(t.index)||t.index<0||t.index>t.queue.length||!['approach','attack','wait'].includes(t.stage)||!nums(t,['elapsed','hold'])||t.elapsed<0||t.elapsed>30||Math.abs(t.hold)>2||!ids.has(t.returnActive)||typeof t.practice!=='boolean'||t.afterActor!==undefined&&typeof t.afterActor!=='boolean')return fail();
         if(t.start&&!nums(t.start,['x','y'])||t.destination&&!nums(t.destination,['x','y'])||t.targetId!==undefined&&!ids.has(t.targetId))return fail();
     }

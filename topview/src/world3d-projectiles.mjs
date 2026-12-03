@@ -3,7 +3,7 @@ import {vfxProfile,passiveGrowth,passiveVfxProfile} from './world3d-vfx-profile.
 import {TargetReactions} from './world3d-hit-vfx.mjs';
 import {supportVisual} from './world3d-vfx-support.mjs';
 import {LodgedArrows} from './world3d-vfx-lodged.mjs';
-import {WorldInk} from './world3d-vfx-ink.mjs';
+import {WorldInk,worldShapeLife} from './world3d-vfx-ink.mjs';
 import {displayScale,stakePivot} from './world3d-vfx-scale.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {createArtQSkillGlow} from './world3d-artq-effects.mjs';
@@ -23,6 +23,9 @@ const stationary = new Set(['skyWait', 'ironEmitter', 'microEmitter', 'microWait
 const effectLife = {spark: .29, burst: .43, ring: .6, rune: .6, fireBloom: .85,
   qiBurst: .55, inkImpact: .8, lightningBolt: .9, inkLine: .6, line: .45, slash: .34, skillGeometry: .9, worldSkillShape:.43};
 const glowFor={lightningBolt:'thunder',fireBloom:'fire',frostBloom:'frost'};
+const mainGlows=new Set(['fire','frost','sky','thunder','spirit','qi','dust']);
+const mainEffects=new Set(['burst','fireBloom','lightningBolt','qiBurst','skillGeometry','worldSkillShape']);
+export function visualAction(b){return b&&JSON.stringify([b.round,b.shot,b.active,b.summonTurn?.index]);}
 const baseY = 0.028;
 const clay = new THREE.Color(0x9a6a46);
 
@@ -250,15 +253,21 @@ export class WorldProjectiles {
     world.add(this.group);
   }
 
+  addEffect(effect,e,major=false){
+    if(major)effect.action=visualAction(e?.b);
+    this.effects.push(effect);
+  }
+
   record(ev,e) {
     if(ev.name==='worldDamage'){
-      this.reactions?.add(ev,e);
+      this.reactions?.add(ev,e,visualAction(e?.b));
       return true;
     }
     const support=this.polished&&this.ink&&supportVisual(e,ev);
     if(support&&(!Object.hasOwn(passiveGrowth,support.skill)||support.rank>0)){
       const growth=vfxProfile(support.skill,{rank:support.rank,enabled:this.growth});
-      this.effects.push({support,growth,age:0,life:support.kind==='circulation'||support.kind==='summon'?.64:.44});
+      this.addEffect({support,growth,age:0,life:support.kind==='circulation'||support.kind==='summon'?.64:.44},e,
+        support.kind==='summon'||support.kind==='ward'||support.kind==='restore'||support.kind==='curse');
       if(ev.name!=='text')return true;
     }
     if(!valid(ev.xyz))return false;
@@ -269,9 +278,9 @@ export class WorldProjectiles {
     if(ev.name==='swordCut'){
       if(!this.ink||!ev.cut)return false;
       const {skill,rank,edgeRank}=ev.cut;
-      this.effects.push({worldShape:{kind:'slash',at:ev.xyz,...ev.cut},
+      this.addEffect({worldShape:{kind:'slash',at:ev.xyz,...ev.cut},
         growth:vfxProfile(skill,{rank,enabled:this.growth}),passive:passiveVfxProfile('SP01',edgeRank,this.growth),
-        age:0,life:.33,color:ev.color});
+        age:0,life:skill==='S02'||skill==='S04'?.72:.60,color:ev.color},e,true);
       return true;
     }
     const impact=this.impactFx&&(!ev.art3||this.refined)?ev.impact:null;
@@ -287,12 +296,13 @@ export class WorldProjectiles {
       if(glow){
         this.group.add(glow.group);
         glow.update(0,false);
-        this.effects.push({glow,age:0,life:glow.life,contactId:kind==='chip'?impact?.id:undefined});
+        this.addEffect({glow,age:0,life:glow.life,contactId:kind==='chip'?impact?.id:undefined},e,mainGlows.has(kind));
         return true;
       }
     }
     if(ev.name==='eaterSwallow'||ev.name==='eaterRelease'){
-      this.effects.push({name:ev.name,at:ev.xyz,color:ev.color,size:ev.size,age:0,life:.52});
+      const growth=vfxProfile('O14',{rank:ev.visual?.rank,enabled:this.growth});
+      this.addEffect({name:ev.name,at:ev.xyz,color:ev.color,size:ev.size*growth.size,growth,age:0,life:.52+.15*(growth.rank-1)/7},e,true);
       return true;
     }
     if(ev.name==='frostBloom')ev={...ev,name:'burst'};
@@ -301,10 +311,11 @@ export class WorldProjectiles {
     if (ev.name==='skillGeometry' && !ev.text) return false;
     const growth=vfxProfile(ev.visual?.skill,{...ev.visual,enabled:this.growth});
     const passive=passiveVfxProfile(ev.visual?.passive?.id,ev.visual?.passive?.rank,this.growth);
-    this.effects.push({name:ev.name,growth,passive, at:{...ev.xyz}, to:ev.xyz2 && {...ev.xyz2}, color:ev.color ?? '#ddd7bf',
-      shape:ev.name==='skillGeometry'?JSON.parse(ev.text):null,
-      worldShape:ev.name==='worldSkillShape'?JSON.parse(ev.text):null,size:ev.size ?? 40,
-      seed:ev.lightningSeed ?? ev.xyz.x*7 + ev.xyz.y*13, age:0, life:effectLife[ev.name]});
+    const worldShape=ev.name==='worldSkillShape'?JSON.parse(ev.text):null;
+    this.addEffect({name:ev.name,growth,passive, at:{...ev.xyz}, to:ev.xyz2 && {...ev.xyz2}, color:ev.color ?? '#ddd7bf',
+      shape:ev.name==='skillGeometry'?JSON.parse(ev.text):null,worldShape,size:ev.size ?? 40,
+      seed:ev.lightningSeed ?? ev.xyz.x*7 + ev.xyz.y*13,age:0,life:worldShape?.kind==='slash'?.77:worldShape&&this.ink?worldShapeLife(worldShape):effectLife[ev.name]},
+      e,mainEffects.has(ev.name)||ev.name==='line'&&!!ev.visual?.skill);
     return true;
   }
 
@@ -612,14 +623,25 @@ export class WorldProjectiles {
     const focus=stake.owner===e.active?.id&&stake.skill===selected?.id;
     const shimmer=Math.max(0,1-(time-mark.flash)*2.8);
     const reveal=Math.max(.35,Math.min(1,(time-mark.since)*4.8));
-    const alpha=(stake.active?.74:focus?.62:.47)*reveal;
+    const alpha=(stake.active?.84:focus?.74:.58)*reveal;
     const color=this.color;
-    for(const path of geometry.boundary)this.ink.line(path,.016*growth.width,alpha*(stake.active?1:.62),color);
-    for(const path of geometry.mark)this.ink.line(path,.022*growth.width,Math.min(.93,alpha*growth.alpha+shimmer*.24),color);
-    for(const path of geometry.trigger)this.ink.line(path,.019,Math.min(.95,alpha+.15+shimmer*.18),color);
+    for(const path of geometry.boundary)this.ink.line(path,.027*growth.width,alpha*(stake.active?1:.64),color);
+    for(const path of geometry.mark){
+      this.ink.line(path,.067*growth.width,alpha*.15,color);
+      this.ink.line(path,.037*growth.width,Math.min(.98,alpha*growth.alpha+shimmer*.26),color,true,f=>.70+.30*f);
+    }
+    for(const path of geometry.trigger)this.ink.line(path,.030,Math.min(.98,alpha+.15+shimmer*.18),color);
     if(stake.active&&geometry.rim){
-      this.ink.line(geometry.rim,.013,alpha*.40,color);
-      for(const [a,b] of geometry.posts)this.ink.line([a,b],.018,alpha*.55,color);
+      this.ink.line(geometry.rim,.023,alpha*.46,color);
+      for(const path of geometry.boundary)for(let i=1;i<path.length;i++){
+        const a=path[i-1],b=path[i],z=at.z+3.5,alphaWall=alpha*(.04+.026*Math.sin(time*3+i*.67));
+        this.ink.quad(a,b,{...b,z},{...a,z},color,alphaWall*.74,alphaWall,alphaWall*.7,0);
+      }
+      for(const [i,[a,b]] of geometry.posts.entries()){
+        this.ink.line([a,b],.024,alpha*.39,color);
+        const t=(time*.48+i*.137)%1,peak=Math.sin(Math.PI*t);
+        this.ink.line([{...a,z:a.z+(b.z-a.z)*t},{...a,z:a.z+(b.z-a.z)*Math.min(1,t+.19)}],.041,alpha*.32*peak,color);
+      }
     }
   }
 
@@ -750,11 +772,11 @@ export class WorldProjectiles {
     }
   }
 
-  drawEffect(effect) {
+  drawEffect(effect,reduced) {
     const {at,to,name,seed,size,growth,passive}=effect, t=Math.min(1,effect.age/effect.life);
     this.color.set(effect.color).multiplyScalar(Math.max(.14,1-t)*(growth?.glow??1));
     if(effect.worldShape){
-      if(!this.ink?.shape(effect.worldShape,t,growth,passive))this.spatialShape(effect.worldShape,false,t);
+      if(!this.ink?.shape(effect.worldShape,t,growth,passive,reduced))this.spatialShape(effect.worldShape,false,t);
       return;
     }
     if(effect.shape){this.shape(effect.shape,at,Math.min(1,.15+t*7),false);return;}
@@ -815,7 +837,12 @@ export class WorldProjectiles {
     this.reactions?.clear();
   }
 
-  update(e, pred, color, dt, time=0, selected, reduced=false, camera, actors) {
+  hasMajorEffect(b){
+    const action=visualAction(b);
+    return this.effects.some(effect=>effect.action===action)||!!this.reactions?.shots.some(shot=>shot.action===action);
+  }
+
+  update(e, pred, color, dt, time=0, selected, reduced=false, camera, actors, visibleDt=dt) {
     if(this.battle&&this.battle!==e.b)this.clearEffects();
     this.battle=e.b;
     const geometry=this.lines.geometry;
@@ -851,7 +878,8 @@ export class WorldProjectiles {
       triangles:active.reduce((n,m)=>n+m.count*m.parts.reduce((t,part)=>t+
         (part.geometry.index?.count??part.geometry.attributes.position.count)/3,0),(this.ribbons?.count??0)/3)};
     for(const effect of this.effects){
-      effect.age+=dt;
+      if(effect.drawn)effect.age+=visibleDt;
+      effect.drawn=true;
       if(effect.age>=effect.life)effect.glow?.dispose();
       else if(effect.glow){
         const row=this.lodged?.rows.get(effect.contactId);
@@ -865,7 +893,7 @@ export class WorldProjectiles {
         const u=e.unit(effect.support.receiver);
         if(u&&!u.dead)this.ink.support(e.actorWorld(u),effect.support.kind,this.color.set(effect.support.color),
           effect.age/effect.life,effect.growth);
-      }else this.drawEffect(effect);
+      }else this.drawEffect(effect,reduced);
     }
     this.effects=this.effects.filter(effect=>effect.age<effect.life);
     this.stats.impactDraws=0;this.stats.impactTriangles=0;
@@ -876,7 +904,7 @@ export class WorldProjectiles {
         this.stats.impactTriangles+=(mesh.geometry.index?.count??mesh.geometry.attributes.position.count)/3;
       });
     }
-    this.stats.hitParticles=this.reactions?.update(this.ink,dt,reduced)??0;
+    this.stats.hitParticles=this.reactions?.update(this.ink,visibleDt,reduced)??0;
     this.ink?.finish();
     this.stats.inkTriangles=(this.ink?.count??0)/3;
     this.areas(e,time);

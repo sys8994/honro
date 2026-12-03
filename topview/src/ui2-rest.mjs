@@ -243,13 +243,17 @@ export async function buildRestView(app,view,canvas){
     const y=groundHeight(site.x,site.z);
     anchor(button,site.x,y,site.z+.03);
     const foot=projected.y;
-    if(head)head.getWorldPosition(projected).project(camera);
-    else projected.set(site.x,y+(site.seated?1.1:1.6),site.z).project(camera);
+    if(head){
+      head.getWorldPosition(projected);
+      projected.y+=site.seated?.24:.26;
+      projected.project(camera);
+    }else projected.set(site.x,y+(site.seated?1.37:1.87),site.z).project(camera);
     const actorHeight=(projected.y-foot)*height*.5;
     button.style.setProperty('--rest-target-height',Math.max(mode==='maintenance'?44:72,actorHeight+27)+'px');
     if(talk){
-      talk.style.setProperty('--rest-x',((projected.x+1)*50).toFixed(2)+'%');
-      talk.style.setProperty('--rest-y',((1-projected.y)*50).toFixed(2)+'%');
+      const x=(projected.x+1)*width*.5,y=(1-projected.y)*height*.5;
+      talk.style.setProperty('--rest-x',Math.round(THREE.MathUtils.clamp(x+(y<54?(x<width*.5?27:-27):0),23,width-23))+'px');
+      talk.style.setProperty('--rest-y',Math.round(Math.max(55,y))+'px');
       talk.style.setProperty('--rest-actor-height',Math.round(actorHeight)+'px');
     }
   }
@@ -297,7 +301,9 @@ export async function buildRestView(app,view,canvas){
           sit(entry,knees);actor.seat=knees.map(bone=>bone?.quaternion.clone());
         }else knees.forEach((bone,i)=>bone?.quaternion.copy(actor.seat[i]));
       }
-      actors.setFeedback(entry,controls&&(button.matches(':hover,:focus-visible')||talk?.matches(':hover,:focus-visible'))?'hover':null);
+      const selected=mode==='maintenance'&&button.getAttribute('aria-pressed')==='true';
+      const hover=controls&&(button.matches(':hover,:focus-visible')||talk?.matches(':hover,:focus-visible'));
+      actors.setFeedback(entry,selected?'selected':hover?'hover':null);
       if(controls)anchorPerson(actor);
     }
     if(controls?.fire)anchor(controls.fire,0,.18,.07);

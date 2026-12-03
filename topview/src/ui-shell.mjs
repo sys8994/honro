@@ -364,6 +364,7 @@ function updateRestView(rest,parent,mode,controls=null){
       button.addEventListener(event,()=>rest.renderer?.refresh());
   }
   rest.controls=controls;
+  if(mode!=='maintenance')for(const button of controls?.people.values()??[])button.removeAttribute('aria-pressed');
   if(rest.renderer)rest.renderer.attach(parent,mode,controls);
   else parent.prepend(rest.view);
 }
@@ -379,8 +380,14 @@ function mountMaintenanceRest(layer,rest,cls){
     layer.prepend(pane);
     updateRestView(rest,pane,'maintenance',rest.controls);
   }
-  for(const [person,button] of rest.controls.people)
-    button.setAttribute('aria-pressed',String(person===cls));
+  let changed=false;
+  for(const [person,button] of rest.controls.people){
+    const selected=String(person===cls);
+    if(button.getAttribute('aria-pressed')===selected)continue;
+    button.setAttribute('aria-pressed',selected);
+    changed=true;
+  }
+  if(changed)rest.renderer?.refresh();
 }
 
 function presentationTransitions(app,hints){

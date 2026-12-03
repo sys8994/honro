@@ -30,6 +30,7 @@ export function modelKind(unit,battle){
   return campaignModels[unit.id]??kindOf(unit);
 }
 const loop=name=>name==='Idle'||name==='Walk';
+const aimDrawStart={seolo:.61,damheo:.80,hwigyeom:.80,sodan:.80};
 const chargeTicks=12,chargeAxis=new THREE.Vector3(0,0,1),fullChargeColor=new THREE.Color('#fff3c5');
 
 function chargeIndicator(){
@@ -89,7 +90,7 @@ class WorldActors extends ActorMotion {
     this.visible=new Map();
     this.departures=new Map();
     this.pending=new Set();
-    this.feedbackMaterials={hurt:new Map(),forecast:new Map(),hover:new Map()};
+    this.feedbackMaterials={hurt:new Map(),forecast:new Map(),hover:new Map(),selected:new Map()};
     this.point=new THREE.Vector3();
     this.chargeDirection=new THREE.Vector3();
     this.frustum=new THREE.Frustum();
@@ -167,8 +168,15 @@ class WorldActors extends ActorMotion {
     const tint=material=>{
       if(!cache.has(material)){
         const variant=material.clone();
-        if(style!=='hover')variant.color?.multiply(new THREE.Color(style==='hurt'?'#ed998e':'#fff4b3'));
-        variant.emissive?.set(style==='hover'?'#30270f':style==='hurt'?'#4d0c08':'#443810');
+        if(style==='selected'){
+          const ivory=new THREE.Color('#f1dcb0');
+          variant.color?.lerp(ivory,.065);
+          variant.emissive?.set('#514023');
+          variant.emissiveIntensity=.72;
+        }else{
+          if(style!=='hover')variant.color?.multiply(new THREE.Color(style==='hurt'?'#ed998e':'#fff4b3'));
+          variant.emissive?.set(style==='hover'?'#30270f':style==='hurt'?'#4d0c08':'#443810');
+        }
         cache.set(material,variant);
       }
       return cache.get(material);
@@ -211,6 +219,8 @@ class WorldActors extends ActorMotion {
     const chargePower=charging&&e.usesHybridAim&&chargeActor&&charge?.skill&&Number.isFinite(charge.power)&&
       scene.aimMode?.()&&!scene.uiBlocked?.()?Math.max(0,Math.min(1,charge.power)):null;
     this.chargeFeedback(e,scene,chargeActor,charge?.skill,chargePower);
+    const preparing=(e.usesHybridAim&&e.canAct()&&scene.aimMode?.()&&!scene.uiBlocked?.()||
+      scene.skillPreview&&charging)&&charge?.skill?chargeActor:null;
     const active=new Set();
     const signals=this.motions.get(scene);
     if(camera){
@@ -274,15 +284,20 @@ class WorldActors extends ActorMotion {
       entry.root.rotation.y=kind==='refuge_gate'?(b.tvCteEditorTest?(u.tvCteActorRotation??0):0):Math.atan2(heading.x,heading.y)+spin;
       let subject=player?this.player(u,kind,this.projection,now-this.origin,charging,b.active,motion):
         this.creature(u,kind,this.projection,now-this.origin,b.active,motion);
-      if(chargePower!==null&&u===chargeActor&&(subject.clip==='Draw'||subject.clip==='Hold')){
-        entry.chargeDraw=chargePower;
-        const held=chargePower>=1&&entry.model.clips.has('Hold');
-        subject={...subject,clip:held?'Hold':'Draw',phase:held?0:chargePower};
-      }else if(entry.chargeDraw>0&&subject.clip==='Idle'&&dt>0&&!scene.reducedMotion?.matches&&e.canAct()){
-        // Return along the same draw to lower the weapon after a cancelled hold.
-        entry.chargeDraw=Math.max(0,entry.chargeDraw-dt/.24);
-        if(entry.chargeDraw>0)subject={...subject,clip:'Draw',phase:entry.chargeDraw};
-      }else entry.chargeDraw=0;
+      if(u===preparing&&player&&!motion&&!warning&&!u.airborne&&!u.dead&&subject.clip!=='Hurt'&&entry.model.clips.has('Draw')){
+        entry.aimPreparation=Math.min(.40,(entry.aimPreparation??0)+Math.max(0,dt));
+        const ready=scene.reducedMotion?.matches?1:entry.aimPreparation/.40,start=aimDrawStart[kind]??.80;
+        const power=charging?Math.max(0,Math.min(1,chargePower??charge?.power??0)):0;
+        entry.chargeDraw=ready<1?start*ready:start+(1-start)*power;
+        subject={...subject,clip:'Draw',phase:entry.chargeDraw};
+      }else{
+        entry.aimPreparation=0;
+        if(entry.chargeDraw>0&&subject.clip==='Idle'&&dt>0&&!scene.reducedMotion?.matches&&e.canAct()){
+          // Return along the same draw to lower the weapon after a cancelled hold.
+          entry.chargeDraw=Math.max(0,entry.chargeDraw-dt/.24);
+          if(entry.chargeDraw>0)subject={...subject,clip:'Draw',phase:entry.chargeDraw};
+        }else entry.chargeDraw=0;
+      }
       restoreCutscenePose(entry);
       const blocking=scene?.cutscene?.actor(u.id);
       let acting;
