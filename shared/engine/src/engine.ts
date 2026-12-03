@@ -408,6 +408,7 @@ export class Engine {
     spatialPierceFinish(p:Projectile,radius:number,exclude?:string):boolean{return false;}
     spatialMajorMoved(u:Unit){return false;}
     spatialRushLanded(u:Unit,p:Projectile){}
+    rushCanPush(u:Unit){return this.grounded(u);}
     spatialHighGroundGap(p:Projectile,target:Unit):number|undefined{return undefined;}
     spatialDistance(a:Unit,b:Unit):number|undefined{return undefined;}
     spatialLinkClear(a:Unit,b:Unit){return true;}
@@ -422,6 +423,7 @@ export class Engine {
     spatialStakeAbove(u:Unit,stake:NonNullable<Battle['stakes']>[number]){return false;}
     spatialCrescentSweep(p:Projectile,target:Unit,a:Vec,b:Vec):Collision|null|undefined{return undefined;}
     spatialRushSweep(p:Projectile,target:Unit,a:Vec,b:Vec):Collision|null|undefined{return undefined;}
+    spatialRushContact(u:Unit,target:Unit,a:Vec,b:Vec):Collision|null{return null;}
     spatialBladePanel(p:Projectile,at:Vec,velocity?:{x:number;y:number;z:number}):boolean{return false;}
     spatialArrowShock(p:Projectile,hit:Collision){return false;}
     spatialChainArrow(p:Projectile):boolean {return false;}
@@ -540,7 +542,7 @@ export class Engine {
         return best;
     }
     sweepBody(u:Unit,a:Vec,b:Vec):Collision|null{return sweepBodyTerrain(this.collisionTerrain(a,b,Math.min(6,u.r)),u,a,b,t=>this.dropEdges(u,t));}
-    bodyFlightCollision(u:Unit,a:Vec,b:Vec):Collision|null{const h=this.sweepBody(u,{x:a.x,y:a.y+u.h*.5},{x:b.x,y:b.y+u.h*.5});return h?{...h,x:h.x+h.n.x*.05,y:h.y-u.h*.5+h.n.y*.05}:null;}
+    bodyFlightCollision(u:Unit,a:Vec,b:Vec,_attack?:Projectile):Collision|null{const h=this.sweepBody(u,{x:a.x,y:a.y+u.h*.5},{x:b.x,y:b.y+u.h*.5});return h?{...h,x:h.x+h.n.x*.05,y:h.y-u.h*.5+h.n.y*.05}:null;}
     /** All flying weapons, their children and previews share this policy. No saved state. */
     projectileCollision(a: Vec, c: Vec, r: number, owner: string, hit: string[] = [], units = true, skip: string[] = [], terrain = true, attack?:Projectile): Collision | null {
         return this.collision(a,c,r,owner,hit,units,skip,terrain,true,attack || ('owner' in a ? a as Projectile : undefined));

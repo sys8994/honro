@@ -347,16 +347,19 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.lens=null;
     }
     captureArtilleryLaunch(e,skillId,angle){
-      if(!this.artilleryVisible||!this.artilleryView||this.priorityCamera||!e.canAct())return null;
-      const {active:u,b}=e;
-      const skill=globalThis.HONRO_CORE.SKILLS[skillId];
+      if(this.priorityCamera||!e.canAct())return null;
+      const {active:u,b}=e,C=globalThis.HONRO_CORE,skill=C.SKILLS[skillId];
       if(!skill||skill.passive||u.side!==0||u.summoned)return null;
-      // The accepted cast owns the camera only when the previous frame used the rear view.
+      const melee=C.meleeSkill(skill),rear=this.artilleryVisible&&this.artilleryView&&this.artilleryDisplay;
+      if(!melee&&!rear)return null;
       const heading=(Number.isFinite(angle)?angle:u.angle)*rad-Math.PI/2;
-      const rendered=this.artilleryDisplay,position=rendered.position.clone();
-      const look=new THREE.Vector3(0,0,-1).applyQuaternion(rendered.rotation).add(position);
-      const launchPose={...this.artilleryPose,position,look,fov:rendered.fov};
-      return {actor:u.id,skill,heading,priorShot:b.shot,launchPose,actorYaw:this.artilleryYaw,
+      let launchPose;
+      if(rear){
+        const {position:eye,rotation,fov}=this.artilleryDisplay,position=eye.clone();
+        const look=new THREE.Vector3(0,0,-1).applyQuaternion(rotation).add(position);
+        launchPose={...this.artilleryPose,position,look,fov};
+      }
+      return {actor:u.id,skill,melee,heading,priorShot:b.shot,launchPose,actorYaw:rear?this.artilleryYaw:heading,
         option:globalThis.HonroApp?.profile?.settings?.aim3dFlightCamera==='chase'?'chase':'tactical'};
     }
     acceptArtilleryLaunch(e,capture){
@@ -364,8 +367,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const {skill,actor}=capture,u=e.unit(actor),shot=e.b.shot;
       if(!u)return;
       const roots=e.b.projectiles.filter(p=>p.owner===actor&&p.shot===shot);
-      const followActor=skill.cls==='knight'&&(u.meleeAction||u.airborne||roots.some(p=>p.body)||
-        globalThis.HONRO_CORE.meleeSkill(skill));
+      const followActor=skill.cls==='knight'&&(capture.melee||u.airborne||roots.some(p=>p.body));
       const representative=roots.find(p=>p.xyz&&p.id===e.b.volley?.template?.id)??
         roots.find(p=>p.xyz&&!p.child)??roots.find(p=>p.xyz);
       if(!followActor&&!representative)return;
@@ -434,7 +436,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         e.b.shot!==attack.shot||owner?.id!==attack.actor)){
         this.artilleryAttack=attack=null;
       }
-      if(!this.artilleryView&&!previous&&!this.artilleryTransition)return;
+      if(!this.artilleryView&&!attack&&!previous&&!this.artilleryTransition)return;
       const canAim=this.artilleryView&&!priority&&owner?.side===0&&ready;
       let pose=null;
       let duration=.30;
@@ -459,7 +461,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         const projectile=shotProjectile(e,attack);
         if(projectile)attack.lastPoint=projectile.xyz;
         if(attack.phase!=='resolve'){
-          const activeBody=attack.followActor&&(owner.airborne||owner.meleeAction||e.b.phase==='flight'&&attack.clock<.22);
+          const activeBody=attack.melee?['flight','review'].includes(e.b.phase):
+            attack.followActor&&(owner.airborne||e.b.phase==='flight'&&attack.clock<.22);
           const launching=!attack.followActor&&projectile&&!attack.impact&&attack.clock<.20;
           if(launching){
             pose=attack.launchPose;

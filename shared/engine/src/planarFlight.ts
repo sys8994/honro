@@ -8,7 +8,7 @@ export function planarCaster(e:Engine,u:Unit,s:Skill){return !!(e.b as any).honr
 export function stopper(s:Skill){
  if(s.phase==='all'&&s.mode.startsWith('honro')||['O02','O12'].includes(s.id))return 4;
  if(s.id==='O04'||s.phase==='terrain'&&s.mode.startsWith('honro'))return 3;
- if(['gourd','stake'].includes(s.branch||'')||['A11','M12','S01','S04','S06','S11','S12','S13','S15','O05','O11','O13','O14','O15'].includes(s.id))return 2;
+ if(['gourd','stake'].includes(s.branch||'')||['A11','M12','S04','S06','S11','S12','S13','S15','O05','O11','O13','O14','O15'].includes(s.id))return 2;
  return 1;
 }
 export function planarLob(s:Skill){return s.branch==='gourd'||s.branch==='stake'||['A11','S01','S04','S13','O03'].includes(s.id);}
@@ -18,8 +18,8 @@ const PRECISION:Record<string,number>={A01:2,A05:1.5,A06:1.5,A07:1.5,A11:2,A14:1
 export function precisionFactor(s:Skill){return PRECISION[s.id]??1;}
 export function flightPolicy(s:Skill){
  const stop=stopper(s);
- const response=({A02:'pierce',A03:'chain',A04:'spread',A12:'return',A13:'home',A15:'split',M02:'reflect',M11:'reflect',S06:'pierce',S11:'pierce',S12:'orbit',S15:'pierce',O05:'return'} as Record<string,string>)[s.id]??'impact';
- const hit=stop===1||stop===3?'contact':['O02','O05','S06','S11','S12','S15'].includes(s.id)?'sweep':'none';
+ const response=({A02:'pierce',A03:'chain',A04:'spread',A12:'return',A13:'home',A15:'split',M02:'reflect',M11:'reflect',S06:'pierce',S11:'pierce',S12:'orbit',S13:'pierce',S15:'pierce',O05:'return'} as Record<string,string>)[s.id]??'impact';
+ const hit=stop===1||stop===3?'contact':['O02','O05','S06','S11','S12','S13','S15'].includes(s.id)?'sweep':'none';
  const terminal=s.branch==='rush'?'land':s.branch==='stake'?'plant':s.mode.startsWith('summon')?'summon':
    s.branch==='gourd'||['O01','O02','O04','S14'].includes(s.id)?'burst':s.id==='A15'||s.id==='O03'?'split':
    s.id==='A12'||s.id==='O05'?'return':s.id==='O16'?'converge':s.branch==='wave'||s.mode.startsWith('wave')?'geometry':'resolve';
