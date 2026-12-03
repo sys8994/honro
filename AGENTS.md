@@ -1,3 +1,5 @@
+> **최신 UI 지침 (2026-12-03):** 사용자 명시 요청으로 [UI-3B 게임 UI 전면 개편](game/docs/topview/WORLD_3D_UI3B_DESIGN_PLAN.ko.md)을 Codex에 위임한다. UI-3A 기능 및 후속 동행 직접 클릭/여정첩 모달 유지. 대표 이미지 미술·고정 레이아웃·기예/장비/수련 실동작 pilot 원격 인계 및 사용자 시각 검토 후 전체 적용. UI-3C/MAP-REST/UI-4와 [EQ-1](game/docs/equipment/EQUIPMENT_TRACE_PLAN.ko.md)은 후속 기획만, 상점/화폐 도입 금지. 별도 승인 없이 후속 구현/운영판 교체 금지. 다른 CTE 승인·병렬 작업 경계 유지.
+
 > **최신 UI 후속 작업 지침 (2026-12-02):** 사용자 명시 요청으로 [UI-3A 기본 인터페이스](game/docs/topview/WORLD_3D_UI3A_INTERFACE_PLAN.ko.md)에 한해 Codex 구현 작업을 위임한다. [UI-3 총괄](game/docs/topview/WORLD_3D_UI3_PLAN.ko.md)이 기존 UI-1 일괄 명세보다 우선. UI-3B/3C, MAP-REST, UI-4는 후속 기획만이며 별도 승인 없이 구현·병합·운영판 교체하지 않는다. 다른 작업의 기존 지침과 CTE 승인 경계를 유지한다.
 
 > **최신 CTE 작업 지침 (2026-12-02):** 사용자 명시 요청으로 CTE1/CTE1.5/CTE1.6/CTE1.7/CTE1.8/CTE2/CTE3에 한해 Codex 사용을 승인한다. [CTE 총괄 및 단계별 정본](game/docs/topview/WORLD_3D_CTE_PLAN.ko.md)을 우선한다. 기존 HTE/Tiled SOP는 구판의 재현·이행 근거로 유지하며 CTE에는 최신 계약을 적용한다. 다른 작업의 기존 지침을 변경하지 않는다. 단계별 착수 승인 및 운영판 교체 경계를 지킨다.
