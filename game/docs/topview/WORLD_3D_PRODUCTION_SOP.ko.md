@@ -1,5 +1,8 @@
 # 혼로 Full 3D 전장 제작 SOP
 
+> **신규 CTE 맵 제작 정본 (2026-12-03):** [AI 맵 제작 SOP](WORLD_3D_MAP_DRAFT_SOP.ko.md) 및 [MAP-DRAFT](WORLD_3D_MAP_DRAFT_PLAN.ko.md)의 Plan→Generate→Refine→Validate를 적용한다. AI는 전술과 자연 지형 의도를 설계하고 공통 초안 생성기로 전체 heightmap·절벽·수계·산길·재질·자연물을 생성한다. 세부 수정은 기존 에디터/공통 CLI에서 국소 수행. 기존 이벤트·컷씬·저장/전투 검수 계약 유지. 아래 Tiled/HTE 방식은 구판 재현. MAP-DRAFT 1 구현/CTE2 파일럿 확인 후 실제 SOP를 보완한다.
+
+
 > **PERF-VEG 제작 체계 (2026-12-03 기획):** [환경 자산 성능·외형 변형·경사 적응 명세](WORLD_3D_PERF_VEG_PLAN.ko.md). 반복 자산은 원본/LOD/공유 텍스처·허용 deformation profile·자연물 접지/절벽 부착 규칙·필요 proxy를 함께 정의한다. 근경 품질 일괄 저하 금지, 실측 병목 기반 최적화. 이전 자산은 기존 의미로 보존, 자동 랜덤/새 접지 규칙은 신규 저작에서 명시 적용한다. 완료 이후 실제 구현 결과에 따라 제작 SOP를 확정한다.
 
 

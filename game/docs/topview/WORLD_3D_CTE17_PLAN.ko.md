@@ -1,5 +1,8 @@
 # HONRO CTE1.7 — 지형 제작 자동화, Play Bounds 및 맵에디터 UIUX 상세 수정 계획
 
+> **2026-12-03 후속 확장:** [MAP-DRAFT 초안 생성 시스템](WORLD_3D_MAP_DRAFT_PLAN.ko.md)은 기존 8종 preset/Context Fill/Sketch/Path Grading/Auto Surface/Stamp를 공통 생성 파이프라인으로 통합한다. 수계·자연물·지역별 style·기획 제약 및 GUI/CLI를 추가하고 기존 단일 도구/수동 편집/Undo를 보존한다. 이번은 MAP-DRAFT 1 인프라, 실제 장 재제작은 후속.
+
+
 > **PERF-VEG 연계 (2026-12-03 기획):** [자동 랜덤 배치 및 경사 적응](WORLD_3D_PERF_VEG_PLAN.ko.md)이 자연물 팔레트·개별 외형 및 접지 개선의 정본이다. 자연물은 기본 크기/방위각/색/형태 Seed를 배치 후보에서 결정하며 actual slope/절벽 face anchor를 지원한다. 유닛 보행/건물 기초는 기존 계약 유지. 아직 미구현.
 
 
