@@ -1,0 +1,1129 @@
+{
+  "actors": [
+    {
+      "actual": [
+        8.533,
+        34
+      ],
+      "asset": "seolo",
+      "id": "p-archer",
+      "kind": "unit",
+      "requested": [
+        8.533333333333333,
+        34
+      ],
+      "shift": 0,
+      "team": "player",
+      "z": 4.0583595599999995
+    },
+    {
+      "actual": [
+        10.233,
+        34.9
+      ],
+      "asset": "damheo",
+      "id": "p-mage",
+      "kind": "unit",
+      "requested": [
+        10.233333333333334,
+        34.9
+      ],
+      "shift": 0,
+      "team": "player",
+      "z": 4.655233615
+    },
+    {
+      "actual": [
+        88,
+        44
+      ],
+      "asset": "hwigyeom",
+      "id": "npc-hwigyeom",
+      "kind": "unit",
+      "requested": [
+        88,
+        44
+      ],
+      "shift": 0,
+      "team": "neutral",
+      "z": 2.137745
+    },
+    {
+      "actual": [
+        42,
+        54
+      ],
+      "asset": "ferry_warden",
+      "id": "midboss-stage3",
+      "kind": "unit",
+      "requested": [
+        42,
+        54
+      ],
+      "shift": 0,
+      "team": "enemy",
+      "z": 0.8909325000000007
+    },
+    {
+      "actual": [
+        23.1,
+        46.8
+      ],
+      "asset": "mourner",
+      "id": "site-3-patrol-0",
+      "kind": "unit",
+      "requested": [
+        23.1,
+        46.8
+      ],
+      "shift": 0,
+      "team": "enemy",
+      "z": 2.169059875
+    },
+    {
+      "actual": [
+        27.65,
+        49.2
+      ],
+      "asset": "human",
+      "id": "site-3-patrol-1",
+      "kind": "unit",
+      "requested": [
+        27,
+        49.2
+      ],
+      "shift": 0.65,
+      "team": "enemy",
+      "z": 2.2337462500000003
+    },
+    {
+      "actual": [
+        28,
+        47
+      ],
+      "asset": "human",
+      "id": "site-3-patrol-2",
+      "kind": "unit",
+      "requested": [
+        28,
+        47
+      ],
+      "shift": 0,
+      "team": "enemy",
+      "z": 2.1495759999999997
+    },
+    {
+      "actual": [
+        34,
+        35
+      ],
+      "asset": "mourner",
+      "id": "site-3-patrol-3",
+      "kind": "unit",
+      "requested": [
+        34,
+        35
+      ],
+      "shift": 0,
+      "team": "enemy",
+      "z": 2.5141795
+    },
+    {
+      "actual": [
+        39,
+        37
+      ],
+      "asset": "mourner",
+      "id": "site-3-patrol-4",
+      "kind": "unit",
+      "requested": [
+        39,
+        37
+      ],
+      "shift": 0,
+      "team": "enemy",
+      "z": 2.3087120000000003
+    },
+    {
+      "actual": [
+        42,
+        39
+      ],
+      "asset": "hound",
+      "id": "site-3-patrol-5",
+      "kind": "unit",
+      "requested": [
+        42,
+        39
+      ],
+      "shift": 0,
+      "team": "enemy",
+      "z": 2.2270644999999996
+    },
+    {
+      "actual": [
+        50.833,
+        18.557
+      ],
+      "asset": "crow",
+      "id": "site-3-patrol-6",
+      "kind": "unit",
+      "requested": [
+        50.833333333333336,
+        18.556624327025936
+      ],
+      "shift": 0,
+      "team": "enemy",
+      "z": 7.824
+    },
+    {
+      "actual": [
+        56.833,
+        17.557
+      ],
+      "asset": "crow",
+      "id": "site-3-patrol-7",
+      "kind": "unit",
+      "requested": [
+        56.833333333333336,
+        17.556624327025936
+      ],
+      "shift": 0,
+      "team": "enemy",
+      "z": 8.436
+    },
+    {
+      "actual": [
+        46,
+        49.5
+      ],
+      "asset": "hound",
+      "id": "site-3-patrol-8",
+      "kind": "unit",
+      "requested": [
+        46,
+        49.5
+      ],
+      "shift": 0,
+      "team": "enemy",
+      "z": 1.700733
+    },
+    {
+      "actual": [
+        50,
+        52
+      ],
+      "asset": "hound",
+      "id": "site-3-patrol-9",
+      "kind": "unit",
+      "requested": [
+        50,
+        52
+      ],
+      "shift": 0,
+      "team": "enemy",
+      "z": 0.8128105000000001
+    },
+    {
+      "actual": [
+        53,
+        49
+      ],
+      "asset": "ghost",
+      "id": "site-3-patrol-10",
+      "kind": "unit",
+      "requested": [
+        53,
+        49
+      ],
+      "shift": 0,
+      "team": "enemy",
+      "z": 1.881870250000001
+    },
+    {
+      "actual": [
+        78.167,
+        28.557
+      ],
+      "asset": "human",
+      "id": "site-3-patrol-11",
+      "kind": "unit",
+      "requested": [
+        78.16666666666667,
+        28.556624327025936
+      ],
+      "shift": 0,
+      "team": "enemy",
+      "z": 4.4797155662499994
+    },
+    {
+      "actual": [
+        82.492,
+        30.12
+      ],
+      "asset": "human",
+      "id": "site-3-patrol-12",
+      "kind": "unit",
+      "requested": [
+        82.16666666666667,
+        29.556624327025936
+      ],
+      "shift": 0.65,
+      "team": "enemy",
+      "z": 4.646299495
+    }
+  ],
+  "buildings": [
+    {
+      "actual": [
+        31,
+        44
+      ],
+      "asset": "shed",
+      "id": "shed-west",
+      "kind": "doodad",
+      "requested": [
+        31,
+        44
+      ],
+      "shift": 0,
+      "z": 2.2466257499999998
+    },
+    {
+      "actual": [
+        39,
+        45
+      ],
+      "asset": "hut",
+      "id": "hut-west",
+      "kind": "doodad",
+      "requested": [
+        39,
+        45
+      ],
+      "shift": 0,
+      "z": 1.7205075000000005
+    },
+    {
+      "actual": [
+        62.689,
+        42.975
+      ],
+      "asset": "hut",
+      "id": "ledger-hut",
+      "kind": "doodad",
+      "requested": [
+        61,
+        42
+      ],
+      "shift": 1.9500000000000004,
+      "z": 4.26696430875
+    },
+    {
+      "actual": [
+        71,
+        43
+      ],
+      "asset": "shed",
+      "id": "shed-east",
+      "kind": "doodad",
+      "requested": [
+        71,
+        43
+      ],
+      "shift": 0,
+      "z": 4.172222250000001
+    },
+    {
+      "actual": [
+        28,
+        53
+      ],
+      "asset": "shed",
+      "id": "bank-shed",
+      "kind": "doodad",
+      "requested": [
+        28,
+        53
+      ],
+      "shift": 0,
+      "z": 2.1502630000000003
+    },
+    {
+      "actual": [
+        50,
+        44
+      ],
+      "asset": "hut",
+      "id": "middle-work-hut",
+      "kind": "doodad",
+      "requested": [
+        50,
+        44
+      ],
+      "shift": 0,
+      "z": 1.9334075
+    },
+    {
+      "actual": [
+        33,
+        54
+      ],
+      "asset": "shed",
+      "id": "shore-store",
+      "kind": "doodad",
+      "requested": [
+        33,
+        54
+      ],
+      "shift": 0,
+      "z": 0.9531682500000014
+    }
+  ],
+  "failures": [],
+  "issues": [],
+  "removedWetOrInvalidScatter": [
+    "draft-veg-6-43",
+    "draft-veg-47-48",
+    "draft-veg-15-48"
+  ],
+  "rows": [
+    {
+      "actual": [
+        31,
+        44
+      ],
+      "asset": "shed",
+      "id": "shed-west",
+      "kind": "doodad",
+      "requested": [
+        31,
+        44
+      ],
+      "shift": 0,
+      "z": 2.2466257499999998
+    },
+    {
+      "actual": [
+        39,
+        45
+      ],
+      "asset": "hut",
+      "id": "hut-west",
+      "kind": "doodad",
+      "requested": [
+        39,
+        45
+      ],
+      "shift": 0,
+      "z": 1.7205075000000005
+    },
+    {
+      "actual": [
+        62.689,
+        42.975
+      ],
+      "asset": "hut",
+      "id": "ledger-hut",
+      "kind": "doodad",
+      "requested": [
+        61,
+        42
+      ],
+      "shift": 1.9500000000000004,
+      "z": 4.26696430875
+    },
+    {
+      "actual": [
+        71,
+        43
+      ],
+      "asset": "shed",
+      "id": "shed-east",
+      "kind": "doodad",
+      "requested": [
+        71,
+        43
+      ],
+      "shift": 0,
+      "z": 4.172222250000001
+    },
+    {
+      "actual": [
+        28,
+        53
+      ],
+      "asset": "shed",
+      "id": "bank-shed",
+      "kind": "doodad",
+      "requested": [
+        28,
+        53
+      ],
+      "shift": 0,
+      "z": 2.1502630000000003
+    },
+    {
+      "actual": [
+        50,
+        44
+      ],
+      "asset": "hut",
+      "id": "middle-work-hut",
+      "kind": "doodad",
+      "requested": [
+        50,
+        44
+      ],
+      "shift": 0,
+      "z": 1.9334075
+    },
+    {
+      "actual": [
+        33,
+        54
+      ],
+      "asset": "shed",
+      "id": "shore-store",
+      "kind": "doodad",
+      "requested": [
+        33,
+        54
+      ],
+      "shift": 0,
+      "z": 0.9531682500000014
+    },
+    {
+      "actual": [
+        23,
+        55
+      ],
+      "asset": "broken_pier",
+      "id": "dock-pier",
+      "kind": "doodad",
+      "requested": [
+        23,
+        55
+      ],
+      "shift": 0,
+      "z": 1.87002475
+    },
+    {
+      "actual": [
+        26.325,
+        51.563
+      ],
+      "asset": "cargo_crate",
+      "id": "dock-crate-1",
+      "kind": "doodad",
+      "requested": [
+        26,
+        51
+      ],
+      "shift": 0.65,
+      "z": 2.1472940575
+    },
+    {
+      "actual": [
+        28,
+        51.3
+      ],
+      "asset": "cargo_crate",
+      "id": "dock-crate-2",
+      "kind": "doodad",
+      "requested": [
+        28,
+        50
+      ],
+      "shift": 1.3,
+      "z": 2.22651975
+    },
+    {
+      "actual": [
+        27,
+        49
+      ],
+      "asset": "cargo_basket",
+      "id": "dock-basket",
+      "kind": "doodad",
+      "requested": [
+        27,
+        49
+      ],
+      "shift": 0,
+      "z": 2.2258135
+    },
+    {
+      "actual": [
+        29,
+        51
+      ],
+      "asset": "cargo_sack",
+      "id": "dock-sack",
+      "kind": "doodad",
+      "requested": [
+        29,
+        51
+      ],
+      "shift": 0,
+      "z": 2.21939025
+    },
+    {
+      "actual": [
+        25,
+        52
+      ],
+      "asset": "cargo_basket",
+      "id": "dock-basket-2",
+      "kind": "doodad",
+      "requested": [
+        25,
+        52
+      ],
+      "shift": 0,
+      "z": 2.04908225
+    },
+    {
+      "actual": [
+        32.025,
+        47.311
+      ],
+      "asset": "grain_cart",
+      "id": "dock-cart",
+      "kind": "doodad",
+      "requested": [
+        33,
+        49
+      ],
+      "shift": 1.9500000000000002,
+      "z": 2.09675908125
+    },
+    {
+      "actual": [
+        36,
+        44
+      ],
+      "asset": "cargo_crate",
+      "id": "shed-crate",
+      "kind": "doodad",
+      "requested": [
+        36,
+        44
+      ],
+      "shift": 0,
+      "z": 2.047918
+    },
+    {
+      "actual": [
+        39,
+        42
+      ],
+      "asset": "firewood-stack",
+      "id": "shed-stack",
+      "kind": "doodad",
+      "requested": [
+        39,
+        42
+      ],
+      "shift": 0,
+      "z": 2.031179750000001
+    },
+    {
+      "actual": [
+        61.35,
+        44.126
+      ],
+      "asset": "cargo_sack",
+      "id": "ledger-sack",
+      "kind": "doodad",
+      "requested": [
+        62,
+        43
+      ],
+      "shift": 1.3,
+      "z": 4.216588045
+    },
+    {
+      "actual": [
+        66,
+        42
+      ],
+      "asset": "cargo_crate",
+      "id": "ledger-crate",
+      "kind": "doodad",
+      "requested": [
+        66,
+        42
+      ],
+      "shift": 0,
+      "z": 4.295928
+    },
+    {
+      "actual": [
+        68,
+        41
+      ],
+      "asset": "cargo_basket",
+      "id": "ledger-basket",
+      "kind": "doodad",
+      "requested": [
+        68,
+        41
+      ],
+      "shift": 0,
+      "z": 4.320372750000001
+    },
+    {
+      "actual": [
+        34.563,
+        32.325
+      ],
+      "asset": "seonang-cairn",
+      "id": "seonang",
+      "kind": "doodad",
+      "requested": [
+        34,
+        32
+      ],
+      "shift": 0.65,
+      "z": 2.60936548125
+    },
+    {
+      "actual": [
+        74.65,
+        44
+      ],
+      "asset": "jangseung-watch",
+      "id": "watch-post",
+      "kind": "doodad",
+      "requested": [
+        74,
+        44
+      ],
+      "shift": 0.65,
+      "z": 3.7627853125
+    },
+    {
+      "actual": [
+        76,
+        44
+      ],
+      "asset": "jangseung-quiet",
+      "id": "quiet-post",
+      "kind": "doodad",
+      "requested": [
+        76,
+        44
+      ],
+      "shift": 0,
+      "z": 3.676603
+    },
+    {
+      "actual": [
+        33,
+        33
+      ],
+      "asset": "stone-offering-altar",
+      "id": "stone-offering",
+      "kind": "doodad",
+      "requested": [
+        33,
+        33
+      ],
+      "shift": 0,
+      "z": 2.6312035000000003
+    },
+    {
+      "actual": [
+        47,
+        45
+      ],
+      "asset": "terrace_wall",
+      "id": "workyard-wall",
+      "kind": "doodad",
+      "requested": [
+        47,
+        45
+      ],
+      "shift": 0,
+      "z": 1.8877192500000002
+    },
+    {
+      "actual": [
+        32,
+        52
+      ],
+      "asset": "cargo_crate",
+      "id": "shore-crate",
+      "kind": "doodad",
+      "requested": [
+        32,
+        52
+      ],
+      "shift": 0,
+      "z": 1.855512
+    },
+    {
+      "actual": [
+        31,
+        53
+      ],
+      "asset": "cargo_sack",
+      "id": "shore-sacks",
+      "kind": "doodad",
+      "requested": [
+        31,
+        53
+      ],
+      "shift": 0,
+      "z": 1.9121600000000019
+    },
+    {
+      "actual": [
+        29.65,
+        54
+      ],
+      "asset": "cargo_basket",
+      "id": "shore-basket",
+      "kind": "doodad",
+      "requested": [
+        29,
+        54
+      ],
+      "shift": 0.65,
+      "z": 1.9880555000000015
+    },
+    {
+      "actual": [
+        73,
+        45
+      ],
+      "asset": "palisade",
+      "id": "ledger-fence",
+      "kind": "doodad",
+      "requested": [
+        73,
+        45
+      ],
+      "shift": 0,
+      "z": 3.626134000000001
+    },
+    {
+      "actual": [
+        23,
+        53
+      ],
+      "asset": "funeral_flags",
+      "id": "dock-flag",
+      "kind": "doodad",
+      "requested": [
+        23,
+        53
+      ],
+      "shift": 0,
+      "z": 1.95151925
+    },
+    {
+      "actual": [
+        21,
+        54
+      ],
+      "asset": "stump",
+      "id": "dock-stump",
+      "kind": "doodad",
+      "requested": [
+        21,
+        54
+      ],
+      "shift": 0,
+      "z": 1.8200317500000005
+    },
+    {
+      "actual": [
+        26.35,
+        46.874
+      ],
+      "asset": "bell_rack",
+      "id": "dock-bell",
+      "kind": "doodad",
+      "requested": [
+        27,
+        48
+      ],
+      "shift": 1.3,
+      "z": 2.15364482
+    },
+    {
+      "actual": [
+        8.533,
+        34
+      ],
+      "asset": "seolo",
+      "id": "p-archer",
+      "kind": "unit",
+      "requested": [
+        8.533333333333333,
+        34
+      ],
+      "shift": 0,
+      "team": "player",
+      "z": 4.0583595599999995
+    },
+    {
+      "actual": [
+        10.233,
+        34.9
+      ],
+      "asset": "damheo",
+      "id": "p-mage",
+      "kind": "unit",
+      "requested": [
+        10.233333333333334,
+        34.9
+      ],
+      "shift": 0,
+      "team": "player",
+      "z": 4.655233615
+    },
+    {
+      "actual": [
+        88,
+        44
+      ],
+      "asset": "hwigyeom",
+      "id": "npc-hwigyeom",
+      "kind": "unit",
+      "requested": [
+        88,
+        44
+      ],
+      "shift": 0,
+      "team": "neutral",
+      "z": 2.137745
+    },
+    {
+      "actual": [
+        42,
+        54
+      ],
+      "asset": "ferry_warden",
+      "id": "midboss-stage3",
+      "kind": "unit",
+      "requested": [
+        42,
+        54
+      ],
+      "shift": 0,
+      "team": "enemy",
+      "z": 0.8909325000000007
+    },
+    {
+      "actual": [
+        23.1,
+        46.8
+      ],
+      "asset": "mourner",
+      "id": "site-3-patrol-0",
+      "kind": "unit",
+      "requested": [
+        23.1,
+        46.8
+      ],
+      "shift": 0,
+      "team": "enemy",
+      "z": 2.169059875
+    },
+    {
+      "actual": [
+        27.65,
+        49.2
+      ],
+      "asset": "human",
+      "id": "site-3-patrol-1",
+      "kind": "unit",
+      "requested": [
+        27,
+        49.2
+      ],
+      "shift": 0.65,
+      "team": "enemy",
+      "z": 2.2337462500000003
+    },
+    {
+      "actual": [
+        28,
+        47
+      ],
+      "asset": "human",
+      "id": "site-3-patrol-2",
+      "kind": "unit",
+      "requested": [
+        28,
+        47
+      ],
+      "shift": 0,
+      "team": "enemy",
+      "z": 2.1495759999999997
+    },
+    {
+      "actual": [
+        34,
+        35
+      ],
+      "asset": "mourner",
+      "id": "site-3-patrol-3",
+      "kind": "unit",
+      "requested": [
+        34,
+        35
+      ],
+      "shift": 0,
+      "team": "enemy",
+      "z": 2.5141795
+    },
+    {
+      "actual": [
+        39,
+        37
+      ],
+      "asset": "mourner",
+      "id": "site-3-patrol-4",
+      "kind": "unit",
+      "requested": [
+        39,
+        37
+      ],
+      "shift": 0,
+      "team": "enemy",
+      "z": 2.3087120000000003
+    },
+    {
+      "actual": [
+        42,
+        39
+      ],
+      "asset": "hound",
+      "id": "site-3-patrol-5",
+      "kind": "unit",
+      "requested": [
+        42,
+        39
+      ],
+      "shift": 0,
+      "team": "enemy",
+      "z": 2.2270644999999996
+    },
+    {
+      "actual": [
+        50.833,
+        18.557
+      ],
+      "asset": "crow",
+      "id": "site-3-patrol-6",
+      "kind": "unit",
+      "requested": [
+        50.833333333333336,
+        18.556624327025936
+      ],
+      "shift": 0,
+      "team": "enemy",
+      "z": 7.824
+    },
+    {
+      "actual": [
+        56.833,
+        17.557
+      ],
+      "asset": "crow",
+      "id": "site-3-patrol-7",
+      "kind": "unit",
+      "requested": [
+        56.833333333333336,
+        17.556624327025936
+      ],
+      "shift": 0,
+      "team": "enemy",
+      "z": 8.436
+    },
+    {
+      "actual": [
+        46,
+        49.5
+      ],
+      "asset": "hound",
+      "id": "site-3-patrol-8",
+      "kind": "unit",
+      "requested": [
+        46,
+        49.5
+      ],
+      "shift": 0,
+      "team": "enemy",
+      "z": 1.700733
+    },
+    {
+      "actual": [
+        50,
+        52
+      ],
+      "asset": "hound",
+      "id": "site-3-patrol-9",
+      "kind": "unit",
+      "requested": [
+        50,
+        52
+      ],
+      "shift": 0,
+      "team": "enemy",
+      "z": 0.8128105000000001
+    },
+    {
+      "actual": [
+        53,
+        49
+      ],
+      "asset": "ghost",
+      "id": "site-3-patrol-10",
+      "kind": "unit",
+      "requested": [
+        53,
+        49
+      ],
+      "shift": 0,
+      "team": "enemy",
+      "z": 1.881870250000001
+    },
+    {
+      "actual": [
+        78.167,
+        28.557
+      ],
+      "asset": "human",
+      "id": "site-3-patrol-11",
+      "kind": "unit",
+      "requested": [
+        78.16666666666667,
+        28.556624327025936
+      ],
+      "shift": 0,
+      "team": "enemy",
+      "z": 4.4797155662499994
+    },
+    {
+      "actual": [
+        82.492,
+        30.12
+      ],
+      "asset": "human",
+      "id": "site-3-patrol-12",
+      "kind": "unit",
+      "requested": [
+        82.16666666666667,
+        29.556624327025936
+      ],
+      "shift": 0.65,
+      "team": "enemy",
+      "z": 4.646299495
+    }
+  ]
+}
