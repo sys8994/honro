@@ -285,13 +285,16 @@ class WorldActors extends ActorMotion {
       let subject=player?this.player(u,kind,this.projection,now-this.origin,charging,b.active,motion):
         this.creature(u,kind,this.projection,now-this.origin,b.active,motion);
       if(u===preparing&&player&&!motion&&!warning&&!u.airborne&&!u.dead&&subject.clip!=='Hurt'&&entry.model.clips.has('Draw')){
-        entry.aimPreparation=Math.min(.40,(entry.aimPreparation??0)+Math.max(0,dt));
+        const clock=scene.skillPreview?seconds:now;
+        entry.aimPreparationStarted??=clock;
+        entry.aimPreparation=Math.min(.40,clock-entry.aimPreparationStarted);
         const ready=scene.reducedMotion?.matches?1:entry.aimPreparation/.40,start=aimDrawStart[kind]??.80;
         const power=charging?Math.max(0,Math.min(1,chargePower??charge?.power??0)):0;
         entry.chargeDraw=ready<1?start*ready:start+(1-start)*power;
         subject={...subject,clip:'Draw',phase:entry.chargeDraw};
       }else{
         entry.aimPreparation=0;
+        entry.aimPreparationStarted=undefined;
         if(entry.chargeDraw>0&&subject.clip==='Idle'&&dt>0&&!scene.reducedMotion?.matches&&e.canAct()){
           // Return along the same draw to lower the weapon after a cancelled hold.
           entry.chargeDraw=Math.max(0,entry.chargeDraw-dt/.24);

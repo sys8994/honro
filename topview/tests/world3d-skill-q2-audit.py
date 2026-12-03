@@ -69,7 +69,7 @@ def check(skill,rank,row):
       'S01':(hits and 'worldLanding' in fx,'도약 후 실제 착지 타격'),
       'S02':(hits and bool(own) and own[0]['before']['hp']>own[0]['after']['hp'],'사생참 체력 소비와 적 HP 감소'),
       'S03':(hits and 'swordCut' in fx,'횡참 sector 타격'),
-      'S04':(hits and row['follow'] and path.get('peak',0)-path['last']['z']>1.5 and 'worldLanding' in fx,'상판에서 1.5m 이상 수동 급강하 후 착지 피해'),
+      'S04':(hits and row['follow'] and path.get('peak',0)-path.get('last',{}).get('z',0)>1.5 and 'worldLanding' in fx,'상판에서 1.5m 이상 수동 급강하 후 착지 피해'),
       'S05':(len(victims)>=3 and len(damage)==len(victims) and 'worldSkillShape' in fx,'회전 한 번으로 주위 세 표적 타격'),
       'S06':(hits and 'worldLanding' in fx and 'swordCut' in fx,'이동 경로 회전 베기와 착지'),
       'S07':(len(damage)>=2 and 'swordCut' in fx,'실제 연속 베기'),
@@ -108,7 +108,7 @@ def check(skill,rank,row):
             'expected':required,'victims':sorted(victims),'actualHitCount':len(damage),'states':sorted(all_states)}
 
 args=argparse.ArgumentParser()
-args.add_argument('--port',type=int,default=49881);args.add_argument('--out',type=Path,required=True);args.add_argument('--ids');args.add_argument('--capture',action='store_true');args=args.parse_args()
+args.add_argument('--port',type=int,default=49881);args.add_argument('--native',action='store_true');args.add_argument('--out',type=Path,required=True);args.add_argument('--ids');args.add_argument('--capture',action='store_true');args=args.parse_args()
 args.out.mkdir(exist_ok=True,parents=True)
 if args.capture:(args.out/'preview').mkdir(exist_ok=True)
 with sync_playwright() as pw:
@@ -118,7 +118,8 @@ with sync_playwright() as pw:
     page=b.new_page(viewport={'width':1180,'height':840})
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
-    page.goto(f'http://127.0.0.1:{args.port}/topview/world3d.html?shake=0',wait_until='domcontentloaded')
+    entry='index.html' if args.native else 'topview/world3d.html'
+    page.goto(f'http://127.0.0.1:{args.port}/{entry}?shake=0',wait_until='domcontentloaded')
     page.locator('.honro-title [data-action=training]').click(timeout=60000)
     page.wait_for_function('HonroApp.scene?.worldStats.frame>1',timeout=60000)
     page.locator('[data-training-action=apply]').click()

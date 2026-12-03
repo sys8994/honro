@@ -2897,6 +2897,7 @@ export class Engine {
         const {win,lose,reason}=result;
         if (win || lose) {
             b.phase = win ? 'won' : 'lost';finishMonsterPatterns(this);clearEnemyEffects(b);clearKeeperRitual(b);delete b.summonTurn;
+            delete b.visualReview;
             b.winnerReason = reason;
             for(const p of b.projectiles)this.releaseCarried(p);b.projectiles = [];b.volley=undefined;
             this.cancelMovement();

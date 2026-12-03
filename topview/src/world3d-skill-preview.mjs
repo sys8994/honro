@@ -306,7 +306,9 @@ export function installSpatialPreviews(G,product,loadField){
     status.textContent='3D 미리보기 준비 중…';canvas.after(status);p.status=status;
     p.observer=new MutationObserver(()=>{if(current===p&&!canvas.isConnected)release();});
     p.observer.observe(app.root.contains(canvas)?app.root:app.modal,{childList:true,subtree:true});
-    loadField(1).then(field=>{
+    // The authored positions use the existing Yeonmok training ground, even
+    // when the campaign loads a different map revision through the title.
+    loadField(1,product.review?'':'hybrid').then(field=>{
       if(current!==p||!canvas.isConnected)return;
       p.field=field;
       if(p.comparison)comparisonView(p,legacySetup);

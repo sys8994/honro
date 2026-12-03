@@ -1,7 +1,7 @@
 import {vfxProfile} from './world3d-vfx-profile.mjs';
 
 const landings={S01:[4.15,.23],S06:[3.30,.20],S13:[4.10,.23],S15:[3.1,.19]};
-const blasts={M06:[5.6,.25],M02:[2.65,.19],M04:[2.90,.20],M13:[7.25,.29]};
+const blasts={M06:[6.3,.25],M02:[2.65,.19],M04:[2.90,.20],M13:[7.25,.29]};
 
 export function cameraImpulse(event,enabled=true){
   const {name,impact,xyz,xyz2}=event, skill=impact?.skill;
@@ -58,7 +58,8 @@ export class CameraImpacts {
       // merge and overlapping samples are limited below.
       if(p.minor&&this.pulses.some(q=>q.minor&&q.age<.033))continue;
       if(this.pulses.length<8){
-        this.pulses.push({...p,age:Math.min(dt*.5,.013)});
+        // Sample the first visible kick even on the frame that received it.
+        this.pulses.push({...p,age:p.life*.075});
         this.starts++;
       }
     }

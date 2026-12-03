@@ -782,7 +782,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     }
     render(e,dt,selected,power,charging,effectDt=dt,paused=false){
       this.prepareFrame(e,dt,paused);
-      const visibleDt=paused||document.hidden?0:dt;
+      const now=performance.now(),elapsed=(now-(this.effectFrameAt??now))/1000;
+      this.effectFrameAt=now;
+      const visibleDt=paused||document.hidden?0:Math.min(.20,elapsed);
       if(!this.artilleryView)this.restoreTacticalCamera();
       this.updateArtilleryCamera(e,dt);
       const lens=this.currentLens(),ui=this.ctx,{d}=this.viewport;
