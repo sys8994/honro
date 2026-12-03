@@ -258,7 +258,7 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
     ui.fillStyle='#19211de0';ui.fillRect(head.x-w/2,head.y,w,3);
     const strikeCount=scene.pred?.spatialHits?.[u.id]??0;
     if(strikeCount>0&&scene.pred?.spatialShape?.kind==='ricochet'){
-      ui.save();ui.fillStyle='#e5d7b3';ui.textAlign='center';ui.font='11px serif';
+      ui.save();ui.fillStyle='#e5d7b3';ui.textAlign='center';ui.font=globalThis.HonroTopview?.canvasFont?.('micro','11px serif')??'11px serif';
       ui.fillText(strikeCount+'×',head.x,head.y-4);ui.restore();
     }
     ui.fillStyle=u.side===0?'#a5bd85':u.side===2||u.honroAlly?'#dfb952':'#bd806e';
@@ -275,7 +275,7 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
     const p=scene.screenXYZ({...point,z:point.z+.87});
     if(p.depth<=.1||p.x<0||p.x>lens.w||p.y<0||p.y>lens.h)continue;
     const remaining=stake.expires!==undefined?` · ${stake.expires-b.round}턴`:'';
-    ui.save();ui.font='11px serif';ui.fillStyle='#ddd2b0';ui.textAlign='center';
+    ui.save();ui.font=globalThis.HonroTopview?.canvasFont?.('label','11px serif')??'11px serif';ui.fillStyle='#ddd2b0';ui.textAlign='center';
     ui.fillText(`${C.SKILLS[stake.skill]?.name??'진목'}${remaining}`,p.x,p.y);ui.restore();
   }
   const spatialWounds=scene.projectiles3d?.refined;

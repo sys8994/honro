@@ -23,20 +23,19 @@
   --slot-actions: 164px;
   --family-rail: 44px;
   --medallion: 68px;
-  --skill-name-line: 20px;
-  --skill-rank-line: 16px;
+  --skill-name-line: var(--type-label-line);
+  --skill-rank-line: var(--type-micro-line);
   --skill-rail: calc(var(--medallion) + var(--skill-name-line) + var(--skill-rank-line) + 5 * var(--space-4));
   --detail-title: 56px;
   --detail-status: 24px;
-  --summary-line: 20px;
+  --summary-line: var(--type-body-line);
   --summary-height: calc(3 * var(--summary-line));
   --effect-line: 24px;
   --copy-height: calc(var(--summary-height) + 2 * var(--effect-line) + var(--space-12));
   --board-height: max(var(--copy-height), calc(30cqi + 44px));
   --party-height: 104px;
   --bag-columns: 6;
-  --serif: "Honro Serif", "Noto Serif KR", serif;
-  --sans: system-ui, -apple-system, "Malgun Gothic", sans-serif;
+  --sans: var(--type-sans);
   display: grid;
   grid-template: "camp work" minmax(0,1fr) / minmax(0,1fr) var(--maintenance-width);
   background: #111513;
@@ -59,7 +58,7 @@
   border: 0;
   color: var(--ink);
   background: linear-gradient(#1717138f, #111310a1), #151615 url('./assets/ui3b/surface.webp') center / cover;
-  font: 14px/1.42 var(--sans);
+  font: var(--type-body);
 }
 .ui3b-camp .maintenance-workspace::before {
   content: "";
@@ -102,10 +101,10 @@
   white-space: nowrap;
 }
 .ui3b-camp .maintenance-identity h2 {
-  font: 600 30px/1.1 var(--serif);
+  font: var(--type-panel-title);
   color: #eee4cf;
 }
-.ui3b-camp .maintenance-identity span { color: var(--quiet); font-size: 12px; }
+.ui3b-camp .maintenance-identity span { color: var(--quiet); font: var(--type-label); }
 .ui3b-camp .maintenance-tabline {
   grid-area: tabs;
   display: grid;
@@ -118,12 +117,13 @@
   color: var(--quiet);
   text-align: end;
   padding-inline-end: var(--space-4);
-  font-size: 12px;
+  font: var(--type-label);
 }
 .ui3b-camp .maintenance-budget strong {
   display: inline-block;
   min-width: 2ch;
-  font-size: 18px;
+  font: var(--type-value);
+  font-variant-numeric: tabular-nums;
   color: var(--ember);
   text-align: end;
 }
@@ -136,7 +136,7 @@
   box-shadow: none;
   color: var(--ink);
   padding: var(--space-4) var(--space-8);
-  font: inherit;
+  font: var(--type-action);
   touch-action: manipulation;
 }
 [data-ui3b] .honro #app .ui3b-camp .maintenance-workspace button:disabled { opacity: .45; }
@@ -147,8 +147,7 @@
 [data-ui3b] .honro #app .ui3b-camp .maintenance-workspace button:active:not(:disabled) {
   color: var(--ember);
 }
-[data-ui3b] .honro #app .ui3b-camp .maintenance-tabs button {
-  font-size: 17px;
+[data-ui3b] .honro #app .ui3b-camp .maintenance-tabs button[aria-selected=true] {
   font-weight: 600;
 }
 [data-ui3b] .honro #app .ui3b-camp :is(.maintenance-tabs,.ui3b-lines) button {
@@ -240,7 +239,7 @@
   position: absolute;
   inset: auto var(--space-4) var(--space-4) auto;
   color: #ddd5bd;
-  font: 11px/1.2 system-ui,sans-serif;
+  font: var(--type-micro);
   background: #111513df;
   padding-inline: var(--space-4);
 }
@@ -318,15 +317,14 @@
   box-shadow: inset 0 0 0 1px #d1b785;
 }
 .ui3b-camp .ui3b-medallions .maintenance-tile strong {
-  font: 600 14px/var(--skill-name-line) var(--serif);
+  font: var(--type-label);
   width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .ui3b-camp .ui3b-medallions .maintenance-tile small {
-  font-size: 11px;
-  line-height: var(--skill-rank-line);
+  font: var(--type-micro);
   white-space: nowrap;
 }
 .ui3b-camp .ui3b-inset {
@@ -353,7 +351,7 @@
 }
 .ui3b-camp :is(.ui3b-detail-head,.ui3b-item-detail) h2 {
   color: #eee4cf;
-  font: 600 24px/1.2 var(--serif);
+  font: var(--type-section);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -424,7 +422,7 @@
   min-height: 0;
   overflow: hidden;
   padding-inline: var(--space-4);
-  font: 11px/1.2 var(--sans);
+  font: var(--type-micro);
 }
 .ui3b-camp .ui3b-preview-live :is([data-preview-load],[data-preview-failed]) {
   position: absolute;
@@ -451,7 +449,9 @@
   scrollbar-width: thin;
   scrollbar-gutter: stable;
   color: var(--ink);
-  line-height: var(--summary-line);
+  font: var(--type-body);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 .ui3b-skill-values { overflow: hidden; }
 .ui3b-skill-values details { display: none; }
@@ -465,7 +465,8 @@
   line-height: var(--summary-line);
   border-block-start: 1px solid var(--join);
 }
-.ui3b-skill-values dd { font-weight: 650; color: var(--ember); }
+.ui3b-skill-values dt { font: var(--type-label); }
+.ui3b-skill-values dd { font: var(--type-body); font-weight: 500; font-variant-numeric: tabular-nums; color: var(--ember); }
 .ui3b-camp .ui3b-skill-status {
   grid-area: status;
   display: grid;
@@ -473,7 +474,7 @@
   align-items: end;
   gap: var(--space-8);
   color: var(--quiet);
-  font-size: 12px;
+  font: var(--type-label);
 }
 .ui3b-skill-status span {
   overflow: hidden;
@@ -513,7 +514,7 @@
   border-inline-end: 1px solid var(--join,#383229);
   min-width: 0;
 }
-.ui3b-crew-name { font: 600 16px/24px var(--serif,serif); }
+.ui3b-crew-name { font: var(--type-label); }
 .ui3b-party-row .ui3b-crew-member:last-child { border-inline-end: 0; }
 .ui3b-crew-member[data-current=true] .ui3b-crew-name { color: var(--ember,#d1b785); }
 .ui3b-equipped-pair {
@@ -541,14 +542,14 @@
   grid-template-columns: minmax(0,1fr) auto 80px;
   align-items: center;
   gap: var(--space-8);
-  font-size: 12px;
+  font: var(--type-label);
   color: var(--quiet);
 }
 .ui3b-inventory > header h2 {
-  font: 600 19px/1.2 var(--serif);
+  font: var(--type-section);
   white-space: nowrap;
 }
-.ui3b-inventory > header h2 span { color: var(--ember); }
+.ui3b-inventory > header h2 span { color: var(--ember); font: var(--type-value); font-variant-numeric: tabular-nums; }
 .ui3b-inventory .ui3b-lines { grid-template-columns: repeat(3,minmax(0,1fr)); }
 .ui3b-inventory-scroll {
   overflow: auto;
@@ -577,7 +578,7 @@
   position: absolute;
   inset: auto auto var(--space-4) var(--space-4);
   padding-inline: var(--space-4);
-  font-size: 11px;
+  font: var(--type-micro);
   color: #e9dbc1;
   background: #181812eb;
 }
@@ -615,19 +616,22 @@
   display: grid;
   align-self: start;
   align-content: start;
-  block-size: min(calc(100% - var(--space-4)), calc(var(--item-lines, 5) * var(--item-line, 20px)));
+  block-size: min(calc(100% - var(--space-4)), calc(var(--item-lines, 5) * var(--type-body-line)));
+  block-size: min(round(down, calc(100% - var(--space-4)), var(--type-body-line)), calc(var(--item-lines, 5) * var(--type-body-line)));
   margin-block-start: var(--space-4);
   overflow: auto;
   scrollbar-width: thin;
   scrollbar-gutter: stable;
-  line-height: var(--item-line, 20px);
+  font: var(--type-body);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
-.ui3b-item-copy .equipment-difference { margin: 0; font-size: 13px; }
+.ui3b-item-copy .equipment-difference { margin: 0; font: var(--type-body); font-weight: 500; }
 .ui3b-transfer {
   grid-area: transfer;
   overflow: auto;
   color: var(--ember);
-  font-size: 11px;
+  font: var(--type-label);
   border-block-start: 1px solid var(--join);
 }
 .ui3b-camp .ui3b-item-actions {
@@ -664,7 +668,7 @@
 .ui3b-training {
   display: grid;
   grid-template: "scroll" minmax(0,1fr) "work" 56px "bulk" 48px / minmax(0,1fr);
-  max-block-size: 464px;
+  max-block-size: 536px;
   min-height: 0;
 }
 .ui3b-training-scroll {
@@ -677,7 +681,7 @@
   display: grid;
   grid-template-columns: minmax(0,1fr) 44px;
   align-items: center;
-  height: 72px;
+  height: 64px;
   border-block-end: 1px solid var(--metal);
 }
 .ui3b-xp > div {
@@ -687,13 +691,13 @@
   gap: var(--space-8);
   padding-inline: var(--space-8);
 }
-.ui3b-xp h2 { font: 600 23px/1.2 var(--serif); }
-.ui3b-xp span { font-variant-numeric: tabular-nums; }
+.ui3b-xp h2 { font: var(--type-section); }
+.ui3b-xp span { font: var(--type-label); font-variant-numeric: tabular-nums; }
 .ui3b-xp progress { grid-column: 1 / -1; height: 7px; width: 100%; accent-color: #d1b785; }
 .ui3b-traits {
   display: grid;
   grid-template-columns: repeat(4,minmax(0,1fr));
-  grid-auto-rows: 64px;
+  grid-auto-rows: 56px;
   margin: 0;
 }
 .ui3b-traits > div {
@@ -705,18 +709,36 @@
   border-block-end: 1px solid var(--join);
 }
 .ui3b-traits > div > span { font-size: 16px; color: var(--ember); text-align: center; }
-.ui3b-traits dt { color: var(--quiet); font-size: 12px; line-height: 16px; }
-.ui3b-traits dd { color: var(--ink); font-size: 20px; line-height: 24px; font-weight: 600; }
-.ui3b-training-gains {
+.ui3b-traits dt { color: var(--quiet); font: var(--type-label); }
+.ui3b-traits dd { color: var(--ink); font: var(--type-value); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ui3b-training-gains { padding: var(--space-8); }
+.ui3b-training-gains h2 { margin-block-end: var(--space-8); font: var(--type-section); }
+.ui3b-training-gains dl {
   display: grid;
-  grid-template-rows: 28px minmax(0,1fr);
-  height: 80px;
-  padding: var(--space-8);
-  overflow: hidden;
+  grid-template-columns: repeat(4, minmax(0,1fr));
+  gap: var(--space-4) var(--space-8);
+  margin: 0;
 }
-.ui3b-training-gains h2 { font: 600 20px/1.2 var(--serif); }
-.ui3b-training-gains p { overflow: auto; scrollbar-width: thin; }
-.ui3b-training-gains b { color: #a7bc98; }
+.ui3b-training-gains dt { font: var(--type-label); color: var(--quiet); }
+.ui3b-training-gains dd { font: var(--type-body); font-weight: 500; color: #a7bc98; font-variant-numeric: tabular-nums; }
+[data-ui3b] .honro #app .ui3b-training .debug-level-control {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: var(--space-8);
+  align-items: center;
+  margin: var(--space-4) var(--space-8) var(--space-8);
+  padding: var(--space-8) var(--space-12);
+  font: var(--type-label);
+}
+.ui3b-training .debug-level-control select { font: var(--type-action); min-block-size: 44px; }
+[data-ui3b] .honro #app .ui3b-training .debug-level-control p {
+  grid-column: 1 / -1;
+  font: var(--type-body);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.ui3b-camp .ui3b-rank .maintenance-rank-meter strong { font: var(--type-value); font-variant-numeric: tabular-nums; }
+.ui3b-item-copy > p:first-child { font: var(--type-label); line-height: var(--type-body-line); }
 .ui3b-training-work, .ui3b-training-actions {
   display: grid;
   gap: var(--space-8);
@@ -726,7 +748,7 @@
 }
 .ui3b-training-work { grid-area: work; grid-template-columns: minmax(0,1fr) 48px 48px 64px; }
 .ui3b-training-actions { grid-area: bulk; grid-template-columns: minmax(0,1fr) 104px 80px; }
-.ui3b-training-work button { font-size: 18px; }
+[data-ui3b] .honro #app .ui3b-training-work :is([data-action=refund-stat],[data-action=invest-stat]) { font-size: 18px; }
 .ui3b-camp .ui3b-save, .ui3b-camp .ui3b-suspended {
   position: absolute;
   z-index: 3;
@@ -789,14 +811,10 @@
   .ui3b-camp .maintenance-context { grid-template-columns: 36px minmax(0,1fr) 84px 44px; gap: var(--space-8); }
   .ui3b-camp .maintenance-context .maintenance-portrait { width: 36px; height: 36px; }
   .ui3b-camp .maintenance-identity { display: grid; grid-template-rows: 28px 16px; gap: var(--space-4); }
-  .ui3b-camp .maintenance-identity h2 { font-size: 24px; }
-  .ui3b-camp .maintenance-identity span { line-height: 16px; }
-  .ui3b-camp .maintenance-tabs button { font-size: 16px; }
   .ui3b-camp .maintenance-tabline { grid-template-columns: minmax(0,1fr) 72px; gap: var(--space-4); }
+  .ui3b-training-scroll .ui3b-xp { height: 56px; }
   .ui3b-camp .ui3b-loadout-actions { gap: var(--space-4); }
-  [data-ui3b] .honro #app .ui3b-camp .ui3b-loadout-actions button { font-size: 12px; padding-inline: 0; white-space: nowrap; }
-  .ui3b-camp .ui3b-medallions .maintenance-tile strong { font-size: 13px; }
-  .ui3b-camp :is(.ui3b-detail-head,.ui3b-item-detail) h2 { font-size: 20px; }
+  [data-ui3b] .honro #app .ui3b-camp .ui3b-loadout-actions button { padding-inline: 0; white-space: nowrap; }
   .ui3b-detail-head { grid-template-columns: minmax(0,1fr) 132px 44px; gap: var(--space-4); }
   .ui3b-skill-detail { padding-inline: var(--space-8); }
   .ui3b-skill-board { gap: var(--space-12); }
@@ -841,7 +859,6 @@
     .ui3b-page[data-tab=equipment][data-view=detail] .ui3b-gear {
       --item-art-height: 72px;
       --item-art-size: 64px;
-      --item-line: 18px;
       --item-lines: 4;
       grid-template: "board" minmax(0,1fr) / minmax(0,1fr);
     }
@@ -853,11 +870,9 @@
     --head: 52px;
     --slot-rail: 44px;
     --medallion: 44px;
-    --skill-name-line: 16px;
-    --skill-rank-line: 12px;
+    --skill-rail: calc(var(--medallion) + var(--skill-name-line) + var(--skill-rank-line) + var(--space-16));
     --detail-title: 44px;
-    --detail-status: 20px;
-    --summary-line: 18px;
+    --detail-status: var(--type-label-line);
     --effect-line: 20px;
     --board-height: max(var(--copy-height), calc(29cqi));
     grid-template: "camp work" minmax(0,1fr) / clamp(178px,30vw,222px) minmax(0,1fr);
@@ -865,7 +880,7 @@
   .ui3b-camp .maintenance-context { padding-block-start: var(--space-4); }
   .ui3b-camp .ui3b-page { padding-block: 0 max(var(--space-12),env(safe-area-inset-bottom)); }
   .ui3b-camp .ui3b-loadout { border: 0; box-shadow: inset 0 -1px var(--join); }
-  .ui3b-camp .ui3b-detail-head h2 { font-size: 18px; line-height: 22px; }
+  .ui3b-camp .ui3b-medallions { padding-block-end: 0; }
   .ui3b-skill-board { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
   @container (max-width: 645px) {
     .ui3b-page[data-tab=equipment][data-view=list] .ui3b-gear {
@@ -887,26 +902,23 @@
   }
   .ui3b-item-detail {
     --item-art-size: 64px;
-    --item-line: 16px;
     --item-lines: 4;
     grid-template: "title title title" 44px "art copy copy" minmax(0,1fr)
       "transfer transfer actions" 44px / 72px minmax(0,1fr) minmax(0,1.2fr);
-    column-gap: var(--space-12);
-    padding-inline: var(--space-8);
+    gap: 0 var(--space-12);
+    padding: 0 var(--space-8) var(--space-4);
   }
   .ui3b-item-visual { align-self: start; aspect-ratio: 1; }
-  .ui3b-item-copy { font-size: 13px; }
   .ui3b-transfer { padding-block-start: var(--space-4); }
   .ui3b-training {
     grid-template: "scroll scroll" minmax(0,1fr) "work bulk" 52px / minmax(0,1fr) minmax(0,1fr);
     gap: var(--space-4) var(--space-12);
   }
   .ui3b-training-work,
-  .ui3b-training-actions { gap: var(--space-4); padding-inline: var(--space-4); font-size: 12px; }
+  .ui3b-training-actions { gap: var(--space-4); padding-inline: var(--space-4); font: var(--type-label); }
   .ui3b-training-work { grid-template-columns: minmax(0,1fr) 44px 44px 44px; }
   .ui3b-training-actions { grid-template-columns: minmax(0,1fr) 80px 56px; }
   [data-ui3b] .honro #app .ui3b-training :is(.ui3b-training-actions,.ui3b-training-work) button { padding-inline: var(--space-4); }
-  [data-ui3b] .honro #app .ui3b-training-work :is([data-action=refund-stat],[data-action=invest-stat]) { font-size: 18px; }
   @container (min-width: 540px) and (max-width: 645px) {
     .ui3b-bag { --bag-columns: 7; }
   }
@@ -915,7 +927,7 @@
   [data-ui3b] .honro #app .ui3b-camp {
     --medallion: 44px;
     --detail-title: 44px;
-    --slot-actions: 104px;
+    --slot-actions: 116px;
     --portrait-preview: 104px;
   }
   .ui3b-traits > div {
@@ -924,18 +936,14 @@
   }
   .ui3b-traits > div > div { display: contents; }
   .ui3b-traits > div > span { grid-area: icon; font-size: 14px; }
-  .ui3b-traits dt { grid-area: label; font-size: 11px; white-space: nowrap; }
-  .ui3b-traits dd { grid-area: value; font-size: 18px; white-space: nowrap; }
+  .ui3b-traits dt { grid-area: label; white-space: nowrap; }
+  .ui3b-traits dd { grid-area: value; }
+  .ui3b-wells { gap: 0; }
 }
 @media (orientation: landscape) and (max-height: 520px), (orientation: portrait) and (max-width: 360px) {
   .ui3b-training-scroll .ui3b-xp { height: 56px; }
   .ui3b-traits { grid-auto-rows: 52px; }
-  .ui3b-training-gains {
-    grid-template-rows: 24px minmax(0,1fr);
-    height: 64px;
-    padding-block: var(--space-4);
-  }
-  .ui3b-training-gains p { line-height: 16px; }
+
 }
 @media (prefers-reduced-motion: reduce) {
   .ui3b-rank.ui3b-committed .maintenance-rank-track,

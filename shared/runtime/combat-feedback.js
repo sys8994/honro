@@ -11,8 +11,10 @@ S.drawDamageNumbers=function(e){
   const u=e.unit(f.targetId);if(u?.eaterCapturedBy)continue;const wx=u?.x??f.x,wy=u?u.y-u.h*(u.elite?1.12:1)-20:f.y,at=this.damageNumberAnchor?.(u,f)??{x:(wx-this.x)*this.scale+w/2,y:(wy-this.y)*this.scale+h/2},x=at.x,y=at.y-9-Math.min(22,age*20);
   if(x<-60||x>w+60||y<top-30||y>h+50)continue;
   c.save();c.translate(x,y);const bump=1+.14*Math.max(0,1-age/.16);c.scale(bump,bump);c.globalAlpha=Math.min(1,(1.5-age)/.4);
-  c.font=(f.critical?'900 24':'800 20')+'px "Malgun Gothic",system-ui';c.strokeStyle='#102025';c.lineWidth=3;c.strokeText(String(Math.round(f.total)),0,0);c.fillStyle=f.critical?'#f5cd76':f.color;c.fillText(String(Math.round(f.total)),0,0);
-  if(f.critical){c.font='700 9px "Malgun Gothic",system-ui';c.fillText('치명',0,-18);}c.restore();
+  const fallback=(f.critical?'900 24':'800 20')+'px "Malgun Gothic",system-ui';
+  c.font=G.HonroTopview?.canvasFont?.(f.critical?'section':'value',fallback,f.critical?600:500)??fallback;
+  c.strokeStyle='#102025';c.lineWidth=3;c.strokeText(String(Math.round(f.total)),0,0);c.fillStyle=f.critical?'#f5cd76':f.color;c.fillText(String(Math.round(f.total)),0,0);
+  if(f.critical){const label='700 9px "Malgun Gothic",system-ui';c.font=G.HonroTopview?.canvasFont?.('micro',label)??label;c.fillText('치명',0,-18);}c.restore();
  }
  c.restore();return;
 };
@@ -78,8 +80,10 @@ S.drawLevelUps=function(e,dt){
   for(const sign of[-1,1])for(const side of[-1,1]){const xx=x+sign*r*.55,yy=y+side*r*.58-(reduced?0:t*12);c.beginPath();c.moveTo(xx-sign*5,yy-7);c.lineTo(xx,yy-3);c.lineTo(xx-sign*4,yy+3);c.lineTo(xx+sign*3,yy+7);c.stroke();}
   const labelX=Math.max(96,Math.min(w-96,x)),labelY=Math.max(header+26,Math.min(h-90,y-r-16))-(reduced?0:Math.min(8,t*10));
   const count=f.after-f.before,label=`레벨업 · 경지 ${f.before} → ${f.after}${count>1?' (+'+count+')':''}`;
-  c.font='800 17px "Noto Sans KR","Malgun Gothic",system-ui';c.textAlign='center';c.textBaseline='middle';c.strokeStyle='#101a1e';c.lineWidth=5;c.strokeText(label,labelX,labelY);c.fillStyle='#f5dfaa';c.fillText(label,labelX,labelY);
-  c.font='600 11px "Noto Sans KR","Malgun Gothic",system-ui';c.strokeText('체력 · 기력 회복',labelX,labelY+20);c.fillStyle='#c4d8cb';c.fillText('체력 · 기력 회복',labelX,labelY+20);
+  const headingFont='800 17px "Noto Sans KR","Malgun Gothic",system-ui';
+  c.font=G.HonroTopview?.canvasFont?.('section',headingFont)??headingFont;c.textAlign='center';c.textBaseline='middle';c.strokeStyle='#101a1e';c.lineWidth=5;c.strokeText(label,labelX,labelY);c.fillStyle='#f5dfaa';c.fillText(label,labelX,labelY);
+  const labelFont='600 11px "Noto Sans KR","Malgun Gothic",system-ui';
+  c.font=G.HonroTopview?.canvasFont?.('label',labelFont)??labelFont;c.strokeText('체력 · 기력 회복',labelX,labelY+20);c.fillStyle='#c4d8cb';c.fillText('체력 · 기력 회복',labelX,labelY+20);
   c.restore();
  }
  c.restore();

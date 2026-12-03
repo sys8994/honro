@@ -335,7 +335,8 @@ function pilotTraining(app, h) {
       <dl class="ui3b-traits" data-anchor="training-traits">${traits.map(([glyph,title,value]) =>
         `<div><span aria-hidden="true">${glyph}</span><div><dt>${title}</dt><dd>${value}</dd></div></div>`).join('')}</dl>
       <div class="ui3b-training-gains" data-anchor="training-gains"><h2>기초 단련</h2>
-        <p>${C.STAT_KEYS.map(key => `${C.STAT_LABELS[key]} <b>${C.statGainLabel(cls,key)}</b>`).join(' · ')}</p></div>
+        <dl>${C.STAT_KEYS.map(key =>
+          `<div><dt>${C.STAT_LABELS[key]}</dt><dd>${C.statGainLabel(cls,key)}</dd></div>`).join('')}</dl></div>
       ${app.debugMode ? app.debugLevelMarkup(cls) : ''}
     </div>
     <div class="ui3b-training-work" data-anchor="training-work">
