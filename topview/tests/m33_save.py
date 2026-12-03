@@ -23,7 +23,7 @@ def main():
         page=browser.new_page(viewport={'width':1180,'height':760})
         served,errors=[],[]
         page.on('pageerror',lambda error:errors.append(str(error)))
-        page.on('response',lambda r:served.append([r.url,r.status]) if 'yeonmok-world3d' in r.url else None)
+        page.on('response',lambda r:served.append([r.url,r.status]) if 'yeonmok-world3d' in r.url or 'cte-act1-01-world3d' in r.url else None)
         page.add_init_script(f'localStorage.setItem({json.dumps(KEY)},{json.dumps(fixture["save"])})')
         page.goto(args.base,wait_until='domcontentloaded')
         page.wait_for_selector('.honro-title [data-action=continue]')
@@ -51,7 +51,8 @@ def main():
         saved=page.evaluate('key=>JSON.parse(localStorage.getItem(key)).honroBattle.tvElevationRevision',KEY)
         assert saved==retry['revision'],(saved,retry)
         assert any(url.endswith('/yeonmok-world3d.json') and code==200 for url,code in served),served
-        assert any(url.endswith('/yeonmok-world3d-map3.json.gz') and code==200 for url,code in served),served
+        assert retry['revision'].startswith('cte1-'),retry
+        assert any(url.endswith('/cte-act1-01-world3d.json.gz') and code==200 for url,code in served),served
         assert not errors,errors
         report={'resumed':original,'retry':retry,'saved':saved,'packets':served}
         (args.out/'save.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')

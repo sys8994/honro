@@ -130,7 +130,6 @@ def check(page, base, out, touch):
     assert battle_stats(page) == old
     assert page.evaluate("HonroApp.profile.heroes.archer.equipmentIds") == ["itm_se_02"]
     old_shot = fire_receipt(page, touch, old)
-    ready(page)
 
     tap(".battle-head [data-action=pause]")
     tap(".pause-menu [data-action=rest]")

@@ -182,10 +182,16 @@ with sync_playwright() as p:
         assert page.locator(".rest-screen [data-action=journey-enter]").get_attribute("data-id") == "3"
         assert saved(page) == previous
         assert page.locator(".rest-resume").is_visible()
-        packet = page.evaluate("HonroTopview.cteCampaign")
-        route = "**/topview/data/" + (
-            "cte-act1-03-world3d.json.gz" if packet else "act1-03-world3d-map3.json.gz"
-        )
+        route = "**/topview/data/act1-03-world3d-map3.json.gz"
+        if page.evaluate("HonroTopview.cteCampaign"):
+            # Traveling to a CTE rest already loads the terrain. Interrupt the
+            # native campaign data that the subsequent departure still needs.
+            stage_path = page.evaluate("""async () => {
+                const {project} = await (await fetch('web/manifest.json')).json();
+                const {catalog,stages} = await (await fetch(project)).json();
+                return stages[catalog.findIndex(stage=>stage.metadata.stageId===3)];
+            }""")
+            route = f"**/{stage_path}"
         page.route(
             route, lambda intercepted: intercepted.fulfill(status=503, body="UI3C injected map failure")
         )
@@ -198,7 +204,7 @@ with sync_playwright() as p:
         assert all("503" in e or "Topview chapter 3 entry" in e for e in errors["consoleErrors"]), errors
         errors["consoleErrors"].clear()
         page.unroute(route)
-        tap(".campaign-loading button")
+        tap(".campaign-loading button:first-of-type")
         battle_ready(page, 3)
         replaced = saved(page)
         assert replaced[0] != previous[0] and replaced[1] == 3

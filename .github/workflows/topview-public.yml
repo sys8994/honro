@@ -155,7 +155,7 @@ jobs:
         run: python topview/tests/public_test.py topview/tests/world3d-promotion.py --base "${PUBLIC_ROOT}" --out _local/public-entry/world3d-promotion
       - name: Resume a pre-Hybrid XYZ flight and retry on the current surface
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
-        run: python topview/tests/public_test.py topview/tests/m33_save.py --base "${PUBLIC_ROOT}?ui=3b" --out _local/public-entry/m33-save
+        run: python topview/tests/public_test.py topview/tests/m33_save.py --base "${PUBLIC_ROOT}" --out _local/public-entry/m33-save
       - name: Open Yeonmok from a new profile and verify movement and firing
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
         run: python topview/tests/public_test.py topview/tests/play_chapter.py --entry-only --base "${PUBLIC_ROOT}?ui=3b" --out _local/public-entry
