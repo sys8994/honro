@@ -81,20 +81,14 @@ function act(app,action,value){
   const b=app.engine.b,old=b.units.find(v=>v.side===0&&!v.summoned&&!v.enthrall&&v.id.startsWith('p-'))||b.units.find(v=>v.side===0&&!v.summoned&&!v.enthrall);
   if(!old)return;
   const spatial=!!app.scene?.world3d;
-  if(spatial){
-   const owned=list=>list?.some(effect=>effect.owner===old.id);
-   const persistent=owned(b.stakes)||owned(b.zones)||owned(b.occultTraps)||
-     b.units.some(unit=>unit!==old&&!unit.dead&&(unit.summoned||unit.enthrall));
-   if(persistent||owned(b.projectiles)||b.summonTurn||b.phase!=='aim'||b.side!==0){
-    app.close();
-    app.notify(persistent?'설치·소환 효과를 지우려면 다시 수련을 누르세요.':'진행 중인 행동이 끝나면 수련 설정을 바꿀 수 있습니다.');
-    return;
-   }
+  if(spatial&&(b.phase!=='aim'||b.side!==0||b.summonTurn||b.projectiles?.some(p=>p.owner===old.id))){
+   app.close();
+   app.notify('진행 중인 행동이 끝나면 수련 설정을 바꿀 수 있습니다.');
+   return;
   }
   app.trainingClass=d.cls;app.trainingSkill=d.active;app.trainingRanks={...d.ranks};app.trainingPassives={...d.passives};
   const index=b.units.indexOf(old);
-  // Rebuild only the controlled hero. Projectiles, terrain, stakes, summons,
-  // enemy health and the current music session all remain in this battle.
+  // Keep the practice actor ID so deployed effects and summons retain their owner.
   for(const cls of heroes){const h=b.heroes[cls];h.ranks={[C.baseSkill(cls)]:1};for(const t of C.TALENTS.filter(t=>t.cls===cls))if(!t.passive||d.passives[t.id])h.ranks[t.id]=d.ranks[t.id]||1;}
   const u=C.makeUnit(d.cls,0,old.x,old.y,{id:old.id,name:H.hero[d.cls].name,loadout:[d.active],tune:old.tune});
   C.applyHero(u,b.heroes[d.cls],true);
