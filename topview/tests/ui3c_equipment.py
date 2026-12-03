@@ -135,7 +135,7 @@ def check(page, base, out, touch):
     tap(".pause-menu [data-action=rest]")
     settle_rest(page, touch)
     assert page.evaluate("HonroApp.profile.heroes.archer.equipmentIds") == ["itm_se_02"]
-    tap(".rest-restart")
+    tap(".rest-world-object[data-rest-object=departure] [data-action=journey-enter]")
     tap("[data-action=confirm-journey-launch]")
     ready(page)
     new = battle_stats(page)
