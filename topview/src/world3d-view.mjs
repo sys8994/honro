@@ -129,7 +129,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const ndc=new THREE.Vector2(),caster=new THREE.Raycaster(),hitPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
   let mounted,restView;
   const createSky=()=>createWorldSky(world,map.meta.stage,packet,
-    ground.find(mesh=>['grass','cteGround'].includes(mesh.userData.terrain))?.material,art,forest,terrain.textures);
+    ground.find(mesh=>['grass','cteGround'].includes(mesh.userData.terrain)),art,forest,terrain.textures);
   const firstVisible=hits=>hits.find(({point})=>!cutaway.faded(point.x,point.y,point.z));
   function toScreen(point,w,h,k,distance) {
     projected.copy(point).project(camera);

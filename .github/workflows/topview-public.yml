@@ -49,6 +49,7 @@ jobs:
               native['project'], *native['modules'], *native.get('optional',[]), *native['styles'],
               'topview/generated/native.json', 'topview/src/boot.mjs', 'topview/src/install.mjs',
               'topview/src/world3d-view.mjs', 'topview/src/ui2-rest.mjs', 'topview/src/rest-layout.mjs',
+              'topview/src/world3d-horizon.mjs', 'topview/src/world3d-sky.mjs', 'topview/src/world3d-light.mjs',
               'topview/ui.css', 'topview/ui3b.css', 'topview/typography.css',
               *[f'topview/data/cte-act1-{stage:02d}-world3d.json.gz' for stage in range(1,11)],
               'topview/data/cte-lab-world3d.json.gz'

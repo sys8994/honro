@@ -169,7 +169,7 @@ function forestTexture(image,colorSpace){
   return texture;
 }
 
-export function createWorldSky(world,stage,packet,grass,art,forest,textures){
+export function createWorldSky(world,stage,packet,ground,art,forest,textures){
   sourcePixels??={
     cloud:cloudPixels(256),star:starPixels(2048,1024)};
   const uniforms={
@@ -201,7 +201,7 @@ export function createWorldSky(world,stage,packet,grass,art,forest,textures){
   mesh.frustumCulled=false;
   mesh.raycast=()=>{};
   world.add(mesh);
-  const exterior=buildWorldHorizon(world,packet,stage,uniforms,grass,art,textures);
+  const exterior=buildWorldHorizon(world,packet,stage,uniforms,ground,art,textures);
 
   const tint=new THREE.Color(), mixValue=THREE.MathUtils.lerp;
   function body(target,left,right,mix,direction,isMoon){

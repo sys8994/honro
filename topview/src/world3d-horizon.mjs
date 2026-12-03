@@ -1,6 +1,7 @@
 import {THREE} from '../characters/world-api.mjs';
 import {reliefNoise} from './world3d-sky-art.mjs';
 import {artFrequency} from './world3d-surface-art.mjs';
+import {terrainUV} from './world3d-materials.mjs';
 
 const landKeys=['grass','rock','cliff','bank','path','pathEdge','ramp','stairs','dirt','water'];
 const rows=[0,1.1,2.7,4.5,6.3,8.7,12,16,21,26,30,34,38,42,47,52,58,65,74,87,103];
@@ -121,7 +122,7 @@ function apronGeometry(sample,ranges,side,other,outward,flip,cellMeters){
     const edge=sample(x,z), near=sample(...inner);
     const ground=Number.isFinite(edge.land)?edge.land:Number.isFinite(near.land)?near.land:0;
     const kind=Number.isFinite(edge.land)?edge.kind:near.kind;
-    return {ground:Math.min(ground,edge.water>ground-.28?edge.water-.24:Infinity),
+    return {seam:ground,ground:Math.min(ground,edge.water>ground-.28?edge.water-.24:Infinity),
       grade:Number.isFinite(near.land)?THREE.MathUtils.clamp((ground-near.land)/.07,-.32,.32):0,
       normal:edge.normal??near.normal,
       stone:['rock','cliff','bank','stairs'].includes(kind)?1:0,
@@ -148,6 +149,7 @@ function apronGeometry(sample,ranges,side,other,outward,flip,cellMeters){
     const existing=sample(x,z);
     if(d>0)y=Math.min(y,existing.land===-Infinity?Infinity:existing.land-.09,
       existing.water===-Infinity?Infinity:existing.water-.23);
+    if(cellMeters&&d===0)y=edge.seam;
     positions.push(x,y,z);
     weights.push(grove,fall,valley*rise);
     edgeProfile.push(d,edge.stone,edge.track);
@@ -180,6 +182,50 @@ function apronGeometry(sample,ranges,side,other,outward,flip,cellMeters){
   }
   geometry.computeBoundingSphere();
   return geometry;
+}
+
+function cteContinuation(ground){
+  const source=ground.material,material=source.clone();
+  material.transparent=true;
+  material.depthWrite=false;
+  material.polygonOffset=true;
+  material.polygonOffsetFactor=-1;
+  material.polygonOffsetUnits=-1;
+  material.customProgramCacheKey=()=>source.customProgramCacheKey()+'-horizon';
+  material.onBeforeCompile=function(shader,renderer){
+    source.onBeforeCompile.call(this,shader,renderer);
+    shader.vertexShader='attribute vec3 edgeProfile; varying float vApronDistance;\n'+
+      shader.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\nvApronDistance=edgeProfile.x;');
+    shader.fragmentShader='varying float vApronDistance;\n'+shader.fragmentShader
+      .replace('vec2 local=(world-honroPaintWorld.xy)/honroPaintWorld.z;',
+        'vec2 local=clamp((world-honroPaintWorld.xy)/honroPaintWorld.z,vec2(.001),honroPaintGrid.xy-.001);')
+      .replace('#include <opaque_fragment>',`
+        float fadeNoise=honroGroundNoise(vHonroSurface.xz*.31)*4.;
+        diffuseColor.a*=1.-smoothstep(3.,15.,vApronDistance+fadeNoise);
+        #include <opaque_fragment>
+      `);
+  };
+  return material;
+}
+
+function addCteContinuation(group,slope,ground,material,art){
+  const columns=slope.attributes.position.count/rows.length;
+  const end=rows.findIndex(distance=>distance>=15);
+  const geometry=new THREE.BufferGeometry();
+  for(const name of ['position','normal','edgeProfile']){
+    const {array,itemSize}=slope.getAttribute(name);
+    geometry.setAttribute(name,new THREE.BufferAttribute(array.slice(0,columns*(end+1)*itemSize),itemSize));
+  }
+  const position=geometry.getAttribute('position');
+  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(terrainUV(position.array,'cteGround',null,art),2));
+  geometry.setIndex(new THREE.BufferAttribute(slope.index.array.slice(0,(columns-1)*end*6),1));
+  const mesh=new THREE.Mesh(geometry,material);
+  mesh.onBeforeRender=ground.onBeforeRender;
+  mesh.receiveShadow=true;
+  mesh.raycast=()=>{};
+  mesh.name='CTE material continuation';
+  group.add(mesh);
 }
 
 function canopyHull(){
@@ -348,9 +394,11 @@ void main(){
 }
 `;
 
-export function buildWorldHorizon(world,packet,stage,sky,grass,art,textures){
+export function buildWorldHorizon(world,packet,stage,sky,ground,art,textures){
   const [west,north,east,south]=packet.bounds;
   const sample=edgeSurface(packet), ranges=ridges(packet.bounds,stage);
+  const grass=ground?.material;
+  const continuation=packet.cte&&grass?.map?cteContinuation(ground):null;
   const keys=['ridgeTint','ridgeShade','ridgeMist','lightTint','lightDirection','clouds','air','canopyAlbedo','canopyDetail','forestReady'];
   const uniforms=Object.fromEntries(keys.map(key=>[key,sky[key]]));
   uniforms.grassMap={value:grass?.map??null};
@@ -368,7 +416,7 @@ export function buildWorldHorizon(world,packet,stage,sky,grass,art,textures){
   const material=new THREE.ShaderMaterial({uniforms,vertexShader,fragmentShader,toneMapped:true});
   const group=new THREE.Group();
   group.name='Outer valleys and foothills';
-  const corners=new Map();
+  const corners=new Map(),slopes=[];
   const hull=sky.forestReady.value?canopyHull():null;
   for(const [side,other,outward,flip] of [
     [[west,east],north,-1,false],[[west,east],south,1,false],
@@ -392,9 +440,11 @@ export function buildWorldHorizon(world,packet,stage,sky,grass,art,textures){
     const mesh=new THREE.Mesh(geometry,material);
     mesh.raycast=()=>{};
     group.add(mesh);
+    slopes.push(geometry);
     const groves=hull&&placeCanopies(geometry,hull,material);
     if(groves)group.add(groves);
   }
+  if(continuation)for(const slope of slopes)addCteContinuation(group,slope,ground,continuation,art);
   world.add(group);
   const tint=new THREE.Color();
   return {
@@ -413,6 +463,7 @@ export function buildWorldHorizon(world,packet,stage,sky,grass,art,textures){
         else mesh.geometry.dispose();
       }
       hull?.dispose();
+      continuation?.dispose();
       material.dispose();
     },
   };
