@@ -10,11 +10,12 @@ export function createCameraCutaway(){
   const shape=new THREE.Vector4(); // corridor length, near width, protected floor, fade strength
   const rear=new THREE.Vector3(); // XZ rear direction and the plane through the actor
   const uniforms={cutEye:{value:eye},cutAxis:{value:axis},cutShape:{value:shape},cutRear:{value:rear}};
-  let strength=0;
+  let strength=0,nearWidth=.72;
 
   function update(position,target,progress,inside,dt,reducedMotion){
     if(!target){
       strength=0;
+      nearWidth=.72;
       shape.w=0;
       return;
     }
@@ -27,8 +28,11 @@ export function createCameraCutaway(){
     axis.divideScalar(length||1);
     // A distant tactical eye is not part of the local corridor during a blend.
     const wanted=progress*(1-smoothstep(length,8.5,10.5));
-    strength=reducedMotion?wanted:strength+THREE.MathUtils.clamp(wanted-strength,-dt/fadeTime,dt/fadeTime);
-    shape.set(length,lerp(.72,1.95,inside),target.floor,strength);
+    const step=reducedMotion?1:dt/fadeTime;
+    strength+=THREE.MathUtils.clamp(wanted-strength,-step,step);
+    const width=lerp(.72,1.95,inside),widthStep=step*(1.95-.72);
+    nearWidth+=THREE.MathUtils.clamp(width-nearWidth,-widthStep,widthStep);
+    shape.set(length,nearWidth,target.floor,strength);
   }
 
   function faded(x,y,z){

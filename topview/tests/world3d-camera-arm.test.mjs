@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
-import {artilleryArm,cameraArm} from '../src/world3d-view.mjs';
+import {cameraArm,rearArtilleryEye} from '../src/world3d-view.mjs';
 import {createCameraCutaway} from '../src/world3d-camera-cutaway.mjs';
 import {THREE} from '../characters/world-api.mjs';
 
@@ -14,6 +14,8 @@ const wall=x=>({id:'cliff',kind:'cliff',landable:false,points:[x,0,0,x,10,0,x,0,
 test('rear and chase eyes can cross a field edge or corner',()=>{
   const collision=field([floor]), engine={sweepTerrain:collision.sweep};
   const start={x:.8,y:.65,z:1.35};
+  const rear=rearArtilleryEye(engine,start,-Math.PI*.75);
+  assert.ok(rear.position.x<0&&rear.position.z<0&&!rear.cutaway);
   for(const arm of [4.75,8.075,3.05]){
     const eye=cameraArm(engine,start,-Math.PI*.75,arm,.65,1.45,1.1);
     assert.ok(eye.x<0&&eye.z<0);
@@ -32,19 +34,22 @@ test('real cliffs still shorten the arm or block an unsafe eye',()=>{
   assert.ok(eye.x>4&&eye.x<4.74);
 });
 
-test('rear view prefers a cleared shoulder and can use a render-only eye beyond a close cliff',()=>{
-  const start={x:2,y:3,z:1.35},yaw=Math.PI/2,arms=[[4.75,.5,1.45],[4.75,-3,2.1]];
-  const shortWall={...wall(2.6),points:[2.6,0,0,2.6,2.88,0,2.6,0,8,2.6,2.88,0,2.6,2.88,8,2.6,0,8]};
-  const corner=field([floor,shortWall]);
-  const clear=artilleryArm({sweepTerrain:corner.sweep},start,yaw,arms,1.45);
-  assert.ok(clear.safe.z>start.y&&clear.safe.y>clear.preferred.y);
-
-  const near=field([floor,wall(2.6)]);
-  const fallback=artilleryArm({sweepTerrain:near.sweep},start,yaw,arms,1.45);
-  assert.equal(fallback.safe,null);
-  const end={x:fallback.preferred.x,y:fallback.preferred.z,z:fallback.preferred.y};
-  assert.equal(near.sweep(start,end).id,'cliff');
-  assert.ok(end.x>2.6);
+test('rear aim keeps the same lens across obstacles and mirrors only the shoulder offset',()=>{
+  const start={x:2,y:3,z:1.35},yaw=Math.PI/2;
+  const clear=rearArtilleryEye({sweepTerrain:field([floor]).sweep},start,yaw);
+  assert.equal(clear.cutaway,false);
+  for(const x of [2.6,5]){
+    const near=field([floor,wall(x)]),e={sweepTerrain:near.sweep};
+    const right=rearArtilleryEye(e,start,yaw,undefined,'right');
+    const left=rearArtilleryEye(e,start,yaw,undefined,'left');
+    assert.equal(right.cutaway,true);
+    assert.equal(left.cutaway,true);
+    assert.deepEqual(right.position,clear.position);
+    assert.ok(right.position.x>x);
+    assert.equal(left.position.x,right.position.x);
+    assert.equal(left.position.y,right.position.y);
+    assert.ok(Math.abs(left.position.z+right.position.z-2*start.y)<1e-10);
+  }
 });
 
 test('the cutaway leaves the actor floor, forward terrain and off-axis instances opaque',()=>{
