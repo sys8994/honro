@@ -1,0 +1,499 @@
+{
+  "pc": {
+    "old": {
+      "session": "honro-map-stage-1-1796300035418",
+      "gear": [
+        "itm_se_01"
+      ],
+      "ranks": {
+        "A01": 1
+      },
+      "loadout": [
+        "A01"
+      ],
+      "attack": 1.7850000000000001,
+      "a01": 1.06
+    },
+    "new": {
+      "session": "honro-map-stage-1-1796300093656",
+      "gear": [
+        "itm_se_02"
+      ],
+      "ranks": {
+        "A01": 1
+      },
+      "loadout": [
+        "A01"
+      ],
+      "attack": 1.75,
+      "a01": 1
+    },
+    "projectiles": {
+      "resumed": {
+        "items": [
+          "itm_se_01"
+        ],
+        "multiplier": 1.06,
+        "damage": 81.36030000000001,
+        "rank": 1
+      },
+      "new": {
+        "items": [
+          "itm_se_02"
+        ],
+        "multiplier": 1,
+        "damage": 75.25,
+        "rank": 1
+      }
+    },
+    "map": {
+      "pixels": [
+        1536,
+        1024
+      ],
+      "rendered": 1044,
+      "overlay": true,
+      "stage": 1
+    },
+    "imageBox": {
+      "x": 1183.515625,
+      "y": 299,
+      "width": 124,
+      "height": 124
+    },
+    "health": {
+      "consoleErrors": [],
+      "pageErrors": [],
+      "lastError": null,
+      "crashShown": false,
+      "crashNotice": false
+    },
+    "savedBattleUnchanged": true
+  },
+  "touch": {
+    "old": {
+      "session": "honro-map-stage-1-1796299968358",
+      "gear": [
+        "itm_se_01"
+      ],
+      "ranks": {
+        "A01": 1
+      },
+      "loadout": [
+        "A01"
+      ],
+      "attack": 1.7850000000000001,
+      "a01": 1.06
+    },
+    "new": {
+      "session": "honro-map-stage-1-1796300001121",
+      "gear": [
+        "itm_se_02"
+      ],
+      "ranks": {
+        "A01": 1
+      },
+      "loadout": [
+        "A01"
+      ],
+      "attack": 1.75,
+      "a01": 1
+    },
+    "projectiles": {
+      "resumed": {
+        "items": [
+          "itm_se_01"
+        ],
+        "multiplier": 1.06,
+        "damage": 81.36030000000001,
+        "rank": 1
+      },
+      "new": {
+        "items": [
+          "itm_se_02"
+        ],
+        "multiplier": 1,
+        "damage": 75.25,
+        "rank": 1
+      }
+    },
+    "map": {
+      "pixels": [
+        1536,
+        1024
+      ],
+      "rendered": 920,
+      "overlay": true,
+      "stage": 1
+    },
+    "imageBox": {
+      "x": 145,
+      "y": 424.671875,
+      "width": 100,
+      "height": 100
+    },
+    "health": {
+      "consoleErrors": [],
+      "pageErrors": [],
+      "lastError": null,
+      "crashShown": false,
+      "crashNotice": false
+    },
+    "savedBattleUnchanged": true
+  },
+  "chapter1Touch": {
+    "mode": "touch",
+    "actions": [
+      {
+        "at_s": 16.04,
+        "input": "다음",
+        "state": "이 고개만 넘으면 연목 나루다. 해가 더 기울기 전에 내려가야 해."
+      },
+      {
+        "at_s": 16.59,
+        "input": "다음",
+        "state": "……수레가 엎어져 있군. 짐승들 걸음걸이가 사나워. 주막에서 말한 들림인가."
+      },
+      {
+        "at_s": 17.44,
+        "input": "다음",
+        "state": "표시된 도착 지점으로 이동하세요"
+      },
+      {
+        "at_s": 18.05,
+        "input": "입장",
+        "state": {
+          "screen": "battle",
+          "phase": "aim",
+          "round": 1,
+          "active": "p-archer",
+          "who": null,
+          "line": null,
+          "modal": "",
+          "done": false,
+          "hp": 365,
+          "move": 1100,
+          "travel": 49.39635614091388,
+          "x": 594,
+          "y": 3763.9999999999995,
+          "groundY": 3717.9999999999995,
+          "angle": -68.62937773065605,
+          "route": 0,
+          "shot": 0,
+          "events": [],
+          "cast": 9,
+          "foes": 8,
+          "error": null
+        }
+      },
+      {
+        "at_s": 19.85,
+        "input": "탑뷰 1장 이동 확인",
+        "state": {
+          "chapter": 1,
+          "topview": 1,
+          "terrain": 74392041944709,
+          "foes": 8,
+          "actor": "p-archer",
+          "screen": "battle"
+        }
+      },
+      {
+        "at_s": 24.01,
+        "input": "XYZ 발사 가능 충전 구간",
+        "state": {
+          "angle": 39.04324434769701,
+          "spans": [
+            [
+              0.24,
+              1
+            ]
+          ],
+          "midpoint": 0.62
+        }
+      },
+      {
+        "at_s": 25.26,
+        "input": "평사 실제 피격",
+        "state": {
+          "prediction": {
+            "x": 1344.7414531752543,
+            "y": 3263.9276842759887,
+            "id": "foe-0",
+            "power": 0.2608191938567751,
+            "angle": 39.04324434769701,
+            "elevation": 6,
+            "skill": "A01",
+            "xyz": {
+              "x": 11.953257361557815,
+              "y": 29.01269052689768,
+              "z": 0.2119206266757333
+            }
+          },
+          "lastDisplayed": {
+            "x": 1344.7414531752543,
+            "y": 3263.9276842759887,
+            "id": "foe-0",
+            "xyz": {
+              "x": 11.953257361557815,
+              "y": 29.01269052689768,
+              "z": 0.2119206266757333
+            },
+            "power": 0.2608191938567751,
+            "angle": 39.04324434769701,
+            "affected": [
+              "foe-0"
+            ],
+            "elevation": 6,
+            "gauge": "26.08191938567751",
+            "feedback": "forecast"
+          },
+          "impact": {
+            "x": 1344.7414531752543,
+            "y": 3263.9276842759887,
+            "id": "foe-0",
+            "xyz": {
+              "x": 11.953257361557815,
+              "y": 29.01269052689768,
+              "z": 0.2119206266757333
+            }
+          },
+          "afterHP": 1
+        }
+      },
+      {
+        "at_s": 25.34,
+        "input": "발사 버튼 해제와 명중 확인",
+        "state": {
+          "target": "foe-0",
+          "hp": 1
+        }
+      }
+    ],
+    "errors": [],
+    "checks": {
+      "nativeAudio": {
+        "unlocked": true,
+        "track": 1,
+        "src": "http://127.0.0.1:49891/assets/bgm/11_%EC%97%B0%EB%AA%A9_%EA%B3%A0%EA%B0%AF%EB%A7%88%EB%A3%A8.mp3?v=fb9cbc30b683a59eea98d0b343e1261478cab090",
+        "skills": true,
+        "context": "running"
+      },
+      "cameraYaw": 308.15999999999985,
+      "emptyTouch": {
+        "point": [
+          168.8,
+          112.2
+        ],
+        "stationary": true
+      },
+      "touchStick": {
+        "before": {
+          "screen": "battle",
+          "phase": "aim",
+          "round": 1,
+          "active": "p-archer",
+          "who": null,
+          "line": null,
+          "modal": "",
+          "done": false,
+          "hp": 365,
+          "move": 1100,
+          "travel": 49.39635614091388,
+          "x": 594,
+          "y": 3763.9999999999995,
+          "groundY": 3717.9999999999995,
+          "angle": -68.62937773065605,
+          "route": 0,
+          "shot": 0,
+          "events": [],
+          "cast": 9,
+          "foes": 8,
+          "error": null
+        },
+        "after": {
+          "screen": "battle",
+          "phase": "aim",
+          "round": 1,
+          "active": "p-archer",
+          "who": null,
+          "line": null,
+          "modal": "",
+          "done": false,
+          "hp": 365,
+          "move": 1014.7395953595519,
+          "travel": 177.2869631015872,
+          "x": 706.6572535339426,
+          "y": 3824.5336543476546,
+          "groundY": 3778.5336543476546,
+          "angle": -28.342295318583076,
+          "route": 0,
+          "shot": 0,
+          "events": [],
+          "cast": 9,
+          "foes": 8,
+          "error": null
+        }
+      },
+      "walkingEconomy": {
+        "worldPerRawPoint": 1.5,
+        "worldPerDisplayedPoint": 15.0,
+        "display": "101 / 110"
+      },
+      "touchInspection": {
+        "id": "foe-0",
+        "stationary": true
+      },
+      "stationaryAim": {
+        "requested": 39.88833075080416,
+        "actual": 39.04324434769701,
+        "firstWorldStep": 0.1800000687019292
+      },
+      "shot": {
+        "prediction": {
+          "x": 1344.7414531752543,
+          "y": 3263.9276842759887,
+          "id": "foe-0",
+          "power": 0.2608191938567751,
+          "angle": 39.04324434769701,
+          "elevation": 6,
+          "skill": "A01",
+          "xyz": {
+            "x": 11.953257361557815,
+            "y": 29.01269052689768,
+            "z": 0.2119206266757333
+          }
+        },
+        "lastDisplayed": {
+          "x": 1344.7414531752543,
+          "y": 3263.9276842759887,
+          "id": "foe-0",
+          "xyz": {
+            "x": 11.953257361557815,
+            "y": 29.01269052689768,
+            "z": 0.2119206266757333
+          },
+          "power": 0.2608191938567751,
+          "angle": 39.04324434769701,
+          "affected": [
+            "foe-0"
+          ],
+          "elevation": 6,
+          "gauge": "26.08191938567751",
+          "feedback": "forecast"
+        },
+        "impact": {
+          "x": 1344.7414531752543,
+          "y": 3263.9276842759887,
+          "id": "foe-0",
+          "xyz": {
+            "x": 11.953257361557815,
+            "y": 29.01269052689768,
+            "z": 0.2119206266757333
+          }
+        },
+        "afterHP": 1
+      }
+    }
+  },
+  "chapter5and10Touch": {
+    "5": {
+      "access": "isolated prerequisite clears",
+      "errors": [],
+      "httpErrors": [],
+      "entry": {
+        "chapter": 5,
+        "session": "honro-map-stage-5-1796299024955",
+        "revision": 95143799541170,
+        "round": 1,
+        "stage": "폭포 틈의 한 발",
+        "active": "p-archer",
+        "phase": "aim",
+        "roster": 16,
+        "actors": [
+          "p-archer",
+          "p-mage"
+        ],
+        "objective": "담허로 물길진에 접근 · 의식 한 번 시작",
+        "x": 861.7499999999999,
+        "y": 9154,
+        "move": 1100,
+        "shots": 0,
+        "cast": 19
+      },
+      "walked": 101.53,
+      "released": 1,
+      "resume": {
+        "chapter": 5,
+        "session": "honro-map-stage-5-1796299024955",
+        "revision": 95143799541170,
+        "round": 1,
+        "stage": "폭포 틈의 한 발",
+        "active": "p-mage",
+        "phase": "aim",
+        "roster": 16,
+        "actors": [
+          "p-archer",
+          "p-mage"
+        ],
+        "objective": "담허로 물길진에 접근 · 의식 한 번 시작",
+        "x": 1154.25,
+        "y": 9154,
+        "move": 1120,
+        "shots": 1,
+        "cast": 19
+      },
+      "ok": true
+    },
+    "10": {
+      "access": "isolated prerequisite clears",
+      "errors": [],
+      "httpErrors": [],
+      "entry": {
+        "chapter": 10,
+        "session": "honro-map-stage-10-1796299041603",
+        "revision": 20649073835767,
+        "round": 1,
+        "stage": "소단 — 놓지 못한 밤",
+        "active": "p-archer",
+        "phase": "aim",
+        "roster": 17,
+        "actors": [
+          "p-archer",
+          "p-mage",
+          "p-knight"
+        ],
+        "objective": "바깥 주박을 약화하기",
+        "x": 3276,
+        "y": 7426,
+        "move": 1100,
+        "shots": 0,
+        "cast": 21
+      },
+      "walked": 90.84,
+      "released": 1,
+      "resume": {
+        "chapter": 10,
+        "session": "honro-map-stage-10-1796299041603",
+        "revision": 20649073835767,
+        "round": 1,
+        "stage": "소단 — 놓지 못한 밤",
+        "active": "p-mage",
+        "phase": "aim",
+        "roster": 17,
+        "actors": [
+          "p-archer",
+          "p-mage",
+          "p-knight"
+        ],
+        "objective": "바깥 주박을 약화하기",
+        "x": 3636,
+        "y": 7426,
+        "move": 1120,
+        "shots": 1,
+        "cast": 21
+      },
+      "ok": true
+    }
+  }
+}
