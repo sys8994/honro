@@ -1,10 +1,12 @@
+> **UI / MAP-REST 최신 실행 위임 (2026-12-03 18시 KST):** [UI-3 총괄 §6](game/docs/topview/WORLD_3D_UI3_PLAN.ko.md) — 현재 완료 UI-3B1/Polish/UI-TYPE(ce840ab 포함)를 최신 master와 안전 통합→UI-3B2/3 및 UI-3C 완료→[MAP-REST](game/docs/topview/WORLD_3D_MAP_REST_PLAN.ko.md) 공통 실행·01 주막/약 10초 무암전 파일럿→1막 확대. [AI 맵 제작 SOP](game/docs/topview/WORLD_3D_MAP_DRAFT_SOP.ko.md)/스테이지 SOP v1.4에 따라 현재 CTE3 맵 담당은 01~10의 휴식터 외곽 저작 변경을 즉시 반영(01/03~09, 02/10 없음), 공통 런타임과 경계 합의. 사용자 위임된 03~10 작업은 기존 실제 캠페인 수락/배포 계약 준수. 현재 CTE2/CTE3/전투/미술/저장 등 병행 소스 보존, 미승인 다른 브랜치 일괄 병합 금지. UI-4/EQ-1/다른 막은 별도. 아래 UI·CTE의 과거 승인 보류와 충돌할 때 이 최신 범위와 단계별 실제 검수를 우선한다.
+
 > **MAP-DRAFT 최신 실행 지침 (2026-12-03):** [초안 생성 시스템 §11](game/docs/topview/WORLD_3D_MAP_DRAFT_PLAN.ko.md#11-map-draft-1-검토-및-map-draft-2cte2-착수-계약-2026-12-03) 및 [AI 맵 제작 SOP](game/docs/topview/WORLD_3D_MAP_DRAFT_SOP.ko.md)를 신규 CTE 저작 정본으로 적용. MAP-DRAFT 1 검토판 `bec9a6c8`과 최신 master를 계승한 독립 브랜치에서 사용자 위임에 따라 MAP-DRAFT 2=CTE2 01/02 실제 장 제작 및 필요한 지형·수계/캠페인 연동 보완만 수행한다. AI의 전체 raw heightmap 직접 작성 금지. 기존 CTE/PERF-VEG/CAM-Q1 및 최신 전투·UI/병행 변경 보존. CTE3 03~10, 운영 교체/배포 및 다른 막은 사용자 파일럿 검수/별도 승인. 다른 작업 승인 유지.
 
-> **UI-TYPE 최신 후속 (2026-12-03):** [혼로 전 화면 타이포그래피 명세](game/docs/topview/WORLD_3D_UI_TYPOGRAPHY_PLAN.ko.md). 사용자 요청에 따라 UI-3B1 Polish(f1a581d) 기반으로 과도한 패널 글자 크기 및 전 화면 텍스트 위계를 semantic token으로 통일하고 실제 브라우저 렌더/캡처 검수를 수행한다. 기존 UI-3B1 고정 영역·아트·조작 계약 보존. typography와 필요한 국소 layout 보완만, 3B2 전체 미술 확대/master 배포/UI-4 HUD 재설계/MAP-REST/EQ-1 등은 별도 승인. PERF-VEG/CAM-Q1/CTE 등 다른 작업의 승인 경계와 소스 변경 보존.
+> **UI-TYPE 완료 이력 (2026-12-03):** [타이포그래피 명세](game/docs/topview/WORLD_3D_UI_TYPOGRAPHY_PLAN.ko.md)와 UI 파일럿 ce840ab. 현재 통합/마감은 상단 최신 실행 순서를 따른다.
 
 > **PERF-VEG 최신 실행 지침 (2026-12-03):** [환경 렌더링·파라메트릭 에셋 및 경사 적응형 배치](game/docs/topview/WORLD_3D_PERF_VEG_PLAN.ko.md) §9의 3개 통합 Step을 따른다. Step 1 검토 브랜치의 기술 결과를 계승하고, 사용자 위임에 따라 Step 2(VEG7~9 및 변형/부착 관련 VEG10)를 독립 브랜치에서 Codex로 진행한다. 최신 master의 CAM-Q1 통합 및 필요한 Step 1 보완을 같은 세션에서 처리한다. 세부 VEG별 세션/중복 검수 금지, Step 3 및 운영 교체/CTE2/3은 별도 착수 승인. 다른 UI/CTE 등 병행 작업의 승인 경계를 유지한다.
 
-> **최신 UI 지침 (2026-12-03):** 사용자 명시 요청으로 [UI-3B 게임 UI 전면 개편](game/docs/topview/WORLD_3D_UI3B_DESIGN_PLAN.ko.md)을 Codex에 위임한다. UI-3A 기능 및 후속 동행 직접 클릭/여정첩 모달 유지. 대표 이미지 미술·고정 레이아웃·기예/장비/수련 실동작 pilot 원격 인계 및 사용자 시각 검토 후 전체 적용. UI-3C/MAP-REST/UI-4와 [EQ-1](game/docs/equipment/EQUIPMENT_TRACE_PLAN.ko.md)은 후속 기획만, 상점/화폐 도입 금지. 별도 승인 없이 후속 구현/운영판 교체 금지. 다른 CTE 승인·병렬 작업 경계 유지.
+> **UI-3B 구현 명세:** [게임 UI 전면 개편](game/docs/topview/WORLD_3D_UI3B_DESIGN_PLAN.ko.md). 3B1 파일럿/Polish 및 UI-TYPE 완료 이력 후 최신 통합/3B2/3 지침은 상단을 따름. UI-4 및 EQ-1은 별도, 상점/화폐 금지.
 
 UI-3A는 [12-02 구현 및 후속 검수](game/docs/topview/WORLD_3D_UI3A_REPORT.ko.md)를 참고한다. 3A의 기존 착수 지침은 완료 이력이며 새로운 작업은 위 12-03 UI-3B 정본을 따른다.
 

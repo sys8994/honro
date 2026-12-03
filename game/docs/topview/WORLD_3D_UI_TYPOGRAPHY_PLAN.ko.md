@@ -1,5 +1,7 @@
 # HONRO UI-TYPE — 전 화면 타이포그래피 디자인 토큰 및 실동작 검수
 
+> **2026-12-03 18시 후속:** [UI-3 총괄 §6](WORLD_3D_UI3_PLAN.ko.md)으로 통합/3B2/3 착수 순서를 갱신한다. codex/ui3b-pilot 최신 ce840ab의 패널용 추가 축소(모바일 제목16, section/value13, body/action12, label11, micro10)는 [실행 보고서](https://github.com/sys8994/honro/blob/ce840aba04cd8f45ce94b6b872111400898aa64c/game/docs/topview/WORLD_3D_UI_TYPE_REPORT.ko.md)의 마지막 절이 정본. 일반 전투/서사 토큰은 기존 표. 정상 Full 3D 기본 주소에도 새 UI와 token을 실제 활성화하고 CTE/저장 격리 검수. 이전 병합 보류는 위 순서와 통합 수락 조건으로 대체.
+
 2026-12-03 KST · 사용자 승인 후속 구현 명세. 문서 기준 master be19d1d76fd562a6775a6d824124d0a281548e61. UI 구현 검수 기준은 codex/ui3b-pilot의 f1a581d06432b77ffcbc361da9491d7fad578ce5 (UI-3B1 Polish)이며 착수할 때 최신 원격과 병렬 변경을 확인한다. [UI-3B 정본](WORLD_3D_UI3B_DESIGN_PLAN.ko.md)과 함께 적용하되 이 문서의 글자 크기·굵기·행간·텍스트 위계가 이전 수치를 대체한다. UI-3B1의 흑칠/흑철 raster skin, 원형 기예, 파티 통합 장비, 4/8/12/16/24 spacing, 고정 영역 및 실제 동행 클릭을 유지한다. 모든 플레이어용 게임 텍스트에 동일 계약을 적용하는 집중 작업이다. 신규 HUD/카메라/전투 규칙·여정 저장 및 맵 통합 휴식터·EQ-1·CTE 편집기·별도 전체 미술 재설계는 착수하지 않는다. UI-3B2의 나머지 미술 통합과 master 병합은 사용자 시각 검토 후 기존 승인 경계에 따른다.
 
 ## 1. 문제 진단 및 목표

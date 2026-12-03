@@ -3,7 +3,7 @@
 > **2026-12-03 지형 생성 및 AI 역할 결정:** [MAP-DRAFT](WORLD_3D_MAP_DRAFT_PLAN.ko.md)와 [AI 맵 제작 SOP](WORLD_3D_MAP_DRAFT_SOP.ko.md) 우선. AI는 장의 지형 콘셉트/전술·필수 경로·배우·이벤트/컷씬을 구상하고 전체 자연 지형은 region/feature/seed를 입력받는 공통 생성기가 담당한다. raw heightmap 직접 작성 대신 생성 결과의 실제 자연스러움과 국소 편집/보행/탄도·미션을 검수한다. 기존 승인 서사·전투·지리 관계 유지. CTE2 01/02 파일럿 검수 후 CTE3 03~10 전체 재제작.
 
 
-> **2026-12-02 휴식터 후속 설계 인계 (구현 보류):** [MAP-REST](WORLD_3D_MAP_REST_PLAN.ko.md) §5~10. CTE1.7의 Play Bounds·외곽 Terrain 및 Location Note를 이용해 다음 장의 안전한 휴식 공간/출발 경로를 지도 원천 안에 저작할 계획이다. CTE2의 1장 파일럿에서 무전환 출발을 검토하고, 이후 장별 설계 카드에 휴식 유무·앵커·소품·카메라·출발 경로를 포함한다. 기존 긴급 direct 유지. 이 인계는 CTE2/3 또는 MAP-REST 실제 착수·스키마 변경 승인이 아니다.
+> **2026-12-03 MAP-REST 실행 승인:** [MAP-REST 정본](WORLD_3D_MAP_REST_PLAN.ko.md) §5~10 및 [MAP-DRAFT SOP](WORLD_3D_MAP_DRAFT_SOP.ko.md)를 장별 카드와 실제 지도 저작에 적용. Terrain Bounds 안/Play Bounds 밖에 다음 장 휴식터와 안전한 출발 경로, 지역 소품/카메라. 01 주막·주모·등불·평상·약 10초 무전환 상승 산길, 03~09 일반 휴식터, 02/10 없음. 공통 3D 진입점 자동 배치, 맵에디터 별도 기능 불필요. 기존 전술/서사/저장/09·10 공유 지도 보호. CTE3 진행본에 국소 수정, 공통 런타임과 통합 단계 협의.
 
 > **최신 지형 재설계 결정 (2026-12-02):** [CTE 총괄](WORLD_3D_CTE_PLAN.ko.md), [CTE1](WORLD_3D_CTE1_INFRA_PLAN.ko.md), [CTE1.5 맵에디터](WORLD_3D_CTE15_EDITOR_PLAN.ko.md), [CTE2/3 장별 수정](WORLD_3D_CTE2_3_MAP_PLAN.ko.md)이 신규 CTE 제작의 정본이다. 아래 §8.1·§10의 Major/Minor 물리 층·고정 높이 제약은 기존 HTE 판본의 기록이며 CTE에서는 절대 m 고도·연속 경사·명시 절벽·실제 보행/포격 관계로 대체한다. 승인된 장소/전투·서사·컷씬 설계 원칙은 유지한다. CTE1.5의 Locations/자연어 Note는 AI 인계용이며 실행 이벤트 편집기는 만들지 않는다.
 
