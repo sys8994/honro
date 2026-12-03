@@ -1,0 +1,165 @@
+{
+  "bridge": {
+    "changedVertices": 53,
+    "notePreserved": true,
+    "angle": 32.00022089269273
+  },
+  "native": {
+    "step": 0.03333333333333333,
+    "mid": {
+      "foot": {
+        "x": -3.0360557398172006,
+        "y": -2.6977560106342837,
+        "z": -0.39030631812150063
+      },
+      "depth": 0,
+      "move": 913.9301724641101
+    },
+    "forward": {
+      "foot": {
+        "x": -1.0944017999783018,
+        "y": -1.484465495245984,
+        "z": -0.49582579082111716
+      },
+      "depth": 0,
+      "move": 741.8556089690611
+    },
+    "reverse": {
+      "foot": {
+        "x": -5.130032597038756,
+        "y": -4.006228844280561,
+        "z": -0.15438300633661173
+      },
+      "depth": 0,
+      "move": 384.5098942236713
+    }
+  },
+  "stairs": {
+    "changedVertices": 63,
+    "notePreserved": true,
+    "angle": 22.500000000000004
+  },
+  "ramp": {
+    "changedVertices": 67,
+    "notePreserved": true,
+    "angle": 45.0
+  },
+  "stream": {
+    "changedVertices": 44,
+    "notePreserved": true,
+    "angle": 32.005383208083494,
+    "outlets": [
+      {
+        "id": "flow-upper-pool-2266",
+        "from": "upper-pool",
+        "to": "lower-pool",
+        "receivers": [
+          "lower-pool"
+        ],
+        "width": 2.653482752185388,
+        "upperZ": 11.5,
+        "lowerZ": 1.3,
+        "segments": [
+          {
+            "start": [
+              16.891591866642244,
+              8,
+              11.5
+            ],
+            "end": [
+              16.8,
+              8,
+              11.25
+            ],
+            "flow": [
+              0,
+              1
+            ]
+          },
+          {
+            "start": [
+              16.8,
+              8,
+              11.25
+            ],
+            "end": [
+              16,
+              8,
+              11.25
+            ],
+            "flow": [
+              0,
+              1
+            ]
+          },
+          {
+            "start": [
+              16,
+              8,
+              11.25
+            ],
+            "end": [
+              15.200000000000001,
+              8,
+              11.25
+            ],
+            "flow": [
+              0,
+              1
+            ]
+          },
+          {
+            "start": [
+              15.200000000000001,
+              8,
+              11.25
+            ],
+            "end": [
+              14.4,
+              8,
+              11.25
+            ],
+            "flow": [
+              0,
+              1
+            ]
+          },
+          {
+            "start": [
+              14.4,
+              8,
+              11.25
+            ],
+            "end": [
+              14.238109114456856,
+              8,
+              11.5
+            ],
+            "flow": [
+              0,
+              1
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "jsErrors": [],
+  "httpErrors": [],
+  "editor": {
+    "terrainLockPreservesInput": true,
+    "undoRedo": true,
+    "jsonSaveReopen": true,
+    "geometryPreviewAngleMatchesPlacement": true,
+    "usesPositionSnap": false
+  },
+  "grid": {
+    "width": 30,
+    "height": 24,
+    "cellMeters": 0.8,
+    "origin": [
+      -8,
+      -7
+    ]
+  }
+}
