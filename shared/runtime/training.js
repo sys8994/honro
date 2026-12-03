@@ -105,6 +105,7 @@ function act(app,action,value){
    // Keep the foot in place when the old and new bodies have different heights.
    u.y+=(u.h-old.h)/2;u.spawnY+=(u.h-old.h)/2;
    u.tvHeading=old.tvHeading;u.tvStride=old.tvStride;
+   if(old.tvCteSupport)u.tvCteSupport={...old.tvCteSupport};
   }
   u.ranks={...b.heroes[d.cls].ranks,[d.active]:rank(d,d.active)};
   b.units[index]=u;

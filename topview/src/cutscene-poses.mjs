@@ -45,34 +45,59 @@ function aimBone(bone,current,target){
   bone.updateWorldMatrix(false,true);
 }
 
-// Solve the existing skinned arm chain around the authored bow and string
-// bones. The projectile rest and physics origin remain owned by combat.
-export function anchorSeoloDraw(entry,weight){
-  if(weight<=0)return;
-  const [shoulder,arm,elbow,hand,finger,nock]=entry.archeryBones??=
-    ['clavicle_r','upperarm_r','lowerarm_r','hand_r','index_02_r','Nock'].map(name=>entry.rig.getObjectByName(name));
-  if(!shoulder||!arm||!elbow||!hand||!finger||!nock)return;
-  entry.cutsceneRestore=[];
-  for(const bone of [shoulder,arm,elbow,hand])keep(entry,bone);
-
+function placeWrist(arm,elbow,hand,wristTarget,pole){
   const palm=point(hand),wristRotation=rotation(hand);
-  const wristTarget=palm.clone().addScaledVector(point(nock).sub(point(finger)),weight);
   const forearmLength=palm.distanceTo(point(elbow)),upperLength=point(elbow).distanceTo(point(arm));
-  const outward=new THREE.Vector3(.43,.13,-.85).applyQuaternion(rotation(entry.root));
-  shoulder.rotateY(-.07*weight);
-  shoulder.updateWorldMatrix(true,true);
   const start=point(arm),line=wristTarget.clone().sub(start);
   const reach=Math.min(line.length(),upperLength+forearmLength-.003);
+  if(reach<.003)return;
   line.normalize();
   const projection=(upperLength**2-forearmLength**2+reach**2)/(2*reach);
   const bend=Math.sqrt(Math.max(0,upperLength**2-projection**2));
-  const pole=point(elbow).sub(start).normalize().lerp(outward,.3*weight);
   pole.addScaledVector(line,-pole.dot(line)).normalize();
   const joint=start.clone().addScaledVector(line,projection).addScaledVector(pole,bend);
   aimBone(arm,point(elbow).sub(start),joint.sub(start));
   const hinge=point(elbow);
   aimBone(elbow,point(hand).sub(hinge),start.addScaledVector(line,reach).sub(hinge));
   hand.quaternion.copy(rotation(hand.parent).invert().multiply(wristRotation));
+}
+
+// Keep the draw hand outside the rib cage. The left arm follows the riser,
+// and the string and held arrow follow the grip without moving combat's shot.
+export function anchorSeoloDraw(entry,weight){
+  if(weight<=0)return;
+  const bones=entry.archeryBones??=['clavicle_r','upperarm_r','lowerarm_r','hand_r','index_02_r',
+    'head','Nock','Arrow','Bow','upperarm_l','lowerarm_l','hand_l'].map(name=>entry.rig.getObjectByName(name));
+  if(bones.some(bone=>!bone))return;
+  const [shoulder,arm,elbow,hand,finger,head,nock,arrow,bow,leftArm,leftElbow,leftHand]=bones;
+  entry.cutsceneRestore=[];
+  for(const bone of bones)if(bone!==finger&&bone!==head)keep(entry,bone);
+
+  const facing=rotation(entry.root),palm=point(hand);
+  const nockAt=point(nock),bowAt=point(bow),arrowAt=point(arrow);
+  const cheek=point(head).add(new THREE.Vector3(-.117,-.078,.043).applyQuaternion(facing));
+  const anchor=nockAt.clone().lerp(cheek,weight);
+  const wrist=palm.clone().add(anchor).sub(point(finger));
+  const rightPole=point(elbow).sub(point(arm)).normalize()
+    .lerp(new THREE.Vector3(-.81,.15,-.63).applyQuaternion(facing),weight*.84);
+  shoulder.rotateY(-.10*weight);shoulder.updateWorldMatrix(true,true);
+  placeWrist(arm,elbow,hand,wrist,rightPole);
+
+  const contact=point(finger);
+  const drawOffset=contact.clone().sub(nockAt);
+  const leftGrip=point(leftHand);
+  const leftPole=point(leftElbow).sub(point(leftArm)).normalize();
+  placeWrist(leftArm,leftElbow,leftHand,leftGrip.clone().addScaledVector(drawOffset,.69),leftPole);
+  const shiftedBow=bowAt.clone().add(point(leftHand).sub(leftGrip));
+  const shaftBefore=bowAt.sub(nockAt).normalize();
+  const shaftAfter=shiftedBow.clone().sub(contact).normalize();
+  const shaftRotation=new THREE.Quaternion().setFromUnitVectors(shaftBefore,shaftAfter);
+  const arrowRotation=rotation(arrow).premultiply(shaftRotation);
+
+  nock.position.copy(nock.parent.worldToLocal(contact));
+  bow.position.copy(bow.parent.worldToLocal(shiftedBow));
+  arrow.position.copy(arrow.parent.worldToLocal(arrowAt.add(drawOffset)));
+  arrow.quaternion.copy(rotation(arrow.parent).invert().multiply(arrowRotation));
 }
 
 function legRig(entry){
