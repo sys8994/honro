@@ -82,7 +82,7 @@ const primary: Record<string, Omit<SpatialPolicy,'drag'>> = {
     M11:flight(1,13,6.2,18.5,{reaction:'reflect',terminal:'geometry'}),
     M12:flight(2,15,5.2,17.8,{reaction:'triangle',terminal:'geometry',triggerMin:.52,trigger:1.28}),
     M13:jug(12.4),
-    M15:flight(1,18,5.4,15,{terminal:'geometry',triggerMin:.49,trigger:1.16}),
+    M15:flight(1,18,5.4,15,{terminal:'geometry'}),
     M99:stake(12.8),
     S01:rush(32,9),
     S04:rush(43,9.2),
