@@ -1,5 +1,8 @@
 # 스테이지 제작 SOP v1.3
 
+> **2026-12-03 CTE 장 제작 방식 개정:** [AI 맵 제작 SOP](topview/WORLD_3D_MAP_DRAFT_SOP.ko.md)와 [MAP-DRAFT 초안 생성 시스템](topview/WORLD_3D_MAP_DRAFT_PLAN.ko.md)을 신규 자연 지형 저작의 우선 정본으로 적용한다(인프라/파일럿 검수 이후 실제 장 제작). AI의 전술·공간·사건 기획과 알고리즘의 전체 지형 생성을 분리하고 기존 에디터로 세부 수정한다. 이 문서의 사건/배우/컷씬·검수·저장 계약은 유지. F5 자유 전투와 실제 캠페인 이벤트 검수를 구분한다.
+
+
 Full 3D 신규·개편 장은 [탑뷰 지도 저작 표준](topview/PRODUCTION_SOP.md), [Full 3D 제작 SOP](topview/WORLD_3D_PRODUCTION_SOP.ko.md), [맵 디자인 기준](topview/WORLD_3D_MAP_DESIGN.ko.md)을 적용한다. 아래 횡스크롤 벡터·정측면·점프 규칙은 역사 판본에만 해당한다. 이 문서의 사건·배우 식별자와 인계 원칙은 함께 유지한다.
 
 2026-12-01 v1.3: 실시간 인게임 컷신을 장별 설계/제작의 정식 단계로 편입한다. [컷신 제작 SOP](topview/WORLD_3D_CUTSCENE_SOP.ko.md)가 구체적인 실행 계약이며 [1막 후보](topview/map-design/ACT1_CUTSCENE_CANDIDATES.ko.md)는 상세 설계의 참고안이다. UI 개편과 분리한다.

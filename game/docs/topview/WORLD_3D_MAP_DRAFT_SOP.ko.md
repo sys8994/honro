@@ -1,0 +1,56 @@
+# HONRO AI 맵 제작 SOP — Plan → Generate → Refine → Validate
+
+2026-12-03 KST · 사용자 승인 방향, MAP-DRAFT 1 구현 및 CTE2 파일럿 검수 전. [초안 생성 시스템 구현 정본](WORLD_3D_MAP_DRAFT_PLAN.ko.md) · [CTE2/3](WORLD_3D_CTE2_3_MAP_PLAN.ko.md) · [Full 3D 제작 SOP](WORLD_3D_PRODUCTION_SOP.ko.md) · [스테이지 SOP](../STAGE_PRODUCTION_SOP.md). 이 절차는 신규 CTE 자연 지형 장의 기본 제작법이다. 기존 Tiled/HTE/MAP-2/3는 사건·공간 관계·구판 재현 근거로 유지. 구판 운영 지도는 별도 승인 전 교체하지 않는다.
+
+## 0. 책임 및 금지
+AI는 전술/서사/장면의 설계자이자 도구 사용자, 절차적 생성기가 전체 산세의 조형자, AI/사람은 실제 장의 세부 편집자와 검수자. AI가 직접 raw 높이 배열 또는 전체 셀별 고도 스케치를 작성해 맵으로 확정하는 방식 금지. 새 전역 terrain drawing 코드, 기존 HTE 정수 층 재현, AI 전용 생성 엔진 금지. 의도된 건물 기초·목표·경사 접합·특수 기믹의 국소 수정은 기존 에디터 도구를 통해 허용. 큰 지형이 잘못되면 recipe/seed/region/feature를 수정하여 재생성. 사람의 실제 GUI 편집은 자유롭고 우선 보호한다. AI는 GUI와 동일한 pure generator/CLI로 효율적으로 저작하되 실제 3D 화면 및 게임을 확인한다.
+
+## 1. Plan — 장별 제작 의도
+착수 시 최신 runtime, 실제 원천/이벤트/승패/스토리/컷씬/기예/출현 ID, 이전 기획 및 사용자 수정 지침을 읽는다. 기존 위치를 단순 복제하지 말고 어떤 관계가 필수인지 분리한다. 이전 장/다음 장, 고저차·동선·전술과 사건 순서, 주요 landscape identity 보존. 기존 projected/Tiled/Major 좌표는 참고용, 신규 CTE는 world XY/Z m.
+
+장별 Markdown 설계 카드를 아래 항목으로 작성한다.
+| 항목 | 내용 |
+|---|---|
+| 서사/플레이 목적 | 지역 정서, 시작과 끝, 기존 목표/패배, 배우와 고유 기믹 |
+| 지형 콘셉트 | 산세, 고저차 범위, region style, 능선/계곡/절벽/수계 위치와 연결, 외곽 경관 |
+| 전술 지도 | 실제 XY m 또는 탐색 범위의 대략 anchor, 필요한 상대/절대 고도, 경로 graph/폭, 사선·차폐·반사, 필수/선택 루트, 직접 접근 불가 영역 |
+| 배치 | 시작/몬스터 군집/증원, 목표·건물·랜드마크·기능 오브젝트 ID와 후보 영역, 자연물 밀도 및 clear zones |
+| 이벤트 및 연출 | 기존 사건/승패/Location Note, scene ID, trigger, 배우 경로/카메라/대사/스킵·저장·재개 |
+| 수락 | 지형 생성 hard/soft 및 실제 전투·미션·컷씬 검수, 기존 ID 대응, 지원하지 않는 특수 기술 |
+
+도면은 그리드·좌표/영역·대표 단면으로 충분히 구체적으로 작성하되 매 셀의 고도를 지정하지 않는다. 대략 앵커에 허용 이동 반경을 부여하고, 고정된 사건/거리/방향/수위만 hard로 명시. hard 예: 필수 루트, 물막/차단과 사격창, 실제 목표. soft 예: 숲 밀도와 능선 윤곽, 길의 굴곡. 미세 굴곡과 자연물 세부 위치는 generator에 위임.
+
+## 2. Generate — Plan을 실제 초안으로
+Markdown 기획에서 공통 `.mapplan.json` recipe를 작성. 지도 크기/격자, Play Bounds/Camera Bounds, 전체 preset/seed, 지역별 mask/style/고저차·noise/feather, feature/anchor/route, 수원/유출/하류, density 및 보호 영역, 필요한 explicit placement, 안정 ID와 요구사항. 파라미터를 의미에 맞춰 AI가 결정하고 기본값을 적극 활용. 예를 들어 큰 절벽이 필요하면 'cliff'와 drop 범위, 폭포는 source/outlet/downstream을 사용; raw arrays 작성 금지.
+- MAP-DRAFT 1에서 실제 확정된 CLI/GUI의 help/schema와 examples를 사용. 예시(명령 이름은 구현 정본 우선): `node topview/tools/cte-map-cli.mjs draft stage.mapplan.json stage.draft.hmap.json`, `assess stage.draft.hmap.json stage.mapplan.json`. 동일 generatorVersion/seed로 재현.
+- 결과 HMAP을 실제 에디터에서 열어 3D 기본·먼 줌 및 필요한 낮은 시점, 등고선/단면, actual receipt를 비교. 1~3개 정도 의미 있는 후보 seed부터 선택; 무한 seed 탐색/여러 후보마다 전체 전투 검수 금지. hard 위반·실제 자연스러움, 전술 위치 관계, minimal earthwork, soft 비교. 실패 진단을 보고 기획에서 허용된 범위 내 param/region/route 조정. hard 의도를 바꾸는 경우 명시 변경 기록, 필요한 사용자 결정. AI가 terrain arrays를 재작성하여 수치만 맞추거나 보기 좋다는 이유로 mandatory route/목표 제거 금지.
+- 초안 단계에는 실제 terrain/water/route/material/natural scenery가 존재한다. 모든 임무 이벤트까지 자동 생성할 필요 없음. 별도 지원이 필요한 동굴/복층/특수 충돌은 blocker로 인계. 선택한 seed/recipe/실제 generated map/receipt 보존 후 수동 편집본으로 복제.
+
+## 3. Refine — AI/사람이 맵에디터로 완성
+순서: 지형 큰 관계 검토 → 필수 동선/거점/수계/사격점의 국소 보정 → 주요 기능 오브젝트/구조물/배우 → 몬스터/증원과 자연물·재질 마감 → Location Note의 실제 이벤트/컷씬 구현.
+- 기존 Context Fill/Sketch/Path Grading/Naturalize/Stamp/Auto Surface/고도 브러시/수역/자유 방향 구조물 및 PERF-VEG 배치·경사 적응 사용. GUI나 같은 공통 저작 명령으로 국소 조형. 필수 산길은 먼저 기존 경사를 이용하고 안부/우회·실제 폭을 확인, 필요한 부분만 깎는다. 부분 grade 성공을 전체 연결로 간주 금지. 확정 지형의 보호 영역 및 외부 source/ID 보존, 전체 형상 변경은 regenerate/recipe 수정부터.
+- 자동 자연물은 출발/경로/거점/필수 포격/컷씬 공간의 실제 footprint를 침범하지 않게 선택적으로 재배치·제거. AI가 숲 전체의 개별 나무를 다시 수동으로 심을 필요 없음. 필요하면 지역 density 또는 auto scatter만 수정. 중요한 장승/당목/제단/집/목표는 장의 의미에 따라 직접 배치.
+- 기존 맵의 이벤트 ID/앵커를 actual resolved XYZ/support/actor IDs와 대응시킨다. Location Note는 AI 인계용, 이벤트 자체는 기존 runtime owner/실제 CTE campaign 경로에 구현. 노트 원문/상태/행동과 save/retry/연속 장 보존. 명시 이벤트/스토리 결정 없는 상태에서 몬스터 편성·보상·스킬·승패 무단 변경 금지. 기존 cutscene director와 stage SOP를 사용하고 새 전투/이벤트 엔진 금지.
+- Final HMAP은 저장 시 생성 recipe를 재실행하지 않는다. 지역 재생성은 확정 부분 보호 및 영향 preview, source/변경량/diagnostic 확인, 한 Undo. AI가 적용한 국소 명령/이유/영역, 실제 feature/anchor shift와 원래 요구 대응을 간단히 기록. 사용자가 이미 만든 초안/수동 수정은 보존.
+
+## 4. Validate — 실제 지형 및 플레이
+기존 compiler strict validate/build, generator assess hard/soft/pending, 실제 slope·높이·폭·수위·수계 연결, 모든 필수 경유점/보행 폭 및 접근 제한, 실제 support·포격/반사/타깃을 검사. 장별 설계에 필요한 실제 기예/목표 상태/AI와 컷씬. 기존 CTE F5는 자유 전투이며 캠페인 이벤트/컷씬을 수행하지 않는다는 점을 분명히 구분; 실제 장의 신규 campaign integration 경로에서 별도 이벤트/저장/장간 진행 검수. F5 shot 일치만으로 캠페인 합격 선언 금지.
+- 자연스러움: 동일 2:1/자유 시점에서 큰 산세·비대칭/능선/계류/절벽, 작은 지형 다양성, 연결된 자연 산길과 물가, 재질 및 군집, 여백·외곽, UI/전투 판독성 확인. 원래 좋았던 프리셋의 자연스러운 형상 대비 인공적 평탄화/직각 corridor/반복 지형이 되돌아오지 않아야 함. 실제 화면과 등고선/대표 단면을 남긴다.
+- 게임플레이: start→필수 route/목표, 고저차/사거리/엄폐/탄착, monster 배치와 실제 행동, mission 상태 변화, 우회 불가 조건, 컷씬 normal/skip/reload, 저장/재도전/장간 전환. 해당 장의 특수 요구에 집중. 실패/미검증은 명시. 35° 보행, 0.5m 깊이, 30Hz actual trajectory 및 CTE 지원 범위 보존.
+- 성능: 기존 PERF-VEG/CTE의 측정 재사용. 새 생성·밀집 지도에서 실제 editor/게임 대표 표본만 계측, 모든 장/각 조작 전수 성능 검사 금지. 기능/미술/전술의 개별 합격 구분, 실제 사용자 검수 후 확정.
+
+## 5. 산출물 및 source ownership
+각 장의 위치는 기존 repo 구조와 충돌하지 않게 정한다(예 `game/docs/topview/map-design/<stage>-plan.ko.md`, `topview/editable/cte/<stage>/`). 필수 산출물:
+| 파일 | 의미 |
+|---|---|
+| 장별 설계 Markdown | 서사·전술·공간 관계·수락·기존 ID의 의도 정본 |
+| stage.mapplan.json | 생성기에 전달할 소형 의미 기반 recipe |
+| stage.draft.hmap.json | 선택한 generator의 초기 산출물, 선택 seed/버전/hash와 receipt |
+| stage.hmap.json | 사람이/AI가 편집한 최종 canonical 원천. 유일한 신규 전장 원천 |
+| receipt/검수 기록 | 실제 앵커, 수계, 길/고도, hard/soft/pending, 국소 수정, 미술 및 실제 전투 결과, packet hash |
+| 기존 generated packet 및 campaign/events/cutscene 변경 | 실제 runtime이 소비하는 산출물. 원천에서 정식 build, 수동 수정 금지 |
+
+생성 초안과 최종본을 같은 파일로 덮어쓰지 않는다. 초안 원형을 유지해 언제든 비교/재현 가능하게 한다. 불필요하게 모든 시도 후보의 대형 HMAP/스크린샷을 커밋하지 않는다. 실제 선택된 초안 및 최종본, 필요한 증거만. 단계별 승인/branch/commit/회귀 및 남은 문제 기록. 별도 운영 승인 전 master 캠페인 교체/Pages 배포하지 않는다.
+
+## 6. 적용 순서
+MAP-DRAFT 1은 공통 인프라 및 3개 독립 기술 sample. MAP-DRAFT 2=CTE2는 01/02 실제 제작 파일럿, 그 결과에 따라 SOP/param default 정리 및 국소 결함 수정. 사용자 검수 후 CTE3=03~10. 장 05의 독립 물폭포 기술 표본은 15m 남동향 폭포/수계/접근로 검증용이며 실제 동적 물막·주박목/물길진/탄도·구판 이벤트 구현은 05 본편 작업에서 별도 검수. 2막 동굴·도시·해안·하늘우물·무명사로 확장 시 해당 공간 인프라/tileset/에셋을 연계하되 같은 Plan/Generate/Refine/Validate와 최종 원천 규격 유지. 일반 heightfield로 표현 불가능한 구조를 억지로 평면화하지 않는다.
