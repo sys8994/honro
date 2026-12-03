@@ -114,7 +114,16 @@ function routeBetween(packet,from,to,r=.28){
  if(points.slice(1).some((p,i)=>!mov.walk(points[i],p,r).complete||!mov.walk(p,points[i],r).complete))return [];
  return points;
 }
+function denseRoute(packet,points){
+ const out=[points[0]];
+ for(let i=1;i<points.length;i++){
+   const a=points[i-1],b=points[i],n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/.3));
+   for(let k=1;k<=n;k++){const f=k/n,p=packet.editorMovement.surfaceAt(a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f,Infinity,a.surfaceId)??packet.editorMovement.surfaceAt(a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f);if(!p)throw Error('missing route support');out.push(p);}
+ }
+ return out;
+}
 const length=points=>points.slice(1).reduce((s,p,i)=>s+Math.hypot(p.x-points[i].x,p.y-points[i].y,p.z-points[i].z),0);
+const downhill=points=>points.slice(1).reduce((s,p,i)=>s+Math.max(0,points[i].z-p.z),0);
 function paintOutsideRoute(map,points){
  const {grid:{width,height,origin:[ox,oy],cellMeters:m}}=map,paint=[];
  const dseg=(p,a,b)=>{const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((p[0]-a.x)*dx+(p[1]-a.y)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(p[0]-a.x-t*dx,p[1]-a.y-t*dy);};
@@ -197,7 +206,7 @@ for(const off of [0,-2,2,-4,4]){
    full=fullPacket(map);route=routeBetween(full,departure,start);
   }
   if(!route.length)throw Error('actual departure-to-start walk failed');
-  const len=length(route),routeStart=route[0],routeEnd=route.at(-1);
+  const firstDense=denseRoute(full,route),len=length(firstDense),routeStart=route[0],routeEnd=route.at(-1);
   if(stage===1&&(len<9.6||len>14.4||routeEnd.z-routeStart.z<.6||routeEnd.z-routeStart.z>1.5))throw Error('01 walk length or rise outside signature target: '+len+'m / '+(routeEnd.z-routeStart.z)+'m');
   paintOutsideRoute(map,route);
   const placements=propsAt(map,center,departure,route,cfg);
@@ -208,8 +217,8 @@ for(const off of [0,-2,2,-4,4]){
   const usable=sampleCamp(full,center);
   if(!usable||usable.delta>.45)throw Error('usable camp 6x6 support failed');
   route=routeBetween(full,departure,start);if(!route.length)throw Error('props blocked departure');
-  const finalLen=length(route),rise=route.at(-1).z-route[0].z;
-  if(stage===1&&(finalLen<9.6||finalLen>14.4||rise<.6||rise>1.5))throw Error('final 01 route length/rise invalid');
+  const measured=denseRoute(full,route),finalLen=length(measured),rise=route.at(-1).z-route[0].z;
+  if(stage===1&&(finalLen<9.6||finalLen>14.4||rise<.6||rise>1.5||downhill(measured)>.28))throw Error('final 01 route length/rise/downhill invalid '+JSON.stringify({len:finalLen,rise,downhill:downhill(measured)}));
   const fixed=buildCtePacket(map,catalog,{draft:true});
   const centerPoint=onGround(full,center);
   const oldMovement=fixed.editorMovement;
@@ -238,7 +247,7 @@ for(const off of [0,-2,2,-4,4]){
   const cam={target:xyz(centerPoint),directionTowardStart:heading,suggestedPitchDegrees:stage===1?34:40,suggestedSpanMeters:stage===1?18:23,terrainBounds:fullBounds(map),note:'camera proposal only; runtime owns final framing and clipping'};
   const result={ok:true,stage,locationId:locId,name:cfg.name,sourceMapId:old.mapId,sourcePacketRevision:oldReceipt.packetRevision,packetRevision:assessment.receipt.packetRevision,
     sourceGrid:old.grid,grid:map.grid,playBounds:pb,oldCameraBounds:cteBounds(old).cameraBounds,combatPreservation:check,commands,removedExteriorGeneratedIds:[...new Set(removed)],usable6x6:usable,center:xyz(centerPoint),heading,
-    departure:{from:xyz(route[0]),to:xyz(route.at(-1)),route:route.map(xyz),length:r2(finalLen),rise:r2(rise),verifiedBidirectional:true,secondsAt1p2mps:r2(finalLen/1.2),signatureTimingActual:'NOT PLAYED'},
+    departure:{from:xyz(route[0]),to:xyz(route.at(-1)),route:route.map(xyz),length:r2(finalLen),rise:r2(rise),downhill:r2(downhill(measured)),samples:measured.map(xyz),verifiedBidirectional:true,secondsAt1p2mps:r2(finalLen/1.2),signatureTimingActual:'NOT PLAYED'},
     assets:placements,scene:cfg.scene,cameraProposal:cam,sockets:socketFacts,
     gameplay:'NOT VERIFIED; existing campaign gates retained',runtime:'MR-1 schema/API, camera/lighting/interaction/continuity pending',
     direct:false,sharedWithStage:stage===9?10:null};
@@ -258,6 +267,14 @@ await write(out+'/rest-assessment.mapplan.json',extendedPlan);
 await write(out+'/rest-authoring.receipt.json',result);
 await write(evidence(stage)+'/rest-authoring.receipt.json',result);
 console.log('MR-MAP',stage,JSON.stringify({center:result.center,len:result.departure.length,rise:result.departure.rise,props:result.assets.placed.length,issues:result.assets.failed,combat:result.combatPreservation}));
+if(stage===1){
+ const preview=setMapBounds(structuredClone(map),{playBounds:fullBounds(map)});
+ const p=buildCtePacket(preview,catalog,{draft:true}),ix=indexMapRows(preview),ed=createEditorPlacements(p,catalog,ix);
+ for(const [id,asset,team,xy] of [['rest-preview-seolo','seolo','player',result.departure.from.slice(0,2)],['rest-preview-innkeeper','village_woman','neutral',result.sockets.innkeeper.xy]]){
+   const row={id,asset,kind:'unit',team,x:xy[0],y:xy[1],radius:.18,surfaceId:sourceSurface};const v=ed.preview(row);if(!v.issue){writeMapRow(preview,ix,'entities',id,row);ed.update(new Set([id]),ix);}
+ }
+ if(!ed.issues().length){await write(output+'/scratch/01-preview.hmap.json',preview);}
+}
 if(stage===9){
  const ten=await read(folder(10)+'/final.hmap.json'),p10=await read(folder(10)+'/plan.mapplan.json'),r10=await read(folder(10)+'/final.receipt.json');
  // One shared exterior source. Replace only the same static terrain, water and props.
