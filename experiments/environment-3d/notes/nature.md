@@ -2,7 +2,7 @@
 
 ## 참조와 형태
 
-- 소나무의 2D 기준은 [연목 원화](../../../topview/assets/props/pine_a.png), [기존 Blender 시점 가이드](../../../topview/assets/source/pine-camera-study.jpg), [실제 전장 기본 줌](../../../game/docs/topview/evidence/art-bible/default-field.jpg)이다. 비스듬한 줄기를 축으로 노송의 늙은 아래 가지는 내려앉았다가 말단이 들리며, 위로 자란 중심축 끝에서 가장 높은 수관을 만든다. 가지별로 치수와 위치를 직접 저작하고 가지 끝을 따라 소수의 비대칭 수관을 배치했다. 줄기와 뿌리는 같은 접지 원점에 둔다.
+- 소나무의 2D 기준은 [연목 원화](../../../topview/assets/props/pine_a.png), [기존 Blender 시점 가이드](../../../topview/assets/source/pine-camera-study.jpg), [실제 전장 기본 줌](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/art-bible/default-field.jpg)이다. 비스듬한 줄기를 축으로 노송의 늙은 아래 가지는 내려앉았다가 말단이 들리며, 위로 자란 중심축 끝에서 가장 높은 수관을 만든다. 가지별로 치수와 위치를 직접 저작하고 가지 끝을 따라 소수의 비대칭 수관을 배치했다. 줄기와 뿌리는 같은 접지 원점에 둔다.
 - 큰 바위의 2D 기준은 [연목 큰 바위](../../../topview/assets/props/rock_large.png)와 같은 전장 화면이다. 주 바위의 기울어진 화강암 윗면, 방향이 다른 큰 절리면, 바닥에 들러붙은 두 파편을 저작했다. 이끼는 윗면과 파편 사이 습한 면에 집중한다. 큰 바위의 겉보기 크기와 청회색 암면은 [탑뷰 아트 바이블](../../../game/docs/topview/ART_BIBLE_ACT1.md)을 따른다.
 - 수관, 수피, 석영·장석과 지의류 질감은 이 실험의 Blender Python이 UV 맵과 함께 생성한다. 기존 PNG를 눈으로 참조했고 원화 픽셀·외부 자산·유료 서비스는 사용하지 않았다.
 

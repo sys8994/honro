@@ -8,8 +8,8 @@
 
 | 구간/카메라 | 전 | 후 |
 |---|---|---|
-| 3장 잔교~오른쪽 창고, (2100,1450,0.24) | [기준](before-stage03-wide.png) | [개선](after-stage03-wide.png) |
-| 18장 시작점 아래, (1200,6200,0.5) | [기준](before-stage18-normal.png) | [개선](after-stage18-normal.png) |
+| 3장 잔교~오른쪽 창고, (2100,1450,0.24) | [기준](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/terrain-depth-volumes/before-stage03-wide.png) | [개선](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/terrain-depth-volumes/after-stage03-wide.png) |
+| 18장 시작점 아래, (1200,6200,0.5) | [기준](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/terrain-depth-volumes/before-stage18-normal.png) | [개선](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/terrain-depth-volumes/after-stage18-normal.png) |
 
 ## 개선 범위
 
@@ -22,7 +22,7 @@
 
 ## 필요한 확인
 
-[전 기록](before-checks.json), [후 기록](after-checks.json), [빌드 자산 보존](preserved-assets.json).
+[전 기록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/terrain-depth-volumes/before-checks.json), [후 기록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/terrain-depth-volumes/after-checks.json), [빌드 자산 보존](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/terrain-depth-volumes/preserved-assets.json).
 
 - 두 화면 page error 0. terrain/units/markers/events/objectives 렌더 전후 동일. source campaign/충돌·이동·몬스터·이벤트/카메라 데이터는 수정하지 않았다.
 - prepare 1회, 동일 포즈 반복 렌더의 타일 생성 증가 0. 3장 타일 bytes 21,300,480, 18장 15,975,360으로 기준과 같다.

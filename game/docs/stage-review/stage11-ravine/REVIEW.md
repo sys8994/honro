@@ -2,7 +2,7 @@
 
 기준 master `924076800c76d25929bd6151f9d0f8fbd7e7a031`. 브랜치 `stage/act2-ch11-refinement`. 부모에게 실제 화면과 검수 결과를 보고한 뒤 통합 순서를 확인한다. 아직 master/Pages 반영 후보에 대한 부모 판단 전이다.
 
-최종 종합 캡처와 직접 픽셀 검수를 마쳤다. 최종 소스는 `ba61515be8b3b92db51f488e610708eed27c68fc`이며 [최종 검수](FINAL_REVIEW.md)와 [원본 24개 목록/해시](FINAL_REVIEW.json)를 참조한다. 아래 체크포인트의 미완료 상태는 당시 기록이며 이번 검수로 후속 완료했다. master 통합과 부모의 미술 판단은 아직 대기한다.
+최종 종합 캡처와 직접 픽셀 검수를 마쳤다. 최종 소스는 `ba61515be8b3b92db51f488e610708eed27c68fc`이며 [최종 검수](FINAL_REVIEW.md)와 [원본 24개 목록/해시](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/stage11-ravine/FINAL_REVIEW.json)를 참조한다. 아래 체크포인트의 미완료 상태는 당시 기록이며 이번 검수로 후속 완료했다. master 통합과 부모의 미술 판단은 아직 대기한다.
 
 ## 설계 카드와 보존 범위
 

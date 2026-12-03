@@ -8,9 +8,9 @@
 
 | 장 | 실제 화면 | 플레이에 연결되는 지형 |
 |---|---|---|
-| 2장 강 건너 상여길 | [감시대와 첫 다리 전후](evidence/guided-terrain/comparison-2.jpg) | 북안 고지·감시대 비탈, 남안의 행렬과 두 건널목. 이전 회색 중첩면을 고도 경계와 남쪽 계곡으로 교체했다. |
-| 5장 폭포 틈의 한 발 | [수원과 의식 사선 전후](evidence/guided-terrain/comparison-5.jpg) | 6단, 312px 낙차. 상류와 하단 수역이 낙수 폭 전체를 받는다. 동굴에 매듭을 두고, 닫힌 때와 진을 붙든 때의 양쪽 낙수와 중앙 사선을 확인했다. |
-| 10장 소단 | [신수 제단 전후](evidence/guided-terrain/comparison-10.jpg) | 신수의 뿌리터를 한 단 올리고 실제 석계를 냈다. 두 수신처·제단·동쪽 외문을 기존 사건과 연결했다. |
+| 2장 강 건너 상여길 | [감시대와 첫 다리 전후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/guided-terrain/comparison-2.jpg) | 북안 고지·감시대 비탈, 남안의 행렬과 두 건널목. 이전 회색 중첩면을 고도 경계와 남쪽 계곡으로 교체했다. |
+| 5장 폭포 틈의 한 발 | [수원과 의식 사선 전후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/guided-terrain/comparison-5.jpg) | 6단, 312px 낙차. 상류와 하단 수역이 낙수 폭 전체를 받는다. 동굴에 매듭을 두고, 닫힌 때와 진을 붙든 때의 양쪽 낙수와 중앙 사선을 확인했다. |
+| 10장 소단 | [신수 제단 전후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/guided-terrain/comparison-10.jpg) | 신수의 뿌리터를 한 단 올리고 실제 석계를 냈다. 두 수신처·제단·동쪽 외문을 기존 사건과 연결했다. |
 
 ## 바꾼 소유권
 
@@ -40,21 +40,21 @@ Tiled의 지면 투영 도형을 장별 원천으로 채택했다. 구역을 그
 
 | 회 | 관측과 조치 | 다음 확인 |
 |---|---|---|
-| 1 | [시험장 최초 화면](evidence/guided-terrain/01-lab.jpg)에서 절벽 앞면이 회색 직각 띠로 끊겼다. 감시대 단의 꺾임을 다시 그리고 암벽 전용 표본을 추출했다. | 계단 절개와 건물 접지 |
-| 2 | [같은 카메라의 계단](evidence/guided-terrain/02-stairs.jpg)에서 열린 통로와 층 구분을 확인했다. 평탄면과 앞면의 재질 위계를 나누고 계단 옆면을 어둡게 했다. | 긴 암면에서 재질 반복 |
-| 3 | [시험장 폭포](evidence/guided-terrain/03-falls.jpg)와 [다른 시각](evidence/guided-terrain/03-falls-next.jpg)에서 물은 움직였으나 균일한 커튼, 암면 반복과 곧은 상단선이 눈에 띄었다. 이후 상단·벽면·발치를 분리하고 물줄기별 프레임을 겹쳤다. | 큰 낙차에서 물줄기 사이 이음 |
-| 4 | [6단에 적용한 초기 의식장](evidence/guided-terrain/04-falls.jpg)에서 취수구와 소는 연결됐지만 원래 바위매듭이 놓일 동굴의 형태가 사라졌다. 기존 동굴 원화와 낙수 프레임을 소켓 라이브러리로 옮겼다. | 진을 세웠을 때 실제 표적을 가리는지 |
-| 5 | [다시 그린 낙수](evidence/guided-terrain/05-native-waterfall-closed.jpg)에서 낙수 세부가 살아났고, 중앙 높이에는 틈이 보였다. 물길진의 입술을 실제 북서–남동 방향으로 놓고 매듭·가림 순서를 맞췄다. | 닫힘/열림에 같은 실탄이 다르게 반응하는지 |
-| 6 | [실제 의식으로 열린 중앙](evidence/guided-terrain/06-native-waterfall-held.jpg)을 판독했다. 동굴과 매듭을 분리해 그리고 앞쪽 물만 배우 위에 그린다. [닫힌 연속 프레임](evidence/guided-terrain/06-native-closed-running.webp) · [열린 연속 프레임](evidence/guided-terrain/06-native-held-running.webp) | 일반 낙수 모듈에서도 높이 변경이 가능한지 |
-| 7 | Tiled에서 수원·지대를 3→4단으로 저장했다. [높아진 일반 폭포](evidence/guided-terrain/07-raised.jpg)와 [우클릭 계단 도착](evidence/guided-terrain/07-raised.json)을 확인했다. 클릭 왕복 오차는 0이었다. 망루를 수면으로 옮긴 복사본에서는 [에디터가 물체를 선택하고 거부](evidence/guided-terrain/editor-negative.jpg)했다. | 암벽 질감의 반복과 장별 장소 차이 |
-| 최종 | [계단 이동과 HUD 발사](evidence/guided-terrain/final-input.json), [패닝 전](evidence/guided-terrain/final-void.jpg)·[후](evidence/guided-terrain/final-void-pan.jpg)에서 카메라 오프셋과 마스크를 확인했다. 2·5·10장에 공터·기슭·신수 뿌리터의 표면 재질과 실제 생성자의 출현점을 명시했다. | 다른 장의 구조는 해당 장의 이전 시 별도로 검수 |
+| 1 | [시험장 최초 화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/guided-terrain/01-lab.jpg)에서 절벽 앞면이 회색 직각 띠로 끊겼다. 감시대 단의 꺾임을 다시 그리고 암벽 전용 표본을 추출했다. | 계단 절개와 건물 접지 |
+| 2 | [같은 카메라의 계단](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/guided-terrain/02-stairs.jpg)에서 열린 통로와 층 구분을 확인했다. 평탄면과 앞면의 재질 위계를 나누고 계단 옆면을 어둡게 했다. | 긴 암면에서 재질 반복 |
+| 3 | [시험장 폭포](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/guided-terrain/03-falls.jpg)와 [다른 시각](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/guided-terrain/03-falls-next.jpg)에서 물은 움직였으나 균일한 커튼, 암면 반복과 곧은 상단선이 눈에 띄었다. 이후 상단·벽면·발치를 분리하고 물줄기별 프레임을 겹쳤다. | 큰 낙차에서 물줄기 사이 이음 |
+| 4 | [6단에 적용한 초기 의식장](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/guided-terrain/04-falls.jpg)에서 취수구와 소는 연결됐지만 원래 바위매듭이 놓일 동굴의 형태가 사라졌다. 기존 동굴 원화와 낙수 프레임을 소켓 라이브러리로 옮겼다. | 진을 세웠을 때 실제 표적을 가리는지 |
+| 5 | [다시 그린 낙수](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/guided-terrain/05-native-waterfall-closed.jpg)에서 낙수 세부가 살아났고, 중앙 높이에는 틈이 보였다. 물길진의 입술을 실제 북서–남동 방향으로 놓고 매듭·가림 순서를 맞췄다. | 닫힘/열림에 같은 실탄이 다르게 반응하는지 |
+| 6 | [실제 의식으로 열린 중앙](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/guided-terrain/06-native-waterfall-held.jpg)을 판독했다. 동굴과 매듭을 분리해 그리고 앞쪽 물만 배우 위에 그린다. [닫힌 연속 프레임](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/guided-terrain/06-native-closed-running.webp) · [열린 연속 프레임](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/guided-terrain/06-native-held-running.webp) | 일반 낙수 모듈에서도 높이 변경이 가능한지 |
+| 7 | Tiled에서 수원·지대를 3→4단으로 저장했다. [높아진 일반 폭포](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/guided-terrain/07-raised.jpg)와 [우클릭 계단 도착](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/guided-terrain/07-raised.json)을 확인했다. 클릭 왕복 오차는 0이었다. 망루를 수면으로 옮긴 복사본에서는 [에디터가 물체를 선택하고 거부](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/guided-terrain/editor-negative.jpg)했다. | 암벽 질감의 반복과 장별 장소 차이 |
+| 최종 | [계단 이동과 HUD 발사](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/guided-terrain/final-input.json), [패닝 전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/guided-terrain/final-void.jpg)·[후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/guided-terrain/final-void-pan.jpg)에서 카메라 오프셋과 마스크를 확인했다. 2·5·10장에 공터·기슭·신수 뿌리터의 표면 재질과 실제 생성자의 출현점을 명시했다. | 다른 장의 구조는 해당 장의 이전 시 별도로 검수 |
 
 ## 자동 검사와 플레이 범위
 
-- 생성기 검사 17개. 수상 기초, 산문·다리·절벽 점유, 허용되지 않은 접지/높이, 없는 수원과 낙수구, 잘못된 계단과 증원, 호위길 단절, 투사체 정책, 연결부 제거와 높이 재생성을 검사한다. 망루 하나를 시험장 강 위에 옮긴 뒤 실제 `npm run build`가 종료 코드 1을 반환했다. 원천 복원 후 정상 빌드했다. [빌드 실패 기록](evidence/guided-terrain/negative-build.json)
+- 생성기 검사 17개. 수상 기초, 산문·다리·절벽 점유, 허용되지 않은 접지/높이, 없는 수원과 낙수구, 잘못된 계단과 증원, 호위길 단절, 투사체 정책, 연결부 제거와 높이 재생성을 검사한다. 망루 하나를 시험장 강 위에 옮긴 뒤 실제 `npm run build`가 종료 코드 1을 반환했다. 원천 복원 후 정상 빌드했다. [빌드 실패 기록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/guided-terrain/negative-build.json)
 - 공통 JS 지형·투영 10개와 신규 실맵 검사 9개. 실제 엔진의 20단위 반경으로 7개 연결부를 양방향 이동하고, 두 폭포에서 발점과 탄 통과를 검사했다.
-- 2장에서는 호위 경로와 강 건너 첫 공중 적에 대한 예측·실탄 명중을 확인했다. 5장은 담허의 이탈 시 다시 닫힘, 닫힌 화살 피해 0, 열린 매듭 피해 80을 확인했다. 10장은 두 수신처, 소단과 동쪽 외문, 1막 끝 장면을 기존 장 소유 조건으로 재현했다. [장별 제어 사례](evidence/guided-terrain/final-missions-desktop-missions.json)
-- 세 장 모두 타이틀에서 장을 시작해 이동·발사 후 같은 일반 전투 저장을 다시 열었다. 각 장은 선행 장을 해제한 격리 프로필에서 시작한다. [PC 입력과 재개](evidence/guided-terrain/final-input-desktop.json) · [모바일 터치 에뮬레이션과 재개](evidence/guided-terrain/final-input-touch.json)
+- 2장에서는 호위 경로와 강 건너 첫 공중 적에 대한 예측·실탄 명중을 확인했다. 5장은 담허의 이탈 시 다시 닫힘, 닫힌 화살 피해 0, 열린 매듭 피해 80을 확인했다. 10장은 두 수신처, 소단과 동쪽 외문, 1막 끝 장면을 기존 장 소유 조건으로 재현했다. [장별 제어 사례](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/guided-terrain/final-missions-desktop-missions.json)
+- 세 장 모두 타이틀에서 장을 시작해 이동·발사 후 같은 일반 전투 저장을 다시 열었다. 각 장은 선행 장을 해제한 격리 프로필에서 시작한다. [PC 입력과 재개](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/guided-terrain/final-input-desktop.json) · [모바일 터치 에뮬레이션과 재개](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/guided-terrain/final-input-touch.json)
 
 ## 남은 범위
 

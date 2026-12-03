@@ -16,7 +16,7 @@
 | request abort fallback |120/120|0/0|0/0|1/1|0/0|
 |8초 timeout fallback |120/120|0/0|0/0|1/1|0/0|
 
-error 상태의 최초 폴백 paint는1회다. 반복120회 후 fallbackPaints와 vectorBuilds도 그대로1이었다. 실제 raster pixels도 동일했다. 기존 원본 identity 변경은1회 paint, 같은 변경 원본120회0, portrait와 무관한 HP/좌표 변화0, 원래 identity 복귀1회를 확인했다. 정상 ready/abort/timeout을 모두 구분해 [전](evidence/repaint-before.json)·[후](evidence/repaint-after.json)에 보존한다. 과거 probe 종료의 보류 route 취소 콜백 노이즈는 계측 도구의 종료 문제이며 앱 예외가 아니다. 최종 도구는 route를 명시 정리한다.
+error 상태의 최초 폴백 paint는1회다. 반복120회 후 fallbackPaints와 vectorBuilds도 그대로1이었다. 실제 raster pixels도 동일했다. 기존 원본 identity 변경은1회 paint, 같은 변경 원본120회0, portrait와 무관한 HP/좌표 변화0, 원래 identity 복귀1회를 확인했다. 정상 ready/abort/timeout을 모두 구분해 [전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/approved-portrait-ui-20261022/evidence/repaint-before.json)·[후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/approved-portrait-ui-20261022/evidence/repaint-after.json)에 보존한다. 과거 probe 종료의 보류 route 취소 콜백 노이즈는 계측 도구의 종료 문제이며 앱 예외가 아니다. 최종 도구는 route를 명시 정리한다.
 
 ## 부모 clean 설오 입력과 provenance
 
@@ -31,9 +31,9 @@ error 상태의 최초 폴백 paint는1회다. 반복120회 후 fallbackPaints�
 
 config의 `identityMaster/identityMasterSha256`는 승인 identity 기준, `source/sourceSha256`는 실제 인코딩 입력이다. encoding schema2도 `identityMaster*`와 `encodingSource*`를 구분한다. lossless channel 비교는 **실제 encodingSource PNG 대 WebP**에만 적용하며 알파·alpha>0 RGB 차이0이다. 완전 투명 픽셀의 보이지 않는 RGB는 코덱에 의해 달라질 수 있다.
 
-최종 입력4종 합계7,661,632B→WebP3,866,070B, 모두1024×1536. crop/resize/filter/색보정 없이 기존 무손실 WebP 인코딩만 했다. [인코딩 보고서](../../../shared/assets/portraits/approved-v1/encoding.json), [출처 검증](evidence/source-provenance.json).
+최종 입력4종 합계7,661,632B→WebP3,866,070B, 모두1024×1536. crop/resize/filter/색보정 없이 기존 무손실 WebP 인코딩만 했다. [인코딩 보고서](../../../shared/assets/portraits/approved-v1/encoding.json), [출처 검증](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/approved-portrait-ui-20261022/evidence/source-provenance.json).
 
-clean PNG의 좌상·우상·상단 중앙·100,100 alpha0과1024×1536을 확인했다. 우하단은 의상이 닿는 alpha252 픽셀이며 임의로 지우지 않았다. 실제 배포 canvas의 양쪽 위 코너도 alpha0이다. **실제 대사창의 이전 설오 검정 모서리 잔류는 제거됐다.** [동일 UI의 이전/clean 사진](evidence/seoro-before-after-ui.jpg), [현재 전체 화면](evidence/desktop-seoro.jpg), [alpha 검사](evidence/seoro-alpha.json). 원본을 투명 원본이었다고 소급 설명하지 않는다.
+clean PNG의 좌상·우상·상단 중앙·100,100 alpha0과1024×1536을 확인했다. 우하단은 의상이 닿는 alpha252 픽셀이며 임의로 지우지 않았다. 실제 배포 canvas의 양쪽 위 코너도 alpha0이다. **실제 대사창의 이전 설오 검정 모서리 잔류는 제거됐다.** [동일 UI의 이전/clean 사진](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/approved-portrait-ui-20261022/evidence/seoro-before-after-ui.jpg), [현재 전체 화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/approved-portrait-ui-20261022/evidence/desktop-seoro.jpg), [alpha 검사](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/approved-portrait-ui-20261022/evidence/seoro-alpha.json). 원본을 투명 원본이었다고 소급 설명하지 않는다.
 
 ## 유지한 API·갱신 소유권
 
@@ -47,20 +47,20 @@ clean PNG의 좌상·우상·상단 중앙·100,100 alpha0과1024×1536을 확�
 
 병합 충돌은 generated HTML/web와 BUG_LOG뿐이었다. BUG_LOG 양쪽 내용을 유지하고 공개 c5b51319 생성물 기준으로 공통 rebuild했다. c5b51319의 공개 web351개 파일을 byte-identical하게 보존해 기존 cached entrypoint도 유지한다.
 
-c5b51319와 shared/build.mjs·전체 shared/data/map/engine·world renderer·11/13 미술 source·BGM 파일/source가 동일하다. main.js는 portrait/drawPortraits 두 멤버를 제외하면 원문 전체가 같아 audio/frame/paused dirty 보호를 확인했다. [보존·ancestry 기록](evidence/master-preservation.json).
+c5b51319와 shared/build.mjs·전체 shared/data/map/engine·world renderer·11/13 미술 source·BGM 파일/source가 동일하다. main.js는 portrait/drawPortraits 두 멤버를 제외하면 원문 전체가 같아 audio/frame/paused dirty 보호를 확인했다. [보존·ancestry 기록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/approved-portrait-ui-20261022/evidence/master-preservation.json).
 
 공통 Game/Workshop/직접 Playtest build·syntax·새 portrait browser18항목·async 수명4경계·request/decode 및 실제 repaint3상태·Native identity를 통과했다. Native vector framing96비교/비주인공4도 f827의 동일 portrait runtime에서 통과했다. 새 master 뒤에는 관련 연결/소유권/기존 pause 검사만 갱신했으며 긴 성능3회나 전체 캠페인은 반복하지 않았다.
 
-pause 검사의 기존 '8 frame 후에도720ms focus가 남아야 함'은 느린 호스트에서 실제 시간이 먼저 만료되어 실패했다. deadline 시작/보존·경과시간을 함께 확인하도록 검사만 고쳤다. 최종8 frame elapsed443ms/duration720ms·실제 focus 유지 및 이후 안정화가 통과했다. 제품 clock/애니메이션을 변경하지 않았다. [최종 pause](evidence/pause-boundaries.json), [이전 시간 가정 실패](evidence/pause-prior-frame-assumption.txt).
+pause 검사의 기존 '8 frame 후에도720ms focus가 남아야 함'은 느린 호스트에서 실제 시간이 먼저 만료되어 실패했다. deadline 시작/보존·경과시간을 함께 확인하도록 검사만 고쳤다. 최종8 frame elapsed443ms/duration720ms·실제 focus 유지 및 이후 안정화가 통과했다. 제품 clock/애니메이션을 변경하지 않았다. [최종 pause](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/approved-portrait-ui-20261022/evidence/pause-boundaries.json), [이전 시간 가정 실패](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/approved-portrait-ui-20261022/evidence/pause-prior-frame-assumption.txt).
 
-13장 단독 검사 원본은 'main.js/portraits.js가934fcabd와 완전히 같아야 함' 가드에서 의도된 초상화 변경 때문에 실패했다. 원본 검사는 수정하지 않았다. `portrait-stage13-preservation.mjs`는 이 두 whole-file equality 가드만 제외하고 같은 나머지 검사를 실행했다. 보호13/다른29장·기존 Library·production plane/배치·순수성·정적 Path 재사용·cached draw 새Path0·sceneVersion invalidation이 통과했다. source preservation과 분리해 기록하며 원본 전체 검사 통과로 숨기지 않는다. [원래 가드 실패](evidence/stage13-original-guard.txt), [적용 가능한 집중 검사](evidence/stage13-focused.txt). optional baselineComparison pixel 대조는 이 실행에서 설정하지 않았다.
+13장 단독 검사 원본은 'main.js/portraits.js가934fcabd와 완전히 같아야 함' 가드에서 의도된 초상화 변경 때문에 실패했다. 원본 검사는 수정하지 않았다. `portrait-stage13-preservation.mjs`는 이 두 whole-file equality 가드만 제외하고 같은 나머지 검사를 실행했다. 보호13/다른29장·기존 Library·production plane/배치·순수성·정적 Path 재사용·cached draw 새Path0·sceneVersion invalidation이 통과했다. source preservation과 분리해 기록하며 원본 전체 검사 통과로 숨기지 않는다. [원래 가드 실패](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/approved-portrait-ui-20261022/evidence/stage13-original-guard.txt), [적용 가능한 집중 검사](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/approved-portrait-ui-20261022/evidence/stage13-focused.txt). optional baselineComparison pixel 대조는 이 실행에서 설정하지 않았다.
 
 Chromium headless/desktop1280×800 및 mobile390×844 모사, 음악 off의 제한이 있다. 물리 Android/Safari·실제 소리·30장 완주·새 표정8종 검사가 아니다. BGM은 source/asset 보존 확인이며 실기기 재생 승인으로 표현하지 않는다.
 
 ## 현재 사진·자료와 충돌 경계
 
-[desktop 대화4종](evidence/desktop-dialogue-base4.jpg) · [mobile 대화4종](evidence/mobile-dialogue-base4.jpg) · [desktop HUD](evidence/desktop-hud.jpg) · [mobile HUD](evidence/mobile-hud.jpg) · [실패 폴백](evidence/mobile-failure.jpg). composite는 실제 screenshot을 크기 변경 없이 배열한 문서 자료이며 source 이미지를 편집하지 않는다.
+[desktop 대화4종](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/approved-portrait-ui-20261022/evidence/desktop-dialogue-base4.jpg) · [mobile 대화4종](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/approved-portrait-ui-20261022/evidence/mobile-dialogue-base4.jpg) · [desktop HUD](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/approved-portrait-ui-20261022/evidence/desktop-hud.jpg) · [mobile HUD](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/approved-portrait-ui-20261022/evidence/mobile-hud.jpg) · [실패 폴백](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/approved-portrait-ui-20261022/evidence/mobile-failure.jpg). composite는 실제 screenshot을 크기 변경 없이 배열한 문서 자료이며 source 이미지를 편집하지 않는다.
 
-[브라우저 결과](evidence/checks.json), [비동기 수명](evidence/lifetime.json), [repaint](evidence/repaint-after.json), [build](evidence/build.txt). 기본 연결 검수/검정 잔류의 옛 사진·문서는 [302 역사 기록](INITIAL_302.md)에 보존한다.
+[브라우저 결과](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/approved-portrait-ui-20261022/evidence/checks.json), [비동기 수명](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/approved-portrait-ui-20261022/evidence/lifetime.json), [repaint](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/approved-portrait-ui-20261022/evidence/repaint-after.json), [build](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/approved-portrait-ui-20261022/evidence/build.txt). 기본 연결 검수/검정 잔류의 옛 사진·문서는 [302 역사 기록](INITIAL_302.md)에 보존한다.
 
 부모의 대사 refactor와 겹칠 수 있는 파일은 기존과 같다: portraits.js; story.js의 drawBust/retained host 호출3곳; main.js portrait/drawPortraits; story-portraits.json의4개 metadata; web-build.mjs의 portrait asset emit 루프. **shared/build.mjs는 최신 master 그대로**이며 대사 branch를 merge/rewrite하지 않았다. source field/검사 도구 외 새로운 미술/실루엣/궤적 변경은 없다. master/Pages는 변경하지 않았고 권한 거부/우회/결과 불명은 없다.

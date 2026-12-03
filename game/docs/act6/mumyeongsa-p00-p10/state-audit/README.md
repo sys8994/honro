@@ -2,7 +2,7 @@
 
 사용자가 직접 실플레이한다는 최신 검수 지시에 따라 편성은 전체 소스에서 대조했다. 전투·이벤트·저장 조건은 앱의 실제 엔진, 장 전용 소유자, 일반 경계 코덱으로 검사했다. 테스트는 접지 위치·차례·피해 상태를 공급한다. 브라우저 입력, 실플레이 라운드와 시간, 난이도별 수행, 실기기 성능은 이번 버전에서 미실측이다. 이전 버전의 화면과 입력 증거를 보존했다.
 
-런타임 후보는 `aeee6e8e78c7e4fc0182b736eca6200774796517`이다. 상태 검사와 아래 빌드 증거가 이를 참조한다. [상태 검사 원자료](native-state.json) · [일반 앱 빌드 파일과 로컬 HTTP](local-build.json)
+런타임 후보는 `aeee6e8e78c7e4fc0182b736eca6200774796517`이다. 상태 검사와 아래 빌드 증거가 이를 참조한다. [상태 검사 원자료](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/state-audit/native-state.json) · [일반 앱 빌드 파일과 로컬 HTTP](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/state-audit/local-build.json)
 
 ## 58·59 피날레
 
@@ -37,10 +37,10 @@
 
 - **51·52** 실제 임무 소유자로 51 경계암귀 사망과 네 발점, 52 설오 투사체의 지지석 직격·석교 경비 해소·소단 종터·네 명 집합 순서를 확인했다. 두 장의 패배 상태는 전환 기록을 만들 수 없다.
 - **53~56** 53 진목, 54 M09·차트, 55 바깥 세 앵커·종터, 56 정상 탈출·역류의 필수 서명 조건을 실제 코덱에 넣어 확인했다. 임무 전체의 실제 전투는 앞선 입력 증거를 참고한다. [B](../native-b/README.md) · [C](../torn-eave/README.md) · [소단](../sodan-thread/README.md) · [실내 D](../d-interior/README.md)
-- **57** 돌단의 담허가 엔진 피해로 390→0이면 명시적 패배 원인 표시, D 봉쇄, 쓰기 0, 동일한 서명 57 재시도. 살아 있는 담허는 곽진 경로와 네 원본의 D 접지를 거쳐 서명 58을 만든다. 기존 실제 A14 사망 무응답, 생존 배우 거리 153.1 중단은 다른 기록이다. [이전 사망](../encounters/57-body-loss-before-outcome.json) · [연속 검수의 거리](../continuous/README.md)
+- **57** 돌단의 담허가 엔진 피해로 390→0이면 명시적 패배 원인 표시, D 봉쇄, 쓰기 0, 동일한 서명 57 재시도. 살아 있는 담허는 곽진 경로와 네 원본의 D 접지를 거쳐 서명 58을 만든다. 기존 실제 A14 사망 무응답, 생존 배우 거리 153.1 중단은 다른 기록이다. [이전 사망](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/encounters/57-body-loss-before-outcome.json) · [연속 검수의 거리](../continuous/README.md)
 - **58·59** 대도사·원혼, 양쪽 전선과 앞발, 패배 후 직전 저장 보존, 정상 R·59와 60 서명은 위 표와 원자료에 기록했다.
-- **60** 무전투 두 혼을 엔진이 걷게 한 뒤 네 발점, 휘겸의 수비대 추모, 마지막 프레임 권한, 완료 영수증, 실제 타이틀 콜백을 확인했다. 상태 검수의 화면은 대역을 사용했다. 이전 버전 별도 공개 입력 기록에는 정규 시작에서 기존 여정 표시가 한 번 다시 직렬화된 것이 남아 있다. 60에 들어간 이후 엔딩까지 원본 및 경계 저장은 보존됐다. [이전 60 기록](historical-60-public.json) · [이전 타이틀 화면](historical-60-title.webp)
-- **새·이전 저장** 추적 중인 52~60의 기존 서명 상태 9개를 정상 경계 코덱으로 읽었다. 필수 플래그를 하나씩 제거하고 테스트용 해시를 다시 계산한 상태도 모두 거절했다. 인계 검사는 원래 기록과 바이트를 보존한다. 이전 긴 브라우저 재실행은 최신 지시에 따라 57 도착 뒤 중단했다. [중단 당시 해시](historical-stopped-at-57.json) · [끝까지 도착했던 이전 관측](../continuous/README.md)
+- **60** 무전투 두 혼을 엔진이 걷게 한 뒤 네 발점, 휘겸의 수비대 추모, 마지막 프레임 권한, 완료 영수증, 실제 타이틀 콜백을 확인했다. 상태 검수의 화면은 대역을 사용했다. 이전 버전 별도 공개 입력 기록에는 정규 시작에서 기존 여정 표시가 한 번 다시 직렬화된 것이 남아 있다. 60에 들어간 이후 엔딩까지 원본 및 경계 저장은 보존됐다. [이전 60 기록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/state-audit/historical-60-public.json) · [이전 타이틀 화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/state-audit/historical-60-title.webp)
+- **새·이전 저장** 추적 중인 52~60의 기존 서명 상태 9개를 정상 경계 코덱으로 읽었다. 필수 플래그를 하나씩 제거하고 테스트용 해시를 다시 계산한 상태도 모두 거절했다. 인계 검사는 원래 기록과 바이트를 보존한다. 이전 긴 브라우저 재실행은 최신 지시에 따라 57 도착 뒤 중단했다. [중단 당시 해시](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/state-audit/historical-stopped-at-57.json) · [끝까지 도착했던 이전 관측](../continuous/README.md)
 
 ## 명령과 빌드
 

@@ -1,8 +1,8 @@
 # 상세 모달 및 84개 기예 시연 검수
 
-현재 결과는 **직접 검수 84/84, 주요 효과 확인 84, 부분 확인 0, 미검수 0, 현재 실패 0**이다. 기본기 4 + 사용 기예 60 + 상시 기예 20을 개별 원본 크기로 확인했다. 모든 부가 조건·경지·수치 변형까지 시각 검증했다는 뜻은 아니며 [visual-review.json](visual-review.json)에 스킬별 근거와 한계를 적었다. 자동 기능 판정과 직접 시각 판정은 별도로 기록한다.
+현재 결과는 **직접 검수 84/84, 주요 효과 확인 84, 부분 확인 0, 미검수 0, 현재 실패 0**이다. 기본기 4 + 사용 기예 60 + 상시 기예 20을 개별 원본 크기로 확인했다. 모든 부가 조건·경지·수치 변형까지 시각 검증했다는 뜻은 아니며 [visual-review.json](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/art-review/skill-modal-preview-20261021/visual-review.json)에 스킬별 근거와 한계를 적었다. 자동 기능 판정과 직접 시각 판정은 별도로 기록한다.
 
-부모 검토 후 최신 master `ee73add5`에 스킬 브랜치만 통합하고 원본에서 재빌드했다. 2장·12장 브랜치는 포함하지 않았다. 통합 소스의 선택 검사 결과는 [integration/summary.json](integration/summary.json)에 있다. 원격 push·Pages 배포 결과는 최종 인계 보고를 따른다.
+부모 검토 후 최신 master `ee73add5`에 스킬 브랜치만 통합하고 원본에서 재빌드했다. 2장·12장 브랜치는 포함하지 않았다. 통합 소스의 선택 검사 결과는 [integration/summary.json](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/art-review/skill-modal-preview-20261021/integration/summary.json)에 있다. 원격 push·Pages 배포 결과는 최종 인계 보고를 따른다.
 
 ## 최종 A13 보완
 
@@ -10,7 +10,7 @@
 
 - 경지 1/8 × 1280/360px의 4장면에서 시작→최고점→유도 중→낙하→명중→결과를 각각 촬영하고 직접 열었다. 원래 발판에 접지된 표적에 실제 피해 49/84가 발생한다.
 - 실제 `e.steer` 원함수를 한 번 호출한 입력/반환 벡터를 테스트에서 관찰했다. 누적 유도 방향 보정은 46.66°/75.89°, 관찰한 최고점 이후 낙하는 291.05/281.17이다. 원함수 반환값·좌표·명중 결과를 수정하지 않았다.
-- 프로필·localStorage 불변, 실제 지면 접지, 선택 A13 한 번만 발사, 헤더와 본문 분리, 항상 보이는 44px급 X 검사 통과. pageerror 0. [4실행 결과 및 실제 경로/벡터](a13-homing/checks.json), [실행 로그](a13-homing/browser.log), [빌드 로그](a13-homing/build.log).
+- 프로필·localStorage 불변, 실제 지면 접지, 선택 A13 한 번만 발사, 헤더와 본문 분리, 항상 보이는 44px급 X 검사 통과. pageerror 0. [4실행 결과 및 실제 경로/벡터](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/art-review/skill-modal-preview-20261021/a13-homing/checks.json), [실행 로그](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/art-review/skill-modal-preview-20261021/a13-homing/browser.log), [빌드 로그](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/art-review/skill-modal-preview-20261021/a13-homing/build.log).
 - 높은 탄도에서 화살은 작으므로 단일 정지화면만으로 유도를 단정하지 않는다. 연속 핵심 프레임과 실제 벡터 관찰을 함께 제공한다. 벽 차단·이동 표적·모든 경지의 수치 비교는 이번 선택 검사 범위가 아니다.
 
 | 장면 | 데스크톱 | 360px |
@@ -39,12 +39,12 @@
 
 ## 검수 근거와 중간 기록
 
-- [스킬별 직접 확인과 한계](visual-review.json), [원본 크기 갤러리](index.html), [현재 소스 해시](sources.json).
-- 초기 실엔진 168실행(성장 기예 경지1/8, 무료 기본기는 경지1 고정)과 Chromium 168실행(1280/360px)은 [core.json](audit/core.json), [browser.json](audit/browser.json)에 있다. 이후 변경은 관련 스킬만 재검사했으며 초기 전체 결과를 최신 전체 재실행으로 표기하지 않는다.
+- [스킬별 직접 확인과 한계](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/art-review/skill-modal-preview-20261021/visual-review.json), [원본 크기 갤러리](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/art-review/skill-modal-preview-20261021/index.html), [현재 소스 해시](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/art-review/skill-modal-preview-20261021/sources.json).
+- 초기 실엔진 168실행(성장 기예 경지1/8, 무료 기본기는 경지1 고정)과 Chromium 168실행(1280/360px)은 [core.json](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/art-review/skill-modal-preview-20261021/audit/core.json), [browser.json](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/art-review/skill-modal-preview-20261021/audit/browser.json)에 있다. 이후 변경은 관련 스킬만 재검사했으며 초기 전체 결과를 최신 전체 재실행으로 표기하지 않는다.
 - 기존 시작·핵심·결과 252장 + 모바일 결과 84장, 총336개 원본을 스킬별로 직접 열었다. 보완 장면은 `geometry-visible/`, `archer-focused/`, `mage-focused/`, `sword-focused/`, `occult-focused/`, `a13-homing/`에 있다.
-- 초기 모달 DOM/스크롤/상태 31개와 저장/탭/증감/장착 회귀 139개는 [모달 결과](final-ui/checks.json), [저장/탭 결과](final-ui/save-and-tabs.json)에 보존했다. 360/390/1280 및 844×390, 시작/중간/끝 스크롤, 긴 제목, 44px 버튼, safe area, 0/잠금/최대/SP소진을 확인했다.
+- 초기 모달 DOM/스크롤/상태 31개와 저장/탭/증감/장착 회귀 139개는 [모달 결과](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/art-review/skill-modal-preview-20261021/final-ui/checks.json), [저장/탭 결과](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/art-review/skill-modal-preview-20261021/final-ui/save-and-tabs.json)에 보존했다. 360/390/1280 및 844×390, 시작/중간/끝 스크롤, 긴 제목, 44px 버튼, safe area, 0/잠금/최대/SP소진을 확인했다.
 - 궁수 `e04c27f0`, 도사 `57ca5c08`, 검객 `3623bdcc`, 소단 `28e309be` 순으로 개별 검수 단위를 커밋·푸시했다. 도형4개만 확인한 시점, A13 부분 확인 시점은 중간 상태였으며 현재 미확인 수로 사용하지 않는다.
-- 중간 실패를 삭제하지 않았다. OP04의 저레벨 기력 부족/최종 현재MP 비교, O12의 늦은 캡처, O16의 이전 시연 배치 등은 원본 보고서에 남아 있다. 수정 뒤 선택15종×2폭의 최신 결과는 [occult-focused/latest-checks.json](occult-focused/latest-checks.json)이다. A13의 이전 조준 탐색도 `archer-focused/A13-aim-probe-pending.json`에 역사 기록으로 보존한다.
+- 중간 실패를 삭제하지 않았다. OP04의 저레벨 기력 부족/최종 현재MP 비교, O12의 늦은 캡처, O16의 이전 시연 배치 등은 원본 보고서에 남아 있다. 수정 뒤 선택15종×2폭의 최신 결과는 [occult-focused/latest-checks.json](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/art-review/skill-modal-preview-20261021/occult-focused/latest-checks.json)이다. A13의 이전 조준 탐색도 `archer-focused/A13-aim-probe-pending.json`에 역사 기록으로 보존한다.
 
 ## 보존 범위와 한계
 

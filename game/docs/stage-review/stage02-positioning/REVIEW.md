@@ -1,6 +1,6 @@
 # 2장 연결·엄호 위치 보완 검수
 
-최종 런타임 소스: `324c1631d9a04b993057c4b8f10530df34b1fb23`. 기준 master `57ed06d770fc3a198d49eecb5db31891a5b8d7e8`. 이후 증거/검사 도구 문서 커밋은 런타임 동일. 설계는 [DESIGN.md](DESIGN.md), 캡처 출처는 [sources.json](evidence/sources.json).
+최종 런타임 소스: `324c1631d9a04b993057c4b8f10530df34b1fb23`. 기준 master `57ed06d770fc3a198d49eecb5db31891a5b8d7e8`. 이후 증거/검사 도구 문서 커밋은 런타임 동일. 설계는 [DESIGN.md](DESIGN.md), 캡처 출처는 [sources.json](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/stage02-positioning/evidence/sources.json).
 
 계곡·상여 호송·공중 경고 이벤트는 유지했다. 기존 가지 5개의 떨어진 접속을 이어 상단/중단/하단 엄호 위치로 실제 이동할 수 있게 했다. 가지의 초기 평행 띠 명암을 접합부 굵기·단면 변화로 수정했다. 지상8체는 전위3·물길 단독1·동측 혼합3·출구 단독1. 공중4체, 유한 증원2+2, 행동 상한3, HP/성장 예산은 유지한다. 절벽 본체·바닥·원경·카메라·스토리·참가 캐릭터는 변경하지 않았다.
 

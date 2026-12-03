@@ -23,27 +23,27 @@
 전후는 CTE1.8에서 저장한 산지 계류와 다단 폭포 JSON을 사용했다. 개선본에서는 수계 판본만 2로 지정했다. 카메라 포즈, 조명, 화면 크기를 대응시켰다.
 
 - [산지 시작 지도](../../../topview/evidence/cte18/mountain-stream.hmap.json) · [산지 편집 완료 지도](../../../topview/evidence/cte18/stream-edited.hmap.json)
-- [다단 시작 지도](../../../topview/evidence/cte18/terrace-gates.hmap.json) · [다단 편집 완료 지도](../../../topview/evidence/cte18/terrace-edited.hmap.json) · [마른 물받이](../../../topview/evidence/cte18/dry-catch.hmap.json)
-- [재질 경계 전후](../../../topview/evidence/cte19/contextual-blending.jpg) · [재질 재현 지도](../../../topview/evidence/cte19/contextual-terrain.hmap.json)
+- [다단 시작 지도](../../../topview/evidence/cte18/terrace-gates.hmap.json) · [다단 편집 완료 지도](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/cte18/terrace-edited.hmap.json) · [마른 물받이](../../../topview/evidence/cte18/dry-catch.hmap.json)
+- [재질 경계 전후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/cte19/contextual-blending.jpg) · [재질 재현 지도](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/cte19/contextual-terrain.hmap.json)
 
 | 장면 | 전후 스크린샷 | 실제 모션 영상 |
 |---|---|---|
-| 산지 계류, 확대와 게임 시점 | [비교](../../../topview/evidence/cte19/stream-comparison.jpg) | [CTE1.8](../../../topview/evidence/cte19/stream-before.mp4) · [CTE1.9](../../../topview/evidence/cte19/stream-after.mp4) |
-| 산지 전체와 다단 폭포 | [비교](../../../topview/evidence/cte19/watershed-comparison.jpg) | [CTE1.8 다단](../../../topview/evidence/cte19/terrace-before.mp4) · [CTE1.9 다단](../../../topview/evidence/cte19/terrace-after.mp4) |
+| 산지 계류, 확대와 게임 시점 | [비교](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/cte19/stream-comparison.jpg) | [CTE1.8](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/cte19/stream-before.mp4) · [CTE1.9](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/cte19/stream-after.mp4) |
+| 산지 전체와 다단 폭포 | [비교](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/cte19/watershed-comparison.jpg) | [CTE1.8 다단](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/cte19/terrace-before.mp4) · [CTE1.9 다단](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/cte19/terrace-after.mp4) |
 
 같은 위치의 1.2초·2.7초·4.3초 영상 프레임에서 산지 물가의 얇은 명암 전이, 하류로 바뀌는 거품 무늬와 다단 착수면을 대조했다. 다단 출구 폭은 10.666667m와 4.636364m를 유지했다. 확대에서 실제 암벽의 각은 보인다.
 
-산지의 실시간 영상은 전후 7.826초에 25개, 7.855초에 26개 원본 프레임이었다. 다단은 전후 8.048초에 29개, 7.964초에 33개였다. 실제 캡처는 약 3~4fps였고 원래 시간 간격을 보존했다. 별도 산지 영상은 셰이더 시간을 0부터 1.8초까지 1/30초 간격으로 지정해 전후 각각 55개의 렌더 프레임을 기록했다. [동일 시각 샘플 CTE1.8](../../../topview/evidence/cte19/stream-clock-before.mp4) · [동일 시각 샘플 CTE1.9](../../../topview/evidence/cte19/stream-clock-after.mp4) · [카메라·프레임·브라우저 계측](../../../topview/evidence/cte19/water-browser-evidence.json)
+산지의 실시간 영상은 전후 7.826초에 25개, 7.855초에 26개 원본 프레임이었다. 다단은 전후 8.048초에 29개, 7.964초에 33개였다. 실제 캡처는 약 3~4fps였고 원래 시간 간격을 보존했다. 별도 산지 영상은 셰이더 시간을 0부터 1.8초까지 1/30초 간격으로 지정해 전후 각각 55개의 렌더 프레임을 기록했다. [동일 시각 샘플 CTE1.8](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/cte19/stream-clock-before.mp4) · [동일 시각 샘플 CTE1.9](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/cte19/stream-clock-after.mp4) · [카메라·프레임·브라우저 계측](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/cte19/water-browser-evidence.json)
 
 ## 검증
 
 - 기존 지도를 GUI에서 전환할 때 미리보기와 취소에서 원본이 일치했다. 적용한 결과는 수계 판본 필드만 바뀌었고 Ctrl+Z/Ctrl+Y와 실제 입술 폭 보존을 확인했다.
 - 기존 CTE1.8 산지와 다단 예제의 판본은 각각 `cte1-7c8bda855845bc9b`, `cte1-0bc464339586f447`로 재현됐다. CTE Lab 패킷 JSON이 바이트 단위로 일치했다. 자동 물받이·닫힌 유출구·수동 폭포·깊이 보행을 포함한 집중 Node 검사 76건을 통과했다.
 - 같은 셰이더의 WebGL 제어 시험에서 시각 유속 0.42, 1.55, 3.70, 7.00m/s의 흰 무늬는 42ms 동안 하류로 각각 2, 7, 16, 29픽셀 이동했다. 카메라 배율은 100px/m이며, 위상이 재시작되는 구간을 포함한 두 번째 시간 쌍에서도 같은 이동량을 읽었다. 이는 지정 시간의 표시 결과이며 산지 영상의 실시간 캡처 속도와 별개다. 산지 물 메시의 공유 정점 2,758곳에서 표시 속도 차가 없었다.
-- 브라우저에서 자동으로 진입부를 조형한 32.000° 교량, 22.5° 계단, 45° 경사로를 설치했다. 잠금 상태에서 지형 조형이 거절됐고 Undo/Redo와 JSON 재열기로 복구했다. F5 30Hz에서 교량 위를 건너 반대편 지면에 닿은 뒤 돌아왔다. 산지 계류 위 32.005° 교량은 실제 유출 폭 2.653483m와 기존 수위를 유지했다. [사선 배치](../../../topview/evidence/cte19/free-angle-and-snaps.jpg) · [구조물 예제](../../../topview/evidence/cte19/oblique-structures.hmap.json) · [교량 전장](../../../topview/evidence/cte19/native-oblique-bridge.jpg) · [산지 교량](../../../topview/evidence/cte19/auto-stream-bridge.jpg) · [계측 원본](../../../topview/evidence/cte19/structure-evidence.json)
+- 브라우저에서 자동으로 진입부를 조형한 32.000° 교량, 22.5° 계단, 45° 경사로를 설치했다. 잠금 상태에서 지형 조형이 거절됐고 Undo/Redo와 JSON 재열기로 복구했다. F5 30Hz에서 교량 위를 건너 반대편 지면에 닿은 뒤 돌아왔다. 산지 계류 위 32.005° 교량은 실제 유출 폭 2.653483m와 기존 수위를 유지했다. [사선 배치](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/cte19/free-angle-and-snaps.jpg) · [구조물 예제](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/cte19/oblique-structures.hmap.json) · [교량 전장](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/cte19/native-oblique-bridge.jpg) · [산지 교량](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/cte19/auto-stream-bridge.jpg) · [계측 원본](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/cte19/structure-evidence.json)
 - 같은 시점의 재질 예제에서 직선·한 셀 폭 산길, L자·T자, 대각선, 네 재질 접점 및 절벽과 void를 비교했다. 코너 변화는 국소적이었고 좁은 길의 중심과 절벽 양쪽의 재질이 유지됐다. 측정한 예제 프레임의 WebGL 드로 호출은 전후 모두 6회였다.
 - 산지 예제에 산개를 추가해 F5에서 `A01`을 실제 발사했다. 유출 흐름 면의 예상과 첫 탄착이 `(15.700, 16.116, 8.627)m`에서 일치했다. 이어 산개가 적 턴에서 `HBM01`을 발동했고 물리 시간 간격은 1/30초였다.
-- 곡선 물가를 켠 산지 지도에서 우클릭으로 설오를 실제 이동시켰다. 도착 수심은 0.200m였으며 수심 0.517m 웅덩이와 수심 0.055m의 가파른 면은 보행 검사에서 차단됐다. 저장·재열기 JSON이 일치했고 브라우저 전장과 CLI 판본은 모두 `cte1-52a81c34a81df4e6`였다. [실제 계류 보행](../../../topview/evidence/cte19/native-wade.jpg)
+- 곡선 물가를 켠 산지 지도에서 우클릭으로 설오를 실제 이동시켰다. 도착 수심은 0.200m였으며 수심 0.517m 웅덩이와 수심 0.055m의 가파른 면은 보행 검사에서 차단됐다. 저장·재열기 JSON이 일치했고 브라우저 전장과 CLI 판본은 모두 `cte1-52a81c34a81df4e6`였다. [실제 계류 보행](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/cte19/native-wade.jpg)
 
 ### 편집 성능
 

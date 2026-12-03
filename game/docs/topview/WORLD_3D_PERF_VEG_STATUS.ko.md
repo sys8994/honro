@@ -26,7 +26,7 @@
 | `rock_small`, `rock_large` | 129 / 77 / 38 / 24 | 기존 ART-Q2 화강암 윤곽, 풍화 결의 색·법선·거칠기 |
 | `shrub` | 108 / 66 / 30 / 6 | 기존 관목 잎의 방향을 따른 색과 법선 디테일 |
 
-소나무 A/B와 바위 크기별 등록은 각 계열의 메시와 재질을 공유하며 기존 크기 규격을 적용한다. 소나무·관목의 가장 먼 단계는 기존 형상을 구운 교차 카드와 알파 테스트를 사용한다. 12개 GLB는 총 2.08MB다. [에셋 규격](../../../topview/src/world3d-prop-lods.mjs) · [같은 크기로 확대한 LOD 검수표](../../../topview/evidence/perf-veg/asset-lod-review.webp)
+소나무 A/B와 바위 크기별 등록은 각 계열의 메시와 재질을 공유하며 기존 크기 규격을 적용한다. 소나무·관목의 가장 먼 단계는 기존 형상을 구운 교차 카드와 알파 테스트를 사용한다. 12개 GLB는 총 2.08MB다. [에셋 규격](../../../topview/src/world3d-prop-lods.mjs) · [같은 크기로 확대한 LOD 검수표](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/perf-veg/asset-lod-review.webp)
 
 Blender 4.3.2와 Blender Python의 NumPy·Pillow에서 `blender -b --factory-startup -t 4 --python-exit-code 1 --python tools/environment/build-veg-lods.py`로 제작한다. 저장소의 `pine-compact`, `pine-canopy-q2`, `rock-q2`, `structures` 및 CC0 화강암 텍스처를 원본으로 사용한다. [Blender 제작 원본](../../../tools/environment/build-veg-lods.py)
 
@@ -61,9 +61,9 @@ node --test topview/tests/{cte,cte-placement-index,cte-depth-movement,cte-domain
 
 500그루에서 한 그루를 추가할 때 인스턴스 슬롯 2개와 WebGL 부분 업로드 128바이트만 갱신했다. 25그루 획에서 전체 모델 재생성은 25→0회, 미니맵 갱신은 26→1회였다. 44개의 버퍼 부분 업로드는 합계 2,816바이트였다. 드래그 전체 입력 전달은 SwiftShader에서 60.02→35.05초였다. 첫 모델 제출은 렌더 호출 진입으로 측정했다. 완료 프레임 간격과 타이머 원자료는 별도로 기록했다.
 
-500그루 F5에서 우클릭해 설오가 중앙 길을 이동했다. 두 판본에서 같은 조건으로 실행한 30Hz 평사의 첫 탄착은 예상점과 일치했다. 개선판의 마우스 조준·충전·발사도 실제 탄착과 화면 가이드의 위치가 일치했다. 포격 버튼으로 AIM-3D에 들어가 후방 카메라에서 조준선, 수관과 그림자를 확인한 뒤 전술 시점으로 돌아왔다. [실제 마우스 발사](../../../topview/evidence/perf-veg/after-f5-mouse-shot.jpg) · [AIM-3D 포격 시점](../../../topview/evidence/perf-veg/after-f5-artillery.jpg)
+500그루 F5에서 우클릭해 설오가 중앙 길을 이동했다. 두 판본에서 같은 조건으로 실행한 30Hz 평사의 첫 탄착은 예상점과 일치했다. 개선판의 마우스 조준·충전·발사도 실제 탄착과 화면 가이드의 위치가 일치했다. 포격 버튼으로 AIM-3D에 들어가 후방 카메라에서 조준선, 수관과 그림자를 확인한 뒤 전술 시점으로 돌아왔다. [실제 마우스 발사](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/perf-veg/after-f5-mouse-shot.jpg) · [AIM-3D 포격 시점](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/perf-veg/after-f5-artillery.jpg)
 
-0·50·100그루 보조 표본도 원자료에 포함된다. 각 밀도의 원천 SHA-256과 시작 카메라를 대조했고, 두 판본 모두 브라우저 페이지 오류가 없었다. [개선 전 원자료](../../../topview/evidence/perf-veg/before-run.json) · [개선 후 원자료](../../../topview/evidence/perf-veg/after-run.json)
+0·50·100그루 보조 표본도 원자료에 포함된다. 각 밀도의 원천 SHA-256과 시작 카메라를 대조했고, 두 판본 모두 브라우저 페이지 오류가 없었다. [개선 전 원자료](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/perf-veg/before-run.json) · [개선 후 원자료](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/perf-veg/after-run.json)
 
 ```sh
 node topview/tests/perf-veg-fixture.mjs /tmp/perf-veg-maps
@@ -77,12 +77,12 @@ python topview/tests/perf-veg-browser.py --base http://127.0.0.1:3000 --label af
 
 | 장면 | 개선 전 | 개선 후 |
 |---|---|---|
-| 300그루 편집 | [스크린샷](../../../topview/evidence/perf-veg/before-editor-300.jpg) | [스크린샷](../../../topview/evidence/perf-veg/after-editor-300.jpg) |
-| 500그루 편집 | [스크린샷](../../../topview/evidence/perf-veg/before-editor-500.jpg) | [스크린샷](../../../topview/evidence/perf-veg/after-editor-500.jpg) |
-| 500그루 F5 전투 | [스크린샷](../../../topview/evidence/perf-veg/before-f5-500.jpg) | [스크린샷](../../../topview/evidence/perf-veg/after-f5-500.jpg) |
-| 숲길 근경 | [스크린샷](../../../topview/evidence/perf-veg/before-editor-close.jpg) | [스크린샷](../../../topview/evidence/perf-veg/after-editor-close.jpg) |
+| 300그루 편집 | [스크린샷](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/perf-veg/before-editor-300.jpg) | [스크린샷](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/perf-veg/after-editor-300.jpg) |
+| 500그루 편집 | [스크린샷](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/perf-veg/before-editor-500.jpg) | [스크린샷](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/perf-veg/after-editor-500.jpg) |
+| 500그루 F5 전투 | [스크린샷](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/perf-veg/before-f5-500.jpg) | [스크린샷](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/perf-veg/after-f5-500.jpg) |
+| 숲길 근경 | [스크린샷](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/perf-veg/before-editor-close.jpg) | [스크린샷](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/perf-veg/after-editor-close.jpg) |
 
-넓은 시점에서 숲 가장자리와 물가의 실루엣이 이어진다. F5의 중앙 길과 나무의 접지 위치는 같고, 간소화된 그림자는 잎 사이의 세부 명암이 조금 다르다. 같은 9.48m 시야의 근경에서 확인한 소나무 세 그루는 LOD0, 길가 바위는 LOD1이었다. [근경 카메라와 메시 통계](../../../topview/evidence/perf-veg/after-close-camera.json)
+넓은 시점에서 숲 가장자리와 물가의 실루엣이 이어진다. F5의 중앙 길과 나무의 접지 위치는 같고, 간소화된 그림자는 잎 사이의 세부 명암이 조금 다르다. 같은 9.48m 시야의 근경에서 확인한 소나무 세 그루는 LOD0, 길가 바위는 LOD1이었다. [근경 카메라와 메시 통계](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/perf-veg/after-close-camera.json)
 
 ## 남은 문제
 
@@ -124,13 +124,13 @@ python topview/tests/perf-veg-browser.py --base http://127.0.0.1:3000 --label af
 
 | 장면 | 캡처 |
 |---|---|
-| 500그루 지도 근경, 같은 배율과 카메라 | [형태 변형 끔](../../../topview/evidence/perf-veg-step2/forest-variation-off.jpg) · [형태 변형 켬](../../../topview/evidence/perf-veg-step2/forest-variation-on.jpg) |
-| 형태 변형을 켠 500그루 실제 전투 | [F5 화면](../../../topview/evidence/perf-veg-step2/forest-500-f5.jpg) · [마우스 발사](../../../topview/evidence/perf-veg-step2/forest-500-f5-shot.jpg) |
-| 에디터에서 직접 배치한 경사와 절벽 | [0~90° 배치](../../../topview/evidence/perf-veg-step2/slopes-0-to-90.jpg) · [수직 절벽 근경](../../../topview/evidence/perf-veg-step2/cliff-contact.jpg) |
-| 같은 근경 에셋의 0·20·35·50·70·90° 접지와 그림자 | [WebGL 비교표](../../../topview/evidence/perf-veg-step2/asset-slope-review.webp) |
-| 같은 AIM-3D 후방 위치의 가림과 배우 선택 | [가림 마스크 미적용 비교](../../../topview/evidence/perf-veg-step2/cam-cutaway-opaque.jpg) · [CAM-Q1 적용](../../../topview/evidence/perf-veg-step2/cam-cutaway-on.jpg) |
+| 500그루 지도 근경, 같은 배율과 카메라 | [형태 변형 끔](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/perf-veg-step2/forest-variation-off.jpg) · [형태 변형 켬](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/perf-veg-step2/forest-variation-on.jpg) |
+| 형태 변형을 켠 500그루 실제 전투 | [F5 화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/perf-veg-step2/forest-500-f5.jpg) · [마우스 발사](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/perf-veg-step2/forest-500-f5-shot.jpg) |
+| 에디터에서 직접 배치한 경사와 절벽 | [0~90° 배치](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/perf-veg-step2/slopes-0-to-90.jpg) · [수직 절벽 근경](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/perf-veg-step2/cliff-contact.jpg) |
+| 같은 근경 에셋의 0·20·35·50·70·90° 접지와 그림자 | [WebGL 비교표](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/perf-veg-step2/asset-slope-review.webp) |
+| 같은 AIM-3D 후방 위치의 가림과 배우 선택 | [가림 마스크 미적용 비교](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/perf-veg-step2/cam-cutaway-opaque.jpg) · [CAM-Q1 적용](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/perf-veg-step2/cam-cutaway-on.jpg) |
 
-근경 숲의 뿌리 위치와 지면은 같고, 수관 폭과 가지가 뻗는 위치는 Seed에 따라 달라진다. 90° 비교에서 소나무 밑동은 벽 밖으로 나와 위로 굽고 바위는 벽면 방향을 따른다. [에디터에서 저작한 경사·절벽 지도](../../../topview/evidence/perf-veg-step2/slope-yard-painted.hmap.json)
+근경 숲의 뿌리 위치와 지면은 같고, 수관 폭과 가지가 뻗는 위치는 Seed에 따라 달라진다. 90° 비교에서 소나무 밑동은 벽 밖으로 나와 위로 굽고 바위는 벽면 방향을 따른다. [에디터에서 저작한 경사·절벽 지도](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/perf-veg-step2/slope-yard-painted.hmap.json)
 
 ### 500그루 집중 계측
 
@@ -149,14 +149,14 @@ Step 1의 같은 500그루 원천에 변형 값만 추가해 비교했다. Chrom
 
 변형 범위의 크기가 달라지며 일부 객체의 컬링과 LOD가 달라졌다. 첫 모델 제출에서 변형을 켠 단일 표본이 진행 중인 소프트웨어 프레임을 기다렸다. 각 표본은 화면 픽셀 표시 완료와 구분한다.
 
-실제 마우스 연속 드래그는 고유 Seed와 계수 세트 25개를 만들었다. 6회 증분 편집에서 25개 배치를 검사하고 전체 패킷 컴파일은 0회였다. WebGL 부분 업로드는 90건, 합계 5,184바이트였다. 속성에서 Seed를 유지한 채 강도와 줄기 값을 수정했고, 획 단위 Undo·Redo와 내보내기·재열기를 확인했다. [자동 식재 화면](../../../topview/evidence/perf-veg-step2/forest-auto-paint.jpg) · [원시 계측](../../../topview/evidence/perf-veg-step2/step2-run.json)
+실제 마우스 연속 드래그는 고유 Seed와 계수 세트 25개를 만들었다. 6회 증분 편집에서 25개 배치를 검사하고 전체 패킷 컴파일은 0회였다. WebGL 부분 업로드는 90건, 합계 5,184바이트였다. 속성에서 Seed를 유지한 채 강도와 줄기 값을 수정했고, 획 단위 Undo·Redo와 내보내기·재열기를 확인했다. [자동 식재 화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/perf-veg-step2/forest-auto-paint.jpg) · [원시 계측](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/perf-veg-step2/step2-run.json)
 
 ### 검증
 
 - 에디터에서 소나무와 바위를 0·20·35·50·70° 사면과 90° 절벽에 직접 놓았다. 50°는 사선 경사였다. 좌측 미리보기와 확정 배치의 배율·방위각·Seed를 대조했다. 절벽에 놓은 바위의 상대 높이와 회전을 바꾸고 Undo·Redo한 뒤 JSON으로 다시 열었다. Ctrl+드래그로 같은 면에서 상대 높이를 0.62→0.415로 옮긴 뒤 Seed 보존과 Undo를 확인했다.
-- AIM-3D의 같은 후방 시점과 커서 좌표에서 실제 선택 함수는 CAM-Q1으로 가려진 교점을 건너뛰고 설오를 반환했다. 비교를 위해 계측 코드에서 가림 마스크만 잠시 끄면 배우가 가려져 선택되지 않았다. 전술 시점으로 돌아온 뒤 실제 우클릭 이동을 확인했다. [CAM-Q1 선택과 이동 원자료](../../../topview/evidence/perf-veg-step2/cam-cutaway-receipt.json)
-- 경사 시험장의 실제 F5 전투에서 마우스로 조준하고 충전 후 평사를 발사했다. 화면 가이드와 첫 실제 탄착의 거리는 0m였다. [경사 시험장 발사](../../../topview/evidence/perf-veg-step2/slope-yard-f5-shot.jpg)
-- 500그루 모두에 변형을 적용한 F5 전장에서 장식물 506개를 로드했다. 컬러 패스는 대표 화면 34드로와 749,668삼각형을 제출했고 정적 그림자는 한 번 구웠다. 우클릭 이동, 실제 마우스 평사와 30Hz 예상점 일치(0m), 같은 편집 원천으로 복귀를 확인했다. [전투·편집 원시 검수](../../../topview/evidence/perf-veg-step2/step2-run.json)
+- AIM-3D의 같은 후방 시점과 커서 좌표에서 실제 선택 함수는 CAM-Q1으로 가려진 교점을 건너뛰고 설오를 반환했다. 비교를 위해 계측 코드에서 가림 마스크만 잠시 끄면 배우가 가려져 선택되지 않았다. 전술 시점으로 돌아온 뒤 실제 우클릭 이동을 확인했다. [CAM-Q1 선택과 이동 원자료](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/perf-veg-step2/cam-cutaway-receipt.json)
+- 경사 시험장의 실제 F5 전투에서 마우스로 조준하고 충전 후 평사를 발사했다. 화면 가이드와 첫 실제 탄착의 거리는 0m였다. [경사 시험장 발사](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/perf-veg-step2/slope-yard-f5-shot.jpg)
+- 500그루 모두에 변형을 적용한 F5 전장에서 장식물 506개를 로드했다. 컬러 패스는 대표 화면 34드로와 749,668삼각형을 제출했고 정적 그림자는 한 번 구웠다. 우클릭 이동, 실제 마우스 평사와 30Hz 예상점 일치(0m), 같은 편집 원천으로 복귀를 확인했다. [전투·편집 원시 검수](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/perf-veg-step2/step2-run.json)
 - 실제 저작한 경사 지도에서 CLI와 F5 로더의 파생 자세 12개, 충돌 메시와 패킷 판본 `cte1-811407641348e406`이 일치했다. 별도 검사는 바위 탄착, 소나무 뒤 절벽 탄착, 걸을 수 없는 50·70° 사면, 물 밑 지면에 붙는 관목의 높이 및 0.5m 보행 수심을 확인했다.
 - 표준 `npm run build`와 선별 Node 검사 62건이 통과했다. 배치 순서, Seed, 절벽 회전·반전·크롭·복사·스탬프, 예전 CTE 패킷, 수계 캐시, 각 LOD의 변형 경계, 색·그림자와 CAM-Q1 선택을 포함한다.
 

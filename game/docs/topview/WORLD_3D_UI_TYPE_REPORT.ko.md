@@ -58,13 +58,13 @@
 
 | 화면 | 캡처 |
 | --- | --- |
-| PC 1440×900 수련·기예·장비 | [전후 비교](ui-type-evidence/1440x900-panels.webp) |
-| 모바일 390×700 수련·기예·장비 | [수련 전후](ui-type-evidence/390x700-training.webp) · [기예 전후](ui-type-evidence/390x700-skills.webp) · [장비 전후](ui-type-evidence/390x700-equipment.webp) |
-| 모바일 390×700 디버그와 333×592 수련 | [스크롤로 연 경지 설정과 능력치](ui-type-evidence/compact-training.webp) |
-| 모바일 가로 667×333 정비 | [수련·기예·가방·장비](ui-type-evidence/667x333-panels.webp) |
-| 휴식터 대사와 스틸컷 | [390×700 일반 대사 전후](ui-type-evidence/390x700-dialogue.webp) · [667×333 프롤로그와 1막 엔딩 전후](ui-type-evidence/667x333-stills.webp) |
-| 667×333 턴, 설정 및 결과 | [두 진영 턴 전후](ui-type-evidence/667x333-turns.webp) · [설정과 패배 결과 전후](ui-type-evidence/667x333-menus.webp) · [패배와 실제 선택 보상](ui-type-evidence/reward-result.webp) |
-| 첫 화면, 허공터, 확대 | [로딩과 허공터 기예·상시 선택](ui-type-evidence/390x700-first-practice.webp) · [150%·200% 대응 폭에서 대사·수련·설정](ui-type-evidence/zoom-reflow.webp) |
+| PC 1440×900 수련·기예·장비 | [전후 비교](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui-type-evidence/1440x900-panels.webp) |
+| 모바일 390×700 수련·기예·장비 | [수련 전후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui-type-evidence/390x700-training.webp) · [기예 전후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui-type-evidence/390x700-skills.webp) · [장비 전후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui-type-evidence/390x700-equipment.webp) |
+| 모바일 390×700 디버그와 333×592 수련 | [스크롤로 연 경지 설정과 능력치](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui-type-evidence/compact-training.webp) |
+| 모바일 가로 667×333 정비 | [수련·기예·가방·장비](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui-type-evidence/667x333-panels.webp) |
+| 휴식터 대사와 스틸컷 | [390×700 일반 대사 전후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui-type-evidence/390x700-dialogue.webp) · [667×333 프롤로그와 1막 엔딩 전후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui-type-evidence/667x333-stills.webp) |
+| 667×333 턴, 설정 및 결과 | [두 진영 턴 전후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui-type-evidence/667x333-turns.webp) · [설정과 패배 결과 전후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui-type-evidence/667x333-menus.webp) · [패배와 실제 선택 보상](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui-type-evidence/reward-result.webp) |
+| 첫 화면, 허공터, 확대 | [로딩과 허공터 기예·상시 선택](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui-type-evidence/390x700-first-practice.webp) · [150%·200% 대응 폭에서 대사·수련·설정](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui-type-evidence/zoom-reflow.webp) |
 
 ### 브라우저 및 기능 검수
 
@@ -73,7 +73,7 @@
 - 390×700의 실제 페이지 배율 150%와 200%를 Chromium에서 확인했다. 1280×900에서 그 배율에 해당하는 853×600과 640×450의 CSS 가용 크기는 따로 재현했다. 두 크기에서 대사 이동, 정비 본문 스크롤과 경지 설정 읽기, 설정 하위 화면 진입을 확인했다. 배율과 가용 폭을 별도로 기록했다.
 - 여덟 크기에서 설오의 급소시 실제 3D 발사와 설명의 세 줄 영역, 랭크 투자, 기초 단련 투자·회수, 4인 휴식터의 클릭 영역, 활성 정비 버튼의 44×44px를 확인했다. 같은 모드에서 비교한 좌표와 PC의 21개 상태 변화는 최대 0px다. 미리보기 404 주입과 복구도 최대 0px였다. 수련 점수와 보상 선택 저장, 일반 기록의 분리를 확인했다. 허공터는 급소시 4랭크와 상시 효과를 실제 수련에 적용하고 일반 기록이 유지되는 것을 확인했다.
 - 일반 타이틀과 오프닝, 실제 휴식터 대화와 여정첩, 디버그 갤러리의 1막 엔딩, 1장 전장 진입, 아군·적군 턴, 일시정지와 패배 결과를 확인했다. 선택 보상은 격리 프로필에 기존 지급 이벤트를 넣어 실제 목록과 선택 확정을 실행했다. 턴 표본은 실제 3D 전장에서 진영 상태를 지정했고 패배 결과는 같은 전장의 종료 조건을 지정했다. 최종 엔딩·크레딧, 별도 후반 문서·보호 저장 복구 화면은 스타일 매핑을 적용했으며 이 실행에서 실제 재생을 확인한 범위는 1막 엔딩까지다. 물리 모바일 기기 및 OS 글자 크기 변경 검수는 차후 실기 항목이다.
-- `npm run build`, `npm run test:camp-persistence`가 통과했다. 저장 11개와 SP 예산 4개, 관련 브라우저 검사에서 페이지 오류·콘솔 오류·크래시 표시를 확인했다. 의도적으로 주입한 404는 재시도 케이스에만 있다. 빌드 중 정리되는 과거 해시 모듈은 기존 검수 기록 재현용으로 보존했다. [UA·화면·크기·굵기·사용 글리프·스크롤·좌표 실측](ui-type-evidence/computed.json)
+- `npm run build`, `npm run test:camp-persistence`가 통과했다. 저장 11개와 SP 예산 4개, 관련 브라우저 검사에서 페이지 오류·콘솔 오류·크래시 표시를 확인했다. 의도적으로 주입한 404는 재시도 케이스에만 있다. 빌드 중 정리되는 과거 해시 모듈은 기존 검수 기록 재현용으로 보존했다. [UA·화면·크기·굵기·사용 글리프·스크롤·좌표 실측](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui-type-evidence/computed.json)
 
 ## 재현과 인계
 
@@ -111,4 +111,4 @@ done
 
 일반 Full 3D와 CTE2 검토 주소에 동일한 텍스트 역할을 적용했다. `?ui=3b` 주소는 예전 검토 기록을 사용한다. `field=cte2-pilot&ui=3b`는 CTE2 지형을 별도 결합 검토 기록에서 연다. 일반 기록과 CTE2 기록 키는 그대로다. XY 주소는 기존 XY 프로필을 사용한다. 배포에서 제외되는 저작 트리 대신 `topview/typography.css`에서 스타일시트를 제공한다.
 
-[정상 주소 화면과 주소별 확인](WORLD_3D_UI3B_REPORT.ko.md#6-i--운영-통합-검수) · [실제 저장 키 및 위치 측정](ui3-integration-evidence/phase-I.json). Chromium의 150%와 200% 유효 폭으로 대사·수련·설정을 다시 표시해 내부 스크롤 및 조작을 확인했다. 터치 결과는 브라우저 에뮬레이션이다.
+[정상 주소 화면과 주소별 확인](WORLD_3D_UI3B_REPORT.ko.md#6-i--운영-통합-검수) · [실제 저장 키 및 위치 측정](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3-integration-evidence/phase-I.json). Chromium의 150%와 200% 유효 폭으로 대사·수련·설정을 다시 표시해 내부 스크롤 및 조작을 확인했다. 터치 결과는 브라우저 에뮬레이션이다.

@@ -59,7 +59,7 @@ Markdown 기획에서 공통 `.mapplan.json` recipe를 작성. 지도 크기/격
 | receipt/검수 기록 | 실제 앵커, 수계, 길/고도, hard/soft/pending, 국소 수정, 미술 및 실제 전투 결과, packet hash |
 | 기존 generated packet 및 campaign/events/cutscene 변경 | 실제 runtime이 소비하는 산출물. 원천에서 정식 build, 수동 수정 금지 |
 
-생성 초안과 최종본을 같은 파일로 덮어쓰지 않는다. 초안 원형을 유지해 언제든 비교/재현 가능하게 한다. 불필요하게 모든 시도 후보의 대형 HMAP/스크린샷을 커밋하지 않는다. 실제 선택된 초안 및 최종본, 필요한 증거만. 단계별 승인/branch/commit/회귀 및 남은 문제 기록. 별도 운영 승인 전 master 캠페인 교체/Pages 배포하지 않는다.
+생성 초안과 최종본은 별도 파일로 다룬다. 비교·재실행용 후보 HMAP, 실패 receipt, 스크린샷·영상·측정 로그는 `_local/` 또는 Actions artifact에만 보관한다. 정식 Plan·recipe·채택한 HMAP과 빌드/저장 호환에 필요한 원천 및 실제 테스트 fixture는 Git에 둔다. Markdown 보고서에는 기준 SHA, seed와 조건, hard/soft 결과와 대표 실측, 남은 한계 및 필요한 증거 링크를 남긴다. 정식 반영과 배포는 상단 상시 완료 기준을 따른다. [보관 기준](../RELEASE_OPERATION_GUARD.md#검수-산출물-보관과-정리)
 
 ## 6. 적용 순서
 MAP-DRAFT 1은 공통 인프라 및 3개 독립 기술 sample. MAP-DRAFT 2=CTE2는 01/02 실제 제작 파일럿, 그 결과에 따라 SOP/param default 정리 및 국소 결함 수정. 사용자 검수 후 CTE3=03~10. 장 05의 독립 물폭포 기술 표본은 15m 남동향 폭포/수계/접근로 검증용이며 실제 동적 물막·주박목/물길진/탄도·구판 이벤트 구현은 05 본편 작업에서 별도 검수. 2막 동굴·도시·해안·하늘우물·무명사로 확장 시 해당 공간 인프라/tileset/에셋을 연계하되 같은 Plan/Generate/Refine/Validate와 최종 원천 규격 유지. 일반 heightfield로 표현 불가능한 구조를 억지로 평면화하지 않는다.

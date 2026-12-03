@@ -6,17 +6,17 @@
 
 | 런타임 외형 | 기존 이름 | 장 | 원래 시트·동작 계획 | 상태 |
 |---|---|---|---|---|
-| [hound](model/hound.blend) | 그슨대, 들린 산개 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | turns-hound, 보행·짧은 돌진·물기·피격·쓰러짐 | GLB 적용, 1장 물기 회귀 통과. 낮은 턱과 체중 이동 개선, 앞다리 겹침과 흉곽 미달. [현장 포즈](evidence/hound-bite-motion.jpg) |
+| [hound](model/hound.blend) | 그슨대, 들린 산개 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | turns-hound, 보행·짧은 돌진·물기·피격·쓰러짐 | GLB 적용, 1장 물기 회귀 통과. 낮은 턱과 체중 이동 개선, 앞다리 겹침과 흉곽 미달. [현장 포즈](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/experiments/act1-monsters/evidence/hound-bite-motion.jpg) |
 | [crow](model/crow.blend) | 들린 까마귀 | 1, 2, 3, 4, 5, 6, 7, 8, 9 | turns-crow, 날갯짓·급강하·발사·피격·추락 | 기존 GLB 채택, `HCW01`·`HCW02` 발사와 포즈 확인 |
 | [stag](model/stag.blend) | 들린 숫사슴 | 1, 2, 6, 7 | turns-stag, 보행·뿔 낮추기·들이받기·피격·쓰러짐 | GLB 적용, 출시 후보 표본 검수 |
 | [ghost](model/ghost.blend) | 떠도는 혼 | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | turns-ghost, 대기·활주·팔 뻗기/시전·피격·소산 | GLB 적용, 출시 후보 표본 검수 |
-| [boar](model/boar.blend) | 들린 멧돼지 | 1, 2, 3, 4, 5, 6, 8, 9, 10 | turns-boar, 보행·땅 긁기·직선 돌격·피격·쓰러짐 | GLB 적용, 3장 돌진·취소 회귀 통과. 아래 볼 개선, 먼 줌 엄니 뿌리와 뒤 갈기 미달. [현장 A/B](evidence/boar-jowl-turns-1.70.jpg) |
+| [boar](model/boar.blend) | 들린 멧돼지 | 1, 2, 3, 4, 5, 6, 8, 9, 10 | turns-boar, 보행·땅 긁기·직선 돌격·피격·쓰러짐 | GLB 적용, 3장 돌진·취소 회귀 통과. 아래 볼 개선, 먼 줌 엄니 뿌리와 뒤 갈기 미달. [현장 A/B](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/experiments/act1-monsters/evidence/boar-jowl-turns-1.70.jpg) |
 | [bat](model/bat.blend) | 들린 산박쥐 | 1, 2, 3, 6, 7, 8, 9 | turns-bat, 날갯짓·급회전·공격·피격·추락 | 날개 겹침과 공격 자세 교정, `HBT01`·`HBT02` |
 | [ferry_warden](model/ferry_warden.blend) | 침수된 나루장승 | 3 | bearing-ferry_warden, 비틀림·대기·주박 실행·피격·전도 | 돌 얼굴의 이마·코·턱 재구성, 두 줌 P1 해제 |
-| [possessed](model/possessed.blend) | 들린 사람 | 3, 4, 5, 7, 8, 9, 10 | bearing-possessed, 보행·발사 준비·실행·피격·쓰러짐. 3장 `LA01`·`LA02` | GLB 적용, 두 화살과 준비·공격·회복 확인. 등 옷 개선, 먼 줌 무릎과 팔 미달. [현장 포즈](evidence/possessed-cloth-attacks.jpg) |
+| [possessed](model/possessed.blend) | 들린 사람 | 3, 4, 5, 7, 8, 9, 10 | bearing-possessed, 보행·발사 준비·실행·피격·쓰러짐. 3장 `LA01`·`LA02` | GLB 적용, 두 화살과 준비·공격·회복 확인. 등 옷 개선, 먼 줌 무릎과 팔 미달. [현장 포즈](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/experiments/act1-monsters/evidence/possessed-cloth-attacks.jpg) |
 | [mourner](model/mourner.blend) | 들린 상두꾼 | 3, 4, 5, 6, 7, 8, 9, 10 | bearing-mourner, 무게 있는 보행·시전·피격·쓰러짐 | GLB 적용, 출시 후보 표본 검수 |
 | [medium](model/medium.blend) | 점복무녀 | 5, 10 | bearing-medium, 굽은 보행·시전·피격·쓰러짐 | GLB 적용, 출시 후보 표본 검수 |
-| [shade](model/shade.blend) | 매듭진 수의귀 | 5, 7 | bearing-shade, 떠내려오는 이동·시전·피격·풀림 | GLB 적용, 5장 결박 회귀 통과. 기본 줌의 옆면 이음선 개선, 공격 중 평행한 주름과 먼 줌의 결박 미달. [현장 A/B](evidence/shade-fold-turns-1.70.jpg) |
+| [shade](model/shade.blend) | 매듭진 수의귀 | 5, 7 | bearing-shade, 떠내려오는 이동·시전·피격·풀림 | GLB 적용, 5장 결박 회귀 통과. 기본 줌의 옆면 이음선 개선, 공격 중 평행한 주름과 먼 줌의 결박 미달. [현장 A/B](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/experiments/act1-monsters/evidence/shade-fold-turns-1.70.jpg) |
 | [binding](model/binding.blend) | 바깥 주박, 상여 결박 1, 상여 결박 2, 주박목 | 5, 8, 10 | 지도 목표물, 고정·피격·파괴 | GLB 적용, 출시 후보 표본 검수 |
 | [pier_warden](model/pier_warden.blend) | 부러진 교각귀 | 6 | bearing-pier_warden, 두 받침 이동·거치·피격·결속 해제 | GLB 적용, 출시 후보 표본 검수 |
 | [lantern](model/lantern.blend) | 도깨비불, 봉인 앞 도깨비불, 봉인길 도깨비불, 시종 꼭두, 혼을 삼킨 등불 | 6, 7, 8, 9, 10 | lantern, 흔들림·점화·피격·떨어짐 | GLB 적용, 출시 후보 표본 검수 |

@@ -6,7 +6,7 @@
 
 전체 원본 Library ZIP: `libfile_2ce48e13127c8191927cc79ffa20f87c` (최신 통합 추가본 포함, v1), 저장 성공.
 
-[화면·네이티브 연속 프레임 재생](index.html), [카메라 시계열 CSV](camera-timeline.csv), [전체 정책 CSV](policy-catalog.csv), [정책 원본](policy-catalog.json).
+[화면·네이티브 연속 프레임 재생](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/dialogue-motion-music-20261021/index.html), [카메라 시계열 CSV](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/dialogue-motion-music-20261021/camera-timeline.csv), [전체 정책 CSV](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/dialogue-motion-music-20261021/policy-catalog.csv), [정책 원본](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/dialogue-motion-music-20261021/policy-catalog.json).
 
 ## 수정
 

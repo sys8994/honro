@@ -2,7 +2,7 @@
 
 상태: 새 그림 통합, 3회 집중 미술 검수와 별도 최종 종합 검수 및 관련 실제 브라우저 기능 검사 완료. `integration/fresh-responsive-art-20261022`에 커밋·푸시했다. master 병합과 Pages 배포는 하지 않았다. 부모의 최종 미술 판정을 기다리는 상태이며 작업 차단은 없다.
 
-최종 화면부터 확인: [세로 인트로](final/intro-390x844.jpg) · [세로 1막](final/act1-390x844.jpg) · [세로 2막](final/act2-390x844.jpg) · [세로 3막](final/act3-390x844.jpg) · [가로 인트로](final/intro-1440x900.jpg) · [가로 1막](final/act1-1440x900.jpg) · [가로 2막](final/act2-1440x900.jpg) · [가로 3막](final/act3-1440x900.jpg).
+최종 화면부터 확인: [세로 인트로](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/fresh-responsive-art-20261022/evidence/final/intro-390x844.jpg) · [세로 1막](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/fresh-responsive-art-20261022/evidence/final/act1-390x844.jpg) · [세로 2막](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/fresh-responsive-art-20261022/evidence/final/act2-390x844.jpg) · [세로 3막](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/fresh-responsive-art-20261022/evidence/final/act3-390x844.jpg) · [가로 인트로](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/fresh-responsive-art-20261022/evidence/final/intro-1440x900.jpg) · [가로 1막](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/fresh-responsive-art-20261022/evidence/final/act1-1440x900.jpg) · [가로 2막](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/fresh-responsive-art-20261022/evidence/final/act2-1440x900.jpg) · [가로 3막](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/fresh-responsive-art-20261022/evidence/final/act3-1440x900.jpg).
 
 ## 기준과 보존
 
@@ -71,16 +71,16 @@ python -X utf8 tests/responsive-story-art-browser.py --round 2
 
 - 세 막 실제 outcome 경로의 terminal battle fixture에서 중복 outcome, 컷 2 새로고침, 실제 파일 내보내기/가져오기, 네 컷·제목·쉼터, XP/SP/장착/방문 기록 보존을 확인했다. 이 세팅을 정상 전투 승리로 간주하지 않는다.
 - 저장소의 기존 정상 플레이 `normal-21-escape-save.json`을 가져온 뒤 **휘겸 선택 및 키보드 d**로 출구에 도달했다. 배우 좌표·HP·자원을 새로 쓰지 않았다. safe outro→새 세로 1막 그림→다음 막 제목→소단을 포함한 쉼터→재개까지 통과했다. 기존 체크포인트 이전 전투는 이번에 재실행하지 않았다.
-- 실제 체크포인트 엔딩: [새 1막](flow/final-real-checkpoint-act1.jpg), [2막 제목](flow/final-real-next-title.jpg), [다음 쉼터](flow/final-real-next-rest.jpg).
+- 실제 체크포인트 엔딩: [새 1막](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/fresh-responsive-art-20261022/evidence/flow/final-real-checkpoint-act1.jpg), [2막 제목](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/fresh-responsive-art-20261022/evidence/flow/final-real-next-title.jpg), [다음 쉼터](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/fresh-responsive-art-20261022/evidence/flow/final-real-next-rest.jpg).
 
 ### 최종 대표 화면
 
 | 화면 | 세로 390×844 | 가로 1440×900 | 짧은 세로 320×568 | 낮은 가로 844×390 |
 |---|---|---|---|---|
-| 인트로 | [보기](final/intro-390x844.jpg) | [보기](final/intro-1440x900.jpg) | [두 재개 버튼](final/intro-320x568.jpg) | [보기](final/intro-844x390.jpg) |
-| 1막 긴 문구 | [보기](final/act1-390x844.jpg) | [보기](final/act1-1440x900.jpg) | [보기](final/act1-320x568.jpg) | [보기](final/act1-844x390.jpg) |
-| 2막 긴 문구 | [보기](final/act2-390x844.jpg) | [보기](final/act2-1440x900.jpg) | [보기](final/act2-320x568.jpg) | [초점 수정 후](final/act2-844x390.jpg) |
-| 3막 긴 문구 | [보기](final/act3-390x844.jpg) | [보기](final/act3-1440x900.jpg) | [세 줄 본문](final/act3-320x568.jpg) | [보기](final/act3-844x390.jpg) |
+| 인트로 | [보기](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/fresh-responsive-art-20261022/evidence/final/intro-390x844.jpg) | [보기](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/fresh-responsive-art-20261022/evidence/final/intro-1440x900.jpg) | [두 재개 버튼](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/fresh-responsive-art-20261022/evidence/final/intro-320x568.jpg) | [보기](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/fresh-responsive-art-20261022/evidence/final/intro-844x390.jpg) |
+| 1막 긴 문구 | [보기](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/fresh-responsive-art-20261022/evidence/final/act1-390x844.jpg) | [보기](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/fresh-responsive-art-20261022/evidence/final/act1-1440x900.jpg) | [보기](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/fresh-responsive-art-20261022/evidence/final/act1-320x568.jpg) | [보기](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/fresh-responsive-art-20261022/evidence/final/act1-844x390.jpg) |
+| 2막 긴 문구 | [보기](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/fresh-responsive-art-20261022/evidence/final/act2-390x844.jpg) | [보기](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/fresh-responsive-art-20261022/evidence/final/act2-1440x900.jpg) | [보기](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/fresh-responsive-art-20261022/evidence/final/act2-320x568.jpg) | [초점 수정 후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/fresh-responsive-art-20261022/evidence/final/act2-844x390.jpg) |
+| 3막 긴 문구 | [보기](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/fresh-responsive-art-20261022/evidence/final/act3-390x844.jpg) | [보기](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/fresh-responsive-art-20261022/evidence/final/act3-1440x900.jpg) | [세 줄 본문](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/fresh-responsive-art-20261022/evidence/final/act3-320x568.jpg) | [보기](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/fresh-responsive-art-20261022/evidence/final/act3-844x390.jpg) |
 
 412×915의 네 화면과 다섯 크기별 각 막의 다음 제목도 `final/`에 같은 파일명 규칙으로 있다. `*-next-title-*`는 다음 막 제목, `3/*-rotated-from-*`는 표기 크기에서 가로세로를 뒤집은 실제 화면이다. 이전 두 회차의 수정 전 증거도 그대로 남겼다.
 
@@ -88,7 +88,7 @@ python -X utf8 tests/responsive-story-art-browser.py --round 2
 
 - `npm run build`, `npm run test:title`, `node tests/web-split.mjs`, `node tests/web-build-retention.mjs`, `node tests/ordered-runtime-groups.mjs` 통과.
 - 실제 Chromium `responsive-story-art-browser.py --round 1 / 2 / 3 / final`: 각각 20 / 35 / 30 / 35장, races 4장 및 별도 outcome/checkpoint 검사를 통과했다.
-- [asset-integrity.json](asset-integrity.json): 부모 공급 커밋의 10개 이미지와 활성 빌드 파일 SHA-256/바이트 동일, 최신 별도 로고 두 원본 동일. `main.js`, `shared/data`, `shared/map`, `shared/engine`, `game/config`는 기준 master와 변경 없음.
+- [asset-integrity.json](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/fresh-responsive-art-20261022/evidence/asset-integrity.json): 부모 공급 커밋의 10개 이미지와 활성 빌드 파일 SHA-256/바이트 동일, 최신 별도 로고 두 원본 동일. `main.js`, `shared/data`, `shared/map`, `shared/engine`, `game/config`는 기준 master와 변경 없음.
 - 전체 verify·전 장 완주·실물 휴대전화·Safari·실제 Pages는 이번 범위에서 실행하지 않았다. 부모의 새 그림 최종 미술 승인도 대신하지 않는다. 추가 권한 요청이나 접근 제한 우회는 하지 않았다.
 - master 병합/배포는 명시적 요청에 따라 보류했다. 부모 검수 후 통합 브랜치 HEAD를 검토해 진행하면 된다.
 

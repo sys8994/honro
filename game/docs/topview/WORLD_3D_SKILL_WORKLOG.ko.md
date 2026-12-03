@@ -70,7 +70,7 @@ python topview/tests/play_chapter.py --base http://127.0.0.1:49871/index.html --
 
 월벽시는 나무 뒤 Z 5.164m 공중 적에 직접 명중했다. 같은 입력의 급락시는 해당 적을 맞히지 않았다. 회신참은 네 방위에 대상당 한 번 피해를 줬고 높은 적과 나무 뒤 적은 제외했다. 칠성추혼의 실제 자탄 적중과 나무 차단, 회륜검기의 개별 검기, 회풍참, 호리병 파편 세 종, 유인진목·오방봉진, 반향령 두 발사점은 대표 전투로 확인했다.
 
-[실제 인게임 이미지 14장](../../../topview/evidence/skill-q/README.md) · [피격·좌표·저장 검수 JSON](../../../topview/evidence/skill-q/measurements.json)
+[실제 인게임 이미지 14장](../../../topview/evidence/skill-q/README.md) · [피격·좌표·저장 검수 JSON](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/skill-q/measurements.json)
 
 ### 실행 결과
 

@@ -1,2 +1,0 @@
-PASS desktop real taps/compatibility click, double input, key repeats, Enter/Space, pause/settings/focus cycle and safe skip
-PASS mobile real taps/compatibility click, double input, key repeats, Enter/Space, pause/settings/focus cycle and safe skip

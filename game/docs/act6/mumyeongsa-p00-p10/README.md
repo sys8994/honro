@@ -25,7 +25,7 @@ Chromium 154.0.8037.57, 1440×960, 매 장 새 컨텍스트, 실제 `HONRO.html`
 | 59 | 1 | 5 | 5 | 3 | 라운드 3, flight (휘겸 교각까지 진행) | 최대 37 제공. 개별 위협 3, 서 16·동 17, 조건부 거대 앞발 1. 웨이브 cap은 전선 6·전체 16이며 앞발 이후 전선식 보정 +1 및 별개 개체가 있다 | — |
 | 60 | 0 | 0 | 0 | 0 | 라운드 1, aim | 0. 인도 대상 두 혼 | — |
 
-[입력·공격·접지 CSV](baseline/observations.csv) · [10장 투입/입력 원시 JSON](baseline/raw/) · [54·58·59 집중 표본](baseline/focus/) · [패킷 SHA·원본 지형 점/경계·후보 roster](baseline/packets.json)
+[입력·공격·접지 CSV](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/baseline/observations.csv) · [10장 투입/입력 원시 JSON](baseline/raw/) · [54·58·59 집중 표본](baseline/focus/) · [패킷 SHA·원본 지형 점/경계·후보 roster](baseline/packets.json)
 
 58 입장에 적 0을 확인한 뒤, 소단으로 기둥(x=3496)에 접근하고 담허로 문턱(x=3680)에 접근해 실제 응답을 둘 다 발동했다. 대도사 및 그릇 2개체가 `local-lower-08-body`에 서서 등장했고, 두 괴이까지 총 5 ID를 보았다. 적대 HP·실드 감소로 대도사·그릇 2·첫 괴이 1의 공격을 확인했다. 초기 `local-sealed-axis`의 (+320,0)은 `projectileOnly:true`였다. 59는 휘겸으로 교각에 가서 상부 적과 서측 1차 분대를 보았다. 동측 분대, 거대 앞발, 최대 상한 및 종결까지의 누적은 미실측이다.
 
@@ -37,22 +37,22 @@ Chromium 154.0.8037.57, 1440×960, 매 장 새 컨텍스트, 실제 `HONRO.html`
 
 | 장 | 플레이 크기 / 지형범위 | 시작 접지와 화면 | 현행 장 끝 → 다음의 소스 관측 |
 |---|---|---|---|
-| 51 | 7200×5400 / −6400,−9800,12900,17100 (2/2) | 네 명 `mountain-main` [화면](baseline/screens/stage-51.webp) | x6740 관찰턱에 네 명과 정예 해소 → 52 외부 별도 시작 좌표 |
-| 52 | 6250×6250 / −6500,−9800,13000,17000 (10/10) | 네 명 `west-watch-and-descent` [화면](baseline/screens/stage-52.webp) | 사격 지지석·석교·종터, x4480에 담당 확인 후 전원 종터 접지 → 53 담허 단독 시작 |
-| 53 | 3000×3000 / −305,−285,3425,3450 (5/5) | 담허 `south` (425,2476.99) [화면](baseline/screens/stage-53.webp) | 네이티브 양단 진목 사용 x425→2640, 상부 진목 실제 충돌 x2450~2600 및 출구 x2710~2740/y520~590 → 54의 독립 foothill 발점 |
-| 54 | 3200×3000 / −260,−280,3580,3450 (5/5) | 담허 `foothill` (250,2655.64) [화면](baseline/screens/stage-54.webp) | N→L→C→L, L `mid-contact`의 M09 증거와 x2308~2324/y2926~2934 출구. 55 live 진입과 저장에서 말뚝 y2930 재확인 |
-| 55 | 6800×3200 / −4496,−1992,11536,11768 (6/6) | 휘겸·설오 `west-ring-descent`, 소단 `arrival-core-terrace` [화면](baseline/screens/stage-55.webp) | 바깥 세 앵커·빈 종터 조건과 별도 담허 보관 → 56 정상 veranda |
-| 56 | 6720×5040 / −4528,−1992,11488,13776 (11/11) | 담허 `A-upper-veranda` (928,1136) [화면](baseline/screens/stage-56.webp) | 첫·둘째 진목, 가름진 역류와 낮은 턱 대피, x6400/y3368 `E-joined-ordinary-floor` → 57 수성 셋 |
-| 57 | 7200×3600 / −3200,−3100,11320,7400 (7/7) | 조작 셋 `local-lower-07-west`, 담허 몸 `a6-c07-stationary-stone-ward` [화면](baseline/screens/stage-57.webp) | 석교 열림·육신 회수 뒤 원본 넷이 `local-07-08-exact-receiving-slice`에 접지. 경계의 x−3200, y+758 검증 → 58 |
-| 58 | 7200×3600 / −3600,−3250,11440,7500 (2/2) | 네 명 `local-lower-08-body` [화면](baseline/screens/stage-58.webp) | 대도사 및 유지점 해소, 수정 진목·네 몸 귀환. 이동 순서 넘기기는 가능. 59에서 네 좌석 재배치 |
-| 59 | 7800×4700 / −5000,−2100,13000,14700 (2/2) | 설오 `finale-cutout-west-terrace`, 다른 셋 `finale-cutout-near-body` [화면](baseline/screens/stage-59.webp) | 가름진, 위협을 격퇴 또는 처치, 방패선 증거를 갖고 → 60 네 몸과 상처 유지 |
-| 60 | 7200×4100 / −5000,−2100,13000,14700 (2/2) | 담허 `return-cutout-upper-ledges`, 나머지 `return-cutout-near-body` [화면](baseline/screens/stage-60.webp) | 비전투. 두 혼 실제 인도 및 네 명 접지 뒤 카메라/엔딩 연결 |
+| 51 | 7200×5400 / −6400,−9800,12900,17100 (2/2) | 네 명 `mountain-main` [화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/baseline/screens/stage-51.webp) | x6740 관찰턱에 네 명과 정예 해소 → 52 외부 별도 시작 좌표 |
+| 52 | 6250×6250 / −6500,−9800,13000,17000 (10/10) | 네 명 `west-watch-and-descent` [화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/baseline/screens/stage-52.webp) | 사격 지지석·석교·종터, x4480에 담당 확인 후 전원 종터 접지 → 53 담허 단독 시작 |
+| 53 | 3000×3000 / −305,−285,3425,3450 (5/5) | 담허 `south` (425,2476.99) [화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/baseline/screens/stage-53.webp) | 네이티브 양단 진목 사용 x425→2640, 상부 진목 실제 충돌 x2450~2600 및 출구 x2710~2740/y520~590 → 54의 독립 foothill 발점 |
+| 54 | 3200×3000 / −260,−280,3580,3450 (5/5) | 담허 `foothill` (250,2655.64) [화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/baseline/screens/stage-54.webp) | N→L→C→L, L `mid-contact`의 M09 증거와 x2308~2324/y2926~2934 출구. 55 live 진입과 저장에서 말뚝 y2930 재확인 |
+| 55 | 6800×3200 / −4496,−1992,11536,11768 (6/6) | 휘겸·설오 `west-ring-descent`, 소단 `arrival-core-terrace` [화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/baseline/screens/stage-55.webp) | 바깥 세 앵커·빈 종터 조건과 별도 담허 보관 → 56 정상 veranda |
+| 56 | 6720×5040 / −4528,−1992,11488,13776 (11/11) | 담허 `A-upper-veranda` (928,1136) [화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/baseline/screens/stage-56.webp) | 첫·둘째 진목, 가름진 역류와 낮은 턱 대피, x6400/y3368 `E-joined-ordinary-floor` → 57 수성 셋 |
+| 57 | 7200×3600 / −3200,−3100,11320,7400 (7/7) | 조작 셋 `local-lower-07-west`, 담허 몸 `a6-c07-stationary-stone-ward` [화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/baseline/screens/stage-57.webp) | 석교 열림·육신 회수 뒤 원본 넷이 `local-07-08-exact-receiving-slice`에 접지. 경계의 x−3200, y+758 검증 → 58 |
+| 58 | 7200×3600 / −3600,−3250,11440,7500 (2/2) | 네 명 `local-lower-08-body` [화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/baseline/screens/stage-58.webp) | 대도사 및 유지점 해소, 수정 진목·네 몸 귀환. 이동 순서 넘기기는 가능. 59에서 네 좌석 재배치 |
+| 59 | 7800×4700 / −5000,−2100,13000,14700 (2/2) | 설오 `finale-cutout-west-terrace`, 다른 셋 `finale-cutout-near-body` [화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/baseline/screens/stage-59.webp) | 가름진, 위협을 격퇴 또는 처치, 방패선 증거를 갖고 → 60 네 몸과 상처 유지 |
+| 60 | 7200×4100 / −5000,−2100,13000,14700 (2/2) | 담허 `return-cutout-upper-ledges`, 나머지 `return-cutout-near-body` [화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/baseline/screens/stage-60.webp) | 비전투. 두 혼 실제 인도 및 네 명 접지 뒤 카메라/엔딩 연결 |
 
-집중 표본에서 54의 담허를 합법 입력으로 N의 (550.76,2685)까지 걸린 뒤 상호작용했다. L 3000×3200의 동일 `foothill` (2639,2780.10)에 정상 아래 방향 (0,320)으로 다시 붙었다. N/L 두 장 모두 접지 유효다. x522.32에서 먼저 시도한 입력은 관측 시간 내 차트가 바뀌지 않았고, 같은 장의 유효 마크 내 위치를 바꿔 재실행했다. L→C→L·M09·55 live/reload는 검수표에 별도 남겼다. [L 착지 화면](baseline/screens/legacy-54-N-to-L.webp) · [집중 로그](baseline/focus/stage-54.json)
+집중 표본에서 54의 담허를 합법 입력으로 N의 (550.76,2685)까지 걸린 뒤 상호작용했다. L 3000×3200의 동일 `foothill` (2639,2780.10)에 정상 아래 방향 (0,320)으로 다시 붙었다. N/L 두 장 모두 접지 유효다. x522.32에서 먼저 시도한 입력은 관측 시간 내 차트가 바뀌지 않았고, 같은 장의 유효 마크 내 위치를 바꿔 재실행했다. L→C→L·M09·55 live/reload는 검수표에 별도 남겼다. [L 착지 화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/baseline/screens/legacy-54-N-to-L.webp) · [집중 로그](baseline/focus/stage-54.json)
 
 ### 실제 벌크와 축척 참조
 
-[1막 1장 승인 미술 화면](../../art-reviews/stage1-balanced-20261019/stage1-normal.webp)의 명암·재질·원경 깊이 분리를 참고했다. 활성 BODY는 [지형 SOP](../../TERRAIN_PRODUCTION_REVIEW_SOP_20261120.md)의 1막 1·2장 계측과 원격 소스의 두 blob이 같다. 1장 `9868e01095bebbab67f6d4eea7dea14b1b9f64dc`, 2장 `94bc93576e97e4154645361f8356b82be87c00ec`. 아래 수치는 SOP 당시 동일 바이트 BODY의 플레이 ROI / 엔진·에셋 clip을 합성한 참조다.
+[1막 1장 승인 미술 화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/art-reviews/stage1-balanced-20261019/stage1-normal.webp)의 명암·재질·원경 깊이 분리를 참고했다. 활성 BODY는 [지형 SOP](../../TERRAIN_PRODUCTION_REVIEW_SOP_20261120.md)의 1막 1·2장 계측과 원격 소스의 두 blob이 같다. 1장 `9868e01095bebbab67f6d4eea7dea14b1b9f64dc`, 2장 `94bc93576e97e4154645361f8356b82be87c00ec`. 아래 수치는 SOP 당시 동일 바이트 BODY의 플레이 ROI / 엔진·에셋 clip을 합성한 참조다.
 
 | BODY | 실측 벌크 1× / 2× (world²) | ROI 끝점 | 벌크 100만 world²당 끝점 (1×) |
 |---|---:|---:|---:|
@@ -146,7 +146,7 @@ git ls-tree HEAD web/data/chapter-01-assets.088719e10e63d482.json web/data/chapt
 - 감독 판정은 P00·P20·P30·P40 통과, 합계 50%다. P20·P30의 대표 단말과 P40의 장착·기력 격리 표본을 구분해 기록했다. [게이트 검수표](gate-checklist.md)
 - 공용 B·C·D·R의 수신 기록을 360×800과 430×932의 실제 터치에 다시 사용했다. 54의 C, 56의 실내 D, 57의 외부 D와 58의 R 라이브 송신을 각각 확인했다. 57의 D와 58의 R은 네 원본과 저장 바이트를 대조했다. [모바일 입력·발점·재로드](mobile-seams/README.md)
 - 외부 6장의 대응 미술 표본 860점을 확인했다. 최대 위치 편차는 51의 0.006006 world px다. 57 특수 받침의 렌더러 직결 15점은 별도다. 53·54·58의 독립 미술 수정·화면 대조와 54 본편의 L→C→L 전체·모서리도 기록했다. [외부 접촉 실측](exterior/README.md) · [본편 외곽과 명암](visual-atlas/README.md)
-- 일반 입력의 단일 시드 검수에서 51은 17명·12라운드, 54는 회복기 시전 없이 14명·11라운드, 55의 복구는 26명·12라운드, 58 상층은 19명·13라운드, 59의 두 전술은 각각 34명·11라운드를 기록했다. 58 지상과 57, 다른 시드, 저사양 실기기의 남은 결과를 구분하고 있다. 실제 59 승리에서 60 엔딩과 타이틀은 별도 연속 판으로 확인했다. [편성 수치와 상태](encounters/observed.csv) · [한 탭 검수와 첫 중단](continuous/README.md)
+- 일반 입력의 단일 시드 검수에서 51은 17명·12라운드, 54는 회복기 시전 없이 14명·11라운드, 55의 복구는 26명·12라운드, 58 상층은 19명·13라운드, 59의 두 전술은 각각 34명·11라운드를 기록했다. 58 지상과 57, 다른 시드, 저사양 실기기의 남은 결과를 구분하고 있다. 실제 59 승리에서 60 엔딩과 타이틀은 별도 연속 판으로 확인했다. [편성 수치와 상태](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/encounters/observed.csv) · [한 탭 검수와 첫 중단](continuous/README.md)
 
 ## 추가 구현과 검수 커밋
 
@@ -154,9 +154,9 @@ git ls-tree HEAD web/data/chapter-01-assets.088719e10e63d482.json web/data/chapt
 |---|---|
 | 소단 육신, 결속·붕괴, 안쪽 혼줄, 실제 터치 | [850208d6](https://github.com/sys8994/honro/commit/850208d69ce632998ea0e0007a6021ee80cc5a32) · [18ae93e8](https://github.com/sys8994/honro/commit/18ae93e83ea2f5a153f3d59456c2cafc14f64011) · [bce43de8](https://github.com/sys8994/honro/commit/bce43de8) · [a743f4de](https://github.com/sys8994/honro/commit/a743f4de574234bcfc0b69fbb1772068cca7d26e) · [소단 증거](sodan-thread/README.md) |
 | 외부 접촉선과 55 암면 명도 | [d42f27c9](https://github.com/sys8994/honro/commit/d42f27c9ff0b42d0cdaac4568ca4b12f3cf9c22c) · [외부 표본](exterior/README.md) |
-| 51 전망대와 52 하강·종터 | [761d60f6](https://github.com/sys8994/honro/commit/761d60f67ff49ac835542477a1046dd7c2766c03) · [c7859779](https://github.com/sys8994/honro/commit/c7859779) · [51 완주](encounters/overlook-live-51.json) · [52 완주](encounters/cliff-bell-52.json) · [481aab2c, 52 하단 예비 실전](https://github.com/sys8994/honro/commit/481aab2c) |
+| 51 전망대와 52 하강·종터 | [761d60f6](https://github.com/sys8994/honro/commit/761d60f67ff49ac835542477a1046dd7c2766c03) · [c7859779](https://github.com/sys8994/honro/commit/c7859779) · [51 완주](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/encounters/overlook-live-51.json) · [52 완주](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/encounters/cliff-bell-52.json) · [481aab2c, 52 하단 예비 실전](https://github.com/sys8994/honro/commit/481aab2c) |
 | 53·54 실전 B, 55 수비, 56 역류, 57 합체, 58 대도사·R | [531273be](https://github.com/sys8994/honro/commit/531273be61bf3b583fe08c39d6f21db4acc52eb3) · [cb8dc54d](https://github.com/sys8994/honro/commit/cb8dc54d82960c1de96f5ea8754a40b1ff01d5ba) · [59cf4d34](https://github.com/sys8994/honro/commit/59cf4d3492d102fc4274878eff12ad6323f7d333) · [4ff52e82](https://github.com/sys8994/honro/commit/4ff52e82) · [3075c4bc](https://github.com/sys8994/honro/commit/3075c4bc4c859272732a5ecffd421124eec5326e) · [d82d7258](https://github.com/sys8994/honro/commit/d82d725883f449baad8712a0adbcca354e2f0780) · [출현·교전표](encounters/README.md) |
-| 59 두 전선과 실제 방어·전진 | [e7668b6a](https://github.com/sys8994/honro/commit/e7668b6a) · [d729d739](https://github.com/sys8994/honro/commit/d729d739) · [bd5a48dc](https://github.com/sys8994/honro/commit/bd5a48dce461fbdec791692b96163e1af3d02175) · [da7946af, 동일 시드와 단독 프레임](https://github.com/sys8994/honro/commit/da7946af) · [147f3bf8, 실제 승리에서 엔딩](https://github.com/sys8994/honro/commit/147f3bf8) · [전진 로그](encounters/courtyard-advance-59.json) |
+| 59 두 전선과 실제 방어·전진 | [e7668b6a](https://github.com/sys8994/honro/commit/e7668b6a) · [d729d739](https://github.com/sys8994/honro/commit/d729d739) · [bd5a48dc](https://github.com/sys8994/honro/commit/bd5a48dce461fbdec791692b96163e1af3d02175) · [da7946af, 동일 시드와 단독 프레임](https://github.com/sys8994/honro/commit/da7946af) · [147f3bf8, 실제 승리에서 엔딩](https://github.com/sys8994/honro/commit/147f3bf8) · [전진 로그](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/encounters/courtyard-advance-59.json) |
 | 이전 정상 기록과 여정첩 | [1899cfd3](https://github.com/sys8994/honro/commit/1899cfd3) · [변경 전후](journey-boundary/README.md) |
 
 `npm run test:release-guard`는 19개 통과했다. `test:runtime-contracts`와 `test:campaign-contracts`는 각각 `shared/build.mjs`와 `tools/environment/stage22-vertical-art.mjs`의 승인 SHA 검사에서 멈췄다. 두 파일의 실측 SHA가 기존 `master dd409de2`의 실제 바이트와 같은 것을 확인했다. 기존 승인 SHA를 직접 바꾸지 않았다.

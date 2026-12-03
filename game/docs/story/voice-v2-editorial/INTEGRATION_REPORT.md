@@ -41,13 +41,13 @@
 
 JPG 7장을 직접 열어 대사 읽힘·패널 잘림·무명 장면의 여백을 확인했다. 모두 1MB 미만이다.
 
-- [2장 이름 공개 · 모바일](evidence/ui/name-reveal-390x844.jpg)
-- [9장 소단 · 모바일](evidence/ui/sodan-refusal-390x844.jpg)
-- [10장 문구 배치 fixture · 데스크톱 (실제 철수 검증 아님)](evidence/ui/sodan-aftermath-1280x900.jpg)
-- [12장 기록 · 모바일](evidence/ui/quarry-snapshot-390x844.jpg)
-- [14장 중층 주민 · 모바일](evidence/ui/village-snapshot-390x844.jpg)
-- [27장 무명 조우 · 모바일](evidence/ui/void-long-line-390x844.jpg)
-- [29장 목격 편지 · 데스크톱](evidence/ui/witness-letter-1280x900.jpg)
+- [2장 이름 공개 · 모바일](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/story/voice-v2-editorial/evidence/ui/name-reveal-390x844.jpg)
+- [9장 소단 · 모바일](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/story/voice-v2-editorial/evidence/ui/sodan-refusal-390x844.jpg)
+- [10장 문구 배치 fixture · 데스크톱 (실제 철수 검증 아님)](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/story/voice-v2-editorial/evidence/ui/sodan-aftermath-1280x900.jpg)
+- [12장 기록 · 모바일](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/story/voice-v2-editorial/evidence/ui/quarry-snapshot-390x844.jpg)
+- [14장 중층 주민 · 모바일](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/story/voice-v2-editorial/evidence/ui/village-snapshot-390x844.jpg)
+- [27장 무명 조우 · 모바일](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/story/voice-v2-editorial/evidence/ui/void-long-line-390x844.jpg)
+- [29장 목격 편지 · 데스크톱](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/story/voice-v2-editorial/evidence/ui/witness-letter-1280x900.jpg)
 
 실화면은 authored campaign을 띄운 뒤 위치·목격 플래그·대화 위치를 제어한 대표 fixture다. 30장 정상 전투 완주, 모든 대사 실화면 순회, 실물 모바일, 성능 검수나 Pages 검증으로 보고하지 않는다. 최종 선택 검사에서 남은 실패는 없다.
 
@@ -67,7 +67,7 @@ JPG 7장을 직접 열어 대사 읽힘·패널 잘림·무명 장면의 여백�
 - 현재 10장 맵을 신규 진입한 뒤 정상 `HonroMission.finale`로 살아 있는 소단을 동맹 의식자로 전환했다. 그 뒤 여섯 방어 라운드 완료 상태(`sodanCoop=true`, `coopHold=6`)만 fixture로 설정했다. 앞선 여섯 라운드 전투를 플레이했다고 주장하지 않는다.
 - 한 동행을 실제 supported exit에 도착시켜 `HonroSodanWithdrawal.tick`의 `escape → withdrawing`을 거쳤다. 이후 실제 frame이 `safe → checkMission(won) → prepareWorldOutro → outcome`을 호출했다. 퇴장 대사를 직접 `sayLines`/`Story.start`로 넣지 않았다.
 - 최종 `phase=won`, `worldOutro=2`, 14턴, `10:safe-exit` 카메라를 확인했다. 살아 있는 소단과 동행 3명이 실제 동쪽 확장 지형의 x=5900/6010/6120/6230에 섰고, 각 y와 실제 world terrain surfaceY의 차이는 0이었다. 남은 적을 제거하지 않았고 가장 가까운 적까지 1596px 이상이었다. HP/MP(focus)/쿨다운은 퇴장 전후 같았다. Play Bounds용 `World.top`의 바깥 좌표 fallback 대신 실제 전체 world terrain 표면을 측정했다.
-- HUD가 숨겨진 실제 worldOutro에서 전장 canvas와 네 배우가 카메라 safe rect 안에 보였다. 검은 별도 stage/backdrop은 없었다. [실제 안전 퇴장 JPG · 390×844](evidence/stage10-safe-outro/stage10-safe-outro-390x844.jpg)를 직접 열어 확인했다. JPG는 1MB 미만이다.
+- HUD가 숨겨진 실제 worldOutro에서 전장 canvas와 네 배우가 카메라 safe rect 안에 보였다. 검은 별도 stage/backdrop은 없었다. [실제 안전 퇴장 JPG · 390×844](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/story/voice-v2-editorial/evidence/stage10-safe-outro/stage10-safe-outro-390x844.jpg)를 직접 열어 확인했다. JPG는 1MB 미만이다.
 - 부모 원고 16줄과 실제 effective dialogue 16줄이 모두 일치했고, 살아 있는 일행에서는 **제외된 줄이 없었다**. UI에서 16줄을 실제 순서대로 넘겨 읽고, 마지막 줄(index 15)을 저장한 뒤 reload/Continue로 같은 cursor·16줄·동행 위치·terminal combat을 복원했다. 마지막 서술도 안전 퇴장 카메라를 유지했다.
 - 이전 `8/11` JPG의 11줄은 일반 배치 fixture가 적 편 소단까지 사망 처리한 결과였다. 현재 `Story.allowed`에 소단 부재만 재현하면 원고 index **0, 2, 5, 7, 13**(1부터 세면 1, 3, 6, 8, 14)의 소단 발언 5줄만 제외된다. 이 조건도 별도로 측정하고 즉시 원상 복구했으며 실제 전환 중 소단은 살아 있었다. 원고 누락이나 배열 절단이 아니다.
 - 재개 후 UI의 대화 넘기기로 막 엔딩에 진입했다. 반복 outcome에도 방문 수/정산이 늘지 않았으며, 엔딩을 정상 넘긴 뒤 쉼터에서 실제 10장 보고서 버튼을 눌러 상세 보고서까지 열었다. 완료 방문 수 1, 엔딩 seen, battle=null, 동일한 immutable report/attempt가 보존됐다.

@@ -28,4 +28,4 @@ Cloud의 기존 `honro-yeonmok-3d.zip`을 읽어 항목 837개를 별도 체크�
 | `topview/src/character-runtime.mjs` | `cf38a6c709429ca331a775545a8d4d2deb6f2ef3811e49ffd6ce4ab005821160` |
 | `topview/assets/characters3d/manifest.json` | `0a917d60728d7d3a6cd8622b94447557f95889334dca7aae8e20560888bdf422` |
 
-네 GLB의 해시는 [공급 파일 해시](evidence/models.sha256)와 [최종 캐릭터 출처](../character-refinement/final.json) 양쪽과 일치한다. Blender 원본, 과거 모델과 `replay_historical.py` 입력, 기존 보고서에서 연결한 원자료·시각 증거·영상 및 ZIP은 Cloud에 보존한다. 벤치마크의 실행 입력은 브랜치에 포함된 현재 네 GLB와 기준 커밋의 연목 자료다.
+네 GLB의 해시는 [공급 파일 해시](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/experiments/render-architecture/evidence/models.sha256)와 [최종 캐릭터 출처](../character-refinement/final.json) 양쪽과 일치한다. Blender 원본, 과거 모델과 `replay_historical.py` 입력, 기존 보고서에서 연결한 원자료·시각 증거·영상 및 ZIP은 Cloud에 보존한다. 벤치마크의 실행 입력은 브랜치에 포함된 현재 네 GLB와 기준 커밋의 연목 자료다.

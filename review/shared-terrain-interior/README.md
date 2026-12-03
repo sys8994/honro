@@ -22,16 +22,16 @@ SOP 2(공통 미술 구성), 7(이번 변경의 실행 확인)에 한정했다. 
 
 | 장 | 정상 기준 → 변경 | 광역 기준 → 변경 |
 |---|---|---|
-| 1 산림 | [기준](before-stage01-normal.png) → [변경](after-stage01-normal.png) | [기준](before-stage01-wide.png) → [변경](after-stage01-wide.png) |
-| 3 나루 | [기준](before-stage03-normal.png) → [변경](after-stage03-normal.png) | [기준](before-stage03-wide.png) → [변경](after-stage03-wide.png) |
-| 18 범종 동굴 | [기준](before-stage18-normal.png) → [변경](after-stage18-normal.png) | [기준](before-stage18-wide.png) → [변경](after-stage18-wide.png) |
-| 27 지하 집하장 | [기준](before-stage27-normal.png) → [변경](after-stage27-normal.png) | [기준](before-stage27-wide.png) → [변경](after-stage27-wide.png) |
+| 1 산림 | [기준](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/shared-terrain-interior/before-stage01-normal.png) → [변경](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/shared-terrain-interior/after-stage01-normal.png) | [기준](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/shared-terrain-interior/before-stage01-wide.png) → [변경](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/shared-terrain-interior/after-stage01-wide.png) |
+| 3 나루 | [기준](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/shared-terrain-interior/before-stage03-normal.png) → [변경](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/shared-terrain-interior/after-stage03-normal.png) | [기준](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/shared-terrain-interior/before-stage03-wide.png) → [변경](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/shared-terrain-interior/after-stage03-wide.png) |
+| 18 범종 동굴 | [기준](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/shared-terrain-interior/before-stage18-normal.png) → [변경](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/shared-terrain-interior/after-stage18-normal.png) | [기준](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/shared-terrain-interior/before-stage18-wide.png) → [변경](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/shared-terrain-interior/after-stage18-wide.png) |
+| 27 지하 집하장 | [기준](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/shared-terrain-interior/before-stage27-normal.png) → [변경](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/shared-terrain-interior/after-stage27-normal.png) | [기준](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/shared-terrain-interior/before-stage27-wide.png) → [변경](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/shared-terrain-interior/after-stage27-wide.png) |
 
 처음 보인 부유하는 얇은 흙 조각과 젖은 흙 위 파란 돌 장식을 제거했다. 암반 몸체는 불투명한 큰 면과 제한된 파단면으로 정리하고 깊은 중첩을 줄였다. 실제 화면에서 캐릭터/발판/범종/물길과 기존 큰 구조물이 유지되는 것을 확인했다.
 
 ## 최소 확인 결과
 
-[기준 기록](before-checks.json), [변경 기록](after-checks.json)에 포즈와 원시 cache stats를 보관한다.
+[기준 기록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/shared-terrain-interior/before-checks.json), [변경 기록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/shared-terrain-interior/after-checks.json)에 포즈와 원시 cache stats를 보관한다.
 
 | 장 | 큰 부재 | 중간 부재(뿌리 포함) | prepare 횟수 | 정상 / 광역 타일 bytes |
 |---|---:|---:|---:|---:|

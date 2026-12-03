@@ -11,7 +11,7 @@ import {createEditorPlacements} from '../../../../../topview/editor/placement-ed
 import {setMapBounds} from '../../../../../topview/editor/terrain-edit.mjs';
 
 const sourceDir='topview/evidence/mr-map/01/natural-rework/v2/refined';
-const outputDir=process.argv[2]??'topview/evidence/mr-map/01/natural-rework/v3/polished';
+const outputDir=process.argv[2]??'_local/reports/stage01-tavern-polished';
 const sourceBytes=await readFile(`${sourceDir}/final.hmap.json`);
 const source=JSON.parse(sourceBytes),map=structuredClone(source);
 const read=async path=>JSON.parse(await readFile(path,'utf8'));

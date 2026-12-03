@@ -21,6 +21,6 @@
 - 기존 `tests/stake-crossing-flexible.mjs` 통과: 접지·공중 통과 불가·되돌아가기·사망 checkpoint·직렬화/XP 계약 유지. `npm run build`, `node tests/web-split.mjs`, 변경 JS/Python 문법·diff 검사 통과. 전체30장 플레이나 전 스킬 검사는 하지 않았다.
 - 기존 `tests/act3-void-runtime.mjs`는 별도 기준e975와 후보 모두 첫 카메라 객체 전체 비교에서 cameraToken/cameraIntent 추가 필드를 기대하지 않아 실패한다. 이를 통과로 기록하거나 무관한 카메라 테스트/제품 코드를 고치지 않았다. 필수 guard는 위의 집중 검사에서 독립 확인했다.
 
-모바일390×844 Chromium은 정상 App frame/rAF를 유지했다. 선행 목표와 각 도착 위치/통과 인덱스는 테스트 도구로 준비했고, 목표 tick·실제 대화 넘기기·조우 넘기기·명세 E 입력을 확인했다. 적/자원은 그대로지만 수로 이동/전투 전체를 직접 완주한 근거는 아니다. [브라우저 흐름](browser.json), [캡처6장](screenshots/). 첫25장 관찰은 유지되고 도착2는 플레이 HUD, 도착5는 바로 기존 결론이다. 27장 도착2/4에는 추가 대화가 없으며 이후 명세는 수동으로 열린다. 사진 픽셀을 직접 확인했으며27장 도착2는 entry fixture의 턴 타이머를 지우지 않고 정상 종료된 뒤 캡처했다.
+모바일390×844 Chromium은 정상 App frame/rAF를 유지했다. 선행 목표와 각 도착 위치/통과 인덱스는 테스트 도구로 준비했고, 목표 tick·실제 대화 넘기기·조우 넘기기·명세 E 입력을 확인했다. 적/자원은 그대로지만 수로 이동/전투 전체를 직접 완주한 근거는 아니다. [브라우저 흐름](browser.json), [캡처6장](https://github.com/sys8994/honro/tree/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stake-arrival-dialogues-20261024/screenshots). 첫25장 관찰은 유지되고 도착2는 플레이 HUD, 도착5는 바로 기존 결론이다. 27장 도착2/4에는 추가 대화가 없으며 이후 명세는 수동으로 열린다. 사진 픽셀을 직접 확인했으며27장 도착2는 entry fixture의 턴 타이머를 지우지 않고 정상 종료된 뒤 캡처했다.
 
 초상화 후보def07505의 실제 Pages40141088595 success2026-10-24T23:04:48Z와 부모 공개 휘겸 염려 확인을 기존 발행 보존 도구에 등록했다. 후보 자체를 발행으로 등록하지 않았다. 기존50개 성공 그래프/고유913개 파일의 길이·SHA를 확인했다. [그래프](graph.json). 새 entry는 `game.973451a86a8a0fae.js`, 활성 파일386개다. master/Pages 반영과 공개 검수는 부모 담당이다.

@@ -15,8 +15,8 @@
 초기 제작 1안과 접합·수원 수정 2안을 실제 Blender에서 렌더했다. 2.25m 변수 변경 실험은 접합 수정본과 독립 검수 반영본에 각각 실행했다. 위 시간은 단계별 경과 시간이다. 확인 가능한 사용량은 Blender 생성·렌더 실행 5회, 높이 변형 실행 2회, 텍스처 PNG 5장이다. 토큰은 미측정이다. 외부 모델·텍스처, 유료 서비스, 사람 직접 편집은 사용하지 않았다. 초기 아트 조사에는 아래 저장소 원본과 기록을 사용했다.
 
 - [연목 기존 2D 지형 미리보기](../../../topview/assets/terrain/yeonmok/preview.webp)
-- [1막 5장 실제 저수지와 암면](../../../game/docs/topview/evidence/art-correction/07/waterfall-basin.webp)
-- [능선 산문 비교 이미지](../../../game/docs/topview/evidence/art-bible/ridge-comparison.jpg)
+- [1막 5장 실제 저수지와 암면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/art-correction/07/waterfall-basin.webp)
+- [능선 산문 비교 이미지](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/art-bible/ridge-comparison.jpg)
 - [탑뷰 제작 SOP](../../../game/docs/topview/PRODUCTION_SOP.md) · [1막 아트 바이블](../../../game/docs/topview/ART_BIBLE_ACT1.md)
 
 ## 구조와 출고
@@ -25,13 +25,13 @@
 
 하천 하류는 위에서 내려다봤을 때 폭과 방향이 약간 변한다. 교량 위치 X=2m에서 명목 양안은 Y=-1.58m 및 +1.55m이고, 수면은 Z=-0.09m다. 실제 수면 가장자리는 명목 양안보다 바깥으로 0.115m 늘어나 경사진 수변 지형과 겹친다. 낙수는 상부 얕은 흐름과 하부 플런지 풀 사이에서 휘어진 별도 메시로 구성했다. 흐름 방향은 텍스처와 발치의 끊어진 포말 조각으로 읽히게 했다.
 
-[초기 렌더](../evidence/terrain-detail/initial.webp)에서 바깥 절벽의 전면과 측면 경계가 검게 열렸으며 위 수로 가장자리에 틈이 보였다. [접합 수정 렌더](../evidence/terrain-detail/seam-fix.webp)에서는 접합점의 세계 좌표를 공유하게 하고 수면이 수로의 양안에 들어가도록 했다. 반복으로 읽힌 초반 포말선은 줄이고 비대칭 투명 포말층을 적용했다. 이 판독은 제작자 확인이다.
+[초기 렌더](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/experiments/environment-3d/evidence/terrain-detail/initial.webp)에서 바깥 절벽의 전면과 측면 경계가 검게 열렸으며 위 수로 가장자리에 틈이 보였다. [접합 수정 렌더](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/experiments/environment-3d/evidence/terrain-detail/seam-fix.webp)에서는 접합점의 세계 좌표를 공유하게 하고 수면이 수로의 양안에 들어가도록 했다. 반복으로 읽힌 초반 포말선은 줄이고 비대칭 투명 포말층을 적용했다. 이 판독은 제작자 확인이다.
 
-독립 검수에서 높은 수로의 마른 직선 끝, 긴 측면의 균일한 경사와 밝은 하단, 과장된 포말 호를 지적했다. [검수 반영 렌더](../evidence/terrain-detail/default-height.webp)는 좁은 수원이 세 암석의 갈라진 틈에서 시작하고, 측면 절리와 붕적 돌출부가 긴 직선을 끊는다. 발치 재질에는 젖은 암석색을 더했고 하류의 흐름 결은 약하게 낮췄다.
+독립 검수에서 높은 수로의 마른 직선 끝, 긴 측면의 균일한 경사와 밝은 하단, 과장된 포말 호를 지적했다. [검수 반영 렌더](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/experiments/environment-3d/evidence/terrain-detail/default-height.webp)는 좁은 수원이 세 암석의 갈라진 틈에서 시작하고, 측면 절리와 붕적 돌출부가 긴 직선을 끊는다. 발치 재질에는 젖은 암석색을 더했고 하류의 흐름 결은 약하게 낮췄다.
 
 ## 높이 수정 실험
 
-[1.50m](../evidence/terrain-detail/default-height.webp)와 [2.25m](../evidence/terrain-detail/raised-height.webp)를 같은 카메라·조명으로 렌더했다. [제작 스크립트](../scripts/terrain.py)의 `cliff(height=2.25)`와 `river(height=2.25)`에 같은 값만 전달했다. 접합을 손으로 다시 그리지 않았다. GLB에서 걸을 수 있는 평탄면의 최고점은 1.529→2.279m, 수원 바위를 포함한 절벽 최고점은 2.066→2.816m, 하천 최고점은 1.450→2.200m로 각각 0.750m 올라갔다. 두 모델의 하단 경계는 각각 -0.239m와 -0.129m에서 같았다. 절벽 1,482 삼각형과 하천 934 삼각형이 두 높이에서 유지됐다. 결합 GLB 두 파일은 각각 330,168바이트였다. PNG 5장 합계는 129,700바이트이며 GLB에 포함된다.
+[1.50m](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/experiments/environment-3d/evidence/terrain-detail/default-height.webp)와 [2.25m](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/experiments/environment-3d/evidence/terrain-detail/raised-height.webp)를 같은 카메라·조명으로 렌더했다. [제작 스크립트](../scripts/terrain.py)의 `cliff(height=2.25)`와 `river(height=2.25)`에 같은 값만 전달했다. 접합을 손으로 다시 그리지 않았다. GLB에서 걸을 수 있는 평탄면의 최고점은 1.529→2.279m, 수원 바위를 포함한 절벽 최고점은 2.066→2.816m, 하천 최고점은 1.450→2.200m로 각각 0.750m 올라갔다. 두 모델의 하단 경계는 각각 -0.239m와 -0.129m에서 같았다. 절벽 1,482 삼각형과 하천 934 삼각형이 두 높이에서 유지됐다. 결합 GLB 두 파일은 각각 330,168바이트였다. PNG 5장 합계는 129,700바이트이며 GLB에 포함된다.
 
 저장소 루트에서 아래 명령으로 최종 자산과 변형을 별도 폴더에 다시 생성할 수 있다. 2.25m 변형의 개별 실행에서도 두 `.blend`와 GLB가 생성됐다. 메시 생성·렌더 제외 내보내기는 절벽 각각 0.593초와 0.301초, 하천 각각 0.623초와 0.324초였다.
 

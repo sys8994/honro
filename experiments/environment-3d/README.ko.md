@@ -24,7 +24,7 @@ export PYTHON="$PWD/_local/environment-3d/venv/bin/python"
 experiments/environment-3d/scripts/rebuild.sh
 ```
 
-`models/`의 Blender 원본과 `assets/runtime/`의 GLB, `assets/textures/`의 PNG가 해당 생성기의 결과입니다. 모델은 Blender에서 열어 파트·재질을 편집할 수 있습니다. `seolo.glb`는 인계 커밋의 자산이며 재생성 대상에서 제외됩니다. [자산 지문과 삼각형 수](evidence/asset-inventory.json)
+`models/`의 Blender 원본과 `assets/runtime/`의 GLB, `assets/textures/`의 PNG가 해당 생성기의 결과입니다. 모델은 Blender에서 열어 파트·재질을 편집할 수 있습니다. `seolo.glb`는 인계 커밋의 자산이며 재생성 대상에서 제외됩니다. [자산 지문과 삼각형 수](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/experiments/environment-3d/evidence/asset-inventory.json)
 
 편집 모델을 담은 화면을 Blender Cycles로 재현하려면 다음을 실행합니다.
 

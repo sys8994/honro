@@ -22,6 +22,6 @@
 
 90개 셀을 검사했다. 유효 알파 48 초과 기준 좌우 여백은 모두 4px 이상이고, 마지막 발점은 셀 y=150 또는 151에 놓였다. 9개 런타임 파일의 합은 593,866바이트다. 각 장은 출연하는 인물의 그림만 요청한다.
 
-[현장 인물의 다섯 방향과 두 자세](../../../../game/docs/topview/evidence/party-camera/support-headings.webp) · [실제 장면의 수정 전후](../../../../game/docs/topview/evidence/party-camera/support-before-after.webp)
+[현장 인물의 다섯 방향과 두 자세](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/party-camera/support-headings.webp) · [실제 장면의 수정 전후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/party-camera/support-before-after.webp)
 
 비교 촬영에는 Chromium의 940×580 뷰포트, 1.7배 줌, 감소된 동작 설정을 사용했다. 일반 저장으로 장에 들어가 월드 좌표의 실제 인물을 카메라로 찾았다. 1장은 5턴 석교 저장에서 공개 이동·방어 입력으로 나무꾼이 출현한 뒤 생성된 저장을 전후에 동일하게 사용했다. 2장은 강 건너 원호 지형으로 이동하면서 행렬의 출발 위치도 달라져, 두 사진 모두 해당 버전의 실제 행렬을 중심으로 잡았다. 상여와 깃발이 연실과 짐꾼의 일부를 가린다. 동서반전, 자세별 팔·발, 가려진 소매는 방향 원화 표에서 따로 확인할 수 있다.

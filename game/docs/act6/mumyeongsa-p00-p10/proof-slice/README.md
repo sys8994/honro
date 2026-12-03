@@ -46,9 +46,9 @@ python "$folder/baseline/cold_resume.py" --build "$PWD" --out /tmp/act6-cold-pro
 | 60 Hz · 16.60 ms (300 프레임) | x=760 유지, y=712.95→709.60, +X, 담허 같은 인스턴스 | M01로 적 600→373, LA01로 담허 2050→2028 | x=754, y=597.35, 법선 (−1,0) |
 | 120 Hz · 8.40 ms (300 프레임) | x=760 유지, y=712.95→709.60, +X, 담허 같은 인스턴스 | M01로 적 600→373, LA01로 담허 2050→2028 | x=754, y=599.80, 법선 (−1,0) |
 
-각 실행에서 두 배우가 +X로 떨어져 같은 석벽에 접지했다. 담허는 실제 Ctrl 입력으로 벽을 떠나 다시 착지했다. 적은 x를 유지한 채 벽을 따라 움직였다. 영웅·적·석벽에 명중한 세 발 모두 예측과 실제 충돌 위치 차이가 0.00 world였다. 석벽의 명중 x=754는 투사체 반경 6이 먼저 닿는 위치다. 몸이 벽에 박혔는지는 몸 방향을 반영한 별도의 접촉 박스로 확인했다. 일반 저장 바이트는 둘 다 동일했다. [60 Hz 원시 로그](evidence/b-60.json) · [120 Hz 원시 로그](evidence/b-120.json)
+각 실행에서 두 배우가 +X로 떨어져 같은 석벽에 접지했다. 담허는 실제 Ctrl 입력으로 벽을 떠나 다시 착지했다. 적은 x를 유지한 채 벽을 따라 움직였다. 영웅·적·석벽에 명중한 세 발 모두 예측과 실제 충돌 위치 차이가 0.00 world였다. 석벽의 명중 x=754는 투사체 반경 6이 먼저 닿는 위치다. 몸이 벽에 박혔는지는 몸 방향을 반영한 별도의 접촉 박스로 확인했다. 일반 저장 바이트는 둘 다 동일했다. [60 Hz 원시 로그](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/proof-slice/evidence/b-60.json) · [120 Hz 원시 로그](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/proof-slice/evidence/b-120.json)
 
-[정상 바닥 시작](evidence/b-60-entry.webp) · [벽에 접지한 두 배우](evidence/b-120-landed.webp) · [도약 후 재접지](evidence/b-120-reland.webp) · [명중 직후](evidence/b-120-impact.webp)
+[정상 바닥 시작](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/proof-slice/evidence/b-60-entry.webp) · [벽에 접지한 두 배우](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/proof-slice/evidence/b-120-landed.webp) · [도약 후 재접지](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/proof-slice/evidence/b-120-reland.webp) · [명중 직후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/proof-slice/evidence/b-120-impact.webp)
 
 개발 중 첫 실제 입력은 기존 바닥용 조준 한계로 원하는 각도에 닿지 못했다. 검수 전투 인스턴스에 맞춰 벽면 조준을 수정했다. 적의 예측과 발사에 같은 각도 제한을 적용하기 전에는 적 명중 위치에 약 37 world의 오차가 있었다. 정상 바닥용 매몰 표시는 회전한 배우를 오인해 현지 몸체 접촉 검사로 고쳤다. 경계 가까이에 둔 임시 도달 목표가 y=716.30에서 먼저 승리 처리하던 문제는 목표 위치를 되돌려 재현을 통과했다.
 
@@ -56,10 +56,10 @@ PASS는 한 개 문턱과 첫 교전 구역의 로컬 빌드에 한정된다. 53
 
 ### 정식 출발 기록 회귀
 
-원본과 B 검수 빌드에서 저장소에 보존된 54·55·56 기록을 가져온 뒤, 정식 쉼터의 이어가기 버튼으로 진입하고 새로고침 후 다시 열었다. 두 빌드의 배우·HP·장비·발점·지형 ID·플레이 범위·(+Y) 중력 및 저장 digest가 일치했다. 55 경계의 도착 진목 기예를 M01로 바꾼 임시 대조 기록은 최초 진입과 재로드 모두 `checkpoint-integrity-or-revision`에서 거부됐고 기록 바이트는 동일했다. [원본의 결과](../baseline/second-pass/cold-stock/) · [검수 빌드의 결과](evidence/cold-proof/)
+원본과 B 검수 빌드에서 저장소에 보존된 54·55·56 기록을 가져온 뒤, 정식 쉼터의 이어가기 버튼으로 진입하고 새로고침 후 다시 열었다. 두 빌드의 배우·HP·장비·발점·지형 ID·플레이 범위·(+Y) 중력 및 저장 digest가 일치했다. 55 경계의 도착 진목 기예를 M01로 바꾼 임시 대조 기록은 최초 진입과 재로드 모두 `checkpoint-integrity-or-revision`에서 거부됐고 기록 바이트는 동일했다. [원본의 결과](https://github.com/sys8994/honro/tree/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/baseline/second-pass/cold-stock) · [검수 빌드의 결과](https://github.com/sys8994/honro/tree/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/proof-slice/evidence/cold-proof)
 
 원본 `HONRO.html` SHA-256은 `21152ee82e885b47356217a52125ede929a1eb5e024073116fc02f8533a5771f`다. 검수 빌드는 `1a33d5436e6cc4a82a123126bd013baf7e33683af56f9b9e9479e18570dc67eb`다. 두 빌드는 같은 `act6-debug-stages.c9535fa9cc87b7f3.json`을 쓴다. 소스·화면·60/120 Hz 증거의 커밋은 [934b1a048ef64ad5c56ccb3f82acb32c65f49be6](https://github.com/sys8994/honro/commit/934b1a048ef64ad5c56ccb3f82acb32c65f49be6)이다.
 
 다음 실제 본편 연결은 [53 진입](../../../../../shared/runtime/stage53-entry.inc.js), [54 진입](../../../../../shared/runtime/stage54-entry.inc.js), [54 차트/진목 소유자](../../../../../shared/runtime/stage54-pilot-owner.mjs), [장 경계 저장 소유자](../../../../../shared/act6-boundary/chapter-boundary.mjs)의 현재 입력·증거 계약을 함께 대조한다. C 쪽 실제 중력 유지, 53·54의 전체 동선, 55→56의 실제 라이브와 저장, 57 이후 본체 연결은 개별 승인 단위에서 검수한다.
 
-원본과 검수 빌드의 정식 54에서 각각 세 차트를 지나 M09를 실제로 놓고 54를 완료했다. 목표 진목은 양쪽 모두 y=2924에 놓였고, 55 기록 쓰기는 `invalid-new-checkpoint`로 보류됐으며 기존 기록 바이트는 양쪽 모두 동일했다. B 슬라이스의 60/120 Hz 통과와 별개인 기존 정식 앱의 실패다. 다음 작업에서는 실제 타격점과 지지면 y=2930을 나눠 확인하고, 실제 접지 증거를 출력하도록 정리한 뒤 현행 게이트를 적용해야 한다. [원본 상세](../second-pass.md#원본-54의-실제-m09와-55-이어가기-차단) · [검수 빌드에서 재현](evidence/legacy54-live-blocked.json)
+원본과 검수 빌드의 정식 54에서 각각 세 차트를 지나 M09를 실제로 놓고 54를 완료했다. 목표 진목은 양쪽 모두 y=2924에 놓였고, 55 기록 쓰기는 `invalid-new-checkpoint`로 보류됐으며 기존 기록 바이트는 양쪽 모두 동일했다. B 슬라이스의 60/120 Hz 통과와 별개인 기존 정식 앱의 실패다. 다음 작업에서는 실제 타격점과 지지면 y=2930을 나눠 확인하고, 실제 접지 증거를 출력하도록 정리한 뒤 현행 게이트를 적용해야 한다. [원본 상세](../second-pass.md#원본-54의-실제-m09와-55-이어가기-차단) · [검수 빌드에서 재현](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/proof-slice/evidence/legacy54-live-blocked.json)

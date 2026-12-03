@@ -4,7 +4,7 @@
 
 [제작 SOP v1.0](STAGE_PRODUCTION_SOP.md)의 재료·렌더 변경 범위다. **30장 렌더 연결을 완료했으며 전체 스테이지 재설계나 미술 합격을 뜻하지 않는다.** 기존 맵 크기, 충돌 다각형, one-way, 유닛/적 편성, 진행·실패 조건, 이벤트·대사, 저장 ID/리비전은 유지했다. 진행 중 전투를 다시 시작시키는 데이터 변경은 없다.
 
-단계 0의 [30장 설계 카드](../../review/shared-vector-campaign/stage-cards.json)는 기존 목표·앞뒤 장·현재 참가 인물·크기/종횡비·수직성·ID·초기 적 예산을 기록한다. 새 전투 질문이나 승패 규칙을 만들지 않고 각 장의 기존 목표/컨트롤러를 기준으로 보존했다. 단계 1/3/4/5/6은 기존 계획 보존이며 단계 2와 7의 공통 렌더 연결만 변경했다.
+단계 0의 [30장 설계 카드](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/shared-vector-campaign/stage-cards.json)는 기존 목표·앞뒤 장·현재 참가 인물·크기/종횡비·수직성·ID·초기 적 예산을 기록한다. 새 전투 질문이나 승패 규칙을 만들지 않고 각 장의 기존 목표/컨트롤러를 기준으로 보존했다. 단계 1/3/4/5/6은 기존 계획 보존이며 단계 2와 7의 공통 렌더 연결만 변경했다.
 
 ## 장별 적용표
 
@@ -62,8 +62,8 @@
 - 5·18·27·30장은 원래 production battle에서 짧은 실제 Engine.move/tick를 실행했다. 폭포/타겟 활성, 묵종 suspended 외피, 27장 masonry-vault 충돌, 30장 moored 상태·old-road 출구를 확인했다. 캡처는 해당 장소를 보기 위한 검사 카메라다. 폭포 퍼즐 해결·묵종 하강·나루 정착/최종 집결·각 장 완료를 재플레이한 증거는 아니다.
 - 현재 미술은 단순한 기반 연결이다. 넓은 사면, 일부 한옥/고유 구조, 기존 지형 발판과 공유 수목의 시각 접합은 추가 제작이 필요하다. 세부 미술 보강 대기 없이 30장 연결을 먼저 배포한다.
 
-[기록 JSON](../../review/shared-vector-campaign/smoke.json) · [접지/파괴/카드 입력](../../review/shared-vector-campaign/contacts-and-cards.json)
+[기록 JSON](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/shared-vector-campaign/smoke.json) · [접지/파괴/카드 입력](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/shared-vector-campaign/contacts-and-cards.json)
 
-[1장 실제 입장](../../review/shared-vector-campaign/stage01-entry-movement.png) · [5장 폭포/타겟](../../review/shared-vector-campaign/stage05-representative.png) · [18장 묵종](../../review/shared-vector-campaign/stage18-representative.png) · [27장 지하 구조](../../review/shared-vector-campaign/stage27-representative.png) · [30장 출구](../../review/shared-vector-campaign/stage30-representative.png)
+[1장 실제 입장](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/shared-vector-campaign/stage01-entry-movement.png) · [5장 폭포/타겟](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/shared-vector-campaign/stage05-representative.png) · [18장 묵종](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/shared-vector-campaign/stage18-representative.png) · [27장 지하 구조](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/shared-vector-campaign/stage27-representative.png) · [30장 출구](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/shared-vector-campaign/stage30-representative.png)
 
-[3장 임시 나루 구조](../../review/shared-vector-campaign/stage03-representative.png) · [4장 임시 피란문 구조](../../review/shared-vector-campaign/stage04-representative.png)
+[3장 임시 나루 구조](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/shared-vector-campaign/stage03-representative.png) · [4장 임시 피란문 구조](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/shared-vector-campaign/stage04-representative.png)

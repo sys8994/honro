@@ -35,12 +35,12 @@
 
 | 검수 화면 | 실제 JPG |
 |---|---|
-| 넓은 전체 조망 | [overview](screens/overview.jpg) |
-| 모바일 실제 최소 줌(390/6800) | [portrait-max-zoom](screens/portrait-max-zoom.jpg) |
-| 상층 전투 줌 / 중층 공동 | [upper-battle](screens/upper-battle.jpg), [middle-battle](screens/middle-battle.jpg) |
-| 모바일 세로 / 가로 | [portrait](screens/portrait.jpg), [landscape](screens/landscape.jpg) |
-| 준비된 하부 마당의 실제 점프 전→착지 | [before](screens/platform-before-jump.jpg), [after](screens/platform-after-jump.jpg) |
-| 실제 새로고침→Continue | [continue](screens/continue.jpg) |
+| 넓은 전체 조망 | [overview](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act2-ceiling-20261023/screens/overview.jpg) |
+| 모바일 실제 최소 줌(390/6800) | [portrait-max-zoom](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act2-ceiling-20261023/screens/portrait-max-zoom.jpg) |
+| 상층 전투 줌 / 중층 공동 | [upper-battle](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act2-ceiling-20261023/screens/upper-battle.jpg), [middle-battle](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act2-ceiling-20261023/screens/middle-battle.jpg) |
+| 모바일 세로 / 가로 | [portrait](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act2-ceiling-20261023/screens/portrait.jpg), [landscape](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act2-ceiling-20261023/screens/landscape.jpg) |
+| 준비된 하부 마당의 실제 점프 전→착지 | [before](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act2-ceiling-20261023/screens/platform-before-jump.jpg), [after](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act2-ceiling-20261023/screens/platform-after-jump.jpg) |
+| 실제 새로고침→Continue | [continue](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act2-ceiling-20261023/screens/continue.jpg) |
 
 모든 JPG는1MB 미만이다. 신선한 일반 입장 레벨13 준비 profile과 카메라 이동으로 촬영했다. 일반 화면용 배우 위치는 수정하지 않았다. 점프 전후만 별도의 **처음 한 번 지지면에 휘겸을 배치한 full-roster 물리 fixture**이며, 이후 Engine.jump/tick만 사용했다. 사용자 R9 저장이나 정상 전투로 이곳까지 도달한 장면이라고 주장하지 않는다.
 
@@ -76,4 +76,4 @@
 
 새14장 전체 정상 전투 완주/기존 사용자 R9 원본/전체30장/전역 verify/실제 Pages 배포는 실행하지 않았다. 기존 `one-way-platforms.mjs`는 오래된 전체 소스 목록 고정 조건에서 물리 검사 전에 실패했다. `stage14-rescue-retained-boundaries.mjs`는 이미 배포된 주변 적 interaction gate 제거와 반대로 다리의 근처 적 존재 시 거절을 기대해 실패했다. 이번 지형 변경의 새 게임 실패로 해석하거나 그 옛 조건을 되살리지 않았다. 관련 직접 물리·현재 저장 검사는 별도로 통과했다.
 
-최종 짧은 결과는 [summary.json](evidence/summary.json), 공개 자산/최신 승인 코드 보존은 [release.json](evidence/release.json), 최종 CF 영향 검사는 [routes-CF.json](evidence/routes-CF.json)에 둔다. 68경로 원자료는 [gzip](evidence/roof-routes-68.json.gz)으로 보존했다. 최신9f7a 성공 그래프 포함 **22개 발행 그래프/559개 고유 파일** 및934의13장 두JSON을 hash/길이 일치로 확인했다. 타입 검사도 최종 통합 소스에서 통과했다. 이번 후보 자체는 성공 발행 이력에 넣지 않았다.
+최종 짧은 결과는 [summary.json](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act2-ceiling-20261023/evidence/summary.json), 공개 자산/최신 승인 코드 보존은 [release.json](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act2-ceiling-20261023/evidence/release.json), 최종 CF 영향 검사는 [routes-CF.json](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act2-ceiling-20261023/evidence/routes-CF.json)에 둔다. 68경로 원자료는 [gzip](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act2-ceiling-20261023/evidence/roof-routes-68.json.gz)으로 보존했다. 최신9f7a 성공 그래프 포함 **22개 발행 그래프/559개 고유 파일** 및934의13장 두JSON을 hash/길이 일치로 확인했다. 타입 검사도 최종 통합 소스에서 통과했다. 이번 후보 자체는 성공 발행 이력에 넣지 않았다.

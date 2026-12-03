@@ -4,7 +4,7 @@ on:
     branches: ['pilot/act1-cte3-production']
     paths: ['.github/workflows/chat-tavern-refine.yml']
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: stage01-tavern-rework
   cancel-in-progress: false
@@ -15,7 +15,7 @@ jobs:
     env:
       CHROMIUM: /usr/bin/google-chrome
       PLAN: game/docs/topview/map-design/act1-map-draft
-      OUT: topview/evidence/mr-map/01/natural-rework/v2/refined
+      OUT: _local/reports/stage01-tavern-refined
     steps:
       - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
         with:
@@ -53,24 +53,13 @@ jobs:
             sleep 1
           done
           python "$PLAN/capture_tavern_refined.py" "$OUT"
-      - name: Preserve source candidate and evidence, not the rejected canonical map
+      - name: Exclude temporary preview map
         if: always()
-        run: |
-          test "$GITHUB_REF" = 'refs/heads/pilot/act1-cte3-production'
-          rm -f "$OUT/preview.hmap.json"
-          git config user.name 'honro-mr-map[bot]'
-          git config user.email 'honro-mr-map@users.noreply.github.com'
-          if [ -d "$OUT" ]; then
-            git add -- "$OUT"
-            if ! git diff --cached --quiet; then
-              git commit -m 'Preserve natural Stage 01 tavern candidate and actual visual review'
-              git push origin HEAD:refs/heads/pilot/act1-cte3-production
-            fi
-          fi
+        run: rm -f "$OUT/preview.hmap.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: stage01-tavern-natural-refined
-          path: topview/evidence/mr-map/01/natural-rework/v2/refined
+          path: ${{ env.OUT }}
           if-no-files-found: warn
           retention-days: 14

@@ -11,7 +11,7 @@
 
 54 윗마루의 높은 밀도는 얇은 띠의 작은 채움에 끝점 40개가 모인 값이다. 58의 경우 큰 배경 구조면이 넓은 면적을 차지한다. 화면상 덩어리와 가독성은 [실제 캡처 다섯 항목](../gate-checklist.md#실제-캡처를-다시-본-다섯-항목)에 기록했다.
 
-[원자료와 에셋 범위·용량](bulk.json) · [53 마스크](53-1x.png) · [B 마스크](53-54-1x.png) · [54 마스크](54-1x.png) · [58 마스크](58-1x.png)
+[원자료와 에셋 범위·용량](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/hall-bulk/bulk.json) · [53 마스크](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/hall-bulk/53-1x.png) · [B 마스크](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/hall-bulk/53-54-1x.png) · [54 마스크](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/hall-bulk/54-1x.png) · [58 마스크](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/hall-bulk/58-1x.png)
 
 ```bash
 python game/docs/act6/mumyeongsa-p00-p10/baseline/hall_bulk.py --out /tmp/honro-hall-bulk
@@ -19,7 +19,7 @@ python game/docs/act6/mumyeongsa-p00-p10/baseline/hall_bulk.py --out /tmp/honro-
 
 ## 1막과 동일한 채움·끝점 기준의 추가 계측
 
-1막 1·2장의 고정 배포 BODY 패킷을 해시로 확인하고, 53·54 본편 N·58의 실제 앱에서 그려진 지형 BODY·받침 인스턴스를 수집했다. 똑같은 카메라 독립 월드 배율 1440/6800 및 2880/6800, 실제 캔버스 clip과 알파 면적, 각 장의 원래 Play Bounds 절단 규칙을 적용했다. 색이 투명한 부분은 면적에서 빠지고 겹친 면적은 한 번 센다. 플레이와 바깥 더미의 분자·분모를 분리했다. 원래 렌더 경로의 일반 HUD, 원경, 배우와 별도 소품은 제외했다. [원자료·ROI·인스턴스·해시](comparison/density.json)
+1막 1·2장의 고정 배포 BODY 패킷을 해시로 확인하고, 53·54 본편 N·58의 실제 앱에서 그려진 지형 BODY·받침 인스턴스를 수집했다. 똑같은 카메라 독립 월드 배율 1440/6800 및 2880/6800, 실제 캔버스 clip과 알파 면적, 각 장의 원래 Play Bounds 절단 규칙을 적용했다. 색이 투명한 부분은 면적에서 빠지고 겹친 면적은 한 번 센다. 플레이와 바깥 더미의 분자·분모를 분리했다. 원래 렌더 경로의 일반 HUD, 원경, 배우와 별도 소품은 제외했다. [원자료·ROI·인스턴스·해시](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/hall-bulk/comparison/density.json)
 
 | BODY | 플레이 채움 면적 1× / 2× (world²) | 플레이 끝점 / 백만 world² (1×) | 바깥 채움 1× / 끝점 밀도 | 활성 자산 정규화 / 개별 gzip 합계 (bytes) |
 |---|---:|---:|---:|---:|
@@ -33,7 +33,7 @@ python game/docs/act6/mumyeongsa-p00-p10/baseline/hall_bulk.py --out /tmp/honro-
 
 이 캔버스 재실행은 고정 SOP 원래 면적과 0.4% 이내다. 2장의 낮은 해상도 성분은 이번 렌더에서 11개, 높은 해상도에서 8개다. 원래 표의 8/8과 구분했다. 성분은 알파 128 이상을 4연결, 홀은 미만을 8연결로 세었다. 같은 단말의 실제 프레임 예산과 모든 54 차트별 이 지표는 아직 미계측이다.
 
-[1장 1×](comparison/act1-01-1x.png) · [2장 1×](comparison/act1-02-1x.png) · [53 1×](comparison/53-1x.png) · [54 1×](comparison/54-N-1x.png) · [58 1×](comparison/58-1x.png)
+[1장 1×](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/hall-bulk/comparison/act1-01-1x.png) · [2장 1×](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/hall-bulk/comparison/act1-02-1x.png) · [53 1×](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/hall-bulk/comparison/53-1x.png) · [54 1×](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/hall-bulk/comparison/54-N-1x.png) · [58 1×](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/hall-bulk/comparison/58-1x.png)
 
 ```bash
 p=game/docs/act6/mumyeongsa-p00-p10
@@ -46,14 +46,14 @@ python "$p/baseline/body_density.py" --build "$PWD" --out /tmp/honro-body-densit
 
 | 동일 본편 카메라 | 색면 전후 | 충돌 표시 전후 | warmed renderer CPU p95 ms | warmed 화면 간격 p95 ms |
 |---|---|---|---:|---:|
-| 53 기단 PC | [전](details/53-foundation-before-plain.webp) · [후](details/53-foundation-after-plain.webp) | [전](details/53-foundation-before-outline.webp) · [후](details/53-foundation-after-outline.webp) | 5.1 → 4.7 | 21.3 → 22.8 |
-| 53 볼트 모바일 390 DPR2 | [전](details/53-vault-before-plain.webp) · [후](details/53-vault-after-plain.webp) | [전](details/53-vault-before-outline.webp) · [후](details/53-vault-after-outline.webp) | 3.4 → 1.4 | 21.7 → 18.1 |
-| 58 석단 PC | [전](details/58-stone-step-before-plain.webp) · [후](details/58-stone-step-after-plain.webp) | [전](details/58-stone-step-before-outline.webp) · [후](details/58-stone-step-after-outline.webp) | 5.5 → 5.3 | 27.1 → 28.4 |
-| 58 천장 처마 모바일 390 DPR2 | [전](details/58-soffit-before-plain.webp) · [후](details/58-soffit-after-plain.webp) | [전](details/58-soffit-before-outline.webp) · [후](details/58-soffit-after-outline.webp) | 2.2 → 3.9 | 20.4 → 20.2 |
+| 53 기단 PC | [전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/hall-bulk/details/53-foundation-before-plain.webp) · [후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/hall-bulk/details/53-foundation-after-plain.webp) | [전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/hall-bulk/details/53-foundation-before-outline.webp) · [후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/hall-bulk/details/53-foundation-after-outline.webp) | 5.1 → 4.7 | 21.3 → 22.8 |
+| 53 볼트 모바일 390 DPR2 | [전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/hall-bulk/details/53-vault-before-plain.webp) · [후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/hall-bulk/details/53-vault-after-plain.webp) | [전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/hall-bulk/details/53-vault-before-outline.webp) · [후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/hall-bulk/details/53-vault-after-outline.webp) | 3.4 → 1.4 | 21.7 → 18.1 |
+| 58 석단 PC | [전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/hall-bulk/details/58-stone-step-before-plain.webp) · [후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/hall-bulk/details/58-stone-step-after-plain.webp) | [전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/hall-bulk/details/58-stone-step-before-outline.webp) · [후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/hall-bulk/details/58-stone-step-after-outline.webp) | 5.5 → 5.3 | 27.1 → 28.4 |
+| 58 천장 처마 모바일 390 DPR2 | [전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/hall-bulk/details/58-soffit-before-plain.webp) · [후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/hall-bulk/details/58-soffit-after-plain.webp) | [전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/hall-bulk/details/58-soffit-before-outline.webp) · [후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/hall-bulk/details/58-soffit-after-outline.webp) | 2.2 → 3.9 | 20.4 → 20.2 |
 
-고정 카메라의 투영 좌표·viewport·DPR·정상 저장·충돌 마스크 해시가 전후 모두 같다. 첫 15프레임과 안정화 뒤 80프레임 원자료를 남겼다. 같은 Chromium 호스트에서 다른 플레이 검수가 함께 실행돼 프레임 간격을 실기기 수치로 해석할 수 없다. 58 처마의 렌더 CPU p95는 1.7 ms 증가했다. [한 화면 비교](details/paired.webp) · [전 원자료](details/frames-before.json) · [후 원자료](details/frames-after.json)
+고정 카메라의 투영 좌표·viewport·DPR·정상 저장·충돌 마스크 해시가 전후 모두 같다. 첫 15프레임과 안정화 뒤 80프레임 원자료를 남겼다. 같은 Chromium 호스트에서 다른 플레이 검수가 함께 실행돼 프레임 간격을 실기기 수치로 해석할 수 없다. 58 처마의 렌더 CPU p95는 1.7 ms 증가했다. [한 화면 비교](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/hall-bulk/details/paired.webp) · [전 원자료](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/hall-bulk/details/frames-before.json) · [후 원자료](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/hall-bulk/details/frames-after.json)
 
-BODY 재측정의 53 끝점 밀도는 같은 1×/2× ROI에서 54.92/54.90 → 84.44/84.40, 58은 223.41/223.84 → 230.95/231.39다. 현재 1막 두 기준 대비 53은 6.6–7.6%, 58은 18.0–20.8%다. 54 N은 같은 면적과 끝점 수를 재확인했다. 58의 마루 아래 색면으로 1× 채움 면적이 약 0.26% 늘었다. 다섯 번의 기존 B·천장·R 화면 검수는 별도로 보존했다. 이 국소 조형을 반영한 P10 감독 판정은 대기 중이다. [같은 마스크 및 도형 원자료](details/density.json)
+BODY 재측정의 53 끝점 밀도는 같은 1×/2× ROI에서 54.92/54.90 → 84.44/84.40, 58은 223.41/223.84 → 230.95/231.39다. 현재 1막 두 기준 대비 53은 6.6–7.6%, 58은 18.0–20.8%다. 54 N은 같은 면적과 끝점 수를 재확인했다. 58의 마루 아래 색면으로 1× 채움 면적이 약 0.26% 늘었다. 다섯 번의 기존 B·천장·R 화면 검수는 별도로 보존했다. 이 국소 조형을 반영한 P10 감독 판정은 대기 중이다. [같은 마스크 및 도형 원자료](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/hall-bulk/details/density.json)
 
 직전 대조 앱은 `583037e8`의 런타임이다. 그 앱에서 변경된 53 벡터 원본·파생본 및 58 색면 소스만 적용해 재빌드했다. 같은 도구와 자료로 전후를 각각 실행한다.
 

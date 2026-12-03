@@ -1,6 +1,6 @@
 # 연목 3D 아키텍처 재검증
 
-목표는 전체 화면과 개별 캐릭터의 실제 새 포즈를 함께 개선하는 것이다. 승인 Blender와 GLB, 이전 P0/P1 경로를 기준으로 고정했다. 기존 동작은 `balanced`로 실행한다. 체크포인트는 `/tmp/honro-p01-checkpoint.tar.gz`, 네 공급 모델의 SHA-256은 [해시 목록](evidence/models.sha256)에 있다. [이전 수치](../character-performance/REPORT.ko.md)
+목표는 전체 화면과 개별 캐릭터의 실제 새 포즈를 함께 개선하는 것이다. 승인 Blender와 GLB, 이전 P0/P1 경로를 기준으로 고정했다. 기존 동작은 `balanced`로 실행한다. 체크포인트는 `/tmp/honro-p01-checkpoint.tar.gz`, 네 공급 모델의 SHA-256은 [해시 목록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/experiments/render-architecture/evidence/models.sha256)에 있다. [이전 수치](../character-performance/REPORT.ko.md)
 
 | 단계 | 상태와 근거 |
 |---|---|

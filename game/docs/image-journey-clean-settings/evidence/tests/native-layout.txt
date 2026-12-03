@@ -1,1 +1,0 @@
-PASS three native aspect ratios, 30 supplied anchors/hash/bytes, ten canonical controls per act, no locked names/act leaks, fixed campaign order

@@ -11,7 +11,7 @@
 | D 실제 전투 | 1~10장 입장·이동·발사·재개, 임무 검사 83개, 엔딩, 10장 네이티브 소환 8종 GLB. 1장 발사·피해 이벤트와 포즈를 합성 화면으로 확인했다. 24/48 SwiftShader 기록, 물리 GPU 미검증 |
 | E 발행 | 최종 표본의 P1을 해제했다. 중간 빌드에만 기록된 누락 경로 14개를 정리한 뒤 활성 자산과 보호 대상 발행 원본을 검증했다. 배포와 공개 검증은 해당 master SHA의 Actions 결과를 따른다 |
 
-외부 검토는 원격 제작 브랜치의 이 기록에서 시작한다. 독립적으로 되돌릴 수 있는 작업 단위마다 커밋하고 브랜치에 push한다. 종별 상태는 등록부를, 영상과 판정은 보고서를, 원시 프레임 측정은 `evidence`를 함께 갱신한다. 24·48인 측정은 Cloud SwiftShader 결과다. [원격 제작 브랜치](https://github.com/sys8994/honro/tree/codex/act1-monsters-live-3d) · [등록부](INVENTORY.ko.md) · [보고서](REPORT.ko.md) · [성능 원시 자료](evidence/performance.json)
+외부 검토는 원격 제작 브랜치의 이 기록에서 시작한다. 독립적으로 되돌릴 수 있는 작업 단위마다 커밋하고 브랜치에 push한다. 종별 상태는 등록부를, 영상과 판정은 보고서를, 원시 프레임 측정은 `evidence`를 함께 갱신한다. 24·48인 측정은 Cloud SwiftShader 결과다. [원격 제작 브랜치](https://github.com/sys8994/honro/tree/codex/act1-monsters-live-3d) · [등록부](INVENTORY.ko.md) · [보고서](REPORT.ko.md) · [성능 원시 자료](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/experiments/act1-monsters/evidence/performance.json)
 
 일시적인 후보는 제작 브랜치에서 확인한다. 누락·심각한 시각 퇴행·모션 미검증이 해결된 후에 운영 경로를 전환한다. 원본 2D는 별도 복구 자료다. [기존 품질 기준](../../.agents/skills/honro-character-refinement/SKILL.md)
 
@@ -35,7 +35,7 @@
 
 멧돼지는 단일 갈기 후보를 되돌리고 볼·엄니와 이마 경사가 개선된 정면 후보를 채택했다. 가까이서는 아래 볼이 읽히며, 먼 줌의 엄니 뿌리와 동향 주둥이는 미달이다. 돌진 실행·취소 회귀를 통과했다. [멧돼지 얼굴 재검수](REPORT.ko.md#멧돼지의-이마-볼과-엄니)
 
-세 모델의 최신 패키지를 열고 1~10장 배치 191개를 런타임 manifest와 대조했다. 아카이브에서는 GLB 28개의 해시가 맞았다. 8장 SwiftShader 부하의 최신 24·48개 FPS는 7.72와 4.98이다. [장별 확인](evidence/packaged-native-coverage.json) · [최신 원시 측정](evidence/packaged-swift-performance.json)
+세 모델의 최신 패키지를 열고 1~10장 배치 191개를 런타임 manifest와 대조했다. 아카이브에서는 GLB 28개의 해시가 맞았다. 8장 SwiftShader 부하의 최신 24·48개 FPS는 7.72와 4.98이다. [장별 확인](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/experiments/act1-monsters/evidence/packaged-native-coverage.json) · [최신 원시 측정](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/experiments/act1-monsters/evidence/packaged-swift-performance.json)
 
 들린 사람의 겹친 등판과 목 연결을 고치고 한쪽 밑단과 양 소매를 줄였다. 독립 재검수에서 기본 줌의 등 옷이 개선됐고 먼 줌에서는 무릎과 자유로운 팔이 여전히 가려진다. GLB 클립과 바인드 행렬은 이전과 일치하고 3장 두 발사를 다시 확인했다. [옷과 목 재검수](REPORT.ko.md#들린-사람의-등-옷과-목)
 

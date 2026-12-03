@@ -23,7 +23,7 @@
 - 탄 회랑은 파괴된 뒤 연결된 받침/난간도 남지 않게 한다. 물 모션·전도 영역은 유지한다.
 - 검수는 두 장의 접점·목표 가시성·주변 접근, 정상/넓은 시야와 변경 관련 파괴 표시만 한다. 30장 전수·전체 verify·무관한 전투/스킬 검사는 하지 않는다.
 
-[수정 전 보존 입력](../../review/stage34-shared-architecture/baseline.json)
+[수정 전 보존 입력](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/stage34-shared-architecture/baseline.json)
 
 ## 구현 결과
 
@@ -49,9 +49,9 @@
 
 첫 화면에서 발견한 장선 끝의 뜬 접합과 방어 대상의 중첩 소형 지붕을 한 번 보완했다. 기존 지붕 윤곽의 각짐과 일부 넓은 흙 사면/고유 소품의 단순화는 남아 있다. 이번 완료는 두 장소의 건축 연결이며 전체 미술 승인이나 다른 장소의 완성을 뜻하지 않는다.
 
-[확인 기록](../../review/stage34-shared-architecture/checks.json) · [입력 보존/접근 기록](../../review/stage34-shared-architecture/access.json)
+[확인 기록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/stage34-shared-architecture/checks.json) · [입력 보존/접근 기록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/stage34-shared-architecture/access.json)
 
-- [3장 창고·장부 마루](../../review/stage34-shared-architecture/stage03-warehouse.png)
-- [3장 잔교](../../review/stage34-shared-architecture/stage03-wharf.png) · [넓은 시야](../../review/stage34-shared-architecture/stage03-wide.png)
-- [4장 피란문·방어 대상](../../review/stage34-shared-architecture/stage04-gate.png)
-- [4장 감시루·탄 회랑](../../review/stage34-shared-architecture/stage04-watch.png) · [넓은 시야](../../review/stage34-shared-architecture/stage04-wide.png)
+- [3장 창고·장부 마루](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/stage34-shared-architecture/stage03-warehouse.png)
+- [3장 잔교](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/stage34-shared-architecture/stage03-wharf.png) · [넓은 시야](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/stage34-shared-architecture/stage03-wide.png)
+- [4장 피란문·방어 대상](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/stage34-shared-architecture/stage04-gate.png)
+- [4장 감시루·탄 회랑](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/stage34-shared-architecture/stage04-watch.png) · [넓은 시야](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/stage34-shared-architecture/stage04-wide.png)

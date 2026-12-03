@@ -40,14 +40,14 @@
 
 ## 검수 기록
 
-최종 실행 소스는 `a52518157ef1143c83d1693fea556c3882c62ca8`다. 최초 구현은 `804cc520e90be447cc85d49006dcea2206c9868e`다. 런타임·CSS·테스트·검증용 생성 manifest의 SHA-256은 [source.json](evidence/checks/source.json)에 있다. 종합 검수에서 프레임 누적 시간 기반 입력 guard가 느린 프레임에서 실제 120ms보다 길어질 수 있음을 발견해 `performance.now()` 단조 시계로 수정했다. 렌더 프레임 없이 121ms 뒤 진행되는 회귀 검사도 추가했다. 이 수정 뒤 세 집중 검수와 별도 종합 검수를 다시 실행했다. 이후에는 증거·보고서만 추가한다.
+최종 실행 소스는 `a52518157ef1143c83d1693fea556c3882c62ca8`다. 최초 구현은 `804cc520e90be447cc85d49006dcea2206c9868e`다. 런타임·CSS·테스트·검증용 생성 manifest의 SHA-256은 [source.json](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act3-void-dialogue-pacing/evidence/checks/source.json)에 있다. 종합 검수에서 프레임 누적 시간 기반 입력 guard가 느린 프레임에서 실제 120ms보다 길어질 수 있음을 발견해 `performance.now()` 단조 시계로 수정했다. 렌더 프레임 없이 121ms 뒤 진행되는 회귀 검사도 추가했다. 이 수정 뒤 세 집중 검수와 별도 종합 검수를 다시 실행했다. 이후에는 증거·보고서만 추가한다.
 
 | 검수 | 확인 결과 | 증거 |
 | --- | --- | --- |
-| 집중 1: 속도·입력 | 첫 대사 전체 즉시 표시, 진입 약 1.4초, 실제 모바일 탭 1회당 1컷, compatibility click·100회 연속 click·더블클릭·키 반복 방지, Enter/Space, 버튼 전파 차단, 설정/포커스 순환 | [입력 요약](evidence/input/summary.json), [모바일 첫 컷](evidence/input/mobile-immediate-line.jpg) |
-| 집중 2: 모든 컷 반응형 | 4개 화면비 × 5컷의 실제 Canvas alpha 픽셀과 DOM 문장 box/줄 box를 대조. 모두 겹침 0px². 긴 4컷에서 세로↔가로 회전 후에도 원래 복귀 snapshot 유지 | [컷별 수치](evidence/layout/summary.json), [360 세로 긴 대사](evidence/layout/360x800-cut4.jpg), [844 가로 긴 대사](evidence/layout/844x390-cut4.jpg) |
-| 집중 3: 복귀·저장 | FALLING/DARKENING/VOID/RETURNING 각 실제 reload → READY/안전 위치. 전환 3단계의 보이는 스킵 → 정확한 원상 복원, 100회 추가 skip 무동작, 완료 후 reload → RESOLVED/복귀 대화 3줄. hidden-document 정지 및 기존 자동 일시정지 복귀 | [상태 요약](evidence/state/summary.json), [암전 중 스킵 후 재개](evidence/final/skip-darkening-reloaded-return.jpg) |
-| 별도 종합 | 동일 실행 소스에서 위 흐름을 다시 결합하고 실제 Workshop Playtest iframe, BGM 원 스트림/재생 위치/사용자 음소거 유지까지 확인 | [종합 요약](evidence/final/summary.json), [Workshop](evidence/final/workshop-void.jpg) |
+| 집중 1: 속도·입력 | 첫 대사 전체 즉시 표시, 진입 약 1.4초, 실제 모바일 탭 1회당 1컷, compatibility click·100회 연속 click·더블클릭·키 반복 방지, Enter/Space, 버튼 전파 차단, 설정/포커스 순환 | [입력 요약](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act3-void-dialogue-pacing/evidence/input/summary.json), [모바일 첫 컷](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act3-void-dialogue-pacing/evidence/input/mobile-immediate-line.jpg) |
+| 집중 2: 모든 컷 반응형 | 4개 화면비 × 5컷의 실제 Canvas alpha 픽셀과 DOM 문장 box/줄 box를 대조. 모두 겹침 0px². 긴 4컷에서 세로↔가로 회전 후에도 원래 복귀 snapshot 유지 | [컷별 수치](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act3-void-dialogue-pacing/evidence/layout/summary.json), [360 세로 긴 대사](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act3-void-dialogue-pacing/evidence/layout/360x800-cut4.jpg), [844 가로 긴 대사](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act3-void-dialogue-pacing/evidence/layout/844x390-cut4.jpg) |
+| 집중 3: 복귀·저장 | FALLING/DARKENING/VOID/RETURNING 각 실제 reload → READY/안전 위치. 전환 3단계의 보이는 스킵 → 정확한 원상 복원, 100회 추가 skip 무동작, 완료 후 reload → RESOLVED/복귀 대화 3줄. hidden-document 정지 및 기존 자동 일시정지 복귀 | [상태 요약](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act3-void-dialogue-pacing/evidence/state/summary.json), [암전 중 스킵 후 재개](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act3-void-dialogue-pacing/evidence/final/skip-darkening-reloaded-return.jpg) |
+| 별도 종합 | 동일 실행 소스에서 위 흐름을 다시 결합하고 실제 Workshop Playtest iframe, BGM 원 스트림/재생 위치/사용자 음소거 유지까지 확인 | [종합 요약](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act3-void-dialogue-pacing/evidence/final/summary.json), [Workshop](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act3-void-dialogue-pacing/evidence/final/workshop-void.jpg) |
 
 보관한 실제 Chromium JPG는 총 59개이며 최대 파일 크기는 84,954바이트로 모두 1MB 미만이다.
 
@@ -68,10 +68,10 @@ JPG 직접 열람: 집중 1의 모바일 즉시 표시/복귀, 집중 2의 360×
 
 ### 자동 검사와 기존 실패
 
-- 통과: [장면 런타임 14개 검사](evidence/checks/runtime.txt), [빌드](evidence/checks/build.txt), [typecheck](evidence/checks/types.txt), [web-split](evidence/checks/web.txt), [기존 공간 이상 author 검사](evidence/checks/anomaly.txt), [기존 종 이상 런타임 검사](evidence/checks/bell.txt).
+- 통과: [장면 런타임 14개 검사](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act3-void-dialogue-pacing/evidence/checks/runtime.txt), [빌드](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act3-void-dialogue-pacing/evidence/checks/build.txt), [typecheck](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act3-void-dialogue-pacing/evidence/checks/types.txt), [web-split](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act3-void-dialogue-pacing/evidence/checks/web.txt), [기존 공간 이상 author 검사](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act3-void-dialogue-pacing/evidence/checks/anomaly.txt), [기존 종 이상 런타임 검사](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act3-void-dialogue-pacing/evidence/checks/bell.txt).
 - 장면 런타임은 전체 unit snapshot(HP/MP/쿨다운/상태 포함), 동행/활성 선택, 아이템/라운드/teamEnds/fields/stakes/heroes, 카메라, 명세 guard, 구 저장, abandon/retry/새 장 witness를 확인한다. 실제 브라우저는 HUD·입력·BGM·복귀 대화와 저장을 확인한다.
 - `npm run test:story-revision`은 `story-canon-v1`의 29장 구 revision 대사 비교에서 실패한다. `npm run test:act3:split`도 첫 `act3-split-campaign`의 XP 비교 `83635 !== 83652`에서 중단된다. **두 npm 묶음을 통과로 보고하지 않는다.**
-- 중단 뒤의 분할 검사도 각 명령으로 실행해 누락을 드러냈다. 별도 기준 worktree `c0e323ff`와 최초 수정 tree `804cc520`의 14개 관련 검사 결과는 4개 통과/10개 실패로 같았다. [대조 결과](evidence/checks/regression-comparison.json)와 `evidence/checks/baseline-*.txt` / `changed-*.txt`에 전체 원인을 남긴다. 이 작업 범위 밖의 기존 테스트/게임 로직은 수정하지 않았다.
+- 중단 뒤의 분할 검사도 각 명령으로 실행해 누락을 드러냈다. 별도 기준 worktree `c0e323ff`와 최초 수정 tree `804cc520`의 14개 관련 검사 결과는 4개 통과/10개 실패로 같았다. [대조 결과](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act3-void-dialogue-pacing/evidence/checks/regression-comparison.json)와 `evidence/checks/baseline-*.txt` / `changed-*.txt`에 전체 원인을 남긴다. 이 작업 범위 밖의 기존 테스트/게임 로직은 수정하지 않았다.
 
 | 기준과 수정 양쪽에서 실패한 검사 | 기존 실패 지점 |
 | --- | --- |

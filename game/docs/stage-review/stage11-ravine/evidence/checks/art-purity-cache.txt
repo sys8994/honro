@@ -1,1 +1,0 @@
-{"pass":true,"drawn":31,"maxPreparedPaths":47,"purity":true,"cache":true,"oldBattleOptOut":true,"otherStagesOptOut":true}

@@ -2,6 +2,8 @@
 
 > **상시 완료 기준 · 2026-12-03.** 명시적인 실험판 유지 또는 배포 보류 지시가 없는 경우, 기능·미술·관련 회귀 검수 후 정식 원천 반영, master 병합, Pages 배포와 공개 주소 확인까지 수행한다. 과거 단계의 재승인·배포 보류는 해당 시점의 기록이다. 필수 검수 실패나 저장 손상 위험을 해결한 뒤 공개한다. [상시 운영 원칙](../../../AGENTS.md#혼로-상시-완료-기준)
 
+검수 원본과 재생성 가능한 비교 후보는 `_local/` 또는 Actions artifact에 저장한다. Git에는 정식 저작·배포 원천 및 실제 검사 입력과 함께 Markdown 판정, 핵심 수치, 기준 SHA와 필요한 링크를 기록한다. [보관 기준](../RELEASE_OPERATION_GUARD.md#검수-산출물-보관과-정리)
+
 > **2026-12-03 신규 CTE 저작:** [MAP-DRAFT](WORLD_3D_MAP_DRAFT_PLAN.ko.md) 및 [AI 맵 제작 SOP](WORLD_3D_MAP_DRAFT_SOP.ko.md)가 아래 Tiled 지형 저작보다 우선한다. 전체 지형 직접 그리드 작성 금지, 의미 기반 기획→공통 초안 생성→국소 에디터 수정→실제 플레이. Tiled 원천·절차는 역사 판본 및 이행 근거로 보존한다.
 
 
@@ -59,17 +61,17 @@ python -m http.server 8000
 
 ## 1. 출발본과 저장을 고정한다
 
-- 기존 혼로는 `cc81427699f40bebfe3716f4ed3bb5c2ca36ef8e`에서 원격 백업을 만들고 별도 체크아웃에서 포크했다. 원본 트리 식별자와 독립 보관본에서 복원한 다섯 파일의 해시를 기록했다. 새 제품의 저장 키는 `honro-topview-1-profile-v1`다. [복원 기록](evidence/backup.json) · [공통 코드 대응표](FORK_CONTRACT.md)
-- 대화에 남은 분할 보관본 20개를 순서대로 합쳐 최초 인계 ZIP을 복원했다. 14,642,174바이트, SHA-256 `ad1ad22eccacc3e77e290ee799604e55046ca356fccfc83f2afa285695260a3b`. `00_START_HERE.md`부터 문서 01~08을 읽고 동봉 검증기로 페이로드 68개를 대조했다. 배경 제작 실험은 소스 `0f83eb650a355031a96d114873de6f856f3b02d7`에서 따로 재현했다. [실험 재현값](evidence/source-lab.json)
+- 기존 혼로는 `cc81427699f40bebfe3716f4ed3bb5c2ca36ef8e`에서 원격 백업을 만들고 별도 체크아웃에서 포크했다. 원본 트리 식별자와 독립 보관본에서 복원한 다섯 파일의 해시를 기록했다. 새 제품의 저장 키는 `honro-topview-1-profile-v1`다. [복원 기록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/backup.json) · [공통 코드 대응표](FORK_CONTRACT.md)
+- 대화에 남은 분할 보관본 20개를 순서대로 합쳐 최초 인계 ZIP을 복원했다. 14,642,174바이트, SHA-256 `ad1ad22eccacc3e77e290ee799604e55046ca356fccfc83f2afa285695260a3b`. `00_START_HERE.md`부터 문서 01~08을 읽고 동봉 검증기로 페이로드 68개를 대조했다. 배경 제작 실험은 소스 `0f83eb650a355031a96d114873de6f856f3b02d7`에서 따로 재현했다. [실험 재현값](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/source-lab.json)
 - 원본 ZIP을 보관하고 별도 개정본의 시작 문서·설계 문서·부트스트랩에 사용자가 정한 코드 계승 원칙을 반영했다. Library의 `honro-topview-act1-handoff-fork-20261128.zip`은 14,646,501바이트, SHA-256 `5e51f3199f9a3ed3bc28c1f317935549ef6fdd8bb7ee1fea74c09077174c02ee`이다.
-- 원본 1장을 먼저 열어 설오 ID와 HP, 기예, 적 편성, 기승전결을 기록한다. 동일한 캠페인 로더·전투 엔진·턴·기예·피해·장비·성장·대사·오디오·메뉴를 포크에서도 호출한다. 새 장은 그 위에 장소, 접촉면, 카메라, 배우 이미지와 입력을 연결한다. [원본 1장](evidence/native-stage1.json) · [앱 설치 지점](../../../topview/src/install.mjs)
+- 원본 1장을 먼저 열어 설오 ID와 HP, 기예, 적 편성, 기승전결을 기록한다. 동일한 캠페인 로더·전투 엔진·턴·기예·피해·장비·성장·대사·오디오·메뉴를 포크에서도 호출한다. 새 장은 그 위에 장소, 접촉면, 카메라, 배우 이미지와 입력을 연결한다. [원본 1장](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/native-stage1.json) · [앱 설치 지점](../../../topview/src/install.mjs)
 
 ## 2. 장소를 만들고 실제 이동에 연결한다
 
-1. Tiled에서 `topview/editable/yeonmok.tmj`를 연다. 지도 바깥은 1,920×1,056픽셀 직사각형이다. 내부 `Ground`는 96×48픽셀의 2:1 마름모 21열×45행으로 저작한다. 홀수 행을 반 칸 옮기고 가장자리 마름모만 자른다. 경로 탐색용 30×24 구획 및 지름 180인 게임 단위와 아트 타일을 구별한다. [편집 원본](../../../topview/editable/yeonmok.tmj) · [Tiled 화면](evidence/isometric/tiled.jpg)
-2. `Stream and trails`에서 개울의 양쪽 기슭과 갈림길을 그린다. `Bridge decks`에는 서로 반대 대각선인 다리의 실제 통행 폭과 사당의 기초를 둔다. 컴파일러가 곡선 기슭에 잔굴곡을 주고, 통행을 막는 물 면에서 교량 발판을 뺀다. 렌더러도 같은 곡선을 쓴다. 자갈에서 얕은 물·깊은 물로 농도가 변하는 마스크를 쓴다. 일정한 밝기와 폭으로 기슭을 따라 그은 시안은 돌 수로처럼 보여 제외했다. [소스와 그림 비교](evidence/isometric/comparison.jpg) · [지도 컴파일](../../../topview/tools/compile-map.py)
+1. Tiled에서 `topview/editable/yeonmok.tmj`를 연다. 지도 바깥은 1,920×1,056픽셀 직사각형이다. 내부 `Ground`는 96×48픽셀의 2:1 마름모 21열×45행으로 저작한다. 홀수 행을 반 칸 옮기고 가장자리 마름모만 자른다. 경로 탐색용 30×24 구획 및 지름 180인 게임 단위와 아트 타일을 구별한다. [편집 원본](../../../topview/editable/yeonmok.tmj) · [Tiled 화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/isometric/tiled.jpg)
+2. `Stream and trails`에서 개울의 양쪽 기슭과 갈림길을 그린다. `Bridge decks`에는 서로 반대 대각선인 다리의 실제 통행 폭과 사당의 기초를 둔다. 컴파일러가 곡선 기슭에 잔굴곡을 주고, 통행을 막는 물 면에서 교량 발판을 뺀다. 렌더러도 같은 곡선을 쓴다. 자갈에서 얕은 물·깊은 물로 농도가 변하는 마스크를 쓴다. 일정한 밝기와 폭으로 기슭을 따라 그은 시안은 돌 수로처럼 보여 제외했다. [소스와 그림 비교](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/isometric/comparison.jpg) · [지도 컴파일](../../../topview/tools/compile-map.py)
 3. 뿌리와 기초에 발점을 둔다. 풍경 소품은 수레를 포함해 총 85개, 배우·사건·출구·환경 좌표는 27개다. 소나무의 큰 수관과 줄기, 사당의 지붕과 벽, 다리의 앞 난간과 상판을 따로 그린다. 낮은 면은 발점으로, 수관과 처마는 지면에 투영한 앞끝으로 깊이를 정한다. 설오와 적은 같은 그리기 순서를 사용한다. 나란히 선 나무는 연결된 수관 전체를 한 번에 그려 세로 이음새를 없앴다. 정적 그림자와 두 다리 바닥은 지도 제작 시 고해상도 타일에 굽는다. 타일의 투명한 강바닥 아래에서 두 물결 층이 흐르며, 실시간 배우 그림자가 다리 위에 닿는다. [가림 레이어](../../../topview/src/canopy.mjs) · [그림자와 물가](../../../topview/src/ground.mjs)
-4. 편집기에 연 복사본에서 마름모 (5,42)를 풀에서 물로 칠해 저장했다. 게임 좌표계의 (7,22) 구획에서 그림과 보행·화살 판정을 대조했다. [편집 전후 데이터](evidence/isometric/tiled.json) · [수정 전 게임](evidence/isometric/grass.jpg) · [수정 후 게임](evidence/isometric/water.jpg)
+4. 편집기에 연 복사본에서 마름모 (5,42)를 풀에서 물로 칠해 저장했다. 게임 좌표계의 (7,22) 구획에서 그림과 보행·화살 판정을 대조했다. [편집 전후 데이터](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/isometric/tiled.json) · [수정 전 게임](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/isometric/grass.jpg) · [수정 후 게임](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/isometric/water.jpg)
 
 지도 컴파일에는 Python과 Shapely가 필요하다. 다음 명령은 저장소 루트에서 실행한다.
 
@@ -88,12 +90,12 @@ python3 topview/tools/compile-map.py /path/to/copy/editable/yeonmok.tmj --output
 3. 편집 Blender에는 실제 관절, 웨이트와 Actions를 유지한다. 게임 GLB의 `Idle`, `Walk`, `Prepare`, `Attack`, `Recover`, `Hurt`, `Death`와 애니메이션 경계·해시를 등록한다. 특수 기술마다 준비·실행·복귀 시점이 실제 발사·타격·피해와 맞는지 확인한다. 지면, 비행 고도, 나뭇가지·건물 가림이나 스킬 데이터는 해당 런타임의 기존 규칙을 따른다. [재현 명령과 상태](../../../experiments/act1-monsters/REPORT.ko.md)
 4. 출하 검수에는 게임 합성 화면을 사용한다. 전경과 HUD가 별도 레이어일 수 있으므로 단일 캔버스 녹화에 배우와 땅이 담기는지 재생해 확인한다. 모델 등록 및 포즈 프레임 시각은 전투 이벤트 시각과 따로 기록한다. 24/48개 전장 부하는 실제 하드웨어와 SwiftShader를 구분한다. 심각한 형태·가림 문제나 검수 공백은 후보 기록에 남기고 발행 판정 전에 해결한다.
 
-- 소나무는 직전의 옆모습 시안을 제외했다. 앞쪽 가지가 줄기를 실제로 가리도록 Blender에서 두 수관의 3D 형태를 잡고, 위에서 비스듬히 내려다본 가이드를 이미지 생성에 사용했다. 결과를 게임용 최대 320픽셀로 줄이고, 사당·교량·산문·수레는 현행 치수표로 모형을 만든 뒤 지도 표시 크기의 두 배로 구워 둔다. 게임 안에서 배우·지붕·나무가 같은 시점으로 보이는지 먼저 확인한다. [시점 가이드](../../../topview/assets/source/pine-camera-study.jpg) · [사용한 생성 지시](../../../topview/editable/isometric-art.json) · [가림 보행 비교](evidence/isometric/depth-walk.jpg)
+- 소나무는 직전의 옆모습 시안을 제외했다. 앞쪽 가지가 줄기를 실제로 가리도록 Blender에서 두 수관의 3D 형태를 잡고, 위에서 비스듬히 내려다본 가이드를 이미지 생성에 사용했다. 결과를 게임용 최대 320픽셀로 줄이고, 사당·교량·산문·수레는 현행 치수표로 모형을 만든 뒤 지도 표시 크기의 두 배로 구워 둔다. 게임 안에서 배우·지붕·나무가 같은 시점으로 보이는지 먼저 확인한다. [시점 가이드](../../../topview/assets/source/pine-camera-study.jpg) · [사용한 생성 지시](../../../topview/editable/isometric-art.json) · [가림 보행 비교](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/isometric/depth-walk.jpg)
 
-- 설오는 원본 전신 벡터의 비대칭 의상·활 손과 승인 초상을 기준으로 삼았다. 8방향 이동은 방향당 4프레임이다. 준비·놓기, 대기·회복·피격·퇴장은 별도 시트에서 읽는다. 남향 보행은 두 번의 생성에서 바탕이 남거나 앞발이 교대되지 않았다. 동봉 실험의 보폭 순서를 참조해 따로 생성한 네 프레임으로 교체했다. [원본 전신](../../../shared/assets/party/seol_o.svg) · [선택한 원본](../../../topview/assets/source) · [정면 보행과 사슴 후면 검토](evidence/pose-detail.jpg)
+- 설오는 원본 전신 벡터의 비대칭 의상·활 손과 승인 초상을 기준으로 삼았다. 8방향 이동은 방향당 4프레임이다. 준비·놓기, 대기·회복·피격·퇴장은 별도 시트에서 읽는다. 남향 보행은 두 번의 생성에서 바탕이 남거나 앞발이 교대되지 않았다. 동봉 실험의 보폭 순서를 참조해 따로 생성한 네 프레임으로 교체했다. [원본 전신](../../../shared/assets/party/seol_o.svg) · [선택한 원본](../../../topview/assets/source) · [정면 보행과 사슴 후면 검토](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/pose-detail.jpg)
 - 산개·멧돼지·사슴·까마귀·박쥐·원혼은 종류마다 5개 방위로 대기, 좌우 걸음, 공격 예고, 공격, 피격, 퇴장을 그렸다. 좌우 대칭인 세 방향은 반전한다. 설오의 활 손은 방향별로 그렸다. 짐승의 회복은 예고 자세를 재사용한다. 사슴 첫 원본에 짙은 배경이 남고 북향에서 얼굴이 드러나서 투명 원본과 뒤쪽 일곱 자세를 다시 제작했다. [생성 지시와 참조 입력](../../../topview/editable/art-requests.json) · [게임의 동작 선택 규칙](../../../topview/src/actors.mjs)
 - 채택한 PNG에서 알파·빈 프레임을 검사하고 같은 시퀀스에는 하나의 배율과 발 기준점을 쓴다. 목적지까지 실제로 이동한 거리로 걸음 프레임을 진행한다. 준비·놓기와 피격·퇴장은 실제 발사·피격·사망 상태에 붙인다. 제작 도구와 게임은 같은 프레임 선택기를 쓴다. [동작 검사기](https://sys8994.github.io/honro//topview/motions.html)
-- 원본 파일에서 런타임 이미지를 다시 만든 뒤 바이트를 비교한다. 별도 빈 폴더에서 배우 시트·수레·나무꾼·교량과 앞 난간 등 20개의 SHA-256이 전부 일치했다. 재생성의 기준은 보관한 원본 PNG다. [재패킹 해시](evidence/repacked-assets.json)
+- 원본 파일에서 런타임 이미지를 다시 만든 뒤 바이트를 비교한다. 별도 빈 폴더에서 배우 시트·수레·나무꾼·교량과 앞 난간 등 20개의 SHA-256이 전부 일치했다. 재생성의 기준은 보관한 원본 PNG다. [재패킹 해시](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/repacked-assets.json)
 
 ```sh
 python3 topview/tools/pack-actors.py

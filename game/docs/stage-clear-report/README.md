@@ -10,7 +10,7 @@ Implemented on `feat/stage-clear-report` for parent review. **No master merge or
 | Final report runtime/code/evidence package commit | `4699102a27217a0372770b5866b7e181db9fdeba` |
 | Final active runtime package SHA-256 | `1521fdf91f93a57c48e020d74f030c3ca88991e0b808797c06eff6beab5cc9b9` |
 
-The subsequent publication commit changes documentation/evidence receipts only. The package digest definition, exact source hashes and screenshot hashes are in [the manifest](evidence/manifest.json). [PHASE0_READY](PHASE0_READY.md), its original screenshots and its manifest remain byte-identical to the clean checkpoint. Parent can release that exact checkpoint independently of this larger feature.
+The subsequent publication commit changes documentation/evidence receipts only. The package digest definition, exact source hashes and screenshot hashes are in [the manifest](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-clear-report/evidence/manifest.json). [PHASE0_READY](PHASE0_READY.md), its original screenshots and its manifest remain byte-identical to the clean checkpoint. Parent can release that exact checkpoint independently of this larger feature.
 
 ## Delivered behavior
 
@@ -34,13 +34,13 @@ The journal adds report access beside the existing camp/direct travel CTA for a 
 
 The existing profile/localStorage key and normal autosave cadence are used. There is no per-hit write, event log, analytics request or server. Current battle aggregates travel with the battle snapshot. Completed campaign records keep the latest result for each of30 stages; isolated debug/practice/custom records have a separate six-entry bound and cannot replace campaign reports. Debug/custom ownership/export protections remain in place.
 
-[Measured stage25 fixture](evidence/storage-impact.json):17 units, current aggregate2,372 bytes; battle plus checkpoint855,378 bytes versus850,604 with report fields removed, an overhead of4,774 bytes. Its completed report was1,035 bytes. These are serialization samples, not maximum-size, latency, memory or long-session/quota benchmarks.
+[Measured stage25 fixture](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-clear-report/evidence/storage-impact.json):17 units, current aggregate2,372 bytes; battle plus checkpoint855,378 bytes versus850,604 with report fields removed, an overhead of4,774 bytes. Its completed report was1,035 bytes. These are serialization samples, not maximum-size, latency, memory or long-session/quota benchmarks.
 
-[Generated asset comparison](evidence/load-impact.json) against the final predecessor: runtime JavaScript **+21,838 raw bytes**, CSS **+6,598 raw bytes**, current asset count347→349, **zero new runtime images**. Existing two prior asset generations remain managed by the unchanged builder. Compressed transfer/cache/device memory was not benchmarked.
+[Generated asset comparison](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-clear-report/evidence/load-impact.json) against the final predecessor: runtime JavaScript **+21,838 raw bytes**, CSS **+6,598 raw bytes**, current asset count347→349, **zero new runtime images**. Existing two prior asset generations remain managed by the unchanged builder. Compressed transfer/cache/device memory was not benchmarked.
 
 ## Validation
 
-[Authoritative pass/fail/unrun receipt](evidence/validation.json), [command logs](evidence/tests/), [report browser assertions](evidence/report/checks.json), [PHASE0 regression assertions](evidence/phase0-regression/checks.json).
+[Authoritative pass/fail/unrun receipt](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-clear-report/evidence/validation.json), [command logs](https://github.com/sys8994/honro/tree/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-clear-report/evidence/tests), [report browser assertions](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-clear-report/evidence/report/checks.json), [PHASE0 regression assertions](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-clear-report/evidence/phase0-regression/checks.json).
 
 | Run | Result and scope |
 |---|---|
@@ -56,9 +56,9 @@ The existing profile/localStorage key and normal autosave cadence are used. Ther
 
 **Three pre-existing failures remain:**
 
-1. `node tests/stake-crossing-xp.mjs`: old shared-XP expectation `0 !==47`; reproduced on unchanged master `f3753009` during preparation. [Current log](evidence/tests/stake-xp-known.txt), [baseline record](evidence/pre-edit-baseline.json).
-2. `node tests/act3-split-v2.mjs`: five cases pass, then an old story-title assertion expects `왕실의 선택` instead of `지운 이름과 남은 명령`; same baseline failure. [Log](evidence/tests/split-v2-known.txt).
-3. `node tests/custom-map-return-profile.mjs`:17/18 groups pass; confirmed-new-journey deep equality expects `honroBattle:null` and `upgradeNotice:false`. The identical failure was rerun in a detached checkout of the final predecessor. [Candidate](evidence/tests/custom-return.txt), [baseline](evidence/tests/custom-return-baseline.txt), [receipt](evidence/tests/custom-return.json). Its retry/result/export/normal ownership groups passed.
+1. `node tests/stake-crossing-xp.mjs`: old shared-XP expectation `0 !==47`; reproduced on unchanged master `f3753009` during preparation. [Current log](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-clear-report/evidence/tests/stake-xp-known.txt), [baseline record](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-clear-report/evidence/pre-edit-baseline.json).
+2. `node tests/act3-split-v2.mjs`: five cases pass, then an old story-title assertion expects `왕실의 선택` instead of `지운 이름과 남은 명령`; same baseline failure. [Log](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-clear-report/evidence/tests/split-v2-known.txt).
+3. `node tests/custom-map-return-profile.mjs`:17/18 groups pass; confirmed-new-journey deep equality expects `honroBattle:null` and `upgradeNotice:false`. The identical failure was rerun in a detached checkout of the final predecessor. [Candidate](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-clear-report/evidence/tests/custom-return.txt), [baseline](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-clear-report/evidence/tests/custom-return-baseline.txt), [receipt](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-clear-report/evidence/tests/custom-return.json). Its retry/result/export/normal ownership groups passed.
 
 The predecessor also documents its unchanged `journey-content.mjs` old stage5-outro assertion. The full `test:rest-journey` aggregate was not claimed passed here. No unrelated narrative/default-profile/legacy-XP test repair was added.
 
@@ -68,11 +68,11 @@ All24 committed JPGs across PHASE0, its regression and report evidence are direc
 
 | View | Evidence |
 |---|---|
-| Main XP/level-up |[360×800](evidence/report/focus1-summary-360x800.jpg), [390×844](evidence/report/focus1-summary-390x844.jpg), [844×390](evidence/report/focus1-summary-844x390.jpg) |
-| Detailed skill expansion |[390×844](evidence/report/focus2-detail-skills-390x844.jpg), [1280×900](evidence/report/focus2-detail-skills-1280x900.jpg) |
-| Fixed header/Next after scrolling |[Short landscape bottom](evidence/report/holistic-summary-bottom-844x390.jpg) |
-| Journal CTA retained |[Journal report access](evidence/report/holistic-journal-report-access.jpg) |
-| Ending rest report access |[10](evidence/report/ending-10-rest-report.jpg), [20](evidence/report/ending-20-rest-report.jpg), [30](evidence/report/ending-30-rest-report.jpg) |
+| Main XP/level-up |[360×800](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-clear-report/evidence/report/focus1-summary-360x800.jpg), [390×844](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-clear-report/evidence/report/focus1-summary-390x844.jpg), [844×390](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-clear-report/evidence/report/focus1-summary-844x390.jpg) |
+| Detailed skill expansion |[390×844](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-clear-report/evidence/report/focus2-detail-skills-390x844.jpg), [1280×900](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-clear-report/evidence/report/focus2-detail-skills-1280x900.jpg) |
+| Fixed header/Next after scrolling |[Short landscape bottom](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-clear-report/evidence/report/holistic-summary-bottom-844x390.jpg) |
+| Journal CTA retained |[Journal report access](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-clear-report/evidence/report/holistic-journal-report-access.jpg) |
+| Ending rest report access |[10](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-clear-report/evidence/report/ending-10-rest-report.jpg), [20](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-clear-report/evidence/report/ending-20-rest-report.jpg), [30](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-clear-report/evidence/report/ending-30-rest-report.jpg) |
 
 Focused reviews covered (1) actual data/XP contracts, (2) summary/progression/mobile and detail readability, and (3) close/skill expansion/Next/journal/ending interruption behavior. Direct pixel inspection caught the old turn banner over the summary and the scrolled XP row under X; the final source suppresses the banner and keeps title/X outside the scroll body. A separate holistic review reopened final portrait summary/detail, short-landscape bottom/header, desktop detail, journal and ending-rest pixels after those corrections. These are implementer observations; parent visual/release approval is still pending.
 

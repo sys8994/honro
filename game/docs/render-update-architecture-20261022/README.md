@@ -109,7 +109,7 @@ journey zoom6회의 함수 p50/p95=1.6/2.2ms였다. labels의 sizing/scroll 소�
 2. **기능/저장 보존**:120회 HUD 동안4개 skill button identity 유지. pause20회 개폐 후 DOM251, 유닛/투사체/지형/턴·성장/장착/완료/아이템 불변. 실제 persist→stopBattle→Continue의 해당 상태 복원. 폭발 label·이전 발사 tooltip은 통제된 presentation fixture로 확인. 실제 resume→충전→발사/flight와 event 피격·720ms focus 유지 확인.
 3. **반복 안정/경계**: preview12회 개폐 후 DOM 일정 및 preview/request 해제. pause12회 전환에서 한 canvas/DOM 일정·타일≤24. 최초 paint/모달 교체/실제 회전3방향/DPR2(기존1.7 상한)/origin/scene revision/Engine hit/timed camera/legacy-provider·image-pending query/context restore 이벤트를 확인. 실제 legacy30장·GPU reset·네트워크 장애/물리기기 검사를 한 것으로 표현하지 않음.
 
-별도 `render-paused-boundaries.py`는 retained canvas와 정상 강제 Scene.render를 같은 실제 상태에서 SHA-256/RGBA로 비교했다. 불변30frame·회전/DPR/origin·실제 flight pause에서 정확 일치했고 battle 전체 JSON이 그대로였다. 시간 기반 camera는 진행되고 battle 위 preview도20frame 동안 age가 증가하며, 그 동안 기본 전장도 기존 경로로 렌더했다. [경계 결과](evidence/paused/checks.json).
+별도 `render-paused-boundaries.py`는 retained canvas와 정상 강제 Scene.render를 같은 실제 상태에서 SHA-256/RGBA로 비교했다. 불변30frame·회전/DPR/origin·실제 flight pause에서 정확 일치했고 battle 전체 JSON이 그대로였다. 시간 기반 camera는 진행되고 battle 위 preview도20frame 동안 age가 증가하며, 그 동안 기본 전장도 기존 경로로 렌더했다. [경계 결과](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/render-update-architecture-20261022/evidence/paused/checks.json).
 
 `render-update-boundaries.py`는 **픽셀에만** 고정 display clock/수동 view를 사용해 이전/최종 production 빌드의 실제 Chromium screenshot RGB7장을 비교했다. 성능 샘플에서는 이 고정을 하지 않는다. 시작 배너 DOM도 fixture 조건에서 명시적으로 닫았다. 결과:
 
@@ -123,7 +123,7 @@ journey zoom6회의 함수 p50/p95=1.6/2.2ms였다. labels의 sizing/scroll 소�
 |landscape-mage|True|0|0/255|
 |mobile-preview|True|0|0/255|
 
-최초 exact-only assertion은 소수 HUD AA edge 차이로 실패했고 차이 이미지/실제 화면을 따로 확인했다. 잔차를 정확 일치로 표기하지 않는다. 도구는 최대32pixel·3/255 경계를 명시적으로 검사한다. 지형/초상화/효과/해상도 변경은 없다. [픽셀·저장·개폐 결과](evidence/pixels/checks.json). 실제 최종 자연 상태 JPG는 [idle](evidence/final-states/accepted-count-idle.jpg), [pause](evidence/final-states/accepted-count-pause.jpg), [preview](evidence/final-states/accepted-count-preview.jpg), [rest](evidence/final-states/accepted-count-rest.jpg), [journey](evidence/final-states/accepted-count-journey-zoom.jpg). 모바일/landscape 고정 비교 JPG는 `evidence/pixels/`에 있다.
+최초 exact-only assertion은 소수 HUD AA edge 차이로 실패했고 차이 이미지/실제 화면을 따로 확인했다. 잔차를 정확 일치로 표기하지 않는다. 도구는 최대32pixel·3/255 경계를 명시적으로 검사한다. 지형/초상화/효과/해상도 변경은 없다. [픽셀·저장·개폐 결과](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/render-update-architecture-20261022/evidence/pixels/checks.json). 실제 최종 자연 상태 JPG는 [idle](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/render-update-architecture-20261022/evidence/final-states/accepted-count-idle.jpg), [pause](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/render-update-architecture-20261022/evidence/final-states/accepted-count-pause.jpg), [preview](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/render-update-architecture-20261022/evidence/final-states/accepted-count-preview.jpg), [rest](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/render-update-architecture-20261022/evidence/final-states/accepted-count-rest.jpg), [journey](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/render-update-architecture-20261022/evidence/final-states/accepted-count-journey-zoom.jpg). 모바일/landscape 고정 비교 JPG는 `evidence/pixels/`에 있다.
 
 ## 제외한 계측·한계·인계
 

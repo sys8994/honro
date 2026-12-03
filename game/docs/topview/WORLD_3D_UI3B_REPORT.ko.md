@@ -38,23 +38,23 @@
 
 ## 실제 화면과 영역 실측
 
-같은 브랜치의 기준판을 먼저 부팅하고, 격리한 디버그 세션에서 최신 3A와 3B-1을 캡처했다. 기예 전후 대표 촬영은 설오 경지 12, 급소시 선택, 네 장착칸에 동일 기예로 맞췄다. [브라우저 좌표 및 상태별 검사 결과 JSON](ui3b-evidence/geometry.json)
+같은 브랜치의 기준판을 먼저 부팅하고, 격리한 디버그 세션에서 최신 3A와 3B-1을 캡처했다. 기예 전후 대표 촬영은 설오 경지 12, 급소시 선택, 네 장착칸에 동일 기예로 맞췄다. [브라우저 좌표 및 상태별 검사 결과 JSON](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3b-evidence/geometry.json)
 
 | 화면 | 휴식터 크기 | 정비창 크기 | 원형 기예 | 시연 고정 외곽 | 대표 화면 |
 | --- | --- | --- | --- | --- | --- |
-| 1440×900 | 660×900 | 780×900 | 69×69 | 372.94×215.59 | [3A](ui3b-evidence/before-1440.webp) · [3B-1](ui3b-evidence/after-1440.webp) |
-| 1140×720 | 456×720 | 684×720 | 69×69 | 322.66×194.47 | [3B-1](ui3b-evidence/after-1140.webp) |
-| 390×844 | 390×185.67 | 390×658.33 | 51×51 | 181.23×133.69 | [3A](ui3b-evidence/before-390.webp) · [3B-1](ui3b-evidence/after-390.webp) |
-| 333×592 | 333×130.23 | 333×461.77 | 45×45 | 153.47×120.58 | [목록](ui3b-evidence/333-skill-rail.webp) |
-| 844×390 | 222×390 | 622×390 | 51×51 | 302.75×166 | [상세](ui3b-evidence/844-skill-detail.webp) |
-| 667×333 | 200.09×333 | 466.91×333 | 51×51 | 221.52×109 | [3A](ui3b-evidence/before-667.webp) · [3B-1 목록](ui3b-evidence/after-667-rail.webp) · [3B-1 상세](ui3b-evidence/after-667.webp) |
+| 1440×900 | 660×900 | 780×900 | 69×69 | 372.94×215.59 | [3A](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3b-evidence/before-1440.webp) · [3B-1](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3b-evidence/after-1440.webp) |
+| 1140×720 | 456×720 | 684×720 | 69×69 | 322.66×194.47 | [3B-1](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3b-evidence/after-1140.webp) |
+| 390×844 | 390×185.67 | 390×658.33 | 51×51 | 181.23×133.69 | [3A](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3b-evidence/before-390.webp) · [3B-1](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3b-evidence/after-390.webp) |
+| 333×592 | 333×130.23 | 333×461.77 | 45×45 | 153.47×120.58 | [목록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3b-evidence/333-skill-rail.webp) |
+| 844×390 | 222×390 | 622×390 | 51×51 | 302.75×166 | [상세](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3b-evidence/844-skill-detail.webp) |
+| 667×333 | 200.09×333 | 466.91×333 | 51×51 | 221.52×109 | [3A](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3b-evidence/before-667.webp) · [3B-1 목록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3b-evidence/after-667-rail.webp) · [3B-1 상세](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3b-evidence/after-667.webp) |
 
-단위는 CSS px이다. 동일 viewport·모드·스크롤에서 `getBoundingClientRect()`를 0.01px까지 기록했다. PC에서 21개 상태 변화의 최대 변동은 **0px**이었다. 여섯 크기의 기예 랭크 변경과 목록/같은 모드 복귀에서도 최대 변동은 **0px**이었다. 작은 화면에서 명시적으로 목록과 상세를 바꿀 때는 각각 별도 영역을 실측했다. 미리보기 호출을 실패시켰을 때와 복구 뒤에도 전체 상세의 지정 영역 변동은 **0px**이었다. [미리보기 오류 화면](ui3b-evidence/1140-preview-error.webp)
+단위는 CSS px이다. 동일 viewport·모드·스크롤에서 `getBoundingClientRect()`를 0.01px까지 기록했다. PC에서 21개 상태 변화의 최대 변동은 **0px**이었다. 여섯 크기의 기예 랭크 변경과 목록/같은 모드 복귀에서도 최대 변동은 **0px**이었다. 작은 화면에서 명시적으로 목록과 상세를 바꿀 때는 각각 별도 영역을 실측했다. 미리보기 호출을 실패시켰을 때와 복구 뒤에도 전체 상세의 지정 영역 변동은 **0px**이었다. [미리보기 오류 화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3b-evidence/1140-preview-error.webp)
 
 3A에서 667×333의 휴식터는 같은 화면 위에서 124px를 사용했다. 파일럿은 좌측 200.09px 폭에 실제 3D 동행 네 명을 배치하고, 오른쪽 정비창에 333px 높이를 확보했다. 세로 모바일에서는 휴식터가 정비창 위에 남는다. 여섯 크기에서 네 모델 이름표 전체와 몸 중심의 클릭·터치 대상, 같은 캔버스 유지, 44×44px 이상의 활성 조작부를 확인했다.
 
-- 장비 화면은 [PC 일행·가방·비교](ui3b-evidence/1440-party-equipment.webp), [세로 소지품](ui3b-evidence/390-item-list.webp), [세로 상세](ui3b-evidence/390-item-detail.webp)에서 비교할 수 있다.
-- 수련의 XP·능력치·기초 단련 위치는 [세로 실제 화면](ui3b-evidence/390-training.webp)에 있다.
+- 장비 화면은 [PC 일행·가방·비교](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3b-evidence/1440-party-equipment.webp), [세로 소지품](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3b-evidence/390-item-list.webp), [세로 상세](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3b-evidence/390-item-detail.webp)에서 비교할 수 있다.
+- 수련의 XP·능력치·기초 단련 위치는 [세로 실제 화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3b-evidence/390-training.webp)에 있다.
 - 여섯 크기의 원본 캡처와 브라우저 기록은 `_local/reports/ui3b/`에도 있다.
 
 ## 실제 조작 검수
@@ -97,15 +97,15 @@ done
 
 | 화면 | 기존 UI-3B-1 | Polish |
 | --- | --- | --- |
-| PC 1440×900 | [수정 전](ui3b-evidence/polish-before-pc.webp) | [수정 후](ui3b-evidence/polish-after-pc.webp) |
-| 모바일 세로 390×844 | [수정 전](ui3b-evidence/polish-before-portrait.webp) | [수정 후](ui3b-evidence/polish-after-portrait.webp) |
-| 모바일 가로 667×333 | [수정 전](ui3b-evidence/polish-before-landscape.webp) | [수정 후](ui3b-evidence/polish-after-landscape.webp) |
+| PC 1440×900 | [수정 전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3b-evidence/polish-before-pc.webp) | [수정 후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3b-evidence/polish-after-pc.webp) |
+| 모바일 세로 390×844 | [수정 전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3b-evidence/polish-before-portrait.webp) | [수정 후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3b-evidence/polish-after-portrait.webp) |
+| 모바일 가로 667×333 | [수정 전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3b-evidence/polish-before-landscape.webp) | [수정 후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3b-evidence/polish-after-landscape.webp) |
 
-333×592의 기예 상세, 장비 상세, 수련도 원본 크기로 확인할 수 있다. [좁은 세로 수정 후](ui3b-evidence/polish-after-narrow.webp)
+333×592의 기예 상세, 장비 상세, 수련도 원본 크기로 확인할 수 있다. [좁은 세로 수정 후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3b-evidence/polish-after-narrow.webp)
 
 ### 화면 및 조작 검수
 
-급소시(A14)의 마지막 글자 하단에서 첫 수치 구분선까지의 간격과 소지품 스크롤 영역의 높이를 브라우저에서 측정했다. 모든 값은 CSS px이며 가방 오른쪽 여분은 스크롤바 자리를 제외한 값이다. [실측 및 상태별 결과 JSON](ui3b-evidence/polish-geometry.json)
+급소시(A14)의 마지막 글자 하단에서 첫 수치 구분선까지의 간격과 소지품 스크롤 영역의 높이를 브라우저에서 측정했다. 모든 값은 CSS px이며 가방 오른쪽 여분은 스크롤바 자리를 제외한 값이다. [실측 및 상태별 결과 JSON](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3b-evidence/polish-geometry.json)
 
 | 화면 | 정비창 폭 | 시연 외곽 | 설명 끝–수치 | 가방 스크롤 높이 전 → 후 | 오른쪽 여분 |
 | --- | ---: | --- | ---: | --- | ---: |
@@ -134,4 +134,4 @@ done
 - Chromium PC·터치에서 1440×900, 1140×720, 390×844, 333×592, 844×390, 667×333의 정비창을 조작했다. 짧은 가로에서 목록 스크롤이 2px 걸리던 여백을 줄였다. 동일 모드 경지 변경 및 목록 복귀의 최대 위치 차이 0 CSS px. 활성 정비 조작 영역 44px 목표 검사를 통과했다.
 - 일반 타이틀 → 휴식터 → 3D 시연, 모바일 수련점 투자·보상 1택·저장 재진입, CTE2 01 일반 사격/월벽시 시연과 02 고저차 사격·운구·재시도를 확인했다. CTE2 02는 01 완료를 준비한 별도 검토 저장으로 검사했다. 출시 후보 검사에서 런타임 오류를 관측하지 않았다.
 - Windows 전체 빌드는 기존 지형 저작 검사에서 멈췄다. UI/런타임은 표준 빌드에서 호출하는 `buildTopviewRuntime`으로 기존 지도 패킷과 웹 원장을 그대로 사용해 재생성했다.
-- [PC 기본 주소](ui3-integration-evidence/pc-camp.webp) · [세로 장비](ui3-integration-evidence/portrait-equipment.webp) · [667×333 기예](ui3-integration-evidence/short-landscape.webp) · [CTE2 02](ui3-integration-evidence/cte2-chapter02.webp) · [실측 및 주소별 저장 키](ui3-integration-evidence/phase-I.json)
+- [PC 기본 주소](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3-integration-evidence/pc-camp.webp) · [세로 장비](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3-integration-evidence/portrait-equipment.webp) · [667×333 기예](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3-integration-evidence/short-landscape.webp) · [CTE2 02](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3-integration-evidence/cte2-chapter02.webp) · [실측 및 주소별 저장 키](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3-integration-evidence/phase-I.json)

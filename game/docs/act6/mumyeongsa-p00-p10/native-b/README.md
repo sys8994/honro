@@ -10,7 +10,7 @@
 
 ## 실제 화면과 검수
 
-[발사·피격·발점·새 저장](observed.json) · [53 시작](native-53-start.webp) · [윗난간 진목](native-53-upper-rail.webp) · [B 직전](native-53-b-wall.webp) · [54 두 배우 접지](native-54-both-contact.webp) · [정상축 회랑](native-54-foothill.webp) · [M09](legacy54-m09.webp) · [55 live](legacy54-live55.webp)
+[발사·피격·발점·새 저장](observed.json) · [53 시작](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/native-b/native-53-start.webp) · [윗난간 진목](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/native-b/native-53-upper-rail.webp) · [B 직전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/native-b/native-53-b-wall.webp) · [54 두 배우 접지](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/native-b/native-54-both-contact.webp) · [정상축 회랑](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/native-b/native-54-foothill.webp) · [M09](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/native-b/legacy54-m09.webp) · [55 live](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/native-b/legacy54-live55.webp)
 
 | 검수 | 관측 |
 |---|---|
@@ -19,7 +19,7 @@
 | 네 갈래 | 120 Hz에서 53장의 윗마루와 들보에 각각 접지한 뒤 `south`에 합류. 54장의 윗마루와 관측 들보에 각각 접지한 뒤 `foothill`에 합류. |
 | 본편 live 및 새 저장 | 60·120 Hz 모두 53→54→55 직접 전환. 각 새 54·55 기록을 독립 컨텍스트의 휴식에서 열었고 원본 출발자·발점과 저장 바이트를 확인했다. 일반 저장도 동일했다. 기존 54·55·56 기록은 계속 열렸고, 기존 잘못된 M09 기록은 거부됐다. |
 | 보통축 회귀 | B 종료 뒤 (0,+320)으로 돌아가 기존 N→L→C→L 및 M09를 계속 진행했다. 1막 테스트 `ground-contact.mjs`의 5장 경사 단언과 `journey-content.mjs`의 카탈로그 로드 오류 및 `passive-status-layout.mjs`의 CSS 준비 오류는 수정 전 `aa40fb1`에서도 동일하게 재현됐다. `test:controls`의 파일 URL은 브라우저 정책에서 거부됐다. HTTPS 로컬 재생에서는 수정 전후 모두 2~50장 장식 준비 검사에서 중단됐다. |
-| 모바일 | 390×844 Chromium에서 실제 touch 이벤트로 53장 정상축 이동·도약과 54장 벽 접선 이동·도약·재착지. [53 화면](native-53-touch.webp) · [54 화면](native-54-touch.webp) |
+| 모바일 | 390×844 Chromium에서 실제 touch 이벤트로 53장 정상축 이동·도약과 54장 벽 접선 이동·도약·재착지. [53 화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/native-b/native-53-touch.webp) · [54 화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/native-b/native-54-touch.webp) |
 | B 외곽 | 북·서·동·남 4개 연장 마스크의 정점이 53·54의 그래픽, 플레이 충돌, 월드 지형에서 모두 일치했다. 벽 접지 시 상태 UI는 이동·발사 가능을 표시했다. |
 | 미검수 | 외곽 네 방향의 전체 배율 반복 시각 검수, 물리 C·D·R 수신, 실제 저사양 단말, 전체 난이도·시간·성능 게이트. |
 

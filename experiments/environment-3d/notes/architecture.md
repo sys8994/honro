@@ -2,7 +2,7 @@
 
 ## 원천
 
-- 같은 저장소의 [사당 원화](../../../topview/assets/props/shrine.png), [목교 원화](../../../topview/assets/props/bridge_ne.png), [사당 갈림길](../../../game/docs/topview/evidence/art-bible/temple-comparison.jpg), [목교 북안](../../../game/docs/topview/evidence/art-bible/timber-comparison.jpg)을 실제 이미지로 열어 확인했다.
+- 같은 저장소의 [사당 원화](../../../topview/assets/props/shrine.png), [목교 원화](../../../topview/assets/props/bridge_ne.png), [사당 갈림길](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/art-bible/temple-comparison.jpg), [목교 북안](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/art-bible/timber-comparison.jpg)을 실제 이미지로 열어 확인했다.
 - [기존 Blender 원화 생성기](../../../topview/tools/render-structures.py)의 미터 기준, 사당의 곡면 높이식, 쌍널문·기와 구성, 목교의 가로 널과 부재 접합을 참고해 재편집할 수 있는 모델로 옮겼다. [치수와 빛](../../../game/docs/topview/ART_BIBLE_ACT1.md) · [한국식 지붕·기둥 구현](../../../tools/environment/korean-town-art.mjs)
 - 저장소의 한국 건축 조사에서 소규모 건물과 관아의 격식 차이, 전주 풍패지관 사례의 맞배·팔작 구분을 확인했다. 단일 지붕의 처마와 판문이 읽히는 낮은 단칸 구성을 유지했다. [조사 자료와 반영 기준](../../../game/docs/ACT3_KOREAN_TOWN.md)
 - 사당은 길가의 소규모 단칸 맞배집이다. 낮은 화강석 기단, 주춧돌 위의 기둥, 기둥 위 받침과 보, 박공널, 물매의 끝이 완만히 들리는 암키와·수키와, 그을린 색의 목재, 닫힌 쌍널문과 철물을 구별했다. 기준문의 폭은 .90m, 높이는 1.95m다. 처마 돌출과 낮은 단을 살렸으며 정면은 Blender +Y다.

@@ -47,7 +47,7 @@ NPC 속도260, 원래 walk·physics, 전방65거리, 도착 조건170/동행540,
 - 별도의 도착 fixture에서 기존23장 완료·첫 보상과 재완료의 중복 방지를 확인. 이것을 새 진입 완주라고 부르지 않는다.
 - 기존 `stage23-escort-old-save.mjs`의 waiting/midway/paid 및 old12/18/30 보존 사례는 통과했다. death-retry는 프로필 원장의 NPC 피해 snapshot HP0→1450 차이로 실패했다. 이 경로는 새 선도 판정이 적용되지 않는 옛 맵/시작 전 retry 경계이며 이번에 수리하지 않았다.
 - 기존 `stage23-escort-growth-resume.mjs`의 역사적 Lv17 fixture에는 현재 지도 stamp가 없다. 첫 Continue에서 기존 지도 revision 재시작 정책이 동작해 과거 전체 snapshot 일치 가정에 실패했다. 새 선도 입력 이전의 실패이며 수리/통과 처리하지 않았다.
-- 원본 campaign과 생성기는 수정하지 않았다. [일관성 기록](evidence/consistency.json)에서 기준 campaign·생성기 불변, 최종 런타임 전체30장 불변, 원본과 활성 chapter 일치 및 런타임 배우·지형·이벤트·설계 일치를 확인했다. 기존 런타임의 서사/증거 메타데이터 이관은 원본 JSON과 별도로 적용된다. 같은 공통 번들이 Game/Stage View/Playtest에 연결된다.
+- 원본 campaign과 생성기는 수정하지 않았다. [일관성 기록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act1-act3-pacing-20261022/evidence/consistency.json)에서 기준 campaign·생성기 불변, 최종 런타임 전체30장 불변, 원본과 활성 chapter 일치 및 런타임 배우·지형·이벤트·설계 일치를 확인했다. 기존 런타임의 서사/증거 메타데이터 이관은 원본 JSON과 별도로 적용된다. 같은 공통 번들이 Game/Stage View/Playtest에 연결된다.
 
 ```
 node tools/testing/act1-act3-pacing-probe.mjs
@@ -59,7 +59,7 @@ node game/build.mjs
 python tools/testing/act1-act3-pacing-capture.py 8 22 23
 ```
 
-원래 baseline 구간은9cb849a5에서 수정 전 실행했다. 향후 구 판정 대조가 필요하면 `HONRO_PACING_LEGACY=1`로 새 선도 함수만 VM 내에서 비활성화할 수 있다. 이는 검사 도구의 대조 조건이며 제품 옵션이 아니다. [측정 기록](evidence/measurements.json)에서 실제 baseline과 후속 판정의 출처/범위를 구분한다.
+원래 baseline 구간은9cb849a5에서 수정 전 실행했다. 향후 구 판정 대조가 필요하면 `HONRO_PACING_LEGACY=1`로 새 선도 함수만 VM 내에서 비활성화할 수 있다. 이는 검사 도구의 대조 조건이며 제품 옵션이 아니다. [측정 기록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act1-act3-pacing-20261022/evidence/measurements.json)에서 실제 baseline과 후속 판정의 출처/범위를 구분한다.
 
 전체 verify, 무관한 검사 수리, 세 장의 새 진입 전체 완주, 사람 벽시계 시간 추정은 하지 않았다. 과거37/39/40라운드나 자동 정책의 막힌 시간을 현재 맵 소요로 포장하지 않는다.
 
@@ -69,9 +69,9 @@ python tools/testing/act1-act3-pacing-capture.py 8 22 23
 
 | 장 | 집중1: 구조 | 집중2: 디테일/접지 | 집중3: 모바일/상태 | 별도 종합 |
 |---|---|---|---|---|
-|8|[양끝 결박·중앙·높은 길](evidence/8-focus1-overview.jpg)|[동쪽 결박·상여·사격점](evidence/8-focus2-east-binding.jpg)|[390×844 중앙](evidence/8-focus3-mobile-court.jpg)|[중앙에 멎은 상여 준비 상태](evidence/8-final-central-bier.jpg)|
-|22|[다층 서고·두 접근선](evidence/22-focus1-overview.jpg)|[보고 기록과 계단](evidence/22-focus2-report-court.jpg)|[390×844 호적층/최상층](evidence/22-focus3-mobile-register.jpg)|[대조 단계 준비 상태](evidence/22-final-comparison.jpg)|
-|23|[운반길·상부 선택로·석교](evidence/23-focus1-overview.jpg)|[경사 동행의 실제 화면](evidence/23-focus2-ramp-follow.jpg)|[390×844 석교](evidence/23-focus3-mobile-bridge.jpg)|[정상 프레임 이후 경사 진행](evidence/23-final-ramp-progress.jpg)|
+|8|[양끝 결박·중앙·높은 길](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act1-act3-pacing-20261022/evidence/8-focus1-overview.jpg)|[동쪽 결박·상여·사격점](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act1-act3-pacing-20261022/evidence/8-focus2-east-binding.jpg)|[390×844 중앙](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act1-act3-pacing-20261022/evidence/8-focus3-mobile-court.jpg)|[중앙에 멎은 상여 준비 상태](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act1-act3-pacing-20261022/evidence/8-final-central-bier.jpg)|
+|22|[다층 서고·두 접근선](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act1-act3-pacing-20261022/evidence/22-focus1-overview.jpg)|[보고 기록과 계단](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act1-act3-pacing-20261022/evidence/22-focus2-report-court.jpg)|[390×844 호적층/최상층](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act1-act3-pacing-20261022/evidence/22-focus3-mobile-register.jpg)|[대조 단계 준비 상태](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act1-act3-pacing-20261022/evidence/22-final-comparison.jpg)|
+|23|[운반길·상부 선택로·석교](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act1-act3-pacing-20261022/evidence/23-focus1-overview.jpg)|[경사 동행의 실제 화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act1-act3-pacing-20261022/evidence/23-focus2-ramp-follow.jpg)|[390×844 석교](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act1-act3-pacing-20261022/evidence/23-focus3-mobile-bridge.jpg)|[정상 프레임 이후 경사 진행](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act1-act3-pacing-20261022/evidence/23-final-ramp-progress.jpg)|
 
 12장을 직접 열어 높이차·연속된 지지면·서로 다른 사격점·지붕/창고/고목의 장소 특색과 접지를 확인했다. 8장 중앙 상여는 실제 완료 플레이가 아닌 위치/사건 상태 fixture다. 22장 상층 대조도 이전 목표를 준비한 화면이며 기록 운반 완주 증거가 아니다. 23장 키 입력과 NPC 이동은 실제 엔진에 반영됐다. 화면 오류0, JPG 각1MB 미만. 최초 집중 화면은9cb849a5 위의 두 런타임 파일 변경 트리에서 실행했다. 정확한 커밋 소스의 별도 종합 기록은 최종 항목에 덧붙인다.
 
@@ -83,7 +83,7 @@ python tools/testing/act1-act3-pacing-capture.py 8 22 23
 
 ## 최종 실행 소스와 인계
 
-구현·생성물·관련 검사 입력을 저장한 실행 소스는 **`677ffe8d4afa0d1e37d3cd3de51ded146e2a9302`**다. 이 커밋을 원격 브랜치에 push한 뒤 별도 Chromium 세션에서 세 장 최종 화면을 다시 캡처하고 모두 직접 열었다. [최종 브라우저 기록](evidence/final-browser.json)의 source가 해당 SHA이며 실제 키 입력·NPC 진행·오류0을 보존한다. 활성 Playtest는 `web/entries/game.71983cbe88856f07.html?embedded=1`이다. 뒤이은 커밋은 이 최종 기록과 JPG/문서만 추가하므로 실행 소스는 같다.
+구현·생성물·관련 검사 입력을 저장한 실행 소스는 **`677ffe8d4afa0d1e37d3cd3de51ded146e2a9302`**다. 이 커밋을 원격 브랜치에 push한 뒤 별도 Chromium 세션에서 세 장 최종 화면을 다시 캡처하고 모두 직접 열었다. [최종 브라우저 기록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act1-act3-pacing-20261022/evidence/final-browser.json)의 source가 해당 SHA이며 실제 키 입력·NPC 진행·오류0을 보존한다. 활성 Playtest는 `web/entries/game.71983cbe88856f07.html?embedded=1`이다. 뒤이은 커밋은 이 최종 기록과 JPG/문서만 추가하므로 실행 소스는 같다.
 
 최종 화면에서도8장의 중앙 고목·하층 연결길,22장의 높은 서고와 연결 계단,23장의 연속 낮은 운반길과 상층 창고 선택로가 유지된다. 지형·그림/디테일·사격점·접지를 바꾸지 않았다. 최종 JPG를 포함한12장 모두1MB 미만이다. 변경 전후의 짧은 실제 엔진 구간, 전체40체 저장 회귀와 준비된 도착 보상 검증까지 확인했으며, 새 진입 전체 전투 완주·사람 소요시간·공개 Pages 검증은 이 하위 작업의 결과에 포함하지 않는다. 관련 역사적 검사 두 건의 실패는 위에 원인과 경계를 남겼다. 남은 작업은 부모의 최신 master 소스 통합·재빌드·Pages 확인이며 접근/권한 차단은 없다.
 
@@ -93,11 +93,11 @@ python tools/testing/act1-act3-pacing-capture.py 8 22 23
 
 소스 diff는 최신 master 대비 기존23장 런타임 두 파일뿐이다. 2막 pacing·지도 원본·생성기·전투/이동 수치는 그대로 보존했다. BUG_LOG는 두 작업 항목을 모두 남겼고 생성 HTML/web 충돌은 최신 master 생성물을 출발점으로 통합 소스에서 재생성했다. 활성 Playtest는 `web/entries/game.709586d408ff33dd.html?embedded=1`이다.
 
-선별 검증은 `stage23-road-lead-resume.mjs`, 23장8가지 짧은 구간의 구 predicate/현 predicate 대조, `act2-pacing-state.mjs`, `web-split.mjs` 모두 통과했다. [통합 구간/저장 결과](evidence/integrated/boundary-and-resume.json), [23장 회귀](evidence/integrated/road-resume.log), [2막 상태](evidence/integrated/act2-state.log), [번들 일치](evidence/integrated/bundle.log)를 보존한다. 23장1.5초 이동0→348.827/324.500과 자원285불변, 먼/상층 동행의 정지 및 석교의 기존 이동을 다시 확인했다. 기존 역사 검사2건은 미수리·미통과로 남기며8/22장 집중 검수와 전체 플레이는 반복하지 않았다. 통합으로 새 게임 로직을 추가하지 않았으므로 생성물·연결·기존 회귀만 선별했다.
+선별 검증은 `stage23-road-lead-resume.mjs`, 23장8가지 짧은 구간의 구 predicate/현 predicate 대조, `act2-pacing-state.mjs`, `web-split.mjs` 모두 통과했다. [통합 구간/저장 결과](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act1-act3-pacing-20261022/evidence/integrated/boundary-and-resume.json), [23장 회귀](evidence/integrated/road-resume.log), [2막 상태](evidence/integrated/act2-state.log), [번들 일치](evidence/integrated/bundle.log)를 보존한다. 23장1.5초 이동0→348.827/324.500과 자원285불변, 먼/상층 동행의 정지 및 석교의 기존 이동을 다시 확인했다. 기존 역사 검사2건은 미수리·미통과로 남기며8/22장 집중 검수와 전체 플레이는 반복하지 않았다. 통합으로 새 게임 로직을 추가하지 않았으므로 생성물·연결·기존 회귀만 선별했다.
 
 Pages 설정 및 Actions 목록의 CLI 읽기는 HTTP `Forbidden`으로 거절됐다. 해당 요청은 반복하지 않았다. master 쓰기와 배포 실행의 상태는 이후 기록에서 별도로 구분한다.
 
-통합 최종 런타임/검증 소스는 **`5ceba2c114ed1851abcfe7aeb25d233be5376d39`**다. 이 커밋에서23장만 별도 Chromium 실제 화면을 캡처해 직접 확인했다. [대표 JPG](evidence/integrated/23-final-ramp-progress.jpg)와 [브라우저 입력/소스 기록](evidence/integrated/final-browser.json): 실제 ArrowRight20프레임에서 동행3220→3333.294, 이동1640→1513.333, NPC2640→2717.517, 오류0. 기존 상층 선택로·연속 경사·서로 다른 사격점·접지를 보존했다. 사진은1MB 미만이며 초기 위치/이전 단계 준비와 실제 입력 구간을 구분한다. 이후 문서·증거 커밋은 런타임을 바꾸지 않는다.
+통합 최종 런타임/검증 소스는 **`5ceba2c114ed1851abcfe7aeb25d233be5376d39`**다. 이 커밋에서23장만 별도 Chromium 실제 화면을 캡처해 직접 확인했다. [대표 JPG](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act1-act3-pacing-20261022/evidence/integrated/23-final-ramp-progress.jpg)와 [브라우저 입력/소스 기록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act1-act3-pacing-20261022/evidence/integrated/final-browser.json): 실제 ArrowRight20프레임에서 동행3220→3333.294, 이동1640→1513.333, NPC2640→2717.517, 오류0. 기존 상층 선택로·연속 경사·서로 다른 사격점·접지를 보존했다. 사진은1MB 미만이며 초기 위치/이전 단계 준비와 실제 입력 구간을 구분한다. 이후 문서·증거 커밋은 런타임을 바꾸지 않는다.
 
 master는 원격이 여전히 지정 기준임을 확인한 뒤 `e7fbff647c387f092f51215e9d867d664906d9bd`→**`ee878017147d391aa126916efa199bfbd4544a46`**로 비강제 fast-forward push했고 원격 조회로 성공을 확인했다. 통합 브랜치도 같은 커밋이다. 이 항목을 덧붙이는 후속 커밋은 문서만 바꾸며 실행 소스는5ceba2c1 그대로다.
 

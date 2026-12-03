@@ -10,7 +10,7 @@
 
 ## 정상 입력 결과
 
-현행 v4 최소 필수 보상 ledger의 합법 입장 fixture, normal/seed19388/4동행, 능력치수련6회+실제 `C.train` 최저 합법 rank/슬롯순 고정 배분, 기존 유한 사격 탐색/전진 정책. 설오16/담허11/휘겸13/소단14이며 점수·장착은 [summary.json](evidence/summary.json)에 있다. 설오 잔여3SP는 장착 기예 rank 상한으로 남았다. 입장 이후 좌표/HP/기력/이동도/목표 강제 쓰기·소모품 없음.
+현행 v4 최소 필수 보상 ledger의 합법 입장 fixture, normal/seed19388/4동행, 능력치수련6회+실제 `C.train` 최저 합법 rank/슬롯순 고정 배분, 기존 유한 사격 탐색/전진 정책. 설오16/담허11/휘겸13/소단14이며 점수·장착은 [summary.json](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/keeper-ritual-20261023/evidence/summary.json)에 있다. 설오 잔여3SP는 장착 기예 rank 상한으로 남았다. 입장 이후 좌표/HP/기력/이동도/목표 강제 쓰기·소모품 없음.
 
 **R10 비살상 완료, 4인 생존**(888/785/1438/1039HP), 적 사망7명+고정구 파괴1개(종지기는 살아 있는 비살상 완료 상태)·유한증원2명, 종 하강1회. R1 억제진, R2 보호, R3 하강, R4~8 누출혼 이동/진행, R9~10 종지기. 정상 실행에서 봉음1회와 근접 중단을 확인했다. 되울림/결박 전체 패턴은 별도 준비 fixture 검증이며 이 정상 실행에서 모두 맞았다고 주장하지 않는다. 실제 완료 대사→단일정산→19장 진입·성장보존·Continue 통과,19장 전투 미실행.
 
@@ -18,10 +18,10 @@
 
 ## 집중 검수와 경계
 
-1. 실제 PC 유닛/법구/캐스팅·봉음/방향 예고를 픽셀 확인: [시전](evidence/first-cast.jpg), [봉음](evidence/seal-active.jpg), [결박](evidence/binding-active.jpg). 준비한 위치/적 큐/패턴에서 production enemyAction→tick→select/defend를 실행한 fixture이며 정상 전투 도달 증거가 아니다.
-2. 실제 R10 저장의 production 브라우저 Continue whole-battle exact, 보고서 final이 있는 마지막 명령 cursor의 반복 Continue exact. 손은 명령까지 약해진 잡기 상태, outro에서 포박·바닥 법구 확인: [마지막 명령](evidence/actual-last-command.jpg), [포박](evidence/actual-bound-outro.jpg).
-3. 모바일390×844/844×390에서 머리·손/법구·대사·다음 버튼을 직접 확인: [세로](evidence/actual-mobile-portrait.jpg), [가로](evidence/actual-mobile-landscape.jpg). 현재 사진의 초상은 게임톤 교체 전 승인 원본이다.
-4. 별도 종합: 실제 R10 브라우저 완료대사 전부→[정산](evidence/actual-result.jpg)→19장 진입/성장 exact/중복정산 방지. render60회 battle exact/새 Path2D 할당0. 일반 카메라/배치/지형·대사 framing을 변경하지 않았다.
+1. 실제 PC 유닛/법구/캐스팅·봉음/방향 예고를 픽셀 확인: [시전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/keeper-ritual-20261023/evidence/first-cast.jpg), [봉음](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/keeper-ritual-20261023/evidence/seal-active.jpg), [결박](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/keeper-ritual-20261023/evidence/binding-active.jpg). 준비한 위치/적 큐/패턴에서 production enemyAction→tick→select/defend를 실행한 fixture이며 정상 전투 도달 증거가 아니다.
+2. 실제 R10 저장의 production 브라우저 Continue whole-battle exact, 보고서 final이 있는 마지막 명령 cursor의 반복 Continue exact. 손은 명령까지 약해진 잡기 상태, outro에서 포박·바닥 법구 확인: [마지막 명령](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/keeper-ritual-20261023/evidence/actual-last-command.jpg), [포박](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/keeper-ritual-20261023/evidence/actual-bound-outro.jpg).
+3. 모바일390×844/844×390에서 머리·손/법구·대사·다음 버튼을 직접 확인: [세로](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/keeper-ritual-20261023/evidence/actual-mobile-portrait.jpg), [가로](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/keeper-ritual-20261023/evidence/actual-mobile-landscape.jpg). 현재 사진의 초상은 게임톤 교체 전 승인 원본이다.
+4. 별도 종합: 실제 R10 브라우저 완료대사 전부→[정산](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/keeper-ritual-20261023/evidence/actual-result.jpg)→19장 진입/성장 exact/중복정산 방지. render60회 battle exact/새 Path2D 할당0. 일반 카메라/배치/지형·대사 framing을 변경하지 않았다.
 
 검사 통과: typecheck/build; keeper-ritual narrative/mechanics/app/preservation/browser; NPC row/dynamic 구조 매핑; S13 defend-lock 및 실제 App Continue/export/import; projectile friendly-fire 관련 회귀. 현재 캠페인 전체 JSON은379와 exact이며17장 소형 법구는 비충돌 렌더만 추가했다. 기존 5개 R12/R22/R29/R45/R54 저장의 몸체/자원/턴/RNG/대사/성장/완료 사실 및 반복 Continue 보존.
 
@@ -29,4 +29,4 @@
 
 ## 발행 보존
 
-실제 성공67022(Pages39904197636,05:14:52Z),379(Pages39905501232,05:26:09Z) 포함 최근7일29개 공개 그래프616파일 전부 hash exact, 최소2개 정책 및 구934의13장 JSON/asset 그래프 유지. 미발행 후보를 성공 이력에 등록하지 않았다. 상세 [retention.json](evidence/retention.json).
+실제 성공67022(Pages39904197636,05:14:52Z),379(Pages39905501232,05:26:09Z) 포함 최근7일29개 공개 그래프616파일 전부 hash exact, 최소2개 정책 및 구934의13장 JSON/asset 그래프 유지. 미발행 후보를 성공 이력에 등록하지 않았다. 상세 [retention.json](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/keeper-ritual-20261023/evidence/retention.json).

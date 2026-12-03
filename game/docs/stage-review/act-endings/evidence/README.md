@@ -5,7 +5,7 @@
 ## 실제 정상 자원 10장
 
 - [전체 전투 trace](normal-21-combat.json): 검증된9장 승리 저장에서 시작한 생산 엔진/입력. DOM/시계/오디오/엔딩 presentation은 double다. 원본 trace를 변경하지 않고 복사했다.
-- [결과](normal-21-result.json):21턴 승리,15턴 Continue 정확 일치,58발/실제 피해164회,회복약3개,외부 unit/resource 쓰기0/강제복구0. 소단 HP350 생존. 남은 적26명 보존,최종 실제 출구 휘겸 x4845.72/y2904.29.
+- [결과](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/act-endings/evidence/normal-21-result.json):21턴 승리,15턴 Continue 정확 일치,58발/실제 피해164회,회복약3개,외부 unit/resource 쓰기0/강제복구0. 소단 HP350 생존. 남은 적26명 보존,최종 실제 출구 휘겸 x4845.72/y2904.29.
 - [21턴 탈출 중 원본 저장](normal-21-escape-save.json): PC/모바일 출구 카메라 검수의 실제 입력 저장이다.
 - [승리 profile](normal-21-victory-profile.json): 기존 성장/장착/소단 가입/11장 연결 확인에 사용했다.
 
@@ -13,17 +13,17 @@
 
 ## 집중 검수와 최종 화면
 
-1. [안전한 후일담 첫 줄](review-1-safe-outro.png), [마지막 줄](review-1-safe-outro-last.png): 실제 정상21턴 종료 snapshot에서 다시 연 후일담이다. 기존 공통4인 그림,현장 적 없는 화면,부모 확정 현재 시점 문구. 회상 장면을 추가하지 않았다.
-2. [정상21턴 저장의 PC 출구](review-2-exit-camera.png): 실제 도착 가능한 지지면,우선순위 출구 표식/카메라,미니맵을 확인했다.
-3. [동일 저장의 모바일 출구](review-3-mobile-exit.png), [320px 폭3막 텍스트](review-30-cut1.png): 작은 화면 목표와 줄바꿈,키보드/터치 guard/reduced motion을 확인했다.
+1. [안전한 후일담 첫 줄](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/act-endings/evidence/review-1-safe-outro.png), [마지막 줄](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/act-endings/evidence/review-1-safe-outro-last.png): 실제 정상21턴 종료 snapshot에서 다시 연 후일담이다. 기존 공통4인 그림,현장 적 없는 화면,부모 확정 현재 시점 문구. 회상 장면을 추가하지 않았다.
+2. [정상21턴 저장의 PC 출구](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/act-endings/evidence/review-2-exit-camera.png): 실제 도착 가능한 지지면,우선순위 출구 표식/카메라,미니맵을 확인했다.
+3. [동일 저장의 모바일 출구](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/act-endings/evidence/review-3-mobile-exit.png), [320px 폭3막 텍스트](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/act-endings/evidence/review-30-cut1.png): 작은 화면 목표와 줄바꿈,키보드/터치 guard/reduced motion을 확인했다.
 
-최종 흐름은 [브라우저 결과](browser-summary.json)와 [1막 첫 컷](review-10-cut1.png), [2막 첫 컷](review-20-cut1.png), [4막 준비중 제목](review-30-next-title.png)에서 확인한다. `python tests/act-endings-browser.py`로 각 막4컷→제목→휴식터,2컷 새로고침 재개,보상·가입·장비/성장 동일,완료 막 접속 시 미재생,초기 이미지 preload 없음,진입 클릭 관통/중복 pointer-click 방지를 검사했다. 엔딩 흐름 검사에서 전투 완료 상태는 명시적 fixture이며 실제 전투 증거는 위 원본 trace다. 첫/마지막 후일담 최종 PNG는 `python tests/capture-act-ending-outro.py`로 보존된 실제21턴 종료 snapshot에서 재생했다. 전체 전투/보상을 다시 실행하지 않았다.
+최종 흐름은 [브라우저 결과](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/act-endings/evidence/browser-summary.json)와 [1막 첫 컷](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/act-endings/evidence/review-10-cut1.png), [2막 첫 컷](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/act-endings/evidence/review-20-cut1.png), [4막 준비중 제목](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/act-endings/evidence/review-30-next-title.png)에서 확인한다. `python tests/act-endings-browser.py`로 각 막4컷→제목→휴식터,2컷 새로고침 재개,보상·가입·장비/성장 동일,완료 막 접속 시 미재생,초기 이미지 preload 없음,진입 클릭 관통/중복 pointer-click 방지를 검사했다. 엔딩 흐름 검사에서 전투 완료 상태는 명시적 fixture이며 실제 전투 증거는 위 원본 trace다. 첫/마지막 후일담 최종 PNG는 `python tests/capture-act-ending-outro.py`로 보존된 실제21턴 종료 snapshot에서 재생했다. 전체 전투/보상을 다시 실행하지 않았다.
 
-**이 PNG들은 최종 코드의 실제 Chromium 화면 원본이다. 엔딩 이미지가 없는 안전 fallback 화면이며,제공 이미지의 미술/픽셀/대비 합격 증거가 아니다.** 최종 런타임/문구/컨트롤러 해시는 [final-source-hashes.json](final-source-hashes.json)에 있다.
+**이 PNG들은 최종 코드의 실제 Chromium 화면 원본이다. 엔딩 이미지가 없는 안전 fallback 화면이며,제공 이미지의 미술/픽셀/대비 합격 증거가 아니다.** 최종 런타임/문구/컨트롤러 해시는 [final-source-hashes.json](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/act-endings/evidence/final-source-hashes.json)에 있다.
 
 ## 이미지 지원 전송 — 실패, 우회 없음
 
-현재 Library skill의 `references/materialization.md`를 읽고,원문 `library_file_transfer.py`와 `library_hosted_apps.py`를 같은 새 임시 폴더에 저장했다. 최신version1 IDs로 준비한 **complete transfer object를 변경 없이 stdin**으로 전달해 이미지별 `materialize`를1회 실행했다. 세 건 모두 exit1 / `library file transfer failed: download failed`였다. [정확한 대상·상태](library-transfer-status.json)를 보존한다. 원본이 생성되지 않아 readability/pixels/WebP/원본 PNG 보존·커밋은 미완료다. 실패 뒤 추가 다운로드/URL 추측/우회는 하지 않았다. 반려된version0은 사용하지 않았다.
+현재 Library skill의 `references/materialization.md`를 읽고,원문 `library_file_transfer.py`와 `library_hosted_apps.py`를 같은 새 임시 폴더에 저장했다. 최신version1 IDs로 준비한 **complete transfer object를 변경 없이 stdin**으로 전달해 이미지별 `materialize`를1회 실행했다. 세 건 모두 exit1 / `library file transfer failed: download failed`였다. [정확한 대상·상태](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/act-endings/evidence/library-transfer-status.json)를 보존한다. 원본이 생성되지 않아 readability/pixels/WebP/원본 PNG 보존·커밋은 미완료다. 실패 뒤 추가 다운로드/URL 추측/우회는 하지 않았다. 반려된version0은 사용하지 않았다.
 
 다음 연결 경로는 `shared/assets/endings/act-1.webp`, `act-2.webp`, `act-3.webp`다. 이미지 원본을 실제 소비 환경에 공급한 뒤 압축과 종/기록 구도·3막 밝은 종이 위 하단 텍스트 대비를 검수해야 한다.
 

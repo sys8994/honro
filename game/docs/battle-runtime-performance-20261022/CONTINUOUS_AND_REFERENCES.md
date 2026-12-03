@@ -10,7 +10,7 @@
 
 Native 경로와 rAF/AI 예산·입력 발행 간격이 달라 라운드별 상태/승리 타이밍이 Native 기록과 일치한다고 주장하지 않는다. 시작 저장은 동일하고 이후는 실제 생산 루프로 자연 진행했다. 교착/수십 턴 반복 없이 16라운드에서 정책을 종료했다.
 
-[전체 raw(gzip)](evidence/continuous/continuous.json.gz), [실제 실행 정책](evidence/continuous/adapted-policy.js), [최종 저장](evidence/continuous/final-profile.json.gz), [실제 마지막 화면](evidence/continuous/live-final.jpg). 원본/어댑터 SHA256과 실행 manifest SHA256은 raw meta에 있다.
+[전체 raw(gzip)](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/battle-runtime-performance-20261022/evidence/continuous/continuous.json.gz), [실제 실행 정책](evidence/continuous/adapted-policy.js), [최종 저장](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/battle-runtime-performance-20261022/evidence/continuous/final-profile.json.gz), [실제 마지막 화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/battle-runtime-performance-20261022/evidence/continuous/live-final.jpg). 원본/어댑터 SHA256과 실행 manifest SHA256은 raw meta에 있다.
 
 자동 정책의 bestShot/predict/경로 선택은 사람이 입력하는 시간에 해당하는 추가 도구 CPU 부하다. tick 사이8ms 초과 정책 구간을 별도 태그했다. 긴 정책 longtask를 게임 자체의 렉으로 귀속하지 않는다. frame은 실제 App.frame만 감싼 포함 비용, rAF는 실제 콜백 간격이다. 계측 배열과 정책 그래프도 heap을 사용하므로 live/fresh heap 차이 전부를 게임 누수로 해석하지 않는다.
 
@@ -41,7 +41,7 @@ Native 경로와 rAF/AI 예산·입력 발행 간격이 달라 라운드별 상�
 
 원래 연속 문서의 종료 후 paused 비교는 수행됐으나, 이어서 새 문서 mount wrapper가 Playwright 평가 결과로 자동 실행되는 어댑터 오류로 중단돼 그 paused 비교 값은 파일에 저장되지 않았다. 실제 게임의 연속 표본/최종 저장은 오류 전에 보존됐고 게임 pageerror0이었다. 이 오류를 게임 결함으로 계산하지 않는다. 후속 도구는 wrapper를 명시적 화살표 함수로 감싸고 live 비교를 먼저 저장하도록 고쳤다. 긴 표본은 다시 돌리지 않았다.
 
-대신 저장된 동일 최종 전투를 짧은 새 문서에 로드해 round/rng/phase/units/projectiles/terrain/honroState/items의 의미적 일치를 확인했다. [짧은 fresh control](evidence/continuous/fresh-control.json). 이것은 저장된 live 마지막 AIM83프레임과 나중의 fresh 표본을 비교한 **비동시·근사 대조**다. 카메라/선택 기예는 기록으로 재구성했고 시각 clock은 새 문서에서 시작한다. 이 제약을 숨기고 정밀 paired 비교로 부르지 않는다.
+대신 저장된 동일 최종 전투를 짧은 새 문서에 로드해 round/rng/phase/units/projectiles/terrain/honroState/items의 의미적 일치를 확인했다. [짧은 fresh control](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/battle-runtime-performance-20261022/evidence/continuous/fresh-control.json). 이것은 저장된 live 마지막 AIM83프레임과 나중의 fresh 표본을 비교한 **비동시·근사 대조**다. 카메라/선택 기예는 기록으로 재구성했고 시각 clock은 새 문서에서 시작한다. 이 제약을 숨기고 정밀 paired 비교로 부르지 않는다.
 
 live 마지막 AIM frame 4.1 / 14.9 / 42.9, fresh warm150프레임 4.6 / 16.1 / 43.5. fresh가 살아 있던 문서보다 뚜렷하게 가볍지 않았고, 이 근사 대조로 지속 누적을 입증하지 못했다.
 
@@ -53,7 +53,7 @@ live 마지막 AIM frame 4.1 / 14.9 / 42.9, fresh warm150프레임 4.6 / 16.1 / 
 
 수정 `b8487309`: 현재 b.units에 객체 자체가 없는 항목만 지우는 표시 참조 정리1줄과 주석2줄이다. live 유닛의 pause/resume/새 피격/hurt 종료/객체 복원 동작은 기존대로다. 피해·능력치·적·미술·FX 규칙은 바꾸지 않았다. 메모리 참조 소유권 버그이며 사용자 렉 원인이나 체감 최적화라고 부르지 않는다.
 
-[수정 전12개 참조](evidence/settled-hits/before.json), [수정 후0개](evidence/settled-hits/after.json), [실제 Chromium Canvas 검사](evidence/settled-hits/browser.json), [실제 화면](evidence/settled-hits/fixed-display.jpg). Canvas 검사는 같은 실제 Scene에서 구/신 표시 함수만 바꿔 고아 참조 유무를 비교했고 RGBA 채널 차이0, battle state 변경0이었다.
+[수정 전12개 참조](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/battle-runtime-performance-20261022/evidence/settled-hits/before.json), [수정 후0개](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/battle-runtime-performance-20261022/evidence/settled-hits/after.json), [실제 Chromium Canvas 검사](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/battle-runtime-performance-20261022/evidence/settled-hits/browser.json), [실제 화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/battle-runtime-performance-20261022/evidence/settled-hits/fixed-display.jpg). Canvas 검사는 같은 실제 Scene에서 구/신 표시 함수만 바꿔 고아 참조 유무를 비교했고 RGBA 채널 차이0, battle state 변경0이었다.
 
 ```bash
 node tests/settled-hit-summon-lifecycle.mjs

@@ -12,7 +12,7 @@
 
 `npm run build`, `npm --prefix game run typecheck`, `node tests/sodan-withdrawal.mjs`, `python tests/stage10-world-outro-browser.py` 통과. Chromium 390×844, 844×390에서 기존 정상 21턴 탈출 직전 저장을 가져와 키보드 D로 실제 출구까지 이동했다. 16줄, 대화 2번째 줄 reload, 자연 종료와 스킵, 중복 outcome, 실제 지지면과 네 인물의 화면 포함, 적/시간/자원 정지를 확인했다. JPG 4장을 직접 열어 맵·지형·소나무·인물과 대화창이 보이는지 확인했다.
 
-실행 기준 SHA 및 변경 소스 해시: [focus1-map/summary.json](evidence/focus1-map/summary.json). 최초 검사는 기준 SHA 위 작업 트리이며 최종 소스 SHA 실행 결과는 후속 종합 검수에 기록한다.
+실행 기준 SHA 및 변경 소스 해시: [focus1-map/summary.json](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage10-world-outro-ending-replay/evidence/focus1-map/summary.json). 최초 검사는 기준 SHA 위 작업 트리이며 최종 소스 SHA 실행 결과는 후속 종합 검수에 기록한다.
 
 기존 실패: `node tests/dialogue-speaker-presentation.mjs`의 `story-document` 기대값이 현재 `story.js`에 없어 실패한다. 이 파일은 기준 master와 SHA-256이 같다(`628753ed208166d29f8c47d6116c6bbc893e2ec8c61ac5ed214efaaac1a19809`). 이번 작업에서 기존 실패를 숨기거나 문서 독해 UI를 재도입하지 않는다.
 
@@ -76,27 +76,27 @@
 
 ### 확정 SHA의 결과
 
-[전체 명령·종료 코드·실행 SHA·소스 해시](evidence/final/validation.json)에 15개 명령을 기록했다. 13개 요청 범위 검사는 통과했고, 나머지 2개는 같은 기존 실패를 현재/원래 기준 worktree에서 재현한 것이다.
+[전체 명령·종료 코드·실행 SHA·소스 해시](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage10-world-outro-ending-replay/evidence/final/validation.json)에 15개 명령을 기록했다. 13개 요청 범위 검사는 통과했고, 나머지 2개는 같은 기존 실패를 현재/원래 기준 worktree에서 재현한 것이다.
 
 | 검사 | 결과 / 증거 |
 | --- | --- |
-| build / typecheck | PASS · [build.txt](evidence/final/build.txt), [typecheck.txt](evidence/final/typecheck.txt) |
-| 실제 정상 21턴 체크포인트 → 키보드 탈출 → 맵 대사 | 두 화면비 PASS · [map/summary.json](evidence/final/map/summary.json) |
-| 10/20/30 최초·반복 12개 엔딩 + 해금 경계 7개 + gallery 6개 | PASS · [endings/summary.json](evidence/final/endings/summary.json); pageerror/HTTP 실패 0 |
+| build / typecheck | PASS · [build.txt](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage10-world-outro-ending-replay/evidence/final/build.txt), [typecheck.txt](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage10-world-outro-ending-replay/evidence/final/typecheck.txt) |
+| 실제 정상 21턴 체크포인트 → 키보드 탈출 → 맵 대사 | 두 화면비 PASS · [map/summary.json](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage10-world-outro-ending-replay/evidence/final/map/summary.json) |
+| 10/20/30 최초·반복 12개 엔딩 + 해금 경계 7개 + gallery 6개 | PASS · [endings/summary.json](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage10-world-outro-ending-replay/evidence/final/endings/summary.json); pageerror/HTTP 실패 0 |
 | gallery 종료/Back/reload/회전/30장 end 선택 | PASS · 전체 profile와 localStorage 원문 동일, 지도 DOM/막/층/선택/확대/스크롤 복원 |
-| 출구 혼잡 fixture / 실제 지형 / 저장 재개 | 두 화면비 PASS · 최소 적 거리 1254.03 · [crowded/summary.json](evidence/final/crowded/summary.json) |
-| 갱신한 기존 엔딩 브라우저 회귀 | PASS · [legacy-ending-browser.txt](evidence/final/legacy-ending-browser.txt) |
-| 기존 아이콘 DOM 캐시 회귀 | PASS · [icon-cache.txt](evidence/final/icon-cache.txt), [icon/icon-results.json](evidence/final/icon/icon-results.json) |
+| 출구 혼잡 fixture / 실제 지형 / 저장 재개 | 두 화면비 PASS · 최소 적 거리 1254.03 · [crowded/summary.json](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage10-world-outro-ending-replay/evidence/final/crowded/summary.json) |
+| 갱신한 기존 엔딩 브라우저 회귀 | PASS · [legacy-ending-browser.txt](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage10-world-outro-ending-replay/evidence/final/legacy-ending-browser.txt) |
+| 기존 아이콘 DOM 캐시 회귀 | PASS · [icon-cache.txt](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage10-world-outro-ending-replay/evidence/final/icon-cache.txt), [icon/icon-results.json](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage10-world-outro-ending-replay/evidence/final/icon/icon-results.json) |
 | 보호/문구/여정첩/대화 제어/조이스틱/web-split | PASS · 각 명령 로그는 final 폴더 및 validation.json 참조 |
-| 기존 dialogue-speaker-presentation | 현재와 기준 `27514498`에서 같은 `story-document` assertion 실패 · [현재](evidence/final/existing-failure.txt), [기준](evidence/final/baseline-existing-failure.txt) |
+| 기존 dialogue-speaker-presentation | 현재와 기준 `27514498`에서 같은 `story-document` assertion 실패 · [현재](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage10-world-outro-ending-replay/evidence/final/existing-failure.txt), [기준](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage10-world-outro-ending-replay/evidence/final/baseline-existing-failure.txt) |
 
 ### 별도 전체 픽셀 검수
 
-집중 검수 1·2·3 뒤 최종 소스에서 별도 캡처했다. JPG 원본 **30장**을 직접 열어 실제 맵 첫/마지막 대사, 혼잡 출구, 세 막의 긴 3번째 문구와 다음 막 제목, 가로/세로 gallery, 세 막의 여정첩 복귀를 확인했다. [원본 경로와 SHA-256 및 검수 기록](evidence/final/pixel-review.json). 첫 클리어/재클리어의 18개 화면 쌍은 픽셀이 전부 동일하다([수치 대조](evidence/final/pixel-comparison.json)).
+집중 검수 1·2·3 뒤 최종 소스에서 별도 캡처했다. JPG 원본 **30장**을 직접 열어 실제 맵 첫/마지막 대사, 혼잡 출구, 세 막의 긴 3번째 문구와 다음 막 제목, 가로/세로 gallery, 세 막의 여정첩 복귀를 확인했다. [원본 경로와 SHA-256 및 검수 기록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage10-world-outro-ending-replay/evidence/final/pixel-review.json). 첫 클리어/재클리어의 18개 화면 쌍은 픽셀이 전부 동일하다([수치 대조](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage10-world-outro-ending-replay/evidence/final/pixel-comparison.json)).
 
-대표 화면: [10장 세로 맵 대사](evidence/final/map/map-outro-first-390x844.jpg), [가로 맵 대사](evidence/final/map/map-outro-first-844x390.jpg), [작은 다시보기 버튼](evidence/final/endings/journal-return-act1-390x844.jpg), [30장 end 선택 복귀](evidence/final/endings/journal-return-act3-844x390.jpg).
+대표 화면: [10장 세로 맵 대사](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage10-world-outro-ending-replay/evidence/final/map/map-outro-first-390x844.jpg), [가로 맵 대사](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage10-world-outro-ending-replay/evidence/final/map/map-outro-first-844x390.jpg), [작은 다시보기 버튼](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage10-world-outro-ending-replay/evidence/final/endings/journal-return-act1-390x844.jpg), [30장 end 선택 복귀](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage10-world-outro-ending-replay/evidence/final/endings/journal-return-act3-844x390.jpg).
 
-[통합 대조](evidence/final/integration.json): 최신 master는 이 브랜치의 조상이다. `skill-images.js`, 엔진 `icons.ts`, 조이스틱의 `main.ts`/`math.ts`는 최신 master와 바이트 동일하다. `main.js` 차이는 저장 대화/결과 대화 준비 호출 2개와 `act-ending-replay` 행동 1개, 총 3개 hunk뿐이다. 통계/XP 정산 본문과 아이콘·조이스틱 구현을 덮어쓰지 않았다. 게임 그림/캠페인 지형 변경도 없다.
+[통합 대조](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage10-world-outro-ending-replay/evidence/final/integration.json): 최신 master는 이 브랜치의 조상이다. `skill-images.js`, 엔진 `icons.ts`, 조이스틱의 `main.ts`/`math.ts`는 최신 master와 바이트 동일하다. `main.js` 차이는 저장 대화/결과 대화 준비 호출 2개와 `act-ending-replay` 행동 1개, 총 3개 hunk뿐이다. 통계/XP 정산 본문과 아이콘·조이스틱 구현을 덮어쓰지 않았다. 게임 그림/캠페인 지형 변경도 없다.
 
 ### 남은 한계 / 차단 상태
 

@@ -14,10 +14,10 @@ config3개(npc-portraits/story-portraits/portrait-variants), runtime portraits/n
 
 ## 실행 결과와 남은 실패
 
-1. [첫 빌드 실패](build.txt):HONRO_PORTRAIT_VARIANTS를 기존4개 narrative-data 묶음 사이에 넣어 web-build.mjs의 순서 assertion이 실패했다. 이후 shared/build.mjs에서 해당 전역을 HONRO_STAGE_CONTRACTS 뒤로 옮겼지만 **재빌드는 미실행**이다. 현재 HTML/web 생성물은 새 변형 구현을 담은 성공 산출물이 아니다.
-2. [계약 검사 실패](contracts.txt):tests/portrait-expression-contract.mjs:20의 옛 저장 커서에서 actual0/expected1. 원인이 fixture인지 생산 코드인지 미확정이며 고치지 않았다. 앞선 순차 assertion이 진행됐어도 전체 통과로 기록하지 않는다. 실패 때문에 마지막 dynamic.json 보고서는 작성되지 않았다.
-3. [선행 태그 감사](audit.txt):723고정행/641캐릭터 태그/82제외, rescue metadata6/value4 검사 오류0. ready435/pending206은 추가5종 등록 전의 수치이므로 **최종 제작 수요 수치가 아니다**.
-4. [12종 인코딩 기록](encoding.txt):768×1152/Q94 alpha100. 원본과 개별 얼굴/상반신 framing을 연결한 초안이다.7종과 추가5종 원본을 직접 확인했지만, **12종의 실제 모바일/가로 크롭·동작·소품 검수는 미실행**이다. 휘겸 base framing은 변경하지 않았다.
+1. [첫 빌드 실패](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/portrait-variants-20261023/recovery-wip/build.txt):HONRO_PORTRAIT_VARIANTS를 기존4개 narrative-data 묶음 사이에 넣어 web-build.mjs의 순서 assertion이 실패했다. 이후 shared/build.mjs에서 해당 전역을 HONRO_STAGE_CONTRACTS 뒤로 옮겼지만 **재빌드는 미실행**이다. 현재 HTML/web 생성물은 새 변형 구현을 담은 성공 산출물이 아니다.
+2. [계약 검사 실패](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/portrait-variants-20261023/recovery-wip/contracts.txt):tests/portrait-expression-contract.mjs:20의 옛 저장 커서에서 actual0/expected1. 원인이 fixture인지 생산 코드인지 미확정이며 고치지 않았다. 앞선 순차 assertion이 진행됐어도 전체 통과로 기록하지 않는다. 실패 때문에 마지막 dynamic.json 보고서는 작성되지 않았다.
+3. [선행 태그 감사](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/portrait-variants-20261023/recovery-wip/audit.txt):723고정행/641캐릭터 태그/82제외, rescue metadata6/value4 검사 오류0. ready435/pending206은 추가5종 등록 전의 수치이므로 **최종 제작 수요 수치가 아니다**.
+4. [12종 인코딩 기록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/portrait-variants-20261023/recovery-wip/encoding.txt):768×1152/Q94 alpha100. 원본과 개별 얼굴/상반신 framing을 연결한 초안이다.7종과 추가5종 원본을 직접 확인했지만, **12종의 실제 모바일/가로 크롭·동작·소품 검수는 미실행**이다. 휘겸 base framing은 변경하지 않았다.
 
 다음 복구 작업:먼저 이 WIP와 원본 입력을 읽고 빌드 및 커서 실패를 확인한다. 이후 선택/오타/미제작/기본 파일 실패/느린 로딩/빠른 넘김/재열기/크기 변경/저장/휴식터/허공터/캐시 바이트와 실제12종 UI를 검증한다. 기존 공개0570 성공 graph도 보존 등록해야 한다. 재구현 전 현재 초안을 확인하고, 기존 보호된 공개379 자산과 S13/종지기 전투/25개 대사는 유지한다. master/Pages는 부모 담당이다.
 

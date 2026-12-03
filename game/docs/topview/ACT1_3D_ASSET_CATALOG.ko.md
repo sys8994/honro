@@ -24,7 +24,7 @@
 | `stone-stair` 풍화 돌계단 | 비대칭 디딤판, 덜어진 모서리와 흙 줄눈을 기존 열 단의 각 면에 붙인다. 돌의 시각 돌출은 .038m 이내. 7장 돌당골 계단에서 A03 판석 축대와 조합한다. 357삼각형/1드로. |
 | `timber` 낮은 목재 침목 | 흙길에 짧은 가로목 네 개와 얕은 어깨 암반을 넣는다. 침목 폭 약 .84–1.10m, 길이 .17m, 최대 돌출 .054m. A09 풍화 목재·A10 목교 아틀라스와 어울린다. 195삼각형/2드로. |
 
-같은 기존 통로 위의 표시 형상이다. 계단의 단차와 경사의 곡률·폭·바닥은 맵 원천이 결정한다. 높은 기복이나 실제 차폐물을 요구하면 지형/충돌 쪽에서 먼저 저작한다. [연목 전후 및 네 변형](../../../experiments/world-3d/act1-assets/evidence/connectors.jpg) · [M3.3 회전 화면](../../../experiments/world-3d/act1-assets/evidence/hybrid.jpg)
+같은 기존 통로 위의 표시 형상이다. 계단의 단차와 경사의 곡률·폭·바닥은 맵 원천이 결정한다. 높은 기복이나 실제 차폐물을 요구하면 지형/충돌 쪽에서 먼저 저작한다. [연목 전후 및 네 변형](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/experiments/world-3d/act1-assets/evidence/connectors.jpg) · [M3.3 회전 화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/experiments/world-3d/act1-assets/evidence/hybrid.jpg)
 
 ## A02–A06 · 고개와 산길
 
@@ -42,7 +42,7 @@
 | A06 `cut-log` · .48 × 1.35 × .42 | 같은 수피의 짧은 벌목 통나무. 절단면이 드러나는 회전을 주고 수레와 움막 옆에 둔다. |
 | A06 `firewood-stack` · 1.10 × 1.28 × .79 | 잘린 원목과 쪼갠 장작을 낮게 포갠 묶음. 7장 민가 문턱 옆, 창고 벽쪽. 출입과 운구 회차를 비운다. |
 
-A02는 [제작 원본](../../../experiments/world-3d/act1-assets/prepare-ritual.py)의 몸체·얼굴 파트를 공용으로 쓴다. A03–06은 [자연물 원본](../../../experiments/world-3d/act1-assets/prepare-nature.py)의 판석과 수피를 공유한다. 암석은 기존 Rock 01 색·Normal·Roughness, 목재는 `pine-compact.glb`의 수피 파생을 사용한다. [숲길과 장승 실제 화면](../../../experiments/world-3d/act1-assets/evidence/upland.jpg)
+A02는 [제작 원본](../../../experiments/world-3d/act1-assets/prepare-ritual.py)의 몸체·얼굴 파트를 공용으로 쓴다. A03–06은 [자연물 원본](../../../experiments/world-3d/act1-assets/prepare-nature.py)의 판석과 수피를 공유한다. 암석은 기존 Rock 01 색·Normal·Roughness, 목재는 `pine-compact.glb`의 수피 파생을 사용한다. [숲길과 장승 실제 화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/experiments/world-3d/act1-assets/evidence/upland.jpg)
 
 ## A07–A10 · 서낭나루와 피란문
 
@@ -58,7 +58,7 @@ A02는 [제작 원본](../../../experiments/world-3d/act1-assets/prepare-ritual.
 | A10 `pier` · 1.92 × 4.58 × 2.06 | 판재·장선·난간·교각을 묶은 돌출 잔교. 육지 엣지 Y/Z 0, 교각 최저 −1.40m. +Z를 물로 향하게 하고 인접 교대의 실제 높이를 맞춘다. 길이 변형은 판재·교각을 반복하며 양단 접점을 지킨다. |
 | A10 `broken_pier` · 2.89 × 3.80 × 2.06 | 뜯긴 상판, 노출 장선, 주저앉은 난간과 파손 교각. 썩은 끝을 물 쪽으로 둔다. 6장 양쪽 교대의 5–7m 잔존 상판은 육지쪽 정상 장선과 교각을 반복해 길이를 맞추고 가운데 실제 단절을 비운다. 교각귀는 별도 actor다. |
 
-[제작 원본](../../../experiments/world-3d/act1-assets/prepare-yard.py)은 기존 `structures.glb` 목재·석재 아틀라스를 재사용하고, 같은 아틀라스에 초가·짜임을 넣는다. 건물·문·망루·잔교의 같은 보와 판재는 치수에 맞춰 재단한다. [창고·민가·피란문·잔교 실제 화면](../../../experiments/world-3d/act1-assets/evidence/settlement.jpg)
+[제작 원본](../../../experiments/world-3d/act1-assets/prepare-yard.py)은 기존 `structures.glb` 목재·석재 아틀라스를 재사용하고, 같은 아틀라스에 초가·짜임을 넣는다. 건물·문·망루·잔교의 같은 보와 판재는 치수에 맞춰 재단한다. [창고·민가·피란문·잔교 실제 화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/experiments/world-3d/act1-assets/evidence/settlement.jpg)
 
 ## A11–A14 · 당목과 장별 서사 소품
 
@@ -72,7 +72,7 @@ A02는 [제작 원본](../../../experiments/world-3d/act1-assets/prepare-ritual.
 | A13 `ritual_rope` · 2.45 × .10 × 1.21 / `bell_rack` · 1.46 × .35 × 1.10 | 두 받침, 처진 금줄, 바랜 천과 목패용 파트, 별도의 낮은 구리종 거치대. 당목·제단·9–10장 의식터 주변을 구성한다. 통행 경로를 가로막거나 실제 해제할 목표처럼 강조하지 않는다. |
 | A14 `well` · 2.05 × 1.97 × .75 | 안지름 약 1.31m의 낮은 마른 우물. 불규칙 석재 벽, 어두운 속과 작은 두레박. `mouth` 소켓 Y=.58m. 9·10장 공용 마당의 동일 발점·각도·축척으로 두고 접근과 순환로를 확보한다. 별도 수면이나 새 낙하 기믹 없이 사용한다. |
 
-당목은 [자연물 원본](../../../experiments/world-3d/act1-assets/prepare-nature.py), 운구·결박·우물은 [서사 소품 원본](../../../experiments/world-3d/act1-assets/prepare-ritual.py)에 있다. `ferry_warden`·`pier_warden` 역시 기존 단일 스킨 배우이므로 모델 전체를 정적 부품으로 가져오지 않았다. [운구와 제의 실제 화면](../../../experiments/world-3d/act1-assets/evidence/narrative.jpg) · [CC0 Rock 01 출처와 가공](../../../experiments/world-3d/m15b-local/materials/sources.json)
+당목은 [자연물 원본](../../../experiments/world-3d/act1-assets/prepare-nature.py), 운구·결박·우물은 [서사 소품 원본](../../../experiments/world-3d/act1-assets/prepare-ritual.py)에 있다. `ferry_warden`·`pier_warden` 역시 기존 단일 스킨 배우이므로 모델 전체를 정적 부품으로 가져오지 않았다. [운구와 제의 실제 화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/experiments/world-3d/act1-assets/evidence/narrative.jpg) · [CC0 Rock 01 출처와 가공](../../../experiments/world-3d/m15b-local/materials/sources.json)
 
 ## 재현과 인계
 

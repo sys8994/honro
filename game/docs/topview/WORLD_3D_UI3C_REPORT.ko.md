@@ -5,7 +5,7 @@
 | 단계 | 소스 SHA | 근거 |
 |---|---|---|
 | I · UI-3B1/Polish/UI-TYPE 통합 | `0d55975a61456b0c05ebb18507b7050c4e53c0d3` | [정비창·입력·저장 키 검수](WORLD_3D_UI3B_REPORT.ko.md#6-i--운영-통합-검수) · [I단계 Pages 배포](https://github.com/sys8994/honro/actions/runs/47083654575) |
-| II · UI-3B2/3 및 UI-3C 실행 | `ebb41a3dea5478580fb8ce74c936312ca8a5cf8f` | [브라우저 저장·카메라 실측](ui3-integration-evidence/phase-II.json) · [master 배포 이력](https://github.com/sys8994/honro/deployments) |
+| II · UI-3B2/3 및 UI-3C 실행 | `ebb41a3dea5478580fb8ce74c936312ca8a5cf8f` | [브라우저 저장·카메라 실측](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3-integration-evidence/phase-II.json) · [master 배포 이력](https://github.com/sys8994/honro/deployments) |
 | MAP-REST 착수 전 보완 | `7f2bbcb6da25c77845b86dd5088807f1ce7f509e` · `d5ed4a1d37c1727b2eee20f37d7c7653ca1925e4` | [보완 검수](#map-rest-착수-전-보완) |
 
 ## 반영 내용
@@ -30,7 +30,7 @@
 | 대사·결과·복구 | PC·세로·짧은 가로의 프롤로그, 큰 초상 대사, 설정, 막 엔딩 및 짧은 가로 턴·일시정지·결과를 렌더했다. 손상된 UI 검토 기록의 재읽기를 조작해 잠금과 원문을 보존하고 일반 주소에서는 정상 진입을 확인했다. 결과 화면은 격리된 패배 상태로 검사했다. |
 | CTE2 회귀 | 01 진입 및 월벽시 시연, 02 필수 컷신, 고저차 사격, 상여 운구 재개 및 재시도를 검수했다. 기존 지형 패킷과 웹 자산 원장은 기준과 일치했다. |
 
-[저장 전투가 있는 휴식터](ui3-integration-evidence/saved-battle-hub.webp) · [세로 휴식터](ui3-integration-evidence/portrait-saved-battle.webp) · [여정첩](ui3-integration-evidence/journey-map.webp) · [짧은 가로 허공터](ui3-integration-evidence/practice-667.webp) · [3장 로드 실패와 재시도](ui3-integration-evidence/replacement-load-failure.webp) · [세로 대사](ui3-integration-evidence/dialogue-390.webp) · [짧은 가로 결과](ui3-integration-evidence/result-667.webp) · [검토 기록 복구](ui3-integration-evidence/profile-recovery.webp)
+[저장 전투가 있는 휴식터](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3-integration-evidence/saved-battle-hub.webp) · [세로 휴식터](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3-integration-evidence/portrait-saved-battle.webp) · [여정첩](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3-integration-evidence/journey-map.webp) · [짧은 가로 허공터](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3-integration-evidence/practice-667.webp) · [3장 로드 실패와 재시도](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3-integration-evidence/replacement-load-failure.webp) · [세로 대사](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3-integration-evidence/dialogue-390.webp) · [짧은 가로 결과](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3-integration-evidence/result-667.webp) · [검토 기록 복구](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3-integration-evidence/profile-recovery.webp)
 
 II단계 초기 Windows 빌드는 지형 베이크 검사에서 중단됐다. 당시 네이티브 런타임 단계로 프로그램을 생성하고 지도와 웹 원장의 바이트를 대조했다. 분할 원정과 후속 막 종결의 저장 분기는 공용 회귀를 사용했다.
 
@@ -45,6 +45,6 @@ II단계 초기 Windows 빌드는 지형 베이크 검사에서 중단됐다. �
 | Windows 전체 빌드 | POSIX 경로로 베이크 지문을 계산한다. 같은 물 경계의 순서와 같은 평면의 삼각형 분할이 달라졌을 때는 좌표·판본 계산·충돌면·정점 속성을 대조한다. 표준 `npm run build`로 네이티브·어댑터 20개를 생성했다. 재압축된 지도 13개의 내용은 배포판과 바이트 단위로 같았고 gzip 헤더의 운영체제 표기만 달랐다. 기존 지도와 판본, 압축본, 웹 원장을 유지했다. 지형 검사 3건과 지도·충돌 회귀 23건을 통과했다. |
 | 장비 상세와 여정첩 | 기존 패널 정렬과 글꼴을 유지하면서 상세 삽화를 112→124px, 좁은 화면에서 88→100px로 키웠고 상세 본문 간격을 줄였다. 일반 휴식터 여정첩의 1536×1024 지도 이미지가 로드되어 실제로 그려진 뒤 PC와 세로 화면에서 위치 표식, 닫기, 전투 재개 버튼을 확인했다. 터치는 Chromium 에뮬레이션으로 검수했다. |
 
-[PC 장비 상세](ui3-integration-evidence/followup-equipment-pc.webp) · [세로 장비 상세](ui3-integration-evidence/followup-equipment-touch.webp) · [PC 지도 로드 완료](ui3-integration-evidence/followup-map-ready-pc.webp) · [세로 지도 로드 완료](ui3-integration-evidence/followup-map-ready-touch.webp) · [브라우저 수치·저장 기록](ui3-integration-evidence/followup-checks.json)
+[PC 장비 상세](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3-integration-evidence/followup-equipment-pc.webp) · [세로 장비 상세](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3-integration-evidence/followup-equipment-touch.webp) · [PC 지도 로드 완료](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3-integration-evidence/followup-map-ready-pc.webp) · [세로 지도 로드 완료](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3-integration-evidence/followup-map-ready-touch.webp) · [브라우저 수치·저장 기록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/ui3-integration-evidence/followup-checks.json)
 
 공용 2D VM 여정 검사의 도착 서술 기대값 불일치는 이번 변경을 빼고 운영 기준의 런타임을 적용한 상태에서도 재현됐다. 이번 검수는 실제 Full 3D 여정과 저장을 기준으로 진행했다.

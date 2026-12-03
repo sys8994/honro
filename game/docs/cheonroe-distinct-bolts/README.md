@@ -22,11 +22,11 @@ M05가 방출하는 시각 이벤트에만 `lightningSeed`를 추가한다. proj
 
 발동 지연.35초, 하나의 대상 snapshot을 시각과 피해가 공유하는 흐름, 적마다 피해1회, 피해128.8(+15%)와 NPC LM05 94, 원래 중앙 천장/범위/감쇠/성장/화면 밖 규칙을 유지했다. 이 변경으로 타깃이나 피해 좌표를 이동시키지 않는다. 적 수·이웃 간격·작은 화면에 따른 가지/빛/폭/불투명도 축소나 cap이 없다.
 
-[파일별 보존 대조](evidence/source-preservation.json): master의 `shared/runtime/`, `shared/data/`, `shared/assets/`, `shared/map/`, `game/config/`, `game/src/` **619파일이 바이트 동일**하다. 그 안의84아이콘, 엔딩6그림/런타임, 쉼터/여정첩/지형을 포함한다. 활성342파일 build graph에서 달라진 참조는 core1개와 game/workshop/direct-playtest entry3개뿐이다. 나머지338개는 SHA256도 같다. 빌더의 지난 세대 entry 정리도 생성물에 포함되며 수작업 HTML 편집은 없다.
+[파일별 보존 대조](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/source-preservation.json): master의 `shared/runtime/`, `shared/data/`, `shared/assets/`, `shared/map/`, `game/config/`, `game/src/` **619파일이 바이트 동일**하다. 그 안의84아이콘, 엔딩6그림/런타임, 쉼터/여정첩/지형을 포함한다. 활성342파일 build graph에서 달라진 참조는 core1개와 game/workshop/direct-playtest entry3개뿐이다. 나머지338개는 SHA256도 같다. 빌더의 지난 세대 entry 정리도 생성물에 포함되며 수작업 HTML 편집은 없다.
 
 ## 같은 조건의 실제 픽셀
 
-**26장 모두 Chromium154.0.8037.57/DPR1의 실제 production App/Engine/Scene JPG**다. 총2,053,627bytes, 최대144,918bytes로 모두1MB 미만이다. 합성/생성/리페인트는 하지 않았다. 상단의 설명만 DOM overlay다. 파일별 크기·SHA256과 좌표·피해는 [browser-results.json](evidence/browser-results.json)에 있다.
+**26장 모두 Chromium154.0.8037.57/DPR1의 실제 production App/Engine/Scene JPG**다. 총2,053,627bytes, 최대144,918bytes로 모두1MB 미만이다. 합성/생성/리페인트는 하지 않았다. 상단의 설명만 DOM overlay다. 파일별 크기·SHA256과 좌표·피해는 [browser-results.json](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/browser-results.json)에 있다.
 
 이전 [arena harness](../../../tests/cheonroe-target-lightning-browser.py)의 SETUP/SNAP과 기존 rich 비교 CONFIG를 재사용했다. 같은 h80 hound, 발 y1000, 카메라(1000,760), 모바일 zoom.75/desktop1.0,10대상 간격38world px,3대상100world px다. **정상 간격의 통제 arena이며 정상 캠페인 전투 장면은 아니다.** 기존 복원 검토와 같은 표적 크기/간격이다.
 
@@ -36,13 +36,13 @@ M05가 방출하는 시각 이벤트에만 `lightningSeed`를 추가한다. proj
 
 | 화면/대상 | master 초기 | 후보 초기 | master 중기 | 후보 중기 |
 |---|---|---|---|---|
-| 390×844 / 1 | [전](evidence/master-before-390x844-1-early.jpg) | [후](evidence/candidate-after-390x844-1-early.jpg) | [전](evidence/master-before-390x844-1-middle.jpg) | [후](evidence/candidate-after-390x844-1-middle.jpg) |
-| 390×844 / 3 | [전](evidence/master-before-390x844-3-early.jpg) | [후](evidence/candidate-after-390x844-3-early.jpg) | [전](evidence/master-before-390x844-3-middle.jpg) | [후](evidence/candidate-after-390x844-3-middle.jpg) |
-| 390×844 / 10 | [전](evidence/master-before-390x844-10-early.jpg) | [후](evidence/candidate-after-390x844-10-early.jpg) | [전](evidence/master-before-390x844-10-middle.jpg) | [후](evidence/candidate-after-390x844-10-middle.jpg) |
-| 1280×900 / 10 | [전](evidence/master-before-1280x900-10-early.jpg) | [후](evidence/candidate-after-1280x900-10-early.jpg) | [전](evidence/master-before-1280x900-10-middle.jpg) | [후](evidence/candidate-after-1280x900-10-middle.jpg) |
-| 360×800 / 10 | [전](evidence/master-before-360x800-10-early.jpg) | [후](evidence/candidate-after-360x800-10-early.jpg) | [전](evidence/master-before-360x800-10-middle.jpg) | [후](evidence/candidate-after-360x800-10-middle.jpg) |
+| 390×844 / 1 | [전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/master-before-390x844-1-early.jpg) | [후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/candidate-after-390x844-1-early.jpg) | [전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/master-before-390x844-1-middle.jpg) | [후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/candidate-after-390x844-1-middle.jpg) |
+| 390×844 / 3 | [전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/master-before-390x844-3-early.jpg) | [후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/candidate-after-390x844-3-early.jpg) | [전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/master-before-390x844-3-middle.jpg) | [후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/candidate-after-390x844-3-middle.jpg) |
+| 390×844 / 10 | [전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/master-before-390x844-10-early.jpg) | [후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/candidate-after-390x844-10-early.jpg) | [전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/master-before-390x844-10-middle.jpg) | [후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/candidate-after-390x844-10-middle.jpg) |
+| 1280×900 / 10 | [전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/master-before-1280x900-10-early.jpg) | [후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/candidate-after-1280x900-10-early.jpg) | [전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/master-before-1280x900-10-middle.jpg) | [후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/candidate-after-1280x900-10-middle.jpg) |
+| 360×800 / 10 | [전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/master-before-360x800-10-early.jpg) | [후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/candidate-after-360x800-10-early.jpg) | [전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/master-before-360x800-10-middle.jpg) | [후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/candidate-after-360x800-10-middle.jpg) |
 
-위상1(.16초): 390px3대상 [전](evidence/master-before-390x844-3-phase1.jpg)/[후](evidence/candidate-after-390x844-3-phase1.jpg), desktop10대상 [전](evidence/master-before-1280x900-10-phase1.jpg)/[후](evidence/candidate-after-1280x900-10-phase1.jpg). 후기(.70초): 390px10대상 [전](evidence/master-before-390x844-10-late.jpg)/[후](evidence/candidate-after-390x844-10-late.jpg). .9초 이후 만료도 확인했다.
+위상1(.16초): 390px3대상 [전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/master-before-390x844-3-phase1.jpg)/[후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/candidate-after-390x844-3-phase1.jpg), desktop10대상 [전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/master-before-1280x900-10-phase1.jpg)/[후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/candidate-after-1280x900-10-phase1.jpg). 후기(.70초): 390px10대상 [전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/master-before-390x844-10-late.jpg)/[후](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/candidate-after-390x844-10-late.jpg). .9초 이후 만료도 확인했다.
 
 ## 직접 연 세 번의 집중 검수
 
@@ -56,7 +56,7 @@ M05가 방출하는 시각 이벤트에만 `lightningSeed`를 추가한다. proj
 
 ## 실제 실행한 검사
 
-[명령/exit/시간](evidence/checks.json)과 같은 폴더의 `.log`, [기하 결과](evidence/geometry-results.json), [원본 그리기 비교](evidence/visual-contracts.json), [대상 역학](evidence/engine-results.json)을 커밋한다.
+[명령/exit/시간](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/checks.json)과 같은 폴더의 `.log`, [기하 결과](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/geometry-results.json), [원본 그리기 비교](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/visual-contracts.json), [대상 역학](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/engine-results.json)을 커밋한다.
 
 | 명령 | 결과/실제 범위 |
 |---|---|
@@ -69,7 +69,7 @@ M05가 방출하는 시각 이벤트에만 `lightningSeed`를 추가한다. proj
 | `node tests/rest-hub-journey-flow.mjs` / `node tests/journey-stage-departure.mjs` / `node tests/rest-journey.mjs` | PASS. 쉼터 확인/취소/출발/여정/저장/분할 등 기존 Node 회귀 |
 | `node tests/camp-persistence.mjs` / `node tests/rest-scene-controls.mjs` / `node tests/rest-idle.mjs` | PASS. 캠프 저장·쉼터 조작/idle |
 | `python -X utf8 tests/cheonroe-distinct-bolts-browser.py` | PASS.26JPG,5동일조건 장면의전후/초기/중기와위상1/후기,동일위상repeat/seed불변/만료,exception0 |
-| `python -X utf8 tests/cheonroe-distinct-rest-smoke.py` | PASS.390/1280 실제 UI의 쉼터→여정첩/선택/CTA→쉼터→새5장→확인/취소/승인→reload/Continue. [결과](evidence/rest-smoke-results.json) |
+| `python -X utf8 tests/cheonroe-distinct-rest-smoke.py` | PASS.390/1280 실제 UI의 쉼터→여정첩/선택/CTA→쉼터→새5장→확인/취소/승인→reload/Continue. [결과](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/rest-smoke-results.json) |
 | 기존 `tests/rest-hub-journey-browser.py` (OUT만 로컬로 치환) | 첫 실행 timeout, master 비교와 후보 재실행은 모두4viewport PASS. 상세는 아래에 기록 |
 | 보호소스/84아이콘/342 build graph 바이트 대조, `git diff --check` | PASS |
 
@@ -77,9 +77,9 @@ M05가 방출하는 시각 이벤트에만 `lightningSeed`를 추가한다. proj
 
 ### 실패와 미실행
 
-기존 full rest-hub browser suite의 첫 실행은 첫360×800 시나리오에서 쉼터/확인/취소/저장/reload/여정첩/입력/새5장까지 통과한 뒤, `setup(page,19)`로 fixture를 바꾸고2막 탭을 찾는 `:87`에서30초 timeout이 났다. [첫 실패](evidence/rest-hub-candidate-failure.json). 이 실행의 이후2막/다른 viewport는 미실행이다. **동일 master core와 바이트 동일한 나머지 UI로 대조한 full suite는4viewport 모두 PASS**했다([대조](evidence/rest-hub-baseline-check.json)). 후보의 재실행은 별도 결과에 기록하며 첫 실패를 지우지 않는다. 이 좁은 VFX 범위에서 쉼터 제품 코드는 고치지 않았다.
+기존 full rest-hub browser suite의 첫 실행은 첫360×800 시나리오에서 쉼터/확인/취소/저장/reload/여정첩/입력/새5장까지 통과한 뒤, `setup(page,19)`로 fixture를 바꾸고2막 탭을 찾는 `:87`에서30초 timeout이 났다. [첫 실패](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/rest-hub-candidate-failure.json). 이 실행의 이후2막/다른 viewport는 미실행이다. **동일 master core와 바이트 동일한 나머지 UI로 대조한 full suite는4viewport 모두 PASS**했다([대조](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/rest-hub-baseline-check.json)). 후보의 재실행은 별도 결과에 기록하며 첫 실패를 지우지 않는다. 이 좁은 VFX 범위에서 쉼터 제품 코드는 고치지 않았다.
 
-[후보 재실행 결과](evidence/rest-hub-candidate-rerun.json): **4viewport 모두 PASS**.360×800/390×844/844×390/1280×900에서확인·저장/reload·탭/CTA·2막직접진입·회전·드래그/휠/더블클릭을 확인했다. 첫 timeout은 master 대조와 후보 재실행에서 재현되지 않았으며 원인은 확정하지 않았다. 최초 실패와 최종 재실행을 구분해 보존한다.
+[후보 재실행 결과](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/cheonroe-distinct-bolts/evidence/rest-hub-candidate-rerun.json): **4viewport 모두 PASS**.360×800/390×844/844×390/1280×900에서확인·저장/reload·탭/CTA·2막직접진입·회전·드래그/휠/더블클릭을 확인했다. 첫 timeout은 master 대조와 후보 재실행에서 재현되지 않았으며 원인은 확정하지 않았다. 최초 실패와 최종 재실행을 구분해 보존한다.
 
 전30장 정상 완주,실기기 터치/GPU,FPS/최대부하 성능,고DPR/Safari,전체 `verify`,엔딩 전체 브라우저 suite,Pages 검증은 이번에 **미실행**이다. 기존 보고서의 unrelated campaign-transition/quest-targets-app-resume/custom-map/journey-content 실패 묶음도 이번에 재실행하거나 수리하지 않았다. 과거의 통과를 이번 실행으로 계산하지 않는다. 여기의 VFX 화면은 production renderer를 통제 arena에서 재생한 증거다.
 

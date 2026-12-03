@@ -2,6 +2,11 @@
 
 사용자의 별도 지시가 없으면 구현·제작은 정식 원천 반영, master 병합, 기존 GitHub Pages 운영판 배포, 공개 주소에서 실제 적용 확인까지 마쳐야 완료다. 독립 브랜치, 파일럿, 실험판, 격리 저장, 검토 주소는 안전한 중간 단계다.
 
+## 검수 산출물 보관
+
+- 검수 이미지·영상·로그·측정 원본·중간/반려 후보·재생성 가능한 임시 출력은 Git에 새로 커밋하지 않는다. 로컬은 `_local/reports/`, `_local/game-reports/`, `_local/logs/` 또는 `_local/archive/`를 사용하고 CI는 Actions artifact로 보관한다. 과거 검수 경로에 출력을 만드는 도구를 재실행해도 그 결과를 스테이징하지 않는다.
+- Git에는 기획서와 Markdown 결과 요약을 남긴다. 기준 소스 SHA, 실행 조건, 핵심 수치와 판정, 검수 한계, 필요한 경우 Actions 실행 또는 고정 이력 링크를 적는다. 빌드·런타임·정식 지도·저장 호환·정식 에셋·고유 제작 원천과 재현 검사가 실제로 읽는 기준 입력은 보존한다. 새 검사 입력은 해당 `tests/fixtures/`에 둔다. [보관·정리 절차](game/docs/RELEASE_OPERATION_GUARD.md#검수-산출물-보관과-정리)
+
 기존 명세에 따른 기능·미술·저장·회귀 검수를 통과하면 관행적으로 재승인을 기다리지 않고 반영과 배포를 진행한다. 치명적 결함, 저장 손상 위험 또는 필수 검수 실패가 있으면 원인을 해결한 뒤 배포한다. 해결할 수 없는 장애는 원인과 미완료 범위를 보고한다. 사용자가 명시한 실험판 유지·배포 보류·작업 범위가 이 기본값에 우선한다. 과거의 파일럿 종료, 별도 병합 승인, 운영 교체 보류는 해당 작업의 역사적 지시다. [배포 절차](game/docs/RELEASE_OPERATION_GUARD.md)
 
 > **1막 CTE·UI-3C·MAP-REST 정식 원천 (2026-12-03):** 01~10의 캠페인 지도는 `topview/editable/cte/act1-*`에 있으며 일반 게임에서 해당 패킷을 읽는다. 휴식터는 01과 03~09에 위치하고 02·10은 직접 전장에 진입한다. [운영 통합 근거](game/docs/topview/WORLD_3D_ACT1_CTE_RELEASE.ko.md), [MAP-REST 명세](game/docs/topview/WORLD_3D_MAP_REST_PLAN.ko.md), [AI 맵 제작 SOP](game/docs/topview/WORLD_3D_MAP_DRAFT_SOP.ko.md)를 따른다. UI-4, EQ-1 및 다른 막의 작업 범위는 개별 위임을 따른다.
@@ -84,7 +89,7 @@ UI-3A는 [12-02 구현 및 후속 검수](game/docs/topview/WORLD_3D_UI3A_REPORT
 수정 후 전체 npm run verify를 기본 실행하지 않는다. 변경된 기능의 필요한 검사와 영향을 받는 HTML의 기본 실행만 확인한다. 성능 검사는 성능 관련 변경이나 실제 성능 문제가 있을 때만 수행한다.
 스키마·렌더러·물리 변경은 실제 영향을 받는 저장 호환성·충돌·이동 항목만 선별해 확인한다. tests/migration.mjs와 tests/integration.py의 전체 실행을 매번 요구하지 않는다. migration/legacy는 비교 원본이며 활성 맵 소스가 아니다.
 저장 호환성과 기존 플레이 진행을 보존한다. 기능·버그 수정의 원인·변경·확인·한계는 BUG_LOG.md에 짧게 기록한다. 문서만 바꾼 작업은 커밋 설명으로 남겨도 된다.
-패치 노트·일회성 보고서·배포 압축본은 Git에서 제외된 _local/archive/에, 자동 검사 결과·스크린샷은 _local/reports/ 또는 _local/game-reports/에 둔다. 현재 명세·수정 맥락은 game/docs/, 검사 입력 기준 데이터는 tests/fixtures/ 및 game/tests/fixtures/에 남긴다.
+배포 압축본과 원시 검수 출력은 상단의 보관 기준을 따른다. 현재 명세·수정 맥락·결과 요약은 `game/docs/`에 남긴다.
 
 ## 교전 설계·몬스터 배치의 완료 기준
 

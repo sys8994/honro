@@ -30,13 +30,13 @@
 
 ## AI에 넘기기
 
-같은 `.hmap.json`과 작업 지시를 전달한다. AI는 각 Location의 ID·사각형·Note와 주변 지지면을 읽고 원본 사본을 수정한다. 편집 대상 밖의 필드와 Note 원문을 보존하고, 변경 사항과 반영하지 못한 내용을 Location ID 기준으로 적는다. `node topview/tools/cte-map-cli.mjs validate 지도.hmap.json`으로 검사한 뒤 결과 파일을 **파일 → JSON 가져오기**로 연다. 예제에서는 `loc-1` 주변 교량과 Note를 유지하며 북쪽 재질 한 셀을 바꿨다. [GUI 원본](../../../topview/evidence/cte15/gui-authored.hmap.json) · [검사 후 다시 연 수정본](../../../topview/evidence/cte15/ai-edited.hmap.json)
+같은 `.hmap.json`과 작업 지시를 전달한다. AI는 각 Location의 ID·사각형·Note와 주변 지지면을 읽고 원본 사본을 수정한다. 편집 대상 밖의 필드와 Note 원문을 보존하고, 변경 사항과 반영하지 못한 내용을 Location ID 기준으로 적는다. `node topview/tools/cte-map-cli.mjs validate 지도.hmap.json`으로 검사한 뒤 결과 파일을 **파일 → JSON 가져오기**로 연다. 예제에서는 `loc-1` 주변 교량과 Note를 유지하며 북쪽 재질 한 셀을 바꿨다. [GUI 원본](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/cte15/gui-authored.hmap.json) · [검사 후 다시 연 수정본](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/cte15/ai-edited.hmap.json)
 
 ## 검증
 
-- Chromium 156/SwiftShader, 1440×900에서 마우스로 빈 32×24 지도를 편집했다. 28셀 산길을 세 번의 마우스 이동으로 칠해 누락이 없음을 확인했다. Ctrl로 9×9를 적용한 한 획의 꼭짓점은 한 번씩만 올라갔고, 실행 취소·다시 실행은 전체 획을 되돌렸다. 경사와 28개 절벽 경계, 수역 100셀, 교량, 기존 나무·바위·망루, 아군과 적을 만들었다. 잠근 계층의 변경은 차단됐고 미니맵 드래그는 시점을 12.44m 옮겼다. [편집기 화면](../../../topview/evidence/cte15/editor.jpg)
+- Chromium 156/SwiftShader, 1440×900에서 마우스로 빈 32×24 지도를 편집했다. 28셀 산길을 세 번의 마우스 이동으로 칠해 누락이 없음을 확인했다. Ctrl로 9×9를 적용한 한 획의 꼭짓점은 한 번씩만 올라갔고, 실행 취소·다시 실행은 전체 획을 되돌렸다. 경사와 28개 절벽 경계, 수역 100셀, 교량, 기존 나무·바위·망루, 아군과 적을 만들었다. 잠근 계층의 변경은 차단됐고 미니맵 드래그는 시점을 12.44m 옮겼다. [편집기 화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/cte15/editor.jpg)
 - 물 위에서 새 장식물 배치를 거절했다. 이미 놓인 소나무를 수역으로 덮자 해당 ID에 오류를 표시했고 다른 지점의 3D 피킹은 계속 동작했다. Location을 더블클릭해 한국어·영어 여러 줄 Note를 다시 읽었다. 복사·붙여넣기, 90° 회전, 대칭, JSON 다운로드·가져오기, 편집기 밖의 변경 후 재열기, 자동복구를 확인했다. 회전 시 수역 흐름 벡터와 Note가 보존됐다.
-- **F5**로 편집한 `솔바람 고개`를 열었다. 게임이 두 배치 배우와 1/30초 스텝, 선택한 오후 조명을 사용했다. 우클릭으로 설오가 X 7.20m에서 8.19m, Z 0.333m에서 0.343m로 이동하며 이동력을 썼다. 평사 `A01`이 실제 XYZ 접촉을 냈다. 편집기로 돌아올 때 원본과 Note가 같았고 임시 데이터가 지워졌다. 별도 Chromium 검수에서 원점이 다른 임의 지도와 공중·중립·목표 오브젝트, 재도전, 기존 저장 키 격리도 확인했다. [실제 전투 화면](../../../topview/evidence/cte15/playtest.jpg) · [좌표와 계측](../../../topview/evidence/cte15/evidence.json)
+- **F5**로 편집한 `솔바람 고개`를 열었다. 게임이 두 배치 배우와 1/30초 스텝, 선택한 오후 조명을 사용했다. 우클릭으로 설오가 X 7.20m에서 8.19m, Z 0.333m에서 0.343m로 이동하며 이동력을 썼다. 평사 `A01`이 실제 XYZ 접촉을 냈다. 편집기로 돌아올 때 원본과 Note가 같았고 임시 데이터가 지워졌다. 별도 Chromium 검수에서 원점이 다른 임의 지도와 공중·중립·목표 오브젝트, 재도전, 기존 저장 키 격리도 확인했다. [실제 전투 화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/cte15/playtest.jpg) · [좌표와 계측](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/topview/evidence/cte15/evidence.json)
 - 관련 Node 테스트 41건이 통과했다. 검사에는 CTE1 배포 gzip의 바이트 일치와 공통 충돌·지형·탄도, 편집기 지형 연산과 임시 전투가 포함된다. 기존 지형 베이크 검사와 정적 패키지 생성도 통과했다. 패키지를 별도 HTTP 루트에 놓고 편집·저장·F5 전투를 재현했다. 브라우저 검수는 Playwright와 Chromium을 설치한 뒤 `python topview/tests/cte-editor-browser.py --out _local/reports/cte15`로 재현할 수 있다.
 
 ## 남은 확인

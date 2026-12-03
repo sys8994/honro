@@ -26,12 +26,12 @@
 
 최종 생성 UI에서 본게임 모드와 실제 허공터에 같은 준비 지형을 놓고 **발사 이후 Engine.fire/tick만 사용**했다. 두120Hz 실제 궤적의 전체 좌표/단계 hash가 같고3.5초/8초에 살아 있으며 바닥 접촉·귀환 후 후속 입력이 가능했다. 긴 미리보기는23.017초에도 같은 시연/투사체가 유지되고37.25초에 귀환 완료 뒤 정상 반복했다. 브라우저 오류/HTTP 실패0. 이는 준비한 물리/전투 fixture이며 정상 캠페인에서 그 고지대까지 걸어 도달한 플레이 증거는 아니다.
 
-[15초 연속 캡처 MP4](evidence/actual-fall.mp4)는120Hz 고정 STEP 실행을0.25초 간격으로 촬영해4fps로 묶었다. 실시간 입력 녹화가 아니라 **실제 Engine의 순차 프레임**이다. 촬영 카메라는 망령을 따라가며 전투 좌표/HP/기력/목표는 발사 뒤 변경하지 않았다. JPG는 각각1MB 미만이다.
+[15초 연속 캡처 MP4](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/returning-wraith-fall-20261022/evidence/actual-fall.mp4)는120Hz 고정 STEP 실행을0.25초 간격으로 촬영해4fps로 묶었다. 실시간 입력 녹화가 아니라 **실제 Engine의 순차 프레임**이다. 촬영 카메라는 망령을 따라가며 전투 좌표/HP/기력/목표는 발사 뒤 변경하지 않았다. JPG는 각각1MB 미만이다.
 
-- [발사](evidence/launch.jpg)
-- [기존3.4초 제한을 넘긴 공중 낙하](evidence/after-old-limit.jpg)
-- [8초에 계속 낙하](evidence/falling.jpg)
-- [실제 바닥 접촉·망령 출현](evidence/terrain-contact.jpg)
+- [발사](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/returning-wraith-fall-20261022/evidence/launch.jpg)
+- [기존3.4초 제한을 넘긴 공중 낙하](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/returning-wraith-fall-20261022/evidence/after-old-limit.jpg)
+- [8초에 계속 낙하](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/returning-wraith-fall-20261022/evidence/falling.jpg)
+- [실제 바닥 접촉·망령 출현](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/returning-wraith-fall-20261022/evidence/terrain-contact.jpg)
 
 캠페인 JSON은a0b6b514와 byte exact다. 기존 실제 공개13그래프489파일과 구934 chapter13 JSON2개를 hash/길이로 보존했다. 이번 a0b6b514의 Pages 성공은 이 작업에 전달되지 않았으므로 성공 발행으로 새 등록하지 않았다. 삭제된6개는 기존 활성/중간/실제 공개 보호 집합 밖의 미발행 중간 파일이다. [보존 결과](preservation.json).
 

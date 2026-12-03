@@ -60,7 +60,7 @@
 
 통과: build, 후보 author idempotence/다른29장/12체/5난이도 HP rounding/군집각성/4+20 cap/증원6/성장·저장 계약, 기존 waterfall story 계약, 공통 geology composition/modules, web-split 해시·데이터 재구성, 환경 메타데이터30장 오류0, 실제 Chromium12프레임 pageerror0·렌더 전후 전투 JSON 동일·두 실제 common geology draw 호출. 환경30장은 메타데이터 검사이며30장 전투 검수가 아니다. 전체 verify/구형 lake 이전 지형 기대의 모든 waterfall 테스트/모든 난이도 완주는 미실행이다. 기존 테스트 기대값을 후보에 맞춰 바꾸지 않았다(새 후보 테스트의 승인 master2장 revision 추종만 포함).
 
-최종 픽셀 3회 집중/종합 기록은 [VISUAL_REVIEW.md](VISUAL_REVIEW.md), 정확한 수치/입력은 [evidence/summary.json](evidence/summary.json), 원본 압축 trace와 저장은 evidence/*.json.gz에 있다. 복구는 gzip 해제 후 해당 tools/testing 스크립트의 _local 경로에 둔다. 원본 profile도 함께 보존했다. 스크립트를 재실행하면 새로운 정상 run이므로 이 기록과 구분한다.
+최종 픽셀 3회 집중/종합 기록은 [VISUAL_REVIEW.md](VISUAL_REVIEW.md), 정확한 수치/입력은 [evidence/summary.json](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/stage05-positioning/evidence/summary.json), 원본 압축 trace와 저장은 evidence/*.json.gz에 있다. 복구는 gzip 해제 후 해당 tools/testing 스크립트의 _local 경로에 둔다. 원본 profile도 함께 보존했다. 스크립트를 재실행하면 새로운 정상 run이므로 이 기록과 구분한다.
 
 ## 남은 판정과 차단
 

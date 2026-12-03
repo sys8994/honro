@@ -1,1 +1,0 @@
-PASS fullscreen Escape capture, both native event orders, repeated press, button exit, failure, and shared bundle contracts (VM events, not native browser evidence)

@@ -12,7 +12,7 @@
 
 56 실제 기록은 원래 E에서 접근한 발점, 새 면에 처음 붙은 위치, 공용 좌표와 실제 출발 발점을 각각 적는다. 장의 마감과 새 57 경계가 그 발점을 확인한다. 57은 외부 원본 네 명과 곽진의 별도 영수증을 그대로 요구하고, 56 증거가 있었던 판에서는 새 58 기록에 함께 싣는다. 이전 56 기록에는 원래 E 면의 출구 지점만 허용한다. 이전 58 기록은 네 원본과 기존 곽진 증거를 검증하며 존재하지 않았던 실내 증거를 만들어 내지 않는다.
 
-[56 출구 뒤 실제 접지](d-interior-step.webp) · [56 직접 통과 후 57 버튼](d-interior-departure.webp)
+[56 출구 뒤 실제 접지](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/d-interior/d-interior-step.webp) · [56 직접 통과 후 57 버튼](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/d-interior/d-interior-departure.webp)
 
 ```bash
 npm run build
@@ -30,10 +30,10 @@ python "$p/baseline/interior_join.py" --build "$PWD" --out /tmp/honro-d-physical
 
 PC는 이어서 57의 외부 위기와 곽진 수호, 네 원본 재회, 해당 발면 걷기를 같은 탭에서 끝냈다. 58에 동일 객체 네 명이 도착했다. 같은 문틀 벡터와 56의 증거가 58 라이브·새 기록에 남았다. 58의 독립 재로드에서 네 발점이 실제로 일치했고 저장 digest가 같았다. 잘못된 법선·공용점·56 증거를 삭제한 57 기록, 잘못된 공용점으로 서명만 다시 맞춘 58 기록은 게임을 열지 못했고 원본 바이트가 같았다. 기존 54·55·56·57·58 기록도 두 번 열었다.
 
-[PC 원자료](pc.json) · [모바일 원자료](touch.json) · [이전 기록](legacy.json) · [터치 발면](d-interior-step-touch.webp) · [57 외부 네 원본](d-live-57.webp) · [58 같은 문턱](d-live-58.webp) · [58 새 기록](d-new-checkpoint-58.webp)
+[PC 원자료](pc.json) · [모바일 원자료](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/d-interior/touch.json) · [이전 기록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/d-interior/legacy.json) · [터치 발면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/d-interior/d-interior-step-touch.webp) · [57 외부 네 원본](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/d-interior/d-live-57.webp) · [58 같은 문턱](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/d-interior/d-live-58.webp) · [58 새 기록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/d-interior/d-new-checkpoint-58.webp)
 
-별도 모바일 판에서는 첫 경고 뒤 원래 압박 구간에 그대로 서서 적 턴을 넘겼다. 장 소유자가 `inside-at-live-pressure`를 기록하고 회피 경고를 다시 열었다. 그때 D는 열리지 않았고 완료도 없었다. 실제로 몸을 낮은 턱 밖으로 옮겨 회피한 뒤 진행했다. 원래 E 목표에 다시 닿았을 때 `canInput()`가 참, 진행 버튼은 미표시, 저장의 목적지는 여전히 56이었고 원래 바이트도 같았다. 공용 석단을 더 걸어야 57이 열렸다. [실패→회피, 기존 E 및 저장 증거](old-exit-and-pressure.json)
+별도 모바일 판에서는 첫 경고 뒤 원래 압박 구간에 그대로 서서 적 턴을 넘겼다. 장 소유자가 `inside-at-live-pressure`를 기록하고 회피 경고를 다시 열었다. 그때 D는 열리지 않았고 완료도 없었다. 실제로 몸을 낮은 턱 밖으로 옮겨 회피한 뒤 진행했다. 원래 E 목표에 다시 닿았을 때 `canInput()`가 참, 진행 버튼은 미표시, 저장의 목적지는 여전히 56이었고 원래 바이트도 같았다. 공용 석단을 더 걸어야 57이 열렸다. [실패→회피, 기존 E 및 저장 증거](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/d-interior/old-exit-and-pressure.json)
 
-PC가 실제로 만든 새 58 기록을 390×844에서 열었다. 네 원본의 같은 석단 발점과 56 실내 증거를 받은 화면에서 담허를 실제 조이스틱으로 움직였다. 같은 석단에 계속 접지했고 기록의 바이트가 같았다. 이 표본은 58 수신이다. [58 실제 새 저장 터치](new-58-touch.json) · [화면](new-58-touch.webp)
+PC가 실제로 만든 새 58 기록을 390×844에서 열었다. 네 원본의 같은 석단 발점과 56 실내 증거를 받은 화면에서 담허를 실제 조이스틱으로 움직였다. 같은 석단에 계속 접지했고 기록의 바이트가 같았다. 이 표본은 58 수신이다. [58 실제 새 저장 터치](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/d-interior/new-58-touch.json) · [화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/d-interior/new-58-touch.webp)
 
 같은 명령에서 `--touch --check-pressure`를 쓰면 압박 실패, 회복 및 E에서 저장이 바뀌지 않는 조건을 함께 확인한다.

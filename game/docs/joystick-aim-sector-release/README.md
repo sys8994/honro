@@ -41,7 +41,7 @@
 | 수평 90° | 355.154 → 387.029 | 1948.846 → 1916.971 | 수평 이동 |
 | 다시 19° | 387.029 → 387.029 | 1916.971 → 1916.971 | 조준만, 같은 포인터 유지 |
 
-pointerup/cancel/lost capture, blur, pause, 동행 교체, 방어/엔진 행동 종료, 두 번째 stick 터치의 소유권 불변, 발사·도약 멀티터치, 낙하·충격, 좌/우 방향 반사와 높낮이 보존, PC 방향키/A/D도 기존 검사에서 통과했다. 상세 결과와 실행 로그는 [evidence/results.json](evidence/results.json), [browser.txt](evidence/browser.txt), 나머지 `evidence/*.txt`에 보존한다.
+pointerup/cancel/lost capture, blur, pause, 동행 교체, 방어/엔진 행동 종료, 두 번째 stick 터치의 소유권 불변, 발사·도약 멀티터치, 낙하·충격, 좌/우 방향 반사와 높낮이 보존, PC 방향키/A/D도 기존 검사에서 통과했다. 상세 결과와 실행 로그는 [evidence/results.json](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/joystick-aim-sector-release/evidence/results.json), [browser.txt](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/joystick-aim-sector-release/evidence/browser.txt), 나머지 `evidence/*.txt`에 보존한다.
 
 ## 짧은 실제 화면 JPG
 
@@ -49,7 +49,7 @@ pointerup/cancel/lost capture, blur, pause, 동행 교체, 방어/엔진 행동 
 
 | 수직 시작 | 밖으로 수평 이동 | 다시 안쪽 조준 | 수평 시작 후 19° 진입 |
 | --- | --- | --- | --- |
-| [01](evidence/01-vertical-start.jpg) | [02](evidence/02-outside-horizontal-movement.jpg) | [03](evidence/03-reentered-aim-only.jpg) | [04](evidence/04-horizontal-start-inside-sector.jpg) |
+| [01](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/joystick-aim-sector-release/evidence/01-vertical-start.jpg) | [02](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/joystick-aim-sector-release/evidence/02-outside-horizontal-movement.jpg) | [03](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/joystick-aim-sector-release/evidence/03-reentered-aim-only.jpg) | [04](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/joystick-aim-sector-release/evidence/04-horizontal-start-inside-sector.jpg) |
 
 02→03에서 이동력은 같은 1917/1964 표시이고 라벨은 `MOVE-AIM`→`조준`으로 바뀐다. 정지 사진만으로 이동을 증명하지 않고 위 전후 수치 및 이벤트 기록과 함께 판정했다.
 
@@ -59,6 +59,6 @@ Headless Chromium의 터치 에뮬레이션이다. 실제 휴대전화의 손가
 
 검사 시 원격 master는 기준 SHA와 같고 `git merge-tree --write-tree`로 **충돌 없음**을 확인했다. master 반영은 아직 필요하다. 다른 작업의 최신 로컬 미푸시 변경은 볼 수 없다.
 
-원격 `feat/stage-clear-report`의 `85ab56a93cb4502f9086ee8988cb63288c906338`과 읽기 전용 병합 시뮬레이션은 `BUG_LOG.md`, 루트 HTML/index, `web/manifest.json`과 해시 생성물에 충돌했다. `shared/runtime/main.js`는 자동 병합되었고 입력 소스 충돌은 없었다. 부모 통합 시 로그 항목을 모두 보존하고 생성물은 통합 소스에서 재빌드해야 한다. `fix/journey-book-desktop-expansion`의 `30dcbab59ebf7ff6e2cda9480a331cf90776c7db`와는 충돌이 없었다. 아이콘 캐시 작업의 미푸시 수정까지 검증했다는 뜻은 아니다. [병합 시뮬레이션 기록](evidence/merge-check.json).
+원격 `feat/stage-clear-report`의 `85ab56a93cb4502f9086ee8988cb63288c906338`과 읽기 전용 병합 시뮬레이션은 `BUG_LOG.md`, 루트 HTML/index, `web/manifest.json`과 해시 생성물에 충돌했다. `shared/runtime/main.js`는 자동 병합되었고 입력 소스 충돌은 없었다. 부모 통합 시 로그 항목을 모두 보존하고 생성물은 통합 소스에서 재빌드해야 한다. `fix/journey-book-desktop-expansion`의 `30dcbab59ebf7ff6e2cda9480a331cf90776c7db`와는 충돌이 없었다. 아이콘 캐시 작업의 미푸시 수정까지 검증했다는 뜻은 아니다. [병합 시뮬레이션 기록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/joystick-aim-sector-release/evidence/merge-check.json).
 
 재현은 위 명령을 저장소 루트에서 실행한다. 브라우저 출력 경로는 `HONRO_JOYSTICK_OUT=_local/reports/joystick-aim-sector-release`로 지정한다. master/Pages에는 직접 쓰지 않았다.

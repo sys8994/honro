@@ -49,7 +49,7 @@ canonical valley-floor의 매몰된 바닥을 안정된 simulation bottom까지 
 - 담허는 의식 유지 구역 안에서 이동·방어했고 주박목 파괴 후 동굴 안쪽으로 짧게 물러나 방어했다. 종료 적 페이즈14/15를 실제 완료해 settlement progress2로 승리했다. R15 마지막 플레이어 입력 경계는 설오466/475, 담허140/512이며 그 뒤 담허가8 피해를 받았다. 결과 화면의507/545 HP는 기존 승리 정산·경지 보상 뒤 값이다.
 - 정상 시도는 한 번이며 R2 저장 후 같은 전투를 한 번 이어 불러왔다. 초기 도우미가 범위 효과를 직접 명중만으로 거르는 제한을 보완했으며 제품 소스는 바꾸지 않았다. 실제 UI 발사각이 없는 시도는 발사되지 않았고 같은 입력 경계에서 다른 이동/기예를 골랐다. HP/기력/이동력/위치/적 수/턴/피해 주입, 추가 소모품, 실패 후 새 전투 재시작은 없다. 기존 경지 상승·방어 회복은 자연 동작으로 유지했다.
 
-전체 입력 trace는 `final-normal/trace.json`에 보존했다. 작은 [행동·피해·상태 증거](stage-review/stage5-foundation-20261026/normal-input-summary.json)는 원본 SHA256과 한계를 포함한다. 전30장/추가 장시간 회귀 검사는 하지 않았다.
+전체 입력 trace는 `final-normal/trace.json`에 보존했다. 작은 [행동·피해·상태 증거](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/stage5-foundation-20261026/normal-input-summary.json)는 원본 SHA256과 한계를 포함한다. 전30장/추가 장시간 회귀 검사는 하지 않았다.
 
 현재 공개 `game.d9d4a993ceb4b880.js`를 포함한 b348 active594파일과 성공 발행3ad587fc의594파일을 길이/SHA256으로 모두 확인했다. 패키징4파일, 다른29장과 최신 성장·정산 코드는 b348과 동일하다. 생성물 충돌이 없어 재빌드하지 않았다.
 

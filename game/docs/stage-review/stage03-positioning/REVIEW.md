@@ -1,6 +1,6 @@
 # 3장 · 나루 동선 보존과 상하 엄호 보완
 
-최종 런타임 소스 `9b2f2b675c65e68ea34efb6dc8f3cb94d8e3dcbe`. 기준 master `671ec7becd224ca1c197b8356676767c33955337`. 이후 검사·증거 문서 커밋의 런타임은 동일하다. [설계 카드](DESIGN.md), [출처](evidence/sources.json).
+최종 런타임 소스 `9b2f2b675c65e68ea34efb6dc8f3cb94d8e3dcbe`. 기준 master `671ec7becd224ca1c197b8356676767c33955337`. 이후 검사·증거 문서 커밋의 런타임은 동일하다. [설계 카드](DESIGN.md), [출처](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage-review/stage03-positioning/evidence/sources.json).
 
 ## 판단과 변경
 

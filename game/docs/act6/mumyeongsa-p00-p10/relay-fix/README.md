@@ -1,6 +1,6 @@
 # 54장 M09와 55·56장 저장 이음
 
-[고정 원본 실패](../second-pass.md) · [브라우저 실측](observed.json) · [54장 타격](legacy54-m09.webp) · [55장 직접 진입](legacy54-live55.webp) · [빈 종터 완료](relay-stage55-outcome.webp) · [56장 직접 진입](relay-live56.webp)
+[고정 원본 실패](../second-pass.md) · [브라우저 실측](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/relay-fix/observed.json) · [54장 타격](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/relay-fix/legacy54-m09.webp) · [55장 직접 진입](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/relay-fix/legacy54-live55.webp) · [빈 종터 완료](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/relay-fix/relay-stage55-outcome.webp) · [56장 직접 진입](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/act6/mumyeongsa-p00-p10/relay-fix/relay-live56.webp)
 
 고정 원본의 L 차트에서 M09를 실제 입력으로 발사하면 방사체의 중심과 새 진목이 y=2924에 남았다. 진목의 y를 y=2930으로 단정한 저장 검증이 `invalid-new-checkpoint`를 냈다. 수정 빌드에서 x=2311.28610963249의 타격과 진목 y=2924를 그대로 두고, 실측 반경 6과 법선 (0,−1)으로 같은 `mid-contact`의 49번 윗면 y=2930을 찾았다. live 55 수신은 같은 장의 진목 ID, 소유자, 발사 번호, 기예, 실제 위치와 지지면을 모두 확인했다. 기존 55장 기록의 면 위 y=2930 형식도 서명된 면에서만 받았다.
 

@@ -29,18 +29,18 @@ factory는 생성 직후 방향을 기억하고 record/stageOverrides 적용 후
 5. 실제 `beginCharge`→500ms→`releaseCharge` 양방향8회. 설오A01·담허M01·소단O01의6개 실제 탄이 Engine velocity/origin과 일치하고 predict 첫 point의 진행 부호도 일치했다. 휘겸S00의2회는 원래 meleeAction을 사용하며 가짜 투사체로 세지 않았다. 각 발사 전 체크포인트를 별도 보존하고 stopBattle의 정상 저장 이후 명시 fixture를 재설치해 production Continue로 재개했다.
 6. 명시 legacy `facing:-1, angle:44`의 production persist→stopBattle→Continue에서 모든 unit의 direction pair가 동일했다. 실제 retry 뒤에는12장 신규 pair가 일치했다. 전체 battle JSON은 dt0 Scene.render 전후 동일했다.
 
-원자료는 [browser.json](evidence/browser.json)(87개 상태/결과, 오류0), [native.json](evidence/native.json), 실행 로그와 source/build 해시 [PROVENANCE.json](evidence/PROVENANCE.json)에 있다. 최종 build 재실행도 통과했고 생성 파일 추가 변경은 없었다. HTML/web는 공통 빌더 결과이며 직접 수정하지 않았다.
+원자료는 [browser.json](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/spawn-facing-aim-20261022/evidence/browser.json)(87개 상태/결과, 오류0), [native.json](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/spawn-facing-aim-20261022/evidence/native.json), 실행 로그와 source/build 해시 [PROVENANCE.json](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/spawn-facing-aim-20261022/evidence/PROVENANCE.json)에 있다. 최종 build 재실행도 통과했고 생성 파일 추가 변경은 없었다. HTML/web는 공통 빌더 결과이며 직접 수정하지 않았다.
 
 ## 실제 JPG
 
 모두720×1560,각1MB 미만. 별도 이미지 생성이나 포즈 합성 없이 실제 브라우저 screenshot이다.
 
-- 재현: [수정 전12장 충전](evidence/before-stage12-charge.jpg), [수정 후12장 첫 배치](evidence/after-stage12-entry.jpg).
-- 설오: [왼쪽 충전](evidence/after-p-archer-charge-left.jpg), [오른쪽 충전](evidence/after-p-archer-charge-right.jpg).
-- 담허: [왼쪽](evidence/after-p-mage-charge-left.jpg), [오른쪽](evidence/after-p-mage-charge-right.jpg).
-- 휘겸: [왼쪽](evidence/after-p-knight-charge-left.jpg), [오른쪽](evidence/after-p-knight-charge-right.jpg).
-- 소단: [왼쪽](evidence/after-p-occultist-charge-left.jpg), [오른쪽](evidence/after-p-occultist-charge-right.jpg).
-- 1장 factory4명 fixture: [왼쪽](evidence/after-stage1-allfour-left.jpg), [오른쪽](evidence/after-stage1-allfour-right.jpg).
+- 재현: [수정 전12장 충전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/spawn-facing-aim-20261022/evidence/before-stage12-charge.jpg), [수정 후12장 첫 배치](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/spawn-facing-aim-20261022/evidence/after-stage12-entry.jpg).
+- 설오: [왼쪽 충전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/spawn-facing-aim-20261022/evidence/after-p-archer-charge-left.jpg), [오른쪽 충전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/spawn-facing-aim-20261022/evidence/after-p-archer-charge-right.jpg).
+- 담허: [왼쪽](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/spawn-facing-aim-20261022/evidence/after-p-mage-charge-left.jpg), [오른쪽](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/spawn-facing-aim-20261022/evidence/after-p-mage-charge-right.jpg).
+- 휘겸: [왼쪽](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/spawn-facing-aim-20261022/evidence/after-p-knight-charge-left.jpg), [오른쪽](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/spawn-facing-aim-20261022/evidence/after-p-knight-charge-right.jpg).
+- 소단: [왼쪽](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/spawn-facing-aim-20261022/evidence/after-p-occultist-charge-left.jpg), [오른쪽](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/spawn-facing-aim-20261022/evidence/after-p-occultist-charge-right.jpg).
+- 1장 factory4명 fixture: [왼쪽](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/spawn-facing-aim-20261022/evidence/after-stage1-allfour-left.jpg), [오른쪽](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/spawn-facing-aim-20261022/evidence/after-stage1-allfour-right.jpg).
 
 ## 한계와 인계
 

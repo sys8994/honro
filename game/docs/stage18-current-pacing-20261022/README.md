@@ -2,7 +2,7 @@
 
 **게임 소스는 공개 `793a9a953d6f82038d44dc44b51ea5a01ce996c4` 그대로다. 마지막 확정 기록은 R29 시작, 종지기 제압 중·4인 생존이다.** 입력 실행의 관찰 예산 초과로 중단했으며 승리/패배 판정이 아니다. 게임·맵·미술·퀘스트·밸런스·대사·생성물을 변경하지 않았다.
 
-[짧은 summary.json](summary.json) · [6.7KB 상태 요약](stop-summary.json) · [검사 원자료](evidence.json) · [입력 trace gzip](native-trace-through-r28.json.gz) · [원래 큰 요약 gzip](stop-summary.raw.json.gz)
+[짧은 summary.json](summary.json) · [6.7KB 상태 요약](stop-summary.json) · [검사 원자료](evidence.json) · [입력 trace gzip](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage18-current-pacing-20261022/native-trace-through-r28.json.gz) · [원래 큰 요약 gzip](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage18-current-pacing-20261022/stop-summary.raw.json.gz)
 
 ## 조건·실제 진행
 
@@ -49,7 +49,7 @@ normal·seed19388·4인, 각29SP를 실제 C.train/능력치 수련으로29 사�
 - 관련 격리 이동은 담허 entry-suppression1건과 설오 settled-inner-east-shortcut의 초기/settled2건, 총3건 통과했다. 전체27경로 검사는 아니다. 초기 위치 준비/적 제거/이동도 충전이 있는 기하 fixture다.
 - 실제 warning·누출혼 후·R22·R29 저장4개는 **whole-battle Continue/re-export exact**, 접지 배우 몸체 유효·고정구 동기화 통과. R22/R29 production 브라우저 Continue 전체 exact·렌더 순수성·JS/HTTP 오류0. 보존된 live audit 로그는 R12–28의 외부 쓰기0/엔진 recovery0이며, 첫 구간도 guard는 있었으나 로그가 직렬화되기 전 어댑터 오류가 났다.
 
-직접 연 [실제 R22 하강 후·누출혼 E 직전](review/actual-r22-lowered-before-leak.jpg), [실제 R29 시작](review/actual-r29-stop.jpg)은 각각1MB 미만이다. 카메라만 명시적 검수 위치이며 배우를 옮기지 않았다. [R12](../../../tests/fixtures/stage18-current-r12-20261022.json.gz)·[R22](../../../tests/fixtures/stage18-current-post-descent-r22-20261022.json.gz)·[R29](../../../tests/fixtures/stage18-current-stop-r29-20261022.json.gz) 실제 저장을 보존했다.
+직접 연 [실제 R22 하강 후·누출혼 E 직전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage18-current-pacing-20261022/review/actual-r22-lowered-before-leak.jpg), [실제 R29 시작](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/stage18-current-pacing-20261022/review/actual-r29-stop.jpg)은 각각1MB 미만이다. 카메라만 명시적 검수 위치이며 배우를 옮기지 않았다. [R12](../../../tests/fixtures/stage18-current-r12-20261022.json.gz)·[R22](../../../tests/fixtures/stage18-current-post-descent-r22-20261022.json.gz)·[R29](../../../tests/fixtures/stage18-current-stop-r29-20261022.json.gz) 실제 저장을 보존했다.
 
 ## 다음 최소 조치·미실행
 

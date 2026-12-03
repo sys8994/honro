@@ -4,8 +4,8 @@
 
 | 동일 카메라 | 이전 | 장소별 군집 |
 |---|---|---|
-| 3장 광역 (2100,1450,0.24) | [이전](refined-stage03-wide.png) | [현재](clustered-stage03-wide.png) |
-| 18장 정상 (1200,6200,0.5) | [이전](refined-stage18-normal.png) | [현재](clustered-stage18-normal.png) |
+| 3장 광역 (2100,1450,0.24) | [이전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/shared-terrain-interior/refined-stage03-wide.png) | [현재](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/shared-terrain-interior/clustered-stage03-wide.png) |
+| 18장 정상 (1200,6200,0.5) | [이전](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/shared-terrain-interior/refined-stage18-normal.png) | [현재](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/shared-terrain-interior/clustered-stage18-normal.png) |
 
 ## 구현
 
@@ -20,7 +20,7 @@ renderer의 `GEOLOGICAL_PLACEMENTS`에는 지지 지형 ID와 장소 의미가 �
 
 ## 필요한 확인만 수행
 
-[실제 기록](clustered-checks.json): 위 두 카메라만 확인했다. page error 0, terrain/units/markers/events/objectives 직렬화 동일, prepare 1회, 반복 렌더의 타일 생성 증가 0. 3장은 3개 큰 부재+13개 중간 부재, 18장은 전체 맵 5개 큰 부재+35개 중간 부재(그중 정상 화면에 보이는 곳이 명시 군집)이며 전체 예산 72 이하다. 타일 메모리는 각각 21,300,480B / 15,975,360B로 이전 동일 카메라와 같다.
+[실제 기록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/shared-terrain-interior/clustered-checks.json): 위 두 카메라만 확인했다. page error 0, terrain/units/markers/events/objectives 직렬화 동일, prepare 1회, 반복 렌더의 타일 생성 증가 0. 3장은 3개 큰 부재+13개 중간 부재, 18장은 전체 맵 5개 큰 부재+35개 중간 부재(그중 정상 화면에 보이는 곳이 명시 군집)이며 전체 예산 72 이하다. 타일 메모리는 각각 21,300,480B / 15,975,360B로 이전 동일 카메라와 같다.
 
 실제 두 PNG를 보고 접지·부분 가림·인물 대비 크기와 불투명 면을 확인했다. 새 전체 검사·전 장 순회·별도 검수자는 실행하지 않았다. 이전 `after-*`, `refined-*`는 각 revision의 기록이며 현재 revision의 다른 장 검증을 뜻하지 않는다.
 

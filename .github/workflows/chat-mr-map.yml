@@ -94,8 +94,6 @@ jobs:
         with:
           sparse-checkout: |
             topview/editable/cte
-            topview/evidence/mr-map
-            topview/evidence/cte3
             game/docs/topview/map-design/act1-map-draft
           sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v4
@@ -103,22 +101,25 @@ jobs:
           pattern: mr-map-*
           merge-multiple: true
           path: /tmp/mr-collected
-      - name: Preserve evidence and only verified authoring candidates on isolated branch
+      - name: Preserve verified rest map sources on isolated branch
         run: |
           test "$GITHUB_REF" = 'refs/heads/pilot/act1-cte3-production'
-          cp -a /tmp/mr-collected/. .
-          mkdir -p topview/evidence/mr-map/02
+          if [ ! -d /tmp/mr-collected/topview/editable/cte ]; then
+            echo 'No map sources were produced. See the stage artifacts for diagnostics.'
+            exit 0
+          fi
+          cp -a /tmp/mr-collected/topview/editable/cte/. topview/editable/cte/
           python - <<'PY'
           import json, pathlib
           p=pathlib.Path('topview/editable/cte/act1-02/final.hmap.json')
           m=json.loads(p.read_text())
           assert not any(x['id'].startswith('rest-act1-') for x in m['locations'])
-          pathlib.Path('topview/evidence/mr-map/02/direct.json').write_text(json.dumps({'stage':2,'direct':True,'restActive':False,'sourceUnchanged':True,'mapId':m['mapId']},ensure_ascii=False,indent=2)+'\n')
+          print(json.dumps({'stage':2,'direct':True,'restActive':False,'sourceUnchanged':True,'mapId':m['mapId']},ensure_ascii=False))
           PY
           git config user.name 'honro-mr-map[bot]'
           git config user.email 'honro-mr-map@users.noreply.github.com'
-          git add -- topview/editable/cte topview/evidence/mr-map topview/evidence/cte3
+          git add -- topview/editable/cte
           if ! git diff --cached --quiet; then
-            git commit -m 'Record actual MAP-REST extension source and verification evidence'
+            git commit -m 'Record verified MAP-REST extension sources'
             git push origin HEAD:refs/heads/pilot/act1-cte3-production
           fi

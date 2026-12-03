@@ -2,7 +2,7 @@
 
 코드 소스: `3ed165023a4ed25beabedf83b6dcebf1f4b4e7a0`. 통합 기준 master: `dca0b847c511c6bdf5cd3e7cb837895f59262168`. master 반영/Pages 배포 전 검수 브랜치 증거다.
 
-[전체 검토 화면](index.html), [정책 CSV](camera-policy.csv), [상세 검사](checks.json), [작성 소스 목록](authored-source-inventory.json), [호출/연출 자막 원본 위치](source-calls.json).
+[전체 검토 화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/narrative-camera-20261021/final/index.html), [정책 CSV](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/narrative-camera-20261021/final/camera-policy.csv), [상세 검사](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/narrative-camera-20261021/final/checks.json), [작성 소스 목록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/narrative-camera-20261021/final/authored-source-inventory.json), [호출/연출 자막 원본 위치](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/review/narrative-camera-20261021/final/source-calls.json).
 
 현재 적용되는 274시퀀스 · 1538개의 desktop/mobile 캡처. 대상 포함 실패 0, 화자 표현 실패 0, overflow 0, 대상 누락 0, pageerror 0. 원본 발화 슬롯은 stage의 story/outro/beats/followup/narration/guide 위치 수이며 중복 문구도 작성 위치별로 센다. 검사 페이지에는 도착 문맥·상태 변형·런타임 서술을 추가하므로 원본 슬롯 수와 다르다. 쉼터/월드맵 대사는 별도 화면이며 world-camera 대상에서 제외하고 소스 목록에 남겼다.
 

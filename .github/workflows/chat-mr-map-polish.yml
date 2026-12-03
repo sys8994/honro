@@ -81,21 +81,24 @@ jobs:
         with:
           sparse-checkout: |
             topview/editable/cte
-            topview/evidence/mr-map
           sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v4
         with:
           pattern: mr-polish-*
           merge-multiple: true
           path: /tmp/mr-polished
-      - name: Preserve verified local sources and evidence
+      - name: Preserve verified map sources
         run: |
           test "$GITHUB_REF" = 'refs/heads/pilot/act1-cte3-production'
-          cp -a /tmp/mr-polished/. .
+          if [ ! -d /tmp/mr-polished/topview/editable/cte ]; then
+            echo 'No map sources were produced. See the stage artifacts for diagnostics.'
+            exit 0
+          fi
+          cp -a /tmp/mr-polished/topview/editable/cte/. topview/editable/cte/
           git config user.name 'honro-mr-map[bot]'
           git config user.email 'honro-mr-map@users.noreply.github.com'
-          git add -- topview/editable/cte topview/evidence/mr-map
+          git add -- topview/editable/cte
           if ! git diff --cached --quiet; then
-            git commit -m 'Polish rest exteriors locally; record framed actual editor evidence'
+            git commit -m 'Polish rest exterior map sources'
             git push origin HEAD:refs/heads/pilot/act1-cte3-production
           fi

@@ -5,7 +5,7 @@
 - 기준 소스: `0a9acf40396452e2f424cd9731f8f91f3478da03`.
 - 브랜치: [feat/skill-icon-edge-buttons](https://github.com/sys8994/honro/tree/feat/skill-icon-edge-buttons).
 - **정확한 최종 실행 소스 SHA: `7027b626c4022f4e95b6350d858ade57b9ed8012`**. 이후 커밋은 이 보고서와 검수 증거만 추가한다.
-- 실행 소스 변경은 `game/src/skill-icons.css` 한 파일이다. 관련 브라우저 회귀 검사와 문서, 정상 빌드 생성물을 함께 커밋했다. 런타임·엔진·자산·맵·밸런스·공통 설정·보고서 기능은 변경하지 않았다. [범위 감사](evidence/scope-audit.json).
+- 실행 소스 변경은 `game/src/skill-icons.css` 한 파일이다. 관련 브라우저 회귀 검사와 문서, 정상 빌드 생성물을 함께 커밋했다. 런타임·엔진·자산·맵·밸런스·공통 설정·보고서 기능은 변경하지 않았다. [범위 감사](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/scope-audit.json).
 - master 병합과 Pages 배포는 수행하지 않았다.
 
 ## 원인과 변경
@@ -30,9 +30,9 @@
 
 원본 WebP **84개, 총 504,894바이트**가 기준 소스와 바이트 단위로 모두 같다. 빌드의 `web/graphics` 아이콘 84개도 원본과 SHA-256 집합이 같다. 이미지 생성·재생성·편집은 수행하지 않았다.
 
-- [파일별 바이트 및 SHA-256 감사](evidence/asset-byte-audit.json)
-- [빌드 아이콘과 소스 범위 감사](evidence/scope-audit.json)
-- [84개 메타데이터·이미지·strict manifest 검사](evidence/skill-image-icons-검사.txt)
+- [파일별 바이트 및 SHA-256 감사](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/asset-byte-audit.json)
+- [빌드 아이콘과 소스 범위 감사](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/scope-audit.json)
+- [84개 메타데이터·이미지·strict manifest 검사](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/skill-image-icons-%EA%B2%80%EC%82%AC.txt)
 
 ## 픽셀 검수
 
@@ -40,29 +40,29 @@
 
 | 순서 | 확인 내용 | 결과 |
 | --- | --- | --- |
-| 1차 집중: 여백·프레임 | 네 동행의 트리·상시 기예·출전 슬롯, 84개 상세, 장착 목록/비교, HUD. 비기 표식 줄바꿈 보완 | 최초 111개 통과. 허공터 추가 사용처 보완 후 114개 통과. [기록](evidence/frame-results.json) |
-| 2차 집중: 상태·가독성 | 잠금/수련 불가, 선택, 기력 부족, 재사용 회수, 실제 후속 검술 제한, 빈 슬롯, 숫자키/Enter/포커스, 터치, 실제 404 폴백 | 15개 통과. [기록](evidence/state-results.json) |
-| 3차 집중: 반응형 조작 | 390×844·844×390·360×800·1280×900. 기존 CSS와 조작/전장 좌표 대조, 실제 터치 조이스틱 잡기/해제·발사 충전/해제·스킬 선택, 상세 스크롤/닫기 | 45개 통과. [기록](evidence/responsive-results.json) |
-| 별도 최종 전체 검수 | 확정 소스 `7027b626c4022f4e95b6350d858ade57b9ed8012`에서 모든 사용처·84개 상세·상태·4개 화면 크기·허공터를 합쳐 다시 검사하고 대표 JPG를 직접 열어 확인 | **176개 통과, JavaScript 실행 오류 0개.** [최종 기록](evidence/final-results.json) |
+| 1차 집중: 여백·프레임 | 네 동행의 트리·상시 기예·출전 슬롯, 84개 상세, 장착 목록/비교, HUD. 비기 표식 줄바꿈 보완 | 최초 111개 통과. 허공터 추가 사용처 보완 후 114개 통과. [기록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/frame-results.json) |
+| 2차 집중: 상태·가독성 | 잠금/수련 불가, 선택, 기력 부족, 재사용 회수, 실제 후속 검술 제한, 빈 슬롯, 숫자키/Enter/포커스, 터치, 실제 404 폴백 | 15개 통과. [기록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/state-results.json) |
+| 3차 집중: 반응형 조작 | 390×844·844×390·360×800·1280×900. 기존 CSS와 조작/전장 좌표 대조, 실제 터치 조이스틱 잡기/해제·발사 충전/해제·스킬 선택, 상세 스크롤/닫기 | 45개 통과. [기록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/responsive-results.json) |
+| 별도 최종 전체 검수 | 확정 소스 `7027b626c4022f4e95b6350d858ade57b9ed8012`에서 모든 사용처·84개 상세·상태·4개 화면 크기·허공터를 합쳐 다시 검사하고 대표 JPG를 직접 열어 확인 | **176개 통과, JavaScript 실행 오류 0개.** [최종 기록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/final-results.json) |
 
 390×844에서 스킬 버튼은 기존 52×45, 360×800은 44×45, 844×390은 50×50이다. 버튼·전장·조이스틱·도약·하강·방어·발사의 위치와 크기는 기준 CSS를 같은 DOM에 적용한 결과와 모두 같다. 이미지는 테두리 안쪽까지 채워지고 추가 내부 간격은 측정상 0이다. 표시 중인 프레임은 모든 면에서 0.6px 미만 허용 오차로 검사했다.
 
-전체 JPG는 **62개, 파일당 최대 90,702바이트**로 모두 1MB 미만이다. 합성 화면이나 생성 이미지는 포함하지 않았다. [JPG 규격 감사](evidence/jpg-audit.json).
+전체 JPG는 **62개, 파일당 최대 90,702바이트**로 모두 1MB 미만이다. 합성 화면이나 생성 이미지는 포함하지 않았다. [JPG 규격 감사](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/jpg-audit.json).
 
 | 대표 증거 | 실제 JPG |
 | --- | --- |
-| 변경 전 | [전투 HUD](evidence/before-hud-390.jpg), [모닥불](evidence/before-camp-390.jpg), [상세](evidence/before-detail-390.jpg) |
-| 최종 전투 HUD | [390×844](evidence/final-hud-390.jpg), [844×390](evidence/final-hud-844.jpg), [360×800](evidence/final-hud-360.jpg), [1280×900](evidence/final-hud-1280.jpg) |
-| 모닥불과 상세 | [트리](evidence/final-tree-390.jpg), [상시 기예와 출전 슬롯](evidence/final-passives-390.jpg), [급소시](evidence/final-detail-A14-390.jpg), [관통시](evidence/final-detail-A02-390.jpg), [상시 상세](evidence/final-detail-AP01-390.jpg), [장착 비교](evidence/final-equip-390.jpg) |
-| 상태 | [키보드 포커스](evidence/final-hud-focus-390.jpg), [기력 부족](evidence/final-hud-unaffordable-390.jpg), [재사용 대기](evidence/final-hud-cooldown-390.jpg), [행동 제한](evidence/final-hud-disabled-390.jpg), [잠금](evidence/final-locked-detail-390.jpg), [빈 슬롯](evidence/final-hud-empty-390.jpg), [404 벡터 폴백](evidence/final-fallback-hud-390.jpg) |
-| 허공터 | [기예 목록](evidence/final-training-library-390.jpg), [상시 선택](evidence/final-training-passive-390.jpg), [상세 아이콘](evidence/final-training-detail-390.jpg), [가로 화면](evidence/final-training-844.jpg) |
+| 변경 전 | [전투 HUD](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/before-hud-390.jpg), [모닥불](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/before-camp-390.jpg), [상세](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/before-detail-390.jpg) |
+| 최종 전투 HUD | [390×844](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/final-hud-390.jpg), [844×390](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/final-hud-844.jpg), [360×800](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/final-hud-360.jpg), [1280×900](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/final-hud-1280.jpg) |
+| 모닥불과 상세 | [트리](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/final-tree-390.jpg), [상시 기예와 출전 슬롯](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/final-passives-390.jpg), [급소시](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/final-detail-A14-390.jpg), [관통시](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/final-detail-A02-390.jpg), [상시 상세](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/final-detail-AP01-390.jpg), [장착 비교](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/final-equip-390.jpg) |
+| 상태 | [키보드 포커스](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/final-hud-focus-390.jpg), [기력 부족](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/final-hud-unaffordable-390.jpg), [재사용 대기](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/final-hud-cooldown-390.jpg), [행동 제한](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/final-hud-disabled-390.jpg), [잠금](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/final-locked-detail-390.jpg), [빈 슬롯](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/final-hud-empty-390.jpg), [404 벡터 폴백](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/final-fallback-hud-390.jpg) |
+| 허공터 | [기예 목록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/final-training-library-390.jpg), [상시 선택](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/final-training-passive-390.jpg), [상세 아이콘](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/final-training-detail-390.jpg), [가로 화면](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/final-training-844.jpg) |
 
 ## 빌드와 관련 회귀 검사
 
 | 명령 | 결과 |
 | --- | --- |
-| `npm run build` | 통과. [출력](evidence/build-검사.txt) |
-| `npm --prefix game run typecheck` | 통과. [출력](evidence/typecheck-검사.txt) |
+| `npm run build` | 통과. [출력](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/build-%EA%B2%80%EC%82%AC.txt) |
+| `npm --prefix game run typecheck` | 통과. [출력](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/typecheck-%EA%B2%80%EC%82%AC.txt) |
 | `node tests/skill-image-icons.mjs` | 통과. 84개 원본·메타데이터·manifest 오류 거부 검사 |
 | `node tests/camp-skill-ux.mjs` | 통과. 장착·교체·환불·스크롤·저장·기본/궁극기 가드 |
 | `node tests/training-layout.mjs` | 통과. 허공터 배치·프로필 보존·수련 동작 |
@@ -73,17 +73,17 @@
 | `python tests/skill-icon-edge-buttons-browser.py responsive` | 집중 검수 45개 통과. 최종 검사에서는 허공터 4개 화면 검사를 추가 |
 | `python tests/skill-icon-edge-buttons-browser.py final` | 확정 실행 소스에서 176개 통과 |
 
-[명령별 회귀 결과](evidence/regression-results.json). `npm run test:ui-buttons` 묶음은 첫 `ui-buttons` 검사에서 멈췄으며, 뒤에 있는 관련 검사들을 위처럼 각각 실행했다.
+[명령별 회귀 결과](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/regression-results.json). `npm run test:ui-buttons` 묶음은 첫 `ui-buttons` 검사에서 멈췄으며, 뒤에 있는 관련 검사들을 위처럼 각각 실행했다.
 
 다음 다섯 실패는 별도 기준 소스 worktree에서도 재현했다. 저장소 경로를 정규화하면 **각 검사의 실패 전체 출력이 수정 후와 완전히 같다**. 기존 테스트 코드는 수정하지 않았다.
 
 | 기존 실패 | 원인과 증거 |
 | --- | --- |
-| `ui-buttons` | 설정 최상단에 이전 단일 화면의 `minimap-setting` label을 기대함. [기준 출력](evidence/ui-buttons-기준소스.txt) |
-| `combat-action-layout` | 특정 주석 이후 파일 전체에 `font-size`가 없다고 검사하여 기존 상세 모달 CSS와 충돌. [기준 출력](evidence/combat-action-layout-기준소스.txt) |
-| `passive-status-layout` | 이전 `@media(max-width:620px)` 계약을 기대함. [기준 출력](evidence/passive-status-layout-기준소스.txt) |
-| `character-info` | 기존 선택 유닛 기대값 `mage-test`와 실제 `p0` 불일치. [기준 출력](evidence/character-info-기준소스.txt) |
-| `camp-stat-formatting` | 기존 기대값 `15.12`와 실제 `15.32` 불일치. [기준 출력](evidence/camp-stat-formatting-기준소스.txt) |
+| `ui-buttons` | 설정 최상단에 이전 단일 화면의 `minimap-setting` label을 기대함. [기준 출력](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/ui-buttons-%EA%B8%B0%EC%A4%80%EC%86%8C%EC%8A%A4.txt) |
+| `combat-action-layout` | 특정 주석 이후 파일 전체에 `font-size`가 없다고 검사하여 기존 상세 모달 CSS와 충돌. [기준 출력](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/combat-action-layout-%EA%B8%B0%EC%A4%80%EC%86%8C%EC%8A%A4.txt) |
+| `passive-status-layout` | 이전 `@media(max-width:620px)` 계약을 기대함. [기준 출력](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/passive-status-layout-%EA%B8%B0%EC%A4%80%EC%86%8C%EC%8A%A4.txt) |
+| `character-info` | 기존 선택 유닛 기대값 `mage-test`와 실제 `p0` 불일치. [기준 출력](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/character-info-%EA%B8%B0%EC%A4%80%EC%86%8C%EC%8A%A4.txt) |
+| `camp-stat-formatting` | 기존 기대값 `15.12`와 실제 `15.32` 불일치. [기준 출력](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/skill-icon-edge-buttons/evidence/camp-stat-formatting-%EA%B8%B0%EC%A4%80%EC%86%8C%EC%8A%A4.txt) |
 
 ## 한계와 인계
 
