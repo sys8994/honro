@@ -24,34 +24,84 @@ function apply(source,changes,index) {
   }
 }
 
+export function indexMapRows(source) {
+  const indexed=new Map();
+  for(const collection of ['entities','structures','locations','water'])for(const [index,row] of source[collection].entries()){
+    if(row?.id&&!indexed.has(row.id))indexed.set(row.id,{row,index,collection});
+  }
+  return indexed;
+}
+
+export function writeMapRow(source,indexed,collection,id,row,index=source[collection].length) {
+  const rows=source[collection],old=indexed.get(id);
+  if(row&&old){
+    rows[old.index]=row;
+    indexed.set(id,{...old,row});
+    return;
+  }
+  if(!row&&!old)return;
+  const start=old?.index??index;
+  if(row&&start===rows.length){
+    rows.push(row);
+    indexed.set(id,{row,index:start,collection});
+    return;
+  }
+  if(row)rows.splice(start,0,row);
+  else {rows.splice(start,1);indexed.delete(id);}
+  for(let i=start;i<rows.length;i++)if(rows[i]?.id)indexed.set(rows[i].id,{row:rows[i],index:i,collection});
+}
+
+export function applyMapRowChanges(source,indexed,changes,key) {
+  // Delete from the end and insert from the start to restore authoring order.
+  const other=key==='before'?'after':'before';
+  for(const {id,collection} of changes.filter(change=>!change[key]).sort((a,b)=>b[other].index-a[other].index))
+    writeMapRow(source,indexed,collection,id,null);
+  for(const change of changes.filter(change=>change[key]).sort((a,b)=>a[key].index-b[key].index)){
+    const {id,collection}=change,{row,index}=change[key];
+    writeMapRow(source,indexed,collection,id,structuredClone(row),index);
+  }
+}
+
 export function mapHistory(limit=40) {
-  let past=[],future=[],serial=0,revision=0;
+  let past=[],future=[],serial=0,revision=0,lastRows;
+  function record(edit,label) {
+    past.push({...edit,label,from:revision,to:++serial});
+    if(past.length>limit)past.shift();
+    revision=serial;
+    future=[];
+    return true;
+  }
+  function restore(source,index,edit,key) {
+    lastRows=edit.rows;
+    if(lastRows)applyMapRowChanges(source,index??indexMapRows(source),lastRows,key);
+    else apply(source,edit.changes,key==='before'?0:1);
+  }
   return {
     get revision(){return revision;},
     get canUndo(){return past.length>0;},
     get canRedo(){return future.length>0;},
-    reset(){past=[];future=[];revision=++serial;},
+    get lastRows(){return lastRows;},
+    reset(){past=[];future=[];revision=++serial;lastRows=undefined;},
     commit(before,after,label){
       const changes=diff(before,after);
-      if(!changes.length)return false;
-      past.push({changes,label,from:revision,to:++serial});
-      if(past.length>limit)past.shift();
-      revision=serial;
-      future=[];
-      return true;
+      return changes.length>0&&record({changes},label);
     },
-    undo(source){
+    commitRows(changes,label){
+      const rows=Array.from(changes).filter(({before,after})=>JSON.stringify(before?.row)!==JSON.stringify(after?.row));
+      return rows.length>0&&record({rows:structuredClone(rows)},label);
+    },
+    undo(source,indexed){
       const edit=past.pop();
       if(!edit)return;
-      apply(source,edit.changes,0);
+      restore(source,indexed,edit,'before');
       future.push(edit);
       revision=edit.from;
       return edit.label;
     },
-    redo(source){
+    redo(source,indexed){
       const edit=future.pop();
       if(!edit)return;
-      apply(source,edit.changes,1);
+      restore(source,indexed,edit,'after');
       past.push(edit);
       revision=edit.to;
       return edit.label;
@@ -60,7 +110,7 @@ export function mapHistory(limit=40) {
 }
 
 export function uniqueId(map,prefix) {
-  const ids=new Set([map.terrain.surfaceId,...[map.entities,map.water,map.structures,map.locations].flatMap(rows=>rows.map(row=>row.id))]);
+  const ids=new Set([map.terrain.surfaceId,...[map.entities,map.water,map.structures,map.locations].flatMap(rows=>rows.map(row=>row?.id))]);
   let index=1;
   while(ids.has(prefix+'-'+index))index++;
   return prefix+'-'+index;
@@ -68,10 +118,10 @@ export function uniqueId(map,prefix) {
 
 export const teamNames={player:'아군',enemy:'적',neutral:'중립'};
 export function itemCollection(map,layer) {
-  if(layer==='locations')return map.locations;
-  if(layer==='doodads')return map.entities.filter(row=>row.kind==='doodad'&&!row.editorBuilding);
-  if(layer==='structures')return map.structures;
-  if(layer==='units')return map.entities.filter(row=>row.kind==='unit'||row.editorBuilding);
+  if(layer==='locations')return map.locations.filter(Boolean);
+  if(layer==='doodads')return map.entities.filter(row=>row?.kind==='doodad'&&!row.editorBuilding);
+  if(layer==='structures')return map.structures.filter(Boolean);
+  if(layer==='units')return map.entities.filter(row=>row?.kind==='unit'||row?.editorBuilding);
   return [];
 }
 export function anchorOf(row) {

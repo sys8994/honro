@@ -58,7 +58,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const gate=loadCutsceneGate(base,map);
   const authoredModels=packet.editorActors&&[...new Set(packet.editorActors.map(({actor})=>actor.model))];
   const [propsReport,actorLibrary,projectileModels,gateModel,,forest]=await Promise.all([
-    gate.then(model=>buildWorldProps(map,props,terrain,finish,model&&withdrawalGateId)),
+    gate.then(model=>buildWorldProps(map,props,terrain,finish,model&&withdrawalGateId,{shadows:true})),
     loadWorldActors(base,finish,authoredModels,map.meta.stage),
     query.get('vfx')==='0'?null:loadFlightModels().catch(error=>{
       console.warn('Full 3D projectile models unavailable',error);return null;
@@ -240,6 +240,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.art5Preview?.dispose();
       this.sky?.dispose();
       this.actorGroup?.removeFromParent();
+      // Retry can mount the same cached Scene class. Release its GPU prop buffers
+      // while keeping the prepared batches available for the next mount.
+      propsReport.releaseGpu?.();
       if(mounted===this){screen.remove();mounted=null;}
     }
     recordActorMotion(ev){this.actors3d.recordMotion(this,ev);}
@@ -717,7 +720,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const unit=this.actors3d.pick(ray,Infinity);
       if(!unit)return null;
       const land=caster.intersectObjects(unitOccluders,false)[0]?.distance??Infinity;
-      const scenery=caster.intersectObject(props,true)[0]?.distance??Infinity;
+      const propsHit=propsReport.pick?propsReport.pick(ray,land):
+        caster.intersectObject(props,true)[0];
+      const scenery=propsHit?.distance??Infinity;
       return this.actors3d.pick(ray,Math.min(land,scenery));
     }
     render(e,dt,selected,power,charging,effectDt=dt,paused=false){
@@ -760,6 +765,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const grid=camera.projectionMatrix.elements,shift=offset&&(offset.x||offset.y);
       const x0=grid[8],y0=grid[9];
       let renderMs;
+      propsReport.updateCamera?.(camera,h);
       try{
         // An off-axis projection shifts the world and its canvas labels in
         // CSS pixels. Viewpoint, zoom, picking and the HUD keep their basis.
@@ -772,9 +778,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       }finally{
         if(shift){grid[8]=x0;grid[9]=y0;}
       }
+      const propStats=propsReport.stats?.()??propsReport;
       this.worldStats={device,elevationRevision:packet.elevationRevision,collisionTriangles:spatial.collision.stats.triangles,...renderer.info.render,...renderer.info.memory,...lighting.stats(),actors:actors.size,
-        props:propsReport.instances,propBatches:propsReport.batches,propTriangles:propsReport.triangles,
-        propAlphaTriangles:propsReport.alphaTriangles,environment,connectorTrim:trim?.parts,
+        props:propStats.instances,propBatches:propStats.batches,propTriangles:propStats.triangles,
+        propAlphaTriangles:propStats.alphaTriangles,propLod:propsReport.stats&&propStats,environment,connectorTrim:trim?.parts,
         guideMs:afterGuide-beforeGuide,projectileVisualMs,flightVfx:this.projectiles3d.stats,
         cameraImpact:offset&&{...offset,starts:this.cameraImpacts.starts},
         width:screen.width,height:screen.height,submitMs:renderMs,frameWorkMs:performance.now()-start};

@@ -1,14 +1,13 @@
 import {createEditorViewport} from './viewport.mjs';
-import {mapHistory,uniqueId,teamNames,itemCollection,anchorOf,translateItem,mapStructurePoints} from './document.mjs';
+import {applyMapRowChanges,indexMapRows,mapHistory,uniqueId,writeMapRow,teamNames,itemCollection,anchorOf,translateItem,mapStructurePoints} from './document.mjs';
+import {createEditorPlacements} from './placement-edit.mjs';
 import {RESIZE_ANCHORS,createMap,brushCells,lineCells,createTerrainStroke,fillMaterial,replaceMaterial,resizeMap,setMapBounds,transformMap,transformTerrainSelection,copyTerrain,pasteTerrain,clearTerrain} from './terrain-edit.mjs';
 import {TERRAIN_PRESETS,generateTerrain,contextTerrain} from './random-terrain.mjs';
 import {createTerrainStamp,previewTerrainStamp,readStampLibrary,writeStampLibrary,autoSurface} from './stamp-surface.mjs';
 import {sketchTerrain,gradeTerrain} from './guide-terrain.mjs';
 import {renderTerrainPalette,layerIcon,chromeIcon,chromeCommand,syncEditorChrome,installEditorChrome} from './ui.mjs';
-import {applyCteHydrology,buildCtePacket,loadCteMap,serializeCteMap,resolveCtePlacement,previewCteFlood,cteBounds,GROUND_MATERIALS} from '../src/cte/map.mjs';
+import {applyCteHydrology,buildCtePacket,loadCteMap,serializeCteMap,previewCteFlood,cteBounds,GROUND_MATERIALS} from '../src/cte/map.mjs';
 import {traceWaterfall} from '../src/cte/waterfalls.mjs';
-import {buildWorldCollision} from '../src/world3d-collision.mjs';
-import {createCteMovement} from '../src/cte/movement.mjs';
 import {CTE_ACTORS,cteActor} from '../src/cte/editor-actors.mjs';
 import actOneMaps from './act1/index.mjs?v=2';
 import {objectGizmo,dragObject} from './object-transform.mjs';
@@ -51,11 +50,15 @@ const state={layer:'terrain',mode:'paint',tool:'material',material:'grass',size:
   structure:'bridge',structureAngle:'free',width:2.5,structureDrop:1.2,waterId:'',floodPreview:null,search:'',airZ:2.5,view:'game',grid:true,heights:false,walk:false,snap:true,
   visible:{terrain:true,doodads:true,units:true,structures:true,locations:true},locked:{},selected:new Set(),rect:null,hover:null,connector:null,clipboard:null,
   boundsVisible:true,assetCategory:'all',workflow:null};
-let catalog,actors,map,view,packet,collision,movement,issues=[],validPlacements=[];
+let catalog,actors,map,view,packet,movement,placements,issues=[],indexedRows,issueIds=new Set();
 let openHandle,savedRevision,pointer,pendingFrame=0,miniFrame=0,dialogApply,dialogUpdate,dialogAction,dialogPreview,recoveryTimer;
+let pendingFull=false,issueListDirty=true,pendingStampId;
+const pendingEntities=new Set(),pendingLocations=new Set(),nextIds=new Map();
 let boundsPreview,domainCache,stampLibrary=[],objectOverlay;
 const performanceSamples=[];
 const compilePhases=[],compileCache={};
+const editPhases=[],editStats={fullCompiles:0,rowUpdates:0,validated:0,overlapTests:0};
+const rowHistoryMs=[],minimapMs=[];
 const previewSamples=[];
 const minimapBase=document.createElement('canvas');
 minimapBase.width=mini.width;minimapBase.height=mini.height;
@@ -64,7 +67,6 @@ let miniTransform;
 const title=()=>map.environment?.title||map.mapId;
 const dirty=()=>savedRevision!==history.revision;
 const selectable=()=>state.visible[state.layer]&&!state.locked[state.layer];
-const placedById=new Map();
 const idLabel=row=>row?.name||assetNames[row?.asset]||(row?.kind==='unit'?cteActor(row)?.name:null)||structureNames[row?.kind]||row?.id;
 const projection=()=>map.grid;
 const asWorld=(cx,cy)=>{
@@ -75,7 +77,10 @@ const worldRect=r=>{
   const {cellMeters}=projection();
   return {...asWorld(r.x,r.y),width:r.width*cellMeters,height:r.height*cellMeters};
 };
-const selectionItems=()=>itemCollection(map,state.layer).filter(row=>state.selected.has(row.id));
+const selectionItems=()=>[...state.selected].map(id=>indexedRows?.get(id)).filter(entry=>entry&&itemInLayer(entry.row,state.layer))
+  .sort((a,b)=>a.index-b.index).map(entry=>entry.row);
+const itemInLayer=(row,layer)=>layer==='locations'?Boolean(row.rect):layer==='structures'?Boolean(row.start):
+  layer==='units'?row.kind==='unit'||Boolean(row.editorBuilding):layer==='doodads'&&row.kind==='doodad'&&!row.editorBuilding;
 const selectedWater=()=>map.water.find(row=>row?.id===state.waterId);
 const waterTool=()=>state.layer==='terrain'&&state.mode==='paint'&&['flood','flow','eraseWater'].includes(state.tool);
 const autoHydrology=()=>map.hydrology?.mode==='auto';
@@ -197,7 +202,7 @@ function renderWaterControls() {
 function listItems() {
   return itemCollection(map,state.layer).map(row=>{
     const role=state.layer==='units'?` · ${row.editorBuilding?'건물':teamNames[row.team??cteActor(row)?.team]??'미지정'}`:'';
-    return `<button data-item="${encode(row.id)}" class="${issues.some(issue=>issue.id===row.id)?'has-issue':''}" title="${encode(row.id)}"
+    return `<button data-item="${encode(row.id)}" class="${issueIds.has(row.id)?'has-issue':''}" title="${encode(row.id)}"
       aria-pressed="${state.selected.has(row.id)}">${encode(idLabel(row)+role)}</button>`;
   }).join('');
 }
@@ -266,37 +271,57 @@ function renderPalette() {
     html+=`<output class="structure-feedback" id="structure-feedback" role="status" data-error="${!!state.structureError}">${encode(state.structureFeedback||'')}</output>`;
   }
   if(state.layer!=='terrain'){
-    html+=`<details class="panel-options" ${state.layer==='locations'?'open':''}><summary>배치 목록</summary><div id="layer-items" class="layer-items">${listItems()}</div></details>`;
+    html+=`<details id="layer-item-panel" class="panel-options" ${state.layer==='locations'?'open':''}><summary>배치 목록</summary><div id="layer-items" class="layer-items">${state.layer==='locations'?listItems():''}</div></details>`;
   }
   $('palette').innerHTML=html;
+  $('layer-item-panel')?.addEventListener('toggle',renderItemList);
   renderAssetGrid();
   renderWaterControls();
   status();
+}
+function recordTiming(samples,started) {
+  samples.push(performance.now()-started);
+  if(samples.length>240)samples.shift();
+}
+function renderItemList() {
+  if($('layer-item-panel')?.open)$('layer-items').innerHTML=listItems();
+}
+function setIssues(next) {
+  issueListDirty=issueListDirty||next.length!==issues.length||next.some((row,i)=>row.id!==issues[i]?.id||row.message!==issues[i]?.message);
+  issues=next;
+  if(issueListDirty)issueIds=new Set(next.map(row=>row.id));
 }
 function renderIssues() {
   $('issue-count').textContent=issues.length;
   const pane=$('diagnostics'),hadIssues=pane.classList.contains('has-issues');
   pane.classList.toggle('has-issues',issues.length>0);
-  $('issue-list').innerHTML=issues.map(issue=>`<button data-issue="${encode(issue.id??'')}" title="${encode(issue.message)}">${encode(issue.message)}</button>`).join('');
+  if(issueListDirty)$('issue-list').innerHTML=issues.map(issue=>`<button data-issue="${encode(issue.id??'')}" title="${encode(issue.message)}">${encode(issue.message)}</button>`).join('');
+  issueListDirty=false;
   if(issues.length&&!hadIssues)pane.open=true;
   const cleanup=$('delete-invalid'),count=invalidPlacements().size;
   cleanup.hidden=!count;
   cleanup.textContent=`오류 배치 ${count}개 삭제`;
-  if($('layer-items'))$('layer-items').innerHTML=listItems();
+  renderItemList();
 }
 function invalidPlacements() {
   const ids=new Set(issues.filter(issue=>['entities','unit','structures'].includes(issue.kind)).map(issue=>issue.id));
-  return new Set([...map.entities,...map.structures].filter(row=>ids.has(row.id)).map(row=>row.id));
+  return new Set([...ids].filter(id=>['entities','structures'].includes(indexedRows?.get(id)?.collection)));
 }
 function deleteInvalid() {
   finishQueued();
   const ids=invalidPlacements();
   if(!ids.size)return;
-  edit('오류 배치 삭제',()=>{
-    map.entities=map.entities.filter(row=>!ids.has(row.id));
-    map.structures=map.structures.filter(row=>!ids.has(row.id));
-    for(const id of ids)state.selected.delete(id);
+  if(issues.some(issue=>issue.message.startsWith('entities: missing or duplicate ID'))||
+    [...ids].some(id=>indexedRows.get(id)?.collection==='structures')){
+    edit('오류 배치 삭제',()=>{
+      map.entities=map.entities.filter(row=>!ids.has(row?.id));
+      map.structures=map.structures.filter(row=>!ids.has(row?.id));
+    });
+  }else editRows('오류 배치 삭제',changes=>{
+    const entries=[...ids].map(id=>indexedRows.get(id)).filter(Boolean).sort((a,b)=>b.index-a.index);
+    for(const {row} of entries)trackRow('entities',row.id,null,changes);
   });
+  for(const id of ids)state.selected.delete(id);
   refreshInspector();
   notice(`오류 배치 ${ids.size}개를 삭제했습니다. Ctrl+Z로 되돌릴 수 있습니다.`);
 }
@@ -305,28 +330,16 @@ function updateSource(fit=false) {
   const start=performance.now();
   const previous=packet;
   const modeChanged=Boolean(packet?.hydrology)!==autoHydrology();
+  indexedRows=indexMapRows(map);nextIds.clear();
   try{
     packet=buildCtePacket(map,catalog,{draft:true,cache:compileCache});
     const compiled=performance.now();
-    collision=packet.editorCollision??buildWorldCollision(packet);
-    movement=packet.editorMovement??createCteMovement(packet,collision);
-    validPlacements=packet.placements??[];
-    issues=[...(packet.diagnostics??[])];
-    for(const issue of packet.hydrology?.diagnostics??[]){
-      if(!issues.some(other=>other.id===issue.id&&other.message===issue.message))issues.push(issue);
-    }
-    for(const row of map.entities){
-      if(row.kind!=='unit')continue;
-      const actor=cteActor(row);
-      if(!actor)issues.push({id:row.id,kind:'unit',message:row.id+' · 등록된 유닛을 선택하세요.'});
-      else if(row.team&&!actor.teams.includes(row.team))
-        issues.push({id:row.id,kind:'unit',message:row.id+' · 이 유닛이 사용할 수 없는 소속입니다.'});
-    }
-    placedById.clear();
-    for(const p of [...validPlacements,...(packet.draftPlacements??[])])placedById.set(p.id,p);
-    packet.diagnostics=issues;
+    placements=createEditorPlacements(packet,catalog,indexedRows);
+    movement=placements.movement;
+    setIssues(placements.issues());
     const beforeView=performance.now();
-    const rebuilt=view.setMap(map,packet);
+    const rebuilt=restoreViewport();
+    editStats.fullCompiles++;
     compilePhases.push({buildMs:compiled-start,viewportMs:performance.now()-beforeView,rebuilt});
     if(compilePhases.length>240)compilePhases.shift();
     if(fit)view.fit();
@@ -336,7 +349,7 @@ function updateSource(fit=false) {
     if(previous?.editorCollision!==packet.editorCollision||modeChanged)updateMinimapBase();
     else queueMinimap();
   }catch(error){
-    issues=[{id:'',kind:'terrain',message:String(error.message??error)}];
+    setIssues([{id:'',kind:'terrain',message:String(error.message??error)}]);
     if(!packet)loading.textContent=issues[0].message;
   }
   renderIssues();
@@ -344,18 +357,55 @@ function updateSource(fit=false) {
   else renderWaterControls();
   updateOverlay();status();
 }
-function queueMap() {
+function restoreViewport() {
+  return view.setMap(map,packet,{points:placements?.points.values(),movement,issues});
+}
+function flushChanges() {
+  if(pendingFull){
+    pendingFull=false;pendingEntities.clear();pendingLocations.clear();pendingStampId=undefined;
+    updateSource();return;
+  }
+  const started=performance.now();
+  const delta=placements?.update(pendingEntities,indexedRows)??{upsert:[],remove:[],validated:0,tested:0};
+  if(pendingLocations.size)placements?.updateLocations(pendingLocations,indexedRows);
+  const validated=performance.now();
+  if(pendingEntities.size||pendingLocations.size)setIssues(placements?.issues()??issues);
+  view.updateEntities(map,delta,issueIds,{locations:pendingLocations.size>0});
+  const applied=performance.now();
+  editStats.rowUpdates++;editStats.validated+=delta.validated;editStats.overlapTests+=delta.tested;
+  editPhases.push({validationMs:validated-started,viewportMs:applied-validated,
+    validated:delta.validated,overlapTests:delta.tested,updated:delta.upsert.length,removed:delta.remove.length});
+  if(editPhases.length>240)editPhases.shift();
+  const stamped=rowAt(pendingStampId);
+  pendingStampId=undefined;
+  pendingEntities.clear();pendingLocations.clear();
+  if(!pointer?.rowChanges){queueMinimap();renderIssues();}
+  updateOverlay();status();
+  if(stamped){
+    const label=idLabel(stamped),issue=issueIds.has(stamped.id);
+    notice(issue?`${label} 초안 배치 · 배치 검사에서 확인하세요.`:`${label} 배치됨`,issue);
+  }
+}
+function queueUpdate() {
   if(pendingFrame)return;
   pendingFrame=requestAnimationFrame(()=>{
     pendingFrame=0;
-    updateSource();
+    flushChanges();
   });
+}
+function queueMap() {pendingFull=true;queueUpdate();}
+function queueRowChanges(changes) {
+  for(const {id,collection} of changes){
+    if(collection==='entities')pendingEntities.add(id);
+    else if(collection==='locations')pendingLocations.add(id);
+  }
+  queueUpdate();
 }
 function finishQueued() {
   if(!pendingFrame)return;
   cancelAnimationFrame(pendingFrame);
   pendingFrame=0;
-  updateSource();
+  flushChanges();
 }
 function queueRecovery() {
   clearTimeout(recoveryTimer);
@@ -389,6 +439,7 @@ function commit(before,label,resolve=false) {
   }
 }
 function edit(label,mutate,{resolveHydrology=false}={}) {
+  finishQueued();
   const before=structuredClone(map);
   try{
     const replacement=mutate();
@@ -401,7 +452,29 @@ function edit(label,mutate,{resolveHydrology=false}={}) {
     return false;
   }
 }
+function commitRows(changes,label) {
+  const started=performance.now(),changed=history.commitRows(changes.values(),label);
+  recordTiming(rowHistoryMs,started);
+  if(changed){
+    queueRecovery();queueMinimap();status();
+  }
+}
+function editRows(label,mutate) {
+  finishQueued();
+  const changes=new Map();
+  try{
+    mutate(changes);
+    commitRows(changes,label);
+    return true;
+  }catch(error){
+    applyMapRowChanges(map,indexedRows,[...changes.values()],'before');
+    queueRowChanges(changes.values());
+    notice(error.message,true);
+    return false;
+  }
+}
 function setMap(source,{handle=null,unsaved=false,fit=true}={}) {
+  finishQueued();
   resetWorkflow();
   dialogPreview=null;boundsPreview=null;
   closeInspector();
@@ -461,7 +534,11 @@ function updateMinimapBase() {
   queueMinimap();
 }
 function queueMinimap(){
-  if(!miniFrame)miniFrame=requestAnimationFrame(()=>{miniFrame=0;drawMinimap();});
+  if(!miniFrame)miniFrame=requestAnimationFrame(()=>{
+    miniFrame=0;
+    const started=performance.now();
+    drawMinimap();recordTiming(minimapMs,started);
+  });
 }
 function drawMinimap() {
   if(!miniTransform)return;
@@ -469,17 +546,18 @@ function drawMinimap() {
   c.drawImage(minimapBase,0,0);
   const mx=x=>left+(x-origin[0])*k/cellMeters,my=y=>top+(y-origin[1])*k/cellMeters;
   c.lineWidth=3;c.strokeStyle='#cbb18b';
-  for(const row of state.visible.doodads?map.structures.filter(r=>r.start&&r.end):[]){
+  for(const row of state.visible.doodads?map.structures.filter(r=>r?.start&&r.end):[]){
     c.beginPath();c.moveTo(mx(row.start[0]),my(row.start[1]));c.lineTo(mx(row.end[0]),my(row.end[1]));c.stroke();
   }
   for(const row of map.entities){
+    if(!Number.isFinite(row?.x)||!Number.isFinite(row?.y))continue;
     if(!state.visible[row.kind==='unit'||row.editorBuilding?'units':'doodads'])continue;
     c.fillStyle=row.team==='player'?'#a7e6ab':row.team==='enemy'?'#f69586':row.kind==='unit'?'#c6bb8c':'#183331';
     c.beginPath();c.arc(mx(row.x),my(row.y),row.kind==='unit'?4:3,0,2*Math.PI);c.fill();
   }
   if(state.visible.locations){
     c.strokeStyle='#e5cd82';c.lineWidth=1.6;
-    for(const row of map.locations)c.strokeRect(mx(row.rect.x),my(row.rect.y),row.rect.width*k/cellMeters,row.rect.height*k/cellMeters);
+    for(const row of map.locations)if(row?.rect)c.strokeRect(mx(row.rect.x),my(row.rect.y),row.rect.width*k/cellMeters,row.rect.height*k/cellMeters);
   }
   const domain=domainOverlay();
   if(domain){
@@ -530,31 +608,22 @@ function rowFor(hit,id) {
   return {...base,kind:'unit',asset:def.id,team:state.team,radius:def.radius,
     ...(def.airborne?{airborne:true,z:state.airZ}:null)};
 }
-function validatePlacement(row,other=validPlacements) {
-  if(!collision||!movement)throw Error('지지면을 불러오는 중입니다.');
-  const placed=resolveCtePlacement(row,{collision,movement,bounds:packet.cte.playBounds,doodads:catalog,placements:other});
-  if(row.kind==='unit'){
-    const def=actors.get(row.asset);
-    if(!def?.teams?.includes(row.team))throw Error('유닛이나 소속을 다시 선택하세요.');
-  }
-  return placed;
+function nextRowId(prefix) {
+  let index=nextIds.get(prefix)??1,id;
+  do{id=prefix+'-'+index++;}while(indexedRows.has(id)||id===map.terrain.surfaceId);
+  nextIds.set(prefix,index);
+  return id;
 }
 function placeEntity(hit,current) {
-  const row=rowFor(hit,uniqueId(map,state.layer==='units'&&!state.building?'unit':'prop'));
+  const row=rowFor(hit,'');
   const cell=row.x+'|'+row.y+'|'+row.surfaceId;
   if(current.visited.has(cell))return;
   current.visited.add(cell);
-  try{
-    const occupied=[...new Map([...validPlacements,...current.placed].map(obj=>[obj.id,obj])).values()];
-    current.placed.push(validatePlacement(row,occupied));
-    notice(idLabel(row)+' 배치됨');
-  }catch{
-    notice(`${idLabel(row)} 초안 배치 · 배치 검사에서 확인하세요.`,true);
-  }
-  map.entities.push(row);
+  row.id=nextRowId(row.kind==='unit'?'unit':'prop');
+  putRow(row,current.rowChanges);
+  pendingStampId=row.id;
   current.changed=true;
   state.selected=new Set([row.id]);
-  queueMap();
 }
 function locationAt(a,b) {
   const {cellMeters,origin,width,height}=projection();
@@ -570,7 +639,8 @@ function placementOverlay() {
   const row=rowFor(hit,'preview');
   let valid=false,z=hit.z;
   try{
-    const p=validatePlacement(row);
+    const p=placements?.preview(row);
+    if(!p)return null;
     valid=true;z=p.z;
     return {...p,valid,kind:row.kind,radius:p.radius};
   }catch(error){
@@ -798,17 +868,32 @@ function frameSelection(a,b) {
   return {x,y,width:Math.abs(a.cellX-b.cellX)+1,height:Math.abs(a.cellY-b.cellY)+1};
 }
 function rowAt(id) {
-  return [...map.entities,...map.structures,...map.locations].find(row=>row.id===id);
+  const entry=indexedRows?.get(id);
+  return entry?.collection==='water'?undefined:entry?.row;
 }
-function removeSelection() {
+function removeSelection(changes) {
   const ids=state.selected;
-  map.entities=map.entities.filter(row=>!ids.has(row.id));
-  map.structures=map.structures.filter(row=>!ids.has(row.id));
-  map.locations=map.locations.filter(row=>!ids.has(row.id));
+  if(changes){
+    const entries=[...ids].map(id=>indexedRows.get(id)).filter(Boolean).sort((a,b)=>b.index-a.index);
+    for(const entry of entries)trackRow(entry.collection,entry.row.id,null,changes);
+  }else{
+    map.entities=map.entities.filter(row=>!ids.has(row.id));
+    map.structures=map.structures.filter(row=>!ids.has(row.id));
+    map.locations=map.locations.filter(row=>!ids.has(row.id));
+  }
   ids.clear();
 }
-function putRow(row) {
-  const rows=row.rect?map.locations:row.start?map.structures:map.entities;
+function trackRow(collection,id,row,changes) {
+  const change=changes.get(id)??{id,collection,before:indexedRows.get(id)};
+  writeMapRow(map,indexedRows,collection,id,row);
+  change.after=indexedRows.get(id);
+  changes.set(id,change);
+  queueRowChanges([change]);
+}
+function putRow(row,changes) {
+  const collection=row.rect?'locations':row.start?'structures':'entities';
+  if(changes){trackRow(collection,row.id,row,changes);return;}
+  const rows=map[collection];
   const i=rows.findIndex(old=>old.id===row.id);
   if(i<0)rows.push(row);else rows[i]=row;
 }
@@ -826,7 +911,7 @@ function selectedGizmo() {
   if(state.mode!=='select'||state.workflow||!selectable())return null;
   const [row,...others]=selectionItems();
   if(!row||others.length||row.start||row.rect)return null;
-  const placed=placedById.get(row.id);
+  const placed=placements?.points.get(row.id);
   return placed&&Number.isFinite(placed.z)?objectGizmo(row,placed,view.screen):null;
 }
 function gizmoHit(e) {
@@ -867,7 +952,7 @@ function drawObjectOverlay() {
 }
 function inMarquee(row,box) {
   const {x,y}=anchorOf(row);
-  const z=placedById.get(row.id)?.z;
+  const z=placements?.points.get(row.id)?.z;
   const a=view.screen(x,y,z),b=Number.isFinite(z)?view.screen(x,y,z+(row.kind==='unit'?1.4:.65)):a;
   return a.depth<1&&Math.max(a.x,b.x)>=box.x&&Math.min(a.x,b.x)<=box.right
     &&Math.max(a.y,b.y)>=box.y&&Math.min(a.y,b.y)<=box.bottom;
@@ -885,10 +970,10 @@ function applyDrag(current,hit) {
     }
     if(!moved.rect&&!moved.start&&current.rows.length===1&&moveSupport(hit))
       moved.surfaceId=hit.surfaceId;
-    putRow(moved);
+    putRow(moved,current.rowChanges);
   }
   current.changed=true;
-  queueMap();
+  if(!current.rowChanges)queueMap();
 }
 const moveSupport=hit=>hit.surfaceId&&['ground','deck','bridge','stairs','ramp'].includes(hit.kind);
 function locationHandle(e) {
@@ -952,11 +1037,11 @@ function resetWorkflow(restore=true) {
   const work=state.workflow;
   if(!work)return;
   state.workflow=null;
-  if(restore&&work.preview&&packet)view.setMap(map,packet);
+  if(restore&&work.preview&&packet)restoreViewport();
   renderWorkflow();updateOverlay();queueMinimap();
 }
 function inactivePreview(work) {
-  if(work.preview){view.setMap(map,packet);work.preview=false;}
+  if(work.preview){restoreViewport();work.preview=false;}
   work.result=null;
 }
 function renderWorkflow() {
@@ -1075,13 +1160,13 @@ function beginPointer(e) {
     world.setPointerCapture(e.pointerId);return;
   }
   if(e.button!==0)return;
-  if(state.mode==='paint'&&state.layer==='terrain')finishQueued();
+  if(pendingFull||state.mode==='paint'&&state.layer==='terrain')finishQueued();
   const transform=gizmoHit(e);
   if(transform){
     const start=view.pointOnPlane(e.clientX,e.clientY,transform.gizmo.z);
     if(start){
       e.preventDefault();world.focus({preventScroll:true});
-      pointer={id:e.pointerId,action:'objectTransform',prior:structuredClone(map),start,...transform};
+      pointer={id:e.pointerId,action:'objectTransform',rowChanges:new Map(),start,...transform};
       world.setPointerCapture(e.pointerId);return;
     }
   }
@@ -1119,8 +1204,7 @@ function beginPointer(e) {
     }
     if(row?.halves){chooseWater(row);notice('선택 수역 배수로 수면을 제거합니다.');return;}
   }
-  const prior=state.mode==='select'?null:structuredClone(map);
-  const current=pointer={id:e.pointerId,hit,prior,visited:new Set(),placed:[],x:e.clientX,y:e.clientY,travel:0};
+  const current=pointer={id:e.pointerId,hit,visited:new Set(),x:e.clientX,y:e.clientY,travel:0};
   world.setPointerCapture(e.pointerId);
   if(state.mode==='select'){
     if(state.layer==='terrain'){
@@ -1130,7 +1214,8 @@ function beginPointer(e) {
       const handle=locationHandle(e),row=handle?rowAt(handle.id):objectAt(e);
       if(hit&&row&&(handle||e.ctrlKey)){
         if(!state.selected.has(row.id))choose(row.id);
-        current.action='moveItems';current.prior=structuredClone(map);
+        current.action='moveItems';
+        if(state.layer==='structures')current.prior=structuredClone(map);else current.rowChanges=new Map();
         current.rows=selectionItems().map(row=>structuredClone(row));
         if(handle){current.resizeId=handle.id;current.handle=handle;}
       }else{
@@ -1140,15 +1225,16 @@ function beginPointer(e) {
     }
   }else if(state.layer==='terrain'){
     current.action='terrain';
+    current.prior=structuredClone(map);
     if(autoHydrology()&&map.water.length&&state.tool!=='material'&&state.tool!=='fill')current.wetStroke=new Map();
     current.terrain=createTerrainStroke(map);
     try{brushAt(hit,current,e);}catch(error){finishPointer(e,true);notice(error.message,true);return;}
   }else if(state.layer==='locations'){
-    current.action='newLocation';
+    current.action='newLocation';current.rowChanges=new Map();
     current.start=snapped(hit,true);
     current.rubber=locationAt(current.start,current.start);
   }else {
-    current.action='place';current.prevPlace=[hit.cellX,hit.cellY];placeEntity(hit,current);
+    current.action='place';current.rowChanges=new Map();current.prevPlace=[hit.cellX,hit.cellY];placeEntity(hit,current);
   }
   updateOverlay();status();
 }
@@ -1164,6 +1250,13 @@ function movePointer(e) {
     }
     current.x=e.clientX;current.y=e.clientY;status();return;
   }
+  if(current?.id===e.pointerId&&current.action==='objectTransform'){
+    const at=view.pointOnPlane(e.clientX,e.clientY,current.gizmo.z);
+    if(at&&Math.hypot(at.x-current.start.x,at.y-current.start.y)>.005){
+      putRow(dragObject(current.gizmo,current.handle,current.start,at),current.rowChanges);current.changed=true;drawObjectOverlay();
+    }
+    return;
+  }
   const hit=hitAt(e);
   if(!current||current.id!==e.pointerId){
     state.hover=hit;state.ctrl=e.ctrlKey;
@@ -1171,13 +1264,6 @@ function movePointer(e) {
     updateOverlay();status();return;
   }
   if(current.action==='bounds'||current.action==='guide'){moveWorkflowPointer(e,hit);return;}
-  if(current.action==='objectTransform'){
-    const at=view.pointOnPlane(e.clientX,e.clientY,current.gizmo.z);
-    if(at&&Math.hypot(at.x-current.start.x,at.y-current.start.y)>.005){
-      putRow(dragObject(current.gizmo,current.handle,current.start,at));current.changed=true;queueMap();drawObjectOverlay();
-    }
-    return;
-  }
   if(current.action==='structureDrag'){
     current.end=structurePoint(hit);
     current.travel=Math.hypot(e.clientX-current.x,e.clientY-current.y);
@@ -1244,6 +1330,10 @@ function finishPointer(e,cancel=false) {
   }
   if(cancel){
     if(p.prior){map=p.prior;queueMap();}
+    if(p.rowChanges?.size){
+      applyMapRowChanges(map,indexedRows,[...p.rowChanges.values()],'before');
+      queueRowChanges(p.rowChanges.values());
+    }
     updateOverlay();status();return;
   }
   if(p.action==='structureDrag'){
@@ -1276,11 +1366,19 @@ function finishPointer(e,cancel=false) {
       }
     }
     if(p.action==='newLocation'){
-      editLocation={id:uniqueId(map,'loc'),name:'위치 '+(map.locations.length+1),note:'',rect:p.rubber};
-      putRow(editLocation);state.selected=new Set([editLocation.id]);p.changed=true;
+      editLocation={id:nextRowId('loc'),name:'위치 '+(map.locations.length+1),note:'',rect:p.rubber};
+      putRow(editLocation,p.rowChanges);state.selected=new Set([editLocation.id]);p.changed=true;
     }
+    if(p.changed&&p.rowChanges)commitRows(p.rowChanges,state.layer==='locations'?'위치 편집':'배치 편집');
     if(p.changed&&p.prior)commit(p.prior,p.terrain?terrainTools[state.tool]:state.layer==='locations'?'위치 편집':state.layer==='terrain'?'지형 편집':'배치 편집');
-  }catch(error){map=p.prior;queueMap();notice(error.message,true);}
+  }catch(error){
+    if(p.prior){map=p.prior;queueMap();}
+    if(p.rowChanges?.size){
+      applyMapRowChanges(map,indexedRows,[...p.rowChanges.values()],'before');
+      queueRowChanges(p.rowChanges.values());
+    }
+    notice(error.message,true);
+  }
   refreshInspector();updateOverlay();renderIssues();status();
   if(p.action==='selectTerrain')renderPalette();
   if(editLocation)properties();
@@ -1358,8 +1456,8 @@ function refreshInspector() {
     showInspector('위치 속성',textInput('name','이름',row.name)+
       number('x','X m',r.x,'step="any"')+number('y','Y m',r.y,'step="any"')+
       number('width','너비 m',r.width,'min=".05" step="any"')+number('height','높이 m',r.height,'min=".05" step="any"')+
-      `<label><span>Note</span><textarea name="note" rows="6" aria-label="Location Note">${encode(row.note)}</textarea></label>`,data=>edit('위치 속성',()=>{
-        putRow({...row,name:data.get('name'),note:data.get('note'),rect:{...row.rect,x:+data.get('x'),y:+data.get('y'),width:+data.get('width'),height:+data.get('height')}});
+      `<label><span>Note</span><textarea name="note" rows="6" aria-label="Location Note">${encode(row.note)}</textarea></label>`,data=>editRows('위치 속성',changes=>{
+        putRow({...row,name:data.get('name'),note:data.get('note'),rect:{...row.rect,x:+data.get('x'),y:+data.get('y'),width:+data.get('width'),height:+data.get('height')}},changes);
       }));
     return;
   }
@@ -1407,11 +1505,11 @@ function refreshInspector() {
     number('x','X m',row.x,'step="any"')+number('y','Y m',row.y,'step="any"')+
     number('rotation','방향 °',fixed((row.rotation??0)*180/Math.PI),'step="any"')+
     number('scale','크기',row.scale??1,row.kind==='doodad'?'min=".55" max="1.6" step="any"':'min=".25" max="3" step="any"')+
-    menuSelect('surfaceId','지지면',surfaceOptions,row.surfaceId)+height+team,data=>edit('배치 속성',()=>{
+    menuSelect('surfaceId','지지면',surfaceOptions,row.surfaceId)+height+team,data=>editRows('배치 속성',changes=>{
       const scale=+data.get('scale');
       putRow({...row,x:+data.get('x'),y:+data.get('y'),name:data.get('name'),rotation:+data.get('rotation')*Math.PI/180,
         scale,surfaceId:data.get('surfaceId'),...(row.airborne?{z:+data.get('z')}:{zOffset:+data.get('zOffset')}),
-        ...(actor?{asset:row.asset??actor.id,team:data.get('team'),radius:actor.radius*scale}:null)});
+        ...(actor?{asset:row.asset??actor.id,team:data.get('team'),radius:actor.radius*scale}:null)},changes);
     }));
 }
 
@@ -1437,7 +1535,10 @@ function deleteSelection() {
     edit('지형 지우기',()=>{
       clearTerrain(map,r);
     });
-  }else if(state.selected.size){edit('선택 삭제',removeSelection);refreshInspector();}
+  }else if(state.selected.size){
+    if(state.layer==='structures')edit('선택 삭제',removeSelection);else editRows('선택 삭제',removeSelection);
+    refreshInspector();
+  }
 }
 function pasteSelection(zOffset=0) {
   const clip=state.clipboard;
@@ -1453,13 +1554,15 @@ function pasteSelection(zOffset=0) {
     });
   }else{
     const target=state.hover?snapped(state.hover,state.layer==='locations'):asWorld(cell[0]+.5,cell[1]+.5);
-    if(edit('항목 붙여넣기',()=>{
+    const editItems=state.layer==='structures'?edit:editRows;
+    if(editItems('항목 붙여넣기',changes=>{
       const ids=new Set();
       for(const row of clip.data){
         const clone=translateItem(row,target.x-clip.origin.x,target.y-clip.origin.y);
-        clone.id=uniqueId(map,row.rect?'loc':row.start?row.kind:row.kind==='unit'?'unit':'prop');
+        const prefix=row.rect?'loc':row.start?row.kind:row.kind==='unit'?'unit':'prop';
+        clone.id=changes?nextRowId(prefix):uniqueId(map,prefix);
         if(clone.airborne)clone.z+=zOffset;
-        putRow(clone);ids.add(clone.id);
+        putRow(clone,changes);ids.add(clone.id);
       }
       state.selected=ids;
     }))refreshInspector();
@@ -1767,7 +1870,7 @@ function resetDialogTerrain() {
   if(!dialogPreview)return;
   const pose=dialogPreview;
   dialogPreview=null;
-  if(pendingFrame)finishQueued();else view.setMap(map,packet);
+  if(pendingFrame)finishQueued();else restoreViewport();
   view.restoreCamera(pose);
 }
 function resizeDialog() {
@@ -2127,14 +2230,26 @@ const actions={
     notice('CTE 시험장 예제를 열었습니다.');
   },
   undo:()=>{
+    if(pointer)finishPointer(undefined);
+    finishQueued();
     resetWorkflow();
-    const label=history.undo(map);
-    if(label){state.connector=null;cancelFlood();queueMap();queueRecovery();refreshInspector();notice(label+' 실행 취소');status();}
+    const label=history.undo(map,indexedRows);
+    if(label){
+      state.connector=null;cancelFlood();
+      if(history.lastRows)queueRowChanges(history.lastRows);else queueMap();
+      queueRecovery();refreshInspector();notice(label+' 실행 취소');status();
+    }
   },
   redo:()=>{
+    if(pointer)finishPointer(undefined);
+    finishQueued();
     resetWorkflow();
-    const label=history.redo(map);
-    if(label){state.connector=null;cancelFlood();queueMap();queueRecovery();refreshInspector();notice(label+' 다시 실행');status();}
+    const label=history.redo(map,indexedRows);
+    if(label){
+      state.connector=null;cancelFlood();
+      if(history.lastRows)queueRowChanges(history.lastRows);else queueMap();
+      queueRecovery();refreshInspector();notice(label+' 다시 실행');status();
+    }
   },
   copy:copySelection,cut:()=>copySelection()&&deleteSelection(),paste:()=>pasteSelection(),delete:deleteSelection,deleteInvalid,
   pasteOffset:()=>showDialog('고도 오프셋 붙여넣기',number('offset','고도 오프셋 m',0,'step="any"'),data=>pasteSelection(+data.get('offset')),'붙여넣기'),
@@ -2161,6 +2276,8 @@ function selectLayer(layer) {
   resetWorkflow();
   state.layer=layer;state.search='';state.assetCategory='all';state.rect=null;state.selected.clear();state.connector=null;
   state.floodPreview=null;
+  if(layer==='doodads')view.preloadAsset(state.asset);
+  if(layer==='units'&&state.building)view.preloadAsset(state.buildingAsset);
   structureFeedback();renderLayers();renderPalette();refreshInspector();updateOverlay();
 }
 function setMode(mode) {
@@ -2177,7 +2294,8 @@ function transformSelection(action) {
   if(!selectable())return;
   const full=action.startsWith('mirror')||state.mode!=='select'
     ||(state.layer==='terrain'?!state.rect:!state.selected.size);
-  edit(transformNames[action],()=>{
+  const editItems=full||state.layer==='terrain'||state.layer==='structures'?edit:editRows;
+  editItems(transformNames[action],changes=>{
     let next=map,rect=state.rect;
     const changedWater=new Set(),onWaterRemap=ids=>ids.forEach(id=>changedWater.add(id));
     if(full){
@@ -2202,7 +2320,7 @@ function transformSelection(action) {
           const [x,y]=transform(row.x,row.y),yaw=row.rotation??0;
           transformed={...row,x,y,rotation:turn?yaw-Math.PI/2:action==='flipX'?Math.PI-yaw:-yaw};
         }
-        putRow(transformed);
+        putRow(transformed,changes);
       }
     }
     state.rect=full?null:rect;
@@ -2250,6 +2368,7 @@ function buttonClick(e) {
       state.team=actor.team;
     }else if(d.category==='building'){state.building=true;state.buildingAsset=d.asset;}
     else state.asset=d.asset;
+    if(d.category!=='actor')view.preloadAsset(d.asset);
     renderPalette();updateOverlay();return;
   }
   if(d.waterId){chooseWater(d.waterId===state.waterId?null:map.water.find(row=>row?.id===d.waterId));return;}
@@ -2426,6 +2545,7 @@ async function init() {
     state:()=>({layer:state.layer,mode:state.mode,brush:state.ctrl?9:state.size,view:state.view,dirty:dirty(),
       issues:structuredClone(issues),selection:[...state.selected],bounds:view.bounds(),buildMs:[...performanceSamples],
       compile:structuredClone({stages:compileCache.stats??{},phases:compilePhases}),
+      objectEdits:structuredClone({stats:editStats,phases:editPhases,rowHistoryMs,minimapMs}),render:view.stats(),
       camera:view.cameraPose(),
       hydrology:packet?.hydrology?structuredClone({
         outlets:packet.hydrology.outlets,generated:packet.hydrology.generated?.map(row=>row.id),

@@ -3,9 +3,9 @@ import {buildWorldTerrain,createTerrainMaterialPool} from '../src/world3d-terrai
 import {terrainArt} from '../src/world3d-surface-art.mjs';
 import {worldCoordinates} from '../src/world3d-coordinates.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
-import {createCteMovement} from '../src/cte/movement.mjs';
+import {createCteMovement,createCtePlacementIndex} from '../src/cte/movement.mjs';
 import {cteRuntimeMap} from '../src/cte/map.mjs';
-import {buildWorldProps} from '../src/world3d-props.mjs';
+import {buildWorldProps,createWorldPropBatches} from '../src/world3d-props.mjs';
 import {objectArt} from '../src/world3d-object-art.mjs';
 import {loadWorldActors} from '../src/world3d-actors.mjs';
 import {cteActor} from '../src/cte/editor-actors.mjs';
@@ -119,8 +119,10 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
   let packet,source,collision,movement,cells,map,terrain,wh=1,ww=1,scope=80;
   let frame=0,waterTimer=0,waterInterval=0,disposed=false,redrawGuides=true,redrawMarks=true,redrawBrush=true;
   let redrawWaterMarks=true,redrawWaterGesture=true,redrawDomain=true,redrawAuthor=true;
-  let overlay={},objectPoints=[],invalid=new Set(),assetLibrary,actorRenderer;
-  let propReports=[],propStamp,propsTask=0,actorsTask=0;
+  const propControllers=[props,buildings].map(group=>createWorldPropBatches(group,finish));
+  const frameCpuMs=[],pickMs=[];
+  let overlay={},invalid=new Set(),assetLibrary,actorRenderer,actorsTask=0;
+  let objectPoints=new Map(),actorRows=new Map(),structureRows=new Map(),fallbackPoints=createCtePlacementIndex();
   let ghostKey,ghostTask=0,ghostReport,ghostActors,ghostMaterials=[];
   let lookPreset=null,selectionKey,brushKey;
 
@@ -264,16 +266,21 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     }
     const worldHit=pick(clientX,clientY,{inspect:false});
     const limit=worldHit?raycaster.ray.origin.distanceTo(toThree(worldHit))+.08:Infinity;
-    const group=layer==='units'?[actorsGroup,buildings]:layer==='doodads'?[props]:[];
-    for(const hit of raycaster.intersectObjects(group,true)){
-      if(hit.distance>limit)break;
-      let id=hit.object.userData.objectIds?.[hit.instanceId];
+    const prop=layer==='units'?propControllers[1].pick(raycaster.ray,limit):
+      layer==='doodads'?propControllers[0].pick(raycaster.ray,limit):null;
+    if(layer==='units')for(const hit of raycaster.intersectObject(actorsGroup,true)){
+      if(hit.distance>Math.min(limit,prop?.distance??Infinity))break;
+      let id;
       for(let parent=hit.object;parent&&!id;parent=parent.parent)id=parent.userData.unitId;
-      const row=objectPoints.find(candidate=>candidate.id===id);
+      const row=objectPoints.get(id);
       if(row)return row;
     }
+    if(prop&&objectPoints.has(prop.id))return objectPoints.get(prop.id);
     let nearest=null,distance=Infinity;
-    for(const row of objectPoints){
+    const candidates=layer==='structures'?structureRows.values():worldHit?fallbackPoints.query({
+      x:worldHit.x,y:worldHit.y,radius:Math.max(4,span*.09)
+    }):[];
+    for(const row of candidates){
       const which=row.kind==='structure'?'structures':row.kind==='unit'||row.editorBuilding?'units':'doodads';
       if(layer!==which)continue;
       const p=screen(row.x,row.y,row.z);
@@ -521,7 +528,10 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
       label(marks,row.name||row.id,{x,y,z:zAt(x,y)+.26},selected.has(row.id)?color.selection:color.location,
         Math.max(.24,span/wh*19));
     }
-    for(const row of objectPoints){
+    const marked=new Set([...invalid,...actorRows.keys(),...selected]);
+    for(const id of marked){
+      const row=objectPoints.get(id);
+      if(!row)continue;
       const which=row.kind==='structure'?'structures':row.kind==='unit'||row.editorBuilding?'units':'doodads';
       if(!settings.visible[which])continue;
       const broken=row.invalid||invalid.has(row.id);
@@ -541,7 +551,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     if(settings.visible.structures)for(const row of source.structures){
       if(row?.start&&row.end&&(row.invalid||invalid.has(row.id)||selected.has(row.id))){
         const target=invalid.has(row.id)?problems:selection;
-        const fall=objectPoints.find(p=>p.id===row.id)?.path;
+        const fall=objectPoints.get(row.id)?.path;
         const path=fall??[position(row.start),position(row.end)];
         for(let i=1;i<path.length;i++)draped(target,path[i-1],path[i]);
       }
@@ -598,6 +608,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
 
   function draw(now) {
     frame=0;if(!packet||disposed)return;
+    const start=performance.now();
     if(redrawGuides){redrawGuides=false;buildGuides();}
     if(redrawMarks){redrawMarks=false;buildMarks();}
     if(redrawBrush){redrawBrush=false;buildBrush();updateGhost();}
@@ -606,16 +617,28 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     if(redrawDomain){redrawDomain=false;buildDomain();}
     if(redrawAuthor){redrawAuthor=false;buildAuthorMarks();}
     terrain.update(reducedMotion.matches?0:now/1000,true);
+    for(const controller of propControllers)controller.updateCamera(camera,wh);
     renderer.render(scene,camera);
+    frameCpuMs.push(performance.now()-start);
+    if(frameCpuMs.length>240)frameCpuMs.shift();
   }
 
-  function setMap(nextSource,nextPacket) {
+  function storePoint(row) {
+    objectPoints.set(row.id,row);
+    if(row.kind==='unit')actorRows.set(row.id,row);
+    else actorRows.delete(row.id);
+    if(row.kind==='structure')structureRows.set(row.id,row);
+    if(row.kind==='unit'||row.invalid||!row.visual)fallbackPoints.add(row);
+    else fallbackPoints.remove(row.id);
+  }
+
+  function setMap(nextSource,nextPacket,{points, movement:movementOverride,issues}={}) {
     const changedGrid=!packet||JSON.stringify(packet.cte.grid)!==JSON.stringify(nextPacket.cte.grid);
     const changedGeometry=!sameSurfaces(packet,nextPacket);
     source=nextSource;packet=nextPacket;
     map=cteRuntimeMap(packet);
     collision=packet.editorCollision??buildWorldCollision(packet);
-    movement=packet.editorMovement??createCteMovement(packet,collision);
+    movement=movementOverride??packet.editorMovement??createCteMovement(packet,collision);
     if(changedGeometry){
       terrain?.dispose();
       const spatial=worldCoordinates(map,packet,collision);
@@ -630,8 +653,9 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
       scope=Math.max(65,Math.hypot(right-left,bottom-top)+(high-low||0));
       updateCamera();
     }
-    invalid=new Set((packet.diagnostics??[]).map(row=>row.id));
-    objectPoints=[...packet.placements,...packet.draftPlacements??[]];
+    invalid=new Set((issues??packet.diagnostics??[]).map(row=>row.id));
+    objectPoints=new Map();actorRows=new Map();structureRows=new Map();fallbackPoints=createCtePlacementIndex();
+    for(const row of points??[...packet.placements,...packet.draftPlacements??[]])storePoint(row);
     const waterLevels=new Map(source.water.map(row=>[row.id,row.level]));
     for(const row of source.structures){
       const start=position(row?.start),end=position(row?.end);
@@ -640,9 +664,10 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
       const lip=Array.isArray(row.lip)&&row.lip.length>=2&&row.lip.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite))
         ?row.lip:[row.start,row.end];
       const path=row.kind==='waterfall'?lip.map(p=>({...position(p),z:waterLevels.get(row.from)})):null;
-      objectPoints.push({id:row.id,kind:'structure',x,y,z:zAt(x,y),radius:.5,path});
+      storePoint({id:row.id,kind:'structure',x,y,z:zAt(x,y),radius:.5,path});
     }
-    updateModels();
+    updateProps([...objectPoints.values()]);
+    updateActors();
     useLook();
     if(changedGeometry||settings.walk)redrawGuides=true;
     redrawMarks=redrawBrush=redrawWaterMarks=redrawWaterGesture=redrawDomain=redrawAuthor=true;
@@ -659,39 +684,53 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     return changedGeometry;
   }
 
-  function updateModels() {
-    const normalized=cteRuntimeMap({...packet,placements:[...packet.placements,...packet.draftPlacements??[]]});
-    normalized.objects=normalized.objects.filter(row=>row.width&&row.height);
-    const stamp=JSON.stringify(normalized.objects.map(o=>[o.id,o.asset,o.x,o.y,o.width,o.height,
-      o.cteAnchor.z,o.cteAnchor.rotation,o.cteAnchor.editorBuilding]));
-    if(stamp!==propStamp){
-      propStamp=stamp;
-      const task=++propsTask;
-      const pending=[props,buildings].map(async (to,i)=>{
-        const group=new THREE.Group();
-        const objects=normalized.objects.filter(o=>Number(Boolean(o.cteAnchor.editorBuilding))===i);
-        const report=objects.length?await buildWorldProps({...normalized,objects},group,terrain,finish):null;
-        return {to,group,report};
-      });
-      Promise.allSettled(pending).then(results=>{
-        for(const [i,settled] of results.entries()){
-          if(settled.status==='rejected'){
-            if(task===propsTask)onError(settled.reason);
-            continue;
-          }
-          const {to,group,report}=settled.value;
-          if(disposed||task!==propsTask){report?.dispose();continue;}
-          propReports[i]?.dispose();propReports[i]=report;
-          to.clear();to.add(group);
-        }
-        schedule();
-      });
+  function updateProps(rows,removed) {
+    const normalized=cteRuntimeMap({...packet,placements:rows});
+    const upsert=[[],[]],remove=[[],[]];
+    for(const row of normalized.objects){
+      if(!row.width||!row.height)continue;
+      upsert[Number(Boolean(row.cteAnchor.editorBuilding))].push(row);
     }
+    if(removed)for(const row of removed){
+      if(row.kind==='doodad')remove[Number(Boolean(row.editorBuilding))].push(row.id);
+    }
+    propControllers.forEach((controller,i)=>{
+      if(removed&&!upsert[i].length&&!remove[i].length)return;
+      const operation=removed?controller.updateObjects(normalized,terrain,{upsert:upsert[i],remove:remove[i]}):
+        controller.setMap({...normalized,objects:upsert[i]},terrain);
+      operation.then(schedule,error=>{if(!disposed)onError(error);});
+    });
+  }
 
-    const rows=objectPoints.filter(row=>row.kind==='unit');
+  function updateEntities(nextSource,{upsert,remove},invalidIds,{locations=false}={}) {
+    source=nextSource;
+    const removed=[];
+    let changedActors=false;
+    for(const id of remove){
+      const old=objectPoints.get(id);
+      if(!old)continue;
+      removed.push(old);objectPoints.delete(id);fallbackPoints.remove(id);
+      changedActors=actorRows.delete(id)||changedActors;
+    }
+    for(const row of upsert){
+      const old=objectPoints.get(row.id);
+      if(old?.kind==='doodad'&&(row.kind!==old.kind||Boolean(row.editorBuilding)!==Boolean(old.editorBuilding)||!row.visual))removed.push(old);
+      changedActors=changedActors||row.kind==='unit'||old?.kind==='unit';
+      storePoint(row);
+    }
+    if(upsert.length||removed.length)updateProps(upsert,removed);
+    if(changedActors)updateActors();
+    invalid=invalidIds;
+    if(settings.walk&&(upsert.length||remove.length))redrawGuides=true;
+    if(locations||upsert.length||remove.length)redrawMarks=true;
+    schedule();
+  }
+
+  function updateActors() {
+    const rows=[...actorRows.values()];
     const task=++actorsTask;
     if(!rows.length){
-      actorRenderer?.dispose();return;
+      actorRenderer?.dispose();actorRenderer=null;return;
     }
     assetLibrary??=loadWorldActors(topview,finish,[]);
     assetLibrary.then(async library=>{
@@ -893,10 +932,25 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
   function dispose() {
     if(disposed)return;
     disposed=true;resize.disconnect();clearInterval(waterTimer);cancelAnimationFrame(frame);
-    actorRenderer?.dispose();for(const report of propReports)report?.dispose();
+    actorRenderer?.dispose();for(const controller of propControllers)controller.dispose();
     dropGhost();terrain?.dispose();materials.dispose();
     for(const group of [guides,marks,brushLayer,waterMarks,waterGesture,domainMarks,authorMarks,placedPreview])clear(group);
     renderer.dispose();
   }
-  return {setMap,setOptions,pick,pickObject,pointOnPlane,setOverlay,pan,orbit,zoom,focus,fit,resetCamera,cameraPose,restoreCamera,bounds,screen,dispose};
+  function stats() {
+    const {render,memory,programs}=renderer.info;
+    return {calls:render.calls,triangles:render.triangles,geometries:memory.geometries,textures:memory.textures,
+      programs:programs.length,frameCpuMs:[...frameCpuMs],pickMs:[...pickMs],props:propControllers.map(controller=>controller.stats())};
+  }
+  return {setMap,updateEntities,stats,setOptions,pick,pointOnPlane,setOverlay,pan,orbit,zoom,focus,fit,resetCamera,cameraPose,restoreCamera,bounds,screen,dispose,
+    preloadAsset(asset){
+      const group=catalog[asset]?.type==='building'?1:0;
+      propControllers[group].preload(catalog[asset]?.art??asset)?.catch(onError);
+    },
+    pickObject(...args){
+      const started=performance.now(),row=pickObject(...args);
+      pickMs.push(performance.now()-started);
+      if(pickMs.length>240)pickMs.shift();
+      return row;
+    }};
 }

@@ -651,7 +651,7 @@ function resolveCteSupport(row,{collision,movement,bounds,playBounds,doodads={}}
     ...(prop?{visual:doodadVisual(prop,scale)}:{}),...(foundations?{foundations}:{})};
 }
 
-function validatePlacementOverlap(placed,others) {
+export function validatePlacementOverlap(placed,others) {
   const {id,x,y,z}=placed;
   for(const other of others)
     if(other.id!==id)check(Math.abs(z-other.z)>2||!placementOverlaps(placed,other),
@@ -672,6 +672,13 @@ export function draftCtePlacement(row,collision,doodads) {
     (collision.support(row.x,row.y,Infinity,f=>f.landable)?.z??0)+(finite(row.zOffset)?row.zOffset:0);
   const scale=finite(row.scale)&&row.scale>0?row.scale:1;
   return {...row,z,scale,invalid:true,...(prop?{visual:doodadVisual(prop,scale)}:{})};
+}
+
+export function validateCteLocation(location,[left,top,right,bottom]) {
+  const r=location.rect;
+  check(typeof location.name==='string'&&typeof location.note==='string'&&r&&[r.x,r.y,r.width,r.height].every(finite)
+    &&r.width>0&&r.height>0&&r.x>=left&&r.y>=top&&r.x+r.width<=right+EPS&&r.y+r.height<=bottom+EPS,
+    location.id,'invalid location rectangle, name or note');
 }
 
 // On terrain edits, retain known supports outside changed cell fans. Wet
@@ -822,10 +829,8 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
     }
   }
   for(const location of locations)attempt(location,'locations',()=>{
-    const id=claim(location,'locations'), r=location.rect;
-    check(typeof location.name==='string'&&typeof location.note==='string'&&r&&[r.x,r.y,r.width,r.height].every(finite)
-      &&r.width>0&&r.height>0&&r.x>=x&&r.y>=y&&r.x+r.width<=bounds[2]+EPS&&r.y+r.height<=bounds[3]+EPS,
-      id,'invalid location rectangle, name or note');
+    claim(location,'locations');
+    validateCteLocation(location,bounds);
   });
   const cte={schemaVersion:CTE_SCHEMA,mapId:source.mapId,grid:{width:w,height:h,cellMeters:m,origin:[x,y]},
     terrainSurfaceId:terrain.surfaceId,voidMask:terrain.voidMask,cliffs,links,playBounds,
@@ -836,12 +841,13 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
       ()=>collisionFor(mesh,bounds)):terrainCollision;
   if(memo&&!hasStructuralFaces)delete memo.sceneCollision;
   const movement=createCteMovement({cte,bounds},collision);
-  const placements=[],placementIndex=createCtePlacementIndex();
+  const placements=[],placementIndex=createCtePlacementIndex(),placementCandidates=draft?[]:null;
   const supportFor=draftSupports(memo,source,geometry,{collision,movement,doodads});
   for(const row of entities) {
     const placed=attempt(row,'entities',()=>{
       claim(row,'entities');
       const support=supportFor(row);
+      placementCandidates?.push(support);
       return validatePlacementOverlap(support,placementIndex.query(support));
     });
     if(placed){
@@ -885,6 +891,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
   if(draft)Object.defineProperties(packet,{
     editorCollision:{value:collision},
     editorSupportMovement:{value:movement},
+    editorPlacementCandidates:{value:placementCandidates},
     editorMovement:{value:placements.some(p=>p.blocksMovement)?createCteMovement(packet,collision,{placementIndex}):movement},
     editorWaters:{value:regions},
     editorWaterfallCandidates:{value:candidates??[]}

@@ -1,5 +1,7 @@
 import {THREE, GLTFLoader} from '../characters/world-api.mjs';
 import {loadPropVariant,objectFinish} from './world3d-object-art.mjs';
+import {worldPropBatches} from './world3d-prop-batches.mjs';
+import {propLods} from './world3d-prop-lods.mjs';
 
 const folder = new URL('../assets/world3d/props/', import.meta.url);
 const act1Folder = new URL('../assets/world3d/act1/', import.meta.url);
@@ -143,8 +145,11 @@ function sceneryTransform(map, terrain, object) {
   if (asset === 'ruin_gate'&&!map.meta.cte) {
     return {key: asset, ...gateTransform(map, terrain, object)};
   }
-  const at = terrain.position(object.x * map.cell, object.y * map.cell);
-  if(object.cteAnchor)at.y=object.cteAnchor.z;
+  const anchor=object.cteAnchor;
+  const at=Number.isFinite(anchor?.x)&&Number.isFinite(anchor?.y)
+    ?new THREE.Vector3(anchor.x,anchor.z,anchor.y)
+    :terrain.position(object.x*map.cell,object.y*map.cell);
+  if(anchor)at.y=anchor.z;
   if(asset==='broken_pier'&&object.deck){
     const deck=map.decks.find(row=>row.id===object.id);
     const start=atlasPoint(map,terrain,deck.start,deck.level);
@@ -212,7 +217,108 @@ function sceneryTransform(map, terrain, object) {
   return {key: asset, at, yaw, slope, scale: [size, size, size]};
 }
 
-export async function buildWorldProps(map, group, terrain, art, animatedGate) {
+export function createWorldPropBatches(group,art,options={}){
+  const profiles=new Map(),legacy=new Map(),owned=new Set();
+  let disposed=false;
+  function releaseMaterials(){
+    for(const material of owned)material.dispose();
+  }
+  const useMaterial=(model,material)=>{
+    if(model.material!==material){
+      if(disposed)material.dispose();
+      else owned.add(material);
+    }
+    return {model,material};
+  };
+  function profileFor(asset){
+    const files=art?.q2&&propLods[asset];
+    if(!files?.length)return null;
+    const key=files[0];
+    if(!profiles.has(key)){
+      const task=Promise.all(files.map(async file=>{
+        const models=await loadPropVariant(file.replace(/\.glb$/,''),folder);
+        return models.map(model=>{
+          if(!art.rockMaps&&asset.startsWith('rock')){
+            const material=model.material.clone();
+            material.normalMap=null;
+            material.roughnessMap=null;
+            return useMaterial(model,material);
+          }
+          return {model,material:model.material};
+        });
+      })).catch(error=>{profiles.delete(key);throw error;});
+      profiles.set(key,task);
+    }
+    return profiles.get(key);
+  }
+  function fallbackFor(key,terrain){
+    if(!legacy.has(key)){
+      const task=(async()=>{
+        if(key.startsWith('act1:')){
+          const models=await loadAct1Prop(key.slice(5));
+          return [models.map(model=>({model,material:model.material}))];
+        }
+        let models;
+        const granite=key==='rock'&&art?.rock;
+        if(granite)models=await loadPropVariant(art.q2?'rock-q2':'rock-q',folder);
+        else models=(await loadAssets()).get(key);
+        if(!models?.length)throw Error('Missing Yeonmok GLB mesh for '+key);
+        if(key==='pine'&&art?.pine){
+          const canopy=await loadPropVariant('pine-canopy-'+art.pine,folder);
+          models=[...models.filter(model=>!model.name.includes('needle_cohorts')),...canopy];
+        }
+        if(!art?.finish)return [models.map(model=>({model,material:model.material}))];
+        await terrain.ready;
+        const stone=terrain.textures.get('cc0-granite-color');
+        const normal=art.rockMaps?terrain.textures.get('cc0-granite-normal'):null;
+        const rough=art.rockMaps?terrain.textures.get('cc0-granite-rough'):null;
+        return [models.map(model=>{
+          if(!granite)return useMaterial(model,objectFinish(model,key,stone,art.q2));
+          const material=model.material.clone();
+          if(stone)material.map=stone;
+          else material.color.setHex(0x9f9f92);
+          if(normal&&rough){
+            material.normalMap=normal;
+            material.roughnessMap=rough;
+            material.normalScale.setScalar(.56);
+          }
+          return useMaterial(model,material);
+        })];
+      })().catch(error=>{legacy.delete(key);throw error;});
+      legacy.set(key,task);
+    }
+    return legacy.get(key);
+  }
+  const controller=worldPropBatches(group,async(map,terrain,object)=>{
+    const transform=sceneryTransform(map,terrain,object);
+    const tiers=await (profileFor(object.modelAsset??object.asset)??fallbackFor(transform.key,terrain));
+    return {transform,tiers,shadow:tiers[Math.min(2,tiers.length-1)]};
+  },{
+    ...options,
+    releaseMaterials,
+    disposeMaterials(){
+      disposed=true;
+      releaseMaterials();
+      owned.clear();
+    },
+  });
+  controller.preload=asset=>profileFor(asset);
+  return controller;
+}
+
+export async function buildWorldProps(map,group,terrain,art,animatedGate,options){
+  if(!map.meta.cte)return buildLegacyWorldProps(map,group,terrain,art,animatedGate);
+  const controller=createWorldPropBatches(group,art,{...options,animatedGate});
+  try{
+    await controller.setMap(map,terrain);
+    return controller;
+  }catch(error){
+    controller.dispose();
+    throw error;
+  }
+}
+
+async function buildLegacyWorldProps(map, group, terrain, art, animatedGate) {
   const [entries,canopy,granite] = await Promise.all([
     loadAssets(),loadPropVariant(art?.pine?'pine-canopy-'+art.pine:null,folder),
     loadPropVariant(art?.rock?(art.q2?'rock-q2':'rock-q'):null,folder),
