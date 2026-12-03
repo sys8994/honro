@@ -1,5 +1,6 @@
 import {THREE} from '../characters/world-api.mjs';
 import {afternoon,readWorldLook} from './world3d-look.mjs';
+import {propShadowLayer} from './world3d-prop-batches.mjs';
 
 const reference={
   sun:0xf5ecd8, strength:2.12, direction:[-15,26,8],
@@ -74,8 +75,13 @@ export function worldLight(world, renderer, landscape, props, artLamp=null) {
   const drawShadow=renderer.shadowMap.render.bind(renderer.shadowMap);
   if(casting){
     renderer.info.autoReset=false;
-    renderer.shadowMap.render=(...args)=>{
-      drawShadow(...args);
+    renderer.shadowMap.render=(lights,scene,camera)=>{
+      // The depth pass uses the light frustum, but Three checks layer masks
+      // against the main camera. Keep static prop casters exclusive to this pass.
+      const mask=camera.layers.mask;
+      camera.layers.enable(propShadowLayer);
+      try{drawShadow(lights,scene,camera);}
+      finally{camera.layers.mask=mask;}
       shadowCalls=renderer.info.render.calls;
       shadowTriangles=renderer.info.render.triangles;
       if(shadowCalls){

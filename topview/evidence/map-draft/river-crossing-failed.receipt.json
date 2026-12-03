@@ -1,0 +1,534 @@
+{
+  "anchors": [
+    {
+      "depth": 0,
+      "gradable": false,
+      "id": "west-bank",
+      "maxSlopeMeasured": 20.059750241897383,
+      "moved": 0.5333333333333338,
+      "ok": true,
+      "shift": 0,
+      "siteRadius": 1.5,
+      "slope": 20.059750241897383,
+      "surfaceId": "ground",
+      "target": 1.630705024201635,
+      "valid": true,
+      "wet": false,
+      "x": 18.233333333333334,
+      "xy": [
+        18.5,
+        30.5
+      ],
+      "y": 30.0381197846483,
+      "z": 1.630705024201635
+    },
+    {
+      "depth": 0,
+      "gradable": false,
+      "id": "east-bank",
+      "maxSlopeMeasured": 8.643042569896535,
+      "moved": 0,
+      "ok": true,
+      "shift": 0,
+      "siteRadius": 1.5,
+      "slope": 8.643042569896535,
+      "surfaceId": "ground",
+      "target": 0.7046450000000001,
+      "valid": true,
+      "wet": false,
+      "x": 39.5,
+      "xy": [
+        39.5,
+        30.5
+      ],
+      "y": 30.5,
+      "z": 0.7046450000000001
+    },
+    {
+      "depth": 0,
+      "gradable": false,
+      "id": "east-watch",
+      "maxSlopeMeasured": 2.987057857588616,
+      "moved": 0,
+      "ok": true,
+      "shift": 0,
+      "siteRadius": 1.4,
+      "slope": 2.987057857588616,
+      "surfaceId": "ground",
+      "target": 0.8628709999999999,
+      "valid": true,
+      "wet": false,
+      "x": 48.5,
+      "xy": [
+        48.5,
+        42.5
+      ],
+      "y": 42.5,
+      "z": 0.8628709999999999
+    },
+    {
+      "depth": null,
+      "gradable": false,
+      "id": "flooded-site",
+      "issue": "water exceeds the walk depth",
+      "maxSlopeMeasured": 9.172029981627729,
+      "moved": 0,
+      "ok": false,
+      "reason": "water exceeds the walk depth",
+      "siteRadius": 0,
+      "slope": 9.172029981627729,
+      "surfaceId": "ground",
+      "target": -1.24998,
+      "valid": false,
+      "wet": true,
+      "x": 29,
+      "xy": [
+        29,
+        27
+      ],
+      "y": 27,
+      "z": -1.24998
+    }
+  ],
+  "catalogHash": "a946ba2e",
+  "diagnostics": [
+    {
+      "hard": false,
+      "id": "flooded-site",
+      "kind": "anchor",
+      "message": "water exceeds the walk depth",
+      "status": "fail",
+      "xy": [
+        29,
+        27
+      ]
+    },
+    {
+      "hard": true,
+      "id": "ravine-flow",
+      "kind": "outletConnected",
+      "message": "outletConnected",
+      "status": "pass",
+      "xy": [
+        29,
+        18
+      ]
+    },
+    {
+      "hard": true,
+      "id": "bridge-path",
+      "kind": "routeConnected",
+      "message": "routeConnected",
+      "status": "pass",
+      "xy": {
+        "surfaceId": "ground",
+        "x": 18.2333,
+        "y": 30.0381,
+        "z": 1.6307
+      }
+    },
+    {
+      "hard": true,
+      "id": "flooded-site",
+      "kind": "anchorDry",
+      "message": "anchorDry",
+      "status": "fail",
+      "xy": [
+        29,
+        27
+      ]
+    }
+  ],
+  "generatorVersion": "map-draft-v1",
+  "ok": false,
+  "planHash": "5648678c",
+  "protection": null,
+  "routes": [
+    {
+      "actorRadius": 0.36,
+      "backward": true,
+      "cells": [
+        [
+          17,
+          29
+        ],
+        [
+          18,
+          29
+        ],
+        [
+          19,
+          29
+        ],
+        [
+          20,
+          29
+        ],
+        [
+          21,
+          29
+        ],
+        [
+          22,
+          29
+        ],
+        [
+          23,
+          29
+        ],
+        [
+          24,
+          29
+        ],
+        [
+          25,
+          29
+        ],
+        [
+          26,
+          29
+        ],
+        [
+          27,
+          29
+        ],
+        [
+          28,
+          29
+        ],
+        [
+          29,
+          29
+        ],
+        [
+          30,
+          29
+        ],
+        [
+          31,
+          29
+        ],
+        [
+          32,
+          29
+        ],
+        [
+          33,
+          29
+        ],
+        [
+          34,
+          29
+        ],
+        [
+          35,
+          29
+        ],
+        [
+          36,
+          29
+        ],
+        [
+          37,
+          29
+        ],
+        [
+          38,
+          29
+        ],
+        [
+          39,
+          29
+        ],
+        [
+          17,
+          30
+        ],
+        [
+          18,
+          30
+        ],
+        [
+          19,
+          30
+        ],
+        [
+          20,
+          30
+        ],
+        [
+          21,
+          30
+        ],
+        [
+          22,
+          30
+        ],
+        [
+          23,
+          30
+        ],
+        [
+          24,
+          30
+        ],
+        [
+          25,
+          30
+        ],
+        [
+          26,
+          30
+        ],
+        [
+          27,
+          30
+        ],
+        [
+          28,
+          30
+        ],
+        [
+          29,
+          30
+        ],
+        [
+          30,
+          30
+        ],
+        [
+          31,
+          30
+        ],
+        [
+          32,
+          30
+        ],
+        [
+          33,
+          30
+        ],
+        [
+          34,
+          30
+        ],
+        [
+          35,
+          30
+        ],
+        [
+          36,
+          30
+        ],
+        [
+          37,
+          30
+        ],
+        [
+          38,
+          30
+        ],
+        [
+          39,
+          30
+        ],
+        [
+          40,
+          30
+        ],
+        [
+          37,
+          31
+        ],
+        [
+          38,
+          31
+        ],
+        [
+          39,
+          31
+        ]
+      ],
+      "connected": true,
+      "crossing": {
+        "id": "river-bridge",
+        "kind": "bridge",
+        "width": 2.8
+      },
+      "earthwork": {
+        "area": 133,
+        "changedVertices": 94,
+        "cut": 11.7773,
+        "fill": 5.3834,
+        "maxHeightChange": 0.7733,
+        "meanHeightChange": 0.1826
+      },
+      "forward": true,
+      "gradedSpans": 0,
+      "id": "bridge-path",
+      "issues": [],
+      "length": 21.3164,
+      "maxCrossSlope": 4.2855,
+      "maxGrade": 20.0282,
+      "paintedCells": 22,
+      "parts": [
+        [
+          {
+            "surfaceId": "ground",
+            "x": 18.2333,
+            "y": 30.0381,
+            "z": 1.6307
+          },
+          {
+            "surfaceId": "ground",
+            "x": 21,
+            "y": 30,
+            "z": 0.7
+          }
+        ],
+        [
+          {
+            "surfaceId": "ground",
+            "x": 21,
+            "y": 30,
+            "z": 0.7
+          },
+          {
+            "surfaceId": "river-bridge",
+            "x": 29,
+            "y": 30,
+            "z": 0.615
+          },
+          {
+            "surfaceId": "ground",
+            "x": 37,
+            "y": 30,
+            "z": 0.7
+          }
+        ],
+        [
+          {
+            "surfaceId": "ground",
+            "x": 37,
+            "y": 30,
+            "z": 0.7
+          },
+          {
+            "surfaceId": "ground",
+            "x": 39.5,
+            "y": 30.5,
+            "z": 0.7046
+          }
+        ]
+      ],
+      "points": [
+        {
+          "surfaceId": "ground",
+          "x": 18.2333,
+          "y": 30.0381,
+          "z": 1.6307
+        },
+        {
+          "surfaceId": "ground",
+          "x": 21,
+          "y": 30,
+          "z": 0.7
+        },
+        {
+          "surfaceId": "river-bridge",
+          "x": 29,
+          "y": 30,
+          "z": 0.615
+        },
+        {
+          "surfaceId": "ground",
+          "x": 37,
+          "y": 30,
+          "z": 0.7
+        },
+        {
+          "surfaceId": "ground",
+          "x": 39.5,
+          "y": 30.5,
+          "z": 0.7046
+        }
+      ],
+      "required": true,
+      "skippedGradeSpans": 0,
+      "skippedSpans": 0,
+      "status": "pass",
+      "width": 2.8
+    }
+  ],
+  "seed": 73021,
+  "stages": {
+    "assessment": 678.91,
+    "checks": 248.8
+  },
+  "terrain": {
+    "cliffs": 10,
+    "max": 3.694604,
+    "min": -1.25,
+    "p05": -0.478435,
+    "p50": 0.766895,
+    "p95": 2.107038
+  },
+  "water": {
+    "basins": [
+      {
+        "area": 77.51474245289454,
+        "cells": 104,
+        "id": "upper-pool",
+        "level": 0.8,
+        "ok": true,
+        "seed": {
+          "x": 29,
+          "y": 10
+        }
+      },
+      {
+        "area": 111.56507020717025,
+        "cells": 145,
+        "id": "river-pool",
+        "level": 0,
+        "ok": true,
+        "seed": {
+          "x": 29,
+          "y": 30
+        }
+      }
+    ],
+    "diagnostics": [],
+    "outlets": [
+      {
+        "connected": true,
+        "direction": [
+          0,
+          1
+        ],
+        "directionError": 0,
+        "drop": 0.8,
+        "freefall": true,
+        "from": "upper-pool",
+        "id": "ravine-flow",
+        "lowerZ": 0,
+        "ok": true,
+        "openDrain": false,
+        "outletId": "flow-upper-pool-5872",
+        "receivers": [
+          "river-pool"
+        ],
+        "to": "river-pool",
+        "types": [
+          "freefall"
+        ],
+        "upperZ": 0.8,
+        "width": 4.2978119791482,
+        "xy": [
+          29,
+          18
+        ]
+      }
+    ]
+  }
+}

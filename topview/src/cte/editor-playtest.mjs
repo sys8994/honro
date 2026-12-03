@@ -1,4 +1,4 @@
-import {buildCtePacket,loadCteMap,serializeCteMap} from './map.mjs';
+import {buildCtePacket,cteRevisionPayload,loadCteMap,serializeCteMap} from './map.mjs';
 import {cteActor} from './editor-actors.mjs';
 
 export const CTE_EDITOR_TEST='cte-editor-test';
@@ -26,8 +26,7 @@ export async function loadCteEditorField(catalog,input=sessionStorage.getItem(pa
   // to associate with a revision and always mounts this in-memory packet.
   let elevationRevision='cte-editor-'+packet.cte.mapId;
   if(globalThis.crypto?.subtle){
-    const {collision,cte,placements,bounds,falls}=packet;
-    const payload=serializeCteMap({cte,bounds,collision,placements,falls});
+    const payload=serializeCteMap(cteRevisionPayload(packet));
     const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(payload));
     elevationRevision='cte1-'+Array.from(new Uint8Array(digest,0,8),n=>n.toString(16).padStart(2,'0')).join('');
   }

@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "generatorVersion": "map-draft-v1",
+  "mapId": "draft-southeast-cascade",
+  "title": "남동 물굽이와 두 산길 · 초안 C",
+  "seed": 72166,
+  "grid": {"width":80,"height":65,"cellMeters":1,"origin":[0,0]},
+  "playBounds": [6,6,74,60],
+  "cameraBounds": [2,2,78,63],
+  "tileset": "yeonmok",
+  "terrain": {"preset":"mixed","base":6.4,"range":7.8,"correlation":24,"detail":35},
+  "regions": [
+    {"id":"upper-mountain","shape":{"rect":[9,5,68,27]},"terrain":{"preset":"ridged","base":15.7,"range":4.6,"direction":22},"featherMeters":8},
+    {"id":"deep-valley","shape":{"rect":[31,36,77,62]},"terrain":{"preset":"basin","base":1,"range":3.3,"direction":44},"featherMeters":8,"ecology":{"density":1.1}},
+    {"id":"walk-in","shape":{"circle":{"center":[22,52],"radius":15}},"terrain":{"preset":"rolling","base":2,"range":1.7,"direction":27},"featherMeters":7},
+    {"id":"firing-shoulder","shape":{"polygon":[[21,33],[30,32],[39,36],[38,43],[29,47],[23,42]]},"terrain":{"preset":"rolling","base":4.7,"range":1.4,"direction":31},"featherMeters":7}
+  ],
+  "features": [
+    {"id":"high-spine","kind":"ridge","points":[[10,16],[23,11],[40,13],[56,11],[67,13]],"width":13,"amount":2.8},
+    {"id":"east-rock-rim","kind":"cliff","mode":"explicit","points":[[68,9],[70,16],[72,24]],"highSide":"left","width":7,"dropRange":[2.6,4.3]},
+    {"id":"low-ravine","kind":"valley","points":[[62,47],[65,53],[68,59]],"width":12,"amount":1.4}
+  ],
+  "anchors": [
+    {"id":"trailhead","xy":[18,56],"searchRadius":2,"siteRadius":1.8,"heightRange":[0,3]},
+    {"id":"ritual-shelf","xy":[40,52],"searchRadius":2,"siteRadius":2.2,"heightRange":[1,3]},
+    {"id":"firing-shelf","xy":[31,39],"searchRadius":2,"siteRadius":1.8,"heightRange":[4,6]},
+    {"id":"lower-watch","xy":[71,55],"searchRadius":2,"siteRadius":1.6,"heightRange":[0,4]}
+  ],
+  "water": [
+    {"id":"upper-pool","seed":[44,17],"level":15,"basinRadius":7,"depth":1.6},
+    {"id":"deep-receiver","seed":[61,43],"level":0,"basinRadius":8,"depth":2.25}
+  ],
+  "outlets": [
+    {"id":"southeast-fall","from":"upper-pool","to":"deep-receiver","lip":[48,28],"direction":[1,1],"widthRange":[7,11],"dropRange":[14,16]}
+  ],
+  "routes": [
+    {"id":"ritual-approach","from":"trailhead","to":"ritual-shelf","guide":[[18,56],[26,55],[34,53],[40,52]],"corridorMeters":6,"width":2.8,"maxSlope":22,"required":true},
+    {"id":"firing-approach","from":"trailhead","to":"firing-shelf","guide":[[18,56],[20,50],[24,44],[31,39]],"corridorMeters":7,"width":2.8,"maxSlope":22,"required":true}
+  ],
+  "ecology": {"profile":"yeonmok-mountain","density":0.82,"variation":0.35,"slopeAdapt":true,"allowCliff":true,"maxObjects":430},
+  "protectedAreas": [
+    {"id":"ritual-clear","shape":{"circle":{"center":[40,52],"radius":4}},"noScatter":true,"dry":true},
+    {"id":"firing-clear","shape":{"circle":{"center":[31,39],"radius":3.25}},"noScatter":true,"dry":true}
+  ],
+  "entities": [
+    {"id":"pilot-seolo","kind":"unit","asset":"seolo","team":"player","anchor":"trailhead","radius":0.26},
+    {"id":"pilot-hound","kind":"unit","asset":"hound","team":"enemy","anchor":"lower-watch","radius":0.28}
+  ],
+  "constraints": [
+    {"kind":"outletConnected","ref":"southeast-fall","hard":true},
+    {"kind":"routeConnected","ref":"ritual-approach","hard":true},
+    {"kind":"routeConnected","ref":"firing-approach","hard":true}
+  ]
+}

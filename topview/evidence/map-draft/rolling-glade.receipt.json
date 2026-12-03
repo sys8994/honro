@@ -1,0 +1,615 @@
+{
+  "anchors": [
+    {
+      "depth": 0,
+      "gradable": false,
+      "id": "trailhead",
+      "maxSlopeMeasured": 3.4515663552725337,
+      "moved": 0,
+      "ok": true,
+      "shift": 0,
+      "siteRadius": 2.1,
+      "slope": 3.4515663552725337,
+      "surfaceId": "ground",
+      "target": 1.710131,
+      "valid": true,
+      "wet": false,
+      "x": 14,
+      "xy": [
+        14,
+        37
+      ],
+      "y": 37,
+      "z": 1.710131
+    },
+    {
+      "depth": 0,
+      "gradable": false,
+      "id": "glade",
+      "maxSlopeMeasured": 9.944244020125462,
+      "moved": 0,
+      "ok": true,
+      "shift": 0,
+      "siteRadius": 2.8,
+      "slope": 9.944244020125462,
+      "surfaceId": "ground",
+      "target": 2.259254,
+      "valid": true,
+      "wet": false,
+      "x": 41,
+      "xy": [
+        41,
+        30
+      ],
+      "y": 30,
+      "z": 2.259254
+    }
+  ],
+  "catalogHash": "a946ba2e",
+  "diagnostics": [
+    {
+      "hard": true,
+      "id": "glade-path",
+      "kind": "routeConnected",
+      "message": "routeConnected",
+      "status": "pass",
+      "xy": {
+        "surfaceId": "ground",
+        "x": 14,
+        "y": 37,
+        "z": 1.7101
+      }
+    }
+  ],
+  "generatorVersion": "map-draft-v1",
+  "ok": true,
+  "packetFingerprint": "1926c26c",
+  "packetRevision": "cte1-eb88bae84523db6d",
+  "planHash": "efb3225e",
+  "protection": {
+    "ok": true,
+    "protectedVertices": 0
+  },
+  "routes": [
+    {
+      "actorRadius": 0.36,
+      "backward": true,
+      "cells": [
+        [
+          37,
+          29
+        ],
+        [
+          38,
+          29
+        ],
+        [
+          39,
+          29
+        ],
+        [
+          40,
+          29
+        ],
+        [
+          41,
+          29
+        ],
+        [
+          33,
+          30
+        ],
+        [
+          34,
+          30
+        ],
+        [
+          35,
+          30
+        ],
+        [
+          36,
+          30
+        ],
+        [
+          37,
+          30
+        ],
+        [
+          38,
+          30
+        ],
+        [
+          39,
+          30
+        ],
+        [
+          40,
+          30
+        ],
+        [
+          41,
+          30
+        ],
+        [
+          30,
+          31
+        ],
+        [
+          31,
+          31
+        ],
+        [
+          32,
+          31
+        ],
+        [
+          33,
+          31
+        ],
+        [
+          34,
+          31
+        ],
+        [
+          35,
+          31
+        ],
+        [
+          36,
+          31
+        ],
+        [
+          37,
+          31
+        ],
+        [
+          38,
+          31
+        ],
+        [
+          39,
+          31
+        ],
+        [
+          40,
+          31
+        ],
+        [
+          26,
+          32
+        ],
+        [
+          27,
+          32
+        ],
+        [
+          28,
+          32
+        ],
+        [
+          29,
+          32
+        ],
+        [
+          30,
+          32
+        ],
+        [
+          31,
+          32
+        ],
+        [
+          32,
+          32
+        ],
+        [
+          33,
+          32
+        ],
+        [
+          34,
+          32
+        ],
+        [
+          35,
+          32
+        ],
+        [
+          36,
+          32
+        ],
+        [
+          22,
+          33
+        ],
+        [
+          23,
+          33
+        ],
+        [
+          24,
+          33
+        ],
+        [
+          25,
+          33
+        ],
+        [
+          26,
+          33
+        ],
+        [
+          27,
+          33
+        ],
+        [
+          28,
+          33
+        ],
+        [
+          29,
+          33
+        ],
+        [
+          30,
+          33
+        ],
+        [
+          31,
+          33
+        ],
+        [
+          32,
+          33
+        ],
+        [
+          18,
+          34
+        ],
+        [
+          19,
+          34
+        ],
+        [
+          20,
+          34
+        ],
+        [
+          21,
+          34
+        ],
+        [
+          22,
+          34
+        ],
+        [
+          23,
+          34
+        ],
+        [
+          24,
+          34
+        ],
+        [
+          25,
+          34
+        ],
+        [
+          26,
+          34
+        ],
+        [
+          27,
+          34
+        ],
+        [
+          28,
+          34
+        ],
+        [
+          14,
+          35
+        ],
+        [
+          15,
+          35
+        ],
+        [
+          16,
+          35
+        ],
+        [
+          17,
+          35
+        ],
+        [
+          18,
+          35
+        ],
+        [
+          19,
+          35
+        ],
+        [
+          20,
+          35
+        ],
+        [
+          21,
+          35
+        ],
+        [
+          22,
+          35
+        ],
+        [
+          23,
+          35
+        ],
+        [
+          24,
+          35
+        ],
+        [
+          13,
+          36
+        ],
+        [
+          14,
+          36
+        ],
+        [
+          15,
+          36
+        ],
+        [
+          16,
+          36
+        ],
+        [
+          17,
+          36
+        ],
+        [
+          18,
+          36
+        ],
+        [
+          19,
+          36
+        ],
+        [
+          20,
+          36
+        ],
+        [
+          21,
+          36
+        ],
+        [
+          13,
+          37
+        ],
+        [
+          14,
+          37
+        ],
+        [
+          15,
+          37
+        ],
+        [
+          16,
+          37
+        ],
+        [
+          17,
+          37
+        ]
+      ],
+      "connected": true,
+      "earthwork": {
+        "area": 0,
+        "changedVertices": 0,
+        "cut": 0,
+        "fill": 0,
+        "maxHeightChange": 0,
+        "meanHeightChange": 0
+      },
+      "forward": true,
+      "gradedSpans": 0,
+      "id": "glade-path",
+      "issues": [],
+      "length": 27.8927,
+      "maxCrossSlope": 5.1243,
+      "maxGrade": 3.6329,
+      "paintedCells": 83,
+      "parts": [
+        [
+          {
+            "surfaceId": "ground",
+            "x": 14,
+            "y": 37,
+            "z": 1.7101
+          },
+          {
+            "surfaceId": "ground",
+            "x": 41,
+            "y": 30,
+            "z": 2.2593
+          }
+        ]
+      ],
+      "points": [
+        {
+          "surfaceId": "ground",
+          "x": 14,
+          "y": 37,
+          "z": 1.7101
+        },
+        {
+          "surfaceId": "ground",
+          "x": 41,
+          "y": 30,
+          "z": 2.2593
+        }
+      ],
+      "required": true,
+      "skippedGradeSpans": 0,
+      "skippedSpans": 0,
+      "status": "pass",
+      "width": 2.8
+    }
+  ],
+  "scatter": {
+    "accepted": 392,
+    "attempted": 537,
+    "byAsset": {
+      "bedrock": 8,
+      "deadfall": 1,
+      "fern": 47,
+      "mountain-grass": 65,
+      "pine_a": 66,
+      "pine_b": 57,
+      "rock_large": 12,
+      "rock_small": 37,
+      "schist": 21,
+      "shrub": 75,
+      "washstones": 3
+    },
+    "cliff": 0,
+    "density": 1.2,
+    "densityPerSquareMeter": 0.18,
+    "regions": {
+      "global": {
+        "accepted": 81,
+        "cliff": 0,
+        "skipped": {
+          "density": 504,
+          "overlap": 5,
+          "placement": 6,
+          "protected": 49,
+          "spacing": 20
+        },
+        "target": 133
+      },
+      "north-ridge": {
+        "accepted": 190,
+        "cliff": 0,
+        "skipped": {
+          "density": 853,
+          "overlap": 26,
+          "placement": 7,
+          "spacing": 37
+        },
+        "target": 274
+      },
+      "open-slope": {
+        "accepted": 39,
+        "cliff": 0,
+        "skipped": {
+          "density": 392,
+          "overlap": 2,
+          "protected": 21,
+          "protected-footprint": 1,
+          "spacing": 4
+        },
+        "target": 48
+      },
+      "saddle": {
+        "accepted": 82,
+        "cliff": 0,
+        "skipped": {
+          "density": 353,
+          "overlap": 18,
+          "protected": 96,
+          "protected-footprint": 2,
+          "spacing": 17
+        },
+        "target": 88
+      }
+    },
+    "skipped": {
+      "density": 2102,
+      "overlap": 51,
+      "placement": 13,
+      "protected": 166,
+      "protected-footprint": 3,
+      "spacing": 78
+    },
+    "target": 543
+  },
+  "seed": 53081,
+  "stages": {
+    "assessment": 191.77,
+    "checks": 581.98,
+    "materials": 198.29,
+    "routes": 994.69,
+    "scatter": 452.12,
+    "strict": 104.81,
+    "support": 103.6,
+    "terrain": 276.47,
+    "water": 0.17
+  },
+  "surface": {
+    "changed": 129,
+    "counts": {
+      "dirt": 34,
+      "grass": 2679,
+      "path": 83,
+      "rock": 95
+    },
+    "flowTriangles": 0,
+    "protected": 142
+  },
+  "terrain": {
+    "cliffEdges": 0,
+    "cliffs": 0,
+    "features": [
+      {
+        "amount": 2.2,
+        "blockedVertices": 0,
+        "id": "pine-crest",
+        "kind": "ridge",
+        "vertices": 513
+      }
+    ],
+    "heights": {
+      "max": 5.145036,
+      "mean": 2.528172,
+      "min": 1.543367
+    },
+    "max": 5.145036,
+    "min": 1.543367,
+    "p05": 1.689808,
+    "p50": 2.29181,
+    "p95": 4.205537,
+    "regions": [
+      {
+        "blendWeight": 590.685588,
+        "id": "saddle",
+        "preset": "pass",
+        "vertices": 901
+      },
+      {
+        "blendWeight": 760.310203,
+        "id": "open-slope",
+        "preset": "plain",
+        "vertices": 1095
+      },
+      {
+        "blendWeight": 1505.363309,
+        "id": "north-ridge",
+        "preset": "ridged",
+        "vertices": 1798
+      }
+    ],
+    "vertices": 3000
+  },
+  "water": {
+    "basins": [],
+    "diagnostics": [],
+    "outlets": []
+  }
+}

@@ -94,6 +94,20 @@ function landform(seed,length,detail,step,width,height,direction,sharpness) {
   };
 }
 
+// Stable metre-space calibration for combining fields. The Selection tool
+// retains its existing exact range normalization below.
+const fieldScales={
+  plain:[0,.91],rolling:[0,.46],ridged:[.78,.72],pass:[.72,.62],
+  escarpment:[0,.20],valley:[.84,.61],basin:[.74,.60],mixed:[.83,.65],
+};
+
+export function terrainWorldField(grid,{preset,range,base,correlation,detail,seed,direction,sharpness=50}) {
+  const {width,height,cellMeters,origin}=grid,w=width*cellMeters,h=height*cellMeters;
+  const form=landform(seed,Math.max(correlation,cellMeters*2),detail/100,cellMeters,w,h,direction,sharpness);
+  const [center,scale]=fieldScales[preset],cx=origin[0]+w/2,cy=origin[1]+h/2;
+  return (x,y)=>base+range*(form(x-cx,y-cy,preset)-center)*scale;
+}
+
 // Build a single curved editable rock face. The high fan and the low fan
 // retain independent real heights along each authored discontinuity.
 function addEscarpment(map,region,range,seed,direction) {
@@ -115,11 +129,19 @@ function addEscarpment(map,region,range,seed,direction) {
       high.add(c);
     }
   }
+  raiseCliffFans(map,topo,high,region,(a,b)=>range*(.69+.17*noise(seed+59,a/7,b/7)));
+}
+
+// Both generators use the same cell ownership and connected fan offsets.
+export function raiseCliffFans(map,topo,high,region,dropAt) {
+  const {x,y,width:w,height:h}=region,{width}=map.grid;
   const boundaryEdges=[],seamVertices=new Set();
   const seam=(a,b,axis,c)=>{
     if(c<0||high.has(c))return;
+    const endX=a+Number(axis==='x'),endY=b+Number(axis==='y');
+    if(dropAt(a,b)<=1e-7&&dropAt(endX,endY)<=1e-7)return;
     boundaryEdges.push({x:a,y:b,axis});
-    for(const i of [topo.vertex(a,b),topo.vertex(a+Number(axis==='x'),b+Number(axis==='y'))]){
+    for(const i of [topo.vertex(a,b),topo.vertex(endX,endY)]){
       if(topo.groups.has(i))throw Error('생성한 절벽이 기존 절벽과 만납니다. 범위를 바꾸거나 기존 절벽을 먼저 정리하세요.');
       seamVertices.add(i);
     }
@@ -134,10 +156,11 @@ function addEscarpment(map,region,range,seed,direction) {
   const upper=cteTerrainTopology({...map,terrain:{...map.terrain,splitVertices:[]}},{ignoreOverrides:true});
   const offsets=new Map();
   for(let b=y;b<=y+h;b++)for(let a=x;a<=x+w;a++){
+    const drop=dropAt(a,b);
+    if(drop<=1e-7)continue;
     const i=topo.vertex(a,b),fans=upper.fans(a,b);
     const matches=fans.filter(fan=>fan.length&&fan.every(c=>high.has(c)));
     if(!matches.length)continue;
-    const drop=range*(.69+.17*noise(seed+59,a/7,b/7));
     if(fans.every(fan=>matches.includes(fan))){
       const old=map.terrain.heights[i],next=rounded(old+drop);
       map.terrain.heights[i]=next;offsets.set(i,next-old);continue;
@@ -153,6 +176,7 @@ function addEscarpment(map,region,range,seed,direction) {
     const delta=offsets.get(topo.vertex(split.x,split.y));
     if(delta!==undefined)split.z=rounded(split.z+delta);
   }
+  return boundaryEdges.length;
 }
 
 export function generateTerrain(source,options={}) {

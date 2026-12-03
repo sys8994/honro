@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "generatorVersion": "map-draft-v1",
+  "mapId": "draft-river-crossing",
+  "title": "골물과 나무다리 · 초안 B",
+  "seed": 73021,
+  "grid": {"width":56,"height":51,"cellMeters":1,"origin":[0,0]},
+  "playBounds": [4,4,52,47],
+  "cameraBounds": [2,2,54,49],
+  "tileset": "yeonmok",
+  "terrain": {"preset":"ridged","base":2.2,"range":3.9,"correlation":20,"detail":28,"direction":68},
+  "regions": [
+    {"id":"stream-trench","shape":{"polygon":[[23,5],[34,5],[38,21],[36,39],[25,46],[19,29],[21,18]]},"terrain":{"preset":"valley","base":1,"range":1.8,"direction":90},"featherMeters":7},
+    {"id":"south-bank","shape":{"rect":[33,23,53,45]},"terrain":{"preset":"rolling","base":1.5,"range":2.0,"direction":28},"featherMeters":6,"ecology":{"density":0.85}}
+  ],
+  "features": [
+    {"id":"rocky-spur","kind":"ridge","points":[[9,10],[13,18],[11,29],[14,35]],"width":10,"amount":1.65}
+  ],
+  "anchors": [
+    {"id":"west-bank","xy":[18.5,30.5],"searchRadius":1.6,"siteRadius":1.5,"heightRange":[0.25,3.8]},
+    {"id":"east-bank","xy":[39.5,30.5],"searchRadius":1.6,"siteRadius":1.5,"heightRange":[0.25,3.8]},
+    {"id":"east-watch","xy":[48.5,42.5],"searchRadius":2,"siteRadius":1.4,"heightRange":[0,4]}
+  ],
+  "water": [
+    {"id":"upper-pool","seed":[29,10],"level":0.8,"flow":[0,0.35],"basinRadius":4.4,"depth":1.45},
+    {"id":"river-pool","seed":[29,30],"level":0,"flow":[0,0.24],"basinRadius":4.5,"depth":1.25}
+  ],
+  "outlets": [
+    {"id":"ravine-flow","from":"upper-pool","to":"river-pool","lip":[29,18],"direction":[0,1],"widthRange":[4,6],"dropRange":[0.6,1]}
+  ],
+  "routes": [
+    {"id":"bridge-path","from":"west-bank","to":"east-bank","guide":[[18.5,30.5],[22,30],[36,30],[39.5,30.5]],"corridorMeters":7,"width":2.8,"maxSlope":22,"required":true,
+      "crossing":{"id":"river-bridge","kind":"bridge","start":[22,30],"end":[36,30],"width":2.8,"required":true}}
+  ],
+  "ecology": {"profile":"yeonmok-mountain","density":0.92,"variation":0.35,"slopeAdapt":true,"maxObjects":395},
+  "protectedAreas": [
+    {"id":"bridge-west-approach","shape":{"rect":[18.5,27.5,23,33]},"noScatter":true},
+    {"id":"bridge-east-approach","shape":{"rect":[35,27.5,40,33]},"noScatter":true}
+  ],
+  "entities": [
+    {"id":"pilot-seolo","kind":"unit","asset":"seolo","team":"player","anchor":"west-bank","radius":0.26},
+    {"id":"pilot-hound","kind":"unit","asset":"hound","team":"enemy","anchor":"east-watch","radius":0.28}
+  ],
+  "constraints": [
+    {"kind":"outletConnected","ref":"ravine-flow","hard":true},
+    {"kind":"routeConnected","ref":"bridge-path","hard":true}
+  ]
+}

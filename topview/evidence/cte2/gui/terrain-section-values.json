@@ -1,0 +1,56 @@
+{
+  "01": {
+    "hmap": "topview/editable/cte/act1-01/final.hmap.json",
+    "packetRevision": "cte1-9dfc672a3e05583d",
+    "geometryFingerprint": "71907ed7",
+    "sections": [
+      {
+        "title": "A–A′ · 출발 → 수레 → 나무꾼 → 고갯마루",
+        "lengthMeters": 74.406,
+        "groundMin": -0.495,
+        "groundMax": 7.28,
+        "startSupport": 0.183,
+        "endSupport": 7.28,
+        "maxWaterDepth": 0.259,
+        "connectorSampleMeters": 11.32
+      },
+      {
+        "title": "B–B′ · 동쪽 석계단과 양끝 지형 접합",
+        "lengthMeters": 6.134,
+        "groundMin": 0.841,
+        "groundMax": 1.918,
+        "startSupport": 1.858,
+        "endSupport": 1.229,
+        "maxWaterDepth": 0,
+        "connectorSampleMeters": 3.422
+      }
+    ]
+  },
+  "02": {
+    "hmap": "topview/editable/cte/act1-02/final.hmap.json",
+    "packetRevision": "cte1-b80aa13daaf9840b",
+    "geometryFingerprint": "5df859e1",
+    "sections": [
+      {
+        "title": "A–A′ · 캠페인 상여 경유점을 이은 지지면",
+        "lengthMeters": 85.778,
+        "groundMin": 1.444,
+        "groundMax": 2.719,
+        "startSupport": 1.768,
+        "endSupport": 2.241,
+        "maxWaterDepth": 0,
+        "connectorSampleMeters": 0.0
+      },
+      {
+        "title": "B–B′ · 사격턱 → 강 → 호송로의 횡단 지형",
+        "lengthMeters": 28.5,
+        "groundMin": 0.044,
+        "groundMax": 13.893,
+        "startSupport": 13.893,
+        "endSupport": 1.714,
+        "maxWaterDepth": 0.206,
+        "connectorSampleMeters": 0.0
+      }
+    ]
+  }
+}

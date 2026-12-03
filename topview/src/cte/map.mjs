@@ -1,7 +1,9 @@
 import {buildWorldCollision} from '../world3d-collision.mjs';
-import {containsFootprint, createCteMovement, MAX_WALK_SLOPE, placementOverlaps} from './movement.mjs';
-import {compileWater, previewFlood, WATER_DEPTH_LIMIT} from './water.mjs';
-import {validateWaterfall, waterfallCandidates} from './waterfalls.mjs';
+import {containsFootprint, createCteMovement, createCtePlacementIndex, MAX_WALK_SLOPE, placementBounds, placementsConflict} from './movement.mjs';
+import {cliffAttachmentFromHit, resolveVegetationSupport, vegetationProfile} from './vegetation.mjs';
+import {area, compileWater, edgeAt, faceAt, previewFlood, refAt, referenceIndex, seedIndex, segmentRange, wetPolygon, WATER_DEPTH_LIMIT} from './water.mjs';
+import {connectorOverlap, validateWaterfall, waterfallCandidates} from './waterfalls.mjs';
+import {autoHydrology, resolveHydrology, trimAutoFall} from './hydrology.mjs';
 import {cteActor} from './editor-actors.mjs';
 
 export const CTE_SCHEMA = 1;
@@ -158,8 +160,118 @@ export function cteWaterGeometry(source) {
   return {...topology,cells};
 }
 
+// The editor owns one snapshot per stage. Compare input values because brushes
+// and history can modify source arrays in place. Strict/CLI builds are uncached.
+function cachedDraft(cache,stage,inputs,calculate) {
+  if(!cache)return calculate();
+  const stats=(cache.stats??={})[stage]??={runs:0,hits:0,ms:0};
+  const previous=cache[stage];
+  if(previous&&inputs.every((value,i)=>value===previous.inputs[i])){
+    stats.hits++;
+    return previous.value;
+  }
+  const start=performance.now();
+  const value=calculate();
+  stats.runs++;
+  stats.ms+=performance.now()-start;
+  cache[stage]={inputs,value};
+  return value;
+}
+
+function draftGeometry(source,cache) {
+  if(!cache)return cteWaterGeometry(source);
+  const terrain=source.terrain;
+  if(!terrain)return cteWaterGeometry(source);
+  const {heights,materials,voidMask,cliffEdges,splitVertices,surfaceId}=terrain;
+  const grid=source.grid;
+  check(Array.isArray(materials)&&materials.length===grid?.width*grid?.height&&
+    materials.every(material=>GROUND_MATERIALS.includes(material)),
+    'terrain.materials','expected one registered material per cell');
+  const input=JSON.stringify([grid,surfaceId,heights,voidMask,cliffEdges,splitVertices]);
+  return cachedDraft(cache,'geometry',[input],()=>cteWaterGeometry(source));
+}
+
+function draftHydrology(source,geometry,cache) {
+  if(!cache||!source.water?.length)return resolveHydrology(source,geometry);
+  // Placement/Note coordinates do not affect routing. Their IDs only
+  // participate if they could collide with a derived water ID.
+  const reserved=[source.entities,source.structures,source.locations]
+    .flatMap(rows=>(rows??[]).map(row=>row?.id))
+    .filter(id=>typeof id==='string'&&(id.startsWith('flow-')||id.startsWith('basin-'))).sort();
+  const input=JSON.stringify([source.hydrology,source.water,reserved]);
+  return cachedDraft(cache,'hydrology',[geometry,input],()=>resolveHydrology(source,geometry));
+}
+
 export function previewCteFlood(source,seed,level,options) {
-  return previewFlood(cteWaterGeometry(source),source.water,seed,level,options);
+  const geometry=cteWaterGeometry(source);
+  if(!autoHydrology(source))return previewFlood(geometry,source.water,seed,level,options);
+  if(!finite(level)||Math.abs(level)>1e5)throw Error('유효한 절대 수위를 입력하세요.');
+  const start=seedIndex(geometry,seed,index=>wetPolygon(faceAt(geometry,index),level));
+  if(start<0)throw Error('시작점이 수위 아래의 지면에 닿지 않습니다. 물에 잠길 지면을 클릭하세요.');
+  const ref=refAt(geometry,start),existing=source.water.find(row=>row?.id&&row.id===options?.excludeId);
+  let id=existing?.id??'preview-water';
+  if(!existing)while(source.water.some(row=>row?.id===id))id+='-new';
+  const position={...seed,triangle:ref};
+  const row={...existing,id,level,seed:position,flow:existing?.flow??[0,0],
+    cells:existing?.cells??[ref.slice(0,2)],halves:existing?.halves??[ref]};
+  const water=existing?source.water.map(w=>w===existing?row:w):[...source.water,row];
+  const resolved=resolveHydrology({...source,water},geometry);
+  const effective=resolved.water.find(w=>w?.id===id);
+  const halves=effective?.halves??[],cells=effective?.cells??[],polygons=[],openEdges=[],contacts=[];
+  for(const r of halves){
+    const index=referenceIndex(geometry,r),face=faceAt(geometry,index);
+    polygons.push(wetPolygon(face,level));
+    for(let i=0;i<3;i++){
+      if(edgeAt(geometry,index,i).index>=0)continue;
+      const [a,b]=[face[i],face[(i+1)%3]],span=segmentRange(a,b,level);
+      if(span)openEdges.push(span.map(t=>mix(a,b,t).slice(0,2)));
+    }
+  }
+  const touching=new Map();
+  for(const outlet of resolved.outlets)for(const target of outlet.receivers){
+    if(outlet.from===id||target===id){
+      const other=resolved.water.find(w=>w?.id===(target===id?outlet.from:target));
+      if(other)touching.set(other.id,{id:other.id,kind:'spill',level:other.level,differentLevel:true});
+    }
+  }
+  contacts.push(...touching.values());
+  return {seed:position,level,halves,cells,polygons,openEdges,contacts,
+    area:polygons.reduce((sum,p)=>sum+area(p),0),
+    hydrology:{outlets:resolved.outlets,generated:resolved.generated,diagnostics:resolved.diagnostics}};
+}
+
+/** Shared by the editor and headless authoring. Compilation alone never
+ * persists membership, creates a source row, or edits the heights. */
+export function resolveCteHydrology(source,{cache}={}) {
+  const geometry=autoHydrology(source)&&source.water?.length?draftGeometry(source,cache):undefined;
+  return draftHydrology(source,geometry,cache);
+}
+
+export function applyCteHydrology(source,{cache}={}) {
+  if(!autoHydrology(source)||!source.water?.length)return source;
+  const {water,generated}=resolveCteHydrology(source,{cache});
+  const resolved=new Map(water.map(row=>[row?.id,row]));
+  const next=source.water.map(row=>{
+    const effective=resolved.get(row?.id);
+    if(!effective||JSON.stringify([row.seed,row.cells,row.halves])===
+      JSON.stringify([effective.seed,effective.cells,effective.halves]))return row;
+    return effective;
+  });
+  return generated.length||next.some((row,i)=>row!==source.water[i])?{...source,water:[...next,...generated]}:source;
+}
+
+export function cteRevisionPayload(packet) {
+  const {collision,cte,placements,bounds,falls,hydrology,surfaceFields,surfaceEffects}=packet;
+  const geometry={cte,bounds,collision,placements,falls};
+  if(!hydrology)return geometry;
+  // JS engines can round atan/pow in these shader coefficients differently.
+  // Canonicalize their hash precision while preserving physical vertices.
+  return {...geometry,
+    hydrology:{mode:hydrology.mode,autoBasins:hydrology.autoBasins,outlets:hydrology.outlets,reaches:hydrology.reaches,
+      ...(hydrology.flowVersion===2?{flowVersion:2}:{}),
+      ...(hydrology.limitFlowHead===true?{limitFlowHead:true}:{})},
+    waterFields:surfaceFields.water,
+    waterCurrent:surfaceEffects.waterCurrent.map(n=>Math.round(n*1e6)/1e6)};
 }
 
 function legacyWetPolygon(triangle, level) {
@@ -174,8 +286,15 @@ function legacyWetPolygon(triangle, level) {
 
 function builder() {
   const collision=new Map(), surfaces={}, surfaceFields={}, surfaceEffects={};
-  let group;
-  function triangle(kind,id,surfaceId,landable,points,material,water,triangleId,substrate=0) {
+  let group,waterShore,waterReach;
+  function setWaterShore(hydrology) {
+    waterShore=hydrology.shore;
+    waterReach=new Map(hydrology.reaches.map(({id},i)=>[id,i+1]));
+    surfaceEffects.waterBanks=waterShore?.banks??[];
+    surfaceEffects.waterShore=[];
+    surfaceEffects.waterReach=[];
+  }
+  function triangle(kind,id,surfaceId,landable,points,material,water,triangleId,substrate=0,waterHalf=-1) {
     const [a,b,c]=points;
     const abx=b[0]-a[0],aby=b[1]-a[1],abz=b[2]-a[2],acx=c[0]-a[0],acy=c[1]-a[1],acz=c[2]-a[2];
     const nx=aby*acz-abz*acy,ny=abz*acx-abx*acz,nz=abx*acy-aby*acx;
@@ -190,24 +309,46 @@ function builder() {
     if (!material) return;
     const rendered=surfaces[material]??=[],fields=surfaceFields[material]??=[];
     // XYZ -> Three XZY reverses winding.
-    for (const [x,y,z,depth=0] of [a,c,b]) {
+    for (const vertex of [a,c,b]) {
+      const [x,y,z,depth=0]=vertex;
       rendered.push(x,z,y);
       fields.push(substrate,water?.flow[0]??0,water?.flow[1]??0,depth);
-      if(water)(surfaceEffects.water??=[]).push(Math.min(1,depth));
+      if(water){
+        (surfaceEffects.water??=[]).push(Math.min(1,depth));
+        if(surfaceEffects.waterCurrent)surfaceEffects.waterCurrent.push(water.speed??0,water.roughness??0);
+        if(waterReach){
+          surfaceEffects.waterShore.push(waterShore?.at(waterHalf,vertex)??1);
+          surfaceEffects.waterReach.push(waterReach.get(id)??0);
+        }
+      }
     }
   }
   function quad(kind,id,surfaceId,landable,[a,b,c,d],material) {
     triangle(kind,id,surfaceId,landable,[a,b,c],material);
     triangle(kind,id,surfaceId,landable,[a,c,d],material);
   }
-  return {triangle,quad,surfaces,surfaceFields,surfaceEffects,collision};
+  return {triangle,quad,setWaterShore,surfaces,surfaceFields,surfaceEffects,collision};
+}
+
+function cliffCorners(geometry,{ends,cells}) {
+  return cells.flatMap(cell=>ends.map(point=>geometry.corner(...point,cell)));
+}
+
+export function cliffAttachmentAt(source,hit) {
+  if(!hit?.id?.startsWith('cliff:'))return;
+  if(source.cte)return cliffAttachmentFromHit(source.cte.cliffs.find(edge=>edge.id===hit.id),hit);
+  const geometry=cteTerrainTopology(source),edge=geometry.edges.get(hit.id);
+  if(!edge)return;
+  const [a,b,c,d]=cliffCorners(geometry,edge);
+  return cliffAttachmentFromHit({id:edge.id,ends:[a.slice(0,2),b.slice(0,2)],
+    heights:[[a[2],b[2]],[c[2],d[2]]]},hit);
 }
 
 function addCliffs(geometry, mesh) {
-  const {edges,corner,groups,vertex}=geometry;
-  return [...edges.values()].map(({id,cells,ends,horizontal})=>{
-    const [a,b]=ends.map(p=>corner(...p,cells[0]));
-    const [c,d]=ends.map(p=>corner(...p,cells[1]));
+  const {edges,groups,vertex}=geometry;
+  return [...edges.values()].map(edge=>{
+    const {id,ends,horizontal}=edge;
+    const [a,b,c,d]=cliffCorners(geometry,edge);
     const p=a[2]-c[2], q=b[2]-d[2];
     // Split the vertical boundary at all incident heights. Adjacent walls
     // therefore share their boundary segments at bends and junctions.
@@ -288,13 +429,30 @@ function addLegacyWater(water,geometry,mesh,claim,attempt,requireWater) {
   return regions;
 }
 
-function addDepthWater(water,geometry,mesh,materials,claim,attempt,issue) {
-  const render=(row,polygon,cell)=>{
+function addDepthWater(water,geometry,mesh,materials,claim,attempt,issue,auto=false) {
+  const render=(row,polygon,cell,half)=>{
     const {id}=row,substrate=GROUND_MATERIALS.indexOf(materials[cell]);
     for(let i=1;i+1<polygon.length;i++)
-      mesh.triangle('water',id,id,false,[polygon[0],polygon[i],polygon[i+1]],'water',row,undefined,substrate);
+      mesh.triangle('water',id,id,false,[polygon[0],polygon[i],polygon[i+1]],'water',row,undefined,substrate,half);
   };
-  return compileWater(geometry,water,{claim,attempt,issue,render});
+  return compileWater(geometry,water,{claim,attempt,issue,render,auto});
+}
+
+function addFlowSurfaces(hydrology,mesh,materials,deepWater) {
+  for(const patch of hydrology.patches){
+    const {id,index,polygon}=patch,substrate=GROUND_MATERIALS.indexOf(materials[index>>1]);
+    // A perimeter split can lie on the first or last fan edge. Use an
+    // interior anchor so all breakpoints survive in the shared surface.
+    const anchor=patch.subdivided?polygon[0].map((_,j)=>
+      polygon.reduce((sum,p)=>sum+p[j],0)/polygon.length):polygon[0];
+    for(let i=patch.subdivided?0:1;i<(patch.subdivided?polygon.length:polygon.length-1);i++){
+      const points=[anchor,polygon[i],polygon[(i+1)%polygon.length]];
+      mesh.triangle('water',id,id,false,points,'water',patch,undefined,substrate,index);
+      const deepest=points.map(([x,y,z,d])=>[x,y,WATER_DEPTH_LIMIT-d]);
+      const deep=wetPolygon(deepest,0);
+      if(deep.length)deepWater.push({id,points:deep.map(([x,y])=>[x,y,0])});
+    }
+  }
 }
 
 const groundFace = face => face.kind==='ground';
@@ -460,8 +618,19 @@ function foundationSamples(rings) {
   });
 }
 
-/** Resolve a draft anchor against the current geometry and catalog. */
-export function resolveCtePlacement(row,{collision,movement,bounds,playBounds,doodads={},placements=[]}) {
+function addProjectileHull(mesh,{id,surfaceId},base,top) {
+  for(let i=0;i<base.length;i++){
+    const j=(i+1)%base.length;
+    mesh.quad('prop',id,surfaceId,false,[base[i],base[j],top[j],top[i]]);
+    if(i>0&&i<base.length-1){
+      mesh.triangle('prop',id,surfaceId,false,[top[0],top[i],top[i+1]]);
+      mesh.triangle('prop',id,surfaceId,false,[base[0],base[i+1],base[i]]);
+    }
+  }
+}
+
+function resolveCteSupport({vegetationPose,projectileHull,blockingHeights,...row},
+  {collision,movement,bounds,playBounds,doodads={}}) {
   const prop=row.kind==='doodad'&&Object.hasOwn(doodads,row.asset)?doodads[row.asset]:undefined;
   const terrainDomain=!!prop&&!row.editorBuilding;
   const allowWater=!!prop||row.kind==='unit'&&cteActor(row)?.building===true;
@@ -475,6 +644,16 @@ export function resolveCtePlacement(row,{collision,movement,bounds,playBounds,do
   const foundations=prop&&doodadFoundations(row,prop,scale);
   const radius=row.radius??(prop?Math.max(prop.rx/40,prop.ry/27.5)*scale:.36);
   check(finite(radius)&&radius>0,id,'invalid footprint radius');
+  if(row.attachment||row.slopeAdapt===true){
+    const profile=terrainDomain&&vegetationProfile(row.asset);
+    check(profile&&!row.airborne,id,'this asset does not support adaptive terrain contact');
+    check(!row.attachment||!row.zOffset,id,'use the cliff height ratio to move an attached object vertically');
+    const {point,pose,body}=resolveVegetationSupport(row,{profile,prop,collision,cliffAt:movement.cliffAt,radius,scale});
+    check(containsFootprint(limit,point,radius)&&(!body.foundations||
+      body.foundations.flat().every(p=>containsFootprint(limit,p))),id,'root footprint is outside terrain bounds');
+    return {...row,...point,radius,blocksMovement:!!prop.movement,blocksProjectile:!!prop.projectile,
+      visual:doodadVisual(prop,scale),vegetationPose:pose,...body};
+  }
   const surface=collision.support(px,py,row.ceiling??Infinity,f=>f.landable&&f.surfaceId===row.surfaceId);
   const z=row.airborne ? row.z : surface?.z+(row.zOffset??0);
   check(finite(z),id,`invalid support ${row.surfaceId} at (${px}, ${py})`);
@@ -506,20 +685,104 @@ export function resolveCtePlacement(row,{collision,movement,bounds,playBounds,do
       check(near,id,`wrong cliff socket height or direction at (${px}, ${py})`);
     }
   } else check(!collision.solidAt({x:px,y:py,z}),id,'airborne anchor lies inside terrain');
-  const placed={...row,z,radius,blocksMovement:!!prop?.movement,blocksProjectile:!!prop?.projectile,
+  return {...row,z,radius,blocksMovement:!!prop?.movement,blocksProjectile:!!prop?.projectile,
     ...(prop?{visual:doodadVisual(prop,scale)}:{}),...(foundations?{foundations}:{})};
-  for(const other of placements)
-    if(other.id!==id)check(Math.abs(z-other.z)>2||!placementOverlaps(placed,other),
-      id,`footprint overlaps ${other.id} at (${px}, ${py})`);
+}
+
+export function validatePlacementOverlap(placed,others) {
+  const {id,x,y}=placed;
+  for(const other of others)
+    if(other.id!==id)check(!placementsConflict(placed,other),
+      id,`footprint overlaps ${other.id} at (${x}, ${y})`);
   return placed;
 }
 
-export function buildCtePacket(source,doodads={}, {draft=false}={}) {
+/** Resolve a draft anchor against the current geometry and catalog. */
+export function resolveCtePlacement(row,{placements=[],placementIndex,...support}) {
+  const placed=resolveCteSupport(row,support);
+  return validatePlacementOverlap(placed,placementIndex?.query(placed)??placements);
+}
+
+export function draftCtePlacement(row,collision,doodads,support) {
+  if(support)return {...support,invalid:true};
+  if(!row||!finite(row.x)||!finite(row.y))return;
+  const prop=row.kind==='doodad'&&Object.hasOwn(doodads,row.asset)?doodads[row.asset]:undefined;
+  const z=(row.airborne||row.attachment)&&finite(row.z)?row.z:
+    (collision.support(row.x,row.y,Infinity,f=>f.landable)?.z??0)+(finite(row.zOffset)?row.zOffset:0);
+  const scale=finite(row.scale)&&row.scale>0?row.scale:1;
+  const {vegetationPose,projectileHull,blockingHeights,...authored}=row;
+  return {...authored,z,scale,invalid:true,...(prop?{visual:doodadVisual(prop,scale)}:{})};
+}
+
+export function validateCteLocation(location,[left,top,right,bottom]) {
+  const r=location.rect;
+  check(typeof location.name==='string'&&typeof location.note==='string'&&r&&[r.x,r.y,r.width,r.height].every(finite)
+    &&r.width>0&&r.height>0&&r.x>=left&&r.y>=top&&r.x+r.width<=right+EPS&&r.y+r.height<=bottom+EPS,
+    location.id,'invalid location rectangle, name or note');
+}
+
+// On terrain edits, retain known supports outside changed cell fans. Wet
+// surfaces can change far downstream, so new water-sensitive supports and
+// scenes with connectors must still be checked against the current collision.
+function draftSupports(cache,source,geometry,{collision,movement,doodads}) {
+  if(!cache)return row=>resolveCteSupport(row,{collision,movement,doodads});
+  const {materials,surfaceId,cliffEdges}=source.terrain;
+  const layout=JSON.stringify([source.grid,surfaceId,cliffEdges,movement.playBounds]);
+  const previous=cache.placementSupports;
+  const compatible=previous?.layout===layout&&previous.doodads===doodads;
+  const sameCollision=compatible&&previous.collision===collision;
+  const local=compatible&&!sameCollision&&!source.structures.length&&!previous.hasStructures;
+  const rows=new Map();
+  const {width,height,origin:[x,y],cellMeters:m}=geometry.grid;
+  const dirty=new Set();
+  if(local)for(const [i,cell] of geometry.cells.entries()){
+    const before=previous.geometry.cells[i];
+    const heightChanged=cell&&before&&cell!==before&&cell.some((tri,t)=>tri.some((point,p)=>point[2]!==before[t][p][2]));
+    if(materials[i]!==previous.materials[i]||Boolean(cell)!==Boolean(before)||heightChanged)dirty.add(i);
+  }
+  const stats=(cache.stats??={}).placementSupports??={runs:0,hits:0,ms:0};
+  cache.placementSupports={layout,collision,doodads,rows,geometry,materials:[...materials],
+    hasStructures:source.structures.length>0,hasWater:source.water.length>0};
+  const waterChanged=source.water.length>0||previous?.hasWater;
+
+  function affected(placed,prop) {
+    if(!dirty.size)return false;
+    const reach=prop?.type==='cliff'?prop.rimDistance/27.5:0;
+    const [left,top,right,bottom]=placementBounds({...placed,radius:Math.max(placed.radius,reach)});
+    const firstX=Math.max(0,Math.floor((left-x-EPS)/m)),lastX=Math.min(width-1,Math.floor((right-x+EPS)/m));
+    const firstY=Math.max(0,Math.floor((top-y-EPS)/m)),lastY=Math.min(height-1,Math.floor((bottom-y+EPS)/m));
+    for(let cy=firstY;cy<=lastY;cy++)for(let cx=firstX;cx<=lastX;cx++)if(dirty.has(cy*width+cx))return true;
+    return false;
+  }
+
+  return row=>{
+    const input=JSON.stringify(row),prior=compatible&&previous.rows.get(row.id);
+    const prop=row.kind==='doodad'&&Object.hasOwn(doodads,row.asset)?doodads[row.asset]:undefined;
+    if(prior?.input===input&&(sameCollision||
+      local&&(!waterChanged||prop||cteActor(row)?.building)&&!affected(prior.placed,prop))){
+      rows.set(row.id,prior);
+      stats.hits++;
+      return prior.placed;
+    }
+    const start=performance.now();
+    stats.runs++;
+    try {
+      const placed=resolveCteSupport(row,{collision,movement,doodads});
+      rows.set(row.id,{input,placed});
+      return placed;
+    } finally {
+      stats.ms+=performance.now()-start;
+    }
+  };
+}
+
+export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
   check(source?.schemaVersion===CTE_SCHEMA,'schemaVersion','unsupported CTE schema');
   check(typeof source.mapId==='string'&&/^[a-z0-9][a-z0-9-]*$/.test(source.mapId),'mapId','expected a stable lowercase ID');
   const {terrain,water,structures,entities,locations,environment,campaign}=source;
   check([water,structures,entities,locations].every(Array.isArray),'source','water, structures, entities and locations must be arrays');
-  const geometry=cteWaterGeometry(source),{grid,cells}=geometry;
+  const memo=draft?cache:undefined;
+  const geometry=draftGeometry(source,memo),{grid,cells}=geometry;
   const {width:w,height:h,origin:[x,y],cellMeters:m}=grid;
   const {terrainBounds:bounds,playBounds,cameraBounds}=validateCteBounds(source);
   const ids=new Set([terrain.surfaceId]);
@@ -544,43 +807,105 @@ export function buildCtePacket(source,doodads={}, {draft=false}={}) {
       mesh.triangle('ground',terrain.surfaceId,terrain.surfaceId,true,face,terrain.materials[i],null,`${terrain.surfaceId}/cell/${i}/${half}`);
   const cliffs=addCliffs(geometry,mesh);
   for(const {id} of cliffs)claim({id},'terrain.cliffEdges');
-  const depthPolicy=source.waterPolicy==='depth'||water.some(row=>row?.halves!==undefined)
+  const auto=autoHydrology(source);
+  if(auto){
+    const names=new Set(ids);
+    for(const row of water)attempt(row,'water',()=>{
+      const id=row?.id;
+      check(typeof id==='string'&&id&&!names.has(id),'water',`missing or duplicate ID ${id}`);
+      names.add(id);
+      check(finite(row.level)&&Math.abs(row.level)<=1e5&&pair(row.flow)&&Array.isArray(row.cells)&&row.cells.length&&
+        (row.halves===undefined||Array.isArray(row.halves)),id,'invalid water level, flow or membership');
+    });
+  }
+  const resolved=auto?draftHydrology(source,geometry,memo):null;
+  const hydrology=resolved&&{...resolved,diagnostics:[...resolved.diagnostics]};
+  const depthPolicy=auto||source.waterPolicy==='depth'||water.some(row=>row?.halves!==undefined)
     ||structures.some(row=>row?.kind==='waterfall'&&row.lip!==undefined);
-  const {regions,deepWater}=depthPolicy?addDepthWater(water,geometry,mesh,terrain.materials,claim,attempt,requireWater)
+  if(auto)mesh.surfaceEffects.waterCurrent=[];
+  const polished=auto&&source.hydrology.flowVersion===2;
+  if(polished)mesh.setWaterShore(hydrology);
+  const {regions,deepWater}=depthPolicy?addDepthWater(hydrology?.water??water,geometry,mesh,terrain.materials,claim,attempt,requireWater,auto)
     :{regions:addLegacyWater(water,geometry,mesh,claim,attempt,requireWater)};
+  if(auto)addFlowSurfaces(hydrology,mesh,terrain.materials,deepWater);
   const candidates=depthPolicy?waterfallCandidates(geometry,regions):undefined;
   const orderedStructures=candidates?[...structures.filter(row=>row?.kind!=='waterfall'),
     ...structures.filter(row=>row?.kind==='waterfall')]:structures;
-  const terrainCollision=collisionFor(mesh,bounds);
-  const {links,falls}=addStructures(orderedStructures,mesh,terrainCollision,regions,m,claim,attempt,candidates);
+  // Only authored structures need a ground/water index before they are
+  // checked. On a water-only map include automatic falls in the sole index.
+  const needsFootings=orderedStructures.length>0;
+  const terrainInputs=memo?[geometry,JSON.stringify(terrain.materials),
+    water.length?(resolved??JSON.stringify(water)):source.hydrology?.flowVersion,depthPolicy,needsFootings]:[];
+  const terrainCollision=needsFootings?
+    cachedDraft(memo,'terrainCollision',terrainInputs,()=>collisionFor(mesh,bounds)):null;
+  const {links,falls}=terrainCollision?
+    addStructures(orderedStructures,mesh,terrainCollision,regions,m,claim,attempt,candidates):{links:[],falls:[]};
+  if(auto){
+    const overrides=falls.flatMap(fall=>fall.segments??[]);
+    for(const link of links.filter(link=>link.kind==='ramp')){
+      const reach=hydrology.patches.find(({polygon,flow})=>{
+        const across=Math.abs(flow[0]*link.across[0]+flow[1]*link.across[1]);
+        if(across<.15)return false;
+        const [x,y,z]=[0,1,2].map(axis=>polygon.reduce((sum,p)=>sum+p[axis],0)/polygon.length);
+        if(!linkContains(link,x,y))return false;
+        const along=(x-link.start[0])*link.dir[0]+(y-link.start[1])*link.dir[1];
+        return z<link.endZ[0]+(link.endZ[1]-link.endZ[0])*along/link.length-EPS;
+      });
+      if(reach)hydrology.diagnostics.push({id:reach.id,kind:'hydrology',code:'blocked-ramp',
+        message:`물길에 지면까지 채운 경사로 ${link.id}가 있습니다. 주변 지형과 통과 경로를 확인하세요.`});
+    }
+    for(const derived of hydrology.falls){
+      const fall=trimAutoFall(derived,overrides);
+      if(!fall.curtain.length)continue;
+      const {spans,...visual}=fall;
+      for(const {top,bottom,flow} of spans){
+        const blocked=links.find(link=>connectorOverlap({start:top[0],end:top[1],normal:flow,
+          upperZ:Math.max(...top.map(p=>p[2])),lowerZ:Math.min(...bottom.map(p=>p[2]))},link));
+        if(blocked&&!hydrology.diagnostics.some(d=>d.id===fall.id&&d.code==='blocked-deck'))
+          hydrology.diagnostics.push({id:fall.id,kind:'hydrology',code:'blocked-deck',message:`낙수가 교량 ${blocked.id}의 상판을 가로지릅니다.`});
+        mesh.quad('water',fall.id,fall.id,false,[top[0],top[1],bottom[1],bottom[0]]);
+      }
+      falls.push(visual);
+    }
+  }
   for(const location of locations)attempt(location,'locations',()=>{
-    const id=claim(location,'locations'), r=location.rect;
-    check(typeof location.name==='string'&&typeof location.note==='string'&&r&&[r.x,r.y,r.width,r.height].every(finite)
-      &&r.width>0&&r.height>0&&r.x>=x&&r.y>=y&&r.x+r.width<=bounds[2]+EPS&&r.y+r.height<=bounds[3]+EPS,
-      id,'invalid location rectangle, name or note');
+    claim(location,'locations');
+    validateCteLocation(location,bounds);
   });
   const cte={schemaVersion:CTE_SCHEMA,mapId:source.mapId,grid:{width:w,height:h,cellMeters:m,origin:[x,y]},
     terrainSurfaceId:terrain.surfaceId,voidMask:terrain.voidMask,cliffs,links,playBounds,
     ...(depthPolicy?{waterDepthLimit:WATER_DEPTH_LIMIT,deepWater}:{})};
-  const collision=links.length||falls.length?collisionFor(mesh,bounds):terrainCollision;
+  const hasStructuralFaces=terrainCollision&&(links.length||falls.length);
+  const collision=!terrainCollision?cachedDraft(memo,'terrainCollision',terrainInputs,()=>collisionFor(mesh,bounds)):
+    hasStructuralFaces?cachedDraft(memo,'sceneCollision',memo?[terrainCollision,JSON.stringify(structures)]:[],
+      ()=>collisionFor(mesh,bounds)):terrainCollision;
+  if(memo&&!hasStructuralFaces)delete memo.sceneCollision;
   const movement=createCteMovement({cte,bounds},collision);
-  const placements=[];
+  const placements=[],placementIndex=createCtePlacementIndex(),placementCandidates=draft?[]:null;
+  const supportFor=draftSupports(memo,source,geometry,{collision,movement,doodads});
   for(const row of entities) {
+    let support;
     const placed=attempt(row,'entities',()=>{
       claim(row,'entities');
-      return resolveCtePlacement(row,{collision,movement,doodads,placements});
+      support=supportFor(row);
+      placementCandidates?.push(support);
+      return validatePlacementOverlap(support,placementIndex.query(support));
     });
-    if(placed)placements.push(placed);
-    else if(draft&&row&&finite(row.x)&&finite(row.y)){
-      const prop=row.kind==='doodad'&&Object.hasOwn(doodads,row.asset)?doodads[row.asset]:undefined;
-      const z=row.airborne&&finite(row.z)?row.z:
-        (collision.support(row.x,row.y,Infinity,f=>f.landable)?.z??0)+(finite(row.zOffset)?row.zOffset:0);
-      const scale=finite(row.scale)&&row.scale>0?row.scale:1;
-      draftPlacements.push({...row,z,scale,invalid:true,...(prop?{visual:doodadVisual(prop,scale)}:{})});
+    if(placed){
+      placements.push(placed);
+      placementIndex.add(placed);
+    }else if(draft){
+      const fallback=draftCtePlacement(row,collision,doodads,support?.vegetationPose?support:undefined);
+      if(fallback)draftPlacements.push(fallback);
     }
   }
   for(const p of placements.filter(p=>p.blocksProjectile)) {
-    const {x,y,z,radius:r,id}=p,model=p.visual?.act1Model;
+    const {x,y,z,radius:r}=p,model=p.visual?.act1Model;
+    if(p.projectileHull){
+      const coordinates=ring=>ring.map(q=>[q.x,q.y,q.z]);
+      addProjectileHull(mesh,p,coordinates(p.projectileHull.base),coordinates(p.projectileHull.top));
+      continue;
+    }
     const height=model?model.solid[2]*model.scale:p.asset.startsWith('pine')?3:p.asset.startsWith('rock')?.8:1.5;
     const outlines=p.foundations?.map(ring=>ring.map(q=>[q.x,q.y,z]))??
       [Array.from({length:8},(_,i)=>[x+r*Math.cos(i*Math.PI/4),y+r*Math.sin(i*Math.PI/4),z-.15])];
@@ -591,22 +916,23 @@ export function buildCtePacket(source,doodads={}, {draft=false}={}) {
       },0);
       const points=winding<0?outline.toReversed():outline;
       const top=points.map(([a,b])=>[a,b,z+height]);
-      for(let i=0;i<points.length;i++){
-        const j=(i+1)%points.length;
-        mesh.quad('prop',id,p.surfaceId,false,[points[i],points[j],top[j],top[i]]);
-        if(i>0&&i<points.length-1){
-          mesh.triangle('prop',id,p.surfaceId,false,[top[0],top[i],top[i+1]]);
-          mesh.triangle('prop',id,p.surfaceId,false,[points[0],points[i+1],points[i]]);
-        }
-      }
+      addProjectileHull(mesh,p,points,top);
     }
   }
   const packet={version:2,cte,metersPerCell:m,bounds,cameraBounds,connectors:[],bridges:[],falls,placements,
     environment,campaign,collision:readFaces(mesh),surfaces:mesh.surfaces,
-    surfaceFields:mesh.surfaceFields,surfaceEffects:mesh.surfaceEffects,...(draft?{diagnostics,draftPlacements}:{})};
+    surfaceFields:mesh.surfaceFields,surfaceEffects:mesh.surfaceEffects,
+    ...(auto?{hydrology:{mode:'auto',autoBasins:source.hydrology.autoBasins!==false,
+      outlets:hydrology.outlets,reaches:hydrology.reaches,
+      ...(source.hydrology.limitFlowHead===true?{limitFlowHead:true}:{}),
+      ...(polished?{flowVersion:2,boundary:hydrology.boundary}:{}),
+      generated:hydrology.generated,diagnostics:hydrology.diagnostics}}:{}),
+    ...(draft?{diagnostics,draftPlacements}:{})};
   if(draft)Object.defineProperties(packet,{
     editorCollision:{value:collision},
-    editorMovement:{value:placements.some(p=>p.blocksMovement)?createCteMovement(packet,collision):movement},
+    editorSupportMovement:{value:movement},
+    editorPlacementCandidates:{value:placementCandidates},
+    editorMovement:{value:placements.some(p=>p.blocksMovement)?createCteMovement(packet,collision,{placementIndex}):movement},
     editorWaters:{value:regions},
     editorWaterfallCandidates:{value:candidates??[]}
   });

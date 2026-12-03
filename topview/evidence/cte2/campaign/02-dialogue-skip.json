@@ -1,0 +1,488 @@
+{
+  "url": "http://127.0.0.1:3802/?field=cte2-pilot&artCasters=off",
+  "actions": [
+    {
+      "atSec": 50.72,
+      "label": "entry",
+      "state": {
+        "screen": "battle",
+        "stage": 2,
+        "mode": "campaign",
+        "map3": false,
+        "custom": false,
+        "world": true,
+        "cte": true,
+        "step": 0.03333333333333333,
+        "phase": "aim",
+        "side": 0,
+        "round": 1,
+        "shot": 0,
+        "seed": 19388,
+        "rng": 19388,
+        "revision": "cte1-b80aa13daaf9840b",
+        "mapId": "act1-02-cte2",
+        "bindingRevision": "cte2-a03a3c178fc6222f",
+        "renderRevision": "cte1-b80aa13daaf9840b",
+        "profileKey": "honro-cte2-pilot:honro-topview-1-profile-v1",
+        "difficulty": "normal",
+        "playback": {
+          "enemy": 1.5,
+          "player": 1.5
+        },
+        "cleared": [
+          "1"
+        ],
+        "heroes": {
+          "mage": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "M01": 1
+            }
+          },
+          "archer": {
+            "xp": 180,
+            "level": null,
+            "ranks": {
+              "A01": 1
+            }
+          },
+          "knight": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "S00": 1
+            }
+          },
+          "occultist": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "O01": 1,
+              "O06": 1
+            }
+          }
+        },
+        "recruited": [
+          "archer"
+        ],
+        "actor": {
+          "id": "p-archer",
+          "side": 0,
+          "hp": 365,
+          "maxHp": 365,
+          "move": 1100,
+          "r": 22,
+          "foot": {
+            "x": 25.25,
+            "y": 92.1,
+            "z": 13.49023595
+          },
+          "path": 0,
+          "turn": false,
+          "dead": false,
+          "stride": 0,
+          "convoyStep": 0,
+          "surfaceId": "ground"
+        },
+        "car": {
+          "id": "objective",
+          "side": 2,
+          "hp": 1700,
+          "maxHp": 1700,
+          "move": 900,
+          "r": 58,
+          "foot": {
+            "x": 66.2,
+            "y": 93,
+            "z": 1.7684281999999998
+          },
+          "path": 0,
+          "turn": false,
+          "dead": false,
+          "stride": 0,
+          "convoyStep": 0,
+          "surfaceId": "ground"
+        },
+        "enemies": 12,
+        "objective": "상여 엄호 · 적 12명 / 뒤따르는 기척 있음",
+        "destination": {
+          "x": 5287.5,
+          "y": 1350,
+          "z": 2.24095,
+          "surfaceId": "ground"
+        },
+        "events": [],
+        "eventFlags": [],
+        "airWarning": null,
+        "airReleased": false,
+        "dialogue": {
+          "index": 0,
+          "who": "설오",
+          "text": "강 건너 상여가 멈췄군. 까마귀 떼가 물굽이를 돌아 행렬로 난다!",
+          "row": "arrival.2:b4e42ab24e",
+          "card": "02-1",
+          "after": "entry",
+          "storyCamera": {
+            "x": 2840.625,
+            "y": 10277.795454545454,
+            "scale": 0.9671111111111113,
+            "manual": false,
+            "cameraToken": "7af703f6-70a9-4c7b-bcd8-3c3997bd7abe:2",
+            "cameraIntent": 0,
+            "viewYaw": 0,
+            "viewPitch": 0.767944870877505,
+            "cutscene": true
+          }
+        },
+        "camera": {
+          "yaw": 0,
+          "pitch": 0.767944870877505,
+          "zoom": 1.5300000000000002,
+          "manual": false,
+          "at": [
+            4272.256,
+            4076.6000000000004
+          ],
+          "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+        },
+        "error": null,
+        "canInput": false,
+        "done": false,
+        "modal": ""
+      },
+      "input": null
+    },
+    {
+      "atSec": 50.93,
+      "label": "cutscene 02-1",
+      "state": {
+        "screen": "battle",
+        "stage": 2,
+        "mode": "campaign",
+        "map3": false,
+        "custom": false,
+        "world": true,
+        "cte": true,
+        "step": 0.03333333333333333,
+        "phase": "aim",
+        "side": 0,
+        "round": 1,
+        "shot": 0,
+        "seed": 19388,
+        "rng": 19388,
+        "revision": "cte1-b80aa13daaf9840b",
+        "mapId": "act1-02-cte2",
+        "bindingRevision": "cte2-a03a3c178fc6222f",
+        "renderRevision": "cte1-b80aa13daaf9840b",
+        "profileKey": "honro-cte2-pilot:honro-topview-1-profile-v1",
+        "difficulty": "normal",
+        "playback": {
+          "enemy": 1.5,
+          "player": 1.5
+        },
+        "cleared": [
+          "1"
+        ],
+        "heroes": {
+          "mage": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "M01": 1
+            }
+          },
+          "archer": {
+            "xp": 180,
+            "level": null,
+            "ranks": {
+              "A01": 1
+            }
+          },
+          "knight": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "S00": 1
+            }
+          },
+          "occultist": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "O01": 1,
+              "O06": 1
+            }
+          }
+        },
+        "recruited": [
+          "archer"
+        ],
+        "actor": {
+          "id": "p-archer",
+          "side": 0,
+          "hp": 365,
+          "maxHp": 365,
+          "move": 1100,
+          "r": 22,
+          "foot": {
+            "x": 25.25,
+            "y": 92.1,
+            "z": 13.49023595
+          },
+          "path": 0,
+          "turn": false,
+          "dead": false,
+          "stride": 0,
+          "convoyStep": 0,
+          "surfaceId": "ground"
+        },
+        "car": {
+          "id": "objective",
+          "side": 2,
+          "hp": 1700,
+          "maxHp": 1700,
+          "move": 900,
+          "r": 58,
+          "foot": {
+            "x": 66.2,
+            "y": 93,
+            "z": 1.7684281999999998
+          },
+          "path": 0,
+          "turn": false,
+          "dead": false,
+          "stride": 0,
+          "convoyStep": 0,
+          "surfaceId": "ground"
+        },
+        "enemies": 12,
+        "objective": "상여 엄호 · 적 12명 / 뒤따르는 기척 있음",
+        "destination": {
+          "x": 5287.5,
+          "y": 1350,
+          "z": 2.24095,
+          "surfaceId": "ground"
+        },
+        "events": [],
+        "eventFlags": [],
+        "airWarning": null,
+        "airReleased": false,
+        "dialogue": {
+          "index": 0,
+          "who": "설오",
+          "text": "강 건너 상여가 멈췄군. 까마귀 떼가 물굽이를 돌아 행렬로 난다!",
+          "row": "arrival.2:b4e42ab24e",
+          "card": "02-1",
+          "after": "entry",
+          "storyCamera": {
+            "x": 2840.625,
+            "y": 10277.795454545454,
+            "scale": 0.9671111111111113,
+            "manual": false,
+            "cameraToken": "7af703f6-70a9-4c7b-bcd8-3c3997bd7abe:2",
+            "cameraIntent": 0,
+            "viewYaw": 0,
+            "viewPitch": 0.767944870877505,
+            "cutscene": true
+          }
+        },
+        "camera": {
+          "yaw": 0,
+          "pitch": 0.767944870877505,
+          "zoom": 1.5300000000000002,
+          "manual": false,
+          "at": [
+            4272.256,
+            4076.6000000000004
+          ],
+          "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+        },
+        "error": null,
+        "canInput": false,
+        "done": false,
+        "modal": ""
+      },
+      "input": {
+        "index": 0,
+        "who": "설오",
+        "text": "강 건너 상여가 멈췄군. 까마귀 떼가 물굽이를 돌아 행렬로 난다!",
+        "row": "arrival.2:b4e42ab24e",
+        "card": "02-1",
+        "after": "entry",
+        "storyCamera": {
+          "x": 2840.625,
+          "y": 10277.795454545454,
+          "scale": 0.9671111111111113,
+          "manual": false,
+          "cameraToken": "7af703f6-70a9-4c7b-bcd8-3c3997bd7abe:2",
+          "cameraIntent": 0,
+          "viewYaw": 0,
+          "viewPitch": 0.767944870877505,
+          "cutscene": true
+        }
+      }
+    },
+    {
+      "atSec": 60.63,
+      "label": "native reader returned control after skip",
+      "state": {
+        "screen": "battle",
+        "stage": 2,
+        "mode": "campaign",
+        "map3": false,
+        "custom": false,
+        "world": true,
+        "cte": true,
+        "step": 0.03333333333333333,
+        "phase": "aim",
+        "side": 0,
+        "round": 1,
+        "shot": 0,
+        "seed": 19388,
+        "rng": 19388,
+        "revision": "cte1-b80aa13daaf9840b",
+        "mapId": "act1-02-cte2",
+        "bindingRevision": "cte2-a03a3c178fc6222f",
+        "renderRevision": "cte1-b80aa13daaf9840b",
+        "profileKey": "honro-cte2-pilot:honro-topview-1-profile-v1",
+        "difficulty": "normal",
+        "playback": {
+          "enemy": 1.5,
+          "player": 1.5
+        },
+        "cleared": [
+          "1"
+        ],
+        "heroes": {
+          "mage": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "M01": 1
+            }
+          },
+          "archer": {
+            "xp": 180,
+            "level": null,
+            "ranks": {
+              "A01": 1
+            }
+          },
+          "knight": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "S00": 1
+            }
+          },
+          "occultist": {
+            "xp": 0,
+            "level": null,
+            "ranks": {
+              "O01": 1,
+              "O06": 1
+            }
+          }
+        },
+        "recruited": [
+          "archer"
+        ],
+        "actor": {
+          "id": "p-archer",
+          "side": 0,
+          "hp": 365,
+          "maxHp": 365,
+          "move": 1100,
+          "r": 22,
+          "foot": {
+            "x": 25.25,
+            "y": 92.1,
+            "z": 13.49023595
+          },
+          "path": 0,
+          "turn": false,
+          "dead": false,
+          "stride": 0,
+          "convoyStep": 0,
+          "surfaceId": "ground"
+        },
+        "car": {
+          "id": "objective",
+          "side": 2,
+          "hp": 1700,
+          "maxHp": 1700,
+          "move": 900,
+          "r": 58,
+          "foot": {
+            "x": 66.2,
+            "y": 93,
+            "z": 1.7684281999999998
+          },
+          "path": 0,
+          "turn": false,
+          "dead": false,
+          "stride": 0,
+          "convoyStep": 0,
+          "surfaceId": "ground"
+        },
+        "enemies": 12,
+        "objective": "상여 엄호 · 적 12명 / 뒤따르는 기척 있음",
+        "destination": {
+          "x": 5287.5,
+          "y": 1350,
+          "z": 2.24095,
+          "surfaceId": "ground"
+        },
+        "events": [],
+        "eventFlags": [],
+        "airWarning": null,
+        "airReleased": false,
+        "dialogue": null,
+        "camera": {
+          "yaw": 0,
+          "pitch": 0.767944870877505,
+          "zoom": 1.5300000000000002,
+          "manual": false,
+          "at": [
+            4272.256,
+            4076.6000000000004
+          ],
+          "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+        },
+        "error": null,
+        "canInput": true,
+        "done": false,
+        "modal": ""
+      },
+      "input": null
+    }
+  ],
+  "pageErrors": [],
+  "failedResponses": [],
+  "checkout": "5cf24b1fc553d724e6ff30b5142e20f1e7e796ed",
+  "scope": "actual mouse, keyboard and production title, turn, progression, save and scene controllers",
+  "browser": "156.0.8078.79",
+  "flags": [
+    "--no-sandbox",
+    "--disable-dev-shm-usage",
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader"
+  ],
+  "viewport": [
+    1000,
+    640
+  ],
+  "checkpointSha256": "c1fd054ef00d1511b922b6851514fc2ab0cb25a34327a5d0d76be53974b8d936",
+  "legacyProfileUnchanged": true,
+  "complete": true,
+  "checkpointProvenance": {
+    "origin": "native accelerated CTE2 replay run4, after fresh and legally won 01 then production result and journey actions",
+    "stage": 2,
+    "round": 1,
+    "card": "02-1",
+    "storyIndex": 0,
+    "difficulty": "normal",
+    "verification": "Direct browser pointer/Continue controls and reload with production scene pacing from the same earned save."
+  }
+}

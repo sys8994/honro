@@ -1,0 +1,16 @@
+{
+  "sameSeed": {
+    "seed": 53081,
+    "sha256": "10bd48ab4d9aaf6e6d109cb5dcba81640a63ef3badfcc31309b4f749d05d0a74",
+    "packetRevision": "cte1-eb88bae84523db6d",
+    "geometryAndSourceByteIdentical": true
+  },
+  "otherSeed": {
+    "seed": 53082,
+    "sha256": "5616d80f3e6de98a468a258be3ec947864bbe7573fd6db633eaebeb4e93ffb7e",
+    "packetRevision": "cte1-81181578f05884be",
+    "changedVertices": 3000,
+    "meanChangeM": 0.45090544633333335,
+    "maxChangeM": 1.6529739999999995
+  }
+}

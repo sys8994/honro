@@ -1,0 +1,594 @@
+import {THREE} from '../characters/world-api.mjs';
+import {deformVegetationBounds,deformVegetationProxy,patchVegetationShader} from './world3d-vegetation-deform.mjs';
+
+const sectorMeters=18;
+const lodPixels=[120,45,16];
+const hysteresis=.12;
+export const propShadowLayer=7;
+
+const getSector=({x,z})=>Math.floor(x/sectorMeters)+':'+Math.floor(z/sectorMeters);
+const triangles=({geometry})=>(geometry.index?.count??geometry.attributes.position.count)/3;
+const skipRaycast=()=>{};
+const unitSphere=new THREE.Sphere(new THREE.Vector3(),1);
+const zeroCoefficients=[0,0,0,0];
+const boundsByTiers=new WeakMap();
+
+export function clonePropMaterial(source){
+  const material=source.clone();
+  material.onBeforeCompile=source.onBeforeCompile;
+  material.customProgramCacheKey=source.customProgramCacheKey.bind(source);
+  return material;
+}
+
+function shapeBounds(parts) {
+  const box=new THREE.Box3(),partBox=new THREE.Box3();
+  for(const {model} of parts){
+    if(!model.geometry.boundingBox)model.geometry.computeBoundingBox();
+    box.union(partBox.copy(model.geometry.boundingBox).applyMatrix4(model.matrixWorld));
+  }
+  return box;
+}
+
+function tierBounds(tiers){
+  let envelope=boundsByTiers.get(tiers);
+  if(!envelope){
+    envelope=shapeBounds(tiers.flat());
+    boundsByTiers.set(tiers,envelope);
+  }
+  return envelope;
+}
+
+function ellipsoid(box,center,scale){
+  const size=box.getSize(new THREE.Vector3());
+  const at=new THREE.Vector3().fromArray(center).multiply(size).add(box.min);
+  const axes=new THREE.Vector3().fromArray(scale).multiply(size).max(new THREE.Vector3(.025,.025,.025));
+  const matrix=new THREE.Matrix4().makeScale(axes.x,axes.y,axes.z).setPosition(at);
+  return {matrix,inverse:matrix.clone().invert()};
+}
+
+const proxyByParts=new WeakMap();
+function selectionShape(parts,kind){
+  let shape=proxyByParts.get(parts);
+  if(shape)return shape;
+  const box=shapeBounds(parts);
+  let proxies;
+  if(kind==='pine'){
+    // Trunk and three overlapping crown masses leave open air below and between branches.
+    proxies=[
+      ellipsoid(box,[.50,.09,.50],[.047,.13,.055]),
+      ellipsoid(box,[.50,.25,.50],[.047,.13,.055]),
+      ellipsoid(box,[.50,.43,.50],[.047,.13,.055]),
+      ellipsoid(box,[.30,.58,.43],[.30,.18,.31]),
+      ellipsoid(box,[.69,.72,.61],[.28,.19,.33]),
+      ellipsoid(box,[.47,.86,.48],[.27,.15,.28]),
+    ];
+  }else if(kind==='rock'||kind==='shrub'){
+    proxies=[ellipsoid(box,[.50,.44,.50],[.49,.56,.49])];
+  }
+  shape={box,proxies};
+  proxyByParts.set(parts,shape);
+  return shape;
+}
+
+function projectedTier(entry,frame){
+  const last=entry.tier;
+  if(!frame||entry.tiers.length===1)return 0;
+  // Near-plane intersections take the best available tier. The projected bound
+  // also accounts for short, wide assets and the editor's top-down projection.
+  const {x,y,z}=entry.center,e=frame.view.elements;
+  const extent=entry.size;
+  const horizontal=Math.abs(e[0])*extent.x+Math.abs(e[4])*extent.y+Math.abs(e[8])*extent.z;
+  const vertical=Math.abs(e[1])*extent.x+Math.abs(e[5])*extent.y+Math.abs(e[9])*extent.z;
+  const closestDepth=-(e[2]*x+e[6]*y+e[10]*z+e[14])-
+    (Math.abs(e[2])*extent.x+Math.abs(e[6])*extent.y+Math.abs(e[10])*extent.z)*.5;
+  const pixels=Math.max(horizontal,vertical)*frame.pixelsPerMeter/
+    (frame.perspective?Math.max(.01,closestDepth):1);
+  let tier=last??0;
+  while(tier<entry.tiers.length-1&&pixels<lodPixels[tier]*(last===undefined?1:1-hysteresis))tier++;
+  while(tier>0&&pixels>lodPixels[tier-1]*(last===undefined?1:1+hysteresis))tier--;
+  return tier;
+}
+
+export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghost=false,releaseMaterials,disposeMaterials}={}){
+  const placed=new Map(),objects=new Map(),sectors=new Map(),batches=new Set(),dirty=new Set();
+  const dirtySectors=new Set();
+  const partKeys=new Map();
+  const variants=new Map(),ghostColors=new Map();
+  const ghostTint=new THREE.Color('#bde2d3');
+  const matrix=new THREE.Matrix4();
+  const rotation=new THREE.Quaternion(),slopeRotation=new THREE.Quaternion();
+  const up=new THREE.Vector3(0,1,0),scale=new THREE.Vector3();
+  const projectionView=new THREE.Matrix4(),frustum=new THREE.Frustum();
+  const localRay=new THREE.Ray(),proxyRay=new THREE.Ray();
+  const queryRaycaster=new THREE.Raycaster(),hits=[];
+  const queryMesh=new THREE.Mesh(new THREE.BufferGeometry(),null);
+  const point=new THREE.Vector3(),nearestPoint=new THREE.Vector3();
+  const counters={meshAllocations:0,meshExpansions:0,slotWrites:0,partialRanges:0,deformationRangeWrites:0,pickCandidates:0};
+  let pending=Promise.resolve(),disposed=false,frame,lastTerrain,lastCell,summary,cutaway,ghostValid=true;
+
+  function renderMaterial(source,kind,pass='color'){
+    const color=pass==='color',usesCutaway=color&&!!cutaway;
+    if(!kind&&!usesCutaway&&!ghost)return source;
+    let cached=variants.get(source);
+    if(!cached)variants.set(source,cached=new Map());
+    const key=[kind,pass,usesCutaway].join(':');
+    let material=cached.get(key);
+    if(!material){
+      material=color?clonePropMaterial(source):pass==='depth'
+        ?new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking})
+        :new THREE.MeshDistanceMaterial();
+      if(kind){
+        const compile=material.onBeforeCompile,shaderKey=material.customProgramCacheKey();
+        material.customProgramCacheKey=()=>`${shaderKey}:vegetation:${kind}:${pass}`;
+        material.onBeforeCompile=function(shader,renderer){
+          compile.call(this,shader,renderer);
+          patchVegetationShader(shader,kind,{tint:color});
+        };
+      }
+      if(usesCutaway)cutaway(material);
+      if(color&&ghost){
+        material.transparent=true;
+        material.depthWrite=false;
+        material.opacity=.48;
+        if(material.color){
+          ghostColors.set(material,source.color);
+          material.color.copy(source.color).multiply(ghostTint);
+        }
+      }
+      cached.set(key,material);
+    }
+    return material;
+  }
+
+  function releaseVariantMaterials(){
+    for(const cached of variants.values())for(const material of cached.values())material.dispose();
+  }
+
+  function makeDynamic(attribute){
+    attribute.setUsage(THREE.DynamicDrawUsage);
+    // Initial WebGL buffer uploads already write the full allocation.
+    attribute.onUpload(()=>attribute.clearUpdateRanges());
+    return attribute;
+  }
+
+  function deformableGeometry(source,capacity){
+    const geometry=new THREE.BufferGeometry();
+    geometry.setIndex(source.index);
+    geometry.attributes={...source.attributes};
+    geometry.groups=source.groups;
+    geometry.drawRange=source.drawRange;
+    geometry.setAttribute('propDeform',makeDynamic(new THREE.InstancedBufferAttribute(new Float32Array(capacity*4),4)));
+    geometry.setAttribute('propContact',makeDynamic(new THREE.InstancedBufferAttribute(new Float32Array(capacity*4),4)));
+    return geometry;
+  }
+
+  function releaseBuffers(mesh,kind){
+    mesh.dispose();
+    if(!kind)return;
+    const {geometry}=mesh,{attributes,index}=geometry;
+    // Geometry wrappers borrow the GLB's immutable vertex buffers. Release only
+    // their private instance attributes, including after capacity growth.
+    geometry.setIndex(null);
+    geometry.attributes={propDeform:attributes.propDeform,propContact:attributes.propContact};
+    geometry.dispose();
+    geometry.attributes=attributes;
+    geometry.setIndex(index);
+  }
+
+  function sectorAt(key){
+    let sector=sectors.get(key);
+    if(!sector){
+      sector={key,objects:new Set(),batches:new Map(),bounds:new THREE.Box3()};
+      sectors.set(key,sector);
+    }
+    return sector;
+  }
+
+  function allocate(batch,capacity){
+    const {model,material}=batch.part;
+    const {kind,shadow}=batch;
+    const geometry=kind?deformableGeometry(model.geometry,capacity):model.geometry;
+    const mesh=new THREE.InstancedMesh(geometry,shadow?material:renderMaterial(material,kind),capacity);
+    mesh.name='Yeonmok · '+model.name+(batch.shadow?' · shadow':'');
+    makeDynamic(mesh.instanceMatrix);
+    mesh.count=batch.ids.length;
+    mesh.visible=mesh.count>0;
+    mesh.castShadow=batch.shadow;
+    mesh.receiveShadow=!batch.shadow;
+    if(shadow){
+      mesh.layers.set(propShadowLayer);
+      if(kind){
+        mesh.customDepthMaterial=renderMaterial(material,kind,'depth');
+        mesh.customDistanceMaterial=renderMaterial(material,kind,'distance');
+      }
+    }
+    mesh.raycast=skipRaycast;
+    mesh.userData.objectIds=batch.ids;
+    mesh.boundingBox=batch.bounds;
+    mesh.boundingSphere=new THREE.Sphere();
+    if(batch.mesh){
+      mesh.instanceMatrix.array.set(batch.mesh.instanceMatrix.array.subarray(0,mesh.count*16));
+      if(kind)for(const name of ['propDeform','propContact']){
+        mesh.geometry.attributes[name].array.set(batch.mesh.geometry.attributes[name].array.subarray(0,mesh.count*4));
+      }
+      batch.mesh.removeFromParent();
+      releaseBuffers(batch.mesh,kind);
+      counters.meshExpansions++;
+    }
+    batch.mesh=mesh;
+    counters.meshAllocations++;
+    group.add(mesh);
+  }
+
+  function batchFor(entry,part,tier,shadow){
+    if(!partKeys.has(part.model))partKeys.set(part.model,partKeys.size);
+    // Shared A/B pine profiles use the same primitive and material objects.
+    const kind=entry.kind;
+    const key=`${partKeys.get(part.model)}:${part.material.id}:${kind??''}:${shadow?'shadow':tier}`;
+    let batch=entry.sector.batches.get(key);
+    if(!batch){
+      batch={part,sector:entry.sector,key,shadow,tier,kind,ids:[],slots:new Map(),changed:new Set(),
+        changedDeform:new Set(),changedContact:new Set(),bounds:new THREE.Box3()};
+      entry.sector.batches.set(key,batch);
+      batches.add(batch);
+      allocate(batch,8);
+    }
+    return batch;
+  }
+
+  function writeCoefficients(attribute,slot,values,changed){
+    const offset=slot*4,{array}=attribute;
+    if(values.every((n,i)=>Math.fround(n)===array[offset+i]))return;
+    array.set(values,offset);
+    changed.add(slot);
+  }
+
+  function write(batch,entry,previousPose){
+    const {model}=batch.part;
+    let slot=batch.slots.get(entry.id);
+    const fresh=slot===undefined;
+    if(fresh){
+      slot=batch.ids.length;
+      if(slot===batch.mesh.instanceMatrix.count)allocate(batch,slot*2);
+      batch.slots.set(entry.id,slot);
+      batch.ids.push(entry.id);
+      batch.mesh.count=batch.ids.length;
+      batch.mesh.visible=true;
+    }
+    if(fresh||!previousPose?.equals(entry.matrix)){
+      matrix.multiplyMatrices(entry.matrix,model.matrixWorld);
+      batch.mesh.setMatrixAt(slot,matrix);
+      batch.changed.add(slot);
+      counters.slotWrites++;
+    }
+    if(batch.kind){
+      const {propDeform,propContact}=batch.mesh.geometry.attributes;
+      writeCoefficients(propDeform,slot,entry.coefficients?.deform??zeroCoefficients,batch.changedDeform);
+      writeCoefficients(propContact,slot,entry.coefficients?.contact??zeroCoefficients,batch.changedContact);
+    }
+    dirty.add(batch);
+  }
+
+  function removeSlot(batch,id){
+    const slot=batch.slots.get(id),last=batch.ids.pop();
+    batch.slots.delete(id);
+    batch.mesh.count=batch.ids.length;
+    if(slot<batch.ids.length){
+      batch.ids[slot]=last;
+      batch.slots.set(last,slot);
+      const array=batch.mesh.instanceMatrix.array;
+      array.copyWithin(slot*16,batch.ids.length*16,(batch.ids.length+1)*16);
+      batch.changed.add(slot);
+      if(batch.kind){
+        const {propDeform,propContact}=batch.mesh.geometry.attributes;
+        const start=batch.ids.length*4;
+        writeCoefficients(propDeform,slot,propDeform.array.subarray(start,start+4),batch.changedDeform);
+        writeCoefficients(propContact,slot,propContact.array.subarray(start,start+4),batch.changedContact);
+      }
+      counters.slotWrites++;
+    }
+    // Empty buckets stay warm while their sector has resident objects. Crossing
+    // a LOD boundary and returning does not repeatedly allocate a GPU buffer.
+    if(!batch.mesh.count){
+      batch.mesh.visible=false;
+      batch.bounds.makeEmpty();
+    }
+    dirty.add(batch);
+  }
+
+  function freeSector(sector){
+    if(sector.objects.size)return;
+    for(const batch of sector.batches.values()){
+      batch.mesh.removeFromParent();
+      releaseBuffers(batch.mesh,batch.kind);
+      dirty.delete(batch);
+      batches.delete(batch);
+    }
+    sectors.delete(sector.key);
+    dirtySectors.delete(sector);
+  }
+
+  function changeBatches(entry,parts,tier,shadow,previous=[],previousPose){
+    const next=parts.map(part=>batchFor(entry,part,tier,shadow));
+    for(const batch of previous)if(!next.includes(batch))removeSlot(batch,entry.id);
+    for(const batch of next)write(batch,entry,previousPose);
+    return next;
+  }
+
+  function flushAttribute(attribute,changed,count,counter){
+    if(!changed.size)return;
+    const slots=[...changed].filter(slot=>slot<count).sort((a,b)=>a-b);
+    changed.clear();
+    if(!slots.length)return;
+    const width=attribute.itemSize;
+    let start=slots[0],end=start;
+    function range(){
+      attribute.addUpdateRange(start*width,(end-start+1)*width);
+      counters[counter]++;
+    }
+    for(let i=1;i<slots.length;i++){
+      if(slots[i]===end+1){end++;continue;}
+      range();
+      start=end=slots[i];
+    }
+    range();
+    attribute.needsUpdate=true;
+  }
+
+  function flush(){
+    for(const batch of dirty){
+      const {mesh,changed}=batch;
+      flushAttribute(mesh.instanceMatrix,changed,mesh.count,'partialRanges');
+      if(batch.kind){
+        const {propDeform,propContact}=mesh.geometry.attributes;
+        flushAttribute(propDeform,batch.changedDeform,mesh.count,'deformationRangeWrites');
+        flushAttribute(propContact,batch.changedContact,mesh.count,'deformationRangeWrites');
+      }
+      batch.bounds.makeEmpty();
+      for(const id of batch.ids)batch.bounds.union(objects.get(id).drawBox);
+      batch.bounds.getBoundingSphere(mesh.boundingSphere);
+    }
+    dirty.clear();
+    for(const sector of dirtySectors){
+      sector.bounds.makeEmpty();
+      for(const entry of sector.objects)sector.bounds.union(entry.drawBox);
+    }
+    dirtySectors.clear();
+  }
+
+  function remove(id){
+    const entry=objects.get(id);
+    placed.delete(id);
+    if(!entry)return;
+    for(const batch of [...entry.visual,...entry.casters])removeSlot(batch,id);
+    entry.sector.objects.delete(entry);
+    dirtySectors.add(entry.sector);
+    freeSector(entry.sector);
+    objects.delete(id);
+  }
+
+  function apply(object,{transform,tiers,shadow,kind,coefficients},stamp){
+    const id=object.id,old=objects.get(id);
+    placed.set(id,{asset:object.asset,transform,modelCount:tiers[0].length});
+    if(id===animatedGate)return;
+    rotation.setFromAxisAngle(up,transform.yaw);
+    if(transform.slope)rotation.premultiply(slopeRotation.setFromUnitVectors(up,transform.slope));
+    const pose=transform.matrix??new THREE.Matrix4().compose(transform.at,rotation,scale.fromArray(transform.scale));
+    const sector=sectorAt(ghost?'preview':getSector(transform.at));
+    if(old&&old.sector!==sector){
+      for(const batch of [...old.visual,...old.casters])removeSlot(batch,id);
+      old.sector.objects.delete(old);
+      dirtySectors.add(old.sector);
+      freeSector(old.sector);
+    }
+    const shape=selectionShape(tiers[0],kind??transform.key);
+    const box=deformVegetationBounds(shape.box,coefficients).applyMatrix4(pose);
+    const drawBox=deformVegetationBounds(tierBounds(tiers),coefficients).applyMatrix4(pose);
+    const proxies=coefficients?shape.proxies?.map(({matrix})=>{
+      const deformed=deformVegetationProxy(matrix,coefficients);
+      return {matrix:deformed,inverse:deformed.clone().invert()};
+    }):shape.proxies;
+    const entry={id,stamp,sector,tiers,shape,proxies,kind,coefficients,box,drawBox,matrix:pose,inverse:pose.clone().invert(),
+      center:box.getCenter(new THREE.Vector3()),size:box.getSize(new THREE.Vector3()),
+      tier:old?.tiers===tiers?old.tier:undefined,visual:[],casters:[]};
+    entry.tier=projectedTier(entry,frame);
+    const sameSector=old?.sector===sector;
+    entry.visual=changeBatches(entry,tiers[entry.tier],entry.tier,false,sameSector?old.visual:undefined,old?.matrix);
+    if(shadows){
+      entry.casters=changeBatches(entry,shadow,0,true,sameSector?old.casters:undefined,old?.matrix);
+    }
+    if(sameSector)sector.objects.delete(old);
+    sector.objects.add(entry);
+    dirtySectors.add(sector);
+    objects.set(id,entry);
+  }
+
+  function stampOf(row){
+    const p=row.cteAnchor,pose=p?.vegetationPose,v=p?.variation,parameters=v?.parameters;
+    const foundations=row.modelAsset==='ruin_gate'||row.asset==='ruin_gate'?JSON.stringify(p?.foundations):'';
+    return [row.asset,row.modelAsset,row.x,row.y,row.width,row.height,row.size,row.yaw,row.deck,
+      p?.x,p?.y,p?.z,p?.rotation,foundations,row.act1Model?.scale,...(row.act1Model?.axes??[]),
+      p?.slopeAdapt,pose?.normal?.x,pose?.normal?.y,pose?.normal?.z,pose?.embed,
+      v?.profile,v?.version,v?.seed,v?.strength,parameters?.bend,parameters?.spread,parameters?.crown,
+      parameters?.form,parameters?.tint].join('|');
+  }
+
+  function queue(map,terrain,rows,removeIds,full){
+    const run=pending.then(async()=>{
+      if(disposed)return;
+      const terrainChanged=lastTerrain!==terrain,gridChanged=lastCell!==map.cell;
+      const updates=rows.map(row=>({row,stamp:stampOf(row)})).filter(({row,stamp})=>
+        gridChanged||terrainChanged&&['shrub','bridge_ne','bridge_se','broken_pier'].includes(row.modelAsset??row.asset)||
+        stamp!==objects.get(row.id)?.stamp);
+      const details=await Promise.all(updates.map(async item=>({...item,description:await describe(map,terrain,item.row)})));
+      if(disposed)return;
+      if(updates.length||removeIds.length||full)summary=undefined;
+      if(full){
+        const ids=new Set(rows.map(row=>row.id));
+        for(const id of placed.keys())if(!ids.has(id))remove(id);
+      }else for(const id of removeIds)remove(id);
+      for(const {row,stamp,description} of details)apply(row,description,stamp);
+      lastTerrain=terrain;
+      lastCell=map.cell;
+      flush();
+    });
+    // An unavailable resource can be retried by a later delta.
+    pending=run.catch(()=>{});
+    return run;
+  }
+
+  function updateCamera(camera,cssHeight){
+    if(disposed||!cssHeight)return;
+    camera.updateMatrixWorld();
+    const view=camera.matrixWorldInverse,projection=camera.projectionMatrix;
+    if(frame?.height===cssHeight&&frame.view.equals(view)&&frame.projection.equals(projection))return;
+    if(!frame)frame={view:new THREE.Matrix4(),projection:new THREE.Matrix4()};
+    frame.view.copy(view);
+    frame.projection.copy(projection);
+    frame.height=cssHeight;
+    frame.perspective=camera.isPerspectiveCamera;
+    frame.pixelsPerMeter=Math.abs(projection.elements[5])*cssHeight/2;
+    frustum.setFromProjectionMatrix(projectionView.multiplyMatrices(projection,view));
+    summary=undefined;
+    for(const sector of sectors.values()){
+      if(!frustum.intersectsBox(sector.bounds))continue;
+      for(const entry of sector.objects){
+        const tier=projectedTier(entry,frame);
+        if(tier===entry.tier)continue;
+        entry.visual=changeBatches(entry,entry.tiers[tier],tier,false,entry.visual);
+        entry.tier=tier;
+      }
+    }
+    flush();
+  }
+
+  function pick(ray,limit=Infinity,accept){
+    counters.pickCandidates=0;
+    if(disposed||!group.visible)return null;
+    let distance=limit,id=null;
+    function consider(hit,hitId,d=ray.origin.distanceTo(hit)){
+      if(d>=distance||accept&&!accept(hit))return;
+      distance=d;id=hitId;nearestPoint.copy(hit);
+    }
+    queryRaycaster.ray.copy(ray);
+    for(const sector of sectors.values()){
+      if(!sector.bounds.containsPoint(ray.origin)&&
+        (!ray.intersectBox(sector.bounds,point)||ray.origin.distanceTo(point)>distance))continue;
+      for(const entry of sector.objects){
+        if(!entry.box.containsPoint(ray.origin)&&
+          (!ray.intersectBox(entry.box,point)||ray.origin.distanceTo(point)>distance))continue;
+        counters.pickCandidates++;
+        localRay.copy(ray).applyMatrix4(entry.inverse);
+        if(entry.proxies){
+          for(const {matrix:primitive,inverse} of entry.proxies){
+            proxyRay.copy(localRay).applyMatrix4(inverse);
+            if(!accept){
+              if(proxyRay.intersectSphere(unitSphere,point))consider(point.applyMatrix4(primitive).applyMatrix4(entry.matrix),entry.id);
+              continue;
+            }
+            // An entry in the faded corridor can have an opaque exit. Check
+            // both as well as any subsequent scenery along the same ray.
+            const along=-proxyRay.origin.dot(proxyRay.direction);
+            const delta=1-proxyRay.origin.lengthSq()+along*along;
+            if(delta<0)continue;
+            const radius=Math.sqrt(delta),near=along-radius,far=along+radius;
+            if(near>=0)consider(proxyRay.at(near,point).applyMatrix4(primitive).applyMatrix4(entry.matrix),entry.id);
+            if(far>near&&far>=0)consider(proxyRay.at(far,point).applyMatrix4(primitive).applyMatrix4(entry.matrix),entry.id);
+          }
+        }else{
+          // Rare structures retain exact selection, but still use sector and
+          // object bounds to avoid tracing every GLB in the whole scene.
+          for(const {model,material} of entry.tiers[0]){
+            queryMesh.geometry=model.geometry;
+            queryMesh.material=material;
+            queryMesh.matrixWorld.multiplyMatrices(entry.matrix,model.matrixWorld);
+            queryRaycaster.far=distance;
+            queryMesh.raycast(queryRaycaster,hits);
+            for(const hit of hits)consider(hit.point,entry.id,hit.distance);
+            hits.length=0;
+          }
+        }
+      }
+    }
+    return id===null?null:{id,distance,point:nearestPoint.clone()};
+  }
+
+  function sceneStats(){
+    let drawBatches=0,totalTriangles=0,alphaTriangles=0,shadowTriangles=0,visibleBatches=0,visibleTriangles=0;
+    let matrixBytes=0,deformationBuffers=0,deformationBytes=0,deformedInstances=0;
+    const lodCounts=[0,0,0,0];
+    for(const entry of objects.values()){
+      lodCounts[entry.tier]++;
+      if(entry.coefficients)deformedInstances++;
+    }
+    for(const {part,mesh,shadow,kind} of batches){
+      matrixBytes+=mesh.instanceMatrix.array.byteLength;
+      if(kind){
+        deformationBuffers+=2;
+        deformationBytes+=mesh.geometry.attributes.propDeform.array.byteLength*2;
+      }
+      if(!mesh.count)continue;
+      const count=triangles(part.model)*mesh.count;
+      if(shadow){shadowTriangles+=count;continue;}
+      drawBatches++;
+      totalTriangles+=count;
+      if(part.material.alphaTest>0)alphaTriangles+=count;
+      if(!frame||frustum.intersectsSphere(mesh.boundingSphere)){
+        visibleBatches++;
+        visibleTriangles+=count;
+      }
+    }
+    return {instances:placed.size,batches:drawBatches,triangles:totalTriangles,alphaTriangles,
+      visibleBatches,visibleTriangles,shadowTriangles,matrixBytes,matrixBuffers:batches.size,sectors:sectors.size,lodCounts,
+      deformationBuffers,deformationBytes,deformedInstances};
+  }
+
+  function stats(){
+    summary??=sceneStats();
+    return {...summary,...counters};
+  }
+
+  return {
+    placed,stats,pick,updateCamera,
+    installCutaway(install){
+      cutaway=install;
+      for(const batch of batches)if(!batch.shadow)batch.mesh.material=renderMaterial(batch.part.material,batch.kind);
+      return source=>renderMaterial(source);
+    },
+    visualOccluded(caster,firstVisible,distance){
+      return !!pick(caster.ray,distance,point=>firstVisible([{point}]));
+    },
+    get instances(){return placed.size;},
+    get batches(){return stats().batches;},
+    get triangles(){return stats().triangles;},
+    get alphaTriangles(){return stats().alphaTriangles;},
+    setMap(map,terrain){return queue(map,terrain,map.objects,[],true);},
+    updateObjects(map,terrain,{upsert=[],remove=[]}){return queue(map,terrain,upsert,remove,false);},
+    setGhostValid(valid){
+      if(!ghost||(valid!==false)===ghostValid)return;
+      ghostValid=valid!==false;
+      ghostTint.set(ghostValid?'#bde2d3':'#ed6c60');
+      for(const [material,base] of ghostColors)material.color.copy(base).multiply(ghostTint);
+    },
+    releaseGpu(){
+      if(disposed)return;
+      for(const {mesh,kind} of batches)releaseBuffers(mesh,kind);
+      releaseVariantMaterials();
+      releaseMaterials?.();
+    },
+    dispose(){
+      disposed=true;
+      for(const sector of sectors.values()){
+        sector.objects.clear();
+        freeSector(sector);
+      }
+      objects.clear();
+      placed.clear();
+      summary=undefined;
+      releaseVariantMaterials();
+      disposeMaterials?.();
+      variants.clear();
+      ghostColors.clear();
+    },
+  };
+}

@@ -1,0 +1,225 @@
+{
+  "mode": "accelerated 30 Hz production-engine replay timing before CTE Chapter 02 civilian convoy correction",
+  "sourceCheckpointSha256": "c1fd054ef00d1511b922b6851514fc2ab0cb25a34327a5d0d76be53974b8d936",
+  "revision": "cte1-b80aa13daaf9840b",
+  "binding": "cte2-a03a3c178fc6222f",
+  "browser": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+  "queueEvent": "procession-seen",
+  "ally": "npc-yeonsil",
+  "scope": "native first ally turn on previous candidate",
+  "routeCalls": [
+    {
+      "name": "route",
+      "actor": "npc-yeonsil",
+      "phase": "ally",
+      "queue": "move",
+      "round": 1,
+      "ms": 35825.39999999106,
+      "from": {
+        "x": 7430.625,
+        "y": 10614.375,
+        "z": 1.8260745,
+        "surfaceId": "ground"
+      },
+      "to": {
+        "x": 3687.5200764688525,
+        "y": 9452.758090687303
+      },
+      "radius": 20,
+      "points": 340
+    },
+    {
+      "name": "allyWalk",
+      "actor": "npc-yeonsil",
+      "phase": "ally",
+      "queue": "move",
+      "round": 1,
+      "ms": 35834.20000000298
+    },
+    {
+      "name": "route",
+      "actor": "npc-yeonsil",
+      "phase": "ally",
+      "queue": "move",
+      "round": 1,
+      "ms": 17674.90000000596,
+      "from": {
+        "x": 7212.621787349689,
+        "y": 10362.62178734969,
+        "z": 1.9110823831427446,
+        "surfaceId": "ground"
+      },
+      "to": {
+        "x": 3689.8860650635634,
+        "y": 9503.801920017328
+      },
+      "radius": 20,
+      "points": 336
+    },
+    {
+      "name": "allyWalk",
+      "actor": "npc-yeonsil",
+      "phase": "ally",
+      "queue": "move",
+      "round": 1,
+      "ms": 17676.79999999702
+    },
+    {
+      "name": "tick",
+      "actor": "npc-yeonsil",
+      "phase": "ally",
+      "queue": "move",
+      "round": 1,
+      "ms": 17677.20000000298
+    },
+    {
+      "name": "route",
+      "actor": "npc-yeonsil",
+      "phase": "ally",
+      "queue": "move",
+      "round": 1,
+      "ms": 17918.79999999702,
+      "from": {
+        "x": 7080.628521528197,
+        "y": 10230.628521528197,
+        "z": 1.9579731073763331,
+        "surfaceId": "ground"
+      },
+      "to": {
+        "x": 3794.16919023414,
+        "y": 9278.307062295144
+      },
+      "radius": 20,
+      "points": 329
+    },
+    {
+      "name": "allyWalk",
+      "actor": "npc-yeonsil",
+      "phase": "ally",
+      "queue": "move",
+      "round": 1,
+      "ms": 17920.20000000298
+    },
+    {
+      "name": "tick",
+      "actor": "npc-yeonsil",
+      "phase": "ally",
+      "queue": "move",
+      "round": 1,
+      "ms": 17920.59999999404
+    },
+    {
+      "name": "allyWalk",
+      "actor": "npc-yeonsil",
+      "phase": "ally",
+      "queue": "move",
+      "round": 1,
+      "ms": 43.79999999701977
+    },
+    {
+      "name": "tick",
+      "actor": "npc-yeonsil",
+      "phase": "ally",
+      "queue": "move",
+      "round": 1,
+      "ms": 44
+    },
+    {
+      "name": "route",
+      "actor": "npc-yeonsil",
+      "phase": "ally",
+      "queue": "move",
+      "round": 1,
+      "ms": 29684.90000000596,
+      "from": {
+        "x": 6839.015667388445,
+        "y": 9932.765667388445,
+        "z": 1.9775282843120363,
+        "surfaceId": "ground"
+      },
+      "to": {
+        "x": 3799.6745075078534,
+        "y": 9252.539939498423
+      },
+      "radius": 20,
+      "points": 324
+    },
+    {
+      "name": "allyWalk",
+      "actor": "npc-yeonsil",
+      "phase": "ally",
+      "queue": "move",
+      "round": 1,
+      "ms": 29686.29999999702
+    },
+    {
+      "name": "tick",
+      "actor": "npc-yeonsil",
+      "phase": "ally",
+      "queue": "move",
+      "round": 1,
+      "ms": 29686.39999999106
+    }
+  ],
+  "aggregates": {
+    "route/npc-yeonsil/ally/move": {
+      "count": 4,
+      "totalMs": 101104,
+      "maxMs": 35825.39999999106
+    },
+    "allyWalk/npc-yeonsil/ally/move": {
+      "count": 52,
+      "totalMs": 101361.70000001788,
+      "maxMs": 35834.20000000298
+    },
+    "tick/npc-yeonsil/ally/move": {
+      "count": 51,
+      "totalMs": 65564.29999999702,
+      "maxMs": 29686.39999999106
+    },
+    "tick/npc-yeonsil/ally/after": {
+      "count": 6,
+      "totalMs": 4.9000000059604645,
+      "maxMs": 3.2999999970197678
+    },
+    "tick/npc-yeonsil/ally/begin": {
+      "count": 1,
+      "totalMs": 0.7999999970197678,
+      "maxMs": 0.7999999970197678
+    }
+  },
+  "round2": {
+    "round": 2,
+    "phase": "aim",
+    "flags": [
+      "event:procession-seen"
+    ],
+    "ticks": 846,
+    "heroes": [
+      {
+        "id": "p-archer",
+        "hp": 328,
+        "move": 1100,
+        "foot": {
+          "x": 30.90889053083832,
+          "y": 82.95523290216526,
+          "z": 13.923113603682868
+        },
+        "convoy": null,
+        "stride": 1209.831754341654
+      }
+    ],
+    "car": {
+      "id": "objective",
+      "hp": 1700,
+      "move": 900,
+      "foot": {
+        "x": 63.75584608456128,
+        "y": 88.66359789196366,
+        "z": 1.7947368857081893
+      },
+      "convoy": 1,
+      "stride": 559.9999999999791
+    }
+  }
+}

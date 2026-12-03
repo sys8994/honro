@@ -114,7 +114,7 @@ test('Draft rejects true ownership overlap and incompatible levels along a conti
   assert.equal(draft.collision.surfaces.filter(row=>row.kind==='water').length,2);
 });
 
-test('Shallow water keeps the ground walkable while registered Doodads still need a dry foundation',()=>{
+test('Shallow water keeps the ground walkable and supports scenery and foundations on the bottom',()=>{
   const source=map(8,8,Array(81).fill(-.3));
   source.terrain.materials.fill('grass');
   add(source,'ford',previewCteFlood(source,{x:1.4,y:1.6},0));
@@ -122,7 +122,7 @@ test('Shallow water keeps the ground walkable while registered Doodads still nee
     {id:'pine',kind:'doodad',surfaceId:'ground',asset:'pine_a',x:5,y:5},
     {id:'tower',kind:'doodad',surfaceId:'ground',asset:'lookout',x:2,y:5,editorBuilding:true}];
   const draft=buildCtePacket(source,catalog,{draft:true});
-  assert.deepEqual(draft.placements.map(p=>p.id),['actor']);
-  assert.equal(draft.placements[0].z,-.3);
-  assert.ok(['pine','tower'].every(id=>draft.diagnostics.some(row=>row.id===id&&/must be dry/.test(row.message))));
+  assert.deepEqual(draft.placements.map(p=>p.id),['actor','pine','tower']);
+  assert.ok(draft.placements.every(p=>Math.abs(p.z+.3)<1e-7));
+  assert.deepEqual(draft.diagnostics,[]);
 });

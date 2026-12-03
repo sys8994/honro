@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "generatorVersion": "map-draft-v1",
+  "mapId": "draft-rolling-glade",
+  "title": "솔마루와 열린 숲터 · 초안 A",
+  "seed": 53081,
+  "grid": {"width":59,"height":49,"cellMeters":1,"origin":[0,0]},
+  "playBounds": [4,4,55,45],
+  "tileset": "yeonmok",
+  "terrain": {"preset":"rolling","base":2.1,"range":2.8,"correlation":22,"detail":28},
+  "regions": [
+    {"id":"north-ridge","shape":{"rect":[4,3,55,22]},"terrain":{"preset":"ridged","base":3.8,"range":3.2,"direction":14},"featherMeters":8,"ecology":{"density":1.35}},
+    {"id":"saddle","shape":{"polygon":[[9,23],[18,18],[33,20],[44,27],[38,32],[15,30]]},"terrain":{"preset":"pass","base":2.6,"range":1.6,"direction":18},"featherMeters":6},
+    {"id":"open-slope","shape":{"circle":{"center":[39,33],"radius":12}},"terrain":{"preset":"plain","base":2.1,"range":1},"featherMeters":7,"ecology":{"density":0.52}}
+  ],
+  "features": [
+    {"id":"pine-crest","kind":"ridge","points":[[7,17],[17,13],[31,15],[41,11],[52,14]],"width":11,"amount":2.2}
+  ],
+  "anchors": [
+    {"id":"trailhead","xy":[14,37],"searchRadius":2,"siteRadius":2.1,"heightRange":[0,4.5]},
+    {"id":"glade","xy":[41,30],"searchRadius":2,"siteRadius":2.8,"heightRange":[0,4.5]}
+  ],
+  "routes": [
+    {"id":"glade-path","from":"trailhead","to":"glade","guide":[[14,37],[24,34],[34,34],[41,30]],"corridorMeters":6,"width":2.8,"maxSlope":22,"required":true}
+  ],
+  "ecology": {"profile":"yeonmok-mountain","density":1.2,"variation":0.35,"slopeAdapt":true,"maxObjects":430},
+  "protectedAreas": [
+    {"id":"sunlit-glade","shape":{"circle":{"center":[41,30],"radius":4.5}},"noScatter":true,"dry":true}
+  ],
+  "entities": [
+    {"id":"pilot-seolo","kind":"unit","asset":"seolo","team":"player","anchor":"trailhead","radius":0.26},
+    {"id":"pilot-hound","kind":"unit","asset":"hound","team":"enemy","anchor":"glade","radius":0.28}
+  ],
+  "constraints": [
+    {"kind":"routeConnected","ref":"glade-path","hard":true}
+  ]
+}

@@ -61,6 +61,88 @@ export function placementOverlaps(a,b) {
   });
   return a.foundations.some(r=>b.foundations.some(s=>!separated(r,s)&&!separated(s,r)));
 }
+
+export function placementsConflict(a,b) {
+  if(a.blockingHeights||b.blockingHeights){
+    const ar=a.blockingHeights??[a.z-.1,a.z+1.8],br=b.blockingHeights??[b.z-.1,b.z+1.8];
+    if(ar[0]>=br[1]-EPS||br[0]>=ar[1]-EPS)return false;
+  }else if(Math.abs(a.z-b.z)>2)return false;
+  return placementOverlaps(a,b);
+}
+
+export function placementBounds({x,y,radius=0,foundations}) {
+  const bounds=[x-radius,y-radius,x+radius,y+radius];
+  for(const ring of foundations??[])for(const point of ring){
+    bounds[0]=Math.min(bounds[0],point.x);
+    bounds[1]=Math.min(bounds[1],point.y);
+    bounds[2]=Math.max(bounds[2],point.x);
+    bounds[3]=Math.max(bounds[3],point.y);
+  }
+  return bounds;
+}
+
+export function createCtePlacementIndex(rows=[]) {
+  const bucketMeters=4,maxBuckets=4096;
+  // A convex foundation accepts points infinitesimally outside an edge
+  // when its cross product rounds to zero.
+  const margin=1e-5;
+  const entries=new Map(),buckets=new Map(),large=new Set();
+  let nextOrder=0;
+
+  function bucketKeys(bounds) {
+    const [left,top,right,bottom]=bounds.map(n=>Math.floor(n/bucketMeters));
+    if(![left,top,right,bottom].every(Number.isSafeInteger)||(right-left+1)*(bottom-top+1)>maxBuckets)return;
+    const keys=[];
+    for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++)keys.push(x+','+y);
+    return keys;
+  }
+
+  function remove(id) {
+    const entry=entries.get(id);
+    if(!entry)return;
+    entries.delete(id);
+    if(!entry.keys)large.delete(entry);
+    for(const key of entry.keys??[]){
+      const bucket=buckets.get(key);
+      bucket.delete(entry);
+      if(!bucket.size)buckets.delete(key);
+    }
+  }
+
+  function add(row,order=entries.get(row.id)?.order??nextOrder) {
+    remove(row.id);
+    const bounds=placementBounds(row),keys=bucketKeys(bounds);
+    const entry={row,order,bounds,keys};
+    entries.set(row.id,entry);
+    nextOrder=Math.max(nextOrder,order+1);
+    if(!keys)large.add(entry);
+    for(const key of keys??[]){
+      if(!buckets.has(key))buckets.set(key,new Set());
+      buckets.get(key).add(entry);
+    }
+  }
+
+  function queryBounds(left,top,right,bottom) {
+    if(!entries.size)return [];
+    const keys=bucketKeys([left-margin,top-margin,right+margin,bottom+margin]);
+    let candidates=entries.values();
+    if(keys){
+      const local=new Set(large);
+      for(const key of keys)for(const entry of buckets.get(key)??[])local.add(entry);
+      candidates=local;
+    }
+    const matches=[];
+    for(const entry of candidates){
+      const [x,y,maxX,maxY]=entry.bounds;
+      if(maxX>=left-margin&&x<=right+margin&&maxY>=top-margin&&y<=bottom+margin)matches.push(entry);
+    }
+    return matches.sort((a,b)=>a.order-b.order).map(entry=>entry.row);
+  }
+
+  for(const row of rows)add(row);
+  return {add,remove,queryBounds,query:shape=>queryBounds(...placementBounds(shape)),get:id=>entries.get(id)?.row};
+}
+
 function edgeCut(a,b,c,d) {
   const dx=b.x-a.x,dy=b.y-a.y,ex=d.x-c.x,ey=d.y-c.y;
   const det=cross(dx,dy,ex,ey);
@@ -102,7 +184,7 @@ function footprintCuts(cuts,start,goal,points,r) {
   }
 }
 
-export function createCteMovement(packet,collision) {
+export function createCteMovement(packet,collision,{placementIndex}={}) {
   const {cte}=packet,bounds=cte.playBounds??packet.bounds;
   const terrainBounds=packet.bounds;
   const hasExterior=bounds.some((n,i)=>Math.abs(n-terrainBounds[i])>EPS);
@@ -111,6 +193,7 @@ export function createCteMovement(packet,collision) {
   const ramps=cte.links.filter(link=>link.kind==='ramp');
   const cliffEdges=cte.cliffs.map(edge=>({...edge,points:edge.ends.map(([x,y])=>({x,y})),
     maxZ:Math.max(...edge.heights.flat())}));
+  const cliffById=new Map(cliffEdges.map(edge=>[edge.id,edge]));
   const depthLimit=cte.waterDepthLimit;
   const deepCells=new Map();
   const stepIndex=(v,axis)=>Math.floor((v-origin[axis])/cellMeters);
@@ -135,13 +218,13 @@ export function createCteMovement(packet,collision) {
     }
     return areas;
   }
-  const props=(packet.placements??[]).filter(p=>p.blocksMovement);
+  const props=placementIndex??createCtePlacementIndex((packet.placements??[]).filter(p=>p.blocksMovement));
   const walkable = f=>f.landable&&f.normal.z>=MIN_NORMAL-EPS;
   const ground=(x,y)=>collision.support(x,y,Infinity,f=>f.landable&&f.surfaceId===terrainSurfaceId);
   const named=(x,y,id)=>collision.support(x,y,Infinity,f=>f.landable&&f.surfaceId===id);
   function waterDepth(p) {
-    const water=p&&collision.support(p.x,p.y,Infinity,f=>f.kind==='water'&&f.a.z>p.z+EPS);
-    return water?water.z-p.z:0;
+    const water=p&&collision.support(p.x,p.y,Infinity,f=>f.kind==='water');
+    return water&&water.z>p.z+EPS?water.z-p.z:0;
   }
 
   function nextSurface(a,x,y,r=0) {
@@ -197,7 +280,8 @@ export function createCteMovement(packet,collision) {
     if(occupied?.(p,r))return 'occupied by another actor';
     if(touchingCliff(p,r,links.get(p.surfaceId)))return 'footprint touches a cliff';
     if(touchingRampFill(p,r))return 'footprint touches solid ramp fill';
-    const prop=props.find(q=>q.id!==ignoreProp&&Math.abs(q.z-p.z)<1.9&&
+    const prop=props.query({x:p.x,y:p.y,radius:r}).find(q=>q.blocksMovement&&q.id!==ignoreProp&&
+      (q.blockingHeights?q.blockingHeights[0]<p.z+1.75&&q.blockingHeights[1]>p.z+.015:Math.abs(q.z-p.z)<1.9)&&
       (q.foundations?q.foundations.some(points=>touches(p,r,points)):distance(p,q)<q.radius+r-EPS));
     if(prop)return `footprint overlaps ${prop.id}`;
     const link=links.get(p.surfaceId);
@@ -275,7 +359,12 @@ export function createCteMovement(packet,collision) {
       if(t!==undefined)cuts.push(t);
       if(r)edge.points.forEach(closest);
     }
-    if(r)props.forEach(closest);
+    for(const prop of props.queryBounds(left-r,top-r,right+r,bottom+r)){
+      if(!prop.blocksMovement)continue;
+      if(prop.blockingHeights&&prop.foundations){
+        for(const ring of prop.foundations)footprintCuts(cuts,start,goal,ring,r);
+      }else if(r)closest(prop);
+    }
     cuts.sort((a,b)=>a-b);
     const dx=(goal.x-start.x)/length,dy=(goal.y-start.y)/length;
     let lo=0;
@@ -341,21 +430,31 @@ export function createCteMovement(packet,collision) {
     }
   }
   const adjacent=[[0,0],[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[-1,-1],[1,-1]];
-  function route(start,goal,r,{searchRadius=Infinity,occupied}={}) {
-    if(!canStand(start,r,occupied)||!canStand(goal,r,occupied))return {points:[],cost:Infinity};
-    const direct=walk(start,goal,r,{occupied});
-    if(direct.complete)return {points:[goal],cost:direct.cost};
+  // Authoring may rank already-walkable edges or probe terrain for grading.
+  // Custom costs in walking metres must be at least the XY distance.
+  function route(start,goal,r,{searchRadius=Infinity,occupied,ignoreSlope=false,edgeCost,maxVisited=Infinity}={}) {
+    if(!canStand(start,r,occupied,ignoreSlope)||!canStand(goal,r,occupied,ignoreSlope))return {points:[],cost:Infinity};
+    const walkOptions={occupied,ignoreSlope};
+    const direct=walk(start,goal,r,walkOptions);
+    if(direct.complete&&!edgeCost)return {points:[goal],cost:direct.cost};
     const from=index(start),to=index(goal);
     const entry={p:start,col:from[0],row:from[1],cost:0,estimate:distance(start,goal),key:'start'};
     const open=[entry],best=new Map([[entry.key,0]]);
-    let reached;
+    const costOf=(start,segment,previous)=>edgeCost?.(start,segment.point,segment,previous)??segment.cost;
+    let reached=direct.complete?{p:goal,prev:entry,cost:costOf(start,direct)}:undefined,visited=0,limited=false;
     while(open.length){
       open.sort((a,b)=>b.estimate-a.estimate);
       const node=open.pop(),{p,col,row,cost}=node;
       if(cost>best.get(node.key)+EPS)continue;
+      if(reached&&node.estimate>=reached.cost-EPS)break;
+      if(visited++>=maxVisited){limited=true;break;}
       if(col===to[0]&&row===to[1]&&p.surfaceId===goal.surfaceId){
-        const final=walk(p,goal,r,{occupied});
-        if(final.complete){reached={p:goal,prev:node,cost:cost+final.cost};break;}
+        const final=walk(p,goal,r,walkOptions);
+        if(final.complete){
+          const value=cost+costOf(p,final,node.prev?.p);
+          if(!reached||value<reached.cost)reached={p:goal,prev:node,cost:value};
+          if(!edgeCost)break;
+        }
       }
       for(const [ox,oy] of adjacent){
         const x=col+ox,y=row+oy;
@@ -363,21 +462,21 @@ export function createCteMovement(packet,collision) {
         const options=[{p:{x:origin[0]+(x+.5)*step,y:origin[1]+(y+.5)*step}},...anchors.get([x,y].join(','))??[]];
         for(const option of options){
           if(distance(start,option.p)>searchRadius||distance(p,option.p)<EPS)continue;
-          const segment=walk(p,option.p,r,{occupied});
+          const segment=walk(p,option.p,r,walkOptions);
           if(!segment.complete)continue;
-          const value=cost+segment.cost,q=segment.point,key=option.key??id(x,y,q.surfaceId);
+          const value=cost+costOf(p,segment,node.prev?.p),q=segment.point,key=option.key??id(x,y,q.surfaceId);
           if(value>=(best.get(key)??Infinity)-EPS)continue;
           best.set(key,value);
           open.push({p:q,col:x,row:y,cost:value,estimate:value+distance(q,goal),prev:node,key});
         }
       }
     }
-    if(!reached)return {points:[],cost:Infinity};
+    if(!reached)return {points:[],cost:Infinity,...(limited&&{limited})};
     const points=[];
     for(let node=reached;node.prev;node=node.prev)points.unshift(node.p);
-    return {points,cost:reached.cost};
+    return {points,cost:reached.cost,...(limited&&{limited})};
   }
   const withinPlay=(p,r)=>containsFootprint(bounds,p,r);
   return {surfaceAt,waterDepth,waterDepthLimit:depthLimit,footprint,standIssue,canStand,walk,route,
-    playBounds:bounds,terrainBounds,hasExterior,withinPlay};
+    playBounds:bounds,terrainBounds,hasExterior,withinPlay,cliffAt:id=>cliffById.get(id)};
 }

@@ -1,0 +1,2328 @@
+{
+  "chromium": "156.0.8078.79",
+  "viewport": [
+    1280,
+    800
+  ],
+  "flags": [
+    "--no-sandbox",
+    "--disable-dev-shm-usage",
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader"
+  ],
+  "reducedMotion": true,
+  "slopes": {
+    "count": 12,
+    "samples": [
+      {
+        "asset": "pine_a",
+        "requestedSlope": 0,
+        "observedSlope": 0.0,
+        "ray": {
+          "x": 4.500000000000199,
+          "y": 12.500000000000867,
+          "z": 0,
+          "kind": "ground",
+          "id": "ground",
+          "surfaceId": "ground",
+          "normal": {
+            "x": 0,
+            "y": 0,
+            "z": 1
+          },
+          "landable": true,
+          "triangleId": "ground/cell/724/0",
+          "cellX": 4,
+          "cellY": 12,
+          "material": "grass",
+          "slope": 0,
+          "waterDepth": 0,
+          "walkable": true,
+          "support": {
+            "x": 4.500000000000199,
+            "y": 12.500000000000867,
+            "z": 0,
+            "kind": "ground",
+            "id": "ground",
+            "surfaceId": "ground",
+            "normal": {
+              "x": 0,
+              "y": 0,
+              "z": 1
+            },
+            "landable": true,
+            "triangleId": "ground/cell/724/0",
+            "cellX": 4,
+            "cellY": 12,
+            "material": "grass",
+            "slope": 0
+          }
+        },
+        "placed": {
+          "id": "prop-1",
+          "x": 4.5,
+          "y": 12.5,
+          "surfaceId": "ground",
+          "rotation": 0.2344,
+          "kind": "doodad",
+          "asset": "pine_a",
+          "scale": 1.21107,
+          "slopeAdapt": true,
+          "variation": {
+            "profile": "red-pine",
+            "version": 1,
+            "seed": 2600133498,
+            "strength": 0.3,
+            "parameters": {
+              "bend": 0.65272,
+              "spread": 0.63642,
+              "crown": 0.62453,
+              "tint": -0.54922
+            }
+          }
+        }
+      },
+      {
+        "asset": "rock_small",
+        "requestedSlope": 0,
+        "observedSlope": 0.0,
+        "ray": {
+          "x": 6.50000000000005,
+          "y": 12.50000000000086,
+          "z": 0,
+          "kind": "ground",
+          "id": "ground",
+          "surfaceId": "ground",
+          "normal": {
+            "x": 0,
+            "y": 0,
+            "z": 1
+          },
+          "landable": true,
+          "triangleId": "ground/cell/726/0",
+          "cellX": 6,
+          "cellY": 12,
+          "material": "grass",
+          "slope": 0,
+          "waterDepth": 0,
+          "walkable": true,
+          "support": {
+            "x": 6.50000000000005,
+            "y": 12.50000000000086,
+            "z": 0,
+            "kind": "ground",
+            "id": "ground",
+            "surfaceId": "ground",
+            "normal": {
+              "x": 0,
+              "y": 0,
+              "z": 1
+            },
+            "landable": true,
+            "triangleId": "ground/cell/726/0",
+            "cellX": 6,
+            "cellY": 12,
+            "material": "grass",
+            "slope": 0
+          }
+        },
+        "placed": {
+          "id": "prop-2",
+          "x": 6.5,
+          "y": 12.5,
+          "surfaceId": "ground",
+          "rotation": 0.59335,
+          "kind": "doodad",
+          "asset": "rock_small",
+          "scale": 1.19356,
+          "slopeAdapt": true,
+          "variation": {
+            "profile": "mountain-stone",
+            "version": 1,
+            "seed": 3294183146,
+            "strength": 0.3,
+            "parameters": {
+              "form": -0.80463,
+              "tint": 0.70203
+            }
+          }
+        }
+      },
+      {
+        "asset": "pine_a",
+        "requestedSlope": 20,
+        "observedSlope": 20.000038741102404,
+        "ray": {
+          "x": 14.500000000000158,
+          "y": 12.500000000000147,
+          "z": 0.9099254999999462,
+          "kind": "ground",
+          "id": "ground",
+          "surfaceId": "ground",
+          "normal": {
+            "x": -0.0,
+            "y": 0.3420207787079583,
+            "z": 0.9396923895254243
+          },
+          "landable": true,
+          "triangleId": "ground/cell/734/0",
+          "cellX": 14,
+          "cellY": 12,
+          "material": "grass",
+          "slope": 20.000038741102404,
+          "waterDepth": 0,
+          "walkable": true,
+          "support": {
+            "x": 14.500000000000158,
+            "y": 12.500000000000147,
+            "z": 0.9099254999999462,
+            "kind": "ground",
+            "id": "ground",
+            "surfaceId": "ground",
+            "normal": {
+              "x": -0.0,
+              "y": 0.3420207787079583,
+              "z": 0.9396923895254243
+            },
+            "landable": true,
+            "triangleId": "ground/cell/734/0",
+            "cellX": 14,
+            "cellY": 12,
+            "material": "grass",
+            "slope": 20.000038741102404
+          }
+        },
+        "placed": {
+          "id": "prop-3",
+          "x": 14.5,
+          "y": 12.5,
+          "surfaceId": "ground",
+          "rotation": 1.68898,
+          "kind": "doodad",
+          "asset": "pine_a",
+          "scale": 1.23458,
+          "slopeAdapt": true,
+          "variation": {
+            "profile": "red-pine",
+            "version": 1,
+            "seed": 1376200997,
+            "strength": 0.3,
+            "parameters": {
+              "bend": 0.51924,
+              "spread": -0.37549,
+              "crown": 0.43559,
+              "tint": -0.95043
+            }
+          }
+        }
+      },
+      {
+        "asset": "rock_small",
+        "requestedSlope": 20,
+        "observedSlope": 20.000038741102404,
+        "ray": {
+          "x": 16.500000000000245,
+          "y": 12.500000000000144,
+          "z": 0.9099254999999478,
+          "kind": "ground",
+          "id": "ground",
+          "surfaceId": "ground",
+          "normal": {
+            "x": -0.0,
+            "y": 0.3420207787079583,
+            "z": 0.9396923895254243
+          },
+          "landable": true,
+          "triangleId": "ground/cell/736/0",
+          "cellX": 16,
+          "cellY": 12,
+          "material": "grass",
+          "slope": 20.000038741102404,
+          "waterDepth": 0,
+          "walkable": true,
+          "support": {
+            "x": 16.500000000000245,
+            "y": 12.500000000000144,
+            "z": 0.9099254999999478,
+            "kind": "ground",
+            "id": "ground",
+            "surfaceId": "ground",
+            "normal": {
+              "x": -0.0,
+              "y": 0.3420207787079583,
+              "z": 0.9396923895254243
+            },
+            "landable": true,
+            "triangleId": "ground/cell/736/0",
+            "cellX": 16,
+            "cellY": 12,
+            "material": "grass",
+            "slope": 20.000038741102404
+          }
+        },
+        "placed": {
+          "id": "prop-4",
+          "x": 16.5,
+          "y": 12.5,
+          "surfaceId": "ground",
+          "rotation": 0.08642,
+          "kind": "doodad",
+          "asset": "rock_small",
+          "scale": 1.14763,
+          "slopeAdapt": true,
+          "variation": {
+            "profile": "mountain-stone",
+            "version": 1,
+            "seed": 1437027888,
+            "strength": 0.3,
+            "parameters": {
+              "form": -0.23867,
+              "tint": -0.03199
+            }
+          }
+        }
+      },
+      {
+        "asset": "pine_a",
+        "requestedSlope": 35,
+        "observedSlope": 35.00001775400649,
+        "ray": {
+          "x": 24.499999999999854,
+          "y": 12.500000000000457,
+          "z": 1.7505189999996802,
+          "kind": "ground",
+          "id": "ground",
+          "surfaceId": "ground",
+          "normal": {
+            "x": -0.0,
+            "y": 0.5735766901782783,
+            "z": 0.8191518665571917
+          },
+          "landable": true,
+          "triangleId": "ground/cell/744/0",
+          "cellX": 24,
+          "cellY": 12,
+          "material": "grass",
+          "slope": 35.00001775400649,
+          "waterDepth": 0,
+          "walkable": false,
+          "support": {
+            "x": 24.499999999999854,
+            "y": 12.500000000000457,
+            "z": 1.7505189999996802,
+            "kind": "ground",
+            "id": "ground",
+            "surfaceId": "ground",
+            "normal": {
+              "x": -0.0,
+              "y": 0.5735766901782783,
+              "z": 0.8191518665571917
+            },
+            "landable": true,
+            "triangleId": "ground/cell/744/0",
+            "cellX": 24,
+            "cellY": 12,
+            "material": "grass",
+            "slope": 35.00001775400649
+          }
+        },
+        "placed": {
+          "id": "prop-5",
+          "x": 24.5,
+          "y": 12.5,
+          "surfaceId": "ground",
+          "rotation": 4.32482,
+          "kind": "doodad",
+          "asset": "pine_a",
+          "scale": 1.07754,
+          "slopeAdapt": true,
+          "variation": {
+            "profile": "red-pine",
+            "version": 1,
+            "seed": 254427293,
+            "strength": 0.3,
+            "parameters": {
+              "bend": -0.73249,
+              "spread": -0.74576,
+              "crown": -0.20665,
+              "tint": 0.57482
+            }
+          }
+        }
+      },
+      {
+        "asset": "rock_small",
+        "requestedSlope": 35,
+        "observedSlope": 35.00001775400649,
+        "ray": {
+          "x": 26.5000000000003,
+          "y": 12.500000000000446,
+          "z": 1.7505189999996882,
+          "kind": "ground",
+          "id": "ground",
+          "surfaceId": "ground",
+          "normal": {
+            "x": -0.0,
+            "y": 0.5735766901782783,
+            "z": 0.8191518665571917
+          },
+          "landable": true,
+          "triangleId": "ground/cell/746/0",
+          "cellX": 26,
+          "cellY": 12,
+          "material": "grass",
+          "slope": 35.00001775400649,
+          "waterDepth": 0,
+          "walkable": false,
+          "support": {
+            "x": 26.5000000000003,
+            "y": 12.500000000000446,
+            "z": 1.7505189999996882,
+            "kind": "ground",
+            "id": "ground",
+            "surfaceId": "ground",
+            "normal": {
+              "x": -0.0,
+              "y": 0.5735766901782783,
+              "z": 0.8191518665571917
+            },
+            "landable": true,
+            "triangleId": "ground/cell/746/0",
+            "cellX": 26,
+            "cellY": 12,
+            "material": "grass",
+            "slope": 35.00001775400649
+          }
+        },
+        "placed": {
+          "id": "prop-6",
+          "x": 26.5,
+          "y": 12.5,
+          "surfaceId": "ground",
+          "rotation": 1.27317,
+          "kind": "doodad",
+          "asset": "rock_small",
+          "scale": 0.88594,
+          "slopeAdapt": true,
+          "variation": {
+            "profile": "mountain-stone",
+            "version": 1,
+            "seed": 2588242741,
+            "strength": 0.3,
+            "parameters": {
+              "form": -0.48924,
+              "tint": -0.54405
+            }
+          }
+        }
+      },
+      {
+        "asset": "pine_a",
+        "requestedSlope": 50,
+        "observedSlope": 50.000000886726035,
+        "ray": {
+          "x": 34.49999999999964,
+          "y": 12.499999999999098,
+          "z": 2.7997050000008628,
+          "kind": "ground",
+          "id": "ground",
+          "surfaceId": "ground",
+          "normal": {
+            "x": -0.2620027960263127,
+            "y": 0.7198462606341918,
+            "z": 0.6427875978310141
+          },
+          "landable": true,
+          "triangleId": "ground/cell/754/0",
+          "cellX": 34,
+          "cellY": 12,
+          "material": "grass",
+          "slope": 50.000000886726035,
+          "waterDepth": 0,
+          "walkable": false,
+          "support": {
+            "x": 34.49999999999964,
+            "y": 12.499999999999098,
+            "z": 2.7997050000008628,
+            "kind": "ground",
+            "id": "ground",
+            "surfaceId": "ground",
+            "normal": {
+              "x": -0.2620027960263127,
+              "y": 0.7198462606341918,
+              "z": 0.6427875978310141
+            },
+            "landable": true,
+            "triangleId": "ground/cell/754/0",
+            "cellX": 34,
+            "cellY": 12,
+            "material": "grass",
+            "slope": 50.000000886726035
+          }
+        },
+        "placed": {
+          "id": "prop-7",
+          "x": 34.5,
+          "y": 12.5,
+          "surfaceId": "ground",
+          "rotation": 5.42174,
+          "kind": "doodad",
+          "asset": "pine_a",
+          "scale": 0.90357,
+          "slopeAdapt": true,
+          "variation": {
+            "profile": "red-pine",
+            "version": 1,
+            "seed": 3578405257,
+            "strength": 0.3,
+            "parameters": {
+              "bend": -0.47786,
+              "spread": 0.41584,
+              "crown": 0.47518,
+              "tint": -0.72762
+            }
+          }
+        }
+      },
+      {
+        "asset": "rock_small",
+        "requestedSlope": 50,
+        "observedSlope": 49.99999279000518,
+        "ray": {
+          "x": 36.50000000000022,
+          "y": 12.499999999999806,
+          "z": 3.614912500000306,
+          "kind": "ground",
+          "id": "ground",
+          "surfaceId": "ground",
+          "normal": {
+            "x": -0.2620021973630173,
+            "y": 0.7198463818649284,
+            "z": 0.6427877060841488
+          },
+          "landable": true,
+          "triangleId": "ground/cell/756/1",
+          "cellX": 36,
+          "cellY": 12,
+          "material": "grass",
+          "slope": 49.99999279000518,
+          "waterDepth": 0,
+          "walkable": false,
+          "support": {
+            "x": 36.50000000000022,
+            "y": 12.499999999999806,
+            "z": 3.614912500000306,
+            "kind": "ground",
+            "id": "ground",
+            "surfaceId": "ground",
+            "normal": {
+              "x": -0.2620021973630173,
+              "y": 0.7198463818649284,
+              "z": 0.6427877060841488
+            },
+            "landable": true,
+            "triangleId": "ground/cell/756/1",
+            "cellX": 36,
+            "cellY": 12,
+            "material": "grass",
+            "slope": 49.99999279000518
+          }
+        },
+        "placed": {
+          "id": "prop-8",
+          "x": 36.5,
+          "y": 12.5,
+          "surfaceId": "ground",
+          "rotation": 2.93434,
+          "kind": "doodad",
+          "asset": "rock_small",
+          "scale": 0.93688,
+          "slopeAdapt": true,
+          "variation": {
+            "profile": "mountain-stone",
+            "version": 1,
+            "seed": 3960700315,
+            "strength": 0.3,
+            "parameters": {
+              "form": 0.93516,
+              "tint": -0.48795
+            }
+          }
+        }
+      },
+      {
+        "asset": "pine_a",
+        "requestedSlope": 70,
+        "observedSlope": 69.99999718867507,
+        "ray": {
+          "x": 44.49999999999986,
+          "y": 12.499999999999952,
+          "z": 6.868693500000134,
+          "kind": "ground",
+          "id": "ground",
+          "surfaceId": "ground",
+          "normal": {
+            "x": -0.0,
+            "y": 0.9396926040040471,
+            "z": 0.34202018943345
+          },
+          "landable": false,
+          "triangleId": "ground/cell/764/0",
+          "cellX": 44,
+          "cellY": 12,
+          "material": "rock",
+          "slope": 69.99999718867507,
+          "waterDepth": null,
+          "walkable": false,
+          "support": null
+        },
+        "placed": {
+          "id": "prop-9",
+          "x": 44.5,
+          "y": 12.5,
+          "surfaceId": "ground",
+          "rotation": 3.29121,
+          "kind": "doodad",
+          "asset": "pine_a",
+          "scale": 1.02272,
+          "slopeAdapt": true,
+          "variation": {
+            "profile": "red-pine",
+            "version": 1,
+            "seed": 4283116183,
+            "strength": 0.3,
+            "parameters": {
+              "bend": 0.22413,
+              "spread": 0.61166,
+              "crown": -0.54067,
+              "tint": 0.64964
+            }
+          }
+        }
+      },
+      {
+        "asset": "rock_small",
+        "requestedSlope": 70,
+        "observedSlope": 69.99999718867507,
+        "ray": {
+          "x": 46.49999999999944,
+          "y": 12.499999999999948,
+          "z": 6.86869350000014,
+          "kind": "ground",
+          "id": "ground",
+          "surfaceId": "ground",
+          "normal": {
+            "x": -0.0,
+            "y": 0.9396926040040471,
+            "z": 0.34202018943345
+          },
+          "landable": false,
+          "triangleId": "ground/cell/766/0",
+          "cellX": 46,
+          "cellY": 12,
+          "material": "rock",
+          "slope": 69.99999718867507,
+          "waterDepth": null,
+          "walkable": false,
+          "support": null
+        },
+        "placed": {
+          "id": "prop-10",
+          "x": 46.5,
+          "y": 12.5,
+          "surfaceId": "ground",
+          "rotation": 4.96691,
+          "kind": "doodad",
+          "asset": "rock_small",
+          "scale": 1.07085,
+          "slopeAdapt": true,
+          "variation": {
+            "profile": "mountain-stone",
+            "version": 1,
+            "seed": 564351954,
+            "strength": 0.3,
+            "parameters": {
+              "form": -0.18262,
+              "tint": 0.15422
+            }
+          }
+        }
+      },
+      {
+        "asset": "pine_a",
+        "requestedSlope": 90,
+        "observedSlope": 90.0,
+        "ray": {
+          "x": 52.5000000000003,
+          "y": 13,
+          "z": 2.5999999999994117,
+          "kind": "cliff",
+          "id": "cliff:x:52:13",
+          "surfaceId": "cliff:x:52:13",
+          "normal": {
+            "x": 0,
+            "y": 1,
+            "z": 0
+          },
+          "landable": false,
+          "triangleId": "cliff:x:52:13/cliff/0/0",
+          "cellX": 52,
+          "cellY": 13,
+          "material": "cliff",
+          "slope": 90,
+          "waterDepth": null,
+          "walkable": false,
+          "support": null
+        },
+        "placed": {
+          "id": "prop-11",
+          "x": 52.500003469883836,
+          "y": 13,
+          "surfaceId": "ground",
+          "rotation": 3.75492,
+          "kind": "doodad",
+          "asset": "pine_a",
+          "scale": 1.1848,
+          "slopeAdapt": true,
+          "variation": {
+            "profile": "red-pine",
+            "version": 1,
+            "seed": 1473584170,
+            "strength": 0.3,
+            "parameters": {
+              "bend": 0.82354,
+              "spread": -0.95555,
+              "crown": 0.20121,
+              "tint": -0.23807
+            }
+          },
+          "z": 2.60000046740592,
+          "attachment": {
+            "kind": "cliff",
+            "edge": {
+              "axis": "x",
+              "x": 52,
+              "y": 13
+            },
+            "side": 1,
+            "along": 0.5000034698838363,
+            "heightRatio": 0.40000007190860304
+          }
+        }
+      },
+      {
+        "asset": "rock_small",
+        "requestedSlope": 90,
+        "observedSlope": 90.0,
+        "ray": {
+          "x": 56.49999999999986,
+          "y": 13,
+          "z": 4.700000000001246,
+          "kind": "cliff",
+          "id": "cliff:x:56:13",
+          "surfaceId": "cliff:x:56:13",
+          "normal": {
+            "x": 0,
+            "y": 1,
+            "z": 0
+          },
+          "landable": false,
+          "triangleId": "cliff:x:56:13/cliff/0/1",
+          "cellX": 56,
+          "cellY": 13,
+          "material": "cliff",
+          "slope": 90,
+          "waterDepth": null,
+          "walkable": false,
+          "support": null
+        },
+        "placed": {
+          "id": "prop-12",
+          "x": 56.50000188316491,
+          "y": 13,
+          "surfaceId": "ground",
+          "rotation": 0.68689,
+          "kind": "doodad",
+          "asset": "rock_small",
+          "scale": 0.83521,
+          "slopeAdapt": true,
+          "variation": {
+            "profile": "mountain-stone",
+            "version": 1,
+            "seed": 780201498,
+            "strength": 0.3,
+            "parameters": {
+              "form": 0.98462,
+              "tint": -0.1285
+            }
+          },
+          "z": 4.700001119243595,
+          "attachment": {
+            "kind": "cliff",
+            "edge": {
+              "axis": "x",
+              "x": 56,
+              "y": 13
+            },
+            "side": 1,
+            "along": 0.5000018831649129,
+            "heightRatio": 0.7230770952682454
+          }
+        }
+      }
+    ],
+    "cliffElevationEdit": {
+      "id": "prop-12",
+      "x": 56.50000188316491,
+      "y": 13,
+      "surfaceId": "ground",
+      "rotation": 0.7853981633974483,
+      "kind": "doodad",
+      "asset": "rock_small",
+      "scale": 0.83521,
+      "slopeAdapt": true,
+      "variation": {
+        "profile": "mountain-stone",
+        "version": 1,
+        "seed": 780201498,
+        "strength": 0.3,
+        "parameters": {
+          "form": 0.98462,
+          "tint": -0.1285
+        }
+      },
+      "z": 4.700001119243595,
+      "attachment": {
+        "kind": "cliff",
+        "edge": {
+          "axis": "x",
+          "x": 56,
+          "y": 13
+        },
+        "side": 1,
+        "along": 0.5000018831649129,
+        "heightRatio": 0.62
+      },
+      "name": "작은 바위"
+    }
+  },
+  "pageErrors": [],
+  "forest-off": {
+    "fixtureSHA256": "3c6ef32b3e0b6244dd0e021ddedbeac8edba6a1184cadcad4588fe84f6ebc71e",
+    "camera": {
+      "startingCamera": {
+        "target": [
+          40,
+          0.842,
+          29
+        ],
+        "span": 71.17241379310344,
+        "yaw": 0,
+        "pitch": 0.767944870877505
+      },
+      "operations": "right-pan, left-orbit, wheel zoom/unzoom",
+      "submitMs": {
+        "n": 12,
+        "p50": 3.5,
+        "p95": 182.6,
+        "total": 234.3
+      },
+      "drawIntervalMs": {
+        "n": 11,
+        "p50": 1382.4,
+        "p95": 3179.5,
+        "total": 20480.6
+      },
+      "gpuMs": {
+        "n": 11,
+        "p50": 1313.429,
+        "p95": 3014.025,
+        "total": 19497.172
+      },
+      "webgl": {
+        "calls": 77,
+        "triangles": 687491,
+        "geometries": 95,
+        "textures": 29,
+        "propIds": 506,
+        "propBatches": 69,
+        "propTriangles": 653208,
+        "propBytes": 116224
+      },
+      "cpuMs": {
+        "hitAt": {
+          "n": 1,
+          "p50": 2.7,
+          "p95": 2.7,
+          "total": 2.7
+        },
+        "updateOverlay": {
+          "n": 3,
+          "p50": 0.2,
+          "p95": 0.3,
+          "total": 0.6
+        },
+        "drawMinimap": {
+          "n": 12,
+          "p50": 2.8,
+          "p95": 6.3,
+          "total": 35.1
+        }
+      },
+      "arrayBufferSubData": {
+        "calls": 86,
+        "bytes": 6400
+      },
+      "editorDrawWorkMs": {
+        "n": 12,
+        "p50": 5.8,
+        "p95": 187.4,
+        "total": 264.2
+      }
+    },
+    "near": {
+      "camera": {
+        "target": [
+          42.351993222073155,
+          0.8419999999999982,
+          17.43175698470224
+        ],
+        "span": 9.47925092329578,
+        "yaw": 0,
+        "pitch": 0.767944870877505
+      },
+      "render": [
+        {
+          "instances": 506,
+          "batches": 65,
+          "triangles": 1010779,
+          "alphaTriangles": 246000,
+          "visibleBatches": 13,
+          "visibleTriangles": 472269,
+          "shadowTriangles": 0,
+          "matrixBytes": 192000,
+          "matrixBuffers": 107,
+          "sectors": 20,
+          "lodCounts": [
+            452,
+            52,
+            2,
+            0
+          ],
+          "deformationBuffers": 214,
+          "deformationBytes": 96000,
+          "deformedInstances": 0,
+          "meshAllocations": 241,
+          "meshExpansions": 134,
+          "slotWrites": 2976,
+          "partialRanges": 411,
+          "deformationRangeWrites": 0,
+          "pickCandidates": 0
+        },
+        {
+          "instances": 0,
+          "batches": 0,
+          "triangles": 0,
+          "alphaTriangles": 0,
+          "visibleBatches": 0,
+          "visibleTriangles": 0,
+          "shadowTriangles": 0,
+          "matrixBytes": 0,
+          "matrixBuffers": 0,
+          "sectors": 0,
+          "lodCounts": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "deformationBuffers": 0,
+          "deformationBytes": 0,
+          "deformedInstances": 0,
+          "meshAllocations": 0,
+          "meshExpansions": 0,
+          "slotWrites": 0,
+          "partialRanges": 0,
+          "deformationRangeWrites": 0,
+          "pickCandidates": 0
+        }
+      ],
+      "meshTriangles": {
+        "pine-0189": 2108,
+        "pine-0291": 2108,
+        "pine-0357": 2108,
+        "shore-6": 77
+      }
+    },
+    "single": {
+      "firstWebglDrawMs": 12.9,
+      "wallDispatchMs": 32.582,
+      "beforeEdit": {
+        "stats": {
+          "fullCompiles": 2,
+          "rowUpdates": 0,
+          "validated": 0,
+          "overlapTests": 0
+        },
+        "phases": [],
+        "rowHistoryMs": [],
+        "minimapMs": [
+          4.700000002980232,
+          0.29999999701976776,
+          1.4000000059604645,
+          0.5999999940395355,
+          0.5999999940395355,
+          0.3999999910593033,
+          4.299999997019768,
+          0.7000000029802322,
+          3.5999999940395355,
+          2.2999999970197678,
+          3.1000000089406967,
+          3.300000011920929,
+          5.299999997019768,
+          1.7999999970197678,
+          2.5,
+          1.5999999940395355,
+          0.29999999701976776,
+          6.300000011920929,
+          0.19999998807907104,
+          0.3999999910593033,
+          0.5,
+          0.5999999940395355,
+          0.29999999701976776,
+          0.29999999701976776,
+          0.3999999910593033,
+          0.20000000298023224,
+          1,
+          0.3999999910593033,
+          0.800000011920929,
+          1.2000000029802322,
+          1.6000000089406967,
+          1.3999999910593033,
+          0.7999999970197678
+        ]
+      },
+      "afterEdit": {
+        "stats": {
+          "fullCompiles": 2,
+          "rowUpdates": 1,
+          "validated": 1,
+          "overlapTests": 0
+        },
+        "phases": [
+          {
+            "validationMs": 1.4000000059604645,
+            "viewportMs": 0.09999999403953552,
+            "validated": 1,
+            "overlapTests": 0,
+            "updated": 1,
+            "removed": 0
+          }
+        ],
+        "rowHistoryMs": [
+          0.20000000298023224
+        ],
+        "minimapMs": [
+          4.700000002980232,
+          0.29999999701976776,
+          1.4000000059604645,
+          0.5999999940395355,
+          0.5999999940395355,
+          0.3999999910593033,
+          4.299999997019768,
+          0.7000000029802322,
+          3.5999999940395355,
+          2.2999999970197678,
+          3.1000000089406967,
+          3.300000011920929,
+          5.299999997019768,
+          1.7999999970197678,
+          2.5,
+          1.5999999940395355,
+          0.29999999701976776,
+          6.300000011920929,
+          0.19999998807907104,
+          0.3999999910593033,
+          0.5,
+          0.5999999940395355,
+          0.29999999701976776,
+          0.29999999701976776,
+          0.3999999910593033,
+          0.20000000298023224,
+          1,
+          0.3999999910593033,
+          0.800000011920929,
+          1.2000000029802322,
+          1.6000000089406967,
+          1.3999999910593033,
+          0.7999999970197678,
+          0.5
+        ]
+      },
+      "beforeProps": {
+        "instances": 506,
+        "batches": 67,
+        "triangles": 604068,
+        "alphaTriangles": 241560,
+        "visibleBatches": 67,
+        "visibleTriangles": 604068,
+        "shadowTriangles": 0,
+        "matrixBytes": 196096,
+        "matrixBuffers": 115,
+        "sectors": 20,
+        "lodCounts": [
+          2,
+          485,
+          17,
+          2
+        ],
+        "deformationBuffers": 230,
+        "deformationBytes": 98048,
+        "deformedInstances": 0,
+        "meshAllocations": 249,
+        "meshExpansions": 134,
+        "slotWrites": 4695,
+        "partialRanges": 510,
+        "deformationRangeWrites": 0,
+        "pickCandidates": 0
+      },
+      "afterProps": {
+        "instances": 507,
+        "batches": 67,
+        "triangles": 604415,
+        "alphaTriangles": 241756,
+        "visibleBatches": 67,
+        "visibleTriangles": 604415,
+        "shadowTriangles": 0,
+        "matrixBytes": 196096,
+        "matrixBuffers": 115,
+        "sectors": 20,
+        "lodCounts": [
+          2,
+          485,
+          18,
+          2
+        ],
+        "deformationBuffers": 230,
+        "deformationBytes": 98048,
+        "deformedInstances": 1,
+        "meshAllocations": 249,
+        "meshExpansions": 134,
+        "slotWrites": 4697,
+        "partialRanges": 512,
+        "deformationRangeWrites": 2,
+        "pickCandidates": 0
+      },
+      "submitMs": {
+        "n": 2,
+        "p50": 3.3,
+        "p95": 5.2,
+        "total": 6.6
+      },
+      "drawIntervalMs": {
+        "n": 1,
+        "p50": 11.7,
+        "p95": 11.7,
+        "total": 11.7
+      },
+      "gpuMs": null,
+      "webgl": {
+        "calls": 80,
+        "triangles": 639241,
+        "geometries": 127,
+        "textures": 31,
+        "propIds": 507,
+        "propBatches": 67,
+        "propTriangles": 604415,
+        "propBytes": 196096
+      },
+      "cpuMs": {
+        "hitAt": {
+          "n": 1,
+          "p50": 1.7,
+          "p95": 1.7,
+          "total": 1.7
+        },
+        "placeEntity": {
+          "n": 1,
+          "p50": 0.4,
+          "p95": 0.4,
+          "total": 0.4
+        },
+        "resolveCtePlacement": {
+          "n": 4,
+          "p50": 0.25,
+          "p95": 0.4,
+          "total": 1.0
+        },
+        "updateOverlay": {
+          "n": 3,
+          "p50": 0.9,
+          "p95": 1.6,
+          "total": 3.2
+        },
+        "flushChanges": {
+          "n": 1,
+          "p50": 3.1,
+          "p95": 3.1,
+          "total": 3.1
+        },
+        "drawMinimap": {
+          "n": 1,
+          "p50": 0.5,
+          "p95": 0.5,
+          "total": 0.5
+        }
+      },
+      "arrayBufferSubData": {
+        "calls": 4,
+        "bytes": 160
+      }
+    }
+  },
+  "forest-on": {
+    "fixtureSHA256": "aa9a4af2161b5b57efb3cabf7ed1c021ce52839015c9d273b666af2d68293ea5",
+    "camera": {
+      "startingCamera": {
+        "target": [
+          40,
+          0.842,
+          29
+        ],
+        "span": 71.17241379310344,
+        "yaw": 0,
+        "pitch": 0.767944870877505
+      },
+      "operations": "right-pan, left-orbit, wheel zoom/unzoom",
+      "submitMs": {
+        "n": 12,
+        "p50": 1.85,
+        "p95": 2.5,
+        "total": 20.7
+      },
+      "drawIntervalMs": {
+        "n": 11,
+        "p50": 1334.1,
+        "p95": 6078.4,
+        "total": 19838.8
+      },
+      "gpuMs": {
+        "n": 11,
+        "p50": 1374.232,
+        "p95": 3005.536,
+        "total": 18975.871
+      },
+      "webgl": {
+        "calls": 81,
+        "triangles": 715472,
+        "geometries": 125,
+        "textures": 31,
+        "propIds": 506,
+        "propBatches": 73,
+        "propTriangles": 681189,
+        "propBytes": 197120
+      },
+      "cpuMs": {
+        "hitAt": {
+          "n": 1,
+          "p50": 1.7,
+          "p95": 1.7,
+          "total": 1.7
+        },
+        "updateOverlay": {
+          "n": 3,
+          "p50": 0.2,
+          "p95": 0.5,
+          "total": 0.7
+        },
+        "drawMinimap": {
+          "n": 12,
+          "p50": 1.25,
+          "p95": 5.7,
+          "total": 21.9
+        }
+      },
+      "arrayBufferSubData": {
+        "calls": 493,
+        "bytes": 26368
+      },
+      "editorDrawWorkMs": {
+        "n": 12,
+        "p50": 2.65,
+        "p95": 5.8,
+        "total": 36.0
+      }
+    },
+    "near": {
+      "camera": {
+        "target": [
+          42.351993222073155,
+          0.8419999999999982,
+          17.43175698470224
+        ],
+        "span": 9.47925092329578,
+        "yaw": 0,
+        "pitch": 0.767944870877505
+      },
+      "render": [
+        {
+          "instances": 506,
+          "batches": 63,
+          "triangles": 1031755,
+          "alphaTriangles": 246000,
+          "visibleBatches": 13,
+          "visibleTriangles": 472269,
+          "shadowTriangles": 0,
+          "matrixBytes": 198144,
+          "matrixBuffers": 115,
+          "sectors": 20,
+          "lodCounts": [
+            476,
+            28,
+            2,
+            0
+          ],
+          "deformationBuffers": 230,
+          "deformationBytes": 99072,
+          "deformedInstances": 500,
+          "meshAllocations": 253,
+          "meshExpansions": 138,
+          "slotWrites": 6894,
+          "partialRanges": 929,
+          "deformationRangeWrites": 942,
+          "pickCandidates": 0
+        },
+        {
+          "instances": 0,
+          "batches": 0,
+          "triangles": 0,
+          "alphaTriangles": 0,
+          "visibleBatches": 0,
+          "visibleTriangles": 0,
+          "shadowTriangles": 0,
+          "matrixBytes": 0,
+          "matrixBuffers": 0,
+          "sectors": 0,
+          "lodCounts": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "deformationBuffers": 0,
+          "deformationBytes": 0,
+          "deformedInstances": 0,
+          "meshAllocations": 0,
+          "meshExpansions": 0,
+          "slotWrites": 0,
+          "partialRanges": 0,
+          "deformationRangeWrites": 0,
+          "pickCandidates": 0
+        }
+      ],
+      "meshTriangles": {
+        "pine-0189": 2108,
+        "pine-0291": 2108,
+        "pine-0357": 2108,
+        "shore-6": 77
+      }
+    },
+    "single": {
+      "firstWebglDrawMs": 1418.7,
+      "wallDispatchMs": 23.326,
+      "beforeEdit": {
+        "stats": {
+          "fullCompiles": 3,
+          "rowUpdates": 2,
+          "validated": 2,
+          "overlapTests": 0
+        },
+        "phases": [
+          {
+            "validationMs": 1.4000000059604645,
+            "viewportMs": 0.09999999403953552,
+            "validated": 1,
+            "overlapTests": 0,
+            "updated": 1,
+            "removed": 0
+          },
+          {
+            "validationMs": 0.20000000298023224,
+            "viewportMs": 0.20000000298023224,
+            "validated": 1,
+            "overlapTests": 0,
+            "updated": 0,
+            "removed": 1
+          }
+        ],
+        "rowHistoryMs": [
+          0.20000000298023224
+        ],
+        "minimapMs": [
+          4.700000002980232,
+          0.29999999701976776,
+          1.4000000059604645,
+          0.5999999940395355,
+          0.5999999940395355,
+          0.3999999910593033,
+          4.299999997019768,
+          0.7000000029802322,
+          3.5999999940395355,
+          2.2999999970197678,
+          3.1000000089406967,
+          3.300000011920929,
+          5.299999997019768,
+          1.7999999970197678,
+          2.5,
+          1.5999999940395355,
+          0.29999999701976776,
+          6.300000011920929,
+          0.19999998807907104,
+          0.3999999910593033,
+          0.5,
+          0.5999999940395355,
+          0.29999999701976776,
+          0.29999999701976776,
+          0.3999999910593033,
+          0.20000000298023224,
+          1,
+          0.3999999910593033,
+          0.800000011920929,
+          1.2000000029802322,
+          1.6000000089406967,
+          1.3999999910593033,
+          0.7999999970197678,
+          0.5,
+          0.7000000029802322,
+          0.4000000059604645,
+          0.7999999970197678,
+          0.6000000089406967,
+          0.6000000089406967,
+          1.0999999940395355,
+          1.2000000029802322,
+          1,
+          1.6000000089406967,
+          1.6000000089406967,
+          4.299999997019768,
+          1.7000000029802322,
+          5.799999997019768,
+          1.2999999970197678,
+          1.2000000029802322,
+          0.7000000029802322,
+          0.5,
+          0.5,
+          0.699999988079071,
+          0.4000000059604645,
+          0.5999999940395355,
+          0.7000000029802322,
+          0.4000000059604645,
+          0.29999999701976776,
+          0.29999999701976776,
+          0.29999999701976776,
+          0.29999999701976776,
+          0.8999999910593033,
+          0.6000000089406967,
+          1.0999999940395355,
+          0.9000000059604645,
+          0.4000000059604645
+        ]
+      },
+      "afterEdit": {
+        "stats": {
+          "fullCompiles": 3,
+          "rowUpdates": 3,
+          "validated": 3,
+          "overlapTests": 0
+        },
+        "phases": [
+          {
+            "validationMs": 1.4000000059604645,
+            "viewportMs": 0.09999999403953552,
+            "validated": 1,
+            "overlapTests": 0,
+            "updated": 1,
+            "removed": 0
+          },
+          {
+            "validationMs": 0.20000000298023224,
+            "viewportMs": 0.20000000298023224,
+            "validated": 1,
+            "overlapTests": 0,
+            "updated": 0,
+            "removed": 1
+          },
+          {
+            "validationMs": 0.4000000059604645,
+            "viewportMs": 0.29999999701976776,
+            "validated": 1,
+            "overlapTests": 0,
+            "updated": 1,
+            "removed": 0
+          }
+        ],
+        "rowHistoryMs": [
+          0.20000000298023224,
+          0.09999999403953552
+        ],
+        "minimapMs": [
+          4.700000002980232,
+          0.29999999701976776,
+          1.4000000059604645,
+          0.5999999940395355,
+          0.5999999940395355,
+          0.3999999910593033,
+          4.299999997019768,
+          0.7000000029802322,
+          3.5999999940395355,
+          2.2999999970197678,
+          3.1000000089406967,
+          3.300000011920929,
+          5.299999997019768,
+          1.7999999970197678,
+          2.5,
+          1.5999999940395355,
+          0.29999999701976776,
+          6.300000011920929,
+          0.19999998807907104,
+          0.3999999910593033,
+          0.5,
+          0.5999999940395355,
+          0.29999999701976776,
+          0.29999999701976776,
+          0.3999999910593033,
+          0.20000000298023224,
+          1,
+          0.3999999910593033,
+          0.800000011920929,
+          1.2000000029802322,
+          1.6000000089406967,
+          1.3999999910593033,
+          0.7999999970197678,
+          0.5,
+          0.7000000029802322,
+          0.4000000059604645,
+          0.7999999970197678,
+          0.6000000089406967,
+          0.6000000089406967,
+          1.0999999940395355,
+          1.2000000029802322,
+          1,
+          1.6000000089406967,
+          1.6000000089406967,
+          4.299999997019768,
+          1.7000000029802322,
+          5.799999997019768,
+          1.2999999970197678,
+          1.2000000029802322,
+          0.7000000029802322,
+          0.5,
+          0.5,
+          0.699999988079071,
+          0.4000000059604645,
+          0.5999999940395355,
+          0.7000000029802322,
+          0.4000000059604645,
+          0.29999999701976776,
+          0.29999999701976776,
+          0.29999999701976776,
+          0.29999999701976776,
+          0.8999999910593033,
+          0.6000000089406967,
+          1.0999999940395355,
+          0.9000000059604645,
+          0.4000000059604645,
+          1.7000000029802322
+        ]
+      },
+      "beforeProps": {
+        "instances": 506,
+        "batches": 51,
+        "triangles": 614712,
+        "alphaTriangles": 245112,
+        "visibleBatches": 51,
+        "visibleTriangles": 614712,
+        "shadowTriangles": 0,
+        "matrixBytes": 198144,
+        "matrixBuffers": 115,
+        "sectors": 20,
+        "lodCounts": [
+          2,
+          497,
+          5,
+          2
+        ],
+        "deformationBuffers": 230,
+        "deformationBytes": 99072,
+        "deformedInstances": 500,
+        "meshAllocations": 253,
+        "meshExpansions": 138,
+        "slotWrites": 8645,
+        "partialRanges": 1012,
+        "deformationRangeWrites": 1214,
+        "pickCandidates": 0
+      },
+      "afterProps": {
+        "instances": 507,
+        "batches": 53,
+        "triangles": 615059,
+        "alphaTriangles": 245308,
+        "visibleBatches": 53,
+        "visibleTriangles": 615059,
+        "shadowTriangles": 0,
+        "matrixBytes": 198144,
+        "matrixBuffers": 115,
+        "sectors": 20,
+        "lodCounts": [
+          2,
+          497,
+          6,
+          2
+        ],
+        "deformationBuffers": 230,
+        "deformationBytes": 99072,
+        "deformedInstances": 501,
+        "meshAllocations": 253,
+        "meshExpansions": 138,
+        "slotWrites": 8647,
+        "partialRanges": 1014,
+        "deformationRangeWrites": 1218,
+        "pickCandidates": 0
+      },
+      "submitMs": {
+        "n": 2,
+        "p50": 653.1,
+        "p95": 1305,
+        "total": 1306.2
+      },
+      "drawIntervalMs": {
+        "n": 1,
+        "p50": 1324.6,
+        "p95": 1324.6,
+        "total": 1324.6
+      },
+      "gpuMs": null,
+      "webgl": {
+        "calls": 66,
+        "triangles": 649885,
+        "geometries": 127,
+        "textures": 31,
+        "propIds": 507,
+        "propBatches": 53,
+        "propTriangles": 615059,
+        "propBytes": 198144
+      },
+      "cpuMs": {
+        "hitAt": {
+          "n": 1,
+          "p50": 0.5,
+          "p95": 0.5,
+          "total": 0.5
+        },
+        "placeEntity": {
+          "n": 1,
+          "p50": 0.3,
+          "p95": 0.3,
+          "total": 0.3
+        },
+        "resolveCtePlacement": {
+          "n": 4,
+          "p50": 0.15,
+          "p95": 0.2,
+          "total": 0.6
+        },
+        "updateOverlay": {
+          "n": 3,
+          "p50": 0.9,
+          "p95": 1.2,
+          "total": 2.9
+        },
+        "flushChanges": {
+          "n": 1,
+          "p50": 2.5,
+          "p95": 2.5,
+          "total": 2.5
+        },
+        "drawMinimap": {
+          "n": 1,
+          "p50": 1.7,
+          "p95": 1.7,
+          "total": 1.7
+        }
+      },
+      "arrayBufferSubData": {
+        "calls": 10,
+        "bytes": 256
+      }
+    },
+    "stroke": {
+      "firstWebglDrawMs": 1298.7,
+      "wallDispatchMs": 18189.918,
+      "beforeEdit": {
+        "stats": {
+          "fullCompiles": 3,
+          "rowUpdates": 4,
+          "validated": 4,
+          "overlapTests": 0
+        },
+        "phases": [
+          {
+            "validationMs": 1.4000000059604645,
+            "viewportMs": 0.09999999403953552,
+            "validated": 1,
+            "overlapTests": 0,
+            "updated": 1,
+            "removed": 0
+          },
+          {
+            "validationMs": 0.20000000298023224,
+            "viewportMs": 0.20000000298023224,
+            "validated": 1,
+            "overlapTests": 0,
+            "updated": 0,
+            "removed": 1
+          },
+          {
+            "validationMs": 0.4000000059604645,
+            "viewportMs": 0.29999999701976776,
+            "validated": 1,
+            "overlapTests": 0,
+            "updated": 1,
+            "removed": 0
+          },
+          {
+            "validationMs": 0.09999999403953552,
+            "viewportMs": 0.20000000298023224,
+            "validated": 1,
+            "overlapTests": 0,
+            "updated": 0,
+            "removed": 1
+          }
+        ],
+        "rowHistoryMs": [
+          0.20000000298023224,
+          0.09999999403953552
+        ],
+        "minimapMs": [
+          4.700000002980232,
+          0.29999999701976776,
+          1.4000000059604645,
+          0.5999999940395355,
+          0.5999999940395355,
+          0.3999999910593033,
+          4.299999997019768,
+          0.7000000029802322,
+          3.5999999940395355,
+          2.2999999970197678,
+          3.1000000089406967,
+          3.300000011920929,
+          5.299999997019768,
+          1.7999999970197678,
+          2.5,
+          1.5999999940395355,
+          0.29999999701976776,
+          6.300000011920929,
+          0.19999998807907104,
+          0.3999999910593033,
+          0.5,
+          0.5999999940395355,
+          0.29999999701976776,
+          0.29999999701976776,
+          0.3999999910593033,
+          0.20000000298023224,
+          1,
+          0.3999999910593033,
+          0.800000011920929,
+          1.2000000029802322,
+          1.6000000089406967,
+          1.3999999910593033,
+          0.7999999970197678,
+          0.5,
+          0.7000000029802322,
+          0.4000000059604645,
+          0.7999999970197678,
+          0.6000000089406967,
+          0.6000000089406967,
+          1.0999999940395355,
+          1.2000000029802322,
+          1,
+          1.6000000089406967,
+          1.6000000089406967,
+          4.299999997019768,
+          1.7000000029802322,
+          5.799999997019768,
+          1.2999999970197678,
+          1.2000000029802322,
+          0.7000000029802322,
+          0.5,
+          0.5,
+          0.699999988079071,
+          0.4000000059604645,
+          0.5999999940395355,
+          0.7000000029802322,
+          0.4000000059604645,
+          0.29999999701976776,
+          0.29999999701976776,
+          0.29999999701976776,
+          0.29999999701976776,
+          0.8999999910593033,
+          0.6000000089406967,
+          1.0999999940395355,
+          0.9000000059604645,
+          0.4000000059604645,
+          1.7000000029802322,
+          0.8999999910593033,
+          0.4000000059604645
+        ]
+      },
+      "afterEdit": {
+        "stats": {
+          "fullCompiles": 3,
+          "rowUpdates": 10,
+          "validated": 29,
+          "overlapTests": 0
+        },
+        "phases": [
+          {
+            "validationMs": 1.4000000059604645,
+            "viewportMs": 0.09999999403953552,
+            "validated": 1,
+            "overlapTests": 0,
+            "updated": 1,
+            "removed": 0
+          },
+          {
+            "validationMs": 0.20000000298023224,
+            "viewportMs": 0.20000000298023224,
+            "validated": 1,
+            "overlapTests": 0,
+            "updated": 0,
+            "removed": 1
+          },
+          {
+            "validationMs": 0.4000000059604645,
+            "viewportMs": 0.29999999701976776,
+            "validated": 1,
+            "overlapTests": 0,
+            "updated": 1,
+            "removed": 0
+          },
+          {
+            "validationMs": 0.09999999403953552,
+            "viewportMs": 0.20000000298023224,
+            "validated": 1,
+            "overlapTests": 0,
+            "updated": 0,
+            "removed": 1
+          },
+          {
+            "validationMs": 5.5,
+            "viewportMs": 0.10000000894069672,
+            "validated": 5,
+            "overlapTests": 0,
+            "updated": 5,
+            "removed": 0
+          },
+          {
+            "validationMs": 0.699999988079071,
+            "viewportMs": 0.20000000298023224,
+            "validated": 4,
+            "overlapTests": 0,
+            "updated": 4,
+            "removed": 0
+          },
+          {
+            "validationMs": 0.5,
+            "viewportMs": 0.20000000298023224,
+            "validated": 4,
+            "overlapTests": 0,
+            "updated": 4,
+            "removed": 0
+          },
+          {
+            "validationMs": 5,
+            "viewportMs": 0.09999999403953552,
+            "validated": 4,
+            "overlapTests": 0,
+            "updated": 4,
+            "removed": 0
+          },
+          {
+            "validationMs": 0.29999999701976776,
+            "viewportMs": 0,
+            "validated": 4,
+            "overlapTests": 0,
+            "updated": 4,
+            "removed": 0
+          },
+          {
+            "validationMs": 0.7000000029802322,
+            "viewportMs": 0,
+            "validated": 4,
+            "overlapTests": 0,
+            "updated": 4,
+            "removed": 0
+          }
+        ],
+        "rowHistoryMs": [
+          0.20000000298023224,
+          0.09999999403953552,
+          0.4000000059604645
+        ],
+        "minimapMs": [
+          4.700000002980232,
+          0.29999999701976776,
+          1.4000000059604645,
+          0.5999999940395355,
+          0.5999999940395355,
+          0.3999999910593033,
+          4.299999997019768,
+          0.7000000029802322,
+          3.5999999940395355,
+          2.2999999970197678,
+          3.1000000089406967,
+          3.300000011920929,
+          5.299999997019768,
+          1.7999999970197678,
+          2.5,
+          1.5999999940395355,
+          0.29999999701976776,
+          6.300000011920929,
+          0.19999998807907104,
+          0.3999999910593033,
+          0.5,
+          0.5999999940395355,
+          0.29999999701976776,
+          0.29999999701976776,
+          0.3999999910593033,
+          0.20000000298023224,
+          1,
+          0.3999999910593033,
+          0.800000011920929,
+          1.2000000029802322,
+          1.6000000089406967,
+          1.3999999910593033,
+          0.7999999970197678,
+          0.5,
+          0.7000000029802322,
+          0.4000000059604645,
+          0.7999999970197678,
+          0.6000000089406967,
+          0.6000000089406967,
+          1.0999999940395355,
+          1.2000000029802322,
+          1,
+          1.6000000089406967,
+          1.6000000089406967,
+          4.299999997019768,
+          1.7000000029802322,
+          5.799999997019768,
+          1.2999999970197678,
+          1.2000000029802322,
+          0.7000000029802322,
+          0.5,
+          0.5,
+          0.699999988079071,
+          0.4000000059604645,
+          0.5999999940395355,
+          0.7000000029802322,
+          0.4000000059604645,
+          0.29999999701976776,
+          0.29999999701976776,
+          0.29999999701976776,
+          0.29999999701976776,
+          0.8999999910593033,
+          0.6000000089406967,
+          1.0999999940395355,
+          0.9000000059604645,
+          0.4000000059604645,
+          1.7000000029802322,
+          0.8999999910593033,
+          0.4000000059604645,
+          0.7999999970197678
+        ]
+      },
+      "beforeProps": {
+        "instances": 506,
+        "batches": 51,
+        "triangles": 614712,
+        "alphaTriangles": 245112,
+        "visibleBatches": 51,
+        "visibleTriangles": 614712,
+        "shadowTriangles": 0,
+        "matrixBytes": 198144,
+        "matrixBuffers": 115,
+        "sectors": 20,
+        "lodCounts": [
+          2,
+          497,
+          5,
+          2
+        ],
+        "deformationBuffers": 230,
+        "deformationBytes": 99072,
+        "deformedInstances": 500,
+        "meshAllocations": 253,
+        "meshExpansions": 138,
+        "slotWrites": 8647,
+        "partialRanges": 1014,
+        "deformationRangeWrites": 1218,
+        "pickCandidates": 0
+      },
+      "afterProps": {
+        "instances": 531,
+        "batches": 57,
+        "triangles": 626935,
+        "alphaTriangles": 251196,
+        "visibleBatches": 57,
+        "visibleTriangles": 626935,
+        "shadowTriangles": 0,
+        "matrixBytes": 200192,
+        "matrixBuffers": 117,
+        "sectors": 20,
+        "lodCounts": [
+          2,
+          501,
+          26,
+          2
+        ],
+        "deformationBuffers": 234,
+        "deformationBytes": 100096,
+        "deformedInstances": 525,
+        "meshAllocations": 257,
+        "meshExpansions": 140,
+        "slotWrites": 8697,
+        "partialRanges": 1036,
+        "deformationRangeWrites": 1262,
+        "pickCandidates": 0
+      },
+      "submitMs": {
+        "n": 12,
+        "p50": 657.8,
+        "p95": 4190.7,
+        "total": 14056.0
+      },
+      "drawIntervalMs": {
+        "n": 11,
+        "p50": 1370.7,
+        "p95": 4198.3,
+        "total": 16877.7
+      },
+      "gpuMs": null,
+      "webgl": {
+        "calls": 70,
+        "triangles": 661761,
+        "geometries": 129,
+        "textures": 31,
+        "propIds": 531,
+        "propBatches": 57,
+        "propTriangles": 626935,
+        "propBytes": 200192
+      },
+      "cpuMs": {
+        "hitAt": {
+          "n": 7,
+          "p50": 0.3,
+          "p95": 1.4,
+          "total": 3.6
+        },
+        "placeEntity": {
+          "n": 25,
+          "p50": 0.1,
+          "p95": 0.5,
+          "total": 4.4
+        },
+        "resolveCtePlacement": {
+          "n": 39,
+          "p50": 0.1,
+          "p95": 0.3,
+          "total": 5.4
+        },
+        "updateOverlay": {
+          "n": 14,
+          "p50": 0.95,
+          "p95": 1.2,
+          "total": 12.9
+        },
+        "flushChanges": {
+          "n": 6,
+          "p50": 2.2,
+          "p95": 6.7,
+          "total": 20.3
+        },
+        "drawMinimap": {
+          "n": 1,
+          "p50": 0.8,
+          "p95": 0.8,
+          "total": 0.8
+        }
+      },
+      "arrayBufferSubData": {
+        "calls": 90,
+        "bytes": 5184
+      }
+    },
+    "inspected": {
+      "id": "prop-26",
+      "x": 39.5,
+      "y": 46.5,
+      "surfaceId": "ground",
+      "rotation": 0,
+      "kind": "doodad",
+      "asset": "pine_a",
+      "scale": 0.8,
+      "slopeAdapt": true,
+      "variation": {
+        "profile": "red-pine",
+        "version": 1,
+        "seed": 827718668,
+        "strength": 0.72,
+        "parameters": {
+          "bend": 0.7,
+          "spread": 0.11958,
+          "crown": 0.17982,
+          "tint": 0.96794
+        }
+      },
+      "name": "소나무",
+      "zOffset": 0
+    },
+    "strokeSeeds": [
+      246889814,
+      992730643,
+      1111026563,
+      3317090162,
+      3024219481,
+      3908400235,
+      997250235,
+      441840850,
+      2254505998,
+      375899134,
+      2554905226,
+      748805086,
+      1189851288,
+      4108212378,
+      1467387729,
+      1977328427,
+      681026044,
+      2577609714,
+      3979727435,
+      2701668081,
+      2578739520,
+      3865177372,
+      2199547502,
+      2280977113,
+      827718668
+    ],
+    "strokeVariationCount": 25
+  },
+  "slopeCameras": {
+    "wide": {
+      "target": [
+        30,
+        1.525429,
+        12
+      ],
+      "span": 53.37931034482759,
+      "yaw": 0,
+      "pitch": 0.6457717751743799
+    },
+    "near": {
+      "target": [
+        54.9708527216756,
+        1.525428999999999,
+        8.583291188239462
+      ],
+      "span": 14.826605327227506,
+      "yaw": 0,
+      "pitch": 0.47123875515484853
+    }
+  },
+  "nativeShot": {
+    "walk": {
+      "foot": {
+        "x": 54.45,
+        "y": 16.57851851851852,
+        "z": 0
+      },
+      "depth": 0,
+      "move": 944.1111111111101
+    },
+    "shot": {
+      "target": {
+        "x": 725.4802649469344,
+        "y": 602.6427549222099,
+        "z": 0,
+        "depth": 0,
+        "valid": true,
+        "target": {
+          "x": 5985,
+          "y": 1890.0000000000005,
+          "z": 0,
+          "surfaceId": "ground"
+        },
+        "clickable": true
+      },
+      "guideImpactErrorM": 0.0,
+      "id": "A01",
+      "angle": -169.95232110634362,
+      "power": 0.755661638776224,
+      "elevation": 6,
+      "guide": {
+        "x": 38.06290779449846,
+        "y": 19.482067633090264,
+        "z": 0.032
+      },
+      "displayPower": 0.755661638776224,
+      "displayAngle": -169.95232110634362,
+      "displayElevation": 6,
+      "actual": {
+        "x": 38.06290779449846,
+        "y": 19.482067633090264,
+        "z": 0.032
+      }
+    }
+  },
+  "forestF5": {
+    "worldStats": {
+      "device": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "elevationRevision": "cte1-08dc51c3a392eba9",
+      "collisionTriangles": 9756,
+      "frame": 15,
+      "calls": 34,
+      "triangles": 749668,
+      "points": 0,
+      "lines": 40,
+      "geometries": 81,
+      "textures": 34,
+      "totalCalls": 34,
+      "totalTriangles": 749668,
+      "shadowCalls": 0,
+      "shadowTriangles": 0,
+      "shadowSize": 1024,
+      "shadowBakes": 1,
+      "lastShadowCalls": 44,
+      "lastShadowTriangles": 173901,
+      "artPass": "E",
+      "lookMinutes": 930,
+      "lookProfile": "default",
+      "actors": 2,
+      "props": 506,
+      "propBatches": 44,
+      "propTriangles": 1054607,
+      "propAlphaTriangles": 246000,
+      "propLod": {
+        "instances": 506,
+        "batches": 44,
+        "triangles": 1054607,
+        "alphaTriangles": 246000,
+        "visibleBatches": 20,
+        "visibleTriangles": 708288,
+        "shadowTriangles": 173901,
+        "matrixBytes": 187392,
+        "matrixBuffers": 90,
+        "sectors": 20,
+        "lodCounts": [
+          503,
+          3,
+          0,
+          0
+        ],
+        "deformationBuffers": 180,
+        "deformationBytes": 93696,
+        "deformedInstances": 500,
+        "meshAllocations": 230,
+        "meshExpansions": 140,
+        "slotWrites": 2016,
+        "partialRanges": 90,
+        "deformationRangeWrites": 160,
+        "pickCandidates": 0
+      },
+      "environment": null,
+      "connectorTrim": null,
+      "guideMs": 0,
+      "projectileVisualMs": 0.19999998807907104,
+      "flightVfx": {
+        "lodged": 0,
+        "wounds": 0,
+        "ribbons": 0,
+        "trailVertices": 0,
+        "instances": 0,
+        "materialBatches": 0,
+        "triangles": 0,
+        "impactDraws": 0,
+        "impactTriangles": 0,
+        "hitParticles": 0,
+        "inkTriangles": 0,
+        "guideBuildMs": 0,
+        "guideSegments": 0
+      },
+      "cameraImpact": {
+        "x": 0,
+        "y": 0,
+        "starts": 0
+      },
+      "width": 1280,
+      "height": 637,
+      "submitMs": 6.9000000059604645,
+      "frameWorkMs": 7.200000002980232
+    },
+    "moveTarget": {
+      "x": 632.5243668151257,
+      "y": 265.0556697811,
+      "z": 0.8795,
+      "depth": 0,
+      "valid": true,
+      "target": {
+        "x": 4443.750000000012,
+        "y": 3543.749999999988,
+        "z": 0.8795000000000056,
+        "surfaceId": "ground"
+      },
+      "clickable": true
+    },
+    "walk": {
+      "foot": {
+        "x": 39.49999980636985,
+        "y": 31.511851851851887,
+        "z": 0.8797725782639623
+      },
+      "depth": 0,
+      "move": 950.8888888888923
+    },
+    "mouseShot": {
+      "target": {
+        "x": 165.6080261929391,
+        "y": 481.269717995662,
+        "z": 0.6000000000000001,
+        "depth": 0,
+        "valid": true,
+        "target": {
+          "x": 3993.7499999999914,
+          "y": 3431.250000000003,
+          "z": 0.5999999999999971,
+          "surfaceId": "ground"
+        },
+        "clickable": true
+      },
+      "guideImpactErrorM": 0.0,
+      "id": "A01",
+      "angle": 165.8040873387354,
+      "power": 1,
+      "elevation": 6,
+      "guide": {
+        "x": 16.617026716059865,
+        "y": 25.72330639489285,
+        "z": 0.5825091208498469
+      },
+      "displayPower": 1,
+      "displayAngle": 165.8040873387354,
+      "displayElevation": 6,
+      "actual": {
+        "x": 16.617026716059865,
+        "y": 25.72330639489285,
+        "z": 0.5825091208498469
+      }
+    },
+    "simulationStep": 0.03333333333333333
+  }
+}

@@ -1,5 +1,6 @@
 import {buildCtePacket, CTE_SCHEMA, GROUND_MATERIALS, cteTerrainTopology, cteWaterGeometry} from '../src/cte/map.mjs';
-import {uniqueId} from './document.mjs';
+import {vegetationProfile} from '../src/cte/vegetation.mjs';
+import {mapDrainedBasins,remapAutoBasin,uniqueId} from './document.mjs';
 import {copyTerrain, pasteTerrain, transformMap} from './terrain-edit.mjs';
 import {terrainNoise} from './terrain-noise.mjs';
 
@@ -76,20 +77,25 @@ function cleanStamp({id,name,source,warnings=[]}) {
   if(source?.schemaVersion!==CTE_SCHEMA||!Array.isArray(source.water)||!Array.isArray(source.structures))
     throw Error('지원하는 CTE 스탬프 원본이 아닙니다.');
   if(!source.structures.every(row=>row?.kind==='waterfall'))throw Error('스탬프는 수역과 폭포만 함께 담을 수 있습니다.');
+  const entities=source.entities??[];
+  if(!Array.isArray(entities)||entities.some(row=>row?.kind!=='doodad'||!vegetationProfile(row.asset)||
+      typeof row.id!=='string'||![row.x,row.y].every(finite)))throw Error('스탬프 자연물 좌표와 에셋을 확인하세요.');
   const clip={schemaVersion:CTE_SCHEMA,mapId:'stamp-source',grid:structuredClone(source.grid),terrain:structuredClone(source.terrain),
-    water:structuredClone(source.water),structures:structuredClone(source.structures),entities:[],locations:[],
+    water:structuredClone(source.water),structures:structuredClone(source.structures),entities:structuredClone(entities),locations:[],
+    ...(source.hydrology?{hydrology:structuredClone(source.hydrology)}:{}),
     ...(source.waterPolicy==='depth'?{waterPolicy:'depth'}:null)};
   const topology=cteTerrainTopology(clip),{width,height}=clip.grid;
-  if(clip.water.length||clip.structures.length)buildCtePacket(clip);
+  if(clip.water.length||clip.structures.length)buildCtePacket({...clip,entities:[]});
   const storedId=id??stampId(name,clip);
   if(typeof storedId!=='string'||!/^stamp-[a-z0-9-]{1,64}$/.test(storedId))throw Error('유효한 스탬프 ID가 아닙니다.');
   return {id:storedId,name,width,height,baseHeight:referenceHeight(topology,width/2,height/2),
     thumbnail:thumbnail(clip,topology),source:clip,warnings:Array.isArray(warnings)?warnings.filter(v=>typeof v==='string'):[]};
 }
 
-export function createTerrainStamp(map,rect,{name='새 스탬프',includeWater=false}={}) {
+export function createTerrainStamp(map,rect,{name='새 스탬프',includeWater=false,includeVegetation=false}={}) {
   validRect(map.grid,rect);
-  const clip=copyTerrain(map,rect),warnings=[];
+  const clip=copyTerrain(map,rect,{vegetation:includeVegetation}),warnings=[];
+  if(clip.entities.some(row=>row.attachment?.invalid))warnings.push('스탬프 경계에서 잘린 절벽 부착은 배치 검사에 표시됩니다.');
   const complete=new Set(map.water.filter(row=>row.cells.every(([x,y])=>contains(rect,x,y))).map(row=>row.id));
   if(includeWater){
     const clipped=clip.water.filter(row=>!complete.has(row.id));
@@ -99,6 +105,7 @@ export function createTerrainStamp(map,rect,{name='새 스탬프',includeWater=f
   }else {
     clip.water=[];
     clip.structures=[];
+    delete clip.hydrology;
   }
   return cleanStamp({name,source:clip,warnings});
 }
@@ -135,7 +142,11 @@ function scaleClip(source,scale) {
     terrain.materials.push(source.terrain.materials[i]);
     terrain.voidMask.push(source.terrain.voidMask[i]);
   }
-  return {...source,terrain,grid:{...old,width,height}};
+  const scaled={...source,terrain,grid:{...old,width,height}};
+  scaled.entities=source.entities.map(row=>({...row,x:old.origin[0]+(row.x-old.origin[0])*scale,y:old.origin[1]+(row.y-old.origin[1])*scale}));
+  if(source.hydrology)scaled.hydrology=mapDrainedBasins(source.hydrology,
+    point=>point.map((coordinate,i)=>old.origin[i]+(coordinate-old.origin[i])*scale));
+  return scaled;
 }
 
 // Keep every unmodified fan exactly. An interior fan is feathered towards
@@ -201,7 +212,7 @@ function blendSeam(draft,original,rect,feather) {
 }
 
 export function previewTerrainStamp(map,stamp,{x,y,rotation=0,flipX=false,flipY=false,scale=1,
-  heightMode='relative',zOffset=0,feather=0,includeWater=true}={}) {
+  heightMode='relative',zOffset=0,feather=0,includeWater=true,includeVegetation=true}={}) {
   if(!stamp?.source)throw Error('배치할 지형 스탬프를 선택하세요.');
   if(![0,90,180,270].includes(rotation)||![1,2].includes(scale)||
       !['relative','absolute'].includes(heightMode)||!finite(zOffset)||!finite(feather)||feather<0||feather>8)
@@ -209,7 +220,10 @@ export function previewTerrainStamp(map,stamp,{x,y,rotation=0,flipX=false,flipY=
   const size=stamp.source.grid;
   if(Math.abs(map.grid.cellMeters-size.cellMeters)>EPS)throw Error('스탬프와 지도의 셀 크기가 같아야 합니다.');
   let clip=stamp.source;
-  if(!includeWater)clip={...clip,water:[],structures:[]};
+  if(!includeWater){
+    clip={...clip,water:[],structures:[]};
+    delete clip.hydrology;
+  }
   const remapped=new Set();
   const options={onWaterRemap:ids=>ids.forEach(id=>remapped.add(id))};
   if(flipX&&flipY){rotation=(rotation+180)%360;flipX=flipY=false;}
@@ -228,13 +242,14 @@ export function previewTerrainStamp(map,stamp,{x,y,rotation=0,flipX=false,flipY=
   // Paste its own members using the same compiler-facing clipboard routine,
   // then merge with the existing registry and remap only the imported refs.
   draft.water=[];
-  pasteTerrain(draft,clip,x,y,offset);
+  pasteTerrain(draft,clip,x,y,offset,{vegetation:includeVegetation});
   const incoming=draft.water,ids=new Map();
   draft.water=existingWater;
   for(const row of incoming){
     const id=uniqueId(draft,'water');
     ids.set(row.id,id);draft.water.push({...row,id});
   }
+  for(let i=draft.water.length-incoming.length;i<draft.water.length;i++)draft.water[i]=remapAutoBasin(draft.water[i],ids);
   for(const row of draft.structures.slice(existingStructureCount)){
     row.from=ids.get(row.from)??row.from;
     row.to=ids.get(row.to)??row.to;
@@ -264,7 +279,7 @@ function distanceToWet(x,y,z,polygon) {
 /** Material-only draft built from the same exact wet polygons and fan
  * triangles as terrain rendering and the common validator. */
 export function autoSurface(map,{rect,scope='all',protection='manual',slopeDegrees=31,shoreMeters=1.6,
-  transitionDegrees=6,seed=0,packet,catalog={}}={}) {
+  transitionDegrees=6,seed=0,packet,catalog={},profileAt,additionalWetPolygons=[]}={}) {
   if(!['all','selection','exterior'].includes(scope)||!['manual','initial','replace'].includes(protection)||
       !finite(slopeDegrees)||slopeDegrees<5||slopeDegrees>80||!finite(shoreMeters)||shoreMeters<0||shoreMeters>32||
       !finite(transitionDegrees)||transitionDegrees<0||transitionDegrees>20||!Number.isInteger(seed))
@@ -277,16 +292,16 @@ export function autoSurface(map,{rect,scope='all',protection='manual',slopeDegre
   const play=map.playBounds??[origin[0],origin[1],origin[0]+m*width,origin[1]+m*height];
   const wetCells=new Map();
   const waters=(packet?.editorWaters??(map.water.length?buildCtePacket(map,catalog,{draft:true}).editorWaters:new Map()));
-  for(const region of waters.values())for(const [half,poly] of region.wetFaces){
-    const cell=half>>1;
+  function addWet(cell,poly) {
     if(!wetCells.has(cell))wetCells.set(cell,[]);
     wetCells.get(cell).push(poly);
   }
+  for(const region of waters.values())for(const [half,poly] of region.wetFaces)addWet(half>>1,poly);
+  for(const {cell,polygon} of additionalWetPolygons)addWet(cell,polygon);
   const sampleZ=(a,b)=>{
     const triangle=geometry.cells[indexOf(width,a,b)][0];
     return (triangle[0][2]+triangle[2][2])/2;
   };
-  const nearby=wetCells.size?Math.ceil(shoreMeters*1.16/m)+1:0;
   const wavelength=Math.max(3,4*m);
   let changed=0,protectedCount=0;
   for(let y=0;y<height;y++)for(let x=0;x<width;x++){
@@ -299,19 +314,22 @@ export function autoSurface(map,{rect,scope='all',protection='manual',slopeDegre
       counts[current]++;protectedCount++;continue;
     }
     const z=sampleZ(x,y),worldX=wx+m*.5,worldY=wy+m*.5;
+    const profile=profileAt?.(worldX,worldY,z);
+    const localShore=profile?.shoreMeters??shoreMeters;
+    const nearby=wetCells.size?Math.ceil(localShore*1.16/m)+1:0;
     const jitter=.5+.5*terrainNoise(seed,worldX/wavelength,worldY/wavelength);
     const angle=Math.max(...geometry.cells[i].map(triangleSlope));
     const surrounding=[[x-1,y,'y',x,y],[x+1,y,'y',x+1,y],[x,y-1,'x',x,y],[x,y+1,'x',x,y+1]];
     const relief=surrounding.filter(([a,b,axis,u,v])=>geometry.cell(a,b)>=0&&!geometry.edges.has(`cliff:${axis}:${u}:${v}`))
       .map(([a,b])=>sampleZ(a,b));
     const ridge=relief.length>=2&&z-relief.reduce((sum,v)=>sum+v,0)/relief.length>m*.2;
-    const slope=slopeDegrees+transitionDegrees*(jitter-.5);
+    const slope=(profile?.slopeDegrees??slopeDegrees)+(profile?.transitionDegrees??transitionDegrees)*(jitter-.5);
     let near=Infinity;
     if(!wetCells.has(i)&&nearby&&angle<slope+8)for(let b=Math.max(0,y-nearby);b<=Math.min(height-1,y+nearby);b++)
       for(let a=Math.max(0,x-nearby);a<=Math.min(width-1,x+nearby);a++)
         for(const polygon of wetCells.get(indexOf(width,a,b))??[])
           near=Math.min(near,distanceToWet(worldX,worldY,z,polygon));
-    const shore=shoreMeters*(.86+jitter*.28);
+    const shore=localShore*(.86+jitter*.28);
     const material=wetCells.has(i)||near<shore**2&&angle<slope+8?'dirt':angle>=slope||ridge&&angle>=slope*.66?'rock':'grass';
     materials[i]=material;
     counts[material]++;

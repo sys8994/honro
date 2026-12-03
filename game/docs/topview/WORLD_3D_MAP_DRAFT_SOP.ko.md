@@ -1,6 +1,6 @@
 # HONRO AI 맵 제작 SOP — Plan → Generate → Refine → Validate
 
-2026-12-03 KST · 사용자 승인 방향, MAP-DRAFT 1 구현 및 CTE2 파일럿 검수 전. [초안 생성 시스템 구현 정본](WORLD_3D_MAP_DRAFT_PLAN.ko.md) · [CTE2/3](WORLD_3D_CTE2_3_MAP_PLAN.ko.md) · [Full 3D 제작 SOP](WORLD_3D_PRODUCTION_SOP.ko.md) · [스테이지 SOP](../STAGE_PRODUCTION_SOP.md). 이 절차는 신규 CTE 자연 지형 장의 기본 제작법이다. 기존 Tiled/HTE/MAP-2/3는 사건·공간 관계·구판 재현 근거로 유지. 구판 운영 지도는 별도 승인 전 교체하지 않는다.
+2026-12-03 KST · MAP-DRAFT 1 검토판에서 사용하는 신규 CTE 자연 지형 제작 절차다. 기존 Tiled/HTE/MAP-2/3는 사건·공간 관계·구판 재현 근거로 유지한다. [MAP-DRAFT 1 실행과 실제 Plan 예제](WORLD_3D_MAP_DRAFT_STATUS.ko.md) · [초안 생성 상세 기획](WORLD_3D_MAP_DRAFT_PLAN.ko.md) · [CTE2/3](WORLD_3D_CTE2_3_MAP_PLAN.ko.md) · [Full 3D 제작 SOP](WORLD_3D_PRODUCTION_SOP.ko.md) · [스테이지 SOP](../STAGE_PRODUCTION_SOP.md)
 
 ## 0. 책임 및 금지
 AI는 전술/서사/장면의 설계자이자 도구 사용자, 절차적 생성기가 전체 산세의 조형자, AI/사람은 실제 장의 세부 편집자와 검수자. AI가 직접 raw 높이 배열 또는 전체 셀별 고도 스케치를 작성해 맵으로 확정하는 방식 금지. 새 전역 terrain drawing 코드, 기존 HTE 정수 층 재현, AI 전용 생성 엔진 금지. 의도된 건물 기초·목표·경사 접합·특수 기믹의 국소 수정은 기존 에디터 도구를 통해 허용. 큰 지형이 잘못되면 recipe/seed/region/feature를 수정하여 재생성. 사람의 실제 GUI 편집은 자유롭고 우선 보호한다. AI는 GUI와 동일한 pure generator/CLI로 효율적으로 저작하되 실제 3D 화면 및 게임을 확인한다.
@@ -54,3 +54,11 @@ Markdown 기획에서 공통 `.mapplan.json` recipe를 작성. 지도 크기/격
 
 ## 6. 적용 순서
 MAP-DRAFT 1은 공통 인프라 및 3개 독립 기술 sample. MAP-DRAFT 2=CTE2는 01/02 실제 제작 파일럿, 그 결과에 따라 SOP/param default 정리 및 국소 결함 수정. 사용자 검수 후 CTE3=03~10. 장 05의 독립 물폭포 기술 표본은 15m 남동향 폭포/수계/접근로 검증용이며 실제 동적 물막·주박목/물길진/탄도·구판 이벤트 구현은 05 본편 작업에서 별도 검수. 2막 동굴·도시·해안·하늘우물·무명사로 확장 시 해당 공간 인프라/tileset/에셋을 연계하되 같은 Plan/Generate/Refine/Validate와 최종 원천 규격 유지. 일반 heightfield로 표현 불가능한 구조를 억지로 평면화하지 않는다.
+
+## 7. CTE2 캠페인 파일럿 재현
+
+산지의 큰 경계는 곡선 가이드, 비대칭 지역, 넓은 전이로 먼저 만든다. 물의 위치와 단면을 고를 때 실제 낮은 골을 먼저 확인한다. 필요한 연결은 공통 수계 생성에 경로와 허용 값을 전달하고, 전술에 필요한 동선과 발점만 국소 보정한다. 같은 수위와 지면에서도 실제 물 폭과 낙차는 삼각면에서 다시 읽는다.
+
+`topview/editable/cte/act1-01/`과 `act1-02/`처럼 장별로 Plan, 자동 초안, 최종 HMAP과 검사 기록을 둔다. `campaign.json`에는 기존 배우·목표·증원·컷씬·호송 ID와 최종 HMAP에서 검증한 소켓의 대응을 기록한다. `node topview/tools/build-cte-campaign.mjs 1 2`가 해당 대응표와 엄격 컴파일한 CTE 지형을 하나의 패킷으로 묶는다. 기존 이벤트와 컷씬의 순서, 승패 및 장간 결과 처리는 각각의 캠페인 소유자가 담당한다.
+
+`/?field=cte2-pilot`에 새 검토 저장으로 들어가 실제 캠페인에서 조작·컷씬·결과를 검수한다. 저장의 지형·대응표 판본과 로드한 베이크의 판본을 대조하고, 수동 입력·가속 동일 엔진·준비된 조건의 증거를 각각 기록한다. [실행·장별 자료·검수 기록](WORLD_3D_CTE2_STATUS.ko.md)

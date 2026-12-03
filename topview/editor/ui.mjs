@@ -89,7 +89,9 @@ const commands={
   grid:['격자 표시','grid','실제 지형에 격자를 겹쳐 표시합니다.'],heights:['고도 표시','height'],
   walk:['통행 표시','walk'],snap:['격자에 맞추기','snap'],showBounds:['영역 경계 표시','bounds'],
   replace:['재질 일괄 바꾸기','fill'],randomSurface:['지형 생성','generate','신규 형상, 주변 맞춤 또는 자연화로 지형을 다듬습니다.'],
+  mapDraft:['맵 초안 생성','generate','Plan에서 지형·수계·산길·자연물을 미리 보거나 선택 영역을 재생성합니다.'],
   resize:['지도 크기 변경','fit','기준점과 새 영역 생성 방법을 지정합니다.'],mapSettings:['지도 속성','settings'],
+  hydrologySettings:['자동 수계 설정','water','지형을 따라 생기는 물길과 하류 수역을 미리 보고 적용합니다.'],
   bounds:['맵 영역 설정','bounds','전투 영역과 카메라 중심 제한을 지정합니다.'],
   exterior:['외곽 지형 생성','exterior','플레이 영역 외부의 실제 지형을 다듬습니다.'],
   stampLibrary:['지형 스탬프','stamp','저장한 지형을 선택해 배치합니다.'],
@@ -100,7 +102,7 @@ const commands={
   validate:['지금 검사','check'],play:['플레이테스트','play','현재 지도를 실제 30Hz 전투에서 엽니다.','F5'],
   help:['조작법','info'],select:['선택','select','개별 항목이나 드래그 영역을 선택합니다.','Esc'],
   paint:['그리기','paint','활성 브러시 또는 배치 도구를 사용합니다.','B'],
-  camera:['시점','camera','드래그로 회전합니다. Ctrl을 누른 채 드래그하면 화면이 이동합니다.','C'],
+  camera:['시점','camera','왼쪽 드래그로 회전하고, 우클릭 드래그나 Ctrl+왼쪽 드래그로 이동합니다.','C'],
 };
 
 const toolNotes={
@@ -166,7 +168,7 @@ export function renderTerrainPalette({state,terrainTools,GROUND_MATERIALS,terrai
   };
   const body=Object.entries(groups).map(([key,[name,,keys]])=>{
     const selected=key===currentGroup&&state.mode==='paint';
-    const contents=key==='generate'?`<div class="generation-tools">${['randomSurface','presetGallery','exterior','stampLibrary','autoSurface','sketch','grade'].map(id=>chromeCommand(id)).join('')}</div>`:`${subtools(name,keys,selected)}${selected||key==='material'?localSettings[key]():''}`;
+    const contents=key==='generate'?`<div class="generation-tools">${['mapDraft','randomSurface','presetGallery','exterior','stampLibrary','autoSurface','sketch','grade'].map(id=>chromeCommand(id)).join('')}</div>`:`${subtools(name,keys,selected)}${selected||key==='material'?localSettings[key]():''}`;
     return `<section class="terrain-group" id="terrain-group-${key}" data-group-panel="${key}"${displayedGroup===key?'':' hidden'}>${contents}</section>`;
   }).join('');
   const wallTools=['cliff','eraseCliff'],wallActive=wallTools.includes(state.tool)&&state.mode==='paint';
@@ -180,7 +182,7 @@ const menus=[
   ['파일',['new','open','openAct1','save','saveAs',line,'export','import','recover',line,'presetGallery','sample']],
   ['편집',['undo','redo',line,'copy','cut','paste','pasteOffset','delete','properties','saveStamp',line,'rotateCW','flipX','flipY','mirrorX','mirrorY']],
   ['보기',['resetCamera','fit','grid','heights','walk','snap','showBounds']],
-  ['도구',['bounds','resize','mapSettings',line,'randomSurface','exterior','stampLibrary','autoSurface','sketch','grade',line,'replace']],
+  ['도구',['bounds','resize','mapSettings','hydrologySettings',line,'mapDraft','randomSurface','exterior','stampLibrary','autoSurface','sketch','grade',line,'replace']],
   ['테스트',['validate','play']],['도움말',['help']],
 ];
 const query=s=>document.querySelector(s);
