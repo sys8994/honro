@@ -1,5 +1,5 @@
 /* UI-TYPE. Font dimensions are logical CSS pixels, independent of canvas DPR. */
-:root[data-ui3b] {
+:root:is([data-honro-ui], [data-ui3b]) {
   --type-serif: "Honro Serif", "Noto Serif KR", Batang, serif;
   --type-sans: system-ui, -apple-system, "Malgun Gothic", sans-serif;
   --type-display-size: 34px;
@@ -37,10 +37,9 @@
   --type-micro: 400 var(--type-micro-size)/var(--type-micro-line) var(--type-sans);
   --type-document-enlarged: 400 26px/48px var(--type-serif);
   --type-document-title-enlarged: 500 32px/42px var(--type-serif);
-  font-synthesis: none;
 }
 @media (max-width: 919px), (max-height: 520px), (orientation: portrait) {
-  :root[data-ui3b] {
+  :root:is([data-honro-ui], [data-ui3b]) {
     --type-display-size: 28px;
     --type-display-line: 36px;
     --type-scene-title-size: 24px;
@@ -62,7 +61,7 @@
   }
 }
 @media (max-width: 360px), (max-height: 520px) and (orientation: landscape) {
-  :root[data-ui3b] {
+  :root:is([data-honro-ui], [data-ui3b]) {
     --type-display-size: 26px;
     --type-display-line: 32px;
     --type-scene-title-size: 22px;
@@ -77,7 +76,21 @@
   }
 }
 
-/* Scoped to the running pilot. The editor, XY and general campaign retain their styles. */
+[data-honro-ui] .honro :where(.maintenance-workspace, #modal, .journey-image-screen) {
+  --type-panel-title: 500 calc(var(--type-panel-title-size) - 2px)/var(--type-panel-title-line) var(--type-serif);
+  --type-section: 500 calc(var(--type-section-size) - 2px)/var(--type-section-line) var(--type-serif);
+  --type-value: 500 calc(var(--type-value-size) - 2px)/var(--type-value-line) var(--type-sans);
+  --type-body: 400 calc(var(--type-body-size) - 1px)/var(--type-body-line) var(--type-sans);
+  --type-action: 500 calc(var(--type-action-size) - 1px)/var(--type-action-line) var(--type-sans);
+  --type-label: 400 calc(var(--type-label-size) - 1px)/var(--type-label-line) var(--type-sans);
+  --type-micro: 400 calc(var(--type-micro-size) - 1px)/var(--type-micro-line) var(--type-sans);
+  font-synthesis: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* The pilot uses the same roles for the remaining game surfaces. */
+:root[data-ui3b] { font-synthesis: none; }
 [data-ui3b] .honro :is(#app, #modal, #notice, .honro-tooltip) {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -167,20 +180,22 @@
 }
 
 /* Shared menu, recovery, reward and report roles. Icon-only controls retain their glyphs. */
-[data-ui3b] .honro :is(#modal, #app) :is(.menu-header h2, .dialog > h2, .equipment-reward-head h2,
+[data-honro-ui] .honro :is(:where([data-ui3b]) #app, #modal, .journey-image-screen) :is(.menu-header h2, .dialog > h2, .equipment-reward-head h2,
   .report-header h2, .training-heading h2, .journey-heading h1, .maintenance-training-dialog h2) { font: var(--type-panel-title); }
-[data-ui3b] .honro #modal .result-fixed > .result-title { font: var(--type-panel-title) !important; }
-[data-ui3b] .honro :is(#modal, #app) :is(.menu-body h3, .report-body h3, .report-body h4, .equipment-reward-item strong,
+[data-honro-ui] .honro #modal .result-fixed > .result-title { font: var(--type-panel-title) !important; }
+[data-honro-ui] .honro :is(:where([data-ui3b]) #app, #modal, .journey-image-screen) :is(.menu-body h3, .report-body h3, .report-body h4, .equipment-reward-item strong,
   .equipment-detail h4, .training-section-head h3, .training-detail-name h3, .journey-detail h2) { font: var(--type-section); }
-[data-ui3b] .honro :is(#modal, #app) :is(.menu-row, .menu-body :is(select, output), .fullscreen-setting, .pause-menu button strong,
+[data-honro-ui] .honro :is(:where([data-ui3b]) #app, #modal, .journey-image-screen) :is(.menu-row, .menu-body :is(select, output), .fullscreen-setting, .pause-menu button strong,
   .training-branches button, .training-footer button, .training-edit, .rest-actions > button, .rest-tools button:not(.icon),
   .journey-acts button, .journey-layers button, .journey-detail > button, .journey-ending-replay,
   .equipment-detail-actions button, .equipment-reward-footer button) { font: var(--type-action); letter-spacing: 0; }
-[data-ui3b] .honro #modal .dialog button:not(:is(.icon,.menu-back,.menu-close,.report-close,.ui3b-icon-button,.equipment-detail-close,.training-close,.maintenance-close)) {
+[data-honro-ui] .honro #modal .dialog > p { font: var(--type-body); }
+[data-honro-ui] .honro #modal .dialog button:not(:is(.icon,.menu-back,.menu-close,.report-close,.ui3b-icon-button,
+  .equipment-detail-close,.training-close,.maintenance-close,.maintenance-order-list button,[data-training-action=close])) {
   font: var(--type-action);
   letter-spacing: 0;
 }
-[data-ui3b] .honro :is(#modal, #app) :is(.menu-note, .menu-body p, .menu-setting, .report-intro, .report-note, .report-missing,
+[data-honro-ui] .honro :is(:where([data-ui3b]) #app, #modal, .journey-image-screen) :is(.menu-note, .menu-body p, .menu-setting, .report-intro, .report-note, .report-missing,
   .report-partial, .report-method p, .report-body ul, .report-body summary, .report-growth-row > div, .outcome-save-warning p,
   .equipment-lore, .equipment-effect, .equipment-options, .equipment-difference, .equipment-empty, .equipment-save-error,
   .rest-location p, .journey-detail p, .journey-record-menu > p, .training-card-desc, .training-detail .skill-desc,
@@ -189,7 +204,7 @@
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
-[data-ui3b] .honro :is(#modal, #app) :is(.menu-row small, .menu-label, .clear-summary-grid dt, .report-metrics dt, .report-header small,
+[data-honro-ui] .honro :is(:where([data-ui3b]) #app, #modal, .journey-image-screen) :is(.menu-row small, .menu-label, .clear-summary-grid dt, .report-metrics dt, .report-header small,
   .report-growth-row small, .equipment-tier, .equipment-lock, .equipment-reward-footer p, .equipment-worn strong,
   .equipment-source, .training-current strong, .training-heroes strong, .training-passive, .training-heading p, .training-level p,
   .training-level legend, .training-footer span, .training-card strong, .journey-detail span, .journey-pin span, .journey-records > summary,
@@ -197,11 +212,11 @@
   font: var(--type-label);
   letter-spacing: 0;
 }
-[data-ui3b] .honro :is(#modal, #app) :is(.clear-summary-grid dd, .report-metrics dd, .report-hero .report-metrics dd, .training-footer strong) {
+[data-honro-ui] .honro #modal :is(.clear-summary-grid dd, .report-metrics dd, .report-hero .report-metrics dd, .training-footer strong) {
   font: var(--type-value);
   font-variant-numeric: tabular-nums;
 }
-[data-ui3b] .honro :is(#modal, #app) :is(.report-level-up, .report-method small, .report-skills, .equipment-unclaimed-copy small, .equipment-worn small,
+[data-honro-ui] .honro :is(:where([data-ui3b]) #app, #modal, .journey-image-screen) :is(.report-level-up, .report-method small, .report-skills, .equipment-unclaimed-copy small, .equipment-worn small,
   .equipment-bag-item small, .equipment-reward-item small, .journey-pin b, .journey-acts small, .journey-map-legend, .journey-map-tools small,
   .journey-heading > div > span, .rest-person small, .rest-note, .rest-footer > p, .rest-sign small, .rest-ending span,
   .rest-resume small, .training-heroes small, .training-current small, .training-card-top small, .training-card-top em,
