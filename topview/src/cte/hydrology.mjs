@@ -509,6 +509,7 @@ export function resolveHydrology(source,geometry) {
   }
   const drained=Array.isArray(source.hydrology.drainedBasins)?source.hydrology.drainedBasins:[];
   const patchByFace=new Map(),spillLimit=geometry.grid.cellMeters*.035;
+  const limitFlowHead=source.hydrology.limitFlowHead===true;
   let work=0;
   function trace(outlet,discover) {
     const {row,id,segments}=outlet;
@@ -577,14 +578,19 @@ export function resolveHydrology(source,geometry) {
       }
       const routes=routeSpan(info,inlet,inRange,dir,flatEdge);
       const exits=[];
+      const head=limitFlowHead?Math.min(row.level,q.previousZ+spillLimit):row.level;
       for(const route of routes){
         const out=route.edge;
         const descending=graph.descending(out);
         if(out.cliff&&!descending)continue;
-        const span=out.cliff?intersect(route.range,descending):route.range;
+        let span=out.cliff?intersect(route.range,descending):route.range;
+        // Only carry the portion of a proposed span that the incoming head
+        // can actually wet. Testing its minimum after extrusion can send
+        // the other endpoint onto a dry high bank and branch up the hill.
+        if(limitFlowHead)span=span&&intersect(span,lowerBound(out,head)??[0,0]);
         if(!span||(span[1]-span[0])*out.size<EPS)continue;
         const ends=span.map(t=>mix(out.a,out.b,t));
-        const heights=ends.map(p=>Math.min(row.level,receiving?Math.max(receiving.level,p[2]+contribution):p[2]+contribution));
+        const heights=ends.map(p=>Math.min(head,receiving?Math.max(receiving.level,p[2]+contribution):p[2]+contribution));
         const outPoints=ends.map((p,k)=>[p[0],p[1],Math.max(p[2],heights[k]),Math.max(0,heights[k]-p[2])]);
         exits.push(...outPoints);
         if(receiving)continue;
@@ -625,6 +631,15 @@ export function resolveHydrology(source,geometry) {
           const ground=graph.bed(next,p);
           const d=clamp((ground-receiving.level)*1.6,0,p[3]);
           return [p[0],p[1],ground+d,d];
+        });
+      }
+      if(limitFlowHead){
+        // Also clip terminal fans and side polygons. Their centroid can
+        // lie above the head even when an incoming span was entirely wet.
+        points=clipPolygon(points,p=>head-graph.bed(next,p)).map(([x,y,z])=>{
+          const bed=graph.bed(next,[x,y]);
+          const surface=Math.max(bed,Math.min(head,z));
+          return [x,y,surface,surface-bed];
         });
       }
       const localGrade=Math.max(0,dot(info.gradient,dir));

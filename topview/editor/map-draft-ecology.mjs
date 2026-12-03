@@ -175,7 +175,7 @@ export function draftScatter(map,plan,{catalog={},protectedAt=()=>false,paths=[]
   const clusterSeed=draftSeed(plan.seed,'scatter-clusters');
   const usedIds=new Set([map.terrain.surfaceId,...[map.entities,map.locations,map.water,map.structures,packet.cte.cliffs]
     .flatMap(rows=>rows.map(row=>row.id))]);
-  const cap=Math.max(0,base.maxObjects-map.entities.filter(row=>row.generatedBy==='map-draft-v1').length);
+  const cap=Math.max(0,base.maxObjects-map.entities.filter(row=>row.generatedBy===plan.generatorVersion).length);
   let minZ=Infinity,maxZ=-Infinity;
   for(const z of map.terrain.heights){minZ=Math.min(minZ,z);maxZ=Math.max(maxZ,z);}
   const surfaceId=map.terrain.surfaceId;
@@ -212,7 +212,7 @@ export function draftScatter(map,plan,{catalog={},protectedAt=()=>false,paths=[]
       {scale:rounded(mix(profile.scaleMin,profile.scaleMax,vegetationRandom(seed,'scale'))),
         rotation:vegetationProfile(asset)?0:rounded(2*Math.PI*vegetationRandom(seed,'yaw'))});
     const row={id,kind:'doodad',asset,x,y,surfaceId,...shape,...(attachment?{z:point.z,attachment}:null),
-      generatedBy:'map-draft-v1'};
+      generatedBy:plan.generatorVersion};
     let placed;
     summary.attempted++;
     try{placed=resolveCtePlacement(row,{collision,movement,doodads:catalog,placementIndex:valid});}

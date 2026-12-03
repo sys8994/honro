@@ -2,6 +2,7 @@ import {TERRAIN_PRESETS} from './random-terrain.mjs';
 import {CTE_TILESETS} from './terrain-edit.mjs';
 
 export const MAP_DRAFT_VERSION='map-draft-v1';
+export const MAP_DRAFT_LATEST_VERSION='map-draft-v2';
 export const MAP_DRAFT_LAYERS=['terrain','materials','water','scatter'];
 const presetDefaults=new Map(TERRAIN_PRESETS.map(item=>[item.id,item]));
 const finite=Number.isFinite;
@@ -142,7 +143,8 @@ export function normalizeMapDraftPlan(input){
   check(object(raw),'plan','Plan JSON 객체를 입력하세요.');
   checkRaw(raw);
   check((raw.schemaVersion??1)===1,'schemaVersion','지원 판본은 1입니다.');
-  check((raw.generatorVersion??MAP_DRAFT_VERSION)===MAP_DRAFT_VERSION,'generatorVersion','지원하지 않는 생성기입니다.');
+  const generatorVersion=raw.generatorVersion??MAP_DRAFT_VERSION;
+  check([MAP_DRAFT_VERSION,MAP_DRAFT_LATEST_VERSION].includes(generatorVersion),'generatorVersion','지원하지 않는 생성기입니다.');
   const plan=structuredClone(raw),mapId=plan.mapId??'map-draft';
   check(typeof mapId==='string'&&/^[a-z0-9][a-z0-9-]{0,79}$/.test(mapId),'mapId','소문자 지도 ID를 입력하세요.');
   const grid={width:48,height:36,cellMeters:1,origin:[0,0],...plan.grid};
@@ -160,7 +162,7 @@ export function normalizeMapDraftPlan(input){
   const tileset=plan.tileset??'yeonmok';
   check(CTE_TILESETS.some(theme=>theme.id===tileset),'tileset','등록된 타일셋을 입력하세요.');
   const terrain=normalizeTerrain(plan.terrain);
-  Object.assign(plan,{schemaVersion:1,generatorVersion:MAP_DRAFT_VERSION,mapId,grid,seed,playBounds,tileset,terrain,
+  Object.assign(plan,{schemaVersion:1,generatorVersion,mapId,grid,seed,playBounds,tileset,terrain,
     title:typeof plan.title==='string'?plan.title:mapId});
   if(plan.placements!==undefined){
     check(plan.entities===undefined,'placements','entities와 placements 중 하나만 지정하세요.');
@@ -214,6 +216,13 @@ export function normalizeMapDraftPlan(input){
     const length=Math.hypot(...o.direction);
     o.direction=o.direction.map(n=>Math.round(n/length*1e10)/1e10);
     for(const name of ['widthRange','dropRange'])optional(o[name],r=>increasing(r)&&r[0]>0,key+'.'+name,'양의 범위를 입력하세요.');
+    if(generatorVersion===MAP_DRAFT_LATEST_VERSION){
+      optional(o.mode,v=>['auto','continuous','explicit'].includes(v),key+'.mode','auto, continuous 또는 explicit을 입력하세요.');
+      if(o.guide!==undefined)line(o.guide,key+'.guide');
+      optional(o.widths,v=>Array.isArray(v)&&v.length>0&&v.length<=32&&v.every((p,i)=>
+        point(p)&&bounded(p[0],0,1)&&bounded(p[1],.25,500)&&(i===0||p[0]>v[i-1][0])),
+        key+'.widths','폭은 진행 비율 0~1의 오름차순으로 [비율, m]을 입력하세요.');
+    }
   }
   const anchorIds=new Set(plan.anchors.map(a=>a.id));
   for(const route of plan.routes){

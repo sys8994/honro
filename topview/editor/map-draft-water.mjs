@@ -1,6 +1,6 @@
-import {applyCteHydrology,cteTerrainTopology,previewCteFlood} from '../src/cte/map.mjs';
-import {area} from '../src/cte/water.mjs';
-import {distanceToLine,shapeDistance} from './map-draft-plan.mjs';
+import {applyCteHydrology,buildCtePacket,cteTerrainTopology,previewCteFlood} from '../src/cte/map.mjs';
+import {area,waterCells} from '../src/cte/water.mjs';
+import {distanceToLine,MAP_DRAFT_LATEST_VERSION,shapeDistance} from './map-draft-plan.mjs';
 import {terrainFade,terrainNoise} from './terrain-noise.mjs';
 
 const EPS=1e-7;
@@ -15,27 +15,102 @@ const fade=x=>terrainFade(clamp(x));
 const midpoint=range=>(range[0]+range[1])/2;
 const within=(n,range)=>!range||n>=range[0]-EPS&&n<=range[1]+EPS;
 const edgeKey=({axis,x,y})=>`${axis}:${x}:${y}`;
+const modern=plan=>plan.generatorVersion===MAP_DRAFT_LATEST_VERSION;
+
+function guideProfile(outlet,source,lower,grid,defaultWidth) {
+  const {cellMeters:step,origin}=grid;
+  const guide=outlet.guide?[...outlet.guide]:[source.seed,outlet.lip,lower.seed];
+  let mouth=guide.findIndex(p=>distance(p,outlet.lip)<EPS);
+  if(mouth<0){
+    let approach=Infinity;
+    for(let i=1;i<guide.length;i++){
+      const d=distanceToLine([guide[i-1],guide[i]],...outlet.lip);
+      if(d<approach){approach=d;mouth=i;}
+    }
+    guide.splice(mouth,0,outlet.lip);
+  }
+  // A guide can extend beyond a named seed toward the terrain boundary.
+  if(distanceToLine(guide,...source.seed)>source.radius){guide.unshift(source.seed);mouth++;}
+  if(outlet.to&&distanceToLine(guide,...lower.seed)>lower.radius)guide.push(lower.seed);
+  const spans=[];
+  let length=0,lipStation=0;
+  for(let i=1;i<guide.length;i++){
+    const start=guide[i-1],axis=delta(guide[i],start),span=Math.hypot(...axis);
+    if(span>EPS)spans.push({start,axis,span,at:length});
+    length+=span;
+    if(i===mouth)lipStation=length;
+  }
+  const widths=outlet.widths??[[0,defaultWidth],[1,defaultWidth]];
+  const halfWidthAt=at=>{
+    const t=clamp(at/length),i=widths.findIndex(([fraction])=>fraction>=t);
+    if(i<=0)return widths[i<0?widths.length-1:0][1]/2;
+    const [a,aWidth]=widths[i-1],[b,bWidth]=widths[i];
+    return (aWidth+(bWidth-aWidth)*(t-a)/(b-a))/2;
+  };
+  const margin=Math.max(defaultWidth,...widths.map(([,width])=>width))/2+5*step;
+  const bounds=[0,1].map(i=>[Math.min(...guide.map(p=>p[i]))-margin,Math.max(...guide.map(p=>p[i]))+margin]);
+  const project=(point,bounded=true)=>{
+    if(bounded&&bounds.some(([min,max],i)=>point[i]<min||point[i]>max))return;
+    let range=Infinity,at=0;
+    for(const {start,axis,span,at:from} of spans){
+      const t=clamp(dot(delta(point,start),axis)/(span*span));
+      const d=distance(point,add(start,axis,t));
+      if(d<range){range=d;at=from+t*span;}
+    }
+    return {range,at};
+  };
+  // Keep the physical throat a single low saddle at grid scale. A short
+  // cross-channel crest lets the native continuous solver see the full lip.
+  const axis=Math.abs(outlet.direction[0])>Math.abs(outlet.direction[1])?0:1;
+  const cut=origin[axis]+Math.round((outlet.lip[axis]-origin[axis])/step)*step;
+  const forward=Math.sign(outlet.direction[axis]);
+  const throat=point=>(point[axis]-cut)*forward;
+  const sample=point=>{
+    const local=project(point);
+    if(!local)return;
+    const signed=throat(point),normal=Math.abs(point[1-axis]-outlet.lip[1-axis]);
+    const weight=1-fade((Math.abs(signed)-1.5*step)/(3*step));
+    return {along:(local.at-lipStation)*(1-weight)+signed*weight,
+      range:local.range*(1-weight)+normal*weight};
+  };
+  const upstream=point=>{
+    const signed=throat(point);
+    if(Math.abs(signed)<4*step)return signed<0;
+    return project(point,false).at<=lipStation+EPS;
+  };
+  return {sample,upstream,halfWidthAt,lipStation,length};
+}
 
 function channelProfiles(plan,grid) {
   const pools=new Map((plan.water??[]).map(row=>[row.id,{...row,radius:row.basinRadius??5,legs:[]}]));
-  const gates=[];
+  const gates=[],channels=[];
   for(const outlet of plan.outlets??[]) {
     const source=pools.get(outlet.from),direction=unit(outlet.direction);
     const tangent=[-direction[1],direction[0]];
     const width=outlet.widthRange?midpoint(outlet.widthRange):3*grid.cellMeters;
     // A diagonal opening is an actual grid-edge staircase. Convert its
     // edge-sum width to the perpendicular span before rasterizing the lip.
-    const halfWidth=width/(Math.abs(tangent[0])+Math.abs(tangent[1]))/2;
+    let halfWidth=width/(Math.abs(tangent[0])+Math.abs(tangent[1]))/2;
     const drop=outlet.dropRange?midpoint(outlet.dropRange):1;
     const lower=outlet.to?pools.get(outlet.to):{id:outlet.id,level:source.level-drop,legs:[],
       radius:Math.max(halfWidth*1.3,2*grid.cellMeters),seed:add(outlet.lip,direction,3*grid.cellMeters)};
     if(!outlet.to)pools.set(lower.id,lower);
+    const mode=modern(plan)?outlet.mode??'auto':'explicit';
+    const continuous=mode==='continuous'||mode==='auto'&&source.level-lower.level<=2*grid.cellMeters;
+    if(continuous){
+      channels.push({...outlet,...guideProfile(outlet,source,lower,grid,width),source,lower});
+      continue;
+    }
+    if(modern(plan)&&outlet.widths){
+      const guide=guideProfile(outlet,source,lower,grid,width);
+      halfWidth=guide.halfWidthAt(guide.lipStation)/(Math.abs(tangent[0])+Math.abs(tangent[1]));
+    }
     const gate={...outlet,direction,tangent,halfWidth,source,lower};
     gates.push(gate);
     source.legs.push({gate,side:-1});
     lower.legs.push({gate,side:1});
   }
-  return {pools:[...pools.values()],gates};
+  return {pools:[...pools.values()],gates,channels};
 }
 
 function poolWeight(point,pool,cell,step,seed) {
@@ -86,10 +161,48 @@ function basinTarget(map,point,cell,previous,pools,seed) {
   return z;
 }
 
+function channelTarget(point,previous,channels,step,seed) {
+  let closest=Infinity,z=previous;
+  for(const channel of channels){
+    const projection=channel.sample(point);
+    if(!projection)continue;
+    const {range,along}=projection,{length,lipStation,halfWidthAt,source,lower}=channel;
+    const at=along+lipStation,run=Math.max(step,length-lipStation);
+    const drop=Math.max(.01,source.level-lower.level);
+    const shoulderDrop=Math.min(drop*.48,.19*step);
+    const progress=clamp(along/run),begin=clamp(along/(2*step));
+    // A shallow opening in the existing heightfield spills onto a short
+    // downhill shoulder, then the main valley carries the remaining drop.
+    const level=source.level-shoulderDrop*begin-(drop-shoulderDrop)*progress;
+    const head=Math.min(.3*step,(source.depth??1.2)*.65);
+    const depth=along<0?head+(Math.min(.68,source.depth??1.2)-head)*fade(-along/(3*step)):
+      head+(Math.min(.62,lower.depth??1.2)-head)*fade((along-3*step)/(8*step));
+    const awayFromSill=fade((Math.abs(along)-1.5*step)/(2.5*step));
+    const mouthWidth=halfWidthAt(lipStation);
+    const width=mouthWidth+(halfWidthAt(at)-mouthWidth)*awayFromSill;
+    const roughness=terrainNoise(seed+611,point[0]/8,point[1]/8)*Math.min(.27*step,width*.12)*awayFromSill;
+    const shore=range-width+roughness;
+    if(shore>=3.8*step||range/width>=closest)continue;
+    const bed=level-depth*(1-Math.pow(clamp((range+roughness)/width),2+2*awayFromSill));
+    const rim=source.rim??.48;
+    const bankHeight=rim+awayFromSill*Math.min(.7*step,Math.max(0,source.level-level-rim+.25));
+    const bank=level+bankHeight*fade(shore/(step*.7));
+    const influence=1-fade((shore-2.15*step)/(1.65*step));
+    const target=shore<=0?bed:bank;
+    if(at<EPS||at>length-EPS){
+      // Keep deep existing water at the two seed bowls where the guide
+      // terminates. The authored shape tapers into the actual landform.
+      z=previous+(Math.min(previous,target)-previous)*influence;
+    }else z=previous+(target-previous)*influence;
+    closest=range/width;
+  }
+  return z;
+}
+
 function shapeWater(map,plan,protectedAt) {
   const {width,height,cellMeters:step,origin}=map.grid;
   const previous=cteTerrainTopology(map);
-  const {pools,gates}=channelProfiles(plan,map.grid);
+  const {pools,gates,channels}=channelProfiles(plan,map.grid);
   const seams=new Map(map.terrain.cliffEdges.map(edge=>[edgeKey(edge),edge]));
   const baselineSplits=new Map();
   for(const row of map.terrain.splitVertices) {
@@ -111,7 +224,7 @@ function shapeWater(map,plan,protectedAt) {
       (dot(delta(ca,lip),direction)<0)!==(dot(delta(cb,lip),direction)<0)))return;
     seams.set(edgeKey({x,y,axis}),{x,y,axis});
   };
-  for(let y=0;y<height;y++)for(let x=0;x<width;x++) {
+  if(gates.length)for(let y=0;y<height;y++)for(let x=0;x<width;x++) {
     if(y)marker({x,y,axis:'x'},[x,y-1],[x,y]);
     if(x)marker({x,y,axis:'y'},[x-1,y],[x,y]);
   }
@@ -129,7 +242,8 @@ function shapeWater(map,plan,protectedAt) {
     const zs=fans.map(fan=>{
       const center=fan.map(c=>cellPoint(c%width,Math.floor(c/width))).reduce((a,b)=>add(a,b,1/fan.length),[0,0]);
       const z=fan.reduce((sum,c)=>sum+previous.corner(x,y,c)[2]/fan.length,0);
-      const target=preserve?z:basinTarget(map,world,center,z,pools,plan.seed);
+      const basin=preserve?z:basinTarget(map,world,center,z,pools,plan.seed);
+      const target=preserve?z:channelTarget(world,basin,channels,step,plan.seed);
       if(Math.abs(z-target)<=EPS)return z;
       changed=true;
       return Math.round(target*1e5)/1e5;
@@ -153,6 +267,8 @@ export function seedDraftWater(map,plan) {
   // Auto Hydrology discovers the actual reaches and any additional basins.
   const staticMap={...map,hydrology:undefined};
   const rows=map.water.slice();
+  const {cellMeters:step,origin:[ox,oy]}=map.grid;
+  const channels=modern(plan)?channelProfiles(plan,map.grid).channels:[];
   for(const {id,seed:[x,y],level,flow,autoFlow} of plan.water??[]) {
     let fill;
     try {
@@ -160,19 +276,50 @@ export function seedDraftWater(map,plan) {
     }catch(error) {
       throw Error(`${id} · ${error.message}`,{cause:error});
     }
-    const row={id,seed:fill.seed,level,flow:flow??[0,0],cells:fill.cells,halves:fill.halves,
+    // The preview supplies exact wet triangles. A continuous sill has no
+    // fan seam to terminate static fill, so leave its downhill triangles
+    // to the native resolver instead of anchoring them at the upper level.
+    const connected=channels.filter(channel=>channel.from===id);
+    const halves=connected.length?fill.halves.filter(([a,b,half])=>{
+      const point=[ox+(a+(half?1/3:2/3))*step,oy+(b+(half?2/3:1/3))*step];
+      return connected.every(channel=>channel.upstream(point));
+    }):fill.halves;
+    const cells=connected.length?waterCells(halves):fill.cells;
+    const row={id,seed:fill.seed,level,flow:flow??[0,0],cells,halves,
       ...(autoFlow===false?{autoFlow:false}:null)};
     const index=rows.findIndex(old=>old.id===id);
     if(index<0)rows.push(row);else rows[index]=row;
   }
   return applyCteHydrology({...map,water:rows,waterPolicy:'depth',
-    hydrology:{...map.hydrology,mode:'auto',autoBasins:true,flowVersion:2}});
+    hydrology:{...map.hydrology,mode:'auto',autoBasins:true,flowVersion:2,
+      ...(modern(plan)?{limitFlowHead:true}:null)}});
 }
 
-export function draftWater(map,plan,_report,{protectedAt}={}) {
+export function draftWater(map,plan,report,{protectedAt}={}) {
   if(!plan.water?.length)return map;
+  if(modern(plan)){
+    try{
+      const existing=seedDraftWater(map,plan);
+      const packet=buildCtePacket(existing,{}, {draft:true});
+      const actual=assessDraftWater(existing,plan,packet);
+      const movement=packet.editorSupportMovement;
+      const deepEnough=plan.water.every(row=>{
+        const support=movement.surfaceAt(...row.seed);
+        return support&&movement.waterDepth(support)>=Math.max(.025,(row.depth??.1)*.85);
+      });
+      if(actual.basins.every(b=>b.ok)&&actual.outlets.every(o=>o.ok)&&deepEnough&&
+         !actual.diagnostics.some(d=>d.hard)&&!packet.diagnostics.some(d=>d.kind==='water')){
+        if(report)report.waterTerrain={reused:true,modifiedVertices:0};
+        return existing;
+      }
+    }catch{
+      // A dry seed or unusable natural basin needs localized shaping.
+    }
+  }
   const working={...map,terrain:{...map.terrain,heights:map.terrain.heights.slice()}};
   shapeWater(working,plan,protectedAt);
+  if(modern(plan)&&report)report.waterTerrain={reused:false,
+    modifiedVertices:working.terrain.heights.filter((z,i)=>z!==map.terrain.heights[i]).length};
   return seedDraftWater(working,plan);
 }
 
@@ -244,6 +391,7 @@ export function assessDraftWater(map,plan,packet) {
   const surfaces=waterTriangles(packet);
   const open=outerWater(map,surfaces);
   const actualOutlets=packet.hydrology?.outlets??[];
+  const continuous=new Set(modern(plan)?channelProfiles(plan,map.grid).channels.map(row=>row.id):[]);
   const diagnostics=[...(packet.hydrology?.diagnostics??[])];
   const addDiagnostic=(id,code,message,xy,hard=true)=>diagnostics.push({id,kind:'hydrology',code,message,xy,hard});
   const basins=(plan.water??[]).map(row=>{
@@ -273,12 +421,14 @@ export function assessDraftWater(map,plan,packet) {
     }
     const directionError=Math.acos(Math.max(-1,Math.min(1,dot(actual.direction,unit(expected.direction)))))*180/Math.PI;
     const linked=connected(actual);
-    const ok=linked&&(!actual.openDrain||expected.allowOpen===true)&&directionError<=30+EPS&&
+    const modeOk=!modern(plan)||actual.freefall!==continuous.has(expected.id);
+    const ok=linked&&modeOk&&(!actual.openDrain||expected.allowOpen===true)&&directionError<=30+EPS&&
       within(actual.width,expected.widthRange)&&within(actual.drop,expected.dropRange);
     const reason=ok?undefined:'실제 하류 연결, 폭, 낙차, 방향 또는 외곽 유출이 기획 범위를 벗어났습니다.';
     if(ok)claimed.add(actual.outletId);
     else addDiagnostic(expected.id,'outlet-constraint',reason,xy,expected.required!==false);
-    return {id:expected.id,...actual,xy,connected:linked,ok,directionError,reason};
+    return {id:expected.id,...actual,xy,connected:linked,ok,directionError,reason,
+      ...(modern(plan)?{mode:continuous.has(expected.id)?'continuous':'explicit'}:null)};
   });
   const dry=[...(plan.protectedAreas??[]),...(plan.features??[]).filter(row=>row.kind==='keep-out'&&row.shape)];
   for(const zone of dry) {

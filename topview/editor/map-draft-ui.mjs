@@ -1,4 +1,4 @@
-import {normalizeMapDraftPlan} from './map-draft-plan.mjs';
+import {MAP_DRAFT_LATEST_VERSION,normalizeMapDraftPlan} from './map-draft-plan.mjs';
 import {TERRAIN_PRESETS} from './random-terrain.mjs';
 
 export const draftLayers=[['terrain','지형'],['materials','재질'],['water','수계'],['scatter','자동 자연물']];
@@ -14,7 +14,7 @@ const presetSelect=field=>`<select name="${field}">${options(TERRAIN_PRESETS.map
 const number=(name,label,min,max,step='any')=>`<label><span>${label}</span><input type="number" name="${name}" min="${min}" max="${max}" step="${step}"></label>`;
 
 export function basicDraftPlan({mapId='map-draft',title='새 지도',seed,grid,playBounds,tileset='yeonmok',base=0,range=6}) {
-  return {schemaVersion:1,generatorVersion:'map-draft-v1',mapId,title,seed,grid,playBounds,tileset,
+  return {schemaVersion:1,generatorVersion:MAP_DRAFT_LATEST_VERSION,mapId,title,seed,grid,playBounds,tileset,
     terrain:{preset:'rolling',base,range},ecology:{profile:'yeonmok-mountain',density:.25}};
 }
 

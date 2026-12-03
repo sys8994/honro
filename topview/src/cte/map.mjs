@@ -268,7 +268,8 @@ export function cteRevisionPayload(packet) {
   // Canonicalize their hash precision while preserving physical vertices.
   return {...geometry,
     hydrology:{mode:hydrology.mode,autoBasins:hydrology.autoBasins,outlets:hydrology.outlets,reaches:hydrology.reaches,
-      ...(hydrology.flowVersion===2?{flowVersion:2}:{})},
+      ...(hydrology.flowVersion===2?{flowVersion:2}:{}),
+      ...(hydrology.limitFlowHead===true?{limitFlowHead:true}:{})},
     waterFields:surfaceFields.water,
     waterCurrent:surfaceEffects.waterCurrent.map(n=>Math.round(n*1e6)/1e6)};
 }
@@ -923,6 +924,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
     surfaceFields:mesh.surfaceFields,surfaceEffects:mesh.surfaceEffects,
     ...(auto?{hydrology:{mode:'auto',autoBasins:source.hydrology.autoBasins!==false,
       outlets:hydrology.outlets,reaches:hydrology.reaches,
+      ...(source.hydrology.limitFlowHead===true?{limitFlowHead:true}:{}),
       ...(polished?{flowVersion:2,boundary:hydrology.boundary}:{}),
       generated:hydrology.generated,diagnostics:hydrology.diagnostics}}:{}),
     ...(draft?{diagnostics,draftPlacements}:{})};
