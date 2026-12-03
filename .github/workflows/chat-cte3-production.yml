@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stage: [3,4,5,6,7,8,10]
+        stage: [5,6,7,10]
     runs-on: ubuntu-24.04
     timeout-minutes: 24
     env:
@@ -48,7 +48,7 @@ jobs:
             curl --retry 3 -fsSL "https://raw.githubusercontent.com/sys8994/honro/3c1487e4318932d5234d72fcc4cc85314d902ed8/topview/evidence/act1-03-chat-pilot-v4/$f" > "/tmp/cte3-prior/$f"
           done
       - name: Generate and refine using actual MAP-DRAFT and common editor
-        run: node "$PLAN/generate_cte3.mjs" "${{ matrix.stage }}" "$PLAN" /tmp/cte3-result /tmp/cte3-prior
+        run: node --max-old-space-size=6500 --expose-gc "$PLAN/generate_cte3.mjs" "${{ matrix.stage }}" "$PLAN" /tmp/cte3-result /tmp/cte3-prior
       - name: Validate compiled HMAP and capture actual editor and free battle
         if: always()
         run: |
