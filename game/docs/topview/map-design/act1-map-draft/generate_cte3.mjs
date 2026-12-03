@@ -186,8 +186,11 @@ if(stage===3){
  for(const seed of [...new Set(seeds)]){
   const plan=structuredClone({...cfg.plan,seed});
   console.log('Generate',stage,seed);
-  const g=generateMapDraft(plan,catalog);
-  if(!g.receipt.ok||!g.packet){attempts.push({stage,seed,ok:false,generation:false,diagnostics:g.receipt.diagnostics.filter(x=>x.hard&&x.status!=='pass')});continue;}
+  global.gc?.();
+  await write(evidence(stage)+'/attempts.json',[...attempts,{stage,seed,pending:true}]);
+  let g;
+  try{g=generateMapDraft(plan,catalog);}catch(e){attempts.push({stage,seed,ok:false,error:e.stack??String(e)});continue;}
+  if(!g.receipt.ok||!g.packet){attempts.push({stage,seed,ok:false,generation:false,diagnostics:g.receipt.diagnostics.filter(x=>x.hard&&x.status!=='pass'),routes:g.receipt.routes.filter(x=>!x.connected).map(x=>({id:x.id,xy:x.xy,reason:x.reason,issues:x.issues}))});continue;}
   g.receipt.packetRevision=await mapDraftPacketRevision(g.packet);
   let final;
   try{final=await finalize(stage,g.map,plan,g.receipt,cfg);attempts.push(final.result);}catch(e){attempts.push({stage,seed,ok:false,error:e.stack??String(e)});continue;}
