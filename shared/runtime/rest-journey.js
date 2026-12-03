@@ -106,6 +106,7 @@ function startMotion(app){const time=app.restMotion?.time||0;stopMotion(app);lay
 // while this rest screen exists, and redraw at 24 Hz (20 Hz on narrow screens).
 // No second rAF, timers, observers or per-entry listeners need cancellation.
 function frame(app,dt){const m=app.restMotion;if(app.screen!=='rest'){if(m)stopMotion(app);return;}if(!m||m.scene.isConnected===false){stopMotion(app);return;}if(app.dialogue||app.modal?.classList.contains('open'))m.scene._restCamera?.cancel();if(document.hidden){m.scene._restCamera?.cancel();m.paused=true;m.age=0;return;}const reduce=!!reducedMotion?.matches;if(reduce){if(!m.reduced)paintMotion(m,0);m.reduced=true;m.age=0;return;}if(m.paused||m.reduced){m.paused=false;m.reduced=false;m.age=0;return;}const step=Math.min(.06,Math.max(0,Number(dt)||0));m.time+=step;m.age+=step;const interval=G.innerWidth<=700?1/20:1/24;if(m.age+1e-9<interval)return;m.age=Math.max(0,m.age-interval*Math.floor((m.age+1e-9)/interval));paintMotion(m,m.time);}
+function renderRest(app){app.root.innerHTML=restMarkup(app);startMotion(app);}
 function showRest(app){
  if(G.HonroActEndings?.show(app))return;
  if(!state(app.profile).restStageId&&G.HonroSplitCampaign?.redirectRest(app))return;
@@ -121,7 +122,7 @@ function showRest(app){
  if(!suspended)G.HonroEquipment.observe(app);
  for(const cls of Object.keys(s.newGrowth||{}))if(!unspentGrowth(p).includes(cls))delete s.newGrowth[cls];
  s.stageId=restNext(app)?.stageId||null;
- app.root.innerHTML=restMarkup(app);startMotion(app);app.persist();app.updateAudio();
+ renderRest(app);app.persist();app.updateAudio();
  if(!suspended)nextStory(app);
  else if(s.story?.stageId===s.stageId)restoreStory(app);
 }
@@ -469,8 +470,9 @@ function travel(app,id){if(app.screen==='journey'&&id==='end'&&app.journeySelect
 function returnFromPractice(app){
  const hub=app.practiceHub;
  if(!hub||!app.practiceProfile)return app.showTitle();
- app.stopBattle();app.practiceHub=null;app.cls=hub.cls;app.restReturnView=hub;
- return app.showRest();
+ // Return to the displayed hub without running its arrival and save hooks again.
+ app.stopBattle();app.close();app.practiceHub=null;app.cls=hub.cls;app.restReturnView=hub;
+ app.screen='rest';renderRest(app);app.updateAudio();
 }
 function enterRest(app,id){app.journeyInputAfter=performance.now()+400;app.close();const s=state(app.profile);s.restStageId=id||null;if(app.debugMode){app.debugRestStage=id||null;app.prepareDebugCamp();}showRest(app);}
 function requestRest(app){

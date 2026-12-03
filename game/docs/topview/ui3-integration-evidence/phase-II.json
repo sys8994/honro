@@ -256,5 +256,84 @@
     ],
     "minimumButtonWidthHeightCssPx": 44,
     "noteOverlapsButtons": false
+  },
+  "freshProfilePracticeRoundTrip": {
+    "profileUnchanged": true,
+    "hits": 1,
+    "deploymentsPreserved": true
+  },
+  "portraitAfterPracticeFix": {
+    "differentHubLoadFailureRetried": false,
+    "saved": [
+      "honro-map-stage-1-1796293969576",
+      1,
+      1,
+      "aim",
+      [
+        [
+          593.6208948999595,
+          3763.0311758554517,
+          null,
+          365,
+          96,
+          [
+            "A01"
+          ],
+          null
+        ]
+      ],
+      {
+        "cx": 211.3292062745125,
+        "cy": 876.4314526906364,
+        "zoomLevel": 1.2287275315463122,
+        "viewYaw": 0,
+        "viewPitch": 0.767944870877505,
+        "manual": false,
+        "artilleryView": true
+      }
+    ],
+    "resume": {
+      "state": [
+        "honro-map-stage-1-1796293969576",
+        1,
+        1,
+        "aim",
+        [
+          [
+            593.6208948999595,
+            3763.0311758554517,
+            null,
+            365,
+            96,
+            [
+              "A01"
+            ],
+            null
+          ]
+        ]
+      ],
+      "view": [
+        211.15853671899706,
+        876.1315957632379,
+        1.2287275315463122,
+        0,
+        0.767944870877505,
+        true
+      ],
+      "oldTraining": 0,
+      "prepared": 1
+    },
+    "freshSession": "honro-map-stage-1-1796294012412",
+    "health": {
+      "consoleErrors": [],
+      "pageErrors": [],
+      "lastError": null,
+      "crashShown": false,
+      "crashNotice": false
+    },
+    "viewport": {
+      "width": 390,
+      "height": 844
+    }
   }
 }
