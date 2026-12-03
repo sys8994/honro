@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {writeGenerated} from '../../shared/write-generated.mjs';
-import {buildCtePacket, loadCteMap, previewCteFlood, serializeCteMap} from '../src/cte/map.mjs';
+import {applyCteHydrology, buildCtePacket, cteRevisionPayload, loadCteMap, previewCteFlood, resolveCteHydrology, serializeCteMap} from '../src/cte/map.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {createCteMovement} from '../src/cte/movement.mjs';
 import {worldCoordinates} from '../src/world3d-coordinates.mjs';
@@ -15,9 +15,8 @@ export const labPacket=new URL('../data/cte-lab-world3d.json.gz',import.meta.url
 export async function compileFile(file) {
   const [source,catalog]=await Promise.all([readFile(file,'utf8'),readFile(catalogPath,'utf8')]);
   const packet=buildCtePacket(loadCteMap(source),JSON.parse(catalog));
-  const {collision,cte,placements,bounds,falls}=packet;
   packet.elevationRevision='cte1-'+createHash('sha256')
-    .update(serializeCteMap({cte,bounds,collision,placements,falls})).digest('hex').slice(0,16);
+    .update(serializeCteMap(cteRevisionPayload(packet))).digest('hex').slice(0,16);
   return packet;
 }
 
@@ -59,7 +58,20 @@ async function main([command,input,output,y,...rest]) {
     console.log(await writePacket(labSource,labPacket));
     return;
   }
-  if(!input)throw new Error('Usage: cte-map-cli.mjs validate MAP | format MAP OUT | build MAP OUT[.gz] | at MAP X Y [CEILING] | flood MAP X Y LEVEL [EXCLUDE_ID] | review-legacy MAP XYZ_PACKET | build-lab');
+  if(!input)throw new Error('Usage: cte-map-cli.mjs validate MAP | format MAP OUT | build MAP OUT[.gz] | at MAP X Y [CEILING] | flood MAP X Y LEVEL [EXCLUDE_ID] | hydrology MAP [OUT] | review-legacy MAP XYZ_PACKET | build-lab');
+  if(command==='hydrology'){
+    const source=loadCteMap(await readFile(input,'utf8'));
+    if(source.hydrology?.mode!=='auto')throw new Error('Enable hydrology.mode=auto in a copy before resolving.');
+    if(output){
+      const next=applyCteHydrology(source),catalog=JSON.parse(await readFile(catalogPath,'utf8'));
+      buildCtePacket(next,catalog);
+      await writeFile(output,serializeCteMap(next));
+    }else{
+      const {outlets,reaches,generated,diagnostics}=resolveCteHydrology(source);
+      process.stdout.write(serializeCteMap({outlets,reaches,generated,diagnostics}));
+    }
+    return;
+  }
   if(command==='flood'&&[output,y,rest[0]].every(v=>v!==undefined&&Number.isFinite(Number(v)))) {
     const source=loadCteMap(await readFile(input,'utf8'));
     const seed={x:Number(output),y:Number(y)};

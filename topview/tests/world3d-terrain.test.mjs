@@ -45,6 +45,30 @@ test('CTE material fields blend in world XY and steep finishes keep the ground s
   terrain.dispose();
 });
 
+test('CTE contextual paint samples all eight directions with wall and void connectivity',()=>{
+  const source=createMap({width:4,height:4,cellMeters:1,material:'grass'});
+  const {materials,cliffEdges,voidMask}=source.terrain;
+  materials[0]='rock';
+  materials[2]='dirt';
+  materials[10]='path';
+  cliffEdges.push({axis:'y',x:1,y:1},{axis:'x',x:1,y:1});
+  voidMask[6]=true;
+  const origin=[...source.grid.origin],heightfield=[...source.terrain.heights];
+  const texture=()=>cteTerrainFinish(buildCtePacket(source)).paint;
+  const pixel=(paint,x,y)=>[...paint.slice((y*4+x)*4,(y*4+x+1)*4)];
+  let paint=texture();
+  assert.deepEqual(pixel(paint,1,1),[1,5,0b11100000,0],
+    'the NW and NE diagonal routes are both blocked, while SE connects through the south');
+  assert.deepEqual(pixel(paint,2,1),[0,0,0,0],'void never supplies material');
+  assert.equal(pixel(paint,0,3)[3],1,'a pure region does not need neighboring texture reads');
+  cliffEdges.pop();
+  paint=texture();
+  assert.deepEqual(pixel(paint,1,1),[1,1,0b11100111,0],
+    'opening one cardinal edge admits both actually connected northern diagonals');
+  assert.deepEqual(source.grid.origin,origin);
+  assert.deepEqual(source.terrain.heights,heightfield);
+});
+
 function surfaceAt(x,y){
   const p=world.position(x,y);
   ray.set(new THREE.Vector3(p.x,8,p.z),new THREE.Vector3(0,-1,0));

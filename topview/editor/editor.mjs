@@ -5,14 +5,14 @@ import {TERRAIN_PRESETS,generateTerrain,contextTerrain} from './random-terrain.m
 import {createTerrainStamp,previewTerrainStamp,readStampLibrary,writeStampLibrary,autoSurface} from './stamp-surface.mjs';
 import {sketchTerrain,gradeTerrain} from './guide-terrain.mjs';
 import {renderTerrainPalette,layerIcon,chromeIcon,chromeCommand,syncEditorChrome,installEditorChrome} from './ui.mjs';
-import {buildCtePacket,loadCteMap,serializeCteMap,resolveCtePlacement,previewCteFlood,cteBounds,GROUND_MATERIALS} from '../src/cte/map.mjs';
+import {applyCteHydrology,buildCtePacket,loadCteMap,serializeCteMap,resolveCtePlacement,previewCteFlood,cteBounds,GROUND_MATERIALS} from '../src/cte/map.mjs';
 import {traceWaterfall} from '../src/cte/waterfalls.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {createCteMovement} from '../src/cte/movement.mjs';
 import {CTE_ACTORS,cteActor} from '../src/cte/editor-actors.mjs';
 import actOneMaps from './act1/index.mjs?v=2';
 import {objectGizmo,dragObject} from './object-transform.mjs';
-import {fitStructure} from './structure-fit.mjs';
+import {connectorEnd, connectorPlacementIssue, fitStructure} from './structure-fit.mjs';
 import {DEFAULT_CELL_METERS,newMapContent,syncNewMapForm,makeNewMap,readMetricGrid} from './map-size-dialog.mjs';
 import {fitMapSize} from './map-size.mjs';
 
@@ -32,6 +32,7 @@ const layerNames={terrain:'지형',doodads:'장식물',units:'유닛 · 건물',
 const terrainTools={material:'재질',raise:'올리기',lower:'내리기',plateau:'평탄화',smooth:'부드럽게',
   cliff:'절벽',eraseCliff:'절벽 잇기',water:'물길 조형',eraseWater:'물 지우기',fill:'재질 채우기',flood:'물 채우기',flow:'흐름 방향'};
 const surfacePresets=TERRAIN_PRESETS.map(row=>[row.id,row.name]);
+const elevationTools=new Set(['raise','lower','plateau','smooth']);
 const structureNames={bridge:'교량',stairs:'계단',ramp:'경사로',waterfall:'폭포'};
 const transformNames={rotateCW:'시계 방향 90° 회전',flipX:'좌우 반전',flipY:'상하 반전',mirrorX:'왼쪽 → 오른쪽 대칭',mirrorY:'위쪽 → 아래쪽 대칭'};
 const assetNames={pine_a:'소나무',pine_b:'굽은 소나무',rock_small:'작은 바위',rock_large:'큰 바위',schist:'편암',
@@ -47,13 +48,14 @@ const history=mapHistory();
 const state={layer:'terrain',mode:'paint',tool:'material',material:'grass',size:1,shape:'square',falloff:'hard',
   limitRaise:false,raiseMax:5,limitLower:false,lowerMin:0,smoothPlateau:true,plateauTransition:5,
   amount:.25,smoothStrength:1,level:0,waterLevel:0,flowX:0,flowY:0,asset:'pine_a',buildingAsset:'lookout',actor:'seolo',team:'player',scale:1,rotation:0,
-  structure:'bridge',width:2.5,structureDrop:1.2,waterId:'',floodPreview:null,search:'',airZ:2.5,view:'game',grid:true,heights:false,walk:false,snap:true,
+  structure:'bridge',structureAngle:'free',width:2.5,structureDrop:1.2,waterId:'',floodPreview:null,search:'',airZ:2.5,view:'game',grid:true,heights:false,walk:false,snap:true,
   visible:{terrain:true,doodads:true,units:true,structures:true,locations:true},locked:{},selected:new Set(),rect:null,hover:null,connector:null,clipboard:null,
   boundsVisible:true,assetCategory:'all',workflow:null};
 let catalog,actors,map,view,packet,collision,movement,issues=[],validPlacements=[];
 let openHandle,savedRevision,pointer,pendingFrame=0,miniFrame=0,dialogApply,dialogUpdate,dialogAction,dialogPreview,recoveryTimer;
 let boundsPreview,domainCache,stampLibrary=[],objectOverlay;
 const performanceSamples=[];
+const compilePhases=[],compileCache={};
 const previewSamples=[];
 const minimapBase=document.createElement('canvas');
 minimapBase.width=mini.width;minimapBase.height=mini.height;
@@ -76,9 +78,11 @@ const worldRect=r=>{
 const selectionItems=()=>itemCollection(map,state.layer).filter(row=>state.selected.has(row.id));
 const selectedWater=()=>map.water.find(row=>row?.id===state.waterId);
 const waterTool=()=>state.layer==='terrain'&&state.mode==='paint'&&['flood','flow','eraseWater'].includes(state.tool);
+const autoHydrology=()=>map.hydrology?.mode==='auto';
 const fallCandidates=()=>packet?.editorWaterfallCandidates??[];
 const waterFlowOf=row=>Array.isArray(row?.flow)&&row.flow.length===2?row.flow:[0,0];
-const blankMap=()=>createMap({width:52,height:38,cellMeters:DEFAULT_CELL_METERS});
+const blankMap=()=>createMap({width:52,height:38,cellMeters:DEFAULT_CELL_METERS,
+  hydrology:{mode:'auto',autoBasins:true,flowVersion:2}});
 
 function notice(message='',isError=false) {
   $('notice').textContent=message;
@@ -100,7 +104,8 @@ function status() {
   const workflow=state.workflow;
   $('tool-status').textContent=workflow?(workflow.type==='bounds'?'맵 영역':workflow.type==='stamp'?'스탬프 위치':workflow.mode==='grade'?'산길 경사 조정':'스케치 지형'):
     state.mode==='camera'?'시점':state.mode==='select'?'선택':state.layer==='terrain'
-    ? terrainTools[state.tool]+' · '+(state.ctrl?9:state.size)+'×'+(state.ctrl?9:state.size)
+    ? terrainTools[state.tool]+' · '+(state.ctrl?9:state.size)+'×'+(state.ctrl?9:state.size)+
+      (pointer?.wetStroke?.size?' · 놓아서 수계 갱신':'')
     : state.layer==='structures'?structureNames[state.structure]:layerNames[state.layer];
   $('coords').textContent=state.hover? `셀 ${state.hover.cellX}, ${state.hover.cellY}  ·  X ${fixed(state.hover.x)}  Y ${fixed(state.hover.y)}  Z ${fixed(state.hover.z)} m`+
     (Number.isFinite(state.hover.slope)?`  ·  ${fixed(state.hover.slope,1)}°`:'')+
@@ -136,28 +141,58 @@ function terrainPalette() {
   return renderTerrainPalette({state,terrainTools,GROUND_MATERIALS,terrainColors,materialNames,stateInput,stateSelect,waterTool});
 }
 
+function hydrologyReport(draft) {
+  const {outlets=[],generated=[]}=draft.hydrology??{};
+  const polygons=[];
+  for(const row of generated){
+    const faces=draft.editorWaters?.get(row.id)?.wetFaces;
+    for(const face of faces?.values()??[])polygons.push(face);
+  }
+  let generatedArea=0;
+  for(const poly of polygons){
+    const [x,y]=poly[0];
+    for(let i=1;i+1<poly.length;i++){
+      const [ax,ay]=poly[i],[bx,by]=poly[i+1];
+      generatedArea+=Math.abs((ax-x)*(by-y)-(ay-y)*(bx-x))/2;
+    }
+  }
+  return {outlets,generated,generatedArea,polygons};
+}
+function hydrologySummary({outlets=[],generated=[],generatedArea=0}) {
+  const width=outlets.reduce((sum,outlet)=>sum+outlet.width,0);
+  return `유출구 ${outlets.length}개${width>0?` · 총 ${fixed(width,2)} m`:''} · 새 하류 수역 ${generated.length}개${generatedArea>0?` · ${fixed(generatedArea,2)} m²`:''}`;
+}
 function renderWaterControls() {
   const panel=$('water-controls');
   if(!panel)return;
   const active=selectedWater(),preview=state.floodPreview;
+  const auto=autoHydrology();
   const rows=map.water.filter(row=>row?.id).map(row=>`<button data-water-id="${encode(row.id)}" aria-pressed="${row===active}">${encode(row.id)} · ${fixed(row.level,3)} m</button>`).join('');
   const hasPreview=preview&&!preview.error;
-  const contacts=hasPreview?preview.contacts.map(c=>`${c.id} (${c.kind==='overlap'?'겹침':c.kind==='cliff'?'절벽 경계':'맞닿음'})`):[];
+  const contactNames={overlap:'겹침',cliff:'절벽 경계',adjacent:'맞닿음',spill:'유출 연결'};
+  const contacts=hasPreview?preview.contacts.map(c=>`${c.id} (${contactNames[c.kind]})`):[];
   const overlaps=hasPreview?preview.contacts.filter(c=>c.kind==='overlap'):[];
-  const conflicts=hasPreview&&preview.contacts.some(c=>c.kind==='adjacent'&&c.differentLevel);
+  const conflicts=!auto&&hasPreview&&preview.contacts.some(c=>c.kind==='adjacent'&&c.differentLevel);
+  const outlets=active?packet?.hydrology?.outlets?.filter(outlet=>outlet.from===active.id)??[]:[];
   const instruction=state.tool==='flood'?'바닥을 클릭해 수역을 미리 봅니다.':state.tool==='flow'?'수면에서 화살표 방향으로 드래그합니다.':'수역을 선택하고 배수합니다. 물길 조형 수역은 기존 지우개도 사용할 수 있습니다.';
-  panel.innerHTML=`<p class="tool-help">${instruction}</p>${rows?`<div class="layer-items">${rows}</div>`:''}
+  panel.innerHTML=`<p class="tool-help">${instruction}</p>
+    <div class="palette-row"><button data-action="hydrologySettings">${auto?'자동 수계 켜짐':'자동 수계 설정'}</button></div>
+    ${auto&&state.tool==='flood'?'<p class="tool-help">고도 브러시로 둑을 낮추면 물이 지형을 따라 흐릅니다.</p>':''}
+    ${rows?`<div class="layer-items">${rows}</div>`:''}
     ${active?`<p class="tool-help">${encode(active.id)} · 흐름 ${waterFlowOf(active).map(n=>fixed(n,2)).join(', ')}</p>`:''}
+    ${auto&&active?`<div class="palette-row"><button data-action="toggleWaterAuto" aria-pressed="${active.autoFlow!==false}">이 수역 자동 흐름</button></div>`:''}
+    ${outlets.length?`<div class="water-outlets">${outlets.map(outlet=>`<p class="tool-help">유출 폭 ${fixed(outlet.width,3)} m · ${Number.isFinite(outlet.lowerZ)?`${fixed(outlet.upperZ,2)} → ${fixed(outlet.lowerZ,2)} m`:'열린 물길'}${outlet.receivers?.length?` · ${encode(outlet.receivers.join(', '))}`:''}</p>`).join('')}</div>`:''}
     ${state.tool==='flood'&&active?'<div class="palette-row"><button data-action="newWater">새 수역</button><button data-action="floodPreview" data-tip="재채우기 미리보기" data-tip-description="저장한 시작점에서 현재 수위로 미리 봅니다.">재채우기</button></div>':''}
     ${active?'<div class="palette-row"><button data-action="drainWater">선택 수역 배수</button></div>':''}
     ${preview?.error?`<p class="tool-help water-error">${encode(preview.error)}</p>`:''}
     ${hasPreview?`<div class="water-review"><output id="water-preview-summary">${fixed(preview.area,2)} m² · 면 ${preview.halves.length}개${preview.openEdges.length?' · 열린 지도 경계':''}</output>
       ${preview.oldCount?`<p>추가 ${preview.added}면 · 제외 ${preview.removed}면</p>`:''}
+      ${preview.hydrology?`<p id="flood-hydrology-summary">${hydrologySummary(preview.hydrology)}</p>`:''}
       ${contacts.length?`<p>${encode(contacts.join(' · '))}</p>`:''}
-      ${preview.issues?.length?`<p class="water-error">${encode(preview.issues.map(item=>item.id||item.message).join(', '))} 검사 필요</p>`:''}
+      ${preview.issues?.length?`<details><summary class="water-error">검사 ${preview.issues.length}건</summary>${preview.issues.map(item=>`<p class="water-error">${encode(item.message)}</p>`).join('')}</details>`:''}
       <div class="palette-row"><button data-action="cancelFlood">취소</button>
       <button class="primary" data-action="applyFlood"${overlaps.length||conflicts?' disabled':''}>채우기 적용</button></div>
-      ${overlaps.length&&!overlaps.some(c=>c.differentLevel)&&!conflicts?'<div class="palette-row"><button data-action="mergeFlood">겹친 같은 수위 수역과 병합</button></div>':''}</div>`:''}`;
+      ${!auto&&overlaps.length&&!overlaps.some(c=>c.differentLevel)&&!conflicts?'<div class="palette-row"><button data-action="mergeFlood">겹친 같은 수위 수역과 병합</button></div>':''}</div>`:''}`;
 }
 function listItems() {
   return itemCollection(map,state.layer).map(row=>{
@@ -214,14 +249,20 @@ function renderPalette() {
     html+=`<details class="panel-options"><summary>배치 설정</summary><div class="palette-row">${scale}${stateInput('rotation','방향 °',state.rotation,'step="5"')}</div></details>`;
   }
   if(state.layer==='structures'){
+    if(autoHydrology()&&state.structure==='waterfall')state.structure='bridge';
     const kind=state.structure;
     const detail=kind==='bridge'?'연결할 양 끝을 클릭하세요. 양쪽 진입로와 아래 지형을 필요에 따라 조정합니다.':
       kind==='waterfall'?'상류를 먼저, 하류를 다음에 클릭하세요. 물이 있는 쪽의 수위를 기준으로 두 수역과 물가를 맞춥니다.':
         '위쪽 발판을 먼저, 아래쪽 발판을 다음에 클릭하세요. 두 발판을 설정한 높이차로 맞춥니다.';
-    html=`<div class="subtools" role="group" aria-label="구조물 종류">${Object.entries(structureNames).map(([key,name])=>
+    const tools=Object.entries(structureNames).filter(([key])=>key!=='waterfall'||!autoHydrology());
+    html=`<div class="subtools" role="group" aria-label="구조물 종류">${tools.map(([key,name])=>
       `<button data-structure="${key}" aria-pressed="${kind===key}" data-tip="${name}" aria-label="${name}">${chromeIcon(key)}</button>`).join('')}</div>
       <strong>${structureNames[kind]}</strong><p class="tool-help">${detail}</p>${stateInput('width','너비 m',state.width,'min=".8" step=".1"')}`;
     if(kind!=='bridge')html+=stateInput('structureDrop','높이차 m',state.structureDrop,'min=".1" step=".1"');
+    if(kind!=='waterfall'){
+      html+=stateSelect('structureAngle','각도 스냅',[['free','자유'],['8','8방향 · 45°'],['16','16방향 · 22.5°']],state.structureAngle);
+      html+='<output class="tool-help" id="structure-preview"></output>';
+    }
     html+=`<output class="structure-feedback" id="structure-feedback" role="status" data-error="${!!state.structureError}">${encode(state.structureFeedback||'')}</output>`;
   }
   if(state.layer!=='terrain'){
@@ -262,12 +303,18 @@ function deleteInvalid() {
 
 function updateSource(fit=false) {
   const start=performance.now();
+  const previous=packet;
+  const modeChanged=Boolean(packet?.hydrology)!==autoHydrology();
   try{
-    packet=buildCtePacket(map,catalog,{draft:true});
+    packet=buildCtePacket(map,catalog,{draft:true,cache:compileCache});
+    const compiled=performance.now();
     collision=packet.editorCollision??buildWorldCollision(packet);
     movement=packet.editorMovement??createCteMovement(packet,collision);
     validPlacements=packet.placements??[];
     issues=[...(packet.diagnostics??[])];
+    for(const issue of packet.hydrology?.diagnostics??[]){
+      if(!issues.some(other=>other.id===issue.id&&other.message===issue.message))issues.push(issue);
+    }
     for(const row of map.entities){
       if(row.kind!=='unit')continue;
       const actor=cteActor(row);
@@ -278,21 +325,31 @@ function updateSource(fit=false) {
     placedById.clear();
     for(const p of [...validPlacements,...(packet.draftPlacements??[])])placedById.set(p.id,p);
     packet.diagnostics=issues;
-    view.setMap(map,packet);
+    const beforeView=performance.now();
+    const rebuilt=view.setMap(map,packet);
+    compilePhases.push({buildMs:compiled-start,viewportMs:performance.now()-beforeView,rebuilt});
+    if(compilePhases.length>240)compilePhases.shift();
     if(fit)view.fit();
     loading.hidden=true;
     performanceSamples.push(performance.now()-start);
     if(performanceSamples.length>240)performanceSamples.shift();
-    updateMinimapBase();
+    if(previous?.editorCollision!==packet.editorCollision||modeChanged)updateMinimapBase();
+    else queueMinimap();
   }catch(error){
     issues=[{id:'',kind:'terrain',message:String(error.message??error)}];
     if(!packet)loading.textContent=issues[0].message;
   }
-  renderIssues();renderWaterControls();updateOverlay();status();
+  renderIssues();
+  if(modeChanged){state.connector=null;structureFeedback();renderPalette();}
+  else renderWaterControls();
+  updateOverlay();status();
 }
 function queueMap() {
   if(pendingFrame)return;
-  pendingFrame=requestAnimationFrame(()=>{pendingFrame=0;updateSource();});
+  pendingFrame=requestAnimationFrame(()=>{
+    pendingFrame=0;
+    updateSource();
+  });
 }
 function finishQueued() {
   if(!pendingFrame)return;
@@ -304,22 +361,39 @@ function queueRecovery() {
   clearTimeout(recoveryTimer);
   recoveryTimer=setTimeout(()=>{
     if(!dirty())return;
+    if(pointer?.wetStroke){queueRecovery();return;}
     try{localStorage.setItem(storageKey,JSON.stringify(map));}
     catch{notice('브라우저 자동복구 공간이 부족합니다. JSON 파일로 저장하세요.',true);}
   },700);
 }
-function commit(before,label) {
+function hydrologyChanged(before) {
+  if(!autoHydrology())return false;
+  for(const key of ['grid','water','hydrology','structures']){
+    if(JSON.stringify(before[key])!==JSON.stringify(map[key]))return true;
+  }
+  const terrain=map.terrain,old=before.terrain;
+  return terrain.heights.some((z,i)=>z!==old.heights[i])||
+    terrain.voidMask.some((value,i)=>value!==old.voidMask[i])||
+    JSON.stringify(terrain.cliffEdges)!==JSON.stringify(old.cliffEdges)||
+    JSON.stringify(terrain.splitVertices)!==JSON.stringify(old.splitVertices);
+}
+function commit(before,label,resolve=false) {
+  if(resolve||hydrologyChanged(before)){
+    const count=map.water.length;
+    map=applyCteHydrology(map,{cache:compileCache});
+    if(map.water.length>count)notice(`하류 수역 ${map.water.length-count}개가 생겼습니다. 수역 팔레트에서 수위를 조절할 수 있습니다.`);
+  }
   if(history.commit(before,map,label)){
     state.floodPreview=null;
     queueMap();queueRecovery();status();
   }
 }
-function edit(label,mutate) {
+function edit(label,mutate,{resolveHydrology=false}={}) {
   const before=structuredClone(map);
   try{
     const replacement=mutate();
     if(replacement?.schemaVersion)map=replacement;
-    commit(before,label);
+    commit(before,label,resolveHydrology);
     return true;
   }catch(error){
     map=before;
@@ -362,10 +436,20 @@ function updateMinimapBase() {
   c.fillStyle='#5592a0';
   const mx=x=>left+(x-origin[0])*k/cellMeters,my=y=>top+(y-origin[1])*k/cellMeters;
   c.beginPath();
-  for(const water of packet?.editorWaters?.values()??[])for(const poly of water.wetFaces.values()){
-    c.moveTo(mx(poly[0][0]),my(poly[0][1]));
-    for(const [x,y] of poly.slice(1))c.lineTo(mx(x),my(y));
-    c.closePath();
+  if(autoHydrology()){
+    const points=packet?.surfaces.water??[];
+    for(let i=0;i<points.length;i+=9){
+      c.moveTo(mx(points[i]),my(points[i+2]));
+      c.lineTo(mx(points[i+3]),my(points[i+5]));
+      c.lineTo(mx(points[i+6]),my(points[i+8]));
+      c.closePath();
+    }
+  }else{
+    for(const water of packet?.editorWaters?.values()??[])for(const poly of water.wetFaces.values()){
+      c.moveTo(mx(poly[0][0]),my(poly[0][1]));
+      for(const [x,y] of poly.slice(1))c.lineTo(mx(x),my(y));
+      c.closePath();
+    }
   }
   c.fill();
   c.strokeStyle='#262c24';c.lineWidth=2;c.beginPath();
@@ -374,6 +458,16 @@ function updateMinimapBase() {
     c.lineTo(left+(x+Number(axis==='x'))*k,top+(y+Number(axis==='y'))*k);
   }
   c.stroke();
+  queueMinimap();
+}
+function queueMinimap(){
+  if(!miniFrame)miniFrame=requestAnimationFrame(()=>{miniFrame=0;drawMinimap();});
+}
+function drawMinimap() {
+  if(!miniTransform)return;
+  const c=mini.getContext('2d'),{left,top,k,origin,cellMeters,width,height}=miniTransform;
+  c.drawImage(minimapBase,0,0);
+  const mx=x=>left+(x-origin[0])*k/cellMeters,my=y=>top+(y-origin[1])*k/cellMeters;
   c.lineWidth=3;c.strokeStyle='#cbb18b';
   for(const row of state.visible.doodads?map.structures.filter(r=>r.start&&r.end):[]){
     c.beginPath();c.moveTo(mx(row.start[0]),my(row.start[1]));c.lineTo(mx(row.end[0]),my(row.end[1]));c.stroke();
@@ -387,15 +481,6 @@ function updateMinimapBase() {
     c.strokeStyle='#e5cd82';c.lineWidth=1.6;
     for(const row of map.locations)c.strokeRect(mx(row.rect.x),my(row.rect.y),row.rect.width*k/cellMeters,row.rect.height*k/cellMeters);
   }
-  queueMinimap();
-}
-function queueMinimap(){
-  if(!miniFrame)miniFrame=requestAnimationFrame(()=>{miniFrame=0;drawMinimap();});
-}
-function drawMinimap() {
-  if(!miniTransform)return;
-  const c=mini.getContext('2d'),{left,top,k,origin,cellMeters,width,height}=miniTransform;
-  c.drawImage(minimapBase,0,0);
   const domain=domainOverlay();
   if(domain){
     const rect=b=>[left+(b[0]-origin[0])*k/cellMeters,top+(b[1]-origin[1])*k/cellMeters,
@@ -410,7 +495,7 @@ function drawMinimap() {
   const water=state.floodPreview;
   if(waterTool()&&water?.polygons){
     c.fillStyle='#b1e7dd9e';c.beginPath();
-    for(const poly of water.polygons){
+    for(const poly of [...water.polygons,...(water.hydrology?.polygons??[])]){
       poly.forEach(([x,y],i)=>c[i?'lineTo':'moveTo'](left+(x-origin[0])*k/cellMeters,top+(y-origin[1])*k/cellMeters));
       c.closePath();
     }
@@ -500,12 +585,23 @@ function updateOverlay() {
   if(hit&&!state.workflow&&state.layer==='terrain'&&state.mode==='paint'&&selectable()&&!['fill','flood','flow'].includes(state.tool)){
     brush={cells:brushCells(map,hit.cellX,hit.cellY,state.ctrl?9:state.size,state.shape)};
   }
+  if(pointer?.wetStroke?.size)brush={cells:[...pointer.wetStroke.values()],pending:true};
   if(pointer?.action==='newLocation')rect=pointer.rubber;
   const structureStart=pointer?.action==='structureDrag'?pointer.start:state.connector;
+  const structurePreview=$('structure-preview');
+  if(structurePreview)structurePreview.textContent='';
   if(structureStart&&hit&&state.layer==='structures'){
-    const end=pointer?.end??snapped(hit,true);
-    const floor=movement?.surfaceAt(end.x,end.y);
-    connector={start:structureStart,end:{...end,z:floor?.z??end.z},width:state.width,valid:!!floor};
+    const end=pointer?.end??structurePoint(hit,structureStart);
+    const floor=movement?.surfaceAt(end.x,end.y,Infinity,map.terrain.surfaceId);
+    const kind=state.structure;
+    const issue=kind==='waterfall'?'':connectorPlacementIssue(map,connectorRow(structureStart,end),cteBounds(map).terrainBounds);
+    connector={start:structureStart,end:{...end,z:floor?.z??end.z},width:state.width,valid:!!floor&&!issue};
+    if(structurePreview){
+      const dx=end.x-structureStart.x,dy=end.y-structureStart.y;
+      const angle=(Math.atan2(dy,dx)*180/Math.PI+360)%360;
+      const measurement=`${fixed(angle,1)}° · 길이 ${fixed(Math.hypot(dx,dy),2)}m · 폭 ${state.width}m`;
+      structurePreview.textContent=measurement+' · '+(issue||(!floor?'끝점에 지면이 필요합니다.':'끝점을 클릭해 접합을 확인합니다.'));
+    }
   }
   const ghost=state.workflow?null:placementOverlay();
   const preview=state.tool==='flood'&&waterTool()?state.floodPreview:null;
@@ -572,22 +668,29 @@ function brushAt(hit,current,e) {
     if(current.visited.has(key))continue;
     current.visited.add(key);
     const stamp=brushCells(map,x,y,size,state.shape);
+    if(current.wetStroke)for(const point of stamp)if(current.wetStroke.size<2048)current.wetStroke.set(point.join(','),point);
     if(blended)changed=current.terrain.apply(stamp,{...config,center:[x,y],brushSize:size})||changed;
     else for(const cell of stamp)cells.set(cell.join(','),cell);
   }
   if(cells.size)changed=current.terrain.apply([...cells.values()],config)||changed;
-  if(changed){current.changed=true;queueMap();}
+  if(changed){
+    current.changed=true;
+    // Leave the last precise terrain and water visible during the gesture.
+    // The marked stroke follows the mouse, and pointer-up commits its new mesh.
+    if(!current.wetStroke)queueMap();
+  }
 }
 
 function hitAt(e) {
-  const surface=waterTool()&&state.tool==='flood'&&!e.altKey?'ground':'any';
+  const sculpt=autoHydrology()&&state.layer==='terrain'&&state.mode==='paint'&&elevationTools.has(state.tool);
+  const surface=!e.altKey&&(waterTool()&&state.tool==='flood'||sculpt)?'ground':'any';
   return view.pick(e.clientX,e.clientY,{surface});
 }
 
 function waterAt(hit) {
   if(hit?.kind==='water')return map.water.find(row=>row?.id===hit.id);
-  const above=hit&&collision?.support(hit.x,hit.y,Infinity,face=>face.kind==='water'&&face.a.z>hit.z+1e-7);
-  return above&&map.water.find(row=>row?.id===above.id);
+  const above=hit&&collision?.support(hit.x,hit.y,Infinity,face=>face.kind==='water');
+  return above?.z>hit?.z+1e-7&&map.water.find(row=>row?.id===above.id);
 }
 function chooseWater(row) {
   state.waterId=row?.id??'';
@@ -622,17 +725,21 @@ function floodPreview(seed=selectedWater()?.seed) {
     if(!seed)throw Error('새 시작점을 지정하려면 수위 아래 지면을 클릭하세요.');
     const row=selectedWater(),id=row?.id;
     const result=previewCteFlood(map,seed,state.waterLevel,{excludeId:id});
+    if(!result.halves.length)throw Error(result.hydrology?.diagnostics?.[0]?.message??'시작점에 채울 수 있는 물 영역이 없습니다.');
     const actual=packet?.editorWaters?.get(id)?.wetFaces;
     const covered=new Set(result.halves.map(([x,y,half])=>(y*map.grid.width+x)*2+half));
     const removePolygons=[...actual??[]].filter(([index])=>!covered.has(index)).map(([,poly])=>poly);
-    const extra=result.contacts.some(c=>c.kind==='overlap'||(c.kind==='adjacent'&&c.differentLevel))?[]:
-      (()=>{
-        const draft=structuredClone(map);floodSource(draft,result);
-        return buildCtePacket(draft,catalog,{draft:true}).diagnostics.filter(issue=>!issues.some(a=>a.id===issue.id&&a.message===issue.message));
-      })();
-    state.floodPreview={...result,removePolygons,guideLevel:row?.level,issues:extra,
+    const conflicts=result.contacts.some(c=>c.kind==='overlap'||(!autoHydrology()&&c.kind==='adjacent'&&c.differentLevel));
+    let hydrology=result.hydrology,extra=[];
+    if(!conflicts){
+      const draft=structuredClone(map);floodSource(draft,result);
+      const previewPacket=buildCtePacket(draft,catalog,{draft:true});
+      if(previewPacket.hydrology)hydrology=hydrologyReport(previewPacket);
+      extra=previewPacket.diagnostics.filter(issue=>!issues.some(a=>a.id===issue.id&&a.message===issue.message));
+    }
+    state.floodPreview={...result,hydrology,removePolygons,guideLevel:row?.level,issues:extra,
       oldCount:actual?.size??0,removed:removePolygons.length,added:[...covered].filter(i=>!actual?.has(i)).length};
-    notice('물 미리보기 · 적용하면 수면만 생깁니다.');
+    notice(autoHydrology()?'물 미리보기 · 적용하면 지형을 따라 수계가 갱신됩니다.':'물 미리보기 · 적용하면 수면만 생깁니다.');
   }catch(error){
     state.floodPreview={error:error.message};notice(error.message,true);
   }
@@ -642,14 +749,18 @@ function applyFlood(merge=false) {
   const preview=state.floodPreview;
   if(!waterTool()||!selectable()||!preview?.polygons)return;
   const overlaps=preview.contacts.filter(c=>c.kind==='overlap');
-  if((overlaps.length&&(!merge||overlaps.some(c=>c.differentLevel)))||preview.contacts.some(c=>c.kind==='adjacent'&&c.differentLevel))return;
+  if((overlaps.length&&(!merge||autoHydrology()||overlaps.some(c=>c.differentLevel)))||
+    (!autoHydrology()&&preview.contacts.some(c=>c.kind==='adjacent'&&c.differentLevel)))return;
   const joined=[...new Set(overlaps.map(c=>c.id))];
   if(joined.length&&!window.confirm(`${joined.join(', ')}의 수면을 병합하고 폭포 참조를 다시 연결하시겠습니까?`))return;
+  const original=new Set(map.water.map(row=>row?.id));
   let id;
   if(edit(joined.length?'수역 병합':'물 채우기',()=>{
     id=floodSource(map,preview,joined);
   })){
-    chooseWater(map.water.find(row=>row?.id===id));notice('수면을 적용했습니다.');
+    chooseWater(map.water.find(row=>row?.id===id));
+    const downstream=map.water.filter(row=>row?.id!==id&&!original.has(row?.id)).length;
+    notice(downstream?`수면을 적용했고 하류 수역 ${downstream}개가 생겼습니다.`:'수면을 적용했습니다.');
   }
 }
 function drainWater() {
@@ -657,8 +768,22 @@ function drainWater() {
   if(!active||!waterTool()||!selectable())return;
   const falls=map.structures.filter(row=>row.from===active.id||row.to===active.id);
   if(falls.length&&!window.confirm(`배수하면 ${falls.map(row=>row.id).join(', ')} 연결을 수정해야 합니다. 배수하시겠습니까?`))return;
-  edit('수역 배수',()=>{map.water=map.water.filter(row=>row?.id!==active.id);});
+  if(!edit('수역 배수',()=>{
+    map.water=map.water.filter(row=>row?.id!==active.id);
+    if(autoHydrology()&&active.autoBasin){
+      const {id,seed}=active;
+      const drained=Array.isArray(map.hydrology.drainedBasins)?map.hydrology.drainedBasins:[];
+      const rows=drained.filter(row=>row!==id&&row?.id!==id);
+      const marker=seed?{id,seed:{x:seed.x,y:seed.y}}:id;
+      map.hydrology={...map.hydrology,drainedBasins:[...rows,marker]};
+    }
+  }))return;
   chooseWater();notice('수면을 제거했습니다.');
+}
+function toggleWaterAuto() {
+  const row=selectedWater();
+  if(!row||!autoHydrology()||!waterTool()||!selectable())return;
+  edit('수역 자동 흐름',()=>{map.water=map.water.map(water=>water===row?{...row,autoFlow:row.autoFlow===false}:water);});
 }
 function floodClick(hit) {
   const ids=hit.triangleId?.split('/'),half=Number(ids?.at(-1));
@@ -788,10 +913,13 @@ function connectorClick(point) {
 function structureTerrainChanged(source,next) {
   return JSON.stringify([next.terrain,next.water])!==JSON.stringify([source.terrain,source.water]);
 }
-function placeStructure(start,end) {
-  const kind=state.structure,id=uniqueId(map,kind);
-  const row={id,kind,start:[start.x,start.y],end:[end.x,end.y],width:state.width,
+function connectorRow(start,end,id) {
+  const kind=state.structure;
+  return {id,kind,start:[start.x,start.y],end:[end.x,end.y],width:state.width,
     ...(kind!=='bridge'?{drop:state.structureDrop}:null)};
+}
+function placeStructure(start,end) {
+  const kind=state.structure,id=uniqueId(map,kind),row=connectorRow(start,end,id);
   try {
     finishQueued();
     const next=fitStructure(map,row,catalog,packet);
@@ -808,11 +936,16 @@ function placeStructure(start,end) {
 }
 
 function waterfallTool() {
-  return state.layer==='structures'&&state.structure==='waterfall'&&state.mode==='paint'&&selectable();
+  return !autoHydrology()&&state.layer==='structures'&&state.structure==='waterfall'&&state.mode==='paint'&&selectable();
 }
-function structurePoint(hit) {
+function structurePoint(hit,start=state.connector) {
   if(!hit)return null;
-  return waterfallTool()?{x:fixed(hit.x,4),y:fixed(hit.y,4),z:hit.z}:snapped(hit,true);
+  if(waterfallTool())return {x:fixed(hit.x,4),y:fixed(hit.y,4),z:hit.z};
+  const p=start&&state.structureAngle!=='free'?
+    connectorEnd([start.x,start.y],[hit.x,hit.y],state.structureAngle):null;
+  const out=p?{...hit,x:p[0],y:p[1]}:snapped(hit,true);
+  const floor=movement?.surfaceAt(out.x,out.y,Infinity,map.terrain.surfaceId);
+  return {...out,z:floor?.z??out.z};
 }
 
 function resetWorkflow(restore=true) {
@@ -937,10 +1070,12 @@ function beginPointer(e) {
   if(e.button===1||e.button===2||e.button===0&&state.mode==='camera'){
     e.preventDefault();
     world.focus({preventScroll:true});
-    pointer={id:e.pointerId,action:e.button===0?'cameraDrag':e.button===1?'pan':'orbit',x:e.clientX,y:e.clientY,travel:0};
+    const action=e.button===0?'cameraDrag':e.button===1||state.mode==='camera'?'pan':'orbit';
+    pointer={id:e.pointerId,action,x:e.clientX,y:e.clientY,travel:0};
     world.setPointerCapture(e.pointerId);return;
   }
   if(e.button!==0)return;
+  if(state.mode==='paint'&&state.layer==='terrain')finishQueued();
   const transform=gizmoHit(e);
   if(transform){
     const start=view.pointOnPlane(e.clientX,e.clientY,transform.gizmo.z);
@@ -956,7 +1091,12 @@ function beginPointer(e) {
   if(!selectable()){notice('표시된 잠금 해제 계층을 선택하세요.',true);return;}
   world.focus({preventScroll:true});e.preventDefault();
   state.hover=hit;
-  if(e.altKey){if(hit)sampleAt(e,hit);return;}
+  if(e.altKey){
+    const sampled=waterTool()&&hit?.kind==='water'&&waterAt(hit);
+    if(sampled)chooseWater(sampled);
+    else if(hit)sampleAt(e,hit);
+    return;
+  }
   if(beginWorkflowPointer(e,hit))return;
   if(state.mode==='paint'&&state.layer==='structures'){
     const start=structurePoint(hit);
@@ -1000,6 +1140,7 @@ function beginPointer(e) {
     }
   }else if(state.layer==='terrain'){
     current.action='terrain';
+    if(autoHydrology()&&map.water.length&&state.tool!=='material'&&state.tool!=='fill')current.wetStroke=new Map();
     current.terrain=createTerrainStroke(map);
     try{brushAt(hit,current,e);}catch(error){finishPointer(e,true);notice(error.message,true);return;}
   }else if(state.layer==='locations'){
@@ -1013,14 +1154,8 @@ function beginPointer(e) {
 }
 function movePointer(e) {
   if(!map)return;
-  const hit=hitAt(e);
   const current=pointer;
-  if(!current||current.id!==e.pointerId){
-    state.hover=hit;state.ctrl=e.ctrlKey;
-    if(state.mode==='select')world.dataset.grip=gizmoHit(e)?.handle.id??'';
-    updateOverlay();status();return;
-  }
-  if(['pan','orbit','cameraDrag'].includes(current.action)){
+  if(current?.id===e.pointerId&&['pan','orbit','cameraDrag'].includes(current.action)){
     const dx=e.clientX-current.x,dy=e.clientY-current.y;
     current.travel+=Math.hypot(dx,dy);
     if(current.travel>=4){
@@ -1028,6 +1163,12 @@ function movePointer(e) {
       if(current.action==='pan'||current.action==='cameraDrag'&&e.ctrlKey)view.pan(dx,dy);else view.orbit(dx,dy);
     }
     current.x=e.clientX;current.y=e.clientY;status();return;
+  }
+  const hit=hitAt(e);
+  if(!current||current.id!==e.pointerId){
+    state.hover=hit;state.ctrl=e.ctrlKey;
+    if(state.mode==='select')world.dataset.grip=gizmoHit(e)?.handle.id??'';
+    updateOverlay();status();return;
   }
   if(current.action==='bounds'||current.action==='guide'){moveWorkflowPointer(e,hit);return;}
   if(current.action==='objectTransform'){
@@ -1155,7 +1296,7 @@ function sampleAt(e,hit) {
     const picked=objectAt(e),row=picked&&rowAt(picked.id);
     if(!row)return;
     if(row.start){
-      state.structure=row.kind;state.width=row.width??2.5;
+      state.structure=row.kind==='waterfall'&&autoHydrology()?'bridge':row.kind;state.width=row.width??2.5;
       state.structureDrop=row.drop??1.2;
     }else if(row.kind==='unit'){
       const actor=cteActor(row);
@@ -1329,7 +1470,7 @@ function changedCheck() {
 }
 function readSource(raw) {
   const source=loadCteMap(raw);
-  buildCtePacket(source,catalog,{draft:true});
+  buildCtePacket(source,catalog,{draft:true,cache:compileCache});
   return source;
 }
 function newMap() {
@@ -1419,6 +1560,7 @@ function download(json,name) {
   setTimeout(()=>URL.revokeObjectURL(url),500);
 }
 async function saveMap(as=false,exportFile=false) {
+  if(pointer)finishPointer(undefined);
   finishQueued();
   const json=serializeCteMap(map),revision=history.revision,filename=map.mapId+'.hmap.json';
   let handle=as?null:openHandle;
@@ -1491,6 +1633,54 @@ function optionDialog() {
       else {delete map.environment.look;delete map.environment.lighting;}
     }
   }));
+}
+
+function hydrologyDialog() {
+  if(state.locked.terrain){notice('지형 계층 잠금을 해제하세요.',true);return;}
+  finishQueued();
+  const current=map.hydrology,legacy=map.structures.filter(row=>row.kind==='waterfall').length;
+  let candidate;
+  showDialog('자동 수계 설정',
+    checkbox('enabled','지형 기반 자동 흐름',autoHydrology())+
+    checkbox('autoBasins','물을 받는 분지에 새 수역 생성',current?.autoBasins!==false)+
+    menuSelect('flowVersion','흐르는 물 가장자리',[['1','기존 CTE1.8'],['2','곡선 물가 (CTE1.9)']],
+      String(autoHydrology()?current.flowVersion??1:current?.flowVersion??2))+
+    (current?.drainedBasins?.length?checkbox('restoreBasins','배수한 하류 수역을 다시 생성하도록 허용'):'')+
+    '<p>상류 둑을 낮추면 지형에 맞춰 계류와 폭포가 생깁니다. 수위와 지면 높이는 편집한 값으로 유지됩니다.</p>'+
+    (legacy?`<p>기존 수동 폭포 ${legacy}개의 데이터와 참조를 보존합니다.</p>`:'')+
+    '<button type="button" data-dialog-preview="hydrology">3D 미리보기</button>'+
+    '<output id="hydrology-preview-summary" class="dialog-info" aria-live="polite"></output><ul id="hydrology-preview-issues"></ul>',
+    ()=>candidate?edit('자동 수계 설정',()=>candidate,{resolveHydrology:true}):false);
+  dialog.classList.add('map-preview-dialog');
+  const confirm=$('dialog-confirm'),summary=$('hydrology-preview-summary'),diagnostics=$('hydrology-preview-issues');
+  function sync() {
+    const enabled=form.elements.enabled.checked;
+    form.elements.autoBasins.disabled=!enabled;
+    form.elements.flowVersion.disabled=!enabled;
+    if(form.elements.restoreBasins)form.elements.restoreBasins.disabled=!enabled;
+    candidate=null;confirm.disabled=true;
+    summary.textContent='';diagnostics.replaceChildren();
+    resetDialogTerrain();
+  }
+  dialogUpdate=sync;
+  dialogAction=()=>{
+    const data=new FormData(form),next={...map};
+    if(data.has('enabled')){
+      next.hydrology={...current,mode:'auto',autoBasins:data.has('autoBasins')};
+      if(data.get('flowVersion')==='2')next.hydrology.flowVersion=2;
+      else delete next.hydrology.flowVersion;
+      if(data.has('restoreBasins'))delete next.hydrology.drainedBasins;
+    }else if(current)next.hydrology={...current,mode:'legacy'};
+    try{
+      const started=performance.now(),draft=buildCtePacket(next,catalog,{draft:true});
+      showTerrainPreview(next,'hydrology',started,draft);
+      summary.textContent=draft.hydrology?hydrologySummary(hydrologyReport(draft)):'구판 수계 · 미리보기';
+      const messages=new Set([...draft.diagnostics,...draft.hydrology?.diagnostics??[]].map(row=>row.message));
+      diagnostics.replaceChildren(...[...messages].map(message=>Object.assign(document.createElement('li'),{textContent:message})));
+      candidate=next;confirm.disabled=false;
+    }catch(error){summary.textContent=error.message;}
+  };
+  sync();
 }
 
 function boundsImpact(source) {
@@ -1566,8 +1756,7 @@ function setBoundsGesture(kind) {
   }
   renderWorkflow();updateOverlay();queueMinimap();
 }
-function showTerrainPreview(next,tool,started=performance.now()) {
-  const draft=buildCtePacket(next,catalog,{draft:true});
+function showTerrainPreview(next,tool,started=performance.now(),draft=buildCtePacket(next,catalog,{draft:true})) {
   dialogPreview??=view.cameraPose();
   view.setMap(next,draft);
   previewSamples.push({tool,width:next.grid.width,height:next.grid.height,ms:performance.now()-started});
@@ -1910,12 +2099,12 @@ function help() {
     <li>파일 → 1막 지도 열기에서 1~10장 중 하나를 사본으로 엽니다. 편집한 지도는 JSON으로 저장하고 파일 → 열기로 다시 엽니다.</li>
     <li>왼쪽 드래그로 브러시를 연속 적용합니다. Ctrl을 누르는 동안 9×9, [ ]로 기본 크기를 바꿉니다.</li>
     <li>Esc는 선택, B는 그리기, C는 시점입니다. Alt+클릭으로 재질·고도·에셋을 채취하고 R로 배치 방향을 45° 돌립니다.</li>
-    <li>시점에서 왼쪽 드래그로 회전하고 Ctrl+드래그로 이동합니다. 휠로 확대·축소하고 상단 리셋 아이콘으로 게임 시점에 돌아갑니다.</li>
+    <li>시점에서 왼쪽 드래그로 회전하고 우클릭 드래그나 Ctrl+왼쪽 드래그로 이동합니다. 휠로 확대·축소하고 상단 리셋 아이콘으로 게임 시점에 돌아갑니다.</li>
     <li>선택 모드에서 드래그로 범위를 잡고 Shift로 항목을 더하거나 뺍니다. 선택 항목을 옮길 때는 Ctrl+드래그를 사용합니다.</li>
     <li>Ctrl Z/Y는 실행 취소·다시 실행, Ctrl C/X/V는 복사·잘라내기·붙여넣기입니다.</li>
     <li>왼쪽의 아이콘 그룹에서 재질·고도·절벽·수역·생성 도구를 고릅니다. 아이콘을 가리키면 도구 이름과 단축키가 보입니다.</li>
     <li>도구 메뉴에서 플레이 영역을 지정하고, 선택 영역을 주변 지형에 맞춰 채우거나 선을 그어 능선·산길을 조형합니다.</li>
-    <li>골을 만든 뒤 물 채우기에서 수위를 입력하고 바닥을 클릭합니다. 미리보기를 적용하면 수면이 생깁니다.</li>
+    <li>골을 만든 뒤 물 채우기에서 수위를 입력하고 바닥을 클릭합니다. 자동 수계가 켜진 지도에서는 고도 브러시로 물가의 둑을 낮추면 계류나 폭포가 생깁니다.</li>
     <li>Enter 또는 더블클릭으로 오른쪽 속성을 엽니다. 한 개를 선택하면 사각 핸들과 회전 핸들을 드래그할 수 있습니다. Ctrl S로 저장하고 F5로 테스트합니다.</li>
   </ul><p><a href="https://github.com/sys8994/honro/blob/master/game/docs/topview/WORLD_3D_CTE17_STATUS.ko.md" target="_blank" rel="noopener">자세한 사용법 및 검증 기록 ↗</a></p>`,()=>true,'닫기');
 }
@@ -1928,7 +2117,7 @@ const actions={
   showBounds:()=>{state.boundsVisible=!state.boundsVisible;updateOverlay();queueMinimap();status();},
   saveStamp,stampLibrary:openStampLibrary,autoSurface:surfaceDialog,
   sketch:()=>startGuide('sketch'),grade:()=>startGuide('grade'),previewGuide,applyGuide,deleteGuidePoint,cancelWorkflow:()=>resetWorkflow(),
-  floodPreview,cancelFlood,applyFlood:()=>applyFlood(),mergeFlood:()=>applyFlood(true),drainWater,
+  floodPreview,cancelFlood,applyFlood:()=>applyFlood(),mergeFlood:()=>applyFlood(true),drainWater,toggleWaterAuto,hydrologySettings:hydrologyDialog,
   newWater:()=>chooseWater(),
   sample:async()=>{
     if(!changedCheck())return;
@@ -2048,7 +2237,10 @@ function buttonClick(e) {
   if(d.tool){resetWorkflow();state.tool=d.tool;state.mode='paint';state.floodPreview=null;renderPalette();updateOverlay();queueMinimap();return;}
   if(d.material){resetWorkflow();state.material=d.material;state.mode='paint';state.tool='material';state.floodPreview=null;renderPalette();updateOverlay();queueMinimap();return;}
   if(d.level!==undefined){state.level=Number(d.level);renderPalette();return;}
-  if(d.structure){state.structure=d.structure;state.connector=null;state.mode='paint';structureFeedback();renderPalette();updateOverlay();return;}
+  if(d.structure){
+    if(autoHydrology()&&d.structure==='waterfall')return;
+    state.structure=d.structure;state.connector=null;state.mode='paint';structureFeedback();renderPalette();updateOverlay();return;
+  }
   if(d.asset){
     state.mode='paint';state.connector=null;
     if(d.category==='actor'){
@@ -2233,6 +2425,12 @@ async function init() {
     pick:(x,y,options)=>view.pick(x,y,options),
     state:()=>({layer:state.layer,mode:state.mode,brush:state.ctrl?9:state.size,view:state.view,dirty:dirty(),
       issues:structuredClone(issues),selection:[...state.selected],bounds:view.bounds(),buildMs:[...performanceSamples],
+      compile:structuredClone({stages:compileCache.stats??{},phases:compilePhases}),
+      camera:view.cameraPose(),
+      hydrology:packet?.hydrology?structuredClone({
+        outlets:packet.hydrology.outlets,generated:packet.hydrology.generated?.map(row=>row.id),
+        diagnostics:packet.hydrology.diagnostics
+      }):null,
       flood:state.floodPreview?structuredClone(state.floodPreview):null,previews:structuredClone(previewSamples),
       workflow:state.workflow?{type:state.workflow.type,points:structuredClone(state.workflow.points),
         bounds:state.workflow.candidate&&cteBounds(state.workflow.candidate),issues:structuredClone(state.workflow.result?.issues)}:null})

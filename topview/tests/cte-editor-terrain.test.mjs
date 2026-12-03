@@ -3,8 +3,9 @@ import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import {buildCtePacket,cteTerrainTopology,loadCteMap,serializeCteMap} from '../src/cte/map.mjs';
 import {brushCells,copyTerrain,createMap,createTerrainStroke,fillMaterial,lineCells,pasteTerrain,
-  replaceMaterial,resizeMap,transformMap} from '../editor/terrain-edit.mjs';
+  replaceMaterial,resizeMap,transformMap,transformTerrainSelection} from '../editor/terrain-edit.mjs';
 import {dragObject,objectGizmo} from '../editor/object-transform.mjs';
+import {fitMapSize} from '../editor/map-size.mjs';
 
 const catalog=JSON.parse(await readFile(new URL('../editable/terrain/doodads.json',import.meta.url)));
 const stamp=(map,cells,options)=>createTerrainStroke(map).apply(cells,options);
@@ -135,15 +136,20 @@ test('draft validates each placement independently and exposes valid geometry/ca
   assert.equal(buildCtePacket(map,catalog).placements.length,2);
   stamp(map,brushCells(map,5,5,3),{tool:'water',level:-.35});
   map.structures.push({id:'bad-bridge',kind:'bridge',start:[8.8,8.8],end:[15.2,8.8],width:1.2});
+  map.entities.push({...tree,id:'bad-anchor',surfaceId:'missing',x:10.4});
   assert.throws(()=>buildCtePacket(map,catalog),/bad-bridge/);
   const draft=buildCtePacket(map,catalog,{draft:true});
-  assert.deepEqual(draft.diagnostics.map(d=>d.id),['bad-bridge','pine-1']);
-  assert.equal(draft.draftPlacements[0].id,tree.id);
-  assert.equal(draft.placements[0].visual.act1Model.scale,1);
-  assert.equal(draft.placements[0].foundations[0].length,4);
+  assert.deepEqual(draft.diagnostics.map(d=>d.id),['bad-bridge','bad-anchor']);
+  assert.equal(draft.draftPlacements[0].id,'bad-anchor');
+  const planted=draft.placements.find(row=>row.id===tree.id);
+  assert.equal(planted.z,draft.editorMovement.surfaceAt(tree.x,tree.y).z);
+  assert.ok(planted.z<map.water[0].level);
+  const legalSign=draft.placements.find(row=>row.id===sign.id);
+  assert.equal(legalSign.visual.act1Model.scale,1);
+  assert.equal(legalSign.foundations[0].length,4);
   assert.equal(draft.editorCollision.support(4.8,4.8).z,0);
   assert.equal('editorCollision' in JSON.parse(JSON.stringify(draft)),false);
-  assert.equal(map.entities.length,2);
+  assert.equal(map.entities.length,3);
   assert.equal(draft.cte.links.length,0);
 });
 
@@ -174,6 +180,30 @@ test('selection clipboard, rotation, mirror and resize preserve notes and unknow
   const mirrored=transformMap(map,'mirrorX');
   assert.ok(mirrored.locations.some(loc=>loc.id!=='loc-1'&&loc.note===map.locations[0].note));
   assert.deepEqual(loadCteMap(serializeCteMap(mirrored)),mirrored);
+});
+
+test('edited automatic water retains its basin parent and drained position across terrain transforms',()=>{
+  const marker={id:'basin-5-6-0',seed:{x:5.25,y:6.5},authoring:'drain'};
+  const source=createMap({width:12,height:10,cellMeters:1,hydrology:{mode:'auto',drainedBasins:[marker]}});
+  stamp(source,[[2,2]],{tool:'water',level:-.25});
+  stamp(source,[[7,7]],{tool:'water',level:-1.25});
+  const [upper,lower]=source.water;
+  lower.autoBasin={from:upper.id};
+  const rotated=transformMap(source,'rotateCW');
+  assert.deepEqual(rotated.hydrology.drainedBasins,[{...marker,seed:{x:3.5,y:5.25}}]);
+  assert.equal(rotated.water[1].autoBasin.from,upper.id);
+  const selection=transformTerrainSelection(source,{x:3,y:4,width:4,height:4},'rotateCW').map;
+  assert.deepEqual(selection.hydrology.drainedBasins,[{...marker,seed:{x:4.5,y:6.25}}]);
+  const fitted=fitMapSize(source,24,20,'top-left').map;
+  assert.deepEqual(fitted.hydrology.drainedBasins,[{...marker,seed:{x:10.5,y:13}}]);
+  assert.deepEqual(resizeMap(source,5,5,'top-left').map.hydrology.drainedBasins,[]);
+
+  const target=createMap({width:24,height:20,cellMeters:1,hydrology:{mode:'auto'}});
+  stamp(target,[[21,17]],{tool:'water',level:-.25});
+  pasteTerrain(target,copyTerrain(source,{x:0,y:0,width:12,height:10}),4,4);
+  assert.deepEqual(target.hydrology.drainedBasins,[{...marker,seed:{x:9.25,y:10.5}}]);
+  assert.notEqual(target.water[1].id,upper.id);
+  assert.equal(target.water[2].autoBasin.from,target.water[1].id);
 });
 
 test('an XY transform follows native yaw and sizes handles to a Doodad foundation',()=>{

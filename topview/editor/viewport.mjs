@@ -77,6 +77,7 @@ function label(group,text,at,tint,scale) {
 }
 
 function sameSurfaces(a,b) {
+  if(a?.editorCollision&&a.editorCollision===b.editorCollision)return true;
   if(!a||JSON.stringify(a.falls)!==JSON.stringify(b.falls))return false;
   for(const field of ['surfaces','surfaceFields','surfaceEffects']){
     const before=a[field]??{},after=b[field]??{};
@@ -93,6 +94,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
   const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
   if(!gl)throw new Error('3D 맵 편집에는 WebGL 2가 필요합니다.');
   const renderer=new THREE.WebGLRenderer({canvas,context:gl,antialias:true});
+  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
   renderer.setPixelRatio(Math.min(1.5,devicePixelRatio||1));
   renderer.toneMapping=THREE.NeutralToneMapping;
   const scene=new THREE.Scene();
@@ -115,7 +117,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
   const plane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
   let camera=game,span=20,yaw=0,pitch=44*RAD;
   let packet,source,collision,movement,cells,map,terrain,wh=1,ww=1,scope=80;
-  let frame=0,waterTimer=0,disposed=false,redrawGuides=true,redrawMarks=true,redrawBrush=true;
+  let frame=0,waterTimer=0,waterInterval=0,disposed=false,redrawGuides=true,redrawMarks=true,redrawBrush=true;
   let redrawWaterMarks=true,redrawWaterGesture=true,redrawDomain=true,redrawAuthor=true;
   let overlay={},objectPoints=[],invalid=new Set(),assetLibrary,actorRenderer;
   let propReports=[],propStamp,propsTask=0,actorsTask=0;
@@ -361,11 +363,13 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     }
     if(settings.walk&&depthPolicy){
       const levels=new Map(source.water.map(row=>[row.id,row.level]));
+      for(const [id,row] of packet.editorWaters??[])levels.set(id,row.level);
       for(const {id,points,level} of packet.cte.deepWater??[]){
         // Draw the exact depth cutoff on the visible water surface. The
         // compiler owns the XY footprint and movement uses it under the deck.
         const waterZ=level??levels.get(id);
-        addPolygon(deep,points.map(([x,y,z])=>({x,y,z:waterZ??z})));
+        addPolygon(deep,points.map(([x,y,z])=>({x,y,z:waterZ??
+          collision.support(x,y,Infinity,f=>f.kind==='water'&&f.id===id)?.z??z})));
       }
     }
     tintFaces(guides,blocked,color.invalid,.22);
@@ -464,6 +468,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
       const tint=preview.valid===false?color.invalid:color.flood;
       const polygons=preview.polygons??[],projected=polygons.filter(ring=>ring[0]?.[2]<preview.guideLevel);
       polygonGuide(waterMarks,polygons,tint,.36);
+      if(preview.hydrology?.polygons?.length)polygonGuide(waterMarks,preview.hydrology.polygons,color.flow,.38);
       if(projected.length)polygonGuide(waterMarks,projected,tint,.23,preview.guideLevel);
       if(preview.removePolygons?.length)polygonGuide(waterMarks,preview.removePolygons,color.invalid,.20);
     }
@@ -550,7 +555,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     clear(brushLayer);
     const paint=[],border=[],{width}=packet.cte.grid;
     const brush=overlay.brush;
-    const tint=brush?.valid===false?color.invalid:color.brush;
+    const tint=brush?.pending?color.selection:brush?.valid===false?color.invalid:color.brush;
     const footprint=(brush?.cells??[]).map(value=>Array.isArray(value)?{x:value[0],y:value[1]}:value)
       .filter(({x,y})=>x>=0&&x<width&&cells.has(y*width+x));
     const members=new Set(footprint.map(({x,y})=>cellKey(x,y)));
@@ -600,7 +605,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     if(redrawWaterGesture){redrawWaterGesture=false;buildWaterGesture();}
     if(redrawDomain){redrawDomain=false;buildDomain();}
     if(redrawAuthor){redrawAuthor=false;buildAuthorMarks();}
-    terrain.update(now/1000,true);
+    terrain.update(reducedMotion.matches?0:now/1000,true);
     renderer.render(scene,camera);
   }
 
@@ -642,9 +647,16 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     if(changedGeometry||settings.walk)redrawGuides=true;
     redrawMarks=redrawBrush=redrawWaterMarks=redrawWaterGesture=redrawDomain=redrawAuthor=true;
     if(changedGrid)fit();
-    clearInterval(waterTimer);
-    waterTimer=packet.surfaces.water?.length?setInterval(()=>{if(!document.hidden)schedule();},110):0;
+    const activeFlow=packet.hydrology?.outlets?.length||packet.falls?.some(fall=>fall.auto);
+    const hasWater=packet.surfaces.water?.length||packet.falls?.length;
+    const interval=hasWater?(activeFlow?42:110):0;
+    if(interval!==waterInterval){
+      clearInterval(waterTimer);
+      waterInterval=interval;
+      waterTimer=interval?setInterval(()=>{if(!document.hidden&&!reducedMotion.matches)schedule();},interval):0;
+    }
     schedule();
+    return changedGeometry;
   }
 
   function updateModels() {

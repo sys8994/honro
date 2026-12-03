@@ -2,6 +2,35 @@ import {GROUND_MATERIALS} from './map.mjs';
 
 export const CLIFF_SKIN_SLOPE=70;
 const cliffNormal=Math.cos(CLIFF_SKIN_SLOPE*Math.PI/180)**2;
+// Row-major offsets shared with ctePaintMix in the terrain shader.
+const neighbors=[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
+
+function paintNeighborhoods(paint,width,height) {
+  const stride=width*4;
+  const open=(from,to,wall)=>paint[to]>0&&!(paint[from+1]&wall);
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+    const center=(y*width+x)*4,material=paint[center];
+    if(!material)continue;
+    let mask=0,uniform=true;
+    for(let bit=0;bit<neighbors.length;bit++){
+      const [dx,dy]=neighbors[bit];
+      if(x+dx<0||x+dx>=width||y+dy<0||y+dy>=height)continue;
+      const horizontal=center+dx*4, vertical=center+dy*stride;
+      const target=horizontal+dy*stride;
+      const xWall=dx<0?1:2,yWall=dy<0?4:8;
+      // A diagonal can only contribute through two real unblocked edges.
+      // Point contacts around a void or independent cliff fan are insufficient.
+      const connected=dx&&dy?(open(center,horizontal,xWall)&&open(horizontal,target,yWall)||
+        open(center,vertical,yWall)&&open(vertical,target,xWall)):
+        open(center,target,dx?xWall:yWall);
+      if(!connected)continue;
+      mask|=1<<bit;
+      if(paint[target]!==material)uniform=false;
+    }
+    paint[center+2]=mask;
+    paint[center+3]=Number(uniform);
+  }
+}
 
 /** Build a rendering-only material field from the authored faces. */
 export function cteTerrainFinish(packet) {
@@ -41,5 +70,6 @@ export function cteTerrainFinish(packet) {
       paint[i-width*4]|=8;
     }
   }
+  paintNeighborhoods(paint,width,height);
   return {ground,steep,paint,textureWidth,textureHeight};
 }
