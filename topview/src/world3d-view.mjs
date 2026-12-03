@@ -55,7 +55,7 @@ export function rearArtilleryEye(e,start,yaw,arm=defaultArtilleryArm,shoulder){
   const side=arm*.20*(shoulder==='left'?-1:1);
   const eye=cameraEye(start,yaw,arm*.95,side,1.45*Math.min(1,arm/5));
   if(!Number.isFinite(eye.x+eye.y+eye.z))return null;
-  // The sweep controls the cutaway width. It does not displace the aiming lens.
+  // The sweep changes the cutaway width while the lens stays at the selected shoulder.
   return {position:new THREE.Vector3(eye.x,eye.z,eye.y),cutaway:!!e.sweepTerrain(start,eye,.26)};
 }
 
