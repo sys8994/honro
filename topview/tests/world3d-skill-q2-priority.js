@@ -37,19 +37,26 @@
     vfxStage(id,{cast,targets:[[x,28.5,kind,lift]],population:2,rank:4,watch:true});
     const b=e.b,start=b.active;
     e.enemyAction=()=>{};
-    let enters,leaves,lastDamage=-1,lastBusy=-1;
+    const effects=scene.projectiles3d,color=C.CLASSES[e.active.cls].color;
+    let enters,leaves,lastEffect=-1,visibleReviewFrames=0;
     for(let i=1;i<930;i++){
       tick(step);
-      const latest=vfxTrial.impactEvents.filter(o=>o.name==='worldDamage'||o.name==='fireBloom'||o.name==='worldSkillShape').length;
-      if(latest!==lastDamage){lastBusy=i;lastDamage=latest;}
-      if(b.phase==='review'&&!enters)enters={i,left:b.reviewLeft,settle:b.resolveAge,active:b.active,projectiles:b.projectiles.length};
+      if(b.phase==='review'&&!enters)enters={i,left:b.reviewLeft,active:b.active,projectiles:b.projectiles.length};
+      effects.update(e,null,color,step,i*step,id);
+      const playing=effects.hasMajorEffect(b),left=b.reviewLeft;
+      if(playing){
+        lastEffect=i;
+        if(b.phase==='review')visibleReviewFrames++;
+      }
+      e.advanceVisualReview(step,playing);
+      if(playing)assert(left===b.reviewLeft,'Review advanced while a major VFX was visible',{id,i,left});
       if(enters&&b.phase!=='review'){leaves={i,active:b.active,phase:b.phase};break;}
     }
-    const row={start,enters,leaves,lastBusy,delta:enters&&leaves?(leaves.i-enters.i)*step:null,remainingHP:e.unit(target)?.hp};
+    const observed=enters&&leaves?(leaves.i-Math.max(lastEffect,enters.i-1))*step:null;
+    const row={start,enters,leaves,lastEffect,visibleReviewFrames,observed,remainingHP:e.unit(target)?.hp};
     cases[id+'-review']=row;
-    const expected=enters&&1.4-Math.min(.25,enters.settle||0);
-    assert(enters&&leaves&&Math.abs(enters.left-expected)<1e-7&&Math.abs(row.delta-expected)<=step+1e-7&&
-      enters.active===start&&enters.projectiles===0,'Review did not hold attack results for the expected duration',row);
+    assert(enters&&leaves&&visibleReviewFrames>0&&Math.abs(enters.left-1)<1e-7&&Math.abs(observed-1)<=step+1e-7&&
+      enters.active===start&&enters.projectiles===0,'Review did not hold for one second after the last major VFX',row);
   }
   vfxStage('O14',{cast:[8,28.5,0,.36,1],rank:8,watch:true,population:6,targets:[
     [15.9,28.75,'hound'],[14.6,28.92,'boar'],[16.2,29.8,'warden'],[15.75,28.65,'crow',4.1],[20.2,28.5,'hound']
