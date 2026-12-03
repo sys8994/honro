@@ -237,7 +237,7 @@ def extend_edge_colors(image):
     return Image.fromarray(pixels)
 
 
-def impostor(name, objects, size, views):
+def impostor(name, objects, size, views, side_heights=()):
     # Bake the existing mesh directions, including the top for the battle
     # camera. Depth stays inside the original silhouette and root stays at 0.
     for obj in scene.objects:
@@ -278,14 +278,19 @@ def impostor(name, objects, size, views):
         row, col = divmod(i, 2)
         atlas.paste(extend_edge_colors(Image.open(scene.render.filepath).convert('RGBA')),
                     (col * tile, row * tile))
-        first = len(vertices)
         right = rotation @ Vector((size/2, 0, 0))
         up = rotation @ Vector((0, size/2, 0))
-        vertices.extend([center - right - up, center + right - up,
-                         center + right + up, center - right + up])
-        faces.append(tuple(range(first, first + 4)))
-        uv.extend(((col/2, (1-row)/2), ((col+1)/2, (1-row)/2),
-                   ((col+1)/2, (2-row)/2), (col/2, (2-row)/2)))
+        levels = [0, 1]
+        if side_heights and up.z > size/3:
+            levels[1:1] = [(height - center.z + up.z)/(2*up.z) for height in side_heights]
+        for lower, upper in zip(levels, levels[1:]):
+            bottom, top = (2*lower-1)*up, (2*upper-1)*up
+            first = len(vertices)
+            vertices.extend((center-right+bottom, center+right+bottom,
+                             center+right+top, center-right+top))
+            faces.append(tuple(range(first, first + 4)))
+            v0, v1 = (1-row+lower)/2, (1-row+upper)/2
+            uv.extend(((col/2, v0), ((col+1)/2, v0), ((col+1)/2, v1), (col/2, v1)))
 
     mesh = bpy.data.meshes.new(name + ' mesh')
     mesh.from_pydata(vertices, [], faces)
@@ -332,7 +337,9 @@ def make_pine():
 
     card = impostor('Red pine baked canopy', [trunk, canopy], 5.66,
                     [((-.08, 0, 2.58), (0, -1, 0)), ((0, .08, 2.58), (1, 0, 0)),
-                     ((-.08, .08, 3.76), (0, 0, 1))])
+                     ((-.08, .08, 3.76), (0, 0, 1))],
+                    # Upright cards sample the root, lower kink and upright stem.
+                    side_heights=(0, .55, 1.45, 2.19))
     export('pine', 3, [card])
 
 

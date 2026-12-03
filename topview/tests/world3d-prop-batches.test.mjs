@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {THREE} from '../characters/world-api.mjs';
+import {createCameraCutaway} from '../src/world3d-camera-cutaway.mjs';
 import {propShadowLayer,worldPropBatches} from '../src/world3d-prop-batches.mjs';
+import {vegetationCoefficients} from '../src/world3d-vegetation-deform.mjs';
 
 const part=tier=>{
   const model=new THREE.Mesh(new THREE.BoxGeometry(2,5,2),new THREE.MeshStandardMaterial());
@@ -115,6 +117,90 @@ test('a structure bounds hit does not block a clear ray through its opening',asy
   assert.equal(props.pick(ray)?.id,'gate');
   ray.origin.set(0,3.65,8);
   assert.equal(props.pick(ray)?.id,'gate');
+});
+
+test('cutaway filters each proxy intersection while still finding subsequent opaque cover',async()=>{
+  const group=new THREE.Group();
+  const props=worldPropBatches(group,(...args)=>{
+    const description=describe(...args);
+    return {...description,kind:'rock'};
+  });
+  await props.setMap(map([row('front',0),row('back',0,-4)]),{});
+  const caster=new THREE.Raycaster(new THREE.Vector3(0,2.2,8),new THREE.Vector3(0,0,-1));
+  const {ray}=caster;
+  assert.equal(props.pick(ray)?.id,'front');
+  const exit=props.pick(ray,20,p=>p.z<0);
+  assert.equal(exit.id,'front');
+  assert.ok(exit.point.z<0);
+  assert.equal(props.pick(ray,20,p=>p.z< -2)?.id,'back');
+  const visible=hits=>hits.find(hit=>hit.point.z< -2);
+  assert.equal(props.visualOccluded(caster,visible,9.5),false);
+  assert.equal(props.visualOccluded(caster,visible,20),true);
+});
+
+test('deformation updates only touched attributes and survives swap, growth and cutaway LOD transitions',async()=>{
+  const group=new THREE.Group(),terrain={};
+  const source=tiers[0][0].material;
+  const original=source.onBeforeCompile,key=source.customProgramCacheKey();
+  source.onBeforeCompile=shader=>{shader.uniforms.sourceHook={value:1};};
+  try{
+    const props=worldPropBatches(group,(map,terrain,entity)=>({
+      ...describe(map,terrain,entity),kind:'pine',coefficients:vegetationCoefficients('pine',entity),
+    }),{shadows:true});
+    const variant=(n,tint)=>({...row(String(n),n),cteAnchor:{
+      vegetationPose:{normal:{x:1,y:0,z:0},embed:.05},
+      variation:{profile:'red-pine',version:1,seed:n,strength:1,parameters:{bend:.44,tint}},
+    }});
+    const objects=map(Array.from({length:8},(_,n)=>variant(n,n*.1)));
+    await props.setMap(objects,terrain);
+    const install=createCameraCutaway().install;
+    props.installCutaway(install);
+    const first=group.children.find(mesh=>!mesh.castShadow);
+    const shader={vertexShader:'#include <begin_vertex>\n#include <project_vertex>',
+      fragmentShader:'#include <color_fragment>\n#include <alphatest_fragment>',uniforms:{}};
+    first.material.onBeforeCompile(shader);
+    assert.equal(shader.uniforms.sourceHook.value,1);
+    assert.match(shader.vertexShader,/honroVegFrame/);
+    assert.match(shader.vertexShader,/vCutWorld/);
+    assert.match(first.material.customProgramCacheKey(),/vegetation:pine:color\|camera-cutaway/);
+    assert.notEqual(first.material,source);
+    assert.ok(!source.customProgramCacheKey().includes('camera-cutaway'));
+    assert.match(group.children.find(mesh=>mesh.castShadow).customDepthMaterial.customProgramCacheKey(),/vegetation:pine:depth/);
+
+    first.instanceMatrix.clearUpdateRanges();
+    const {propDeform,propContact}=first.geometry.attributes;
+    propDeform.clearUpdateRanges();
+    propContact.clearUpdateRanges();
+    await props.updateObjects(objects,terrain,{upsert:[variant(3,-.8)]});
+    assert.deepEqual(first.instanceMatrix.updateRanges,[]);
+    assert.deepEqual(propDeform.updateRanges,[]);
+    assert.deepEqual(propContact.updateRanges,[{start:12,count:4}]);
+    assert.equal(propContact.array[15],Math.fround(-.8));
+    await props.updateObjects(objects,terrain,{upsert:[variant(8,.7)]});
+    const grown=group.children.find(mesh=>!mesh.castShadow);
+    assert.notEqual(grown,first);
+    assert.equal(grown.material,first.material);
+    assert.equal(grown.geometry.getAttribute('position'),first.geometry.getAttribute('position'));
+    assert.equal(grown.geometry.attributes.propContact.array[15],Math.fround(-.8));
+    await props.updateObjects(objects,terrain,{remove:['0']});
+    assert.equal(grown.userData.objectIds[0],'8');
+    assert.equal(grown.geometry.attributes.propContact.array[3],Math.fround(.7));
+
+    const camera=new THREE.OrthographicCamera(-30,30,30,-30,.1,200);
+    camera.position.set(0,2.5,75);
+    camera.lookAt(0,2.5,0);
+    props.updateCamera(camera,100);
+    const moved=group.children.find(mesh=>!mesh.castShadow&&mesh.count);
+    assert.notEqual(moved,grown);
+    assert.match(moved.material.customProgramCacheKey(),/\|camera-cutaway/);
+    const slot=moved.userData.objectIds.indexOf('3');
+    assert.equal(moved.geometry.attributes.propContact.array[slot*4+3],Math.fround(-.8));
+    assert.equal(props.stats().deformedInstances,8);
+    props.dispose();
+  }finally{
+    source.onBeforeCompile=original;
+    assert.equal(source.customProgramCacheKey(),key);
+  }
 });
 
 test('late async completion after scene disposal cannot repopulate a group',async()=>{

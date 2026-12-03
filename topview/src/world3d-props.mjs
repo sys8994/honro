@@ -1,7 +1,9 @@
 import {THREE, GLTFLoader} from '../characters/world-api.mjs';
 import {loadPropVariant,objectFinish} from './world3d-object-art.mjs';
-import {worldPropBatches} from './world3d-prop-batches.mjs';
+import {clonePropMaterial,worldPropBatches} from './world3d-prop-batches.mjs';
 import {propLods} from './world3d-prop-lods.mjs';
+import {vegetationProfile} from './cte/vegetation.mjs';
+import {vegetationCoefficients} from './world3d-vegetation-deform.mjs';
 
 const folder = new URL('../assets/world3d/props/', import.meta.url);
 const act1Folder = new URL('../assets/world3d/act1/', import.meta.url);
@@ -23,6 +25,7 @@ const visualSize = {
   stump: [52, 1.06],
 };
 const span = {bridge_ne: 10.544, bridge_se: 10.852};
+const vegetationKinds={'red-pine':'pine','mountain-stone':'rock',undergrowth:'shrub'};
 const bridgeDeckClearance = .025;
 let assetsPromise;
 const act1Assets=new Map();
@@ -212,7 +215,8 @@ function sceneryTransform(map, terrain, object) {
   const [referenceWidth, modelSize] = proportions;
   const size = modelSize * object.width / referenceWidth;
   if (asset === 'shrub') at.y -= size * .086;
-  const slope = asset === 'shrub' ? terrain.normalAt(object.x * map.cell, object.y * map.cell) : null;
+  const slope = asset==='shrub'&&anchor?.slopeAdapt!==false&&!anchor?.vegetationPose
+    ?terrain.normalAt(object.x*map.cell,object.y*map.cell):null;
   const yaw = cteYaw??(asset === 'shrub' || asset === 'stump' ? phase : 0);
   return {key: asset, at, yaw, slope, scale: [size, size, size]};
 }
@@ -292,7 +296,26 @@ export function createWorldPropBatches(group,art,options={}){
   const controller=worldPropBatches(group,async(map,terrain,object)=>{
     const transform=sceneryTransform(map,terrain,object);
     const tiers=await (profileFor(object.modelAsset??object.asset)??fallbackFor(transform.key,terrain));
-    return {transform,tiers,shadow:tiers[Math.min(2,tiers.length-1)]};
+    const profile=vegetationProfile(object.asset)??vegetationProfile(object.modelAsset);
+    const kind=profile&&vegetationKinds[profile.id];
+    const pose=kind&&object.cteAnchor?.vegetationPose;
+    if(pose){
+      const {x,y,z}=pose.normal,normal=new THREE.Vector3(x,z,y);
+      transform.at.addScaledVector(normal,-pose.embed);
+      if(profile.mode==='surface-align'){
+        if(transform.key==='shrub'){
+          // The old shrub's mesh starts .086 m above its model origin.
+          const rise=transform.scale[1]*.086;
+          transform.at.y+=rise;
+          transform.at.addScaledVector(normal,-rise);
+        }
+        transform.slope=normal;
+      }
+    }
+    const authored=object.cteAnchor?.variation;
+    const variation=authored?.profile===profile?.id&&authored?.version===profile?.version?authored:undefined;
+    const coefficients=kind?vegetationCoefficients(kind,{vegetationPose:pose,variation},transform.yaw):null;
+    return {transform,tiers,kind,coefficients,shadow:tiers[Math.min(2,tiers.length-1)]};
   },{
     ...options,
     releaseMaterials,
@@ -435,9 +458,7 @@ async function buildLegacyWorldProps(map, group, terrain, art, animatedGate) {
     let material=cutawayMaterials.get(source);
     if(!material){
       // The GLB library shares source materials with the editor and other scenes.
-      material=source.clone();
-      material.onBeforeCompile=source.onBeforeCompile;
-      material.customProgramCacheKey=source.customProgramCacheKey.bind(source);
+      material=clonePropMaterial(source);
       install(material);
       cutawayMaterials.set(source,material);
     }

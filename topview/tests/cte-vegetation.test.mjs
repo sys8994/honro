@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import {createMap} from '../editor/terrain-edit.mjs';
-import {buildCtePacket,cliffAttachmentAt,serializeCteMap,loadCteMap} from '../src/cte/map.mjs';
+import {buildCtePacket,cliffAttachmentAt,serializeCteMap,loadCteMap,previewCteFlood} from '../src/cte/map.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {createCteMovement} from '../src/cte/movement.mjs';
 import {remapCliffAttachment,vegetationRandom,vegetationVariation} from '../src/cte/vegetation.mjs';
@@ -50,6 +50,19 @@ test('slope-adaptive roots align to terrain through 70 degrees without changing 
     const movement=createCteMovement(packet,buildWorldCollision(packet));
     assert.equal(movement.canStand(movement.surfaceAt(4,7),.25),angle<=35);
   }
+});
+
+test('adaptive roots use the submerged terrain, while movement retains the 0.5m depth limit',()=>{
+  const map=gridMap();
+  map.terrain.heights.fill(-.65);
+  const {seed,cells,halves}=previewCteFlood(map,{x:5,y:5},0);
+  map.water.push({id:'pool',seed,cells,halves,level:0,flow:[0,0]});
+  map.entities.push(plant('wet','shrub',5,5,{slopeAdapt:true}));
+  const packet=buildCtePacket(map,catalog);
+  assert.equal(packet.placements[0].z,-.65);
+  assert.deepEqual(packet.placements[0].vegetationPose.normal,{x:0,y:0,z:1});
+  const movement=createCteMovement(packet,buildWorldCollision(packet));
+  assert.match(movement.standIssue(movement.surfaceAt(4,5),.25),/water exceeds the walk depth/);
 });
 
 test('cliff anchor stays on the exposed face and keeps separate physical heights across edits',()=>{
