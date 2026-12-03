@@ -78,6 +78,48 @@ def check_crew(page):
     return positions
 
 
+def check_skill_spacing(page):
+    spacing = page.evaluate("""()=>{
+      const box=selector=>document.querySelector(selector).getBoundingClientRect();
+      const preview=box('.ui3b-preview-frame'), copy=box('.ui3b-skill-copy');
+      const summary=document.querySelector('.ui3b-skill-summary');
+      const range=document.createRange();
+      range.selectNodeContents(summary);
+      const lines=[...range.getClientRects()];
+      const values=box('.ui3b-skill-values');
+      return {
+        previewGap:Math.max(copy.left-preview.right,copy.top-preview.bottom),
+        descriptionLines:lines.length,
+        descriptionGap:values.top-Math.max(...lines.map(line=>line.bottom)),
+        summaryHeight:summary.clientHeight,
+        summaryScroll:summary.scrollHeight,
+        valuesHeight:values.height,
+        visibleValues:[...document.querySelectorAll('.ui3b-skill-values .maintenance-values > div')]
+          .map(row=>row.getBoundingClientRect()).filter(row=>row.height>0&&row.bottom<=values.bottom+.5).length
+      };
+    }""")
+    assert spacing['previewGap'] >= 12 and spacing['descriptionGap'] >= 8, spacing
+    assert spacing['summaryHeight'] == spacing['summaryScroll'] and spacing['visibleValues'] == 2, spacing
+    return spacing
+
+
+def check_inventory_spacing(page):
+    spacing = page.evaluate("""()=>{
+      const scroll=document.querySelector('.ui3b-inventory-scroll');
+      const viewport=scroll.getBoundingClientRect();
+      const cells=[...scroll.querySelectorAll('.ui3b-bag button')].map(cell=>cell.getBoundingClientRect());
+      const firstRow=cells.filter(cell=>cell.top===cells[0].top);
+      return {
+        columns:firstRow.length,
+        firstRowBottom:viewport.bottom-firstRow[0].bottom,
+        unusedRight:viewport.left+scroll.clientWidth-firstRow.at(-1).right
+      };
+    }""")
+    assert spacing['columns'] >= 5 and spacing['firstRowBottom'] >= 0, spacing
+    assert abs(spacing['unusedRight']) <= 1, spacing
+    return spacing
+
+
 def press_actor(page, cls, touch=False):
     target = page.locator(f'.maintenance-rest-pane .rest-person[data-class={cls}]')
     box = target.bounding_box()
@@ -251,6 +293,7 @@ def matrix(browser, url, out, touch):
         preview(page,'A14','p.fired')
         active=coordinates(page)
         check_actions(page)
+        skill_spacing=check_skill_spacing(page)
         shot(page,out,f'{w}-skill-detail')
         press(page,'[data-action=maintenance-rank][data-id="1"]',touch)
         delta=stable(active,coordinates(page),f'{w} detail rank')
@@ -262,6 +305,7 @@ def matrix(browser, url, out, touch):
         tab(page,'equipment',touch)
         inventory=coordinates(page)
         check_actions(page)
+        inventory_spacing=check_inventory_spacing(page)
         if page.locator('[data-action=maintenance-equipment-party]').is_visible():
             press(page,'[data-action=maintenance-equipment-party]',touch)
             assert page.locator('.ui3b-party-dialog .ui3b-socket').count()==8
@@ -270,13 +314,25 @@ def matrix(browser, url, out, touch):
         press(page,'[data-action=maintenance-equipment-focus]',touch)
         item=coordinates(page)
         check_actions(page)
+        _, copy_top, _, copy_height = item['item-copy']
+        _, actions_top, _, actions_height = item['item-actions']
+        detail_bottom = item['item-detail'][1] + item['item-detail'][3]
+        assert copy_height >= 64 and copy_top + copy_height <= actions_top, (w, item)
+        assert actions_top + actions_height <= detail_bottom, (w, item)
         shot(page,out,f'{w}-item-detail')
         tab(page,'training',touch)
         training=coordinates(page)
         check_actions(page)
+        assert page.locator('.ui3b-training-scroll').evaluate("""el=>{
+          const traits=el.querySelector('.ui3b-traits');
+          return traits.getBoundingClientRect().bottom<=el.getBoundingClientRect().bottom
+            && [...traits.querySelectorAll('dt,dd')].every(line=>line.scrollWidth<=line.clientWidth+1);
+        }
+        """), w
         shot(page,out,f'{w}-training')
         data[str(w)]={'viewport':[w,h], 'actors':visible,'rail':before,'detail':active,
-                      'inventory':inventory,'item':item,'training':training,'rankDelta':delta,'railDelta':list_delta}
+                      'inventory':inventory,'item':item,'training':training,'rankDelta':delta,'railDelta':list_delta,
+                      'skillSpacing':skill_spacing,'inventorySpacing':inventory_spacing}
     record_health(page,events)
     page.close()
     return {'matrix':data,**events}

@@ -246,6 +246,7 @@ function pilotDetail(app, state, id) {
   const train = talent && C.trainReason(h, id), refund = talent && C.untrainReason(h, id);
   const unlock = s?.ultimate && C.ultimateProgress(h, app.cls);
   const status = state.pickSlot ? '위에서 장착할 칸을 고르세요.' : [train, rank && refund].filter(Boolean).map(localReason).join(' · ');
+  const progress = unlock ? `${unlock.learned} / ${unlock.total} 계열 수련` : s?.passive ? '미적용 → 적용' : '';
   const description = id === 'A14' ?
     `먼 표적을 노리는 정밀 사격입니다. 목표 원에 직접 맞히면 피해가 ${C.precisionFactor(s)}배가 됩니다.` :
     pilotSummaries[id] || G.HonroTopview.maintenanceSkillPresentation?.[id]?.desc || s?.desc;
@@ -260,6 +261,7 @@ function pilotDetail(app, state, id) {
         </div>
         ${button('rank', '+', `data-id="1" data-skill="${id ?? ''}"`, `${label('수련점 1 투자')} ${!talent || train || state.slot ? 'disabled' : ''}`)}
       </div>
+      ${button('skill-info', 'ⓘ', '', `${label('효과와 사용법')} class="ui3b-icon-button" data-anchor="skill-info" ${s && !state.slot ? '' : 'disabled'}`)}
     </header>
     <div class="ui3b-skill-board">
       <div class="ui3b-preview-frame" data-anchor="skill-preview">
@@ -274,13 +276,11 @@ function pilotDetail(app, state, id) {
       <div class="ui3b-skill-copy">
         <p class="ui3b-skill-summary" data-anchor="skill-summary">${esc(description)}</p>
         <div class="ui3b-skill-values" data-anchor="skill-values">${s ? skillEffects(id, rank) : ''}</div>
-        <footer data-anchor="skill-info">
-          <span>${unlock ? `${unlock.learned} / ${unlock.total} 계열 수련` : s?.passive ? '미적용 → 적용' : ''}</span>
-          ${button('skill-info', 'ⓘ', '', `${label('효과와 사용법')} class="ui3b-icon-button" ${s && !state.slot ? '' : 'disabled'}`)}
-        </footer>
       </div>
     </div>
-    <p class="ui3b-skill-status" data-anchor="skill-status" aria-live="polite">${esc(status)}</p>
+    <div class="ui3b-skill-status" data-anchor="skill-status" aria-live="polite">
+      <span title="${esc(status)}">${esc(status)}</span><span>${esc(progress)}</span>
+    </div>
     ${state.slot > 0 ? slotPicker(app,state.slot) : ''}
   </article>`;
 }
@@ -293,6 +293,8 @@ function pilotSkills(app) {
     ${pilotLoadout(app,state,id)}
     <nav class="ui3b-lines ui3b-branches" aria-label="기예 계열" data-anchor="skill-branches">
       ${C.BRANCHES[cls].map((entry, i) => button('branch', esc(entry.name), `data-id="${i}"`, pressed(branch === i))).join('')}
+      ${button('special', '비기', `data-skill="${ultimate ?? ''}"`,
+        `class="ui3b-special" data-anchor="skill-special" ${ultimate ? `title="${esc(C.SKILLS[ultimate].name)}"` : 'disabled'}`)}
     </nav>
     <div class="ui3b-medallions" data-anchor="skill-medallions">
       ${nodes.map(({id:key, prereq}, i) => {
@@ -300,10 +302,6 @@ function pilotSkills(app) {
         return skillTile(key,text,id === key,`data-action="maintenance-skill" data-skill="${key}" ${label(C.SKILLS[key].name + ' · ' + text)}
           ${prereq === nodes[i-1]?.id && prereq ? 'data-prerequisite' : ''}`,status,72);
       }).join('')}
-    </div>
-    <div class="ui3b-special" data-anchor="skill-special">
-      ${button('special', '비기', `data-skill="${ultimate ?? ''}"`,
-        ultimate ? `title="${esc(C.SKILLS[ultimate].name)}"` : 'disabled')}
     </div>
     ${pilotDetail(app,state,id)}
   </section>`;
