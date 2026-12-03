@@ -57,7 +57,7 @@ jobs:
               entries[path] = path
           for path in [Path('topview/src/act1-cutscenes.mjs'), *Path('topview/src').glob('cutscene-*.mjs')]:
               entries[path.as_posix()] = path.as_posix()
-          for path in ['topview/typography.css','topview/ui3b.css','topview/maintenance.css',
+          for path in ['topview/typography.css','topview/ui3b.css','topview/maintenance.css','topview/src/maintenance.mjs',
                        *[f'topview/assets/ui3b/{file.name}' for file in Path('topview/assets/ui3b').glob('*.webp')]]:
               entries[path] = path
           for path in Path('topview/assets/ui').glob('*.svg'):
@@ -161,6 +161,9 @@ jobs:
       - name: Exercise public Full 3D practice on touch input
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
         run: python topview/tests/public_test.py topview/tests/m35_practice.py --mobile --base "${PUBLIC_ROOT}HONRO.html" --out _local/public-entry/m35-practice-touch
+      - name: Prepare equipment in a mobile rest and resume the saved battle unchanged
+        if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
+        run: python topview/tests/public_test.py topview/tests/ui3c_equipment.py --touch --base "${PUBLIC_ROOT}HONRO.html" --out _local/public-entry/ui3c-equipment
       - name: Verify actual flight history and impact art in production
         if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
         run: python topview/tests/public_test.py topview/tests/world3d-vfx.py --cases A01,M02,O01 --base "${PUBLIC_ROOT}topview/world3d.html" --out _local/public-entry/m35-vfx

@@ -54,15 +54,25 @@ for(const input of inputs){
   const controlProfile=plain(input.profile);controlProfile.honroBattle=null;controlProfile.upgradeNotice=true;
   const control=h.load(controlProfile);control.launch(id);h.finish(control);const expectedBattle=plain(control.engine.b),expectedProfile=plain(control.profile);
   app=h.load(input.profile);const expectedLoaded=plain(input.profile);expectedLoaded.settings={...g.AppRegression.fresh().settings,...expectedLoaded.settings};expectedLoaded.honroBattle=null;expectedLoaded.honroMapRestart=id;expectedLoaded.upgradeNotice=true;
-  assert.deepEqual(plain(app.profile),expectedLoaded,'obsolete-map load discards only the snapshot plus the explicitly expected restart/default-setting fields');
+  expectedLoaded.schema=5;
+  g.HonroAct23V4.migratePresentation(expectedLoaded);
+  g.HonroEquipment.migrate(expectedLoaded);
+  const runId=app.profile.equipment.runId;
+  assert.match(runId,/^eq-[a-z0-9]+-[a-z0-9]+$/);
+  expectedLoaded.equipment.runId=expectedProfile.equipment.runId=runId;
+  assert.deepEqual(plain(app.profile),plain(expectedLoaded),'obsolete-map load discards only the snapshot plus the explicitly expected restart/default-setting fields');
   app.continue();h.finish(app);const b=app.engine.b;
   assert.equal(b.honroStage,id);assert.equal(b.honroCampaignMapRevision,g.HonroCampaignMapRevision.current(id));assert.equal(b.round,1);assert.equal(b.spBalanceRevision,C.SP_BALANCE_REVISION);
   assert.notEqual(b.session,before.session);assert.match(b.session,new RegExp('^honro-map-stage-'+id+'-[0-9]+$'));
-  // Session is the only nondeterministic new-entry field. Validate it above, then compare everything else in full.
-  expectedBattle.session=b.session;expectedProfile.honroBattle.session=b.session;
+  // Validate the generated session and clear-report identities before comparing the full new entry.
+  assert.match(b.honroReport.attempt,new RegExp('^'+b.session+'-[0-9]+-[0-9]+$'));
+  expectedBattle.session=expectedProfile.honroBattle.session=b.session;
+  expectedBattle.honroReport.attempt=expectedProfile.honroBattle.honroReport.attempt=b.honroReport.attempt;
   assert.deepEqual(plain(b),expectedBattle,'obsolete-map Continue equals a complete canonical current-map entry');
   assert.deepEqual(plain(app.profile),expectedProfile,'restart profile equals canonical entry, including precise journal/narrative updates');
-  assert.deepEqual(plain(b.heroes),before.heroes);assert.deepEqual(plain(app.profile.heroes),input.profile.heroes);assert.deepEqual(plain(app.profile.loadouts),input.profile.loadouts);assert.deepEqual(plain(app.profile.cleared),input.profile.cleared);
+  assert.deepEqual(plain(b.heroes),plain(expectedLoaded.heroes));
+  assert.deepEqual(plain(app.profile.heroes),plain(expectedLoaded.heroes));
+  assert.deepEqual(plain(app.profile.equipment),plain(expectedLoaded.equipment));assert.deepEqual(plain(app.profile.loadouts),input.profile.loadouts);assert.deepEqual(plain(app.profile.cleared),input.profile.cleared);
   const ledger=plain(before.honroGrowth.ledger);ledger.stages[id].policy??=3;
   assert.deepEqual(plain(b.honroGrowth.ledger),ledger,'all paid combat XP, limits and completed-stage rewards survive; only the legacy policy tag is added');assert.deepEqual(plain(app.profile.honroGrowth),ledger);
   if(id===23)assert.deepEqual(plain(b.items),before.items,'this original fixture loses no inventory on map restart');
@@ -91,7 +101,7 @@ for(const input of inputs){
  app.export();await h.import(await h.exported());const completed=growthView(app.profile);app.continue();assert.deepEqual(growthView(app.profile),completed,'completed rewards and allocation survive import and Continue');
  assert.equal(hash(await readFile(input.file)),input.sha,'original input file remains byte-identical');
  const topCounts={};for(const path of mapChanges){const key=path.split('.')[0];topCounts[key]=(topCounts[key]||0)+1;}
- rows.push({name:input.name,stage:id,sourceRound:before.round,sourceMapRevision:before.honroCampaignMapRevision??null,currentMapRevision:g.HonroCampaignMapRevision.current(id),mapRestartExpected:obsolete,inputSha:input.sha,sourceExportSha:input.file===fixture?bundled.sourceSha256:input.sha,stats:sp.stats,spChangedPaths:sp.changedPaths,mapRestartChangedTopLevelCounts:topCounts,currentSnapshot:{round:current.round,phase:current.phase,items:current.items,projectiles:current.projectiles.length},checks:['pure SP adapter retains every non-derived field and resource fraction','obsolete map discarded with exact load/default fields','restart equals canonical current-map battle/profile except validated session ID','real current-map App Continue runs SP migration without other battle changes','paid ledger and all completed rewards preserved','three exact current-map mount/export/import/Continue repeats with spent items, wounds and a real in-flight shot','retry preserves XP/SP/equipment/paid ledger','completion and duplicate outcome/import cannot repay rewards','original bytes and SHA preserved']});
+ rows.push({name:input.name,stage:id,sourceRound:before.round,sourceMapRevision:before.honroCampaignMapRevision??null,currentMapRevision:g.HonroCampaignMapRevision.current(id),mapRestartExpected:obsolete,inputSha:input.sha,sourceExportSha:input.file===fixture?bundled.sourceSha256:input.sha,stats:sp.stats,spChangedPaths:sp.changedPaths,mapRestartChangedTopLevelCounts:topCounts,currentSnapshot:{round:current.round,phase:current.phase,items:current.items,projectiles:current.projectiles.length},checks:['pure SP adapter retains every non-derived field and resource fraction','obsolete map discarded with exact load/default fields','restart equals canonical current-map battle/profile except validated session and clear-report IDs','real current-map App Continue runs SP migration without other battle changes','paid ledger and all completed rewards preserved','three exact current-map mount/export/import/Continue repeats with spent items, wounds and a real in-flight shot','retry preserves XP/SP/equipment/paid ledger','completion and duplicate outcome/import cannot repay rewards','original bytes and SHA preserved']});
  console.log('PASS',input.name,'SP-only migration; explicit map-revision contract; exact current-map repeats; retry and once-only rewards');
 }
 assert.equal(hash(await readFile(fixture)),fixtureSha);

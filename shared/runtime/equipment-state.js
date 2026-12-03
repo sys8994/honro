@@ -96,11 +96,10 @@ function equipLockReason(app){
  if(!['camp','rest'].includes(app.screen))return '휴식터에서 장착할 수 있습니다.';
  if(app.profileStore?.locked)return '저장 기록을 복구한 뒤 장착할 수 있습니다.';
  if(G.HonroSplitCampaign?.locked(app.profile))return '동행이 합류한 휴식터에서 교환할 수 있습니다.';
- // Camp/rest is the real screen boundary. restStageId only records an explicit
- // journey-book visit and is deliberately absent after ordinary resultContinue.
- // Inspect both sources: a stale practice engine cannot hide a suspended campaign.
- const battles=[app.engine?.b,app.profile.honroBattle];
- if(battles.some(b=>b&&!b.honroCustom&&b.mode!=='practice'&&!['won','lost'].includes(b.phase)))return '전투를 마친 뒤 교환할 수 있습니다.';
+ const inProgress=b=>b&&!b.honroCustom&&b.mode!=='practice'&&!['won','lost'].includes(b.phase);
+ const saved=app.profile.honroBattle;
+ if(inProgress(app.engine?.b)||inProgress(saved)&&
+    (app.engine||!G.HonroRestJourney?.canSuspend(app.profile,saved)))return '전투를 마친 뒤 교환할 수 있습니다.';
  return '';
 }
 function canEquip(app){return !equipLockReason(app);}

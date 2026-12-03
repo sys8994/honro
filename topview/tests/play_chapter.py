@@ -32,17 +32,17 @@ def aim_relative_pad(page, touch, angle):
         if abs(before['delta'])>.7:
             steer(before['delta'],.075)
             page.wait_for_function('a=>HonroApp.engine.active.angle!==a',arg=before['angle'])
-            for _ in range(8):
+            for _ in range(12):
                 delta=page.evaluate(state,angle)['delta']
-                if abs(delta)<=.7:
+                if abs(delta)<=1.4:
                     break
-                steer(delta,min(.60,max(.075,abs(delta)/75)))
-                # A dispatched touch can span several render frames. Re-read
-                # the direction if the heading crossed the target meanwhile.
+                steer(delta,min(.60,max(.04,abs(delta)/90)))
                 page.wait_for_function('''([a,sign,tolerance])=>{
                   const remaining=(a-HonroApp.engine.active.angle+540)%360-180;
                   return remaining*sign<=tolerance;
-                }''',arg=[angle,1 if delta>0 else -1,max(.7,abs(delta)*.28)])
+                }''',arg=[angle,1 if delta>0 else -1,max(1.05,abs(delta)*.28)])
+                # Settle the input before measuring and correcting residual error.
+                send('touchMove')
     finally:
         send('touchEnd')
     after=page.evaluate(state,angle)

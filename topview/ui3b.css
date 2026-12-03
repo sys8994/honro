@@ -590,7 +590,7 @@
   gap: var(--space-4);
   align-self: start;
   box-sizing: border-box;
-  block-size: min(100%, var(--item-detail-height,384px));
+  block-size: min(100%, var(--item-detail-height,364px));
   padding: 0 var(--space-12) var(--space-8);
 }
 .ui3b-item-detail > header {
@@ -607,8 +607,8 @@
   background: #131512 url('./assets/ui3b/surface.webp') center / cover;
 }
 .ui3b-item-visual img {
-  width: var(--item-art-size,112px);
-  height: var(--item-art-size,112px);
+  width: var(--item-art-size,124px);
+  height: var(--item-art-size,124px);
   object-fit: contain;
 }
 .ui3b-item-copy {
@@ -761,8 +761,8 @@
   .ui3b-gear {
     --party-height: 64px;
     --item-art-height: 104px;
-    --item-art-size: 88px;
-    --item-detail-height: 352px;
+    --item-art-size: 100px;
+    --item-detail-height: 336px;
   }
   .ui3b-party-row { display: none; }
   .ui3b-party-compact {
@@ -858,7 +858,7 @@
   @container (max-width: 645px) {
     .ui3b-page[data-tab=equipment][data-view=detail] .ui3b-gear {
       --item-art-height: 72px;
-      --item-art-size: 64px;
+      --item-art-size: 72px;
       --item-lines: 4;
       grid-template: "board" minmax(0,1fr) / minmax(0,1fr);
     }
@@ -902,7 +902,7 @@
     }
   }
   .ui3b-item-detail {
-    --item-art-size: 64px;
+    --item-art-size: 72px;
     --item-lines: 4;
     grid-template: "title title title" 44px "art copy copy" minmax(0,1fr)
       "transfer transfer actions" 44px / 72px minmax(0,1fr) minmax(0,1.2fr);

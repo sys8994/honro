@@ -416,7 +416,7 @@ function workspace(app) {
         <span>변경을 기록에 저장하지 못했습니다.</span>${button('save', '다시 저장')}</div>` : ''}
       ${tab === 'skills' ? skills(app) : tab === 'equipment' ?
         G.HonroEquipmentUI.maintenancePanel(app) : training(app, hero)}
-      ${app.profile.honroBattle ? '<details class="maintenance-more"><summary>진행 중인 전투</summary><p>수련과 기예 변경은 다시 걷기나 다음 장부터 적용됩니다. 이어서 걷기는 저장된 전투 상태와 기예를 사용합니다.</p></details>' : ''}
+      ${app.profile.honroBattle ? '<details class="maintenance-more"><summary>진행 중인 전투</summary><p>수련·기예·장비 변경은 새 전투부터 적용됩니다. 재개는 저장된 전투 상태와 장비를 사용합니다.</p></details>' : ''}
     </div>`;
 }
 
@@ -727,7 +727,7 @@ export function handleMaintenance(app, el) {
       if (pilot()) openParty(app);
       return true;
     case 'maintenance-suspended':
-      if (pilot()) app.open('<h2>진행 중인 전투</h2><p>수련과 기예 변경은 다시 걷기나 다음 장부터 적용됩니다. 이어서 걷기는 저장된 전투 상태와 기예를 사용합니다.</p>', 'ui3b-info-dialog');
+      if (pilot()) app.open('<h2>진행 중인 전투</h2><p>수련·기예·장비 변경은 새 전투부터 적용됩니다. 재개는 저장된 전투 상태와 장비를 사용합니다.</p>', 'ui3b-info-dialog');
       return true;
     case 'maintenance-confirm':
       app.maintenance.confirm = id;

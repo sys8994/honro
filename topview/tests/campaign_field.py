@@ -48,7 +48,7 @@ def ready(p):
     raise AssertionError(p.locator('body').inner_text()[-420:])
 def snapshot(p):
     return p.evaluate("""()=>{const a=HonroApp,e=a.engine,b=e.b,s=HonroObjectives.state(b,a.stage),u=e.active;
-      return {chapter:b.honroStage,revision:b.tvTerrainRevision,round:b.round,stage:a.stage.name,active:u?.id,phase:b.phase,
+      return {chapter:b.honroStage,session:b.session,revision:b.tvTerrainRevision,round:b.round,stage:a.stage.name,active:u?.id,phase:b.phase,
         roster:b.units.filter(u=>u.side===1&&!u.honroObjectiveTarget&&!u.dead).length,actors:b.units.filter(u=>!u.side&&!u.summoned).map(u=>u.id),objective:s.summary,
         x:u?.x,y:u?.y,move:u?.moveLeft,shots:b.shot||0,cast:b.units.length};}""")
 with sync_playwright() as pw:
@@ -168,12 +168,19 @@ with sync_playwright() as pw:
                 row['released']=snapshot(p)['shots']
                 ready(p)
                 saved=snapshot(p)
-                p.wait_for_function('id=>HonroApp.profile.honroBattle?.honroStage===id',arg=id)
+                p.wait_for_function('''expected=>{
+                  const b=JSON.parse(localStorage.getItem(HonroTopview.profileKey))?.honroBattle;
+                  return b?.honroStage===expected.chapter&&b.session===expected.session&&
+                    b.round===expected.round&&b.phase===expected.phase&&b.shot===expected.shots;
+                }''',arg=saved)
                 p.reload(wait_until='domcontentloaded');enter_chapter(p,args.mobile);ready(p)
                 restored=snapshot(p);row['resume']=restored
                 p.wait_for_function("!document.querySelector('#turn-banner:not([hidden]),#equipment-acquired:not([hidden])')")
                 p.screenshot(path=str(args.out/f'{id:02}-{mode}-resumed.jpg'),type='jpeg',quality=82)
-                assert restored['chapter']==id and restored['actors']==saved['actors'] and restored['shots']==saved['shots'],(saved,restored)
+                for key in ('chapter','session','revision','round','active','actors','shots'):
+                    assert restored[key]==saved[key],(key,saved,restored)
+                for key in ('x','y','move'):
+                    assert abs(restored[key]-saved[key])<.05,(key,saved,restored)
             assert not row['errors'],row['errors']
             row['ok']=True
         except Exception as exc:

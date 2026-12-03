@@ -31,6 +31,36 @@ class TerrainAuthoring(unittest.TestCase):
         self.assertEqual(signature(first), signature(saved))
         saved['foot'][0] += .01
         self.assertNotEqual(signature(first), signature(saved))
+    def test_render_bake_compares_reordered_triangles_with_their_vertex_fields(self):
+        from bake_contract import same_world_geometry
+        from compile import encode
+
+        points = [0,0,0, 2,0,0, 0,0,2]
+        collision = {'version':1, 'surfaces':[{'id':'ground', 'points':points}], 'nonColliding':[]}
+        packet = {'surfaces':{'water':points}, 'surfaceEffects':{'water':[5,6,7]},
+                  'collision':collision, 'elevationRevision':'fixed'}
+        other = copy.deepcopy(packet)
+        other['surfaces']['water'] = points[3:] + points[:3]
+        other['surfaceEffects']['water'] = [6,7,5]
+        other['collision']['surfaces'][0]['points'] = points[3:] + points[:3]
+        self.assertTrue(same_world_geometry(encode(packet),encode(other)))
+
+        other['surfaceEffects']['water'][0] += 1
+        self.assertFalse(same_world_geometry(encode(packet),encode(other)))
+        other['surfaceEffects']['water'][0] -= 1
+        other['collision']['surfaces'][0]['points'][0] += .001
+        self.assertFalse(same_world_geometry(encode(packet),encode(other)))
+
+    def test_collision_bake_keeps_exact_winding_and_plane_across_diagonals(self):
+        from bake_contract import same_collision
+
+        a, b, c, d = [0,0,0], [2,0,0], [2,1,2], [0,1,2]
+        old = a+b+c + a+c+d
+        new = a+b+d + b+c+d
+        self.assertTrue(same_collision(old, new))
+        self.assertFalse(same_collision(old, a+d+b + b+c+d))
+        self.assertFalse(same_collision(old, a+b+d + b+[2,1.01,2]+d))
+
     @unittest.skipUnless(os.environ.get('TILED') or shutil.which('tiled'), 'Tiled executable unavailable')
     def test_editor_export_matches_every_map(self):
         from compile import compile_source
