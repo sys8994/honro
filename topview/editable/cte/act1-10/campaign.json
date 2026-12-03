@@ -1,0 +1,685 @@
+{
+  "actorSites": {
+    "boss": {
+      "kind": "boss",
+      "role": "ritual",
+      "site": [
+        48,
+        27
+      ]
+    },
+    "foe-0": {
+      "kind": "mourner",
+      "role": "E1",
+      "site": [
+        25,
+        50
+      ]
+    },
+    "foe-0-cluster": {
+      "kind": "mourner",
+      "role": "E1",
+      "site": [
+        23.746,
+        51.148
+      ]
+    },
+    "foe-1": {
+      "kind": "ghost",
+      "role": "E1",
+      "site": [
+        25.21,
+        47.605
+      ]
+    },
+    "foe-1-cluster": {
+      "kind": "ghost",
+      "role": "E1",
+      "site": [
+        26.791,
+        52.337
+      ]
+    },
+    "foe-2": {
+      "elite": true,
+      "kind": "human",
+      "role": "E2",
+      "site": [
+        45,
+        13
+      ]
+    },
+    "foe-2-cluster": {
+      "kind": "lantern",
+      "role": "E2",
+      "site": [
+        43.746,
+        14.148
+      ]
+    },
+    "foe-3": {
+      "kind": "lantern",
+      "role": "E2",
+      "site": [
+        45.21,
+        10.605
+      ]
+    },
+    "foe-3-cluster": {
+      "kind": "crow",
+      "role": "E2",
+      "site": [
+        46.791,
+        15.337
+      ]
+    },
+    "foe-4": {
+      "kind": "mourner",
+      "role": "E3",
+      "site": [
+        104,
+        23
+      ]
+    },
+    "foe-4-cluster": {
+      "elite": true,
+      "kind": "mourner",
+      "role": "E3",
+      "site": [
+        102.746,
+        24.148
+      ]
+    },
+    "foe-5": {
+      "kind": "human",
+      "role": "E3",
+      "site": [
+        104.86,
+        20.605
+      ]
+    },
+    "foe-5-cluster": {
+      "kind": "human",
+      "role": "E3",
+      "site": [
+        105.791,
+        25.337
+      ]
+    },
+    "foe-6": {
+      "kind": "hound",
+      "role": "E4",
+      "site": [
+        93,
+        65
+      ]
+    },
+    "foe-6-cluster": {
+      "kind": "hound",
+      "role": "E4",
+      "site": [
+        91.746,
+        66.148
+      ]
+    },
+    "foe-7": {
+      "kind": "lantern",
+      "role": "E4",
+      "site": [
+        93.21,
+        62.605
+      ]
+    },
+    "foe-7-cluster": {
+      "kind": "ghost",
+      "role": "E4",
+      "site": [
+        95.441,
+        67.337
+      ]
+    },
+    "sodan-binding": {
+      "kind": "target",
+      "role": "ritual",
+      "site": [
+        93,
+        36
+      ]
+    }
+  },
+  "anchors": {
+    "altar": [
+      93,
+      36
+    ],
+    "boss": [
+      48,
+      27
+    ],
+    "eastHall": [
+      104,
+      22
+    ],
+    "exit": [
+      114,
+      81
+    ],
+    "marker-0": [
+      22,
+      69
+    ],
+    "marker-1": [
+      23,
+      49
+    ],
+    "marker-2": [
+      36,
+      72
+    ],
+    "marker-3": [
+      79.417,
+      24.99
+    ],
+    "marker-4": [
+      106,
+      55
+    ],
+    "marker-5": [
+      88.667,
+      72
+    ],
+    "marker-6": [
+      114,
+      81
+    ],
+    "outerEast": [
+      114,
+      27
+    ],
+    "p-archer": [
+      34.95,
+      72
+    ],
+    "p-knight": [
+      36,
+      73.5
+    ],
+    "p-mage": [
+      37.05,
+      72
+    ],
+    "receiver-east": [
+      66,
+      37
+    ],
+    "receiver-west": [
+      29,
+      32
+    ],
+    "receiverEast": [
+      66,
+      37
+    ],
+    "receiverWest": [
+      29,
+      32
+    ],
+    "ritual": [
+      48,
+      27
+    ],
+    "sodan-binding": [
+      93,
+      36
+    ],
+    "start": [
+      36,
+      72
+    ],
+    "westHall": [
+      23,
+      49
+    ]
+  },
+  "convoy": [
+    {
+      "surfaceId": "ground",
+      "xy": [
+        48,
+        27
+      ]
+    },
+    {
+      "surfaceId": "ground",
+      "xy": [
+        66,
+        37
+      ]
+    },
+    {
+      "surfaceId": "ground",
+      "xy": [
+        79.4167,
+        24.9896
+      ]
+    },
+    {
+      "surfaceId": "ground",
+      "xy": [
+        79.75,
+        24.75
+      ]
+    },
+    {
+      "surfaceId": "ground",
+      "xy": [
+        80.25,
+        24.25
+      ]
+    },
+    {
+      "surfaceId": "ground",
+      "xy": [
+        83.25,
+        24.25
+      ]
+    },
+    {
+      "surfaceId": "ground",
+      "xy": [
+        85.25,
+        26.25
+      ]
+    },
+    {
+      "surfaceId": "ground",
+      "xy": [
+        85.25,
+        28.25
+      ]
+    },
+    {
+      "surfaceId": "ground",
+      "xy": [
+        93.25,
+        36.25
+      ]
+    },
+    {
+      "surfaceId": "ground",
+      "xy": [
+        93,
+        36
+      ]
+    },
+    {
+      "surfaceId": "ground",
+      "xy": [
+        92.75,
+        36.75
+      ]
+    },
+    {
+      "surfaceId": "ground",
+      "xy": [
+        92.75,
+        50.75
+      ]
+    },
+    {
+      "surfaceId": "ground",
+      "xy": [
+        87.75,
+        55.75
+      ]
+    },
+    {
+      "surfaceId": "ground",
+      "xy": [
+        87.75,
+        65.75
+      ]
+    },
+    {
+      "surfaceId": "ground",
+      "xy": [
+        88.75,
+        66.75
+      ]
+    },
+    {
+      "surfaceId": "ground",
+      "xy": [
+        88.75,
+        72.25
+      ]
+    },
+    {
+      "surfaceId": "ground",
+      "xy": [
+        88.6667,
+        72
+      ]
+    },
+    {
+      "surfaceId": "ground",
+      "xy": [
+        114,
+        81
+      ]
+    }
+  ],
+  "mapId": "act1-10-cte3",
+  "placements": {
+    "p-archer": "p-archer",
+    "p-knight": "p-knight",
+    "p-mage": "p-mage"
+  },
+  "schemaVersion": 1,
+  "spawnSites": {
+    "finale-east/0": {
+      "kind": "crow",
+      "role": "R4",
+      "site": [
+        115,
+        26
+      ]
+    },
+    "finale-east/1": {
+      "kind": "crow",
+      "role": "R4",
+      "site": [
+        113.525,
+        27.351
+      ]
+    },
+    "finale-east/2": {
+      "kind": "crow",
+      "role": "R4",
+      "site": [
+        115.247,
+        23.182
+      ]
+    },
+    "finale-east/3": {
+      "kind": "crow",
+      "role": "R4",
+      "site": [
+        117.107,
+        28.749
+      ]
+    },
+    "finale-east/4": {
+      "kind": "bat",
+      "role": "R4",
+      "site": [
+        111.061,
+        25.303
+      ]
+    },
+    "finale-east/5": {
+      "kind": "bat",
+      "role": "R4",
+      "site": [
+        118.449,
+        24.163
+      ]
+    },
+    "finale-high/0": {
+      "kind": "crow",
+      "role": "R2",
+      "site": [
+        70,
+        14
+      ]
+    },
+    "finale-high/1": {
+      "kind": "crow",
+      "role": "R2",
+      "site": [
+        68.525,
+        15.351
+      ]
+    },
+    "finale-high/2": {
+      "kind": "crow",
+      "role": "R2",
+      "site": [
+        70.247,
+        11.182
+      ]
+    },
+    "finale-high/3": {
+      "kind": "crow",
+      "role": "R2",
+      "site": [
+        72.107,
+        16.749
+      ]
+    },
+    "finale-lower/0": {
+      "kind": "hound",
+      "role": "R3",
+      "site": [
+        105,
+        91
+      ]
+    },
+    "finale-lower/1": {
+      "kind": "hound",
+      "role": "R3",
+      "site": [
+        103.525,
+        92.351
+      ]
+    },
+    "finale-lower/2": {
+      "kind": "hound",
+      "role": "R3",
+      "site": [
+        105.247,
+        88.182
+      ]
+    },
+    "finale-lower/3": {
+      "kind": "boar",
+      "role": "R3",
+      "site": [
+        107.107,
+        93.749
+      ]
+    },
+    "finale-lower/4": {
+      "kind": "boar",
+      "role": "R3",
+      "site": [
+        100.411,
+        90.303
+      ]
+    },
+    "finale-lower/5": {
+      "kind": "boar",
+      "role": "R3",
+      "site": [
+        108.774,
+        88.6
+      ]
+    },
+    "finale-tail/0": {
+      "kind": "hound",
+      "role": "R5",
+      "site": [
+        114,
+        101
+      ]
+    },
+    "finale-tail/1": {
+      "kind": "hound",
+      "role": "R5",
+      "site": [
+        112.525,
+        102.351
+      ]
+    },
+    "finale-tail/2": {
+      "kind": "boar",
+      "role": "R5",
+      "site": [
+        114.247,
+        98.182
+      ]
+    },
+    "finale-west/0": {
+      "kind": "hound",
+      "role": "R1",
+      "site": [
+        12,
+        57
+      ]
+    },
+    "finale-west/1": {
+      "kind": "hound",
+      "role": "R1",
+      "site": [
+        10.525,
+        58.351
+      ]
+    },
+    "finale-west/2": {
+      "kind": "hound",
+      "role": "R1",
+      "site": [
+        12.247,
+        54.182
+      ]
+    },
+    "finale-west/3": {
+      "kind": "hound",
+      "role": "R1",
+      "site": [
+        13.544,
+        59.424
+      ]
+    },
+    "sodan-hounds": {
+      "kind": "site",
+      "role": "legacy-display",
+      "site": [
+        70,
+        14
+      ]
+    }
+  },
+  "stage": 10,
+  "triggerRadii": {},
+  "waveSites": {
+    "finale-east": [
+      [
+        115,
+        26
+      ],
+      [
+        113.525,
+        27.351
+      ],
+      [
+        115.247,
+        23.182
+      ],
+      [
+        117.107,
+        28.749
+      ],
+      [
+        111.061,
+        25.303
+      ],
+      [
+        118.449,
+        24.163
+      ]
+    ],
+    "finale-high": [
+      [
+        70,
+        14
+      ],
+      [
+        68.525,
+        15.351
+      ],
+      [
+        70.247,
+        11.182
+      ],
+      [
+        72.107,
+        16.749
+      ]
+    ],
+    "finale-lower": [
+      [
+        105,
+        91
+      ],
+      [
+        103.525,
+        92.351
+      ],
+      [
+        105.247,
+        88.182
+      ],
+      [
+        107.107,
+        93.749
+      ],
+      [
+        100.411,
+        90.303
+      ],
+      [
+        108.774,
+        88.6
+      ]
+    ],
+    "finale-tail": [
+      [
+        114,
+        101
+      ],
+      [
+        112.525,
+        102.351
+      ],
+      [
+        114.247,
+        98.182
+      ]
+    ],
+    "finale-west": [
+      [
+        12,
+        57
+      ],
+      [
+        10.525,
+        58.351
+      ],
+      [
+        12.247,
+        54.182
+      ],
+      [
+        13.544,
+        59.424
+      ]
+    ],
+    "sodan-hounds": [
+      [
+        70,
+        14
+      ]
+    ]
+  }
+}

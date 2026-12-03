@@ -1,0 +1,399 @@
+{
+  "failures": [],
+  "rows": [
+    {
+      "asset": "well",
+      "id": "stage-10-prop-0",
+      "kind": "doodad",
+      "shift": 0.65,
+      "xy": [
+        36,
+        74.65
+      ],
+      "z": 3.3624162
+    },
+    {
+      "asset": "hut",
+      "id": "stage-10-prop-1",
+      "kind": "doodad",
+      "shift": 3.25,
+      "xy": [
+        32.815,
+        77.625
+      ],
+      "z": 3.505381385
+    },
+    {
+      "asset": "hut",
+      "id": "stage-10-prop-2",
+      "kind": "doodad",
+      "shift": 0,
+      "xy": [
+        43,
+        77
+      ],
+      "z": 2.739489
+    },
+    {
+      "asset": "shed",
+      "id": "stage-10-prop-3",
+      "kind": "doodad",
+      "shift": 2.6,
+      "xy": [
+        25.252,
+        83.3
+      ],
+      "z": 3.514715704
+    },
+    {
+      "asset": "shrine",
+      "id": "stage-10-prop-4",
+      "kind": "doodad",
+      "shift": 0,
+      "xy": [
+        44,
+        12
+      ],
+      "z": 6.304846
+    },
+    {
+      "asset": "ancient-guardtree",
+      "id": "stage-10-prop-5",
+      "kind": "doodad",
+      "shift": 1.9500000000000002,
+      "xy": [
+        46.311,
+        24.025
+      ],
+      "z": 6.853782326
+    },
+    {
+      "asset": "stone-offering-altar",
+      "id": "stage-10-prop-6",
+      "kind": "doodad",
+      "shift": 0,
+      "xy": [
+        27,
+        34
+      ],
+      "z": 8.072315
+    },
+    {
+      "asset": "stone-offering-altar",
+      "id": "stage-10-prop-7",
+      "kind": "doodad",
+      "shift": 0.65,
+      "xy": [
+        69.65,
+        37
+      ],
+      "z": 5.48250625
+    },
+    {
+      "asset": "ritual_rope",
+      "id": "stage-10-prop-8",
+      "kind": "doodad",
+      "shift": 0,
+      "xy": [
+        50,
+        25
+      ],
+      "z": 5.92757
+    },
+    {
+      "asset": "stone_lantern",
+      "id": "stage-10-prop-9",
+      "kind": "doodad",
+      "shift": 1.3,
+      "xy": [
+        43.874,
+        29.35
+      ],
+      "z": 7.014287958
+    },
+    {
+      "asset": "shrine",
+      "id": "stage-10-prop-10",
+      "kind": "doodad",
+      "shift": 0.65,
+      "xy": [
+        103.437,
+        19.675
+      ],
+      "z": 4.629119361
+    },
+    {
+      "asset": "ruin_gate",
+      "id": "stage-10-prop-11",
+      "kind": "doodad",
+      "shift": 0,
+      "xy": [
+        114,
+        83
+      ],
+      "z": 2.08368
+    },
+    {
+      "asset": "shed",
+      "id": "stage-10-prop-12",
+      "kind": "doodad",
+      "shift": 1.9500000000000004,
+      "xy": [
+        100.975,
+        66.689
+      ],
+      "z": 0.9794470389999993
+    },
+    {
+      "asset": "terrace_wall",
+      "id": "stage-10-prop-13",
+      "kind": "doodad",
+      "shift": 0.65,
+      "xy": [
+        93.437,
+        69.325
+      ],
+      "z": 0.7120851240000002
+    },
+    {
+      "asset": "jangseung-watch",
+      "id": "stage-10-prop-14",
+      "kind": "doodad",
+      "shift": 0,
+      "xy": [
+        112,
+        78
+      ],
+      "z": 1.704058
+    },
+    {
+      "asset": "seolo",
+      "id": "p-archer",
+      "kind": "unit",
+      "shift": 0,
+      "team": "player",
+      "xy": [
+        34.95,
+        72
+      ],
+      "z": 3.4087717
+    },
+    {
+      "asset": "damheo",
+      "id": "p-mage",
+      "kind": "unit",
+      "shift": 0,
+      "team": "player",
+      "xy": [
+        37.05,
+        72
+      ],
+      "z": 3.3502157
+    },
+    {
+      "asset": "hwigyeom",
+      "id": "p-knight",
+      "kind": "unit",
+      "shift": 0,
+      "team": "player",
+      "xy": [
+        36,
+        73.5
+      ],
+      "z": 3.37446
+    },
+    {
+      "asset": "mourner",
+      "id": "foe-0",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        25,
+        50
+      ],
+      "z": 6.477218
+    },
+    {
+      "asset": "mourner",
+      "id": "foe-0-cluster",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        23.746,
+        51.148
+      ],
+      "z": 6.596970104
+    },
+    {
+      "asset": "ghost",
+      "id": "foe-1",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        25.21,
+        47.605
+      ],
+      "z": 6.3066758499999995
+    },
+    {
+      "asset": "ghost",
+      "id": "foe-1-cluster",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        26.791,
+        52.337
+      ],
+      "z": 6.519136875
+    },
+    {
+      "asset": "human",
+      "id": "foe-2",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        45,
+        13
+      ],
+      "z": 6.412826
+    },
+    {
+      "asset": "lantern",
+      "id": "foe-2-cluster",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        43.746,
+        14.148
+      ],
+      "z": 9.134
+    },
+    {
+      "asset": "lantern",
+      "id": "foe-3",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        45.21,
+        10.605
+      ],
+      "z": 8.214
+    },
+    {
+      "asset": "crow",
+      "id": "foe-3-cluster",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        46.791,
+        15.337
+      ],
+      "z": 9.088
+    },
+    {
+      "asset": "mourner",
+      "id": "foe-4",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        104,
+        23
+      ],
+      "z": 4.400266
+    },
+    {
+      "asset": "mourner",
+      "id": "foe-4-cluster",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        102.746,
+        24.148
+      ],
+      "z": 4.178516704000001
+    },
+    {
+      "asset": "human",
+      "id": "foe-5",
+      "kind": "unit",
+      "shift": 0.65,
+      "team": "enemy",
+      "xy": [
+        104.86,
+        20.605
+      ],
+      "z": 4.52830321
+    },
+    {
+      "asset": "human",
+      "id": "foe-5-cluster",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        105.791,
+        25.337
+      ],
+      "z": 4.158716011999999
+    },
+    {
+      "asset": "hound",
+      "id": "foe-6",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        93,
+        65
+      ],
+      "z": 0.680043
+    },
+    {
+      "asset": "hound",
+      "id": "foe-6-cluster",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        91.746,
+        66.148
+      ],
+      "z": 0.7593813620000005
+    },
+    {
+      "asset": "lantern",
+      "id": "foe-7",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        93.21,
+        62.605
+      ],
+      "z": 3.619
+    },
+    {
+      "asset": "ghost",
+      "id": "foe-7-cluster",
+      "kind": "unit",
+      "shift": 0.65,
+      "team": "enemy",
+      "xy": [
+        95.441,
+        67.337
+      ],
+      "z": 0.6168608670000001
+    }
+  ],
+  "source": "common editor placement functions; no raw height authoring"
+}

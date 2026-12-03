@@ -1,0 +1,342 @@
+{
+  "failures": [],
+  "rows": [
+    {
+      "asset": "seolo",
+      "id": "p-archer",
+      "kind": "unit",
+      "shift": 0,
+      "team": "player",
+      "xy": [
+        12.95,
+        87
+      ],
+      "z": 2.4705779499999996
+    },
+    {
+      "asset": "damheo",
+      "id": "p-mage",
+      "kind": "unit",
+      "shift": 0,
+      "team": "player",
+      "xy": [
+        15.05,
+        87
+      ],
+      "z": 2.66257095
+    },
+    {
+      "asset": "hwigyeom",
+      "id": "p-knight",
+      "kind": "unit",
+      "shift": 0,
+      "team": "player",
+      "xy": [
+        14,
+        88.5
+      ],
+      "z": 2.6800595
+    },
+    {
+      "asset": "sodan",
+      "id": "npc-sodan",
+      "kind": "unit",
+      "shift": 0,
+      "team": "neutral",
+      "xy": [
+        48,
+        27
+      ],
+      "z": 6.097905
+    },
+    {
+      "asset": "human",
+      "id": "foe-0",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        31,
+        76
+      ],
+      "z": 3.559648
+    },
+    {
+      "asset": "human",
+      "id": "foe-0-cluster",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        29.746,
+        77.148
+      ],
+      "z": 3.498673422
+    },
+    {
+      "asset": "mourner",
+      "id": "foe-1",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        31.21,
+        73.605
+      ],
+      "z": 3.51323928
+    },
+    {
+      "asset": "mourner",
+      "id": "foe-1-cluster",
+      "kind": "unit",
+      "shift": 1.3,
+      "team": "enemy",
+      "xy": [
+        33.917,
+        78.987
+      ],
+      "z": 3.4675044579999996
+    },
+    {
+      "asset": "hound",
+      "id": "foe-2",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        27.652,
+        75.407
+      ],
+      "z": 3.426335806
+    },
+    {
+      "asset": "hound",
+      "id": "foe-2-cluster",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        23,
+        48
+      ],
+      "z": 6.257246
+    },
+    {
+      "asset": "hound",
+      "id": "foe-3",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        21.746,
+        49.148
+      ],
+      "z": 6.195958158
+    },
+    {
+      "asset": "mourner",
+      "id": "foe-3-cluster",
+      "kind": "unit",
+      "shift": 0.65,
+      "team": "enemy",
+      "xy": [
+        23.86,
+        45.605
+      ],
+      "z": 6.09958215
+    },
+    {
+      "asset": "mourner",
+      "id": "foe-4",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        24.791,
+        50.337
+      ],
+      "z": 6.510863716
+    },
+    {
+      "asset": "lantern",
+      "id": "foe-4-cluster",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        49,
+        53
+      ],
+      "z": 2.902
+    },
+    {
+      "asset": "lantern",
+      "id": "foe-5",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        47.746,
+        54.148
+      ],
+      "z": 3.447
+    },
+    {
+      "asset": "hound",
+      "id": "foe-5-cluster",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        49.21,
+        50.605
+      ],
+      "z": 0.9722933500000017
+    },
+    {
+      "asset": "hound",
+      "id": "foe-6",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        50.791,
+        55.337
+      ],
+      "z": 1.0203706650000013
+    },
+    {
+      "asset": "lantern",
+      "id": "foe-6-cluster",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        45,
+        13
+      ],
+      "z": 8.613
+    },
+    {
+      "asset": "lantern",
+      "id": "foe-7",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        43.746,
+        14.148
+      ],
+      "z": 9.134
+    },
+    {
+      "asset": "crow",
+      "id": "foe-7-cluster",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        45.21,
+        10.605
+      ],
+      "z": 8.214
+    },
+    {
+      "asset": "crow",
+      "id": "foe-8",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        46.791,
+        15.337
+      ],
+      "z": 9.088
+    },
+    {
+      "asset": "mourner",
+      "id": "foe-8-cluster",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        69,
+        46
+      ],
+      "z": 5.364734
+    },
+    {
+      "asset": "mourner",
+      "id": "foe-9",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        67.746,
+        47.148
+      ],
+      "z": 5.186843667999999
+    },
+    {
+      "asset": "crow",
+      "id": "foe-9-cluster",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        69.21,
+        43.605
+      ],
+      "z": 7.65
+    },
+    {
+      "asset": "crow",
+      "id": "foe-10",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        70.791,
+        48.337
+      ],
+      "z": 7.673
+    },
+    {
+      "asset": "hound",
+      "id": "foe-10-cluster",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        77,
+        68
+      ],
+      "z": 2.378754
+    },
+    {
+      "asset": "hound",
+      "id": "foe-11",
+      "kind": "unit",
+      "shift": 0.65,
+      "team": "enemy",
+      "xy": [
+        76.396,
+        69.148
+      ],
+      "z": 2.082650500000001
+    },
+    {
+      "asset": "human",
+      "id": "foe-11-cluster",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        77.21,
+        65.605
+      ],
+      "z": 3.250259544999999
+    }
+  ],
+  "source": "common editor placement functions; no raw height authoring"
+}

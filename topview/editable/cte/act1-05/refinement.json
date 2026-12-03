@@ -1,0 +1,266 @@
+{
+  "failures": [],
+  "rows": [
+    {
+      "asset": "stone-offering-altar",
+      "id": "stage-5-prop-0",
+      "kind": "doodad",
+      "shift": 0.65,
+      "xy": [
+        39.563,
+        68.325
+      ],
+      "z": 2.063952213
+    },
+    {
+      "asset": "ritual_rope",
+      "id": "stage-5-prop-1",
+      "kind": "doodad",
+      "shift": 0,
+      "xy": [
+        42,
+        68
+      ],
+      "z": 2.258279
+    },
+    {
+      "asset": "jangseung-worn",
+      "id": "stage-5-prop-2",
+      "kind": "doodad",
+      "shift": 0,
+      "xy": [
+        26,
+        58
+      ],
+      "z": 3.195855
+    },
+    {
+      "asset": "seonang-cairn",
+      "id": "stage-5-prop-3",
+      "kind": "doodad",
+      "shift": 0.65,
+      "xy": [
+        33.65,
+        53
+      ],
+      "z": 3.94650545
+    },
+    {
+      "asset": "seolo",
+      "id": "p-archer",
+      "kind": "unit",
+      "shift": 0,
+      "team": "player",
+      "xy": [
+        14.95,
+        71
+      ],
+      "z": 2.4594858
+    },
+    {
+      "asset": "damheo",
+      "id": "p-mage",
+      "kind": "unit",
+      "shift": 0,
+      "team": "player",
+      "xy": [
+        17.05,
+        71
+      ],
+      "z": 2.51242485
+    },
+    {
+      "asset": "hound",
+      "id": "s5-entry-hound",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        25,
+        67
+      ],
+      "z": 2.49428
+    },
+    {
+      "asset": "hound",
+      "id": "watch-5-low-entry-1-1",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        23.746,
+        68.148
+      ],
+      "z": 2.5086745560000003
+    },
+    {
+      "asset": "hound",
+      "id": "watch-5-low-entry-1-2",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        25.21,
+        64.605
+      ],
+      "z": 2.540169025
+    },
+    {
+      "asset": "boar",
+      "id": "s5-entry-boar",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        26.791,
+        69.337
+      ],
+      "z": 2.318092804
+    },
+    {
+      "asset": "shade",
+      "id": "s5-cave-shade",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        34,
+        63
+      ],
+      "z": 2.489421
+    },
+    {
+      "asset": "shade",
+      "id": "s5-entry-ghost",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        32.746,
+        64.148
+      ],
+      "z": 2.3368997100000004
+    },
+    {
+      "asset": "mourner",
+      "id": "s5-cave-ghost",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        34.21,
+        60.605
+      ],
+      "z": 3.1994893550000008
+    },
+    {
+      "asset": "mourner",
+      "id": "s5-cave-hound",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        35.791,
+        65.337
+      ],
+      "z": 2.261553053
+    },
+    {
+      "asset": "mourner",
+      "id": "s5-pine-archer",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        30,
+        50
+      ],
+      "z": 3.997667
+    },
+    {
+      "asset": "mourner",
+      "id": "watch-5-pine-shot-3-1",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        28.746,
+        51.148
+      ],
+      "z": 3.962570204
+    },
+    {
+      "asset": "human",
+      "id": "watch-5-pine-shot-5-1",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        30.21,
+        47.605
+      ],
+      "z": 4.045035485
+    },
+    {
+      "asset": "human",
+      "id": "s5-upper-archer",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        18,
+        26
+      ],
+      "z": 15.153599
+    },
+    {
+      "asset": "human",
+      "id": "watch-5-upper-crossfire-2-1",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        16.746,
+        27.148
+      ],
+      "z": 14.522005047999999
+    },
+    {
+      "asset": "crow",
+      "id": "s5-upper-crow",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        18.21,
+        23.605
+      ],
+      "z": 17.688
+    },
+    {
+      "asset": "crow",
+      "id": "watch-5-upper-crossfire-2-2",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        82,
+        33
+      ],
+      "z": 12.499
+    },
+    {
+      "asset": "crow",
+      "id": "watch-5-cave-mouth-4-1",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        80.746,
+        34.148
+      ],
+      "z": 11.434
+    }
+  ],
+  "source": "common editor placement functions; no raw height authoring"
+}
