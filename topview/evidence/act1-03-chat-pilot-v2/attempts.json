@@ -1,0 +1,198 @@
+[
+  {
+    "error": "TypeError: ids.has is not a function\n    at Object.update (file:///home/runner/work/honro/honro/topview/editor/placement-edit.mjs:82:17)\n    at place (file:///home/runner/work/honro/honro/game/docs/topview/map-design/act1-map-draft/pilot-03/generate_stage03_v2.mjs:67:11)\n    at refine (file:///home/runner/work/honro/honro/game/docs/topview/map-design/act1-map-draft/pilot-03/generate_stage03_v2.mjs:78:54)\n    at file:///home/runner/work/honro/honro/game/docs/topview/map-design/act1-map-draft/pilot-03/generate_stage03_v2.mjs:128:17",
+    "generation": true,
+    "highLow": 5.18515375,
+    "river": {
+      "cells": 1898,
+      "maxX": 108,
+      "minX": 0,
+      "span": 108
+    },
+    "seed": 129173,
+    "terrain": {
+      "cliffs": 0,
+      "max": 12.060876,
+      "min": -1.342601,
+      "p05": -1.047533,
+      "p50": 2.710935,
+      "p95": 8.126039
+    },
+    "water": [
+      {
+        "area": 1113.739848519699,
+        "cells": 1898,
+        "id": "naru-river",
+        "level": 0.18,
+        "ok": true,
+        "seed": {
+          "x": 44,
+          "y": 65
+        }
+      }
+    ]
+  },
+  {
+    "diagnostics": [
+      {
+        "hard": true,
+        "id": "upper-flank-route",
+        "kind": "route",
+        "message": "허용 경로 안에서 양방향으로 걸을 수 있는 길을 찾지 못했습니다.",
+        "status": "fail",
+        "xy": {
+          "surfaceId": "ground",
+          "x": 81.3333,
+          "y": 28,
+          "z": 4.5207
+        }
+      },
+      {
+        "hard": true,
+        "id": "upper-flank-route",
+        "kind": "routeConnected",
+        "message": "routeConnected",
+        "status": "fail",
+        "xy": {
+          "surfaceId": "ground",
+          "x": 81.3333,
+          "y": 28,
+          "z": 4.5207
+        }
+      }
+    ],
+    "generation": false,
+    "seed": 129283
+  },
+  {
+    "diagnostics": [],
+    "generation": true,
+    "highLow": 3.822513499999999,
+    "river": {
+      "cells": 1899,
+      "maxX": 108,
+      "minX": 0,
+      "span": 108
+    },
+    "seed": 129063,
+    "terrain": {
+      "cliffs": 0,
+      "max": 12.733961,
+      "min": -1.256124,
+      "p05": -0.969552,
+      "p50": 3.262603,
+      "p95": 8.347945
+    },
+    "water": [
+      {
+        "area": 1104.329825998467,
+        "cells": 1899,
+        "id": "naru-river",
+        "level": 0.18,
+        "ok": true,
+        "seed": {
+          "x": 44,
+          "y": 65
+        }
+      }
+    ]
+  },
+  {
+    "diagnostics": [
+      {
+        "hard": true,
+        "id": "warehouse-route",
+        "kind": "route",
+        "message": "허용 경로 안에서 양방향으로 걸을 수 있는 길을 찾지 못했습니다.",
+        "status": "fail",
+        "xy": {
+          "surfaceId": "ground",
+          "x": 29,
+          "y": 36,
+          "z": 5.5796
+        }
+      },
+      {
+        "hard": true,
+        "id": "warehouse-route",
+        "kind": "routeConnected",
+        "message": "routeConnected",
+        "status": "fail",
+        "xy": {
+          "surfaceId": "ground",
+          "x": 29,
+          "y": 36,
+          "z": 5.5796
+        }
+      }
+    ],
+    "generation": false,
+    "seed": 129401
+  },
+  {
+    "error": "TypeError: ids.has is not a function\n    at Object.update (file:///home/runner/work/honro/honro/topview/editor/placement-edit.mjs:82:17)\n    at place (file:///home/runner/work/honro/honro/game/docs/topview/map-design/act1-map-draft/pilot-03/generate_stage03_v2.mjs:67:11)\n    at refine (file:///home/runner/work/honro/honro/game/docs/topview/map-design/act1-map-draft/pilot-03/generate_stage03_v2.mjs:78:54)\n    at file:///home/runner/work/honro/honro/game/docs/topview/map-design/act1-map-draft/pilot-03/generate_stage03_v2.mjs:128:17",
+    "generation": true,
+    "highLow": 4.445830249999999,
+    "river": {
+      "cells": 1955,
+      "maxX": 108,
+      "minX": 0,
+      "span": 108
+    },
+    "seed": 129519,
+    "terrain": {
+      "cliffs": 0,
+      "max": 20.184271,
+      "min": -1.263923,
+      "p05": -1.063666,
+      "p50": 2.859238,
+      "p95": 9.972478
+    },
+    "water": [
+      {
+        "area": 1147.831351548031,
+        "cells": 1955,
+        "id": "naru-river",
+        "level": 0.18,
+        "ok": true,
+        "seed": {
+          "x": 44,
+          "y": 65
+        }
+      }
+    ]
+  },
+  {
+    "diagnostics": [],
+    "generation": true,
+    "highLow": 2.1619842499999993,
+    "river": {
+      "cells": 1921,
+      "maxX": 108,
+      "minX": 0,
+      "span": 108
+    },
+    "seed": 129631,
+    "terrain": {
+      "cliffs": 0,
+      "max": 17.141458,
+      "min": -1.376371,
+      "p05": -1.094846,
+      "p50": 3.358469,
+      "p95": 10.112887
+    },
+    "water": [
+      {
+        "area": 1119.298864949262,
+        "cells": 1921,
+        "id": "naru-river",
+        "level": 0.18,
+        "ok": true,
+        "seed": {
+          "x": 44,
+          "y": 65
+        }
+      }
+    ]
+  }
+]
