@@ -1,0 +1,13 @@
+{
+  "id": "naru-river",
+  "seed": [
+    44,
+    65
+  ],
+  "level": 0.18,
+  "flow": [
+    0.55,
+    0.025
+  ],
+  "allowOpen": true
+}
