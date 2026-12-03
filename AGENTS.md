@@ -1,4 +1,4 @@
-> **PERF-VEG 기획 정본 (2026-12-03):** [환경 렌더링·파라메트릭 에셋 및 경사 적응형 배치](game/docs/topview/WORLD_3D_PERF_VEG_PLAN.ko.md). CTE1.9 최종 구현을 계승해 사용자 실행 위임 시 독립 작업으로 진행한다. 기존 UI/CTE 등 병행 작업의 승인 및 운영 교체 경계를 유지한다. 현재는 기획 단계다.
+> **PERF-VEG 최신 실행 지침 (2026-12-03):** [환경 렌더링·파라메트릭 에셋 및 경사 적응형 배치](game/docs/topview/WORLD_3D_PERF_VEG_PLAN.ko.md) §9의 3개 통합 Step을 따른다. 사용자 위임에 따라 Step 1(성능·LOD·미술 기반: VEG1~6 및 기존 자산 관련 VEG10)을 CTE1.9 최종 구현 계승 독립 브랜치에서 Codex로 진행한다. 세부 VEG별 세션/중복 검수 금지, Step 2/3 및 운영 교체/CTE2/3은 별도 착수 승인. 다른 UI/CTE 등 병행 작업의 승인 경계를 유지한다.
 
 > **최신 UI 지침 (2026-12-03):** 사용자 명시 요청으로 [UI-3B 게임 UI 전면 개편](game/docs/topview/WORLD_3D_UI3B_DESIGN_PLAN.ko.md)을 Codex에 위임한다. UI-3A 기능 및 후속 동행 직접 클릭/여정첩 모달 유지. 대표 이미지 미술·고정 레이아웃·기예/장비/수련 실동작 pilot 원격 인계 및 사용자 시각 검토 후 전체 적용. UI-3C/MAP-REST/UI-4와 [EQ-1](game/docs/equipment/EQUIPMENT_TRACE_PLAN.ko.md)은 후속 기획만, 상점/화폐 도입 금지. 별도 승인 없이 후속 구현/운영판 교체 금지. 다른 CTE 승인·병렬 작업 경계 유지.
 

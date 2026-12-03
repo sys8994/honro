@@ -1,6 +1,6 @@
 # HONRO PERF-VEG — 환경 렌더링 최적화, 파라메트릭 에셋 및 경사 적응형 배치
 
-2026-12-03 KST · 사용자 승인 기획 / 구현 전. [CTE 총괄](WORLD_3D_CTE_PLAN.ko.md) · [CTE1.9](WORLD_3D_CTE19_PLAN.ko.md) · [미술 계획](WORLD_3D_ART_PLAN.ko.md) · [환경 제작 SOP](../../../experiments/environment-3d/SOP.ko.md). PERF-VEG는 CTE 지형 시스템을 다시 만드는 단계가 아니라 반복 배치되는 3D 환경 자산의 품질, 다양성 및 성능을 함께 개선하는 별도 작업이다. 이번 명세는 앞선 VEG1~11 논의를 통합하고 자동 랜덤 배치와 경사 적응·절벽 부착을 필수 범위에 추가한다. P0/P1은 우선순위이며 계획 범위에 모두 포함하되 실제 착수/통합은 사용자 지시에 따른다.
+2026-12-03 KST · 사용자 승인 기획 / 구현 전. [CTE 총괄](WORLD_3D_CTE_PLAN.ko.md) · [CTE1.9](WORLD_3D_CTE19_PLAN.ko.md) · [미술 계획](WORLD_3D_ART_PLAN.ko.md) · [환경 제작 SOP](../../../experiments/environment-3d/SOP.ko.md). PERF-VEG는 CTE 지형 시스템을 다시 만드는 단계가 아니라 반복 배치되는 3D 환경 자산의 품질, 다양성 및 성능을 함께 개선하는 별도 작업이다. 이번 명세는 앞선 VEG1~11 논의를 통합하고 자동 랜덤 배치와 경사 적응·절벽 부착을 필수 범위에 추가한다. P0/P1은 우선순위이며 계획 범위에 모두 포함한다. 실제 실행 단위는 §9의 3개 통합 Step이다. 이번 착수는 Step 1에 한정하며 후속 착수/통합은 사용자 지시에 따른다.
 
 ## 0. 목표 및 조사 기준
 - 장당 소나무 300~500그루와 다수의 바위·관목·건축물도 편집기에서 자연스럽게 드로잉할 수 있게 한다. 1,000그루는 스트레스 테스트 목표, 모든 장에 이 밀도를 강제하지 않는다. 현재 모델을 일괄 저품질화하지 않는다.
@@ -80,15 +80,26 @@ A. 가장 저렴한 per-instance matrix/색상(회전·비균일 scale 필요한
 - VEG11: 기존 몬스터 들린 산개(hound) 또는 실제 리그에 적합한 반복 몬스터 하나를 pilot. 몸통 폭/머리·귀/꼬리·색조 등 의미 있는 제한 Morph/Node control, Seed 저장/개별 속성/선택적 자동 랜덤. SkeletonUtils clone/AnimationMixer 기존 경로 및 Idle sampling 최적화 유지. 매 frame geometry 복제 금지. 다리 길이/어깨 높이 등의 bone proportion은 기존 clip이 transform을 덮어쓰지 않도록 rest/animation composition, 발 접지/보행 stride/스킬 발사점/무기/입/피격/컷씬 검증이 가능한 범위에서 파일럿. 단순 외형 변형으로 게임 스탯·hitbox·이동력 변경 금지; 크게 달라지는 정예는 명시 gameplay variant. 모델 형태 변화 후 culling/pick bounds, skinning/normal, shadow, 애니메이션 이벤트 보존. 24/48인 전체 새로운 스킨 인스턴싱 엔진 개발 금지. 나머지 몬스터는 SOP와 적용 방법 제공, 전수 재제작 별도.
 - VEG12: 기존 ART-SKY canopy bake 및 중경 36-triangle cluster를 보존/재사용. 일반 실제 나무 LOD→임포스터→원경 수관 군집/산세를 미술적으로 연결. 실제 플레이 영역의 나무/충돌/선택을 원경 데코로 대체하지 않는다. 자산 생성 규격: master 원본/치수·root/pivot·named control groups 및 허용 범위→기하/텍스처 bake·LOD·shared variant→profile/random/contact→필요 proxy·impostor→실제 씬 검수·재현 스크립트·GLB/manifest/라이선스/통계. 반복 자산에 적극 적용, 희귀 소품·건물에는 필요만. 기존 experiments/environment-3d/SOP 및 WORLD_3D_PRODUCTION_SOP/ACT1 자산 카탈로그 갱신, 향후 동굴/읍성/대숲/몬스터에도 공통 규격. 생성 원본/해시/버전 보존.
 
-## 9. 구현 순서 (한 작업군, 필요시 세션 분리)
-| 실행 단계 | 포함 항목 | 종료/인계 |
+## 9. 실행 마일스톤 — 3단계 통합 (2026-12-03 사용자 후속 결정)
+
+VEG1~12는 기능 ID이며 각각의 독립 세션이나 완료 게이트가 아니다. 기존 A~E를 아래 3개의 실행 단위로 대체한다. 함께 변경하고 검증할 수 있는 renderer/asset/editor 코드는 한 단계에 묶는다. 기존 §1~8의 요구사항, P0/P1의 중요도 및 최종 수락 기준은 유지한다. 실제 착수 순서는 Step 1 → Step 2 → Step 3이며 각 단계의 원격 결과 및 필요한 인계만 검토한다. 세부 기능마다 사용자 승인·전체 성능 벤치마크·별도 보고서를 요구하지 않는다.
+
+| 실행 단계 | 통합 범위 | 완료 기준 |
 |---|---|---|
-| A — 성능 기반 | VEG1, VEG2, VEG3, VEG4 | 실제 병목과 기준; 에디터 증분 갱신/국소 검사, CTE 공간 배치/컬링. 기존 모델 품질 그대로 먼저 비교. |
-| B — LOD/미술 | VEG5, VEG6 | 공통 screen-size LOD, 소나무/바위 대표 LOD, 고주파 재질 및 공유 texture; 동일 뷰 전후 품질. |
-| C — 변형/브러시 | VEG7, VEG8 | 공유 geometry 기반 연속 shape, 자동 Seed/크기/yaw/color/변형, compact palette/개별 속성·미리보기·저장. |
-| D — 경사 적응 | VEG9 | 자연물 validator 분리, ground normal 바위/소나무, actual cliff face attachment, 접지/변형/물리·편집 정합. C와 asset profile/렌더 함수를 공유. |
-| E — 마감 및 확장 | VEG10, VEG11, VEG12 | 필요한 proxy 최적화, 몬스터 1종 파일럿, 원경 연계, 제작 SOP·종합 검수. |
-P0부터 구현하되 최종 P1까지 검수. 모든 스텝에서 고급 시스템을 미리 만드는 대신 실제 병목/대표 에셋으로 검증 후 일반화. 편집기와 전투 런타임의 별도 에셋 파이프라인을 만들지 않는다.
+| Step 1 — 공통 성능·LOD·미술 기반 | VEG1~6 + VEG10의 기존 자산에 적용 가능한 선택/가림/충돌/그림자 최적화 | 에디터·게임의 공통 persistent instance batch, 국소 배치 검사 및 CTE sector culling, screen-size geometry/material LOD. 소나무 A/B·대표 바위/자연물의 실제 LOD/텍스처 및 near 품질, 기존 proxy 규칙 보존. 동일 밀집 전장으로 성능과 시각을 함께 검증. |
+| Step 2 — 파라메트릭 자연물 및 자동 배치 | VEG7~9 + VEG10의 deformation/attachment 관련 정합 | 동일 shared geometry 내 연속 변형, Seed 기반 자동 scale/yaw/color/deformation, 좌측 배치 설정과 개별 속성, 경사 적응·실제 절벽 부착. LOD/그림자/선택/전술 proxy까지 같은 변형/접지 계약으로 연결. 한 번의 실제 GUI 숲 조성 및 F5/저장 검수. |
+| Step 3 — 몬스터 파일럿·원경 연계·SOP | VEG11~12 및 전체 통합 마감 | 몬스터 한 종 제한 외형 변형, ART-SKY 원경 숲 연결과 재사용 가능한 자산 제작 SOP 확정. 앞 단계 근거 재사용, 변경된 경로와 대표 종합 전장 중심 최종 검수. |
+
+### Step 1 착수 범위 (이번 부트스트랩)
+- 최신 origin/master 및 CTE1.9 작업 브랜치의 최종 구현/상태 보고를 실제로 확인한다. 조사 시 CTE1.9 브랜치 `codex/cte19-terrain-water-polish` `571910f0fa87453d7d31628c71c655aa63882d60`는 선행 참조일 뿐 최종 완료를 확정하는 값이 아니다. CTE1.9 완료판을 계승하는 별도 `codex/perf-veg-step1` 또는 동등 브랜치에서 시작. 아직 CTE1.9의 필수 수정/검수가 진행 중이라면 불안정한 공통 파일을 중복 수정하지 말고 정확한 blocker와 필요한 선행 조건을 명시한다. 최신 master의 기획 및 병행 작업을 보존하며 운영 master 병합/배포하지 않는다.
+- 시작 시 하나의 대표 밀집 산림 fixture를 만들고 기존 모델 그대로 baseline을 확보한다(0/100/300/500/1000 분포의 필요한 표본, 기존 ART-SKY/CTE water/실제 F5 포함). 증분 갱신, 공간 검색, sector/LOD/material, proxy 및 소나무·바위 LOD/재질 제작을 같은 작업에서 구현한 뒤 같은 카메라·기기·해상도에서 종합 전후 비교. 필요하면 중간에 병목 확인용 작은 계측만 수행. VEG1~6/10 각각 전수 테스트 금지.
+- §2~4의 공통 renderer/편집기, 배치 검증 및 LOD 구현이 Step 1 핵심이다. 현재 원본의 근경 품질을 유지하거나 향상하고 중원거리에서 절감. 고주파 자연 소재, mip/alpha overdraw 및 실제 GPU 비용을 확인. 기존 selection/occlusion/shadow proxy는 실제 이득이 있는 경우 보완하고 나중에 변형/절벽 부착 pose와 연동해야 하는 부분은 Step 2에서 함께 수정한다. 유닛·장식물의 기존 전술적 blocking, 물/교량/절벽/카메라, 구판 저장 및 현재 30Hz 물리 유지.
+- Step 2를 위해 asset ID, root/pivot, 일관된 LOD 형태, 공용 재질/geometry, per-instance 데이터 확장 경계를 간단히 준비하고 재현 가능한 제작 원본을 남긴다. 미래 morph/attachment에 대한 설계 메모는 충분하나 사용자가 아직 착수시키지 않은 Seed 브러시·변형 GUI·실제 slope/cliff 부착·몬스터 체형 변형을 선행 구현하거나 그 때문에 범용 엔진을 개발하지 않는다.
+- Step 1의 수락: 50/500그루 배치에서 개체 추가·삭제·이동·회전/scale이 전체 prop rebuild나 전체 terrain/hydrology 재계산을 유발하지 않는다는 실제 계측, 20~30그루 연속 stroke 및 Undo/Redo, 공간 검증 결과 parity, 줌/회전/AIM-3D에 따른 LOD 및 실제 접지·선택·가림/그림자, 같은 fixture의 F5 실제 이동/포격. 300~500그루를 주요 제작 표본으로 하고 1000은 stress. CPU와 GPU/캡처 FPS를 구분하고 실기 미측정 시 명시. 기존 모델과 비교한 동일 시점 실제 렌더·재질 품질 증거 포함.
+- 산출물: `WORLD_3D_PERF_VEG_STATUS.ko.md`에 Step 1 상태, 실행 경로, commit/branch, 실제 전후 캡처, 집중 검증/측정, asset LOD/텍스처 목록, 미완/제약 및 Step 2 인계 기록. 원격 작업 브랜치에 push. Step 2/3 및 CTE2/3은 별도 착수.
+
+### 후속 단계 검수 효율
+Step 2는 §5~7 및 변형과 관련된 proxy만 집중 검수한다. Step 1에서 확인한 LOD/배치/성능 전체 조합을 다시 재현할 필요 없이 대표 500그루에서 변형 비용과 새 드로잉·cliff 접지·보행/물리 정합을 비교한다. Step 3는 몬스터 애니메이션/foot/socket/외형, 원경 및 최종 제작 SOP와 새로운 변경점 중심. 기존 fixture, 측정 도구, 캡처 조건, Node/browser 검사 및 STATUS 문서를 계승하고 매 단계 결과를 누적한다. 이전 수락을 무조건 재측정하는 것도, 변경으로 깨질 수 있는 경로를 검수하지 않는 것도 금지한다. 전체 P0/P1 최종 수락은 §10에 따른다.
 
 ## 10. 실제 코드 대상과 수락
 - topview/src/world3d-props.mjs, world3d-object-art.mjs, world3d-view.mjs, world3d-light.mjs: 공유 asset/material, persistent batch/sector/LOD, variation/deformation, culling/proxy, 그림자. 기존 propsReport.placed(컷씬/ART-SKY 등) 계약 보존.
@@ -98,4 +109,4 @@ P0부터 구현하되 최종 P1까지 검수. 모든 스텝에서 고급 시스�
 - 기능 수락: 500그루 동일/소수 shared variant/GPU 연속 변형 비교(가능한 구현 후보), 자동 드래그로 seed/scale/yaw/shape 분포, hover 안정, 클릭·invalid/Undo/Redo·save/reopen·복사/회전·CLI/F5 동일. 강도 0/중간/최대, 수관/가지 연결, LOD0~3 외형 유지, 실제 GPU batching/업데이트 횟수, 1000그루 stress. 동일 렌더 조건에서 큰 품질 손실 없이 개선, near LOD 품질/고주파 텍스처/실제 잎 overdraw 비교. VEG9 실제 경사/수직 절벽 및 기존 보행/수계/프로젝타일 확인. 몬스터 pilot 기존 애니메이션·hitbox/발점. 미구현/실기 미확인 정직하게 기록.
 - 성능 수락: VEG1과 같은 대표 조건에서 실제 pointer→preview/commit, GPU/CPU/p95/triangles/calls, memory/LOD와 variant 비용, renderer 환경. 기존 50/500그루에서 한 그루 추가 시 전체 prop rebuild가 발생하지 않고 인접 검사/변경 batch만 갱신된다는 계측 증거. 마우스 입력/drag가 GPU 대기/전수 컴파일로 멈추지 않는지 실제 확인. 0/100/300/500/1000 모든 조합을 수십 번 반복할 필요 없음. 실기/SwiftShader/브라우저 FPS 한계 구분; 폴리곤 감소율을 FPS 향상으로 주장하지 않는다.
 - [참조: Three.js InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html), [Unreal Foliage placement](https://dev.epicgames.com/documentation/en-us/unreal-engine/open-world-tools-property-reference-in-unreal-engine) (scale/yaw/normal alignment/자산별 slope 범위/overlap의 개념 참조), [GPU Gems 2](https://developer.nvidia.com/gpugems/gpugems2) (식생의 저비용 표현). 혼로의 실제 r179 API와 CTE 원천이 우선. 실제 유체/식물 성장/물리 시뮬레이션, AI 모델 학습, 외부 전문 엔진 도입 없음.
-- 산출물 WORLD_3D_PERF_VEG_STATUS.ko.md 및 공통 상태 링크: 브랜치/SHA, 실제 실행 경로, 간단 사용법, 대표 LOD/변형/경사 샘플 지도, 전후 캡처·영상, 측정/검증 명령, asset profile 및 호환 규격, 미검증·잔여 결함. 원격 작업 브랜치에 push. 사용자 검토 전 master 운영판 교체나 CTE2/3 장 전체 재제작을 시작하지 않는다.
+- 단계별 누적 산출물 WORLD_3D_PERF_VEG_STATUS.ko.md 및 공통 상태 링크: 브랜치/SHA, 실제 실행 경로, 간단 사용법, 대표 LOD/변형/경사 샘플 지도, 전후 캡처·영상, 측정/검증 명령, asset profile 및 호환 규격, 미검증·잔여 결함. 원격 작업 브랜치에 push. 사용자 검토 전 master 운영판 교체나 CTE2/3 장 전체 재제작을 시작하지 않는다.
