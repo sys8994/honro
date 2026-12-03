@@ -1,0 +1,1095 @@
+{
+  "anchors": [
+    {
+      "depth": 0,
+      "gradable": false,
+      "id": "trailhead",
+      "maxSlopeMeasured": 2.2202911352536754,
+      "moved": 0,
+      "ok": true,
+      "shift": 0,
+      "siteRadius": 1.8,
+      "slope": 2.2202911352536754,
+      "surfaceId": "ground",
+      "target": 2.144465,
+      "valid": true,
+      "wet": false,
+      "x": 18,
+      "xy": [
+        18,
+        56
+      ],
+      "y": 56,
+      "z": 2.144465
+    },
+    {
+      "depth": 0,
+      "gradable": false,
+      "id": "ritual-shelf",
+      "maxSlopeMeasured": 14.19270623859614,
+      "moved": 0,
+      "ok": true,
+      "shift": 0,
+      "siteRadius": 2.2,
+      "slope": 14.19270623859614,
+      "surfaceId": "ground",
+      "target": 1.807427,
+      "valid": true,
+      "wet": false,
+      "x": 40,
+      "xy": [
+        40,
+        52
+      ],
+      "y": 52,
+      "z": 1.807427
+    },
+    {
+      "affectedVertices": 101,
+      "depth": 0,
+      "gradable": false,
+      "id": "firing-shelf",
+      "influence": 5.714213562373095,
+      "initialMaxSlope": 12.49208118519534,
+      "maxChange": 1.738805,
+      "maxSlopeMeasured": 0,
+      "meanChange": 0.786608,
+      "moved": 0,
+      "ok": true,
+      "shift": 0,
+      "siteRadius": 1.8,
+      "slope": 0,
+      "surfaceId": "ground",
+      "target": 4,
+      "valid": true,
+      "wet": false,
+      "x": 31,
+      "xy": [
+        31,
+        39
+      ],
+      "y": 39,
+      "z": 4
+    },
+    {
+      "affectedVertices": 96,
+      "depth": 0,
+      "gradable": false,
+      "id": "lower-watch",
+      "influence": 5.5142135623730955,
+      "initialMaxSlope": 29.62336881502492,
+      "maxChange": 1.318828,
+      "maxSlopeMeasured": 0,
+      "meanChange": 0.222067,
+      "moved": 0,
+      "ok": true,
+      "shift": 0,
+      "siteRadius": 1.6,
+      "slope": 0,
+      "surfaceId": "ground",
+      "target": 2.940439,
+      "valid": true,
+      "wet": false,
+      "x": 71,
+      "xy": [
+        71,
+        55
+      ],
+      "y": 55,
+      "z": 2.940439
+    }
+  ],
+  "catalogHash": "a946ba2e",
+  "diagnostics": [
+    {
+      "hard": true,
+      "id": "southeast-fall",
+      "kind": "outletConnected",
+      "message": "outletConnected",
+      "status": "pass",
+      "xy": [
+        48,
+        28
+      ]
+    },
+    {
+      "hard": true,
+      "id": "ritual-approach",
+      "kind": "routeConnected",
+      "message": "routeConnected",
+      "status": "pass",
+      "xy": {
+        "surfaceId": "ground",
+        "x": 18,
+        "y": 56,
+        "z": 2.1445
+      }
+    },
+    {
+      "hard": true,
+      "id": "firing-approach",
+      "kind": "routeConnected",
+      "message": "routeConnected",
+      "status": "pass",
+      "xy": {
+        "surfaceId": "ground",
+        "x": 18,
+        "y": 56,
+        "z": 2.1445
+      }
+    }
+  ],
+  "generatorVersion": "map-draft-v1",
+  "ok": true,
+  "packetFingerprint": "00150f4c",
+  "packetRevision": "cte1-5f612b86c6ca742d",
+  "planHash": "2e890bfa",
+  "protection": {
+    "ok": true,
+    "protectedVertices": 0
+  },
+  "routes": [
+    {
+      "actorRadius": 0.36,
+      "backward": true,
+      "cells": [
+        [
+          35,
+          51
+        ],
+        [
+          36,
+          51
+        ],
+        [
+          37,
+          51
+        ],
+        [
+          38,
+          51
+        ],
+        [
+          39,
+          51
+        ],
+        [
+          40,
+          51
+        ],
+        [
+          29,
+          52
+        ],
+        [
+          30,
+          52
+        ],
+        [
+          31,
+          52
+        ],
+        [
+          32,
+          52
+        ],
+        [
+          33,
+          52
+        ],
+        [
+          34,
+          52
+        ],
+        [
+          35,
+          52
+        ],
+        [
+          36,
+          52
+        ],
+        [
+          37,
+          52
+        ],
+        [
+          38,
+          52
+        ],
+        [
+          39,
+          52
+        ],
+        [
+          40,
+          52
+        ],
+        [
+          24,
+          53
+        ],
+        [
+          25,
+          53
+        ],
+        [
+          26,
+          53
+        ],
+        [
+          27,
+          53
+        ],
+        [
+          28,
+          53
+        ],
+        [
+          29,
+          53
+        ],
+        [
+          30,
+          53
+        ],
+        [
+          31,
+          53
+        ],
+        [
+          32,
+          53
+        ],
+        [
+          33,
+          53
+        ],
+        [
+          34,
+          53
+        ],
+        [
+          35,
+          53
+        ],
+        [
+          36,
+          53
+        ],
+        [
+          37,
+          53
+        ],
+        [
+          38,
+          53
+        ],
+        [
+          39,
+          53
+        ],
+        [
+          18,
+          54
+        ],
+        [
+          19,
+          54
+        ],
+        [
+          20,
+          54
+        ],
+        [
+          21,
+          54
+        ],
+        [
+          22,
+          54
+        ],
+        [
+          23,
+          54
+        ],
+        [
+          24,
+          54
+        ],
+        [
+          25,
+          54
+        ],
+        [
+          26,
+          54
+        ],
+        [
+          27,
+          54
+        ],
+        [
+          28,
+          54
+        ],
+        [
+          29,
+          54
+        ],
+        [
+          30,
+          54
+        ],
+        [
+          31,
+          54
+        ],
+        [
+          32,
+          54
+        ],
+        [
+          33,
+          54
+        ],
+        [
+          17,
+          55
+        ],
+        [
+          18,
+          55
+        ],
+        [
+          19,
+          55
+        ],
+        [
+          20,
+          55
+        ],
+        [
+          21,
+          55
+        ],
+        [
+          22,
+          55
+        ],
+        [
+          23,
+          55
+        ],
+        [
+          24,
+          55
+        ],
+        [
+          25,
+          55
+        ],
+        [
+          26,
+          55
+        ],
+        [
+          27,
+          55
+        ],
+        [
+          28,
+          55
+        ],
+        [
+          17,
+          56
+        ],
+        [
+          18,
+          56
+        ],
+        [
+          19,
+          56
+        ],
+        [
+          20,
+          56
+        ],
+        [
+          21,
+          56
+        ],
+        [
+          22,
+          56
+        ]
+      ],
+      "connected": true,
+      "earthwork": {
+        "area": 0,
+        "changedVertices": 0,
+        "cut": 0,
+        "fill": 0,
+        "maxHeightChange": 0,
+        "meanHeightChange": 0
+      },
+      "forward": true,
+      "gradedSpans": 0,
+      "id": "ritual-approach",
+      "issues": [],
+      "length": 22.3607,
+      "maxCrossSlope": 12.7828,
+      "maxGrade": 7.4318,
+      "paintedCells": 68,
+      "parts": [
+        [
+          {
+            "surfaceId": "ground",
+            "x": 18,
+            "y": 56,
+            "z": 2.1445
+          },
+          {
+            "surfaceId": "ground",
+            "x": 40,
+            "y": 52,
+            "z": 1.8074
+          }
+        ]
+      ],
+      "points": [
+        {
+          "surfaceId": "ground",
+          "x": 18,
+          "y": 56,
+          "z": 2.1445
+        },
+        {
+          "surfaceId": "ground",
+          "x": 40,
+          "y": 52,
+          "z": 1.8074
+        }
+      ],
+      "required": true,
+      "skippedGradeSpans": 0,
+      "skippedSpans": 0,
+      "status": "pass",
+      "width": 2.8
+    },
+    {
+      "actorRadius": 0.36,
+      "backward": true,
+      "cells": [
+        [
+          30,
+          38
+        ],
+        [
+          31,
+          38
+        ],
+        [
+          30,
+          39
+        ],
+        [
+          31,
+          39
+        ],
+        [
+          32,
+          39
+        ],
+        [
+          29,
+          40
+        ],
+        [
+          30,
+          40
+        ],
+        [
+          31,
+          40
+        ],
+        [
+          32,
+          40
+        ],
+        [
+          28,
+          41
+        ],
+        [
+          29,
+          41
+        ],
+        [
+          30,
+          41
+        ],
+        [
+          31,
+          41
+        ],
+        [
+          27,
+          42
+        ],
+        [
+          28,
+          42
+        ],
+        [
+          29,
+          42
+        ],
+        [
+          30,
+          42
+        ],
+        [
+          26,
+          43
+        ],
+        [
+          27,
+          43
+        ],
+        [
+          28,
+          43
+        ],
+        [
+          29,
+          43
+        ],
+        [
+          25,
+          44
+        ],
+        [
+          26,
+          44
+        ],
+        [
+          27,
+          44
+        ],
+        [
+          28,
+          44
+        ],
+        [
+          24,
+          45
+        ],
+        [
+          25,
+          45
+        ],
+        [
+          26,
+          45
+        ],
+        [
+          27,
+          45
+        ],
+        [
+          23,
+          46
+        ],
+        [
+          24,
+          46
+        ],
+        [
+          25,
+          46
+        ],
+        [
+          26,
+          46
+        ],
+        [
+          22,
+          47
+        ],
+        [
+          23,
+          47
+        ],
+        [
+          24,
+          47
+        ],
+        [
+          25,
+          47
+        ],
+        [
+          21,
+          48
+        ],
+        [
+          22,
+          48
+        ],
+        [
+          23,
+          48
+        ],
+        [
+          24,
+          48
+        ],
+        [
+          20,
+          49
+        ],
+        [
+          21,
+          49
+        ],
+        [
+          22,
+          49
+        ],
+        [
+          23,
+          49
+        ],
+        [
+          19,
+          50
+        ],
+        [
+          20,
+          50
+        ],
+        [
+          21,
+          50
+        ],
+        [
+          22,
+          50
+        ],
+        [
+          18,
+          51
+        ],
+        [
+          19,
+          51
+        ],
+        [
+          20,
+          51
+        ],
+        [
+          21,
+          51
+        ],
+        [
+          18,
+          52
+        ],
+        [
+          19,
+          52
+        ],
+        [
+          20,
+          52
+        ],
+        [
+          18,
+          53
+        ],
+        [
+          19,
+          53
+        ],
+        [
+          20,
+          53
+        ],
+        [
+          18,
+          54
+        ],
+        [
+          19,
+          54
+        ],
+        [
+          20,
+          54
+        ],
+        [
+          17,
+          55
+        ],
+        [
+          18,
+          55
+        ],
+        [
+          19,
+          55
+        ],
+        [
+          17,
+          56
+        ],
+        [
+          18,
+          56
+        ]
+      ],
+      "connected": true,
+      "earthwork": {
+        "area": 0,
+        "changedVertices": 0,
+        "cut": 0,
+        "fill": 0,
+        "maxHeightChange": 0,
+        "meanHeightChange": 0
+      },
+      "forward": true,
+      "gradedSpans": 0,
+      "id": "firing-approach",
+      "issues": [],
+      "length": 22.5919,
+      "maxCrossSlope": 15.5454,
+      "maxGrade": 20.2129,
+      "paintedCells": 59,
+      "parts": [
+        [
+          {
+            "surfaceId": "ground",
+            "x": 18,
+            "y": 56,
+            "z": 2.1445
+          },
+          {
+            "surfaceId": "ground",
+            "x": 19.75,
+            "y": 54.25,
+            "z": 2.1607
+          },
+          {
+            "surfaceId": "ground",
+            "x": 19.75,
+            "y": 51.75,
+            "z": 2.1292
+          },
+          {
+            "surfaceId": "ground",
+            "x": 31.25,
+            "y": 40.25,
+            "z": 4
+          },
+          {
+            "surfaceId": "ground",
+            "x": 31.25,
+            "y": 39.25,
+            "z": 4
+          },
+          {
+            "surfaceId": "ground",
+            "x": 31,
+            "y": 39,
+            "z": 4
+          }
+        ]
+      ],
+      "points": [
+        {
+          "surfaceId": "ground",
+          "x": 18,
+          "y": 56,
+          "z": 2.1445
+        },
+        {
+          "surfaceId": "ground",
+          "x": 19.75,
+          "y": 54.25,
+          "z": 2.1607
+        },
+        {
+          "surfaceId": "ground",
+          "x": 19.75,
+          "y": 51.75,
+          "z": 2.1292
+        },
+        {
+          "surfaceId": "ground",
+          "x": 31.25,
+          "y": 40.25,
+          "z": 4
+        },
+        {
+          "surfaceId": "ground",
+          "x": 31.25,
+          "y": 39.25,
+          "z": 4
+        },
+        {
+          "surfaceId": "ground",
+          "x": 31,
+          "y": 39,
+          "z": 4
+        }
+      ],
+      "required": true,
+      "skippedGradeSpans": 0,
+      "skippedSpans": 0,
+      "status": "pass",
+      "width": 2.8
+    }
+  ],
+  "scatter": {
+    "accepted": 430,
+    "attempted": 530,
+    "byAsset": {
+      "bedrock": 11,
+      "fern": 51,
+      "mountain-grass": 63,
+      "pine_a": 59,
+      "pine_b": 57,
+      "rock_large": 14,
+      "rock_small": 60,
+      "schist": 30,
+      "shrub": 79,
+      "washstones": 6
+    },
+    "capped": true,
+    "cliff": 1,
+    "density": 0.82,
+    "densityPerSquareMeter": 0.18,
+    "regions": {
+      "deep-valley": {
+        "accepted": 107,
+        "cliff": 0,
+        "skipped": {
+          "density": 636,
+          "overlap": 6,
+          "placement": 5,
+          "protected": 22,
+          "spacing": 12,
+          "wet": 43
+        },
+        "target": 200
+      },
+      "firing-shoulder": {
+        "accepted": 18,
+        "cliff": 0,
+        "skipped": {
+          "density": 65,
+          "protected-footprint": 1,
+          "spacing": 2
+        },
+        "target": 20
+      },
+      "global": {
+        "accepted": 72,
+        "cliff": 0,
+        "skipped": {
+          "density": 399,
+          "overlap": 6,
+          "placement": 12,
+          "spacing": 4
+        },
+        "target": 93
+      },
+      "upper-mountain": {
+        "accepted": 152,
+        "cliff": 1,
+        "skipped": {
+          "density": 1075,
+          "overlap": 6,
+          "placement": 8,
+          "spacing": 15,
+          "wet": 37
+        },
+        "target": 236
+      },
+      "walk-in": {
+        "accepted": 81,
+        "cliff": 0,
+        "skipped": {
+          "density": 392,
+          "overlap": 4,
+          "placement": 3,
+          "protected": 142,
+          "protected-footprint": 8,
+          "spacing": 8
+        },
+        "target": 101
+      }
+    },
+    "skipped": {
+      "density": 2567,
+      "overlap": 22,
+      "placement": 28,
+      "protected": 164,
+      "protected-footprint": 9,
+      "spacing": 41,
+      "wet": 80
+    },
+    "target": 650
+  },
+  "seed": 72166,
+  "stages": {
+    "assessment": 352.69,
+    "checks": 1977.99,
+    "materials": 590.21,
+    "resolveWater": 1.79,
+    "routes": 3683.23,
+    "scatter": 656.21,
+    "strict": 223.33,
+    "support": 246.9,
+    "terrain": 476.55,
+    "water": 490.04
+  },
+  "surface": {
+    "changed": 2372,
+    "counts": {
+      "dirt": 759,
+      "grass": 2701,
+      "path": 127,
+      "rock": 1613
+    },
+    "flowTriangles": 0,
+    "protected": 211
+  },
+  "terrain": {
+    "cliffEdges": 19,
+    "cliffs": 35,
+    "features": [
+      {
+        "amount": 2.8,
+        "blockedVertices": 0,
+        "id": "high-spine",
+        "kind": "ridge",
+        "vertices": 758
+      },
+      {
+        "amount": 1.4,
+        "blockedVertices": 0,
+        "id": "low-ravine",
+        "kind": "valley",
+        "vertices": 157
+      },
+      {
+        "edges": 19,
+        "id": "east-rock-rim",
+        "kind": "cliff",
+        "maxDrop": 3.457862,
+        "minDrop": 0,
+        "mode": "explicit"
+      }
+    ],
+    "heights": {
+      "max": 17.64935,
+      "mean": 7.257578,
+      "min": -0.716628
+    },
+    "max": 17.64935,
+    "min": -2.24999,
+    "p05": -0.18947,
+    "p50": 4.31329,
+    "p95": 15.557596,
+    "regions": [
+      {
+        "blendWeight": 991.618465,
+        "id": "walk-in",
+        "preset": "rolling",
+        "vertices": 1309
+      },
+      {
+        "blendWeight": 1993.523633,
+        "id": "upper-mountain",
+        "preset": "ridged",
+        "vertices": 2570
+      },
+      {
+        "blendWeight": 419.181681,
+        "id": "firing-shoulder",
+        "preset": "rolling",
+        "vertices": 702
+      },
+      {
+        "blendWeight": 1746.317848,
+        "id": "deep-valley",
+        "preset": "basin",
+        "vertices": 2101
+      }
+    ],
+    "vertices": 5346
+  },
+  "water": {
+    "basins": [
+      {
+        "area": 181.24047417999466,
+        "cells": 218,
+        "id": "upper-pool",
+        "level": 15,
+        "ok": true,
+        "seed": {
+          "x": 44,
+          "y": 17
+        }
+      },
+      {
+        "area": 314.5834531253727,
+        "cells": 373,
+        "id": "deep-receiver",
+        "level": 0,
+        "ok": true,
+        "seed": {
+          "x": 61,
+          "y": 43
+        }
+      }
+    ],
+    "diagnostics": [],
+    "outlets": [
+      {
+        "connected": true,
+        "direction": [
+          0.7079471691703039,
+          0.7062653932225147
+        ],
+        "directionError": 0.06813588072501585,
+        "drop": 15,
+        "freefall": true,
+        "from": "upper-pool",
+        "id": "southeast-fall",
+        "lowerZ": 0,
+        "ok": true,
+        "openDrain": false,
+        "outletId": "flow-upper-pool-12295",
+        "receivers": [
+          "deep-receiver"
+        ],
+        "to": "deep-receiver",
+        "types": [
+          "freefall"
+        ],
+        "upperZ": 15,
+        "width": 8.083655912004065,
+        "xy": [
+          48,
+          28
+        ]
+      }
+    ]
+  }
+}

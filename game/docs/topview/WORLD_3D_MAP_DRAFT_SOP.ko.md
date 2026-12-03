@@ -1,6 +1,6 @@
 # HONRO AI 맵 제작 SOP — Plan → Generate → Refine → Validate
 
-2026-12-03 KST · 사용자 승인 방향, MAP-DRAFT 1 구현 및 CTE2 파일럿 검수 전. [초안 생성 시스템 구현 정본](WORLD_3D_MAP_DRAFT_PLAN.ko.md) · [CTE2/3](WORLD_3D_CTE2_3_MAP_PLAN.ko.md) · [Full 3D 제작 SOP](WORLD_3D_PRODUCTION_SOP.ko.md) · [스테이지 SOP](../STAGE_PRODUCTION_SOP.md). 이 절차는 신규 CTE 자연 지형 장의 기본 제작법이다. 기존 Tiled/HTE/MAP-2/3는 사건·공간 관계·구판 재현 근거로 유지. 구판 운영 지도는 별도 승인 전 교체하지 않는다.
+2026-12-03 KST · MAP-DRAFT 1 검토판에서 사용하는 신규 CTE 자연 지형 제작 절차다. 기존 Tiled/HTE/MAP-2/3는 사건·공간 관계·구판 재현 근거로 유지한다. [MAP-DRAFT 1 실행과 실제 Plan 예제](WORLD_3D_MAP_DRAFT_STATUS.ko.md) · [초안 생성 상세 기획](WORLD_3D_MAP_DRAFT_PLAN.ko.md) · [CTE2/3](WORLD_3D_CTE2_3_MAP_PLAN.ko.md) · [Full 3D 제작 SOP](WORLD_3D_PRODUCTION_SOP.ko.md) · [스테이지 SOP](../STAGE_PRODUCTION_SOP.md)
 
 ## 0. 책임 및 금지
 AI는 전술/서사/장면의 설계자이자 도구 사용자, 절차적 생성기가 전체 산세의 조형자, AI/사람은 실제 장의 세부 편집자와 검수자. AI가 직접 raw 높이 배열 또는 전체 셀별 고도 스케치를 작성해 맵으로 확정하는 방식 금지. 새 전역 terrain drawing 코드, 기존 HTE 정수 층 재현, AI 전용 생성 엔진 금지. 의도된 건물 기초·목표·경사 접합·특수 기믹의 국소 수정은 기존 에디터 도구를 통해 허용. 큰 지형이 잘못되면 recipe/seed/region/feature를 수정하여 재생성. 사람의 실제 GUI 편집은 자유롭고 우선 보호한다. AI는 GUI와 동일한 pure generator/CLI로 효율적으로 저작하되 실제 3D 화면 및 게임을 확인한다.

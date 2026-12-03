@@ -1,5 +1,6 @@
 import {applyCteHydrology,buildCtePacket,cteBounds,cteRevisionPayload,serializeCteMap} from '../src/cte/map.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
+import {vegetationProfile} from '../src/cte/vegetation.mjs';
 import {createMap} from './terrain-edit.mjs';
 import {draftTerrain,draftAnchorCandidates,inspectDraftAnchor} from './map-draft-terrain.mjs';
 import {draftWater,seedDraftWater,assessDraftWater} from './map-draft-water.mjs';
@@ -189,7 +190,11 @@ function finishAssessment(map,plan,packet,report,{anchors,routes,protection}={})
   }
   for(const w of report.water?.diagnostics??[])if(!report.diagnostics.some(d=>d.id===w.id&&d.message===w.message))
     report.diagnostics.push({hard:false,status:'fail',...w});
-  for(const issue of packet.diagnostics??[])note(report,issue.kind,issue.id,true,'fail',issue.message);
+  for(const issue of packet.diagnostics??[]){
+    const entity=map.entities.find(row=>row.id===issue.id);
+    const xy=issue.xy??(entity&&[entity.x,entity.y]);
+    note(report,issue.kind,issue.id,true,'fail',issue.message,xy?{xy}:undefined);
+  }
   const context={protection};
   for(const constraint of plan.constraints){
     const result=assertionResult(map,plan,packet,report,constraint,context)??{};
@@ -337,10 +342,18 @@ function localized(plan,catalog,{base,selection,region,layers=MAP_DRAFT_LAYERS,o
   const owned=row=>saved[row.id]===digest(row);
   const protection=draftProtection({ ...plan,anchors:previous.plan.anchors,protectedAreas:[...previous.plan.protectedAreas,...plan.protectedAreas]},
     {map,owns:owned,anchors:previous.anchors,routes:previous.routes});
+  const retainedSupports=base.entities.filter(row=>!layers.includes('scatter')||!row.generatedBy||!owned(row)||
+    domainDistance(row.x,row.y)<-EPS||protection(row.x,row.y,'scatter')).map(row=>{
+    const profile=vegetationProfile(row.asset),prop=catalog[row.asset],scale=row.scale??1;
+    const radius=row.radius??(prop?Math.max(prop.rx/40,prop.ry/27.5)*scale:.36);
+    const contact=profile?Math.min(radius,profile.contactRadius*scale):radius;
+    return {x:row.x,y:row.y,reach:contact+m*Math.SQRT2};
+  }).filter(({x,y,reach})=>domainDistance(x,y)>=-reach);
   const canWrite=(x,y,layer)=>{
     if(domainDistance(x,y)<-EPS||protection(x,y,layer))return false;
     const c=Math.floor((x-ox)/m),r=Math.floor((y-oy)/m);
     if(layer!=='terrain'&&layer!=='materials')return true;
+    if(retainedSupports.some(row=>(x-row.x)**2+(y-row.y)**2<row.reach**2))return false;
     for(const a of new Set([c,c-Number(layer==='terrain'&&Math.abs((x-ox)/m-c)<EPS)]))
       for(const b of new Set([r,r-Number(layer==='terrain'&&Math.abs((y-oy)/m-r)<EPS)])){
         if(dirty[layer].has(Math.floor(a/CHUNK)+','+Math.floor(b/CHUNK)))return false;

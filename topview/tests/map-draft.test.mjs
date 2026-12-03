@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {test} from 'node:test';
 import {generateMapDraft,assessMapDraft,mapDraftPacketRevision} from '../editor/map-draft.mjs';
 import {normalizeMapDraftPlan,shapeDistance,shapeWeight} from '../editor/map-draft-plan.mjs';
+import {addDraftRegion} from '../editor/map-draft-ui.mjs';
 import {serializeCteMap} from '../src/cte/map.mjs';
 
 const catalog=JSON.parse(await readFile(new URL('../editable/terrain/doodads.json',import.meta.url)));
@@ -76,6 +77,18 @@ test('water-only regeneration can change an interior basin without rewriting gro
   assert.deepEqual(next.map.terrain,initial.map.terrain);
   assert.deepEqual(next.map.water.find(row=>row.id===second.id),initial.map.water.find(row=>row.id===second.id));
   assert.equal(next.map.water.find(row=>row.id===lake.id).level,.9);
+});
+
+test('a retained asset outside the selected region keeps the terrain supporting its footprint',async()=>{
+  const source=JSON.parse(await readFile(new URL('../evidence/map-draft/rolling-glade.draft.hmap.json',import.meta.url)));
+  const boundaryRock=source.entities.find(row=>row.id==='draft-veg-23-8');
+  const selection={x:7,y:7,width:17,height:18},original=source.authoring.draft.plan;
+  const plan=addDraftRegion({...original,seed:original.seed+1},selection,'ridged',5);
+  const result=generateMapDraft(plan,catalog,{base:source,selection,layers:['terrain','materials','scatter']});
+  assert.ok(boundaryRock.x>selection.x+selection.width);
+  assert.ok(result.receipt.ok,JSON.stringify(result.receipt.diagnostics));
+  assert.ok(result.receipt.local.counts.vertices>0);
+  assert.deepEqual(result.map.entities.find(row=>row.id===boundaryRock.id),boundaryRock);
 });
 
 test('an unimplemented hard predicate stays pending and the CLI does not publish its draft',async t=>{
