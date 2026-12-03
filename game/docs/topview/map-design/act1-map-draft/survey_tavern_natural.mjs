@@ -31,7 +31,15 @@ function preservation(map){
   if(original.terrain.materials[c]!==map.terrain.materials[d])materials++;
   for(const [x,y] of [[i,j],[i+1,j],[i,j+1],[i+1,j+1]])if(Math.abs(a.corner(x,y,c)[2]-b.corner(x+k,y,d)[2])>1e-6)changed++;
  }
- const entities=original.entities.filter(e=>inside(e.x,e.y,pb)).filter(e=>!same(e,map.entities.find(q=>q.id===e.id))).map(e=>e.id);
+ // Extending west shifts the grid indices of cliff attachments but not their world anchors.
+ const retained=(e,q)=>{
+  if(!q)return false;
+  if(e.attachment?.kind!=='cliff')return same(e,q);
+  const u=e.attachment,v=q.attachment;
+  if(!v||v.kind!=='cliff'||u.edge.axis!==v.edge.axis||u.edge.x!==v.edge.x-k||u.edge.y!==v.edge.y||u.side!==v.side||Math.abs(u.along-v.along)>1e-7||Math.abs(u.heightRatio-v.heightRatio)>1e-7)return false;
+  return same(e,{...q,attachment:{...v,edge:{...v.edge,x:v.edge.x-k},along:u.along,heightRatio:u.heightRatio}});
+ };
+ const entities=original.entities.filter(e=>inside(e.x,e.y,pb)).filter(e=>!retained(e,map.entities.find(q=>q.id===e.id))).map(e=>e.id);
  const water=original.water.map(w=>{const q=map.water.find(a=>a.id===w.id);return q&&w.level===q.level&&same(w.cells,q.cells.map(([x,y])=>[x-k,y]))&&same(w.halves??[],(q.halves??[]).map(([x,y,z])=>[x-k,y,z]));}).every(Boolean);
  return {ok:!changed&&!materials&&!voids&&!entities.length&&water&&same(original.structures,map.structures)&&same(pb,map.playBounds),changed,materials,voids,entities,water,structures:same(original.structures,map.structures),playBounds:same(pb,map.playBounds)};
 }
@@ -133,6 +141,6 @@ for(const v of variants.filter(v=>!only||v.id===only)){
   await write(file,map);
   const record={variant:v,...q,ops,removedExteriorInvalid:removed,protection:verify,scatter:rep.scatter.accepted,phase:'natural-site-survey',elapsedMs:Math.round(performance.now()-started)};
   await write(out+'/candidates/'+v.id+'.json',record);log('survey-saved',{site:!!site,scatter:record.scatter});
- }catch(e){log('error',{message:e.message,stack:e.stack});await write(out+'/candidates/'+v.id+'.error.json',{variant:v,error:e.stack??String(e),elapsedMs:Math.round(performance.now()-started)});}
+ }catch(e){log('error',{message:e.message,stack:e.stack});await write(out+'/candidates/'+v.id+'.error.json',{variant:v,error:e.stack??String(e),elapsedMs:Math.round(performance.now()-started)});process.exitCode=1;}
  global.gc?.();
 }
