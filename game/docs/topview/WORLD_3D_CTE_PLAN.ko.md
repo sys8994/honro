@@ -1,12 +1,12 @@
 # HONRO — CTE (Continuous Terrain Elevation) 총괄 기획 및 수정 계획
 
-> **2026-12-03 신규 저작 결정:** [MAP-DRAFT 초안 생성 시스템](WORLD_3D_MAP_DRAFT_PLAN.ko.md)과 [AI 맵 제작 SOP](WORLD_3D_MAP_DRAFT_SOP.ko.md)를 신규 CTE 장의 지형 생성·편집 정본으로 삼는다. 기존 CTE1~1.9 및 PERF-VEG Step 2 구현을 계승. MAP-DRAFT 1 인프라 → MAP-DRAFT 2=CTE2 파일럿 → 사용자 검수 → CTE3 전 장 재제작. AI는 개별 고도 배열을 직접 작성하지 않고 기획 recipe→공통 생성→국소 수정→실제 플레이 검수를 수행한다. 이번 착수는 MAP-DRAFT 1만.
+> **2026-12-03 신규 저작 결정:** [MAP-DRAFT 초안 생성 시스템](WORLD_3D_MAP_DRAFT_PLAN.ko.md)과 [AI 맵 제작 SOP](WORLD_3D_MAP_DRAFT_SOP.ko.md)를 신규 CTE 장의 지형 생성·편집 정본으로 삼는다. 기존 CTE1~1.9 및 PERF-VEG Step 2 구현을 계승. MAP-DRAFT 1 인프라 → MAP-DRAFT 2=CTE2 파일럿 → 사용자 검수 → CTE3 전 장 재제작. AI는 개별 고도 배열을 직접 작성하지 않고 기획 recipe→공통 생성→국소 수정→실제 플레이 검수를 수행한다. MAP-DRAFT 1 기술 결과 검토 후 이번 착수는 MAP-DRAFT 2=CTE2 01~02와 필요한 국소 보완만. [실행 계약 §11](WORLD_3D_MAP_DRAFT_PLAN.ko.md#11-map-draft-1-검토-및-map-draft-2cte2-착수-계약-2026-12-03).
 
 
 > **별도 PERF-VEG 후속 기획 (2026-12-03):** [환경 렌더링 및 Parametric Asset](WORLD_3D_PERF_VEG_PLAN.ko.md)은 CTE1.9 최종판을 계승하는 별도 미술/성능 인프라 작업이다. 대량 자연물 배치 전 증분 편집/공간 인스턴싱·LOD와 자동 랜덤/경사 적응을 검수한다. CTE2/3 장 재제작과는 별도 착수 승인.
 
 
-작성: 2026-12-02 KST. 사용자 결정 반영. 상태: 설계/착수 지시용, 미구현. 조사 기준 master dfa6dfc897418301d2b166e9e3ff71a2df89c63d. 최신 사용자 승인 착수 대상은 MAP-DRAFT 1이다. CTE1.9 및 PERF-VEG Step 2는 검토 브랜치에 구현되어 있으며 신규 생성기에서 계승한다. CTE1.8은 검토 브랜치에 구현되어 있으며 CTE1.9에서 이를 계승한다. CTE1~1.7 및 후속 편집기 개선은 master에 반영되어 있다. 운영 캠페인 CTE 전환과 CTE2/3은 별도 승인한다.
+작성: 2026-12-02 KST. 사용자 결정 반영. 상태: 설계/착수 지시용, 미구현. 조사 기준 master dfa6dfc897418301d2b166e9e3ff71a2df89c63d. 최신 사용자 승인 착수 대상은 MAP-DRAFT 2=CTE2이며 MAP-DRAFT 1 검토 브랜치의 결과를 계승한다. CTE1.9 및 PERF-VEG Step 2는 검토 브랜치에 구현되어 있으며 신규 생성기에서 계승한다. CTE1.8은 검토 브랜치에 구현되어 있으며 CTE1.9에서 이를 계승한다. CTE1~1.7 및 후속 편집기 개선은 master에 반영되어 있다. CTE2는 독립 검토판에서 01/02만 착수하며 운영 캠페인 교체와 CTE3은 별도 승인한다.
 
 ## 1. 배경과 목표
 혼로는 이동과 위치 선점, 포물선 포격과 지형 반사, 동행 간 협력을 핵심으로 하는 한국형 다크 판타지 턴제 RPG다. 현재 HTE는 Major 층 L과 층 내부 h를 합산(H=1.5L+h)한다. 실제 1.6m 샘플, 0.05m 양자화, ±0.25m Minor, 인접 차이 0.15m 제한, 수변/기초/접점 보호 때문에 층 내부가 대부분 평탄하고 층간 이동은 연결 Doodad에 의존한다. 이전 분석에서 141/175개의 Minor 저작 객체가 flat(80.6%)이고, 실제 표면의 편차는 대략 2.5~4.7cm, 저경사 비중이 높았다고 보고했다. 객체 비중과 면적 비중은 다르며, 최신 패킷에서 재측정하여 정의·대상·분모를 기록한다. 이 문서의 수치는 과거 분석 인계값이지 이번 커밋에서 재실측한 값이 아니다.
