@@ -1,5 +1,8 @@
 # HONRO CTE1.8 — Auto Hydrology: 지형 기반 자동 수계·계류·급류·폭포
 
+> **2026-12-03 후속 승인:** [CTE1.9 Terrain & Water Polish](WORLD_3D_CTE19_PLAN.ko.md)가 자동 수계의 그래픽·성능 및 구조물 접합 보완의 우선 정본이다. CTE1.8의 실제 유출 폭, Basin/Flow Reach, 원천/수위 보존, 자동 하류, 공통 수심·충돌은 유지한다. 물길 외곽선 국소 보정, 물가 전이, 실제 하류 advection 및 유속 가독성, 자유 낙수/착수 개선을 적용한다. 구판 호환 및 실제 영상 검수 필수.
+
+
 2026-12-03 KST · 사용자 승인 기획 / 구현 전. [CTE 총괄](WORLD_3D_CTE_PLAN.ko.md) · [CTE1.6](WORLD_3D_CTE16_PLAN.ko.md) · [CTE1.7](WORLD_3D_CTE17_PLAN.ko.md) · [최신 편집기 상태](WORLD_3D_CTE17_STATUS.ko.md). CTE1.8은 기존 폭포 제작 문법을 근본적으로 바꾸는 독립 후속 작업이다. **정적 수역, 흐르는 물(계류·급류), 자유 낙수(폭포)를 모두 이번 한 세션에서 구현한다.** 기존 운영 캠페인 교체, CTE2/3 및 다른 UI/기예 작업은 별도 승인.
 
 ## 0. 사용자 그림의 의미와 성공 조건

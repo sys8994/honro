@@ -2,7 +2,7 @@
 
 > **최신 UI 후속 작업 지침 (2026-12-02):** 사용자 명시 요청으로 [UI-3A 기본 인터페이스](game/docs/topview/WORLD_3D_UI3A_INTERFACE_PLAN.ko.md)에 한해 Codex 구현 작업을 위임한다. [UI-3 총괄](game/docs/topview/WORLD_3D_UI3_PLAN.ko.md)이 기존 UI-1 일괄 명세보다 우선. UI-3B/3C, MAP-REST, UI-4는 후속 기획만이며 별도 승인 없이 구현·병합·운영판 교체하지 않는다. 다른 작업의 기존 지침과 CTE 승인 경계를 유지한다.
 
-> **최신 CTE 작업 지침 (2026-12-02):** 사용자 명시 요청으로 CTE1/CTE1.5/CTE1.6/CTE1.7/CTE1.8/CTE2/CTE3에 한해 Codex 사용을 승인한다. [CTE 총괄 및 단계별 정본](game/docs/topview/WORLD_3D_CTE_PLAN.ko.md)을 우선한다. 기존 HTE/Tiled SOP는 구판의 재현·이행 근거로 유지하며 CTE에는 최신 계약을 적용한다. 다른 작업의 기존 지침을 변경하지 않는다. 단계별 착수 승인 및 운영판 교체 경계를 지킨다.
+> **최신 CTE 작업 지침 (2026-12-02):** 사용자 명시 요청으로 CTE1/CTE1.5/CTE1.6/CTE1.7/CTE1.8/CTE1.9/CTE2/CTE3에 한해 Codex 사용을 승인한다. [CTE 총괄 및 단계별 정본](game/docs/topview/WORLD_3D_CTE_PLAN.ko.md)을 우선한다. 기존 HTE/Tiled SOP는 구판의 재현·이행 근거로 유지하며 CTE에는 최신 계약을 적용한다. 다른 작업의 기존 지침을 변경하지 않는다. 단계별 착수 승인 및 운영판 교체 경계를 지킨다.
 
 ## 탑뷰 지형 제작의 우선 지침
 
