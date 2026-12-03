@@ -3,202 +3,20 @@
     "diagnostics": [
       {
         "hard": true,
-        "id": "upper-shrine",
-        "kind": "anchor",
-        "message": "거점 경사 77.5°가 제한 29°를 넘습니다.",
-        "status": "fail",
-        "xy": [
-          34,
-          14
-        ]
-      },
-      {
-        "hard": true,
-        "id": "west-shrine",
-        "kind": "route",
-        "message": "유효한 경유점을 찾을 수 없습니다. upper-shrine",
-        "status": "fail"
-      },
-      {
-        "hard": true,
-        "id": "south-crossing",
-        "kind": "route",
-        "message": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "status": "fail"
-      },
-      {
-        "hard": true,
-        "id": "middle-crossing",
-        "kind": "route",
-        "message": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "status": "fail"
-      },
-      {
-        "hard": true,
-        "id": "north-crossing",
-        "kind": "route",
-        "message": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "status": "fail"
-      },
-      {
-        "code": "outlet-constraint",
-        "hard": true,
-        "id": "village-stream",
-        "kind": "hydrology",
-        "message": "실제 하류 연결, 폭, 낙차, 방향 또는 외곽 유출이 기획 범위를 벗어났습니다.",
-        "status": "fail",
-        "xy": [
-          46,
-          58
-        ]
-      },
-      {
-        "hard": true,
-        "id": "upper-shrine",
-        "kind": "anchorValid",
-        "message": "anchorValid",
-        "status": "fail",
-        "xy": [
-          34,
-          14
-        ]
-      },
-      {
-        "hard": true,
-        "id": "west-shrine",
-        "kind": "routeConnected",
-        "message": "routeConnected",
-        "status": "fail"
-      },
-      {
-        "hard": true,
-        "id": "south-crossing",
-        "kind": "routeConnected",
-        "message": "routeConnected",
-        "status": "fail"
-      },
-      {
-        "hard": true,
-        "id": "middle-crossing",
-        "kind": "routeConnected",
-        "message": "routeConnected",
-        "status": "fail"
-      },
-      {
-        "hard": true,
-        "id": "north-crossing",
-        "kind": "routeConnected",
-        "message": "routeConnected",
-        "status": "fail"
-      },
-      {
-        "hard": true,
-        "id": "village-stream",
-        "kind": "outletConnected",
-        "message": "outletConnected",
-        "status": "fail",
-        "xy": [
-          46,
-          58
-        ]
-      }
-    ],
-    "generation": false,
-    "ok": false,
-    "routes": [
-      {
-        "id": "west-shrine",
-        "reason": "유효한 경유점을 찾을 수 없습니다. upper-shrine"
-      },
-      {
-        "id": "south-crossing",
-        "issues": [],
-        "reason": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "xy": [
-          36.5,
-          93
-        ]
-      },
-      {
-        "id": "middle-crossing",
-        "issues": [],
-        "reason": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "xy": [
-          36.5,
-          60
-        ]
-      },
-      {
-        "id": "north-crossing",
-        "issues": [],
-        "reason": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "xy": [
-          36.5,
-          31
-        ]
-      }
-    ],
-    "seed": 129067,
-    "stage": 7
-  },
-  {
-    "diagnostics": [
-      {
-        "hard": true,
         "id": "middle-west-bank",
         "kind": "anchor",
         "message": "앵커의 반경을 만족하는 지지 공간을 찾을 수 없습니다.",
         "status": "fail",
         "xy": [
-          34,
+          32,
           60
         ]
       },
       {
         "hard": true,
-        "id": "south-crossing",
-        "kind": "route",
-        "message": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "status": "fail"
-      },
-      {
-        "hard": true,
-        "id": "middle-crossing",
-        "kind": "route",
-        "message": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "status": "fail"
-      },
-      {
-        "hard": true,
         "id": "north-crossing",
         "kind": "route",
         "message": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "status": "fail"
-      },
-      {
-        "code": "outlet-constraint",
-        "hard": true,
-        "id": "village-stream",
-        "kind": "hydrology",
-        "message": "실제 하류 연결, 폭, 낙차, 방향 또는 외곽 유출이 기획 범위를 벗어났습니다.",
-        "status": "fail",
-        "xy": [
-          46,
-          58
-        ]
-      },
-      {
-        "hard": true,
-        "id": "south-crossing",
-        "kind": "routeConnected",
-        "message": "routeConnected",
-        "status": "fail"
-      },
-      {
-        "hard": true,
-        "id": "middle-crossing",
-        "kind": "routeConnected",
-        "message": "routeConnected",
         "status": "fail"
       },
       {
@@ -207,148 +25,17 @@
         "kind": "routeConnected",
         "message": "routeConnected",
         "status": "fail"
-      },
-      {
-        "hard": true,
-        "id": "village-stream",
-        "kind": "outletConnected",
-        "message": "outletConnected",
-        "status": "fail",
-        "xy": [
-          46,
-          58
-        ]
       }
     ],
     "generation": false,
     "ok": false,
     "routes": [
       {
-        "id": "south-crossing",
-        "issues": [],
-        "reason": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "xy": [
-          36.5,
-          93
-        ]
-      },
-      {
-        "id": "middle-crossing",
-        "issues": [],
-        "reason": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "xy": [
-          36.5,
-          60
-        ]
-      },
-      {
         "id": "north-crossing",
         "issues": [],
         "reason": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
         "xy": [
-          36.5,
-          31
-        ]
-      }
-    ],
-    "seed": 129519,
-    "stage": 7
-  },
-  {
-    "diagnostics": [
-      {
-        "hard": true,
-        "id": "south-crossing",
-        "kind": "route",
-        "message": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "status": "fail"
-      },
-      {
-        "hard": true,
-        "id": "middle-crossing",
-        "kind": "route",
-        "message": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "status": "fail"
-      },
-      {
-        "hard": true,
-        "id": "north-crossing",
-        "kind": "route",
-        "message": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "status": "fail"
-      },
-      {
-        "code": "outlet-constraint",
-        "hard": true,
-        "id": "village-stream",
-        "kind": "hydrology",
-        "message": "실제 하류 연결, 폭, 낙차, 방향 또는 외곽 유출이 기획 범위를 벗어났습니다.",
-        "status": "fail",
-        "xy": [
-          46,
-          58
-        ]
-      },
-      {
-        "hard": true,
-        "id": "south-crossing",
-        "kind": "routeConnected",
-        "message": "routeConnected",
-        "status": "fail"
-      },
-      {
-        "hard": true,
-        "id": "middle-crossing",
-        "kind": "routeConnected",
-        "message": "routeConnected",
-        "status": "fail"
-      },
-      {
-        "hard": true,
-        "id": "north-crossing",
-        "kind": "routeConnected",
-        "message": "routeConnected",
-        "status": "fail"
-      },
-      {
-        "hard": true,
-        "id": "village-stream",
-        "kind": "outletConnected",
-        "message": "outletConnected",
-        "status": "fail",
-        "xy": [
-          46,
-          58
-        ]
-      }
-    ],
-    "generation": false,
-    "ok": false,
-    "routes": [
-      {
-        "id": "south-crossing",
-        "issues": [],
-        "reason": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "xy": [
-          36.5,
-          93
-        ]
-      },
-      {
-        "id": "middle-crossing",
-        "issues": [],
-        "reason": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "xy": [
-          36.5,
-          60
-        ]
-      },
-      {
-        "id": "north-crossing",
-        "issues": [],
-        "reason": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "xy": [
-          36.5,
+          36,
           31
         ]
       }
@@ -365,56 +52,49 @@
         "message": "앵커의 반경을 만족하는 지지 공간을 찾을 수 없습니다.",
         "status": "fail",
         "xy": [
-          34,
+          32,
           60
         ]
       },
       {
         "hard": true,
-        "id": "south-crossing",
-        "kind": "route",
-        "message": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "status": "fail"
+        "id": "north-west-bank",
+        "kind": "anchor",
+        "message": "앵커의 반경을 만족하는 지지 공간을 찾을 수 없습니다.",
+        "status": "fail",
+        "xy": [
+          33,
+          31
+        ]
       },
       {
         "hard": true,
-        "id": "middle-crossing",
-        "kind": "route",
-        "message": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "status": "fail"
+        "id": "north-west-bank",
+        "kind": "anchor",
+        "message": "요청 고도와 실제 고도 6.00m가 다릅니다.",
+        "status": "fail",
+        "xy": [
+          33,
+          31
+        ]
       },
       {
         "hard": true,
         "id": "north-crossing",
         "kind": "route",
-        "message": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
+        "message": "유효한 경유점을 찾을 수 없습니다. north-west-bank",
         "status": "fail"
       },
       {
-        "code": "outlet-constraint",
         "hard": true,
-        "id": "village-stream",
-        "kind": "hydrology",
-        "message": "실제 하류 연결, 폭, 낙차, 방향 또는 외곽 유출이 기획 범위를 벗어났습니다.",
+        "id": "north-west-bank",
+        "kind": "anchorValid",
+        "message": "anchorValid",
         "status": "fail",
         "xy": [
-          46,
-          58
+          33,
+          31
         ]
-      },
-      {
-        "hard": true,
-        "id": "south-crossing",
-        "kind": "routeConnected",
-        "message": "routeConnected",
-        "status": "fail"
-      },
-      {
-        "hard": true,
-        "id": "middle-crossing",
-        "kind": "routeConnected",
-        "message": "routeConnected",
-        "status": "fail"
       },
       {
         "hard": true,
@@ -422,46 +102,56 @@
         "kind": "routeConnected",
         "message": "routeConnected",
         "status": "fail"
-      },
-      {
-        "hard": true,
-        "id": "village-stream",
-        "kind": "outletConnected",
-        "message": "outletConnected",
-        "status": "fail",
-        "xy": [
-          46,
-          58
-        ]
       }
     ],
     "generation": false,
     "ok": false,
     "routes": [
       {
-        "id": "south-crossing",
-        "issues": [],
-        "reason": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "xy": [
-          36.5,
-          93
-        ]
-      },
+        "id": "north-crossing",
+        "reason": "유효한 경유점을 찾을 수 없습니다. north-west-bank"
+      }
+    ],
+    "seed": 129519,
+    "stage": 7
+  },
+  {
+    "diagnostics": [
       {
-        "id": "middle-crossing",
-        "issues": [],
-        "reason": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
+        "hard": true,
+        "id": "middle-west-bank",
+        "kind": "anchor",
+        "message": "앵커의 반경을 만족하는 지지 공간을 찾을 수 없습니다.",
+        "status": "fail",
         "xy": [
-          36.5,
+          32,
           60
         ]
       },
+      {
+        "hard": true,
+        "id": "north-crossing",
+        "kind": "route",
+        "message": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
+        "status": "fail"
+      },
+      {
+        "hard": true,
+        "id": "north-crossing",
+        "kind": "routeConnected",
+        "message": "routeConnected",
+        "status": "fail"
+      }
+    ],
+    "generation": false,
+    "ok": false,
+    "routes": [
       {
         "id": "north-crossing",
         "issues": [],
         "reason": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
         "xy": [
-          36.5,
+          36,
           31
         ]
       }
@@ -473,17 +163,27 @@
     "diagnostics": [
       {
         "hard": true,
-        "id": "south-crossing",
-        "kind": "route",
-        "message": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "status": "fail"
+        "id": "middle-west-bank",
+        "kind": "anchor",
+        "message": "앵커의 반경을 만족하는 지지 공간을 찾을 수 없습니다.",
+        "status": "fail",
+        "xy": [
+          32,
+          60
+        ]
       },
       {
         "hard": true,
-        "id": "middle-crossing",
+        "id": "upper-house",
         "kind": "route",
-        "message": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "status": "fail"
+        "message": "허용 경로 안에서 양방향으로 걸을 수 있는 길을 찾지 못했습니다.",
+        "status": "fail",
+        "xy": {
+          "surfaceId": "ground",
+          "x": 28,
+          "y": 84,
+          "z": 3.8267
+        }
       },
       {
         "hard": true,
@@ -493,30 +193,17 @@
         "status": "fail"
       },
       {
-        "code": "outlet-constraint",
         "hard": true,
-        "id": "village-stream",
-        "kind": "hydrology",
-        "message": "실제 하류 연결, 폭, 낙차, 방향 또는 외곽 유출이 기획 범위를 벗어났습니다.",
+        "id": "upper-house",
+        "kind": "routeConnected",
+        "message": "routeConnected",
         "status": "fail",
-        "xy": [
-          46,
-          58
-        ]
-      },
-      {
-        "hard": true,
-        "id": "south-crossing",
-        "kind": "routeConnected",
-        "message": "routeConnected",
-        "status": "fail"
-      },
-      {
-        "hard": true,
-        "id": "middle-crossing",
-        "kind": "routeConnected",
-        "message": "routeConnected",
-        "status": "fail"
+        "xy": {
+          "surfaceId": "ground",
+          "x": 28,
+          "y": 84,
+          "z": 3.8267
+        }
       },
       {
         "hard": true,
@@ -524,37 +211,17 @@
         "kind": "routeConnected",
         "message": "routeConnected",
         "status": "fail"
-      },
-      {
-        "hard": true,
-        "id": "village-stream",
-        "kind": "outletConnected",
-        "message": "outletConnected",
-        "status": "fail",
-        "xy": [
-          46,
-          58
-        ]
       }
     ],
     "generation": false,
     "ok": false,
     "routes": [
       {
-        "id": "south-crossing",
+        "id": "upper-house",
         "issues": [],
-        "reason": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
+        "reason": "허용 경로 안에서 양방향으로 걸을 수 있는 길을 찾지 못했습니다.",
         "xy": [
-          36.5,
-          93
-        ]
-      },
-      {
-        "id": "middle-crossing",
-        "issues": [],
-        "reason": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "xy": [
-          36.5,
+          31,
           60
         ]
       },
@@ -563,7 +230,7 @@
         "issues": [],
         "reason": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
         "xy": [
-          36.5,
+          36,
           31
         ]
       }
@@ -580,91 +247,15 @@
         "message": "앵커의 반경을 만족하는 지지 공간을 찾을 수 없습니다.",
         "status": "fail",
         "xy": [
-          34,
+          32,
           60
         ]
       },
       {
         "hard": true,
-        "id": "upper-shrine",
-        "kind": "anchor",
-        "message": "요청 고도와 실제 고도 6.91m가 다릅니다.",
-        "status": "fail",
-        "xy": [
-          34,
-          14
-        ]
-      },
-      {
-        "hard": true,
-        "id": "west-shrine",
-        "kind": "route",
-        "message": "유효한 경유점을 찾을 수 없습니다. upper-shrine",
-        "status": "fail"
-      },
-      {
-        "hard": true,
-        "id": "south-crossing",
-        "kind": "route",
-        "message": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "status": "fail"
-      },
-      {
-        "hard": true,
-        "id": "middle-crossing",
-        "kind": "route",
-        "message": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "status": "fail"
-      },
-      {
-        "hard": true,
         "id": "north-crossing",
         "kind": "route",
         "message": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "status": "fail"
-      },
-      {
-        "code": "outlet-constraint",
-        "hard": true,
-        "id": "village-stream",
-        "kind": "hydrology",
-        "message": "실제 하류 연결, 폭, 낙차, 방향 또는 외곽 유출이 기획 범위를 벗어났습니다.",
-        "status": "fail",
-        "xy": [
-          46,
-          58
-        ]
-      },
-      {
-        "hard": true,
-        "id": "upper-shrine",
-        "kind": "anchorValid",
-        "message": "anchorValid",
-        "status": "fail",
-        "xy": [
-          34,
-          14
-        ]
-      },
-      {
-        "hard": true,
-        "id": "west-shrine",
-        "kind": "routeConnected",
-        "message": "routeConnected",
-        "status": "fail"
-      },
-      {
-        "hard": true,
-        "id": "south-crossing",
-        "kind": "routeConnected",
-        "message": "routeConnected",
-        "status": "fail"
-      },
-      {
-        "hard": true,
-        "id": "middle-crossing",
-        "kind": "routeConnected",
-        "message": "routeConnected",
         "status": "fail"
       },
       {
@@ -673,50 +264,17 @@
         "kind": "routeConnected",
         "message": "routeConnected",
         "status": "fail"
-      },
-      {
-        "hard": true,
-        "id": "village-stream",
-        "kind": "outletConnected",
-        "message": "outletConnected",
-        "status": "fail",
-        "xy": [
-          46,
-          58
-        ]
       }
     ],
     "generation": false,
     "ok": false,
     "routes": [
       {
-        "id": "west-shrine",
-        "reason": "유효한 경유점을 찾을 수 없습니다. upper-shrine"
-      },
-      {
-        "id": "south-crossing",
-        "issues": [],
-        "reason": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "xy": [
-          36.5,
-          93
-        ]
-      },
-      {
-        "id": "middle-crossing",
-        "issues": [],
-        "reason": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "xy": [
-          36.5,
-          60
-        ]
-      },
-      {
         "id": "north-crossing",
         "issues": [],
         "reason": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
         "xy": [
-          36.5,
+          36,
           31
         ]
       }
@@ -733,23 +291,22 @@
         "message": "앵커의 반경을 만족하는 지지 공간을 찾을 수 없습니다.",
         "status": "fail",
         "xy": [
-          34,
+          32,
           60
         ]
       },
       {
         "hard": true,
-        "id": "south-crossing",
+        "id": "upper-house",
         "kind": "route",
-        "message": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "status": "fail"
-      },
-      {
-        "hard": true,
-        "id": "middle-crossing",
-        "kind": "route",
-        "message": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "status": "fail"
+        "message": "허용 경로 안에서 양방향으로 걸을 수 있는 길을 찾지 못했습니다.",
+        "status": "fail",
+        "xy": {
+          "surfaceId": "ground",
+          "x": 28,
+          "y": 84,
+          "z": 3.3499
+        }
       },
       {
         "hard": true,
@@ -759,30 +316,17 @@
         "status": "fail"
       },
       {
-        "code": "outlet-constraint",
         "hard": true,
-        "id": "village-stream",
-        "kind": "hydrology",
-        "message": "실제 하류 연결, 폭, 낙차, 방향 또는 외곽 유출이 기획 범위를 벗어났습니다.",
+        "id": "upper-house",
+        "kind": "routeConnected",
+        "message": "routeConnected",
         "status": "fail",
-        "xy": [
-          46,
-          58
-        ]
-      },
-      {
-        "hard": true,
-        "id": "south-crossing",
-        "kind": "routeConnected",
-        "message": "routeConnected",
-        "status": "fail"
-      },
-      {
-        "hard": true,
-        "id": "middle-crossing",
-        "kind": "routeConnected",
-        "message": "routeConnected",
-        "status": "fail"
+        "xy": {
+          "surfaceId": "ground",
+          "x": 28,
+          "y": 84,
+          "z": 3.3499
+        }
       },
       {
         "hard": true,
@@ -790,37 +334,17 @@
         "kind": "routeConnected",
         "message": "routeConnected",
         "status": "fail"
-      },
-      {
-        "hard": true,
-        "id": "village-stream",
-        "kind": "outletConnected",
-        "message": "outletConnected",
-        "status": "fail",
-        "xy": [
-          46,
-          58
-        ]
       }
     ],
     "generation": false,
     "ok": false,
     "routes": [
       {
-        "id": "south-crossing",
+        "id": "upper-house",
         "issues": [],
-        "reason": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
+        "reason": "허용 경로 안에서 양방향으로 걸을 수 있는 길을 찾지 못했습니다.",
         "xy": [
-          36.5,
-          93
-        ]
-      },
-      {
-        "id": "middle-crossing",
-        "issues": [],
-        "reason": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "xy": [
-          36.5,
+          31,
           60
         ]
       },
@@ -829,7 +353,7 @@
         "issues": [],
         "reason": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
         "xy": [
-          36.5,
+          36,
           31
         ]
       }
@@ -841,50 +365,80 @@
     "diagnostics": [
       {
         "hard": true,
-        "id": "south-crossing",
-        "kind": "route",
-        "message": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "status": "fail"
+        "id": "middle-west-bank",
+        "kind": "anchor",
+        "message": "앵커의 반경을 만족하는 지지 공간을 찾을 수 없습니다.",
+        "status": "fail",
+        "xy": [
+          32,
+          60
+        ]
       },
       {
         "hard": true,
-        "id": "middle-crossing",
+        "id": "north-west-bank",
+        "kind": "anchor",
+        "message": "앵커의 반경을 만족하는 지지 공간을 찾을 수 없습니다.",
+        "status": "fail",
+        "xy": [
+          33,
+          31
+        ]
+      },
+      {
+        "hard": true,
+        "id": "north-west-bank",
+        "kind": "anchor",
+        "message": "요청 고도와 실제 고도 5.95m가 다릅니다.",
+        "status": "fail",
+        "xy": [
+          33,
+          31
+        ]
+      },
+      {
+        "hard": true,
+        "id": "upper-house",
         "kind": "route",
-        "message": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "status": "fail"
+        "message": "허용 경로 안에서 양방향으로 걸을 수 있는 길을 찾지 못했습니다.",
+        "status": "fail",
+        "xy": {
+          "surfaceId": "ground",
+          "x": 28,
+          "y": 84,
+          "z": 2.3145
+        }
       },
       {
         "hard": true,
         "id": "north-crossing",
         "kind": "route",
-        "message": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
+        "message": "유효한 경유점을 찾을 수 없습니다. north-west-bank",
         "status": "fail"
       },
       {
-        "code": "outlet-constraint",
         "hard": true,
-        "id": "village-stream",
-        "kind": "hydrology",
-        "message": "실제 하류 연결, 폭, 낙차, 방향 또는 외곽 유출이 기획 범위를 벗어났습니다.",
+        "id": "north-west-bank",
+        "kind": "anchorValid",
+        "message": "anchorValid",
         "status": "fail",
         "xy": [
-          46,
-          58
+          33,
+          31
         ]
       },
       {
         "hard": true,
-        "id": "south-crossing",
+        "id": "upper-house",
         "kind": "routeConnected",
         "message": "routeConnected",
-        "status": "fail"
-      },
-      {
-        "hard": true,
-        "id": "middle-crossing",
-        "kind": "routeConnected",
-        "message": "routeConnected",
-        "status": "fail"
+        "status": "fail",
+        "xy": {
+          "surfaceId": "ground",
+          "x": 28,
+          "y": 84,
+          "z": 2.3145
+        }
       },
       {
         "hard": true,
@@ -892,48 +446,23 @@
         "kind": "routeConnected",
         "message": "routeConnected",
         "status": "fail"
-      },
-      {
-        "hard": true,
-        "id": "village-stream",
-        "kind": "outletConnected",
-        "message": "outletConnected",
-        "status": "fail",
-        "xy": [
-          46,
-          58
-        ]
       }
     ],
     "generation": false,
     "ok": false,
     "routes": [
       {
-        "id": "south-crossing",
+        "id": "upper-house",
         "issues": [],
-        "reason": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
+        "reason": "허용 경로 안에서 양방향으로 걸을 수 있는 길을 찾지 못했습니다.",
         "xy": [
-          36.5,
-          93
-        ]
-      },
-      {
-        "id": "middle-crossing",
-        "issues": [],
-        "reason": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "xy": [
-          36.5,
+          31,
           60
         ]
       },
       {
         "id": "north-crossing",
-        "issues": [],
-        "reason": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
-        "xy": [
-          36.5,
-          31
-        ]
+        "reason": "유효한 경유점을 찾을 수 없습니다. north-west-bank"
       }
     ],
     "seed": 72911,
