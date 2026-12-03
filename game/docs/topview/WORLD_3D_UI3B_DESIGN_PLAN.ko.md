@@ -1,5 +1,7 @@
 # HONRO UI-3B — 게임 UI 전면 개편: 고정 조작판·이미지 미술·파티 장비
 
+> **2026-12-03 UI-TYPE 후속 사용자 결정:** [전 화면 타이포그래피 정본](WORLD_3D_UI_TYPOGRAPHY_PLAN.ko.md)을 적용한다. f1a581d Polish의 미술/간격/고정 레이아웃은 유지하고 기존 §1의 font-size 후보보다 새 역할별 토큰이 우선한다. UI-3B1 보완과 전 화면 typography 적용·실제 렌더 검수만 승인. 3B2 전체 미술 확대 및 운영판 교체는 별도 검토.
+
 2026-12-03 KST · 사용자 승인 구현 명세. 조사/문서 기준 master ea964de911221fc6185e5463bfc90fe2e05154b9. [UI-3 총괄](WORLD_3D_UI3_PLAN.ko.md) · [UI-3A 결과](WORLD_3D_UI3A_REPORT.ko.md) · [3A 후속 사용자 지시](WORLD_3D_UI3A_INTERFACE_PLAN.ko.md). 이 문서가 최신 실행 정본이다. 기존 기능 기반을 보존하고 레이아웃, 정보 구조, 타이포그래피, 아이콘, 실제 이미지 미술, 조작 피드백을 함께 다시 설계한다. CSS 색/테두리만 수정하는 작업은 불합격.
 
 ## 0. 범위 및 기준

@@ -1,3 +1,5 @@
+> **UI-TYPE 최신 후속 (2026-12-03):** [혼로 전 화면 타이포그래피 명세](game/docs/topview/WORLD_3D_UI_TYPOGRAPHY_PLAN.ko.md). 사용자 요청에 따라 UI-3B1 Polish(f1a581d) 기반으로 과도한 패널 글자 크기 및 전 화면 텍스트 위계를 semantic token으로 통일하고 실제 브라우저 렌더/캡처 검수를 수행한다. 기존 UI-3B1 고정 영역·아트·조작 계약 보존. typography와 필요한 국소 layout 보완만, 3B2 전체 미술 확대/master 배포/UI-4 HUD 재설계/MAP-REST/EQ-1 등은 별도 승인. PERF-VEG/CAM-Q1/CTE 등 다른 작업의 승인 경계와 소스 변경 보존.
+
 > **최신 UI 지침 (2026-12-03):** 사용자 명시 요청으로 [UI-3B 게임 UI 전면 개편](game/docs/topview/WORLD_3D_UI3B_DESIGN_PLAN.ko.md)을 Codex에 위임한다. UI-3A 기능 및 후속 동행 직접 클릭/여정첩 모달 유지. 대표 이미지 미술·고정 레이아웃·기예/장비/수련 실동작 pilot 원격 인계 및 사용자 시각 검토 후 전체 적용. UI-3C/MAP-REST/UI-4와 [EQ-1](game/docs/equipment/EQUIPMENT_TRACE_PLAN.ko.md)은 후속 기획만, 상점/화폐 도입 금지. 별도 승인 없이 후속 구현/운영판 교체 금지. 다른 CTE 승인·병렬 작업 경계 유지.
 
 UI-3A는 [12-02 구현 및 후속 검수](game/docs/topview/WORLD_3D_UI3A_REPORT.ko.md)를 참고한다. 3A의 기존 착수 지침은 완료 이력이며 새로운 작업은 위 12-03 UI-3B 정본을 따른다.
