@@ -1,0 +1,981 @@
+{
+  "schemaVersion": 1,
+  "generatorVersion": "map-draft-v1",
+  "mapId": "act1-03-seonangnaru-pilot",
+  "title": "서낭나루 · 신규 제작 파일럿",
+  "seed": 129063,
+  "grid": {
+    "width": 108,
+    "height": 76,
+    "cellMeters": 1,
+    "origin": [
+      0,
+      0
+    ]
+  },
+  "playBounds": [
+    4,
+    5,
+    104,
+    71
+  ],
+  "cameraBounds": [
+    1,
+    1,
+    107,
+    75
+  ],
+  "tileset": "yeonmok",
+  "terrain": {
+    "preset": "rolling",
+    "base": 3.5,
+    "range": 4.5,
+    "correlation": 25,
+    "detail": 33,
+    "direction": 14
+  },
+  "regions": [
+    {
+      "id": "north-massif",
+      "shape": {
+        "polygon": [
+          [
+            3,
+            2
+          ],
+          [
+            35,
+            3
+          ],
+          [
+            51,
+            8
+          ],
+          [
+            67,
+            3
+          ],
+          [
+            94,
+            2
+          ],
+          [
+            105,
+            9
+          ],
+          [
+            103,
+            18
+          ],
+          [
+            87,
+            28
+          ],
+          [
+            68,
+            23
+          ],
+          [
+            49,
+            28
+          ],
+          [
+            27,
+            20
+          ],
+          [
+            11,
+            26
+          ]
+        ]
+      },
+      "terrain": {
+        "preset": "ridged",
+        "base": 7.4,
+        "range": 4.4,
+        "correlation": 28,
+        "detail": 35,
+        "direction": 13,
+        "sharpness": 54
+      },
+      "featherMeters": 12,
+      "ecology": {
+        "density": 1.5
+      }
+    },
+    {
+      "id": "warehouse-slope",
+      "shape": {
+        "polygon": [
+          [
+            13,
+            29
+          ],
+          [
+            34,
+            25
+          ],
+          [
+            51,
+            29
+          ],
+          [
+            63,
+            25
+          ],
+          [
+            82,
+            31
+          ],
+          [
+            93,
+            40
+          ],
+          [
+            75,
+            48
+          ],
+          [
+            48,
+            46
+          ],
+          [
+            29,
+            49
+          ],
+          [
+            12,
+            43
+          ]
+        ]
+      },
+      "terrain": {
+        "preset": "rolling",
+        "base": 3.5,
+        "range": 2.6,
+        "correlation": 20,
+        "detail": 26,
+        "direction": 12
+      },
+      "featherMeters": 8,
+      "ecology": {
+        "density": 0.48
+      }
+    },
+    {
+      "id": "river-valley",
+      "shape": {
+        "polygon": [
+          [
+            0,
+            53
+          ],
+          [
+            13,
+            51
+          ],
+          [
+            29,
+            58
+          ],
+          [
+            46,
+            59
+          ],
+          [
+            65,
+            62
+          ],
+          [
+            84,
+            56
+          ],
+          [
+            108,
+            61
+          ],
+          [
+            108,
+            76
+          ],
+          [
+            0,
+            76
+          ]
+        ]
+      },
+      "terrain": {
+        "preset": "valley",
+        "base": 0.35,
+        "range": 1.6,
+        "correlation": 18,
+        "detail": 24,
+        "direction": 9
+      },
+      "featherMeters": 6,
+      "priority": 1,
+      "ecology": {
+        "density": 0.65
+      }
+    },
+    {
+      "id": "east-spur",
+      "shape": {
+        "polygon": [
+          [
+            85,
+            9
+          ],
+          [
+            103,
+            5
+          ],
+          [
+            108,
+            16
+          ],
+          [
+            108,
+            37
+          ],
+          [
+            96,
+            44
+          ],
+          [
+            86,
+            35
+          ],
+          [
+            91,
+            24
+          ],
+          [
+            80,
+            20
+          ]
+        ]
+      },
+      "terrain": {
+        "preset": "ridged",
+        "base": 6,
+        "range": 3.7,
+        "correlation": 18,
+        "detail": 38,
+        "direction": 67
+      },
+      "featherMeters": 8,
+      "ecology": {
+        "density": 1.25
+      }
+    },
+    {
+      "id": "dock-clearing",
+      "shape": {
+        "circle": {
+          "center": [
+            25,
+            52
+          ],
+          "radius": 7
+        }
+      },
+      "terrain": {
+        "preset": "rolling",
+        "base": 1.65,
+        "range": 1,
+        "correlation": 16,
+        "detail": 15
+      },
+      "featherMeters": 5,
+      "priority": 2,
+      "ecology": {
+        "density": 0.22
+      }
+    },
+    {
+      "id": "ledger-clearing",
+      "shape": {
+        "circle": {
+          "center": [
+            63,
+            37
+          ],
+          "radius": 6
+        }
+      },
+      "terrain": {
+        "preset": "rolling",
+        "base": 3.4,
+        "range": 1.5,
+        "correlation": 18,
+        "detail": 18
+      },
+      "featherMeters": 5,
+      "priority": 2,
+      "ecology": {
+        "density": 0.25
+      }
+    }
+  ],
+  "features": [
+    {
+      "id": "north-spine",
+      "kind": "ridge",
+      "points": [
+        [
+          5,
+          12
+        ],
+        [
+          23,
+          9
+        ],
+        [
+          39,
+          14
+        ],
+        [
+          54,
+          10
+        ],
+        [
+          70,
+          15
+        ],
+        [
+          85,
+          11
+        ],
+        [
+          104,
+          15
+        ]
+      ],
+      "width": 19,
+      "amount": 2.4,
+      "sharpness": 45
+    },
+    {
+      "id": "west-spur",
+      "kind": "ridge",
+      "points": [
+        [
+          24,
+          13
+        ],
+        [
+          21,
+          24
+        ],
+        [
+          31,
+          31
+        ]
+      ],
+      "width": 13,
+      "amount": 1.5
+    },
+    {
+      "id": "east-shoulder-spur",
+      "kind": "ridge",
+      "points": [
+        [
+          86,
+          13
+        ],
+        [
+          80,
+          23
+        ],
+        [
+          87,
+          34
+        ]
+      ],
+      "width": 14,
+      "amount": 1.4
+    },
+    {
+      "id": "river-axis",
+      "kind": "valley",
+      "points": [
+        [
+          0,
+          58
+        ],
+        [
+          19,
+          59
+        ],
+        [
+          34,
+          64
+        ],
+        [
+          52,
+          66
+        ],
+        [
+          68,
+          65
+        ],
+        [
+          86,
+          61
+        ],
+        [
+          108,
+          67
+        ]
+      ],
+      "width": 15,
+      "amount": 1.25,
+      "sharpness": 28
+    },
+    {
+      "id": "rock-buttress",
+      "kind": "cliff",
+      "mode": "explicit",
+      "highSide": "left",
+      "points": [
+        [
+          40,
+          26
+        ],
+        [
+          47,
+          27
+        ],
+        [
+          54,
+          24
+        ]
+      ],
+      "width": 6,
+      "dropRange": [
+        2,
+        3.5
+      ],
+      "required": false
+    }
+  ],
+  "anchors": [
+    {
+      "id": "start",
+      "xy": [
+        12,
+        36
+      ],
+      "searchRadius": 3,
+      "siteRadius": 1.8,
+      "heightRange": [
+        1.2,
+        3.5
+      ],
+      "maxSlope": 24
+    },
+    {
+      "id": "mid-junction",
+      "xy": [
+        29,
+        38
+      ],
+      "searchRadius": 3,
+      "siteRadius": 1.4,
+      "heightRange": [
+        2.2,
+        5
+      ],
+      "maxSlope": 24
+    },
+    {
+      "id": "landing",
+      "xy": [
+        24,
+        53
+      ],
+      "searchRadius": 3,
+      "siteRadius": 1.6,
+      "heightRange": [
+        0.9,
+        2.7
+      ],
+      "maxSlope": 24
+    },
+    {
+      "id": "lower-yard",
+      "xy": [
+        49,
+        52
+      ],
+      "searchRadius": 3,
+      "siteRadius": 1.5,
+      "heightRange": [
+        1,
+        3
+      ],
+      "maxSlope": 24
+    },
+    {
+      "id": "ledger",
+      "xy": [
+        62,
+        37
+      ],
+      "searchRadius": 3,
+      "siteRadius": 1.8,
+      "heightRange": [
+        2,
+        4.8
+      ],
+      "maxSlope": 24
+    },
+    {
+      "id": "upper-lookout",
+      "xy": [
+        58,
+        19
+      ],
+      "searchRadius": 3,
+      "siteRadius": 1.4,
+      "heightRange": [
+        6,
+        10.5
+      ],
+      "maxSlope": 24
+    },
+    {
+      "id": "east-shoulder",
+      "xy": [
+        77,
+        27
+      ],
+      "searchRadius": 3,
+      "siteRadius": 1.4,
+      "heightRange": [
+        4.4,
+        8.5
+      ],
+      "maxSlope": 24
+    },
+    {
+      "id": "hwigyeom-meet",
+      "xy": [
+        83,
+        45
+      ],
+      "searchRadius": 3,
+      "siteRadius": 1.6,
+      "heightRange": [
+        1.5,
+        4.8
+      ],
+      "maxSlope": 24
+    }
+  ],
+  "water": [
+    {
+      "id": "river-pool",
+      "seed": [
+        47,
+        64
+      ],
+      "level": 0.65,
+      "basinRadius": 9,
+      "depth": 1.45,
+      "flow": [
+        0.65,
+        0.12
+      ],
+      "allowOpen": true
+    }
+  ],
+  "routes": [
+    {
+      "id": "warehouse-route",
+      "from": "start",
+      "to": "ledger",
+      "via": [
+        "mid-junction"
+      ],
+      "guide": [
+        [
+          12,
+          36
+        ],
+        [
+          21,
+          38
+        ],
+        [
+          29,
+          38
+        ],
+        [
+          42,
+          35
+        ],
+        [
+          53,
+          40
+        ],
+        [
+          62,
+          37
+        ]
+      ],
+      "corridorMeters": 9,
+      "width": 2.8,
+      "maxSlope": 25,
+      "required": true
+    },
+    {
+      "id": "lower-ferry-route",
+      "from": "start",
+      "to": "ledger",
+      "via": [
+        "landing",
+        "lower-yard"
+      ],
+      "guide": [
+        [
+          12,
+          36
+        ],
+        [
+          18,
+          45
+        ],
+        [
+          24,
+          53
+        ],
+        [
+          35,
+          53
+        ],
+        [
+          49,
+          52
+        ],
+        [
+          57,
+          48
+        ],
+        [
+          62,
+          37
+        ]
+      ],
+      "corridorMeters": 9,
+      "width": 3.2,
+      "maxSlope": 25,
+      "required": true
+    },
+    {
+      "id": "upper-flank-route",
+      "from": "mid-junction",
+      "to": "ledger",
+      "via": [
+        "upper-lookout",
+        "east-shoulder"
+      ],
+      "guide": [
+        [
+          29,
+          38
+        ],
+        [
+          22,
+          29
+        ],
+        [
+          28,
+          22
+        ],
+        [
+          43,
+          17
+        ],
+        [
+          58,
+          19
+        ],
+        [
+          68,
+          20
+        ],
+        [
+          77,
+          27
+        ],
+        [
+          72,
+          34
+        ],
+        [
+          62,
+          37
+        ]
+      ],
+      "corridorMeters": 9,
+      "width": 2.6,
+      "maxSlope": 25,
+      "required": true
+    },
+    {
+      "id": "meet-route",
+      "from": "ledger",
+      "to": "hwigyeom-meet",
+      "via": [],
+      "guide": [
+        [
+          62,
+          37
+        ],
+        [
+          71,
+          39
+        ],
+        [
+          75,
+          44
+        ],
+        [
+          83,
+          45
+        ]
+      ],
+      "corridorMeters": 9,
+      "width": 3,
+      "maxSlope": 25,
+      "required": true
+    }
+  ],
+  "ecology": {
+    "profile": "yeonmok-mountain",
+    "density": 1.12,
+    "variation": 0.5,
+    "slopeAdapt": true,
+    "allowCliff": true,
+    "clusterMeters": 7,
+    "maxObjects": 650
+  },
+  "protectedAreas": [
+    {
+      "id": "start-clear",
+      "shape": {
+        "circle": {
+          "center": [
+            12,
+            36
+          ],
+          "radius": 3
+        }
+      },
+      "noScatter": true,
+      "dry": true
+    },
+    {
+      "id": "landing-clear",
+      "shape": {
+        "circle": {
+          "center": [
+            24,
+            53
+          ],
+          "radius": 4
+        }
+      },
+      "noScatter": true,
+      "dry": true
+    },
+    {
+      "id": "lower-yard-clear",
+      "shape": {
+        "circle": {
+          "center": [
+            49,
+            52
+          ],
+          "radius": 3.2
+        }
+      },
+      "noScatter": true,
+      "dry": true
+    },
+    {
+      "id": "ledger-clear",
+      "shape": {
+        "circle": {
+          "center": [
+            62,
+            37
+          ],
+          "radius": 4.2
+        }
+      },
+      "noScatter": true,
+      "dry": true
+    },
+    {
+      "id": "meet-clear",
+      "shape": {
+        "circle": {
+          "center": [
+            83,
+            45
+          ],
+          "radius": 3
+        }
+      },
+      "noScatter": true,
+      "dry": true
+    },
+    {
+      "id": "west-shed-clear",
+      "shape": {
+        "circle": {
+          "center": [
+            36,
+            43
+          ],
+          "radius": 3.5
+        }
+      },
+      "noScatter": true
+    },
+    {
+      "id": "east-hut-clear",
+      "shape": {
+        "circle": {
+          "center": [
+            66,
+            43
+          ],
+          "radius": 3.2
+        }
+      },
+      "noScatter": true
+    }
+  ],
+  "entities": [
+    {
+      "id": "p-archer",
+      "kind": "unit",
+      "asset": "seolo",
+      "team": "player",
+      "anchor": "start",
+      "radius": 0.187
+    },
+    {
+      "id": "pilot-ferry-warden",
+      "kind": "unit",
+      "asset": "ferry_warden",
+      "team": "enemy",
+      "xy": [
+        43,
+        51
+      ],
+      "radius": 0.293
+    }
+  ],
+  "locations": [
+    {
+      "id": "note-ledger",
+      "anchor": "ledger",
+      "name": "홍만의 장부",
+      "note": "실제 ledger 상호작용 및 기존 안정화 조건은 캠페인에서 연결. 이 위치는 장부 접근 마당이며 건물 footprint가 아님.",
+      "radius": 2.1
+    },
+    {
+      "id": "note-ferry",
+      "anchor": "landing",
+      "name": "나루 하역장",
+      "note": "하역 자재 및 물가 잔교. 나루장승 선택 교전.",
+      "radius": 2
+    },
+    {
+      "id": "note-meet",
+      "anchor": "hwigyeom-meet",
+      "name": "휘겸 조우",
+      "note": "NPC 휘겸의 실제 원본 연출/대사 앵커. F5는 캠페인 이벤트를 실행하지 않음.",
+      "radius": 2
+    },
+    {
+      "id": "note-upper",
+      "anchor": "upper-lookout",
+      "name": "상부 사격마루",
+      "note": "하부 위협 견제 및 동쪽으로 내려오는 선택 루트. 실제 기본기 탄도 검수.",
+      "radius": 2
+    }
+  ],
+  "constraints": [
+    {
+      "kind": "anchorValid",
+      "ref": "start",
+      "hard": true
+    },
+    {
+      "kind": "anchorValid",
+      "ref": "mid-junction",
+      "hard": true
+    },
+    {
+      "kind": "anchorValid",
+      "ref": "landing",
+      "hard": true
+    },
+    {
+      "kind": "anchorValid",
+      "ref": "lower-yard",
+      "hard": true
+    },
+    {
+      "kind": "anchorValid",
+      "ref": "ledger",
+      "hard": true
+    },
+    {
+      "kind": "anchorValid",
+      "ref": "upper-lookout",
+      "hard": true
+    },
+    {
+      "kind": "anchorValid",
+      "ref": "east-shoulder",
+      "hard": true
+    },
+    {
+      "kind": "anchorValid",
+      "ref": "hwigyeom-meet",
+      "hard": true
+    },
+    {
+      "kind": "routeConnected",
+      "ref": "warehouse-route",
+      "hard": true
+    },
+    {
+      "kind": "routeConnected",
+      "ref": "lower-ferry-route",
+      "hard": true
+    },
+    {
+      "kind": "routeConnected",
+      "ref": "upper-flank-route",
+      "hard": true
+    },
+    {
+      "kind": "routeConnected",
+      "ref": "meet-route",
+      "hard": true
+    },
+    {
+      "kind": "anchorDry",
+      "ref": "ledger",
+      "hard": true
+    }
+  ]
+}
