@@ -1,0 +1,36 @@
+[
+  {
+    "blockers": [],
+    "campaign": "UNVERIFIED",
+    "diagnostics": [],
+    "expectedEnemy": 16,
+    "expectedSpawn": 24,
+    "failures": [],
+    "fallbackAnchors": [],
+    "issues": [],
+    "normalEnemies": 16,
+    "ok": true,
+    "placed": 34,
+    "seed": 129070,
+    "spawnCount": 24,
+    "stage": 10,
+    "strict": true
+  },
+  {
+    "blockers": [],
+    "campaign": "UNVERIFIED",
+    "diagnostics": [],
+    "expectedEnemy": 24,
+    "expectedSpawn": 8,
+    "failures": [],
+    "fallbackAnchors": [],
+    "issues": [],
+    "normalEnemies": 24,
+    "ok": true,
+    "placed": 28,
+    "seed": 129070,
+    "spawnCount": 8,
+    "stage": 9,
+    "strict": true
+  }
+]

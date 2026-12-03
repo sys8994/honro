@@ -1,0 +1,4026 @@
+{
+  "anchors": [
+    {
+      "depth": 0,
+      "gradable": false,
+      "id": "start",
+      "maxSlopeMeasured": 12.480763754982556,
+      "moved": 0,
+      "ok": true,
+      "shift": 0,
+      "siteRadius": 1.3,
+      "slope": 12.480763754982556,
+      "surfaceId": "ground",
+      "target": 2.716251,
+      "valid": true,
+      "wet": false,
+      "x": 12,
+      "xy": [
+        12,
+        110
+      ],
+      "y": 110,
+      "z": 2.716251
+    },
+    {
+      "depth": 0,
+      "gradable": false,
+      "id": "resident1",
+      "maxSlopeMeasured": 4.566665865121141,
+      "moved": 0,
+      "ok": true,
+      "shift": 0,
+      "siteRadius": 1.4,
+      "slope": 4.566665865121141,
+      "surfaceId": "ground",
+      "target": 3.132566,
+      "valid": true,
+      "wet": false,
+      "x": 28,
+      "xy": [
+        28,
+        84
+      ],
+      "y": 84,
+      "z": 3.132566
+    },
+    {
+      "depth": 0,
+      "gradable": false,
+      "id": "resident2",
+      "maxSlopeMeasured": 27.33995386390474,
+      "moved": 3.5,
+      "ok": true,
+      "shift": 3.5,
+      "siteRadius": 1.5,
+      "slope": 27.33995386390474,
+      "surfaceId": "ground",
+      "target": 3.254199,
+      "valid": true,
+      "wet": false,
+      "x": 68.5,
+      "xy": [
+        65,
+        72
+      ],
+      "y": 72,
+      "z": 3.254199
+    },
+    {
+      "affectedVertices": 88,
+      "depth": 0,
+      "gradable": false,
+      "id": "resident3",
+      "influence": 5.314213562373095,
+      "initialMaxSlope": 41.131370679042774,
+      "maxChange": 2.352601,
+      "maxSlopeMeasured": 8.889501277685865,
+      "meanChange": 0.642013,
+      "moved": 0,
+      "ok": true,
+      "shift": 0,
+      "siteRadius": 1.4,
+      "slope": 8.889501277685865,
+      "surfaceId": "ground",
+      "target": 6.467567,
+      "valid": true,
+      "wet": false,
+      "x": 31,
+      "xy": [
+        31,
+        29
+      ],
+      "y": 29,
+      "z": 6.467567
+    },
+    {
+      "affectedVertices": 69,
+      "depth": 0,
+      "gradable": false,
+      "id": "turn1",
+      "influence": 4.914213562373095,
+      "initialMaxSlope": 10.074916677837134,
+      "maxChange": 1.079465,
+      "maxSlopeMeasured": 0.24293233158585198,
+      "meanChange": 0.57727,
+      "moved": 0,
+      "ok": true,
+      "shift": 0,
+      "siteRadius": 1,
+      "slope": 0.24293233158585198,
+      "surfaceId": "ground",
+      "target": 3.5,
+      "valid": true,
+      "wet": false,
+      "x": 31,
+      "xy": [
+        31,
+        60
+      ],
+      "y": 60,
+      "z": 3.5
+    },
+    {
+      "affectedVertices": 76,
+      "depth": 0,
+      "gradable": false,
+      "id": "hollow",
+      "influence": 4.914213562373095,
+      "initialMaxSlope": 31.49949139117467,
+      "maxChange": 1.229505,
+      "maxSlopeMeasured": 0.4474980975757488,
+      "meanChange": 0.436298,
+      "moved": 2.3333333333333286,
+      "ok": true,
+      "shift": 2.3333333333333286,
+      "siteRadius": 1,
+      "slope": 0.4474980975757488,
+      "surfaceId": "ground",
+      "target": 4,
+      "valid": true,
+      "wet": false,
+      "x": 69.33333333333333,
+      "xy": [
+        67,
+        43
+      ],
+      "y": 43,
+      "z": 4
+    },
+    {
+      "depth": 0,
+      "gradable": false,
+      "id": "upper-shrine",
+      "maxSlopeMeasured": 1.3378020501946137,
+      "moved": 0,
+      "ok": true,
+      "shift": 0,
+      "siteRadius": 1.3,
+      "slope": 1.3378020501946137,
+      "surfaceId": "ground",
+      "target": 8.672158,
+      "valid": true,
+      "wet": false,
+      "x": 27,
+      "xy": [
+        27,
+        15
+      ],
+      "y": 15,
+      "z": 8.672158
+    },
+    {
+      "depth": 0,
+      "gradable": false,
+      "id": "exit",
+      "maxSlopeMeasured": 11.341143677516921,
+      "moved": 1.1666666666666674,
+      "ok": true,
+      "shift": 1.1666666666666674,
+      "siteRadius": 1,
+      "slope": 11.341143677516921,
+      "surfaceId": "ground",
+      "target": 11.541564003065064,
+      "valid": true,
+      "wet": false,
+      "x": 76.98963702891815,
+      "xy": [
+        78,
+        15
+      ],
+      "y": 14.416666666666668,
+      "z": 11.541564003065064
+    },
+    {
+      "depth": 0,
+      "gradable": false,
+      "id": "south-west-bank",
+      "maxSlopeMeasured": 3.34206129406631,
+      "moved": 0,
+      "ok": true,
+      "shift": 0,
+      "siteRadius": 1,
+      "slope": 3.34206129406631,
+      "surfaceId": "ground",
+      "target": 2.830552,
+      "valid": true,
+      "wet": false,
+      "x": 32,
+      "xy": [
+        32,
+        93
+      ],
+      "y": 93,
+      "z": 2.830552
+    },
+    {
+      "depth": 0,
+      "gradable": false,
+      "id": "south-east-bank",
+      "maxSlopeMeasured": 5.617721423784438,
+      "moved": 0,
+      "ok": true,
+      "shift": 0,
+      "siteRadius": 1,
+      "slope": 5.617721423784438,
+      "surfaceId": "ground",
+      "target": 2.392229,
+      "valid": true,
+      "wet": false,
+      "x": 61,
+      "xy": [
+        61,
+        95
+      ],
+      "y": 95,
+      "z": 2.392229
+    },
+    {
+      "depth": 0,
+      "gradable": false,
+      "id": "middle-west-bank",
+      "maxSlopeMeasured": 8.947773568557336,
+      "moved": 0,
+      "ok": true,
+      "shift": 0,
+      "siteRadius": 1,
+      "slope": 8.947773568557336,
+      "surfaceId": "ground",
+      "target": 2.392552,
+      "valid": true,
+      "wet": false,
+      "x": 34,
+      "xy": [
+        34,
+        67
+      ],
+      "y": 67,
+      "z": 2.392552
+    },
+    {
+      "depth": 0,
+      "gradable": false,
+      "id": "middle-east-bank",
+      "maxSlopeMeasured": 3.9055503914008893,
+      "moved": 0,
+      "ok": true,
+      "shift": 0,
+      "siteRadius": 1,
+      "slope": 3.9055503914008893,
+      "surfaceId": "ground",
+      "target": 2.564501,
+      "valid": true,
+      "wet": false,
+      "x": 62,
+      "xy": [
+        62,
+        69
+      ],
+      "y": 69,
+      "z": 2.564501
+    },
+    {
+      "depth": 0,
+      "gradable": false,
+      "id": "north-west-bank",
+      "maxSlopeMeasured": 0.3733148280915167,
+      "moved": 0,
+      "ok": true,
+      "shift": 0,
+      "siteRadius": 1,
+      "slope": 0.3733148280915167,
+      "surfaceId": "ground",
+      "target": 2.6814655410248953,
+      "valid": true,
+      "wet": false,
+      "x": 32,
+      "xy": [
+        32,
+        43
+      ],
+      "y": 43,
+      "z": 2.6814655410248953
+    },
+    {
+      "depth": 0,
+      "gradable": false,
+      "id": "north-east-bank",
+      "maxSlopeMeasured": 0.48886842600109803,
+      "moved": 0,
+      "ok": true,
+      "shift": 0,
+      "siteRadius": 1,
+      "slope": 0.48886842600109803,
+      "surfaceId": "ground",
+      "target": 2.661074,
+      "valid": true,
+      "wet": false,
+      "x": 61,
+      "xy": [
+        61,
+        45
+      ],
+      "y": 45,
+      "z": 2.661074
+    }
+  ],
+  "catalogHash": "a946ba2e",
+  "diagnostics": [
+    {
+      "hard": true,
+      "id": "start",
+      "kind": "anchorValid",
+      "message": "anchorValid",
+      "status": "pass",
+      "xy": [
+        12,
+        110
+      ]
+    },
+    {
+      "hard": true,
+      "id": "resident1",
+      "kind": "anchorValid",
+      "message": "anchorValid",
+      "status": "pass",
+      "xy": [
+        28,
+        84
+      ]
+    },
+    {
+      "hard": true,
+      "id": "resident2",
+      "kind": "anchorValid",
+      "message": "anchorValid",
+      "status": "pass",
+      "xy": [
+        65,
+        72
+      ]
+    },
+    {
+      "hard": true,
+      "id": "resident3",
+      "kind": "anchorValid",
+      "message": "anchorValid",
+      "status": "pass",
+      "xy": [
+        31,
+        29
+      ]
+    },
+    {
+      "hard": true,
+      "id": "turn1",
+      "kind": "anchorValid",
+      "message": "anchorValid",
+      "status": "pass",
+      "xy": [
+        31,
+        60
+      ]
+    },
+    {
+      "hard": true,
+      "id": "hollow",
+      "kind": "anchorValid",
+      "message": "anchorValid",
+      "status": "pass",
+      "xy": [
+        67,
+        43
+      ]
+    },
+    {
+      "hard": true,
+      "id": "upper-shrine",
+      "kind": "anchorValid",
+      "message": "anchorValid",
+      "status": "pass",
+      "xy": [
+        27,
+        15
+      ]
+    },
+    {
+      "hard": true,
+      "id": "exit",
+      "kind": "anchorValid",
+      "message": "anchorValid",
+      "status": "pass",
+      "xy": [
+        78,
+        15
+      ]
+    },
+    {
+      "hard": true,
+      "id": "south-west-bank",
+      "kind": "anchorValid",
+      "message": "anchorValid",
+      "status": "pass",
+      "xy": [
+        32,
+        93
+      ]
+    },
+    {
+      "hard": true,
+      "id": "south-east-bank",
+      "kind": "anchorValid",
+      "message": "anchorValid",
+      "status": "pass",
+      "xy": [
+        61,
+        95
+      ]
+    },
+    {
+      "hard": true,
+      "id": "middle-west-bank",
+      "kind": "anchorValid",
+      "message": "anchorValid",
+      "status": "pass",
+      "xy": [
+        34,
+        67
+      ]
+    },
+    {
+      "hard": true,
+      "id": "middle-east-bank",
+      "kind": "anchorValid",
+      "message": "anchorValid",
+      "status": "pass",
+      "xy": [
+        62,
+        69
+      ]
+    },
+    {
+      "hard": true,
+      "id": "north-west-bank",
+      "kind": "anchorValid",
+      "message": "anchorValid",
+      "status": "pass",
+      "xy": [
+        32,
+        43
+      ]
+    },
+    {
+      "hard": true,
+      "id": "north-east-bank",
+      "kind": "anchorValid",
+      "message": "anchorValid",
+      "status": "pass",
+      "xy": [
+        61,
+        45
+      ]
+    },
+    {
+      "hard": true,
+      "id": "lower-house",
+      "kind": "routeConnected",
+      "message": "routeConnected",
+      "status": "pass",
+      "xy": {
+        "surfaceId": "ground",
+        "x": 12,
+        "y": 110,
+        "z": 2.7163
+      }
+    },
+    {
+      "hard": true,
+      "id": "upper-house",
+      "kind": "routeConnected",
+      "message": "routeConnected",
+      "status": "pass",
+      "xy": {
+        "surfaceId": "ground",
+        "x": 28,
+        "y": 84,
+        "z": 3.1326
+      }
+    },
+    {
+      "hard": true,
+      "id": "west-shrine",
+      "kind": "routeConnected",
+      "message": "routeConnected",
+      "status": "pass",
+      "xy": {
+        "surfaceId": "ground",
+        "x": 31,
+        "y": 29,
+        "z": 6.4676
+      }
+    },
+    {
+      "hard": true,
+      "id": "south-crossing",
+      "kind": "routeConnected",
+      "message": "routeConnected",
+      "status": "pass",
+      "xy": {
+        "surfaceId": "ground",
+        "x": 28,
+        "y": 84,
+        "z": 3.1326
+      }
+    },
+    {
+      "hard": true,
+      "id": "middle-crossing",
+      "kind": "routeConnected",
+      "message": "routeConnected",
+      "status": "pass",
+      "xy": {
+        "surfaceId": "ground",
+        "x": 31,
+        "y": 60,
+        "z": 3.5
+      }
+    },
+    {
+      "hard": true,
+      "id": "north-crossing",
+      "kind": "routeConnected",
+      "message": "routeConnected",
+      "status": "pass",
+      "xy": {
+        "surfaceId": "ground",
+        "x": 31,
+        "y": 29,
+        "z": 6.4676
+      }
+    },
+    {
+      "hard": true,
+      "id": "village-stream",
+      "kind": "outletConnected",
+      "message": "outletConnected",
+      "status": "pass",
+      "xy": [
+        46,
+        58
+      ]
+    }
+  ],
+  "generatorVersion": "map-draft-v2",
+  "ok": true,
+  "packetFingerprint": "87101db4",
+  "packetRevision": "cte1-6a333077406ab028",
+  "planHash": "0f2c9896",
+  "protection": null,
+  "routes": [
+    {
+      "actorRadius": 0.36,
+      "backward": true,
+      "cells": [
+        [
+          43,
+          83
+        ],
+        [
+          44,
+          83
+        ],
+        [
+          43,
+          84
+        ],
+        [
+          44,
+          84
+        ],
+        [
+          42,
+          85
+        ],
+        [
+          43,
+          85
+        ],
+        [
+          41,
+          86
+        ],
+        [
+          42,
+          86
+        ],
+        [
+          41,
+          87
+        ],
+        [
+          42,
+          87
+        ],
+        [
+          41,
+          88
+        ],
+        [
+          42,
+          88
+        ],
+        [
+          40,
+          89
+        ],
+        [
+          41,
+          89
+        ],
+        [
+          40,
+          90
+        ],
+        [
+          41,
+          90
+        ],
+        [
+          39,
+          91
+        ],
+        [
+          40,
+          91
+        ],
+        [
+          41,
+          91
+        ],
+        [
+          38,
+          92
+        ],
+        [
+          39,
+          92
+        ],
+        [
+          40,
+          92
+        ],
+        [
+          37,
+          93
+        ],
+        [
+          38,
+          93
+        ],
+        [
+          39,
+          93
+        ],
+        [
+          36,
+          94
+        ],
+        [
+          37,
+          94
+        ],
+        [
+          38,
+          94
+        ],
+        [
+          35,
+          95
+        ],
+        [
+          36,
+          95
+        ],
+        [
+          37,
+          95
+        ],
+        [
+          35,
+          96
+        ],
+        [
+          36,
+          96
+        ],
+        [
+          34,
+          97
+        ],
+        [
+          35,
+          97
+        ],
+        [
+          36,
+          97
+        ],
+        [
+          33,
+          98
+        ],
+        [
+          34,
+          98
+        ],
+        [
+          35,
+          98
+        ],
+        [
+          33,
+          99
+        ],
+        [
+          34,
+          99
+        ],
+        [
+          33,
+          100
+        ],
+        [
+          34,
+          100
+        ],
+        [
+          33,
+          101
+        ],
+        [
+          34,
+          101
+        ],
+        [
+          32,
+          102
+        ],
+        [
+          33,
+          102
+        ],
+        [
+          34,
+          102
+        ],
+        [
+          31,
+          103
+        ],
+        [
+          32,
+          103
+        ],
+        [
+          33,
+          103
+        ],
+        [
+          30,
+          104
+        ],
+        [
+          31,
+          104
+        ],
+        [
+          32,
+          104
+        ],
+        [
+          30,
+          105
+        ],
+        [
+          31,
+          105
+        ],
+        [
+          30,
+          106
+        ],
+        [
+          31,
+          106
+        ],
+        [
+          29,
+          107
+        ],
+        [
+          30,
+          107
+        ],
+        [
+          31,
+          107
+        ],
+        [
+          28,
+          108
+        ],
+        [
+          29,
+          108
+        ],
+        [
+          30,
+          108
+        ],
+        [
+          27,
+          109
+        ],
+        [
+          28,
+          109
+        ],
+        [
+          29,
+          109
+        ],
+        [
+          27,
+          110
+        ],
+        [
+          28,
+          110
+        ]
+      ],
+      "connected": true,
+      "earthwork": {
+        "area": 0,
+        "changedVertices": 0,
+        "cut": 0,
+        "fill": 0,
+        "maxHeightChange": 0,
+        "meanHeightChange": 0
+      },
+      "forward": true,
+      "gradedSpans": 0,
+      "id": "lower-house",
+      "issues": [],
+      "length": 32.8345,
+      "maxCrossSlope": 7.8326,
+      "maxGrade": 12.3878,
+      "paintedCells": 68,
+      "parts": [
+        [
+          {
+            "surfaceId": "ground",
+            "x": 12,
+            "y": 110,
+            "z": 2.7163
+          },
+          {
+            "surfaceId": "ground",
+            "x": 14.75,
+            "y": 107.25,
+            "z": 1.9922
+          },
+          {
+            "surfaceId": "ground",
+            "x": 14.75,
+            "y": 105.25,
+            "z": 1.8538
+          },
+          {
+            "surfaceId": "ground",
+            "x": 17.75,
+            "y": 102.25,
+            "z": 1.6665
+          },
+          {
+            "surfaceId": "ground",
+            "x": 17.75,
+            "y": 99.25,
+            "z": 1.7154
+          },
+          {
+            "surfaceId": "ground",
+            "x": 19.75,
+            "y": 97.25,
+            "z": 1.785
+          },
+          {
+            "surfaceId": "ground",
+            "x": 19.75,
+            "y": 96.25,
+            "z": 1.7943
+          },
+          {
+            "surfaceId": "ground",
+            "x": 24.75,
+            "y": 91.25,
+            "z": 2.664
+          },
+          {
+            "surfaceId": "ground",
+            "x": 24.75,
+            "y": 89.75,
+            "z": 2.8317
+          },
+          {
+            "surfaceId": "ground",
+            "x": 26.25,
+            "y": 88.25,
+            "z": 2.9597
+          },
+          {
+            "surfaceId": "ground",
+            "x": 26.25,
+            "y": 86.25,
+            "z": 3.0901
+          },
+          {
+            "surfaceId": "ground",
+            "x": 28.25,
+            "y": 84.25,
+            "z": 3.1326
+          },
+          {
+            "surfaceId": "ground",
+            "x": 28,
+            "y": 84,
+            "z": 3.1326
+          }
+        ]
+      ],
+      "points": [
+        {
+          "surfaceId": "ground",
+          "x": 12,
+          "y": 110,
+          "z": 2.7163
+        },
+        {
+          "surfaceId": "ground",
+          "x": 14.75,
+          "y": 107.25,
+          "z": 1.9922
+        },
+        {
+          "surfaceId": "ground",
+          "x": 14.75,
+          "y": 105.25,
+          "z": 1.8538
+        },
+        {
+          "surfaceId": "ground",
+          "x": 17.75,
+          "y": 102.25,
+          "z": 1.6665
+        },
+        {
+          "surfaceId": "ground",
+          "x": 17.75,
+          "y": 99.25,
+          "z": 1.7154
+        },
+        {
+          "surfaceId": "ground",
+          "x": 19.75,
+          "y": 97.25,
+          "z": 1.785
+        },
+        {
+          "surfaceId": "ground",
+          "x": 19.75,
+          "y": 96.25,
+          "z": 1.7943
+        },
+        {
+          "surfaceId": "ground",
+          "x": 24.75,
+          "y": 91.25,
+          "z": 2.664
+        },
+        {
+          "surfaceId": "ground",
+          "x": 24.75,
+          "y": 89.75,
+          "z": 2.8317
+        },
+        {
+          "surfaceId": "ground",
+          "x": 26.25,
+          "y": 88.25,
+          "z": 2.9597
+        },
+        {
+          "surfaceId": "ground",
+          "x": 26.25,
+          "y": 86.25,
+          "z": 3.0901
+        },
+        {
+          "surfaceId": "ground",
+          "x": 28.25,
+          "y": 84.25,
+          "z": 3.1326
+        },
+        {
+          "surfaceId": "ground",
+          "x": 28,
+          "y": 84,
+          "z": 3.1326
+        }
+      ],
+      "required": true,
+      "skippedGradeSpans": 0,
+      "skippedSpans": 0,
+      "status": "pass",
+      "width": 2.1
+    },
+    {
+      "actorRadius": 0.36,
+      "backward": true,
+      "cells": [
+        [
+          46,
+          28
+        ],
+        [
+          47,
+          28
+        ],
+        [
+          46,
+          29
+        ],
+        [
+          47,
+          29
+        ],
+        [
+          46,
+          30
+        ],
+        [
+          47,
+          30
+        ],
+        [
+          46,
+          31
+        ],
+        [
+          47,
+          31
+        ],
+        [
+          46,
+          32
+        ],
+        [
+          47,
+          32
+        ],
+        [
+          46,
+          33
+        ],
+        [
+          47,
+          33
+        ],
+        [
+          46,
+          34
+        ],
+        [
+          47,
+          34
+        ],
+        [
+          46,
+          35
+        ],
+        [
+          47,
+          35
+        ],
+        [
+          46,
+          36
+        ],
+        [
+          47,
+          36
+        ],
+        [
+          46,
+          37
+        ],
+        [
+          47,
+          37
+        ],
+        [
+          46,
+          38
+        ],
+        [
+          47,
+          38
+        ],
+        [
+          46,
+          39
+        ],
+        [
+          47,
+          39
+        ],
+        [
+          46,
+          40
+        ],
+        [
+          47,
+          40
+        ],
+        [
+          46,
+          41
+        ],
+        [
+          47,
+          41
+        ],
+        [
+          46,
+          42
+        ],
+        [
+          47,
+          42
+        ],
+        [
+          46,
+          43
+        ],
+        [
+          47,
+          43
+        ],
+        [
+          46,
+          44
+        ],
+        [
+          47,
+          44
+        ],
+        [
+          46,
+          45
+        ],
+        [
+          47,
+          45
+        ],
+        [
+          46,
+          46
+        ],
+        [
+          47,
+          46
+        ],
+        [
+          46,
+          47
+        ],
+        [
+          47,
+          47
+        ],
+        [
+          46,
+          48
+        ],
+        [
+          47,
+          48
+        ],
+        [
+          46,
+          49
+        ],
+        [
+          47,
+          49
+        ],
+        [
+          46,
+          50
+        ],
+        [
+          47,
+          50
+        ],
+        [
+          46,
+          51
+        ],
+        [
+          47,
+          51
+        ],
+        [
+          46,
+          52
+        ],
+        [
+          47,
+          52
+        ],
+        [
+          46,
+          53
+        ],
+        [
+          47,
+          53
+        ],
+        [
+          46,
+          54
+        ],
+        [
+          47,
+          54
+        ],
+        [
+          46,
+          55
+        ],
+        [
+          47,
+          55
+        ],
+        [
+          46,
+          56
+        ],
+        [
+          47,
+          56
+        ],
+        [
+          46,
+          57
+        ],
+        [
+          47,
+          57
+        ],
+        [
+          46,
+          58
+        ],
+        [
+          47,
+          58
+        ],
+        [
+          46,
+          59
+        ],
+        [
+          47,
+          59
+        ],
+        [
+          46,
+          60
+        ],
+        [
+          47,
+          60
+        ],
+        [
+          46,
+          61
+        ],
+        [
+          47,
+          61
+        ],
+        [
+          46,
+          62
+        ],
+        [
+          47,
+          62
+        ],
+        [
+          46,
+          63
+        ],
+        [
+          47,
+          63
+        ],
+        [
+          45,
+          64
+        ],
+        [
+          46,
+          64
+        ],
+        [
+          45,
+          65
+        ],
+        [
+          46,
+          65
+        ],
+        [
+          45,
+          66
+        ],
+        [
+          46,
+          66
+        ],
+        [
+          45,
+          67
+        ],
+        [
+          46,
+          67
+        ],
+        [
+          45,
+          68
+        ],
+        [
+          46,
+          68
+        ],
+        [
+          45,
+          69
+        ],
+        [
+          46,
+          69
+        ],
+        [
+          45,
+          70
+        ],
+        [
+          46,
+          70
+        ],
+        [
+          45,
+          71
+        ],
+        [
+          46,
+          71
+        ],
+        [
+          44,
+          72
+        ],
+        [
+          45,
+          72
+        ],
+        [
+          44,
+          73
+        ],
+        [
+          45,
+          73
+        ],
+        [
+          44,
+          74
+        ],
+        [
+          45,
+          74
+        ],
+        [
+          44,
+          75
+        ],
+        [
+          45,
+          75
+        ],
+        [
+          44,
+          76
+        ],
+        [
+          45,
+          76
+        ],
+        [
+          44,
+          77
+        ],
+        [
+          45,
+          77
+        ],
+        [
+          44,
+          78
+        ],
+        [
+          45,
+          78
+        ],
+        [
+          44,
+          79
+        ],
+        [
+          45,
+          79
+        ],
+        [
+          43,
+          80
+        ],
+        [
+          44,
+          80
+        ],
+        [
+          43,
+          81
+        ],
+        [
+          44,
+          81
+        ],
+        [
+          43,
+          82
+        ],
+        [
+          44,
+          82
+        ],
+        [
+          43,
+          83
+        ],
+        [
+          44,
+          83
+        ],
+        [
+          43,
+          84
+        ],
+        [
+          44,
+          84
+        ]
+      ],
+      "connected": true,
+      "earthwork": {
+        "area": 497,
+        "changedVertices": 408,
+        "cut": 45.5812,
+        "fill": 18.5306,
+        "maxHeightChange": 2.2848,
+        "meanHeightChange": 0.1571
+      },
+      "forward": true,
+      "gradedSpans": 0,
+      "id": "upper-house",
+      "issues": [],
+      "length": 55.1868,
+      "maxCrossSlope": 6.0752,
+      "maxGrade": 31.9361,
+      "paintedCells": 110,
+      "parts": [
+        [
+          {
+            "surfaceId": "ground",
+            "x": 28,
+            "y": 84,
+            "z": 3.1326
+          },
+          {
+            "surfaceId": "ground",
+            "x": 31,
+            "y": 60,
+            "z": 3.5
+          }
+        ],
+        [
+          {
+            "surfaceId": "ground",
+            "x": 31,
+            "y": 60,
+            "z": 3.5
+          },
+          {
+            "surfaceId": "ground",
+            "x": 31,
+            "y": 29,
+            "z": 6.4676
+          }
+        ]
+      ],
+      "points": [
+        {
+          "surfaceId": "ground",
+          "x": 28,
+          "y": 84,
+          "z": 3.1326
+        },
+        {
+          "surfaceId": "ground",
+          "x": 31,
+          "y": 60,
+          "z": 3.5
+        },
+        {
+          "surfaceId": "ground",
+          "x": 31,
+          "y": 29,
+          "z": 6.4676
+        }
+      ],
+      "required": true,
+      "skippedGradeSpans": 0,
+      "skippedSpans": 0,
+      "status": "pass",
+      "width": 2
+    },
+    {
+      "actorRadius": 0.36,
+      "backward": true,
+      "cells": [
+        [
+          42,
+          14
+        ],
+        [
+          43,
+          14
+        ],
+        [
+          42,
+          15
+        ],
+        [
+          43,
+          15
+        ],
+        [
+          42,
+          16
+        ],
+        [
+          43,
+          16
+        ],
+        [
+          43,
+          17
+        ],
+        [
+          44,
+          17
+        ],
+        [
+          43,
+          18
+        ],
+        [
+          44,
+          18
+        ],
+        [
+          43,
+          19
+        ],
+        [
+          44,
+          19
+        ],
+        [
+          44,
+          20
+        ],
+        [
+          45,
+          20
+        ],
+        [
+          44,
+          21
+        ],
+        [
+          45,
+          21
+        ],
+        [
+          44,
+          22
+        ],
+        [
+          45,
+          22
+        ],
+        [
+          44,
+          23
+        ],
+        [
+          45,
+          23
+        ],
+        [
+          45,
+          24
+        ],
+        [
+          46,
+          24
+        ],
+        [
+          45,
+          25
+        ],
+        [
+          46,
+          25
+        ],
+        [
+          45,
+          26
+        ],
+        [
+          46,
+          26
+        ],
+        [
+          46,
+          27
+        ],
+        [
+          47,
+          27
+        ],
+        [
+          46,
+          28
+        ],
+        [
+          47,
+          28
+        ],
+        [
+          46,
+          29
+        ],
+        [
+          47,
+          29
+        ]
+      ],
+      "connected": true,
+      "earthwork": {
+        "area": 169,
+        "changedVertices": 129,
+        "cut": 22.1512,
+        "fill": 12.0165,
+        "maxHeightChange": 1.2392,
+        "meanHeightChange": 0.2649
+      },
+      "forward": true,
+      "gradedSpans": 0,
+      "id": "west-shrine",
+      "issues": [],
+      "length": 14.5602,
+      "maxCrossSlope": 4.8639,
+      "maxGrade": 26.4054,
+      "paintedCells": 28,
+      "parts": [
+        [
+          {
+            "surfaceId": "ground",
+            "x": 31,
+            "y": 29,
+            "z": 6.4676
+          },
+          {
+            "surfaceId": "ground",
+            "x": 27,
+            "y": 15,
+            "z": 8.6722
+          }
+        ]
+      ],
+      "points": [
+        {
+          "surfaceId": "ground",
+          "x": 31,
+          "y": 29,
+          "z": 6.4676
+        },
+        {
+          "surfaceId": "ground",
+          "x": 27,
+          "y": 15,
+          "z": 8.6722
+        }
+      ],
+      "required": true,
+      "skippedGradeSpans": 0,
+      "skippedSpans": 0,
+      "status": "pass",
+      "width": 1.8
+    },
+    {
+      "actorRadius": 0.4,
+      "backward": true,
+      "cells": [
+        [
+          84,
+          71
+        ],
+        [
+          85,
+          71
+        ],
+        [
+          83,
+          72
+        ],
+        [
+          84,
+          72
+        ],
+        [
+          85,
+          72
+        ],
+        [
+          82,
+          73
+        ],
+        [
+          83,
+          73
+        ],
+        [
+          84,
+          73
+        ],
+        [
+          81,
+          74
+        ],
+        [
+          82,
+          74
+        ],
+        [
+          83,
+          74
+        ],
+        [
+          81,
+          75
+        ],
+        [
+          82,
+          75
+        ],
+        [
+          81,
+          76
+        ],
+        [
+          82,
+          76
+        ],
+        [
+          81,
+          77
+        ],
+        [
+          82,
+          77
+        ],
+        [
+          81,
+          78
+        ],
+        [
+          82,
+          78
+        ],
+        [
+          81,
+          79
+        ],
+        [
+          82,
+          79
+        ],
+        [
+          80,
+          80
+        ],
+        [
+          81,
+          80
+        ],
+        [
+          82,
+          80
+        ],
+        [
+          79,
+          81
+        ],
+        [
+          80,
+          81
+        ],
+        [
+          81,
+          81
+        ],
+        [
+          78,
+          82
+        ],
+        [
+          79,
+          82
+        ],
+        [
+          80,
+          82
+        ],
+        [
+          43,
+          83
+        ],
+        [
+          44,
+          83
+        ],
+        [
+          77,
+          83
+        ],
+        [
+          78,
+          83
+        ],
+        [
+          79,
+          83
+        ],
+        [
+          43,
+          84
+        ],
+        [
+          44,
+          84
+        ],
+        [
+          77,
+          84
+        ],
+        [
+          78,
+          84
+        ],
+        [
+          43,
+          85
+        ],
+        [
+          44,
+          85
+        ],
+        [
+          45,
+          85
+        ],
+        [
+          77,
+          85
+        ],
+        [
+          78,
+          85
+        ],
+        [
+          44,
+          86
+        ],
+        [
+          45,
+          86
+        ],
+        [
+          77,
+          86
+        ],
+        [
+          78,
+          86
+        ],
+        [
+          44,
+          87
+        ],
+        [
+          45,
+          87
+        ],
+        [
+          46,
+          87
+        ],
+        [
+          77,
+          87
+        ],
+        [
+          78,
+          87
+        ],
+        [
+          45,
+          88
+        ],
+        [
+          46,
+          88
+        ],
+        [
+          77,
+          88
+        ],
+        [
+          78,
+          88
+        ],
+        [
+          45,
+          89
+        ],
+        [
+          46,
+          89
+        ],
+        [
+          47,
+          89
+        ],
+        [
+          77,
+          89
+        ],
+        [
+          78,
+          89
+        ],
+        [
+          46,
+          90
+        ],
+        [
+          47,
+          90
+        ],
+        [
+          77,
+          90
+        ],
+        [
+          78,
+          90
+        ],
+        [
+          46,
+          91
+        ],
+        [
+          47,
+          91
+        ],
+        [
+          48,
+          91
+        ],
+        [
+          77,
+          91
+        ],
+        [
+          78,
+          91
+        ],
+        [
+          47,
+          92
+        ],
+        [
+          48,
+          92
+        ],
+        [
+          49,
+          92
+        ],
+        [
+          50,
+          92
+        ],
+        [
+          51,
+          92
+        ],
+        [
+          52,
+          92
+        ],
+        [
+          53,
+          92
+        ],
+        [
+          54,
+          92
+        ],
+        [
+          55,
+          92
+        ],
+        [
+          56,
+          92
+        ],
+        [
+          57,
+          92
+        ],
+        [
+          77,
+          92
+        ],
+        [
+          78,
+          92
+        ],
+        [
+          47,
+          93
+        ],
+        [
+          48,
+          93
+        ],
+        [
+          49,
+          93
+        ],
+        [
+          50,
+          93
+        ],
+        [
+          51,
+          93
+        ],
+        [
+          52,
+          93
+        ],
+        [
+          53,
+          93
+        ],
+        [
+          54,
+          93
+        ],
+        [
+          55,
+          93
+        ],
+        [
+          56,
+          93
+        ],
+        [
+          57,
+          93
+        ],
+        [
+          58,
+          93
+        ],
+        [
+          59,
+          93
+        ],
+        [
+          60,
+          93
+        ],
+        [
+          61,
+          93
+        ],
+        [
+          62,
+          93
+        ],
+        [
+          63,
+          93
+        ],
+        [
+          64,
+          93
+        ],
+        [
+          65,
+          93
+        ],
+        [
+          66,
+          93
+        ],
+        [
+          67,
+          93
+        ],
+        [
+          68,
+          93
+        ],
+        [
+          77,
+          93
+        ],
+        [
+          78,
+          93
+        ],
+        [
+          56,
+          94
+        ],
+        [
+          57,
+          94
+        ],
+        [
+          58,
+          94
+        ],
+        [
+          59,
+          94
+        ],
+        [
+          60,
+          94
+        ],
+        [
+          61,
+          94
+        ],
+        [
+          62,
+          94
+        ],
+        [
+          63,
+          94
+        ],
+        [
+          64,
+          94
+        ],
+        [
+          65,
+          94
+        ],
+        [
+          66,
+          94
+        ],
+        [
+          67,
+          94
+        ],
+        [
+          68,
+          94
+        ],
+        [
+          69,
+          94
+        ],
+        [
+          70,
+          94
+        ],
+        [
+          71,
+          94
+        ],
+        [
+          72,
+          94
+        ],
+        [
+          73,
+          94
+        ],
+        [
+          74,
+          94
+        ],
+        [
+          75,
+          94
+        ],
+        [
+          76,
+          94
+        ],
+        [
+          77,
+          94
+        ],
+        [
+          78,
+          94
+        ],
+        [
+          67,
+          95
+        ],
+        [
+          68,
+          95
+        ],
+        [
+          69,
+          95
+        ],
+        [
+          70,
+          95
+        ],
+        [
+          71,
+          95
+        ],
+        [
+          72,
+          95
+        ],
+        [
+          73,
+          95
+        ],
+        [
+          74,
+          95
+        ],
+        [
+          75,
+          95
+        ],
+        [
+          76,
+          95
+        ],
+        [
+          77,
+          95
+        ]
+      ],
+      "connected": true,
+      "crossing": {
+        "id": "south-bridge",
+        "kind": "bridge",
+        "width": 2.8
+      },
+      "earthwork": {
+        "area": 100,
+        "changedVertices": 69,
+        "cut": 6.4179,
+        "fill": 3.4447,
+        "maxHeightChange": 0.2872,
+        "meanHeightChange": 0.1429
+      },
+      "forward": true,
+      "gradedSpans": 0,
+      "id": "south-crossing",
+      "issues": [],
+      "length": 65.2696,
+      "maxCrossSlope": 21.6425,
+      "maxGrade": 19.6746,
+      "paintedCells": 91,
+      "parts": [
+        [
+          {
+            "surfaceId": "ground",
+            "x": 28,
+            "y": 84,
+            "z": 3.1326
+          },
+          {
+            "surfaceId": "ground",
+            "x": 32,
+            "y": 93,
+            "z": 2.8306
+          }
+        ],
+        [
+          {
+            "surfaceId": "ground",
+            "x": 32,
+            "y": 93,
+            "z": 2.8306
+          },
+          {
+            "surfaceId": "ground",
+            "x": 35.0045,
+            "y": 92.9052,
+            "z": 3.025
+          }
+        ],
+        [
+          {
+            "surfaceId": "ground",
+            "x": 35.0045,
+            "y": 92.9052,
+            "z": 3.025
+          },
+          {
+            "surfaceId": "south-bridge",
+            "x": 46.5,
+            "y": 94,
+            "z": 2.6732
+          },
+          {
+            "surfaceId": "ground",
+            "x": 57.9955,
+            "y": 95.0948,
+            "z": 2.7114
+          }
+        ],
+        [
+          {
+            "surfaceId": "ground",
+            "x": 57.9955,
+            "y": 95.0948,
+            "z": 2.7114
+          },
+          {
+            "surfaceId": "ground",
+            "x": 61,
+            "y": 95,
+            "z": 2.3922
+          }
+        ],
+        [
+          {
+            "surfaceId": "ground",
+            "x": 61,
+            "y": 95,
+            "z": 2.3922
+          },
+          {
+            "surfaceId": "ground",
+            "x": 62.25,
+            "y": 93.75,
+            "z": 2.3648
+          },
+          {
+            "surfaceId": "ground",
+            "x": 62.25,
+            "y": 83.75,
+            "z": 3.063
+          },
+          {
+            "surfaceId": "ground",
+            "x": 65.75,
+            "y": 80.25,
+            "z": 3.1897
+          },
+          {
+            "surfaceId": "ground",
+            "x": 65.75,
+            "y": 75.25,
+            "z": 2.6308
+          },
+          {
+            "surfaceId": "ground",
+            "x": 68.75,
+            "y": 72.25,
+            "z": 3.3564
+          },
+          {
+            "surfaceId": "ground",
+            "x": 68.5,
+            "y": 72,
+            "z": 3.2542
+          }
+        ]
+      ],
+      "points": [
+        {
+          "surfaceId": "ground",
+          "x": 28,
+          "y": 84,
+          "z": 3.1326
+        },
+        {
+          "surfaceId": "ground",
+          "x": 32,
+          "y": 93,
+          "z": 2.8306
+        },
+        {
+          "surfaceId": "ground",
+          "x": 35.0045,
+          "y": 92.9052,
+          "z": 3.025
+        },
+        {
+          "surfaceId": "south-bridge",
+          "x": 46.5,
+          "y": 94,
+          "z": 2.6732
+        },
+        {
+          "surfaceId": "ground",
+          "x": 57.9955,
+          "y": 95.0948,
+          "z": 2.7114
+        },
+        {
+          "surfaceId": "ground",
+          "x": 61,
+          "y": 95,
+          "z": 2.3922
+        },
+        {
+          "surfaceId": "ground",
+          "x": 62.25,
+          "y": 93.75,
+          "z": 2.3648
+        },
+        {
+          "surfaceId": "ground",
+          "x": 62.25,
+          "y": 83.75,
+          "z": 3.063
+        },
+        {
+          "surfaceId": "ground",
+          "x": 65.75,
+          "y": 80.25,
+          "z": 3.1897
+        },
+        {
+          "surfaceId": "ground",
+          "x": 65.75,
+          "y": 75.25,
+          "z": 2.6308
+        },
+        {
+          "surfaceId": "ground",
+          "x": 68.75,
+          "y": 72.25,
+          "z": 3.3564
+        },
+        {
+          "surfaceId": "ground",
+          "x": 68.5,
+          "y": 72,
+          "z": 3.2542
+        }
+      ],
+      "required": true,
+      "skippedGradeSpans": 0,
+      "skippedSpans": 0,
+      "status": "pass",
+      "width": 2.2
+    },
+    {
+      "actorRadius": 0.4,
+      "backward": true,
+      "cells": [
+        [
+          46,
+          59
+        ],
+        [
+          47,
+          59
+        ],
+        [
+          46,
+          60
+        ],
+        [
+          47,
+          60
+        ],
+        [
+          47,
+          61
+        ],
+        [
+          48,
+          61
+        ],
+        [
+          47,
+          62
+        ],
+        [
+          48,
+          62
+        ],
+        [
+          47,
+          63
+        ],
+        [
+          48,
+          63
+        ],
+        [
+          47,
+          64
+        ],
+        [
+          48,
+          64
+        ],
+        [
+          47,
+          65
+        ],
+        [
+          48,
+          65
+        ],
+        [
+          49,
+          65
+        ],
+        [
+          48,
+          66
+        ],
+        [
+          49,
+          66
+        ],
+        [
+          50,
+          66
+        ],
+        [
+          51,
+          66
+        ],
+        [
+          52,
+          66
+        ],
+        [
+          53,
+          66
+        ],
+        [
+          54,
+          66
+        ],
+        [
+          55,
+          66
+        ],
+        [
+          56,
+          66
+        ],
+        [
+          57,
+          66
+        ],
+        [
+          58,
+          66
+        ],
+        [
+          49,
+          67
+        ],
+        [
+          50,
+          67
+        ],
+        [
+          51,
+          67
+        ],
+        [
+          52,
+          67
+        ],
+        [
+          53,
+          67
+        ],
+        [
+          54,
+          67
+        ],
+        [
+          55,
+          67
+        ],
+        [
+          56,
+          67
+        ],
+        [
+          57,
+          67
+        ],
+        [
+          58,
+          67
+        ],
+        [
+          59,
+          67
+        ],
+        [
+          60,
+          67
+        ],
+        [
+          61,
+          67
+        ],
+        [
+          62,
+          67
+        ],
+        [
+          63,
+          67
+        ],
+        [
+          64,
+          67
+        ],
+        [
+          65,
+          67
+        ],
+        [
+          66,
+          67
+        ],
+        [
+          67,
+          67
+        ],
+        [
+          68,
+          67
+        ],
+        [
+          58,
+          68
+        ],
+        [
+          59,
+          68
+        ],
+        [
+          60,
+          68
+        ],
+        [
+          61,
+          68
+        ],
+        [
+          62,
+          68
+        ],
+        [
+          63,
+          68
+        ],
+        [
+          64,
+          68
+        ],
+        [
+          65,
+          68
+        ],
+        [
+          66,
+          68
+        ],
+        [
+          67,
+          68
+        ],
+        [
+          68,
+          68
+        ],
+        [
+          69,
+          68
+        ],
+        [
+          70,
+          68
+        ],
+        [
+          71,
+          68
+        ],
+        [
+          72,
+          68
+        ],
+        [
+          73,
+          68
+        ],
+        [
+          74,
+          68
+        ],
+        [
+          75,
+          68
+        ],
+        [
+          76,
+          68
+        ],
+        [
+          77,
+          68
+        ],
+        [
+          78,
+          68
+        ],
+        [
+          68,
+          69
+        ],
+        [
+          69,
+          69
+        ],
+        [
+          70,
+          69
+        ],
+        [
+          71,
+          69
+        ],
+        [
+          72,
+          69
+        ],
+        [
+          73,
+          69
+        ],
+        [
+          74,
+          69
+        ],
+        [
+          75,
+          69
+        ],
+        [
+          76,
+          69
+        ],
+        [
+          77,
+          69
+        ],
+        [
+          78,
+          69
+        ],
+        [
+          79,
+          69
+        ],
+        [
+          80,
+          69
+        ],
+        [
+          81,
+          69
+        ],
+        [
+          79,
+          70
+        ],
+        [
+          80,
+          70
+        ],
+        [
+          81,
+          70
+        ],
+        [
+          82,
+          70
+        ],
+        [
+          83,
+          70
+        ],
+        [
+          81,
+          71
+        ],
+        [
+          82,
+          71
+        ],
+        [
+          83,
+          71
+        ],
+        [
+          84,
+          71
+        ],
+        [
+          83,
+          72
+        ],
+        [
+          84,
+          72
+        ]
+      ],
+      "connected": true,
+      "crossing": {
+        "id": "middle-bridge",
+        "kind": "bridge",
+        "width": 2.8
+      },
+      "earthwork": {
+        "area": 103,
+        "changedVertices": 71,
+        "cut": 6.3573,
+        "fill": 3.2132,
+        "maxHeightChange": 0.2551,
+        "meanHeightChange": 0.1348
+      },
+      "forward": true,
+      "gradedSpans": 0,
+      "id": "middle-crossing",
+      "issues": [],
+      "length": 44.1534,
+      "maxCrossSlope": 17.9712,
+      "maxGrade": 31.7004,
+      "paintedCells": 38,
+      "parts": [
+        [
+          {
+            "surfaceId": "ground",
+            "x": 31,
+            "y": 60,
+            "z": 3.5
+          },
+          {
+            "surfaceId": "ground",
+            "x": 31.25,
+            "y": 60.75,
+            "z": 3.5
+          },
+          {
+            "surfaceId": "ground",
+            "x": 31.75,
+            "y": 61.25,
+            "z": 3.5
+          },
+          {
+            "surfaceId": "ground",
+            "x": 31.75,
+            "y": 64.75,
+            "z": 2.553
+          },
+          {
+            "surfaceId": "ground",
+            "x": 34.25,
+            "y": 67.25,
+            "z": 2.4076
+          },
+          {
+            "surfaceId": "ground",
+            "x": 34,
+            "y": 67,
+            "z": 2.3926
+          }
+        ],
+        [
+          {
+            "surfaceId": "ground",
+            "x": 34,
+            "y": 67,
+            "z": 2.3926
+          },
+          {
+            "surfaceId": "ground",
+            "x": 36.0045,
+            "y": 66.9052,
+            "z": 2.6158
+          }
+        ],
+        [
+          {
+            "surfaceId": "ground",
+            "x": 36.0045,
+            "y": 66.9052,
+            "z": 2.6158
+          },
+          {
+            "surfaceId": "middle-bridge",
+            "x": 47.5,
+            "y": 68,
+            "z": 2.5094
+          },
+          {
+            "surfaceId": "ground",
+            "x": 58.9955,
+            "y": 69.0948,
+            "z": 2.7931
+          }
+        ],
+        [
+          {
+            "surfaceId": "ground",
+            "x": 58.9955,
+            "y": 69.0948,
+            "z": 2.7931
+          },
+          {
+            "surfaceId": "ground",
+            "x": 62,
+            "y": 69,
+            "z": 2.5645
+          }
+        ],
+        [
+          {
+            "surfaceId": "ground",
+            "x": 62,
+            "y": 69,
+            "z": 2.5645
+          },
+          {
+            "surfaceId": "ground",
+            "x": 68.5,
+            "y": 72,
+            "z": 3.2542
+          }
+        ]
+      ],
+      "points": [
+        {
+          "surfaceId": "ground",
+          "x": 31,
+          "y": 60,
+          "z": 3.5
+        },
+        {
+          "surfaceId": "ground",
+          "x": 31.25,
+          "y": 60.75,
+          "z": 3.5
+        },
+        {
+          "surfaceId": "ground",
+          "x": 31.75,
+          "y": 61.25,
+          "z": 3.5
+        },
+        {
+          "surfaceId": "ground",
+          "x": 31.75,
+          "y": 64.75,
+          "z": 2.553
+        },
+        {
+          "surfaceId": "ground",
+          "x": 34.25,
+          "y": 67.25,
+          "z": 2.4076
+        },
+        {
+          "surfaceId": "ground",
+          "x": 34,
+          "y": 67,
+          "z": 2.3926
+        },
+        {
+          "surfaceId": "ground",
+          "x": 36.0045,
+          "y": 66.9052,
+          "z": 2.6158
+        },
+        {
+          "surfaceId": "middle-bridge",
+          "x": 47.5,
+          "y": 68,
+          "z": 2.5094
+        },
+        {
+          "surfaceId": "ground",
+          "x": 58.9955,
+          "y": 69.0948,
+          "z": 2.7931
+        },
+        {
+          "surfaceId": "ground",
+          "x": 62,
+          "y": 69,
+          "z": 2.5645
+        },
+        {
+          "surfaceId": "ground",
+          "x": 68.5,
+          "y": 72,
+          "z": 3.2542
+        }
+      ],
+      "required": true,
+      "skippedGradeSpans": 0,
+      "skippedSpans": 0,
+      "status": "pass",
+      "width": 2.1
+    },
+    {
+      "actorRadius": 0.4,
+      "backward": true,
+      "cells": [
+        [
+          92,
+          14
+        ],
+        [
+          93,
+          14
+        ],
+        [
+          92,
+          15
+        ],
+        [
+          93,
+          15
+        ],
+        [
+          91,
+          16
+        ],
+        [
+          92,
+          16
+        ],
+        [
+          91,
+          17
+        ],
+        [
+          92,
+          17
+        ],
+        [
+          91,
+          18
+        ],
+        [
+          92,
+          18
+        ],
+        [
+          91,
+          19
+        ],
+        [
+          92,
+          19
+        ],
+        [
+          90,
+          20
+        ],
+        [
+          91,
+          20
+        ],
+        [
+          90,
+          21
+        ],
+        [
+          91,
+          21
+        ],
+        [
+          90,
+          22
+        ],
+        [
+          91,
+          22
+        ],
+        [
+          90,
+          23
+        ],
+        [
+          91,
+          23
+        ],
+        [
+          89,
+          24
+        ],
+        [
+          90,
+          24
+        ],
+        [
+          89,
+          25
+        ],
+        [
+          90,
+          25
+        ],
+        [
+          89,
+          26
+        ],
+        [
+          90,
+          26
+        ],
+        [
+          88,
+          27
+        ],
+        [
+          89,
+          27
+        ],
+        [
+          90,
+          27
+        ],
+        [
+          46,
+          28
+        ],
+        [
+          47,
+          28
+        ],
+        [
+          88,
+          28
+        ],
+        [
+          89,
+          28
+        ],
+        [
+          46,
+          29
+        ],
+        [
+          47,
+          29
+        ],
+        [
+          88,
+          29
+        ],
+        [
+          89,
+          29
+        ],
+        [
+          46,
+          30
+        ],
+        [
+          47,
+          30
+        ],
+        [
+          88,
+          30
+        ],
+        [
+          89,
+          30
+        ],
+        [
+          46,
+          31
+        ],
+        [
+          47,
+          31
+        ],
+        [
+          87,
+          31
+        ],
+        [
+          88,
+          31
+        ],
+        [
+          46,
+          32
+        ],
+        [
+          47,
+          32
+        ],
+        [
+          87,
+          32
+        ],
+        [
+          88,
+          32
+        ],
+        [
+          46,
+          33
+        ],
+        [
+          47,
+          33
+        ],
+        [
+          87,
+          33
+        ],
+        [
+          88,
+          33
+        ],
+        [
+          46,
+          34
+        ],
+        [
+          47,
+          34
+        ],
+        [
+          87,
+          34
+        ],
+        [
+          88,
+          34
+        ],
+        [
+          46,
+          35
+        ],
+        [
+          47,
+          35
+        ],
+        [
+          86,
+          35
+        ],
+        [
+          87,
+          35
+        ],
+        [
+          47,
+          36
+        ],
+        [
+          48,
+          36
+        ],
+        [
+          86,
+          36
+        ],
+        [
+          87,
+          36
+        ],
+        [
+          47,
+          37
+        ],
+        [
+          48,
+          37
+        ],
+        [
+          86,
+          37
+        ],
+        [
+          87,
+          37
+        ],
+        [
+          47,
+          38
+        ],
+        [
+          48,
+          38
+        ],
+        [
+          86,
+          38
+        ],
+        [
+          87,
+          38
+        ],
+        [
+          47,
+          39
+        ],
+        [
+          48,
+          39
+        ],
+        [
+          85,
+          39
+        ],
+        [
+          86,
+          39
+        ],
+        [
+          47,
+          40
+        ],
+        [
+          48,
+          40
+        ],
+        [
+          85,
+          40
+        ],
+        [
+          86,
+          40
+        ],
+        [
+          47,
+          41
+        ],
+        [
+          48,
+          41
+        ],
+        [
+          85,
+          41
+        ],
+        [
+          86,
+          41
+        ],
+        [
+          47,
+          42
+        ],
+        [
+          48,
+          42
+        ],
+        [
+          49,
+          42
+        ],
+        [
+          50,
+          42
+        ],
+        [
+          51,
+          42
+        ],
+        [
+          52,
+          42
+        ],
+        [
+          53,
+          42
+        ],
+        [
+          54,
+          42
+        ],
+        [
+          55,
+          42
+        ],
+        [
+          56,
+          42
+        ],
+        [
+          83,
+          42
+        ],
+        [
+          84,
+          42
+        ],
+        [
+          85,
+          42
+        ],
+        [
+          86,
+          42
+        ],
+        [
+          47,
+          43
+        ],
+        [
+          48,
+          43
+        ],
+        [
+          49,
+          43
+        ],
+        [
+          50,
+          43
+        ],
+        [
+          51,
+          43
+        ],
+        [
+          52,
+          43
+        ],
+        [
+          53,
+          43
+        ],
+        [
+          54,
+          43
+        ],
+        [
+          55,
+          43
+        ],
+        [
+          56,
+          43
+        ],
+        [
+          57,
+          43
+        ],
+        [
+          58,
+          43
+        ],
+        [
+          59,
+          43
+        ],
+        [
+          60,
+          43
+        ],
+        [
+          61,
+          43
+        ],
+        [
+          62,
+          43
+        ],
+        [
+          63,
+          43
+        ],
+        [
+          64,
+          43
+        ],
+        [
+          65,
+          43
+        ],
+        [
+          66,
+          43
+        ],
+        [
+          67,
+          43
+        ],
+        [
+          79,
+          43
+        ],
+        [
+          80,
+          43
+        ],
+        [
+          81,
+          43
+        ],
+        [
+          82,
+          43
+        ],
+        [
+          83,
+          43
+        ],
+        [
+          84,
+          43
+        ],
+        [
+          85,
+          43
+        ],
+        [
+          57,
+          44
+        ],
+        [
+          58,
+          44
+        ],
+        [
+          59,
+          44
+        ],
+        [
+          60,
+          44
+        ],
+        [
+          61,
+          44
+        ],
+        [
+          62,
+          44
+        ],
+        [
+          63,
+          44
+        ],
+        [
+          64,
+          44
+        ],
+        [
+          65,
+          44
+        ],
+        [
+          66,
+          44
+        ],
+        [
+          67,
+          44
+        ],
+        [
+          68,
+          44
+        ],
+        [
+          69,
+          44
+        ],
+        [
+          70,
+          44
+        ],
+        [
+          71,
+          44
+        ],
+        [
+          72,
+          44
+        ],
+        [
+          73,
+          44
+        ],
+        [
+          74,
+          44
+        ],
+        [
+          75,
+          44
+        ],
+        [
+          76,
+          44
+        ],
+        [
+          77,
+          44
+        ],
+        [
+          78,
+          44
+        ],
+        [
+          79,
+          44
+        ],
+        [
+          80,
+          44
+        ],
+        [
+          81,
+          44
+        ],
+        [
+          82,
+          44
+        ],
+        [
+          68,
+          45
+        ],
+        [
+          69,
+          45
+        ],
+        [
+          70,
+          45
+        ],
+        [
+          71,
+          45
+        ],
+        [
+          72,
+          45
+        ],
+        [
+          73,
+          45
+        ],
+        [
+          74,
+          45
+        ],
+        [
+          75,
+          45
+        ],
+        [
+          76,
+          45
+        ],
+        [
+          77,
+          45
+        ],
+        [
+          78,
+          45
+        ]
+      ],
+      "connected": true,
+      "crossing": {
+        "id": "north-bridge",
+        "kind": "bridge",
+        "width": 2.8
+      },
+      "earthwork": {
+        "area": 602,
+        "changedVertices": 478,
+        "cut": 89.8591,
+        "fill": 48.2958,
+        "maxHeightChange": 2.1603,
+        "meanHeightChange": 0.289
+      },
+      "forward": true,
+      "gradedSpans": 0,
+      "id": "north-crossing",
+      "issues": [],
+      "length": 81.3036,
+      "maxCrossSlope": 5.6834,
+      "maxGrade": 32.6791,
+      "paintedCells": 98,
+      "parts": [
+        [
+          {
+            "surfaceId": "ground",
+            "x": 31,
+            "y": 29,
+            "z": 6.4676
+          },
+          {
+            "surfaceId": "ground",
+            "x": 32,
+            "y": 43,
+            "z": 2.6815
+          }
+        ],
+        [
+          {
+            "surfaceId": "ground",
+            "x": 32,
+            "y": 43,
+            "z": 2.6815
+          },
+          {
+            "surfaceId": "ground",
+            "x": 35.0045,
+            "y": 42.9052,
+            "z": 2.831
+          }
+        ],
+        [
+          {
+            "surfaceId": "ground",
+            "x": 35.0045,
+            "y": 42.9052,
+            "z": 2.831
+          },
+          {
+            "surfaceId": "north-bridge",
+            "x": 46.5,
+            "y": 44,
+            "z": 2.7384
+          },
+          {
+            "surfaceId": "ground",
+            "x": 57.9955,
+            "y": 45.0948,
+            "z": 2.7716
+          }
+        ],
+        [
+          {
+            "surfaceId": "ground",
+            "x": 57.9955,
+            "y": 45.0948,
+            "z": 2.7716
+          },
+          {
+            "surfaceId": "ground",
+            "x": 61,
+            "y": 45,
+            "z": 2.6611
+          }
+        ],
+        [
+          {
+            "surfaceId": "ground",
+            "x": 61,
+            "y": 45,
+            "z": 2.6611
+          },
+          {
+            "surfaceId": "ground",
+            "x": 69.3333,
+            "y": 43,
+            "z": 4
+          }
+        ],
+        [
+          {
+            "surfaceId": "ground",
+            "x": 69.3333,
+            "y": 43,
+            "z": 4
+          },
+          {
+            "surfaceId": "ground",
+            "x": 76.9896,
+            "y": 14.4167,
+            "z": 11.5416
+          }
+        ]
+      ],
+      "points": [
+        {
+          "surfaceId": "ground",
+          "x": 31,
+          "y": 29,
+          "z": 6.4676
+        },
+        {
+          "surfaceId": "ground",
+          "x": 32,
+          "y": 43,
+          "z": 2.6815
+        },
+        {
+          "surfaceId": "ground",
+          "x": 35.0045,
+          "y": 42.9052,
+          "z": 2.831
+        },
+        {
+          "surfaceId": "north-bridge",
+          "x": 46.5,
+          "y": 44,
+          "z": 2.7384
+        },
+        {
+          "surfaceId": "ground",
+          "x": 57.9955,
+          "y": 45.0948,
+          "z": 2.7716
+        },
+        {
+          "surfaceId": "ground",
+          "x": 61,
+          "y": 45,
+          "z": 2.6611
+        },
+        {
+          "surfaceId": "ground",
+          "x": 69.3333,
+          "y": 43,
+          "z": 4
+        },
+        {
+          "surfaceId": "ground",
+          "x": 76.9896,
+          "y": 14.4167,
+          "z": 11.5416
+        }
+      ],
+      "required": true,
+      "skippedGradeSpans": 0,
+      "skippedSpans": 0,
+      "status": "pass",
+      "width": 2
+    }
+  ],
+  "seed": 129173,
+  "stages": {
+    "assessment": 413.48,
+    "checks": 2077.9,
+    "strict": 573.22
+  },
+  "terrain": {
+    "cliffs": 0,
+    "max": 13.255064,
+    "min": -0.62,
+    "p05": 0.72639,
+    "p50": 4.070645,
+    "p95": 10.676936
+  },
+  "water": {
+    "basins": [
+      {
+        "area": 353.5235876294447,
+        "cells": 412,
+        "id": "upper-stream",
+        "level": 1.2,
+        "ok": true,
+        "seed": {
+          "x": 45,
+          "y": 9
+        }
+      },
+      {
+        "area": 182.89199618757004,
+        "cells": 238,
+        "id": "lower-stream",
+        "level": 0,
+        "ok": true,
+        "seed": {
+          "x": 48,
+          "y": 113
+        }
+      }
+    ],
+    "diagnostics": [],
+    "outlets": [
+      {
+        "connected": true,
+        "direction": [
+          0,
+          1
+        ],
+        "directionError": 0,
+        "drop": 1.2,
+        "freefall": false,
+        "from": "upper-stream",
+        "id": "village-stream",
+        "lowerZ": 0,
+        "mode": "continuous",
+        "ok": true,
+        "openDrain": false,
+        "outletId": "flow-upper-stream-37294",
+        "receivers": [
+          "lower-stream"
+        ],
+        "to": "lower-stream",
+        "types": [
+          "creek",
+          "rapids"
+        ],
+        "upperZ": 1.2,
+        "width": 6,
+        "xy": [
+          46,
+          58
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "stage": 7,
+  "source": "stock HONRO editor; ephemeral test-only camera pose hook",
+  "runtime": "not implemented by MR-MAP",
+  "captures": {
+    "09-rest-framed": {
+      "target": [
+        -5.0,
+        4.627,
+        110.0
+      ],
+      "span": 16,
+      "yaw": -1.2707963267948965,
+      "pitch": 0.767944870877505
+    },
+    "10-rest-oblique-framed": {
+      "target": [
+        -4.0,
+        4.627,
+        110.0
+      ],
+      "span": 19,
+      "yaw": -2.0507963267948965,
+      "pitch": 0.6632251157578453
+    }
+  },
+  "editorIssues": [],
+  "f5": "entered",
+  "simulationStep": 0.03333333333333333,
+  "pageErrors": []
+}

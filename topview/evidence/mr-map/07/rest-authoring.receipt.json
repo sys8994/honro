@@ -1,0 +1,663 @@
+{
+  "assets": {
+    "failed": [],
+    "issues": [],
+    "placed": [
+      {
+        "asset": "hut",
+        "id": "rest-07-prop-01",
+        "rotation": 0,
+        "scale": 0.85,
+        "x": -11,
+        "y": 104.8,
+        "z": 4.3615902
+      },
+      {
+        "asset": "terrace_wall",
+        "id": "rest-07-prop-02",
+        "rotation": 0,
+        "scale": 1,
+        "x": -7,
+        "y": 114.8,
+        "z": 4.127
+      },
+      {
+        "asset": "cargo_basket",
+        "id": "rest-07-prop-03",
+        "rotation": 0,
+        "scale": 1,
+        "x": -8,
+        "y": 105.5,
+        "z": 4.127
+      },
+      {
+        "asset": "cut-log",
+        "id": "rest-07-prop-04",
+        "rotation": 0,
+        "scale": 1,
+        "x": -5,
+        "y": 114.5,
+        "z": 4.127
+      },
+      {
+        "asset": "jangseung-quiet",
+        "id": "rest-07-prop-05",
+        "rotation": 0,
+        "scale": 1,
+        "x": -3,
+        "y": 105.3,
+        "z": 4.127
+      }
+    ]
+  },
+  "cameraProposal": {
+    "directionTowardStart": [
+      1,
+      0
+    ],
+    "note": "camera proposal only; runtime owns final framing and clipping",
+    "suggestedPitchDegrees": 40,
+    "suggestedSpanMeters": 23,
+    "target": [
+      -6,
+      110,
+      4.127
+    ],
+    "terrainBounds": [
+      -16,
+      0,
+      92,
+      122
+    ]
+  },
+  "center": [
+    -6,
+    110,
+    4.127
+  ],
+  "combatPreservation": {
+    "cells": 9184,
+    "changedCorners": 0,
+    "changedEntityIds": [],
+    "materialChanges": 0,
+    "maxDelta": 0,
+    "ok": true,
+    "playBoundsSame": true,
+    "structuresSame": true,
+    "voidChanges": 0,
+    "waterSame": true
+  },
+  "commands": [
+    {
+      "newGrid": {
+        "cellMeters": 1,
+        "height": 122,
+        "origin": [
+          -16,
+          0
+        ],
+        "width": 108
+      },
+      "oldGrid": {
+        "cellMeters": 1,
+        "height": 122,
+        "origin": [
+          0,
+          0
+        ],
+        "width": 92
+      },
+      "operation": "resizeMap+extendTerrain",
+      "side": "west"
+    },
+    {
+      "level": 4.127,
+      "material": "dirt",
+      "operation": "plateau",
+      "rect": [
+        -10.5,
+        104.8,
+        -1.5,
+        115.2
+      ],
+      "transition": 2.4
+    }
+  ],
+  "departure": {
+    "downhill": 1.487,
+    "from": [
+      -3.5,
+      110,
+      4.127
+    ],
+    "length": 15.613,
+    "rise": -1.411,
+    "route": [
+      [
+        -3.5,
+        110,
+        4.127
+      ],
+      [
+        12,
+        110,
+        2.716
+      ]
+    ],
+    "samples": [
+      [
+        -3.5,
+        110,
+        4.127
+      ],
+      [
+        -3.202,
+        110,
+        4.127
+      ],
+      [
+        -2.904,
+        110,
+        4.127
+      ],
+      [
+        -2.606,
+        110,
+        4.127
+      ],
+      [
+        -2.308,
+        110,
+        4.127
+      ],
+      [
+        -2.01,
+        110,
+        4.127
+      ],
+      [
+        -1.712,
+        110,
+        4.136
+      ],
+      [
+        -1.413,
+        110,
+        4.146
+      ],
+      [
+        -1.115,
+        110,
+        4.155
+      ],
+      [
+        -0.817,
+        110,
+        4.167
+      ],
+      [
+        -0.519,
+        110,
+        4.179
+      ],
+      [
+        -0.221,
+        110,
+        4.192
+      ],
+      [
+        0.077,
+        110,
+        4.202
+      ],
+      [
+        0.375,
+        110,
+        4.202
+      ],
+      [
+        0.673,
+        110,
+        4.203
+      ],
+      [
+        0.971,
+        110,
+        4.203
+      ],
+      [
+        1.269,
+        110,
+        4.195
+      ],
+      [
+        1.567,
+        110,
+        4.186
+      ],
+      [
+        1.865,
+        110,
+        4.177
+      ],
+      [
+        2.163,
+        110,
+        4.163
+      ],
+      [
+        2.462,
+        110,
+        4.143
+      ],
+      [
+        2.76,
+        110,
+        4.123
+      ],
+      [
+        3.058,
+        110,
+        4.102
+      ],
+      [
+        3.356,
+        110,
+        4.072
+      ],
+      [
+        3.654,
+        110,
+        4.042
+      ],
+      [
+        3.952,
+        110,
+        4.012
+      ],
+      [
+        4.25,
+        110,
+        3.975
+      ],
+      [
+        4.548,
+        110,
+        3.935
+      ],
+      [
+        4.846,
+        110,
+        3.896
+      ],
+      [
+        5.144,
+        110,
+        3.853
+      ],
+      [
+        5.442,
+        110,
+        3.806
+      ],
+      [
+        5.74,
+        110,
+        3.758
+      ],
+      [
+        6.038,
+        110,
+        3.711
+      ],
+      [
+        6.337,
+        110,
+        3.661
+      ],
+      [
+        6.635,
+        110,
+        3.611
+      ],
+      [
+        6.933,
+        110,
+        3.56
+      ],
+      [
+        7.231,
+        110,
+        3.51
+      ],
+      [
+        7.529,
+        110,
+        3.46
+      ],
+      [
+        7.827,
+        110,
+        3.41
+      ],
+      [
+        8.125,
+        110,
+        3.36
+      ],
+      [
+        8.423,
+        110,
+        3.31
+      ],
+      [
+        8.721,
+        110,
+        3.261
+      ],
+      [
+        9.019,
+        110,
+        3.211
+      ],
+      [
+        9.317,
+        110,
+        3.161
+      ],
+      [
+        9.615,
+        110,
+        3.111
+      ],
+      [
+        9.913,
+        110,
+        3.061
+      ],
+      [
+        10.212,
+        110,
+        3.012
+      ],
+      [
+        10.51,
+        110,
+        2.963
+      ],
+      [
+        10.808,
+        110,
+        2.913
+      ],
+      [
+        11.106,
+        110,
+        2.864
+      ],
+      [
+        11.404,
+        110,
+        2.815
+      ],
+      [
+        11.702,
+        110,
+        2.766
+      ],
+      [
+        12,
+        110,
+        2.716
+      ]
+    ],
+    "secondsAt1p2mps": 13.011,
+    "signatureTimingActual": "NOT PLAYED",
+    "to": [
+      12,
+      110,
+      2.716
+    ],
+    "verifiedBidirectional": true
+  },
+  "direct": false,
+  "exteriorEcology": {
+    "added": 130,
+    "existingEntitiesUnchanged": true,
+    "geometryUnchanged": true,
+    "ids": [
+      "draft-veg--10-9",
+      "draft-veg--7-3",
+      "draft-veg--2-36",
+      "draft-veg--7-24",
+      "draft-veg--10-33",
+      "draft-veg--9-42",
+      "draft-veg--5-60",
+      "draft-veg--6-31",
+      "draft-veg--7-60",
+      "draft-veg--5-6",
+      "draft-veg--6-72",
+      "draft-veg--6-41",
+      "draft-veg--6-40",
+      "draft-veg--9-30",
+      "draft-veg--5-2",
+      "draft-veg--10-39",
+      "draft-veg--2-47",
+      "draft-veg--3-25",
+      "draft-veg--7-6",
+      "draft-veg--9-40",
+      "draft-veg--1-71",
+      "draft-veg--3-30",
+      "draft-veg--3-53",
+      "draft-veg--6-30",
+      "draft-veg--8-16",
+      "draft-veg--2-56",
+      "draft-veg--2-5",
+      "draft-veg--10-63",
+      "draft-veg--7-49",
+      "draft-veg--2-7",
+      "draft-veg--10-27",
+      "draft-veg--9-60",
+      "draft-veg--3-72",
+      "draft-veg--5-41",
+      "draft-veg--5-54",
+      "draft-veg--7-26",
+      "draft-veg--7-21",
+      "draft-veg--3-44",
+      "draft-veg--7-40",
+      "draft-veg--3-1",
+      "draft-veg--9-31",
+      "draft-veg--4-46",
+      "draft-veg--10-52",
+      "draft-veg--3-43",
+      "draft-veg--9-21",
+      "draft-veg--1-28",
+      "draft-veg--1-37",
+      "draft-veg--8-65",
+      "draft-veg--4-15",
+      "draft-veg--8-21",
+      "draft-veg--2-25",
+      "draft-veg--4-73",
+      "draft-veg--4-31",
+      "draft-veg--7-34",
+      "draft-veg--5-25",
+      "draft-veg--7-42",
+      "draft-veg--5-47",
+      "draft-veg--6-55",
+      "draft-veg--7-48",
+      "draft-veg--10-72",
+      "draft-veg--8-28",
+      "draft-veg--7-28",
+      "draft-veg--5-9",
+      "draft-veg--4-50",
+      "draft-veg--10-46",
+      "draft-veg--4-43",
+      "draft-veg--8-7",
+      "draft-veg--8-26",
+      "draft-veg--3-35",
+      "draft-veg--1-43",
+      "draft-veg--6-38",
+      "draft-veg--5-70",
+      "draft-veg--7-15",
+      "draft-veg--4-5",
+      "draft-veg--8-4",
+      "draft-veg--5-56",
+      "draft-veg--7-61",
+      "draft-veg--1-49",
+      "draft-veg--7-47",
+      "draft-veg--3-8",
+      "draft-veg--2-8",
+      "draft-veg--3-71",
+      "draft-veg--10-23",
+      "draft-veg--10-24",
+      "draft-veg--8-37",
+      "draft-veg--3-11",
+      "draft-veg--8-30",
+      "draft-veg--1-62",
+      "draft-veg--8-67",
+      "draft-veg--7-9",
+      "draft-veg--5-3",
+      "draft-veg--6-29",
+      "draft-veg--9-22",
+      "draft-veg--6-16",
+      "draft-veg--3-7",
+      "draft-veg--4-12",
+      "draft-veg--6-43",
+      "draft-veg--6-18",
+      "draft-veg--2-33",
+      "draft-veg--5-32",
+      "draft-veg--7-7",
+      "draft-veg--4-45",
+      "draft-veg--9-11",
+      "draft-veg--8-71",
+      "draft-veg--6-5",
+      "draft-veg--7-13",
+      "draft-veg--4-21",
+      "draft-veg--2-42",
+      "draft-veg--2-61",
+      "draft-veg--9-43",
+      "draft-veg--3-40",
+      "draft-veg--8-52",
+      "draft-veg--9-7",
+      "draft-veg--5-34",
+      "draft-veg--6-23",
+      "draft-veg--8-36",
+      "draft-veg--8-48",
+      "draft-veg--6-48",
+      "draft-veg--1-44",
+      "draft-veg--9-2",
+      "draft-veg--10-5",
+      "draft-veg--5-45",
+      "draft-veg--5-23",
+      "draft-veg--4-38",
+      "draft-veg--3-31",
+      "draft-veg--9-41",
+      "draft-veg--4-54",
+      "draft-veg--1-40",
+      "draft-veg--6-27",
+      "draft-veg--6-71"
+    ],
+    "oldTerrainProtected": true,
+    "report": {
+      "accepted": 130,
+      "attempted": 149,
+      "byAsset": {
+        "bedrock": 2,
+        "fern": 11,
+        "mountain-grass": 12,
+        "pine_a": 34,
+        "pine_b": 29,
+        "rock_large": 2,
+        "rock_small": 11,
+        "schist": 2,
+        "shrub": 26,
+        "washstones": 1
+      },
+      "capped": true,
+      "cliff": 0,
+      "density": 1.55,
+      "densityPerSquareMeter": 0.18,
+      "regions": {
+        "global": {
+          "accepted": 130,
+          "cliff": 0,
+          "skipped": {
+            "density": 91,
+            "overlap": 4,
+            "placement": 4,
+            "protected": 1469,
+            "protected-footprint": 6,
+            "spacing": 5
+          },
+          "target": 184
+        }
+      },
+      "skipped": {
+        "density": 91,
+        "overlap": 4,
+        "placement": 4,
+        "protected": 1469,
+        "protected-footprint": 6,
+        "spacing": 5
+      },
+      "target": 184
+    },
+    "seed": 741907
+  },
+  "gameplay": "NOT VERIFIED; existing campaign gates retained",
+  "grid": {
+    "cellMeters": 1,
+    "height": 122,
+    "origin": [
+      -16,
+      0
+    ],
+    "width": 108
+  },
+  "heading": [
+    1,
+    0
+  ],
+  "locationId": "rest-act1-07",
+  "name": "북문 쉼터",
+  "ok": true,
+  "oldCameraBounds": [
+    2,
+    2,
+    90,
+    120
+  ],
+  "packetRevision": "cte1-6a333077406ab028",
+  "playBounds": [
+    5,
+    5,
+    87,
+    117
+  ],
+  "removedExteriorGeneratedIds": [
+    "draft-veg-0-73",
+    "draft-veg-0-75"
+  ],
+  "runtime": "MR-1 schema/API, camera/lighting/interaction/continuity pending",
+  "scene": "민가와 담장, 당산나무를 향하는 접근부. 구조 이전.",
+  "sharedWithStage": null,
+  "sockets": {},
+  "sourceGrid": {
+    "cellMeters": 1,
+    "height": 122,
+    "origin": [
+      0,
+      0
+    ],
+    "width": 92
+  },
+  "sourceMapId": "act1-07-cte3",
+  "sourcePacketRevision": "cte1-c33b33a12f909738",
+  "stage": 7,
+  "usable6x6": {
+    "delta": 0,
+    "max": 4.127,
+    "min": 4.127,
+    "samples": 49
+  }
+}

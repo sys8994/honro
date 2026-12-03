@@ -1,0 +1,124 @@
+name: MR-MAP actual CTE extension authoring
+on:
+  push:
+    branches: ['pilot/act1-cte3-production']
+    paths: ['.github/workflows/chat-mr-map.yml']
+permissions:
+  contents: write
+concurrency:
+  group: chat-cte3-production
+  cancel-in-progress: false
+jobs:
+  rest:
+    strategy:
+      fail-fast: false
+      matrix:
+        stage: [1,9]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    env:
+      CHROMIUM: /usr/bin/google-chrome
+      PLAN: game/docs/topview/map-design/act1-map-draft
+      OUT: /tmp/mr-result
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          sparse-checkout: |
+            topview
+            shared
+            web/runtime
+            web/data
+            web/entries
+            web/fonts
+            web/graphics
+            web/styles
+            HONRO.html
+            index.html
+            package.json
+            game/docs/topview/map-design/act1-map-draft
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'playwright==1.58.0'
+      - name: Finish unresolved stage 07 combat source only
+        if: matrix.stage == 7
+        run: |
+          mkdir -p "$OUT"
+          node --max-old-space-size=6500 --expose-gc "$PLAN/generate_cte3.mjs" 7 "$PLAN" /tmp/cte3-07 /tmp/unused || { cp -a /tmp/cte3-07/. "$OUT"/; exit 1; }
+          cp -a /tmp/cte3-07/. "$OUT"/
+      - name: Author actual exterior with existing editor operations
+        run: |
+          mkdir -p "$OUT"
+          stage="${{ matrix.stage }}"
+          source=.
+          if [ "$stage" = 7 ]; then source=/tmp/cte3-07; fi
+          node --max-old-space-size=6500 --expose-gc "$PLAN/author_rest.mjs" "$stage" "$source" "$OUT"
+      - name: Strict CTE verification and actual 3D editor captures
+        if: always()
+        run: |
+          stage="${{ matrix.stage }}"
+          tag=$(printf '%02d' "$stage")
+          p="$OUT/topview/editable/cte/act1-$tag"
+          e="$OUT/topview/evidence/mr-map/$tag"
+          if [ ! -f "$p/rest-authoring.receipt.json" ]; then exit 0; fi
+          node topview/tools/cte-map-cli.mjs validate "$p/final.hmap.json" > "$e/strict-validate.txt" 2>&1
+          if [ "$stage" = 9 ]; then
+            node topview/tools/cte-map-cli.mjs validate "$OUT/topview/editable/cte/act1-10/final.hmap.json" > "$OUT/topview/evidence/mr-map/10/strict-validate.txt" 2>&1
+          fi
+          python3 -m http.server 3000 >/tmp/mr-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 20); do
+            curl -fsS http://127.0.0.1:3000/topview/editor/ >/dev/null && break
+            sleep 1
+          done
+          python "$PLAN/capture_rest.py" "$OUT" "$stage"
+      - name: Exclude temporary actor-visualization map
+        if: always()
+        run: rm -rf "$OUT/scratch"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mr-map-${{ matrix.stage }}
+          path: /tmp/mr-result
+          if-no-files-found: warn
+          retention-days: 14
+  collect:
+    if: always()
+    needs: rest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          sparse-checkout: |
+            topview/editable/cte
+            topview/evidence/mr-map
+            topview/evidence/cte3
+            game/docs/topview/map-design/act1-map-draft
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: mr-map-*
+          merge-multiple: true
+          path: /tmp/mr-collected
+      - name: Preserve evidence and only verified authoring candidates on isolated branch
+        run: |
+          test "$GITHUB_REF" = 'refs/heads/pilot/act1-cte3-production'
+          cp -a /tmp/mr-collected/. .
+          mkdir -p topview/evidence/mr-map/02
+          python - <<'PY'
+          import json, pathlib
+          p=pathlib.Path('topview/editable/cte/act1-02/final.hmap.json')
+          m=json.loads(p.read_text())
+          assert not any(x['id'].startswith('rest-act1-') for x in m['locations'])
+          pathlib.Path('topview/evidence/mr-map/02/direct.json').write_text(json.dumps({'stage':2,'direct':True,'restActive':False,'sourceUnchanged':True,'mapId':m['mapId']},ensure_ascii=False,indent=2)+'\n')
+          PY
+          git config user.name 'honro-mr-map[bot]'
+          git config user.email 'honro-mr-map@users.noreply.github.com'
+          git add -- topview/editable/cte topview/evidence/mr-map topview/evidence/cte3
+          if ! git diff --cached --quiet; then
+            git commit -m 'Record actual MAP-REST extension source and verification evidence'
+            git push origin HEAD:refs/heads/pilot/act1-cte3-production
+          fi

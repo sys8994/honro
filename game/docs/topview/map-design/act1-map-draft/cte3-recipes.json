@@ -1,0 +1,8654 @@
+{
+  "version": 1,
+  "base": "4bb7c4bc",
+  "configs": [
+    {
+      "stage": 3,
+      "plan": {
+        "anchors": [
+          {
+            "heightRange": [
+              1.5,
+              5
+            ],
+            "id": "start",
+            "maxSlope": 26,
+            "searchRadius": 4,
+            "siteRadius": 1.8,
+            "xy": [
+              12,
+              34
+            ]
+          },
+          {
+            "heightRange": [
+              2,
+              6
+            ],
+            "id": "mid-junction",
+            "maxSlope": 26,
+            "searchRadius": 4,
+            "siteRadius": 1.3,
+            "xy": [
+              29,
+              36
+            ]
+          },
+          {
+            "heightRange": [
+              0.9,
+              3.5
+            ],
+            "id": "landing",
+            "maxSlope": 26,
+            "searchRadius": 4,
+            "siteRadius": 1.6,
+            "xy": [
+              24,
+              49
+            ]
+          },
+          {
+            "heightRange": [
+              0.8,
+              4
+            ],
+            "id": "lower-yard",
+            "maxSlope": 26,
+            "searchRadius": 4,
+            "siteRadius": 1.6,
+            "xy": [
+              48,
+              51
+            ]
+          },
+          {
+            "heightRange": [
+              2.5,
+              6
+            ],
+            "id": "ledger",
+            "maxSlope": 26,
+            "searchRadius": 4,
+            "siteRadius": 1.8,
+            "xy": [
+              65,
+              37
+            ]
+          },
+          {
+            "heightRange": [
+              6,
+              12
+            ],
+            "id": "upper-lookout",
+            "maxSlope": 28,
+            "searchRadius": 5,
+            "siteRadius": 1.5,
+            "xy": [
+              55,
+              22
+            ]
+          },
+          {
+            "heightRange": [
+              4.5,
+              9
+            ],
+            "id": "east-shoulder",
+            "maxSlope": 28,
+            "searchRadius": 5,
+            "siteRadius": 1.3,
+            "xy": [
+              78,
+              28
+            ]
+          },
+          {
+            "heightRange": [
+              1.5,
+              5
+            ],
+            "id": "hwigyeom-meet",
+            "maxSlope": 26,
+            "searchRadius": 4,
+            "siteRadius": 1.6,
+            "xy": [
+              88,
+              44
+            ]
+          }
+        ],
+        "cameraBounds": [
+          1,
+          1,
+          107,
+          75
+        ],
+        "constraints": [
+          {
+            "hard": true,
+            "kind": "anchorValid",
+            "ref": "start"
+          },
+          {
+            "hard": true,
+            "kind": "anchorValid",
+            "ref": "mid-junction"
+          },
+          {
+            "hard": true,
+            "kind": "anchorValid",
+            "ref": "landing"
+          },
+          {
+            "hard": true,
+            "kind": "anchorValid",
+            "ref": "lower-yard"
+          },
+          {
+            "hard": true,
+            "kind": "anchorValid",
+            "ref": "ledger"
+          },
+          {
+            "hard": true,
+            "kind": "anchorValid",
+            "ref": "upper-lookout"
+          },
+          {
+            "hard": true,
+            "kind": "anchorValid",
+            "ref": "east-shoulder"
+          },
+          {
+            "hard": true,
+            "kind": "anchorValid",
+            "ref": "hwigyeom-meet"
+          },
+          {
+            "hard": true,
+            "kind": "routeConnected",
+            "ref": "warehouse-route"
+          },
+          {
+            "hard": true,
+            "kind": "routeConnected",
+            "ref": "lower-ferry-route"
+          },
+          {
+            "hard": true,
+            "kind": "routeConnected",
+            "ref": "upper-flank-route"
+          },
+          {
+            "hard": true,
+            "kind": "routeConnected",
+            "ref": "meet-route"
+          },
+          {
+            "hard": true,
+            "kind": "anchorDry",
+            "ref": "ledger"
+          }
+        ],
+        "ecology": {
+          "allowCliff": true,
+          "assetWeights": {
+            "bedrock": 1.5,
+            "pine_a": 1.5,
+            "pine_b": 1.5,
+            "rock_large": 1.3,
+            "shrub": 1.3
+          },
+          "clusterMeters": 8,
+          "density": 1.55,
+          "maxObjects": 1050,
+          "minSpacing": 0.87,
+          "profile": "yeonmok-mountain",
+          "scaleMax": 1.3,
+          "scaleMin": 0.8,
+          "slopeAdapt": true,
+          "variation": 0.65
+        },
+        "entities": [],
+        "features": [
+          {
+            "amount": 3.1,
+            "id": "long-main-spine",
+            "kind": "ridge",
+            "points": [
+              [
+                0,
+                12
+              ],
+              [
+                14,
+                8
+              ],
+              [
+                30,
+                14
+              ],
+              [
+                45,
+                8
+              ],
+              [
+                59,
+                14
+              ],
+              [
+                75,
+                7
+              ],
+              [
+                92,
+                14
+              ],
+              [
+                108,
+                9
+              ]
+            ],
+            "sharpness": 25,
+            "width": 26
+          },
+          {
+            "amount": 2.43,
+            "id": "western-branch",
+            "kind": "ridge",
+            "points": [
+              [
+                19,
+                11
+              ],
+              [
+                22,
+                19
+              ],
+              [
+                15,
+                29
+              ],
+              [
+                18,
+                38
+              ]
+            ],
+            "sharpness": 29,
+            "width": 24
+          },
+          {
+            "amount": 1.8900000000000001,
+            "id": "central-branch",
+            "kind": "ridge",
+            "points": [
+              [
+                45,
+                9
+              ],
+              [
+                40,
+                17
+              ],
+              [
+                43,
+                25
+              ],
+              [
+                39,
+                30
+              ]
+            ],
+            "sharpness": 29,
+            "width": 22
+          },
+          {
+            "amount": 2.52,
+            "id": "east-branch",
+            "kind": "ridge",
+            "points": [
+              [
+                94,
+                7
+              ],
+              [
+                88,
+                18
+              ],
+              [
+                95,
+                27
+              ],
+              [
+                91,
+                35
+              ]
+            ],
+            "sharpness": 29,
+            "width": 24
+          },
+          {
+            "amount": 2.6,
+            "id": "north-saddle-gully",
+            "kind": "valley",
+            "points": [
+              [
+                62,
+                4
+              ],
+              [
+                67,
+                13
+              ],
+              [
+                65,
+                21
+              ],
+              [
+                61,
+                28
+              ]
+            ],
+            "sharpness": 24,
+            "width": 15
+          }
+        ],
+        "generatorVersion": "map-draft-v1",
+        "grid": {
+          "cellMeters": 0.8,
+          "height": 95,
+          "origin": [
+            0,
+            0
+          ],
+          "width": 135
+        },
+        "locations": [
+          {
+            "anchor": "ledger",
+            "id": "note-ledger",
+            "name": "홍만의 장부",
+            "note": "장부 확보 및 기존 안정화 목표. 본편 이벤트 후속 연동.",
+            "radius": 2.1
+          },
+          {
+            "anchor": "landing",
+            "id": "note-ferry",
+            "name": "나루 하역장",
+            "note": "선택 나루장승. 상부 우회로로 회피 가능.",
+            "radius": 2
+          },
+          {
+            "anchor": "upper-lookout",
+            "id": "note-upper",
+            "name": "상부 사격마루",
+            "note": "실제 고저차와 하향 포격 확인.",
+            "radius": 2
+          },
+          {
+            "anchor": "hwigyeom-meet",
+            "id": "note-meet",
+            "name": "휘겸 조우",
+            "note": "비조작 NPC; 원본 컷씬 후속 연결.",
+            "radius": 2
+          }
+        ],
+        "look": "afternoon",
+        "mapId": "act1-03-seonangnaru-v4",
+        "playBounds": [
+          4,
+          5,
+          104,
+          71
+        ],
+        "protectedAreas": [
+          {
+            "id": "river-no-scatter",
+            "noScatter": true,
+            "shape": {
+              "polygon": [
+                [
+                  0,
+                  60
+                ],
+                [
+                  7,
+                  58.5
+                ],
+                [
+                  15,
+                  57.5
+                ],
+                [
+                  22,
+                  59
+                ],
+                [
+                  29,
+                  61
+                ],
+                [
+                  36,
+                  62
+                ],
+                [
+                  43,
+                  60.5
+                ],
+                [
+                  50,
+                  59
+                ],
+                [
+                  58,
+                  57.5
+                ],
+                [
+                  65,
+                  58
+                ],
+                [
+                  72,
+                  60.5
+                ],
+                [
+                  80,
+                  63
+                ],
+                [
+                  87,
+                  63
+                ],
+                [
+                  94,
+                  60.5
+                ],
+                [
+                  101,
+                  59
+                ],
+                [
+                  108,
+                  59
+                ],
+                [
+                  108,
+                  63
+                ],
+                [
+                  101,
+                  62.5
+                ],
+                [
+                  95,
+                  65
+                ],
+                [
+                  87,
+                  67.5
+                ],
+                [
+                  79,
+                  67
+                ],
+                [
+                  72,
+                  64
+                ],
+                [
+                  65,
+                  62.5
+                ],
+                [
+                  59,
+                  61.5
+                ],
+                [
+                  51,
+                  63.5
+                ],
+                [
+                  44,
+                  65.5
+                ],
+                [
+                  36,
+                  66
+                ],
+                [
+                  29,
+                  64
+                ],
+                [
+                  21,
+                  62.5
+                ],
+                [
+                  15,
+                  61.5
+                ],
+                [
+                  8,
+                  62.5
+                ],
+                [
+                  0,
+                  64
+                ]
+              ]
+            }
+          },
+          {
+            "dry": true,
+            "id": "dry-site-0",
+            "noScatter": true,
+            "shape": {
+              "circle": {
+                "center": [
+                  12,
+                  34
+                ],
+                "radius": 2.7
+              }
+            }
+          },
+          {
+            "dry": true,
+            "id": "dry-site-1",
+            "noScatter": true,
+            "shape": {
+              "circle": {
+                "center": [
+                  24,
+                  49
+                ],
+                "radius": 3.7
+              }
+            }
+          },
+          {
+            "dry": true,
+            "id": "dry-site-2",
+            "noScatter": true,
+            "shape": {
+              "circle": {
+                "center": [
+                  48,
+                  51
+                ],
+                "radius": 3
+              }
+            }
+          },
+          {
+            "dry": true,
+            "id": "dry-site-3",
+            "noScatter": true,
+            "shape": {
+              "circle": {
+                "center": [
+                  65,
+                  37
+                ],
+                "radius": 3
+              }
+            }
+          },
+          {
+            "dry": true,
+            "id": "dry-site-4",
+            "noScatter": true,
+            "shape": {
+              "circle": {
+                "center": [
+                  88,
+                  44
+                ],
+                "radius": 2.6
+              }
+            }
+          },
+          {
+            "id": "building-clear-0",
+            "noScatter": true,
+            "shape": {
+              "circle": {
+                "center": [
+                  31,
+                  44
+                ],
+                "radius": 4.2
+              }
+            }
+          },
+          {
+            "id": "building-clear-1",
+            "noScatter": true,
+            "shape": {
+              "circle": {
+                "center": [
+                  39,
+                  44
+                ],
+                "radius": 3.6
+              }
+            }
+          },
+          {
+            "id": "building-clear-2",
+            "noScatter": true,
+            "shape": {
+              "circle": {
+                "center": [
+                  61,
+                  42
+                ],
+                "radius": 3.8
+              }
+            }
+          },
+          {
+            "id": "building-clear-3",
+            "noScatter": true,
+            "shape": {
+              "circle": {
+                "center": [
+                  70,
+                  43
+                ],
+                "radius": 3.9
+              }
+            }
+          },
+          {
+            "id": "building-clear-4",
+            "noScatter": true,
+            "shape": {
+              "circle": {
+                "center": [
+                  28,
+                  53
+                ],
+                "radius": 2.8
+              }
+            }
+          },
+          {
+            "id": "building-clear-5",
+            "noScatter": true,
+            "shape": {
+              "circle": {
+                "center": [
+                  44,
+                  54
+                ],
+                "radius": 2.4
+              }
+            }
+          },
+          {
+            "id": "building-clear-6",
+            "noScatter": true,
+            "shape": {
+              "circle": {
+                "center": [
+                  56,
+                  48
+                ],
+                "radius": 2.5
+              }
+            }
+          },
+          {
+            "id": "extra-workyard",
+            "noScatter": true,
+            "shape": {
+              "circle": {
+                "center": [
+                  50,
+                  44
+                ],
+                "radius": 3.6
+              }
+            }
+          },
+          {
+            "id": "extra-shore-hut",
+            "noScatter": true,
+            "shape": {
+              "circle": {
+                "center": [
+                  33,
+                  54
+                ],
+                "radius": 3.2
+              }
+            }
+          }
+        ],
+        "regions": [
+          {
+            "ecology": {
+              "assetWeights": {
+                "bedrock": 1.4,
+                "pine_a": 1.8,
+                "pine_b": 1.7,
+                "rock_large": 1.4
+              },
+              "density": 2.2
+            },
+            "featherMeters": 15,
+            "id": "north-mountains",
+            "priority": 0,
+            "shape": {
+              "polygon": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  28,
+                  0
+                ],
+                [
+                  42,
+                  5
+                ],
+                [
+                  57,
+                  0
+                ],
+                [
+                  79,
+                  4
+                ],
+                [
+                  95,
+                  0
+                ],
+                [
+                  108,
+                  0
+                ],
+                [
+                  108,
+                  21
+                ],
+                [
+                  96,
+                  27
+                ],
+                [
+                  83,
+                  18
+                ],
+                [
+                  65,
+                  24
+                ],
+                [
+                  50,
+                  16
+                ],
+                [
+                  35,
+                  24
+                ],
+                [
+                  17,
+                  19
+                ],
+                [
+                  0,
+                  25
+                ]
+              ]
+            },
+            "terrain": {
+              "base": 9,
+              "correlation": 29,
+              "detail": 34,
+              "direction": 12,
+              "preset": "ridged",
+              "range": 10.4,
+              "sharpness": 32
+            }
+          },
+          {
+            "ecology": {
+              "density": 1.4
+            },
+            "featherMeters": 7,
+            "id": "west-slope",
+            "priority": 0,
+            "shape": {
+              "polygon": [
+                [
+                  1,
+                  23
+                ],
+                [
+                  18,
+                  22
+                ],
+                [
+                  29,
+                  31
+                ],
+                [
+                  38,
+                  34
+                ],
+                [
+                  26,
+                  44
+                ],
+                [
+                  13,
+                  42
+                ],
+                [
+                  1,
+                  39
+                ]
+              ]
+            },
+            "terrain": {
+              "base": 4.2,
+              "correlation": 17,
+              "detail": 36,
+              "direction": 35,
+              "preset": "rolling",
+              "range": 5
+            }
+          },
+          {
+            "ecology": {
+              "density": 1.75
+            },
+            "featherMeters": 9,
+            "id": "east-slope",
+            "priority": 0,
+            "shape": {
+              "polygon": [
+                [
+                  80,
+                  17
+                ],
+                [
+                  98,
+                  12
+                ],
+                [
+                  108,
+                  20
+                ],
+                [
+                  108,
+                  43
+                ],
+                [
+                  95,
+                  42
+                ],
+                [
+                  81,
+                  36
+                ],
+                [
+                  74,
+                  30
+                ]
+              ]
+            },
+            "terrain": {
+              "base": 6.5,
+              "correlation": 20,
+              "detail": 37,
+              "direction": 62,
+              "preset": "ridged",
+              "range": 8.5,
+              "sharpness": 45
+            }
+          },
+          {
+            "ecology": {
+              "density": 0.65
+            },
+            "featherMeters": 7,
+            "id": "warehouse-slope",
+            "priority": 1,
+            "shape": {
+              "polygon": [
+                [
+                  20,
+                  34
+                ],
+                [
+                  33,
+                  28
+                ],
+                [
+                  48,
+                  32
+                ],
+                [
+                  60,
+                  28
+                ],
+                [
+                  75,
+                  32
+                ],
+                [
+                  86,
+                  39
+                ],
+                [
+                  77,
+                  47
+                ],
+                [
+                  58,
+                  46
+                ],
+                [
+                  46,
+                  47
+                ],
+                [
+                  31,
+                  46
+                ]
+              ]
+            },
+            "terrain": {
+              "base": 3.9,
+              "correlation": 19,
+              "detail": 28,
+              "direction": 15,
+              "preset": "rolling",
+              "range": 4.3
+            }
+          },
+          {
+            "ecology": {
+              "assetWeights": {
+                "shrub": 1.3,
+                "washstones": 1.8
+              },
+              "density": 1.1
+            },
+            "featherMeters": 7,
+            "id": "lower-valley",
+            "priority": 1,
+            "shape": {
+              "polygon": [
+                [
+                  0,
+                  47
+                ],
+                [
+                  13,
+                  43
+                ],
+                [
+                  26,
+                  47
+                ],
+                [
+                  42,
+                  47
+                ],
+                [
+                  57,
+                  45
+                ],
+                [
+                  72,
+                  48
+                ],
+                [
+                  89,
+                  47
+                ],
+                [
+                  108,
+                  46
+                ],
+                [
+                  108,
+                  76
+                ],
+                [
+                  0,
+                  76
+                ]
+              ]
+            },
+            "terrain": {
+              "base": 2,
+              "correlation": 18,
+              "detail": 35,
+              "direction": 9,
+              "preset": "rolling",
+              "range": 2.6
+            }
+          },
+          {
+            "ecology": {
+              "density": 0
+            },
+            "featherMeters": 3.3,
+            "id": "river-bed",
+            "priority": 5,
+            "shape": {
+              "polygon": [
+                [
+                  0,
+                  60
+                ],
+                [
+                  7,
+                  58.5
+                ],
+                [
+                  15,
+                  57.5
+                ],
+                [
+                  22,
+                  59
+                ],
+                [
+                  29,
+                  61
+                ],
+                [
+                  36,
+                  62
+                ],
+                [
+                  43,
+                  60.5
+                ],
+                [
+                  50,
+                  59
+                ],
+                [
+                  58,
+                  57.5
+                ],
+                [
+                  65,
+                  58
+                ],
+                [
+                  72,
+                  60.5
+                ],
+                [
+                  80,
+                  63
+                ],
+                [
+                  87,
+                  63
+                ],
+                [
+                  94,
+                  60.5
+                ],
+                [
+                  101,
+                  59
+                ],
+                [
+                  108,
+                  59
+                ],
+                [
+                  108,
+                  63
+                ],
+                [
+                  101,
+                  62.5
+                ],
+                [
+                  95,
+                  65
+                ],
+                [
+                  87,
+                  67.5
+                ],
+                [
+                  79,
+                  67
+                ],
+                [
+                  72,
+                  64
+                ],
+                [
+                  65,
+                  62.5
+                ],
+                [
+                  59,
+                  61.5
+                ],
+                [
+                  51,
+                  63.5
+                ],
+                [
+                  44,
+                  65.5
+                ],
+                [
+                  36,
+                  66
+                ],
+                [
+                  29,
+                  64
+                ],
+                [
+                  21,
+                  62.5
+                ],
+                [
+                  15,
+                  61.5
+                ],
+                [
+                  8,
+                  62.5
+                ],
+                [
+                  0,
+                  64
+                ]
+              ]
+            },
+            "terrain": {
+              "base": -0.7,
+              "correlation": 16,
+              "detail": 40,
+              "direction": 14,
+              "preset": "plain",
+              "range": 0.7
+            }
+          },
+          {
+            "ecology": {
+              "density": 0.22
+            },
+            "featherMeters": 4,
+            "id": "landing-terrace",
+            "priority": 3,
+            "shape": {
+              "circle": {
+                "center": [
+                  25,
+                  49
+                ],
+                "radius": 6
+              }
+            },
+            "terrain": {
+              "base": 2.05,
+              "correlation": 14,
+              "detail": 25,
+              "preset": "rolling",
+              "range": 1.35
+            }
+          },
+          {
+            "ecology": {
+              "density": 0.3
+            },
+            "featherMeters": 5,
+            "id": "ledger-terrace",
+            "priority": 3,
+            "shape": {
+              "circle": {
+                "center": [
+                  64,
+                  39
+                ],
+                "radius": 6
+              }
+            },
+            "terrain": {
+              "base": 4.1,
+              "correlation": 16,
+              "detail": 28,
+              "preset": "rolling",
+              "range": 2
+            }
+          },
+          {
+            "ecology": {
+              "assetWeights": {
+                "fern": 1.4,
+                "pine_a": 0.48,
+                "pine_b": 0.48,
+                "rock_small": 2,
+                "shrub": 1.35,
+                "washstones": 3.8
+              },
+              "density": 0.9
+            },
+            "featherMeters": 4.8,
+            "id": "alluvial-bank",
+            "priority": 2,
+            "shape": {
+              "polygon": [
+                [
+                  0,
+                  53
+                ],
+                [
+                  10,
+                  52
+                ],
+                [
+                  20,
+                  53
+                ],
+                [
+                  28,
+                  55
+                ],
+                [
+                  39,
+                  56
+                ],
+                [
+                  47,
+                  54
+                ],
+                [
+                  58,
+                  52
+                ],
+                [
+                  68,
+                  53
+                ],
+                [
+                  80,
+                  56
+                ],
+                [
+                  91,
+                  56
+                ],
+                [
+                  100,
+                  52
+                ],
+                [
+                  108,
+                  53
+                ],
+                [
+                  108,
+                  71
+                ],
+                [
+                  99,
+                  71
+                ],
+                [
+                  91,
+                  73
+                ],
+                [
+                  80,
+                  74
+                ],
+                [
+                  70,
+                  71
+                ],
+                [
+                  60,
+                  68
+                ],
+                [
+                  51,
+                  70
+                ],
+                [
+                  41,
+                  73
+                ],
+                [
+                  30,
+                  71
+                ],
+                [
+                  20,
+                  68
+                ],
+                [
+                  9,
+                  69
+                ],
+                [
+                  0,
+                  70
+                ]
+              ]
+            },
+            "terrain": {
+              "base": 1.08,
+              "correlation": 18,
+              "detail": 37,
+              "direction": 9,
+              "preset": "rolling",
+              "range": 1.35
+            }
+          }
+        ],
+        "routes": [
+          {
+            "actorRadius": 0.28,
+            "allowFord": false,
+            "corridorMeters": 10,
+            "from": "start",
+            "guide": [
+              [
+                12,
+                34
+              ],
+              [
+                20,
+                33
+              ],
+              [
+                29,
+                36
+              ],
+              [
+                42,
+                40
+              ],
+              [
+                53,
+                38
+              ],
+              [
+                65,
+                37
+              ]
+            ],
+            "id": "warehouse-route",
+            "maxSlope": 25,
+            "required": true,
+            "to": "ledger",
+            "via": [
+              "mid-junction"
+            ],
+            "width": 2.2
+          },
+          {
+            "actorRadius": 0.28,
+            "allowFord": false,
+            "corridorMeters": 10,
+            "from": "start",
+            "guide": [
+              [
+                12,
+                34
+              ],
+              [
+                16,
+                41
+              ],
+              [
+                24,
+                49
+              ],
+              [
+                35,
+                48
+              ],
+              [
+                48,
+                51
+              ],
+              [
+                58,
+                46
+              ],
+              [
+                65,
+                37
+              ]
+            ],
+            "id": "lower-ferry-route",
+            "maxSlope": 25,
+            "required": true,
+            "to": "ledger",
+            "via": [
+              "landing",
+              "lower-yard"
+            ],
+            "width": 2.2
+          },
+          {
+            "actorRadius": 0.28,
+            "allowFord": false,
+            "corridorMeters": 12,
+            "from": "mid-junction",
+            "guide": [
+              [
+                29,
+                36
+              ],
+              [
+                29,
+                27
+              ],
+              [
+                40,
+                25
+              ],
+              [
+                55,
+                22
+              ],
+              [
+                67,
+                24
+              ],
+              [
+                78,
+                28
+              ],
+              [
+                75,
+                34
+              ],
+              [
+                65,
+                37
+              ]
+            ],
+            "id": "upper-flank-route",
+            "maxSlope": 29,
+            "required": true,
+            "to": "ledger",
+            "via": [
+              "upper-lookout",
+              "east-shoulder"
+            ],
+            "width": 1.8
+          },
+          {
+            "actorRadius": 0.28,
+            "allowFord": false,
+            "corridorMeters": 10,
+            "from": "ledger",
+            "guide": [
+              [
+                65,
+                37
+              ],
+              [
+                76,
+                39
+              ],
+              [
+                82,
+                43
+              ],
+              [
+                88,
+                44
+              ]
+            ],
+            "id": "meet-route",
+            "maxSlope": 25,
+            "required": true,
+            "to": "hwigyeom-meet",
+            "via": [],
+            "width": 2
+          }
+        ],
+        "schemaVersion": 1,
+        "seed": 129519,
+        "surface": {
+          "shoreMeters": 1.3,
+          "slopeDegrees": 29,
+          "transitionDegrees": 10
+        },
+        "terrain": {
+          "base": 5.2,
+          "correlation": 27,
+          "detail": 42,
+          "direction": 12,
+          "preset": "mixed",
+          "range": 7.2,
+          "sharpness": 49
+        },
+        "tileset": "yeonmok",
+        "title": "서낭나루 · 4차 파일럿",
+        "water": []
+      },
+      "source": "reviewed-v4",
+      "aliases": {
+        "start": "start",
+        "ferry": "landing",
+        "mudflat": "lower-yard",
+        "cargo": "hwigyeom-meet",
+        "ledger": "ledger",
+        "roof": "upper-lookout",
+        "exit": [
+          94,
+          16
+        ],
+        "pier": [
+          23,
+          55
+        ],
+        "south-bank": [
+          23,
+          55
+        ],
+        "dock-beasts": "ledger",
+        "p-archer": "p-archer",
+        "p-mage": "p-mage",
+        "npc-hwigyeom": "npc-hwigyeom",
+        "midboss-stage3": "midboss-stage3"
+      },
+      "groups": {
+        "E1": [
+          24,
+          47
+        ],
+        "E2": [
+          37,
+          35
+        ],
+        "E3": [
+          55,
+          19
+        ],
+        "E4": [
+          49,
+          49
+        ],
+        "E5": [
+          81,
+          31
+        ],
+        "R1": [
+          93,
+          53
+        ],
+        "R2": [
+          67,
+          13
+        ]
+      },
+      "note": "v4 approved source; actual original IDs mapping"
+    },
+    {
+      "stage": 4,
+      "plan": {
+        "schemaVersion": 1,
+        "generatorVersion": "map-draft-v2",
+        "mapId": "act1-04-cte3",
+        "title": "문 밖에 남은 사람들",
+        "seed": 129064,
+        "grid": {
+          "width": 100,
+          "height": 82,
+          "cellMeters": 1,
+          "origin": [
+            0,
+            0
+          ]
+        },
+        "playBounds": [
+          5,
+          5,
+          95,
+          77
+        ],
+        "cameraBounds": [
+          2,
+          2,
+          98,
+          80
+        ],
+        "tileset": "yeonmok",
+        "look": "afternoon",
+        "terrain": {
+          "preset": "rolling",
+          "base": 3.4,
+          "range": 5.5,
+          "correlation": 26,
+          "detail": 35,
+          "direction": 18,
+          "sharpness": 38
+        },
+        "regions": [
+          {
+            "id": "west-spur",
+            "shape": {
+              "polygon": [
+                [
+                  0,
+                  10
+                ],
+                [
+                  22,
+                  8
+                ],
+                [
+                  36,
+                  20
+                ],
+                [
+                  35,
+                  42
+                ],
+                [
+                  24,
+                  54
+                ],
+                [
+                  8,
+                  49
+                ],
+                [
+                  0,
+                  43
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "ridged",
+              "base": 7,
+              "range": 7,
+              "correlation": 22,
+              "detail": 34,
+              "direction": 70,
+              "sharpness": 35
+            },
+            "featherMeters": 10,
+            "priority": 1,
+            "ecology": {
+              "density": 1.7
+            }
+          },
+          {
+            "id": "east-spur",
+            "shape": {
+              "polygon": [
+                [
+                  74,
+                  5
+                ],
+                [
+                  100,
+                  0
+                ],
+                [
+                  100,
+                  49
+                ],
+                [
+                  86,
+                  54
+                ],
+                [
+                  69,
+                  41
+                ],
+                [
+                  67,
+                  22
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "mixed",
+              "base": 5.8,
+              "range": 6.5,
+              "correlation": 22,
+              "detail": 34,
+              "direction": 65,
+              "sharpness": 35
+            },
+            "featherMeters": 10,
+            "priority": 1,
+            "ecology": {
+              "density": 1.5
+            }
+          },
+          {
+            "id": "gate-saddle",
+            "shape": {
+              "polygon": [
+                [
+                  36,
+                  8
+                ],
+                [
+                  63,
+                  7
+                ],
+                [
+                  67,
+                  33
+                ],
+                [
+                  58,
+                  50
+                ],
+                [
+                  42,
+                  52
+                ],
+                [
+                  32,
+                  37
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 3.6,
+              "range": 1.8,
+              "correlation": 21,
+              "detail": 34,
+              "direction": 90,
+              "sharpness": 35
+            },
+            "featherMeters": 8,
+            "priority": 2,
+            "ecology": {
+              "density": 0.48
+            }
+          },
+          {
+            "id": "south-approaches",
+            "shape": {
+              "polygon": [
+                [
+                  0,
+                  57
+                ],
+                [
+                  32,
+                  55
+                ],
+                [
+                  53,
+                  54
+                ],
+                [
+                  78,
+                  57
+                ],
+                [
+                  100,
+                  55
+                ],
+                [
+                  100,
+                  82
+                ],
+                [
+                  0,
+                  82
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 1.7,
+              "range": 3,
+              "correlation": 25,
+              "detail": 34,
+              "direction": 12,
+              "sharpness": 35
+            },
+            "featherMeters": 9,
+            "priority": 1,
+            "ecology": {
+              "density": 1.1
+            }
+          }
+        ],
+        "features": [
+          {
+            "id": "western-rib",
+            "kind": "ridge",
+            "points": [
+              [
+                6,
+                17
+              ],
+              [
+                18,
+                21
+              ],
+              [
+                21,
+                35
+              ],
+              [
+                25,
+                48
+              ]
+            ],
+            "width": 19,
+            "amount": 2.1,
+            "sharpness": 30
+          },
+          {
+            "id": "east-rib",
+            "kind": "ridge",
+            "points": [
+              [
+                91,
+                10
+              ],
+              [
+                82,
+                23
+              ],
+              [
+                77,
+                38
+              ]
+            ],
+            "width": 17,
+            "amount": 1.9,
+            "sharpness": 30
+          }
+        ],
+        "anchors": [
+          {
+            "id": "start",
+            "xy": [
+              49,
+              57
+            ],
+            "heightRange": [
+              1,
+              5
+            ],
+            "siteRadius": 1.2,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "gate",
+            "xy": [
+              49,
+              31
+            ],
+            "heightRange": [
+              2,
+              5.8
+            ],
+            "siteRadius": 2.3,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "exit",
+            "xy": [
+              49,
+              14
+            ],
+            "heightRange": [
+              2,
+              6
+            ],
+            "siteRadius": 1.8,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "left-lane",
+            "xy": [
+              30,
+              50
+            ],
+            "heightRange": [
+              1,
+              5
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "cart-choke",
+            "xy": [
+              34,
+              65
+            ],
+            "heightRange": [
+              0,
+              4
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "right-lane",
+            "xy": [
+              70,
+              55
+            ],
+            "heightRange": [
+              1,
+              5
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "west-vantage",
+            "xy": [
+              24,
+              36
+            ],
+            "heightRange": [
+              4,
+              11
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "watch",
+            "xy": [
+              79,
+              37
+            ],
+            "heightRange": [
+              4,
+              10
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "west-entry",
+            "xy": [
+              12,
+              70
+            ],
+            "heightRange": [
+              0,
+              4
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "east-entry",
+            "xy": [
+              87,
+              68
+            ],
+            "heightRange": [
+              0,
+              4
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "high-entry",
+            "xy": [
+              89,
+              15
+            ],
+            "heightRange": [
+              4,
+              12
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          }
+        ],
+        "routes": [
+          {
+            "id": "gate-main",
+            "from": "start",
+            "to": "exit",
+            "via": [
+              "gate"
+            ],
+            "guide": [
+              [
+                49,
+                57
+              ],
+              [
+                48,
+                44
+              ],
+              [
+                49,
+                31
+              ],
+              [
+                49,
+                14
+              ]
+            ],
+            "width": 3,
+            "maxSlope": 26,
+            "corridorMeters": 12,
+            "allowFord": false,
+            "required": true
+          },
+          {
+            "id": "west-defense",
+            "from": "west-entry",
+            "to": "gate",
+            "via": [
+              "cart-choke",
+              "left-lane",
+              "west-vantage"
+            ],
+            "guide": [
+              [
+                12,
+                70
+              ],
+              [
+                34,
+                65
+              ],
+              [
+                30,
+                50
+              ],
+              [
+                25,
+                38
+              ],
+              [
+                38,
+                30
+              ],
+              [
+                49,
+                31
+              ]
+            ],
+            "width": 2.2,
+            "maxSlope": 32,
+            "corridorMeters": 15,
+            "allowFord": false,
+            "required": true
+          },
+          {
+            "id": "east-defense",
+            "from": "east-entry",
+            "to": "gate",
+            "via": [
+              "right-lane",
+              "watch"
+            ],
+            "guide": [
+              [
+                87,
+                68
+              ],
+              [
+                70,
+                55
+              ],
+              [
+                79,
+                37
+              ],
+              [
+                65,
+                32
+              ],
+              [
+                49,
+                31
+              ]
+            ],
+            "width": 2.2,
+            "maxSlope": 32,
+            "corridorMeters": 15,
+            "allowFord": false,
+            "required": true
+          }
+        ],
+        "water": [],
+        "outlets": [],
+        "ecology": {
+          "profile": "yeonmok-mountain",
+          "density": 1.35,
+          "variation": 0.55,
+          "slopeAdapt": true,
+          "allowCliff": true,
+          "clusterMeters": 8,
+          "minSpacing": 0.9,
+          "maxObjects": 950,
+          "assetWeights": {
+            "pine_a": 1.4,
+            "pine_b": 1.4,
+            "rock_large": 1.3,
+            "shrub": 1.1
+          }
+        },
+        "surface": {
+          "slopeDegrees": 30,
+          "transitionDegrees": 10,
+          "shoreMeters": 1.5
+        },
+        "protectedAreas": [
+          {
+            "id": "protect-start",
+            "shape": {
+              "circle": {
+                "center": [
+                  49,
+                  57
+                ],
+                "radius": 2
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-gate",
+            "shape": {
+              "circle": {
+                "center": [
+                  49,
+                  31
+                ],
+                "radius": 3.0999999999999996
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-exit",
+            "shape": {
+              "circle": {
+                "center": [
+                  49,
+                  14
+                ],
+                "radius": 2.6
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-left-lane",
+            "shape": {
+              "circle": {
+                "center": [
+                  30,
+                  50
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-cart-choke",
+            "shape": {
+              "circle": {
+                "center": [
+                  34,
+                  65
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-right-lane",
+            "shape": {
+              "circle": {
+                "center": [
+                  70,
+                  55
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-west-vantage",
+            "shape": {
+              "circle": {
+                "center": [
+                  24,
+                  36
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-watch",
+            "shape": {
+              "circle": {
+                "center": [
+                  79,
+                  37
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-west-entry",
+            "shape": {
+              "circle": {
+                "center": [
+                  12,
+                  70
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-east-entry",
+            "shape": {
+              "circle": {
+                "center": [
+                  87,
+                  68
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-high-entry",
+            "shape": {
+              "circle": {
+                "center": [
+                  89,
+                  15
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          }
+        ],
+        "entities": [],
+        "locations": [],
+        "constraints": [
+          {
+            "kind": "anchorValid",
+            "ref": "start",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "gate",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "exit",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "left-lane",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "cart-choke",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "right-lane",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "west-vantage",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "watch",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "west-entry",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "east-entry",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "high-entry",
+            "hard": true
+          },
+          {
+            "kind": "routeConnected",
+            "ref": "gate-main",
+            "hard": true
+          },
+          {
+            "kind": "routeConnected",
+            "ref": "west-defense",
+            "hard": true
+          },
+          {
+            "kind": "routeConnected",
+            "ref": "east-defense",
+            "hard": true
+          }
+        ]
+      },
+      "aliases": {
+        "start": "start",
+        "gate": "gate",
+        "leftLane": "left-lane",
+        "cartChoke": "cart-choke",
+        "rightLane": "right-lane",
+        "exit": "exit",
+        "watch": "watch",
+        "westVantage": "west-vantage",
+        "objective": "gate",
+        "npc-hwigyeom": [
+          49,
+          35
+        ],
+        "npc-chunrye": "exit",
+        "siege-0": "west-entry",
+        "siege-mid": "east-entry",
+        "siege-1": "high-entry"
+      },
+      "groups": {
+        "E1": [
+          23,
+          30
+        ],
+        "E2": [
+          20,
+          66
+        ],
+        "E3": [
+          34,
+          63
+        ],
+        "E4": [
+          72,
+          51
+        ],
+        "E5": [
+          82,
+          34
+        ],
+        "R1": [
+          12,
+          70
+        ],
+        "R2": [
+          87,
+          68
+        ],
+        "R3": [
+          89,
+          15
+        ]
+      },
+      "props": [
+        {
+          "asset": "ruin_gate",
+          "xy": [
+            49,
+            30
+          ],
+          "scale": 1.1,
+          "rotation": 0
+        },
+        {
+          "asset": "palisade",
+          "xy": [
+            42,
+            31
+          ],
+          "scale": 1.1,
+          "rotation": 1.55
+        },
+        {
+          "asset": "palisade",
+          "xy": [
+            56,
+            31
+          ],
+          "scale": 1.1,
+          "rotation": 1.55
+        },
+        {
+          "asset": "hut",
+          "xy": [
+            42,
+            18
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "shed",
+          "xy": [
+            56,
+            18
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "grain_cart",
+          "xy": [
+            36,
+            62
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "cargo_crate",
+          "xy": [
+            43,
+            38
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "firewood-stack",
+          "xy": [
+            55,
+            38
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "jangseung-watch",
+          "xy": [
+            39,
+            35
+          ],
+          "scale": 1,
+          "rotation": 0
+        }
+      ],
+      "players": 2,
+      "notes": "피란문 objective 실제 런타임은 manifest. F5와 별도."
+    },
+    {
+      "stage": 5,
+      "plan": {
+        "schemaVersion": 1,
+        "generatorVersion": "map-draft-v2",
+        "mapId": "act1-05-cte3",
+        "title": "폭포 틈의 한 발",
+        "seed": 129065,
+        "grid": {
+          "width": 100,
+          "height": 84,
+          "cellMeters": 1,
+          "origin": [
+            0,
+            0
+          ]
+        },
+        "playBounds": [
+          5,
+          5,
+          95,
+          79
+        ],
+        "cameraBounds": [
+          2,
+          2,
+          98,
+          82
+        ],
+        "tileset": "yeonmok",
+        "look": "afternoon",
+        "terrain": {
+          "preset": "mixed",
+          "base": 6.4,
+          "range": 8,
+          "correlation": 27,
+          "detail": 36,
+          "direction": 22,
+          "sharpness": 38
+        },
+        "regions": [
+          {
+            "id": "upper-massif",
+            "shape": {
+              "polygon": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  28,
+                  0
+                ],
+                [
+                  39,
+                  7
+                ],
+                [
+                  56,
+                  3
+                ],
+                [
+                  78,
+                  4
+                ],
+                [
+                  91,
+                  0
+                ],
+                [
+                  100,
+                  0
+                ],
+                [
+                  98,
+                  24
+                ],
+                [
+                  86,
+                  32
+                ],
+                [
+                  69,
+                  30
+                ],
+                [
+                  57,
+                  36
+                ],
+                [
+                  39,
+                  29
+                ],
+                [
+                  21,
+                  33
+                ],
+                [
+                  4,
+                  25
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "ridged",
+              "base": 15.8,
+              "range": 5,
+              "correlation": 28,
+              "detail": 34,
+              "direction": 24,
+              "sharpness": 35
+            },
+            "featherMeters": 10,
+            "priority": 1,
+            "ecology": {
+              "density": 1.35
+            }
+          },
+          {
+            "id": "lower-ravine",
+            "shape": {
+              "polygon": [
+                [
+                  39,
+                  40
+                ],
+                [
+                  64,
+                  39
+                ],
+                [
+                  85,
+                  37
+                ],
+                [
+                  100,
+                  43
+                ],
+                [
+                  100,
+                  84
+                ],
+                [
+                  39,
+                  84
+                ],
+                [
+                  28,
+                  68
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "basin",
+              "base": 1.5,
+              "range": 3.5,
+              "correlation": 25,
+              "detail": 34,
+              "direction": 42,
+              "sharpness": 35
+            },
+            "featherMeters": 9,
+            "priority": 1,
+            "ecology": {
+              "density": 1.1
+            }
+          },
+          {
+            "id": "west-foot",
+            "shape": {
+              "polygon": [
+                [
+                  0,
+                  47
+                ],
+                [
+                  22,
+                  43
+                ],
+                [
+                  37,
+                  51
+                ],
+                [
+                  40,
+                  72
+                ],
+                [
+                  30,
+                  84
+                ],
+                [
+                  0,
+                  84
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 2.1,
+              "range": 2,
+              "correlation": 22,
+              "detail": 34,
+              "direction": 25,
+              "sharpness": 35
+            },
+            "featherMeters": 8,
+            "priority": 2,
+            "ecology": {
+              "density": 0.9
+            }
+          },
+          {
+            "id": "firing-shoulder",
+            "shape": {
+              "polygon": [
+                [
+                  23,
+                  37
+                ],
+                [
+                  35,
+                  34
+                ],
+                [
+                  47,
+                  41
+                ],
+                [
+                  45,
+                  53
+                ],
+                [
+                  33,
+                  57
+                ],
+                [
+                  22,
+                  50
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 4.7,
+              "range": 1.8,
+              "correlation": 22,
+              "detail": 34,
+              "direction": 31,
+              "sharpness": 35
+            },
+            "featherMeters": 7,
+            "priority": 2,
+            "ecology": {
+              "density": 0.75
+            }
+          },
+          {
+            "id": "east-firing-terrace",
+            "shape": {
+              "polygon": [
+                [
+                  85,
+                  42
+                ],
+                [
+                  93,
+                  41
+                ],
+                [
+                  96,
+                  47
+                ],
+                [
+                  95,
+                  55
+                ],
+                [
+                  86,
+                  55
+                ],
+                [
+                  84,
+                  49
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 4.8,
+              "range": 1.2,
+              "correlation": 18,
+              "detail": 20,
+              "direction": 45
+            },
+            "featherMeters": 5,
+            "priority": 6,
+            "ecology": {
+              "density": 0.55
+            }
+          }
+        ],
+        "features": [
+          {
+            "id": "upper-spine",
+            "kind": "ridge",
+            "points": [
+              [
+                6,
+                17
+              ],
+              [
+                25,
+                10
+              ],
+              [
+                45,
+                15
+              ],
+              [
+                65,
+                11
+              ],
+              [
+                90,
+                14
+              ]
+            ],
+            "width": 19,
+            "amount": 2.5,
+            "sharpness": 30
+          },
+          {
+            "id": "west-shoulder",
+            "kind": "ridge",
+            "points": [
+              [
+                15,
+                17
+              ],
+              [
+                20,
+                28
+              ],
+              [
+                26,
+                39
+              ]
+            ],
+            "width": 14,
+            "amount": 1.8,
+            "sharpness": 30
+          }
+        ],
+        "anchors": [
+          {
+            "id": "start",
+            "xy": [
+              16,
+              71
+            ],
+            "heightRange": [
+              0,
+              4
+            ],
+            "siteRadius": 1.4,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "receiver",
+            "xy": [
+              40,
+              66
+            ],
+            "heightRange": [
+              1,
+              3.5
+            ],
+            "siteRadius": 2,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "upper-entry",
+            "xy": [
+              24,
+              57
+            ],
+            "heightRange": [
+              1,
+              5
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "upper-shot",
+            "xy": [
+              36,
+              49
+            ],
+            "heightRange": [
+              4,
+              6.5
+            ],
+            "siteRadius": 1.3,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "shore-shot",
+            "xy": [
+              89,
+              48
+            ],
+            "heightRange": [
+              3.5,
+              7
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "roost",
+            "xy": [
+              18,
+              27
+            ],
+            "heightRange": [
+              11,
+              20
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "lower-approach",
+            "xy": [
+              31,
+              66
+            ],
+            "heightRange": [
+              0.7,
+              3.5
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "cleat-site",
+            "xy": [
+              54,
+              38
+            ],
+            "heightRange": [
+              3,
+              9
+            ],
+            "siteRadius": 0.6,
+            "searchRadius": 4,
+            "maxSlope": 29
+          },
+          {
+            "id": "basin-bank",
+            "xy": [
+              77,
+              65
+            ],
+            "heightRange": [
+              0.4,
+              4
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          }
+        ],
+        "routes": [
+          {
+            "id": "ritual-approach",
+            "from": "start",
+            "to": "receiver",
+            "via": [
+              "lower-approach"
+            ],
+            "guide": [
+              [
+                16,
+                71
+              ],
+              [
+                25,
+                69
+              ],
+              [
+                31,
+                66
+              ],
+              [
+                40,
+                66
+              ]
+            ],
+            "width": 2.5,
+            "maxSlope": 25,
+            "corridorMeters": 12,
+            "allowFord": false,
+            "required": true
+          },
+          {
+            "id": "firing-approach",
+            "from": "start",
+            "to": "upper-shot",
+            "via": [
+              "upper-entry"
+            ],
+            "guide": [
+              [
+                16,
+                71
+              ],
+              [
+                20,
+                65
+              ],
+              [
+                24,
+                57
+              ],
+              [
+                30,
+                52
+              ],
+              [
+                36,
+                49
+              ]
+            ],
+            "width": 2,
+            "maxSlope": 28,
+            "corridorMeters": 12,
+            "allowFord": false,
+            "required": true
+          }
+        ],
+        "water": [
+          {
+            "id": "upper-pool",
+            "seed": [
+              53,
+              20
+            ],
+            "level": 15,
+            "basinRadius": 7,
+            "depth": 1.6
+          },
+          {
+            "id": "deep-receiver",
+            "seed": [
+              75,
+              54
+            ],
+            "level": 0,
+            "basinRadius": 8,
+            "depth": 2.25
+          }
+        ],
+        "outlets": [
+          {
+            "id": "southeast-fall",
+            "from": "upper-pool",
+            "to": "deep-receiver",
+            "lip": [
+              60,
+              35
+            ],
+            "direction": [
+              1,
+              1
+            ],
+            "widthRange": [
+              7,
+              11
+            ],
+            "dropRange": [
+              14,
+              16
+            ],
+            "mode": "explicit"
+          }
+        ],
+        "ecology": {
+          "profile": "yeonmok-mountain",
+          "density": 1.35,
+          "variation": 0.55,
+          "slopeAdapt": true,
+          "allowCliff": true,
+          "clusterMeters": 8,
+          "minSpacing": 0.9,
+          "maxObjects": 950,
+          "assetWeights": {
+            "pine_a": 1.4,
+            "pine_b": 1.4,
+            "rock_large": 1.3,
+            "shrub": 1.1
+          }
+        },
+        "surface": {
+          "slopeDegrees": 30,
+          "transitionDegrees": 10,
+          "shoreMeters": 1.5
+        },
+        "protectedAreas": [
+          {
+            "id": "protect-start",
+            "shape": {
+              "circle": {
+                "center": [
+                  16,
+                  71
+                ],
+                "radius": 2.2
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-receiver",
+            "shape": {
+              "circle": {
+                "center": [
+                  40,
+                  66
+                ],
+                "radius": 2.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-upper-entry",
+            "shape": {
+              "circle": {
+                "center": [
+                  24,
+                  57
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-upper-shot",
+            "shape": {
+              "circle": {
+                "center": [
+                  36,
+                  49
+                ],
+                "radius": 2.1
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-shore-shot",
+            "shape": {
+              "circle": {
+                "center": [
+                  89,
+                  48
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-roost",
+            "shape": {
+              "circle": {
+                "center": [
+                  18,
+                  27
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-lower-approach",
+            "shape": {
+              "circle": {
+                "center": [
+                  31,
+                  66
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-cleat-site",
+            "shape": {
+              "circle": {
+                "center": [
+                  54,
+                  38
+                ],
+                "radius": 1.4
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-basin-bank",
+            "shape": {
+              "circle": {
+                "center": [
+                  77,
+                  65
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          }
+        ],
+        "entities": [],
+        "locations": [],
+        "constraints": [
+          {
+            "kind": "anchorValid",
+            "ref": "start",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "receiver",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "upper-entry",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "upper-shot",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "shore-shot",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "roost",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "lower-approach",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "cleat-site",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "basin-bank",
+            "hard": true
+          },
+          {
+            "kind": "routeConnected",
+            "ref": "ritual-approach",
+            "hard": true
+          },
+          {
+            "kind": "routeConnected",
+            "ref": "firing-approach",
+            "hard": true
+          },
+          {
+            "kind": "outletConnected",
+            "ref": "southeast-fall",
+            "hard": true
+          }
+        ]
+      },
+      "aliases": {
+        "start": "start",
+        "exit": [
+          12,
+          73
+        ],
+        "receiver": "receiver",
+        "upperEntry": "upper-entry",
+        "upperShot": "upper-shot",
+        "shoreShot": "shore-shot",
+        "roost": "roost",
+        "lowerApproach": "lower-approach",
+        "ritualWest": [
+          38,
+          66
+        ],
+        "ritualEast": [
+          42,
+          66
+        ],
+        "pineSentry": [
+          30,
+          53
+        ],
+        "receiver-5": "receiver",
+        "marker-0": "lower-approach",
+        "marker-1": "upper-entry",
+        "marker-2": "receiver",
+        "marker-3": "upper-shot",
+        "marker-4": "shore-shot",
+        "marker-5": "upper-shot",
+        "cleat": "cleat-site",
+        "shotGap": [
+          59,
+          36
+        ],
+        "waterfallFoot": [
+          63,
+          40
+        ],
+        "basin": "basin-bank",
+        "cliff-cleat": "cleat-site"
+      },
+      "groups": {
+        "E1": [
+          25,
+          67
+        ],
+        "E2": [
+          34,
+          63
+        ],
+        "E3": [
+          30,
+          50
+        ],
+        "E4": [
+          18,
+          26
+        ],
+        "E5": [
+          82,
+          33
+        ],
+        "R1": [
+          14,
+          76
+        ],
+        "R2": [
+          10,
+          17
+        ]
+      },
+      "props": [
+        {
+          "asset": "stone-offering-altar",
+          "xy": [
+            39,
+            68
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "ritual_rope",
+          "xy": [
+            42,
+            68
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "jangseung-worn",
+          "xy": [
+            26,
+            58
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "seonang-cairn",
+          "xy": [
+            33,
+            53
+          ],
+          "scale": 1,
+          "rotation": 0
+        }
+      ],
+      "players": 2,
+      "blockers": [
+        "실제 열린/닫힌 물막 및 굴 개구·주박목 피격 연동 미구현; 운영 금지"
+      ],
+      "notes": "정적 폭포 기술 초안. 동적 기믹은 반드시 별도 검증."
+    },
+    {
+      "stage": 6,
+      "plan": {
+        "schemaVersion": 1,
+        "generatorVersion": "map-draft-v2",
+        "mapId": "act1-06-cte3",
+        "title": "끊어진 나무다리",
+        "seed": 129066,
+        "grid": {
+          "width": 130,
+          "height": 84,
+          "cellMeters": 1,
+          "origin": [
+            0,
+            0
+          ]
+        },
+        "playBounds": [
+          5,
+          5,
+          125,
+          79
+        ],
+        "cameraBounds": [
+          2,
+          2,
+          128,
+          82
+        ],
+        "tileset": "yeonmok",
+        "look": "afternoon",
+        "terrain": {
+          "preset": "mixed",
+          "base": 4.5,
+          "range": 6,
+          "correlation": 28,
+          "detail": 35,
+          "direction": 25,
+          "sharpness": 38
+        },
+        "regions": [
+          {
+            "id": "west-wall",
+            "shape": {
+              "polygon": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  43,
+                  0
+                ],
+                [
+                  57,
+                  12
+                ],
+                [
+                  57,
+                  29
+                ],
+                [
+                  43,
+                  39
+                ],
+                [
+                  30,
+                  34
+                ],
+                [
+                  14,
+                  46
+                ],
+                [
+                  0,
+                  38
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "ridged",
+              "base": 9,
+              "range": 6.2,
+              "correlation": 25,
+              "detail": 34,
+              "direction": 70,
+              "sharpness": 35
+            },
+            "featherMeters": 10,
+            "priority": 1,
+            "ecology": {
+              "density": 1.6
+            }
+          },
+          {
+            "id": "east-wall",
+            "shape": {
+              "polygon": [
+                [
+                  75,
+                  0
+                ],
+                [
+                  130,
+                  0
+                ],
+                [
+                  130,
+                  46
+                ],
+                [
+                  113,
+                  48
+                ],
+                [
+                  93,
+                  37
+                ],
+                [
+                  76,
+                  30
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "ridged",
+              "base": 8,
+              "range": 7.4,
+              "correlation": 27,
+              "detail": 34,
+              "direction": 50,
+              "sharpness": 35
+            },
+            "featherMeters": 10,
+            "priority": 1,
+            "ecology": {
+              "density": 1.7
+            }
+          },
+          {
+            "id": "west-floor",
+            "shape": {
+              "polygon": [
+                [
+                  0,
+                  49
+                ],
+                [
+                  37,
+                  46
+                ],
+                [
+                  58,
+                  54
+                ],
+                [
+                  58,
+                  84
+                ],
+                [
+                  0,
+                  84
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 2,
+              "range": 2.2,
+              "correlation": 21,
+              "detail": 34,
+              "direction": 10,
+              "sharpness": 35
+            },
+            "featherMeters": 8,
+            "priority": 2,
+            "ecology": {
+              "density": 0.75
+            }
+          },
+          {
+            "id": "east-floor",
+            "shape": {
+              "polygon": [
+                [
+                  74,
+                  51
+                ],
+                [
+                  105,
+                  43
+                ],
+                [
+                  130,
+                  49
+                ],
+                [
+                  130,
+                  84
+                ],
+                [
+                  74,
+                  84
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 2.6,
+              "range": 2.6,
+              "correlation": 21,
+              "detail": 34,
+              "direction": 20,
+              "sharpness": 35
+            },
+            "featherMeters": 8,
+            "priority": 2,
+            "ecology": {
+              "density": 0.8
+            }
+          },
+          {
+            "id": "west-bridge-terrace",
+            "shape": {
+              "polygon": [
+                [
+                  49,
+                  61
+                ],
+                [
+                  59,
+                  61
+                ],
+                [
+                  59,
+                  71
+                ],
+                [
+                  49,
+                  71
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 2.5,
+              "range": 0.55,
+              "correlation": 18,
+              "detail": 14,
+              "direction": 0
+            },
+            "featherMeters": 4,
+            "priority": 8,
+            "ecology": {
+              "density": 0.24
+            }
+          },
+          {
+            "id": "east-bridge-terrace",
+            "shape": {
+              "polygon": [
+                [
+                  73,
+                  59
+                ],
+                [
+                  83,
+                  59
+                ],
+                [
+                  83,
+                  69
+                ],
+                [
+                  73,
+                  69
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 2.5,
+              "range": 0.55,
+              "correlation": 18,
+              "detail": 14,
+              "direction": 0
+            },
+            "featherMeters": 4,
+            "priority": 8,
+            "ecology": {
+              "density": 0.24
+            }
+          }
+        ],
+        "features": [
+          {
+            "id": "west-gorge-spine",
+            "kind": "ridge",
+            "points": [
+              [
+                28,
+                6
+              ],
+              [
+                42,
+                17
+              ],
+              [
+                50,
+                26
+              ],
+              [
+                40,
+                36
+              ]
+            ],
+            "width": 20,
+            "amount": 2.1,
+            "sharpness": 30
+          },
+          {
+            "id": "east-gorge-spine",
+            "kind": "ridge",
+            "points": [
+              [
+                94,
+                5
+              ],
+              [
+                83,
+                16
+              ],
+              [
+                94,
+                28
+              ],
+              [
+                107,
+                40
+              ]
+            ],
+            "width": 19,
+            "amount": 2.5,
+            "sharpness": 30
+          }
+        ],
+        "anchors": [
+          {
+            "id": "start",
+            "xy": [
+              13,
+              58
+            ],
+            "heightRange": [
+              0,
+              5
+            ],
+            "siteRadius": 1.5,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "rescue",
+            "xy": [
+              46,
+              62
+            ],
+            "heightRange": [
+              0.5,
+              4
+            ],
+            "siteRadius": 1.8,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "west-head",
+            "xy": [
+              39,
+              39
+            ],
+            "heightRange": [
+              4,
+              10
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "west-deck",
+            "xy": [
+              53,
+              23
+            ],
+            "heightRange": [
+              5,
+              14
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "east-deck",
+            "xy": [
+              78,
+              23
+            ],
+            "heightRange": [
+              5,
+              14
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "west-landing",
+            "xy": [
+              51,
+              66
+            ],
+            "heightRange": [
+              0.5,
+              4
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "east-landing",
+            "xy": [
+              80,
+              64
+            ],
+            "heightRange": [
+              0.5,
+              4
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "east-head",
+            "xy": [
+              87,
+              56
+            ],
+            "heightRange": [
+              1,
+              5
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "pillar-nest",
+            "xy": [
+              99,
+              62
+            ],
+            "heightRange": [
+              0.5,
+              4.5
+            ],
+            "siteRadius": 1.5,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "exit",
+            "xy": [
+              119,
+              56
+            ],
+            "heightRange": [
+              1,
+              6
+            ],
+            "siteRadius": 1.8,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          }
+        ],
+        "routes": [
+          {
+            "id": "rescue-approach",
+            "from": "start",
+            "to": "rescue",
+            "via": [],
+            "guide": [
+              [
+                13,
+                58
+              ],
+              [
+                27,
+                59
+              ],
+              [
+                46,
+                62
+              ]
+            ],
+            "width": 2.6,
+            "maxSlope": 26,
+            "corridorMeters": 12,
+            "allowFord": false,
+            "required": true
+          },
+          {
+            "id": "carrier-lower",
+            "from": "rescue",
+            "to": "exit",
+            "via": [
+              "west-landing",
+              "east-landing",
+              "east-head",
+              "pillar-nest"
+            ],
+            "guide": [
+              [
+                46,
+                62
+              ],
+              [
+                51,
+                66
+              ],
+              [
+                55,
+                66
+              ],
+              [
+                77,
+                64
+              ],
+              [
+                80,
+                64
+              ],
+              [
+                87,
+                56
+              ],
+              [
+                99,
+                62
+              ],
+              [
+                119,
+                56
+              ]
+            ],
+            "width": 3.2,
+            "maxSlope": 28,
+            "corridorMeters": 15,
+            "allowFord": false,
+            "required": true,
+            "crossing": {
+              "id": "lower-stone-bridge",
+              "kind": "bridge",
+              "start": [
+                55,
+                66
+              ],
+              "end": [
+                77,
+                64
+              ],
+              "width": 3.6,
+              "required": true
+            },
+            "actorRadius": 0.45
+          },
+          {
+            "id": "west-watch",
+            "from": "start",
+            "to": "west-deck",
+            "via": [
+              "west-head"
+            ],
+            "guide": [
+              [
+                13,
+                58
+              ],
+              [
+                25,
+                48
+              ],
+              [
+                39,
+                39
+              ],
+              [
+                48,
+                30
+              ],
+              [
+                53,
+                23
+              ]
+            ],
+            "width": 2,
+            "maxSlope": 32,
+            "corridorMeters": 16,
+            "allowFord": false,
+            "required": true
+          },
+          {
+            "id": "east-watch",
+            "from": "east-head",
+            "to": "east-deck",
+            "via": [],
+            "guide": [
+              [
+                87,
+                56
+              ],
+              [
+                93,
+                44
+              ],
+              [
+                87,
+                34
+              ],
+              [
+                78,
+                23
+              ]
+            ],
+            "width": 2,
+            "maxSlope": 32,
+            "corridorMeters": 15,
+            "allowFord": false,
+            "required": true
+          }
+        ],
+        "water": [
+          {
+            "id": "north-gorge",
+            "seed": [
+              63,
+              8
+            ],
+            "level": 1.1,
+            "basinRadius": 4,
+            "depth": 1.7,
+            "allowOpen": true
+          },
+          {
+            "id": "south-gorge",
+            "seed": [
+              68,
+              78
+            ],
+            "level": 0,
+            "basinRadius": 4.5,
+            "depth": 1.6,
+            "allowOpen": true
+          }
+        ],
+        "outlets": [
+          {
+            "id": "gorge-stream",
+            "from": "north-gorge",
+            "to": "south-gorge",
+            "lip": [
+              65,
+              43
+            ],
+            "direction": [
+              0.15,
+              1
+            ],
+            "mode": "continuous",
+            "widthRange": [
+              4,
+              9
+            ],
+            "dropRange": [
+              0.9,
+              1.3
+            ],
+            "guide": [
+              [
+                63,
+                0
+              ],
+              [
+                63,
+                8
+              ],
+              [
+                66,
+                20
+              ],
+              [
+                63,
+                31
+              ],
+              [
+                65,
+                43
+              ],
+              [
+                68,
+                56
+              ],
+              [
+                65,
+                66
+              ],
+              [
+                68,
+                78
+              ],
+              [
+                69,
+                84
+              ]
+            ],
+            "widths": [
+              [
+                0,
+                5.5
+              ],
+              [
+                0.3,
+                7.4
+              ],
+              [
+                0.56,
+                5.8
+              ],
+              [
+                0.76,
+                6
+              ],
+              [
+                1,
+                6.8
+              ]
+            ]
+          }
+        ],
+        "ecology": {
+          "profile": "yeonmok-mountain",
+          "density": 1.35,
+          "variation": 0.55,
+          "slopeAdapt": true,
+          "allowCliff": true,
+          "clusterMeters": 8,
+          "minSpacing": 0.9,
+          "maxObjects": 950,
+          "assetWeights": {
+            "pine_a": 1.4,
+            "pine_b": 1.4,
+            "rock_large": 1.3,
+            "shrub": 1.1
+          }
+        },
+        "surface": {
+          "slopeDegrees": 30,
+          "transitionDegrees": 10,
+          "shoreMeters": 1.5
+        },
+        "protectedAreas": [
+          {
+            "id": "protect-start",
+            "shape": {
+              "circle": {
+                "center": [
+                  13,
+                  58
+                ],
+                "radius": 2.3
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-rescue",
+            "shape": {
+              "circle": {
+                "center": [
+                  46,
+                  62
+                ],
+                "radius": 2.6
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-west-head",
+            "shape": {
+              "circle": {
+                "center": [
+                  39,
+                  39
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-west-deck",
+            "shape": {
+              "circle": {
+                "center": [
+                  53,
+                  23
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-east-deck",
+            "shape": {
+              "circle": {
+                "center": [
+                  78,
+                  23
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-west-landing",
+            "shape": {
+              "circle": {
+                "center": [
+                  51,
+                  66
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-east-landing",
+            "shape": {
+              "circle": {
+                "center": [
+                  80,
+                  64
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-east-head",
+            "shape": {
+              "circle": {
+                "center": [
+                  87,
+                  56
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-pillar-nest",
+            "shape": {
+              "circle": {
+                "center": [
+                  99,
+                  62
+                ],
+                "radius": 2.3
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-exit",
+            "shape": {
+              "circle": {
+                "center": [
+                  119,
+                  56
+                ],
+                "radius": 2.6
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          }
+        ],
+        "entities": [],
+        "locations": [],
+        "constraints": [
+          {
+            "kind": "anchorValid",
+            "ref": "start",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "rescue",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "west-head",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "west-deck",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "east-deck",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "west-landing",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "east-landing",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "east-head",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "pillar-nest",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "exit",
+            "hard": true
+          },
+          {
+            "kind": "routeConnected",
+            "ref": "rescue-approach",
+            "hard": true
+          },
+          {
+            "kind": "routeConnected",
+            "ref": "carrier-lower",
+            "hard": true
+          },
+          {
+            "kind": "routeConnected",
+            "ref": "west-watch",
+            "hard": true
+          },
+          {
+            "kind": "routeConnected",
+            "ref": "east-watch",
+            "hard": true
+          },
+          {
+            "kind": "outletConnected",
+            "ref": "gorge-stream",
+            "hard": true
+          }
+        ]
+      },
+      "aliases": {
+        "start": "start",
+        "westHead": "west-head",
+        "westDeck": "west-deck",
+        "midDeck": "west-deck",
+        "pillarNest": "pillar-nest",
+        "rescue": "rescue",
+        "eastHead": "east-head",
+        "exit": "exit",
+        "marker-7": "exit",
+        "objective": "rescue",
+        "midboss-stage6": "pillar-nest",
+        "ally-ropeguard": "west-head"
+      },
+      "groups": {
+        "E1": [
+          32,
+          59
+        ],
+        "E2": [
+          88,
+          46
+        ],
+        "E3": [
+          106,
+          66
+        ],
+        "E4": [
+          105,
+          32
+        ],
+        "E5": [
+          42,
+          30
+        ],
+        "R1": [
+          12,
+          71
+        ],
+        "R2": [
+          115,
+          69
+        ],
+        "R3": [
+          103,
+          13
+        ]
+      },
+      "props": [
+        {
+          "asset": "broken_pier",
+          "xy": [
+            53,
+            23
+          ],
+          "scale": 1.3,
+          "rotation": 1.57
+        },
+        {
+          "asset": "broken_pier",
+          "xy": [
+            78,
+            23
+          ],
+          "scale": 1.3,
+          "rotation": -1.57
+        },
+        {
+          "asset": "grain_cart",
+          "xy": [
+            43,
+            63
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "cargo_sack",
+          "xy": [
+            45,
+            64
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "hut",
+          "xy": [
+            116,
+            51
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "firewood-stack",
+          "xy": [
+            118,
+            50
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "jangseung-watch",
+          "xy": [
+            109,
+            56
+          ],
+          "scale": 1,
+          "rotation": 0
+        }
+      ],
+      "players": 3,
+      "convoyRoute": "carrier-lower",
+      "notes": "높은 교대 파손 잔해 별도 검수, 낮은 교량 실제 호송."
+    },
+    {
+      "stage": 7,
+      "plan": {
+        "schemaVersion": 1,
+        "generatorVersion": "map-draft-v2",
+        "mapId": "act1-07-cte3",
+        "title": "돌당골",
+        "seed": 519078,
+        "grid": {
+          "width": 92,
+          "height": 122,
+          "cellMeters": 1,
+          "origin": [
+            0,
+            0
+          ]
+        },
+        "playBounds": [
+          5,
+          5,
+          87,
+          117
+        ],
+        "cameraBounds": [
+          2,
+          2,
+          90,
+          120
+        ],
+        "tileset": "yeonmok",
+        "look": "afternoon",
+        "terrain": {
+          "preset": "mixed",
+          "base": 4.6,
+          "range": 7.6,
+          "correlation": 27,
+          "detail": 33,
+          "direction": 78,
+          "sharpness": 38
+        },
+        "regions": [
+          {
+            "id": "west-lower-village",
+            "shape": {
+              "polygon": [
+                [
+                  0,
+                  63
+                ],
+                [
+                  31,
+                  60
+                ],
+                [
+                  42,
+                  75
+                ],
+                [
+                  38,
+                  102
+                ],
+                [
+                  18,
+                  122
+                ],
+                [
+                  0,
+                  122
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 3.2,
+              "range": 3.1,
+              "correlation": 22,
+              "detail": 34,
+              "direction": 65,
+              "sharpness": 35
+            },
+            "featherMeters": 9,
+            "priority": 2,
+            "ecology": {
+              "density": 0.8
+            }
+          },
+          {
+            "id": "west-upper",
+            "shape": {
+              "polygon": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  44,
+                  0
+                ],
+                [
+                  43,
+                  49
+                ],
+                [
+                  29,
+                  64
+                ],
+                [
+                  6,
+                  51
+                ],
+                [
+                  0,
+                  42
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "ridged",
+              "base": 8,
+              "range": 5.5,
+              "correlation": 25,
+              "detail": 34,
+              "direction": 72,
+              "sharpness": 35
+            },
+            "featherMeters": 12,
+            "priority": 1,
+            "ecology": {
+              "density": 1.55
+            }
+          },
+          {
+            "id": "east-village",
+            "shape": {
+              "polygon": [
+                [
+                  56,
+                  46
+                ],
+                [
+                  92,
+                  38
+                ],
+                [
+                  92,
+                  105
+                ],
+                [
+                  67,
+                  105
+                ],
+                [
+                  53,
+                  82
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 4.3,
+              "range": 4,
+              "correlation": 20,
+              "detail": 34,
+              "direction": 60,
+              "sharpness": 35
+            },
+            "featherMeters": 9,
+            "priority": 2,
+            "ecology": {
+              "density": 0.8
+            }
+          },
+          {
+            "id": "east-slope",
+            "shape": {
+              "polygon": [
+                [
+                  55,
+                  0
+                ],
+                [
+                  92,
+                  0
+                ],
+                [
+                  92,
+                  49
+                ],
+                [
+                  76,
+                  50
+                ],
+                [
+                  57,
+                  38
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "mixed",
+              "base": 8.8,
+              "range": 6.1,
+              "correlation": 25,
+              "detail": 34,
+              "direction": 58,
+              "sharpness": 35
+            },
+            "featherMeters": 11,
+            "priority": 1,
+            "ecology": {
+              "density": 1.55
+            }
+          },
+          {
+            "id": "south-crossing-west-landing-region",
+            "shape": {
+              "polygon": [
+                [
+                  29,
+                  87
+                ],
+                [
+                  40,
+                  87
+                ],
+                [
+                  40,
+                  99
+                ],
+                [
+                  29,
+                  99
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 2.616,
+              "range": 0.6,
+              "correlation": 18,
+              "detail": 14,
+              "direction": 0
+            },
+            "featherMeters": 5,
+            "priority": 8,
+            "ecology": {
+              "density": 0.25
+            }
+          },
+          {
+            "id": "south-crossing-east-landing-region",
+            "shape": {
+              "polygon": [
+                [
+                  53,
+                  89
+                ],
+                [
+                  65,
+                  89
+                ],
+                [
+                  65,
+                  101
+                ],
+                [
+                  53,
+                  101
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 2.616,
+              "range": 0.6,
+              "correlation": 18,
+              "detail": 14,
+              "direction": 0
+            },
+            "featherMeters": 5,
+            "priority": 8,
+            "ecology": {
+              "density": 0.25
+            }
+          },
+          {
+            "id": "middle-crossing-west-landing-region",
+            "shape": {
+              "polygon": [
+                [
+                  28,
+                  61
+                ],
+                [
+                  41,
+                  61
+                ],
+                [
+                  41,
+                  73
+                ],
+                [
+                  28,
+                  73
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 2.6,
+              "range": 0.6,
+              "correlation": 18,
+              "detail": 14,
+              "direction": 0
+            },
+            "featherMeters": 6,
+            "priority": 8,
+            "ecology": {
+              "density": 0.25
+            }
+          },
+          {
+            "id": "middle-crossing-east-landing-region",
+            "shape": {
+              "polygon": [
+                [
+                  52,
+                  63
+                ],
+                [
+                  66,
+                  63
+                ],
+                [
+                  66,
+                  75
+                ],
+                [
+                  52,
+                  75
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 2.6,
+              "range": 0.6,
+              "correlation": 18,
+              "detail": 14,
+              "direction": 0
+            },
+            "featherMeters": 6,
+            "priority": 8,
+            "ecology": {
+              "density": 0.25
+            }
+          },
+          {
+            "id": "north-crossing-west-landing-region",
+            "shape": {
+              "polygon": [
+                [
+                  28,
+                  37
+                ],
+                [
+                  41,
+                  37
+                ],
+                [
+                  41,
+                  49
+                ],
+                [
+                  28,
+                  49
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 2.6,
+              "range": 0.6,
+              "correlation": 18,
+              "detail": 14,
+              "direction": 0
+            },
+            "featherMeters": 6,
+            "priority": 8,
+            "ecology": {
+              "density": 0.25
+            }
+          },
+          {
+            "id": "north-crossing-east-landing-region",
+            "shape": {
+              "polygon": [
+                [
+                  52,
+                  39
+                ],
+                [
+                  66,
+                  39
+                ],
+                [
+                  66,
+                  51
+                ],
+                [
+                  52,
+                  51
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 2.6,
+              "range": 0.6,
+              "correlation": 18,
+              "detail": 14,
+              "direction": 0
+            },
+            "featherMeters": 6,
+            "priority": 8,
+            "ecology": {
+              "density": 0.25
+            }
+          },
+          {
+            "id": "shrine-terrace",
+            "shape": {
+              "polygon": [
+                [
+                  20,
+                  9
+                ],
+                [
+                  33,
+                  9
+                ],
+                [
+                  35,
+                  20
+                ],
+                [
+                  23,
+                  23
+                ],
+                [
+                  19,
+                  17
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 8.6,
+              "range": 1.1,
+              "correlation": 18,
+              "detail": 16,
+              "direction": 30
+            },
+            "featherMeters": 5,
+            "priority": 7,
+            "ecology": {
+              "density": 0.45
+            }
+          }
+        ],
+        "features": [
+          {
+            "id": "west-spine",
+            "kind": "ridge",
+            "points": [
+              [
+                17,
+                4
+              ],
+              [
+                20,
+                19
+              ],
+              [
+                24,
+                32
+              ],
+              [
+                19,
+                50
+              ]
+            ],
+            "width": 19,
+            "amount": 2.3,
+            "sharpness": 30
+          },
+          {
+            "id": "east-spine",
+            "kind": "ridge",
+            "points": [
+              [
+                79,
+                4
+              ],
+              [
+                72,
+                19
+              ],
+              [
+                79,
+                32
+              ],
+              [
+                83,
+                45
+              ]
+            ],
+            "width": 17,
+            "amount": 2.1,
+            "sharpness": 30
+          }
+        ],
+        "anchors": [
+          {
+            "id": "start",
+            "xy": [
+              12,
+              110
+            ],
+            "heightRange": [
+              1,
+              5
+            ],
+            "siteRadius": 1.3,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "resident1",
+            "xy": [
+              28,
+              84
+            ],
+            "heightRange": [
+              2,
+              6
+            ],
+            "siteRadius": 1.4,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "resident2",
+            "xy": [
+              65,
+              72
+            ],
+            "heightRange": [
+              3,
+              7
+            ],
+            "siteRadius": 1.5,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "resident3",
+            "xy": [
+              31,
+              29
+            ],
+            "heightRange": [
+              6,
+              12
+            ],
+            "siteRadius": 1.4,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "turn1",
+            "xy": [
+              31,
+              60
+            ],
+            "heightRange": [
+              3.5,
+              8
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "hollow",
+            "xy": [
+              67,
+              43
+            ],
+            "heightRange": [
+              4,
+              10
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "upper-shrine",
+            "xy": [
+              27,
+              15
+            ],
+            "heightRange": [
+              7,
+              13
+            ],
+            "siteRadius": 1.3,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "exit",
+            "xy": [
+              78,
+              15
+            ],
+            "heightRange": [
+              5,
+              13
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "south-west-bank",
+            "xy": [
+              32,
+              93
+            ],
+            "heightRange": [
+              0.5,
+              4.5
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "south-east-bank",
+            "xy": [
+              61,
+              95
+            ],
+            "heightRange": [
+              0.5,
+              4.5
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "middle-west-bank",
+            "xy": [
+              34,
+              67
+            ],
+            "heightRange": [
+              1,
+              5
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "middle-east-bank",
+            "xy": [
+              62,
+              69
+            ],
+            "heightRange": [
+              1,
+              5
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "north-west-bank",
+            "xy": [
+              32,
+              43
+            ],
+            "heightRange": [
+              1.2,
+              5.5
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "north-east-bank",
+            "xy": [
+              61,
+              45
+            ],
+            "heightRange": [
+              1.2,
+              5.5
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          }
+        ],
+        "routes": [
+          {
+            "id": "lower-house",
+            "from": "start",
+            "to": "resident1",
+            "via": [],
+            "guide": [
+              [
+                12,
+                110
+              ],
+              [
+                18,
+                99
+              ],
+              [
+                28,
+                84
+              ]
+            ],
+            "width": 2.1,
+            "maxSlope": 28,
+            "corridorMeters": 12,
+            "allowFord": false,
+            "required": true
+          },
+          {
+            "id": "upper-house",
+            "from": "resident1",
+            "to": "resident3",
+            "via": [
+              "turn1"
+            ],
+            "guide": [
+              [
+                28,
+                84
+              ],
+              [
+                25,
+                73
+              ],
+              [
+                31,
+                60
+              ],
+              [
+                22,
+                47
+              ],
+              [
+                25,
+                38
+              ],
+              [
+                31,
+                29
+              ]
+            ],
+            "width": 2,
+            "maxSlope": 32,
+            "corridorMeters": 15,
+            "allowFord": false,
+            "required": true
+          },
+          {
+            "id": "west-shrine",
+            "from": "resident3",
+            "to": "upper-shrine",
+            "via": [],
+            "guide": [
+              [
+                31,
+                29
+              ],
+              [
+                25,
+                23
+              ],
+              [
+                27,
+                15
+              ]
+            ],
+            "width": 1.8,
+            "maxSlope": 30,
+            "corridorMeters": 12,
+            "allowFord": false,
+            "required": true
+          },
+          {
+            "id": "south-crossing",
+            "from": "resident1",
+            "to": "resident2",
+            "via": [
+              "south-west-bank",
+              "south-east-bank"
+            ],
+            "guide": [
+              [
+                28,
+                84
+              ],
+              [
+                32,
+                93
+              ],
+              [
+                36,
+                93
+              ],
+              [
+                57,
+                95
+              ],
+              [
+                61,
+                95
+              ],
+              [
+                62,
+                84
+              ],
+              [
+                65,
+                72
+              ]
+            ],
+            "width": 2.2,
+            "maxSlope": 32,
+            "corridorMeters": 18,
+            "allowFord": false,
+            "required": true,
+            "crossing": {
+              "id": "south-bridge",
+              "kind": "bridge",
+              "start": [
+                36,
+                93
+              ],
+              "end": [
+                57,
+                95
+              ],
+              "width": 2.8,
+              "required": true
+            },
+            "actorRadius": 0.4
+          },
+          {
+            "id": "middle-crossing",
+            "from": "turn1",
+            "to": "resident2",
+            "via": [
+              "middle-west-bank",
+              "middle-east-bank"
+            ],
+            "guide": [
+              [
+                31,
+                60
+              ],
+              [
+                34,
+                67
+              ],
+              [
+                37,
+                67
+              ],
+              [
+                58,
+                69
+              ],
+              [
+                62,
+                69
+              ],
+              [
+                65,
+                72
+              ]
+            ],
+            "width": 2.1,
+            "maxSlope": 32,
+            "corridorMeters": 18,
+            "allowFord": false,
+            "required": true,
+            "crossing": {
+              "id": "middle-bridge",
+              "kind": "bridge",
+              "start": [
+                37,
+                67
+              ],
+              "end": [
+                58,
+                69
+              ],
+              "width": 2.8,
+              "required": true
+            },
+            "actorRadius": 0.4
+          },
+          {
+            "id": "north-crossing",
+            "from": "resident3",
+            "to": "exit",
+            "via": [
+              "north-west-bank",
+              "north-east-bank",
+              "hollow"
+            ],
+            "guide": [
+              [
+                31,
+                29
+              ],
+              [
+                29,
+                37
+              ],
+              [
+                32,
+                43
+              ],
+              [
+                36,
+                43
+              ],
+              [
+                57,
+                45
+              ],
+              [
+                61,
+                45
+              ],
+              [
+                67,
+                43
+              ],
+              [
+                76,
+                29
+              ],
+              [
+                78,
+                15
+              ]
+            ],
+            "width": 2,
+            "maxSlope": 33,
+            "corridorMeters": 18,
+            "allowFord": false,
+            "required": true,
+            "crossing": {
+              "id": "north-bridge",
+              "kind": "bridge",
+              "start": [
+                36,
+                43
+              ],
+              "end": [
+                57,
+                45
+              ],
+              "width": 2.8,
+              "required": true
+            },
+            "actorRadius": 0.4
+          }
+        ],
+        "water": [
+          {
+            "id": "upper-stream",
+            "seed": [
+              45,
+              9
+            ],
+            "level": 1.2,
+            "basinRadius": 4,
+            "depth": 1.1,
+            "allowOpen": true
+          },
+          {
+            "id": "lower-stream",
+            "seed": [
+              48,
+              113
+            ],
+            "level": 0,
+            "basinRadius": 4.5,
+            "depth": 1.1,
+            "allowOpen": true
+          }
+        ],
+        "outlets": [
+          {
+            "id": "village-stream",
+            "from": "upper-stream",
+            "to": "lower-stream",
+            "lip": [
+              46,
+              58
+            ],
+            "direction": [
+              0,
+              1
+            ],
+            "widthRange": [
+              3.5,
+              9
+            ],
+            "dropRange": [
+              0.85,
+              1.55
+            ],
+            "mode": "continuous",
+            "guide": [
+              [
+                45,
+                0
+              ],
+              [
+                45,
+                9
+              ],
+              [
+                47,
+                25
+              ],
+              [
+                46,
+                31
+              ],
+              [
+                44,
+                46
+              ],
+              [
+                46,
+                58
+              ],
+              [
+                48,
+                71
+              ],
+              [
+                45,
+                85
+              ],
+              [
+                46,
+                93
+              ],
+              [
+                48,
+                113
+              ],
+              [
+                49,
+                122
+              ]
+            ],
+            "widths": [
+              [
+                0,
+                5.5
+              ],
+              [
+                0.3,
+                6.4
+              ],
+              [
+                0.56,
+                5.8
+              ],
+              [
+                0.76,
+                6
+              ],
+              [
+                1,
+                6.2
+              ]
+            ]
+          }
+        ],
+        "ecology": {
+          "profile": "yeonmok-mountain",
+          "density": 1.1,
+          "variation": 0.55,
+          "slopeAdapt": true,
+          "allowCliff": true,
+          "clusterMeters": 8,
+          "minSpacing": 0.9,
+          "maxObjects": 650,
+          "assetWeights": {
+            "pine_a": 1.4,
+            "pine_b": 1.4,
+            "rock_large": 1.3,
+            "shrub": 1.1
+          }
+        },
+        "surface": {
+          "slopeDegrees": 30,
+          "transitionDegrees": 10,
+          "shoreMeters": 1.5
+        },
+        "protectedAreas": [
+          {
+            "id": "protect-start",
+            "shape": {
+              "circle": {
+                "center": [
+                  12,
+                  110
+                ],
+                "radius": 2.1
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-resident1",
+            "shape": {
+              "circle": {
+                "center": [
+                  28,
+                  84
+                ],
+                "radius": 2.2
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-resident2",
+            "shape": {
+              "circle": {
+                "center": [
+                  65,
+                  72
+                ],
+                "radius": 2.3
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-resident3",
+            "shape": {
+              "circle": {
+                "center": [
+                  31,
+                  29
+                ],
+                "radius": 2.2
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-turn1",
+            "shape": {
+              "circle": {
+                "center": [
+                  31,
+                  60
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-hollow",
+            "shape": {
+              "circle": {
+                "center": [
+                  67,
+                  43
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-upper-shrine",
+            "shape": {
+              "circle": {
+                "center": [
+                  27,
+                  15
+                ],
+                "radius": 2.1
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-exit",
+            "shape": {
+              "circle": {
+                "center": [
+                  78,
+                  15
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-south-west-bank",
+            "shape": {
+              "circle": {
+                "center": [
+                  32,
+                  93
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-south-east-bank",
+            "shape": {
+              "circle": {
+                "center": [
+                  61,
+                  95
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-middle-west-bank",
+            "shape": {
+              "circle": {
+                "center": [
+                  34,
+                  67
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-middle-east-bank",
+            "shape": {
+              "circle": {
+                "center": [
+                  62,
+                  69
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-north-west-bank",
+            "shape": {
+              "circle": {
+                "center": [
+                  32,
+                  43
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-north-east-bank",
+            "shape": {
+              "circle": {
+                "center": [
+                  61,
+                  45
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          }
+        ],
+        "entities": [],
+        "locations": [],
+        "constraints": [
+          {
+            "kind": "anchorValid",
+            "ref": "start",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "resident1",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "resident2",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "resident3",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "turn1",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "hollow",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "upper-shrine",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "exit",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "south-west-bank",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "south-east-bank",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "middle-west-bank",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "middle-east-bank",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "north-west-bank",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "north-east-bank",
+            "hard": true
+          },
+          {
+            "kind": "routeConnected",
+            "ref": "lower-house",
+            "hard": true
+          },
+          {
+            "kind": "routeConnected",
+            "ref": "upper-house",
+            "hard": true
+          },
+          {
+            "kind": "routeConnected",
+            "ref": "west-shrine",
+            "hard": true
+          },
+          {
+            "kind": "routeConnected",
+            "ref": "south-crossing",
+            "hard": true
+          },
+          {
+            "kind": "routeConnected",
+            "ref": "middle-crossing",
+            "hard": true
+          },
+          {
+            "kind": "routeConnected",
+            "ref": "north-crossing",
+            "hard": true
+          },
+          {
+            "kind": "outletConnected",
+            "ref": "village-stream",
+            "hard": true
+          }
+        ]
+      },
+      "aliases": {
+        "start": "start",
+        "resident1": "resident1",
+        "knot1": "resident1",
+        "turn1": "turn1",
+        "resident2": "resident2",
+        "hollow": "hollow",
+        "resident3": "resident3",
+        "upperShrine": "upper-shrine",
+        "exit": "exit",
+        "resident-1": "resident1",
+        "resident-marker-1": "resident1",
+        "resident-2": "resident2",
+        "resident-marker-2": "resident2",
+        "resident-3": "resident3",
+        "resident-marker-3": "resident3"
+      },
+      "groups": {
+        "E1": [
+          27,
+          83
+        ],
+        "E2": [
+          28,
+          65
+        ],
+        "E3": [
+          30,
+          30
+        ],
+        "E4": [
+          32,
+          13
+        ],
+        "E5": [
+          66,
+          76
+        ],
+        "E6": [
+          69,
+          43
+        ],
+        "R1": [
+          14,
+          85
+        ],
+        "R2": [
+          78,
+          22
+        ]
+      },
+      "props": [
+        {
+          "asset": "hut",
+          "xy": [
+            24,
+            82
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "shed",
+          "xy": [
+            30,
+            88
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "firewood-stack",
+          "xy": [
+            22,
+            85
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "hut",
+          "xy": [
+            69,
+            72
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "hut",
+          "xy": [
+            63,
+            77
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "well",
+          "xy": [
+            69,
+            77
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "hut",
+          "xy": [
+            28,
+            26
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "shed",
+          "xy": [
+            33,
+            33
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "shrine",
+          "xy": [
+            34,
+            12
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "ancient-guardtree",
+          "xy": [
+            29,
+            12
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "stone-offering-altar",
+          "xy": [
+            32,
+            18
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "terrace_wall",
+          "xy": [
+            25,
+            87
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "grain_cart",
+          "xy": [
+            65,
+            81
+          ],
+          "scale": 1,
+          "rotation": 0
+        }
+      ],
+      "players": 3,
+      "notes": "기존 guard ID 및 3 구조 gate 확인 필수. · 4차: 북교를 더 낮은 골의 중상류 y43~45로 이동하여 실제 교대 지지면 확보, 중교/세 취락 및 북사당 연결 유지."
+    },
+    {
+      "stage": 8,
+      "plan": {
+        "schemaVersion": 1,
+        "generatorVersion": "map-draft-v2",
+        "mapId": "act1-08-cte3",
+        "title": "돌아오는 빈 상여",
+        "seed": 129068,
+        "grid": {
+          "width": 136,
+          "height": 104,
+          "cellMeters": 1,
+          "origin": [
+            0,
+            0
+          ]
+        },
+        "playBounds": [
+          5,
+          5,
+          131,
+          99
+        ],
+        "cameraBounds": [
+          2,
+          2,
+          134,
+          102
+        ],
+        "tileset": "yeonmok",
+        "look": "sunset",
+        "terrain": {
+          "preset": "mixed",
+          "base": 4.8,
+          "range": 6.3,
+          "correlation": 31,
+          "detail": 34,
+          "direction": 14,
+          "sharpness": 38
+        },
+        "regions": [
+          {
+            "id": "north-ridge",
+            "shape": {
+              "polygon": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  136,
+                  0
+                ],
+                [
+                  136,
+                  28
+                ],
+                [
+                  110,
+                  36
+                ],
+                [
+                  87,
+                  27
+                ],
+                [
+                  61,
+                  35
+                ],
+                [
+                  32,
+                  27
+                ],
+                [
+                  0,
+                  36
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "ridged",
+              "base": 8,
+              "range": 6,
+              "correlation": 29,
+              "detail": 34,
+              "direction": 15,
+              "sharpness": 35
+            },
+            "featherMeters": 12,
+            "priority": 1,
+            "ecology": {
+              "density": 1.5
+            }
+          },
+          {
+            "id": "west-store",
+            "shape": {
+              "polygon": [
+                [
+                  8,
+                  23
+                ],
+                [
+                  43,
+                  23
+                ],
+                [
+                  51,
+                  51
+                ],
+                [
+                  39,
+                  82
+                ],
+                [
+                  7,
+                  88
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 4,
+              "range": 3.3,
+              "correlation": 23,
+              "detail": 34,
+              "direction": 60,
+              "sharpness": 35
+            },
+            "featherMeters": 8,
+            "priority": 2,
+            "ecology": {
+              "density": 0.68
+            }
+          },
+          {
+            "id": "east-store",
+            "shape": {
+              "polygon": [
+                [
+                  91,
+                  27
+                ],
+                [
+                  127,
+                  22
+                ],
+                [
+                  136,
+                  43
+                ],
+                [
+                  136,
+                  85
+                ],
+                [
+                  101,
+                  85
+                ],
+                [
+                  89,
+                  62
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 4,
+              "range": 3.4,
+              "correlation": 23,
+              "detail": 34,
+              "direction": 66,
+              "sharpness": 35
+            },
+            "featherMeters": 8,
+            "priority": 2,
+            "ecology": {
+              "density": 0.62
+            }
+          },
+          {
+            "id": "bier-descent",
+            "shape": {
+              "polygon": [
+                [
+                  74,
+                  17
+                ],
+                [
+                  93,
+                  17
+                ],
+                [
+                  92,
+                  39
+                ],
+                [
+                  80,
+                  57
+                ],
+                [
+                  79,
+                  73
+                ],
+                [
+                  63,
+                  82
+                ],
+                [
+                  51,
+                  70
+                ],
+                [
+                  60,
+                  47
+                ],
+                [
+                  64,
+                  32
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 4.9,
+              "range": 4.6,
+              "correlation": 30,
+              "detail": 34,
+              "direction": 90,
+              "sharpness": 35
+            },
+            "featherMeters": 9,
+            "priority": 2,
+            "ecology": {
+              "density": 0.48
+            }
+          },
+          {
+            "id": "lower-court",
+            "shape": {
+              "polygon": [
+                [
+                  43,
+                  72
+                ],
+                [
+                  85,
+                  69
+                ],
+                [
+                  99,
+                  84
+                ],
+                [
+                  92,
+                  104
+                ],
+                [
+                  35,
+                  104
+                ],
+                [
+                  29,
+                  88
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 2,
+              "range": 1.8,
+              "correlation": 22,
+              "detail": 34,
+              "direction": 10,
+              "sharpness": 35
+            },
+            "featherMeters": 8,
+            "priority": 3,
+            "ecology": {
+              "density": 0.37
+            }
+          }
+        ],
+        "features": [
+          {
+            "id": "west-high-rib",
+            "kind": "ridge",
+            "points": [
+              [
+                16,
+                8
+              ],
+              [
+                26,
+                15
+              ],
+              [
+                35,
+                28
+              ]
+            ],
+            "width": 20,
+            "amount": 2.4,
+            "sharpness": 30
+          },
+          {
+            "id": "east-high-rib",
+            "kind": "ridge",
+            "points": [
+              [
+                115,
+                8
+              ],
+              [
+                107,
+                18
+              ],
+              [
+                113,
+                31
+              ]
+            ],
+            "width": 20,
+            "amount": 2.3,
+            "sharpness": 30
+          }
+        ],
+        "anchors": [
+          {
+            "id": "start",
+            "xy": [
+              119,
+              89
+            ],
+            "heightRange": [
+              1,
+              5
+            ],
+            "siteRadius": 1.7,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "knot-west",
+            "xy": [
+              34,
+              35
+            ],
+            "heightRange": [
+              3,
+              7
+            ],
+            "siteRadius": 1.3,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "knot-east",
+            "xy": [
+              113,
+              41
+            ],
+            "heightRange": [
+              3,
+              7
+            ],
+            "siteRadius": 1.3,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "bier",
+            "xy": [
+              84,
+              20
+            ],
+            "heightRange": [
+              5,
+              10
+            ],
+            "siteRadius": 2.6,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "bier-mid",
+            "xy": [
+              76,
+              48
+            ],
+            "heightRange": [
+              3.5,
+              7
+            ],
+            "siteRadius": 2.6,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "court",
+            "xy": [
+              67,
+              81
+            ],
+            "heightRange": [
+              0.8,
+              4
+            ],
+            "siteRadius": 3.1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "store",
+            "xy": [
+              27,
+              73
+            ],
+            "heightRange": [
+              2,
+              6
+            ],
+            "siteRadius": 1.3,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "store-hollow",
+            "xy": [
+              53,
+              72
+            ],
+            "heightRange": [
+              1,
+              5
+            ],
+            "siteRadius": 1.3,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "exit",
+            "xy": [
+              98,
+              94
+            ],
+            "heightRange": [
+              0.8,
+              5
+            ],
+            "siteRadius": 1.3,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "spawn",
+            "xy": [
+              13,
+              59
+            ],
+            "heightRange": [
+              1,
+              7
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          }
+        ],
+        "routes": [
+          {
+            "id": "east-binding",
+            "from": "start",
+            "to": "knot-east",
+            "via": [],
+            "guide": [
+              [
+                119,
+                89
+              ],
+              [
+                114,
+                71
+              ],
+              [
+                113,
+                55
+              ],
+              [
+                113,
+                41
+              ]
+            ],
+            "width": 2.5,
+            "maxSlope": 28,
+            "corridorMeters": 12,
+            "allowFord": false,
+            "required": true
+          },
+          {
+            "id": "west-binding",
+            "from": "start",
+            "to": "knot-west",
+            "via": [
+              "court",
+              "store"
+            ],
+            "guide": [
+              [
+                119,
+                89
+              ],
+              [
+                98,
+                90
+              ],
+              [
+                67,
+                81
+              ],
+              [
+                44,
+                78
+              ],
+              [
+                27,
+                73
+              ],
+              [
+                30,
+                54
+              ],
+              [
+                34,
+                35
+              ]
+            ],
+            "width": 2.5,
+            "maxSlope": 30,
+            "corridorMeters": 15,
+            "allowFord": false,
+            "required": true
+          },
+          {
+            "id": "bier-lane",
+            "from": "bier",
+            "to": "court",
+            "via": [
+              "bier-mid"
+            ],
+            "guide": [
+              [
+                84,
+                20
+              ],
+              [
+                83,
+                33
+              ],
+              [
+                76,
+                48
+              ],
+              [
+                72,
+                62
+              ],
+              [
+                67,
+                81
+              ]
+            ],
+            "width": 4.2,
+            "maxSlope": 27,
+            "corridorMeters": 16,
+            "allowFord": false,
+            "required": true
+          },
+          {
+            "id": "knot-link",
+            "from": "knot-west",
+            "to": "knot-east",
+            "via": [
+              "store-hollow",
+              "bier-mid"
+            ],
+            "guide": [
+              [
+                34,
+                35
+              ],
+              [
+                41,
+                48
+              ],
+              [
+                53,
+                72
+              ],
+              [
+                76,
+                48
+              ],
+              [
+                97,
+                44
+              ],
+              [
+                113,
+                41
+              ]
+            ],
+            "width": 2.1,
+            "maxSlope": 32,
+            "corridorMeters": 15,
+            "allowFord": false,
+            "required": true
+          }
+        ],
+        "water": [
+          {
+            "id": "southwest-pool",
+            "seed": [
+              14,
+              91
+            ],
+            "level": 0.2,
+            "basinRadius": 4.2,
+            "depth": 0.85
+          }
+        ],
+        "outlets": [],
+        "ecology": {
+          "profile": "yeonmok-mountain",
+          "density": 1.35,
+          "variation": 0.55,
+          "slopeAdapt": true,
+          "allowCliff": true,
+          "clusterMeters": 8,
+          "minSpacing": 0.9,
+          "maxObjects": 950,
+          "assetWeights": {
+            "pine_a": 1.4,
+            "pine_b": 1.4,
+            "rock_large": 1.3,
+            "shrub": 1.1
+          }
+        },
+        "surface": {
+          "slopeDegrees": 30,
+          "transitionDegrees": 10,
+          "shoreMeters": 1.5
+        },
+        "protectedAreas": [
+          {
+            "id": "protect-start",
+            "shape": {
+              "circle": {
+                "center": [
+                  119,
+                  89
+                ],
+                "radius": 2.5
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-knot-west",
+            "shape": {
+              "circle": {
+                "center": [
+                  34,
+                  35
+                ],
+                "radius": 2.1
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-knot-east",
+            "shape": {
+              "circle": {
+                "center": [
+                  113,
+                  41
+                ],
+                "radius": 2.1
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-bier",
+            "shape": {
+              "circle": {
+                "center": [
+                  84,
+                  20
+                ],
+                "radius": 3.4000000000000004
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-bier-mid",
+            "shape": {
+              "circle": {
+                "center": [
+                  76,
+                  48
+                ],
+                "radius": 3.4000000000000004
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-court",
+            "shape": {
+              "circle": {
+                "center": [
+                  67,
+                  81
+                ],
+                "radius": 3.9000000000000004
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-store",
+            "shape": {
+              "circle": {
+                "center": [
+                  27,
+                  73
+                ],
+                "radius": 2.1
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-store-hollow",
+            "shape": {
+              "circle": {
+                "center": [
+                  53,
+                  72
+                ],
+                "radius": 2.1
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-exit",
+            "shape": {
+              "circle": {
+                "center": [
+                  98,
+                  94
+                ],
+                "radius": 2.1
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-spawn",
+            "shape": {
+              "circle": {
+                "center": [
+                  13,
+                  59
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          }
+        ],
+        "entities": [],
+        "locations": [],
+        "constraints": [
+          {
+            "kind": "anchorValid",
+            "ref": "start",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "knot-west",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "knot-east",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "bier",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "bier-mid",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "court",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "store",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "store-hollow",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "exit",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "spawn",
+            "hard": true
+          },
+          {
+            "kind": "routeConnected",
+            "ref": "east-binding",
+            "hard": true
+          },
+          {
+            "kind": "routeConnected",
+            "ref": "west-binding",
+            "hard": true
+          },
+          {
+            "kind": "routeConnected",
+            "ref": "bier-lane",
+            "hard": true
+          },
+          {
+            "kind": "routeConnected",
+            "ref": "knot-link",
+            "hard": true
+          }
+        ]
+      },
+      "aliases": {
+        "start": "start",
+        "spawn": "spawn",
+        "knotWest": "knot-west",
+        "knotEast": "knot-east",
+        "courtyard": "court",
+        "store": "store",
+        "storeHollow": "store-hollow",
+        "bier": "bier",
+        "exit": "exit",
+        "bier-knot-0": "knot-west",
+        "bier-knot-1": "knot-east",
+        "boss": "bier"
+      },
+      "groups": {
+        "E1": [
+          115,
+          72
+        ],
+        "E2": [
+          112,
+          24
+        ],
+        "E3": [
+          80,
+          49
+        ],
+        "E4": [
+          66,
+          83
+        ],
+        "E5": [
+          31,
+          73
+        ],
+        "E6": [
+          24,
+          20
+        ],
+        "E7": [
+          58,
+          24
+        ],
+        "R1": [
+          13,
+          59
+        ],
+        "R2": [
+          80,
+          95
+        ],
+        "R3": [
+          124,
+          57
+        ],
+        "alternative": [
+          19,
+          58
+        ]
+      },
+      "props": [
+        {
+          "asset": "shed",
+          "xy": [
+            26,
+            41
+          ],
+          "scale": 1.2,
+          "rotation": 0
+        },
+        {
+          "asset": "shed",
+          "xy": [
+            40,
+            41
+          ],
+          "scale": 1.1,
+          "rotation": 0
+        },
+        {
+          "asset": "shed",
+          "xy": [
+            25,
+            67
+          ],
+          "scale": 1.2,
+          "rotation": 0
+        },
+        {
+          "asset": "hut",
+          "xy": [
+            37,
+            68
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "shed",
+          "xy": [
+            106,
+            46
+          ],
+          "scale": 1.2,
+          "rotation": 0
+        },
+        {
+          "asset": "shed",
+          "xy": [
+            120,
+            47
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "shed",
+          "xy": [
+            106,
+            68
+          ],
+          "scale": 1.2,
+          "rotation": 0
+        },
+        {
+          "asset": "hut",
+          "xy": [
+            121,
+            71
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "cargo_crate",
+          "xy": [
+            25,
+            44
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "grain_cart",
+          "xy": [
+            42,
+            67
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "palisade",
+          "xy": [
+            104,
+            51
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "firewood-stack",
+          "xy": [
+            110,
+            72
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "stone-offering-altar",
+          "xy": [
+            32,
+            34
+          ],
+          "scale": 1,
+          "rotation": 0
+        }
+      ],
+      "players": 3,
+      "convoyRoute": "bier-lane",
+      "notes": "보스 실제 actor/결박은 campaign binding, F5에서는 일반 적만 배치."
+    },
+    {
+      "stage": 10,
+      "plan": {
+        "schemaVersion": 1,
+        "generatorVersion": "map-draft-v2",
+        "mapId": "act1-10-cte3",
+        "title": "소단 — 놓지 못한 밤",
+        "seed": 129070,
+        "grid": {
+          "width": 124,
+          "height": 112,
+          "cellMeters": 1,
+          "origin": [
+            0,
+            0
+          ]
+        },
+        "playBounds": [
+          5,
+          5,
+          119,
+          107
+        ],
+        "cameraBounds": [
+          2,
+          2,
+          122,
+          110
+        ],
+        "tileset": "yeonmok",
+        "look": "sunset",
+        "terrain": {
+          "preset": "mixed",
+          "base": 4.5,
+          "range": 6.5,
+          "correlation": 28,
+          "detail": 34,
+          "direction": 14,
+          "sharpness": 38
+        },
+        "regions": [
+          {
+            "id": "shrine-mountain",
+            "shape": {
+              "polygon": [
+                [
+                  0,
+                  0
+                ],
+                [
+                  89,
+                  0
+                ],
+                [
+                  90,
+                  25
+                ],
+                [
+                  74,
+                  42
+                ],
+                [
+                  55,
+                  38
+                ],
+                [
+                  37,
+                  43
+                ],
+                [
+                  15,
+                  35
+                ],
+                [
+                  0,
+                  28
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "ridged",
+              "base": 8.7,
+              "range": 5.5,
+              "correlation": 26,
+              "detail": 34,
+              "direction": 15,
+              "sharpness": 35
+            },
+            "featherMeters": 12,
+            "priority": 1,
+            "ecology": {
+              "density": 1.55
+            }
+          },
+          {
+            "id": "west-shoulder",
+            "shape": {
+              "polygon": [
+                [
+                  4,
+                  25
+                ],
+                [
+                  28,
+                  25
+                ],
+                [
+                  35,
+                  43
+                ],
+                [
+                  28,
+                  67
+                ],
+                [
+                  9,
+                  72
+                ],
+                [
+                  0,
+                  62
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 4.9,
+              "range": 4.1,
+              "correlation": 21,
+              "detail": 34,
+              "direction": 65,
+              "sharpness": 35
+            },
+            "featherMeters": 8,
+            "priority": 2,
+            "ecology": {
+              "density": 1
+            }
+          },
+          {
+            "id": "east-shoulder",
+            "shape": {
+              "polygon": [
+                [
+                  59,
+                  26
+                ],
+                [
+                  83,
+                  23
+                ],
+                [
+                  99,
+                  39
+                ],
+                [
+                  87,
+                  59
+                ],
+                [
+                  69,
+                  66
+                ],
+                [
+                  56,
+                  48
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 5.3,
+              "range": 4,
+              "correlation": 22,
+              "detail": 34,
+              "direction": 48,
+              "sharpness": 35
+            },
+            "featherMeters": 8,
+            "priority": 2,
+            "ecology": {
+              "density": 1
+            }
+          },
+          {
+            "id": "well-hamlet",
+            "shape": {
+              "polygon": [
+                [
+                  15,
+                  65
+                ],
+                [
+                  42,
+                  57
+                ],
+                [
+                  64,
+                  64
+                ],
+                [
+                  72,
+                  86
+                ],
+                [
+                  53,
+                  100
+                ],
+                [
+                  21,
+                  100
+                ],
+                [
+                  8,
+                  85
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 2.6,
+              "range": 2.1,
+              "correlation": 20,
+              "detail": 34,
+              "direction": 30,
+              "sharpness": 35
+            },
+            "featherMeters": 8,
+            "priority": 3,
+            "ecology": {
+              "density": 0.48
+            }
+          },
+          {
+            "id": "outer-east-massif",
+            "shape": {
+              "polygon": [
+                [
+                  86,
+                  8
+                ],
+                [
+                  124,
+                  0
+                ],
+                [
+                  124,
+                  54
+                ],
+                [
+                  109,
+                  69
+                ],
+                [
+                  92,
+                  59
+                ],
+                [
+                  80,
+                  37
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "mixed",
+              "base": 5.3,
+              "range": 4.6,
+              "correlation": 23,
+              "detail": 34,
+              "direction": 65,
+              "sharpness": 35
+            },
+            "featherMeters": 10,
+            "priority": 1,
+            "ecology": {
+              "density": 1.4
+            }
+          },
+          {
+            "id": "withdrawal-floor",
+            "shape": {
+              "polygon": [
+                [
+                  65,
+                  75
+                ],
+                [
+                  87,
+                  65
+                ],
+                [
+                  107,
+                  64
+                ],
+                [
+                  124,
+                  67
+                ],
+                [
+                  124,
+                  112
+                ],
+                [
+                  63,
+                  112
+                ]
+              ]
+            },
+            "terrain": {
+              "preset": "rolling",
+              "base": 2,
+              "range": 2.5,
+              "correlation": 25,
+              "detail": 34,
+              "direction": 12,
+              "sharpness": 35
+            },
+            "featherMeters": 9,
+            "priority": 2,
+            "ecology": {
+              "density": 0.75
+            }
+          }
+        ],
+        "features": [
+          {
+            "id": "west-sacred-spine",
+            "kind": "ridge",
+            "points": [
+              [
+                8,
+                8
+              ],
+              [
+                24,
+                14
+              ],
+              [
+                31,
+                24
+              ],
+              [
+                25,
+                37
+              ]
+            ],
+            "width": 18,
+            "amount": 1.9,
+            "sharpness": 30
+          },
+          {
+            "id": "east-sacred-spine",
+            "kind": "ridge",
+            "points": [
+              [
+                60,
+                5
+              ],
+              [
+                73,
+                14
+              ],
+              [
+                82,
+                29
+              ]
+            ],
+            "width": 19,
+            "amount": 2,
+            "sharpness": 30
+          },
+          {
+            "id": "outer-spine",
+            "kind": "ridge",
+            "points": [
+              [
+                108,
+                5
+              ],
+              [
+                113,
+                21
+              ],
+              [
+                109,
+                42
+              ]
+            ],
+            "width": 17,
+            "amount": 1.7,
+            "sharpness": 30
+          }
+        ],
+        "anchors": [
+          {
+            "id": "start09",
+            "xy": [
+              14,
+              87
+            ],
+            "heightRange": [
+              0.8,
+              4.5
+            ],
+            "siteRadius": 1.4,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "well",
+            "xy": [
+              36,
+              72
+            ],
+            "heightRange": [
+              1.5,
+              5
+            ],
+            "siteRadius": 1.5,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "receiver-west",
+            "xy": [
+              29,
+              32
+            ],
+            "heightRange": [
+              4.5,
+              9
+            ],
+            "siteRadius": 1.6,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "receiver-east",
+            "xy": [
+              66,
+              37
+            ],
+            "heightRange": [
+              4.5,
+              9
+            ],
+            "siteRadius": 1.6,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "sodan",
+            "xy": [
+              48,
+              27
+            ],
+            "heightRange": [
+              6,
+              12
+            ],
+            "siteRadius": 2.1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "lookout",
+            "xy": [
+              45,
+              13
+            ],
+            "heightRange": [
+              7,
+              14
+            ],
+            "siteRadius": 1.3,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "west-hall",
+            "xy": [
+              23,
+              49
+            ],
+            "heightRange": [
+              3,
+              8
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "shared-exit",
+            "xy": [
+              80,
+              26
+            ],
+            "heightRange": [
+              3.5,
+              10
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "altar",
+            "xy": [
+              93,
+              36
+            ],
+            "heightRange": [
+              3.5,
+              8
+            ],
+            "siteRadius": 1.4,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "east-hall",
+            "xy": [
+              104,
+              22
+            ],
+            "heightRange": [
+              4,
+              10
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "outer-east",
+            "xy": [
+              114,
+              27
+            ],
+            "heightRange": [
+              3,
+              9
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "lower-turn",
+            "xy": [
+              91,
+              72
+            ],
+            "heightRange": [
+              1,
+              5
+            ],
+            "siteRadius": 1,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          },
+          {
+            "id": "exit10",
+            "xy": [
+              114,
+              81
+            ],
+            "heightRange": [
+              0.8,
+              4.5
+            ],
+            "siteRadius": 2.3,
+            "searchRadius": 3.5,
+            "maxSlope": 29
+          }
+        ],
+        "routes": [
+          {
+            "id": "well-approach",
+            "from": "start09",
+            "to": "well",
+            "via": [],
+            "guide": [
+              [
+                14,
+                87
+              ],
+              [
+                24,
+                80
+              ],
+              [
+                36,
+                72
+              ]
+            ],
+            "width": 2.5,
+            "maxSlope": 27,
+            "corridorMeters": 12,
+            "allowFord": false,
+            "required": true
+          },
+          {
+            "id": "west-ritual",
+            "from": "well",
+            "to": "sodan",
+            "via": [
+              "west-hall",
+              "receiver-west"
+            ],
+            "guide": [
+              [
+                36,
+                72
+              ],
+              [
+                23,
+                49
+              ],
+              [
+                29,
+                32
+              ],
+              [
+                48,
+                27
+              ]
+            ],
+            "width": 2.2,
+            "maxSlope": 31,
+            "corridorMeters": 14,
+            "allowFord": false,
+            "required": true
+          },
+          {
+            "id": "east-ritual",
+            "from": "well",
+            "to": "sodan",
+            "via": [
+              "receiver-east"
+            ],
+            "guide": [
+              [
+                36,
+                72
+              ],
+              [
+                50,
+                61
+              ],
+              [
+                61,
+                49
+              ],
+              [
+                66,
+                37
+              ],
+              [
+                48,
+                27
+              ]
+            ],
+            "width": 2.2,
+            "maxSlope": 31,
+            "corridorMeters": 14,
+            "allowFord": false,
+            "required": true
+          },
+          {
+            "id": "lookout-route",
+            "from": "receiver-west",
+            "to": "lookout",
+            "via": [],
+            "guide": [
+              [
+                29,
+                32
+              ],
+              [
+                34,
+                20
+              ],
+              [
+                45,
+                13
+              ]
+            ],
+            "width": 1.8,
+            "maxSlope": 32,
+            "corridorMeters": 12,
+            "allowFord": false,
+            "required": true
+          },
+          {
+            "id": "outer-binding",
+            "from": "receiver-east",
+            "to": "altar",
+            "via": [
+              "shared-exit"
+            ],
+            "guide": [
+              [
+                66,
+                37
+              ],
+              [
+                80,
+                26
+              ],
+              [
+                87,
+                30
+              ],
+              [
+                93,
+                36
+              ]
+            ],
+            "width": 2.1,
+            "maxSlope": 31,
+            "corridorMeters": 12,
+            "allowFord": false,
+            "required": true
+          },
+          {
+            "id": "withdrawal-upper",
+            "from": "sodan",
+            "to": "exit10",
+            "via": [
+              "receiver-east",
+              "shared-exit",
+              "altar",
+              "lower-turn"
+            ],
+            "guide": [
+              [
+                48,
+                27
+              ],
+              [
+                66,
+                37
+              ],
+              [
+                80,
+                26
+              ],
+              [
+                93,
+                36
+              ],
+              [
+                97,
+                50
+              ],
+              [
+                91,
+                72
+              ],
+              [
+                114,
+                81
+              ]
+            ],
+            "width": 2.8,
+            "maxSlope": 30,
+            "corridorMeters": 16,
+            "allowFord": false,
+            "required": true
+          },
+          {
+            "id": "withdrawal-lower",
+            "from": "sodan",
+            "to": "exit10",
+            "via": [
+              "well",
+              "lower-turn"
+            ],
+            "guide": [
+              [
+                48,
+                27
+              ],
+              [
+                44,
+                43
+              ],
+              [
+                36,
+                72
+              ],
+              [
+                64,
+                83
+              ],
+              [
+                91,
+                72
+              ],
+              [
+                114,
+                81
+              ]
+            ],
+            "width": 2.8,
+            "maxSlope": 31,
+            "corridorMeters": 16,
+            "allowFord": false,
+            "required": true
+          }
+        ],
+        "water": [],
+        "outlets": [],
+        "ecology": {
+          "profile": "yeonmok-mountain",
+          "density": 1.35,
+          "variation": 0.55,
+          "slopeAdapt": true,
+          "allowCliff": true,
+          "clusterMeters": 8,
+          "minSpacing": 0.9,
+          "maxObjects": 950,
+          "assetWeights": {
+            "pine_a": 1.4,
+            "pine_b": 1.4,
+            "rock_large": 1.3,
+            "shrub": 1.1
+          }
+        },
+        "surface": {
+          "slopeDegrees": 30,
+          "transitionDegrees": 10,
+          "shoreMeters": 1.5
+        },
+        "protectedAreas": [
+          {
+            "id": "protect-start09",
+            "shape": {
+              "circle": {
+                "center": [
+                  14,
+                  87
+                ],
+                "radius": 2.2
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-well",
+            "shape": {
+              "circle": {
+                "center": [
+                  36,
+                  72
+                ],
+                "radius": 2.3
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-receiver-west",
+            "shape": {
+              "circle": {
+                "center": [
+                  29,
+                  32
+                ],
+                "radius": 2.4000000000000004
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-receiver-east",
+            "shape": {
+              "circle": {
+                "center": [
+                  66,
+                  37
+                ],
+                "radius": 2.4000000000000004
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-sodan",
+            "shape": {
+              "circle": {
+                "center": [
+                  48,
+                  27
+                ],
+                "radius": 2.9000000000000004
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-lookout",
+            "shape": {
+              "circle": {
+                "center": [
+                  45,
+                  13
+                ],
+                "radius": 2.1
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-west-hall",
+            "shape": {
+              "circle": {
+                "center": [
+                  23,
+                  49
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-shared-exit",
+            "shape": {
+              "circle": {
+                "center": [
+                  80,
+                  26
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-altar",
+            "shape": {
+              "circle": {
+                "center": [
+                  93,
+                  36
+                ],
+                "radius": 2.2
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-east-hall",
+            "shape": {
+              "circle": {
+                "center": [
+                  104,
+                  22
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-outer-east",
+            "shape": {
+              "circle": {
+                "center": [
+                  114,
+                  27
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-lower-turn",
+            "shape": {
+              "circle": {
+                "center": [
+                  91,
+                  72
+                ],
+                "radius": 1.8
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          },
+          {
+            "id": "protect-exit10",
+            "shape": {
+              "circle": {
+                "center": [
+                  114,
+                  81
+                ],
+                "radius": 3.0999999999999996
+              }
+            },
+            "noScatter": true,
+            "dry": true
+          }
+        ],
+        "entities": [],
+        "locations": [],
+        "constraints": [
+          {
+            "kind": "anchorValid",
+            "ref": "start09",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "well",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "receiver-west",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "receiver-east",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "sodan",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "lookout",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "west-hall",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "shared-exit",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "altar",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "east-hall",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "outer-east",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "lower-turn",
+            "hard": true
+          },
+          {
+            "kind": "anchorValid",
+            "ref": "exit10",
+            "hard": true
+          },
+          {
+            "kind": "routeConnected",
+            "ref": "well-approach",
+            "hard": true
+          },
+          {
+            "kind": "routeConnected",
+            "ref": "west-ritual",
+            "hard": true
+          },
+          {
+            "kind": "routeConnected",
+            "ref": "east-ritual",
+            "hard": true
+          },
+          {
+            "kind": "routeConnected",
+            "ref": "lookout-route",
+            "hard": true
+          },
+          {
+            "kind": "routeConnected",
+            "ref": "outer-binding",
+            "hard": true
+          },
+          {
+            "kind": "routeConnected",
+            "ref": "withdrawal-upper",
+            "hard": true
+          },
+          {
+            "kind": "routeConnected",
+            "ref": "withdrawal-lower",
+            "hard": true
+          }
+        ]
+      },
+      "aliases": {
+        "start": "well",
+        "altar": "altar",
+        "eastHall": "east-hall",
+        "exit": "exit10",
+        "outerEast": "outer-east",
+        "receiverEast": "receiver-east",
+        "receiverWest": "receiver-west",
+        "ritual": "sodan",
+        "westHall": "west-hall",
+        "receiver-west": "receiver-west",
+        "receiver-east": "receiver-east",
+        "boss": "sodan",
+        "sodan-binding": "altar",
+        "marker-0": [
+          22,
+          69
+        ],
+        "marker-1": "west-hall",
+        "marker-2": "well",
+        "marker-3": "shared-exit",
+        "marker-4": [
+          106,
+          55
+        ],
+        "marker-5": "lower-turn",
+        "marker-6": "exit10"
+      },
+      "groups": {
+        "E1": [
+          25,
+          50
+        ],
+        "E2": [
+          45,
+          13
+        ],
+        "E3": [
+          104,
+          23
+        ],
+        "E4": [
+          93,
+          65
+        ],
+        "R1": [
+          12,
+          57
+        ],
+        "R2": [
+          70,
+          14
+        ],
+        "R3": [
+          105,
+          91
+        ],
+        "R4": [
+          115,
+          26
+        ],
+        "R5": [
+          114,
+          101
+        ]
+      },
+      "props": [
+        {
+          "asset": "well",
+          "xy": [
+            36,
+            74
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "hut",
+          "xy": [
+            30,
+            76
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "hut",
+          "xy": [
+            43,
+            77
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "shed",
+          "xy": [
+            23,
+            82
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "shrine",
+          "xy": [
+            44,
+            12
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "ancient-guardtree",
+          "xy": [
+            48,
+            25
+          ],
+          "scale": 1.3,
+          "rotation": 0
+        },
+        {
+          "asset": "stone-offering-altar",
+          "xy": [
+            27,
+            34
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "stone-offering-altar",
+          "xy": [
+            69,
+            37
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "ritual_rope",
+          "xy": [
+            50,
+            25
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "stone_lantern",
+          "xy": [
+            45,
+            30
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "shrine",
+          "xy": [
+            104,
+            20
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "ruin_gate",
+          "xy": [
+            114,
+            83
+          ],
+          "scale": 1.15,
+          "rotation": 0
+        },
+        {
+          "asset": "shed",
+          "xy": [
+            100,
+            65
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "terrace_wall",
+          "xy": [
+            94,
+            69
+          ],
+          "scale": 1,
+          "rotation": 0
+        },
+        {
+          "asset": "jangseung-watch",
+          "xy": [
+            112,
+            78
+          ],
+          "scale": 1,
+          "rotation": 0
+        }
+      ],
+      "players": 3,
+      "convoyRoute": "withdrawal-upper",
+      "notes": "09와 동일한 원천 산세 및 정적 오브젝트. 10 동쪽 외부 유입과 협력/철수.",
+      "stage9": {
+        "stage": 9,
+        "title": "바람 없는 마당",
+        "playBounds": [
+          5,
+          5,
+          85,
+          99
+        ],
+        "aliases": {
+          "start": "start09",
+          "receiverWest": "receiver-west",
+          "well": "well",
+          "receiverEast": "receiver-east",
+          "sodan": "sodan",
+          "exit": "shared-exit",
+          "lookout": "lookout",
+          "receiver-west": "receiver-west",
+          "receiver-east": "receiver-east",
+          "npc-sodan": "sodan",
+          "marker-0": [
+            22,
+            69
+          ],
+          "marker-1": "west-hall",
+          "marker-2": "well",
+          "marker-3": [
+            49,
+            46
+          ],
+          "marker-4": "receiver-east",
+          "marker-5": [
+            76,
+            55
+          ],
+          "marker-6": [
+            77,
+            72
+          ]
+        },
+        "groups": {
+          "E1": [
+            31,
+            76
+          ],
+          "E2": [
+            23,
+            48
+          ],
+          "E3": [
+            49,
+            53
+          ],
+          "E4": [
+            45,
+            13
+          ],
+          "E5": [
+            69,
+            46
+          ],
+          "E6": [
+            77,
+            68
+          ],
+          "R1": [
+            12,
+            57
+          ],
+          "R2": [
+            76,
+            72
+          ]
+        },
+        "players": 3
+      }
+    }
+  ]
+}

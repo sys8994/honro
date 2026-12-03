@@ -1,0 +1,418 @@
+{
+  "actorSites": {
+    "foe-0": {
+      "kind": "human",
+      "role": "E1",
+      "site": [
+        31,
+        76
+      ]
+    },
+    "foe-0-cluster": {
+      "kind": "human",
+      "role": "E1",
+      "site": [
+        29.746,
+        77.148
+      ]
+    },
+    "foe-1": {
+      "kind": "mourner",
+      "role": "E1",
+      "site": [
+        31.21,
+        73.605
+      ]
+    },
+    "foe-1-cluster": {
+      "kind": "mourner",
+      "role": "E1",
+      "site": [
+        33.917,
+        78.987
+      ]
+    },
+    "foe-10": {
+      "kind": "crow",
+      "role": "E5",
+      "site": [
+        70.791,
+        48.337
+      ]
+    },
+    "foe-10-cluster": {
+      "kind": "hound",
+      "role": "E6",
+      "site": [
+        77,
+        68
+      ]
+    },
+    "foe-11": {
+      "kind": "hound",
+      "role": "E6",
+      "site": [
+        76.396,
+        69.148
+      ]
+    },
+    "foe-11-cluster": {
+      "kind": "human",
+      "role": "E6",
+      "site": [
+        77.21,
+        65.605
+      ]
+    },
+    "foe-2": {
+      "kind": "hound",
+      "role": "E1",
+      "site": [
+        27.652,
+        75.407
+      ]
+    },
+    "foe-2-cluster": {
+      "kind": "hound",
+      "role": "E2",
+      "site": [
+        23,
+        48
+      ]
+    },
+    "foe-3": {
+      "kind": "hound",
+      "role": "E2",
+      "site": [
+        21.746,
+        49.148
+      ]
+    },
+    "foe-3-cluster": {
+      "kind": "mourner",
+      "role": "E2",
+      "site": [
+        23.86,
+        45.605
+      ]
+    },
+    "foe-4": {
+      "elite": true,
+      "kind": "mourner",
+      "role": "E2",
+      "site": [
+        24.791,
+        50.337
+      ]
+    },
+    "foe-4-cluster": {
+      "kind": "lantern",
+      "role": "E3",
+      "site": [
+        49,
+        53
+      ]
+    },
+    "foe-5": {
+      "kind": "lantern",
+      "role": "E3",
+      "site": [
+        47.746,
+        54.148
+      ]
+    },
+    "foe-5-cluster": {
+      "kind": "hound",
+      "role": "E3",
+      "site": [
+        49.21,
+        50.605
+      ]
+    },
+    "foe-6": {
+      "kind": "hound",
+      "role": "E3",
+      "site": [
+        50.791,
+        55.337
+      ]
+    },
+    "foe-6-cluster": {
+      "kind": "lantern",
+      "role": "E4",
+      "site": [
+        45,
+        13
+      ]
+    },
+    "foe-7": {
+      "elite": true,
+      "kind": "lantern",
+      "role": "E4",
+      "site": [
+        43.746,
+        14.148
+      ]
+    },
+    "foe-7-cluster": {
+      "kind": "crow",
+      "role": "E4",
+      "site": [
+        45.21,
+        10.605
+      ]
+    },
+    "foe-8": {
+      "kind": "crow",
+      "role": "E4",
+      "site": [
+        46.791,
+        15.337
+      ]
+    },
+    "foe-8-cluster": {
+      "kind": "mourner",
+      "role": "E5",
+      "site": [
+        69,
+        46
+      ]
+    },
+    "foe-9": {
+      "kind": "mourner",
+      "role": "E5",
+      "site": [
+        67.746,
+        47.148
+      ]
+    },
+    "foe-9-cluster": {
+      "kind": "crow",
+      "role": "E5",
+      "site": [
+        69.21,
+        43.605
+      ]
+    },
+    "npc-sodan": {
+      "kind": "npc",
+      "role": "shrine",
+      "site": [
+        48,
+        27
+      ]
+    },
+    "receiver-east": {
+      "kind": "site",
+      "role": "shrine",
+      "site": [
+        66,
+        37
+      ]
+    },
+    "receiver-west": {
+      "kind": "site",
+      "role": "shrine",
+      "site": [
+        29,
+        32
+      ]
+    }
+  },
+  "anchors": {
+    "exit": [
+      79.417,
+      24.99
+    ],
+    "lookout": [
+      43.833,
+      15.021
+    ],
+    "marker-0": [
+      22,
+      69
+    ],
+    "marker-1": [
+      23,
+      49
+    ],
+    "marker-2": [
+      36,
+      72
+    ],
+    "marker-3": [
+      49,
+      46
+    ],
+    "marker-4": [
+      66,
+      37
+    ],
+    "marker-5": [
+      76,
+      55
+    ],
+    "marker-6": [
+      77,
+      72
+    ],
+    "npc-sodan": [
+      48,
+      27
+    ],
+    "p-archer": [
+      12.95,
+      87
+    ],
+    "p-knight": [
+      14,
+      88.5
+    ],
+    "p-mage": [
+      15.05,
+      87
+    ],
+    "receiver-east": [
+      66,
+      37
+    ],
+    "receiver-west": [
+      29,
+      32
+    ],
+    "receiverEast": [
+      66,
+      37
+    ],
+    "receiverWest": [
+      29,
+      32
+    ],
+    "sodan": [
+      48,
+      27
+    ],
+    "start": [
+      14,
+      87
+    ],
+    "well": [
+      36,
+      72
+    ]
+  },
+  "convoy": [],
+  "mapId": "act1-09-cte3",
+  "placements": {
+    "p-archer": "p-archer",
+    "p-knight": "p-knight",
+    "p-mage": "p-mage"
+  },
+  "schemaVersion": 1,
+  "spawnSites": {
+    "evac-beasts/0": {
+      "kind": "hound",
+      "role": "R1",
+      "site": [
+        12,
+        57
+      ]
+    },
+    "evac-beasts/1": {
+      "kind": "hound",
+      "role": "R1",
+      "site": [
+        10.525,
+        58.351
+      ]
+    },
+    "evac-beasts/2": {
+      "kind": "boar",
+      "role": "R1",
+      "site": [
+        12.247,
+        54.182
+      ]
+    },
+    "evac-beasts/3": {
+      "kind": "mourner",
+      "role": "R1",
+      "site": [
+        14.107,
+        59.749
+      ]
+    },
+    "evac-crows/0": {
+      "kind": "crow",
+      "role": "R2",
+      "site": [
+        76,
+        72
+      ]
+    },
+    "evac-crows/1": {
+      "kind": "crow",
+      "role": "R2",
+      "site": [
+        74.525,
+        73.351
+      ]
+    },
+    "evac-crows/2": {
+      "kind": "crow",
+      "role": "R2",
+      "site": [
+        76.247,
+        69.182
+      ]
+    },
+    "evac-crows/3": {
+      "kind": "bat",
+      "role": "R2",
+      "site": [
+        78.107,
+        74.749
+      ]
+    }
+  },
+  "stage": 9,
+  "triggerRadii": {},
+  "waveSites": {
+    "evac-beasts": [
+      [
+        12,
+        57
+      ],
+      [
+        10.525,
+        58.351
+      ],
+      [
+        12.247,
+        54.182
+      ],
+      [
+        14.107,
+        59.749
+      ]
+    ],
+    "evac-crows": [
+      [
+        76,
+        72
+      ],
+      [
+        74.525,
+        73.351
+      ],
+      [
+        76.247,
+        69.182
+      ],
+      [
+        78.107,
+        74.749
+      ]
+    ]
+  }
+}

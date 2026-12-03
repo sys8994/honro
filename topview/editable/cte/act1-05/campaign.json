@@ -1,0 +1,350 @@
+{
+  "actorSites": {
+    "s5-cave-ghost": {
+      "kind": "mourner",
+      "role": "E2",
+      "site": [
+        34.21,
+        60.605
+      ]
+    },
+    "s5-cave-hound": {
+      "elite": true,
+      "kind": "mourner",
+      "role": "E2",
+      "site": [
+        35.791,
+        65.337
+      ]
+    },
+    "s5-cave-shade": {
+      "kind": "shade",
+      "role": "E2",
+      "site": [
+        34,
+        63
+      ]
+    },
+    "s5-entry-boar": {
+      "kind": "boar",
+      "role": "E1",
+      "site": [
+        26.791,
+        69.337
+      ]
+    },
+    "s5-entry-ghost": {
+      "kind": "shade",
+      "role": "E2",
+      "site": [
+        32.746,
+        64.148
+      ]
+    },
+    "s5-entry-hound": {
+      "kind": "hound",
+      "role": "E1",
+      "site": [
+        25,
+        67
+      ]
+    },
+    "s5-pine-archer": {
+      "kind": "mourner",
+      "role": "E3",
+      "site": [
+        30,
+        50
+      ]
+    },
+    "s5-upper-archer": {
+      "kind": "human",
+      "role": "E4",
+      "site": [
+        18,
+        26
+      ]
+    },
+    "s5-upper-crow": {
+      "kind": "crow",
+      "role": "E4",
+      "site": [
+        18.21,
+        23.605
+      ]
+    },
+    "watch-5-cave-mouth-4-1": {
+      "kind": "crow",
+      "role": "E5",
+      "site": [
+        80.746,
+        34.148
+      ]
+    },
+    "watch-5-low-entry-1-1": {
+      "kind": "hound",
+      "role": "E1",
+      "site": [
+        23.746,
+        68.148
+      ]
+    },
+    "watch-5-low-entry-1-2": {
+      "kind": "hound",
+      "role": "E1",
+      "site": [
+        25.21,
+        64.605
+      ]
+    },
+    "watch-5-pine-shot-3-1": {
+      "kind": "mourner",
+      "role": "E3",
+      "site": [
+        28.746,
+        51.148
+      ]
+    },
+    "watch-5-pine-shot-5-1": {
+      "kind": "human",
+      "role": "E3",
+      "site": [
+        30.21,
+        47.605
+      ]
+    },
+    "watch-5-upper-crossfire-2-1": {
+      "elite": true,
+      "kind": "human",
+      "role": "E4",
+      "site": [
+        16.746,
+        27.148
+      ]
+    },
+    "watch-5-upper-crossfire-2-2": {
+      "kind": "crow",
+      "role": "E5",
+      "site": [
+        82,
+        33
+      ]
+    }
+  },
+  "anchors": {
+    "basin": [
+      77,
+      63.833
+    ],
+    "cleat": [
+      54,
+      38
+    ],
+    "cliff-cleat": [
+      54,
+      38
+    ],
+    "exit": [
+      12,
+      73
+    ],
+    "lowerApproach": [
+      31,
+      66
+    ],
+    "marker-0": [
+      31,
+      66
+    ],
+    "marker-1": [
+      24,
+      57
+    ],
+    "marker-2": [
+      40,
+      66
+    ],
+    "marker-3": [
+      36,
+      49
+    ],
+    "marker-4": [
+      89,
+      48
+    ],
+    "marker-5": [
+      36,
+      49
+    ],
+    "p-archer": [
+      14.95,
+      71
+    ],
+    "p-mage": [
+      17.05,
+      71
+    ],
+    "pineSentry": [
+      30,
+      53
+    ],
+    "receiver": [
+      40,
+      66
+    ],
+    "receiver-5": [
+      40,
+      66
+    ],
+    "ritualEast": [
+      42,
+      66
+    ],
+    "ritualWest": [
+      38,
+      66
+    ],
+    "roost": [
+      18,
+      27
+    ],
+    "shoreShot": [
+      89,
+      48
+    ],
+    "shotGap": [
+      58.025,
+      37.689
+    ],
+    "start": [
+      16,
+      71
+    ],
+    "upperEntry": [
+      24,
+      57
+    ],
+    "upperShot": [
+      36,
+      49
+    ],
+    "waterfallFoot": [
+      61.375,
+      42.815
+    ]
+  },
+  "convoy": [],
+  "mapId": "act1-05-cte3",
+  "placements": {
+    "cliff-cleat": "cleat",
+    "p-archer": "p-archer",
+    "p-mage": "p-mage"
+  },
+  "schemaVersion": 1,
+  "spawnSites": {
+    "lower-beasts/0": {
+      "kind": "hound",
+      "role": "R1",
+      "site": [
+        14,
+        76
+      ]
+    },
+    "lower-beasts/1": {
+      "kind": "hound",
+      "role": "R1",
+      "site": [
+        13.825,
+        77.351
+      ]
+    },
+    "lower-beasts/2": {
+      "kind": "ghost",
+      "role": "R1",
+      "site": [
+        14.897,
+        73.182
+      ]
+    },
+    "lower-beasts/3": {
+      "kind": "hound",
+      "role": "R1",
+      "site": [
+        15.544,
+        78.424
+      ]
+    },
+    "pine-flight/0": {
+      "kind": "crow",
+      "role": "R2",
+      "site": [
+        10,
+        17
+      ]
+    },
+    "pine-flight/1": {
+      "kind": "crow",
+      "role": "R2",
+      "site": [
+        8.525,
+        18.351
+      ]
+    },
+    "pine-flight/2": {
+      "kind": "crow",
+      "role": "R2",
+      "site": [
+        10.247,
+        14.182
+      ]
+    },
+    "pine-flight/3": {
+      "kind": "bat",
+      "role": "R2",
+      "site": [
+        12.107,
+        19.749
+      ]
+    }
+  },
+  "stage": 5,
+  "triggerRadii": {},
+  "waveSites": {
+    "lower-beasts": [
+      [
+        14,
+        76
+      ],
+      [
+        13.825,
+        77.351
+      ],
+      [
+        14.897,
+        73.182
+      ],
+      [
+        15.544,
+        78.424
+      ]
+    ],
+    "pine-flight": [
+      [
+        10,
+        17
+      ],
+      [
+        8.525,
+        18.351
+      ],
+      [
+        10.247,
+        14.182
+      ],
+      [
+        12.107,
+        19.749
+      ]
+    ]
+  }
+}

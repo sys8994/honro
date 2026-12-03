@@ -1,0 +1,485 @@
+{
+  "failures": [
+    {
+      "asset": "shed",
+      "id": "stage-7-prop-7",
+      "optional": true,
+      "p": [
+        33,
+        33
+      ],
+      "reason": "stage-7-prop-7: slope exceeds the walk limit at (36.94, 30.725)"
+    }
+  ],
+  "rows": [
+    {
+      "asset": "hut",
+      "id": "stage-7-prop-0",
+      "kind": "doodad",
+      "shift": 0.65,
+      "xy": [
+        23.35,
+        82
+      ],
+      "z": 3.0574502
+    },
+    {
+      "asset": "shed",
+      "id": "stage-7-prop-1",
+      "kind": "doodad",
+      "shift": 3.25,
+      "xy": [
+        31.625,
+        85.185
+      ],
+      "z": 2.937094120670742
+    },
+    {
+      "asset": "firewood-stack",
+      "id": "stage-7-prop-2",
+      "kind": "doodad",
+      "shift": 0,
+      "xy": [
+        22,
+        85
+      ],
+      "z": 3.011074
+    },
+    {
+      "asset": "hut",
+      "id": "stage-7-prop-3",
+      "kind": "doodad",
+      "shift": 2.6,
+      "xy": [
+        71.6,
+        72
+      ],
+      "z": 4.3117545999999995
+    },
+    {
+      "asset": "hut",
+      "id": "stage-7-prop-4",
+      "kind": "doodad",
+      "shift": 0,
+      "xy": [
+        63,
+        77
+      ],
+      "z": 2.845911
+    },
+    {
+      "asset": "well",
+      "id": "stage-7-prop-5",
+      "kind": "doodad",
+      "shift": 0,
+      "xy": [
+        69,
+        77
+      ],
+      "z": 3.362968
+    },
+    {
+      "asset": "hut",
+      "id": "stage-7-prop-6",
+      "kind": "doodad",
+      "shift": 3.9,
+      "xy": [
+        24.623,
+        24.05
+      ],
+      "z": 9.774327327
+    },
+    {
+      "asset": "shrine",
+      "id": "stage-7-prop-8",
+      "kind": "doodad",
+      "shift": 0.65,
+      "xy": [
+        33.675,
+        12.563
+      ],
+      "z": 8.406047875
+    },
+    {
+      "asset": "ancient-guardtree",
+      "id": "stage-7-prop-9",
+      "kind": "doodad",
+      "shift": 0,
+      "xy": [
+        29,
+        12
+      ],
+      "z": 8.384097
+    },
+    {
+      "asset": "stone-offering-altar",
+      "id": "stage-7-prop-10",
+      "kind": "doodad",
+      "shift": 0,
+      "xy": [
+        32,
+        18
+      ],
+      "z": 8.381764
+    },
+    {
+      "asset": "terrace_wall",
+      "id": "stage-7-prop-11",
+      "kind": "doodad",
+      "shift": 1.3,
+      "xy": [
+        23.7,
+        87
+      ],
+      "z": 3.0686604999999996
+    },
+    {
+      "asset": "grain_cart",
+      "id": "stage-7-prop-12",
+      "kind": "doodad",
+      "shift": 2.6,
+      "xy": [
+        67.252,
+        82.3
+      ],
+      "z": 3.169825104
+    },
+    {
+      "asset": "seolo",
+      "id": "p-archer",
+      "kind": "unit",
+      "shift": 0,
+      "team": "player",
+      "xy": [
+        10.95,
+        110
+      ],
+      "z": 2.8900387000000003
+    },
+    {
+      "asset": "damheo",
+      "id": "p-mage",
+      "kind": "unit",
+      "shift": 0,
+      "team": "player",
+      "xy": [
+        13.05,
+        110
+      ],
+      "z": 2.5496005999999998
+    },
+    {
+      "asset": "hwigyeom",
+      "id": "p-knight",
+      "kind": "unit",
+      "shift": 0,
+      "team": "player",
+      "xy": [
+        12,
+        111.5
+      ],
+      "z": 2.9200105
+    },
+    {
+      "asset": "village_woman",
+      "id": "resident-1",
+      "kind": "unit",
+      "shift": 0,
+      "team": "neutral",
+      "xy": [
+        28,
+        84
+      ],
+      "z": 3.132566
+    },
+    {
+      "asset": "village_woman",
+      "id": "resident-2",
+      "kind": "unit",
+      "shift": 0,
+      "team": "neutral",
+      "xy": [
+        68.5,
+        72
+      ],
+      "z": 3.254199
+    },
+    {
+      "asset": "woodcutter",
+      "id": "resident-3",
+      "kind": "unit",
+      "shift": 0,
+      "team": "neutral",
+      "xy": [
+        31,
+        29
+      ],
+      "z": 6.467567
+    },
+    {
+      "asset": "shade",
+      "id": "site-7-patrol-0-0",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        27,
+        83
+      ],
+      "z": 3.2052165589940067
+    },
+    {
+      "asset": "human",
+      "id": "site-7-patrol-0-2",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        25.746,
+        84.148
+      ],
+      "z": 3.144927860270616
+    },
+    {
+      "asset": "ghost",
+      "id": "site-7-patrol-1-0",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        28,
+        65
+      ],
+      "z": 2.4190329394832504
+    },
+    {
+      "asset": "human",
+      "id": "site-7-patrol-1-3",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        26.746,
+        66.148
+      ],
+      "z": 2.4007844322869762
+    },
+    {
+      "asset": "bat",
+      "id": "site-7-patrol-1-5",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        28.21,
+        62.605
+      ],
+      "z": 5.403
+    },
+    {
+      "asset": "ghost",
+      "id": "site-7-patrol-2-0",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        30,
+        30
+      ],
+      "z": 6.466232372035858
+    },
+    {
+      "asset": "human",
+      "id": "site-7-patrol-2-1",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        28.746,
+        31.148
+      ],
+      "z": 6.311412562799523
+    },
+    {
+      "asset": "hound",
+      "id": "site-7-patrol-0-1",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        27.21,
+        80.605
+      ],
+      "z": 3.177241111795265
+    },
+    {
+      "asset": "hound",
+      "id": "site-7-patrol-0-3",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        28.791,
+        85.337
+      ],
+      "z": 3.132566
+    },
+    {
+      "asset": "human",
+      "id": "site-7-patrol-0-4",
+      "kind": "unit",
+      "shift": 1.3,
+      "team": "enemy",
+      "xy": [
+        24.778,
+        83.057
+      ],
+      "z": 3.1842315200988307
+    },
+    {
+      "asset": "human",
+      "id": "site-7-patrol-1-1",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        29.791,
+        67.337
+      ],
+      "z": 2.3971288528476866
+    },
+    {
+      "asset": "shade",
+      "id": "site-7-patrol-1-2",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        24.652,
+        64.407
+      ],
+      "z": 2.433604179
+    },
+    {
+      "asset": "mourner",
+      "id": "site-7-patrol-1-4",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        30.21,
+        27.605
+      ],
+      "z": 6.467567
+    },
+    {
+      "asset": "mourner",
+      "id": "site-7-patrol-2-2",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        31.791,
+        32.337
+      ],
+      "z": 5.600119812369967
+    },
+    {
+      "asset": "shade",
+      "id": "site-7-patrol-2-3",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        32,
+        13
+      ],
+      "z": 8.41356
+    },
+    {
+      "asset": "crow",
+      "id": "site-7-patrol-2-4",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        30.746,
+        14.148
+      ],
+      "z": 10.601
+    },
+    {
+      "asset": "crow",
+      "id": "site-7-patrol-3-0",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        32.21,
+        10.605
+      ],
+      "z": 10.658
+    },
+    {
+      "asset": "hound",
+      "id": "site-7-patrol-3-1",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        66,
+        76
+      ],
+      "z": 2.719501
+    },
+    {
+      "asset": "hound",
+      "id": "site-7-patrol-3-2",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        64.746,
+        77.148
+      ],
+      "z": 2.9150709839999993
+    },
+    {
+      "asset": "lantern",
+      "id": "site-7-patrol-3-3",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        66.21,
+        73.605
+      ],
+      "z": 4.792
+    },
+    {
+      "asset": "mourner",
+      "id": "v04-path-sentinel",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        69,
+        43
+      ],
+      "z": 4
+    },
+    {
+      "asset": "shade",
+      "id": "v04-yard-sentinel",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        67.746,
+        44.148
+      ],
+      "z": 3.99910496022762
+    }
+  ],
+  "source": "common editor placement functions; no raw height authoring"
+}

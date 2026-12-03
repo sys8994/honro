@@ -1,0 +1,81 @@
+name: Stage 01 natural tavern survey and actual visual review
+on:
+  push:
+    branches: ['pilot/act1-cte3-production']
+    paths: ['.github/workflows/chat-tavern-survey.yml']
+permissions:
+  contents: write
+concurrency:
+  group: stage01-tavern-rework
+  cancel-in-progress: false
+jobs:
+  survey:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      CHROMIUM: /usr/bin/google-chrome
+      PLAN: game/docs/topview/map-design/act1-map-draft
+      OUT: topview/evidence/mr-map/01/natural-rework/v2
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          sparse-checkout: |
+            topview
+            shared
+            web/runtime
+            web/data
+            web/entries
+            web/fonts
+            web/graphics
+            web/styles
+            HONRO.html
+            index.html
+            package.json
+            game/docs/topview/map-design/act1-map-draft
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'playwright==1.58.0'
+      - name: Restore pre-rest natural source; save three candidate maps immediately
+        run: |
+          mkdir -p "$OUT/candidates"
+          for id in A-context B-foothill C-valley; do
+            echo "START $id $(date -u +%FT%TZ)"
+            set +e
+            timeout --signal=TERM --kill-after=8s 100s node --max-old-space-size=5000 --expose-gc "$PLAN/survey_tavern_natural.mjs" "$OUT" "$id" 2>&1 | tee "$OUT/candidates/$id.log"
+            code=${PIPESTATUS[0]}
+            set -e
+            echo "END $id exit=$code $(date -u +%FT%TZ)" | tee -a "$OUT/candidates/$id.log"
+          done
+          test -n "$(find "$OUT/candidates" -name '*.hmap.json' -print -quit)"
+      - name: Render actual natural terrain before authoring props
+        run: |
+          python3 -m http.server 3000 >/tmp/tavern-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 20); do
+            curl -fsS http://127.0.0.1:3000/topview/editor/ >/dev/null && break
+            sleep 1
+          done
+          python "$PLAN/capture_tavern_candidates.py" "$OUT"
+      - name: Preserve all survey candidates and evidence on branch; never overwrite final HMAP
+        if: always()
+        run: |
+          test "$GITHUB_REF" = 'refs/heads/pilot/act1-cte3-production'
+          git config user.name 'honro-mr-map[bot]'
+          git config user.email 'honro-mr-map@users.noreply.github.com'
+          if [ -d "$OUT" ]; then
+            git add -- "$OUT"
+            if ! git diff --cached --quiet; then
+              git commit -m 'Record bounded natural Stage 01 terrain survey and actual camera evidence'
+              git push origin HEAD:refs/heads/pilot/act1-cte3-production
+            fi
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage01-natural-survey-v2
+          path: topview/evidence/mr-map/01/natural-rework/v2
+          if-no-files-found: warn
+          retention-days: 14

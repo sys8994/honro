@@ -1,0 +1,210 @@
+{
+  "failures": [],
+  "rows": [
+    {
+      "asset": "seolo",
+      "id": "p-archer",
+      "kind": "unit",
+      "prior": true,
+      "team": "player",
+      "xy": [
+        8.533,
+        34
+      ],
+      "z": 4.0583595599999995
+    },
+    {
+      "asset": "damheo",
+      "id": "p-mage",
+      "kind": "unit",
+      "prior": true,
+      "team": "player",
+      "xy": [
+        10.233,
+        34.9
+      ],
+      "z": 4.655233615
+    },
+    {
+      "asset": "ferry_warden",
+      "id": "midboss-stage3",
+      "kind": "unit",
+      "prior": true,
+      "team": "enemy",
+      "xy": [
+        42,
+        54
+      ],
+      "z": 0.8909325000000007
+    },
+    {
+      "asset": "mourner",
+      "id": "site-3-patrol-0-0",
+      "kind": "unit",
+      "prior": true,
+      "team": "enemy",
+      "xy": [
+        23.1,
+        46.8
+      ],
+      "z": 2.169059875
+    },
+    {
+      "asset": "human",
+      "id": "site-3-patrol-0-1",
+      "kind": "unit",
+      "prior": true,
+      "team": "enemy",
+      "xy": [
+        27.65,
+        49.2
+      ],
+      "z": 2.2337462500000003
+    },
+    {
+      "asset": "human",
+      "id": "site-3-patrol-0-2",
+      "kind": "unit",
+      "prior": true,
+      "team": "enemy",
+      "xy": [
+        28,
+        47
+      ],
+      "z": 2.1495759999999997
+    },
+    {
+      "asset": "mourner",
+      "id": "site-3-patrol-1-0",
+      "kind": "unit",
+      "prior": true,
+      "team": "enemy",
+      "xy": [
+        39,
+        37
+      ],
+      "z": 2.3087120000000003
+    },
+    {
+      "asset": "mourner",
+      "id": "site-3-patrol-1-1",
+      "kind": "unit",
+      "prior": true,
+      "team": "enemy",
+      "xy": [
+        34,
+        35
+      ],
+      "z": 2.5141795
+    },
+    {
+      "asset": "hound",
+      "id": "site-3-patrol-1-2",
+      "kind": "unit",
+      "prior": true,
+      "team": "enemy",
+      "xy": [
+        42,
+        39
+      ],
+      "z": 2.2270644999999996
+    },
+    {
+      "asset": "crow",
+      "id": "site-3-patrol-2-0",
+      "kind": "unit",
+      "prior": true,
+      "team": "enemy",
+      "xy": [
+        56.833,
+        17.557
+      ],
+      "z": 6.236007917499999
+    },
+    {
+      "asset": "crow",
+      "id": "map3-ferry-crow",
+      "kind": "unit",
+      "prior": true,
+      "team": "enemy",
+      "xy": [
+        50.833,
+        18.557
+      ],
+      "z": 5.624060205
+    },
+    {
+      "asset": "hound",
+      "id": "site-3-patrol-3-0",
+      "kind": "unit",
+      "prior": true,
+      "team": "enemy",
+      "xy": [
+        46,
+        49.5
+      ],
+      "z": 1.700733
+    },
+    {
+      "asset": "hound",
+      "id": "site-3-patrol-3-1",
+      "kind": "unit",
+      "prior": true,
+      "team": "enemy",
+      "xy": [
+        50,
+        52
+      ],
+      "z": 0.8128105000000001
+    },
+    {
+      "asset": "ghost",
+      "id": "site-3-patrol-3-2",
+      "kind": "unit",
+      "prior": true,
+      "team": "enemy",
+      "xy": [
+        53,
+        49
+      ],
+      "z": 1.881870250000001
+    },
+    {
+      "asset": "human",
+      "id": "site-3-patrol-3-3",
+      "kind": "unit",
+      "prior": true,
+      "team": "enemy",
+      "xy": [
+        82.492,
+        30.12
+      ],
+      "z": 4.646299495
+    },
+    {
+      "asset": "human",
+      "id": "site-3-patrol-3-4",
+      "kind": "unit",
+      "prior": true,
+      "team": "enemy",
+      "xy": [
+        78.167,
+        28.557
+      ],
+      "z": 4.4797155662499994
+    },
+    {
+      "asset": "hwigyeom",
+      "id": "npc-hwigyeom",
+      "kind": "unit",
+      "prior": true,
+      "team": "neutral",
+      "xy": [
+        88,
+        44
+      ],
+      "z": 2.137745
+    }
+  ],
+  "source": "common editor placement functions; no raw height authoring"
+}

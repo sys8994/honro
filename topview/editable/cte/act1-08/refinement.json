@@ -1,0 +1,617 @@
+{
+  "failures": [],
+  "rows": [
+    {
+      "asset": "shed",
+      "id": "stage-8-prop-0",
+      "kind": "doodad",
+      "shift": 1.9500000000000004,
+      "xy": [
+        26.975,
+        42.689
+      ],
+      "z": 4.4885608800000005
+    },
+    {
+      "asset": "shed",
+      "id": "stage-8-prop-1",
+      "kind": "doodad",
+      "shift": 1.3,
+      "xy": [
+        40.65,
+        39.874
+      ],
+      "z": 4.997008084
+    },
+    {
+      "asset": "shed",
+      "id": "stage-8-prop-2",
+      "kind": "doodad",
+      "shift": 2.6,
+      "xy": [
+        22.4,
+        67
+      ],
+      "z": 4.128088399999999
+    },
+    {
+      "asset": "hut",
+      "id": "stage-8-prop-3",
+      "kind": "doodad",
+      "shift": 1.3,
+      "xy": [
+        37.65,
+        69.126
+      ],
+      "z": 4.199133523999999
+    },
+    {
+      "asset": "shed",
+      "id": "stage-8-prop-4",
+      "kind": "doodad",
+      "shift": 0,
+      "xy": [
+        106,
+        46
+      ],
+      "z": 4.16638
+    },
+    {
+      "asset": "shed",
+      "id": "stage-8-prop-5",
+      "kind": "doodad",
+      "shift": 0,
+      "xy": [
+        120,
+        47
+      ],
+      "z": 4.56727
+    },
+    {
+      "asset": "shed",
+      "id": "stage-8-prop-6",
+      "kind": "doodad",
+      "shift": 2.6,
+      "xy": [
+        108.6,
+        68
+      ],
+      "z": 4.9672526
+    },
+    {
+      "asset": "hut",
+      "id": "stage-8-prop-7",
+      "kind": "doodad",
+      "shift": 1.9500000000000002,
+      "xy": [
+        122.95,
+        71
+      ],
+      "z": 5.149460550000001
+    },
+    {
+      "asset": "cargo_crate",
+      "id": "stage-8-prop-8",
+      "kind": "doodad",
+      "shift": 0.65,
+      "xy": [
+        25.325,
+        44.563
+      ],
+      "z": 4.32910114
+    },
+    {
+      "asset": "grain_cart",
+      "id": "stage-8-prop-9",
+      "kind": "doodad",
+      "shift": 0,
+      "xy": [
+        42,
+        67
+      ],
+      "z": 4.068577
+    },
+    {
+      "asset": "palisade",
+      "id": "stage-8-prop-10",
+      "kind": "doodad",
+      "shift": 0,
+      "xy": [
+        104,
+        51
+      ],
+      "z": 4.264813
+    },
+    {
+      "asset": "firewood-stack",
+      "id": "stage-8-prop-11",
+      "kind": "doodad",
+      "shift": 0,
+      "xy": [
+        110,
+        72
+      ],
+      "z": 5.073822
+    },
+    {
+      "asset": "stone-offering-altar",
+      "id": "stage-8-prop-12",
+      "kind": "doodad",
+      "shift": 0,
+      "xy": [
+        32,
+        34
+      ],
+      "z": 4.070141
+    },
+    {
+      "asset": "seolo",
+      "id": "p-archer",
+      "kind": "unit",
+      "shift": 0,
+      "team": "player",
+      "xy": [
+        117.95,
+        89
+      ],
+      "z": 4.2031920000000005
+    },
+    {
+      "asset": "damheo",
+      "id": "p-mage",
+      "kind": "unit",
+      "shift": 0,
+      "team": "player",
+      "xy": [
+        120.05,
+        89
+      ],
+      "z": 4.258990750000001
+    },
+    {
+      "asset": "hwigyeom",
+      "id": "p-knight",
+      "kind": "unit",
+      "shift": 0,
+      "team": "player",
+      "xy": [
+        119,
+        90.5
+      ],
+      "z": 3.702567
+    },
+    {
+      "asset": "mourner",
+      "id": "s8-4",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        115,
+        72
+      ],
+      "z": 5.15487
+    },
+    {
+      "asset": "mourner",
+      "id": "s8-26",
+      "kind": "unit",
+      "shift": 0.65,
+      "team": "enemy",
+      "xy": [
+        113.096,
+        73.148
+      ],
+      "z": 5.16425806
+    },
+    {
+      "asset": "mourner",
+      "id": "s8-31",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        115.21,
+        69.605
+      ],
+      "z": 5.08068661
+    },
+    {
+      "asset": "hound",
+      "id": "s8-0",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        116.791,
+        74.337
+      ],
+      "z": 5.247228176999999
+    },
+    {
+      "asset": "hound",
+      "id": "s8-6",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        111.652,
+        71.407
+      ],
+      "z": 5.080981135
+    },
+    {
+      "asset": "warden",
+      "id": "s8-7",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        112,
+        24
+      ],
+      "z": 6.807102
+    },
+    {
+      "asset": "lantern",
+      "id": "s8-9",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        110.746,
+        25.148
+      ],
+      "z": 9.016
+    },
+    {
+      "asset": "lantern",
+      "id": "s8-17",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        112.21,
+        21.605
+      ],
+      "z": 9.369
+    },
+    {
+      "asset": "crow",
+      "id": "s8-20",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        113.791,
+        26.337
+      ],
+      "z": 8.641
+    },
+    {
+      "asset": "crow",
+      "id": "s8-23",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        108.652,
+        23.407
+      ],
+      "z": 9.235
+    },
+    {
+      "asset": "warden",
+      "id": "s8-15",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        80,
+        49
+      ],
+      "z": 4.338247
+    },
+    {
+      "asset": "warden",
+      "id": "s8-18",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        78.746,
+        50.148
+      ],
+      "z": 4.225140182
+    },
+    {
+      "asset": "boar",
+      "id": "s8-1",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        80.21,
+        46.605
+      ],
+      "z": 4.357654299999999
+    },
+    {
+      "asset": "ghost",
+      "id": "s8-2",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        81.791,
+        51.337
+      ],
+      "z": 4.480969125
+    },
+    {
+      "asset": "ghost",
+      "id": "s8-8",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        66,
+        83
+      ],
+      "z": 2.345638
+    },
+    {
+      "asset": "ghost",
+      "id": "s8-16",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        64.746,
+        84.148
+      ],
+      "z": 2.33066574
+    },
+    {
+      "asset": "lantern",
+      "id": "s8-14",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        66.21,
+        80.605
+      ],
+      "z": 4.568
+    },
+    {
+      "asset": "hound",
+      "id": "s8-10",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        67.791,
+        85.337
+      ],
+      "z": 2.243164997
+    },
+    {
+      "asset": "hound",
+      "id": "s8-24",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        62.652,
+        82.407
+      ],
+      "z": 2.3999597180000003
+    },
+    {
+      "asset": "boar",
+      "id": "s8-5",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        31,
+        73
+      ],
+      "z": 4.007594
+    },
+    {
+      "asset": "boar",
+      "id": "s8-11",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        29.746,
+        74.148
+      ],
+      "z": 3.914035866
+    },
+    {
+      "asset": "boar",
+      "id": "s8-25",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        31.21,
+        70.605
+      ],
+      "z": 4.0936954299999995
+    },
+    {
+      "asset": "human",
+      "id": "s8-12",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        32.791,
+        75.337
+      ],
+      "z": 3.634065883
+    },
+    {
+      "asset": "human",
+      "id": "s8-21",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        27.652,
+        72.407
+      ],
+      "z": 3.850295106
+    },
+    {
+      "asset": "warden",
+      "id": "s8-30",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        24,
+        20
+      ],
+      "z": 6.015781
+    },
+    {
+      "asset": "warden",
+      "id": "s8-22",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        22.746,
+        21.148
+      ],
+      "z": 5.100749366
+    },
+    {
+      "asset": "bat",
+      "id": "s8-13",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        24.21,
+        17.605
+      ],
+      "z": 9.481
+    },
+    {
+      "asset": "ghost",
+      "id": "s8-19",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        25.791,
+        22.337
+      ],
+      "z": 5.652564925
+    },
+    {
+      "asset": "lantern",
+      "id": "s8-28",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        20.652,
+        19.407
+      ],
+      "z": 7.621
+    },
+    {
+      "asset": "lantern",
+      "id": "s8-35",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        27.208,
+        17.96
+      ],
+      "z": 9.819
+    },
+    {
+      "asset": "ghost",
+      "id": "s8-27",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        58,
+        24
+      ],
+      "z": 6.730156
+    },
+    {
+      "asset": "ghost",
+      "id": "s8-32",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        56.746,
+        25.148
+      ],
+      "z": 6.701104402
+    },
+    {
+      "asset": "bat",
+      "id": "s8-33",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        58.21,
+        21.605
+      ],
+      "z": 8.88
+    },
+    {
+      "asset": "crow",
+      "id": "s8-3",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        59.791,
+        26.337
+      ],
+      "z": 8.597
+    },
+    {
+      "asset": "crow",
+      "id": "s8-29",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        54.652,
+        23.407
+      ],
+      "z": 9.746
+    },
+    {
+      "asset": "crow",
+      "id": "s8-34",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        61.208,
+        21.96
+      ],
+      "z": 8.178
+    }
+  ],
+  "source": "common editor placement functions; no raw height authoring"
+}

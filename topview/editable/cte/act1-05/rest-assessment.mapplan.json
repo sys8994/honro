@@ -1,0 +1,808 @@
+{
+  "anchors": [
+    {
+      "heightRange": [
+        0,
+        4
+      ],
+      "id": "start",
+      "maxSlope": 29,
+      "searchRadius": 3.5,
+      "siteRadius": 1.4,
+      "xy": [
+        16,
+        71
+      ]
+    },
+    {
+      "heightRange": [
+        1,
+        3.5
+      ],
+      "id": "receiver",
+      "maxSlope": 29,
+      "searchRadius": 3.5,
+      "siteRadius": 2,
+      "xy": [
+        40,
+        66
+      ]
+    },
+    {
+      "heightRange": [
+        1,
+        5
+      ],
+      "id": "upper-entry",
+      "maxSlope": 29,
+      "searchRadius": 3.5,
+      "siteRadius": 1,
+      "xy": [
+        24,
+        57
+      ]
+    },
+    {
+      "heightRange": [
+        4,
+        6.5
+      ],
+      "id": "upper-shot",
+      "maxSlope": 29,
+      "searchRadius": 3.5,
+      "siteRadius": 1.3,
+      "xy": [
+        36,
+        49
+      ]
+    },
+    {
+      "heightRange": [
+        3.5,
+        7
+      ],
+      "id": "shore-shot",
+      "maxSlope": 29,
+      "searchRadius": 3.5,
+      "siteRadius": 1,
+      "xy": [
+        89,
+        48
+      ]
+    },
+    {
+      "heightRange": [
+        11,
+        20
+      ],
+      "id": "roost",
+      "maxSlope": 29,
+      "searchRadius": 3.5,
+      "siteRadius": 1,
+      "xy": [
+        18,
+        27
+      ]
+    },
+    {
+      "heightRange": [
+        0.7,
+        3.5
+      ],
+      "id": "lower-approach",
+      "maxSlope": 29,
+      "searchRadius": 3.5,
+      "siteRadius": 1,
+      "xy": [
+        31,
+        66
+      ]
+    },
+    {
+      "heightRange": [
+        3,
+        9
+      ],
+      "id": "cleat-site",
+      "maxSlope": 29,
+      "searchRadius": 4,
+      "siteRadius": 0.6,
+      "xy": [
+        54,
+        38
+      ]
+    },
+    {
+      "heightRange": [
+        0.4,
+        4
+      ],
+      "id": "basin-bank",
+      "maxSlope": 29,
+      "searchRadius": 3.5,
+      "siteRadius": 1,
+      "xy": [
+        77,
+        65
+      ]
+    }
+  ],
+  "cameraBounds": [
+    2,
+    2,
+    98,
+    82
+  ],
+  "constraints": [
+    {
+      "hard": true,
+      "kind": "anchorValid",
+      "ref": "start"
+    },
+    {
+      "hard": true,
+      "kind": "anchorValid",
+      "ref": "receiver"
+    },
+    {
+      "hard": true,
+      "kind": "anchorValid",
+      "ref": "upper-entry"
+    },
+    {
+      "hard": true,
+      "kind": "anchorValid",
+      "ref": "upper-shot"
+    },
+    {
+      "hard": true,
+      "kind": "anchorValid",
+      "ref": "shore-shot"
+    },
+    {
+      "hard": true,
+      "kind": "anchorValid",
+      "ref": "roost"
+    },
+    {
+      "hard": true,
+      "kind": "anchorValid",
+      "ref": "lower-approach"
+    },
+    {
+      "hard": true,
+      "kind": "anchorValid",
+      "ref": "cleat-site"
+    },
+    {
+      "hard": true,
+      "kind": "anchorValid",
+      "ref": "basin-bank"
+    },
+    {
+      "hard": true,
+      "kind": "routeConnected",
+      "ref": "ritual-approach"
+    },
+    {
+      "hard": true,
+      "kind": "routeConnected",
+      "ref": "firing-approach"
+    },
+    {
+      "hard": true,
+      "kind": "outletConnected",
+      "ref": "southeast-fall"
+    }
+  ],
+  "ecology": {
+    "allowCliff": true,
+    "assetWeights": {
+      "pine_a": 1.4,
+      "pine_b": 1.4,
+      "rock_large": 1.3,
+      "shrub": 1.1
+    },
+    "clusterMeters": 8,
+    "density": 1.35,
+    "maxObjects": 950,
+    "minSpacing": 0.9,
+    "profile": "yeonmok-mountain",
+    "slopeAdapt": true,
+    "variation": 0.55
+  },
+  "entities": [],
+  "features": [
+    {
+      "amount": 2.5,
+      "id": "upper-spine",
+      "kind": "ridge",
+      "points": [
+        [
+          6,
+          17
+        ],
+        [
+          25,
+          10
+        ],
+        [
+          45,
+          15
+        ],
+        [
+          65,
+          11
+        ],
+        [
+          90,
+          14
+        ]
+      ],
+      "sharpness": 30,
+      "width": 19
+    },
+    {
+      "amount": 1.8,
+      "id": "west-shoulder",
+      "kind": "ridge",
+      "points": [
+        [
+          15,
+          17
+        ],
+        [
+          20,
+          28
+        ],
+        [
+          26,
+          39
+        ]
+      ],
+      "sharpness": 30,
+      "width": 14
+    }
+  ],
+  "generatorVersion": "map-draft-v2",
+  "grid": {
+    "cellMeters": 1,
+    "height": 99,
+    "origin": [
+      0,
+      0
+    ],
+    "width": 100
+  },
+  "locations": [],
+  "look": "afternoon",
+  "mapId": "act1-05-cte3",
+  "outlets": [
+    {
+      "direction": [
+        1,
+        1
+      ],
+      "dropRange": [
+        14,
+        16
+      ],
+      "from": "upper-pool",
+      "id": "southeast-fall",
+      "lip": [
+        60,
+        35
+      ],
+      "mode": "explicit",
+      "to": "deep-receiver",
+      "widthRange": [
+        7,
+        11
+      ]
+    }
+  ],
+  "playBounds": [
+    5,
+    5,
+    95,
+    79
+  ],
+  "protectedAreas": [
+    {
+      "dry": true,
+      "id": "protect-start",
+      "noScatter": true,
+      "shape": {
+        "circle": {
+          "center": [
+            16,
+            71
+          ],
+          "radius": 2.2
+        }
+      }
+    },
+    {
+      "dry": true,
+      "id": "protect-receiver",
+      "noScatter": true,
+      "shape": {
+        "circle": {
+          "center": [
+            40,
+            66
+          ],
+          "radius": 2.8
+        }
+      }
+    },
+    {
+      "dry": true,
+      "id": "protect-upper-entry",
+      "noScatter": true,
+      "shape": {
+        "circle": {
+          "center": [
+            24,
+            57
+          ],
+          "radius": 1.8
+        }
+      }
+    },
+    {
+      "dry": true,
+      "id": "protect-upper-shot",
+      "noScatter": true,
+      "shape": {
+        "circle": {
+          "center": [
+            36,
+            49
+          ],
+          "radius": 2.1
+        }
+      }
+    },
+    {
+      "dry": true,
+      "id": "protect-shore-shot",
+      "noScatter": true,
+      "shape": {
+        "circle": {
+          "center": [
+            89,
+            48
+          ],
+          "radius": 1.8
+        }
+      }
+    },
+    {
+      "dry": true,
+      "id": "protect-roost",
+      "noScatter": true,
+      "shape": {
+        "circle": {
+          "center": [
+            18,
+            27
+          ],
+          "radius": 1.8
+        }
+      }
+    },
+    {
+      "dry": true,
+      "id": "protect-lower-approach",
+      "noScatter": true,
+      "shape": {
+        "circle": {
+          "center": [
+            31,
+            66
+          ],
+          "radius": 1.8
+        }
+      }
+    },
+    {
+      "dry": true,
+      "id": "protect-cleat-site",
+      "noScatter": true,
+      "shape": {
+        "circle": {
+          "center": [
+            54,
+            38
+          ],
+          "radius": 1.4
+        }
+      }
+    },
+    {
+      "dry": true,
+      "id": "protect-basin-bank",
+      "noScatter": true,
+      "shape": {
+        "circle": {
+          "center": [
+            77,
+            65
+          ],
+          "radius": 1.8
+        }
+      }
+    }
+  ],
+  "regions": [
+    {
+      "ecology": {
+        "density": 1.35
+      },
+      "featherMeters": 10,
+      "id": "upper-massif",
+      "priority": 1,
+      "shape": {
+        "polygon": [
+          [
+            0,
+            0
+          ],
+          [
+            28,
+            0
+          ],
+          [
+            39,
+            7
+          ],
+          [
+            56,
+            3
+          ],
+          [
+            78,
+            4
+          ],
+          [
+            91,
+            0
+          ],
+          [
+            100,
+            0
+          ],
+          [
+            98,
+            24
+          ],
+          [
+            86,
+            32
+          ],
+          [
+            69,
+            30
+          ],
+          [
+            57,
+            36
+          ],
+          [
+            39,
+            29
+          ],
+          [
+            21,
+            33
+          ],
+          [
+            4,
+            25
+          ]
+        ]
+      },
+      "terrain": {
+        "base": 15.8,
+        "correlation": 28,
+        "detail": 34,
+        "direction": 24,
+        "preset": "ridged",
+        "range": 5,
+        "sharpness": 35
+      }
+    },
+    {
+      "ecology": {
+        "density": 1.1
+      },
+      "featherMeters": 9,
+      "id": "lower-ravine",
+      "priority": 1,
+      "shape": {
+        "polygon": [
+          [
+            39,
+            40
+          ],
+          [
+            64,
+            39
+          ],
+          [
+            85,
+            37
+          ],
+          [
+            100,
+            43
+          ],
+          [
+            100,
+            84
+          ],
+          [
+            39,
+            84
+          ],
+          [
+            28,
+            68
+          ]
+        ]
+      },
+      "terrain": {
+        "base": 1.5,
+        "correlation": 25,
+        "detail": 34,
+        "direction": 42,
+        "preset": "basin",
+        "range": 3.5,
+        "sharpness": 35
+      }
+    },
+    {
+      "ecology": {
+        "density": 0.9
+      },
+      "featherMeters": 8,
+      "id": "west-foot",
+      "priority": 2,
+      "shape": {
+        "polygon": [
+          [
+            0,
+            47
+          ],
+          [
+            22,
+            43
+          ],
+          [
+            37,
+            51
+          ],
+          [
+            40,
+            72
+          ],
+          [
+            30,
+            84
+          ],
+          [
+            0,
+            84
+          ]
+        ]
+      },
+      "terrain": {
+        "base": 2.1,
+        "correlation": 22,
+        "detail": 34,
+        "direction": 25,
+        "preset": "rolling",
+        "range": 2,
+        "sharpness": 35
+      }
+    },
+    {
+      "ecology": {
+        "density": 0.75
+      },
+      "featherMeters": 7,
+      "id": "firing-shoulder",
+      "priority": 2,
+      "shape": {
+        "polygon": [
+          [
+            23,
+            37
+          ],
+          [
+            35,
+            34
+          ],
+          [
+            47,
+            41
+          ],
+          [
+            45,
+            53
+          ],
+          [
+            33,
+            57
+          ],
+          [
+            22,
+            50
+          ]
+        ]
+      },
+      "terrain": {
+        "base": 4.7,
+        "correlation": 22,
+        "detail": 34,
+        "direction": 31,
+        "preset": "rolling",
+        "range": 1.8,
+        "sharpness": 35
+      }
+    },
+    {
+      "ecology": {
+        "density": 0.55
+      },
+      "featherMeters": 5,
+      "id": "east-firing-terrace",
+      "priority": 6,
+      "shape": {
+        "polygon": [
+          [
+            85,
+            42
+          ],
+          [
+            93,
+            41
+          ],
+          [
+            96,
+            47
+          ],
+          [
+            95,
+            55
+          ],
+          [
+            86,
+            55
+          ],
+          [
+            84,
+            49
+          ]
+        ]
+      },
+      "terrain": {
+        "base": 4.8,
+        "correlation": 18,
+        "detail": 20,
+        "direction": 45,
+        "preset": "rolling",
+        "range": 1.2
+      }
+    }
+  ],
+  "routes": [
+    {
+      "allowFord": false,
+      "corridorMeters": 12,
+      "from": "start",
+      "guide": [
+        [
+          16,
+          71
+        ],
+        [
+          25,
+          69
+        ],
+        [
+          31,
+          66
+        ],
+        [
+          40,
+          66
+        ]
+      ],
+      "id": "ritual-approach",
+      "maxSlope": 25,
+      "required": true,
+      "to": "receiver",
+      "via": [
+        "lower-approach"
+      ],
+      "width": 2.5
+    },
+    {
+      "allowFord": false,
+      "corridorMeters": 12,
+      "from": "start",
+      "guide": [
+        [
+          16,
+          71
+        ],
+        [
+          20,
+          65
+        ],
+        [
+          24,
+          57
+        ],
+        [
+          30,
+          52
+        ],
+        [
+          36,
+          49
+        ]
+      ],
+      "id": "firing-approach",
+      "maxSlope": 28,
+      "required": true,
+      "to": "upper-shot",
+      "via": [
+        "upper-entry"
+      ],
+      "width": 2
+    }
+  ],
+  "schemaVersion": 1,
+  "seed": 129065,
+  "surface": {
+    "shoreMeters": 1.5,
+    "slopeDegrees": 30,
+    "transitionDegrees": 10
+  },
+  "terrain": {
+    "base": 6.4,
+    "correlation": 27,
+    "detail": 36,
+    "direction": 22,
+    "preset": "mixed",
+    "range": 8,
+    "sharpness": 38
+  },
+  "tileset": "yeonmok",
+  "title": "폭포 틈의 한 발",
+  "water": [
+    {
+      "basinRadius": 7,
+      "depth": 1.6,
+      "id": "upper-pool",
+      "level": 15,
+      "seed": [
+        53,
+        20
+      ]
+    },
+    {
+      "basinRadius": 8,
+      "depth": 2.25,
+      "id": "deep-receiver",
+      "level": 0,
+      "seed": [
+        75,
+        54
+      ]
+    }
+  ]
+}

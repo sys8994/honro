@@ -1,0 +1,401 @@
+{
+  "actorSites": {
+    "resident-1": {
+      "kind": "npc",
+      "role": "rescue",
+      "site": [
+        28,
+        84
+      ]
+    },
+    "resident-2": {
+      "kind": "npc",
+      "role": "rescue",
+      "site": [
+        68.5,
+        72
+      ]
+    },
+    "resident-3": {
+      "kind": "npc",
+      "role": "rescue",
+      "site": [
+        31,
+        29
+      ]
+    },
+    "site-7-patrol-0-0": {
+      "kind": "shade",
+      "role": "E1",
+      "site": [
+        27,
+        83
+      ]
+    },
+    "site-7-patrol-0-1": {
+      "kind": "hound",
+      "role": "E1",
+      "site": [
+        27.21,
+        80.605
+      ]
+    },
+    "site-7-patrol-0-2": {
+      "kind": "human",
+      "role": "E1",
+      "site": [
+        25.746,
+        84.148
+      ]
+    },
+    "site-7-patrol-0-3": {
+      "kind": "hound",
+      "role": "E1",
+      "site": [
+        28.791,
+        85.337
+      ]
+    },
+    "site-7-patrol-0-4": {
+      "kind": "human",
+      "role": "E1",
+      "site": [
+        24.778,
+        83.057
+      ]
+    },
+    "site-7-patrol-1-0": {
+      "kind": "ghost",
+      "role": "E2",
+      "site": [
+        28,
+        65
+      ]
+    },
+    "site-7-patrol-1-1": {
+      "kind": "human",
+      "role": "E2",
+      "site": [
+        29.791,
+        67.337
+      ]
+    },
+    "site-7-patrol-1-2": {
+      "kind": "shade",
+      "role": "E2",
+      "site": [
+        24.652,
+        64.407
+      ]
+    },
+    "site-7-patrol-1-3": {
+      "kind": "human",
+      "role": "E2",
+      "site": [
+        26.746,
+        66.148
+      ]
+    },
+    "site-7-patrol-1-4": {
+      "kind": "mourner",
+      "role": "E3",
+      "site": [
+        30.21,
+        27.605
+      ]
+    },
+    "site-7-patrol-1-5": {
+      "kind": "bat",
+      "role": "E2",
+      "site": [
+        28.21,
+        62.605
+      ]
+    },
+    "site-7-patrol-2-0": {
+      "kind": "ghost",
+      "role": "E3",
+      "site": [
+        30,
+        30
+      ]
+    },
+    "site-7-patrol-2-1": {
+      "kind": "human",
+      "role": "E3",
+      "site": [
+        28.746,
+        31.148
+      ]
+    },
+    "site-7-patrol-2-2": {
+      "elite": true,
+      "kind": "mourner",
+      "role": "E3",
+      "site": [
+        31.791,
+        32.337
+      ]
+    },
+    "site-7-patrol-2-3": {
+      "elite": true,
+      "kind": "shade",
+      "role": "E4",
+      "site": [
+        32,
+        13
+      ]
+    },
+    "site-7-patrol-2-4": {
+      "kind": "crow",
+      "role": "E4",
+      "site": [
+        30.746,
+        14.148
+      ]
+    },
+    "site-7-patrol-3-0": {
+      "kind": "crow",
+      "role": "E4",
+      "site": [
+        32.21,
+        10.605
+      ]
+    },
+    "site-7-patrol-3-1": {
+      "kind": "hound",
+      "role": "E5",
+      "site": [
+        66,
+        76
+      ]
+    },
+    "site-7-patrol-3-2": {
+      "kind": "hound",
+      "role": "E5",
+      "site": [
+        64.746,
+        77.148
+      ]
+    },
+    "site-7-patrol-3-3": {
+      "kind": "lantern",
+      "role": "E5",
+      "site": [
+        66.21,
+        73.605
+      ]
+    },
+    "v04-path-sentinel": {
+      "kind": "mourner",
+      "role": "E6",
+      "site": [
+        69,
+        43
+      ]
+    },
+    "v04-yard-sentinel": {
+      "elite": true,
+      "kind": "shade",
+      "role": "E6",
+      "site": [
+        67.746,
+        44.148
+      ]
+    }
+  },
+  "anchors": {
+    "exit": [
+      76.99,
+      14.417
+    ],
+    "hollow": [
+      69.333,
+      43
+    ],
+    "knot1": [
+      28,
+      84
+    ],
+    "p-archer": [
+      10.95,
+      110
+    ],
+    "p-knight": [
+      12,
+      111.5
+    ],
+    "p-mage": [
+      13.05,
+      110
+    ],
+    "resident-1": [
+      28,
+      84
+    ],
+    "resident-2": [
+      68.5,
+      72
+    ],
+    "resident-3": [
+      31,
+      29
+    ],
+    "resident-marker-1": [
+      28,
+      84
+    ],
+    "resident-marker-2": [
+      68.5,
+      72
+    ],
+    "resident-marker-3": [
+      31,
+      29
+    ],
+    "resident1": [
+      28,
+      84
+    ],
+    "resident2": [
+      68.5,
+      72
+    ],
+    "resident3": [
+      31,
+      29
+    ],
+    "start": [
+      12,
+      110
+    ],
+    "turn1": [
+      31,
+      60
+    ],
+    "upperShrine": [
+      27,
+      15
+    ]
+  },
+  "convoy": [],
+  "mapId": "act1-07-cte3",
+  "placements": {
+    "p-archer": "p-archer",
+    "p-knight": "p-knight",
+    "p-mage": "p-mage",
+    "resident-1": "resident-1",
+    "resident-2": "resident-2",
+    "resident-3": "resident-3",
+    "resident-marker-1": "resident-marker-1",
+    "resident-marker-2": "resident-marker-2",
+    "resident-marker-3": "resident-marker-3"
+  },
+  "schemaVersion": 1,
+  "spawnSites": {
+    "upper-crows/0": {
+      "kind": "hound",
+      "role": "R2",
+      "site": [
+        77.437,
+        21.675
+      ]
+    },
+    "upper-crows/1": {
+      "kind": "mourner",
+      "role": "R2",
+      "site": [
+        76.525,
+        23.351
+      ]
+    },
+    "upper-crows/2": {
+      "kind": "crow",
+      "role": "R2",
+      "site": [
+        78.247,
+        19.182
+      ]
+    },
+    "upper-crows/3": {
+      "kind": "crow",
+      "role": "R2",
+      "site": [
+        80.107,
+        24.749
+      ]
+    },
+    "yard-hounds/0": {
+      "kind": "hound",
+      "role": "R1",
+      "site": [
+        14,
+        85
+      ]
+    },
+    "yard-hounds/1": {
+      "kind": "hound",
+      "role": "R1",
+      "site": [
+        12.525,
+        86.351
+      ]
+    },
+    "yard-hounds/2": {
+      "kind": "mourner",
+      "role": "R1",
+      "site": [
+        13.685,
+        82.507
+      ]
+    },
+    "yard-hounds/3": {
+      "kind": "bat",
+      "role": "R1",
+      "site": [
+        16.107,
+        87.749
+      ]
+    }
+  },
+  "stage": 7,
+  "triggerRadii": {},
+  "waveSites": {
+    "upper-crows": [
+      [
+        77.437,
+        21.675
+      ],
+      [
+        76.525,
+        23.351
+      ],
+      [
+        78.247,
+        19.182
+      ],
+      [
+        80.107,
+        24.749
+      ]
+    ],
+    "yard-hounds": [
+      [
+        14,
+        85
+      ],
+      [
+        12.525,
+        86.351
+      ],
+      [
+        13.685,
+        82.507
+      ],
+      [
+        16.107,
+        87.749
+      ]
+    ]
+  }
+}
