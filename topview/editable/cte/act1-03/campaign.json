@@ -1,0 +1,247 @@
+{
+  "actorSites": {
+    "map3-ferry-crow": {
+      "kind": "crow",
+      "role": "E3",
+      "site": [
+        50.833,
+        18.557
+      ]
+    },
+    "midboss-stage3": {
+      "role": "boss",
+      "site": [
+        42,
+        54
+      ]
+    },
+    "npc-hwigyeom": {
+      "kind": "npc",
+      "role": "narrative",
+      "site": [
+        88,
+        44
+      ]
+    },
+    "site-3-patrol-0-0": {
+      "kind": "mourner",
+      "role": "E1",
+      "site": [
+        23.1,
+        46.8
+      ]
+    },
+    "site-3-patrol-0-1": {
+      "kind": "human",
+      "role": "E1",
+      "site": [
+        27.65,
+        49.2
+      ]
+    },
+    "site-3-patrol-0-2": {
+      "kind": "human",
+      "role": "E1",
+      "site": [
+        28,
+        47
+      ]
+    },
+    "site-3-patrol-1-0": {
+      "elite": true,
+      "kind": "mourner",
+      "role": "E2",
+      "site": [
+        39,
+        37
+      ]
+    },
+    "site-3-patrol-1-1": {
+      "kind": "mourner",
+      "role": "E2",
+      "site": [
+        34,
+        35
+      ]
+    },
+    "site-3-patrol-1-2": {
+      "kind": "hound",
+      "role": "E2",
+      "site": [
+        42,
+        39
+      ]
+    },
+    "site-3-patrol-2-0": {
+      "kind": "crow",
+      "role": "E3",
+      "site": [
+        56.833,
+        17.557
+      ]
+    },
+    "site-3-patrol-3-0": {
+      "kind": "hound",
+      "role": "E4",
+      "site": [
+        46,
+        49.5
+      ]
+    },
+    "site-3-patrol-3-1": {
+      "kind": "hound",
+      "role": "E4",
+      "site": [
+        50,
+        52
+      ]
+    },
+    "site-3-patrol-3-2": {
+      "kind": "ghost",
+      "role": "E4",
+      "site": [
+        53,
+        49
+      ]
+    },
+    "site-3-patrol-3-3": {
+      "kind": "human",
+      "role": "E5",
+      "site": [
+        82.492,
+        30.12
+      ]
+    },
+    "site-3-patrol-3-4": {
+      "kind": "human",
+      "role": "E5",
+      "site": [
+        78.167,
+        28.557
+      ]
+    }
+  },
+  "anchors": {
+    "cargo": [
+      88,
+      44
+    ],
+    "dock-beasts": [
+      65,
+      37
+    ],
+    "exit": [
+      94,
+      16
+    ],
+    "ferry": [
+      24,
+      49
+    ],
+    "ledger": [
+      65,
+      37
+    ],
+    "midboss-stage3": [
+      42,
+      54
+    ],
+    "mudflat": [
+      48,
+      51
+    ],
+    "npc-hwigyeom": [
+      88,
+      44
+    ],
+    "p-archer": [
+      8.533,
+      34
+    ],
+    "p-mage": [
+      10.233,
+      34.9
+    ],
+    "pier": [
+      23,
+      55
+    ],
+    "roof": [
+      55.833,
+      20.557
+    ],
+    "south-bank": [
+      23,
+      55
+    ],
+    "start": [
+      9.333,
+      34
+    ]
+  },
+  "convoy": [],
+  "mapId": "act1-03-seonangnaru-v4",
+  "placements": {
+    "ledger": "ledger",
+    "npc-hwigyeom": "npc-hwigyeom",
+    "p-archer": "p-archer",
+    "p-mage": "p-mage"
+  },
+  "schemaVersion": 1,
+  "spawnSites": {
+    "dock-beasts/0": {
+      "kind": "hound",
+      "role": "R1",
+      "site": [
+        93,
+        53
+      ]
+    },
+    "dock-beasts/1": {
+      "kind": "hound",
+      "role": "R1",
+      "site": [
+        91.525,
+        54.351
+      ]
+    },
+    "dock-beasts/2": {
+      "kind": "crow",
+      "role": "R2",
+      "site": [
+        67,
+        13
+      ]
+    },
+    "dock-beasts/3": {
+      "kind": "bat",
+      "role": "R2",
+      "site": [
+        65.525,
+        14.351
+      ]
+    }
+  },
+  "stage": 3,
+  "triggerRadii": {},
+  "waveSites": {
+    "dock-beasts": [
+      [
+        93,
+        53
+      ],
+      [
+        91.525,
+        54.351
+      ],
+      [
+        67,
+        13
+      ],
+      [
+        65.525,
+        14.351
+      ]
+    ]
+  }
+}

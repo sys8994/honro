@@ -1,0 +1,338 @@
+[
+  {
+    "diagnostics": [
+      {
+        "hard": true,
+        "id": "shore-shot",
+        "kind": "anchor",
+        "message": "water exceeds the walk depth",
+        "status": "fail",
+        "xy": [
+          68,
+          51
+        ]
+      },
+      {
+        "code": "protected-flood",
+        "hard": true,
+        "id": "protect-shore-shot",
+        "kind": "hydrology",
+        "message": "물을 금지한 보호 영역의 실제 수면이 검출됐습니다.",
+        "status": "fail",
+        "xy": [
+          67,
+          50
+        ]
+      },
+      {
+        "hard": true,
+        "id": "shore-shot",
+        "kind": "anchorValid",
+        "message": "anchorValid",
+        "status": "fail",
+        "xy": [
+          68,
+          51
+        ]
+      }
+    ],
+    "generation": false,
+    "ok": false,
+    "seed": 129065,
+    "stage": 5
+  },
+  {
+    "diagnostics": [
+      {
+        "hard": true,
+        "id": "shore-shot",
+        "kind": "anchor",
+        "message": "water exceeds the walk depth",
+        "status": "fail",
+        "xy": [
+          68,
+          51
+        ]
+      },
+      {
+        "code": "protected-flood",
+        "hard": true,
+        "id": "protect-shore-shot",
+        "kind": "hydrology",
+        "message": "물을 금지한 보호 영역의 실제 수면이 검출됐습니다.",
+        "status": "fail",
+        "xy": [
+          67,
+          50
+        ]
+      },
+      {
+        "hard": true,
+        "id": "shore-shot",
+        "kind": "anchorValid",
+        "message": "anchorValid",
+        "status": "fail",
+        "xy": [
+          68,
+          51
+        ]
+      }
+    ],
+    "generation": false,
+    "ok": false,
+    "seed": 129519,
+    "stage": 5
+  },
+  {
+    "diagnostics": [
+      {
+        "hard": true,
+        "id": "shore-shot",
+        "kind": "anchor",
+        "message": "water exceeds the walk depth",
+        "status": "fail",
+        "xy": [
+          68,
+          51
+        ]
+      },
+      {
+        "code": "protected-flood",
+        "hard": true,
+        "id": "protect-shore-shot",
+        "kind": "hydrology",
+        "message": "물을 금지한 보호 영역의 실제 수면이 검출됐습니다.",
+        "status": "fail",
+        "xy": [
+          67,
+          50
+        ]
+      },
+      {
+        "hard": true,
+        "id": "shore-shot",
+        "kind": "anchorValid",
+        "message": "anchorValid",
+        "status": "fail",
+        "xy": [
+          68,
+          51
+        ]
+      }
+    ],
+    "generation": false,
+    "ok": false,
+    "seed": 519078,
+    "stage": 5
+  },
+  {
+    "diagnostics": [
+      {
+        "hard": true,
+        "id": "shore-shot",
+        "kind": "anchor",
+        "message": "water exceeds the walk depth",
+        "status": "fail",
+        "xy": [
+          68,
+          51
+        ]
+      },
+      {
+        "code": "protected-flood",
+        "hard": true,
+        "id": "protect-shore-shot",
+        "kind": "hydrology",
+        "message": "물을 금지한 보호 영역의 실제 수면이 검출됐습니다.",
+        "status": "fail",
+        "xy": [
+          67,
+          50
+        ]
+      },
+      {
+        "hard": true,
+        "id": "shore-shot",
+        "kind": "anchorValid",
+        "message": "anchorValid",
+        "status": "fail",
+        "xy": [
+          68,
+          51
+        ]
+      }
+    ],
+    "generation": false,
+    "ok": false,
+    "seed": 129173,
+    "stage": 5
+  },
+  {
+    "diagnostics": [
+      {
+        "hard": true,
+        "id": "shore-shot",
+        "kind": "anchor",
+        "message": "water exceeds the walk depth",
+        "status": "fail",
+        "xy": [
+          68,
+          51
+        ]
+      },
+      {
+        "code": "protected-flood",
+        "hard": true,
+        "id": "protect-shore-shot",
+        "kind": "hydrology",
+        "message": "물을 금지한 보호 영역의 실제 수면이 검출됐습니다.",
+        "status": "fail",
+        "xy": [
+          67,
+          50
+        ]
+      },
+      {
+        "hard": true,
+        "id": "shore-shot",
+        "kind": "anchorValid",
+        "message": "anchorValid",
+        "status": "fail",
+        "xy": [
+          68,
+          51
+        ]
+      }
+    ],
+    "generation": false,
+    "ok": false,
+    "seed": 129631,
+    "stage": 5
+  },
+  {
+    "diagnostics": [
+      {
+        "hard": true,
+        "id": "shore-shot",
+        "kind": "anchor",
+        "message": "water exceeds the walk depth",
+        "status": "fail",
+        "xy": [
+          68,
+          51
+        ]
+      },
+      {
+        "code": "protected-flood",
+        "hard": true,
+        "id": "protect-shore-shot",
+        "kind": "hydrology",
+        "message": "물을 금지한 보호 영역의 실제 수면이 검출됐습니다.",
+        "status": "fail",
+        "xy": [
+          67,
+          50
+        ]
+      },
+      {
+        "hard": true,
+        "id": "shore-shot",
+        "kind": "anchorValid",
+        "message": "anchorValid",
+        "status": "fail",
+        "xy": [
+          68,
+          51
+        ]
+      }
+    ],
+    "generation": false,
+    "ok": false,
+    "seed": 129401,
+    "stage": 5
+  },
+  {
+    "diagnostics": [
+      {
+        "hard": true,
+        "id": "shore-shot",
+        "kind": "anchor",
+        "message": "water exceeds the walk depth",
+        "status": "fail",
+        "xy": [
+          68,
+          51
+        ]
+      },
+      {
+        "code": "protected-flood",
+        "hard": true,
+        "id": "protect-shore-shot",
+        "kind": "hydrology",
+        "message": "물을 금지한 보호 영역의 실제 수면이 검출됐습니다.",
+        "status": "fail",
+        "xy": [
+          67,
+          50
+        ]
+      },
+      {
+        "hard": true,
+        "id": "shore-shot",
+        "kind": "anchorValid",
+        "message": "anchorValid",
+        "status": "fail",
+        "xy": [
+          68,
+          51
+        ]
+      }
+    ],
+    "generation": false,
+    "ok": false,
+    "seed": 129283,
+    "stage": 5
+  },
+  {
+    "diagnostics": [
+      {
+        "hard": true,
+        "id": "shore-shot",
+        "kind": "anchor",
+        "message": "water exceeds the walk depth",
+        "status": "fail",
+        "xy": [
+          68,
+          51
+        ]
+      },
+      {
+        "code": "protected-flood",
+        "hard": true,
+        "id": "protect-shore-shot",
+        "kind": "hydrology",
+        "message": "물을 금지한 보호 영역의 실제 수면이 검출됐습니다.",
+        "status": "fail",
+        "xy": [
+          67,
+          50
+        ]
+      },
+      {
+        "hard": true,
+        "id": "shore-shot",
+        "kind": "anchorValid",
+        "message": "anchorValid",
+        "status": "fail",
+        "xy": [
+          68,
+          51
+        ]
+      }
+    ],
+    "generation": false,
+    "ok": false,
+    "seed": 72911,
+    "stage": 5
+  }
+]

@@ -1,0 +1,17 @@
+{
+  "blockers": [],
+  "campaign": "UNVERIFIED",
+  "diagnostics": [],
+  "expectedEnemy": 14,
+  "expectedSpawn": 12,
+  "failures": [],
+  "fallbackAnchors": [],
+  "issues": [],
+  "normalEnemies": 14,
+  "ok": true,
+  "placed": 27,
+  "seed": 129519,
+  "spawnCount": 12,
+  "stage": 4,
+  "strict": true
+}

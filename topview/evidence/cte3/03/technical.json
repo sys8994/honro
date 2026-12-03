@@ -1,0 +1,19 @@
+{
+  "blockers": [],
+  "campaign": "UNVERIFIED",
+  "diagnostics": [],
+  "expectedEnemy": 13,
+  "expectedSpawn": 4,
+  "failures": [],
+  "fallbackAnchors": [
+    "npc-hwigyeom"
+  ],
+  "issues": [],
+  "normalEnemies": 13,
+  "ok": true,
+  "placed": 17,
+  "seed": 129519,
+  "spawnCount": 4,
+  "stage": 3,
+  "strict": true
+}

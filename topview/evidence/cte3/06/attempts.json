@@ -1,0 +1,294 @@
+[
+  {
+    "diagnostics": [
+      {
+        "hard": true,
+        "id": "carrier-lower",
+        "kind": "route",
+        "message": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
+        "status": "fail"
+      },
+      {
+        "hard": true,
+        "id": "carrier-lower",
+        "kind": "routeConnected",
+        "message": "routeConnected",
+        "status": "fail"
+      }
+    ],
+    "generation": false,
+    "ok": false,
+    "seed": 129066,
+    "stage": 6
+  },
+  {
+    "diagnostics": [
+      {
+        "hard": true,
+        "id": "carrier-lower",
+        "kind": "route",
+        "message": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
+        "status": "fail"
+      },
+      {
+        "hard": true,
+        "id": "carrier-lower",
+        "kind": "routeConnected",
+        "message": "routeConnected",
+        "status": "fail"
+      }
+    ],
+    "generation": false,
+    "ok": false,
+    "seed": 129519,
+    "stage": 6
+  },
+  {
+    "diagnostics": [
+      {
+        "hard": true,
+        "id": "carrier-lower",
+        "kind": "route",
+        "message": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
+        "status": "fail"
+      },
+      {
+        "hard": true,
+        "id": "west-watch",
+        "kind": "route",
+        "message": "허용 경로 안에서 양방향으로 걸을 수 있는 길을 찾지 못했습니다.",
+        "status": "fail"
+      },
+      {
+        "hard": true,
+        "id": "carrier-lower",
+        "kind": "routeConnected",
+        "message": "routeConnected",
+        "status": "fail"
+      },
+      {
+        "hard": true,
+        "id": "west-watch",
+        "kind": "routeConnected",
+        "message": "routeConnected",
+        "status": "fail"
+      }
+    ],
+    "generation": false,
+    "ok": false,
+    "seed": 519078,
+    "stage": 6
+  },
+  {
+    "diagnostics": [
+      {
+        "hard": true,
+        "id": "carrier-lower",
+        "kind": "route",
+        "message": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
+        "status": "fail"
+      },
+      {
+        "hard": true,
+        "id": "west-watch",
+        "kind": "route",
+        "message": "허용 경로 안에서 양방향으로 걸을 수 있는 길을 찾지 못했습니다.",
+        "status": "fail"
+      },
+      {
+        "hard": true,
+        "id": "carrier-lower",
+        "kind": "routeConnected",
+        "message": "routeConnected",
+        "status": "fail"
+      },
+      {
+        "hard": true,
+        "id": "west-watch",
+        "kind": "routeConnected",
+        "message": "routeConnected",
+        "status": "fail"
+      }
+    ],
+    "generation": false,
+    "ok": false,
+    "seed": 129173,
+    "stage": 6
+  },
+  {
+    "diagnostics": [
+      {
+        "hard": true,
+        "id": "carrier-lower",
+        "kind": "route",
+        "message": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
+        "status": "fail"
+      },
+      {
+        "hard": true,
+        "id": "west-watch",
+        "kind": "route",
+        "message": "허용 경로 안에서 양방향으로 걸을 수 있는 길을 찾지 못했습니다.",
+        "status": "fail",
+        "xy": {
+          "surfaceId": "ground",
+          "x": 39,
+          "y": 37.8333,
+          "z": 7.7705
+        }
+      },
+      {
+        "hard": true,
+        "id": "carrier-lower",
+        "kind": "routeConnected",
+        "message": "routeConnected",
+        "status": "fail"
+      },
+      {
+        "hard": true,
+        "id": "west-watch",
+        "kind": "routeConnected",
+        "message": "routeConnected",
+        "status": "fail",
+        "xy": {
+          "surfaceId": "ground",
+          "x": 39,
+          "y": 37.8333,
+          "z": 7.7705
+        }
+      }
+    ],
+    "generation": false,
+    "ok": false,
+    "seed": 129631,
+    "stage": 6
+  },
+  {
+    "diagnostics": [
+      {
+        "hard": true,
+        "id": "carrier-lower",
+        "kind": "route",
+        "message": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
+        "status": "fail"
+      },
+      {
+        "hard": true,
+        "id": "carrier-lower",
+        "kind": "routeConnected",
+        "message": "routeConnected",
+        "status": "fail"
+      }
+    ],
+    "generation": false,
+    "ok": false,
+    "seed": 129401,
+    "stage": 6
+  },
+  {
+    "diagnostics": [
+      {
+        "hard": true,
+        "id": "west-deck",
+        "kind": "anchor",
+        "message": "거점 경사 32.0°가 제한 29°를 넘습니다.",
+        "status": "fail",
+        "xy": [
+          53,
+          23
+        ]
+      },
+      {
+        "hard": true,
+        "id": "carrier-lower",
+        "kind": "route",
+        "message": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
+        "status": "fail"
+      },
+      {
+        "hard": true,
+        "id": "west-watch",
+        "kind": "route",
+        "message": "유효한 경유점을 찾을 수 없습니다. west-deck",
+        "status": "fail"
+      },
+      {
+        "hard": true,
+        "id": "west-deck",
+        "kind": "anchorValid",
+        "message": "anchorValid",
+        "status": "fail",
+        "xy": [
+          53,
+          23
+        ]
+      },
+      {
+        "hard": true,
+        "id": "carrier-lower",
+        "kind": "routeConnected",
+        "message": "routeConnected",
+        "status": "fail"
+      },
+      {
+        "hard": true,
+        "id": "west-watch",
+        "kind": "routeConnected",
+        "message": "routeConnected",
+        "status": "fail"
+      }
+    ],
+    "generation": false,
+    "ok": false,
+    "seed": 129283,
+    "stage": 6
+  },
+  {
+    "diagnostics": [
+      {
+        "hard": true,
+        "id": "carrier-lower",
+        "kind": "route",
+        "message": "지정한 연결 구조를 찾을 수 없거나 폭·진입 지면이 부족합니다.",
+        "status": "fail"
+      },
+      {
+        "hard": true,
+        "id": "west-watch",
+        "kind": "route",
+        "message": "허용 경로 안에서 양방향으로 걸을 수 있는 길을 찾지 못했습니다.",
+        "status": "fail",
+        "xy": {
+          "surfaceId": "ground",
+          "x": 39,
+          "y": 37.8333,
+          "z": 6.8124
+        }
+      },
+      {
+        "hard": true,
+        "id": "carrier-lower",
+        "kind": "routeConnected",
+        "message": "routeConnected",
+        "status": "fail"
+      },
+      {
+        "hard": true,
+        "id": "west-watch",
+        "kind": "routeConnected",
+        "message": "routeConnected",
+        "status": "fail",
+        "xy": {
+          "surfaceId": "ground",
+          "x": 39,
+          "y": 37.8333,
+          "z": 6.8124
+        }
+      }
+    ],
+    "generation": false,
+    "ok": false,
+    "seed": 72911,
+    "stage": 6
+  }
+]

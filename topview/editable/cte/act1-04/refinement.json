@@ -1,0 +1,321 @@
+{
+  "failures": [],
+  "rows": [
+    {
+      "asset": "ruin_gate",
+      "id": "stage-4-prop-0",
+      "kind": "doodad",
+      "shift": 1.9500000000000002,
+      "xy": [
+        50.95,
+        30
+      ],
+      "z": 2.930316457906586
+    },
+    {
+      "asset": "palisade",
+      "id": "stage-4-prop-1",
+      "kind": "doodad",
+      "shift": 0.65,
+      "xy": [
+        41.675,
+        30.437
+      ],
+      "z": 2.991889278
+    },
+    {
+      "asset": "palisade",
+      "id": "stage-4-prop-2",
+      "kind": "doodad",
+      "shift": 0.65,
+      "xy": [
+        56.65,
+        31
+      ],
+      "z": 2.95955794638072
+    },
+    {
+      "asset": "hut",
+      "id": "stage-4-prop-3",
+      "kind": "doodad",
+      "shift": 0,
+      "xy": [
+        42,
+        18
+      ],
+      "z": 3.098756
+    },
+    {
+      "asset": "shed",
+      "id": "stage-4-prop-4",
+      "kind": "doodad",
+      "shift": 0.65,
+      "xy": [
+        55.675,
+        18.563
+      ],
+      "z": 3.382718974
+    },
+    {
+      "asset": "grain_cart",
+      "id": "stage-4-prop-5",
+      "kind": "doodad",
+      "shift": 0,
+      "xy": [
+        36,
+        62
+      ],
+      "z": 0.874041
+    },
+    {
+      "asset": "cargo_crate",
+      "id": "stage-4-prop-6",
+      "kind": "doodad",
+      "shift": 0.65,
+      "xy": [
+        43.325,
+        38.563
+      ],
+      "z": 3.045437814
+    },
+    {
+      "asset": "firewood-stack",
+      "id": "stage-4-prop-7",
+      "kind": "doodad",
+      "shift": 0.65,
+      "xy": [
+        55,
+        38.65
+      ],
+      "z": 3.0195249
+    },
+    {
+      "asset": "jangseung-watch",
+      "id": "stage-4-prop-8",
+      "kind": "doodad",
+      "shift": 0,
+      "xy": [
+        39,
+        35
+      ],
+      "z": 3.020697
+    },
+    {
+      "asset": "seolo",
+      "id": "p-archer",
+      "kind": "unit",
+      "shift": 0,
+      "team": "player",
+      "xy": [
+        47.95,
+        57
+      ],
+      "z": 1.50612185
+    },
+    {
+      "asset": "damheo",
+      "id": "p-mage",
+      "kind": "unit",
+      "shift": 0,
+      "team": "player",
+      "xy": [
+        50.05,
+        57
+      ],
+      "z": 1.60555535
+    },
+    {
+      "asset": "hwigyeom",
+      "id": "npc-hwigyeom",
+      "kind": "unit",
+      "shift": 0,
+      "team": "neutral",
+      "xy": [
+        49,
+        35
+      ],
+      "z": 2.973481
+    },
+    {
+      "asset": "village_woman",
+      "id": "npc-chunrye",
+      "kind": "unit",
+      "shift": 0,
+      "team": "neutral",
+      "xy": [
+        49,
+        14
+      ],
+      "z": 3.181152
+    },
+    {
+      "asset": "mourner",
+      "id": "foe-0",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        23,
+        30
+      ],
+      "z": 4.012497
+    },
+    {
+      "asset": "mourner",
+      "id": "foe-0-cluster",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        21.746,
+        31.148
+      ],
+      "z": 4.09126368
+    },
+    {
+      "asset": "shade",
+      "id": "foe-1",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        23.21,
+        27.605
+      ],
+      "z": 4.396386295
+    },
+    {
+      "asset": "boar",
+      "id": "foe-1-cluster",
+      "kind": "unit",
+      "shift": 0.65,
+      "team": "enemy",
+      "xy": [
+        20.65,
+        66
+      ],
+      "z": 0.7934141
+    },
+    {
+      "asset": "boar",
+      "id": "foe-2",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        18.746,
+        67.148
+      ],
+      "z": 0.8301582980000003
+    },
+    {
+      "asset": "hound",
+      "id": "foe-2-cluster",
+      "kind": "unit",
+      "shift": 0.65,
+      "team": "enemy",
+      "xy": [
+        20.86,
+        63.605
+      ],
+      "z": 0.8210102600000001
+    },
+    {
+      "asset": "hound",
+      "id": "foe-3",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        21.791,
+        68.337
+      ],
+      "z": 0.757209851
+    },
+    {
+      "asset": "mourner",
+      "id": "foe-3-cluster",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        34,
+        63
+      ],
+      "z": 0.942631
+    },
+    {
+      "asset": "mourner",
+      "id": "foe-4",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        32.746,
+        64.148
+      ],
+      "z": 0.967962774
+    },
+    {
+      "asset": "hound",
+      "id": "foe-4-cluster",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        34.21,
+        60.605
+      ],
+      "z": 0.914461165
+    },
+    {
+      "asset": "human",
+      "id": "foe-5",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        72,
+        51
+      ],
+      "z": 3.669431655880834
+    },
+    {
+      "asset": "human",
+      "id": "foe-5-cluster",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        70.746,
+        52.148
+      ],
+      "z": 2.8811424607017018
+    },
+    {
+      "asset": "crow",
+      "id": "foe-6",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        82,
+        34
+      ],
+      "z": 13.199
+    },
+    {
+      "asset": "crow",
+      "id": "foe-6-cluster",
+      "kind": "unit",
+      "shift": 0,
+      "team": "enemy",
+      "xy": [
+        80.746,
+        35.148
+      ],
+      "z": 13.121
+    }
+  ],
+  "source": "common editor placement functions; no raw height authoring"
+}

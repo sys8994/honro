@@ -1,0 +1,370 @@
+{
+  "actorSites": {
+    "foe-0": {
+      "kind": "mourner",
+      "role": "E1",
+      "site": [
+        23,
+        30
+      ]
+    },
+    "foe-0-cluster": {
+      "kind": "mourner",
+      "role": "E1",
+      "site": [
+        21.746,
+        31.148
+      ]
+    },
+    "foe-1": {
+      "elite": true,
+      "kind": "shade",
+      "role": "E1",
+      "site": [
+        23.21,
+        27.605
+      ]
+    },
+    "foe-1-cluster": {
+      "kind": "boar",
+      "role": "E2",
+      "site": [
+        20.65,
+        66
+      ]
+    },
+    "foe-2": {
+      "kind": "boar",
+      "role": "E2",
+      "site": [
+        18.746,
+        67.148
+      ]
+    },
+    "foe-2-cluster": {
+      "kind": "hound",
+      "role": "E2",
+      "site": [
+        20.86,
+        63.605
+      ]
+    },
+    "foe-3": {
+      "kind": "hound",
+      "role": "E2",
+      "site": [
+        21.791,
+        68.337
+      ]
+    },
+    "foe-3-cluster": {
+      "kind": "mourner",
+      "role": "E3",
+      "site": [
+        34,
+        63
+      ]
+    },
+    "foe-4": {
+      "kind": "mourner",
+      "role": "E3",
+      "site": [
+        32.746,
+        64.148
+      ]
+    },
+    "foe-4-cluster": {
+      "kind": "hound",
+      "role": "E3",
+      "site": [
+        34.21,
+        60.605
+      ]
+    },
+    "foe-5": {
+      "kind": "human",
+      "role": "E4",
+      "site": [
+        72,
+        51
+      ]
+    },
+    "foe-5-cluster": {
+      "kind": "human",
+      "role": "E4",
+      "site": [
+        70.746,
+        52.148
+      ]
+    },
+    "foe-6": {
+      "kind": "crow",
+      "role": "E5",
+      "site": [
+        82,
+        34
+      ]
+    },
+    "foe-6-cluster": {
+      "kind": "crow",
+      "role": "E5",
+      "site": [
+        80.746,
+        35.148
+      ]
+    },
+    "npc-chunrye": {
+      "kind": "npc",
+      "role": "defense",
+      "site": [
+        49,
+        14
+      ]
+    },
+    "npc-hwigyeom": {
+      "kind": "ally",
+      "role": "defense",
+      "site": [
+        49,
+        35
+      ]
+    },
+    "objective": {
+      "kind": "target",
+      "role": "defense",
+      "site": [
+        49,
+        31
+      ]
+    }
+  },
+  "anchors": {
+    "cartChoke": [
+      34,
+      65
+    ],
+    "exit": [
+      49,
+      14
+    ],
+    "gate": [
+      49,
+      31
+    ],
+    "leftLane": [
+      30,
+      50
+    ],
+    "npc-chunrye": [
+      49,
+      14
+    ],
+    "npc-hwigyeom": [
+      49,
+      35
+    ],
+    "objective": [
+      49,
+      31
+    ],
+    "p-archer": [
+      47.95,
+      57
+    ],
+    "p-mage": [
+      50.05,
+      57
+    ],
+    "rightLane": [
+      70,
+      55
+    ],
+    "siege-0": [
+      12,
+      70
+    ],
+    "siege-1": [
+      89,
+      15
+    ],
+    "siege-mid": [
+      87,
+      68
+    ],
+    "start": [
+      49,
+      57
+    ],
+    "watch": [
+      77.833,
+      39.021
+    ],
+    "westVantage": [
+      24,
+      36
+    ]
+  },
+  "convoy": [],
+  "mapId": "act1-04-cte3",
+  "placements": {
+    "p-archer": "p-archer",
+    "p-mage": "p-mage"
+  },
+  "schemaVersion": 1,
+  "spawnSites": {
+    "siege-0/0": {
+      "kind": "hound",
+      "role": "R1",
+      "site": [
+        12,
+        70
+      ]
+    },
+    "siege-0/1": {
+      "kind": "hound",
+      "role": "R1",
+      "site": [
+        10.525,
+        71.351
+      ]
+    },
+    "siege-0/2": {
+      "kind": "boar",
+      "role": "R1",
+      "site": [
+        12.897,
+        67.182
+      ]
+    },
+    "siege-0/3": {
+      "kind": "boar",
+      "role": "R1",
+      "site": [
+        14.107,
+        72.749
+      ]
+    },
+    "siege-1/0": {
+      "kind": "crow",
+      "role": "R3",
+      "site": [
+        89,
+        15
+      ]
+    },
+    "siege-1/1": {
+      "kind": "crow",
+      "role": "R3",
+      "site": [
+        87.525,
+        16.351
+      ]
+    },
+    "siege-1/2": {
+      "kind": "crow",
+      "role": "R3",
+      "site": [
+        89.247,
+        12.182
+      ]
+    },
+    "siege-1/3": {
+      "kind": "bat",
+      "role": "R3",
+      "site": [
+        91.107,
+        17.749
+      ]
+    },
+    "siege-mid/0": {
+      "kind": "mourner",
+      "role": "R2",
+      "site": [
+        87,
+        68
+      ]
+    },
+    "siege-mid/1": {
+      "kind": "mourner",
+      "role": "R2",
+      "site": [
+        85.525,
+        69.351
+      ]
+    },
+    "siege-mid/2": {
+      "kind": "hound",
+      "role": "R2",
+      "site": [
+        87.247,
+        65.182
+      ]
+    },
+    "siege-mid/3": {
+      "kind": "hound",
+      "role": "R2",
+      "site": [
+        89.107,
+        70.749
+      ]
+    }
+  },
+  "stage": 4,
+  "triggerRadii": {},
+  "waveSites": {
+    "siege-0": [
+      [
+        12,
+        70
+      ],
+      [
+        10.525,
+        71.351
+      ],
+      [
+        12.897,
+        67.182
+      ],
+      [
+        14.107,
+        72.749
+      ]
+    ],
+    "siege-1": [
+      [
+        89,
+        15
+      ],
+      [
+        87.525,
+        16.351
+      ],
+      [
+        89.247,
+        12.182
+      ],
+      [
+        91.107,
+        17.749
+      ]
+    ],
+    "siege-mid": [
+      [
+        87,
+        68
+      ],
+      [
+        85.525,
+        69.351
+      ],
+      [
+        87.247,
+        65.182
+      ],
+      [
+        89.107,
+        70.749
+      ]
+    ]
+  }
+}

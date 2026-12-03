@@ -1,0 +1,51 @@
+[
+  {
+    "blockers": [],
+    "campaign": "UNVERIFIED",
+    "diagnostics": [
+      {
+        "hard": true,
+        "id": "gate-main",
+        "kind": "route",
+        "message": "허용 경로 안에서 양방향으로 걸을 수 있는 길을 찾지 못했습니다.",
+        "status": "fail"
+      },
+      {
+        "hard": true,
+        "id": "gate-main",
+        "kind": "routeConnected",
+        "message": "routeConnected",
+        "status": "fail"
+      }
+    ],
+    "expectedEnemy": 14,
+    "expectedSpawn": 12,
+    "failures": [],
+    "fallbackAnchors": [],
+    "issues": [],
+    "normalEnemies": 14,
+    "ok": false,
+    "placed": 27,
+    "seed": 129064,
+    "spawnCount": 12,
+    "stage": 4,
+    "strict": false
+  },
+  {
+    "blockers": [],
+    "campaign": "UNVERIFIED",
+    "diagnostics": [],
+    "expectedEnemy": 14,
+    "expectedSpawn": 12,
+    "failures": [],
+    "fallbackAnchors": [],
+    "issues": [],
+    "normalEnemies": 14,
+    "ok": true,
+    "placed": 27,
+    "seed": 129519,
+    "spawnCount": 12,
+    "stage": 4,
+    "strict": true
+  }
+]
