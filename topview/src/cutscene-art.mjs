@@ -46,12 +46,15 @@ function drawThread(line,from,to,sag,quiver=0){
   v.needsUpdate=true;line.visible=true;
 }
 
-export function createCutsceneArt(world,map,terrain,props,gateModel){
+export function createCutsceneArt(world,map,terrain,props,gateModel,cutawayMaterial){
   const group=new THREE.Group();
   group.name='Act 1 story props';world.add(group);
   const stage=map.meta.stage,gateAt=props.get(withdrawalGateId)?.transform;
   const gate=gateModel&&gateAt?gateModel.clone(true):null;
   if(gate){
+    gate.traverse(mesh=>{
+      if(mesh.isMesh)mesh.material=Array.isArray(mesh.material)?mesh.material.map(cutawayMaterial):cutawayMaterial(mesh.material);
+    });
     gate.position.copy(gateAt.at);gate.rotation.y=gateAt.yaw;
     gate.scale.set(gateAt.scale[0]*1.55/4.62,gateAt.scale[1],gateAt.scale[2]*.65);
     group.add(gate);
