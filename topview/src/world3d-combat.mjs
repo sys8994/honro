@@ -18,6 +18,7 @@ const dead=u=>u.dead||u.hp<=0||u.eaterCapturedBy||u.honroMonsterState?.mergedInt
 const point=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t});
 const worldPoint=({x,y,z})=>({x,y,z});
 const feetOffset=.034;
+const untimedFlight=1e6;
 // Authored envelopes in meters, checked against idle bone-weighted torso samples.
 const envelopes={
   seolo:[.02,1.76,.24],damheo:[.02,1.70,.24],hwigyeom:[.02,1.94,.27],sodan:[.02,1.62,.23],
@@ -440,7 +441,7 @@ export function withWorldCombat(Base,C,space,world){
       Object.assign(p,toLegacy(q));p.vx=v.vx*scale;p.vy=v.vy*scale;p.prevVy=p.vy;
       // Existing effects use these metadata flags to select their topview reaction.
       // Only an explicit Type B trigger supplies a timed arrival.
-      const seconds=policy.trigger!==undefined?(policy.triggerMin??policy.trigger)+(policy.trigger-(policy.triggerMin??policy.trigger))*clamp(power,0,1):1e6;
+      const seconds=policy.trigger!==undefined?(policy.triggerMin??policy.trigger)+(policy.trigger-(policy.triggerMin??policy.trigger))*clamp(power,0,1):untimedFlight;
       const endpoint={x:q.x+v.vx*Math.min(seconds,1.4),y:q.y+v.vy*Math.min(seconds,1.4),z:q.z};
       p.planar={mode:p.mode,seconds,goal:toLegacy(endpoint),lob:policy.altitude>=20,
         stop:policy.stopper,hit:policy.hit,response:policy.reaction,terminal:policy.terminal};
@@ -453,7 +454,11 @@ export function withWorldCombat(Base,C,space,world){
       // Older in-flight casts have no apex history. Keep the known launch/current height.
       if(p.skill==='S04'&&p.worldApex===undefined&&prev)
         p.worldApex=Math.max(p.launchXYZ?.z??prev.z,prev.z);
-      if(prev?.version===1&&prev.id===p.id&&prev.mode===p.mode)return;
+      if(prev?.version===1&&prev.id===p.id&&prev.mode===p.mode){
+        // Resume older 팔괘파 shots without their former time trigger.
+        if(p.mode==='waveBagua'&&p.planar?.seconds<untimedFlight)p.planar.seconds=untimedFlight;
+        return;
+      }
       const policy=this.policyFor(p);
       if(p.skill==='O01'&&p.equipment?.returning&&p.launchXYZ&&prev){
         const d=unitVector(sub(p.launchXYZ,prev)),at=add(prev,d,.075),speed=850/scale;
@@ -1662,7 +1667,7 @@ export function withWorldCombat(Base,C,space,world){
       finally{this.worldBlastFx=prior;}
     }
     finishPlanarFlight(p){
-      if(p.worldWave&&p.mode==='waveBagua')return this.resolveWorldSkill(p,this.worldWaveShape(p));
+      if(p.xyz&&p.mode==='waveBagua')return this.remove(p);
       return super.finishPlanarFlight(p);
     }
     impact(p,h){

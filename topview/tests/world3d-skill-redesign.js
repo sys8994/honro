@@ -39,17 +39,18 @@ async () => {
     return {e,b,caster,rows,id};
   }
 
-  function cast(f,angle,power,{resume=false,fixedDamage}={}){
+  function cast(f,angle,power,{resume=false,fixedDamage,savedPlanSeconds}={}){
     let {e,b,caster,id}=f;
     const shapeBefore=JSON.stringify(b),pred=e.predict(caster,C.SKILLS[id],angle,power);
     assert(JSON.stringify(b)===shapeBefore,'Preview mutated the fixture');
     assert(e.fire(id,angle,power),'Cast rejected: '+id);
     const first=b.projectiles[0],origin=first?.xyz&&{...first.xyz};
     if(first&&fixedDamage!==undefined){first.damage=fixedDamage;first.damageRoll=1;}
-    let shape,hits=[],contact,restored=false,parts=0,steps=0,zError=0,damageBeforeExpiry=false,childContacts=[];
+    let shape,hits=[],contact,firstContact,restored=false,parts=0,steps=0,zError=0,damageBeforeExpiry=false,childContacts=[];
     const watch=()=>{
       e.onEvent=ev=>{if(ev.name==='worldSkillShape')shape=JSON.parse(ev.text);};
       e.onWorldContact=(p,h)=>{
+        firstContact??=h;
         if(h.unit)contact=h;
         if(p.worldArrow==='seek')childContacts.push({id:p.id,target:h.unit?.id,terrain:h.terrain?.id});
       };
@@ -60,6 +61,7 @@ async () => {
     for(;steps<500&&(b.projectiles.length||e.active?.meleeAction);steps++){
       if(resume&&!restored&&b.projectiles[0]?.age>.43){
         const saved=JSON.parse(JSON.stringify(b));
+        if(savedPlanSeconds!==undefined)saved.projectiles[0].planar.seconds=savedPlanSeconds;
         e=new live.constructor(saved);b=e.b;watch();restored=true;
       }
       for(const p of b.projectiles){
@@ -71,7 +73,7 @@ async () => {
       else e.tick(dt);
     }
     assert(steps<500,'Unresolved '+id);
-    return {pred,shape,hits,contact,restored,parts,origin,steps,zError,damageBeforeExpiry,
+    return {pred,shape,hits,contact,firstContact,restored,parts,origin,steps,zError,damageBeforeExpiry,
       hp:Object.fromEntries(b.units.map(u=>[u.id,u.hp])),cast:b.cast,turned:first?.turned,end:first?.xyz,childContacts,
       orbitBlocked:first?.orbit?.blades.filter(blade=>blade.blocked).length};
   }
@@ -180,9 +182,39 @@ async () => {
       const preview=f.e.predict(f.caster,C.SKILLS.M15,0,power).spatialShape;
       assert(preview?.height===5,'No wall preview');
       const at=preview.at,target=point(at.x,at.y,at.z+1.2);
-      const shot=cast(fixture('M15',from,[{at:target,flying:true},{at:point(at.x+.1,at.y,at.z+6),flying:true}]),0,power);
-      assert(shot.shape?.kind==='baguaWall'&&shot.hits.map(h=>h.id).join(',')==='preview0',JSON.stringify(shot.hits));
-      return {shape:shot.shape,hits:shot.hits};
+      const oldTrigger=.49+.67*power;
+      const shot=cast(fixture('M15',from,[{at:target,flying:true},{at:point(at.x+.1,at.y,at.z+6),flying:true}]),
+        0,power,{resume:true,savedPlanSeconds:oldTrigger});
+      assert(shot.restored&&shot.firstContact?.worldSurface?.kind==='ground','Saved shot did not reach the ground');
+      assert(shot.shape?.kind==='baguaWall'&&near(shot.shape.at,shot.firstContact.worldSurface.point),'Ground burst left the contact point');
+      assert(near(shot.pred.spatialShape.at,shot.shape.at),'Forecast and restored impact diverged');
+      assert(shot.hits.map(h=>h.id).join(',')==='preview0'&&shot.hits[0].age>oldTrigger,JSON.stringify(shot.hits));
+      return {shape:shot.shape,hits:shot.hits,oldTrigger};
+    });
+
+    test('M15 bursts at the first wall or airborne target contact',()=>{
+      const wall=cast(fixture('M15',point(12,26)),0,.50);
+      const surface=wall.firstContact?.worldSurface;
+      assert(surface?.kind==='wall'&&near(wall.shape.at,surface.point),'Burst missed the wall surface');
+      assert(near(wall.pred.spatialShape.at,wall.shape.at),'Wall forecast diverged');
+      const air=cast(fixture('M15',point(8,23),[{at:point(11,23,.6),flying:true}]),0,.30);
+      assert(air.firstContact?.unit?.id==='preview0'&&air.pred.unit==='preview0','The airborne target did not stop the wave');
+      assert(air.shape.at.z>0&&near(air.shape.at,air.firstContact.xyz),'Air burst left the contact point');
+      assert(near(air.pred.spatialShape.at,air.shape.at)&&air.hits[0]?.id==='preview0','Air forecast or damage diverged');
+      return {wall:wall.shape.at,air:air.shape.at,hits:air.hits};
+    });
+
+    test('M15 still flies after the former full-charge trigger and bursts on water contact',()=>{
+      const shot=cast(fixture('M15',point(8,23)),0,1),surface=shot.firstContact?.worldSurface;
+      assert(shot.end.life>1.16&&surface?.kind==='water','The wave must reach the water after the old trigger');
+      assert(near(shot.shape.at,surface.point)&&near(shot.pred.spatialShape.at,shot.shape.at),'Water burst left the contact point');
+      return {flightSeconds:shot.end.life,at:shot.shape.at};
+    });
+
+    test('M15 expires without a burst or damage when it leaves the field without contact',()=>{
+      const shot=cast(fixture('M15',point(8,23)),180,1);
+      assert(!shot.firstContact&&!shot.shape&&!shot.pred.spatialShape&&!shot.hits.length,'A missed wave must not burst');
+      return {flightSeconds:shot.pred.time,end:shot.end};
     });
   }
 
