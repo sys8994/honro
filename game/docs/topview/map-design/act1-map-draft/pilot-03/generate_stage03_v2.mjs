@@ -64,7 +64,7 @@ function refine(map,receipt){
    const result=editor.preview(row);
    if(result.issue){reason=result.issue;continue;}
    writeMapRow(map,indexed,'entities',id,row);
-   editor.update([id],indexed);
+   editor.update(new Set([id]),indexed);
    rows.push({id,asset,requested:center,actual:[x,y],z:result.row.z,kind,team:row.team,shift:Math.hypot(dx,dy)});
    return true;
   }
@@ -99,7 +99,7 @@ function refine(map,receipt){
  return {rows,failures,removedWetOrInvalidScatter:[...wet],issues:editor.issues(),
   actors:rows.filter(r=>r.kind==='unit'),buildings:rows.filter(r=>r.kind==='doodad'&&catalog[r.asset]?.type==='building')};
 }
-for(const seed of [129173,129283,129063,129401,129519,129631]){
+for(const seed of [129519,129173]){
  const plan=structuredClone({...base,seed});
  const entry={seed};
  attempts.push(entry);
