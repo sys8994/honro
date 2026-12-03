@@ -92,13 +92,13 @@ async function draftCommand(command,args){
     out&&receiptFile&&resolve(out)===resolve(receiptFile))throw Error('Plan, HMAP 및 영수증은 서로 다른 경로를 사용하세요.');
   const {receipt,packet}=result;
   if(packet)receipt.packetRevision=await mapDraftPacketRevision(packet);
-  if(receiptFile)await writeFile(receiptFile,serializeCteMap(receipt));
+  if(receiptFile)await writeGenerated(receiptFile,serializeCteMap(receipt));
   if(!receipt.ok){
     if(!receiptFile)process.stdout.write(serializeCteMap(receipt));
     throw Error(receipt.diagnostics.filter(d=>d.hard&&d.status!=='pass')
       .map(d=>`${d.id} · ${d.message}`).join('\n')||'초안의 필수 조건이 충족되지 않았습니다.');
   }
-  if(out)await writeFile(out,serializeCteMap(result.map));
+  if(out)await writeGenerated(out,serializeCteMap(result.map));
   if(!out&&!receiptFile)process.stdout.write(serializeCteMap(receipt));
   else console.log(result.map.mapId,receipt.packetRevision??receipt.packetFingerprint??'valid');
 }
