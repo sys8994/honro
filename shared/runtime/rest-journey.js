@@ -29,15 +29,14 @@ function hasRest(id){id=Number(id);return !!data().at(id)&&data().transitionAfte
 function hubId(app){const id=active(app.profile)?.honroStage||data().next(app.profile)?.stageId;return id?data().places.filter(v=>v.stageId<=id&&hasRest(v.stageId)).at(-1)?.stageId:null;}
 function unspentGrowth(profile){return Object.keys(state(profile).newGrowth||{}).filter(cls=>{const h=profile.heroes[cls],cue=state(profile).newGrowth[cls];return h&&C.pointsLeft(h,cls)>0&&C.pointsSpent(h,cls)<cue.spent+cue.points;});}
 function chapterLabel(place){const st=H.stages.find(s=>s.id===(place.stageId||H.stages.at(-1).id));return `${st?.act||1}막 ${st?.actStage||st?.id||1}장`;}
-// Campaign presence follows authored and suspended rosters. The isolated Full 3D
-// debug rest exposes its prepared companions for inspection.
+// Keep the authored scene roster in both modes. Debug recruitment is for
+// preparation, practice and explicit party selection.
 function restPeople(app){const p=app.profile,id=restNext(app)?.stageId??null,b=p.honroBattle?.honroStage===id?p.honroBattle:null;
- const debugCrew=G.HonroMaintenance&&app.debugMode&&app.debugRestStage===id&&id<=10&&!b;
  const version=b?.honroSplit?.version??(G.HonroSplitCampaign?.legacy(p,id)?1:G.HonroSplitCampaign?.version);
  const map=G.HONRO_PROJECT?.stages.find(m=>Number(m.metadata?.stageId)===Number(id));
  const authored=id>=24&&id<=28?G.HonroSplitCampaign.roster(id,version):map?.units?map.units.filter(u=>u.team==='player').map(u=>u.kind):map?.playerRoster;
  const units=b?.units?.filter(u=>u.side===0&&!u.summoned&&!u.enthrall);
- return (p.recruited||[]).filter(cls=>H.hero[cls]&&(debugCrew||!authored||authored.includes(cls))&&(!units||units.some(u=>u.cls===cls))).map(cls=>{const u=units?.find(u=>u.cls===cls),v=!u&&id>=24&&id<=28?p.honroSplitCampaign?.vitals?.[cls]:null;return{cls,incapacitated:!canSuspend(p,b)&&!!(u?(u.dead||u.hp<=0):v&&(v.dead||v.hp<=0))};});
+ return (p.recruited||[]).filter(cls=>H.hero[cls]&&(!authored||authored.includes(cls))&&(!units||units.some(u=>u.cls===cls))).map(cls=>{const u=units?.find(u=>u.cls===cls),v=!u&&id>=24&&id<=28?p.honroSplitCampaign?.vitals?.[cls]:null;return{cls,incapacitated:!canSuspend(p,b)&&!!(u?(u.dead||u.hp<=0):v&&(v.dead||v.hp<=0))};});
 }
 function restDeparture(app,next){
  const b=active(app.profile),resume=canSuspend(app.profile,b);
@@ -109,6 +108,7 @@ function frame(app,dt){const m=app.restMotion;if(app.screen!=='rest'){if(m)stopM
 function renderRest(app){app.root.innerHTML=restMarkup(app);startMotion(app);}
 function showRest(app){
  if(G.HonroActEndings?.show(app))return;
+ if(G.HonroTopview?.cteCampaign&&!active(app.profile)&&!restNext(app))return showBook(app,'end');
  if(!state(app.profile).restStageId&&G.HonroSplitCampaign?.redirectRest(app))return;
  app.stopBattle();app.close();app.training=false;
  const p=app.profile,s=state(p),b=active(p),next=data().next(p),suspended=canSuspend(p,b);
@@ -154,6 +154,14 @@ function arrivalConversation(profile,id){
  return rows.map(([who,text],i)=>[who,text,{kind:'character',storyId,storyTitle:'모닥불 곁에서',rowId:`${storyId}:${i}`}]);
 }
 const arrivalTalkId=id=>`rest-arrival-talk-v1-${id??'end-40'}`;
+const tavernArrival='rest-interlude-v1-1-tavern';
+const stageArrivalId=stage=>stage===1&&G.HonroTopview?.cteCampaign?tavernArrival:`rest-interlude-v1-${stage??endStoryKey()}`;
+const tavernLines=[
+ ['설오','고향 사람들을 찾고 있습니다. 연목 나루에 홍만이라는 뱃사공이 있습니까?'],
+ ['주모','예, 고개를 넘으면 나루예요. 홍만 씨 배는 거기서 물으면 금세 찾을 겁니다.'],
+ ['주모','해 지기 전에 넘어요. 요새 들림이 잦아서, 쓰러진 짐승이 있어도 가까이 가면 안 돼요.'],
+ ['설오','일러 주셔서 고맙습니다. 아직 볕이 있을 때 가겠습니다.'],
+].map(([who,line],i)=>[who,line,{kind:'character',storyId:tavernArrival,storyTitle:'고개 아래 주막',rowId:`${tavernArrival}:${i}`}]);
 function arrivalLines(profile,id,description=true,evidenceRevision=0){if(G.HonroNarrativeCatalogue?.data.editorialVersion===2)return data().required(profile,id)||[];const place=id==null?data().ending:data().at(id);let lines=data().required(profile,id)||[];if(evidenceRevision===1&&id>=21&&place?.restDescription)lines=lines.filter(row=>row[0]!=='서술');return description&&place?.restDescription?[["서술",place.restDescription,{storyId:lines[0]?.[2]?.storyId,storyTitle:lines[0]?.[2]?.storyTitle,kind:'narration',presentation:'inline',restDescription:true}],...lines]:lines;}
 function startEntry(app,title){const id=`rest-interlude-v1-${app.stage.id}`,need=!app.profile.seen[id],context=need?(data().interlude?.(app.stage.id)||[]):[],lines=G.HonroObjectives.entry(app,{interlude:false});return G.HonroStory.start(app,[...(G.HonroStoryFraming?.arrival(app,context)||context),...lines],{title,after:'entry',journeyInterludeId:need?id:null});}
 function restoreStory(app){if(G.HonroAct23V4ReviewedChapters?.restoreRest(app))return true;const saved=state(app.profile).story;if(!saved)return false;
@@ -161,14 +169,17 @@ function restoreStory(app){if(G.HonroAct23V4ReviewedChapters?.restoreRest(app))r
  // still saved. Bind text to its original place; never regenerate a previous
  // place's dialogue from the new destination or let optional talk skip arrival.
  const nextStage=restNext(app)?.stageId??null,match=/^rest-(?:interlude|talk|arrival-talk)-v1-(\d+|end)(?:-|$)/.exec(saved.id||''),savedStage=saved.kind==='map'?(saved.completed>=H.stages.length?null:saved.completed+1):match?(match[1]==='end'?null:Number(match[1])):undefined;
- const completed=nextStage==null?H.stages.at(-1).id:nextStage-1,mapId=`map-story-v${G.HonroStoryContent.version}-${completed}`,arrivalId=`rest-interlude-v1-${nextStage??endStoryKey()}`;
+ const completed=nextStage==null?H.stages.at(-1).id:nextStage-1,mapId=`map-story-v${G.HonroStoryContent.version}-${completed}`,arrivalId=stageArrivalId(nextStage);
  const requiredPending=nextStage===data().next(app.profile)?.stageId&&((!app.profile.seen[mapId]&&prelude(completed).length)||!app.profile.seen[arrivalId]&&(!(G.HonroAct23V4Reviewed?.provider?.(nextStage)?.enabled()||G.HonroAct23V4Reviewed?.enabledFor?.(nextStage))||arrivalLines(app.profile,nextStage).length>0)||!app.profile.seen[arrivalTalkId(nextStage)]&&arrivalConversation(app.profile,nextStage).length>0);
  if(savedStage!==nextStage||(saved.stageId!==undefined&&saved.stageId!==savedStage)||(saved.kind==='optional'&&requiredPending)){state(app.profile).story=null;app.persist();return false;}
- let lines;if(saved.kind==='map')lines=prelude(saved.completed);else if(saved.kind==='optional')lines=optionalLines(app,saved.cls,nextStage);else if(saved.kind==='arrival-talk')lines=arrivalConversation(app.profile,nextStage);else lines=arrivalLines(app.profile,data().next(app.profile)?.stageId??null,saved.description===true,saved.evidenceRevision||0);if(!lines?.length){state(app.profile).story=null;return false;}return G.HonroStory.start(app,lines,{id:saved.id,index:saved.index||0,title:location(app.profile).restName,after:'rest',restKind:saved.kind,restClass:saved.cls,restCompleted:saved.completed,restDescription:saved.description===true,restEvidenceRevision:saved.evidenceRevision||0});}
-function nextStory(app){if(app.debugMode&&app.debugRestStage)return false;if(app.screen!=='rest'||app.dialogue||canSuspend(app.profile))return false;if(restNext(app)?.stageId!==data().next(app.profile)?.stageId){const saved=state(app.profile).story;if(saved?.kind!=='optional')return false;return restoreStory(app);}if(restoreStory(app))return true;if(G.HonroAct23V4ReviewedChapters?.rest(app))return true;const p=app.profile,next=data().next(p),completed=next?next.stageId-1:H.stages.at(-1).id,mapId=`map-story-v${G.HonroStoryContent.version}-${completed}`,mapLines=prelude(completed);
+ if(arrivalId===tavernArrival&&saved.kind==='arrival'&&saved.id!==tavernArrival){state(app.profile).story=null;return false;}
+ let lines;if(saved.id===tavernArrival)lines=tavernLines;else if(saved.kind==='map')lines=prelude(saved.completed);else if(saved.kind==='optional')lines=optionalLines(app,saved.cls,nextStage);else if(saved.kind==='arrival-talk')lines=arrivalConversation(app.profile,nextStage);else lines=arrivalLines(app.profile,nextStage,saved.description===true,saved.evidenceRevision||0);if(!lines?.length){state(app.profile).story=null;return false;}return G.HonroStory.start(app,lines,{id:saved.id,index:saved.index||0,title:restNext(app)?.restName??location(app.profile).restName,after:'rest',restKind:saved.kind,restClass:saved.cls,restCompleted:saved.completed,restDescription:saved.description===true,restEvidenceRevision:saved.evidenceRevision||0});}
+function nextStory(app){if(app.screen!=='rest'||app.dialogue||canSuspend(app.profile))return false;const next=restNext(app);
+ if(stageArrivalId(next?.stageId)===tavernArrival&&!app.profile.seen[tavernArrival]&&G.HonroTopview.restReady?.(app)!==true)return false;
+ if(!app.debugMode&&next?.stageId!==data().next(app.profile)?.stageId){const saved=state(app.profile).story;if(saved?.kind!=='optional')return false;return restoreStory(app);}if(restoreStory(app))return true;if(G.HonroAct23V4ReviewedChapters?.rest(app))return true;const p=app.profile,completed=next?next.stageId-1:H.stages.at(-1).id,mapId=`map-story-v${G.HonroStoryContent.version}-${completed}`,mapLines=prelude(completed);
  if(mapLines?.length&&!p.seen[mapId])return G.HonroStory.start(app,mapLines,{id:mapId,index:p.honroMapStory?.id===mapId?p.honroMapStory.index:0,title:location(p).restName,after:'rest',restKind:'map',restCompleted:completed});
- const stageId=next?.stageId??null,id=`rest-interlude-v1-${next?.stageId||endStoryKey()}`;
- if(!p.seen[id]){const lines=arrivalLines(p,stageId,true,p.honroEvidenceRevision||0);if(lines.length&&G.HonroStory.start(app,lines,{id,title:location(p).restName,after:'rest',restKind:'arrival',restDescription:true,restEvidenceRevision:p.honroEvidenceRevision||0}))return true;}
+ const stageId=next?.stageId??null,id=stageArrivalId(stageId);
+ if(!p.seen[id]){const lines=id===tavernArrival?tavernLines:arrivalLines(p,stageId,true,p.honroEvidenceRevision||0);if(lines.length&&G.HonroStory.start(app,lines,{id,title:next?.restName??location(p).restName,after:'rest',restKind:'arrival',restDescription:true,restEvidenceRevision:p.honroEvidenceRevision||0}))return true;}
  const talkId=arrivalTalkId(stageId),talk=p.seen[talkId]?[]:arrivalConversation(p,stageId);
  return !!talk.length&&G.HonroStory.start(app,talk,{id:talkId,title:location(p).restName,after:'rest',restKind:'arrival-talk'});
 }
@@ -180,6 +191,7 @@ function focusRestAction(app,selector){
 function finishStory(app,d){
  if(app.screen!=='rest'||d.after!=='rest')return false;
  const s=state(app.profile);s.story=null;
+ if(d.id===tavernArrival)app.profile.seen['rest-interlude-v1-1']=true;
  if(d.restKind==='optional'){
   s.talked[d.id]=true;app.persist();app.root.innerHTML=restMarkup(app);startMotion(app);
   focusRestAction(app,`[data-action="rest-talk"][data-class="${d.restClass}"]`);
@@ -265,10 +277,12 @@ function bookDestination(app,selected,endSelected){
  const id=selected.stageId,rest=hasRest(id),floating=!!bookOverlay(app);
  const saved=active(app.profile)?.honroStage===id&&hubEnabled();
  const here=floating&&restNext(app)?.stageId===id&&hubEnabled();
- const label=saved?'전투 재개':here?'여정첩 닫기':endSelected||rest?'휴식터로':hubEnabled()&&app.profile.cleared[id]?'다시 걷기':'진입';
+ const label=saved?'전투 재개':endSelected||rest?'휴식터로':hubEnabled()&&app.profile.cleared[id]?'다시 걷기':'진입';
  const note=hubEnabled()&&!endSelected?[here?'현재 휴식터':null,status(app.profile,selected),rest?(here?null:'휴식터 있음'):'휴식 없이 이어지는 장입니다'].filter(Boolean).join(' · '):endSelected?'막 끝 · 휴식':status(app.profile,selected);
- const action=saved?'data-action="continue"':here?'data-journey-close':`data-action="journey-travel" data-id="${endSelected?'end':id}"`;
- return `<div><h2>${esc(selected.place)}</h2><p>${esc(note)}</p></div>${bookRecords(app,id)}<button class="primary" ${action}>${label}</button>`;
+ const action=saved?'data-action="continue"':`data-action="journey-travel" data-id="${endSelected?'end':id}"`;
+ const canEnter=!here||saved;
+ const exitOnly=endSelected&&G.HonroTopview?.cteCampaign;
+ return `<div><h2>${esc(selected.place)}</h2><p>${esc(note)}</p></div>${bookRecords(app,id)}${canEnter&&!exitOnly?`<button class="primary" ${action}>${label}</button>`:''}`;
 }
 function bookMarkup(app){
  const p=app.profile,d=data(),act=app.journeyAct||actOf(currentId(p)),def=mapDefinition(act),finished=!active(p)&&!d.next(p),allowed=actOpen(p,act,app.debugMode),places=allowed?actPlaces(act):[],visible=places.filter(v=>unlocked(p,v,app.debugMode)),endSelected=app.journeySelection==='end'&&finished&&act===actOf(d.ending.stageId);
@@ -461,7 +475,6 @@ function discardBattle(app){
  delete state(app.profile).pendingDirect;app.honroRouteRetry=null;app.dirty=false;app.persist();
 }
 function launch(app,id,kind){
- if(G.HonroCampaignEntry?.defer(app,id,()=>launch(app,id,kind)))return;
  // App.launch commits the new battle after mounting. Keep the previous
  // snapshot present through preparation and growth reconciliation.
  if(hubEnabled()){
@@ -469,6 +482,7 @@ function launch(app,id,kind){
   if(!G.HonroTopview?.beginRestDeparture?.(app,id,kind,commit))commit();
   return;
  }
+ if(G.HonroCampaignEntry?.defer(app,id,()=>launch(app,id,kind)))return;
 app.pendingJourneyLaunch=null;delete state(app.profile).pendingDirect;delete state(app.profile).restStageId;const split=app.profile.honroSplitCampaign;if(split&&!split.finished&&id!==split.stage&&id!==split.nextStage)delete app.profile.honroSplitCampaign;app.launch(id);app.journeyInputAfter=performance.now()+400;if(app.engine&&!app.training){app.engine.b.honroJourneyReplay=kind==='replay';app.profile.honroBattle=clone(app.engine.b);app.persist();}}
 function travel(app,id){if(app.screen==='journey'&&id==='end'&&app.journeySelection==='end'&&!data().next(app.profile)&&!active(app.profile))return requestMove(app,{action:'rest',id:null});if(app.screen!=='journey'||+app.journeySelection!==Number(id)||!canTravel(app,id))return;if(hasRest(id))return hubEnabled()?enterRest(app,Number(id)):requestMove(app,{action:'rest',id:Number(id)});return requestLaunch(app,id,app.profile.cleared[id]?'replay':'next');}
 function returnFromPractice(app){
@@ -479,6 +493,17 @@ function returnFromPractice(app){
  app.screen='rest';renderRest(app);app.updateAudio();
 }
 function enterRest(app,id){app.journeyInputAfter=performance.now()+400;app.close();const s=state(app.profile);s.restStageId=id||null;if(app.debugMode){app.debugRestStage=id||null;app.prepareDebugCamp();}showRest(app);}
+function debugOpening(app){
+ if(!app.debugMode||app.screen!=='title')return false;
+ return G.HonroCampaignStills?.openFresh(app,()=>{
+  const p=app.profile,s=state(p);
+  p.honroBattle=null;p.saved=null;p.lastStage=1;p.mapNode=1;
+  delete p.honroMapRestart;delete p.honroActEnding;delete p.honroMapStory;
+  delete p.honroCampPending;delete s.story;delete s.pendingDirect;
+  G.HonroTopview?.rearmDebugHints?.(app);
+  enterRest(app,1);
+ },{debugReplay:true});
+}
 function requestRest(app){
  if(G.HonroActEndings?.show(app))return;
  if(G.HonroCampaignStills?.openFresh(app,()=>requestRest(app)))return;
@@ -547,7 +572,7 @@ function confirmLaunch(app){
  app.pendingJourneyLaunch=null;discardBattle(app);executeMove(app,pending);
 }
 function observeGrowth(app,b){
- if(!b||b.honroJourneyReplay||app.debugMode||b.honroCustom||app.training)return;
+ if(!b||b.honroJourneyReplay||app.debugMode&&!G.HonroTopview?.cteCampaign||b.honroCustom||app.training)return;
  const s=state(app.profile),session=b.session||`${b.honroStage||app.stage?.id}:${JSON.stringify(b.startXP||{})}`;
  if(s.growthObserved?.session!==session)s.growthObserved={session,earned:{}};
  const observed=s.growthObserved.earned,cues=s.newGrowth??={};
@@ -556,5 +581,5 @@ function observeGrowth(app,b){
 function recordOutcome(app,won){const b=app.engine?.b;observeGrowth(app,b);if(!won||b?.honroJourneyReplay)return;const next=data().next(app.profile),s=state(app.profile);if(next?.stageId===app.stage.id+1&&data().transitionAfter(app.stage.id)==='direct')s.pendingDirect=next.stageId;else delete s.pendingDirect;}
 function resultLabel(app){if(app.customMap)return '원래 여정으로 돌아가기';const splitLabel=G.HonroSplitCampaign?.resultLabel(app);if(splitLabel)return splitLabel;if(app.engine?.b.phase==='lost')return '쉼터로 돌아가기';const next=data().next(app.profile);return app.engine?.b.honroJourneyReplay?'여정첩으로':next&&next.stageId===app.stage.id+1&&data().transitionAfter(app.stage.id)==='direct'?`${towards(next.place)} 이어 걷기`:'다음 쉼터로';}
 function resultContinue(app){G.HonroRouteBranches?.continueFrom(app);if(G.HonroSplitCampaign?.resultContinue(app))return;if(!app.engine||!app.done)return;const b=app.engine.b,won=b.phase==='won',id=app.stage.id,replay=b.honroJourneyReplay;app.engine=null;app.profile.honroBattle=null;delete state(app.profile).restStageId;app.close();if(won)app.debugRestStage=null;if(replay)return hubEnabled()&&b.honroJourneyReplayHub?enterRest(app,b.honroJourneyReplayHub):showBook(app,id);const next=data().next(app.profile);if(won&&next?.stageId===id+1&&data().transitionAfter(id)==='direct')return launch(app,next.stageId,'next');return showRest(app);}
-G.HonroRestJourney={state,hubEnabled,canSuspend,location,active,currentId,towards,chapterLabel,actOpen,actOf,hasRest,restNext,travel,requestRest,arrivalLines,unspentGrowth,observeGrowth,mountRestCamera,startEntry,restMarkup,restPeople,drawPeople,drawActor,restGeometry,layoutRest,startMotion,stopMotion,frame,showRest,nextStory,saveStory,finishStory,talk,bookMarkup,showBook,selectBook,captureBook,restoreBook,zoomBook,fitBook,revealBook,requestLaunch,confirmLaunch,recordOutcome,resultLabel,resultContinue,returnFromPractice};
+G.HonroRestJourney={state,hubEnabled,canSuspend,location,active,currentId,towards,chapterLabel,actOpen,actOf,hasRest,restNext,travel,requestRest,debugOpening,arrivalLines,unspentGrowth,observeGrowth,mountRestCamera,startEntry,restMarkup,restPeople,drawPeople,drawActor,restGeometry,layoutRest,startMotion,stopMotion,frame,showRest,nextStory,saveStory,finishStory,talk,bookMarkup,showBook,selectBook,captureBook,restoreBook,zoomBook,fitBook,revealBook,requestLaunch,confirmLaunch,recordOutcome,resultLabel,resultContinue,returnFromPractice};
 })(globalThis);

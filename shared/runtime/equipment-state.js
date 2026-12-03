@@ -44,10 +44,11 @@ function farewellEquipmentSnapshot(p,b,u){
  const stored=b.heroes?.[u.cls]?.equipmentIds;
  return Array.isArray(stored)&&stored.length===u.equipmentIds.length&&stored.every((id,i)=>id===u.equipmentIds[i]&&p.equipment.ownedItemIds.includes(id));
 }
-function migrate(p){
+function migrate(p,{debug=false}={}){
  const legacy=!p.equipment;if(legacy){p.equipment=empty();recruitFacts(p);for(const [id,stage]of Object.entries({...clears,...mandatory}))if(p.cleared[stage])grant(p,id);}else validate(p.equipment);
  for(const b of [p.saved,p.honroBattle].filter(Boolean)){const seen=new Set();for(const cls of classes)if(b.heroes?.[cls]?.equipmentIds)C.validateEquipmentIds(b.heroes[cls].equipmentIds,cls);for(const u of b.units||[])if(u.equipmentIds){C.validateEquipmentIds(u.equipmentIds,u.cls);if(u.equipmentIds.length&&!C.equipmentActor(u)&&!farewellEquipmentSnapshot(p,b,u))throw Error('NPC 장비 오류');for(const id of u.equipmentIds){if(seen.has(id))throw Error('중복 장비 오류');seen.add(id);}}}
- if(p.equipment.debug)throw Error('디버그 장비는 정상 기록으로 불러올 수 없습니다.');collectAct5Clears(p);validate(p.equipment);sync(p);return p;
+ if(!!p.equipment.debug!==debug)throw Error('장비 기록의 플레이 모드가 일치하지 않습니다.');
+ if(!debug)collectAct5Clears(p);validate(p.equipment);sync(p);return p;
 }
 function fresh(p){p.equipment=empty();p.equipment.initialAutoEquip=true;p.equipment.basicPrepared=[];return p;}
 function debug(p){const equipped=clone(p.equipment.equippedByClass);p.equipment=empty();p.equipment.equippedByClass=equipped;p.equipment.debug=true;p.equipment.ownedItemIds=C.EQUIPMENT_ITEMS.map(i=>i.itemId);sync(p);return p;}
@@ -55,7 +56,8 @@ function transaction(app,change){
  if(app.equipmentBusy||app.customMap||app.training||G.HONRO_EMBEDDED||app.profileStore?.locked)return false;
  app.equipmentBusy=true;try{const candidate=clone(app.profile),b=app.engine?.b;if(b&&b.mode==='campaign'&&!b.honroCustom&&!app.done){G.HonroProgression.syncRoster(candidate,b);candidate.honroBattle=clone(b);}
  const changed=change(candidate);if(!changed)return false;sync(candidate);validate(candidate.equipment);
- if(!app.debugMode&&!app.profileStore.save(candidate)){app.equipmentSaveFailed=true;app.notify?.('장비 기록을 저장하지 못했습니다. 다시 시도해 주세요.');return false;}
+ const store=app.activeProfileStore?.()??app.profileStore;
+ if(!store.save(candidate)){app.equipmentSaveFailed=true;app.notify?.('장비 기록을 저장하지 못했습니다. 다시 시도해 주세요.');return false;}
  app.profile=candidate;if(!app.debugMode)app.normalProfile=candidate;if(app.equipmentSaveFailed){app.equipmentSaveFailed=false;app.notify?.('장비 기록을 저장했습니다.');}return true;
  }finally{app.equipmentBusy=false;}
 }
@@ -82,13 +84,13 @@ function collect(p,b,{won=false,initial=false}={}){let changed=recruitFacts(p);c
 // ordinary persist may succeed after the ownership transaction failed. These
 // run-local facts never select alternatives or apply equipment effects.
 function capture(app,options={}){
- const b=app.engine?.b;if(app.debugMode||app.training||app.customMap||G.HONRO_EMBEDDED||!b||b.mode!=='campaign'||b.honroCustom)return false;
+ const b=app.engine?.b;if(app.debugMode&&!G.HonroTopview?.cteCampaign||app.training||app.customMap||G.HONRO_EMBEDDED||!b||b.mode!=='campaign'||b.honroCustom)return false;
  const p=app.profile,probe={...p,equipment:clone(p.equipment)};collect(probe,b,options);let changed=false;
  for(const id of Object.keys(probe.equipment.rewardLedger))if(!p.equipment.rewardLedger[id]||p.equipment.rewardLedger[id].state==='eligible'){p.equipment.eligibleEventIds??=[];if(!p.equipment.eligibleEventIds.includes(id)){p.equipment.eligibleEventIds.push(id);changed=true;}}
  return changed;
 }
-function observe(app,options={}){if(app.debugMode||app.customMap||app.training||G.HONRO_EMBEDDED)return false;const b=app.engine?.b||options.battle;if(b?.honroCustom||b&&b.mode!=='campaign')return false;return transaction(app,p=>collect(p,b,options));}
-function choose(app,eventId,itemId){return transaction(app,p=>{const eq=p.equipment,e=events.get(eventId),r=eq.rewardLedger[eventId];if(!publicEvent(e)||!e.choiceGroup||r?.state!=='pending'||!e.itemIds.includes(itemId))return false;r.state='committed';r.selectedItemId=itemId;r.notified=false;eq.ownedItemIds.push(itemId);return true;});}
+function observe(app,options={}){if(app.debugMode&&!G.HonroTopview?.cteCampaign||app.customMap||app.training||G.HONRO_EMBEDDED)return false;const b=app.engine?.b||options.battle;if(b?.honroCustom||b&&b.mode!=='campaign')return false;return transaction(app,p=>collect(p,b,options));}
+function choose(app,eventId,itemId){return transaction(app,p=>{const eq=p.equipment,e=events.get(eventId),r=eq.rewardLedger[eventId];if(!publicEvent(e)||!e.choiceGroup||r?.state!=='pending'||!e.itemIds.includes(itemId))return false;r.state='committed';r.selectedItemId=itemId;r.notified=false;if(!eq.ownedItemIds.includes(itemId))eq.ownedItemIds.push(itemId);return true;});}
 function equipLockReason(app){
  if(app.training)return '허공터에서는 교환할 수 없습니다.';
  if(app.customMap)return '사용자 맵에서는 교환할 수 없습니다.';

@@ -184,7 +184,7 @@ window.addEventListener('keydown',event=>{
 },{capture:true});
 function contextual(app,ui,hints){
   const e=app.engine,b=e.b;
-  if(!hints.on||app.debugMode||!hints.relearn&&(b.honroStage!==1||app.training||app.profile.cleared[1])){ui.guide.hidden=true;return;}
+  if(!hints.on||!hints.relearn&&(b.honroStage!==1||app.training||app.profile.cleared[1]&&!app.debugMode)){ui.guide.hidden=true;return;}
   const travelled=ui.moveStart;
   if(travelled&&e.unit(travelled.id)?.tvStride>travelled.stride+2)complete(hints,'move');
   const fired=b.shots>(hints.relearn?ui.shotStart:0);
@@ -202,16 +202,24 @@ function contextual(app,ui,hints){
   showHint(ui.guide,active?pending:null,hints,!!ui.aim3d);
 }
 function mountAim3dSettings(app){
-  if(app.modalKind!=='settings-dialog'||app.settingsPage!=='play')return;
+  if(app.modalKind!=='settings-dialog'||!['camera','controls'].includes(app.settingsPage))return;
   const body=app.modal.querySelector('.menu-body');
-  if(!body||body.querySelector('#aim3d-auto-view'))return;
+  if(!body||body.querySelector('#aim3d-auto-view, #aim3d-pc-aim'))return;
   const area=document.createElement('section'),settings=app.profile.settings;
+  area.className='menu-group';
+  if(app.settingsPage==='controls'){
+    area.innerHTML='<h3>마우스</h3><div class="setting"><label for="aim3d-pc-aim">PC 조준 방식</label><select id="aim3d-pc-aim"><option value="drag">드래그</option><option value="fps">마우스 직접 조준</option></select></div>';
+    const pc=area.querySelector('select');
+    pc.value=settings.aim3dPcAim==='fps'?'fps':'drag';
+    pc.onchange=()=>app.setViewPreference('aim3dPcAim',pc.value);
+    body.prepend(area);
+    return;
+  }
   area.innerHTML=`<div class="setting"><label for="aim3d-auto-view">이동·조준 시점 자동 전환</label><input id="aim3d-auto-view" type="checkbox"></div>
     <div class="setting"><span id="aim3d-shoulder-label">포격 카메라 위치</span><div class="aim3d-shoulder" role="group" aria-labelledby="aim3d-shoulder-label">
       <button type="button" value="left">왼쪽</button><button type="button" value="right">오른쪽</button>
     </div></div>
-    <div class="setting"><label for="aim3d-flight-camera">발사 카메라</label><select id="aim3d-flight-camera"><option value="tactical">전술 추적</option><option value="chase">투사체 동행</option></select></div>
-    <div class="setting"><label for="aim3d-pc-aim">PC 조준 방식</label><select id="aim3d-pc-aim"><option value="drag">기존(드래그)</option><option value="fps">마우스 직접 조준(FPS)</option></select></div>`;
+    <div class="setting"><label for="aim3d-flight-camera">발사 카메라</label><select id="aim3d-flight-camera"><option value="tactical">전술 추적</option><option value="chase">투사체 동행</option></select></div>`;
   const toggle=area.querySelector('#aim3d-auto-view');
   toggle.checked=settings.aim3dAutoView!==false;
   toggle.onchange=()=>app.setViewPreference('aim3dAutoView',toggle.checked);
@@ -225,18 +233,17 @@ function mountAim3dSettings(app){
     showShoulder();
   };
   showShoulder();
-  const flight=area.querySelector('#aim3d-flight-camera'),pc=area.querySelector('#aim3d-pc-aim');
+  const flight=area.querySelector('#aim3d-flight-camera');
   flight.value=settings.aim3dFlightCamera==='chase'?'chase':'tactical';
-  pc.value=settings.aim3dPcAim==='fps'?'fps':'drag';
   flight.onchange=()=>app.setViewPreference('aim3dFlightCamera',flight.value);
-  pc.onchange=()=>app.setViewPreference('aim3dPcAim',pc.value);
   body.append(area);
 }
 function mountGuideSettings(app,hints){
-  if(app.modalKind!=='settings-dialog'||app.settingsPage!=='play'||app.practiceProfile)return;
+  if(app.modalKind!=='settings-dialog'||app.settingsPage!=='guidance'||app.practiceProfile)return;
   const root=app.modal.querySelector('.menu-body');
   if(!root||root.querySelector('[data-ui1-hints]'))return;
   const area=document.createElement('section');
+  area.className='menu-group';
   area.innerHTML='<div class="setting"><label for="ui1-hints">상황별 조작 안내</label><input id="ui1-hints" type="checkbox" data-ui1-hints></div><button type="button" class="menu-row" data-ui1-reset>조작 안내 다시 배우기 <b aria-hidden="true">↺</b></button>';
   root.append(area);
   const toggle=area.querySelector('input');toggle.checked=hints.on;
@@ -356,10 +363,7 @@ function mountRest(app,screen){
   }
   targets.append(response);old.replaceWith(targets);
   landscape.querySelector('[data-rest-center]')?.remove();
-  landscape.addEventListener('wheel',event=>{
-    if(app.dialogue||app.modal.classList.contains('open')||!app.ui2Rest?.renderer)return;
-    event.preventDefault();app.ui2Rest.renderer.zoom(event.deltaY);
-  },{passive:false});
+  restOrbit(app,landscape);
   const depart=landscape.querySelector('.rest-next:not(:disabled)');
   if(depart&&!G.HonroRestJourney.hubEnabled())depart.textContent='출정';
   const returned=app.restReturnView;
@@ -370,23 +374,66 @@ function mountRest(app,screen){
   if(rest&&(rest.stage!==stage||rest.cast!==cast||rest.renderer?.released)){rest.renderer?.dispose();rest=null;}
   if(!rest){
     const view=section('ui2-rest-view'),status=section('ui2-rest-status');
-    const canvas=document.createElement('canvas');canvas.className='ui2-rest-canvas';canvas.setAttribute('aria-hidden','true');
-    status.setAttribute('role','status');status.textContent='쉼터를 준비하는 중';view.append(canvas,status);
+    status.setAttribute('role','status');status.hidden=true;view.append(status);
     rest={view,renderer:null,mode:'rest',parent:landscape,controls:null,stage,cast};app.ui2Rest=rest;
-    import('./ui2-rest.mjs').then(module=>module.buildRestView(app,rest,canvas)).then(renderer=>{
-      if(app.ui2Rest!==rest){renderer?.dispose();return;}
-      rest.renderer=renderer;renderer?.attach(rest.parent,rest.mode,rest.controls);
-      if(Number.isFinite(returned?.zoom))renderer?.setZoom(returned.zoom);
-    }).catch(error=>{
-      if(app.ui2Rest!==rest)return;
-      console.error('Full 3D rest view',error);
-      status.textContent='쉼터를 그릴 수 없습니다';view.dataset.ready='failed';
-    });
+    const load=()=>{
+      status.hidden=true;delete view.dataset.ready;
+      const slow=setTimeout(()=>{
+        status.textContent='쉼터 응답이 늦어지고 있습니다.';
+        status.hidden=false;
+      },6500);
+      import('./ui2-rest.mjs').then(module=>module.buildRestView(app,rest)).then(renderer=>{
+        if(app.ui2Rest!==rest){renderer?.dispose();return;}
+        rest.renderer=renderer;renderer?.attach(rest.parent,rest.mode,rest.controls);
+        if(Number.isFinite(returned?.zoom))renderer?.setZoom(returned.zoom);
+      }).catch(error=>{
+        if(app.ui2Rest!==rest)return;
+        console.error('Full 3D rest view',error);
+        const retry=document.createElement('button');
+        retry.type='button';retry.textContent='다시 시도';retry.onclick=load;
+        status.replaceChildren('쉼터를 불러올 수 없습니다. ',retry);status.hidden=false;view.dataset.ready='failed';
+      }).finally(()=>clearTimeout(slow));
+    };
+    load();
   }
+  targets.inert=rest.view.dataset.ready!=='true';
+  if(actions)actions.inert=targets.inert;
   updateRestView(rest,landscape,'rest',{people,talks,fire,targets,objects,activateObjects});
   if(returned){if(Number.isFinite(returned.zoom))rest.renderer?.setZoom(returned.zoom);
     landscape.querySelector('[data-action="training"]')?.focus({preventScroll:true});}
   return true;
+}
+
+function restOrbit(app,landscape){
+  const pointers=new Map();
+  let dragged=false;
+  const renderer=()=>app.screen==='rest'&&!app.dialogue&&!app.modal.classList.contains('open')&&
+    !app.ui2Rest?.view.hasAttribute('data-departing')&&app.ui2Rest?.renderer;
+  const gap=()=>{const [a,b]=pointers.values();return b?Math.hypot(a.x-b.x,a.y-b.y):0;};
+  landscape.addEventListener('pointerdown',event=>{
+    if(event.button!==0||!renderer()||event.target.closest('button, a'))return;
+    if(!pointers.size)dragged=false;
+    if(pointers.size>=2)return;
+    pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+    landscape.setPointerCapture(event.pointerId);
+  });
+  landscape.addEventListener('pointermove',event=>{
+    const pose=renderer(),point=pointers.get(event.pointerId);
+    if(!pose||!point)return;
+    const before=gap(),dx=event.clientX-point.x,dy=event.clientY-point.y;
+    if(!before&&!dragged&&Math.hypot(dx,dy)<4)return;
+    dragged=true;
+    point.x=event.clientX;point.y=event.clientY;
+    if(before>0)pose.setZoom(pose.zoomLevel*Math.max(8,gap())/Math.max(8,before));
+    else pose.orbit(dx,dy);
+  });
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])
+    landscape.addEventListener(type,event=>pointers.delete(event.pointerId));
+  landscape.addEventListener('wheel',event=>{
+    const pose=renderer();
+    if(!pose)return;
+    event.preventDefault();pose.zoom(event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?landscape.clientHeight:1));
+  },{passive:false});
 }
 
 function updateRestView(rest,parent,mode,controls=null){
@@ -424,7 +471,7 @@ function mountMaintenanceRest(layer,rest,cls){
   if(changed)rest.renderer?.refresh();
 }
 
-function presentationTransitions(app,hints){
+function presentationTransitions(app,hintsFor){
   let first=app.root.firstElementChild;
   let fromPrologue=false;
   let prologuePress=false;
@@ -442,6 +489,7 @@ function presentationTransitions(app,hints){
     if(!screen||screen===first)return;
     first=screen;
     if(screen.matches('.rest-screen')){
+      const hints=hintsFor(app);
       const fire=screen.querySelector('.rest-fire');
       const spatial=screen.matches('.ui2-rest')||mountRest(app,screen);
       if(!spatial&&fire&&hints.on&&app.profile.cleared[1]&&!hints.done.has('camp')){
@@ -496,12 +544,22 @@ function cinematic(app,shot){
 }
 export function bindUi(product){
   const configure=product.configure,aim3d=!product.review;
-  const hints=loadHints(product.storageKey(hintKey));
+  const modeHints=new Map();
+  const hintsFor=app=>{
+    const key=product.storageKey(hintKey+(app.debugMode?'-debug':''));
+    if(!modeHints.has(key))modeHints.set(key,loadHints(key));
+    return modeHints.get(key);
+  };
+  product.rearmDebugHints=app=>{
+    const hints=hintsFor(app);
+    hints.done.clear();
+    storeHints(hints);
+  };
   if(aim3d){
     product.helpControls=aim3dHelp;
     product.renderAim3dHud=renderAim3dHud;
   }
-  if(!product.cteLab&&!product.cteEditorTest)G.HonroMaintenance={
+  if(!product.cteEditorTest)G.HonroMaintenance={
     active:maintenanceActive, render:renderMaintenance, handle:handleMaintenance,
     key:maintenanceKey, tick:tickMaintenance, skillTile
   };
@@ -515,21 +573,9 @@ export function bindUi(product){
   product.configure=App=>{
     configure(App);
     const P=App.prototype;
-    const {bind,mount,stopBattle,updateHUD,updateChargeDisplay,open,showCamp,showTitle}=P;
-    if(aim3d&&product.aim3dRevision)P.showTitle=function(...args){
-      const result=showTitle.apply(this,args);
-      const footer=this.root.querySelector('.honro-title .footer');
-      if(footer&&!footer.querySelector('.aim3d-build')){
-        const label=document.createElement('span');label.className='aim3d-build';
-        const revision=product.aim3dRevision;
-        label.textContent='AIM-3D 실험판 · '+revision.slice(0,7);
-        label.title=revision;
-        footer.prepend(label);
-      }
-      return result;
-    };
+    const {bind,mount,stopBattle,updateHUD,updateChargeDisplay,open,showCamp}=P;
     P.bind=function(...args){
-      const result=bind.apply(this,args);presentationTransitions(this,hints);
+      const result=bind.apply(this,args);presentationTransitions(this,hintsFor);
       this.root.addEventListener('pointerdown',event=>{
         if(event.target.closest('#joystick')||event.target.id==='battlecanvas'&&event.button===2)noteMovement(this);
       },{capture:true,passive:true});
@@ -557,6 +603,7 @@ export function bindUi(product){
         },{passive:true,capture:true});
         for(const type of ['pointerup','pointercancel','lostpointercapture'])scene.canvas.addEventListener(type,event=>{
           if(!hands.delete(event.pointerId))return;
+          const hints=hintsFor(this);
           const lens=scene.currentLens?.();
           if(start&&lens&&this.scene===scene&&this.canInput()&&hints.on&&(!this.training||hints.relearn)&&
             (Math.abs(lens.yaw-start.yaw)>.025||Math.abs(lens.pitch-start.pitch)>.025))complete(hints,'camera');
@@ -569,7 +616,7 @@ export function bindUi(product){
     P.updateHUD=function(...args){
       const result=updateHUD.apply(this,args);
       if(this.ui1?.battle.isConnected&&this.engine){
-        renderActor(this,this.ui1);renderAim3dHud(this);contextual(this,this.ui1,hints);
+        renderActor(this,this.ui1);renderAim3dHud(this);contextual(this,this.ui1,hintsFor(this));
       }
       return result;
     };
@@ -585,7 +632,7 @@ export function bindUi(product){
     P.open=function(...args){
       const result=open.apply(this,args);
       if(aim3d)mountAim3dSettings(this);
-      mountGuideSettings(this,hints);dressModal(this);return result;
+      mountGuideSettings(this,hintsFor(this));dressModal(this);return result;
     };
     P.showCamp=function(...args){
       const expanded=this.root.querySelector('.ui1-camp-stats')?.open;
@@ -602,7 +649,7 @@ export function bindUi(product){
             updateRestView(rest,layer,'camp');
           }
         }
-        if(!this.debugMode)complete(hints,'camp');
+        complete(hintsFor(this),'camp');
       }
       return result;
     };

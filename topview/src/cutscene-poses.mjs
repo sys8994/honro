@@ -45,21 +45,55 @@ function aimBone(bone,current,target){
   bone.updateWorldMatrix(false,true);
 }
 
-// Move the hips into a resting crouch while retaining both planted ankles.
-function crouch(entry,amount){
-  const {pelvis,legs}=entry.cutsceneRest;
+// Solve the existing skinned arm chain around the authored bow and string
+// bones. The projectile rest and physics origin remain owned by combat.
+export function anchorSeoloDraw(entry,weight){
+  if(weight<=0)return;
+  const [shoulder,arm,elbow,hand,finger,nock]=entry.archeryBones??=
+    ['clavicle_r','upperarm_r','lowerarm_r','hand_r','index_02_r','Nock'].map(name=>entry.rig.getObjectByName(name));
+  if(!shoulder||!arm||!elbow||!hand||!finger||!nock)return;
+  entry.cutsceneRestore=[];
+  for(const bone of [shoulder,arm,elbow,hand])keep(entry,bone);
+
+  const palm=point(hand),wristRotation=rotation(hand);
+  const wristTarget=palm.clone().addScaledVector(point(nock).sub(point(finger)),weight);
+  const forearmLength=palm.distanceTo(point(elbow)),upperLength=point(elbow).distanceTo(point(arm));
+  const outward=new THREE.Vector3(.43,.13,-.85).applyQuaternion(rotation(entry.root));
+  shoulder.rotateY(-.07*weight);
+  shoulder.updateWorldMatrix(true,true);
+  const start=point(arm),line=wristTarget.clone().sub(start);
+  const reach=Math.min(line.length(),upperLength+forearmLength-.003);
+  line.normalize();
+  const projection=(upperLength**2-forearmLength**2+reach**2)/(2*reach);
+  const bend=Math.sqrt(Math.max(0,upperLength**2-projection**2));
+  const pole=point(elbow).sub(start).normalize().lerp(outward,.3*weight);
+  pole.addScaledVector(line,-pole.dot(line)).normalize();
+  const joint=start.clone().addScaledVector(line,projection).addScaledVector(pole,bend);
+  aimBone(arm,point(elbow).sub(start),joint.sub(start));
+  const hinge=point(elbow);
+  aimBone(elbow,point(hand).sub(hinge),start.addScaledVector(line,reach).sub(hinge));
+  hand.quaternion.copy(rotation(hand.parent).invert().multiply(wristRotation));
+}
+
+function legRig(entry){
+  const rig=entry.rig;
+  return entry.cutsceneRest??={pelvis:rig.getObjectByName('pelvis'),legs:['l','r'].map(side=>
+    ['thigh','calf','foot'].map(joint=>rig.getObjectByName(joint+'_'+side)))};
+}
+
+function placePelvis(entry,at){
+  const {pelvis,legs}=legRig(entry);
   if(!pelvis||legs.some(leg=>leg.some(bone=>!bone)))return;
   const feet=legs.map(([hip,knee,ankle])=>({at:point(ankle),quaternion:rotation(ankle),
     thigh:point(hip).distanceTo(point(knee)),shin:point(knee).distanceTo(point(ankle))}));
   const forward=new THREE.Vector3(0,0,1).applyQuaternion(rotation(entry.root));
-  const at=point(pelvis).addScaledVector(forward,-.12*amount);
-  at.y-=.30*amount;
   keep(entry,pelvis);
   pelvis.position.copy(pelvis.parent.worldToLocal(at));
   pelvis.updateWorldMatrix(false,true);
   for(const [i,[hip,knee,ankle]] of legs.entries()){
     const foot=feet[i],start=point(hip),line=foot.at.clone().sub(start);
-    const length=line.length();line.normalize();
+    const length=Math.min(line.length(),foot.thigh+foot.shin-.0001);line.normalize();
+    if(length<.001)continue;
     const projection=(foot.thigh**2-foot.shin**2+length**2)/(2*length);
     const bend=Math.sqrt(Math.max(0,foot.thigh**2-projection**2));
     const direction=forward.clone().addScaledVector(line,-forward.dot(line)).normalize();
@@ -72,7 +106,27 @@ function crouch(entry,amount){
   }
 }
 
-export function setCutscenePose(entry,name,weight,rest=0){
+// Damp the vertical hip beat of the authored in-place loop while retaining
+// the two sampled ankle positions and floor contact through the leg chain.
+export function steadyWalk(entry){
+  const {pelvis}=legRig(entry);
+  if(!pelvis)return;
+  if(entry.walkPelvisCenter===undefined){
+    const track=entry.model.clips.get('Walk')?.tracks.find(row=>row.name==='pelvis.position');
+    const mean=new THREE.Vector3(),sample=new THREE.Vector3();
+    if(track?.values.length){
+      for(let at=0;at<track.values.length;at+=3)mean.add(sample.fromArray(track.values,at));
+      entry.walkPelvisCenter=mean.multiplyScalar(3/track.values.length);
+    }else entry.walkPelvisCenter=null;
+  }
+  if(!entry.walkPelvisCenter)return;
+  const at=point(pelvis),center=pelvis.parent.localToWorld(entry.walkPelvisCenter.clone());
+  at.y+=THREE.MathUtils.clamp((center.y-at.y)*.48,-.035,.035);
+  entry.cutsceneRestore=[];
+  placePelvis(entry,at);
+}
+
+export function setCutscenePose(entry,name,weight,rest=0,seated=false){
   const rotations=poses[name];
   if((!rotations||weight<=0)&&rest<=0)return;
   const rig=entry.rig;
@@ -87,9 +141,13 @@ export function setCutscenePose(entry,name,weight,rest=0){
   }
   entry.cutsceneRestore=[];
   if(rest>0){
-    entry.cutsceneRest??={pelvis:rig.getObjectByName('pelvis'),legs:['l','r'].map(side=>
-      ['thigh','calf','foot'].map(joint=>rig.getObjectByName(joint+'_'+side)))};
-    crouch(entry,rest);
+    const {pelvis}=legRig(entry);
+    if(pelvis){
+      const forward=new THREE.Vector3(0,0,1).applyQuaternion(rotation(entry.root));
+      const at=point(pelvis).addScaledVector(forward,-(seated?.33:.12)*rest);
+      at.y-=(seated?.53:.30)*rest;
+      placePelvis(entry,at);
+    }
   }
   if(weight>0&&rotations)for(const [key,[x,y,z]] of Object.entries(rotations)){
     const bone=entry.cutsceneBones[key];

@@ -11,6 +11,13 @@ const pilot = () => !!G.HonroTopview?.ui3b;
 const pressed = value => `aria-pressed="${!!value}"`;
 const localReason = value => value.replace(/용병 Lv\./g, '경지 ').replace(/Lv\./g, '랭크 ').replace(/선행 기술/g, '선행 기예').replace(/스킬 포인트/g, '수련점').replace(/미습득 기술/g, '아직 배우지 않았습니다.');
 const label = value => `aria-label="${esc(value)}"`;
+const tuningLabel={archer:'화살 속도',mage:'술법 범위·위력',knight:'방패·돌격'};
+const tabMarks={
+  training:'<path d="M8 19h16M10 15h12M12 11h8M16 4v3M8 7l2 2m14-2-2 2"/>',
+  skills:'<path d="m16 4 8 8-8 8-8-8 8-8ZM16 20v6m-4 0h8"/>',
+  equipment:'<path d="m8 10 4-4h8l4 4v14H8V10Zm0 4h16m-10 0v4h4v-4"/>'
+};
+const tabMark=id=>`<svg viewBox="0 0 32 30" fill="none" stroke="currentColor" stroke-width="1.55" aria-hidden="true">${tabMarks[id]}</svg>`;
 
 function button(action, text, data = '', attrs = '') {
   return `<button type="button" data-action="maintenance-${action}" ${data} ${attrs}>${text}</button>`;
@@ -39,7 +46,7 @@ function heading(app, hero) {
   </div>
   <div class="maintenance-tabline">
     <nav class="maintenance-tabs" role="tablist" aria-label="정비">
-      ${tabs.map(([id, title]) => button('tab', title, `id="maintenance-tab-${id}" data-id="${id}"`,
+      ${tabs.map(([id, title]) => button('tab', `${tabMark(id)}<span>${title}</span>`, `id="maintenance-tab-${id}" data-id="${id}"`,
         `role="tab" aria-selected="${active === id}" aria-controls="armory" tabindex="${active === id ? 0 : -1}"`)).join('')}
     </nav>
     <div class="maintenance-budget" aria-live="polite">수련점 <strong>${C.pointsLeft(hero, cls)}</strong></div>
@@ -292,7 +299,11 @@ function pilotSkills(app) {
   return `<section class="ui3b-skills">
     ${pilotLoadout(app,state,id)}
     <nav class="ui3b-lines ui3b-branches" aria-label="기예 계열" data-anchor="skill-branches">
-      ${C.BRANCHES[cls].map((entry, i) => button('branch', esc(entry.name), `data-id="${i}"`, pressed(branch === i))).join('')}
+      ${C.BRANCHES[cls].map((entry, i) => {
+        const first=C.TALENTS.find(node=>node.cls===cls&&node.branch===i&&node.row===0);
+        const mark=first?`<span aria-hidden="true" class="ui3b-branch-mark">${icon(first.id,24)}</span>`:'';
+        return button('branch',`${mark}<span>${esc(entry.name)}</span>`,`data-id="${i}" style="--branch-ink:${entry.color}"`,pressed(branch === i));
+      }).join('')}
       ${button('special', '비기', `data-skill="${ultimate ?? ''}"`,
         `class="ui3b-special" data-anchor="skill-special" ${ultimate ? `title="${esc(C.SKILLS[ultimate].name)}"` : 'disabled'}`)}
     </nav>
@@ -343,10 +354,10 @@ function pilotTraining(app, h) {
       <span>기초 단련 <strong>${trained}회</strong></span>
       <button data-action="refund-stat" aria-label="기초 단련 1회 회수" ${trained ? '' : 'disabled'}>−</button>
       <button data-action="invest-stat" aria-label="기초 단련 1회 투자" ${sp > 0 && trained < 60 ? '' : 'disabled'}>+</button>
-      <button data-action="tuning">조율</button>
     </div>
     <div class="ui3b-training-actions" data-anchor="training-actions">
-      <span>${confirm ? confirm === 'autotrain' ? '남은 점수를 분배할까요?' : '기예와 단련을 회수할까요?' : '수련점'}</span>
+      ${confirm?`<span>${confirm==='autotrain'?'남은 점수를 분배할까요?':'기예와 단련을 회수할까요?'}</span>`
+        :tuningLabel[cls]?`<button class="ui3b-tuning" data-action="tuning">${tuningLabel[cls]}</button>`:'<span></span>'}
       ${confirm ? button('bulk','확인',`data-id="${confirm}"`,'class="ui3b-command"') : button('confirm','고르게 익히기','data-id="autotrain"')}
       ${confirm ? button('confirm','취소') : button('confirm','돌려받기','data-id="reset-talents"')}
     </div>
@@ -363,7 +374,7 @@ function training(app, h) {
   ];
   const confirm = app.maintenance.confirm;
   return `<section class="maintenance-training">
-    <header><h2>${esc(name(cls))}의 수련</h2><button type="button" data-action="tuning">조율</button></header>
+    <header><h2>${esc(name(cls))}의 수련</h2>${tuningLabel[cls]?`<button type="button" data-action="tuning">${tuningLabel[cls]}</button>`:''}</header>
     <p>경지 ${level} · ${C.xpToNext(level) ? `${(h.xp - C.xpAtLevel(level)).toLocaleString()} / ${C.xpToNext(level).toLocaleString()} XP` : '최대 경지'}</p>
     <progress value="${C.xpFraction(h)}" max="1" aria-label="다음 경지까지의 경험치"></progress>
     <dl class="maintenance-stats">${entries.map(([key, value]) => `<div><dt>${key}</dt><dd>${value}</dd></div>`).join('')}</dl>

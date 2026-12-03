@@ -1,94 +1,20 @@
-import {THREE,GLTFLoader} from '../characters/world-api.mjs';
-import {loadWorldActors} from './world3d-actors.mjs';
-import {objectArt} from './world3d-object-art.mjs';
+import {THREE} from '../characters/world-api.mjs';
+import {setCutscenePose,steadyWalk} from './cutscene-poses.mjs';
+import {tavernAmbience} from './ui2-rest-audio.mjs';
 import {restFov,restObjectHeight,sampleDeparture} from './rest-layout.mjs';
 
-const base=new URL('../',import.meta.url);
-const assets=new URL('assets/world3d/',base);
 const actorSites={
-  archer:{kind:'seolo',x:-1.68,z:.36,phase:.13},
-  mage:{kind:'damheo',x:-.84,z:-1.23,phase:.56,seated:true},
-  knight:{kind:'hwigyeom',x:1.65,z:.32,phase:.3},
-  occultist:{kind:'sodan',x:.62,z:-1.45,phase:.78},
+  archer:{kind:'seolo',phase:.13},
+  mage:{kind:'damheo',phase:.56},
+  knight:{kind:'hwigyeom',phase:.3},
+  occultist:{kind:'sodan',phase:.78},
 };
-const props={
-  hut:'act1/hut.glb',wood:'act1/firewood-stack.glb',log:'act1/cut-log.glb',
-  pine:'props/pine-compact.glb',rock:'props/rock.glb',fern:'act1/fern.glb',
-  cairn:'act1/seonang-cairn.glb',basket:'act1/cargo_basket.glb',
-};
-const objectSites={campfire:[0,0],practice:[-2.35,1.05],departure:[2.35,1.05]};
-let library;
-
-function loadLibrary(){
-  if(library)return library;
-  const loader=new GLTFLoader(),textures=new THREE.TextureLoader();
-  library=Promise.all([
-    loadWorldActors(base,objectArt(new URLSearchParams()),Object.values(actorSites).map(p=>p.kind)),
-    Promise.all(Object.entries(props).map(async ([key,file])=>[key,(await loader.loadAsync(new URL(file,assets).href)).scene])),
-    textures.loadAsync(new URL('materials/cc0-forest-color.webp',assets).href),
-    textures.loadAsync(new URL('materials/forest-normal.webp',assets).href),
-  ]).then(([actors,models,color,normal])=>{
-    color.colorSpace=THREE.SRGBColorSpace;
-    for(const texture of [color,normal]){
-      texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(17,17);
-    }
-    return {actors,models:Object.fromEntries(models),color,normal};
-  }).catch(error=>{library=undefined;throw error;});
-  return library;
-}
-
-function groundHeight(x,z){
-  const edge=THREE.MathUtils.smoothstep(Math.hypot(x,z*.88),2.25,7);
-  return -.025+edge*(.22*Math.cos(x*.32+z*.17)+.34*Math.sin(z*.43)+.17*Math.sin(x*.91-z*.26));
-}
-
-function createGround(library){
-  const geo=new THREE.PlaneGeometry(60,60,65,65).rotateX(-Math.PI/2);
-  const pos=geo.attributes.position,colors=[];
-  const path=new THREE.Color(0xab9574),forest=new THREE.Color(0x7b8266),color=new THREE.Color();
-  for(let i=0;i<pos.count;i++){
-    const x=pos.getX(i),z=pos.getZ(i);
-    pos.setY(i,groundHeight(x,z));
-    const d=Math.min(Math.hypot(x,z*.9)/3.3,Math.abs(z+Math.sin(x*.35)*1.5+.8)/1.7);
-    color.copy(path).lerp(forest,THREE.MathUtils.smoothstep(d,.4,1.1));
-    color.multiplyScalar(.93+.07*Math.sin(.7*x-1.2*z));
-    colors.push(color.r,color.g,color.b);
-  }
-  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
-  geo.computeVertexNormals();
-  return new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
-    map:library.color,normalMap:library.normal,normalScale:new THREE.Vector2(.36,.36),vertexColors:true,roughness:.94,
-  }));
-}
-
-function dressClearing(world,models){
-  const place=(key,x,z,height,yaw=0)=>{
-    const root=models[key].clone(true);
-    const box=new THREE.Box3().setFromObject(root),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
-    const scale=height/size.y;
-    const frame=new THREE.Group();
-    root.position.sub(center);root.position.y+=size.y/2;
-    frame.add(root);frame.scale.setScalar(scale);frame.rotation.y=yaw;
-    frame.position.set(x,groundHeight(x,z),z);
-    world.add(frame);
-  };
-  place('hut',-3.1,-3.5,2.85,.25);
-  place('wood',-2.65,-1.32,.63,-.45);
-  place('log',-.95,-1.52,.38,1.45);
-  place('log',1.76,-.54,.38,.6);
-  place('basket',-2.43,-.39,.48,.25);
-  place('cairn',2.89,-3.06,1.55,-.43);
-  for(const row of [[-6.2,-4,4.9],[-4.55,-6.9,5.6],[-2.9,-8.3,5.1],[-.4,-9.7,6.5],
-    [2.3,-8.7,5.2],[4.5,-7.9,6.3],[6.4,-5.5,5.4],[-8,-6,7.1],[8,-9,7.4],[3.9,-13,6.2],[-2.8,-13,6.8]]){
-    const [x,z,h]=row;place('pine',x,z,h,x*.8);
-  }
-  for(const [x,z,h] of [[-4.25,1.05,.81],[-3.4,2.1,.4],[3.05,1.75,.55],[4.1,.25,.88],[1.9,-3.24,.43],[-1.6,-4.5,.38],[1.5,-6.1,.79]]){
-    place('rock',x,z,h,x*.57);
-  }
-  for(const [x,z,h] of [[-3.03,1.21,.44],[-4.2,.4,.7],[2.95,.66,.53],[3.9,1.14,.43],[-1.87,-2.2,.38],[1.8,-2.6,.44]]){
-    place('fern',x,z,h,x);
-  }
-}
+const preparationSeconds=1.45;
+const walkingSpeed=1.2;
+const departureLines=[
+  [1.0,3.5,'주모','고갯마루에선 발밑을 봐요.'],
+  [5.1,8.7,'설오','홍만 씨가 배에 탄 얼굴을 기억하고 있으면 좋겠군.'],
+];
 
 function campfire(world,own,foot){
   const hearth=new THREE.Group();
@@ -178,59 +104,38 @@ function restMarker(world,own,role){
   return group;
 }
 
-export async function buildRestView(app,rest,canvas){
+export async function buildRestView(app,rest){
   const {view,stage}=rest;
   const cast=[...rest.controls.people.keys()].filter(cls=>actorSites[cls]).map(cls=>[cls,actorSites[cls].kind]);
   const mapView=await globalThis.HonroTopview.openMapRest?.(stage,view,cast);
-  const layout=mapView?.layout;
-  const loaded=mapView?null:await loadLibrary();
-  if(!view.isConnected)return null;
-  const renderer=mapView?.renderer??new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power'});
-  const world=mapView?.group??new THREE.Scene();
+  if(!mapView)throw Error('Missing campaign rest location for chapter '+stage);
+  if(!view.isConnected){mapView.release();return null;}
+  const {layout,renderer,group:world,actors}=mapView;
+  const ambience=layout.innkeeper&&tavernAmbience(app.audio);
   const owned=[];
   const own=resource=>{owned.push(resource);return resource;};
-  if(mapView){
-    canvas.remove();view.dataset.restLocation=layout.rest.id;
-  }else{
-    renderer.setPixelRatio(1);
-    renderer.toneMapping=THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure=1.2;
-    world.background=new THREE.Color(0x293732);
-    world.fog=new THREE.FogExp2(0x35413a,.061);
-    world.add(new THREE.HemisphereLight(0xb5c6bb,0x5f3732,2.05));
-    const moon=new THREE.DirectionalLight(0xb5ccdf,1.7);
-    moon.position.set(-3,8,-4);world.add(moon);
-    const fill=new THREE.DirectionalLight(0xd8b890,.45);fill.position.set(4,5,8);world.add(fill);
-    const floor=createGround(loaded);
-    own(floor.geometry);own(floor.material);world.add(floor);
-    dressClearing(world,loaded.models);
-  }
-  const objectFoot=role=>{
-    if(layout)return layout[role];
-    const [x,y]=objectSites[role];return {x,y,z:groundHeight(x,y)};
-  };
-  const fire=layout?.rest.objects.campfire?null:campfire(world,own,objectFoot('campfire'));
+  view.dataset.restLocation=layout.rest.id;
+  const fire=layout.rest.objects.campfire?null:campfire(world,own,layout.campfire);
   const markers=new Map();
   for(const role of ['practice','departure']){
-    if(layout?.rest.objects[role])continue;
-    const marker=restMarker(world,own,role),foot=objectFoot(role);
+    if(layout.rest.objects[role])continue;
+    const marker=restMarker(world,own,role),foot=layout[role];
     marker.position.set(foot.x,foot.z,foot.y);
     markers.set(role,marker);
   }
-  const actors=mapView?.actors??loaded.actors.create(world);
-  const host=layout?.innkeeper&&actors.createEntry({id:'rest-innkeeper'},'village_woman');
+  const host=layout.innkeeper&&actors.createEntry({id:'rest-innkeeper'},'village_woman');
   if(host){
     const foot=layout.innkeeper,[x,y]=layout.rest.center;
     host.root.position.set(foot.x,foot.z,foot.y);
-    host.root.rotation.y=Math.atan2(x-foot.x,y-foot.y);
+    const guest=layout.tavernSeat??layout.actors.get('archer')??{x,y};
+    host.root.rotation.y=Math.atan2(guest.x-foot.x,guest.y-foot.y);
   }
-  const camera=new THREE.PerspectiveCamera(40,1,.08,layout?200:68);
+  const camera=new THREE.PerspectiveCamera(40,1,.08,200);
   const viewTarget=new THREE.Vector3(),walkTarget=new THREE.Vector3();
   const projected=new THREE.Vector3();
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const active=new Map();
-  const axis=new THREE.Vector3(),localAxis=new THREE.Vector3();
-  const rotation=new THREE.Quaternion(),parentRotation=new THREE.Quaternion();
+  const cameraOffset=new THREE.Spherical(),cameraDelta=new THREE.Vector3();
   const shade=new THREE.CanvasTexture((()=>{
     const disk=document.createElement('canvas');disk.width=disk.height=64;
     const ctx=disk.getContext('2d'),fade=ctx.createRadialGradient(32,32,3,32,32,31);
@@ -241,8 +146,10 @@ export async function buildRestView(app,rest,canvas){
   const shadeGeo=own(new THREE.PlaneGeometry(1.18,.87).rotateX(-Math.PI/2));
   const shadeMat=own(new THREE.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false}));
   let controls,mode='rest',raf,disposed=false,force=true,last=0,time=0,frames=0;
-  let width=0,height=0,zoom=1,departure;
-  const resumeClock=()=>{last=0;};
+  let width=0,height=0,zoom=1,yaw=0,pitch=0,departure;
+  let speaker,spokenAt=0;
+  const resumeClock=()=>{last=0;if(document.hidden)ambience?.update(0,true);};
+  document.addEventListener('visibilitychange',resumeClock);
 
   function resetDeparture(){
     if(!departure)return;
@@ -251,8 +158,7 @@ export async function buildRestView(app,rest,canvas){
     const {entry,shadow,site}=active.get('archer');
     entry.root.position.set(site.x,site.height,site.z);
     shadow.position.set(site.x,site.height+.018,site.z);
-    departure.skip.remove();delete view.dataset.departing;
-    document.removeEventListener('visibilitychange',resumeClock);
+    departure.skip.remove();departure.caption.remove();delete view.dataset.departing;
     departure=null;
   }
 
@@ -261,21 +167,22 @@ export async function buildRestView(app,rest,canvas){
     controls=restControls;
     const live=new Set();
     for(const [cls,button] of controls.people){
-      const original=actorSites[cls],foot=layout?.actors.get(cls);
-      if(!original||layout&&!foot)continue;
-      const site=foot?{...original,x:foot.x,z:foot.y,height:foot.z,seated:false}:original;
+      const seat=cls==='archer'?layout.tavernSeat:null;
+      const original=actorSites[cls],foot=seat??layout.actors.get(cls);
+      if(!original||!foot)continue;
+      const site={...original,x:foot.x,z:foot.y,height:foot.z,seated:!!seat};
       live.add(cls);
       let actor=active.get(cls);
       if(!actor){
         const entry=actors.createEntry({id:cls},site.kind);
         const shadow=new THREE.Mesh(shadeGeo,shadeMat);
-        const y=site.height??groundHeight(site.x,site.z);
-        entry.root.position.set(site.x,y-(site.seated?.43:0),site.z);
-        const face=layout?Math.atan2(layout.campfire.x-site.x,layout.campfire.y-site.z):Math.atan2(-site.x,1.3-site.z);
+        const y=site.height;
+        entry.root.position.set(site.x,y,site.z);
+        const other=cls==='archer'&&layout.innkeeper||layout.campfire;
+        const face=Math.atan2(other.x-site.x,other.y-site.z);
         entry.root.rotation.y=face;
         shadow.position.set(site.x,y+.018,site.z);world.add(shadow);
-        const knees=site.seated?['thigh_l','thigh_r','calf_l','calf_r'].map(bone=>entry.rig.getObjectByName(bone)):null;
-        actor={entry,site,face,shadow,knees,head:entry.rig.getObjectByName('head'),response:-Infinity};
+        actor={entry,site,face,shadow,head:entry.rig.getObjectByName('head'),response:-Infinity};
         active.set(cls,actor);
       }
       actor.button=button;
@@ -289,25 +196,27 @@ export async function buildRestView(app,rest,canvas){
 
   function setCamera(w,h){
     const sideways=w/h;
-    const sheet=mode==='camp'&&sideways>1.28;
-    const center=sheet?1.62:0;
     const maintenance=mode==='maintenance';
     const minimum=maintenance?.19:.28;
     camera.aspect=sideways;
     camera.fov=restFov(sideways,mode==='rest'?zoom:1,minimum);
-    if(layout){
-      const {rest:meta,forward,floor}=layout,[x,z]=meta.center,y=floor(x,z)?.z??layout.campfire.z;
-      const cameraPose=sideways<1&&meta.camera?.portrait||meta.camera;
-      if(cameraPose){
-        const [ex,ez,ey]=cameraPose.eye,[tx,tz,ty]=cameraPose.target;
-        camera.position.set(ex,ey,ez);viewTarget.set(tx,ty,tz);
-      }else{
-        camera.position.set(x-forward[0]*5.6+forward[1]*2.5,y+5,z-forward[1]*5.6-forward[0]*2.5);
-        viewTarget.set(x,y+.75,z);
-      }
+    const {rest:meta,forward,floor}=layout,[x,z]=meta.center,y=floor(x,z)?.z??layout.campfire.z;
+    const cameraPose=sideways<1&&meta.camera?.portrait||meta.camera;
+    if(cameraPose){
+      const [ex,ez,ey]=cameraPose.eye,[tx,tz,ty]=cameraPose.target;
+      camera.position.set(ex,ey,ez);viewTarget.set(tx,ty,tz);
     }else{
-      camera.position.set(1.22+center,3.45,8.1);
-      viewTarget.set(center,maintenance?.87:.96,0);
+      camera.position.set(x-forward[0]*5.6+forward[1]*2.5,y+5,z-forward[1]*5.6-forward[0]*2.5);
+      viewTarget.set(x,y+.75,z);
+    }
+    if(mode==='rest'&&(yaw||pitch)){
+      cameraDelta.copy(camera.position).sub(viewTarget);
+      cameraOffset.setFromVector3(cameraDelta);
+      cameraOffset.theta+=yaw;
+      cameraOffset.phi+=pitch;
+      camera.position.copy(cameraDelta.setFromSpherical(cameraOffset)).add(viewTarget);
+      const support=floor(camera.position.x,camera.position.z);
+      if(support)camera.position.y=Math.max(camera.position.y,support.z+.45);
     }
     camera.lookAt(viewTarget);
     for(const marker of markers.values())marker.rotation.y=Math.atan2(camera.position.x-marker.position.x,camera.position.z-marker.position.z);
@@ -321,7 +230,7 @@ export async function buildRestView(app,rest,canvas){
   }
   function anchorPerson(actor){
     const {site,button,head,talk}=actor;
-    const y=site.height??groundHeight(site.x,site.z);
+    const y=site.height;
     anchor(button,site.x,y,site.z+.03);
     const foot=projected.y;
     projected.set(site.x,y+(site.seated?1.37:1.87),site.z).project(camera);
@@ -340,17 +249,6 @@ export async function buildRestView(app,rest,canvas){
     }
   }
 
-  function sit(entry,bones){
-    entry.root.getWorldQuaternion(rotation);
-    axis.set(1,0,0).applyQuaternion(rotation);
-    for(const [i,bone] of bones.entries()){
-      if(!bone)continue;
-      bone.parent.getWorldQuaternion(parentRotation).invert();
-      localAxis.copy(axis).applyQuaternion(parentRotation);
-      bone.quaternion.premultiply(rotation.setFromAxisAngle(localAxis,i<2?-1.42:1.65));
-    }
-  }
-
   function frame(now){
     if(disposed||mapView?.released)return;
     raf=requestAnimationFrame(frame);
@@ -358,7 +256,9 @@ export async function buildRestView(app,rest,canvas){
     const w=view.clientWidth,h=view.clientHeight;
     if(!w||!h)return;
     const resized=w!==width||h!==height;
-    if(!force&&!resized&&(now-last<33||!departure&&(reduced.matches||app.modal.classList.contains('open'))))return;
+    const silent=mode!=='rest'||app.modal.classList.contains('open');
+    ambience?.update(Math.max(0,(departure?.elapsed??0)-preparationSeconds)*walkingSpeed,silent);
+    if(!force&&!resized&&(now-last<33||!departure&&!app.dialogue&&(reduced.matches||silent)))return;
     const elapsed=last?(now-last)/1000:0;
     time+=last?Math.min(.08,(now-last)/1000):0;last=now;
     if(resized){
@@ -369,40 +269,67 @@ export async function buildRestView(app,rest,canvas){
       if(departure)departure.end=mapView.entryLens(layout.route.at(-1),w,h);
     }
     const t=reduced.matches?0:time;
-    if(host)actors.setPose(host,{clip:'Idle',phase:(t/host.model.clips.get('Idle').duration+.42)%1,active:true},now/1000);
+    const dialogue=app.dialogue;
+    const current=dialogue?.id==='rest-interlude-v1-1-tavern'?dialogue.index:null;
+    if(current!==speaker){speaker=current;spokenAt=t;}
+    if(host){
+      actors.setPose(host,{clip:'Idle',phase:(t/host.model.clips.get('Idle').duration+.42)%1,active:true},now/1000);
+      const goodbye=departure?Math.sin(Math.PI*THREE.MathUtils.clamp((departure.elapsed-.95)/2.5,0,1)):0;
+      const talking=current===1||current===2?Math.sin(Math.PI*THREE.MathUtils.clamp((t-spokenAt)/1.2,0,1)):0;
+      setCutscenePose(host,current===1?'point':'beckon',Math.max(talking,goodbye)*.85);
+    }
     fire?.(t,(controls?.objects?.get('campfire')??controls?.fire)?.matches(':hover,:focus-within'));
     for(const actor of active.values()){
-      const {entry,site,head,knees,face,response,button,talk}=actor;
+      const {entry,site,head,face,response,button,talk}=actor;
       if(departure&&actor===active.get('archer'))continue;
       if(head&&actor.baseHead)head.quaternion.copy(actor.baseHead);
-      if(knees&&actor.baseLegs)knees.forEach((bone,i)=>bone?.quaternion.copy(actor.baseLegs[i]));
+      entry.root.position.y=site.height;
       const phase=((site.seated?0:t)/entry.model.clips.get('Idle').duration+site.phase)%1;
       actors.setPose(entry,{clip:'Idle',phase,active:true},now/1000);
       const beat=reduced.matches?0:Math.sin(Math.PI*THREE.MathUtils.clamp((time-response)/1.55,0,1));
       entry.root.rotation.y=site.seated?face:face*(1-.66*beat)+.07*Math.sin(t*.47+site.phase*3);
       if(head){actor.baseHead??=head.quaternion.clone();actor.baseHead.copy(head.quaternion);head.rotateX(.075*beat);}
-      if(knees){
-        if(!actor.seat){
-          actor.baseLegs=knees.map(bone=>bone?.quaternion.clone());
-          sit(entry,knees);actor.seat=knees.map(bone=>bone?.quaternion.clone());
-        }else knees.forEach((bone,i)=>bone?.quaternion.copy(actor.seat[i]));
-      }
+      if(site.seated)setCutscenePose(entry,'resolve',current===0||current===3?.32:0,1,true);
       const selected=mode==='maintenance'&&button.getAttribute('aria-pressed')==='true';
       const hover=controls&&(button.matches(':hover,:focus-visible')||talk?.matches(':hover,:focus-visible'));
       actors.setFeedback(entry,selected?'selected':hover?'hover':null);
       if(controls)anchorPerson(actor);
     }
-    if(controls?.fire)anchor(controls.fire,0,.18,.07);
+    if(controls?.fire){const {x,y,z}=layout.campfire;anchor(controls.fire,x,z+.18,y);}
     if(departure){
-      const {route,floor}=layout,{entry,shadow}=active.get('archer');
+      const {route,floor}=layout,{entry,shadow,face,site}=active.get('archer');
       departure.elapsed+=elapsed;
-      const distance=Math.max(0,departure.elapsed-.65)*1.2;
-      const point=sampleDeparture(route,distance,floor),origin=route[0];
-      const dx=point.x-origin.x,dy=point.y-origin.y,dz=point.z-origin.z;
-      entry.root.position.set(point.x,point.z,point.y);entry.root.rotation.y=point.heading;
-      const stride=actors.manifest.seolo.strideM??1.2;
-      actors.setPose(entry,{clip:distance?'Walk':'Idle',phase:(distance/stride)%1,active:true},now/1000);
+      const walking=departure.elapsed-preparationSeconds;
+      const distance=Math.max(0,walking)*walkingSpeed;
+      const origin=route[0],fromSeat=Math.hypot(origin.x-site.x,origin.y-site.z);
+      const rise=THREE.MathUtils.smoothstep(departure.elapsed,.12,.83);
+      const step=THREE.MathUtils.clamp((departure.elapsed-.82)/(preparationSeconds-.82),0,1);
+      const point=sampleDeparture(route,distance,floor);
+      if(walking<=0&&site.seated){
+        point.x=THREE.MathUtils.lerp(site.x,origin.x,step);
+        point.y=THREE.MathUtils.lerp(site.z,origin.y,step);
+        point.z=floor(point.x,point.y)?.z??site.height;
+      }
+      const dx=point.x-site.x,dy=point.y-site.z,dz=point.z-site.height;
+      entry.root.position.set(point.x,point.z,point.y);
+      const toRoute=Math.atan2(origin.x-site.x,origin.y-site.z);
+      const turn=THREE.MathUtils.smoothstep(departure.elapsed,.60,1.03);
+      const onward=site.seated?THREE.MathUtils.smoothstep(departure.elapsed,1.16,preparationSeconds):1;
+      const heading=toRoute+Math.atan2(Math.sin(point.heading-toRoute),Math.cos(point.heading-toRoute))*onward;
+      entry.root.rotation.y=face+Math.atan2(Math.sin(heading-face),Math.cos(heading-face))*turn;
+      const stride=actors.strideMeters('seolo');
+      const cover=distance+step*fromSeat;
+      actors.setPose(entry,{clip:cover>0?'Walk':'Idle',phase:cover>0?(cover/stride)%1:.13,active:true},now/1000);
+      if(walking<=0){
+        const gesture=Math.sin(Math.PI*THREE.MathUtils.clamp((departure.elapsed-.52)/.9,0,1));
+        setCutscenePose(entry,departure.elapsed<1?'reach':'bowHead',gesture*.65,site.seated?1-rise:0,true);
+      }else steadyWalk(entry);
       shadow.position.set(point.x,point.z+.018,point.y);
+      const line=departureLines.find(([start,end])=>walking>=start&&walking<end);
+      if(line!==departure.line){
+        departure.line=line;departure.caption.hidden=!line;
+        if(line)departure.caption.textContent=`${line[2]} · ${line[3]}`;
+      }
       const {eye,target,end,fov,duration}=departure;
       const blend=THREE.MathUtils.smoothstep(departure.elapsed,duration-3.2,duration);
       camera.position.set(eye.x+dx,eye.y+dz,eye.z+dy).lerp(end.eye,blend);
@@ -412,12 +339,11 @@ export async function buildRestView(app,rest,canvas){
       camera.fov=THREE.MathUtils.lerp(fov,end.fov,blend);
       camera.lookAt(walkTarget);camera.updateProjectionMatrix();camera.updateMatrixWorld();
     }
-    if(mapView)mapView.render(camera,w,h,time);
-    else renderer.render(world,camera);
+    mapView.render(camera,w,h,time);
     if(controls?.objects){
       controls.activateObjects();
       for(const [role,button] of controls.objects){
-        const foot=objectFoot(role);
+        const foot=layout[role];
         anchor(button,foot.x,foot.z+restObjectHeight[role],foot.y);
         button.hidden=mode!=='rest'||!!departure;
       }
@@ -425,6 +351,8 @@ export async function buildRestView(app,rest,canvas){
     if(!frames++){
       view.dataset.ready='true';
       view.querySelector('.ui2-rest-status').hidden=true;
+      if(controls)controls.targets.inert=false;
+      globalThis.HonroRestJourney.nextStory(app);
     }
     force=false;
     if(departure&&departure.elapsed>=departure.duration)finishDeparture();
@@ -441,23 +369,25 @@ export async function buildRestView(app,rest,canvas){
     attach(parent,next,restControls){
       resetDeparture();
       parent.prepend(view);
+      if(next==='maintenance'&&mode!==next){zoom=1;yaw=0;pitch=0;}
       mode=next;bind(restControls);width=0;force=true;
     },
     get released(){return !!mapView?.released;},
     depart(commit){
       if(departure)return true;
       const route=layout?.route;
-      if(!route||!active.has('archer')||mode!=='rest'||!controls||!frames||reduced.matches)return false;
+      if(!route||!active.has('archer')||mode!=='rest'||!controls||!frames)return false;
       const length=route.slice(1).reduce((total,p,i)=>total+Math.hypot(p.x-route[i].x,p.y-route[i].y),0);
       const skip=document.createElement('button');
       skip.className='ui2-rest-skip';skip.textContent='출발 연출 건너뛰기';skip.type='button';
       skip.addEventListener('click',finishDeparture,{once:true});
+      const caption=document.createElement('p');
+      caption.className='ui2-rest-caption';caption.setAttribute('role','status');caption.hidden=true;
       const toolbar=view.closest('.rest-screen')?.querySelector('.rest-screen-controls');
-      departure={commit,skip,toolbar,targets:controls.targets,elapsed:0,duration:.65+length/1.2,
+      departure={commit,skip,caption,toolbar,targets:controls.targets,elapsed:0,duration:preparationSeconds+length/walkingSpeed,
         eye:camera.position.clone(),target:viewTarget.clone(),fov:camera.fov,end:mapView.entryLens(route.at(-1),width,height)};
       controls.targets.inert=true;if(toolbar)toolbar.inert=true;
-      view.dataset.departing='';view.parentElement.append(skip);skip.focus({preventScroll:true});
-      document.addEventListener('visibilitychange',resumeClock);
+      view.dataset.departing='';view.parentElement.append(caption,skip);skip.focus({preventScroll:true});
       last=performance.now();force=true;
       return true;
     },
@@ -465,12 +395,18 @@ export async function buildRestView(app,rest,canvas){
     refresh(){force=true;},
     get zoomLevel(){return zoom;},
     setZoom(next){zoom=THREE.MathUtils.clamp(next,.86,1.24);width=0;force=true;},
+    orbit(dx,dy){
+      yaw=THREE.MathUtils.clamp(yaw-dx*.0034,-.30,.30);
+      pitch=THREE.MathUtils.clamp(pitch-dy*.0024,-.14,.14);
+      width=0;force=true;
+    },
     zoom(delta){this.setZoom(zoom*Math.exp(-delta*.001));},
     dispose(){
       disposed=true;cancelAnimationFrame(raf);resetDeparture();
+      document.removeEventListener('visibilitychange',resumeClock);
+      ambience?.stop();
       for(const resource of owned)resource.dispose();
-      if(mapView)mapView.release();
-      else{actors.dispose();renderer.dispose();renderer.forceContextLoss();}
+      mapView.release();
       view.remove();
     },
   };

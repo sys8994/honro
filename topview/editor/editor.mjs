@@ -2055,7 +2055,7 @@ function openPlaytest() {
     sessionStorage.setItem(playKey,JSON.stringify(map));
     $('play-status').textContent='전장을 준비하는 중…';
     $('playtest').hidden=false;
-    const playUrl=new URL('../../?field=cte-editor-test',location.href);
+    const playUrl=new URL('./playtest.html',location.href);
     const look=map.environment?.look??map.environment?.lighting;
     if(typeof look==='string'&&look)playUrl.searchParams.set('look',look);
     $('test-game').src=playUrl;

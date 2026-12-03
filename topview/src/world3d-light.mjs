@@ -14,7 +14,7 @@ const firstAfternoon={
   fog:0x626f71, near:23, far:89,
 };
 
-export function worldLight(world, renderer, landscape, props, artLamp=null) {
+export function worldLight(world, renderer, landscape, props, artLamp=null, canonical=false) {
   const query=new URLSearchParams(location.search);
   const pass=query.get('artPass')??'E';
   const artQ=query.get('artq')!=='0'&&query.get('artqLook')!=='0';
@@ -26,7 +26,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null) {
   const initial=query.get('artGrade')==='initial';
   const followsClock=!query.has('artPass')&&!initial;
   const preview=query.get('look');
-  const liveCasters=casting&&(casters==='all'||initial&&casters!=='props');
+  const liveCasters=casting&&(canonical||casters==='all'||initial&&casters!=='props');
   const style=original?reference:initial?firstAfternoon:afternoon;
   const fog=air?style:reference;
   world.fog=new THREE.Fog(fog.fog,fog.near,fog.far);
@@ -40,7 +40,17 @@ export function worldLight(world, renderer, landscape, props, artLamp=null) {
   const depthSize=query.get('artShadow')==='2048'?2048:1024;
   const shadow=sun.shadow;
   const direction=new THREE.Vector3().fromArray(style.direction).normalize();
+  const viewDirection=new THREE.Vector3();
+  const nearFocus=new THREE.Vector3();
+  let centerHeight=0,shadowExtent=0,lastDepth=-Infinity;
   let lightDistance=1, minutes, profile, lastSky;
+  function projectDepth(extent){
+    sun.position.copy(direction).multiplyScalar(lightDistance).add(sun.target.position);
+    Object.assign(shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent,
+      near:Math.max(.2,lightDistance-extent*2),far:lightDistance+extent*2});
+    shadow.camera.updateProjectionMatrix();
+    shadow.needsUpdate=true;
+  }
   if(casting){
     sun.castShadow=true;
     renderer.shadowMap.enabled=true;
@@ -54,18 +64,16 @@ export function worldLight(world, renderer, landscape, props, artLamp=null) {
     const bounds=new THREE.Box3().setFromObject(landscape).expandByObject(props);
     const sphere=bounds.getBoundingSphere(new THREE.Sphere());
     const extent=sphere.radius+1;
+    centerHeight=(bounds.min.y+bounds.max.y)*.5;
     sun.target.position.copy(sphere.center);
     lightDistance=extent*2;
-    sun.position.copy(direction).multiplyScalar(lightDistance).add(sphere.center);
     world.add(sun.target);
-    Object.assign(shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent,
-      near:extent,far:extent*3});
-    shadow.camera.updateProjectionMatrix();
+    projectDepth(extent);
     // Relief occludes sunlight over the ramp and the lower bank. Water stays out of the pass.
     for(const mesh of landscape.children){
-      mesh.castShadow=['cliff','bank','riser'].includes(mesh.userData.terrain);
+      mesh.castShadow=['cliff','bank','riser','cteGround','cteSteep'].includes(mesh.userData.terrain);
     }
-    shadow.autoUpdate=liveCasters;
+    shadow.autoUpdate=liveCasters&&!canonical;
     shadow.needsUpdate=true;
   }
 
@@ -122,7 +130,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null) {
     nextDirection.fromArray(left.direction).lerp(targetDirection.fromArray(right.direction),mix).normalize();
     // Retain the static depth map until the sun has moved half a degree.
     // Update illumination and shadow projection together on that frame.
-    if(liveCasters||nextDirection.dot(direction)<.999962){
+    if(liveCasters&&!canonical||nextDirection.dot(direction)<.999962){
       direction.copy(nextDirection);
       sun.position.copy(direction).multiplyScalar(lightDistance).add(sun.target.position);
       shadow.needsUpdate=true;
@@ -139,6 +147,21 @@ export function worldLight(world, renderer, landscape, props, artLamp=null) {
         lastSky=sky;
       }
       sky.render(time);
+      if(canonical&&sun.castShadow){
+        camera.getWorldDirection(viewDirection);
+        const depth=THREE.MathUtils.clamp((camera.position.y-centerHeight)/Math.max(.38,-viewDirection.y),5,56);
+        const extent=depth>32?40:27;
+        nearFocus.copy(camera.position).addScaledVector(viewDirection,depth);
+        nearFocus.x=Math.round(nearFocus.x/4)*4;nearFocus.z=Math.round(nearFocus.z/4)*4;
+        nearFocus.y=centerHeight;
+        if(shadowExtent!==extent||!nearFocus.equals(sun.target.position)){
+          shadowExtent=extent;
+          sun.target.position.copy(nearFocus);
+          projectDepth(extent);
+        }
+        const now=performance.now();
+        if(now-lastDepth>=83){shadow.needsUpdate=true;lastDepth=now;}
+      }
       if(casting&&(liveCasters||!initial)){
         for(const {root} of actors.values()){
           if(marked.has(root))continue;

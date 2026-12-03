@@ -9,6 +9,7 @@ const strideFactor=u=>u.side===0&&!u.summoned?1.5:1;
 const angleTo=(a,z)=>Math.atan2(a.y-z.y,z.x-a.x)*180/Math.PI;
 const padAimRate=105*Math.PI/180;
 const keyboardWalkTurnRate=18;
+const yeonmokSightMeters=41,yeonmokPursuitMeters=46;
 export function spatialEngine(C,space,projection,world) {
   const GroundEngine=class GroundEngine extends C.Engine {
     constructor(...args){
@@ -133,6 +134,17 @@ export function spatialEngine(C,space,projection,world) {
     refreshActivation(){
       if(!this.b.honroTopview)return super.refreshActivation();
       const allies=this.activationAllies();
+      if(this.b.tvCteCampaign&&this.b.honroStage===1){
+        const watchers=allies.map(hero=>this.awarenessPoint(hero));
+        for(const foe of this.actors(1)){
+          if(foe.awake||foe.honroObjectiveTarget)continue;
+          const eye=this.awarenessPoint(foe);
+          foe.awake=foe.aggroUntil>=this.b.round||watchers.some(point=>
+            Math.hypot(eye.x-point.x,eye.y-point.y,eye.z-point.z)<yeonmokSightMeters&&
+            !this.sweepTerrain(eye,point,.035,face=>face.kind!=='water'));
+        }
+        return;
+      }
       const sight=this.usesWorldCombat?1150:900;
       for(const foe of this.actors(1)){
         if(foe.awake)continue;
@@ -144,7 +156,20 @@ export function spatialEngine(C,space,projection,world) {
         });
       }
     }
+    awarenessPoint(unit){
+      const foot=this.actorWorld(unit);
+      return {...foot,z:foot.z+Math.min(1.55,Math.max(.42,unit.h/this.combat3d.scale*1.34))};
+    }
     combatEnemies(){
+      if(this.b.tvCteCampaign&&this.b.honroStage===1){
+        const allies=this.activationAllies().map(unit=>this.actorWorld(unit));
+        return this.actors(1).filter(foe=>{
+          if(!foe.awake||foe.summoned||foe.honroObjectiveTarget||foe.honroMonsterState?.mergedInto||
+            foe.honroMonsterState?.attachedTo||this.smallRoostHolding(foe))return false;
+          const at=this.actorWorld(foe);
+          return foe.aggroUntil>=this.b.round||allies.some(point=>Math.hypot(at.x-point.x,at.y-point.y,at.z-point.z)<yeonmokPursuitMeters);
+        });
+      }
       const foes=super.combatEnemies();
       if(!this.b.honroTopview)return foes;
       const allies=this.activationAllies();
@@ -174,7 +199,7 @@ export function spatialEngine(C,space,projection,world) {
       u.tvHeading=direction(dx,dy);u.angle=Math.atan2(-dy,dx)*180/Math.PI;u.facing=dx>=0?1:-1;
     }
     walkVector(u,dx,dy,dt){
-      const winged=this.b.honroStage>1&&u&&C.flyingEnemy(u);
+      const winged=(this.b.honroStage>1||this.b.tvCteCampaign)&&u&&C.flyingEnemy(u);
       if(!u||u.fixed&&!winged||u.dead||u.bound>0&&u.moveLeft<=0||u.meleeFollow==='ready')return 0;
       const d=direction(dx,dy),a=this.walkOrigin(u),factor=strideFactor(u),budget=Math.min(u.moveLeft*factor,u.walkSpeed*dt);
       if(budget<=0)return 0;
@@ -182,6 +207,10 @@ export function spatialEngine(C,space,projection,world) {
       const z=cte?.point??space.move(a,d.x*budget,d.y*budget,u.r,flying(u)),travel=cte?.distance??Math.hypot(z.x-a.x,z.y-a.y);
       if(travel<.001)return 0;
       if(winged&&!C.flightClear(this,u,{x:z.x,y:z.y+u.h*.5})&&C.flightClear(this,u,u))return 0;
+      if(winged&&world?.cte){
+        const from=this.actorWorld(u),to={...world.toWorld(z.x,z.y),z:from.z};
+        if(this.sweepTerrain(from,to,.22,face=>face.kind!=='water'))return 0;
+      }
       if(cte)u.tvCteSupport=z;
       u.x=z.x;u.y=z.y+u.h*.5;u.moveLeft=Math.max(0,u.moveLeft-(cte?.cost??travel)/factor);u.moving=.14;
       u.tvStride=(u.tvStride||0)+travel;this.face(u,d.x,d.y);
@@ -308,6 +337,12 @@ export function spatialEngine(C,space,projection,world) {
       const goal=this.combat3d.toLegacy({x:a.x+dx*step-dy/distance*offset,y:a.y+dy*step+dx/distance*offset,z:a.z},true);
       if(!C.routeGuardAllows(this,u,{x:goal.x,y:goal.y+u.h*.5}))return false;
       u.tvPath=this.walkRoute(u,goal,u.moveLeft+2*space.cell);
+      if(!u.tvPath?.length&&this.b.tvCteCampaign&&this.b.honroStage===1&&!flying(u)&&travel>.5){
+        const reach=Math.min(travel,1.7)/distance;
+        const local=this.combat3d.toLegacy({x:a.x+dx*reach,y:a.y+dy*reach,z:a.z},true);
+        if(C.routeGuardAllows(this,u,{x:local.x,y:local.y+u.h*.5}))
+          u.tvPath=this.walkRoute(u,local,u.moveLeft+2*space.cell);
+      }
       return !!u.tvPath?.length;
     }
     worldEnemyAction(u,t,available){

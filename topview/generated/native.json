@@ -3,23 +3,23 @@
     "topview/generated/act1-data.fa0d3cd7eb98ab49.mjs",
     "web/runtime/title-scene.63b44eb84d35b848.js",
     "web/runtime/ordered-common-1.157bf882c2b280e9.js",
-    "topview/generated/act1-title-markup.90bf5471142861bf.mjs",
+    "topview/generated/act1-title-markup.18c08a27e37bfa5a.mjs",
     "topview/generated/core.86e076fa5f86da8f.mjs",
     "web/runtime/ordered-common-3.8fa186e5585aa384.js",
-    "topview/generated/act1-campaign-rules.e78acdaaef866dee.mjs",
+    "topview/generated/act1-campaign-rules.2e96d0dcaec22245.mjs",
     "topview/generated/chapter.b7b76a5c3f8230a6.mjs",
     "web/runtime/ordered-common-13.0a7f40f37c3d2492.js",
     "web/runtime/party-alias.f1e4421ebc670267.js",
     "web/runtime/ordered-common-14.8a44c6265395354b.js",
     "topview/generated/act1-presentation.4fe4d3903ed7f101.mjs",
-    "topview/generated/act1-camp.a1680a820e312556.mjs",
+    "topview/generated/act1-camp.b005ba3d3061aaeb.mjs",
     "web/runtime/shared-runtime-stage-rules.d77b19a2010f2791.js",
-    "topview/generated/act1-story.9a9677f529635fb1.mjs",
+    "topview/generated/act1-story.6bd80510cca0c38c.mjs",
     "topview/generated/act1-skill-preview.71f28b1033cdede2.mjs",
-    "topview/generated/act1-menu.6370077a9a591b02.mjs",
+    "topview/generated/act1-menu.5037248b3a2bae23.mjs",
     "topview/generated/act1-optional.21c7bd7f6aef2056.mjs",
     "topview/src/install.mjs",
-    "topview/generated/native-main.539bed979869ba9a.mjs"
+    "topview/generated/native-main.696c92aef627b379.mjs"
   ],
   "project": "topview/generated/act1-project.2e294185c905ce18.json",
   "optional": [
@@ -45,6 +45,5 @@
     "web/styles/game-src-equipment.4afab98152d23b1e.css",
     "web/styles/game-src-game-interface.8e874fb927d818a7.css",
     "web/styles/game-src-ux-polish.3d89764783c63e4e.css"
-  ],
-  "nativeEntry": "web/entries/game-normal51.19e5508a9931ddd7.js"
+  ]
 }

@@ -56,19 +56,21 @@ function open(app,authored,stock,mode,options,finish){
  if(!s)return false;
  sessions.set(app,s);player.prewarm();player.play(s);return true;
 }
-function openFresh(app,proceed){
- if(!enabled||app.screen!=='title'||app.debugMode||app.training||app.customMap||app.profileStore?.locked||app.engine)return false;
+function openFresh(app,proceed,{debugReplay=false}={}){
+ if(!enabled||app.screen!=='title'||app.training||app.customMap||app.profileStore?.locked||app.engine)return false;
+ if(debugReplay&&!app.debugMode)return false;
  const p=app.profile,j=p?.honroJourney,version=G.HonroStoryContent?.version;
- if(!p||version==null||p.honroBattle||p.honroMapStory||p.honroMapRestart||p.honroActEnding||p.honroSplitCampaign||j?.story||j?.restStageId||j?.pendingDirect||j?.stageId>1||
-    Object.values(p.cleared||{}).some(Boolean)||p.lastStage>1)return false;
+ if(!p||version==null)return false;
+ if(!debugReplay&&(p.honroBattle||p.honroMapStory||p.honroMapRestart||p.honroActEnding||p.honroSplitCampaign||j?.story||j?.restStageId||j?.pendingDirect||j?.stageId>1||
+    Object.values(p.cleared||{}).some(Boolean)||p.lastStage>1))return false;
  const mapSceneId=`map-story-v${version}-0`;
- if(p.seen?.[seenId]||p.seen?.[mapSceneId])return false;
+ if(!debugReplay&&(p.seen?.[seenId]||p.seen?.[mapSceneId]))return false;
  const original=app.screen;app.close();app.cancelInput();app.acc=0;app.screen='act-ending';
+ G.HonroCampaignLoader?.ensureStage(1).catch(()=>{});
  const ok=open(app,campaignStillsData.opening,null,'opening',{id:'campaign-opening',label:'혼로의 시작',skipLabel:'오프닝'},()=>{
-  // Keep the normal Stage 1 rest, objectives, and tutorial. The prologue
-  // replaces the tavern map scene and the single duplicate Hongman arrival row.
+  // The prologue replaces the old map scene. The tavern arrival remains pending.
   const seen=p.seen??={};seen[seenId]=true;seen[mapSceneId]=true;
-  seen['rest-interlude-v1-1']=true;
+  if(debugReplay){delete seen['rest-interlude-v1-1'];delete seen['rest-interlude-v1-1-tavern'];}
   app.screen=original;app.persist();proceed();
  });
  if(!ok)app.screen=original;

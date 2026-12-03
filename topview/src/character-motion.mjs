@@ -4,6 +4,8 @@ import {actorKind} from './body.mjs';
 
 const kinds={archer:'seolo',mage:'damheo',knight:'hwigyeom',occultist:'sodan'};
 const speed={seolo:2.71,damheo:2.45,hwigyeom:2.70,sodan:2.68};
+// A full two-step cycle measured from the individual GLB foot excursion.
+const partyStride={seolo:1.46,damheo:1.72,hwigyeom:1.78,sodan:1.74};
 const patternClips={release:'Attack',merge:'Attack',link:'Attack',recover:'Recover'};
 const wrap=value=>((value%1)+1)%1;
 export const yaw=bearing=>{
@@ -30,6 +32,8 @@ export class ActorMotion {
     this.motions=new WeakMap();
   }
 
+  strideMeters(kind){return partyStride[kind]??this.manifest[kind].strideM??1.2;}
+
   recordMotion(scene,event){
     const launch=event.type==='topviewActorLaunch';
     const name=launch||event.executed?'Attack':patternClips[event.phase];
@@ -41,15 +45,17 @@ export class ActorMotion {
     signals.set(event.id,{name,heading,launch,executed:event.executed,at:performance.now()/1000});
   }
 
-  player(u,kind,projection,seconds,charging,active,motion){
+  player(u,kind,projection,seconds,charging,active,motion,unitsPerMeter=0){
     const pose=poseOf(u,charging,active===u.id),clips=this.manifest[kind].clips;
     const warning=u.side===1?u.honroMonsterWindup:null;
     const wanted=pose==='dead'||pose==='hurt'?pose:warning?'prepare':pose;
     const h=visualHeading(u,warning,motion,1);
     const heading=projection.forward(h.x,h.y),bearing=-Math.atan2(heading.x,heading.y)/(Math.PI/4);
     const stride=u.tvStride??0,last=this.playerState.get(u.id);
-    const walk=(last?.walk??0)+Math.max(0,stride-(last?.stride??stride))*Math.hypot(heading.x,heading.y/.5)/40;
-    const step=wrap(walk/(clips.Walk*speed[kind]));
+    const advance=Math.max(0,stride-(last?.stride??stride));
+    const walk=(last?.walk??0)+(unitsPerMeter?advance/unitsPerMeter:advance*Math.hypot(heading.x,heading.y/.5)/40);
+    const strideLength=unitsPerMeter?this.strideMeters(kind):clips.Walk*speed[kind];
+    const step=wrap(walk/strideLength);
     const state=last?.wanted===wanted?last:{wanted,at:seconds,stride,walk,stepAt:last?.step??step};
     state.stride=stride;state.walk=walk;
     this.playerState.set(u.id,state);
@@ -70,7 +76,7 @@ export class ActorMotion {
       else{
         clip='Walk';state.joinDistance??=walk;
         const join=clips.Start?(kind==='seolo'?1/3:.25):state.stepAt;
-        phase=wrap((walk-state.joinDistance)/(clips.Walk*speed[kind])+join);
+        phase=wrap((walk-state.joinDistance)/strideLength+join);
         state.step=phase;
       }
     }else if(last?.wanted==='walk'||last?.stop){

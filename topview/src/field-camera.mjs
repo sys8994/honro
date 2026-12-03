@@ -45,7 +45,7 @@ export function followField(scene,e,dt,projection,width,height){
       const reviewing=b.phase==='review'||b.phase==='ally'&&b.honroState?.allyQueue?.phase==='after'||b.phase==='summon'&&b.summonTurn?.stage==='wait';
       let p,speed;
       if(speaker){p=actorPoint(speaker);speed=6.4;}
-      else if(tracked){p=tracked;speed=7;scene.artilleryTrackingZ=tracked.z;}
+      else if(tracked){p=tracked;speed=tracked.speed;scene.artilleryTrackingZ=tracked.z;}
       else if(missile){p=offset(missile,bowPlane);speed=7;}
       else if(reviewing&&b.reviewFocus){p=b.reviewFocus;speed=7.2;}
       else if(focus){p=actorPoint(focus);speed=6;}
@@ -65,7 +65,7 @@ export function followField(scene,e,dt,projection,width,height){
         scene.artilleryTrackingZ=m.z;
         p={x:base.x+m.x+m.carryX,y:base.y+m.y+m.carryY};
       }else{p=actorPoint(active);speed=4.2;}
-      const amount=moveFollow||scene.reducedMotion.matches?1:Math.min(1,dt*speed);
+      const amount=moveFollow||scene.reducedMotion.matches||p.launch?1:Math.min(1,dt*speed);
       scene.x+=(p.x-scene.x)*amount;scene.y+=(p.y-scene.y)*amount;
     }
   }

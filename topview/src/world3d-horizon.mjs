@@ -11,6 +11,7 @@ const {lerp,smoothstep}=THREE.MathUtils;
 function edgeSurface(packet){
   const [west,north,east,south]=packet.bounds;
   const cells=new Map(), tile=6;
+  const innerBand=packet.cte?.grid.cellMeters??.11;
   for(const kind of landKeys){
     const p=packet.surfaces[kind]??[];
     for(let i=0;i<p.length;i+=9){
@@ -19,10 +20,12 @@ function edgeSurface(packet){
       const vx=p[i+6]-ax,vy=p[i+7]-ay,vz=p[i+8]-az;
       const left=ax+Math.min(0,ux,vx),right=ax+Math.max(0,ux,vx);
       const top=az+Math.min(0,uz,vz),bottom=az+Math.max(0,uz,vz);
-      if(left>west+.11&&right<east-.11&&top>north+.11&&bottom<south-.11)continue;
+      if(left>west+innerBand&&right<east-innerBand&&top>north+innerBand&&bottom<south-innerBand)continue;
       const determinant=ux*vz-uz*vx;
       if(Math.abs(determinant)<1e-8)continue;
-      const triangle={ax,ay,az,ux,uy,uz,vx,vy,vz,inverse:1/determinant,kind};
+      const normal=new THREE.Vector3(uz*vy-uy*vz,determinant,uy*vx-ux*vy).normalize();
+      if(normal.y<0)normal.negate();
+      const triangle={ax,ay,az,ux,uy,uz,vx,vy,vz,inverse:1/determinant,kind,normal};
       for(let x=Math.floor(left/tile);x<=Math.floor(right/tile);x++){
         for(let z=Math.floor(top/tile);z<=Math.floor(bottom/tile);z++){
           const index=x+','+z;
@@ -34,16 +37,16 @@ function edgeSurface(packet){
     }
   }
   return (x,z)=>{
-    let land=-Infinity,water=-Infinity,kind='grass';
+    let land=-Infinity,water=-Infinity,kind='grass',normal;
     for(const t of cells.get(Math.floor(x/tile)+','+Math.floor(z/tile))??[]){
       const dx=x-t.ax,dz=z-t.az;
       const u=(dx*t.vz-dz*t.vx)*t.inverse,v=(t.ux*dz-t.uz*dx)*t.inverse;
       if(u<-.0001||v<-.0001||u+v>1.0001)continue;
       const y=t.ay+t.uy*u+t.vy*v;
       if(t.kind==='water')water=Math.max(water,y);
-      else if(y>land){land=y;kind=t.kind;}
+      else if(y>land){land=y;kind=t.kind;normal=t.normal;}
     }
-    return {land,water,kind};
+    return {land,water,kind,normal};
   };
 }
 
@@ -105,8 +108,8 @@ function mountainHeight(ranges,x,z){
 }
 
 
-function apronGeometry(sample,ranges,side,other,outward,flip){
-  const segments=Math.ceil((side[1]-side[0])/1.65), stride=segments+1;
+function apronGeometry(sample,ranges,side,other,outward,flip,cellMeters){
+  const segments=Math.round((side[1]-side[0])/(cellMeters??1.65)), stride=segments+1;
   const positions=[], weights=[], edgeProfile=[], indices=[];
   const coord=(t,d)=>{
     const s=lerp(side[0],side[1],t)+(2*t-1)*d;
@@ -120,6 +123,7 @@ function apronGeometry(sample,ranges,side,other,outward,flip){
     const kind=Number.isFinite(edge.land)?edge.kind:near.kind;
     return {ground:Math.min(ground,edge.water>ground-.28?edge.water-.24:Infinity),
       grade:Number.isFinite(near.land)?THREE.MathUtils.clamp((ground-near.land)/.07,-.32,.32):0,
+      normal:edge.normal??near.normal,
       stone:['rock','cliff','bank','stairs'].includes(kind)?1:0,
       track:['path','pathEdge','ramp','dirt'].includes(kind)?1:0,
       channel:edge.water>ground-.28};
@@ -138,7 +142,7 @@ function apronGeometry(sample,ranges,side,other,outward,flip){
     const mass=mountainHeight(ranges,x,z);
     const localRise=mass*(.90+variation*.17)+(grove-.46)*(1.15+mass*.095);
     const continuation=edge.ground+edge.grade*Math.min(d,2.7)*(1-smoothstep(d,2.7,8.7));
-    let y=lerp(continuation,-.45,fall)-(.012+smoothstep(d,1.1,12)*.90);
+    let y=lerp(continuation,-.45,fall)-(.003+smoothstep(d,1.1,12)*.90);
     y+=rise*lerp(localRise,-1.85,valley*.88);
     y=lerp(y,-11+variation*4,tail);
     const existing=sample(x,z);
@@ -162,6 +166,18 @@ function apronGeometry(sample,ranges,side,other,outward,flip){
   geometry.setIndex(indices);
   geometry.userData.reverse=reverse;
   geometry.computeVertexNormals();
+  if(cellMeters){
+    const attr=geometry.getAttribute('normal'),normal=new THREE.Vector3();
+    for(let i=0;i<stride;i++){
+      const edge=edges[i].normal;
+      if(!edge||edge.y<.18)continue;
+      for(let row=0;row<3;row++){
+        const index=row*stride+i;
+        normal.fromBufferAttribute(attr,index).lerp(edge,1-smoothstep(rows[row],0,3)).normalize();
+        attr.setXYZ(index,normal.x,normal.y,normal.z);
+      }
+    }
+  }
   geometry.computeBoundingSphere();
   return geometry;
 }
@@ -200,14 +216,15 @@ function placeCanopies(slope,hull,material){
   const columns=position.count/rows.length, plants=[];
   const point=new THREE.Vector3(),sum=new THREE.Vector3(),part=new THREE.Vector3();
   for(let row=1;row<rows.length-1;row++){
-    if(rows[row]<21||rows[row]>58)continue;
+    if(rows[row]<12||rows[row]>58)continue;
     for(let col=2;col<columns-2;col++){
       const i=row*columns+col;
       const n=normal.getY(i), wet=surfaceMix.getZ(i), grove=surfaceMix.getX(i);
       if(n<.70||wet>.27||grove<.44||position.getY(i)<2.5)continue;
       const x=position.getX(i),z=position.getZ(i);
       const seed=reliefNoise(x*1.97+17,z*2.09-9);
-      if(seed<.83)continue;
+      const outer=smoothstep(rows[row],10,30);
+      if(seed<lerp(.97,.83,outer))continue;
       // Interpolate inside an actual triangle on the exterior surface. The
       // hull's bottom sits below it, even on the downhill lip of a grove.
       const diagonal=slope.userData.reverse;
@@ -217,7 +234,7 @@ function placeCanopies(slope,hull,material){
       sum.fromBufferAttribute(position,indices[1]);part.fromBufferAttribute(position,indices[2]);
       point.addScaledVector(sum,a).addScaledVector(part,b);
       if(plants.some(p=>p.at.distanceToSquared(point)<20))continue;
-      const scale=1.07+reliefNoise(x*.071-4,z*.083+11)*1.21;
+      const scale=(1.07+reliefNoise(x*.071-4,z*.083+11)*1.21)*lerp(.52,1,outer);
       plants.push({at:point.clone(),scale,yaw:seed*108});
       if(plants.length>=31)break;
     }
@@ -324,7 +341,7 @@ void main(){
       ground=toneMapping(ground);
     #endif
     ground=mix(ground,air,smoothstep(fogDepth.x,fogDepth.y,viewDepth));
-    color=mix(ground,color,smoothstep(1.1,19.,nearSurface.x));
+    color=mix(ground,color,smoothstep(0.,19.,nearSurface.x));
   }
   gl_FragColor=vec4(color,1.);
   #include <colorspace_fragment>
@@ -357,7 +374,7 @@ export function buildWorldHorizon(world,packet,stage,sky,grass,art,textures){
     [[west,east],north,-1,false],[[west,east],south,1,false],
     [[north,south],west,-1,true],[[north,south],east,1,true],
   ]){
-    const geometry=apronGeometry(sample,ranges,side,other,outward,flip);
+    const geometry=apronGeometry(sample,ranges,side,other,outward,flip,packet.cte?.grid.cellMeters);
     const {position,normal}=geometry.attributes;
     const columns=position.count/rows.length;
     for(let row=0;row<rows.length;row++)for(const column of [0,columns-1]){

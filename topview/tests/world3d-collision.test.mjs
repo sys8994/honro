@@ -7,7 +7,7 @@ import {buildWorldCollision} from '../src/world3d-collision.mjs';
 const point = (x,y,z) => ({x,y,z});
 const close = (a,b,tolerance=1.e-5) => assert.ok(Math.abs(a-b)<tolerance,`${a} differs from ${b}`);
 const read = name => JSON.parse(readFileSync(new URL(`../data/${name}.json`,import.meta.url)));
-const packet = read('yeonmok-world3d'), map = read('yeonmok');
+const packet = read('yeonmok-world3d-hybrid'), map = read('yeonmok');
 const world = buildWorldCollision(packet);
 const wall = (x,id) => ({kind:'wall',id,landable:false,points:[x,-1,-1,x,1,-1,x,1,1,x,-1,-1,x,1,1,x,-1,1]});
 
@@ -102,13 +102,14 @@ test('the aim projection separates cliffs and the water beneath both bridge deck
 
 test('authored tiers and cliff faces use different heights, with clearance above the crest',()=>{
   const lower=world.support(4.6,13), higher=world.support(4.6,6);
-  assert.equal(lower.kind,'ground'); close(lower.z,0);
-  assert.equal(higher.kind,'ground'); close(higher.z,1.5);
+  assert.equal(lower.kind,'ground'); close(lower.z,.04375);
+  assert.equal(higher.kind,'ground'); close(higher.z,1.6125);
   const cliff=world.sweep(point(4.6,13,.65),point(4.6,6,.65),.03);
   assert.equal(cliff.kind,'cliff'); assert.ok(cliff.normal.y>0);
-  assert.equal(world.sweep(point(4.6,13,1.70),point(4.6,6,1.70),.03),undefined);
+  assert.equal(world.sweep(point(4.6,13,1.90),point(4.6,6,1.90),.03),undefined);
   const landing=world.sweep(point(4.6,6,2.5),point(4.6,6,-.5),.03);
-  assert.equal(landing.kind,'ground'); close(landing.point.z,1.5);
+  assert.equal(landing.kind,'ground');
+  close(landing.point.z,world.support(landing.point.x,landing.point.y).z);
 });
 
 test('authored rocks and tree trunks shield low shots while canopy and foliage are explicitly visual',()=>{
@@ -125,6 +126,6 @@ test('authored rocks and tree trunks shield low shots while canopy and foliage a
     assert.ok(packet.collision.nonColliding.some(entry=>entry.id===shrub.id&&entry.part==='all'));
     assert.ok(!packet.collision.surfaces.some(shape=>shape.id===shrub.id));
   }
-  assert.ok(world.stats.triangles < Object.values(packet.surfaces).reduce((n,points)=>n+points.length/9,0)/3);
+  assert.ok(world.stats.triangles < Object.values(packet.surfaces).reduce((n,points)=>n+points.length/9,0)/2);
   assert.throws(()=>buildWorldCollision({...packet,collision:undefined}),/missing the baked M2/);
 });

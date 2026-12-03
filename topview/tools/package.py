@@ -11,12 +11,11 @@ out=args.out.resolve()
 if any(p in (root,root/'topview',root/'web') for p in [out]) or (out.exists() and any(out.iterdir())):
     raise SystemExit('Choose a new empty output directory')
 out.mkdir(parents=True,exist_ok=True)
-subprocess.run([__import__('sys').executable,str(root/'topview/authoring/bake_contract.py')],check=True)
 manifest=json.loads((root/'web/manifest.json').read_text())
 runtime=json.loads((root/'topview/generated/native.json').read_text())
 project=runtime['project']
 files={r['path'] for r in manifest['files']}
-pending=set(runtime['modules']+runtime['styles']+[project,'index.html','HONRO.html','topview/index.html','topview/world3d.html','topview/motions.html','topview/style.css','topview/ui.css','topview/generated/native.json','topview/data/yeonmok.json'])
+pending=set(runtime['modules']+runtime['styles']+[project,'index.html','topview/style.css','topview/ui.css','topview/generated/native.json','topview/data/yeonmok.json'])
 pending.update([
     'topview/editable/cte/cte-lab.hmap.json',
     'topview/editable/terrain/doodads.json',
@@ -29,7 +28,7 @@ pending.update([
 ])
 pending.update('topview/characters/'+name for name in ('renderer.mjs','worker.mjs','world-api.mjs','THREE-LICENSE.txt','MESHOPT-LICENSE.txt'))
 pending.update(str(p.relative_to(root)) for p in (root/'topview/assets/characters3d').iterdir() if p.suffix in ('.glb','.json'))
-for folder in ['data','src','editor','assets/terrain','assets/world3d']:
+for folder in ['data','src','assets/terrain','assets/world3d','assets/ui','assets/ui3b']:
     pending.update(str(p.relative_to(root)) for p in (root/'topview'/folder).rglob('*') if p.is_file() and p.name!='editor.webp')
 for asset in json.loads((root/'topview/editable/terrain/doodads.json').read_text()):
     for name in [asset+'.webp',asset+'-base.webp']:
@@ -59,13 +58,13 @@ while pending:
     if not src.is_file() or not src.resolve().is_relative_to(root):raise ValueError(name)
     dst.parent.mkdir(parents=True,exist_ok=True)
     if name==project:
-        data=json.loads(src.read_text());pending.update([data['base'],data['shared']])
+        data=json.loads(src.read_text(encoding='utf-8'));pending.update([data['base'],data['shared']])
         for i,chapter in enumerate(data['catalog']):
             if 1<=chapter['metadata']['stageId']<=10:pending.update([data['stages'][i],data['stageLibraries'][i]])
         shutil.copyfile(src,dst);copied.add(name);continue
     shutil.copyfile(src,dst);copied.add(name)
     if src.suffix not in {'.mjs','.js','.json','.css','.html'}:continue
-    contents=src.read_text()
+    contents=src.read_text(encoding='utf-8')
     for path in registered.findall(contents):
         if path in files:pending.add(path)
     for ref in relative.findall(contents):

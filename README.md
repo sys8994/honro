@@ -1,10 +1,10 @@
 # HONRO · Game + Workshop
 
-탑뷰 캠페인은 1막 **연목 고갯길**부터 **소단 — 놓지 못한 밤**까지 열 장이다. 새 여정은 **길을 열다**를 누르고 오프닝을 본 뒤 쉼터에서 **스테이지 진입**을 선택하면 시작한다. [혼로 플레이](https://sys8994.github.io/honro/)
+탑뷰 캠페인은 1막 **연목 고갯길**부터 **소단 — 놓지 못한 밤**까지 열 장이다. 새 여정은 **길을 열다**를 누르고 오프닝과 주모의 대화를 본 뒤 주막 이정표에서 **출정**을 선택하면 시작한다. [혼로 플레이](https://sys8994.github.io/honro/)
 
 [동행 그래픽·강 건너 엄호·폭포 전장 개정](game/docs/topview/PARTY_AND_RIVER_REVISION.md) · [장별 제작·검수 결과](game/docs/topview/ACT1_CAMPAIGN_QA.md) · [전장 화면 아홉 장](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/act1-campaign/contact.webp)
 
-루트에서 `npm run build`를 실행하면 저장소에 보관한 공통 런타임과 탑뷰 소스로 `index.html`과 `HONRO.html`을 생성한다. 기존 60장 캠페인은 배포 직전 트리에서 열 수 있다. [원본 백업](https://github.com/sys8994/honro/tree/backup/honro-before-topview-20261128)
+루트에서 `npm run build`를 실행하면 저장소에 보관한 공통 런타임과 탑뷰 소스로 정식 게임의 `index.html`을 생성한다. 기존 60장 캠페인은 배포 직전 트리에서 열 수 있다. [원본 백업](https://github.com/sys8994/honro/tree/backup/honro-before-topview-20261128)
 
 현재 실행 책임, 퇴역 코드·에셋 정리, 실제 배포와 검증 범위는 [2026-10-24 리팩토링 계획과 결과](game/docs/REFACTOR_PLAN_20261024.md)를 참고합니다. 아래 날짜별 기록은 당시 변경 이력이며 이후 개정과 함께 읽습니다.
 
@@ -16,9 +16,9 @@
 
 본게임 RC21과 Map Workshop을 하나의 엔진·Scene·맵 모델로 통합한 정적 웹 프로젝트입니다.
 
-- 게임: 기존 Pages 또는 로컬 HTTP 서버에서 루트 `HONRO.html`을 엽니다.
+- 게임은 Pages의 저장소 루트 또는 로컬 HTTP 서버의 `/`에서 엽니다.
 - 캐릭터 도감: [혼로의 얼굴들](tools/character-catalog.html)에서 실제 렌더러의 인물·동작·등장 근거와 검수 의견을 봅니다. [수집/검증 범위](game/docs/CHARACTER_CATALOG.md).
-- 편집기: 루트 `HONRO_WORKSHOP.html`을 엽니다. 기본 프로젝트는 Stage 1~30(1막·2막·3막)이며, 1·2는 목업을 반영한 숲길·분지 개편판입니다.
+- 개발용 편집기는 로컬 HTTP 서버의 `HONRO_WORKSHOP.html`을 엽니다. 현행 CTE 지도는 `topview/editor/`에서 편집합니다. 기본 프로젝트는 Stage 1~30(1막·2막·3막)이며, 1·2는 목업을 반영한 숲길·분지 개편판입니다.
 - 실행 자산: `web/` 전체와 `assets/bgm/`을 HTML과 함께 같은 디렉터리 구조로 배포합니다. HTML·CSS·실행 모듈·캠페인 JSON·그래픽은 역할별 파일로 분리됩니다.
 - 편집한 맵 실행: `HONRO_WORKSHOP.html`의 Playtest에서 실행합니다. 개발용 `HonroApp.launchMap(project, project.activeStageId)`와 JSON 가져오기 핸들러는 유지하며, 일반 게임 타이틀에는 Workshop Map 버튼을 표시하지 않습니다. 캠페인 저장과 분리해 실행합니다.
 - Playtest: 실제 게임 HUD와 조작을 사용합니다. 시작 위치·선택 유닛·현재 카메라에서 시작하고 Stop으로 편집에 복귀합니다.
@@ -27,7 +27,7 @@
 
 2막 **울리지 않는 종**은 1막 완료 후 이어지는 10개 장입니다. 소단을 포함한 4인 동행으로 동굴마을·잠운사·묵종을 지나 생존자를 호송합니다. 일반 여정의 여정첩에서 지상·지하의 장소를 볼 수 있으며 각 장은 앞 장을 완료하면 열립니다. 디버그도 같은 쉼터와 여정첩을 사용하며 1–30장 선택과 네 동행의 모든 기예 준비를 열어 줍니다. [구현·스테이지·몬스터 목록](game/docs/ACT2_IMPLEMENTATION_NOTES.md), [검증과 한계](game/docs/ACT2_QA.md). 집중 검사는 `npm.cmd run test:act2`입니다.
 
-스테이지를 바로 확인하려면 게임의 **설정 → 디버그 모드**를 켜고 쉼터의 **여정첩**에서 지상·지하·읍성의 1–30장을 선택합니다. 선택한 장소의 쉼터에 먼저 도착하며, 모닥불에서 네 동행의 모든 기예와 경지 1–30을 준비한 뒤 이정표로 진입합니다. 경지를 낮추면 능력치 수련을 해당 경지 한도로 줄입니다. 전투의 출전 인원·분할 팀·자원·목표는 일반 규칙을 유지합니다. 현재 일반 기록 전체를 독립 복제하므로 이미 진행 중인 전투도 검수용 사본에서 이어갈 수 있습니다. 검수 변경은 일반 저장에 남지 않으며 모드를 끄거나 새로고침하면 원래 일반 기록으로 돌아옵니다. 모드 선택은 유지됩니다. 디버그에서 내보낸 기록도 보호된 일반 저장이며 Workshop Playtest는 계속 독립되어 있습니다.
+정식 탑뷰 검수는 **설정 → 기록·관리 → 디버그**에서 모드를 켠다. 타이틀의 **1장 처음부터**는 오프닝부터 다시 재생하고, **여정첩**에서는 1막의 장소를 선택한다. 디버그의 기예·정비·진행은 별도 기록에 저장되며 새로고침 후에도 이어진다. 내보내기는 일반 기록을 사용한다.
 
 3막 **지워진 기록**은 읍성·서고·옛 운송로의 21–30장이다. 원경 산맥, 장소별 지형과 접지 장식, 한국 악귀와 유한 증원, 순차 목표·피해 합산·경험치·레벨업의 현재 제작 계약은 [3막 보강](game/docs/ACT3_REFINEMENT.md)을 참고한다. 디버그는 분할 원정 중에도 쉼터와 모닥불을 사용할 수 있다. 첫 화면은 먹빛 나루 풍경과 한자 `魂路`·작은 한글 `혼로` 제목을 사용한다. [미술·반응형·검수 범위](game/docs/TITLE_SCREEN_DESIGN.md).
 
@@ -43,12 +43,7 @@ ES 모듈과 JSON을 불러오므로 로컬에서도 HTTP를 사용합니다. �
 
 원격 최신 상태와 단일 발행 담당자를 확인한 뒤 변경 단위별로 비강제 push하고, 최종 master와 기존 Pages의 배포 결과를 확인한다. [원격 반영과 배포](game/docs/RELEASE_OPERATION_GUARD.md)를 참고한다. 복잡한 저널과 배포 영수증은 선택 사항이며 `test:release-guard`는 그 도구를 수정할 때만 사용한다.
 
-`HONRO.html` 이름을 그대로 사용할 수 있습니다. 저장소의 **Settings → Pages → Deploy from a branch**에서 배포할 브랜치와 **/(root)**를 선택합니다.
-
-- 기본 주소 `https://<사용자>.github.io/<저장소>/`는 `index.html`을 통해 게임으로 이동합니다. 쿼리와 `#` 뒤의 진입 옵션도 유지합니다.
-- 게임 직접 주소: `https://<사용자>.github.io/<저장소>/HONRO.html`
-- 편집기 직접 주소: `https://<사용자>.github.io/<저장소>/HONRO_WORKSHOP.html`
-- 배포 필수 파일은 `index.html`, `HONRO.html`, `web/` 전체와 `assets/bgm/`의 MP3 27개와 청취용 목록입니다. 편집기도 공개하려면 `HONRO_WORKSHOP.html`을 함께 포함합니다. `npm run build`가 두 HTML과 콘텐츠 해시 자산을 함께 최신화합니다. Playtest는 `web/entries/game.<hash>.html?embedded=1`을 직접 열며 기존 공개 주소와 저장키는 유지합니다.
+정식 접속 경로는 [혼로](https://sys8994.github.io/honro/) 한 곳이다. **Settings → Pages → Deploy from a branch**의 `master` / `/(root)`에서 배포하며, `index.html`이 정식 CTE 캠페인을 직접 시작한다. 로컬도 저장소 루트를 HTTP로 연다. 편집기와 제작용 Playtest는 로컬에서 실행한다.
 
 Pages는 파일명의 대소문자를 구분합니다. [GitHub 공식 안내](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site)를 참고합니다.
 

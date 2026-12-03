@@ -278,7 +278,7 @@ function mayRestoreStage42CompactedArt(b,item,ref,current){
  return true;
 }
 function failure(reason){return Object.assign(new Error('Profile '+reason),{profileReason:reason});}
-function migrate(text){
+function migrate(text,{debug=false}={}){
  let x;try{x=JSON.parse(text);}catch{throw failure('parse');}
  if(!x||typeof x!=='object'||Array.isArray(x)||x.game!=='honro'||!x.heroes||typeof x.heroes!=='object'||Array.isArray(x.heroes)||!Array.isArray(x.recruited)||!x.recruited.includes('archer'))throw failure('format');
  if(x.schema===5&&!x.equipment)throw failure('format');
@@ -289,8 +289,10 @@ function migrate(text){
   if(!restoreLocalArt(x.honroBattle))throw Error('Invalid local art table');
   const p=fresh();Object.assign(p,x);p.schema=5;p.settings={...fresh().settings,...x.settings};
   for(const key of Object.keys(controlRanges))p.settings[key]=controlScale(key,p.settings[key]);
-  C.migrateSkills(p);migrateGrowth(p,x.revision||12);G.HonroAct23V4?.migratePresentation(p);G.HonroCampaignMapRevision.discard(p);
-  G.HonroProgression.repairRecruits(p);G.HonroProgression.reconcileCampAllocations(p);if(x.equipment===undefined)delete p.equipment;G.HonroEquipment.migrate(p);return p;
+  C.migrateSkills(p);migrateGrowth(p,x.revision||12);G.HonroAct23V4?.migratePresentation(p);
+  const stage=p.honroBattle?.honroStage;
+  if(!G.HonroTopview?.cteCampaign||!Number.isInteger(stage)||stage<1||stage>10)G.HonroCampaignMapRevision.discard(p);
+  G.HonroProgression.repairRecruits(p);G.HonroProgression.reconcileCampAllocations(p);if(x.equipment===undefined)delete p.equipment;G.HonroEquipment.migrate(p,{debug});return p;
  }catch{throw failure('migration');}
 }
 // Immutable local raw archives for Act4 map revision transitions. No index,
@@ -317,20 +319,21 @@ function preserveOriginal(text){
   if(G.localStorage.getItem(key)!==text)throw failure('archive-verify');
  }catch(e){throw failure(e.profileReason||'archive-storage');}
 }
-function create(){
+function create({debug=false,seed=fresh}={}){
+ const key=debug?KEY+'-debug-v1':KEY;
  let raw=null,locked=false,reason=null,kind=G.HONRO_EMBEDDED?'embedded':'absent',retryCandidate=null,lastWriteError=null;
  const fail=code=>{locked=true;reason=code;kind='failed';};
  function read(){
-  let text;try{text=G.localStorage.getItem(KEY);}catch{throw failure('read');}
+  let text;try{text=G.localStorage.getItem(key);}catch{throw failure('read');}
   // Capture the first readable bytes before parsing, including an invalid empty string.
   if(raw===null&&text!==null)raw=text;
-  if(text===null)return null;const profile=migrate(text);preserveOriginal(text);return profile;
+  if(text===null)return null;const profile=migrate(text,{debug});if(!debug)preserveOriginal(text);return profile;
  }
  let initial;
  if(!G.HONRO_EMBEDDED){try{initial=read();if(initial)kind='ready';}catch(e){fail(e.profileReason);}}
- initial??=fresh();
+ initial??=seed();
  function write(profile){
-  let text,step='read';try{const previous=G.localStorage.getItem(KEY);step='archive';preserveOriginal(previous);step='serialize';text=JSON.stringify({...profile,honroBattle:compactBattleArt(profile.honroBattle)});step='write';G.localStorage.setItem(KEY,text);}catch(e){
+  let text,step='read';try{const previous=G.localStorage.getItem(key);step='archive';if(!debug)preserveOriginal(previous);if(!!profile.equipment?.debug!==debug)throw failure('format');step='serialize';text=JSON.stringify({...profile,honroBattle:compactBattleArt(profile.honroBattle)});step='write';G.localStorage.setItem(key,text);}catch(e){
    const code=e.profileReason?.startsWith('archive-')?e.profileReason:step==='serialize'?'serialization':e.name==='QuotaExceededError'||e.name==='NS_ERROR_DOM_QUOTA_REACHED'?'quota':e.name==='SecurityError'||e.name==='NotAllowedError'?'permission':'storage';
    lastWriteError={code,step,name:typeof e.name==='string'?e.name:'Error',chars:typeof text==='string'?text.length:null};
    if(e.profileReason?.startsWith('archive-')){fail(e.profileReason);throw e;}throw failure('write');
@@ -347,8 +350,8 @@ function create(){
   get state(){return{kind,reason,hasOriginal:typeof raw==='string',lastWriteError:lastWriteError?{...lastWriteError}:null};},
   saveFailureMessage(){const code=lastWriteError?.code;return code==='quota'?'브라우저의 혼로 저장 공간이 부족해 기록하지 못했습니다. 디스크 여유 공간과는 별개입니다. 설정에서 현재 기록을 내보낸 뒤 다시 저장해 주세요.':code==='permission'?'브라우저가 기록 저장을 허용하지 않았습니다. 사이트 저장 권한을 확인하고 설정에서 현재 기록을 내보내 주세요.':code==='serialization'?'현재 기록을 저장 형식으로 변환하지 못했습니다. 기존 저장은 보존되어 있습니다.': '기록을 저장하지 못했습니다. 기존 저장은 보존되어 있습니다. 설정에서 현재 기록을 내보낸 뒤 다시 시도해 주세요.';},
   save(profile){if(G.HONRO_EMBEDDED||locked)return false;try{write(profile);return true;}catch{return false;}},
-  importText(text){return replace(()=>{const p=migrate(text);preserveOriginal(text);return p;});},
-  newJourney(){return replace(fresh);},
+  importText(text){return replace(()=>{const p=migrate(text,{debug});if(!debug)preserveOriginal(text);return p;});},
+  newJourney(){return replace(seed);},
   archives(){try{return{ok:true,items:archiveRows().map(({key,metadata})=>({key,metadata}))};}catch{return{ok:false,reason:'archive-storage'};}},
   archive(key){try{if(typeof key!=='string'||!key.startsWith(ARCHIVE_PREFIX))return{ok:false};const text=G.localStorage.getItem(key);return typeof text==='string'?{ok:true,text,metadata:archiveMetadata(text)}:{ok:false};}catch{return{ok:false,reason:'archive-storage'};}},
   original(){return typeof raw==='string'?{ok:true,text:raw}:{ok:false};},

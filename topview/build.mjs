@@ -1,20 +1,18 @@
 import fs from 'node:fs/promises';
-import {createReadStream,createWriteStream} from 'node:fs';
-import {pipeline} from 'node:stream/promises';
-import {createGzip} from 'node:zlib';
 import path from 'node:path';
 import vm from 'node:vm';
-import {execFileSync} from 'node:child_process';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {buildCore} from '../game/engine/build.mjs';
 import {modelFiles,projectAuthors} from '../shared/build.mjs';
 import {unpackJson} from '../shared/json-pool.mjs';
 import {writeGenerated} from '../shared/write-generated.mjs';
+import {compileCampaignStills} from '../shared/campaign-stills/build.mjs';
 import {minify} from 'terser';
+import sharp from 'sharp';
 import {writePacket,labSource,labPacket} from './tools/cte-map-cli.mjs';
 import {buildCteCampaign} from './tools/build-cte-campaign.mjs';
-import {CTE_PILOT,cteCampaignStages} from './src/cte/campaign-pilot.mjs';
+import {cteCampaignStages} from './src/cte/campaign-pilot.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.dirname(here);
@@ -27,7 +25,7 @@ async function emit(name, source,extension='mjs') {
   return 'topview/generated/' + filename;
 }
 // Use the original first-paint markup, responsive paintings, ink logo and startup controller.
-async function titleShell(manifest, base) {
+async function titleShell(manifest, base, editorPlaytest=false) {
   const packet = manifest.files.find(f => /^web\/data\/HONRO_TITLE_ART\.[a-f0-9]+\.json$/.test(f.path));
   const assets = JSON.parse(await read(packet.path));
   const art = Object.fromEntries(Object.entries(assets).map(([key,value]) => [key,value.$honroAsset]));
@@ -37,30 +35,15 @@ async function titleShell(manifest, base) {
   const markup = context.HonroTitleMarkup.render({scene:context.HonroTitleMarkup.scene(art),logo:art.logo,hanja:art.hanja,loading:true,settingsIcon:context.HonroFA.icon('gear','',19)});
   const body = (await read('game/templates/body.html')).replace('<!--HONRO_STARTUP_TITLE-->',markup);
   const preloads = [['landscape','(orientation: landscape)'],['portrait','(orientation: portrait)'],['logo',''],['hanja','']].map(([key,media]) => `<link rel="preload" as="image" href="${art[key]}"${media?' media="'+media+'"':''} fetchpriority="high">`).join('');
-  const uiPaint = `<script>(()=>{const q=new URLSearchParams(location.search),f=q.get('field');if(!document.documentElement.hasAttribute('data-honro-world3d')&&!document.querySelector('meta[name="honro-aim3d-revision"]')&&!['terrain-lab','cte-lab','cte-editor-test'].includes(f)&&(f===${JSON.stringify(CTE_PILOT)}||q.get('view')!=='xy')){document.documentElement.dataset.ui3b='';document.querySelector('meta[name=viewport]').content='width=device-width,initial-scale=1,viewport-fit=cover';}})()</script>`;
+  const entry=editorPlaytest?'data-honro-editor-playtest':'data-ui3b';
   return `<!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><base href="${base}"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">${uiPaint}<meta name="theme-color" content="#101b20"><title>혼로 · HONRO</title><link rel="icon" href="data:,"><style>${await read('game/src/title.css')}</style>${preloads}<link rel="stylesheet" href="topview/style.css"></head>${body}<script>${await read('shared/runtime/startup-shell.js')}</script><script type="module" src="topview/src/boot.mjs"></script></body></html>
+<html lang="ko" ${entry}><head><meta charset="utf-8"><base href="${base}"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101b20"><title>혼로 · HONRO</title><link rel="icon" href="data:,"><style>${await read('game/src/title.css')}</style>${preloads}<link rel="stylesheet" href="topview/style.css"></head>${body}<script>${await read('shared/runtime/startup-shell.js')}</script><script type="module" src="topview/src/boot.mjs"></script></body></html>
 `;
 }
 export async function buildTopview() {
-  execFileSync(process.env.PYTHON || 'python3',[path.join(here,'authoring/bake_contract.py')],{stdio:'inherit'});
   await fs.mkdir(out, {recursive:true});
-  // Keep the compiler's canonical JSON in Git. Pages downloads the same
-  // data compressed, without placing two copies of the maps in the site.
-  const dataDir=path.join(here,'data');
   await writePacket(labSource,labPacket);
   for(const stage of cteCampaignStages)await buildCteCampaign(stage);
-  for(const name of await fs.readdir(dataDir)){
-    if(!name.endsWith('-world3d-map3.json'))continue;
-    const source=path.join(dataDir,name), target=source+'.gz';
-    const temporary=target+'.tmp';
-    try{
-      await pipeline(createReadStream(source),createGzip({level:6}),createWriteStream(temporary));
-      await fs.rename(temporary,target);
-    } finally {
-      await fs.rm(temporary,{force:true});
-    }
-  }
   // Pages serves the terrain library; the editable plates are excluded from deployment.
   await fs.copyFile(path.join(here,'assets/source/act1/valley-depth.webp'),path.join(here,'assets/terrain/valley-depth.webp'));
   return buildTopviewRuntime({prune: true});
@@ -130,14 +113,25 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${actOne
     for(const [owner, source] of Object.entries(components)){
       const index=parts.findIndex(part=>part.includes('G.'+owner+'={'));
       if(index<1)throw Error('Missing published component '+owner);
-      parts[index]=(await read(runtime(source)))+';';
+      const prefix=source==='campaign-stills'?await compileCampaignStills({root,sharp,emit:async(kind,name,extension,bytes)=>{
+        const hash=createHash('sha256').update(bytes).digest('hex').slice(0,16);
+        const file=`web/${kind}/${name}.${hash}.${extension}`;
+        const dest=path.join(root,file);
+        let present;
+        try{present=await fs.readFile(dest);}catch(error){if(error.code!=='ENOENT')throw error;}
+        if(!present?.equals(bytes))await writeGenerated(dest,bytes);
+        return file;
+      }}):'';
+      parts[index]=prefix+(await read(runtime(source)))+';';
     }
     return emit(name,parts.join('await yieldIfNeeded();').replace('./'+loader,'../../web/runtime/'+loader));
   }
   const camp=await adaptPublished('act1-camp','ordered-game-22',{
-    HonroUI:'ui-bridge',HonroCampRenderer:'camp-renderer'
+    HonroUI:'ui-bridge',HonroCampRenderer:'camp-renderer',HonroCampaignEntry:'campaign-entry'
   });
-  const story=await adaptPublished('act1-story','ordered-game-23',{HonroStory:'story',HonroInteractions:'interactions'});
+  const story=await adaptPublished('act1-story','ordered-game-23',{
+    HonroStory:'story',HonroInteractions:'interactions',HonroCampaignStills:'campaign-stills',HonroActEndings:'act-endings'
+  });
   const menu=await adaptPublished('act1-menu','ordered-game-24',{
     HonroMenuUI:'menu-ui',
     HonroEquipmentUI:'equipment-ui',
@@ -154,15 +148,11 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${actOne
   const modules=[data,title,original('ordered-common-1'),titleMarkup,core,
     original('ordered-common-3'),model,chapter,original('ordered-common-13'),original('party-alias'),original('ordered-common-14'),view,camp,original('shared-runtime-stage-rules'),
     story,skillPreview,menu,optional,'topview/src/install.mjs',main];
-  const metadata={modules,project,optional:[training],styles:manifest.styles,nativeEntry:manifest.gameEntry};
+  const metadata={modules,project,optional:[training],styles:manifest.styles};
   await writeGenerated(path.join(out,'native.json'),JSON.stringify(metadata,null,2)+'\n');
   const publicHtml = await titleShell(manifest,'./');
-  await writeGenerated(path.join(here,'index.html'),publicHtml.replace('<base href="./">','<base href="../">'));
-  await writeGenerated(path.join(here,'world3d.html'),publicHtml
-    .replace('<base href="./">','<base href="../">')
-    .replace('<html lang="ko">','<html lang="ko" data-honro-world3d>')
-    .replace('<title>혼로 · HONRO</title>','<title>혼로 · 연목 3D 검토판</title>'));
-  for (const entry of ['index.html','HONRO.html']) await writeGenerated(path.join(root,entry),publicHtml);
+  await writeGenerated(path.join(root,'index.html'),publicHtml);
+  await writeGenerated(path.join(here,'editor/playtest.html'),await titleShell(manifest,'../../',true));
   const live = new Set([...modules,loader,project,training].map(file => path.basename(file)));
   for (const file of prune ? await fs.readdir(out) : []) {
     if (/^(core|chapter|campaign-loader|act1-[a-z-]+|native-combat-feedback|native-profile-store|native-objectives|native-mission|native-main|native-field-ordered-(?:common|game)-\d+)\.[a-f0-9]{16}\.(?:mjs|json)$/.test(file) && !live.has(file)) await fs.unlink(path.join(out,file));

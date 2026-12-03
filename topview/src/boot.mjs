@@ -1,30 +1,7 @@
-import {CTE_PILOT} from './cte/campaign-pilot.mjs';
-
-const params=new URLSearchParams(location.search);
-const review=document.documentElement.hasAttribute('data-honro-world3d');
-const terrainLab=!review&&params.get('field')==='terrain-lab';
-const cteLab=!review&&params.get('field')==='cte-lab';
-const cteEditorTest=!review&&params.get('field')==='cte-editor-test';
-const ctePilot=!review&&params.get('field')===CTE_PILOT;
-const planarReview=!review&&!terrainLab&&!cteLab&&!cteEditorTest&&!ctePilot&&params.get('view')==='xy';
-const world3d=!terrainLab&&!planarReview;
-// Only the independently packaged preview stamps a revision into the entry.
-const aim3dRevision=document.querySelector('meta[name="honro-aim3d-revision"]')?.content;
-const ui3b=world3d&&!review&&!cteLab&&!cteEditorTest&&!aim3dRevision;
-const ui3bReview=ui3b&&params.get('ui')==='3b';
-const cteCampaign=ui3b&&!ctePilot&&!ui3bReview;
-if(ui3b){
-  document.documentElement.dataset.ui3b='';
-  document.querySelector('meta[name="viewport"]')?.setAttribute('content','width=device-width,initial-scale=1,viewport-fit=cover');
-}
-// Field selection and review storage are independent. The combined address
-// opens the CTE field with its own review record.
-const namespace=cteEditorTest?'honro-cte-editor-test':cteLab?'honro-cte1-lab'
-  :ctePilot?(ui3bReview?'honro-ui3b-cte2-pilot':'honro-cte2-pilot')
-  :ui3bReview?'honro-ui3b':aim3dRevision?'honro-aim3d-20261201':null;
-const storageKey=key=>namespace?`${namespace}:${key}`:key;
-const profileKey=storageKey(review?'honro-yeonmok-world3d-review-v1':
-  terrainLab?'honro-terrain-lab-profile-v1':planarReview?'honro-topview-xy-diagnostic-v1':'honro-topview-1-profile-v1');
+const cteEditorTest=document.documentElement.hasAttribute('data-honro-editor-playtest');
+const ui3b=!cteEditorTest;
+const storageKey=key=>cteEditorTest?`honro-cte-editor-test:${key}`:key;
+const profileKey=storageKey('honro-topview-1-profile-v1');
 const canvasFonts=new Map();
 let typeWidth,typeHeight;
 function canvasFont(role,fallback,weight=500){
@@ -37,17 +14,21 @@ function canvasFont(role,fallback,weight=500){
     const style=getComputedStyle(document.documentElement);
     const size=style.getPropertyValue('--type-'+role+'-size').trim();
     if(!size)return fallback;
-    canvasFonts.set(key,`${weight} ${size} ${style.getPropertyValue('--type-sans').trim()}`);
+    canvasFonts.set(key,`${weight} ${size} ${style.getPropertyValue('--type-serif').trim()||'serif'}`);
   }
   return canvasFonts.get(key);
 }
-globalThis.HonroTopview={terrainLab,cteLab,cteEditorTest,ctePilot,cteCampaign,world3d,review,ui3b,ui3bReview,profileKey,storageKey,aim3dRevision,canvasFont};
+globalThis.HonroTopview={cteEditorTest,cteCampaign:!cteEditorTest,world3d:true,ui3b,profileKey,storageKey,canvasFont};
 try {
+  if(!cteEditorTest&&(!location.pathname.endsWith('/')||location.search)){
+    document.getElementById('app').textContent='혼로는 정식 게임 주소에서 실행할 수 있습니다.';
+    throw Error('Invalid HONRO entry address');
+  }
   const response=await fetch(new URL('../generated/native.json',import.meta.url));
   if(!response.ok)throw Error('데모 빌드가 필요합니다. node topview/build.mjs');
   const {modules,styles}=await response.json();
-  if(world3d)document.documentElement.dataset.honroUi='';
-  const uiStyles=world3d?['topview/ui.css','topview/maintenance.css']:[];
+  document.documentElement.dataset.honroUi='';
+  const uiStyles=['topview/ui.css','topview/maintenance.css'];
   if(ui3b)uiStyles.push('topview/ui3b.css');
   const css=[...styles,...uiStyles].map(file=>new Promise((resolve,reject)=>{
     const link=document.createElement('link');link.rel='stylesheet';link.href=new URL(file,document.baseURI);
@@ -61,7 +42,7 @@ try {
     document.head.append(link);
   }
   document.head.append(document.querySelector('link[href="topview/style.css"]'));
-  const ui=world3d?import('./ui-shell.mjs'):null;
+  const ui=import('./ui-shell.mjs');
   await Promise.all([...css,ui,globalThis.HonroStartup.firstPaint()]);
   globalThis.HonroStartup.progress('소리와 이야기 준비');
   for(const url of urls){

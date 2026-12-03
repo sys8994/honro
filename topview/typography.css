@@ -1,7 +1,6 @@
-/* UI-TYPE. Font dimensions are logical CSS pixels, independent of canvas DPR. */
+/* UI-TYPE. Game text uses bundled Korean serif across DOM and canvas. */
 :root:is([data-honro-ui], [data-ui3b]) {
   --type-serif: "Honro Serif", "Noto Serif KR", Batang, serif;
-  --type-sans: system-ui, -apple-system, "Malgun Gothic", sans-serif;
   --type-display-size: 34px;
   --type-display-line: 42px;
   --type-scene-title-size: 28px;
@@ -30,14 +29,22 @@
   --type-dialogue: 400 var(--type-dialogue-size)/var(--type-dialogue-line) var(--type-serif);
   --type-panel-title: 500 var(--type-panel-title-size)/var(--type-panel-title-line) var(--type-serif);
   --type-section: 500 var(--type-section-size)/var(--type-section-line) var(--type-serif);
-  --type-value: 500 var(--type-value-size)/var(--type-value-line) var(--type-sans);
-  --type-body: 400 var(--type-body-size)/var(--type-body-line) var(--type-sans);
-  --type-action: 500 var(--type-action-size)/var(--type-action-line) var(--type-sans);
-  --type-label: 400 var(--type-label-size)/var(--type-label-line) var(--type-sans);
-  --type-micro: 400 var(--type-micro-size)/var(--type-micro-line) var(--type-sans);
+  --type-value: 500 var(--type-value-size)/var(--type-value-line) var(--type-serif);
+  --type-body: 400 var(--type-body-size)/var(--type-body-line) var(--type-serif);
+  --type-action: 500 var(--type-action-size)/var(--type-action-line) var(--type-serif);
+  --type-label: 400 var(--type-label-size)/var(--type-label-line) var(--type-serif);
+  --type-micro: 400 var(--type-micro-size)/var(--type-micro-line) var(--type-serif);
   --type-document-enlarged: 400 26px/48px var(--type-serif);
   --type-document-title-enlarged: 500 32px/42px var(--type-serif);
 }
+[data-ui3b] .honro {
+  --font-body: var(--type-serif);
+  --font-title: var(--type-serif);
+  --font-story: var(--type-serif);
+  --font-readout: var(--type-serif);
+  font-family: var(--type-serif);
+}
+[data-ui3b] .honro :is(button,input,textarea,select,output) { font-family: var(--type-serif); }
 @media (max-width: 919px), (max-height: 520px), (orientation: portrait) {
   :root:is([data-honro-ui], [data-ui3b]) {
     --type-display-size: 28px;
@@ -79,14 +86,24 @@
 [data-honro-ui] .honro :where(.maintenance-workspace, #modal, .journey-image-screen) {
   --type-panel-title: 500 calc(var(--type-panel-title-size) - 2px)/var(--type-panel-title-line) var(--type-serif);
   --type-section: 500 calc(var(--type-section-size) - 2px)/var(--type-section-line) var(--type-serif);
-  --type-value: 500 calc(var(--type-value-size) - 2px)/var(--type-value-line) var(--type-sans);
-  --type-body: 400 calc(var(--type-body-size) - 1px)/var(--type-body-line) var(--type-sans);
-  --type-action: 500 calc(var(--type-action-size) - 1px)/var(--type-action-line) var(--type-sans);
-  --type-label: 400 calc(var(--type-label-size) - 1px)/var(--type-label-line) var(--type-sans);
-  --type-micro: 400 calc(var(--type-micro-size) - 1px)/var(--type-micro-line) var(--type-sans);
+  --type-value: 500 calc(var(--type-value-size) - 2px)/var(--type-value-line) var(--type-serif);
+  --type-body: 400 calc(var(--type-body-size) - 1px)/var(--type-body-line) var(--type-serif);
+  --type-action: 500 calc(var(--type-action-size) - 1px)/var(--type-action-line) var(--type-serif);
+  --type-label: 400 calc(var(--type-label-size) - 1px)/var(--type-label-line) var(--type-serif);
+  --type-micro: 400 calc(var(--type-micro-size) - 1px)/var(--type-micro-line) var(--type-serif);
   font-synthesis: none;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+}
+@media (min-width: 920px) and (min-height: 521px) and (orientation: landscape) {
+  [data-honro-ui] .honro :where(.maintenance-workspace, #modal, .journey-image-screen) {
+    --type-panel-title: 600 23px/30px var(--type-serif);
+    --type-section: 600 18px/25px var(--type-serif);
+    --type-value: 500 17px/24px var(--type-serif);
+    --type-body: 400 15px/23px var(--type-serif);
+    --type-action: 600 15px/21px var(--type-serif);
+    --type-label: 500 12px/18px var(--type-serif);
+  }
 }
 
 /* The pilot uses the same roles for the remaining game surfaces. */
@@ -97,10 +114,8 @@
 }
 
 /* Startup and the title share the same selectors and role tokens. */
-[data-ui3b] .honro #app .honro-title .title-actions > button,
-[data-ui3b] .honro #app .honro-title .footer button { font: var(--type-action); letter-spacing: 0; }
+[data-ui3b] .honro #app .honro-title .title-actions > button { font: var(--type-action); letter-spacing: 0; }
 [data-ui3b] .honro #app .honro-title .title-tagline,
-[data-ui3b] .honro #app .honro-title .footer > span:last-child,
 [data-ui3b] .honro :is([data-startup-progress], .campaign-loading) { font: var(--type-label); letter-spacing: 0; }
 [data-ui3b] .honro :is(.startup-status, [data-startup-error], #notice) { font: var(--type-body); }
 
@@ -111,10 +126,11 @@
   max-inline-size: calc(100% - 32px);
   translate: -50% 0;
   transform: none;
-  padding: 4px 8px;
-  border: 0;
-  background: none;
-  box-shadow: none;
+  padding: 10px clamp(24px,5vw,50px);
+  border: 5px solid transparent;
+  border-image: url('./assets/ui3b/frame.webp') 45 / 5px;
+  background: linear-gradient(#16191452,#080c0baa),url('./assets/ui3b/surface.webp') center / cover;
+  box-shadow: 0 14px 30px #080b0952;
   text-shadow: 0 1px 2px #080c09, 0 0 12px #080c09, 0 0 20px #080c09;
 }
 [data-ui3b][data-honro-ui] .honro #turn-banner small {
@@ -242,7 +258,7 @@
 
 /* The existing battle card has two 16px tracks. Keep the touch layout and aim surface. */
 [data-ui3b] .honro #app .battle-screen :is(.battle-stage-heading b, #turn-text, .battle-chapter, .battle-info .mission-help) {
-  font-family: var(--type-sans);
+  font-family: var(--type-serif);
   font-weight: 500;
   line-height: 16px;
 }

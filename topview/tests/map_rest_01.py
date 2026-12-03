@@ -11,7 +11,6 @@ from ui3a_review import enter_rest, press, settle_rest, shot
 
 parser = argparse.ArgumentParser()
 parser.add_argument('base', help='Public Topview URL')
-parser.add_argument('--candidate', type=Path, help='Optional local pilot packet and tavern GLBs')
 parser.add_argument('out', type=Path)
 parser.add_argument('--portrait', action='store_true')
 parser.add_argument('--skip', action='store_true')
@@ -28,11 +27,6 @@ with sync_playwright() as playwright:
         record_video_dir=args.out if args.video else None)
     page = context.new_page()
     events = watch(page)
-    if args.candidate:
-        page.route('**/cte2-act1-01-world3d.json.gz', lambda route: route.fulfill(
-            path=args.candidate / 'candidate.json.gz', content_type='application/gzip'))
-        page.route('**/tavern-*.glb', lambda route: route.fulfill(
-            path=args.candidate / route.request.url.rsplit('/', 1)[-1], content_type='model/gltf-binary'))
     enter_rest(page, args.base, args.portrait)
     scene = page.locator('.ui2-rest-view[data-ready=true][data-rest-location=rest-act1-01]')
     assert scene.count() == 1
@@ -77,7 +71,7 @@ with sync_playwright() as playwright:
         sameCanvas:restCanvas===document.querySelector('.battle canvas.tv-world3d'),
         elapsedMs:Math.round(performance.now()-start),revision:e.b.tvElevationRevision};
     }""", start)
-    assert args.candidate or page.evaluate("HonroApp.engine.b.tvCteCampaign === 'cte-act1'")
+    assert page.evaluate("HonroApp.engine.b.tvCteCampaign === 'cte-act1'")
     assert outcome['round'] == 1 and outcome['stage'] == 1 and outcome['sameCanvas'], outcome
     assert abs(outcome['foot']['x'] - 11.2) < .03 and abs(outcome['foot']['y'] - 46.8) < .03, outcome
     shot(page, args.out, 'entry')

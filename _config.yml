@@ -11,9 +11,15 @@ exclude:
   - review
   - migration
   - audit
-  - experiments/world-3d
+  - experiments
+  - demos
+  - previews
+  - HONRO.html
+  - HONRO_WORKSHOP.html
+  - web/entries
+  - topview/editor
+  - topview/motions.html
   - topview/assets/source
-  # The public map editor and its playtest load the Doodad catalog and CTE Lab here.
   - topview/editable/act1
   - 'topview/editable/cte/act1-*'
   - topview/editable/extensions
@@ -31,7 +37,6 @@ exclude:
   - topview/tests
   - topview/tools
   - topview/build.mjs
-  - 'topview/data/*-world3d-map3.json'
   - topview/evidence
   - topview/authoring
   - tools/act1-vector-production

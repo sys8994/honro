@@ -101,20 +101,16 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     if(shrine)terrainMaterials.add(shrine);
   }
   for(const material of terrainMaterials)cutaway.install(material);
-  const review=location.pathname.endsWith('/world3d.html');
-  const showSamples=review&&query.has('art5')&&query.get('art5')!=='0';
   const showLantern=query.get('artq')!=='0'&&query.get('artqLamp')!=='0';
-  const previewModule=showSamples?await import('./world3d-art5-preview.mjs'):null;
-  const art5Preview=showSamples?await previewModule.prepareArt5Preview(query,{map,terrain,packet,propsReport}):null;
-  const artLamp=showLantern?bridgeLantern(world,artQLanternSocket(review?query:new URLSearchParams(),{propsReport}),
-    query.get('artqLamp'),!!art5Preview):null;
+  const artLamp=showLantern?bridgeLantern(world,artQLanternSocket(new URLSearchParams(),{propsReport}),
+    query.get('artqLamp')):null;
   const screen=document.createElement('canvas');
   const gl=screen.getContext('webgl2',{antialias:true,alpha:true,powerPreference:'high-performance'});
-  if(!gl)throw Error('연목 3D 검토판을 시작하려면 WebGL 2가 필요합니다.');
+  if(!gl)throw Error('혼로의 3D 지도를 열려면 WebGL 2가 필요합니다.');
   const renderer=new THREE.WebGLRenderer({canvas:screen,context:gl,alpha:true,antialias:true});
   renderer.setClearColor(0x000000,0);
   renderer.setPixelRatio(1);
-  const lighting=worldLight(world,renderer,landscape,props,artLamp);
+  const lighting=worldLight(world,renderer,landscape,props,artLamp,!!packet.cte);
   screen.className='tv-world3d';
   screen.setAttribute('aria-hidden','true');
   const info=gl.getExtension('WEBGL_debug_renderer_info');
@@ -288,18 +284,11 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.diagnostics=new WorldBattleDiagnostics(world,packet);
       this.projectiles3d=new WorldProjectiles(world,spatial,terrain.scale,projectileModels,
         query.get('artq')!=='0'&&query.get('artqFx')!=='legacy',query.get('impact')!=='baseline',query.get('vfx3')!=='0',query.get('vfx4')!=='0',query.get('vfx5')!=='0');
-      if(art5Preview)this.art5Preview=art5Preview(world);
       this.cameraImpacts=query.get('shake')==='0'?null:new CameraImpacts(query.get('vfx5')!=='0');
       this.worldStats={device};
       const host=canvas.parentElement;
       host.classList.add('tv-world3d-view');
       canvas.before(screen);
-      this.art5Preview?.attach(host,()=>{
-        const {x,y}=this.art5Preview.focus;
-        this.centerAt(x,y,true);
-        this.manual=true;
-        this.placeCamera(this.cx,this.cy,1.7);
-      });
       // The native app replaces its battle subtree when retrying, resting or leaving.
       this.worldObserver=new MutationObserver(()=>{if(!canvas.isConnected)this.releaseWorld();});
       this.worldObserver.observe(host.closest('.battle').parentElement,{childList:true,subtree:true});
@@ -315,7 +304,6 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.diagnostics?.dispose();
       this.projectiles3d?.dispose();
       this.actors3d?.dispose();
-      this.art5Preview?.dispose();
       this.sky?.dispose();
       this.actorGroup?.removeFromParent();
       // Retry can mount the same cached Scene class. Release its GPU prop buffers
@@ -400,7 +388,6 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const {active:u,b}=e,C=globalThis.HONRO_CORE,skill=C.SKILLS[skillId];
       if(!skill||skill.passive||u.side!==0||u.summoned)return null;
       const melee=C.meleeSkill(skill),rear=this.artilleryVisible&&this.artilleryView&&this.artilleryDisplay;
-      if(!melee&&!rear)return null;
       const heading=(Number.isFinite(angle)?angle:u.angle)*rad-Math.PI/2;
       let launchPose;
       if(rear){
@@ -409,7 +396,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         launchPose={...this.artilleryPose,position,look,fov};
       }
       return {actor:u.id,skill,melee,heading,priorShot:b.shot,launchPose,actorYaw:rear?this.artilleryYaw:heading,
-        option:globalThis.HonroApp?.profile?.settings?.aim3dFlightCamera==='chase'?'chase':'tactical'};
+        option:rear&&globalThis.HonroApp?.profile?.settings?.aim3dFlightCamera==='chase'?'chase':'tactical'};
     }
     acceptArtilleryLaunch(e,capture){
       if(!capture||capture.priorShot===e.b.shot)return;
@@ -421,7 +408,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         roots.find(p=>p.xyz&&!p.child)??roots.find(p=>p.xyz);
       if(!followActor&&!representative)return;
       this.artilleryAttack={...capture,shot,followActor,projectile:representative?.id,
-        lastPoint:representative?.xyz,clock:0,phase:'launch'};
+        lastPoint:representative?.xyz,clock:0,phase:'launch',
+        flightSpeed:representative?.xyz?Math.hypot(representative.xyz.vx,representative.xyz.vy,representative.xyz.vz):0};
       if(!followActor)this.artilleryTransition=null;
       if(this.artilleryEngine!==e){
         this.artilleryEngine=e;
@@ -439,10 +427,16 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const attack=this.artilleryAttack;
       if(!attack||attack.followActor||e.b.side!==0||e.b.shot!==attack.shot||e.active?.id!==attack.actor)return null;
       if(e.b.phase==='review'&&e.b.reviewFocus)return null;
-      const point=attack.impact??shotProjectile(e,attack)?.xyz??attack.lastPoint;
+      const flying=shotProjectile(e,attack)?.xyz;
+      const point=attack.impact??flying??attack.lastPoint;
       if(!point)return null;
-      const ground=spatial.support(point.x,point.y,point.z+.04)?.z??point.z;
-      return {...spatial.toLegacy(point),z:Math.min(point.z,ground+5)};
+      const lead=flying&&!attack.impact?THREE.MathUtils.clamp(attack.flightSpeed*.003,.024,.095):0;
+      const ahead=lead?{x:point.x+point.vx*lead,y:point.y+point.vy*lead,z:point.z+point.vz*lead}:point;
+      const contact=lead?e.sweepTerrain(point,ahead,.02):null;
+      const center=contact?.point??ahead;
+      const ground=spatial.support(center.x,center.y,center.z+.04)?.z??center.z;
+      return {...spatial.toLegacy(center),z:Math.min(center.z,ground+5),
+        speed:lead?THREE.MathUtils.clamp(17+attack.flightSpeed*.45,18,38):12,launch:attack.clock===0&&!attack.launchPose};
     }
     artilleryRearPose(e,foot,yaw,pitch,facing=yaw){
       const base={x:foot.x,y:foot.y,z:foot.z+1.35};
@@ -459,8 +453,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     artilleryChasePose(e,shot,point,dt){
       const yaw=Math.hypot(point.vx,point.vy)>.3?Math.atan2(-point.vx,-point.vy):shot.yaw??shot.heading;
       const pitch=clamp(8-Math.atan2(point.vz,Math.hypot(point.vx,point.vy))/rad*.33,-10,28)*rad;
-      shot.yaw=turnToward(shot.yaw??shot.heading,yaw,Math.min(1,dt*6),dt*100*rad);
-      shot.pitch=THREE.MathUtils.lerp(shot.pitch??pitch,pitch,Math.min(1,dt*5));
+      const pace=THREE.MathUtils.clamp(7+shot.flightSpeed*.32,8,18);
+      shot.yaw=shot.yaw===undefined?yaw:turnToward(shot.yaw,yaw,Math.min(1,dt*pace),dt*160*rad);
+      shot.pitch=THREE.MathUtils.lerp(shot.pitch??pitch,pitch,Math.min(1,dt*pace));
       const base={x:point.x,y:point.y,z:point.z+.28};
       const safe=cameraArm(e,base,shot.yaw,3.05,.65,1,1.1);
       const wasInside=this.artilleryPose?.kind==='chase'&&this.artilleryPose.cutaway;
@@ -473,7 +468,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         position=new THREE.Vector3(eye.x,eye.z,eye.y);
       }
       const ground=spatial.support(point.x,point.y,point.z)?.z??point.z-.8;
-      return {position,cutaway,kind:'chase',look:artilleryLook(position,point,shot.yaw,shot.pitch,2.8),
+      const lead=THREE.MathUtils.clamp(2.0+shot.flightSpeed*.035,2.2,3.55);
+      return {position,cutaway,kind:'chase',look:artilleryLook(position,point,shot.yaw,shot.pitch,lead),
         focus:{point:new THREE.Vector3(base.x,base.z,base.y),floor:Math.min(point.z-.2,ground+.12),yaw:shot.yaw},
         fov:51,elevation:point.z};
     }
@@ -512,10 +508,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         if(attack.phase!=='resolve'){
           const activeBody=attack.melee?['flight','review'].includes(e.b.phase):
             attack.followActor&&(owner.airborne||e.b.phase==='flight'&&attack.clock<.22);
-          const launching=!attack.followActor&&projectile&&!attack.impact&&attack.clock<.20;
-          if(launching){
-            pose=attack.launchPose;
-          }else if(activeBody){
+          if(activeBody){
             const foot=e.actorWorld(owner);
             const velocity=owner.airborne?projectile?.xyz:null;
             const yaw=velocity&&Math.hypot(velocity.vx,velocity.vy)>.6?
@@ -523,17 +516,17 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
             attack.actorYaw=turnToward(attack.actorYaw??attack.heading,yaw,Math.min(1,dt*6),dt*70*rad);
             pose=this.artilleryRearPose(e,foot,attack.actorYaw,this.artilleryPitch??13*rad);
             attack.phase=pose?'launch':'resolve';
-          }else if(!reduce&&!attack.followActor&&attack.option==='chase'&&projectile&&!attack.impact){
+          }else if(!attack.followActor&&attack.option==='chase'&&projectile&&!attack.impact){
             pose=this.artilleryChasePose(e,attack,projectile.xyz,dt);
             attack.phase=pose?'chase':'resolve';
-            duration=.36;
+            duration=THREE.MathUtils.clamp(.17-attack.flightSpeed*.004,.045,.14);
           }else{
             attack.phase='resolve';
           }
         }
         if(attack.phase==='resolve'){
           const quickContact=(attack.impact||!projectile)&&attack.clock<.27;
-          duration=quickContact ? .58 : (attack.followActor||attack.option==='chase') ? .78 : 1;
+          duration=quickContact ? .22 : (attack.followActor||attack.option==='chase') ? .40 : .30;
         }
       }
       this.artilleryPose=pose;
@@ -865,7 +858,6 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const projectileVisualMs=performance.now()-beforeProjectiles;
       const waterfallTime=!this.reducedMotion.matches&&e.b.honroStage===5?time+(this.cutscene?.clock??0):time;
       terrain.update(waterfallTime,!!e.b.honroState?.waterfallSight);
-      this.art5Preview?.update(camera,paused?0:dt,this.reducedMotion.matches);
       this.cameraImpacts?.bind(e.b);
       const blocked=this.reducedMotion.matches||paused||charging||this.authoredCamera||
         globalThis.HonroReinforcementCamera?.active(this)||this.shakeInput?.()||this.uiBlocked?.();

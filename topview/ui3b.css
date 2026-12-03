@@ -35,7 +35,7 @@
   --board-height: max(var(--copy-height), calc(30cqi + 44px));
   --party-height: 104px;
   --bag-columns: 6;
-  --sans: var(--type-sans);
+  --sans: var(--type-serif);
   display: grid;
   grid-template: "camp work" minmax(0,1fr) / minmax(0,1fr) var(--maintenance-width);
   background: #111513;
@@ -110,9 +110,8 @@
   display: grid;
   grid-template-columns: minmax(0,1fr) 100px;
   gap: var(--space-12);
-  border-block-end: 1px solid var(--metal);
 }
-.ui3b-camp .maintenance-tabs { gap: 0; }
+.ui3b-camp .maintenance-tabs { gap: 4px; }
 .ui3b-camp .maintenance-budget {
   color: var(--quiet);
   text-align: end;
@@ -147,22 +146,33 @@
 [data-ui3b] .honro #app .ui3b-camp .maintenance-workspace button:active:not(:disabled) {
   color: var(--ember);
 }
-[data-ui3b] .honro #app .ui3b-camp .maintenance-tabs button[aria-selected=true] {
+[data-ui3b] .honro #app .ui3b-camp :is(.maintenance-tabs,.ui3b-lines) button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(3px,.6vw,8px);
+  white-space: nowrap;
+  padding-inline: 3px;
+  background: linear-gradient(#10151280,#11140f66), url('./assets/ui3b/key.webp') center / 100% 100%;
+  color: #e3d4b5;
+}
+[data-ui3b] .honro #app .ui3b-camp :is(.maintenance-tabs,.ui3b-lines) button:is([aria-selected=true],[aria-pressed=true]) {
+  background: linear-gradient(#77552644,#21170766),url('./assets/ui3b/key.webp') center / 100% 100%;
+  box-shadow: inset 0 0 0 1px #c09d5d;
+  color: #fff1c8;
   font-weight: 600;
 }
-[data-ui3b] .honro #app .ui3b-camp :is(.maintenance-tabs,.ui3b-lines) button {
-  position: relative;
-  white-space: nowrap;
+.maintenance-tabs svg { inline-size: 25px; block-size: 24px; flex: none; }
+.ui3b-branch-mark { display: grid; place-items: center; flex: none; color: var(--branch-ink); }
+.ui3b-branch-mark :is(svg,img) { inline-size: 19px; block-size: 19px; object-fit: contain; }
+[data-ui3b] .honro .ui3b-branch-mark .skill-art[data-skill-icon] {
+  flex: none; inline-size: 23px; block-size: 23px; border: 0; border-radius: 50%; overflow: hidden;
 }
-.ui3b-camp :is(.maintenance-tabs,.ui3b-lines) button::after {
-  content: "";
-  position: absolute;
-  inset: auto 22% 0;
-  height: 2px;
-  background: transparent;
-}
-.ui3b-camp :is(.maintenance-tabs,.ui3b-lines) button:is([aria-selected=true],[aria-pressed=true])::after {
-  background: var(--ember);
+@media (max-width: 450px), (max-height: 520px) and (orientation: landscape) {
+  .maintenance-tabs svg { inline-size: 18px; block-size: 18px; }
+  [data-ui3b] .honro #app .ui3b-camp .ui3b-branches button { flex-direction: column; gap: 0; line-height: 1.2; }
+  .ui3b-branch-mark :is(svg,img) { inline-size: 15px; block-size: 15px; }
+  [data-ui3b] .honro .ui3b-branch-mark .skill-art[data-skill-icon] { inline-size: 17px; block-size: 17px; }
 }
 [data-ui3b] .honro #app .ui3b-camp :is(.maintenance-close,.ui3b-icon-button,.ui3b-rank button) {
   width: 44px;
@@ -255,7 +265,7 @@
   border-inline-start: 1px solid var(--join);
   color: var(--ember);
 }
-.ui3b-camp .ui3b-lines { display: grid; gap: 0; }
+.ui3b-camp .ui3b-lines { display: grid; gap: 3px; }
 .ui3b-camp .ui3b-medallions {
   grid-area: nodes;
   display: grid;
@@ -746,7 +756,7 @@
   padding-inline: var(--space-8);
   border-block-start: 1px solid var(--metal);
 }
-.ui3b-training-work { grid-area: work; grid-template-columns: minmax(0,1fr) 48px 48px 64px; }
+.ui3b-training-work { grid-area: work; grid-template-columns: minmax(0,1fr) 48px 48px; }
 .ui3b-training-actions { grid-area: bulk; grid-template-columns: minmax(0,1fr) 104px 80px; }
 [data-ui3b] .honro #app .ui3b-training-work :is([data-action=refund-stat],[data-action=invest-stat]) { font-size: 18px; }
 .ui3b-camp .ui3b-save, .ui3b-camp .ui3b-suspended {
@@ -917,7 +927,7 @@
   }
   .ui3b-training-work,
   .ui3b-training-actions { gap: var(--space-4); padding-inline: var(--space-4); font: var(--type-label); }
-  .ui3b-training-work { grid-template-columns: minmax(0,1fr) 44px 44px 44px; }
+  .ui3b-training-work { grid-template-columns: minmax(0,1fr) 44px 44px; }
   .ui3b-training-actions { grid-template-columns: minmax(0,1fr) 80px 56px; }
   [data-ui3b] .honro #app .ui3b-training :is(.ui3b-training-actions,.ui3b-training-work) button { padding-inline: var(--space-4); }
   @container (min-width: 540px) and (max-width: 645px) {
@@ -952,8 +962,7 @@
 }
 
 /* Menus and read-only panels reuse the camp's painted surfaces. */
-[data-ui3b] .honro :is(#modal .dialog:is(:has(.menu-fixed),.journey-confirm,.maintenance-training-dialog,
-  .talent-dialog,.ultimate-dialog,.equipment-dialog,.ui3b-info-dialog,.ui3b-party-dialog,.result)),
+[data-ui3b] .honro #modal .dialog,
 [data-ui3b] .honro #app .journey-overlay > .journey-screen {
   --ui-frame: 8px;
   color: #e1dac9;
@@ -967,6 +976,79 @@
   background: #23251f;
   border-color: #5f5340;
 }
+[data-ui3b] .honro #modal .dialog:is(.settings-dialog,.profile-recovery) {
+  width: min(490px,100%);
+}
+[data-ui3b] .honro #modal :is(.menu-fixed,.menu-header) {
+  background: transparent;
+}
+[data-ui3b] .honro #modal .menu-header {
+  margin-top: 0;
+  border-image: linear-gradient(90deg,transparent,#98783e,transparent) 1;
+}
+[data-ui3b] .honro #modal .menu-body .menu-route {
+  display: grid;
+  grid-template-columns: 28px minmax(0,1fr) 13px;
+  gap: 12px;
+  min-height: 59px;
+  margin-block: 0 6px;
+  border: 4px solid transparent;
+  border-image: url('./assets/ui3b/key.webp') 25 / 4px;
+  background: linear-gradient(#29241bab,#13161270),url('./assets/ui3b/surface.webp') center / 100% auto;
+}
+[data-ui3b] .honro #modal .menu-body .menu-route:is(:hover,:focus-visible) {
+  background-image: linear-gradient(#6f512268,#1e170b70),url('./assets/ui3b/surface.webp');
+}
+.menu-route .menu-insignia { color: #ddbc7c; }
+.menu-route > span { display: grid; gap: 2px; }
+.menu-group {
+  padding: 9px clamp(9px,2vw,16px);
+  border: 1px solid #705b374d;
+  background: linear-gradient(135deg,#4b392326,#1719118f);
+}
+.menu-group + .menu-group { margin-block-start: 10px; }
+[data-ui3b] .honro #modal .menu-group h3 { margin: 0 0 4px; color: #e0c38b; }
+[data-ui3b] .honro #modal .menu-group :is(select,.fullscreen-setting) {
+  min-height: 44px;
+  background: #262117 url('./assets/ui3b/key.webp') center / 100% 100%;
+  color: #f1e1ba;
+}
+.menu-group .fullscreen-setting { display: flex; align-items: center; gap: 12px; justify-content: space-between; width: 100%; }
+.menu-group .fullscreen-setting span { display: inline-flex; align-items: center; gap: 8px; }
+.menu-group .menu-status:empty { display: none; }
+.tuning-spectrum {
+  display: grid;
+  grid-template-columns: 1fr minmax(80px,2fr) 1fr;
+  gap: 8px;
+  align-items: center;
+  margin-block: 18px 8px;
+}
+.tuning-spectrum span { text-align: end; }
+[data-ui3b] .honro #app .ui3b-camp .ui3b-tuning {
+  justify-self: start; color: #e7cc9a; border: 1px solid #68583b;
+  background: #24201a url('./assets/ui3b/key.webp') center / 100% 100%;
+}
+[data-ui3b] .honro .tavern-arrival {
+  align-items: end;
+  padding: 0 12px max(10px,env(safe-area-inset-bottom));
+  background: none;
+}
+[data-ui3b] .honro .tavern-arrival .story-scene {
+  display: block;
+  margin-inline: auto;
+  width: min(660px,100%);
+  min-block-size: 0;
+  padding: 9px 16px;
+  border: 5px solid transparent;
+  border-image: url('./assets/ui3b/frame.webp') 45 / 5px;
+  background: linear-gradient(#171a159b,#14150fe0),url('./assets/ui3b/surface.webp') center / cover;
+}
+[data-ui3b] .honro .tavern-arrival .story-actions {
+  display: flex; flex-wrap: nowrap; gap: 6px; justify-content: flex-end;
+  padding: 3px 0 0;
+}
+[data-ui3b] .honro .tavern-arrival .story-actions button { min-block-size: 44px; padding: 4px 9px; }
+[data-ui3b] .honro .tavern-arrival .story-copy #story-line { margin-block: 4px; }
 [data-ui3b] .honro :is(#modal .dialog:is(:has(.menu-fixed),.journey-confirm,.maintenance-training-dialog,.result),
   .rest-actions,.title-actions) button:not(.primary,.training-apply,[aria-pressed=true],.maintenance-tile) {
   background: #292722 url('./assets/ui3b/key.webp') center / 100% 100%;

@@ -28,10 +28,16 @@
     }
     C.STAGES.length = H.stages.length;
     const fresh = () => G.HonroProfileStore.fresh();
-    // Debug clones every campaign-owned value so
-    // story, growth, allocations and a suspended battle use normal semantics.
-    // This clone is session-only; only the normal profile is ever exported/saved.
-    function debugProfile(normal) { return G.HonroEquipment.debug(clone(normal)); }
+    // The first debug visit copies preparation choices into a new journey.
+    // Later visits use the separate persisted profile.
+    function debugProfile(normal) {
+        const seed=fresh();
+        for(const key of ['heroes','loadouts','tuning','playerTurnOrder','recruited','settings','equipment']){
+            if(normal[key]!==undefined)seed[key]=clone(normal[key]);
+        }
+        seed.party=[...seed.recruited];
+        return G.HonroEquipment.debug(seed);
+    }
     function terrain(id, x, y, w, h, mat = 'rock', extra = {}) { return { id, x, y, w, h, mat, hp: mat === 'wood' ? 330 : 99999, maxHp: mat === 'wood' ? 330 : 99999, route: true, ...extra }; }
     function initializeTrainingBattle(st, p, _training, cls = 'archer', skill) {
         const b = C.createBattle(1, clone(p), 'practice', { party: [cls], distance: 900 });
@@ -105,11 +111,16 @@
     }
     function makeWorld(st,p,training=false,cls='archer',skill){return G.HonroWorld.build(st,p,training,cls,skill,initializeTrainingBattle);}
     class App {
-        constructor() { this.root = $('app'); this.modal = $('modal'); this.profileStore = G.HonroProfileStore.create(); this.normalProfile = this.profileStore.initial; this.debugMode = !!this.normalProfile.settings.debugMode && !G.HONRO_EMBEDDED; this.profile = this.debugMode ? debugProfile(this.normalProfile) : this.normalProfile; this.engine = null; this.scene = null; this.screen = 'title'; this.stageId = this.profile.lastStage || 1; this.cls = this.profile.recruited[0]; this.profileImportSequence = 0; this.branch = 0; this.selectedByUnit = {}; this.selected = 'A01'; this.charging = false; this.power = .58; this.keys = new Set(); this.stick = { x: 0, y: 0 }; this.contacts = new Map(); this.audio = C.AudioEngine ? new G.HonroAudio() : null; this.audio?.configure(this.profile.settings); this.prev = performance.now(); this.acc = 0; this.uiAge = 0; this.dirty = false; this.dialogue = null; this.preview = null; this.trainingClass = 'archer'; this.trainingSkill = 'A01'; this.trainingPassives = {}; this.trainingRanks = {}; this.eventText = ''; this.eventUntil = 0; this.banterQueue=[]; this.banterCurrent=null; this.banterUntil=0; this.bind(); }
-        persist() { if(G.HONRO_EMBEDDED||this.customMap||this.practiceProfile)return false;if(this.profileStore.locked){if(this.done&&!this.debugMode)this.outcomeSaveWarning();return false;} G.HonroMukjongAudio?.observe(this); G.HonroProgression.persist(this); G.HonroSplitCampaign?.persist(this); this.profile.party = [...this.profile.recruited]; if(this.debugMode)return; this.normalProfile=this.profile; const saved=this.profileStore.save(this.profile);if(!saved&&!this.storageWarned){
+        constructor() { this.root = $('app'); this.modal = $('modal'); this.profileStore = G.HonroProfileStore.create(); this.normalProfile = this.profileStore.initial; this.debugMode = !!this.normalProfile.settings.debugMode && !G.HONRO_EMBEDDED; this.profile = this.debugMode ? this.loadDebugProfile() : this.normalProfile; this.engine = null; this.scene = null; this.screen = 'title'; this.stageId = this.profile.lastStage || 1; this.cls = this.profile.recruited[0]; this.profileImportSequence = 0; this.branch = 0; this.selectedByUnit = {}; this.selected = 'A01'; this.charging = false; this.power = .58; this.keys = new Set(); this.stick = { x: 0, y: 0 }; this.contacts = new Map(); this.audio = C.AudioEngine ? new G.HonroAudio() : null; this.audio?.configure(this.profile.settings); this.prev = performance.now(); this.acc = 0; this.uiAge = 0; this.dirty = false; this.dialogue = null; this.preview = null; this.trainingClass = 'archer'; this.trainingSkill = 'A01'; this.trainingPassives = {}; this.trainingRanks = {}; this.eventText = ''; this.eventUntil = 0; this.banterQueue=[]; this.banterCurrent=null; this.banterUntil=0; this.bind(); }
+        loadDebugProfile() {
+            this.debugProfileStore=G.HonroProfileStore.create({debug:true,seed:()=>debugProfile(this.normalProfile)});
+            return this.debugProfileStore.initial;
+        }
+        activeProfileStore(){return this.debugMode?this.debugProfileStore:this.profileStore;}
+        persist() { if(G.HONRO_EMBEDDED||this.customMap||this.practiceProfile)return false;const store=this.activeProfileStore();if(store.locked){if(this.debugMode&&!this.storageWarned){this.storageWarned=true;this.notify('디버그 기록을 읽지 못해 기존 기록을 보존합니다.');}else if(this.done&&!this.debugMode)this.outcomeSaveWarning();return false;} G.HonroMukjongAudio?.observe(this); G.HonroProgression.persist(this); G.HonroSplitCampaign?.persist(this); this.profile.party = [...this.profile.recruited]; if(!this.debugMode)this.normalProfile=this.profile; const saved=store.save(this.profile);if(!saved&&!this.storageWarned){
             this.storageWarned = true;
-            this.notify(this.profileStore.saveFailureMessage?.()||'이 환경에서는 자동 기록이 제한돼. 설정에서 기록 파일을 보관해줘.');
-        }if(saved){this.storageWarned=false;document.getElementById('outcome-save-warning')?.remove();}else if(this.done)this.outcomeSaveWarning();return saved; }
+            this.notify(store.saveFailureMessage?.()||'이 환경에서는 자동 기록이 제한돼. 설정에서 기록 파일을 보관해줘.');
+        }if(saved){this.storageWarned=false;document.getElementById('outcome-save-warning')?.remove();}else if(this.done&&!this.debugMode)this.outcomeSaveWarning();return saved; }
         outcomeSaveWarning() {
             if(document.getElementById('outcome-save-warning'))return;
             const node=document.createElement('aside');node.id='outcome-save-warning';node.className='outcome-save-warning';node.setAttribute('role','alert');
@@ -133,7 +144,7 @@
             if(!result.ok){this.notify(G.HonroMenuUI.profileFailure(result.reason));return false;}
             ++this.profileImportSequence;this.engine=null;this.stopBattle();
             this.normalProfile=result.profile;this.debugMode=!!result.profile.settings.debugMode&&!G.HONRO_EMBEDDED;
-            this.profile=this.debugMode?debugProfile(this.normalProfile):this.normalProfile;
+            this.profile=this.debugMode?this.loadDebugProfile():this.normalProfile;
             this.stageId=this.profile.lastStage||1;this.cls=this.profile.recruited[0];this.debugRestStage=null;
             this.journeySelection=null;this.journeyLayer=null;this.journeyAct=null;this.storageWarned=false;
             this.audio?.configure(this.profile.settings);this.showTitle();return true;
@@ -143,7 +154,7 @@
         downloadProfile(text,prefix='혼로_기록_'){const blob=new Blob([text],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=prefix+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
         notify(text) { let n = $('notice'); n.textContent = text; n.hidden = false; clearTimeout(this.noti); this.noti = setTimeout(() => n.hidden = true, 3200); }
         top(title, back = 'title') { return `<header class="top">${this.screenControls(title,back)}</header>`; }
-        screenControls(title,back='title') {return `<button class="icon ghost" data-action="${back}" aria-label="뒤로">${fa('chevronUp',17,'back-icon')}</button>${title!==null?`<h2>${esc(title)}</h2>`:''}${this.debugMode?'<span class="debug-badge">디버그 · 기록 분리</span>':''}<span class="grow"></span><button class="icon ghost" data-action="settings" aria-label="설정">${fa('gear',18)}</button>`; }
+        screenControls(title,back='title') {return `<button class="icon ghost" data-action="${back}" aria-label="뒤로">${fa('chevronUp',17,'back-icon')}</button>${title!==null?`<h2>${esc(title)}</h2>`:''}${this.debugMode?'<span class="debug-badge">디버그</span>':''}<span class="grow"></span><button class="icon ghost" data-action="settings" aria-label="설정">${fa('gear',18)}</button>`; }
         portrait(cls, size = 1) { return G.HonroPortraits.markup(cls,'icon'); }
         drawPortraits() { for(const host of document.querySelectorAll('[data-portrait-host]')){const cls=host.dataset.portraitHost;G.HonroPortraits.mount(host,null,cls,{identity:H.hero[cls]?.name,surface:'hud',framing:host.dataset.portraitFraming||'icon',slot:host.dataset.portraitSlot});}for(const cv of document.querySelectorAll('canvas[data-portrait]'))G.HonroPortraits.draw(cv,null,cv.dataset.portrait,{identity:H.hero[cv.dataset.portrait]?.name,surface:'hud',framing:'icon'}); }
         showTitle() { this.stopBattle(); this.close(); this.screen = 'title'; G.HonroTitleMarkup.mount(this.root,{scene:G.HONRO_TITLE_SCENE,logo:G.HONRO_TITLE_LOGO,hanja:G.HONRO_TITLE_HANJA,profile:this.profile,debugMode:this.debugMode,splitLocked:G.HonroSplitCampaign.locked(this.profile),profileLocked:this.profileStore.locked,settingsIcon:fa('gear',19)}); if(this.profileStore.locked&&!this.profileRecoveryShown){this.profileRecoveryShown=true;this.recoverProfile();} }
@@ -261,10 +272,7 @@
         settings(page='root') { G.HonroMenuUI.settings(this,page); }
         setViewPreference(key,value) {
             this.profile.settings[key]=value;
-            if(this.debugMode&&!G.HONRO_EMBEDDED&&!this.customMap&&!this.practiceProfile){
-                this.normalProfile.settings[key]=value;
-                if(!this.profileStore.save(this.normalProfile))this.notify('설정을 저장하지 못했습니다.');
-            }else this.persist();
+            this.persist();
         }
         setDebugDisplay(key,enabled) {
             if(!this.debugMode&&!this.practiceProfile)return;
@@ -278,34 +286,27 @@
             this.profile.settings.minimapVisible=this.minimapVisible=visible;
             const dock=$('minimap-dock');if(dock)dock.hidden=!visible;
             if(visible&&this.engine)this.updateHUD(true);
-            // View preferences persist in debug mode without writing debug progress.
-            if(this.debugMode&&!G.HONRO_EMBEDDED&&!this.customMap&&!this.practiceProfile){
-                this.normalProfile.settings.minimapVisible=visible;
-                if(!this.profileStore.save(this.normalProfile))this.notify('미니맵 설정을 저장하지 못했습니다.');
-            }else this.persist();
+            this.persist();
         }
         setDebugMode(enabled) {
             if(this.profileStore.locked){this.recoverProfile();return;}
             if(G.HONRO_EMBEDDED||enabled===this.debugMode)return;
             this.stopBattle();
-            if(enabled){
-                this.normalProfile=this.profile;
-                this.normalProfile.settings.debugMode=true;
-                this.persist();
-                this.debugMode=true;
-                this.profile=debugProfile(this.normalProfile);
-            }else{
-                this.debugMode=false;
-                this.profile=this.normalProfile;
-                this.profile.settings.debugMode=false;
-                this.persist();
-            }
+            const next=enabled?this.loadDebugProfile():this.normalProfile;
+            const settings={...this.normalProfile.settings,debugMode:enabled};
+            const normal={...this.normalProfile,settings};
+            if(!this.profileStore.save(normal)){this.showTitle();this.notify('플레이 모드를 저장하지 못했습니다.');return;}
+            this.normalProfile=normal;
+            this.debugMode=enabled;
+            this.profile=enabled?next:normal;
+            this.storageWarned=false;
             this.stageId=this.profile.lastStage||1;
             this.debugRestStage=null;
             this.journeySelection=null;
             this.journeyLayer=null;this.journeyAct=null;
-            this.showRest();
-            this.notify(enabled?'디버그 모드 · 모든 스테이지를 검수할 수 있습니다.':'일반 여정으로 돌아왔습니다.');
+            this.audio?.configure(this.profile.settings);this.applyOrientation();
+            this.showTitle();
+            this.notify(enabled?'디버그 여정을 엽니다.':'일반 여정으로 돌아왔습니다.');
         }
         battleTitleMarkup() {
             if(this.training)return '<b>허공터</b>';
@@ -422,7 +423,7 @@
                 const before=u.hp,out=orig(u,amount,...args);if(e.b.honroStage===10&&u.id==='boss'&&!e.b.honroState?.sodanCoop&&u.hp<=0){u.hp=1;u.dead=false;}
                 if(u.hp<before&&!u.eaterCapturedBy)this.scene?.focusUnit?.(u.id,720,false); return out;
             };
-        } G.HonroNarrativeRevision?.attach(this,e); G.HonroAct3Void?.attach(this,e); G.HonroAct5?.attach(e); this.selected = e.active&&G.HonroStakeCrossing.skills(b,e.active).includes(this.selectedByUnit[e.active.id]) ? this.selectedByUnit[e.active.id] : e.active?.loadout?.find(id => !S[id]?.passive) || 'A01'; if(e.active)this.selectedByUnit[e.active.id]=this.selected; this.power = e.active?.lastPower || .58; this.done = false; this.minimapVisible=this.profile.settings.minimapVisible!==false; this.root.innerHTML = `<main class="battle battle-screen" data-vertical="${b.height>b.width*1.08}"><div class="battle-view"><canvas id="battlecanvas"></canvas></div><header class="battle-head"><button class="icon" data-action="pause" aria-label="잠시 멈춤">${fa('pause',18)}</button><div class="battle-info"><div class="battle-title-row">${this.battleTitleMarkup()}${this.debugMode?'<span class="debug-badge">디버그 · 기록 분리</span>':''}</div><div class="battle-objective-row"><span id="turn-text"></span><button type="button" id="objective-text" class="mission-help" data-action="battle-help" aria-haspopup="dialog" data-tooltip="눌러서 목표·조작 안내">${this.training ? '적은 반격합니다 · 아군은 쓰러지지 않습니다' : this.stage.goal}</button></div><span id="objective-end-text" class="mission-end"></span></div></header><div class="minimap-dock" id="minimap-dock" ${this.minimapVisible?'':'hidden'}><canvas class="mini" id="minimap" aria-label="전장 미니맵"></canvas></div><div class="allied-roster" id="allied-roster" aria-label="동맹"></div><div class="banter" id="banter" hidden></div>${this.training ? G.HonroTraining.toolbar(this) : ''}${G.HonroUI.bottom()}<div id="dialogue-root"></div></main>`; this.scene = new (G.HonroTopview?.Scene || G.HonroScene)($('battlecanvas')); const u = e.active; this.scene.x = u?.x || 400; this.scene.y = (u?.y || 1000) - 170; this.scene.scale = innerWidth < 600 ? .82 : .94; if(b.height>b.width*1.08)this.scene.scale=Math.min(this.scene.scale,innerWidth<760?.68:.82); this.scene.initializeFieldCamera?.(u); G.HonroAct3Void?.restoreRecoveredCamera(this); G.HonroReinforcementCamera?.prime(this.scene,b); G.HonroAttackCamera?.attach(this,e); this.inputs();this.audio?.skills?.prepareParty(b.units); G.HonroInteractions?.mount(this); this.updateAudio(); this.updateHUD(true); if(b.honroStory){G.HonroSodanWithdrawal.prepareWorldOutro(this);if(b.honroStory.after==='outcome')b.honroStory.lines=G.HonroSodanWithdrawal.outro(b,b.honroStory.lines);G.HonroStory.start(this,b.honroStory.lines,b.honroStory);} }
+        } G.HonroNarrativeRevision?.attach(this,e); G.HonroAct3Void?.attach(this,e); G.HonroAct5?.attach(e); this.selected = e.active&&G.HonroStakeCrossing.skills(b,e.active).includes(this.selectedByUnit[e.active.id]) ? this.selectedByUnit[e.active.id] : e.active?.loadout?.find(id => !S[id]?.passive) || 'A01'; if(e.active)this.selectedByUnit[e.active.id]=this.selected; this.power = e.active?.lastPower || .58; this.done = false; this.minimapVisible=this.profile.settings.minimapVisible!==false; this.root.innerHTML = `<main class="battle battle-screen" data-vertical="${b.height>b.width*1.08}"><div class="battle-view"><canvas id="battlecanvas"></canvas></div><header class="battle-head"><button class="icon" data-action="pause" aria-label="잠시 멈춤">${fa('pause',18)}</button><div class="battle-info"><div class="battle-title-row">${this.battleTitleMarkup()}${this.debugMode?'<span class="debug-badge">디버그</span>':''}</div><div class="battle-objective-row"><span id="turn-text"></span><button type="button" id="objective-text" class="mission-help" data-action="battle-help" aria-haspopup="dialog" data-tooltip="눌러서 목표·조작 안내">${this.training ? '적은 반격합니다 · 아군은 쓰러지지 않습니다' : this.stage.goal}</button></div><span id="objective-end-text" class="mission-end"></span></div></header><div class="minimap-dock" id="minimap-dock" ${this.minimapVisible?'':'hidden'}><canvas class="mini" id="minimap" aria-label="전장 미니맵"></canvas></div><div class="allied-roster" id="allied-roster" aria-label="동맹"></div><div class="banter" id="banter" hidden></div>${this.training ? G.HonroTraining.toolbar(this) : ''}${G.HonroUI.bottom()}<div id="dialogue-root"></div></main>`; this.scene = new (G.HonroTopview?.Scene || G.HonroScene)($('battlecanvas')); const u = e.active; this.scene.x = u?.x || 400; this.scene.y = (u?.y || 1000) - 170; this.scene.scale = innerWidth < 600 ? .82 : .94; if(b.height>b.width*1.08)this.scene.scale=Math.min(this.scene.scale,innerWidth<760?.68:.82); this.scene.initializeFieldCamera?.(u); G.HonroAct3Void?.restoreRecoveredCamera(this); G.HonroReinforcementCamera?.prime(this.scene,b); G.HonroAttackCamera?.attach(this,e); this.inputs();this.audio?.skills?.prepareParty(b.units); G.HonroInteractions?.mount(this); this.updateAudio(); this.updateHUD(true); if(b.honroStory){G.HonroSodanWithdrawal.prepareWorldOutro(this);if(b.honroStory.after==='outcome')b.honroStory.lines=G.HonroSodanWithdrawal.outro(b,b.honroStory.lines);G.HonroStory.start(this,b.honroStory.lines,b.honroStory);} }
         routeContinue() {
             const target=G.HonroRouteBranches?.handoff(this.engine?.b)?.toStage;
             if(!this.done||!target)return;
@@ -970,6 +971,17 @@
                 case 'rest':
                     G.HonroRestJourney.requestRest(this);
                     break;
+                case 'debug-opening':
+                    if(!this.debugMode||this.screen!=='title')break;
+                    if(this.profile.honroBattle)this.open('<h2>1장 처음부터</h2><p>저장된 디버그 전투 진행을 종료하고 1장 오프닝부터 시작합니다.</p><button class="primary" data-action="debug-opening-confirm">오프닝 시작</button>','debug-opening');
+                    else G.HonroRestJourney.debugOpening(this);
+                    break;
+                case 'debug-opening-confirm':
+                    if(this.modalKind==='debug-opening')G.HonroRestJourney.debugOpening(this);
+                    break;
+                case 'confirm-cte-restart':
+                    this.confirmCteRestart?.();
+                    break;
                 case 'act-ending-replay':
                     this.root.querySelector('.journey-records')?.removeAttribute('open');
                     G.HonroActEndings?.replay(this,Number(id));
@@ -1162,7 +1174,7 @@
                 case 'settings-help':this.battleHelp(true);break;
                 case 'settings-control-reset':
                     for(const key of Object.keys(G.HonroProfileStore.controlRanges))this.setViewPreference(key,1);
-                    this.settings('play');break;
+                    this.settings('controls');break;
                 case 'retry-menu':G.HonroMenuUI.retry(this);break;
                 case 'retry-confirm':G.HonroMenuUI.confirm(this,id);break;
                 case 'menu-cancel':G.HonroMenuUI.cancel(this);break;
@@ -1236,7 +1248,17 @@
                     G.HonroStory.finish(this);
                     break;
 
-                case 'tuning':this.open('<h2>조율</h2><input type="range" min="0" max="1" step="0.05" id="tune" value="'+this.profile.tuning[this.cls]+'">');break;
+                case 'tuning': {
+                    const detail={
+                        archer:['화살 속도','빠른 화살','느린 화살'],
+                        mage:['기초 술법 범위와 위력','넓은 범위','높은 위력'],
+                        knight:['방패와 돌격','방패 보강','돌격 위력']
+                    }[this.cls];
+                    if(!detail)break;
+                    const [title,low,high]=detail,value=this.profile.tuning[this.cls]??.5;
+                    this.open(`<h2>${title}</h2><p>다음 전투의 ${H.hero[this.cls].name}에게 적용됩니다.</p><div class="tuning-spectrum"><label for="tune">${low}</label><input type="range" min="0" max="1" step="0.05" id="tune" value="${value}" aria-label="${title}"><span>${high}</span></div><div class="actions"><button data-action="close">닫기</button></div>`,'tuning-dialog');
+                    break;
+                }
             } });
             document.addEventListener('change', async (e) => { let el = e.target; if(el.dataset.debugLevel){this.setDebugLevel(el.dataset.debugLevel,el.value);} else if(el.id==='tune'){this.profile.tuning[this.cls]=+el.value;this.persist();} else if (el.dataset.setting) {
                 let k = el.dataset.setting, v = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.value;

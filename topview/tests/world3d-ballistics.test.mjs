@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
 import test from 'node:test';
-import {integrateWorld,sweepCapsule} from '../src/world3d-combat.mjs';
-import {worldCoordinates} from '../src/world3d-coordinates.mjs';
+import {createWorldCombat,integrateWorld,sweepCapsule} from '../src/world3d-combat.mjs';
 import {inverseBallistics} from '../src/inverse-ballistics.mjs';
 
 const near=(actual,expected,margin=1e-9)=>assert.ok(Math.abs(actual-expected)<=margin,{actual,expected});
@@ -32,9 +33,9 @@ test('swept radius finds closest torso and respects a genuine overhead gap',()=>
 });
 
 test('combat altitude does not alter the inverse mapping of an airborne world position',()=>{
-  const read=name=>JSON.parse(readFileSync(new URL('../data/'+name,import.meta.url),'utf8'));
-  const map=read('yeonmok.json'),packet=read('yeonmok-world3d.json');
-  const world=worldCoordinates(map,packet);
+  const packet=JSON.parse(gunzipSync(readFileSync(new URL('../data/cte-act1-01-world3d.json.gz',import.meta.url))));
+  const map=cteCampaignMap(packet,packet.campaign.manifest);
+  const world=createWorldCombat(map,packet);
   const a=world.toWorld(400,500),b={...a,z:a.z+10};
   assert.deepEqual(world.toLegacy(b),world.toLegacy(a));
   near(world.scale,112.5);

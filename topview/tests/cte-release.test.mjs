@@ -46,6 +46,8 @@ test('the ordinary campaign ships all ten fields with rested and direct chapter 
         assert(!world.movement.withinPlay(rest[id],.22),stage+' '+id+' stays outside combat');
       if(stage===1){
         assert(rest.innkeeper&&rest.rest.lamps.length===2);
+        assert(rest.tavernSeat&&Math.hypot(rest.tavernSeat.x-rest.route[0].x,rest.tavernSeat.y-rest.route[0].y)<.7,
+          'the daybed has a seated foot socket within a step of the authored ascent');
         assert.equal(data.elevationRevision,'cte1-f970c597531a8bcd','use the signed-off tavern and ascent');
         const {x,y,z}=rest.route.at(-1);
         assert.deepEqual({x,y},{x:11.2,y:46.8});

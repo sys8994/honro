@@ -10,7 +10,7 @@ function content(id,profile,prospective=false){
 // An uncleared debug preview may see neutral new prose, never an unwitnessed row.
 const debugContent=(id,profile)=>content(id,profile)??neutralContent(id);
 const added=id=>id===40||id===50;
-const normal=app=>!app.debugMode&&!app.training&&!app.customMap&&!G.HONRO_EMBEDDED;
+const normal=app=>!app.training&&!app.customMap&&!G.HONRO_EMBEDDED;
 // Called by outcome after its exactly-once guard, for first and repeat wins.
 // Keep the first argument contract for outcome/report integrations; presentation
 // never owns rewards, recruitment, XP, visits or completion.

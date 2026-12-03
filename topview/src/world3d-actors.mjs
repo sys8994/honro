@@ -1,5 +1,5 @@
 import {sampleCutsceneActor} from './cutscene-director.mjs';
-import {restoreCutscenePose,setCutscenePose} from './cutscene-poses.mjs';
+import {anchorSeoloDraw,restoreCutscenePose,setCutscenePose,steadyWalk} from './cutscene-poses.mjs';
 import {THREE,GLTFLoader,cloneSkeleton,MeshoptDecoder} from '../characters/world-api.mjs';
 import {ActorMotion,kindOf,playable,visualHeading} from './character-motion.mjs';
 import {actorBody} from './body.mjs';
@@ -144,6 +144,7 @@ class WorldActors extends ActorMotion {
   }
 
   setPose(entry,subject,seconds){
+    restoreCutscenePose(entry);
     const clip=entry.model.clips.get(subject.clip)??entry.model.clips.get('Idle');
     const swapped=entry.clip!==clip;
     if(swapped){
@@ -256,6 +257,23 @@ class WorldActors extends ActorMotion {
         entry.root.position.set(atWorld.x,atWorld.z,atWorld.y);
         const floor=e.combat3d.support(atWorld.x,atWorld.y,atWorld.z+.035);
         entry.foot.set(atWorld.x,floor?.z??atWorld.z,atWorld.y);
+        if(u.dead){
+          if(entry.fall===undefined){
+            const start=entry.lastAirborne??atWorld;
+            const ground=e.combat3d.support(start.x,start.y,start.z+.035,surface=>surface.landable);
+            const height=start.z-(ground?.z??start.z);
+            entry.fall=height>.35?{start,ground,duration:THREE.MathUtils.clamp(Math.sqrt(2*height/9.81),.32,.82)}:null;
+          }
+          if(entry.fall){
+            const {start,ground,duration}=entry.fall;
+            const phase=THREE.MathUtils.clamp((seconds-this.departures.get(u.id))/duration,0,1);
+            entry.root.position.set(start.x,THREE.MathUtils.lerp(start.z,ground.z,phase*phase),start.y);
+            entry.foot.set(start.x,ground.z,start.y);
+          }
+        }else{
+          entry.fall=undefined;
+          entry.lastAirborne=(u.airborne||u.summonFloating||globalThis.HONRO_CORE.flyingEnemy(u))&&floor&&atWorld.z-floor.z>.35?{...atWorld}:null;
+        }
       }else{
         this.terrain.position(p.x,p.y,0,entry.foot);
         entry.root.position.copy(entry.foot);
@@ -282,7 +300,7 @@ class WorldActors extends ActorMotion {
       const heading=visualHeading(u,warning,motion,player?1:-1);
       const spin=u.meleeAction?.worldSpin?Math.min(1,u.meleeAction.elapsed/.34)*Math.PI*2:0;
       entry.root.rotation.y=kind==='refuge_gate'?(b.tvCteEditorTest?(u.tvCteActorRotation??0):0):Math.atan2(heading.x,heading.y)+spin;
-      let subject=player?this.player(u,kind,this.projection,now-this.origin,charging,b.active,motion):
+      let subject=player?this.player(u,kind,this.projection,now-this.origin,charging,b.active,motion,e.combat3d?.cte?this.terrain.scale:0):
         this.creature(u,kind,this.projection,now-this.origin,b.active,motion);
       if(u===preparing&&player&&!motion&&!warning&&!u.airborne&&!u.dead&&subject.clip!=='Hurt'&&entry.model.clips.has('Draw')){
         const clock=scene.skillPreview?seconds:now;
@@ -318,7 +336,7 @@ class WorldActors extends ActorMotion {
           subject={clip:'Plant',active:true,phase:Math.max(0,phase)};
           acting.weight=0;
         }else if(acting.stride!==null&&entry.model.clips.has('Walk')){
-          const stride=this.manifest[kind].strideM??1.2;
+          const stride=this.strideMeters(kind);
           subject={clip:'Walk',active:true,phase:(acting.stride/stride)%1};
         }else if(!u.dead)subject={clip:'Idle',active:true,phase:(now/this.manifest[kind].clips.Idle)%1};
       }
@@ -326,8 +344,19 @@ class WorldActors extends ActorMotion {
       entry.root.visible=inView;
       if(!inView)continue;
       if(departed&&entry.model.clips.has('Death'))subject={clip:'Death',active:false,phase:.999};
+      if(entry.fall&&subject.clip==='Death'){
+        const elapsed=seconds-this.departures.get(u.id),duration=entry.fall.duration;
+        const landed=elapsed>=duration;
+        subject.phase=landed?THREE.MathUtils.clamp(.27+(elapsed-duration)/(1.42-duration)*.73,.27,1):.27*(elapsed/duration);
+      }
       this.setPose(entry,subject,now);
       if(acting)setCutscenePose(entry,acting.pose,acting.weight,blocking.rest);
+      else if(player&&subject.clip==='Walk')steadyWalk(entry);
+      else if(kind==='seolo'){
+        const weight=subject.clip==='Draw'?THREE.MathUtils.smoothstep(subject.phase,.45,.9)
+          :subject.clip==='Hold'?1:subject.clip==='Release'?1-THREE.MathUtils.smoothstep(subject.phase,0,.27):0;
+        anchorSeoloDraw(entry,weight);
+      }
       const feedback=!u.dead&&(scene?.hitFlashVisible?.(u)?'hurt':forecast?.includes(u.id)?'forecast':null);
       this.setFeedback(entry,feedback);
       if(!u.dead)this.visible.set(u.id,{u,body,root:entry.root,foot:entry.foot,renderFoot:entry.root.position});

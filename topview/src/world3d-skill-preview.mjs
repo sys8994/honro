@@ -320,7 +320,7 @@ export function installSpatialPreviews(G,product,loadField){
     p.observer.observe(app.root.contains(canvas)?app.root:app.modal,{childList:true,subtree:true});
     // The authored positions use the existing Yeonmok training ground, even
     // when the campaign loads a different map revision through the title.
-    loadField(1,product.review?'':'hybrid').then(field=>{
+    loadField().then(field=>{
       if(current!==p||!canvas.isConnected)return;
       p.field=field;
       if(p.comparison)comparisonView(p,legacySetup);
