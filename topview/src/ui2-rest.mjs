@@ -1,6 +1,7 @@
 import {THREE,GLTFLoader} from '../characters/world-api.mjs';
 import {loadWorldActors} from './world3d-actors.mjs';
 import {objectArt} from './world3d-object-art.mjs';
+import {sampleDeparture} from './rest-layout.mjs';
 
 const base=new URL('../',import.meta.url);
 const assets=new URL('assets/world3d/',base);
@@ -15,6 +16,7 @@ const props={
   pine:'props/pine-compact.glb',rock:'props/rock.glb',fern:'act1/fern.glb',
   cairn:'act1/seonang-cairn.glb',basket:'act1/cargo_basket.glb',
 };
+const objectSites={campfire:[0,0],practice:[-2.35,1.05],departure:[2.35,1.05]};
 let library;
 
 function loadLibrary(){
@@ -88,8 +90,9 @@ function dressClearing(world,models){
   }
 }
 
-function campfire(world,own){
+function campfire(world,own,foot){
   const hearth=new THREE.Group();
+  hearth.position.set(foot.x,foot.z,foot.y);
   world.add(hearth);
   const stone=own(new THREE.DodecahedronGeometry(.145,0));
   const charcoal=own(new THREE.MeshStandardMaterial({color:0x413b30,roughness:.94}));
@@ -152,28 +155,69 @@ function campfire(world,own){
   };
 }
 
-export async function buildRestView(app,view,canvas){
-  const loaded=await loadLibrary();
+function restMarker(world,own,role){
+  const group=new THREE.Group();world.add(group);
+  const wood=own(new THREE.MeshStandardMaterial({color:0x70543e,roughness:.92}));
+  const edge=own(new THREE.MeshStandardMaterial({color:0xc8a873,roughness:1}));
+  const add=(geometry,material,x,y,z)=>{
+    const mesh=new THREE.Mesh(own(geometry),material);
+    mesh.position.set(x,y,z);group.add(mesh);return mesh;
+  };
+  if(role==='practice'){
+    for(const x of [-.23,.23])add(new THREE.BoxGeometry(.075,.8,.085),wood,x,.4,-.07);
+    add(new THREE.CylinderGeometry(.36,.36,.12,12).rotateX(Math.PI/2),edge,0,.76,0);
+    const rings=own(new THREE.MeshStandardMaterial({color:0x87563d,side:THREE.DoubleSide}));
+    for(const radius of [.125,.27])add(new THREE.RingGeometry(radius,radius+.027,18),rings,0,.76,.062);
+  }else{
+    add(new THREE.BoxGeometry(.12,1.18,.14),wood,0,.59,0);
+    const arrow=new THREE.Shape();
+    arrow.moveTo(-.36,-.105);arrow.lineTo(.22,-.105);arrow.lineTo(.37,0);
+    arrow.lineTo(.22,.105);arrow.lineTo(-.36,.105);arrow.closePath();
+    add(new THREE.ExtrudeGeometry(arrow,{depth:.065,bevelEnabled:false}),edge,0,1.02,-.032);
+  }
+  return group;
+}
+
+export async function buildRestView(app,rest,canvas){
+  const {view,stage}=rest;
+  const cast=[...rest.controls.people.keys()].filter(cls=>actorSites[cls]).map(cls=>[cls,actorSites[cls].kind]);
+  const mapView=await globalThis.HonroTopview.openMapRest?.(stage,view,cast);
+  const layout=mapView?.layout;
+  const loaded=mapView?null:await loadLibrary();
   if(!view.isConnected)return null;
-  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power'});
-  renderer.setPixelRatio(1);
-  renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.2;
-  const world=new THREE.Scene();
-  world.background=new THREE.Color(0x293732);
-  world.fog=new THREE.FogExp2(0x35413a,.061);
-  world.add(new THREE.HemisphereLight(0xb5c6bb,0x5f3732,2.05));
-  const moon=new THREE.DirectionalLight(0xb5ccdf,1.7);
-  moon.position.set(-3,8,-4);world.add(moon);
-  const fill=new THREE.DirectionalLight(0xd8b890,.45);fill.position.set(4,5,8);world.add(fill);
+  const renderer=mapView?.renderer??new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power'});
+  const world=mapView?.group??new THREE.Scene();
   const owned=[];
   const own=resource=>{owned.push(resource);return resource;};
-  const floor=createGround(loaded);
-  own(floor.geometry);own(floor.material);world.add(floor);
-  dressClearing(world,loaded.models);
-  const fire=campfire(world,own);
-  const actors=loaded.actors.create(world);
-  const camera=new THREE.PerspectiveCamera(40,1,.08,68);
+  if(mapView){
+    canvas.remove();view.dataset.restLocation=layout.rest.id;
+  }else{
+    renderer.setPixelRatio(1);
+    renderer.toneMapping=THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure=1.2;
+    world.background=new THREE.Color(0x293732);
+    world.fog=new THREE.FogExp2(0x35413a,.061);
+    world.add(new THREE.HemisphereLight(0xb5c6bb,0x5f3732,2.05));
+    const moon=new THREE.DirectionalLight(0xb5ccdf,1.7);
+    moon.position.set(-3,8,-4);world.add(moon);
+    const fill=new THREE.DirectionalLight(0xd8b890,.45);fill.position.set(4,5,8);world.add(fill);
+    const floor=createGround(loaded);
+    own(floor.geometry);own(floor.material);world.add(floor);
+    dressClearing(world,loaded.models);
+  }
+  const objectFoot=role=>{
+    if(layout)return layout[role];
+    const [x,y]=objectSites[role];return {x,y,z:groundHeight(x,y)};
+  };
+  const fire=layout?.rest.objects.campfire?null:campfire(world,own,objectFoot('campfire'));
+  for(const role of ['practice','departure']){
+    if(layout?.rest.objects[role])continue;
+    const marker=restMarker(world,own,role),foot=objectFoot(role);
+    marker.position.set(foot.x,foot.z,foot.y);
+  }
+  const actors=mapView?.actors??loaded.actors.create(world);
+  const camera=new THREE.PerspectiveCamera(40,1,.08,layout?200:68);
+  const viewTarget=new THREE.Vector3(),walkTarget=new THREE.Vector3();
   const projected=new THREE.Vector3();
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const active=new Map();
@@ -189,22 +233,32 @@ export async function buildRestView(app,view,canvas){
   const shadeGeo=own(new THREE.PlaneGeometry(1.18,.87).rotateX(-Math.PI/2));
   const shadeMat=own(new THREE.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false}));
   let controls,mode='rest',raf,disposed=false,force=true,last=0,time=0,frames=0;
-  let width=0,height=0,zoom=1;
+  let width=0,height=0,zoom=1,departure;
+
+  function resetDeparture(){
+    if(!departure)return;
+    departure.targets.inert=false;
+    if(departure.toolbar)departure.toolbar.inert=false;
+    departure.skip.remove();delete view.dataset.departing;
+    departure=null;
+  }
 
   function bind(restControls){
     if(!restControls){controls=null;return;}
     controls=restControls;
     const live=new Set();
     for(const [cls,button] of controls.people){
-      const site=actorSites[cls];if(!site)continue;
+      const original=actorSites[cls],foot=layout?.actors.get(cls);
+      if(!original||layout&&!foot)continue;
+      const site=foot?{...original,x:foot.x,z:foot.y,height:foot.z,seated:false}:original;
       live.add(cls);
       let actor=active.get(cls);
       if(!actor){
         const entry=actors.createEntry({id:cls},site.kind);
         const shadow=new THREE.Mesh(shadeGeo,shadeMat);
-        const y=groundHeight(site.x,site.z);
+        const y=site.height??groundHeight(site.x,site.z);
         entry.root.position.set(site.x,y-(site.seated?.43:0),site.z);
-        const face=Math.atan2(-site.x,1.3-site.z);
+        const face=layout?Math.atan2(layout.campfire.x-site.x,layout.campfire.y-site.z):Math.atan2(-site.x,1.3-site.z);
         entry.root.rotation.y=face;
         shadow.position.set(site.x,y+.018,site.z);world.add(shadow);
         const knees=site.seated?['thigh_l','thigh_r','calf_l','calf_r'].map(bone=>entry.rig.getObjectByName(bone)):null;
@@ -228,8 +282,20 @@ export async function buildRestView(app,view,canvas){
     const minimum=maintenance?.19:.28;
     camera.aspect=sideways;
     camera.fov=2*Math.atan(Math.max(minimum,.328/sideways)/(mode==='rest'?zoom:1))*180/Math.PI;
-    camera.position.set(1.22+center,3.45,8.1);
-    camera.lookAt(center,maintenance?.87:.96,0);
+    if(layout){
+      const {rest:meta,forward,floor}=layout,[x,z]=meta.center,y=floor(x,z)?.z??layout.campfire.z;
+      if(meta.camera){
+        const [ex,ez,ey]=meta.camera.eye,[tx,tz,ty]=meta.camera.target;
+        camera.position.set(ex,ey,ez);viewTarget.set(tx,ty,tz);
+      }else{
+        camera.position.set(x-forward[0]*5.6+forward[1]*2.5,y+5,z-forward[1]*5.6-forward[0]*2.5);
+        viewTarget.set(x,y+.75,z);
+      }
+    }else{
+      camera.position.set(1.22+center,3.45,8.1);
+      viewTarget.set(center,maintenance?.87:.96,0);
+    }
+    camera.lookAt(viewTarget);
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
   }
 
@@ -240,7 +306,7 @@ export async function buildRestView(app,view,canvas){
   }
   function anchorPerson(actor){
     const {site,button,head,talk}=actor;
-    const y=groundHeight(site.x,site.z);
+    const y=site.height??groundHeight(site.x,site.z);
     anchor(button,site.x,y,site.z+.03);
     const foot=projected.y;
     if(head){
@@ -270,24 +336,27 @@ export async function buildRestView(app,view,canvas){
   }
 
   function frame(now){
-    if(disposed)return;
+    if(disposed||mapView?.released)return;
     raf=requestAnimationFrame(frame);
     if(document.hidden||!view.isConnected)return;
     const w=view.clientWidth,h=view.clientHeight;
     if(!w||!h)return;
     const resized=w!==width||h!==height;
-    if(!force&&!resized&&(now-last<33||reduced.matches||app.modal.classList.contains('open')))return;
+    if(!force&&!resized&&(now-last<33||!departure&&(reduced.matches||app.modal.classList.contains('open'))))return;
+    const elapsed=last?(now-last)/1000:0;
     time+=last?Math.min(.08,(now-last)/1000):0;last=now;
     if(resized){
       width=w;height=h;
       const scale=Math.min(1.2,devicePixelRatio,Math.sqrt(1350000/(w*h)));
       renderer.setSize(Math.floor(w*scale),Math.floor(h*scale),false);
       setCamera(w,h);
+      if(departure)departure.end=mapView.entryLens(layout.route.at(-1),w,h);
     }
     const t=reduced.matches?0:time;
-    fire(t,controls?.fire?.matches(':hover,:focus-visible'));
+    fire?.(t,(controls?.objects?.get('campfire')??controls?.fire)?.matches(':hover,:focus-within'));
     for(const actor of active.values()){
       const {entry,site,head,knees,face,response,button,talk}=actor;
+      if(departure&&actor===active.get('archer'))continue;
       if(head&&actor.baseHead)head.quaternion.copy(actor.baseHead);
       if(knees&&actor.baseLegs)knees.forEach((bone,i)=>bone?.quaternion.copy(actor.baseLegs[i]));
       const phase=((site.seated?0:t)/entry.model.clips.get('Idle').duration+site.phase)%1;
@@ -307,19 +376,72 @@ export async function buildRestView(app,view,canvas){
       if(controls)anchorPerson(actor);
     }
     if(controls?.fire)anchor(controls.fire,0,.18,.07);
-    renderer.render(world,camera);
+    if(departure){
+      const {route,floor}=layout,{entry,shadow}=active.get('archer');
+      departure.elapsed+=Math.min(.25,elapsed);
+      const distance=Math.max(0,departure.elapsed-.65)*1.2;
+      const point=sampleDeparture(route,distance,floor),origin=route[0];
+      const dx=point.x-origin.x,dy=point.y-origin.y,dz=point.z-origin.z;
+      entry.root.position.set(point.x,point.z,point.y);entry.root.rotation.y=point.heading;
+      const stride=actors.manifest.seolo.strideM??1.2;
+      actors.setPose(entry,{clip:distance?'Walk':'Idle',phase:(distance/stride)%1,active:true},now/1000);
+      shadow.position.set(point.x,point.z+.018,point.y);
+      const {eye,target,end,fov,duration}=departure;
+      const blend=THREE.MathUtils.smoothstep(departure.elapsed,duration-3.2,duration);
+      camera.position.set(eye.x+dx,eye.y+dz,eye.z+dy).lerp(end.eye,blend);
+      const support=floor(camera.position.x,camera.position.z);
+      if(support)camera.position.y=Math.max(camera.position.y,support.z+.35);
+      walkTarget.set(target.x+dx,target.y+dz,target.z+dy).lerp(end.target,blend);
+      camera.fov=THREE.MathUtils.lerp(fov,end.fov,blend);
+      camera.lookAt(walkTarget);camera.updateProjectionMatrix();camera.updateMatrixWorld();
+    }
+    if(mapView)mapView.render(camera,w,h,time);
+    else renderer.render(world,camera);
+    if(controls?.objects){
+      controls.activateObjects();
+      for(const [role,button] of controls.objects){
+        const foot=objectFoot(role);
+        anchor(button,foot.x,foot.z+.4,foot.y);
+        button.hidden=mode!=='rest'||!!departure;
+      }
+    }
     if(!frames++){
       view.dataset.ready='true';
       view.querySelector('.ui2-rest-status').hidden=true;
     }
     force=false;
+    if(departure&&departure.elapsed>=departure.duration)finishDeparture();
   }
   raf=requestAnimationFrame(frame);
 
+  function finishDeparture(){
+    const commit=departure?.commit;
+    resetDeparture();
+    if(view.isConnected&&app.screen==='rest')commit?.();
+  }
+
   return {
     attach(parent,next,restControls){
+      resetDeparture();
       parent.prepend(view);
       mode=next;bind(restControls);width=0;force=true;
+    },
+    get released(){return !!mapView?.released;},
+    depart(commit){
+      if(departure)return true;
+      const route=layout?.route;
+      if(!route||!active.has('archer')||mode!=='rest'||!controls||!frames||reduced.matches)return false;
+      const length=route.slice(1).reduce((total,p,i)=>total+Math.hypot(p.x-route[i].x,p.y-route[i].y),0);
+      const skip=document.createElement('button');
+      skip.className='ui2-rest-skip';skip.textContent='출발 연출 건너뛰기';skip.type='button';
+      skip.addEventListener('click',finishDeparture,{once:true});
+      const toolbar=view.closest('.rest-screen')?.querySelector('.rest-screen-controls');
+      departure={commit,skip,toolbar,targets:controls.targets,elapsed:0,duration:.65+length/1.2,
+        eye:camera.position.clone(),target:viewTarget.clone(),fov:camera.fov,end:mapView.entryLens(route.at(-1),width,height)};
+      controls.targets.inert=true;if(toolbar)toolbar.inert=true;
+      view.dataset.departing='';view.parentElement.append(skip);skip.focus({preventScroll:true});
+      last=performance.now();force=true;
+      return true;
     },
     react(cls){const actor=active.get(cls);if(actor){actor.response=time;force=true;}},
     refresh(){force=true;},
@@ -327,9 +449,11 @@ export async function buildRestView(app,view,canvas){
     setZoom(next){zoom=THREE.MathUtils.clamp(next,.86,1.24);width=0;force=true;},
     zoom(delta){this.setZoom(zoom*Math.exp(-delta*.001));},
     dispose(){
-      disposed=true;cancelAnimationFrame(raf);actors.dispose();
+      disposed=true;cancelAnimationFrame(raf);resetDeparture();
       for(const resource of owned)resource.dispose();
-      renderer.dispose();renderer.forceContextLoss();view.remove();
+      if(mapView)mapView.release();
+      else{actors.dispose();renderer.dispose();renderer.forceContextLoss();}
+      view.remove();
     },
   };
 }
