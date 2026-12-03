@@ -14,7 +14,7 @@ import {writeGenerated} from '../shared/write-generated.mjs';
 import {minify} from 'terser';
 import {writePacket,labSource,labPacket} from './tools/cte-map-cli.mjs';
 import {buildCteCampaign} from './tools/build-cte-campaign.mjs';
-import {ctePilotStages} from './src/cte/campaign-pilot.mjs';
+import {CTE_PILOT,ctePilotStages} from './src/cte/campaign-pilot.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.dirname(here);
@@ -37,8 +37,9 @@ async function titleShell(manifest, base) {
   const markup = context.HonroTitleMarkup.render({scene:context.HonroTitleMarkup.scene(art),logo:art.logo,hanja:art.hanja,loading:true,settingsIcon:context.HonroFA.icon('gear','',19)});
   const body = (await read('game/templates/body.html')).replace('<!--HONRO_STARTUP_TITLE-->',markup);
   const preloads = [['landscape','(orientation: landscape)'],['portrait','(orientation: portrait)'],['logo',''],['hanja','']].map(([key,media]) => `<link rel="preload" as="image" href="${art[key]}"${media?' media="'+media+'"':''} fetchpriority="high">`).join('');
+  const uiPaint = `<script>(()=>{const q=new URLSearchParams(location.search),f=q.get('field');if(!document.documentElement.hasAttribute('data-honro-world3d')&&!document.querySelector('meta[name="honro-aim3d-revision"]')&&!['terrain-lab','cte-lab','cte-editor-test'].includes(f)&&(f===${JSON.stringify(CTE_PILOT)}||q.get('view')!=='xy')){document.documentElement.dataset.ui3b='';document.querySelector('meta[name=viewport]').content='width=device-width,initial-scale=1,viewport-fit=cover';}})()</script>`;
   return `<!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><base href="${base}"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#101b20"><title>혼로 · HONRO</title><link rel="icon" href="data:,"><style>${await read('game/src/title.css')}</style>${preloads}<link rel="stylesheet" href="topview/style.css"></head>${body}<script>${await read('shared/runtime/startup-shell.js')}</script><script type="module" src="topview/src/boot.mjs"></script></body></html>
+<html lang="ko"><head><meta charset="utf-8"><base href="${base}"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">${uiPaint}<meta name="theme-color" content="#101b20"><title>혼로 · HONRO</title><link rel="icon" href="data:,"><style>${await read('game/src/title.css')}</style>${preloads}<link rel="stylesheet" href="topview/style.css"></head>${body}<script>${await read('shared/runtime/startup-shell.js')}</script><script type="module" src="topview/src/boot.mjs"></script></body></html>
 `;
 }
 export async function buildTopview() {
@@ -62,6 +63,12 @@ export async function buildTopview() {
   }
   // Pages serves the terrain library; the editable plates are excluded from deployment.
   await fs.copyFile(path.join(here,'assets/source/act1/valley-depth.webp'),path.join(here,'assets/terrain/valley-depth.webp'));
+  return buildTopviewRuntime({prune: true});
+}
+
+// UI and runtime packages consume the already built terrain and web manifest.
+export async function buildTopviewRuntime({prune = false} = {}) {
+  await fs.mkdir(out, {recursive:true});
   const manifest = JSON.parse(await read('web/manifest.json'));
   const core = await emit('core', (await minify(await buildCore({topview:true}), {compress:false,mangle:false})).code);
   const loader = await emit('campaign-loader', (await read('shared/web-loader.js')).replace('/* JSON_POOL_DECODER */',unpackJson.toString()));
@@ -157,7 +164,7 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${actOne
     .replace('<title>혼로 · HONRO</title>','<title>혼로 · 연목 3D 검토판</title>'));
   for (const entry of ['index.html','HONRO.html']) await writeGenerated(path.join(root,entry),publicHtml);
   const live = new Set([...modules,loader,project,training].map(file => path.basename(file)));
-  for (const file of await fs.readdir(out)) {
+  for (const file of prune ? await fs.readdir(out) : []) {
     if (/^(core|chapter|campaign-loader|act1-[a-z-]+|native-combat-feedback|native-profile-store|native-objectives|native-mission|native-main|native-field-ordered-(?:common|game)-\d+)\.[a-f0-9]{16}\.(?:mjs|json)$/.test(file) && !live.has(file)) await fs.unlink(path.join(out,file));
   }
   console.log('Topview chapter ready, '+modules.length+' native/adapter modules');

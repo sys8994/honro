@@ -10,17 +10,45 @@ const planarReview=!review&&!terrainLab&&!cteLab&&!cteEditorTest&&!ctePilot&&par
 const world3d=!terrainLab&&!planarReview;
 // Only the independently packaged preview stamps a revision into the entry.
 const aim3dRevision=document.querySelector('meta[name="honro-aim3d-revision"]')?.content;
-const storageKey=key=>cteEditorTest?`honro-cte-editor-test:${key}`
-  :ctePilot?`honro-cte2-pilot:${key}`:cteLab?`honro-cte1-lab:${key}`:aim3dRevision?`honro-aim3d-20261201:${key}`:key;
+const ui3b=world3d&&!review&&!cteLab&&!cteEditorTest&&!aim3dRevision;
+const ui3bReview=ui3b&&params.get('ui')==='3b';
+if(ui3b){
+  document.documentElement.dataset.ui3b='';
+  document.querySelector('meta[name="viewport"]')?.setAttribute('content','width=device-width,initial-scale=1,viewport-fit=cover');
+}
+// Field selection and review storage are independent. The combined address
+// opens the CTE field with its own review record.
+const namespace=cteEditorTest?'honro-cte-editor-test':cteLab?'honro-cte1-lab'
+  :ctePilot?(ui3bReview?'honro-ui3b-cte2-pilot':'honro-cte2-pilot')
+  :ui3bReview?'honro-ui3b':aim3dRevision?'honro-aim3d-20261201':null;
+const storageKey=key=>namespace?`${namespace}:${key}`:key;
 const profileKey=storageKey(review?'honro-yeonmok-world3d-review-v1':
   terrainLab?'honro-terrain-lab-profile-v1':planarReview?'honro-topview-xy-diagnostic-v1':'honro-topview-1-profile-v1');
-globalThis.HonroTopview={terrainLab,cteLab,cteEditorTest,ctePilot,world3d,review,profileKey,storageKey,aim3dRevision};
+const canvasFonts=new Map();
+let typeWidth,typeHeight;
+function canvasFont(role,fallback,weight=500){
+  if(!ui3b)return fallback;
+  if(typeWidth!==innerWidth||typeHeight!==innerHeight){
+    canvasFonts.clear();typeWidth=innerWidth;typeHeight=innerHeight;
+  }
+  const key=role+':'+weight;
+  if(!canvasFonts.has(key)){
+    const style=getComputedStyle(document.documentElement);
+    const size=style.getPropertyValue('--type-'+role+'-size').trim();
+    if(!size)return fallback;
+    canvasFonts.set(key,`${weight} ${size} ${style.getPropertyValue('--type-sans').trim()}`);
+  }
+  return canvasFonts.get(key);
+}
+globalThis.HonroTopview={terrainLab,cteLab,cteEditorTest,ctePilot,world3d,review,ui3b,ui3bReview,profileKey,storageKey,aim3dRevision,canvasFont};
 try {
   const response=await fetch(new URL('../generated/native.json',import.meta.url));
   if(!response.ok)throw Error('데모 빌드가 필요합니다. node topview/build.mjs');
   const {modules,styles}=await response.json();
   if(world3d)document.documentElement.dataset.honroUi='';
-  const css=(world3d?[...styles,'topview/ui.css','topview/maintenance.css']:styles).map(file=>new Promise((resolve,reject)=>{
+  const uiStyles=world3d?['topview/ui.css','topview/maintenance.css']:[];
+  if(ui3b)uiStyles.push('topview/ui3b.css');
+  const css=[...styles,...uiStyles].map(file=>new Promise((resolve,reject)=>{
     const link=document.createElement('link');link.rel='stylesheet';link.href=new URL(file,document.baseURI);
     link.onload=resolve;link.onerror=()=>reject(Error(file));document.head.append(link);
   }));

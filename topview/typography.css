@@ -1,0 +1,283 @@
+/* UI-TYPE. Font dimensions are logical CSS pixels, independent of canvas DPR. */
+:root:is([data-honro-ui], [data-ui3b]) {
+  --type-serif: "Honro Serif", "Noto Serif KR", Batang, serif;
+  --type-sans: system-ui, -apple-system, "Malgun Gothic", sans-serif;
+  --type-display-size: 34px;
+  --type-display-line: 42px;
+  --type-scene-title-size: 28px;
+  --type-scene-title-line: 36px;
+  --type-narrative-size: 19px;
+  --type-narrative-line: 32px;
+  --type-dialogue-size: 17px;
+  --type-dialogue-line: 27px;
+  --type-panel-title-size: 22px;
+  --type-panel-title-line: 28px;
+  --type-section-size: 18px;
+  --type-section-line: 24px;
+  --type-value-size: 17px;
+  --type-value-line: 22px;
+  --type-body-size: 14px;
+  --type-body-line: 21px;
+  --type-action-size: 14px;
+  --type-action-line: 20px;
+  --type-label-size: 12px;
+  --type-label-line: 17px;
+  --type-micro-size: 11px;
+  --type-micro-line: 15px;
+  --type-display: 600 var(--type-display-size)/var(--type-display-line) var(--type-serif);
+  --type-scene-title: 500 var(--type-scene-title-size)/var(--type-scene-title-line) var(--type-serif);
+  --type-narrative: 400 var(--type-narrative-size)/var(--type-narrative-line) var(--type-serif);
+  --type-dialogue: 400 var(--type-dialogue-size)/var(--type-dialogue-line) var(--type-serif);
+  --type-panel-title: 500 var(--type-panel-title-size)/var(--type-panel-title-line) var(--type-serif);
+  --type-section: 500 var(--type-section-size)/var(--type-section-line) var(--type-serif);
+  --type-value: 500 var(--type-value-size)/var(--type-value-line) var(--type-sans);
+  --type-body: 400 var(--type-body-size)/var(--type-body-line) var(--type-sans);
+  --type-action: 500 var(--type-action-size)/var(--type-action-line) var(--type-sans);
+  --type-label: 400 var(--type-label-size)/var(--type-label-line) var(--type-sans);
+  --type-micro: 400 var(--type-micro-size)/var(--type-micro-line) var(--type-sans);
+  --type-document-enlarged: 400 26px/48px var(--type-serif);
+  --type-document-title-enlarged: 500 32px/42px var(--type-serif);
+}
+@media (max-width: 919px), (max-height: 520px), (orientation: portrait) {
+  :root:is([data-honro-ui], [data-ui3b]) {
+    --type-display-size: 28px;
+    --type-display-line: 36px;
+    --type-scene-title-size: 24px;
+    --type-scene-title-line: 32px;
+    --type-narrative-size: 17px;
+    --type-narrative-line: 28px;
+    --type-dialogue-size: 15px;
+    --type-dialogue-line: 24px;
+    --type-panel-title-size: 18px;
+    --type-panel-title-line: 24px;
+    --type-section-size: 15px;
+    --type-section-line: 20px;
+    --type-value-size: 15px;
+    --type-value-line: 20px;
+    --type-body-size: 13px;
+    --type-body-line: 20px;
+    --type-action-size: 13px;
+    --type-action-line: 19px;
+  }
+}
+@media (max-width: 360px), (max-height: 520px) and (orientation: landscape) {
+  :root:is([data-honro-ui], [data-ui3b]) {
+    --type-display-size: 26px;
+    --type-display-line: 32px;
+    --type-scene-title-size: 22px;
+    --type-scene-title-line: 28px;
+    --type-narrative-size: 16px;
+    --type-narrative-line: 26px;
+    --type-dialogue-line: 23px;
+    --type-panel-title-size: 17px;
+    --type-panel-title-line: 22px;
+    --type-body-line: 19px;
+    --type-label-line: 16px;
+  }
+}
+
+[data-honro-ui] .honro :where(.maintenance-workspace, #modal, .journey-image-screen) {
+  --type-panel-title: 500 calc(var(--type-panel-title-size) - 2px)/var(--type-panel-title-line) var(--type-serif);
+  --type-section: 500 calc(var(--type-section-size) - 2px)/var(--type-section-line) var(--type-serif);
+  --type-value: 500 calc(var(--type-value-size) - 2px)/var(--type-value-line) var(--type-sans);
+  --type-body: 400 calc(var(--type-body-size) - 1px)/var(--type-body-line) var(--type-sans);
+  --type-action: 500 calc(var(--type-action-size) - 1px)/var(--type-action-line) var(--type-sans);
+  --type-label: 400 calc(var(--type-label-size) - 1px)/var(--type-label-line) var(--type-sans);
+  --type-micro: 400 calc(var(--type-micro-size) - 1px)/var(--type-micro-line) var(--type-sans);
+  font-synthesis: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* The pilot uses the same roles for the remaining game surfaces. */
+:root[data-ui3b] { font-synthesis: none; }
+[data-ui3b] .honro :is(#app, #modal, #notice, .honro-tooltip) {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Startup and the title share the same selectors and role tokens. */
+[data-ui3b] .honro #app .honro-title .title-actions > button,
+[data-ui3b] .honro #app .honro-title .footer button { font: var(--type-action); letter-spacing: 0; }
+[data-ui3b] .honro #app .honro-title .title-tagline,
+[data-ui3b] .honro #app .honro-title .footer > span:last-child,
+[data-ui3b] .honro :is([data-startup-progress], .campaign-loading) { font: var(--type-label); letter-spacing: 0; }
+[data-ui3b] .honro :is(.startup-status, [data-startup-error], #notice) { font: var(--type-body); }
+
+/* The turn announcement is transient. HUD turn and objective readouts are independent. */
+[data-ui3b][data-honro-ui] .honro #turn-banner {
+  inset: 32% auto auto 50%;
+  width: max-content;
+  max-inline-size: calc(100% - 32px);
+  translate: -50% 0;
+  transform: none;
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  text-shadow: 0 1px 2px #080c09, 0 0 12px #080c09, 0 0 20px #080c09;
+}
+[data-ui3b][data-honro-ui] .honro #turn-banner small {
+  display: block;
+  margin: 0 0 4px;
+  font: var(--type-label);
+  letter-spacing: 0;
+  color: #eee2ca;
+}
+[data-ui3b][data-honro-ui] .honro #turn-banner strong {
+  display: block;
+  margin: 0;
+  white-space: nowrap;
+  font: var(--type-display);
+  letter-spacing: .04em;
+}
+
+/* Narrative and dialogue leave the authored art and portrait footprints intact. */
+[data-ui3b] .honro :is(.narration-card p, .narration-inline .story-copy p, .act-ending-copy, .honro-void-text, .he-line, .story-document p) {
+  font: var(--type-narrative);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+[data-ui3b] .honro :is(.story-copy #story-line, .ui1-cinematic p, .he-dialog) {
+  font: var(--type-dialogue);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+[data-ui3b][data-honro-ui] .honro .narration-inline .story-copy #story-line { font: var(--type-narrative); }
+[data-ui3b] .honro :is(.narration-inline .story-copy h2, .act-ending-title .act-ending-copy, .ui1-act-title) {
+  font: var(--type-scene-title);
+  letter-spacing: .04em;
+}
+[data-ui3b] .honro #app .ui2-rest :is(.rest-location h1, .ui1-act-title) { font: var(--type-scene-title); }
+[data-ui3b] .honro :is(.story-copy h2, .story-guide h2, .story-record summary, .he-credit h1) { font: var(--type-section); letter-spacing: 0; }
+[data-ui3b] .honro :is(.story-progress, .story-location, .narration-kicker, .story-actions > span, .narration-actions > span,
+  .act-ending-copy small, .he-dialog strong, .he-status, .honro-void-hint, .he-credit .he-roman, .guide-kicker, .ui1-cinematic h2) {
+  font: var(--type-label);
+  letter-spacing: 0;
+}
+[data-ui3b] .honro :is(.story-actions > button, .narration-actions > button, .document-tools button, .he-root .he-button,
+  .ui1-cinematic-actions button, .act-ending-return, .honro-void-access) { font: var(--type-action); letter-spacing: 0; }
+[data-ui3b] .honro :is(.story-document h2, .story-history h2) { font: var(--type-panel-title); }
+[data-ui3b] .honro .story-document.document-enlarged p { font: var(--type-document-enlarged); }
+[data-ui3b] .honro .story-document.document-enlarged h2 { font: var(--type-document-title-enlarged); }
+[data-ui3b] .honro :is(.he-credit p, .story-guide p, .story-record p, .story-history > p, #banter, #act4-banter, .sodan-withdrawal) {
+  font: var(--type-body);
+  letter-spacing: 0;
+}
+[data-ui3b][data-honro-ui] .honro :is(#banter,#act4-banter):not([hidden]) { font: var(--type-body); }
+[data-ui3b] .honro :is(#banter,#act4-banter) strong { font: var(--type-label); }
+[data-ui3b] .honro .he-root .he-script { letter-spacing: 0; }
+
+/* Reserve whole lines. Long narrative stays in its existing scroll surface. */
+[data-ui3b] .honro .story-overlay .dialogue-presentation #story-line { min-block-size: calc(2 * var(--type-dialogue-line)); }
+[data-ui3b] .honro .story-overlay .dialogue-presentation .dialogue-scene { overflow: auto; overscroll-behavior: contain; }
+[data-ui3b] .honro .he-root .he-narration { max-inline-size: min(54rem, 100%); }
+[data-ui3b] .honro :is(.he-root .he-line, .he-root .he-dialog) { max-inline-size: 42em; }
+[data-ui3b] .honro :is(.story-actions, .narration-actions) > button { min-inline-size: 44px; }
+@media (max-width: 480px) {
+  [data-ui3b] .honro .document-header { flex-wrap: wrap; }
+  [data-ui3b] .honro .story-document .document-tools { flex-wrap: wrap; max-inline-size: 100%; }
+}
+
+/* Shared menu, recovery, reward and report roles. Icon-only controls retain their glyphs. */
+[data-honro-ui] .honro :is(:where([data-ui3b]) #app, #modal, .journey-image-screen) :is(.menu-header h2, .dialog > h2, .equipment-reward-head h2,
+  .report-header h2, .training-heading h2, .journey-heading h1, .maintenance-training-dialog h2) { font: var(--type-panel-title); }
+[data-honro-ui] .honro #modal .result-fixed > .result-title { font: var(--type-panel-title) !important; }
+[data-honro-ui] .honro :is(:where([data-ui3b]) #app, #modal, .journey-image-screen) :is(.menu-body h3, .report-body h3, .report-body h4, .equipment-reward-item strong,
+  .equipment-detail h4, .training-section-head h3, .training-detail-name h3, .journey-detail h2) { font: var(--type-section); }
+[data-honro-ui] .honro :is(:where([data-ui3b]) #app, #modal, .journey-image-screen) :is(.menu-row, .menu-body :is(select, output), .fullscreen-setting, .pause-menu button strong,
+  .training-branches button, .training-footer button, .training-edit, .rest-actions > button, .rest-tools button:not(.icon),
+  .journey-acts button, .journey-layers button, .journey-detail > button, .journey-ending-replay,
+  .equipment-detail-actions button, .equipment-reward-footer button) { font: var(--type-action); letter-spacing: 0; }
+[data-honro-ui] .honro #modal .dialog > p { font: var(--type-body); }
+[data-honro-ui] .honro #modal .dialog button:not(:is(.icon,.menu-back,.menu-close,.report-close,.ui3b-icon-button,
+  .equipment-detail-close,.training-close,.maintenance-close,.maintenance-order-list button,[data-training-action=close])) {
+  font: var(--type-action);
+  letter-spacing: 0;
+}
+[data-honro-ui] .honro :is(:where([data-ui3b]) #app, #modal, .journey-image-screen) :is(.menu-note, .menu-body p, .menu-setting, .report-intro, .report-note, .report-missing,
+  .report-partial, .report-method p, .report-body ul, .report-body summary, .report-growth-row > div, .outcome-save-warning p,
+  .equipment-lore, .equipment-effect, .equipment-options, .equipment-difference, .equipment-empty, .equipment-save-error,
+  .rest-location p, .journey-detail p, .journey-record-menu > p, .training-card-desc, .training-detail .skill-desc,
+  .training-effects, .training-ui-error, .camp-resume-note) {
+  font: var(--type-body);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+[data-honro-ui] .honro :is(:where([data-ui3b]) #app, #modal, .journey-image-screen) :is(.menu-row small, .menu-label, .clear-summary-grid dt, .report-metrics dt, .report-header small,
+  .report-growth-row small, .equipment-tier, .equipment-lock, .equipment-reward-footer p, .equipment-worn strong,
+  .equipment-source, .training-current strong, .training-heroes strong, .training-passive, .training-heading p, .training-level p,
+  .training-level legend, .training-footer span, .training-card strong, .journey-detail span, .journey-pin span, .journey-records > summary,
+  .journey-image-status, .rest-location > span, .rest-person-label, .rest-resume strong, .ui2-rest-status, .ui2-rest-response) {
+  font: var(--type-label);
+  letter-spacing: 0;
+}
+[data-honro-ui] .honro #modal :is(.clear-summary-grid dd, .report-metrics dd, .report-hero .report-metrics dd, .training-footer strong) {
+  font: var(--type-value);
+  font-variant-numeric: tabular-nums;
+}
+[data-honro-ui] .honro :is(:where([data-ui3b]) #app, #modal, .journey-image-screen) :is(.report-level-up, .report-method small, .report-skills, .equipment-unclaimed-copy small, .equipment-worn small,
+  .equipment-bag-item small, .equipment-reward-item small, .journey-pin b, .journey-acts small, .journey-map-legend, .journey-map-tools small,
+  .journey-heading > div > span, .rest-person small, .rest-note, .rest-footer > p, .rest-sign small, .rest-ending span,
+  .rest-resume small, .training-heroes small, .training-current small, .training-card-top small, .training-card-top em,
+  .training-section-head span, .training-detail-name small, .training-heading small, .training-effects .training-effect-title) {
+  font: var(--type-micro);
+  letter-spacing: 0;
+}
+[data-ui3b] .honro #app .journey-image-screen .journey-pin span { font: var(--type-label); }
+[data-ui3b] .honro #app .journey-image-screen :is(.journey-pin b,.journey-map-legend) { font: var(--type-micro); }
+[data-ui3b] .honro #app .journey-image-screen .journey-acts button { font: var(--type-action); }
+[data-ui3b] .honro #app .journey-image-screen .journey-detail h2 { font: var(--type-section); }
+[data-ui3b] .honro #app .journey-image-screen .journey-detail p { font: var(--type-body); }
+[data-ui3b] .honro #app .ui2-rest .rest-person-label { font: var(--type-label); }
+[data-ui3b] .honro :is(.honro-tooltip, #equipment-acquired, .ui1-hint) { font: var(--type-label); }
+[data-ui3b] :is(#bgm-now-playing, .honro .honro-tooltip kbd, .honro #equipment-acquired small) { font: var(--type-micro); }
+[data-ui3b][data-honro-ui] .honro:has(.battle) #bgm-now-playing:not([hidden]) {
+  right: max(12px, env(safe-area-inset-right));
+  left: auto;
+  translate: none;
+  transform: none;
+  text-align: end;
+}
+
+/* The existing battle card has two 16px tracks. Keep the touch layout and aim surface. */
+[data-ui3b] .honro #app .battle-screen :is(.battle-stage-heading b, #turn-text, .battle-chapter, .battle-info .mission-help) {
+  font-family: var(--type-sans);
+  font-weight: 500;
+  line-height: 16px;
+}
+[data-ui3b] .honro #app .battle-screen .battle-stage-heading b { font-size: var(--type-label-size); }
+[data-ui3b] .honro #app .battle-screen :is(.battle-chapter, #turn-text, .battle-info .mission-help) {
+  font-size: var(--type-micro-size);
+}
+[data-ui3b] .honro #app .battle :is(.ui1-hint, .aim3d-fps-hint, .tv-wind small) {
+  font: var(--type-micro);
+}
+[data-ui3b] .honro #app .battle :is(.aim3d-view, .aim3d-elevation) { font: var(--type-label); }
+[data-ui3b] .honro #app .battle :is(.aim3d-elevation small, .aim3d-charge > small) { font: var(--type-micro); }
+[data-ui3b] .honro #app .battle .context-interact strong { font: var(--type-action); }
+[data-ui3b] .honro #app .battle .context-interact span { font: var(--type-label); }
+
+[data-ui3b] .honro :is(.order-dialog, .maintenance-order, .maintenance-training-dialog) :is(p, label, .maintenance-copy) {
+  font: var(--type-body);
+}
+[data-ui3b] .honro :is(.debug-ending-acts, .menu-actions, .report-actions) button { font: var(--type-action); }
+[data-ui3b] .honro :is(.journey-record-menu, .report-body) small { font: var(--type-label); }
+[data-ui3b] .honro :is(.ui3b-gear, .ui3b-party-dialog) :is(.ui3b-wearer, .ui3b-unique) { font: var(--type-micro); }
+[data-ui3b] .honro .ui3b-party-dialog .ui3b-socket > small { font: var(--type-micro); }
+[data-ui3b] .honro :is(.skill-mechanics, .result-body p, .equipment-unclaimed-copy strong, .training-effects p,
+  .stat-invest-gains, .status-popover p, .training-tools p) { font: var(--type-body); }
+[data-ui3b] .honro :is(.effect-heading, .effect-row, .existence-caption, .existence-part, .status-popover li, .stat-invest-character) {
+  font: var(--type-label);
+}
+[data-ui3b] .honro :is(.existence-caption small, .existence-part b, .stat-invest-head > small) { font: var(--type-micro); }
+[data-ui3b] .honro :is(.stat-invest-head h3, .equipment-bag-heading h4) { font: var(--type-section); }
+[data-ui3b] .honro .skill-detail-controls .skill-detail-actions button { font: var(--type-action); }
+[data-ui3b] .honro :is(.unit-portrait-dialog h2, .equip-dialog h2, .talent-dialog h2) { font: var(--type-panel-title); }
+[data-ui3b] .honro :is(.unit-info h3, .status-popover h3, .training-tools strong) { font: var(--type-section); }
+[data-ui3b] .honro :is(.unit-info-desc, .unit-info-skills, .unit-info-status, .talent-dialog .skill-desc) { font: var(--type-body); }
+[data-ui3b] .honro :is(.unit-info-side, .unit-info-xp-label, .unit-info-xp-detail, .unit-info-xp-policy) { font: var(--type-label); }
+[data-ui3b] .honro .unit-info-health span { font: var(--type-label); line-height: 20px; }
+[data-ui3b] .honro .maintenance-training-dialog :is(.maintenance-branch button,.maintenance-practice-footer button) { font: var(--type-action); }
+[data-ui3b] .honro .maintenance-training-dialog :is(.maintenance-tile strong,.maintenance-practice-footer p) { font: var(--type-label); }
+[data-ui3b] .honro .maintenance-training-dialog :is(.maintenance-tile small,.preview-observation) { font: var(--type-micro); }

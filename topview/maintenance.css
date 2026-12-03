@@ -48,9 +48,8 @@
   container-type: inline-size;
   color: var(--maint-ink);
   background: var(--maint-bg);
-  font-size: 14px;
+  font: var(--type-body);
   font-variant-numeric: tabular-nums;
-  line-height: 1.45;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
@@ -66,9 +65,11 @@
 
 .maintenance-workspace *, .maintenance-training-dialog * { min-inline-size: 0; }
 .maintenance-workspace :is(h2,h3,p,dl,dd), .maintenance-training-dialog :is(h2,h3,p,dl,dd) { margin: 0; }
-.maintenance-workspace h2, .maintenance-training-dialog h2 { font-size: 20px; color: var(--maint-ink); }
-.maintenance-workspace h3, .maintenance-training-dialog h3 { font-size: 16px; }
+.maintenance-workspace h2, .maintenance-training-dialog h2 { font: var(--type-section); color: var(--maint-ink); }
+.maintenance-workspace h3, .maintenance-training-dialog h3 { font: var(--type-section); }
 .maintenance-workspace p, .maintenance-training-dialog p { color: var(--maint-muted); }
+.maintenance-workspace .debug-level-control { font: var(--type-body); }
+.maintenance-workspace .debug-level-control select { font: var(--type-action); }
 
 .maintenance-workspace button, .maintenance-training-dialog button {
   box-sizing: border-box;
@@ -79,7 +80,7 @@
   border-radius: 4px;
   background: var(--maint-surface);
   color: var(--maint-ink);
-  font: inherit;
+  font: var(--type-action);
   text-align: center;
   white-space: normal;
   word-break: keep-all;
@@ -134,8 +135,8 @@
 }
 
 .maintenance-training > header { justify-content: space-between; }
-.maintenance-budget { align-self: center; color: var(--maint-muted); white-space: nowrap; }
-.maintenance-budget strong { color: var(--maint-accent); }
+.maintenance-budget { align-self: center; color: var(--maint-muted); font: var(--type-label); white-space: nowrap; }
+.maintenance-budget strong { color: var(--maint-accent); font: var(--type-value); }
 .maintenance-practice-crew, .maintenance-tabs, .maintenance-branches, .maintenance-loadout,
 .maintenance-equipment-slots, .maintenance-skills, .maintenance-bag {
   display: grid;
@@ -143,8 +144,8 @@
 }
 .maintenance-practice-crew { grid-template-columns: repeat(4,minmax(0,1fr)); }
 .maintenance-tabs { grid-template-columns: repeat(3,minmax(0,1fr)); }
-.maintenance-tabs button { background: transparent; border-color: transparent; border-radius: 4px 4px 0 0; font-weight: 700; }
-.maintenance-tabs button[aria-selected=true] { border-color: var(--maint-line); border-bottom-color: var(--maint-accent); }
+.maintenance-tabs button { background: transparent; border-color: transparent; border-radius: 4px 4px 0 0; }
+.maintenance-tabs button[aria-selected=true] { border-color: var(--maint-line); border-bottom-color: var(--maint-accent); font-weight: 600; }
 .maintenance-branches { grid-template-columns: repeat(4,minmax(0,1fr)); }
 .maintenance-branches button, .maintenance-practice-crew button { padding-inline: 3px; }
 
@@ -169,11 +170,10 @@
   gap: 3px;
   min-block-size: 78px;
   padding: 4px 2px;
-  font-size: 13px;
-  line-height: 1.24;
+  font: var(--type-label);
 }
 .maintenance-tile strong { font-weight: 600; }
-.maintenance-tile small { color: var(--maint-muted); font-size: 12px; }
+.maintenance-tile small { color: var(--maint-muted); font: var(--type-micro); }
 .maintenance-tile[data-state=worn] small { color: var(--maint-accent); }
 .maintenance-tile[data-state=locked] .maintenance-tile-icon { opacity: .55; }
 .maintenance-tile[data-state=learned] .maintenance-tile-icon,
@@ -218,8 +218,7 @@
   gap: 4px 8px;
 }
 .maintenance-detail-title .maintenance-rank-note { grid-column: 1 / -1; text-align: end; }
-.maintenance-detail-title h2 { line-height: 1.18; }
-.maintenance-detail-title p { margin-block-start: 3px; font-size: 13px; }
+.maintenance-detail-title p { margin-block-start: 3px; font: var(--type-label); }
 
 .maintenance-rank {
   display: grid;
@@ -227,7 +226,7 @@
   align-items: center;
   gap: 6px;
 }
-.maintenance-rank strong { text-align: center; }
+.maintenance-rank strong { font: var(--type-value); text-align: center; }
 .maintenance-rank button { font-size: 21px; padding: 0; }
 .maintenance-rank-meter { display: grid; gap: 3px; }
 .maintenance-rank-track { display: flex; gap: 2px; }
@@ -265,10 +264,9 @@
 .maintenance-preview:has(>[data-preview-load]) .maintenance-preview-controls,
 .maintenance-preview:has(>[data-preview-failed]) canvas { display: none; }
 .maintenance-preview-controls { justify-content: space-between; padding: 2px 6px; }
-.maintenance-preview-controls button { font-size: 13px; }
-.maintenance-preview .preview-observation { margin: 0; padding: 0; font-size: 13px; flex: 1; }
+.maintenance-preview .preview-observation { margin: 0; padding: 0; font: var(--type-label); flex: 1; }
 .maintenance-copy { display: grid; gap: 5px; }
-.maintenance-copy .maintenance-preview-rank { font-size: 13px; color: var(--maint-accent); }
+.maintenance-copy .maintenance-preview-rank { font: var(--type-label); color: var(--maint-accent); }
 .maintenance-values > div { display: flex; gap: 8px; justify-content: space-between; padding-block: 2px; }
 .maintenance-values dd { text-align: end; color: var(--maint-accent); }
 .maintenance-more { border-top: 1px solid var(--maint-line); }
@@ -291,8 +289,8 @@
   padding: 4px;
 }
 .maintenance-loadout button :is(strong,small), .maintenance-equipment-slots button :is(strong,small) { display: block; }
-.maintenance-loadout button small, .maintenance-equipment-slots button small { color: var(--maint-muted); font-size: 12px; }
-.maintenance-loadout button strong { font-size: 13px; }
+.maintenance-loadout button small, .maintenance-equipment-slots button small { color: var(--maint-muted); font: var(--type-micro); }
+.maintenance-loadout button strong { font: var(--type-label); }
 .maintenance-loadout-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
 .maintenance-loadout-actions button { white-space: nowrap; padding-inline: 4px; }
 .maintenance-loadout-actions button.maintenance-primary:disabled { background: var(--maint-surface); border-color: var(--maint-line); color: var(--maint-ink); }
@@ -300,16 +298,17 @@
 .maintenance-equipment-slots { grid-template-columns: repeat(2,minmax(0,1fr)); }
 
 .maintenance-equipment, .maintenance-training { display: grid; gap: 10px; }
-.maintenance-equipment-grid h2 small { color: var(--maint-muted); font-size: 14px; }
+.maintenance-equipment-grid h2 small { color: var(--maint-muted); font: var(--type-label); }
 .maintenance-bag { margin-block-start: 6px; grid-template-columns: repeat(auto-fill,minmax(72px,1fr)); }
 .maintenance-bag:has(> p) { grid-template-columns: minmax(0,1fr); }
 .maintenance-equipment .equipment-unclaimed { max-inline-size: 100%; justify-content: start; }
+.maintenance-equipment :is(.equipment-options, .equipment-difference) { font: var(--type-label); }
 .maintenance-equipment .equipment-detail-actions { justify-content: flex-start; margin: 0; }
 .maintenance-training progress { inline-size: 100%; block-size: 8px; accent-color: var(--maint-accent); }
 .maintenance-stats { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 5px; }
 .maintenance-stats > div { border: 1px solid var(--maint-line); background: var(--maint-surface); padding: 6px; }
-.maintenance-stats dt { color: var(--maint-muted); font-size: 13px; }
-.maintenance-stats dd { font-weight: 700; }
+.maintenance-stats dt { color: var(--maint-muted); font: var(--type-label); }
+.maintenance-stats dd { font: var(--type-value); font-variant-numeric: tabular-nums; }
 .maintenance-gains { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px 10px; }
 .maintenance-gains b { color: var(--maint-accent); }
 
@@ -321,12 +320,11 @@
 
 @container (max-width: 420px) {
   .maintenance-workspace .maintenance-loadout button { flex-direction: column; gap: 2px; text-align: center; }
-  .maintenance-loadout button strong { font-size: 12px; line-height: 1.16; }
   .maintenance-rank { grid-template-columns: 44px 60px 44px; gap: 3px; }
   .maintenance-skill-name .maintenance-tile-icon { inline-size: 40px; block-size: 40px; }
   .maintenance-skill-name .skill-art { max-inline-size: 38px; max-block-size: 38px; }
   .maintenance-skill-name { gap: 4px; }
-  .maintenance-context button[data-action=maintenance-order-open] { padding-inline: 5px; font-size: 12px; }
+  .maintenance-context button[data-action=maintenance-order-open] { padding-inline: 5px; }
 }
 
 @media (max-width: 919px), (max-height: 540px), (orientation: portrait), (hover: none) and (pointer: coarse) {
@@ -374,7 +372,8 @@
 .maintenance-practice-header { border-bottom: 1px solid var(--maint-line); }
 .maintenance-practice-footer { border-top: 1px solid var(--maint-line); }
 .maintenance-practice-footer .training-apply { min-inline-size: 0; flex: 0 0 auto; }
-.maintenance-practice-footer p { font-size: 12px; }
+.maintenance-practice-header h2 { font: var(--type-panel-title); }
+.maintenance-practice-footer p { font: var(--type-label); }
 .maintenance-practice-body { flex: 1 1 auto; padding: 10px 12px; }
 .maintenance-practice-body > * + * { margin-block-start: 7px; }
 .maintenance-practice-branches { grid-template-columns: repeat(5,minmax(0,1fr)); }
@@ -422,8 +421,8 @@
 }
 .maintenance-portrait :is(canvas,img) { width: 100%; height: 100%; object-fit: cover; }
 .maintenance-identity { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; }
-.maintenance-identity h2 { font-size: 25px; line-height: 1.2; }
-.maintenance-identity span { color: var(--maint-muted); font-size: 13px; white-space: nowrap; }
+.maintenance-identity h2 { font: var(--type-panel-title); }
+.maintenance-identity span { color: var(--maint-muted); font: var(--type-label); white-space: nowrap; }
 .maintenance-workspace .maintenance-close { font-size: 24px; line-height: 1; }
 .maintenance-tabline { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .maintenance-preview .preview-observation { border: 0; min-height: 0; }
@@ -441,4 +440,6 @@
   gap: 6px;
   text-align: start;
 }
+.maintenance-order-list li > span { font: var(--type-value); font-variant-numeric: tabular-nums; }
+.maintenance-order-list li > strong { font: var(--type-body); }
 .maintenance-order-list button { min-height: 44px; padding: 0; font-size: 18px; }
