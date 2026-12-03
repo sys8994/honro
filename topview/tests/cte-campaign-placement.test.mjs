@@ -92,3 +92,24 @@ test('pilot binds exact support and real ordered waypoint indices for native con
   assert.deepEqual(center(carrier),{x:carrier.tvCteSupport.x,y:carrier.tvCteSupport.y});
   assert.ok(Math.abs(space.surface(carrier.tvCteSupport).z-carrier.tvCteSupport.z)<1e-7);
 });
+
+test('CTE procession civilians keep to the bier when their turn targets a foe across the river',()=>{
+  const product={space:{free(){assert.fail('A civilian beside the bier needs no movement route');}}};
+  installChapterMotion(product);
+  const ally={x:1100,y:1050,h:100,hp:50,moveLeft:700,honroCivilian:true};
+  const bier={x:1200,y:1050,h:100,hp:1700};
+  const foe={x:7000,y:1050,h:100,hp:100};
+  const b={tvCteCampaign:'cte2-pilot',honroStage:2};
+  const engine={b,unit:id=>id==='objective'?bier:foe,heroesAlive:()=>[]};
+  const order={targetId:'opposite-bank'};
+  assert.equal(product.allyWalk(engine,ally,order,1/30),true);
+
+  let approach;
+  product.space.free=point=>{approach=point;return null;};
+  product.allyWalk(engine,{...ally,honroCivilian:false},order,1/30);
+  assert.deepEqual(approach,{x:6310,y:1000});
+  delete b.tvCteCampaign;
+  approach=null;
+  product.allyWalk(engine,ally,order,1/30);
+  assert.deepEqual(approach,{x:6310,y:1000});
+});

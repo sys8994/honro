@@ -59,7 +59,11 @@ export function installChapterMotion(product){
     return q.tvCarBudget<2||distance(at,product.space.point('exit'))<24;
   };
   product.allyWalk=(e,u,q,dt)=>{
-    const goal=e.unit(q.targetId),car=e.unit('objective'),friend=e.heroesAlive()[0],target=alive(goal)?goal:alive(car)?car:friend;
+    const goal=e.unit(q.targetId),car=e.unit('objective'),friend=e.heroesAlive()[0];
+    // In the CTE ravine the bereaved walk with the bier. The nearest foe can
+    // be on the other bank even while the family is safe beside the convoy.
+    const withBier=e.b.tvCteCampaign&&e.b.honroStage===2&&u.honroCivilian&&alive(car);
+    const target=withBier?car:alive(goal)?goal:alive(car)?car:friend;
     if(!target)return true;
     const a=center(u),z=center(target),dist=distance(a,z),range=['healer','ritualist'].includes(u.allyRole)?390:u.allyRole==='guard'?145:690;
     if(dist<range+20||u.moveLeft<4)return true;
