@@ -1,0 +1,95 @@
+name: Isolated ChatGPT Stage 03 map pilot
+on:
+  push:
+    branches: ['pilot/act1-03-map-draft-chat']
+    paths: ['.github/workflows/chat-stage03-pilot.yml']
+permissions:
+  contents: write
+concurrency:
+  group: chat-stage03-pilot
+  cancel-in-progress: false
+jobs:
+  generate-and-capture:
+    if: github.ref == 'refs/heads/pilot/act1-03-map-draft-chat'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      CHROMIUM: /usr/bin/google-chrome
+      OUT: topview/evidence/act1-03-chat-pilot
+      PLAN_DIR: game/docs/topview/map-design/act1-map-draft/pilot-03
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          sparse-checkout: |
+            topview
+            shared
+            web/runtime
+            web/styles
+            HONRO.html
+            index.html
+            package.json
+            game/docs/topview/map-design/act1-map-draft/pilot-03
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'playwright==1.58.0'
+      - name: Generate real CTE map (up to three seeds, no hard relaxations)
+        run: |
+          mkdir -p "$OUT"
+          python - <<'PY'
+          import json, os, pathlib, subprocess
+          d=pathlib.Path(os.environ['OUT'])
+          plan=json.loads((pathlib.Path(os.environ['PLAN_DIR'])/'stage03.mapplan.json').read_text())
+          summary=[]
+          for seed in [plan['seed'],129173,129283]:
+              p=dict(plan,seed=seed)
+              recipe=d/f'seed-{seed}.mapplan.json'
+              result=d/f'seed-{seed}.hmap.json'
+              receipt=d/f'seed-{seed}.receipt.json'
+              recipe.write_text(json.dumps(p,ensure_ascii=False,indent=2)+'\n')
+              r=subprocess.run(['node','topview/tools/cte-map-cli.mjs','draft',str(recipe),str(result),str(receipt)],capture_output=True,text=True)
+              summary.append({'seed':seed,'code':r.returncode,'stdout':r.stdout,'stderr':r.stderr,'receipt':str(receipt)})
+              (d/'generation.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2)+'\n')
+              if r.returncode==0:
+                  recipe.rename(d/'selected.mapplan.json')
+                  result.rename(d/'stage03.draft.hmap.json')
+                  receipt.rename(d/'stage03.draft.receipt.json')
+                  break
+          else:
+              raise SystemExit('All candidate seeds failed hard constraints; no map applied.')
+          PY
+      - name: Open actual editor, refine, capture
+        run: |
+          python3 -m http.server 3000 > /tmp/stage03-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          for i in $(seq 1 20); do
+            curl -fsS http://127.0.0.1:3000/topview/editor/ > /dev/null && break
+            sleep 1
+          done
+          python "$PLAN_DIR/capture_stage03.py"
+      - name: Strict validation and actual final map assessment
+        run: |
+          node topview/tools/cte-map-cli.mjs validate "$OUT/stage03.hmap.json" > "$OUT/strict-validate.txt" 2>&1
+          node topview/tools/cte-map-cli.mjs assess "$OUT/stage03.hmap.json" "$OUT/selected.mapplan.json" "$OUT/stage03.final.receipt.json"
+      - name: Preserve evidence on pilot branch only
+        if: always()
+        run: |
+          test "$GITHUB_REF" = 'refs/heads/pilot/act1-03-map-draft-chat'
+          if [ -d "$OUT" ]; then
+            git config user.name 'honro-pilot[bot]'
+            git config user.email 'honro-pilot@users.noreply.github.com'
+            git add -- "$OUT"
+            if ! git diff --cached --quiet; then
+              git commit -m 'Record isolated Stage 03 actual MAP-DRAFT pilot evidence'
+              git push origin HEAD:refs/heads/pilot/act1-03-map-draft-chat
+            fi
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stage03-map-draft-pilot-evidence
+          path: topview/evidence/act1-03-chat-pilot
+          if-no-files-found: warn
+          retention-days: 7
