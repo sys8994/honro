@@ -1,5 +1,8 @@
 # 혼로 Full 3D 전장 제작 SOP
 
+> **PERF-VEG 제작 체계 (2026-12-03 기획):** [환경 자산 성능·외형 변형·경사 적응 명세](WORLD_3D_PERF_VEG_PLAN.ko.md). 반복 자산은 원본/LOD/공유 텍스처·허용 deformation profile·자연물 접지/절벽 부착 규칙·필요 proxy를 함께 정의한다. 근경 품질 일괄 저하 금지, 실측 병목 기반 최적화. 이전 자산은 기존 의미로 보존, 자동 랜덤/새 접지 규칙은 신규 저작에서 명시 적용한다. 완료 이후 실제 구현 결과에 따라 제작 SOP를 확정한다.
+
+
 > **CTE 제작 체계 전환 예정 (2026-12-02):** [CTE 정본](WORLD_3D_CTE_PLAN.ko.md)의 CTE1/1.5 완료 후 해당 맵에는 [전용 맵에디터](WORLD_3D_CTE15_EDITOR_PLAN.ko.md) 및 canonical JSON, 공통 validator/builder를 적용한다. 아래 Tiled/M3.3 Minor 절차는 기존 판본/마이그레이션용으로 보존한다. 이벤트·컷씬은 GUI가 아닌 AI가 기존 SOP 및 Location Note에 따라 구현한다. 현재 운영판은 미전환 상태다.
 
 

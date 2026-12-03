@@ -1,5 +1,8 @@
 # HONRO — CTE (Continuous Terrain Elevation) 총괄 기획 및 수정 계획
 
+> **별도 PERF-VEG 후속 기획 (2026-12-03):** [환경 렌더링 및 Parametric Asset](WORLD_3D_PERF_VEG_PLAN.ko.md)은 CTE1.9 최종판을 계승하는 별도 미술/성능 인프라 작업이다. 대량 자연물 배치 전 증분 편집/공간 인스턴싱·LOD와 자동 랜덤/경사 적응을 검수한다. CTE2/3 장 재제작과는 별도 착수 승인.
+
+
 작성: 2026-12-02 KST. 사용자 결정 반영. 상태: 설계/착수 지시용, 미구현. 조사 기준 master dfa6dfc897418301d2b166e9e3ff71a2df89c63d. 최신 사용자 승인 착수 대상은 CTE1.9이다. CTE1.8은 검토 브랜치에 구현되어 있으며 CTE1.9에서 이를 계승한다. CTE1~1.7 및 후속 편집기 개선은 master에 반영되어 있다. 운영 캠페인 CTE 전환과 CTE2/3은 별도 승인한다.
 
 ## 1. 배경과 목표

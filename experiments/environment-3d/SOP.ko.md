@@ -1,5 +1,8 @@
 # 혼로 3D 환경 제작 SOP · 연목 PoC
 
+> **2026-12-03 PERF-VEG 후속 기획:** [통합 제작·렌더·배치 명세](../../game/docs/topview/WORLD_3D_PERF_VEG_PLAN.ko.md) 참조. 반복 식생/암반은 master, LOD, 공유 소재와 고주파 디테일, 의미 있는 named deformation group/morph 및 허용 범위, pivot/root/normal 적응 규칙과 필요한 proxy를 제작 단계에서 정의한다. 소나무는 root normal→upper world-up의 회복, 바위는 surface normal 정렬. 실제 원본/재현 스크립트/프로필 버전과 런타임 검수 결과를 남긴다. 구현 전 기획이며 기존 자산 원본을 덮어쓰지 않는다.
+
+
 이 절차로 만든 Blender 원본과 런타임 소품을 장별 Tiled 저작에 연결한다. [Full 3D 전장 제작 SOP](../../game/docs/topview/WORLD_3D_PRODUCTION_SOP.ko.md)
 
 1. **원본과 치수를 고정한다.** 현행 게임 화면과 원화, 발점·지지면·연결부, 실제 위치를 기록한다. 이 실험은 Z-up 미터로 저작하고 GLB 내보내기에서 Y-up으로 바꾼다. 아트 카메라는 직교 30°·대각 45°에서 지도 40px/m, 기본 68 CSS px/m, 먼 줌 47.6 CSS px/m를 쓴다. Tiled의 64×44 주소와 이 렌더 단위를 구분한다. 이미 화면상으로 배치된 Tiled 발점을 연동할 때는 원래 높이를 제거해 평면 위치로 복원한 뒤 3D 높이를 한 번 적용한다.

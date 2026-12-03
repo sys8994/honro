@@ -1,5 +1,8 @@
 # 혼로 1막 Full 3D 환경 자산 카탈로그
 
+> **후속 제작 규격 (2026-12-03 기획):** [PERF-VEG](WORLD_3D_PERF_VEG_PLAN.ko.md)에 따라 반복 자연물의 LOD, variation profile, 랜덤 배치 범위, 경사/절벽 부착 및 root/pivot 규칙을 추가한다. 현재 아래 표는 기존 자산의 구현/치수 기록으로, 새 profile/LOD가 이미 구현되었다는 뜻이 아니다.
+
+
 2026-12-01 KST · ART-A1 · A01–A14
 
 설계 기준은 [1막 제작 명세](https://github.com/sys8994/honro/blob/245940c937c62f3cb3c0b783a381595fb0ad48f5/game/docs/topview/WORLD_3D_ACT1_ASSET_PLAN.ko.md)와 [미술 계획 §9](WORLD_3D_ART_PLAN.ko.md#9-art-a1--1막-전체-환경-자산-라이브러리-2026-12-01-사용자-승인)다. 장별 배치 예시는 [1–3장 MAP-2](https://github.com/sys8994/honro/blob/4a09ad4c549010606c4801980af388d67c3135e4/game/docs/topview/map-design/ACT1_01_03_MAP2_DETAIL.ko.md)와 제작 중 확정된 [4–10장 MAP-2](https://github.com/sys8994/honro/blob/4a09ad4c549010606c4801980af388d67c3135e4/game/docs/topview/map-design/ACT1_04_10_MAP2_DETAIL.ko.md)를 따랐다.
