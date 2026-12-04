@@ -83,7 +83,8 @@ with sync_playwright() as playwright:
     else:
         page.wait_for_timeout(3900)
         shot(page, args.out, 'path')
-    page.wait_for_function("HonroApp.screen==='battle'", timeout=90000)
+        # The complete route can take several minutes with the per-frame step cap on SwiftShader.
+        page.wait_for_function("HonroApp.screen==='battle'", timeout=420000)
     mounted = page.evaluate('performance.now()')
     page.wait_for_function("HonroApp.screen==='battle' && HonroApp.scene?.worldStats?.frame>=1", timeout=60000)
     outcome = page.evaluate("""start => {

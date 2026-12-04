@@ -29,6 +29,17 @@ test('the preview uses the selected skill definition for its default launch pitc
   assert.ok(axis.distanceTo(new THREE.Vector3(.5,Math.sqrt(3)/2,0))<1e-9);
 });
 
+test('the live aim uses the user elevation for the selected skill',()=>{
+  const actor={angle:0},skill={id:'A09'};
+  const engine={aimElevation:(unit,definition)=>{
+    assert.equal(unit,actor);
+    assert.equal(definition,skill);
+    return {angle:80};
+  }};
+  const axis=seoloAimDirection(engine,actor,skill);
+  assert.ok(Math.abs(axis.y-Math.sin(THREE.MathUtils.degToRad(80)))<1e-9);
+});
+
 test('release model registers the embedded motion and the authoring sources',async()=>{
   assert.equal(createHash('sha256').update(bytes).digest('hex'),manifest.glbSha256);
   const blend=await readFile(new URL('../../'+manifest.model,import.meta.url));

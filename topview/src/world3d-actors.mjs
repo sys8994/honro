@@ -251,11 +251,14 @@ class WorldActors extends ActorMotion {
     this.visible.clear();
     this.launches.clear();
     const chargeActor=e.active;
-    const chargePower=charging&&e.usesHybridAim&&chargeActor&&charge?.skill&&Number.isFinite(charge.power)&&
+    // Skill previews pass a loadout ID, while the battle view supplies the definition.
+    const selectedSkill=charge?.skill;
+    const chargeSkill=typeof selectedSkill==='string'?globalThis.HONRO_CORE.SKILLS[selectedSkill]:selectedSkill;
+    const chargePower=charging&&e.usesHybridAim&&chargeActor&&chargeSkill&&Number.isFinite(charge.power)&&
       scene.aimMode?.()&&!scene.uiBlocked?.()?Math.max(0,Math.min(1,charge.power)):null;
-    this.chargeFeedback(e,scene,chargeActor,charge?.skill,chargePower);
+    this.chargeFeedback(e,scene,chargeActor,chargeSkill,chargePower);
     const preparing=(e.usesHybridAim&&e.canAct()&&scene.aimMode?.()&&!scene.uiBlocked?.()||
-      scene.skillPreview&&charging)&&charge?.skill?chargeActor:null;
+      scene.skillPreview&&charging)&&chargeSkill?chargeActor:null;
     const active=new Set();
     const signals=this.motions.get(scene);
     if(camera){
@@ -356,8 +359,7 @@ class WorldActors extends ActorMotion {
         }else entry.holdStarted=undefined;
         subject={clip:holding?'Hold':'Draw',phase,active:subject.active};
         if(archery){
-          const skill=globalThis.HONRO_CORE.SKILLS[charge.skill];
-          entry.seoloDirection=seoloAimDirection(e,u,skill);
+          entry.seoloDirection=seoloAimDirection(e,u,chargeSkill);
           entry.seoloPull=THREE.MathUtils.smoothstep(entry.chargeDraw,.60,1);
           aim={axis:entry.seoloDirection,weight:THREE.MathUtils.smoothstep(entry.chargeDraw,.20,.62),
             pull:entry.seoloPull,release:null,showArrow:entry.chargeDraw>=.62};

@@ -49,6 +49,8 @@ jobs:
               native['project'], *native['modules'], *native.get('optional',[]), *native['styles'],
               'topview/generated/native.json', 'topview/src/boot.mjs', 'topview/src/install.mjs',
               'topview/src/world3d-view.mjs', 'topview/src/ui2-rest.mjs', 'topview/src/rest-layout.mjs',
+              'topview/src/world3d-actors.mjs', 'topview/src/seolo-archery.mjs',
+              'topview/assets/characters3d/manifest.json', 'topview/assets/characters3d/seolo.glb',
               'topview/src/world3d-horizon.mjs', 'topview/src/world3d-sky.mjs', 'topview/src/world3d-light.mjs',
               'topview/src/ui2-rest-audio.mjs', 'topview/src/hold-action.mjs', 'topview/panel-art.css',
               'topview/assets/ui3b/joinery-panel.webp',
