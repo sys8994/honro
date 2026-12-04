@@ -420,5 +420,19 @@
       "authoringScene": "P1 | Dense cut, seam compression and cloth relief",
       "baseColor": "Existing painted vertex colors"
     }
+  },
+  "q3": {
+    "baselineRevision": "70e6df21ded0c0cb8ad2a456603ee53664e49082",
+    "baselineGlbSha256": "61e484391eaf6b26f36e7dd78ebb9f4128d09035be6630da3caa6391c4582c6b",
+    "method": "Regional sculpt on the original CC0 anatomical topology, inset eye volumes, swept crown with embedded lock roots, joined shoulder shell, nested cuffs and staggered wrap panels.",
+    "visibleCrownM": 1.72007,
+    "centerChinM": 1.4915,
+    "visibleHeadUnits": 7.525,
+    "landmarks": "Scalp apex without hair and the first sagittal bow-facing surface beyond Y = -0.105 m between Z = 1.465 m and 1.560 m in bind pose. Limb lengths, footwear contact and equipment sockets carry over from P1.",
+    "triangles": 7978,
+    "renderVertices": 4889,
+    "skinnedVertices": 4609,
+    "animationClips": 32,
+    "animationChannels": 2064
   }
 }

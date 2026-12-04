@@ -72,3 +72,19 @@ node tools/character-pipeline/verify_animation_channels.mjs seolo-resampled.glb 
 헤어의 Bezier guide는 출력 메시와 별도 객체다. 제어점 위치·반경·tilt 또는 guide 속성 `section_depth_m`을 편집한 파일을 저장하고 `p1_shape_seolo.py -- INPUT OUTPUT --guides-only`를 실행한다. 저장된 샘플 인덱스로 저밀도 메시의 좌표를 갱신한다. 제어점 수를 바꿀 때는 조형과 저밀도 제작을 다시 실행하고 커브 끝의 웨이트를 확인한다.
 
 P0 비교 재현은 고정 SHA의 Studio 원본 `.blend`를 `seolo_fit_studies.py -- studio INPUT OUTPUT`에 넣는다. `drape` 모드에는 P0 방법으로 생성한 `cut.blend`를 전달한다. 왼쪽 랩의 1.006m 이상을 고정하고 30프레임까지 진행한다. 국소 윤곽은 `seolo_outline_study.py APPROVED_SHEET GATE_S_RENDERS`로 재계산한다. P0 Gate S의 `A/B/C/D-headthree.png`는 Studio/MPFB/R1/R0 순서이며 그림은 기준 해시의 전신 시트를 가로 1,300px로 규격화한다. 당시 판정을 위한 310×310 등거리 사선 얼굴 렌더와 0.4m 프레임을 사용한다. 가려진 전신의 전체 IoU는 추정하지 않는다. [P1 검수 기록](../../../game/docs/topview/WORLD_3D_CHARACTER_Q2_P1_REPORT.ko.md)
+
+## CHAR-Q3 원화 재현
+
+원화 두 장은 [캐릭터 기준 카드](character.json)의 고정 경로와 해시를 따른다. 전신 시트의 착용 방향을 기준으로 오른어깨의 화살통과 교차 어깨끈, 오른쪽 화면에 보이는 허리끈 끝을 배치했다. 초상화에서 화살통이 보이는 방향은 시트의 정면과 다르다. 모호한 등판 겹침은 왼쪽 뒷자락 아래에 속단이 보이게 해석했다. 혼로가 새로 모델링한 메시와 P1의 권리 확인을 마친 장비·동작을 사용했다. 다른 게임의 자산, 신규 외부 모델·텍스처 파일은 자산에 포함하지 않았다.
+
+```sh
+git show 70e6df21:art/characters3d/seolo/seolo.blend > seolo-p1.blend
+blender -b --python-exit-code 1 -P tools/character-pipeline/q3_shape_seolo.py -- seolo-p1.blend seolo-q3.blend
+blender -b --python-exit-code 1 -P tools/character-pipeline/export_seolo.py -- --input seolo-q3.blend --output seolo-full.glb --batch-body --optimize-keys --without-extras
+npx --yes @gltf-transform/cli@4.2.1 resample seolo-full.glb seolo-resampled.glb --tolerance 0.00005
+npm exec --yes --package=@gltf-transform/cli@4.2.1 -- node tools/character-pipeline/optimize_animation_channels.mjs seolo-resampled.glb seolo-sparse.glb channels.json
+npx --yes @gltf-transform/cli@4.2.1 meshopt seolo-sparse.glb seolo-q3.glb --level medium --quantization-volume scene --quantize-position 16 --quantize-normal 12 --quantize-color 12 --quantize-weight 12
+blender -b --python-exit-code 1 -P tools/character-pipeline/render_q3_seolo.py -- seolo-q3.blend _local/reports/character3d/seolo/q3/candidate
+```
+
+`render_q3_seolo.py`는 원화 대응에 필요한 머리 방향, 발 간격과 활각만 촬영용으로 설정한다. 정면·측면·후면 진단 컷에는 게임 Idle을 쓴다. 같은 카메라와 포즈를 기준에도 적용한다. 걷기·궁술·휴식의 런타임 캡처는 동일한 취급으로 분리해 제공한다. [CHAR-Q3 검수](../../../game/docs/topview/WORLD_3D_CHARACTER_Q3_REPORT.ko.md)

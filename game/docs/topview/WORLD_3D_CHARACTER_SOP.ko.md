@@ -6,6 +6,8 @@
 
 > **CHAR-Q2 후속 실행(2026-12-04):** 설오 1차 적용 이후의 신규 인체 경쟁 평가·원화 피팅·복식/헤어/얼굴 재조형·보행/전신 궁술 개선은 [CHAR-Q2 실행계획](WORLD_3D_CHARACTER_Q2_PLAN.ko.md)을 따른다. P0 구현·배포 후의 잔여 보완과 P1(Q2-06~08) 후속 범위는 실행계획 §9를 따른다. 생성형 AI 독립 실험과 다른 인물 교체는 별도 위임 대상이다. 본 SOP는 공통 제작·권리·검수 계약으로 유지한다.
 
+> **CHAR-Q3 설오 원화 재현:** 사용자 반려 이후의 판정은 승인 초상·시트를 기준으로 삼는다. 기존 모델의 기술 계약과 함께 동일 자세·화면을 맞춘 절대 평가, 새 검수자의 익명 A/B, 실제 전술·조준·휴식 화면을 확인한다. [설오 검수 기록](WORLD_3D_CHARACTER_Q3_REPORT.ko.md)
+
 인물 제작·전면 개선은 이 문서를 정본으로 사용한다. [자산·도구 조사와 정확한 무료 파일](WORLD_3D_CHARACTER_SOURCES.ko.md), [설오 첫 적용 실행안](WORLD_3D_SEOLO_REBUILD_PLAN.ko.md)을 함께 사용한다. 공통 미술 검수는 [honro-character-refinement](../../../.agents/skills/honro-character-refinement/SKILL.md)의 독립 검수 원칙과 [QUALITY](../../../.agents/skills/honro-character-refinement/references/QUALITY.ko.md), [REVIEW](../../../.agents/skills/honro-character-refinement/references/REVIEW.ko.md)를 계승한다.
 
 최신 사용자 지시 → 이 SOP의 인물 제작 계약 → 관련 현행 게임 계약 순서로 적용한다. 구판 2D 아틀라스·고정 30° 카메라·조깅을 Walk로 간주한 실험 규격, 기존 리그를 무조건 보존한다는 범위 제한은 이번 인물 개선의 기본값이 아니다. 현재 full 3D 카메라와 승인 원화로 판단한다. 몬스터·환경 제작 전체를 이 문서로 교체하지 않는다.
