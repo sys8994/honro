@@ -5,7 +5,7 @@ import {test} from 'node:test';
 import {cteCampaignPacketPath,cteCampaignStages} from '../src/cte/campaign-pilot.mjs';
 import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
 import {cteRuntimeMap} from '../src/cte/map.mjs';
-import {departureFrameStep,departureLength,departurePace,placeMapRest} from '../src/rest-layout.mjs';
+import {departureFrameStep,departureLength,departurePace,departurePreparationSeconds,departureWords,placeMapRest} from '../src/rest-layout.mjs';
 import {createWorldCombat,integrateWorld} from '../src/world3d-combat.mjs';
 import {inverseBallistics} from '../src/inverse-ballistics.mjs';
 
@@ -94,19 +94,25 @@ test('the 01 departure holds the boundary during stalls and hands off at the bat
   assert.equal(pace.sample(pause+1.85).meters,staging.boundary);
   assert(pace.sample(slowing).speed>pace.sample(pace.seconds).speed);
   assert.equal(pace.sample(pace.seconds).speed,305/world.scale);
+  const dialogue=departureWords(staging,pace),seen=new Set();
+  const end=departurePreparationSeconds+pace.seconds;
+  assert(dialogue.at(-1).to<=end);
   let elapsed=0,distance=0,stopped=0,previousSpeed=Infinity;
-  while(elapsed<pace.seconds){
+  while(elapsed<end){
     // Inject long frames throughout the scene, including the discovery and handoff.
-    elapsed+=departureFrameStep(elapsed,5,pace.seconds);
-    const sample=pace.sample(elapsed);
+    elapsed+=departureFrameStep(elapsed,5,end);
+    const line=dialogue.find(row=>elapsed>=row.from&&elapsed<row.to);
+    if(line)seen.add(line);
+    const walking=elapsed-departurePreparationSeconds,sample=pace.sample(walking);
     assert(sample.meters-distance<=.141);
     if(sample.speed===0&&sample.meters===staging.boundary)stopped++;
-    if(elapsed>=slowing){
+    if(walking>=slowing){
       assert(sample.speed<=previousSpeed+1e-8);
       previousSpeed=sample.speed;
     }
     distance=sample.meters;
   }
+  assert.equal(seen.size,dialogue.length);
   assert(stopped>=37);
   assert(Math.abs(distance-length)<1e-8);
 });

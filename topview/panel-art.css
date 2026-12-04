@@ -54,6 +54,13 @@
   border-image: var(--panel-outline) 64 82 fill / 5px 7px;
   background: none;
 }
+[data-ui3b] .honro .equipment-save-error {
+  border: 5px solid transparent;
+  border-image: var(--panel-outline) 64 82 fill / 5px 7px;
+  border-radius: 0;
+  background: none;
+  color: #f2cbb1;
+}
 [data-ui3b] .honro :is(#modal .menu-header, #modal .maintenance-practice-header,
   #app .journey-overlay .journey-heading, #modal .equipment-reward-head, .result-fixed) {
   background: var(--panel-heading) center / min(235px, 58%) min(32px,100%) no-repeat;

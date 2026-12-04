@@ -61,7 +61,8 @@ export function followField(scene,e,dt,projection,width,height){
       const speaker=now<scene.speakerUntil&&unit(scene.speakerId),focus=now<scene.focusUntil&&unit(scene.focusId);
       const tracked=scene.artilleryFocus?.(e);
       const reviewing=b.phase==='review'||b.phase==='ally'&&b.honroState?.allyQueue?.phase==='after'||b.phase==='summon'&&b.summonTurn?.stage==='wait';
-      const missile=e.usesWorldCombat?b.projectiles.find(q=>q.owner===subject.id&&q.shot===b.shot&&!q.child):
+      const projectilePhase=automating||b.phase==='flight'||b.phase==='review';
+      const missile=e.usesWorldCombat?projectilePhase&&b.projectiles.find(q=>q.owner===subject.id&&q.shot===b.shot&&!q.child):
         b.projectiles.find(q=>!q.child)||b.projectiles[0];
       let p,speed;
       if(speaker){p=actorPoint(speaker);speed=6.4;scene.fieldCameraOwner='speaker';}
@@ -89,8 +90,15 @@ export function followField(scene,e,dt,projection,width,height){
         p=actorPoint(subject);speed=automating?8:4.2;
         scene.fieldCameraOwner=automating?b.phase:'active-actor';
       }
-      const amount=moveFollow||scene.reducedMotion.matches||p.launch?1:-Math.expm1(-dt*speed);
-      scene.x+=(p.x-scene.x)*amount;scene.y+=(p.y-scene.y)*amount;
+      const dx=p.x-scene.x,dy=p.y-scene.y;
+      let amount=moveFollow||scene.reducedMotion.matches||p.launch?1:-Math.expm1(-dt*speed);
+      if(e.usesWorldCombat&&!scene.reducedMotion.matches&&!moveFollow&&!tracked&&!missile){
+        // A new actor or impact may be across the field. Bound the tactical
+        // pan from the current rendered center, preserving projectile pursuit.
+        const travel=24*e.combat3d.scale*Math.min(dt,.05);
+        amount=Math.min(amount,travel/(Math.hypot(dx,dy)||1));
+      }
+      scene.x+=dx*amount;scene.y+=dy*amount;
     }
   }
   if(!moveFollow)scene.moveLook=null;

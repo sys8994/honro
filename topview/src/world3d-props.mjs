@@ -339,11 +339,71 @@ export function createWorldPropBatches(group,art,options={}){
   return controller;
 }
 
+async function buildHangingProps(map,group,terrain,objects){
+  const moving=new THREE.Group(),materials=new Set();
+  moving.name='Mounted scenery';
+  try{
+    const loaded=await Promise.allSettled(objects.map(async (object,index)=>{
+      const {mount,mountPoint}=object.cteAnchor;
+      const transform=sceneryTransform(map,terrain,object);
+      const {model=object.asset,library='act1',tint,mount:style}=object.act1Model;
+      const parts=await (library==='props'?loadPropVariant(model,folder):loadAct1Prop(model));
+      const root=new THREE.Group(),swing=new THREE.Group(),local=new THREE.Group(),paper=[];
+      root.name=object.id;
+      root.position.set(mountPoint.x,mountPoint.z,mountPoint.y);
+      root.rotation.y=transform.yaw;
+      local.scale.fromArray(transform.scale);
+      local.position.fromArray(mount.pivot??[0,0,0]).multiply(local.scale).negate();
+      root.add(swing);swing.add(local);moving.add(root);
+      for(const part of parts){
+        let material=part.material;
+        const lantern=style==='eave'&&material.name==='Warm hanji paper';
+        if(lantern||tint!==undefined){
+          material=clonePropMaterial(material);
+          materials.add(material);
+          if(tint!==undefined)material.color.multiply(new THREE.Color(tint));
+          if(lantern){material.emissive.setHex(0xffa255);paper.push(material);}
+        }
+        const mesh=new THREE.Mesh(part.geometry,material);
+        mesh.applyMatrix4(part.matrixWorld);
+        mesh.receiveShadow=true;
+        local.add(mesh);
+      }
+      return {swing,paper,phase:index*.91,amplitude:style==='eave'?.027:.078};
+    }));
+    const failed=loaded.find(result=>result.status==='rejected');
+    if(failed)throw failed.reason;
+    const mounts=loaded.map(result=>result.value);
+    group.add(moving);
+    return {
+      draw(time){
+        for(const {swing,paper,phase,amplitude} of mounts){
+          swing.rotation.z=amplitude*Math.sin(time*1.5+phase);
+          swing.rotation.x=amplitude*.6*Math.sin(time*1.9+phase);
+          for(const material of paper)material.emissiveIntensity=.57*(1+.066*Math.sin(time*2.13+phase));
+        }
+      },
+      dispose(){moving.removeFromParent();for(const material of materials)material.dispose();},
+    };
+  }catch(error){
+    for(const material of materials)material.dispose();
+    throw error;
+  }
+}
+
 export async function buildWorldProps(map,group,terrain,art,animatedGate,options){
   if(!map.meta.cte)return buildLegacyWorldProps(map,group,terrain,art,animatedGate);
   const controller=createWorldPropBatches(group,art,{...options,animatedGate});
   try{
-    await controller.setMap(map,terrain);
+    const hanging=options?.animatedMounts?
+      map.objects.filter(object=>object.cteAnchor?.mountPoint&&object.act1Model?.mount):[];
+    if(hanging.length){
+      await controller.setMap({...map,objects:map.objects.filter(object=>!hanging.includes(object))},terrain);
+      const moving=await buildHangingProps(map,group,terrain,hanging);
+      const dispose=controller.dispose;
+      controller.animateMounts=moving.draw;
+      controller.dispose=()=>{moving.dispose();dispose();};
+    }else await controller.setMap(map,terrain);
     return controller;
   }catch(error){
     controller.dispose();

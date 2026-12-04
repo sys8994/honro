@@ -13,10 +13,11 @@ const library=name=>new URL(`../assets/world3d/${name??'act1'}/`,import.meta.url
 // Each scene owns materials and the renderer. The shared GLB cache owns the
 // geometry and textures referenced by these meshes.
 function dressScene(world,location,models){
-  const groups=new Map(),materials=new Set(),motions=[];
+  const groups=new Map(location.props.map(prop=>[prop.id,new THREE.Group()]));
+  const materials=new Set(),motions=[];
   const time={value:0};
   for(const [index,prop] of location.props.entries()){
-    const group=new THREE.Group();
+    const group=groups.get(prop.id);
     group.name=prop.id;
     group.position.fromArray(prop.socket??prop.at);
     group.rotation.y=prop.yaw??0;
@@ -24,7 +25,6 @@ function dressScene(world,location,models){
     const parent=prop.parent?groups.get(prop.parent):world;
     if(!parent)throw Error(`DSS prop mount: ${prop.parent}`);
     parent.add(group);
-    groups.set(prop.id,group);
     for(const source of models[index]){
       const material=source.material.clone();
       materials.add(material);

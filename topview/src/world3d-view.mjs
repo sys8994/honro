@@ -71,7 +71,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const gate=loadCutsceneGate(base,map);
   const authoredModels=packet.editorActors&&[...new Set(packet.editorActors.map(({actor})=>actor.model))];
   const [propsReport,actorLibrary,projectileModels,gateModel,,forest]=await Promise.all([
-    gate.then(model=>buildWorldProps(map,props,terrain,finish,model&&withdrawalGateId,{shadows:true})),
+    gate.then(model=>buildWorldProps(map,props,terrain,finish,model&&withdrawalGateId,{shadows:true,animatedMounts:true})),
     loadWorldActors(base,finish,authoredModels,map.meta.stage),
     query.get('vfx')==='0'?null:loadFlightModels().catch(error=>{
       console.warn('Full 3D projectile models unavailable',error);return null;
@@ -120,6 +120,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const aimSurfaces=[...ground,...terrain.water];
   const unitOccluders=[...ground,...terrain.occlusion];
   const camera=new THREE.PerspectiveCamera(fov,1,.08,200);
+  const movementCamera=new THREE.PerspectiveCamera();
+  let movementCameraOwner;
   const cameraBounds=packet.cte?packet.cameraBounds.map((n,i)=>{
     const horizontal=i%2===0;
     const meters=(n-packet.cte.grid.origin[horizontal?0:1])/packet.metersPerCell;
@@ -172,9 +174,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   function shotProjectile(e,shot){
     return e.b.projectiles.find(p=>p.id===shot.projectile&&p.shot===shot.shot&&p.xyz);
   }
-  function screenRay(x,y,w,h) {
+  function screenRay(x,y,w,h,lens=camera) {
     ndc.set(x/w*2-1,1-y/h*2);
-    caster.setFromCamera(ndc,camera);
+    caster.setFromCamera(ndc,lens);
     return caster.ray;
   }
   function surfacePoint(x,y,w,h,height=0) {
@@ -186,23 +188,23 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     hitPlane.constant=-height;
     return screenRay(x,y,w,h).intersectPlane(hitPlane,new THREE.Vector3());
   }
-  function fieldHit(x,y,w,h,visual=false){
+  function fieldHit(x,y,w,h,visual=false,lens=camera){
     if(x<0||y<0||x>=w||y>=h)return null;
-    const {origin,direction}=screenRay(x,y,w,h);
+    const {origin,direction}=screenRay(x,y,w,h,lens);
     const start={x:origin.x,y:origin.z,z:origin.y};
-    const end={x:start.x+direction.x*camera.far,y:start.y+direction.z*camera.far,z:start.z+direction.y*camera.far};
+    const end={x:start.x+direction.x*lens.far,y:start.y+direction.z*lens.far,z:start.z+direction.y*lens.far};
     // Filter intersections only for the aiming cursor. Movement and combat keep their original collision surfaces.
     const accept=visual&&cutaway.active?({kind,a,n})=>{
       if(kind==='water')return true;
       const speed=n.x*direction.x+n.y*direction.z+n.z*direction.y;
       if(Math.abs(speed)<1e-8)return true;
       const distance=((a.x-start.x)*n.x+(a.y-start.y)*n.y+(a.z-start.z)*n.z)/speed;
-      return distance>=camera.near&&!cutaway.faded(start.x+direction.x*distance,start.z+direction.y*distance,start.y+direction.z*distance);
+      return distance>=lens.near&&!cutaway.faded(start.x+direction.x*distance,start.z+direction.y*distance,start.y+direction.z*distance);
     }:undefined;
     return spatial.collision.sweep(start,end,0,accept);
   }
-  function fieldLanding(x,y,w,h,allowWading=false){
-    const hit=fieldHit(x,y,w,h);
+  function fieldLanding(x,y,w,h,allowWading=false,lens=camera){
+    const hit=fieldHit(x,y,w,h,false,lens);
     const movement=spatial.movement;
     if(allowWading&&hit&&movement?.hasExterior&&!movement.withinPlay(hit.point))return null;
     if(hit?.landable)return hit;
@@ -303,6 +305,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           terrain.update(time,false);
           const terrainDone=performance.now();
           propsReport.updateCamera?.(lens,h);
+          propsReport.animateMounts?.(time);
           const propsDone=performance.now();
           lighting.render(lens,actors.entries,null,stillLook,battle,sky,time);
           costs.terrainMs=terrainDone-start;
@@ -797,8 +800,11 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       return fieldHit(x,y,w,h,true)?.point??null;
     }
     moveTarget(x,y){
-      const {w,h}=this.currentLens();
-      const hit=fieldLanding(x,y,w,h,true);
+      // Route selection uses the view the player can see. The simulation may
+      // have moved the camera since that frame, including over another deck.
+      const shown=movementCameraOwner===this;
+      const {w,h}=shown?{w:this.canvas.clientWidth,h:this.canvas.clientHeight}:this.currentLens();
+      const hit=fieldLanding(x,y,w,h,true,shown?movementCamera:camera);
       return hit?spatial.toLegacy(hit.point,hit):null;
     }
     directionProjection(u,height=0){
@@ -952,11 +958,17 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const x0=grid[8],y0=grid[9];
       let renderMs;
       propsReport.updateCamera?.(camera,h);
+      propsReport.animateMounts?.(time);
       try{
         // An off-axis projection shifts the world and its canvas labels in
         // CSS pixels. Viewpoint, zoom, picking and the HUD keep their basis.
         if(shift){grid[8]-=2*offset.x/w;grid[9]+=2*offset.y/h;}
         lighting.render(camera,actors,this.marks3d,this,e.b,this.sky,time);
+        movementCameraOwner=this;
+        movementCamera.matrixWorld.copy(camera.matrixWorld);
+        movementCamera.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
+        movementCamera.near=camera.near;
+        movementCamera.far=camera.far;
         this.artilleryDisplay??={position:new THREE.Vector3(),rotation:new THREE.Quaternion(),fov:camera.fov};
         this.artilleryDisplay.position.copy(camera.position);
         this.artilleryDisplay.rotation.copy(camera.quaternion);

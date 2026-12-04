@@ -1,7 +1,8 @@
 import {THREE} from '../characters/world-api.mjs';
 import {setCutscenePose,steadyWalk} from './cutscene-poses.mjs';
 import {footContact,prewarmTavern,updateTavernAudio} from './ui2-rest-audio.mjs';
-import {authoredRestFov,departureFrameStep,departureLength,departurePace,restMarkerHeight,sampleDeparture} from './rest-layout.mjs';
+import {authoredRestFov,departureFrameStep,departureLength,departurePace,departurePreparationSeconds as preparationSeconds,
+  departureWords,restMarkerHeight,sampleDeparture} from './rest-layout.mjs';
 import {bindHoldAction} from './hold-action.mjs';
 import {createSeoloRestBow} from './seolo-rest-bow.mjs';
 import {applySeoloFootContact,restoreSeoloFootContact} from './seolo-foot-contact.mjs';
@@ -12,22 +13,6 @@ const actorSites={
   knight:{kind:'hwigyeom',phase:.3},
   occultist:{kind:'sodan',phase:.78},
 };
-const preparationSeconds=2.75;
-function departureWords({boundary,discovery,version},pace){
-  const edge=preparationSeconds+pace.timeAt(boundary);
-  const sight=preparationSeconds+pace.timeAt(discovery);
-  const words=[
-    {from:0,to:1.25,who:'설오',text:'잘 먹었습니다.'},
-    {from:1.25,to:3.55,who:'주모',text:'혼매듭을 지나거든 발밑을 봐요.'},
-    {from:edge,to:edge+3.5,
-      who:'설오',text:'혼매듭이로군. 이 아래로는 못 내려오는 모양이야.'},
-    {from:sight,to:sight+(version===3?2.5:3.6),
-      who:'설오',text:'…저 사슴, 들렸구나.'},
-  ];
-  if(version===3)words.splice(3,0,{from:edge+6.7,to:edge+10.0,who:'설오',text:'바람은 멎었는데, 소리가 따라오는군.'});
-  return words;
-}
-
 function campfire(world,own,foot,scale=1){
   const hearth=new THREE.Group();
   hearth.position.set(foot.x,foot.z,foot.y);
@@ -339,7 +324,7 @@ export async function buildRestView(app,rest){
     bow?.restore();
     entry.root.position.set(point.x,point.z,point.y);
     entry.root.rotation.y=point.heading;
-    actors.setPose(entry,{clip:'Idle',phase:0,active:true},now/1000);
+    actors.setPose(entry,{clip:'Idle',phase:0,active:true},time);
     shadow.position.set(point.x,point.z+.018,point.y);
     camera.position.copy(end.eye);camera.lookAt(end.target);camera.fov=end.fov;
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
@@ -360,15 +345,15 @@ export async function buildRestView(app,rest){
     const behind=sampleDeparture(layout.route,Math.max(0,distance-.42),layout.floor);
     const bearing=Math.atan2(lead.x-behind.x,lead.y-behind.y);
     const find=tavern?THREE.MathUtils.smoothstep(distance,tavern.discovery-2.1,tavern.discovery+1.1):0;
+    const attention=tavern?1-THREE.MathUtils.smoothstep(Math.abs(distance-tavern.boundary),.7,3.4):0;
     const drag=portrait?3.05+find*.55:4.15,across=THREE.MathUtils.lerp(portrait?1.28:2.24,.62,find);
     wantedEye.set(point.x-Math.sin(bearing)*drag-Math.cos(bearing)*across,point.z+(portrait?2.12:2.31)+find*.85,
       point.y-Math.cos(bearing)*drag+Math.sin(bearing)*across);
     wantedTarget.set((point.x+lead.x)*.5,point.z+1.19,(point.y+lead.y)*.5);
     if(tavern){
-      const attention=1-THREE.MathUtils.smoothstep(Math.abs(distance-tavern.boundary),.7,3.4);
       const [x,y]=tavern.knot,z=layout.floor(x,y)?.z??point.z;
       if(v3)wantedEye.y+=attention*.18;
-      wantedTarget.lerp(markerHead.set(x,tavern.knotZ??z+1.26,y),attention*(v3 ? .64 : .43));
+      wantedTarget.lerp(markerHead.set(x,tavern.knotZ??z+1.26,y),attention*(v3 ? .80 : .43));
       if(mapView.discovery)wantedTarget.lerp(mapView.discovery,(portrait ? .34 : .44)*find);
     }
     let weight=THREE.MathUtils.smoothstep(elapsed,.68,6.1);
@@ -384,7 +369,8 @@ export async function buildRestView(app,rest){
     const tactical=v3&&weight>0?mapView.entryLens(point,width,height):departure.end;
     camera.position.lerp(tactical.eye,weight);
     wantedTarget.lerp(tactical.target,weight);
-    camera.fov=THREE.MathUtils.lerp(THREE.MathUtils.lerp(departure.fov,portrait?63:46,
+    const walkingFov=(portrait?63:46)-(v3?attention*(portrait?4:5):0);
+    camera.fov=THREE.MathUtils.lerp(THREE.MathUtils.lerp(departure.fov,walkingFov,
       THREE.MathUtils.smoothstep(elapsed,.68,6.1)),tactical.fov,weight);
     camera.lookAt(wantedTarget);camera.updateProjectionMatrix();camera.updateMatrixWorld();
   }
@@ -432,7 +418,7 @@ export async function buildRestView(app,rest){
     const current=dialogue?.id==='rest-interlude-v1-1-tavern'?dialogue.index:null;
     if(current!==speaker){speaker=current;spokenAt=t;}
     if(host){
-      actors.setPose(host,{clip:'Idle',phase:(t/host.model.clips.get('Idle').duration+.42)%1,active:true},now/1000);
+      actors.setPose(host,{clip:'Idle',phase:(t/host.model.clips.get('Idle').duration+.42)%1,active:true},time);
       const goodbye=departure?Math.sin(Math.PI*THREE.MathUtils.clamp((departure.elapsed-.95)/2.5,0,1)):0;
       const talking=current===1||current===2?Math.sin(Math.PI*THREE.MathUtils.clamp((t-spokenAt)/1.2,0,1)):0;
       setCutscenePose(host,current===1?'point':'beckon',Math.max(talking,goodbye)*.85);
@@ -445,7 +431,7 @@ export async function buildRestView(app,rest){
       if(head&&actor.baseHead)head.quaternion.copy(actor.baseHead);
       entry.root.position.y=site.height;
       const phase=((site.seated?0:t)/entry.model.clips.get('Idle').duration+site.phase)%1;
-      actors.setPose(entry,{clip:'Idle',phase,active:true},now/1000);
+      actors.setPose(entry,{clip:'Idle',phase,active:true},time);
       const beat=reduced.matches?0:Math.sin(Math.PI*THREE.MathUtils.clamp((time-response)/1.55,0,1));
       entry.root.rotation.y=site.seated?face:face*(1-.66*beat)+.07*Math.sin(t*.47+site.phase*3);
       if(head){actor.baseHead??=head.quaternion.clone();actor.baseHead.copy(head.quaternion);head.rotateX(.075*beat);}
@@ -498,20 +484,19 @@ export async function buildRestView(app,rest){
       const cover=distance+step*fromSeat;
       const phase=cover>0?(cover/stride)%1:.13;
       const stepping=walking>0?speed>.08:step>0;
-      const subject={clip:stepping?'Walk':'Idle',phase,active:true,footContact:true};
+      const idlePhase=(t/entry.model.clips.get('Idle').duration+site.phase)%1;
+      const subject={clip:stepping?'Walk':'Idle',phase:stepping?phase:idlePhase,active:true,footContact:stepping};
       bow?.restore();
-      actors.setPose(entry,subject,now/1000);
+      actors.setPose(entry,subject,time);
       bow?.sample();
       if(walking<=0){
         const gesture=Math.sin(Math.PI*THREE.MathUtils.clamp((departure.elapsed-.32)/1.3,0,1));
         setCutscenePose(entry,departure.elapsed<1?'reach':'bowHead',gesture*.70,site.seated?1-rise:0,true);
       }
-      if(stepping){
-        const contact=locomotion?.contacts?.Walk
-          ?applySeoloFootContact(entry,subject,locomotion,now/1000,walkSupport)
-          :steadyWalk(entry,{phase,meters:cover,floor});
-        footContact(app,'archer',contact);
-      }
+      const contact=locomotion?.contacts?.Walk
+        ?applySeoloFootContact(entry,subject,locomotion,time,walkSupport)
+        :stepping?steadyWalk(entry,{phase,meters:cover,floor}):undefined;
+      if(stepping)footContact(app,'archer',contact);
       bow?.place(departure.elapsed,preparationSeconds,departure.bowRestTime);
       shadow.position.set(point.x,point.z+.018,point.y);
       poseMs=performance.now()-poseStart;

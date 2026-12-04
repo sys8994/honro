@@ -188,6 +188,7 @@ export function departureLength(route){
 
 // Match the first battle's base Seolo speed in world metres per simulation second.
 const seoloBattleSpeed=305/112.5;
+export const departurePreparationSeconds=2.75;
 
 export function departurePace(length,staging){
   if(staging?.version!==3)return {
@@ -227,6 +228,19 @@ export function departurePace(length,staging){
 // can occur per frame, even if the renderer or browser stalls.
 export function departureFrameStep(elapsed,frameSeconds,duration){
   return Math.max(0,Math.min(duration-elapsed,frameSeconds,.05));
+}
+
+export function departureWords({boundary,discovery,version},pace){
+  const edge=departurePreparationSeconds+pace.timeAt(boundary);
+  const sight=departurePreparationSeconds+pace.timeAt(discovery);
+  const words=[
+    {from:0,to:1.25,who:'설오',text:'잘 먹었습니다.'},
+    {from:1.25,to:3.55,who:'주모',text:'혼매듭을 지나거든 발밑을 봐요.'},
+    {from:edge,to:edge+3.5,who:'설오',text:'혼매듭이로군. 이 아래로는 못 내려오는 모양이야.'},
+    {from:sight,to:sight+(version===3?2.5:3.6),who:'설오',text:'…저 사슴, 들렸구나.'},
+  ];
+  if(version===3)words.splice(3,0,{from:edge+6.7,to:edge+10.0,who:'설오',text:'바람은 멎었는데, 소리가 따라오는군.'});
+  return words;
 }
 
 export function sampleDeparture(route,meters,floor){
