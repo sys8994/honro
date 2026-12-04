@@ -1,0 +1,100 @@
+name: Capture Seolo CHAR-Q3 evidence
+on:
+  workflow_dispatch:
+  push:
+    branches: ['work/char-q3-seolo']
+    paths:
+      - '.github/workflows/seolo-q3-review.yml'
+      - 'tools/character-pipeline/**'
+      - 'topview/assets/characters3d/seolo.glb'
+      - 'topview/assets/characters3d/manifest.json'
+      - 'art/characters3d/seolo/**'
+permissions:
+  contents: read
+jobs:
+  comparison:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CHROMIUM: /usr/bin/google-chrome
+      EVIDENCE: _local/reports/character3d/seolo/q3
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          fetch-depth: 0
+          sparse-checkout: |
+            topview/src
+            topview/characters
+            topview/data/cte-act1-01-world3d.json.gz
+            topview/assets/characters3d/seolo.glb
+            topview/assets/characters3d/manifest.json
+            topview/assets/world3d/act1/tavern-daybed.glb
+            tools/character-pipeline
+            tools/party-forge/references
+            art/characters3d/seolo
+            art/portraits/approved-v1/seoro.png
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
+        with:
+          python-version: '3.12'
+      - name: Install capture tools
+        run: |
+          python -m pip install 'playwright==1.58.0' 'Pillow==12.1.1'
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg xvfb xauth libegl1 libgl1-mesa-dri
+      - name: Render paired normal-speed runtime clips and stills
+        run: python tools/character-pipeline/review/capture_q3.py --out "${EVIDENCE}/runtime"
+      - name: Fetch the source Blender version
+        working-directory: ${{ runner.temp }}
+        run: |
+          blender_file=blender-4.3.2-linux-x64.tar.xz
+          curl --fail --silent --show-error --location --retry 2 --max-time 180 "https://mirrors.ocf.berkeley.edu/blender/release/Blender4.3/${blender_file}" --output "${blender_file}"
+          printf '4da1c956673c0485e63054e563ee69198cc8f80d8157dd7592dffc8a6a5592e6  %s\n' "${blender_file}" | sha256sum --check
+          tar -xf "${blender_file}"
+      - name: Match the approved portrait and sheet views
+        run: |
+          xvfb-run -a python tools/character-pipeline/review/assemble_q3.py --out "${EVIDENCE}" \
+            --blender "${RUNNER_TEMP}/blender-4.3.2-linux-x64/blender"
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        with:
+          name: seolo-q3-evidence-${{ github.sha }}
+          path: ${{ env.EVIDENCE }}/
+          if-no-files-found: error
+          retention-days: 90
+  native-stage-01:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CHROMIUM: /usr/bin/google-chrome
+      EVIDENCE: _local/reports/character3d/seolo/q3/native
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          fetch-depth: 0
+          sparse-checkout: |
+            index.html
+            assets/bgm
+            web/graphics
+            web/data
+            web/fonts
+            web/runtime
+            web/styles
+            topview
+            tools/character-pipeline/review
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
+        with:
+          python-version: '3.12'
+      - name: Install capture tools
+        run: |
+          python -m pip install 'playwright==1.58.0' 'Pillow==12.1.1'
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Play the Stage 01 tavern departure and tactical walk from the game root
+        run: python tools/character-pipeline/review/capture_q3_native.py --out "${EVIDENCE}"
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        with:
+          name: seolo-q3-native-stage-01-${{ github.sha }}
+          path: ${{ env.EVIDENCE }}/
+          if-no-files-found: error
+          retention-days: 90
