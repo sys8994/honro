@@ -92,3 +92,45 @@ blender -b --python-exit-code 1 -P tools/character-pipeline/render_q3_seolo.py -
 ## CHAR-Q3 V2 보완
 
 R20 편집 원본은 `a35a512:art/characters3d/seolo/seolo.blend`에 고정했다. 원화의 픽셀 주석, 얼굴·머리 ID 및 복식 폭 측정은 `shape-reference.v2.json`, `q3-v2-body-reference.json` 및 V2 형상 도구에 있다. 기존 CC0 인체와 혼로의 옷·머리·장비 원천으로 제작했다. 재현 명령과 폐기한 가설은 [V2 결과](../../../game/docs/topview/WORLD_3D_CHARACTER_Q3_V2_REPORT.ko.md)에 있다.
+
+## Motion Reference V3 궁술 실증
+
+Kay Lousberg의 [KayKit Character Animations Free 1.1](https://kaylousberg.itch.io/kaykit-character-animations) 무료 배포본의 `Rig_Medium_CombatRanged.glb`를 실제로 재생하고 리타기팅했다. ZIP과 GLB의 고정 해시 및 내부 경로는 [제작 카드](character.json)를 따른다. 원천 GLB는 30fps, 23개 관절의 Y-up 인형이며 Blender 임포트에서는 Z-up, 정면 −Y다. 원천에는 활·시위·손가락 트랙이 없어 혼로의 장비와 접점으로 저작했다. [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+
+| 동작 | 실제 원천 | 설오 적용 |
+| --- | --- | --- |
+| 준비·당기기 | `Ranged_Bow_Draw` f0–40 | 관절 방향, 뒷발 이동, 양손의 당김을 체형에 맞춰 적용. 시작을 혼로 대기에 연결 |
+| 유지 | `Ranged_Bow_Aiming_Idle` f0–55 | 몸통·팔의 유지 움직임, 뺨 옆 시위와 활 받침 보완 |
+| 발사·복귀 | `Ranged_Bow_Release` f0–40 | f1–2의 릴리스 제스처와 후속 동작을 게임 발사 사건 이후의 두 기존 클립에 분배 |
+| 취소 | 당기기 원천의 역진행 | 혼로 게임의 취소 타이밍 유지 |
+| 고도 | `Ranged_Bow_Draw_Up` f0–40과 `Ranged_Bow_Release_Up` f0–41 | 원천의 몸통 기울기·후속 동작을 시각 기준으로 사용. 실제 발사 고도는 기존 조작 범위를 따름 |
+
+Simon Allen의 [Field Archery](https://commons.wikimedia.org/w/index.php?title=File:Field_Archery.webm&oldid=977521149), [CC BY 3.0 Unported](https://creativecommons.org/licenses/by/3.0/), Commons의 32초 발췌본에서 13.958초 장면을 960×540으로 추출했다. Voltmetro의 경기 영상 두 편도 960×540 비교 컷으로 사용했다. 인물·장비·영상은 런타임 모델에 포함하지 않았다. [Kim Woo-jin shoots](https://commons.wikimedia.org/w/index.php?title=File:2019-09-07_-_Archery_World_Cup_Final_-_Men%27s_Recurve_-_Semifinal_-_Kim_Woo-jin_shoots.webm&oldid=1019276029) · [Mauro Nespoli shoots](https://commons.wikimedia.org/w/index.php?title=File:2019-09-07_-_Archery_World_Cup_Final_-_Men%27s_Recurve_-_Semifinal_-_Mauro_Nespoli_shoots.webm&oldid=1019276027) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+
+```sh
+git show 27734b21:art/characters3d/seolo/seolo.blend > seolo-v2.blend
+blender -b --python-exit-code 1 -P tools/character-pipeline/retarget_seolo_bow.py -- \
+  --input seolo-v2.blend --source Rig_Medium_CombatRanged.glb --output seolo-v3-pilot.blend
+```
+
+검증판은 5개 궁술 액션을 교체하고 그 액션의 기존 후속 모션을 다시 베이크했다. 런타임과 물리의 출고 판정, 원천 탐색 및 증거는 [V3 결과보고서](../../../game/docs/topview/WORLD_3D_SEOLO_MOTION_V3_REPORT.ko.md)를 따른다.
+
+### V3.1 고각과 발사 소켓
+
+CC0 전신 사진 *Staande wipschutter*의 두 신발, 몸통 기울기, 쥔 손과 위를 보는 머리를 관찰했다. Vlaamse Traditionele Sporten. 원본 SHA-256 `787379fef523574b24c4ff12ed8a11ab385d5a70f6ec43f434fe4402c5c19abe`. [사진과 고지](https://commons.wikimedia.org/w/index.php?title=File:Staande_wipschutter.jpg&oldid=1189558576) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+
+Orion-Profilti의 1927년 *Boogschieten in Zeeland (HD)*에서 f875의 전신과 f1765–1779의 상향 유지·발사·복귀를 확인했다. Nederlands Instituut voor Beeld en Geluid의 HD 배포본 SHA-256 `b92251003092debf88cc8fba566690e40a17a1f1f1dd0fc2570376b75c9c64aa`. 발췌본은 좌우 여백을 자르고 소리를 제외했으며 원본 25fps를 유지했다. 두 시각 원천은 화면 투영으로 판단했으며 인물·장비는 게임 자산에 포함하지 않았다. [보존기관의 공개본](https://www.openbeelden.nl/media/973220/Boogschieten_in_Zeeland_HD.en) · [Public Domain Mark 1.0](https://creativecommons.org/publicdomain/mark/1.0/)
+
+고각의 지지·팔과 손목자세는 위 두 원천을 기준으로 조정했다. 활이 손가락 뿌리를 가로지르도록 왼손의 잡는 방향을 바꿨다. 같은 화살을 꺼내고 수납하는 제스처는 기존 화살통과 설오 리그에 저작했다. V3.1에서 취소 클립은 24fps 24프레임이다. 게임의 입력, 취소 및 발사 시점은 기존 규칙대로다.
+
+```sh
+git show 44561389:art/characters3d/seolo/seolo.blend > seolo-v2.blend
+blender -b -t 2 --python-exit-code 1 -P tools/character-pipeline/retarget_seolo_bow.py -- \
+  --input seolo-v2.blend --source Rig_Medium_CombatRanged.glb --output seolo-v31-edit.blend
+```
+
+위의 기존 내보내기·키 정리·Meshopt 순서를 적용한 뒤 같은 GLB를 입력해 발사 소켓 자료를 갱신한다. 표에는 각 고도·차지에서 렌더 리그가 배치한 시위 접점이 배우 로컬 좌표로 기록된다. 생성된 SHA-256과 배포 manifest는 실제 검사한 바이트를 가리킨다.
+
+```sh
+node tools/character-pipeline/sample_seolo_launch.mjs seolo.glb > seolo-launch-sockets.mjs
+```

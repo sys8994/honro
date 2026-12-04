@@ -28,6 +28,7 @@ async function stage(version) {
   const actorLibrary = await loadWorldActors(base, objectArt(''), ['seolo']);
   const actors = actorLibrary.create(assembly);
   const manifest = actors.manifest.seolo;
+  const newSockets = manifest.variant.startsWith('seolo-motion-v3-1') ? await load('seolo-launch') : null;
   const locomotion = actors.locomotion('seolo');
   const stride = actors.strideMeters('seolo');
   const camera = new THREE.PerspectiveCamera(38, 1, .08, 200);
@@ -135,6 +136,19 @@ async function stage(version) {
     const cancel = subject.clip === 'Cancel';
     const weight = cancel ? 1 - smooth(subject.phase, .04, .45) :
       release === null ? smooth(pull, .20, .62) : 1 - smooth(release, .28, .90);
+    if (newSockets) {
+      const draw=clamp((pull-.61)/.39,0,1);
+      const {side,up,forward,length}=newSockets.seoloLaunchPose({pitch,draw,form:newSockets.seoloArrowForm(skill)});
+      const nock=entry.root.localToWorld(new THREE.Vector3(side,up,forward));
+      const xyz=nock.clone().addScaledVector(axis,length);
+      const world=v=>({x:v.x,y:v.z,z:v.y});
+      const launch=seoloLaunchAnchor({xyz:world(xyz),nock:world(nock),axis:world(axis),length,draw});
+      const carry=subject.clip==='Draw'&&pull>0&&pull<.53;
+      return {axis,weight:cancel?1-smooth(subject.phase,.04,.53):release===null?newSockets.seoloAimWeight(pull):weight,
+        pull:smooth(pull,.60,1),release,carry,cancel:cancel?subject.phase:null,
+        showArrow:release===null&&(cancel?subject.phase<.945:pull>=.14),
+        launch,lock:!cancel&&release===null&&pull>=.61};
+    }
     return {axis, weight, pull: smooth(pull, .60, 1), release, showArrow: !cancel && release === null && pull >= .62,
       launch: seoloLaunchAnchor(engine, actor, skill, origin)};
   }

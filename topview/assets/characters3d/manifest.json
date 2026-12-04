@@ -1,11 +1,11 @@
 {
   "seolo": {
-    "variant": "seolo-char-q3-v2-20261204",
+    "variant": "seolo-motion-v3-1-20261205",
     "source": "art/characters3d/seolo/character.json",
     "model": "art/characters3d/seolo/seolo.blend",
     "glb": "topview/assets/characters3d/seolo.glb",
-    "sha256": "459ccbb529e9577b1f110bd83b118cead71de6495f29ab78c37da3d46c170cf5",
-    "glbSha256": "1ca549d377293b4654a7b79efd88f86ee0a0c43d61f211a55e5e81d649db2d4e",
+    "sha256": "5276bc1c7b091e726bd28d39c05a695830c58054cce38ad08de8cfc9b45551e5",
+    "glbSha256": "ac3b418f116d1f13199c3ac35ccc28d51cab57d7bdb6e60f09c7794ae18e2370",
     "heightM": 1.72,
     "clips": {
       "Death": 1.1666666269302368,
@@ -39,7 +39,7 @@
       "Fall": 0.4166666567325592,
       "LandSoft": 0.3333333432674408,
       "LandHard": 0.5833333134651184,
-      "Cancel": 0.2916666567325592
+      "Cancel": 1
     },
     "triangles": 7996,
     "archery": {

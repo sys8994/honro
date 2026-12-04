@@ -347,6 +347,9 @@ export interface Projectile extends DamageOrigin {
     worldArc?: true;
     worldApex?: number;
     launchXYZ?: WorldPoint;
+    /** Release-time contact held until the first XYZ step, including across saving. */
+    launchObstruction?: WorldPoint & {t:number;id:string;kind:string;normal:WorldPoint;point:WorldPoint;
+        level?:number;landable:boolean;surfaceId?:string;triangleId?:string|number};
     launchSupport?: {z:number;level?:number};
     enemyEffectAttack?: EnemyEffectAttack;
     enemyEffectWind?: number;

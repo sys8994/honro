@@ -444,7 +444,7 @@ function minimapGround(chapter){
 product.windDial=function(app,u){
   const dial=document.querySelector('.tv-wind');if(!dial||!u)return;
   const e=app.engine,sk=G.HONRO_CORE.SKILLS[app.selected]||G.HONRO_CORE.SKILLS.A01;
-  const muzzle=e.projectileOrigin(u,sk,u.angle);
+  const muzzle=e.projectileOrigin(u,sk,u.angle,app.charging?app.power:u.lastPower);
   const v=e.forceSample({...muzzle,wind:sk.wind,gravityScale:sk.gravity??1,skill:sk.id,mode:sk.mode});
   const screen=(app.scene?.directionProjection?.(u,bowPlane)||product.projection).forward(v.x,v.y),strength=Math.round(Math.hypot(v.x,v.y));
   const angle=(Math.atan2(screen.x,-screen.y)*180/Math.PI+360)%360;

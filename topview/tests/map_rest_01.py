@@ -5,9 +5,9 @@ import json
 import os
 from pathlib import Path
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error as PlaywrightError, sync_playwright
 from ui2_review import record_health, watch
-from ui3a_review import enter_rest, press, settle_rest, shot
+from ui3a_review import enter_rest, hold_departure_skip, press, settle_rest, shot
 
 parser = argparse.ArgumentParser()
 parser.add_argument('base', help='Public Topview URL')
@@ -15,18 +15,12 @@ parser.add_argument('out', type=Path)
 parser.add_argument('--portrait', action='store_true')
 parser.add_argument('--skip', action='store_true')
 parser.add_argument('--video', action='store_true')
+parser.add_argument('--software-ci', action='store_true', help='Keep CSS layout and reduce only the raster size on SwiftShader')
 args = parser.parse_args()
 args.out.mkdir(parents=True, exist_ok=True)
 
-with sync_playwright() as playwright:
-    browser = playwright.chromium.launch(executable_path=os.environ.get('CHROMIUM'),
-        args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
-    width, height = (390, 844) if args.portrait else (960, 640)
-    context = browser.new_context(viewport={'width': width, 'height': height},
-        has_touch=args.portrait, is_mobile=args.portrait,
-        record_video_dir=args.out if args.video else None)
-    page = context.new_page()
-    events = watch(page)
+def check_tavern(page, context, args, events):
+    width = page.viewport_size['width']
     enter_rest(page, args.base, args.portrait)
     scene = page.locator('.ui2-rest-view[data-ready=true][data-rest-location=rest-act1-01]')
     assert scene.count() == 1
@@ -71,20 +65,13 @@ with sync_playwright() as playwright:
             touch.send('Input.dispatchTouchEvent', {'type': 'touchCancel', 'touchPoints': []})
             page.wait_for_timeout(1750)
             assert scene.get_attribute('data-departing') is not None, 'A cancelled hold skipped the departure'
-            touch.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': points})
-        else:
-            page.mouse.move(x, y)
-            page.mouse.down()
-        page.wait_for_function("HonroApp.screen==='battle'", timeout=30000)
-        if args.portrait:
-            touch.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
-        else:
-            page.mouse.up()
+            touch.detach()
+        hold_departure_skip(page, args.portrait)
     else:
-        page.wait_for_timeout(3900)
+        page.wait_for_function("HonroApp.ui2Rest.renderer.stats().distance >= 3", timeout=60000, polling=250)
         shot(page, args.out, 'path')
-        # The complete route can take several minutes with the per-frame step cap on SwiftShader.
-        page.wait_for_function("HonroApp.screen==='battle'", timeout=420000)
+        page.wait_for_function("HonroApp.ui2Rest.renderer.stats().distance >= 24", timeout=120000, polling=250)
+        page.wait_for_function("HonroApp.screen==='battle'", timeout=420000, polling=250)
     mounted = page.evaluate('performance.now()')
     page.wait_for_function("HonroApp.screen==='battle' && HonroApp.scene?.worldStats?.frame>=1", timeout=60000)
     outcome = page.evaluate("""start => {
@@ -110,4 +97,52 @@ with sync_playwright() as playwright:
     outcome.update(viewport=page.viewport_size, skipped=args.skip, mountMs=round(mounted-start), health=events)
     (args.out / 'flow.json').write_text(json.dumps(outcome, indent=2) + '\n', encoding='utf-8')
     print(outcome, flush=True)
-    context.close()
+
+
+def failure_diagnostics(page, events, responses, attempt):
+    try:
+        state = page.evaluate("""() => ({
+          screen: window.HonroApp?.screen,
+          dss: document.querySelector('.title-dss')?.dataset.dssState,
+          distance: window.HonroApp?.ui2Rest?.renderer?.stats()?.distance,
+          notice: document.querySelector('#notice:not([hidden])')?.textContent,
+          marks: performance.getEntriesByType('mark').map(x=>[x.name,Math.round(x.startTime)])
+        })""")
+    except PlaywrightError as error:
+        state = {'unavailable': str(error)}
+    return {'attempt': attempt, 'state': state, 'httpErrors': responses, 'health': events}
+
+
+def run(browser, args):
+    width, height = (390, 844) if args.portrait else (960, 640)
+    transient_statuses = {408, 429, 500, 502, 503, 504}
+    for attempt in (1, 2):
+        context = browser.new_context(viewport={'width': width, 'height': height},
+            has_touch=args.portrait, is_mobile=args.portrait,
+            device_scale_factor=.45 if args.software_ci and not args.portrait else 1,
+            record_video_dir=args.out if args.video else None)
+        try:
+            page = context.new_page()
+            events, errors = watch(page), []
+            page.on('response', lambda response: errors.append((response.status, response.url))
+                    if response.status >= 400 else None)
+            try:
+                check_tavern(page, context, args, events)
+                return
+            except (AssertionError, PlaywrightError):
+                details = failure_diagnostics(page, events, errors, attempt)
+                (args.out / f'attempt-{attempt}.json').write_text(json.dumps(details, indent=2), encoding='utf-8')
+                print('::notice title=Tavern browser diagnostics::' + json.dumps(details).replace('%', '%25'), flush=True)
+                if attempt == 2 or not any(status in transient_statuses and url.startswith(args.base)
+                                           for status, url in errors):
+                    raise
+                print('Retrying the whole scenario after a public HTTP server error.', flush=True)
+        finally:
+            context.close()
+
+
+if __name__ == '__main__':
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=os.environ.get('CHROMIUM'),
+            args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
+        run(browser, args)

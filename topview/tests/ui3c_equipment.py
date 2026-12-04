@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
-from ui3a_review import enter_rest, press, record_health, settle_rest, watch
+from ui3a_review import enter_rest, hold_departure_skip, press, record_health, settle_rest, watch
 from ui3b_review import open_camp, tab
 
 
@@ -87,6 +87,7 @@ def check(page, base, out, touch):
       p=>HonroEquipment.grant(p,'eq_se_ledger'))""")
     settle_rest(page, touch)
     tap(".rest-screen [data-action=journey-enter]")
+    hold_departure_skip(page, touch)
     ready(page)
     old = battle_stats(page)
     assert old["gear"] == ["itm_se_01"] and old["a01"] == 1.06, old
@@ -116,6 +117,12 @@ def check(page, base, out, touch):
     )
     item = page.locator(".ui3b-item-visual img").bounding_box()
     page.screenshot(path=out / "equipment-detail.png")
+    tap("[data-action=equipment-equip][data-id=itm_se_02]")
+    assert page.evaluate("HonroApp.profile.heroes.archer.equipmentIds") == ["itm_se_02"]
+    assert stored_battle(page) == saved
+    tap("[data-action=equipment-remove]")
+    assert page.evaluate("HonroEquipment.ids(HonroApp.profile, 'archer')") == []
+    assert stored_battle(page) == saved
     tap("[data-action=equipment-equip][data-id=itm_se_02]")
     assert page.evaluate("HonroApp.profile.heroes.archer.equipmentIds") == ["itm_se_02"]
     assert stored_battle(page) == saved

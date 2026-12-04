@@ -236,7 +236,9 @@ export function spatialEngine(C,space,projection,world) {
         if(shots.length){
           // The center projectile is also the exact bearing of an aimed spread.
           const shot=shots[Math.floor(shots.length/2)],at=shot.xyz;
-          const projectile=at&&{id:shot.id,shot:shot.shot,x:at.x,y:at.y,z:at.z,vx:at.vx,vy:at.vy,vz:at.vz};
+          const launchState=this.projectileLaunchState?.(shot);
+          const projectile=at&&{id:shot.id,shot:shot.shot,x:at.x,y:at.y,z:at.z,vx:at.vx,vy:at.vy,vz:at.vz,
+            ...(launchState?{launchState}:null)};
           this.emit('topviewActorLaunch',{id:owner.id,projectile});
         }
       }

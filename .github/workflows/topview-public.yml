@@ -12,8 +12,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  deployments: read
 jobs:
   public-entry:
+    if: github.ref == 'refs/heads/master'
+    concurrency:
+      group: public-topview-master
+      cancel-in-progress: true
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -35,60 +40,48 @@ jobs:
       - name: Check official CTE surfaces, contacts and persistence
         run: |
           node --test topview/tests/space.test.mjs topview/tests/cte-release.test.mjs topview/tests/world3d-collision.test.mjs topview/tests/world3d-ballistics.test.mjs topview/tests/world3d-skill-geometry.test.mjs topview/tests/world3d-vfx-contract.test.mjs
-      - name: Wait for the checkout to reach Pages
+      - name: Attest the active Pages build before opening the game
         id: public-bytes
-        run: |
-          python - <<'PY'
-          import hashlib, json, os, time
-          from pathlib import Path
-          from urllib.error import URLError
-          from urllib.request import urlopen
-          native = json.loads(Path('topview/generated/native.json').read_bytes())
-          entries = {'': 'index.html'}
-          published = [
-              native['project'], *native['modules'], *native.get('optional',[]), *native['styles'],
-              'topview/generated/native.json', 'topview/src/boot.mjs', 'topview/src/install.mjs',
-              'topview/src/world3d-view.mjs', 'topview/src/ui2-rest.mjs', 'topview/src/rest-layout.mjs',
-              'topview/src/world3d-actors.mjs', 'topview/src/seolo-archery.mjs',
-              'topview/assets/characters3d/manifest.json', 'topview/assets/characters3d/seolo.glb',
-              'topview/src/world3d-horizon.mjs', 'topview/src/world3d-sky.mjs', 'topview/src/world3d-light.mjs',
-              'topview/src/ui2-rest-audio.mjs', 'topview/src/hold-action.mjs', 'topview/panel-art.css',
-              'topview/assets/ui3b/joinery-panel.webp',
-              *[f'topview/assets/ui3b/woodwork-{role}.webp' for role in ('entry', 'active', 'action', 'heading')],
-              'topview/assets/world3d/act1/soul-knot.glb',
-              'topview/assets/sound/yeonmok/evening.mp3', 'topview/assets/sound/yeonmok/canopy.mp3',
-              'topview/ui.css', 'topview/ui3b.css', 'topview/typography.css',
-              *[f'topview/data/cte-act1-{stage:02d}-world3d.json.gz' for stage in range(1,11)],
-              'topview/data/cte-lab-world3d.json.gz'
-          ]
-          entries.update((path,path) for path in published)
-          expected = {url: hashlib.sha256(Path(path).read_bytes()).digest() for url, path in entries.items()}
-          for attempt in range(45):
-              try:
-                  for url, digest in expected.items():
-                      request = os.environ['PUBLIC_ROOT'] + url + '?build=' + os.environ['GITHUB_SHA'] + '-' + str(attempt)
-                      with urlopen(request, timeout=12) as response:
-                          if hashlib.sha256(response.read()).digest() != digest:
-                              raise ValueError('Waiting for ' + (url or 'index.html'))
-                  break
-              except (URLError, TimeoutError, ValueError) as error:
-                  print(error, flush=True)
-                  time.sleep(8)
-          else:
-              raise SystemExit('Pages did not serve the checked-out files')
-          print('Matched public bytes for', len(expected), 'files')
-          PY
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python topview/tests/public_release.py --receipt _local/public-entry/pages-before.json
       - name: Verify the ordinary address opens the finished tavern and the CTE campaign
-        if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
-        run: |
-          python topview/tests/map_rest_01.py "${PUBLIC_ROOT}" _local/public-entry/cte-inn
-          python topview/tests/map_rest_01.py "${PUBLIC_ROOT}" _local/public-entry/cte-inn-touch --portrait --skip
+        id: tavern
+        if: ${{ !cancelled() && steps.public-bytes.outputs.outcome == 'matched' }}
+        continue-on-error: true
+        run: python topview/tests/public_test.py topview/tests/map_rest_01.py "${PUBLIC_ROOT}" _local/public-entry/cte-inn --software-ci
+      - name: Verify the tavern and deliberate skip on the touch layout
+        id: tavern-touch
+        if: ${{ !cancelled() && steps.public-bytes.outputs.outcome == 'matched' }}
+        continue-on-error: true
+        run: python topview/tests/public_test.py topview/tests/map_rest_01.py "${PUBLIC_ROOT}" _local/public-entry/cte-inn-touch --portrait --skip
       - name: Open production Full 3D skill and passive previews
-        if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
+        id: previews
+        if: ${{ !cancelled() && steps.public-bytes.outputs.outcome == 'matched' }}
+        continue-on-error: true
         run: python topview/tests/public_test.py topview/tests/ui2_review.py --previews --base "${PUBLIC_ROOT}" --out _local/public-entry/ui2-previews
       - name: Prepare equipment in a mobile rest and resume the saved battle unchanged
-        if: ${{ !cancelled() && steps.public-bytes.outcome == 'success' }}
+        id: equipment
+        if: ${{ !cancelled() && steps.public-bytes.outputs.outcome == 'matched' }}
+        continue-on-error: true
         run: python topview/tests/public_test.py topview/tests/ui3c_equipment.py --touch --base "${PUBLIC_ROOT}" --out _local/public-entry/ui3c-equipment
+      - name: Re-attest Pages and evaluate the browser checks
+        id: public-final
+        if: ${{ !cancelled() && steps.public-bytes.outputs.outcome == 'matched' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAVERN: ${{ steps.tavern.outcome }}
+          TAVERN_TOUCH: ${{ steps.tavern-touch.outcome }}
+          PREVIEWS: ${{ steps.previews.outcome }}
+          EQUIPMENT: ${{ steps.equipment.outcome }}
+        run: |
+          echo "Browser outcomes · tavern $TAVERN · touch $TAVERN_TOUCH · previews $PREVIEWS · equipment $EQUIPMENT" | tee -a "$GITHUB_STEP_SUMMARY"
+          python topview/tests/public_release.py --post --receipt _local/public-entry/pages-after.json
+          if [ "$(python -c 'import json; print(json.load(open("_local/public-entry/pages-after.json"))["outcome"])')" = superseded ]; then
+            echo "Browser outcomes are inconclusive for this checkout because a verified newer deployment replaced it." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          test "$TAVERN/$TAVERN_TOUCH/$PREVIEWS/$EQUIPMENT" = success/success/success/success
       - name: Verify that retired playable URLs are absent
         run: |
           for path in HONRO.html HONRO_WORKSHOP.html topview/world3d.html topview/index.html topview/editor/playtest.html; do
@@ -98,7 +91,7 @@ jobs:
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
         if: always()
         with:
-          name: public-topview-entry-${{ github.sha }}
+          name: public-topview-entry-${{ github.sha }}-${{ github.run_attempt }}
           path: _local/public-entry/
           if-no-files-found: ignore
           retention-days: 7

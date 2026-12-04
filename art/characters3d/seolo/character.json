@@ -452,5 +452,26 @@
     "skinnedVertices": 4613,
     "animationClips": 32,
     "animationChannels": 2064
+  },
+  "motionV31": {
+    "referenceRevision": "44561389",
+    "baselineGlbSha256": "1ca549d377293b4654a7b79efd88f86ee0a0c43d61f211a55e5e81d649db2d4e",
+    "source": "Kay Lousberg, KayKit Character Animations Free 1.1, Rig_Medium_CombatRanged.glb",
+    "actions": [
+      "Draw",
+      "Hold",
+      "Release",
+      "Recover",
+      "Cancel"
+    ],
+    "launchSocket": "topview/src/seolo-launch-sockets.mjs",
+    "launchAxes": "Actor local right, up and forward in metres. Engine world XY horizontal, Z up.",
+    "retarget": "tools/character-pipeline/retarget_seolo_bow.py",
+    "sampling": "tools/character-pipeline/sample_seolo_launch.mjs",
+    "triangles": 7996,
+    "renderVertices": 4893,
+    "skinnedVertices": 4613,
+    "animationClips": 32,
+    "animationChannels": 2047
   }
 }

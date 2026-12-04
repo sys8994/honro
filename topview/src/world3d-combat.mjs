@@ -9,6 +9,7 @@ import {actorKind} from './body.mjs';
 import {createWorldBodies} from './hpx-world.mjs';
 import {HPX_STEP} from './hpx-parameters.mjs';
 import {attackImpulse,attackProfile,patternImpulses} from './hpx-attacks.mjs';
+import {seoloArrowForm,seoloLaunchPose} from './seolo-launch.mjs';
 import {add,sub,ricochet,tetra,validTetra,tetraContact,bandContact,advanceRicochet,directionFrame,shellContact,cylinderContact,wallContact,unitVector,transportedFrame,orbitWorldPoint,spreadDirection,panelContact,crescentEdge} from './world3d-skill-geometry.mjs';
 
 const rad=Math.PI/180;
@@ -458,14 +459,35 @@ export function withWorldCombat(Base,C,space,world){
       if(!this.usesWorldCombat)return super.damageAim(u);
       return legacy(this.aimWorld(u));
     }
-    projectileOrigin(u,s,angle){
+    seoloLaunchState(u,s,angle,power,altitudeOffset=0,{elevation,policy}={}){
+      if(!u||s?.cls!=='archer'||s.passive||u.summoned||actorKind(u)!=='seolo')return null;
+      policy??=this.worldLaunchModel(u,s).policy;
+      if(!policy)return null;
+      const limits=this.aimElevation(u,s);
+      const aim=limits&&Number.isFinite(elevation)?clamp(elevation,limits.min,limits.max):limits?.angle??policy.altitude;
+      const pitch=aim+altitudeOffset,draw=clamp(power??u.lastPower??0,0,1);
+      const {side,up,forward,length}=seoloLaunchPose({pitch,draw,form:seoloArrowForm(s)});
+      const heading=-angle*rad,x=Math.cos(heading),y=Math.sin(heading),r=pitch*rad;
+      const axis={x:x*Math.cos(r),y:y*Math.cos(r),z:Math.sin(r)};
+      const foot=this.actorWorld(u),size=this.b.tvCteEditorTest?(u.tvCteActorScale??1):1;
+      const nock={x:foot.x+size*(forward*x+side*y),y:foot.y+size*(forward*y-side*x),z:foot.z+size*up};
+      const xyz=add(nock,axis,length),radius=policy.radius??.038;
+      // First clear the arm/weapon line from the actor, then sweep the shaft itself.
+      // Keep the authored tip as the launch coordinate even when cover catches it.
+      const obstruction=policy.stopper===1||policy.stopper===2
+        ?this.sweepTerrain({...foot,z:nock.z},nock,radius)??this.sweepTerrain(nock,xyz,radius):null;
+      return {xyz,axis,nock,length,radius,draw,pitch,angle,obstruction:obstruction?{...obstruction,landable:!!obstruction.landable}:null};
+    }
+    projectileLaunchState(p){return this.projectileLaunchStates?.get(p);}
+    projectileOrigin(u,s,angle,power,elevation){
       if(!this.usesWorldCombat||!primary(s))return super.projectileOrigin(u,s,angle);
+      const cast=this.castElevation;
+      const launch=this.seoloLaunchState(u,s,angle,power,0,{elevation:elevation??(cast?.actor===u&&cast.skillId===s.id?cast.angle:undefined)});
+      if(launch)return {...legacy(launch.xyz),launchState:launch};
       const policy=u.side===0&&s.id==='M11'?ricochetFlight:primary(s),body=s.branch==='rush',a=this.actorWorld(u);
       if(body)return legacy({...a,z:a.z+feetOffset});
-      const archer=s.cls==='archer'&&actorKind(u)==='seolo'&&!u.summoned;
-      a.z=policy===ricochetFlight?(support(a.x,a.y,a.z+.10)?.z??a.z)+ricochet.height:
-        archer?a.z+1.26:this.aimWorld(u).z;
-      const length=archer?.55:Math.min(.32,(u.r+4)/scale),dir={x:Math.cos(angle*rad),y:-Math.sin(angle*rad)};
+      a.z=policy===ricochetFlight?(support(a.x,a.y,a.z+.10)?.z??a.z)+ricochet.height:this.aimWorld(u).z;
+      const length=Math.min(.32,(u.r+4)/scale),dir={x:Math.cos(angle*rad),y:-Math.sin(angle*rad)};
       const b={x:a.x+dir.x*length,y:a.y+dir.y*length,z:a.z};
       const h=policy.stopper===1||policy.stopper===2?this.sweepTerrain(a,b,policy.radius??.038):null;
       return legacy(h?point(a,b,Math.max(0,h.t-.004)):b);
@@ -504,6 +526,7 @@ export function withWorldCombat(Base,C,space,world){
     }
     initializeFlight(p,u,s,angle,power,altitudeOffset=0){
       if(!this.usesWorldCombat)return super.initializeFlight(p,u,s,angle,power);
+      delete p.launchObstruction;
       const player=u.side===0&&!u.summoned&&!u.enthrall;
       if(s.id==='A04')p.hpxVolleyCount=C.multishotProfile(s,p.skillRank??1).count;
       if(player&&['M03','M05','M14','M15'].includes(s.id))p.worldWave={heading:-angle*rad};
@@ -524,13 +547,18 @@ export function withWorldCombat(Base,C,space,world){
         }
         return;
       }
-      const origin=this.projectileOrigin(u,s,angle).xyz;
       if(mobility>0)p.visualPassiveRank=mobility;
       const speed=speedMin+(speedMax-speedMin)*clamp(power,0,1);
       const cast=this.castElevation;
       const elevation=p.followup?p.launchElevation:cast?.actor===u&&cast.skillId===s.id?cast.angle:undefined;
       const bounds=Number.isFinite(elevation)&&this.usesHybridAim&&playerCaster(u)?elevationBounds[s.id]:null;
       const launchAngle=bounds?clamp(elevation,...bounds):policy.altitude;
+      const launch=this.seoloLaunchState(u,s,angle,power,altitudeOffset,{elevation:launchAngle,policy});
+      const origin=launch?.xyz??this.projectileOrigin(u,s,angle,power,launchAngle).xyz;
+      if(launch){
+        (this.projectileLaunchStates??=new WeakMap()).set(p,launch);
+        if(launch.obstruction)p.launchObstruction=launch.obstruction;
+      }
       // The scheduled volley clones its template after this cast returns.
       // Preserve the center separately from that release's random deviation.
       if(bounds&&s.cls==='archer')p.launchElevation=launchAngle;
@@ -548,8 +576,10 @@ export function withWorldCombat(Base,C,space,world){
           travelled:0,vertices:[worldPoint(origin)]};
       }
       if(policy===tetraArc)p.worldSkill={kind:'tetra',heading,splitAt:speed*Math.sin(pitch)/policy.gravity+tetra.delay};
-      this.setWorldFlight(p,policy,origin,{vx:speed*Math.cos(pitch)*Math.cos(heading),
-        vy:speed*Math.cos(pitch)*Math.sin(heading),vz:speed*Math.sin(pitch)*(1+.02*mobility)},0,power);
+      const velocity=launch?{vx:speed*launch.axis.x,vy:speed*launch.axis.y,vz:speed*launch.axis.z}:
+        {vx:speed*Math.cos(pitch)*Math.cos(heading),vy:speed*Math.cos(pitch)*Math.sin(heading),
+          vz:speed*Math.sin(pitch)*(1+.02*mobility)};
+      this.setWorldFlight(p,policy,origin,velocity,0,power);
       p.launchX=p.x;p.launchY=p.y;p.launchXYZ=worldPoint(origin);p.trail=[this.flightPoint(p)];
     }
     policyFor(p){
@@ -643,7 +673,7 @@ export function withWorldCombat(Base,C,space,world){
       const nested=this.visualStep;
       this.visualStep={p,t,dt};
       const root=()=>!p.worldOrbit&&!p.worldSkill?.children;
-      if(root())observer(p,at,t);
+      if(root()&&!p.launchObstruction)observer(p,at,t);
       try{return this.stepWorldProjectile(p,dt,paced,depth);}
       finally{
         if(root())observer(p,p.xyz,p.xyz?.life??p.age);
@@ -663,6 +693,13 @@ export function withWorldCombat(Base,C,space,world){
       if(!paced&&p.mode.startsWith('honro')){
         for(let i=0;i<2&&this.b.projectiles.includes(p);i++)this.stepProjectile(p,dt,true);
         return;
+      }
+      // A covered draw takes its first collision at release. Begin the step on
+      // the accessible face so fields, traces and child effects see no segment
+      // behind the obstacle. The locked launchXYZ still denotes the held tip.
+      if(p.launchObstruction){
+        this.commitFlight(p,legacy(p.launchObstruction));
+        p.trail=[this.flightPoint(p)];
       }
       const state=p.xyz;
       if(state){
@@ -1660,6 +1697,12 @@ export function withWorldCombat(Base,C,space,world){
     collision(a,b,r,owner,hit=[],units=true,skip=[],terrain=true,projectile=false,attack){
       if(!this.usesWorldCombat)return super.collision(a,b,r,owner,hit,units,skip,terrain,projectile,attack);
       const p=attack??this.flightActor,policy=projectile&&p?this.policyFor(p):null;
+      if(terrain&&p?.launchObstruction&&p===a&&p===this.flightActor){
+        const obstruction={...p.launchObstruction,t:0};
+        delete p.launchObstruction;
+        const {vx:x,vy:y,vz:z}=p.xyz;
+        return {...this.worldHit(obstruction),velocity:{x,y,z}};
+      }
       const from=a.xyz??(p?.xyz&&flat(a.x-p.x,a.y-p.y)<.001?p.xyz:synthetic(a)),to=synthetic(b);
       const radius=(policy?.radius??r/scale);
       let contact=terrain&&(!policy||policy.stopper===1||policy.stopper===2)?this.sweepTerrain(from,to,radius,skip.length?(face=>!skip.includes(face.id)):undefined):null;
@@ -1981,8 +2024,7 @@ export function withWorldCombat(Base,C,space,world){
           if(flat(velocity.x,velocity.y,velocity.z)>.05&&
             (target||!['rock','cliff','water','riverbed'].includes(surface?.kind))){
             const at=surface?.point??h.xyz;
-            const branch=C.SKILLS[p.skill]?.branch;
-            const model=branch==='speed'?'heavy':branch==='drop'?'arc':'precision';
+            const model=seoloArrowForm(C.SKILLS[p.skill]);
             const terrain=this.b.terrain.find(t=>t.id===h.terrain?.id);
             const arrow={id:p.id,owner:p.owner,round:this.b.round,
               model,velocity,target:target?.id,actorAt:target?this.actorWorld(target):null,
@@ -2153,11 +2195,12 @@ export function withWorldCombat(Base,C,space,world){
       const minSpeed=speedMin+stride*minimum,maxSpeedAllowed=speedMin+stride*cap;
       const direct=!mobility&&s.id!=='A11'&&policy.type==='A'&&['impact','pierce'].includes(policy.reaction)
         &&['resolve','burst'].includes(policy.terminal);
-      const sample=(angle)=> {
-        const origin=this.projectileOrigin(u,s,angle);
+      const sample=(angle,power)=> {
+        const origin=this.projectileOrigin(u,s,angle,power,policy.altitude);
         return {origin,...this.worldForces({...origin,wind:s.wind,gravityScale:s.gravity,skill:s.id,mode:s.mode},policy)};
       };
-      const initial=sample(bearing);
+      const defaultPower=clamp(.58,minimum,cap),initial=sample(bearing,defaultPower);
+      const posed=!!initial.origin.launchState;
       if(direct&&!this.b.fields.length&&!this.b.drafts.length&&!this.b.physics?.regions?.length){
         const {f,g}=flightTerms(12,initial.drag);
         const range=maxSpeedAllowed*Math.cos(pitch)*f+Math.hypot(initial.acceleration.x,initial.acceleration.y)*g;
@@ -2173,15 +2216,19 @@ export function withWorldCombat(Base,C,space,world){
         return answer.solutions[0];
       };
       const candidates=[];
+      const solutionPower=speed=>stride>1e-8?clamp((speed-speedMin)/stride,minimum,cap):minimum;
       if(direct){
         for(const goal of quick?points.slice(0,1):points){
           let solution=solve(goal,initial);
           if(!solution)continue;
           const angle=-solution.heading/rad;
-          // A lateral breeze changes the muzzle position as the shooter turns.
-          if(Math.abs(Math.sin((angle-bearing)*rad))>.001)solution=solve(goal,sample(angle));
+          // The earlier solve estimated the posed tip for the original yaw and
+          // charge. The native replay below verifies the final pair as usual.
+          if(posed){
+            for(let i=0;i<2&&solution;i++)solution=solve(goal,sample(-solution.heading/rad,solutionPower(solution.speed)));
+          }else if(Math.abs(Math.sin((angle-bearing)*rad))>.001)solution=solve(goal,sample(angle,defaultPower));
           if(!solution)continue;
-          const power=stride>1e-8?clamp((solution.speed-speedMin)/stride,minimum,cap):minimum;
+          const power=solutionPower(solution.speed);
           const heading=-solution.heading/rad;
           if(this.canAfford(s,u,power)&&!candidates.some(q=>Math.abs(q.power-power)<.025&&Math.abs(q.angle-heading)<.8))
             candidates.push({angle:heading,power,time:solution.time});
@@ -2201,7 +2248,7 @@ export function withWorldCombat(Base,C,space,world){
           (reach-(policy.triggerDistanceMin??reach))*power;
         return Math.min(trigger,distanceLimit/Math.max(speed,1e-6));
       };
-      let power=clamp(.58,minimum,cap);
+      let power=defaultPower;
       if(policy.type==='B'){
         let lo=minimum,hi=cap;
         for(let i=0;i<6;i++){
@@ -2216,19 +2263,24 @@ export function withWorldCombat(Base,C,space,world){
         power=cap;
       }
       const speed=speedMin+stride*power;
-      const flight=Math.min(duration(power),distance/Math.max(.01,speed*horizontal));
-      const {g}=flightTerms(flight,initial.drag);
-      const q={x:d.x-initial.acceleration.x*g,y:d.y-initial.acceleration.y*g};
-      return this.canAfford(s,u,power)?[{angle:-Math.atan2(q.y,q.x)/rad,power,time:flight}]:[];
+      const representative=launch=>{
+        const delta=sub(points[0],launch.origin.xyz);
+        const time=Math.min(duration(power),flat(delta.x,delta.y)/Math.max(.01,speed*horizontal));
+        const {g}=flightTerms(time,launch.drag);
+        const x=delta.x-launch.acceleration.x*g,y=delta.y-launch.acceleration.y*g;
+        return {angle:-Math.atan2(y,x)/rad,power,time};
+      };
+      const candidate=representative(initial);
+      return this.canAfford(s,u,power)?[posed?representative(sample(candidate.angle,power)):candidate]:[];
     }
     aiShotOpportunity(u,s,target){
       if(!primary(s)&&s.id!=='M14')return this.worldMeleeAim(u,s,target)?100:-90;
       const first=this.worldShotCandidates(u,s,target,1,true)[0];
       if(!first)return -90;
       if(!primary(s))return 15;
-      const origin=this.projectileOrigin(u,s,first.angle).xyz;
-      const b=this.aimWorld(target),q=point(origin,b,Math.min(.35,1/Math.max(1,flat(b.x-origin.x,b.y-origin.y))));
-      return this.sweepTerrain(origin,q,0)?-30:45;
+      const origin=this.projectileOrigin(u,s,first.angle,first.power,this.worldLaunchModel(u,s).policy.altitude);
+      const b=this.aimWorld(target),a=origin.xyz,q=point(a,b,Math.min(.35,1/Math.max(1,flat(b.x-a.x,b.y-a.y))));
+      return origin.launchState?.obstruction||this.sweepTerrain(a,q,0)?-30:45;
     }
     *worldShotSteps(u,s,target,takeProbe=()=>true,maxPower=1){
       if(!primary(s)&&s.id!=='M14'){

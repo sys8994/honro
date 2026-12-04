@@ -242,6 +242,14 @@ function validBattle(raw: unknown,legacyXp=false,oldXp=false): Battle {
         if(q.turnOrder!==undefined&&(!nums(q.turnOrder,['age','delta'])||q.skill!=='A09'||q.turnOrder.age<0||q.turnOrder.age>120||Math.abs(q.turnOrder.delta)>Math.PI/2||!optionalNumber(q.turnOrder.heading,-Math.PI,Math.PI)))return fail();
         if(!optionalNumber(q.turnStraight,0,500)||q.terrainReturn!==undefined&&(q.terrainReturn!==true||q.skill!=='A12'))return fail();
         if(q.worldArc!==undefined&&(q.worldArc!==true||q.skill!=='A09'||!q.xyz)||!optionalNumber(q.worldApex,-18,75))return fail();
+        if(q.launchObstruction!==undefined){
+            const h=q.launchObstruction;
+            if(!q.xyz||!q.launchXYZ||SKILLS[q.skill]?.cls!=='archer'||!nums(h,['x','y','z'],1e4)||
+                !safe(h.id,160)||!safe(h.kind,80)||!nums(h.normal,['x','y','z'],1.001)||!nums(h.point,['x','y','z'],1e4)||
+                !finite(h.t)||h.t<0||h.t>1||typeof h.landable!=='boolean'||
+                h.level!==undefined&&!Number.isInteger(h.level)||h.surfaceId!==undefined&&!safe(h.surfaceId,160)||
+                h.triangleId!==undefined&&!Number.isSafeInteger(h.triangleId)&&!safe(h.triangleId,160))return fail();
+        }
         if(q.worldWave!==undefined&&(!q.xyz||!nums(q.worldWave,['heading'])||!['M03','M05','M14','M15'].includes(q.skill)))return fail();
         if(q.launchSupport&&(!finite(q.launchSupport.z)||
             q.launchSupport.level!==undefined&&!Number.isInteger(q.launchSupport.level)))return fail();

@@ -290,7 +290,7 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
   const indicateAim=controlledField(scene,e)?aimingNow(scene,charging):e.canAct()&&!scene.storyFrozen;
   if(indicateAim&&skill&&scene.pred?.spatialShape?.kind!=='meleeSector'&&!e.aimElevation?.(active,skill)){
     const targetPower=charging?power:(active.lastPower??power);
-    const origin=e.projectileOrigin(active,skill,active.angle);
+    const origin=e.projectileOrigin(active,skill,active.angle,targetPower);
     const transform=plane(scene,origin.x,origin.y,bowPlane,origin.xyz);
     if(transform&&selected!=='S05'&&!(selected==='A09'&&scene.plannedTurn)){
       ui.save();ui.transform(...transform);C.drawAimDirection(ui,e,active,skill,targetPower,charging,time,scene.scale);ui.restore();

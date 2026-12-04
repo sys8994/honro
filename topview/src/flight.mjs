@@ -10,7 +10,9 @@ export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,tur
 }
 
 export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUnits,turnOrder,verify=false,elevation){
-  const origin=e.projectileOrigin(u,s,angle),spatial=!!e.usesWorldCombat;
+  const spatial=!!e.usesWorldCombat;
+  const defaultPitch=spatial&&elevation===undefined?e.worldLaunchModel(u,s).policy?.altitude:undefined;
+  const origin=e.projectileOrigin(u,s,angle,power,elevation??defaultPitch);
   const fallback=()=>{if(spatial)return {...origin,points:[],closest:Infinity};const basic=C.unobstructed(e,u,s,angle,power,origin);return {...basic,points:[origin,basic],closest:Infinity};};
   if(e.previewing)return fallback();
   const dt=e.simulationStep??C.STEP;
@@ -66,6 +68,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   }).map(t=>t.id):undefined;
   const roots=b.projectiles.filter(p=>!p.echoSource),p=roots[Math.floor(roots.length/2)];
   if(!p)return {...origin,points:[],closest:Infinity,affected:forecast(),losses:losses()};
+  const launchState=sim.projectileLaunchState?.(p);
   const at=(q,age=0,end=false)=>q.xyz ? {...sim.flightPoint(q),age}:
     {x:q.x,y:q.y,age,height:end&&q.planar?.lob?0:C.arcSample(q,bowPlane).height};
   const plan=p.planar,points=[at(p)],paths=[];
@@ -146,7 +149,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   }
   const combatTarget=spatial&&target?sim.unit(target.id):null;
   const damage=combatTarget?Math.max(0,(before.get(target.id)?.hp??combatTarget.hp)-combatTarget.hp):undefined;
-  return {...actual,points,paths,geometry,spatialShape,spatialHits:sim.worldSkillHits,damage,affected,highlighted,losses:losses(),...(spatial&&s.id==='A11'?{footprint:sim.lastDropImpact?.footprint??null}:null),
+  return {...actual,points,paths,geometry,spatialShape,spatialHits:sim.worldSkillHits,damage,affected,highlighted,losses:losses(),...(launchState?{launchState}:null),...(spatial&&s.id==='A11'?{footprint:sim.lastDropImpact?.footprint??null}:null),
     ...(sim.lastWorldImpact?{spatialImpact:sim.lastWorldImpact}:null),
     turnIndex,turnSamples:s.id==='A09'&&!p.worldArc?points.filter(p=>p.age>0):undefined,closest,unit:contact?.unit?.id,terrain:contact?.terrain?.id,firstContact:firstContact&&{x:firstContact.x,y:firstContact.y,...(firstContact.xyz?{xyz:firstContact.xyz}:null)},time:elapsed,goal:spatial?actual:plan?.goal||actual,radius,lob:plan?.lob,seconds:plan?.arcSeconds||plan?.seconds||elapsed};
 }
