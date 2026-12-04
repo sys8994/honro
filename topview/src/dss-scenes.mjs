@@ -2,7 +2,7 @@ const naru={
   id:'act1-naru',type:'ambient',act:1,sourceStage:3,sourceMapId:'act1-03-seonangnaru-v4',locationId:'title-act1-naru',
   cameras:{
     landscape:{eye:[-6.2,3.65,65.1],target:[10,2.25,64.1],fov:49},
-    portrait:{eye:[-6.3,4.2,64.95],target:[6,3.5,66.05],fov:69},
+    portrait:{eye:[-6.15,4.48,64.95],target:[6,3.81,66.05],fov:69},
   },
   look:{preset:'dawn',strength:1.14,fill:1.17,exposure:.87,near:10,far:47,fog:0x586e7b,
     direction:[-.82,.66,-.4],backdrop:{zenith:0x324955,horizon:0x687b85,ridgeMist:0x617782,warmth:.10,stars:0}},
