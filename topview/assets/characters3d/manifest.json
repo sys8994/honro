@@ -1,11 +1,11 @@
 {
   "seolo": {
-    "variant": "seolo-rebuild-20261204",
+    "variant": "seolo-char-q2-p0-20261204",
     "source": "art/characters3d/seolo/character.json",
     "model": "art/characters3d/seolo/seolo.blend",
     "glb": "topview/assets/characters3d/seolo.glb",
-    "sha256": "403f6615c5bcf4a0eba5919f40c5d0d9fc4420c1ab90db91076f09740156c906",
-    "glbSha256": "2a2e474e907f0f34e6435b6a169f23f31644e050fe5479bd9a227c37bf88e9e8",
+    "sha256": "6e28b1eb6035f6fdc1bb6cec95f6cc5e1b51b571fad369f7fd2cf62496fc6f21",
+    "glbSha256": "6739ab9f11af7988d281492ed48dbadb3979bc8f79ee48db27f23829f138c9ca",
     "heightM": 1.72,
     "clips": {
       "Death": 1.1666666269302368,
@@ -15,7 +15,7 @@
       "Hold": 0.5,
       "Draw": 0.5833333134651184,
       "Idle": 2.5,
-      "Walk": 1.3333333730697632,
+      "Walk": 1.666667,
       "Run": 0.9166666865348816,
       "Start": 0.3333333432674408,
       "Stop00": 0.375,
@@ -41,29 +41,29 @@
       "LandHard": 0.5833333134651184,
       "Cancel": 0.2916666567325592
     },
-    "triangles": 22376,
+    "triangles": 23311,
     "archery": {
       "version": 1
     },
     "locomotion": {
       "version": 1,
-      "strideM": 1.380465,
+      "strideM": 1.55,
       "start": {
-        "travelM": 0.366931,
+        "travelM": 0.3869090601801872,
         "walkPhase": 0.125
       },
       "stops": [
         {
           "clip": "Stop00",
-          "walkPhase": 0.0
+          "walkPhase": 0
         },
         {
           "clip": "Stop01",
-          "walkPhase": 0.09375
+          "walkPhase": 0.075
         },
         {
           "clip": "Stop02",
-          "walkPhase": 0.15625
+          "walkPhase": 0.175
         },
         {
           "clip": "Stop03",
@@ -71,11 +71,11 @@
         },
         {
           "clip": "Stop04",
-          "walkPhase": 0.34375
+          "walkPhase": 0.325
         },
         {
           "clip": "Stop05",
-          "walkPhase": 0.40625
+          "walkPhase": 0.425
         },
         {
           "clip": "Stop06",
@@ -83,11 +83,11 @@
         },
         {
           "clip": "Stop07",
-          "walkPhase": 0.59375
+          "walkPhase": 0.575
         },
         {
           "clip": "Stop08",
-          "walkPhase": 0.65625
+          "walkPhase": 0.675
         },
         {
           "clip": "Stop09",
@@ -95,11 +95,11 @@
         },
         {
           "clip": "Stop10",
-          "walkPhase": 0.84375
+          "walkPhase": 0.825
         },
         {
           "clip": "Stop11",
-          "walkPhase": 0.90625
+          "walkPhase": 0.925
         }
       ],
       "turn": {
@@ -128,7 +128,7 @@
         "Walk": {
           "l": [
             [
-              0.0,
+              0,
               0.56,
               0.115,
               0.3

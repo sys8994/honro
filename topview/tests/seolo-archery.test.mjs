@@ -66,7 +66,10 @@ test('Seolo grips both bow and string across direct and high-arc aiming',()=>{
         vy:Math.cos(horizontal)*Math.cos(pitch),vz:Math.sin(pitch)});
       action.time=.23;
       mixer.update(0);
+      const feet=['foot_l','foot_r'].map(name=>rig.getObjectByName(name));
+      const planted=feet.map(foot=>foot.getWorldPosition(new THREE.Vector3()));
       const pose=poseSeoloAim(entry,{axis,weight:1,pull:1,release:null,showArrow:true});
+      for(const [i,foot] of feet.entries())assert.ok(foot.getWorldPosition(new THREE.Vector3()).distanceTo(planted[i])<.001);
       assert.ok(pose.leftGrip.distanceTo(pose.bowGrip)<.001);
       assert.ok(pose.rightGrip.distanceTo(pose.nock)<.001);
       const shaft=pose.tip.clone().sub(pose.tail);

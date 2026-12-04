@@ -5,6 +5,22 @@ const up=new THREE.Vector3(0,1,0);
 const point=node=>node.getWorldPosition(new THREE.Vector3());
 const rotation=node=>node.getWorldQuaternion(new THREE.Quaternion());
 const smooth=THREE.MathUtils.smoothstep;
+// Angle, loading into the front foot, hip drop, chest pitch, shoulder pitch.
+// These values pose the archer before hand and sole targets are solved.
+const aimStances=[[-20,.032,.014,-.12,-.08],[0,.013,.011,0,0],
+  [25,-.007,.022,.13,.09],[40,-.024,.035,.23,.16],
+  [60,-.043,.052,.39,.24],[75,-.055,.068,.52,.32],[80,-.059,.076,.57,.34]];
+
+function aimStance(pitch){
+  const angle=THREE.MathUtils.radToDeg(pitch);
+  for(let i=1;i<aimStances.length;i++){
+    const from=aimStances[i-1],to=aimStances[i];
+    if(angle<=to[0]||i===aimStances.length-1){
+      const weight=smooth(angle,from[0],to[0]);
+      return from.slice(1).map((value,j)=>THREE.MathUtils.lerp(value,to[j+1],weight));
+    }
+  }
+}
 
 export function seoloAimDirection(engine,actor,skill){
   const heading=-THREE.MathUtils.degToRad(actor.angle);
@@ -27,7 +43,8 @@ function archeryRig(entry){
     arrowNock:'SeoloArrowNock',arrowTip:'SeoloArrowTip',leftContact:'SeoloGripContact',rightContact:'SeoloDrawContact',
     leftClavicle:'clavicle_l',leftArm:'upperarm_l',leftElbow:'lowerarm_l',leftHand:'hand_l',
     rightClavicle:'clavicle_r',rightArm:'upperarm_r',rightElbow:'lowerarm_r',rightHand:'hand_r',
-    ribCage:'spine_03',waist:'spine_02',head:'head'};
+    ribCage:'spine_03',waist:'spine_02',head:'head',pelvis:'pelvis'};
+  for(const side of ['l','r'])for(const joint of ['thigh','calf','foot'])names[`${joint}_${side}`]=`${joint}_${side}`;
   const rig=Object.fromEntries(Object.entries(names).map(([key,name])=>[key,entry.rig.getObjectByName(name)]));
   return entry.archeryRig=Object.values(rig).every(Boolean)?rig:null;
 }
@@ -83,7 +100,8 @@ export function poseSeoloAim(entry,{axis,weight,pull,release,showArrow}){
   const rig=archeryRig(entry);
   if(!rig||!axis||weight<=0)return null;
   const {bow,nock,arrow,arrowMesh,grip,shelf,arrowTip,arrowNock,leftContact,rightContact}=rig;
-  const rows=[rig.waist,rig.ribCage,rig.head,rig.leftClavicle,rig.rightClavicle,
+  const legs=['l','r'].map(side=>[rig[`thigh_${side}`],rig[`calf_${side}`],rig[`foot_${side}`]]);
+  const rows=[rig.pelvis,...legs.flat(),rig.waist,rig.ribCage,rig.head,rig.leftClavicle,rig.rightClavicle,
     rig.leftArm,rig.leftElbow,rig.leftHand,rig.rightArm,rig.rightElbow,rig.rightHand,bow,nock,arrow];
   entry.archeryRestore={rows:rows.map(node=>[node,node.position.clone(),node.quaternion.clone(),node.scale.clone()]),arrow:arrowMesh,visible:arrowMesh.visible};
   const pitch=Math.asin(THREE.MathUtils.clamp(axis.y,-1,1));
@@ -91,11 +109,22 @@ export function poseSeoloAim(entry,{axis,weight,pull,release,showArrow}){
   const lateral=new THREE.Vector3().crossVectors(up,forward);
   const planeUp=new THREE.Vector3().crossVectors(axis,lateral);
   const lean=lateral.clone().negate();
-  swing(rig.waist,lean,pitch*.12*weight);
-  swing(rig.ribCage,lean,pitch*.24*weight);
-  swing(rig.leftClavicle,lean,pitch*.19*weight);
-  swing(rig.rightClavicle,lean,pitch*.06*weight);
-  swing(rig.head,lean,pitch*.38*weight);
+  const [shift,drop,chest,shoulder]=aimStance(pitch);
+  const planted=weight*(.28+.72*smooth(pull,.20,.94));
+  const soles=legs.map(([hip,knee,ankle])=>[point(ankle),rotation(ankle),point(knee).sub(point(hip))]);
+  const hips=point(rig.pelvis).addScaledVector(forward,shift*planted).addScaledVector(up,-drop*planted);
+  rig.pelvis.position.copy(rig.pelvis.parent.worldToLocal(hips));
+  rig.pelvis.updateWorldMatrix(false,true);
+  for(let i=0;i<legs.length;i++){
+    const [hip,knee,ankle]=legs[i],[target,orientation,pole]=soles[i];
+    placeWrist(hip,knee,ankle,target,pole);
+    orient(ankle,orientation);
+  }
+  swing(rig.waist,lean,chest*.37*weight);
+  swing(rig.ribCage,lean,chest*.63*weight);
+  swing(rig.leftClavicle,lean,shoulder*weight);
+  swing(rig.rightClavicle,lean,shoulder*.40*weight);
+  swing(rig.head,lean,(pitch-chest)*.55*weight);
 
   const authoredPinch=point(rightContact);
   const cheek=point(rig.head).addScaledVector(lateral,-.076).addScaledVector(forward,.033).addScaledVector(up,-.025);

@@ -141,7 +141,7 @@ def articulate_hand(bones, side, closures):
     update_pose()
 
 
-def author_actions(rig):
+def author_actions(rig, q2=False):
     animation = rig.animation_data
     use_nla = animation.use_nla
     animation.use_nla = False
@@ -234,6 +234,17 @@ def author_actions(rig):
             (7, neutral),
         ],
     }
+    if q2:
+        # Set the weight before lifting the bow. The release retains its
+        # support while the draw elbow continues and the bow wrist softens.
+        clips["Draw"][1] = (2, BowPose(.14, Vector((.211, -.238, .923)), .15,
+                                      .089, .16, idle_tab, 0, .24, .028))
+        clips["Draw"][2] = (5, BowPose(.56, Vector((.077, -.368, 1.169)), .72,
+                                      .125, 1, idle_tab, 0, .80, .041))
+        clips["Release"][1] = (1, replace(overshoot, string=.15,
+                                             draw_hand=braced_tab+Vector((-.027,.056,.018)), open_hand=.73))
+        clips["Release"][2] = (3, replace(overshoot, grip=braced_grip+Vector((.009,-.004,-.013)),
+                                             draw_hand=braced_tab+Vector((-.069,.113,.035))))
 
     def solve_pose(pose):
         if pose.brace == 0:
@@ -255,8 +266,9 @@ def author_actions(rig):
         brace = pose.brace * pose.step
         pelvis, waist = bones["pelvis"], bones["spine_01"]
         waist_rotation = rotation(waist)
-        hip_slant = Quaternion(Vector((0, 1, 0)), radians(12) * brace)
-        set_world(pelvis, point(pelvis) + Vector((.048, -.047, .023)) * brace,
+        hip_slant = Quaternion(Vector((0, 1, 0)), radians(8 if q2 else 12) * brace)
+        shift = Vector((.047, -.066, -.025) if q2 else (.048, -.047, .023))
+        set_world(pelvis, point(pelvis) + shift * brace,
                   hip_slant @ rotation(pelvis))
         update_pose()
         set_world(waist, point(waist), waist_rotation)
@@ -266,8 +278,12 @@ def author_actions(rig):
             hip, knee, ankle = (bones[f"{joint}_{side}"] for joint in ("thigh", "calf", "foot"))
             at, foot_rotation = idle_foot[side]
             if side == "l":
-                at = at + Vector((.265 * pose.step, -.275 * pose.step, pose.step_height))
-                foot_rotation = Quaternion(UP, radians(18) * pose.step) @ foot_rotation
+                reach = (.300, -.310) if q2 else (.265, -.275)
+                at = at + Vector((reach[0] * pose.step, reach[1] * pose.step, pose.step_height))
+                foot_rotation = Quaternion(UP, radians(23 if q2 else 18) * pose.step) @ foot_rotation
+            elif q2:
+                at = at + Vector((-.048 * pose.step, .082 * pose.step, .34 * pose.step_height))
+                foot_rotation = Quaternion(UP, radians(-12) * pose.step) @ foot_rotation
             place_joint(hip, knee, ankle, at, Vector((SIDE_SIGN[side] * .22, -1, 0)), foot_rotation)
             # Preserve the idle toe-to-sole relationship while planting.
             bones[f"ball_{side}"].matrix_basis = idle[f"ball_{side}"]
@@ -372,13 +388,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--q2", action="store_true", help="Bake the wider weight-transfer stance.")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
     bpy.ops.wm.open_mainfile(filepath=str(args.input.resolve()))
     scene = bpy.context.scene
     rig = bpy.data.objects.get("Seolo | armature")
     if not rig or rig.type != "ARMATURE" or scene.render.fps / scene.render.fps_base != 24:
         raise ValueError("Expected the compatible Seolo armature in a 24 fps scene")
-    author_actions(rig)
+    author_actions(rig, args.q2)
     scene.frame_set(1)
     bpy.ops.wm.save_as_mainfile(filepath=str(args.output.resolve()))
 

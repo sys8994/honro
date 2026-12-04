@@ -56,7 +56,7 @@ def main():
     bpy.ops.export_scene.gltf(filepath=str(temporary), export_format='GLB',
                              export_animation_mode='NLA_TRACKS', export_anim_slide_to_zero=True,
                              export_optimize_animation_size=args.optimize_keys, export_extras=True,
-                             use_renderable=True)
+                             use_renderable=True, use_active_scene=True)
     data = header(temporary)
     clips = [clip['name'] for clip in data['animations']]
     for required in ('Idle', 'Draw', 'Hold', 'Release', 'Recover', 'Walk', 'Hurt', 'Death'):

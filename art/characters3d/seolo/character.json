@@ -315,5 +315,42 @@
       "retrievedUtc": "2026-12-04"
     }
   ],
-  "redistribution": "The listed CC0 assets permit commercial modification and redistribution. MPFB code is GPL-3.0-or-later and was not bundled in the character sources or runtime."
+  "redistribution": "The listed CC0 assets permit commercial modification and redistribution. MPFB code is GPL-3.0-or-later and was not bundled in the character sources or runtime.",
+  "q2": {
+    "baselineRevision": "d17bc0b9e5894ac0f3b7a54b7915be888e157e3e",
+    "baselineGlbSha256": "2a2e474e907f0f34e6435b6a169f23f31644e050fe5479bd9a227c37bf88e9e8",
+    "selectedBody": "Fresh HM08 from MPFB 2.0.18. Full fitted anatomy and MPFB morph keys are in the authoring scene. Sculpted visible neck and face use the compatible campaign rig.",
+    "fitParameters": {
+      "masculine": 1,
+      "age": 0.49,
+      "weight": 0.36,
+      "muscle": 0.54,
+      "proportions": 0.67,
+      "asian": 0.85,
+      "caucasian": 0.15,
+      "scalpCrownM": 1.72
+    },
+    "studioComparison": {
+      "input": "Human Base Meshes v1.4.1, GEO-body_male_realistic and eyes",
+      "archiveSha256": "811f43accbb31a88266d932f8f5563b2d13586fca0ba2693aad1f5fe582b3515",
+      "blendSha256": "3c121505651140ceb4d69fd1d8923f7788ffadd81672f5be14845a5f2c75c137",
+      "license": "CC0-1.0",
+      "licenseSource": "https://www.blender.org/download/demo-files/#assets"
+    },
+    "pattern": "Separate front wrap and underlap, back seam, independent outer and gathered linen sleeves, five hem pieces and rear gore, two sash bands, trouser legs and quiver harness. Named cut dimensions in q2_shape_seolo.py.",
+    "walk": {
+      "strideM": 1.55,
+      "basis": "Keyed stance roll, swing and weight shift on the campaign rig. UAL1 is a comparison track.",
+      "cadenceAt1_5Mps": 116.13
+    },
+    "archeryStanceDegrees": [
+      -20,
+      0,
+      25,
+      40,
+      60,
+      75,
+      80
+    ]
+  }
 }

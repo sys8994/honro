@@ -5,6 +5,8 @@ const quaternion=()=>new THREE.Quaternion();
 const {clamp,smoothstep}=THREE.MathUtils;
 const up=new THREE.Vector3(0,1,0);
 const maxSideways=.17,maxHeight=.13,maxPelvis=.032,maxTilt=.32;
+const stepClearance=.20;
+const maxReachDrop=.076;
 const walkable=surface=>surface.landable&&surface.kind!=='water';
 
 function rigContact(entry,authored){
@@ -72,6 +74,9 @@ function prepareLeg(leg,windows,subject,validPrevious,rootHeight,support,scale){
   leg.corrected=false;
   const window=activeWindow(windows,subject.phase);
   const ceiling=rootHeight+maxHeight*scale;
+  // A longer step can straddle two treads. The rear tip can still overlap
+  // the upper tread after the actor root has moved onto the lower one.
+  const clearanceCeiling=rootHeight+stepClearance*scale;
   const walking=subject.clip==='Walk';
   if(!window){
     leg.planted=false;
@@ -79,9 +84,11 @@ function prepareLeg(leg,windows,subject,validPrevious,rootHeight,support,scale){
     // position follows the authored swing into the support window.
     if(walking){
       const approach=.055;
-      for(const [start] of windows??[]){
+      for(const [start,end] of windows??[]){
         const remaining=(start-subject.phase+1)%1;
-        if(remaining<approach)clearSole(leg,1-smoothstep(remaining,0,approach),ceiling,support,scale);
+        if(remaining<approach)clearSole(leg,1-smoothstep(remaining,0,approach),clearanceCeiling,support,scale);
+        const sincePush=(subject.phase-end+2)%1;
+        if(sincePush<approach)clearSole(leg,1-smoothstep(sincePush,0,approach),clearanceCeiling,support,scale);
       }
     }
     return;
@@ -107,7 +114,10 @@ function prepareLeg(leg,windows,subject,validPrevious,rootHeight,support,scale){
   const roll=rocker&&toeStart>heelEnd?smoothstep(current,heelEnd,toeStart):.5;
   const heelGround=roll<1?groundAt(heelAnchor,ceiling,support):null;
   const toeGround=roll>0?groundAt(toeAnchor,ceiling,support):null;
-  if(!heelGround&&!toeGround)return;
+  if(!heelGround&&!toeGround){
+    if(walking)clearSole(leg,1,clearanceCeiling,support,scale);
+    return;
+  }
   const compatible=heelGround&&toeGround&&Math.abs(heelGround.z-toeGround.z)<=maxHeight*scale;
   const useToe=toeGround&&(!heelGround||roll>.5);
   const contact=compatible?roll:useToe?1:0;
@@ -141,7 +151,7 @@ function prepareLeg(leg,windows,subject,validPrevious,rootHeight,support,scale){
   weight*=(1-smoothstep(flat,maxSideways*.55*scale,maxSideways*scale))*
     (1-smoothstep(height,maxHeight*.65*scale,maxHeight*scale));
   if(weight<.001){
-    if(walking)clearSole(leg,1,ceiling,support,scale);
+    if(walking)clearSole(leg,1,clearanceCeiling,support,scale);
     return;
   }
 
@@ -157,7 +167,7 @@ function prepareLeg(leg,windows,subject,validPrevious,rootHeight,support,scale){
   }
   ankleTarget.addScaledVector(offset,weight);
   leg.corrected||=ankleAt.distanceToSquared(ankleTarget)>1e-10;
-  if(walking)clearSole(leg,1,ceiling,support,scale);
+  if(walking)clearSole(leg,1,clearanceCeiling,support,scale);
 }
 
 const hipAt=vector(),kneeAt=vector(),axis=vector(),pole=vector(),joint=vector(),direction=vector();
@@ -232,19 +242,39 @@ export function applySeoloFootContact(entry,subject,authored,seconds,support){
   const {pelvis,legs}=state;
   state.pelvisPosition.copy(pelvis.position);
   let lift=0;
+  let reachLift=Infinity;
   for(const leg of legs){
     // A free swing foot retains its sampled ankle pose when the pelvis changes height.
     leg.rotations[0].copy(leg.hip.quaternion);
     leg.rotations[1].copy(leg.knee.quaternion);
     leg.rotations[2].copy(leg.ankle.quaternion);
     lift+=(leg.ankleTarget.y-leg.ankleAt.y)*.28;
+    if(subject.clip==='Walk'&&leg.planted&&leg.corrected){
+      hipAt.setFromMatrixPosition(leg.hip.matrixWorld);
+      kneeAt.setFromMatrixPosition(leg.knee.matrixWorld);
+      const reach=hipAt.distanceTo(kneeAt)+kneeAt.distanceTo(leg.ankleAt)-.006*scale;
+      const east=hipAt.x-leg.ankleTarget.x,depth=hipAt.z-leg.ankleTarget.z;
+      const vertical=Math.sqrt(Math.max(0,reach**2-east**2-depth**2));
+      reachLift=Math.min(reachLift,leg.ankleTarget.y+vertical-hipAt.y);
+    }
   }
   pelvisAt.setFromMatrixPosition(pelvis.matrixWorld);
-  pelvisAt.y+=clamp(lift,-maxPelvis*scale,maxPelvis*scale);
+  // Lower the centre of mass when the rear planted foot is below the hip's
+  // reachable arc. Moving the foot instead would leave it hovering uphill.
+  pelvisAt.y+=Math.max(-maxReachDrop*scale,Math.min(clamp(lift,-maxPelvis*scale,maxPelvis*scale),reachLift));
   pelvis.position.copy(pelvis.parent.worldToLocal(pelvisAt));
   pelvis.updateWorldMatrix(false,true);
   forward.set(0,0,1).transformDirection(entry.root.matrixWorld);
-  for(const leg of legs)solveLeg(leg,forward);
+  for(const leg of legs){
+    solveLeg(leg,forward);
+    if(subject.clip!=='Walk'||!leg.planted)continue;
+    // The reach clamp can shift the actual heel to the other side of a
+    // tread edge. Measure the solved pose and clear it on that surface.
+    leg.ankleTarget.setFromMatrixPosition(leg.ankle.matrixWorld);
+    const height=leg.ankleTarget.y;
+    clearSole(leg,1,rootAt.y+stepClearance*scale,support,scale);
+    if(leg.ankleTarget.y-height>.001*scale)solveLeg(leg,forward);
+  }
   state.applied=true;
   return strike;
 }

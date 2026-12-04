@@ -35,3 +35,17 @@ npx --yes @gltf-transform/cli@4.2.1 simplify resampled.glb simplified.glb --rati
 npx --yes @gltf-transform/cli@4.2.1 meshopt simplified.glb seolo.glb --level medium \
   --quantization-volume scene --quantize-position 16 --quantize-normal 12 --quantize-color 12 --quantize-weight 12
 ```
+
+## CHAR-Q2 P0 원천
+
+Q2는 승인된 MPFB 판본을 빈 장면에 적용해 신규 HM08 인체를 만든다. Blender Studio Human Base Meshes v1.4.1의 Realistic Male과 눈도 공식 RWTH Aachen 미러에서 받아 별도 형태 후보로 조형했다. 1차 편집 파일에 있는 캠페인 리그·장비와 새 인체의 맞춤 결과를 연결했다. 전체 MPFB 인체·모프는 `Q2 | Fitted MPFB anatomy` 장면에, 폭·두께·기울기를 넣은 헤어 곡선은 메인 장면의 별도 컬렉션에 있다. 런타임은 메인 장면의 조형과 동작을 내보낸다. [Blender Studio CC0 배포](https://www.blender.org/download/demo-files/#assets) · [Blender의 자산 출처 기록](https://projects.blender.org/blender/blender/commit/4c4293010c2e21122b54681cd22556b727efbb11)
+
+```sh
+git show d17bc0b9:art/characters3d/seolo/seolo.blend > r1.blend
+blender -b --python-exit-code 1 -P tools/character-pipeline/q2_mpfb_body.py -- mpfb-body.blend
+blender -b --python-exit-code 1 -P tools/character-pipeline/q2_shape_seolo.py -- r1.blend mpfb-body.blend cut.blend
+blender -b --python-exit-code 1 -P tools/character-pipeline/q2_walk_seolo.py -- cut.blend ual1.glb steps.blend steps.json
+blender -b --python-exit-code 1 -P tools/character-pipeline/archery_actions.py -- steps.blend seolo.blend --q2
+```
+
+고정한 MPFB 확장은 Blender 사용자 경로에 설치되어 있어야 한다. `ual1.glb`는 위 배포 ZIP의 Godot GLB다. 같은 export 및 Meshopt 절차를 사용한다. `steps.json`의 보폭과 출발·정지·회전 접점은 설오 manifest에서 해당 부분에 합친다. 기존 신발과 착지 클립의 기준점을 계승한다. [세부 설정과 해시](character.json)

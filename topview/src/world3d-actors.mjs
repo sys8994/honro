@@ -162,8 +162,8 @@ class WorldActors extends ActorMotion {
       const duration=clip.name==='Release'?.06:clip.name==='Hurt'||clip.name==='Death'?.08:.13;
       entry.poseTransition={from,at:seconds,duration};
     }
-    restoreSeoloFootContact(entry);
     restoreSeoloAim(entry);
+    restoreSeoloFootContact(entry);
     restoreCutscenePose(entry);
     if(entry.heldArrowMesh)entry.heldArrowMesh.visible=false;
     if(entry.poseRestore){
@@ -409,7 +409,7 @@ class WorldActors extends ActorMotion {
       const inView=!camera||this.frustum.intersectsBox(this.cullBounds.copy(entry.pickBounds).expandByScalar(.75));
       entry.root.visible=inView;
       if(!inView){
-        restoreSeoloFootContact(entry);restoreSeoloAim(entry);restoreCutscenePose(entry);
+        restoreSeoloAim(entry);restoreSeoloFootContact(entry);restoreCutscenePose(entry);
         if(archery)entry.heldArrow=null;
         continue;
       }
