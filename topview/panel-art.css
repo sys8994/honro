@@ -116,14 +116,14 @@
 [data-ui3b][data-honro-ui] .honro #modal .menu-body .menu-route:is(:hover,:focus-visible) {
   background: var(--panel-tab-active) center / 100% 100% no-repeat;
 }
-[data-ui3b] .honro #app .ui3b-camp :is(.maintenance-tabs,.ui3b-lines) button,
+[data-ui3b] .honro #app .ui3b-camp :is(.maintenance-tabs,.maintenance-roster,.ui3b-lines) button,
 [data-ui3b] .honro :is(.journey-acts,.ui3b-modebar,.ui3b-branches) button {
   border-color: #8b765230;
   border-radius: 0;
   background: var(--panel-tab) center / 100% 100% no-repeat;
   box-shadow: none;
 }
-[data-ui3b] .honro #app .ui3b-camp :is(.maintenance-tabs,.ui3b-lines) button:is([aria-selected=true],[aria-pressed=true]),
+[data-ui3b] .honro #app .ui3b-camp :is(.maintenance-tabs,.maintenance-roster,.ui3b-lines) button:is([aria-selected=true],[aria-pressed=true]),
 [data-ui3b] .honro :is(.journey-acts,.ui3b-modebar,.ui3b-branches) button:is([aria-current=true],[aria-selected=true],[aria-pressed=true]) {
   border-color: #ba9b65a6;
   background: var(--panel-tab-active) center / 100% 100% no-repeat;

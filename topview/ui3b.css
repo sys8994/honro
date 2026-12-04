@@ -53,7 +53,7 @@
 [data-ui3b] .honro #app .ui3b-camp > .maintenance-workspace {
   grid-area: work;
   display: grid;
-  grid-template: "header" calc(var(--head) + var(--tabs)) "work" minmax(0,1fr) / minmax(0,1fr);
+  grid-template: "header" calc(var(--head) + var(--tabs) + var(--roster, 0px)) "work" minmax(0,1fr) / minmax(0,1fr);
   overflow: hidden;
   border: 0;
   color: var(--ink);
@@ -78,6 +78,19 @@
   padding: 0 var(--gutter);
   border: 0;
   background: transparent;
+}
+.ui3b-camp .maintenance-workspace:has(.maintenance-roster) {
+  --roster: 44px;
+}
+.ui3b-camp .maintenance-header:has(> .maintenance-roster) {
+  grid-template: "identity" var(--head) "crew" var(--roster) "tabs" var(--tabs) / minmax(0,1fr);
+}
+.ui3b-camp .maintenance-roster {
+  grid-area: crew;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0,1fr);
+  gap: 4px;
 }
 .ui3b-camp .maintenance-context {
   grid-area: identity;
@@ -146,7 +159,7 @@
 [data-ui3b] .honro #app .ui3b-camp .maintenance-workspace button:active:not(:disabled) {
   color: var(--ember);
 }
-[data-ui3b] .honro #app .ui3b-camp :is(.maintenance-tabs,.ui3b-lines) button {
+[data-ui3b] .honro #app .ui3b-camp :is(.maintenance-tabs,.maintenance-roster,.ui3b-lines) button {
   display: flex;
   justify-content: center;
   align-items: center;
@@ -156,7 +169,7 @@
   background: linear-gradient(#10151280,#11140f66), url('./assets/ui3b/key.webp') center / 100% 100%;
   color: #e3d4b5;
 }
-[data-ui3b] .honro #app .ui3b-camp :is(.maintenance-tabs,.ui3b-lines) button:is([aria-selected=true],[aria-pressed=true]) {
+[data-ui3b] .honro #app .ui3b-camp :is(.maintenance-tabs,.maintenance-roster,.ui3b-lines) button:is([aria-selected=true],[aria-pressed=true]) {
   background: linear-gradient(#77552644,#21170766),url('./assets/ui3b/key.webp') center / 100% 100%;
   box-shadow: inset 0 0 0 1px #c09d5d;
   color: #fff1c8;

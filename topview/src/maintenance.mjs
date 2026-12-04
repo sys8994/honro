@@ -36,6 +36,7 @@ function heroState(app, cls = app.cls) {
 
 function heading(app, hero) {
   const C = core(), cls = app.cls, active = app.campTab;
+  const roster = pilot() && !app.ui2Rest?.controls?.people?.size ? G.HonroRestJourney.restPeople(app) : [];
   return `<div class="maintenance-context">
     <span class="maintenance-portrait" aria-hidden="true">${G.HonroPortraits.markup(cls, 'icon', 'maintenance')}</span>
     <div class="maintenance-identity"><h2>${esc(name(cls))}</h2>
@@ -44,6 +45,8 @@ function heading(app, hero) {
       `${label('출정 순서 변경')} ${G.HonroPlayerTurnOrder.known(app.profile).length < 2 ? 'disabled' : ''}`)}
     ${button('close', '×', '', 'class="maintenance-close" aria-label="정비 닫기"')}
   </div>
+  ${roster.length > 1 ? `<nav class="maintenance-roster" aria-label="정비할 동행">${roster.map(({cls: person}) =>
+    `<button type="button" data-action="hero" data-class="${person}" ${pressed(person === cls)}>${esc(name(person))}</button>`).join('')}</nav>` : ''}
   <div class="maintenance-tabline">
     <nav class="maintenance-tabs" role="tablist" aria-label="정비">
       ${tabs.map(([id, title]) => button('tab', `${tabMark(id)}<span>${title}</span>`, `id="maintenance-tab-${id}" data-id="${id}"`,
