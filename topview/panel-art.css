@@ -85,12 +85,13 @@
   background: var(--panel-face);
   color: var(--panel-ink);
 }
-[data-ui3b] .honro #modal :is(.menu-header, .maintenance-practice-header) {
+[data-ui3b] .honro #modal .menu-header {
   background: var(--panel-heading) center / min(235px, 58%) min(32px,100%) no-repeat;
   border-image: none;
   border-color: transparent;
 }
-[data-ui3b] .honro #modal :is(.report-header, .result-fixed, .equipment-choice-dialog .equipment-reward-head) {
+[data-ui3b] .honro #modal :is(.report-header, .result-fixed, .maintenance-practice-header,
+  .equipment-choice-dialog .equipment-reward-head) {
   background: var(--panel-heading) left 8px center / min(190px, 50%) calc(100% - 12px) no-repeat;
   border-color: #635137;
 }
@@ -144,6 +145,21 @@
   .training-detail, .training-level, .training-effects, .battle-help-goal, .battle-help-controls,
   .report-hero, .report-method, .report-growth-row, .report-skills) {
   background: var(--panel-face);
+}
+[data-ui3b] .honro #modal .maintenance-training-dialog .maintenance-detail {
+  border: 5px solid transparent;
+  border-image: var(--panel-outline) 64 82 / 5px 7px;
+  border-radius: 0;
+  background: var(--panel-face);
+}
+[data-ui3b] .honro #modal .maintenance-training-dialog .maintenance-tile {
+  background: var(--panel-plate) center / 100% 100% no-repeat;
+  border-color: #ab957045;
+  border-radius: 0;
+}
+[data-ui3b] .honro #modal .maintenance-training-dialog .maintenance-tile[aria-pressed=true] {
+  background-image: var(--panel-tab-active);
+  border-color: #ba9b65a6;
 }
 [data-ui3b] .honro #modal :is(.clear-summary-grid, .report-metrics) > div {
   border: 5px solid transparent;
