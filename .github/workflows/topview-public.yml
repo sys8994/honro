@@ -75,6 +75,7 @@ jobs:
           PREVIEWS: ${{ steps.previews.outcome }}
           EQUIPMENT: ${{ steps.equipment.outcome }}
         run: |
+          echo "Browser outcomes · tavern $TAVERN · touch $TAVERN_TOUCH · previews $PREVIEWS · equipment $EQUIPMENT" | tee -a "$GITHUB_STEP_SUMMARY"
           python topview/tests/public_release.py --post --receipt _local/public-entry/pages-after.json
           if [ "$(python -c 'import json; print(json.load(open("_local/public-entry/pages-after.json"))["outcome"])')" = superseded ]; then
             echo "Browser outcomes are inconclusive for this checkout because a verified newer deployment replaced it." >> "$GITHUB_STEP_SUMMARY"
