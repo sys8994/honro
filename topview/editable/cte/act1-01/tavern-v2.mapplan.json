@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "generatorVersion": "map-draft-v2",
+  "mapId": "act1-01-cte2",
+  "title": "연목 고갯길 · 주막 아래 산기슭",
+  "seed": 129087,
+  "grid": {"width": 130, "height": 103, "cellMeters": 0.8, "origin": [-32, 0]},
+  "playBounds": [6.4, 6.4, 65.6, 56.8],
+  "cameraBounds": [3.2, 3.2, 68.8, 60.8],
+  "tileset": "yeonmok",
+  "terrain": {"preset": "rolling", "base": -1.55, "range": 2.5, "correlation": 19, "detail": 23, "direction": -46},
+  "regions": [
+    {"id": "inn-terrace", "shape": {"polygon": [[-27, 53], [-19, 52], [-13, 57], [-14, 63], [-10, 68], [-18, 71], [-25, 66], [-28, 60]]}, "terrain": {"preset": "plain", "base": -3.28, "range": 0.72, "direction": -29, "correlation": 13}, "featherMeters": 13, "priority": 3},
+    {"id": "shaded-ascent", "shape": {"polygon": [[-14, 61], [-7, 62], [-4, 57], [2, 52], [4, 47.5], [0.5, 41], [-8, 45], [-15, 52]]}, "terrain": {"preset": "rolling", "base": -0.7, "range": 1.8, "direction": -57, "correlation": 17}, "featherMeters": 7, "priority": 2},
+    {"id": "south-fold", "shape": {"polygon": [[-30, 73], [-16, 75], [-7, 74], [0, 71], [10, 73], [15, 82], [-31, 82]]}, "terrain": {"preset": "valley", "base": -3.5, "range": 3.3, "direction": 22, "correlation": 21}, "featherMeters": 5}
+  ],
+  "features": [
+    {"id": "west-pine-shoulder", "kind": "ridge", "points": [[-31, 47], [-24, 48], [-19, 49], [-14, 53], [-12, 57]], "width": 9.6, "amount": 2.4, "sharpness": 29},
+    {"id": "bend-outer-bank", "kind": "ridge", "points": [[-8, 74], [-5, 68], [-2, 63], [1.5, 58], [5.5, 55]], "width": 8.7, "amount": 2.2, "sharpness": 30},
+    {"id": "south-drain", "kind": "valley", "points": [[-32, 71], [-25, 74], [-19, 76], [-14, 77], [-7, 79], [3, 81]], "width": 12, "amount": 1.3, "sharpness": 22}
+  ],
+  "ecology": {"profile": "yeonmok-mountain", "density": 0, "maxObjects": 0},
+  "anchors": [],
+  "routes": [],
+  "water": [],
+  "outlets": [],
+  "protectedAreas": [],
+  "entities": [],
+  "constraints": []
+}

@@ -21,6 +21,8 @@ export class BgmPlayer {
     private battleSession:string|undefined;
     private battleStage=1;
     private eventActive=false;
+    private openingStage:number|undefined;
+    private sceneGain=1;
     constructor(public tracks:string[]=(globalThis as any).HONRO_BGM_TRACKS||[],
       private makeAudio:()=>HTMLAudioElement=()=>new Audio(),
       private stages:Record<number,StageMusic>=(globalThis as any).HONRO_BGM_STAGES||{1:{start:1,loop:[1]}}){}
@@ -39,13 +41,19 @@ export class BgmPlayer {
         }
     }
     unlock(){if(this.preloadFailed){this.failed.delete(0);this.silence();this.preloadFailed=false;}this.gestureUnlocked=true;this.unlocked=true;this.requested=false;this.select(this.state);this.applyPause();}
+    sceneVolume(gain:number){this.sceneGain=Math.max(0,Math.min(1,gain));this.tick();}
+    battleOpening(stage:number){
+        this.openingStage=stage;this.sceneVolume(1);this.select('battle',undefined,stage,false);
+    }
     select(state:MusicState,battleSession?:string,stage?:number,event?:boolean){
         // Generic boss calls keep the chapter score. Only its authored cue can override it.
         if(state==='boss')state='battle';
         const nextStage=stage===undefined?this.battleStage:this.stages[stage]?stage:1;
         const score=this.stages[nextStage];
-        const entering=state==='battle'&&(this.state!=='battle'||nextStage!==this.battleStage||
+        const continueOpening=state==='battle'&&this.state==='battle'&&this.openingStage===nextStage;
+        const entering=state==='battle'&&!continueOpening&&(this.state!=='battle'||nextStage!==this.battleStage||
             (battleSession!==undefined&&battleSession!==this.battleSession));
+        if(state!=='battle'||battleSession!==undefined)this.openingStage=undefined;
         const nextEvent=state==='battle'&&score.event!==undefined&&(event??(!entering&&this.eventActive));
         if(entering)this.battleIndex=score.loop.indexOf(score.start);
         if(entering||state!==this.state||nextEvent!==this.eventActive){
@@ -128,7 +136,7 @@ export class BgmPlayer {
         // The startup request must already be audible when play() checks policy.
         // Keep the short ramp, but never qualify as muted/zero-volume autoplay.
         if(this.startupFade){if(mix>=1)this.startupFade=false;else mix=Math.max(1/25,mix);}
-        const volume=this.enabled&&this.unlocked?this.volume*this.duckingFactor(now):0;
+        const volume=this.enabled&&this.unlocked?this.volume*this.sceneGain*this.duckingFactor(now):0;
         if(this.current)this.current.volume=volume*mix;
         if(this.outgoing){this.outgoing.volume=volume*(1-mix);if(mix>=1){this.outgoing.pause();this.outgoing.removeAttribute('src');this.outgoing.load();this.outgoing=null;}}
     }

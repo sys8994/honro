@@ -13,6 +13,13 @@ const firstAfternoon={
   sky:0xdbe4ec, ground:0x7f8e8b, fill:1.23, exposure:.92,
   fog:0x626f71, near:23, far:89,
 };
+const tavern={
+  sun:0xffc991,strength:2.16,direction:[-.75,.7,.52],
+  sky:0xb8c8e4,ground:0xa2a794,fill:1.52,exposure:1.055,
+  fog:0x778381,near:19,far:76,shadow:.76,practical:.85,
+  backdrop:{zenith:0x405265,horizon:0x858484,ridgeTint:0x526665,ridgeShade:0x37484b,
+    ridgeMist:0x718385,accent:0xc89871,stars:0,warmth:.42,moon:false},
+};
 
 export function worldLight(world, renderer, landscape, props, artLamp=null, canonical=false) {
   const query=new URLSearchParams(location.search);
@@ -43,7 +50,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   const viewDirection=new THREE.Vector3();
   const nearFocus=new THREE.Vector3();
   let centerHeight=0,shadowExtent=0,lastDepth=-Infinity;
-  let lightDistance=1, minutes, profile, lastSky;
+  let lightDistance=1, minutes, profile, lastSky, lastBlend, entryLook;
   function projectDepth(extent){
     sun.position.copy(direction).multiplyScalar(lightDistance).add(sun.target.position);
     Object.assign(shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent,
@@ -79,7 +86,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
 
   const marked=new WeakSet();
   let shadowCalls=0,shadowTriangles=0,shadowBakes=0;
-  let lastShadowCalls=0,lastShadowTriangles=0;
+  let lastShadowCalls=0,lastShadowTriangles=0,shadowSubmitMs=0;
   const drawShadow=renderer.shadowMap.render.bind(renderer.shadowMap);
   if(casting){
     renderer.info.autoReset=false;
@@ -87,11 +94,13 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       // The depth pass uses the light frustum, but Three checks layer masks
       // against the main camera. Keep static prop casters exclusive to this pass.
       const mask=camera.layers.mask;
+      const start=performance.now();
       camera.layers.enable(propShadowLayer);
       try{drawShadow(lights,scene,camera);}
       finally{camera.layers.mask=mask;}
       shadowCalls=renderer.info.render.calls;
       shadowTriangles=renderer.info.render.triangles;
+      shadowSubmitMs=shadowCalls?performance.now()-start:0;
       if(shadowCalls){
         shadowBakes++;
         lastShadowCalls=shadowCalls;
@@ -100,12 +109,29 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     };
   }
   const nextDirection=new THREE.Vector3(), targetDirection=new THREE.Vector3(), tint=new THREE.Color();
+  function mixLook(left,right,mix){
+    const number=key=>THREE.MathUtils.lerp(left[key],right[key],mix);
+    const blendHex=(from,to)=>tint.setHex(from).lerp(new THREE.Color(to),mix).getHex();
+    return {...left,...Object.fromEntries(['strength','fill','exposure','near','far','shadow','practical'].map(key=>[key,number(key)])),
+      ...Object.fromEntries(['sun','sky','ground','fog'].map(key=>[key,blendHex(left[key],right[key])])),
+      direction:left.direction.map((v,i)=>THREE.MathUtils.lerp(v,right.direction[i],mix)),
+      backdrop:{...left.backdrop,...Object.fromEntries(['zenith','horizon','ridgeTint','ridgeShade','ridgeMist','accent'].map(key=>[
+        key,blendHex(left.backdrop[key]??left.backdrop.ridgeTint,right.backdrop[key]??right.backdrop.ridgeTint)])),
+        warmth:THREE.MathUtils.lerp(left.backdrop.warmth,right.backdrop.warmth,mix),
+        stars:THREE.MathUtils.lerp(left.backdrop.stars,right.backdrop.stars,mix)}};
+  }
   function useLook(scene,battle,sky){
     let {left,right,mix,minutes:at,profile:name,indoors}=readWorldLook(globalThis.HonroTimeOfDay,scene,battle,preview,artQ||!!artLamp);
-    if(at===minutes&&name===profile&&sky===lastSky)return;
+    const blend=scene?.tavernBlend;
+    if(at===minutes&&name===profile&&sky===lastSky&&blend===lastBlend)return;
     minutes=at;
     profile=name;
     lastSky=sky;
+    lastBlend=blend;
+    if(blend!==undefined&&blend<1){
+      entryLook??=mixLook(left,right,mix);
+      left=tavern;right=entryLook;mix=blend;
+    }
     const gain=THREE.MathUtils.lerp(left.practical??0,right.practical??0,mix);
     artLamp?.update(gain);
     if(!artQ&&artLamp){
@@ -160,7 +186,8 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
           projectDepth(extent);
         }
         const now=performance.now();
-        if(now-lastDepth>=83){shadow.needsUpdate=true;lastDepth=now;}
+        const depthInterval=camera.aspect<.8&&scene?.tavernBlend!==undefined?116:83;
+        if(now-lastDepth>=depthInterval){shadow.needsUpdate=true;lastDepth=now;}
       }
       if(casting&&(liveCasters||!initial)){
         for(const {root} of actors.values()){
@@ -182,7 +209,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       const {calls,triangles}=renderer.info.render;
       return {calls:calls-shadowCalls,triangles:triangles-shadowTriangles,
         totalCalls:calls,totalTriangles:triangles,shadowCalls,shadowTriangles,
-        shadowSize:sun.castShadow?depthSize:0,shadowBakes,lastShadowCalls,lastShadowTriangles,
+        shadowSize:sun.castShadow?depthSize:0,shadowBakes,lastShadowCalls,lastShadowTriangles,shadowSubmitMs,
         artPass:pass,lookMinutes:minutes,lookProfile:profile,...(artLamp&&{artLamp:artLamp.stats()})};
     },
   };

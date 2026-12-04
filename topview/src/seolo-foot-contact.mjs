@@ -53,6 +53,17 @@ function groundAt(point,ceiling,support){
   return ground?.landable?ground:null;
 }
 
+function clearSole(leg,blend,ceiling,support,scale){
+  let lift=0;
+  for(const end of [leg.heel,leg.toe]){
+    soleAt.copy(end).multiplyScalar(scale).applyQuaternion(leg.ankleRotation).add(leg.ankleTarget);
+    const ground=groundAt(soleAt,ceiling,support);
+    if(ground)lift=Math.max(lift,ground.z+.002*scale-soleAt.y);
+  }
+  lift=Math.min(lift,maxHeight*scale)*smoothstep(lift,.006*scale,.018*scale)*blend;
+  if(lift>.0005){leg.ankleTarget.y+=lift;leg.corrected=true;}
+}
+
 function prepareLeg(leg,windows,subject,validPrevious,rootHeight,support,scale){
   const {ankle,heel,toe,heelAt,toeAt,heelAnchor,toeAnchor,ankleAt,ankleTarget,ankleRotation}=leg;
   ankleAt.setFromMatrixPosition(ankle.matrixWorld);
@@ -60,7 +71,21 @@ function prepareLeg(leg,windows,subject,validPrevious,rootHeight,support,scale){
   ankleTarget.copy(ankleAt);
   leg.corrected=false;
   const window=activeWindow(windows,subject.phase);
-  if(!window){leg.planted=false;return;}
+  const ceiling=rootHeight+maxHeight*scale;
+  const walking=subject.clip==='Walk';
+  if(!window){
+    leg.planted=false;
+    // Clear a rising surface just before heel strike while the horizontal
+    // position follows the authored swing into the support window.
+    if(walking){
+      const approach=.055;
+      for(const [start] of windows??[]){
+        const remaining=(start-subject.phase+1)%1;
+        if(remaining<approach)clearSole(leg,1-smoothstep(remaining,0,approach),ceiling,support,scale);
+      }
+    }
+    return;
+  }
 
   const {row,current}=window;
   const [start,end,heelEnd,toeStart]=row;
@@ -78,7 +103,6 @@ function prepareLeg(leg,windows,subject,validPrevious,rootHeight,support,scale){
   }else if(carry)leg.carried=true;
   Object.assign(leg,{planted:true,clip:subject.clip,window:row,phase:current});
 
-  const ceiling=rootHeight+maxHeight*scale;
   const rocker=!continuous&&Number.isFinite(heelEnd)&&Number.isFinite(toeStart);
   const roll=rocker&&toeStart>heelEnd?smoothstep(current,heelEnd,toeStart):.5;
   const heelGround=roll<1?groundAt(heelAnchor,ceiling,support):null;
@@ -116,7 +140,10 @@ function prepareLeg(leg,windows,subject,validPrevious,rootHeight,support,scale){
   // Fade contacts that the sampled animation cannot reach near terrain edges and direction changes.
   weight*=(1-smoothstep(flat,maxSideways*.55*scale,maxSideways*scale))*
     (1-smoothstep(height,maxHeight*.65*scale,maxHeight*scale));
-  if(weight<.001)return;
+  if(weight<.001){
+    if(walking)clearSole(leg,1,ceiling,support,scale);
+    return;
+  }
 
   if(normal.y<.999999){
     const incline=Math.acos(clamp(normal.y,-1,1));
@@ -130,6 +157,7 @@ function prepareLeg(leg,windows,subject,validPrevious,rootHeight,support,scale){
   }
   ankleTarget.addScaledVector(offset,weight);
   leg.corrected||=ankleAt.distanceToSquared(ankleTarget)>1e-10;
+  if(walking)clearSole(leg,1,ceiling,support,scale);
 }
 
 const hipAt=vector(),kneeAt=vector(),axis=vector(),pole=vector(),joint=vector(),direction=vector();
@@ -180,16 +208,26 @@ export function applySeoloFootContact(entry,subject,authored,seconds,support){
   const state=entry.seoloFoot;
   if(!state?.legs)return;
   const windows=subject.footContact&&authored?.contacts?.[subject.clip];
-  if(!windows||!support){for(const leg of state.legs)leg.planted=false;return;}
+  if(!windows||!support){
+    for(const leg of state.legs)leg.planted=false;
+    state.step=undefined;
+    return;
+  }
 
   entry.root.updateWorldMatrix(true,true);
   rootAt.setFromMatrixPosition(entry.root.matrixWorld);
   const scale=entry.root.scale.x;
-  const validPrevious=seconds>=state.at&&seconds-state.at<.18&&rootAt.distanceToSquared(state.rootAt)<(.35*scale)**2;
+  const advance=rootAt.distanceTo(state.rootAt);
+  const validPrevious=seconds>=state.at&&seconds-state.at<.18&&advance<.35*scale;
+  // These are the two heel-strike phases of the authored in-place Walk.
+  // Only report a strike on real travel, for the existing footstep mixer.
+  const step=subject.clip==='Walk'?Math.min(1,Math.floor(subject.phase*2)):undefined;
+  const strike=step!==undefined&&state.step!==undefined&&step!==state.step&&advance>.006&&advance<.48*scale?step:undefined;
+  state.step=step;
   state.rootAt.copy(rootAt);
   state.at=seconds;
   for(const leg of state.legs)prepareLeg(leg,windows[leg.side],subject,validPrevious,rootAt.y,support,scale);
-  if(state.legs.every(leg=>!leg.corrected))return;
+  if(state.legs.every(leg=>!leg.corrected))return strike;
 
   const {pelvis,legs}=state;
   state.pelvisPosition.copy(pelvis.position);
@@ -208,4 +246,5 @@ export function applySeoloFootContact(entry,subject,authored,seconds,support){
   forward.set(0,0,1).transformDirection(entry.root.matrixWorld);
   for(const leg of legs)solveLeg(leg,forward);
   state.applied=true;
+  return strike;
 }

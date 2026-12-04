@@ -5,7 +5,7 @@ import {test} from 'node:test';
 import {cteCampaignPacketPath,cteCampaignStages} from '../src/cte/campaign-pilot.mjs';
 import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
 import {cteRuntimeMap} from '../src/cte/map.mjs';
-import {placeMapRest} from '../src/rest-layout.mjs';
+import {departureLength,placeMapRest} from '../src/rest-layout.mjs';
 import {createWorldCombat,integrateWorld} from '../src/world3d-combat.mjs';
 import {inverseBallistics} from '../src/inverse-ballistics.mjs';
 
@@ -66,10 +66,16 @@ test('the ordinary campaign ships all ten fields with rested and direct chapter 
       for(const id of ['campfire','practice','departure'])
         assert(!world.movement.withinPlay(rest[id],.22),stage+' '+id+' stays outside combat');
       if(stage===1){
-        assert(rest.innkeeper&&rest.rest.lamps.length===2);
-        assert(rest.tavernSeat&&Math.hypot(rest.tavernSeat.x-rest.route[0].x,rest.tavernSeat.y-rest.route[0].y)<.7,
+        assert(rest.innkeeper&&rest.rest.lamps.length>=2&&rest.rest.lamps.length<=3);
+        assert(rest.tavernSeat&&Math.hypot(rest.tavernSeat.x-rest.route[0].x,rest.tavernSeat.y-rest.route[0].y)<2,
           'the daybed has a seated foot socket within a step of the authored ascent');
-        assert.equal(data.elevationRevision,'cte1-f970c597531a8bcd','use the signed-off tavern and ascent');
+        const length=departureLength(rest.route),first=rest.route[0];
+        assert(length>=40&&length<=44);
+        assert(rest.route.at(-1).z-first.z>=2.5);
+        assert.equal(rest.rest.departure.boundary,10.5);
+        assert.deepEqual(data.cte.playBounds,[6.4,6.4,65.6,56.8]);
+        assert(data.bounds[3]>62.4);
+        assert.equal(data.placements.filter(p=>p.asset.startsWith('soul-knot-')&&p.mountTo).length,3);
         const {x,y,z}=rest.route.at(-1);
         assert.deepEqual({x,y},{x:11.2,y:46.8});
         assert(Math.abs(z-.18335)<1e-6);

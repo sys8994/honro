@@ -854,6 +854,7 @@
     "projectile": false,
     "surfaces": ["grass", "dirt", "path", "rock"],
     "act1Model": {
+      "mount": "eave",
       "axes": [1, 1, 1],
       "solid": [0.282, 0.239, 0.358]
     }
@@ -1165,6 +1166,108 @@
         1.666,
         0.068,
         0.8228
+      ]
+    }
+  },
+  "soul-knot-rust": {
+    "type": "ground",
+    "width": 16,
+    "height": 17,
+    "rx": 3,
+    "ry": 2,
+    "anchor": [
+      0.5,
+      0.82
+    ],
+    "movement": false,
+    "projectile": false,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "model": "soul-knot",
+      "mount": "trunk",
+      "tint": "#a94b3a",
+      "solid": [
+        0.39,
+        0.1,
+        0.41
+      ]
+    }
+  },
+  "soul-knot-wine": {
+    "type": "ground",
+    "width": 16,
+    "height": 17,
+    "rx": 3,
+    "ry": 2,
+    "anchor": [
+      0.5,
+      0.82
+    ],
+    "movement": false,
+    "projectile": false,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "model": "soul-knot",
+      "mount": "trunk",
+      "tint": "#964967",
+      "solid": [
+        0.39,
+        0.1,
+        0.41
+      ]
+    }
+  },
+  "soul-knot-violet": {
+    "type": "ground",
+    "width": 16,
+    "height": 17,
+    "rx": 3,
+    "ry": 2,
+    "anchor": [
+      0.5,
+      0.82
+    ],
+    "movement": false,
+    "projectile": false,
+    "surfaces": [
+      "grass",
+      "dirt",
+      "path",
+      "rock"
+    ],
+    "act1Model": {
+      "axes": [
+        1,
+        1,
+        1
+      ],
+      "model": "soul-knot",
+      "mount": "trunk",
+      "tint": "#705486",
+      "solid": [
+        0.39,
+        0.1,
+        0.41
       ]
     }
   }

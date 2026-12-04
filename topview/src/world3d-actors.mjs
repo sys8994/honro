@@ -1,5 +1,6 @@
 import {sampleCutsceneActor} from './cutscene-director.mjs';
-import {anchorSeoloDraw,restoreCutscenePose,setCutscenePose,steadyWalk} from './cutscene-poses.mjs';
+import {anchorSeoloDraw,guideSeoloRecovery,restoreCutscenePose,setCutscenePose,steadyWalk} from './cutscene-poses.mjs';
+import {footContact} from './ui2-rest-audio.mjs';
 import {THREE,GLTFLoader,cloneSkeleton,MeshoptDecoder} from '../characters/world-api.mjs';
 import {ActorMotion,kindOf,playable,visualHeading} from './character-motion.mjs';
 import {actorBody} from './body.mjs';
@@ -416,24 +417,36 @@ class WorldActors extends ActorMotion {
         subject.phase=landed?THREE.MathUtils.clamp(.27+(elapsed-duration)/(1.42-duration)*.73,.27,1):.27*(elapsed/duration);
       }
       this.setPose(entry,subject,now);
-      if(kind==='seolo'){
+      const locomotion=this.locomotion(kind);
+      let strike;
+      if(locomotion){
         const planted=archery&&(subject.clip==='Hold'||subject.clip==='Release');
-        applySeoloFootContact(entry,acting?{}:planted?{...subject,footContact:true}:subject,this.locomotion(kind),now,e.combat3d?.support);
-      }
+        const walking=subject.clip==='Walk'&&!u.airborne;
+        const contact=acting&&!walking?{}:{...subject,footContact:planted||walking||subject.footContact};
+        strike=applySeoloFootContact(entry,contact,locomotion,now,e.combat3d?.support);
+      }else if(player&&subject.clip==='Walk'&&!u.airborne){
+        const meters=acting?.stride??u.tvStride/(e.combat3d?.scale??1);
+        const floor=(x,y)=>e.combat3d?.support(x,y,entry.root.position.y+.45,p=>p.landable&&p.kind!=='water');
+        strike=steadyWalk(entry,{phase:subject.phase,meters,floor});
+      }else entry.walkLock=null;
+      const app=globalThis.HonroApp;
+      if(app?.engine===e&&u.side===0&&!u.summoned)footContact(app,u.id,strike,0,u.id===e.active?.id?1:.55);
+
       if(acting)setCutscenePose(entry,acting.pose,acting.weight,blocking.rest);
       else if(archery){
+        if(subject.clip==='Recover')guideSeoloRecovery(entry,subject.phase);
         const contact=aim&&poseSeoloAim(entry,aim);
         if(projectile&&aim&&aim.release!==null&&entry.heldArrow){
           entry.archeryRelease={id:projectile.id,shot:projectile.shot,
             from:entry.heldArrow.clone().sub(new THREE.Vector3(projectile.x,projectile.z,projectile.y))};
         }
         entry.heldArrow=contact&&aim.showArrow?contact.tip:null;
-      }
-      else if(player&&subject.clip==='Walk')steadyWalk(entry);
-      else if(kind==='seolo'){
+      }else if(kind==='seolo'&&subject.clip!=='Walk'){
+        const release=subject.clip==='Release'?subject.phase:undefined;
         const weight=subject.clip==='Draw'?THREE.MathUtils.smoothstep(subject.phase,.45,.9)
-          :subject.clip==='Hold'?1:subject.clip==='Release'?1-THREE.MathUtils.smoothstep(subject.phase,0,.27):0;
-        anchorSeoloDraw(entry,weight);
+          :subject.clip==='Hold'?1:release===undefined?0:1-THREE.MathUtils.smoothstep(release,0,.63);
+        if(subject.clip==='Recover')guideSeoloRecovery(entry,subject.phase);
+        else anchorSeoloDraw(entry,weight,release);
       }
       const feedback=!u.dead&&(scene?.hitFlashVisible?.(u)?'hurt':forecast?.includes(u.id)?'forecast':null);
       this.setFeedback(entry,feedback);

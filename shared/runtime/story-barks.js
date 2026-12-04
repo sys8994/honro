@@ -6,7 +6,48 @@ const isBark=l=>Number.isInteger(l?.[2]?.reviewedStage)&&l[2].reviewedStage>=21&
 const state=b=>b.honroState.reviewedBarks??={revision:1,queue:[]};
 const duration=l=>Math.max(2400,Math.min(6000,1800+Array.from(l[1]).length*75));
 const host=()=>G.document?.getElementById('banter');
-function hide(){const node=host();if(node){node.hidden=true;delete node.dataset.reviewedBark;delete node.dataset.monsterObservation;delete node.dataset.scale44Observation;}}
+const classes={'설오':'archer','담허':'mage','휘겸':'knight','소단':'occultist'};
+function portrait(who){
+ if(who==='주모'&&G.HonroTopview)return '<img src="topview/assets/characters3d/village-woman-bust.webp" alt="">';
+ const cls=classes[who];
+ return cls?G.HonroPortraits.markup(cls,'bust','bark-portrait'):'';
+}
+function present(node,app,row,id,onDismiss){
+ if(!node||!row)return;
+ node.hidden=false;
+ node.setAttribute('role','status');
+ node.setAttribute('aria-live','polite');
+ if(node.id==='banter'){
+  const speaker=app.speakerUnits?.(row[0]).find(unit=>!unit.dead&&unit.hp>0);
+  if(speaker)node.dataset.liveSpeaker=speaker.id;
+  else delete node.dataset.liveSpeaker;
+ }
+ if(node.dataset.liveBark===id&&node.querySelector('.story-bark-card'))return;
+ node.dataset.liveBark=id;
+ const [who,text]=row,face=portrait(who);
+ node.innerHTML=`<button class="story-bark-card" type="button" aria-label="${esc(who+' · '+text+' · 대사 닫기')}">${face?'<span class="story-bark-portrait" aria-hidden="true">'+face+'</span>':''}<span class="story-bark-copy"><strong>${esc(who)}</strong><span>${esc(text)}</span></span></button>`;
+ const button=node.firstElementChild;
+ button.addEventListener('pointerdown',e=>e.stopPropagation());
+ button.addEventListener('click',e=>{e.stopPropagation();node.hidden=true;delete node.dataset.liveSpeaker;onDismiss?.();});
+ app.drawPortraits?.();
+}
+function hide(){const node=host();if(node){node.hidden=true;delete node.dataset.reviewedBark;delete node.dataset.monsterObservation;delete node.dataset.scale44Observation;delete node.dataset.liveSpeaker;}}
+const yeonmokEncounter=new WeakMap();
+function firstYeonmokResponse(app,now,node){
+ const b=app.engine.b;
+ if(!node||!G.HonroTopview?.world3d||b.honroStage!==1||b.tvCteCampaign!=='cte-act1'||
+  app.training||b.honroCustom||app.done||app.dialogue||app.modal?.classList.contains('open')||G.document?.hidden)return false;
+ const speaker=app.speakerUnits('설오').find(u=>!u.dead&&u.hp>0);
+ if(!speaker)return false;
+ let response=yeonmokEncounter.get(b);
+ if(!response&&b.round===1&&b.side===1&&!b.honroState.yeonmokResponse){
+  response={until:now+4200};yeonmokEncounter.set(b,response);
+  b.honroState.yeonmokResponse=true;app.dirty=true;
+ }
+ if(!response||now>=response.until)return false;
+ present(node,app,['설오','움직인다. 숲으로 들기 전에 잡아야겠어.'],'yeonmok-first-response',()=>{response.until=now;});
+ return true;
+}
 const scaleTrialVisible=new WeakMap();
 const scaleTrialLines={
  3:{
@@ -65,11 +106,8 @@ function scaleTrialObservation(app,now,node){
  }
  const label='stage'+b.honroStage+'-weakpoint-'+active.kind;
  node.hidden=false;delete node.dataset.reviewedBark;delete node.dataset.monsterObservation;
- if(node.dataset.scale44Observation!==label){
-  node.setAttribute('role','status');node.setAttribute('aria-live','polite');
-  node.innerHTML=`<strong>${esc(active.row[0])}</strong><span> ${esc(active.row[1])}</span>`;
-  node.dataset.scale44Observation=label;
- }
+ present(node,app,active.row,label,()=>{active.until=now;});
+ node.dataset.scale44Observation=label;
  if(!seen.includes(active.kind)){
   q.presented=[...seen,active.kind];q.queue=q.queue.filter(e=>e.kind!==active.kind);app.dirty=true;G.HonroStory.save(app);
  }
@@ -78,7 +116,7 @@ function scaleTrialObservation(app,now,node){
 function pending(app,stage,key){return !!app.engine?.b.honroState.reviewedBarks?.queue.some(q=>q.session===app.engine.b.session&&q.options.reviewedStage===stage&&q.options.reviewedEvent===key);}
 function finish(app,q){const b=app.engine.b;state(b).queue.shift();hide();G.HonroAct23V4Reviewed.finished(app,{...q.options,lines:q.lines,index:q.lines.length,liveBarkPresented:q.presented,delivery:'bark'});G.HonroStory.save(app);}
 function tick(app,now=performance.now()){const b=app.engine?.b,previous=app.reviewedBarkClock;app.reviewedBarkClock=now;if(!b||app.screen!=='battle'){hide();return;}
- const s=b.honroState.reviewedBarks;if(!s?.queue?.length){if(!scaleTrialObservation(app,now,host()) ){const node=host();if(node)delete node.dataset.scale44Observation;if(!G.HonroMonsterReworkStory?.tick(app,now,node))hide();}return;}
+ const s=b.honroState.reviewedBarks;if(!s?.queue?.length){const node=host();if(firstYeonmokResponse(app,now,node))return;if(!scaleTrialObservation(app,now,node)){if(node)delete node.dataset.scale44Observation;if(!G.HonroMonsterReworkStory?.tick(app,now,node))hide();}return;}
  if(app.dialogue||app.modal?.classList.contains('open')||G.document?.hidden||G.HonroAct3Void?.blocked(b)){hide();return;}
  let elapsed=previous===undefined?0:Math.max(0,Math.min(250,now-previous));
  for(let pass=0;pass<100&&s.queue.length;pass++){
@@ -88,7 +126,7 @@ function tick(app,now=performance.now()){const b=app.engine?.b,previous=app.revi
   const line=q.lines[q.index],id=line[2].rowId,node=host();if(!node){app.reviewedBarkClock=now;return;}
   if(q.current!==id){q.current=id;q.elapsed=0;}
   node.hidden=false;delete node.dataset.monsterObservation;delete node.dataset.scale44Observation;node.setAttribute('role','status');node.setAttribute('aria-live','polite');node.dataset.reviewedBark=id;
-  if(node.dataset.reviewedBarkText!==id+'\n'+line[1]){node.innerHTML=`<strong>${esc(line[0])}</strong><span> ${esc(line[1])}</span>`;node.dataset.reviewedBarkText=id+'\n'+line[1];}
+  present(node,app,line,id,()=>{q.elapsed=duration(line);});
   if(!q.presented.includes(id)){q.presented.push(id);G.HonroStory.save(app);}
   q.elapsed+=elapsed;app.dirty=true;if(q.elapsed<duration(line))return;
   q.index++;q.elapsed=0;delete q.current;elapsed=0;G.HonroStory.save(app);
@@ -99,5 +137,5 @@ function start(app,lines,options={}){const b=app.engine?.b;if(!b||app.screen!=='
  if(!pending(app,stage,key)){const entry={session:b.session,lines:copy(lines),options:{...copy(options),reviewedStage:stage,reviewedEvent:key},index:Math.max(0,Math.min(options.index||0,lines.length)),elapsed:0,presented:[]};if(lines.some(l=>/(?:THRUST_WARNING|FALL_WARNING|FIRE_WARNING)$/.test(l[2].group||'')))s.queue.unshift(entry);else s.queue.push(entry);}
  b.honroStory=null;G.HonroStory.save(app);if(!options.deferDisplay)tick(app);return true;
 }
-G.HonroStoryBarks={isBark,start,tick,pending,duration};
+G.HonroStoryBarks={isBark,start,tick,pending,duration,present,portrait};
 })(globalThis);

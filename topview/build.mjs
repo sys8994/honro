@@ -130,7 +130,8 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${actOne
     HonroUI:'ui-bridge',HonroCampRenderer:'camp-renderer',HonroCampaignEntry:'campaign-entry'
   });
   const story=await adaptPublished('act1-story','ordered-game-23',{
-    HonroStory:'story',HonroInteractions:'interactions',HonroCampaignStills:'campaign-stills',HonroActEndings:'act-endings'
+    HonroStory:'story',HonroStoryBarks:'story-barks',HonroInteractions:'interactions',
+    HonroCampaignStills:'campaign-stills',HonroActEndings:'act-endings'
   });
   const menu=await adaptPublished('act1-menu','ordered-game-24',{
     HonroMenuUI:'menu-ui',

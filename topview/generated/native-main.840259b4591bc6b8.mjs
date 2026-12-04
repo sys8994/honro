@@ -872,7 +872,10 @@
             const event=stage===10
                 ? story?.sodanCoop||binding?.remaining===0||(binding?.phase&&binding.phase!=='bound')
                 : stage===58&&flags?.localBossManifested&&!(flags.localDaedosaDefeated&&b.honroDaedosa?.nodeDead);
-            this.audio?.update(inBattle?'battle':'main',document.hidden||!!G.HonroAct3Void?.blocked(this),session,stage,!!event);
+            const tavernOpening=this.tavernOpeningMusic===true&&this.screen==='rest';
+            if(inBattle||this.screen!=='rest')this.tavernOpeningMusic=false;
+            this.audio?.update(inBattle||tavernOpening?'battle':'main',document.hidden||!!G.HonroAct3Void?.blocked(this),session,
+                tavernOpening?1:stage,!!event);
             this.updateMusicLabel();
         }
         updateMusicLabel(cinematicAudio){

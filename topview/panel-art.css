@@ -1,0 +1,307 @@
+/* Original HONRO trim art. Panel borders, actions and inset tabs have separate faces. */
+[data-ui3b] .honro {
+  --panel-outline: url('./assets/ui3b/joinery-panel.webp');
+  --panel-heading: url('./assets/ui3b/woodwork-heading.webp');
+  --panel-plate: url('./assets/ui3b/woodwork-entry.webp');
+  --panel-lit: url('./assets/ui3b/woodwork-action.webp');
+  --panel-tab: url('./assets/ui3b/woodwork-entry.webp');
+  --panel-tab-active: url('./assets/ui3b/woodwork-active.webp');
+  --panel-socket: url('./assets/ui3b/forged-socket.webp');
+  --panel-medallion: url('./assets/ui3b/bronze-roundel.webp');
+  --panel-ink: #ede3ce;
+}
+
+[data-ui3b] .honro :is(#modal .dialog, #app .journey-overlay > .journey-screen, .story-guide, .dialogue-presentation) {
+  border: 10px solid transparent;
+  border-image: var(--panel-outline) 64 82 fill / 9px 13px;
+  background: none;
+  border-radius: 0;
+  color: var(--panel-ink);
+}
+[data-ui3b] .honro .ui3b-camp .maintenance-workspace::before {
+  border-image: var(--panel-outline) 59 79 / 8px 11px;
+}
+[data-ui3b] .honro :is(#modal .menu-header, #modal .maintenance-practice-header,
+  #app .journey-overlay .journey-heading, #modal .equipment-reward-head, .result-fixed) {
+  background: var(--panel-heading) center / min(235px, 58%) min(32px,100%) no-repeat;
+  border-image: none;
+  border-color: transparent;
+}
+[data-ui3b] .honro #modal .menu-fixed { background: none; }
+[data-ui3b] .honro #modal .menu-header h2 {
+  padding-inline: 12px;
+  text-shadow: 0 1px 3px #090603;
+}
+[data-ui3b] .honro #modal .menu-group {
+  border: 0;
+  background: transparent;
+  box-shadow: inset 0 -1px #6b564457;
+}
+
+[data-ui3b] .honro :is(.title-actions, .rest-actions, .rest-screen-controls,
+  .journey-detail, .journey-tools, #modal .dialog, .story-actions, .ui3b-slot-actions, .maintenance-tabs,
+  .ui3b-branches, .ui3b-modebar, .equipment-actions, .training-tools, .journey-acts,
+  .ui3b-loadout-actions,.ui3b-item-actions,.ui3b-training-actions,.ui3b-gear,.ui3b-inventory,.result-actions,
+  .clear-report,.dialogue-actions,.dialogue-presentation,.ui1-cinematic-actions,#campaign-opening) button:not(
+    .maintenance-tile, .ui3b-socket, .ui3b-gear-tile, .skill-icon, .menu-route, .menu-close, .menu-back
+  ),
+[data-ui3b] .honro #app .rest-world-object button span,
+[data-ui3b] .honro #app .rest-person-label {
+  --face: var(--panel-plate);
+  border-color: transparent;
+  border-image: none;
+  border-radius: 0;
+  background: var(--face) center / 100% 100% no-repeat;
+  color: var(--panel-ink);
+}
+[data-ui3b][data-honro-ui] .honro #modal .menu-body .menu-route {
+  border: 1px solid #ab957033;
+  border-radius: 0;
+  border-image: none;
+  box-shadow: none;
+  background: var(--panel-plate) center / 100% 100% no-repeat;
+  padding-inline: clamp(20px, 7%, 34px);
+  min-block-size: 60px;
+}
+[data-ui3b] .honro :is(.title-actions, .journey-detail, #modal .dialog, .story-actions, .ui3b-slot-actions,
+  .maintenance-tabs, .ui3b-branches, .ui3b-modebar, .training-tools,.journey-acts,
+  .ui3b-loadout-actions,.ui3b-item-actions,.ui3b-training-actions,.ui3b-gear,.ui3b-inventory) button:is(
+    .primary, .training-apply, .maintenance-primary, [aria-pressed=true], [aria-selected=true], [aria-current=true]
+  ):not(.maintenance-tile, .ui3b-socket, .ui3b-gear-tile, .skill-icon),
+[data-ui3b] .honro #app .rest-world-object[data-rest-object=departure] button span {
+  --face: var(--panel-lit);
+  background: var(--face) center / 100% 100% no-repeat;
+  color: #fff0cf;
+}
+[data-ui3b][data-honro-ui] .honro #modal .menu-body .menu-route:is(:hover,:focus-visible) {
+  background: var(--panel-tab-active) center / 100% 100% no-repeat;
+}
+[data-ui3b] .honro #app .ui3b-camp :is(.maintenance-tabs,.ui3b-lines) button,
+[data-ui3b] .honro :is(.journey-acts,.ui3b-modebar,.ui3b-branches) button {
+  border-color: #8b765230;
+  border-radius: 0;
+  background: var(--panel-tab) center / 100% 100% no-repeat;
+  box-shadow: none;
+}
+[data-ui3b] .honro #app .ui3b-camp :is(.maintenance-tabs,.ui3b-lines) button:is([aria-selected=true],[aria-pressed=true]),
+[data-ui3b] .honro :is(.journey-acts,.ui3b-modebar,.ui3b-branches) button:is([aria-current=true],[aria-selected=true],[aria-pressed=true]) {
+  border-color: #ba9b65a6;
+  background: var(--panel-tab-active) center / 100% 100% no-repeat;
+  box-shadow: none;
+}
+[data-ui3b] .honro #app .rest-talk-mark {
+  background: #242922 var(--panel-tab) center / 100% 100% no-repeat;
+}
+[data-ui3b] .honro :is(.title-actions, .rest-actions, .journey-detail, #modal .dialog,
+  .story-actions, .maintenance-tabs, .ui3b-branches, .ui3b-modebar,
+  .ui3b-loadout-actions,.ui3b-item-actions,.ui3b-training-actions) button:disabled {
+  opacity: .50;
+  filter: saturate(.55);
+}
+[data-ui3b] .honro :is(.title-actions, .rest-actions, .journey-detail, #modal .dialog,
+  .story-actions, .maintenance-tabs, .ui3b-branches) button:focus-visible {
+  outline: 2px solid #dfbb7b;
+  outline-offset: -3px;
+}
+[data-ui3b] .honro :is(.title-actions,.rest-screen-controls,.journey-detail,#modal .dialog,.story-actions,
+  .maintenance-tabs,.ui3b-branches,.ui3b-loadout-actions,.ui3b-item-actions) button:active:not(:disabled) {
+  filter: brightness(.82);
+}
+[data-ui3b] .honro #modal :is(.menu-close,.menu-back),
+[data-ui3b] .honro .maintenance-close,
+[data-ui3b] .honro [data-journey-close] {
+  background: var(--panel-socket) center / 92% 92% no-repeat;
+  border-color: transparent;
+}
+
+/* Recessed control wells hold native select/range/check semantics. */
+[data-ui3b] .honro :is(#modal .dialog,#app .maintenance-workspace) :is(select,.fullscreen-setting,input[type=number],input[type=text]) {
+  min-block-size: 44px;
+  color: #f4e7cc;
+  border: 1px solid #6f5838;
+  border-radius: 0;
+  /* The shared settings skin sets background with !important. */
+  background: #201b15 var(--panel-tab) center / 100% 100% no-repeat !important;
+}
+[data-ui3b] .honro #modal select option { background: #201b15; color: #f4e7cc; }
+[data-ui3b][data-honro-ui] .honro :is(#modal .dialog .volume-setting,#app .maintenance-workspace) input[type=range] {
+  appearance: none;
+  min-block-size: 44px;
+  background: transparent !important;
+  border: 0;
+  padding-inline: 0;
+}
+[data-ui3b] .honro :is(#modal,.maintenance-workspace) input[type=range]::-webkit-slider-runnable-track {
+  block-size: 11px;
+  border: 4px solid transparent;
+  border-image: var(--panel-plate) 30 85 fill / 5px 9px;
+}
+[data-ui3b] .honro :is(#modal,.maintenance-workspace) input[type=range]::-webkit-slider-thumb {
+  appearance: none;
+  inline-size: 25px;
+  block-size: 25px;
+  margin-block-start: -7px;
+  background: var(--panel-medallion) center / contain no-repeat;
+}
+[data-ui3b] .honro :is(#modal,.maintenance-workspace) input[type=range]::-moz-range-track {
+  block-size: 11px;
+  background: var(--panel-plate) center / 100% 100% no-repeat;
+}
+[data-ui3b] .honro :is(#modal,.maintenance-workspace) input[type=range]::-moz-range-thumb {
+  inline-size: 25px;
+  block-size: 25px;
+  border: 0;
+  background: var(--panel-medallion) center / contain no-repeat;
+}
+[data-ui3b][data-honro-ui] .honro #modal .dialog .menu-body input[type=checkbox] {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 0;
+  background: var(--panel-socket) center / 31px 31px no-repeat transparent !important;
+}
+[data-ui3b][data-honro-ui] .honro #modal .dialog .menu-body input[type=checkbox]::before {
+  content: none;
+}
+[data-ui3b][data-honro-ui] .honro #modal .dialog .menu-body input[type=checkbox]:checked::after {
+  content: '✓';
+  color: #ffdd91;
+  font-size: 19px;
+}
+@media (forced-colors: active) {
+  [data-ui3b][data-honro-ui] .honro #modal .dialog .menu-body input[type=checkbox] { appearance: auto; }
+  [data-ui3b][data-honro-ui] .honro #modal .dialog .menu-body input[type=checkbox]::after { display: none; }
+  [data-ui3b][data-honro-ui] .honro :is(#modal .dialog .volume-setting,#app .maintenance-workspace) input[type=range] { appearance: auto; }
+}
+
+[data-ui3b] .honro :is(#app .ui3b-camp,.ui3b-party-dialog,.maintenance-training-dialog)
+  :is(.ui3b-socket,.ui3b-gear-tile,.ui3b-equipment-slot,.equipment-choice .equipment-icon) {
+  background: var(--panel-socket) center / contain no-repeat;
+  border-color: transparent;
+}
+[data-ui3b] .honro :is(.ui3b-camp,.maintenance-training-dialog) .maintenance-tile-icon {
+  background: var(--panel-medallion) center / contain no-repeat;
+}
+[data-ui3b] .honro :is(.ui3b-camp,.maintenance-training-dialog) [aria-pressed=true] .maintenance-tile-icon {
+  background-image: url('./assets/ui3b/rim-lit.webp'),var(--panel-medallion);
+}
+[data-ui3b] .honro .story-overlay.tavern-arrival .story-scene {
+  border-image: var(--panel-outline) 64 82 / 8px 11px;
+  background: #1a1510dc;
+}
+[data-ui3b][data-honro-ui] .honro #turn-banner {
+  background: var(--panel-heading) center / 100% 100% no-repeat;
+  border: 0;
+  padding-inline: 29px;
+  color: #f2e3c6;
+}
+[data-ui3b][data-honro-ui] .honro #turn-banner[data-side=enemy] { color: #f4bfa7; }
+[data-ui3b] .honro :is(.ui3b-gear,.ui3b-inventory,.maintenance-bag) :is(.maintenance-slot-icon,.maintenance-tile-icon) {
+  background: var(--panel-socket) center / contain no-repeat;
+}
+[data-ui3b] .honro :is(.ui3b-gear,.ui3b-inventory,.maintenance-bag) :is([aria-pressed=true],[data-state=worn]) .maintenance-tile-icon {
+  background: var(--panel-lit) center / contain no-repeat, var(--panel-socket) center / contain no-repeat;
+}
+[data-ui3b] .honro #app .ui3b-camp .ui3b-loadout-actions button {
+  min-block-size: 44px;
+}
+
+[data-ui3b] .honro .tavern-arrival .story-scene {
+  display: grid;
+  grid-template-columns: clamp(46px,13vw,82px) minmax(0,1fr);
+  align-items: center;
+  gap: 12px;
+}
+.tavern-arrival-portrait,.story-bark-portrait {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  background: var(--panel-socket) center / 100% 100% no-repeat;
+  overflow: hidden;
+}
+:is(.tavern-arrival-portrait,.story-bark-portrait) :is(img,canvas) {
+  inline-size: 86%;
+  block-size: 86%;
+  object-fit: cover;
+  object-position: center 37%;
+}
+[data-ui3b] .honro :is(.ui2-rest-caption,#banter):has(.story-bark-card) {
+  background: none;
+  border: 0;
+  padding: 0;
+  pointer-events: none;
+}
+[data-ui3b] .honro .story-bark-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: min(480px,calc(100vw - 24px));
+  min-height: 44px;
+  padding: 7px 12px 7px 8px;
+  border: 5px solid transparent;
+  border-image: var(--panel-outline) 62 80 / 5px 7px;
+  border-radius: 0;
+  background: #17120fdc;
+  color: #f1dfbc;
+  font: var(--type-body);
+  text-align: start;
+  pointer-events: auto;
+}
+.story-bark-portrait { flex: 0 0 40px; }
+.story-bark-copy { display: grid; gap: 1px; }
+.story-bark-copy strong { color: #ddba80; font: var(--type-label); }
+.rest-speaker-mark {
+  position: absolute;
+  z-index: 4;
+  left: var(--rest-x);
+  top: var(--rest-y);
+  inline-size: 12px;
+  block-size: 12px;
+  transform: translate(-50%,-50%);
+  background: var(--panel-medallion) center / contain;
+  pointer-events: none;
+}
+[data-ui3b] .honro #app .ui2-rest-skip {
+  position: absolute;
+  z-index: 7;
+  inset: max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) auto auto;
+  min-height: 44px;
+  padding: 8px 19px;
+  overflow: hidden;
+  background: var(--panel-plate) center / 100% 100% no-repeat;
+  border: 0;
+  color: #f8e5bf;
+  font: var(--type-label);
+  touch-action: none;
+  user-select: none;
+}
+.ui2-rest-skip::after {
+  content: '';
+  position: absolute;
+  inset: auto 10px 6px;
+  height: 3px;
+  background: #dfb373;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.ui2-rest-skip[data-held]::after { animation: rest-skip-hold 2s linear both; }
+@keyframes rest-skip-hold { to { transform: scaleX(1); } }
+[data-ui3b] .honro #app .ui2-arrival-status {
+  position: absolute;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  border: 8px solid transparent;
+  border-image: var(--panel-outline) 64 82 fill / 10px 14px;
+  background: none;
+  text-align: center;
+}
+.ui2-arrival-status span { display: block; }
+[data-ui3b] .honro #app .ui2-arrival-status button {
+  min-height: 44px;
+  margin: 4px;
+  border: 0;
+  background: var(--panel-plate) center / 100% 100% no-repeat;
+}

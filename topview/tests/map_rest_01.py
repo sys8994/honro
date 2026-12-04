@@ -59,20 +59,42 @@ with sync_playwright() as playwright:
     assert page.evaluate('!HonroApp.engine && !HonroApp.profile.honroBattle')
     if args.skip:
         press(page, '.ui2-rest-skip', args.portrait)
+        assert scene.get_attribute('data-departing') is not None, 'A tap skipped the departure'
+        box = page.locator('.ui2-rest-skip').bounding_box()
+        assert 0 <= box['y'] <= 24 and 0 <= width - box['x'] - box['width'] <= 24, box
+        x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+        if args.portrait:
+            touch = context.new_cdp_session(page)
+            points = [{'x': x, 'y': y}]
+            touch.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': points})
+            page.wait_for_timeout(350)
+            touch.send('Input.dispatchTouchEvent', {'type': 'touchCancel', 'touchPoints': []})
+            page.wait_for_timeout(1750)
+            assert scene.get_attribute('data-departing') is not None, 'A cancelled hold skipped the departure'
+            touch.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': points})
+        else:
+            page.mouse.move(x, y)
+            page.mouse.down()
+        page.wait_for_function("HonroApp.screen==='battle'", timeout=30000)
+        if args.portrait:
+            touch.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+        else:
+            page.mouse.up()
     else:
         page.wait_for_timeout(3900)
         shot(page, args.out, 'path')
-    page.wait_for_function("HonroApp.screen==='battle'", timeout=60000)
+    page.wait_for_function("HonroApp.screen==='battle'", timeout=90000)
     mounted = page.evaluate('performance.now()')
     page.wait_for_function("HonroApp.screen==='battle' && HonroApp.scene?.worldStats?.frame>=1", timeout=60000)
     outcome = page.evaluate("""start => {
       const e=HonroApp.engine;
       return {round:e.b.round,stage:e.b.honroStage,foot:e.actorWorld(e.active),
         sameCanvas:restCanvas===document.querySelector('.battle canvas.tv-world3d'),
+        savedSession:HonroApp.profile.honroBattle?.session===e.b.session,
         elapsedMs:Math.round(performance.now()-start),revision:e.b.tvElevationRevision};
     }""", start)
     assert page.evaluate("HonroApp.engine.b.tvCteCampaign === 'cte-act1'")
-    assert outcome['round'] == 1 and outcome['stage'] == 1 and outcome['sameCanvas'], outcome
+    assert outcome['round'] == 1 and outcome['stage'] == 1 and outcome['sameCanvas'] and outcome['savedSession'], outcome
     assert abs(outcome['foot']['x'] - 11.2) < .03 and abs(outcome['foot']['y'] - 46.8) < .03, outcome
     shot(page, args.out, 'entry')
     record_health(page, events)

@@ -14,6 +14,7 @@ import {installChapterMotion} from './chapter-motion.mjs';
 import {bowPlane,actorBody} from './body.mjs';
 import {perspectiveAmount,minimapFootprint} from './perspective.mjs';
 import {CTE_CAMPAIGN,cteCampaignStages,cteCampaignPacketPath,matchesCteCampaignSave} from './cte/campaign-pilot.mjs';
+import {updateTavernAudio} from './ui2-rest-audio.mjs';
 
 const G=globalThis, product=G.HonroTopview;
 const editorTestRuntime=product.cteEditorTest?await import('./cte/editor-playtest.mjs'):null;
@@ -182,6 +183,7 @@ async function loadField(id,version=defaultVersion(id)){
     const Standard=groundScene(G.HonroScene,terrain,images,projection,f,null,null,true);
     const Scene=await world3dScene(Standard,{base,map:m,field:f,projection,packet,spatial});
     const item={images,map:m,space:terrain,field:f,projection,Engine:spatialEngine(G.HONRO_CORE,terrain,projection,spatial),Scene,elevationRevision,liveWorld:true,spatial,packet};
+    if(campaignCte&&id===1)item.mini=minimapGround(item);
     loaded.set(key,item);return item;
   })();
   loading.set(key,promise);try{return await promise;}finally{loading.delete(key);}
@@ -261,11 +263,11 @@ const loader=G.HonroCampaignLoader;
 const inAct=id=>Number.isInteger(id)&&id>=1&&id<=10;
 const restartSavedBattle=new WeakSet();
 const compatibleSurface=(b,chapter)=>b.honroTopview===1&&matchesCteCampaignSave(b,chapter)&&!G.HonroCampaignMapRevision.obsolete(b);
-const needsPracticeField=id=>id===1&&campaignField(id);
 const journey=G.HonroJourneyContent, nativeNext=journey.next;
 journey.next=profile=>{const q=nativeNext(profile);return q&&inAct(q.stageId)?q:null;};
-G.HonroCampaignLoader={...loader,destination:profile=>Math.min(10,loader.destination(profile)),has:id=>inAct(id)&&
-  loaded.has(fieldKey(id,defaultVersion(id)))&&(!needsPracticeField(id)||loaded.has(fieldKey(id,practiceVersion)))&&loader.has(id),
+G.HonroCampaignLoader={...loader,destination:profile=>Math.min(10,loader.destination(profile)),has(id,mode){
+  return inAct(id)&&loaded.has(fieldKey(id,mode==='practice'?practiceVersion:defaultVersion(id)))&&loader.has(id);
+},
   prewarmNext(id){
     if(id<10){loader.prewarmNext(id);campaignPacket(id+1).catch(()=>{});}
   },
@@ -283,9 +285,9 @@ G.HonroCampaignLoader={...loader,destination:profile=>Math.min(10,loader.destina
     if(!compatibleSurface(b,chapter)){restartSavedBattle.add(b);return;}
     await loader.ensureBattleArt?.(b);
   },
-  async ensureStage(id){
+  async ensureStage(id,mode){
     if(!inAct(id))throw Error('탑뷰 1막의 마지막 장은 소단 — 놓지 못한 밤입니다.');
-    try{await Promise.all([loadField(id),loader.ensureStage(id),needsPracticeField(id)?loadField(id,practiceVersion):null]);}
+    try{await Promise.all([loadField(id,mode==='practice'?practiceVersion:defaultVersion(id)),loader.ensureStage(id)]);}
     catch(error){console.error(`[Topview chapter ${id} entry]`,error);throw error;}
   }
 };
@@ -341,12 +343,12 @@ function minimapGround(chapter){
       const colors={grass:'#63765a',path:'#a49370',dirt:'#7b6755',rock:'#727775',water:'#4f7b86',stairs:'#b8a787',ramp:'#a49370',cteDeck:'#c09c6e'};
       for(const [material,points] of Object.entries(packet.surfaces)){
         if(!colors[material])continue;
-        c.fillStyle=colors[material];c.beginPath();
+        const surface=new Path2D();
         for(let i=0;i<points.length;i+=9){
           const p=j=>[(points[i+j]-ox)*map.tileWidth/m,(points[i+j+2]-oy)*map.tileHeight/m];
-          c.moveTo(...p(0));c.lineTo(...p(3));c.lineTo(...p(6));c.closePath();
+          surface.moveTo(...p(0));surface.lineTo(...p(3));surface.lineTo(...p(6));surface.closePath();
         }
-        c.fill();
+        c.fillStyle=colors[material];c.fill(surface);
       }
       c.strokeStyle='#29302d';c.lineWidth=3;c.beginPath();
       for(const {ends:[a,b]} of packet.cte.cliffs){
@@ -442,7 +444,18 @@ product.helpControls=`<section><h3>이동과 조준</h3><p>터치에서는 왼�
 <section><h3>화면 둘러보기</h3><p>전장이나 미니맵을 끌어 둘러보고, 휠 또는 두 손가락으로 확대합니다. 동행 초상을 누르면 그 동행으로 시야를 되돌립니다.</p></section>`;
 product.configure=function(App) {
   const P=App.prototype,mount=P.mount,launch=P.launch,cancel=P.cancelInput,charge=P.beginCharge,rest=P.showRest,title=P.showTitle;
-  const {renderBattleFrame,releaseCharge,stopBattle,flushBattleSave,retry,resultContinue}=P;
+  const {renderBattleFrame,releaseCharge,stopBattle,flushBattleSave,retry,resultContinue,updateAudio}=P;
+  function mixBattle(app){
+    const b=app.engine?.b;
+    updateTavernAudio(app,{stage:!app.training?b?.honroStage:0,battle:true,
+      silent:app.modal.classList.contains('open')||document.hidden});
+  }
+  P.updateAudio=function(...args){
+    const result=updateAudio.apply(this,args);
+    if(this.screen==='battle')mixBattle(this);
+    else if(this.screen!=='rest'&&this.screen!=='camp')updateTavernAudio(this);
+    return result;
+  };
   const continueCampaign=P.continue;
   const open=P.open,selectHero=P.selectHero,startTraining=P.startTraining;
   let selectingHero=false;
@@ -543,6 +556,7 @@ product.configure=function(App) {
   P.renderBattleFrame=function(...args){
     this.scene?.syncAim3d?.();
     const result=renderBattleFrame.apply(this,args);
+    mixBattle(this);
     const height=this.scene?.cteHeight,u=this.engine?.active;
     if(height&&u){
       const z=this.engine.actorWorld(u).z.toFixed(1)+' m';
@@ -608,7 +622,7 @@ product.configure=function(App) {
   P.launch=function(id=1,training=false,skill=null){
     if(product.cteEditorTest)return this.retry();
     if(!inAct(id)||training&&(id!==1||!product.world3d)){this.notify('탑뷰 1막은 소단의 동쪽 외문까지 이어집니다.');return;}
-    if(G.HonroCampaignEntry.defer(this,id,()=>this.launch(id,training,skill)))return;
+    if(G.HonroCampaignEntry.defer(this,id,()=>this.launch(id,training,skill),null,training?'practice':'campaign'))return;
     return launch.call(this,id,training,skill);
   };
   P.launchCteEditorTest=async function(){
@@ -644,7 +658,7 @@ product.configure=function(App) {
   P.startTraining=function(){
     if(!product.world3d){this.notify('허공터는 기본 Full 3D 주소에서 열 수 있습니다.');return;}
     if(!G.HonroSplitCampaign.allowLaunch(this,1,true))return;
-    if(G.HonroCampaignEntry.defer(this,1,()=>this.startTraining()))return;
+    if(G.HonroCampaignEntry.defer(this,1,()=>this.startTraining(),null,'practice'))return;
     return startTraining.call(this);
   };
   P.displayAngle=function(u){const a=u.angle*Math.PI/180,v=(this.scene?.directionProjection?.(u,bowPlane)||product.projection).forward(Math.cos(a),-Math.sin(a));return (Math.atan2(v.x,-v.y)*180/Math.PI+360)%360;};

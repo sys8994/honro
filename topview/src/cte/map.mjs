@@ -725,9 +725,22 @@ export function validatePlacementOverlap(placed,others) {
   return placed;
 }
 
+function mountedCteSupport(row,placements,doodads){
+  if(!row.mountTo)return null;
+  const prop=doodads[row.asset],mount=prop?.act1Model?.mount;
+  const parent=placements.find(p=>p.id===row.mountTo);
+  const valid=mount==='trunk'?parent?.asset?.startsWith('pine_'):mount==='eave'&&['hut','shed'].includes(parent?.asset);
+  check(valid&&!prop.movement&&!prop.projectile,row.id,'invalid visual mount');
+  const {x,y,zOffset,rotation=0,scale=1}=row;
+  check([x,y,zOffset,rotation,scale].every(finite)&&scale>=.55&&scale<=1.6&&zOffset>=.4&&zOffset<=2.6&&
+    Math.hypot(x-parent.x,y-parent.y)<=(mount==='trunk'?.65:3),row.id,'mount is outside its support');
+  const radius=Math.max(prop.rx/40,prop.ry/27.5)*scale;
+  return {...row,z:parent.z+zOffset,radius,visual:doodadVisual(prop,scale),blocksMovement:false,blocksProjectile:false};
+}
+
 /** Resolve a draft anchor against the current geometry and catalog. */
 export function resolveCtePlacement(row,{placements=[],placementIndex,...support}) {
-  const placed=resolveCteSupport(row,support);
+  const placed=mountedCteSupport(row,placements,support.doodads)??resolveCteSupport(row,support);
   return validatePlacementOverlap(placed,placementIndex?.query(placed)??placements);
 }
 
@@ -919,7 +932,7 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
     let support;
     const placed=attempt(row,'entities',()=>{
       claim(row,'entities');
-      support=supportFor(row);
+      support=mountedCteSupport(row,placements,doodads)??supportFor(row);
       placementCandidates?.push(support);
       return validatePlacementOverlap(support,placementIndex.query(support));
     });

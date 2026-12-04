@@ -1,7 +1,10 @@
 import {THREE} from '../characters/world-api.mjs';
 
 export const restObjectHeight={campfire:.44,practice:.76,departure:1.02};
+export const restMarkerHeight=(rest,role)=>rest.departure&&role==='departure' ? .80 : restObjectHeight[role];
 export const restFov=(aspect,zoom=1,minimum=.28)=>2*Math.atan(Math.max(minimum,.328/aspect)/zoom)*180/Math.PI;
+export const authoredRestFov=(pose,aspect,zoom=1,minimum=.28)=>pose?.fov?
+  2*Math.atan(Math.tan(pose.fov*Math.PI/360)/zoom)*180/Math.PI:restFov(aspect,zoom,minimum);
 
 // CTE locations and campaign anchors are XY metres. Support supplies height.
 export function compileRestMetadata(stage,locations,manifest,placements){
@@ -23,14 +26,16 @@ export function compileRestMetadata(stage,locations,manifest,placements){
     Math.hypot(route.at(-1)[0]-start[0],route.at(-1)[1]-start[1])>.02))throw Error(`Invalid rest departure route for ${id}`);
   const camera=source.camera;
   const validCamera=pose=>[pose.eye,pose.target].every(p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite))&&
-    Math.hypot(...pose.eye.map((value,index)=>value-pose.target[index]))>=.5;
+    Math.hypot(...pose.eye.map((value,index)=>value-pose.target[index]))>=.5&&
+    (pose.fov===undefined||pose.fov>=28&&pose.fov<=85);
   if(camera&&(!validCamera(camera)||camera.portrait&&!validCamera(camera.portrait)))throw Error(`Invalid rest camera for ${id}`);
   const roles=['campfire','practice','departure'],sockets=source.sockets??{};
   for(const [role,foot] of Object.entries(sockets)){
     if(!roles.includes(role)||!xy(foot)||!inside(foot))throw Error(`Invalid rest ${role} socket for ${id}`);
   }
-  const {innkeeper,lamps}=source;
+  const {innkeeper,lamps,seat}=source;
   if(innkeeper&&(!xy(innkeeper)||!inside(innkeeper)))throw Error(`Invalid innkeeper socket for ${id}`);
+  if(seat&&(!xy(seat)||!inside(seat)))throw Error(`Invalid seat socket for ${id}`);
   if(lamps&&(!Array.isArray(lamps)||lamps.length>3||lamps.some(p=>!Array.isArray(p)||
     p.length!==3||!p.every(Number.isFinite)||!inside(p.slice(0,2)))))throw Error(`Invalid rest lamps for ${id}`);
   const objects={},used=new Set();
@@ -39,7 +44,11 @@ export function compileRestMetadata(stage,locations,manifest,placements){
     if(!roles.includes(role)||!model||used.has(ref)||!inside([model.x,model.y]))throw Error(`Invalid rest ${role} for ${id}`);
     used.add(ref);objects[role]={id:ref,x:model.x,y:model.y,z:model.z,radius:model.radius};
   }
-  return {id,name:location.name,rect:[x,y,x+width,y+height],stage,center,direction,objects,sockets,start,route,camera,innkeeper,lamps};
+  const departure=source.departure?.version===2?source.departure:null;
+  if(departure&&(!route||!xy(departure.knot)||![departure.boundary,departure.discovery].every(Number.isFinite)||
+    departure.boundary<=0||departure.discovery<=departure.boundary))throw Error(`Invalid departure cues for ${id}`);
+  return {id,name:location.name,rect:[x,y,x+width,y+height],stage,center,direction,objects,sockets,start,route,
+    camera,innkeeper,lamps,seat,...(departure&&{departure:{boundary:departure.boundary,discovery:departure.discovery,knot:departure.knot}})};
 }
 
 export function placeMapRest(packet,spatial,classes){
@@ -62,7 +71,7 @@ export function placeMapRest(packet,spatial,classes){
     [0,-1],[0,1],[-1,0],[1,0],[-.7,1],[.7,1],[-.7,-1],[.7,-1]];
   const views=rest.camera?[[rest.camera,640,420],[rest.camera.portrait??rest.camera,333,720]].map(([pose,w,h])=>{
     const [x,y,z]=pose.eye,[tx,ty,tz]=pose.target;
-    const camera=new THREE.PerspectiveCamera(restFov(w/h,.86),w/h,.08,200);
+    const camera=new THREE.PerspectiveCamera(authoredRestFov(pose,w/h),w/h,.08,200);
     camera.position.set(x,z,y);camera.lookAt(tx,tz,ty);camera.updateMatrixWorld();
     return {camera,w,h,eye:{x,y,z},anchors:[]};
   }):[];
@@ -71,7 +80,7 @@ export function placeMapRest(packet,spatial,classes){
     return {x:THREE.MathUtils.clamp((p.x+1)*w/2,52,w-52),y:(1-p.y)*h/2,visible:Math.abs(p.x)<1&&p.z<1&&p.y>-.87&&p.y<.75};
   };
   function visible(foot,role){
-    const height=restObjectHeight[role];
+    const height=restMarkerHeight(rest,role);
     return views.every(view=>{
       const at=project(view,foot,height);
       return at.visible&&view.anchors.every(p=>Math.abs(p.x-at.x)>=58||Math.abs(p.y-at.y)>=49)&&
@@ -123,15 +132,15 @@ export function placeMapRest(packet,spatial,classes){
   if(innkeeper&&actors.has('archer')){
     const daybed=packet.placements.find(row=>row.id==='rest-01-platform'&&row.asset==='tavern-daybed');
     if(daybed){
-      const foot=floor(daybed.x-1.10,daybed.y-.04);
-      if(foot&&dryFoot(foot,.28)){
+      const socket=rest.seat??[daybed.x-1.10,daybed.y-.04],foot=floor(...socket);
+      if(foot&&(rest.seat?Math.hypot(daybed.x-foot.x,daybed.y-foot.y)<1.45:dryFoot(foot,.28))){
         tavernSeat={x:foot.x,y:foot.y,z:foot.z};
         tavernDaybed=daybed;
       }
     }
   }
   for(const [role,foot] of Object.entries(rest.objects)){
-    for(const view of views)view.anchors.push(project(view,foot,restObjectHeight[role]));
+    for(const view of views)view.anchors.push(project(view,foot,restMarkerHeight(rest,role)));
   }
   function object(role,across,ahead,radius){
     if(rest.objects[role])return rest.objects[role];
@@ -146,7 +155,7 @@ export function placeMapRest(packet,spatial,classes){
       candidates.sort((a,b)=>Math.hypot(...a)-Math.hypot(...b));
       foot=requireSite(findSite(origin,0,0,radius,candidates,role),role);
     }
-    for(const view of views)view.anchors.push(project(view,foot,restObjectHeight[role]));
+    for(const view of views)view.anchors.push(project(view,foot,restMarkerHeight(rest,role)));
     return foot;
   }
   const campfire=object('campfire',0,-.85,.54);
@@ -159,10 +168,14 @@ export function placeMapRest(packet,spatial,classes){
   return {rest,actors,forward,campfire,practice,departure,innkeeper,tavernSeat,tavernDaybed,route,floor};
 }
 
+function spanLength(a,b){return Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z);}
+export function departureLength(route){
+  return route.slice(1).reduce((length,point,i)=>length+spanLength(route[i],point),0);
+}
 export function sampleDeparture(route,meters,floor){
   let remaining=meters;
   for(let i=1;i<route.length;i++){
-    const a=route[i-1],b=route[i],dx=b.x-a.x,dy=b.y-a.y,run=Math.hypot(dx,dy);
+    const a=route[i-1],b=route[i],dx=b.x-a.x,dy=b.y-a.y,run=spanLength(a,b);
     if(remaining<=run||i===route.length-1){
       const t=Math.max(0,Math.min(1,remaining/run)),x=a.x+dx*t,y=a.y+dy*t;
       return {x,y,z:floor(x,y)?.z??a.z+(b.z-a.z)*t,heading:Math.atan2(dx,dy)};

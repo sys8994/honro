@@ -76,6 +76,8 @@ A02는 [제작 원본](../../../experiments/world-3d/act1-assets/prepare-ritual.
 
 ## 재현과 인계
 
+`soul-knot-rust`, `soul-knot-wine`, `soul-knot-violet`은 약 .40 × .13 × .42m의 혼로 자체 저작 끈 장식이다. 매듭 뒤 원점을 나무 표면에 붙이고 앞면 +Z가 산길을 보게 한다. CTE `mountTo`가 지지 ID와 부착 높이를 기록한다. 세 변형은 공용 메시와 각기 다른 바랜 재질색을 공유한다. 움직임·엄폐 판정은 받침 나무가 소유한다. [제작 원본](../../../topview/assets/source/act1/soul-knot.mjs) · [게임 GLB](../../../topview/assets/world3d/act1/soul-knot.glb) · [CTE 카탈로그](../../../topview/editable/terrain/doodads.json)
+
 다음 명령은 루트에서 실행한다. 희소 체크아웃에는 `topview`, `shared/assets`, `shared/data`, `web`, `experiments/world-3d/act1-assets`와 이 문서를 포함한다.
 
 ```powershell

@@ -224,26 +224,71 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       if(!layout)return null;
       const models=cast.map(([,kind])=>kind);
       if(layout.innkeeper)models.push('village_woman');
+      const entering=layout.rest.departure?Object.entries(packet.campaign.manifest.actorSites)
+        .filter(([,row])=>row.role==='E1'&&Array.isArray(row.site)):[];
+      models.push(...entering.map(([,row])=>row.kind));
       await Promise.all(models.map(kind=>actorLibrary.ensure(kind)));
       if(!host.isConnected)return null;
       mounted?.releaseWorld();restView?.release();
       const group=new THREE.Group(),sky=createSky();
       const actors=actorLibrary.create(group,terrain,projection);
       const battle={honroStage:map.meta.stage,round:1};
-      const stillLook={reducedMotion:{matches:true}};
+      const stillLook={reducedMotion:{matches:true}},arriving=[];
+      const walkingFocus={point:new THREE.Vector3(),floor:0,yaw:0};
+      let discovery;
       world.add(group);
       for(const [x,y,z] of layout.rest.lamps??[]){
         const glow=new THREE.PointLight(0xffaf61,6.3,3.1,2);
         glow.position.set(x,z,y);group.add(glow);
       }
+      for(const [id,{kind,site:[x,y]}] of entering){
+        const at=spatial.support(x,y,Infinity,p=>p.landable&&p.kind!=='water');
+        if(!at)continue;
+        const actor=actors.createEntry({id},kind);
+        actor.root.position.set(x,at.z,y);
+        actor.root.rotation.y=Math.atan2(layout.rest.start[0]-x,layout.rest.start[1]-y);
+        actor.root.visible=false;
+        arriving.push(actor);
+        if(kind==='stag'&&!discovery)discovery=actor.root.position.clone().add(new THREE.Vector3(0,1.15,0));
+      }
       screen.classList.add('ui2-rest-canvas');
       host.prepend(screen);
-      const view={layout,group,actors,renderer,canvas:screen,released:false,
-        render(lens,w,h,time){
+      const view={layout,group,actors,renderer,discovery,canvas:screen,released:false,
+        prepareEntry(lens){
+          if(view.released)return;
+          // The battlefield drops the tavern's point lights. Warm that shader
+          // variant on this renderer while the tavern still owns the canvas.
+          const lights=[];
+          group.traverse(node=>{if(node.isPointLight&&node.visible)lights.push(node);});
+          for(const light of lights)light.visible=false;
+          try{return renderer.compileAsync(world,lens);}
+          finally{for(const light of lights)light.visible=true;}
+        },
+        render(lens,w,h,time,blend,discover=false,walker,dt=0){
+          if(walker){
+            // Keep the actor readable when the walking camera passes behind a near bough.
+            walkingFocus.point.set(walker.x,walker.z+1.18,walker.y);
+            walkingFocus.floor=walker.z+.12;
+            walkingFocus.yaw=Math.atan2(lens.position.x-walker.x,lens.position.z-walker.y);
+            cutaway.update(lens.position,walkingFocus,1,.45,dt,stillLook.reducedMotion.matches);
+          }else cutaway.update(null,null);
+          stillLook.tavernBlend=blend;
+          for(const actor of arriving){
+            actor.root.visible=discover;
+            if(discover)actors.setPose(actor,{clip:'Idle',phase:time%1,active:false},time);
+          }
           terrain.update(time,false);
           propsReport.updateCamera?.(lens,h);
           lighting.render(lens,actors.entries,null,stillLook,battle,sky,time);
         },
+        clearEye(target,eye){
+          const hit=spatial.collision.sweep({x:target.x,y:target.z,z:target.y},
+            {x:eye.x,y:eye.z,z:eye.y},.14);
+          if(hit)eye.lerpVectors(target,eye,Math.max(.25,hit.t-.055));
+          const floor=spatial.support(eye.x,eye.z,Infinity,p=>p.landable);
+          if(floor)eye.y=Math.max(eye.y,floor.z+.42);
+        },
+        stats:()=>lighting.stats(),
         entryLens(foot,w,h){
           const point=terrain.legacy(new THREE.Vector3(foot.x,foot.z,foot.y));
           const p=projection.forward(point.x,point.y);
@@ -254,6 +299,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         release(handoff=false){
           if(view.released)return;
           view.released=true;
+          cutaway.update(null,null);
           actors.dispose();group.removeFromParent();sky.dispose();
           screen.classList.remove('ui2-rest-canvas');
           if(!handoff)screen.remove();
@@ -833,8 +879,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const lens=this.currentLens(),ui=this.ctx,{d}=this.viewport;
       const {w,h}=lens,pixelRatio=Math.min(1.45,d,Math.max(1,Math.sqrt(1750000/(w*h))));
       if(renderer.domElement.width!==Math.floor(w*pixelRatio)||renderer.domElement.height!==Math.floor(h*pixelRatio)){
-        renderer.setPixelRatio(pixelRatio);
-        renderer.setSize(w,h,false);
+        renderer.setDrawingBufferSize(w,h,pixelRatio);
       }
       const start=performance.now();
       const time=this.reducedMotion.matches?0:this.time;

@@ -1,56 +1,155 @@
-const buffers=new WeakMap();
+// Regional ambience and contact Foley share the game's effects mixer. Only
+// Chapter 1 selects these regional profiles. The contact sounds are common.
+const directory=new URL('../assets/sound/yeonmok/',import.meta.url);
+const recordings=['evening','canopy','fire','branch','gust','far-animal','sparse-cricket'];
+const steps=[1,2,3,4,5].map(n=>'step-'+n);
+const safe={evening:.19,canopy:.022,fire:.18};
+const ominous={evening:0,canopy:.31,fire:0};
+const woodland=['branch','gust','sparse-cricket','gust'];
+const files=new Map();
+const decoded=new WeakMap();
+const sessions=new WeakMap();
+const clamp=(n,lo=0,hi=1)=>Math.max(lo,Math.min(hi,n));
+const smooth=(a,b,v)=>{const x=clamp((v-a)/(b-a));return x*x*(3-2*x);};
 
-function ambientBuffers(context){
-  if(buffers.has(context))return buffers.get(context);
-  const rate=context.sampleRate,length=rate*5;
-  const fire=context.createBuffer(1,length,rate),wind=context.createBuffer(1,length,rate);
-  const close=fire.getChannelData(0),far=wind.getChannelData(0);
-  let seed=24012,low=0,mid=0,crackle=0;
-  for(let i=0;i<length;i++){
-    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-    const n=seed/2147483648-1;
-    low+=(n-low)*.011;
-    mid+=(n-mid)*.07;
-    crackle=crackle*.964+(n>.998?.13:0);
-    const blend=Math.min(1,i/(rate*.012),(length-1-i)/(rate*.012));
-    close[i]=(mid*.12+(n-mid)*crackle)*blend;
-    far[i]=(low*.72+mid*.11)*(.56+.40*Math.sin(i/length*Math.PI*2)**2)*blend;
+function bytes(id){
+  if(!files.has(id))files.set(id,fetch(new URL(id+'.mp3',directory)).then(response=>{
+    if(!response.ok)throw Error(`Sound ${id} (${response.status})`);
+    return response.arrayBuffer();
+  }).catch(error=>{files.delete(id);throw error;}));
+  return files.get(id);
+}
+function samples(audio,ids){
+  const context=audio?.context;
+  if(!context)return;
+  if(!decoded.has(context))decoded.set(context,new Map());
+  const bank=decoded.get(context);
+  for(const id of ids){
+    if(bank.has(id))continue;
+    bank.set(id,null);
+    bytes(id).then(data=>context.decodeAudioData(data.slice(0))).then(buffer=>bank.set(id,buffer)).catch(error=>{
+      bank.set(id,false);
+      console.warn(error);
+    });
   }
-  const result=[fire,wind];buffers.set(context,result);return result;
+  return bank;
+}
+function voice(audio,buffer,volume,{loop=false,rate=1,pan=0}={}){
+  const {context,master}=audio,source=context.createBufferSource(),gain=context.createGain();
+  const stereo=pan&&context.createStereoPanner?context.createStereoPanner():null;
+  source.buffer=buffer;source.loop=loop;source.playbackRate.value=rate;
+  gain.gain.value=volume;source.connect(gain);
+  if(stereo){stereo.pan.value=pan;gain.connect(stereo);stereo.connect(master);}
+  else gain.connect(master);
+  source.start();
+  return {source,gain,stop(){try{source.stop();}catch{}},disconnect(){
+    source.disconnect();gain.disconnect();stereo?.disconnect();
+  }};
+}
+function session(app){
+  if(!sessions.has(app))sessions.set(app,{beds:new Map(),short:new Set(),lastMix:-Infinity,
+    lastStep:-Infinity,step:0,cues:new Set(),time:0,next:12,animal:59,previous:null,state:'off'});
+  return sessions.get(app);
+}
+function fade(voice,goal,until){
+  if(Math.abs(goal-voice.goal)<.002)return;
+  const {gain,source}=voice,param=gain.gain,now=source.context.currentTime;
+  if(param.cancelAndHoldAtTime)param.cancelAndHoldAtTime(now);
+  else{const at=param.value;param.cancelScheduledValues(now);param.setValueAtTime(at,now);}
+  param.linearRampToValueAtTime(goal,now+until);voice.goal=goal;
+}
+function clearBeds(s){
+  for(const v of s.beds.values()){
+    fade(v,0,.12);
+    v.source.stop(v.source.context.currentTime+.14);
+  }
+  s.beds.clear();
+}
+function oneShot(app,id,gain,pan,rate=1){
+  const a=app.audio,buffer=decoded.get(a?.context)?.get(id),s=session(app);
+  if(!buffer||a.context.state!=='running'||!a.enabled||a.volume<=0||document.hidden||s.short.size>=4)return false;
+  const playback=voice(a,buffer,gain,{pan,rate});
+  s.short.add(playback);
+  playback.source.onended=()=>{s.short.delete(playback);playback.disconnect();};
+  return true;
+}
+function stopShort(s){for(const v of s.short)v.stop();s.short.clear();}
+function bedMix(app,s,gains,now){
+  const a=app.audio,bank=samples(a,recordings);
+  if(document.hidden||!a?.enabled||a.volume<=0||a.context?.state!=='running'){
+    clearBeds(s);stopShort(s);return;
+  }
+  if(now-s.lastMix<75)return;
+  s.lastMix=now;
+  for(const id of Object.keys(safe)){
+    const value=gains[id];
+    let current=s.beds.get(id);
+    const source=bank?.get(id);
+    if(!current&&value>0&&source){
+      current=voice(a,source,0,{loop:true});current.goal=0;
+      current.source.onended=current.disconnect;
+      s.beds.set(id,current);
+    }
+    if(current)fade(current,value,.105);
+  }
 }
 
-export function tavernAmbience(audio){
-  let voices;
-  return {
-    update(meters,silent){
-      const context=audio?.context;
-      if(context?.state!=='running'||!audio.master)return;
-      if(!voices){
-        voices=ambientBuffers(context).map(buffer=>{
-          const source=context.createBufferSource(),gain=context.createGain();
-          source.buffer=buffer;source.loop=true;gain.gain.value=0;
-          source.connect(gain);gain.connect(audio.master);source.start();
-          return {source,gain,target:0};
-        });
+export function prewarmTavern(app){
+  for(const id of [...recordings,...steps])bytes(id).catch(()=>{});
+  samples(app.audio,[...recordings,...steps]);
+}
+
+export function footContact(app,actor,stepIndex,pan=0,gain=1){
+  if(!app||app.modal?.classList.contains('open')||!Number.isInteger(stepIndex))return;
+  const s=session(app),now=performance.now();
+  if(now-s.lastStep<86)return;
+  samples(app.audio,steps);
+  const id=steps[(s.step+(actor?.length??0))%steps.length];
+  if(oneShot(app,id,.36*gain,clamp(pan,-.52,.52),.96+(s.step*19%9)*.01)){
+    s.step++;s.lastStep=now;
+  }
+}
+
+export function updateTavernAudio(app,{stage=0,distance=0,boundary=10.5,walking=false,fireDistance=0,battle=false,skipped=false,silent=false,now=performance.now()}={}){
+  const s=session(app);
+  if(skipped)stopShort(s);
+  if(stage!==1){
+    if(s.state!=='off'){clearBeds(s);stopShort(s);s.state='off';s.cues.clear();s.time=0;s.lastMix=-Infinity;}
+    return;
+  }
+  const mode=battle?'battle':walking?'walking':'rest';
+  if(mode==='rest'&&s.state!=='rest'){s.cues.clear();s.time=0;s.next=12;s.animal=59;}
+  const seconds=(distance-boundary)/1.5;
+  const warmth=battle?0:1-clamp(seconds/3);
+  const forest=battle?1:smooth(4.65,8.9,seconds);
+  const fire=safe.fire*(1-smooth(1.8,10.2,fireDistance));
+  if(silent||document.hidden){
+    if(s.state!==mode||s.previous!==null){clearBeds(s);stopShort(s);s.previous=null;}
+  }else{
+    bedMix(app,s,{evening:safe.evening*warmth,canopy:safe.canopy*warmth+ominous.canopy*forest,
+      fire:battle?0:fire},now);
+    if(walking)for(const [at,id,gain,pan] of [[8.1,'branch',.26,-.38],[10.8,'gust',.20,.21],
+      [12.2,'far-animal',.26,.34],[15.1,'sparse-cricket',.14,-.29]]){
+      // Only play newly reached cues. A backgrounded tab or a hold-skip
+      // never catches up on a stack of expired sounds.
+      if(seconds<at||s.cues.has(id))continue;
+      s.cues.add(id);
+      if(seconds-at<.55)oneShot(app,id,gain,pan);
+    }
+    if(battle){
+      if(s.state!=='battle'){s.time=0;s.next=11;s.animal=53;}
+      if(s.previous!==null)s.time+=Math.min(.20,Math.max(0,(now-s.previous)/1000));
+      if(s.time>=s.next){
+        const i=Math.floor(s.next)%woodland.length;
+        oneShot(app,woodland[i],i===2?.095:.16,Math.sin(s.next)*.48);
+        s.next+=9+Math.random()*15;
       }
-      const outside=Math.min(1,Math.max(0,(meters-2.2)/6.8));
-      const targets=silent?[0,0]:[.20*(1-outside),.020+.22*outside];
-      for(const [index,voice] of voices.entries()){
-        const target=targets[index];
-        if(target!==0&&Math.abs(target-voice.target)<.005||target===voice.target)continue;
-        voice.target=target;
-        voice.gain.gain.setTargetAtTime(target,context.currentTime,.25);
+      if(s.time>=s.animal){
+        oneShot(app,'far-animal',.16,-.39);
+        s.animal+=36+Math.random()*34;
       }
-    },
-    stop(){
-      if(!voices)return;
-      for(const {source,gain} of voices){
-        const now=source.context.currentTime;
-        gain.gain.setTargetAtTime(0,now,.075);
-        source.onended=()=>{source.disconnect();gain.disconnect();};
-        source.stop(now+.29);
-      }
-      voices=undefined;
-    },
-  };
+    }
+    s.previous=now;
+  }
+  s.state=mode;
 }

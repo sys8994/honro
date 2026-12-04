@@ -70,10 +70,14 @@ export function placeWrist(arm,elbow,hand,wristTarget,pole){
 
 // Keep the draw hand outside the rib cage. The left arm follows the riser,
 // and the string and held arrow follow the grip without moving combat's shot.
-export function anchorSeoloDraw(entry,weight){
-  if(weight<=0)return;
-  const bones=entry.archeryBones??=['clavicle_r','upperarm_r','lowerarm_r','hand_r','index_02_r',
+function archeryRig(entry){
+  return entry.archeryBones??=['clavicle_r','upperarm_r','lowerarm_r','hand_r','index_02_r',
     'head','Nock','Arrow','Bow','upperarm_l','lowerarm_l','hand_l'].map(name=>entry.rig.getObjectByName(name));
+}
+
+export function anchorSeoloDraw(entry,weight,releasePhase){
+  if(weight<=0)return;
+  const bones=archeryRig(entry);
   if(bones.some(bone=>!bone))return;
   const [shoulder,arm,elbow,hand,finger,head,nock,arrow,bow,leftArm,leftElbow,leftHand]=bones;
   entry.cutsceneRestore=[];
@@ -82,12 +86,23 @@ export function anchorSeoloDraw(entry,weight){
   const facing=rotation(entry.root),palm=point(hand);
   const nockAt=point(nock),bowAt=point(bow),arrowAt=point(arrow);
   const cheek=point(head).add(new THREE.Vector3(-.117,-.078,.043).applyQuaternion(facing));
-  const anchor=nockAt.clone().lerp(cheek,weight);
+  const releasing=releasePhase!==undefined;
+  const alongShaft=bowAt.clone().sub(cheek).normalize();
+  if(releasing){
+    const follow=THREE.MathUtils.smoothstep(releasePhase,0,.30);
+    cheek.addScaledVector(alongShaft,-.13*follow);
+    cheek.y-=.034*follow;
+  }
+  const anchor=(releasing?point(finger):nockAt).lerp(cheek,weight);
   const wrist=palm.clone().add(anchor).sub(point(finger));
   const rightPole=point(elbow).sub(point(arm)).normalize()
     .lerp(new THREE.Vector3(-.81,.15,-.63).applyQuaternion(facing),weight*.84);
   shoulder.rotateY(-.10*weight);shoulder.updateWorldMatrix(true,true);
   placeWrist(arm,elbow,hand,wrist,rightPole);
+
+  // Release retains the clip's untethered string and bow. Only the draw
+  // hand follows through, then the authored recovery pose takes over.
+  if(releasing)return;
 
   const contact=point(finger);
   const drawOffset=contact.clone().sub(nockAt);
@@ -106,17 +121,35 @@ export function anchorSeoloDraw(entry,weight){
   arrow.quaternion.copy(rotation(arrow.parent).invert().multiply(arrowRotation));
 }
 
+export function guideSeoloRecovery(entry,phase){
+  const [,arm,elbow,hand]=archeryRig(entry);
+  const chest=entry.rig.getObjectByName('spine_02');
+  if(!arm||!elbow||!hand||!chest)return;
+  const chestAt=point(chest),wrist=point(hand),facing=rotation(entry.root);
+  // Let the returning hand pass around the coat before it drops to the belt.
+  const out=new THREE.Vector3(-1,0,0).applyQuaternion(facing);
+  const beside=wrist.clone().sub(chestAt).dot(out);
+  const guide=THREE.MathUtils.smoothstep(phase,0,.13)*(1-THREE.MathUtils.smoothstep(phase,.46,.91));
+  const move=Math.max(0,.25-beside)*guide;
+  if(move<.006)return;
+  const pole=new THREE.Vector3(-.88,.08,-.40).applyQuaternion(facing);
+  entry.cutsceneRestore??=[];
+  for(const bone of [arm,elbow,hand])keep(entry,bone);
+  placeWrist(arm,elbow,hand,wrist.addScaledVector(out,move),pole);
+}
+
 function legRig(entry){
   const rig=entry.rig;
   return entry.cutsceneRest??={pelvis:rig.getObjectByName('pelvis'),legs:['l','r'].map(side=>
     ['thigh','calf','foot'].map(joint=>rig.getObjectByName(joint+'_'+side)))};
 }
 
-function placePelvis(entry,at){
+function placePelvis(entry,at,plant){
   const {pelvis,legs}=legRig(entry);
   if(!pelvis||legs.some(leg=>leg.some(bone=>!bone)))return;
   const feet=legs.map(([hip,knee,ankle])=>({at:point(ankle),quaternion:rotation(ankle),
     thigh:point(hip).distanceTo(point(knee)),shin:point(knee).distanceTo(point(ankle))}));
+  if(plant)feet[plant.side].at.lerp(plant.at,plant.weight);
   const forward=new THREE.Vector3(0,0,1).applyQuaternion(rotation(entry.root));
   keep(entry,pelvis);
   pelvis.position.copy(pelvis.parent.worldToLocal(at));
@@ -139,8 +172,8 @@ function placePelvis(entry,at){
 
 // Damp the vertical hip beat of the authored in-place loop while retaining
 // the two sampled ankle positions and floor contact through the leg chain.
-export function steadyWalk(entry){
-  const {pelvis}=legRig(entry);
+export function steadyWalk(entry,{phase=0,meters,floor}={}){
+  const {pelvis,legs}=legRig(entry);
   if(!pelvis)return;
   if(entry.walkPelvisCenter===undefined){
     const track=entry.model.clips.get('Walk')?.tracks.find(row=>row.name==='pelvis.position');
@@ -153,8 +186,32 @@ export function steadyWalk(entry){
   if(!entry.walkPelvisCenter)return;
   const at=point(pelvis),center=pelvis.parent.localToWorld(entry.walkPelvisCenter.clone());
   at.y+=THREE.MathUtils.clamp((center.y-at.y)*.48,-.035,.035);
-  entry.cutsceneRestore=[];
-  placePelvis(entry,at);
+  let plant,contact;
+  // The four authored Walk loops have left and right contact around phases
+  // .96 and .46. Starting a loop midway must keep the authored support side.
+  const cycle=(phase+.04)%1;
+  const last=entry.walkLock,half=Math.floor(cycle*2),fraction=cycle*2-half;
+  if(floor&&Number.isFinite(meters)&&legs.every(leg=>leg[2])){
+    const turn=last&&Math.abs(Math.sin((entry.root.rotation.y-last.yaw)*.5));
+    const advance=last?meters-last.meters:0;
+    const reset=!last||turn>.32||advance<0||advance>.48;
+    if(reset||last.half!==half){
+      const feet=legs.map(([, ,ankle])=>point(ankle)),sample=feet.map(at=>floor(at.x,at.z));
+      const height=feet.map((at,i)=>at.y-(sample[i]?.z??entry.root.position.y));
+      const side=half;
+      if(!reset&&advance>.006&&sample[side])contact=half;
+      entry.walkLock={half,side,at:feet[side],yaw:entry.root.rotation.y,meters};
+      if(sample[side])entry.walkLock.at.y=sample[side].z+THREE.MathUtils.clamp(height[side],.045,.16);
+    }else{
+      last.meters=meters;
+    }
+    const lock=entry.walkLock,foot=point(legs[lock.side][2]);
+    const weight=THREE.MathUtils.smoothstep(fraction,0,.13)*(1-THREE.MathUtils.smoothstep(fraction,.58,.96));
+    if(foot.distanceToSquared(lock.at)<.29**2&&weight>.01)plant={...lock,weight:weight*.84};
+  }else entry.walkLock=null;
+  entry.cutsceneRestore??=[];
+  placePelvis(entry,at,plant);
+  return contact;
 }
 
 export function setCutscenePose(entry,name,weight,rest=0,seated=false){
@@ -170,7 +227,7 @@ export function setCutscenePose(entry,name,weight,rest=0,seated=false){
     entry.root.updateMatrixWorld(true);
     grip.copy(wrist.matrixWorld).invert().multiply(tool.matrixWorld);
   }
-  entry.cutsceneRestore=[];
+  entry.cutsceneRestore??=[];
   if(rest>0){
     const {pelvis}=legRig(entry);
     if(pelvis){
