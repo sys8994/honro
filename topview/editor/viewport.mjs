@@ -23,15 +23,23 @@ const color={grid:0xeee1ad,brush:0x87e5d3,invalid:0xf4685d,selection:0xffdd79,
   flood:0x63c5f4,flow:0x9ff6ed};
 
 function cellGeometry(packet) {
-  const cells=new Map(),width=packet.cte.grid.width;
+  const cells=new Map(),{width,cellMeters,origin}=packet.cte.grid;
   for(const group of packet.collision.surfaces){
     if(group.kind!=='ground')continue;
     for(let i=0;i<group.points.length;i+=9){
       const parts=group.triangleIds[i/9].split('/');
-      const index=Number(parts.at(-2)),half=Number(parts.at(-1));
-      if(!cells.has(index))cells.set(index,{x:index%width,y:Math.floor(index/width),triangles:[]});
+      const index=Number(parts.at(-2));
+      if(!cells.has(index))cells.set(index,{x:index%width,y:Math.floor(index/width),triangles:[],sides:[[],[],[],[]]});
+      const cell=cells.get(index);
       const face=[0,3,6].map(n=>({x:group.points[i+n],y:group.points[i+n+1],z:group.points[i+n+2]}));
-      cells.get(index).triangles[half]=face;
+      cell.triangles.push(face);
+      const left=origin[0]+cell.x*cellMeters,top=origin[1]+cell.y*cellMeters;
+      const boundaries=[['y',top],['x',left+cellMeters],['y',top+cellMeters],['x',left]];
+      for(let j=0;j<3;j++){
+        const a=face[j],b=face[(j+1)%3];
+        for(const [side,[axis,value]] of boundaries.entries())if(Math.abs(a[axis]-value)<1e-7&&Math.abs(b[axis]-value)<1e-7)
+          cell.sides[side].push([a,b]);
+      }
     }
   }
   return cells;
@@ -376,12 +384,13 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     const depthPolicy=Number.isFinite(packet.cte.waterDepthLimit);
     const spacing=Math.max(1,Math.ceil(40/(cellMeters*wh/span)));
     for(const [index,cell] of cells){
-      const [a,b,c]=cell.triangles[0],d=cell.triangles[1][2];
       if(settings.grid){
         const above=cells.get(index-width),left=cell.x>0?cells.get(index-1):null;
-        if(a.z!==above?.triangles[1][2].z||b.z!==above?.triangles[0][2].z)segment(edges,a,b);
-        if(a.z!==left?.triangles[0][1].z||d.z!==left?.triangles[0][2].z)segment(edges,d,a);
-        segment(edges,b,c);segment(edges,c,d);
+        for(const [side,segments] of cell.sides.entries()){
+          const other=side===0?above?.sides[2]:side===3?left?.sides[1]:null;
+          const same=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)<1e-7;
+          for(const [a,b] of segments)if(!other?.some(([c,d])=>same(a,d)&&same(b,c)))segment(edges,a,b);
+        }
       }
       if(settings.walk||settings.heights){
         const x=origin[0]+(cell.x+.5)*cellMeters,y=origin[1]+(cell.y+.5)*cellMeters;
@@ -659,12 +668,9 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     const members=new Set(footprint.map(({x,y})=>cellKey(x,y)));
     for(const {x,y} of footprint){
       const cell=cells.get(y*width+x);
-      const [a,b,c]=cell.triangles[0],d=cell.triangles[1][2];
       for(const tri of cell.triangles)for(const pt of tri)put(paint,pt,.045);
-      if(!members.has(cellKey(x,y-1)))segment(border,a,b);
-      if(!members.has(cellKey(x+1,y)))segment(border,b,c);
-      if(!members.has(cellKey(x,y+1)))segment(border,c,d);
-      if(!members.has(cellKey(x-1,y)))segment(border,d,a);
+      for(const [side,[dx,dy]] of [[0,-1],[1,0],[0,1],[-1,0]].entries())
+        if(!members.has(cellKey(x+dx,y+dy)))for(const [a,b] of cell.sides[side])segment(border,a,b);
     }
     tintFaces(brushLayer,paint,tint,.17);lines(brushLayer,border,tint,.85);
     const ghost=overlay.ghost;

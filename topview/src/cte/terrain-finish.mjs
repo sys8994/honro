@@ -34,12 +34,62 @@ function paintNeighborhoods(paint,width,height) {
 
 /** Build a rendering-only material field from the authored faces. */
 export function cteTerrainFinish(packet) {
-  const {width,height,origin,cellMeters}=packet.cte.grid;
+  const {grid:{width,height,origin,cellMeters},voidMask,cliffs}=packet.cte;
   const [ox,oy]=origin;
   const textureWidth=Math.min(256,width*height);
   const textureHeight=Math.ceil(width*height/textureWidth);
   const paint=new Uint8Array(textureWidth*textureHeight*4);
-  const ground={positions:[],fields:[]},steep={positions:[],fields:[]};
+  const batch=()=>({positions:[],fields:[],indices:[],normalRows:[],vertices:new Map()});
+  const ground=batch(),steep=batch();
+  // Blocking bits mark the two independent faces of an authored wall.
+  for(const {ends:[a,b]} of cliffs) {
+    const x=Math.round((a[0]-ox)/cellMeters),y=Math.round((a[1]-oy)/cellMeters);
+    const i=(y*width+x)*4+1;
+    if(a[0]===b[0]){
+      paint[i]|=1;
+      paint[i-4]|=2;
+    }else{
+      paint[i]|=4;
+      paint[i-width*4]|=8;
+    }
+  }
+  const fans=new Map(),normalRows=new Map();
+  const directions=[[-1,0,1],[1,0,2],[0,-1,4],[0,1,8]];
+  function connectedFan(x,y,cellX,cellY) {
+    const gx=2*(x-ox)/cellMeters,gy=2*(y-oy)/cellMeters;
+    const ux=Math.round(gx),uy=Math.round(gy);
+    const lattice=Math.abs(gx-ux)<1e-7&&Math.abs(gy-uy)<1e-7;
+    const ix=Math.round(gx/2),iy=Math.round(gy/2);
+    const onX=Math.abs(gx-2*ix)<1e-7,onY=Math.abs(gy-2*iy)<1e-7;
+    const cell=cellY*width+cellX;
+    const left=onX?ix-1:cellX,right=onX?ix:cellX;
+    const top=onY?iy-1:cellY,bottom=onY?iy:cellY;
+    const vertex=lattice?((2*width+1)*uy+ux)*4:null;
+    const member=cellX-left+2*(cellY-top);
+    if(!onX&&!onY)return lattice?vertex:cell;
+    const boundary=lattice?vertex:`${left},${top}/${right},${bottom}/`;
+    const address=boundary+member;
+    const cached=fans.get(address);
+    if(cached!==undefined)return cached;
+    // Interior vertices in a full, connected neighborhood have one fan.
+    if(left>=0&&top>=0&&right<width&&bottom<height&&
+      !voidMask[top*width+left]&&!voidMask[top*width+right]&&!voidMask[bottom*width+left]&&!voidMask[bottom*width+right]&&
+      !(paint[(top*width+left)*4+1]&((onX?2:0)|(onY?8:0)))&&
+      !(onY&&paint[(top*width+right)*4+1]&8)&&!(onX&&paint[(bottom*width+left)*4+1]&2))
+      return lattice?vertex:top*width+left;
+    const pending=[[cellX,cellY]],seen=new Set([cell]);
+    for(const [cx,cy] of pending)for(const [dx,dy,wall] of directions){
+      const nx=cx+dx,ny=cy+dy,next=ny*width+nx;
+      if(nx<Math.max(0,left)||nx>Math.min(width-1,right)||ny<Math.max(0,top)||ny>Math.min(height-1,bottom)||
+        voidMask[next]||seen.has(next)||(paint[(cy*width+cx)*4+1]&wall))continue;
+      seen.add(next);
+      pending.push([nx,ny]);
+    }
+    const fan=Math.min(...seen);
+    const value=lattice?vertex+fan%width-left+2*(Math.floor(fan/width)-top):fan;
+    for(const cell of seen)fans.set(boundary+(cell%width-left+2*(Math.floor(cell/width)-top)),value);
+    return value;
+  }
   for(const [material,key] of GROUND_MATERIALS.entries()) {
     const positions=packet.surfaces[key]??[];
     const fields=packet.surfaceFields[key];
@@ -53,23 +103,39 @@ export function cteTerrainFinish(packet) {
       const ux=bx-ax,uy=by-ay,uz=bz-az,vx=cx-ax,vy=cy-ay,vz=cz-az;
       const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
       const target=ny*ny<=cliffNormal*(nx*nx+ny*ny+nz*nz)?steep:ground;
-      for(let k=0;k<9;k++)target.positions.push(positions[i+k]);
-      for(let k=0;k<12;k++)target.fields.push(fields[j+k]);
+      for(let k=0;k<3;k++){
+        const p=i+k*3,f=j+k*4;
+        const px=positions[p],py=positions[p+1],pz=positions[p+2];
+        const fan=connectedFan(px,pz,x,y);
+        const halfX=2*(px-ox)/cellMeters,halfY=2*(pz-oy)/cellMeters;
+        const regular=Math.abs(halfX-Math.round(halfX))<1e-7&&Math.abs(halfY-Math.round(halfY))<1e-7;
+        const normalKey=regular?fan:`${Math.round(px*1e7)},${Math.round(py*1e7)},${Math.round(pz*1e7)}/${fan}`;
+        // CTE's ground attributes are uniform. Preserve distinct vertices if
+        // a future packet supplies different fields at the same position.
+        const vertexKey=fields[f]||fields[f+1]||fields[f+2]||fields[f+3]
+          ?`${normalKey}/${fields[f]},${fields[f+1]},${fields[f+2]},${fields[f+3]}`:normalKey;
+        let normal=normalRows.get(normalKey);
+        if(!normal)normalRows.set(normalKey,normal=[0,0,0]);
+        normal[0]+=nx;
+        normal[1]+=ny;
+        normal[2]+=nz;
+        let index=target.vertices.get(vertexKey);
+        if(index===undefined){
+          index=target.positions.length/3;
+          target.vertices.set(vertexKey,index);
+          target.positions.push(px,py,pz);
+          target.fields.push(fields[f],fields[f+1],fields[f+2],fields[f+3]);
+          target.normalRows.push(normal);
+        }
+        target.indices.push(index);
+      }
     }
   }
-  // Blocking bits in the second channel mark the two independent faces of an
-  // authored wall and keep textures from bleeding between the upper and lower banks.
-  for(const {ends:[a,b]} of packet.cte.cliffs) {
-    const x=Math.round((a[0]-ox)/cellMeters),y=Math.round((a[1]-oy)/cellMeters);
-    const i=(y*width+x)*4+1;
-    if(a[0]===b[0]){
-      paint[i]|=1;
-      paint[i-4]|=2;
-    }else{
-      paint[i]|=4;
-      paint[i-width*4]|=8;
-    }
-  }
+  const finish=({positions,fields,indices,normalRows})=>({positions,fields,indices,
+    normals:normalRows.flatMap(([x,y,z])=>{
+      const length=Math.hypot(x,y,z)||1;
+      return [x/length,y/length,z/length];
+    })});
   paintNeighborhoods(paint,width,height);
-  return {ground,steep,paint,textureWidth,textureHeight};
+  return {ground:finish(ground),steep:finish(steep),paint,textureWidth,textureHeight};
 }

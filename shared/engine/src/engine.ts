@@ -1059,10 +1059,12 @@ export class Engine {
     iceGourdReady(){return iceGourdReady(this);}
     detonateIceGourd(){return detonateIceGourd(this);}
     projectileDamage(p?:Projectile){return !!p&&Number.isFinite(p.id)&&!p.body&&p.mode!=='stake';}
-    hurt(u:Unit,amount:number,owner:string,direct=false,p?:Projectile,source?:Vec,damageSource:'normal'|'salheun'|'environment'|'eaterTransfer'='normal',damageSkill?:string,provenance?:Partial<Projectile>){u=monsterRedirect(this,u,owner);const origin=p||provenance,skill=origin?.skill||damageSkill||this.audioContext?.skill||(this.unit(owner)?.summoned?(this.unit(owner) as any).honroReportSkill:'')||'';return this.audioScope(owner,skill,origin?.shot??this.b.shot,()=>{const before=u.hp+u.shield;this.applyHit(u,amount,owner,direct,p,source,damageSource,damageSkill,provenance);if(damageSource==='normal'&&u.hp+u.shield<before)this.skillSound('hit',owner,skill,origin?.shot,u.id,!!origin?.autonomous);if(before>0&&u.dead&&u.summoned)this.skillSound('depart',u.summonOwner,(u as any).honroReportSkill,undefined,u.id);},!!origin?.autonomous);}
+    resolvedHit(_u:Unit,_owner:string,_skill:string,_direct:boolean,_attack?:Partial<Projectile>,_source?:Vec){}
+    hurt(u:Unit,amount:number,owner:string,direct=false,p?:Projectile,source?:Vec,damageSource:'normal'|'salheun'|'environment'|'eaterTransfer'='normal',damageSkill?:string,provenance?:Partial<Projectile>){u=monsterRedirect(this,u,owner);const origin=p||provenance,skill=origin?.skill||damageSkill||this.audioContext?.skill||(this.unit(owner)?.summoned?(this.unit(owner) as any).honroReportSkill:'')||'';return this.audioScope(owner,skill,origin?.shot??this.b.shot,()=>{const before=u.hp+u.shield;this.applyHit(u,amount,owner,direct,p,source,damageSource,damageSkill,provenance);if(damageSource==='normal'&&u.hp+u.shield<before){this.resolvedHit(u,owner,skill,direct,origin,source);this.skillSound('hit',owner,skill,origin?.shot,u.id,!!origin?.autonomous);}if(before>0&&u.dead&&u.summoned)this.skillSound('depart',u.summonOwner,(u as any).honroReportSkill,undefined,u.id);},!!origin?.autonomous);}
     private applyHit(u: Unit, amount: number, owner: string, direct = false, p?: Projectile, source?: Vec,damageSource:'normal'|'salheun'|'environment'|'eaterTransfer'='normal',damageSkill?:string, provenance?:Partial<Projectile>) {
         if (u.dead || amount <= 0 || (damageSource!=='eaterTransfer'&&!this.attackAllows(u,owner,p||provenance)))
             return;
+        const physicalDamage=damageSource==='environment'&&provenance?.hpxImpact===true;
         const rawSrc = this.unit(owner), src = this.creditUnit(rawSrc);
         if(damageSource==='normal'&&direct&&rawSrc&&gearAlly(this,u,rawSrc,p||provenance||{}))return;
         // Persistent ticks have no physical projectile/direct/source argument.
@@ -1131,7 +1133,7 @@ export class Engine {
         if(attack&&equipmentActor(rawSrc)&&(p||provenance)?.equipment?.vector&&!((p||provenance) as any).echoSource&&!((p||provenance) as any).keeperReturned)attack=(p||provenance)!.equipment!.vector!;
         const existence=attack?existenceMultiplier(attack,u,rawSrc||src):1;
         const layers=calculateDamage({skillDamage:dmg/(preCondition*criticalMultiplier),conditionBonuses,criticalMultiplier,existenceMultiplier:existence,defenseMultiplier});
-        dmg=damageSource==='eaterTransfer'?amount:layers.finalDamage;let contributionDamageLimit=Infinity;
+        dmg=damageSource==='eaterTransfer'||physicalDamage?amount:layers.finalDamage;let contributionDamageLimit=Infinity;
         if (p?.child && !newSkill(p) && p.mode!=='convergeSpirit') {
             const key = p.shot + ':' + (p.repeatIndex||0) + ':' + u.id;
             const legacyId=SKILLS[p.skill]?.legacyId||p.skill;
@@ -1154,12 +1156,12 @@ export class Engine {
         if(u.summonKind==='eater'){dmg=Math.min(dmg,u.hp);u.shield=0;}
         if(u.martialGuard?.counter&&u.martialGuard.round>=this.b.round&&rawSrc&&this.guidanceTarget(u,rawSrc))u.martialGuard.attacker=rawSrc.id;
         const enemyEffectHpBefore=u.hp;
-        const absorbed = damageSource==='eaterTransfer'?0:Math.min(u.shield, dmg);
+        const absorbed = damageSource==='eaterTransfer'||physicalDamage?0:Math.min(u.shield, dmg);
         u.shield -= absorbed;
         dmg -= absorbed;
         if(primary&&u.side===0&&friendlyFire<1&&gearHas(p||provenance,'co_friendly'))dmg*=.5;
         if(damageSource==='normal')dmg=gearGuard(this,u,owner,p||provenance,dmg);
-        if(u.side===0&&u.cls==='occultist'&&!u.summoned&&!u.enthrall&&passiveRank(u,'OP03')&&dmg>0){
+        if(!physicalDamage&&u.side===0&&u.cls==='occultist'&&!u.summoned&&!u.enthrall&&passiveRank(u,'OP03')&&dmg>0){
             const near=this.actors(0).filter(v=>v.summoned&&v.summonOwner===u.id&&(this.spatialDistance(v,u)??Math.hypot(v.x-u.x,v.y-u.y))<340).sort((a,c)=>(this.spatialDistance(a,u)??Math.hypot(a.x-u.x,a.y-u.y))-(this.spatialDistance(c,u)??Math.hypot(c.x-u.x,c.y-u.y)))[0];
             if(near){const shared=Math.min(Math.round(dmg*passiveTuning(passiveRank(u,'OP03')).soulShare),Math.round(u.maxHp*passiveTuning(passiveRank(u,'OP03')).soulShareCap),near.hp);dmg-=shared;this.hurt(near,shared,owner,false,undefined,source,'salheun',damageSkill||p?.skill);
                 if(shared>0&&(this as any).usesWorldCombat)this.fx('rune',near.x,near.y-near.h*.5,'#bbb5c6',26,undefined,
@@ -1355,7 +1357,7 @@ export class Engine {
         for (const {unit:u,distance:d,equipmentScale=1} of unitTargets??this.blastUnitTargets(x,y,r,owner,body,p,provenance)) {
             const factor = .42 + .58 * (1 - clamp(d / radius, 0, 1));
             this.hurt(u, damage * factor * equipmentScale, owner, p?.directId === u.id, p, { x, y },'normal',undefined,provenance);
-            if (!u.dead && damage > 15 && !(p?.enemyEffectAttack?.target===u.id))
+            if (!this.usesWorldPhysics && !u.dead && damage > 15 && !(p?.enemyEffectAttack?.target===u.id))
                 this.impulse(u, Math.sign(u.x - x || 1) * (1 - d / (radius + u.r)) * 95, -45,p||provenance);
         }
         for (const t of [...this.b.terrain]) {
@@ -1592,7 +1594,7 @@ export class Engine {
         this.visualReviewSilence=0;
         if(effectsPlaying||dt<=0)return;
         const {phase,summonTurn:t,visualReview,projectiles}=this.b;
-        if(phase==='review'&&visualReview)this.consumeActionReview(dt);
+        if(phase==='review'&&visualReview&&!this.usesWorldPhysics)this.consumeActionReview(dt);
         if(phase==='summon'&&t?.stage==='wait'&&t.visualReview&&!projectiles.length){
             t.hold=Math.max(0,t.hold-dt);
             if(t.hold<=1e-8){t.hold=0;delete t.visualReview;this.stepSummonTurn(0);}
@@ -2336,6 +2338,13 @@ export class Engine {
         u.landing = .26;
         if(!silent)this.fx('spark', u.x, u.y, '#c9c3b1', 18);
     } if(u.platformDrop?.phase==='fall'){u.platformDrop.phase='land';u.platformDrop.elapsed=0;u.platformDrop.contacts=[];} u.jumping = false; u.vy = 0;if(voluntary&&!silent)gearJumpLanding(this,u); }
+    get usesWorldPhysics(){return false;}
+    stepWorldBodies(_dt:number){}
+    worldMotionPull(_u:Unit,_target:Unit,_attack:Projectile){return false;}
+    driveWorldFlight(_u:Unit,_target:Vec,_dt:number){return false;}
+    worldPatternImpulse(_u:Unit,_source:Unit,_kind:string,_inward:boolean){return false;}
+    mergeWorldBodies(_u:Unit,_parts:Unit[]){}
+    splitWorldBodies(_u:Unit,_parts:Unit[]){}
     stepUnits(dt: number) {
         for (const u of this.b.units) {
             if(this.clearDisabledActor(u))continue;
@@ -2378,9 +2387,11 @@ export class Engine {
                 if (this.counter % 12 === 0)
                     this.campCheck();
             }
-            this.integrateBody(u,dt);gearEarthMove(this,u,gearBefore);gearLandingRetreat(this,u);
+            if(!this.usesWorldPhysics)this.integrateBody(u,dt);
+            gearEarthMove(this,u,gearBefore);gearLandingRetreat(this,u);
 
         }
+        if(this.usesWorldPhysics)this.stepWorldBodies(dt);
     }
     /** A descending body can enter the END of a finite side face while its
      * centre stays outside the solid. The horizontal wall sweeps see only the
@@ -2594,8 +2605,8 @@ export class Engine {
             arrowTurn(this,u!);
             if(finishRedesign(this,reviewed))return;
         }
-        if(!reviewed&&(b.mode!=='practice'||this.worldAttackReview())){
-            if(this.visualReviewManaged&&this.worldAttackReview())b.visualReview=true;
+        if(!reviewed&&(this.usesWorldPhysics||b.mode!=='practice'||this.worldAttackReview())){
+            if(!this.usesWorldPhysics&&this.visualReviewManaged&&this.worldAttackReview())b.visualReview=true;
             b.reviewLeft=b.visualReview?1:this.actionReviewSeconds();
             b.phase='review';
             b.reviewFocus??=u?{x:u.x,y:u.y-u.h}:undefined;
@@ -2927,6 +2938,11 @@ export class Engine {
         tickKeeperRitual(this,dt);
         if (b.phase === 'won' || b.phase === 'lost'){cleanupPassiveHistory(this);return;}
         if(b.phase==='review'){
+            if(this.usesWorldPhysics){
+                this.stepUnits(dt);
+                if(this.settleBusy()){b.reviewLeft=this.actionReviewSeconds();return;}
+                this.consumeActionReview(dt);return;
+            }
             if(!b.visualReview||!this.waitForVisualReview(dt))this.consumeActionReview(dt);
             return;
         }
@@ -2966,7 +2982,7 @@ export class Engine {
                 b.resolveAge += dt;
             else
                 b.resolveAge = 0;
-            if (b.resolveAge > .12)
+            if (b.resolveAge > (this.usesWorldPhysics?0:.12))
                 this.finishAction();
         }
         else if (b.phase === 'enemy' && !this.settleBusy()){

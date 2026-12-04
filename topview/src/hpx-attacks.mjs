@@ -1,0 +1,114 @@
+const none=Object.freeze({type:'none',amount:0});
+const momentum=amount=>({type:'momentum',amount});
+const radial=amount=>({type:'radial',amount});
+const directed=amount=>({type:'directional',amount});
+const control=kind=>({type:kind,amount:0});
+
+const attacks=Object.freeze({
+  A01:momentum(10.44),A02:momentum(10.44),A03:momentum(8.35),A04:momentum(10.44*1.25),
+  A05:momentum(20.88),A06:momentum(8.35),A07:momentum(14.62),A08:momentum(10.44),A09:momentum(10.44),A10:none,
+  A11:momentum(12.53),A12:momentum(10.44),A13:momentum(10.44),A14:momentum(7.31),A15:momentum(10.44),A99:momentum(13.05),
+  M01:radial(45),M02:radial(75),M03:directed(45),M04:radial(60),M05:directed(90),M06:radial(240),
+  M07:radial(45),M08:control('attract'),M09:control('teleport'),M10:none,M11:none,M12:none,
+  M13:radial(700),M14:none,M15:none,M99:directed(120),
+  S00:radial(200),S01:radial(180),S02:radial(300),S03:radial(220),S04:radial(180),S05:radial(180),S06:radial(170),S07:none,
+  S08:radial(200),S09:directed(150),S10:{type:'inward',amount:220},S11:directed(100),S12:directed(160),
+  S13:radial(180),S14:radial(180),S15:radial(180),
+  O01:none,O02:none,O03:none,O04:none,O05:none,O06:none,O07:none,O08:none,O09:none,O10:none,O11:none,O12:none,O13:none,
+  O14:control('capture'),O15:none,O16:none,O99:none,
+  AP01:none,AP02:none,AP03:none,AP04:none,AP05:none,MP01:none,MP02:none,MP03:none,MP04:none,MP05:none,
+  SP01:none,SP02:none,SP03:none,SP04:none,SP05:none,OP01:none,OP02:none,OP03:none,OP04:none,OP05:none,
+  HBM01:radial(75),HBM02:radial(150),HBM03:radial(150),HBT01:radial(45),HBT02:directed(35),HGS01:none,HGS02:none,
+  HBR01:momentum(8),HBR02:radial(150),HLN01:none,HLN02:none,HSH01:none,HSH02:none,HCW01:momentum(5),HCW02:radial(85),
+  HWD01:momentum(12),HWD02:directed(250),HMO01:radial(110),HMO02:radial(180),
+  H2CART:momentum(9),H2PICK:momentum(6),H2WATER:radial(150),H2STONE:none,H2RESONANCE:none,H2ECHO:none,H2HOIST:radial(200),H2KEEPER:none,
+  LA01:momentum(10.44),LA02:momentum(10.44),LA03:momentum(10.44),LA04:momentum(13.05),LA05:momentum(20.88),
+  LA06:momentum(8.35),LA07:momentum(14.62),LA08:momentum(10.44),LA09:{type:'inward',amount:220},LA10:momentum(8.35),
+  LA11:momentum(10.44),LA12:momentum(10.44),LA13:momentum(10.44),LA14:momentum(10.44),LA15:momentum(10.44),LA99:momentum(10.44),
+  LM01:radial(150),LM02:radial(75),LM03:radial(60),LM04:radial(60),LM05:none,LM06:radial(240),LM07:radial(150),
+  LM08:control('attract'),LM09:none,LM10:radial(60),LM11:radial(120),LM12:radial(75),LM13:radial(150),LM14:radial(60),LM15:none,LM99:radial(220),
+  LS01:radial(180),LS02:radial(300),LS03:radial(180),LS04:radial(180),LS05:radial(300),LS06:radial(180),LS07:directed(180),
+  LS08:control('grapple'),LS09:directed(150),LS10:directed(150),LS11:directed(140),LS12:radial(180),LS13:radial(180),
+  LS14:directed(150),LS15:radial(180),LS99:radial(180),S99:radial(180),
+  LO08:none,LO09:none,LO10:none,LO13:none,LO14:none,LO15:none,LO99:none,
+  V4_HAN_THRUST:radial(180),
+});
+
+const spiritualChildren=new Set(['stormBolt','summonBolt','spiritRain','nightBolt','convergeSpirit','arcBolt']);
+export const patternImpulses=Object.freeze({mulgwishin:220,stag:150,naruWarden:180,dueoksini:250,vanguard:180,
+  darknessStrike:180,darknessPull:220});
+const melee=new Set(['S00','S01','S02','S03','S05','S06','S07','S08','S10','S13','S14','S15','HBM01','HBM02','HBM03','V4_HAN_THRUST']);
+const passes=[1,1,2,2,3,3,4,5];
+const unit=v=>{
+  const d=Math.hypot(v.x,v.y,v.z);
+  return d?{x:v.x/d,y:v.y/d,z:v.z/d}:{x:0,y:0,z:0};
+};
+const fromTo=(a,b)=>({x:b.x-a.x,y:b.y-a.y,z:b.z-a.z});
+const vector=({vx,vy,vz})=>({x:vx,y:vy,z:vz});
+
+export function attackProfile(id) {
+  const profile=attacks[id];
+  if(!profile)throw Error(`Missing HPX attack: ${id}`);
+  return profile;
+}
+
+export function attackImpulse({skill,attack:p,source,unitAt,ownerAt,blast,rank=1,reach}) {
+  let profile=attackProfile(skill),factor=1;
+  const mode=p?.mode;
+  const childCount=p?.hpxChildCount??1;
+  if(spiritualChildren.has(mode))return null;
+  if(mode==='seekChild')profile=momentum(15.66/7);
+  if(mode==='ironChip')profile=momentum(5.22/childCount);
+  if(mode==='fireChip'||mode==='ember')profile=directed(60/childCount);
+  if(mode==='frostChip'||mode==='iceShard')profile=directed(15/childCount);
+  if(mode==='hunterBolt')factor*=.35/childCount;
+  if(mode==='meteor')profile=skill.startsWith('O')?none:radial(220);
+  if(p?.followup||p?.echoSource)factor*=.45*.66**Math.max(0,(p.repeatIndex??0)-1);
+  if(!profile.amount)return null;
+  const {type,amount}=profile;
+  const velocity=source?.velocity??(Number.isFinite(p?.xyz?.vz)?vector(p.xyz):null);
+  const radialAt=blast?.xyz??source?.xyz??p?.xyz??ownerAt;
+  if(skill==='A07'&&blast?.shock)profile=radial(75);
+  let direction,impulse=profile.amount;
+  if(profile.type==='momentum'){
+    if(!velocity||blast&&!blast.shock)return null;
+    direction=velocity;
+    if(skill==='A04'||skill==='LA04')factor/=Math.max(1,p?.hpxVolleyCount??3);
+    if(skill==='A03')factor*=.72**Math.max(0,p?.chain??0);
+    if(skill==='A02'||skill==='LA02'){
+      const passed=p?.pierces??0;
+      factor*=.85**passed*(passed<passes[Math.min(8,Math.max(1,rank))-1]?.15:1);
+    }
+    if(skill==='A12'||skill==='LA12')factor*=.5*.85**(p?.hit?.length??0)*((p?.hit?.length??0)<1?.15:1);
+  }else if(type==='directional'){
+    if(skill==='M05'&&!source?.hpxStrike)return null;
+    if(skill==='HWD02'&&p?.enemyEffectAttack){
+      if(p.enemyEffectAttack.target!==p.hpxTarget)return null;
+      direction={x:p.enemyEffectAttack.direction,y:0,z:0};
+    }else direction=source?.hpxDirection??(skill==='M05'?{x:0,y:0,z:-1}:velocity??fromTo(ownerAt,unitAt));
+    if(skill==='S11')factor*=.15*.85**(p?.hit?.length??0);
+    if(skill==='S12'||skill==='LS14')factor/=Math.max(1,p?.hpxVolleyCount??2);
+  }else if(type==='inward'){
+    direction=fromTo(unitAt,ownerAt);
+  }else{
+    if(['M02','M04','M06','M07','M13'].includes(skill)&&!blast&&mode!=='meteor')return null;
+    const origin={...(melee.has(skill)&&!blast?ownerAt:radialAt)};
+    if(skill==='M13'){
+      origin.z-=.65;
+      factor*=mode==='microWait'?.25/childCount:.75;
+    }
+    if(skill==='S04'){
+      origin.z-=.25;
+      impulse=amount+Math.min(220,.22*(p?.hpxCasterMass??0)*Math.abs(p?.xyz?.vz??0));
+    }
+    direction=fromTo(origin,unitAt);
+    const radius=blast?.radius??reach;
+    if(!(radius>0))return null;
+    factor*=Math.max(0,1-Math.hypot(direction.x,direction.y,direction.z)/radius);
+    if(!Math.hypot(direction.x,direction.y,direction.z)&&velocity)direction=velocity;
+  }
+  const multiplier=1+.025*Math.max(0,Math.min(8,rank)-1);
+  const d=profile.type==='momentum'?direction:unit(direction);
+  const j=impulse*factor*multiplier;
+  return j>0?{x:d.x*j,y:d.y*j,z:d.z*j}:null;
+}

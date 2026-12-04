@@ -329,6 +329,8 @@ export interface Unit {
 /** Persisted cast provenance is independent of later capture/release allegiance. */
 export interface CombatReportSource {cls?:string|null;side?:Side;kind:string;skill:string;id?:string|null;parent?:string|null;}
 export interface Projectile extends DamageOrigin {
+    hpxImpact?:boolean;
+    hpxChildCount?:number;
     visualRank?:number;
     visualPassiveRank?:number;
     visualEnvironment?:string;

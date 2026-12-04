@@ -89,7 +89,7 @@ export function enemyEffectDamage(e:Engine,u:Unit,p:Projectile|undefined,hpLoss:
   u.enemySoftBind={sourceId:source.id,attackId:a.id,remainingActions:1,factor:.55,appliedRound:e.b.round,started:false,withheld:0};
   if(!u.acted)enemyEffectMovementBudget(u);
   e.fx('text',u.x,u.y-u.h-15,'#d0b2d1',14,'매듭 · 다음 행동 이동 55%');
- }else if(!u.honroMonsterCondition&&u.honroMonsterPushAt!==e.b.teamEnds[1]&&!u.fixed&&!u.summonFloating&&!u.airborne&&!u.jumping){
+ }else if(!e.usesWorldPhysics&&!u.honroMonsterCondition&&u.honroMonsterPushAt!==e.b.teamEnds[1]&&!u.fixed&&!u.summonFloating&&!u.airborne&&!u.jumping){
   u.enemyPush={sourceId:source.id,attackId:a.id,remaining:80,direction:a.direction};u.vx=u.vy=0;delete u.moveTarget;
  }
 }

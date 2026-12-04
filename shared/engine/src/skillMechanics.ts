@@ -275,7 +275,7 @@ function gourdBurst(e:Engine,p:Projectile){
  e.blast(p.x,p.y,p.blast,p.damage,p.owner,false,p);
  if(p.mode==='gourdFire'||p.mode==='gourdIce'){
   const ice=p.mode==='gourdIce',frost=ice&&gearHas(p,'da_heal')&&gearBody(p),count=5+r;if(frost)gearAddFrost(e,p);
-  for(let i=0;i<count;i++){const a=(i+.5)*Math.PI*2/count+(e.random()-.5)*.35;const q=spawnChild(e,p,ice?'frostChip':'fireChip',Math.cos(a)*330,Math.sin(a)*330,p.damage*(ice?.16:.18)*secondary*(frost?.75:1),10);q.maxAge=.48;if(p.worldFragment)e.spatialFragment(p,q);}
+  for(let i=0;i<count;i++){const a=(i+.5)*Math.PI*2/count+(e.random()-.5)*.35;const q=spawnChild(e,p,ice?'frostChip':'fireChip',Math.cos(a)*330,Math.sin(a)*330,p.damage*(ice?.16:.18)*secondary*(frost?.75:1),10);q.maxAge=.48;q.hpxChildCount=count;if(p.worldFragment)e.spatialFragment(p,q);}
   if(ice){
    const targets=p.xyz?[...e.blastUnitTargets(p.x,p.y,p.blast,p.owner,false,p)].map(row=>row.unit):
     e.b.units.filter(t=>e.attackAllows(t,p.owner,p)&&Math.hypot(t.x-p.x,t.y-t.h*.5-p.y)<p.blast+t.r);
@@ -378,7 +378,10 @@ export function redesignImpact(e:Engine,p:Projectile,h:Collision){
  if(h.unit){
   const target=h.unit,prior=p.outboundHits?.includes(target.id),factor=p.returning?(p.terrainReturn?(prior?.84:1):.7*(prior?1.2:1)):1;
   const before=target.hp;e.hurt(target,p.damage*factor,p.owner,true,p,h);p.hit.push(target.id);
-  if(p.mode==='push'){if(gearHas(p,'se_push')&&gearBody(p)&&!p.equipment!.pushMarked&&enemy(p,target)){p.equipment!.pushMarked=true;gearState(target).wallSlow={owner:p.owner,until:e.b.round+1};}const speed=Math.hypot(p.vx,p.vy)||1;e.impulse(target,p.planar?p.vx/speed*440:Math.sign(p.vx)*280,p.planar?p.vy/speed*440:-130,p);target.shove={attackSide:e.attackSide(p.owner,p),friendlyFireApplied:e.friendlyFireMultiplier(target,p.owner,p)<1,autonomous:e.autonomousAttack(p.owner,p),owner:p.owner,damage:(before-target.hp)*.18,remaining:Math.round(lerpRank(2,5,r)),hit:[target.id],life:1.5};}
+  if(p.mode==='push'){
+   if(gearHas(p,'se_push')&&gearBody(p)&&!p.equipment!.pushMarked&&enemy(p,target)){p.equipment!.pushMarked=true;gearState(target).wallSlow={owner:p.owner,until:e.b.round+1};}
+   if(!e.usesWorldPhysics){const speed=Math.hypot(p.vx,p.vy)||1;e.impulse(target,p.planar?p.vx/speed*440:Math.sign(p.vx)*280,p.planar?p.vy/speed*440:-130,p);target.shove={attackSide:e.attackSide(p.owner,p),friendlyFireApplied:e.friendlyFireMultiplier(target,p.owner,p)<1,autonomous:e.autonomousAttack(p.owner,p),owner:p.owner,damage:(before-target.hp)*.18,remaining:Math.round(lerpRank(2,5,r)),hit:[target.id],life:1.5};}
+  }
   if(p.mode==='pierce'&&p.pierces<[1,1,2,2,3,3,4,5][r-1]){p.pierces++;p.damage*=.88;return true;}
   if(p.mode==='pierce')gearFinish(e,p,target.id);
   if(p.mode==='return'&&p.hit.length<=1)return true;
@@ -470,11 +473,11 @@ export function redesignStep(e:Engine,p:Projectile,dt:number){
   const iron=p.mode==='ironEmitter',count=iron?8+2*(r-1):6+r,duration=iron?1.5:1;
   while((p.emissions||0)<count&&(p.emissions||0)*duration/count<=p.age){
    p.emissions=(p.emissions||0)+1;const a=e.random()*Math.PI*2;
-   if(iron){const q=spawnChild(e,p,'ironChip',Math.cos(a)*560,Math.sin(a)*560,p.damage*.20);q.maxAge=.60;if(p.worldFragment)e.spatialFragment(p,q);}
+   if(iron){const q=spawnChild(e,p,'ironChip',Math.cos(a)*560,Math.sin(a)*560,p.damage*.20);q.maxAge=.60;q.hpxChildCount=count;if(p.worldFragment)e.spatialFragment(p,q);}
    else {const radius=Math.sqrt(e.random())*240,x=p.x+Math.cos(a)*radius,seedY=p.y+Math.sin(a)*radius;
     const y=seedY;
     const secondary=(1+passiveTuning(passiveRank(u,'MP01')).gourdSecondary)*(1+(p.effectBoost||0)*.5);
-    const q=spawnChild(e,p,'microWait',0,0,p.damage*14/48*secondary,55);q.x=x;q.y=y;q.maxAge=undefined;q.fuseAt=.04+e.random()*.16;if(p.worldFragment)e.spatialFragment(p,q);}
+    const q=spawnChild(e,p,'microWait',0,0,p.damage*14/48*secondary,55);q.x=x;q.y=y;q.maxAge=undefined;q.hpxChildCount=count;q.fuseAt=.04+e.random()*.16;if(p.worldFragment)e.spatialFragment(p,q);}
   }
   if(p.age>=duration)e.remove(p);return true;
  }

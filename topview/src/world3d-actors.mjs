@@ -318,7 +318,10 @@ class WorldActors extends ActorMotion {
         entry.root.position.set(atWorld.x,atWorld.z,atWorld.y);
         const floor=e.combat3d.support(atWorld.x,atWorld.y,atWorld.z+.035);
         entry.foot.set(atWorld.x,floor?.z??atWorld.z,atWorld.y);
-        if(u.dead){
+        if(e.usesWorldPhysics){
+          entry.fall=undefined;
+          entry.lastAirborne=null;
+        }else if(u.dead){
           if(entry.fall===undefined){
             const start=entry.lastAirborne??atWorld;
             const ground=e.combat3d.support(start.x,start.y,start.z+.035,surface=>surface.landable);
@@ -361,7 +364,7 @@ class WorldActors extends ActorMotion {
       const heading=visualHeading(u,warning,motion,player?1:-1);
       const spin=u.meleeAction?.worldSpin?Math.min(1,u.meleeAction.elapsed/.34)*Math.PI*2:0;
       entry.root.rotation.y=kind==='refuge_gate'?(b.tvCteEditorTest?(u.tvCteActorRotation??0):0):Math.atan2(heading.x,heading.y)+spin;
-      const verticalVelocity=u.airborne?b.projectiles.find(shot=>shot.owner===u.id&&shot.body)?.xyz?.vz:undefined;
+      const verticalVelocity=(u.airborne?b.projectiles.find(shot=>shot.owner===u.id&&shot.body)?.xyz?.vz:undefined)??u.hpx?.velocity.z;
       let subject=player?this.player(u,kind,this.projection,now-this.origin,charging,b.active,motion,e.combat3d?.cte?this.terrain.scale:0,
         {yaw:entry.root.rotation.y,atWorld,verticalVelocity}):
         this.creature(u,kind,this.projection,now-this.origin,b.active,motion);

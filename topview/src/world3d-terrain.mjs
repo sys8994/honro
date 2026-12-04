@@ -312,12 +312,13 @@ function addFalls(falls,group,meshes,cte,polished){
     for(const mesh of windows)mesh.visible=!open;
   };
 }
-function geometryFor(positions, key, fields, surfaceUVs, normals, art) {
+function geometryFor(positions, key, fields, surfaceUVs, normals, art, indices) {
   const geometry=new THREE.BufferGeometry();
   if (fields && fields.length!==positions.length/3*4) throw Error('3D terrain field size: '+key);
   if (surfaceUVs && surfaceUVs.length!==positions.length/3*2) throw Error('3D terrain UV size: '+key);
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   geometry.setAttribute('uv',new THREE.Float32BufferAttribute(terrainUV(positions,key,surfaceUVs,art),2));
+  if(indices)geometry.setIndex(indices);
   if (fields) geometry.setAttribute('terrainField',new THREE.Float32BufferAttribute(fields,4));
   if (normals) geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
   else if(key==='cliff'||key==='bank')toCreasedNormals(geometry,36*Math.PI/180);
@@ -557,9 +558,11 @@ export function buildWorldTerrain(map,packet,group,art=null,spatial,materialPool
   if(finish?.steep.positions.length)surfaces.push(['cteSteep',finish.steep.positions]);
   let paint;
   for(const [key,positions] of surfaces){
-    const fields=key==='cteGround'?finish.ground.fields:key==='cteSteep'?finish.steep.fields:packet.surfaceFields?.[key];
+    const indexed=key==='cteGround'?finish.ground:key==='cteSteep'?finish.steep:null;
+    const fields=indexed?.fields??packet.surfaceFields?.[key];
     if(key!=='bridgeSupport'&&!fields)throw Error('3D terrain is missing surface fields: '+key);
-    const geometry=geometryFor(positions,key==='cteSteep'?'cliff':key,fields,packet.surfaceUVs?.[key],packet.surfaceNormals?.[key],art);
+    const geometry=geometryFor(positions,key==='cteSteep'?'cliff':key,fields,
+      packet.surfaceUVs?.[key],indexed?.normals??packet.surfaceNormals?.[key],art,indexed?.indices);
     const connector=!packet.cte&&art?.materialFinish&&!map.meta.map3&&(packet.elevationRevision?(key==='ramp'):isConnectorSurface(key));
     const rockRamp=connector&&key==='ramp'&&art.rockRamp;
     const waterCurrent=key==='water'?packet.surfaceEffects?.waterCurrent:null;

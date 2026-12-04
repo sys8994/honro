@@ -199,6 +199,7 @@ export function spatialEngine(C,space,projection,world) {
       u.tvHeading=direction(dx,dy);u.angle=Math.atan2(-dy,dx)*180/Math.PI;u.facing=dx>=0?1:-1;
     }
     walkVector(u,dx,dy,dt,waypoint){
+      if(this.worldBodies)return u?this.worldBodies.orderMotion(u,dx,dy,dt,waypoint,strideFactor(u)):0;
       const winged=(this.b.honroStage>1||this.b.tvCteCampaign)&&u&&C.flyingEnemy(u);
       if(!u||u.fixed&&!winged||u.dead||u.bound>0&&u.moveLeft<=0||u.meleeFollow==='ready')return 0;
       const d=direction(dx,dy),a=this.walkOrigin(u),factor=strideFactor(u),budget=Math.min(u.moveLeft*factor,u.walkSpeed*dt);
@@ -242,7 +243,8 @@ export function spatialEngine(C,space,projection,world) {
     }
     move(){} // The app's native side-view key path is replaced by one planar input below.
     walk(u,d,dt){const v=u.tvEnemyBearing||{x:d,y:0};return this.walkVector(u,v.x,v.y,dt)>0;}
-    jump(){return false;}
+    jump(u=this.active){return !!u&&this.canAct()&&!this.noncombatWalk()&&this.worldBodies?.jump(u)===true;}
+    jumpCost(u){return this.worldBodies?.jumpCost(u)??super.jumpCost(u);}
     canDrop(){return false;}
     travelToward(u,to,dt){
       const a=this.walkOrigin(u);let path=u.tvPath;

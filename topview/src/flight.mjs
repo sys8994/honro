@@ -80,8 +80,12 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   const impact=sim.impact.bind(sim);
   sim.impact=(q,h)=>{if(!spatial)traced(q,h);return impact(q,h);};
   let steps=0;
+  const tickBodies=()=>{
+    if(spatial&&sim.usesWorldPhysics&&!ignoreUnits&&sim.settleBusy())sim.stepWorldBodies(dt);
+  };
   for(;steps<horizon&&b.projectiles.includes(p);steps++){
     const i=steps;
+    tickBodies();
     sim.stepProjectile(p,dt);
     elapsed+=dt;
     if(p.turned&&turnIndex===undefined)turnIndex=points.length-1;
@@ -95,6 +99,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   if(collect&&(p.returning||p.wraithState==='manifest')){
     const path=[actual];
     for(let i=0;i<horizon&&b.projectiles.includes(p);i++){
+      tickBodies();
       sim.stepProjectile(p,dt);
       if(i%sampleEvery===0||!b.projectiles.includes(p)){
         if(spatial)points.push(sim.flightPoint(p));
@@ -106,6 +111,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   }
   if(spatial&&(target||collect)&&p.mode==='skyWait'){
     for(let i=0;i<Math.round(.5/dt)&&b.projectiles.includes(p);i++){
+      tickBodies();
       sim.stepProjectile(p,dt);
       if(i%4===3)yield;
     }
@@ -115,6 +121,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
     // Their work shares the original step horizon rather than starting it again.
     let count=0;
     for(;steps<horizon&&b.projectiles.length;steps++){
+      tickBodies();
       for(const child of [...b.projectiles]){
         if(b.projectiles.includes(child))sim.stepProjectile(child,dt);
         if(++count%4===0)yield;

@@ -229,6 +229,12 @@ function advanceFlight(e:Engine,u:Unit,dt:number){
  const next=p.path[p.index];if(!next||p.round!==e.b.round||p.elapsed>3||u.dead||u.moveLeft<=0){stop();return;}
  const dx=next.x-u.x,dy=next.y-u.y,d=Math.hypot(dx,dy);
  if(d<(p.flightEscape?1e-6:1)){stop();return;}
+ if(e.usesWorldPhysics){
+  const step=Math.min(d,180*dt,u.moveLeft),at={x:u.x+dx/d*step,y:u.y+dy/d*step};
+  if((p.lureStakeId===undefined&&!routeGuardAllows(e,u,at))||!(p.flightEscape?flightEscapeStep(e,u,u,at):flightClear(e,u,at))||
+    !e.driveWorldFlight(u,next,dt))stop();
+  return;
+ }
  let left=Math.min(d,180*dt,u.moveLeft);
  while(left>1e-6){const step=Math.min(4,left),at={x:u.x+dx/d*step,y:u.y+dy/d*step};
   if((p.lureStakeId===undefined&&!routeGuardAllows(e,u,at))||!(p.flightEscape?flightEscapeStep(e,u,u,at):flightClear(e,u,at))){stop();return;}

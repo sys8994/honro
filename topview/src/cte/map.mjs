@@ -3,10 +3,11 @@ import {extendPineMount,mountWorld} from './mount.mjs';
 import {buildWorldCollision} from '../world3d-collision.mjs';
 import {BRIDGE_DECK_THICKNESS, containsFootprint, createCteMovement, createCtePlacementIndex, MAX_WALK_SLOPE, placementBounds, placementsConflict} from './movement.mjs';
 import {cliffAttachmentFromHit, pineTrunkRange, resolveVegetationSupport, supportsPineTrunk, vegetationProfile} from './vegetation.mjs';
-import {area, compileWater, edgeAt, faceAt, previewFlood, refAt, referenceIndex, seedIndex, segmentRange, wetPolygon, WATER_DEPTH_LIMIT} from './water.mjs';
+import {area, compileWater, edgeAt, faceAt, previewFlood, refAt, referenceIndex, seedIndex, segmentRange, waterHalfRefs, wetPolygon, WATER_DEPTH_LIMIT} from './water.mjs';
 import {connectorOverlap, validateWaterfall, waterfallCandidates} from './waterfalls.mjs';
 import {autoHydrology, resolveHydrology, trimAutoFall} from './hydrology.mjs';
 import {cteActor} from './editor-actors.mjs';
+import {cteGroundSurface} from './terrain-surface.mjs';
 
 export const CTE_SCHEMA = 1;
 export const GROUND_MATERIALS = ['grass', 'path', 'dirt', 'rock'];
@@ -303,7 +304,7 @@ function builder(grotto) {
       const {outside,inside}=grotto.cut(points);
       if(inside.length){
         for(const [i,cut] of outside.entries())emitTriangle(kind,id,surfaceId,landable,cut,material,water,
-          triangleId&&triangleId+'/cut-'+i,substrate,waterHalf);
+          triangleId&&triangleId.replace('/cell/',`/cut/${i}/cell/`),substrate,waterHalf);
         if(falling)for(const cut of inside)emitTriangle(kind,'waterfall-window',surfaceId,landable,cut,material,water,
           undefined,substrate,waterHalf);
         return;
@@ -477,7 +478,7 @@ const waterFace = face => face.kind==='water';
 const readFaces = mesh => ({version:1,surfaces:[...mesh.collision.values()]});
 // The authoring index mostly samples heights and point rays. Rounded sweep
 // edges are constructed on demand if a tool performs a sphere probe.
-const collisionFor = (mesh,bounds) => buildWorldCollision({collision:readFaces(mesh),bounds},0,{prepareSweeps:false});
+const collisionFor = (mesh,bounds,grid) => buildWorldCollision({collision:readFaces(mesh),bounds,cte:{grid}});
 
 const stairTreadCount = drop => Math.ceil(drop/STAIR_RISE)+1;
 export function minimumCteConnectorRun(kind,drop) {
@@ -803,7 +804,10 @@ function draftSupports(cache,source,geometry,{collision,movement,doodads}) {
   const dirty=new Set();
   if(local)for(const [i,cell] of geometry.cells.entries()){
     const before=previous.geometry.cells[i];
-    const heightChanged=cell&&before&&cell!==before&&cell.some((tri,t)=>tri.some((point,p)=>point[2]!==before[t][p][2]));
+    const heightChanged=cell&&before&&cell!==before&&cell.some((pieces,half)=>{
+      const prior=before[half];
+      return pieces.length!==prior.length||pieces.some((tri,t)=>tri.some((point,p)=>point.some((v,k)=>v!==prior[t][p][k])));
+    });
     if(materials[i]!==previous.materials[i]||Boolean(cell)!==Boolean(before)||heightChanged)dirty.add(i);
   }
   const stats=(cache.stats??={}).placementSupports??={runs:0,hits:0,ms:0};
@@ -842,13 +846,64 @@ function draftSupports(cache,source,geometry,{collision,movement,doodads}) {
   };
 }
 
+function protectedGround(source,geometry,hydrology,doodads) {
+  const {width,height,origin:[ox,oy],cellMeters:m}=geometry.grid;
+  const locked=source.terrain.materials.map(material=>material==='path');
+  function rect(x,y,right,bottom,pad=0) {
+    if(![x,y,right,bottom,pad].every(finite))return;
+    const left=Math.max(0,Math.floor((x-pad-ox-EPS)/m)),top=Math.max(0,Math.floor((y-pad-oy-EPS)/m));
+    const endX=Math.min(width-1,Math.floor((right+pad-ox+EPS)/m));
+    const endY=Math.min(height-1,Math.floor((bottom+pad-oy+EPS)/m));
+    if(left>endX||top>endY)return;
+    for(let row=top;row<=endY;row++)locked.fill(true,row*width+left,row*width+endX+1);
+  }
+  for(const row of source.structures)if(pair(row?.start)&&pair(row.end)){
+    const [[ax,ay],[bx,by]]=[row.start,row.end];
+    rect(Math.min(ax,bx),Math.min(ay,by),Math.max(ax,bx),Math.max(ay,by),Math.max(.1,(row.width??0)/2+.05));
+  }
+  for(const row of source.locations){
+    const r=row?.rect;
+    if(r)rect(r.x,r.y,r.x+r.width,r.y+r.height);
+  }
+  for(const row of source.entities){
+    if(!row||row.attachment||row.mount||row.airborne)continue;
+    const prop=doodads[row.asset];
+    const scale=row.scale??1;
+    const rings=prop&&doodadFoundations(row,prop,scale);
+    for(const ring of rings??[]){
+      const x=ring.map(p=>p.x),y=ring.map(p=>p.y);
+      rect(Math.min(...x),Math.min(...y),Math.max(...x),Math.max(...y));
+    }
+    if(!rings||row.slopeAdapt){
+      const radius=row.radius??(prop?Math.max(prop.rx/40,prop.ry/27.5)*scale:.36);
+      const reach=row.slopeAdapt?Math.min(radius,(vegetationProfile(row.asset)?.contactRadius??0)*scale):radius;
+      rect(row.x,row.y,row.x,row.y,reach);
+    }
+  }
+  const grotto=source.campaign?.grotto?.bounds;
+  if(grotto)rect(grotto[0],grotto[1],grotto[3],grotto[4]);
+  // Hydrology operates on authored halves. Its clipping remains exact because
+  // every wet half and its bank edges use the original piecewise planar surface.
+  for(const water of [...source.water,...(hydrology?.water??[])]){
+    const halves=waterHalfRefs({cells:Array.isArray(water?.cells)?water.cells:[],
+      halves:Array.isArray(water?.halves)?water.halves:undefined});
+    for(const point of halves){
+      if(!Array.isArray(point)||!Number.isInteger(point[0])||!Number.isInteger(point[1]))continue;
+      const i=geometry.cell(point[0],point[1]);
+      if(i>=0)locked[i]=true;
+    }
+  }
+  for(const {index} of hydrology?.patches??[])locked[index>>1]=true;
+  return locked;
+}
+
 export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
   check(source?.schemaVersion===CTE_SCHEMA,'schemaVersion','unsupported CTE schema');
   check(typeof source.mapId==='string'&&/^[a-z0-9][a-z0-9-]*$/.test(source.mapId),'mapId','expected a stable lowercase ID');
   const {terrain,water,structures,entities,locations,environment,campaign}=source;
   check([water,structures,entities,locations].every(Array.isArray),'source','water, structures, entities and locations must be arrays');
   const memo=draft?cache:undefined;
-  const geometry=draftGeometry(source,memo),{grid,cells}=geometry;
+  const geometry=draftGeometry(source,memo),{grid}=geometry;
   const {width:w,height:h,origin:[x,y],cellMeters:m}=grid;
   const {terrainBounds:bounds,playBounds,cameraBounds}=validateCteBounds(source);
   const ids=new Set([terrain.surfaceId]);
@@ -869,13 +924,18 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
   };
   const grotto=campaign?.grotto?ritualGrotto(campaign.grotto):null;
   const mesh=builder(grotto);
-  for(const [i,faces] of cells.entries())
-    for(const [half,face] of (faces??[]).entries())
-      mesh.triangle('ground',terrain.surfaceId,terrain.surfaceId,true,face,terrain.materials[i],null,`${terrain.surfaceId}/cell/${i}/${half}`);
+  const auto=autoHydrology(source);
+  const resolved=auto?draftHydrology(source,geometry,memo):null;
+  const locked=protectedGround(source,geometry,resolved,doodads);
+  const ground=cachedDraft(memo,'groundSurface',[geometry,locked.map(Number).join('')],()=>cteGroundSurface(geometry,locked));
+  for(const [i,halves] of ground.entries())
+    for(const [half,pieces] of (halves??[]).entries())for(const [part,face] of pieces.entries()){
+      const prefix=pieces.length===1?terrain.surfaceId:`${terrain.surfaceId}/sub/${part}`;
+      mesh.triangle('ground',terrain.surfaceId,terrain.surfaceId,true,face,terrain.materials[i],null,`${prefix}/cell/${i}/${half}`);
+    }
   const cliffs=addCliffs(geometry,mesh);
   if(grotto)grotto.walls(mesh);
   for(const {id} of cliffs)claim({id},'terrain.cliffEdges');
-  const auto=autoHydrology(source);
   if(auto){
     const names=new Set(ids);
     for(const row of water)attempt(row,'water',()=>{
@@ -886,7 +946,6 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
         (row.halves===undefined||Array.isArray(row.halves)),id,'invalid water level, flow or membership');
     });
   }
-  const resolved=auto?draftHydrology(source,geometry,memo):null;
   const hydrology=resolved&&{...resolved,diagnostics:[...resolved.diagnostics]};
   const depthPolicy=auto||source.waterPolicy==='depth'||water.some(row=>row?.halves!==undefined)
     ||structures.some(row=>row?.kind==='waterfall'&&row.lip!==undefined);
@@ -902,10 +961,10 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
   // Only authored structures need a ground/water index before they are
   // checked. On a water-only map include automatic falls in the sole index.
   const needsFootings=orderedStructures.length>0;
-  const terrainInputs=memo?[geometry,JSON.stringify(terrain.materials),
+  const terrainInputs=memo?[ground,JSON.stringify(terrain.materials),
     water.length?(resolved??JSON.stringify(water)):source.hydrology?.flowVersion,depthPolicy,needsFootings]:[];
   const terrainCollision=needsFootings?
-    cachedDraft(memo,'terrainCollision',terrainInputs,()=>collisionFor(mesh,bounds)):null;
+    cachedDraft(memo,'terrainCollision',terrainInputs,()=>collisionFor(mesh,bounds,grid)):null;
   const {links,falls}=terrainCollision?
     addStructures(orderedStructures,mesh,terrainCollision,regions,m,claim,attempt,candidates):{links:[],falls:[]};
   if(auto){
@@ -943,16 +1002,16 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
     validateCteLocation(location,bounds);
   });
   const cte={schemaVersion:CTE_SCHEMA,mapId:source.mapId,grid:{width:w,height:h,cellMeters:m,origin:[x,y]},
-    terrainSurfaceId:terrain.surfaceId,voidMask:terrain.voidMask,cliffs,links,playBounds,
+    terrainSurfaceId:terrain.surfaceId,groundSurfaceVersion:1,voidMask:terrain.voidMask,cliffs,links,playBounds,
     ...(depthPolicy?{waterDepthLimit:WATER_DEPTH_LIMIT,deepWater}:{})};
   const hasStructuralFaces=terrainCollision&&(links.length||falls.length);
-  const collision=!terrainCollision?cachedDraft(memo,'terrainCollision',terrainInputs,()=>collisionFor(mesh,bounds)):
+  const collision=!terrainCollision?cachedDraft(memo,'terrainCollision',terrainInputs,()=>collisionFor(mesh,bounds,grid)):
     hasStructuralFaces?cachedDraft(memo,'sceneCollision',memo?[terrainCollision,JSON.stringify(structures)]:[],
-      ()=>collisionFor(mesh,bounds)):terrainCollision;
+      ()=>collisionFor(mesh,bounds,grid)):terrainCollision;
   if(memo&&!hasStructuralFaces)delete memo.sceneCollision;
   const movement=createCteMovement({cte,bounds},collision);
   const placements=[],placementIndex=createCtePlacementIndex(),placementCandidates=draft?[]:null;
-  const supportFor=draftSupports(memo,source,geometry,{collision,movement,doodads});
+  const supportFor=draftSupports(memo,source,{grid,cells:ground},{collision,movement,doodads});
   const authorOrder=entities.some(row=>row?.mount)?
     [...entities.filter(row=>!row?.mount),...entities.filter(row=>row?.mount)]:entities;
   for(const row of authorOrder) {

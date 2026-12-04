@@ -114,9 +114,10 @@ function groundShift(e:Engine,u:Unit,dir:number,amount:number,stayDry=true){
  }
  return travelled;
 }
-function push(e:Engine,u:Unit,dir:number,budget:number){
+function push(e:Engine,u:Unit,dir:number,budget:number,source:Unit,kind:string,inward=false){
  if(u.honroMonsterPushAt===e.b.teamEnds[1]||u.enemySoftBind||u.enemyPush||u.honroMonsterCondition?.kind==='attachment')return;
- if(groundShift(e,u,dir,budget)>0)u.honroMonsterPushAt=e.b.teamEnds[1];
+ const moved=e.usesWorldPhysics?e.worldPatternImpulse(u,source,kind,inward):groundShift(e,u,dir,budget)>0;
+ if(moved)u.honroMonsterPushAt=e.b.teamEnds[1];
 }
 function waveRange(e:Engine,u:Unit,kind:MonsterPatternKind){
  const [ ,range,radius ]=rules[kind],growth=kind==='eoduksini'?u.honroMonsterGrowth||1:1;
@@ -170,6 +171,7 @@ function formMerge(e:Engine,u:Unit){
   !v.honroMonsterState?.mergedInto&&!v.honroMonsterState?.merge&&distance(v,u)<=465&&clear(e,center(u),center(v))).slice(0,2);
  if(!rest.length)return false;
  const all=[u,...rest];
+ e.mergeWorldBodies(u,all);
  s.merge=all.map(v=>({id:v.id,hp:v.hp,maxHp:v.maxHp,bound:v.bound,x:v.x,y:v.y}));
  u.hp=all.reduce((hp,v)=>hp+v.hp,0);
  u.maxHp=all.reduce((hp,v)=>hp+v.maxHp,0);
@@ -192,6 +194,7 @@ function undoMerge(e:Engine,u:Unit,source=''){
   if(hp>0)v.hp=hp*p.hp/total;
   else if(v!==u&&!v.dead)e.hurt(v,v.hp+v.shield+10,source,false,undefined,undefined,'environment');
  }
+ e.splitWorldBodies(u,parts.flatMap(({id})=>{const part=e.unit(id);return part?[part]:[];}));
  if(!hp)u.hp=0;
 }
 export function monsterRedirect(e:Engine,u:Unit,owner:string){
@@ -334,8 +337,8 @@ function resolveDarkness(e:Engine,u:Unit,w:MonsterWindup){
   const d=distance(center(v),w.impact);if(d>w.radius+v.r)continue;
   const hp=v.hp;e.hurt(v,w.damage*(.75+.25*(1-Math.min(1,d/w.radius))),u.id,false,undefined,w.origin,'normal',undefined,{attackSide:1});
   if(v.hp>=hp)continue;hit++;
-  if(w.label==='그림자 강타')push(e,v,Math.sign(v.x-u.x)||w.direction,95);
-  else push(e,v,Math.sign(u.x-v.x)||-w.direction,120);
+  if(w.label==='그림자 강타')push(e,v,Math.sign(v.x-u.x)||w.direction,95,u,'darknessStrike');
+  else push(e,v,Math.sign(u.x-v.x)||-w.direction,120,u,'darknessPull',true);
  }
  e.fx('ring',w.impact.x,w.impact.y,'#7a62b0',w.radius);e.emit('sound',{name:'hit'});
  say(e,u,hit?w.label:'헛친 그림자',hit?'release':'recover',w.target,w.impact);
@@ -424,8 +427,8 @@ export function monsterTurn(e:Engine,u?:Unit){
    const hp=v.hp;e.hurt(v,w.damage*(.67+.33*(1-Math.min(1,d/w.radius))),u.id,false,undefined,w.origin,'normal',undefined,{attackSide:1});
    if(v.hp>=hp||!hero(v))continue;
    hit=true;
-   if(w.kind==='mulgwishin')push(e,v,Math.sign(w.origin.x-v.x),88);
-   else if(['stag','naruWarden','dueoksini','vanguard'].includes(w.kind))push(e,v,w.direction,60);
+   if(w.kind==='mulgwishin')push(e,v,Math.sign(w.origin.x-v.x),88,u,w.kind,true);
+   else if(['stag','naruWarden','dueoksini','vanguard'].includes(w.kind))push(e,v,w.direction,60,u,w.kind);
    if(v!==t)continue;
    if(w.kind==='gaekgwi'&&condition(e,v,w,'attachment'))signal(e,u,'attach',v.id);
    if(w.shape==='seal'&&w.skill&&condition(e,v,w,'seal',w.skill))signal(e,u,'seal',v.id);

@@ -50,7 +50,7 @@ function sweptTriangle(triangle,start,delta,radius,limit) {
         const center = along(start,delta,t);
         const surface = along(center,n,-dot(offset(center,a),n));
         if (inside(triangle,surface)) {
-          best = {t,center,point:surface,normal:point(n.x*side,n.y*side,n.z*side)};
+          best = {t,center,point:surface,normal:point(n.x*side,n.y*side,n.z*side),feature:'face'};
           limit = t;
         }
       }
@@ -72,7 +72,7 @@ function sweptTriangle(triangle,start,delta,radius,limit) {
     const center = along(start,delta,t), surface = along(base,d,alongEdge);
     const normal = normalize(offset(center,surface));
     if (!normal || dot(delta,normal)>=-EPS) continue;
-    best = {t,center,point:surface,normal};
+    best = {t,center,point:surface,normal,feature:'edge'};
     limit = t;
   }
   for (const surface of vertices) {
@@ -80,7 +80,7 @@ function sweptTriangle(triangle,start,delta,radius,limit) {
     if (t>=limit) continue;
     const center = along(start,delta,t), normal = normalize(offset(center,surface));
     if (!normal || dot(delta,normal)>=-EPS) continue;
-    best = {t,center,point:surface,normal};
+    best = {t,center,point:surface,normal,feature:'vertex'};
     limit = t;
   }
   return best;
@@ -109,15 +109,19 @@ function createTriangle(points,i,kind,id,landable,level,surfaceId,material,trian
   return triangle;
 }
 
-const cell = coordinate => Math.floor(coordinate/CELL);
 const key = (x,y) => `${x},${y}`;
 
 /** Whole-stage collision assembled from Tiled-derived XYZ shapes, independent of Three.js. */
-export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=true}={}) {
+export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packet.cte}={}) {
   const collision = packet.collision;
   if (collision?.version!==1 || !collision.surfaces?.length) throw Error('Yeonmok is missing the baked M2 XYZ collision packet');
   const cells = new Map();
-  let triangles=0, left=Infinity, top=Infinity, right=-Infinity, bottom=-Infinity;
+  const heights = new Map();
+  const pitch=Math.min(CELL,packet.cte?.grid?.cellMeters??CELL);
+  const [originX,originY]=packet.cte?.grid?.origin??[0,0];
+  const column=x=>Math.floor((x-originX)/pitch);
+  const row=y=>Math.floor((y-originY)/pitch);
+  let triangles=0, left=Infinity, top=Infinity, right=-Infinity, bottom=-Infinity,minZ=Infinity;
   for (const {kind,id,landable,points,level,surfaceId,material,triangleIds} of collision.surfaces) {
     if (!points.length || points.length%9 || !points.every(Number.isFinite)) throw Error(`Invalid world collision shape ${id}`);
     for (let i=0;i<points.length;i+=9) {
@@ -125,11 +129,20 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=true}=
       if (!triangle) continue;
       triangles++;
       const {min,max}=triangle;
-      left=Math.min(left,cell(min.x)); top=Math.min(top,cell(min.y));
-      right=Math.max(right,cell(max.x)); bottom=Math.max(bottom,cell(max.y));
-      for (let x=cell(min.x);x<=cell(max.x);x++) for (let y=cell(min.y);y<=cell(max.y);y++) {
+      minZ=Math.min(minZ,min.z);
+      const x0=column(min.x),x1=column(max.x),y0=row(min.y),y1=row(max.y);
+      left=Math.min(left,x0); top=Math.min(top,y0);
+      right=Math.max(right,x1); bottom=Math.max(bottom,y1);
+      for (let x=x0;x<=x1;x++) for (let y=y0;y<=y1;y++) {
         const bucketKey=key(x,y);
-        if (!cells.has(bucketKey)) cells.set(bucketKey,[]);
+        if (!cells.has(bucketKey)){
+          cells.set(bucketKey,[]);
+          heights.set(bucketKey,{min:min.z,max:max.z});
+        }else{
+          const range=heights.get(bucketKey);
+          range.min=Math.min(range.min,min.z);
+          range.max=Math.max(range.max,max.z);
+        }
         cells.get(bucketKey).push(triangle);
       }
     }
@@ -137,9 +150,9 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=true}=
   if (!triangles) throw Error('Empty world collision mesh');
 
   const shortNeighborhoods=new Map();
-  function nearby(x0,y0,x1,y1,start,delta,radius) {
-    const a=Math.max(left,cell(x0)), b=Math.max(top,cell(y0));
-    const c=Math.min(right,cell(x1)), d=Math.min(bottom,cell(y1));
+  function nearby(x0,y0,x1,y1,start,delta,radius,volume=false) {
+    const a=Math.max(left,column(x0)), b=Math.max(top,row(y0));
+    const c=Math.min(right,column(x1)), d=Math.min(bottom,row(y1));
     if (a>c || b>d) return NO_TRIANGLES;
     if (a===c && b===d) return cells.get(key(a,b)) ?? NO_TRIANGLES;
     const short=(c-a+1)*(d-b+1)<=4;
@@ -149,16 +162,24 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=true}=
     const diagonal=start&&Math.abs(delta.x)>EPS&&c-a>=2&&d-b>=2;
     for (let x=a;x<=c;x++) {
       let first=b,last=d;
-      if(diagonal){
-        // A long line of sight uses only the rows it can touch in this column.
-        const t0=(x*CELL-radius-start.x)/delta.x,t1=((x+1)*CELL+radius-start.x)/delta.x;
-        const y0=start.y+delta.y*Math.max(0,Math.min(t0,t1));
-        const y1=start.y+delta.y*Math.min(1,Math.max(t0,t1));
-        first=Math.max(b,cell(Math.min(y0,y1)-radius-EPS));
-        last=Math.min(d,cell(Math.max(y0,y1)+radius+EPS));
+      let enter=0,exit=1;
+      if(diagonal||volume&&!short&&Math.abs(delta.x)>EPS){
+        const t0=(originX+x*pitch-radius-start.x)/delta.x,t1=(originX+(x+1)*pitch+radius-start.x)/delta.x;
+        enter=Math.max(0,Math.min(t0,t1));
+        exit=Math.min(1,Math.max(t0,t1));
+        if(diagonal){
+          // A long line of sight only visits the rows it can touch in this column.
+          const y0=start.y+delta.y*enter,y1=start.y+delta.y*exit;
+          first=Math.max(b,row(Math.min(y0,y1)-radius-EPS));
+          last=Math.min(d,row(Math.max(y0,y1)+radius+EPS));
+        }
       }
+      const z0=volume&&!short?start.z+delta.z*enter:0,z1=volume&&!short?start.z+delta.z*exit:0;
+      const low=Math.min(z0,z1)-radius-EPS,high=Math.max(z0,z1)+radius+EPS;
       for(let y=first;y<=last;y++){
-        for (const triangle of cells.get(key(x,y)) ?? NO_TRIANGLES) found.add(triangle);
+        const bucket=key(x,y),range=volume&&!short?heights.get(bucket):null;
+        if(range&&(range.max<low||range.min>high))continue;
+        for (const triangle of cells.get(bucket) ?? NO_TRIANGLES) found.add(triangle);
       }
     }
     if(!short)return found;
@@ -173,7 +194,7 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=true}=
     const max=point(Math.max(start.x,end.x)+radius,Math.max(start.y,end.y)+radius,Math.max(start.z,end.z)+radius);
     const delta=offset(end,start);
     let best, time=1+EPS, approach=-Infinity;
-    for (const triangle of nearby(min.x,min.y,max.x,max.y,start,delta,radius)) {
+    for (const triangle of nearby(min.x,min.y,max.x,max.y,start,delta,radius,true)) {
       if (triangle.min.x>max.x+EPS || triangle.max.x<min.x-EPS || triangle.min.y>max.y+EPS ||
           triangle.max.y<min.y-EPS || triangle.min.z>max.z+EPS || triangle.max.z<min.z-EPS ||
           (accept && !accept(triangle))) continue;
@@ -186,7 +207,8 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=true}=
       approach=facing;
       best={t:Math.min(1,time),...hit.center,point:hit.point,normal:hit.normal,kind:triangle.kind,id:triangle.id,
         level:triangle.level,landable:triangle.landable && hit.normal.z>.35,
-        ...(triangle.surfaceId===undefined?null:{surfaceId:triangle.surfaceId,triangleId:triangle.triangleId})};
+        feature:hit.feature,faceNormal:triangle.n,supporting:triangle.landable,
+        ...(triangle.surfaceId===undefined?null:{surfaceId:triangle.surfaceId,triangleId:triangle.triangleId,material:triangle.material})};
     }
     return best;
   }
@@ -243,5 +265,5 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=true}=
   }
 
   const occluded=(start,end,radius=0,accept)=>sweep(start,end,radius,accept,true)===true;
-  return {sweep,occluded,support,solidAt,freeSegments,faces:nearby,bounds:packet.bounds,stats:{triangles,cells:cells.size}};
+  return {sweep,occluded,support,solidAt,freeSegments,faces:nearby,bounds:packet.bounds,stats:{triangles,cells:cells.size,minZ}};
 }

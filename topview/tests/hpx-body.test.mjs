@@ -1,0 +1,157 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {applyBodyImpulse,contactImpulse,impactDamage,jumpBody,makeBody,stepBody} from '../src/hpx-body.mjs';
+import {attackImpulse,attackProfile} from '../src/hpx-attacks.mjs';
+import {HPX_GRAVITY} from '../src/hpx-parameters.mjs';
+import {createWorldBodies} from '../src/hpx-world.mjs';
+import {createWorldCombat,sweepCapsule} from '../src/world3d-combat.mjs';
+import {createMap} from '../editor/terrain-edit.mjs';
+import {buildCtePacket,cteRuntimeMap} from '../src/cte/map.mjs';
+import {buildCore} from '../../game/engine/build.mjs';
+import vm from 'node:vm';
+
+const vec=(x=0,y=0,z=0)=>({x,y,z});
+const profile=(mass=100,grip=1)=>({mass,invMass:1/mass,grip,height:1.15,accel:7,damageScale:1});
+const near=(actual,expected,tolerance=.01)=>assert.ok(Math.abs(actual-expected)<=tolerance,`${actual} vs ${expected}`);
+const core=buildCore({topview:true}).then(source=>vm.runInNewContext(`${source}\nHONRO_CORE;`));
+function plane(material='path',grade=0){
+  const unit=Math.hypot(grade,1),normal=vec(-grade/unit,0,1/unit),surfaceId='ground';
+  return {support(x,y,ceiling){
+    const z=x*grade;
+    return z<=ceiling?{x,y,z,normal,material,surfaceId}:null;
+  },sweep(a,b){
+    const above=a.z-a.x*grade,below=b.z-b.x*grade;
+    return above>=-1e-6&&below< -1e-6?{t:above/(above-below),normal,material,surfaceId}:null;
+  }};
+}
+
+test('HPX arrow momentum stops by Coulomb friction at the v1 distance for three masses and grips',()=>{
+  const impulse=attackImpulse({skill:'A01',source:{velocity:vec(30)},unitAt:vec(1),ownerAt:vec()});
+  near(impulse.x,313.2,.001);
+  for(const dt of [1/30,1/60])for(const mass of [50,100,200])for(const grip of [.5,1,2]){
+    const body=makeBody(vec()),parameters=profile(mass,grip);
+    applyBodyImpulse(body,parameters,impulse);
+    for(let i=0;i<3/dt;i++)stepBody(body,parameters,plane(),dt);
+    near(body.position.x,(impulse.x/mass)**2/(2*.5*grip*HPX_GRAVITY),.04);
+    near(body.velocity.x,0,.001);
+  }
+});
+
+test('HPX uses approach velocity on landing and preserves separating impulse',()=>{
+  for(const height of [0,1,4,8,12,20]){
+    const body=makeBody(vec(0,0,height)),parameters=profile();
+    let energy=0;
+    for(let i=0;i<90;i++)stepBody(body,parameters,plane(),1/30,{onContact:e=>{energy=Math.max(energy,e);}});
+    near(energy,HPX_GRAVITY*height,.02);
+    assert.equal(impactDamage(100,energy),Math.round(Math.max(0,height-4)*6.25));
+  }
+  const body=makeBody(vec());
+  body.ground=plane().support(0,0,0);
+  assert.equal(jumpBody(body,profile()),true);
+  assert.equal(jumpBody(body,profile()),false);
+  let apex=0;
+  for(let i=0;i<29;i++){
+    stepBody(body,profile(),plane(),1/30);
+    apex=Math.max(apex,body.position.z);
+  }
+  near(apex,1.15,.002);
+  const pair=contactImpulse(vec(6),vec(),vec(-1),.01,.01);
+  assert.equal(pair.impulse,300);
+  assert.equal(pair.a.x,3);
+  assert.equal(pair.b.x,3);
+  assert.equal((pair.energyA+pair.energyB)*100,900);
+  assert.equal(contactImpulse(vec(0,0,1),vec(),vec(0,0,1),.01),null);
+});
+
+test('the airborne controller restores a living body, while the same corpse falls',()=>{
+  const base={...profile(),flight:{omega:4,accel:40}};
+  const alive=makeBody(vec(0,0,7),vec(3)),dead=structuredClone(alive);
+  let displacement=0;
+  for(let i=0;i<30;i++){
+    stepBody(alive,base,plane(),1/30,{target:vec(0,0,7)});
+    stepBody(dead,base,plane(),1/30);
+    displacement=Math.max(displacement,alive.position.x);
+  }
+  near(displacement,3/(Math.E*4),.04);
+  near(dead.position.z,7-HPX_GRAVITY/2,.001);
+});
+
+test('all core skill IDs have v1 records and piercing spends impulse without changing flight velocity',async()=>{
+  const C=await core;
+  for(const id of Object.keys(C.SKILLS))assert.ok(attackProfile(id));
+  const source={velocity:vec(30)};
+  const args={skill:'A02',source,unitAt:vec(1),ownerAt:vec()};
+  near(attackImpulse({...args,attack:{pierces:0}}).x,313.2*.15);
+  near(attackImpulse({...args,attack:{pierces:1}}).x,313.2*.85);
+  assert.deepEqual(source.velocity,vec(30));
+  const blast={xyz:vec(),radius:4};
+  const j=attackImpulse({skill:'M13',blast,unitAt:vec(1),ownerAt:vec()});
+  assert.ok(j.x>0&&j.z>0);
+  assert.equal(attackImpulse({skill:'M06',source,unitAt:vec(1),ownerAt:vec()}),null);
+});
+
+test('reading the real arrow launch point never mutates the authoritative actor pose',async()=>{
+  const C=await core;
+  globalThis.HonroWorld={archetypes:{}};
+  const packet=buildCtePacket(createMap({width:5,height:5,cellMeters:1}));
+  const world=createWorldCombat(cteRuntimeMap(packet),packet);
+  const at=world.toLegacy(vec(2,2));
+  const u={id:'p-archer',cls:'archer',side:0,x:at.x,y:at.y+50,h:100,r:20,ranks:{}};
+  const Base=class {
+    constructor(b){this.b=b;}
+    cteActorPosition(a){return world.toWorld(a.x,a.y-a.h*.5);}
+  };
+  const Engine=world.wrapEngine(Base,C,{}),e=new Engine({units:[u],projectiles:[]});
+  const before=e.actorWorld(u);
+  const shot=e.projectileOrigin(u,C.SKILLS.A01,0);
+  near(shot.xyz.z-before.z,1.26,.001);
+  assert.deepEqual(e.actorWorld(u),before);
+  assert.deepEqual(u.hpx.position,before);
+});
+
+test('v1 child budgets, hit directions and effect-only casts use separate attack receipts',()=>{
+  const unitAt=vec(1),ownerAt=vec(),source={velocity:vec(30)};
+  const impulse=(skill,attack={},ctx={})=>attackImpulse({skill,attack,source,unitAt,ownerAt,reach:2,...ctx});
+  near(impulse('A05').x,626.4);
+  near(impulse('A04',{hpxVolleyCount:5}).x,313.2*1.25/5);
+  near(impulse('A07',{}, {blast:{xyz:vec(),radius:2,shock:true}}).x,37.5);
+  near(impulse('A08',{mode:'ironChip',hpxChildCount:8}).x,5.22*30/8);
+  near(impulse('A15',{mode:'seekChild'}).x,15.66*30/7);
+  const blast={xyz:vec(),radius:2};
+  near(impulse('M01',{}, {blast}).x,22.5);
+  near(impulse('M02',{}, {blast}).x,37.5);
+  near(impulse('M05',{}, {source:{hpxStrike:true}}).z,-90);
+  near(impulse('M06',{}, {blast}).x,120);
+  assert.ok(impulse('M13',{mode:'microWait',hpxChildCount:7},{blast}).z>0);
+  near(impulse('S00').x,100);
+  near(impulse('S10').x,-220);
+  near(impulse('S11',{hit:[1]}).x,12.75);
+  for(const skill of ['M08','M09','M10','M11','M12','M14','S07','O01','O02','O06','O16'])assert.equal(impulse(skill),null,skill);
+  assert.throws(()=>attackProfile('UNKNOWN'),/Missing HPX attack/);
+});
+
+test('authored CTE walls block walking and permit a paid jump over a one-meter lip',()=>{
+  const source=createMap({width:8,height:6,cellMeters:1,material:'path'});
+  for(let y=0;y<6;y++)source.terrain.cliffEdges.push({axis:'y',x:4,y});
+  for(let y=0;y<=6;y++)for(let x=4;x<=8;x++){
+    source.terrain.heights[y*9+x]=1;
+    if(x===4)source.terrain.splitVertices.push({x,y,cellX:3,cellY:Math.min(y,5),z:0});
+  }
+  const packet=buildCtePacket(source),world=createWorldCombat(cteRuntimeMap(packet),packet);
+  const start=vec(3.46,3.2),legacy=world.toLegacy(start);
+  const u={id:'p-archer',x:legacy.x,y:legacy.y+50,h:100,side:0,moveLeft:500,maxHp:100,hp:100,walkSpeed:220};
+  const engine={b:{honroStage:1,units:[u],projectiles:[]},combat3d:world,
+    authoredActorWorld:()=>start,actorShape:(_u,p)=>({x:p.x,y:p.y,low:p.z+.26,high:p.z+1.52,radius:.24}),
+    sweepTerrain:(...args)=>world.collision.sweep(...args),face(){},emit(){},fx(){},
+    hurt(unit,n){unit.hp-=n;},landUnit(unit){unit.jumping=false;}};
+  const bodies=createWorldBodies(engine,{passiveRank:()=>0,gearWallContact(){}},world,()=>false,sweepCapsule);
+  const walk=()=>{bodies.orderMotion(u,1,0,1/30,null,1.5);bodies.advance(1/30);};
+  for(let i=0;i<14;i++)walk();
+  assert.ok(u.hpx.position.x<4);
+  assert.equal(bodies.jump(u),true);
+  for(let i=0;i<42;i++)walk();
+  assert.ok(u.hpx.position.x>4.1,JSON.stringify(u.hpx));
+  near(u.hpx.position.z,1,.015);
+  assert.equal(u.hp,100);
+  assert.equal(u.jumping,false);
+});

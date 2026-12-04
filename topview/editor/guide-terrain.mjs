@@ -493,7 +493,21 @@ function gradeSpan(source,path,settings,fragment=false) {
       map.terrain.materials[cell]='path';affected++;
     }
   }
-  const compiled=buildCtePacket(map,catalog,{draft:true});
+  let compiled=buildCtePacket(map,catalog,{draft:true});
+  if(!paint){
+    // Unpainted paths still use the curved physical surface. Correct the
+    // authored control heights against the actual pin heights after baking.
+    for(let pass=0;pass<8;pass++){
+      const pins=profile.pins.flatMap(point=>{
+        const floor=compiled.editorMovement.surfaceAt(...point.p,Infinity,terrainSurfaceId);
+        if(!floor||Math.abs(floor.z-point.z)<1e-5)return [];
+        const reference=surfaceConstraint(point,map.grid).reduce((sum,[i,w])=>sum+map.terrain.heights[i]*w,0);
+        return [{...point,z:reference+point.z-floor.z}];
+      });
+      if(!pins.length||keepPins(map,mask,pins).length)break;
+      compiled=buildCtePacket(map,catalog,{draft:true});
+    }
+  }
   const preexisting=new Set(original.diagnostics.filter(row=>row.kind==='water').map(row=>row.id));
   const invalid=compiled.diagnostics.filter(row=>row.kind==='water'&&!preexisting.has(row.id));
   if(invalid.length)return result(null,path,0,invalid.map(row=>{

@@ -776,7 +776,13 @@ function bindField(app){
   lock.dataset.lock='';lock.dataset.shortcut='Z';lock.setAttribute('aria-label','조준 모드');
   lock.setAttribute('aria-keyshortcuts','Z Shift');lock.dataset.tooltip='Z 조준 전환 · Shift를 누른 동안 제자리 조준';
   lock.innerHTML='<span class="fire-inner">'+G.HonroFA.icon('crosshairs','',18)+'<span>조준 모드</span></span>';
-  document.getElementById('jump').replaceWith(lock);document.getElementById('drop')?.remove();
+  const jump=document.getElementById('jump');
+  if(jump){
+    jump.dataset.tooltip='도약 · Ctrl을 눌렀다 놓기';
+    jump.setAttribute('aria-keyshortcuts','Control');
+    jump.after(lock);
+  }
+  document.getElementById('drop')?.remove();
   const dial=stick.querySelector('.wind-gauge');dial.className='tv-wind';dial.setAttribute('role','img');
   for(const a of ['aria-valuenow','aria-valuemax','aria-valuemin'])dial.removeAttribute(a);
   dial.innerHTML='<i class="wind-compass" aria-hidden="true"><b></b></i><small></small>';
@@ -1173,7 +1179,7 @@ function bindField(app){
       if(keepFpsLock&&scene.fpsAimLocked&&fpsAllowed())scene.fpsOwnsCharge=false;
       else releaseFpsAim();
     }
-    held.clear();shiftKeys.clear();control.shift=false;control.x=control.y=0;
+    held.clear();shiftKeys.clear();jumpKey=null;control.shift=false;control.x=control.y=0;
     const pointer=sid;sid=null;
     if(pointer!=null&&stick.hasPointerCapture(pointer))stick.releasePointerCapture(pointer);
     showLock();scene.mousePoint=null;
@@ -1199,8 +1205,21 @@ function bindField(app){
   }
 }
 const held=new Set(),shiftKeys=new Set(),dirs={KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
+let jumpKey=null;
+window.addEventListener('pointerdown',()=>{jumpKey=null;},{capture:true});
 for(const type of ['keydown','keyup'])window.addEventListener(type,ev=>{
   const editing=ev.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])');
+  const app=G.HonroApp;
+  if(ev.code==='ControlLeft'||ev.code==='ControlRight'){
+    if(type==='keydown'&&!ev.repeat){
+      jumpKey=!jumpKey&&!editing&&!ev.altKey&&!ev.shiftKey&&!ev.metaKey&&app?.screen==='battle'&&
+        app.engine?.usesWorldPhysics&&app.canInput()?ev.code:null;
+    }else if(type==='keyup'){
+      const jump=jumpKey===ev.code&&!ev.ctrlKey&&!ev.altKey&&!ev.shiftKey&&!ev.metaKey&&!editing;
+      jumpKey=null;
+      if(jump&&app?.canInput()){ev.preventDefault();app.jump();}
+    }
+  }else if(type==='keydown')jumpKey=null;
   if(ev.code==='Escape'&&type==='keydown'&&!editing&&G.HonroApp?.screen==='battle'&&G.HonroApp.scene?.escapeFpsAim?.()){
     ev.preventDefault();ev.stopImmediatePropagation();return;
   }

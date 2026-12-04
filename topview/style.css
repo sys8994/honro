@@ -29,6 +29,11 @@ body:has(.pose-lab){background:#17211e;color:#e4ddc8}.pose-lab{font-family:syste
 .honro #app .tv-field .honro-compact-hud .radial-actions .honro-defend{--aux-offset:calc(var(--aux-gap)/2)}
 .honro #app .tv-field .honro-compact-hud .radial-actions #move-lock{background:#254149!important;border:1px solid #789b9180!important}
 .honro #app .tv-field .honro-compact-hud .radial-actions #move-lock[aria-pressed=true]{background:#b9a472!important}
+.honro #app .tv-field .honro-compact-hud .radial-actions #jump{
+  left:0!important;top:calc(var(--fire-center-y) - var(--action-size)*1.5 - var(--aux-gap))!important;
+}
+.honro #app .tv-field .honro-compact-hud .radial-actions #move-lock{--aux-offset:calc(var(--action-size)*-.5)}
+.honro #app .tv-field .honro-compact-hud .radial-actions .honro-defend{--aux-offset:calc(var(--action-size)*.5 + var(--aux-gap))}
 @media(max-width:899px),(max-height:640px){.honro #app .battle.tv-field{--action-size:36px;--fire-size:74px;--aux-gap:5px}}
 @media(max-width:420px){.honro #app .battle.tv-field{--action-size:32px;--fire-size:64px;--aux-gap:4px}}
 

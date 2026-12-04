@@ -197,9 +197,13 @@ function bladeHit(e:Engine,p:Projectile,t:Unit){
  const u=e.unit(p.owner)!;
  if(p.mode==='bladePull'){
   e.hurt(t,p.damage,p.owner,true,p,p);
+  if(e.usesWorldPhysics){e.worldMotionPull(u,t,p);return;}
   pullToFront(e,u,t);
-  if(foe(u,t)&&e.attackAllows(t,u.id,{autonomous:true})&&meleeContains(e,u,t,SKILLS.S00.radius,p.planar?-rad(u.angle):u.facing===1?0:Math.PI)){strike(e,u,t,52*u.attack*.85,SKILLS.S00,p.shot,true,p);stroke(e,u,SKILLS.S00.radius,u.facing,undefined,0,undefined,undefined,'S00',1,passiveRank(u,'SP01'));}
+  finishBladePull(e,u,t,p);
  }else e.hurt(t,p.damage,p.owner,true,p,p);
+}
+export function finishBladePull(e:Engine,u:Unit,t:Unit,p:Projectile){
+ if(foe(u,t)&&e.attackAllows(t,u.id,{autonomous:true})&&meleeContains(e,u,t,SKILLS.S00.radius,p.planar?-rad(u.angle):u.facing===1?0:Math.PI)){strike(e,u,t,52*u.attack*.85,SKILLS.S00,p.shot,true,p);stroke(e,u,SKILLS.S00.radius,u.facing,undefined,0,undefined,undefined,'S00',1,passiveRank(u,'SP01'));}
 }
 function land(e:Engine,p:Projectile,h?:Collision){
  const u=e.unit(p.owner)!;u.airborne=false;u.jumping=false;u.vx=u.vy=0;
@@ -303,7 +307,7 @@ export function stepWarrior(e:Engine,p:Projectile,dt:number){
    if(p.xyz&&h)e.flightContact(p,{...e.flightLerp(a,end,h.t),t:h.t,n:h.n,unit:t});
    if(rush){if(p.mode==='warriorDive')continue;if(p.mode==='warriorLeap'){p.x=a.x+(end.x-a.x)*h!.t;p.y=a.y+(end.y-a.y)*h!.t;land(e,p,{...h!,x:p.x,y:p.y,unit:t});return true;}
     e.hurt(t,p.damage,p.owner,true,p,end);stroke(e,{...u,x:end.x,y:end.y+u.h*.5},70,u.facing,undefined,0,undefined,undefined,p.skill,p.skillRank,passiveRank(u,'SP01'));
-    if(p.mode==='warriorDrive'&&!t.fixed&&!t.airborne&&!t.jumping&&(p.planar?e.rushCanPush(t):e.surface(t.x,t.y-5,t.y+5)))e.impulse(t,p.planar?300*p.vx/(Math.hypot(p.vx,p.vy)||1):Math.sign(p.vx||u.facing)*300,p.planar?300*p.vy/(Math.hypot(p.vx,p.vy)||1):0,p);
+    if(!e.usesWorldPhysics&&p.mode==='warriorDrive'&&!t.fixed&&!t.airborne&&!t.jumping&&(p.planar?e.rushCanPush(t):e.surface(t.x,t.y-5,t.y+5)))e.impulse(t,p.planar?300*p.vx/(Math.hypot(p.vx,p.vy)||1):Math.sign(p.vx||u.facing)*300,p.planar?300*p.vy/(Math.hypot(p.vx,p.vy)||1):0,p);
    }else {if(p.mode==='bladeBurst'){burstBlade(e,p,e.flightLerp(a,end,h!.t));return true;}bladeHit(e,p,t);if(p.mode!=='bladePierce'){e.remove(p);return true;}}
   }
  }
