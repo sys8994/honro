@@ -5,7 +5,7 @@ are in metres on the existing bind space. Equipment and actions stay on that rig
 """
 
 import argparse
-from math import cos, pi, sin
+from math import cos, pi, sin, sqrt
 from pathlib import Path
 import sys
 
@@ -122,38 +122,40 @@ def close_lips(tailor):
 
 
 def fit_eye(tailor, surface, side):
-    eye_edge = [
-        # x, lower rim z, upper rim z, point nearest the outer facial surface
-        (.018,1.6136,1.6147,-.1248),
-        (.023,1.6125,1.6184,-.1263),
-        (.027,1.6121,1.6200,-.1264),
-        (.032,1.6129,1.6207,-.1253),
-        (.037,1.6137,1.6211,-.1236),
-        (.042,1.6151,1.6203,-.1192),
-        (.048,1.6170,1.6180,-.1137),
-    ]
-    # The inner inset and the two skin rims share vertices, so no flat
-    # rectangle or separate eyelash layer hangs in front of the face.
+    # The eyelid opening belongs to the anatomical head. Seat a small
+    # enclosed globe behind that opening so the iris follows the convex
+    # surface and the skin, rather than a card, defines its outline.
+    columns = (-.998,-.85,-.67,-.44,-.30,-.14,0,.15,.30,.44,.67,.85,.998)
     points = []
-    for x, lo, hi, y in eye_edge:
-        transition = .27 + .73*gaussian(x,.032,.011)
-        points.extend((side*x, y + depth*transition, z) for depth,z in (
-            (.0035,lo-.0030*transition), (.0006,lo), (-.0006,(lo+hi)/2),
-            (0,hi), (.003,hi+.0030*transition),
-        ))
-    def eye_color(index, p):
-        col,row = divmod(index,5)
-        if row in (0,4):
-            return (.732,.573,.453)
-        if row == 3:
-            return (.280,.203,.147) if 0 < col < 6 else (.552,.415,.311)
-        tones = [(.418,.312,.245), (.522,.458,.364), (.173,.123,.083),
-                 (.120,.096,.072), (.446,.388,.307), (.522,.456,.367), (.468,.342,.264)]
-        return tones[col]
-    faces = section_faces(len(eye_edge),5,False)
+    for u in columns:
+        cross = sqrt(1-u*u)
+        for i in range(11):
+            alpha = -pi/2 + pi*i/10
+            points.append((side*(.0314 + .0175*u),
+                           -.1079 - .0190*cross*cos(alpha) + .008*u,
+                           1.6158 + .0088*cross*sin(alpha) + .0026*u))
+    faces = section_faces(len(columns),11,True)
+    faces += [tuple(reversed(range(11))), tuple(range(len(points)-11,len(points)))]
     if side > 0:
         faces = [tuple(reversed(f)) for f in faces]
-    tailor.part(f'Q3 | Inset gaze and lid rim {side:+}', points, faces, head, eye_color)
+
+    def color(_i,p):
+        x,y,z = p
+        iris = sqrt(((side*x-.0300)/.0058)**2 + ((z-1.6161)/.0062)**2)
+        ring = blend(iris, .31,.99)
+        pupil = (.117,.093,.068)
+        brown = (.368,.271,.183)
+        sclera = (.666,.615,.503)
+        base = tuple(mix(a,b,ring) for a,b in zip(pupil,brown))
+        weight = blend(iris,.88,1.22)
+        return tuple(mix(a,b,weight) for a,b in zip(base,sclera))
+
+    eye = tailor.part(f'Q3 | Orbital globe with iris {side:+}', points, faces, head, color)
+    eye.data.update()
+    sample = min(eye.data.polygons, key=lambda poly: abs(poly.center.x-side*.0314)+abs(poly.center.z-1.616)+abs(poly.center.y+.127))
+    if sample.normal.y > 0:
+        for poly in eye.data.polygons:
+            poly.flip()
     brow = []
     for x,z,w in (
         (.015,1.625,.0014), (.023,1.627,.0045), (.032,1.631,.0056),
@@ -360,6 +362,10 @@ def coat(tailor):
             for poly in facing_mesh.data.polygons:
                 poly.flip()
     harness(tailor, shell_surface)
+    insert = [(-.075,-.068,1.409), (0,-.060,1.375), (.075,-.068,1.409),
+              (-.080,-.104,1.329), (0,-.099,1.325), (.080,-.104,1.329)]
+    tailor.part('Q3 | Deep inner throat fold', insert,
+                [(0,3,1),(1,3,4),(1,4,5),(1,5,2)], upper, dye((.228,.239,.205),.010))
     shell['cut'] = 'Closed back and side shoulder; variable-height neckline; faced front overlap'
 
 
@@ -401,7 +407,7 @@ def sleeves(tailor):
         shoulder, elbow, wrist = (tailor.joint(name+'_'+side) for name in ('upperarm','lowerarm','hand'))
         for name, color, rows in (
             ('Shoulder slope and over-sleeve', (.272,.284,.242), [
-                (-.52,.031,.036,-.018), (-.26,.054,.054,-.016), (.05,.070,.065,-.011),
+                (-.679,.024,.027,-.047), (-.40,.046,.049,-.027), (.05,.070,.065,-.011),
                 (.37,.079,.072,-.015), (.73,.087,.076,-.018), (.92,.086,.080,-.018),
                 (.91,.080,.072,-.018)
             ]),
@@ -428,10 +434,7 @@ def sleeves(tailor):
                 fixed = .45*(1-blend(t, -.49, .13))
                 return {'clavicle_'+side: fixed, 'upperarm_'+side: (1-fixed)*(1-amount),
                         'lowerarm_'+side: (1-fixed)*amount}
-            part = tailor.rings(f'Q3 | {name} {side}', rows, 12, True, cut, weights, dye(color))
-            if sign < 0:
-                for poly in part.data.polygons:
-                    poly.flip()
+            tailor.rings(f'Q3 | {name} {side}', rows, 12, True, cut, weights, dye(color))
 
         # Keep existing articulated trousers and boots. The trouser hangs with
         # more ease above the knee and then meets the bound boot abruptly.
