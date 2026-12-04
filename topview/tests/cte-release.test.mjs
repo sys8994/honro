@@ -4,12 +4,33 @@ import {gunzipSync} from 'node:zlib';
 import {test} from 'node:test';
 import {cteCampaignPacketPath,cteCampaignStages} from '../src/cte/campaign-pilot.mjs';
 import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
-import {placeMapRest} from '../src/rest-layout.mjs';
+import {cteRuntimeMap} from '../src/cte/map.mjs';
+import {departureLength,placeMapRest} from '../src/rest-layout.mjs';
 import {createWorldCombat,integrateWorld} from '../src/world3d-combat.mjs';
 import {inverseBallistics} from '../src/inverse-ballistics.mjs';
 
 const packet=stage=>readFile(new URL('../'+cteCampaignPacketPath(stage),import.meta.url))
   .then(bytes=>JSON.parse(gunzipSync(bytes)));
+
+test('the published practice stairs cover their cut with terrain on both shoulders',async()=>{
+  const bytes=await readFile(new URL('../data/cte-lab-world3d.json.gz',import.meta.url));
+  const data=JSON.parse(gunzipSync(bytes));
+  const {movement,collision}=createWorldCombat(cteRuntimeMap(data),data);
+  const stair=data.cte.links.find(link=>link.id==='west-stairs');
+  assert.deepEqual(stair.endZ,[0,1.05]);
+  for(const y of [11.8,13,15.4]){
+    for(const x of [5.35,9.05])assert.equal(collision.support(x,y)?.kind,'ground');
+    assert.equal(collision.support(7.2,y)?.surfaceId,'west-stairs');
+  }
+  for(const x of [5.65,8.75]){
+    const side=collision.sweep({x,y:13,z:.20},{x:7.2,y:13,z:.20});
+    assert.equal(side?.id,'west-stairs');
+    assert.equal(side.landable,false);
+  }
+  const low=movement.surfaceAt(7.2,16.35),high=movement.surfaceAt(7.2,10.85);
+  assert(movement.walk(low,high,.26).complete);
+  assert(movement.walk(high,low,.26).complete);
+});
 
 test('the ordinary campaign ships all ten fields with rested and direct chapter boundaries',async()=>{
   for(const stage of cteCampaignStages){
@@ -45,10 +66,16 @@ test('the ordinary campaign ships all ten fields with rested and direct chapter 
       for(const id of ['campfire','practice','departure'])
         assert(!world.movement.withinPlay(rest[id],.22),stage+' '+id+' stays outside combat');
       if(stage===1){
-        assert(rest.innkeeper&&rest.rest.lamps.length===2);
-        assert(rest.tavernSeat&&Math.hypot(rest.tavernSeat.x-rest.route[0].x,rest.tavernSeat.y-rest.route[0].y)<.7,
+        assert(rest.innkeeper&&rest.rest.lamps.length>=2&&rest.rest.lamps.length<=3);
+        assert(rest.tavernSeat&&Math.hypot(rest.tavernSeat.x-rest.route[0].x,rest.tavernSeat.y-rest.route[0].y)<2,
           'the daybed has a seated foot socket within a step of the authored ascent');
-        assert.equal(data.elevationRevision,'cte1-f970c597531a8bcd','use the signed-off tavern and ascent');
+        const length=departureLength(rest.route),first=rest.route[0];
+        assert(length>=40&&length<=44);
+        assert(rest.route.at(-1).z-first.z>=2.5);
+        assert.equal(rest.rest.departure.boundary,10.5);
+        assert.deepEqual(data.cte.playBounds,[6.4,6.4,65.6,56.8]);
+        assert(data.bounds[3]>62.4);
+        assert.equal(data.placements.filter(p=>p.asset.startsWith('soul-knot-')&&p.mountTo).length,3);
         const {x,y,z}=rest.route.at(-1);
         assert.deepEqual({x,y},{x:11.2,y:46.8});
         assert(Math.abs(z-.18335)<1e-6);

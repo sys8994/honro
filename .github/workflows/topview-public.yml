@@ -50,6 +50,9 @@ jobs:
               'topview/generated/native.json', 'topview/src/boot.mjs', 'topview/src/install.mjs',
               'topview/src/world3d-view.mjs', 'topview/src/ui2-rest.mjs', 'topview/src/rest-layout.mjs',
               'topview/src/world3d-horizon.mjs', 'topview/src/world3d-sky.mjs', 'topview/src/world3d-light.mjs',
+              'topview/src/ui2-rest-audio.mjs', 'topview/src/hold-action.mjs', 'topview/panel-art.css',
+              'topview/assets/ui3b/joinery-panel.webp', 'topview/assets/world3d/act1/soul-knot.glb',
+              'topview/assets/sound/yeonmok/evening.mp3', 'topview/assets/sound/yeonmok/canopy.mp3',
               'topview/ui.css', 'topview/ui3b.css', 'topview/typography.css',
               *[f'topview/data/cte-act1-{stage:02d}-world3d.json.gz' for stage in range(1,11)],
               'topview/data/cte-lab-world3d.json.gz'

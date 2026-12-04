@@ -63,6 +63,7 @@ export function placementOverlaps(a,b) {
 }
 
 export function placementsConflict(a,b) {
+  if(a.mountTo&&a.mountTo===b.id||b.mountTo&&b.mountTo===a.id)return false;
   if(a.blockingHeights||b.blockingHeights){
     const ar=a.blockingHeights??[a.z-.1,a.z+1.8],br=b.blockingHeights??[b.z-.1,b.z+1.8];
     if(ar[0]>=br[1]-EPS||br[0]>=ar[1]-EPS)return false;

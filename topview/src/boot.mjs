@@ -29,7 +29,7 @@ try {
   const {modules,styles}=await response.json();
   document.documentElement.dataset.honroUi='';
   const uiStyles=['topview/ui.css','topview/maintenance.css'];
-  if(ui3b)uiStyles.push('topview/ui3b.css');
+  if(ui3b)uiStyles.push('topview/ui3b.css','topview/panel-art.css');
   const css=[...styles,...uiStyles].map(file=>new Promise((resolve,reject)=>{
     const link=document.createElement('link');link.rel='stylesheet';link.href=new URL(file,document.baseURI);
     link.onload=resolve;link.onerror=()=>reject(Error(file));document.head.append(link);

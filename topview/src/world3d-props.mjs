@@ -170,8 +170,9 @@ function sceneryTransform(map, terrain, object) {
   const cteYaw=Number.isFinite(object.cteAnchor?.rotation)?object.cteAnchor.rotation:undefined;
   const phase = cteYaw??(object.x * 11.388 + object.y * 7.347) % (2 * Math.PI);
   if(object.act1Model){
-    const {scale:size,axes}=object.act1Model;
-    return {key:'act1:'+asset,at,yaw:phase,scale:axes.map(axis=>axis*size)};
+    const {scale:size,axes,model=asset,tint}=object.act1Model;
+    const key=tint===undefined?'act1:'+model:'act1:'+model+'@'+tint;
+    return {key,at,yaw:phase,scale:axes.map(axis=>axis*size)};
   }
   if(map.meta.cte&&asset==='ruin_gate'){
     return {key:asset,...cteGateTransform(object,at,cteYaw??0)};
@@ -259,8 +260,14 @@ export function createWorldPropBatches(group,art,options={}){
     if(!legacy.has(key)){
       const task=(async()=>{
         if(key.startsWith('act1:')){
-          const models=await loadAct1Prop(key.slice(5));
-          return [models.map(model=>({model,material:model.material}))];
+          const [file,tint]=key.slice(5).split('@');
+          const models=await loadAct1Prop(file);
+          return [models.map(model=>{
+            if(tint===undefined)return {model,material:model.material};
+            const material=clonePropMaterial(model.material);
+            material.color.multiply(new THREE.Color(tint));
+            return useMaterial(model,material);
+          })];
         }
         let models;
         const granite=key==='rock'&&art?.rock;

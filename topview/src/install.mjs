@@ -14,6 +14,7 @@ import {installChapterMotion} from './chapter-motion.mjs';
 import {bowPlane,actorBody} from './body.mjs';
 import {perspectiveAmount,minimapFootprint} from './perspective.mjs';
 import {CTE_CAMPAIGN,cteCampaignStages,cteCampaignPacketPath,matchesCteCampaignSave} from './cte/campaign-pilot.mjs';
+import {updateTavernAudio} from './ui2-rest-audio.mjs';
 
 const G=globalThis, product=G.HonroTopview;
 const editorTestRuntime=product.cteEditorTest?await import('./cte/editor-playtest.mjs'):null;
@@ -442,7 +443,18 @@ product.helpControls=`<section><h3>이동과 조준</h3><p>터치에서는 왼�
 <section><h3>화면 둘러보기</h3><p>전장이나 미니맵을 끌어 둘러보고, 휠 또는 두 손가락으로 확대합니다. 동행 초상을 누르면 그 동행으로 시야를 되돌립니다.</p></section>`;
 product.configure=function(App) {
   const P=App.prototype,mount=P.mount,launch=P.launch,cancel=P.cancelInput,charge=P.beginCharge,rest=P.showRest,title=P.showTitle;
-  const {renderBattleFrame,releaseCharge,stopBattle,flushBattleSave,retry,resultContinue}=P;
+  const {renderBattleFrame,releaseCharge,stopBattle,flushBattleSave,retry,resultContinue,updateAudio}=P;
+  function mixBattle(app){
+    const b=app.engine?.b;
+    updateTavernAudio(app,{stage:!app.training?b?.honroStage:0,battle:true,
+      silent:app.modal.classList.contains('open')||document.hidden});
+  }
+  P.updateAudio=function(...args){
+    const result=updateAudio.apply(this,args);
+    if(this.screen==='battle')mixBattle(this);
+    else if(this.screen!=='rest'&&this.screen!=='camp')updateTavernAudio(this);
+    return result;
+  };
   const continueCampaign=P.continue;
   const open=P.open,selectHero=P.selectHero,startTraining=P.startTraining;
   let selectingHero=false;
@@ -543,6 +555,7 @@ product.configure=function(App) {
   P.renderBattleFrame=function(...args){
     this.scene?.syncAim3d?.();
     const result=renderBattleFrame.apply(this,args);
+    mixBattle(this);
     const height=this.scene?.cteHeight,u=this.engine?.active;
     if(height&&u){
       const z=this.engine.actorWorld(u).z.toFixed(1)+' m';

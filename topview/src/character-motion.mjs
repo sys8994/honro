@@ -129,7 +129,7 @@ export class ActorMotion {
     if(name==='Attack'&&!clips.Attack)name=event.launch?(clips.Release?'Release':'Skill'):'Cast';
     const elapsed=seconds-event.at,duration=clips[name];
     if((event.launch||event.executed)&&!event.acknowledged){
-      const rendered=(entry?.clip?.name??entry?.clip)===name&&entry.sampledAt>=event.at&&entry.phase>=.45;
+      const rendered=entry?.sample?.clip===name&&entry.sample.sampledAt>=event.at&&entry.sample.phase>=.45;
       event.acknowledged=rendered;
       // A slow frame can outlast the flight. Submit its release pose once,
       // within the existing recovery window, before advancing to recovery.

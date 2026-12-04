@@ -240,7 +240,8 @@ export function worldAimPreview(scene,e,skill,power,charging,paused=false){
 }
 export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,power,charging,time,effectDt){
   const C=globalThis.HONRO_CORE,b=e.b,active=e.active,fx=scene.arcFx,skill=C.SKILLS[selected];
-  const speaker=actors.get(scene.cutscene?.speakerId);
+  const bark=document.querySelector('#banter[data-live-speaker]:not([hidden])');
+  const speaker=actors.get(scene.cutscene?.speakerId??bark?.dataset.liveSpeaker);
   if(speaker){
     const {x,y,z}=speaker.renderFoot;
     const head=scene.screenXYZ({x,y:z,z:y+speaker.body.size/40+.3});
