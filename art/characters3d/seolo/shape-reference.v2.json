@@ -1,0 +1,57 @@
+{
+  "baseline": "a35a51294ac8e38c96b4fa411a9cbd997bbb345d",
+  "references": {
+    "portrait": {
+      "path": "art/portraits/approved-v1/seoro.png",
+      "sha256": "d05ce83f8487515f127abb441dbae4a4616c66181ffbea15498060a237a090a9",
+      "size": [1024, 1536],
+      "coordinates": "Native pixels from top left, before display crop. Major masses traced by hand. Loose strands narrower than about 7 pixels are omitted.",
+      "registration": {
+        "renderSize": [1024, 850],
+        "camera": "ORTHO, yaw -25 deg, pitch +3 deg, centre (0.012, -0.032, 1.528) m, vertical span 0.52 m. Idle 20%, head turn +8 deg.",
+        "lighting": "Standard Workbench studio, fixed across candidates. Flat red face / green hair render for masks.",
+        "points": [
+          {"id": "near_iris", "reference": [497, 324], "baselineRender": [509, 298], "visibility": "visible", "uncertaintyPx": 7},
+          {"id": "far_iris", "reference": [599, 308], "baselineRender": [582, 292], "visibility": "visible", "uncertaintyPx": 9},
+          {"id": "nose_tip", "reference": [574, 375], "baselineRender": [560, 363], "visibility": "visible", "uncertaintyPx": 9},
+          {"id": "near_ear_canal", "reference": [370, 357], "baselineRender": [368, 349], "visibility": "partial", "uncertaintyPx": 14}
+        ]
+      },
+      "landmarks": [
+        {"id": "knot_apex", "point": [425, 42], "visibility": "partial"},
+        {"id": "crown_part", "point": [527, 161], "visibility": "visible"},
+        {"id": "forelock_tip_near", "point": [406, 421], "visibility": "partial"},
+        {"id": "forelock_tip_far", "point": [624, 332], "visibility": "partial"},
+        {"id": "zygomatic_plane", "point": [457, 355], "visibility": "partial"},
+        {"id": "mandibular_angle", "point": [408, 438], "visibility": "visible"},
+        {"id": "chin_midline", "point": [533, 496], "visibility": "visible"},
+        {"id": "mouth_corner_near", "point": [510, 435], "visibility": "visible"},
+        {"id": "neck_front_into_collar", "point": [493, 576], "visibility": "partial"}
+      ],
+      "regions": [
+        {"id": "crown", "class": "hair", "visibility": "partial", "bounds": [287, 106, 677, 263], "weight": 0.30,
+         "outline": [[313, 270], [312, 231], [320, 193], [336, 162], [364, 136], [394, 117], [432, 101], [478, 98], [520, 108], [559, 129], [590, 152], [621, 171], [645, 205], [657, 247], [672, 269], [643, 246], [620, 214], [596, 188], [566, 179], [535, 187], [511, 205], [492, 222], [466, 252], [426, 273]]},
+        {"id": "tied_mass", "class": "hair", "visibility": "partial", "bounds": [306, 20, 535, 104], "weight": 0.12,
+         "outline": [[337, 111], [350, 86], [368, 54], [391, 40], [416, 32], [439, 36], [462, 47], [487, 68], [502, 88], [508, 110], [492, 118], [392, 123]]},
+        {"id": "outer_temple", "class": "hair", "visibility": "partial", "bounds": [295, 232, 402, 340], "weight": 0.18,
+         "outline": [[312, 221], [370, 221], [422, 239], [419, 266], [399, 291], [367, 308], [354, 333], [337, 354], [324, 333], [317, 295]]},
+        {"id": "jaw_visible_edge", "class": "face", "visibility": "visible", "bounds": [493, 356, 638, 488], "weight": 0.40,
+         "outline": [[479, 350], [610, 350], [618, 366], [611, 389], [601, 409], [590, 426], [577, 443], [571, 463], [558, 479], [529, 497], [480, 500]]}
+      ],
+      "excluded": [
+        "The visible jaw to neck transition crosses a single skin surface. It is reviewed in clay and colour, not scored as a silhouette edge.",
+        "Eye and mouth annotations support visual inspection. They are not a dense portrait-matching objective.",
+        "Unlit wisps and the far outline do not establish the cross section or nape depth.",
+        "Portrait quiver display orientation and sheet equipment placement differ. Equipment handedness follows the sheet."
+      ]
+    },
+    "sheet": {
+      "path": "tools/party-forge/references/260916_설오_캐릭터시트.png",
+      "sha256": "fc85be658ed0d11cff183629c121b0fbf05dfd719bdd8ea9b97685500c03eb84",
+      "size": [1491, 1055],
+      "priority": "Full-body proportion, garment layering and equipment. Face in top-right sheet is reserved for cross-checking rather than fitting the portrait mask."
+    }
+  },
+  "bodyConstraints": {"heightMetres": 1.72, "targetHeadUnits": 7.5},
+  "holdout": "Opposite right-quarter Recover phase 0.32, pitch -5 deg, colour and bare clay. Hero profiles on the sheet are read qualitatively. Stand, aimed bend and tavern reach use the unchanged runtime."
+}

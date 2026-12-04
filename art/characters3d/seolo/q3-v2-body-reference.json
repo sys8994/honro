@@ -1,0 +1,106 @@
+{
+  "reference": {
+    "path": "tools/party-forge/references/260916_설오_캐릭터시트.png",
+    "sha256": "fc85be658ed0d11cff183629c121b0fbf05dfd719bdd8ea9b97685500c03eb84",
+    "dimensionsPx": [1491, 1055],
+    "coordinates": "Original sheet, top-left pixel origin. Trace checked against the source art at native scale. Screen sides, not anatomical sides."
+  },
+  "baseline": {
+    "revision": "a35a51294ac8e38c96b4fa411a9cbd997bbb345d",
+    "blend": "art/characters3d/seolo/seolo.blend",
+    "renderDimensionsPx": [1050, 1620],
+    "renderScaleInDraft": 0.5,
+    "frames": "Idle at phase .2, original sheet pose and head turn as in render_q3_seolo.py",
+    "projection": "Orthographic 1.94 m vertical, center (0, 0, .884), pitch 2 degrees. Front yaw -12 and head turn 23, rear yaw 159 and head turn 10.",
+    "registration": "Uniform scale from main head-cap crown (hair silhouette excluding knot) to mean two sole heights. Horizontal origin is average screen x of the neck midpoint and the midpoint between the ankle shafts. Fixed from R20 before candidate scoring. Cuffs, over-sleeves, hem and sash were excluded from registration."
+  },
+  "views": {
+    "front": {
+      "cropPx": [10, 5, 379, 1025],
+      "referenceOriginXY": [216, 31],
+      "referenceMeanSoleY": 1000,
+      "baselineOriginXY": [518, 119],
+      "baselineMeanSoleY": 1530,
+      "landmarks": {
+        "main_cap_crown": [[221, 31], "partial", "Knot excluded. Hair over underlying scalp."],
+        "chin": [[240, 141], "visible", "Turned head. Vertical pose and scale uncertainty."],
+        "neck_base": [[207, 163], "partial", "Neck passes into wrap lapels."],
+        "left_shoulder_break": [[96, 198], "partial", "Quiver/harness obscures the shoulder joint."],
+        "right_shoulder_break": [[315, 190], "visible", "Exterior cloth, no joint inferred."],
+        "left_outer_sleeve_end": [[44, 307], "visible", "Lower outside green lip near white cuff."],
+        "right_outer_sleeve_end": [[360, 283], "visible", "Lower outside green lip near white cuff."],
+        "left_cuff_wrap_join": [[65, 375], "visible", "Linen to brown bracer."],
+        "right_cuff_wrap_join": [[343, 350], "visible", "Linen to brown bracer."],
+        "strap_over_sash": [[224, 316], "visible", "Brown harness crosses red sash."],
+        "sash_lower_edge": [[178, 359], "visible", "Last dark horizontal belt lip."],
+        "sash_tail_tip": [[247, 519], "visible", "Muted red textile."],
+        "left_outer_green_hem": [[35, 649], "visible", "Asymmetric far exterior overskirt."],
+        "right_front_green_hem": [[211, 674], "visible", "Lower inside point of wrap overlap."],
+        "ivory_underlap_tip": [[203, 693], "visible", "Visible linen below green overlap."],
+        "left_knee_outer": [[63, 792], "visible", "Dark trouser knee before tuck."],
+        "right_knee_outer": [[365, 778], "visible", "Dark trouser knee before tuck."],
+        "left_sole": [[93, 981], "visible", "Foot nearly side-on and projects higher."],
+        "right_sole": [[341, 1019], "visible", "Near forward-facing foot."],
+        "bow_grip": [[326, 505], "partial", "Hand and bow overlap. Different bow and hand angle."],
+        "back_torso_and_crotch": [null, "occluded", "Hidden by overlay and trousers."]
+      },
+      "sashVertical": [155, 308, 362, 282, 450],
+      "profiles": [
+        ["shoulder cloth", 210, 88, 325, ["shell", "over_sleeve"], "whole", "partial"],
+        ["sleeve flare", 275, 62, 359, ["shell", "over_sleeve"], "whole", "visible"],
+        ["sleeve flare", 291, 53, 359, ["shell", "over_sleeve"], "whole", "visible"],
+        ["side hem diameter", 586, 53, 324, ["panel_outer", "panel_linen"], "whole", "partial"],
+        ["side hem diameter", 646, 35, 343, ["panel_outer", "panel_linen"], "whole", "visible"],
+        ["inner front seam", 545, 151, 180, ["panel_linen"], "whole", "visible"],
+        ["inner front seam", 586, 151, 189, ["panel_linen"], "whole", "visible"],
+        ["inner front seam", 650, 149, 203, ["panel_linen"], "whole", "visible"],
+        ["inner front seam", 676, 175, 226, ["panel_linen"], "whole", "visible"],
+        ["left knee cloth", 780, 65, 188, ["pants"], "left", "visible"],
+        ["right knee cloth", 780, 239, 364, ["pants"], "right", "visible"]
+      ],
+      "ambiguity": "Front hips appear off-balance and near sole drops 38 px lower than far sole, compared with almost identical baseline sole rows. Bow curve, string, fingers and tassel omitted. Main torso angle is approximate, evident in shoulder overlap, foot yaw and forearm length. No anatomy dimensions are inferred from the cloth."
+    },
+    "back": {
+      "cropPx": [414, 58, 677, 779],
+      "referenceOriginXY": [545, 86],
+      "referenceMeanSoleY": 769,
+      "baselineOriginXY": [516, 119],
+      "baselineMeanSoleY": 1530,
+      "landmarks": {
+        "main_cap_crown": [[549, 87], "partial", "Knot excluded. Main shell behind top knot."],
+        "neck_base": [[541, 162], "partial", "High cloth edge and rear hair overlap neck."],
+        "left_shoulder_break": [[461, 198], "visible", "Exterior cut, no joint inferred."],
+        "right_shoulder_break": [[584, 190], "occluded", "Quiver and shoulder straps cross."],
+        "left_outer_sleeve_end": [[439, 279], "partial", "Bow tip crosses the outside lip."],
+        "right_outer_sleeve_end": [[645, 307], "visible", "Low green angled lip."],
+        "left_cuff_wrap_join": [[471, 335], "visible", "Linen folds into dark bracer."],
+        "right_cuff_wrap_join": [[627, 351], "visible", "Linen gathers into dark bracer."],
+        "sash_lower_edge": [[514, 350], "visible", "Free segment on screen-left of diagonal quiver."],
+        "sash_tail_tip": [[621, 464], "visible", "Hanging muted red, silhouette against background."],
+        "left_outer_green_hem": [[430, 586], "visible", "Far left point of long olive overskirt."],
+        "right_outer_green_hem": [[656, 551], "visible", "Outer point on shorter opposite skirt."],
+        "ivory_underlap_tip": [[568, 607], "visible", "Narrow linen extending below green overlap."],
+        "left_knee_outer": [[454, 633], "visible", "Full exterior dark trousers before tuck."],
+        "right_knee_outer": [[638, 632], "visible", "Full exterior dark trousers before tuck."],
+        "left_sole": [[472, 771], "visible", "Outward foot, nearly side-on."],
+        "right_sole": [[600, 767], "visible", "Forward yaw differs from front view."],
+        "quiver_rim": [[612, 184], "visible", "Back casing overlaps shoulder line and sash."],
+        "center_back_cut_under_quiver": [null, "occluded", "Hidden by the cross-strap and quiver body."]
+      },
+      "sashVertical": [514, 305, 350, 290, 410],
+      "profiles": [
+        ["shoulder cloth", 220, 452, 619, ["shell", "over_sleeve"], "whole", "partial"],
+        ["sleeve flare", 270, 437, 629, ["shell", "over_sleeve"], "whole", "partial"],
+        ["side hem diameter", 501, 450, 633, ["panel_outer", "panel_linen"], "whole", "visible"],
+        ["side hem diameter", 525, 444, 644, ["panel_outer", "panel_linen"], "whole", "visible"],
+        ["side hem diameter", 550, 438, 656, ["panel_outer", "panel_linen"], "whole", "visible"],
+        ["inner rear seam", 470, 564, 576, ["panel_linen"], "whole", "visible"],
+        ["inner rear seam", 525, 551, 579, ["panel_linen"], "whole", "visible"],
+        ["inner rear seam", 550, 550, 579, ["panel_linen"], "whole", "visible"],
+        ["left knee cloth", 625, 455, 540, ["pants"], "left", "visible"],
+        ["right knee cloth", 625, 560, 636, ["pants"], "right", "visible"]
+      ],
+      "ambiguity": "Head turns opposite direction in baseline rear sheet pose. Quiver covers shoulder and much of the chest-to-waist seam, so direction of body yaw and location of central cut have lower confidence. Bow crossing near sleeve excluded. Sash tail is concealed differently by the camera and hanging layers."
+    }
+  }
+}

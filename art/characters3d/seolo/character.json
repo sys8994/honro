@@ -434,5 +434,23 @@
     "skinnedVertices": 4609,
     "animationClips": 32,
     "animationChannels": 2064
+  },
+  "q3V2": {
+    "baselineRevision": "a35a51294ac8e38c96b4fa411a9cbd997bbb345d",
+    "baselineGlbSha256": "1b95b7d8801dfd276ef45b35ebc70306f58a0f157f16f3d40f15c346debe6918",
+    "portraitCard": "art/characters3d/seolo/shape-reference.v2.json",
+    "garmentCard": "art/characters3d/seolo/q3-v2-body-reference.json",
+    "shape": {
+      "scalp": "reconstructed directional sections and seated tied mass",
+      "face": "regional adult jaw and native orbital fold",
+      "garment": "re-cut sleeve, sash and hem stations",
+      "knotM": 0.034,
+      "jawReliefM": 0.012
+    },
+    "triangles": 7996,
+    "renderVertices": 4893,
+    "skinnedVertices": 4613,
+    "animationClips": 32,
+    "animationChannels": 2064
   }
 }
