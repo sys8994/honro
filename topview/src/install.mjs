@@ -571,11 +571,18 @@ product.configure=function(App) {
     const b=app.engine?.b,s=app.scene;
     if(!product.ui3b||!s?.world3d||!b||app.training||app.customMap||app.dialogue||app.done)return;
     const {cx,cy,zoomLevel,viewYaw,viewPitch,manual,artilleryView}=s;
-    if([cx,cy,zoomLevel,viewYaw,viewPitch].every(Number.isFinite))
-      b.tvSavedView={cx,cy,zoomLevel,viewYaw,viewPitch,manual:!!manual,artilleryView:!!artilleryView};
+    if(![cx,cy,zoomLevel,viewYaw,viewPitch].every(Number.isFinite))return;
+    const view={cx,cy,zoomLevel,viewYaw,viewPitch,manual:!!manual,artilleryView:!!artilleryView};
+    if(Object.keys(view).every(key=>view[key]===b.tvSavedView?.[key]))return;
+    b.tvSavedView=view;
+    return true;
   }
   P.stopBattle=function(...args){rememberView(this);this.scene?.disposeFpsAim?.();return stopBattle.apply(this,args);};
-  P.flushBattleSave=function(...args){if(this.dirty)rememberView(this);return flushBattleSave.apply(this,args);};
+  P.flushBattleSave=function(...args){
+    // A camera-only gesture can be the last input before pagehide.
+    if(rememberView(this))this.dirty=true;
+    return flushBattleSave.apply(this,args);
+  };
   P.continue=function(...args){
     const saved=this.profile.honroBattle,id=saved?.honroStage;
     if(inAct(id)&&restartSavedBattle.has(saved)){
