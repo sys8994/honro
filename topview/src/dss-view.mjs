@@ -55,10 +55,12 @@ function dressScene(world,location,models){
     if(prop.motion==='cloth'){
       // Turn about the top of the knot, keeping the point tied to the branch.
       const pivot=group.position.clone(),phase=index*.91;
-      const tip=new THREE.Vector3(0,.10*prop.scale[1],0),offset=new THREE.Vector3();
-      motions.push(t=>{
-        group.rotation.z=.088*Math.sin(t*1.5+phase)+.041*Math.sin(t*2.7+phase);
-        group.rotation.x=.056*Math.sin(t*1.9+phase);
+      const tip=new THREE.Vector3(0,.15*prop.scale[1],0),offset=new THREE.Vector3();
+      motions.push((t,wind)=>{
+        const gust=wind*(prop.wind??.35);
+        const flutter=Math.sin(t*7.2+phase);
+        group.rotation.z=.088*Math.sin(t*1.5+phase)+.041*Math.sin(t*2.7+phase)+gust*(.35+.22*flutter);
+        group.rotation.x=.056*Math.sin(t*1.9+phase)+gust*.16*Math.sin(t*6.1+phase);
         group.position.copy(pivot).add(tip).sub(offset.copy(tip).applyEuler(group.rotation));
       });
     }
@@ -71,7 +73,11 @@ function dressScene(world,location,models){
   }
   const mist=location.mist.map(config=>makeRiverMist(world,config,time));
   return {
-    update(seconds){time.value=seconds;for(const move of motions)move(seconds);},
+    update(seconds,departure){
+      time.value=seconds;
+      const wind=Math.sin(Math.PI*departure);
+      for(const move of motions)move(seconds,wind);
+    },
     dispose(){for(const veil of mist)veil.dispose();for(const material of materials)material.dispose();},
   };
 }
@@ -171,7 +177,7 @@ export async function createDssView(card,packet,canvas,signal){
         lastDeparture=departure;
       }
       terrain.update(seconds,true);
-      dressing.update(seconds+departure*.36);
+      dressing.update(seconds+departure*.36,departure);
       lighting.render(camera,noActors,null,null,null,sky,seconds);
     },
     stats:()=>lighting.stats(),
