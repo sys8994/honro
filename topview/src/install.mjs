@@ -986,7 +986,7 @@ function bindField(app){
     if(x<0||y<0||x>=rect.width||y>=rect.height||document.elementFromPoint(rect.left+x,rect.top+y)!==canvas)return;
     const goal=scene.moveTarget?scene.moveTarget(x,y):scene.world(x,y);
     const threshold=(app.engine.combat3d?.scale??100)*.3;
-    if(!goal||hold.lastGoal&&dist(goal,hold.lastGoal)<threshold)return;
+    if(!goal||hold.lastGoal&&goal.surfaceId===hold.lastGoal.surfaceId&&dist(goal,hold.lastGoal)<threshold)return;
     hold.lastGoal=goal;
     if(u.moveLeft<=0)return;
     const plan=engine.combat3d?.cte?engine.planWalk(u,goal):null;

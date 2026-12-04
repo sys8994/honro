@@ -112,7 +112,7 @@ export function footContact(app,actor,stepIndex,pan=0,gain=1){
   }
 }
 
-export function updateTavernAudio(app,{stage=0,distance=0,boundary=10.5,walking=false,fireDistance=0,battle=false,skipped=false,silent=false,now=performance.now()}={}){
+export function updateTavernAudio(app,{stage=0,distance=0,boundary=10.5,boundarySeconds,walking=false,fireDistance=0,battle=false,skipped=false,silent=false,now=performance.now()}={}){
   const s=session(app);
   if(skipped)stopShort(s);
   if(stage!==1){
@@ -121,7 +121,7 @@ export function updateTavernAudio(app,{stage=0,distance=0,boundary=10.5,walking=
   }
   const mode=battle?'battle':walking?'walking':'rest';
   if(mode==='rest'&&s.state!=='rest'){s.cues.clear();s.time=0;s.next=12;s.animal=59;}
-  const seconds=(distance-boundary)/1.5;
+  const seconds=boundarySeconds??(distance-boundary)/1.5;
   const warmth=battle?0:1-clamp(seconds/3);
   const forest=battle?1:smooth(4.65,8.9,seconds);
   const fire=safe.fire*(1-smooth(1.8,10.2,fireDistance));

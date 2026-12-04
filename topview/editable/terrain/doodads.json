@@ -828,6 +828,30 @@
       ]
     }
   },
+  "naru-pine": {
+    "type": "ground",
+    "width": 185,
+    "height": 217,
+    "rx": 9,
+    "ry": 6,
+    "anchor": [0.5, 0.84],
+    "movement": false,
+    "projectile": false,
+    "surfaces": ["grass", "dirt", "path", "rock"],
+    "act1Model": {"model": "pine-veg-lod1", "library": "props", "axes": [1, 1, 1], "motion": "pine"}
+  },
+  "pier": {
+    "type": "ground",
+    "width": 107,
+    "height": 45,
+    "rx": 24,
+    "ry": 14,
+    "anchor": [0.5, 0.84],
+    "movement": false,
+    "projectile": false,
+    "surfaces": ["grass", "dirt", "path", "rock"],
+    "act1Model": {"axes": [1, 1, 1]}
+  },
   "tavern-daybed": {
     "type": "ground",
     "width": 69.6,

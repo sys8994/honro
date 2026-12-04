@@ -54,14 +54,16 @@ function dressScene(world,location,models){
     }
     if(prop.motion==='cloth'){
       // Turn about the top of the knot, keeping the point tied to the branch.
-      const pivot=group.position.clone(),phase=index*.91;
-      const tip=new THREE.Vector3(0,.15*prop.scale[1],0),offset=new THREE.Vector3();
+      const phase=index*.91;
+      const tip=new THREE.Vector3(...(prop.pivot??[0,.15,0])),offset=new THREE.Vector3();
+      tip.multiply(group.scale);
+      const pivot=group.position.clone().add(offset.copy(tip).applyEuler(group.rotation));
       motions.push((t,wind)=>{
         const gust=wind*(prop.wind??.35);
         const flutter=Math.sin(t*7.2+phase);
         group.rotation.z=.088*Math.sin(t*1.5+phase)+.041*Math.sin(t*2.7+phase)+gust*(.35+.22*flutter);
         group.rotation.x=.056*Math.sin(t*1.9+phase)+gust*.16*Math.sin(t*6.1+phase);
-        group.position.copy(pivot).add(tip).sub(offset.copy(tip).applyEuler(group.rotation));
+        group.position.copy(pivot).sub(offset.copy(tip).applyEuler(group.rotation));
       });
     }
     if(prop.motion==='lantern'){
@@ -108,6 +110,7 @@ function makeRiverMist(world,config,time){
 
 export async function createDssView(card,packet,canvas,signal){
   if(packet.cte.mapId!==card.sourceMapId||packet.location?.id!==card.locationId)throw Error('DSS map and Location differ');
+  card={...packet.scene,...card};
   const world=new THREE.Scene(),landscape=new THREE.Group(),props=new THREE.Group();
   world.add(landscape,props);
   const map=cteRuntimeMap(packet),art={...terrainArt(''),waterLook:card.water,
@@ -115,6 +118,7 @@ export async function createDssView(card,packet,canvas,signal){
       const compact=packet.textures?.[file];
       return compact?new URL('../assets/world3d/dss/'+compact,import.meta.url):null;
     }};
+  map.meta.stage=card.stage;
   const canopy=prepareForestCanopy();
   const dressingAssets=Promise.all(packet.location.props.map(prop=>loadPropVariant(prop.model,library(prop.library))));
   dressingAssets.catch(()=>{});
@@ -133,7 +137,9 @@ export async function createDssView(card,packet,canvas,signal){
   try{
     // Settle all owners before releasing their resources after an aborted load.
     const assets=await Promise.allSettled([
-      buildWorldProps(map,props,terrain,{...objectArt(''),rockMaps:false},null,{shadows:true,fixedLod:2}).then(report=>{batches=report;}),
+      buildWorldProps(map,props,terrain,{...objectArt(''),rockMaps:false},null,{
+        shadows:true,fixedLod:asset=>asset.startsWith('pine_')?1:2,
+      }).then(report=>{batches=report;}),
       terrain.ready,
       canopy,
       dressingAssets,

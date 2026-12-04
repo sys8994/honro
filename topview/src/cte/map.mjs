@@ -1,4 +1,5 @@
 import {ritualGrotto} from './ritual-grotto.mjs';
+import {mountWorld} from './mount.mjs';
 import {buildWorldCollision} from '../world3d-collision.mjs';
 import {containsFootprint, createCteMovement, createCtePlacementIndex, MAX_WALK_SLOPE, placementBounds, placementsConflict} from './movement.mjs';
 import {cliffAttachmentFromHit, resolveVegetationSupport, vegetationProfile} from './vegetation.mjs';
@@ -615,10 +616,12 @@ function linkContains(link,x,y) {
   return t>EPS&&t<link.length-EPS&&Math.abs(u)<link.width/2-EPS;
 }
 
-function doodadVisual(prop,scale) {
+function doodadVisual(prop,scale,row) {
   return {width:prop.width*scale,height:prop.height*scale,anchor:prop.anchor,
     ...(prop.art?{modelAsset:prop.art}:{}),
-    ...(prop.act1Model?{act1Model:{...prop.act1Model,scale}}:{})};
+    ...(prop.act1Model?{act1Model:{...prop.act1Model,scale,
+      ...(row?.modelAxes?{axes:row.modelAxes}:null),
+      ...(row?.modelTint?{tint:row.modelTint}:null)}}:{})};
 }
 
 function doodadFoundations(row,prop,scale) {
@@ -669,6 +672,8 @@ function resolveCteSupport({vegetationPose,projectileHull,blockingHeights,...row
     id,'invalid actor coordinates or unregistered point Doodad');
   const scale=row.scale??1;
   check(finite(scale)&&scale>0&&(!prop||scale>=.55&&scale<=1.6)&&(row.rotation===undefined||finite(row.rotation)),id,'invalid scale or rotation');
+  check(!row.modelAxes||(prop?.act1Model&&Array.isArray(row.modelAxes)&&row.modelAxes.length===3&&
+    row.modelAxes.every(n=>finite(n)&&n>0&&n<=4)),id,'invalid model axes');
   const foundations=prop&&doodadFoundations(row,prop,scale);
   const radius=row.radius??(prop?Math.max(prop.rx/40,prop.ry/27.5)*scale:.36);
   check(finite(radius)&&radius>0,id,'invalid footprint radius');
@@ -680,7 +685,7 @@ function resolveCteSupport({vegetationPose,projectileHull,blockingHeights,...row
     check(containsFootprint(limit,point,radius)&&(!body.foundations||
       body.foundations.flat().every(p=>containsFootprint(limit,p))),id,'root footprint is outside terrain bounds');
     return {...row,...point,radius,blocksMovement:!!prop.movement,blocksProjectile:!!prop.projectile,
-      visual:doodadVisual(prop,scale),vegetationPose:pose,...body};
+      visual:doodadVisual(prop,scale,row),vegetationPose:pose,...body};
   }
   const surface=collision.support(px,py,row.ceiling??Infinity,f=>f.landable&&f.surfaceId===row.surfaceId);
   const z=row.airborne ? row.z : surface?.z+(row.zOffset??0);
@@ -714,7 +719,7 @@ function resolveCteSupport({vegetationPose,projectileHull,blockingHeights,...row
     }
   } else check(!collision.solidAt({x:px,y:py,z}),id,'airborne anchor lies inside terrain');
   return {...row,z,radius,blocksMovement:!!prop?.movement,blocksProjectile:!!prop?.projectile,
-    ...(prop?{visual:doodadVisual(prop,scale)}:{}),...(foundations?{foundations}:{})};
+    ...(prop?{visual:doodadVisual(prop,scale,row)}:{}),...(foundations?{foundations}:{})};
 }
 
 export function validatePlacementOverlap(placed,others) {
@@ -725,10 +730,26 @@ export function validatePlacementOverlap(placed,others) {
   return placed;
 }
 
-function mountedCteSupport(row,placements,doodads){
-  if(!row.mountTo)return null;
+function mountedCteSupport(row,placements,doodads,placementIndex){
+  if(!row.mountTo&&!row.mount)return null;
   const prop=doodads[row.asset],mount=prop?.act1Model?.mount;
-  const parent=placements.find(p=>p.id===row.mountTo);
+  const parentId=row.mount?.parent??row.mountTo;
+  const parent=placementIndex?.get(parentId)??placements.find(p=>p.id===parentId);
+  if(row.mount){
+    const vector=p=>Array.isArray(p)&&p.length===3&&p.every(finite);
+    const {point,offset=[0,0,0],pivot=[0,0,0]}=row.mount;
+    const scale=row.scale??1,rotation=row.rotation??0;
+    check(row.kind==='doodad'&&mount&&parent?.kind==='doodad'&&!parent.invalid&&!parent.mount&&!parent.mountTo&&
+      !prop.movement&&!prop.projectile&&vector(point)&&vector(offset)&&vector(pivot)&&
+      finite(rotation)&&finite(scale)&&scale>=.55&&scale<=1.6,row.id,'invalid prop attachment');
+    const at=mountWorld(parent,point.map((value,i)=>value+offset[i]));
+    const yaw=(parent.rotation??0)+rotation,size=(parent.scale??1)*scale;
+    const axes=(row.modelAxes??prop.act1Model.axes).map(n=>n*size);
+    const origin=mountWorld({...at,rotation:yaw},pivot.map((n,i)=>-n*axes[i]));
+    return {...row,...origin,rotation:yaw,scale:size,mountPoint:at,
+      radius:Math.max(prop.rx/40,prop.ry/27.5)*size,visual:doodadVisual(prop,size,row),
+      blocksMovement:false,blocksProjectile:false};
+  }
   const valid=mount==='trunk'?parent?.asset?.startsWith('pine_'):mount==='eave'&&['hut','shed'].includes(parent?.asset);
   check(valid&&!prop.movement&&!prop.projectile,row.id,'invalid visual mount');
   const {x,y,zOffset,rotation=0,scale=1}=row;
@@ -740,7 +761,7 @@ function mountedCteSupport(row,placements,doodads){
 
 /** Resolve a draft anchor against the current geometry and catalog. */
 export function resolveCtePlacement(row,{placements=[],placementIndex,...support}) {
-  const placed=mountedCteSupport(row,placements,support.doodads)??resolveCteSupport(row,support);
+  const placed=mountedCteSupport(row,placements,support.doodads,placementIndex)??resolveCteSupport(row,support);
   return validatePlacementOverlap(placed,placementIndex?.query(placed)??placements);
 }
 
@@ -752,7 +773,7 @@ export function draftCtePlacement(row,collision,doodads,support) {
     (collision.support(row.x,row.y,Infinity,f=>f.landable)?.z??0)+(finite(row.zOffset)?row.zOffset:0);
   const scale=finite(row.scale)&&row.scale>0?row.scale:1;
   const {vegetationPose,projectileHull,blockingHeights,...authored}=row;
-  return {...authored,z,scale,invalid:true,...(prop?{visual:doodadVisual(prop,scale)}:{})};
+  return {...authored,z,scale,invalid:true,...(prop?{visual:doodadVisual(prop,scale,row)}:{})};
 }
 
 export function validateCteLocation(location,[left,top,right,bottom]) {
@@ -928,11 +949,13 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
   const movement=createCteMovement({cte,bounds},collision);
   const placements=[],placementIndex=createCtePlacementIndex(),placementCandidates=draft?[]:null;
   const supportFor=draftSupports(memo,source,geometry,{collision,movement,doodads});
-  for(const row of entities) {
+  const authorOrder=entities.some(row=>row?.mount)?
+    [...entities.filter(row=>!row?.mount),...entities.filter(row=>row?.mount)]:entities;
+  for(const row of authorOrder) {
     let support;
     const placed=attempt(row,'entities',()=>{
       claim(row,'entities');
-      support=mountedCteSupport(row,placements,doodads)??supportFor(row);
+      support=mountedCteSupport(row,placements,doodads,placementIndex)??supportFor(row);
       placementCandidates?.push(support);
       return validatePlacementOverlap(support,placementIndex.query(support));
     });

@@ -198,12 +198,13 @@ export function spatialEngine(C,space,projection,world) {
       if(Math.hypot(dx,dy)<1e-6)return;
       u.tvHeading=direction(dx,dy);u.angle=Math.atan2(-dy,dx)*180/Math.PI;u.facing=dx>=0?1:-1;
     }
-    walkVector(u,dx,dy,dt){
+    walkVector(u,dx,dy,dt,waypoint){
       const winged=(this.b.honroStage>1||this.b.tvCteCampaign)&&u&&C.flyingEnemy(u);
       if(!u||u.fixed&&!winged||u.dead||u.bound>0&&u.moveLeft<=0||u.meleeFollow==='ready')return 0;
       const d=direction(dx,dy),a=this.walkOrigin(u),factor=strideFactor(u),budget=Math.min(u.moveLeft*factor,u.walkSpeed*dt);
       if(budget<=0)return 0;
-      const cte=space.walk&&!flying(u)?space.walk(a,{x:a.x+d.x*budget,y:a.y+d.y*budget},u.r,budget,this.walkOccupancy(u)):null;
+      const goal=waypoint&&Math.hypot(dx,dy)<=budget?waypoint:{x:a.x+d.x*budget,y:a.y+d.y*budget};
+      const cte=space.walk&&!flying(u)?space.walk(a,goal,u.r,budget,this.walkOccupancy(u)):null;
       const z=cte?.point??space.move(a,d.x*budget,d.y*budget,u.r,flying(u)),travel=cte?.distance??Math.hypot(z.x-a.x,z.y-a.y);
       if(travel<.001)return 0;
       if(winged&&!C.flightClear(this,u,{x:z.x,y:z.y+u.h*.5})&&C.flightClear(this,u,u))return 0;
@@ -244,13 +245,22 @@ export function spatialEngine(C,space,projection,world) {
     jump(){return false;}
     canDrop(){return false;}
     travelToward(u,to,dt){
-      const a=center(u);let path=u.tvPath;
+      const a=this.walkOrigin(u);let path=u.tvPath;
       if(!path?.length){path=this.walkRoute(u,to);u.tvPath=path;}
       const g=path[0];if(!g)return false;
       const d=Math.hypot(g.x-a.x,g.y-a.y);
-      if(d<=3){path.shift();return true;}
-      const moved=this.walkVector(u,g.x-a.x,g.y-a.y,Math.min(dt,d/u.walkSpeed));
-      if(moved<.01||d-moved<3)path.shift();return moved>.01;
+      if(!g.surfaceId){
+        if(d<=3){path.shift();return true;}
+        const moved=this.walkVector(u,g.x-a.x,g.y-a.y,Math.min(dt,d/u.walkSpeed));
+        if(moved<.01||d-moved<3)path.shift();
+        return moved>.01;
+      }
+      const onGoalSupport=()=>g.surfaceId===this.walkOrigin(u).surfaceId;
+      if(d<=3&&onGoalSupport()){path.shift();return true;}
+      const moved=this.walkVector(u,g.x-a.x,g.y-a.y,Math.min(dt,d/u.walkSpeed),g);
+      if(d-moved<3&&onGoalSupport())path.shift();
+      else if(moved<.01)delete u.tvPath;
+      return moved>.01;
     }
     integrateBody(u,dt){
       if(Math.hypot(u.vx||0,u.vy||0)<2){u.vx=u.vy=0;u.jumping=false;return false;}

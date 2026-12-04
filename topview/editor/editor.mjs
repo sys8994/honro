@@ -11,6 +11,8 @@ import {cliffAttachmentPose,cliffEdgeId,remapCliffAttachment,vegetationProfile} 
 import {freshVegetationSeed,nextVegetationSeed,updateVegetationRows,vegetationCandidate,vegetationDefaults,vegetationLabels} from './vegetation-tools.mjs';
 import {traceWaterfall} from '../src/cte/waterfalls.mjs';
 import {CTE_ACTORS,cteActor} from '../src/cte/editor-actors.mjs';
+import {mountLocal} from '../src/cte/mount.mjs';
+import {dssScenery,titleScene,titleSceneSource} from '../src/dss-scenes.mjs';
 import actOneMaps from './act1/index.mjs?v=2';
 import {objectGizmo,dragObject} from './object-transform.mjs';
 import {connectorEnd, connectorPlacementIssue, fitStructure} from './structure-fit.mjs';
@@ -41,11 +43,12 @@ const cliffPlantHelp='절벽에 붙이려면 절벽 부착을 지원하는 자�
 const structureNames={bridge:'교량',stairs:'계단',ramp:'경사로',waterfall:'폭포'};
 const transformNames={rotateCW:'시계 방향 90° 회전',flipX:'좌우 반전',flipY:'상하 반전',mirrorX:'왼쪽 → 오른쪽 대칭',mirrorY:'위쪽 → 아래쪽 대칭'};
 const assetNames={pine_a:'소나무',pine_b:'굽은 소나무',rock_small:'작은 바위',rock_large:'큰 바위',schist:'편암',
-  shrine:'사당',hut:'초가',shed:'곳간',lookout:'망루',ruin_gate:'폐허 문',stone_lantern:'석등',grain_cart:'곡물 수레',shrub:'관목',
+  shrine:'사당',hut:'주막 본채 · 초가',shed:'주막 별채 · 곳간',lookout:'망루',ruin_gate:'폐허 문',stone_lantern:'석등',grain_cart:'곡물 수레',shrub:'관목',
   stump:'그루터기',bedrock:'너럭바위',palisade:'목책',cargo:'짐 더미',well:'우물',guardtree:'당산나무',washstones:'물가 돌',
   erratic:'선바위',broken_pier:'끊어진 잔교',bell_rack:'종틀',altar:'제단',funeral_flags:'상여 깃발',terrace_wall:'돌담',
   'jangseung-watch':'장승 · 지킴', 'jangseung-quiet':'장승 · 고요', 'jangseung-worn':'장승 · 풍화',
-  'tavern-daybed':'주막 평상', 'tavern-eave-lantern':'처마 한지등'};
+  'tavern-daybed':'주막 평상', 'tavern-eave-lantern':'처마 한지등','naru-pine':'나루 소나무',pier:'나루 잔교',
+  'soul-knot-rust':'혼매듭 · 적갈색','soul-knot-wine':'혼매듭 · 자주색','soul-knot-violet':'혼매듭 · 보라색'};
 const favorites=['pine_a','pine_b','rock_small','rock_large','stone_lantern','shrub','lookout','hut','shrine','jangseung-watch'];
 const baseIcons=new Set(['pine_a','pine_b','lookout','hut','shed','shrine','guardtree','bell_rack']);
 const spriteIcons=new Set(['rock_small','rock_large','schist','stone_lantern','grain_cart','shrub','stump','bedrock','palisade','cargo',
@@ -60,6 +63,7 @@ const state={layer:'terrain',mode:'paint',tool:'material',material:'grass',size:
 let catalog,actors,map,view,packet,movement,placements,issues=[],indexedRows,issueIds=new Set();
 let openHandle,savedRevision,pointer,pendingFrame=0,miniFrame=0,dialogApply,dialogUpdate,dialogAction,dialogPreview,recoveryTimer;
 let pendingFull=false,issueListDirty=true,pendingStampId;
+let mountPick,closeDssPreview;
 const pendingEntities=new Set(),pendingLocations=new Set(),nextIds=new Map();
 const vegetationSeeds=new Map();
 let vegetationSettings={},nextPlant=null;
@@ -111,7 +115,7 @@ function structureFeedback(message='',isError=false) {
 }
 function status() {
   syncEditorChrome(state);
-  $('map-name').textContent=title();
+  $('map-name').textContent=title()+(map.mapType==='scenery'?' · 연출 지도':'');
   $('map-size').textContent=map.grid.width+' × '+map.grid.height;
   $('dirty-dot').hidden=!dirty();
   $('save-state').textContent=dirty()?'수정됨':'저장됨';
@@ -144,7 +148,7 @@ const stateInput=(key,label,value,more='')=>`<label class="inline-field"><span>$
 const stateSelect=(key,label,values,current)=>`<label class="inline-field"><span>${label}</span><select data-setting="${key}">${values.map(([v,n])=>option(v,n,current)).join('')}</select></label>`;
 
 function renderLayers() {
-  $('layers').innerHTML=Object.entries(layerNames).map(([key,label])=>`<div class="layer">
+  $('layers').innerHTML=Object.entries(layerNames).filter(([key])=>map?.mapType!=='scenery'||key!=='units').map(([key,label])=>`<div class="layer">
     <button data-layer="${key}" aria-pressed="${key===state.layer}"><span class="layer-icon" aria-hidden="true">${layerIcon(key)}</span>${label}</button>
     <button data-eye="${key}" data-visible="${state.visible[key]}" aria-label="${label} ${state.visible[key]?'숨기기':'표시'}" title="${state.visible[key]?'계층 숨기기':'계층 표시'}">${chromeIcon(state.visible[key]?'eye':'eyeOff')}</button>
     <button data-lock="${key}" data-locked="${!!state.locked[key]}" aria-label="${label} ${state.locked[key]?'잠금 해제':'잠금'}" title="${state.locked[key]?'계층 잠금 해제':'계층 잠금'}">${chromeIcon(state.locked[key]?'lock':'unlock')}</button>
@@ -256,6 +260,8 @@ function renderPalette() {
       <div class="asset-toolbar"><select id="asset-category" aria-label="에셋 분류">${groups.map(([k,v])=>option(k,v,state.assetCategory)).join('')}</select>
       <input type="search" id="asset-search" aria-label="에셋 찾기" placeholder="찾기" value="${encode(state.search)}"></div>
       <div class="asset-grid" id="asset-grid" aria-label="에셋 목록"></div>`;
+    if(!unitLayer&&catalog[selected]?.act1Model?.mount)
+      html+='<button type="button" data-action="placeMount">3D 표면에 걸기</button>';
     if(unitLayer&&!state.building){
       const def=actors.get(state.actor),teams=def?.teams??Object.keys(teamNames);
       html+=stateSelect('team','소속',teams.map(team=>[team,teamNames[team]]),state.team);
@@ -469,7 +475,11 @@ function queueUpdate() {
 function queueMap() {pendingFull=true;queueUpdate();}
 function queueRowChanges(changes) {
   for(const {id,collection} of changes){
-    if(collection==='entities')pendingEntities.add(id);
+    if(collection==='entities'){
+      pendingEntities.add(id);
+      if(placements?.points.get(id)?.mount||rowAt(id)?.mount||
+        map.entities.some(row=>(row.mount?.parent??row.mountTo)===id))pendingFull=true;
+    }
     else if(collection==='locations')pendingLocations.add(id);
   }
   queueUpdate();
@@ -551,10 +561,12 @@ function setMap(source,{handle=null,unsaved=false,fit=true}={}) {
   resetWorkflow();
   dialogPreview=null;boundsPreview=null;
   closeInspector();
+  mountPick=null;
   map=source;openHandle=handle;history.reset();savedRevision=unsaved?undefined:history.revision;
+  if(map.mapType==='scenery'&&state.layer==='units')state.layer='doodads';
   state.rect=null;state.selected.clear();state.hover=null;state.connector=null;
   state.waterId='';state.floodPreview=null;
-  updateSource(fit);renderPalette();
+  updateSource(fit);renderLayers();renderPalette();
   if(unsaved)queueRecovery();
 }
 
@@ -951,6 +963,32 @@ function floodClick(hit) {
 function objectAt(e) {
   return view.pickObject(e.clientX,e.clientY,state.layer);
 }
+function startMount(row){
+  const asset=row?.asset??state.asset;
+  const type=catalog[asset]?.act1Model?.mount;
+  if(!type)return;
+  state.mode='select';
+  mountPick={row,asset,type};
+  world.focus({preventScroll:true});
+  notice('나무, 장승 또는 건물의 실제 표면에서 부착점을 클릭하세요. Esc로 취소합니다.');
+}
+function placeOnSurface(e){
+  const hit=view.pickMount(e.clientX,e.clientY),parent=hit&&placements.points.get(hit.id);
+  if(!parent||parent.invalid||parent.mount||parent.mountTo||
+    parent.id===mountPick.row?.id||catalog[parent.asset]?.act1Model?.mount){
+    notice('부착할 나무, 장승 또는 건물의 표면을 다시 선택하세요.',true);
+    return;
+  }
+  const {row,asset,type}=mountPick;
+  const {mountTo,zOffset,...existing}=row??{};
+  const id=row?.id??nextRowId('prop');
+  const child={id,kind:'doodad',asset,x:hit.x,y:hit.y,surfaceId:parent.surfaceId??map.terrain.surfaceId,
+    scale:state.scale,rotation:state.rotation*Math.PI/180,...existing,
+    mount:{parent:parent.id,point:mountLocal(parent,hit),pivot:type==='trunk'?[-.034,.155,0]:[0,0,0]}};
+  mountPick=null;
+  editRows('소품 부착',changes=>putRow(child,changes));
+  choose(id);properties();
+}
 function frameSelection(a,b) {
   const x=Math.min(a.cellX,b.cellX),y=Math.min(a.cellY,b.cellY);
   return {x,y,width:Math.abs(a.cellX-b.cellX)+1,height:Math.abs(a.cellY-b.cellY)+1};
@@ -961,6 +999,9 @@ function rowAt(id) {
 }
 function removeSelection(changes) {
   const ids=state.selected;
+  for(const row of map.entities){
+    if(ids.has(row.mount?.parent??row.mountTo))ids.add(row.id);
+  }
   if(changes){
     const entries=[...ids].map(id=>indexedRows.get(id)).filter(Boolean).sort((a,b)=>b.index-a.index);
     for(const entry of entries)trackRow(entry.collection,entry.row.id,null,changes);
@@ -1051,6 +1092,12 @@ function applyDrag(current,hit) {
   const dx=to.x-from.x,dy=to.y-from.y;
   for(const row of current.rows){
     const moved=translateItem(row,dx,dy);
+    if(row.mount){
+      const parent=placements.points.get(row.mount.parent);
+      if(!parent||current.rows.some(item=>item.id===parent.id))continue;
+      const delta=mountLocal({...parent,x:0,y:0,z:0},{x:dx,y:dy,z:0});
+      moved.mount={...row.mount,offset:delta.map((n,i)=>n+(row.mount.offset?.[i]??0))};
+    }
     if(current.resizeId===row.id){
       const rect=row.rect;
       const opposite={x:current.handle.east?rect.x:rect.x+rect.width,y:current.handle.south?rect.y:rect.y+rect.height};
@@ -1248,6 +1295,12 @@ function moveWorkflowPointer(e,hit) {
 
 function beginPointer(e) {
   if(pointer||!map||dialog.open)return;
+  if(mountPick&&e.button===0){
+    e.preventDefault();
+    finishQueued();
+    placeOnSurface(e);
+    return;
+  }
   if(e.button===1||e.button===2||e.button===0&&state.mode==='camera'){
     e.preventDefault();
     world.focus({preventScroll:true});
@@ -1628,11 +1681,26 @@ function refreshInspector() {
   const team=actor?menuSelect('team','소속',actor.teams.map(t=>[t,teamNames[t]]),row.team??actor.team):'';
   const height=row.airborne?number('z','공중 Z m',row.z,'step="any"'):number('zOffset','지지면 오프셋 m',row.zOffset??0,'step="any"');
   const degrees=fixed((row.rotation??0)*180/Math.PI);
+  const mountControls=catalog[row.asset]?.act1Model?.mount?
+    '<button type="button" data-action="reassignMount">3D 부착점 선택</button>':'';
+  if(row.mount){
+    const axes=['X','높이','Y'];
+    const fields=(kind,label,values)=>axes.map((axis,i)=>number(kind+i,label+' '+axis,values?.[i]??0,'step="any"')).join('');
+    showInspector(idLabel(row)+' 부착 속성',`<p>부모 ${encode(row.mount.parent)}</p>`+mountControls+
+      fields('point','부착점',row.mount.point)+fields('offset','오프셋',row.mount.offset)+fields('pivot','회전축',row.mount.pivot)+
+      number('rotation','부모 기준 회전 °',degrees,'step="any"')+number('scale','크기',row.scale??1,'step="any" min=".55" max="1.6"'),
+      data=>editRows('부착점 조정',changes=>{
+        const values=kind=>axes.map((_,i)=>+data.get(kind+i));
+        putRow({...row,scale:+data.get('scale'),rotation:+data.get('rotation')*Math.PI/180,
+          mount:{...row.mount,point:values('point'),offset:values('offset'),pivot:values('pivot')}},changes);
+      }));
+    return;
+  }
   showInspector(idLabel(row)+' 속성',textInput('name','이름',row.name??idLabel(row))+
     number('x','X m',row.x,'step="any"')+number('y','Y m',row.y,'step="any"')+
     number('rotation','방향 °',degrees,'step="any"')+
     number('scale','크기',row.scale??1,row.kind==='doodad'?'min=".55" max="1.6" step="any"':'min=".25" max="3" step="any"')+
-    (row.attachment?'':menuSelect('surfaceId','지지면',surfaceOptions,row.surfaceId)+height)+team+vegetationInspector(rows),data=>editRows('배치 속성',changes=>{
+    (row.attachment?'':menuSelect('surfaceId','지지면',surfaceOptions,row.surfaceId)+height)+mountControls+team+vegetationInspector(rows),data=>editRows('배치 속성',changes=>{
       const scale=+data.get('scale'),turn=+data.get('rotation');
       const rotation=turn===degrees?row.rotation??0:turn*Math.PI/180;
       const x=+data.get('x'),y=+data.get('y'),plant=updateVegetationRows(rows,data).get(row.id)??row;
@@ -1967,16 +2035,19 @@ async function openMap(forceImport=false) {
   mapFile.click();
 }
 function openAct1() {
-  const choices=actOneMaps.map(({id,stage,title})=>[id,`${stage}장 · ${title}`]);
+  const maps=[...actOneMaps,{id:'act1-01-source',stage:1,title:'연목 고갯길 · 정식 원천',
+    source:new URL('../editable/cte/act1-01/final.hmap.json',import.meta.url)},
+    {id:titleScene.id,title:'혼이 머무는 나루',source:titleSceneSource}];
+  const choices=maps.map(({id,stage,title})=>[id,stage?`${stage}장 · ${title}`:`연출 지도 · ${title}`]);
   showDialog('1막 지도 열기',menuSelect('act1Map','장',choices,choices[0][0])+
-    '<p>연속 고도로 옮긴 1막 편집용 사본입니다. 급경사도 고도 브러시로 편집할 수 있습니다. F5는 자유 전투를 엽니다.</p>'+
+    '<p>F5로 전장을 시험하거나 연출 지도의 실제 타이틀 구도를 미리 봅니다.</p>'+
     '<output id="act1-load-status" class="dialog-info" role="status"></output>',data=>{
     const button=$('dialog-confirm');
-    const entry=actOneMaps.find(row=>row.id===data.get('act1Map'));
+    const entry=maps.find(row=>row.id===data.get('act1Map'));
     if(button.disabled||!entry||!changedCheck())return false;
     const output=$('act1-load-status');
     button.disabled=true;
-    output.textContent=`${entry.stage}장 지형을 불러오는 중…`;
+    output.textContent=`${entry.title}을 불러오는 중…`;
     loadAct1(entry,output).catch(error=>{
       if(!dialog.open||!output.isConnected)return;
       button.disabled=false;
@@ -1986,16 +2057,17 @@ function openAct1() {
   },'사본 열기');
 }
 async function loadAct1(entry,output) {
-  const url=new URL('./act1/'+entry.file,import.meta.url);
-  url.searchParams.set('v',entry.editorRevision);
+  const url=entry.source??new URL('./act1/'+entry.file,import.meta.url);
+  if(entry.editorRevision)url.searchParams.set('v',entry.editorRevision);
   const response=await fetch(url);
-  if(!response.ok)throw Error(`${entry.stage}장 편집용 지도를 불러오지 못했습니다.`);
+  if(!response.ok)throw Error(`${entry.title} 지도를 불러오지 못했습니다.`);
   const raw=await response.text();
   if(!dialog.open||!output.isConnected)return;
   const source=readSource(raw);
   setMap(source);
   dialog.close();
-  notice(`${entry.stage}장 · ${entry.title} 편집용 사본을 열었습니다.`);
+  notice(source.mapType==='scenery'?'타이틀 원천 지도를 열었습니다. 파일 → 저장에서 final.hmap.json으로 저장하세요.':
+    `${entry.stage}장 · ${entry.title} 편집용 사본을 열었습니다.`);
 }
 function markSaved(revision) {
   savedRevision=revision;
@@ -2012,7 +2084,7 @@ function download(json,name) {
 async function saveMap(as=false,exportFile=false) {
   if(pointer)finishPointer(undefined);
   finishQueued();
-  const json=serializeCteMap(map),revision=history.revision,filename=map.mapId+'.hmap.json';
+  const json=serializeCteMap(map),revision=history.revision,filename=map.mapType==='scenery'?'final.hmap.json':map.mapId+'.hmap.json';
   let handle=as?null:openHandle;
   if(!exportFile&&(handle||window.showSaveFilePicker)){
     try{
@@ -2045,10 +2117,72 @@ function strictCompile() {
   }
   return result;
 }
+function openDssPreview(){
+  const scenery=strictCompile();
+  const defaults=map.environment.dss;
+  const controls=Object.entries(defaults.cameras).map(([name,pose])=>{
+    const vector=(key,label)=>['X','높이','Y'].map((axis,i)=>
+      number(name+key+i,label+' '+axis,pose[key][i],'step=".01"')).join('');
+    return `<details><summary>${name==='landscape'?'가로':'세로'} 카메라</summary>`+
+      vector('eye','눈')+vector('target','초점')+number(name+'fov','시야각 °',pose.fov,'min="15" max="100" step=".1"')+'</details>';
+  }).join('');
+  const read=data=>{
+    const cameras=Object.fromEntries(Object.keys(defaults.cameras).map(name=>{
+      const coordinates=kind=>[0,1,2].map(i=>+data.get(name+kind+i));
+      return [name,{eye:coordinates('eye'),target:coordinates('target'),fov:+data.get(name+'fov')}];
+    }));
+    const look={...defaults.look,preset:data.get('light'),exposure:+data.get('exposure')};
+    return {...map,environment:{...map.environment,dss:{...defaults,cameras,look}}};
+  };
+  showDialog('타이틀 연출 미리보기',`<div class="dss-preview">
+      <select name="framing" aria-label="미리보기 화면 방향"><option value="landscape">가로</option><option value="portrait">세로</option></select>
+      <button type="button" data-dialog-preview>미리보기 갱신</button>
+      <div id="dss-preview-frame"></div><output id="dss-preview-status" role="status"></output>
+    </div>`+controls+menuSelect('light','시간대',lightPresets.filter(([key])=>key),defaults.look.preset)+
+    number('exposure','노출',defaults.look.exposure,'min=".1" max="3" step=".01"'),data=>{
+    const next=read(data);
+    dssScenery(next,scenery);
+    return edit('연출 카메라와 조명',()=>{map.environment=next.environment;});
+  });
+  async function preview(){
+    closeDssPreview?.();
+    const controller=new AbortController();
+    let raf,scene;
+    closeDssPreview=()=>{controller.abort();cancelAnimationFrame(raf);scene?.dispose();};
+    const host=$('dss-preview-frame'),status=$('dss-preview-status');
+    const canvas=document.createElement('canvas'),data=new FormData(form);
+    canvas.dataset.framing=data.get('framing');
+    canvas.setAttribute('aria-label','타이틀 3D 카메라');
+    host.replaceChildren(canvas);status.textContent='풍경을 준비하고 있습니다.';
+    try{
+      const packet=dssScenery(read(data),scenery);
+      const {createDssView}=await import('../src/dss-view.mjs');
+      scene=await createDssView(titleScene,packet,canvas,controller.signal);
+      if(controller.signal.aborted){scene.dispose();return;}
+      let width=0,height=0;
+      const start=performance.now();
+      function render(now){
+        const w=canvas.clientWidth,h=canvas.clientHeight;
+        if(w&&h){
+          if(w!==width||h!==height){width=w;height=h;scene.resize(w,h,1);}
+          scene.draw((now-start)/1000);
+        }
+        raf=requestAnimationFrame(render);
+      }
+      render(start);status.textContent='';
+    }catch(error){
+      if(!controller.signal.aborted)status.textContent=error.message;
+    }
+  }
+  dialogAction=preview;
+  dialogUpdate=e=>{if(e.target.name==='framing')preview();};
+  preview();
+}
 function openPlaytest() {
   if(pointer)finishPointer(undefined);
   finishQueued();
   try{
+    if(map.mapType==='scenery'){openDssPreview();return;}
     strictCompile();
     if(!map.entities.some(row=>row.kind==='unit'&&cteActor(row)?.cls&&(row.team??cteActor(row)?.team)==='player'))
       throw Error('플레이테스트를 시작하려면 아군 동행을 하나 이상 배치하세요.');
@@ -2566,6 +2700,7 @@ const actions={
   new:newMap,open:()=>openMap(),openAct1,import:()=>openMap(true),save:()=>saveMap(),saveAs:()=>saveMap(true),
   export:()=>saveMap(true,true),recover,properties,closeInspector,help,play:openPlaytest,closePlay:closePlaytest,mapSettings:optionDialog,
   mapDraft:mapDraftDialog,randomSurface:()=>randomSurface(),presetGallery,exterior:()=>randomSurface(true),
+  placeMount:()=>startMount(),reassignMount:()=>startMount(selectionItems()[0]),
   bounds:boundsDialog,drawBounds,applyBounds,drawPlay:()=>setBoundsGesture('play'),drawCamera:()=>setBoundsGesture('camera'),
   showBounds:()=>{state.boundsVisible=!state.boundsVisible;updateOverlay();queueMinimap();status();},
   saveStamp,stampLibrary:openStampLibrary,autoSurface:surfaceDialog,
@@ -2624,6 +2759,7 @@ function closeMenus(except) {
 }
 function selectLayer(layer) {
   resetWorkflow();
+  mountPick=null;
   state.layer=layer;state.search='';state.assetCategory='all';state.rect=null;state.selected.clear();state.connector=null;
   state.floodPreview=null;
   if(layer==='doodads')view.preloadAsset(state.asset);
@@ -2633,6 +2769,7 @@ function selectLayer(layer) {
 function setMode(mode) {
   if(pointer)finishPointer(undefined,true);
   resetWorkflow();
+  mountPick=null;
   state.mode=mode;state.connector=null;world.dataset.grip='';structureFeedback();cancelFlood();
   renderPalette();updateOverlay();
 }
@@ -2818,6 +2955,7 @@ function installEvents() {
   });
   form.addEventListener('input',e=>dialogUpdate?.(e));
   dialog.addEventListener('close',()=>{
+    closeDssPreview?.();closeDssPreview=null;
     dialog.classList.remove('map-preview-dialog','gallery-dialog');
     dialogUpdate=null;dialogAction=null;
     view.setOverlay({resizePreview:null});
@@ -2897,6 +3035,8 @@ async function init() {
     snapshot:()=>structuredClone(map),
     screen:(x,y,z)=>view.screen(x,y,z),
     pick:(x,y,options)=>view.pick(x,y,options),
+    mountSurface:(x,y)=>view.pickMount(x,y),
+    placement:id=>structuredClone(placements?.points.get(id)),
     state:()=>({layer:state.layer,mode:state.mode,brush:state.ctrl?9:state.size,view:state.view,dirty:dirty(),
       issues:structuredClone(issues),selection:[...state.selected],bounds:view.bounds(),buildMs:[...performanceSamples],
       compile:structuredClone({stages:compileCache.stats??{},phases:compilePhases}),

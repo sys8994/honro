@@ -44,11 +44,24 @@ export function compileRestMetadata(stage,locations,manifest,placements){
     if(!roles.includes(role)||!model||used.has(ref)||!inside([model.x,model.y]))throw Error(`Invalid rest ${role} for ${id}`);
     used.add(ref);objects[role]={id:ref,x:model.x,y:model.y,z:model.z,radius:model.radius};
   }
-  const departure=source.departure?.version===2?source.departure:null;
+  const departure=[2,3].includes(source.departure?.version)?source.departure:null;
   if(departure&&(!route||!xy(departure.knot)||![departure.boundary,departure.discovery].every(Number.isFinite)||
     departure.boundary<=0||departure.discovery<=departure.boundary))throw Error(`Invalid departure cues for ${id}`);
+  let cues;
+  if(departure){
+    const {version,boundary,discovery,knot}=departure;
+    cues={version,boundary,discovery,knot};
+    if(version===3){
+      const {tacticalStart,tacticalEnd,knotId}=departure;
+      const model=placements.find(p=>p.id===knotId&&p.mountPoint);
+      if(!model||!Number.isFinite(tacticalStart)||!Number.isFinite(tacticalEnd)||
+        tacticalStart<=boundary+3||tacticalEnd<=tacticalStart||discovery<=tacticalStart)
+        throw Error(`Invalid departure staging for ${id}`);
+      Object.assign(cues,{tacticalStart,tacticalEnd,knot:[model.mountPoint.x,model.mountPoint.y],knotZ:model.mountPoint.z});
+    }
+  }
   return {id,name:location.name,rect:[x,y,x+width,y+height],stage,center,direction,objects,sockets,start,route,
-    camera,innkeeper,lamps,seat,...(departure&&{departure:{boundary:departure.boundary,discovery:departure.discovery,knot:departure.knot}})};
+    camera,innkeeper,lamps,seat,...(cues&&{departure:cues})};
 }
 
 export function placeMapRest(packet,spatial,classes){
@@ -171,6 +184,39 @@ export function placeMapRest(packet,spatial,classes){
 function spanLength(a,b){return Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z);}
 export function departureLength(route){
   return route.slice(1).reduce((length,point,i)=>length+spanLength(route[i],point),0);
+}
+
+export function departurePace(length,staging){
+  if(staging?.version!==3)return {
+    seconds:length/1.5,timeAt:distance=>distance/1.5,
+    sample:seconds=>({meters:Math.min(length,Math.max(0,seconds)*1.5),speed:seconds>0?1.5:0}),
+  };
+  const edge=staging.boundary;
+  const marks=[[0,1.95],[edge-1.15,2.12],[edge,0],[edge,0,1.9],
+    [edge+1.35,2.58],[staging.tacticalStart,2.58],[staging.tacticalEnd,2.28],[length,2.71]];
+  if(marks.some(([distance],i)=>i>0&&distance<marks[i-1][0])||staging.tacticalEnd>=length||
+    staging.discovery>=length)throw Error('Departure cues lie outside the walking route');
+  let seconds=0;
+  const spans=marks.slice(1).map(([end,v1,wait],i)=>{
+    const [start,v0]=marks[i];
+    const duration=wait??2*(end-start)/(v0+v1),time=seconds;
+    const a=(v1-v0)/duration;
+    seconds+=duration;
+    return {start,end,v0,a,time,duration};
+  });
+  return {
+    seconds,
+    sample(time){
+      const {start,v0,a,time:from,duration}=spans.find(span=>time<span.time+span.duration)??spans.at(-1);
+      const t=Math.max(0,Math.min(duration,time-from));
+      return {meters:start+v0*t+a*t*t*.5,speed:time>=0?v0+a*t:0};
+    },
+    timeAt(distance){
+      const {start,v0,a,time}=spans.find(span=>distance<=span.end)??spans.at(-1);
+      const d=Math.max(0,distance-start);
+      return time+2*d/(v0+Math.sqrt(Math.max(0,v0*v0+2*a*d)));
+    },
+  };
 }
 export function sampleDeparture(route,meters,floor){
   let remaining=meters;

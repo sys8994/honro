@@ -8,6 +8,7 @@ export function followField(scene,e,dt,projection,width,height){
   const b=e.b,active=e.active,now=performance.now(),axis=projection.forward(1,1);
   scene.artilleryTrackingZ=undefined;
   if(scene.cutscene?.camera(scene,e,width,height)){
+    scene.fieldCameraOwner='cutscene';
     scene.moveLook=null;
     if(scene.cutscene.card.reinforcement)inserts?.interrupt(scene);
     return;
@@ -16,20 +17,37 @@ export function followField(scene,e,dt,projection,width,height){
   const yaw=!scene.authoredCamera?(scene.viewYaw??0):0;
   const offset=(p,amount)=>({x:p.x-Math.sin(yaw)*amount/axis.y,y:p.y-Math.cos(yaw)*amount/axis.y});
   const actorPoint=u=>offset(center(u),actorBody(u).size*.51);
-  if(!scene.storyFrame&&!scene.storyFrozen&&!scene.storyTween&&!inserts?.active(scene))attack?.update(scene,e);
+  let subject=active;
+  if(e.usesWorldCombat){
+    const allies=b.honroState?.allyQueue,summons=b.summonTurn;
+    if(b.phase==='ally'&&allies)subject=unit(allies.ids[allies.index])??active;
+    else if(b.phase==='summon'&&summons)subject=unit(summons.queue[summons.index])??active;
+    else if(b.phase==='enemy'&&!active?.aiAim&&!active?.aiMove&&!active?.moving){
+      subject=b.units.find(u=>!u.dead&&u.aiMove&&(u.aiMove.lureStakeId!==undefined||u.aiMove.waitingFlight))??active;
+    }
+  }
+  const automating=['enemy','ally','summon'].includes(b.phase);
+  if(!scene.storyFrame&&!scene.storyFrozen&&!scene.storyTween&&!inserts?.active(scene))
+    attack?.update(scene,e,automating?subject?.id:undefined);
   const before={x:scene.x,y:scene.y,scale:scene.scale};
   const returning=scene.storyTween?.cutscene&&!scene.storyFrozen;
   const inserted=!returning&&inserts?.update(scene,e,width,height,now);
   if(inserted&&attack?.blocksFocus(scene))Object.assign(scene,before);
   let moveFollow=false;
+  scene.fieldCameraOwner=scene.manual?'manual':inserted?'reinforcement':'idle';
   if(!inserted){
-    if(scene.storyFrame)story?.apply(scene,e,now);
+    if(scene.storyFrame){
+      scene.fieldCameraOwner='dialogue';
+      story?.apply(scene,e,now);
+    }
     else if(scene.storyTween){
+      scene.fieldCameraOwner=returning?'cutscene-return':'story-transition';
       const tw=scene.storyTween,u=tw.kind==='unit'&&unit(tw.id);
       const target=u&&!u.dead?{...actorPoint(u),scale:tw.targetScale}:tw.to;
       if(target){
         const raw=scene.reducedMotion.matches?1:Math.max(0,Math.min(1,(now-tw.start)/Math.max(1,tw.duration)));
         const t=raw*raw*(3-2*raw);
+        tw.progress=t;
         for(const k of ['x','y','scale'])scene[k]=tw.from[k]+(target[k]-tw.from[k])*t;
         if(raw===1&&tw.kind==='static'){
           scene.manual=!!tw.manual;scene.storyTween=null;
@@ -37,21 +55,24 @@ export function followField(scene,e,dt,projection,width,height){
         }
       }
     }else if(scene.goalFocus){
+      scene.fieldCameraOwner='objective';
       scene.x=scene.goalFocus.x;scene.y=scene.goalFocus.y;
-    }else if(!scene.manual&&active){
+    }else if(!scene.manual&&subject){
       const speaker=now<scene.speakerUntil&&unit(scene.speakerId),focus=now<scene.focusUntil&&unit(scene.focusId);
       const tracked=scene.artilleryFocus?.(e);
-      const missile=b.projectiles.find(q=>!q.child)||b.projectiles[0];
       const reviewing=b.phase==='review'||b.phase==='ally'&&b.honroState?.allyQueue?.phase==='after'||b.phase==='summon'&&b.summonTurn?.stage==='wait';
+      const missile=e.usesWorldCombat?b.projectiles.find(q=>q.owner===subject.id&&q.shot===b.shot&&!q.child):
+        b.projectiles.find(q=>!q.child)||b.projectiles[0];
       let p,speed;
-      if(speaker){p=actorPoint(speaker);speed=6.4;}
-      else if(tracked){p=tracked;speed=tracked.speed;scene.artilleryTrackingZ=tracked.z;}
-      else if(missile){p=offset(missile,bowPlane);speed=7;}
-      else if(reviewing&&b.reviewFocus){p=b.reviewFocus;speed=7.2;}
-      else if(focus){p=actorPoint(focus);speed=6;}
+      if(speaker){p=actorPoint(speaker);speed=6.4;scene.fieldCameraOwner='speaker';}
+      else if(tracked){p=tracked;speed=tracked.speed;scene.artilleryTrackingZ=tracked.z;scene.fieldCameraOwner='artillery-flight';}
+      else if(missile){p=offset(missile,bowPlane);speed=7;scene.fieldCameraOwner='projectile';}
+      else if(reviewing&&b.reviewFocus){p=b.reviewFocus;speed=7.2;scene.fieldCameraOwner='impact-review';}
+      else if(focus){p=actorPoint(focus);speed=6;scene.fieldCameraOwner='selected-actor';}
       else if(e.usesWorldCombat&&b.side===0&&b.phase==='aim'&&!scene.artilleryView&&!scene.artilleryTransition&&
         !scene.aimMode?.()&&!active.retreat){
         moveFollow=true;
+        scene.fieldCameraOwner='player-movement';
         const base=actorPoint(active),foot=e.actorWorld(active),heading=active.tvHeading;
         const reduced=scene.reducedMotion.matches,walking=active.moving>.01&&!active.airborne;
         const scale=e.combat3d.scale,look=reduced?0:(walking?1:.27)*scale;
@@ -64,8 +85,11 @@ export function followField(scene,e,dt,projection,width,height){
         scene.moveLook=m;
         scene.artilleryTrackingZ=m.z;
         p={x:base.x+m.x+m.carryX,y:base.y+m.y+m.carryY};
-      }else{p=actorPoint(active);speed=4.2;}
-      const amount=moveFollow||scene.reducedMotion.matches||p.launch?1:Math.min(1,dt*speed);
+      }else{
+        p=actorPoint(subject);speed=automating?8:4.2;
+        scene.fieldCameraOwner=automating?b.phase:'active-actor';
+      }
+      const amount=moveFollow||scene.reducedMotion.matches||p.launch?1:-Math.expm1(-dt*speed);
       scene.x+=(p.x-scene.x)*amount;scene.y+=(p.y-scene.y)*amount;
     }
   }

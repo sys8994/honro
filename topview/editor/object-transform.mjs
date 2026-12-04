@@ -5,9 +5,9 @@ const handles = [
 const rounded=value=>Number(value.toFixed(4));
 
 export function objectGizmo(row,placement,screen) {
-  const {x,y}=row.attachment?placement:row;
+  const {x,y}=row.attachment||row.mount?placement:row;
   // Three's positive yaw is negative in the map's XY plane, where +Y is +Z.
-  const z=placement.z+.09,angle=-(row.rotation??0);
+  const z=placement.z+.09,angle=-(placement.rotation??0);
   const rx=Math.max(.28,placement.radius??.35);
   const sin=Math.sin(angle),cos=Math.cos(angle);
   const toLocal=({x:px,y:py})=>[(px-x)*cos+(py-y)*sin,(py-y)*cos-(px-x)*sin];
@@ -40,7 +40,7 @@ export function dragObject(gizmo,handle,start,point) {
   const proposed=initial*(1+((point.x-start.x)*u+(point.y-start.y)*v)/(u*u+v*v));
   const prop=row.kind==='doodad';
   const scale=rounded(Math.max(prop ? .55 : .25,Math.min(prop ? 1.6 : 3,proposed)));
-  if(row.attachment)return {...row,scale};
+  if(row.attachment||row.mount)return {...row,scale};
   const fraction=scale/initial;
   return {...row,scale,x:rounded(pivot.x+(row.x-pivot.x)*fraction),y:rounded(pivot.y+(row.y-pivot.y)*fraction),
     ...(row.kind==='unit'||row.radius?{radius:(row.radius??gizmo.radius)*fraction}:null)};

@@ -20,6 +20,13 @@ const tavern={
   backdrop:{zenith:0x405265,horizon:0x858484,ridgeTint:0x526665,ridgeShade:0x37484b,
     ridgeMist:0x718385,accent:0xc89871,stars:0,warmth:.42,moon:false},
 };
+const nightTrail={
+  sun:0xcbdcee,strength:1.77,direction:[-.57,.63,-.5],
+  sky:0xa3bddb,ground:0x879395,fill:1.47,exposure:1.10,
+  fog:0x4d6378,near:13,far:57,shadow:.68,practical:0,
+  backdrop:{zenith:0x233448,horizon:0x536678,ridgeTint:0x485b63,ridgeShade:0x273544,
+    ridgeMist:0x4a5c69,accent:0x8ca7c5,stars:.08,warmth:0,moon:false},
+};
 
 export function worldLight(world, renderer, landscape, props, artLamp=null, canonical=false, still=null) {
   const query=new URLSearchParams(still?'':location.search);
@@ -134,7 +141,11 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     profile=name;
     lastSky=sky;
     lastBlend=blend;
-    if(blend!==undefined&&blend<1){
+    if(scene?.tavernV3&&blend!==undefined){
+      entryLook??=mixLook(left,right,mix);
+      if(blend<1){left=tavern;right=nightTrail;mix=blend;}
+      else{left=nightTrail;right=entryLook;mix=Math.min(1,blend-1);}
+    }else if(blend!==undefined&&blend<1){
       entryLook??=mixLook(left,right,mix);
       left=tavern;right=entryLook;mix=blend;
     }
@@ -192,7 +203,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
           projectDepth(extent);
         }
         const now=performance.now();
-        const depthInterval=camera.aspect<.8&&scene?.tavernBlend!==undefined?116:83;
+        const depthInterval=scene?.tavernV3?215:camera.aspect<.8&&scene?.tavernBlend!==undefined?116:83;
         if(now-lastDepth>=depthInterval){shadow.needsUpdate=true;lastDepth=now;}
       }
       if(casting&&(liveCasters||!initial)){

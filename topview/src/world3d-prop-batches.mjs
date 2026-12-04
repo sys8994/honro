@@ -1,5 +1,5 @@
 import {THREE} from '../characters/world-api.mjs';
-import {deformVegetationBounds,deformVegetationProxy,patchVegetationShader} from './world3d-vegetation-deform.mjs';
+import {deformVegetationBounds,deformVegetationPoint,deformVegetationProxy,patchVegetationShader} from './world3d-vegetation-deform.mjs';
 
 const sectorMeters=18;
 const lodPixels=[120,45,16];
@@ -462,7 +462,7 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     flush();
   }
 
-  function pick(ray,limit=Infinity,accept){
+  function pick(ray,limit=Infinity,accept,exact=false){
     counters.pickCandidates=0;
     if(disposed||!group.visible)return null;
     let distance=limit,id=null;
@@ -479,7 +479,7 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
           (!ray.intersectBox(entry.box,point)||ray.origin.distanceTo(point)>distance))continue;
         counters.pickCandidates++;
         localRay.copy(ray).applyMatrix4(entry.inverse);
-        if(entry.proxies){
+        if(entry.proxies&&!exact){
           for(const {matrix:primitive,inverse} of entry.proxies){
             proxyRay.copy(localRay).applyMatrix4(inverse);
             if(!accept){
@@ -498,14 +498,26 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
         }else{
           // Rare structures retain exact selection, but still use sector and
           // object bounds to avoid tracing every GLB in the whole scene.
-          for(const {model,material} of entry.tiers[0]){
-            queryMesh.geometry=model.geometry;
+          for(const {model,material} of entry.tiers[exact?entry.tier:0]){
+            if(exact&&(material.alphaTest>0||material.transparent))continue;
+            const geometry=exact&&entry.coefficients?model.geometry.clone():model.geometry;
+            if(geometry!==model.geometry){
+              const positions=geometry.getAttribute('position');
+              for(let i=0;i<positions.count;i++){
+                point.fromBufferAttribute(positions,i);
+                deformVegetationPoint(point,entry.coefficients,point);
+                positions.setXYZ(i,point.x,point.y,point.z);
+              }
+              geometry.computeBoundingBox();geometry.computeBoundingSphere();
+            }
+            queryMesh.geometry=geometry;
             queryMesh.material=material;
             queryMesh.matrixWorld.multiplyMatrices(entry.matrix,model.matrixWorld);
             queryRaycaster.far=distance;
             queryMesh.raycast(queryRaycaster,hits);
             for(const hit of hits)consider(hit.point,entry.id,hit.distance);
             hits.length=0;
+            if(geometry!==model.geometry)geometry.dispose();
           }
         }
       }

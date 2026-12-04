@@ -17,7 +17,16 @@ function resume(scene){const s=states.get(scene);if(!s){if(scene)scene.manual=fa
   G.HonroReinforcementCamera?.interrupt(scene);
  }return true;
 }
-function update(scene,e){const s=states.get(scene);if(!s)return;const b=e.b,key=playerTurn(b);
+function update(scene,e,automatedActor){const s=states.get(scene);if(!s)return;const b=e.b,key=playerTurn(b);
+ if(e.usesWorldCombat){
+  const next=automatedActor&&`${b.round}:${b.side}:${automatedActor}`;
+  if(next&&next!==s.automatedTurn){
+   // Only an action boundary releases a previous inspection angle. A drag
+   // still in progress owns the camera until the pointer is released.
+   if(!resume(scene))return;
+  }
+  s.automatedTurn=next;
+ }
  // Do not treat retreat or S13's granted follow-up as a new player turn.
  if(key&&!e.active?.retreat&&e.active?.meleeFollow!=='ready'){if(key!==s.playerTurn&&resume(scene))s.playerTurn=key;}
  else if(b.side!==0||b.phase==='ally'||b.phase==='summon')s.playerTurn=null;

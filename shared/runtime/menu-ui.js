@@ -13,7 +13,11 @@ const marks={
  frame:'<path d="M3 3h10v3H6v7H3ZM19 3h10v10h-3V6h-7ZM3 19h3v7h7v3H3ZM26 19h3v10H19v-3h7Z"/>'
 };
 const insignia=name=>`<svg class="menu-insignia" viewBox="0 0 32 32" aria-hidden="true">${marks[name]||marks.bow}</svg>`;
-function fullscreen(){return `<button class="fullscreen-setting" data-action="fullscreen"><span>${insignia('frame')}전체화면</span><b data-fullscreen-label>${G.document?.fullscreenElement?'나가기':'켜기'}</b></button><p class="menu-status" data-fullscreen-status role="status"></p>`;}
+function fullscreen(){
+ const active=!!G.document?.fullscreenElement;
+ const available=active||!!(G.document?.fullscreenEnabled&&G.document.documentElement.requestFullscreen);
+ return `<button type="button" class="fullscreen-setting" data-action="fullscreen" aria-pressed="${active}" ${available?'':'disabled'}><span>${insignia('frame')}전체화면</span><b data-fullscreen-label>${active?'나가기':available?'켜기':'지원 안 됨'}</b></button><p class="menu-status" data-fullscreen-status role="status">${available?'':'이 브라우저에서는 전체화면을 지원하지 않습니다.'}</p>`;
+}
 function header(title,back){return `<header class="menu-header">${back?`<button class="menu-back" data-action="${back}" aria-label="뒤로">‹</button>`:''}<h2 id="menu-title">${title}</h2><button class="menu-close" data-action="close" aria-label="닫기" data-tooltip="현재 창을 닫고 돌아갑니다." data-shortcut="Escape">×</button></header>`;}
 function shell(app,title,body,{back,kind='settings-dialog'}={}){app.open(`<div class="menu-fixed">${header(title,back)}</div><div class="menu-body">${body}</div>`,kind);}
 const settingMarks={sound:'sound',screen:'frame',play:'play',pace:'play',controls:'aim',camera:'frame',guidance:'records',practice:'bow',records:'records',debug:'settings'};

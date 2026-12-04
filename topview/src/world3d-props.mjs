@@ -170,8 +170,8 @@ function sceneryTransform(map, terrain, object) {
   const cteYaw=Number.isFinite(object.cteAnchor?.rotation)?object.cteAnchor.rotation:undefined;
   const phase = cteYaw??(object.x * 11.388 + object.y * 7.347) % (2 * Math.PI);
   if(object.act1Model){
-    const {scale:size,axes,model=asset,tint}=object.act1Model;
-    const key=tint===undefined?'act1:'+model:'act1:'+model+'@'+tint;
+    const {scale:size,axes,model=asset,tint,library='act1'}=object.act1Model;
+    const key=`${library}:${model}${tint===undefined?'':'@'+tint}`;
     return {key,at,yaw:phase,scale:axes.map(axis=>axis*size)};
   }
   if(map.meta.cte&&asset==='ruin_gate'){
@@ -237,8 +237,8 @@ export function createWorldPropBatches(group,art,options={}){
   };
   function profileFor(asset){
     const levels=art?.q2&&propLods[asset];
-    const files=levels?.length&&options.fixedLod!==undefined
-      ?[levels[Math.min(options.fixedLod,levels.length-1)]]:levels;
+    const tier=typeof options.fixedLod==='function'?options.fixedLod(asset):options.fixedLod;
+    const files=levels?.length&&tier!==undefined?[levels[Math.min(tier,levels.length-1)]]:levels;
     if(!files?.length)return null;
     const key=files[0];
     if(!profiles.has(key)){
@@ -261,9 +261,10 @@ export function createWorldPropBatches(group,art,options={}){
   function fallbackFor(key,terrain){
     if(!legacy.has(key)){
       const task=(async()=>{
-        if(key.startsWith('act1:')){
-          const [file,tint]=key.slice(5).split('@');
-          const models=await loadAct1Prop(file);
+        if(key.startsWith('act1:')||key.startsWith('props:')){
+          const [library,name]=key.split(':');
+          const [file,tint]=name.split('@');
+          const models=await (library==='props'?loadPropVariant(file,folder):loadAct1Prop(file));
           return [models.map(model=>{
             if(tint===undefined)return {model,material:model.material};
             const material=clonePropMaterial(model.material);

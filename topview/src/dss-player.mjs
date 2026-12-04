@@ -8,7 +8,7 @@ export function playDss({title,card,packet,ready,failed,restored}){
   canvas.dataset.dss=card.id;
   const abort=new AbortController(),{signal}=abort;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let app,ambient,view,raf=0,seconds=0,previous,frameAt=0,frameCount=0,dirty=true,lost=false,width=0,height=0;
+  let app,ambient,ambience,view,raf=0,seconds=0,previous,frameAt=0,frameCount=0,dirty=true,lost=false,width=0,height=0;
   let audioContext,gesture=false,departure;
   let quality=1,slowFrames=0;
   const mounted=()=>title.parentNode===root||app?.endingGallery?.debug?.nodes?.includes(title);
@@ -87,12 +87,20 @@ export function playDss({title,card,packet,ready,failed,restored}){
     failed(Error('풍경 그래픽 연결을 잃었습니다.'));
   });
   listen(canvas,'webglcontextrestored',restored);
-  packet.then(data=>createDssView(card,data,canvas,signal)).then(result=>{
+  function bindAmbience(){
+    ambient?.stop();
+    ambient=app&&ambience?createAmbientBed(app.audio,ambience):null;
+  }
+  packet.then(data=>{
+    ambience=data.scene.ambience;
+    bindAmbience();
+    return createDssView(card,data,canvas,signal);
+  }).then(result=>{
     if(signal.aborted){result.dispose();return;}
     view=result;sync();
   }).catch(fail);
   return {dispose,
-    bind(owner){if(app===owner)return;app=owner;ambient=createAmbientBed(app.audio,card.ambience);sync();},
+    bind(owner){if(app===owner)return;app=owner;bindAmbience();sync();},
     depart(at,duration){departure={at,duration};sync();},
     stats:()=>({frames:frameCount,seconds,quality,scheduled:!!raf,render:view?.stats()}),
   };

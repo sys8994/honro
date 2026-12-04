@@ -191,6 +191,14 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     return raycaster.ray;
   }
 
+  function pickMount(clientX,clientY){
+    const terrain=pick(clientX,clientY,{inspect:false});
+    const ray=canvasRay(clientX,clientY);
+    const limit=terrain?ray.origin.distanceTo(toThree(terrain))+.03:Infinity;
+    const hit=propControllers[0].pick(ray,limit,undefined,true);
+    return hit&&{id:hit.id,x:hit.point.x,y:hit.point.z,z:hit.point.y};
+  }
+
   function planePoint(x,y,z=target.y) {
     plane.constant=-z;
     return canvasRay(x,y).intersectPlane(plane,new THREE.Vector3());
@@ -1025,7 +1033,7 @@ export function createEditorViewport(canvas,{onChange=()=>{},onError=console.war
     return {calls:render.calls,triangles:render.triangles,geometries:memory.geometries,textures:memory.textures,
       programs:programs.length,frameCpuMs:[...frameCpuMs],pickMs:[...pickMs],props:propControllers.map(controller=>controller.stats())};
   }
-  return {setMap,updateEntities,stats,setOptions,pick,pointOnPlane,setOverlay,pan,orbit,zoom,focus,fit,resetCamera,cameraPose,restoreCamera,bounds,screen,dispose,
+  return {setMap,updateEntities,stats,setOptions,pick,pickMount,pointOnPlane,setOverlay,pan,orbit,zoom,focus,fit,resetCamera,cameraPose,restoreCamera,bounds,screen,dispose,
     preloadAsset(asset){
       const group=catalog[asset]?.type==='building'?1:0;
       propControllers[group].preload(catalog[asset]?.art??asset)?.catch(onError);

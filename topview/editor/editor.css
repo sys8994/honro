@@ -270,3 +270,13 @@ dialog.gallery-dialog { width: min(740px, 92vw) }
   .preset-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 }
 @media (max-width: 600px) { .titlebar #test-button-slot button span, .titlebar #test-button-slot button kbd { display: none } .workspace { --sidebar-width: min(46%, 203px) } .asset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+.dss-preview canvas {
+  display: block;
+  width: min(100%, 80vh);
+  aspect-ratio: 16 / 9;
+  margin: 8px auto;
+}
+.dss-preview canvas[data-framing=portrait] {
+  width: min(100%, 26vh);
+  aspect-ratio: 390 / 844;
+}

@@ -234,7 +234,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const group=new THREE.Group(),sky=createSky();
       const actors=actorLibrary.create(group,terrain,projection);
       const battle={honroStage:map.meta.stage,round:1};
-      const stillLook={reducedMotion:{matches:true}},arriving=[];
+      const stillLook={reducedMotion:{matches:true},tavernV3:layout.rest.departure?.version===3},arriving=[];
       const walkingFocus={point:new THREE.Vector3(),floor:0,yaw:0};
       let discovery;
       world.add(group);
@@ -393,6 +393,14 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     get priorityCamera(){
       return this.authoredCamera||this.storyTween||this.goalFocus||globalThis.HonroReinforcementCamera?.active(this);
     }
+    cameraState(){
+      const lens=this.artilleryDisplay;
+      if(!lens)return null;
+      const {position,rotation,fov,depth}=lens;
+      const target=new THREE.Vector3(0,0,-depth).applyQuaternion(rotation).add(position);
+      return {owner:this.artilleryTransition?'artillery-transition':this.artilleryPose?.kind??this.fieldCameraOwner,
+        eye:position.toArray(),target:target.toArray(),fov,zoom:this.zoomLevel,revision:globalThis.HonroAttackCamera?.status(this)?.intent};
+    }
     restoreTacticalCamera(){
       if(!this.tacticalReturn||!this.lastEngine?.canAct()||this.priorityCamera)return;
       const {cx,cy,zoom,manual}=this.tacticalReturn;
@@ -425,7 +433,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.artilleryActor=null;
       this.artilleryObserver=null;
       this.artilleryYaw=this.artilleryPitch=this.artilleryHeading=undefined;
-      this.artilleryPose=this.artilleryTransition=this.artilleryDisplay=null;
+      // updateArtilleryCamera blends from the last displayed pose on this frame.
+      // Clearing the pose here would leave no outgoing lens to blend.
+      this.tacticalReturn=null;
       this.artilleryTrackingZ=undefined;
       this.artilleryVisible=this.artilleryBlocked=false;
       this.lens=null;
@@ -454,6 +464,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const representative=roots.find(p=>p.xyz&&p.id===e.b.volley?.template?.id)??
         roots.find(p=>p.xyz&&!p.child)??roots.find(p=>p.xyz);
       if(!followActor&&!representative)return;
+      this.tacticalReturn=null;
       this.artilleryAttack={...capture,shot,followActor,projectile:representative?.id,
         lastPoint:representative?.xyz,clock:0,phase:'launch',
         flightSpeed:representative?.xyz?Math.hypot(representative.xyz.vx,representative.xyz.vy,representative.xyz.vz):0};
@@ -464,7 +475,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         e.onWorldContact=(projectile,hit)=>{
           previous?.call(e,projectile,hit);
           const attack=this.artilleryAttack;
-          if(attack&&!attack.followActor&&projectile.id===attack.projectile&&projectile.shot===attack.shot&&hit.xyz){
+          if(mounted===this&&attack&&!attack.followActor&&projectile.id===attack.projectile&&projectile.shot===attack.shot&&hit.xyz){
             attack.impact??={...(hit.worldSurface?.point??hit.xyz)};
           }
         };
@@ -473,6 +484,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     artilleryFocus(e){
       const attack=this.artilleryAttack;
       if(!attack||attack.followActor||e.b.side!==0||e.b.shot!==attack.shot||e.active?.id!==attack.actor)return null;
+      if(e.b.phase!=='flight'&&e.b.phase!=='review')return null;
       if(e.b.phase==='review'&&e.b.reviewFocus)return null;
       const flying=shotProjectile(e,attack)?.xyz;
       const point=attack.impact??flying??attack.lastPoint;
@@ -523,9 +535,11 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     updateArtilleryCamera(e,dt){
       const priority=this.priorityCamera,previous=this.artilleryPose;
       const ready=e.canAct(),owner=e.active,reduce=this.reducedMotion.matches;
+      const phase=e.b.phase;
       let attack=this.artilleryAttack;
       if(attack&&(priority||globalThis.HonroAttackCamera?.blocksFocus(this)||e.b.side!==0||
-        e.b.shot!==attack.shot||owner?.id!==attack.actor)){
+        e.b.shot!==attack.shot||owner?.id!==attack.actor||
+        phase!=='flight'&&phase!=='review'&&!(phase==='aim'&&attack.followActor&&owner?.retreat))){
         this.artilleryAttack=attack=null;
       }
       if(!this.artilleryView&&!attack&&!previous&&!this.artilleryTransition)return;
@@ -631,7 +645,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const {w,h}=this.viewport??this.size(),k=this.zoomLevel;
       const cx=this.cx??field.width/2,cy=this.cy??field.height/2;
       const fixed=this.authoredCamera||globalThis.HonroReinforcementCamera?.active(this);
-      const viewYaw=fixed?0:this.viewYaw,requestedPitch=fixed?defaultPitch:this.viewPitch;
+      const release=this.storyTween?.released?this.storyTween.progress??0:1;
+      const shortestYaw=Math.atan2(Math.sin(this.viewYaw),Math.cos(this.viewYaw));
+      const viewYaw=fixed?0:release===1?this.viewYaw:shortestYaw*release;
+      const requestedPitch=fixed?defaultPitch:THREE.MathUtils.lerp(defaultPitch,this.viewPitch,release);
       const current=this.lens,focusZ=this.cutscene?.focusZ??this.artilleryTrackingZ;
       if(current&&current.cx===cx&&current.cy===cy&&current.k===k&&current.w===w&&current.h===h&&
          current.viewYaw===viewYaw&&current.requestedPitch===requestedPitch&&current.focusZ===focusZ)return current;
@@ -671,10 +688,6 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       }
       cutaway.update(camera.position,this.priorityCamera?null:cutawayFocus,cutawayProgress,inside,this.cutawayDt??0,this.reducedMotion.matches);
       this.cutawayDt=0;
-      this.artilleryDisplay??={position:new THREE.Vector3(),rotation:new THREE.Quaternion(),fov};
-      this.artilleryDisplay.position.copy(camera.position);
-      this.artilleryDisplay.rotation.copy(camera.quaternion);
-      this.artilleryDisplay.fov=camera.fov;
       const screen=(x,y)=>{
         const p=projection.inverse(x,y);
         const at=toScreen(terrain.position(p.x,p.y),w,h,k,distance);
@@ -917,6 +930,11 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         // CSS pixels. Viewpoint, zoom, picking and the HUD keep their basis.
         if(shift){grid[8]-=2*offset.x/w;grid[9]+=2*offset.y/h;}
         lighting.render(camera,actors,this.marks3d,this,e.b,this.sky,time);
+        this.artilleryDisplay??={position:new THREE.Vector3(),rotation:new THREE.Quaternion(),fov:camera.fov};
+        this.artilleryDisplay.position.copy(camera.position);
+        this.artilleryDisplay.rotation.copy(camera.quaternion);
+        this.artilleryDisplay.fov=camera.fov;
+        this.artilleryDisplay.depth=camera.position.distanceTo(this.artilleryPose?.look??aim);
         renderMs=performance.now()-start;
         ui.setTransform(d,0,0,d,0,0);
         ui.clearRect(0,0,w,h);

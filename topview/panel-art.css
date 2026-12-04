@@ -1,5 +1,5 @@
 /* Original HONRO trim art. Panel borders, actions and inset tabs have separate faces. */
-[data-ui3b] .honro {
+[data-ui3b] body {
   --panel-outline: url('./assets/ui3b/joinery-panel.webp');
   --panel-heading: url('./assets/ui3b/woodwork-heading.webp');
   --panel-plate: url('./assets/ui3b/woodwork-entry.webp');
@@ -10,6 +10,20 @@
   --panel-medallion: url('./assets/ui3b/bronze-roundel.webp');
   --panel-ink: #ede3ce;
 }
+[data-ui3b][data-honro-ui] .campaign-loading {
+  border: 8px solid transparent;
+  border-image: var(--panel-outline) 64 82 fill / 10px 14px;
+  border-radius: 0;
+  background: none;
+  color: var(--panel-ink);
+}
+[data-ui3b][data-honro-ui] .campaign-loading button {
+  min-height: 44px;
+  padding-inline: 14px;
+  border: 0;
+  background: var(--panel-plate) center / 100% 100% no-repeat;
+  color: var(--panel-ink);
+}
 
 [data-ui3b] .honro :is(#modal .dialog, #app .journey-overlay > .journey-screen, .story-guide, .dialogue-presentation) {
   border: 10px solid transparent;
@@ -18,8 +32,27 @@
   border-radius: 0;
   color: var(--panel-ink);
 }
+[data-ui3b][data-honro-ui] .honro #modal .menu-body .fullscreen-setting {
+  text-shadow: 0 1px 2px #0d0a07;
+}
+[data-ui3b][data-honro-ui] .honro #modal .menu-body .fullscreen-setting > span {
+  /* The shared legacy skin declares its light-face labels with !important. */
+  color: var(--panel-ink) !important;
+}
+[data-ui3b][data-honro-ui] .honro #modal .menu-body .fullscreen-setting [data-fullscreen-label] {
+  color: #efce8d !important;
+  white-space: nowrap;
+}
+[data-ui3b][data-honro-ui] .honro #modal .menu-body .fullscreen-setting:disabled {
+  opacity: 1;
+  cursor: default;
+}
 [data-ui3b] .honro .ui3b-camp .maintenance-workspace::before {
   border-image: var(--panel-outline) 59 79 / 8px 11px;
+}
+[data-ui3b] .honro #app .ui3b-camp .ui3b-inset {
+  border-image: var(--panel-outline) 64 82 fill / 5px 7px;
+  background: none;
 }
 [data-ui3b] .honro :is(#modal .menu-header, #modal .maintenance-practice-header,
   #app .journey-overlay .journey-heading, #modal .equipment-reward-head, .result-fixed) {

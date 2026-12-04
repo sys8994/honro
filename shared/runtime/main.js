@@ -856,7 +856,15 @@
             G.HonroObjectives.minimap(this,ctx,sx,sy);
             if(this.scene){const rect=$('battlecanvas').getBoundingClientRect(),viewW=rect.width/this.scene.scale,viewH=rect.height/this.scene.scale,x=(this.scene.x-viewW/2)*sx,y=(this.scene.y-viewH/2)*sy,w=viewW*sx,h=viewH*sy;ctx.strokeStyle='#ead39acc';ctx.lineWidth=1;ctx.strokeRect(x,y,Math.max(5,w),Math.max(5,h));}
         }
-        refreshFullscreen() { const label=this.modal.querySelector('[data-fullscreen-label]');if(label)label.textContent=document.fullscreenElement?'나가기':'켜기'; }
+        refreshFullscreen() {
+            const label=this.modal.querySelector('[data-fullscreen-label]');
+            if(!label)return;
+            const active=!!document.fullscreenElement,button=label.closest('button');
+            const available=active||!!(document.fullscreenEnabled&&document.documentElement.requestFullscreen);
+            button.disabled=!available;
+            button.setAttribute('aria-pressed',String(active));
+            label.textContent=active?'나가기':available?'켜기':'지원 안 됨';
+        }
         async fullscreen() { const status=this.modal.querySelector('[data-fullscreen-status]');try {
             if (!document.fullscreenElement) {
                 if(!document.documentElement.requestFullscreen)throw Error('unsupported');

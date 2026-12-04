@@ -615,11 +615,11 @@ export function withWorldCombat(Base,C,space,world){
       const current=this.supportUnder(target);
       return current?p.launchSupport.z-current.z:-Infinity;
     }
-    walkVector(u,dx,dy,dt){
+    walkVector(u,dx,dy,dt,waypoint){
       if(this.usesWorldCombat&&u)dt*=1-Math.max(u.slowed?.factor??0,C.gearFrostSlow(this,u));
       if(!this.usesWorldCombat||!world.elevated||world.cte||u!==this.active||this.b.side!==0||this.b.phase!=='aim'||
         !C.equipmentActor(u)||!['co_jump','co_soul','so_land'].some(id=>C.equipmentEffect(u,id)))
-        return super.walkVector(u,dx,dy,dt);
+        return super.walkVector(u,dx,dy,dt,waypoint);
       const before=this.supportUnder(u),budget=u.moveLeft,phase=this.unitTurn(u),x=u.x,y=u.y;
       const travel=super.walkVector(u,dx,dy,dt),after=travel>0?this.supportUnder(u):null;
       if(!after||!before||travel<=0)return travel;

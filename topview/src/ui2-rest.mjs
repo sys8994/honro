@@ -1,7 +1,7 @@
 import {THREE} from '../characters/world-api.mjs';
 import {setCutscenePose,steadyWalk} from './cutscene-poses.mjs';
 import {footContact,prewarmTavern,updateTavernAudio} from './ui2-rest-audio.mjs';
-import {authoredRestFov,departureLength,restMarkerHeight,sampleDeparture} from './rest-layout.mjs';
+import {authoredRestFov,departureLength,departurePace,restMarkerHeight,sampleDeparture} from './rest-layout.mjs';
 import {bindHoldAction} from './hold-action.mjs';
 import {createSeoloRestBow} from './seolo-rest-bow.mjs';
 import {applySeoloFootContact,restoreSeoloFootContact} from './seolo-foot-contact.mjs';
@@ -13,17 +13,19 @@ const actorSites={
   occultist:{kind:'sodan',phase:.78},
 };
 const preparationSeconds=2.75;
-const walkingSpeed=1.5;
-
-function departureWords({boundary,discovery}){
-  return [
+function departureWords({boundary,discovery,version},pace){
+  const edge=preparationSeconds+pace.timeAt(boundary);
+  const sight=preparationSeconds+pace.timeAt(discovery);
+  const words=[
     {from:0,to:1.25,who:'설오',text:'잘 먹었습니다.'},
     {from:1.25,to:3.55,who:'주모',text:'혼매듭을 지나거든 발밑을 봐요.'},
-    {from:preparationSeconds+boundary/walkingSpeed,to:preparationSeconds+boundary/walkingSpeed+3.5,
+    {from:edge,to:edge+3.5,
       who:'설오',text:'혼매듭이로군. 이 아래로는 못 내려오는 모양이야.'},
-    {from:preparationSeconds+discovery/walkingSpeed,to:preparationSeconds+discovery/walkingSpeed+3.6,
+    {from:sight,to:sight+3.6,
       who:'설오',text:'…저 사슴, 들렸구나.'},
   ];
+  if(version===3)words.splice(3,0,{from:edge+6.7,to:edge+10.0,who:'설오',text:'바람은 멎었는데, 소리가 따라오는군.'});
+  return words;
 }
 
 function campfire(world,own,foot,scale=1){
@@ -170,6 +172,7 @@ export async function buildRestView(app,rest){
   const shadeMat=own(new THREE.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false}));
   let controls,mode='rest',raf,disposed=false,force=true,last=0,time=0,frames=0;
   let width=0,height=0,zoom=1,yaw=0,pitch=0,departure,bowTime=0;
+  let drawQuality=1,slowFrames=0;
   let speaker,spokenAt=0,entryShaders;
   const bowRestTime=()=>reduced.matches?Infinity:bowTime;
   const hushTavern=()=>updateTavernAudio(app,{stage,walking:!!departure&&!departure.arrived,battle:!!departure?.arrived,silent:true});
@@ -352,9 +355,10 @@ export async function buildRestView(app,rest){
   }
 
   function followDeparture({point,distance,elapsed,dt,width,height}){
-    const portrait=width<height,tail=distance>=departure.length-6.7;
+    const portrait=width<height,v3=tavern?.version===3;
     const lead=sampleDeparture(layout.route,distance+1.05,layout.floor);
-    const bearing=sampleDeparture(layout.route,distance+.7,layout.floor).heading;
+    const behind=sampleDeparture(layout.route,Math.max(0,distance-.42),layout.floor);
+    const bearing=Math.atan2(lead.x-behind.x,lead.y-behind.y);
     const find=tavern?THREE.MathUtils.smoothstep(distance,tavern.discovery-2.1,tavern.discovery+1.1):0;
     const drag=portrait?3.05+find*.55:4.15,across=THREE.MathUtils.lerp(portrait?1.28:2.24,.62,find);
     wantedEye.set(point.x-Math.sin(bearing)*drag-Math.cos(bearing)*across,point.z+(portrait?2.12:2.31)+find*.85,
@@ -363,7 +367,8 @@ export async function buildRestView(app,rest){
     if(tavern){
       const attention=1-THREE.MathUtils.smoothstep(Math.abs(distance-tavern.boundary),.7,3.4);
       const [x,y]=tavern.knot,z=layout.floor(x,y)?.z??point.z;
-      wantedTarget.lerp(markerHead.set(x,z+1.26,y),attention*.43);
+      if(v3)wantedEye.y+=attention*.18;
+      wantedTarget.lerp(markerHead.set(x,tavern.knotZ??z+1.26,y),attention*(v3 ? .64 : .43));
       if(mapView.discovery)wantedTarget.lerp(mapView.discovery,(portrait ? .34 : .44)*find);
     }
     let weight=THREE.MathUtils.smoothstep(elapsed,.68,6.1);
@@ -373,37 +378,53 @@ export async function buildRestView(app,rest){
     walkEye.lerp(wantedEye,smoothing);walkTarget.lerp(wantedTarget,smoothing);
     camera.position.copy(walkEye);wantedTarget.copy(walkTarget);
     mapView.clearEye(wantedTarget,camera.position);
-    weight=tail?THREE.MathUtils.smoothstep(distance,departure.length-6.7,departure.length):0;
-    camera.position.lerp(departure.end.eye,weight);
-    wantedTarget.lerp(departure.end.target,weight);
+    const start=v3?tavern.tacticalStart:departure.length-6.7;
+    const finish=v3?tavern.tacticalEnd:departure.length;
+    weight=THREE.MathUtils.smoothstep(distance,start,finish);
+    const tactical=v3&&weight>0?mapView.entryLens(point,width,height):departure.end;
+    camera.position.lerp(tactical.eye,weight);
+    wantedTarget.lerp(tactical.target,weight);
     camera.fov=THREE.MathUtils.lerp(THREE.MathUtils.lerp(departure.fov,portrait?63:46,
-      THREE.MathUtils.smoothstep(elapsed,.68,6.1)),departure.end.fov,weight);
+      THREE.MathUtils.smoothstep(elapsed,.68,6.1)),tactical.fov,weight);
     camera.lookAt(wantedTarget);camera.updateProjectionMatrix();camera.updateMatrixWorld();
   }
 
   function frame(now){
     if(disposed||mapView?.released||departure?.committed)return;
     raf=requestAnimationFrame(frame);
-    if(document.hidden||!view.isConnected)return;
+    if(document.hidden||!view.isConnected){last=0;return;}
     const w=view.clientWidth,h=view.clientHeight;
     if(!w||!h)return;
     const resized=w!==width||h!==height;
     const silent=mode!=='rest'||app.modal.classList.contains('open');
     if(silent&&tavern)hushTavern();
-    if(!force&&!resized&&(now-last<33||!departure&&!app.dialogue&&(reduced.matches||silent)))return;
-    const elapsed=last?Math.min(.20,(now-last)/1000):0;
+    if(!force&&!resized&&!departure&&(now-last<33||!app.dialogue&&(reduced.matches||silent)))return;
+    const work=performance.now();
+    const elapsed=last?Math.max(0,(now-last)/1000):0;
     if(last&&!departure)bowTime+=(now-last)/1000;
-    time+=last?Math.min(.08,(now-last)/1000):0;last=now;
+    time+=elapsed;last=now;
+    let qualityChanged=false;
+    if(tavern?.version===3&&departure&&!departure.arrived&&drawQuality>.67){
+      slowFrames=elapsed>.07?slowFrames+1:0;
+      if(slowFrames===4){
+        drawQuality=Math.max(.67,drawQuality*.82);
+        slowFrames=0;
+        qualityChanged=true;
+      }
+    }
+    if(resized||qualityChanged){
+      const scale=drawQuality*Math.min(1.2,devicePixelRatio,Math.sqrt(1350000/(w*h)));
+      renderer.setSize(Math.floor(w*scale),Math.floor(h*scale),false);
+    }
     if(resized){
       width=w;height=h;
-      const scale=Math.min(1.2,devicePixelRatio,Math.sqrt(1350000/(w*h)));
-      renderer.setSize(Math.floor(w*scale),Math.floor(h*scale),false);
       setCamera(w,h);
       if(departure)departure.end=mapView.entryLens(layout.route.at(-1),w,h);
     }
     const wasAtArrival=departure?.shown;
     if(departure&&!departure.arrived&&departure.elapsed+elapsed>=departure.duration)arrive();
     const t=reduced.matches?0:time;
+    let motion;
     const dialogue=app.dialogue;
     const current=dialogue?.id==='rest-interlude-v1-1-tavern'?dialogue.index:null;
     if(current!==speaker){speaker=current;spokenAt=t;}
@@ -441,12 +462,12 @@ export async function buildRestView(app,rest){
       current===0||current===3?active.get('archer')?.entry:null;
     if(departure?.arrived){
       keepArrival(now,elapsed,silent);
-      look=1;discover=true;footSpeaker=null;
+      look=tavern?.version===3?2:1;discover=true;footSpeaker=null;
     }else if(departure){
       const {route,floor}=layout,{entry,shadow,face,site,bow}=active.get('archer');
       departure.elapsed+=elapsed;
       const walking=departure.elapsed-preparationSeconds;
-      const distance=Math.min(departure.length,Math.max(0,walking)*walkingSpeed);
+      const {meters:distance,speed}=departure.pace.sample(walking);
       const origin=route[0],fromSeat=Math.hypot(origin.x-site.x,origin.y-site.z);
       const rise=THREE.MathUtils.smoothstep(departure.elapsed,.20,1.10);
       const step=THREE.MathUtils.smoothstep(departure.elapsed,1.28,preparationSeconds);
@@ -460,12 +481,20 @@ export async function buildRestView(app,rest){
       const toRoute=Math.atan2(origin.x-site.x,origin.y-site.z);
       const turn=THREE.MathUtils.smoothstep(departure.elapsed,1.08,1.83);
       const onward=site.seated?THREE.MathUtils.smoothstep(departure.elapsed,1.55,preparationSeconds):1;
-      const heading=toRoute+Math.atan2(Math.sin(point.heading-toRoute),Math.cos(point.heading-toRoute))*onward;
+      const sight=tavern?.version===3?1-THREE.MathUtils.smoothstep(Math.abs(distance-tavern.boundary),.10,1.50):0;
+      const ahead=sampleDeparture(route,distance+.35,floor),behind=sampleDeparture(route,Math.max(0,distance-.35),floor);
+      let bearing=Math.hypot(ahead.x-behind.x,ahead.y-behind.y)>.01?Math.atan2(ahead.x-behind.x,ahead.y-behind.y):point.heading;
+      if(sight){
+        const glance=Math.atan2(tavern.knot[0]-point.x,tavern.knot[1]-point.y);
+        bearing+=Math.atan2(Math.sin(glance-bearing),Math.cos(glance-bearing))*sight;
+      }
+      const heading=toRoute+Math.atan2(Math.sin(bearing-toRoute),Math.cos(bearing-toRoute))*onward;
       entry.root.rotation.y=face+Math.atan2(Math.sin(heading-face),Math.cos(heading-face))*turn;
       const stride=actors.strideMeters('seolo');
       const cover=distance+step*fromSeat;
       const phase=cover>0?(cover/stride)%1:.13;
-      const subject={clip:cover>0?'Walk':'Idle',phase,active:true,footContact:true};
+      const stepping=walking>0?speed>.08:step>0;
+      const subject={clip:stepping?'Walk':'Idle',phase,active:true,footContact:true};
       bow?.restore();
       actors.setPose(entry,subject,now/1000);
       bow?.sample();
@@ -473,7 +502,7 @@ export async function buildRestView(app,rest){
         const gesture=Math.sin(Math.PI*THREE.MathUtils.clamp((departure.elapsed-.32)/1.3,0,1));
         setCutscenePose(entry,departure.elapsed<1?'reach':'bowHead',gesture*.70,site.seated?1-rise:0,true);
       }
-      if(cover>0){
+      if(stepping){
         const contact=locomotion?.contacts?.Walk
           ?applySeoloFootContact(entry,subject,locomotion,now/1000,walkSupport)
           :steadyWalk(entry,{phase,meters:cover,floor});
@@ -490,22 +519,29 @@ export async function buildRestView(app,rest){
       }
       footSpeaker=departure.dismissed||!line?null:line.who==='주모'?host:entry;
       if(tavern){
-        const after=Math.max(0,(distance-tavern.boundary)/walkingSpeed);
-        look=Math.min(1,after/6);
+        const after=Math.max(0,walking-departure.pace.timeAt(tavern.boundary));
+        look=tavern.version===3?
+          THREE.MathUtils.smoothstep(distance,tavern.boundary-1.3,tavern.boundary+7.8)+
+          THREE.MathUtils.smoothstep(distance,tavern.tacticalStart,tavern.tacticalEnd+3):
+          Math.min(1,after/6);
         discover=distance>=tavern.discovery;
         if(discover)enterBattleMusic();
         else app.audio?.music?.sceneVolume(Math.max(0,1-after/3));
-        updateTavernAudio(app,{stage:1,distance,boundary:tavern.boundary,walking:true,
+        updateTavernAudio(app,{stage:1,distance,boundary:tavern.boundary,boundarySeconds:after,walking:true,
           fireDistance:Math.hypot(point.x-layout.campfire.x,point.y-layout.campfire.y),silent,now});
       }
       followDeparture({point,distance,elapsed:departure.elapsed,dt:elapsed,width:w,height:h});
       if(distance>1&&distance<departure.length-1)walkingFocus=point;
       departure.distance=distance;
+      motion={point,speed,stridePhase:phase,clip:subject.clip,poseAt:entry.sample?.sampledAt,viewTarget:wantedTarget.toArray()};
     }else if(tavern){
       updateTavernAudio(app,{stage:1,silent,now});
     }
     markSpeaker(footSpeaker);
+    const readyToDraw=performance.now();
     mapView.render(camera,w,h,time,tavern?look:undefined,discover,walkingFocus,elapsed);
+    if(departure)departure.frame={at:now,elapsed:departure.elapsed,frameMs:elapsed*1000,poseAndCameraMs:readyToDraw-work,
+      submitMs:performance.now()-readyToDraw,motion,look,eye:camera.position.toArray(),fov:camera.fov};
     if(controls?.objects){
       controls.activateObjects();
       for(const [role,button] of controls.objects){
@@ -544,7 +580,7 @@ export async function buildRestView(app,rest){
       if(departure)return true;
       const route=layout?.route;
       if(!route||!active.has('archer')||mode!=='rest'||!controls||!frames)return false;
-      const length=departureLength(route);
+      const length=departureLength(route),pace=departurePace(length,tavern);
       const skip=document.createElement('button');
       skip.className='ui2-rest-skip';skip.textContent='건너뛰기';
       skip.title='2초간 누르면 출발 연출을 건너뜁니다';skip.type='button';
@@ -563,8 +599,8 @@ export async function buildRestView(app,rest){
       status.append(message,retry,back);
       const toolbar=view.closest('.rest-screen')?.querySelector('.rest-screen-controls');
       departure={commit,skip,caption,status,message,retry,toolbar,cancelHold,length,profile:app.profile,wait:0,
-        point:sampleDeparture(route,length,layout.floor),words:tavern?departureWords(tavern):[],
-        targets:controls.targets,elapsed:0,duration:preparationSeconds+length/walkingSpeed,bowRestTime:bowRestTime(),
+        point:sampleDeparture(route,length,layout.floor),words:tavern?departureWords(tavern,pace):[],
+        targets:controls.targets,elapsed:0,duration:preparationSeconds+pace.seconds,bowRestTime:bowRestTime(),pace,
         eye:camera.position.clone(),target:viewTarget.clone(),fov:camera.fov,end:mapView.entryLens(route.at(-1),width,height)};
       walkEye.copy(departure.eye);walkTarget.copy(departure.target);
       controls.targets.inert=true;if(toolbar)toolbar.inert=true;
@@ -574,7 +610,7 @@ export async function buildRestView(app,rest){
       return true;
     },
     react(cls){const actor=active.get(cls);if(actor){actor.response=time;force=true;}},
-    stats(){return {...mapView.stats(),distance:departure?.distance,width,height};},
+    stats(){return {...mapView.stats(),distance:departure?.distance,width,height,drawQuality,frame:departure?.frame};},
     refresh(){force=true;},
     get zoomLevel(){return zoom;},
     setZoom(next){zoom=THREE.MathUtils.clamp(next,.86,1.24);width=0;force=true;},

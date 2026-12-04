@@ -63,6 +63,7 @@ export function placementOverlaps(a,b) {
 }
 
 export function placementsConflict(a,b) {
+  if(a.mount?.parent===b.id||b.mount?.parent===a.id)return false;
   if(a.mountTo&&a.mountTo===b.id||b.mountTo&&b.mountTo===a.id)return false;
   if(a.blockingHeights||b.blockingHeights){
     const ar=a.blockingHeights??[a.z-.1,a.z+1.8],br=b.blockingHeights??[b.z-.1,b.z+1.8];
@@ -162,6 +163,15 @@ function nearEnd(link,x,y,r) {
 }
 const endHeightAt=(link,x,y)=>link.endZ[Number(linkPosition(link,x,y).t>link.length/2)];
 
+function bridgePortal(link,bank,deck) {
+  const a=linkPosition(link,bank.x,bank.y),b=linkPosition(link,deck.x,deck.y);
+  if(Math.abs(a.t-b.t)<EPS)return;
+  const edge=a.t<b.t?0:link.length;
+  const crossing=(edge-a.t)/(b.t-a.t);
+  if(crossing<-EPS||crossing>1+EPS||Math.abs(a.u+(b.u-a.u)*crossing)>link.width/2+EPS)return;
+  return {...lerp(bank,deck,crossing),edge};
+}
+
 // Intersections with the boundary of a convex polygon expanded by the
 // footprint disc. The edge strips and vertex circles also catch short wet
 // intervals between the regular walking samples.
@@ -228,19 +238,31 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     return water&&water.z>p.z+EPS?water.z-p.z:0;
   }
 
+  function joinsBridge(link,bank,deck){
+    if(!bank||!deck)return false;
+    const portal=bridgePortal(link,bank,deck);
+    if(!portal)return false;
+    const sign=portal.edge===0?-1:1;
+    const approach=ground(portal.x+sign*link.dir[0]*.001,portal.y+sign*link.dir[1]*.001);
+    return !!approach&&Math.abs(approach.z-link.endZ[Number(sign>0)])<.12;
+  }
+
   function nextSurface(a,x,y,r=0) {
     if(!a?.surfaceId)return collision.support(x,y,Infinity,f=>f.landable);
     const same=named(x,y,a.surfaceId), link=links.get(a.surfaceId);
     if(link) {
       if(same)return same;
       const land=ground(x,y);
-      const height=link.kind==='deck'?a.z:endHeightAt(link,x,y);
-      return land&&nearEnd(link,x,y,r)&&Math.abs(land.z-height)<.12 ? land : undefined;
+      if(link.kind==='bridge')return joinsBridge(link,land,a)?land:undefined;
+      return land&&nearEnd(link,x,y,r)&&Math.abs(land.z-endHeightAt(link,x,y))<.12 ? land : undefined;
     }
     for (const entry of links.values()) {
       if(!nearEnd(entry,x,y,r+.04))continue;
       const deck=named(x,y,entry.id);
-      if(deck&&Math.abs((entry.kind==='deck'?deck.z:endHeightAt(entry,x,y))-a.z)<.12)return deck;
+      if(entry.kind==='bridge'){
+        // Crossing a side edge preserves the lower support, even close to an entrance.
+        if(joinsBridge(entry,a,deck))return deck;
+      }else if(deck&&Math.abs(endHeightAt(entry,x,y)-a.z)<.12)return deck;
     }
     return same;
   }

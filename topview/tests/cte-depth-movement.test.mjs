@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
+import {gunzipSync} from 'node:zlib';
 import {createMap} from '../editor/terrain-edit.mjs';
 import {buildCtePacket,cteRuntimeMap,previewCteFlood} from '../src/cte/map.mjs';
 import {CTE_ACTORS} from '../src/cte/editor-actors.mjs';
@@ -72,6 +73,26 @@ test('A dry deck remains walkable above a flooded non-walkable channel',()=>{
   assert.equal(movement.waterDepth(bottom),1);
   assert.equal(movement.canStand(bottom,.18),false);
   assert.equal(movement.walk(movement.surfaceAt(1.6,3),movement.surfaceAt(7.4,3),.18).complete,true);
+});
+
+test('A bridge connects through the end even when ground remains beneath its side',()=>{
+  const packet=JSON.parse(gunzipSync(readFileSync(new URL('../data/cte-act1-01-world3d.json.gz',import.meta.url))));
+  const movement=createCteMovement(packet,buildWorldCollision(packet));
+  const ground=packet.cte.terrainSurfaceId;
+  for(const link of packet.cte.links.filter(row=>row.kind==='bridge')){
+    const at=(along,across,id=ground)=>movement.surfaceAt(
+      link.start[0]+link.dir[0]*along+link.across[0]*across,
+      link.start[1]+link.dir[1]*along+link.across[1]*across,Infinity,id);
+    const below=movement.walk(at(.06,link.width/2+.1),at(.06,0),.12);
+    assert.equal(below.complete,true,link.id);
+    assert.equal(below.point.surfaceId,ground);
+    const deck=at(link.length/2,0,link.id);
+    for(const bank of [at(-1.2,0),at(link.length+1.2,0)]){
+      assert.equal(movement.walk(bank,deck,.18).point.surfaceId,link.id);
+      assert.equal(movement.walk(deck,bank,.18).complete,true);
+    }
+    assert.equal(movement.walk(deck,at(link.length/2,link.width/2+.1),.18).complete,false);
+  }
 });
 
 test('Wet Doodads and buildings use the terrain height in both water policies',()=>{

@@ -22,7 +22,7 @@ test('title uses an independently authored CTE reach and a content-addressed sce
     const bytes=await read('../assets/world3d/dss/'+file);
     assert.ok(file.includes(createHash('sha256').update(bytes).digest('hex').slice(0,16)));
   }
-  assert.notDeepEqual(titleScene.cameras.landscape,titleScene.cameras.portrait);
+  assert.notDeepEqual(actual.scene.cameras.landscape,actual.scene.cameras.portrait);
   assert.match(actual.sceneRevision,/^dss-[a-f0-9]{16}$/);
   for(const key of ['campaign','collision','actors','editorActors','spatial'])
     assert.equal(actual[key],undefined,key);
@@ -32,7 +32,7 @@ test('title uses an independently authored CTE reach and a content-addressed sce
   assert.equal(Math.min(...xs),origin[0]);
   assert.equal(Math.max(...xs),origin[0]+width*cellMeters);
   assert.deepEqual(actual.location.props.filter(prop=>prop.motion==='cloth').map(prop=>prop.parent),
-    ['naru-pine','naru-pine']);
+    ['pine','pine']);
 });
 
 test('title reads progress without changing the profile',async()=>{
