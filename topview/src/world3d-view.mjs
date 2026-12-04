@@ -917,10 +917,23 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       return this.actors3d.pick(ray,Math.min(land,scenery));
     }
     render(e,dt,selected,power,charging,effectDt=dt,paused=false){
-      this.prepareFrame(e,dt,paused);
       const now=performance.now(),elapsed=(now-(this.effectFrameAt??now))/1000;
       this.effectFrameAt=now;
       const visibleDt=paused||document.hidden?0:Math.min(.20,elapsed);
+      const {b}=e,previous=this.reviewFrame;
+      const sameReview=previous?.engine===e&&previous.phase===b.phase&&previous.active===b.active&&previous.shot===b.shot&&
+        previous.summonStage===b.summonTurn?.stage&&previous.summonIndex===b.summonTurn?.index;
+      // Advance only a review that has been displayed. Commit its turn
+      // boundary before drawing the camera and HUD for the incoming actor.
+      const previousActor=b.active;
+      e.visualReviewManaged=true;
+      e.advanceVisualReview(sameReview?visibleDt:0,!sameReview||previous.effects);
+      const app=globalThis.HonroApp;
+      if(previousActor!==b.active&&app?.scene===this){
+        ({selected,power,charging}=app);
+      }
+      this.syncAim3dTurn?.();
+      this.prepareFrame(e,dt,paused);
       if(!this.artilleryView)this.restoreTacticalCamera();
       this.updateArtilleryCamera(e,dt);
       const lens=this.currentLens(),ui=this.ctx,{d}=this.viewport;
@@ -989,8 +1002,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         cameraImpact:offset&&{...offset,starts:this.cameraImpacts.starts},
         width:screen.width,height:screen.height,submitMs:renderMs,frameWorkMs:performance.now()-start};
       this.time+=dt;
-      e.visualReviewManaged=true;
-      e.advanceVisualReview(visibleDt,this.projectiles3d.hasMajorEffect(e.b));
+      this.reviewFrame={engine:e,phase:b.phase,active:b.active,shot:b.shot,summonStage:b.summonTurn?.stage,
+        summonIndex:b.summonTurn?.index,effects:this.projectiles3d.hasMajorEffect(b)};
     }
   };
 }
