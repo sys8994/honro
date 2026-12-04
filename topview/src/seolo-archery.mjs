@@ -1,7 +1,5 @@
 import {THREE} from '../characters/world-api.mjs';
 import {placeWrist} from './cutscene-poses.mjs';
-import {arrowForm} from './world3d-vfx-flight.mjs';
-import {arrowShaftLength} from './world3d-vfx-scale.mjs';
 
 const up=new THREE.Vector3(0,1,0);
 const parentRotation=new THREE.Quaternion();
@@ -23,11 +21,12 @@ export function seoloLaunchDirection(projectile){
   return axis.lengthSq()>1e-8?axis.normalize():null;
 }
 
-export function seoloLaunchAnchor(engine,actor,skill,origin){
-  if(skill?.cls!=='archer'||skill.passive)return null;
-  const at=origin??engine?.projectileOrigin?.(actor,skill,actor.angle)?.xyz;
-  if(!at||!Number.isFinite(at.x)||!Number.isFinite(at.y)||!Number.isFinite(at.z))return null;
-  return {tip:new THREE.Vector3(at.x,at.z,at.y),length:arrowShaftLength[arrowForm(skill)]};
+// Physics is XY horizontal and Z up. Three is XZ horizontal and Y up.
+export function seoloLaunchAnchor(state){
+  if(!state)return null;
+  const vector=({x,y,z})=>new THREE.Vector3(x,z,y);
+  return {tip:vector(state.xyz),nock:vector(state.nock),axis:vector(state.axis),
+    length:state.length,draw:state.draw,obstructed:!!state.obstruction};
 }
 
 function archeryRig(entry){
@@ -36,14 +35,18 @@ function archeryRig(entry){
     grip:'SeoloBowGrip',bowUp:'SeoloBowUp',bowForward:'SeoloBowForward',shelf:'SeoloBowShelf',
     arrowNock:'SeoloArrowNock',arrowTip:'SeoloArrowTip',leftContact:'SeoloGripContact',rightContact:'SeoloDrawContact',
     leftArm:'upperarm_l',leftElbow:'lowerarm_l',leftHand:'hand_l',
-    ribCage:'spine_03',waist:'spine_02',head:'head'};
+    leftClavicle:'clavicle_l',rightArm:'upperarm_r',rightElbow:'lowerarm_r',rightHand:'hand_r',
+    ribCage:'spine_03',waist:'spine_02',neck:'neck_01',head:'head',pelvis:'pelvis'};
+  for(const side of ['l','r'])for(const joint of ['thigh','calf','foot'])names[`${joint}_${side}`]=`${joint}_${side}`;
   const rig=Object.fromEntries(Object.entries(names).map(([key,name])=>[key,entry.rig.getObjectByName(name)]));
   return entry.archeryRig=Object.values(rig).every(Boolean)?rig:null;
 }
 
 function rememberPose(entry,rig){
   const saved=entry.archeryPose??={
-    rows:[rig.waist,rig.ribCage,rig.head,rig.leftArm,rig.leftElbow,rig.leftHand,rig.bow,rig.nock,rig.arrow]
+    rows:[rig.pelvis,rig.thigh_l,rig.calf_l,rig.foot_l,rig.thigh_r,rig.calf_r,rig.foot_r,
+      rig.waist,rig.ribCage,rig.neck,rig.head,rig.leftClavicle,
+      rig.leftArm,rig.leftElbow,rig.leftHand,rig.rightArm,rig.rightElbow,rig.rightHand,rig.bow,rig.nock,rig.arrow]
       .map(node=>[node,new THREE.Vector3(),new THREE.Quaternion(),new THREE.Vector3()]),
     arrow:rig.arrowMesh
   };
@@ -84,9 +87,9 @@ function basis(forward,vertical){
   return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(horizontal,normal,forward));
 }
 
-function availableDraw(rig,pinch,axis,requested){
+function availableDraw(rig,pinch,axis,requested,steep){
   const shoulder=point(rig.leftArm),elbow=point(rig.leftElbow),wrist=point(rig.leftHand);
-  const reach=shoulder.distanceTo(elbow)+elbow.distanceTo(wrist)-.009;
+  const reach=shoulder.distanceTo(elbow)+elbow.distanceTo(wrist)-(.009-.005*steep);
   const offset=wrist.sub(point(rig.leftContact)).add(point(rig.grip)).sub(point(rig.shelf));
   const fromShoulder=pinch.clone().add(offset).sub(shoulder);
   const projection=fromShoulder.dot(axis);
@@ -96,13 +99,40 @@ function availableDraw(rig,pinch,axis,requested){
   return THREE.MathUtils.clamp(requested,-projection-limit,-projection+limit);
 }
 
-// Angled aim adapts the transferred torso and bow arm. The authored
-// draw arm supplies the string contact, independently of flight origin.
-export function poseSeoloAim(entry,{axis,weight,pull,release,showArrow,launch}){
+function supportHighAim(rig,weight){
+  if(weight<=0)return;
+  const legs=[[rig.thigh_l,rig.calf_l,rig.foot_l],[rig.thigh_r,rig.calf_r,rig.foot_r]];
+  const steps=legs.map(([hip,knee,foot])=>({at:point(foot),q:rotation(foot),pole:point(knee).sub(point(hip))}));
+  const hips=point(rig.pelvis);
+  const rear=steps[1].at.clone().sub(hips).setY(0).normalize();
+  hips.addScaledVector(rear,.052*weight).addScaledVector(up,-.029*weight);
+  rig.pelvis.position.copy(rig.pelvis.parent.worldToLocal(hips));
+  for(const [i,[hip,knee,foot]] of legs.entries()){
+    const {at,q,pole}=steps[i];
+    placeWrist(hip,knee,foot,at,pole);
+    orient(foot,q);
+  }
+}
+
+// The torso and shoulders lead the angled aim. The engine samples draw
+// contacts from this pose; the small live fit keeps the two props coherent
+// while the animation mixer blends breathing, stance and release.
+export function poseSeoloAim(entry,{axis,weight,pull,release,showArrow,launch,lock=false,cancel=null,carry=false}){
   const rig=archeryRig(entry);
-  if(!rig||!axis||weight<=0)return null;
+  if(!rig)return null;
   const {bow,nock,arrow,arrowMesh,grip,shelf,arrowTip,arrowNock,leftContact,rightContact}=rig;
+  if(cancel!==null&&cancel>=.53||carry&&weight<=0){
+    // The authored retrieval and stow carry the shaft. Once clear of the
+    // bow, only visibility is a renderer concern.
+    rememberPose(entry,rig);
+    arrowMesh.visible=showArrow;
+    if(showArrow)arrow.scale.setScalar(1);
+    return null;
+  }
+  if(!axis||weight<=0)return null;
   rememberPose(entry,rig);
+  const shaftInHand=carry?rig.rightHand.worldToLocal(point(arrow)):null;
+  const shaftRotation=carry?rotation(rig.rightHand).invert().multiply(rotation(arrow)):null;
   const pitch=Math.asin(THREE.MathUtils.clamp(axis.y,-1,1));
   const forward=new THREE.Vector3(axis.x,0,axis.z).normalize();
   const lateral=new THREE.Vector3().crossVectors(up,forward);
@@ -113,39 +143,59 @@ export function poseSeoloAim(entry,{axis,weight,pull,release,showArrow,launch}){
   const fittedDraw=point(shelf).sub(point(rightContact)).dot(forward);
   const from=basis(baseDirection,point(rig.bowUp).sub(initialGrip));
 
-  // Tilt the rib cage with the shot and keep the pelvis and planted legs
-  // in their source stance. The neck supplies the rest of the sightline.
-  const torsoPitch=pitch*.56*weight;
-  swing(rig.waist,hinge,torsoPitch*.34);
-  swing(rig.ribCage,hinge,torsoPitch*.66);
-  swing(rig.head,hinge,(pitch*weight-torsoPitch)*.88);
+  const steep=smooth(pitch,.68,1.39);
+  if(!launch?.obstructed)supportHighAim(rig,steep*weight);
+  const torsoPitch=pitch*(.55-.13*steep)*weight;
+  swing(rig.waist,hinge,torsoPitch*.26);
+  swing(rig.ribCage,hinge,torsoPitch*.74);
+  const sightPitch=(pitch*weight-torsoPitch)*(.81-.26*steep);
+  swing(rig.neck,hinge,sightPitch*.57);
+  swing(rig.head,hinge,sightPitch*.43);
+  swing(rig.leftClavicle,hinge,pitch*.14*steep*weight);
+  if(lock&&launch){
+    const rightPole=point(rig.rightElbow).sub(point(rig.rightArm));
+    limbContact(rig.rightArm,rig.rightElbow,rig.rightHand,rightContact,launch.nock,rightPole);
+  }
 
   const currentGrip=point(leftContact);
   const leadPole=point(rig.leftElbow).sub(point(rig.leftArm));
-  const follow=release===null?1:1-smooth(release,0,.18);
-  const nocked=weight*follow*smooth(pull,.02,.43);
+  const follow=release===null?1:1-smooth(release,.14,.63);
+  const support=release===null?0:steep*follow*weight;
+  const nocked=lock?1:Math.max(support,weight*follow*smooth(pull,.02,.43));
   const cant=planeUp.clone().applyAxisAngle(axis,-.13);
+  const aimTurn=basis(axis,cant).multiply(from.invert());
   const correction=release===null
-    ?new THREE.Quaternion().slerp(basis(axis,cant).multiply(from.invert()),weight)
-    :new THREE.Quaternion().setFromAxisAngle(hinge,pitch*weight);
+    ?new THREE.Quaternion().slerp(aimTurn,weight)
+    :new THREE.Quaternion().setFromAxisAngle(hinge,pitch*weight).slerp(aimTurn,support);
   orient(bow,rotation(bow).premultiply(correction));
   // The authored wrist remains tangent to the grip. Its orientation
   // follows the same rigid correction as the equipment.
-  const wristPitch=new THREE.Quaternion().setFromAxisAngle(hinge,-torsoPitch);
+  const wristPitch=new THREE.Quaternion().setFromAxisAngle(hinge,-torsoPitch-pitch*.14*steep*weight);
   orient(rig.leftHand,rotation(rig.leftHand).premultiply(wristPitch).premultiply(correction));
   const pinch=point(rightContact);
-  const draw=availableDraw(rig,pinch,axis,Math.max(.10,fittedDraw));
-  const desiredGrip=pinch.clone().addScaledVector(axis,draw).add(point(grip)).sub(point(shelf));
+  const bowAnchor=launch&&support>0?pinch.clone().lerp(launch.nock,support):pinch;
+  const requested=Math.min((launch?.length??.696)-.025,Math.max(.10,fittedDraw)+.085*steep);
+  const draw=availableDraw(rig,bowAnchor,axis,requested,steep);
+  const desiredGrip=bowAnchor.clone().addScaledVector(axis,draw).add(point(grip)).sub(point(shelf));
   const targetGrip=currentGrip.lerp(desiredGrip,nocked);
   limbContact(rig.leftArm,rig.leftElbow,rig.leftHand,leftContact,targetGrip,leadPole);
   moveContact(bow,grip,point(leftContact));
 
   const resting=point(shelf).addScaledVector(axis,-.09);
+  const loose=carry?0:cancel===null?1:1-smooth(cancel,.37,.53);
   const nockPoint=release===null
-    ?resting.lerp(pinch,showArrow?1:smooth(pull,0,.30))
+    ?resting.lerp(pinch,loose*(showArrow?1:smooth(pull,0,.30)))
     :pinch.clone().lerp(resting,smooth(release,0,.24));
   nock.position.copy(nock.parent.worldToLocal(nockPoint.clone()));
   arrowMesh.visible=showArrow;
+  if(carry){
+    if(showArrow){
+      arrow.scale.setScalar(1);
+      orient(arrow,rotation(rig.rightHand).multiply(shaftRotation));
+      arrow.position.copy(arrow.parent.worldToLocal(rig.rightHand.localToWorld(shaftInHand)));
+    }
+    return null;
+  }
   let tip,tail;
   if(showArrow){
     arrow.scale.setScalar(1);
@@ -153,11 +203,12 @@ export function poseSeoloAim(entry,{axis,weight,pull,release,showArrow,launch}){
     if(launch?.length)arrow.scale.setScalar(launch.length/direction.length());
     // Until the arms finish the draw, the shaft follows the two actual
     // support points. A fixed aim vector would float off the bow shelf.
-    const supported=point(shelf).sub(nockPoint);
-    const shaftAxis=supported.lengthSq()>1e-6?supported.normalize():axis;
+    const tailAt=cancel===null?nockPoint:pinch;
+    const supported=point(shelf).sub(tailAt);
+    const shaftAxis=lock||supported.lengthSq()<=1e-6?axis:supported.normalize();
     const turn=new THREE.Quaternion().setFromUnitVectors(direction.normalize(),shaftAxis);
     orient(arrow,rotation(arrow).premultiply(turn));
-    moveContact(arrow,arrowNock,nockPoint);
+    moveContact(arrow,arrowNock,tailAt);
     tip=point(arrowTip);
     tail=point(arrowNock);
   }

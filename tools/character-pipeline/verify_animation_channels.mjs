@@ -5,6 +5,7 @@ import {performance} from 'node:perf_hooks';
 import {GLTFLoader,MeshoptDecoder,THREE} from '../../topview/characters/world-api.mjs';
 import {loadWorldActors} from '../../topview/src/world3d-actors.mjs';
 import {poseSeoloAim} from '../../topview/src/seolo-archery.mjs';
+import {seoloAimWeight,seoloLaunchPose} from '../../topview/src/seolo-launch.mjs';
 import {applySeoloFootContact} from '../../topview/src/seolo-foot-contact.mjs';
 
 const [input,output]=process.argv.slice(2);
@@ -56,10 +57,16 @@ const fullPose=(world,subject,seconds,angle)=>{
     const bearing=new THREE.Vector3(.342,0,.940).normalize();
     const axis=bearing.clone().multiplyScalar(Math.cos(angle)).setY(Math.sin(angle));
     const firing=subject.clip==='Release';
-    const weight=firing?1-THREE.MathUtils.smoothstep(subject.phase,.28,.90):1;
-    const tip=bearing.clone().multiplyScalar(.55).setY(1.26);
-    poseSeoloAim(entry,{axis,weight,pull:1,showArrow:!firing,
-      launch:{tip,length:angle>.69?.624:.728},release:firing?subject.phase:null});
+    const draw=subject.clip==='Draw'?THREE.MathUtils.clamp((subject.phase-.61)/.39,0,1):1;
+    const weight=firing?1-.45*THREE.MathUtils.smoothstep(subject.phase,.18,1):
+      subject.clip==='Draw'?seoloAimWeight(subject.phase):1;
+    const {side,up,forward,length}=seoloLaunchPose({pitch:THREE.MathUtils.radToDeg(angle),draw,
+      form:angle>.69?'arc':'precision'});
+    entry.root.rotation.y=Math.atan2(bearing.x,bearing.z);
+    const nock=entry.root.localToWorld(new THREE.Vector3(side,up,forward));
+    const tip=nock.clone().addScaledVector(axis,length);
+    poseSeoloAim(entry,{axis,weight,pull:draw,showArrow:!firing,
+      launch:{tip,nock,length},release:firing?subject.phase:null,lock:firing?subject.phase<.065:subject.phase>=.61||subject.clip==='Hold'});
   }else if(manifest.seolo.locomotion.contacts[subject.clip]){
     applySeoloFootContact(entry,subject,manifest.seolo.locomotion,seconds,lowerGround);
   }

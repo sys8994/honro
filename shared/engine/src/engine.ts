@@ -805,7 +805,9 @@ export class Engine {
             u.vx = u.vy = 0;
         }
         b.lastShots[u.id] = { angle: u.angle, power: u.lastPower, wind: b.wind, skill: skillId, path: [] };
-        this.fx(s.redesigned?'spark':'rune', origin.x, origin.y, s.color, s.redesigned?10:30);
+        const bowShots=s.cls==='archer'?b.projectiles.filter(p=>p.owner===u.id&&p.shot===b.shot):[];
+        if(!bowShots[Math.floor(bowShots.length/2)]?.launchObstruction)
+            this.fx(s.redesigned?'spark':'rune', origin.x, origin.y, s.color, s.redesigned?10:30);
         // Creatures and possessed objects should not sound like bows or blades.
         this.emit('sound', { name: s.mode === 'marker' ? 'charge' : /^(HCW|HBT)/.test(skillId) ? 'wing' : /^(H2PICK|H2CART|H2HOIST|H2STONE|HWD)/.test(skillId) ? 'clatter' : u.cls === 'archer' ? 'arrow' : u.cls === 'knight' ? 'sword' : u.cls === 'occultist' ? 'spiritCast' : 'fire' });
         this.message(`${u.name} · ${s.name}`);

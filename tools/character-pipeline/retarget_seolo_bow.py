@@ -34,11 +34,15 @@ RELEASE = "Ranged_Bow_Release"
 # The source has moving shoulders and a follow-through step. The game joins
 # Release and Recover at this source sample without delaying the shot event.
 RELEASE_JOIN = .31
-GAME_CLIPS = {"Draw": 14, "Hold": 12, "Release": 8, "Recover": 10, "Cancel": 7}
+GAME_CLIPS = {"Draw": 14, "Hold": 12, "Release": 8, "Recover": 10, "Cancel": 24}
+QUIVER_MOUTH = Vector((-.186, .155, 1.446))
+QUIVER_LOWER = Vector((.118, .172, .911))
+STOW_START = .53
+ARROW_LENGTH = .696
 
 
 def curl_towards(root, child, target, amount, limit):
-    current = child.head - root.head
+    current = (child.head if child is not None else root.tail) - root.head
     desired = target - root.head
     if desired.length < .0001:
         return
@@ -60,13 +64,14 @@ def fit_fingers(bones, grip, bow_axis, blend, release):
         # The proximal link wraps outside the handle before the second
         # joint closes towards the opposite side of the grip.
         curl_towards(first, second, on_handle + tangent * .025, blend, .72)
-        curl_towards(second, third, on_handle - outside.normalized() * .019 + tangent * .010,
-                     blend, .96)
+        inside = on_handle - outside.normalized() * .019
+        curl_towards(second, third, inside + tangent * .010, blend, .96)
+        curl_towards(third, None, inside - tangent * .009, blend, .75)
     thumb, tip = (bones[f"thumb_{n:02d}_l"] for n in (2, 3))
     curl_towards(thumb, tip, grip + bow_axis * .014, blend, .48)
 
     right = bones["hand_r"]
-    amount = blend * (1 - release)
+    amount = blend * (1 - .66 * release)
     for finger in ("middle", "ring", "pinky"):
         first, second, third = (bones[f"{finger}_{n:02d}_r"] for n in (1, 2, 3))
         local = right.matrix.inverted() @ first.head
@@ -84,6 +89,14 @@ class ArcheryTransfer:
         self.source = source
         self.bones = model.rig.pose.bones
         self.hold_quaternion = {name: old_hold[name][0].to_quaternion() for name in ("hand_l", "hand_r", "Bow")}
+        palm = old_hold["hand_l"][0]
+        bow_up = self.hold_quaternion["Bow"] @ model.rest_q["Bow"].inverted() @ Vector((0, 0, 1))
+        former_axis = palm.to_quaternion().inverted() @ bow_up
+        knuckles = old_hold["index_01_l"][0].translation - old_hold["pinky_01_l"][0].translation
+        handle = palm.to_quaternion().inverted() @ knuckles.normalized()
+        # Set the handle across the metacarpals. A nearly lengthwise handle
+        # leaves the smallest fingers unable to close around the riser.
+        self.hold_quaternion["hand_l"] = palm.to_quaternion() @ handle.rotation_difference(former_axis)
         self.fingers = {name: matrix for name, (_, matrix) in old_hold.items()
                         if name.startswith(("index_", "middle_", "ring_", "pinky_", "thumb_"))}
         self.source_hold = source.sample(HOLD, 0)
@@ -135,8 +148,8 @@ class ArcheryTransfer:
             relative = desired @ base.inverted()
             _, yaw = relative.to_swing_twist('Z')
             flat = Quaternion((0, 0, 1), yaw) @ base
-            roll = .28 + .72 * ramp(raised, .008, .045)
-            q = base.slerp(flat.slerp(desired, roll), blend)
+            swing = ramp(raised, .008, .045)
+            q = base.slerp(flat.slerp(desired, swing), blend)
             loc = rest.translation.lerp(loc, blend)
             lift = raised * self.body_scale * blend
             if step and side == "r":
@@ -147,7 +160,9 @@ class ArcheryTransfer:
             src_knee = sample[knee][0].translation
             knee_goal = Vector(((src_knee.x - self.stance_center.x) * .95,
                                 (src_knee.y - self.stance_center.y) * 1.10, .51))
-            goals.append((side, loc, q, knee_goal, self.direction(toe, sample)))
+            boot_toe = q @ base.inverted() @ model.idle_world[toe].to_quaternion()
+            toe_q = boot_toe.slerp(self.direction(toe, sample), swing * blend)
+            goals.append((side, loc, q, knee_goal, toe_q))
         model.lower_hips_for_reach(pose, goals)
         for goal in goals:
             model.solve_leg(pose, *goal)
@@ -199,7 +214,7 @@ class ArcheryTransfer:
                 if name.endswith("_r"):
                     matrix = bones[name].matrix_basis
                     bones[name].matrix_basis = motion_matrix(
-                        closed.to_quaternion().slerp(model.idle[name].to_quaternion(), released * .60),
+                        closed.to_quaternion().slerp(model.idle[name].to_quaternion(), released * .34),
                         matrix.translation,
                     )
         fit_fingers(bones, grip, bow_basis @ Vector((0, 0, 1)), blend, released)
@@ -212,6 +227,46 @@ class ArcheryTransfer:
         model.world_put(pose, "Bow", bow)
         model.world_put(pose, "Nock", motion_matrix(model.rest_q["Nock"], string))
         model.world_put(pose, "Arrow", motion_matrix(model.rest_q["Arrow"], string))
+        return pose
+
+    def stow(self, pose, phase):
+        model, bones = self.model, self.bones
+        for name, matrix in pose.items():
+            bones[name].matrix_basis = matrix
+        bpy.context.view_layer.update()
+        pull = bones["index_02_r"].matrix @ Vector(RIGHT_TAB)
+        spine = bones["spine_03"].matrix @ model.rest["spine_03"].inverted()
+        mouth = spine @ QUIVER_MOUTH
+        down = (spine @ QUIVER_LOWER - mouth).normalized()
+        # Lift outside the shoulder. Present the arrow to the opening from
+        # above instead of sliding it through the back or around the chest.
+        outside = spine @ (QUIVER_MOUTH + Vector((-.205, -.105, .075)))
+        approach = mouth - down * .30
+        inserted = mouth - down * .09
+        lift = ramp(phase, STOW_START, .71)
+        load = ramp(phase, .69, .85)
+        seat = ramp(phase, .84, .929)
+        finish = ramp(phase, .933, 1)
+        hand = pull.lerp(outside, lift).lerp(approach, load).lerp(inserted, seat).lerp(pull, finish)
+        arm, elbow, wrist = (bones[f"{name}_r"] for name in ("upperarm", "lowerarm", "hand"))
+        pole = spine.to_quaternion() @ Vector((-.62, .32, -.24))
+        carry_axis = (model.worlds(pose)["Bow"].translation - pull).normalized()
+        overturn = FORWARD.rotation_difference(down)
+        carry = Quaternion().slerp(overturn, ramp(phase, STOW_START, .79))
+        direction = carry_axis.lerp(down, ramp(phase, STOW_START, .82)).normalized()
+        # Rotating around the palm keeps the grip stable as the arrow goes
+        # from a nock pinch to a midway carry, then slides into the quiver.
+        hand_rotation = wrist.matrix.to_quaternion()
+        hand_rotation = hand_rotation.slerp(carry @ hand_rotation, (1 - finish) * .53)
+        contact = wrist.matrix.inverted() @ pull
+        goal = hand - hand_rotation @ contact
+        place_joint(arm, elbow, wrist, goal, pole, hand_rotation)
+        pinch = bones["index_02_r"].matrix @ Vector(RIGHT_TAB)
+        held_length = (.38 * ramp(phase, STOW_START, .77)) * (1 - .76 * seat)
+        tail = pinch - direction * min(held_length, ARROW_LENGTH)
+        turn = FORWARD.rotation_difference(direction) @ model.rest_q["Arrow"]
+        pose = {bone.name: bone.matrix_basis.copy() for bone in bones}
+        model.world_put(pose, "Arrow", motion_matrix(turn, tail))
         return pose
 
     def sample(self, clip, phase):
@@ -227,12 +282,24 @@ class ArcheryTransfer:
             src, p = RELEASE, RELEASE_JOIN + (1 - RELEASE_JOIN) * phase
             blend, nocked, released = 1 - ramp(phase, .17, 1), 0, 1
         else:
-            src, p = DRAW, 1 - phase
+            src, p = DRAW, 1 - min(1, phase / .81)
             blend, nocked, released = ramp(p, 0, .33), ramp(p, .55, 1), 0
         if blend == 0:
-            return self.model.idle
-        sample = self.source.sample(src, p)
-        return self.props(sample, self.body(sample, blend, clip in ("Draw", "Cancel")), blend, nocked, released)
+            pose = self.model.idle
+        else:
+            sample = self.source.sample(src, p)
+            pose = self.props(sample, self.body(sample, blend, clip in ("Draw", "Cancel")), blend, nocked, released)
+        if clip == "Cancel" and STOW_START < phase < 1:
+            return self.stow(pose, phase)
+        if clip == "Draw" and 0 < phase < .53:
+            # Draw the same shaft out of the quiver before the source arm
+            # motion establishes the shared charge/launch socket.
+            if phase < .145:
+                reverse = 1 - .071 * ramp(phase, 0, .145)
+            else:
+                reverse = .929 - (.929 - STOW_START) * ramp(phase, .145, .53)
+            return self.stow(pose, reverse)
+        return pose
 
 
 def main():

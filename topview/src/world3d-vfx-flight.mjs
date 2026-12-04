@@ -50,9 +50,7 @@ export const flyPalette={
   M02:{kind:'frost',binding:0x91afad}, M04:{kind:'storm',binding:0x627d9b}, M05:{kind:'storm',binding:0x627d9b},
   M06:{kind:'fire',binding:0xa9583d}, M13:{kind:'fire',binding:0xa9583d}
 };
-export function arrowForm(skill){
-  return skill?.branch==='speed'?'heavy':skill?.branch==='drop'?'arc':'precision';
-}
+export {arrowForm} from './world3d-vfx-scale.mjs';
 export const traceKey=(p,part)=>part===undefined?p.id:`${p.id}:${part}`;
 const clamp=x=>Math.max(0,Math.min(1,x));
 const maxPoints=72, maxTraces=96;

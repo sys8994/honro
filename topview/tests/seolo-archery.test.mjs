@@ -6,6 +6,7 @@ import {GLTFLoader,MeshoptDecoder,THREE} from '../characters/world-api.mjs';
 import {poseSeoloAim,restoreSeoloAim,seoloAimDirection,seoloLaunchAnchor,seoloLaunchDirection} from '../src/seolo-archery.mjs';
 import {loadWorldActors} from '../src/world3d-actors.mjs';
 import {arrowShaftLength} from '../src/world3d-vfx-scale.mjs';
+import {seoloAimWeight,seoloDrawPhase,seoloLaunchPose} from '../src/seolo-launch.mjs';
 
 const assets=new URL('../assets/characters3d/',import.meta.url);
 const manifest=JSON.parse(await readFile(new URL('manifest.json',assets),'utf8')).seolo;
@@ -45,19 +46,27 @@ test('the live aim uses the user elevation for the selected skill',()=>{
   assert.ok(Math.abs(axis.y-Math.sin(THREE.MathUtils.degToRad(80)))<1e-9);
 });
 
-test('the guide origin is used as the held tip and noncombat previews can fall back to the engine origin',()=>{
-  const unit={angle:40},skill={cls:'archer',branch:'drop'};
-  const origin={x:3,y:5,z:6},fromGuide=seoloLaunchAnchor(undefined,unit,skill,origin);
-  const engine={projectileOrigin:(actor,skillDefinition,angle)=>{
-    assert.equal(actor,unit);
-    assert.equal(skillDefinition,skill);
-    assert.equal(angle,unit.angle);
-    return {xyz:origin};
-  }};
-  assert.deepEqual(fromGuide.tip.toArray(),[3,6,5]);
-  assert.equal(fromGuide.length,arrowShaftLength.arc);
-  assert.deepEqual(seoloLaunchAnchor(engine,unit,skill),fromGuide);
-  assert.equal(seoloLaunchAnchor(engine,unit,{...skill,passive:true}),null);
+const point=(rig,name)=>rig.getObjectByName(name).getWorldPosition(new THREE.Vector3());
+const xyz=v=>({x:v.x,y:v.z,z:v.y});
+const clip=name=>THREE.AnimationClip.findByName(gltf.animations,name);
+
+function launchAt(root,pitch,draw,form='arc',obstruction=null){
+  const r=THREE.MathUtils.degToRad(pitch),yaw=root.rotation.y;
+  const axis=new THREE.Vector3(Math.sin(yaw)*Math.cos(r),Math.sin(r),Math.cos(yaw)*Math.cos(r));
+  const socket=seoloLaunchPose({pitch,draw,form});
+  const nock=root.localToWorld(new THREE.Vector3(socket.side,socket.up,socket.forward));
+  const tip=nock.clone().addScaledVector(axis,socket.length);
+  return seoloLaunchAnchor({xyz:xyz(tip),nock:xyz(nock),axis:xyz(axis),length:socket.length,draw,obstruction});
+}
+
+test('the renderer projects a single supplied launch state into scene axes',()=>{
+  const state={xyz:{x:3,y:5,z:6},nock:{x:3,y:5,z:5.376},axis:{x:0,y:0,z:1},draw:1,length:arrowShaftLength.arc};
+  const launch=seoloLaunchAnchor(state);
+  assert.deepEqual(launch.tip.toArray(),[3,6,5]);
+  assert.deepEqual(launch.nock.toArray(),[3,5.376,5]);
+  assert.deepEqual(launch.axis.toArray(),[0,1,0]);
+  assert.equal(launch.length,arrowShaftLength.arc);
+  assert.equal(seoloLaunchAnchor(null),null);
 });
 
 test('release model registers the embedded motion and the authoring sources',async()=>{
@@ -112,28 +121,29 @@ test('Seolo grips both bow and string across direct and high-arc aiming',()=>{
   }
 });
 
-test('Seolo can hold the real launch tip at every reference elevation, including a near wall',()=>{
+test('the released pose-derived tip agrees across pitch, drawing power, yaw, body scale and shaft form',()=>{
   const root=new THREE.Group(),rig=gltf.scene,entry={root,rig},mixer=new THREE.AnimationMixer(rig);
   root.position.set(1.8,.7,-2.1);
   root.add(rig);
-  const action=mixer.clipAction(gltf.animations.find(clip=>clip.name==='Hold')).play();
-  const point=name=>rig.getObjectByName(name).getWorldPosition(new THREE.Vector3());
   for(const yaw of [.12,1.2,3.3]){
     root.rotation.y=yaw;
-    const bearing=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
-    for(const pitch of [-20,0,25,40,60,75,80]){
-      const angle=THREE.MathUtils.degToRad(pitch);
-      const axis=bearing.clone().multiplyScalar(Math.cos(angle)).setY(Math.sin(angle));
-      const skill={cls:'archer',branch:pitch>=40?'drop':'distance'};
-      for(const clearance of [.55,.20]){
-        const tip=root.position.clone().addScaledVector(bearing,clearance).add(new THREE.Vector3(0,1.26,0));
-        const launch=seoloLaunchAnchor(undefined,{},skill,{x:tip.x,y:tip.z,z:tip.y});
-        for(const pull of [.02,.53,1]){
-          action.time=.23;
+    for(const pitch of [-20,-7,0,18,25,32,40,53,60,75,78,80]){
+      for(const [form,scale] of [['precision',1],['heavy',.90],['arc',1.12]]){
+        root.scale.setScalar(scale);
+        for(const draw of [0,.17,.53,.79,.99,1]){
+          const phase=seoloDrawPhase(draw);
+          const action=mixer.clipAction(clip(draw===1?'Hold':'Draw')).reset().play();
+          action.time=action.getClip().duration*(draw===1?.72:phase);
           mixer.update(0);
-          const feet=['foot_l','foot_r'].map(point);
-          const pose=poseSeoloAim(entry,{axis,launch,weight:1,pull,release:null,showArrow:true});
-          const label=`yaw ${yaw}, pitch ${pitch}, clearance ${clearance}, pull ${pull}`;
+          const launch=launchAt(root,pitch,draw,form);
+          const {axis}=launch,pull=THREE.MathUtils.smoothstep(phase,.60,1);
+          const weight=seoloAimWeight(phase);
+          const feet=['foot_l','foot_r'].map(name=>point(rig,name));
+          const original=poseSeoloAim(entry,{axis,weight,pull,release:null,showArrow:true});
+          const label=`yaw ${yaw}, pitch ${pitch}, ${form}, draw ${draw}`;
+          assert.ok(original.rightGrip.distanceTo(launch.nock)<.048,'small source fit '+label);
+          restoreSeoloAim(entry);
+          const pose=poseSeoloAim(entry,{axis,launch,weight,pull,release:null,showArrow:true,lock:true});
           assert.ok(pose.tip.distanceTo(launch.tip)<.001,'tip '+label);
           assert.ok(Math.abs(pose.tip.distanceTo(pose.tail)-launch.length)<.001,'shaft length '+label);
           assert.ok(pose.tip.clone().sub(pose.tail).angleTo(axis)<.01,'direction '+label);
@@ -141,13 +151,28 @@ test('Seolo can hold the real launch tip at every reference elevation, including
           assert.ok(pose.rightGrip.distanceTo(pose.nock)<.001,'string '+label);
           assert.ok(new THREE.Line3(pose.tail,pose.tip).closestPointToPoint(pose.shelf,true,new THREE.Vector3())
             .distanceTo(pose.shelf)<.002,'shelf '+label);
-          assert.ok(feet[0].distanceTo(point('foot_l'))<.001&&feet[1].distanceTo(point('foot_r'))<.001,'feet '+label);
+          assert.ok(feet[0].distanceTo(point(rig,'foot_l'))<.001&&feet[1].distanceTo(point(rig,'foot_r'))<.001,'feet '+label);
           restoreSeoloAim(entry);
+          action.stop();
         }
       }
     }
   }
-  action.stop();
+});
+
+test('a shaft carried from the quiver leaves the string at the bow',()=>{
+  const root=new THREE.Group(),rig=gltf.scene,entry={root,rig},mixer=new THREE.AnimationMixer(rig);
+  root.add(rig);
+  const draw=mixer.clipAction(clip('Draw')).play();
+  const phase=.375,launch=launchAt(root,80,0);
+  draw.time=draw.getClip().duration*phase;
+  mixer.update(0);
+  poseSeoloAim(entry,{axis:launch.axis,weight:seoloAimWeight(phase),pull:0,release:null,showArrow:true,carry:true});
+  assert.ok(rig.getObjectByName('SeoloArrow').visible);
+  assert.ok(Math.abs(point(rig,'SeoloStringNock').distanceTo(point(rig,'SeoloBowShelf'))-.09)<1e-5);
+  assert.ok(point(rig,'SeoloStringNock').distanceTo(point(rig,'SeoloDrawContact'))>.12);
+  restoreSeoloAim(entry);
+  draw.stop();
 });
 
 test('the authored hidden arrow stays finite during a high-arc release',()=>{
@@ -156,7 +181,7 @@ test('the authored hidden arrow stays finite during a high-arc release',()=>{
   const clip=gltf.animations.find(clip=>clip.name==='Release'),action=mixer.clipAction(clip).play();
   const arrow=rig.getObjectByName('Arrow'),arrowMesh=rig.getObjectByName('SeoloArrow');
   const pitch=THREE.MathUtils.degToRad(80),axis=new THREE.Vector3(0,Math.sin(pitch),Math.cos(pitch));
-  const launch=seoloLaunchAnchor(undefined,{}, {cls:'archer',branch:'drop'},{x:0,y:.55,z:1.26});
+  const launch=launchAt(root,80,1);
   for(const phase of [.03,.38,.64,.88]){
     action.time=clip.duration*phase;
     mixer.update(0);
@@ -173,20 +198,21 @@ test('the authored hidden arrow stays finite during a high-arc release',()=>{
   action.stop();
 });
 
-test('near-wall high arc retains the tip and keeps the braced costume above the support plane',()=>{
+test('an occluded weapon takes the compact ready pose without a far-side shaft or ground penetration',()=>{
   const root=new THREE.Group(),rig=gltf.scene,entry={root,rig},mixer=new THREE.AnimationMixer(rig);
   root.add(rig);
-  const clip=gltf.animations.find(clip=>clip.name==='Hold'),action=mixer.clipAction(clip).play();
-  const pitch=THREE.MathUtils.degToRad(80),axis=new THREE.Vector3(0,Math.sin(pitch),Math.cos(pitch));
-  const vertex=new THREE.Vector3();
-  for(const clearance of [.20,.396]){
-    action.time=clip.duration*.42;
+  const action=mixer.clipAction(clip('Draw')).play();
+  for(const pitch of [-20,25,80]){
+    action.time=action.getClip().duration*.43;
     mixer.update(0);
-    const launch=seoloLaunchAnchor(undefined,{}, {cls:'archer',branch:'drop'},{x:0,y:clearance,z:1.26});
-    const pose=poseSeoloAim(entry,{axis,launch,weight:1,pull:1,release:null,showArrow:true});
-    assert.ok(pose.tip.distanceTo(launch.tip)<.001);
+    const launch=launchAt(root,pitch,1,'arc',{t:.2});
+    const before=point(rig,'pelvis');
+    const pose=poseSeoloAim(entry,{axis:launch.axis,launch,weight:.26,pull:0,release:null,showArrow:false});
+    assert.equal(pose.tip,undefined);
+    assert.ok(point(rig,'pelvis').equals(before));
     root.updateMatrixWorld(true);
     let lowest=Infinity;
+    const vertex=new THREE.Vector3();
     rig.traverse(mesh=>{
       if(!mesh.isSkinnedMesh)return;
       for(let i=0;i<mesh.geometry.attributes.position.count;i++){
@@ -200,7 +226,7 @@ test('near-wall high arc retains the tip and keeps the braced costume above the 
   action.stop();
 });
 
-test('Draw, Hold and Release blend the high-arc brace without applying crouch twice',async t=>{
+test('Draw, Hold and Release share the socket without a new drop or a discontinuity at initial release',async t=>{
   const originalFetch=globalThis.fetch;
   let library;
   try{
@@ -212,11 +238,12 @@ test('Draw, Hold and Release blend the high-arc brace without applying crouch tw
   actors.models.set('seolo',{...gltf,clips:new Map(gltf.animations.map(clip=>[clip.name,clip]))});
   const entry=actors.createEntry({id:'p-archer'},'seolo'),pelvis=entry.rig.getObjectByName('pelvis');
   const pitch=THREE.MathUtils.degToRad(80),axis=new THREE.Vector3(0,Math.sin(pitch),Math.cos(pitch));
-  const launch=seoloLaunchAnchor(undefined,{}, {cls:'archer',branch:'drop'},{x:0,y:.55,z:1.26});
+
   const sample=(clip,phase,seconds)=>{
     actors.setPose(entry,{clip,phase,active:true},seconds,true);
     const releasing=clip==='Release';
-    const posed=poseSeoloAim(entry,{axis,launch,pull:1,weight:1,release:releasing?phase:null,showArrow:!releasing});
+    const launch=launchAt(entry.root,80,clip==='Draw'?.95:1);
+    const posed=poseSeoloAim(entry,{axis,launch,pull:1,weight:1,release:releasing?phase:null,showArrow:!releasing,lock:true});
     if(!releasing)assert.ok(posed.tip.distanceTo(launch.tip)<.001);
     return pelvis.getWorldPosition(new THREE.Vector3()).y;
   };

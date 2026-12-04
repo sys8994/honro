@@ -114,3 +114,23 @@ blender -b --python-exit-code 1 -P tools/character-pipeline/retarget_seolo_bow.p
 ```
 
 검증판은 5개 궁술 액션을 교체하고 그 액션의 기존 후속 모션을 다시 베이크했다. 런타임과 물리의 출고 판정, 원천 탐색 및 증거는 [V3 결과보고서](../../../game/docs/topview/WORLD_3D_SEOLO_MOTION_V3_REPORT.ko.md)를 따른다.
+
+### V3.1 고각과 발사 소켓
+
+CC0 전신 사진 *Staande wipschutter*의 두 신발, 몸통 기울기, 쥔 손과 위를 보는 머리를 관찰했다. Vlaamse Traditionele Sporten. 원본 SHA-256 `787379fef523574b24c4ff12ed8a11ab385d5a70f6ec43f434fe4402c5c19abe`. [사진과 고지](https://commons.wikimedia.org/w/index.php?title=File:Staande_wipschutter.jpg&oldid=1189558576) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+
+Orion-Profilti의 1927년 *Boogschieten in Zeeland (HD)*에서 f875의 전신과 f1765–1779의 상향 유지·발사·복귀를 확인했다. Nederlands Instituut voor Beeld en Geluid의 HD 배포본 SHA-256 `b92251003092debf88cc8fba566690e40a17a1f1f1dd0fc2570376b75c9c64aa`. 발췌본은 좌우 여백을 자르고 소리를 제외했으며 원본 25fps를 유지했다. 두 시각 원천은 화면 투영으로 판단했으며 인물·장비는 게임 자산에 포함하지 않았다. [보존기관의 공개본](https://www.openbeelden.nl/media/973220/Boogschieten_in_Zeeland_HD.en) · [Public Domain Mark 1.0](https://creativecommons.org/publicdomain/mark/1.0/)
+
+고각의 지지·팔과 손목자세는 위 두 원천을 기준으로 조정했다. 활이 손가락 뿌리를 가로지르도록 왼손의 잡는 방향을 바꿨다. 같은 화살을 꺼내고 수납하는 제스처는 기존 화살통과 설오 리그에 저작했다. V3.1에서 취소 클립은 24fps 24프레임이다. 게임의 입력, 취소 및 발사 시점은 기존 규칙대로다.
+
+```sh
+git show 44561389:art/characters3d/seolo/seolo.blend > seolo-v2.blend
+blender -b -t 2 --python-exit-code 1 -P tools/character-pipeline/retarget_seolo_bow.py -- \
+  --input seolo-v2.blend --source Rig_Medium_CombatRanged.glb --output seolo-v31-edit.blend
+```
+
+위의 기존 내보내기·키 정리·Meshopt 순서를 적용한 뒤 같은 GLB를 입력해 발사 소켓 자료를 갱신한다. 표에는 각 고도·차지에서 렌더 리그가 배치한 시위 접점이 배우 로컬 좌표로 기록된다. 생성된 SHA-256과 배포 manifest는 실제 검사한 바이트를 가리킨다.
+
+```sh
+node tools/character-pipeline/sample_seolo_launch.mjs seolo.glb > seolo-launch-sockets.mjs
+```

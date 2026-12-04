@@ -400,7 +400,8 @@ export class WorldProjectiles {
 
   guide(e,pred, color) {
     if (!pred) return;
-    const points=pred.points ?? [];
+    const obstruction=pred.launchState?.obstruction;
+    const points=obstruction?pred.points?.slice(1)??[]:pred.points??[];
     const groundSegments=projectGroundPath(points,this.spatial.support);
     const dropGuide=pred.footprint?this.dropOutline(e,pred.footprint):null;
     this.color.set('#bdbca3').multiplyScalar(.72);
@@ -428,7 +429,10 @@ export class WorldProjectiles {
         {x:at.x-dx,y:at.y-dy,z:at.z+.03}, {x:at.x+dx,y:at.y+dy,z:at.z+.03});
     }
     const touched=pred.firstContact?.xyz;
-    if (valid(touched) && (!valid(at) || Math.hypot(at.x-touched.x,at.y-touched.y,at.z-touched.z)>.18)) {
+    if(obstruction){
+      this.color.set('#db9272');
+      this.ring(obstruction.point,.19,false,true,20);
+    }else if (valid(touched) && (!valid(at) || Math.hypot(at.x-touched.x,at.y-touched.y,at.z-touched.z)>.18)) {
       this.color.set('#e7d9b7');
       this.ring(touched,.15,false,true,20);
     }
@@ -486,7 +490,7 @@ export class WorldProjectiles {
 
   shot(p,step) {
     const at=p.xyz;
-    if (!valid(at)) return;
+    if (!valid(at)||p.launchObstruction) return;
     if(p.worldSkill?.kind==='tetra'&&p.worldSkill.children){
       p.worldSkill.children.forEach((child,index)=>{
         this.pose.position.set(child.x,child.z,child.y);

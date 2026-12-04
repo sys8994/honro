@@ -7,6 +7,7 @@ import {actorBody} from './body.mjs';
 import {center} from './terrain.mjs';
 import {actorFinish} from './world3d-object-art.mjs';
 import {poseSeoloAim,restoreSeoloAim,seoloAimDirection,seoloLaunchAnchor,seoloLaunchDirection} from './seolo-archery.mjs';
+import {seoloAimWeight,seoloDrawPhase} from './seolo-launch.mjs';
 import {applySeoloFootContact,restoreSeoloFootContact} from './seolo-foot-contact.mjs';
 
 const pixelsPerMetre=40;
@@ -176,7 +177,7 @@ class WorldActors extends ActorMotion {
   }
 
   setPose(entry,subject,seconds,receivesAim=false){
-    const clip=entry.model.clips.get(subject.clip)??entry.model.clips.get('Idle');
+    const clip=entry.model.clips.get(subject.poseClip??subject.clip)??entry.model.clips.get('Idle');
     const swapped=entry.clip!==clip;
     if(entry.poseNodes&&swapped&&entry.sample?.sampledAt>=seconds-.25){
       // When both clips use the aim solve, blend its base pose and solve once.
@@ -203,7 +204,7 @@ class WorldActors extends ActorMotion {
     // An idle model outside the active turn does not need a full device tick rate.
     const tick=clip.name==='Idle'&&!subject.active?Math.floor(seconds*18+entry.stagger):null;
     if(!swapped&&tick!==null&&tick===entry.tick&&entry.sample&&!entry.poseTransition)return;
-    entry.action.time=clip.duration*Math.max(0,Math.min(.999999,subject.phase));
+    entry.action.time=clip.duration*Math.max(0,Math.min(.999999,subject.posePhase??subject.phase));
     entry.mixer.update(0);
     if(entry.poseTransition){
       const {from,at,duration}=entry.poseTransition;
@@ -217,7 +218,7 @@ class WorldActors extends ActorMotion {
       }
     }
     entry.tick=tick;
-    entry.sample={clip:clip.name,phase:subject.phase,sampledAt:seconds};
+    entry.sample={clip:subject.poseClip?subject.clip:clip.name,phase:subject.phase,sampledAt:seconds};
   }
 
   setFeedback(entry,style){
@@ -372,23 +373,30 @@ class WorldActors extends ActorMotion {
         const clock=scene.skillPreview?seconds:now;
         entry.aimPreparationStarted??=clock;
         entry.aimPreparation=Math.min(.40,clock-entry.aimPreparationStarted);
-        const ready=scene.reducedMotion?.matches?1:entry.aimPreparation/.40,start=aimDrawStart[kind]??.80;
+        const ready=scene.reducedMotion?.matches||archery&&charging?1:entry.aimPreparation/.40;
+        const start=aimDrawStart[kind]??.80;
         const power=charging?Math.max(0,Math.min(1,chargePower??charge?.power??0)):0;
-        entry.chargeDraw=ready<1?start*ready:start+(1-start)*power;
-        const holding=archery&&entry.chargeDraw>=.999&&entry.model.clips.has('Hold');
-        let phase=entry.chargeDraw;
+        const state=archery&&charging?(charge?.launchState??e.seoloLaunchState?.(u,chargeSkill,u.angle,power)):null;
+        const draw=state?.draw??power;
+        entry.chargeDraw=ready<1?start*ready:archery?seoloDrawPhase(draw):start+(1-start)*power;
+        const blocked=!!state?.obstruction;
+        const holding=archery&&!blocked&&entry.chargeDraw>=.999&&entry.model.clips.has('Hold');
+        let phase=blocked?Math.min(entry.chargeDraw,.43):entry.chargeDraw;
         if(holding){
           entry.holdStarted??=clock;
           phase=scene.reducedMotion?.matches?0:((clock-entry.holdStarted)/entry.model.clips.get('Hold').duration)%1;
         }else entry.holdStarted=undefined;
         subject={clip:holding?'Hold':'Draw',phase,active:subject.active};
         if(archery){
-          entry.seoloDirection=seoloAimDirection(e,u,chargeSkill);
+          entry.seoloAnchor=seoloLaunchAnchor(state);
+          entry.seoloDirection=entry.seoloAnchor?.axis??seoloAimDirection(e,u,chargeSkill);
           entry.seoloPull=THREE.MathUtils.smoothstep(entry.chargeDraw,.60,1);
-          entry.seoloAnchor=seoloLaunchAnchor(e,u,chargeSkill,charge?.launchOrigin);
-          entry.seoloArrowHeld=entry.chargeDraw>=.62;
-          aim={axis:entry.seoloDirection,weight:THREE.MathUtils.smoothstep(entry.chargeDraw,.20,.62),
-            pull:entry.seoloPull,release:null,showArrow:entry.seoloArrowHeld,launch:entry.seoloAnchor};
+          entry.seoloArrowHeld=!blocked&&(charging||phase>=.14);
+          const lock=!!entry.seoloAnchor&&!entry.seoloAnchor.obstructed;
+          const carrying=!charging&&phase>0&&phase<.53;
+          aim={axis:entry.seoloDirection,weight:seoloAimWeight(phase)*(blocked?.35:1),
+            pull:entry.seoloPull,release:null,carry:carrying,
+            showArrow:entry.seoloArrowHeld,launch:entry.seoloAnchor,lock};
         }
       }else{
         entry.aimPreparation=0;
@@ -396,25 +404,30 @@ class WorldActors extends ActorMotion {
         entry.holdStarted=undefined;
         const stationary=subject.clip==='Idle'||archery&&subject.clip.startsWith('Turn');
         if(entry.chargeDraw>0&&stationary&&!scene.reducedMotion?.matches&&e.canAct()){
-          const cancel=archery&&entry.model.clips.get('Cancel');
+          const cancel=archery&&entry.seoloArrowHeld&&entry.model.clips.get('Cancel');
           // Let a nocked arrow down with both hands. This is interruptible
           // presentation; the engine has already cancelled the charge.
           const duration=cancel?Math.max(cancel.duration,.55):.24;
           entry.chargeDraw=Math.max(0,entry.chargeDraw-dt/duration);
           if(entry.chargeDraw>0){
             subject={clip:cancel?'Cancel':'Draw',phase:cancel?1-entry.chargeDraw:entry.chargeDraw,active:subject.active};
-            if(cancel)aim={axis:entry.seoloDirection,weight:1-THREE.MathUtils.smoothstep(subject.phase,.10,.93),
-              pull:THREE.MathUtils.smoothstep(entry.chargeDraw,.60,1),release:null,
-              showArrow:entry.seoloArrowHeld&&subject.phase<.76,launch:entry.seoloAnchor};
+            if(cancel)aim={axis:entry.seoloDirection,weight:1-THREE.MathUtils.smoothstep(subject.phase,.04,.53),
+              pull:THREE.MathUtils.smoothstep(entry.chargeDraw,.60,1),release:null,cancel:subject.phase,
+              showArrow:subject.phase<.945,launch:entry.seoloAnchor};
           }
         }else entry.chargeDraw=0;
         if(archery&&subject.clip==='Release'){
-          const axis=seoloLaunchDirection(projectile)??entry.seoloDirection;
-          const launch=projectile&&entry.seoloAnchor
-            ?{...entry.seoloAnchor,tip:new THREE.Vector3(projectile.x,projectile.z,projectile.y)}:entry.seoloAnchor;
+          const launch=seoloLaunchAnchor(projectile?.launchState)??entry.seoloAnchor;
+          const axis=launch?.axis??seoloLaunchDirection(projectile)??entry.seoloDirection;
+          const lock=!!launch&&!launch.obstructed&&subject.phase<.065;
+          if(lock){
+            const full=launch.draw>=.999;
+            subject={...subject,poseClip:full?'Hold':'Draw',posePhase:full?.35:seoloDrawPhase(launch.draw)};
+          }
+          const pull=launch?THREE.MathUtils.smoothstep(seoloDrawPhase(launch.draw),.60,1):entry.seoloPull??1;
           aim={axis,weight:1-.45*THREE.MathUtils.smoothstep(subject.phase,.18,1),
-            pull:entry.seoloPull??1,release:subject.phase,showArrow:false,launch};
-        }else if(archery&&subject.clip==='Recover'&&entry.seoloDirection){
+            pull,release:subject.phase,showArrow:false,launch,lock};
+        }else if(archery&&subject.clip==='Recover'&&(projectile||entry.seoloDirection)){
           const axis=seoloLaunchDirection(projectile)??entry.seoloDirection;
           aim={axis,weight:.55*(1-THREE.MathUtils.smoothstep(subject.phase,0,.87)),
             pull:0,release:1,showArrow:false,launch:entry.seoloAnchor};
@@ -476,7 +489,7 @@ class WorldActors extends ActorMotion {
       let strike;
       if(locomotion){
         if(!reuseIdle){
-          const planted=archery&&(subject.clip==='Hold'||subject.clip==='Release');
+          const planted=archery&&(subject.clip==='Hold'||subject.clip==='Release'||subject.clip==='Draw'&&subject.phase>=.61);
           const walking=subject.clip==='Walk'&&!u.airborne;
           const contact=acting&&!walking?{}:{...subject,footContact:planted||walking||subject.footContact};
           strike=applySeoloFootContact(entry,contact,locomotion,now,support);
