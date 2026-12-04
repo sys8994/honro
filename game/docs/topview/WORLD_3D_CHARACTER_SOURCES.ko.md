@@ -255,3 +255,14 @@ sheet sha256:    fc85be658ed0d11cff183629c121b0fbf05dfd719bdd8ea9b97685500c03eb8
 [CC0](https://creativecommons.org/publicdomain/zero/1.0/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/): 무료 상업 이용·수정·재배포의 허용과 고지 조건을 확인한다. CC BY의 출처 표시는 저작자·출처/라이선스 링크·수정 사실·제공된 저작권/라이선스 등 고지를 포함한다. 제목이 요구되는 3.0 등 판본별 조건 준수. 이용자의 라이선스상 권리를 제한하는 추가 조건 금지. CC BY만으로 게임 전체의 소스 공개 의무가 생기지는 않는다. CC BY-SA, NC, ND 및 재배포 제한이 있는 입력은 이번 기본 범위에서 제외. 영상/사람/안무·장비 등 제3자 권리도 따로 검증한다.
 
 예시(실제 사용한 경우만 등록): The 100STYLE Dataset - Ian Mason (관련 제공 저작자 및 지정 고지 유지), https://www.ianxmason.com/100style/, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/, retargeted to HONRO rig and edited timing/contacts. 기존 게임의 크레딧/라이선스 경로와 자산별 SOURCES.md 및 공개 배포 문서에서 실제 고지 접근성을 검증한다. 사용하지 않은 원천을 사용했다고 기록하지 않는다.
+
+
+## 8. Motion V3 실제 이용 결과 (2026-12-05)
+
+[실증 보고서](https://github.com/sys8994/honro/blob/e49d0aae21130ec90563bb0cf367c5af8325e4f9/game/docs/topview/WORLD_3D_SEOLO_MOTION_V3_REPORT.ko.md) 및 [검수 자료](https://github.com/sys8994/honro/actions/runs/47376225054/artifacts/15862651169)를 기준으로 한 채택/부적합 기록이다. 아래는 Codex 실증 기록이며 본 문서 개정 자체는 새 파일 다운로드/리타기팅 완료를 의미하지 않는다.
+
+- KayKit Free 1.1 CC0 ZIP(기존 고정 SHA 65882f31f905ad2e953819648a59287cdeab8f623908d5ef701971d3758be20f), Ranged GLB SHA 7fef1fc0e7b0feafd34b8e12d23f514c8c1f9d068047a691b854b56f1774dff5를 실제 취득/렌더하고 설오 궁술 5개 액션 리타기팅에 사용했다. Up 원천의 방향은 약 39°, 손가락·활 자체 동작 정보 부족으로 별도 보정이 필요하다.
+- [KinemIQ 비로그인 공개 파일](https://github.com/Kinemiq/free-game-animations/releases/tag/v1.0) 35개 GLB와 UAL 무료 Standard에서는 궁술 파일을 확보하지 못했다. 웹 목록의 CC0 궁술 등록과 실제 무료 다운로드 가능 여부를 구분한다. [Gobkit Archer](https://gobkit.itch.io/gobkit-free-character-pack-vol-3) CC0 원천은 취득/재생했으나 당김·유지·발사 및 고도 구분 부족으로 미채택.
+- CATS·Park & Choi·AAV/SEMA는 실제 데이터 또는 상업적 재배포 권리 확인 부족, CMU/SFU/ACCAD/100STYLE은 이번 궁술 적합 원천 미확보. 이는 다른 종류의 모션에 대한 배제 근거가 아니다.
+- Simon Allen [Field Archery](https://commons.wikimedia.org/w/index.php?title=File:Field_Archery.webm&oldid=977521149) CC BY 3.0 및 Voltmetro CC0 실제 경기 영상 두 편은 시각 참고. 실제 활용한 영상/추출 프레임의 고지·권리 기록은 실증 브랜치 SOURCES.md와 artifact를 계승한다.
+- 다음 캐릭터/동작에서는 이 기록을 활용하고 공개 무료 CC0·CC BY 및 실제 MoCap 데이터셋을 폭넓게 탐색한다. 적합한 기존 원천을 우선 재사용하되 라이브러리의 크기 자체를 성과로 삼지 않는다. 무료 자산 수와 라이선스 파일의 존재가 정상 모션 품질을 보장하지 않는다.
