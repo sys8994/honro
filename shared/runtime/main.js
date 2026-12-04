@@ -157,7 +157,16 @@
         screenControls(title,back='title') {return `<button class="icon ghost" data-action="${back}" aria-label="뒤로">${fa('chevronUp',17,'back-icon')}</button>${title!==null?`<h2>${esc(title)}</h2>`:''}${this.debugMode?'<span class="debug-badge">디버그</span>':''}<span class="grow"></span><button class="icon ghost" data-action="settings" aria-label="설정">${fa('gear',18)}</button>`; }
         portrait(cls, size = 1) { return G.HonroPortraits.markup(cls,'icon'); }
         drawPortraits() { for(const host of document.querySelectorAll('[data-portrait-host]')){const cls=host.dataset.portraitHost;G.HonroPortraits.mount(host,null,cls,{identity:H.hero[cls]?.name,surface:'hud',framing:host.dataset.portraitFraming||'icon',slot:host.dataset.portraitSlot});}for(const cv of document.querySelectorAll('canvas[data-portrait]'))G.HonroPortraits.draw(cv,null,cv.dataset.portrait,{identity:H.hero[cv.dataset.portrait]?.name,surface:'hud',framing:'icon'}); }
-        showTitle() { this.stopBattle(); this.close(); this.screen = 'title'; G.HonroTitleMarkup.mount(this.root,{scene:G.HONRO_TITLE_SCENE,logo:G.HONRO_TITLE_LOGO,hanja:G.HONRO_TITLE_HANJA,profile:this.profile,debugMode:this.debugMode,splitLocked:G.HonroSplitCampaign.locked(this.profile),profileLocked:this.profileStore.locked,settingsIcon:fa('gear',19)}); if(this.profileStore.locked&&!this.profileRecoveryShown){this.profileRecoveryShown=true;this.recoverProfile();} }
+        showTitle() {
+            this.stopBattle(); this.close(); this.screen = 'title';
+            const dss=!!G.HonroTopview?.cteCampaign;
+            const progress=G.HonroTitleMarkup.progress(this.profile,G.HonroActEndings?.pending(this));
+            G.HonroTitleMarkup.mount(this.root,{scene:G.HONRO_TITLE_SCENE,logo:G.HONRO_TITLE_LOGO,hanja:G.HONRO_TITLE_HANJA,
+                profile:this.profile,debugMode:this.debugMode,splitLocked:G.HonroSplitCampaign.locked(this.profile),
+                profileLocked:this.profileStore.locked,settingsIcon:fa('gear',19),dss,progress});
+            if(dss)G.HonroTopview.showTitleScenery(this);
+            if(this.profileStore.locked&&!this.profileRecoveryShown){this.profileRecoveryShown=true;this.recoverProfile();}
+        }
         stopBattle() { this.audio?.skills?.stopAll();this.cancelOptionalWork();G.HonroCampaignEntry?.cancel(this); G.HonroAct3Void?.abort(this); G.HonroRestJourney?.stopMotion(this); if (this.engine && !this.training && !this.done) {
             G.HonroProgression.syncRoster(this.profile,this.engine.b);
             this.profile.honroBattle = clone(this.engine.b);
@@ -974,6 +983,13 @@
                 case 'rest':
                     G.HonroRestJourney.requestRest(this);
                     break;
+                case 'title-scenery-retry':
+                    G.HonroTopview?.showTitleScenery(this);
+                    break;
+                case 'title-resume-choice':
+                    if(this.screen==='title')G.HonroMenuUI.shell(this,'이어하기',
+                        '<button class="menu-row" data-action="rest">휴식터에서 이어가기</button><button class="menu-row" data-action="continue">바로 전투 재개</button>',{kind:'title-resume'});
+                    break;
                 case 'debug-opening':
                     if(!this.debugMode||this.screen!=='title')break;
                     if(this.profile.honroBattle)this.open('<h2>1장 처음부터</h2><p>저장된 디버그 전투 진행을 종료하고 1장 오프닝부터 시작합니다.</p><button class="primary" data-action="debug-opening-confirm">오프닝 시작</button>','debug-opening');
@@ -1182,9 +1198,14 @@
                 case 'retry-confirm':G.HonroMenuUI.confirm(this,id);break;
                 case 'menu-cancel':G.HonroMenuUI.cancel(this);break;
                 case 'menu-confirm': {
-                    const type=this.menuConfirmation?.type;this.menuConfirmation=null;
+                    const {type,from}=this.menuConfirmation??{};this.menuConfirmation=null;
                     if(type==='import'){this.settings('records');$('file-import').click();}
-                    else if(type==='newgame'||type==='recover'){const result=type==='newgame'?this.profileStore.newJourney():this.profileStore.confirmRetry();if(!this.replaceProfile(result)){if(this.profileStore.locked)this.recoverProfile();else this.settings('records');}}
+                    else if(type==='newgame'||type==='recover'){
+                        const fromTitle=type==='newgame'&&from==='title'&&this.screen==='title';
+                        const result=type==='newgame'?this.profileStore.newJourney():this.profileStore.confirmRetry();
+                        if(this.replaceProfile(result)){if(fromTitle)G.HonroRestJourney.requestRest(this);}
+                        else if(this.profileStore.locked)this.recoverProfile();else this.settings('records');
+                    }
                     else if(type==='segment')G.HonroStakeCrossing.retry(this,'출발 상태로 다시 준비합니다.');
                     else if(type==='battle')this.retry();
                     break;
@@ -1210,7 +1231,7 @@
                     break;
                 case 'newgame':
                     if(this.debugMode)break;
-                    G.HonroMenuUI.confirm(this,'newgame');
+                    G.HonroMenuUI.confirm(this,'newgame',el.closest('.title-actions')?'title':undefined);
                     break;
                 case 'confirm-newgame':
                     // Legacy action must still pass through the visible confirmation.

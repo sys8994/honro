@@ -217,6 +217,7 @@ function cteGroundShader(material,ground,track,stone,art,mosaic) {
 }
 
 function creekShader(material, time, bed, art, quality, finish, substrates, hasCurrent, polished) {
+  const waterLook=art?.waterLook;
   material.onBeforeCompile = shader => {
     shaderFields(shader);
     shader.vertexShader = 'attribute float waterImpact; varying float vWaterImpact;\n'
@@ -237,13 +238,13 @@ function creekShader(material, time, bed, art, quality, finish, substrates, hasC
       ` + shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
         vWaterVelocity = waterVelocity;
         vWaterShore = waterShore;`);
-      shader.uniforms.honroCreekTint = {value: new THREE.Color(0x478480)};
+      shader.uniforms.honroCreekTint = {value: new THREE.Color(waterLook?.current??0x478480)};
       shader.uniforms.honroCreamFoam = {value: new THREE.Color(0xdde7db)};
     }
     shader.uniforms.honroWaterTime = time;
     shader.uniforms.honroBed = {value: bed};
     shader.uniforms.honroShallows = {value: new THREE.Color(substrates?0x63847a:finish?0x7e8074:quality?0x818274:art?0x657469:0x4a574e)};
-    shader.uniforms.honroChannel = {value: new THREE.Color(substrates?0x314f59:finish?0x495853:quality?0x425850:art?0x374942:0x2b3e3e)};
+    shader.uniforms.honroChannel = {value: new THREE.Color(waterLook?.channel??(substrates?0x314f59:finish?0x495853:quality?0x425850:art?0x374942:0x2b3e3e))};
     shader.uniforms.honroFoam = {value: new THREE.Color(quality?0xb9bbb0:0xa7b3a8)};
     if(substrates){
       for(const [index,name] of ['Forest','Track','Stone'].entries())
@@ -385,7 +386,7 @@ function creekShader(material, time, bed, art, quality, finish, substrates, hasC
         diffuseColor.a*=1.-(1.-shoreWater)*shoreFade*(.72-.22*smoothstep(.25,.84,depth));
         foam=foam*mix(.22,1.,wetEdge)*mix(1.,.33,running);
         float whitewater=movingFoam*running*wetEdge*(.20+.63*smoothstep(.1,.88,turbulence));
-        waterColor=mix(waterColor,honroCreamFoam,whitewater);
+        waterColor=mix(waterColor,honroCreamFoam,whitewater${waterLook?`*${waterLook.foam.toFixed(3)}`:''});
         reachNormal=mix(vec3(0.,0.,1.),reachNormal,mix(.27,1.,wetEdge));
       `:hasCurrent?`
         float thinWater = 1.0-smoothstep(.025,.25,depth);
@@ -394,13 +395,13 @@ function creekShader(material, time, bed, art, quality, finish, substrates, hasC
         waterColor *= 1.0 + streak*running*wetEdge*(.07+.24*turbulence);
         foam += streak*whitewater*wetEdge*.65;
       `:''}
-      diffuseColor.rgb = mix(waterColor * (1.0+current*${quality?'.48':art?'.40':'.31'}), honroFoam, foam);
+      diffuseColor.rgb = mix(waterColor * (1.0+current*${quality?'.48':art?'.40':'.31'}), honroFoam, foam${waterLook?`*${waterLook.foam.toFixed(3)}`:''});
     `).replace('#include <normal_fragment_maps>', `
-      normal = normalize(tbn * vec3(reachNormal.xy * normalScale * (.75+vWaterImpact*.24), max(.4, reachNormal.z)));
+      normal = normalize(tbn * vec3(reachNormal.xy * normalScale * (.75+vWaterImpact*.24)${waterLook?`*${waterLook.normal.toFixed(3)}`:''}, max(.4, reachNormal.z)));
     `);
   };
   material.customProgramCacheKey = () => 'terrain-creek'+(substrates?'-depth':'')+(hasCurrent?'-current':'')+(polished?'-polish':'')+
-    (finish?'-artq2':quality?'-artq':art?'-art3':'');
+    (finish?'-artq2':quality?'-artq':art?'-art3':'')+(waterLook?`-${waterLook.foam}-${waterLook.normal}`:'');
 }
 
 function wetBankShader(material, banks) {

@@ -1,0 +1,157 @@
+import {THREE} from '../characters/world-api.mjs';
+import {cteRuntimeMap} from './cte/map.mjs';
+import {worldCoordinates} from './world3d-coordinates.mjs';
+import {buildWorldTerrain} from './world3d-terrain.mjs';
+import {buildWorldProps} from './world3d-props.mjs';
+import {createWorldSky,prepareForestCanopy} from './world3d-sky.mjs';
+import {worldLight} from './world3d-light.mjs';
+import {terrainArt} from './world3d-surface-art.mjs';
+import {loadPropVariant,objectArt} from './world3d-object-art.mjs';
+
+const library=name=>new URL(`../assets/world3d/${name??'act1'}/`,import.meta.url);
+
+// Each scene owns materials and the renderer. The shared GLB cache owns the
+// geometry and textures referenced by these meshes.
+function dressScene(world,location,models){
+  const groups=new Map(),materials=new Set(),motions=[];
+  const time={value:0};
+  for(const [index,prop] of location.props.entries()){
+    const group=new THREE.Group();
+    group.name=prop.id;
+    group.position.fromArray(prop.socket??prop.at);
+    group.rotation.y=prop.yaw??0;
+    group.scale.fromArray(prop.scale);
+    const parent=prop.parent?groups.get(prop.parent):world;
+    if(!parent)throw Error(`DSS prop mount: ${prop.parent}`);
+    parent.add(group);
+    groups.set(prop.id,group);
+    for(const source of models[index]){
+      const material=source.material.clone();
+      materials.add(material);
+      const part=new THREE.Mesh(source.geometry,material);
+      part.applyMatrix4(source.matrixWorld);
+      part.castShadow=!prop.parent;
+      part.receiveShadow=true;
+      if(prop.tint){
+        material.color.set(prop.tint);
+        material.emissive.set(prop.tint);material.emissiveIntensity=.065;
+      }
+      if(prop.motion==='pine'){
+        material.onBeforeCompile=shader=>{
+          shader.uniforms.dssTime=time;
+          shader.vertexShader='uniform float dssTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+            float lift=smoothstep(.8,4.8,position.y);
+            float wind=sin(dssTime*1.2+position.x*.55)*.052+sin(dssTime*2.05+position.z*.64)*.024;
+            transformed.x+=lift*wind;
+            transformed.z+=lift*wind*.43;`);
+        };
+      }
+      if(prop.motion==='lantern'&&source.material.name==='Warm hanji paper'){
+        material.emissive.setHex(0xffa255);
+        motions.push(t=>{material.emissiveIntensity=.57*(1+.066*Math.sin(t*2.13)+.033*Math.sin(t*.83));});
+      }
+      group.add(part);
+    }
+    if(prop.motion==='cloth'){
+      // Turn about the top of the knot, keeping the point tied to the branch.
+      const pivot=group.position.clone(),phase=index*.91;
+      const tip=new THREE.Vector3(0,.10*prop.scale[1],0),offset=new THREE.Vector3();
+      motions.push(t=>{
+        group.rotation.z=.088*Math.sin(t*1.5+phase)+.041*Math.sin(t*2.7+phase);
+        group.rotation.x=.056*Math.sin(t*1.9+phase);
+        group.position.copy(pivot).add(tip).sub(offset.copy(tip).applyEuler(group.rotation));
+      });
+    }
+    if(prop.motion==='lantern'){
+      const glow=new THREE.PointLight(0xffaa56,2.95,3.2,2);
+      glow.position.set(0,-.20,0);
+      group.add(glow);
+      motions.push(t=>{glow.intensity=2.95*(1+.066*Math.sin(t*2.13)+.033*Math.sin(t*.83));});
+    }
+  }
+  const mist=makeRiverMist(world,location.mist,time);
+  return {
+    update(seconds){time.value=seconds;for(const move of motions)move(seconds);},
+    dispose(){mist?.dispose();for(const material of materials)material.dispose();},
+  };
+}
+
+function makeRiverMist(world,config,time){
+  if(!config)return;
+  const geometry=new THREE.PlaneGeometry(...config.size);
+  const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,
+    uniforms:{clock:time,tint:{value:new THREE.Color(config.color)}},
+    vertexShader:`varying vec2 st;
+      void main(){st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`uniform float clock;uniform vec3 tint;varying vec2 st;
+      void main(){
+        float x=st.x-clock*.004;
+        float haze=.53+.26*sin(x*21.+st.y*8.)+.13*sin(x*47.-st.y*19.);
+        float edge=smoothstep(.0,.21,st.x)*(1.-smoothstep(.79,1.,st.x))
+          *smoothstep(.0,.48,st.y)*(1.-smoothstep(.42,1.,st.y));
+        gl_FragColor=vec4(tint,haze*edge*.22);
+        #include <colorspace_fragment>
+      }`});
+  // Low translucent mist in the actual channel, feathered on every edge.
+  const mesh=new THREE.Mesh(geometry,material);
+  mesh.rotation.x=-Math.PI/2;
+  mesh.position.fromArray(config.center);
+  world.add(mesh);
+  return {dispose(){geometry.dispose();material.dispose();}};
+}
+
+export async function createDssView(card,packet,canvas,signal){
+  if(packet.cte.mapId!==card.sourceMapId||packet.location?.id!==card.locationId)throw Error('DSS map and Location differ');
+  const world=new THREE.Scene(),landscape=new THREE.Group(),props=new THREE.Group();
+  world.add(landscape,props);
+  const map=cteRuntimeMap(packet),art={...terrainArt(''),waterLook:card.water};
+  const terrain=buildWorldTerrain(map,packet,landscape,art,worldCoordinates(map,packet));
+  let batches,dressing,sky,renderer,lighting;
+  function dispose(){
+    dressing?.dispose();batches?.dispose();sky?.dispose();terrain.dispose();lighting?.release();
+    renderer?.dispose();renderer?.forceContextLoss();world.clear();
+  }
+  try{
+    // Settle all owners before releasing their resources after an aborted load.
+    const assets=await Promise.allSettled([
+      buildWorldProps(map,props,terrain,objectArt(''),null,{shadows:true}).then(report=>{batches=report;}),
+      terrain.ready,
+      prepareForestCanopy(),
+      Promise.all(packet.location.props.map(prop=>loadPropVariant(prop.model,library(prop.library)))),
+    ]);
+    const failure=assets.find(result=>result.status==='rejected');
+    if(failure)throw failure.reason;
+    signal.throwIfAborted();
+    const gl=canvas.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'low-power'});
+    if(!gl)throw Error('풍경을 표시하려면 WebGL 2가 필요합니다.');
+    renderer=new THREE.WebGLRenderer({canvas,context:gl,antialias:false});
+    canvas.dataset.renderer=gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL??gl.RENDERER);
+    dressing=dressScene(world,packet.location,assets[3].value);
+    sky=createWorldSky(world,map.meta.stage,packet,terrain.ground.find(mesh=>mesh.name==='cteGround'),art,assets[2].value,terrain.textures);
+    lighting=worldLight(world,renderer,landscape,props,null,true,card);
+  }catch(error){dispose();throw error;}
+
+  const camera=new THREE.PerspectiveCamera(38,1,.08,176);
+  const noActors=new Map();
+  return {
+    resize(width,height,quality){
+      const scale=quality*Math.min(1.1,devicePixelRatio,Math.sqrt(980000/(width*height)));
+      renderer.setSize(Math.max(1,Math.round(width*scale)),Math.max(1,Math.round(height*scale)),false);
+      const pose=card.cameras[width<height?'portrait':'landscape'];
+      camera.position.fromArray(pose.eye);
+      camera.lookAt(...pose.target);
+      camera.aspect=width/height;
+      camera.fov=pose.fov;
+      camera.updateProjectionMatrix();
+      batches.updateCamera(camera,height*quality);
+    },
+    draw(seconds){
+      terrain.update(seconds,true);
+      dressing.update(seconds);
+      lighting.render(camera,noActors,null,null,null,sky,seconds);
+    },
+    refreshShadow:()=>lighting.refreshShadow(),
+    stats:()=>lighting.stats(),
+    dispose,
+  };
+}

@@ -6,6 +6,7 @@ import {writeGenerated} from '../../shared/write-generated.mjs';
 import {cteCampaignPacketPath,cteCampaignStages} from '../src/cte/campaign-pilot.mjs';
 import {serializeCteMap} from '../src/cte/map.mjs';
 import {compileFile} from './cte-map-cli.mjs';
+import {buildDssScenery} from './build-dss-scenery.mjs';
 import {compileRestMetadata} from '../src/rest-layout.mjs';
 
 export async function buildCteCampaign(stage){
@@ -24,6 +25,7 @@ export async function buildCteCampaign(stage){
   })).digest('hex').slice(0,16);
   packet.campaign={...packet.campaign,stage,manifest:battleManifest,bindingRevision,...(restMetadata?{rest:restMetadata}:{})};
   cteCampaignMap(packet,battleManifest);
+  await buildDssScenery(stage,source,packet);
   const target=new URL('../'+cteCampaignPacketPath(stage),import.meta.url);
   await writeGenerated(fileURLToPath(target),gzipSync(JSON.stringify(packet)+'\n',{level:6}));
   return {stage,elevationRevision:packet.elevationRevision,bindingRevision};

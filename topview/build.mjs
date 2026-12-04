@@ -24,7 +24,7 @@ async function emit(name, source,extension='mjs') {
   await writeGenerated(path.join(out,filename),source);
   return 'topview/generated/' + filename;
 }
-// Use the original first-paint markup, responsive paintings, ink logo and startup controller.
+// The first paint and the running app share the title template and wordmark.
 async function titleShell(manifest, base, editorPlaytest=false) {
   const packet = manifest.files.find(f => /^web\/data\/HONRO_TITLE_ART\.[a-f0-9]+\.json$/.test(f.path));
   const assets = JSON.parse(await read(packet.path));
@@ -32,9 +32,14 @@ async function titleShell(manifest, base, editorPlaytest=false) {
   const context = vm.createContext({});
   vm.runInContext(await read('game/vendor/ui/fa.js'),context);
   vm.runInContext(await read('shared/runtime/title-markup.js'),context);
-  const markup = context.HonroTitleMarkup.render({scene:context.HonroTitleMarkup.scene(art),logo:art.logo,hanja:art.hanja,loading:true,settingsIcon:context.HonroFA.icon('gear','',19)});
+  const brand={logo:art.logo,hanja:art.hanja,loading:true};
+  const markup = context.HonroTitleMarkup.render(editorPlaytest
+    ?{...brand,scene:context.HonroTitleMarkup.scene(art),settingsIcon:context.HonroFA.icon('gear','',19)}
+    :{...brand,dss:true});
   const body = (await read('game/templates/body.html')).replace('<!--HONRO_STARTUP_TITLE-->',markup);
-  const preloads = [['landscape','(orientation: landscape)'],['portrait','(orientation: portrait)'],['logo',''],['hanja','']].map(([key,media]) => `<link rel="preload" as="image" href="${art[key]}"${media?' media="'+media+'"':''} fetchpriority="high">`).join('');
+  const images=[['logo',''],['hanja','']];
+  if(editorPlaytest)images.unshift(['landscape','(orientation: landscape)'],['portrait','(orientation: portrait)']);
+  const preloads=images.map(([key,media])=>`<link rel="preload" as="image" href="${art[key]}"${media?` media="${media}"`:''} fetchpriority="high">`).join('');
   const entry=editorPlaytest?'data-honro-editor-playtest':'data-ui3b';
   return `<!doctype html>
 <html lang="ko" ${entry}><head><meta charset="utf-8"><base href="${base}"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101b20"><title>혼로 · HONRO</title><link rel="icon" href="data:,"><style>${await read('game/src/title.css')}</style>${preloads}<link rel="stylesheet" href="topview/style.css"></head>${body}<script>${await read('shared/runtime/startup-shell.js')}</script><script type="module" src="topview/src/boot.mjs"></script></body></html>
@@ -71,8 +76,7 @@ export async function buildTopviewRuntime({prune = false} = {}) {
 globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${actOneAuthors.join(',')}],{deferFirstStage:true});`);
   const files = manifest.files.map(entry => entry.path);
   const gameArt = files.find(f => /^web\/runtime\/game-art\.[a-f0-9]+\.js$/.test(f));
-  const title = files.find(f => /^web\/runtime\/title-scene\.[a-f0-9]+\.js$/.test(f));
-  if (!gameArt || !title) throw Error('Missing native title and character presentation');
+  if (!gameArt) throw Error('Missing character presentation');
   // Data registrations and ordered code have different dependency boundaries.
   // The original packet loaders hydrate asset URLs. Run independent packets together.
   const originals=[...manifest.common,...manifest.gameOnly];
@@ -146,7 +150,8 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${actOne
 };
 `+(await read(runtime('optional-runtime-loader'))));
   const main=await emit('native-main',await read(runtime('main')));
-  const modules=[data,title,original('ordered-common-1'),titleMarkup,core,
+  const brand=await emit('act1-title-brand','globalThis.HONRO_TITLE_LOGO=globalThis.HONRO_TITLE_ART.logo;globalThis.HONRO_TITLE_HANJA=globalThis.HONRO_TITLE_ART.hanja;');
+  const modules=[data,brand,original('ordered-common-1'),titleMarkup,core,
     original('ordered-common-3'),model,chapter,original('ordered-common-13'),original('party-alias'),original('ordered-common-14'),view,camp,original('shared-runtime-stage-rules'),
     story,skillPreview,menu,optional,'topview/src/install.mjs',main];
   const metadata={modules,project,optional:[training],styles:manifest.styles};

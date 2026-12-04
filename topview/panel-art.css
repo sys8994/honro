@@ -38,7 +38,7 @@
   box-shadow: inset 0 -1px #6b564457;
 }
 
-[data-ui3b] .honro :is(.title-actions, .rest-actions, .rest-screen-controls,
+[data-ui3b] .honro :is(.title-actions:not(.title-dss *), .rest-actions, .rest-screen-controls,
   .journey-detail, .journey-tools, #modal .dialog, .story-actions, .ui3b-slot-actions, .maintenance-tabs,
   .ui3b-branches, .ui3b-modebar, .equipment-actions, .training-tools, .journey-acts,
   .ui3b-loadout-actions,.ui3b-item-actions,.ui3b-training-actions,.ui3b-gear,.ui3b-inventory,.result-actions,
@@ -63,7 +63,7 @@
   padding-inline: clamp(20px, 7%, 34px);
   min-block-size: 60px;
 }
-[data-ui3b] .honro :is(.title-actions, .journey-detail, #modal .dialog, .story-actions, .ui3b-slot-actions,
+[data-ui3b] .honro :is(.title-actions:not(.title-dss *), .journey-detail, #modal .dialog, .story-actions, .ui3b-slot-actions,
   .maintenance-tabs, .ui3b-branches, .ui3b-modebar, .training-tools,.journey-acts,
   .ui3b-loadout-actions,.ui3b-item-actions,.ui3b-training-actions,.ui3b-gear,.ui3b-inventory) button:is(
     .primary, .training-apply, .maintenance-primary, [aria-pressed=true], [aria-selected=true], [aria-current=true]
@@ -92,18 +92,18 @@
 [data-ui3b] .honro #app .rest-talk-mark {
   background: #242922 var(--panel-tab) center / 100% 100% no-repeat;
 }
-[data-ui3b] .honro :is(.title-actions, .rest-actions, .journey-detail, #modal .dialog,
+[data-ui3b] .honro :is(.title-actions:not(.title-dss *), .rest-actions, .journey-detail, #modal .dialog,
   .story-actions, .maintenance-tabs, .ui3b-branches, .ui3b-modebar,
   .ui3b-loadout-actions,.ui3b-item-actions,.ui3b-training-actions) button:disabled {
   opacity: .50;
   filter: saturate(.55);
 }
-[data-ui3b] .honro :is(.title-actions, .rest-actions, .journey-detail, #modal .dialog,
+[data-ui3b] .honro :is(.title-actions:not(.title-dss *), .rest-actions, .journey-detail, #modal .dialog,
   .story-actions, .maintenance-tabs, .ui3b-branches) button:focus-visible {
   outline: 2px solid #dfbb7b;
   outline-offset: -3px;
 }
-[data-ui3b] .honro :is(.title-actions,.rest-screen-controls,.journey-detail,#modal .dialog,.story-actions,
+[data-ui3b] .honro :is(.title-actions:not(.title-dss *),.rest-screen-controls,.journey-detail,#modal .dialog,.story-actions,
   .maintenance-tabs,.ui3b-branches,.ui3b-loadout-actions,.ui3b-item-actions) button:active:not(:disabled) {
   filter: brightness(.82);
 }

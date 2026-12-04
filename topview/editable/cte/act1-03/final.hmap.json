@@ -31588,6 +31588,117 @@
         "x": -10,
         "y": 30
       }
+    },
+    {
+      "id": "title-act1-naru",
+      "name": "혼이 머무는 나루",
+      "note": "서쪽 Extension의 1막 타이틀 시점. 여울의 수위와 정식 전투·휴식터의 배치는 그대로 사용한다.",
+      "rect": {
+        "height": 21.6,
+        "width": 19,
+        "x": -15.2,
+        "y": 52
+      },
+      "scenery": {
+        "mist": {
+          "center": [
+            10,
+            0.49,
+            61.2
+          ],
+          "color": 9545901,
+          "size": [
+            55,
+            8.6
+          ]
+        },
+        "props": [
+          {
+            "at": [
+              1.9,
+              66.7
+            ],
+            "id": "pine",
+            "library": "props",
+            "model": "pine-veg-lod1",
+            "motion": "pine",
+            "scale": [
+              0.99,
+              1.09,
+              0.99
+            ],
+            "yaw": -0.32
+          },
+          {
+            "at": [
+              3.15,
+              66.55
+            ],
+            "id": "jetty",
+            "lift": -0.12,
+            "model": "pier",
+            "scale": [
+              0.7,
+              1,
+              0.67
+            ],
+            "yaw": 3.3015926535897933
+          },
+          {
+            "id": "knot-left",
+            "model": "soul-knot",
+            "motion": "cloth",
+            "parent": "pine",
+            "scale": [
+              0.9,
+              1.18,
+              1
+            ],
+            "socket": [
+              -0.7,
+              1.88,
+              -0.58
+            ],
+            "tint": "#a64e43",
+            "yaw": 1.02
+          },
+          {
+            "id": "knot-right",
+            "model": "soul-knot",
+            "motion": "cloth",
+            "parent": "pine",
+            "scale": [
+              0.78,
+              0.99,
+              0.82
+            ],
+            "socket": [
+              -0.36,
+              1.73,
+              -0.235
+            ],
+            "tint": "#873d3f",
+            "yaw": 1.62
+          },
+          {
+            "id": "lantern",
+            "model": "tavern-eave-lantern",
+            "motion": "lantern",
+            "parent": "pine",
+            "scale": [
+              1.4,
+              1.44,
+              1.4
+            ],
+            "socket": [
+              -1.12,
+              1.96,
+              -0.79
+            ],
+            "yaw": 0.67
+          }
+        ]
+      }
     }
   ],
   "mapId": "act1-03-seonangnaru-v4",

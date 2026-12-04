@@ -108,3 +108,32 @@ body.honro{font:500 14px var(--font-body,serif);color:#d9d1bb}
 
 /* Short portrait crops keep the ferry and lantern below both resume actions. */
 @media(orientation:portrait) and (max-height:650px){.honro-title .title-painting img{object-position:center top}}
+
+/* DSS leaves a quiet margin for the ink mark and keeps the scene free of world controls. */
+.honro-title.title-dss .title-bg canvas{display:block;width:100%;height:100%;pointer-events:none}
+.honro-title.title-dss:after{background:linear-gradient(90deg,#07151de3 0%,#0a18228a 27%,transparent 62%)}
+.honro-title.title-dss .title-brand{aspect-ratio:1859/846}
+.honro-title.title-dss .title-logo-fallback,.honro-title.title-dss .title-reading-fallback{color:#d3ceb7}
+.honro-title.title-dss .title-tagline{margin:clamp(10px,2.5vh,24px) 0 clamp(18px,3.5vh,34px)}
+.honro #app .honro-title.title-dss .title-actions>button{min-height:44px;border:0;border-radius:0;padding:4px 18px;background:none;color:#e0e4db;text-shadow:0 2px 9px #050d10;font-size:clamp(15px,1.65vw,22px);letter-spacing:.12em}
+.honro #app .honro-title.title-dss .title-actions>button:is(:hover,:focus-visible):not(:disabled){color:#fbedd0;background:linear-gradient(90deg,#b7a47627,transparent 88%)}
+.honro-title.title-dss .title-actions>button:not(:disabled)::before{content:'';width:6px;height:6px;position:absolute;left:2px;top:50%;transform:translateY(-50%) rotate(45deg);background:#c3ad7e;opacity:0}
+.honro-title.title-dss .title-actions>button:is(:hover,:focus-visible)::before{opacity:1}
+.title-dss .title-scenery-error{position:absolute;z-index:3;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom))}
+.title-dss .title-scenery-error button{min-height:44px;background:#15252d;color:#eee3cf;border:1px solid #9c9a86;padding:4px 12px}
+.title-dss [data-startup-progress]{position:absolute;top:100%;left:0;padding:0 18px;white-space:nowrap}
+@media(orientation:portrait){
+ .honro-title.title-dss:after{background:linear-gradient(180deg,#09151eae,transparent 34%,transparent 58%,#07141cdd 95%)}
+ .honro-title.title-dss .title-main{padding-top:max(5.5dvh,calc(env(safe-area-inset-top) + 16px))}
+ .honro-title.title-dss .honro-logo-wrap{width:min(244px,65vw)}
+ .honro-title.title-dss .title-tagline{margin:11px 0 0}
+ .honro-title.title-dss .title-actions{top:auto;bottom:max(6dvh,calc(env(safe-area-inset-bottom) + 22px));gap:2px;z-index:2}
+ .honro #app .honro-title.title-dss .title-actions>button:is(:hover,:focus-visible):not(:disabled){background:linear-gradient(90deg,transparent,#b7a47624,transparent)}
+ .honro-title.title-dss .title-actions>button::before{left:calc(50% - 56px)}
+ .title-dss [data-startup-progress]{width:100%}
+}
+@media(orientation:landscape) and (max-height:540px){
+ .honro-title.title-dss .title-main{margin-block:auto}
+ .honro-title.title-dss .title-actions{gap:0}
+ .honro-title.title-dss .title-tagline{margin-block:8px 10px}
+}

@@ -70,21 +70,21 @@ html:is([data-ui-coarse],[data-ui-touch=true]) .ui1-hint span:first-child{displa
 
 /* Travel and story. The artwork, locations, cut players and native UI actions are shared. */
 [data-honro-ui] .honro #app .honro-title{color:var(--paper)}
-[data-honro-ui] .honro #app .honro-title .title-actions{gap:5px}
-[data-honro-ui] .honro #app .honro-title .title-actions>button{
+[data-honro-ui] .honro #app .honro-title .title-actions:not(.title-dss *){gap:5px}
+[data-honro-ui] .honro #app .honro-title .title-actions:not(.title-dss *)>button{
   border:0;border-bottom:1px solid #8a7e555e;border-radius:0;box-shadow:none;
   padding:9px 19px;color:var(--paper);background:linear-gradient(90deg,#0d1416db,#12171442);
   font-weight:550;letter-spacing:.1em;
 }
-[data-honro-ui] .honro #app .honro-title .title-actions>button.primary{
+[data-honro-ui] .honro #app .honro-title .title-actions:not(.title-dss *)>button.primary{
   position:relative;border:1px solid var(--frame-line);
   padding:5px 13px 5px 32px;color:#f2e3bf;
 }
-[data-honro-ui] .honro #app .honro-title .title-actions>button.primary::before{
+[data-honro-ui] .honro #app .honro-title .title-actions:not(.title-dss *)>button.primary::before{
   content:"";position:absolute;left:8px;top:50%;width:15px;height:15px;transform:translateY(-50%);
   background:var(--seal-mark) center/cover;
 }
-[data-honro-ui] .honro #app .honro-title .title-actions>button:not(:disabled):hover{color:#fff3d5;text-shadow:0 0 12px #c0ac7466}
+[data-honro-ui] .honro #app .honro-title .title-actions:not(.title-dss *)>button:not(:disabled):hover{color:#fff3d5;text-shadow:0 0 12px #c0ac7466}
 [data-honro-ui] .honro #app .honro-title .top>button{background:#131917b9;border-color:#91836370;border-radius:2px;color:var(--paper)}
 [data-honro-ui] .campaign-loading{
   border:1px solid var(--frame-line);border-radius:3px;color:var(--paper)

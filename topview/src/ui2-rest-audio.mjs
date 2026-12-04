@@ -8,6 +8,7 @@ const ominous={evening:0,canopy:.31,fire:0};
 const woodland=['branch','gust','sparse-cricket','gust'];
 const files=new Map();
 const decoded=new WeakMap();
+const decoding=new WeakMap();
 const sessions=new WeakMap();
 const clamp=(n,lo=0,hi=1)=>Math.max(lo,Math.min(hi,n));
 const smooth=(a,b,v)=>{const x=clamp((v-a)/(b-a));return x*x*(3-2*x);};
@@ -19,20 +20,21 @@ function bytes(id){
   }).catch(error=>{files.delete(id);throw error;}));
   return files.get(id);
 }
+function sample(audio,id){
+  const context=audio.context;
+  if(!decoded.has(context)){decoded.set(context,new Map());decoding.set(context,new Map());}
+  const bank=decoded.get(context),pending=decoding.get(context);
+  if(bank.has(id))return Promise.resolve(bank.get(id));
+  if(!pending.has(id))pending.set(id,bytes(id).then(data=>context.decodeAudioData(data.slice(0)))
+    .then(buffer=>{bank.set(id,buffer);return buffer;})
+    .catch(error=>{bank.set(id,false);console.warn(error);return false;})
+    .finally(()=>pending.delete(id)));
+  return pending.get(id);
+}
 function samples(audio,ids){
-  const context=audio?.context;
-  if(!context)return;
-  if(!decoded.has(context))decoded.set(context,new Map());
-  const bank=decoded.get(context);
-  for(const id of ids){
-    if(bank.has(id))continue;
-    bank.set(id,null);
-    bytes(id).then(data=>context.decodeAudioData(data.slice(0))).then(buffer=>bank.set(id,buffer)).catch(error=>{
-      bank.set(id,false);
-      console.warn(error);
-    });
-  }
-  return bank;
+  if(!audio?.context)return;
+  for(const id of ids)void sample(audio,id);
+  return decoded.get(audio.context);
 }
 function voice(audio,buffer,volume,{loop=false,rate=1,pan=0}={}){
   const {context,master}=audio,source=context.createBufferSource(),gain=context.createGain();
@@ -152,4 +154,25 @@ export function updateTavernAudio(app,{stage=0,distance=0,boundary=10.5,walking=
     s.previous=now;
   }
   s.state=mode;
+}
+
+// Title ambience shares the decoded samples and effects bus with the rest view.
+export function createAmbientBed(audio,gains){
+  const beds=new Map();
+  const session={beds};
+  let active=false;
+  function stop(){active=false;clearBeds(session);}
+  function update(show){
+    if(!show||!audio?.enabled||audio.volume<=0||audio.context?.state!=='running'){stop();return;}
+    if(active)return;
+    active=true;
+    for(const [id,gain] of Object.entries(gains))sample(audio,id).then(buffer=>{
+      if(!active||!buffer||beds.has(id))return;
+      const playback=voice(audio,buffer,0,{loop:true});
+      playback.goal=0;
+      playback.source.onended=playback.disconnect;
+      beds.set(id,playback);fade(playback,gain,.24);
+    });
+  }
+  return {update,stop};
 }

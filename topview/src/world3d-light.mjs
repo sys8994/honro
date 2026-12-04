@@ -21,8 +21,8 @@ const tavern={
     ridgeMist:0x718385,accent:0xc89871,stars:0,warmth:.42,moon:false},
 };
 
-export function worldLight(world, renderer, landscape, props, artLamp=null, canonical=false) {
-  const query=new URLSearchParams(location.search);
+export function worldLight(world, renderer, landscape, props, artLamp=null, canonical=false, still=null) {
+  const query=new URLSearchParams(still?'':location.search);
   const pass=query.get('artPass')??'E';
   const artQ=query.get('artq')!=='0'&&query.get('artqLook')!=='0';
   const original=pass==='A';
@@ -32,7 +32,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   const air=pass==='E';
   const initial=query.get('artGrade')==='initial';
   const followsClock=!query.has('artPass')&&!initial;
-  const preview=query.get('look');
+  const preview=still?.look.preset??query.get('look');
   const liveCasters=casting&&(canonical||casters==='all'||initial&&casters!=='props');
   const style=original?reference:initial?firstAfternoon:afternoon;
   const fog=air?style:reference;
@@ -70,9 +70,10 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     // World-space extents keep the light and its texels fixed while the player pans.
     const bounds=new THREE.Box3().setFromObject(landscape).expandByObject(props);
     const sphere=bounds.getBoundingSphere(new THREE.Sphere());
-    const extent=sphere.radius+1;
+    const extent=still?.shadow.extent??sphere.radius+1;
     centerHeight=(bounds.min.y+bounds.max.y)*.5;
-    sun.target.position.copy(sphere.center);
+    if(still)sun.target.position.fromArray(still.shadow.center);
+    else sun.target.position.copy(sphere.center);
     lightDistance=extent*2;
     world.add(sun.target);
     projectDepth(extent);
@@ -124,6 +125,11 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     let {left,right,mix,minutes:at,profile:name,indoors}=readWorldLook(globalThis.HonroTimeOfDay,scene,battle,preview,artQ||!!artLamp);
     const blend=scene?.tavernBlend;
     if(at===minutes&&name===profile&&sky===lastSky&&blend===lastBlend)return;
+    if(still){
+      const {backdrop,...overrides}=still.look;
+      left={...left,...overrides,backdrop:{...left.backdrop,...backdrop}};
+      right=left;
+    }
     minutes=at;
     profile=name;
     lastSky=sky;
@@ -173,7 +179,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
         lastSky=sky;
       }
       sky.render(time);
-      if(canonical&&sun.castShadow){
+      if(canonical&&!still&&sun.castShadow){
         camera.getWorldDirection(viewDirection);
         const depth=THREE.MathUtils.clamp((camera.position.y-centerHeight)/Math.max(.38,-viewDirection.y),5,56);
         const extent=depth>32?40:27;
@@ -205,6 +211,8 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       if(casting)renderer.info.reset();
       renderer.render(world,camera);
     },
+    refreshShadow(){shadow.needsUpdate=true;},
+    release(){shadow.dispose();},
     stats(){
       const {calls,triangles}=renderer.info.render;
       return {calls:calls-shadowCalls,triangles:triangles-shadowTriangles,

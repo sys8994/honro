@@ -122,6 +122,8 @@ def check(page, base, out, touch):
     tap("[data-action=maintenance-close]")
     page.reload(wait_until="domcontentloaded")
     tap(".title-actions .primary")
+    if page.locator("#modal .title-resume").count():
+        tap("#modal .title-resume [data-action=rest]")
     settle_rest(page, touch)
     assert page.evaluate("HonroApp.profile.heroes.archer.equipmentIds") == ["itm_se_02"]
     assert stored_battle(page) == saved

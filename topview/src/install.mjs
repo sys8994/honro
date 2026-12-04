@@ -15,6 +15,7 @@ import {bowPlane,actorBody} from './body.mjs';
 import {perspectiveAmount,minimapFootprint} from './perspective.mjs';
 import {CTE_CAMPAIGN,cteCampaignStages,cteCampaignPacketPath,matchesCteCampaignSave} from './cte/campaign-pilot.mjs';
 import {updateTavernAudio} from './ui2-rest-audio.mjs';
+import {selectTitleScene,dssPacketPath} from './dss-scenes.mjs';
 
 const G=globalThis, product=G.HonroTopview;
 const editorTestRuntime=product.cteEditorTest?await import('./cte/editor-playtest.mjs'):null;
@@ -121,6 +122,30 @@ function load(path,delays=[],phase='field JSON'){
     ?new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json()
     :response.json(),delays);
 }
+const sceneryPackets=new Map();
+function loadTitleScenery(card){
+  if(!sceneryPackets.has(card.id))sceneryPackets.set(card.id,load(dssPacketPath(card),[],'DSS scenery')
+    .catch(error=>{sceneryPackets.delete(card.id);throw error;}));
+  return sceneryPackets.get(card.id);
+}
+let titleAttempt=0;
+product.showTitleScenery=app=>{
+  const title=app.root.querySelector('.title-dss');
+  if(!title)return;
+  app.titleScenery?.dispose();
+  const attempt=++titleAttempt;
+  const normal={profile:app.normalProfile};
+  const progress=G.HonroTitleMarkup.progress(normal.profile,G.HonroActEndings?.pending(normal));
+  performance.mark('honro-title-menu');
+  import('./dss-player.mjs').then(({playDss})=>{
+    if(attempt!==titleAttempt||!title.isConnected||app.screen!=='title')return;
+    app.titleScenery=playDss({app,title,card:selectTitleScene(progress),load:loadTitleScenery});
+  }).catch(error=>{
+    if(attempt!==titleAttempt||!title.isConnected)return;
+    console.warn('DSS',error);title.dataset.dssState='failed';
+    title.querySelector('.title-scenery-error').hidden=false;
+  });
+};
 async function decodeBitmap(response){
   const source=URL.createObjectURL(await response.blob());
   try{

@@ -18,12 +18,12 @@ function along([a,b,,c],x,y){
 export function worldCoordinates(map,packet,collision){
   if(packet.cte){
     const [ox,oy]=packet.cte.grid.origin,scale=map.cell/packet.metersPerCell;
-    const groundSurface=(x,y)=>collision.support(x,y,Infinity,f=>f.kind==='ground');
+    const groundSurface=(x,y)=>collision?.support(x,y,Infinity,f=>f.kind==='ground');
     const toLegacy=(p,surface)=>({x:(p.x-ox)*scale,y:(p.y-oy)*scale,
       ...(surface?.surfaceId?{z:p.z,surfaceId:surface.surfaceId}:null)});
     function toWorld(x,y,extra=0,surfaceId,ceiling=Infinity){
       const wx=x/scale+ox,wy=y/scale+oy;
-      const floor=collision.support(wx,wy,ceiling,f=>f.landable&&(!surfaceId||f.surfaceId===surfaceId));
+      const floor=collision?.support(wx,wy,ceiling,f=>f.landable&&(!surfaceId||f.surfaceId===surfaceId));
       return {x:wx,y:wy,z:(floor?.z??0)+extra};
     }
     return {scale,toWorld,toLegacy,groundSurface,elevated:true,levelAt:()=>0};
