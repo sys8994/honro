@@ -163,7 +163,7 @@ export async function buildRestView(app,rest){
   const shadeMat=own(new THREE.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false}));
   let controls,mode='rest',raf,disposed=false,force=true,last=0,time=0,frames=0;
   let width=0,height=0,zoom=1,yaw=0,pitch=0,departure;
-  let speaker,spokenAt=0;
+  let speaker,spokenAt=0,entryShaders;
   const hushTavern=()=>updateTavernAudio(app,{stage,walking:!!departure&&!departure.arrived,battle:!!departure?.arrived,silent:true});
   const resumeClock=()=>{last=0;if(document.hidden&&tavern)hushTavern();};
   document.addEventListener('visibilitychange',resumeClock);
@@ -291,11 +291,18 @@ export async function buildRestView(app,rest){
     app.updateMusicLabel?.();
   }
 
+  function warmEntry(){
+    return entryShaders??=Promise.resolve().then(()=>mapView.prepareEntry(camera)).catch(error=>{
+      entryShaders=undefined;
+      throw error;
+    });
+  }
+
   function prepareBattle(attempt){
     attempt.loading=true;
     attempt.failed=false;
     attempt.status.hidden=true;
-    loader.ensureStage(stage).then(()=>{attempt.loading=false;},()=>{
+    Promise.all([loader.ensureStage(stage),warmEntry()]).then(()=>{attempt.loading=false;},()=>{
       attempt.loading=false;
       attempt.failed=true;
     });
@@ -481,6 +488,7 @@ export async function buildRestView(app,rest){
       }
     }
     if(!frames++){
+      if(tavern)warmEntry().catch(()=>{});
       view.dataset.ready='true';
       view.querySelector('.ui2-rest-status').hidden=true;
       if(controls)controls.targets.inert=false;

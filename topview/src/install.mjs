@@ -183,6 +183,7 @@ async function loadField(id,version=defaultVersion(id)){
     const Standard=groundScene(G.HonroScene,terrain,images,projection,f,null,null,true);
     const Scene=await world3dScene(Standard,{base,map:m,field:f,projection,packet,spatial});
     const item={images,map:m,space:terrain,field:f,projection,Engine:spatialEngine(G.HONRO_CORE,terrain,projection,spatial),Scene,elevationRevision,liveWorld:true,spatial,packet};
+    if(campaignCte&&id===1)item.mini=minimapGround(item);
     loaded.set(key,item);return item;
   })();
   loading.set(key,promise);try{return await promise;}finally{loading.delete(key);}
@@ -342,12 +343,12 @@ function minimapGround(chapter){
       const colors={grass:'#63765a',path:'#a49370',dirt:'#7b6755',rock:'#727775',water:'#4f7b86',stairs:'#b8a787',ramp:'#a49370',cteDeck:'#c09c6e'};
       for(const [material,points] of Object.entries(packet.surfaces)){
         if(!colors[material])continue;
-        c.fillStyle=colors[material];c.beginPath();
+        const surface=new Path2D();
         for(let i=0;i<points.length;i+=9){
           const p=j=>[(points[i+j]-ox)*map.tileWidth/m,(points[i+j+2]-oy)*map.tileHeight/m];
-          c.moveTo(...p(0));c.lineTo(...p(3));c.lineTo(...p(6));c.closePath();
+          surface.moveTo(...p(0));surface.lineTo(...p(3));surface.lineTo(...p(6));surface.closePath();
         }
-        c.fill();
+        c.fillStyle=colors[material];c.fill(surface);
       }
       c.strokeStyle='#29302d';c.lineWidth=3;c.beginPath();
       for(const {ends:[a,b]} of packet.cte.cliffs){

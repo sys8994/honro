@@ -254,6 +254,16 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       screen.classList.add('ui2-rest-canvas');
       host.prepend(screen);
       const view={layout,group,actors,renderer,discovery,canvas:screen,released:false,
+        prepareEntry(lens){
+          if(view.released)return;
+          // The battlefield drops the tavern's point lights. Warm that shader
+          // variant on this renderer while the tavern still owns the canvas.
+          const lights=[];
+          group.traverse(node=>{if(node.isPointLight&&node.visible)lights.push(node);});
+          for(const light of lights)light.visible=false;
+          try{return renderer.compileAsync(world,lens);}
+          finally{for(const light of lights)light.visible=true;}
+        },
         render(lens,w,h,time,blend,discover=false,walker,dt=0){
           if(walker){
             // Keep the actor readable when the walking camera passes behind a near bough.
@@ -869,8 +879,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const lens=this.currentLens(),ui=this.ctx,{d}=this.viewport;
       const {w,h}=lens,pixelRatio=Math.min(1.45,d,Math.max(1,Math.sqrt(1750000/(w*h))));
       if(renderer.domElement.width!==Math.floor(w*pixelRatio)||renderer.domElement.height!==Math.floor(h*pixelRatio)){
-        renderer.setPixelRatio(pixelRatio);
-        renderer.setSize(w,h,false);
+        renderer.setDrawingBufferSize(w,h,pixelRatio);
       }
       const start=performance.now();
       const time=this.reducedMotion.matches?0:this.time;
