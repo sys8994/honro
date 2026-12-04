@@ -420,5 +420,19 @@
       "authoringScene": "P1 | Dense cut, seam compression and cloth relief",
       "baseColor": "Existing painted vertex colors"
     }
+  },
+  "q3": {
+    "baselineRevision": "70e6df21ded0c0cb8ad2a456603ee53664e49082",
+    "baselineGlbSha256": "61e484391eaf6b26f36e7dd78ebb9f4128d09035be6630da3caa6391c4582c6b",
+    "method": "Approved art fit with cut facial sections, directional scalp, joined shoulder shell, nested cuffs, staggered wrap panels and close-fitted cross strap.",
+    "visibleCrownM": 1.72,
+    "centerChinM": 1.49,
+    "visibleHeadUnits": 7.478,
+    "landmarks": "Authoring coordinates in bind pose. Scalp apex without hair and lower forward chin centre. Limb lengths, footwear contact and equipment sockets carry over from P1.",
+    "triangles": 7175,
+    "renderVertices": 4484,
+    "skinnedVertices": 4204,
+    "animationClips": 32,
+    "animationChannels": 2064
   }
 }
