@@ -32,6 +32,9 @@
   border-radius: 0;
   color: var(--panel-ink);
 }
+[data-ui3b] .honro:has(#modal.open) :is(#turn-banner, #bgm-now-playing) {
+  visibility: hidden;
+}
 [data-ui3b][data-honro-ui] .honro #modal .menu-body .fullscreen-setting {
   text-shadow: 0 1px 2px #0d0a07;
 }
@@ -62,10 +65,38 @@
   color: #f2cbb1;
 }
 [data-ui3b] .honro :is(#modal .menu-header, #modal .maintenance-practice-header,
-  #app .journey-overlay .journey-heading, #modal .equipment-reward-head, .result-fixed) {
+  #app .journey-overlay .journey-heading, .result-fixed) {
   background: var(--panel-heading) center / min(235px, 58%) min(32px,100%) no-repeat;
   border-image: none;
   border-color: transparent;
+}
+[data-ui3b] .honro #modal :is(.report-header, .equipment-choice-dialog .equipment-reward-head) {
+  background: var(--panel-heading) left 8px center / min(190px, 50%) calc(100% - 12px) no-repeat;
+  border-color: #635137;
+}
+[data-ui3b] .honro #modal .equipment-choice-dialog .equipment-reward-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 10px 56px 8px 16px;
+}
+[data-ui3b] .honro #modal .equipment-reward-head nav {
+  position: static;
+  margin: 0;
+}
+[data-ui3b] .honro #modal .equipment-reward-head nav span {
+  min-width: 30px;
+}
+[data-ui3b] .honro #modal :is(.equipment-reward-footer, .result-actions) {
+  background: transparent;
+}
+[data-ui3b] .honro #modal :is(.clear-summary-grid, .report-metrics) > div {
+  border: 5px solid transparent;
+  border-image: var(--panel-outline) 64 82 fill / 5px 7px;
+  border-radius: 0;
+  background: none;
 }
 [data-ui3b] .honro #modal .menu-fixed { background: none; }
 [data-ui3b] .honro #modal .menu-header h2 {

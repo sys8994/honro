@@ -434,6 +434,9 @@ export function spatialEngine(C,space,projection,world) {
       if(!u||u.dead||u.enemyEffectCast||u.enemyEffectRecovery||
           (this.usesWorldCombat?(u.hp<=0||u.eaterCapturedBy||u.aiMove):u.aiAim))return super.enemyAction();
       if(b.turnAge<.22)return;
+      const app=globalThis.HonroApp;
+      if(this.usesWorldCombat&&app?.engine===this&&!u.aiAim&&!u.tvPath?.length&&
+        this.worldAttackPlan?.actor!==u&&app.scene?.waitForEnemyEntrance?.(this,u))return;
       if(this.usesWorldCombat&&!u.aiAim&&u.moveLeft>3){
         const lure=C.lureStakeFor(this,u);
         if(lure&&this.travelToward(u,{x:lure.x,y:lure.y},this.simulationStep)){u.intent='유인진목에 이끌림';return;}

@@ -431,6 +431,13 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       return {owner:this.artilleryTransition?'artillery-transition':this.artilleryPose?.kind??this.fieldCameraOwner,
         eye:position.toArray(),target:target.toArray(),fov,zoom:this.zoomLevel,revision:globalThis.HonroAttackCamera?.status(this)?.intent};
     }
+    waitForEnemyEntrance(e,actor){
+      // Let the enemy start after a displayed frame, with a bounded wait even
+      // if the camera cannot frame the actor. Manual and scripted views keep control.
+      if(e.b.turnAge>=1.10||this.reducedMotion.matches||this.manual||this.priorityCamera||this.storyFrozen)return false;
+      const framed=this.framedEnemy;
+      return framed?.actor!==actor||framed.round!==e.b.round;
+    }
     restoreTacticalCamera(){
       if(!this.tacticalReturn||!this.lastEngine?.canAct()||this.priorityCamera)return;
       const {cx,cy,zoom,manual}=this.tacticalReturn;
@@ -928,6 +935,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const previousActor=b.active;
       e.visualReviewManaged=true;
       e.advanceVisualReview(sameReview?visibleDt:0,!sameReview||previous.effects);
+      if(this.framedEnemy&&this.framedEnemy.actor!==e.active)this.framedEnemy=null;
       this.syncAim3dTurn?.();
       const app=globalThis.HonroApp;
       if(previousActor!==b.active&&app?.scene===this){
@@ -977,6 +985,14 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         // CSS pixels. Viewpoint, zoom, picking and the HUD keep their basis.
         if(shift){grid[8]-=2*offset.x/w;grid[9]+=2*offset.y/h;}
         lighting.render(camera,actors,this.marks3d,this,e.b,this.sky,time);
+        if(b.phase==='enemy'&&this.fieldCameraOwner==='enemy'&&!this.artilleryTransition&&e.active&&
+          this.waitForEnemyEntrance(e,e.active)){
+          const foot=e.actorWorld(e.active);
+          const body=combatPoint.set(foot.x,foot.z+actorBody(e.active).size*.5/mapPixelsPerMeter,foot.y);
+          const p=toScreen(body,w,h,lens.k,lens.distance);
+          if(p.depth>0&&p.x>=w*.12&&p.x<=w*.88&&p.y>=h*.12&&p.y<=h*.88)
+            this.framedEnemy={actor:e.active,round:b.round};
+        }
         movementCameraOwner=this;
         movementCamera.matrixWorld.copy(camera.matrixWorld);
         movementCamera.projectionMatrixInverse.copy(camera.projectionMatrixInverse);

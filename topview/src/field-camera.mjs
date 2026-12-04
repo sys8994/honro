@@ -95,7 +95,8 @@ export function followField(scene,e,dt,projection,width,height){
       if(e.usesWorldCombat&&!scene.reducedMotion.matches&&!moveFollow&&!tracked&&!missile){
         // A new actor or impact may be across the field. Bound the tactical
         // pan from the current rendered center, preserving projectile pursuit.
-        const travel=24*e.combat3d.scale*Math.min(dt,.05);
+        const entering=scene.fieldCameraOwner==='enemy'&&scene.waitForEnemyEntrance?.(e,subject);
+        const travel=Math.min(1.2,(entering?48:24)*dt)*e.combat3d.scale;
         amount=Math.min(amount,travel/(Math.hypot(dx,dy)||1));
       }
       scene.x+=dx*amount;scene.y+=dy*amount;
