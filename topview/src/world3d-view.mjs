@@ -928,11 +928,11 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const previousActor=b.active;
       e.visualReviewManaged=true;
       e.advanceVisualReview(sameReview?visibleDt:0,!sameReview||previous.effects);
+      this.syncAim3dTurn?.();
       const app=globalThis.HonroApp;
       if(previousActor!==b.active&&app?.scene===this){
         ({selected,power,charging}=app);
       }
-      this.syncAim3dTurn?.();
       this.prepareFrame(e,dt,paused);
       if(!this.artilleryView)this.restoreTacticalCamera();
       this.updateArtilleryCamera(e,dt);
