@@ -21,10 +21,12 @@ export function applyBodyImpulse(body,profile,impulse,cause) {
   if(!Number.isFinite(magnitude)||!Number.isFinite(profile.invMass)||profile.invMass<0)throw Error('Invalid HPX impulse');
   if(!profile.invMass||magnitude<=epsilon)return;
   body.velocity=add(body.velocity,impulse,profile.invMass);
+  if(body.ground&&Math.abs(dot(body.velocity,body.ground.normal))>epsilon)body.ground=null;
   body.recoil=.16;
   body.quiet=0;
   body.passive=false;
   body.drift=0;
+  body.window=[];
   if(cause)body.cause=cause;
 }
 
@@ -35,6 +37,7 @@ export function jumpBody(body,profile) {
   body.quiet=0;
   body.passive=false;
   body.drift=0;
+  body.window=[];
   return true;
 }
 
@@ -58,7 +61,7 @@ function supportedMotion(body,profile,dt,intent) {
   const start=tangent(body.velocity,n),slope=tangent(gravity,n);
   const free=add(start,slope,dt);
   const desired=intent?tangent(intent,n):zero();
-  if(intent&&length(intent)>epsilon){
+  if(intent&&length(intent)>epsilon||body.cause&&!body.dead&&body.recoil<=0){
     const drive=limit(add(desired,free,-1),profile.accel*dt);
     if(length(slope)<=weight*muS+epsilon&&length(drive)<=weight*muS*dt)
       return {start,end:add(free,drive)};
@@ -72,7 +75,7 @@ function supportedMotion(body,profile,dt,intent) {
   const end=add(start,accel,dt);
   if(dot(start,end)<=0&&length(slope)<=weight*muS+epsilon){
     const stop=Math.min(dt,length(start)/(-dot(accel,start)/(length(start)||1)||Infinity));
-    return {start,end:zero(),delta:mul(start,stop/2)};
+    return {start,end:zero(),stop};
   }
   return {start,end};
 }
@@ -88,51 +91,110 @@ function acceleration(body,profile,target,intent,forced) {
   return add(gravity,limit(mul(steer,4),profile.accel*(forced?1:.35)));
 }
 
-/** Advance a single body's contact against the existing static world sweeps.
- * `support` and `sweep` use the baked XYZ surface and its physical normals. */
-export function stepBody(body,profile,world,dt,{intent,target,forced=false,onContact}={}) {
-  if(!profile.invMass)return;
-  const initial=body.position,previousVelocity=body.velocity;
-  let remaining=dt;
-  for(let i=0;i<5&&remaining>epsilon;i++){
-    const foot=body.position;
-    const ground=!target&&world.support(foot.x,foot.y,foot.z+skin*4);
-    body.ground=ground&&Math.abs(foot.z-ground.z)<=skin*4&&dot(body.velocity,ground.normal)<=epsilon?ground:null;
-    const motor=body.recoil>0&&!forced?null:intent;
-    const motion=body.ground?supportedMotion(body,profile,remaining,motor):{
-      start:body.velocity,end:add(body.velocity,acceleration(body,profile,target,motor,forced),remaining),
-    };
-    const delta=motion.delta??mul(add(motion.start,motion.end),remaining*.5);
-    const destination=add(foot,delta);
-    if(length(delta)<epsilon){body.velocity=motion.end;break;}
-    const hit=world.sweep(foot,destination,body.ground);
-    if(!hit){
-      body.position=destination;
-      body.velocity=motion.end;
-      break;
+function supportNow(body,world,hover) {
+  if(hover)return null;
+  const p=body.position,g=world.support(p.x,p.y,p.z+skin*4);
+  if(!g||Math.abs(p.z-g.z)>skin*4)return null;
+  const vn=dot(body.velocity,g.normal);
+  const continuous=body.ground?.surfaceId===g.surfaceId&&body.ground&&dot(body.ground.normal,g.normal)>.985;
+  // A query near the floor establishes support only with zero normal motion,
+  // or while carrying a continuous, low-speed constraint across adjacent faces.
+  if(continuous&&vn>=-.25&&vn<=.04||Math.abs(p.z-g.z)<=epsilon&&Math.abs(vn)<=epsilon)return g;
+  return null;
+}
+
+const displacement=(plan,t)=>add(mul(plan.velocity,t),plan.accel,.5*t*t);
+export const bodyPlanOffset=(plan,t)=>plan?displacement(plan,Math.min(t,plan.time)):zero();
+
+export function planBody(body,profile,world,dt,{intent,target,forced=false}={}) {
+  const foot=body.position;
+  body.ground=supportNow(body,world,target);
+  const motor=body.recoil>0&&!forced?null:intent;
+  const motion=body.ground?supportedMotion(body,profile,dt,motor):{
+    start:body.velocity,end:add(body.velocity,acceleration(body,profile,target,motor,forced),dt),
+  };
+  const time=motion.stop??dt;
+  const plan={foot,velocity:motion.start,accel:mul(add(motion.end,motion.start,-1),time>epsilon?1/time:0),time};
+  plan.delta=displacement(plan,time);
+  if(length(plan.delta)<epsilon)return plan;
+  const hit=world.sweep(foot,add(foot,plan.delta),body.ground);
+  if(!hit)return plan;
+  const fraction=Math.max(0,Math.min(1,hit.t));
+  const projected=dot(plan.delta,hit.normal);
+  let toi=time*fraction;
+  if(fraction>0&&fraction<1&&Math.abs(dot(plan.accel,hit.normal))>epsilon&&projected< -epsilon){
+    // Convert the swept chord fraction to time on the accelerated trajectory.
+    const plane=projected*fraction;
+    let lo=0,hi=time;
+    for(let i=0;i<20;i++){
+      const mid=(lo+hi)/2;
+      if(dot(displacement(plan,mid),hit.normal)>plane)lo=mid;
+      else hi=mid;
     }
-    const t=Math.max(0,Math.min(1,hit.t));
-    body.position=add(add(foot,delta,t),hit.normal,skin);
-    const at=add(motion.start,add(motion.end,motion.start,-1),t);
-    const response=contactImpulse(at,zero(),hit.normal,profile.invMass);
-    body.velocity=response?.a??at;
-    if(response&&(!body.ground||hit.surfaceId!==body.ground.surfaceId||hit.normal.z<.1))
-      onContact?.(response.energyA,hit,response.speed);
-    remaining*=1-Math.max(t,.001);
+    toi=(lo+hi)/2;
   }
-  const floor=!target&&world.support(body.position.x,body.position.y,body.position.z+skin*4);
-  body.ground=floor&&Math.abs(floor.z-body.position.z)<skin*4&&dot(body.velocity,floor.normal)<=epsilon?floor:null;
+  return {...plan,hit,toi};
+}
+
+export function advanceBodyPlan(body,plan,dt) {
+  const t=Math.min(dt,plan.time);
+  body.position=add(plan.foot,displacement(plan,t));
+  body.velocity=add(plan.velocity,plan.accel,t);
+}
+
+export function staticBodyContact(body,profile,world,hit,separate=true) {
+  const response=contactImpulse(body.velocity,zero(),hit.normal,profile.invMass);
+  const sustained=body.ground&&body.ground.surfaceId===hit.surfaceId&&dot(body.ground.normal,hit.normal)>.985;
+  if(separate)body.position=add(body.position,hit.normal,skin);
+  if(response)body.velocity=response.a;
+  if(hit.normal.z>.1){
+    const p=body.position,floor=world.support(p.x,p.y,p.z+skin*4);
+    if(floor&&floor.surfaceId===hit.surfaceId&&Math.abs(floor.z-p.z)<skin*4)body.ground=floor;
+  }
+  return response&&!sustained?response:null;
+}
+
+export function finishBodyStep(body,profile,world,dt,initial,previousVelocity,{intent,target,path}={}) {
+  body.ground=supportNow(body,world,target);
   body.recoil=Math.max(0,body.recoil-dt);
   const normal=body.ground?.normal;
   const held=normal&&length(tangent(gravity,normal))<=-dot(gravity,normal)*frictionAt(body.ground,profile.grip)[0];
   const steady=held||target&&length(add(target,body.position,-1))<=.04;
-  const slow=length(body.velocity)<=.08&&length(add(body.position,initial,-1))<=.08*dt;
+  const rate=length(body.velocity),accel=length(add(body.velocity,previousVelocity,-1))/dt;
+  const window=body.window??=[];
+  window.push([dt,path??length(add(body.position,initial,-1)),rate,accel]);
+  let time=0,travel=0,maxRate=0,maxAccel=0,index=window.length-1;
+  for(;index>=0&&time<.25-epsilon;index--){
+    const sample=window[index],duration=Math.min(.25-time,sample[0]);
+    time+=duration;
+    travel+=sample[1]*duration/sample[0];
+    maxRate=Math.max(maxRate,sample[2]);
+    maxAccel=Math.max(maxAccel,sample[3]);
+  }
+  if(index>=0)window.splice(0,index+1);
+  body.recent={time,travel,rate:maxRate,accel:maxAccel};
+  const slow=rate<=.08&&travel<=.02+epsilon;
   body.quiet=steady&&slow&&!intent?body.quiet+dt:0;
-  const drift=normal&&!intent&&!held&&length(body.velocity)<=.12&&
-    length(add(body.position,initial,-1))<=.12*dt&&length(add(body.velocity,previousVelocity,-1))<=.15*dt;
+  const drift=(normal||steady)&&!intent&&time>=.25-epsilon&&maxRate<=.12&&travel<=.03&&maxAccel<=.15;
   body.drift=drift?(body.drift??0)+dt:0;
   if(body.quiet>=.25){
-    if(held)body.velocity=zero();
+    if(held&&rate<=epsilon)body.velocity=zero();
     if(body.recoil===0)delete body.cause;
   }
+}
+
+/** Standalone advance uses the same contact operations as the world scheduler. */
+export function stepBody(body,profile,world,dt,options={}) {
+  if(!profile.invMass)return;
+  const initial=body.position,previousVelocity=body.velocity;
+  let remaining=dt;
+  for(let i=0;i<6&&remaining>epsilon;i++){
+    const plan=planBody(body,profile,world,remaining,options);
+    advanceBodyPlan(body,plan,plan.toi??remaining);
+    if(!plan.hit)break;
+    const response=staticBodyContact(body,profile,world,plan.hit);
+    if(response)options.onContact?.(response.energyA,plan.hit,response.speed);
+    remaining-=plan.toi;
+  }
+  finishBodyStep(body,profile,world,dt,initial,previousVelocity,options);
 }

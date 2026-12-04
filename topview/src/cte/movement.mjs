@@ -237,6 +237,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     return areas;
   }
   const props=placementIndex??createCtePlacementIndex((packet.placements??[]).filter(p=>p.blocksMovement));
+  const scenery=cte.solidSceneryVersion?(face=>face.kind==='prop'):null;
   const walkable = f=>f.landable&&f.normal.z>=MIN_NORMAL-EPS;
   const ground=(x,y)=>collision.support(x,y,Infinity,f=>f.landable&&f.surfaceId===terrainSurfaceId);
   const named=(x,y,id)=>collision.support(x,y,Infinity,f=>f.landable&&f.surfaceId===id);
@@ -341,7 +342,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     if(occupied?.(p,r))return 'occupied by another actor';
     if(touchingCliff(p,r,links.get(p.surfaceId)))return 'footprint touches a cliff';
     if(touchingRampFill(p,r))return 'footprint touches solid ramp fill';
-    const prop=props.query({x:p.x,y:p.y,radius:r}).find(q=>q.blocksMovement&&q.id!==ignoreProp&&
+    const prop=!scenery&&props.query({x:p.x,y:p.y,radius:r}).find(q=>q.blocksMovement&&q.id!==ignoreProp&&
       (q.blockingHeights?q.blockingHeights[0]<p.z+1.75&&q.blockingHeights[1]>p.z+.015:Math.abs(q.z-p.z)<1.9)&&
       (q.foundations?q.foundations.some(points=>touches(p,r,points)):distance(p,q)<q.radius+r-EPS));
     if(prop)return `footprint overlaps ${prop.id}`;
@@ -382,17 +383,29 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
           return `footprint touches deep water ${area.id}`;
       }
     }
-    for(const face of collision.faces(p.x-r,p.y-r,p.x+r,p.y+r)) {
+    const radius=Math.max(r,bodyRadius),actorHeight=bodyHeight||1.75;
+    const minZ=p.z+Math.max(.018,Math.min(radius,actorHeight/2)),maxZ=Math.max(minZ,p.z+actorHeight-radius);
+    const at=z=>({x:p.x,y:p.y,z});
+    const accept=face=>scenery(face)&&face.id!==ignoreProp&&face.surfaceId!==p.surfaceId;
+    let nearScenery=false;
+    for(const face of collision.faces(p.x-radius,p.y-radius,p.x+radius,p.y+radius)) {
+      if(scenery&&face.kind==='prop'&&face.min.z<=maxZ+radius&&face.max.z>=minZ-radius&&
+        face.min.x<=p.x+radius&&face.max.x>=p.x-radius&&face.min.y<=p.y+radius&&face.max.y>=p.y-radius)nearScenery=true;
       const blockedWater=!allowWater&&depthLimit===undefined&&face.kind==='water'&&face.n.z>EPS;
       if(blockedWater||!ignoreSlope&&face.kind==='ground'&&face.n.z<MIN_NORMAL-EPS) {
         if(touches(p,r,face.vertices))return face.kind==='water'?`footprint touches water ${face.id}`:'footprint overlaps a steep triangle';
       }
     }
+    if(nearScenery){
+      const hit=collision.sweep(at(minZ),at(maxZ),radius,accept);
+      if(hit)return `body intersects ${hit.id}`;
+      if(collision.solidAt(at((minZ+maxZ)/2),accept))return 'body inside solid scenery';
+    }
   }
   const canStand=(...args)=>!standIssue(...args);
 
   function surfaceAt(x,y,ceiling=Infinity,surfaceId) {
-    return collision.support(x,y,ceiling,f=>f.landable&&(!surfaceId||f.surfaceId===surfaceId));
+    return collision.support(x,y,ceiling,f=>f.landable&&(surfaceId?f.surfaceId===surfaceId:f.kind!=='prop'));
   }
 
   function walk(start,goal,r=0,{budget=Infinity,occupied,ignoreSlope=false,bodyHeight=0,bodyRadius=0}={}) {
@@ -414,11 +427,11 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     }
     for(const face of collision.faces(left-r,top-r,right+r,bottom+r,start,advance,r)) {
       if(face.min.x>right+r||face.max.x<left-r||face.min.y>bottom+r||face.max.y<top-r)continue;
-      if(!face.landable&&(face.kind!=='water'||depthLimit!==undefined))continue;
+      if(!face.landable&&(face.kind!=='water'||depthLimit!==undefined)&&!(scenery&&face.kind==='prop'))continue;
       for(let i=0;i<3;i++){
         const t=edgeCut(start,goal,face.vertices[i],face.vertices[(i+1)%3]);
         if(t!==undefined)cuts.push(t);
-        if(r&&(face.kind==='water'||face.n.z<MIN_NORMAL-EPS))closest(face.vertices[i]);
+        if(r&&(face.kind==='water'||face.kind==='prop'||face.n.z<MIN_NORMAL-EPS))closest(face.vertices[i]);
       }
     }
     if(depthLimit!==undefined)for(const area of deepAreas(left-r,top-r,right+r,bottom+r))
@@ -429,7 +442,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
       if(t!==undefined)cuts.push(t);
       if(r)edge.points.forEach(closest);
     }
-    for(const prop of props.queryBounds(left-r,top-r,right+r,bottom+r)){
+    for(const prop of scenery?[]:props.queryBounds(left-r,top-r,right+r,bottom+r)){
       if(!prop.blocksMovement)continue;
       if(prop.blockingHeights&&prop.foundations){
         for(const ring of prop.foundations)footprintCuts(cuts,start,goal,ring,r);

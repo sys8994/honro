@@ -232,16 +232,17 @@ export function buildWorldCollision(packet,supportMargin=0,{prepareSweeps=!packe
   }
 
   const groundKinds=new Set(['ground','valley','cliff','bank','ramp','stairs','riser','riverbed']);
-  function solidAt(q){
+  function solidAt(q,accept){
     const ray={x:0,y:0,z:100},crossings=new Map();
     for(const face of nearby(q.x,q.y,q.x,q.y)){
+      if(accept&&!accept(face))continue;
       const hit=sweptTriangle(face,q,ray,0,1);
       if(!hit||hit.t<1e-8||face.kind==='water')continue;
       if(groundKinds.has(face.kind)){
         if(face.n.z>EPS)return true;
         continue;
       }
-      const id=face.id+'|'+face.kind;
+      const id=(face.kind==='prop'?face.surfaceId??face.id:face.id)+'|'+face.kind;
       if(!crossings.has(id))crossings.set(id,new Set());
       crossings.get(id).add(Math.round(hit.t*1e7));
     }

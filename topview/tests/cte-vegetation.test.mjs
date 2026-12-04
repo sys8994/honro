@@ -45,7 +45,7 @@ test('slope-adaptive roots align to terrain through 70 degrees without changing 
       assert.ok(Math.abs(p.vegetationPose.normal.z-Math.cos(radians))<1e-7);
       assert.ok(Math.abs(p.vegetationPose.embed)<1e-7);
     }
-    assert.equal(packet.placements[0].blocksProjectile,false);
+    assert.equal(packet.placements[0].blocksProjectile,true);
     assert.equal(packet.placements[1].blocksProjectile,true);
     const movement=createCteMovement(packet,buildWorldCollision(packet));
     assert.equal(movement.canStand(movement.surfaceAt(4,7),.25),angle<=35);
@@ -80,11 +80,14 @@ test('cliff anchor stays on the exposed face and keeps separate physical heights
   const collision=buildWorldCollision(packet);
   const shot=collision.sweep({x:3,y:4.53,z:1.2},{x:5.5,y:4.53,z:1.2});
   assert.equal(shot.id,'rock');
-  assert.equal(collision.sweep({x:3,y:4.53,z:3.55},{x:5.5,y:4.53,z:3.55}).kind,'cliff');
+  const tree=collision.sweep({x:3,y:4.53,z:3.55},{x:5.5,y:4.53,z:3.55});
+  assert.equal(tree.id,'pine');
+  assert.equal(tree.material,'wood');
   const movement=createCteMovement(packet,collision);
   for(const p of packet.placements)assert.ok(p.blockingHeights[0]>0);
   assert.match(movement.standIssue(movement.surfaceAt(4.2,4.53),.20),/rock/);
-  const highOnly=createCteMovement({...packet,placements:[pine]},collision);
+  const high=buildCtePacket({...map,entities:[map.entities[1]]},catalog);
+  const highOnly=createCteMovement(high,buildWorldCollision(high));
   assert.ok(highOnly.canStand(highOnly.surfaceAt(4.7,4.53),.20));
   for(let y=0;y<=10;y++)for(let x=5;x<=10;x++)map.terrain.heights[y*11+x]=6;
   assert.ok(Math.abs(buildCtePacket(map,catalog).placements[1].z-b.z*1.2)<1e-8);

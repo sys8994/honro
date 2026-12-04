@@ -1,8 +1,5 @@
-import {MAX_WALK_SLOPE} from './movement.mjs';
-
 const EPS = 1e-7;
 const minimumCurveDeviation=.008;
-const walkNormal=Math.cos(MAX_WALK_SLOPE);
 const lerp = (a,b,t) => a+(b-a)*t;
 const clamp = (v,lo,hi) => Math.max(lo,Math.min(hi,v));
 const steps = [[0,-1],[1,0],[0,1],[-1,0]];
@@ -90,42 +87,7 @@ export function cteGroundSurface(geometry,locked) {
     });
     return [split(faces[0],[mid[0],mid[1],mid[4]]),split(faces[1],[mid[4],mid[2],mid[3]])];
   }
-  function walkable([a,b,c]) {
-    const [x,y,z]=b.map((v,i)=>v-a[i]),[u,v,w]=c.map((n,i)=>n-a[i]);
-    const vertical=x*v-y*u;
-    return vertical>=Math.hypot(y*w-z*v,z*u-x*w,vertical)*(walkNormal-EPS);
-  }
-  function includingNeighbors(indices){
-    const affected=new Set(indices);
-    for(const i of indices){
-      const x=i%width,y=Math.floor(i/width);
-      for(const [dx,dy] of steps){
-        const neighbor=cell(x+dx,y+dy);
-        if(neighbor>=0)affected.add(neighbor);
-      }
-    }
-    return affected;
-  }
-  const result=new Array(cells.length);
-  let pending=cells.keys();
-  // Surface detail must preserve the route lattice's authored steep edges.
-  // Linearizing changes only shared edges and their stitched neighbors.
-  for(;;){
-    const linear=[];
-    for(const i of pending){
-      const halves=result[i]=subfaces(i);
-      if(!halves||locked[i])continue;
-      if(halves.some((pieces,half)=>{
-        const wasWalkable=walkable(cells[i][half]);
-        return pieces.some(piece=>walkable(piece)!==wasWalkable);
-      }))linear.push(i);
-    }
-    if(!linear.length)return result;
-    for(const i of linear)locked[i]=true;
-    const affected=includingNeighbors(linear);
-    for(const i of affected)heights[i]=sample(cells[i],i);
-    pending=includingNeighbors(affected);
-  }
+  return cells.map((_,i)=>subfaces(i));
 }
 
 function split(face,[ab,bc,ca]) {

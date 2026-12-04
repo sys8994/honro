@@ -31711,6 +31711,7 @@
   "schemaVersion": 1,
   "structures": [],
   "terrain": {
+    "supportPads": [[82.492, 30.12, 0.4]],
     "cliffEdges": [],
     "heights": [
       3.787664,

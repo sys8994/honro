@@ -73,7 +73,7 @@ export function terrainSpace(map,world) {
   }
   function legal(p,r,flight=false,clearance){
     if(p.x<left+r||p.y<top+r||p.x>right-r||p.y>bottom-r)return false;
-    if(movement&&!flight)return movement.canStand(surface(p),r/scale,undefined,false,undefined,false,clearance);
+    if(movement&&!flight)return movement.canStand(surface(p),r/scale,undefined,clearance?.ignoreSlope,undefined,false,clearance);
     if(!flight&&shore.contains(p,r))return false;
     if(foundations.some(f=>(flight?f.obj.blocksProjectile:f.obj.blocksMovement)&&f.body.contains(p,r)))return false;
     return props.every(o=>!(flight?o.blocksProjectile:o.blocksMovement)||(p.x-o.x)**2+(p.y-o.y)**2>(r+o.r)**2);

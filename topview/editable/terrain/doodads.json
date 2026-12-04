@@ -33,6 +33,7 @@
     ],
     "movement": true,
     "projectile": true,
+    "physical": {"material":"wood","height":4},
     "surfaces": [
       "grass",
       "dirt",
@@ -55,6 +56,7 @@
     ],
     "movement": true,
     "projectile": true,
+    "physical": {"material":"stone","height":0.8,"support":true},
     "surfaces": [
       "grass",
       "dirt",
@@ -91,6 +93,7 @@
     ],
     "movement": true,
     "projectile": true,
+    "physical": {"material":"stone","height":1.05,"support":true},
     "surfaces": [
       "grass",
       "dirt",
@@ -113,6 +116,7 @@
     ],
     "movement": true,
     "projectile": true,
+    "physical": {"material":"wood","height":1.5},
     "surfaces": [
       "grass",
       "dirt",
@@ -135,6 +139,7 @@
     ],
     "movement": true,
     "projectile": true,
+    "physical": {"material":"rock","height":0.8,"support":true},
     "surfaces": [
       "grass",
       "dirt",
@@ -156,7 +161,8 @@
       0.93
     ],
     "movement": true,
-    "projectile": false,
+    "projectile": true,
+    "physical": {"material":"wood","height":2.4},
     "surfaces": [
       "grass",
       "dirt",
@@ -179,6 +185,7 @@
     ],
     "movement": true,
     "projectile": true,
+    "physical": {"material":"rock","height":0.8,"support":true},
     "surfaces": [
       "grass",
       "dirt",
@@ -200,7 +207,8 @@
       0.94
     ],
     "movement": true,
-    "projectile": false,
+    "projectile": true,
+    "physical": {"material":"wood","shape":"pine"},
     "surfaces": [
       "grass",
       "dirt",
@@ -245,6 +253,7 @@
     ],
     "movement": true,
     "projectile": true,
+    "physical": {"material":"rock","height":0.8,"support":true},
     "surfaces": [
       "grass",
       "dirt",
@@ -266,7 +275,8 @@
       0.94
     ],
     "movement": true,
-    "projectile": false,
+    "projectile": true,
+    "physical": {"material":"wood","shape":"pine"},
     "surfaces": [
       "grass",
       "dirt",
@@ -289,6 +299,7 @@
     ],
     "movement": true,
     "projectile": true,
+    "physical": {"material":"rock","height":0.8,"support":true},
     "surfaces": [
       "grass",
       "dirt",
@@ -311,6 +322,7 @@
     ],
     "movement": true,
     "projectile": true,
+    "physical": {"material":"stone","height":0.8,"support":true},
     "surfaces": [
       "grass",
       "dirt",
@@ -333,6 +345,7 @@
     ],
     "movement": true,
     "projectile": true,
+    "physical": {"material":"rock","height":0.8,"support":true},
     "surfaces": [
       "grass",
       "dirt",
@@ -355,6 +368,7 @@
     ],
     "movement": true,
     "projectile": true,
+    "physical": {"material":"stone","height":0.8,"support":true},
     "surfaces": [
       "grass",
       "dirt",
@@ -395,6 +409,7 @@
     ],
     "movement": true,
     "projectile": true,
+    "physical": {"material":"stone","height":0.8,"support":true},
     "surfaces": [
       "grass",
       "dirt",
@@ -417,6 +432,7 @@
     ],
     "movement": true,
     "projectile": true,
+    "physical": {"material":"wood","height":1.5},
     "surfaces": [
       "grass",
       "dirt",
@@ -439,6 +455,7 @@
     ],
     "movement": true,
     "projectile": true,
+    "physical": {"material":"wood","height":4},
     "surfaces": [
       "grass",
       "dirt",
@@ -461,6 +478,7 @@
     ],
     "movement": true,
     "projectile": true,
+    "physical": {"material":"rock","height":0.8,"support":true},
     "surfaces": [
       "grass",
       "dirt",
@@ -486,6 +504,7 @@
     ],
     "movement": true,
     "projectile": true,
+    "physical": {"material":"wood","height":1.5},
     "surfaces": [
       "grass",
       "dirt",
@@ -508,6 +527,7 @@
     ],
     "movement": true,
     "projectile": true,
+    "physical": {"material":"wood","height":3},
     "surfaces": [
       "grass",
       "dirt",
@@ -530,6 +550,7 @@
     ],
     "movement": true,
     "projectile": true,
+    "physical": {"material":"wood","height":2.8},
     "surfaces": [
       "grass",
       "dirt",
@@ -552,6 +573,7 @@
     ],
     "movement": true,
     "projectile": true,
+    "physical": {"material":"wood","height":1.5},
     "surfaces": [
       "grass",
       "dirt",
@@ -574,6 +596,7 @@
     ],
     "movement": true,
     "projectile": true,
+    "physical": {"material":"wood","height":0.55,"support":true},
     "surfaces": [
       "grass",
       "dirt",
@@ -596,6 +619,7 @@
     ],
     "movement": true,
     "projectile": true,
+    "physical": {"material":"wood","height":1.8},
     "surfaces": [
       "grass",
       "dirt",
@@ -618,6 +642,7 @@
     ],
     "movement": true,
     "projectile": true,
+    "physical": {"material":"stone","height":1,"support":true},
     "surfaces": [
       "grass",
       "dirt",
@@ -661,7 +686,8 @@
       0.93
     ],
     "movement": true,
-    "projectile": false,
+    "projectile": true,
+    "physical": {"material":"wood","height":4.1},
     "surfaces": [
       "grass",
       "dirt",
@@ -747,6 +773,7 @@
     ],
     "movement": true,
     "projectile": true,
+    "physical": {"material":"rock","height":0.8,"support":true},
     "surfaces": [
       "grass",
       "dirt",
@@ -778,6 +805,7 @@
     ],
     "movement": true,
     "projectile": true,
+    "physical": {"material":"wood","height":0.49},
     "surfaces": [
       "grass",
       "dirt",
@@ -809,6 +837,7 @@
     ],
     "movement": true,
     "projectile": true,
+    "physical": {"material":"wood","height":0.97},
     "surfaces": [
       "grass",
       "dirt",
@@ -835,8 +864,9 @@
     "rx": 9,
     "ry": 6,
     "anchor": [0.5, 0.84],
-    "movement": false,
-    "projectile": false,
+    "movement": true,
+    "projectile": true,
+    "physical": {"material":"wood","shape":"pine"},
     "surfaces": ["grass", "dirt", "path", "rock"],
     "act1Model": {"model": "pine-veg-lod1", "library": "props", "axes": [1, 1, 1], "motion": "pine"}
   },
@@ -847,8 +877,9 @@
     "rx": 24,
     "ry": 14,
     "anchor": [0.5, 0.84],
-    "movement": false,
-    "projectile": false,
+    "movement": true,
+    "projectile": true,
+    "physical": {"material":"wood","height":0.9,"support":true},
     "surfaces": ["grass", "dirt", "path", "rock"],
     "act1Model": {"axes": [1, 1, 1]}
   },
@@ -861,6 +892,7 @@
     "anchor": [0.5, 0.84],
     "movement": true,
     "projectile": true,
+    "physical": {"material":"wood","height":1.5,"support":true},
     "surfaces": ["grass", "dirt", "path", "rock"],
     "act1Model": {
       "axes": [1, 1, 1],
@@ -895,6 +927,7 @@
     ],
     "movement": true,
     "projectile": true,
+    "physical": {"material":"wood","height":0.44},
     "surfaces": [
       "grass",
       "dirt",
@@ -924,8 +957,9 @@
       0.5,
       0.84
     ],
-    "movement": false,
-    "projectile": false,
+    "movement": true,
+    "projectile": true,
+    "physical": {"material":"wood","height":0.54},
     "surfaces": [
       "grass",
       "dirt",
@@ -955,8 +989,9 @@
       0.5,
       0.84
     ],
-    "movement": false,
-    "projectile": false,
+    "movement": true,
+    "projectile": true,
+    "physical": {"material":"wood","height":0.54},
     "surfaces": [
       "grass",
       "dirt",
@@ -988,6 +1023,7 @@
     ],
     "movement": true,
     "projectile": true,
+    "physical": {"material":"wood","height":1.5,"support":true},
     "surfaces": [
       "grass",
       "dirt",
@@ -1019,6 +1055,7 @@
     ],
     "movement": true,
     "projectile": true,
+    "physical": {"material":"wood","height":1.5},
     "surfaces": [
       "grass",
       "dirt",
@@ -1050,6 +1087,7 @@
     ],
     "movement": true,
     "projectile": true,
+    "physical": {"material":"wood","height":1.5},
     "surfaces": [
       "grass",
       "dirt",
@@ -1081,6 +1119,7 @@
     ],
     "movement": true,
     "projectile": true,
+    "physical": {"material":"wood","height":1.5},
     "surfaces": [
       "grass",
       "dirt",
@@ -1112,6 +1151,7 @@
     ],
     "movement": true,
     "projectile": true,
+    "physical": {"material":"stone","height":0.8,"support":true},
     "surfaces": [
       "grass",
       "dirt",
@@ -1143,6 +1183,7 @@
     ],
     "movement": true,
     "projectile": true,
+    "physical": {"material":"stone","height":0.8,"support":true},
     "surfaces": [
       "grass",
       "dirt",

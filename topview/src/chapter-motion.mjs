@@ -15,8 +15,11 @@ export function installChapterMotion(product){
       product.space.move(a,vx*travel,vy*travel,u.r,false);
     const moved=distance(a,dest);
     if(moved<.001)return 0;
-    if(cte&&dest.surfaceId)u.tvCteSupport=dest;
-    u.x=dest.x;u.y=dest.y+u.h/2;u.tvStride=(u.tvStride||0)+moved;u.moving=.15;e.face(u,vx,vy);return moved;
+    if(!e.placeWorldActor?.(u,{...dest,y:dest.y+u.h/2})){
+      if(cte&&dest.surfaceId)u.tvCteSupport=dest;
+      u.x=dest.x;u.y=dest.y+u.h/2;
+    }
+    u.tvStride=(u.tvStride||0)+moved;u.moving=.15;e.face(u,vx,vy);return moved;
   }
   function follow(e,u,goal,budget){
     if(!alive(u)||!goal||distance(center(u),goal)<2)return 0;
@@ -105,7 +108,7 @@ export function installChapterMotion(product){
     return {points:path,distance:len,end:path.at(-1),targetVariant:'central-court',routeVersion:1};
   };
   product.bierStep=(e,u,target,budget)=>{
-    const pose={...u},p={x:target.x,y:target.y-u.h/2};
+    const pose={...u,hpx:u.hpx?structuredClone(u.hpx):undefined},p={x:target.x,y:target.y-u.h/2};
     const moved=step(e,pose,p,budget);
     if(moved<.001&&distance(center(pose),p)>.15)return {blocked:[{kind:'terrain',id:'road',label:'아래뜰 통로'}]};
     const blockers=globalThis.HonroStage8Bier.hazards(e.b,u,{x:pose.x-u.r,y:pose.y-pose.h,w:u.r*2,h:pose.h});

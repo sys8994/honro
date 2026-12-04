@@ -190,6 +190,7 @@ function advanceScene(app,dt,skip=false){const e=app.engine,b=e.b,m=memory(b),s=
   const r=walkStep(e,u,to,Math.min(4,budget));if(r.blocked){blockMotion(app,r.blocked);return false;}
   // Copy only actual locomotion outputs. No HP, action, AI, mana or ordinary
   // movement allowance is borrowed across frames or saved as a temporary value.
+  if(r.pose.hpx)e.placeWorldActor(u,{xyz:r.pose.hpx.position});
   for(const k of ['x','y','facing','angle','moving','walkPhase','tvHeading','tvStride','tvCteSupport'])if(Object.hasOwn(r.pose,k))u[k]=r.pose[k];m.lastValidPose={x:u.x,y:u.y};s.applied[s.cursor]=true;s.results[s.cursor]={status:'moving',x:u.x,y:u.y};s.elapsed+=r.distance/900*1000;u.honroScenePose={kind:'move',time:s.elapsed/1000};budget-=Math.max(r.distance,.001);changed=true;
  }
  if(ownedScene(app)&&s.steps[s.cursor]?.type==='dialogue'){s.complete=true;settle(app);}if(ownedScene(app)){G.HonroStoryStaging.snapshot(app);b.honroStory=clone(app.dialogue);app.dirty=true;}return changed;

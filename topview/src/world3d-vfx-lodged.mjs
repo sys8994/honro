@@ -24,14 +24,21 @@ export class LodgedArrows{
 
   clear(){this.rows.clear();}
 
-  add(ev){
+  add(ev,persistent=false){
     const {arrow,xyz}=ev;
     if(!arrow||this.rows.has(arrow.id))return;
+    if(persistent){
+      this.rows.set(arrow.id,{...arrow,xyz,persistent});
+      return;
+    }
     if(arrow.target){
-      const same=[...this.rows.values()].filter(r=>r.target===arrow.target);
+      const same=[...this.rows.values()].filter(r=>r.target===arrow.target&&!r.persistent);
       if(same.length>=perTarget)this.rows.delete(same[0].id);
     }
-    if(this.rows.size>=limit)this.rows.delete(this.rows.keys().next().value);
+    if(this.rows.size>=limit){
+      const first=[...this.rows.values()].find(row=>!row.persistent);
+      if(first)this.rows.delete(first.id);
+    }
     this.rows.set(arrow.id,{...arrow,xyz});
   }
 
@@ -104,10 +111,18 @@ export class LodgedArrows{
   update(e,actors,models,ink,growth=true){
     let count=0,wounds=0;
     const marked=new Set();
+    if(e.usesWorldPhysics)for(const u of e.b.units){
+      if(u.hpx?.removed||!u.hpx?.lodged?.length)continue;
+      if(!u.dead)u.hpx.lodged=u.hpx.lodged.filter(({arrow})=>e.b.round<=arrow.round+rounds).slice(-perTarget);
+      for(const ev of u.hpx.lodged){
+        if(u.dead&&this.rows.has(ev.arrow.id))this.rows.get(ev.arrow.id).persistent=true;
+        else if(u.dead||!this.rows.has(ev.arrow.id))this.add(ev,u.dead);
+      }
+    }
     for(const [id,row] of this.rows){
       const unit=row.target?e.unit(row.target):null,entry=unit&&actors.get(unit.id);
-      if(e.b.round>row.round+rounds||!e.unit(row.owner)||
-          row.target&&(!unit||unit.dead||unit.hp<=0||unit.eaterCapturedBy||row.unit&&row.unit!==unit)||
+      if(!row.persistent&&(e.b.round>row.round+rounds||!e.unit(row.owner))||
+          row.target&&(!unit||unit.hpx?.removed||!row.persistent&&(unit.dead||unit.hp<=0)||unit.eaterCapturedBy||row.unit&&row.unit!==unit)||
           row.terrain&&!e.b.terrain.some(t=>t.id===row.terrain&&!t.broken)||
           entry&&row.entry&&row.entry!==entry){
         this.rows.delete(id);continue;

@@ -506,7 +506,7 @@ export function useGate(e:Engine,u=e.active){
  const plan=e.gateResolution(u);if(!plan.ok||!plan.spot||!plan.to||!u){e.message(plan.reason);return false;}
  const {to,spot}=plan,token=`${e.b.round}:${e.b.teamEnds[0]}`;
  e.skillSound('gate-depart',u.id,'M09',e.b.round);
- const {x,y}=spot,fromPoint={x:u.x,y:u.y};u.x=x;u.y=y;u.vx=u.vy=0;u.airborne=false;u.jumping=false;delete u.moveTarget;u.gateTurn=token;
+ const {x,y}=spot,fromPoint={x:u.x,y:u.y};if(!e.placeWorldActor(u,spot,true)){u.x=x;u.y=y;u.vx=u.vy=0;}u.airborne=false;u.jumping=false;delete u.moveTarget;u.gateTurn=token;
  const r=to.rank,caster=e.unit(to.owner),boost=caster?(1+passiveTuning(passiveRank(caster,'MP01')).geometry)*(1+(to.effectBoost||0)):1;
  if(r>=2)u.focus=Math.min(u.maxFocus,u.focus+u.maxFocus*(r===2?.08:.10)*boost);
  const hpBefore=u.hp;if(r>=4)u.hp=Math.min(u.maxHp,u.hp+u.maxHp*(r===4?.06:.08)*boost);

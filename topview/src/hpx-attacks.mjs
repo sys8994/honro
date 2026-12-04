@@ -36,8 +36,8 @@ const attacks=Object.freeze({
 
 const spiritualChildren=new Set(['stormBolt','summonBolt','spiritRain','nightBolt','convergeSpirit','arcBolt']);
 export const patternImpulses=Object.freeze({mulgwishin:220,stag:150,naruWarden:180,dueoksini:250,vanguard:180,
-  darknessStrike:180,darknessPull:220});
-const melee=new Set(['S00','S01','S02','S03','S05','S06','S07','S08','S10','S13','S14','S15','HBM01','HBM02','HBM03','V4_HAN_THRUST']);
+  darknessStrike:180,darknessPull:220,summonCharge:180});
+const melee=new Set(['S00','S01','S02','S03','S05','S06','S07','S08','S10','S13','S15','HBM01','HBM02','HBM03','V4_HAN_THRUST']);
 const passes=[1,1,2,2,3,3,4,5];
 const unit=v=>{
   const d=Math.hypot(v.x,v.y,v.z);
@@ -93,7 +93,8 @@ export function attackImpulse({skill,attack:p,source,unitAt,ownerAt,blast,rank=1
     direction=fromTo(unitAt,ownerAt);
   }else{
     if(['M02','M04','M06','M07','M13'].includes(skill)&&!blast&&mode!=='meteor')return null;
-    const origin={...(melee.has(skill)&&!blast?ownerAt:radialAt)};
+    const center=melee.has(skill)&&!blast?ownerAt:radialAt;
+    const origin={...center};
     if(skill==='M13'){
       origin.z-=.65;
       factor*=mode==='microWait'?.25/childCount:.75;
@@ -103,9 +104,10 @@ export function attackImpulse({skill,attack:p,source,unitAt,ownerAt,blast,rank=1
       impulse=amount+Math.min(220,.22*(p?.hpxCasterMass??0)*Math.abs(p?.xyz?.vz??0));
     }
     direction=fromTo(origin,unitAt);
-    const radius=blast?.radius??reach;
+    const radius=source?.hpxPanel?.reach??blast?.radius??reach;
     if(!(radius>0))return null;
-    factor*=Math.max(0,1-Math.hypot(direction.x,direction.y,direction.z)/radius);
+    const distance=source?.hpxPanel?.distance??blast?.distance??Math.hypot(unitAt.x-center.x,unitAt.y-center.y,unitAt.z-center.z);
+    factor*=Math.max(0,1-distance/radius);
     if(!Math.hypot(direction.x,direction.y,direction.z)&&velocity)direction=velocity;
   }
   const multiplier=1+.025*Math.max(0,Math.min(8,rank)-1);

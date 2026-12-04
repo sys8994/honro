@@ -94,6 +94,7 @@ function laneDistance(p:Vec,a:Vec,b:Vec){
  return Math.hypot(a.x+t*dx-p.x,a.y+t*dy-p.y);
 }
 function groundShift(e:Engine,u:Unit,dir:number,amount:number,stayDry=true){
+ if(e.usesWorldPhysics)return e.worldPatternStride(u,dir,amount);
  if(u.fixed||u.airborne||u.jumping||u.summonFloating||!e.grounded(u))return 0;
  let travelled=0;
  while(travelled<amount){
@@ -190,7 +191,7 @@ function undoMerge(e:Engine,u:Unit,source=''){
  for(const p of parts){
   const v=e.unit(p.id);if(!v)continue;
   delete state(v).mergedInto;v.maxHp=p.maxHp;v.bound=Math.min(v.bound,p.bound);
-  if(v!==u){v.x=p.x;v.y=p.y;}
+  if(v!==u&&!e.usesWorldPhysics){v.x=p.x;v.y=p.y;}
   if(hp>0)v.hp=hp*p.hp/total;
   else if(v!==u&&!v.dead)e.hurt(v,v.hp+v.shield+10,source,false,undefined,undefined,'environment');
  }

@@ -8,6 +8,7 @@ import {connectorOverlap, validateWaterfall, waterfallCandidates} from './waterf
 import {autoHydrology, resolveHydrology, trimAutoFall} from './hydrology.mjs';
 import {cteActor} from './editor-actors.mjs';
 import {cteGroundSurface} from './terrain-surface.mjs';
+import {sceneryHulls,sceneryMaterial} from './solid-scenery.mjs';
 
 export const CTE_SCHEMA = 1;
 export const GROUND_MATERIALS = ['grass', 'path', 'dirt', 'rock'];
@@ -324,7 +325,7 @@ function builder(grotto) {
     }
     group.triangleIds.push(triangleId??`${id}/${kind}/${Number(landable)}/${group.triangleIds.length}`);
     for(const p of points)group.points.push(p[0],p[1],p[2]);
-    if (!material) return;
+    if (!material||kind==='prop') return;
     const rendered=surfaces[material]??=[],fields=surfaceFields[material]??=[];
     // XYZ -> Three XZY reverses winding.
     for (const vertex of [a,c,b]) {
@@ -651,20 +652,34 @@ function foundationSamples(rings) {
   });
 }
 
-function addProjectileHull(mesh,{id,surfaceId},base,top) {
-  for(let i=0;i<base.length;i++){
-    const j=(i+1)%base.length;
-    mesh.quad('prop',id,surfaceId,false,[base[i],base[j],top[j],top[i]]);
-    if(i>0&&i<base.length-1){
-      mesh.triangle('prop',id,surfaceId,false,[top[0],top[i],top[i+1]]);
-      mesh.triangle('prop',id,surfaceId,false,[base[0],base[i+1],base[i]]);
+const sceneryCache=new WeakMap();
+function cachedSceneryHulls(placed,prop,grid){
+  let shapes=sceneryCache.get(placed);
+  if(!shapes){shapes=sceneryHulls(placed,prop,grid);sceneryCache.set(placed,shapes);}
+  return shapes;
+}
+
+function addSceneryHull(mesh,p,material,rings,index,topSupport) {
+  const id=p.id,surfaceId=`${id}/solid/${index}`,base=rings[0],roof=rings.at(-1),count=base.length;
+  for(let i=1;i<rings.length;i++){
+    const low=rings[i-1],high=rings[i];
+    for(let j=0;j<count;j++){
+      const k=(j+1)%count;
+      mesh.triangle('prop',id,surfaceId,false,[low[j],low[k],high[k]],material,null,`${surfaceId}/side/${i}/${j}/0`);
+      mesh.triangle('prop',id,surfaceId,false,[low[j],high[k],high[j]],material,null,`${surfaceId}/side/${i}/${j}/1`);
     }
+  }
+  for(let i=1;i<count-1;i++){
+    mesh.triangle('prop',id,surfaceId,topSupport,[roof[0],roof[i],roof[i+1]],material,null,`${surfaceId}/top/${i}`);
+    mesh.triangle('prop',id,surfaceId,false,[base[0],base[i+1],base[i]],material,null,`${surfaceId}/base/${i}`);
   }
 }
 
 function resolveCteSupport({vegetationPose,projectileHull,blockingHeights,...row},
   {collision,movement,bounds,playBounds,doodads={}}) {
   const prop=row.kind==='doodad'&&Object.hasOwn(doodads,row.asset)?doodads[row.asset]:undefined;
+  check(!prop?.physical||prop.movement===prop.projectile,row.id,'solid scenery must use the same movement and projectile mask');
+  const isSolid=!!sceneryMaterial(prop);
   const terrainDomain=!!prop&&!row.editorBuilding;
   const allowWater=!!prop||row.kind==='unit'&&cteActor(row)?.building===true;
   const limit=terrainDomain?(movement.terrainBounds??collision.bounds??bounds):
@@ -688,7 +703,7 @@ function resolveCteSupport({vegetationPose,projectileHull,blockingHeights,...row
     const {point,pose,body}=resolveVegetationSupport(row,{profile,prop,collision,cliffAt:movement.cliffAt,radius,scale});
     check(containsFootprint(limit,point,radius)&&(!body.foundations||
       body.foundations.flat().every(p=>containsFootprint(limit,p))),id,'root footprint is outside terrain bounds');
-    return {...row,...point,radius,blocksMovement:!!prop.movement,blocksProjectile:!!prop.projectile,
+    return {...row,...point,radius,blocksMovement:isSolid,blocksProjectile:isSolid,
       visual:doodadVisual(prop,scale,row),vegetationPose:pose,...body};
   }
   const surface=collision.support(px,py,row.ceiling??Infinity,f=>f.landable&&f.surfaceId===row.surfaceId);
@@ -722,7 +737,7 @@ function resolveCteSupport({vegetationPose,projectileHull,blockingHeights,...row
       check(near,id,`wrong cliff socket height or direction at (${px}, ${py})`);
     }
   } else check(!collision.solidAt({x:px,y:py,z}),id,'airborne anchor lies inside terrain');
-  return {...row,z,radius,blocksMovement:!!prop?.movement,blocksProjectile:!!prop?.projectile,
+  return {...row,z,radius,blocksMovement:isSolid,blocksProjectile:isSolid,
     ...(prop?{visual:doodadVisual(prop,scale,row)}:{}),...(foundations?{foundations}:{})};
 }
 
@@ -865,6 +880,10 @@ function protectedGround(source,geometry,hydrology,doodads) {
     const r=row?.rect;
     if(r)rect(r.x,r.y,r.x+r.width,r.y+r.height);
   }
+  for(const pad of source.terrain.supportPads??[]){
+    check(Array.isArray(pad)&&pad.length===3&&pad.every(finite)&&pad[2]>0,'terrain.supportPads','expected [x,y,radius]');
+    rect(pad[0],pad[1],pad[0],pad[1],pad[2]);
+  }
   for(const row of source.entities){
     if(!row||row.attachment||row.mount||row.airborne)continue;
     // An encounter roster sits on the terrain and cannot reshape a shared map.
@@ -1004,14 +1023,14 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
     validateCteLocation(location,bounds);
   });
   const cte={schemaVersion:CTE_SCHEMA,mapId:source.mapId,grid:{width:w,height:h,cellMeters:m,origin:[x,y]},
-    terrainSurfaceId:terrain.surfaceId,groundSurfaceVersion:1,voidMask:terrain.voidMask,cliffs,links,playBounds,
+    terrainSurfaceId:terrain.surfaceId,groundSurfaceVersion:1,solidSceneryVersion:1,voidMask:terrain.voidMask,cliffs,links,playBounds,
     ...(depthPolicy?{waterDepthLimit:WATER_DEPTH_LIMIT,deepWater}:{})};
   const hasStructuralFaces=terrainCollision&&(links.length||falls.length);
   const collision=!terrainCollision?cachedDraft(memo,'terrainCollision',terrainInputs,()=>collisionFor(mesh,bounds,grid)):
     hasStructuralFaces?cachedDraft(memo,'sceneCollision',memo?[terrainCollision,JSON.stringify(structures)]:[],
       ()=>collisionFor(mesh,bounds,grid)):terrainCollision;
   if(memo&&!hasStructuralFaces)delete memo.sceneCollision;
-  const movement=createCteMovement({cte,bounds},collision);
+  const movement=createCteMovement({cte:{...cte,solidSceneryVersion:undefined},bounds},collision);
   const placements=[],placementIndex=createCtePlacementIndex(),placementCandidates=draft?[]:null;
   const supportFor=draftSupports(memo,source,{grid,cells:ground},{collision,movement,doodads});
   const authorOrder=entities.some(row=>row?.mount)?
@@ -1032,25 +1051,11 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
       if(fallback)draftPlacements.push(fallback);
     }
   }
-  for(const p of placements.filter(p=>p.blocksProjectile)) {
-    const {x,y,z,radius:r}=p,model=p.visual?.act1Model;
-    if(p.projectileHull){
-      const coordinates=ring=>ring.map(q=>[q.x,q.y,q.z]);
-      addProjectileHull(mesh,p,coordinates(p.projectileHull.base),coordinates(p.projectileHull.top));
-      continue;
-    }
-    const height=model?model.solid[2]*model.scale:p.asset.startsWith('pine')?3:p.asset.startsWith('rock')?.8:1.5;
-    const outlines=p.foundations?.map(ring=>ring.map(q=>[q.x,q.y,z]))??
-      [Array.from({length:8},(_,i)=>[x+r*Math.cos(i*Math.PI/4),y+r*Math.sin(i*Math.PI/4),z-.15])];
-    for(const outline of outlines){
-      const winding=outline.reduce((sum,[a,b],i)=>{
-        const [c,d]=outline[(i+1)%outline.length];
-        return sum+a*d-b*c;
-      },0);
-      const points=winding<0?outline.toReversed():outline;
-      const top=points.map(([a,b])=>[a,b,z+height]);
-      addProjectileHull(mesh,p,points,top);
-    }
+  for(const p of placements){
+    if(!p.blocksProjectile)continue;
+    const prop=doodads[p.asset],material=sceneryMaterial(prop);
+    const shapes=memo?cachedSceneryHulls(p,prop,grid):sceneryHulls(p,prop,grid);
+    for(const [i,rings] of shapes.entries())addSceneryHull(mesh,p,material,rings,i,prop.physical?.support===true);
   }
   const packet={version:2,cte,metersPerCell:m,bounds,cameraBounds,connectors:[],bridges:[],falls,placements,
     environment,campaign,collision:readFaces(mesh),surfaces:mesh.surfaces,
@@ -1061,11 +1066,13 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
       ...(polished?{flowVersion:2,boundary:hydrology.boundary}:{}),
       generated:hydrology.generated,diagnostics:hydrology.diagnostics}}:{}),
     ...(draft?{diagnostics,draftPlacements}:{})};
+  let editorMovement;
   if(draft)Object.defineProperties(packet,{
     editorCollision:{value:collision},
     editorSupportMovement:{value:movement},
     editorPlacementCandidates:{value:placementCandidates},
-    editorMovement:{value:placements.some(p=>p.blocksMovement)?createCteMovement(packet,collision,{placementIndex}):movement},
+    editorMovement:{get:()=>editorMovement??=(placements.some(p=>p.blocksMovement)?
+      createCteMovement(packet,buildWorldCollision(packet),{placementIndex}):movement)},
     editorWaters:{value:regions},
     editorWaterfallCandidates:{value:candidates??[]}
   });

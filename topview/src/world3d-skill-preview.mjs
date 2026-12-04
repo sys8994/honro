@@ -130,7 +130,7 @@ function start(p){
     e.finishAction(true);
   };
   const angle=layout.angle??0;
-  const power=layout.power;
+  let power=layout.power;
   caster.angle=angle;caster.lastPower=power;caster.tvHeading={x:Math.cos(angle*angleRad),y:-Math.sin(angle*angleRad)};
   if(p.id==='MP04'){
     const ally=b.units.find(u=>u.id==='preview-ally');
@@ -142,8 +142,12 @@ function start(p){
   }
   if(skill.id==='O11'){
     const land=e.predict(caster,skill,angle,power,undefined,true,true).xyz;
-    if(land)setAt(world,targets[0],[land.x+.35,land.y-3.15]);
+    if(land){
+      const unit=targets[0],q=setAt(world,unit,[land.x+.35,land.y-3.15]);
+      e.placeWorldActor(unit,q,true);
+    }
   }
+  if(skill.id==='A99')power=[power,.43,.52,.64,.77].find(value=>e.predict(caster,skill,angle,value,targets[0]).unit===targets[0].id)??power;
   const pred=e.predict(caster,skill,angle,power);
   const feet=b.units.map(u=>e.actorWorld(u));
   const visible=[...feet,...pred.points.map(q=>q.xyz).filter(Boolean)];
@@ -209,8 +213,10 @@ function action(p){
   if(skill.id==='O14'){
     const eater=b.units.find(u=>u.summonKind==='eater'&&!u.dead);
     if(!p.follow&&eater&&p.age>=2.28){
-      const aim=e.bestShot(hero,p.C.SKILLS.O01,eater);
-      p.follow=fire(p,'O01',aim?.angle??0,aim?.power??.94);
+      const shot=p.C.SKILLS.O01,from=e.projectileOrigin(hero,shot,0).xyz,to=e.aimWorld(eater);
+      const angle=Math.atan2(from.y-to.y,to.x-from.x)/angleRad;
+      const power=[.48,.59,.72,.84,.94].find(value=>e.predict(hero,shot,angle,value,eater).unit===eater.id);
+      p.follow=fire(p,'O01',angle,power??.94);
     }else if(p.follow&&eater&&p.age>=4.2){
       // Let the actual expiry path release survivors after the demonstrated attack.
       b.round=Math.max(b.round,eater.summonExpires+1);

@@ -1,14 +1,15 @@
 import {actorPhysicalProfile,frictionAt,HPX_REVISION} from './hpx-parameters.mjs';
-import {applyBodyImpulse,contactImpulse,impactDamage,jumpBody,makeBody,stepBody} from './hpx-body.mjs';
+import {advanceBodyPlan,applyBodyImpulse,bodyPlanOffset,contactImpulse,finishBodyStep,impactDamage,jumpBody,makeBody,planBody,staticBodyContact} from './hpx-body.mjs';
 import {playBoundaryExit} from './cte/movement.mjs';
 
 const point=(x,y,z=0)=>({x,y,z});
 const speed=({x,y,z})=>Math.hypot(x,y,z);
 const shift=(a,b,t=1)=>point(a.x+t*b.x,a.y+t*b.y,a.z+t*b.z);
 const delta=(a,b)=>shift(a,b,-1);
+const dot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z;
+const toiEpsilon=2e-6;
 const absent=u=>u.eaterCapturedBy||u.carriedBy!==undefined||u.honroVisualOnly||
   u.honroMonsterState?.mergedInto||u.honroMonsterState?.attachedTo;
-const sameSlot=(u,body)=>body.legacy?.x===u.x&&body.legacy?.y===u.y;
 
 export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
   const {collision,scale,toLegacy}=world;
@@ -49,10 +50,9 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     else delete u.tvCteSupport;
     u.x=loc.x;
     u.y=loc.y+u.h*.5;
-    body.legacy=point(u.x,u.y);
   };
   function get(u) {
-    if(u.hpx?.version===HPX_REVISION&&sameSlot(u,u.hpx)&&(!u.hpx.dead||u.dead)){
+    if(u.hpx?.version===HPX_REVISION){
       u.hpx.dead=!!u.dead;
       return u.hpx;
     }
@@ -63,15 +63,36 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     const floor=support(position.x,position.y,position.z+.005);
     if(floor&&Math.abs(floor.z-position.z)<=.005){body.ground=floor;body.safe={...position};}
     if(!u.dead&&(flightActive(u)||u.summonFloating))body.target={...position};
-    body.legacy=point(u.x,u.y);
     u.vx=u.vy=0;
     return body;
   }
 
+  function place(u,position,teleport=false) {
+    const body=get(u);
+    body.position={...position};
+    const floor=support(position.x,position.y,position.z+.005);
+    body.ground=floor&&Math.abs(floor.z-position.z)<=.005?floor:null;
+    if(body.ground)body.safe={...position};
+    if(teleport){body.velocity=point(0,0);body.pull=null;body.cause=null;}
+    if(body.target)body.target={...position};
+    body.quiet=0;body.passive=false;body.window=[];body.recent=null;
+    write(u,body);
+  }
+
+  function flyTo(u,goal){
+    const body=get(u),from=body.position;
+    if(u.dead||!profile(u).invMass)return false;
+    const hit=sweepActor(engine.actorShape(u,from),from,goal);
+    const target=hit?shift(from,delta(goal,from),Math.max(0,hit.t-.02/Math.max(.02,speed(delta(goal,from))))):goal;
+    if(!body.target||speed(delta(body.target,target))>.01){body.target={...target};body.quiet=0;}
+    return speed(delta(target,from))>.04||speed(body.velocity)>.08;
+  }
+
   function sweepActor(shape,from,to) {
-    const origin=shape.origin;
-    const a=shift(from,{x:0,y:0,z:.001}),b=shift(to,{x:0,y:0,z:.001});
-    let result=engine.sweepTerrain(a,b,0,solid);
+    const origin=shape.origin??from;
+    const travel=delta(to,from);
+    let result=engine.sweepTerrain(from,to,0,face=>solid(face)&&
+      !(face.landable&&face.n.z>0&&dot(travel,face.n)>0));
     if(bounds){
       const border=playBoundaryExit(bounds,from,to,shape.radius);
       if(border&&(!result||border.t<result.t))result={...border,kind:'boundary',surfaceId:'boundary'};
@@ -114,22 +135,26 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
   }
 
   function advance(dt) {
-    const rows=[],rushes=new Map(engine.b.projectiles.filter(p=>p.body&&p.xyz).map(p=>[p.owner,p.xyz]));
+    const rows=[],rushes=new Set(engine.b.projectiles.filter(p=>p.body&&p.xyz).map(p=>p.owner));
     for(const u of engine.b.units){
       if(absent(u))continue;
       const prop=profile(u);
-      const body=get(u),rush=rushes.get(u.id);
+      const body=get(u);
       if(body.removed)continue;
-      if(rush){
-        body.position=point(rush.x,rush.y,rush.z);
-        body.velocity=point(rush.vx,rush.vy,rush.vz);
-        body.ground=null;
-        body.rush=true;
-        body.quiet=0;
-        continue;
-      }
+      if(rushes.has(u.id))continue;
       if(body.rush)delete body.rush;
-      const start=body.position,input=intent.get(u.id);
+      const start=body.position;
+      const shiftOrder=!u.dead&&body.shift;
+      if(shiftOrder){
+        const remaining=delta(shiftOrder.goal,start),distance=Math.hypot(remaining.x,remaining.y);
+        if(distance<.025||shiftOrder.left<=0||body.blocked>12)delete body.shift;
+        else {
+          const v=Math.min(shiftOrder.speed,distance*5)/distance;
+          if(!intent.has(u.id))intent.set(u.id,{velocity:point(remaining.x*v,remaining.y*v),payment:distance*scale,free:true});
+          shiftOrder.left-=dt;
+        }
+      }
+      const input=intent.get(u.id);
       const pull=u.dead?null:body.pull;
       if(input&&u.jumping&&!body.ground)prop.accel*=jumpTravelScale(u)/jumpHeightScale(u);
       if(input&&u.aiMove?.lureStakeId!==undefined)prop.accel=Math.min(prop.accel,3);
@@ -146,17 +171,18 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
           target.x=Math.min(bounds[2],Math.max(bounds[0],target.x));
           target.y=Math.min(bounds[3],Math.max(bounds[1],target.y));
         }
-        const block=engine.sweepTerrain(start,target,.22,solid);
-        if(block)Object.assign(target,shift(start,delta(target,start),Math.max(0,block.t-.01)));
       }
       const moving=prop.invMass&&(input||pull||body.recoil>0||body.quiet<.25||speed(body.velocity)>.001||!body.ground&&(!target||speed(delta(start,target))>.04));
       const shape=engine.actorShape(u,start);
       shape.origin=start;
       const geometry={support,sweep:(from,to)=>sweepActor(shape,from,to)};
-      const row={u,body,prop,shape,geometry,start,moving,previous:{x:u.x,y:u.y}};
+      if(target&&input){
+        const block=geometry.sweep(start,target);
+        if(block)Object.assign(target,shift(start,delta(target,start),Math.max(0,block.t-.02)));
+      }
+      const row={u,body,prop,shape,geometry,start,moving,velocity:body.velocity,input,target,path:0,previous:{x:u.x,y:u.y}};
       if(moving){
-        const wasGrounded=body.ground;
-        const climbed=input&&body.recoil===0&&!target&&stepEntrance(body,shape,prop,input.velocity,dt);
+        row.climbed=input&&body.recoil===0&&!target&&stepEntrance(body,shape,prop,input.velocity,dt);
         const wish=pull?delta(pull.at,start):input?.velocity;
         if(pull){
           const distance=speed(wish);
@@ -164,38 +190,23 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
           wish.x*=rate;wish.y*=rate;wish.z*=rate;
           pull.left-=dt;
         }
-        if(!climbed)stepBody(body,prop,geometry,dt,{intent:wish,target:pull?null:target,forced:!!pull,onContact(energy,hit,normalSpeed){
-          if(hit.normal.z<.25)C.gearWallContact(engine,u,hit.normal);
-          if(hit.supporting&&hit.normal.z>.1&&(!wasGrounded||normalSpeed>1)){
-            body.landing=true;
-          }
-          damage(u,body,prop,energy,hit);
-        }});
-        body.passive=false;
-        if(body.drift>=.25&&body.ground){
-          const v=body.velocity,n=body.ground.normal,p=body.position;
-          const margin=.5+shape.radius+speed(v)+.075;
-          const lateral=Math.hypot(v.x,v.y);
-          if(lateral>1e-6){
-            const x=p.x+v.x*margin/lateral,y=p.y+v.y*margin/lateral;
-            const z=p.z-(n.x*(x-p.x)+n.y*(y-p.y))/n.z;
-            const next=support(x,y,z+.10);
-            body.passive=!!next&&next.surfaceId===body.ground.surfaceId&&Math.abs(next.z-z)<.08&&
-              !(world.movement?.waterDepthLimit!==undefined&&world.movement.waterDepth(next)>world.movement.waterDepthLimit)&&
-              !engine.sweepTerrain(shift(p,point(0,0,.15)),point(x,y,next.z+.15),shape.radius*.5,solid);
-          }
-        }
+        row.options={intent:wish,target:pull?null:target,forced:!!pull};
       }
-      if(!u.dead||body.quiet<.25)rows.push(row);
-      const deep=body.ground&&world.movement?.waterDepthLimit!==undefined&&
-        world.movement.waterDepth(body.ground)>world.movement.waterDepthLimit+.002;
-      if(prop.invMass&&(body.position.z<lowest||deep)){
-        damage(u,body,prop,Infinity,{normal:point(0,0,1),kind:deep?'water':'void'});
-        if(u.dead){body.quiet=.25;body.velocity=point(0,0);body.removed=true;}
-        else {
-          body.position={...body.safe??engine.authoredActorWorld(u)};
-          body.velocity=point(0,0);
-        }
+      if(!u.dead||moving)rows.push(row);
+    }
+    intent.clear();
+    advanceContacts(rows,dt);
+    for(const row of rows){
+      const {u,body,prop,start,velocity,moving,input,target,geometry,options,climbed,path}=row;
+      if(moving&&!climbed){
+        finishBodyStep(body,prop,geometry,dt,start,velocity,{...options,path});
+        settleMotion(row,rows,dt);
+      }
+      const deep=isDeep(body.ground),voided=body.position.z<lowest;
+      if(prop.invMass&&(voided||deep&&!u.dead)){
+        damage(u,body,prop,Infinity,{normal:point(0,0,1),kind:voided?'void':'water'});
+        if(voided&&u.dead){body.quiet=.25;body.velocity=point(0,0);body.removed=true;}
+        else if(!u.dead){body.position={...body.safe??engine.authoredActorWorld(u)};body.velocity=point(0,0);}
       }
       if(body.ground&&!deep&&body.quiet>=.25)body.safe={...body.position};
       body.locomoting=!!input&&body.recoil===0&&!!(body.ground||target);
@@ -206,31 +217,6 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
         body.blocked=travel<.001?(body.blocked??0)+1:0;
         if(travel>.001){u.moving=.14;u.tvStride=(u.tvStride||0)+travel;}
       }else if(!input)body.blocked=0;
-    }
-    intent.clear();
-
-    for(let i=0;i<rows.length;i++)for(let j=i+1;j<rows.length;j++){
-      const a=rows[i],b=rows[j];
-      if((!a.moving&&!b.moving)||!a.prop.invMass&&!b.prop.invMass||a.body.removed||b.body.removed)continue;
-      const from=delta(a.start,b.start),to=delta(a.body.position,b.body.position);
-      const as=a.shape,bs=b.shape;
-      const hit=sweepCapsule(from,to,{x:0,y:0,low:(bs.low-b.start.z)-(as.high-a.start.z),
-        high:(bs.high-b.start.z)-(as.low-a.start.z),radius:bs.radius},as.radius);
-      if(!hit)continue;
-      const response=contactImpulse(a.body.velocity,b.body.velocity,hit.normal,a.prop.invMass,b.prop.invMass);
-      if(!response)continue;
-      const cause=a.body.cause??b.body.cause;
-      for(const [row,v,energy] of [[a,response.a,response.energyA],[b,response.b,response.energyB]]){
-        if(!row.prop.invMass)continue;
-        const {u,body,prop}=row;
-        body.position=shift(row.start,delta(body.position,row.start),hit.t);
-        body.velocity=v;
-        body.quiet=0;
-        if(cause)body.cause=cause;
-        const retry=dt*(1-hit.t);
-        if(retry>1e-6)stepBody(body,prop,row.geometry,retry,{target:u.dead?null:body.target,onContact:(e,h)=>damage(u,body,prop,e,h)});
-        damage(u,body,prop,energy,{kind:'actor',normal:hit.normal});
-      }
     }
     for(const {u,body,previous} of rows){
       write(u,body);
@@ -247,13 +233,175 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
         if(jumping)engine.emit('save');
       }
     }
-    if(engine.b.phase==='flight'||engine.b.phase==='review'){
-      const diagnostics=engine.hpxDiagnostics??={unsettledSeconds:0};
-      diagnostics.unsettledSeconds=busy()?diagnostics.unsettledSeconds+dt:0;
-      if(diagnostics.unsettledSeconds>=6&&!diagnostics.longest){
-        diagnostics.longest=rows.filter(({body})=>!body.passive&&body.quiet<.25)
-          .map(({u,body})=>({id:u.id,ground:body.ground?.surfaceId,speed:speed(body.velocity)}));
+  }
+
+  const isDeep=floor=>!!floor&&world.movement?.waterDepthLimit!==undefined&&
+    world.movement.waterDepth(floor)>world.movement.waterDepthLimit+.002;
+
+  function driftSafe(row,rows,dt){
+    const {u,body,geometry,shape,velocity,target}=row,p=body.position,v=body.velocity;
+    if(!body.ground&&(!target||speed(delta(p,target))>.04))return false;
+    const a=shift(point(0,0),delta(v,velocity),1/dt);
+    const prediction=shift(shift(p,v,1.25),a,1.25**2*.5);
+    const heading=delta(prediction,p),span=Math.hypot(heading.x,heading.y);
+    const feet=body.ground;
+    if(feet){
+      const margin=.5+shape.radius;
+      const radius=span+margin;
+      for(let i=0;i<8;i++){
+        const angle=i*Math.PI*.25,dx=radius*Math.cos(angle),dy=radius*Math.sin(angle);
+        const z=p.z-(feet.normal.x*dx+feet.normal.y*dy)/feet.normal.z;
+        const floor=support(p.x+dx,p.y+dy,z+.10);
+        if(!floor||floor.surfaceId!==feet.surfaceId||Math.abs(z-floor.z)>.08||isDeep(floor))return false;
       }
+    }
+    const from=feet?shift(p,point(0,0,.04)):p;
+    const to=feet?shift(prediction,point(0,0,.04)):prediction;
+    if(geometry.sweep(from,to))return false;
+    return u.dead||!rows.some(other=>other!==row&&!other.u.dead&&
+      Math.abs(p.z-other.body.position.z)<1.4&&Math.hypot(p.x-other.body.position.x,p.y-other.body.position.y)
+        <shape.radius+other.shape.radius+span+.5);
+  }
+
+  function settleMotion(row,rows,dt){
+    const {u,body,input,geometry,target,path}=row;
+    const {time,travel,rate,accel}=body.recent;
+    const pending=body.quiet<.25&&(!!body.pull||speed(body.velocity)>.001||!body.ground);
+    const slow=path/dt<.25;
+    body.stalled=pending&&slow?(body.stalled??0)+dt:0;
+    if(body.stalled>=6){
+      if(target&&(!body.ground||!u.dead)&&speed(delta(target,body.position))>.04){
+        const at=body.position,hit=geometry.sweep(at,target);
+        const point=hit?shift(at,delta(target,at),Math.max(0,hit.t-.04)):at;
+        Object.assign(target,point);
+        body.recovery='flight-target';
+      }else if(input||body.pull){
+        if(body.pull)body.pull.left=0;
+        delete u.tvPath;
+        if(u.equipmentState)delete u.equipmentState.motion;
+        body.blocked=13;
+        body.recovery='blocked-drive';
+      }
+    }
+    const limit=body.stalled>=6?.25:.12;
+    const entry=time>=.25-toiEpsilon&&rate<=limit&&travel<=limit*.25&&accel<=.15;
+    const retained=body.passive&&rate<=(body.relaxed?.30:.18)&&accel<=.15;
+    if(body.quiet>=.25&&speed(body.velocity)>.001&&!driftSafe(row,rows,dt))body.quiet=0;
+    body.passive=!!(!input&&!body.pull&&!body.recoil&&body.quiet<.25&&(entry||retained)&&driftSafe(row,rows,dt));
+    body.relaxed=body.passive&&(limit>.12||body.relaxed===true);
+  }
+
+  function pairContact(a,b,dt) {
+    const offsetA=a.plan?.delta??point(0,0),offsetB=b.plan?.delta??point(0,0);
+    const start=delta(a.body.position,b.body.position),change=delta(offsetA,offsetB);
+    const broad=a.extent+b.extent;
+    if(Math.abs(start.x)>broad+Math.abs(change.x)||Math.abs(start.y)>broad+Math.abs(change.y))return null;
+    let earliest;
+    for(const first of a.shape.parts??[a.shape])for(const second of b.shape.parts??[b.shape]){
+      const from=shift(start,point(first.x-a.start.x-second.x+b.start.x,first.y-a.start.y-second.y+b.start.y));
+      const low=(second.low-b.start.z)-(first.high-a.start.z),high=(second.high-b.start.z)-(first.low-a.start.z);
+      const axis=point(from.x,from.y,from.z-Math.max(low,Math.min(high,from.z)));
+      const gap=speed(axis),depth=first.radius+second.radius-gap;
+      if(depth>1e-6){
+        if(!earliest||earliest.t>0||depth>(earliest.overlap??0))
+          earliest={t:0,normal:gap>1e-8?shift(point(0,0),axis,1/gap):point(-1,0),overlap:depth};
+        continue;
+      }
+      const hit=sweepCapsule(from,shift(from,change),{x:0,y:0,low,high,radius:second.radius},first.radius);
+      if(!hit||dot(change,hit.normal)>=-1e-8||earliest&&earliest.t<=hit.t)continue;
+      earliest=hit;
+    }
+    if(!earliest)return null;
+    const {normal,t}=earliest;
+    if(t===0)return {time:0,hit:earliest};
+    const plane=dot(change,normal)*t;
+    let lo=0,hi=dt;
+    for(let i=0;i<16;i++){
+      const mid=(lo+hi)/2;
+      if(dot(delta(bodyPlanOffset(a.plan,mid),bodyPlanOffset(b.plan,mid)),normal)>plane)lo=mid;
+      else hi=mid;
+    }
+    return {time:(lo+hi)/2,hit:earliest};
+  }
+
+  function separatePair(a,b,hit){
+    const inverse=a.prop.invMass+b.prop.invMass;
+    if(!inverse)return;
+    const distance=Math.min(.08,(hit.overlap??0)+.0015);
+    for(const [row,sign] of [[a,1],[b,-1]]){
+      if(!row.prop.invMass)continue;
+      const from=row.body.position;
+      const to=shift(from,hit.normal,sign*distance*row.prop.invMass/inverse);
+      const obstruction=row.geometry.sweep(from,to);
+      if(!obstruction)row.body.position=to;
+      else if(obstruction.t>0)row.body.position=shift(from,delta(to,from),Math.max(0,obstruction.t-.05));
+    }
+  }
+
+  function advanceContacts(rows,dt){
+    const active=rows.filter(row=>row.moving&&!row.climbed);
+    if(!active.length)return;
+    rows.sort((a,b)=>a.u.id<b.u.id?-1:a.u.id===b.u.id?0:1);
+    for(const row of rows)row.extent=Math.max(...(row.shape.parts??[row.shape]).map(p=>Math.hypot(p.x-row.start.x,p.y-row.start.y)+p.radius));
+    let left=dt;
+    for(let event=0;event<12&&left>toiEpsilon;event++){
+      let time=left;
+      const contacts=[];
+      function offer(at,entry){
+        if(at<time-toiEpsilon)contacts.length=0;
+        if(at<=time+toiEpsilon){time=Math.min(at,time);contacts.push(entry);}
+      }
+      for(const row of rows){
+        row.plan=row.moving&&!row.climbed?planBody(row.body,row.prop,row.geometry,left,row.options):null;
+        if(row.plan?.hit)offer(row.plan.toi,{a:row,hit:row.plan.hit,energyA:0,energyB:0});
+      }
+      for(let i=0;i<rows.length;i++)for(let j=i+1;j<rows.length;j++){
+        const a=rows[i],b=rows[j];
+        if(a.u.dead||b.u.dead||!a.plan&&!b.plan)continue;
+        const contact=pairContact(a,b,left);
+        if(contact)offer(contact.time,{a,b,hit:{...contact.hit,kind:'actor'},energyA:0,energyB:0});
+      }
+      for(const row of rows)if(row.plan){
+        advanceBodyPlan(row.body,row.plan,time);
+        row.path+=speed(delta(row.body.position,row.plan.foot));
+      }
+      left-=time;
+      if(!contacts.length)break;
+      for(const {a,b,hit} of contacts)if(b)separatePair(a,b,hit);
+      for(let pass=0;pass<6;pass++){
+        for(const contact of contacts){
+          const {a,b,hit}=contact,normal=hit.normal;
+          const response=b?contactImpulse(a.body.velocity,b.body.velocity,normal,a.prop.invMass,b.prop.invMass):
+            staticBodyContact(a.body,a.prop,a.geometry,hit,pass===0);
+          if(!response)continue;
+          contact.energyA+=response.energyA;
+          contact.energyB+=response.energyB;
+          contact.speed=Math.max(contact.speed??0,response.speed);
+          if(!b)continue;
+          const incomingA=-dot(a.body.velocity,normal),incomingB=dot(b.body.velocity,normal);
+          const cause=incomingA>=incomingB?(a.body.cause??b.body.cause):(b.body.cause??a.body.cause);
+          for(const [row,velocity] of [[a,response.a],[b,response.b]]){
+            if(!row.prop.invMass)continue;
+            row.body.velocity=velocity;
+            row.body.quiet=0;
+            row.body.passive=false;
+            row.moving=true;
+            if(cause)row.body.cause=cause;
+          }
+        }
+      }
+      for(const {a,b,hit,energyA,energyB,speed} of contacts){
+        if(!b&&speed){
+          if(hit.normal.z<.25)C.gearWallContact(engine,a.u,hit.normal);
+          if(hit.supporting&&hit.normal.z>.1)a.body.landing=true;
+        }
+        damage(a.u,a.body,a.prop,energyA,hit);
+        if(b)damage(b.u,b.body,b.prop,energyB,hit);
+      }
+    }
+    if(left>toiEpsilon){
+      const diagnostics=engine.hpxDiagnostics??={};
+      diagnostics.residual=left;
     }
   }
 
@@ -305,9 +453,9 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       if(u.equipmentState?.motion||u.airborne)return true;
       const b=u.hpx;
       if(!b||b.removed||!profile(u).invMass)return false;
-      if(b.pull)return true;
-      if(engine.b.phase==='enemy'&&u.id===engine.b.active&&b.locomoting&&b.recoil===0&&
-        (b.ground||b.target&&!u.dead)&&(u.aiMove||u.tvPath?.length))return false;
+      if(b.pull||b.shift)return true;
+      if(engine.b.phase==='enemy'&&u.id===engine.b.active&&b.locomoting&&b.recoil===0&&!b.cause&&
+        (b.ground||b.target&&!u.dead))return false;
       if(b.quiet>=.25||b.passive)return false;
       return !b.ground&&(u.dead||!b.target||speed(delta(b.position,b.target))>.04)||speed(b.velocity)>.001;
     });
@@ -317,6 +465,17 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     if(absent(u)||!profile(u).invMass)return false;
     const body=get(u);
     body.pull={at,attack,owner,left:.65};
+    body.quiet=0;
+    return true;
+  }
+
+  function shiftTo(u,goal){
+    const body=get(u),property=profile(u);
+    if(!body.ground||!property.invMass||!goal)return false;
+    const distance=speed(delta(goal,body.position));
+    if(distance<.012)return false;
+    const rate=Math.max(1,Math.min(3.4,u.walkSpeed/scale));
+    body.shift={goal,speed:rate,left:distance/rate+.42};
     body.quiet=0;
     return true;
   }
@@ -339,17 +498,27 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     return response.a;
   }
 
-  function landRush(u,position,velocity){
+  function rushPose(u,position){
+    const body=get(u);
+    body.position=point(position.x,position.y,position.z);
+    body.velocity=point(position.vx,position.vy,position.vz);
+    body.ground=null;body.rush=true;body.quiet=0;
+    write(u,body);
+  }
+
+  function landRush(u,position,velocity,hit,cause){
     const body=get(u),floor=support(position.x,position.y,position.z+.006);
     const prop=profile(u);
     body.position={...position};
     body.ground=floor&&Math.abs(floor.z-position.z)<.007?floor:null;
-    const impulse=body.ground&&contactImpulse(velocity,point(0,0),floor.normal,prop.invMass);
+    const contact=hit??body.ground;
+    const impulse=contact&&contactImpulse(velocity,point(0,0),contact.normal,prop.invMass);
     body.velocity=impulse?.a??velocity;
+    if(cause)body.cause=cause;
     body.quiet=0;
     delete body.rush;
     write(u,body);
-    if(impulse)damage(u,body,prop,impulse.energyA,floor);
+    if(impulse)damage(u,body,prop,impulse.energyA,contact);
   }
 
   function merge(u,parts){
@@ -377,7 +546,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     }
   }
 
-  return {get,advance,jump,jumpCost,orderMotion,busy,profile,routeHazard,pull,rushContact,landRush,merge,split,
+  return {get,place,flyTo,advance,jump,jumpCost,orderMotion,busy,profile,routeHazard,pull,shiftTo,sweepActor,rushContact,rushPose,landRush,merge,split,
     impulse(u,j,cause){
       if(absent(u)||speed(j)===0)return;
       if(u.equipmentState){delete u.equipmentState.motion;delete u.equipmentState.landingRetreat;}

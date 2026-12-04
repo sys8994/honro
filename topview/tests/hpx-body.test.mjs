@@ -85,6 +85,27 @@ test('HPX uses approach velocity on landing and preserves separating impulse',()
   assert.equal(contactImpulse(vec(0,0,1),vec(),vec(0,0,1),.01),null);
 });
 
+test('sub-centimetre approach to a new contact cannot bypass impact at either physics rate',()=>{
+  const packet=buildCtePacket(createMap({width:4,height:4,cellMeters:1,material:'path'}));
+  const {collision}=createWorldCombat(cteRuntimeMap(packet),packet);
+  const baked={support:collision.support,sweep:(from,to)=>collision.sweep(from,to)};
+  const heights=Array.from({length:251},(_,i)=>i*.09983).concat(19.620,19.622,19.625,20,25).sort((a,b)=>a-b);
+  for(const world of [plane(),baked])for(const dt of [1/30,1/60]){
+    let last=-1;
+    for(const h of heights){
+      const body=makeBody(vec(2,2,h));
+      const hits=[];
+      for(let step=0;step<3/dt;step++)stepBody(body,profile(),world,dt,{onContact:e=>hits.push(e)});
+      near(hits[0]??0,h*HPX_GRAVITY,.04);
+      assert.ok(hits.length<=1,`${h}m / ${dt}: ${hits}`);
+      const hp=impactDamage(100,hits[0]??0);
+      assert.ok(hp>=last,`${h}m / ${dt}: ${last} → ${hp}`);
+      near(hp,impactDamage(100,h*HPX_GRAVITY),1);
+      last=hp;
+    }
+  }
+});
+
 test('the airborne controller restores a living body, while the same corpse falls',()=>{
   const base={...profile(),flight:{omega:4,accel:40}};
   const alive=makeBody(vec(0,0,7),vec(3)),dead=structuredClone(alive);
@@ -96,6 +117,57 @@ test('the airborne controller restores a living body, while the same corpse fall
   }
   near(displacement,3/(Math.E*4),.04);
   near(dead.position.z,7-HPX_GRAVITY/2,.001);
+});
+
+test('world contacts propagate through four bodies independently of the source array order',()=>{
+  const packet=buildCtePacket(createMap({width:9,height:6,cellMeters:1}));
+  const world=createWorldCombat(cteRuntimeMap(packet),packet);
+  const run=order=>{
+    const units=order.map(i=>({id:String(i),cls:'archer',side:1,x:(2+i*.51)*world.scale,y:3*world.scale+50,
+      h:100,hp:400,maxHp:400}));
+    const engine={b:{honroStage:1,units,projectiles:[]},combat3d:world,
+      authoredActorWorld:u=>vec(2+Number(u.id)*.51,3,2),
+      actorShape:(_u,p)=>({x:p.x,y:p.y,low:p.z+.3,high:p.z+1.3,radius:.25}),
+      sweepTerrain:(...args)=>world.collision.sweep(...args),emit(){},fx(){},hurt(){assert.fail('No damaging energy in the low-speed chain');}};
+    const bodies=createWorldBodies(engine,{passiveRank:()=>0,gearWallContact(){}},world,()=>false,sweepCapsule);
+    bodies.impulse(units.find(u=>u.id==='0'),vec(78*8),{owner:'p-archer',skill:'A05'});
+    for(let i=0;i<4;i++)bodies.advance(1/30);
+    return units.sort((a,b)=>a.id.localeCompare(b.id)).map(u=>u.hpx);
+  };
+  const ordered=run([0,1,2,3]);
+  assert.deepEqual(run([3,1,0,2]),ordered);
+  near(ordered.reduce((sum,b)=>sum+b.velocity.x,0),8,1e-6);
+  assert.ok(ordered[3].velocity.x>1);
+  assert.ok(ordered.reduce((sum,b)=>sum+b.velocity.x**2,0)<25);
+  assert.equal(ordered[3].cause.owner,'p-archer');
+});
+
+test('a same-step wall and body contact resolves without freezing the island',()=>{
+  const map=createMap({width:9,height:6,cellMeters:1});
+  for(let y=0;y<=6;y++)for(let x=5;x<=9;x++)map.terrain.heights[y*10+x]=3;
+  for(let y=0;y<6;y++)map.terrain.cliffEdges.push({axis:'y',x:5,y});
+  for(let y=0;y<=6;y++)map.terrain.splitVertices.push({x:5,y,cellX:4,cellY:Math.min(y,5),z:0});
+  const packet=buildCtePacket(map),world=createWorldCombat(cteRuntimeMap(packet),packet);
+  const scenario=reverse=>{
+    const a={id:'a',cls:'archer',side:1,h:100,hp:400,maxHp:400};
+    const b={...a,id:'b'},units=reverse?[b,a]:[a,b],hits=[];
+    const engine={b:{honroStage:1,units,projectiles:[]},combat3d:world,
+      authoredActorWorld:u=>vec(u===a?4.18:4.675,3,0),
+      actorShape:(_u,p)=>({x:p.x,y:p.y,low:p.z+.27,high:p.z+1.3,radius:.25}),
+      sweepTerrain:(...args)=>world.collision.sweep(...args),emit(){},fx(){},landUnit(){},
+      hurt(u,amount,owner){hits.push([u.id,amount,owner]);u.hp-=amount;}};
+    const bodies=createWorldBodies(engine,{passiveRank:()=>0,gearWallContact(){}},world,()=>false,sweepCapsule);
+    bodies.impulse(a,vec(78*13),{owner:'p-archer',skill:'A05'});
+    const before=.5*13**2;
+    bodies.advance(1/30);
+    const velocity=[a,b].map(u=>u.hpx.velocity.x);
+    assert.ok(.5*velocity.reduce((sum,v)=>sum+v*v,0)<before);
+    for(let i=0;i<90;i++)bodies.advance(1/30);
+    assert.equal(bodies.busy(),false);
+    assert.ok(b.hpx.position.x<4.751);
+    return {velocity,position:[a,b].map(u=>u.hpx.position),hits};
+  };
+  assert.deepEqual(scenario(false),scenario(true));
 });
 
 test('sloped impacts use the normal speed and low-friction surfaces can slide at low angles',()=>{

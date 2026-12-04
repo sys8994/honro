@@ -39,10 +39,11 @@ function triggerStake(e:Engine,z:Stake,nearby:Unit[],p:Projectile,boost:number){
   const x=z.x,y=(b as any).honroTopview?z.y:z.y-20,radius=stakeRanges(e,z).effect;
   e.fx('burst',x,y,p.color,radius);e.fx('ring',x,y,p.color,radius);if(!audio)e.emit('sound',{name:'hit',value:radius});
   for(const u of b.units){
-   if(u.dead||z.usedRounds[u.id]===b.round)continue;
+   if(u.dead&&!e.usesWorldPhysics||z.usedRounds[u.id]===b.round)continue;
    const d=e.spatialStakeDistance(u,z,radius+u.r)??Math.hypot(u.x-x,u.y-u.h*.45-y);if(d>=radius+u.r)continue;
-   z.usedRounds[u.id]=b.round;e.hurt(u,z.damage*(.42+.58*(1-clamp(d/radius,0,1))),z.owner,false,p,{x,y});
-   if(!u.dead&&z.damage>15)e.impulse(u,Math.sign(u.x-x||1)*(1-d/(radius+u.r))*95,-45);
+   z.usedRounds[u.id]=b.round;
+   if(!u.dead)e.hurt(u,z.damage*(.42+.58*(1-clamp(d/radius,0,1))),z.owner,false,p,{x,y});
+   if(!e.worldStakeImpact(u,p,z,radius)&&!u.dead&&z.damage>15)e.impulse(u,Math.sign(u.x-x||1)*(1-d/(radius+u.r))*95,-45);
   }
   for(const u of fresh)z.usedRounds[u.id]=b.round;
   for(const t of [...b.terrain]){if(t.broken||t.hp>=9999)continue;const d=Math.hypot(x-clamp(x,t.x,t.x+t.w),y-clamp(y,Math.min(t.y,t.y+(t.slope||0)),t.y+t.h));if(d<radius)e.damageTerrain(t,z.damage*(SKILLS[z.skill]?.terrain||1)*(.5+.5*(1-d/radius)),0,z.owner);}

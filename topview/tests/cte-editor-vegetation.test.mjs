@@ -66,7 +66,10 @@ test('pine extension is independent of brush variation and preserves the saved s
   const after=buildCtePacket(loadCteMap(serializeCteMap(map)),catalog);
   const [parent]=after.placements;
   assert.equal(parent.trunkExtension,1.25);
-  assert.deepEqual(cteRevisionPayload(after),cteRevisionPayload(before));
+  const ground=packet=>cteRevisionPayload({...packet,collision:{...packet.collision,
+    surfaces:packet.collision.surfaces.filter(surface=>surface.kind!=='prop')}});
+  assert.deepEqual(ground(after),ground(before));
+  assert.notDeepEqual(cteRevisionPayload(after),cteRevisionPayload(before));
   for(const local of [[.1,.2,.3],[.1,1,.3],[.1,3,.3]]){
     const world=mountWorld(parent,local),untouched=mountWorld(before.placements[0],local);
     assert.deepEqual([world.x,world.y],[untouched.x,untouched.y]);

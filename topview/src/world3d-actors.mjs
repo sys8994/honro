@@ -299,7 +299,7 @@ class WorldActors extends ActorMotion {
       if(!u.dead)this.departures.delete(u.id);
       const remains=scene?.cutscene?.card.id==='08-2'&&u.id==='boss';
       const departed=u.dead&&seconds-this.departures.get(u.id)>1.45;
-      if(departed&&!remains)continue;
+      if(u.hpx?.removed||departed&&!remains&&!e.usesWorldPhysics)continue;
       const kind=modelKind(u,b);
       if(!kind||!this.manifest[kind]&&!staticModels.has(kind))throw Error(`Missing campaign 3D actor for ${u.id} (${kind})`);
       if(!this.models.has(kind)){
@@ -463,7 +463,8 @@ class WorldActors extends ActorMotion {
       const reuseIdle=surface&&idle?.surface===surface&&entry.sample?.clip==='Idle'&&!entry.poseTransition&&
         entry.tick===Math.floor(now*18+entry.stagger)&&idle.position.equals(at)&&
         idle.rotation.equals(entry.root.quaternion)&&idle.scale===scale;
-      if(!reuseIdle)this.setPose(entry,subject,now,!acting&&!!aim?.axis&&aim.weight>0);
+      const frozenDeath=departed&&subject.clip==='Death'&&entry.sample?.clip==='Death'&&entry.sample.phase>=.999&&!entry.poseTransition;
+      if(!reuseIdle&&!frozenDeath)this.setPose(entry,subject,now,!acting&&!!aim?.axis&&aim.weight>0);
       let strike;
       if(locomotion){
         if(!reuseIdle){

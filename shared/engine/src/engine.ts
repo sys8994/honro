@@ -64,6 +64,7 @@ export interface Collision {
     n: Vec;
     terrain?: Terrain;
     unit?: Unit;
+    corpse?: Unit;
 }
 // The policy and ray receipt stay local to the enemy's new campaign battle.
 type SmallRoost={v:1;kind:'east-rock-watch';revealed:boolean};
@@ -414,6 +415,7 @@ export class Engine {
     spatialLinkClear(a:Unit,b:Unit){return true;}
     spatialSummonWalk(u:Unit,target:Unit,stop:number,dt:number):boolean|undefined{return undefined;}
     spatialSummonDrift(u:Unit,x:number,y:number):boolean|undefined{return undefined;}
+    placeWorldActor(_u:Unit,_at:Vec,_teleport=false){return false;}
     spatialDefendLink(a:Unit,b:Unit){return this.spatialLinkClear(a,b);}
     spatialEarthSupport(u:Unit):Vec['xyz']{return undefined;}
     spatialEarthPullAllowed(u:Unit,anchor:Vec){return true;}
@@ -1412,15 +1414,15 @@ export class Engine {
                 if (e.side === 1 && !e.dead && Math.hypot(e.x - p.x, e.y - e.h * .5 - impactY) < p.blast + e.r) {
                     if (['slam', 'quake', 'lift', 'vault'].includes(p.mode) || e.id === p.directId && Math.hypot(p.vx, p.vy) > 680)
                         this.stun(e,p.owner);
-                    this.impulse(e, Math.sign(e.x - p.x || u.facing) * (p.mode === 'quake' ? 340 : 150), -105,p);
+                    if(!this.usesWorldPhysics)this.impulse(e, Math.sign(e.x - p.x || u.facing) * (p.mode === 'quake' ? 340 : 150), -105,p);
                 }
         }
         if(equippedRank(u,'SP01')){const rank=equippedRank(u,'SP01'),reach=p.blast+65+rank*25;for(const e of this.actors(1))if(Math.hypot(e.x-p.x,e.y-e.h*.5-impactY)<reach){this.impulse(e,Math.sign(p.x-e.x)*(100+rank*40),-90);}this.fx('ring',p.x,impactY,'#d6c4a6',reach);}
-        if (p.mode === 'quake')
+        if (!this.usesWorldPhysics&&p.mode === 'quake')
             for (const e of this.b.units)
                 if (e.id !== u.id && !e.dead && this.attackAllows(e,p.owner,p) && dist({ x: e.x, y: e.y - e.h * .5 }, { x: p.x, y: impactY }) < p.blast + 20)
                     this.impulse(e, Math.sign(e.x - p.x || 1) * 260, -150,p);
-        if (p.mode === 'lift')
+        if (!this.usesWorldPhysics&&p.mode === 'lift')
             for (const e of this.b.units)
                 if (e.side !== u.side && !e.dead && this.attackAllows(e,p.owner,p) && Math.abs(e.x - p.x) < p.blast)
                     this.impulse(e, Math.sign(e.x - p.x || 1) * 100, -330,p);
@@ -1607,8 +1609,8 @@ export class Engine {
         if(t.index>=t.queue.length){b.active=t.returnActive;delete b.summonTurn;b.reviewFocus=undefined;
             if(t.practice){this.resetPractice();}else if(t.afterActor)this.advanceAfterAction();else this.completeTeamTransition();return;}
         const u=this.unit(t.queue[t.index]);if(!u||u.dead){t.index++;t.stage='approach';t.elapsed=0;t.start=undefined;t.destination=undefined;return;}
-        b.active=u.id;const kind=u.summonKind||'stalker',owner=u.summonOwner?this.unit(u.summonOwner):undefined,cfg=kind==='lantern'&&owner&&playerRangeApplies(owner,SKILLS.O12)?{...SUMMON_TUNING[kind],reach:PLAYER_LANTERN_RANGE.reach}:SUMMON_TUNING[kind],groundBound=!u.enthrall&&(kind==='stalker'||kind==='warden');
-        if(groundBound&&u.summonFloating){
+        b.active=u.id;const kind=u.summonKind||'stalker',owner=u.summonOwner?this.unit(u.summonOwner):undefined,cfg=kind==='lantern'&&owner&&playerRangeApplies(owner,SKILLS.O12)?{...SUMMON_TUNING[kind],reach:PLAYER_LANTERN_RANGE.reach}:SUMMON_TUNING[kind],groundBound=u.enthrall?this.usesWorldPhysics&&!flyingEnemy(u):kind==='stalker'||kind==='warden';
+        if(groundBound&&u.summonFloating&&!this.usesWorldPhysics){
             // Restore a spirit saved during the former airborne approach to nearby ground.
             for(const offset of [0,20,-20,40,-40,80,-80,160,-160]){
                 const x=clamp(u.x+offset,30,b.width-30),support=this.surface(x,u.y-80,b.height+120);
@@ -1642,8 +1644,9 @@ export class Engine {
                 progress=remaining>3&&Math.abs(u.x-before)>0.1&&u.moveLeft>0?0:1;
             }else{
                 const x=a.x+(d.x-a.x)*progress,y=a.y+(d.y-a.y)*progress;
-                const drift=this.spatialSummonDrift(u,x,y);
+                const drift=this.usesWorldPhysics?this.spatialSummonDrift(u,d.x,d.y):this.spatialSummonDrift(u,x,y);
                 if(drift===undefined){u.x=x;u.y=y;}
+                else if(this.usesWorldPhysics)progress=drift?0:1;
                 else if(!drift)progress=1;
             }
             u.vx=u.vy=0;
@@ -1668,7 +1671,8 @@ export class Engine {
                     const from=this.damageAim(u),to=this.damageAim(target);
                     if(kind==='charger'){
                         const dx=target.x-u.x,dy=target.y-target.h*.5-center.y,len=Math.hypot(dx,dy)||1;
-                        if(from.xyz&&to.xyz)this.impulse(target,350*dx/len,350*dy/len);
+                        if(this.usesWorldPhysics)this.worldPatternImpulse(target,u,'summonCharge',false);
+                        else if(from.xyz&&to.xyz)this.impulse(target,350*dx/len,350*dy/len);
                         else this.impulse(target,Math.sign(dx||u.facing)*350,-160);
                     }
                     this.emit('fx',{name:'line',x:center.x,y:center.y,x2:target.x,y2:target.y-target.h*.5,color:'#caa8e6',size:8,
@@ -1677,11 +1681,12 @@ export class Engine {
             }
             const exposed=b.projectiles.some(p=>p.owner===u.id)||Object.values(b.reviewDamage||{}).some(d=>d>0);
             const worldReview=(this as any).usesWorldCombat&&!(this as any).previewing&&!(this as any).isolatedSkillPreview;
-            if(worldReview&&exposed&&this.visualReviewManaged)t.visualReview=true;
-            u.anim=.75;t.stage='wait';t.elapsed=0;t.hold=t.visualReview?1:worldReview&&exposed?WORLD_ACTION_REVIEW_SECONDS:ACTION_REVIEW_SECONDS;
+            if(!this.usesWorldPhysics&&worldReview&&exposed&&this.visualReviewManaged)t.visualReview=true;
+            u.anim=.75;t.stage='wait';t.elapsed=0;t.hold=this.usesWorldPhysics?this.actionReviewSeconds():t.visualReview?1:worldReview&&exposed?WORLD_ACTION_REVIEW_SECONDS:ACTION_REVIEW_SECONDS;
             this.emit('change');this.emit('save');
         }
         if(t.stage==='wait'){
+            if(this.usesWorldPhysics&&this.actionMotionPending()){t.hold=this.actionReviewSeconds();return;}
             if(b.projectiles.length||t.visualReview&&this.visualReviewManaged&&this.visualReviewSilence<2)return;
             t.hold-=dt;if(t.hold>0)return;
             delete t.visualReview;
@@ -1898,7 +1903,8 @@ export class Engine {
                 const d = dist({ x: t.x, y: t.y - t.h * .5 }, p);
                 if (d < p.blast) {
                     this.hurt(t, p.damage, p.owner, false, p);
-                    this.impulse(t, (p.x - t.x) * 2.5, -Math.min(200, Math.abs(p.x - t.x)));
+                    if(this.usesWorldPhysics)this.worldMotionPull(u,t,p);
+                    else this.impulse(t, (p.x - t.x) * 2.5, -Math.min(200, Math.abs(p.x - t.x)));
                 }
             }
             this.fx('ring', p.x, p.y, p.color, p.blast);
@@ -1936,9 +1942,9 @@ export class Engine {
                     target.shield = Math.max(0, target.shield - 30);
                 this.hurt(target, p.damage, p.owner, true, p, h);
                 p.hit.push(target.id);
-                if (p.mode === 'push' || p.mode === 'shieldthrow')
+                if (!this.usesWorldPhysics&&(p.mode === 'push' || p.mode === 'shieldthrow'))
                     this.impulse(target, Math.sign(p.vx) * (p.mode === 'push' ? 280 : 140), -130,p);
-                if (p.mode === 'pull')
+                if (!this.usesWorldPhysics&&p.mode === 'pull')
                     this.impulse(target, Math.sign(u.x - target.x) * 250, -95,p);
                 if (p.mode === 'bind')
                     {keeperBindingReplaced(target);target.bound = Math.max(target.bound, 1);}
@@ -2344,6 +2350,8 @@ export class Engine {
     driveWorldFlight(_u:Unit,_target:Vec,_dt:number){return false;}
     driveWorldGear(_u:Unit,_target:Vec,_dt:number){return false;}
     worldPatternImpulse(_u:Unit,_source:Unit,_kind:string,_inward:boolean){return false;}
+    worldPatternStride(_u:Unit,_dir:number,_distance:number){return 0;}
+    worldStakeImpact(_u:Unit,_p:Projectile,_z:NonNullable<Battle['stakes']>[number],_radius:number){return false;}
     mergeWorldBodies(_u:Unit,_parts:Unit[]){}
     splitWorldBodies(_u:Unit,_parts:Unit[]){}
     stepUnits(dt: number) {
@@ -2528,6 +2536,7 @@ export class Engine {
             return true;
     }
     settleBusy() { return this.b.units.some(u => !u.dead && !u.eaterCapturedBy && !u.honroMonsterState?.mergedInto && !u.honroMonsterState?.attachedTo && !u.fixed && (u.enemyPush || u.equipmentState?.motion || u.airborne || u.jumping || u.platformDrop?.phase==='prepare' || Math.abs(u.vx) > 3 || Math.abs(u.vy) > 3)); }
+    actionMotionPending(){const b=this.b;return !!(b.projectiles.length||b.volley||b.units.some(u=>!u.dead&&(u.meleeAction||u.beastAction))||keeperCastBusy(b)||this.settleBusy());}
     applyZones(u: Unit) { for (const w of this.b.waters)
         if (w.kind === 'lava' && u.x > w.x && u.x < w.x + w.w && u.y >= w.y - 9 && u.y < w.y + w.depth + 20)
             this.hurt(u, Math.round(u.maxHp * .10), ''); for (const z of this.b.zones) {
@@ -2941,7 +2950,9 @@ export class Engine {
         if(b.phase==='review'){
             if(this.usesWorldPhysics){
                 this.stepUnits(dt);
-                if(this.settleBusy()){b.reviewLeft=this.actionReviewSeconds();return;}
+                this.stepVolley(dt);
+                for(const p of [...b.projectiles])if(b.projectiles.includes(p))this.stepProjectile(p,dt);
+                if(this.actionMotionPending()){b.reviewLeft=this.actionReviewSeconds();return;}
                 this.consumeActionReview(dt);return;
             }
             if(!b.visualReview||!this.waitForVisualReview(dt))this.consumeActionReview(dt);
@@ -2979,7 +2990,7 @@ export class Engine {
             for (const p of [...b.projectiles])
                 if (b.projectiles.includes(p))
                     this.stepProjectile(p, dt);
-            if (!b.projectiles.length && !b.volley && !b.units.some(u=>u.meleeAction||u.beastAction) && !keeperCastBusy(b) && !this.settleBusy())
+            if(!this.actionMotionPending())
                 b.resolveAge += dt;
             else
                 b.resolveAge = 0;
@@ -2991,7 +3002,7 @@ export class Engine {
             if(aiming?.aiAim)aiming.aiAim.age+=dt;
             this.enemyAction();
         }
-        else if (b.phase === 'transition' && b.turnAge > .16 && !this.settleBusy())
+        else if (b.phase === 'transition' && b.turnAge > .16 && !(this.usesWorldPhysics?this.actionMotionPending():this.settleBusy()))
             this.switchTeam();
         else if (b.phase === 'aim' && this.counter % Math.max(1,Math.round(.25/dt)) === 0)
             this.checkEnd();
