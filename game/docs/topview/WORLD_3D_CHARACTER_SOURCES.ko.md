@@ -237,3 +237,21 @@ sheet sha256:    fc85be658ed0d11cff183629c121b0fbf05dfd719bdd8ea9b97685500c03eb8
 - `cutscene-poses.mjs`에는 이미 활의 양팔 IK와 pelvis 진폭 완화가 있다. IK가 없다고 보고하지 않는다. 실제 고도 조준과 발별 지형 접촉 보정이 완성됐다는 뜻도 아니다.
 
 이 자료는 다음 에이전트가 같은 웹 조사와 파일 탐색을 반복하지 않게 하는 입력이다. 배포 파일이 바뀌거나 실제 구현에서 호환성 문제가 드러나면 해당 항목만 갱신한다.
+
+
+## 7. V3 모션 원천 및 라이선스 확인 (2026-12-05)
+
+공식 사이트/라이선스·서비스 약관을 확인한 기록이다. 아래 신규 파일의 실제 취득·리타기팅·품질 시험을 완료한 것이 아니다. 기존 무료 UAL1/2 Standard 및 KayKit Free1.1 파일 검증 기록은 유효하다.
+
+| 원천 | 공식 확인 범위 및 채택 조건 |
+|---|---|
+| [KinemIQ Bow Aim](https://kinemiq.app/animations/bow-aim/), [Aim Up](https://kinemiq.app/animations/bow-aim-up/), [Aim Down](https://kinemiq.app/animations/bow-aim-down/), [Nock an Arrow](https://kinemiq.app/animations/bow-nock-an-arrow/), [Shoot](https://kinemiq.app/animations/bow-shoot/), [Rapid Shooting](https://kinemiq.app/animations/bow-rapid-shooting/) | 개별 페이지 CC0 표기, 원천 Quaternius UAL2. 실제 파일/출처/판본의 권리를 확인한다. [Sources](https://kinemiq.app/sources/) 및 [Terms §§2,3,6,7](https://kinemiq.app/terms/)에 따르면 export는 계정 필요, 수정하지 않은 무료 클립은 무료로 export 가능, Studio 편집/생성은 별도 quota. 제3자 공개 라이선스의 허용 범위는 존중하나 서비스 구성/편집 결과·라이브러리의 독립 배포 제한이 있다. 원본 무료 클립 및 Blender 로컬 수정 우선; 재배포 범위 불명확하면 공개 원천/자산에 넣지 않는다. 계정·결제·quota 우회 금지. |
+| [100STYLE](https://www.ianxmason.com/100style/) | CC BY 4.0. 실제 배우 모션, 보행/달리기/전환 등에 활용. 저작자, 출처, license URL, 변경 사항 및 제공된 고지 유지. |
+| [ACCAD Open Motion Project](https://accad.osu.edu/research/motion-lab/mocap-system-and-data) | CC BY 3.0 Unported. 해당 프로젝트 데이터의 권리이며 다른 부속 자료까지 자동 적용하지 않는다. |
+| [CMU](https://mocap.cs.cmu.edu/) | 상업 제품 포함 허용, 원시/변환 모션 데이터 자체의 직접 재판매 금지. 정확한 재배포 조건 재확인 및 고지 후만 채택. CC0로 재표기하지 않는다. |
+| [Mixamo FAQ](https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html) | 무료/상업 게임 이용 가능. 원천 공개 재배포까지 확인된 것이 아니므로 이번 공개 제작 원천에서 제외. |
+| [Kimodo SOMA-RP](https://huggingface.co/nvidia/Kimodo-SOMA-RP-v1) | NVIDIA Open Model License, 상업용 모델. 실제 판본/가중치/의존성/출력 권리와 환경은 별도 실험에서 확인. |
+
+[CC0](https://creativecommons.org/publicdomain/zero/1.0/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/): 무료 상업 이용·수정·재배포의 허용과 고지 조건을 확인한다. CC BY의 출처 표시는 저작자·출처/라이선스 링크·수정 사실·제공된 저작권/라이선스 등 고지를 포함한다. 제목이 요구되는 3.0 등 판본별 조건 준수. 이용자의 라이선스상 권리를 제한하는 추가 조건 금지. CC BY만으로 게임 전체의 소스 공개 의무가 생기지는 않는다. CC BY-SA, NC, ND 및 재배포 제한이 있는 입력은 이번 기본 범위에서 제외. 영상/사람/안무·장비 등 제3자 권리도 따로 검증한다.
+
+예시(실제 사용한 경우만 등록): The 100STYLE Dataset - Ian Mason (관련 제공 저작자 및 지정 고지 유지), https://www.ianxmason.com/100style/, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/, retargeted to HONRO rig and edited timing/contacts. 기존 게임의 크레딧/라이선스 경로와 자산별 SOURCES.md 및 공개 배포 문서에서 실제 고지 접근성을 검증한다. 사용하지 않은 원천을 사용했다고 기록하지 않는다.

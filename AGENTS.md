@@ -11,7 +11,7 @@
 
 ## 인물 Full 3D 제작·개선 정본 (2026-12-04)
 
-- **CHAR-Q3 최신 위임 / 자가개선 V2:** 현재 설오 제작 세션은 [캐릭터 자가개선 V2](.agents/skills/honro-character-refinement/SKILL.md)와 [형상 피팅 실행 지침](.agents/skills/honro-character-refinement/references/SHAPE_FITTING.ko.md), 캐릭터 SOP §11.4~5를 따른다. 기존 Q3 최우수 후보·실패/검수 기록을 보존하며 원화 기준 고정·실제 윤곽/랜드마크 차이·서로 다른 조형 가설의 후보 경쟁·제한적 변수 탐색·독립 절대평가를 적용한다. 미술 품질이 목표이며 반복 수/수치 개선만으로 완료하지 않는다. 기존 Q2 기술 계약, 병행 작업 및 단일 정식 실행/배포 기준을 보존한다. 설오 이외 인물 확대 및 별도 생성형 AI 실험은 이번 범위가 아니다.
+- **MOTION-V3-SEOlO 최신 위임 (2026-12-05):** [자가개선 V3](.agents/skills/honro-character-refinement/SKILL.md) 및 [모션 레퍼런스 §5](.agents/skills/honro-character-refinement/references/MOTION_REFERENCE.ko.md)에 따라 설오 궁술 파일럿만 Codex로 수행한다. 현재 결과 하나와 실제 모션 레퍼런스의 독립 절대평가 및 반복 수정. A/B 후보 경쟁 의무 폐지. 신뢰할 수 있는 무료 원천 확보·리타기팅·런타임 IK/발사 연결과 실제 정상 동작 검수, 라이선스/재배포 확인 및 필요한 고지를 포함한다. 이미 확보한 외형과 Q2/Q3 기술 성과, 게임 규칙 및 병행 변경을 보존한다. 다른 인물/전체 보행/생성형 AI 독립 실험은 제외. 기존 상충 지시보다 우선한다.
 
 - **CHAR-Q2 후속 위임:** [실행계획 §9](game/docs/topview/WORLD_3D_CHARACTER_Q2_PLAN.ko.md#9-p0-검토-후-p1-착수-계약-2026-12-04)에 따라 설오 P0 잔여 보완과 Q2-06~08(P1)을 Codex로 수행한다. 화살 표시/물리 일치, 실제 낙차·피격/사망 및 영상 증거, 고급 조형·변형·성능 예산·최소 공통화를 포함한다. 생성형 AI 독립 실험과 다른 인물 교체는 별도 위임이다. 기존 SOP 및 보존/배포 계약을 유지한다.
 
