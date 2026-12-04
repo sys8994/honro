@@ -30,7 +30,10 @@ test('title uses an independently authored CTE reach and a content-addressed sce
   const xs=actual.surfaces.water.filter((_,index)=>index%3===0);
   const {origin,width,cellMeters}=actual.cte.grid;
   assert.equal(Math.min(...xs),origin[0]);
-  assert.equal(Math.max(...xs),origin[0]+width*cellMeters);
+  assert.ok(Math.max(...xs)<origin[0]+width*cellMeters);
+  assert.equal(actual.surfaceEffects.waterCurrent.length,xs.length*2);
+  for(const [kind,faces] of Object.entries(actual.surfaces))
+    assert.equal(actual.surfaceFields[kind].length*3,faces.length*4);
   assert.deepEqual(actual.location.props.filter(prop=>prop.motion==='cloth').map(prop=>prop.parent),
     ['pine','pine']);
 });

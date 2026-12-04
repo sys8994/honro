@@ -3,6 +3,36 @@ export const titleSceneSource=new URL('../editable/cte/dss/title-naru/final.hmap
 
 const vec3=value=>Array.isArray(value)&&value.length===3&&value.every(Number.isFinite);
 
+function visibleSurfaces(packet,scene){
+  const far=scene.look.far+10; // Include the dolly and the ground surrounding the fogged view.
+  const planes=['landscape','portrait'].map(view=>{
+    const {eye,target}=scene.cameras[view];
+    const vector=target.map((n,i)=>n-eye[i]),length=Math.hypot(...vector);
+    const [east,up,north]=vector.map(n=>n/length);
+    return {east,up,north,limit:far+east*eye[0]+up*eye[1]+north*eye[2]};
+  });
+  const surfaces={},surfaceFields={},surfaceEffects={...packet.surfaceEffects};
+  const waterFields=['water','waterCurrent','waterShore','waterReach'];
+  for(const [kind,xyz] of Object.entries(packet.surfaces)){
+    const groups=[[xyz,9,surfaces,kind],[packet.surfaceFields[kind],12,surfaceFields,kind]];
+    if(kind==='water')for(const key of waterFields){
+      const field=packet.surfaceEffects[key];
+      if(field)groups.push([field,key==='waterCurrent'?6:3,surfaceEffects,key]);
+    }
+    for(const [, ,out,key] of groups)out[key]=[];
+    for(let i=0;i<xyz.length;i+=9){
+      const near=planes.some(({east,up,north,limit})=>
+        [i,i+3,i+6].some(j=>east*xyz[j]+north*xyz[j+1]+up*xyz[j+2]<=limit));
+      if(!near)continue;
+      for(const [field,width,out,key] of groups){
+        const offset=i/9*width;
+        out[key].push(...field.slice(offset,offset+width));
+      }
+    }
+  }
+  return {surfaces,surfaceFields,surfaceEffects};
+}
+
 export function dssScenery(source,packet,textures){
   const location=source.locations.find(row=>row.id===titleScene.locationId);
   const scene=source.environment?.dss;
@@ -32,10 +62,9 @@ export function dssScenery(source,packet,textures){
     }
     return prop;
   });
-  const {version,metersPerCell,bounds,elevationRevision,surfaceFields,surfaceEffects,surfaces,
-    hydrology,connectors,bridges,falls,placements}=packet;
+  const {version,metersPerCell,bounds,elevationRevision,hydrology,connectors,bridges,falls,placements}=packet;
   const {deepWater,playBounds,...cte}=packet.cte;
-  return {version,cte,metersPerCell,bounds,elevationRevision,surfaceFields,surfaceEffects,surfaces,
+  return {version,cte,metersPerCell,bounds,elevationRevision,...visibleSurfaces(packet,scene),
     hydrology,connectors,bridges,falls,placements:placements.filter(row=>!direct.has(row.id)),textures,scene,
     location:{id:location.id,rect:location.rect,props,mist:location.scenery?.mist??[]}};
 }
