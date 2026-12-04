@@ -1,0 +1,174 @@
+"""Wait for an identified Pages deployment, then attest its public runtime bytes."""
+
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import time
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+
+
+def fetch(url, headers=None):
+    try:
+        with urlopen(Request(url, headers=headers or {}), timeout=12) as response:
+            return response.read()
+    except HTTPError as error:
+        if error.code == 404:
+            return None
+        raise
+
+
+def digest(content):
+    return hashlib.sha256(content).hexdigest() if content is not None else None
+
+
+def checked_paths():
+    native = json.loads(Path('topview/generated/native.json').read_bytes())
+    index = Path('index.html').read_text(encoding='utf-8')
+    dss = index.split('data-dss-packet="', 1)[1].split('"', 1)[0]
+    yield '', 'index.html'
+    published = [
+        native['project'], *native['modules'], *native.get('optional', []), *native['styles'],
+        dss, 'topview/generated/native.json',
+        *[f'topview/src/{name}.mjs' for name in (
+            'boot', 'install', 'dss-startup', 'dss-player', 'dss-view',
+            'world3d-view', 'ui2-rest', 'rest-layout', 'world3d-actors', 'seolo-archery',
+            'world3d-horizon', 'world3d-sky', 'world3d-light', 'ui2-rest-audio', 'hold-action',
+            'world3d-props', 'world3d-vegetation-deform', 'cte/vegetation',
+        )],
+        'topview/assets/characters3d/manifest.json', 'topview/assets/characters3d/seolo.glb',
+        'topview/maintenance.css', 'topview/panel-art.css', 'topview/style.css',
+        'topview/assets/ui3b/joinery-panel.webp',
+        *[f'topview/assets/ui3b/woodwork-{role}.webp' for role in ('entry', 'active', 'action', 'heading')],
+        'topview/assets/world3d/act1/soul-knot.glb',
+        'topview/assets/sound/yeonmok/evening.mp3', 'topview/assets/sound/yeonmok/canopy.mp3',
+        'topview/ui.css', 'topview/ui3b.css', 'topview/typography.css',
+        *[f'topview/data/cte-act1-{stage:02d}-world3d.json.gz' for stage in range(1, 11)],
+        'topview/data/cte-lab-world3d.json.gz',
+    ]
+    yield from ((path, path) for path in dict.fromkeys(published))
+
+
+class Release:
+    def __init__(self):
+        self.target = os.environ['GITHUB_SHA']
+        self.repo = os.environ['GITHUB_REPOSITORY']
+        self.base = os.environ['PUBLIC_ROOT']
+        self.api_base = os.environ.get('GITHUB_API_URL', 'https://api.github.com') + '/repos/' + self.repo
+        self.api_headers = {'Accept': 'application/vnd.github+json'}
+        if token := os.environ.get('GH_TOKEN'):
+            self.api_headers['Authorization'] = 'Bearer ' + token
+        self.paths = dict(checked_paths())
+        self.expected = {url: digest(subprocess.check_output(['git', 'show', f'{self.target}:{path}']))
+                         for url, path in self.paths.items()}
+        self.relations = {self.target: 'identical'}
+
+    def api(self, endpoint):
+        return json.loads(fetch(self.api_base + endpoint, self.api_headers))
+
+    def active(self):
+        query = urlencode({'environment': 'github-pages', 'ref': 'master', 'per_page': 10})
+        for deployment in self.api('/deployments?' + query):
+            status = self.api(f"/deployments/{deployment['id']}/statuses?per_page=1")
+            if status and status[0]['state'] == 'success':
+                return deployment, status[0]
+        return {}, {}
+
+    def relation(self, sha):
+        if sha not in self.relations:
+            comparison = self.api(f'/compare/{self.target}...{sha}')
+            self.relations[sha] = comparison['status']
+        return self.relations[sha]
+
+    def differences(self, paths, cache_key=None):
+        suffix = '?' + urlencode({'verify': cache_key}) if cache_key else ''
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            observed = pool.map(lambda url: digest(fetch(self.base + url + suffix)), paths)
+            return {url: actual for url, actual in zip(paths, observed) if actual != self.expected[url]}
+
+    def confirmed_replacement(self, sha, differences):
+        root = f'https://raw.githubusercontent.com/{self.repo}/{sha}/'
+        for url, actual in differences.items():
+            if digest(fetch(root + self.paths[url])) != actual:
+                return False
+        return True
+
+
+def record(release, outcome, deployment, status, path):
+    data = {'outcome': outcome, 'checkout': release.target,
+            'deployment': deployment['id'], 'deployed_sha': deployment['sha'],
+            'status_url': status.get('target_url'), 'paths': len(release.paths)}
+    print(json.dumps(data), flush=True)
+    if path:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
+    if output := os.environ.get('GITHUB_OUTPUT'):
+        with open(output, 'a', encoding='utf-8') as handle:
+            print(f'outcome={outcome}', file=handle)
+    if summary := os.environ.get('GITHUB_STEP_SUMMARY'):
+        with open(summary, 'a', encoding='utf-8') as handle:
+            print(f"- **{outcome}** · checkout `{release.target}` · Pages `{deployment['sha']}` "
+                  f"([deployment]({status.get('target_url')}))", file=handle)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--post', action='store_true')
+    parser.add_argument('--receipt', type=Path)
+    args = parser.parse_args()
+    release = Release()
+    # Build/activation and CDN are separate phases. Start the CDN window only
+    # once GitHub reports a successful deployment that could serve this tree.
+    build_deadline = time.monotonic() + (65 if args.post else 17 * 60)
+    cdn_deadline = None
+    last = None
+    last_deployment = None
+    last_mismatch = None
+    older_differences = {}
+    fingerprints = ('', 'topview/generated/native.json', 'topview/data/cte-act1-01-world3d.json.gz')
+    while time.monotonic() < (cdn_deadline or build_deadline):
+        try:
+            deployment, status = release.active()
+            sha = deployment.get('sha')
+            detail = 'No successful master Pages deployment observed'
+            if sha:
+                relation = release.relation(sha)
+                if sha != last_deployment:
+                    last_deployment = sha
+                    cdn_deadline = time.monotonic() + (65 if args.post else 180) if relation in ('identical', 'ahead') else None
+                if relation == 'diverged':
+                    raise SystemExit(f'Pages deployment {sha} diverges from checked-out master {release.target}')
+                if relation == 'behind':
+                    if sha not in older_differences:
+                        older_differences[sha] = release.differences(fingerprints) or release.differences(release.paths)
+                    diff = older_differences[sha]
+                else:
+                    diff = release.differences(release.paths)
+                if not diff:
+                    record(release, 'matched', deployment, status, args.receipt)
+                    return
+                if relation == 'ahead' and release.confirmed_replacement(sha, diff):
+                    record(release, 'superseded', deployment, status, args.receipt)
+                    return
+                detail = f"Active deployment {sha} ({relation}). Ordinary URL mismatch: {list(diff)[:8]}"
+                observation = (sha, dict(diff))
+                if relation in ('ahead', 'identical') and observation != last_mismatch:
+                    last_mismatch = observation
+                    fresh = release.differences(diff, cache_key=f'{release.target}-{time.time_ns()}')
+                    print(f"Cache-bypassed mismatch for {sha}: {list(fresh)[:8]}", flush=True)
+        except (URLError, TimeoutError) as error:
+            detail = f'Pages or deploy-status request needs retry: {error}'
+        if detail != last:
+            print(detail, flush=True)
+            last = detail
+        time.sleep(12)
+    raise SystemExit(f'Could not attest Pages runtime for {release.target}: {last}')
+
+
+if __name__ == '__main__':
+    main()
