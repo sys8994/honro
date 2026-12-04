@@ -6,7 +6,7 @@ import {ActorMotion,kindOf,playable,visualHeading} from './character-motion.mjs'
 import {actorBody} from './body.mjs';
 import {center} from './terrain.mjs';
 import {actorFinish} from './world3d-object-art.mjs';
-import {poseSeoloAim,restoreSeoloAim,seoloAimDirection,seoloLaunchDirection} from './seolo-archery.mjs';
+import {poseSeoloAim,restoreSeoloAim,seoloAimDirection,seoloLaunchAnchor,seoloLaunchDirection} from './seolo-archery.mjs';
 import {applySeoloFootContact,restoreSeoloFootContact} from './seolo-foot-contact.mjs';
 
 const pixelsPerMetre=40;
@@ -35,6 +35,12 @@ export function modelKind(unit,battle){
 const loop=name=>name==='Idle'||name==='Walk'||name==='Run'||name==='AirLoop';
 const aimDrawStart={seolo:.61,damheo:.80,hwigyeom:.80,sodan:.80};
 const chargeTicks=12,chargeAxis=new THREE.Vector3(0,0,1),fullChargeColor=new THREE.Color('#fff3c5');
+
+function modelSkinOrder(scene){
+  const skins=[];
+  scene.traverse(part=>{if(part.isSkinnedMesh)skins.push(part.skeleton);});
+  return skins;
+}
 
 function chargeIndicator(){
   const vertices=[];
@@ -108,9 +114,25 @@ class WorldActors extends ActorMotion {
     const root=new THREE.Group();
     const rig=cloneSkeleton(model.scene);
     const meshes=[];
+    const sourceSkins=kind==='seolo'?(model.seoloSkinOrder??=modelSkinOrder(model.scene)):null;
+    const actorSkins=sourceSkins&&new Map();
+    let skinIndex=0;
     rig.traverse(part=>{
       if(!part.isMesh)return;
-      if(part.isSkinnedMesh)part.frustumCulled=false;
+      if(part.isSkinnedMesh){
+        part.frustumCulled=false;
+        const source=sourceSkins?.[skinIndex++];
+        if(source){
+          const pose=actorSkins.get(source),skin=part.skeleton;
+          if(!pose)actorSkins.set(source,skin);
+          else if(pose!==skin&&pose.bones.length===skin.bones.length&&pose.bones.every((bone,i)=>bone===skin.bones[i])){
+            // SkeletonUtils clones every primitive. Same source skin and
+            // mapped bones can share one pose texture within this actor.
+            skin.dispose();
+            part.skeleton=pose;
+          }
+        }
+      }
       meshes.push({part,material:part.material});
     });
     root.add(rig);
@@ -153,11 +175,13 @@ class WorldActors extends ActorMotion {
     }
   }
 
-  setPose(entry,subject,seconds){
+  setPose(entry,subject,seconds,receivesAim=false){
     const clip=entry.model.clips.get(subject.clip)??entry.model.clips.get('Idle');
     const swapped=entry.clip!==clip;
     if(entry.poseNodes&&swapped&&entry.sample?.sampledAt>=seconds-.25){
-      // Capture the actual displayed pose, including IK or an interrupted blend.
+      // When both clips use the aim solve, blend its base pose and solve once.
+      // Otherwise carry the displayed pose through the transition.
+      if(receivesAim)restoreSeoloAim(entry);
       const from=entry.poseNodes.map(node=>[node,node.position.clone(),node.quaternion.clone(),node.scale.clone()]);
       const duration=clip.name==='Release'?.06:clip.name==='Hurt'||clip.name==='Death'?.08:.13;
       entry.poseTransition={from,at:seconds,duration};
@@ -361,8 +385,9 @@ class WorldActors extends ActorMotion {
         if(archery){
           entry.seoloDirection=seoloAimDirection(e,u,chargeSkill);
           entry.seoloPull=THREE.MathUtils.smoothstep(entry.chargeDraw,.60,1);
+          entry.seoloAnchor=seoloLaunchAnchor(e,u,chargeSkill,charge?.launchOrigin);
           aim={axis:entry.seoloDirection,weight:THREE.MathUtils.smoothstep(entry.chargeDraw,.20,.62),
-            pull:entry.seoloPull,release:null,showArrow:entry.chargeDraw>=.62};
+            pull:entry.seoloPull,release:null,showArrow:entry.chargeDraw>=.62,launch:entry.seoloAnchor};
         }
       }else{
         entry.aimPreparation=0;
@@ -375,14 +400,16 @@ class WorldActors extends ActorMotion {
           if(entry.chargeDraw>0){
             subject={clip:cancel?'Cancel':'Draw',phase:cancel?1-entry.chargeDraw:entry.chargeDraw,active:subject.active};
             if(cancel)aim={axis:entry.seoloDirection,weight:1-THREE.MathUtils.smoothstep(subject.phase,.04,.45),
-              pull:THREE.MathUtils.smoothstep(entry.chargeDraw,.60,1),release:null,showArrow:false};
+              pull:THREE.MathUtils.smoothstep(entry.chargeDraw,.60,1),release:null,showArrow:false,launch:entry.seoloAnchor};
           }
         }else entry.chargeDraw=0;
         if(archery&&subject.clip==='Release'){
           const axis=seoloLaunchDirection(projectile)??entry.seoloDirection;
+          const launch=projectile&&entry.seoloAnchor
+            ?{...entry.seoloAnchor,tip:new THREE.Vector3(projectile.x,projectile.z,projectile.y)}:entry.seoloAnchor;
           aim={axis,weight:1-THREE.MathUtils.smoothstep(subject.phase,.28,.90),
-            pull:entry.seoloPull??1,release:subject.phase,showArrow:false};
-        }
+            pull:entry.seoloPull??1,release:subject.phase,showArrow:false,launch};
+        }else if(!aim)entry.seoloAnchor=null;
       }
       if(Number.isFinite(subject.visualYaw))entry.root.rotation.y=subject.visualYaw;
       if(aim?.axis)entry.root.rotation.y=Math.atan2(aim.axis.x,aim.axis.z);
@@ -409,8 +436,8 @@ class WorldActors extends ActorMotion {
       const inView=!camera||this.frustum.intersectsBox(this.cullBounds.copy(entry.pickBounds).expandByScalar(.75));
       entry.root.visible=inView;
       if(!inView){
+        if(entry.idleContact)entry.idleContact.surface=null;
         restoreSeoloAim(entry);restoreSeoloFootContact(entry);restoreCutscenePose(entry);
-        if(archery)entry.heldArrow=null;
         continue;
       }
       if(departed&&entry.model.clips.has('Death'))subject={clip:'Death',active:false,phase:.999};
@@ -419,14 +446,34 @@ class WorldActors extends ActorMotion {
         const landed=elapsed>=duration;
         subject.phase=landed?THREE.MathUtils.clamp(.27+(elapsed-duration)/(1.42-duration)*.73,.27,1):.27*(elapsed/duration);
       }
-      this.setPose(entry,subject,now);
       const locomotion=this.locomotion(kind);
+      const support=e.combat3d?.support;
+      const idleWindows=locomotion?.contacts?.Idle;
+      const fixedSurface=e.combat3d?.cte&&e.combat3d.collision;
+      // CTE support is fixed for the lifetime of its collision mesh. Both
+      // boots must stay planted for the full idle cycle to reuse a sample.
+      const surface=subject.clip==='Idle'&&!subject.active&&subject.footContact&&!acting&&!aim&&
+        idleWindows?.l?.length===1&&idleWindows.l[0][0]===0&&idleWindows.l[0][1]===1&&
+        idleWindows?.r?.length===1&&idleWindows.r[0][0]===0&&idleWindows.r[0][1]===1&&
+        fixedSurface?.support===support?fixedSurface:null;
+      const idle=entry.idleContact;
+      const reuseIdle=surface&&idle?.surface===surface&&entry.sample?.clip==='Idle'&&!entry.poseTransition&&
+        entry.tick===Math.floor(now*18+entry.stagger)&&idle.position.equals(at)&&
+        idle.rotation.equals(entry.root.quaternion)&&idle.scale===scale;
+      if(!reuseIdle)this.setPose(entry,subject,now,!acting&&!!aim?.axis&&aim.weight>0);
       let strike;
       if(locomotion){
-        const planted=archery&&(subject.clip==='Hold'||subject.clip==='Release');
-        const walking=subject.clip==='Walk'&&!u.airborne;
-        const contact=acting&&!walking?{}:{...subject,footContact:planted||walking||subject.footContact};
-        strike=applySeoloFootContact(entry,contact,locomotion,now,e.combat3d?.support);
+        if(!reuseIdle){
+          const planted=archery&&(subject.clip==='Hold'||subject.clip==='Release');
+          const walking=subject.clip==='Walk'&&!u.airborne;
+          const contact=acting&&!walking?{}:{...subject,footContact:planted||walking||subject.footContact};
+          strike=applySeoloFootContact(entry,contact,locomotion,now,support);
+          if(surface&&!entry.poseTransition){
+            const cached=entry.idleContact??={position:new THREE.Vector3(),rotation:new THREE.Quaternion()};
+            cached.position.copy(at);cached.rotation.copy(entry.root.quaternion);
+            cached.surface=surface;cached.scale=scale;
+          }else if(idle)idle.surface=null;
+        }
       }else if(player&&subject.clip==='Walk'&&!u.airborne){
         const meters=acting?.stride??u.tvStride/(e.combat3d?.scale??1);
         const floor=(x,y)=>e.combat3d?.support(x,y,entry.root.position.y+.45,p=>p.landable&&p.kind!=='water');
@@ -438,12 +485,7 @@ class WorldActors extends ActorMotion {
       if(acting)setCutscenePose(entry,acting.pose,acting.weight,blocking.rest);
       else if(archery){
         if(subject.clip==='Recover')guideSeoloRecovery(entry,subject.phase);
-        const contact=aim&&poseSeoloAim(entry,aim);
-        if(projectile&&aim&&aim.release!==null&&entry.heldArrow){
-          entry.archeryRelease={id:projectile.id,shot:projectile.shot,
-            from:entry.heldArrow.clone().sub(new THREE.Vector3(projectile.x,projectile.z,projectile.y))};
-        }
-        entry.heldArrow=contact&&aim.showArrow?contact.tip:null;
+        if(aim)poseSeoloAim(entry,aim);
       }else if(kind==='seolo'&&subject.clip!=='Walk'){
         const release=subject.clip==='Release'?subject.phase:undefined;
         const weight=subject.clip==='Draw'?THREE.MathUtils.smoothstep(subject.phase,.45,.9)

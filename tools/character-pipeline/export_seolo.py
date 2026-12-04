@@ -8,6 +8,11 @@ from pathlib import Path
 
 import bpy
 
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from skinned_export import batch_skinned_meshes
+
+EQUIPMENT={'SeoloBow','SeoloBowString','SeoloArrow','SeoloQuiver','Sash ties and charm'}
+
 
 def header(path):
     with path.open('rb') as stream:
@@ -17,31 +22,13 @@ def header(path):
         return json.loads(stream.read(size))
 
 
-def batch_body():
-    equipment = {'SeoloBow', 'SeoloBowString', 'SeoloArrow', 'SeoloQuiver', 'Sash ties and charm'}
-    body = [obj for obj in bpy.context.scene.objects if obj.type == 'MESH'
-            and obj.name not in equipment and any(mod.type == 'ARMATURE' for mod in obj.modifiers)]
-    if len(body) < 2:
-        return
-    rigs = {mod.object for obj in body for mod in obj.modifiers if mod.type == 'ARMATURE'}
-    if len(rigs) != 1:
-        raise ValueError('Body pieces must use the same deformation rig.')
-    bpy.ops.object.select_all(action='DESELECT')
-    for part in body:
-        part.select_set(True)
-        bpy.context.view_layer.objects.active = part
-        if part.data.shape_keys:
-            bpy.ops.object.shape_key_remove(all=True, apply_mix=True)
-    bpy.ops.object.join()
-    bpy.context.object.name = 'Seolo | skinned body'
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--input', required=True, type=Path)
     parser.add_argument('--output', required=True, type=Path)
     parser.add_argument('--batch-body', action='store_true')
     parser.add_argument('--optimize-keys', action='store_true')
+    parser.add_argument('--without-extras',action='store_true',help='Omit Blender authoring properties from the active GLB')
     args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
     source, output = args.input.resolve(), args.output.resolve()
     if output.suffix != '.glb' or not source.is_file():
@@ -52,10 +39,10 @@ def main():
     bpy.ops.wm.open_mainfile(filepath=str(source))
     bpy.context.scene.render.fps = 24
     if args.batch_body:
-        batch_body()
+        batch_skinned_meshes(EQUIPMENT,'Seolo | skinned body')
     bpy.ops.export_scene.gltf(filepath=str(temporary), export_format='GLB',
                              export_animation_mode='NLA_TRACKS', export_anim_slide_to_zero=True,
-                             export_optimize_animation_size=args.optimize_keys, export_extras=True,
+                             export_optimize_animation_size=args.optimize_keys, export_extras=not args.without_extras,
                              use_renderable=True, use_active_scene=True)
     data = header(temporary)
     clips = [clip['name'] for clip in data['animations']]

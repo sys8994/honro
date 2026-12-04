@@ -1,7 +1,11 @@
 import {THREE} from '../characters/world-api.mjs';
 import {placeWrist} from './cutscene-poses.mjs';
+import {arrowForm} from './world3d-vfx-flight.mjs';
+import {arrowShaftLength} from './world3d-vfx-scale.mjs';
 
 const up=new THREE.Vector3(0,1,0);
+const openStanceClearance=.55;
+const parentRotation=new THREE.Quaternion();
 const point=node=>node.getWorldPosition(new THREE.Vector3());
 const rotation=node=>node.getWorldQuaternion(new THREE.Quaternion());
 const smooth=THREE.MathUtils.smoothstep;
@@ -36,6 +40,13 @@ export function seoloLaunchDirection(projectile){
   return axis.lengthSq()>1e-8?axis.normalize():null;
 }
 
+export function seoloLaunchAnchor(engine,actor,skill,origin){
+  if(skill?.cls!=='archer'||skill.passive)return null;
+  const at=origin??engine?.projectileOrigin?.(actor,skill,actor.angle)?.xyz;
+  if(!at||!Number.isFinite(at.x)||!Number.isFinite(at.y)||!Number.isFinite(at.z))return null;
+  return {tip:new THREE.Vector3(at.x,at.z,at.y),length:arrowShaftLength[arrowForm(skill)]};
+}
+
 function archeryRig(entry){
   if(entry.archeryRig!==undefined)return entry.archeryRig;
   const names={bow:'Bow',nock:'Nock',arrow:'Arrow',arrowMesh:'SeoloArrow',
@@ -49,6 +60,18 @@ function archeryRig(entry){
   return entry.archeryRig=Object.values(rig).every(Boolean)?rig:null;
 }
 
+function rememberPose(entry,rig,legs){
+  const saved=entry.archeryPose??={
+    rows:[rig.pelvis,...legs.flat(),rig.waist,rig.ribCage,rig.head,rig.leftClavicle,rig.rightClavicle,
+      rig.leftArm,rig.leftElbow,rig.leftHand,rig.rightArm,rig.rightElbow,rig.rightHand,rig.bow,rig.nock,rig.arrow]
+      .map(node=>[node,new THREE.Vector3(),new THREE.Quaternion(),new THREE.Vector3()]),
+    arrow:rig.arrowMesh
+  };
+  for(const [node,p,q,s] of saved.rows){p.copy(node.position);q.copy(node.quaternion);s.copy(node.scale);}
+  saved.visible=rig.arrowMesh.visible;
+  entry.archeryRestore=saved;
+}
+
 export function restoreSeoloAim(entry){
   if(!entry.archeryRestore)return;
   const {rows,arrow,visible}=entry.archeryRestore;
@@ -58,8 +81,7 @@ export function restoreSeoloAim(entry){
 }
 
 function orient(node,world){
-  node.quaternion.copy(rotation(node.parent).invert().multiply(world));
-  node.updateWorldMatrix(false,true);
+  node.quaternion.copy(node.parent.getWorldQuaternion(parentRotation).invert().multiply(world));
 }
 
 function swing(node,axis,angle){
@@ -70,7 +92,6 @@ function swing(node,axis,angle){
 function moveContact(node,contact,target){
   const at=point(node).add(target).sub(point(contact));
   node.position.copy(node.parent.worldToLocal(at));
-  node.updateWorldMatrix(false,true);
 }
 
 function limbContact(arm,elbow,hand,contact,target,pole){
@@ -96,14 +117,12 @@ function shaftReach(rig,nock,axis,length){
 
 // The action supplies stance, bending and release. This pass sets the bow's
 // plane from the initial shot direction, then resolves all three contacts.
-export function poseSeoloAim(entry,{axis,weight,pull,release,showArrow}){
+export function poseSeoloAim(entry,{axis,weight,pull,release,showArrow,launch}){
   const rig=archeryRig(entry);
   if(!rig||!axis||weight<=0)return null;
   const {bow,nock,arrow,arrowMesh,grip,shelf,arrowTip,arrowNock,leftContact,rightContact}=rig;
-  const legs=['l','r'].map(side=>[rig[`thigh_${side}`],rig[`calf_${side}`],rig[`foot_${side}`]]);
-  const rows=[rig.pelvis,...legs.flat(),rig.waist,rig.ribCage,rig.head,rig.leftClavicle,rig.rightClavicle,
-    rig.leftArm,rig.leftElbow,rig.leftHand,rig.rightArm,rig.rightElbow,rig.rightHand,bow,nock,arrow];
-  entry.archeryRestore={rows:rows.map(node=>[node,node.position.clone(),node.quaternion.clone(),node.scale.clone()]),arrow:arrowMesh,visible:arrowMesh.visible};
+  const legs=entry.archeryLegs??=['l','r'].map(side=>[rig[`thigh_${side}`],rig[`calf_${side}`],rig[`foot_${side}`]]);
+  rememberPose(entry,rig,legs);
   const pitch=Math.asin(THREE.MathUtils.clamp(axis.y,-1,1));
   const forward=new THREE.Vector3(axis.x,0,axis.z).normalize();
   const lateral=new THREE.Vector3().crossVectors(up,forward);
@@ -111,37 +130,50 @@ export function poseSeoloAim(entry,{axis,weight,pull,release,showArrow}){
   const lean=lateral.clone().negate();
   const [shift,drop,chest,shoulder]=aimStance(pitch);
   const planted=weight*(.28+.72*smooth(pull,.20,.94));
+  // A steep shot crosses the fixed flight tip at chest height. Lower the body
+  // over the rear knee so the bow can rise clear of the face.
+  const crouch=launch?weight*smooth(pitch,.56,1.37):0;
+  // Near a wall the combat sweep can bring the tip back toward the torso.
+  // Sit back over the planted feet so the draw hand follows the shorter reach.
+  const clearance=launch?launch.tip.clone().sub(point(entry.root)).dot(forward):openStanceClearance;
+  const wallShift=weight*THREE.MathUtils.clamp(openStanceClearance-clearance,0,openStanceClearance);
+  const lowShot=1-smooth(pitch,-.35,0);
   const soles=legs.map(([hip,knee,ankle])=>[point(ankle),rotation(ankle),point(knee).sub(point(hip))]);
-  const hips=point(rig.pelvis).addScaledVector(forward,shift*planted).addScaledVector(up,-drop*planted);
+  const hips=point(rig.pelvis).addScaledVector(forward,shift*planted+.24*crouch-(.62+.14*lowShot)*wallShift)
+    .addScaledVector(up,-drop*planted-.32*crouch-(.29-.10*lowShot)*wallShift)
+    .addScaledVector(lateral,-.10*crouch);
   rig.pelvis.position.copy(rig.pelvis.parent.worldToLocal(hips));
-  rig.pelvis.updateWorldMatrix(false,true);
   for(let i=0;i<legs.length;i++){
     const [hip,knee,ankle]=legs[i],[target,orientation,pole]=soles[i];
+    pole.addScaledVector(lateral,(i===0?.065:-.065)*crouch);
     placeWrist(hip,knee,ankle,target,pole);
     orient(ankle,orientation);
   }
-  swing(rig.waist,lean,chest*.37*weight);
-  swing(rig.ribCage,lean,chest*.63*weight);
+  swing(rig.waist,lean,chest*.37*weight-.16*crouch+(.40+.10*lowShot)*wallShift);
+  swing(rig.ribCage,lean,chest*.63*weight-.07*crouch+(.78+.25*lowShot)*wallShift);
   swing(rig.leftClavicle,lean,shoulder*weight);
   swing(rig.rightClavicle,lean,shoulder*.40*weight);
   swing(rig.head,lean,(pitch-chest)*.55*weight);
 
   const authoredPinch=point(rightContact);
   const cheek=point(rig.head).addScaledVector(lateral,-.076).addScaledVector(forward,.033).addScaledVector(up,-.025);
-  const pinch=cheek.addScaledVector(axis,.24*(1-pull)).lerp(authoredPinch,1-weight);
+  const nockedTip=launch?.tip,shaft=launch?.length;
+  const pinch=(nockedTip?nockedTip.clone().addScaledVector(axis,-shaft):cheek.addScaledVector(axis,.24*(1-pull)))
+    .lerp(authoredPinch,1-weight);
   const rearPole=forward.clone().multiplyScalar(-.78).addScaledVector(lateral,-.66).addScaledVector(planeUp,.30);
   if(release===null)limbContact(rig.rightArm,rig.rightElbow,rig.rightHand,rightContact,pinch,rearPole);
 
   const from=basis(point(rig.bowForward).sub(point(grip)).normalize(),point(rig.bowUp).sub(point(grip)));
-  const cant=planeUp.clone().applyAxisAngle(axis,-(.10+.43*smooth(pitch,.8,1.40)));
+  const cant=planeUp.clone().applyAxisAngle(axis,-(.10+(launch?.15:.43)*smooth(pitch,.8,1.40)));
   const bowTurn=basis(axis,cant).multiply(from.invert());
   const correction=new THREE.Quaternion().slerp(bowTurn,weight);
   orient(bow,rotation(bow).premultiply(correction));
   orient(rig.leftHand,rotation(rig.leftHand).premultiply(correction));
 
   const frontPole=planeUp.clone().negate().addScaledVector(lateral,.45);
-  const anchor=release===null?point(rightContact):pinch;
-  const length=shaftReach(rig,anchor,axis,.25+.21*pull);
+  const anchor=nockedTip?pinch:release===null?point(rightContact):pinch;
+  const drawLength=shaft?Math.min(shaft-.06,.27+.31*pull):.25+.21*pull;
+  const length=shaftReach(rig,anchor,axis,drawLength);
   const desiredGrip=anchor.clone().addScaledVector(axis,length).add(point(grip)).sub(point(shelf));
   const targetGrip=point(leftContact).lerp(desiredGrip,weight);
   limbContact(rig.leftArm,rig.leftElbow,rig.leftHand,leftContact,targetGrip,frontPole);
@@ -150,13 +182,20 @@ export function poseSeoloAim(entry,{axis,weight,pull,release,showArrow}){
   const nockPoint=release===null?point(rightContact):anchor.lerp(
     point(shelf).addScaledVector(axis,-.095),smooth(release,0,.30));
   nock.position.copy(nock.parent.worldToLocal(nockPoint.clone()));
-  nock.updateWorldMatrix(false,true);
+  // Release has a zero-scale Arrow bone; its authored hidden transform must
+  // remain finite for scene transitions and sparse animation interpolation.
   arrowMesh.visible=showArrow;
-  if(showArrow)arrow.scale.setScalar(1);
-  const direction=point(arrowTip).sub(point(arrowNock)).normalize();
-  const turn=new THREE.Quaternion().setFromUnitVectors(direction,axis);
-  orient(arrow,rotation(arrow).premultiply(turn));
-  moveContact(arrow,arrowNock,nockPoint);
-  return {tip:point(arrowTip),tail:point(arrowNock),shelf:point(shelf),
+  let tip,tail;
+  if(showArrow){
+    arrow.scale.setScalar(1);
+    const direction=point(arrowTip).sub(point(arrowNock));
+    if(shaft)arrow.scale.setScalar(shaft/direction.length());
+    const turn=new THREE.Quaternion().setFromUnitVectors(direction.normalize(),axis);
+    orient(arrow,rotation(arrow).premultiply(turn));
+    moveContact(arrow,arrowNock,nockPoint);
+    tip=point(arrowTip);
+    tail=point(arrowNock);
+  }
+  return {tip,tail,shelf:point(shelf),
     leftGrip:point(leftContact),rightGrip:point(rightContact),bowGrip:point(grip),nock:point(nock)};
 }

@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {THREE} from '../characters/world-api.mjs';
 import {FlightHistory,flightProfile,arrowForm} from '../src/world3d-vfx-flight.mjs';
+import {arrowShaftLength,displayScale} from '../src/world3d-vfx-scale.mjs';
+import {WorldProjectiles} from '../src/world3d-projectiles.mjs';
 
 test('O01 keeps two seconds of actual samples and preserves a hard contact',()=>{
   const cast={id:1,skill:'O01',mode:'spirit'},history=new FlightHistory();
@@ -36,6 +39,33 @@ test('plain arrows stay clear of tails and child tracks belong to their real ID'
   assert.deepEqual(history.rows.get(child.id).points,[{x:5,y:0,z:1,t:0}]);
 });
 
+test('the A09 instance and trail share the physical tip in every render during launch',()=>{
+  const rendered=new WorldProjectiles(new THREE.Group(),null,112.5,{arc:[]});
+  const p={id:1,shot:1,skill:'A09',mode:'turnArrow',worldArc:true,owner:'p-archer'};
+  const engine={b:{projectiles:[p],units:[]},simulationStep:1/30};
+  const priorCore=globalThis.HONRO_CORE;
+  globalThis.HONRO_CORE={SKILLS:{A09:{branch:'drop'}}};
+  let tip;
+  rendered.models.arc.add=matrix=>{tip=new THREE.Vector3().setFromMatrixPosition(matrix);};
+  try{
+    // The retired held-arrow correction must have no influence on the instance.
+    const actors=new Map([[p.owner,{archeryRelease:{id:p.id,shot:p.shot,from:new THREE.Vector3(.55,.75,.05)}}]]);
+    for(let step=0;step<=3;step++){
+      const life=step/30;
+      p.xyz={x:2.3+4*life,y:5.4,z:1.26+13*life-4.905*life*life,life,vx:4,vy:0,vz:13-9.81*life};
+      rendered.bindFlight(engine);
+      engine.onWorldFlight(p,p.xyz,life);
+      rendered.update(engine,null,'#d3ddd2',1/24,life,undefined,false,undefined,actors);
+      assert.deepEqual(tip.toArray(),[p.xyz.x,p.xyz.z,p.xyz.y]);
+      const head=rendered.history.rows.get(p.id).head;
+      assert.deepEqual([head.x,head.z,head.y],tip.toArray());
+    }
+  }finally{
+    rendered.dispose();
+    globalThis.HONRO_CORE=priorCore;
+  }
+});
+
 test('authored GLB exposes each model and physical arrow tip at origin',async()=>{
   const bytes=await readFile(new URL('../assets/projectiles/vfx1/projectiles.glb',import.meta.url));
   assert.equal(bytes.subarray(0,4).toString(),'glTF');
@@ -44,6 +74,8 @@ test('authored GLB exposes each model and physical arrow tip at origin',async()=
   for(const name of ['precision','arc','heavy']){
     const mesh=doc.meshes.find(x=>x.name===name);
     assert.equal(Math.max(...mesh.primitives.map(p=>doc.accessors[p.attributes.POSITION].max[1])),0);
+    const shaft=Math.min(...mesh.primitives.map(p=>doc.accessors[p.attributes.POSITION].min[1]));
+    assert.ok(Math.abs(-shaft*displayScale[name]-arrowShaftLength[name])<1e-6,name);
   }
   const gourd=doc.meshes.find(x=>x.name==='gourd');
   const bindings=gourd.primitives.filter(p=>doc.materials[p.material].name==='Dyed binding');

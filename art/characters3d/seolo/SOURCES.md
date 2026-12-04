@@ -1,6 +1,6 @@
 # 설오 편집 원천과 재배포 근거
 
-작업 기준은 `sys8994/honro`의 `df361ae68c73aba48444361a709b69e8fe3159d2`다. [character.json](character.json)에 받은 파일의 판본, 실제 SHA-256, 압축 내부 고지 경로와 사용 범위를 기록했다. 승인 원화는 혼로가 관리하는 기존 기준 이미지다.
+R1 복구 기준은 `sys8994/honro`의 `df361ae68c73aba48444361a709b69e8fe3159d2`다. [character.json](character.json)에 받은 파일의 판본, 실제 SHA-256, 압축 내부 고지 경로와 사용 범위를 기록했다. 승인 원화는 혼로가 관리하는 기존 기준 이미지다.
 
 - MPFB2 `d9648f3257a0b9712281d466245f30d656250154`의 HM08, 번들 모프 및 자산은 `LICENSE.ASSETS.md`의 CC0 1.0 Universal 적용 대상이다. Blender 4.3.2와 MPFB 2.0.18 조합으로 인체 생성, rig 생성, 키 삽입, GLB 재수입을 확인했다. 제작 결과는 기존 HM08 스킨의 편집 파생물이며 MPFB 프로그램 코드는 제3자 GPL 조건으로 별도 취급한다. [MPFB 자산 라이선스](https://github.com/makehumancommunity/mpfb2/blob/d9648f3257a0b9712281d466245f30d656250154/LICENSE.ASSETS.md)
 - Quaternius의 UAL1·UAL2는 OpenGameArt의 무료 Standard 배포본이다. 두 ZIP 내부 `License.txt`는 `CC0 1.0 Universal (CC0 1.0) Public Domain Dedication`과 제작자 `@Quaternius`를 명시한다. [UAL1](https://opengameart.org/content/universal-animation-library) · [UAL2](https://opengameart.org/content/universal-animation-library-2)
@@ -8,7 +8,7 @@
 
 CC0 입력은 수정과 상업 배포, 원본·파생 자산 재배포를 허용한다. 출고 파일은 혼로 저작물과 CC0 자산의 파생물로 구성된다. [CC0 1.0 법문](https://creativecommons.org/publicdomain/zero/1.0/legalcode)
 
-## 편집 및 재생성
+## R1 복구 재현
 
 `seolo.blend`에 옷·헤어·장비 편집 객체, 인체 형상 키, 변형 리그, 32개 등록 액션과 편집용 팔·다리 IK 목표물을 보관한다. `Seolo authoring controls` 컬렉션 안에 손·발 타깃과 팔꿈치·무릎 방향 목표가 있다. 새 자세를 편집할 때 해당 하박/종아리의 `Author …` 제약을 켜고 목표물을 옮긴 뒤 새 액션에 베이크한다. 기본 저장 상태에서 제약의 영향값은 0이며 출고 GLB에서 편집 목표물을 제외한다.
 
@@ -49,3 +49,26 @@ blender -b --python-exit-code 1 -P tools/character-pipeline/archery_actions.py -
 ```
 
 고정한 MPFB 확장은 Blender 사용자 경로에 설치되어 있어야 한다. `ual1.glb`는 위 배포 ZIP의 Godot GLB다. 같은 export 및 Meshopt 절차를 사용한다. `steps.json`의 보폭과 출발·정지·회전 접점은 설오 manifest에서 해당 부분에 합친다. 기존 신발과 착지 클립의 기준점을 계승한다. [세부 설정과 해시](character.json)
+
+## CHAR-Q2 P1 출고 원천
+
+제작 기준은 `8e242bf6221a49357d9d953e4dc3b7ccfb81ab90`이다. R1의 두신비는 당시 턱 랜드마크를 사용한 역사 기록이다. `measure_seolo.py`는 현재 두상과 겉옷의 실측 단면, 캠페인 골격과 선택된 MPFB 골격의 차이를 출력한다. MPFB 전신은 편집 장면에 있고, 맵에서 보이는 겉옷의 너비와 들뜸은 승인 시트의 큰 면을 기준으로 재단했다. 캠페인 팔·다리 길이를 유지해 잡기와 지지점에 연결되는 모션을 계승했다. 새 저작에는 기존 CC0 원천과 혼로 원화 외에 외부 모델·텍스처를 사용하지 않았다.
+
+메인 장면은 겹쳐지는 목깃과 다시 재단한 의복, 면을 줄인 얼굴·헤어, 시위·장비와 저밀도 메시를 유지한다. `follow_hair`, `follow_hem_l`, `follow_hem_r`, `follow_tie`의 후속 움직임은 원래 동작의 본 위치에서 뽑아 32개 액션에 기록했다. 상호 연결되는 보행 루프의 양 끝 회전값을 맞췄다. 어깨·팔꿈치·무릎은 단면과 웨이트를 수정해 기준 관절을 유지했다. `.blend`의 별도 고밀도 장면과 1K 맵은 베이크를 다시 편집하는 원천이다. 런타임 재질은 게임·조준·휴식 비교를 거친 정점색이다.
+
+```sh
+git show 8e242bf6:art/characters3d/seolo/seolo.blend > p0.blend
+blender -b --python-exit-code 1 -P tools/character-pipeline/p1_shape_seolo.py -- p0.blend cut-p1.blend
+blender -b --python-exit-code 1 -P tools/character-pipeline/p1_bake_seolo.py -- cut-p1.blend cloth-1k.blend --size 1024
+blender -b --python-exit-code 1 -P tools/character-pipeline/p1_bake_seolo.py -- cut-p1.blend cloth-2k.blend --size 2048
+blender -b --python-exit-code 1 -P tools/character-pipeline/p1_retopo_seolo.py -- cut-p1.blend seolo-edit.blend --target 6000 --relief-study cloth-1k.blend
+blender -b --python-exit-code 1 -P tools/character-pipeline/export_seolo.py -- --input seolo-edit.blend --output seolo-full.glb --batch-body --optimize-keys --without-extras
+npx --yes @gltf-transform/cli@4.2.1 resample seolo-full.glb seolo-resampled.glb --tolerance 0.00005
+npm exec --yes --package=@gltf-transform/cli@4.2.1 -- node tools/character-pipeline/optimize_animation_channels.mjs seolo-resampled.glb seolo-sparse.glb channels.json
+npx --yes @gltf-transform/cli@4.2.1 meshopt seolo-sparse.glb seolo.glb --level medium --quantization-volume scene --quantize-position 16 --quantize-normal 12 --quantize-color 12 --quantize-weight 12
+node tools/character-pipeline/verify_animation_channels.mjs seolo-resampled.glb seolo.glb
+```
+
+헤어의 Bezier guide는 출력 메시와 별도 객체다. 제어점 위치·반경·tilt 또는 guide 속성 `section_depth_m`을 편집한 파일을 저장하고 `p1_shape_seolo.py -- INPUT OUTPUT --guides-only`를 실행한다. 저장된 샘플 인덱스로 저밀도 메시의 좌표를 갱신한다. 제어점 수를 바꿀 때는 조형과 저밀도 제작을 다시 실행하고 커브 끝의 웨이트를 확인한다.
+
+P0 비교 재현은 고정 SHA의 Studio 원본 `.blend`를 `seolo_fit_studies.py -- studio INPUT OUTPUT`에 넣는다. `drape` 모드에는 P0 방법으로 생성한 `cut.blend`를 전달한다. 왼쪽 랩의 1.006m 이상을 고정하고 30프레임까지 진행한다. 국소 윤곽은 `seolo_outline_study.py APPROVED_SHEET GATE_S_RENDERS`로 재계산한다. P0 Gate S의 `A/B/C/D-headthree.png`는 Studio/MPFB/R1/R0 순서이며 그림은 기준 해시의 전신 시트를 가로 1,300px로 규격화한다. 당시 판정을 위한 310×310 등거리 사선 얼굴 렌더와 0.4m 프레임을 사용한다. 가려진 전신의 전체 IoU는 추정하지 않는다. [P1 검수 기록](../../../game/docs/topview/WORLD_3D_CHARACTER_Q2_P1_REPORT.ko.md)

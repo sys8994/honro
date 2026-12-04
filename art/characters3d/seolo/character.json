@@ -25,23 +25,27 @@
     },
     "headUnits": {
       "value": 7.406,
-      "status": "measured_candidate",
-      "chinLandmark": "First forward surface past y=-0.105m on the fitted centerline"
+      "status": "historical_r1_measurement",
+      "chinLandmark": "First forward surface past y=-0.105m on the fitted centerline",
+      "revision": "d17bc0b9"
     },
     "shoulderSpanM": {
       "value": 0.358543,
-      "status": "measured_candidate",
-      "definition": "Upper arm joint centers"
+      "status": "historical_r1_measurement",
+      "definition": "Upper arm joint centers",
+      "revision": "d17bc0b9"
     },
     "hipSpanM": {
       "value": 0.202929,
-      "status": "measured_candidate",
-      "definition": "Thigh joint centers"
+      "status": "historical_r1_measurement",
+      "definition": "Thigh joint centers",
+      "revision": "d17bc0b9"
     },
     "legChainM": {
       "value": 0.878322,
-      "status": "measured_candidate",
-      "definition": "Thigh plus shin chain"
+      "status": "historical_r1_measurement",
+      "definition": "Thigh plus shin chain",
+      "revision": "d17bc0b9"
     },
     "garmentPattern": {
       "status": "production_assumption",
@@ -275,7 +279,7 @@
       "archiveSha256": "a40865ba247e1a1887df44c7f9f1dfa33c511275581997292d480a71d9144822",
       "licensePath": "LICENSE.ASSETS.md",
       "license": "CC0-1.0",
-      "use": "HM08 baseline provenance and pinned tool round trip. Candidate authoring refits the existing skin and weights.",
+      "use": "R1 HM08 provenance and tool validation. Q2 generated a new morphed HM08 in an empty scene. P1 retains that fresh anatomy study and adapts the visible face and clothing.",
       "retrievedUtc": "2026-12-04"
     },
     {
@@ -352,5 +356,69 @@
       75,
       80
     ]
+  },
+  "p1": {
+    "revisionBase": "8e242bf6221a49357d9d953e4dc3b7ccfb81ab90",
+    "fit": {
+      "method": "Mesh-edge intersections on the MPFB body scaled to the canonical crown and on the separate dressed campaign mesh. The two torso widths refer to the observed sections, not a transfer of all hidden body anatomy.",
+      "visibleCrownM": 1.71978,
+      "chinAtDefinedFrontThresholdM": 1.47352,
+      "visibleHeadUnits": 6.984,
+      "campaignBoneCentersM": {
+        "shoulderSpan": 0.35854,
+        "hipSpan": 0.20293,
+        "armChain": 0.48018,
+        "legChain": 0.87832
+      },
+      "mpfbBoneCentersM": {
+        "shoulderSpan": 0.38883,
+        "hipSpan": 0.21307,
+        "armChain": 0.50223,
+        "legChain": 0.83474
+      },
+      "mpfbChestAt1_21M": [
+        0.31232,
+        0.2123
+      ],
+      "mpfbWaistAt1_03M": [
+        0.26741,
+        0.18389
+      ],
+      "mpfbHipAt0_94M": [
+        0.30576,
+        0.21677
+      ],
+      "jacketChestAt1_21M": [
+        0.3538,
+        0.28783
+      ],
+      "jacketWaistAt1_047M": [
+        0.30422,
+        0.24259
+      ]
+    },
+    "gameMesh": {
+      "triangles": 6856,
+      "design": "Rebuilt garment panels and hair sections, local head and equipment reduction. Four baked follow bones. Paint-only active material.",
+      "deformBoneCount": 60,
+      "followBones": [
+        "follow_hair",
+        "follow_hem_l",
+        "follow_hem_r",
+        "follow_tie"
+      ]
+    },
+    "bakeStudy": {
+      "maps": [
+        "tangent normal",
+        "ambient occlusion / roughness / metallic"
+      ],
+      "testedSides": [
+        1024,
+        2048
+      ],
+      "authoringScene": "P1 | Dense cut, seam compression and cloth relief",
+      "baseColor": "Existing painted vertex colors"
+    }
   }
 }

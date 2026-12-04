@@ -9,8 +9,11 @@ import sys
 from pathlib import Path
 
 import bpy
-from mathutils import Quaternion, Vector
+from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from pattern_mesh import sample_strand, section_faces
 
 
 def blend(value, a, b):
@@ -26,18 +29,16 @@ def gaussian(x, center, width):
     return exp(-((x-center)/width)**2)
 
 
-def section_faces(rows, cols, closed):
-    return [(r*cols+c,r*cols+(c+1)%cols,(r+1)*cols+(c+1)%cols,(r+1)*cols+c)
-            for r in range(rows-1) for c in range(cols if closed else cols-1)]
-
-
 class Tailor:
     def __init__(self, rig, material):
         self.rig, self.material = rig, material
-        collection=bpy.data.collections.new('Seolo | Hair guide curves')
+        name='Seolo | Hair guide curves'
+        collection=bpy.context.scene.collection.children.get(name)
+        if collection is None:
+            collection=bpy.data.collections.new(name)
+            bpy.context.scene.collection.children.link(collection)
+            collection.hide_render=True
         self.curves=collection
-        bpy.context.scene.collection.children.link(collection)
-        collection.hide_render=True
 
     def part(self, name, points, faces, weights, paint):
         data=bpy.data.meshes.new(name)
@@ -73,7 +74,7 @@ class Tailor:
                 for row in rows for col in range(count)]
         return self.part(name,points,section_faces(len(rows),count,closed),weights,paint)
 
-    def strand(self,name,points,width,height,paint):
+    def strand(self,name,points,width,height,paint,weights=None):
         guide=bpy.data.curves.new(name,'CURVE')
         guide.dimensions='3D'
         spline=guide.splines.new('BEZIER')
@@ -87,26 +88,9 @@ class Tailor:
         self.curves.objects.link(obj)
         obj.hide_set(True)
         bpy.context.view_layer.update()
-        rings=[]
-        for i,(a,b) in enumerate(zip(spline.bezier_points,spline.bezier_points[1:])):
-            for k in range(5):
-                t=k/5
-                q=1-t
-                p=q**3*a.co+3*q*q*t*a.handle_right+3*q*t*t*b.handle_left+t**3*b.co
-                v=(3*q*q*(a.handle_right-a.co)+6*q*t*(b.handle_left-a.handle_right)+3*t*t*(b.co-b.handle_left)).normalized()
-                normal=Vector((0,-.84,.54))
-                transverse=v.cross(normal).normalized()
-                if transverse.length<.01:
-                    transverse=v.cross(Vector((1,0,0))).normalized()
-                transverse.rotate(Quaternion(v,mix(a.tilt,b.tilt,t)))
-                normal=transverse.cross(v).normalized()
-                rings.append((p,transverse,normal,mix(width[i],width[i+1],t),mix(height[i],height[i+1],t)))
-        _,transverse,normal,_,_=rings[-1]
-        rings.append((spline.bezier_points[-1].co,transverse,normal,.0005,.0004))
-        def at(row,f):
-            p,u,v,rx,ry=row
-            return p+u*(cos(2*pi*f)*rx)+v*(sin(2*pi*f)*ry)
-        return self.rings(name,rings,7,True,at,head,paint)
+        obj['section_depth_m']=height
+        vertices,faces=sample_strand(guide,height)
+        return self.part(name,vertices,faces,weights or head,paint)
 
 
 def head(_i,_p):

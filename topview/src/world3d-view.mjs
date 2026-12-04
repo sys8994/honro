@@ -891,7 +891,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const prediction=worldAimPreview(this,e,skill,power,charging,paused);
       const afterGuide=performance.now();
       const actors=this.actors3d.update(e,paused?0:dt,charging,this.time,this,camera,
-        prediction?.highlighted??prediction?.affected,{power,skill});
+        prediction?.highlighted??prediction?.affected,{power,skill,launchOrigin:prediction?.points?.[0]?.xyz});
       this.visibleActors=[...actors.values()];
       this.cutsceneArt?.update(this,e);
       this.hoverUnitId=this.mousePoint&&!this.uiBlocked?.()?this.pickScreenUnit(this.mousePoint)?.id:null;

@@ -484,7 +484,7 @@ export class WorldProjectiles {
     e.onWorldFlight=this.observeFlight;
   }
 
-  shot(p,step,release) {
+  shot(p,step) {
     const at=p.xyz;
     if (!valid(at)) return;
     if(p.worldSkill?.kind==='tetra'&&p.worldSkill.children){
@@ -541,11 +541,6 @@ export class WorldProjectiles {
       }
     }else if(kind&&kind!=='body'){
       position(at,this.pose.position);
-      if(kind==='arrow'&&release?.id===p.id&&release.shot===p.shot&&!p.child){
-        // The rendered tip leaves the bow on the launch frame. Converge to
-        // the simulated tip without moving its trail, sweeps or hits.
-        this.pose.position.addScaledVector(release.from,1-THREE.MathUtils.smoothstep(at.life??p.age,0,.10));
-      }
       this.heading.set(at.vx??0,at.vz??0,at.vy??0);
       this.pose.quaternion.identity();
       if(kind==='crescent'){
@@ -861,9 +856,7 @@ export class WorldProjectiles {
       this.history.clear();this.flightHeadings.clear();this.traceBattle=e.b;
     }
     const step=e.simulationStep??globalThis.HONRO_CORE.STEP;
-    for (const shot of e.b.projectiles){
-      this.shot(shot,step,reduced?null:actors?.get(shot.owner)?.archeryRelease);
-    }
+    for (const shot of e.b.projectiles)this.shot(shot,step);
     if(this.history){
       this.ribbons.begin();
       const dense=this.history.rows.size>=10;
