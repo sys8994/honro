@@ -1,16 +1,20 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {CTE_PILOT,matchesCtePilotSave} from '../src/cte/campaign-pilot.mjs';
+import {CTE_CAMPAIGN,matchesCteCampaignPacket,matchesCteCampaignSave} from '../src/cte/campaign-pilot.mjs';
 
-test('a saved pilot battle requires the same chapter, surface and campaign binding',()=>{
-  const battle={honroStage:2,tvCteCampaign:CTE_PILOT,tvCteMapId:'pilot-river',
-    tvElevationRevision:'cte1-example',tvCteBindingRevision:'cte2-example'};
-  const chapter={elevationRevision:battle.tvElevationRevision,map:{meta:{cteCampaign:true}},
-    packet:{cte:{mapId:battle.tvCteMapId},campaign:{stage:2,bindingRevision:battle.tvCteBindingRevision}}};
-  assert.equal(matchesCtePilotSave(battle,chapter),true);
-  assert.equal(matchesCtePilotSave({...battle,honroStage:1},chapter),false);
-  assert.equal(matchesCtePilotSave({...battle,tvElevationRevision:'older-surface'},chapter),false);
-  assert.equal(matchesCtePilotSave({...battle,tvCteBindingRevision:'older-actors-and-events'},chapter),false);
-  assert.equal(matchesCtePilotSave({honroStage:2,tvMap3:1,tvElevationRevision:battle.tvElevationRevision},chapter),false);
-  assert.equal(matchesCtePilotSave(battle,{...chapter,map:{meta:{map3:true}}}),false);
+test('title preparation and battle restore agree on the published campaign surface and binding',()=>{
+  const battle={honroStage:2,tvCteCampaign:CTE_CAMPAIGN,tvCteMapId:'campaign-river',
+    tvElevationRevision:'cte1-example',tvCteBindingRevision:'cte-act1-example'};
+  const packet={elevationRevision:battle.tvElevationRevision,cte:{mapId:battle.tvCteMapId},
+    campaign:{stage:2,bindingRevision:battle.tvCteBindingRevision}};
+  const chapter={elevationRevision:packet.elevationRevision,map:{meta:{cteCampaign:true}},packet};
+  const candidates=[battle,{...battle,honroStage:1},{...battle,tvCteMapId:'previous-map'},
+    {...battle,tvElevationRevision:'older-surface'},{...battle,tvCteBindingRevision:'older-events'},
+    {honroStage:2,tvMap3:1,tvElevationRevision:battle.tvElevationRevision}];
+  for(const [index,saved] of candidates.entries()){
+    assert.equal(matchesCteCampaignPacket(saved,packet),index===0);
+    assert.equal(matchesCteCampaignSave(saved,chapter),index===0);
+  }
+  assert.equal(matchesCteCampaignPacket(battle),false);
+  assert.equal(matchesCteCampaignSave(battle,{...chapter,map:{meta:{map3:true}}}),false);
 });

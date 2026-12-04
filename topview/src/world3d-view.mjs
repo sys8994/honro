@@ -60,7 +60,7 @@ export function rearArtilleryEye(e,start,yaw,arm=defaultArtilleryArm,shoulder){
   return {position:new THREE.Vector3(eye.x,eye.z,eye.y),cutaway:!!e.sweepTerrain(start,eye,.26)};
 }
 
-export async function world3dScene(Base,{base,map,field,projection,packet,spatial}) {
+export async function world3dScene(Base,{base,map,field,projection,packet,spatial,beforeRenderer}) {
   const world=new THREE.Scene();
   const landscape=new THREE.Group(),props=new THREE.Group();
   world.add(landscape,props);
@@ -104,6 +104,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const showLantern=query.get('artq')!=='0'&&query.get('artqLamp')!=='0';
   const artLamp=showLantern?bridgeLantern(world,artQLanternSocket(new URLSearchParams(),{propsReport}),
     query.get('artqLamp')):null;
+  if(beforeRenderer)await beforeRenderer;
   const screen=document.createElement('canvas');
   const gl=screen.getContext('webgl2',{antialias:true,alpha:true,powerPreference:'high-performance'});
   if(!gl)throw Error('혼로의 3D 지도를 열려면 WebGL 2가 필요합니다.');

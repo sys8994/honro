@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko" data-ui3b><head><meta charset="utf-8"><base href="./"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101b20"><title>혼로 · HONRO</title><link rel="icon" href="data:,"><style>/* The title owns its initial layout so gameplay styles need not block its first paint. */
+<html lang="ko" data-ui3b data-dss-packet="topview/data/dss-title-naru.eaf916718e54ce1b.json.gz"><head><meta charset="utf-8"><base href="./"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101b20"><title>혼로 · HONRO</title><link rel="icon" href="data:,"><style>/* The title owns its initial layout so gameplay styles need not block its first paint. */
 html,body{margin:0;width:100%;height:100%;background:#10191d;overflow:hidden}
 body.honro{font:500 14px var(--font-body,serif);color:#d9d1bb}
 .honro #app{position:relative;width:100%;height:100dvh}
@@ -138,11 +138,50 @@ body.honro{font:500 14px var(--font-body,serif);color:#d9d1bb}
  .honro-title.title-dss .title-actions{gap:0}
  .honro-title.title-dss .title-tagline{margin-block:8px 10px}
 }
-</style><link rel="preload" as="image" href="web/graphics/title-logo.120243a02a441a6c.webp" fetchpriority="high"><link rel="preload" as="image" href="web/graphics/title-hanja.717b4ef84f8f2d11.webp" fetchpriority="high"><link rel="stylesheet" href="topview/style.css"></head><body class="honro"><div id="app"><main class="screen title honro-title title-dss" data-startup-title aria-busy="true"><div class="title-bg" aria-hidden="true"></div><div class="title-scenery-error" hidden><button type="button" data-action="title-scenery-retry">풍경 다시 불러오기</button></div><header class="top"><span class="grow"></span></header><input type="file" id="map-import" accept=".json" hidden><section class="title-main"><div class="honro-logo-wrap"><h1 class="title-brand" aria-label="혼로"><svg class="title-ink-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><filter id="honro-title-ink" x="-1%" y="-1%" width="111%" height="102%" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="12 9" numOctaves="3" seed="13" result="weathered"/><feColorMatrix in="weathered" type="matrix" values=".6 0 0 0 .39 .6 0 0 0 .37 .58 0 0 0 .34 0 0 0 0 1"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs></svg><span class="title-hanja" aria-hidden="true"><img class="honro-logo honro-logo-hanja" src="web/graphics/title-hanja.717b4ef84f8f2d11.webp" alt="" width="1859" height="846" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="title-logo-fallback" hidden>魂路</span></span><span class="title-hangul" aria-hidden="true"><span class="title-reading-glyph title-reading-glyph-0"><img class="honro-logo honro-logo-hangul" src="web/graphics/title-logo.120243a02a441a6c.webp" alt="" width="1100" height="550" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="title-reading-fallback" hidden>혼</span></span><span class="title-reading-glyph title-reading-glyph-1"><img class="honro-logo honro-logo-hangul" src="web/graphics/title-logo.120243a02a441a6c.webp" alt="" width="1100" height="550" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="title-reading-fallback" hidden>로</span></span></span></h1></div><p class="title-tagline">떠나지 못한 이들을 위한 길.</p><nav class="title-actions" aria-label="주 메뉴"><button type="button" disabled class="primary" data-action="rest">새 여정</button><button type="button" disabled data-action="rest">이어하기</button><button type="button" disabled data-action="settings">설정</button></nav></section></main></div><div id="modal" class="dialog-back"></div><div id="notice" class="notice" hidden></div><div id="bgm-now-playing" hidden></div><input type="file" id="file-import" accept="application/json" hidden><noscript>혼로는 JavaScript를 사용하는 게임입니다.</noscript>
+
+/* The initial mark needs no image, font, or game bundle. */
+.title-dss .title-bg{background:none}
+.title-dss .title-soul{position:absolute;z-index:1;inset:0;display:grid;place-items:center;pointer-events:none;opacity:0}
+.title-soul i,.title-soul i::before,.title-soul i::after{display:block;border-radius:50%;width:4px;height:4px;background:#dddcc3;box-shadow:0 0 9px 2px #a5c0b0,0 0 29px 9px #68898270}
+.title-soul i{position:relative;animation:honro-soul-breath 3.8s ease-in-out infinite}
+.title-soul i::before,.title-soul i::after{content:'';position:absolute;width:2px;height:2px;opacity:.48}
+.title-soul i::before{transform:translate(-10px,6px)}
+.title-soul i::after{transform:translate(9px,-11px)}
+@keyframes honro-soul-breath{0%,100%{transform:translateY(3px);opacity:.58}50%{transform:translateY(-5px);opacity:1}}
+@keyframes honro-title-reveal{from{opacity:0}to{opacity:1}}
+@keyframes honro-title-hide{from{opacity:1}to{opacity:0}}
+@keyframes honro-title-ink-entry{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.title-dss[data-dss-phase="waiting"] .title-soul,
+.title-dss[data-dss-phase="available"][data-dss-state="loading"] .title-soul{opacity:1}
+.title-dss[data-dss-phase="waiting"] .title-main{visibility:hidden}
+.title-dss[data-dss-phase="reveal"] .title-soul{animation:honro-title-hide .85s both}
+.title-dss[data-dss-phase="reveal"] .title-bg{animation:honro-title-reveal .90s ease-out both}
+.title-dss[data-dss-phase="reveal"] .honro-logo-wrap{animation:honro-title-ink-entry .75s .65s both}
+.title-dss[data-dss-phase="reveal"] .title-tagline{animation:honro-title-ink-entry .55s .95s both}
+.title-dss[data-dss-phase="reveal"] .title-actions>button{animation:honro-title-ink-entry .50s var(--title-menu-at) both}
+.title-dss .title-actions>button:nth-child(1){--title-menu-at:1.35s}
+.title-dss .title-actions>button:nth-child(2){--title-menu-at:1.52s}
+.title-dss .title-actions>button:nth-child(3){--title-menu-at:1.69s}
+.title-dss[data-dss-phase="return"] .title-bg{animation:honro-title-reveal .5s both}
+.title-dss[data-dss-phase="departing"] .title-main,.title-dss[data-dss-phase="departing"] .top{animation:honro-title-hide 1.1s .15s both}
+.title-dss .title-departure-shade{position:absolute;inset:0;background:#08121b;opacity:0;pointer-events:none;z-index:3}
+.title-dss[data-dss-phase="departing"] .title-departure-shade{animation:honro-title-reveal 1.30s 1.45s both}
+.title-dss[data-dss-phase="transfer"] .title-departure-shade{opacity:1}
+.title-dss[data-dss-phase="transfer"] :is(.title-main,.top){visibility:hidden}
+.title-dss .title-status{position:absolute;z-index:4;inset:auto 12px max(12px,env(safe-area-inset-bottom));margin:0;text-align:center;color:#d7d0bd;font-size:13px;text-shadow:0 1px 5px #010507;pointer-events:none}
+.title-dss .title-scenery-error{z-index:5}
+@media(prefers-reduced-motion:reduce){
+ .title-dss .title-soul i{animation:none}
+ .title-dss[data-dss-phase="reveal"] :is(.title-soul,.title-bg,.honro-logo-wrap,.title-tagline,.title-actions>button),
+ .title-dss[data-dss-phase="return"] .title-bg,
+ .title-dss[data-dss-phase="departing"] :is(.title-main,.top,.title-departure-shade){animation-delay:0s;animation-duration:.16s}
+}
+</style><link rel="preload" as="image" href="web/graphics/title-logo.120243a02a441a6c.webp" fetchpriority="high"><link rel="preload" as="image" href="web/graphics/title-hanja.717b4ef84f8f2d11.webp" fetchpriority="high"><link rel="preload" as="fetch" href="topview/data/dss-title-naru.eaf916718e54ce1b.json.gz" crossorigin><link rel="modulepreload" href="topview/src/dss-player.mjs"></head><body class="honro"><div id="app"><main class="screen title honro-title title-dss" data-startup-title aria-busy="true" data-dss-phase="waiting"><div class="title-bg" aria-hidden="true"></div><div class="title-soul" aria-hidden="true"><i></i></div><div class="title-departure-shade" aria-hidden="true"></div><p class="title-status" role="status" hidden></p><div class="title-scenery-error" hidden><button type="button" data-action="title-scenery-retry">풍경 다시 불러오기</button></div><header class="top"><span class="grow"></span></header><input type="file" id="map-import" accept=".json" hidden><section class="title-main"><div class="honro-logo-wrap"><h1 class="title-brand" aria-label="혼로"><svg class="title-ink-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><filter id="honro-title-ink" x="-1%" y="-1%" width="111%" height="102%" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="12 9" numOctaves="3" seed="13" result="weathered"/><feColorMatrix in="weathered" type="matrix" values=".6 0 0 0 .39 .6 0 0 0 .37 .58 0 0 0 .34 0 0 0 0 1"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs></svg><span class="title-hanja" aria-hidden="true"><img class="honro-logo honro-logo-hanja" src="web/graphics/title-hanja.717b4ef84f8f2d11.webp" alt="" width="1859" height="846" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="title-logo-fallback" hidden>魂路</span></span><span class="title-hangul" aria-hidden="true"><span class="title-reading-glyph title-reading-glyph-0"><img class="honro-logo honro-logo-hangul" src="web/graphics/title-logo.120243a02a441a6c.webp" alt="" width="1100" height="550" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="title-reading-fallback" hidden>혼</span></span><span class="title-reading-glyph title-reading-glyph-1"><img class="honro-logo honro-logo-hangul" src="web/graphics/title-logo.120243a02a441a6c.webp" alt="" width="1100" height="550" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="title-reading-fallback" hidden>로</span></span></span></h1></div><p class="title-tagline">떠나지 못한 이들을 위한 길.</p><nav class="title-actions" aria-label="주 메뉴"><button type="button" class="primary" data-action="title-early-new">새 여정</button><button type="button" disabled data-action="title-early-resume">이어하기</button><button type="button" data-action="title-early-settings">설정</button></nav></section></main></div><div id="modal" class="dialog-back"></div><div id="notice" class="notice" hidden></div><div id="bgm-now-playing" hidden></div><input type="file" id="file-import" accept="application/json" hidden><noscript>혼로는 JavaScript를 사용하는 게임입니다.</noscript>
 <script>(function(G){'use strict';
 // This controller neither reads a save nor queues a game action. It never consumes input/audio gestures.
 let ready=false;
 const host=document.getElementById('app');
+if(host.querySelector('.title-soul'))requestAnimationFrame(()=>requestAnimationFrame(()=>performance.mark('honro-dss-effect-paint')));
 G.HonroStartup={
  progress(label,done,total){if(ready)return;const actions=host.querySelector('.title-actions');if(!actions)return;let status=actions.querySelector('[data-startup-progress]');if(!status){status=document.createElement('small');status.dataset.startupProgress='';status.setAttribute('role','status');actions.append(status);}status.textContent=label+(total?' '+done+'/'+total:'');},
  ready(){ready=true;document.documentElement.dataset.honroReady='true';},

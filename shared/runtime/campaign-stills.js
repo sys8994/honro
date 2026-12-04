@@ -56,7 +56,7 @@ function open(app,authored,stock,mode,options,finish){
  if(!s)return false;
  sessions.set(app,s);player.prewarm();player.play(s);return true;
 }
-function openFresh(app,proceed,{debugReplay=false}={}){
+function canOpenFresh(app,debugReplay=false){
  if(!enabled||app.screen!=='title'||app.training||app.customMap||app.profileStore?.locked||app.engine)return false;
  if(debugReplay&&!app.debugMode)return false;
  const p=app.profile,j=p?.honroJourney,version=G.HonroStoryContent?.version;
@@ -64,7 +64,22 @@ function openFresh(app,proceed,{debugReplay=false}={}){
  if(!debugReplay&&(p.honroBattle||p.honroMapStory||p.honroMapRestart||p.honroActEnding||p.honroSplitCampaign||j?.story||j?.restStageId||j?.pendingDirect||j?.stageId>1||
     Object.values(p.cleared||{}).some(Boolean)||p.lastStage>1))return false;
  const mapSceneId=`map-story-v${version}-0`;
- if(!debugReplay&&(p.seen?.[seenId]||p.seen?.[mapSceneId]))return false;
+ return debugReplay||!p.seen?.[seenId]&&!p.seen?.[mapSceneId];
+}
+async function prepareTitleStill(ending){
+ if(!enabled)return;
+ const cuts=ending?campaignStillsData.endings[ending.stage]:campaignStillsData.opening;
+ const orientation=matchMedia('(orientation: portrait)').matches?'port':'land';
+ const beat=ending?.stillsVersion===1?ending.stillBeat??0:0;
+ let start=0;
+ const cut=cuts?.find(row=>(start+=row.beats.length)>beat)??cuts?.at(-1);
+ const stock=G.HONRO_ACT_ENDINGS?.[ending?.stage];
+ const src=cut?.assets?.[orientation]??(orientation==='port'?stock?.portraitImage||stock?.image:stock?.image);
+ if(src){const image=new Image();image.src=src;await image.decode();}
+}
+function openFresh(app,proceed,{debugReplay=false}={}){
+ if(!canOpenFresh(app,debugReplay))return false;
+ const p=app.profile,mapSceneId=`map-story-v${G.HonroStoryContent.version}-0`;
  const original=app.screen;app.close();app.cancelInput();app.acc=0;app.screen='act-ending';
  G.HonroCampaignLoader?.ensureStage(1).catch(()=>{});
  const ok=open(app,campaignStillsData.opening,null,'opening',{id:'campaign-opening',label:'혼로의 시작',skipLabel:'오프닝'},()=>{
@@ -87,5 +102,5 @@ function showEnding(app,s,d,mode,finish){
   onBeat:completion?index=>{if(s.stillBeat!==index){s.stillBeat=index;app.persist();}}:null
  },finish);
 }
-G.HonroCampaignStills={openFresh,hasEnding,showEnding,active:app=>sessions.has(app),close};
+G.HonroCampaignStills={openFresh,canOpenFresh,prepareTitleStill,hasEnding,showEnding,active:app=>sessions.has(app),close};
 })(globalThis);

@@ -69,10 +69,10 @@ function dressScene(world,location,models){
       motions.push(t=>{glow.intensity=2.95*(1+.066*Math.sin(t*2.13)+.033*Math.sin(t*.83));});
     }
   }
-  const mist=makeRiverMist(world,location.mist,time);
+  const mist=location.mist.map(config=>makeRiverMist(world,config,time));
   return {
     update(seconds){time.value=seconds;for(const move of motions)move(seconds);},
-    dispose(){mist?.dispose();for(const material of materials)material.dispose();},
+    dispose(){for(const veil of mist)veil.dispose();for(const material of materials)material.dispose();},
   };
 }
 
@@ -80,21 +80,21 @@ function makeRiverMist(world,config,time){
   if(!config)return;
   const geometry=new THREE.PlaneGeometry(...config.size);
   const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,
-    uniforms:{clock:time,tint:{value:new THREE.Color(config.color)}},
+    uniforms:{clock:time,tint:{value:new THREE.Color(config.color)},density:{value:config.opacity}},
     vertexShader:`varying vec2 st;
       void main(){st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`uniform float clock;uniform vec3 tint;varying vec2 st;
+    fragmentShader:`uniform float clock,density;uniform vec3 tint;varying vec2 st;
       void main(){
         float x=st.x-clock*.004;
         float haze=.53+.26*sin(x*21.+st.y*8.)+.13*sin(x*47.-st.y*19.);
         float edge=smoothstep(.0,.21,st.x)*(1.-smoothstep(.79,1.,st.x))
           *smoothstep(.0,.48,st.y)*(1.-smoothstep(.42,1.,st.y));
-        gl_FragColor=vec4(tint,haze*edge*.22);
+        gl_FragColor=vec4(tint,haze*edge*density);
         #include <colorspace_fragment>
       }`});
   // Low translucent mist in the actual channel, feathered on every edge.
   const mesh=new THREE.Mesh(geometry,material);
-  mesh.rotation.x=-Math.PI/2;
+  mesh.rotation.set(-Math.PI/2,0,config.yaw);
   mesh.position.fromArray(config.center);
   world.add(mesh);
   return {dispose(){geometry.dispose();material.dispose();}};
@@ -104,24 +104,38 @@ export async function createDssView(card,packet,canvas,signal){
   if(packet.cte.mapId!==card.sourceMapId||packet.location?.id!==card.locationId)throw Error('DSS map and Location differ');
   const world=new THREE.Scene(),landscape=new THREE.Group(),props=new THREE.Group();
   world.add(landscape,props);
-  const map=cteRuntimeMap(packet),art={...terrainArt(''),waterLook:card.water};
+  const map=cteRuntimeMap(packet),art={...terrainArt(''),waterLook:card.water,
+    textureUrl(file){
+      const compact=packet.textures?.[file];
+      return compact?new URL('../assets/world3d/dss/'+compact,import.meta.url):null;
+    }};
+  const canopy=prepareForestCanopy();
+  const dressingAssets=Promise.all(packet.location.props.map(prop=>loadPropVariant(prop.model,library(prop.library))));
+  dressingAssets.catch(()=>{});
   const terrain=buildWorldTerrain(map,packet,landscape,art,worldCoordinates(map,packet));
+  performance.mark('honro-dss-terrain');
   let batches,dressing,sky,renderer,lighting;
   function dispose(){
     dressing?.dispose();batches?.dispose();sky?.dispose();terrain.dispose();lighting?.release();
-    renderer?.dispose();renderer?.forceContextLoss();world.clear();
+    if(renderer){
+      const contextLost=renderer.getContext().isContextLost();
+      renderer.dispose();
+      if(!contextLost)renderer.forceContextLoss();
+    }
+    world.clear();
   }
   try{
     // Settle all owners before releasing their resources after an aborted load.
     const assets=await Promise.allSettled([
-      buildWorldProps(map,props,terrain,objectArt(''),null,{shadows:true}).then(report=>{batches=report;}),
+      buildWorldProps(map,props,terrain,{...objectArt(''),rockMaps:false},null,{shadows:true,fixedLod:2}).then(report=>{batches=report;}),
       terrain.ready,
-      prepareForestCanopy(),
-      Promise.all(packet.location.props.map(prop=>loadPropVariant(prop.model,library(prop.library)))),
+      canopy,
+      dressingAssets,
     ]);
     const failure=assets.find(result=>result.status==='rejected');
     if(failure)throw failure.reason;
     signal.throwIfAborted();
+    performance.mark('honro-dss-assets');
     const gl=canvas.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'low-power'});
     if(!gl)throw Error('풍경을 표시하려면 WebGL 2가 필요합니다.');
     renderer=new THREE.WebGLRenderer({canvas,context:gl,antialias:false});
@@ -132,25 +146,34 @@ export async function createDssView(card,packet,canvas,signal){
   }catch(error){dispose();throw error;}
 
   const camera=new THREE.PerspectiveCamera(38,1,.08,176);
-  const noActors=new Map();
+  const noActors=new Map(),eye=new THREE.Vector3(),target=new THREE.Vector3();
+  let lastDeparture=0;
   return {
     resize(width,height,quality){
       const scale=quality*Math.min(1.1,devicePixelRatio,Math.sqrt(980000/(width*height)));
       renderer.setSize(Math.max(1,Math.round(width*scale)),Math.max(1,Math.round(height*scale)),false);
       const pose=card.cameras[width<height?'portrait':'landscape'];
-      camera.position.fromArray(pose.eye);
-      camera.lookAt(...pose.target);
+      eye.fromArray(pose.eye);target.fromArray(pose.target);
+      camera.position.copy(eye);
+      camera.lookAt(target);
+      lastDeparture=0;
       camera.aspect=width/height;
       camera.fov=pose.fov;
       camera.updateProjectionMatrix();
       batches.updateCamera(camera,height*quality);
     },
-    draw(seconds){
+    draw(seconds,departure=0){
+      if(departure!==lastDeparture){
+        const eased=departure*departure*(3-2*departure);
+        camera.position.copy(eye).lerp(target,eased*.09);
+        camera.position.y+=.16*eased;
+        camera.lookAt(target);
+        lastDeparture=departure;
+      }
       terrain.update(seconds,true);
-      dressing.update(seconds);
+      dressing.update(seconds+departure*.36);
       lighting.render(camera,noActors,null,null,null,sky,seconds);
     },
-    refreshShadow:()=>lighting.refreshShadow(),
     stats:()=>lighting.stats(),
     dispose,
   };

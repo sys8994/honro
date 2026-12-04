@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "generatorVersion": "map-draft-v2",
+  "mapId": "dss-title-naru-v2",
+  "title": "혼이 머무는 나루 V2",
+  "seed": 240619,
+  "grid": {"origin": [-19.2, -7.2], "width": 75, "height": 59, "cellMeters": 0.8},
+  "terrain": {"preset": "rolling", "base": 1.7, "range": 1.45, "correlation": 9, "detail": 24, "direction": 18},
+  "ecology": {"density": 0.19, "maxObjects": 29, "minSpacing": 2.5, "clusterMeters": 7, "assetWeights": {"pine_a": 3, "pine_b": 4, "fern": 0, "shrub": 2, "mountain-grass": 0, "rock_small": 2, "rock_large": 1}},
+  "regions": [
+    {"id": "river-floor", "priority": 4, "featherMeters": 4.1, "shape": {"polygon": [[-19.2, 9.2], [-11, 9.9], [-2, 7.5], [7, 5.9], [16, 7.8], [23, 13], [31, 14], [40.8, 11], [40.8, 18], [32, 21], [24, 19.5], [15, 14.7], [7, 13.1], [-2, 15.8], [-10, 17.5], [-19.2, 16.2]]}, "terrain": {"base": -1.85, "range": 0.46, "correlation": 9, "detail": 14}, "ecology": false},
+    {"id": "near-bank", "priority": 3, "featherMeters": 2.7, "shape": {"polygon": [[-16, 20.4], [-9, 20.6], [-2, 18.8], [4, 16.7], [10, 16.4], [12, 21.8], [4, 26], [-5, 25], [-16, 25.6]]}, "terrain": {"base": 0.72, "range": 0.67, "correlation": 6, "detail": 28}, "ecology": {"density": 0.14, "assetWeights": {"pine_a": 0, "pine_b": 0, "rock_small": 3, "shrub": 3}}},
+    {"id": "old-path", "priority": 1, "featherMeters": 1.1, "shape": {"polygon": [[-0.5, 18.4], [2, 18], [4.8, 20], [9.2, 21.1], [12.2, 23.3], [15.8, 24.3], [19.5, 23.5], [20.3, 25.1], [15.4, 26.5], [11.5, 24.9], [8.4, 22.5], [4, 21.7], [1.2, 19.8]]}, "terrain": {"base": 0.96, "range": 0.4}, "surface": {"material": "path", "weight": 0.94}, "ecology": false},
+    {"id": "east-pine-hill", "priority": 0, "featherMeters": 6, "shape": {"polygon": [[13.5, 24], [20, 23], [31, 28], [40.8, 28], [40.8, 39.9], [9, 39.9]]}, "terrain": {"base": 3.4, "range": 2.7, "correlation": 10, "detail": 32}, "ecology": {"density": 0.34, "assetWeights": {"pine_a": 4, "pine_b": 5, "shrub": 1, "rock_small": 1}}},
+    {"id": "granite-shoulder", "priority": 1, "featherMeters": 4.2, "shape": {"polygon": [[-10.6, -0.1], [4, -1.7], [16, 1.1], [16.3, 5.4], [5.2, 4.9], [-4, 6.5], [-10.3, 4.9]]}, "terrain": {"base": 3.05, "range": 1.6, "correlation": 7}, "surface": {"material": "rock", "weight": 0.82}, "ecology": {"density": 0.29, "assetWeights": {"pine_a": 3, "pine_b": 5, "rock_large": 2}}}
+  ],
+  "features": [
+    {"id": "meander-scour", "kind": "valley", "width": 10, "amount": 1.55, "sharpness": 21, "points": [[-19.2, 13], [-11, 14.2], [-3, 12.4], [7, 10.1], [14.8, 11], [23, 16.2], [31, 17.5], [40.8, 14.6]]},
+    {"id": "east-ridge", "kind": "ridge", "width": 14, "amount": 3.2, "sharpness": 21, "points": [[13, 37], [23, 32.5], [31, 35.7], [40.8, 34.6]]},
+    {"id": "opposite-ridge", "kind": "ridge", "width": 13, "amount": 3.7, "sharpness": 30, "points": [[-14, 0.1], [-5, 0.7], [7, -2.1], [19, 1.2], [27, 4.4], [38.5, 4]]}
+  ],
+  "water": [{"id": "yeonmok-reach", "seed": [13.1, 11.15], "level": 0.16, "depth": 0.22, "flow": [0.39, 0.018], "allowOpen": true, "autoFlow": false}],
+  "locations": [{"id": "title-naru", "name": "혼이 머무는 나루", "note": "독립 타이틀 연출 Location. 노송 아래 나루에서 굽은 연목 물길과 사당으로 이어지는 흙길을 본다.", "rect": {"x": -12, "y": 7, "width": 35, "height": 24}}],
+  "protectedAreas": [
+    {"id": "pine-clearing", "shape": {"rect": [-5.2, 15.3, 12.2, 23]}, "layers": ["scatter"]}
+  ]
+}

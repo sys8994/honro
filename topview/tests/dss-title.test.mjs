@@ -3,28 +3,36 @@ import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import {gunzipSync} from 'node:zlib';
 import vm from 'node:vm';
-import {cteCampaignPacketPath} from '../src/cte/campaign-pilot.mjs';
-import {dssPacketPath,selectTitleScene} from '../src/dss-scenes.mjs';
+import {createHash} from 'node:crypto';
+import {compileDssScenery} from '../tools/build-dss-scenery.mjs';
+import {titleScene} from '../src/dss-scenes.mjs';
 
-const json=path=>readFile(new URL(path,import.meta.url),'utf8').then(JSON.parse);
-const packet=path=>readFile(new URL('../'+path,import.meta.url)).then(bytes=>JSON.parse(gunzipSync(bytes)));
+const read=path=>readFile(new URL(path,import.meta.url));
 
-test('the title takes the official 03 surface and water without a battle payload',async()=>{
-  const card=selectTitleScene({stage:1,act:1});
-  assert.equal(selectTitleScene({stage:14,act:2}),card);
-  const [title,official,source]=await Promise.all([packet(dssPacketPath(card)),
-    packet(cteCampaignPacketPath(3)),json('../editable/cte/act1-03/final.hmap.json')]);
-  const location=source.locations.find(row=>row.id===card.locationId);
-  assert.deepEqual(title.location.rect,location.rect);
-  assert.equal(title.location.id,location.id);
-  assert(location.rect.x+location.rect.width<=source.playBounds[0]);
-  assert.notDeepEqual(card.cameras.landscape,card.cameras.portrait);
-  for(const key of ['cte','elevationRevision','surfaces','surfaceFields','surfaceEffects']){
-    assert.deepEqual(title[key],official[key],key);
+test('title uses an independently authored CTE reach and a content-addressed scenery packet',async()=>{
+  const index=(await read('../../index.html')).toString();
+  const [,file,key]=/data-dss-packet="(topview\/data\/dss-title-naru\.([a-f0-9]{16})\.json\.gz)"/.exec(index);
+  const contents=gunzipSync(await read('../../'+file));
+  assert.equal(createHash('sha256').update(contents).digest('hex').slice(0,16),key);
+  const actual=JSON.parse(contents),source=await compileDssScenery();
+  assert.deepEqual(actual,JSON.parse(JSON.stringify(source)));
+  assert.equal(actual.cte.mapId,titleScene.sourceMapId);
+  assert.equal(actual.location.id,titleScene.locationId);
+  for(const file of Object.values(actual.textures)){
+    const bytes=await read('../assets/world3d/dss/'+file);
+    assert.ok(file.includes(createHash('sha256').update(bytes).digest('hex').slice(0,16)));
   }
-  for(const key of ['collision','actors','editorActors','spatial'])assert.equal(title[key],undefined,key);
-  assert.deepEqual(title.campaign,{stage:3});
-  assert(title.placements.every(row=>row.kind==='doodad'));
+  assert.notDeepEqual(titleScene.cameras.landscape,titleScene.cameras.portrait);
+  assert.match(actual.sceneRevision,/^dss-[a-f0-9]{16}$/);
+  for(const key of ['campaign','collision','actors','editorActors','spatial'])
+    assert.equal(actual[key],undefined,key);
+  assert(actual.placements.every(row=>row.kind==='doodad'));
+  const xs=actual.surfaces.water.filter((_,index)=>index%3===0);
+  const {origin,width,cellMeters}=actual.cte.grid;
+  assert.equal(Math.min(...xs),origin[0]);
+  assert.equal(Math.max(...xs),origin[0]+width*cellMeters);
+  assert.deepEqual(actual.location.props.filter(prop=>prop.motion==='cloth').map(prop=>prop.parent),
+    ['naru-pine','naru-pine']);
 });
 
 test('title reads progress without changing the profile',async()=>{

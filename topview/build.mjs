@@ -12,6 +12,7 @@ import {minify} from 'terser';
 import sharp from 'sharp';
 import {writePacket,labSource,labPacket} from './tools/cte-map-cli.mjs';
 import {buildCteCampaign} from './tools/build-cte-campaign.mjs';
+import {buildDssScenery} from './tools/build-dss-scenery.mjs';
 import {cteCampaignStages} from './src/cte/campaign-pilot.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -25,7 +26,7 @@ async function emit(name, source,extension='mjs') {
   return 'topview/generated/' + filename;
 }
 // The first paint and the running app share the title template and wordmark.
-async function titleShell(manifest, base, editorPlaytest=false) {
+async function titleShell(manifest, base, editorPlaytest=false, dssPacket) {
   const packet = manifest.files.find(f => /^web\/data\/HONRO_TITLE_ART\.[a-f0-9]+\.json$/.test(f.path));
   const assets = JSON.parse(await read(packet.path));
   const art = Object.fromEntries(Object.entries(assets).map(([key,value]) => [key,value.$honroAsset]));
@@ -40,9 +41,11 @@ async function titleShell(manifest, base, editorPlaytest=false) {
   const images=[['logo',''],['hanja','']];
   if(editorPlaytest)images.unshift(['landscape','(orientation: landscape)'],['portrait','(orientation: portrait)']);
   const preloads=images.map(([key,media])=>`<link rel="preload" as="image" href="${art[key]}"${media?` media="${media}"`:''} fetchpriority="high">`).join('');
-  const entry=editorPlaytest?'data-honro-editor-playtest':'data-ui3b';
+  const entry=editorPlaytest?'data-honro-editor-playtest':`data-ui3b data-dss-packet="${dssPacket}"`;
+  const initialLinks=editorPlaytest?'<link rel="stylesheet" href="topview/style.css">'
+    :`<link rel="preload" as="fetch" href="${dssPacket}" crossorigin><link rel="modulepreload" href="topview/src/dss-player.mjs">`;
   return `<!doctype html>
-<html lang="ko" ${entry}><head><meta charset="utf-8"><base href="${base}"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101b20"><title>혼로 · HONRO</title><link rel="icon" href="data:,"><style>${await read('game/src/title.css')}</style>${preloads}<link rel="stylesheet" href="topview/style.css"></head>${body}<script>${await read('shared/runtime/startup-shell.js')}</script><script type="module" src="topview/src/boot.mjs"></script></body></html>
+<html lang="ko" ${entry}><head><meta charset="utf-8"><base href="${base}"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101b20"><title>혼로 · HONRO</title><link rel="icon" href="data:,"><style>${await read('game/src/title.css')}</style>${preloads}${initialLinks}</head>${body}<script>${await read('shared/runtime/startup-shell.js')}</script><script type="module" src="topview/src/boot.mjs"></script></body></html>
 `;
 }
 export async function buildTopview() {
@@ -156,7 +159,7 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${actOne
     story,skillPreview,menu,optional,'topview/src/install.mjs',main];
   const metadata={modules,project,optional:[training],styles:manifest.styles};
   await writeGenerated(path.join(out,'native.json'),JSON.stringify(metadata,null,2)+'\n');
-  const publicHtml = await titleShell(manifest,'./');
+  const publicHtml = await titleShell(manifest,'./',false,await buildDssScenery());
   await writeGenerated(path.join(root,'index.html'),publicHtml);
   await writeGenerated(path.join(here,'editor/playtest.html'),await titleShell(manifest,'../../',true));
   const live = new Set([...modules,loader,project,training].map(file => path.basename(file)));

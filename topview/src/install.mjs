@@ -13,9 +13,8 @@ import {prepareMap3, projectBattle,map3SpawnActions} from './campaign-field.mjs'
 import {installChapterMotion} from './chapter-motion.mjs';
 import {bowPlane,actorBody} from './body.mjs';
 import {perspectiveAmount,minimapFootprint} from './perspective.mjs';
-import {CTE_CAMPAIGN,cteCampaignStages,cteCampaignPacketPath,matchesCteCampaignSave} from './cte/campaign-pilot.mjs';
+import {CTE_CAMPAIGN,cteCampaignStages,cteCampaignPacketPath,matchesCteCampaignSave,matchesCteCampaignPacket} from './cte/campaign-pilot.mjs';
 import {updateTavernAudio} from './ui2-rest-audio.mjs';
-import {selectTitleScene,dssPacketPath} from './dss-scenes.mjs';
 
 const G=globalThis, product=G.HonroTopview;
 const editorTestRuntime=product.cteEditorTest?await import('./cte/editor-playtest.mjs'):null;
@@ -122,30 +121,6 @@ function load(path,delays=[],phase='field JSON'){
     ?new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json()
     :response.json(),delays);
 }
-const sceneryPackets=new Map();
-function loadTitleScenery(card){
-  if(!sceneryPackets.has(card.id))sceneryPackets.set(card.id,load(dssPacketPath(card),[],'DSS scenery')
-    .catch(error=>{sceneryPackets.delete(card.id);throw error;}));
-  return sceneryPackets.get(card.id);
-}
-let titleAttempt=0;
-product.showTitleScenery=app=>{
-  const title=app.root.querySelector('.title-dss');
-  if(!title)return;
-  app.titleScenery?.dispose();
-  const attempt=++titleAttempt;
-  const normal={profile:app.normalProfile};
-  const progress=G.HonroTitleMarkup.progress(normal.profile,G.HonroActEndings?.pending(normal));
-  performance.mark('honro-title-menu');
-  import('./dss-player.mjs').then(({playDss})=>{
-    if(attempt!==titleAttempt||!title.isConnected||app.screen!=='title')return;
-    app.titleScenery=playDss({app,title,card:selectTitleScene(progress),load:loadTitleScenery});
-  }).catch(error=>{
-    if(attempt!==titleAttempt||!title.isConnected)return;
-    console.warn('DSS',error);title.dataset.dssState='failed';
-    title.querySelector('.title-scenery-error').hidden=false;
-  });
-};
 async function decodeBitmap(response){
   const source=URL.createObjectURL(await response.blob());
   try{
@@ -172,7 +147,7 @@ function campaignPacket(id){
     .catch(error=>{campaignPackets.delete(id);throw error;}));
   return campaignPackets.get(id);
 }
-async function loadField(id,version=defaultVersion(id)){
+async function loadField(id,version=defaultVersion(id),beforeRenderer){
   const key=fieldKey(id,version);
   if(loaded.has(key))return loaded.get(key);
   if(loading.has(key))return loading.get(key);
@@ -206,7 +181,7 @@ async function loadField(id,version=defaultVersion(id)){
     const spatial=createWorldCombat(m,packet);
     const terrain=terrainSpace(m,spatial),projection=groundProjection(terrain.cell,m.tileWidth,m.tileHeight);
     const Standard=groundScene(G.HonroScene,terrain,images,projection,f,null,null,true);
-    const Scene=await world3dScene(Standard,{base,map:m,field:f,projection,packet,spatial});
+    const Scene=await world3dScene(Standard,{base,map:m,field:f,projection,packet,spatial,beforeRenderer});
     const item={images,map:m,space:terrain,field:f,projection,Engine:spatialEngine(G.HONRO_CORE,terrain,projection,spatial),Scene,elevationRevision,liveWorld:true,spatial,packet};
     if(campaignCte&&id===1)item.mini=minimapGround(item);
     loaded.set(key,item);return item;
@@ -288,6 +263,44 @@ const loader=G.HonroCampaignLoader;
 const inAct=id=>Number.isInteger(id)&&id>=1&&id<=10;
 const restartSavedBattle=new WeakSet();
 const compatibleSurface=(b,chapter)=>b.honroTopview===1&&matchesCteCampaignSave(b,chapter)&&!G.HonroCampaignMapRevision.obsolete(b);
+function showCteRestart(app){
+  app.open('<h2>현재 지도에서 다시 시작</h2><p>저장된 전투는 이전 지도에서 진행했습니다. 이 장을 처음부터 다시 시작합니다. 성장·장착·완료 기록을 이어서 사용합니다.</p><div class="actions"><button data-action="close">취소</button><button class="primary" data-action="confirm-cte-restart">현재 지도에서 시작</button></div>','cte-restart');
+}
+const readStage=id=>Promise.all([campaignPacket(id),loader.ensureStage(id)]);
+product.resolveTitleRoute=async(app,kind)=>{
+  const p=app.profile,b=p.honroBattle,j=p.honroJourney??{};
+  const stills=G.HonroCampaignStills,rest=G.HonroRestJourney;
+  const opening=kind==='new'||kind==='debug-opening'||kind==='rest'&&stills.canOpenFresh(app);
+  if(opening)return {prepare:()=>{
+    readStage(1).catch(()=>{});
+    return stills.prepareTitleStill();
+  }};
+  const ending=G.HonroActEndings.pending(app);
+  if(ending)return {prepare:()=>ending.stillsVersion===1
+    ?stills.prepareTitleStill(ending):G.HonroActEndings.preload(app,ending.stage)?.ready};
+  const direct=kind==='rest'&&!b&&j.pendingDirect===G.HonroJourneyContent.next(p)?.stageId?j.pendingDirect:null;
+  const resume=kind==='continue'||kind==='restart'||kind==='rest'&&
+    (p.honroMapRestart||b&&!rest.canSuspend(p,b)&&!app.debugMode);
+  const battle=resume?b:null;
+  const id=p.honroMapRestart||battle?.honroStage||direct||
+    (resume?G.HonroCampaignLoader.destination(p):rest.titleRestStage(app));
+  if(!inAct(id))return {};
+  if(battle&&kind!=='restart'&&inAct(battle.honroStage)){
+    const packet=await campaignPacket(battle.honroStage);
+    if(battle.honroTopview!==1||!matchesCteCampaignPacket(battle,packet)||G.HonroCampaignMapRevision.obsolete(battle)){
+      restartSavedBattle.add(battle);
+      return {confirm:()=>showCteRestart(app)};
+    }
+  }
+  return {prepare:async beforeRenderer=>{
+    if(resume||direct){
+      await Promise.all([loadField(id,defaultVersion(id),beforeRenderer),loader.ensureStage(id)]);
+      if(battle&&kind!=='restart')await G.HonroCampaignLoader.ensureBattleArt(battle);
+    }else if(id!==2&&id!==10){
+      await loadField(id,defaultVersion(id),beforeRenderer);
+    }
+  }};
+};
 const journey=G.HonroJourneyContent, nativeNext=journey.next;
 journey.next=profile=>{const q=nativeNext(profile);return q&&inAct(q.stageId)?q:null;};
 G.HonroCampaignLoader={...loader,destination:profile=>Math.min(10,loader.destination(profile)),has(id,mode){
@@ -566,7 +579,7 @@ product.configure=function(App) {
   P.continue=function(...args){
     const saved=this.profile.honroBattle,id=saved?.honroStage;
     if(inAct(id)&&restartSavedBattle.has(saved)){
-      this.open('<h2>현재 지도에서 다시 시작</h2><p>저장된 전투는 이전 지도에서 진행했습니다. 이 장을 처음부터 다시 시작합니다. 성장·장착·완료 기록을 이어서 사용합니다.</p><div class="actions"><button data-action="close">취소</button><button class="primary" data-action="confirm-cte-restart">현재 지도에서 시작</button></div>','cte-restart');
+      showCteRestart(this);
       return;
     }
     return continueCampaign.apply(this,args);
@@ -574,9 +587,12 @@ product.configure=function(App) {
   P.confirmCteRestart=function(){
     const saved=this.profile.honroBattle;
     if(this.modalKind!=='cte-restart'||!restartSavedBattle.has(saved))return;
-    this.close();
-    G.HonroCampaignMapRevision.discard(this.profile,{incompatibleSurface:true});
-    return continueCampaign.call(this);
+    const commit=()=>{
+      this.close();
+      G.HonroCampaignMapRevision.discard(this.profile,{incompatibleSurface:true});
+      return continueCampaign.call(this);
+    };
+    if(!product.commitTitleRoute?.(this,'restart',commit))return commit();
   };
   P.renderBattleFrame=function(...args){
     this.scene?.syncAim3d?.();

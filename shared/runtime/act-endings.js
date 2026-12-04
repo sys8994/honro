@@ -66,7 +66,7 @@ function loadArt(src){
  const record={src,img,ready:new Promise(resolve=>{img.onload=async()=>{try{await img.decode?.();}catch(_){}resolve(true);};img.onerror=()=>resolve(false);})};
  artCache.set(src,record);img.src=src;return record;
 }
-function preload(app,id){const d=content(id,app.profile);if(!d)return;app.endingArt={id,...loadArt(source(d))};}
+function preload(app,id){const d=content(id,app.profile);if(!d)return;return app.endingArt={id,...loadArt(source(d))};}
 async function displayArt(node,d){
  const src=source(d),revision=(node.artRevision||0)+1;node.artRevision=revision;
  let record=loadArt(src),ok=await record.ready;

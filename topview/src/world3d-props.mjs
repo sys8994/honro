@@ -236,7 +236,9 @@ export function createWorldPropBatches(group,art,options={}){
     return {model,material};
   };
   function profileFor(asset){
-    const files=art?.q2&&propLods[asset];
+    const levels=art?.q2&&propLods[asset];
+    const files=levels?.length&&options.fixedLod!==undefined
+      ?[levels[Math.min(options.fixedLod,levels.length-1)]]:levels;
     if(!files?.length)return null;
     const key=files[0];
     if(!profiles.has(key)){

@@ -164,8 +164,11 @@
             G.HonroTitleMarkup.mount(this.root,{scene:G.HONRO_TITLE_SCENE,logo:G.HONRO_TITLE_LOGO,hanja:G.HONRO_TITLE_HANJA,
                 profile:this.profile,debugMode:this.debugMode,splitLocked:G.HonroSplitCampaign.locked(this.profile),
                 profileLocked:this.profileStore.locked,settingsIcon:fa('gear',19),dss,progress});
-            if(dss)G.HonroTopview.showTitleScenery(this);
+            if(dss)G.HonroTopview.showTitleScenery?.(this);
             if(this.profileStore.locked&&!this.profileRecoveryShown){this.profileRecoveryShown=true;this.recoverProfile();}
+        }
+        commitTitleRoute(kind,commit) {
+            if(!G.HonroTopview?.commitTitleRoute?.(this,kind,commit))return commit();
         }
         stopBattle() { this.audio?.skills?.stopAll();this.cancelOptionalWork();G.HonroCampaignEntry?.cancel(this); G.HonroAct3Void?.abort(this); G.HonroRestJourney?.stopMotion(this); if (this.engine && !this.training && !this.done) {
             G.HonroProgression.syncRoster(this.profile,this.engine.b);
@@ -920,7 +923,7 @@
             document.addEventListener('pointerup', e => {if(e.pointerType!=='mouse')wakeAudio();}, {capture:true});
             document.addEventListener('touchend', wakeAudio, {capture:true,passive:true});
             document.addEventListener('click', wakeAudio, {capture:true});
-            document.addEventListener('keydown', e => { if(G.HonroMaintenance?.key(this,e)||G.HonroEquipmentUI.key(this,e))return;if(this.altDropKey&&e.code!==this.altDropKey)this.altDropKey=null; const records=this.screen==='journey'&&this.root.querySelector('.journey-records[open]');if(e.code==='Escape'&&records&&!this.modal.classList.contains('open')){e.preventDefault();records.open=false;records.querySelector('summary')?.focus();return;} if(this.modal.querySelector('.training-dialog'))return; if(G.HonroAct3Void?.key(this,e))return; void this.audio?.wake?.(true); if(this.dialogue){G.HonroStory.key(this,e);return;} if(this.screen==='title'&&!this.modal.classList.contains('open')&&(e.code==='ArrowDown'||e.code==='ArrowUp')){const buttons=[...this.root.querySelectorAll('.title-actions button:not([disabled])')],index=buttons.indexOf(document.activeElement);if(buttons.length){e.preventDefault();const next=index<0?(e.code==='ArrowDown'?0:buttons.length-1):(index+(e.code==='ArrowDown'?1:-1)+buttons.length)%buttons.length;buttons[next].focus({preventScroll:true});}return;} if (this.screen !== 'battle'&&!this.modal.classList.contains('open'))
+            document.addEventListener('keydown', e => { if(G.HonroTopview?.titleInputLocked?.(this)){if(e.code!=='Tab')e.preventDefault();return;} if(G.HonroMaintenance?.key(this,e)||G.HonroEquipmentUI.key(this,e))return;if(this.altDropKey&&e.code!==this.altDropKey)this.altDropKey=null; const records=this.screen==='journey'&&this.root.querySelector('.journey-records[open]');if(e.code==='Escape'&&records&&!this.modal.classList.contains('open')){e.preventDefault();records.open=false;records.querySelector('summary')?.focus();return;} if(this.modal.querySelector('.training-dialog'))return; if(G.HonroAct3Void?.key(this,e))return; void this.audio?.wake?.(true); if(this.dialogue){G.HonroStory.key(this,e);return;} if(this.screen==='title'&&!this.modal.classList.contains('open')&&(e.code==='ArrowDown'||e.code==='ArrowUp')){const buttons=[...this.root.querySelectorAll('.title-actions button:not([disabled])')],index=buttons.indexOf(document.activeElement);if(buttons.length){e.preventDefault();const next=index<0?(e.code==='ArrowDown'?0:buttons.length-1):(index+(e.code==='ArrowDown'?1:-1)+buttons.length)%buttons.length;buttons[next].focus({preventScroll:true});}return;} if (this.screen !== 'battle'&&!this.modal.classList.contains('open'))
                 return; if (e.code === 'Escape') {
                 e.preventDefault();
                 if(this.plannedTurn()){this.scene.plannedTurn=null;this.updateHUD(true);return;}
@@ -974,17 +977,14 @@
                 this.flushBattleSave();
             } });
             window.addEventListener('blur', () => { this.cancelInput(); });
-            document.addEventListener('click', e => { G.HonroEquipmentUI.outside(this,e);if(e.target===this.modal)return; let el = e.target.closest('[data-action]'); if (!el || el.disabled)
+            document.addEventListener('click', e => { if(G.HonroTopview?.titleInputLocked?.(this))return;G.HonroEquipmentUI.outside(this,e);if(e.target===this.modal)return; let el = e.target.closest('[data-action]'); if (!el || el.disabled)
                 return; if(this.dialogue&&!['dialogue-prev','dialogue-next','dialogue-skip'].includes(el.dataset.action))return; const a = el.dataset.action, id = el.dataset.id, sk = el.dataset.skill; if(e.isTrusted&&((e.detail>0&&performance.now()<(this.journeyInputAfter||0))||(e.detail>1&&['journey-book','journey-travel','journey-enter','journey-replay','rest','confirm-journey-launch'].includes(a))))return; if(this.profileStore.locked&&!this.customMap&&['rest','journey-book','journey-select','journey-act','journey-travel','journey-enter','journey-replay','confirm-journey-launch','map','camp','hero','continue','launch','debug-act-ending-preview','debug-journal-ending-preview','act-ending-replay'].includes(a)){this.recoverProfile();return;} if(G.HonroPlayerTurnOrder?.handle(this,el,e))return;if(G.HonroMaintenance?.handle(this,el)||G.HonroEquipmentUI.handle(this,el))return; switch (a) {
                 case 'title':
                     this.showTitle();
                     break;
 
                 case 'rest':
-                    G.HonroRestJourney.requestRest(this);
-                    break;
-                case 'title-scenery-retry':
-                    G.HonroTopview?.showTitleScenery(this);
+                    this.commitTitleRoute('rest',()=>G.HonroRestJourney.requestRest(this));
                     break;
                 case 'title-resume-choice':
                     if(this.screen==='title')G.HonroMenuUI.shell(this,'이어하기',
@@ -993,10 +993,10 @@
                 case 'debug-opening':
                     if(!this.debugMode||this.screen!=='title')break;
                     if(this.profile.honroBattle)this.open('<h2>1장 처음부터</h2><p>저장된 디버그 전투 진행을 종료하고 1장 오프닝부터 시작합니다.</p><button class="primary" data-action="debug-opening-confirm">오프닝 시작</button>','debug-opening');
-                    else G.HonroRestJourney.debugOpening(this);
+                    else this.commitTitleRoute('debug-opening',()=>G.HonroRestJourney.debugOpening(this));
                     break;
                 case 'debug-opening-confirm':
-                    if(this.modalKind==='debug-opening')G.HonroRestJourney.debugOpening(this);
+                    if(this.modalKind==='debug-opening')this.commitTitleRoute('debug-opening',()=>G.HonroRestJourney.debugOpening(this));
                     break;
                 case 'confirm-cte-restart':
                     this.confirmCteRestart?.();
@@ -1056,7 +1056,7 @@
                     this.showMap();
                     break;
                 case 'continue':
-                    this.continue();
+                    this.commitTitleRoute('continue',()=>this.continue());
                     break;
                 case 'camp':
                     this.showCamp();
@@ -1202,9 +1202,12 @@
                     if(type==='import'){this.settings('records');$('file-import').click();}
                     else if(type==='newgame'||type==='recover'){
                         const fromTitle=type==='newgame'&&from==='title'&&this.screen==='title';
-                        const result=type==='newgame'?this.profileStore.newJourney():this.profileStore.confirmRetry();
-                        if(this.replaceProfile(result)){if(fromTitle)G.HonroRestJourney.requestRest(this);}
-                        else if(this.profileStore.locked)this.recoverProfile();else this.settings('records');
+                        const commit=()=>{
+                            const result=type==='newgame'?this.profileStore.newJourney():this.profileStore.confirmRetry();
+                            if(this.replaceProfile(result)){if(fromTitle)G.HonroRestJourney.requestRest(this);}
+                            else if(this.profileStore.locked)this.recoverProfile();else this.settings('records');
+                        };
+                        if(fromTitle)this.commitTitleRoute('new',commit);else commit();
                     }
                     else if(type==='segment')G.HonroStakeCrossing.retry(this,'출발 상태로 다시 준비합니다.');
                     else if(type==='battle')this.retry();

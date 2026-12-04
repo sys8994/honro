@@ -245,6 +245,7 @@ function creekShader(material, time, bed, art, quality, finish, substrates, hasC
     shader.uniforms.honroBed = {value: bed};
     shader.uniforms.honroShallows = {value: new THREE.Color(substrates?0x63847a:finish?0x7e8074:quality?0x818274:art?0x657469:0x4a574e)};
     shader.uniforms.honroChannel = {value: new THREE.Color(waterLook?.channel??(substrates?0x314f59:finish?0x495853:quality?0x425850:art?0x374942:0x2b3e3e))};
+    if(polished&&waterLook?.aerial)shader.uniforms.honroWaterAerial={value:new THREE.Color(waterLook.aerial)};
     shader.uniforms.honroFoam = {value: new THREE.Color(quality?0xb9bbb0:0xa7b3a8)};
     if(substrates){
       for(const [index,name] of ['Forest','Track','Stone'].entries())
@@ -256,6 +257,7 @@ function creekShader(material, time, bed, art, quality, finish, substrates, hasC
       uniform float honroWaterTime;
       uniform sampler2D honroBed;
       uniform vec3 honroShallows, honroChannel, honroFoam;
+      ${polished&&waterLook?.aerial?'uniform vec3 honroWaterAerial;':''}
       ${substrates?'uniform sampler2D honroBedForest, honroBedTrack, honroBedStone;':''}
       ${polished?`
         uniform vec3 honroCreekTint, honroCreamFoam;
@@ -395,13 +397,18 @@ function creekShader(material, time, bed, art, quality, finish, substrates, hasC
         waterColor *= 1.0 + streak*running*wetEdge*(.07+.24*turbulence);
         foam += streak*whitewater*wetEdge*.65;
       `:''}
+      ${polished&&waterLook?.aerial?`
+        vec2 viewReach=cameraPosition.xz-vWaterXZ;
+        float sheen=pow(1.-clamp(cameraPosition.y*inversesqrt(dot(viewReach,viewReach)+cameraPosition.y*cameraPosition.y),0.,1.),4.);
+        waterColor=mix(waterColor,honroWaterAerial,sheen*.42*(.85+current*.34));
+      `:''}
       diffuseColor.rgb = mix(waterColor * (1.0+current*${quality?'.48':art?'.40':'.31'}), honroFoam, foam${waterLook?`*${waterLook.foam.toFixed(3)}`:''});
     `).replace('#include <normal_fragment_maps>', `
       normal = normalize(tbn * vec3(reachNormal.xy * normalScale * (.75+vWaterImpact*.24)${waterLook?`*${waterLook.normal.toFixed(3)}`:''}, max(.4, reachNormal.z)));
     `);
   };
   material.customProgramCacheKey = () => 'terrain-creek'+(substrates?'-depth':'')+(hasCurrent?'-current':'')+(polished?'-polish':'')+
-    (finish?'-artq2':quality?'-artq':art?'-art3':'')+(waterLook?`-${waterLook.foam}-${waterLook.normal}`:'');
+    (finish?'-artq2':quality?'-artq':art?'-art3':'')+(waterLook?`-${waterLook.foam}-${waterLook.normal}-${!!waterLook.aerial}`:'');
 }
 
 function wetBankShader(material, banks) {
@@ -468,7 +475,8 @@ export function terrainMaterials(art) {
     if (!pending.has(name)) {
       const derivative=art&&channel==='color'&&(['forest','track','granite','leaf'].includes(family));
       const file=derivative?(family==='leaf'?'leaf-color':`${art.color}-${family}-color`):name;
-      pending.set(name, loader.loadAsync(new URL(file + '.webp', derivative?artAssets:assets).href).then(texture => {
+      const source=art?.textureUrl?.(file)??new URL(file + '.webp', derivative?artAssets:assets);
+      pending.set(name, loader.loadAsync(source.href).then(texture => {
         texture.colorSpace = channel === 'color' ? THREE.SRGBColorSpace : THREE.NoColorSpace;
         texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
         texture.anisotropy = 4;
