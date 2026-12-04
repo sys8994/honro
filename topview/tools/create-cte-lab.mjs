@@ -10,7 +10,8 @@ const clamp=(a,lo,hi)=>Math.min(hi,Math.max(lo,a));
 const lowerBed=x=>x>=24&&x<=27?-1.6:0;
 const upperDrop=x=>x<=7?1.05:x<=13?1.05+(x-7)*4.95/6:x<=17?6+(x-13)*.75:x<=21?9+(x-17)*.75:x<=24?12-(x-21)*2:6;
 const upper=(x,y)=>upperDrop(x)+lowerBed(x)+(x>=9&&x<=22?.15*Math.max(0,5-y)*Math.sin((x-9)/13*Math.PI):0);
-const northCut=(x,y)=>y>=7&&y<10&&x>=3&&x<6;
+const stairBed=(x,y)=>y>7&&y<10&&x>=3&&x<=6;
+const stairCore=(x,y)=>x===4&&y>=7&&y<10;
 function south(x,y) {
   const hillFade=clamp((y-11)/3,0,1);
   const ridge=grade(20)*cellMeters*clamp(Math.min(x-3,(22-x)*11/8),0,11);
@@ -24,20 +25,21 @@ function south(x,y) {
 const heights=[],materials=[],voidMask=[],cliffEdges=[],splitVertices=[];
 for(let y=0;y<=height;y++)for(let x=0;x<=width;x++){
   let z=y<7?upper(x,y):south(x,y);
-  if(y===7&&x>=3&&x<=6)z=upper(x,y);
+  if(y===7&&(x===4||x===5))z=upper(x,y);
+  if(stairBed(x,y))z-=.16;
   heights.push(round(z));
 }
 for(let y=0;y<height;y++)for(let x=0;x<width;x++){
   const centralPath=y>=14&&y<=20&&Math.abs(y-17-Math.sin((x-4)/4)*1.8)<1.3;
   materials.push(centralPath?'path':x>=23&&x<28?'rock':y<7&&x>9&&x<24?'rock':y>=10&&y<=11&&x>=9&&x<13?'rock':'grass');
-  voidMask.push(northCut(x,y));
-  if(y===7&&!northCut(x,y))cliffEdges.push({x,y,axis:'x'});
+  voidMask.push(stairCore(x,y));
+  if(y===7&&!stairCore(x,y))cliffEdges.push({x,y,axis:'x'});
 }
 for(let x=0;x<=width;x++){
-  if(x>=3&&x<=6)continue;
+  if(x===4||x===5)continue;
   splitVertices.push({x,y:7,cellX:Math.min(width-1,x),cellY:6,z:round(upper(x,7))});
 }
-for(const [x,cellX] of [[3,2],[6,6]])
+for(const [x,cellX] of [[4,3],[5,5]])
   splitVertices.push({x,y:7,cellX,cellY:7,z:south(x,7)});
 
 const cells=(rows,cols)=>rows.flatMap(y=>cols.map(x=>[x,y]));
@@ -58,7 +60,7 @@ const source={
     {id:'east-run',level:-.45,flow:[0,1.15],cells:cells(sequence(7,height),sequence(23,28))}
   ],
   structures:[
-    {id:'west-stairs',kind:'stairs',start:xy(4.5,10),end:xy(4.5,7),width:2.6},
+    {id:'west-stairs',kind:'stairs',start:xy(4.5,10),end:xy(4.5,7),width:2.6,sideFill:true},
     {id:'east-bridge',kind:'bridge',start:xy(23,19),end:xy(28,19),width:3.1},
     {id:'east-fall',kind:'waterfall',start:xy(24.5,7),end:xy(26.5,7),from:'upper-pool',to:'east-run'}
   ],

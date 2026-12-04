@@ -560,6 +560,8 @@ function addStructures(rows,mesh,collision,water,cellMeters,claim,attempt,candid
       check(row.kind!=='bridge'&&finite(drop)&&drop>0&&Math.abs(-dz-drop)<=EPS,
         id,'the upper footing and lower footing do not match the specified drop');
     const count=row.kind==='stairs'?stairTreadCount(drop):1;
+    check(row.sideFill===undefined||row.kind==='stairs'&&typeof row.sideFill==='boolean',id,
+      'only a stair can specify side fill');
     check(count===1?Math.abs(dz)/len<=Math.tan(MAX_WALK_SLOPE)+EPS:len/count>=STAIR_RUN,
       id,'connector grade or stair tread is unsafe');
     const kind=row.kind==='bridge'?'deck':row.kind, material=row.kind==='bridge'?'cteDeck':kind;
@@ -579,6 +581,13 @@ function addStructures(rows,mesh,collision,water,cellMeters,claim,attempt,candid
       treads.push({from,to,z0,z1});
     }
     let previous=startZ;
+    let stairBase=Math.min(startZ,endHeight);
+    if(row.sideFill){
+      for(const edge of [-half,half])for(const {from,to} of treads){
+        for(const t of [from,to])stairBase=Math.min(stairBase,atGround(...xy(t,edge))?.z??stairBase);
+      }
+      stairBase-=.025;
+    }
     for(const [i,{from,to,z0,z1}] of treads.entries()){
       const point=(t,u,z)=>[...xy(t,u),z];
       const tl=point(from,-half,z0),tr=point(from,half,z0),bl=point(to,-half,z1),br=point(to,half,z1);
@@ -589,6 +598,10 @@ function addStructures(rows,mesh,collision,water,cellMeters,claim,attempt,candid
         mesh.quad('deck',id,id,false,[down(tr),down(br),down(bl),down(tl)],material);
         for(const [u,v] of [[tl,bl],[bl,br],[br,tr],[tr,tl]]) mesh.quad('deck',id,id,false,[v,u,down(u),down(v)],material);
       }else if(row.kind==='ramp')fillRamp(mesh,collision,id,[tl,bl,br,tr]);
+      else if(row.sideFill){
+        const base=([x,y])=>[x,y,stairBase];
+        for(const [a,b] of [[bl,tl],[tr,br]])mesh.quad('riser',id,id,false,[a,b,base(b),base(a)],'cliff');
+      }
       previous=z1;
     }
     links.push({id,kind:row.kind,start:a,end:b,dir,across,width:row.width,length:len,endZ});
