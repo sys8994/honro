@@ -18,37 +18,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from q2_shape_seolo import Tailor, blend, gaussian, head, mix, upper
 
 
-# Lowest visible chin at 1.490 and scalp crown at 1.720. The anterior points
-# run from the sagittal plane to the temple, measured per horizontal section.
-FACE_X = (0, .12, .25, .40, .55, .72, .86, .96, 1)
-FACE = [
-    # z, x half span, side y, occiput y, front y sampled at FACE_X
-    (1.344, .081, -.005, .030, (-.076, -.075, -.073, -.069, -.062, -.046, -.024, -.011)),
-    (1.397, .054, -.010, .029, (-.060, -.060, -.059, -.056, -.051, -.041, -.027, -.016)),
-    (1.439, .043, -.012, .027, (-.058, -.058, -.056, -.054, -.048, -.039, -.028, -.019)),
-    (1.476, .037, -.014, .029, (-.052, -.053, -.053, -.052, -.048, -.038, -.025, -.017)),
-    (1.490, .043, -.016, .031, (-.096, -.097, -.095, -.089, -.077, -.056, -.037, -.024)),
-    (1.507, .057, -.013, .034, (-.109, -.109, -.107, -.102, -.093, -.077, -.057, -.033)),
-    (1.522, .064, -.012, .036, (-.106, -.106, -.105, -.103, -.096, -.076, -.056, -.033)),
-    (1.532, .067, -.012, .042, (-.111, -.110, -.108, -.104, -.094, -.082, -.056, -.027)),
-    (1.541, .070, -.011, .044, (-.111, -.110, -.109, -.104, -.096, -.083, -.057, -.027)),
-    (1.549, .071, -.011, .049, (-.111, -.112, -.109, -.103, -.097, -.085, -.060, -.029)),
-    (1.557, .073, -.010, .054, (-.124, -.121, -.110, -.102, -.097, -.088, -.063, -.032)),
-    (1.564, .074, -.010, .056, (-.132, -.126, -.112, -.100, -.096, -.092, -.068, -.037)),
-    (1.575, .076, -.010, .061, (-.127, -.121, -.103, -.099, -.100, -.096, -.074, -.040)),
-    (1.588, .077, -.010, .065, (-.118, -.111, -.100, -.096, -.101, -.099, -.078, -.040)),
-    (1.599, .076, -.010, .068, (-.111, -.108, -.101, -.099, -.098, -.095, -.071, -.038)),
-    (1.608, .074, -.010, .070, (-.111, -.108, -.099, -.096, -.096, -.092, -.069, -.035)),
-    (1.618, .074, -.011, .072, (-.111, -.111, -.107, -.106, -.105, -.100, -.075, -.038)),
-    (1.633, .075, -.012, .072, (-.113, -.113, -.111, -.110, -.108, -.101, -.078, -.040)),
-    (1.651, .075, -.012, .066, (-.108, -.108, -.106, -.104, -.102, -.095, -.071, -.037)),
-    (1.669, .071, -.015, .058, (-.100, -.100, -.098, -.097, -.094, -.085, -.065, -.039)),
-    (1.688, .059, -.019, .043, (-.087, -.087, -.086, -.084, -.080, -.071, -.057, -.036)),
-    (1.707, .042, -.025, .019, (-.068, -.068, -.067, -.065, -.062, -.055, -.045, -.032)),
-    (1.720, .009, -.030, -.021, (-.039, -.039, -.039, -.038, -.037, -.036, -.034, -.031)),
-]
-
-
 def remove_active(names):
     for name in names:
         obj = bpy.context.scene.objects.get(name)
@@ -67,65 +36,123 @@ def connect(rows, columns, closed=True):
     ]
 
 
-def face(tailor):
-    remove_active(['Q2 | Formed face and neck'] + [
-        f'Q2 | {name} {side}' for name in ('Quiet eye line', 'Directional brow') for side in 'LR'
-    ])
-    points = []
-    for z, width, side_y, back_y, front_y in FACE:
-        front = [(-width * f, y, z) for f, y in reversed(list(zip(FACE_X[1:], (*front_y, side_y)[1:])))]
-        front += [(width * f, y, z) for f, y in zip(FACE_X, (*front_y, side_y))]
-        rear = [(width * cos(i * pi / 10), side_y + (back_y - side_y) * sin(i * pi / 10), z)
-                for i in range(1, 10)]
-        # The cheek/masseter plane descends behind the corner of the mouth.
-        # Stagger the sections here so the jaw is an angled surface in profile.
-        points.extend((x, y, z + .014*gaussian(z, 1.504, .031)*blend(abs(x), .023, .056)
-                       + .009*gaussian(z, 1.580, .029)*blend(abs(x), .039, .071))
-                      for x, y, z in front + rear)
-    cols = 2 * len(FACE_X) - 1 + 9
-    faces = connect(len(FACE), cols)
-    faces.append(tuple(range(len(points) - cols, len(points))))
-    faces.append(tuple(reversed(range(cols))))
+def fit_anatomical_head(tailor):
+    # Use the CC0 full head from the hidden fitting scene, before P1's
+    # cut, and refit the anatomical planes in their own topology.
+    window = bpy.context.window
+    runtime = window.scene
+    window.scene = bpy.data.scenes['Q2 | Fitted MPFB anatomy']
+    study = bpy.data.objects['MPFB | Seolo authoring body']
+    evaluated = study.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    mesh = evaluated.to_mesh()
+    top = max(v.co.z for v in mesh.vertices)
+    scale = (1.720 - .018) / top
+    points = [v.co.copy() for v in mesh.vertices]
+    polygons = [tuple(p.vertices) for p in mesh.polygons]
+    evaluated.to_mesh_clear()
+    window.scene = runtime
 
-    def weight(_index, p):
-        crown = blend(p.z, 1.463, 1.506)
-        neck = blend(p.z, 1.37, 1.452)
-        return {'spine_03': (1 - crown) * (1 - neck), 'neck_01': (1 - crown) * neck, 'head': crown}
+    for p in points:
+        p *= scale
+        p.z += .018
+        x,y,z = p
+        head_weight = blend(z, 1.414, 1.480)
+        p.z += .017 * head_weight * (1-blend(z, 1.487, 1.720))
+        lower = gaussian(z, 1.493, .045)
+        temple = gaussian(z, 1.609, .026)
+        cheek = gaussian(z, 1.552, .026)*gaussian(abs(x),.050,.020)
+        front = blend(-y,.031,.092)
+        p.x *= 1 - .061*head_weight - .077*lower + .072*cheek
+        p.y *= 1 - .145*head_weight + .016*front*temple
+        p.y -= .005*cheek*front
+        p.y -= .007*gaussian(z,1.577,.031)*gaussian(x,0,.015)*front
+        p.y += .004*gaussian(z,1.52,.022)*front
+        taper = 1-blend(z, 1.408, 1.475)
+        p.y = mix(p.y, -.006, .73*taper)
+        p.x *= 1 - .54*taper
+        corner = gaussian(abs(x),.050,.017)*gaussian(y,-.053,.038)*gaussian(z,1.515,.022)
+        p.z -= .007*corner
+        p.y += .005*corner
+        chin = gaussian(p.z,1.508,.021)*blend(-p.y,.060,.105)
+        p.z -= .0145*chin
+        p.x *= 1 + .037*chin
+        lid = blend(abs(p.x), .016,.026)*(1-blend(abs(p.x),.039,.052))
+        lid *= blend(-p.y,.110,.119)*gaussian(p.z,1.616,.014)
+        p.z += .44*lid*(p.z-1.616)
+        bridge = gaussian(z,1.598,.036)*gaussian(x,0,.012)*front
+        p.y -= .0047*bridge
 
-    def skin(_index, p):
-        x, y, z = p
-        front = blend(-y, .034, .099)
-        jaw = gaussian(z, 1.501, .018) * blend(abs(x), .028, .065)
-        cheek = gaussian(z, 1.569, .012) * gaussian(abs(x), .051, .020)
-        eye = gaussian(z, 1.608, .010) * gaussian(abs(x), .039, .021)
-        neck = (1.0 - blend(z, 1.44, 1.514)) * (.53 + .47 * blend(y, -.057, -.02))
-        v = front * (.061 * cheek - .077 * eye - .076 * jaw) - .055 * neck
-        temple = gaussian(z, 1.620, .045) * blend(abs(x), .050, .077)
-        return (.759 + v - .027*temple, .603 + .86*v - .023*temple,
-                .485 + .70*v - .012*temple)
-
-    mesh = tailor.part('Q3 | Cut cheek, jaw and brow', points, faces, weight, skin)
-    mesh['q3_region'] = 'face'
-    bvh = BVHTree.FromPolygons(points, faces)
-    for sign in (1, -1):
-        ear(tailor, sign)
-        eyes(tailor, bvh, sign)
-    mouth(tailor, bvh)
+    islands = [f for f in polygons if all(points[i].z >= 1.343 and abs(points[i].x)<.110 for i in f)]
+    ids = sorted({i for f in islands for i in f})
+    bind = {i:n for n,i in enumerate(ids)}
+    form = [points[i] for i in ids]
+    polygons = [tuple(bind[i] for i in f) for f in islands]
+    def weights(_i,p):
+        turn = blend(p.z,1.467,1.525)
+        neck = blend(p.z,1.374,1.463)
+        return {'head':turn, 'neck_01':(1-turn)*neck, 'spine_03':(1-turn)*(1-neck)}
+    def skin(_i,p):
+        x,y,z=p
+        cheek = gaussian(z,1.577,.025)*gaussian(abs(x),.049,.019)*blend(-y,.035,.105)
+        brow = gaussian(z,1.620,.013)*gaussian(abs(x),.037,.043)*blend(-y,.045,.109)
+        jaw = gaussian(z,1.510,.031)*gaussian(abs(x),.051,.024)
+        neck = (1-blend(z,1.424,1.512))*blend(y,-.083,-.025)
+        v = .068*cheek-.052*brow-.046*jaw-.086*neck
+        return (.758+v, .603+.90*v, .484+.78*v)
+    obj = tailor.part('Q3 | Refit anatomical head', form, polygons, weights, skin)
+    obj['q3_region']='face'
+    reduce = obj.modifiers.new('Keep principal portrait planes','DECIMATE')
+    reduce.ratio = .171
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.modifier_move_up(modifier=reduce.name)
+    bpy.ops.object.modifier_apply(modifier=reduce.name)
+    reduced = obj.data
+    bvh = BVHTree.FromPolygons([v.co for v in reduced.vertices], [f.vertices for f in reduced.polygons])
+    for side in (1,-1):
+        fit_eye(tailor, bvh, side)
     return bvh
 
 
-def ear(tailor, side):
-    # The helix caps an exposed ear on the open side of the swept fringe.
-    points = [(side * x, y + .005, z - .002) for x, y, z in [
-        (.071, -.016, 1.593), (.078, -.019, 1.606), (.082, -.004, 1.612),
-        (.084, .014, 1.602), (.082, .015, 1.584), (.079, .007, 1.566),
-        (.071, -.005, 1.566), (.078, -.006, 1.591), (.068, .011, 1.592),
-    ]]
-    faces = [(i,(i + 1) % 7,7) for i in range(7)] + [(i,8,(i + 1) % 7) for i in range(7)]
-    if side < 0:
+def fit_eye(tailor, surface, side):
+    columns = [
+        (.017,1.6136,1.6146,-.126),
+        (.022,1.6118,1.6182,-.1295),
+        (.027,1.6117,1.6197,-.1296),
+        (.032,1.6125,1.6210,-.1288),
+        (.038,1.6137,1.6216,-.126),
+        (.044,1.6151,1.6211,-.1215),
+        (.052,1.6171,1.6180,-.1118),
+    ]
+    colors = [(.402,.292,.222), (.551,.505,.431), (.139,.112,.083),
+              (.093,.080,.066), (.513,.467,.394), (.571,.515,.420), (.388,.286,.214)]
+    points = []
+    for x, lo, hi, y in columns:
+        points.extend((side*x, y + lift, z) for lift,z in (
+            (.0016,lo), (-.0015,(lo+hi)/2), (.0012,hi)
+        ))
+    faces = connect(len(columns),3,False)
+    if side > 0:
         faces = [tuple(reversed(f)) for f in faces]
-    tailor.part(f'Q3 | Ear {side:+}', points, faces, head,
-                lambda i, _p: (.608,.432,.341) if i == 7 else (.72,.545,.438))
+    tailor.part(f'Q3 | Inset iris and sclera {side:+}', points, faces, head,
+                lambda i,_p: colors[i//3])
+    line = [(side*x, y + .0002, hi + off*(.001 + .0012*gaussian(x,.033,.015)))
+            for x,_lo,hi,y in columns for off in (0,1)]
+    faces = connect(len(columns),2,False)
+    if side > 0:
+        faces = [tuple(reversed(f)) for f in faces]
+    tailor.part(f'Q3 | Cast upper lid {side:+}', line, faces, head,
+                lambda _i,_p: (.231,.164,.119))
+    brow = []
+    for x,z,w in (
+        (.015,1.625,.0014), (.023,1.627,.0045), (.032,1.631,.0056),
+        (.042,1.635,.0056), (.053,1.636,.0041), (.060,1.634,.0025), (.065,1.631,.0008),
+    ):
+        brow.extend(projected(surface,side*x,z+off*w,.0014) for off in (-.50,.50))
+    faces = connect(7,2,False)
+    if side > 0:
+        faces = [tuple(reversed(f)) for f in faces]
+    tailor.part(f'Q3 | Gathered brow {side:+}', brow, faces, head,
+                lambda _i,_p: (.180,.135,.108))
 
 
 def projected(surface, x, z, lift):
@@ -133,54 +160,6 @@ def projected(surface, x, z, lift):
     if hit is None:
         raise ValueError(f'Missing face surface for mark at x={x:.4f}, z={z:.4f}')
     return (x, hit.y - lift, z)
-
-
-def eyes(tailor, surface, side):
-    xs = (.014, .022, .030, .039, .047, .054, .062)
-    lower = (1.604, 1.602, 1.602, 1.603, 1.605, 1.608, 1.610)
-    upper_edge = (1.604, 1.610, 1.614, 1.615, 1.615, 1.613, 1.610)
-    color = (
-        (.325,.229,.168), (.67,.604,.489), (.329,.263,.203), (.096,.078,.063),
-        (.208,.171,.129), (.56,.491,.390), (.325,.229,.168),
-    )
-    points = []
-    for column, (x, bottom, top) in enumerate(zip(xs, lower, upper_edge)):
-        if column in (0, len(xs) - 1):
-            bottom -= .00015
-            top += .00015
-        points.extend(projected(surface, side*x, z, .0017) for z in (bottom, (bottom + top)/2, top))
-    polygons = connect(len(xs), 3, False)
-    if side > 0:
-        polygons = [tuple(reversed(p)) for p in polygons]
-    tailor.part(f'Q3 | Open eye {side:+}', points, polygons, head, lambda i, _p: color[i // 3])
-    for label, outline, tint, rise, spacing in [
-        ('Upper lid', upper_edge, (.23, .141, .102), .0026, 0),
-        ('Brow', (1.619, 1.621, 1.625, 1.628, 1.630, 1.630, 1.626),
-         (.201, .144, .111), .0058, .0035),
-    ]:
-        points = []
-        for i, (x, z) in enumerate(zip(xs, outline)):
-            limit = .26 + .74 * sin(pi * i / (len(xs) - 1)) ** .55
-            x = side * (x + spacing*i/(len(xs) - 1))
-            points.extend(projected(surface, x, z + height*rise*limit, .0025)
-                          for height in ((.04, 1) if label == 'Upper lid' else (-.50, .50)))
-        polygons = connect(len(xs), 2, False)
-        if side > 0:
-            polygons = [tuple(reversed(p)) for p in polygons]
-        tailor.part(f'Q3 | {label} {side:+}', points, polygons, head, lambda _i, _p: tint)
-
-
-def mouth(tailor, surface):
-    points = []
-    for x, z, edge in [
-        (-.023, 1.5324, .0006), (-.015, 1.5335, .0011), (-.007, 1.5351, .0019),
-        (0, 1.5340, .002), (.007, 1.5351, .0019), (.015, 1.5335, .0011), (.023, 1.5324, .0006)
-    ]:
-        points.extend(projected(surface, x, zz, .0019) for zz in (z - .0047, z - edge, z, z + edge))
-    def lip(i, _p):
-        return [(.663,.470,.381), (.583,.390,.319), (.351,.234,.181), (.610,.430,.354)][i % 4]
-    faces = [tuple(reversed(p)) for p in connect(7, 4, False)]
-    tailor.part('Q3 | Closed mouth planes', points, faces, head, lip)
 
 
 def hair(tailor, skin_surface):
@@ -202,7 +181,7 @@ def hair(tailor, skin_surface):
         azimuth = 2*pi*col
         # Lower side at the origin of the sweep; a clear open temple by the ear.
         section = (1 + cos(azimuth))*.5
-        boundary = mix(2.03, 1.02, section**1.43) + .134*sin(azimuth+.25)*section
+        boundary = mix(2.03, .97, section**1.43) + .110*sin(azimuth+.25)*section
         angle = mix(.025, boundary, row)
         ridge = .0045*cos(5*azimuth + 3.75*row) * blend(row, .17, .76)
         direction = Vector((sin(angle)*sin(azimuth), -sin(angle)*cos(azimuth), cos(angle)))
@@ -218,25 +197,25 @@ def hair(tailor, skin_surface):
     # Lock guides run backwards from the root toward the tapered tips.
     locks = [
         ('Swept fringe', [(.039,-.048,1.705), (.020,-.083,1.708), (-.024,-.107,1.690),
-                         (-.050,-.118,1.666), (-.071,-.110,1.629), (-.074,-.096,1.595)], [.017,.024,.021,.014,.010,0]),
-        ('Fringe underfold', [(.037,-.077,1.705), (.007,-.102,1.692), (-.026,-.115,1.667),
-                             (-.043,-.115,1.640), (-.050,-.111,1.613)], [.010,.014,.014,.007,0]),
-        ('Long opposite lock', [(.035,-.063,1.706), (.059,-.089,1.686), (.068,-.103,1.654),
-                                (.066,-.110,1.610), (.053,-.115,1.580)], [.010,.015,.013,.008,0]),
+                         (-.056,-.111,1.674), (-.076,-.100,1.645), (-.074,-.090,1.612)], [.017,.024,.021,.014,.010,0]),
+        ('Fringe underfold', [(.037,-.077,1.705), (.007,-.102,1.692), (-.030,-.111,1.672),
+                             (-.052,-.111,1.654), (-.064,-.105,1.628)], [.010,.014,.014,.007,0]),
+        ('Long opposite lock', [(.035,-.063,1.706), (.059,-.089,1.686), (.070,-.100,1.650),
+                                (.070,-.106,1.611), (.062,-.113,1.584)], [.010,.015,.013,.008,0]),
         ('Open temple kick', [(-.046,-.046,1.693), (-.065,-.074,1.673), (-.079,-.077,1.642),
                               (-.080,-.080,1.612)], [.018,.021,.010,0]),
         ('Nape blade L', [(.055,.008,1.679), (.068,.042,1.645), (.056,.062,1.606),
                           (.040,.071,1.578)], [.014,.017,.010,0]),
         ('Nape blade R', [(-.054,.017,1.672), (-.067,.043,1.641), (-.058,.062,1.607),
                           (-.066,.055,1.586)], [.014,.016,.009,0]),
-        ('Gathered tie', [(.000,.016,1.706), (-.005,.032,1.726), (-.012,.049,1.749), (-.017,.066,1.759),
-                          (-.024,.091,1.740)], [.023,.037,.039,.031,.015]),
-        ('Upper knot fold', [(-.007,.040,1.740), (-.021,.062,1.772), (-.034,.083,1.764),
-                            (-.046,.098,1.747), (-.058,.106,1.728)], [.014,.024,.019,.012,0]),
-        ('Low knot fold', [(-.003,.040,1.739), (-.014,.076,1.750), (-.022,.101,1.728),
-                          (-.031,.110,1.712)], [.018,.023,.018,0]),
-        ('Knot split tip', [(-.018,.062,1.746), (-.042,.087,1.755), (-.059,.114,1.734),
-                           (-.071,.123,1.721)], [.013,.014,.009,0]),
+        ('Gathered tie', [(.006,.012,1.707), (-.001,.034,1.732), (-.008,.048,1.752), (-.018,.065,1.751),
+                          (-.028,.082,1.734)], [.025,.036,.042,.032,.018]),
+        ('Upper knot fold', [(-.006,.028,1.736), (-.020,.050,1.763), (-.029,.070,1.761),
+                            (-.038,.086,1.741), (-.044,.090,1.722)], [.014,.024,.019,.012,0]),
+        ('Low knot fold', [(-.003,.031,1.736), (-.012,.058,1.749), (-.019,.082,1.734),
+                          (-.034,.097,1.713)], [.018,.023,.018,0]),
+        ('Knot split tip', [(-.016,.046,1.750), (-.030,.070,1.753), (-.047,.087,1.735),
+                           (-.061,.099,1.712)], [.013,.014,.009,0]),
     ]
     for name, spine, width in locks:
         points = []
@@ -307,7 +286,7 @@ def coat(tailor):
     # shares the coat's skin field, so neither side opens a skin triangle.
     collar = [
         # x, y, z, width. The cross-over runs from neck to opposite hip.
-        (.008,.047,1.473,.022), (.044,.031,1.475,.028), (.056,-.004,1.466,.036),
+        (.008,.029,1.461,.018), (.044,.025,1.463,.023), (.053,-.006,1.463,.032),
         (.055,-.043,1.448,.042), (.038,-.079,1.406,.045), (.008,-.105,1.351,.046),
         (-.023,-.116,1.298,.045), (-.052,-.119,1.228,.041), (-.077,-.110,1.151,.038),
         (-.105,-.100,1.073,.028),
@@ -388,7 +367,7 @@ def sleeves(tailor):
             ]),
             ('Gathered inner cuff', (.636,.566,.462), [
                 (.70,.069,.067,-.014), (.88,.078,.068,-.013), (1.06,.070,.064,-.009),
-                (1.15,.060,.059,-.007), (1.25,.056,.055,-.004), (1.38,.045,.048,-.004)
+                (1.15,.060,.059,-.007), (1.25,.056,.055,-.004), (1.38,.047,.051,-.004), (1.405,.038,.044,-.004)
             ]),
         ):
             def cut(row, u):
@@ -490,6 +469,8 @@ def waist(tailor):
 
 def charm():
     obj = bpy.data.objects['Sash ties and charm']
+    if len(obj.data.vertices) != 285:
+        raise ValueError('Expected the three P1 sash and charm islands')
     mesh = bmesh.new()
     mesh.from_mesh(obj.data)
     mesh.verts.ensure_lookup_table()
@@ -515,7 +496,10 @@ def main():
     scene = bpy.context.scene
     rig = next(obj for obj in scene.objects if obj.type == 'ARMATURE')
     tailor = Tailor(rig, bpy.data.materials['Party • cloth, skin and wood'])
-    hair(tailor, face(tailor))
+    remove_active(['Q2 | Formed face and neck'] + [
+        f'Q2 | {name} {side}' for name in ('Quiet eye line', 'Directional brow') for side in 'LR'
+    ])
+    hair(tailor, fit_anatomical_head(tailor))
     costume(tailor)
     bpy.ops.wm.save_as_mainfile(filepath=str(args.output.resolve()))
 
