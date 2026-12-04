@@ -551,6 +551,17 @@ html:is([data-ui-coarse],[data-ui-touch=true]) .ui1-hint span:first-child{displa
 .honro #app .ui2-camp-layer .loadout-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
 .honro #app .ui2-camp-layer :is(.slot-info,.node-name,.node-sub){min-width:0;word-break:keep-all}
 
+/* Keep the 3D fire controls clear of the viewport edge on compact desktops. */
+@media (orientation:landscape) and (900px <= width < 1100px){
+  .honro #app .battle-screen .battle-bottom.honro-compact-hud{
+    grid-template-columns:var(--joystick-size) minmax(0,1fr) max-content clamp(154px,17vw,188px) max-content minmax(0,1fr) var(--action-width)!important;
+    column-gap:8px!important;
+  }
+  .honro #app .battle-screen .honro-compact-hud .hero-switches{
+    grid-template-columns:repeat(2,minmax(92px,auto))!important;
+  }
+}
+
 .tv-move-cursor{
   position:absolute;left:var(--cursor-x);top:var(--cursor-y);width:38px;height:38px;z-index:3;
   transform:translate(-50%,-50%);color:#e6d69e;pointer-events:none;
