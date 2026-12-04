@@ -356,7 +356,8 @@ class WorldActors extends ActorMotion {
         }else entry.holdStarted=undefined;
         subject={clip:holding?'Hold':'Draw',phase,active:subject.active};
         if(archery){
-          entry.seoloDirection=seoloAimDirection(e,u,charge.skill);
+          const skill=globalThis.HONRO_CORE.SKILLS[charge.skill];
+          entry.seoloDirection=seoloAimDirection(e,u,skill);
           entry.seoloPull=THREE.MathUtils.smoothstep(entry.chargeDraw,.60,1);
           aim={axis:entry.seoloDirection,weight:THREE.MathUtils.smoothstep(entry.chargeDraw,.20,.62),
             pull:entry.seoloPull,release:null,showArrow:entry.chargeDraw>=.62};

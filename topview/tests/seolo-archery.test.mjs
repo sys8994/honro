@@ -3,13 +3,31 @@ import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import {GLTFLoader,MeshoptDecoder,THREE} from '../characters/world-api.mjs';
-import {poseSeoloAim,restoreSeoloAim,seoloLaunchDirection} from '../src/seolo-archery.mjs';
+import {poseSeoloAim,restoreSeoloAim,seoloAimDirection,seoloLaunchDirection} from '../src/seolo-archery.mjs';
 
 const assets=new URL('../assets/characters3d/',import.meta.url);
 const manifest=JSON.parse(await readFile(new URL('manifest.json',assets),'utf8')).seolo;
 const bytes=await readFile(new URL('seolo.glb',assets));
 const source=bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);
 const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(source,'');
+
+test('a passive preview can pose Seolo without a launch skill',()=>{
+  const engine={aimElevation:()=>assert.fail('No selected skill in the passive preview')};
+  for(const skill of [undefined,{id:'AP01',passive:true}]){
+    const axis=seoloAimDirection(engine,{angle:90},skill);
+    assert.ok(axis.distanceTo(new THREE.Vector3(0,0,-1))<1e-9);
+  }
+});
+
+test('the preview uses the selected skill definition for its default launch pitch',()=>{
+  const skill={id:'A09'},actor={angle:0};
+  const engine={worldLaunchModel:(_actor,definition)=>{
+      assert.equal(definition,skill);
+      return {policy:{altitude:60}};
+    }};
+  const axis=seoloAimDirection(engine,actor,skill);
+  assert.ok(axis.distanceTo(new THREE.Vector3(.5,Math.sqrt(3)/2,0))<1e-9);
+});
 
 test('release model registers the embedded motion and the authoring sources',async()=>{
   assert.equal(createHash('sha256').update(bytes).digest('hex'),manifest.glbSha256);

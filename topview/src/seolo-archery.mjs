@@ -8,7 +8,9 @@ const smooth=THREE.MathUtils.smoothstep;
 
 export function seoloAimDirection(engine,actor,skill){
   const heading=-THREE.MathUtils.degToRad(actor.angle);
-  const pitch=THREE.MathUtils.degToRad(engine.aimElevation(actor,skill)?.angle??engine.worldLaunchModel?.(actor,skill)?.policy?.altitude??0);
+  const altitude=skill&&!skill.passive
+    ?engine.aimElevation?.(actor,skill.id)?.angle??engine.worldLaunchModel?.(actor,skill)?.policy?.altitude??0:0;
+  const pitch=THREE.MathUtils.degToRad(altitude);
   return new THREE.Vector3(Math.cos(heading)*Math.cos(pitch),Math.sin(pitch),Math.sin(heading)*Math.cos(pitch));
 }
 
