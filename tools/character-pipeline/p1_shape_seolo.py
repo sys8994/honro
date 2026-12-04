@@ -222,19 +222,21 @@ def regenerate_guides():
         mesh.update()
 
 
-def bake_follow(rig):
+def bake_follow(rig, clips=None):
     import numpy as np
     animation=rig.animation_data
     tracks=list(animation.nla_tracks)
     scene=bpy.context.scene
     animation.use_nla=False
     for track in tracks:
+        if clips is not None and track.name not in clips:
+            continue
         strip=track.strips[0]
         action=strip.action
         bind_action(rig,strip)
         lo,hi=action.frame_range
         frames=np.unique(np.append(np.arange(float(lo),float(hi),2.),hi))
-        loop=track.name in {'Walk','Run','Idle','AirLoop'}
+        loop=track.name in {'Walk','Run','Idle','AirLoop'} or (clips is not None and track.name=='Hold')
         coords={name:[] for name in BONES}
         for frame in frames:
             scene.frame_set(int(frame),subframe=frame%1)

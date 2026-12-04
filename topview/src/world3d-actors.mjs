@@ -386,8 +386,9 @@ class WorldActors extends ActorMotion {
           entry.seoloDirection=seoloAimDirection(e,u,chargeSkill);
           entry.seoloPull=THREE.MathUtils.smoothstep(entry.chargeDraw,.60,1);
           entry.seoloAnchor=seoloLaunchAnchor(e,u,chargeSkill,charge?.launchOrigin);
+          entry.seoloArrowHeld=entry.chargeDraw>=.62;
           aim={axis:entry.seoloDirection,weight:THREE.MathUtils.smoothstep(entry.chargeDraw,.20,.62),
-            pull:entry.seoloPull,release:null,showArrow:entry.chargeDraw>=.62,launch:entry.seoloAnchor};
+            pull:entry.seoloPull,release:null,showArrow:entry.seoloArrowHeld,launch:entry.seoloAnchor};
         }
       }else{
         entry.aimPreparation=0;
@@ -396,20 +397,31 @@ class WorldActors extends ActorMotion {
         const stationary=subject.clip==='Idle'||archery&&subject.clip.startsWith('Turn');
         if(entry.chargeDraw>0&&stationary&&!scene.reducedMotion?.matches&&e.canAct()){
           const cancel=archery&&entry.model.clips.get('Cancel');
-          entry.chargeDraw=Math.max(0,entry.chargeDraw-dt/(cancel?.duration??.24));
+          // Let a nocked arrow down with both hands. This is interruptible
+          // presentation; the engine has already cancelled the charge.
+          const duration=cancel?Math.max(cancel.duration,.55):.24;
+          entry.chargeDraw=Math.max(0,entry.chargeDraw-dt/duration);
           if(entry.chargeDraw>0){
             subject={clip:cancel?'Cancel':'Draw',phase:cancel?1-entry.chargeDraw:entry.chargeDraw,active:subject.active};
-            if(cancel)aim={axis:entry.seoloDirection,weight:1-THREE.MathUtils.smoothstep(subject.phase,.04,.45),
-              pull:THREE.MathUtils.smoothstep(entry.chargeDraw,.60,1),release:null,showArrow:false,launch:entry.seoloAnchor};
+            if(cancel)aim={axis:entry.seoloDirection,weight:1-THREE.MathUtils.smoothstep(subject.phase,.10,.93),
+              pull:THREE.MathUtils.smoothstep(entry.chargeDraw,.60,1),release:null,
+              showArrow:entry.seoloArrowHeld&&subject.phase<.76,launch:entry.seoloAnchor};
           }
         }else entry.chargeDraw=0;
         if(archery&&subject.clip==='Release'){
           const axis=seoloLaunchDirection(projectile)??entry.seoloDirection;
           const launch=projectile&&entry.seoloAnchor
             ?{...entry.seoloAnchor,tip:new THREE.Vector3(projectile.x,projectile.z,projectile.y)}:entry.seoloAnchor;
-          aim={axis,weight:1-THREE.MathUtils.smoothstep(subject.phase,.28,.90),
+          aim={axis,weight:1-.45*THREE.MathUtils.smoothstep(subject.phase,.18,1),
             pull:entry.seoloPull??1,release:subject.phase,showArrow:false,launch};
-        }else if(!aim)entry.seoloAnchor=null;
+        }else if(archery&&subject.clip==='Recover'&&entry.seoloDirection){
+          const axis=seoloLaunchDirection(projectile)??entry.seoloDirection;
+          aim={axis,weight:.55*(1-THREE.MathUtils.smoothstep(subject.phase,0,.87)),
+            pull:0,release:1,showArrow:false,launch:entry.seoloAnchor};
+        }else if(!aim){
+          entry.seoloAnchor=null;
+          entry.seoloArrowHeld=false;
+        }
       }
       if(Number.isFinite(subject.visualYaw))entry.root.rotation.y=subject.visualYaw;
       if(aim?.axis)entry.root.rotation.y=Math.atan2(aim.axis.x,aim.axis.z);
@@ -484,7 +496,6 @@ class WorldActors extends ActorMotion {
 
       if(acting)setCutscenePose(entry,acting.pose,acting.weight,blocking.rest);
       else if(archery){
-        if(subject.clip==='Recover')guideSeoloRecovery(entry,subject.phase);
         if(aim)poseSeoloAim(entry,aim);
       }else if(kind==='seolo'&&subject.clip!=='Walk'){
         const release=subject.clip==='Release'?subject.phase:undefined;

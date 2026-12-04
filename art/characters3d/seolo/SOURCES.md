@@ -92,3 +92,25 @@ blender -b --python-exit-code 1 -P tools/character-pipeline/render_q3_seolo.py -
 ## CHAR-Q3 V2 보완
 
 R20 편집 원본은 `a35a512:art/characters3d/seolo/seolo.blend`에 고정했다. 원화의 픽셀 주석, 얼굴·머리 ID 및 복식 폭 측정은 `shape-reference.v2.json`, `q3-v2-body-reference.json` 및 V2 형상 도구에 있다. 기존 CC0 인체와 혼로의 옷·머리·장비 원천으로 제작했다. 재현 명령과 폐기한 가설은 [V2 결과](../../../game/docs/topview/WORLD_3D_CHARACTER_Q3_V2_REPORT.ko.md)에 있다.
+
+## Motion Reference V3 궁술 실증
+
+Kay Lousberg의 [KayKit Character Animations Free 1.1](https://kaylousberg.itch.io/kaykit-character-animations) 무료 배포본의 `Rig_Medium_CombatRanged.glb`를 실제로 재생하고 리타기팅했다. ZIP과 GLB의 고정 해시 및 내부 경로는 [제작 카드](character.json)를 따른다. 원천 GLB는 30fps, 23개 관절의 Y-up 인형이며 Blender 임포트에서는 Z-up, 정면 −Y다. 원천에는 활·시위·손가락 트랙이 없어 혼로의 장비와 접점으로 저작했다. [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+
+| 동작 | 실제 원천 | 설오 적용 |
+| --- | --- | --- |
+| 준비·당기기 | `Ranged_Bow_Draw` f0–40 | 관절 방향, 뒷발 이동, 양손의 당김을 체형에 맞춰 적용. 시작을 혼로 대기에 연결 |
+| 유지 | `Ranged_Bow_Aiming_Idle` f0–55 | 몸통·팔의 유지 움직임, 뺨 옆 시위와 활 받침 보완 |
+| 발사·복귀 | `Ranged_Bow_Release` f0–40 | f1–2의 릴리스 제스처와 후속 동작을 게임 발사 사건 이후의 두 기존 클립에 분배 |
+| 취소 | 당기기 원천의 역진행 | 혼로 게임의 취소 타이밍 유지 |
+| 고도 | `Ranged_Bow_Draw_Up` f0–40과 `Ranged_Bow_Release_Up` f0–41 | 원천의 몸통 기울기·후속 동작을 시각 기준으로 사용. 실제 발사 고도는 기존 조작 범위를 따름 |
+
+Simon Allen의 [Field Archery](https://commons.wikimedia.org/w/index.php?title=File:Field_Archery.webm&oldid=977521149), [CC BY 3.0 Unported](https://creativecommons.org/licenses/by/3.0/), Commons의 32초 발췌본에서 13.958초 장면을 960×540으로 추출했다. Voltmetro의 경기 영상 두 편도 960×540 비교 컷으로 사용했다. 인물·장비·영상은 런타임 모델에 포함하지 않았다. [Kim Woo-jin shoots](https://commons.wikimedia.org/w/index.php?title=File:2019-09-07_-_Archery_World_Cup_Final_-_Men%27s_Recurve_-_Semifinal_-_Kim_Woo-jin_shoots.webm&oldid=1019276029) · [Mauro Nespoli shoots](https://commons.wikimedia.org/w/index.php?title=File:2019-09-07_-_Archery_World_Cup_Final_-_Men%27s_Recurve_-_Semifinal_-_Mauro_Nespoli_shoots.webm&oldid=1019276027) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+
+```sh
+git show 27734b21:art/characters3d/seolo/seolo.blend > seolo-v2.blend
+blender -b --python-exit-code 1 -P tools/character-pipeline/retarget_seolo_bow.py -- \
+  --input seolo-v2.blend --source Rig_Medium_CombatRanged.glb --output seolo-v3-pilot.blend
+```
+
+검증판은 5개 궁술 액션을 교체하고 그 액션의 기존 후속 모션을 다시 베이크했다. 런타임과 물리의 출고 판정, 원천 탐색 및 증거는 [V3 결과보고서](../../../game/docs/topview/WORLD_3D_SEOLO_MOTION_V3_REPORT.ko.md)를 따른다.
