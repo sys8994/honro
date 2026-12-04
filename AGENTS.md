@@ -1,8 +1,8 @@
 # 혼로 상시 완료 기준
 
-## CTE-Q · HPX — 지형 품질 및 통합 물리 (2026-12-05 사용자 위임)
+## CTE-Q · HPX-R — 지형 품질 및 통합 물리 최종 보완 (2026-12-05 최신 사용자 위임)
 
-- [CTE-Q 실행 정본](game/docs/topview/WORLD_3D_CTE_Q_PLAN.ko.md) → [HPX 실행 정본](game/docs/topview/WORLD_3D_HPX_PLAN.ko.md) → [물성 Parameter v1](game/docs/topview/WORLD_3D_HPX_PARAMETERS_V1.ko.md)에 따라 Codex로 CTE-Q1~3, HPX-1~3 전체를 수행한다. 약 1m 저작 grid 유지, 곡률 보간/공유 법선/동일 물리 표면, 질량·접지·중력·점프·낙하·비탄성 충돌·충격량·비행/피격·턴 settle 공통화. 64액티브 및 모든 reachable actor/skill/child/material의 명시 v1 profile, 관통 속도 유지, 연폭호 낮은 impulse origin, 1초 motion review, 구판의 중복 물리/넉백 규칙 정리까지 포함. 현재 문서만 작성된 상태이며 실행 완료가 아니다. 이 위임의 Codex 사용은 과거 일반 금지보다 우선한다. ENTRY/CHAR/PERF-VEG/CTE의 최신 병행 성과 및 01 교량 headroom/상하 지지면 계약, 저장/공헌도/실탄·예측·정식 실행 규칙을 보호한다. 과거 상충하는 실제 보행/넉백/피해 규칙은 HPX 정본을 우선하되 별도 기예 피해/차폐/서사·저작 배치 정책은 유지. 동일 조건 실측과 정상 게임플레이 검수 후 master/정식 Pages까지 반영, 원시 산출물 보관은 아래 원칙 적용.
+- 기존 [CTE-Q 정본](game/docs/topview/WORLD_3D_CTE_Q_PLAN.ko.md) §7, [HPX 정본](game/docs/topview/WORLD_3D_HPX_PLAN.ko.md) §12의 **R1~R9 전부**와 [Parameter v1](game/docs/topview/WORLD_3D_HPX_PARAMETERS_V1.ko.md) §8을 Codex로 수행한다. 작업 브랜치 `codex/cte-q-hpx`를 계승하여 최신 master를 통합한다. 첫 구현의 지형 법선/곡률/공간 탐색 및 HPX 30Hz/물성 등록/기본 운동 성과를 보존하되 전체 완료 판정은 보류. R1 착지 에너지 소실(19.620/19.622m 피해 0 재현), R2 이동 충돌 누락, R3 시간순 다중 접촉, R4 실제 원인별 motion settlement와 단일 1s review gate, R5 3D no-op 충격량/legacy 좌표 재생성 및 별도 물리 정리, R6 실체 장식물의 공통 지형화(나무/바위 등의 이동·포격 충돌), R7 전장 내 시체 잔존·후속 물리·생존 배우의 이동 비차단, R8 모든 실제 기예/스폰/장비/통달 및 AI 물리, R9 미술·음향·저장·실전 성능/정식 배포. R1~R7 P0 우선, R8~R9도 이번 위임 범위에 전부 포함. 물성 v1/1m 저작 grid, 기존 관통 속도 및 연폭호 낮은 impulse origin 보호. 구판의 pine projectile=false 및 시체 자동 회수 규칙은 폐기. 기존 정식 교량 headroom/CTE/저장/퀘스트/실탄·예측, ENTRY/CHAR/PERF-VEG의 최신 병행 성과 보존. 범용 엔진·ragdoll·불필요한 리팩토링 금지. 두 기존 보고서를 보완하고 모든 필수 검수 후 master/정식 Pages 및 실제 공개 동작 확인까지 완료. 이전 문서의 상충 규격은 최신 HPX-R을 우선한다. 이 사용자 위임의 Codex 사용은 과거 일반 금지보다 우선한다.
 
 ## ENTRY-POLISH — 진입·주막 연출 및 UI 마감 (2026-12-04 최신 사용자 위임)
 
