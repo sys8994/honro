@@ -4,7 +4,7 @@
 
 ## 빠른 시작과 우선순위
 
-> **CHAR-Q2 후속 실행(2026-12-04):** 설오 1차 적용 이후의 신규 인체 경쟁 평가·원화 피팅·복식/헤어/얼굴 재조형·보행/전신 궁술 개선은 [CHAR-Q2 실행계획](WORLD_3D_CHARACTER_Q2_PLAN.ko.md)을 따른다. 현재 위임은 P0(Q2-01~05)만이다. P1 및 생성형 AI 독립 실험과 다른 인물 교체는 후속 위임 대상이다. 본 SOP는 공통 제작·권리·검수 계약으로 유지한다.
+> **CHAR-Q2 후속 실행(2026-12-04):** 설오 1차 적용 이후의 신규 인체 경쟁 평가·원화 피팅·복식/헤어/얼굴 재조형·보행/전신 궁술 개선은 [CHAR-Q2 실행계획](WORLD_3D_CHARACTER_Q2_PLAN.ko.md)을 따른다. P0 구현·배포 후의 잔여 보완과 P1(Q2-06~08) 후속 범위는 실행계획 §9를 따른다. 생성형 AI 독립 실험과 다른 인물 교체는 별도 위임 대상이다. 본 SOP는 공통 제작·권리·검수 계약으로 유지한다.
 
 인물 제작·전면 개선은 이 문서를 정본으로 사용한다. [자산·도구 조사와 정확한 무료 파일](WORLD_3D_CHARACTER_SOURCES.ko.md), [설오 첫 적용 실행안](WORLD_3D_SEOLO_REBUILD_PLAN.ko.md)을 함께 사용한다. 공통 미술 검수는 [honro-character-refinement](../../../.agents/skills/honro-character-refinement/SKILL.md)의 독립 검수 원칙과 [QUALITY](../../../.agents/skills/honro-character-refinement/references/QUALITY.ko.md), [REVIEW](../../../.agents/skills/honro-character-refinement/references/REVIEW.ko.md)를 계승한다.
 
