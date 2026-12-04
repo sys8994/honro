@@ -1,0 +1,152 @@
+name: Capture the reviewed Seolo V3.1 release bytes
+on:
+  push:
+    branches: ['evidence/seolo-motion-v31']
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Full immutable commit of the reviewed release candidate
+        required: true
+        type: string
+      model_sha256:
+        description: Full independently reviewed GLB SHA-256
+        required: true
+        type: string
+      independent_review:
+        description: Independent reviewer record to store in the artifact
+        required: false
+        type: string
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CHROMIUM: /usr/bin/google-chrome
+      TOOLS: ${{ github.workspace }}/tools/character-pipeline/review/motion-v31
+      EVIDENCE: ${{ github.workspace }}/_local/reports/seolo-motion-v31
+      INPUT_REVISION: ${{ inputs.revision }}
+      INPUT_MODEL_SHA256: ${{ inputs.model_sha256 }}
+      INPUT_REVIEW: ${{ inputs.independent_review }}
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
+        with:
+          fetch-depth: 0
+          sparse-checkout: |
+            index.html
+            topview
+            web
+            assets/bgm
+            art/characters3d/seolo
+            game/docs/topview/WORLD_3D_SEOLO_MOTION_V3_REPORT.ko.md
+            game/docs/topview/WORLD_3D_CHARACTER_SOP.ko.md
+            game/docs/topview/WORLD_3D_CHARACTER_SOURCES.ko.md
+            .agents/skills/honro-character-refinement/references
+            tools/character-pipeline
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c
+        with:
+          python-version: '3.12'
+      - name: Accept only the exact reviewed release blobs
+        id: identity
+        run: |
+          revision="$INPUT_REVISION"
+          model_sha="$INPUT_MODEL_SHA256"
+          if [[ -z "$revision" || -z "$model_sha" ]]; then
+            read -r revision model_sha < "${TOOLS}/reviewed-release.sha"
+          fi
+          python "${TOOLS}/verify-reviewed-checkout.py" --revision "$revision" --sha "$model_sha" --out "${EVIDENCE}/exact"
+          printf 'REVIEWED_REVISION=%s\nMODEL_SHA256=%s\n' "$revision" "$model_sha" >> "${GITHUB_ENV}"
+      - name: Install capture tools and source-motion renderer
+        id: dependencies
+        run: |
+          capture_temp="${RUNNER_TEMP}/seolo-motion-v31"
+          printf 'CAPTURE_TEMP=%s\n' "$capture_temp" >> "${GITHUB_ENV}"
+          mkdir -p "$capture_temp" "${EVIDENCE}"/{source,high-angle,review}
+          python -m pip install 'playwright==1.58.0' 'Pillow==12.1.1'
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg xvfb xauth libegl1 libgl1-mesa-dri fonts-dejavu-core
+          blender_file=blender-4.3.2-linux-x64.tar.xz
+          curl --fail --silent --show-error --location --retry 2 --max-time 180 "https://mirrors.ocf.berkeley.edu/blender/release/Blender4.3/${blender_file}" --output "$capture_temp/$blender_file"
+          printf '4da1c956673c0485e63054e563ee69198cc8f80d8157dd7592dffc8a6a5592e6  %s\n' "$capture_temp/$blender_file" | sha256sum --check
+          tar -xf "$capture_temp/$blender_file" -C "$capture_temp"
+          printf '%s\n' "$capture_temp/blender-4.3.2-linux-x64" >> "${GITHUB_PATH}"
+      - name: Acquire and render the creator's KayKit source
+        run: |
+          python "${TOOLS}/acquire_kaykit.py" --out "${CAPTURE_TEMP}/origin"
+          mkdir -p "${CAPTURE_TEMP}/source-render"
+          xvfb-run -a blender -b -t 3 --python-exit-code 1 -P "${TOOLS}/render_source.py" -- kaykit \
+            --mode probe --repo "${GITHUB_WORKSPACE}" --source-dir "${CAPTURE_TEMP}/origin" --output-dir "${CAPTURE_TEMP}/source-render"
+          xvfb-run -a blender -b -t 3 --python-exit-code 1 -P "${TOOLS}/render_source.py" -- kaykit \
+            --mode frames --azimuth -40 --elevation 8 --repo "${GITHUB_WORKSPACE}" \
+            --source-dir "${CAPTURE_TEMP}/origin" --output-dir "${CAPTURE_TEMP}/source-render"
+          python "${TOOLS}/assemble_evidence.py" --out "${CAPTURE_TEMP}/source-render"
+          cp "${CAPTURE_TEMP}/origin/kaykit/"{License.txt,provenance.json,Rig_Medium_CombatRanged.glb} "${EVIDENCE}/source/"
+          cp "${CAPTURE_TEMP}/source-render/kaykit/"{sampling.json,evidence-view.json,motion-reference-stills.png,motion-reference-30fps.mp4} "${EVIDENCE}/source/"
+          cp "${TOOLS}/MOTION_SOURCE_RECEIPT.md" "${EVIDENCE}/source/"
+      - name: Fetch high-angle public visual references
+        run: |
+          python "${TOOLS}/acquire-high-angle-reference.py" --out "${EVIDENCE}/high-angle"
+          cp "${TOOLS}/HIGH_ANGLE_REFERENCE.ko.md" "${EVIDENCE}/high-angle/README.ko.md"
+      - name: Capture the exact model in retarget and isolated production poses
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: |
+          python "${TOOLS}/capture-actor.py" --out "${EVIDENCE}/actor" --expected-glb "${MODEL_SHA256}"
+          python "${TOOLS}/capture-actor.py" --out "${EVIDENCE}/actor/entry" --expected-glb "${MODEL_SHA256}" --entry-only
+      - name: Capture exact-model ordinary gameplay and native wall condition
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: |
+          python -m http.server --bind 127.0.0.1 8795 > "${CAPTURE_TEMP}/game-server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          base=http://127.0.0.1:8795/
+          curl --retry 5 --retry-connrefused --silent --fail "$base" --output /dev/null
+          failure=0
+          capture() {
+            local output="$1"
+            shift
+            mkdir -p "$output"
+            python "${TOOLS}/capture-native.py" --base "$base" --out "$output" --expected-glb "${MODEL_SHA256}" \
+              --runtime-receipt "${EVIDENCE}/exact/receipt.json" "$@" \
+              > "$output/capture.log" 2>&1 || failure=1
+          }
+          capture "${EVIDENCE}/native/practice/A01" --skill A01 --camera manual-tactical \
+            --sample=-20:76 --sample=0:102 --sample=25:85 --cancel=-20:90 --release=25:100
+          capture "${EVIDENCE}/native/practice/A09" --skill A09 --camera manual-tactical \
+            --sample=40:78 --sample=60:101 --sample=75:84 --sample=80:101 --cancel=80:79 --release=80:100
+          capture "${EVIDENCE}/native/stage-01" --case stage-01 --cancel=-20:90 --release=25:100
+          capture "${EVIDENCE}/native/obstruction/wall" --case wall --release=-20:90
+          capture "${EVIDENCE}/native/diagnostic/A09" --skill A09 --camera manual-tactical \
+            --release=80:100 --diagnostic-clock --width 880 --height 620
+          cp "${CAPTURE_TEMP}/game-server.log" "${EVIDENCE}/review/"
+          shopt -s globstar nullglob
+          receipts=("${EVIDENCE}"/native/**/live.json)
+          if (( ${#receipts[@]} )); then
+            python "${TOOLS}/summarize-native.py" "${receipts[@]}" > "${EVIDENCE}/review/native-summary.json"
+          fi
+          if test -f topview/tests/seolo-world-launch.test.mjs; then
+            node --test topview/tests/seolo-world-launch.test.mjs > "${EVIDENCE}/native/obstruction/headless-launch-contact.log" 2>&1 || failure=1
+          fi
+          exit "$failure"
+      - name: Package the exact reviewed model and receipts
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: |
+          mkdir -p "${EVIDENCE}/review"
+          for path in art/characters3d/seolo/{character.json,SOURCES.md} \
+            .agents/skills/honro-character-refinement/references/{MOTION_REFERENCE.ko.md,REVIEW.ko.md} \
+            game/docs/topview/{WORLD_3D_SEOLO_MOTION_V3_REPORT.ko.md,WORLD_3D_CHARACTER_SOP.ko.md,WORLD_3D_CHARACTER_SOURCES.ko.md}; do
+            if test -f "$path"; then cp --parents "$path" "${EVIDENCE}/review/"; fi
+          done
+          if test -n "$INPUT_REVIEW"; then
+            printf '%s\n' "$INPUT_REVIEW" > "${EVIDENCE}/review/independent-review.txt"
+          fi
+          python "${TOOLS}/package.py" --out "${EVIDENCE}" --revision "${REVIEWED_REVISION}" --sha "${MODEL_SHA256}"
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
+        if: ${{ !cancelled() && steps.identity.outcome == 'success' }}
+        with:
+          name: seolo-motion-v31-evidence-${{ github.sha }}
+          path: ${{ env.EVIDENCE }}/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 90
