@@ -1,0 +1,239 @@
+# 인물 3D 제작: 무료 자산·도구 선정과 검증 기록
+
+조사일: 2026-12-04 (KST). 적용 정본: [캐릭터 SOP](WORLD_3D_CHARACTER_SOP.ko.md). 첫 적용: [설오 실행안](WORLD_3D_SEOLO_REBUILD_PLAN.ko.md).
+
+## 목차
+
+1. 결정과 검증 범위
+2. 기본 제작 도구와 인체
+3. 실제 확보한 무료 모션
+4. 요구 동작별 지원 범위
+5. 대안과 제외 이유
+6. 기존 혼로 소스와 레퍼런스
+
+## 1. 결정과 검증 범위
+
+**기본 조합은 Blender + MPFB CC0 인체 + Quaternius UAL 1/2 무료 Standard CC0 모션 + KayKit Free1.1의 CC0 활 동작 후보 + 혼로 전용 복식/장비/접촉 동작 저작이다.** 인체와 모션을 서로 다른 적합한 원천에서 가져오고 Blender에서 통합한다. 모든 요소를 한 패키지가 완성해 준다고 가정하지 않는다.
+
+이 조사는 다음을 실제 수행했다.
+
+- 공식 제작자·프로젝트의 기능과 라이선스 문서 확인.
+- 제작자 Quaternius가 OpenGameArt에 공개한 무료 ZIP 두 개 다운로드, 내부 `License.txt` 확인, ZIP/GLB SHA-256 계산, GLB animation 배열과 skin joint 수 검사.
+- KayKit 제작자의 공식 무료 다운로드로 Free1.1 ZIP 확보, 내부 CC0 라이선스/해시/활 clip과23-joint rig 확인. 로그인·결제 없음.
+- 혼로 기준 commit `008487177a96d49c3cba5f65818c57941d11a47f`의 관련 문서·런타임·manifest·전체 tree 확인.
+- 설오 승인 초상화와 전신 시트 다운로드, SHA-256 재계산과 실제 이미지 열람.
+
+**이번에 하지 않은 것:** MPFB 설치/인체 생성, 외부 모션을 혼로 리그에 리타기팅, GLB의 실제 동작 재생·미술 판정, 설오 메시/게임 코드 교체, 실제 하드웨어 성능 검증. 아래 '채택'은 제작 입력·방법의 선정이며 최종 미술 합격이 아니다.
+
+## 2. 기본 제작 도구와 인체
+
+### 2.1 Blender
+
+무료 오픈소스 제작 도구이며 프로그램 라이선스와 제작 출력의 권리를 구분한다. Python으로 메시·armature·constraints·actions·렌더·export를 제어하는 재현 경로를 사용한다. 기존 혼로 SOP에는 Blender4.3.2 사용 이력이 있다. 새 작업은 실제 설치 버전과 MPFB 호환성을 확인해 조합을 고정하며, 이 문서는 실행하지 않은 최신 버전 호환을 보장하지 않는다.
+
+- [Blender 라이선스](https://www.blender.org/about/license/)
+- [Blender glTF 매뉴얼](https://docs.blender.org/manual/en/latest/addons/scene_gltf2.html)
+
+glTF는 최종 변형과 지원되는 애니메이션을 전달하는 포맷이다. Blender의 제작 제어기·모든 제약·의복 시뮬레이션이 Three.js에 자동 전달되는 것으로 취급하지 않는다. 필요한 결과를 베이크하고 실제 로더에서 왕복 검증한다.
+
+### 2.2 MPFB: 인체·체형·의복 맞춤의 기본
+
+공식 라이선스는 프로그램 코드 GPLv3와 기본 인체/targets/rigs/동봉 그래픽 자산 CC0를 분리한다. UI와 스크립트로 만든 모델 출력에도 권리를 주장하지 않는다고 설명한다. 외부 사용자가 올린 모든 옷·텍스처가 자동으로 CC0인 것은 아니다.
+
+- [공식 LICENSE](https://github.com/makehumancommunity/mpfb2/blob/master/LICENSE.md)
+- [무료 사용 FAQ](https://static.makehumancommunity.org/mpfb/faq/is_it_really_free.html)
+- [Blender Extensions 배포](https://extensions.blender.org/add-ons/mpfb/)
+- [시스템 자산 묶음의 자산별 라이선스](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html)
+
+문서 확인 시 MPFB2.0.18은 Blender4.2 이상 대상으로 안내된다. 실제 채택 버전은 설치·왕복 검증 후 lock에 기록한다. 혼로에는 이미 HM08의 사용 기록이 있으므로 기존 적법 원천을 우선 확인한다.
+
+| 편집 작업 | 공식적으로 확인 가능한 인터페이스 | 혼로의 추가 작업 |
+|---|---|---|
+| 인체 생성·체형 변화 | `HumanService`, `TargetService`, 모프 targets | 신장·두신·얼굴·몸 비례를 승인 원화와 실제 치수로 맞춤 |
+| rig 생성 | built-in rig, Rigify 예제 | 제어리그/출고 변형리그 분리, 현재 bone 소비자와 호환 |
+| 의복 장착·refit | `add_mhclo_asset`, `ClothesService` | 겹옷·소매·긴 밑단 topology/웨이트를 직접 교정 |
+| 자산 저작 | MPFB 내 MakeClothes/MakeTarget 등 | 한국 복식의 큰 형태와 장비는 혼로가 저작 |
+| 재생성 | JSON/MHM 직렬화와 스크립트 예제 | 버전·설정·자산 hash·편집 `.blend`를 함께 보존 |
+
+- [공식 스크립팅 예제](https://github.com/makehumancommunity/mpfb2/blob/master/script_samples/index.md)
+- [HumanService](https://github.com/makehumancommunity/mpfb2/blob/master/docs/services/humanservice.md)
+- [ClothesService](https://github.com/makehumancommunity/mpfb2/blob/master/docs/services/clothesservice.md)
+- [의복 생성 절차](https://static.makehumancommunity.org/mpfb/docs/assets/creating_clothes.html)
+- [자산 저작 개요](https://static.makehumancommunity.org/mpfb/docs/assets/asset_creation_intro.html)
+
+선정 이유는 '자동으로 예쁜 인간을 만든다'가 아니다. **신체 파라미터와 옷 맞춤을 에이전트가 반복해서 조절할 수 있고, 실패한 조정을 되돌릴 수 있는 구조**이기 때문이다. 관절·형태·한국 복식의 미술 문제는 별도의 검수와 수정이 필요하다.
+
+### 2.3 최적화 도구
+
+glTF Transform은 MIT 도구로 CLI/API를 제공한다. `inspect`, `validate`, 중복/미사용 데이터 제거, animation resample, meshopt와 geometry 단순화 등을 선택 사용할 수 있다. 문서도 일반 `optimize` 기본값이 모든 장면에 적합하지 않다고 설명한다. 현행 socket·무기 객체·스킨과 로더 확장을 보존하면서 채택한다.
+
+- [공식 CLI](https://gltf-transform.dev/cli)
+- [MIT 라이선스](https://github.com/donmccurdy/glTF-Transform/blob/main/LICENSE.md)
+- [Meshoptimizer](https://github.com/zeux/meshoptimizer)
+
+## 3. 실제 확보한 무료 모션
+
+### 3.1 권리와 무료 등급
+
+Quaternius 공식 FAQ는 팩마다 CC0 또는 QAL을 사용하고, 개별 페이지 및 다운로드 내부 `.txt`에서 확인하도록 안내한다. QAL은 자산 자체의 재배포를 제한한다. 이를 모든 과거 CC0 자산에 자동 적용하거나, 반대로 모든 현재 팩이 CC0라고 가정하지 않는다.
+
+- [공식 FAQ](https://quaternius.com/faq.html)
+- [QAL 원문](https://quaternius.com/license.html)
+- [UAL1 공식 페이지](https://quaternius.com/packs/universalanimationlibrary.html) / [제작자 itch 페이지](https://quaternius.itch.io/universal-animation-library)
+- [UAL2 공식 페이지](https://quaternius.com/packs/universalanimationlibrary2.html) / [제작자 itch 페이지](https://quaternius.itch.io/universal-animation-library-2)
+
+아래 두 파일은 **제작자 배포 페이지와 내부 라이선스가 모두 CC0**다. `.blend` 제작 원본을 포함하는 유료 Source판은 구매하지 않았다. 무료 GLB/FBX를 Blender로 가져와 편집 제어 구조를 추가하고 새 `.blend`로 저장하는 경로를 사용한다.
+
+### 3.2 고정 가능한 파일 정보
+
+| 항목 | UAL1 Standard 검증본 | UAL2 Standard 검증본 |
+|---|---|---|
+| 제작자 배포 | [OpenGameArt UAL1](https://opengameart.org/content/universal-animation-library) | [OpenGameArt UAL2](https://opengameart.org/content/universal-animation-library-2) |
+| ZIP 다운로드 | [universal_animation_librarystandard.zip](https://opengameart.org/sites/default/files/universal_animation_librarystandard.zip) | [universal_animation_library_2standard.zip](https://opengameart.org/sites/default/files/universal_animation_library_2standard.zip) |
+| 크기 | 14,541,205 bytes | 10,257,419 bytes |
+| 내부 LICENSE | `Animation Library[Standard]/License.txt` | `Universal Animation Library 2 [Standard]/License.txt` |
+| 내부 라이선스 | CC0 1.0 Universal | CC0 1.0 Universal |
+| 확인한 animation 배열 | 46개 = T-pose1 + 45항목 | 43개 = T-pose1 + 42항목 |
+| 확인한 skin joint 수 | 53 | 65 |
+
+ZIP SHA-256:
+
+```text
+UAL1 18ff1a7215f4852b320203e8aaf02a1578b5c8eef9027fbaedfcedc7b85a3ac2
+UAL2 ec0e40d6d78fe9aaad59e322f40865a8675c22f0745e291622e54520391a9217
+```
+
+애니메이션 포함 GLB:
+
+```text
+UAL1 path: Animation Library[Standard]/Godot/AnimationLibrary_Godot_Standard.glb
+UAL1 sha256: 1b7bf67866360665426bb99e4c71bd619f19b408453c24e30f0c3071601eee5c
+
+UAL2 path: Universal Animation Library 2 [Standard]/Unreal-Godot/UAL2_Standard.glb
+UAL2 sha256: 0815dd05531cae9bc313fc9c0ba81330bc72f8e19ec45f73738e74ddc5796a43
+```
+
+UAL2에는 animation이 없는 female mannequin GLB도 있다. 그 파일을 애니메이션 라이브러리로 잘못 고르지 않는다. 다운로드 후 위 값을 재검증하며 공급 파일이 바뀌면 내부 목록/라이선스를 다시 읽는다.
+
+**45+42는 87개 완전히 다른 동작이라는 뜻이 아니다.** Root motion 변형 등 중복 계열이 포함된다. 광고의120+/130+는 전체 유료 등급까지 포함한 범위다. 또한 위 OpenGameArt 파일은 최신 itch 변경 이력보다 오래되었다. 이후 rig 명명·FPS·root motion 수정이 있었으므로 '최신 버전 검증 완료'라고 하지 않는다. 이 자료를 시작점으로 쓰고 실제 후보의 타이밍·뒤틀림을 교정하거나, 새 무료 파일을 확보해 동일 절차로 별도 핀한다.
+
+## 4. 요구 동작별 지원 범위
+
+아래 클립명은 위 ZIP의 GLB에서 실제 확인했다. 적용 설명은 혼로 설계 결정이며, 해당 동작의 미술 품질이 통과됐다는 뜻은 아니다.
+
+| 요구 | 실제 입력 | 남은 작업 |
+|---|---|---|
+| 자연스러운 걷기 | UAL1 `Walk_Loop`, `Walk_Formal_Loop` | 체형 리타기팅, 게임 속도/보폭, start/stop/turn, 지형 접지 |
+| 조깅·달리기 | UAL1 `Jog_Fwd_Loop`, `Sprint_Loop` | 인물별 상체·무기 자세, 전환과 이동 규칙 연결 |
+| 점프/착지 | UAL1 `Jump_Start`, `Jump_Loop`, `Jump_Land`; UAL2 `NinjaJump_Start`, `NinjaJump_Idle_Loop`, `NinjaJump_Land` | 실제 높이·속도에 맞춤. 낙하/큰 충격 착지는 별도 변형 필요 |
+| 앉기/일어서기 | UAL1 `Sitting_Enter`, `Sitting_Idle_Loop`, `Sitting_Exit` | 실제 의자·지면 높이, 발·소품 접촉 |
+| 대화/몸짓 | UAL1 `Idle_Talking_Loop`, `Sitting_Talking_Loop`, `Interact`; UAL2 `Idle_FoldArms_Loop`, `Yes` | 장면과 인물성에 맞는 선택·억제, 필요한 고유 제스처 추가 |
+| 물건 집기 | UAL1 `PickUp_Table`, `Fixing_Kneeling` | 바닥의 활 집기와 내려놓기는 타깃/몸 높이가 달라 직접 저작 |
+| 검 기본/돌진 | UAL1 `Sword_Attack`, `Sword_Attack_RM`, `Sword_Idle`; UAL2 `Sword_Dash_RM`, `Sword_Regular_A/B/C`, A/B recoveries, `Sword_Regular_Combo`, `Sword_Block` | 칼의 평면·방향·골반/흉곽·타격 시점. 낮은 도약 횡베기는 커스텀 액션 |
+| 활 당김/고도 조준 | UAL 두 무료 파일에는 없음. 별도로 검증한 KayKit Free1.1에는 Draw/Aiming/Release와 Up 변형 존재 | §5.1의 후보를 리타기팅하고 쇄골·손가락·양손/시위 접촉과 실제 고도 범위를 보완 |
+| 납도/발도 | **위 두 무료 파일에는 없음** | 실제 칼집 입구·검/손 접촉과 socket 상태 전환 저작 |
+
+대부분의 모션을 곧바로 적용할 수 있다는 약속 대신, **기본 이동과 일반 동작의 초안을 절약하고 고유 동작에 제작 시간을 집중하는 조합**으로 채택한다.
+
+## 5. 대안과 제외 이유
+
+### 5.1 KayKit Character Animations: 파일 검증을 마친 활 초안
+
+[제작자 페이지](https://kaylousberg.itch.io/kaykit-character-animations)는161개 동작, 무료 FBX/GLTF, CC0, 활을 포함한 원거리 동작을 안내한다. `.blend` 원본은 유료다. 제작자 스스로 KayKit 체형을 대상으로 하므로 다른 인체에서는 보기 좋지 않을 수 있다고 설명한다.
+
+공식 무료 다운로드의 **Free1.1** 항목을 로그인·결제 없이 받아 내부 `KayKit_Character_Animations_1.1/License.txt`의 CC0를 확인했다. ZIP 크기14,858,957 bytes, 공개 upload ID는 `15799903`이다. 일시적인 서명 다운로드 URL을 영구 주소로 저장하지 말고 제작자 페이지와 무료 항목에서 취득한다.
+
+```text
+ZIP sha256: 65882f31f905ad2e953819648a59287cdeab8f623908d5ef701971d3758be20f
+활 파일: KayKit_Character_Animations_1.1/Animations/gltf/Rig_Medium/Rig_Medium_CombatRanged.glb
+GLB sha256: 7fef1fc0e7b0feafd34b8e12d23f514c8c1f9d068047a691b854b56f1774dff5
+```
+
+실제 clip명은 `Ranged_Bow_Aiming_Idle`, `Ranged_Bow_Draw`, `Ranged_Bow_Draw_Up`, `Ranged_Bow_Idle`, `Ranged_Bow_Release`, `Ranged_Bow_Release_Up`이다. 별도 `Rig_Medium_MovementAdvanced.glb`에는 `Running_HoldingBow`도 있다. 이 이름들의 존재를 실제 혼로의 활 동작 품질 합격으로 해석하지 않는다.
+
+확인한 활 파일의 스킨은23 joints이며 독립 쇄골·손가락 본이 없다. 따라서 KayKit의 rig를 혼로의 최종 인체 골격으로 채택하지 않는다. 동작을 혼로 리그에 옮긴 뒤 그 자유도와 손/시위 접촉을 직접 저작한다. `_Up`의 실제 각도는 측정해야 하고 원본 clip 길이에 맞추어 혼로의 공격/차지 시간을 바꾸지 않는다.
+
+선정 상태: **활 포즈/타이밍의 검증된 입력 후보**. stylized 체형의 어깨/팔/손 위치를 설오의 성인 체형에 그대로 적용하지 않는다. 후보가 기존보다 나쁘면 필요한 키포즈만 참고하거나 직접 저작한다. 팩의 총 개수를 정교한 궁술 동작 수로 바꾸어 설명하지 않는다.
+
+### 5.2 MPFB MCP: 에이전트 인터페이스 보조
+
+- [공식 저장소](https://github.com/makehumancommunity/mpfb-mcp)
+- [설치 안내](https://github.com/makehumancommunity/mpfb-mcp/blob/master/INSTALL.md)
+
+조사 시 early beta, 소스 checkout 설치와 Blender5.0+ bridge를 요구한다. 체형·자산·rig·재질 조작 등을 구조화한 MCP지만 일반 메시 모델링/UV/웨이트 페인팅을 대체하지 않는다. 실제 사용 가능한 환경이면 편집 인터페이스로 평가하되, 이를 위해 설오 첫 작업을 멈추거나 기존 Blender를 무조건 업그레이드하지 않는다. 최종 재현 경로는 Python/편집 원천으로 유지한다.
+
+### 5.3 Blender Studio Human Base Meshes: 인체 구조 대안
+
+- [공식 데모·자산 목록](https://www.blender.org/download/demo-files/)
+- [버전별 공식 다운로드](https://download.blender.org/demo/asset-bundles/human-base-meshes/)
+- [기본 메시 설명](https://developer.blender.org/docs/release_notes/3.6/asset_bundles/)
+
+CC0 인체 기초 메시로, MPFB 구조에서 목표 얼굴/형태가 반복해서 실패할 때 비교 후보로 적합하다. 완성 humanoid rig/모션/의복 refit을 한꺼번에 주는 패키지라고 설명하지 않는다. 이번에는 실제 다운로드/변형 시험을 하지 않았다.
+
+### 5.4 Quaternius Universal Base Characters: 비교용 대안
+
+- [공식 팩](https://quaternius.com/packs/universalbasecharacters.html)
+- [무료/유료 등급](https://quaternius.itch.io/universal-base-characters)
+
+6개 기본형·hair·humanoid rig와 CC0 표기가 있으나, rigged `.blend`는 Source판 혜택이다. 무료 FBX/GLTF가 편집 불가능한 것은 아니지만 MPFB의 체형 모프·의복 refit과 같은 조절 구조를 보장하지 않는다. 이 팩의 무료 ZIP 내부는 이번에 확인하지 않았다. 인체 출발점은 이미 사용 경험과 자동화 API가 있는 MPFB로 정하고, 원인 없이 기본 모델만 계속 갈아타지 않는다.
+
+### 5.5 Kimodo: 선택적 모션 생성 실험
+
+- [NVIDIA 공식 코드](https://github.com/nv-tlabs/kimodo)
+- [SOMA-RP-v1.2 모델 카드](https://huggingface.co/nvidia/Kimodo-SOMA-RP-v1.2)
+- [설치 안내](https://research.nvidia.com/labs/sil/projects/kimodo/docs/getting_started/installation.html)
+- [NVIDIA Open Model License](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-license/)
+
+코드는 Apache2.0, 확인한 SOMA-RP-v1.2 가중치는 NVIDIA Open Model License이며 모델 카드는 상업 사용을 허용한다고 명시한다. 코드·가중치·텍스트 인코더·출력 권리는 각각 확인한다. SMPLX 변형 등 다른 모델을 같은 조건으로 포괄하지 않는다.
+
+설치 경로는 gated Meta-Llama-3-8B-Instruct 접근 승인/Hugging Face token을 요구하고 GPU를 권장한다. 손발 미끄러짐·프롬프트 불일치·소품 접촉은 여전히 교정 대상이다. 이미 적합한 자원과 접근이 있을 때 제한된 후보 생성에 사용한다. 사용자 계정 승인이나 유료 연산을 전체 제작의 선행 조건으로 만들지 않는다. 이번 조사에서 실행하지 않았다.
+
+### 5.6 기본 경로에서 제외/후순위
+
+| 후보 | 판단과 근거 |
+|---|---|
+| Mixamo | [Adobe FAQ](https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html)는 무료·상업 게임 사용을 허용. 공개 raw 자산 재배포 허용까지는 이 조사에서 확정하지 못했고 [Adobe 커뮤니티 FAQ](https://community.adobe.com/questions-696/mixamo-faq-licensing-royalties-ownership-eula-and-tos-589400?lang=en)에는 그 배포를 제한하는 안내가 있음. 공개 편집 원천을 남길 이번 기본 공급망에서는 제외 |
+| CMU mocap | [공식 사이트](https://mocap.cs.cmu.edu/)와 [FAQ](https://mocap.cs.cmu.edu/faqs.php)는 상업 결과물 이용과 데이터 복사/수정/재배포를 허용하나 raw/변환 데이터를 직접 재판매하는 데 제한. 상업 게임 금지라고 쓰지 않음. 조건과 정제/리타기팅 부담 때문에 CC0 라이브러리 후순위 |
+| HY-Motion1.0 | [공식 License](https://github.com/Tencent-Hunyuan/HY-Motion-1.0/blob/master/License.txt)의 Territory에서 대한민국·EU·UK 제외. 한국 프로젝트의 기본 도구로 채택하지 않음 |
+| 무료 크레딧형 image-to-3D/모션 SaaS | 지속적 무료 사용·원본 재배포를 보장하는 구성으로 확인하지 않았으므로 필수 단계에서 제외. 이미 있는 API connector가 무료 제작 권리를 뜻하지 않음 |
+| 사용자 직접 mocap 촬영 | 사용자 개입 최소화 원칙상 필수 절차에서 제외. 적법한 공개 모션·직접 제어리그 저작을 우선 |
+
+## 6. 기존 혼로 소스와 레퍼런스
+
+### 6.1 기존 인체 사용 기록
+
+`experiments/party-3d/inputs/source.json`의 기록:
+
+```text
+repository: https://github.com/makehumancommunity/mpfb2
+commit: d9648f3257a0b9712281d466245f30d656250154
+assetLicense: CC0-1.0
+zipSha256: d07d8253430fe91c67b6da84ae604d66db1ed44b4b3c8363e1666a7c139c2e75
+```
+
+이것은 과거 사용 이력이다. 이번에 그 옛 ZIP을 다시 내려받아 같은 hash로 검증한 것은 아니다. 새로운 MPFB 출고물에는 실제 사용 판본과 라이선스를 다시 기록한다.
+
+### 6.2 설오 원화
+
+| 구분 | 경로 | 이번 확인 |
+|---|---|---|
+| 초상화 | `art/portraits/approved-v1/seoro.png` | 다운로드·이미지 열람·SHA-256 일치 |
+| 전신 시트 | `tools/party-forge/references/260916_설오_캐릭터시트.png` | 다운로드·이미지 열람·SHA-256 일치 |
+| 정본 목록 | `experiments/party-3d/references.json` | 파일별 역할과 기록된 hash 확인 |
+
+```text
+portrait sha256: d05ce83f8487515f127abb441dbae4a4616c66181ffbea15498060a237a090a9
+sheet sha256:    fc85be658ed0d11cff183629c121b0fbf05dfd719bdd8ea9b97685500c03eb84
+```
+
+초상화는 `seoro.png`라는 실제 파일명을 유지한다. 전신 시트에서 비대칭 앞머리·묶음, 여민 먹초록 겹옷과 밝은 속소매, 허리띠, 활/화살통, 부츠·깍지, 당김/발사 자세를 확인했다. 평면 이미지 검토를 현 3D 모델의 동일성 판정으로 확대하지 않는다.
+
+### 6.3 현재 구현상의 출발 조건
+
+- 활성 모델은 `topview/assets/characters3d/seolo.glb`. manifest의22,391 triangles는 기록값이며 후속 작업에서 실측한다.
+- 기준 tree에 설오 최종 `.blend`와 옛 `build_party.py`/`export_live.py`가 없다. 잘못된 과거 경로를 실행 명령으로 복사하지 않는다.
+- Walk는 `character-motion.mjs`에서 거리/stride로 위상을 정한다. 원본 클립 길이만으로 '빨리 걷는 원인'을 확정하지 않는다.
+- `world3d-actors.mjs:setPose`는 clip 교체/명시 time/`mixer.update(0)` 경로다. 전환 clock을 검토해야 한다.
+- `cutscene-poses.mjs`에는 이미 활의 양팔 IK와 pelvis 진폭 완화가 있다. IK가 없다고 보고하지 않는다. 실제 고도 조준과 발별 지형 접촉 보정이 완성됐다는 뜻도 아니다.
+
+이 자료는 다음 에이전트가 같은 웹 조사와 파일 탐색을 반복하지 않게 하는 입력이다. 배포 파일이 바뀌거나 실제 구현에서 호환성 문제가 드러나면 해당 항목만 갱신한다.
