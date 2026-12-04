@@ -84,7 +84,8 @@ export function attackImpulse({skill,attack:p,source,unitAt,ownerAt,blast,rank=1
     if(skill==='M05'&&!source?.hpxStrike)return null;
     if(skill==='HWD02'&&p?.enemyEffectAttack){
       if(p.enemyEffectAttack.target!==p.hpxTarget)return null;
-      direction={x:p.enemyEffectAttack.direction,y:0,z:0};
+      const ground=p.enemyEffectAttack.directionXY??{x:p.enemyEffectAttack.direction,y:0};
+      direction={...ground,z:0};
     }else direction=source?.hpxDirection??(skill==='M05'?{x:0,y:0,z:-1}:velocity??fromTo(ownerAt,unitAt));
     if(skill==='S11')factor*=.15*.85**(p?.hit?.length??0);
     if(skill==='S12'||skill==='LS14')factor/=Math.max(1,p?.hpxVolleyCount??2);

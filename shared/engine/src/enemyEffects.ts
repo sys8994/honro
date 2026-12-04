@@ -9,7 +9,7 @@ export interface EnemyEffectCast {
  version:1;serial:number;skill:EnemyEffectSkill;target:string;origin:Vec;angle:number;power:number;impact:Vec;radius:number;direction:number;
  createdTeamEnd:number;seen:boolean;offered:boolean;responded:boolean;wind:number;sceneVersion:number;offeredIds:string[];respondedIds:string[];
 }
-export interface EnemyEffectAttack {id:string;sourceId:string;target:string;skill:EnemyEffectSkill;direction:number;}
+export interface EnemyEffectAttack {id:string;sourceId:string;target:string;skill:EnemyEffectSkill;direction:number;directionXY?:Vec;}
 export interface EnemySoftBind {sourceId:string;attackId:string;remainingActions:1;factor:number;appliedRound:number;started:boolean;withheld:number;}
 export interface EnemyPush {sourceId:string;attackId:string;remaining:number;direction:number;}
 const skillOK=(s:unknown):s is EnemyEffectSkill=>s==='HSH02'||s==='HWD02';
@@ -67,7 +67,8 @@ export function resolveEnemyEffect(e:Engine,u:Unit){
   if(!hero(v)||v.stunnedRound===b.round||!c.respondedIds.includes(v.id)||!effectLineClear(e,u,{x:v.x,y:v.y-v.h*.45})||!effectSegmentClear(b,c.impact,{x:v.x,y:v.y-v.h*.45}))continue;
   const d=Math.hypot(v.x-p.x,v.y-v.h*.45-p.y);if(d>=c.radius+v.r)continue;
   // All splash victims had a response; the named target alone receives control.
-  p.enemyEffectAttack={id:`${b.session||'battle'}:${c.serial}`,sourceId:u.id,target:c.target,skill:c.skill,direction:c.direction};
+  p.enemyEffectAttack={id:`${b.session||'battle'}:${c.serial}`,sourceId:u.id,target:c.target,skill:c.skill,direction:c.direction,
+   ...(e.usesWorldPhysics&&{directionXY:{x:c.impact.x-c.origin.x,y:c.impact.y-(c.origin.y-u.h*.45)}})};
   e.hurt(v,p.damage*(.42+.58*(1-Math.min(1,d/Math.max(1,c.radius)))),u.id,false,p,c.impact);
  }
  return true;

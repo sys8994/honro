@@ -28,14 +28,14 @@ function plane(material='path',grade=0){
     return above>=-1e-6&&below< -1e-6?{t:above/(above-below),normal,material,surfaceId}:null;
   }};
 }
-function walkingFixture(world,start) {
+function walkingFixture(world,start,gearCore) {
   const legacy=world.toLegacy(start,start);
   const u={id:'p-archer',x:legacy.x,y:legacy.y+50,h:100,side:0,moveLeft:3000,maxHp:100,hp:100,walkSpeed:220};
   const engine={b:{honroStage:1,units:[u],projectiles:[]},combat3d:world,
     authoredActorWorld:()=>start,actorShape:(_u,p)=>({x:p.x,y:p.y,low:p.z+.26,high:p.z+1.52,radius:.24}),
     sweepTerrain:(...args)=>world.collision.sweep(...args),face(){},emit(){},fx(){},
     hurt(unit,n){unit.hp-=n;},landUnit(unit){unit.jumping=false;}};
-  const bodies=createWorldBodies(engine,{passiveRank:()=>0,gearWallContact(){},
+  const bodies=createWorldBodies(engine,gearCore??{passiveRank:()=>0,gearWallContact(){},
     gearJumpCost:(_b,_u,cost)=>cost,equipmentActor:()=>false},world,()=>false,sweepCapsule);
   const walk=(dx,dy,goal)=>{bodies.orderMotion(u,dx,dy,1/30,goal,1.5);bodies.advance(1/30);};
   return {u,bodies,walk,travel(goal){
@@ -193,6 +193,8 @@ test('v1 child budgets, hit directions and effect-only casts use separate attack
   near(impulse('S00').x,100);
   near(impulse('S10').x,-220);
   near(impulse('S11',{hit:[1]}).x,12.75);
+  const gust=impulse('HWD02',{hpxTarget:'hero',enemyEffectAttack:{target:'hero',directionXY:{x:3,y:4}}});
+  assert.deepEqual(gust,vec(150,200));
   for(const skill of ['M08','M09','M10','M11','M12','M14','S07','O01','O02','O06','O16'])assert.equal(impulse(skill),null,skill);
   assert.throws(()=>attackProfile('UNKNOWN'),/Missing HPX attack/);
 });
@@ -214,6 +216,29 @@ test('authored CTE walls block walking and permit a paid jump over a one-meter l
   near(u.hpx.position.z,1,.015);
   assert.equal(u.hp,100);
   assert.equal(u.jumping,false);
+});
+
+test('U21 keeps its takeoff budget and produces a lower, longer HPX jump',async()=>{
+  const C=await core,packet=buildCtePacket(createMap({width:8,height:6,cellMeters:1,material:'path'}));
+  const world=createWorldCombat(cteRuntimeMap(packet),packet),start=vec(3.0,3.0);
+  function launch(equipmentIds){
+    const {u,bodies,walk}=walkingFixture(world,start,C);
+    Object.assign(u,{cls:'archer',ranks:{},loadout:['A01'],equipmentIds});
+    const budget=u.moveLeft;
+    assert.ok(bodies.jump(u));
+    const cost=budget-u.moveLeft;
+    let apex=0;
+    for(let i=0;i<45&&u.jumping;i++){
+      walk(1,0);
+      apex=Math.max(apex,u.hpx.position.z);
+    }
+    assert.ok(!u.jumping);
+    return {cost,apex,span:u.hpx.position.x-start.x};
+  }
+  const base=launch([]),equipped=launch(['itm_co_11']);
+  assert.equal(equipped.cost,base.cost);
+  near(equipped.apex/base.apex,.90,.008);
+  near(equipped.span/base.span,1.30,.05);
 });
 
 test('HPX uses both 01 bridge entrances while their sides still block the same standing body',()=>{

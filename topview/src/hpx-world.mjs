@@ -24,9 +24,12 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
   // The border is a virtual contact. The lower threshold only handles voids
   // without a floor and has no effect on ordinary fall damage.
   const lowest=Math.min(-24,collision.stats.minZ-24);
+  const jumpHeightScale=u=>C.equipmentParam?.(u,'co_jump','jumpHeight',1)??1;
+  const jumpTravelScale=u=>C.equipmentParam?.(u,'co_jump','jumpHorizontal',1)??1;
   const profile=u=>{
     const base=actorPhysicalProfile(u,{stage:engine.b.honroStage,flying:flightActive(u)||u.summonFloating,
-      grip:1+.025*Math.max(0,(C.passiveRank(u,'SP02')||1)-1),jump:1+.025*Math.max(0,(C.passiveRank(u,'SP03')||1)-1)});
+      grip:1+.025*Math.max(0,(C.passiveRank(u,'SP02')||1)-1),
+      jump:jumpHeightScale(u)*(1+.025*Math.max(0,(C.passiveRank(u,'SP03')||1)-1))});
     const merged=u.hpx?.mergedMass;
     return merged?{...base,mass:merged,invMass:1/merged,accel:base.accel*base.mass/merged}:base;
   };
@@ -102,7 +105,8 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     if(absent(u)||u.dead||!free&&(u.meleeFollow==='ready'||u.moveLeft<=0)||dt<=0||!profile(u).invMass)return 0;
     const span=Math.hypot(dx,dy);
     if(span<1e-6)return 0;
-    const payment=Math.min(u.walkSpeed*dt,free?Infinity:u.moveLeft*factor,waypoint?span:Infinity);
+    const stride=u.jumping?jumpTravelScale(u)/Math.sqrt(jumpHeightScale(u)):1;
+    const payment=Math.min(u.walkSpeed*stride*dt,free?Infinity:u.moveLeft*factor,waypoint?span:Infinity);
     const rate=payment/(scale*dt*span);
     intent.set(u.id,{velocity:point(dx*rate,dy*rate),payment,factor,waypoint,free});
     engine.face(u,dx,dy);
@@ -127,6 +131,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       if(body.rush)delete body.rush;
       const start=body.position,input=intent.get(u.id);
       const pull=u.dead?null:body.pull;
+      if(input&&u.jumping&&!body.ground)prop.accel*=jumpTravelScale(u)/jumpHeightScale(u);
       if(input&&u.aiMove?.lureStakeId!==undefined)prop.accel=Math.min(prop.accel,3);
       if(pull)prop.accel=5;
       const target=!u.dead&&!u.groundedByPull&&prop.flight?body.target??={...start}:null;
