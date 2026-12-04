@@ -64,54 +64,67 @@ function patch(geometry,i,locked) {
 export function cteGroundSurface(geometry,locked) {
   const {grid:{width,cellMeters,origin},cells,cell}=geometry;
   const midpoints=[[.5,0],[1,.5],[.5,1],[0,.5],[.5,.5]];
-  function build() {
-    const heights=cells.map((faces,i)=>{
-      if(!faces||locked[i])return null;
-      const [[a,b,c],[,,d]]=faces;
-      const baseline=midpoints.map(([u,v])=>linearHeight([a[2],b[2],c[2],d[2]],u,v));
-      const at=patch(geometry,i,locked);
-      const curved=midpoints.map(([u,v])=>at(u,v));
-      return curved.some((z,j)=>Math.abs(z-baseline[j])>minimumCurveDeviation)?curved:null;
+  locked=locked.slice();
+  function sample(faces,i) {
+    if(!faces||locked[i])return null;
+    const [[a,b,c],[,,d]]=faces,corners=[a[2],b[2],c[2],d[2]];
+    const at=patch(geometry,i,locked);
+    const curved=midpoints.map(([u,v])=>at(u,v));
+    return curved.some((z,j)=>Math.abs(z-linearHeight(corners,...midpoints[j]))>minimumCurveDeviation)?curved:null;
+  }
+  const heights=cells.map(sample);
+  function subfaces(i) {
+    const faces=cells[i];
+    if(!faces)return null;
+    const x=i%width,y=Math.floor(i/width),curved=heights[i];
+    const [[a,b,c],[,,d]]=faces,keys=edgeKeys(x,y);
+    const corners=[a[2],b[2],c[2],d[2]];
+    const mid=midpoints.map(([u,v],j)=>{
+      const [dx,dy]=steps[j]??[0,0];
+      const neighbor=heights[cell(x+dx,y+dy)];
+      if(!curved&&!neighbor)return null;
+      const baseline=linearHeight(corners,u,v);
+      const fixed=locked[i]||geometry.edges.has(keys[j]);
+      const z=curved?.[j]??(fixed?baseline:neighbor?.[(j+2)%4])??baseline;
+      return [origin[0]+(x+u)*cellMeters,origin[1]+(y+v)*cellMeters,z];
     });
-    return cells.map((faces,i)=>{
-      if(!faces)return null;
-      const x=i%width,y=Math.floor(i/width),curved=heights[i];
-      const [[a,b,c],[,,d]]=faces,keys=edgeKeys(x,y);
-      const corners=[a[2],b[2],c[2],d[2]];
-      const mid=midpoints.map(([u,v],j)=>{
-        const [dx,dy]=steps[j]??[0,0];
-        const neighbor=heights[cell(x+dx,y+dy)];
-        if(!curved&&!neighbor)return null;
-        const baseline=linearHeight(corners,u,v);
-        const fixed=locked[i]||geometry.edges.has(keys[j]);
-        const z=curved?.[j]??(fixed?baseline:neighbor?.[(j+2)%4])??baseline;
-        return [origin[0]+(x+u)*cellMeters,origin[1]+(y+v)*cellMeters,z];
-      });
-      return [split(faces[0],[mid[0],mid[1],mid[4]]),split(faces[1],[mid[4],mid[2],mid[3]])];
-    });
+    return [split(faces[0],[mid[0],mid[1],mid[4]]),split(faces[1],[mid[4],mid[2],mid[3]])];
   }
   function walkable([a,b,c]) {
     const [x,y,z]=b.map((v,i)=>v-a[i]),[u,v,w]=c.map((n,i)=>n-a[i]);
     const vertical=x*v-y*u;
     return vertical>=Math.hypot(y*w-z*v,z*u-x*w,vertical)*(walkNormal-EPS);
   }
-  locked=locked.slice();
+  function includingNeighbors(indices){
+    const affected=new Set(indices);
+    for(const i of indices){
+      const x=i%width,y=Math.floor(i/width);
+      for(const [dx,dy] of steps){
+        const neighbor=cell(x+dx,y+dy);
+        if(neighbor>=0)affected.add(neighbor);
+      }
+    }
+    return affected;
+  }
+  const result=new Array(cells.length);
+  let pending=cells.keys();
   // Surface detail must preserve the route lattice's authored steep edges.
-  // Linearizing a cell changes its neighbors' edge conditions, so check again.
+  // Linearizing changes only shared edges and their stitched neighbors.
   for(;;){
-    const faces=build();
-    let changed=false;
-    for(const [i,halves] of faces.entries()){
+    const linear=[];
+    for(const i of pending){
+      const halves=result[i]=subfaces(i);
       if(!halves||locked[i])continue;
       if(halves.some((pieces,half)=>{
         const wasWalkable=walkable(cells[i][half]);
         return pieces.some(piece=>walkable(piece)!==wasWalkable);
-      })){
-        locked[i]=true;
-        changed=true;
-      }
+      }))linear.push(i);
     }
-    if(!changed)return faces;
+    if(!linear.length)return result;
+    for(const i of linear)locked[i]=true;
+    const affected=includingNeighbors(linear);
+    for(const i of affected)heights[i]=sample(cells[i],i);
+    pending=includingNeighbors(affected);
   }
 }
 

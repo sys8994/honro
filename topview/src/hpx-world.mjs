@@ -1,4 +1,4 @@
-import {actorPhysicalProfile,HPX_REVISION} from './hpx-parameters.mjs';
+import {actorPhysicalProfile,frictionAt,HPX_REVISION} from './hpx-parameters.mjs';
 import {applyBodyImpulse,contactImpulse,impactDamage,jumpBody,makeBody,stepBody} from './hpx-body.mjs';
 import {playBoundaryExit} from './cte/movement.mjs';
 
@@ -14,12 +14,12 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
   const {collision,scale,toLegacy}=world;
   const intent=new Map();
   const solid=face=>face.kind!=='water'&&face.id!=='waterfall-window';
-  const support=(x,y,z)=>{
-    const floor=collision.support(x,y,z,face=>solid(face)&&(face.landable||face.kind==='cliff'));
+  const wetContact=floor=>{
     if(!floor||!world.movement?.waterDepth(floor))return floor;
     const material=floor.material==='rock'?'wetRock':floor.kind==='deck'||floor.material==='wood'?'wetWood':'mud';
     return {...floor,material};
   };
+  const support=(x,y,z)=>wetContact(collision.support(x,y,z,face=>solid(face)&&(face.landable||face.kind==='cliff')));
   const bounds=world.movement?.playBounds??collision.bounds;
   // The border is a virtual contact. The lower threshold only handles voids
   // without a floor and has no effect on ordinary fall damage.
@@ -30,6 +30,16 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     const merged=u.hpx?.mergedMass;
     return merged?{...base,mass:merged,invMass:1/merged,accel:base.accel*base.mass/merged}:base;
   };
+  function routeHazard(u,at) {
+    const {grip}=profile(u);
+    const excess=floor=>{
+      const n=floor.normal,[friction]=frictionAt(wetContact(floor),grip);
+      return Math.hypot(n.x,n.y)-friction*n.z;
+    };
+    const start=support(at.x,at.y,at.z+.005);
+    const maximum=Math.max(0,start?excess(start):0)+.001;
+    return floor=>excess(floor)>maximum;
+  }
   const write=(u,body)=>{
     const loc=toLegacy(body.position,body.ground??true);
     if(loc.surfaceId)u.tvCteSupport=loc;
@@ -227,7 +237,9 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       }
       if(body.landing){
         delete body.landing;
+        const jumping=u.jumping;
         engine.landUnit(u);
+        if(jumping)engine.emit('save');
       }
     }
     if(engine.b.phase==='flight'||engine.b.phase==='review'){
@@ -261,15 +273,24 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     return true;
   }
 
-  const jumpCost=u=>.35*scale/(u.side===0&&!u.summoned?1.5:1);
+  const jumpCost=u=>{
+    const canonical=.35*scale/(u.side===0&&!u.summoned?1.5:1);
+    return C.gearJumpCost(engine.b,u,canonical);
+  };
   function jump(u) {
+    if(absent(u)||u.dead||u.airborne||u.meleeFollow==='ready'||u.equipmentState?.motion)return false;
     const body=get(u),prop=profile(u);
     const cost=jumpCost(u);
     if(u.moveLeft<cost||!jumpBody(body,prop))return false;
     u.moveLeft-=cost;
     u.jumping=true;
+    u.landing=0;
+    if(C.equipmentActor(u))C.gearState(u).jumpCycle=C.gearCycle(engine.b);
+    delete u.platformDrop;
+    delete u.moveTarget;
     delete u.tvPath;
     engine.emit('sound',{name:'jump'});
+    engine.emit('save');
     return true;
   }
 
@@ -351,7 +372,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     }
   }
 
-  return {get,advance,jump,jumpCost,orderMotion,busy,profile,pull,rushContact,landRush,merge,split,
+  return {get,advance,jump,jumpCost,orderMotion,busy,profile,routeHazard,pull,rushContact,landRush,merge,split,
     impulse(u,j,cause){
       if(absent(u)||speed(j)===0)return;
       if(u.equipmentState){delete u.equipmentState.motion;delete u.equipmentState.landingRetreat;}

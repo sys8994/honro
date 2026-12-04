@@ -2966,7 +2966,7 @@ export class Engine {
         // checkEnd first preserves immediate victory/defeat and its rewards.
         const actor=this.active;
         if(b.phase==='aim' && b.side===0 && actor && (actor.dead || actor.hp<=0)){
-            if(this.checkEnd())return;
+            if(!this.usesWorldPhysics&&this.checkEnd())return;
             if(!this.settleBusy())this.finishAction();
             return;
         }

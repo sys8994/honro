@@ -213,8 +213,12 @@ export function withWorldCombat(Base,C,space,world){
     splitWorldBodies(u,parts){this.worldBodies?.split(u,parts);}
     settleBusy(){return this.worldBodies?this.worldBodies.busy():super.settleBusy();}
     actionReviewSeconds(){return this.worldBodies?1:super.actionReviewSeconds();}
+    outcomeMotionPending(){
+      const {phase,projectiles,volley,reviewLeft}=this.b;
+      return this.settleBusy()||phase==='flight'&&(projectiles.length>0||!!volley)||phase==='review'&&reviewLeft>1e-8;
+    }
     checkEnd(){
-      if(this.worldBodies&&(this.settleBusy()||this.b.phase==='flight'&&this.b.projectiles.length||this.b.phase==='review'&&this.b.reviewLeft>1e-8))return false;
+      if(this.worldBodies&&this.outcomeMotionPending())return false;
       return super.checkEnd();
     }
     impulse(u,vx,vy,attack){

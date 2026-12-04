@@ -17,7 +17,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   const horizon=Math.round(12.5/dt),sampleEvery=Math.max(1,Math.round((1/30)/dt));
   let geometry,spatialShape;
   const b=structuredClone({...e.b,projectiles:[],volley:undefined});
-  const sim=new e.constructor(b),actor=sim.unit(u.id);
+  const sim=new e.constructor(b),actor=sim.unit(u.id),previewTarget=target&&sim.unit(target.id);
   if(!actor)return fallback();
   sim.previewing=true;
   if(spatial)sim.sharePreviewShapes(e);
@@ -89,7 +89,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
     sim.stepProjectile(p,dt);
     elapsed+=dt;
     if(p.turned&&turnIndex===undefined)turnIndex=points.length-1;
-    if(target)closest=Math.min(closest,sim.damageDistance(target,p));
+    if(target)closest=Math.min(closest,sim.damageDistance(previewTarget??target,p));
     const finished=!b.projectiles.includes(p)||plan&&p.mode!==plan.mode||p.wraithState==='manifest'||p.returning;
     if(collect&&(i%sampleEvery===0||finished))points.push(at(p,elapsed,finished));
     if(finished){steps++;break;}

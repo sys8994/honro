@@ -51,7 +51,8 @@ export function gearDefend(e:Engine,u:Unit){
  }
 }
 export function gearJumpLanding(e:Engine,u:Unit){
- if(!gearTactical(e.b)||u.dead||u.hp<=0||!equipmentEffect(u,'so_land')||!validTerrainContactPose(e.b.terrain,u))return;
+ if(!gearTactical(e.b)||u.dead||u.hp<=0||!equipmentEffect(u,'so_land')||
+    !(e.usesWorldPhysics?e.grounded(u):validTerrainContactPose(e.b.terrain,u)))return;
  const st=u.equipmentState,cycle=gearCycle(e.b);
  if(st?.jumpCycle!==cycle||st.landingShieldCycle===cycle)return;
  st.landingShieldCycle=cycle;gearShield(e,u,equipmentParam(u,'so_land','fraction',.04));

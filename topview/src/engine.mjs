@@ -43,10 +43,11 @@ export function spatialEngine(C,space,projection,world) {
     walkOccupancy(u){
       if(!world?.cte||flying(u))return;
       const origin=this.cteActorPosition(u);
+      const hazard=u.side===1||u.honroAlly||u.summoned?this.worldBodies?.routeHazard(u,origin):null;
       const actors=this.b.units.filter(t=>t!==u&&!t.dead&&!t.airborne&&!flying(t)&&!t.eaterCapturedBy&&
         !t.summonFloating&&t.summonKind!=='lantern'&&!t.honroMonsterState?.mergedInto&&!t.honroVisualOnly)
         .map(t=>({...this.cteActorPosition(t),radius:t.r/world.scale}));
-      return (p,r)=>actors.some(t=>Math.abs(p.z-t.z)<1.2&&Math.hypot(p.x-t.x,p.y-t.y)<
+      return (p,r)=>hazard?.(p)||actors.some(t=>Math.abs(p.z-t.z)<1.2&&Math.hypot(p.x-t.x,p.y-t.y)<
         Math.min(t.radius+r,Math.hypot(origin.x-t.x,origin.y-t.y))-.00001);
     }
     walkRoute(u,to,searchRadius=Infinity){

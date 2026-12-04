@@ -472,6 +472,7 @@
             const b = e.b;
             if (['won', 'lost'].includes(b.phase))
                 return true;
+            if(e.outcomeMotionPending?.())return false;
             if(G.HonroStakeCrossing.recoverFailure(this))return false;
             const heroes = G.HonroAct3.active(b)?G.HonroAct3.heroes(b):b.units.filter(u => u.side === 0 && !u.summoned && !u.dead && u.hp > 0), objective = b.units.find(u => u.id === 'objective');
             const rescuedResidentLost=this.stage?.objective==='rescue3'&&(b.honroMarkers||[]).some(m=>m.action==='rescue'&&b.units.some(u=>u.id===m.target&&(u.dead||u.hp<=0)));
