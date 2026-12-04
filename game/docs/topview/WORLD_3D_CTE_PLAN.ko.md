@@ -1,5 +1,7 @@
 # HONRO — CTE (Continuous Terrain Elevation) 총괄 기획 및 수정 계획
 
+> **2026-12-05 최신 지형/물리 품질 결정:** [CTE-Q](WORLD_3D_CTE_Q_PLAN.ko.md)는 기존 CTE 저작 grid(약 1m)를 유지하고 일반 지표의 연결 법선·곡률 보간·동일 렌더/물리 표면을 개선하는 최신 실행 정본이다. [HPX](WORLD_3D_HPX_PLAN.ko.md)와 [Parameter v1](WORLD_3D_HPX_PARAMETERS_V1.ko.md)이 후속 통합 운동·전투 물리 계약이며 기존 실제 보행/넉백의 상충 규칙보다 우선한다. MAP-DRAFT의 recipe/저작 구조, 수계, 명시 절벽, 정식 지도와 병행 성과를 보존한다. 기존 아래 단계별 상태는 당시 이력으로 읽는다.
+
 > **상시 완료 기준 · 2026-12-03.** 명시적인 실험판 유지 또는 배포 보류 지시가 없는 경우, 기능·미술·관련 회귀 검수 후 정식 원천 반영, master 병합, Pages 배포와 공개 주소 확인까지 수행한다. 과거 단계의 재승인·배포 보류는 해당 시점의 기록이다. 필수 검수 실패나 저장 손상 위험을 해결한 뒤 공개한다. [상시 운영 원칙](../../../AGENTS.md#혼로-상시-완료-기준)
 
 > **2026-12-03 신규 저작 결정:** [MAP-DRAFT 초안 생성 시스템](WORLD_3D_MAP_DRAFT_PLAN.ko.md)과 [AI 맵 제작 SOP](WORLD_3D_MAP_DRAFT_SOP.ko.md)를 신규 CTE 장의 지형 생성·편집 정본으로 삼는다. 기존 CTE1~1.9 및 PERF-VEG Step 2 구현을 계승. MAP-DRAFT 1 인프라 → MAP-DRAFT 2=CTE2 파일럿 → 사용자 검수 → CTE3 전 장 재제작. AI는 개별 고도 배열을 직접 작성하지 않고 기획 recipe→공통 생성→국소 수정→실제 플레이 검수를 수행한다. MAP-DRAFT 1 기술 결과 검토 후 이번 착수는 MAP-DRAFT 2=CTE2 01~02와 필요한 국소 보완만. [실행 계약 §11](WORLD_3D_MAP_DRAFT_PLAN.ko.md#11-map-draft-1-검토-및-map-draft-2cte2-착수-계약-2026-12-03).
