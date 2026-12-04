@@ -96,14 +96,43 @@
   text-size-adjust: 100%;
 }
 @media (min-width: 920px) and (min-height: 521px) and (orientation: landscape) {
-  [data-honro-ui] .honro :where(.maintenance-workspace, #modal, .journey-image-screen) {
-    --type-panel-title: 600 23px/30px var(--type-serif);
-    --type-section: 600 18px/25px var(--type-serif);
-    --type-value: 500 17px/24px var(--type-serif);
-    --type-body: 400 15px/23px var(--type-serif);
-    --type-action: 600 15px/21px var(--type-serif);
-    --type-label: 500 12px/18px var(--type-serif);
+  :root:is([data-honro-ui], [data-ui3b]) {
+    --type-display-size: 38px;
+    --type-display-line: 46px;
+    --type-scene-title-size: 31px;
+    --type-scene-title-line: 40px;
+    --type-narrative-size: 21px;
+    --type-narrative-line: 34px;
+    --type-dialogue-size: 19px;
+    --type-dialogue-line: 30px;
+    --type-panel-title-size: 24px;
+    --type-panel-title-line: 31px;
+    --type-section-size: 20px;
+    --type-section-line: 27px;
+    --type-value-size: 19px;
+    --type-value-line: 25px;
+    --type-body-size: 16px;
+    --type-body-line: 24px;
+    --type-action-size: 16px;
+    --type-action-line: 23px;
+    --type-label-size: 14px;
+    --type-label-line: 20px;
+    --type-micro-size: 12px;
+    --type-micro-line: 17px;
+    --type-document-enlarged: 400 28px/48px var(--type-serif);
+    --type-document-title-enlarged: 500 34px/44px var(--type-serif);
   }
+  [data-honro-ui] .honro :where(.maintenance-workspace, #modal, .journey-image-screen) {
+    --type-panel-title: 600 var(--type-panel-title-size)/var(--type-panel-title-line) var(--type-serif);
+    --type-section: 600 var(--type-section-size)/var(--type-section-line) var(--type-serif);
+    --type-value: 500 var(--type-value-size)/var(--type-value-line) var(--type-serif);
+    --type-body: 400 var(--type-body-size)/var(--type-body-line) var(--type-serif);
+    --type-action: 600 var(--type-action-size)/var(--type-action-line) var(--type-serif);
+    --type-label: 500 var(--type-label-size)/var(--type-label-line) var(--type-serif);
+    --type-micro: 400 var(--type-micro-size)/var(--type-micro-line) var(--type-serif);
+  }
+  [data-honro-ui] .honro #modal .battle-help-dialog h3 { font: var(--type-section); }
+  [data-honro-ui] .honro #modal .battle-help-dialog :is(p,.mission-checklist) { font: var(--type-body); }
 }
 
 /* The pilot uses the same roles for the remaining game surfaces. */

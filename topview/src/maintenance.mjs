@@ -87,6 +87,10 @@ function selectedSkill(app) {
   return state.selected.get(state.branch);
 }
 
+function branchSkills(cls, branch) {
+  return core().TALENTS.filter(t => t.cls === cls && t.branch === branch).sort((a, b) => a.row - b.row);
+}
+
 function rankStatus(app, id) {
   const C = core(), s = C.SKILLS[id], h = app.profile.heroes[app.cls], rank = h.ranks[id] || 0;
   if (s.basic) return ['fixed', '고정'];
@@ -134,7 +138,7 @@ function skillDetail(app, id) {
         <span class="maintenance-tile-icon">${icon(id)}</span>
         <div><h2 id="maintenance-skill-title">${esc(s.name)}</h2>
         <p>${s.basic ? '고정 기본기' : s.passive ? (rank ? '상시 적용 중' : '습득 즉시 상시 적용') :
-          s.ultimate ? '비기' : worn > 0 ? `슬롯 ${worn + 1} 장착 중` : rank ? '습득' : '미습득'}${cost ? ' · 기력 ' + esc(cost) : ''}</p></div>
+          s.ultimate ? '궁극기' : worn > 0 ? `슬롯 ${worn + 1} 장착 중` : rank ? '습득' : '미습득'}${cost ? ' · 기력 ' + esc(cost) : ''}</p></div>
       </div>
       ${t ? `<div class="maintenance-rank">
         ${button('rank', '−', `data-id="-1" data-skill="${id}"`, `${label('1 랭크 회수')} ${refund ? 'disabled' : ''}`)}
@@ -183,8 +187,7 @@ function slotPicker(app, slot) {
 
 function skills(app) {
   const C = core(), cls = app.cls, state = heroState(app), id = selectedSkill(app);
-  const nodes = C.TALENTS.filter(t => t.cls === cls && t.branch === state.branch).sort((a, b) => a.row - b.row);
-  const ultimate = C.ultimateSkill(cls);
+  const nodes = branchSkills(cls, state.branch);
   return `${state.pickSlot ? `<div class="maintenance-equip-instruction">
     <span>장착할 슬롯을 고르세요.</span>${button('cancel', '취소')}</div>` : ''}
   <nav class="maintenance-branches" aria-label="기예 계열">
@@ -197,7 +200,6 @@ function skills(app) {
         ${prereq && prereq === nodes[index - 1]?.id ? 'data-prerequisite' : ''}`, state);
     }).join('')}
   </div>
-  ${C.SKILLS[ultimate]?.ultimate ? button('special', esc(C.SKILLS[ultimate].name), `data-skill="${ultimate}"`) : ''}
   ${state.slot > 0 ? slotPicker(app, state.slot) : id ? skillDetail(app, id) :
     '<p class="maintenance-empty">기예를 고르면 효과와 시연을 볼 수 있습니다.</p>'}`;
 }
@@ -297,8 +299,7 @@ function pilotDetail(app, state, id) {
 
 function pilotSkills(app) {
   const C = core(), cls = app.cls, state = heroState(app), id = selectedSkill(app), branch = state.branch;
-  const nodes = C.TALENTS.filter(t => t.cls === cls && t.branch === branch).sort((a, b) => a.row - b.row);
-  const ultimate = C.ultimateSkill(cls);
+  const nodes = branchSkills(cls, branch);
   return `<section class="ui3b-skills">
     ${pilotLoadout(app,state,id)}
     <nav class="ui3b-lines ui3b-branches" aria-label="기예 계열" data-anchor="skill-branches">
@@ -307,8 +308,6 @@ function pilotSkills(app) {
         const mark=first?`<span aria-hidden="true" class="ui3b-branch-mark">${icon(first.id,24)}</span>`:'';
         return button('branch',`${mark}<span>${esc(entry.name)}</span>`,`data-id="${i}" style="--branch-ink:${entry.color}"`,pressed(branch === i));
       }).join('')}
-      ${button('special', '비기', `data-skill="${ultimate ?? ''}"`,
-        `class="ui3b-special" data-anchor="skill-special" ${ultimate ? `title="${esc(C.SKILLS[ultimate].name)}"` : 'disabled'}`)}
     </nav>
     <div class="ui3b-medallions" data-anchor="skill-medallions">
       ${nodes.map(({id:key, prereq}, i) => {
@@ -412,12 +411,10 @@ function workspace(app) {
   if (pilot()) {
     const state = heroState(app), view = state.view || 'list';
     const hasDetail = tab === 'skills' ? !!(state.slot || selectedSkill(app)) : !!app.equipmentSelected;
-    const special = tab === 'skills' && core().ultimateSkill(app.cls);
     return `<header class="maintenance-header" data-anchor="camp-header">${heading(app,hero)}</header>
       <div id="armory" class="maintenance-body ui3b-page" data-tab="${tab}" data-view="${view}" role="tabpanel" aria-labelledby="maintenance-tab-${tab}" tabindex="0">
         ${tab === 'skills' ? pilotSkills(app) : tab === 'equipment' ? pilotEquipment(app) : pilotTraining(app,hero)}
         ${tab !== 'training' ? `<footer class="ui3b-modebar" data-anchor="view-toggle">
-          ${tab === 'skills' ? button('special', '비기', `data-skill="${special || ''}"`, special ? '' : 'disabled') : ''}
           ${button('pilot-view', view === 'list' ? '상세 보기' : '목록으로', `data-id="${view === 'list' ? 'detail' : 'list'}"`, !hasDetail && view === 'list' ? 'disabled' : '')}
         </footer>` : ''}
         ${app.maintenance.saveFailed ? `<aside class="ui3b-save" role="alert"><span>변경을 저장하지 못했습니다.</span>${button('save','다시 저장')}</aside>` : ''}
@@ -638,7 +635,6 @@ export function handleMaintenance(app, el) {
       state.pickSlot = false;
       break;
     case 'maintenance-skill':
-    case 'maintenance-special':
       if (C.SKILLS[skill]?.cls === cls && (C.TALENT_MAP[skill] || C.SKILLS[skill].ultimate))
         state.selected.set(state.branch, skill);
       state.slot = undefined;
@@ -757,6 +753,13 @@ export function handleMaintenance(app, el) {
       break;
   }
   app.showCamp();
+  if (pilot() && action === 'maintenance-skill') {
+    const page = app.root.querySelector('.ui3b-page[data-tab=skills]');
+    const detail = page?.querySelector('.ui3b-skill-detail');
+    if (detail && page.scrollHeight > page.clientHeight) {
+      page.scrollTop += Math.max(0, detail.getBoundingClientRect().bottom - page.getBoundingClientRect().bottom);
+    }
+  }
   if (pilot()) focusPilotNavigation(app, el);
   return true;
 }

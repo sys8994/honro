@@ -60,7 +60,7 @@ export function rearArtilleryEye(e,start,yaw,arm=defaultArtilleryArm,shoulder){
   return {position:new THREE.Vector3(eye.x,eye.z,eye.y),cutaway:!!e.sweepTerrain(start,eye,.26)};
 }
 
-export async function world3dScene(Base,{base,map,field,projection,packet,spatial,beforeRenderer}) {
+export async function world3dScene(Base,{base,map,field,projection,packet,spatial,beforeRenderer,previewOnly=false}) {
   const world=new THREE.Scene();
   const landscape=new THREE.Group(),props=new THREE.Group();
   world.add(landscape,props);
@@ -75,8 +75,13 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
     loadWorldActors(base,finish,authoredModels,map.meta.stage),
     query.get('vfx')==='0'?null:loadFlightModels().catch(error=>{
       console.warn('Full 3D projectile models unavailable',error);return null;
-    }),gate,terrain.ready,prepareForestCanopy(),
+    }),gate,terrain.ready,previewOnly?null:prepareForestCanopy(),
   ]);
+  const createSkillPreview=(canvas,fixture,cover)=>previewView(canvas,{
+    packet,spatial,terrain,projection,actorLibrary,projectileModels,
+    polished:query.get('vfx4')!=='0',growth:query.get('vfx5')!=='0',
+  },fixture,cover&&propsReport.previewObjects(cover));
+  if(previewOnly)return {createSkillPreview};
   const styles=map.meta.map3?Object.fromEntries(packet.connectors.map(link=>[link.id,link.finish??'off'])):undefined;
   const trim=!packet.cte&&packet.collision&&(styles||art?.materialFinish)
     ?addAct1Connectors({THREE,scene:landscape,map,packet,terrain,styles}):null;
@@ -222,7 +227,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   }
 
   return class World3dReviewScene extends Base {
-    static async openMapRest(host,cast){
+    static async openMapRest(host,cast,isCurrent=()=>host.isConnected){
       const layout=placeMapRest(packet,spatial,cast.map(([cls])=>cls));
       if(!layout)return null;
       const models=cast.map(([,kind])=>kind);
@@ -231,7 +236,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         .filter(([,row])=>row.role==='E1'&&Array.isArray(row.site)):[];
       models.push(...entering.map(([,row])=>row.kind));
       await Promise.all(models.map(kind=>actorLibrary.ensure(kind)));
-      if(!host.isConnected)return null;
+      if(!isCurrent())return null;
       mounted?.releaseWorld();restView?.release();
       const group=new THREE.Group(),sky=createSky();
       const actors=actorLibrary.create(group,terrain,projection);
@@ -270,7 +275,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           try{return renderer.compileAsync(world,lens);}
           finally{for(const light of lights)light.visible=true;}
         },
-        render(lens,w,h,time,blend,discover=false,walker,dt=0){
+        render(lens,w,h,time,blend,discover=false,walker,dt=0,warming=false){
           if(walker){
             // Keep the actor readable when the walking camera passes behind a near bough.
             walkingFocus.point.set(walker.x,walker.z+1.18,walker.y);
@@ -307,10 +312,12 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           propsReport.updateCamera?.(lens,h);
           propsReport.animateMounts?.(time);
           const propsDone=performance.now();
-          lighting.render(lens,actors.entries,null,stillLook,battle,sky,time);
+          const drawn=lighting.render(lens,actors.entries,null,stillLook,battle,sky,time,
+            warming?()=>!view.released&&isCurrent():null);
           costs.terrainMs=terrainDone-start;
           costs.vegetationMs=propsDone-terrainDone;
           costs.lightAndSubmitMs=performance.now()-propsDone;
+          return drawn;
         },
         clearEye(target,eye){
           const hit=spatial.collision.sweep({x:target.x,y:target.z,z:target.y},
@@ -340,7 +347,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       return restView=view;
     }
     static createSkillPreview(canvas,fixture,cover){
-      return previewView(canvas,{packet,spatial,terrain,projection,actorLibrary,projectileModels,polished:query.get('vfx4')!=='0',growth:query.get('vfx5')!=='0'},fixture,cover&&propsReport.previewObjects(cover));
+      return createSkillPreview(canvas,fixture,cover);
     }
     constructor(canvas){
       super(canvas);

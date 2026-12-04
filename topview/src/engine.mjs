@@ -31,7 +31,7 @@ export function spatialEngine(C,space,projection,world) {
         u.x=p.x;u.y=p.y+u.h*.5;
       }
     }
-    grounded(u){return !u.dead&&!u.airborne&&Math.hypot(u.vx||0,u.vy||0)<3&&space.legal(this.walkOrigin(u),u.r,flying(u));}
+    grounded(u){return !u.dead&&!u.airborne&&Math.hypot(u.vx||0,u.vy||0)<3&&space.legal(this.walkOrigin(u),u.r,flying(u),this.walkClearance?.(u));}
     walkOrigin(u){
       const at=center(u),held=u.tvCteSupport;
       return world?.cte&&held&&Math.hypot(held.x-at.x,held.y-at.y)<.001?held:at;
@@ -50,10 +50,10 @@ export function spatialEngine(C,space,projection,world) {
         Math.min(t.radius+r,Math.hypot(origin.x-t.x,origin.y-t.y))-.00001);
     }
     walkRoute(u,to,searchRadius=Infinity){
-      return space.route(this.walkOrigin(u),to,u.r,flying(u),searchRadius,this.walkOccupancy(u));
+      return space.route(this.walkOrigin(u),to,u.r,flying(u),searchRadius,this.walkOccupancy(u),this.walkClearance?.(u));
     }
     planWalk(u,to){
-      const plan=space.plan(this.walkOrigin(u),to,u.r,Infinity,this.walkOccupancy(u));
+      const plan=space.plan(this.walkOrigin(u),to,u.r,Infinity,this.walkOccupancy(u),this.walkClearance?.(u));
       return {...plan,cost:plan.cost/strideFactor(u)};
     }
     stepProjectile(p,dt,paced=false){
@@ -102,7 +102,7 @@ export function spatialEngine(C,space,projection,world) {
     }
     pullGround(u,t){
       const a=center(u),v=direction(Math.cos(u.angle*Math.PI/180),-Math.sin(u.angle*Math.PI/180)),d=u.r+t.r+12;
-      return space.move(center(t),a.x+v.x*d-t.x,a.y+v.y*d-center(t).y,t.r,flying(t));
+      return space.move(this.walkOrigin(t),a.x+v.x*d-t.x,a.y+v.y*d-center(t).y,t.r,flying(t),this.walkClearance?.(t));
     }
     gateCandidate(){
       const u=this.active;if(!u||u.dead||u.retreat||u.side!==0)return;
@@ -204,7 +204,7 @@ export function spatialEngine(C,space,projection,world) {
       const d=direction(dx,dy),a=this.walkOrigin(u),factor=strideFactor(u),budget=Math.min(u.moveLeft*factor,u.walkSpeed*dt);
       if(budget<=0)return 0;
       const goal=waypoint&&Math.hypot(dx,dy)<=budget?waypoint:{x:a.x+d.x*budget,y:a.y+d.y*budget};
-      const cte=space.walk&&!flying(u)?space.walk(a,goal,u.r,budget,this.walkOccupancy(u)):null;
+      const cte=space.walk&&!flying(u)?space.walk(a,goal,u.r,budget,this.walkOccupancy(u),false,this.walkClearance?.(u)):null;
       const z=cte?.point??space.move(a,d.x*budget,d.y*budget,u.r,flying(u)),travel=cte?.distance??Math.hypot(z.x-a.x,z.y-a.y);
       if(travel<.001)return 0;
       if(winged&&!C.flightClear(this,u,{x:z.x,y:z.y+u.h*.5})&&C.flightClear(this,u,u))return 0;
@@ -265,8 +265,9 @@ export function spatialEngine(C,space,projection,world) {
     integrateBody(u,dt){
       if(Math.hypot(u.vx||0,u.vy||0)<2){u.vx=u.vy=0;u.jumping=false;return false;}
       const a=this.walkOrigin(u),intended={x:a.x+u.vx*dt,y:a.y+u.vy*dt};
-      if(u.equipmentState?.wallSlow){const h=space.nearest(a,intended,u.r,flying(u));if(h)C.gearWallContact(this,u,h.n);}
-      const z=space.move(a,u.vx*dt,u.vy*dt,u.r,flying(u)),damp=Math.exp(-9*dt);
+      const clearance=this.walkClearance?.(u);
+      if(u.equipmentState?.wallSlow){const h=space.nearest(a,intended,u.r,flying(u),[],false,clearance);if(h)C.gearWallContact(this,u,h.n);}
+      const z=space.move(a,u.vx*dt,u.vy*dt,u.r,flying(u),clearance),damp=Math.exp(-9*dt);
       if(world?.cte&&z.surfaceId)u.tvCteSupport=z;
       u.vx=Math.abs(z.x-a.x)<.001?0:u.vx*damp;u.vy=Math.abs(z.y-a.y)<.001?0:u.vy*damp;
       u.x=z.x;u.y=z.y+u.h*.5;u.jumping=false;return true;

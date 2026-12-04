@@ -11,7 +11,7 @@ export function installChapterMotion(product){
     const cte=e.b?.tvCteCampaign&&product.space.walk;
     const a=cte?e.walkOrigin(u):center(u),len=distance(a,point);if(len<.01)return 0;
     const travel=Math.min(len,budget),vx=(point.x-a.x)/len,vy=(point.y-a.y)/len;
-    const dest=cte?product.space.walk(a,travel===len?point:{x:a.x+vx*travel,y:a.y+vy*travel},u.r).point:
+    const dest=cte?product.space.walk(a,travel===len?point:{x:a.x+vx*travel,y:a.y+vy*travel},u.r,Infinity,undefined,false,e.walkClearance?.(u)).point:
       product.space.move(a,vx*travel,vy*travel,u.r,false);
     const moved=distance(a,dest);
     if(moved<.001)return 0;
@@ -22,7 +22,7 @@ export function installChapterMotion(product){
     if(!alive(u)||!goal||distance(center(u),goal)<2)return 0;
     if(!u.tvEscortPath?.length||!u.tvEscortGoal||distance(u.tvEscortGoal,goal)>26){
       const from=e.b?.tvCteCampaign?e.walkOrigin(u):center(u);
-      u.tvEscortPath=product.space.route(from,goal,u.r);u.tvEscortGoal={...goal};
+      u.tvEscortPath=product.space.route(from,goal,u.r,false,Infinity,undefined,e.walkClearance?.(u));u.tvEscortGoal={...goal};
     }
     let traveled=0;
     while(budget>.01&&u.tvEscortPath.length){

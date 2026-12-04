@@ -235,9 +235,10 @@ export function createWorldPropBatches(group,art,options={}){
     }
     return {model,material};
   };
-  function profileFor(asset){
+  function profileFor(asset,transform){
     const levels=art?.q2&&propLods[asset];
-    const tier=typeof options.fixedLod==='function'?options.fixedLod(asset):options.fixedLod;
+    if(!levels?.length)return null;
+    const tier=typeof options.fixedLod==='function'?options.fixedLod(asset,transform):options.fixedLod;
     const files=levels?.length&&tier!==undefined?[levels[Math.min(tier,levels.length-1)]]:levels;
     if(!files?.length)return null;
     const key=files[0];
@@ -305,7 +306,7 @@ export function createWorldPropBatches(group,art,options={}){
   }
   const controller=worldPropBatches(group,async(map,terrain,object)=>{
     const transform=sceneryTransform(map,terrain,object);
-    const tiers=await (profileFor(object.modelAsset??object.asset)??fallbackFor(transform.key,terrain));
+    const tiers=await (profileFor(object.modelAsset??object.asset,transform)??fallbackFor(transform.key,terrain));
     const profile=vegetationProfile(object.asset)??vegetationProfile(object.modelAsset);
     const kind=profile&&vegetationKinds[profile.id];
     const pose=kind&&object.cteAnchor?.vegetationPose;

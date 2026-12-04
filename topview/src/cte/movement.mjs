@@ -1,6 +1,7 @@
 export const WALK_COST_START = 10*Math.PI/180;
 export const MAX_WALK_SLOPE = 35*Math.PI/180;
 export const UPHILL_FACTOR = .5;
+export const BRIDGE_DECK_THICKNESS = .18;
 const MIN_NORMAL = Math.cos(MAX_WALK_SLOPE);
 const EPS = 1e-7;
 const CONTACT_STEP = .16;
@@ -202,6 +203,12 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
   const {grid:{width,height,cellMeters,origin},terrainSurfaceId}=cte;
   const links=new Map(cte.links.map(link=>[link.id,link]));
   const ramps=cte.links.filter(link=>link.kind==='ramp');
+  const bridges=cte.links.filter(link=>link.kind==='bridge').map(link=>{
+    const half=link.width/2;
+    const rim=[[0,-half],[0,half],[link.length,half],[link.length,-half]]
+      .map(([t,u])=>({x:link.start[0]+t*link.dir[0]+u*link.across[0],y:link.start[1]+t*link.dir[1]+u*link.across[1]}));
+    return {link,half,rim};
+  });
   const cliffEdges=cte.cliffs.map(edge=>({...edge,points:edge.ends.map(([x,y])=>({x,y})),
     maxZ:Math.max(...edge.heights.flat())}));
   const cliffById=new Map(cliffEdges.map(edge=>[edge.id,edge]));
@@ -284,6 +291,25 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     });
   }
 
+  function bridgeOverlap(p,r,height,{link,half}) {
+    if(p.surfaceId===link.id)return 0;
+    const {t,u}=linkPosition(link,p.x,p.y);
+    const sideGap=Math.max(0,Math.abs(u)-half),endGap=Math.max(0,-t,t-link.length);
+    if(sq(sideGap)+sq(endGap)>sq(r+EPS))return 0;
+    // A connected, level approach lets the leading part of the footprint
+    // overlap the end before the centre changes support. Side entries do not.
+    if((t<=EPS||t>=link.length-EPS)&&Math.abs(u)+r<=half+EPS&&
+      Math.abs(p.z-link.endZ[Number(t>=link.length-EPS)])<.12)return 0;
+    const reach=Math.sqrt(Math.max(0,sq(r)-sq(sideGap)));
+    const from=Math.max(0,t-reach),to=Math.min(link.length,t+reach);
+    const [a,b]=link.endZ,grade=(b-a)/link.length;
+    const lower=a+Math.min(from*grade,to*grade)-BRIDGE_DECK_THICKNESS;
+    const upper=a+Math.max(from*grade,to*grade);
+    if(p.z>=upper-EPS||p.z+height<=lower+EPS)return 0;
+    // Penetration depth is only used to let a legacy save walk back out.
+    return Math.max(EPS,sideGap||endGap?r-Math.hypot(sideGap,endGap):r+Math.min(t,link.length-t,half-Math.abs(u)));
+  }
+
   function footprint(surface,r) {
     if(!surface)return [];
     const link=links.get(surface.surfaceId);
@@ -295,7 +321,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     }
     return faces;
   }
-  function standIssue(p,r=0,occupied,ignoreSlope=false,ignoreProp,terrainDomain=false,{allowWater=false}={}) {
+  function standIssue(p,r=0,occupied,ignoreSlope=false,ignoreProp,terrainDomain=false,{allowWater=false,bodyHeight=0,bodyRadius=0,retreatFrom}={}) {
     const stands=f=>f?.landable&&(ignoreSlope||walkable(f));
     if(!p?.landable)return 'missing landable support';
     if(!stands(p))return 'slope exceeds the walk limit';
@@ -308,6 +334,12 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
       (q.foundations?q.foundations.some(points=>touches(p,r,points)):distance(p,q)<q.radius+r-EPS));
     if(prop)return `footprint overlaps ${prop.id}`;
     const link=links.get(p.surfaceId);
+    const clearanceRadius=Math.max(r,bodyRadius);
+    if(bodyHeight>0)for(const bridge of bridges){
+      const overlap=bridgeOverlap(p,clearanceRadius,bodyHeight,bridge);
+      if(overlap&&!(retreatFrom&&overlap<bridgeOverlap(retreatFrom,clearanceRadius,bodyHeight,bridge)-EPS))
+        return `body intersects bridge slab ${bridge.link.id}`;
+    }
     if(link) {
       const {t,u}=linkPosition(link,p.x,p.y);
       if(Math.abs(u)+r>link.width/2+EPS)return 'connector is too narrow for this footprint';
@@ -351,12 +383,14 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     return collision.support(x,y,ceiling,f=>f.landable&&(!surfaceId||f.surfaceId===surfaceId));
   }
 
-  function walk(start,goal,r=0,{budget=Infinity,occupied,ignoreSlope=false}={}) {
+  function walk(start,goal,r=0,{budget=Infinity,occupied,ignoreSlope=false,bodyHeight=0,bodyRadius=0}={}) {
     const length=distance(start,goal);
     const result={point:start,cost:0,distance:0,complete:false};
-    if(length<EPS){result.complete=!goal.surfaceId||goal.surfaceId===start.surfaceId;return result;}
-    const valid=f=>canStand(f,r,occupied,ignoreSlope);
-    if(!valid(start))return result;
+    const valid=(f,retreatFrom)=>canStand(f,r,occupied,ignoreSlope,undefined,false,{bodyHeight,bodyRadius,retreatFrom});
+    if(length<EPS){result.complete=valid(start)&&(!goal.surfaceId||goal.surfaceId===start.surfaceId);return result;}
+    // An old save can already intersect a slab. Preserve its position and
+    // support, then accept only movement which takes it out of the obstruction.
+    if(!canStand(start,r,occupied,ignoreSlope))return result;
     const cuts=[0,1];
     for(let i=1,n=Math.ceil(length/CONTACT_STEP);i<n;i++)cuts.push(i/n);
     const left=Math.min(start.x,goal.x),right=Math.max(start.x,goal.x);
@@ -377,6 +411,7 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     }
     if(depthLimit!==undefined)for(const area of deepAreas(left-r,top-r,right+r,bottom+r))
       footprintCuts(cuts,start,goal,area.points,r);
+    if(bodyHeight>0)for(const bridge of bridges)footprintCuts(cuts,start,goal,bridge.rim,Math.max(r,bodyRadius));
     for(const edge of cliffEdges){
       const t=edgeCut(start,goal,...edge.points);
       if(t!==undefined)cuts.push(t);
@@ -415,13 +450,13 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
       // even if its exit happens to be valid.
       const m=(lo+cap)/2, middle=at(m), end=at(cap);
       let point=end,t=cap;
-      if(!valid(middle)||!valid(end)){
+      if(!valid(middle,head)||!valid(end,head)){
         let l=lo,h=cap;
-        if(!valid(middle))h=m;else l=m;
+        if(!valid(middle,head))h=m;else l=m;
         point=l===lo?head:middle;t=l;
         for(let i=0;i<15;i++){
           const test=(l+h)/2,p=at(test);
-          if(valid(p)){l=test;t=test;point=p;}else h=test;
+          if(valid(p,head)){l=test;t=test;point=p;}else h=test;
         }
       }
       if(point){
@@ -455,9 +490,10 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
   const adjacent=[[0,0],[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[-1,-1],[1,-1]];
   // Authoring may rank already-walkable edges or probe terrain for grading.
   // Custom costs in walking metres must be at least the XY distance.
-  function route(start,goal,r,{searchRadius=Infinity,occupied,ignoreSlope=false,edgeCost,maxVisited=Infinity}={}) {
-    if(!canStand(start,r,occupied,ignoreSlope)||!canStand(goal,r,occupied,ignoreSlope))return {points:[],cost:Infinity};
-    const walkOptions={occupied,ignoreSlope};
+  function route(start,goal,r,{searchRadius=Infinity,occupied,ignoreSlope=false,edgeCost,maxVisited=Infinity,bodyHeight=0,bodyRadius=0}={}) {
+    const valid=p=>canStand(p,r,occupied,ignoreSlope,undefined,false,{bodyHeight,bodyRadius});
+    if(!canStand(start,r,occupied,ignoreSlope)||!valid(goal))return {points:[],cost:Infinity};
+    const walkOptions={occupied,ignoreSlope,bodyHeight,bodyRadius};
     const direct=walk(start,goal,r,walkOptions);
     if(direct.complete&&!edgeCost)return {points:[goal],cost:direct.cost};
     const from=index(start),to=index(goal);

@@ -279,7 +279,53 @@ function dressCamp(app,expanded){
 }
 
 function restStage(app){
-  return G.HonroRestJourney.restNext(app)?.stageId??app.profile.lastStage??1;
+  return Number(G.HonroRestJourney.restNext(app)?.stageId??app.profile.lastStage??1);
+}
+
+const openingRests=new WeakMap();
+
+function newRest(stage,cast){
+  const view=section('ui2-rest-view'),status=section('ui2-rest-status');
+  status.setAttribute('role','status');status.hidden=true;view.append(status);
+  return {view,status,renderer:null,mode:'rest',parent:null,controls:null,stage,cast};
+}
+
+function cancelOpeningRest(app,profile){
+  const rest=openingRests.get(app);
+  if(!rest||rest.profile!==profile)return;
+  openingRests.delete(app);
+  rest.cancelled=true;
+  rest.renderer?.dispose();
+}
+
+function prepareOpeningRest(app,profile){
+  const prior=openingRests.get(app);
+  if(prior)cancelOpeningRest(app,prior.profile);
+  // Both prologue routes lead to the authored chapter 01 encounter, whose
+  // tavern cast is Seolo. The mounted rest verifies its actual roster below.
+  const rest=Object.assign(newRest(1,'archer'),{profile});
+  openingRests.set(app,rest);
+  performance.mark('honro-tavern-prewarm-start');
+  const size={width:app.root.clientWidth,height:app.root.clientHeight,dpr:devicePixelRatio};
+  rest.pending=import('./ui2-rest.mjs')
+    .then(module=>module.buildRestView(app,rest,{size,isCurrent:()=>!rest.cancelled&&app.profile===profile}))
+    .then(renderer=>{
+      if(!renderer)return null;
+      if(rest.cancelled){renderer.dispose();return null;}
+      performance.mark('honro-tavern-prewarm-ready');
+      if(!rest.parent)rest.renderer=renderer;
+      return renderer;
+    }).catch(error=>{
+      if(!rest.cancelled)console.warn('Tavern prewarm',error);
+      return null; // mountRest can still use its normal load and retry path.
+    });
+}
+
+function finishOpeningRest(app,profile){
+  const rest=openingRests.get(app);
+  if(rest?.profile!==profile)return;
+  rest.finished=true;
+  performance.mark('honro-opening-finish');
 }
 
 function mountRest(app,screen){
@@ -371,21 +417,33 @@ function mountRest(app,screen){
   let rest=app.ui2Rest;
   const stage=restStage(app);
   const cast=[...people.keys()].join(',');
+  const opening=openingRests.get(app);
+  const reveal=opening?.finished&&stage===1;
+  const warmed=reveal&&opening.cast===cast?opening:null;
+  if(opening)performance.mark('honro-tavern-mounted',{detail:{stage,warmed:!!warmed,reveal:!!reveal}});
+  if(warmed)openingRests.delete(app);
+  else if(opening)cancelOpeningRest(app,opening.profile);
   if(rest&&(rest.stage!==stage||rest.cast!==cast||rest.renderer?.released)){rest.renderer?.dispose();rest=null;}
+  if(reveal&&rest){rest.renderer?.dispose();rest=null;}
   if(!rest){
-    const view=section('ui2-rest-view'),status=section('ui2-rest-status');
-    status.setAttribute('role','status');status.hidden=true;view.append(status);
-    rest={view,renderer:null,mode:'rest',parent:landscape,controls:null,stage,cast};app.ui2Rest=rest;
+    rest=warmed??newRest(stage,cast);app.ui2Rest=rest;
+    const {view,status}=rest;
+    if(reveal)view.dataset.entryReveal='';
     const load=()=>{
       status.hidden=true;delete view.dataset.ready;
       const slow=setTimeout(()=>{
         status.textContent='쉼터 응답이 늦어지고 있습니다.';
         status.hidden=false;
       },6500);
-      import('./ui2-rest.mjs').then(module=>module.buildRestView(app,rest)).then(renderer=>{
+      const pending=rest.pending;rest.pending=null;
+      Promise.resolve(pending).then(renderer=>renderer??
+        import('./ui2-rest.mjs').then(module=>module.buildRestView(app,rest,{
+          isCurrent:()=>app.ui2Rest===rest&&view.isConnected,
+        }))).then(renderer=>{
         if(app.ui2Rest!==rest){renderer?.dispose();return;}
-        rest.renderer=renderer;renderer?.attach(rest.parent,rest.mode,rest.controls);
-        if(Number.isFinite(returned?.zoom))renderer?.setZoom(returned.zoom);
+        if(!renderer||rest.renderer===renderer)return;
+        rest.renderer=renderer;renderer.attach(rest.parent,rest.mode,rest.controls);
+        if(Number.isFinite(returned?.zoom))renderer.setZoom(returned.zoom);
       }).catch(error=>{
         if(app.ui2Rest!==rest)return;
         console.error('Full 3D rest view',error);
@@ -394,11 +452,13 @@ function mountRest(app,screen){
         status.replaceChildren('쉼터를 불러올 수 없습니다. ',retry);status.hidden=false;view.dataset.ready='failed';
       }).finally(()=>clearTimeout(slow));
     };
-    load();
+    if(!rest.renderer)load();
   }
   targets.inert=rest.view.dataset.ready!=='true';
   if(actions)actions.inert=targets.inert;
-  updateRestView(rest,landscape,'rest',{people,talks,fire,targets,objects,activateObjects});
+  updateRestView(rest,landscape,'rest',{people,talks,fire,targets,objects,activateObjects,
+    toolbar:screen.querySelector('.rest-screen-controls')});
+  if(reveal&&rest.controls.toolbar)rest.controls.toolbar.inert=true;
   if(returned){if(Number.isFinite(returned.zoom))rest.renderer?.setZoom(returned.zoom);
     landscape.querySelector('[data-action="training"]')?.focus({preventScroll:true});}
   return true;
@@ -497,14 +557,17 @@ function presentationTransitions(app,hintsFor){
       }
       if(fromPrologue){
         fromPrologue=false;
-        const title=section('ui1-act-title');title.textContent='1막';title.setAttribute('role','status');
-        screen.append(title);setTimeout(()=>title.remove(),1800);
+        if(!app.ui2Rest?.view.hasAttribute('data-entry-reveal')){
+          const title=section('ui1-act-title');title.textContent='1막';title.setAttribute('role','status');
+          screen.append(title);setTimeout(()=>title.remove(),1800);
+        }
       }
     }
     if(app.ui2Rest&&!screen.matches('.ui2-rest,.camp-screen')&&!app.endingGallery?.book?.overlay){
       app.ui2Rest.renderer?.dispose();app.ui2Rest=null;
     }
-    if(screen.matches('.rest-screen,.battle-screen,.journey-screen')&&!reducedMotion()&&!document.hidden){
+    if(screen.matches('.rest-screen,.battle-screen,.journey-screen')&&
+      !screen.querySelector('.ui2-rest-view[data-entry-reveal]')&&!reducedMotion()&&!document.hidden){
       screen.classList.add('ui1-screen-enter');
       screen.addEventListener('animationend',event=>{
         if(event.target===screen&&event.animationName==='ui1-arrive')screen.classList.remove('ui1-screen-enter');
@@ -564,6 +627,8 @@ export function bindUi(product){
     key:maintenanceKey, tick:tickMaintenance, skillTile
   };
   product.presentation={reducedMotion,setCinematic:cinematic};
+  Object.assign(product,{prepareOpeningRest,finishOpeningRest,cancelOpeningRest});
+  product.usesRest3d=app=>restStage(app)<=10;
   const touchCapability=()=>document.documentElement.toggleAttribute('data-ui-coarse',mediaTouch.matches);
   touchCapability();mediaTouch.addEventListener('change',touchCapability);
   document.addEventListener('pointerdown',event=>{

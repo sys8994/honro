@@ -38,6 +38,15 @@ const night={
   backdrop:backdrop(0x152037,0x384758,0x232f44,.012,1,true),
 };
 
+// The first encounter and the walk out of the inn share this moonlit key.
+export const yeonmokNight={
+  sun:0xb8d3e8,strength:.91,direction:[-.57,.63,-.50],
+  sky:0x9fb8cd,ground:0x637878,fill:1.03,exposure:.94,
+  fog:0x30444e,near:14,far:62,shadow:.68,practical:.76,
+  backdrop:{zenith:0x111b29,horizon:0x314454,ridgeTint:0x26383f,ridgeShade:0x1b2b36,
+    ridgeMist:0x374e56,accent:0x94b7c6,stars:.66,warmth:0,moon:true},
+};
+
 const dawn={
   ...afternoon,sun:0xe5e3e4,strength:1.22,direction:[.85,.72,.23],
   sky:0xcbdcf0,ground:0x93a7b1,fill:1.49,exposure:.98,
@@ -138,6 +147,7 @@ export function readWorldLook(clock, scene, battle, preview, artQ=false) {
     return {left:lookKey(look,artQ),right:lookKey(look,artQ),mix:0,profile,minutes:null};
   }
   const minutes=entry?(scene.reducedMotion.matches?clock.targetMinutes(entry,battle.round):clock.minutes(scene,battle)):930;
+  if(profile==='yeonmok-night')return {left:yeonmokNight,right:yeonmokNight,mix:0,profile,minutes};
   const day=((minutes%1440)+1440)%1440;
   const next=keys.findIndex(([at])=>at>day);
   const [begin,from]=keys[next-1], [end,to]=keys[next];

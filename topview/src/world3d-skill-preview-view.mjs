@@ -40,7 +40,7 @@ function previewSurface(packet,textures){
 
 /** Reuse the battle's model library, event painter and geometry in one small canvas. */
 export function previewView(canvas,{packet,spatial,terrain,projection,actorLibrary,projectileModels,polished,growth},fixture,cover){
-  const renderer=new THREE.WebGLRenderer({antialias:true});
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
   renderer.setPixelRatio(1);
   const world=new THREE.Scene(),group=new THREE.Group();
   world.background=new THREE.Color(0x1c2729);
@@ -56,11 +56,17 @@ export function previewView(canvas,{packet,spatial,terrain,projection,actorLibra
   const projectiles=new WorldProjectiles(world,fixture?.space??spatial,fixture?.space.scale??terrain.scale,
     projectileModels,true,true,true,polished,growth,!fixture);
   const camera=new THREE.OrthographicCamera(-1,1,1,-1,.1,100);
+  const drawSize=new THREE.Vector2();
+  const health=new THREE.Scene(),healthCamera=new THREE.OrthographicCamera(-1,1,1,-1,.1,2);
+  healthCamera.position.z=1;
+  const healthGeometry=new THREE.PlaneGeometry(1,1);
+  const healthBackground=new THREE.MeshBasicMaterial({color:0x241f20,depthTest:false,depthWrite:false,toneMapped:false});
+  const healthFill=new THREE.MeshBasicMaterial({color:0xc98670,depthTest:false,depthWrite:false,toneMapped:false});
+  const bars=[];
   const facing=new THREE.Vector3();
   const focus=new THREE.Vector3(),sample=new THREE.Vector3(),point=new THREE.Vector3(),fitCenter=new THREE.Vector3();
   let fittedView;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const ctx=canvas.getContext('2d');
   return {
     skillPreview:true,reducedMotion:reduced,
     effectsPlaying(){return projectiles.effects.some(effect=>effect.action!==undefined)||!!projectiles.reactions?.shots.length;},
@@ -69,8 +75,7 @@ export function previewView(canvas,{packet,spatial,terrain,projection,actorLibra
     draw(e,dt,age,pred,focusPoint,sweep,charging,yaw=-.28,tilt=.64,power=0,framing){
       const w=Math.min(960,Math.max(280,Math.round(canvas.clientWidth*(devicePixelRatio>1?1.3:1))));
       const h=Math.min(540,Math.max(150,Math.round(canvas.clientHeight*(devicePixelRatio>1?1.3:1))));
-      if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;renderer.setSize(w,h,false);}
-      else if(renderer.domElement.width!==w||renderer.domElement.height!==h)renderer.setSize(w,h,false);
+      if(renderer.getSize(drawSize).x!==w||drawSize.y!==h)renderer.setSize(w,h,false);
       focus.set(focusPoint.x,focusPoint.z,focusPoint.y);
       facing.set(Math.sin(yaw),tilt,Math.cos(yaw)).normalize();
       let half=Math.max(2.32,sweep*h/w*.5);
@@ -97,21 +102,39 @@ export function previewView(canvas,{packet,spatial,terrain,projection,actorLibra
       const visible=actors.update(e,dt,charging,age,this,camera,pred?.affected,{skill:e.active?.loadout[0],power});
       projectiles.update(e,pred,'#dfd3b4',dt,age,e.active?.loadout[0],reduced.matches,camera,actors.entries);
       renderer.render(world,camera);
-      ctx.drawImage(renderer.domElement,0,0,w,h);
+      const sceneTriangles=renderer.info.render.triangles;
+      let count=0;
+      const barWidth=48/w,barHeight=6/h;
       for(const {renderFoot,body,u} of visible.values()){
         if(u.side===0)continue;
         sample.copy(renderFoot);sample.y+=body.size/40+.12;
         point.copy(sample).project(camera);
-        const x=(point.x+1)*w/2,y=(1-point.y)*h/2;
-        ctx.fillStyle='#241f20';ctx.fillRect(x-12,y,24,3);
-        ctx.fillStyle='#c98670';ctx.fillRect(x-12,y,24*Math.max(0,u.hp/u.maxHp),3);
+        if(!bars[count]){
+          const background=new THREE.Mesh(healthGeometry,healthBackground),fill=new THREE.Mesh(healthGeometry,healthFill);
+          fill.renderOrder=1;
+          health.add(background,fill);bars[count]={background,fill};
+        }
+        const {background,fill}=bars[count++];
+        const fraction=THREE.MathUtils.clamp(u.hp/u.maxHp,0,1);
+        background.visible=fill.visible=true;
+        background.position.set(point.x,point.y-barHeight/2,0);
+        background.scale.set(barWidth,barHeight,1);
+        fill.position.set(point.x-(1-fraction)*barWidth/2,point.y-barHeight/2,0);
+        fill.scale.set(barWidth*fraction,barHeight,1);
       }
-      return {...projectiles.stats,actors:visible.size,sceneTriangles:renderer.info.render.triangles};
+      for(let i=count;i<bars.length;i++)bars[i].background.visible=bars[i].fill.visible=false;
+      if(count){
+        renderer.autoClear=false;renderer.render(health,healthCamera);renderer.autoClear=true;
+      }
+      return {...projectiles.stats,actors:visible.size,sceneTriangles};
     },
     dispose(){
       actors.dispose();projectiles.dispose();
       surface.traverse(mesh=>{if(mesh.isMesh){mesh.geometry.dispose();mesh.material.dispose();}});
-      renderer.dispose();renderer.forceContextLoss();
+      healthGeometry.dispose();healthBackground.dispose();healthFill.dispose();
+      renderer.dispose();
+      // A retained skills panel can attach a new renderer to this same canvas.
+      if(!canvas.isConnected)renderer.forceContextLoss();
     }
   };
 }

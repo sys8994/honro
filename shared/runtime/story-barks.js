@@ -8,7 +8,8 @@ const duration=l=>Math.max(2400,Math.min(6000,1800+Array.from(l[1]).length*75));
 const host=()=>G.document?.getElementById('banter');
 const classes={'설오':'archer','담허':'mage','휘겸':'knight','소단':'occultist'};
 function portrait(who){
- if(who==='주모'&&G.HonroTopview)return '<img src="topview/assets/characters3d/village-woman-bust.webp" alt="">';
+ const image=G.HONRO_STORY_PORTRAITS?.[who]?.src;
+ if(image)return `<img src="${esc(image)}" alt="">`;
  const cls=classes[who];
  return cls?G.HonroPortraits.markup(cls,'bust','bark-portrait'):'';
 }
@@ -137,5 +138,5 @@ function start(app,lines,options={}){const b=app.engine?.b;if(!b||app.screen!=='
  if(!pending(app,stage,key)){const entry={session:b.session,lines:copy(lines),options:{...copy(options),reviewedStage:stage,reviewedEvent:key},index:Math.max(0,Math.min(options.index||0,lines.length)),elapsed:0,presented:[]};if(lines.some(l=>/(?:THRUST_WARNING|FALL_WARNING|FIRE_WARNING)$/.test(l[2].group||'')))s.queue.unshift(entry);else s.queue.push(entry);}
  b.honroStory=null;G.HonroStory.save(app);if(!options.deferDisplay)tick(app);return true;
 }
-G.HonroStoryBarks={isBark,start,tick,pending,duration,present,portrait};
+G.HonroStoryBarks={isBark,start,tick,pending,duration,present};
 })(globalThis);

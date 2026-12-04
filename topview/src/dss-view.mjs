@@ -108,6 +108,36 @@ function makeRiverMist(world,config,time){
   return {dispose(){geometry.dispose();material.dispose();}};
 }
 
+function sceneryLod(cameras){
+  const bounds=new THREE.Sphere();
+  const views=Object.entries(cameras).map(([orientation,pose])=>{
+    // Overscan the authored framing to cover resizing and the departure push.
+    const lens=new THREE.PerspectiveCamera(pose.fov+12,orientation==='portrait'?1:2.35,.08,176);
+    lens.position.fromArray(pose.eye);
+    lens.lookAt(new THREE.Vector3().fromArray(pose.target));
+    lens.updateMatrixWorld();
+    const frustum=new THREE.Frustum().setFromProjectionMatrix(
+      new THREE.Matrix4().multiplyMatrices(lens.projectionMatrix,lens.matrixWorldInverse));
+    const pixelsPerMetre=540/Math.tan(THREE.MathUtils.degToRad(pose.fov/2));
+    return {frustum,eye:lens.position,pixelsPerMetre};
+  });
+  return (asset,{at,scale})=>{
+    const pine=asset.startsWith('pine_');
+    const radius=(pine?1.45:.57)*Math.max(...scale);
+    bounds.center.copy(at);
+    bounds.center.y+=radius*.85;
+    bounds.radius=radius;
+    let pixels=0;
+    for(const {frustum,eye,pixelsPerMetre} of views){
+      if(frustum.intersectsSphere(bounds)){
+        const distance=Math.max(1,eye.distanceTo(bounds.center)-radius*.5);
+        pixels=Math.max(pixels,2*radius*pixelsPerMetre/distance);
+      }
+    }
+    return pixels>=120?0:pixels>=45?1:pixels>=16?2:3;
+  };
+}
+
 export async function createDssView(card,packet,canvas,signal){
   if(packet.cte.mapId!==card.sourceMapId||packet.location?.id!==card.locationId)throw Error('DSS map and Location differ');
   card={...packet.scene,...card};
@@ -137,8 +167,8 @@ export async function createDssView(card,packet,canvas,signal){
   try{
     // Settle all owners before releasing their resources after an aborted load.
     const assets=await Promise.allSettled([
-      buildWorldProps(map,props,terrain,{...objectArt(''),rockMaps:false},null,{
-        shadows:true,fixedLod:asset=>asset.startsWith('pine_')?1:2,
+      buildWorldProps(map,props,terrain,objectArt(''),null,{
+        shadows:true,fixedLod:sceneryLod(card.cameras),
       }).then(report=>{batches=report;}),
       terrain.ready,
       canopy,
@@ -148,9 +178,9 @@ export async function createDssView(card,packet,canvas,signal){
     if(failure)throw failure.reason;
     signal.throwIfAborted();
     performance.mark('honro-dss-assets');
-    const gl=canvas.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'low-power'});
+    const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
     if(!gl)throw Error('풍경을 표시하려면 WebGL 2가 필요합니다.');
-    renderer=new THREE.WebGLRenderer({canvas,context:gl,antialias:false});
+    renderer=new THREE.WebGLRenderer({canvas,context:gl,antialias:true});
     canvas.dataset.renderer=gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL??gl.RENDERER);
     dressing=dressScene(world,packet.location,assets[3].value);
     sky=createWorldSky(world,map.meta.stage,packet,terrain.ground.find(mesh=>mesh.name==='cteGround'),art,assets[2].value,terrain.textures);
@@ -159,10 +189,11 @@ export async function createDssView(card,packet,canvas,signal){
 
   const camera=new THREE.PerspectiveCamera(38,1,.08,176);
   const noActors=new Map(),eye=new THREE.Vector3(),target=new THREE.Vector3();
+  const antialias=renderer.getContext().getContextAttributes().antialias;
   let lastDeparture=0;
   return {
     resize(width,height,quality){
-      const scale=quality*Math.min(1.1,devicePixelRatio,Math.sqrt(980000/(width*height)));
+      const scale=quality*Math.min(2,devicePixelRatio,Math.sqrt(3686400/(width*height)));
       renderer.setSize(Math.max(1,Math.round(width*scale)),Math.max(1,Math.round(height*scale)),false);
       const pose=card.cameras[width<height?'portrait':'landscape'];
       eye.fromArray(pose.eye);target.fromArray(pose.target);
@@ -174,7 +205,7 @@ export async function createDssView(card,packet,canvas,signal){
       camera.updateProjectionMatrix();
       batches.updateCamera(camera,height*quality);
     },
-    draw(seconds,departure=0){
+    draw(seconds,departure=0,warmWhile){
       if(departure!==lastDeparture){
         const eased=departure*departure*(3-2*departure);
         camera.position.copy(eye).lerp(target,eased*.09);
@@ -184,9 +215,9 @@ export async function createDssView(card,packet,canvas,signal){
       }
       terrain.update(seconds,true);
       dressing.update(seconds+departure*.36,departure);
-      lighting.render(camera,noActors,null,null,null,sky,seconds);
+      return lighting.render(camera,noActors,null,null,null,sky,seconds,warmWhile);
     },
-    stats:()=>lighting.stats(),
+    stats:()=>({...lighting.stats(),width:canvas.width,height:canvas.height,antialias}),
     dispose,
   };
 }

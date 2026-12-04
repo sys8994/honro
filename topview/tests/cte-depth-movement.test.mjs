@@ -75,7 +75,7 @@ test('A dry deck remains walkable above a flooded non-walkable channel',()=>{
   assert.equal(movement.walk(movement.surfaceAt(1.6,3),movement.surfaceAt(7.4,3),.18).complete,true);
 });
 
-test('A bridge connects through the end even when ground remains beneath its side',()=>{
+test('Both 01 bridge ends connect, but shallow side approaches cannot enter the slab',()=>{
   const packet=JSON.parse(gunzipSync(readFileSync(new URL('../data/cte-act1-01-world3d.json.gz',import.meta.url))));
   const movement=createCteMovement(packet,buildWorldCollision(packet));
   const ground=packet.cte.terrainSurfaceId;
@@ -83,16 +83,48 @@ test('A bridge connects through the end even when ground remains beneath its sid
     const at=(along,across,id=ground)=>movement.surfaceAt(
       link.start[0]+link.dir[0]*along+link.across[0]*across,
       link.start[1]+link.dir[1]*along+link.across[1]*across,Infinity,id);
-    const below=movement.walk(at(.06,link.width/2+.1),at(.06,0),.12);
-    assert.equal(below.complete,true,link.id);
-    assert.equal(below.point.surfaceId,ground);
+    const human={bodyHeight:1.76};
+    for(const side of [-1,1]){
+      const bank=at(.06,side*(link.width/2+.15));
+      const below=at(.06,0);
+      for(const [radius,goal] of [[.12,below],[.12,at(.20,0)],[0,below]]){
+        const walk=movement.walk(bank,goal,radius,human);
+        assert.equal(walk.complete,false,link.id);
+        assert.equal(walk.point.surfaceId,ground);
+        assert.match(movement.standIssue(goal,radius,undefined,false,undefined,false,human),/bridge slab/);
+      }
+      assert.equal(movement.route(bank,below,.12,human).points.length,0);
+    }
     const deck=at(link.length/2,0,link.id);
     for(const bank of [at(-1.2,0),at(link.length+1.2,0)]){
-      assert.equal(movement.walk(bank,deck,.18).point.surfaceId,link.id);
-      assert.equal(movement.walk(deck,bank,.18).complete,true);
+      assert.equal(movement.walk(bank,deck,.18,human).point.surfaceId,link.id);
+      assert.equal(movement.walk(deck,bank,.18,human).complete,true);
     }
-    assert.equal(movement.walk(deck,at(link.length/2,link.width/2+.1),.18).complete,false);
+    assert.equal(movement.walk(deck,at(link.length/2,link.width/2+.1),.18,human).complete,false);
+
+    const saved=at(.06,0);
+    const out=movement.walk(saved,at(-.4,0),.12,human);
+    assert.equal(out.complete,true,link.id);
+    assert.equal(out.point.surfaceId,ground);
+    assert.equal(movement.walk(saved,at(.2,0),.12,human).distance,0,link.id);
   }
+});
+
+test('Bridge clearance uses the underside and supports normal travel under a high deck',()=>{
+  const width=10,map=createMap({width,height:8,cellMeters:1,initialHeight:2});
+  for(let y=0;y<=8;y++)for(let x=3;x<=7;x++)map.terrain.heights[y*(width+1)+x]=-1;
+  map.structures.push({id:'high-deck',kind:'bridge',start:[2,4],end:[8,4],width:2});
+  const movement=movementFor(map);
+  const at=(x,y)=>movement.surfaceAt(x,y,Infinity,map.terrain.surfaceId);
+  const start=at(5,1),goal=at(5,7);
+  assert.equal(movement.walk(start,goal,.25,{bodyHeight:2.81}).complete,true);
+  const blocked=movement.walk(start,goal,.25,{bodyHeight:2.83});
+  assert.equal(blocked.complete,false);
+  assert.ok(blocked.point.y<=2.75+1e-5);
+  assert.equal(blocked.point.surfaceId,map.terrain.surfaceId);
+  const wider=movement.walk(start,goal,.25,{bodyHeight:2.83,bodyRadius:.4});
+  assert.ok(wider.point.y<blocked.point.y-.14);
+  assert.equal(movement.walk(start,goal,.25,{bodyHeight:2.81,bodyRadius:.4}).complete,true);
 });
 
 test('Wet Doodads and buildings use the terrain height in both water policies',()=>{

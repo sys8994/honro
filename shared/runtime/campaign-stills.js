@@ -37,7 +37,7 @@ function prepareSequence(authored,stock){
  }
  return {cuts,beatOffsets,cueAt:ms=>campaignStillsCueAt(cuts,ms)};
 }
-function close(app){const s=sessions.get(app);if(!s)return false; sessions.delete(app);s.close();return true;}
+function close(app){const s=sessions.get(app);if(!s)return false; sessions.delete(app);s.close();s.cancelled?.();return true;}
 function open(app,authored,stock,mode,options,finish){
  const t=prepareSequence(authored,stock),stills={};
  for(const c of t.cuts){
@@ -54,6 +54,7 @@ function open(app,authored,stock,mode,options,finish){
   onCue:cue=>options.onBeat?.(t.cuts.slice(0,cue.index).reduce((n,c)=>n+c.beats.length,0)+cue.beat)
  });
  if(!s)return false;
+ s.cancelled=options.onCancel;
  sessions.set(app,s);player.prewarm();player.play(s);return true;
 }
 function canOpenFresh(app,debugReplay=false){
@@ -82,13 +83,17 @@ function openFresh(app,proceed,{debugReplay=false}={}){
  const p=app.profile,mapSceneId=`map-story-v${G.HonroStoryContent.version}-0`;
  const original=app.screen;app.close();app.cancelInput();app.acc=0;app.screen='act-ending';
  G.HonroCampaignLoader?.ensureStage(1).catch(()=>{});
- const ok=open(app,campaignStillsData.opening,null,'opening',{id:'campaign-opening',label:'혼로의 시작',skipLabel:'오프닝'},()=>{
+ const product=G.HonroTopview;
+ const ok=open(app,campaignStillsData.opening,null,'opening',{id:'campaign-opening',label:'혼로의 시작',skipLabel:'오프닝',
+  onCancel:()=>product?.cancelOpeningRest?.(app,p)},()=>{
   // The prologue replaces the old map scene. The tavern arrival remains pending.
   const seen=p.seen??={};seen[seenId]=true;seen[mapSceneId]=true;
   if(debugReplay){delete seen['rest-interlude-v1-1'];delete seen['rest-interlude-v1-1-tavern'];}
+  product?.finishOpeningRest?.(app,p);
   app.screen=original;app.persist();proceed();
  });
  if(!ok)app.screen=original;
+ else product?.prepareOpeningRest?.(app,p);
  return ok;
 }
 function showEnding(app,s,d,mode,finish){

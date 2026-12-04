@@ -1,5 +1,5 @@
 import {THREE} from '../characters/world-api.mjs';
-import {afternoon,readWorldLook} from './world3d-look.mjs';
+import {afternoon,readWorldLook,yeonmokNight} from './world3d-look.mjs';
 import {propShadowLayer} from './world3d-prop-batches.mjs';
 
 const reference={
@@ -14,18 +14,12 @@ const firstAfternoon={
   fog:0x626f71, near:23, far:89,
 };
 const tavern={
-  sun:0xffc991,strength:2.16,direction:[-.75,.7,.52],
-  sky:0xb8c8e4,ground:0xa2a794,fill:1.52,exposure:1.055,
-  fog:0x778381,near:19,far:76,shadow:.76,practical:.85,
-  backdrop:{zenith:0x405265,horizon:0x858484,ridgeTint:0x526665,ridgeShade:0x37484b,
-    ridgeMist:0x718385,accent:0xc89871,stars:0,warmth:.42,moon:false},
-};
-const nightTrail={
-  sun:0xcbdcee,strength:1.77,direction:[-.57,.63,-.5],
-  sky:0xa3bddb,ground:0x879395,fill:1.47,exposure:1.10,
-  fog:0x4d6378,near:13,far:57,shadow:.68,practical:0,
-  backdrop:{zenith:0x233448,horizon:0x536678,ridgeTint:0x485b63,ridgeShade:0x273544,
-    ridgeMist:0x4a5c69,accent:0x8ca7c5,stars:.08,warmth:0,moon:false},
+  ...yeonmokNight,
+  sun:0xe6ccac,strength:1.29,direction:[-.75,.7,.52],
+  sky:0xb1c4d8,ground:0x8d8c76,fill:1.16,exposure:.99,
+  fog:0x45565c,near:17,far:70,shadow:.74,practical:.90,
+  backdrop:{...yeonmokNight.backdrop,zenith:0x1b2735,horizon:0x48555e,ridgeTint:0x35474a,
+    ridgeMist:0x4a5c5d,accent:0x9aadb7,stars:.36},
 };
 
 export function worldLight(world, renderer, landscape, props, artLamp=null, canonical=false, still=null) {
@@ -142,9 +136,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     lastSky=sky;
     lastBlend=blend;
     if(scene?.tavernV3&&blend!==undefined){
-      entryLook??=mixLook(left,right,mix);
-      if(blend<1){left=tavern;right=nightTrail;mix=blend;}
-      else{left=nightTrail;right=entryLook;mix=Math.min(1,blend-1);}
+      left=tavern;right=yeonmokNight;mix=Math.min(1,blend);
     }else if(blend!==undefined&&blend<1){
       entryLook??=mixLook(left,right,mix);
       left=tavern;right=entryLook;mix=blend;
@@ -181,7 +173,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
     sky.look(left,right,mix,name,direction,world.fog.color,sun.color,indoors);
   }
   return {
-    render(camera, actors, marks, scene, battle, sky, time){
+    render(camera, actors, marks, scene, battle, sky, time, warmWhile){
       if(followsClock)useLook(scene,battle,sky);
       else if(sky!==lastSky){
         const key={...style,backdrop:afternoon.backdrop};
@@ -225,6 +217,9 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
       const opacity=contact?(initial?.91:.84):.72;
       if(marks&&marks.shadows.material.opacity!==opacity)marks.shadows.material.opacity=opacity;
       if(casting)renderer.info.reset();
+      if(warmWhile)return renderer.compileAsync(world,camera).then(()=>{
+        if(warmWhile())renderer.render(world,camera);
+      });
       renderer.render(world,camera);
     },
     refreshShadow(){shadow.needsUpdate=true;},

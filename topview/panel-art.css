@@ -1,6 +1,8 @@
 /* Original HONRO trim art. Panel borders, actions and inset tabs have separate faces. */
 [data-ui3b] body {
   --panel-outline: url('./assets/ui3b/joinery-panel.webp');
+  --panel-surface: url('./assets/ui3b/surface.webp');
+  --panel-face: linear-gradient(#221b1333, #100f0d66), var(--panel-surface) center / cover #221d17;
   --panel-heading: url('./assets/ui3b/woodwork-heading.webp');
   --panel-plate: url('./assets/ui3b/woodwork-entry.webp');
   --panel-lit: url('./assets/ui3b/woodwork-action.webp');
@@ -25,15 +27,29 @@
   color: var(--panel-ink);
 }
 
-[data-ui3b] .honro :is(#modal .dialog, #app .journey-overlay > .journey-screen, .story-guide, .dialogue-presentation) {
+[data-ui3b][data-honro-ui] .honro :is(#modal .dialog, #app .journey-overlay > .journey-screen, .story-guide, .story-history) {
   border: 10px solid transparent;
-  border-image: var(--panel-outline) 64 82 fill / 9px 13px;
-  background: none;
+  border-image: var(--panel-outline) 64 82 / 9px 13px;
+  background: var(--panel-face);
   border-radius: 0;
   color: var(--panel-ink);
 }
+[data-ui3b] .honro .story-overlay .dialogue-presentation > .dialogue-scene {
+  background: var(--panel-face);
+  border: 9px solid transparent;
+  border-image: var(--panel-outline) 64 82 / 9px 13px;
+  border-radius: 0;
+  color: var(--panel-ink);
+}
+[data-ui3b] .honro .story-overlay .dialogue-presentation > .story-portrait {
+  filter: drop-shadow(0 4px 8px #0c0906bf);
+}
 [data-ui3b] .honro:has(#modal.open) :is(#turn-banner, #bgm-now-playing) {
   visibility: hidden;
+}
+[data-ui3b][data-honro-ui] .honro.story-lock #equipment-acquired:not([hidden]) {
+  top: max(66px, calc(env(safe-area-inset-top) + 55px));
+  bottom: auto;
 }
 [data-ui3b][data-honro-ui] .honro #modal .menu-body .fullscreen-setting {
   text-shadow: 0 1px 2px #0d0a07;
@@ -53,26 +69,34 @@
 [data-ui3b] .honro .ui3b-camp .maintenance-workspace::before {
   border-image: var(--panel-outline) 59 79 / 8px 11px;
 }
+[data-ui3b] .honro #app .ui3b-camp > .maintenance-workspace {
+  background: var(--panel-face);
+}
 [data-ui3b] .honro #app .ui3b-camp .ui3b-inset {
-  border-image: var(--panel-outline) 64 82 fill / 5px 7px;
-  background: none;
+  border-image: var(--panel-outline) 64 82 / 5px 7px;
+  background: var(--panel-face);
 }
-[data-ui3b] .honro .equipment-save-error {
+[data-ui3b] .honro :is(.equipment-save-error, .training-ui-error, .ui3b-save, .camp-resume-note,
+  .rest-suspended, .journey-record-menu, .report-missing, .report-partial, .outcome-save-warning,
+  .honro-tooltip, #notice, #equipment-acquired, .status-popover, .story-record, .narration-inline .story-scene) {
   border: 5px solid transparent;
-  border-image: var(--panel-outline) 64 82 fill / 5px 7px;
+  border-image: var(--panel-outline) 64 82 / 5px 7px;
   border-radius: 0;
-  background: none;
-  color: #f2cbb1;
+  background: var(--panel-face);
+  color: var(--panel-ink);
 }
-[data-ui3b] .honro :is(#modal .menu-header, #modal .maintenance-practice-header,
-  #app .journey-overlay .journey-heading, .result-fixed) {
+[data-ui3b] .honro #modal :is(.menu-header, .maintenance-practice-header) {
   background: var(--panel-heading) center / min(235px, 58%) min(32px,100%) no-repeat;
   border-image: none;
   border-color: transparent;
 }
-[data-ui3b] .honro #modal :is(.report-header, .equipment-choice-dialog .equipment-reward-head) {
+[data-ui3b] .honro #modal :is(.report-header, .result-fixed, .equipment-choice-dialog .equipment-reward-head) {
   background: var(--panel-heading) left 8px center / min(190px, 50%) calc(100% - 12px) no-repeat;
   border-color: #635137;
+}
+[data-ui3b] .honro #modal .result-fixed {
+  background-position: left 40px center;
+  background-size: min(230px, 67%) calc(100% - 12px);
 }
 [data-ui3b] .honro #modal .equipment-choice-dialog .equipment-reward-head {
   display: flex;
@@ -89,8 +113,27 @@
 [data-ui3b] .honro #modal .equipment-reward-head nav span {
   min-width: 30px;
 }
-[data-ui3b] .honro #modal :is(.equipment-reward-footer, .result-actions) {
+[data-ui3b] .honro #modal :is(.equipment-reward-footer, .result-actions, .maintenance-practice-footer) {
   background: transparent;
+}
+[data-ui3b] .honro #app .journey-overlay .journey-detail {
+  background: var(--panel-face);
+  border-image: var(--panel-outline) 64 82 / 5px 7px;
+}
+[data-ui3b] .honro #app .journey-overlay .journey-heading {
+  background: transparent;
+}
+[data-ui3b] .honro #app .ui3b-camp :is(.ui3b-preview-frame, .ui3b-preview-live :is([data-preview-load], [data-preview-failed])) {
+  background: var(--panel-face);
+}
+[data-ui3b] .honro #app .ui3b-camp .ui3b-preview-frame {
+  border: 5px solid transparent;
+  border-image: var(--panel-outline) 64 82 / 5px 7px;
+}
+[data-ui3b] .honro #modal :is(.equipment-detail, .equipment-difference, .equipment-unclaimed,
+  .training-detail, .training-level, .training-effects, .battle-help-goal, .battle-help-controls,
+  .report-hero, .report-method, .report-growth-row, .report-skills) {
+  background: var(--panel-face);
 }
 [data-ui3b] .honro #modal :is(.clear-summary-grid, .report-metrics) > div {
   border: 5px solid transparent;
@@ -178,9 +221,9 @@
   .maintenance-tabs,.ui3b-branches,.ui3b-loadout-actions,.ui3b-item-actions) button:active:not(:disabled) {
   filter: brightness(.82);
 }
-[data-ui3b] .honro #modal :is(.menu-close,.menu-back),
-[data-ui3b] .honro .maintenance-close,
-[data-ui3b] .honro [data-journey-close] {
+[data-ui3b] .honro #modal .dialog :is(.menu-close,.menu-back,.report-close,.equipment-detail-close,.close),
+[data-ui3b] .honro #app .ui3b-camp .maintenance-close,
+[data-ui3b] .honro #app .journey-overlay [data-journey-close] {
   background: var(--panel-socket) center / 92% 92% no-repeat;
   border-color: transparent;
 }
@@ -258,10 +301,6 @@
 [data-ui3b] .honro :is(.ui3b-camp,.maintenance-training-dialog) [aria-pressed=true] .maintenance-tile-icon {
   background-image: url('./assets/ui3b/rim-lit.webp'),var(--panel-medallion);
 }
-[data-ui3b] .honro .story-overlay.tavern-arrival .story-scene {
-  border-image: var(--panel-outline) 64 82 / 8px 11px;
-  background: #1a1510dc;
-}
 [data-ui3b][data-honro-ui] .honro #turn-banner {
   background: var(--panel-heading) center / 100% 100% no-repeat;
   border: 0;
@@ -279,20 +318,14 @@
   min-block-size: 44px;
 }
 
-[data-ui3b] .honro .tavern-arrival .story-scene {
-  display: grid;
-  grid-template-columns: clamp(46px,13vw,82px) minmax(0,1fr);
-  align-items: center;
-  gap: 12px;
-}
-.tavern-arrival-portrait,.story-bark-portrait {
+.story-bark-portrait {
   display: grid;
   place-items: center;
   aspect-ratio: 1;
   background: var(--panel-socket) center / 100% 100% no-repeat;
   overflow: hidden;
 }
-:is(.tavern-arrival-portrait,.story-bark-portrait) :is(img,canvas) {
+.story-bark-portrait :is(img,canvas) {
   inline-size: 86%;
   block-size: 86%;
   object-fit: cover;
@@ -305,6 +338,8 @@
   pointer-events: none;
 }
 [data-ui3b] .honro .story-bark-card {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -315,11 +350,20 @@
   border: 5px solid transparent;
   border-image: var(--panel-outline) 62 80 / 5px 7px;
   border-radius: 0;
-  background: #17120fdc;
+  background: #17120f99;
   color: #f1dfbc;
   font: var(--type-body);
   text-align: start;
   pointer-events: auto;
+}
+[data-ui3b] .honro .story-bark-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--panel-surface) center / cover;
+  opacity: .58;
+  pointer-events: none;
 }
 .story-bark-portrait { flex: 0 0 40px; }
 .story-bark-copy { display: grid; gap: 1px; }

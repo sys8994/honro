@@ -172,7 +172,7 @@ async function loadField(id,version=defaultVersion(id),beforeRenderer){
       m=cteRuntimeMap(packet);
     }
     const f={width:m.width*m.tileWidth,height:m.height*m.tileHeight};
-    const files=editorTest?new Map():fieldTextures(campaignCte?{...m,objects:[]}:m,id);
+    const files=editorTest||preview?new Map():fieldTextures(campaignCte?{...m,objects:[]}:m,id);
     const images=new Map(await Promise.all([...files].map(async ([key,path])=>[key,await bitmap('assets/'+path,key)])));
     const [{world3dScene},{createWorldCombat}]=await Promise.all([
       import('./world3d-view.mjs'),import('./world3d-combat.mjs')]);
@@ -180,9 +180,15 @@ async function loadField(id,version=defaultVersion(id),beforeRenderer){
     if(elevationRevision!==m.meta.elevationRevision)throw Error('고도 원본과 물리 지형 판본이 다릅니다.');
     const spatial=createWorldCombat(m,packet);
     const terrain=terrainSpace(m,spatial),projection=groundProjection(terrain.cell,m.tileWidth,m.tileHeight);
+    const Engine=spatialEngine(G.HONRO_CORE,terrain,projection,spatial);
+    if(preview){
+      const Scene=await world3dScene(null,{base,map:m,projection,packet,spatial,previewOnly:true});
+      const item={Scene,spatial,space:terrain,Engine};
+      loaded.set(key,item);return item;
+    }
     const Standard=groundScene(G.HonroScene,terrain,images,projection,f,null,null,true);
     const Scene=await world3dScene(Standard,{base,map:m,field:f,projection,packet,spatial,beforeRenderer});
-    const item={images,map:m,space:terrain,field:f,projection,Engine:spatialEngine(G.HONRO_CORE,terrain,projection,spatial),Scene,elevationRevision,liveWorld:true,spatial,packet};
+    const item={images,map:m,space:terrain,field:f,projection,Engine,Scene,elevationRevision,liveWorld:true,spatial,packet};
     if(campaignCte&&id===1)item.mini=minimapGround(item);
     loaded.set(key,item);return item;
   })();
@@ -202,10 +208,10 @@ function selectField(id,version=defaultVersion(id)){
   miniGround=chapter.mini??=minimapGround(chapter);
   return chapter;
 }
-product.openMapRest=async(id,host,classes)=>{
+product.openMapRest=async(id,host,classes,isCurrent)=>{
   if(!campaignField(id)||id===2||id===10)return null;
   const chapter=await loadField(id);
-  return chapter.Scene.openMapRest?.(host,classes);
+  return chapter.Scene.openMapRest?.(host,classes,isCurrent);
 };
 product.restReady=app=>app.ui2Rest?.view.dataset.ready==='true'&&app.root.contains(app.ui2Rest.view);
 product.beginRestDeparture=(app,id,kind,commit)=>{
@@ -271,8 +277,12 @@ product.resolveTitleRoute=async(app,kind)=>{
   const p=app.profile,b=p.honroBattle,j=p.honroJourney??{};
   const stills=G.HonroCampaignStills,rest=G.HonroRestJourney;
   const opening=kind==='new'||kind==='debug-opening'||kind==='rest'&&stills.canOpenFresh(app);
-  if(opening)return {prepare:()=>{
+  if(opening)return {prepare:beforeRenderer=>{
     readStage(1).catch(()=>{});
+    // Compile the shared field only after the outgoing DSS gives up its context.
+    // Neither asset loading nor the 3D first frame can delay the prologue itself.
+    loadField(1,defaultVersion(1),beforeRenderer).catch(()=>{});
+    import('./ui2-rest.mjs').catch(()=>{});
     return stills.prepareTitleStill();
   }};
   const ending=G.HonroActEndings.pending(app);
@@ -300,6 +310,12 @@ product.resolveTitleRoute=async(app,kind)=>{
       await loadField(id,defaultVersion(id),beforeRenderer);
     }
   }};
+};
+product.prefetchOpeningRest=app=>{
+  if(!G.HonroCampaignStills.canOpenFresh(app))return;
+  campaignPacket(1).catch(()=>{});
+  readStage(1).catch(()=>{});
+  import('./ui2-rest.mjs').catch(()=>{});
 };
 const journey=G.HonroJourneyContent, nativeNext=journey.next;
 journey.next=profile=>{const q=nativeNext(profile);return q&&inAct(q.stageId)?q:null;};

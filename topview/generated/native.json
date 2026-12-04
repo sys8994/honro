@@ -1,6 +1,6 @@
 {
   "modules": [
-    "topview/generated/act1-data.fa0d3cd7eb98ab49.mjs",
+    "topview/generated/act1-data.c5b2867f3c97a4a5.mjs",
     "topview/generated/act1-title-brand.333f5091fdf6647b.mjs",
     "web/runtime/ordered-common-1.157bf882c2b280e9.js",
     "topview/generated/act1-title-markup.ea3bc8b6bd3b39a7.mjs",
@@ -14,16 +14,16 @@
     "topview/generated/act1-presentation.4fe4d3903ed7f101.mjs",
     "topview/generated/act1-camp.26b54bb0d7a74b9d.mjs",
     "web/runtime/shared-runtime-stage-rules.d77b19a2010f2791.js",
-    "topview/generated/act1-story.6b17299991f06abd.mjs",
+    "topview/generated/act1-story.57cde91bef5c13fe.mjs",
     "topview/generated/act1-skill-preview.71f28b1033cdede2.mjs",
-    "topview/generated/act1-menu.f758e51dae1b7452.mjs",
-    "topview/generated/act1-optional.0bd83045d3347002.mjs",
+    "topview/generated/act1-menu.87563e9146e0f2f0.mjs",
+    "topview/generated/act1-optional.df301e5c77a8be78.mjs",
     "topview/src/install.mjs",
     "topview/generated/native-main.555174a22bb54a13.mjs"
   ],
   "project": "topview/generated/act1-project.2e294185c905ce18.json",
   "optional": [
-    "topview/generated/act1-training.77c82cb9840be542.mjs"
+    "topview/generated/act1-training.a2c84512807b537e.mjs"
   ],
   "styles": [
     "web/styles/game-vendor-ui-arcfall-layout.5dfc699852420d32.css",

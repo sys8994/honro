@@ -397,7 +397,11 @@ html:is([data-ui-coarse],[data-ui-touch=true]) .ui1-hint span:first-child{displa
 }
 .honro #app .rest-world-object button:is(:hover,:focus-visible) span{background:#403425;color:#fff0cb;}
 .honro #app .rest-world-object[data-rest-object="departure"] button + button{font-size:11px;}
-.ui2-rest-view[data-rest-location]::after{background:none}
+.ui2-rest-view:is([data-rest-location],[data-entry-reveal])::after{background:none}
+.ui2-rest-view[data-entry-reveal]{background:#000}
+.ui2-rest-view[data-entry-reveal] .ui2-rest-canvas{opacity:0}
+.rest-screen:has(.ui2-rest-view[data-entry-reveal]) :is(.rest-location,.rest-screen-controls,.ui2-rest-targets,.rest-actions){visibility:hidden}
+body:has(.ui2-rest-view[data-entry-reveal]) :is(#equipment-acquired,#bgm-now-playing){visibility:hidden}
 .ui2-rest-view[data-departing] + .ui2-rest-targets{visibility:hidden}
 .rest-screen:has(.ui2-rest-view[data-departing]) :is(.rest-location,.rest-screen-controls){visibility:hidden}
 .honro #app .ui2-rest-skip{
@@ -496,7 +500,6 @@ html:is([data-ui-coarse],[data-ui-touch=true]) .ui1-hint span:first-child{displa
 .honro #app .ui2-rest .rest-actions>.primary{color:#211c12;background:#c0a674;border-color:#d4b986}
 .honro #app .ui2-rest :is(.rest-actions,.ui2-rest-targets) button:not(:disabled):focus-visible{outline-color:#e1b86f}
 .honro #app .ui2-rest .ui1-act-title{top:max(56px,10dvh);padding:4px 13px;font-size:20px;background:#171c16df}
-.honro #app .ui2-rest .story-overlay .story-scene{background:#1a2019ee}
 .honro #app .ui2-rest .rest-landscape .rest-ending{z-index:2}
 .honro #app .ui2-camp-layer{
   --rest-sheet:min(58%,760px);

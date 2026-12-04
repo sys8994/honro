@@ -9,15 +9,16 @@ export function playDss({title,card,packet,ready,failed,restored}){
   const abort=new AbortController(),{signal}=abort;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let app,ambient,ambience,view,raf=0,seconds=0,previous,frameAt=0,frameCount=0,dirty=true,lost=false,width=0,height=0;
-  let audioContext,gesture=false,departure;
-  let quality=1,slowFrames=0;
+  let audioContext,gesture=false,departure,priming=false;
+  let quality=1,slowTime=0,stableTime=0;
+  const resetTiming=()=>{previous=undefined;slowTime=stableTime=0;};
   const mounted=()=>title.parentNode===root||app?.endingGallery?.debug?.nodes?.includes(title);
   const visible=()=>!document.hidden&&!lost&&title.isConnected&&(!app||app.screen==='title');
   const playing=()=>visible()&&!modal.classList.contains('open');
   const observer=new MutationObserver(sync);
   const size=new ResizeObserver(()=>{dirty=true;sync();});
   const listen=(node,event,handler)=>node.addEventListener(event,handler,{signal});
-  function stopFrame(){cancelAnimationFrame(raf);raf=0;previous=undefined;}
+  function stopFrame(){cancelAnimationFrame(raf);raf=0;resetTiming();}
   function dispose(){
     if(signal.aborted)return;
     abort.abort();stopFrame();observer.disconnect();size.disconnect();
@@ -31,7 +32,23 @@ export function playDss({title,card,packet,ready,failed,restored}){
     if(!mounted())return dispose();
     ambient?.update(gesture&&playing()&&!!view&&!departure);
     if(!visible()||(!playing()&&!dirty)){stopFrame();return;}
-    if(view&&!raf&&(dirty||!reduced.matches))raf=requestAnimationFrame(frame);
+    if(view&&!priming&&!raf&&(dirty||!reduced.matches))raf=requestAnimationFrame(frame);
+  }
+  function firstFrame(){
+    priming=true;
+    performance.mark('honro-dss-draw-start');
+    view.draw(0,0,()=>!lost&&!signal.aborted).then(()=>{
+      priming=false;
+      if(lost||signal.aborted)return;
+      frameCount++;
+      resetTiming();
+      dirty=host.clientWidth!==width||host.clientHeight!==height;
+      host.append(canvas);
+      title.dataset.dssState='ready';
+      performance.mark('honro-title-3d');
+      ready();
+      sync();
+    }).catch(fail);
   }
   function frame(now){
     raf=0;
@@ -44,20 +61,22 @@ export function playDss({title,card,packet,ready,failed,restored}){
         const progress=departure?Math.min(1,(now-departure.at)/departure.duration):0;
         if(playing()&&!reduced.matches){
           seconds+=Math.min(.22,elapsed/1000)*(1+progress*.35);
-          slowFrames=elapsed>85?slowFrames+1:0;
-          if(slowFrames===7&&quality>.69){quality=Math.max(.69,quality*.83);dirty=true;slowFrames=0;}
+          // A 30 Hz submission can occasionally wait an extra display tick.
+          // Change resolution only for sustained load or sustained recovery.
+          if(elapsed>0){
+            const sample=Math.min(100,elapsed);
+            slowTime=elapsed>50?slowTime+sample:Math.max(0,slowTime-sample);
+            stableTime=elapsed<=41?stableTime+sample:0;
+            const next=slowTime>=500?Math.max(.70,quality-.15):
+              stableTime>=1800?Math.min(1,quality+.15):quality;
+            if(next!==quality){quality=next;slowTime=stableTime=0;dirty=true;}
+          }
         }
         if(dirty||w!==width||h!==height){view.resize(w,h,quality);width=w;height=h;}
         previous=now;frameAt=now;
-        if(!frameCount)performance.mark('honro-dss-draw-start');
+        if(!frameCount)return firstFrame();
         view.draw(seconds,reduced.matches?0:Math.max(0,progress));
         dirty=false;frameCount++;
-        if(frameCount===1){
-          host.append(canvas);
-          title.dataset.dssState='ready';
-          performance.mark('honro-title-3d');
-          ready();
-        }
       }catch(error){return fail(error);}
     }
     if(playing()&&!reduced.matches)raf=requestAnimationFrame(frame);
@@ -66,7 +85,7 @@ export function playDss({title,card,packet,ready,failed,restored}){
   observer.observe(modal,{attributes:true,attributeFilter:['class']});
   size.observe(host);
   listen(document,'visibilitychange',sync);
-  listen(reduced,'change',()=>{previous=undefined;dirty=true;sync();});
+  listen(reduced,'change',()=>{resetTiming();if(reduced.matches)quality=1;dirty=true;sync();});
   listen(window,'pagehide',event=>{if(!event.persisted)dispose();else{stopFrame();ambient?.stop();}});
   listen(window,'pageshow',sync);
   function audioGesture(event){

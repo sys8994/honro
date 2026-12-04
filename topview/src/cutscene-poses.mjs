@@ -214,9 +214,9 @@ export function steadyWalk(entry,{phase=0,meters,floor}={}){
   return contact;
 }
 
-export function setCutscenePose(entry,name,weight,rest=0,seated=false){
+export function setCutscenePose(entry,name,weight,rest=0,seated=false,additive){
   const rotations=poses[name];
-  if((!rotations||weight<=0)&&rest<=0)return;
+  if((!rotations||weight<=0)&&rest<=0&&!additive)return;
   const rig=entry.rig;
   entry.cutsceneBones??=Object.fromEntries(Object.entries(bones).map(([key,names])=>
     [key,names.map(part=>rig.getObjectByName(part)).find(part=>part?.isBone)]));
@@ -237,11 +237,13 @@ export function setCutscenePose(entry,name,weight,rest=0,seated=false){
       placePelvis(entry,at);
     }
   }
-  if(weight>0&&rotations)for(const [key,[x,y,z]] of Object.entries(rotations)){
-    const bone=entry.cutsceneBones[key];
-    if(!bone)continue;
+  if(weight>0&&rotations||additive)for(const [key,bone] of Object.entries(entry.cutsceneBones)){
+    const gesture=weight>0&&rotations?.[key],detail=additive?.[key];
+    if(!bone||!gesture&&!detail)continue;
     keep(entry,bone);
-    bone.rotateX(x*weight);bone.rotateY(y*weight);bone.rotateZ(z*weight);
+    bone.rotateX((gesture?.[0]??0)*weight+(detail?.[0]??0));
+    bone.rotateY((gesture?.[1]??0)*weight+(detail?.[1]??0));
+    bone.rotateZ((gesture?.[2]??0)*weight+(detail?.[2]??0));
   }
   if(grip){
     keep(entry,tool);wrist.updateWorldMatrix(true,false);

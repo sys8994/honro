@@ -1,7 +1,7 @@
 import {ritualGrotto} from './ritual-grotto.mjs';
 import {mountWorld} from './mount.mjs';
 import {buildWorldCollision} from '../world3d-collision.mjs';
-import {containsFootprint, createCteMovement, createCtePlacementIndex, MAX_WALK_SLOPE, placementBounds, placementsConflict} from './movement.mjs';
+import {BRIDGE_DECK_THICKNESS, containsFootprint, createCteMovement, createCtePlacementIndex, MAX_WALK_SLOPE, placementBounds, placementsConflict} from './movement.mjs';
 import {cliffAttachmentFromHit, resolveVegetationSupport, vegetationProfile} from './vegetation.mjs';
 import {area, compileWater, edgeAt, faceAt, previewFlood, refAt, referenceIndex, seedIndex, segmentRange, wetPolygon, WATER_DEPTH_LIMIT} from './water.mjs';
 import {connectorOverlap, validateWaterfall, waterfallCandidates} from './waterfalls.mjs';
@@ -595,7 +595,7 @@ function addStructures(rows,mesh,collision,water,cellMeters,claim,attempt,candid
       mesh.quad(kind,id,id,true,[tl,bl,br,tr],material);
       if(i)mesh.quad('riser',id,id,false,[tl,tr,point(from,half,previous),point(from,-half,previous)],'riser');
       if(row.kind==='bridge') {
-        const down=([x,y,z])=>[x,y,z-.18];
+        const down=([x,y,z])=>[x,y,z-BRIDGE_DECK_THICKNESS];
         mesh.quad('deck',id,id,false,[down(tr),down(br),down(bl),down(tl)],material);
         for(const [u,v] of [[tl,bl],[bl,br],[br,tr],[tr,tl]]) mesh.quad('deck',id,id,false,[v,u,down(u),down(v)],material);
       }else if(row.kind==='ramp')fillRamp(mesh,collision,id,[tl,bl,br,tr]);

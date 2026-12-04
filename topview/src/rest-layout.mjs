@@ -141,7 +141,7 @@ export function placeMapRest(packet,spatial,classes){
   const actors=new Map();
   if(route&&classes.includes('archer'))actors.set('archer',requireSite(findSite(rest.route[0],0,0,.28,[samples[0]]),'departure actor'));
   const innkeeper=rest.innkeeper&&requireSite(findSite(rest.innkeeper,0,0,.22,[samples[0]]),'innkeeper');
-  let tavernSeat,tavernDaybed;
+  let tavernSeat,tavernDaybed,tavernMeal;
   if(innkeeper&&actors.has('archer')){
     const daybed=packet.placements.find(row=>row.id==='rest-01-platform'&&row.asset==='tavern-daybed');
     if(daybed){
@@ -149,6 +149,15 @@ export function placeMapRest(packet,spatial,classes){
       if(foot&&(rest.seat?Math.hypot(daybed.x-foot.x,daybed.y-foot.y)<1.45:dryFoot(foot,.28))){
         tavernSeat={x:foot.x,y:foot.y,z:foot.z};
         tavernDaybed=daybed;
+        const model=daybed.visual?.act1Model;
+        if(model?.solid){
+          const [long,wide,high]=model.solid.map(size=>size*model.scale);
+          // Place the tray on the unoccupied end, across from the bow.
+          const along=long*.27,across=-wide*.18;
+          const c=Math.cos(daybed.rotation),s=Math.sin(daybed.rotation);
+          tavernMeal={x:daybed.x+c*along+s*across,y:daybed.y+c*across-s*along,
+            z:daybed.z+high,rotation:daybed.rotation,scale:model.scale};
+        }
       }
     }
   }
@@ -178,7 +187,7 @@ export function placeMapRest(packet,spatial,classes){
   }
   const practice=object('practice',-1.95,.48,.36);
   const departure=object('departure',1.9,.6,.32);
-  return {rest,actors,forward,campfire,practice,departure,innkeeper,tavernSeat,tavernDaybed,route,floor};
+  return {rest,actors,forward,campfire,practice,departure,innkeeper,tavernSeat,tavernDaybed,tavernMeal,route,floor};
 }
 
 function spanLength(a,b){return Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z);}

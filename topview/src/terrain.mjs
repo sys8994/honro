@@ -12,17 +12,17 @@ export function terrainSpace(map,world) {
     return movement.surfaceAt(x,y,Number.isFinite(p.z)?p.z+.003:Infinity,p.surfaceId);
   };
   const legacy=p=>world.toLegacy(p,p);
-  function walk(start,goal,r,budget=Infinity,occupied,ignoreSlope=false){
+  function walk(start,goal,r,budget=Infinity,occupied,ignoreSlope=false,clearance){
     const a=surface(start);
     if(!a)return {point:start,distance:0,cost:0,complete:false};
     const b={...xyz(goal),surfaceId:goal.surfaceId};
-    const out=movement.walk(a,b,r/scale,{budget:budget/scale,occupied,ignoreSlope});
+    const out=movement.walk(a,b,r/scale,{...clearance,budget:budget/scale,occupied,ignoreSlope});
     return {...out,point:legacy(out.point),distance:out.distance*scale,cost:out.cost*scale};
   }
-  function plan(start,goal,r,searchRadius=Infinity,occupied){
+  function plan(start,goal,r,searchRadius=Infinity,occupied,clearance){
     const a=surface(start),b=surface(goal);
     if(!a||!b)return {points:[],cost:Infinity};
-    const route=movement.route(a,b,r/scale,{searchRadius:searchRadius/scale,occupied});
+    const route=movement.route(a,b,r/scale,{...clearance,searchRadius:searchRadius/scale,occupied});
     return {points:route.points.map(legacy),cost:route.cost*scale};
   }
   const records=new Map();
@@ -51,9 +51,9 @@ export function terrainSpace(map,world) {
     for(const wall of shot?shotWalls:walls){const hit=sweepBox(a,z,wall,r);if(hit&&(!best||hit.t<best.t))best={...hit,terrain:mapEdge};}
     return best;
   }
-  function nearest(a,z,r,flight=false,skip=[],shot=false){
+  function nearest(a,z,r,flight=false,skip=[],shot=false,clearance){
     if(movement&&!flight&&!shot){
-      const result=walk(a,z,r,Infinity,undefined,true);
+      const result=walk(a,z,r,Infinity,undefined,true,clearance);
       if(result.complete)return null;
       const len=Math.hypot(z.x-a.x,z.y-a.y)||1;
       return {...result.point,t:result.distance/len,n:{x:(a.x-z.x)/len,y:(a.y-z.y)/len},terrain:bank};
@@ -71,9 +71,9 @@ export function terrainSpace(map,world) {
     }
     return hit;
   }
-  function legal(p,r,flight=false){
+  function legal(p,r,flight=false,clearance){
     if(p.x<left+r||p.y<top+r||p.x>right-r||p.y>bottom-r)return false;
-    if(movement&&!flight)return movement.canStand(surface(p),r/scale);
+    if(movement&&!flight)return movement.canStand(surface(p),r/scale,undefined,false,undefined,false,clearance);
     if(!flight&&shore.contains(p,r))return false;
     if(foundations.some(f=>(flight?f.obj.blocksProjectile:f.obj.blocksMovement)&&f.body.contains(p,r)))return false;
     return props.every(o=>!(flight?o.blocksProjectile:o.blocksMovement)||(p.x-o.x)**2+(p.y-o.y)**2>(r+o.r)**2);
@@ -92,8 +92,8 @@ export function terrainSpace(map,world) {
   const nav=new Map(),step=cell/2,cols=map.width*2,rows=map.height*2;
   const adjacent=[[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[-1,-1],[1,-1]];
   const pos=i=>({x:(i%cols+.5)*step,y:(Math.floor(i/cols)+.5)*step});
-  function route(start,goal,r,flight=false,searchRadius=Infinity,occupied){
-    if(movement&&!flight)return plan(start,goal,r,searchRadius,occupied).points;
+  function route(start,goal,r,flight=false,searchRadius=Infinity,occupied,clearance){
+    if(movement&&!flight)return plan(start,goal,r,searchRadius,occupied,clearance).points;
     if(!legal(goal,r,flight))return [];
     if(!nearest(start,goal,r,flight))return [goal];
     const cacheKey=r+'|'+flight;
@@ -151,7 +151,7 @@ export function terrainSpace(map,world) {
   }
   return {map,cell,width,height,elevation,nearest,boundary,legal,free,landing,route,point,
     ...(movement?{walk,surface,plan}:null),
-    move:(p,dx,dy,r,flight=false)=>movement&&!flight
-      ?walk(p,{x:p.x+dx,y:p.y+dy},r,Infinity,undefined,true).point
+    move:(p,dx,dy,r,flight=false,clearance)=>movement&&!flight
+      ?walk(p,{x:p.x+dx,y:p.y+dy},r,Infinity,undefined,true,clearance).point
       :slide(p,dx,dy,(a,z)=>nearest(a,z,r,flight))};
 }

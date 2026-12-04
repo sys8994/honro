@@ -16,7 +16,7 @@ function maintenancePicker(d,s,r,available,passives,effects){
   <div class="training-body maintenance-practice-body">
    <nav class="maintenance-practice-crew" aria-label="수련할 동행">${heroes.map(cls=>button('hero',cls,esc(H.hero[cls].name),`aria-pressed="${cls===d.cls}"`)).join('')}</nav>
    <nav class="maintenance-branches maintenance-practice-branches" aria-label="기예 계열">
-    ${[{name:'기본 · 비기'},...C.BRANCHES[d.cls]].map((b,i)=>button('branch',i-1,esc(b.name),`aria-pressed="${d.branch===i-1}"`)).join('')}
+    ${[{name:'공통 기예'},...C.BRANCHES[d.cls]].map((b,i)=>button('branch',i-1,esc(b.name),`aria-pressed="${d.branch===i-1}"`)).join('')}
    </nav>
    <div class="maintenance-skills" aria-label="계열 기예">
     ${available.map(sk=>tile(sk.id,sk.passive&&d.passives[sk.id]?'적용 중':
@@ -26,7 +26,7 @@ function maintenancePicker(d,s,r,available,passives,effects){
    <article class="maintenance-detail" aria-labelledby="training-skill-title">
     <header class="maintenance-detail-title">
      <span class="maintenance-tile-icon">${stamp(s.id)}</span><div><h3 id="training-skill-title">${esc(s.name)}</h3>
-      <p>${s.passive?'상시 기예':s.basic?'기본기':s.ultimate?'비기':'사용 기예'} · 경지 ${r}</p></div></header>
+      <p>${s.passive?'상시 기예':s.basic?'기본기':s.ultimate?'궁극기':'사용 기예'} · 경지 ${r}</p></div></header>
     ${s.basic||s.ultimate?'':`<div class="maintenance-practice-ranks" role="group" aria-label="기예의 경지">
      ${G.HonroTopview?.ui3b?`<div class="ui3b-practice-rank">
       ${button('rank-step',-1,'−',`aria-label="경지 낮추기" ${r===1?'disabled':''}`)}
@@ -60,8 +60,8 @@ function render(app,focus){
  const html=maintenance?maintenancePicker(d,s,r,available,passives,effectRows):`
  <header class="training-heading"><div><h2 id="training-title">누구의 기예를 펼칠까요</h2><p>동행과 기예를 고르고, 원하는 경지에서 익혀 보세요.</p></div>${button('close','',G.HonroFA.icon('xmark','',20),'class="icon" aria-label="수련 설정 닫기"')}</header>
  <div class="training-body"><nav class="training-heroes" aria-label="수련할 동행">${heroes.map(cls=>button('hero',cls,`${G.HonroPortraits.markup(cls,'bust','training-card-'+cls)}<span><strong>${H.hero[cls].name}</strong><small>${H.hero[cls].job}</small></span>`,`aria-pressed="${cls===d.cls}"`)).join('')}</nav>
- <nav class="training-branches" aria-label="기예 계통">${[{name:'기본 · 비기',color:'#c5caba'},...C.BRANCHES[d.cls]].map((b,i)=>button('branch',i-1,esc(b.name),`aria-pressed="${d.branch===i-1}" style="--branch:${b.color}"`)).join('')}</nav>
- <div class="training-content"><section class="training-library" aria-label="${esc(br?.name||'기본 기예')}"><div class="training-section-head"><h3>${esc(br?.name||'기본 기예')}</h3><span>${esc(br?.tag||'동행의 첫걸음')} · ${available.length}개</span></div><div class="training-cards">${available.map(sk=>button('skill',sk.id,`<span class="training-card-top"><i>${stamp(sk.id,31)}</i><small>${sk.passive?'상시 기예':sk.capstone?'계통 비기':sk.basic?'기본 공격':sk.ultimate?'비기':'사용 기예'}</small><em>${sk.passive&&d.passives[sk.id]?'적용 중':`경지 ${rank(d,sk.id)}`}</em></span><strong>${esc(sk.name)}</strong><span class="training-card-desc">${esc(sk.desc)}</span>`,`class="training-card" aria-pressed="${d.id===sk.id}"`)).join('')}</div></section>
+ <nav class="training-branches" aria-label="기예 계통">${[{name:'공통 기예',color:'#c5caba'},...C.BRANCHES[d.cls]].map((b,i)=>button('branch',i-1,esc(b.name),`aria-pressed="${d.branch===i-1}" style="--branch:${b.color}"`)).join('')}</nav>
+ <div class="training-content"><section class="training-library" aria-label="${esc(br?.name||'기본 기예')}"><div class="training-section-head"><h3>${esc(br?.name||'기본 기예')}</h3><span>${esc(br?.tag||'동행의 첫걸음')} · ${available.length}개</span></div><div class="training-cards">${available.map(sk=>button('skill',sk.id,`<span class="training-card-top"><i>${stamp(sk.id,31)}</i><small>${sk.passive?'상시 기예':sk.capstone?'계통 완성 기예':sk.basic?'기본 공격':sk.ultimate?'궁극기':'사용 기예'}</small><em>${sk.passive&&d.passives[sk.id]?'적용 중':`경지 ${rank(d,sk.id)}`}</em></span><strong>${esc(sk.name)}</strong><span class="training-card-desc">${esc(sk.desc)}</span>`,`class="training-card" aria-pressed="${d.id===sk.id}"`)).join('')}</div></section>
   <aside class="training-detail" aria-label="선택한 기예"><div class="training-detail-name"><i>${stamp(s.id,42)}</i><div><small>${esc(br?.name||'기본 기예')}</small><h3>${esc(s.name)}</h3></div></div><p class="skill-desc">${esc(s.desc)}</p><p class="skill-mechanics">${esc(C.skillPlayNotes(s.id))}</p>${C.damageVarianceView(s)}${s.passive?'':C.existenceAttackView(s)}
  <fieldset class="training-level"><legend>기예의 경지 <strong>${r}${s.basic||s.ultimate?'':' / 8'}</strong></legend>${s.basic||s.ultimate?'<p>이 기예는 하나의 경지로 펼칩니다.</p>':`<div class="training-ranks" role="group" aria-label="기예 레벨">${Array.from({length:8},(_,i)=>button('rank',i+1,i+1,`aria-label="경지 ${i+1}" aria-pressed="${r===i+1}"`)).join('')}</div>`}</fieldset>
  ${s.passive?button('passive',s.id,`${d.passives[s.id]?'✓ 적용 중 · 눌러 해제':'＋ 이 상시 기예 적용'}`,`class="training-passive" aria-pressed="${!!d.passives[s.id]}"`):''}

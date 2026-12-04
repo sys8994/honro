@@ -1513,6 +1513,10 @@
     "image": null,
     "portraitPolicy": "explicit-npc-mapping"
   },
+  "주모": {
+    "kind": "character",
+    "image": "topview/assets/characters3d/tavern-host-dialogue.webp"
+  },
   "수비병 악귀": {
     "kind": "character",
     "class": null,

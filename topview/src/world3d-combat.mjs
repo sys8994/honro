@@ -247,6 +247,14 @@ export function withWorldCombat(Base,C,space,world){
       if(this.b.tvCteEditorTest)q.z+=u.tvCteZOffset??0;
       return q;
     }
+    walkClearance(u){
+      if(!world.cte)return;
+      const shape=this.actorShape(u,{x:0,y:0,z:0});
+      return {
+        bodyHeight:Math.max(shape.high+shape.radius,...(shape.parts??[]).map(part=>part.high+part.radius)),
+        bodyRadius:Math.max(shape.radius,...(shape.parts??[]).map(part=>flat(part.x,part.y)+part.radius)),
+      };
+    }
     actorShape(u,q=this.actorWorld(u)){
       const kind=u.summonKind?'summon':actorKind(u);
       const authoredGate=this.b.tvCteEditorTest&&u.tvCteActorModel==='refuge_gate';
@@ -679,8 +687,9 @@ export function withWorldCombat(Base,C,space,world){
       if(!floor?.landable||Math.abs(floor.z-owner.z)>.40)return null;
       const to={x,y,z:floor.z},height=Math.max(.35,this.aimWorld(t).z-from.z);
       if(collision.sweep({...from,z:from.z+height},{...to,z:to.z+height},t.r/scale*.65))return null;
-      const q=toLegacy(to,true);
-      if(!space.legal(q,t.r))return null;
+      const q=toLegacy(to,floor);
+      const clearance=this.walkClearance(t);
+      if(!space.legal(q,t.r,false,clearance)||world.cte&&groundedBody(t)&&space.nearest(this.walkOrigin(t),q,t.r,false,[],false,clearance))return null;
       if(t.side===1&&(air(t)||t.summonFloating))t.groundedByPull=true;
       return q;
     }
@@ -844,7 +853,7 @@ export function withWorldCombat(Base,C,space,world){
           const floor=support(x,y,base.z+.48,s=>s.landable);
           if(!floor||Math.abs(floor.z-base.z)>.48||floor.level!==undefined&&origin.level!==undefined&&floor.level!==origin.level)continue;
           const q={x,y,z:floor.z},loc=toLegacy(q,floor);
-          if(!space.legal(loc,u.r)||!clear(q)||
+          if(!space.legal(loc,u.r,false,this.walkClearance(u))||!clear(q)||
             this.sweepTerrain({...base,z:base.z+radius+.07},{...q,z:q.z+radius+.07},radius))continue;
           release=loc;break;
         }
@@ -856,6 +865,7 @@ export function withWorldCombat(Base,C,space,world){
         const floor=support(saved.x,saved.y,saved.z+.08,s=>s.landable);
         const point=floor&&{...saved,z:floor.z};
         if(point&&Math.abs(point.z-base.z)<.48&&floor.level===origin?.level&&clear(point)&&
+          (!world.cte||space.legal(toLegacy(point,floor),u.r,false,this.walkClearance(u)))&&
           this.connectedSupport(base,point))release=toLegacy(point,floor);
       }
       const loc=release??toLegacy(base,origin??false);
@@ -1558,7 +1568,7 @@ export function withWorldCombat(Base,C,space,world){
       if(!u)return;
       const at=p.xyz,foot=support(at.x,at.y,at.z+.1);
       const settled=foot?.landable?toLegacy({...at,z:foot.z},world.elevated&&foot):null;
-      const valid=settled&&space.legal(settled,u.r)?settled:{x:p.returnX,y:p.returnY-u.h*.5};
+      const valid=settled&&space.legal(settled,u.r,false,this.walkClearance(u))?settled:{x:p.returnX,y:p.returnY-u.h*.5};
       u.x=valid.x;u.y=valid.y+u.h*.5;u.airborne=false;u.jumping=false;u.landing=.24;
       if(world.cte&&valid.surfaceId)u.tvCteSupport=valid;
     }
@@ -1570,7 +1580,8 @@ export function withWorldCombat(Base,C,space,world){
       const u=this.unit(p.owner);
       if(!s?.landable||landed.z-s.z>.58||!u)return false;
       let at={...landed,z:s.z},lp=toLegacy(at,world.elevated&&s);
-      if(!space.legal(lp,u.r)){
+      const clearance=this.walkClearance(u);
+      if(!space.legal(lp,u.r,false,clearance)){
         if(p.mode!=='warriorLeap'||!p.hit.length||!p.launchXYZ||!h?.worldSurface?.landable)return false;
         // An aerial hit can stop just outside the walkable footprint at a ledge.
         // Try the launch side of the same support before the normal abort fallback.
@@ -1582,7 +1593,7 @@ export function withWorldCombat(Base,C,space,world){
           if(!floor||Math.abs(floor.z-edge.z)>.12)continue;
           q.z=floor.z;
           const loc=toLegacy(q,world.elevated&&floor);
-          if(!space.legal(loc,u.r)||this.sweepTerrain({...edge,z:edge.z+.24},{...q,z:q.z+.24},.05))continue;
+          if(!space.legal(loc,u.r,false,clearance)||this.sweepTerrain({...edge,z:edge.z+.24},{...q,z:q.z+.24},.05))continue;
           at=q;lp=loc;
           break;
         }

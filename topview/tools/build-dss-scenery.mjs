@@ -9,10 +9,11 @@ import {compileFile} from './cte-map-cli.mjs';
 
 const hash=source=>createHash('sha256').update(source).digest('hex').slice(0,16);
 
-// Preserve shared color and water detail. These secondary maps are sampled at
-// the fixed title camera distances, where a full campaign texture has no benefit.
-const compactMaps=['cc0-moss-color',...['forest','track','granite','moss']
-  .flatMap(family=>['normal','rough'].map(channel=>`cc0-${family}-${channel}`))];
+// The bank and track normals already have 512px sources. Keep more of their
+// detail when encoding, and share the original granite normal with gameplay.
+const compactMaps=['cc0-moss-color','cc0-moss-normal','cc0-forest-normal','cc0-track-normal',
+  ...['forest','track','granite','moss'].map(family=>`cc0-${family}-rough`)];
+const detailed=new Set(['cc0-forest-normal','cc0-track-normal']);
 
 async function compactTextures(write){
   const target=new URL('../assets/world3d/dss/',import.meta.url);
@@ -20,7 +21,7 @@ async function compactTextures(write){
   return Object.fromEntries(await Promise.all(compactMaps.map(async name=>{
     const source=fileURLToPath(new URL(`../assets/world3d/materials/${name}.webp`,import.meta.url));
     const bytes=await sharp(source).resize({width:512,height:512,fit:'inside',withoutEnlargement:true})
-      .webp({quality:86}).toBuffer();
+      .webp({quality:detailed.has(name)?94:86}).toBuffer();
     const file=`${name}.${hash(bytes)}.webp`;
     if(write)await writeGenerated(fileURLToPath(new URL(file,target)),bytes);
     return [name,file];

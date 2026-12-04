@@ -5,6 +5,7 @@ import {authoredRestFov,departureFrameStep,departureLength,departurePace,departu
   departureWords,restMarkerHeight,sampleDeparture} from './rest-layout.mjs';
 import {bindHoldAction} from './hold-action.mjs';
 import {createSeoloRestBow} from './seolo-rest-bow.mjs';
+import {addTavernMeal} from './tavern-meal.mjs';
 import {applySeoloFootContact,restoreSeoloFootContact} from './seolo-foot-contact.mjs';
 
 const actorSites={
@@ -102,12 +103,12 @@ function restMarker(world,own,role,height){
   return group;
 }
 
-export async function buildRestView(app,rest){
+export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isConnected}={}){
   const {view,stage}=rest;
-  const cast=[...rest.controls.people.keys()].filter(cls=>actorSites[cls]).map(cls=>[cls,actorSites[cls].kind]);
-  const mapView=await globalThis.HonroTopview.openMapRest?.(stage,view,cast);
+  const cast=rest.cast.split(',').filter(cls=>actorSites[cls]).map(cls=>[cls,actorSites[cls].kind]);
+  const mapView=await globalThis.HonroTopview.openMapRest?.(stage,view,cast,isCurrent);
+  if(!isCurrent()){mapView?.release();return null;}
   if(!mapView)throw Error('Missing campaign rest location for chapter '+stage);
-  if(!view.isConnected){mapView.release();return null;}
   const {layout,renderer,group:world,actors}=mapView;
   const locomotion=actors.locomotion('seolo');
   const walkSupport=(x,y,ceiling)=>{
@@ -121,6 +122,7 @@ export async function buildRestView(app,rest){
   const owned=[];
   const own=resource=>{owned.push(resource);return resource;};
   view.dataset.restLocation=layout.rest.id;
+  if(layout.tavernMeal)addTavernMeal(world,own,layout.tavernMeal);
   const fire=layout.rest.objects.campfire?null:campfire(world,own,layout.campfire,tavern?.83:1);
   const markers=new Map();
   for(const role of ['practice','departure']){
@@ -155,14 +157,15 @@ export async function buildRestView(app,rest){
   own(shade);
   const shadeGeo=own(new THREE.PlaneGeometry(1.18,.87).rotateX(-Math.PI/2));
   const shadeMat=own(new THREE.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false}));
-  let controls,mode='rest',raf,disposed=false,force=true,last=0,time=0,frames=0;
+  let controls,mode='rest',raf,disposed=false,mounted=false,force=true,last=0,time=0,frames=0;
   let width=0,height=0,zoom=1,yaw=0,pitch=0,departure,bowTime=0;
   let drawQuality=1,slowFrames=0;
+  let revealTime=0,revealFrame=false,frameTime=0,submitTime=0;
   let speaker,spokenAt=0,entryShaders;
+  let hostGesture=0,guestGesture=0;
   const bowRestTime=()=>reduced.matches?Infinity:bowTime;
   const hushTavern=()=>updateTavernAudio(app,{stage,walking:!!departure&&!departure.arrived,battle:!!departure?.arrived,silent:true});
   const resumeClock=()=>{last=0;if(document.hidden&&tavern)hushTavern();};
-  document.addEventListener('visibilitychange',resumeClock);
 
   function resetDeparture(){
     if(!departure)return;
@@ -375,16 +378,18 @@ export async function buildRestView(app,rest){
     camera.lookAt(wantedTarget);camera.updateProjectionMatrix();camera.updateMatrixWorld();
   }
 
-  function frame(now){
+  function frame(now,warming=false){
     if(disposed||mapView?.released||departure?.committed)return;
-    raf=requestAnimationFrame(frame);
-    if(document.hidden||!view.isConnected){last=0;return;}
-    const w=view.clientWidth,h=view.clientHeight;
-    if(!w||!h)return;
+    if(!warming)raf=requestAnimationFrame(frame);
+    if(!warming&&(document.hidden||!view.isConnected)){last=0;return;}
+    const w=warming?size.width||innerWidth:view.clientWidth;
+    const h=warming?size.height||innerHeight:view.clientHeight;
+    if(!w||!h){last=0;return;}
     const resized=w!==width||h!==height;
+    const revealing=!warming&&view.hasAttribute('data-entry-reveal');
     const silent=mode!=='rest'||app.modal.classList.contains('open');
-    if(silent&&tavern)hushTavern();
-    if(!force&&!resized&&!departure&&(now-last<33||!app.dialogue&&(reduced.matches||silent)))return;
+    if(!warming&&silent&&tavern)hushTavern();
+    if(!force&&!resized&&!departure&&(now-last<33||!revealing&&!app.dialogue&&reduced.matches))return;
     const work=performance.now();
     const elapsed=last?Math.max(0,(now-last)/1000):0;
     const stepClock=departure&&!departure.arrived&&!silent?
@@ -402,26 +407,45 @@ export async function buildRestView(app,rest){
       }
     }
     if(resized||qualityChanged){
-      const scale=drawQuality*Math.min(1.2,devicePixelRatio,Math.sqrt(1350000/(w*h)));
-      renderer.setSize(Math.floor(w*scale),Math.floor(h*scale),false);
+      const scale=drawQuality*Math.min(1.2,warming?size.dpr:devicePixelRatio,Math.sqrt(1350000/(w*h)));
+      const pixelsW=Math.floor(w*scale),pixelsH=Math.floor(h*scale);
+      if(mapView.canvas.width!==pixelsW||mapView.canvas.height!==pixelsH)renderer.setSize(pixelsW,pixelsH,false);
     }
     if(resized){
       width=w;height=h;
       setCamera(w,h);
       if(departure)departure.end=mapView.entryLens(layout.route.at(-1),w,h);
     }
+    if(revealing){
+      revealTime+=Math.min(elapsed,.10);
+      const zoomIn=reduced.matches?1:THREE.MathUtils.smoothstep(revealTime,0,1.25);
+      camera.zoom=THREE.MathUtils.lerp(.9,1,zoomIn);
+      camera.updateProjectionMatrix();
+    }
     const wasAtArrival=departure?.shown;
     if(departure&&!departure.arrived&&!silent&&departure.elapsed>=departure.duration)arrive();
     const t=reduced.matches?0:time;
     let motion,poseMs,cameraMs;
-    const dialogue=app.dialogue;
+    const dialogue=warming?null:app.dialogue;
     const current=dialogue?.id==='rest-interlude-v1-1-tavern'?dialogue.index:null;
     if(current!==speaker){speaker=current;spokenAt=t;}
+    const quiet=reduced.matches,listen=current!==null;
+    const gestureAge=t-spokenAt;
+    const {smoothstep}=THREE.MathUtils;
+    const phrase=(rise,fall,end)=>quiet?0:smoothstep(gestureAge,.08,rise)*(1-smoothstep(gestureAge,fall,end));
+    const gestureEase=quiet?1:1-Math.exp(-elapsed*7);
     if(host){
       actors.setPose(host,{clip:'Idle',phase:(t/host.model.clips.get('Idle').duration+.42)%1,active:true},time);
-      const goodbye=departure?Math.sin(Math.PI*THREE.MathUtils.clamp((departure.elapsed-.95)/2.5,0,1)):0;
-      const talking=current===1||current===2?Math.sin(Math.PI*THREE.MathUtils.clamp((t-spokenAt)/1.2,0,1)):0;
-      setCutscenePose(host,current===1?'point':'beckon',Math.max(talking,goodbye)*.85);
+      const goodbye=departure&&!quiet?smoothstep(departure.elapsed,.93,1.65)*(1-smoothstep(departure.elapsed,2.7,3.65)):0;
+      const talking=current===1||current===2?phrase(.52,1.17,2.2):0;
+      hostGesture=THREE.MathUtils.lerp(hostGesture,Math.max(talking,goodbye),gestureEase);
+      const glance=listen||departure?0:smoothstep(Math.sin(t*.67),.52,1);
+      const sway=quiet?0:Math.sin(t*1.41),breath=quiet?0:Math.sin(t*1.73+.4);
+      setCutscenePose(host,current===1?'point':'beckon',hostGesture*.78,0,false,quiet?null:{
+        torso:[breath*.025,-glance*.048,sway*.036],
+        head:[glance*.09+.025*breath,glance*.23,-sway*.038],
+        leftElbow:[-.09*glance,0,0],
+      });
     }
     fire?.(t,(controls?.objects?.get('campfire')??controls?.fire)?.matches(':hover,:focus-within'));
     for(const actor of active.values()){
@@ -438,7 +462,16 @@ export async function buildRestView(app,rest){
       if(site.seated){
         if(actor.bow===undefined)actor.bow=createSeoloRestBow(entry,layout.floor,layout.tavernDaybed);
         actor.bow?.sample();
-        setCutscenePose(entry,'resolve',current===0||current===3?.32:0,1,true);
+        const speaking=current===0||current===3;
+        guestGesture=THREE.MathUtils.lerp(guestGesture,speaking?phrase(.43,1.07,1.92):0,gestureEase);
+        const down=listen?0:smoothstep(Math.sin(t*.56-1.15),.38,1);
+        const breath=quiet?0:Math.sin(t*1.84),weight=quiet?0:Math.sin(t*.73+.61);
+        const nod=listen&&!speaking?phrase(.61,.65,1.13):0;
+        setCutscenePose(entry,'resolve',guestGesture*.48,1,true,quiet?null:{
+          torso:[.032*breath+.044*down,.028*weight,.033*weight],
+          head:[.025*breath+.15*down+.12*nod,-.085*down+.028*weight,-.042*weight],
+          rightElbow:[-.094*down+.038*weight,0,0],
+        });
         actor.bow?.place(bowRestTime());
       }
       const selected=mode==='maintenance'&&button.getAttribute('aria-pressed')==='true';
@@ -451,7 +484,7 @@ export async function buildRestView(app,rest){
       current===0||current===3?active.get('archer')?.entry:null;
     if(departure?.arrived){
       keepArrival(now,elapsed,silent);
-      look=tavern?.version===3?2:1;discover=true;footSpeaker=null;
+      look=1;discover=true;footSpeaker=null;
     }else if(departure){
       const {route,floor}=layout,{entry,shadow,face,site,bow}=active.get('archer');
       const poseStart=performance.now();
@@ -511,8 +544,7 @@ export async function buildRestView(app,rest){
       if(tavern){
         const after=Math.max(0,walking-departure.pace.timeAt(tavern.boundary));
         look=tavern.version===3?
-          THREE.MathUtils.smoothstep(distance,tavern.boundary-1.3,tavern.boundary+7.8)+
-          THREE.MathUtils.smoothstep(distance,tavern.tacticalStart,tavern.tacticalEnd+3):
+          THREE.MathUtils.smoothstep(distance,tavern.boundary-1.3,tavern.boundary+7.8):
           Math.min(1,after/6);
         discover=distance>=tavern.discovery;
         if(discover)enterBattleMusic();
@@ -526,12 +558,23 @@ export async function buildRestView(app,rest){
       if(distance>1&&distance<departure.length-1)walkingFocus=point;
       departure.distance=distance;
       motion={point,speed,stridePhase:phase,clip:subject.clip,poseAt:entry.sample?.sampledAt,viewTarget:wantedTarget.toArray()};
-    }else if(tavern){
+    }else if(tavern&&!warming){
       updateTavernAudio(app,{stage:1,silent,now});
     }
     markSpeaker(footSpeaker);
     const readyToDraw=performance.now();
-    mapView.render(camera,w,h,time,tavern?look:undefined,discover,walkingFocus,presented);
+    const draw=mapView.render(camera,w,h,time,tavern?look:undefined,discover,walkingFocus,presented,warming);
+    submitTime=performance.now()-readyToDraw;
+    frameTime=elapsed*1000;
+    if(warming){last=0;return draw;}
+    if(revealing){
+      if(!revealFrame){revealFrame=true;performance.mark('honro-tavern-first-frame');}
+      mapView.canvas.style.opacity=String(THREE.MathUtils.smoothstep(revealTime,0,reduced.matches?.20:.95));
+      if(revealTime>=(reduced.matches?.20:1.25)){
+        delete view.dataset.entryReveal;mapView.canvas.style.removeProperty('opacity');
+        performance.mark('honro-tavern-reveal-complete');
+      }
+    }
     if(departure)departure.frame={at:now,elapsed:departure.elapsed,frameMs:elapsed*1000,poseAndCameraMs:readyToDraw-work,
       timelineStepMs:stepClock*1000,poseMs,cameraMs,submitMs:performance.now()-readyToDraw,
       motion,look,eye:camera.position.toArray(),fov:camera.fov};
@@ -543,13 +586,16 @@ export async function buildRestView(app,rest){
         button.hidden=mode!=='rest'||!!departure;
       }
     }
-    if(!frames++){
+    if(!frames&&!view.hasAttribute('data-entry-reveal')){
+      if(stage===1&&!revealFrame)performance.mark('honro-tavern-first-frame');
       if(tavern)warmEntry().catch(()=>{});
       view.dataset.ready='true';
       view.querySelector('.ui2-rest-status').hidden=true;
       if(controls)controls.targets.inert=false;
+      if(controls?.toolbar)controls.toolbar.inert=false;
       globalThis.HonroRestJourney.nextStory(app);
     }
+    if(!view.hasAttribute('data-entry-reveal'))frames++;
     force=false;
     if(departure?.arrived){
       departure.shown=true;
@@ -559,7 +605,18 @@ export async function buildRestView(app,rest){
       }
     }
   }
-  raf=requestAnimationFrame(frame);
+  if(size){
+    const people=new Map(cast.map(([cls])=>[cls,document.createElement('button')]));
+    bind({people,talks:new Map()});
+    try{await frame(performance.now(),true);}
+    catch(error){
+      for(const resource of owned)resource.dispose();
+      mapView.release();speakerMark.remove();
+      throw error;
+    }
+    bind(null);
+    if(isCurrent()&&tavern)warmEntry().catch(()=>{});
+  }
 
   return {
     attach(parent,next,restControls){
@@ -567,6 +624,11 @@ export async function buildRestView(app,rest){
       parent.prepend(view);
       if(next==='maintenance'&&mode!==next){zoom=1;yaw=0;pitch=0;}
       mode=next;bind(restControls);width=0;force=true;
+      if(!mounted){
+        mounted=true;last=0;
+        document.addEventListener('visibilitychange',resumeClock);
+        raf=requestAnimationFrame(frame);
+      }
     },
     get released(){return !!mapView?.released;},
     depart(commit){
@@ -603,7 +665,8 @@ export async function buildRestView(app,rest){
       return true;
     },
     react(cls){const actor=active.get(cls);if(actor){actor.response=time;force=true;}},
-    stats(){return {...mapView.stats(),distance:departure?.distance,width,height,drawQuality,frame:departure?.frame};},
+    stats(){return {...mapView.stats(),distance:departure?.distance,width,height,drawQuality,frames,frameTime,submitTime,
+      revealTime,cameraZoom:camera.zoom,frame:departure?.frame};},
     refresh(){force=true;},
     get zoomLevel(){return zoom;},
     setZoom(next){zoom=THREE.MathUtils.clamp(next,.86,1.24);width=0;force=true;},
@@ -617,7 +680,7 @@ export async function buildRestView(app,rest){
       disposed=true;cancelAnimationFrame(raf);resetDeparture();
       active.get('archer')?.bow?.restore();
       document.removeEventListener('visibilitychange',resumeClock);
-      if(tavern&&app.screen!=='battle')updateTavernAudio(app);
+      if(mounted&&tavern&&app.screen!=='battle')updateTavernAudio(app);
       for(const resource of owned)resource.dispose();
       mapView.release();
       view.remove();

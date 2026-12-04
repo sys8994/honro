@@ -8,6 +8,7 @@ export function startDss(product){
   const root=document.getElementById('app');
   const packetUrl=new URL(document.documentElement.dataset.dssPacket,document.baseURI);
   let title,app,player,packet,generation=0,earlyIntent,hasOpened=false,departure=null;
+  let warmTitleRest=false;
   let releaseBoot;
   const firstFrame=new Promise(resolve=>{releaseBoot=resolve;});
 
@@ -24,12 +25,22 @@ export function startDss(product){
     const node=title.querySelector('.title-status');
     node.textContent=message;node.hidden=!message;
   }
+  function prefetchTavern(node){
+    if(!app||warmTitleRest||!hasOpened||departure||node.dataset.dssPhase!=='idle')return;
+    warmTitleRest=true;
+    const idle=globalThis.requestIdleCallback??(callback=>setTimeout(callback,0));
+    idle(()=>{
+      if(node!==title||!node.isConnected||departure){warmTitleRest=false;return;}
+      product.prefetchOpeningRest(app);
+    });
+  }
   function expose(node){
     if(node!==title||!node.isConnected||departure)return;
     const actions=node.querySelector('.title-actions');
     node.removeAttribute('aria-busy');actions.inert=false;actions.querySelectorAll('button').forEach(button=>{button.inert=false;});
     if(node.dataset.dssPhase==='reveal'||node.dataset.dssPhase==='return')node.dataset.dssPhase='idle';
     if(!performance.getEntriesByName('honro-title-menu').length)performance.mark('honro-title-menu');
+    prefetchTavern(node);
   }
   function reveal(node){
     const alreadyVisible=node.dataset.dssPhase!=='waiting';
@@ -145,6 +156,7 @@ export function startDss(product){
       }
     }
     performance.mark('honro-title-app');
+    prefetchTavern(next);
   };
 
   function owned(task){return departure===task&&title===task.title&&title.isConnected&&

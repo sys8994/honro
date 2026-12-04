@@ -5,7 +5,7 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {buildCore} from '../game/engine/build.mjs';
 import {modelFiles,projectAuthors} from '../shared/build.mjs';
-import {unpackJson} from '../shared/json-pool.mjs';
+import {packJson,unpackJson} from '../shared/json-pool.mjs';
 import {writeGenerated} from '../shared/write-generated.mjs';
 import {compileCampaignStills} from '../shared/campaign-stills/build.mjs';
 import {minify} from 'terser';
@@ -90,14 +90,30 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${actOne
   };
   const packets=['HONRO_BGM_TRACKS','HONRO_BGM_METADATA','HONRO_BGM_STAGES','HONRO_SKILL_ICON_MANIFEST',
     'HONRO_EQUIPMENT_ICONS','HONRO_BALANCE','HONRO_NARRATIVE_V0','HONRO_OPEN_STRUCTURES','narrative-data',
-    'HONRO_PORTRAIT_VARIANTS','HONRO_REST_BACKDROPS','HONRO_TIMELINE','HONRO_SKILL_AUDIO','HONRO_JOURNEY_MAPS'];
+    'HONRO_PORTRAIT_VARIANTS','HONRO_REST_BACKDROPS','HONRO_SKILL_AUDIO','HONRO_JOURNEY_MAPS'];
   const packetBodies=await Promise.all([gameArt,...packets.map(original)].map(read));
   // Inline the tiny native registration wrappers. Data URLs, asset hydration,
   // checksums and decoding still belong to the exact published native loader.
   const header=packetBodies[0].match(/^import\{loadData,loadProject\}from"\.\/(load-data\.[a-f0-9]+\.js)";/);
   if(!header||!packetBodies.every(body=>body.startsWith(header[0])))throw Error('Unexpected campaign packet loader');
-  const registrations=packetBodies.map(body=>'(async()=>{'+body.slice(header[0].length)+'})()');
-  const data=await emit('act1-data',`import{loadData,loadProject}from"../../web/runtime/${header[1]}";\nawait Promise.all([\n${registrations.join(',\n')}\n]);`);
+  // Keep the published compatibility tables, and compile the active catalogue
+  // directly from its source so a native release needs no legacy web rebuild.
+  const narrativeLoader=packetBodies[packets.indexOf('narrative-data')+1];
+  const narrativePath=narrativeLoader.match(/loadData\("(web\/data\/narrative-data\.[a-f0-9]+\.json)"/)?.[1];
+  if(!narrativePath)throw Error('Missing published narrative pool');
+  const narrative=unpackJson(JSON.parse(await read(narrativePath)));
+  narrative.HONRO_NARRATIVE_CATALOGUE=JSON.parse(await read('shared/data/narrative-current.json'));
+  const nativeNarrative=await emit('act1-narrative',JSON.stringify(packJson(narrative)),'json');
+  const registrations=packetBodies.map(body=>'(async()=>{'+body.slice(header[0].length).replace(narrativePath,nativeNarrative)+'})()');
+  const timeline=JSON.stringify(JSON.parse(await read('shared/data/timeline.json')));
+  const portraits=JSON.parse(await read('game/config/story-portraits.json'));
+  const nativePortraits=Object.entries(portraits).filter(([,entry])=>entry.image?.startsWith('topview/'));
+  const portraitBindings=await Promise.all(nativePortraits.map(async ([name,entry])=>{
+    const {image,...metadata}=entry;
+    await fs.access(path.join(root,image));
+    return `globalThis.HONRO_STORY_PORTRAITS[${JSON.stringify(name)}]={...${JSON.stringify(metadata)},src:new URL(${JSON.stringify('../../'+image)},import.meta.url).href};`;
+  }));
+  const data=await emit('act1-data',`import{loadData,loadProject}from"../../web/runtime/${header[1]}";\nglobalThis.HONRO_TIMELINE=${timeline};\nawait Promise.all([\n${registrations.join(',\n')}\n]);\n${portraitBindings.join('\n')}`);
   async function group(name,scripts){
     const parts=await Promise.all(scripts.map(read));
     const source=parts.map(part=>'(()=>{\n'+part+'\n})();').join('\n');
@@ -162,7 +178,7 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${actOne
   const publicHtml = await titleShell(manifest,'./',false,await buildDssScenery());
   await writeGenerated(path.join(root,'index.html'),publicHtml);
   await writeGenerated(path.join(here,'editor/playtest.html'),await titleShell(manifest,'../../',true));
-  const live = new Set([...modules,loader,project,training].map(file => path.basename(file)));
+  const live = new Set([...modules,loader,project,training,nativeNarrative].map(file => path.basename(file)));
   for (const file of prune ? await fs.readdir(out) : []) {
     if (/^(core|chapter|campaign-loader|act1-[a-z-]+|native-combat-feedback|native-profile-store|native-objectives|native-mission|native-main|native-field-ordered-(?:common|game)-\d+)\.[a-f0-9]{16}\.(?:mjs|json)$/.test(file) && !live.has(file)) await fs.unlink(path.join(out,file));
   }

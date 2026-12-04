@@ -26,13 +26,14 @@
         {"t": "06:30", "sat": 0.70, "mul": ["#8f8590", 0.24], "hor": ["#c98a6a", 0.18]}
       ]
     },
+    "yeonmok-night": {"fixed": {"sat": 0.46, "mul": ["#293d51", 0.64], "hor": null, "stars": 0.48}},
     "cave": {"fixed": {"sat": 0.55, "mul": ["#3b3e45", 0.28], "hor": null}}
   },
   "moons": {
     "act1": {"rise": "19:30", "set": "07:30", "phase": 0.72}
   },
   "stages": {
-    "1": {"day": 1, "start": "15:30", "end": "17:00", "endRound": 8, "profile": "default", "moon": "act1"},
+    "1": {"day": 1, "start": "22:00", "end": "22:35", "endRound": 8, "profile": "yeonmok-night", "moon": "act1"},
     "2": {"day": 1, "start": "17:20", "end": "18:30", "endRound": 8, "profile": "default", "moon": "act1"},
     "3": {"day": 1, "start": "18:50", "end": "20:00", "endRound": 8, "profile": "default", "moon": "act1"},
     "4": {"day": 2, "start": "05:20", "end": "07:00", "endRound": 8, "profile": "default", "moon": "act1"},
