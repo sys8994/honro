@@ -61,6 +61,7 @@ with sync_playwright() as playwright:
         press(page, '.ui2-rest-skip', args.portrait)
         assert scene.get_attribute('data-departing') is not None, 'A tap skipped the departure'
         box = page.locator('.ui2-rest-skip').bounding_box()
+        assert 0 <= box['y'] <= 24 and 0 <= width - box['x'] - box['width'] <= 24, box
         x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
         if args.portrait:
             touch = context.new_cdp_session(page)
@@ -89,10 +90,11 @@ with sync_playwright() as playwright:
       const e=HonroApp.engine;
       return {round:e.b.round,stage:e.b.honroStage,foot:e.actorWorld(e.active),
         sameCanvas:restCanvas===document.querySelector('.battle canvas.tv-world3d'),
+        savedSession:HonroApp.profile.honroBattle?.session===e.b.session,
         elapsedMs:Math.round(performance.now()-start),revision:e.b.tvElevationRevision};
     }""", start)
     assert page.evaluate("HonroApp.engine.b.tvCteCampaign === 'cte-act1'")
-    assert outcome['round'] == 1 and outcome['stage'] == 1 and outcome['sameCanvas'], outcome
+    assert outcome['round'] == 1 and outcome['stage'] == 1 and outcome['sameCanvas'] and outcome['savedSession'], outcome
     assert abs(outcome['foot']['x'] - 11.2) < .03 and abs(outcome['foot']['y'] - 46.8) < .03, outcome
     shot(page, args.out, 'entry')
     record_health(page, events)

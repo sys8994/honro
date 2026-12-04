@@ -262,11 +262,11 @@ const loader=G.HonroCampaignLoader;
 const inAct=id=>Number.isInteger(id)&&id>=1&&id<=10;
 const restartSavedBattle=new WeakSet();
 const compatibleSurface=(b,chapter)=>b.honroTopview===1&&matchesCteCampaignSave(b,chapter)&&!G.HonroCampaignMapRevision.obsolete(b);
-const needsPracticeField=id=>id===1&&campaignField(id);
 const journey=G.HonroJourneyContent, nativeNext=journey.next;
 journey.next=profile=>{const q=nativeNext(profile);return q&&inAct(q.stageId)?q:null;};
-G.HonroCampaignLoader={...loader,destination:profile=>Math.min(10,loader.destination(profile)),has:id=>inAct(id)&&
-  loaded.has(fieldKey(id,defaultVersion(id)))&&(!needsPracticeField(id)||loaded.has(fieldKey(id,practiceVersion)))&&loader.has(id),
+G.HonroCampaignLoader={...loader,destination:profile=>Math.min(10,loader.destination(profile)),has(id,mode){
+  return inAct(id)&&loaded.has(fieldKey(id,mode==='practice'?practiceVersion:defaultVersion(id)))&&loader.has(id);
+},
   prewarmNext(id){
     if(id<10){loader.prewarmNext(id);campaignPacket(id+1).catch(()=>{});}
   },
@@ -284,9 +284,9 @@ G.HonroCampaignLoader={...loader,destination:profile=>Math.min(10,loader.destina
     if(!compatibleSurface(b,chapter)){restartSavedBattle.add(b);return;}
     await loader.ensureBattleArt?.(b);
   },
-  async ensureStage(id){
+  async ensureStage(id,mode){
     if(!inAct(id))throw Error('탑뷰 1막의 마지막 장은 소단 — 놓지 못한 밤입니다.');
-    try{await Promise.all([loadField(id),loader.ensureStage(id),needsPracticeField(id)?loadField(id,practiceVersion):null]);}
+    try{await Promise.all([loadField(id,mode==='practice'?practiceVersion:defaultVersion(id)),loader.ensureStage(id)]);}
     catch(error){console.error(`[Topview chapter ${id} entry]`,error);throw error;}
   }
 };
@@ -621,7 +621,7 @@ product.configure=function(App) {
   P.launch=function(id=1,training=false,skill=null){
     if(product.cteEditorTest)return this.retry();
     if(!inAct(id)||training&&(id!==1||!product.world3d)){this.notify('탑뷰 1막은 소단의 동쪽 외문까지 이어집니다.');return;}
-    if(G.HonroCampaignEntry.defer(this,id,()=>this.launch(id,training,skill)))return;
+    if(G.HonroCampaignEntry.defer(this,id,()=>this.launch(id,training,skill),null,training?'practice':'campaign'))return;
     return launch.call(this,id,training,skill);
   };
   P.launchCteEditorTest=async function(){
@@ -657,7 +657,7 @@ product.configure=function(App) {
   P.startTraining=function(){
     if(!product.world3d){this.notify('허공터는 기본 Full 3D 주소에서 열 수 있습니다.');return;}
     if(!G.HonroSplitCampaign.allowLaunch(this,1,true))return;
-    if(G.HonroCampaignEntry.defer(this,1,()=>this.startTraining()))return;
+    if(G.HonroCampaignEntry.defer(this,1,()=>this.startTraining(),null,'practice'))return;
     return startTraining.call(this);
   };
   P.displayAngle=function(u){const a=u.angle*Math.PI/180,v=(this.scene?.directionProjection?.(u,bowPlane)||product.projection).forward(Math.cos(a),-Math.sin(a));return (Math.atan2(v.x,-v.y)*180/Math.PI+360)%360;};

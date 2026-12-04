@@ -24,9 +24,10 @@ function departureWords({boundary,discovery}){
   ];
 }
 
-function campfire(world,own,foot){
+function campfire(world,own,foot,scale=1){
   const hearth=new THREE.Group();
   hearth.position.set(foot.x,foot.z,foot.y);
+  hearth.scale.setScalar(scale);
   world.add(hearth);
   const stone=own(new THREE.DodecahedronGeometry(.145,0));
   const charcoal=own(new THREE.MeshStandardMaterial({color:0x413b30,roughness:.94}));
@@ -120,11 +121,13 @@ export async function buildRestView(app,rest){
   if(!view.isConnected){mapView.release();return null;}
   const {layout,renderer,group:world,actors}=mapView;
   const tavern=layout.rest.departure;
-  if(tavern)prewarmTavern(app);
+  const loader=globalThis.HonroCampaignLoader;
+  // Meet the native entry gate while the player is still in the tavern.
+  if(tavern){prewarmTavern(app);loader.ensureStage(stage).catch(()=>{});}
   const owned=[];
   const own=resource=>{owned.push(resource);return resource;};
   view.dataset.restLocation=layout.rest.id;
-  const fire=layout.rest.objects.campfire?null:campfire(world,own,layout.campfire);
+  const fire=layout.rest.objects.campfire?null:campfire(world,own,layout.campfire,tavern?.83:1);
   const markers=new Map();
   for(const role of ['practice','departure']){
     if(layout.rest.objects[role])continue;
@@ -161,23 +164,28 @@ export async function buildRestView(app,rest){
   let controls,mode='rest',raf,disposed=false,force=true,last=0,time=0,frames=0;
   let width=0,height=0,zoom=1,yaw=0,pitch=0,departure;
   let speaker,spokenAt=0;
-  const resumeClock=()=>{last=0;if(document.hidden&&tavern)updateTavernAudio(app,{stage:1,silent:true});};
+  const hushTavern=()=>updateTavernAudio(app,{stage,walking:!!departure&&!departure.arrived,battle:!!departure?.arrived,silent:true});
+  const resumeClock=()=>{last=0;if(document.hidden&&tavern)hushTavern();};
   document.addEventListener('visibilitychange',resumeClock);
 
-  function resetDeparture(handoff=false){
+  function resetDeparture(){
     if(!departure)return;
     departure.targets.inert=false;
     if(departure.toolbar)departure.toolbar.inert=false;
     const {entry,shadow,site}=active.get('archer');
-    entry.root.position.set(site.x,site.height,site.z);
-    shadow.position.set(site.x,site.height+.018,site.z);
-    departure.cancelHold();departure.skip.remove();departure.caption.remove();delete view.dataset.departing;
-    if(!handoff){
+    if(!mapView.released){
+      entry.root.position.set(site.x,site.height,site.z);
+      shadow.position.set(site.x,site.height+.018,site.z);
+    }
+    departure.cancelHold();departure.skip.remove();departure.caption.remove();departure.status.remove();
+    delete view.dataset.departing;
+    if(!departure.committed){
       app.tavernOpeningMusic=false;
       app.audio?.music?.sceneVolume(1);
       if(app.screen==='rest')app.updateAudio();
     }
     departure=null;
+    width=0;force=true;
   }
 
   function bind(restControls){
@@ -283,6 +291,48 @@ export async function buildRestView(app,rest){
     app.updateMusicLabel?.();
   }
 
+  function prepareBattle(attempt){
+    attempt.loading=true;
+    attempt.failed=false;
+    attempt.status.hidden=true;
+    loader.ensureStage(stage).then(()=>{attempt.loading=false;},()=>{
+      attempt.loading=false;
+      attempt.failed=true;
+    });
+  }
+
+  function arrive(skipped=false){
+    if(!departure||departure.arrived||document.hidden)return;
+    departure.arrived=true;
+    departure.skip.hidden=true;
+    departure.cancelHold();
+    departure.caption.hidden=true;
+    if(tavern){
+      if(skipped)updateTavernAudio(app,{stage,battle:true,skipped:true});
+      enterBattleMusic();
+    }
+  }
+
+  function keepArrival(now,elapsed,silent){
+    const {entry,shadow}=active.get('archer');
+    const {point,end}=departure;
+    entry.root.position.set(point.x,point.z,point.y);
+    entry.root.rotation.y=point.heading;
+    actors.setPose(entry,{clip:'Idle',phase:0,active:true},now/1000);
+    shadow.position.set(point.x,point.z+.018,point.y);
+    camera.position.copy(end.eye);camera.lookAt(end.target);camera.fov=end.fov;
+    camera.updateProjectionMatrix();camera.updateMatrixWorld();
+    departure.distance=departure.length;
+    departure.wait+=elapsed;
+    if(tavern)updateTavernAudio(app,{stage,battle:true,silent,now});
+    if(departure.failed||departure.loading&&departure.wait>=.7){
+      departure.status.hidden=false;
+      const label=departure.failed?'전장을 불러오지 못했습니다.':'전장을 준비하고 있습니다…';
+      if(departure.message.textContent!==label)departure.message.textContent=label;
+      departure.retry.hidden=!departure.failed;
+    }
+  }
+
   function followDeparture({point,distance,elapsed,dt,width,height}){
     const portrait=width<height,tail=distance>=departure.length-6.7;
     const lead=sampleDeparture(layout.route,distance+1.05,layout.floor);
@@ -314,14 +364,14 @@ export async function buildRestView(app,rest){
   }
 
   function frame(now){
-    if(disposed||mapView?.released)return;
+    if(disposed||mapView?.released||departure?.committed)return;
     raf=requestAnimationFrame(frame);
     if(document.hidden||!view.isConnected)return;
     const w=view.clientWidth,h=view.clientHeight;
     if(!w||!h)return;
     const resized=w!==width||h!==height;
     const silent=mode!=='rest'||app.modal.classList.contains('open');
-    if(silent&&tavern)updateTavernAudio(app,{stage:1,silent:true,walking:!!departure});
+    if(silent&&tavern)hushTavern();
     if(!force&&!resized&&(now-last<33||!departure&&!app.dialogue&&(reduced.matches||silent)))return;
     const elapsed=last?Math.min(.20,(now-last)/1000):0;
     time+=last?Math.min(.08,(now-last)/1000):0;last=now;
@@ -332,6 +382,8 @@ export async function buildRestView(app,rest){
       setCamera(w,h);
       if(departure)departure.end=mapView.entryLens(layout.route.at(-1),w,h);
     }
+    const wasAtArrival=departure?.shown;
+    if(departure&&!departure.arrived&&departure.elapsed+elapsed>=departure.duration)arrive();
     const t=reduced.matches?0:time;
     const dialogue=app.dialogue;
     const current=dialogue?.id==='rest-interlude-v1-1-tavern'?dialogue.index:null;
@@ -360,9 +412,12 @@ export async function buildRestView(app,rest){
       if(controls)anchorPerson(actor);
     }
     if(controls?.fire){const {x,y,z}=layout.campfire;anchor(controls.fire,x,z+.18,y);}
-    let look=0,discover=false,footSpeaker=current===1||current===2?host:
+    let look=0,discover=false,walkingFocus,footSpeaker=current===1||current===2?host:
       current===0||current===3?active.get('archer')?.entry:null;
-    if(departure){
+    if(departure?.arrived){
+      keepArrival(now,elapsed,silent);
+      look=1;discover=true;footSpeaker=null;
+    }else if(departure){
       const {route,floor}=layout,{entry,shadow,face,site}=active.get('archer');
       departure.elapsed+=elapsed;
       const walking=departure.elapsed-preparationSeconds;
@@ -410,12 +465,13 @@ export async function buildRestView(app,rest){
           fireDistance:Math.hypot(point.x-layout.campfire.x,point.y-layout.campfire.y),silent,now});
       }
       followDeparture({point,distance,elapsed:departure.elapsed,dt:elapsed,width:w,height:h});
+      if(distance>1&&distance<departure.length-1)walkingFocus=point;
       departure.distance=distance;
     }else if(tavern){
       updateTavernAudio(app,{stage:1,silent,now});
     }
     markSpeaker(footSpeaker);
-    mapView.render(camera,w,h,time,tavern?look:undefined,discover);
+    mapView.render(camera,w,h,time,tavern?look:undefined,discover,walkingFocus,elapsed);
     if(controls?.objects){
       controls.activateObjects();
       for(const [role,button] of controls.objects){
@@ -431,25 +487,15 @@ export async function buildRestView(app,rest){
       globalThis.HonroRestJourney.nextStory(app);
     }
     force=false;
-    if(departure&&departure.elapsed>=departure.duration)finishDeparture();
-  }
-  raf=requestAnimationFrame(frame);
-
-  function finishDeparture(skipped=false){
-    const commit=departure?.commit;
-    if(departure&&tavern){
-      enterBattleMusic();
-      if(skipped){
-        const {end}=departure;
-        camera.position.copy(end.eye);camera.lookAt(end.target);camera.fov=end.fov;
-        camera.updateProjectionMatrix();camera.updateMatrixWorld();
-        mapView.render(camera,width,height,time,1,true);
-        updateTavernAudio(app,{stage:1,battle:true});
+    if(departure?.arrived){
+      departure.shown=true;
+      if(wasAtArrival&&!silent&&!departure.loading&&!departure.failed&&app.screen==='rest'&&app.profile===departure.profile){
+        departure.committed=true;
+        departure.commit();
       }
     }
-    resetDeparture(true);
-    if(view.isConnected&&app.screen==='rest')commit?.();
   }
+  raf=requestAnimationFrame(frame);
 
   return {
     attach(parent,next,restControls){
@@ -467,16 +513,28 @@ export async function buildRestView(app,rest){
       const skip=document.createElement('button');
       skip.className='ui2-rest-skip';skip.textContent='건너뛰기';
       skip.title='2초간 누르면 출발 연출을 건너뜁니다';skip.type='button';
-      const cancelHold=bindHoldAction(skip,()=>finishDeparture(true));
+      const cancelHold=bindHoldAction(skip,()=>arrive(true));
       const caption=document.createElement('div');
       caption.className='ui2-rest-caption';caption.setAttribute('role','status');caption.hidden=true;
+      const status=document.createElement('aside'),message=document.createElement('span');
+      status.className='campaign-loading ui2-arrival-status';status.hidden=true;message.setAttribute('role','status');
+      const retry=document.createElement('button'),back=document.createElement('button');
+      retry.type=back.type='button';retry.textContent='다시 시도';back.textContent='주막으로 돌아가기';
+      retry.onclick=()=>prepareBattle(departure);
+      back.onclick=()=>{
+        resetDeparture();
+        requestAnimationFrame(()=>controls?.objects?.get('departure')?.focus({preventScroll:true}));
+      };
+      status.append(message,retry,back);
       const toolbar=view.closest('.rest-screen')?.querySelector('.rest-screen-controls');
-      departure={commit,skip,caption,toolbar,cancelHold,length,words:tavern?departureWords(tavern):[],
+      departure={commit,skip,caption,status,message,retry,toolbar,cancelHold,length,profile:app.profile,wait:0,
+        point:sampleDeparture(route,length,layout.floor),words:tavern?departureWords(tavern):[],
         targets:controls.targets,elapsed:0,duration:preparationSeconds+length/walkingSpeed,
         eye:camera.position.clone(),target:viewTarget.clone(),fov:camera.fov,end:mapView.entryLens(route.at(-1),width,height)};
       walkEye.copy(departure.eye);walkTarget.copy(departure.target);
       controls.targets.inert=true;if(toolbar)toolbar.inert=true;
-      view.dataset.departing='';view.parentElement.append(caption,skip);skip.focus({preventScroll:true});
+      view.dataset.departing='';view.parentElement.append(caption,skip,status);skip.focus({preventScroll:true});
+      prepareBattle(departure);
       last=performance.now();force=true;
       return true;
     },

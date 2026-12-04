@@ -110,8 +110,9 @@ export function footContact(app,actor,stepIndex,pan=0,gain=1){
   }
 }
 
-export function updateTavernAudio(app,{stage=0,distance=0,boundary=10.5,walking=false,fireDistance=0,battle=false,silent=false,now=performance.now()}={}){
+export function updateTavernAudio(app,{stage=0,distance=0,boundary=10.5,walking=false,fireDistance=0,battle=false,skipped=false,silent=false,now=performance.now()}={}){
   const s=session(app);
+  if(skipped)stopShort(s);
   if(stage!==1){
     if(s.state!=='off'){clearBeds(s);stopShort(s);s.state='off';s.cues.clear();s.time=0;s.lastMix=-Infinity;}
     return;

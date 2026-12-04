@@ -234,6 +234,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const actors=actorLibrary.create(group,terrain,projection);
       const battle={honroStage:map.meta.stage,round:1};
       const stillLook={reducedMotion:{matches:true}},arriving=[];
+      const walkingFocus={point:new THREE.Vector3(),floor:0,yaw:0};
       let discovery;
       world.add(group);
       for(const [x,y,z] of layout.rest.lamps??[]){
@@ -253,7 +254,14 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       screen.classList.add('ui2-rest-canvas');
       host.prepend(screen);
       const view={layout,group,actors,renderer,discovery,canvas:screen,released:false,
-        render(lens,w,h,time,blend,discover=false){
+        render(lens,w,h,time,blend,discover=false,walker,dt=0){
+          if(walker){
+            // Keep the actor readable when the walking camera passes behind a near bough.
+            walkingFocus.point.set(walker.x,walker.z+1.18,walker.y);
+            walkingFocus.floor=walker.z+.12;
+            walkingFocus.yaw=Math.atan2(lens.position.x-walker.x,lens.position.z-walker.y);
+            cutaway.update(lens.position,walkingFocus,1,.45,dt,stillLook.reducedMotion.matches);
+          }else cutaway.update(null,null);
           stillLook.tavernBlend=blend;
           for(const actor of arriving){
             actor.root.visible=discover;
@@ -281,6 +289,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
         release(handoff=false){
           if(view.released)return;
           view.released=true;
+          cutaway.update(null,null);
           actors.dispose();group.removeFromParent();sky.dispose();
           screen.classList.remove('ui2-rest-canvas');
           if(!handoff)screen.remove();

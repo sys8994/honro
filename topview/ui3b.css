@@ -1049,11 +1049,6 @@
 }
 [data-ui3b] .honro .tavern-arrival .story-actions button { min-block-size: 44px; padding: 4px 9px; }
 [data-ui3b] .honro .tavern-arrival .story-copy #story-line { margin-block: 4px; }
-[data-ui3b] .honro :is(#modal .dialog:is(:has(.menu-fixed),.journey-confirm,.maintenance-training-dialog,.result),
-  .rest-actions,.title-actions) button:not(.primary,.training-apply,[aria-pressed=true],.maintenance-tile) {
-  background: #292722 url('./assets/ui3b/key.webp') center / 100% 100%;
-  color: #e2d9bf;
-}
 [data-ui3b] .honro :is(.rest-actions,.title-actions,.journey-detail,.maintenance-training-dialog) button {
   min-block-size: 44px;
 }

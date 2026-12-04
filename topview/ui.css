@@ -116,8 +116,8 @@ html:is([data-ui-coarse],[data-ui-touch=true]) .ui1-hint span:first-child{displa
 [data-honro-ui] .honro #app .journey-screen{background:#131815;color:var(--paper)}
 [data-honro-ui] .honro #app .journey-screen>.top{background:#1b211b;border-color:#6c6449}
 [data-honro-ui] .honro #app .journey-screen .journey-acts{background:#1d231b;border-color:#655e45}
-[data-honro-ui] .honro #app .journey-acts button{border-radius:0!important;background:#21281e!important;color:var(--paper)!important}
-[data-honro-ui] .honro #app .journey-acts button[aria-pressed=true]{background:#433b2b!important;border-block-end-color:#c7ac71!important}
+[data-honro-ui]:not([data-ui3b]) .honro #app .journey-acts button{border-radius:0;background:#21281e;color:var(--paper)}
+[data-honro-ui]:not([data-ui3b]) .honro #app .journey-acts button[aria-pressed=true]{background:#433b2b;border-block-end-color:#c7ac71}
 [data-honro-ui] .honro #app .journey-detail{
   background:#201f18;color:var(--paper);border-block-start:2px solid #81734f;
   padding:max(9px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-right));gap:8px 16px
