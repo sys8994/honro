@@ -119,12 +119,15 @@ export function placeMapRest(packet,spatial,classes){
   const actors=new Map();
   if(route&&classes.includes('archer'))actors.set('archer',requireSite(findSite(rest.route[0],0,0,.28,[samples[0]]),'departure actor'));
   const innkeeper=rest.innkeeper&&requireSite(findSite(rest.innkeeper,0,0,.22,[samples[0]]),'innkeeper');
-  let tavernSeat;
+  let tavernSeat,tavernDaybed;
   if(innkeeper&&actors.has('archer')){
     const daybed=packet.placements.find(row=>row.id==='rest-01-platform'&&row.asset==='tavern-daybed');
     if(daybed){
       const foot=floor(daybed.x-1.10,daybed.y-.04);
-      if(foot&&dryFoot(foot,.28))tavernSeat={x:foot.x,y:foot.y,z:foot.z};
+      if(foot&&dryFoot(foot,.28)){
+        tavernSeat={x:foot.x,y:foot.y,z:foot.z};
+        tavernDaybed=daybed;
+      }
     }
   }
   for(const [role,foot] of Object.entries(rest.objects)){
@@ -153,7 +156,7 @@ export function placeMapRest(packet,spatial,classes){
   }
   const practice=object('practice',-1.95,.48,.36);
   const departure=object('departure',1.9,.6,.32);
-  return {rest,actors,forward,campfire,practice,departure,innkeeper,tavernSeat,route,floor};
+  return {rest,actors,forward,campfire,practice,departure,innkeeper,tavernSeat,tavernDaybed,route,floor};
 }
 
 export function sampleDeparture(route,meters,floor){

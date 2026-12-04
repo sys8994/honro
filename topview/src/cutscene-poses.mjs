@@ -45,21 +45,27 @@ function aimBone(bone,current,target){
   bone.updateWorldMatrix(false,true);
 }
 
-function placeWrist(arm,elbow,hand,wristTarget,pole){
+export function placeWrist(arm,elbow,hand,wristTarget,pole){
   const palm=point(hand),wristRotation=rotation(hand);
   const forearmLength=palm.distanceTo(point(elbow)),upperLength=point(elbow).distanceTo(point(arm));
   const start=point(arm),line=wristTarget.clone().sub(start);
-  const reach=Math.min(line.length(),upperLength+forearmLength-.003);
-  if(reach<.003)return;
+  if(line.lengthSq()<.000009)return;
+  const reach=THREE.MathUtils.clamp(line.length(),Math.abs(upperLength-forearmLength)+.003,upperLength+forearmLength-.003);
   line.normalize();
   const projection=(upperLength**2-forearmLength**2+reach**2)/(2*reach);
   const bend=Math.sqrt(Math.max(0,upperLength**2-projection**2));
-  pole.addScaledVector(line,-pole.dot(line)).normalize();
+  pole.addScaledVector(line,-pole.dot(line));
+  if(pole.lengthSq()<.00001){
+    pole.copy(point(elbow).sub(start));
+    pole.addScaledVector(line,-pole.dot(line));
+  }
+  pole.normalize();
   const joint=start.clone().addScaledVector(line,projection).addScaledVector(pole,bend);
   aimBone(arm,point(elbow).sub(start),joint.sub(start));
   const hinge=point(elbow);
   aimBone(elbow,point(hand).sub(hinge),start.addScaledVector(line,reach).sub(hinge));
   hand.quaternion.copy(rotation(hand.parent).invert().multiply(wristRotation));
+  hand.updateWorldMatrix(false,true);
 }
 
 // Keep the draw hand outside the rib cage. The left arm follows the riser,

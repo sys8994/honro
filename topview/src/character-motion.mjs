@@ -8,6 +8,11 @@ const speed={seolo:2.71,damheo:2.45,hwigyeom:2.70,sodan:2.68};
 const partyStride={seolo:1.46,damheo:1.72,hwigyeom:1.78,sodan:1.74};
 const patternClips={release:'Attack',merge:'Attack',link:'Attack',recover:'Recover'};
 const wrap=value=>((value%1)+1)%1;
+const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
+const phaseDelta=(from,to)=>wrap(to-from+.5)-.5;
+const turnDelta=(from,to)=>phaseDelta(from/(2*Math.PI),to/(2*Math.PI))*2*Math.PI;
+const groundedPoses=new Set(['idle','walk']);
+const minVerticalSpeed=.12,hardLandingSpeed=4.5;
 export const yaw=bearing=>{
   const theta=bearing*Math.PI/4,x=Math.sin(theta),y=2*Math.cos(theta);
   return Math.atan2(y-x,y+x);
@@ -32,7 +37,114 @@ export class ActorMotion {
     this.motions=new WeakMap();
   }
 
-  strideMeters(kind){return partyStride[kind]??this.manifest[kind].strideM??1.2;}
+  locomotion(kind){
+    const authored=kind==='seolo'&&this.manifest[kind].locomotion;
+    return authored?.version===1&&authored.strideM>0&&authored.start?.travelM>0&&
+      Number.isFinite(authored.start.walkPhase)?authored:null;
+  }
+
+  strideMeters(kind){return this.locomotion(kind)?.strideM??partyStride[kind]??this.manifest[kind].strideM??1.2;}
+
+  seoloPose(u,state,authored,clips,wanted,motion,seconds,travel,world,yaw){
+    const dt=seconds-(state.seconds??seconds),height=world?.atWorld?.z;
+    const airborne=!!u.airborne,enteredAir=airborne&&!state.airborne;
+    const priorVelocity=state.verticalVelocity;
+    const sampled=state.airborne&&airborne&&dt>.001&&dt<.15&&Number.isFinite(height)&&
+      Number.isFinite(state.height)?(height-state.height)/dt:undefined;
+    const verticalVelocity=Number.isFinite(world?.verticalVelocity)?world.verticalVelocity:sampled;
+    const falling=verticalVelocity<-minVerticalSpeed;
+    // Existing landing and descent signals distinguish contact from air-state resets.
+    const landed=!airborne&&state.airborne&&u.landing>0&&priorVelocity<-minVerticalSpeed;
+    Object.assign(state,{seconds,height,airborne,verticalVelocity});
+    if(travel>0&&wanted==='walk')state.travelAt=seconds;
+    if(motion||!groundedPoses.has(wanted)){
+      state.clip=null;
+      state.facing=yaw;
+      return null;
+    }
+
+    let phase;
+    const enter=clip=>{state.clip=clip;state.at=seconds;};
+    const elapsed=()=>seconds-state.at;
+    if(airborne){
+      if(enteredAir&&u.jumping&&verticalVelocity>minVerticalSpeed&&clips.JumpStart)enter('JumpStart');
+      if(state.clip!=='JumpStart'||elapsed()>=clips.JumpStart||falling){
+        const clip=(falling&&clips.Fall?'Fall':null)??(clips.AirLoop?'AirLoop':clips.Fall?'Fall':'Idle');
+        if(state.clip!==clip)enter(clip);
+      }
+      state.facing=yaw;
+      phase=state.clip==='AirLoop'||state.clip==='Idle'?wrap(elapsed()/clips[state.clip]):clamp(elapsed()/clips[state.clip],0,1);
+      return {clip:state.clip,phase};
+    }
+
+    if(landed){
+      // Screen presentation only. Impact speed comes from the existing body flight.
+      const clip=(priorVelocity<=-hardLandingSpeed&&clips.LandHard?'LandHard':null)??(clips.LandSoft?'LandSoft':clips.LandHard?'LandHard':null);
+      if(clip)enter(clip);
+    }
+    const landing=state.clip==='LandSoft'||state.clip==='LandHard';
+    const walking=wanted==='walk'&&(travel>0||seconds-(state.travelAt??-Infinity)<.075);
+    if(landing&&elapsed()<clips[state.clip]&&!walking){
+      phase=elapsed()/clips[state.clip];
+    }else if(walking){
+      if(state.clip==='Walk'){
+        state.walkPhase=wrap(state.walkPhase+travel/authored.strideM);
+      }else if(state.clip?.startsWith('Stop')&&elapsed()<clips[state.clip]){
+        enter('Walk');
+        state.walkPhase=wrap(state.walkPhase+travel/authored.strideM);
+      }else{
+        if(state.clip!=='Start'){
+          enter('Start');
+          state.startDistance=0;
+        }
+        state.startDistance+=travel;
+        phase=clamp(state.startDistance/authored.start.travelM,0,1);
+        state.walkPhase=authored.start.walkPhase*phase;
+        if(phase===1||!clips.Start){
+          enter('Walk');
+          state.walkPhase=wrap(authored.start.walkPhase+Math.max(0,state.startDistance-authored.start.travelM)/authored.strideM);
+        }
+      }
+      if(state.clip==='Walk')phase=state.walkPhase;
+    }else{
+      if(state.clip==='Walk'||state.clip==='Start'){
+        const stop=authored.stops?.reduce((nearest,candidate)=>{
+          if(!clips[candidate.clip])return nearest;
+          return !nearest||Math.abs(phaseDelta(candidate.walkPhase,state.walkPhase))<
+            Math.abs(phaseDelta(nearest.walkPhase,state.walkPhase))?candidate:nearest;
+        },null);
+        enter(stop?.clip??(clips.Stop?'Stop':'Idle'));
+      }
+      if(state.clip?.startsWith('Stop')&&elapsed()<clips[state.clip]){
+        phase=elapsed()/clips[state.clip];
+      }else{
+        if(state.facing===undefined)state.facing=yaw;
+        if(state.turnClip&&state.clip===state.turnClip&&elapsed()>=clips[state.turnClip]){
+          state.facing=state.turnTo;
+          enter('Idle');
+        }
+        const arc=turnDelta(state.facing,yaw);
+        const turn=arc<0?(authored.turn?.left??'TurnLeft'):(authored.turn?.right??'TurnRight');
+        if((!state.turnClip||state.clip!==state.turnClip)&&Math.abs(arc)>.49&&(clips[turn]||clips.Turn)){
+          state.turnClip=clips[turn]?turn:'Turn';
+          state.turnFrom=state.facing;
+          state.turnTo=state.facing+arc;
+          enter(state.turnClip);
+        }
+        if(state.turnClip&&state.clip===state.turnClip){
+          phase=clamp(elapsed()/clips[state.clip],0,1);
+          state.facing=state.turnFrom+(state.turnTo-state.turnFrom)*phase*phase*(3-2*phase);
+          return {clip:state.clip,phase,visualYaw:state.facing,footContact:true};
+        }
+        if(state.clip!=='Idle')enter('Idle');
+        phase=wrap(elapsed()/clips.Idle);
+      }
+    }
+    state.facing??=yaw;
+    const maxTurn=Math.min(Math.max(dt,0),.1)*16;
+    state.facing+=clamp(turnDelta(state.facing,yaw),-maxTurn,maxTurn);
+    return {clip:state.clip,phase,visualYaw:state.facing,footContact:true};
+  }
 
   recordMotion(scene,event){
     const launch=event.type==='topviewActorLaunch';
@@ -41,11 +153,15 @@ export class ActorMotion {
     let signals=this.motions.get(scene);
     if(!signals){signals=new Map();this.motions.set(scene,signals);}
     const actor=scene.lastEngine?.unit(event.id),foot=actor&&center(actor);
-    const heading=foot&&Number.isFinite(event.x)&&Number.isFinite(event.y)?{x:event.x-foot.x,y:event.y-foot.y}:null;
-    signals.set(event.id,{name,heading,launch,executed:event.executed,at:performance.now()/1000});
+    const projectile=actor&&kindOf(actor)==='seolo'?event.projectile:null;
+    const heading=projectile&&Math.hypot(projectile.vx,projectile.vy)>1e-6?{x:projectile.vx,y:projectile.vy}:
+      foot&&Number.isFinite(event.x)&&Number.isFinite(event.y)?{x:event.x-foot.x,y:event.y-foot.y}:null;
+    signals.set(event.id,{name,heading,launch,projectile,executed:event.executed,at:performance.now()/1000});
   }
 
-  player(u,kind,projection,seconds,charging,active,motion,unitsPerMeter=0){
+  // World context is presentation-only: root heading, engine XYZ foot position and
+  // vertical velocity (m/s) from an existing airborne body flight when available.
+  player(u,kind,projection,seconds,charging,active,motion,unitsPerMeter=0,world){
     const pose=poseOf(u,charging,active===u.id),clips=this.manifest[kind].clips;
     const warning=u.side===1?u.honroMonsterWindup:null;
     const wanted=pose==='dead'||pose==='hurt'?pose:warning?'prepare':pose;
@@ -58,6 +174,17 @@ export class ActorMotion {
     const step=wrap(walk/strideLength);
     const state=last?.wanted===wanted?last:{wanted,at:seconds,stride,walk,stepAt:last?.step??step};
     state.stride=stride;state.walk=walk;
+    const authored=this.locomotion(kind);
+    let locomotion;
+    if(authored){
+      state.seolo=last?.seolo??{};
+      const before=state.seolo.atWorld,at=world?.atWorld;
+      let travel=walk-(last?.walk??0);
+      if(unitsPerMeter)travel=advance/unitsPerMeter;
+      else if(advance>0&&before&&at)travel=Math.hypot(at.x-before.x,at.y-before.y);
+      state.seolo.atWorld=at;
+      locomotion=this.seoloPose(u,state.seolo,authored,clips,wanted,motion,seconds,travel,world,world?.yaw??Math.atan2(h.x,h.y));
+    }
     this.playerState.set(u.id,state);
     let elapsed=seconds-state.at,clip='Idle',phase=wrap(seconds/clips.Idle);
     if(wanted==='prepare'){
@@ -71,6 +198,8 @@ export class ActorMotion {
       else{clip=action;phase=1;}
     }else if(wanted==='hurt'||wanted==='dead'){
       clip=wanted==='hurt'?'Hurt':'Death';phase=Math.min(1,elapsed/(clips[clip]??1));
+    }else if(locomotion){
+      ({clip,phase}=locomotion);
     }else if(wanted==='walk'){
       if(elapsed<(clips.Start??0)){clip='Start';phase=elapsed/clips.Start;}
       else{
@@ -85,7 +214,8 @@ export class ActorMotion {
     }
     if(motion&&!warning&&wanted!=='hurt'&&wanted!=='dead')({name:clip,phase}=motion);
     if(!Object.hasOwn(clips,clip)){clip='Idle';phase=0;}
-    return {id:u.id,kind,clip,phase,yaw:yaw(bearing),active:u.id===active};
+    return {id:u.id,kind,clip,phase,yaw:yaw(bearing),active:u.id===active,
+      ...(locomotion?{visualYaw:locomotion.visualYaw,footContact:locomotion.footContact}:null)};
   }
 
   creature(u,kind,projection,seconds,active,motion){
@@ -134,13 +264,13 @@ export class ActorMotion {
       // A slow frame can outlast the flight. Submit its release pose once,
       // within the existing recovery window, before advancing to recovery.
       if(!rendered&&elapsed<duration+(clips.Recover??0)){
-        return {name,phase:Math.min(.52,elapsed/duration),heading:event.heading};
+        return {name,phase:Math.min(.52,elapsed/duration),heading:event.heading,projectile:event.projectile};
       }
     }
-    if(elapsed<duration)return {name,phase:elapsed/duration,heading:event.heading};
+    if(elapsed<duration)return {name,phase:elapsed/duration,heading:event.heading,projectile:event.projectile};
     if(event.name==='Attack'&&clips.Recover){
       const phase=(elapsed-duration)/clips.Recover;
-      if(phase<1||u.anim>.13)return {name:'Recover',phase:Math.min(phase,1),heading:event.heading};
+      if(phase<1||u.anim>.13)return {name:'Recover',phase:Math.min(phase,1),heading:event.heading,projectile:event.projectile};
     }
     signals.delete(u.id);
     return null;

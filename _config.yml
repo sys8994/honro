@@ -53,6 +53,7 @@ exclude:
   - tools/actor-forge
   # Jekyll 3 also compares prefixes: the bare directory name matches .html.
   - tools/character-catalog/**
+  - tools/character-pipeline
   - tools/environment
   - tools/fonts
   - tools/intent-pipeline

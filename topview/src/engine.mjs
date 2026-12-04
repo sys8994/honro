@@ -228,8 +228,14 @@ export function spatialEngine(C,space,projection,world) {
         delete this.active.tvPath;
         if(globalThis.HonroApp?.engine===this)globalThis.HonroTopview.cancelFieldMove?.();
       }
-      if(ok&&owner&&this.b.shot!==priorShot&&this.b.projectiles.some(p=>p.owner===owner.id&&p.shot===this.b.shot)){
-        this.emit('topviewActorLaunch',{id:owner.id});
+      if(ok&&owner&&this.b.shot!==priorShot){
+        const shots=this.b.projectiles.filter(p=>p.owner===owner.id&&p.shot===this.b.shot);
+        if(shots.length){
+          // The center projectile is also the exact bearing of an aimed spread.
+          const shot=shots[Math.floor(shots.length/2)],at=shot.xyz;
+          const projectile=at&&{id:shot.id,shot:shot.shot,x:at.x,y:at.y,z:at.z,vx:at.vx,vy:at.vy,vz:at.vz};
+          this.emit('topviewActorLaunch',{id:owner.id,projectile});
+        }
       }
       return ok;
     }

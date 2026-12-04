@@ -2,6 +2,8 @@ import {THREE} from '../characters/world-api.mjs';
 import {setCutscenePose,steadyWalk} from './cutscene-poses.mjs';
 import {tavernAmbience} from './ui2-rest-audio.mjs';
 import {restFov,restObjectHeight,sampleDeparture} from './rest-layout.mjs';
+import {createSeoloRestBow} from './seolo-rest-bow.mjs';
+import {applySeoloFootContact,restoreSeoloFootContact} from './seolo-foot-contact.mjs';
 
 const actorSites={
   archer:{kind:'seolo',phase:.13},
@@ -111,6 +113,11 @@ export async function buildRestView(app,rest){
   if(!mapView)throw Error('Missing campaign rest location for chapter '+stage);
   if(!view.isConnected){mapView.release();return null;}
   const {layout,renderer,group:world,actors}=mapView;
+  const locomotion=actors.locomotion('seolo');
+  const walkSupport=(x,y,ceiling)=>{
+    const support=layout.floor(x,y);
+    return support?.z<=ceiling?support:null;
+  };
   const ambience=layout.innkeeper&&tavernAmbience(app.audio);
   const owned=[];
   const own=resource=>{owned.push(resource);return resource;};
@@ -146,8 +153,9 @@ export async function buildRestView(app,rest){
   const shadeGeo=own(new THREE.PlaneGeometry(1.18,.87).rotateX(-Math.PI/2));
   const shadeMat=own(new THREE.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false}));
   let controls,mode='rest',raf,disposed=false,force=true,last=0,time=0,frames=0;
-  let width=0,height=0,zoom=1,yaw=0,pitch=0,departure;
+  let width=0,height=0,zoom=1,yaw=0,pitch=0,departure,bowTime=0;
   let speaker,spokenAt=0;
+  const bowRestTime=()=>reduced.matches?Infinity:bowTime;
   const resumeClock=()=>{last=0;if(document.hidden)ambience?.update(0,true);};
   document.addEventListener('visibilitychange',resumeClock);
 
@@ -155,7 +163,9 @@ export async function buildRestView(app,rest){
     if(!departure)return;
     departure.targets.inert=false;
     if(departure.toolbar)departure.toolbar.inert=false;
-    const {entry,shadow,site}=active.get('archer');
+    const {entry,shadow,site,bow}=active.get('archer');
+    bow?.restore();
+    restoreSeoloFootContact(entry);
     entry.root.position.set(site.x,site.height,site.z);
     shadow.position.set(site.x,site.height+.018,site.z);
     departure.skip.remove();departure.caption.remove();delete view.dataset.departing;
@@ -260,6 +270,7 @@ export async function buildRestView(app,rest){
     ambience?.update(Math.max(0,(departure?.elapsed??0)-preparationSeconds)*walkingSpeed,silent);
     if(!force&&!resized&&(now-last<33||!departure&&!app.dialogue&&(reduced.matches||silent)))return;
     const elapsed=last?(now-last)/1000:0;
+    if(!departure)bowTime+=elapsed;
     time+=last?Math.min(.08,(now-last)/1000):0;last=now;
     if(resized){
       width=w;height=h;
@@ -282,6 +293,7 @@ export async function buildRestView(app,rest){
     for(const actor of active.values()){
       const {entry,site,head,face,response,button,talk}=actor;
       if(departure&&actor===active.get('archer'))continue;
+      actor.bow?.restore();
       if(head&&actor.baseHead)head.quaternion.copy(actor.baseHead);
       entry.root.position.y=site.height;
       const phase=((site.seated?0:t)/entry.model.clips.get('Idle').duration+site.phase)%1;
@@ -289,7 +301,12 @@ export async function buildRestView(app,rest){
       const beat=reduced.matches?0:Math.sin(Math.PI*THREE.MathUtils.clamp((time-response)/1.55,0,1));
       entry.root.rotation.y=site.seated?face:face*(1-.66*beat)+.07*Math.sin(t*.47+site.phase*3);
       if(head){actor.baseHead??=head.quaternion.clone();actor.baseHead.copy(head.quaternion);head.rotateX(.075*beat);}
-      if(site.seated)setCutscenePose(entry,'resolve',current===0||current===3?.32:0,1,true);
+      if(site.seated){
+        if(actor.bow===undefined)actor.bow=createSeoloRestBow(entry,layout.floor,layout.tavernDaybed);
+        actor.bow?.sample();
+        setCutscenePose(entry,'resolve',current===0||current===3?.32:0,1,true);
+        actor.bow?.place(bowRestTime());
+      }
       const selected=mode==='maintenance'&&button.getAttribute('aria-pressed')==='true';
       const hover=controls&&(button.matches(':hover,:focus-visible')||talk?.matches(':hover,:focus-visible'));
       actors.setFeedback(entry,selected?'selected':hover?'hover':null);
@@ -297,7 +314,7 @@ export async function buildRestView(app,rest){
     }
     if(controls?.fire){const {x,y,z}=layout.campfire;anchor(controls.fire,x,z+.18,y);}
     if(departure){
-      const {route,floor}=layout,{entry,shadow,face,site}=active.get('archer');
+      const {route,floor}=layout,{entry,shadow,face,site,bow}=active.get('archer');
       departure.elapsed+=elapsed;
       const walking=departure.elapsed-preparationSeconds;
       const distance=Math.max(0,walking)*walkingSpeed;
@@ -319,11 +336,17 @@ export async function buildRestView(app,rest){
       entry.root.rotation.y=face+Math.atan2(Math.sin(heading-face),Math.cos(heading-face))*turn;
       const stride=actors.strideMeters('seolo');
       const cover=distance+step*fromSeat;
-      actors.setPose(entry,{clip:cover>0?'Walk':'Idle',phase:cover>0?(cover/stride)%1:.13,active:true},now/1000);
+      const subject={clip:cover>0?'Walk':'Idle',phase:cover>0?(cover/stride)%1:.13,active:true,footContact:true};
+      bow?.restore();
+      actors.setPose(entry,subject,now/1000);
+      bow?.sample();
       if(walking<=0){
         const gesture=Math.sin(Math.PI*THREE.MathUtils.clamp((departure.elapsed-.52)/.9,0,1));
         setCutscenePose(entry,departure.elapsed<1?'reach':'bowHead',gesture*.65,site.seated?1-rise:0,true);
-      }else steadyWalk(entry);
+      }
+      if(cover>0&&locomotion?.contacts?.Walk)applySeoloFootContact(entry,subject,locomotion,now/1000,walkSupport);
+      else if(walking>0)steadyWalk(entry);
+      bow?.place(departure.elapsed,preparationSeconds,departure.bowRestTime);
       shadow.position.set(point.x,point.z+.018,point.y);
       const line=departureLines.find(([start,end])=>walking>=start&&walking<end);
       if(line!==departure.line){
@@ -385,7 +408,7 @@ export async function buildRestView(app,rest){
       caption.className='ui2-rest-caption';caption.setAttribute('role','status');caption.hidden=true;
       const toolbar=view.closest('.rest-screen')?.querySelector('.rest-screen-controls');
       departure={commit,skip,caption,toolbar,targets:controls.targets,elapsed:0,duration:preparationSeconds+length/walkingSpeed,
-        eye:camera.position.clone(),target:viewTarget.clone(),fov:camera.fov,end:mapView.entryLens(route.at(-1),width,height)};
+        eye:camera.position.clone(),target:viewTarget.clone(),fov:camera.fov,end:mapView.entryLens(route.at(-1),width,height),bowRestTime:bowRestTime()};
       controls.targets.inert=true;if(toolbar)toolbar.inert=true;
       view.dataset.departing='';view.parentElement.append(caption,skip);skip.focus({preventScroll:true});
       last=performance.now();force=true;
@@ -403,6 +426,7 @@ export async function buildRestView(app,rest){
     zoom(delta){this.setZoom(zoom*Math.exp(-delta*.001));},
     dispose(){
       disposed=true;cancelAnimationFrame(raf);resetDeparture();
+      active.get('archer')?.bow?.restore();
       document.removeEventListener('visibilitychange',resumeClock);
       ambience?.stop();
       for(const resource of owned)resource.dispose();

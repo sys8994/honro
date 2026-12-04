@@ -5,6 +5,8 @@ import {ActorMotion,kindOf,playable,visualHeading} from './character-motion.mjs'
 import {actorBody} from './body.mjs';
 import {center} from './terrain.mjs';
 import {actorFinish} from './world3d-object-art.mjs';
+import {poseSeoloAim,restoreSeoloAim,seoloAimDirection,seoloLaunchDirection} from './seolo-archery.mjs';
+import {applySeoloFootContact,restoreSeoloFootContact} from './seolo-foot-contact.mjs';
 
 const pixelsPerMetre=40;
 const chapterModels=['seolo','damheo','hwigyeom','sodan','hound','boar','stag','crow','bat','ghost','woodcutter'];
@@ -29,7 +31,7 @@ export function modelKind(unit,battle){
   }
   return campaignModels[unit.id]??kindOf(unit);
 }
-const loop=name=>name==='Idle'||name==='Walk';
+const loop=name=>name==='Idle'||name==='Walk'||name==='Run'||name==='AirLoop';
 const aimDrawStart={seolo:.61,damheo:.80,hwigyeom:.80,sodan:.80};
 const chargeTicks=12,chargeAxis=new THREE.Vector3(0,0,1),fullChargeColor=new THREE.Color('#fff3c5');
 
@@ -48,14 +50,16 @@ function chargeIndicator(){
 
 export async function loadWorldActors(base, art, initialModels=chapterModels, stage){
   const assets=new URL('assets/characters3d/',base);
-  const response=await fetch(new URL('manifest.json',assets));
+  const response=await fetch(new URL('manifest.json',assets),{cache:'no-cache'});
   if(!response.ok)throw Error('3D world character manifest '+response.status);
   const manifest=await response.json();
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), models=new Map(), pending=new Map();
   function load(kind){
     if(pending.has(kind))return pending.get(kind);
     const root=staticModels.has(kind)?new URL('assets/world3d/act1/',base):assets;
-    const task=loader.loadAsync(new URL((kind==='funeral_bier'?'funeral-bier':kind)+'.glb',root).href).then(model=>{
+    const resource=new URL((kind==='funeral_bier'?'funeral-bier':kind)+'.glb',root);
+    if(kind==='seolo'&&manifest.seolo?.glbSha256)resource.searchParams.set('v',manifest.seolo.glbSha256.slice(0,12));
+    const task=loader.loadAsync(resource.href).then(model=>{
       if(art?.finish)actorFinish(model.scene,kind);
       if(staticModels.has(kind)){
         model.animations=[new THREE.AnimationClip('Idle',1,[])];
@@ -114,6 +118,11 @@ class WorldActors extends ActorMotion {
     this.group.add(root);
     const entry={root,kind,meshes,mixer:new THREE.AnimationMixer(rig),rig,model,
       foot:new THREE.Vector3(),pickBounds:new THREE.Box3(),stagger:[...unit.id].reduce((n,c)=>(n*31+c.charCodeAt(0))%997,0)/997};
+    if(this.manifest[kind].archery?.version===1){
+      entry.poseNodes=[];
+      entry.heldArrowMesh=rig.getObjectByName('SeoloArrow');
+      rig.traverse(node=>{if(node.isBone)entry.poseNodes.push(node);});
+    }
     this.entries.set(unit.id,entry);
     return entry;
   }
@@ -144,9 +153,22 @@ class WorldActors extends ActorMotion {
   }
 
   setPose(entry,subject,seconds){
-    restoreCutscenePose(entry);
     const clip=entry.model.clips.get(subject.clip)??entry.model.clips.get('Idle');
     const swapped=entry.clip!==clip;
+    if(entry.poseNodes&&swapped&&entry.sample?.sampledAt>=seconds-.25){
+      // Capture the actual displayed pose, including IK or an interrupted blend.
+      const from=entry.poseNodes.map(node=>[node,node.position.clone(),node.quaternion.clone(),node.scale.clone()]);
+      const duration=clip.name==='Release'?.06:clip.name==='Hurt'||clip.name==='Death'?.08:.13;
+      entry.poseTransition={from,at:seconds,duration};
+    }
+    restoreSeoloFootContact(entry);
+    restoreSeoloAim(entry);
+    restoreCutscenePose(entry);
+    if(entry.heldArrowMesh)entry.heldArrowMesh.visible=false;
+    if(entry.poseRestore){
+      for(const [node,p,q,s] of entry.poseRestore){node.position.copy(p);node.quaternion.copy(q);node.scale.copy(s);}
+      entry.poseRestore=null;
+    }
     if(swapped){
       entry.action?.stop();
       entry.action=entry.mixer.clipAction(clip).reset().setLoop(loop(clip.name)?THREE.LoopRepeat:THREE.LoopOnce,Infinity).play();
@@ -155,9 +177,20 @@ class WorldActors extends ActorMotion {
     // Exact phases keep stride and launch poses in lockstep with battle events.
     // An idle model outside the active turn does not need a full device tick rate.
     const tick=clip.name==='Idle'&&!subject.active?Math.floor(seconds*18+entry.stagger):null;
-    if(!swapped&&tick!==null&&tick===entry.tick&&entry.sample)return;
+    if(!swapped&&tick!==null&&tick===entry.tick&&entry.sample&&!entry.poseTransition)return;
     entry.action.time=clip.duration*Math.max(0,Math.min(.999999,subject.phase));
     entry.mixer.update(0);
+    if(entry.poseTransition){
+      const {from,at,duration}=entry.poseTransition;
+      const blend=THREE.MathUtils.smoothstep(seconds-at,0,duration);
+      if(blend>=1)entry.poseTransition=null;
+      else{
+        entry.poseRestore=from.map(([node])=>[node,node.position.clone(),node.quaternion.clone(),node.scale.clone()]);
+        for(const [node,p,q,s] of from){
+          node.position.lerp(p,1-blend);node.quaternion.slerp(q,1-blend);node.scale.lerp(s,1-blend);
+        }
+      }
+    }
     entry.tick=tick;
     entry.sample={clip:clip.name,phase:subject.phase,sampledAt:seconds};
   }
@@ -300,8 +333,13 @@ class WorldActors extends ActorMotion {
       const heading=visualHeading(u,warning,motion,player?1:-1);
       const spin=u.meleeAction?.worldSpin?Math.min(1,u.meleeAction.elapsed/.34)*Math.PI*2:0;
       entry.root.rotation.y=kind==='refuge_gate'?(b.tvCteEditorTest?(u.tvCteActorRotation??0):0):Math.atan2(heading.x,heading.y)+spin;
-      let subject=player?this.player(u,kind,this.projection,now-this.origin,charging,b.active,motion,e.combat3d?.cte?this.terrain.scale:0):
+      const verticalVelocity=u.airborne?b.projectiles.find(shot=>shot.owner===u.id&&shot.body)?.xyz?.vz:undefined;
+      let subject=player?this.player(u,kind,this.projection,now-this.origin,charging,b.active,motion,e.combat3d?.cte?this.terrain.scale:0,
+        {yaw:entry.root.rotation.y,atWorld,verticalVelocity}):
         this.creature(u,kind,this.projection,now-this.origin,b.active,motion);
+      const archery=kind==='seolo'&&this.manifest[kind].archery?.version===1;
+      const projectile=archery&&motion?.projectile;
+      let aim;
       if(u===preparing&&player&&!motion&&!warning&&!u.airborne&&!u.dead&&subject.clip!=='Hurt'&&entry.model.clips.has('Draw')){
         const clock=scene.skillPreview?seconds:now;
         entry.aimPreparationStarted??=clock;
@@ -309,17 +347,41 @@ class WorldActors extends ActorMotion {
         const ready=scene.reducedMotion?.matches?1:entry.aimPreparation/.40,start=aimDrawStart[kind]??.80;
         const power=charging?Math.max(0,Math.min(1,chargePower??charge?.power??0)):0;
         entry.chargeDraw=ready<1?start*ready:start+(1-start)*power;
-        subject={...subject,clip:'Draw',phase:entry.chargeDraw};
+        const holding=archery&&entry.chargeDraw>=.999&&entry.model.clips.has('Hold');
+        let phase=entry.chargeDraw;
+        if(holding){
+          entry.holdStarted??=clock;
+          phase=scene.reducedMotion?.matches?0:((clock-entry.holdStarted)/entry.model.clips.get('Hold').duration)%1;
+        }else entry.holdStarted=undefined;
+        subject={clip:holding?'Hold':'Draw',phase,active:subject.active};
+        if(archery){
+          entry.seoloDirection=seoloAimDirection(e,u,charge.skill);
+          entry.seoloPull=THREE.MathUtils.smoothstep(entry.chargeDraw,.60,1);
+          aim={axis:entry.seoloDirection,weight:THREE.MathUtils.smoothstep(entry.chargeDraw,.20,.62),
+            pull:entry.seoloPull,release:null,showArrow:entry.chargeDraw>=.62};
+        }
       }else{
         entry.aimPreparation=0;
         entry.aimPreparationStarted=undefined;
-        if(entry.chargeDraw>0&&subject.clip==='Idle'&&dt>0&&!scene.reducedMotion?.matches&&e.canAct()){
-          // Return along the same draw to lower the weapon after a cancelled hold.
-          entry.chargeDraw=Math.max(0,entry.chargeDraw-dt/.24);
-          if(entry.chargeDraw>0)subject={...subject,clip:'Draw',phase:entry.chargeDraw};
+        entry.holdStarted=undefined;
+        const stationary=subject.clip==='Idle'||archery&&subject.clip.startsWith('Turn');
+        if(entry.chargeDraw>0&&stationary&&!scene.reducedMotion?.matches&&e.canAct()){
+          const cancel=archery&&entry.model.clips.get('Cancel');
+          entry.chargeDraw=Math.max(0,entry.chargeDraw-dt/(cancel?.duration??.24));
+          if(entry.chargeDraw>0){
+            subject={clip:cancel?'Cancel':'Draw',phase:cancel?1-entry.chargeDraw:entry.chargeDraw,active:subject.active};
+            if(cancel)aim={axis:entry.seoloDirection,weight:1-THREE.MathUtils.smoothstep(subject.phase,.04,.45),
+              pull:THREE.MathUtils.smoothstep(entry.chargeDraw,.60,1),release:null,showArrow:false};
+          }
         }else entry.chargeDraw=0;
+        if(archery&&subject.clip==='Release'){
+          const axis=seoloLaunchDirection(projectile)??entry.seoloDirection;
+          aim={axis,weight:1-THREE.MathUtils.smoothstep(subject.phase,.28,.90),
+            pull:entry.seoloPull??1,release:subject.phase,showArrow:false};
+        }
       }
-      restoreCutscenePose(entry);
+      if(Number.isFinite(subject.visualYaw))entry.root.rotation.y=subject.visualYaw;
+      if(aim?.axis)entry.root.rotation.y=Math.atan2(aim.axis.x,aim.axis.z);
       const blocking=scene?.cutscene?.actor(u.id);
       let acting;
       if(blocking){
@@ -342,7 +404,11 @@ class WorldActors extends ActorMotion {
       }
       const inView=!camera||this.frustum.intersectsBox(this.cullBounds.copy(entry.pickBounds).expandByScalar(.75));
       entry.root.visible=inView;
-      if(!inView)continue;
+      if(!inView){
+        restoreSeoloFootContact(entry);restoreSeoloAim(entry);restoreCutscenePose(entry);
+        if(archery)entry.heldArrow=null;
+        continue;
+      }
       if(departed&&entry.model.clips.has('Death'))subject={clip:'Death',active:false,phase:.999};
       if(entry.fall&&subject.clip==='Death'){
         const elapsed=seconds-this.departures.get(u.id),duration=entry.fall.duration;
@@ -350,7 +416,19 @@ class WorldActors extends ActorMotion {
         subject.phase=landed?THREE.MathUtils.clamp(.27+(elapsed-duration)/(1.42-duration)*.73,.27,1):.27*(elapsed/duration);
       }
       this.setPose(entry,subject,now);
+      if(kind==='seolo'){
+        const planted=archery&&(subject.clip==='Hold'||subject.clip==='Release');
+        applySeoloFootContact(entry,acting?{}:planted?{...subject,footContact:true}:subject,this.locomotion(kind),now,e.combat3d?.support);
+      }
       if(acting)setCutscenePose(entry,acting.pose,acting.weight,blocking.rest);
+      else if(archery){
+        const contact=aim&&poseSeoloAim(entry,aim);
+        if(projectile&&aim&&aim.release!==null&&entry.heldArrow){
+          entry.archeryRelease={id:projectile.id,shot:projectile.shot,
+            from:entry.heldArrow.clone().sub(new THREE.Vector3(projectile.x,projectile.z,projectile.y))};
+        }
+        entry.heldArrow=contact&&aim.showArrow?contact.tip:null;
+      }
       else if(player&&subject.clip==='Walk')steadyWalk(entry);
       else if(kind==='seolo'){
         const weight=subject.clip==='Draw'?THREE.MathUtils.smoothstep(subject.phase,.45,.9)

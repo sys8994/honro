@@ -1,0 +1,319 @@
+{
+  "id": "seolo",
+  "baseline": {
+    "revision": "df361ae68c73aba48444361a709b69e8fe3159d2",
+    "path": "topview/assets/characters3d/seolo.glb",
+    "sha256": "eadc90bdf1cefe7b6e27619ec0c60d8dfd62805f73381ff53202a379dc5e6db4",
+    "recovery": "Blender glTF import, skinned HM08 and original action samples. Original rig authoring parameters were unavailable."
+  },
+  "references": {
+    "portrait": {
+      "path": "art/portraits/approved-v1/seoro.png",
+      "sha256": "d05ce83f8487515f127abb441dbae4a4616c66181ffbea15498060a237a090a9"
+    },
+    "sheet": {
+      "path": "tools/party-forge/references/260916_설오_캐릭터시트.png",
+      "sha256": "fc85be658ed0d11cff183629c121b0fbf05dfd719bdd8ea9b97685500c03eb84"
+    }
+  },
+  "body": {
+    "heightM": {
+      "value": 1.72,
+      "status": "confirmed",
+      "source": "game/docs/topview/ART_BIBLE_ACT1.md",
+      "definition": "Fitted scalp crown to boot sole in bind pose, excluding hair and equipment"
+    },
+    "headUnits": {
+      "value": 7.406,
+      "status": "measured_candidate",
+      "chinLandmark": "First forward surface past y=-0.105m on the fitted centerline"
+    },
+    "shoulderSpanM": {
+      "value": 0.358543,
+      "status": "measured_candidate",
+      "definition": "Upper arm joint centers"
+    },
+    "hipSpanM": {
+      "value": 0.202929,
+      "status": "measured_candidate",
+      "definition": "Thigh joint centers"
+    },
+    "legChainM": {
+      "value": 0.878322,
+      "status": "measured_candidate",
+      "definition": "Thigh plus shin chain"
+    },
+    "garmentPattern": {
+      "status": "production_assumption",
+      "source": "Approved front/back sheet and recovered HM08 mesh islands",
+      "notes": "Wrap lapel, linen inner cuff, separated uneven outer panels and retained trouser ease. Rear seams obscured by quiver resolved using the same cloth layers."
+    }
+  },
+  "tools": {
+    "blender": "4.3.2",
+    "mpfb": "2.0.18",
+    "gltfTransform": "4.2.1"
+  },
+  "basis": {
+    "coordinates": "Blender in metres: X anatomical left, -Y forwards, Z up",
+    "glbUp": "Y",
+    "authoringControls": "Seolo authoring controls collection",
+    "deformBoneCount": 56
+  },
+  "sockets": {
+    "SeoloBowGrip": {
+      "parent_bone": "Bow",
+      "coordinate": [
+        0,
+        0,
+        0
+      ]
+    },
+    "SeoloBowForward": {
+      "parent_bone": "Bow",
+      "coordinate": [
+        0,
+        -0.1,
+        0
+      ]
+    },
+    "SeoloBowUp": {
+      "parent_bone": "Bow",
+      "coordinate": [
+        0,
+        0.0869,
+        0.5352
+      ]
+    },
+    "SeoloBowDown": {
+      "parent_bone": "Bow",
+      "coordinate": [
+        0,
+        0.0869,
+        -0.5352
+      ]
+    },
+    "SeoloBowShelf": {
+      "parent_bone": "Bow",
+      "coordinate": [
+        0.016,
+        0,
+        0.032
+      ]
+    },
+    "SeoloArrowNock": {
+      "parent_bone": "Arrow",
+      "coordinate": [
+        0,
+        0,
+        0
+      ]
+    },
+    "SeoloArrowTip": {
+      "parent_bone": "Arrow",
+      "coordinate": [
+        0,
+        -0.696,
+        0
+      ]
+    },
+    "SeoloStringNock": {
+      "parent_bone": "Nock",
+      "coordinate": [
+        0,
+        0,
+        0
+      ]
+    },
+    "SeoloGripContact": {
+      "parent_bone": "hand_l",
+      "coordinate": [
+        0.46759656,
+        -0.25572109,
+        1.04292393
+      ]
+    },
+    "SeoloDrawContact": {
+      "parent_bone": "index_02_r",
+      "coordinate": [
+        -0.48954561,
+        -0.26033548,
+        1.05045915
+      ]
+    },
+    "SeoloQuiverSocket": {
+      "parent_bone": "spine_03",
+      "coordinate": [
+        -0.14,
+        0.139,
+        1.396
+      ]
+    },
+    "SeoloCharmSocket": {
+      "parent_bone": "pelvis",
+      "coordinate": [
+        -0.044,
+        -0.106,
+        1.056
+      ]
+    }
+  },
+  "equipment": {
+    "bow": {
+      "object": "SeoloBow",
+      "string": "SeoloBowString",
+      "heldArrow": "SeoloArrow",
+      "hand": "hand_l",
+      "world": "Existing rest daybed surface or applicable ground support",
+      "colorRegions": {
+        "wood limbs": [
+          [
+            0.34902,
+            0.23922,
+            0.16471
+          ]
+        ],
+        "limb inlay and tips": [
+          [
+            0.47451,
+            0.37647,
+            0.26667
+          ]
+        ],
+        "leather grip": [
+          [
+            0.24706,
+            0.2,
+            0.16471
+          ]
+        ]
+      },
+      "stringRegions": {
+        "string": [
+          [
+            0.47451,
+            0.37647,
+            0.26667
+          ]
+        ]
+      }
+    },
+    "quiver": {
+      "object": "SeoloQuiver",
+      "socket": "SeoloQuiverSocket",
+      "colorRegions": {
+        "quiver leather": [
+          [
+            0.24706,
+            0.2,
+            0.16471
+          ]
+        ],
+        "quiver bindings": [
+          [
+            0.34118,
+            0.24314,
+            0.17647
+          ]
+        ],
+        "quiver shafts": [
+          [
+            0.40392,
+            0.29412,
+            0.2
+          ]
+        ],
+        "quiver fletching": [
+          [
+            0.38431,
+            0.3451,
+            0.28235
+          ],
+          [
+            0.64706,
+            0.58431,
+            0.48627
+          ]
+        ]
+      }
+    },
+    "charm": {
+      "socket": "SeoloCharmSocket"
+    },
+    "heldArrow": {
+      "object": "SeoloArrow",
+      "colorRegions": {
+        "shaft": [
+          [
+            0.40392,
+            0.29412,
+            0.2
+          ]
+        ],
+        "fletching": [
+          [
+            0.64706,
+            0.58431,
+            0.48627
+          ]
+        ],
+        "arrowhead": [
+          [
+            0.35686,
+            0.38824,
+            0.38431
+          ]
+        ]
+      }
+    }
+  },
+  "sources": [
+    {
+      "publisher": "MakeHuman Community",
+      "version": "MPFB 2.0.18, d9648f3257a0b9712281d466245f30d656250154",
+      "download": "https://codeload.github.com/makehumancommunity/mpfb2/zip/d9648f3257a0b9712281d466245f30d656250154",
+      "archiveSha256": "a40865ba247e1a1887df44c7f9f1dfa33c511275581997292d480a71d9144822",
+      "licensePath": "LICENSE.ASSETS.md",
+      "license": "CC0-1.0",
+      "use": "HM08 baseline provenance and pinned tool round trip. Candidate authoring refits the existing skin and weights.",
+      "retrievedUtc": "2026-12-04"
+    },
+    {
+      "publisher": "Quaternius",
+      "version": "Universal Animation Library 1 Standard (OpenGameArt)",
+      "download": "https://opengameart.org/sites/default/files/universal_animation_librarystandard.zip",
+      "archiveSha256": "18ff1a7215f4852b320203e8aaf02a1578b5c8eef9027fbaedfcedc7b85a3ac2",
+      "licensePath": "Animation Library[Standard]/License.txt",
+      "license": "CC0-1.0",
+      "assetPath": "Animation Library[Standard]/Godot/AnimationLibrary_Godot_Standard.glb",
+      "assetSha256": "1b7bf67866360665426bb99e4c71bd619f19b408453c24e30f0c3071601eee5c",
+      "use": "Walk_Formal_Loop, Idle_Loop, Jog_Fwd_Loop, Jump_Start, Jump_Loop and Jump_Land as retarget and pose inputs.",
+      "retrievedUtc": "2026-12-04"
+    },
+    {
+      "publisher": "Quaternius",
+      "version": "Universal Animation Library 2 Standard (OpenGameArt)",
+      "download": "https://opengameart.org/sites/default/files/universal_animation_library_2standard.zip",
+      "archiveSha256": "ec0e40d6d78fe9aaad59e322f40865a8675c22f0745e291622e54520391a9217",
+      "licensePath": "Universal Animation Library 2 [Standard]/License.txt",
+      "license": "CC0-1.0",
+      "assetPath": "Universal Animation Library 2 [Standard]/Unreal-Godot/UAL2_Standard.glb",
+      "assetSha256": "0815dd05531cae9bc313fc9c0ba81330bc72f8e19ec45f73738e74ddc5796a43",
+      "use": "NinjaJump_Land comparison for strong landing; distinct rig investigated.",
+      "retrievedUtc": "2026-12-04"
+    },
+    {
+      "publisher": "Kay Lousberg",
+      "version": "KayKit Character Animations Free 1.1, upload 15799903",
+      "download": "https://kaylousberg.itch.io/kaykit-character-animations",
+      "archiveSha256": "65882f31f905ad2e953819648a59287cdeab8f623908d5ef701971d3758be20f",
+      "licensePath": "KayKit_Character_Animations_1.1/License.txt",
+      "license": "CC0-1.0",
+      "assetPath": "KayKit_Character_Animations_1.1/Animations/gltf/Rig_Medium/Rig_Medium_CombatRanged.glb",
+      "assetSha256": "7fef1fc0e7b0feafd34b8e12d23f514c8c1f9d068047a691b854b56f1774dff5",
+      "use": "Compared Draw/Aiming_Idle/Release plus Up variants; fitted arm silhouette and release timing informed Honro-authored actions.",
+      "retrievedUtc": "2026-12-04"
+    }
+  ],
+  "redistribution": "The listed CC0 assets permit commercial modification and redistribution. MPFB code is GPL-3.0-or-later and was not bundled in the character sources or runtime."
+}
