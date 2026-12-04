@@ -26,7 +26,6 @@ jobs:
       CHROMIUM: /usr/bin/google-chrome
       EVIDENCE: ${{ github.workspace }}/_local/reports/seolo-motion-v3
       TOOLS: ${{ github.workspace }}/tools/character-pipeline/review/motion-v3
-      WORK: ${{ runner.temp }}/seolo-motion-v3
     steps:
       - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3
         with:
@@ -48,6 +47,8 @@ jobs:
           python-version: '3.12'
       - name: Install pinned tools
         run: |
+          WORK="${RUNNER_TEMP}/seolo-motion-v3"
+          printf 'WORK=%s\n' "$WORK" >> "${GITHUB_ENV}"
           mkdir -p "${WORK}" "${EVIDENCE}"/{motion-source,derived,review,native-game}
           python -m pip install 'playwright==1.58.0' 'Pillow==12.1.1'
           sudo apt-get update
