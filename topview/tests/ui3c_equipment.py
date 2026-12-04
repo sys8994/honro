@@ -121,8 +121,11 @@ def check(page, base, out, touch):
     assert stored_battle(page) == saved
     tap("[data-action=maintenance-close]")
     page.reload(wait_until="domcontentloaded")
-    tap(".title-actions .primary")
-    if page.locator("#modal .title-resume").count():
+    page.wait_for_function("window.HonroApp?.screen==='title'")
+    resume = page.get_by_role("button", name="이어하기", exact=True)
+    choose_rest = resume.get_attribute("data-action") == "title-resume-choice"
+    (resume.tap if touch else resume.click)()
+    if choose_rest:
         tap("#modal .title-resume [data-action=rest]")
     settle_rest(page, touch)
     assert page.evaluate("HonroApp.profile.heroes.archer.equipmentIds") == ["itm_se_02"]

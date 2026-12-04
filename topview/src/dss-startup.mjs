@@ -102,12 +102,16 @@ export function startDss(product){
     actions.inert=true;
     if(!app){
       try{
-        const p=JSON.parse(localStorage.getItem(product.profileKey));
+        const normal=JSON.parse(localStorage.getItem(product.profileKey));
+        const p=normal?.settings?.debugMode?JSON.parse(localStorage.getItem(product.profileKey+'-debug-v1')):normal;
         const j=p?.honroJourney;
         if(p&&(p.honroBattle||p.honroMapRestart||p.honroActEnding||p.honroMapStory||p.honroCampPending||
           p.lastStage>1||j?.stageId>1||j?.restStageId||j?.pendingDirect||j?.story||
           Object.values(p.cleared||{}).some(Boolean)||p.seen?.['honro-opening-stills-v1'])){
-          actions.querySelector('[data-action="title-early-resume"]').disabled=false;
+          const resume=actions.querySelector('[data-action="title-early-resume"]');
+          actions.querySelector('[data-action="title-early-new"]').classList.remove('primary');
+          resume.classList.add('primary');
+          resume.disabled=false;
         }
       }catch{} // App owns migration and locked-profile recovery.
     }
