@@ -15,6 +15,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pattern_mesh import section_faces
 from q2_shape_seolo import Tailor, blend, gaussian, head, mix, upper
 
 
@@ -26,14 +27,6 @@ def remove_active(names):
         guide = bpy.data.objects.get(name + ' | guide')
         if guide:
             bpy.data.objects.remove(guide, do_unlink=True)
-
-
-def connect(rows, columns, closed=True):
-    return [
-        (row * columns + col, row * columns + (col + 1) % columns,
-         (row + 1) * columns + (col + 1) % columns, (row + 1) * columns + col)
-        for row in range(rows - 1) for col in range(columns if closed else columns - 1)
-    ]
 
 
 def fit_anatomical_head(tailor):
@@ -57,30 +50,30 @@ def fit_anatomical_head(tailor):
         p.z += .018
         x,y,z = p
         head_weight = blend(z, 1.414, 1.480)
-        p.z += .017 * head_weight * (1-blend(z, 1.487, 1.720))
+        upper_fit = .017 - .0138*(1-blend(z,1.496,1.562))
+        p.z += upper_fit * head_weight * (1-blend(z, 1.487, 1.720))
         lower = gaussian(z, 1.493, .045)
         temple = gaussian(z, 1.609, .026)
         cheek = gaussian(z, 1.552, .026)*gaussian(abs(x),.050,.020)
         front = blend(-y,.031,.092)
-        p.x *= 1 - .061*head_weight - .077*lower + .072*cheek
+        p.x *= 1 - .049*head_weight + .022*lower + .042*cheek
         p.y *= 1 - .145*head_weight + .016*front*temple
-        p.y -= .005*cheek*front
-        p.y -= .007*gaussian(z,1.577,.031)*gaussian(x,0,.015)*front
-        p.y += .004*gaussian(z,1.52,.022)*front
+        p.y -= .006*cheek*front + .004*lower*gaussian(abs(x),.051,.020)*front
+        p.y -= .0038*gaussian(z,1.589,.030)*gaussian(x,0,.015)*front
+        p.y += .007*gaussian(z,1.532,.023)*front
         taper = 1-blend(z, 1.408, 1.475)
         p.y = mix(p.y, -.006, .73*taper)
         p.x *= 1 - .54*taper
         corner = gaussian(abs(x),.050,.017)*gaussian(y,-.053,.038)*gaussian(z,1.515,.022)
-        p.z -= .007*corner
-        p.y += .005*corner
-        chin = gaussian(p.z,1.508,.021)*blend(-p.y,.060,.105)
-        p.z -= .0145*chin
-        p.x *= 1 + .037*chin
+        p.z -= .004*corner
+        p.y += .002*corner
         lid = blend(abs(p.x), .016,.026)*(1-blend(abs(p.x),.039,.052))
         lid *= blend(-p.y,.110,.119)*gaussian(p.z,1.616,.014)
         p.z += .44*lid*(p.z-1.616)
         bridge = gaussian(z,1.598,.036)*gaussian(x,0,.012)*front
         p.y -= .0047*bridge
+        lip = gaussian(p.z,1.542,.009)*(1-blend(abs(p.x),.016,.027))*blend(-p.y,.095,.117)
+        p.z = mix(p.z,1.542 + .53*(p.z-1.542),lip)
 
     islands = [f for f in polygons if all(points[i].z >= 1.343 and abs(points[i].x)<.110 for i in f)]
     ids = sorted({i for f in islands for i in f})
@@ -97,7 +90,7 @@ def fit_anatomical_head(tailor):
         brow = gaussian(z,1.620,.013)*gaussian(abs(x),.037,.043)*blend(-y,.045,.109)
         jaw = gaussian(z,1.510,.031)*gaussian(abs(x),.051,.024)
         neck = (1-blend(z,1.424,1.512))*blend(y,-.083,-.025)
-        v = .068*cheek-.052*brow-.046*jaw-.086*neck
+        v = .057*cheek-.047*brow-.022*jaw-.075*neck
         return (.758+v, .603+.90*v, .484+.78*v)
     obj = tailor.part('Q3 | Refit anatomical head', form, polygons, weights, skin)
     obj['q3_region']='face'
@@ -110,45 +103,64 @@ def fit_anatomical_head(tailor):
     bvh = BVHTree.FromPolygons([v.co for v in reduced.vertices], [f.vertices for f in reduced.polygons])
     for side in (1,-1):
         fit_eye(tailor, bvh, side)
+    close_lips(tailor)
     return bvh
 
 
-def fit_eye(tailor, surface, side):
-    columns = [
-        (.017,1.6136,1.6146,-.126),
-        (.022,1.6118,1.6182,-.1295),
-        (.027,1.6117,1.6197,-.1296),
-        (.032,1.6125,1.6210,-.1288),
-        (.038,1.6137,1.6216,-.126),
-        (.044,1.6151,1.6211,-.1215),
-        (.052,1.6171,1.6180,-.1118),
+def close_lips(tailor):
+    # A narrow attached surface closes the tiny corners exposed by reduction
+    # of the source mouth interior. The darker edge is the resting lip seam.
+    outline = [
+        (-.021,1.5405,-.1177), (-.015,1.5417,-.1218), (-.008,1.5423,-.1244),
+        (0,1.5419,-.1250), (.008,1.5423,-.1244), (.015,1.5417,-.1218), (.021,1.5405,-.1177),
     ]
-    colors = [(.402,.292,.222), (.551,.505,.431), (.139,.112,.083),
-              (.093,.080,.066), (.513,.467,.394), (.571,.515,.420), (.388,.286,.214)]
+    points = [(x, y + depth, z + height*blend(.024-abs(x),.001,.013))
+              for x,z,y in outline for depth,height in ((.0016,-.0024),(0,0),(.0013,.0022))]
+    paint = [(.666,.489,.389),(.448,.312,.253),(.650,.462,.367)]
+    tailor.part('Q3 | Resting lip seam', points, [tuple(reversed(f)) for f in section_faces(7,3,False)],
+                head, lambda i,_p: paint[i%3])
+
+
+def fit_eye(tailor, surface, side):
+    eye_edge = [
+        # x, lower rim z, upper rim z, point nearest the outer facial surface
+        (.018,1.6136,1.6147,-.1248),
+        (.023,1.6125,1.6184,-.1263),
+        (.027,1.6121,1.6200,-.1264),
+        (.032,1.6129,1.6207,-.1253),
+        (.037,1.6137,1.6211,-.1236),
+        (.042,1.6151,1.6203,-.1192),
+        (.048,1.6170,1.6180,-.1137),
+    ]
+    # The inner inset and the two skin rims share vertices, so no flat
+    # rectangle or separate eyelash layer hangs in front of the face.
     points = []
-    for x, lo, hi, y in columns:
-        points.extend((side*x, y + lift, z) for lift,z in (
-            (.0016,lo), (-.0015,(lo+hi)/2), (.0012,hi)
+    for x, lo, hi, y in eye_edge:
+        transition = .27 + .73*gaussian(x,.032,.011)
+        points.extend((side*x, y + depth*transition, z) for depth,z in (
+            (.0035,lo-.0030*transition), (.0006,lo), (-.0006,(lo+hi)/2),
+            (0,hi), (.003,hi+.0030*transition),
         ))
-    faces = connect(len(columns),3,False)
+    def eye_color(index, p):
+        col,row = divmod(index,5)
+        if row in (0,4):
+            return (.732,.573,.453)
+        if row == 3:
+            return (.280,.203,.147) if 0 < col < 6 else (.552,.415,.311)
+        tones = [(.418,.312,.245), (.522,.458,.364), (.173,.123,.083),
+                 (.120,.096,.072), (.446,.388,.307), (.522,.456,.367), (.468,.342,.264)]
+        return tones[col]
+    faces = section_faces(len(eye_edge),5,False)
     if side > 0:
         faces = [tuple(reversed(f)) for f in faces]
-    tailor.part(f'Q3 | Inset iris and sclera {side:+}', points, faces, head,
-                lambda i,_p: colors[i//3])
-    line = [(side*x, y + .0002, hi + off*(.001 + .0012*gaussian(x,.033,.015)))
-            for x,_lo,hi,y in columns for off in (0,1)]
-    faces = connect(len(columns),2,False)
-    if side > 0:
-        faces = [tuple(reversed(f)) for f in faces]
-    tailor.part(f'Q3 | Cast upper lid {side:+}', line, faces, head,
-                lambda _i,_p: (.231,.164,.119))
+    tailor.part(f'Q3 | Inset gaze and lid rim {side:+}', points, faces, head, eye_color)
     brow = []
     for x,z,w in (
         (.015,1.625,.0014), (.023,1.627,.0045), (.032,1.631,.0056),
         (.042,1.635,.0056), (.053,1.636,.0041), (.060,1.634,.0025), (.065,1.631,.0008),
     ):
         brow.extend(projected(surface,side*x,z+off*w,.0014) for off in (-.50,.50))
-    faces = connect(7,2,False)
+    faces = section_faces(7,2,False)
     if side > 0:
         faces = [tuple(reversed(f)) for f in faces]
     tailor.part(f'Q3 | Gathered brow {side:+}', brow, faces, head,
@@ -174,7 +186,7 @@ def hair(tailor, skin_surface):
     def cap_paint(i, p):
         row, col = divmod(i, 28)
         path = 2*pi*col/28 + .47*row
-        light = .028 * cos(5*path) * blend(p.z, 1.62, 1.70)
+        light = .039 * cos(5*path) * blend(p.z, 1.61, 1.695)
         return tuple(c + light for c in paint(i, p))
     center = Vector((0, -.021, 1.603))
     def crown(row, col):
@@ -182,9 +194,12 @@ def hair(tailor, skin_surface):
         # Lower side at the origin of the sweep; a clear open temple by the ear.
         section = (1 + cos(azimuth))*.5
         boundary = mix(2.03, .97, section**1.43) + .110*sin(azimuth+.25)*section
+        nape = gaussian(azimuth, 2.23, .36) - .71*gaussian(azimuth, 4.28, .32)
+        boundary += .177*nape
         angle = mix(.025, boundary, row)
-        ridge = .0045*cos(5*azimuth + 3.75*row) * blend(row, .17, .76)
-        direction = Vector((sin(angle)*sin(azimuth), -sin(angle)*cos(azimuth), cos(angle)))
+        ridge = .0057*cos(5*azimuth + 3.75*row) * blend(row, .13, .80)
+        sweep = azimuth + .55*(1-row)**1.3
+        direction = Vector((sin(angle)*sin(sweep), -sin(angle)*cos(sweep), cos(angle)))
         hit, _, _, distance = skin_surface.ray_cast(center, direction, .25)
         if hit is None:
             raise ValueError(f'Missing crown near {azimuth:.2f}, {angle:.2f}')
@@ -192,33 +207,50 @@ def hair(tailor, skin_surface):
         return center + direction*(distance + volume + ridge)
     cap = tailor.rings('Q3 | Directional crown', [i/8 for i in range(9)], 28, True, crown, head, cap_paint)
     cap['q3_region'] = 'hair'
+    cap_surface = BVHTree.FromPolygons(
+        [v.co for v in cap.data.vertices], [f.vertices for f in cap.data.polygons])
+
+    knot_sections = [
+        (.021, .009, 1.706, .021, .016),
+        (.037,-.003, 1.724, .032, .023),
+        (.055,-.014, 1.738, .037, .025),
+        (.073,-.023, 1.738, .030, .019),
+        (.085,-.030, 1.726, .016, .012),
+    ]
+    def knot_volume(row, t):
+        y,x,z,w,h = row
+        angle = 2*pi*t
+        return (x+w*sin(angle), y, z+h*cos(angle))
+    def knot_follow(_i,p):
+        tail = .82*blend(p.y,.057,.107)
+        return {'head':1-tail,'follow_hair':tail}
+    volume = tailor.rings('Q3 | Integrated knotted mass', knot_sections, 10, True,
+                          knot_volume, knot_follow, paint)
+    if volume.data.polygons[0].normal.z < 0:
+        for poly in volume.data.polygons:
+            poly.flip()
+    volume['q3_region']='hair'
 
     # Each strip has a broad curved outer plane and a shallow inner return.
     # Lock guides run backwards from the root toward the tapered tips.
     locks = [
-        ('Swept fringe', [(.039,-.048,1.705), (.020,-.083,1.708), (-.024,-.107,1.690),
-                         (-.056,-.111,1.674), (-.076,-.100,1.645), (-.074,-.090,1.612)], [.017,.024,.021,.014,.010,0]),
-        ('Fringe underfold', [(.037,-.077,1.705), (.007,-.102,1.692), (-.030,-.111,1.672),
-                             (-.052,-.111,1.654), (-.064,-.105,1.628)], [.010,.014,.014,.007,0]),
-        ('Long opposite lock', [(.035,-.063,1.706), (.059,-.089,1.686), (.070,-.100,1.650),
-                                (.070,-.106,1.611), (.062,-.113,1.584)], [.010,.015,.013,.008,0]),
-        ('Open temple kick', [(-.046,-.046,1.693), (-.065,-.074,1.673), (-.079,-.077,1.642),
-                              (-.080,-.080,1.612)], [.018,.021,.010,0]),
-        ('Nape blade L', [(.055,.008,1.679), (.068,.042,1.645), (.056,.062,1.606),
-                          (.040,.071,1.578)], [.014,.017,.010,0]),
-        ('Nape blade R', [(-.054,.017,1.672), (-.067,.043,1.641), (-.058,.062,1.607),
-                          (-.066,.055,1.586)], [.014,.016,.009,0]),
-        ('Gathered tie', [(.006,.012,1.707), (-.001,.034,1.732), (-.008,.048,1.752), (-.018,.065,1.751),
-                          (-.028,.082,1.734)], [.025,.036,.042,.032,.018]),
-        ('Upper knot fold', [(-.006,.028,1.736), (-.020,.050,1.763), (-.029,.070,1.761),
-                            (-.038,.086,1.741), (-.044,.090,1.722)], [.014,.024,.019,.012,0]),
-        ('Low knot fold', [(-.003,.031,1.736), (-.012,.058,1.749), (-.019,.082,1.734),
-                          (-.034,.097,1.713)], [.018,.023,.018,0]),
+        ('Swept fringe', [(.043,-.034,1.705), (.020,-.077,1.716), (-.025,-.113,1.703),
+                         (-.054,-.129,1.680), (-.077,-.123,1.650), (-.084,-.103,1.623),
+                         (-.073,-.090,1.594)], [.017,.023,.019,.015,.012,.007,0]),
+        ('Fringe underfold', [(.037,-.068,1.708), (.005,-.106,1.697), (-.035,-.122,1.681),
+                             (-.059,-.125,1.658), (-.066,-.116,1.633)], [.012,.014,.012,.009,0]),
+        ('Long opposite lock', [(.040,-.039,1.708), (.061,-.077,1.690), (.075,-.095,1.656),
+                                (.077,-.105,1.619), (.063,-.114,1.575)], [.013,.017,.014,.007,0]),
+        ('Upper knot fold', [(-.005,.033,1.723), (-.022,.056,1.751), (-.035,.071,1.751),
+                            (-.048,.094,1.738), (-.056,.101,1.715)], [.014,.023,.018,.012,0]),
+        ('Low knot fold', [(-.003,.032,1.726), (-.012,.062,1.742), (-.024,.087,1.726),
+                          (-.037,.104,1.701)], [.017,.021,.014,0]),
         ('Knot split tip', [(-.016,.046,1.750), (-.030,.070,1.753), (-.047,.087,1.735),
                            (-.061,.099,1.712)], [.013,.014,.009,0]),
     ]
     for name, spine, width in locks:
         points = []
+        tied = 'knot' in name.lower()
         for i, (sample, radius) in enumerate(zip(spine, width)):
             p = Vector(sample)
             tangent = (Vector(spine[min(len(spine)-1, i+1)]) - Vector(spine[max(0, i-1)])).normalized()
@@ -226,11 +258,19 @@ def hair(tailor, skin_surface):
             cross = tangent.cross(surface).normalized()
             rise = cross.cross(tangent).normalized()
             for across, depth in ((-.97, -.12), (-.64, .44), (0, .56), (.66, .31), (.98, -.12), (0, -.35)):
-                points.append(p + cross * (across * max(radius, .00035)) + rise * (depth * max(radius, .00035)))
-        polygons = [tuple(reversed(poly)) for poly in connect(len(spine), 6)]
+                v = p + cross * (across * max(radius, .00035)) + rise * (depth * max(radius, .00035))
+                if not tied and i < 3:
+                    ray = v - center
+                    _, _, _, base = cap_surface.ray_cast(center, ray.normalized(), .25)
+                    if base is not None:
+                        hold = (1, .76, .36)[i]
+                        seat = min(ray.length, base + (-.0025, .0015, .0040)[i])
+                        v = center + ray.normalized()*mix(ray.length,seat,hold)
+                points.append(v)
+        polygons = [tuple(reversed(poly)) for poly in section_faces(len(spine), 6, True)]
         polygons += [tuple(range(6)), tuple(reversed(range(len(points)-6, len(points))))]
         def weight(_i, p):
-            pull = .86 * blend(p.y, .062, .123) if name.startswith(('Upper knot', 'Low knot', 'Knot split', 'Gathered')) else 0
+            pull = .86 * blend(p.y, .062, .123) if name.startswith(('Upper knot', 'Low knot', 'Knot split')) else 0
             return {'head': 1 - pull, 'follow_hair': pull}
         lock = tailor.part('Q3 | ' + name, points, polygons, weight, paint)
         lock['q3_region'] = 'hair'

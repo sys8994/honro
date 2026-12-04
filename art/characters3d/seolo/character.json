@@ -424,14 +424,14 @@
   "q3": {
     "baselineRevision": "70e6df21ded0c0cb8ad2a456603ee53664e49082",
     "baselineGlbSha256": "61e484391eaf6b26f36e7dd78ebb9f4128d09035be6630da3caa6391c4582c6b",
-    "method": "New regional sculpt on the original CC0 anatomical topology, slit eye and brow, directional cap, joined shoulder shell, nested cuffs, staggered wrap panels and close-fitted cross strap.",
+    "method": "Regional sculpt on the original CC0 anatomical topology, continuous lid rim, swept crown with embedded lock roots, joined shoulder shell, nested cuffs and staggered wrap panels.",
     "visibleCrownM": 1.72007,
-    "centerChinM": 1.491,
-    "visibleHeadUnits": 7.509,
+    "centerChinM": 1.4915,
+    "visibleHeadUnits": 7.525,
     "landmarks": "Scalp apex without hair and the first sagittal bow-facing surface beyond Y = -0.105 m between Z = 1.465 m and 1.560 m in bind pose. Limb lengths, footwear contact and equipment sockets carry over from P1.",
-    "triangles": 7554,
-    "renderVertices": 4692,
-    "skinnedVertices": 4412,
+    "triangles": 7506,
+    "renderVertices": 4667,
+    "skinnedVertices": 4387,
     "animationClips": 32,
     "animationChannels": 2064
   }
