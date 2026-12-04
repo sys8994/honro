@@ -11,7 +11,10 @@ export function matchesCteCampaignSave(battle,chapter){
 
 export function matchesCteCampaignPacket(battle,packet){
   const campaign=packet?.campaign;
-  return typeof campaign?.bindingRevision==='string'&&battle?.tvCteCampaign===CTE_CAMPAIGN&&
-    battle.honroStage===campaign.stage&&battle.tvCteMapId===packet.cte?.mapId&&
-    battle.tvElevationRevision===packet.elevationRevision&&battle.tvCteBindingRevision===campaign.bindingRevision;
+  if(typeof campaign?.bindingRevision!=='string'||battle?.tvCteCampaign!==CTE_CAMPAIGN||
+    battle.honroStage!==campaign.stage||battle.tvCteMapId!==packet.cte?.mapId)return false;
+  const same=(elevation,binding)=>typeof elevation==='string'&&typeof binding==='string'&&
+    battle.tvElevationRevision===elevation&&battle.tvCteBindingRevision===binding;
+  return same(packet.elevationRevision,campaign.bindingRevision)||
+    same(campaign.compatibleBattle?.elevationRevision,campaign.compatibleBattle?.bindingRevision);
 }

@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {gunzipSync} from 'node:zlib';
 import {test} from 'node:test';
-import {cteCampaignPacketPath,cteCampaignStages} from '../src/cte/campaign-pilot.mjs';
+import {CTE_CAMPAIGN,cteCampaignPacketPath,cteCampaignStages,matchesCteCampaignPacket} from '../src/cte/campaign-pilot.mjs';
 import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
 import {cteRuntimeMap} from '../src/cte/map.mjs';
-import {departureFrameStep,departureLength,departurePace,departurePreparationSeconds,departureWords,placeMapRest} from '../src/rest-layout.mjs';
+import {departureFrameStep,departureLength,departurePace,departurePreparationSeconds,departureWords,placeMapRest,sampleDeparture} from '../src/rest-layout.mjs';
 import {createWorldCombat,integrateWorld} from '../src/world3d-combat.mjs';
 import {inverseBallistics} from '../src/inverse-ballistics.mjs';
 
@@ -70,9 +70,12 @@ test('the ordinary campaign ships all ten fields with rested and direct chapter 
         assert(rest.tavernSeat&&Math.hypot(rest.tavernSeat.x-rest.route[0].x,rest.tavernSeat.y-rest.route[0].y)<2,
           'the daybed has a seated foot socket within a step of the authored ascent');
         const length=departureLength(rest.route),first=rest.route[0];
-        assert(length>=65&&length<=75);
+        assert(length>=96&&length<=99);
         assert(rest.route.at(-1).z-first.z>=2.5);
-        assert.equal(rest.rest.departure.boundary,15.6);
+        const boundary=rest.rest.departure.boundary,edge=sampleDeparture(rest.route,boundary,rest.floor);
+        assert(boundary>=23&&boundary<=24);
+        assert(sampleDeparture(rest.route,boundary+1.6,rest.floor).z-edge.z>.25,'the hill starts at the boundary');
+        assert(sampleDeparture(rest.route,boundary+6.5,rest.floor).z-edge.z>1.5,'the first hillside climb has visible relief');
         assert.deepEqual(data.cte.playBounds,[6.4,6.4,65.6,56.8]);
         assert(data.bounds[3]>62.4);
         assert(data.placements.filter(p=>p.asset.startsWith('soul-knot-')&&p.mount).length>=6);
@@ -89,7 +92,7 @@ test('the 01 departure holds the boundary during stalls and hands off at the bat
   const rest=placeMapRest(data,world,['archer']);
   const staging=rest.rest.departure,length=departureLength(rest.route),pace=departurePace(length,staging);
   const pause=pace.timeAt(staging.boundary),slowing=pace.timeAt(staging.tacticalStart);
-  assert(pace.seconds>=32&&pace.seconds<=35);
+  assert(pace.seconds>=41&&pace.seconds<=43);
   assert.equal(pace.sample(pause+.1).speed,0);
   assert.equal(pace.sample(pause+1.85).meters,staging.boundary);
   assert(pace.sample(slowing).speed>pace.sample(pace.seconds).speed);
@@ -115,6 +118,18 @@ test('the 01 departure holds the boundary during stalls and hands off at the bat
   assert.equal(seen.size,dialogue.length);
   assert(stopped>=37);
   assert(Math.abs(distance-length)<1e-8);
+});
+
+test('01 accepts the preceding published battle after the exterior trail revision',async()=>{
+  const data=await packet(1);
+  const saved={
+    honroStage:1,tvCteCampaign:CTE_CAMPAIGN,tvCteMapId:data.cte.mapId,
+    tvElevationRevision:'cte1-2c7875938e4f5a8e',tvCteBindingRevision:'cte-act1-161d6263f7d3758c',
+  };
+  assert(matchesCteCampaignPacket(saved,data));
+  assert(!matchesCteCampaignPacket({...saved,tvCteBindingRevision:data.campaign.bindingRevision},data));
+  const newGeometry={...data,campaign:{...data.campaign,compatibleBattle:undefined}};
+  assert(!matchesCteCampaignPacket(saved,newGeometry));
 });
 
 test('09 and 10 share terrain and fixed objects while retaining separate play bounds',async()=>{

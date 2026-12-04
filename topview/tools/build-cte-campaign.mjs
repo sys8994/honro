@@ -17,12 +17,17 @@ export async function buildCteCampaign(stage){
     readFile(new URL('final.hmap.json',folder),'utf8').then(JSON.parse),
     import('../src/cte/campaign-placement.mjs')
   ]);
-  const {rest,...battleManifest}=manifest;
+  const {rest,battleSaveCompatibility,...battleManifest}=manifest;
   const restMetadata=compileRestMetadata(stage,source.locations,manifest,packet.placements);
   const bindingRevision='cte-act1-'+createHash('sha256').update(serializeCteMap({
     elevationRevision:packet.elevationRevision,manifest:battleManifest
   })).digest('hex').slice(0,16);
-  packet.campaign={...packet.campaign,stage,manifest:battleManifest,bindingRevision,...(restMetadata?{rest:restMetadata}:{})};
+  // An exterior-only edit may keep one previous battle revision. Bind that
+  // exception to the exact reviewed destination so later edits cannot reuse it.
+  const compatibleBattle=battleSaveCompatibility?.to?.elevationRevision===packet.elevationRevision&&
+    battleSaveCompatibility.to.bindingRevision===bindingRevision?battleSaveCompatibility.from:null;
+  packet.campaign={...packet.campaign,stage,manifest:battleManifest,bindingRevision,
+    ...(compatibleBattle&&{compatibleBattle}),...(restMetadata&&{rest:restMetadata})};
   cteCampaignMap(packet,battleManifest);
   const target=new URL('../'+cteCampaignPacketPath(stage),import.meta.url);
   await writeGenerated(fileURLToPath(target),gzipSync(JSON.stringify(packet)+'\n',{level:6}));

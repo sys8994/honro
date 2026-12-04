@@ -356,7 +356,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     if(tavern){
       const [x,y]=tavern.knot,z=layout.floor(x,y)?.z??point.z;
       if(v3)wantedEye.y+=attention*.18;
-      wantedTarget.lerp(markerHead.set(x,tavern.knotZ??z+1.26,y),attention*(v3 ? .80 : .43));
+      wantedTarget.lerp(markerHead.set(x,tavern.knotZ??z+1.26,y),attention*(v3 ? .65 : .43));
       if(mapView.discovery)wantedTarget.lerp(mapView.discovery,(portrait ? .34 : .44)*find);
     }
     let weight=THREE.MathUtils.smoothstep(elapsed,.68,6.1);
@@ -372,7 +372,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     const tactical=v3&&weight>0?mapView.entryLens(point,width,height):departure.end;
     camera.position.lerp(tactical.eye,weight);
     wantedTarget.lerp(tactical.target,weight);
-    const walkingFov=(portrait?63:46)-(v3?attention*(portrait?4:5):0);
+    const walkingFov=portrait?63:46-(v3?3*attention:0);
     camera.fov=THREE.MathUtils.lerp(THREE.MathUtils.lerp(departure.fov,walkingFov,
       THREE.MathUtils.smoothstep(elapsed,.68,6.1)),tactical.fov,weight);
     camera.lookAt(wantedTarget);camera.updateProjectionMatrix();camera.updateMatrixWorld();
