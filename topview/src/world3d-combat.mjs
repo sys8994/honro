@@ -267,6 +267,10 @@ export function withWorldCombat(Base,C,space,world){
       try{return this.worldBodies.orderMotion(u,goal.x-u.x,goal.y-u.y,time,{x:goal.x,y:goal.y-u.h*.5},1)>0;}
       finally{u.walkSpeed=old;}
     }
+    driveWorldGear(u,goal,dt){
+      if(!this.worldBodies||!this.grounded(u)||flat(goal.x-u.x,goal.y-u.y)<4)return false;
+      return this.worldBodies.orderMotion(u,goal.x-u.x,goal.y-u.y,dt,{x:goal.x,y:goal.y-u.h*.5},1,true)>0;
+    }
     worldMotionPull(u,t,p){
       if(!this.worldBodies||t.dead||t.eaterCapturedBy)return false;
       const q=this.pullGround(u,t);

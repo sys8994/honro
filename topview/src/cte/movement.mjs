@@ -254,6 +254,18 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     return !!approach&&Math.abs(approach.z-link.endZ[Number(sign>0)])<.12;
   }
 
+  function bridgeEntrance(from,to,radius) {
+    if(from.surfaceId!==terrainSurfaceId)return;
+    for(const {link,half} of bridges){
+      const q=linkPosition(link,to.x,to.y);
+      if(q.t<0||q.t>link.length||Math.abs(q.u)+radius>half+EPS)continue;
+      const portal=bridgePortal(link,from,to);
+      if(!portal||Math.abs(linkPosition(link,portal.x,portal.y).u)+radius>half+EPS)continue;
+      const deck=named(to.x,to.y,link.id);
+      if(joinsBridge(link,from,deck)&&deck.z>from.z&&deck.z-from.z<=.06)return deck;
+    }
+  }
+
   function nextSurface(a,x,y,r=0) {
     if(!a?.surfaceId)return collision.support(x,y,Infinity,f=>f.landable);
     const same=named(x,y,a.surfaceId), link=links.get(a.surfaceId);
@@ -536,6 +548,6 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     return {points,cost:reached.cost,...(limited&&{limited})};
   }
   const withinPlay=(p,r)=>containsFootprint(bounds,p,r);
-  return {surfaceAt,waterDepth,waterDepthLimit:depthLimit,footprint,standIssue,canStand,walk,route,
+  return {surfaceAt,waterDepth,waterDepthLimit:depthLimit,footprint,standIssue,canStand,walk,route,bridgeEntrance,
     playBounds:bounds,terrainBounds,hasExterior,withinPlay,cliffAt:id=>cliffById.get(id)};
 }

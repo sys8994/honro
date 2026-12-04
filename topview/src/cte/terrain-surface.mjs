@@ -1,5 +1,8 @@
+import {MAX_WALK_SLOPE} from './movement.mjs';
+
 const EPS = 1e-7;
 const minimumCurveDeviation=.008;
+const walkNormal=Math.cos(MAX_WALK_SLOPE);
 const lerp = (a,b,t) => a+(b-a)*t;
 const clamp = (v,lo,hi) => Math.max(lo,Math.min(hi,v));
 const steps = [[0,-1],[1,0],[0,1],[-1,0]];
@@ -61,42 +64,68 @@ function patch(geometry,i,locked) {
 export function cteGroundSurface(geometry,locked) {
   const {grid:{width,cellMeters,origin},cells,cell}=geometry;
   const midpoints=[[.5,0],[1,.5],[.5,1],[0,.5],[.5,.5]];
-  const heights=cells.map((faces,i)=>{
-    if(!faces||locked[i])return null;
-    const [[a,b,c],[,,d]]=faces;
-    const baseline=midpoints.map(([u,v])=>linearHeight([a[2],b[2],c[2],d[2]],u,v));
-    const at=patch(geometry,i,locked);
-    const curved=midpoints.map(([u,v])=>at(u,v));
-    return curved.some((z,j)=>Math.abs(z-baseline[j])>minimumCurveDeviation)?curved:null;
-  });
-
-  return cells.map((faces,i)=>{
-    if(!faces)return null;
-    const x=i%width,y=Math.floor(i/width),curved=heights[i];
-    const [[a,b,c],[,,d]]=faces,keys=edgeKeys(x,y);
-    const mid=midpoints.map(([u,v],j)=>{
-      const [dx,dy]=steps[j]??[0,0];
-      const neighbor=heights[cell(x+dx,y+dy)];
-      if(!curved&&!neighbor)return null;
-      const baseline=linearHeight([a[2],b[2],c[2],d[2]],u,v);
-      const fixed=locked[i]||geometry.edges.has(keys[j]);
-      const z=curved?.[j]??(fixed?baseline:neighbor?.[(j+2)%4])??baseline;
-      return [origin[0]+(x+u)*cellMeters,origin[1]+(y+v)*cellMeters,z];
+  function build() {
+    const heights=cells.map((faces,i)=>{
+      if(!faces||locked[i])return null;
+      const [[a,b,c],[,,d]]=faces;
+      const baseline=midpoints.map(([u,v])=>linearHeight([a[2],b[2],c[2],d[2]],u,v));
+      const at=patch(geometry,i,locked);
+      const curved=midpoints.map(([u,v])=>at(u,v));
+      return curved.some((z,j)=>Math.abs(z-baseline[j])>minimumCurveDeviation)?curved:null;
     });
-    const split=(face,mids)=>{
-      const [a,b,c]=face,[ab,bc,ca]=mids;
-      if(ab&&bc&&ca)return [[a,ab,ca],[ab,b,bc],[ca,bc,c],[ab,bc,ca]];
-      const pieces=[face];
-      for(let edge=0;edge<3;edge++){
-        const p=mids[edge];
-        if(!p)continue;
-        const from=face[edge],to=face[(edge+1)%3];
-        const index=pieces.findIndex(points=>points.includes(from)&&points.includes(to));
-        const tri=pieces[index],k=tri.indexOf(from),other=tri[(k+2)%3];
-        pieces.splice(index,1,[from,p,other],[p,to,other]);
+    return cells.map((faces,i)=>{
+      if(!faces)return null;
+      const x=i%width,y=Math.floor(i/width),curved=heights[i];
+      const [[a,b,c],[,,d]]=faces,keys=edgeKeys(x,y);
+      const corners=[a[2],b[2],c[2],d[2]];
+      const mid=midpoints.map(([u,v],j)=>{
+        const [dx,dy]=steps[j]??[0,0];
+        const neighbor=heights[cell(x+dx,y+dy)];
+        if(!curved&&!neighbor)return null;
+        const baseline=linearHeight(corners,u,v);
+        const fixed=locked[i]||geometry.edges.has(keys[j]);
+        const z=curved?.[j]??(fixed?baseline:neighbor?.[(j+2)%4])??baseline;
+        return [origin[0]+(x+u)*cellMeters,origin[1]+(y+v)*cellMeters,z];
+      });
+      return [split(faces[0],[mid[0],mid[1],mid[4]]),split(faces[1],[mid[4],mid[2],mid[3]])];
+    });
+  }
+  function walkable([a,b,c]) {
+    const [x,y,z]=b.map((v,i)=>v-a[i]),[u,v,w]=c.map((n,i)=>n-a[i]);
+    const vertical=x*v-y*u;
+    return vertical>=Math.hypot(y*w-z*v,z*u-x*w,vertical)*(walkNormal-EPS);
+  }
+  locked=locked.slice();
+  // Surface detail must preserve the route lattice's authored steep edges.
+  // Linearizing a cell changes its neighbors' edge conditions, so check again.
+  for(;;){
+    const faces=build();
+    let changed=false;
+    for(const [i,halves] of faces.entries()){
+      if(!halves||locked[i])continue;
+      if(halves.some((pieces,half)=>{
+        const wasWalkable=walkable(cells[i][half]);
+        return pieces.some(piece=>walkable(piece)!==wasWalkable);
+      })){
+        locked[i]=true;
+        changed=true;
       }
-      return pieces;
-    };
-    return [split(faces[0],[mid[0],mid[1],mid[4]]),split(faces[1],[mid[4],mid[2],mid[3]])];
-  });
+    }
+    if(!changed)return faces;
+  }
+}
+
+function split(face,[ab,bc,ca]) {
+  const [a,b,c]=face;
+  if(ab&&bc&&ca)return [[a,ab,ca],[ab,b,bc],[ca,bc,c],[ab,bc,ca]];
+  const mids=[ab,bc,ca],pieces=[face];
+  for(let edge=0;edge<3;edge++){
+    const mid=mids[edge];
+    if(!mid)continue;
+    const from=face[edge],to=face[(edge+1)%3];
+    const index=pieces.findIndex(points=>points.includes(from)&&points.includes(to));
+    const tri=pieces[index],k=tri.indexOf(from),other=tri[(k+2)%3];
+    pieces.splice(index,1,[from,mid,other],[mid,to,other]);
+  }
+  return pieces;
 }

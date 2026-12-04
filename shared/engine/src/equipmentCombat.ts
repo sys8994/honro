@@ -126,6 +126,7 @@ export function gearGroundPath(e:Engine,u:Unit,dx:number,dy=0){
 }
 export function gearMove(e:Engine,u:Unit,dx:number,dy=0){const points=gearGroundPath(e,u,dx,dy);if(points.length<2)return false;gearState(u).motion={points,cursor:0};u.vx=u.vy=0;delete u.moveTarget; e.emit('fx',{name:'inkLine',x:u.x,y:u.y-u.h*.5,x2:points.at(-1)!.x,y2:points.at(-1)!.y-u.h*.5,color:'#c5c2a8',size:1.8});return true;}
 export function gearStepMove(e:Engine,u:Unit,dt:number){const st=u.equipmentState,m=st?.motion;if(!m)return false;if(u.dead||u.fixed||u.eaterCapturedBy||u.carriedBy!==undefined||u.airborne){delete st!.motion;return false;}
+ if(e.usesWorldPhysics){if(!e.driveWorldGear(u,m.points.at(-1)!,dt))delete st!.motion;return true;}
  m.cursor=Math.min(m.points.length-1,m.cursor+dt*150);const at=m.points[Math.floor(m.cursor)];
  const pose={...u,x:at.x,y:at.y},wall=e.sweepBody(u,{x:u.x,y:u.y},at);
  if((e as any).gearPath ? Math.hypot(at.x-u.x,at.y-u.y)>1&&!(e as any).gearPath(u,at.x-u.x,at.y-u.y).length : wall&&wall.n.y>=-.01||gearDanger(e,u,at.x,at.y)||!validTerrainContactPose(e.b.terrain,pose)){delete st!.motion;return true;}

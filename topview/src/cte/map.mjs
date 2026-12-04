@@ -867,6 +867,8 @@ function protectedGround(source,geometry,hydrology,doodads) {
   }
   for(const row of source.entities){
     if(!row||row.attachment||row.mount||row.airborne)continue;
+    // An encounter roster sits on the terrain and cannot reshape a shared map.
+    if(row.kind==='unit'&&!cteActor(row)?.building)continue;
     const prop=doodads[row.asset];
     const scale=row.scale??1;
     const rings=prop&&doodadFoundations(row,prop,scale);

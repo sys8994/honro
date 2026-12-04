@@ -120,16 +120,22 @@ test('the 01 departure holds the boundary during stalls and hands off at the bat
   assert(Math.abs(distance-length)<1e-8);
 });
 
-test('01 accepts the preceding published battle after the exterior trail revision',async()=>{
+test('01 only accepts the previous trail battle on its original piecewise-planar destination',async()=>{
   const data=await packet(1);
+  const manifest=JSON.parse(await readFile(new URL('../editable/cte/act1-01/campaign.json',import.meta.url),'utf8'));
+  const {from,to}=manifest.battleSaveCompatibility;
   const saved={
     honroStage:1,tvCteCampaign:CTE_CAMPAIGN,tvCteMapId:data.cte.mapId,
-    tvElevationRevision:'cte1-2c7875938e4f5a8e',tvCteBindingRevision:'cte-act1-161d6263f7d3758c',
+    tvElevationRevision:from.elevationRevision,tvCteBindingRevision:from.bindingRevision,
   };
-  assert(matchesCteCampaignPacket(saved,data));
-  assert(!matchesCteCampaignPacket({...saved,tvCteBindingRevision:data.campaign.bindingRevision},data));
-  const newGeometry={...data,campaign:{...data.campaign,compatibleBattle:undefined}};
-  assert(!matchesCteCampaignPacket(saved,newGeometry));
+  const flat={...data,elevationRevision:to.elevationRevision,campaign:{...data.campaign,
+    bindingRevision:to.bindingRevision,compatibleBattle:from}};
+  assert(matchesCteCampaignPacket(saved,flat));
+  assert.equal(data.cte.groundSurfaceVersion,1);
+  assert.equal(data.campaign.compatibleBattle,undefined);
+  assert(!matchesCteCampaignPacket(saved,data));
+  assert(!matchesCteCampaignPacket({...saved,tvElevationRevision:to.elevationRevision,tvCteBindingRevision:to.bindingRevision},data));
+  assert(matchesCteCampaignPacket({...saved,tvElevationRevision:data.elevationRevision,tvCteBindingRevision:data.campaign.bindingRevision},data));
 });
 
 test('09 and 10 share terrain and fixed objects while retaining separate play bounds',async()=>{

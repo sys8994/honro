@@ -88,13 +88,13 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     engine.fx('text',u.x,u.y-u.h-25,'#edb699',13,hit.normal.z>.1?'낙하 충격':'충돌 충격');
   }
 
-  function orderMotion(u,dx,dy,dt,waypoint,factor) {
-    if(absent(u)||u.dead||u.meleeFollow==='ready'||u.moveLeft<=0||dt<=0||!profile(u).invMass)return 0;
+  function orderMotion(u,dx,dy,dt,waypoint,factor,free=false) {
+    if(absent(u)||u.dead||!free&&(u.meleeFollow==='ready'||u.moveLeft<=0)||dt<=0||!profile(u).invMass)return 0;
     const span=Math.hypot(dx,dy);
     if(span<1e-6)return 0;
-    const payment=Math.min(u.walkSpeed*dt,u.moveLeft*factor,waypoint?span:Infinity);
+    const payment=Math.min(u.walkSpeed*dt,free?Infinity:u.moveLeft*factor,waypoint?span:Infinity);
     const rate=payment/(scale*dt*span);
-    intent.set(u.id,{velocity:point(dx*rate,dy*rate),payment,factor,waypoint});
+    intent.set(u.id,{velocity:point(dx*rate,dy*rate),payment,factor,waypoint,free});
     engine.face(u,dx,dy);
     return u.hpx?.blocked>12?0:payment;
   }
@@ -138,9 +138,10 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       const shape=engine.actorShape(u,start);
       shape.origin=start;
       const geometry={support,sweep:(from,to)=>sweepActor(shape,from,to)};
-      const row={u,body,prop,shape,geometry,start,moving};
+      const row={u,body,prop,shape,geometry,start,moving,previous:{x:u.x,y:u.y}};
       if(moving){
         const wasGrounded=body.ground;
+        const climbed=input&&body.recoil===0&&!target&&stepEntrance(body,shape,prop,input.velocity,dt);
         const wish=pull?delta(pull.at,start):input?.velocity;
         if(pull){
           const distance=speed(wish);
@@ -148,7 +149,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
           wish.x*=rate;wish.y*=rate;wish.z*=rate;
           pull.left-=dt;
         }
-        stepBody(body,prop,geometry,dt,{intent:wish,target:pull?null:target,forced:!!pull,onContact(energy,hit,normalSpeed){
+        if(!climbed)stepBody(body,prop,geometry,dt,{intent:wish,target:pull?null:target,forced:!!pull,onContact(energy,hit,normalSpeed){
           if(hit.normal.z<.25)C.gearWallContact(engine,u,hit.normal);
           if(hit.supporting&&hit.normal.z>.1&&(!wasGrounded||normalSpeed>1)){
             body.landing=true;
@@ -182,10 +183,11 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
         }
       }
       if(body.ground&&!deep&&body.quiet>=.25)body.safe={...body.position};
+      body.locomoting=!!input&&body.recoil===0&&!!(body.ground||target);
       if(input&&body.recoil===0){
         const travel=Math.min(input.payment,Math.max(0,(body.position.x-start.x)*input.velocity.x+(body.position.y-start.y)*input.velocity.y)*scale/
           (Math.hypot(input.velocity.x,input.velocity.y)||1));
-        u.moveLeft=Math.max(0,u.moveLeft-travel/input.factor);
+        if(!input.free)u.moveLeft=Math.max(0,u.moveLeft-travel/input.factor);
         body.blocked=travel<.001?(body.blocked??0)+1:0;
         if(travel>.001){u.moving=.14;u.tvStride=(u.tvStride||0)+travel;}
       }else if(!input)body.blocked=0;
@@ -215,8 +217,9 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
         damage(u,body,prop,energy,{kind:'actor',normal:hit.normal});
       }
     }
-    for(const {u,body} of rows){
+    for(const {u,body,previous} of rows){
       write(u,body);
+      if(!u.dead)C.gearEarthMove?.(engine,u,previous);
       if(body.pull&&(!u.dead&&speed(delta(body.position,body.pull.at))<.08||body.pull.left<=0||u.dead)){
         const pull=body.pull;
         delete body.pull;
@@ -235,6 +238,27 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
           .map(({u,body})=>({id:u.id,ground:body.ground?.surfaceId,speed:speed(body.velocity)}));
       }
     }
+  }
+
+  function stepEntrance(body,shape,prop,wish,dt){
+    if(!world.movement?.bridgeEntrance)return false;
+    const from=body.position;
+    const base=body.ground??support(from.x,from.y,from.z+.01);
+    if(!base||Math.abs(from.z-base.z)>.012)return false;
+    const change=delta(wish,body.velocity),magnitude=Math.hypot(change.x,change.y);
+    const force=Math.min(prop.accel*dt/magnitude,1);
+    const v=point(body.velocity.x+(change.x*force||0),body.velocity.y+(change.y*force||0));
+    const to=shift(from,v,dt),deck=world.movement.bridgeEntrance(base,to,shape.radius);
+    if(!deck)return false;
+    // A deliberate step crosses the board lip in two short sweeps. The
+    // raised torso still has to clear the underside of overhead geometry.
+    const raised={...from,z:deck.z+.002},at={x:to.x,y:to.y,z:raised.z};
+    if(sweepActor(shape,from,raised)?.normal.z<-.05||sweepActor(shape,raised,at))return false;
+    body.position=at;
+    body.velocity={...v,z:-(v.x*deck.normal.x+v.y*deck.normal.y)/deck.normal.z};
+    body.ground=deck;
+    body.quiet=0;
+    return true;
   }
 
   const jumpCost=u=>.35*scale/(u.side===0&&!u.summoned?1.5:1);
@@ -256,6 +280,8 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       const b=u.hpx;
       if(!b||b.removed||!profile(u).invMass)return false;
       if(b.pull)return true;
+      if(engine.b.phase==='enemy'&&u.id===engine.b.active&&b.locomoting&&b.recoil===0&&
+        (b.ground||b.target&&!u.dead)&&(u.aiMove||u.tvPath?.length))return false;
       if(b.quiet>=.25||b.passive)return false;
       return !b.ground&&(u.dead||!b.target||speed(delta(b.position,b.target))>.04)||speed(b.velocity)>.001;
     });
@@ -326,5 +352,9 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
   }
 
   return {get,advance,jump,jumpCost,orderMotion,busy,profile,pull,rushContact,landRush,merge,split,
-    impulse:(u,j,cause)=>{if(!absent(u))applyBodyImpulse(get(u),profile(u),j,cause);}};
+    impulse(u,j,cause){
+      if(absent(u)||speed(j)===0)return;
+      if(u.equipmentState){delete u.equipmentState.motion;delete u.equipmentState.landingRetreat;}
+      applyBodyImpulse(get(u),profile(u),j,cause);
+    }};
 }

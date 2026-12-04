@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
+import {gunzipSync} from 'node:zlib';
 import {applyBodyImpulse,contactImpulse,impactDamage,jumpBody,makeBody,stepBody} from '../src/hpx-body.mjs';
 import {attackImpulse,attackProfile} from '../src/hpx-attacks.mjs';
 import {HPX_GRAVITY} from '../src/hpx-parameters.mjs';
@@ -22,6 +24,23 @@ function plane(material='path',grade=0){
   },sweep(a,b){
     const above=a.z-a.x*grade,below=b.z-b.x*grade;
     return above>=-1e-6&&below< -1e-6?{t:above/(above-below),normal,material,surfaceId}:null;
+  }};
+}
+function walkingFixture(world,start) {
+  const legacy=world.toLegacy(start,start);
+  const u={id:'p-archer',x:legacy.x,y:legacy.y+50,h:100,side:0,moveLeft:3000,maxHp:100,hp:100,walkSpeed:220};
+  const engine={b:{honroStage:1,units:[u],projectiles:[]},combat3d:world,
+    authoredActorWorld:()=>start,actorShape:(_u,p)=>({x:p.x,y:p.y,low:p.z+.26,high:p.z+1.52,radius:.24}),
+    sweepTerrain:(...args)=>world.collision.sweep(...args),face(){},emit(){},fx(){},
+    hurt(unit,n){unit.hp-=n;},landUnit(unit){unit.jumping=false;}};
+  const bodies=createWorldBodies(engine,{passiveRank:()=>0,gearWallContact(){}},world,()=>false,sweepCapsule);
+  const walk=(dx,dy,goal)=>{bodies.orderMotion(u,dx,dy,1/30,goal,1.5);bodies.advance(1/30);};
+  return {u,bodies,walk,travel(goal){
+    for(let i=0;i<300;i++){
+      const at=bodies.get(u).position,dx=goal.x-at.x,dy=goal.y-at.y;
+      if(Math.hypot(dx,dy)<.12)break;
+      walk(dx,dy,goal);
+    }
   }};
 }
 
@@ -74,6 +93,22 @@ test('the airborne controller restores a living body, while the same corpse fall
   }
   near(displacement,3/(Math.E*4),.04);
   near(dead.position.z,7-HPX_GRAVITY/2,.001);
+});
+
+test('sloped impacts use the normal speed and low-friction surfaces can slide at low angles',()=>{
+  const steep=plane('rock',Math.sqrt(3)),fall=makeBody(vec(0,0,12));
+  let energy;
+  for(let i=0;i<53;i++)stepBody(fall,profile(),steep,1/30,{onContact:e=>{energy??=e;}});
+  near(energy,HPX_GRAVITY*12/4,.02);
+  assert.equal(impactDamage(100,energy),0);
+  assert.ok(fall.velocity.x<0);
+  const tile=makeBody(vec()),path=makeBody(vec());
+  for(let i=0;i<30;i++){
+    stepBody(tile,profile(),plane('ice',.18),1/30);
+    stepBody(path,profile(),plane('path',.18),1/30);
+  }
+  assert.ok(tile.position.x<-.2);
+  near(path.position.x,0,.001);
 });
 
 test('all core skill IDs have v1 records and piercing spends impulse without changing flight velocity',async()=>{
@@ -138,20 +173,37 @@ test('authored CTE walls block walking and permit a paid jump over a one-meter l
     if(x===4)source.terrain.splitVertices.push({x,y,cellX:3,cellY:Math.min(y,5),z:0});
   }
   const packet=buildCtePacket(source),world=createWorldCombat(cteRuntimeMap(packet),packet);
-  const start=vec(3.46,3.2),legacy=world.toLegacy(start);
-  const u={id:'p-archer',x:legacy.x,y:legacy.y+50,h:100,side:0,moveLeft:500,maxHp:100,hp:100,walkSpeed:220};
-  const engine={b:{honroStage:1,units:[u],projectiles:[]},combat3d:world,
-    authoredActorWorld:()=>start,actorShape:(_u,p)=>({x:p.x,y:p.y,low:p.z+.26,high:p.z+1.52,radius:.24}),
-    sweepTerrain:(...args)=>world.collision.sweep(...args),face(){},emit(){},fx(){},
-    hurt(unit,n){unit.hp-=n;},landUnit(unit){unit.jumping=false;}};
-  const bodies=createWorldBodies(engine,{passiveRank:()=>0,gearWallContact(){}},world,()=>false,sweepCapsule);
-  const walk=()=>{bodies.orderMotion(u,1,0,1/30,null,1.5);bodies.advance(1/30);};
-  for(let i=0;i<14;i++)walk();
+  const {u,bodies,walk}=walkingFixture(world,vec(3.46,3.2));
+  for(let i=0;i<14;i++)walk(1,0);
   assert.ok(u.hpx.position.x<4);
   assert.equal(bodies.jump(u),true);
-  for(let i=0;i<42;i++)walk();
+  for(let i=0;i<42;i++)walk(1,0);
   assert.ok(u.hpx.position.x>4.1,JSON.stringify(u.hpx));
   near(u.hpx.position.z,1,.015);
   assert.equal(u.hp,100);
   assert.equal(u.jumping,false);
+});
+
+test('HPX uses both 01 bridge entrances while their sides still block the same standing body',()=>{
+  const packet=JSON.parse(gunzipSync(readFileSync(new URL('../data/cte-act1-01-world3d.json.gz',import.meta.url))));
+  const world=createWorldCombat(cteRuntimeMap(packet),packet);
+  for(const link of packet.cte.links.filter(row=>row.kind==='bridge')){
+    const at=(t,d,surfaceId)=>world.collision.support(link.start[0]+t*link.dir[0]+d*link.across[0],
+      link.start[1]+t*link.dir[1]+d*link.across[1],Infinity,face=>face.landable&&face.surfaceId===surfaceId);
+    const deck=at(link.length/2,0,link.id);
+    for(const sign of [-1,1]){
+      const bank=at(sign<0?-1.2:link.length+1.2,0,'ground');
+      const hero=walkingFixture(world,bank);
+      hero.travel(deck);
+      assert.equal(hero.u.hpx.ground?.surfaceId,link.id,JSON.stringify(hero.u.hpx));
+      hero.travel(bank);
+      assert.equal(hero.u.hpx.ground?.surfaceId,'ground',JSON.stringify(hero.u.hpx));
+      assert.equal(hero.u.hp,100);
+      const beside=at(.06,sign*(link.width/2+.45),'ground');
+      const below=at(.06,0,'ground'),other=walkingFixture(world,beside);
+      other.travel(below);
+      const p=other.u.hpx.position;
+      assert.ok(Math.hypot(p.x-below.x,p.y-below.y)>.12,JSON.stringify(other.u.hpx));
+    }
+  }
 });

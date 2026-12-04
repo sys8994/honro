@@ -2342,6 +2342,7 @@ export class Engine {
     stepWorldBodies(_dt:number){}
     worldMotionPull(_u:Unit,_target:Unit,_attack:Projectile){return false;}
     driveWorldFlight(_u:Unit,_target:Vec,_dt:number){return false;}
+    driveWorldGear(_u:Unit,_target:Vec,_dt:number){return false;}
     worldPatternImpulse(_u:Unit,_source:Unit,_kind:string,_inward:boolean){return false;}
     mergeWorldBodies(_u:Unit,_parts:Unit[]){}
     splitWorldBodies(_u:Unit,_parts:Unit[]){}
@@ -2387,8 +2388,8 @@ export class Engine {
                 if (this.counter % 12 === 0)
                     this.campCheck();
             }
-            if(!this.usesWorldPhysics)this.integrateBody(u,dt);
-            gearEarthMove(this,u,gearBefore);gearLandingRetreat(this,u);
+            if(!this.usesWorldPhysics){this.integrateBody(u,dt);gearEarthMove(this,u,gearBefore);}
+            gearLandingRetreat(this,u);
 
         }
         if(this.usesWorldPhysics)this.stepWorldBodies(dt);
