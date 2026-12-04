@@ -8,8 +8,9 @@ function visibleSurfaces(packet,scene){
   const planes=['landscape','portrait'].map(view=>{
     const {eye,target}=scene.cameras[view];
     const vector=target.map((n,i)=>n-eye[i]),length=Math.hypot(...vector);
-    const [east,up,north]=vector.map(n=>n/length);
-    return {east,up,north,limit:far+east*eye[0]+up*eye[1]+north*eye[2]};
+    // CTE's render packet already stores Three.js X/Y/Z, with Y up.
+    const [x,y,z]=vector.map(n=>n/length);
+    return {x,y,z,limit:far+x*eye[0]+y*eye[1]+z*eye[2]};
   });
   const surfaces={},surfaceFields={},surfaceEffects={...packet.surfaceEffects};
   const waterFields=['water','waterCurrent','waterShore','waterReach'];
@@ -21,8 +22,8 @@ function visibleSurfaces(packet,scene){
     }
     for(const [, ,out,key] of groups)out[key]=[];
     for(let i=0;i<xyz.length;i+=9){
-      const near=planes.some(({east,up,north,limit})=>
-        [i,i+3,i+6].some(j=>east*xyz[j]+north*xyz[j+1]+up*xyz[j+2]<=limit));
+      const near=planes.some(({x,y,z,limit})=>
+        [i,i+3,i+6].some(j=>x*xyz[j]+y*xyz[j+1]+z*xyz[j+2]<=limit));
       if(!near)continue;
       for(const [field,width,out,key] of groups){
         const offset=i/9*width;

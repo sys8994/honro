@@ -1,7 +1,7 @@
 import {THREE} from '../characters/world-api.mjs';
 import {setCutscenePose,steadyWalk} from './cutscene-poses.mjs';
 import {footContact,prewarmTavern,updateTavernAudio} from './ui2-rest-audio.mjs';
-import {authoredRestFov,departureLength,departurePace,restMarkerHeight,sampleDeparture} from './rest-layout.mjs';
+import {authoredRestFov,departureFrameStep,departureLength,departurePace,restMarkerHeight,sampleDeparture} from './rest-layout.mjs';
 import {bindHoldAction} from './hold-action.mjs';
 import {createSeoloRestBow} from './seolo-rest-bow.mjs';
 import {applySeoloFootContact,restoreSeoloFootContact} from './seolo-foot-contact.mjs';
@@ -21,7 +21,7 @@ function departureWords({boundary,discovery,version},pace){
     {from:1.25,to:3.55,who:'주모',text:'혼매듭을 지나거든 발밑을 봐요.'},
     {from:edge,to:edge+3.5,
       who:'설오',text:'혼매듭이로군. 이 아래로는 못 내려오는 모양이야.'},
-    {from:sight,to:sight+3.6,
+    {from:sight,to:sight+(version===3?2.5:3.6),
       who:'설오',text:'…저 사슴, 들렸구나.'},
   ];
   if(version===3)words.splice(3,0,{from:edge+6.7,to:edge+10.0,who:'설오',text:'바람은 멎었는데, 소리가 따라오는군.'});
@@ -401,8 +401,11 @@ export async function buildRestView(app,rest){
     if(!force&&!resized&&!departure&&(now-last<33||!app.dialogue&&(reduced.matches||silent)))return;
     const work=performance.now();
     const elapsed=last?Math.max(0,(now-last)/1000):0;
+    const stepClock=departure&&!departure.arrived&&!silent?
+      departureFrameStep(departure.elapsed,elapsed,departure.duration):0;
+    const presented=departure&&!departure.arrived?stepClock:Math.min(elapsed,.05);
     if(last&&!departure)bowTime+=(now-last)/1000;
-    time+=elapsed;last=now;
+    time+=presented;last=now;
     let qualityChanged=false;
     if(tavern?.version===3&&departure&&!departure.arrived&&drawQuality>.67){
       slowFrames=elapsed>.07?slowFrames+1:0;
@@ -422,9 +425,9 @@ export async function buildRestView(app,rest){
       if(departure)departure.end=mapView.entryLens(layout.route.at(-1),w,h);
     }
     const wasAtArrival=departure?.shown;
-    if(departure&&!departure.arrived&&departure.elapsed+elapsed>=departure.duration)arrive();
+    if(departure&&!departure.arrived&&!silent&&departure.elapsed>=departure.duration)arrive();
     const t=reduced.matches?0:time;
-    let motion;
+    let motion,poseMs,cameraMs;
     const dialogue=app.dialogue;
     const current=dialogue?.id==='rest-interlude-v1-1-tavern'?dialogue.index:null;
     if(current!==speaker){speaker=current;spokenAt=t;}
@@ -465,7 +468,8 @@ export async function buildRestView(app,rest){
       look=tavern?.version===3?2:1;discover=true;footSpeaker=null;
     }else if(departure){
       const {route,floor}=layout,{entry,shadow,face,site,bow}=active.get('archer');
-      departure.elapsed+=elapsed;
+      const poseStart=performance.now();
+      departure.elapsed+=stepClock;
       const walking=departure.elapsed-preparationSeconds;
       const {meters:distance,speed}=departure.pace.sample(walking);
       const origin=route[0],fromSeat=Math.hypot(origin.x-site.x,origin.y-site.z);
@@ -510,6 +514,7 @@ export async function buildRestView(app,rest){
       }
       bow?.place(departure.elapsed,preparationSeconds,departure.bowRestTime);
       shadow.position.set(point.x,point.z+.018,point.y);
+      poseMs=performance.now()-poseStart;
       const line=departure.words.find(row=>departure.elapsed>=row.from&&departure.elapsed<row.to);
       if(line!==departure.line){
         departure.line=line;departure.caption.hidden=!line;
@@ -530,7 +535,9 @@ export async function buildRestView(app,rest){
         updateTavernAudio(app,{stage:1,distance,boundary:tavern.boundary,boundarySeconds:after,walking:true,
           fireDistance:Math.hypot(point.x-layout.campfire.x,point.y-layout.campfire.y),silent,now});
       }
-      followDeparture({point,distance,elapsed:departure.elapsed,dt:elapsed,width:w,height:h});
+      const cameraStart=performance.now();
+      followDeparture({point,distance,elapsed:departure.elapsed,dt:stepClock,width:w,height:h});
+      cameraMs=performance.now()-cameraStart;
       if(distance>1&&distance<departure.length-1)walkingFocus=point;
       departure.distance=distance;
       motion={point,speed,stridePhase:phase,clip:subject.clip,poseAt:entry.sample?.sampledAt,viewTarget:wantedTarget.toArray()};
@@ -539,9 +546,10 @@ export async function buildRestView(app,rest){
     }
     markSpeaker(footSpeaker);
     const readyToDraw=performance.now();
-    mapView.render(camera,w,h,time,tavern?look:undefined,discover,walkingFocus,elapsed);
+    mapView.render(camera,w,h,time,tavern?look:undefined,discover,walkingFocus,presented);
     if(departure)departure.frame={at:now,elapsed:departure.elapsed,frameMs:elapsed*1000,poseAndCameraMs:readyToDraw-work,
-      submitMs:performance.now()-readyToDraw,motion,look,eye:camera.position.toArray(),fov:camera.fov};
+      timelineStepMs:stepClock*1000,poseMs,cameraMs,submitMs:performance.now()-readyToDraw,
+      motion,look,eye:camera.position.toArray(),fov:camera.fov};
     if(controls?.objects){
       controls.activateObjects();
       for(const [role,button] of controls.objects){

@@ -236,6 +236,9 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const battle={honroStage:map.meta.stage,round:1};
       const stillLook={reducedMotion:{matches:true},tavernV3:layout.rest.departure?.version===3},arriving=[];
       const walkingFocus={point:new THREE.Vector3(),floor:0,yaw:0};
+      const frustum=new THREE.Frustum(),viewProjection=new THREE.Matrix4(),lightReach=new THREE.Sphere();
+      const costs={terrainMs:0,vegetationMs:0,lightAndSubmitMs:0,practicalLights:0};
+      let practicals;
       let discovery;
       world.add(group);
       for(const [x,y,z] of layout.rest.lamps??[]){
@@ -278,9 +281,33 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
             actor.root.visible=discover;
             if(discover)actors.setPose(actor,{clip:'Idle',phase:time%1,active:false},time);
           }
+          if(stillLook.tavernV3){
+            if(!practicals){
+              practicals=[];
+              group.traverse(node=>{if(node.isPointLight&&node.distance>0)practicals.push(node);});
+            }
+            // Three shades every visible material with every registered point
+            // light. Use the prewarmed zero-light variant once the lamps'
+            // full influence is out of shot, keeping the other variant intact.
+            viewProjection.multiplyMatrices(lens.projectionMatrix,lens.matrixWorldInverse);
+            frustum.setFromProjectionMatrix(viewProjection);
+            const lit=practicals.some(light=>{
+              light.getWorldPosition(lightReach.center);
+              lightReach.radius=light.distance;
+              return frustum.intersectsSphere(lightReach);
+            });
+            for(const light of practicals)light.visible=lit;
+            costs.practicalLights=lit?practicals.length:0;
+          }
+          const start=performance.now();
           terrain.update(time,false);
+          const terrainDone=performance.now();
           propsReport.updateCamera?.(lens,h);
+          const propsDone=performance.now();
           lighting.render(lens,actors.entries,null,stillLook,battle,sky,time);
+          costs.terrainMs=terrainDone-start;
+          costs.vegetationMs=propsDone-terrainDone;
+          costs.lightAndSubmitMs=performance.now()-propsDone;
         },
         clearEye(target,eye){
           const hit=spatial.collision.sweep({x:target.x,y:target.z,z:target.y},
@@ -289,7 +316,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           const floor=spatial.support(eye.x,eye.z,Infinity,p=>p.landable);
           if(floor)eye.y=Math.max(eye.y,floor.z+.42);
         },
-        stats:()=>lighting.stats(),
+        stats:()=>({...lighting.stats(),...costs}),
         entryLens(foot,w,h){
           const point=terrain.legacy(new THREE.Vector3(foot.x,foot.z,foot.y));
           const p=projection.forward(point.x,point.y);

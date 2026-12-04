@@ -5,7 +5,7 @@ import {test} from 'node:test';
 import {cteCampaignPacketPath,cteCampaignStages} from '../src/cte/campaign-pilot.mjs';
 import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
 import {cteRuntimeMap} from '../src/cte/map.mjs';
-import {departureLength,placeMapRest} from '../src/rest-layout.mjs';
+import {departureFrameStep,departureLength,departurePace,placeMapRest} from '../src/rest-layout.mjs';
 import {createWorldCombat,integrateWorld} from '../src/world3d-combat.mjs';
 import {inverseBallistics} from '../src/inverse-ballistics.mjs';
 
@@ -70,18 +70,45 @@ test('the ordinary campaign ships all ten fields with rested and direct chapter 
         assert(rest.tavernSeat&&Math.hypot(rest.tavernSeat.x-rest.route[0].x,rest.tavernSeat.y-rest.route[0].y)<2,
           'the daybed has a seated foot socket within a step of the authored ascent');
         const length=departureLength(rest.route),first=rest.route[0];
-        assert(length>=40&&length<=44);
+        assert(length>=65&&length<=75);
         assert(rest.route.at(-1).z-first.z>=2.5);
-        assert.equal(rest.rest.departure.boundary,10.5);
+        assert.equal(rest.rest.departure.boundary,15.6);
         assert.deepEqual(data.cte.playBounds,[6.4,6.4,65.6,56.8]);
         assert(data.bounds[3]>62.4);
-        assert.equal(data.placements.filter(p=>p.asset.startsWith('soul-knot-')&&p.mountTo).length,3);
+        assert(data.placements.filter(p=>p.asset.startsWith('soul-knot-')&&p.mount).length>=6);
         const {x,y,z}=rest.route.at(-1);
         assert.deepEqual({x,y},{x:11.2,y:46.8});
         assert(Math.abs(z-.18335)<1e-6);
       }
     }
   }
+});
+
+test('the 01 departure holds the boundary during stalls and hands off at the battle gait',async()=>{
+  const data=await packet(1), world=createWorldCombat(cteCampaignMap(data,data.campaign.manifest),data);
+  const rest=placeMapRest(data,world,['archer']);
+  const staging=rest.rest.departure,length=departureLength(rest.route),pace=departurePace(length,staging);
+  const pause=pace.timeAt(staging.boundary),slowing=pace.timeAt(staging.tacticalStart);
+  assert(pace.seconds>=32&&pace.seconds<=35);
+  assert.equal(pace.sample(pause+.1).speed,0);
+  assert.equal(pace.sample(pause+1.85).meters,staging.boundary);
+  assert(pace.sample(slowing).speed>pace.sample(pace.seconds).speed);
+  assert.equal(pace.sample(pace.seconds).speed,305/world.scale);
+  let elapsed=0,distance=0,stopped=0,previousSpeed=Infinity;
+  while(elapsed<pace.seconds){
+    // Inject long frames throughout the scene, including the discovery and handoff.
+    elapsed+=departureFrameStep(elapsed,5,pace.seconds);
+    const sample=pace.sample(elapsed);
+    assert(sample.meters-distance<=.141);
+    if(sample.speed===0&&sample.meters===staging.boundary)stopped++;
+    if(elapsed>=slowing){
+      assert(sample.speed<=previousSpeed+1e-8);
+      previousSpeed=sample.speed;
+    }
+    distance=sample.meters;
+  }
+  assert(stopped>=37);
+  assert(Math.abs(distance-length)<1e-8);
 });
 
 test('09 and 10 share terrain and fixed objects while retaining separate play bounds',async()=>{

@@ -56,7 +56,7 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
   const direction=new THREE.Vector3().fromArray(style.direction).normalize();
   const viewDirection=new THREE.Vector3();
   const nearFocus=new THREE.Vector3();
-  let centerHeight=0,shadowExtent=0,lastDepth=-Infinity;
+  let centerHeight=0,shadowExtent=0,lastDepth=-Infinity,lastRestDepth=-Infinity;
   let lightDistance=1, minutes, profile, lastSky, lastBlend, entryLook;
   function projectDepth(extent){
     sun.position.copy(direction).multiplyScalar(lightDistance).add(sun.target.position);
@@ -202,9 +202,14 @@ export function worldLight(world, renderer, landscape, props, artLamp=null, cano
           sun.target.position.copy(nearFocus);
           projectDepth(extent);
         }
-        const now=performance.now();
-        const depthInterval=scene?.tavernV3?215:camera.aspect<.8&&scene?.tavernBlend!==undefined?116:83;
-        if(now-lastDepth>=depthInterval){shadow.needsUpdate=true;lastDepth=now;}
+        if(scene?.tavernV3){
+          // After a stall the pose advances by one bounded step. Refreshing
+          // depth on real time here would rebake an almost identical scene.
+          if(time<lastRestDepth||time-lastRestDepth>=.215){shadow.needsUpdate=true;lastRestDepth=time;}
+        }else{
+          const now=performance.now(),depthInterval=camera.aspect<.8&&scene?.tavernBlend!==undefined?116:83;
+          if(now-lastDepth>=depthInterval){shadow.needsUpdate=true;lastDepth=now;}
+        }
       }
       if(casting&&(liveCasters||!initial)){
         for(const {root} of actors.values()){

@@ -5,9 +5,27 @@ import {gunzipSync} from 'node:zlib';
 import vm from 'node:vm';
 import {createHash} from 'node:crypto';
 import {compileDssScenery} from '../tools/build-dss-scenery.mjs';
-import {titleScene} from '../src/dss-scenes.mjs';
+import {dssScenery,titleScene} from '../src/dss-scenes.mjs';
 
 const read=path=>readFile(new URL(path,import.meta.url));
+
+test('the DSS depth filter reads Three.js Y as height and keeps water data in vertex order',()=>{
+  const view={eye:[0,1,0],target:[0,1,10],fov:45};
+  const source={mapType:'scenery',locations:[{id:titleScene.locationId}],
+    environment:{dss:{look:{far:5},cameras:{landscape:view,portrait:view}}}};
+  const near=[0,21,3,1,22,3,0,21,4];
+  const far=[0,1,20,1,1,20,0,1,21];
+  const edge=[0,1,14,1,1,17,0,1,17];
+  const packet={cte:{mapId:titleScene.sourceMapId},placements:[],
+    surfaces:{water:[...near,...far,...edge]},
+    surfaceFields:{water:Array.from({length:36},(_,i)=>i)},
+    surfaceEffects:{water:[1,2,3,4,5,6,7,8,9]}};
+  const result=dssScenery(source,packet,{});
+  assert.deepEqual(result.surfaces.water,[...near,...edge]);
+  assert.deepEqual(result.surfaceEffects.water,[1,2,3,7,8,9]);
+  assert.deepEqual(result.surfaceFields.water,[
+    ...packet.surfaceFields.water.slice(0,12),...packet.surfaceFields.water.slice(24)]);
+});
 
 test('title uses an independently authored CTE reach and a content-addressed scenery packet',async()=>{
   const index=(await read('../../index.html')).toString();

@@ -186,6 +186,9 @@ export function departureLength(route){
   return route.slice(1).reduce((length,point,i)=>length+spanLength(route[i],point),0);
 }
 
+// Match the first battle's base Seolo speed in world metres per simulation second.
+const seoloBattleSpeed=305/112.5;
+
 export function departurePace(length,staging){
   if(staging?.version!==3)return {
     seconds:length/1.5,timeAt:distance=>distance/1.5,
@@ -193,7 +196,8 @@ export function departurePace(length,staging){
   };
   const edge=staging.boundary;
   const marks=[[0,1.95],[edge-1.15,2.12],[edge,0],[edge,0,1.9],
-    [edge+1.35,2.58],[staging.tacticalStart,2.58],[staging.tacticalEnd,2.28],[length,2.71]];
+    [edge+2.1,2.8],[staging.tacticalStart,2.8],
+    [staging.tacticalEnd,seoloBattleSpeed],[length,seoloBattleSpeed]];
   if(marks.some(([distance],i)=>i>0&&distance<marks[i-1][0])||staging.tacticalEnd>=length||
     staging.discovery>=length)throw Error('Departure cues lie outside the walking route');
   let seconds=0;
@@ -214,10 +218,17 @@ export function departurePace(length,staging){
     timeAt(distance){
       const {start,v0,a,time}=spans.find(span=>distance<=span.end)??spans.at(-1);
       const d=Math.max(0,distance-start);
-      return time+2*d/(v0+Math.sqrt(Math.max(0,v0*v0+2*a*d)));
+      return d===0?time:time+2*d/(v0+Math.sqrt(Math.max(0,v0*v0+2*a*d)));
     },
   };
 }
+
+// The cutscene clock follows presented frames. At most 14 cm of walking
+// can occur per frame, even if the renderer or browser stalls.
+export function departureFrameStep(elapsed,frameSeconds,duration){
+  return Math.max(0,Math.min(duration-elapsed,frameSeconds,.05));
+}
+
 export function sampleDeparture(route,meters,floor){
   let remaining=meters;
   for(let i=1;i<route.length;i++){
