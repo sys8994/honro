@@ -88,3 +88,7 @@ blender -b --python-exit-code 1 -P tools/character-pipeline/render_q3_seolo.py -
 ```
 
 `render_q3_seolo.py`는 원화 대응에 필요한 머리 방향, 발 간격과 활각만 촬영용으로 설정한다. 정면·측면·후면 진단 컷에는 게임 Idle을 쓴다. 같은 카메라와 포즈를 기준에도 적용한다. 걷기·궁술·휴식의 런타임 캡처는 동일한 취급으로 분리해 제공한다. [CHAR-Q3 검수](../../../game/docs/topview/WORLD_3D_CHARACTER_Q3_REPORT.ko.md)
+
+## CHAR-Q3 V2 보완
+
+R20 편집 원본은 `a35a512:art/characters3d/seolo/seolo.blend`에 고정했다. 원화의 픽셀 주석, 얼굴·머리 ID 및 복식 폭 측정은 `shape-reference.v2.json`, `q3-v2-body-reference.json` 및 V2 형상 도구에 있다. 기존 CC0 인체와 혼로의 옷·머리·장비 원천으로 제작했다. 재현 명령과 폐기한 가설은 [V2 결과](../../../game/docs/topview/WORLD_3D_CHARACTER_Q3_V2_REPORT.ko.md)에 있다.
