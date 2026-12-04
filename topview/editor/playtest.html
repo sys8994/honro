@@ -118,7 +118,7 @@ body.honro{font:500 14px var(--font-body,serif);color:#d9d1bb}
 .honro-title.title-dss .title-tagline{margin:clamp(10px,2.5vh,24px) 0 clamp(18px,3.5vh,34px)}
 .honro #app .honro-title.title-dss .title-actions>button{min-height:44px;border:0;border-radius:0;padding:4px 18px;background:none;color:#e0e4db;text-shadow:0 2px 9px #050d10;font-size:clamp(15px,1.65vw,22px);letter-spacing:.12em}
 .honro #app .honro-title.title-dss .title-actions>button:is(:hover,:focus-visible):not(:disabled){color:#fbedd0;background:linear-gradient(90deg,#b7a47627,transparent 88%)}
-.honro-title.title-dss .title-actions>button:not(:disabled)::before{content:'';width:6px;height:6px;position:absolute;left:2px;top:50%;transform:translateY(-50%) rotate(45deg);background:#c3ad7e;opacity:0}
+.honro-title.title-dss .title-actions>button:not(:disabled)::before{content:'';width:6px;height:6px;position:absolute;left:2px;top:50%;transform:translateY(-50%);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:#c3ad7e;opacity:0}
 .honro-title.title-dss .title-actions>button:is(:hover,:focus-visible)::before{opacity:1}
 .title-dss .title-scenery-error{position:absolute;z-index:3;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom))}
 .title-dss .title-scenery-error button{min-height:44px;background:#15252d;color:#eee3cf;border:1px solid #9c9a86;padding:4px 12px}

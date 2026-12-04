@@ -160,7 +160,7 @@
         showTitle() {
             this.stopBattle(); this.close(); this.screen = 'title';
             const dss=!!G.HonroTopview?.cteCampaign;
-            const progress=G.HonroTitleMarkup.progress(this.profile,G.HonroActEndings?.pending(this));
+            const progress=dss?G.HonroTitleMarkup.progress(this.profile,G.HonroActEndings?.pending(this)):undefined;
             G.HonroTitleMarkup.mount(this.root,{scene:G.HONRO_TITLE_SCENE,logo:G.HONRO_TITLE_LOGO,hanja:G.HONRO_TITLE_HANJA,
                 profile:this.profile,debugMode:this.debugMode,splitLocked:G.HonroSplitCampaign.locked(this.profile),
                 profileLocked:this.profileStore.locked,settingsIcon:fa('gear',19),dss,progress});
