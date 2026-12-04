@@ -234,7 +234,7 @@ def capture(args):
     baseline = git("rev-parse", "--verify", f"{args.baseline}^{{commit}}").decode().strip()
     head = git("rev-parse", "HEAD").decode().strip()
     working_tree = git("status", "--porcelain", "--", *RUNTIME).decode().splitlines()
-    labels = ["Q2 P1", "Q3 Preview" if args.candidate_glb else args.final_label]
+    labels = [args.baseline_label, "Q3 Preview" if args.candidate_glb else args.final_label]
     with TemporaryDirectory(prefix="seolo-q3-") as temporary:
         temp = Path(temporary)
         p1 = temp / "p1"
@@ -279,6 +279,7 @@ if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=ROOT / "_local/reports/character3d/seolo/q3/runtime")
     parser.add_argument("--baseline", default=P1)
+    parser.add_argument("--baseline-label", default="Q2 P1")
     parser.add_argument("--final-label", default="CHAR-Q3")
     parser.add_argument("--candidate-glb", type=Path, help="Local preview asset with the current runtime clip contract")
     parser.add_argument("--stills-only", action="store_true")

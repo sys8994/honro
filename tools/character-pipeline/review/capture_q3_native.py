@@ -204,9 +204,10 @@ def compare(args):
             "--disable-dev-shm-usage", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
         ])
         if not args.final_only:
-            with local_game(snapshot(P1, Path(folder))) as url:
-                p1_hash = json.loads(git("show", P1 + ":" + MANIFEST))["seolo"]["glbSha256"]
-                capture(browser, url, target / "p1", P1, p1_hash)
+            baseline = git("rev-parse", "--verify", f"{args.baseline}^{{commit}}").decode().strip()
+            with local_game(snapshot(baseline, Path(folder))) as url:
+                baseline_hash = json.loads(git("show", baseline + ":" + MANIFEST))["seolo"]["glbSha256"]
+                capture(browser, url, target / ("p1" if baseline == P1 else "baseline"), baseline, baseline_hash)
         candidate = prepare_candidate(args.candidate_glb, Path(folder) / "candidate")
         overlay = {file: candidate / file for file in (MODEL, MANIFEST)} if candidate else None
         current_hash = json.loads(((candidate or ROOT) / MANIFEST).read_bytes())["seolo"]["glbSha256"]
@@ -217,6 +218,7 @@ def compare(args):
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--baseline", default=P1)
     parser.add_argument("--base", help="Official public game root for the final comparison")
     parser.add_argument("--final-only", action="store_true")
     parser.add_argument("--candidate-glb", type=Path, help="Local preview only, no publication")
