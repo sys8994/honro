@@ -77,13 +77,20 @@ jobs:
           node tools/character-pipeline/optimize_animation_channels.mjs "${WORK}/resampled.glb" "${WORK}/sparse.glb" "${EVIDENCE}/derived/channels.json"
           gltf-transform meshopt "${WORK}/sparse.glb" "${EVIDENCE}/derived/seolo.glb" --level medium --quantization-volume scene --quantize-position 16 --quantize-normal 12 --quantize-color 12 --quantize-weight 12
           cp "${WORK}/retarget.blend" "${EVIDENCE}/derived/seolo-retargeted.blend"
-          expected="$EXPECTED_MODEL"
-          if test -z "$expected" && test -f "${TOOLS}/expected-model.sha256"; then
-            read -r expected < "${TOOLS}/expected-model.sha256"
+          read -r reviewed < "${TOOLS}/expected-model.sha256"
+          expected="${EXPECTED_MODEL:-$reviewed}"
+          rebuilt=$(sha256sum "${EVIDENCE}/derived/seolo.glb" | cut -d ' ' -f1)
+          comparison="${TOOLS}/ci-export-comparison.json"
+          if [[ -z "$EXPECTED_MODEL" && "$rebuilt" != "$expected" && -f "$comparison" ]]; then
+            equivalent=$(jq -r --arg reviewed "$expected" 'select(.reviewed == $reviewed) | .runner' "$comparison")
+            if [[ "$rebuilt" == "$equivalent" ]]; then
+              expected="$equivalent"
+              cp "$comparison" "${EVIDENCE}/derived/ci-export-comparison.json"
+            fi
           fi
           build_sha=$(python "${TOOLS}/prepare_manifest.py" --repo "${GITHUB_WORKSPACE}" \
             --blend "${WORK}/retarget.blend" --model "${EVIDENCE}/derived/seolo.glb" --expected "$expected")
-          printf 'MODEL_SHA256=%s\n' "$build_sha" >> "${GITHUB_ENV}"
+          printf 'MODEL_SHA256=%s\nREVIEWED_MODEL_SHA256=%s\n' "$build_sha" "$reviewed" >> "${GITHUB_ENV}"
       - name: Capture the licensed source motions
         run: |
           mkdir -p "${WORK}/source-render"
@@ -140,7 +147,8 @@ jobs:
           if test -n "${REVIEW_RECORD}"; then
             printf '%s\n' "${REVIEW_RECORD}" > "${EVIDENCE}/review/independent-review.txt"
           fi
-          python "${TOOLS}/package.py" --out "${EVIDENCE}" --baseline "${BASELINE}" --checkout "${GITHUB_SHA}" --model-sha256 "${MODEL_SHA256}"
+          python "${TOOLS}/package.py" --out "${EVIDENCE}" --baseline "${BASELINE}" --checkout "${GITHUB_SHA}" \
+            --model-sha256 "${MODEL_SHA256}" --reviewed-model-sha256 "${REVIEWED_MODEL_SHA256}"
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
         if: ${{ !cancelled() }}
         with:

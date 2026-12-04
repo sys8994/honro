@@ -1,0 +1,18 @@
+{
+  "reviewed": "b330c99aa4a7533e3c6941b966abab6e9a9e74b7483d19219d9e1253d6263f37",
+  "runner": "c953e8ffee419dfe12e6d5291e9315ab26f07ac918bdd966f3d38a8b165243bc",
+  "runnerArtifact": "https://github.com/sys8994/honro/actions/runs/47374920411/artifacts/15862045634",
+  "method": "Downloaded the first runner GLB and verified the GitHub ZIP digest. Decoded both GLBs with the game's Three.js GLTFLoader and Meshopt decoder. Compared each mesh's index, position, normal, UV, joint and weight arrays and clip durations. For all 32 clips, evaluated both animation mixers at each union of exported key times and the midpoints between neighboring times. Compared local TRS and world positions of named bones.",
+  "reviewedBytes": 644328,
+  "runnerBytes": 644312,
+  "geometryDifferences": [],
+  "clipDurationDifferences": {},
+  "animations": 32,
+  "animationChannels": 2057,
+  "sampledPoses": 910,
+  "maxLocalPositionM": 2.7314279645418166e-7,
+  "maxWorldPositionM": 2.7314278882266023e-7,
+  "maxLocalRotationRad": 8.333999785250225e-7,
+  "maxLocalScale": 0,
+  "scope": "The runner model has different bytes. The measured agreement qualifies the known runner export for an independent CI capture. The local evidence records the original independently reviewed model."
+}
