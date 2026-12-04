@@ -120,13 +120,14 @@
   color: #f4e7cc;
   border: 1px solid #6f5838;
   border-radius: 0;
-  background: #201b15 var(--panel-tab) center / 100% 100% no-repeat;
+  /* The shared settings skin sets background with !important. */
+  background: #201b15 var(--panel-tab) center / 100% 100% no-repeat !important;
 }
 [data-ui3b] .honro #modal select option { background: #201b15; color: #f4e7cc; }
 [data-ui3b][data-honro-ui] .honro :is(#modal .dialog .volume-setting,#app .maintenance-workspace) input[type=range] {
   appearance: none;
   min-block-size: 44px;
-  background: transparent;
+  background: transparent !important;
   border: 0;
   padding-inline: 0;
 }
@@ -159,7 +160,7 @@
   inline-size: 44px;
   block-size: 44px;
   border: 0;
-  background: var(--panel-socket) center / 31px 31px no-repeat transparent;
+  background: var(--panel-socket) center / 31px 31px no-repeat transparent !important;
 }
 [data-ui3b][data-honro-ui] .honro #modal .dialog .menu-body input[type=checkbox]::before {
   content: none;
