@@ -17,6 +17,27 @@ def press(page, selector, touch=False):
     (button.tap if touch else button.click)(timeout=20000)
 
 
+def hold_departure_skip(page, touch=False):
+    button = page.locator('.ui2-rest-view[data-departing] ~ .ui2-rest-skip')
+    button.wait_for()
+    rect = button.bounding_box()
+    x, y = rect['x'] + rect['width'] / 2, rect['y'] + rect['height'] / 2
+    if touch:
+        pointer = page.context.new_cdp_session(page)
+        pointer.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+    else:
+        page.mouse.move(x, y)
+        page.mouse.down()
+    try:
+        page.wait_for_function("HonroApp.screen==='battle'", timeout=30000, polling=100)
+    finally:
+        if touch:
+            pointer.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+            pointer.detach()
+        else:
+            page.mouse.up()
+
+
 def enter_rest(page, url, touch=False):
     page.goto(url, wait_until='domcontentloaded', timeout=90000)
     page.wait_for_function("window.HonroApp?.screen==='title'", timeout=90000)

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 from ui2_review import record_health, watch
-from ui3a_review import enter_rest, press, settle_rest, shot
+from ui3a_review import enter_rest, hold_departure_skip, press, settle_rest, shot
 
 parser = argparse.ArgumentParser()
 parser.add_argument('base', help='Public Topview URL')
@@ -15,6 +15,7 @@ parser.add_argument('out', type=Path)
 parser.add_argument('--portrait', action='store_true')
 parser.add_argument('--skip', action='store_true')
 parser.add_argument('--video', action='store_true')
+parser.add_argument('--software-ci', action='store_true', help='Keep CSS layout and reduce only the raster size on SwiftShader')
 args = parser.parse_args()
 args.out.mkdir(parents=True, exist_ok=True)
 
@@ -24,6 +25,7 @@ with sync_playwright() as playwright:
     width, height = (390, 844) if args.portrait else (960, 640)
     context = browser.new_context(viewport={'width': width, 'height': height},
         has_touch=args.portrait, is_mobile=args.portrait,
+        device_scale_factor=.45 if args.software_ci and not args.portrait else 1,
         record_video_dir=args.out if args.video else None)
     page = context.new_page()
     events = watch(page)
@@ -71,20 +73,13 @@ with sync_playwright() as playwright:
             touch.send('Input.dispatchTouchEvent', {'type': 'touchCancel', 'touchPoints': []})
             page.wait_for_timeout(1750)
             assert scene.get_attribute('data-departing') is not None, 'A cancelled hold skipped the departure'
-            touch.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': points})
-        else:
-            page.mouse.move(x, y)
-            page.mouse.down()
-        page.wait_for_function("HonroApp.screen==='battle'", timeout=30000)
-        if args.portrait:
-            touch.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
-        else:
-            page.mouse.up()
+            touch.detach()
+        hold_departure_skip(page, args.portrait)
     else:
-        page.wait_for_timeout(3900)
+        page.wait_for_function("HonroApp.ui2Rest.renderer.stats().distance >= 3", timeout=60000, polling=250)
         shot(page, args.out, 'path')
-        # The complete route can take several minutes with the per-frame step cap on SwiftShader.
-        page.wait_for_function("HonroApp.screen==='battle'", timeout=420000)
+        page.wait_for_function("HonroApp.ui2Rest.renderer.stats().distance >= 24", timeout=120000, polling=250)
+        page.wait_for_function("HonroApp.screen==='battle'", timeout=420000, polling=250)
     mounted = page.evaluate('performance.now()')
     page.wait_for_function("HonroApp.screen==='battle' && HonroApp.scene?.worldStats?.frame>=1", timeout=60000)
     outcome = page.evaluate("""start => {
