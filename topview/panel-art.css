@@ -27,7 +27,7 @@
   color: var(--panel-ink);
 }
 
-[data-ui3b][data-honro-ui] .honro :is(#modal .dialog, #app .journey-overlay > .journey-screen, .story-guide, .story-history) {
+[data-ui3b][data-honro-ui] .honro :is(#modal .dialog, #app .journey-screen, .story-guide, .story-history) {
   border: 10px solid transparent;
   border-image: var(--panel-outline) 64 82 / 9px 13px;
   background: var(--panel-face);
@@ -116,12 +116,22 @@
 [data-ui3b] .honro #modal :is(.equipment-reward-footer, .result-actions, .maintenance-practice-footer) {
   background: transparent;
 }
-[data-ui3b] .honro #app .journey-overlay .journey-detail {
+[data-ui3b][data-honro-ui] .honro #app .journey-screen .journey-detail {
   background: var(--panel-face);
   border-image: var(--panel-outline) 64 82 / 5px 7px;
 }
-[data-ui3b] .honro #app .journey-overlay .journey-heading {
+[data-ui3b][data-honro-ui] .honro #app .journey-screen :is(.journey-heading, .journey-acts) {
   background: transparent;
+}
+[data-ui3b][data-honro-ui] .honro #app .journey-screen .journey-records > summary,
+[data-ui3b][data-honro-ui] .honro .he-root[data-campaign-stills] .he-button {
+  background: var(--panel-plate) center / 100% 100% no-repeat;
+  border: 1px solid #ab957045;
+  border-radius: 0;
+  color: var(--panel-ink);
+}
+[data-ui3b][data-honro-ui] .honro #app .journey-screen .journey-records[open] > summary {
+  background-image: var(--panel-tab-active);
 }
 [data-ui3b] .honro #app .ui3b-camp :is(.ui3b-preview-frame, .ui3b-preview-live :is([data-preview-load], [data-preview-failed])) {
   background: var(--panel-face);

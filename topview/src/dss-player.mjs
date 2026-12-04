@@ -66,7 +66,7 @@ export function playDss({title,card,packet,ready,failed,restored}){
           if(elapsed>0){
             const sample=Math.min(100,elapsed);
             slowTime=elapsed>50?slowTime+sample:Math.max(0,slowTime-sample);
-            stableTime=elapsed<=41?stableTime+sample:0;
+            stableTime=elapsed<=44?stableTime+sample:Math.max(0,stableTime-sample*4);
             const next=slowTime>=500?Math.max(.70,quality-.15):
               stableTime>=1800?Math.min(1,quality+.15):quality;
             if(next!==quality){quality=next;slowTime=stableTime=0;dirty=true;}
