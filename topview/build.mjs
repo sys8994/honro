@@ -131,7 +131,7 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${actOne
   });
   const story=await adaptPublished('act1-story','ordered-game-23',{
     HonroStory:'story',HonroStoryBarks:'story-barks',HonroInteractions:'interactions',
-    HonroCampaignStills:'campaign-stills',HonroActEndings:'act-endings'
+    HonroCampaignStills:'campaign-stills',HonroActEndings:'act-endings',HonroAct23V4FieldTalk:'act23-v4-field-talk'
   });
   const menu=await adaptPublished('act1-menu','ordered-game-24',{
     HonroMenuUI:'menu-ui',

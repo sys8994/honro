@@ -3,7 +3,7 @@
 // Chapter24 alone additionally exposes its explicitly authored pre-intro choices.
 const V=G.HonroAct23V4,P=G.HonroAct23V4ReviewedChapters,R=G.HonroAct23V4Reviewed;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function available(app){const b=app.engine?.b,n=b?.honroStage;if(app.screen!=='battle'||!V.active(b)||b.side!==0||b.phase!=='aim'||!V.safe(app))return[];
+function available(app){const b=app.engine?.b,n=b?.honroStage;if(app.screen!=='battle'||!V?.active(b)||b.side!==0||b.phase!=='aim'||!V.safe(app))return[];
  if([21,23,24].includes(n)){const provider=R.provider(n);if(!provider?.active(b))return[];return V.heroes(b).flatMap(u=>{const lines=provider.fieldOptional(app,u.cls);return lines.length?[{cls:u.cls,name:G.HONRO_CONTENT.hero[u.cls].name,ids:lines.map(l=>l[2].rowId)}]:[];});}
  if(n<11||n>20||!(n===11?R.active(b):P.active(b)))return[];
  const q=n===11?R.memory(b):P.memory(b),read=new Set(Object.entries(q.events).filter(([key,e])=>key.startsWith('field-talk.')&&['done','skipped'].includes(e.status)).flatMap(([,e])=>e.ids));

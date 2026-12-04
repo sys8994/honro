@@ -97,6 +97,14 @@ with sync_playwright() as playwright:
     assert outcome['round'] == 1 and outcome['stage'] == 1 and outcome['sameCanvas'] and outcome['savedSession'], outcome
     assert abs(outcome['foot']['x'] - 11.2) < .03 and abs(outcome['foot']['y'] - 46.8) < .03, outcome
     shot(page, args.out, 'entry')
+    for _ in range(16):
+        if not page.evaluate('!!HonroApp.dialogue'):
+            break
+        next_line = page.locator('[data-action=dialogue-next]:visible:enabled,.ui1-cinematic-actions button:visible:enabled').last
+        (next_line.tap if args.portrait else next_line.click)(timeout=20000)
+    page.wait_for_function('HonroApp.canInput() && performance.now()>=(HonroApp.journeyInputAfter||0)')
+    press(page, '#objective-text', args.portrait)
+    page.locator('#modal .battle-help-dialog').wait_for(timeout=10000)
     record_health(page, events)
     outcome.update(viewport=page.viewport_size, skipped=args.skip, mountMs=round(mounted-start), health=events)
     (args.out / 'flow.json').write_text(json.dumps(outcome, indent=2) + '\n', encoding='utf-8')
