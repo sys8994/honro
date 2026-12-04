@@ -37,8 +37,9 @@ CTE 패킷은 T1의 약 419 KiB에서 T2 약 149 KiB가 됐다. 멀리 보이는
 
 | 실측 경로 | 확인 결과 |
 |---|---|
-| 새 여정 → 오프닝 → 01 주막 V2 | 가로 일반 모션에서 출정 2.761초, 확정부터 handoff 3.393초였다. 출정 중 저장을 쓰지 않았고 반복 클릭 뒤에도 handoff는 1회였다. 기존 오프닝을 정상 스킵한 뒤 주막 V2의 3D 준비와 오프닝 열람 표시를 확인했다. |
-| 03 전투 이어하기 | 세로 일반 모션에서 출정 2.898초, 확정부터 handoff 3.885초, 검은 대기 0.478초였다. 지형·결합 리비전과 전투 세션이 일치하는 저장을 복구했다. |
+| 새 여정 → 오프닝 → 01 주막 V2 | 최종 가로 영상에서 출정 2.750초, 확정부터 handoff 3.343초였다. 출정 중 저장을 쓰지 않았고 반복 클릭 뒤에도 handoff는 1회였다. 기존 오프닝을 정상 스킵한 뒤 주막 V2의 3D 준비와 오프닝 열람 표시를 확인했다. |
+| 03 전투 이어하기 | 최종 세로 영상에서 출정 2.752초, 확정부터 handoff 5.252초, 검은 대기에서 handoff까지 1.717초였다. 지형·결합 리비전과 전투 세션이 일치하는 저장을 복구했다. |
+| 로컬에 이미 준비된 03을 다시 이어하기 | 출정 전에 캠페인과 저장 전투 에셋이 준비된 상태를 확인했다. 출정 중 390×844에서 844×390으로 회전했고 2.749초 출정 뒤 같은 전투 세션을 열었다. |
 | 03 휴식터를 거쳐 이어하기 | 모션 줄이기에서 선택 후 검은 대기로 진입했다. `rest-act1-03`을 열고 같은 전투 세션으로 복귀했다. |
 | 02 직행과 1막 엔딩 보류 | `pendingDirect` 저장은 02를 바로 열었다. 1막 엔딩 보류 저장은 기존 엔딩을 열었다. |
 | 이전 지형 저장 | 재시작 확인을 먼저 표시했다. 취소는 저장을 유지했고 확인한 뒤에만 출정과 같은 장 재시작이 일어났다. |
@@ -52,10 +53,16 @@ CTE 패킷은 T1의 약 419 KiB에서 T2 약 149 KiB가 됐다. 멀리 보이는
 
 ## 검수 근거와 남은 한계
 
-- 원시 캡처, 영상, 로딩 로그는 로컬 `_local/reports/dss-t2/`에 보관했다. 기준 `t1-*`, 최종 정지 화면 `final-*`, 비교판 `final-comparison.jpg`, startup 표본 `t1-bench.json`·`final-bench.json`, 일반 경로 `local-flows.json`·`local2-flows.json`을 사용했다.
-- Cloud 소프트웨어 GPU에서 Cold 중앙값은 §11의 3초를 충족했다. Warm 1.5초는 미달했고 첫 렌더의 동기 작업이 남아 있다. 모바일 실기와 하드웨어 GPU의 FPS·재접속 시간은 미측정이다. 검수 환경에서 소프트웨어 렌더의 재생 끊김을 관찰했다.
+- 최종 영상 `video/release-art-fresh.webm`과 `video/release-art-battle.webm`에 각각 17.0초와 15.5초의 대기 화면, 진입, 출정 및 실제 목적지를 기록했다. 시간순 검토판은 `release-art-fresh-contact.png`, `release-art-battle-contact.png`, `release-art-battle-handoff.png`이다. 원시 캡처, 영상, 로딩 로그는 로컬 `_local/reports/dss-t2/`에 보관했다. 기준 `t1-*`, 최종 정지 화면 `final-*`, 비교판 `final-comparison.jpg`, startup 표본 `t1-bench.json`·`final-bench.json`, 일반 경로 `local-flows.json`·`local2-flows.json`을 사용했다.
+- Cloud 소프트웨어 GPU에서 Cold 중앙값은 §11의 3초를 충족했다. Warm 1.5초는 미달했고 첫 렌더의 동기 작업이 남아 있다. 모바일 실기와 하드웨어 GPU의 FPS·재접속 시간은 미측정이다. 영상 녹화 없이 844×390에서 대기 프레임을 각 8초씩 두 번 셌다. T1 3.37–3.49 fps에서 T2 3.87–4.37 fps로 바뀌었으며, 이 환경에서는 지속 FPS 목표에 미달했다. 같은 구도의 정상 프레임은 80→74 draws, 120,949→54,785 triangles였다. `fps.json`에 실제 프레임 수와 렌더 통계를 남겼다.
 - 타이틀·로고와 DSS·CTE 저장 호환 검사를 수행했다. `npm run build`와 HMAP 재생성 바이트 비교도 통과했다. 광범위한 `test:runtime-contracts`에는 `shared/build.mjs`의 승인 해시가 다른 기존 실패가 있다. 같은 실패를 수정 전 `7778a36f`에서도 재현했다.
 
 ## 정식 배포
 
-master와 Pages 확인 기록은 실제 공개 동작 검수 후 갱신한다. [정식 게임](https://sys8994.github.io/honro/)
+런타임은 `d14e18923b42a4c1b681a9bd9d21d08e04cd8e4b`를 `codex/dss-t2`에서 master로 fast-forward했다. GitHub Pages의 동일 커밋 빌드는 2026-12-04 07:49:03 UTC에 `built`가 됐다. 정식 주소의 HTML SHA-256 `89f37f8627bdc612651b146979bf810659c01b5acb76b68674d10726e19aae35`가 저장소와 일치했다. 실제 요청 패킷은 `dss-title-naru.eaf916718e54ce1b.json.gz`이며 이 풍경 리비전은 `dss-fac2187a2fb0c717`이다. [정식 게임](https://sys8994.github.io/honro/) · [Pages 배포 실행](https://github.com/sys8994/honro/actions/runs/47292008818)
+
+가로의 새 기록으로 설정 왕복과 기존 오프닝 handoff를, 세로의 03 저장으로 설정 왕복과 같은 전투 세션 handoff를 확인했다. 두 상태 모두 모션 줄이기와 동일한 390×844 크기에서 UI를 검수 캡처용으로 가린 뒤 실제 배경을 비교했고, PNG SHA-256 `a0dc805976eda9c82cd3941ad330c0666e50721c627f4dd951765987ea68df9a`가 같았다. 두 공개 검수에 페이지 예외와 HTTP 오류가 없었다. 공개 캡처는 `pages-wide-fresh.png`, `pages-portrait-resume.png`, `pages-opening.png`, `pages-stage03.png`에 보관했다.
+
+정식 주소에서 기본 모션도 확인했다. 가로 새 여정은 확정 후 3.621초에 오프닝으로 넘어갔고, 기존 오프닝을 길게 눌러 건너뛴 뒤 01 주막 V2의 3D 화면을 열었다. 세로 03 재개에서 출정 약 2.761초, 확정부터 handoff 5.929초, 확정부터 실제 전투 프레임 확인 11.782초를 기록했다. 공개 표본에선 소프트웨어 첫 렌더 때문에 handoff 후에도 약 5.853초가 필요했다. 별도 표본의 검은 화면 상태 전환 콜백은 출정 후 3.339초에 처리됐다. CSS의 풍경 페이드 종료는 2.75초로 설정돼 있다. [공개 캠페인 회귀 실행](https://github.com/sys8994/honro/actions/runs/47292010391)
+
+공개 회귀 실행에서 체크아웃과 공개 배포 바이트 일치, 공식 CTE 지면·충돌·저장 계약, 가로 및 터치 세로 주막과 CTE 전투 진입이 통과했다. 최종 실행 상태와 후속 단계의 결과는 위 실행 링크에 남는다. 공개 기본 모션의 원시 기록은 `pages-motion.json`, `pages-motion-tavern.png`, `pages-motion-field.png`에 있다.
