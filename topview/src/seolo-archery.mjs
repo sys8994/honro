@@ -137,10 +137,11 @@ export function poseSeoloAim(entry,{axis,weight,pull,release,showArrow,launch}){
   // Sit back over the planted feet so the draw hand follows the shorter reach.
   const clearance=launch?launch.tip.clone().sub(point(entry.root)).dot(forward):openStanceClearance;
   const wallShift=weight*THREE.MathUtils.clamp(openStanceClearance-clearance,0,openStanceClearance);
+  const braceDepth=.21+.11*smooth(clearance,.16,openStanceClearance);
   const lowShot=1-smooth(pitch,-.35,0);
   const soles=legs.map(([hip,knee,ankle])=>[point(ankle),rotation(ankle),point(knee).sub(point(hip))]);
   const hips=point(rig.pelvis).addScaledVector(forward,shift*planted+.24*crouch-(.62+.14*lowShot)*wallShift)
-    .addScaledVector(up,-drop*planted-.32*crouch-(.29-.10*lowShot)*wallShift)
+    .addScaledVector(up,-drop*planted-braceDepth*crouch-(.29-.10*lowShot-.12*crouch)*wallShift)
     .addScaledVector(lateral,-.10*crouch);
   rig.pelvis.position.copy(rig.pelvis.parent.worldToLocal(hips));
   for(let i=0;i<legs.length;i++){

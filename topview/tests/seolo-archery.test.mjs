@@ -173,6 +173,33 @@ test('the authored hidden arrow stays finite during a high-arc release',()=>{
   action.stop();
 });
 
+test('near-wall high arc retains the tip and keeps the braced costume above the support plane',()=>{
+  const root=new THREE.Group(),rig=gltf.scene,entry={root,rig},mixer=new THREE.AnimationMixer(rig);
+  root.add(rig);
+  const clip=gltf.animations.find(clip=>clip.name==='Hold'),action=mixer.clipAction(clip).play();
+  const pitch=THREE.MathUtils.degToRad(80),axis=new THREE.Vector3(0,Math.sin(pitch),Math.cos(pitch));
+  const vertex=new THREE.Vector3();
+  for(const clearance of [.20,.396]){
+    action.time=clip.duration*.42;
+    mixer.update(0);
+    const launch=seoloLaunchAnchor(undefined,{}, {cls:'archer',branch:'drop'},{x:0,y:clearance,z:1.26});
+    const pose=poseSeoloAim(entry,{axis,launch,weight:1,pull:1,release:null,showArrow:true});
+    assert.ok(pose.tip.distanceTo(launch.tip)<.001);
+    root.updateMatrixWorld(true);
+    let lowest=Infinity;
+    rig.traverse(mesh=>{
+      if(!mesh.isSkinnedMesh)return;
+      for(let i=0;i<mesh.geometry.attributes.position.count;i++){
+        mesh.getVertexPosition(i,vertex).applyMatrix4(mesh.matrixWorld);
+        lowest=Math.min(lowest,vertex.y);
+      }
+    });
+    assert.ok(lowest>-.005,`Skinned costume touches the support plane at ${lowest}m`);
+    restoreSeoloAim(entry);
+  }
+  action.stop();
+});
+
 test('Draw, Hold and Release blend the high-arc brace without applying crouch twice',async t=>{
   const originalFetch=globalThis.fetch;
   let library;
