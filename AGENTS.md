@@ -1,5 +1,9 @@
 # 혼로 상시 완료 기준
 
+## CTE-Q · HPX — 지형 품질 및 통합 물리 (2026-12-05 사용자 위임)
+
+- [CTE-Q 실행 정본](game/docs/topview/WORLD_3D_CTE_Q_PLAN.ko.md) → [HPX 실행 정본](game/docs/topview/WORLD_3D_HPX_PLAN.ko.md) → [물성 Parameter v1](game/docs/topview/WORLD_3D_HPX_PARAMETERS_V1.ko.md)에 따라 Codex로 CTE-Q1~3, HPX-1~3 전체를 수행한다. 약 1m 저작 grid 유지, 곡률 보간/공유 법선/동일 물리 표면, 질량·접지·중력·점프·낙하·비탄성 충돌·충격량·비행/피격·턴 settle 공통화. 64액티브 및 모든 reachable actor/skill/child/material의 명시 v1 profile, 관통 속도 유지, 연폭호 낮은 impulse origin, 1초 motion review, 구판의 중복 물리/넉백 규칙 정리까지 포함. 현재 문서만 작성된 상태이며 실행 완료가 아니다. 이 위임의 Codex 사용은 과거 일반 금지보다 우선한다. ENTRY/CHAR/PERF-VEG/CTE의 최신 병행 성과 및 01 교량 headroom/상하 지지면 계약, 저장/공헌도/실탄·예측·정식 실행 규칙을 보호한다. 과거 상충하는 실제 보행/넉백/피해 규칙은 HPX 정본을 우선하되 별도 기예 피해/차폐/서사·저작 배치 정책은 유지. 동일 조건 실측과 정상 게임플레이 검수 후 master/정식 Pages까지 반영, 원시 산출물 보관은 아래 원칙 적용.
+
 ## ENTRY-POLISH — 진입·주막 연출 및 UI 마감 (2026-12-04 최신 사용자 위임)
 
 - [실행 정본](game/docs/topview/WORLD_3D_ENTRY_PRESENTATION_POLISH_PLAN.ko.md)의 **ENTRY-01~10 전체**를 로컬 GPU 환경에서 Codex로 수행한다. 운영판 `b0263e29` 이후의 추가 사용자 제보: DSS 이후 01 주막 비동기 사전 준비 및 fade-in/zoom-in, 주모·설오 생활 모션과 평상 소반/국밥, 01 II구간 이후 어두운 야간 조명 유지, DSS 해상도/재질 품질 복원, 정비·기예 중 3D 끊김 해결, HUD 제외 모든 패널 실제 이미지 합성 및 대사 A/B 두 종류 통일, '비기' 별도 메뉴 제거, PC 글자 토큰 및 패널 크기 동시 확대. 교량 관통 재반려 ENTRY-10은 P0 Critical로 우선 해결하고 기존 잘못된 하부 통과 회귀를 실제 actor 체적과 headroom 기준으로 교정한다. 기존 P0 정상 상판 횡단/카메라/보행·저장·CTE/편집기·T1 복원 DSS 경관 및 시네마틱 startup/출정, 다른 최신 작업 보호. 오프닝 본편 이미지 교체와 HUD 전면 개편은 제외. 실제 GPU·화면/영상 및 정상 조작 검수, 최신 master/정식 Pages 반영·확인. 이 문서의 상충 규격이 아래 기존 계획보다 우선하며 이 사용자 위임의 Codex 사용은 과거 일반 금지보다 우선한다.
