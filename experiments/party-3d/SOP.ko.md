@@ -1,5 +1,7 @@
 # 혼로 캐릭터 3D 제작 실험 SOP v0.1
 
+> **현행 인물 제작 정본 (2026-12-04):** [Full 3D 캐릭터 SOP](../../game/docs/topview/WORLD_3D_CHARACTER_SOP.ko.md)와 [설오 첫 적용 실행안](../../game/docs/topview/WORLD_3D_SEOLO_REBUILD_PLAN.ko.md)을 따른다. 아래는 MPFB HM08 사용·조형 실험의 이력과 재현 참고다. 옛 카메라/아틀라스 규격 및 스크립트 경로의 현재 유효성을 보장하지 않는다. 편집 원천 존재 확인, 공개 모션 리타기팅, 독립 검수·개선과 이후 최적화는 새 정본을 우선한다.
+
 탑뷰에 연결할 최신 인간형은 승인 Blender에서 스킨 GLB를 내보낸다. 여기의 2D 및 이전 스케일 명령은 실험 재현에 사용한다. 현재 3D 자산의 경계·클립·해시와 실제 0·1·4·12·24·48인 검사는 연목 제작 SOP의 실시간 항목을 따른다. [연목 런타임 제작 기준](../../game/docs/topview/PRODUCTION_SOP.md) · [부하와 실제 전투 검증](../character-performance/REPORT.ko.md)
 
 ## 실제 조형·동작을 수정할 때
