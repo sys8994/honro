@@ -154,13 +154,18 @@ function present(node,app,row,id,onDismiss){
  node.hidden=false;
  node.setAttribute('role','status');
  node.setAttribute('aria-live','polite');
+ if(node.id==='banter'){
+  const speaker=app.speakerUnits?.(row[0]).find(unit=>!unit.dead&&unit.hp>0);
+  if(speaker)node.dataset.liveSpeaker=speaker.id;
+  else delete node.dataset.liveSpeaker;
+ }
  if(node.dataset.liveBark===id&&node.querySelector('.story-bark-card'))return;
  node.dataset.liveBark=id;
  const [who,text]=row,face=portrait(who);
  node.innerHTML=`<button class="story-bark-card" type="button" aria-label="${esc(who+' · '+text+' · 대사 닫기')}">${face?'<span class="story-bark-portrait" aria-hidden="true">'+face+'</span>':''}<span class="story-bark-copy"><strong>${esc(who)}</strong><span>${esc(text)}</span></span></button>`;
  const button=node.firstElementChild;
  button.addEventListener('pointerdown',e=>e.stopPropagation());
- button.addEventListener('click',e=>{e.stopPropagation();node.hidden=true;onDismiss?.();});
+ button.addEventListener('click',e=>{e.stopPropagation();node.hidden=true;delete node.dataset.liveSpeaker;onDismiss?.();});
  app.drawPortraits?.();
 }
 function hide(){const node=host();if(node){node.hidden=true;delete node.dataset.reviewedBark;delete node.dataset.monsterObservation;delete node.dataset.scale44Observation;delete node.dataset.liveSpeaker;}}
@@ -177,10 +182,7 @@ function firstYeonmokResponse(app,now,node){
   b.honroState.yeonmokResponse=true;app.dirty=true;
  }
  if(!response||now>=response.until)return false;
- node.dataset.liveSpeaker=speaker.id;
- present(node,app,['설오','움직인다. 숲으로 들기 전에 잡아야겠어.'],'yeonmok-first-response',()=>{
-  response.until=now;delete node.dataset.liveSpeaker;
- });
+ present(node,app,['설오','움직인다. 숲으로 들기 전에 잡아야겠어.'],'yeonmok-first-response',()=>{response.until=now;});
  return true;
 }
 const scaleTrialVisible=new WeakMap();
@@ -241,11 +243,8 @@ function scaleTrialObservation(app,now,node){
  }
  const label='stage'+b.honroStage+'-weakpoint-'+active.kind;
  node.hidden=false;delete node.dataset.reviewedBark;delete node.dataset.monsterObservation;
- if(node.dataset.scale44Observation!==label){
-  node.setAttribute('role','status');node.setAttribute('aria-live','polite');
-  node.innerHTML=`<strong>${esc(active.row[0])}</strong><span> ${esc(active.row[1])}</span>`;
-  node.dataset.scale44Observation=label;
- }
+ present(node,app,active.row,label,()=>{active.until=now;});
+ node.dataset.scale44Observation=label;
  if(!seen.includes(active.kind)){
   q.presented=[...seen,active.kind];q.queue=q.queue.filter(e=>e.kind!==active.kind);app.dirty=true;G.HonroStory.save(app);
  }

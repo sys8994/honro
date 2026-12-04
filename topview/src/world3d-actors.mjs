@@ -1,5 +1,5 @@
 import {sampleCutsceneActor} from './cutscene-director.mjs';
-import {anchorSeoloDraw,restoreCutscenePose,setCutscenePose,steadyWalk} from './cutscene-poses.mjs';
+import {anchorSeoloDraw,guideSeoloRecovery,restoreCutscenePose,setCutscenePose,steadyWalk} from './cutscene-poses.mjs';
 import {footContact} from './ui2-rest-audio.mjs';
 import {THREE,GLTFLoader,cloneSkeleton,MeshoptDecoder} from '../characters/world-api.mjs';
 import {ActorMotion,kindOf,playable,visualHeading} from './character-motion.mjs';
@@ -363,7 +363,8 @@ class WorldActors extends ActorMotion {
         const release=subject.clip==='Release'?subject.phase:undefined;
         const weight=subject.clip==='Draw'?THREE.MathUtils.smoothstep(subject.phase,.45,.9)
           :subject.clip==='Hold'?1:release===undefined?0:1-THREE.MathUtils.smoothstep(release,0,.63);
-        anchorSeoloDraw(entry,weight,release);
+        if(subject.clip==='Recover')guideSeoloRecovery(entry,subject.phase);
+        else anchorSeoloDraw(entry,weight,release);
       }
       const feedback=!u.dead&&(scene?.hitFlashVisible?.(u)?'hurt':forecast?.includes(u.id)?'forecast':null);
       this.setFeedback(entry,feedback);

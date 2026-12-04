@@ -74,6 +74,10 @@ function tick(app,now,node){
   }
  }
  if(!current)return false;
+ if(G.HonroStoryBarks?.present){
+  G.HonroStoryBarks.present(node,app,current.line,'monster-'+current.key,()=>shown.delete(app));
+  return true;
+ }
  if(node.dataset.monsterObservation!==current.key){
   const name=G.document.createElement('strong');
   name.textContent=current.line[0];

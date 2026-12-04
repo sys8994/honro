@@ -64,10 +64,14 @@ function placeWrist(arm,elbow,hand,wristTarget,pole){
 
 // Keep the draw hand outside the rib cage. The left arm follows the riser,
 // and the string and held arrow follow the grip without moving combat's shot.
+function archeryRig(entry){
+  return entry.archeryBones??=['clavicle_r','upperarm_r','lowerarm_r','hand_r','index_02_r',
+    'head','Nock','Arrow','Bow','upperarm_l','lowerarm_l','hand_l'].map(name=>entry.rig.getObjectByName(name));
+}
+
 export function anchorSeoloDraw(entry,weight,releasePhase){
   if(weight<=0)return;
-  const bones=entry.archeryBones??=['clavicle_r','upperarm_r','lowerarm_r','hand_r','index_02_r',
-    'head','Nock','Arrow','Bow','upperarm_l','lowerarm_l','hand_l'].map(name=>entry.rig.getObjectByName(name));
+  const bones=archeryRig(entry);
   if(bones.some(bone=>!bone))return;
   const [shoulder,arm,elbow,hand,finger,head,nock,arrow,bow,leftArm,leftElbow,leftHand]=bones;
   entry.cutsceneRestore=[];
@@ -109,6 +113,23 @@ export function anchorSeoloDraw(entry,weight,releasePhase){
   bow.position.copy(bow.parent.worldToLocal(shiftedBow));
   arrow.position.copy(arrow.parent.worldToLocal(arrowAt.add(drawOffset)));
   arrow.quaternion.copy(rotation(arrow.parent).invert().multiply(arrowRotation));
+}
+
+export function guideSeoloRecovery(entry,phase){
+  const [,arm,elbow,hand]=archeryRig(entry);
+  const chest=entry.rig.getObjectByName('spine_02');
+  if(!arm||!elbow||!hand||!chest)return;
+  const chestAt=point(chest),wrist=point(hand),facing=rotation(entry.root);
+  // Let the returning hand pass around the coat before it drops to the belt.
+  const out=new THREE.Vector3(-1,0,0).applyQuaternion(facing);
+  const beside=wrist.clone().sub(chestAt).dot(out);
+  const guide=THREE.MathUtils.smoothstep(phase,0,.13)*(1-THREE.MathUtils.smoothstep(phase,.46,.91));
+  const move=Math.max(0,.25-beside)*guide;
+  if(move<.006)return;
+  const pole=new THREE.Vector3(-.88,.08,-.40).applyQuaternion(facing);
+  entry.cutsceneRestore??=[];
+  for(const bone of [arm,elbow,hand])keep(entry,bone);
+  placeWrist(arm,elbow,hand,wrist.addScaledVector(out,move),pole);
 }
 
 function legRig(entry){
@@ -160,7 +181,10 @@ export function steadyWalk(entry,{phase=0,meters,floor}={}){
   const at=point(pelvis),center=pelvis.parent.localToWorld(entry.walkPelvisCenter.clone());
   at.y+=THREE.MathUtils.clamp((center.y-at.y)*.48,-.035,.035);
   let plant,contact;
-  const last=entry.walkLock,half=Math.floor(phase*2),fraction=phase*2-half;
+  // The four authored Walk loops have left and right contact around phases
+  // .96 and .46. Starting a loop midway must keep the authored support side.
+  const cycle=(phase+.04)%1;
+  const last=entry.walkLock,half=Math.floor(cycle*2),fraction=cycle*2-half;
   if(floor&&Number.isFinite(meters)&&legs.every(leg=>leg[2])){
     const turn=last&&Math.abs(Math.sin((entry.root.rotation.y-last.yaw)*.5));
     const advance=last?meters-last.meters:0;
@@ -168,7 +192,7 @@ export function steadyWalk(entry,{phase=0,meters,floor}={}){
     if(reset||last.half!==half){
       const feet=legs.map(([, ,ankle])=>point(ankle)),sample=feet.map(at=>floor(at.x,at.z));
       const height=feet.map((at,i)=>at.y-(sample[i]?.z??entry.root.position.y));
-      const side=!reset?1-last.side:height[0]<=height[1]?0:1;
+      const side=half;
       if(!reset&&advance>.006&&sample[side])contact=half;
       entry.walkLock={half,side,at:feet[side],yaw:entry.root.rotation.y,meters};
       if(sample[side])entry.walkLock.at.y=sample[side].z+THREE.MathUtils.clamp(height[side],.045,.16);
