@@ -1,4 +1,4 @@
-import {vegetationProfile,vegetationRandom,vegetationVariation} from '../src/cte/vegetation.mjs';
+import {pineTrunkRange,supportsPineTrunk,vegetationProfile,vegetationRandom,vegetationVariation} from '../src/cte/vegetation.mjs';
 
 export const vegetationLabels={bend:'줄기 굽힘',spread:'가지 폭',crown:'수관 폭',tint:'색조',form:'형상'};
 export const vegetationDefaults={auto:true,scaleMin:.8,scaleMax:1.25,yaw:true,tint:true,strength:.3,slopeAdapt:true};
@@ -12,9 +12,11 @@ export const nextVegetationSeed=seed=>Math.floor(vegetationRandom(seed,'editor-n
 
 export function vegetationCandidate(asset,seed,settings,{scale,rotation}) {
   const profile=vegetationProfile(asset);
-  if(!profile)return {scale,rotation};
+  const extension=Number.isFinite(settings?.trunkExtension)?clamp(settings.trunkExtension,0,pineTrunkRange.maxExtension):0;
+  const trunk=supportsPineTrunk(asset)&&extension?{trunkExtension:extension}:{};
+  if(!profile)return {scale,rotation,...trunk};
   const {auto,scaleMin,scaleMax,yaw,tint,strength,slopeAdapt,limits={}}={...vegetationDefaults,...settings};
-  if(!auto)return {scale,rotation,slopeAdapt};
+  if(!auto)return {scale,rotation,slopeAdapt,...trunk};
   const parameters={};
   for(const key of profile.parameters){
     const {min=-1,max=1}=limits[key]??{};
@@ -22,17 +24,26 @@ export function vegetationCandidate(asset,seed,settings,{scale,rotation}) {
   }
   return {scale:precise(interpolate(range(scaleMin,scaleMax,.55,1.6),vegetationRandom(seed,'scale'))),
     rotation:yaw?precise((rotation+2*Math.PI*vegetationRandom(seed,'yaw'))%(2*Math.PI)):rotation,
-    slopeAdapt,variation:vegetationVariation(asset,seed,clamp(strength,0,1),parameters)};
+    slopeAdapt,...trunk,variation:vegetationVariation(asset,seed,clamp(strength,0,1),parameters)};
 }
 
 export function updateVegetationRows(rows,values,seedFor=freshVegetationSeed) {
   const edited=new Map(),reroll=values.has('vegReroll');
   const seed=values.get('vegSeed'),strength=values.get('vegStrength');
   const adaptation=values.get('slopeAdapt');
+  const extension=values.get('trunkExtension');
   for(const row of rows){
     const profile=vegetationProfile(row.asset);
-    if(!profile)continue;
     let next=row;
+    if(supportsPineTrunk(row.asset)&&extension!==null&&extension!==''&&Number(extension)!==(row.trunkExtension??0)){
+      const value=clamp(Number(extension),0,pineTrunkRange.maxExtension);
+      if(Number.isFinite(value)){
+        const {trunkExtension,...base}=row;
+        next=value?{...base,trunkExtension:value}:base;
+        edited.set(row.id,next);
+      }
+    }
+    if(!profile)continue;
     if(adaptation&&adaptation!=='keep')next={...next,slopeAdapt:adaptation==='on'};
     const previous=row.variation;
     const parameters=Object.fromEntries(profile.parameters.filter(key=>{

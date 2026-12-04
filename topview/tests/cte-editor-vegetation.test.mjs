@@ -5,7 +5,8 @@ import {fitMapSize} from '../editor/map-size.mjs';
 import {createTerrainStamp,previewTerrainStamp,readStampLibrary,writeStampLibrary} from '../editor/stamp-surface.mjs';
 import {copyTerrain,createMap,pasteTerrain,resizeMap,transformMap,transformTerrainSelection} from '../editor/terrain-edit.mjs';
 import {nextVegetationSeed,updateVegetationRows,vegetationCandidate} from '../editor/vegetation-tools.mjs';
-import {buildCtePacket,cliffAttachmentAt,loadCteMap,serializeCteMap} from '../src/cte/map.mjs';
+import {buildCtePacket,cliffAttachmentAt,cteRevisionPayload,loadCteMap,serializeCteMap} from '../src/cte/map.mjs';
+import {mountLocal,mountWorld} from '../src/cte/mount.mjs';
 
 const catalog=JSON.parse(await readFile(new URL('../editable/terrain/doodads.json',import.meta.url)));
 const fixed={scale:1,rotation:0};
@@ -50,6 +51,30 @@ test('inspector keeps old rows on unrelated edits and applies new seeds and para
     assert.equal(row.variation.strength,.51);
     assert.equal(row.variation.parameters.tint,-.2);
   }
+});
+
+test('pine extension is independent of brush variation and preserves the saved support',()=>{
+  const {map,tree}=vegetatedWall();
+  const before=buildCtePacket(map,catalog);
+  const form=new FormData();form.set('trunkExtension','1.25');
+  const rows=updateVegetationRows([tree,{id:'naru',asset:'naru-pine'},{id:'rock',asset:'rock_small'}],form);
+  assert.deepEqual([...rows.values()].map(row=>[row.id,row.trunkExtension]),[['pine',1.25],['naru',1.25]]);
+  assert.deepEqual(vegetationCandidate('pine_a',39,{auto:false,trunkExtension:1.25},fixed),
+    {...fixed,slopeAdapt:true,trunkExtension:1.25});
+  assert.deepEqual(vegetationCandidate('naru-pine',39,{trunkExtension:1.25},fixed),{...fixed,trunkExtension:1.25});
+  map.entities[0]=rows.get(tree.id);
+  const after=buildCtePacket(loadCteMap(serializeCteMap(map)),catalog);
+  const [parent]=after.placements;
+  assert.equal(parent.trunkExtension,1.25);
+  assert.deepEqual(cteRevisionPayload(after),cteRevisionPayload(before));
+  for(const local of [[.1,.2,.3],[.1,1,.3],[.1,3,.3]]){
+    const world=mountWorld(parent,local),untouched=mountWorld(before.placements[0],local);
+    assert.deepEqual([world.x,world.y],[untouched.x,untouched.y]);
+    assert(local.every((n,i)=>Math.abs(n-mountLocal(parent,world)[i])<1e-8));
+  }
+  assert.equal(mountWorld(parent,[0,3,0]).z-mountWorld(before.placements[0],[0,3,0]).z,1.25);
+  form.set('trunkExtension','0');
+  assert.deepEqual(updateVegetationRows(map.entities,form).get(tree.id),tree);
 });
 
 test('map, selection, clipboard and named terrain stamp remap cliff planting without rerolling',()=>{

@@ -45,6 +45,24 @@ test('pine roots follow the support plane and the upper trunk returns to world u
   }
 });
 
+test('extra trunk length keeps roots, branch widths, and the upper canopy shape',()=>{
+  const row={vegetationPose:{normal:contact(50)},variation:{strength:.6,parameters:{bend:.7,spread:.3,crown:.2}}};
+  const normal=vegetationCoefficients('pine',row,.63);
+  const taller=vegetationCoefficients('pine',{...row,trunkExtension:1.35},.63);
+  const check=p=>{
+    const before=deformVegetationPoint(p,normal),after=deformVegetationPoint(p,taller);
+    assert.deepEqual([after.x,after.z],[before.x,before.z]);
+    return after.y-before.y;
+  };
+  assert.equal(check(point(.25,0,-.2)),0);
+  const rise=check(point(.25,1.5,-.2));
+  assert(rise>0&&rise<1.35);
+  assert(Math.abs(check(point(1,4,-.7))-1.35)<1e-8);
+  const vertices=pinePositions(0),box=new THREE.Box3().setFromPoints(vertices);
+  const envelope=deformVegetationBounds(box,taller);
+  assert(vertices.every(p=>envelope.containsPoint(deformVegetationPoint(p,taller))));
+});
+
 function pinePositions(tier){
   const bytes=readFileSync(new URL(`../assets/world3d/props/pine-veg-lod${tier}.glb`,import.meta.url));
   const length=bytes.readUInt32LE(12);

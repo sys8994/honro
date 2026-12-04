@@ -2,7 +2,7 @@ import {THREE, GLTFLoader} from '../characters/world-api.mjs';
 import {loadPropVariant,objectFinish} from './world3d-object-art.mjs';
 import {clonePropMaterial,worldPropBatches} from './world3d-prop-batches.mjs';
 import {propLods} from './world3d-prop-lods.mjs';
-import {vegetationProfile} from './cte/vegetation.mjs';
+import {pineModelScale,pineTrunkRange,supportsPineTrunk,vegetationProfile} from './cte/vegetation.mjs';
 import {vegetationCoefficients} from './world3d-vegetation-deform.mjs';
 
 const folder = new URL('../assets/world3d/props/', import.meta.url);
@@ -190,7 +190,7 @@ function sceneryTransform(map, terrain, object) {
     return {key:'rock',at,yaw:(cteYaw??0)-Math.atan2(29.76/88,46.55/128),scale:[1.52*size,.45*size,.26*size]};
   }
   if (asset === 'pine_a' || asset === 'pine_b' || asset === 'guardtree') {
-    const size = asset==='guardtree'?object.width/187*1.18:object.height/197.86;
+    const size = asset==='guardtree'?object.width/187*1.18:pineModelScale(object.height);
     // Keep the authored root beside the old watchpost. A narrower, west-facing
     // canopy leaves the stair entrance visible from the battle camera.
     if (!map.meta.cte&&object.id === 'wood-1-3') {
@@ -308,8 +308,11 @@ export function createWorldPropBatches(group,art,options={}){
     const transform=sceneryTransform(map,terrain,object);
     const tiers=await (profileFor(object.modelAsset??object.asset,transform)??fallbackFor(transform.key,terrain));
     const profile=vegetationProfile(object.asset)??vegetationProfile(object.modelAsset);
-    const kind=profile&&vegetationKinds[profile.id];
-    const pose=kind&&object.cteAnchor?.vegetationPose;
+    const extension=object.cteAnchor?.trunkExtension;
+    const trunkExtension=supportsPineTrunk(object.asset)&&Number.isFinite(extension)&&
+      extension>0&&extension<=pineTrunkRange.maxExtension?extension:0;
+    const kind=profile?vegetationKinds[profile.id]:trunkExtension?'pine':undefined;
+    const pose=profile&&object.cteAnchor?.vegetationPose;
     if(pose){
       const {x,y,z}=pose.normal,normal=new THREE.Vector3(x,z,y);
       transform.at.addScaledVector(normal,-pose.embed);
@@ -325,7 +328,8 @@ export function createWorldPropBatches(group,art,options={}){
     }
     const authored=object.cteAnchor?.variation;
     const variation=authored?.profile===profile?.id&&authored?.version===profile?.version?authored:undefined;
-    const coefficients=kind?vegetationCoefficients(kind,{vegetationPose:pose,variation},transform.yaw):null;
+    const coefficients=kind?vegetationCoefficients(kind,{vegetationPose:pose,variation,
+      trunkExtension:trunkExtension/transform.scale[1]},transform.yaw):null;
     return {transform,tiers,kind,coefficients,shadow:tiers[Math.min(2,tiers.length-1)]};
   },{
     ...options,

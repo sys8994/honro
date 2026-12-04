@@ -10,9 +10,18 @@ const profiles=Object.freeze({
   shrub:undergrowth,fern:undergrowth,'mountain-grass':undergrowth,
 });
 export const vegetationProfile=asset=>Object.hasOwn(profiles,asset)?profiles[asset]:undefined;
+export const pineTrunkRange=Object.freeze({start:.42,end:2.12,maxExtension:4});
+export const supportsPineTrunk=asset=>asset==='naru-pine'||vegetationProfile(asset)===pine;
+export const pineModelScale=height=>height/197.86;
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 const mix=(a,b,t)=>a+(b-a)*t;
 const WALL_EPS=1e-5;
+
+export function pineTrunkOffset(height,extension){
+  const {start,end}=pineTrunkRange;
+  const t=clamp((height-start)/(end-start),0,1);
+  return extension*t*t*(3-2*t);
+}
 
 /** Values use separate deterministic channels so adding a control cannot change an authored seed. */
 export function vegetationRandom(seed,channel) {

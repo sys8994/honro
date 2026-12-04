@@ -1,8 +1,8 @@
 import {ritualGrotto} from './ritual-grotto.mjs';
-import {mountWorld} from './mount.mjs';
+import {extendPineMount,mountWorld} from './mount.mjs';
 import {buildWorldCollision} from '../world3d-collision.mjs';
 import {BRIDGE_DECK_THICKNESS, containsFootprint, createCteMovement, createCtePlacementIndex, MAX_WALK_SLOPE, placementBounds, placementsConflict} from './movement.mjs';
-import {cliffAttachmentFromHit, resolveVegetationSupport, vegetationProfile} from './vegetation.mjs';
+import {cliffAttachmentFromHit, pineTrunkRange, resolveVegetationSupport, supportsPineTrunk, vegetationProfile} from './vegetation.mjs';
 import {area, compileWater, edgeAt, faceAt, previewFlood, refAt, referenceIndex, seedIndex, segmentRange, wetPolygon, WATER_DEPTH_LIMIT} from './water.mjs';
 import {connectorOverlap, validateWaterfall, waterfallCandidates} from './waterfalls.mjs';
 import {autoHydrology, resolveHydrology, trimAutoFall} from './hydrology.mjs';
@@ -264,7 +264,8 @@ export function applyCteHydrology(source,{cache}={}) {
 
 export function cteRevisionPayload(packet) {
   const {collision,cte,placements,bounds,falls,hydrology,surfaceFields,surfaceEffects}=packet;
-  const geometry={cte,bounds,collision,placements,falls};
+  // Extra trunk length has no effect on the tree's physical support or footprint.
+  const geometry={cte,bounds,collision,placements:placements.map(({trunkExtension,...row})=>row),falls};
   if(!hydrology)return geometry;
   // JS engines can round atan/pow in these shader coefficients differently.
   // Canonicalize their hash precision while preserving physical vertices.
@@ -672,6 +673,8 @@ function resolveCteSupport({vegetationPose,projectileHull,blockingHeights,...row
     id,'invalid actor coordinates or unregistered point Doodad');
   const scale=row.scale??1;
   check(finite(scale)&&scale>0&&(!prop||scale>=.55&&scale<=1.6)&&(row.rotation===undefined||finite(row.rotation)),id,'invalid scale or rotation');
+  check(row.trunkExtension===undefined||(prop&&supportsPineTrunk(row.asset)&&finite(row.trunkExtension)&&
+    row.trunkExtension>=0&&row.trunkExtension<=pineTrunkRange.maxExtension),id,'invalid pine trunk extension');
   check(!row.modelAxes||(prop?.act1Model&&Array.isArray(row.modelAxes)&&row.modelAxes.length===3&&
     row.modelAxes.every(n=>finite(n)&&n>0&&n<=4)),id,'invalid model axes');
   const foundations=prop&&doodadFoundations(row,prop,scale);
@@ -732,6 +735,7 @@ export function validatePlacementOverlap(placed,others) {
 
 function mountedCteSupport(row,placements,doodads,placementIndex){
   if(!row.mountTo&&!row.mount)return null;
+  check(row.trunkExtension===undefined,row.id,'a mounted prop cannot have a trunk extension');
   const prop=doodads[row.asset],mount=prop?.act1Model?.mount;
   const parentId=row.mount?.parent??row.mountTo;
   const parent=placementIndex?.get(parentId)??placements.find(p=>p.id===parentId);
@@ -756,7 +760,7 @@ function mountedCteSupport(row,placements,doodads,placementIndex){
   check([x,y,zOffset,rotation,scale].every(finite)&&scale>=.55&&scale<=1.6&&zOffset>=.4&&zOffset<=2.6&&
     Math.hypot(x-parent.x,y-parent.y)<=(mount==='trunk'?.65:3),row.id,'mount is outside its support');
   const radius=Math.max(prop.rx/40,prop.ry/27.5)*scale;
-  return {...row,z:parent.z+zOffset,radius,visual:doodadVisual(prop,scale),blocksMovement:false,blocksProjectile:false};
+  return {...row,z:parent.z+extendPineMount(parent,zOffset),radius,visual:doodadVisual(prop,scale),blocksMovement:false,blocksProjectile:false};
 }
 
 /** Resolve a draft anchor against the current geometry and catalog. */

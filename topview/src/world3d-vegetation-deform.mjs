@@ -1,4 +1,5 @@
 import {THREE} from '../characters/world-api.mjs';
+import {pineTrunkOffset,pineTrunkRange} from './cte/vegetation.mjs';
 
 // Heights are in the local metres of the Step 1 GLB masters. Every stem,
 // branch, needle fan and impostor samples the same continuous field.
@@ -30,7 +31,8 @@ export function vegetationCoefficients(kind,row,yaw=0){
   if(!['pine','rock','shrub'].includes(kind))return null;
   const pose=row.vegetationPose??row.cteAnchor?.vegetationPose;
   const variation=row.variation??row.cteAnchor?.variation;
-  if(!pose&&!variation)return null;
+  const trunkExtension=kind==='pine'?row.trunkExtension??0:0;
+  if(!pose&&!variation&&!trunkExtension)return null;
   const normal=pose?.normal;
   const [nx,dy,nz]=kind==='pine'&&normal?localNormal(normal,yaw):[0,0,0];
   const strength=Number.isFinite(variation?.strength)?clamp(variation.strength,0,1):0;
@@ -39,7 +41,7 @@ export function vegetationCoefficients(kind,row,yaw=0){
     return Number.isFinite(amount)?clamp(amount,-1,1):0;
   };
   return kind==='pine'?{kind,deform:[nx,dy,nz,strength*value('bend')],
-    contact:[strength*value('spread'),strength*value('crown'),0,value('tint')]}:
+    contact:[strength*value('spread'),strength*value('crown'),trunkExtension,value('tint')]}:
     {kind,deform:[0,0,0,0],contact:[0,0,strength*value('form'),value('tint')]};
 }
 
@@ -63,8 +65,8 @@ export function deformVegetationPoint(point,coefficients,target=new THREE.Vector
   const shift=integral*contact+dy*remaining*ring+
     wallShift(contact,dy,spread,crown,bend)*weight(y,wallStart,wallEnd);
   const sway=bend*weight(y,bendStart,bendEnd);
-  return target.set(x*radial+ax*shift+bendX*sway,
-    y+dy*integral-contact*remaining*ring,z*radial+az*shift+bendZ*sway);
+  const height=y+dy*integral-contact*remaining*ring;
+  return target.set(x*radial+ax*shift+bendX*sway,height+pineTrunkOffset(height,form),z*radial+az*shift+bendZ*sway);
 }
 
 // Bounds enclose the position field even at intermediate ramp heights, where
@@ -102,6 +104,8 @@ export function deformVegetationBounds(box,coefficients,target=new THREE.Box3())
   target.max.set(max.x+padX+Math.max(ax*horizontal,ax*lowerOffset)+Math.max(bendX*sway,0),
     max.y+lowerCompensation+contact*ring,
     max.z+padZ+Math.max(az*horizontal,az*lowerOffset)+Math.max(bendZ*sway,0));
+  target.min.y+=pineTrunkOffset(target.min.y,form);
+  target.max.y+=pineTrunkOffset(target.max.y,form);
   return target;
 }
 
@@ -167,8 +171,13 @@ vec3 honroVegFrame(vec3 p,out mat3 j) {
   j=mat3(xid.x,verticalGrad*axis.x,xid.y,
          yid.x,1.0+d*w-s*(dw*ring+w*projected*dr),yid.y,
          zid.x,verticalGrad*axis.y,zid.y);
+  float height=y+d*intake-s*w*ring;
+  vec2 trunk=propContact.z*honroVegRamp(height,${pineTrunkRange.start},${pineTrunkRange.end});
+  j[0].y*=1.0+trunk.y;
+  j[1].y*=1.0+trunk.y;
+  j[2].y*=1.0+trunk.y;
   vec2 result=radial*p.xz+axis*shift+vec2(${bendX},${bendZ})*sway.x;
-  return vec3(result.x,y+d*intake-s*w*ring,result.y);
+  return vec3(result.x,height+trunk.x,result.y);
 }
 `;
 

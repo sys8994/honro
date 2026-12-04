@@ -408,7 +408,7 @@ export function worldPropBatches(group,describe,{animatedGate,shadows=false,ghos
     const foundations=row.modelAsset==='ruin_gate'||row.asset==='ruin_gate'?JSON.stringify(p?.foundations):'';
     return [row.asset,row.modelAsset,row.x,row.y,row.width,row.height,row.size,row.yaw,row.deck,
       p?.x,p?.y,p?.z,p?.rotation,foundations,row.act1Model?.scale,...(row.act1Model?.axes??[]),
-      p?.slopeAdapt,pose?.normal?.x,pose?.normal?.y,pose?.normal?.z,pose?.embed,
+      p?.slopeAdapt,p?.trunkExtension,pose?.normal?.x,pose?.normal?.y,pose?.normal?.z,pose?.embed,
       v?.profile,v?.version,v?.seed,v?.strength,parameters?.bend,parameters?.spread,parameters?.crown,
       parameters?.form,parameters?.tint].join('|');
   }

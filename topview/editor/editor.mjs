@@ -7,7 +7,7 @@ import {createTerrainStamp,previewTerrainStamp,readStampLibrary,writeStampLibrar
 import {sketchTerrain,gradeTerrain} from './guide-terrain.mjs';
 import {renderTerrainPalette,layerIcon,chromeIcon,chromeCommand,syncEditorChrome,installEditorChrome} from './ui.mjs';
 import {applyCteHydrology,buildCtePacket,cliffAttachmentAt,draftCtePlacement,loadCteMap,serializeCteMap,previewCteFlood,cteBounds,GROUND_MATERIALS} from '../src/cte/map.mjs';
-import {cliffAttachmentPose,cliffEdgeId,remapCliffAttachment,vegetationProfile} from '../src/cte/vegetation.mjs';
+import {cliffAttachmentPose,cliffEdgeId,pineTrunkRange,remapCliffAttachment,supportsPineTrunk,vegetationProfile} from '../src/cte/vegetation.mjs';
 import {freshVegetationSeed,nextVegetationSeed,updateVegetationRows,vegetationCandidate,vegetationDefaults,vegetationLabels} from './vegetation-tools.mjs';
 import {traceWaterfall} from '../src/cte/waterfalls.mjs';
 import {CTE_ACTORS,cteActor} from '../src/cte/editor-actors.mjs';
@@ -269,7 +269,8 @@ function renderPalette() {
     }
     const scale=state.layer==='doodads'||state.building?stateInput('scale','크기',state.scale,'min=".55" max="1.6" step=".05"'):'';
     const profile=!unitLayer&&vegetationProfile(selected);
-    html+=`<details class="panel-options" data-placement-settings ${profile?'data-vegetation-settings':''} ${placementOpen?'open':''}><summary>배치 설정</summary><div class="palette-row">${scale}${stateInput('rotation','방향 °',state.rotation,'step="5"')}</div>${profile?vegetationPalette(selected,profile,advancedOpen):''}</details>`;
+    const trunk=!unitLayer&&supportsPineTrunk(selected)?vegetationNumber('trunkExtension','줄기 연장 (m)',vegetationSettings[selected]?.trunkExtension??0,trunkLimits):'';
+    html+=`<details class="panel-options" data-placement-settings ${placementOpen?'open':''}><summary>배치 설정</summary><div class="palette-row">${scale}${stateInput('rotation','방향 °',state.rotation,'step="5"')}</div>${trunk}${profile?vegetationPalette(selected,profile,advancedOpen):''}</details>`;
   }
   if(state.layer==='structures'){
     if(autoHydrology()&&state.structure==='waterfall')state.structure='bridge';
@@ -299,12 +300,13 @@ function renderPalette() {
 }
 const vegetationCheck=(key,label,value)=>`<label class="check-field"><input type="checkbox" data-veg="${key}" ${value?'checked':''}><span>${label}</span></label>`;
 const vegetationNumber=(key,label,value,limits)=>`<label class="inline-field"><span>${label}</span><input type="number" data-veg="${key}" value="${encode(value)}" ${limits}></label>`;
+const trunkLimits=`min="0" max="${pineTrunkRange.maxExtension}" step="any"`;
 function seedForAsset(asset) {
   if(!vegetationSeeds.has(asset))vegetationSeeds.set(asset,freshVegetationSeed());
   return vegetationSeeds.get(asset);
 }
 function currentPlant() {
-  if(state.layer!=='doodads'||!vegetationProfile(state.asset))return null;
+  if(state.layer!=='doodads'||!(vegetationProfile(state.asset)||supportsPineTrunk(state.asset)))return null;
   const asset=state.asset,seed=seedForAsset(asset),settings=vegetationSettings[asset];
   if(nextPlant?.asset!==asset||nextPlant.seed!==seed||nextPlant.settings!==settings||nextPlant.scale!==state.scale||nextPlant.rotation!==state.rotation){
     nextPlant={asset,seed,settings,scale:state.scale,rotation:state.rotation,
@@ -336,7 +338,7 @@ function syncVegetationSeed(seed) {
 }
 function changeVegetationSetting(input) {
   const key=input.dataset.veg,asset=state.asset;
-  if(!vegetationProfile(asset))return;
+  if(!(vegetationProfile(asset)||supportsPineTrunk(asset)))return;
   if(key==='seed'){
     if(input.validity.valid&&Number.isInteger(input.valueAsNumber))syncVegetationSeed(input.valueAsNumber);
   }else{
@@ -1599,11 +1601,14 @@ function showInspector(title,content,apply) {
 }
 function vegetationInspector(rows) {
   const profiles=rows.map(row=>row.kind==='doodad'&&vegetationProfile(row.asset));
-  if(profiles.some(profile=>!profile))return '';
-  const parameters=profiles[0].parameters.filter(key=>profiles.every(profile=>profile.parameters.includes(key)));
   const single=rows.length===1?rows[0]:null,variation=single?.variation;
   const optional=(name,label,value,limits)=>`<label><span>${label}</span><input type="number" name="${name}" value="${encode(value)}" ${limits}></label>`;
+  const trunk=rows.every(row=>row.kind==='doodad'&&supportsPineTrunk(row.asset))?
+    optional('trunkExtension','줄기 연장 (m)',single?single.trunkExtension??0:undefined,trunkLimits):'';
+  if(profiles.some(profile=>!profile))return trunk;
+  const parameters=profiles[0].parameters.filter(key=>profiles.every(profile=>profile.parameters.includes(key)));
   return `<fieldset><legend>자연물 변형</legend>
+    ${trunk}
     ${menuSelect('slopeAdapt','경사 접지',[['keep','유지'],['on','적용'],['off','해제']],single?.slopeAdapt===true?'on':single?.slopeAdapt===false?'off':'keep')}
     ${optional('vegSeed','Seed',variation?.seed,'step="1" min="0" max="4294967295"')}
     ${checkbox('vegReroll','적용할 때 Seed 재추첨')}
