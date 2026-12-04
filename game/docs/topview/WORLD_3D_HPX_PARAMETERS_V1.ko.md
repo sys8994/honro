@@ -1,5 +1,7 @@
 # HONRO HPX Parameter v1 — 물성 및 충격량 초기 정량 정본
 
+> **후속 보완:** HPX-R §12에 따른 [추가 안정화/시체 물성](#8-hpx-r-추가-물성-및-안정화-정책)과 CTE-Q §7 장식물 충돌 계약을 함께 적용한다. 기존 기준 화살·낙하·질량/마찰 v1 수치를 보존하며, 실제 실행 경로에서 등록/충격량 계산/성장을 검증한다.
+
 2026-12-05 KST · 구현 전 기본값. [HPX 실행 정본](WORLD_3D_HPX_PLAN.ko.md) · [CTE-Q](WORLD_3D_CTE_Q_PLAN.ko.md).
 이 표는 임의 placeholder가 아니라 사용자가 요구한 정량 기준과 실제 등록부를 기준으로 역산한 초기 게임 물성이다. 실측 물질 상수/구현 검수 결과는 아니다. HPX-2에서 모든 reachable actor/skill/child ID에 명시적으로 설정하고, HPX-3에서 실제 조작·성능·난이도 검수로 필요한 값만 변경. 변경은 registry와 이 문서에 함께 기록하며, 미등록 ID를 runtime silent default로 처리하지 않는다.
 
@@ -146,7 +148,7 @@ flying profile(기존 flying/summonFloating 여부/실제 physical body 확인):
 | normal restitution | 0(명시된 특수 반사 projectile만 기존 e/policy) |
 | jump cost | 기본 점프에 canonical 수평 0.35m 상당 이동력(기존 stride 환산), 공중 자발 수평 이동은 기존 이동력 내. 일반 jump height/motor는 장비/배우에 의존. |
 | recoil motor recovery | 피격 후 0.16s 동안 voluntary motor off, 수동 friction/중력 유지; 0.16s 후 자세 회복/brace는 동일 traction budget. 비활성 ground body가 피격 전 좌표로 돌아가려 하지 않음. |
-| sleep / slow drift / review | HPX 정본 §8의 값(.08m/s, .02m/.25s; tiny drift .12m/s, .03m/.25s, .15m/s², safe margin .5m; review 1.0s; 6s 진단) |
+| sleep / slow drift / review | 아래 §8 및 HPX-R4 적용: .08m/s, .02m/.25s; tiny drift .12m/s, .03m/.25s, .15m/s², safety .5m + 1.25s lookahead; review 1.0s; 6s 원인별 복구/안전한 재분류 |
 | impact_damage | E0=39.24 J/kg, E20=196.20, 기본 scale 1 |
 | safety | invalid NaN/zero mass 등 validate; 물리 속도 무조건 clamp로 정상 강한 hit 숨기지 않음. 작은 몸체에 다중 J가 과도한 경우 skill/child 예산 및 실제 성능/플레이로 조정. |
 
@@ -306,3 +308,21 @@ child modes (실제 spatialChildPolicy와 runtime child/zone/monster spawned att
 - 기존 gearImpulse co_noncrit의 1회 anchor, hw_brace knockbackScale=.60 등 승인된 기믹은 attack impulse receipt modifier로 표현하고 회수/조건 유지. anchor는 명시 마법적 impulse 차단(모든 중력/낙하 무효 아님), brace는 grip 또는 impulse transmission modifier 중 의미에 맞는 하나; 2중 방어 금지. se_push wallSlow, co_jump/co_soul/so_land 등 기존 장비 move/refund 효과 실제 world contact/착지 event로 이행. 신규 아이템의 물성 예시(향후 데이터만): grip×1.2, mass×1.15, jumpHeight×1.2, impactDamageScale×.8, effectiveImpactMass×1.25. mass 증가 시 기존 motor의 force 한계를 표현하려면 base strength를 그대로 유지, 가속 감소; 신규 전체 밸런스 수정은 후속.
 - M08 유인진목의 이동 유인, S10 견인참, HWD02, 오방봉진, 물귀신/특수 몬스터의 pull: 기존 trigger/range/status를 보존하며 공통 setMotionTarget/applyForce/applyImpulse에 연결. M08 유인 controller max acceleration 3m/s²(접지력 내), S10 pull J0=220 + 기존 효과 기간 동안 max 5m/s²/최대 속도 기존 이동/도착 한계로 제한. M99 boundary J=120 inward/기존 1회, HWD02 J=250 direction. 자의적으로 벽 통과/높은 곳 스냅/낙하 위치 복귀 금지. 명시적으로 부양·지박·공중 강제 제어가 있는 경우 controller override가 입력이 되며 충돌을 건너뛰지 않는다. 축지/포획은 명시적 비연속 action, 별도 물리적 impulse 아님.
 - 검수는 actor/skill/material/gear/child 모두 key, resolved profile, mass, μs/μk, J, v_hit, Δv, energy, damage, stop distance/time, turn settle 로그를 대표 fixture에서 추출. actual game event에서 NaN, 누락, old impulse 이중 적용, mass=0 dynamic, wrong unit을 실패로 처리. 미리 정의된 모든 수치는 구현 시 채택 후 변경 근거를 보고. physical target 1m는 위의 정확한 reference 조건에서 지켜야 한다. 
+
+## 8. HPX-R 추가 물성 및 안정화 정책
+
+| 정책 | 초기값/계약 |
+|---|---|
+| 살아 있는 지상 배우의 피격 회복 | .16s motor 중단, 이후 v_t=0의 posture brake; 기존 traction 및 motor acceleration budget 공유, 별도 무한 damping/고정 spring 없음 |
+| physical Sleep | grounded/feasible hover, 속도≤.08m/s, .25s path length≤.02m; hover 목표 오차≤.04m, static equilibrium 가능, no new meaningful J |
+| Passive nonblocking | 속도≤.12m/s, .25s path≤.03m, tangent accel≤.15m/s², HPX-R4 safety 통과; exit speed>.18m/s 또는 위험/새 사건 즉시 |
+| Passive safety | 현재 몸체 외곽에서 위험 경계 여유 .5m, 실제 support 및 다음 1.25s trajectory sweep. 공중 정점/실제 낙하/충돌 임박은 Passive 아님 |
+| 6s 장기 정체 복구 | HPX-R4 원인별 실제 해소. 안전한 near-critical drift만 v≤.25m/s, .25s path≤.0625m, accel≤.15m/s²로 완화; exit v>.30m/s/위험/새 사건. 실제 낙하/빠른 motion은 계속 resolving |
+| Action review | 마지막 의미 있는 motion/event 이후 ~1.0s, .25s 판정은 가능하면 포함. 새 event reset. 같은 gate를 적/소환/후속/승패/저장 재개에 적용 |
+| 몸체 충돌 | e=0 유지, static/actor earliest TOI 및 동시 국소 contact 4~8 bounded iteration 후보; 실제 충돌 에너지 한 번만 commit |
+| solid scenery | invMass=0, 나무/가지/목재 구조=wood(젖은 경우 wetWood), 바위=rock(실제 수분 상태 wetRock), 돌=stone, 금속/기타 실제 등록 재질. material table 기존 값 사용. 실제 고체의 이동/투사체 collision 동일 |
+| corpse | 생전 mass 및 grip, terrain μeff, gravityScale=1, restitution=0, locomotion/brace/flight controller off. 살아 있는 actor 및 corpse 간 보행/충돌 mask 제외, static/실체 projectile/폭발 impulse와 상호작용. HP/AI/kill/reward 없음, 전장 유지 동안 잔존. 실제 누운 자세의 저비용 hull; 임의 mass 감소/시체용 별도 물리법칙 없음 |
+| S14 | J0=180 N·s 유지, 실제 검기 impact/전개 중심과 기존 hit geometry의 reach/방향 사용(시전자 origin 금지) |
+| M13 | origin.z=-.65m 방향 offset 및 total 700N·s/target v1 유지. offset 때문에 실제 폭발 범위 내 표적이 부당하게 누락되면 attenuation의 거리/반경은 original explosion center/실제 target envelope의 공통 거리 계약, 방향만 낮춘 origin. 피해/VFX/차폐 중심 그대로, budget 중복 금지. 실제 명중 사례로 확정 |
+
+- 모든 값은 구현 전/후속 초기값. 기존 100kg 기준 평사 313.21N·s와 1m, 4/20m 낙하 임계값, 기존 64 기예의 v1 의도는 변경하지 않는다. 실제 검수로 조정 필요 시 해석 근거와 변경값을 함께 기록. 재질/장비/통달을 추가로 하드코딩하거나 등록되지 않은 물성을 자동 인간형 fallback으로 통과시키지 않는다. 몸체 실제 운동·전투 event로 coverage를 증명한다.

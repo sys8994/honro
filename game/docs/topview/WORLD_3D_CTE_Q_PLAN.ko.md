@@ -1,6 +1,8 @@
 # HONRO CTE-Q — 곡률 기반 연속 지형 품질 및 물리 표면 개선
 
-2026-12-05 KST · 사용자 결정 반영 / 구현 전 정본. [CTE 총괄](WORLD_3D_CTE_PLAN.ko.md) · [MAP-DRAFT](WORLD_3D_MAP_DRAFT_PLAN.ko.md) · [HPX 통합 물리](WORLD_3D_HPX_PLAN.ko.md) · [HPX 물성 v1](WORLD_3D_HPX_PARAMETERS_V1.ko.md).
+> **2026-12-05 후속 사용자 결정:** 기존 Q1~3 구현을 계승하고 [HPX-R §12](WORLD_3D_HPX_PLAN.ko.md#12-hpx-r--독립-검토-후-p0p1-전부-보완-2026-12-05-사용자-승인)와 아래 **§7**을 함께 완료한다. 나무·바위 등 실체 장식물은 이제 지형과 같은 이동 및 포격 충돌 대상이다. 이전 PERF-VEG의 pine projectile=false 유지 규칙과 상충하는 경우 본 결정이 우선한다. 첫 작업 브랜치는 미병합이며 실제 성과를 보존하여 보완한다.
+
+2026-12-05 KST · 최초 설계 및 후속 보완 실행 정본. [CTE 총괄](WORLD_3D_CTE_PLAN.ko.md) · [MAP-DRAFT](WORLD_3D_MAP_DRAFT_PLAN.ko.md) · [HPX 통합 물리](WORLD_3D_HPX_PLAN.ko.md) · [HPX 물성 v1](WORLD_3D_HPX_PARAMETERS_V1.ko.md).
 CTE-Q → HPX-1 → HPX-2 → HPX-3 순서로 한 위임에서 진행한다. 이 문서는 지형 해상도/형상/물리 표면 계약의 최신 정본이며 기존 CTE 저작·수계·저장·지도 의미와 PERF-VEG/CAM/ENTRY/CHAR 병행 작업을 보호한다.
 
 ## 1. 목적과 현행 코드 근거
@@ -53,3 +55,19 @@ CTE-Q → HPX-1 → HPX-2 → HPX-3 순서로 한 위임에서 진행한다. 이
 - 동일 장면·해상도·카메라·동일 배우/장식/그림자 수로 CPU/GPU frame time p50/p95, draw calls/triangles/vertices, collision query/후보 수, AI route/포격 예측, packet 크기/parse/build, brush 반응을 기록. baseline→Q1→Q2 후보 비교. 하드웨어와 브라우저 명시; software renderer와 실기 GPU 구분. 초기 탐색 예산: Q1 GPU/CPU regression 없음 또는 개선, Q2 대표 frame p95 +10% 이내와 물리/경로 p95 +15% 이내 목표(동일 하드웨어). 초과하면 병목 개선/낮은 표면 밀도 선택; 미술 미달을 저밀도로 은폐 금지. 절대 FPS 미측정이면 명시. 관련 검사만 수행.
 - 1장 출정/컷씬/교량, 3장 밀집 배치, 5장 수계/폭포/공간, 8장 AI/상여 대표 동작을 정상 실행. 각 stage packet compile/geometry invariants는 자동으로 한 번 검사. 전 장 반복 FPS 검사는 불필요. 기준 결과·선택/반려 이유 및 남은 한계를 WORLD_3D_CTE_Q_REPORT.ko.md에 남김. 원시 이미지/영상/로그는 AGENTS 보관 규칙에 따른다.
 - HPX-1은 Q2/3 authoritative geometry와 contact metadata 계약에 의존. Q1부터 작은 순수 solver 시험은 병행 가능하되 최종 통합은 Q 완료 기준 후. 기존 CTE/MAP-DRAFT/PRODUCTION_SOP에는 새 정본 링크와 필요한 변경만 반영. 기존 사용자 위임 및 병행 브랜치 보존.
+
+## 7. CTE-Q 후속 보완
+
+### 7.1 실체 장식물의 물리적 지형화 (P0, 사용자 확정)
+
+- 나무(실제 줄기, 굵은 가지), 바위, 장승, 건축·난간, 계단, 기타 눈에 보이는 단단한 실체는 지형의 일부다. actor/몬스터/시체의 걷기·점프·비행·넉백·낙하와 물리적 projectile에 모두 동일한 공간상의 solid hull을 제공한다. 고정 물체(invMass=0)이며 재질/정상 법선/충돌 위치를 반환. 나무를 별도 파괴 가능한 강체로 만드는 과업은 아니다. 반탄파/관통/빙호 등의 기존 기예별 차단·반사·투과 정책을 실제 접촉면에 적용. 순수 leaf/grass/particle/비물질 장식, 원경 배경은 일반적으로 soft/non-solid로 분류하고 단단한 형태만 막는다(모델별 명시, 거대한 수관 전체 invisible wall 금지). 목질 가지는 실제 충돌 높이까지 반영. 카메라 가림/선택/그림자 역할은 별도이며 반투명 카메라 가림이 collision을 해제하지 않는다.
+- 현 코드 map.mjs:1035의 `placements.filter(p=>p.blocksProjectile)` 때문에 movement-only pine 등은 projectile sweep hull에 들어가지 않는다. hpx-world.sweepActor가 그 index만 조회하여 누락이 생긴다. 단순 actor-only patch가 아닌 자산 원천의 물리 정본/metadata와 packet compiler를 함께 정리. 기존 vegetation/prop proxy 및 base/top hull을 가능한 재사용하고 primitive capsule/cylinder/convex rings/단순 다각면으로 충분한 실제 형상 근사. 높은 폴리곤의 렌더 mesh 전체를 충돌용으로 복제하거나 별도 전역 BVH를 새로 만드는 것은 불필요. 원천 grid 약 1m와 기존 CTE-Q smooth/physical geometry 보존.
+- 배치 시 최종 actual world transform(XYZ, yaw, scale, 경사 적응, cliff attachment, pine trunk height variation, model part / foundation / root / branch offset)을 proxy에 그대로 반영. 최신 `3c46d8f84` 소나무 높이 변경 및 주막 배치, PERF-VEG instance/LOD를 보호. 미세 leaf proxy/visual pick hull과 gameplay solid hull의 구분은 허용; LOD/카메라 위치/투명도에 따른 실제 solid collision 변화는 금지. actor support 후보의 solid top과 walkable/support 여부는 기존 실제 형태(나무 옆면은 지면 아님)로 명시. actor capsule/head clearance 및 projectile radius·exact sweep, 발사점이 hull 안쪽인 경우 정상 처리. 동일 authoritative shape를 movement/planner/actual/preview/editor 모두 공유. 실제 blocksMovement/blocksProjectile의 일반 solid 상충 설정을 compiler/registry에서 검출·정리, explicit effect/phase/boundary 특수 mask만 허용. 지형 조각마다 따로 hardcode 금지.
+- 전 1막/허공터 및 DSS/정식 원천 등 해당 패킷 rebuild. static index를 정적 bake하고 editor는 해당 소품 변동에 국소 갱신, 저장/F5/undo/reopen에서 geometry 및 cache revision 동일. 300~500그루 기존 scene budget을 보존하고 삼각면/packet size/CPU collision hot path를 측정. 나무를 재배치/삭제하거나 밀도를 낮춰 검수 통과 금지. 동선이 실제 solid 때문에 막히는 기존 지도 문제는 국소 의미 있는 배치 개선(근거 보고)으로 해결. 01 두 교량 상하·주막 출정, 05 수계 및 08 상여/결박 기믹 등 기존 경로 보호.
+- 검수: 01 대표 소나무 정면/옆/뒤, 03 밀집 식생, 경사·절벽 부착/변형 소나무, 바위·장승·건물, 낮은/높은 가지. 캐릭터의 실제 이동/넉백/점프/낙하 충돌, 몬스터 AI 경로, 나무 뒤 적에 실탄/예상 동일 차폐, 수관 위 실제 빈 공간 통과, 차폐/폭발 반경·반사/관통, HPX damage, editor pick/hull 표시를 확인. 같은 실제 오브젝트의 여러 transform에 대해 proxy-vs-visual 위치 검증. 모든 solid asset registry와 packet의 coverage 검사, no unexpected phantom collision. tree/rock/props를 명확히 대상으로 테스트. 기존 01 bridge regression 병행.
+
+### 7.2 지형 품질/물리 정합 및 최종 검수 (P1)
+
+- 기존 Q1~3 성과(정점 공유, 곡률 보간/적응 분할, 원천 셀+Z 범위 탐색)는 유지. 보고된 01/03/05/08의 최종 ground tris 58,928/57,087/37,149/56,869 및 실제 GPU 화면 갱신 p95 약 18ms는 기준 표본. CPU render 증가와 gzip 1.5~2배, 에디터 입력 지연 증가의 부하를 대표 실제 전투에서 함께 측정하고 필요한 병목만 수정한다.
+- `terrain-surface.mjs`가 35° 보행 분류 보존 때문에 셀을 원본으로 되돌리는 정책은 저작상의 필수 동선/구조·의도적 cliff/water/건물 기초 보호와 분리한다. HPX actual physics의 마찰 기반 캐릭터별 한계를 고정 35°로 강제하지 말 것. AI 경로에서도 실제 material/grip 및 safety cost 사용. 기존 지도 보존에 필요한 국소 protected slope/route는 명시 데이터로 유지, 불필요한 35° hardcoded rollback 의존성 정리. CTE 일반 곡면에서 HPX contact continuity/normal 사용/충돌 에너지의 seam artifact 검수(R1/R3). 추가 저작 grid 축소 금지.
+- 빠진 검수: 동일 장·카메라·시간대·재질의 원래 지표 및 현재 결과, 근접·AIM-3D·clay(normal 확인) 화면, 실제 걸음/경사/낙하/피격/물길/bridge support, 정식 01 출정·05 폭포 의식·08 상여 연속 미션, 편집기 height brush/undo/실제 저장/재열기/F5 및 packet revision. 사용자 요구의 자연스러운 지형/절벽 대비로 직접 판정. 기존 배치 및 Q2 성과보다 후퇴 금지. 의미 있는 필요 최소 검수만 실행하고 HPX-R9의 성능 시험과 통합. 보고서는 WORLD_3D_CTE_Q_REPORT.ko.md에 §7.1/7.2 실제 근거 및 결과/미확인 사항을 반영. master/정식 배포는 HPX-R 전체와 통합하여 마감.
