@@ -185,7 +185,6 @@ export function spatialEngine(C,space,projection,world) {
       }
       return ok;
     }
-    move(){} // The app's native side-view key path is replaced by one planar input below.
     walk(u,d,dt){const v=u.tvEnemyBearing||{x:d,y:0};return this.walkVector(u,v.x,v.y,dt)>0;}
     jump(u=this.active){return !!u&&this.canAct()&&!this.noncombatWalk()&&this.worldBodies?.jump(u)===true;}
     jumpCost(u){return this.worldBodies?.jumpCost(u)??super.jumpCost(u);}

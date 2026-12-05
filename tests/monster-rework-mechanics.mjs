@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 import {buildCore} from '../game/engine/build.mjs';
-import {arena,turn,solid,plain} from './monster-effects-helpers.mjs';
+import {arena,turn,plain,walk} from './monster-effects-helpers.mjs';
 
 const g=vm.createContext({console,performance,structuredClone});
-vm.runInContext(await buildCore()+"\nglobalThis.P=load('monsterPatterns');",g);
+vm.runInContext(await buildCore({topview:true})+"\nglobalThis.P=load('monsterPatterns');",g);
 vm.runInContext(await readFile('shared/runtime/world.js','utf8'),g);
 const {HONRO_CORE:C,P}=g;
 const setup=(kind)=>{
@@ -26,7 +26,7 @@ function begin(q){
 function respond(q,w,{seen=true,actor=q.hero,move=0,advance=true}={}){
  turn(q,actor);
  if(seen)q.e.observeMonsterPattern(q.caster.id,w.serial);
- if(move)assert(q.e.move(Math.sign(move),Math.abs(move)));
+ if(move)assert(walk(q,actor,Math.sign(move),Math.abs(move))>0);
  q.e.wait();q.e.finishAction(true);actor.shield=0;
  if(advance)q.b.teamEnds[0]=w.teamEnd+1;
 }
@@ -50,7 +50,7 @@ test('old games ignore new monster metadata and unseen or other hero cannot gran
 test('fixed attack can be hit, evaded or interrupted without retargeting',()=>{
  for(const how of ['hit','dodge','interrupt']){
   const q=setup('geuseundae'),w=begin(q),p=plain(w.impact),hp=q.hero.hp;
-  if(how==='dodge')q.hero.x+=228;
+  if(how==='dodge')q.place(q.hero,q.hero.x+228);
   if(how==='interrupt')q.e.hurt(q.caster,25,q.hero.id,true,undefined,q.hero);
   respond(q,w);
   assert.deepEqual(plain(w.impact),p);
@@ -61,11 +61,11 @@ test('fixed attack can be hit, evaded or interrupted without retargeting',()=>{
 });
 test('save preserves exact footprint and applied response; corrupt cast cancels alone',()=>{
  const q=setup('dueoksini'),w=begin(q);respond(q,w);
- const save=plain(q.b),reload=new C.Engine(save),owner=reload.unit('caster');
+ const save=plain(q.b),reload=new q.Engine(save),owner=reload.unit('caster');
  assert.deepEqual(plain(owner.honroMonsterWindup),plain(w));
  assert.deepEqual(plain(owner.honroMonsterWindup.answered),['hero']);
  save.units.find(u=>u.id==='caster').honroMonsterWindup.impact.x=Infinity;
- const repaired=new C.Engine(save);
+ const repaired=new q.Engine(save);
  assert(!repaired.unit('caster').honroMonsterWindup);
  assert.equal(repaired.unit('hero').hp,q.hero.hp);
 });
@@ -103,11 +103,14 @@ test('knot jumps at most once to a clear same-floor neighbor without touching an
  const q=setup('sonmalmyeong'),w=begin(q);
  respond(q,w);resolve(q);
  assert.equal(q.hero.honroMonsterCondition?.kind,'knot');
- q.friend.x=q.hero.x+140;
- const hp=q.friend.hp;
+ q.place(q.friend,q.hero.x+140);
+ const civilian=C.makeUnit('knight',2,0,0,{id:'civilian',hp:500,maxHp:500,honroAlly:true,honroCivilian:true});
+ q.b.units.push(civilian);q.place(civilian,q.hero.x+80);
+ const hp=q.friend.hp,npcHp=civilian.hp;
  q.b.side=1;P.monsterRound(q.e);
  assert(!q.hero.honroMonsterCondition);
  assert(q.friend.hp<hp);
+ assert.equal(civilian.hp,npcHp);assert(!civilian.honroMonsterCondition);
  const after=q.friend.hp;P.monsterRound(q.e);assert.equal(q.friend.hp,after);
 });
 test('seal blocks only the last affordable alternate and cleansing returns it',()=>{
@@ -126,29 +129,32 @@ test('theft and stage settlement return one temporary item, with no repeat refun
  respond(q,w);resolve(q);
  assert.equal(q.b.items.focus,1);
  assert(q.caster.honroMonsterState.lifted);
- const clone=new C.Engine(plain(q.b));
+ const clone=new q.Engine(plain(q.b));
  assert.equal(clone.b.items.focus,1);
  clone.finishMonsterPatterns();clone.finishMonsterPatterns();
  assert.equal(clone.b.items.focus,2);
  const sieve=q.caster.honroMonsterState.lifted.sieve;
- Object.assign(q.hero,sieve);P.tickMonsterPatterns(q.e);
+ q.place(q.hero,sieve.x,sieve.y-q.hero.h*.5);P.tickMonsterPatterns(q.e);
  assert.equal(q.b.items.focus,2);
  assert(!q.caster.honroMonsterState.lifted);
 });
-test('water pull stops before crossing wet ground and requires a real safe water region',()=>{
+test('waterfront pull requires water metadata and resolves through HPX without teleporting',()=>{
  const dry=setup('mulgwishin');
  assert(!P.prepareMonsterPattern(dry.e,dry.caster,dry.hero));
  const q=setup('mulgwishin');
  q.b.waters=[{x:300,y:780,w:294,depth:120,frozen:0,kind:'water'}];
  const w=begin(q);respond(q,w);resolve(q);
- assert(q.hero.x<650);
- assert(q.hero.x-q.hero.r>=594);
+ assert.equal(q.hero.x,650,'an impulse does not teleport');
+ const impulse=q.e.worldBodies.motionState(q.hero).impulse;
+ assert(impulse?.vector.x<0,'pull points toward caster');
+ for(let i=0;i<45;i++)q.e.worldBodies.advance(1/30);
+ assert(q.hero.x<650,'real HPX body responds to the pull');
 });
 test('merging reuses a living group, preserves total health and releases without reproducing units',()=>{
  const q=setup('dokkaebibul');
  q.caster.honroMonsterGroup='fire';
  const fire=C.makeUnit('knight',1,520,800,{id:'flame',hp:950,maxHp:1000,loadout:['HSH01'],honroMonsterGroup:'fire',honroMonsterPattern:'dokkaebibul'});
- q.b.units.push(fire);
+ q.b.units.push(fire);q.place(fire,520);
  const w=begin(q),hp=fire.hp+q.caster.hp;
  respond(q,w);resolve(q);
  assert.equal(q.caster.hp,hp);assert.equal(fire.honroMonsterState.mergedInto,q.caster.id);assert.equal(q.b.units.length,4);
@@ -160,21 +166,24 @@ test('merging reuses a living group, preserves total health and releases without
 test('omen selects one live linked attacker and becomes invalid when target moves away',()=>{
  const q=setup('muyeo');
  const ally=C.makeUnit('knight',1,480,800,{id:'shooter',hp:500,maxHp:500,loadout:['HSH01']});
- q.b.units.push(ally);
+ q.b.units.push(ally);q.place(ally,480);
  const w=begin(q);respond(q,w);resolve(q);
  assert.equal(P.monsterPriorityTarget(q.e,ally)?.id,q.hero.id);
- q.hero.x+=400;
+ q.place(q.hero,q.hero.x+400);
  assert(!P.monsterPriorityTarget(q.e,ally));
 });
-test('broad warning attacks do not travel through a newly interposed wall',()=>{
+test('broad warning attacks do not travel through a native collision wall',()=>{
  const q=setup('naruWarden'),w=begin(q),hp=q.hero.hp;
- q.b.terrain.push(solid('wall',570,300,65,500));
+ q.setCover([{id:'interposed',kind:'rock',landable:false,points:[
+  4.5,6,0,4.5,8,0,4.5,6,3,4.5,6,3,4.5,8,0,4.5,8,3]}]);
+ assert.equal(q.e.worldEffectLine(w.origin.xyz,w.impact.xyz),false);
  respond(q,w);resolve(q);assert.equal(q.hero.hp,hp);
+ assert.equal(w.impact.xyz!==undefined,true);
 });
 test('bier repair costs a scheduled cast, starts only on settlement and has a finite repair budget',()=>{
  const q=setup('bierRepair');
  const boss=C.makeUnit('knight',1,500,800,{id:'bier',hp:600,maxHp:1000,boss:1});
- q.b.units.push(boss);
+ q.b.units.push(boss);q.place(boss,500);
  q.b.honroState={stage8Bier:{completedOnce:0,status:'moving'}};
  assert(!P.prepareMonsterPattern(q.e,q.caster,q.hero));
  q.b.honroState.stage8Bier={completedOnce:1,status:'settled'};

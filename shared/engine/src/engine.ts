@@ -793,7 +793,6 @@ export abstract class Engine {
      * like walking, so the facing-relative aim controls keep the same muzzle pitch. */
     abstract face(direction: number): void;
     abstract gateResolution(u?:Unit): ReturnType<typeof resolveGate>;
-    abstract move(direction: number, dt: number): void;
     kineticMultiplier(p: Pick<Projectile, 'vx' | 'vy' | 'body'>, u: Unit) { const speed = Math.hypot(p.vx, p.vy); if (u.cls === 'archer')
         return clamp((.70+.60*Math.pow(speed/780,1.35))*(1+.06*equippedRank(u,'AP04')),.70,1.90*(1+.06*equippedRank(u,'AP04'))); if (u.cls === 'knight' && p.body)
         return clamp(.76 + .62 * Math.pow(speed / 720, 1.25), .80, 1.95); return 1; }
