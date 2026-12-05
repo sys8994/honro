@@ -10,7 +10,7 @@
 
 > **CHAR-Q3 설오 원화 재현:** 사용자 반려 이후의 판정은 승인 초상·시트를 기준으로 삼는다. 기존 모델의 기술 계약과 함께 동일 자세·화면을 맞춘 절대 평가, 현재 결과와 승인 원화의 직접 독립 검수, 실제 전술·조준·휴식 화면을 확인한다. [설오 검수 기록](WORLD_3D_CHARACTER_Q3_REPORT.ko.md)
 
-인물 제작·전면 개선은 이 문서를 정본으로 사용한다. [자산·도구 조사와 정확한 무료 파일](WORLD_3D_CHARACTER_SOURCES.ko.md), [설오 첫 적용 실행안](WORLD_3D_SEOLO_REBUILD_PLAN.ko.md)을 함께 사용한다. 공통 미술 검수는 [honro-character-refinement](../../../.agents/skills/honro-character-refinement/SKILL.md)의 독립 검수 원칙과 [QUALITY](../../../.agents/skills/honro-character-refinement/references/QUALITY.ko.md), [REVIEW](../../../.agents/skills/honro-character-refinement/references/REVIEW.ko.md)를 계승한다.
+인물 제작·전면 개선은 이 문서를 정본으로 사용한다. [자산·도구 조사와 정확한 무료 파일](WORLD_3D_CHARACTER_SOURCES.ko.md), [설오 첫 적용 실행안](WORLD_3D_CHARACTER_SOP.ko.md#182-설오-첫-제작에서-계승한-규격과-현재-상태)을 함께 사용한다. 공통 미술 검수는 [honro-character-refinement](../../../.agents/skills/honro-character-refinement/SKILL.md)의 독립 검수 원칙과 [QUALITY](../../../.agents/skills/honro-character-refinement/references/QUALITY.ko.md), [REVIEW](../../../.agents/skills/honro-character-refinement/references/REVIEW.ko.md)를 계승한다.
 
 인물의 형태·리그·모션은 이 SOP, 실제 물리·피해는 HPX 정본이 소유한다. 구판 2D 아틀라스·고정 30° 카메라·조깅을 Walk로 간주한 실험 규격, 기존 리그를 무조건 보존한다는 범위 제한은 이번 인물 개선의 기본값이 아니다. 현재 full 3D 카메라와 승인 원화로 판단한다. 몬스터·환경 제작 전체를 이 문서로 교체하지 않는다.
 
@@ -404,7 +404,7 @@ UAL2 `Sword_Dash_RM`, `Sword_Regular_*`, `NinjaJump_*`는 후보 재료다. 원�
 
 ## 15. 설오 Q2~Q3·Motion V3에서 검증된 제작 방법 — 후속 인물 적용 (2026-12-05)
 
-설오 [P1](WORLD_3D_CHARACTER_Q2_P1_REPORT.ko.md), [원화 피팅 V2](WORLD_3D_CHARACTER_Q3_V2_REPORT.ko.md), [모션 V3 실증](https://github.com/sys8994/honro/blob/e49d0aae21130ec90563bb0cf367c5af8325e4f9/game/docs/topview/WORLD_3D_SEOLO_MOTION_V3_REPORT.ko.md)의 실제 성공/실패를 일반화한다. 이는 다른 인물 작업의 착수 승인이 아니다. 설오 V3.1 궁술은 정식 출고됐으며, 현재 CHAR-HPX 통합/검수와 별도 사용자 위임 후 한 인물씩 적용한다.
+설오 [P1](WORLD_3D_CHARACTER_Q2_P1_REPORT.ko.md), [원화 피팅 V2](WORLD_3D_CHARACTER_Q3_V2_REPORT.ko.md), [모션 V3 실증](https://github.com/sys8994/honro/blob/e49d0aae21130ec90563bb0cf367c5af8325e4f9/game/docs/topview/WORLD_3D_SEOLO_MOTION_V3_REPORT.ko.md)의 실제 성공/실패를 일반화한다. 이는 다른 인물 작업의 착수 승인이 아니다. 설오 V3.1 궁술은 정식 출고됐으며, CHAR-HPX의 공통 경로와 설오 전용 34클립이 통합됐다. 다른 인물의 전용 동작은 별도 사용자 위임 후 한 인물씩 제작한다.
 
 | 확인한 결과 | 후속 제작 기준 |
 |---|---|
@@ -517,3 +517,24 @@ HPX-M/R2는 해당 세션의 최신 구현을 사용하고 CHAR는 자산/표시
 같은 신장의 형태·톤·관절/도구 접점과 256/128px 연결, 96/64px 실루엣을 비교한다. 작은 크기의 눈·코·손가락 생략은 허용하되 동작·충돌·원점의 회귀를 가리지 않는다. 과거 3.15배 앵커 상한은 벡터 원천의 복잡도 제한으로만 보존하며 현재 3D 삼각형 예산이나 증량 목표로 전용하지 않는다. SVG·rig·motion의 동일 레시피 원천과 원본 앵커/해시는 보호하고 생성 SVG를 직접 고치거나 기준 측정을 덮어쓰지 않는다. 현재 출고 판정은 승인 원화와 실제 HPX-native 동작·장면 검수로 한다.
 
 기술 원천·역사적 계측은 [벡터 제작 기록](../ACTOR_ART_PIPELINE.md)에 둔다. 당시의 Canvas 원형 인물/보스 페인터와 전용 재측정 harness는 정식 앱 소비자가 없어 퇴역했으며 현행 렌더·에디터 검수 명령으로 읽지 않는다.
+
+
+### 18.2 설오 첫 제작에서 계승한 규격과 현재 상태
+
+설오의 얼굴/헤어는 `art/portraits/approved-v1/seoro.png`, 전신·앞뒤 겹옷·활 포즈는 `tools/party-forge/references/260916_설오_캐릭터시트.png`가 승인 원천이다. 파일명 seoro를 seolo로 추측해 새 초상을 만들지 않는다. [원천/해시](WORLD_3D_CHARACTER_SOURCES.ko.md#62-설오-원화). 정수리–신발 1.72m, 약7.5등신의 성인 궁수 어깨·흉곽/골반, 비대칭 앞머리/묶음·턱/목의 큰 면, 먹초록 여민 겹옷·밝은 속소매·허리띠·길이가 다른 옷자락·여유 있는 바지/부츠·활/화살통을 보존한다. 가려진 재단/등판의 해석과 원화에서 직접 확인한 부위를 구분한다. 날씬하게 보이기 위해 겹옷/바지 폭을 전부 없애거나 지나친 V턱·부풀린 얼굴로 바꾸지 않는다. 활은 왼손, 깍지·시위·화살을 당기는 손은 오른손이다.
+
+현재 원천은 `art/characters3d/seolo/seolo.blend`와 `character.json`, 자산별 `SOURCES.md`이고 배포는 `topview/assets/characters3d/seolo.glb`/manifest다. 최초 GLB 역수입은 처음 제작 파라미터의 완전 복구가 아니었다. 후속 신규 인체·재단/헤어·리그/모션 원천이 현재 .blend에 있으므로 “설오 원천 없음”을 현재 결함으로 반복하지 않는다. MPFB 설치/사용 이력만으로 새 인체나 품질 개선을 주장하지 않는다.
+
+현재 GLB는 **7,996 tris / 7 primitives / 60 변형본 / 34 clips / 694,324B**, SHA-256 `a69ca7b8950f1512247d68063e0a6fa2c22d443a99601430faa49d9642776479`다. 두 걸음 stride는 **1.55m**이며 실제 이동거리로 Walk 위상을 정하고 전환은 실제 시간으로 진행한다. 최초1.46/1.380465m·22,391 tris·32클립은 해당 제작 단계의 값이다. 옛 clip 길이로 실제 게임 이동속도/이동력을 바꾸거나 현재 원형을 무조건 감량하지 않는다.
+
+모션은 Walk/Start/Stop/Turn, Draw/Hold/Release/Recover/Cancel, 현재 HPX JumpStart/AirLoop/Fall/LandSoft/Hard·Brace/Stagger 및 피격/사망·휴식/출정을 연결한다. 단일 JumpLoop로 모든 공중 상태를 대체하지 않는다. 설오의 실제 landing 표현은 **22J/kg**에서 강착지, **0.25J/kg 미만** 경사 접촉은 착지 포즈를 반복하지 않으며 HPX 피해 경계39.24J/kg과 구별한다. Brace는 과거 발 위치에 고정하지 않고 현재 미끄러지는 발바닥을 맞춘다. 표시는 비용·피해·위치의 소유자가 아니다. Run 자산의 존재는 별도 달리기 입력/규칙이 구현됐다는 뜻이 아니다.
+
+자연스러운 몸/모션이 먼저이고 필요한 손·시위·그립의 최소 보정이 뒤다. −20°~80° 대표 7고도·방향·차지/발사/취소와 움직이는 지지면에서 몸통·쇄골·다리의 하중과 장비 접촉을 본다. V3.1은 사용자가 승인한 **자세 기반 결정적 발사 소켓**을 예상·발사·중심 화살 이벤트·초기 적분/표시·AI가 공유한다. 고정1.26m/앞0.55m 원점에 맞춰 몸을 꺾는 초기 방식과0.10초 표시 보간으로 원점 이탈을 숨기는 규격은 대체됐다. 원점 이동에 따른 실제 착탄/속도/피해 변화는 승인됐고 기존 피해값을 맞추는 보정은 없다. 렌더 FPS/카메라/이전 mixer 상태를 엔진 입력으로 쓰지 않는다. 실제 벽/천장·화살자루 차폐/발사 직후 저장을 검사한다.
+
+현재 Cancel 클립은 1초지만 입력 취소 시점은 지연하지 않으며 다음 조작으로 전환할 수 있다. 주막에서는 같은 활대/시위 어셈블리의 손/세계 소유 상태와 그립을 전환하고 skip/reload 후도 동일해야 한다. 활의 나무/인레이/가죽 구역·화살통/장식 socket은 기존 데이터와 연결한다. 장비 외형 데이터가 없다면 preview 교체까지만 검증하고 새 아이템 효과·획득 규칙을 만들지 않는다. 주막 공간/정상속도/경로는 최종 V4이며 V2의42m/30.954초를 현재 캐릭터 계약으로 강제하지 않는다.
+
+형태와 모션의 원인을 구분하되 여러 대형 경쟁 빌드를 요구하거나 불량 옛 리그를 현재 원천에 영구 복제하지 않는다. 최초/최종 등록 클립과 실제 전환을 확인하고 중간에는 바뀐 구간에 집중한다. 리그·손발·무기·얼굴/헤어·옷자락의 품질을 보존해 sparse export/메시 단순화를 검증하고 퇴행하면 복원한다. 정상 재생·순차 프레임·엔진 fixture와 실제 일반 조작·공개판 검증의 범위는 각각 기록한다.
+
+**남은 범위:** 고각 전환의 잔여 급함/옷·장비 겹침, 어두운 실제 구도에서 손가락·오늬·시위/화살통 입구·평상 접촉의 세부 판정, 전체 전투의 모든 큰 낙차/피격/사망 연속 정상 플레이 및 물리 모바일/24·48인 실제 혼합 전투 성능은 과거 표본만으로 전수 완료하지 않는다. 담허·휘겸·소단은 공통 HPX 구동은 있으나 전용 물리 모션 자산 제작/출고는 별개다. 후속 전 캠페인 tier·family·제작 순서와 미개방 장의 asset-ready/실행 검증 구분은 [CHAR-ROLLOUT](WORLD_3D_CHARACTER_ROLLOUT_PLAN.ko.md)에 보존한다.
+
+초기 실행안은 유효한 조항 이관 후 현재 tree에서 제거했다. [원문 복구 44424](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/game/docs/topview/WORLD_3D_SEOLO_REBUILD_PLAN.ko.md). 첫 제작→Q2→Q3→V3/V3.1→CHAR-HPX의 고유 실측/반려 근거는 각 역사 보고서에서 확인한다.

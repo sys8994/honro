@@ -1,5 +1,8 @@
 # 설오 CHAR-Q2 P0 검수 기록
 
+> 제작 단계별 실측·반려/수정·검증 범위의 역사 기록이다. 각 단계의 tris/stride/원점·주막 경로/클립 수를 현재 규격으로 중복 적용하지 않는다. [현재 설오 계약과 남은 범위](WORLD_3D_CHARACTER_SOP.ko.md#182-설오-첫-제작에서-계승한-규격과-현재-상태).
+
+
 제작 기준 `d17bc0b9e5894ac0f3b7a54b7915be888e157e3e`. R0는 `df361ae68c73aba48444361a709b69e8fe3159d2`의 설오 GLB `eadc90bd…`, R1은 제작 기준의 GLB `2a2e474e…`, 편집 원천 `403f6615…`다. R1 manifest는 `e00cd68c…`다. 통합 시 DSS 타이틀과 서쪽 물길 수정 `e2a7aeaf`을 계승했다. [실행계획](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/game/docs/topview/WORLD_3D_CHARACTER_Q2_PLAN.ko.md)
 
 Q2-01 신규 인체 비교, Q2-02 복식·얼굴 재조형, Q2-03 보행 재저작, Q2-04 전신 궁술, Q2-05 설오 통합·배포를 순서대로 진행했다. Q2-03과 Q2-05에서 일반 전투의 큰 낙차와 모든 피격·사망 경로에 대한 연속 검수는 부분 수행이다. Q2-06~08 및 Q2-X는 범위 밖이다.

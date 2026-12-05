@@ -1,5 +1,8 @@
 # CHAR-HPX 설오 자세 합성과 물리 모션
 
+> 제작 단계별 실측·반려/수정·검증 범위의 역사 기록이다. 각 단계의 tris/stride/원점·주막 경로/클립 수를 현재 규격으로 중복 적용하지 않는다. [현재 설오 계약과 남은 범위](WORLD_3D_CHARACTER_SOP.ko.md#182-설오-첫-제작에서-계승한-규격과-현재-상태).
+
+
 2026-12-05 KST. 작업 시작 기준 master `54c4b463`. [실행계획](https://github.com/sys8994/honro/blob/dfe391b1da2ee1651ea3f74844f3c9b3a1d68acf/game/docs/topview/WORLD_3D_CHARACTER_HPX_PLAN.ko.md) · [캐릭터 SOP §16](WORLD_3D_CHARACTER_SOP.ko.md#16-hpx-필수-호환-및-물리-기반-자세-합성-v32-2026-12-05)
 
 ## CHAR-HPX-01 · 01장 주막
