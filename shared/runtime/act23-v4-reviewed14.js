@@ -50,7 +50,7 @@ function drive(app,api){const b=app.engine.b,q=api.memory(b),s=physical(b),a=bas
  if(sheltered(b)&&done(b,'recovery')&&!q.events.refuge){begin('refuge',['A2.S14.COMPLETE.01','A2.S14.COMPLETE.02','A2.S14.COMPLETE.03'],s.proof['14.refuge']);return;}
  if(sheltered(b)&&done(b,'refuge'))api.journal(app,'A2.S14.JOURNAL.01');
 }
-function before(app,api){const b=app.engine.b,q=api.memory(b),a=base(b),s=physical(b);
+function before(app,api){const b=app.engine.b;api.memory(b);const a=base(b),s=physical(b);
  if(!done(b,'news'))return false;
  if(clearDoor(b)&&!done(b,'invite'))return false;
  if(a.houseOpen&&!done(b,'door'))return false;

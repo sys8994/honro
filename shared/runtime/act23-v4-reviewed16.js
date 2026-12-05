@@ -21,7 +21,7 @@ function optional(profile,r){if(r.id==='EDGE.OPTIONAL_16_ARCHER_0')return observ
  return false;
 }
 function blocked(app){const b=app.engine.b,p=mem(b).blocked,u=api.actor(b,'설오'),t=p&&unit(b,p.target);if(!p||!V.alive(u)||!V.alive(t)||!V.near(u,p.from,90))return false;const h=app.engine.projectileCollision({x:u.x,y:u.y-u.h*.63},{x:t.x,y:t.y-t.h*.5},1,u.id,[],false);return h?.terrain?.id===p.terrain&&!h.terrain.broken;}
-function allow(app,r){const b=app.engine.b,q=mem(b),a=physical(b),u=unit(b,'resident-1'),e=unit(b,'objective');if(r.id.startsWith('EDGE.OPTIONAL_'))return optional({...app.profile,honroBattle:b},r);
+function allow(app,r){const b=app.engine.b,q=mem(b);physical(b);const u=unit(b,'resident-1'),e=unit(b,'objective');if(r.id.startsWith('EDGE.OPTIONAL_'))return optional({...app.profile,honroBattle:b},r);
  if(r.id===id('FAIL.01'))return b.phase==='lost'||!V.alive(u)||!V.alive(e);
  if(!V.alive(u)||!V.alive(e))return false;
  if(r.id==='EDGE.ARRIVALS_16_0')return !separated(b);

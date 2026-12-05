@@ -367,7 +367,7 @@ function finishPolishedCurrent(geometry,reach) {
     const b=point(first+(i+2)%3).map((v,k)=>v-p[k]);
     const cosine=a.reduce((sum,v,k)=>sum+v*b[k],0)/(Math.hypot(...a)*Math.hypot(...b));
     const angle=Math.acos(Math.max(-1,Math.min(1,cosine)))||1e-4;
-    const [x,y,z]=p,bed=y-terrainField.getW(i);
+    const [,y]=p,bed=y-terrainField.getW(i);
     const key=[reach[i],...p.map(quantize),quantize(bed)].join(',');
     const group=joined.get(key)??{vertices:[],nx:0,ny:0,nz:0};
     group.nx+=normal.getX(i)*angle;

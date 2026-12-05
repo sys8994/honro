@@ -61,7 +61,7 @@ function clouds(scene,c,w,h,b,e){
  const tex=cloudTexture();if(!tex)return;const now=performance.now(),st=scene._honroClouds??={x:0,v:0,at:now};const dt=Math.min(.1,Math.max(0,(now-st.at)/1000));st.at=now;
  const wind=Number.isFinite(b.wind)?b.wind:0;st.v+=(wind*1.6-st.v)*Math.min(1,dt*.25);st.x+=(st.v+4)*dt;
  const density=e.clouds??.7;if(density<=0)return;c.save();
- for(const [i,L] of [[0,{y:.06,s:.55,a:.75,p:.35}],[1,{y:.16,s:.8,a:1,p:1}]]){const tw=tex.width*L.s*(w/1280),th=tex.height*L.s*(w/1280),off=(((st.x*L.p)%tw)+tw)%tw;c.globalAlpha=Math.min(1,density*L.a);for(let x=-off-tw;x<w+tw;x+=tw)c.drawImage(tex,x,h*L.y,tw,th);}
+ for(const [,L] of [[0,{y:.06,s:.55,a:.75,p:.35}],[1,{y:.16,s:.8,a:1,p:1}]]){const tw=tex.width*L.s*(w/1280),th=tex.height*L.s*(w/1280),off=(((st.x*L.p)%tw)+tw)%tw;c.globalAlpha=Math.min(1,density*L.a);for(let x=-off-tw;x<w+tw;x+=tw)c.drawImage(tex,x,h*L.y,tw,th);}
  c.restore();
 }
 // Sky layer: stars and a dim haloed moon over the far painting, then a light sky grade.

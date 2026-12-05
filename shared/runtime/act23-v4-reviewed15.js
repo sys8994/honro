@@ -38,7 +38,7 @@ function optional(profile,r){if(r.id!=='EDGE.OPTIONAL_15_KNIGHT_0')return true;c
  // from chapter completion, an older candidate, or a prior rest cursor.
  return !!b&&api.active(b)&&!!memory(b).returnBridge&&flooded(b);
 }
-function allow(app,r){const b=app.engine.b,m=memory(b),s=b.honroV4Reviewed15,w=unit(b,s.wheel),q=api.memory(b);
+function allow(app,r){const b=app.engine.b,m=memory(b),s=b.honroV4Reviewed15,w=unit(b,s.wheel);api.memory(b);
  switch(r.id){
  case 'EDGE.ARRIVALS_15_0':return !!w&&s.pulleys.length===2&&(b.waters||[]).length>0;
  case 'A2.S15.INTRO.01':case 'A2.S15.INTRO.02':return alive(w)&&m.wheel.angle>=.06&&!!m.wheel.observed;

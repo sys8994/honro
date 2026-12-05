@@ -135,7 +135,7 @@ function escort(app,s,dt){const e=app.engine,b=e.b,a=mem(b),u=unit(b,s.target),e
  if(dir&&d>0&&u.moveLeft>0){const nx=u.x+dir*(u.walkSpeed||230)*d,support=e.surface(nx,u.y-28,u.y+28),next={x:nx,y:support?.y??u.y};if(!bodyBlock(b,u,next)){e.walk(u,dir,d);if(Math.abs(u.x-before.x)<.01&&e.grounded(u))e.jump(u);}else if(e.grounded(u)&&!bodyBlock(b,u,{x:u.x,y:u.y-14}))e.jump(u);}
  q.distance+=Math.hypot(u.x-before.x,u.y-before.y);if(q.index===path.length-1&&q.distance>120&&near(u,end,110)&&e.grounded(u)){q.arrived=true;u.fixed=true;u.honroV4Safe=true;}app.dirty=true;
 }
-function defense(app,s){const e=app.engine,b=e.b,a=mem(b),m=mark(b,s.id),q=a.defense??={warnings:{},sources:{},actions:{},progress:0};
+function defense(app,s){const e=app.engine,b=e.b,a=mem(b);mark(b,s.id);const q=a.defense??={warnings:{},sources:{},actions:{},progress:0};
  const action=a.lastAction;if(action&&app.actorBoundary===action.id&&action.kind==='defense'&&!q.actions[action.serial]){q.actions[action.serial]=true;q.progress++;}
  for(let i=0;i<2;i++){const id='17.defense.'+i;if(q.sources[id])continue;const entry=b.honroV4DefenseEntries?.[i];if(!entry)break;
  if(!q.warnings[id]){q.warnings[id]={serial:serial(b)};V.slot(app,id+'.warning',{source:id,...entry,count:3});return;}

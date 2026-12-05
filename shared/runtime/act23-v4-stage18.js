@@ -135,8 +135,8 @@ function eligibility(app,site){
  case '18.souls':return result(m.rescueSafe&&m.liftDone&&m.bossDeath&&m.settled&&m.stable,'좌우 고정구를 모두 잠그기');
  }
 }
-function use(app,site){const e=app.engine,b=e.b,m=memory(b),u=e.active,current=V.current(b);if(!site?.id?.startsWith('18.'))return undefined;
- const ready=V.readySteps(b).some(s=>s.id===site.id),at=site.id==='18.rescue'?unit(b,RESIDENT):site;
+function use(app,site){const e=app.engine,b=e.b,m=memory(b),u=e.active;V.current(b);if(!site?.id?.startsWith('18.'))return undefined;
+ const ready=V.readySteps(b).some(s=>s.id===site.id);
  if(!ready||!eligibility(app,site)?.ok)return false;
  let ok=false;
  if(site.id==='18.brake'&&!m.brakeLocked){m.brakeLocked=true;m.brakeSerial=serial(b);if(m.bell.segment?.kind==='threat'){delete m.bell.segment;m.threat.prevented=true;}m.bell.status='braked';B.memory(b).status='braked';unit(b,RESIDENT).fixed=true;slot(app,'18.brake.locked');completeInteraction(app,site.id);ok=true;}

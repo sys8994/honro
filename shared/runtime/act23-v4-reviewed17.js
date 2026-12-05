@@ -77,7 +77,7 @@ function drive(app,a,dt){const b=app.engine.b,q=mem(b),p=base(b);observe(app,dt)
  if(allow(app,api.row(id('COMPLETE.01')))&&api.beginSequence(app,[['load',id('COMPLETE.01')],['depart',id('COMPLETE.02')]],p.proof['17.load-test']))return;
  if(allow(app,api.row(id('JOURNAL.01')))&&!q.journal)api.journal(app,id('JOURNAL.01'));
 }
-function before(app,a,dt){const b=app.engine.b,q=mem(b),p=base(b);if(!V.safe(app))return false;advanceHoist(app,dt);observe(app,dt);
+function before(app,a,dt){const b=app.engine.b;mem(b);const p=base(b);if(!V.safe(app))return false;advanceHoist(app,dt);observe(app,dt);
  if(!spoken(b,'intro'))return false;
  if(p.proof['17.brace']&&!api.done(b,'crack'))return false;
  if(separated(b)&&!api.done(b,'separation'))return false;
