@@ -7,6 +7,7 @@ const speed=({x,y,z})=>Math.hypot(x,y,z);
 const shift=(a,b,t=1)=>point(a.x+t*b.x,a.y+t*b.y,a.z+t*b.z);
 const delta=(a,b)=>shift(a,b,-1);
 const dot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z;
+const zero=Object.freeze(point(0,0));
 const toiEpsilon=2e-6;
 const absent=u=>u.eaterCapturedBy||u.carriedBy!==undefined||u.honroVisualOnly||u.summonDismissed||
   u.honroMonsterState?.mergedInto||u.honroMonsterState?.attachedTo;
@@ -55,7 +56,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     result.airborne=airborne;
     result.flying=flying;
     result.velocity=freezePoint(body.velocity);
-    result.acceleration=acceleration??freezePoint(point(0,0));
+    result.acceleration=acceleration?freezePoint(acceleration):zero;
     result.heading=freezePoint({...u.tvHeading??{x:u.facing,y:0},z:0});
     result.tangent=ground?freezePoint(shift(body.velocity,ground.normal,-dot(body.velocity,ground.normal))):null;
     result.gait=gait;
@@ -309,9 +310,16 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
         else if(!u.dead){body.position={...body.safe??engine.authoredActorWorld(u)};body.velocity=point(0,0);}
       }
       if(body.ground&&!deep&&body.quiet>=.25)body.safe={...body.position};
-      const m=motion(u),movement=delta(body.position,start);
-      m.acceleration=freezePoint(shift(point(0,0),delta(body.velocity,velocity),1/dt));
-      m.travel=body.ground&&row.wasGrounded?Math.max(path,speed(movement)):0;
+      const m=motion(u);
+      const displacement=body.position===start?zero:delta(body.position,start);
+      if(body.velocity===velocity)m.acceleration=undefined;
+      else{
+        const accel=m.acceleration??=point(0,0);
+        accel.x=(body.velocity.x-velocity.x)/dt;
+        accel.y=(body.velocity.y-velocity.y)/dt;
+        accel.z=(body.velocity.z-velocity.z)/dt;
+      }
+      m.travel=body.ground&&row.wasGrounded?Math.max(path,speed(displacement)):0;
       body.locomoting=false;
       m.gaitTravel=0;
       if(input&&body.recoil===0){
@@ -322,9 +330,9 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
         body.locomoting=travel>.001&&!input.free&&!!(body.ground||target);
         if(body.locomoting&&m.travel>0){
           const requested=Math.hypot(input.velocity.x,input.velocity.y)||1;
-          const lateral=Math.abs(movement.x*input.velocity.y-movement.y*input.velocity.x)/requested;
+          const lateral=Math.abs(displacement.x*input.velocity.y-displacement.y*input.velocity.x)/requested;
           if(lateral<=travel/scale*.8){
-            m.gaitTravel=Math.min(m.travel,Math.hypot(travel/scale,movement.z));
+            m.gaitTravel=Math.min(m.travel,Math.hypot(travel/scale,displacement.z));
             m.gait=(m.gait??0)+m.gaitTravel;
           }
         }

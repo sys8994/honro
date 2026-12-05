@@ -136,6 +136,28 @@ test('terrain paper survives OP01 expiry, and ineligible techniques and loadouts
   }
 });
 
+test('a trap on the lower surface does not reach an actor on a deck at the same XY',()=>{
+  const open=fixture('O06',{targetAt:12});
+  cast(open,'O06',-20);
+  const {x,y}=open.b.occultTraps[0].worldAnchor;
+  const a=x-.18,b=x+.65,c=y-.65,d=y+.65,z=.22;
+  const cover={id:'deck',surfaceId:'deck',kind:'deck',material:'wood',landable:true,
+    points:[a,c,z,b,c,z,a,d,z,a,d,z,b,c,z,b,d,z]};
+  const lower=fixture('O06',{targetAt:12,cover});
+  cast(lower,'O06',-20);
+  const [trap]=lower.b.occultTraps;
+  near(trap.worldAnchor.z,0);
+  lower.e.worldBodies.place(lower.target,{...trap.worldAnchor,z},true);
+  const hp=lower.target.hp;
+  lower.e.tickOccult();
+  assert.equal(lower.target.hp,hp);
+  assert.equal(lower.b.occultTraps.length,1);
+  lower.e.worldBodies.place(lower.target,trap.worldAnchor,true);
+  lower.e.tickOccult();
+  assert.ok(lower.target.hp<hp);
+  assert.equal(lower.b.occultTraps.length,0);
+});
+
 test('a sword contact can use the lower body under an obstruction, with full-height cover and reverse sectors intact',()=>{
   const barrier=(low,high)=>({id:'obstruction',kind:'rock',landable:false,points:[
     1.17,-1,low,1.17,1,low,1.17,-1,high,1.17,-1,high,1.17,1,low,1.17,1,high]});

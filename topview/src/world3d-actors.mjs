@@ -476,7 +476,7 @@ class WorldActors extends ActorMotion {
       const reuseIdle=surface&&idle?.surface===surface&&entry.sample?.clip==='Idle'&&!entry.poseTransition&&
         entry.tick===Math.floor(now*18+entry.stagger)&&idle.position.equals(at)&&
         idle.rotation.equals(entry.root.quaternion)&&idle.scale===scale;
-      const frozenDeath=departed&&subject.clip==='Death'&&subject.phase>=.999&&entry.sample?.clip==='Death'&&entry.sample.phase>=.999&&!entry.poseTransition;
+      const frozenDeath=hpx?.sleep&&subject.clip==='Death'&&subject.phase>=.999&&entry.sample?.clip==='Death'&&entry.sample.phase>=.999&&!entry.poseTransition;
       if(!reuseIdle&&!frozenDeath)this.setPose(entry,subject,now,!acting&&!!aim?.axis&&aim.weight>0);
       let strike;
       if(locomotion){

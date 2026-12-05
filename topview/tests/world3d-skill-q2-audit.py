@@ -107,8 +107,13 @@ def check(skill,rank,row):
     impulses=[receipt for receipt in row.get('physics',[]) if receipt.get('skill')==skill]
     finite=all(math.isfinite(receipt['magnitude']) and math.isfinite(receipt['speedChange']) for receipt in impulses)
     physical=any(receipt['speedChange']>0 for receipt in impulses)
-    if 'physics' in row and skill in ('A02','A05','A07','M05','M07','M13','M99','S10','S14'):ok=ok and physical
-    if skill=='S07':ok=ok and not physical
+    if 'physics' in row and skill in ('A02','A05','A07','M05','M07','M13','M99','S10','S14',
+                                      'O01','O02','O03','O04','O05','O11','O12','O16'):
+        ok=ok and physical
+    if skill in ('S07','O06','O07','O08','O09','O10','O13'):ok=ok and not physical
+    if skill=='O15':
+        echo=[q['magnitude'] for q in row.get('physics',[]) if q.get('skill')=='O01' and q['speedChange']>0]
+        ok=ok and len(echo)>=2 and math.isclose(echo[1],.45*echo[0],abs_tol=1e-6)
     return {'pass':bool(ok and finite and row['fired'] and row['rank']==rank and row['sourceStable']),
             'expected':required,'victims':sorted(victims),'actualHitCount':len(damage),'states':sorted(all_states)}
 
