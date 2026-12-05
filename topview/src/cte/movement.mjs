@@ -348,6 +348,22 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
     if(prop)return `footprint overlaps ${prop.id}`;
     const link=links.get(p.surfaceId);
     const clearanceRadius=Math.max(r,bodyRadius);
+    const nearby=collision.faces(p.x-clearanceRadius,p.y-clearanceRadius,p.x+clearanceRadius,p.y+clearanceRadius);
+    if(scenery){
+      const height=bodyHeight||1.75;
+      const minZ=p.z+Math.max(.018,Math.min(clearanceRadius,height/2)),maxZ=Math.max(minZ,p.z+height-clearanceRadius);
+      const at=z=>({x:p.x,y:p.y,z});
+      const accept=f=>scenery(f)&&f.id!==ignoreProp&&f.surfaceId!==p.surfaceId;
+      let near=false;
+      for(const face of nearby)if(accept(face)&&face.min.z<=maxZ+clearanceRadius&&face.max.z>=minZ-clearanceRadius&&
+        face.min.x<=p.x+clearanceRadius&&face.max.x>=p.x-clearanceRadius&&
+        face.min.y<=p.y+clearanceRadius&&face.max.y>=p.y-clearanceRadius){near=true;break;}
+      if(near){
+        const hit=collision.sweep(at(minZ),at(maxZ),clearanceRadius,accept);
+        if(hit)return `body intersects ${hit.id}`;
+        if(collision.solidAt(at((minZ+maxZ)/2),accept))return 'body inside solid scenery';
+      }
+    }
     if(bodyHeight>0)for(const bridge of bridges){
       const overlap=bridgeOverlap(p,clearanceRadius,bodyHeight,bridge);
       if(overlap&&!(retreatFrom&&overlap<bridgeOverlap(retreatFrom,clearanceRadius,bodyHeight,bridge)-EPS))
@@ -383,23 +399,11 @@ export function createCteMovement(packet,collision,{placementIndex}={}) {
           return `footprint touches deep water ${area.id}`;
       }
     }
-    const radius=Math.max(r,bodyRadius),actorHeight=bodyHeight||1.75;
-    const minZ=p.z+Math.max(.018,Math.min(radius,actorHeight/2)),maxZ=Math.max(minZ,p.z+actorHeight-radius);
-    const at=z=>({x:p.x,y:p.y,z});
-    const accept=face=>scenery(face)&&face.id!==ignoreProp&&face.surfaceId!==p.surfaceId;
-    let nearScenery=false;
-    for(const face of collision.faces(p.x-radius,p.y-radius,p.x+radius,p.y+radius)) {
-      if(scenery&&face.kind==='prop'&&face.min.z<=maxZ+radius&&face.max.z>=minZ-radius&&
-        face.min.x<=p.x+radius&&face.max.x>=p.x-radius&&face.min.y<=p.y+radius&&face.max.y>=p.y-radius)nearScenery=true;
+    for(const face of nearby) {
       const blockedWater=!allowWater&&depthLimit===undefined&&face.kind==='water'&&face.n.z>EPS;
       if(blockedWater||!ignoreSlope&&face.kind==='ground'&&face.n.z<MIN_NORMAL-EPS) {
         if(touches(p,r,face.vertices))return face.kind==='water'?`footprint touches water ${face.id}`:'footprint overlaps a steep triangle';
       }
-    }
-    if(nearScenery){
-      const hit=collision.sweep(at(minZ),at(maxZ),radius,accept);
-      if(hit)return `body intersects ${hit.id}`;
-      if(collision.solidAt(at((minZ+maxZ)/2),accept))return 'body inside solid scenery';
     }
   }
   const canStand=(...args)=>!standIssue(...args);

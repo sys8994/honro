@@ -198,6 +198,7 @@ export interface Unit {
     wardenRecoveryRound?: number;
     summonKind?: 'stalker' | 'lantern' | 'charger' | 'warden' | 'host' | 'eater' | 'echo' | 'earthbound';
     summonExpires?: number;
+    summonDismissed?: boolean;
     summonRank?: number;
     summonActionRound?: number;
     /** Captive remains alive for objectives but absent from combat until released. */

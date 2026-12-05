@@ -14,15 +14,31 @@ const pineBranches=[
   [[.32,3.55,-.06,.07],[-.72,4.15,-.71,.024]],
   [[.46,4.05,.12,.06],[.99,4.46,.36,.02]],
 ];
+const guardtree=[
+  [[0,0,0,.75],[0,1,0,.53],[-.12,2.7,.13,.37],[.27,4.7,.29,.26],[.90,6.06,.58,.055]],
+  [[.23,.94,.05,.34],[1.25,.35,.09,.22],[2.33,.10,.08,.02]],
+  [[.20,.88,.25,.29],[.67,.3,.74,.13],[.85,.09,1.13,.02]],
+  [[-.14,.92,.27,.29],[-.34,.32,1.07,.18],[-.36,.09,1.50,.02]],
+  [[-.21,1.06,.02,.36],[-1.20,.38,.11,.22],[-2.04,.10,.13,.02]],
+  [[-.18,.87,-.16,.29],[-.65,.33,-.48,.17],[-1.00,.09,-.8,.02]],
+  [[.02,.92,-.27,.29],[.08,.35,-.78,.15],[.05,.09,-1.20,.02]],
+  [[.20,.90,-.20,.27],[.68,.32,-.60,.17],[1.16,.09,-1.10,.02]],
+  [[-.27,2.17,.15,.34],[-1.65,3.45,-.16,.22],[-2.77,4.52,-.32,.12],[-3.40,4.94,-.27,.03]],
+  [[-.02,2.30,.06,.32],[1.12,3.63,-.48,.20],[2.13,5.19,-.95,.12],[2.82,5.64,-1.06,.03]],
+  [[-.08,2.57,.14,.31],[1.13,3.45,.99,.19],[1.95,4.22,1.62,.12],[2.52,4.59,2.03,.03]],
+  [[-.21,2.97,-.11,.31],[-.80,3.87,-1.31,.21],[-1.20,4.90,-2.35,.12],[-1.41,5.24,-2.88,.03]],
+  [[-.13,2.88,.24,.29],[-.80,3.61,.84,.20],[-1.30,4.25,1.43,.12],[-1.79,4.64,1.96,.03]],
+];
 
 export function sceneryMaterial(prop){
   if(!prop)return null;
   return prop.physical?.material??(prop.movement||prop.projectile?'wood':null);
 }
 
-function pineRings(p,grid){
+function treeRings(p,grid,isPine){
   const model=p.visual?.act1Model;
-  const scale=model?model.axes.map(axis=>axis*model.scale):Array(3).fill(pineModelScale(p.visual.height));
+  const size=isPine?pineModelScale(p.visual.height):p.visual.width/187*.56;
+  const scale=model?model.axes.map(axis=>axis*model.scale):Array(3).fill(size);
   const yaw=p.rotation??(((p.x-grid.origin[0])*11.388+(p.y-grid.origin[1])*7.347)/grid.cellMeters)%(2*Math.PI);
   const c=Math.cos(yaw),s=Math.sin(yaw),pose=p.vegetationPose;
   const coeff=vegetationCoefficients('pine',{vegetationPose:pose,variation:p.variation,
@@ -32,7 +48,7 @@ function pineRings(p,grid){
   const transform={copy({x,y,z}){return this.set(x,y,z);},set(x,y,z){
     return [origin[0]+c*x*scale[0]+s*z*scale[2],origin[1]+c*z*scale[2]-s*x*scale[0],origin[2]+y*scale[1]];
   }};
-  return [pineTrunk,...pineBranches].map((line,index)=>line.map(([x,y,z,r],i)=>{
+  return (isPine?[pineTrunk,...pineBranches]:guardtree).map((line,index)=>line.map(([x,y,z,r],i)=>{
     const a=line[Math.max(0,i-1)],b=line[Math.min(line.length-1,i+1)];
     const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];
     const length=Math.hypot(dx,dy,dz),lateral=Math.hypot(dx,dz);
@@ -41,13 +57,14 @@ function pineRings(p,grid){
     const sides=index===0?6:4;
     return Array.from({length:sides},(_,j)=>{
       const angle=j*2*Math.PI/sides,k=r*Math.cos(angle),m=r*Math.sin(angle);
-      return deformVegetationPoint({x:x+u[0]*k+v[0]*m,y:y+v[1]*m,z:z+u[2]*k+v[2]*m},coeff,transform);
+      const q={x:x+u[0]*k+v[0]*m,y:y+v[1]*m,z:z+u[2]*k+v[2]*m};
+      return isPine?deformVegetationPoint(q,coeff,transform):transform.copy(q);
     });
   }));
 }
 
 export function sceneryHulls(p,prop,grid){
-  if(prop.physical?.shape==='pine')return pineRings(p,grid);
+  if(prop.physical?.shape==='pine'||prop.physical?.shape==='guardtree')return treeRings(p,grid,prop.physical.shape==='pine');
   if(p.projectileHull){
     const {base,top}=p.projectileHull;
     return [[base.map(q=>[q.x,q.y,q.z]),top.map(q=>[q.x,q.y,q.z])]];

@@ -291,7 +291,7 @@ export function stepWarrior(e:Engine,p:Projectile,dt:number){
  }else {
   const sweep=(t:Unit)=>{
    if(p.worldSword&&p.skill==='S06')return e.spatialRushSweep(p,t,a,end);
-   if(p.xyz&&(p.mode==='warriorFollow'||p.mode==='warriorDrive'))return e.spatialRushContact(u,t,a,end);
+   if(p.xyz&&(p.mode==='warriorFollow'||p.mode==='warriorDrive'||p.mode==='warriorDive'))return e.spatialRushContact(u,t,a,end);
    if(p.xyz&&p.skill==='S09')return e.spatialCrescentSweep(p,t,a,end);
    return e.damageSweep(t,a,end,rush?u.r:p.radius);
   };
@@ -313,7 +313,11 @@ export function stepWarrior(e:Engine,p:Projectile,dt:number){
  }
  if(p.xyz&&wall)e.flightContact(p,wall);
  if(rush&&p.xyz&&wall){
-   if(wall.unit)p.hit.push(wall.unit.id);
+   if(wall.unit&&!p.hit.includes(wall.unit.id)){
+    p.hit.push(wall.unit.id);
+    if(e.usesWorldPhysics&&p.mode!=='warriorLeap'&&p.mode!=='warriorDive'&&foe(u,wall.unit))
+      e.hurt(wall.unit,p.damage,p.owner,true,p,wall);
+   }
    if((e as any).landRush(p,wall))land(e,p,wall);
    else{
     if(wall.unit){e.commitFlight(p,wall);e.hurt(wall.unit,p.damage,p.owner,true,p,wall);}

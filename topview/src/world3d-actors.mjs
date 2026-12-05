@@ -295,7 +295,7 @@ class WorldActors extends ActorMotion {
       if(!last||shot.age<last.age)this.launches.set(shot.owner,shot);
     }
     for(const u of b.units){
-      if(u.eaterCapturedBy||u.honroMonsterState?.mergedInto)continue;
+      if(u.eaterCapturedBy||u.honroMonsterState?.mergedInto||u.summonDismissed)continue;
       if(u.dead&&!this.departures.has(u.id))this.departures.set(u.id,seconds);
       if(!u.dead)this.departures.delete(u.id);
       const remains=scene?.cutscene?.card.id==='08-2'&&u.id==='boss';

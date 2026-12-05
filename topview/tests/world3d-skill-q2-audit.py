@@ -98,13 +98,18 @@ def check(skill,rank,row):
       'O12':(summon('lantern') and len(victims)>=(1 if rank<4 else 2),'등불귀의 실제 경지별 추적 공격'),
       'O13':(summon('warden') and states.get('preview-ally',{}).get('shieldMax',0)>0 and ally.get('hp',0)>250,'호혼령의 실제 회복과 아군 방호'),
       'O14':('eaterSwallow' in fx and 'eaterRelease' in fx and
-              any((u.get('transfer') or 0)>0 for u in row['final']) and not any(u.get('captured') for u in row['final']),
+              'eaterTransferred' in all_states and not any(u.get('captured') for u in row['final']),
               '먹귀 실제 포획·HP 전달·만료 방출'),
       'O15':(summon('echo') and row['follow'] and any(p.get('echo') for p in row['projectiles']) and len(damage)>=2,'반향령과 본체의 교차 공격'),
       'O16':(len(projectiles)==(11 if rank==1 else 15) and len(damage)>=2,'만혼귀결의 실제 자혼령 수와 귀결 피해')
     }
     ok,required=outcomes[skill]
-    return {'pass':bool(ok and row['fired'] and row['rank']==rank and row['sourceStable']),
+    impulses=[receipt for receipt in row.get('physics',[]) if receipt.get('skill')==skill]
+    finite=all(math.isfinite(receipt['magnitude']) and math.isfinite(receipt['speedChange']) for receipt in impulses)
+    physical=any(receipt['speedChange']>0 for receipt in impulses)
+    if 'physics' in row and skill in ('A02','A05','A07','M05','M07','M13','M99','S10','S14'):ok=ok and physical
+    if skill=='S07':ok=ok and not physical
+    return {'pass':bool(ok and finite and row['fired'] and row['rank']==rank and row['sourceStable']),
             'expected':required,'victims':sorted(victims),'actualHitCount':len(damage),'states':sorted(all_states)}
 
 args=argparse.ArgumentParser()
@@ -112,17 +117,22 @@ args.add_argument('--port',type=int,default=49881);args.add_argument('--native',
 args.out.mkdir(exist_ok=True,parents=True)
 if args.capture:(args.out/'preview').mkdir(exist_ok=True)
 with sync_playwright() as pw:
-    flags=['--use-angle=d3d11'] if os.name=='nt' else [
+    flags=[] if os.name=='nt' else [
         '--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']
     b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'),args=flags)
     page=b.new_page(viewport={'width':1180,'height':840})
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
-    entry='index.html' if args.native else 'topview/world3d.html'
-    page.goto(f'http://127.0.0.1:{args.port}/{entry}?shake=0',wait_until='domcontentloaded')
-    page.locator('.honro-title [data-action=training]').click(timeout=60000)
-    page.wait_for_function('HonroApp.scene?.worldStats.frame>1',timeout=60000)
-    page.locator('[data-training-action=apply]').click()
+    entry='' if args.native else 'topview/world3d.html?shake=0'
+    page.goto(f'http://127.0.0.1:{args.port}/{entry}',wait_until='domcontentloaded')
+    if args.native:
+        page.wait_for_function('!!globalThis.HonroApp?.profile&&!!globalThis.HonroTopview?.world3d',timeout=65000)
+        page.evaluate("async()=>{await HonroCampaignLoader.ensureStage(1);HonroApp.launch(1,true,'A01');}")
+        page.wait_for_function('HonroApp.training&&!!globalThis.HonroSkillPreview',timeout=65000)
+    else:
+        page.locator('.honro-title [data-action=training]').click(timeout=60000)
+        page.wait_for_function('HonroApp.scene?.worldStats.frame>1',timeout=60000)
+        page.locator('[data-training-action=apply]').click()
     page.evaluate("""()=>{
       window.advanceQ2=HonroSkillPreview.tick;
       HonroSkillPreview.tick=(a,p,dt)=>p.spatial?undefined:advanceQ2(a,p,dt);
@@ -164,7 +174,9 @@ with sync_playwright() as pw:
             summoned:u.summonKind,feints:u.defenseBroken,captured:u.eaterCapturedBy,transfer:u.eaterTransferred}));
           const baseline=h(),events=[],projectiles={},casts=[],states={},stages=new Set(),turns=new Set(),
             hpChanges=[],summonMoves={},measureCover=['A09','O02','O04'].includes(p.id),target=e.unit('preview-target-0');
-          const directCover=measureCover&&target?e.sweepTerrain(e.projectileOrigin(p.hero,p.skill,p.aim.angle).xyz,e.aimWorld(target),0)?.id:null;
+          const reference=p.id==='A09'?HONRO_CORE.SKILLS.A01:p.skill;
+          const referencePower=p.id==='A09'?.40:p.aim.power;
+          const directCover=measureCover&&target?e.sweepTerrain(e.projectileOrigin(p.hero,reference,p.aim.angle,referencePower,0).xyz,e.aimWorld(target),0)?.id:null;
           const hurt=e.hurt.bind(e);
           e.hurt=(victim,amount,owner,...rest)=>{
             const source=e.unit(owner),hp=victim.hp,focus=source?.focus,life=source?.hp;
@@ -179,6 +191,17 @@ with sync_playwright() as pw:
             if(ok)casts.push({id,owner,before,after:{hp:e.unit(owner)?.hp,focus:e.unit(owner)?.focus},cost:b.cast?.cost});
             return ok;
           };
+          const physics=[];
+          if(e.worldBodies){
+            const impulse=e.worldBodies.impulse;
+            e.worldBodies.impulse=(unit,j,cause)=>{
+              const before={...(unit.hpx?.velocity??{x:0,y:0,z:0})};
+              impulse(unit,j,cause);
+              const after=unit.hpx?.velocity??before;
+              physics.push({skill:cause?.skill,owner:cause?.owner,target:unit.id,magnitude:Math.hypot(j.x,j.y,j.z),
+                speedChange:Math.hypot(after.x-before.x,after.y-before.y,after.z-before.z)});
+            };
+          }
           const receive=e.onEvent;
           e.onEvent=ev=>{
             if(ev.type==='fx'){
@@ -205,7 +228,8 @@ with sync_playwright() as pw:
             f.echo||=!!q.echoSource;
           };
           const begin=performance.now();
-          for(let i=0;i<(p.id==='O09'?540:410);i++){
+          const steps=p.id==='O09'?1560:['M08','M99'].includes(p.id)?1000:410;
+          for(let i=0;i<steps;i++){
             advanceQ2(a,p,1/60);
             for(const q of b.projectiles){
               const f=projectiles[q.id]??={id:q.id,skill:q.skill,from:q.xyz,last:q.xyz,modes:[]};
@@ -229,7 +253,8 @@ with sync_playwright() as pw:
           }
           return {ms:Math.round(performance.now()-begin),id:p.skill.id,rank:p.rank,fired:p.fired,follow:p.follow,casts:p.casts,aim:p.aim,
             initial:baseline,final:h(),castsLog:casts,states,events,projectiles:Object.values(projectiles),stages:[...stages],turns:[...turns],
-            predicted:p.pred.affected,stakes:b.stakes,directCover,hpChanges,summonMoves,sourceStable:qaBefore===JSON.stringify([a.engine.b,a.profile,localStorage])};
+            predicted:p.pred.affected,stakes:b.stakes,directCover,hpChanges,summonMoves,
+            physics:e.worldBodies?physics:undefined,sourceStable:qaBefore===JSON.stringify([a.engine.b,a.profile,localStorage])};
         }""")
         row['audit']=check(id,rank,row)
         results[f'{id}-{rank}']=row

@@ -170,6 +170,61 @@ test('a same-step wall and body contact resolves without freezing the island',()
   assert.deepEqual(scenario(false),scenario(true));
 });
 
+test('a corpse settles, can be struck again, and never diverts a walking actor',()=>{
+  const packet=buildCtePacket(createMap({width:12,height:6,cellMeters:1}));
+  const world=createWorldCombat(cteRuntimeMap(packet),packet);
+  const {u}=walkingFixture(world,vec(2,3));
+  const corpse={...u,id:'fallen',cls:'archer',side:1,dead:true,hp:0};
+  const run=withCorpse=>{
+    const moving={...u},units=withCorpse?[moving,corpse]:[moving];
+    const engine={b:{honroStage:1,units,projectiles:[]},combat3d:world,
+      authoredActorWorld:q=>q.dead?vec(3,3,1.65):vec(2,3),
+      actorShape:(q,p)=>({x:p.x,y:p.y,low:p.z+.22,high:p.z+(q.dead?.22:1.38),radius:.22}),
+      sweepTerrain:(...args)=>world.collision.sweep(...args),emit(){},fx(){},face(){},landUnit(){},
+      hurt(){assert.fail('The corpse cannot award damage or obstruct the living actor');}};
+    const simulation=createWorldBodies(engine,{passiveRank:()=>0,gearWallContact(){}},world,()=>false,sweepCapsule);
+    for(let i=0;i<60;i++){
+      simulation.orderMotion(moving,1,0,1/30,undefined,1);
+      simulation.advance(1/30);
+    }
+    const at=corpse.hpx?.position;
+    if(withCorpse){
+      assert.ok(corpse.hpx.ground);
+      simulation.impulse(corpse,vec(250),{owner:'p-archer',skill:'A01'});
+      assert.ok(simulation.busy());
+    }
+    for(let i=0;i<100;i++)simulation.advance(1/30);
+    if(withCorpse){
+      assert.ok(corpse.hpx.position.x>at.x+.1);
+      assert.equal(simulation.busy(),false);
+      assert.equal(corpse.hp,0);
+      assert.equal(units.includes(corpse),true);
+    }
+    return {position:moving.hpx.position,move:moving.moveLeft};
+  };
+  assert.deepEqual(run(true),run(false));
+});
+
+test('a persistently blocked flyer reanchors without crossing the wall or discarding its body',()=>{
+  const map=createMap({width:8,height:6,cellMeters:1});
+  for(let y=0;y<=6;y++)for(let x=4;x<=8;x++)map.terrain.heights[y*9+x]=3;
+  for(let y=0;y<6;y++)map.terrain.cliffEdges.push({axis:'y',x:4,y});
+  for(let y=0;y<=6;y++)map.terrain.splitVertices.push({x:4,y,cellX:3,cellY:Math.min(y,5),z:0});
+  const packet=buildCtePacket(map),world=createWorldCombat(cteRuntimeMap(packet),packet);
+  const u={id:'p-archer',side:0,cls:'archer',h:100,hp:400,maxHp:400};
+  const engine={b:{honroStage:1,units:[u],projectiles:[]},combat3d:world,
+    authoredActorWorld:()=>vec(2,3,.72),actorShape:(_u,p)=>({x:p.x,y:p.y,low:p.z+.24,high:p.z+1.3,radius:.23}),
+    sweepTerrain:(...args)=>world.collision.sweep(...args),emit(){},fx(){},landUnit(){},hurt(){}};
+  const bodies=createWorldBodies(engine,{passiveRank:()=>0,gearWallContact(){}},world,()=>true,sweepCapsule);
+  const body=bodies.get(u);
+  body.target=vec(5,3,.72);
+  for(let i=0;i<330;i++)bodies.advance(1/30);
+  assert.equal(bodies.get(u),body);
+  assert.equal(body.recovery,'flight-target');
+  assert.ok(body.position.x<3.78&&body.position.x>2);
+  assert.equal(bodies.busy(),false);
+});
+
 test('sloped impacts use the normal speed and low-friction surfaces can slide at low angles',()=>{
   const steep=plane('rock',Math.sqrt(3)),fall=makeBody(vec(0,0,12));
   let energy;
@@ -243,9 +298,13 @@ test('reading the real arrow launch point never mutates the authoritative actor 
   const Engine=world.wrapEngine(Base,C,{}),e=new Engine({units:[u],projectiles:[]});
   const before=e.actorWorld(u);
   const shot=e.projectileOrigin(u,C.SKILLS.A01,0);
-  near(shot.xyz.z-before.z,1.26,.001);
   assert.deepEqual(e.actorWorld(u),before);
   assert.deepEqual(u.hpx.position,before);
+  const lifted={...before,z:before.z+.45};
+  e.placeWorldActor(u,{xyz:lifted});
+  const fromAir=e.projectileOrigin(u,C.SKILLS.A01,0);
+  near(fromAir.xyz.z-shot.xyz.z,.45,.001);
+  assert.deepEqual(e.actorWorld(u),lifted);
 });
 
 test('v1 child budgets, hit directions and effect-only casts use separate attack receipts',()=>{

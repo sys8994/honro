@@ -8,7 +8,7 @@ import {flightTerms,inverseBallistics} from './inverse-ballistics.mjs';
 import {actorKind} from './body.mjs';
 import {createWorldBodies} from './hpx-world.mjs';
 import {HPX_STEP} from './hpx-parameters.mjs';
-import {attackImpulse,attackProfile,patternImpulses} from './hpx-attacks.mjs';
+import {attackImpulse,attackProfile,patternImpulses,piercePasses} from './hpx-attacks.mjs';
 import {seoloArrowForm,seoloLaunchPose} from './seolo-launch.mjs';
 import {add,sub,ricochet,tetra,validTetra,tetraContact,bandContact,advanceRicochet,directionFrame,shellContact,cylinderContact,wallContact,unitVector,transportedFrame,orbitWorldPoint,spreadDirection,panelContact,crescentEdge} from './world3d-skill-geometry.mjs';
 
@@ -210,6 +210,14 @@ export function withWorldCombat(Base,C,space,world){
     get usesWorldPhysics(){return !!this.worldBodies;}
     get simulationStep(){return world.step;}
     stepWorldBodies(dt){this.worldBodies.advance(dt);}
+    worldBodyImpact(u,contact,energy){
+      if(energy<2||contact.kind==='boundary'||!contact.point)return;
+      const size=Math.min(85,14+Math.sqrt(energy)*4);
+      const color=contact.material?.toLowerCase().includes('wood')?'#b7a281':'#c8b99c';
+      this.emit('fx',{name:'spark',...legacy(contact.point),color,size});
+      this.emit('sound',{name:'hit',value:size});
+      if(!u.dead&&contact.normal.z>.35)u.landing=.26;
+    }
     placeWorldActor(u,at,teleport=false){
       if(!this.worldBodies)return false;
       const position=at.xyz??toWorld(at.x,at.y-u.h*.5,0,at.surfaceId,Number.isFinite(at.z)?at.z+.005:Infinity);
@@ -820,10 +828,10 @@ export function withWorldCombat(Base,C,space,world){
       return travel;
     }
     rushCanPush(u){return groundedBody(u)&&super.rushCanPush(u);}
-    spatialRushLanded(u,p){
+    spatialRushLanded(u,p,contact){
       const drop=Math.max(0,(p.worldApex??p.xyz.z)-p.xyz.z);
       if(this.worldBodies)this.worldBodies.landRush(u,worldPoint(p.xyz),
-        {x:p.xyz.vx,y:p.xyz.vy,z:p.xyz.vz},p.hpxLanding,{owner:u.id,skill:p.skill,shot:p.shot});
+        {x:p.xyz.vx,y:p.xyz.vy,z:p.xyz.vz},p.hpxLanding??contact?.worldSurface,{owner:u.id,skill:p.skill,shot:p.shot});
       if(!this.previewing&&['S01','S04','S06','S13','S15'].includes(p.skill)&&
         (p.skill!=='S15'||p.hit.length>0)){
         this.emit('fx',{name:'worldLanding',...legacy(p.xyz),impact:{...visualOrigin(p),drop}});
@@ -1573,7 +1581,7 @@ export function withWorldCombat(Base,C,space,world){
             ids.push(h.unit.id);
             const velocity=h.velocity??{x:p.xyz.vx,y:p.xyz.vy,z:p.xyz.vz};
             const caster=this.actorShape(owner,h.xyz),target=this.actorShape(h.unit);
-            const normal=unitVector({x:caster.x-target.x,y:caster.y-target.y,z:
+            const normal=h.worldNormal??unitVector({x:caster.x-target.x,y:caster.y-target.y,z:
               caster.low>target.high?caster.low-target.high:caster.high<target.low?caster.high-target.low:0});
             const response=this.worldBodies.rushContact(owner,h.unit,velocity,normal,{owner:p.owner,skill:p.skill,shot:p.shot});
             if(response)p.hpxRushVelocity=response;
@@ -1705,14 +1713,16 @@ export function withWorldCombat(Base,C,space,world){
       }
       const from=a.xyz??(p?.xyz&&flat(a.x-p.x,a.y-p.y)<.001?p.xyz:synthetic(a)),to=synthetic(b);
       const radius=(policy?.radius??r/scale);
-      let contact=terrain&&(!policy||policy.stopper===1||policy.stopper===2)?this.sweepTerrain(from,to,radius,skip.length?(face=>!skip.includes(face.id)):undefined):null;
+      const passed=p?.hpxPassedSolids;
+      const filter=skip.length||passed?.length?(face=>!skip.includes(face.id)&&!passed?.includes(face.surfaceId)):undefined;
+      let contact=terrain&&(!policy||policy.stopper===1||policy.stopper===2)?this.sweepTerrain(from,to,radius,filter):null;
       let target,corpse;
       if(units&&(!policy||policy.stopper===1||policy.stopper===3)){
         const bounds=sweptBounds(from,to,radius);
         const physical=this.worldBodies&&projectile&&p&&!p.body&&['momentum','directional','radial'].includes(attackProfile(p.skill).type);
         for(const u of this.b.units){
           if(u.id===owner||hit.includes(u.id))continue;
-          const downed=u.dead&&physical&&!u.hpx?.removed&&!u.eaterCapturedBy&&!u.honroMonsterState?.mergedInto&&!u.honroMonsterState?.attachedTo;
+          const downed=u.dead&&physical&&!u.summonDismissed&&!u.hpx?.removed&&!u.eaterCapturedBy&&!u.honroMonsterState?.mergedInto&&!u.honroMonsterState?.attachedTo;
           if(!downed&&(dead(u)||!this.attackAllows(u,owner,attack)))continue;
           const geometry=this.actorCollisionGeometry(u,policy);
           if(!intersects(bounds,geometry.bounds))continue;
@@ -1731,11 +1741,68 @@ export function withWorldCombat(Base,C,space,world){
     }
     spatialRushContact(u,target,a,b){
       const from=synthetic(a),to=synthetic(b),body=this.cachedActorShape(target);
+      if(this.worldBodies){
+        const moving=this.actorShape(u,from),d=sub(to,from);
+        let first;
+        for(const p of moving.parts??[moving])for(const q of body.parts??[body]){
+          const hit=sweepCapsule(from,to,{x:q.x-(p.x-from.x),y:q.y-(p.y-from.y),
+            low:q.low-(p.high-from.z),high:q.high-(p.low-from.z),radius:q.radius},p.radius);
+          if(hit&&(!first||hit.t<first.t)&&d.x*hit.normal.x+d.y*hit.normal.y+d.z*hit.normal.z< -1e-8)first=hit;
+        }
+        return first?{...this.worldHit(first,target),worldNormal:first.normal}:null;
+      }
       const radius=clamp(u.r/scale*.8,.18,.43),upper=Math.max(radius,.86);
       const hitAt=height=>sweepActor({...from,z:from.z+height},{...to,z:to.z+height},body,radius);
       const lowerHit=hitAt(radius),upperHit=hitAt(upper);
       const lower=lowerHit&&(!upperHit||lowerHit.t<=upperHit.t),hit=lower?lowerHit:upperHit;
       return hit?this.worldHit({...hit,z:hit.z-(lower?radius:upper)},target):null;
+    }
+    carrySweep(p,a,end){
+      if(!this.worldBodies||!p.xyz)return super.carrySweep(p,a,end);
+      const owner=this.unit(p.owner);
+      if(!owner)return;
+      const contacts=[];
+      for(const u of this.b.units){
+        if(dead(u)||u.side===owner.side||u.side===2||u.fixed||p.hit.includes(u.id)||u.carriedBy!==undefined||!this.attackAllows(u,p.owner,p))continue;
+        const hit=this.spatialRushContact(owner,u,{xyz:p.xyz},end);
+        if(hit)contacts.push({u,hit});
+      }
+      contacts.sort((a,b)=>a.hit.t-b.hit.t||a.u.id.localeCompare(b.u.id));
+      for(const {u,hit} of contacts){
+        p.hit.push(u.id);
+        this.hurt(u,p.damage,p.owner,true,p,hit);
+        this.fx('slash',u.x,u.y-u.h*.5,p.color,70);
+        if(u.dead)continue;
+        u.carriedBy=p.id;u.jumping=false;delete u.moveTarget;
+        (p.carry??=[]).push(u.id);
+      }
+    }
+    moveCarried(p){
+      if(!this.worldBodies||!p.xyz)return super.moveCarried(p);
+      const v={x:p.xyz.vx,y:p.xyz.vy,z:p.xyz.vz},direction=unitVector({x:v.x,y:v.y,z:0});
+      p.carry=(p.carry??[]).filter(id=>{
+        const u=this.unit(id);
+        if(!u)return false;
+        const body=this.worldBodies.get(u),at=body.position,to=add(p.xyz,direction,(u.r+24)/scale);
+        if(u.dead||this.worldBodies.sweepActor(this.actorShape(u,at),at,to)){
+          delete u.carriedBy;
+          return false;
+        }
+        this.worldBodies.place(u,to);
+        body.velocity={x:v.x*.28,y:v.y*.28,z:v.z*.28};
+        u.hurt=Math.max(u.hurt,.12);
+        return true;
+      });
+    }
+    releaseCarried(p){
+      if(!this.worldBodies||!p.xyz)return super.releaseCarried(p);
+      for(const id of p.carry??[]){
+        const u=this.unit(id);
+        if(!u)continue;
+        delete u.carriedBy;
+        u.jumping=false;
+      }
+      p.carry=[];
     }
     bodyFlightCollision(u,a,b,attack){
       if(!this.usesWorldCombat)return super.bodyFlightCollision(u,a,b,attack);
@@ -1744,9 +1811,9 @@ export function withWorldCombat(Base,C,space,world){
       if(this.worldBodies){
         const hit=this.worldBodies.sweepActor(this.actorShape(u,from),from,to);
         let first=hit?{...this.worldHit(hit),worldSurface:hit}:null;
-        if(attack?.mode==='warriorLeap'&&!attack.hit.length&&!this.ignoreWorldSkillUnits){
+        if(attack&&attack.mode!=='warriorDive'&&!this.ignoreWorldSkillUnits){
           for(const target of this.b.units){
-            if(dead(target)||target.side===u.side||target.side===2||!this.attackAllows(target,u.id,attack))continue;
+            if(target===u||dead(target)||attack.hit.includes(target.id)||!this.attackAllows(target,u.id,attack))continue;
             const contact=this.spatialRushContact(u,target,{xyz:from},{xyz:to});
             if(contact&&(!first||contact.t<first.t-1e-8))first=contact;
           }
@@ -1983,13 +2050,26 @@ export function withWorldCombat(Base,C,space,world){
         p.worldApex=Math.max(p.worldApex,this.nextWorldApex);
       this.commitFlight(p,h);
       if(h.velocity)p.xyz={...p.xyz,vx:h.velocity.x,vy:h.velocity.y,vz:h.velocity.z};
+      const canPierce=p.mode==='pierce'&&p.pierces<piercePasses(p.skillRank),solid=h.worldSurface;
+      if(canPierce&&solid?.kind==='prop'&&['wood','wetWood'].includes(solid.material)){
+        const direction=unitVector({x:p.xyz.vx,y:p.xyz.vy,z:p.xyz.vz});
+        const from=add(solid.point,direction,.003),to=add(from,direction,90/scale);
+        const accepts=face=>face.surfaceId===solid.surfaceId;
+        const exit=collision.sweep(from,to,0,accepts);
+        if(exit&&!collision.solidAt(add(exit.point,direction,.003),accepts)){
+          this.flightContact(p,h);
+          (p.hpxPassedSolids??=[]).push(solid.surfaceId);
+          p.pierces++;p.damage*=.88;
+          this.stepContact=h;
+          return;
+        }
+      }
       if(h.corpse){
         const target=h.corpse;
         if(attackProfile(p.skill).type!=='radial')this.resolvedHit(target,p.owner,p.skill,true,p,{...h,hpxCorpse:true});
         if(C.SKILLS[p.skill]?.cls==='archer'){
-          const cap=[1,1,2,2,3,3,4,5][(p.skillRank??1)-1];
           p.hit.push(target.id);
-          if(p.mode==='pierce'&&p.pierces<cap){this.flightContact(p,h);p.pierces++;p.damage*=.88;this.stepContact=h;return;}
+          if(canPierce){this.flightContact(p,h);p.pierces++;p.damage*=.88;this.stepContact=h;return;}
           if(p.mode==='return'&&p.hit.length===1){this.flightContact(p,h);this.stepContact=h;return;}
         }
       }
@@ -2030,7 +2110,11 @@ export function withWorldCombat(Base,C,space,world){
               model,velocity,target:target?.id,actorAt:target?this.actorWorld(target):null,
               markTurn:marked?this.unit(p.owner)?.arrowTurn:undefined,terrain:terrain?.id};
             const event={name:'arrowLodged',...legacy(at),arrow};
-            if(target&&this.worldBodies)(this.worldBodies.get(target).lodged??=[]).push({arrow,xyz:event.xyz});
+            if(target&&this.worldBodies){
+              const lodged=this.worldBodies.get(target).lodged??=[];
+              lodged.push({arrow,xyz:event.xyz});
+              if(!target.dead&&lodged.length>4)lodged.splice(0,lodged.length-4);
+            }
             this.emit('fx',event);
           }
         }

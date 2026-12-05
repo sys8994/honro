@@ -113,7 +113,6 @@ export class LodgedArrows{
     const marked=new Set();
     if(e.usesWorldPhysics)for(const u of e.b.units){
       if(u.hpx?.removed||!u.hpx?.lodged?.length)continue;
-      if(!u.dead)u.hpx.lodged=u.hpx.lodged.filter(({arrow})=>e.b.round<=arrow.round+rounds).slice(-perTarget);
       for(const ev of u.hpx.lodged){
         if(u.dead&&this.rows.has(ev.arrow.id))this.rows.get(ev.arrow.id).persistent=true;
         else if(u.dead||!this.rows.has(ev.arrow.id))this.add(ev,u.dead);

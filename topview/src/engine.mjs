@@ -51,7 +51,10 @@ export function spatialEngine(C,space,projection,world) {
         Math.min(t.radius+r,Math.hypot(origin.x-t.x,origin.y-t.y))-.00001);
     }
     walkRoute(u,to,searchRadius=Infinity){
-      return space.route(this.walkOrigin(u),to,u.r,flying(u),searchRadius,this.walkOccupancy(u),this.walkClearance?.(u));
+      const route=space.route(this.walkOrigin(u),to,u.r,flying(u),searchRadius,this.walkOccupancy(u),this.walkClearance?.(u));
+      if(route.length||u.side!==1||!this.worldBodies)return route;
+      const landing=this.worldBodies.safeDrop(u,to);
+      return landing?[landing]:route;
     }
     planWalk(u,to){
       const plan=space.plan(this.walkOrigin(u),to,u.r,Infinity,this.walkOccupancy(u),this.walkClearance?.(u));

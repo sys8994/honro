@@ -408,7 +408,7 @@ export class Engine {
     spatialFrostDistance(u:Unit,zone:Zone):number|undefined{return undefined;}
     spatialPierceFinish(p:Projectile,radius:number,exclude?:string):boolean{return false;}
     spatialMajorMoved(u:Unit){return false;}
-    spatialRushLanded(u:Unit,p:Projectile){}
+    spatialRushLanded(u:Unit,p:Projectile,_contact?:Collision){}
     rushCanPush(u:Unit){return this.grounded(u);}
     spatialHighGroundGap(p:Projectile,target:Unit):number|undefined{return undefined;}
     spatialDistance(a:Unit,b:Unit):number|undefined{return undefined;}
@@ -1399,9 +1399,10 @@ export class Engine {
         // The swept body endpoint is already reachable. Nearby floor searches
         // could cross a wall or leave an unchecked fallback inside a slope.
         u.airborne = false;u.jumping=false;
-        u.x=p.x;u.y=p.y+u.h*.5;u.vx=u.vy=0;
+        if(this.usesWorldPhysics&&p.xyz)this.spatialRushLanded(u,p,hit);
+        else {u.x=p.x;u.y=p.y+u.h*.5;u.vx=u.vy=0;}
         const impactY = hit ? hit.y : p.y;
-        if(hit?.terrain&&p.mode!=='grappletravel')this.contactDamage(u,p.vx,p.vy,hit.n,hit.n.y<-.35?'fall':'wall',false,.30);
+        if(!this.usesWorldPhysics&&hit?.terrain&&p.mode!=='grappletravel')this.contactDamage(u,p.vx,p.vy,hit.n,hit.n.y<-.35?'fall':'wall',false,.30);
         this.blast(p.x, impactY, p.blast, p.damage, p.owner, true, p);
         this.fx('slash', p.x, impactY, p.color, p.blast);
         if(p.mode==='cataclysmCharge'){
@@ -1483,7 +1484,10 @@ export class Engine {
     }
     private spawnEarthbound(x:number,y:number,owner:Unit,reportSkill?:string,origin?:DamageOrigin,xyz?:Vec['xyz']){
         const existing=this.b.units.filter(u=>!u.dead&&u.summonKind==='earthbound'&&u.summonOwner===owner.id);
-        if(existing.length>=4){existing.sort((a,c)=>(a.summonExpires||0)-(c.summonExpires||0))[0].dead=true;}
+        if(existing.length>=4){
+            const oldest=existing.sort((a,c)=>(a.summonExpires||0)-(c.summonExpires||0))[0];
+            oldest.summonDismissed=oldest.dead=true;
+        }
         const ghost=this.spawnSummon(owner,'earthbound',x,y,1,1,false,undefined,reportSkill,xyz?{...origin,xyz}:origin);if(!ghost)return;ghost.summonExpires=this.b.round+2;ghost.fixed=true;ghost.summonFloating=true;
         this.fx('spark',x,y-40,'#bcb7a1',45);
     }
@@ -1520,6 +1524,7 @@ export class Engine {
             owner.nextSummonDiscount=Math.max(owner.nextSummonDiscount||0,passiveTuning(rank).expiryDiscount);
             this.fx('spark',u.x,u.y-u.h*.5,'#c8c1a9',24,undefined,{targetId:owner.id,kind:'restore',skill:'OP04',rank});
         }
+        u.summonDismissed=true;
         this.skillSound('depart',u.summonOwner,(u as any).honroReportSkill,undefined,u.id);if(u.summonKind==='eater')releaseEater(this,u);else {u.dead=true;u.hp=0;}return true;
     }
     private spawnSummon(owner:Unit,kind:NonNullable<Unit['summonKind']>,x:number,y:number,strong=1,rank=1,empowered=false,landing?:Collision,reportSkill?:string,origin?:DamageOrigin & Pick<Vec,'xyz'>){
@@ -1542,7 +1547,10 @@ export class Engine {
         if(kind==='echo'){
             summon.summonExpires=this.b.round+ECHO_TURNS[clamp(rank,1,8)-1]-1;
             const echoes=this.b.units.filter(v=>!v.dead&&v.summonKind==='echo'&&v.summonOwner===owner.id);
-            if(echoes.length>=ECHO_LIMIT[clamp(rank,1,8)-1])echoes.sort((a,c)=>(a.summonExpires||0)-(c.summonExpires||0))[0].dead=true;
+            if(echoes.length>=ECHO_LIMIT[clamp(rank,1,8)-1]){
+                const oldest=echoes.sort((a,c)=>(a.summonExpires||0)-(c.summonExpires||0))[0];
+                oldest.summonDismissed=oldest.dead=true;
+            }
         }
         summon.summonDamageOrigin={attackSide:origin?.attackSide??this.allegiance(owner),damageRoll:origin?.damageRoll};(summon as any).honroReportSkill=reportSkill;summon.spawnX=summon.x;summon.spawnY=summon.y;this.b.units.push(summon);ownerRegistered(this.b,summon);if(kind==='eater')captureEater(this,summon);this.fx('ring',summon.x,summon.y-summon.h*.45,'#aeb9aa',48,undefined,
         reportSkill?{targetId:summon.id,kind:'summon',skill:reportSkill,rank:(origin as Projectile|undefined)?.skillRank??rank}:undefined);this.fx('spark',summon.x,summon.y-summon.h*.45,'#c4c7b4',24);this.skillSound('summon',owner.id,reportSkill,undefined,summon.id);return summon;
@@ -2223,10 +2231,17 @@ export class Engine {
                     this.fx('slash', e.x, e.y - e.h * .5, p.color, 55);
                 }
         let hit = plan ? this.collision(p,next,p.radius,p.owner,p.hit,plan.hit ? plan.hit==='contact' : plan.stop===1||plan.stop===3,[],plan.stop===1||plan.stop===2,true,p) : p.phaseMode==='all' ? null : this.collision({x:p.x,y:p.y},{x:nx,y:ny},p.radius,p.owner,p.hit,!SUMMONS.has(p.mode)&&p.mode!=='spin'&&p.mode!=='charge'&&p.mode!=='cataclysmCharge'&&p.mode!=='waveTriangle'&&!p.mode.startsWith('stake'),[],!p.body&&p.phaseMode!=='terrain',!p.body,p);
-        if(p.body&&p.phaseMode!=='all'&&p.phaseMode!=='terrain'){const bodyHit=this.bodyFlightCollision(u,p,next);if(bodyHit&&(!hit||bodyHit.t<hit.t))hit=bodyHit;}
+        if(p.body&&p.phaseMode!=='all'&&p.phaseMode!=='terrain'){
+            const carrying=p.mode==='charge'||p.mode==='cataclysmCharge';
+            const bodyHit=this.bodyFlightCollision(u,p,next,this.usesWorldPhysics&&!carrying?p:undefined);
+            if(bodyHit&&(!hit||bodyHit.t<hit.t))hit=bodyHit;
+        }
         if(p.mode==='charge'||p.mode==='cataclysmCharge'){
-          for(const f of this.b.units.filter(v=>v.side!==p.side&&v.side!==2&&v.fixed&&!v.dead&&!v.eaterCapturedBy)){const h=segRect({x:p.x,y:p.y},{x:nx,y:ny},f.x-f.r,f.y-f.h,f.r*2,f.h,p.radius);if(h&&(!hit||h.t<hit.t))hit={x:p.x+(nx-p.x)*h.t,y:p.y+(ny-p.y)*h.t,t:h.t,n:h.n,unit:f};}
-          this.carrySweep(p,{x:p.x,y:p.y},hit||{x:nx,y:ny});
+          for(const f of this.b.units.filter(v=>v.side!==p.side&&v.side!==2&&v.fixed&&!v.dead&&!v.eaterCapturedBy)){
+              if(this.usesWorldPhysics){const h=this.spatialRushContact(u,f,p,next);if(h&&(!hit||h.t<hit.t))hit=h;}
+              else {const h=segRect({x:p.x,y:p.y},{x:nx,y:ny},f.x-f.r,f.y-f.h,f.r*2,f.h,p.radius);if(h&&(!hit||h.t<hit.t))hit={x:p.x+(nx-p.x)*h.t,y:p.y+(ny-p.y)*h.t,t:h.t,n:h.n,unit:f};}
+          }
+          this.carrySweep(p,{x:p.x,y:p.y},hit||next);
         }
         if(p.xyz){
             this.passFields(p,p,hit||next);if(!this.b.projectiles.includes(p))return;
@@ -2241,8 +2256,7 @@ export class Engine {
             this.impact(p, hit);
         else this.commitFlight(p,next);
         if (p.body && this.b.projectiles.includes(p)) {
-            u.x = p.x;
-            u.y = p.y + u.h * .5;
+            if(!this.usesWorldPhysics){u.x=p.x;u.y=p.y+u.h*.5;}
             u.facing = p.vx >= 0 ? 1 : -1; if(p.mode==='charge'||p.mode==='cataclysmCharge')this.moveCarried(p);
         }
         if (this.b.projectiles.includes(p)) {
@@ -2552,7 +2566,8 @@ export class Engine {
     } }
     private pruneExpiredSummons(){
         const b=this.b;if(b.summonTurn)return;
-        const removed=b.units.filter(u=>u.summoned&&u.dead&&u.id!==b.active&&!b.projectiles.some(p=>p.owner===u.id||p.targetId===u.id)&&!b.units.some(v=>v.aiMove?.targetId===u.id));
+        const removed=b.units.filter(u=>u.summoned&&u.dead&&(!this.usesWorldPhysics||u.summonDismissed||u.summonKind==='eater'&&u.eaterReleased)&&
+            u.id!==b.active&&!b.projectiles.some(p=>p.owner===u.id||p.targetId===u.id)&&!b.units.some(v=>v.aiMove?.targetId===u.id));
         if(!removed.length)return;
         for(const s of removed){for(const u of b.units){if(u.damageBy[s.id]!==undefined){const owner=s.summonOwner;if(owner&&this.unit(owner))u.damageBy[owner]=(u.damageBy[owner]||0)+u.damageBy[s.id];delete u.damageBy[s.id];}}if(b.reviewDamage)delete b.reviewDamage[s.id];delete b.lastShots[s.id];}
         for(const u of removed)ownerRegistered(b,u);const ids=new Set(removed.map(u=>u.id));b.units=b.units.filter(u=>!ids.has(u.id));

@@ -39,6 +39,7 @@ export const patternImpulses=Object.freeze({mulgwishin:220,stag:150,naruWarden:1
   darknessStrike:180,darknessPull:220,summonCharge:180});
 const melee=new Set(['S00','S01','S02','S03','S05','S06','S07','S08','S10','S13','S15','HBM01','HBM02','HBM03','V4_HAN_THRUST']);
 const passes=[1,1,2,2,3,3,4,5];
+export const piercePasses=rank=>passes[Math.min(8,Math.max(1,rank??1))-1];
 const unit=v=>{
   const d=Math.hypot(v.x,v.y,v.z);
   return d?{x:v.x/d,y:v.y/d,z:v.z/d}:{x:0,y:0,z:0};
@@ -77,7 +78,7 @@ export function attackImpulse({skill,attack:p,source,unitAt,ownerAt,blast,rank=1
     if(skill==='A03')factor*=.72**Math.max(0,p?.chain??0);
     if(skill==='A02'||skill==='LA02'){
       const passed=p?.pierces??0;
-      factor*=.85**passed*(passed<passes[Math.min(8,Math.max(1,rank))-1]?.15:1);
+      factor*=.85**passed*(passed<piercePasses(rank)?.15:1);
     }
     if(skill==='A12'||skill==='LA12')factor*=.5*.85**(p?.hit?.length??0)*((p?.hit?.length??0)<1?.15:1);
   }else if(type==='directional'){

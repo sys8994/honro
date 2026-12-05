@@ -162,7 +162,7 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"wood","height":2.4},
+    "physical": {"material":"wood","shape":"guardtree"},
     "surfaces": [
       "grass",
       "dirt",
@@ -687,7 +687,7 @@
     ],
     "movement": true,
     "projectile": true,
-    "physical": {"material":"wood","height":4.1},
+    "physical": {"material":"wood","shape":"guardtree"},
     "surfaces": [
       "grass",
       "dirt",

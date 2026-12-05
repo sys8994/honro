@@ -266,7 +266,7 @@ export function applyCteHydrology(source,{cache}={}) {
 
 export function cteRevisionPayload(packet) {
   const {collision,cte,placements,bounds,falls,hydrology,surfaceFields,surfaceEffects}=packet;
-  // Extra trunk length has no effect on the tree's physical support or footprint.
+  // The transformed solid vertices already carry the trunk extension.
   const geometry={cte,bounds,collision,placements:placements.map(({trunkExtension,...row})=>row),falls};
   if(!hydrology)return geometry;
   // JS engines can round atan/pow in these shader coefficients differently.
@@ -660,6 +660,8 @@ function cachedSceneryHulls(placed,prop,grid){
 }
 
 function addSceneryHull(mesh,p,material,rings,index,topSupport) {
+  // Keep transformed convex hulls closed with sub-millimetre grid precision.
+  rings=rings.map(ring=>ring.map(vertex=>vertex.map(value=>Math.round(value*1e4)/1e4)));
   const id=p.id,surfaceId=`${id}/solid/${index}`,base=rings[0],roof=rings.at(-1),count=base.length;
   for(let i=1;i<rings.length;i++){
     const low=rings[i-1],high=rings[i];
