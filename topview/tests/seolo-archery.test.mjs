@@ -7,7 +7,7 @@ import {poseSeoloAim,restoreSeoloAim,seoloAimDirection,seoloLaunchAnchor,seoloLa
 import {loadWorldActors} from '../src/world3d-actors.mjs';
 import {arrowShaftLength} from '../src/world3d-vfx-scale.mjs';
 import {seoloAimWeight,seoloDrawPhase,seoloLaunchPose} from '../src/seolo-launch.mjs';
-import {setCutscenePose} from '../src/cutscene-poses.mjs';
+import {setCutscenePose,tavernSeatPose} from '../src/cutscene-poses.mjs';
 import {applySeoloFootContact} from '../src/seolo-foot-contact.mjs';
 
 const assets=new URL('../assets/characters3d/',import.meta.url);
@@ -308,4 +308,22 @@ test('fixed-phase Seolo restores base, ground contact, seated gesture and equipm
     setCutscenePose(entry,'resolve',.36,1,true,{head:[.075,.03,0]});
     assert.ok(head.quaternion.angleTo(entry.rig.getObjectByName('head').quaternion)<1e-6,`${hz} Hz`);
   }
+
+  // At the end of a 39-cm daybed, its top is the seated support and the
+  // lower terrain in front is a separate surface for the two boots.
+  const bed={x:0,y:0,z:0,rotation:0,visual:{act1Model:{scale:1,solid:[1.58,.83,.39]}}};
+  const seat=tavernSeatPose(bed,{x:.52,z:.30},Math.PI/2,x=>({z:x>.79?0:.39}));
+  assert.ok(seat,'both boots reach the lower floor in front of the bed');
+  entry.root.position.set(.52,.39,.30);
+  entry.root.rotation.y=Math.PI/2;
+  actors.setPose(entry,subject,4);
+  setCutscenePose(entry,'resolve',0,1,true,null,seat);
+  assert.ok(point(entry.rig,'pelvis').distanceTo(seat.hip)<1e-5);
+  assert.ok(point(entry.rig,'foot_l').distanceTo(seat.feet[0])<1e-4);
+  assert.ok(point(entry.rig,'foot_r').distanceTo(seat.feet[1])<1e-4);
+  const restingHand=point(entry.rig,'hand_r');
+  actors.setPose(entry,subject,4);
+  setCutscenePose(entry,'resolve',.78,1,true,null,seat);
+  assert.ok(point(entry.rig,'hand_r').y-restingHand.y>.12,'the speaking wrist leaves the thigh');
+  assert.ok(point(entry.rig,'pelvis').distanceTo(seat.hip)<1e-5,'the gesturing actor keeps seated support');
 });

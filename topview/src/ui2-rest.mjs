@@ -1,5 +1,5 @@
 import {THREE} from '../characters/world-api.mjs';
-import {setCutscenePose,steadyWalk} from './cutscene-poses.mjs';
+import {setCutscenePose,steadyWalk,tavernSeatPose} from './cutscene-poses.mjs';
 import {footContact,prewarmTavern,updateTavernAudio} from './ui2-rest-audio.mjs';
 import {authoredRestFov,departureFrameStep,departureLength,departurePace,departurePreparationSeconds as preparationSeconds,
   departureWords,restMarkerHeight,sampleDeparture} from './rest-layout.mjs';
@@ -209,7 +209,8 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
         const face=Math.atan2(other.x-site.x,other.y-site.z);
         entry.root.rotation.y=face;
         shadow.position.set(site.x,y+.018,site.z);world.add(shadow);
-        actor={entry,site,face,shadow,head:entry.rig.getObjectByName('head'),response:-Infinity};
+        const seated=site.seated?tavernSeatPose(layout.tavernDaybed,site,face,layout.floor):null;
+        actor={entry,site,face,shadow,seated,head:entry.rig.getObjectByName('head'),response:-Infinity};
         active.set(cls,actor);
       }
       actor.button=button;
@@ -447,7 +448,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       const sway=quiet?0:Math.sin(t*1.41),breath=quiet?0:Math.sin(t*1.73+.4);
       const listening=guestSpeaking?phrase(.62,.69,1.31):0;
       setCutscenePose(host,arrivalTalk&&dialogue.index===1?'point':'beckon',hostGesture*.78,0,false,quiet?null:{
-        torso:[-.11+breath*.025+talking*.055,-glance*.048,sway*.036+listening*.025],
+        torso:[-.11+breath*.025+talking*.055+listening*.075,-glance*.048,sway*.036+listening*.055],
         neck:[listening*.045,0,0],
         head:[glance*.09+.025*breath+listening*.079,glance*.23,-sway*.038],
         leftElbow:[-.09*glance,0,0],
@@ -455,7 +456,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     }
     fire?.(t,(controls?.objects?.get('campfire')??controls?.fire)?.matches(':hover,:focus-within'));
     for(const actor of active.values()){
-      const {entry,site,head,face,response,button,talk}=actor;
+      const {entry,site,seated,head,face,response,button,talk}=actor;
       if(departure&&actor===active.get('archer'))continue;
       actor.bow?.restore();
       entry.root.position.y=site.height;
@@ -470,13 +471,13 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
         const down=listen?0:smoothstep(Math.sin(t*.56-1.15),.38,1);
         const breath=quiet?0:Math.sin(t*1.84),weight=quiet?0:Math.sin(t*.73+.61);
         const nod=hostSpeaking?phrase(.61,.65,1.13):0;
-        setCutscenePose(entry,'resolve',guestGesture*.52,1,true,quiet?null:{
+        setCutscenePose(entry,'resolve',guestGesture*.78,1,true,quiet?null:{
           torso:[.032*breath+.044*down+.088*guestGesture,.028*weight,.033*weight-.052*guestGesture],
           neck:[.046*nod,0,0],
           head:[.075*beat+.025*breath+.15*down+.12*nod,-.085*down+.028*weight,-.042*weight],
           rightArm:[-.10*guestGesture,0,-.09*guestGesture],
           rightElbow:[-.094*down+.038*weight-.24*guestGesture,0,0],
-        });
+        },seated);
         actor.bow?.place(bowRestTime());
       }else if(head&&beat>0)setCutscenePose(entry,null,0,0,false,{head:[.075*beat,0,0]});
       const selected=mode==='maintenance'&&button.getAttribute('aria-pressed')==='true';
@@ -490,7 +491,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       keepArrival(now,elapsed,silent);
       look=1;discover=true;footSpeaker=null;
     }else if(departure){
-      const {route,floor}=layout,{entry,shadow,face,site,bow}=active.get('archer');
+      const {route,floor}=layout,{entry,shadow,face,site,seated,bow}=active.get('archer');
       const poseStart=performance.now();
       departure.elapsed+=stepClock;
       const walking=departure.elapsed-preparationSeconds;
@@ -532,7 +533,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
         :stepping&&walking>0?steadyWalk(entry,{phase,meters:cover,floor}):undefined;
       if(walking<=0){
         const gesture=Math.sin(Math.PI*THREE.MathUtils.clamp((departure.elapsed-.32)/1.3,0,1));
-        setCutscenePose(entry,departure.elapsed<1?'reach':'bowHead',gesture*.70,site.seated?1-rise:0,true);
+        setCutscenePose(entry,departure.elapsed<1?'reach':'bowHead',gesture*.70,site.seated?1-rise:0,true,null,seated);
       }
       if(stepping)footContact(app,'archer',strike);
       bow?.place(departure.elapsed,preparationSeconds,departure.bowRestTime);

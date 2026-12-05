@@ -146,11 +146,12 @@ function legRig(entry){
     ['thigh','calf','foot'].map(joint=>rig.getObjectByName(joint+'_'+side)))};
 }
 
-function placePelvis(entry,at,plant){
+function placePelvis(entry,at,plant,seat,settle=0){
   const {pelvis,legs}=legRig(entry);
   if(!pelvis||legs.some(leg=>leg.some(bone=>!bone)))return;
   const feet=legs.map(([hip,knee,ankle])=>({at:point(ankle),quaternion:rotation(ankle),
     thigh:point(hip).distanceTo(point(knee)),shin:point(knee).distanceTo(point(ankle))}));
+  if(seat)for(const [i,foot] of feet.entries())foot.at.lerp(seat.feet[i],settle);
   if(plant)feet[plant.side].at.lerp(plant.at,plant.weight);
   const forward=new THREE.Vector3(0,0,1).applyQuaternion(rotation(entry.root));
   keep(entry,pelvis);
@@ -170,6 +171,41 @@ function placePelvis(entry,at,plant){
     aimBone(knee,point(ankle).sub(kneeAt),foot.at.clone().sub(kneeAt));
     ankle.quaternion.copy(rotation(ankle.parent).invert().multiply(foot.quaternion));
   }
+}
+
+export function tavernSeatPose(daybed,site,facing,floor){
+  const model=daybed?.visual?.act1Model;
+  if(!model?.solid)return null;
+  const [length,width,height]=model.solid.map(size=>size*model.scale);
+  const forward=new THREE.Vector3(Math.sin(facing),0,Math.cos(facing));
+  const lateral=new THREE.Vector3(forward.z,0,-forward.x);
+  const along=new THREE.Vector3(Math.cos(daybed.rotation),0,-Math.sin(daybed.rotation));
+  const across=new THREE.Vector3(-along.z,0,along.x);
+  const center=new THREE.Vector3(daybed.x,daybed.z+height,daybed.y);
+  const relative=new THREE.Vector3(site.x,center.y,site.z).sub(center);
+  const nearEnd=Math.abs(forward.dot(along))>=Math.abs(forward.dot(across));
+  const a=nearEnd?Math.sign(forward.dot(along))*(length*.5-.15):THREE.MathUtils.clamp(relative.dot(along),-.30,.30);
+  const b=nearEnd?THREE.MathUtils.clamp(relative.dot(across),-width*.24,width*.24):Math.sign(forward.dot(across))*(width*.5-.15);
+  const hip=center.clone().addScaledVector(along,a).addScaledVector(across,b);
+  hip.y+=.105;
+  const feet=[.132,-.124].map((side,i)=>{
+    const at=hip.clone().addScaledVector(forward,i===0?.42:.47).addScaledVector(lateral,side);
+    const support=floor(at.x,at.z);
+    if(!support||support.z>=center.y-.08)return null;
+    at.y=support.z+.069;
+    return at;
+  });
+  return feet.every(Boolean)?{hip,feet,forward,lateral}:null;
+}
+
+function seatHand(entry,seat,settle,speaking){
+  const [arm,elbow,hand,knee]=['upperarm_r','lowerarm_r','hand_r','calf_r'].map(name=>entry.rig.getObjectByName(name));
+  if(!arm||!elbow||!hand||!knee)return;
+  const target=point(knee).addScaledVector(seat.forward,-.04+.13*speaking).addScaledVector(seat.lateral,.03+.05*speaking);
+  target.y+=.082+.21*speaking;
+  const wrist=point(hand).lerp(target,settle);
+  for(const bone of [arm,elbow,hand])keep(entry,bone);
+  placeWrist(arm,elbow,hand,wrist,seat.lateral.clone().negate().addScaledVector(seat.forward,-.21));
 }
 
 // Damp the vertical hip beat of the authored in-place loop while retaining
@@ -216,7 +252,7 @@ export function steadyWalk(entry,{phase=0,meters,floor}={}){
   return contact;
 }
 
-export function setCutscenePose(entry,name,weight,rest=0,seated=false,additive){
+export function setCutscenePose(entry,name,weight,rest=0,seated=false,additive,seat){
   const rotations=poses[name];
   if((!rotations||weight<=0)&&rest<=0&&!additive)return;
   const rig=entry.rig;
@@ -237,9 +273,13 @@ export function setCutscenePose(entry,name,weight,rest=0,seated=false,additive){
     const {pelvis}=legRig(entry);
     if(pelvis){
       const forward=new THREE.Vector3(0,0,1).applyQuaternion(rotation(entry.root));
-      const at=point(pelvis).addScaledVector(forward,-(seated?.33:.12)*rest);
-      at.y-=(seated?.53:.30)*rest;
-      placePelvis(entry,at);
+      const at=point(pelvis);
+      if(seat)at.lerp(seat.hip,rest);
+      else{
+        at.addScaledVector(forward,-(seated?.33:.12)*rest);
+        at.y-=(seated?.53:.30)*rest;
+      }
+      placePelvis(entry,at,undefined,seat,rest);
     }
   }
   if(weight>0&&rotations||additive)for(const [key,bone] of Object.entries(entry.cutsceneBones)){
@@ -250,6 +290,7 @@ export function setCutscenePose(entry,name,weight,rest=0,seated=false,additive){
     bone.rotateY((gesture?.[1]??0)*weight+(detail?.[1]??0));
     bone.rotateZ((gesture?.[2]??0)*weight+(detail?.[2]??0));
   }
+  if(seat&&rest>0)seatHand(entry,seat,rest,weight);
   if(grip){
     keep(entry,tool);wrist.updateWorldMatrix(true,false);
     grip.premultiply(wrist.matrixWorld).premultiply(tool.parent.matrixWorld.clone().invert());
