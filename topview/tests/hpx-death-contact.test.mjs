@@ -6,7 +6,9 @@ import vm from 'node:vm';
 import {buildCore} from '../../game/engine/build.mjs';
 import {runtime,battlefield} from '../../game/tests/helpers.mjs';
 import {THREE} from '../characters/world-api.mjs';
-import {createWorldCombat} from '../src/world3d-combat.mjs';
+import {createWorldCombat,withWorldCombat} from '../src/world3d-combat.mjs';
+import {buildWorldCollision} from '../src/world3d-collision.mjs';
+import {createCteMovement} from '../src/cte/movement.mjs';
 import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
 import {cteCampaignPacketPath,CTE_CAMPAIGN} from '../src/cte/campaign-pilot.mjs';
 import {terrainSpace} from '../src/terrain.mjs';
@@ -148,3 +150,131 @@ test('the bounded Death neighborhood preserves the existing full-column inside q
       world.collision.solidAt(q,face=>(face.surfaceId??face.id)===id),`${id} at ${JSON.stringify(q)}`);
   }
 });
+
+// Explicit finite slope plus the unchanged, untranslated authored08 tree hull.
+// These cases isolate the support-height reference, not campaign placement.
+function finiteSlopeFixture(sx,sy){
+  const base=world.support(114,72,Infinity,face=>face.landable);
+  const hull=packet.collision.surfaces.find(s=>(s.surfaceId??s.id)==='draft-veg-66-42/solid/0');
+  assert.ok(base&&hull,'Actual08 tree/source support must exist');
+  const z=(x,y)=>base.z+sx*(x-114)+sy*(y-72);
+  const ground={id:'finite-slope-ground',surfaceId:'finite-slope-ground',kind:'ground',material:'grass',level:0,landable:true,
+    points:[[100,60],[125,60],[100,85],[100,85],[125,60],[125,85]].flatMap(([x,y])=>[x,y,z(x,y)])};
+  const isolated={bounds:[100,60,125,85],collision:{version:1,surfaces:[ground,structuredClone(hull)]},
+    cte:{grid:{width:25,height:25,cellMeters:1,origin:[100,60]},playBounds:[100,60,125,85],
+      terrainSurfaceId:ground.surfaceId,links:[],cliffs:[],voidMask:Array(25*25).fill(false),waterDepthLimit:.5}};
+  const collision=buildWorldCollision(isolated),scale=C.COMBAT_UNITS_PER_METER;
+  const slopeWorld={collision,scale,step:1/30,support:collision.support,cte:isolated.cte,
+    movement:createCteMovement(isolated,collision),toWorld:(x,y)=>({x:x/scale+100,y:y/scale+60,z:0}),
+    toLegacy:p=>({x:(p.x-100)*scale,y:(p.y-60)*scale})};
+  slopeWorld.wrapEngine=(Base,core,terrain)=>withWorldCombat(Base,core,terrain,slopeWorld);
+  const slopeSpace=terrainSpace({cell:scale,width:25,height:25,blockedWater:[],objects:[],anchors:{}},slopeWorld);
+  const SlopeEngine=spatialEngine(C,slopeSpace,{},slopeWorld);
+  const b=C.createBattle(8,C.defaults(),'practice'),u=Object.assign(structuredClone(template),{id:'fixture-warden',hp:100,maxHp:100,dead:false});
+  delete u.hpx;
+  const owner=C.makeUnit('occultist',0,0,0,{id:'p-occultist'});owner.ranks={...owner.ranks,O04:1};
+  b.units=[u,owner];Object.assign(b,{width:25*scale,height:25*scale,mode:'campaign',phase:'aim',side:0,active:owner.id,projectiles:[],
+    session:'hpx-actual08-lethal-pose-contact'});
+  const e=new SlopeEngine(b);
+  e.worldBodies.place(u,slopeWorld.support(114,72,Infinity,face=>face.landable),true);
+  e.worldBodies.place(owner,slopeWorld.support(114,72.75,Infinity,face=>face.landable),true);
+  for(const actor of b.units){actor.spawnX=actor.x;actor.spawnY=actor.y;}
+  // Full finite-feature oracle, including positive clearance when the living
+  // capsule's local AABB has no prop faces. No manufactured overlap/pose.
+  const faces=[...collision.faces(100,60,125,85)];
+  const clearance=(shape,kind)=>{
+    let minimum=Infinity;
+    for(const part of shape.parts??[shape])for(const height of new Set([part.low,(part.low+part.high)/2,part.high])){
+      const center={x:part.x,y:part.y,z:height},p=vector(center),nearest=new Map();
+      for(const face of faces){
+        if(face.kind!==kind)continue;
+        const at=new THREE.Vector3();new THREE.Triangle(...face.vertices.map(vector)).closestPointToPoint(p,at);
+        const id=face.surfaceId??face.id,d=p.distanceTo(at);
+        if(d<(nearest.get(id)?.distance??Infinity))nearest.set(id,{distance:d,face,at});
+      }
+      for(const [id,{distance:d,face,at}] of nearest){
+        const inside=kind==='prop'&&collision.solidAt(center,f=>(f.surfaceId??f.id)===id);
+        const signed=kind==='ground'?(center.x-at.x)*face.n.x+(center.y-at.y)*face.n.y+(center.z-at.z)*face.n.z:inside?-d:d;
+        minimum=Math.min(minimum,signed-part.radius);
+      }
+    }
+    return minimum;
+  };
+  for(const actor of [u,owner]){
+    assert.ok(e.grounded(actor),'The living actor must have actual support');
+    assert.ok(clearance(e.actorShape(actor),'prop')>0,'The living actor must start outside the complete real prop hull');
+    assert.ok(clearance(e.actorShape(actor),'ground')>0,'The living hull must start above the finite slope');
+  }
+  const receipts=[];e.onAttackImpulse=receipt=>receipts.push(structuredClone(receipt));
+  const at=e.aimWorld(u),p={id:1123,owner:owner.id,skill:'O04',skillRank:1,shot:1,
+    xyz:{...at,vx:0,vy:-40,vz:0},attackSide:0};
+  e.hurt(u,100000,owner.id,true,p,{xyz:at,hpxDirection:{x:0,y:-1,z:0}});
+  assert.equal(u.dead,true);assert.equal(u.hpx.deathPose.source,'impulse');
+  assert.equal(receipts.length,1);assert.equal(receipts[0].origin.skill,'O04');
+  assert.ok(clearance(e.actorShape(u),'prop')< -1e-7,'Only the real Death expansion creates the overlap');
+  return {e,b,u,owner,slopeWorld,clearance,receipts,SlopeEngine};
+}
+
+for(const [sx,sy] of [[.15,.30],[.30,.15]])test('actual Death projection follows finite slope '+sx+'/'+sy+' without t=0 stalling',()=>{
+  const {e,u,slopeWorld,clearance,receipts}=finiteSlopeFixture(sx,sy);
+  const pose=structuredClone(u.hpx.deathPose),impulse=plain(e.worldBodies.motionState(u).impulse);
+  for(let tick=0;tick<60;tick++){
+    delete e.hpxDiagnostics;e.worldBodies.advance(1/30);
+    assert.ok(!e.hpxDiagnostics?.residual,'The actual corpse cannot consume the contact scheduler at t=0');
+    assert.ok(!e.hpxDiagnostics?.poseOverlap,'The finite slope needs a legal tangent support correction');
+    const at=u.hpx.position,floor=slopeWorld.support(at.x,at.y,at.z+.004,face=>face.landable);
+    assert.ok(!floor||at.z>=floor.z-1e-7,'Retain the actual sole half-space');
+  }
+  assert.ok(clearance(e.actorShape(u),'prop')>=-1e-7);
+  assert.deepEqual(u.hpx.deathPose,pose,'Do not change pose/heading to clear the fixture');
+  assert.deepEqual(e.worldBodies.motionState(u).impulse.vector,impulse.vector,'Do not rewrite the fatal J');
+  assert.equal(u.hpx.poseContact.remaining,0);assert.equal(e.worldBodies.busy(),false);
+  assert.equal(receipts.length,1,'Projection is not a second damage/attack impulse');
+});
+
+// Canonical regression inputs from revision1's twelve-tick failed bodies.
+// Physical world positions and velocities are frozen; map-local legacy bounds
+// are supplied by finiteSlopeFixture so the production save validator applies.
+const failedSlopeBodies=[
+  {sx:.15,sy:.30,position:{x:114,y:72,z:5.139493000000001},
+    velocity:{x:-.007910711207562489,y:-.00629598842298899,z:.019381696062898354},
+    poseContact:{iterations:0,travel:0,remaining:.3506806015246754}},
+  {sx:.30,sy:.15,position:{x:114.09930439893014,y:71.87548880689535,z:5.1506076407133445},
+    velocity:{x:-.044837945260528804,y:-.011527377323497567,z:.003910982963358107},
+    poseContact:{iterations:4,travel:.15964941620127507,remaining:.2599033747964804}},
+];
+const accounting=b=>Object.fromEntries(['version','revision','kills','hits','rewardGranted','awardIds',
+  'startXP','heroes','items','shot','shots','damageSequence','hpxAttackHits'].map(key=>[key,b[key]]));
+
+for(const failed of failedSlopeBodies)for(const revision of [1,undefined]){
+  test('validated failed slope save '+failed.sx+'/'+failed.sy+' resumes from revision '+revision,()=>{
+    const {b,u,slopeWorld,clearance,SlopeEngine}=finiteSlopeFixture(failed.sx,failed.sy);
+    Object.assign(u.hpx,plain({position:failed.position,velocity:failed.velocity,ground:null,quiet:0,
+      stalled:.4,poseContact:failed.poseContact}));
+    delete u.hpx.deathPosePending;delete u.hpx.poseContactPending;
+    if(revision===undefined)delete u.hpx.poseContactRevision;else u.hpx.poseContactRevision=revision;
+    const legacy=slopeWorld.toLegacy(u.hpx.position);u.x=legacy.x;u.y=legacy.y+u.h*.5;
+    b.hpxClock={version:1,time:.4,tick:12,sequence:b.hpxClock.sequence};
+    const snapshot=plain(b),validated=C.validate({...C.defaults(),saved:snapshot}).saved;
+    assert.ok(validated,'The unchanged production validator must accept the saved fixture');
+    const e=new SlopeEngine(validated),copy=e.unit(u.id),before=plain(copy.hpx),ledger=plain(accounting(snapshot));
+    assert.deepEqual(before.position,failed.position);assert.deepEqual(before.velocity,failed.velocity);
+    assert.deepEqual(before.deathPose,snapshot.units[0].hpx.deathPose);
+    assert.deepEqual(before.motion.impulse,snapshot.units[0].hpx.motion.impulse);
+    assert.deepEqual(validated.hpxClock,snapshot.hpxClock);
+    const receipts=[];e.onAttackImpulse=receipt=>receipts.push(receipt);
+    for(let tick=0;tick<60;tick++){
+      delete e.hpxDiagnostics;e.worldBodies.advance(1/30);
+      assert.ok(!e.hpxDiagnostics?.residual,'A validated old save must advance real contact time');
+      assert.ok(!e.hpxDiagnostics?.poseOverlap);
+    }
+    assert.equal(copy.hpx.poseContactRevision,2);assert.equal(copy.hpx.poseContact.remaining,0);
+    assert.equal(e.worldBodies.busy(),false);assert.ok(clearance(e.actorShape(copy),'prop')>=-1e-7);
+    assert.deepEqual(copy.hpx.deathPose,before.deathPose);
+    assert.deepEqual(copy.hpx.motion.impulse,before.motion.impulse);
+    assert.deepEqual(plain(accounting(validated)),ledger,'Continue cannot repeat damage, rewards or an attack ledger entry');
+    assert.equal(receipts.length,0);assert.equal(copy.hpx.version,before.version);
+    assert.equal(validated.hpxClock.version,snapshot.hpxClock.version);
+    assert.equal(validated.hpxClock.tick,72);
+  });
+}

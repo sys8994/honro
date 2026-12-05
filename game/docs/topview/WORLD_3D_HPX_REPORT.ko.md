@@ -132,3 +132,23 @@ Radeon 780M Chrome, 1180×760에서 24·48 배우와 부적·화살·시체를 �
 390×844 터치 환경에서 출정 건너뛰기와 01 전투 저장을 확인했다. 모바일 휴식터에서 장비를 설정하고 계속하기를 실행했으며 저장 전투가 유지됐다. 공개 3D 미리보기를 기예 4개와 패시브 20개에서 확인했다. 공개 05에서는 물길 개방 전후 피해 0→160, 공개 08에서는 상여의 `(67, 81, 2.353)m` 안착 1회를 재현했다. [정식 게임](https://sys8994.github.io/honro/)
 
 GitHub의 소프트웨어 렌더링 자동 검사는 일반 출정 거리 대기와 터치 길게 누르기 취소 뒤 주막 상태 대기에서 시간 초과됐다. 같은 공개판의 두 흐름은 위 GPU Chrome 검수에서 통과했다. 같은 공개판을 다시 대조해 CI의 배포 검증 대상 88개 파일이 모두 일치했고, 폐기된 실행 주소 다섯 곳은 각각 404를 반환했다. [공개 자동 검사 기록](https://github.com/sys8994/honro/actions/runs/47485192641)
+
+
+## 2026-12-06 통합 수정 — 유한 경사 Death 접촉과 구저장 재개
+
+실제08의 살아 있는 warden과 O04 시전자가 나무 밖에서 접지한 뒤, 실제 치명 J(0,−97.98,0)N·s로 누우면서 확장된 시체 hull이 `draft-veg-66-42/solid/0`과 겹치는 경로를 수정했다. 최초 사망/구저장에만 유한 sphere/triangle·inside 판정으로 최대16회, 후보당 .05m 이하의 접촉 분리를 수행한다. 연결된 실제 바닥·다른 고체·경계 sweep과 기존 skin/허용값을 보호하며, 형상·사망 방향·질량·치명 J·피해·자발 이동 비용을 바꾸지 않는다. 미해결 상태는 잔여 깊이 진단으로 남는다.
+
+두 18.55° 유한 경사(.15/.30 및 .30/.15)의 정식 치명타에서 구 접촉 알고리즘은 접선 이동의 정상 높이 변화를 .004m 한도로 오인해 시간0 접촉을 반복했다. 후보의 예상 바닥 높이를 현재 바닥 높이+접선 후보 Z 이동량으로 계산해 같은 surface/normal과 기존 .004m 편차를 검사하도록 좁게 수정했다. 두 조건 모두 수정 전 FAIL→후 PASS였다. 보수적인 corpse proxy의 음수 ground gap은 실제 메시 침투 판정으로 쓰지 않았다. 같은 실제 warden GLB/최종 Death 자세의 822정점 대조에서 gentle 및 첫 경사의 최소 ground gap은 +.004508m/+.028406m, 음수 정점은0이었다. 이는 해당 정점·자세 검사 범위이며 정상속도 미술 합격은 아니다.
+
+접촉 내부 revision만2로 올렸다. 실제 revision1 실패 저장 2건은 unchanged `C.validate`를 통과한 뒤 새 엔진에서 재개했고, revision 누락 대조를 포함한4조건 모두 60tick 동안 residual0·최종 잔여0·busy=false였다. 읽기 직후 실제 위치·속도·Death 방향·치명 J·clock·공격 ledger/보상은 같았고, 중복 attack impulse는0이었다. 정착 과정의 속도 변화는 실제 접촉/마찰에 따랐다. 전역 저장/HPX 버전을 변경하지 않았다. 최초 유한 경사 하네스의 legacy 범위 불일치 검증 실패는 보존하고, 실제 물리좌표/형상은 고정한 채 map-local 좌표 변환과 명시 bounds만 정합했다.
+
+| 검증 범위 | 결과 |
+|---|---|
+| 물리·모션 집중4파일 | 56/56 PASS. 기존50+실제 경사2+validated rev1/missing 재개4 |
+| 실제08 사망 상태 조합 | 27/27, residual0·enemyStall0·sourceStable |
+| 최신 설오 실제01 교량 | 984입력: 유효960/초기제약24. strict 후보42 중41은 유한거리≤1e−7m,1개 .160mm<skin1mm, 더 깊은 관통0. 발점−바닥 최소 −5.50×10⁻¹⁵m |
+| 최종 고정08 CPU 2회 | 24동적+고정2 p95 .602/.648ms;48동적+고정2 .946/.933ms. 각2400tick·실제 A01/O06 각4회·AI270~280회·guard0·같은 packet/fixture·sourceStable |
+
+이번08 physics max는24인3.692/4.582ms,48인5.276/7.425ms다.4블록 뒤 GC retained 증가는24인3.480~3.482MiB/48인1.601~1.608MiB, peak408.227~416.159MiB였다. 기존01/03 ABBA는 영향 경로 불변으로 재사용했다. 앞선 캐시 원천의 단발 Death20표본 p50 5.455ms/p95=max13.896ms 및48 stress max67.711ms의 원시 결과는 유지하며, 이번 경사 수정의 단발 비용으로 재표기하지 않는다. 과거 session/body가 미보존인 unseeded heap peak 전체의 원인은 여전히 미확정이다.
+
+로컬 근거는 `_local/reports/full3d-fix-20261206/`의 `hpx-slope-migration-complete.log`, `death-slope-validated-continue-report.json`, `bridge-classification-slope-rev2.json`, `physics08-state-probe-slope-rev2.json`, `performance-08-slope-rev2-summary.json/.md`에 있다. 이 담당의 결과는 headless 물리/CPU와 소프트웨어 기능 검수 범위다. 하드웨어 GPU·모바일·정상속도 연출/음향·장기 메모리 및 공개판 전체 수락을 뜻하지 않는다. 전체39개 요청과 최종 배포 상태는 [통합 수정 보고서](WORLD_3D_INTEGRATED_FIX_20261206_REPORT.ko.md)를 따른다.

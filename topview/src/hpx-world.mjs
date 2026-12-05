@@ -10,6 +10,7 @@ const delta=(a,b)=>shift(a,b,-1);
 const dot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z;
 const zero=Object.freeze(point(0,0));
 const toiEpsilon=2e-6;
+const poseContactRevision=2;
 // Ericson's finite triangle regions; pose expansion must use the real feature,
 // rather than extending a nearby trunk face into an infinite plane.
 function closestTriangle(p,{a,ab,ac,vertices:[,b,c]}){
@@ -199,7 +200,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
         u.hpx.deathPose=deathPose(u,u.hpx.velocity,motionEvents.get(u)?.impulse);
         u.hpx.deathPosePending=true;
       }
-      if(u.dead&&u.hpx.poseContactRevision!==1)u.hpx.poseContactPending=true;
+      if(u.dead&&(u.hpx.poseContactRevision??0)<poseContactRevision)u.hpx.poseContactPending=true;
       return u.hpx;
     }
     const position=engine.authoredActorWorld(u);
@@ -325,11 +326,11 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       }
       return;
     }
-    delete body.poseContactPending;body.poseContactRevision=1;
+    delete body.poseContactPending;body.poseContactRevision=poseContactRevision;
     if(!profile(u).invMass)return;
     const context=poseContactContext(u,body.position);
     let contacts=poseContacts(context,body.position);
-    if(!contacts.length)return;
+    if(!contacts.length){delete body.poseContact;return;}
     const originalIds=new Set(contacts.map(c=>c.id)),start={...body.position};
     let iterations=0;
     for(;iterations<16&&contacts.length;iterations++){
@@ -348,8 +349,9 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
             const offset=shift(zero,axis,sign*Math.min(.05,contact.depth+.001)/length);
             let to=shift(body.position,offset),floor;
             if(ground){
-              floor=support(to.x,to.y,body.position.z+.004);
-              if(!floor||floor.surfaceId!==ground.surfaceId||dot(floor.normal,ground.normal)<.985||Math.abs(floor.z-ground.z)>.004)continue;
+              const expected=ground.z+offset.z;
+              floor=support(to.x,to.y,expected+.004);
+              if(!floor||floor.surfaceId!==ground.surfaceId||dot(floor.normal,ground.normal)<.985||Math.abs(floor.z-expected)>.004)continue;
               to={...to,z:floor.z+(body.position.z-ground.z)};
             }
             const travel=delta(to,body.position);
