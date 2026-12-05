@@ -52,8 +52,8 @@ export function spatialEngine(C,space,projection,world) {
     }
     walkRoute(u,to,searchRadius=Infinity){
       const route=space.route(this.walkOrigin(u),to,u.r,flying(u),searchRadius,this.walkOccupancy(u),this.walkClearance?.(u));
-      if(route.length||u.side!==1||!this.worldBodies)return route;
-      const landing=this.worldBodies.safeDrop(u,to);
+      if(route.length||!(u.side===1||u.honroAlly||u.summoned)||!this.worldBodies)return route;
+      const landing=this.worldBodies.safeDrop(u,to)??this.worldBodies.safeHop(u,to);
       return landing?[landing]:route;
     }
     planWalk(u,to){
@@ -256,6 +256,7 @@ export function spatialEngine(C,space,projection,world) {
       const a=this.walkOrigin(u);let path=u.tvPath;
       if(!path?.length){path=this.walkRoute(u,to);u.tvPath=path;}
       const g=path[0];if(!g)return false;
+      if(g.hpxJump)return this.worldBodies.jump(u,g.hpxJump);
       const d=Math.hypot(g.x-a.x,g.y-a.y);
       if(!g.surfaceId){
         if(d<=3){path.shift();return true;}
@@ -380,9 +381,9 @@ export function spatialEngine(C,space,projection,world) {
         u.intent='길목 경계';
         this.finishAction();
       };
-      const first=(b.round+u.id.length)%available.length;
+      const first=available.length?(b.round+u.id.length)%available.length:0;
       const skills=available.slice(first).concat(available.slice(0,first)).slice(0,2);
-      const meleeOnly=skills.every(s=>s.mode.startsWith('beast'));
+      const meleeOnly=skills.length>0&&skills.every(s=>s.mode.startsWith('beast'));
       const range=(C.preferredRange(u)[1]+(meleeOnly?0:90))/this.combat3d.scale;
       if(plan.phase==='approach'){
         const a=this.actorWorld(u),z=this.actorWorld(t);
@@ -390,10 +391,16 @@ export function spatialEngine(C,space,projection,world) {
         if(Math.hypot(a.x-z.x,a.y-z.y)>range&&this.beginWorldEnemyMove(u,t,range,false))plan.phase='move';
       }
       if(plan.phase==='move'){
+        if(u.jumping){u.intent='턱 넘기';return;}
         if(u.moveLeft>3&&u.tvPath?.length&&this.travelToward(u,u.tvPath.at(-1),this.simulationStep)){u.intent='사선 찾기';return;}
         delete u.tvPath;
         plan.phase='aim';
       }
+      if(!plan.checkedSpecial){
+        plan.checkedSpecial=true;
+        if(!u.aiAim&&this.tryEnemySpecialAction(u,t))return;
+      }
+      if(!available.length){u.intent='기력 회복';this.finishAction();return;}
       if(u.aiAim){
         const selected=this.unit(u.aiAim.targetId??u.aiAim.target);
         if(plan.phase!=='resume'&&selected&&!selected.dead&&available.some(s=>s.id===u.aiAim.skill)
@@ -460,9 +467,9 @@ export function spatialEngine(C,space,projection,world) {
       }
       const a=center(u),z=center(t),d=Math.hypot(z.x-a.x,z.y-a.y),v=direction(z.x-a.x,z.y-a.y);
       const available=(u.loadout||[]).map(id=>C.SKILLS[id]).filter(s=>s&&!s.passive&&(this.usesWorldCombat?
-        this.canAfford(s,u,.08)&&this.skillAllowed(s,u)&&!this.cooldownLeft(u,s.id):this.manaCost(s,u)<=u.focus));
-      if(!available.length){u.intent='기력 회복';this.finishAction();return;}
+        !this.enemyEffectSkill(u,s.id)&&this.canAfford(s,u,.08)&&this.skillAllowed(s,u)&&!this.cooldownLeft(u,s.id):this.manaCost(s,u)<=u.focus));
       if(this.usesWorldCombat)return this.worldEnemyAction(u,t,available);
+      if(!available.length){u.intent='기력 회복';this.finishAction();return;}
       const skill=available[(b.round+u.id.length)%available.length],melee=skill.mode.startsWith('beast');
       const blocked=this.usesWorldCombat?null:space.nearest(a,z,3,true,[],true);
       if((d>(melee?u.r+t.r+20:820)||blocked)&&u.moveLeft>3){

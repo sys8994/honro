@@ -8,7 +8,8 @@ import {connectorOverlap, validateWaterfall, waterfallCandidates} from './waterf
 import {autoHydrology, resolveHydrology, trimAutoFall} from './hydrology.mjs';
 import {cteActor} from './editor-actors.mjs';
 import {cteGroundSurface} from './terrain-surface.mjs';
-import {sceneryHulls,sceneryMaterial} from './solid-scenery.mjs';
+import {sceneryHulls} from './solid-scenery.mjs';
+import {hpxMaterials} from '../hpx-parameters.mjs';
 
 export const CTE_SCHEMA = 1;
 export const GROUND_MATERIALS = ['grass', 'path', 'dirt', 'rock'];
@@ -653,10 +654,20 @@ function foundationSamples(rings) {
 }
 
 const sceneryCache=new WeakMap();
-function cachedSceneryHulls(placed,prop,grid){
-  let shapes=sceneryCache.get(placed);
-  if(!shapes){shapes=sceneryHulls(placed,prop,grid);sceneryCache.set(placed,shapes);}
-  return shapes;
+function addScenery(mesh,placed,prop,grid){
+  const {material,support}=prop.physical;
+  for(const [i,rings] of sceneryHulls(placed,prop,grid).entries())
+    addSceneryHull(mesh,placed,material,rings,i,support===true);
+}
+function cachedSceneryFaces(placed,prop,grid){
+  let faces=sceneryCache.get(placed);
+  if(!faces){
+    const mesh=builder();
+    addScenery(mesh,placed,prop,grid);
+    faces=mesh.collision;
+    sceneryCache.set(placed,faces);
+  }
+  return faces;
 }
 
 function addSceneryHull(mesh,p,material,rings,index,topSupport) {
@@ -680,8 +691,9 @@ function addSceneryHull(mesh,p,material,rings,index,topSupport) {
 function resolveCteSupport({vegetationPose,projectileHull,blockingHeights,...row},
   {collision,movement,bounds,playBounds,doodads={}}) {
   const prop=row.kind==='doodad'&&Object.hasOwn(doodads,row.asset)?doodads[row.asset]:undefined;
-  check(!prop?.physical||prop.movement===prop.projectile,row.id,'solid scenery must use the same movement and projectile mask');
-  const isSolid=!!sceneryMaterial(prop);
+  const isSolid=!!prop?.physical;
+  check(!!prop?.movement===isSolid&&!!prop?.projectile===isSolid,row.id,'solid scenery must use the same movement and projectile mask');
+  check(!isSolid||Object.hasOwn(hpxMaterials,prop.physical.material),row.id,'solid scenery needs a registered physical material');
   const terrainDomain=!!prop&&!row.editorBuilding;
   const allowWater=!!prop||row.kind==='unit'&&cteActor(row)?.building===true;
   const limit=terrainDomain?(movement.terrainBounds??collision.bounds??bounds):
@@ -1055,9 +1067,9 @@ export function buildCtePacket(source,doodads={}, {draft=false,cache}={}) {
   }
   for(const p of placements){
     if(!p.blocksProjectile)continue;
-    const prop=doodads[p.asset],material=sceneryMaterial(prop);
-    const shapes=memo?cachedSceneryHulls(p,prop,grid):sceneryHulls(p,prop,grid);
-    for(const [i,rings] of shapes.entries())addSceneryHull(mesh,p,material,rings,i,prop.physical?.support===true);
+    const prop=doodads[p.asset];
+    if(memo)for(const [key,faces] of cachedSceneryFaces(p,prop,grid))mesh.collision.set(key,faces);
+    else addScenery(mesh,p,prop,grid);
   }
   const packet={version:2,cte,metersPerCell:m,bounds,cameraBounds,connectors:[],bridges:[],falls,placements,
     environment,campaign,collision:readFaces(mesh),surfaces:mesh.surfaces,

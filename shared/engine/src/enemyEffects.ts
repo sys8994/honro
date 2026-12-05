@@ -15,6 +15,7 @@ export interface EnemyPush {sourceId:string;attackId:string;remaining:number;dir
 const skillOK=(s:unknown):s is EnemyEffectSkill=>s==='HSH02'||s==='HWD02';
 const live=(u?:Unit)=>!!u&&!u.dead&&u.hp>0&&!u.eaterCapturedBy;
 const hero=(u?:Unit)=>live(u)&&u!.side===0&&!u!.summoned&&!u!.enthrall;
+const effectPoint=(e:Engine,u:Unit):Vec=>({x:u.x,y:u.y-u.h*.45,xyz:e.worldEffectPoint(u)});
 export function enemyEffectEligible(b:Battle,u:Unit,skill:string){return b.honroMonsterEffectsRevision===1&&u.side===1&&live(u)&&skillOK(skill)&&u.honroMonsterEffectSkill===skill;}
 export function releaseEnemySoftBind(u:Unit,grace=1){const bind=u.enemySoftBind;if(!bind)return;if(!u.acted&&bind.started)u.moveLeft=Math.min(u.maxMove*(u.bound>0?.45:1),u.moveLeft+bind.withheld);delete u.enemySoftBind;u.enemyControlGrace=Math.max(u.enemyControlGrace||0,grace);}
 export function clearEnemyEffects(b:Battle){for(const u of b.units){delete u.enemyEffectCast;delete u.enemyEffectRecovery;delete u.enemyEffectCooldown;delete u.enemySoftBind;delete u.enemyPush;delete u.enemyControlGrace;}}
@@ -28,23 +29,24 @@ export function enemyEffectActionCompleted(e:Engine,u?:Unit){
 }
 export function prepareEnemyEffect(e:Engine,u:Unit,skill:string,target:Unit,angle:number,power:number){
  if(!enemyEffectEligible(e.b,u,skill)||!hero(target))return false;
- const b=e.b,hit={x:target.x,y:target.y-target.h*.45};
+ const b=e.b,hit=effectPoint(e,target);
  if(b.honroMonsterReworkRevision===1&&b.units.some(v=>v.enemyEffectCast?.target===target.id||v.honroMonsterWindup?.target===target.id))return false;
  if(b.honroMonsterReworkRevision===1&&b.units.filter(v=>v.enemyEffectCast||v.honroMonsterWindup).length>=2)return false;
  if(!effectLineClear(e,u,hit))return false;
- u.enemyEffectCast={version:1,serial:b.nextId++,skill:skill as EnemyEffectSkill,target:target.id,origin:{x:u.x,y:u.y},angle,power,impact:{x:hit.x,y:hit.y},radius:e.effective(SKILLS[skill],u).radius,direction:target.x>=u.x?1:-1,createdTeamEnd:b.teamEnds[0],seen:false,offered:false,responded:false,wind:b.wind,sceneVersion:b.sceneVersion,offeredIds:[],respondedIds:[]};
+ u.enemyEffectCast={version:1,serial:b.nextId++,skill:skill as EnemyEffectSkill,target:target.id,origin:{x:u.x,y:u.y},angle,power,impact:hit,radius:e.effective(SKILLS[skill],u).radius,direction:target.x>=u.x?1:-1,createdTeamEnd:b.teamEnds[0],seen:false,offered:false,responded:false,wind:b.wind,sceneVersion:b.sceneVersion,offeredIds:[],respondedIds:[]};
  u.enemyEffectCooldown=2;
  u.intent=SKILLS[skill].name+' · 예고';e.message(`${u.name} · ${u.intent}`);e.finishAction();return true;
 }
 /** This ground burst is blocked by every intact terrain polygon, including
  * one-way platforms: their projectile pass-through rule does not permit this
  * effect to jump floors. Both endpoints are body centers, never feet. */
-function effectSegmentClear(b:Battle,from:Vec,to:Vec){
- return !b.terrain.some(t=>!t.broken&&!!segmentTerrain(from,to,t,0));
+function effectSegmentClear(e:Engine,from:Vec,to:Vec){
+ if(from.xyz&&to.xyz)return e.worldEffectLine(from.xyz,to.xyz);
+ return !e.b.terrain.some(t=>!t.broken&&!!segmentTerrain(from,to,t,0));
 }
 function effectLineClear(e:Engine,u:Unit,to:Vec){
- const from={x:u.x,y:u.y-u.h*.45};
- return Math.hypot(to.x-from.x,to.y-from.y)<=1050&&Math.abs(to.y-from.y)<=450&&effectSegmentClear(e.b,from,to);
+ const from=effectPoint(e,u);
+ return Math.hypot(to.x-from.x,to.y-from.y)<=1050&&Math.abs(to.y-from.y)<=450&&effectSegmentClear(e,from,to);
 }
 /** Only an already-budgeted enemy action may release a prepared attack. */
 export function resolveEnemyEffect(e:Engine,u:Unit){
@@ -64,7 +66,9 @@ export function resolveEnemyEffect(e:Engine,u:Unit){
  e.emit('sound',{name:'hit'});
  for(const v of b.units){
   if(!enemyEffectEligible(b,u,c.skill))break;
-  if(!hero(v)||v.stunnedRound===b.round||!c.respondedIds.includes(v.id)||!effectLineClear(e,u,{x:v.x,y:v.y-v.h*.45})||!effectSegmentClear(b,c.impact,{x:v.x,y:v.y-v.h*.45}))continue;
+  if(!hero(v)||v.stunnedRound===b.round||!c.respondedIds.includes(v.id))continue;
+  const at=effectPoint(e,v);
+  if(!effectLineClear(e,u,at)||!effectSegmentClear(e,c.impact,at))continue;
   const d=Math.hypot(v.x-p.x,v.y-v.h*.45-p.y);if(d>=c.radius+v.r)continue;
   // All splash victims had a response; the named target alone receives control.
   p.enemyEffectAttack={id:`${b.session||'battle'}:${c.serial}`,sourceId:u.id,target:c.target,skill:c.skill,direction:c.direction,
@@ -127,7 +131,8 @@ export function tickEnemyEffects(e:Engine,dt:number){
 export function validateEnemyEffects(b:Battle){
  const n=(x:unknown,min=0,max=1e9)=>typeof x==='number'&&Number.isFinite(x)&&x>=min&&x<=max;
  const id=(s:unknown)=>typeof s==='string'&&s.length>0&&s.length<=150;
- const vec=(v:any)=>v&&n(v.x,-200,b.width+200)&&n(v.y,-1800,b.height+200);
+ const vec=(v:any)=>v&&n(v.x,-200,b.width+200)&&n(v.y,-1800,b.height+200)&&
+  (!v.xyz||[v.xyz.x,v.xyz.y,v.xyz.z].every(v=>n(v,-10000,10000)));
  if(b.honroMonsterEffectsRevision!==1){delete b.honroMonsterEffectsRevision;clearEnemyEffects(b);for(const p of b.projectiles){delete p.enemyEffectAttack;delete p.enemyEffectWind;}return;}
  let repaired=false;
  for(const u of b.units){

@@ -53,7 +53,7 @@ export function attackProfile(id) {
   return profile;
 }
 
-export function attackImpulse({skill,attack:p,source,unitAt,ownerAt,blast,rank=1,reach}) {
+export function attackImpulse({skill,attack:p,source,unitAt,ownerAt,blast,rank=1,reach,distance}) {
   let profile=attackProfile(skill),factor=1;
   const mode=p?.mode;
   const childCount=p?.hpxChildCount??1;
@@ -107,8 +107,8 @@ export function attackImpulse({skill,attack:p,source,unitAt,ownerAt,blast,rank=1
     direction=fromTo(origin,unitAt);
     const radius=source?.hpxPanel?.reach??blast?.radius??reach;
     if(!(radius>0))return null;
-    const distance=source?.hpxPanel?.distance??blast?.distance??Math.hypot(unitAt.x-center.x,unitAt.y-center.y,unitAt.z-center.z);
-    factor*=Math.max(0,1-distance/radius);
+    const separation=source?.hpxPanel?.distance??blast?.distance??(Number.isFinite(distance)?distance:Math.hypot(unitAt.x-center.x,unitAt.y-center.y,unitAt.z-center.z));
+    factor*=Math.max(0,1-separation/radius);
     if(!Math.hypot(direction.x,direction.y,direction.z)&&velocity)direction=velocity;
   }
   const multiplier=1+.025*Math.max(0,Math.min(8,rank)-1);

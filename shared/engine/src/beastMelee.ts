@@ -20,6 +20,8 @@ export function beastLaneClear(e:Engine,u:Unit,t:Unit){
 // target's painted chest is further up the screen, not further along the trail.
 function groundGap(u:Unit,t:Unit){return Math.hypot(t.x-u.x,(t.y-t.h*.5)-(u.y-u.h*.5));}
 export function beastContact(e:Engine,u:Unit,t:Unit){
+ const worldGap=e.spatialBeastGap(u,t);
+ if(worldGap!==undefined)return !t.dead&&t.hp>0&&!t.eaterCapturedBy&&e.grounded(u)&&worldGap<=beastReach(u)&&beastLaneClear(e,u,t);
  if((e.b as any).honroTopview)return !t.dead&&t.hp>0&&!t.eaterCapturedBy&&e.grounded(u)&&groundGap(u,t)<=u.r+t.r+beastReach(u)&&beastLaneClear(e,u,t);
  if(t.dead||t.hp<=0||t.eaterCapturedBy||Math.abs(t.y-u.y)>45||!e.grounded(u))return false;
  const facing=u.facing||1,dx=(t.x-u.x)*facing;
@@ -37,21 +39,32 @@ export function tickBeasts(e:Engine,dt:number){
  for(const u of e.b.units){const a=u.beastAction;if(!a)continue;
   if(u.dead||u.hp<=0||u.eaterCapturedBy||!beastKind(u)||e.b.phase!=='flight'||e.b.active!==u.id){delete u.beastAction;continue;}
   a.elapsed+=dt;u.facing=a.facing;
+  if(e.usesWorldPhysics){
+   if(a.lastPosition)a.travel=Math.min(beastTravelCap(u),a.travel+Math.hypot(u.x-a.lastPosition.x,u.y-a.lastPosition.y));
+   a.lastPosition={x:u.x,y:u.y};
+  }
   const t=e.unit(a.target),active=a.elapsed>=.42&&a.elapsed<.64;
   if(active){
    u.intent=a.skill==='HBM01'?'깨물기':a.skill==='HBM02'?'돌진':'뿔 받기';
    if(t&&!a.struck&&e.grounded(u)){
-    const gap=(e.b as any).honroTopview?groundGap(u,t):(t.x-u.x)*a.facing;
-    const cap=beastTravelCap(u),remaining=Math.min(cap-a.travel,Math.max(0,gap-u.r-t.r));
+    const worldGap=e.spatialBeastGap(u,t);
+    const gap=worldGap??((e.b as any).honroTopview?groundGap(u,t):(t.x-u.x)*a.facing);
+    const cap=beastTravelCap(u),remaining=Math.min(cap-a.travel,Math.max(0,gap-(worldGap===undefined?u.r+t.r:beastReach(u)*.5)));
     const before=u.x,beforeY=u.y,speed=u.walkSpeed;
     u.walkSpeed=Math.max(speed,beastKind(u)==='boar'?380:240);
     // walkTerrain sweeps walls, respects flight reservations, supports and the existing budget.
-    if(remaining>0&&u.moveLeft>0)e.walk(u,a.facing,Math.min(dt,remaining/u.walkSpeed),true);
-    u.walkSpeed=speed;a.travel+=(e.b as any).honroTopview?Math.hypot(u.x-before,u.y-beforeY):Math.abs(u.x-before);
+    if(remaining>0&&u.moveLeft>0){
+     const duration=Math.min(dt,remaining/u.walkSpeed);
+     if(e.usesWorldPhysics)e.driveWorldBeast(u,t,duration);
+     else e.walk(u,a.facing,duration,true);
+    }
+    u.walkSpeed=speed;
+    if(!e.usesWorldPhysics)a.travel+=(e.b as any).honroTopview?Math.hypot(u.x-before,u.y-beforeY):Math.abs(u.x-before);
     if(beastContact(e,u,t)&&e.attackAllows(t,u.id)){
      a.struck=true;
      const p={attackSide:a.attackSide,damageRoll:a.damageRoll,skill:a.skill,owner:u.id,side:u.side,shot:a.shot,skillRank:u.ranks[a.skill]||1,vx:a.facing,vy:0,launchX:u.x,launchY:u.y,damage:a.damage} as Projectile;
-     e.hurt(t,a.damage,u.id,true,p,{x:u.x,y:u.y-u.h*.55});
+     const source={x:u.x,y:u.y-u.h*.55,hpxDistance:worldGap};
+     e.hurt(t,a.damage,u.id,true,p,source);
      e.fx('spark',u.x+a.facing*u.r,u.y-u.h*.55,'#c3b995',18);e.emit('sound',{name:'impact'});
     }
    }

@@ -6,10 +6,38 @@ import {buildCtePacket,cliffAttachmentAt,serializeCteMap,loadCteMap,previewCteFl
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {createCteMovement} from '../src/cte/movement.mjs';
 import {remapCliffAttachment,vegetationRandom,vegetationVariation} from '../src/cte/vegetation.mjs';
+import {hpxMaterials} from '../src/hpx-parameters.mjs';
 
 const catalog=JSON.parse(await readFile(new URL('../editable/terrain/doodads.json',import.meta.url)));
 const plant=(id,asset,x,y,values={})=>({id,kind:'doodad',asset,x,y,surfaceId:'ground',...values});
 const gridMap=()=>createMap({width:10,height:10,cellMeters:1});
+
+test('the scenery registry bakes every solid into the same movement and projectile hull',()=>{
+  for(const [asset,spec] of Object.entries(catalog)){
+    assert.equal(!!spec.movement,!!spec.projectile,asset);
+    assert.equal(!!spec.movement,!!spec.physical,asset);
+    if(!spec.physical)continue;
+    assert.ok(hpxMaterials[spec.physical.material],asset);
+    for(const rotation of [0,1.1]){
+      const cliff=asset==='rim-schist';
+      const source=cliff?wall():createMap({width:24,height:24,cellMeters:1});
+      source.entities.push(plant(asset,asset,cliff?6:12,cliff?4.53:12,{rotation}));
+      const packet=buildCtePacket(source,catalog),placement=packet.placements[0];
+      assert.equal(placement.blocksMovement,true,asset);
+      assert.equal(placement.blocksProjectile,true,asset);
+      const groups=packet.collision.surfaces.filter(row=>row.id===asset);
+      assert.ok(groups.length&&groups.every(row=>row.material===spec.physical.material),asset);
+      assert.equal(groups.some(row=>row.landable),!!spec.physical.support,asset);
+      const [x0,y0,z0,x1,y1,z1,x2,y2,z2]=groups[0].points;
+      const [ax,ay,az]=[x1-x0,y1-y0,z1-z0], [bx,by,bz]=[x2-x0,y2-y0,z2-z0];
+      const at={x:(x0+x1+x2)/3,y:(y0+y1+y2)/3,z:(z0+z1+z2)/3};
+      const [nx,ny,nz]=[ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx];
+      const d=.02/Math.hypot(nx,ny,nz),offset=t=>({x:at.x+nx*t,y:at.y+ny*t,z:at.z+nz*t});
+      const collision=buildWorldCollision(packet);
+      assert.equal(collision.sweep(offset(d),offset(-d),0,face=>face.id===asset)?.id,asset);
+    }
+  }
+});
 
 function wall() {
   const map=gridMap();
@@ -63,6 +91,26 @@ test('adaptive roots use the submerged terrain, while movement retains the 0.5m 
   assert.deepEqual(packet.placements[0].vegetationPose.normal,{x:0,y:0,z:1});
   const movement=createCteMovement(packet,buildWorldCollision(packet));
   assert.match(movement.standIssue(movement.surfaceAt(4,5),.25),/water exceeds the walk depth/);
+});
+
+test('a transformed wood branch blocks sweeps from both sides above its walkable shade',()=>{
+  const map=gridMap();
+  map.entities.push(plant('pine','pine_a',5,5,{trunkExtension:1.25,scale:1.6,rotation:1.2}));
+  const packet=buildCtePacket(map,catalog),collision=buildWorldCollision(packet);
+  const branch=packet.collision.surfaces.find(s=>s.surfaceId==='pine/solid/2');
+  const points=branch.points;
+  const at=axis=>points.filter((_,i)=>i%3===axis);
+  const ys=at(1),xs=at(0),zs=at(2);
+  const y=(Math.min(...ys)+Math.max(...ys))*.5;
+  const start=Math.min(...xs)-.2,end=Math.max(...xs)+.2;
+  const heights=Array.from({length:80},(_,i)=>Math.min(...zs)+(Math.max(...zs)-Math.min(...zs))*i/80);
+  const accepts=f=>f.surfaceId===branch.surfaceId;
+  const height=heights.find(z=>collision.sweep({x:start,y,z},{x:end,y,z},0,accepts));
+  assert.ok(Number.isFinite(height));
+  assert.equal(collision.sweep({x:end,y,z:height},{x:start,y,z:height},0,accepts).material,'wood');
+  const movement=createCteMovement(packet,collision),floor=movement.surfaceAt((start+end)/2,y);
+  assert.ok(movement.canStand(floor,.18));
+  assert.equal(collision.sweep({x:start,y,z:height+3},{x:end,y,z:height+3},0,accepts),undefined);
 });
 
 test('cliff anchor stays on the exposed face and keeps separate physical heights across edits',()=>{

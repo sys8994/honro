@@ -1,4 +1,4 @@
-import {actorPhysicalProfile,frictionAt,HPX_REVISION} from './hpx-parameters.mjs';
+import {actorPhysicalProfile,frictionAt,HPX_GRAVITY,HPX_REVISION} from './hpx-parameters.mjs';
 import {advanceBodyPlan,applyBodyImpulse,bodyPlanOffset,contactImpulse,finishBodyStep,impactDamage,jumpBody,makeBody,planBody,staticBodyContact} from './hpx-body.mjs';
 import {playBoundaryExit} from './cte/movement.mjs';
 
@@ -83,6 +83,9 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
   function flyTo(u,goal){
     const body=get(u),from=body.position;
     if(u.dead||!profile(u).invMass)return false;
+    if(body.rejectedTarget?.round===engine.b.round&&speed(delta(body.rejectedTarget,goal))<.05)
+      return speed(delta(body.target??from,from))>.04||speed(body.velocity)>.08;
+    body.requestedTarget={...goal};
     const hit=sweepActor(engine.actorShape(u,from),from,goal);
     const target=hit?shift(from,delta(goal,from),Math.max(0,hit.t-.02/Math.max(.02,speed(delta(goal,from))))):goal;
     if(!body.target||speed(delta(body.target,target))>.01){body.target={...target};body.quiet=0;}
@@ -108,7 +111,10 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
         // side, overhead and deck underside contacts with the full body.
         const contact=engine.sweepTerrain(shift(from,shiftBy),shift(to,shiftBy),radius,face=>
           solid(face)&&!(face.landable&&face.n.z>0&&face.min.z<=from.z+offset));
-        if(contact&&(!result||contact.t<result.t))result=contact;
+        if(contact&&(!result||contact.t<result.t)){
+          const overlap=contact.t===0&&contact.point?Math.max(0,radius-speed(delta(contact,contact.point))):0;
+          result={...contact,...delta(contact,shiftBy),overlap};
+        }
       }
     }
     return result;
@@ -245,20 +251,23 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     world.movement.waterDepth(floor)>world.movement.waterDepthLimit+.002;
 
   function driftSafe(row,rows,dt){
-    const {u,body,geometry,shape,velocity,target}=row,p=body.position,v=body.velocity;
+    const {u,body,geometry,extent,velocity,target}=row,p=body.position,v=body.velocity;
     if(!body.ground&&(!target||speed(delta(p,target))>.04))return false;
     const a=shift(point(0,0),delta(v,velocity),1/dt);
     const prediction=shift(shift(p,v,1.25),a,1.25**2*.5);
     const heading=delta(prediction,p),span=Math.hypot(heading.x,heading.y);
     const feet=body.ground;
+    const margin=.5+extent;
+    if(bounds&&(p.x-margin<bounds[0]||p.x+margin>bounds[2]||p.y-margin<bounds[1]||p.y+margin>bounds[3]))return false;
     if(feet){
-      const margin=.5+shape.radius;
       const radius=span+margin;
+      const from={...p,z:p.z+.045};
       for(let i=0;i<8;i++){
         const angle=i*Math.PI*.25,dx=radius*Math.cos(angle),dy=radius*Math.sin(angle);
         const z=p.z-(feet.normal.x*dx+feet.normal.y*dy)/feet.normal.z;
         const floor=support(p.x+dx,p.y+dy,z+.10);
         if(!floor||floor.surfaceId!==feet.surfaceId||Math.abs(z-floor.z)>.08||isDeep(floor))return false;
+        if(geometry.sweep(from,{...floor,z:floor.z+.045}))return false;
       }
     }
     const from=feet?shift(p,point(0,0,.04)):p;
@@ -266,7 +275,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     if(geometry.sweep(from,to))return false;
     return u.dead||!rows.some(other=>other!==row&&!other.u.dead&&
       Math.abs(p.z-other.body.position.z)<1.4&&Math.hypot(p.x-other.body.position.x,p.y-other.body.position.y)
-        <shape.radius+other.shape.radius+span+.5);
+        <extent+other.extent+span+.5);
   }
 
   function settleMotion(row,rows,dt){
@@ -280,6 +289,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
         const at=body.position,hit=geometry.sweep(at,target);
         const point=hit?shift(at,delta(target,at),Math.max(0,hit.t-.04)):at;
         Object.assign(target,point);
+        if(body.requestedTarget)body.rejectedTarget={...body.requestedTarget,round:engine.b.round};
         body.recovery='flight-target';
       }else if(input||body.pull){
         if(body.pull)body.pull.left=0;
@@ -470,11 +480,15 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     const canonical=.35*scale/(u.side===0&&!u.summoned?1.5:1);
     return C.gearJumpCost(engine.b,u,canonical);
   };
-  function jump(u) {
+  function jump(u,edge) {
     if(absent(u)||u.dead||u.airborne||u.meleeFollow==='ready'||u.equipmentState?.motion)return false;
     const body=get(u),prop=profile(u);
-    const cost=jumpCost(u);
+    const cost=jumpCost(u)+(edge?.stride??0);
     if(u.moveLeft<cost||!jumpBody(body,prop))return false;
+    if(edge){
+      body.velocity={...body.velocity,x:edge.x,y:edge.y};
+      engine.face(u,edge.x,edge.y);
+    }
     u.moveLeft-=cost;
     u.jumping=true;
     u.landing=0;
@@ -485,6 +499,47 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     engine.emit('sound',{name:'jump'});
     engine.emit('save');
     return true;
+  }
+
+  function safeHop(u,goal){
+    if(!world.movement||u.dead||u.fixed||u.summonFloating||flightActive(u))return null;
+    const body=get(u),from=body.position,prop=profile(u);
+    if(!body.ground||body.recoil>0||!prop.height)return null;
+    const q=engine.combat3d.toWorld(goal.x,goal.y);
+    const floor=world.movement.surfaceAt(q.x,q.y,from.z+.65,goal.surfaceId);
+    if(!floor||isDeep(floor)||routeHazard(u,from)(floor))return null;
+    const rise=floor.z-from.z,dist=Math.hypot(q.x-from.x,q.y-from.y);
+    const shape=engine.actorShape(u,from);
+    if(rise<.12||rise>prop.height*.62||dist<shape.radius||dist>1.7)return null;
+    const vertical=Math.sqrt(2*HPX_GRAVITY*prop.height);
+    const time=(vertical+Math.sqrt(vertical**2-2*HPX_GRAVITY*rise))/HPX_GRAVITY;
+    const velocity=point((q.x-from.x)/time,(q.y-from.y)/time,vertical);
+    // The horizontal takeoff impulse is bounded by the actor's own drive and grip.
+    const [,kinetic]=frictionAt(floor,prop.grip),[traction]=frictionAt(body.ground,prop.grip);
+    const change=Math.hypot(velocity.x-body.velocity.x,velocity.y-body.velocity.y);
+    if(change>Math.min(prop.accel,traction*HPX_GRAVITY)*.25)return null;
+    const stop=speed(point(velocity.x,velocity.y))**2/(2*HPX_GRAVITY*kinetic);
+    const stride=(dist+stop)*scale;
+    if(u.moveLeft<jumpCost(u)+stride)return null;
+    const end=shift(floor,velocity,stop*time/dist),land=support(end.x,end.y,floor.z+.12);
+    if(!land||land.surfaceId!==floor.surfaceId||Math.abs(land.z-floor.z)>.12||isDeep(land))return null;
+    const actors=engine.b.units.filter(v=>v!==u&&!v.dead&&!absent(v)).map(v=>engine.actorShape(v,get(v).position));
+    const count=Math.ceil(time/(engine.simulationStep??1/30));
+    let previous=from;
+    for(let i=1;i<=count;i++){
+      const t=time*i/count,next=shift(shift(from,velocity,t),point(0,0,-HPX_GRAVITY),t*t*.5);
+      const hit=sweepActor(shape,previous,next);
+      if(hit&&(i!==count||hit.normal.z<.5||hit.surfaceId!==floor.surfaceId))return null;
+      if(actors.some(other=>sweepCapsule(shift(previous,point(0,0,shape.radius)),
+        shift(next,point(0,0,shape.radius)),other,shape.radius)||
+        sweepCapsule(shift(previous,point(0,0,shape.high-from.z)),
+          shift(next,point(0,0,shape.high-from.z)),other,shape.radius)))return null;
+      previous=next;
+    }
+    if(sweepActor(shape,shift(floor,point(0,0,.04)),shift(land,point(0,0,.04)))||
+      !world.movement.canStand(land,shape.radius,undefined,true,undefined,false,
+        {bodyHeight:shape.high-from.z+shape.radius,bodyRadius:shape.radius}))return null;
+    return {...toLegacy(floor,floor),hpxJump:{x:velocity.x,y:velocity.y,stride}};
   }
 
   function busy() {
@@ -607,7 +662,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     }
   }
 
-  return {get,place,flyTo,advance,jump,jumpCost,orderMotion,busy,profile,routeHazard,pull,shiftTo,safeDrop,sweepActor,rushContact,rushPose,landRush,merge,split,
+  return {get,place,flyTo,advance,jump,jumpCost,orderMotion,busy,profile,routeHazard,pull,shiftTo,safeDrop,safeHop,sweepActor,rushContact,rushPose,landRush,merge,split,
     impulse(u,j,cause){
       if(absent(u)||speed(j)===0)return;
       if(u.equipmentState){delete u.equipmentState.motion;delete u.equipmentState.landingRetreat;}

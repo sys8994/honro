@@ -1064,7 +1064,20 @@ export class Engine {
     detonateIceGourd(){return detonateIceGourd(this);}
     projectileDamage(p?:Projectile){return !!p&&Number.isFinite(p.id)&&!p.body&&p.mode!=='stake';}
     resolvedHit(_u:Unit,_owner:string,_skill:string,_direct:boolean,_attack?:Partial<Projectile>,_source?:Vec){}
-    hurt(u:Unit,amount:number,owner:string,direct=false,p?:Projectile,source?:Vec,damageSource:'normal'|'salheun'|'environment'|'eaterTransfer'='normal',damageSkill?:string,provenance?:Partial<Projectile>){u=monsterRedirect(this,u,owner);const origin=p||provenance,skill=origin?.skill||damageSkill||this.audioContext?.skill||(this.unit(owner)?.summoned?(this.unit(owner) as any).honroReportSkill:'')||'';return this.audioScope(owner,skill,origin?.shot??this.b.shot,()=>{const before=u.hp+u.shield;this.applyHit(u,amount,owner,direct,p,source,damageSource,damageSkill,provenance);if(damageSource==='normal'&&u.hp+u.shield<before){this.resolvedHit(u,owner,skill,direct,origin,source);this.skillSound('hit',owner,skill,origin?.shot,u.id,!!origin?.autonomous);}if(before>0&&u.dead&&u.summoned)this.skillSound('depart',u.summonOwner,(u as any).honroReportSkill,undefined,u.id);},!!origin?.autonomous);}
+    hurt(u:Unit,amount:number,owner:string,direct=false,p?:Projectile,source?:Vec,damageSource:'normal'|'salheun'|'environment'|'eaterTransfer'='normal',damageSkill?:string,provenance?:Partial<Projectile>){
+        u=monsterRedirect(this,u,owner);
+        const origin=p||provenance;
+        const skill=origin?.skill||damageSkill||this.audioContext?.skill||(this.unit(owner)?.summoned?(this.unit(owner) as any).honroReportSkill:'')||'';
+        return this.audioScope(owner,skill,origin?.shot??this.b.shot,()=>{
+            const before=u.hp+u.shield,hp=u.hp;
+            this.applyHit(u,amount,owner,direct,p,source,damageSource,damageSkill,provenance);
+            if(damageSource==='normal'&&u.hp+u.shield<before){
+                if(!origin?.enemyEffectAttack||u.hp<hp)this.resolvedHit(u,owner,skill,direct,origin,source);
+                this.skillSound('hit',owner,skill,origin?.shot,u.id,!!origin?.autonomous);
+            }
+            if(before>0&&u.dead&&u.summoned)this.skillSound('depart',u.summonOwner,(u as any).honroReportSkill,undefined,u.id);
+        },!!origin?.autonomous);
+    }
     private applyHit(u: Unit, amount: number, owner: string, direct = false, p?: Projectile, source?: Vec,damageSource:'normal'|'salheun'|'environment'|'eaterTransfer'='normal',damageSkill?:string, provenance?:Partial<Projectile>) {
         if (u.dead || amount <= 0 || (damageSource!=='eaterTransfer'&&!this.attackAllows(u,owner,p||provenance)))
             return;
@@ -1420,7 +1433,7 @@ export class Engine {
                     if(!this.usesWorldPhysics)this.impulse(e, Math.sign(e.x - p.x || u.facing) * (p.mode === 'quake' ? 340 : 150), -105,p);
                 }
         }
-        if(equippedRank(u,'SP01')){const rank=equippedRank(u,'SP01'),reach=p.blast+65+rank*25;for(const e of this.actors(1))if(Math.hypot(e.x-p.x,e.y-e.h*.5-impactY)<reach){this.impulse(e,Math.sign(p.x-e.x)*(100+rank*40),-90);}this.fx('ring',p.x,impactY,'#d6c4a6',reach);}
+        if(!this.usesWorldPhysics&&equippedRank(u,'SP01')){const rank=equippedRank(u,'SP01'),reach=p.blast+65+rank*25;for(const e of this.actors(1))if(Math.hypot(e.x-p.x,e.y-e.h*.5-impactY)<reach){this.impulse(e,Math.sign(p.x-e.x)*(100+rank*40),-90);}this.fx('ring',p.x,impactY,'#d6c4a6',reach);}
         if (!this.usesWorldPhysics&&p.mode === 'quake')
             for (const e of this.b.units)
                 if (e.id !== u.id && !e.dead && this.attackAllows(e,p.owner,p) && dist({ x: e.x, y: e.y - e.h * .5 }, { x: p.x, y: impactY }) < p.blast + 20)
@@ -1440,9 +1453,11 @@ export class Engine {
         }
         if (p.mode === 'recall') {
             this.fx('line', u.x, u.y - u.h / 2, '#dacafa', 40);
-            u.x = p.returnX;
-            const sf = this.surface(u.x, p.returnY - 20, this.b.height + 100);
-            u.y = sf ? sf.y : p.returnY;
+            if(!this.placeWorldActor(u,{x:p.returnX,y:p.returnY,xyz:p.launchXYZ},true)){
+                u.x = p.returnX;
+                const sf = this.surface(u.x, p.returnY - 20, this.b.height + 100);
+                u.y = sf ? sf.y : p.returnY;
+            }
             this.fx('rune', u.x, u.y, '#dacafa', 60);
         }
         if (u.y > this.b.height + 30)
@@ -2365,8 +2380,12 @@ export class Engine {
     worldMotionPull(_u:Unit,_target:Unit,_attack:Projectile){return false;}
     driveWorldFlight(_u:Unit,_target:Vec,_dt:number){return false;}
     driveWorldGear(_u:Unit,_target:Vec,_dt:number){return false;}
+    driveWorldBeast(_u:Unit,_target:Unit,_dt:number){return false;}
+    spatialBeastGap(_u:Unit,_target:Unit):number|undefined{return undefined;}
     worldPatternImpulse(_u:Unit,_source:Unit,_kind:string,_inward:boolean){return false;}
-    worldPatternStride(_u:Unit,_dir:number,_distance:number){return 0;}
+    worldPatternStride(_u:Unit,_dir:number|Vec,_distance:number){return 0;}
+    worldEffectPoint(_u:Unit):Vec['xyz']{return undefined;}
+    worldEffectLine(_from:NonNullable<Vec['xyz']>,_to:NonNullable<Vec['xyz']>,_lob=false){return true;}
     worldStakeImpact(_u:Unit,_p:Projectile,_z:NonNullable<Battle['stakes']>[number],_radius:number){return false;}
     mergeWorldBodies(_u:Unit,_parts:Unit[]){}
     splitWorldBodies(_u:Unit,_parts:Unit[]){}
@@ -2807,6 +2826,16 @@ export class Engine {
         else
             u.intent = ENEMIES[u.role]?.intent || '대기';
     } }
+    enemyEffectSkill(u:Unit,skill:string){return enemyEffectEligible(this.b,u,skill);}
+    tryEnemySpecialAction(u:Unit,target:Unit){
+        const b=this.b,pilot=u.honroMonsterEffectSkill;
+        if(pilot&&this.enemyEffectSkill(u,pilot)&&!(u.enemyEffectCooldown||0)&&prepareEnemyEffect(this,u,pilot,target,target.x>=u.x?35:145,.5))return true;
+        if(beginKeeperRitual(this,u,target))return true;
+        if(b.honroMonsterReworkRevision!==1||!(u.honroMonsterPattern||u.honroMonsterVariant))return false;
+        const specialTarget=target.side===0&&!target.summoned?target:this.heroesAlive()
+            .slice().sort((a,c)=>Math.hypot(u.x-a.x,u.y-a.y)-Math.hypot(u.x-c.x,u.y-c.y))[0];
+        return !!specialTarget&&prepareMonsterPattern(this,u,specialTarget);
+    }
     enemyAction(){
         const b=this.b,u=this.active;
         if((u||b.queue.length>0)&&(this.unavailableActor(u)||u?.summonKind==='eater')){
@@ -2848,14 +2877,7 @@ export class Engine {
         }
         // All decisions below use the position reached by walking/jumping, not a planned position.
         target=monsterPriorityTarget(this,u)||targetFor(this,u)||target;
-        const pilot=u.honroMonsterEffectSkill;
-        if(pilot&&enemyEffectEligible(b,u,pilot)&&!(u.enemyEffectCooldown||0)&&prepareEnemyEffect(this,u,pilot,target,target.x>=u.x?35:145,.5))return;
-        if(beginKeeperRitual(this,u,target))return;
-        if(b.honroMonsterReworkRevision===1&&(u.honroMonsterPattern||u.honroMonsterVariant)){
-            const specialTarget=target.side===0&&!target.summoned?target:this.heroesAlive()
-                .slice().sort((a,c)=>Math.hypot(u.x-a.x,u.y-a.y)-Math.hypot(u.x-c.x,u.y-c.y))[0];
-            if(specialTarget&&prepareMonsterPattern(this,u,specialTarget))return;
-        }
+        if(this.tryEnemySpecialAction(u,target))return;
         if(beastKind(u)){
             const sk=SKILLS[u.loadout[0]];
             const distance=Math.abs(target.x-u.x)-u.r-target.r;

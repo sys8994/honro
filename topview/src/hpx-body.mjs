@@ -22,10 +22,9 @@ export function applyBodyImpulse(body,profile,impulse,cause) {
   if(!profile.invMass||magnitude<=epsilon)return;
   body.velocity=add(body.velocity,impulse,profile.invMass);
   if(body.ground&&Math.abs(dot(body.velocity,body.ground.normal))>epsilon)body.ground=null;
-  body.recoil=.16;
+  if(!body.dead)body.recoil=.16;
   body.quiet=0;
   body.passive=false;
-  body.drift=0;
   body.window=[];
   if(cause)body.cause=cause;
 }
@@ -36,7 +35,6 @@ export function jumpBody(body,profile) {
   body.ground=null;
   body.quiet=0;
   body.passive=false;
-  body.drift=0;
   body.window=[];
   return true;
 }
@@ -145,7 +143,7 @@ export function advanceBodyPlan(body,plan,dt) {
 export function staticBodyContact(body,profile,world,hit,separate=true) {
   const response=contactImpulse(body.velocity,zero(),hit.normal,profile.invMass);
   const sustained=body.ground&&body.ground.surfaceId===hit.surfaceId&&dot(body.ground.normal,hit.normal)>.985;
-  if(separate)body.position=add(body.position,hit.normal,skin);
+  if(separate)body.position=add(body.position,hit.normal,skin+Math.min(.05,hit.overlap??0));
   if(response)body.velocity=response.a;
   if(hit.normal.z>.1){
     const p=body.position,floor=world.support(p.x,p.y,p.z+skin*4);
@@ -175,8 +173,6 @@ export function finishBodyStep(body,profile,world,dt,initial,previousVelocity,{i
   body.recent={time,travel,rate:maxRate,accel:maxAccel};
   const slow=rate<=.08&&travel<=.02+epsilon;
   body.quiet=steady&&slow&&!intent?body.quiet+dt:0;
-  const drift=(normal||steady)&&!intent&&time>=.25-epsilon&&maxRate<=.12&&travel<=.03&&maxAccel<=.15;
-  body.drift=drift?(body.drift??0)+dt:0;
   if(body.quiet>=.25){
     if(held&&rate<=epsilon)body.velocity=zero();
     if(body.recoil===0)delete body.cause;

@@ -58,13 +58,15 @@ const enemy=(u?:Unit):u is Unit=>live(u)&&u.side===1&&!u.enthrall;
 const hero=(u?:Unit):u is Unit=>live(u)&&u.side===0&&!u.summoned&&!u.enthrall;
 const fresh=(b:Battle)=>b.honroMonsterReworkRevision===1;
 const state=(u:Unit):MonsterState=>u.honroMonsterState??={};
-const center=(u:Unit)=>({x:u.x,y:u.y-u.h*.44});
+const center=(u:Unit,e?:Engine):Vec=>({x:u.x,y:u.y-u.h*.44,xyz:e?.worldEffectPoint(u)});
 // Great darkness (stage 46): its slam reaches only the shade zone around its feet.
 export const darknessZone=(u:Unit)=>380+100*(((u as any).honroMonsterGrowth||1)-1);
 const distance=(p:Vec,q:Vec)=>Math.hypot(p.x-q.x,p.y-q.y);
 const validKind=(k?:string):k is MonsterPatternKind=>!!k&&Object.hasOwn(rules,k);
-const clear=(e:Engine,a:Vec,b:Vec)=>!e.collisionTerrain(a,b,0).some(t=>!t.broken&&!!segmentTerrain(a,b,t,0));
+const clear=(e:Engine,a:Vec,b:Vec)=>a.xyz&&b.xyz?e.worldEffectLine(a.xyz,b.xyz):
+ !e.collisionTerrain(a,b,0).some(t=>!t.broken&&!!segmentTerrain(a,b,t,0));
 function trajectoryClear(e:Engine,a:Vec,b:Vec,lob:boolean){
+ if(a.xyz&&b.xyz)return e.worldEffectLine(a.xyz,b.xyz,lob);
  if(clear(e,a,b))return true;
  if(!lob)return false;
  const rise=Math.min(170,Math.abs(b.x-a.x)*.22);
@@ -93,8 +95,8 @@ function laneDistance(p:Vec,a:Vec,b:Vec){
  const t=length?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/length)):0;
  return Math.hypot(a.x+t*dx-p.x,a.y+t*dy-p.y);
 }
-function groundShift(e:Engine,u:Unit,dir:number,amount:number,stayDry=true){
- if(e.usesWorldPhysics)return e.worldPatternStride(u,dir,amount);
+function groundShift(e:Engine,u:Unit,dir:number,amount:number,stayDry=true,direction?:Vec){
+ if(e.usesWorldPhysics)return e.worldPatternStride(u,direction??dir,amount);
  if(u.fixed||u.airborne||u.jumping||u.summonFloating||!e.grounded(u))return 0;
  let travelled=0;
  while(travelled<amount){
@@ -321,7 +323,7 @@ function prepareDarkness(e:Engine,u:Unit){
  const t=darkTarget(e,u);if(!t)return false;
  const g=u.honroMonsterGrowth||1,near=Math.abs(t.x-u.x)<=darknessZone(u)+t.r,dir=t.x>=u.x?1:-1;
  const heroes=e.b.units.filter(hero),mean=heroes.reduce((n,v)=>n+v.maxHp,0)/Math.max(1,heroes.length);
- const label=near?'그림자 강타':'그림자 손아귀',impact=center(t);
+ const label=near?'그림자 강타':'그림자 손아귀',impact=center(t,e);
  u.honroMonsterWindup={serial:e.b.nextId++,kind:'eoduksini',target:t.id,label,shape:'area',origin:{x:u.x,y:u.y-60},impact,
   radius:near?240*(1+(g-1)*.35):165+25*(g-1),direction:dir,damage:Math.round(mean*(near?.34:.24)*(1+(g-1)*.15)),
   offered:[],answered:[],seen:false,teamEnd:e.b.teamEnds[0]};
@@ -335,7 +337,7 @@ function resolveDarkness(e:Engine,u:Unit,w:MonsterWindup){
  u.anim=1;let hit=0;
  for(const v of b.units){
   if(!hero(v))continue;
-  const d=distance(center(v),w.impact);if(d>w.radius+v.r)continue;
+  const at=center(v,e),d=distance(at,w.impact);if(d>w.radius+v.r||w.impact.xyz&&!clear(e,w.impact,at))continue;
   const hp=v.hp;e.hurt(v,w.damage*(.75+.25*(1-Math.min(1,d/w.radius))),u.id,false,undefined,w.origin,'normal',undefined,{attackSide:1});
   if(v.hp>=hp)continue;hit++;
   if(w.label==='그림자 강타')push(e,v,Math.sign(v.x-u.x)||w.direction,95,u,'darknessStrike');
@@ -355,7 +357,7 @@ export function prepareMonsterPattern(e:Engine,u:Unit,t:Unit){
  if(s.cooldown){s.cooldown--;return false;}
  if(k==='yagwanggwi'&&s.lifted||k==='gaekgwi'&&s.attachedTo||k==='mulgwishin'&&!isWaterfront(e,u))return false;
  if(u.stunnedRound===e.b.round||(u.stun||0)>0)return false;
- const [baseLabel,,,baseShape]=rules[k],origin=(u as any).honroGreatDarkness?{x:u.x,y:u.y-60}:center(u),impact=center(t),{range,radius}=waveRange(e,u,k);
+ const [baseLabel,,,baseShape]=rules[k],origin=center(u,e),impact=center(t,e),{range,radius}=waveRange(e,u,k);
  const baseTitle=u.honroMonsterPattern?baseLabel:u.honroMonsterVariant==='giant'?'큰 내려찍기':u.honroMonsterVariant==='burning'?'불씨 낙하':'약화하는 혼불';
  const second=(s.nextCast||0)%2===1;
  const alternate=k==='naruWarden'||k==='bridgeWarden';
@@ -419,10 +421,13 @@ export function monsterTurn(e:Engine,u?:Unit){
   let hit=false;
   const lob=w.kind==='sniper'||w.kind==='marksman'||w.kind==='mourner'||w.kind==='bridgeWarden';
   u.anim=1;
-  if(['boar','cart','vanguard','pursuer'].includes(w.kind))groundShift(e,u,w.direction,Math.min(105,Math.abs(w.impact.x-w.origin.x)*.35));
+  if(['boar','cart','vanguard','pursuer'].includes(w.kind)){
+   const dx=w.impact.x-w.origin.x,dy=w.impact.y-w.origin.y;
+   groundShift(e,u,w.direction,Math.min(105,(e.usesWorldPhysics?Math.hypot(dx,dy):Math.abs(dx))*.35),true,{x:dx,y:dy});
+  }
   for(const v of b.units){
    if(!hero(v)||!w.answered.includes(v.id)||v.stunnedRound===b.round)continue;
-   const p=center(v),d=w.shape==='lane'?laneDistance(p,w.origin,w.impact):distance(p,w.impact);
+   const p=center(v,e),d=w.shape==='lane'?laneDistance(p,w.origin,w.impact):distance(p,w.impact);
    const anchor=w.shape==='lane'?w.origin:w.impact;
    if(d>w.radius+v.r||!clear(e,anchor,p)||!trajectoryClear(e,w.origin,w.impact,lob))continue;
    const hp=v.hp;e.hurt(v,w.damage*(.67+.33*(1-Math.min(1,d/w.radius))),u.id,false,undefined,w.origin,'normal',undefined,{attackSide:1});
@@ -447,7 +452,7 @@ export function monsterTurn(e:Engine,u?:Unit){
   if(!hit||u.honroMonsterVariant==='giant'||['dueoksini','device','boar','vanguard','pursuer','geuseundae'].includes(w.kind))recover(e,u,w,undefined,true);
   else say(e,u,w.label,'release',t.id,w.impact);
  }
- if(w.kind==='marksman')groundShift(e,u,-w.direction,105);
+ if(w.kind==='marksman')groundShift(e,u,-w.direction,105,true,{x:w.origin.x-w.impact.x,y:w.origin.y-w.impact.y});
  if(wasMerged&&w.shape==='merge')undoMerge(e,u);
  state(u).cooldown=1;
  e.finishAction();return true;
@@ -556,7 +561,8 @@ export function finishMonsterPatterns(e:Engine){
 }
 export function validateMonsterPatterns(b:Battle){
  if(!fresh(b))return;
- const finite=(v?:Vec)=>v&&Number.isFinite(v.x)&&Number.isFinite(v.y)&&v.x>=-200&&v.x<=b.width+200&&v.y>=-1800&&v.y<=b.height+200;
+ const finite=(v?:Vec)=>v&&Number.isFinite(v.x)&&Number.isFinite(v.y)&&v.x>=-200&&v.x<=b.width+200&&v.y>=-1800&&v.y<=b.height+200&&
+  (!v.xyz||[v.xyz.x,v.xyz.y,v.xyz.z].every(Number.isFinite));
  const ids=(v:unknown)=>Array.isArray(v)&&v.length<=16&&v.every(id=>typeof id==='string');
  for(const u of b.units){
   const w=u.honroMonsterWindup;

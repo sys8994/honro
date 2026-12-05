@@ -183,7 +183,7 @@ export interface Unit {
     bladeStored?: number;
     meleeFollowOrigin?: DamageOrigin & {round?:number};
     meleeFollow?: 'landing'|'ready'|'spent';
-    beastAction?: DamageOrigin & {skill:string;target:string;elapsed:number;damage:number;shot:number;facing:number;travel:number;struck:boolean};
+    beastAction?: DamageOrigin & {skill:string;target:string;elapsed:number;damage:number;shot:number;facing:number;travel:number;struck:boolean;lastPosition?:Vec};
     meleeAction?: DamageOrigin & {skill:string;visualRank?:number;visualEdgeRank?:number;elapsed:number;index:number;damage:number;range:number;power:number;shot:number;target?:string;lifeCost?:number;angle?:number;span?:number;worldSpin?:true};
     mageWardShot?: number;
     retreat?: boolean;

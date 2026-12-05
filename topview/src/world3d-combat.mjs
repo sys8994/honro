@@ -204,7 +204,10 @@ export function withWorldCombat(Base,C,space,world){
       // A M1 save keeps its cast, paid resources and projectile identities.
       for(const p of this.b.projectiles)this.ensureWorldFlight(p);
       this.worldBodies=createWorldBodies(this,C,world,air,sweepCapsule);
-      for(const u of this.b.units){delete u.shove;delete u.enemyPush;}
+      for(const u of this.b.units){
+        delete u.shove;delete u.enemyPush;
+        if(u.hpx){delete u.hpx.legacy;delete u.hpx.drift;}
+      }
     }
     get usesWorldCombat(){return true;}
     get usesWorldPhysics(){return !!this.worldBodies;}
@@ -256,7 +259,7 @@ export function withWorldCombat(Base,C,space,world){
       const rank=p?.skillRank??attacker?.ranks?.[skill]??1;
       const reach=(skill==='S04'?(p?.dived?p?.blast:80):attacker?.meleeAction?.range??(p?.blast||C.SKILLS[skill]?.radius||0))/scale;
       const attack=p?{...p,hpxTarget:u.id,hpxCasterMass:attacker?this.worldBodies.profile(attacker).mass:0}:undefined;
-      const impulse=attackImpulse({skill,attack,source,unitAt,ownerAt,blast,rank,reach});
+      const impulse=attackImpulse({skill,attack,source,unitAt,ownerAt,blast,rank,reach,distance:source?.hpxDistance/scale});
       if(!impulse)return;
       const magnitude=flat(impulse.x,impulse.y,impulse.z);
       if(!(magnitude>0))return;
@@ -291,6 +294,20 @@ export function withWorldCombat(Base,C,space,world){
       if(!this.worldBodies||!this.grounded(u)||flat(goal.x-u.x,goal.y-u.y)<4)return false;
       return this.worldBodies.orderMotion(u,goal.x-u.x,goal.y-u.y,dt,{x:goal.x,y:goal.y-u.h*.5},1,true)>0;
     }
+    driveWorldBeast(u,t,dt){
+      const from=center(u),to=center(t);
+      return this.worldBodies.orderMotion(u,to.x-from.x,to.y-from.y,dt,to,1)>0;
+    }
+    spatialBeastGap(u,t){
+      if(!this.worldBodies)return;
+      const a=this.actorShape(u),b=this.actorShape(t);
+      let gap=Infinity;
+      for(const p of a.parts??[a])for(const q of b.parts??[b]){
+        const z=Math.max(0,p.low-q.high,q.low-p.high);
+        gap=Math.min(gap,flat(p.x-q.x,p.y-q.y,z)-p.radius-q.radius);
+      }
+      return Math.max(0,gap)*scale;
+    }
     worldMotionPull(u,t,p){
       if(!this.worldBodies||t.dead||t.eaterCapturedBy)return false;
       const q=this.pullGround(u,t);
@@ -311,10 +328,19 @@ export function withWorldCombat(Base,C,space,world){
       return true;
     }
     worldPatternStride(u,dir,distance){
-      const from=this.walkOrigin(u),to={x:from.x+dir*distance,y:from.y};
+      const from=this.walkOrigin(u),heading=typeof dir==='number'?{x:dir,y:0}:direction(dir.x,dir.y);
+      const to={x:from.x+heading.x*distance,y:from.y+heading.y*distance};
       const path=space.walk(from,to,u.r,Infinity,this.walkOccupancy(u),true,this.walkClearance(u));
       const p=path.point,goal=toWorld(p.x,p.y,0,p.surfaceId,Number.isFinite(p.z)?p.z+.005:Infinity);
       return this.worldBodies.shiftTo(u,goal)?path.distance:0;
+    }
+    worldEffectPoint(u){return this.aimWorld(u);}
+    worldEffectLine(a,b,lob=false){
+      const blocked=(a,b)=>this.sweepTerrain(a,b,0,face=>face.kind!=='water');
+      if(!blocked(a,b))return true;
+      if(!lob)return false;
+      const crest={...point(a,b,.5),z:Math.max(a.z,b.z)+Math.min(170/scale,flat(b.x-a.x,b.y-a.y)*.22)};
+      return !blocked(a,crest)&&!blocked(crest,b);
     }
     worldStakeImpact(u,p,z,radius){
       if(!this.worldBodies||!z.xyz)return false;
@@ -689,6 +715,7 @@ export function withWorldCombat(Base,C,space,world){
       }
     }
     stepWorldProjectile(p,dt,paced,depth){
+      if(this.worldBodies&&p.mode==='grappletravel'&&p.xyz)return this.stepWorldGrapple(p,dt);
       if(p.worldSkill)return this.audioScope(p.owner,p.skill,p.shot,()=>this.stepWorldSkill(p,dt));
       if(p.worldOrbit&&p.orbit)return this.audioScope(p.owner,p.skill,p.shot,()=>this.stepWorldOrbit(p,dt));
       if(p.worldWave&&p.mode==='waveRing')return this.resolveWorldSkill(p,this.worldWaveShape(p));
@@ -2043,6 +2070,31 @@ export function withWorldCombat(Base,C,space,world){
       if(p.xyz&&p.mode==='waveBagua')return this.remove(p);
       return super.finishPlanarFlight(p);
     }
+    startWorldGrapple(p,contact){
+      const u=this.unit(p.owner),from=this.actorWorld(u),shape=this.actorShape(u,from);
+      const n=contact.normal,at=add(contact.point,n,shape.radius+.028);
+      if(n.z<.35)at.z-=Math.max(shape.radius,shape.low-from.z);
+      const d=sub(at,from),dir=unitVector(d),speed=610/scale,loc=legacy(at);
+      p.mode='grappletravel';p.body=true;p.age=0;p.worldGrapple=at;p.returnX=loc.x;p.returnY=loc.y;
+      p.vx=dir.x*speed*scale;p.vy=dir.y*speed*scale;
+      u.airborne=true;
+      this.commitFlight(p,{...legacy(from),xyz:{...p.xyz,...from,mode:p.mode,life:0,vx:dir.x*speed,vy:dir.y*speed,vz:dir.z*speed}});
+      this.emit('fx',{name:'line',...legacy(from),xyz2:at,color:p.color,size:20});
+    }
+    stepWorldGrapple(p,dt){
+      const u=this.unit(p.owner);
+      if(!u||u.dead){if(u)u.airborne=false;this.remove(p);return;}
+      const from=p.xyz,goal=p.worldGrapple??toWorld(p.returnX,p.returnY),v={x:from.vx,y:from.vy,z:from.vz};
+      const distance=flat(goal.x-from.x,goal.y-from.y,goal.z-from.z),span=flat(v.x,v.y,v.z)*dt;
+      const fraction=span>0?Math.min(1,span/Math.max(.001,distance)):1;
+      const next={...from,...point(from,goal,fraction),life:from.life+dt};
+      const hit=this.bodyFlightCollision(u,{xyz:from},{xyz:next},p);
+      this.commitFlight(p,hit?{...hit,xyz:{...next,...hit.xyz}}:{...legacy(next),xyz:next});
+      if(hit||fraction===1||next.life>=2.6){
+        if(hit)this.flightContact(p,hit);
+        this.bodyFinish(p,hit);
+      }
+    }
     impact(p,h){
       if(!p.xyz)return super.impact(p,h);
       const before=p.xyz,oldBounce=p.bounces;
@@ -2050,6 +2102,7 @@ export function withWorldCombat(Base,C,space,world){
         p.worldApex=Math.max(p.worldApex,this.nextWorldApex);
       this.commitFlight(p,h);
       if(h.velocity)p.xyz={...p.xyz,vx:h.velocity.x,vy:h.velocity.y,vz:h.velocity.z};
+      if(this.worldBodies&&p.mode==='grapple'&&h.worldSurface)return this.startWorldGrapple(p,h.worldSurface);
       const canPierce=p.mode==='pierce'&&p.pierces<piercePasses(p.skillRank),solid=h.worldSurface;
       if(canPierce&&solid?.kind==='prop'&&['wood','wetWood'].includes(solid.material)){
         const direction=unitVector({x:p.xyz.vx,y:p.xyz.vy,z:p.xyz.vz});

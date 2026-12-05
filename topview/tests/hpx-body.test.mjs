@@ -205,24 +205,48 @@ test('a corpse settles, can be struck again, and never diverts a walking actor',
   assert.deepEqual(run(true),run(false));
 });
 
-test('a persistently blocked flyer reanchors without crossing the wall or discarding its body',()=>{
+test('a group of blocked flyers reanchors without crossing the wall or discarding its bodies',()=>{
   const map=createMap({width:8,height:6,cellMeters:1});
   for(let y=0;y<=6;y++)for(let x=4;x<=8;x++)map.terrain.heights[y*9+x]=3;
   for(let y=0;y<6;y++)map.terrain.cliffEdges.push({axis:'y',x:4,y});
   for(let y=0;y<=6;y++)map.terrain.splitVertices.push({x:4,y,cellX:3,cellY:Math.min(y,5),z:0});
   const packet=buildCtePacket(map),world=createWorldCombat(cteRuntimeMap(packet),packet);
   const u={id:'p-archer',side:0,cls:'archer',h:100,hp:400,maxHp:400};
-  const engine={b:{honroStage:1,units:[u],projectiles:[]},combat3d:world,
-    authoredActorWorld:()=>vec(2,3,.72),actorShape:(_u,p)=>({x:p.x,y:p.y,low:p.z+.24,high:p.z+1.3,radius:.23}),
+  const v={...u,id:'p-knight',cls:'knight'},w={...u,id:'p-mage',cls:'mage'};
+  const starts=new Map([[u,vec(2,3,.72)],[v,vec(2.65,3.15,.72)],[w,vec(2.85,2.55,.72)]]);
+  const engine={b:{honroStage:1,units:[u,v,w],projectiles:[]},combat3d:world,
+    authoredActorWorld:unit=>starts.get(unit),actorShape:(_u,p)=>({x:p.x,y:p.y,low:p.z+.24,high:p.z+1.3,radius:.23}),
     sweepTerrain:(...args)=>world.collision.sweep(...args),emit(){},fx(){},landUnit(){},hurt(){}};
   const bodies=createWorldBodies(engine,{passiveRank:()=>0,gearWallContact(){}},world,()=>true,sweepCapsule);
   const body=bodies.get(u);
   body.target=vec(5,3,.72);
+  bodies.get(v).target=vec(5,3.15,.72);
+  bodies.get(w).target=vec(5,2.55,.72);
   for(let i=0;i<330;i++)bodies.advance(1/30);
   assert.equal(bodies.get(u),body);
-  assert.equal(body.recovery,'flight-target');
-  assert.ok(body.position.x<3.78&&body.position.x>2);
+  for(const unit of engine.b.units){
+    const state=bodies.get(unit);
+    assert.equal(state.recovery,'flight-target');
+    assert.ok(state.position.x<3.78&&state.position.x>2);
+  }
   assert.equal(bodies.busy(),false);
+});
+
+test('a safe passive slide continues while a similarly slow ledge approach blocks the turn',()=>{
+  const grade=-.402,upper=plane('grass',grade);
+  const support=(x,y,z)=>x<5?upper.support(x,y,z):{x,y,z:-4,surfaceId:'lower',material:'grass',normal:vec(0,0,1)};
+  const world={scale:112.5,toLegacy:q=>vec(q.x*112.5,q.y*112.5,q.z),
+    collision:{support,sweep:upper.sweep,bounds:[0,0,8,6],stats:{minZ:-4}}};
+  const run=x=>{
+    const {u,bodies}=walkingFixture(world,vec(x,3,x*grade));
+    const body=bodies.get(u);
+    body.velocity=vec(.085,0,.085*grade);
+    for(let i=0;i<11;i++)bodies.advance(1/30);
+    return {position:body.position.x,passive:body.passive,busy:bodies.busy()};
+  };
+  const safe=run(2.6),edge=run(4.66);
+  assert.ok(safe.position>2.63&&safe.passive&&!safe.busy,JSON.stringify(safe));
+  assert.ok(edge.position>4.68&&edge.busy&&!edge.passive,JSON.stringify(edge));
 });
 
 test('sloped impacts use the normal speed and low-friction surfaces can slide at low angles',()=>{
@@ -347,6 +371,32 @@ test('authored CTE walls block walking and permit a paid jump over a one-meter l
   near(u.hpx.position.z,1,.015);
   assert.equal(u.hp,100);
   assert.equal(u.jumping,false);
+});
+
+test('the AI edge hop checks real headroom and charges takeoff and travel',()=>{
+  function ledge(height){
+    const map=createMap({width:8,height:6,cellMeters:1,material:'path'});
+    for(let y=0;y<6;y++)map.terrain.cliffEdges.push({axis:'y',x:4,y});
+    for(let y=0;y<=6;y++)for(let x=4;x<=8;x++){
+      map.terrain.heights[y*9+x]=height;
+      if(x===4)map.terrain.splitVertices.push({x,y,cellX:3,cellY:Math.min(y,5),z:0});
+    }
+    const packet=buildCtePacket(map),world=createWorldCombat(cteRuntimeMap(packet),packet);
+    const fixture=walkingFixture(world,vec(3.52,3.2));
+    fixture.u.side=1;
+    return {...fixture,goal:world.toLegacy(vec(4.42,3.2,height),true)};
+  }
+  const {u,bodies,goal}=ledge(.3),route=bodies.safeHop(u,goal),before=u.moveLeft;
+  assert.ok(route?.hpxJump);
+  assert.equal(bodies.jump(u,route.hpxJump),true);
+  near(before-u.moveLeft,bodies.jumpCost(u)+route.hpxJump.stride,.001);
+  for(let i=0;i<55;i++)bodies.advance(1/30);
+  assert.ok(u.hpx.position.x>4.32&&u.hpx.position.x<4.72);
+  near(u.hpx.position.z,.3,.006);
+  assert.equal(u.hp,u.maxHp);
+  assert.equal(u.jumping,false);
+  const tall=ledge(1);
+  assert.equal(tall.bodies.safeHop(tall.u,tall.goal),null);
 });
 
 test('U21 keeps its takeoff budget and produces a lower, longer HPX jump',async()=>{

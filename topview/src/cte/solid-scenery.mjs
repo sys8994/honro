@@ -30,11 +30,6 @@ const guardtree=[
   [[-.13,2.88,.24,.29],[-.80,3.61,.84,.20],[-1.30,4.25,1.43,.12],[-1.79,4.64,1.96,.03]],
 ];
 
-export function sceneryMaterial(prop){
-  if(!prop)return null;
-  return prop.physical?.material??(prop.movement||prop.projectile?'wood':null);
-}
-
 function treeRings(p,grid,isPine){
   const model=p.visual?.act1Model;
   const size=isPine?pineModelScale(p.visual.height):p.visual.width/187*.56;
