@@ -25,7 +25,6 @@ const shelterTravel=b=>villageRegroup(b)&&b.honroAct4Official===1&&!b.honroCusto
 const seen=(q,k)=>q.observed?.[k]!==undefined;
 const closed=(q,k)=>!!q.events[k]?.terminal;
 const atThreshold=(b,npc)=>npc.x<=K(b,'doorX',4780)||!!b.honroAct4PreviewState?.thresholdHeld;
-const cast=app=>app.engine.active;
 const working=(e,u,point,r)=>alive(u)&&u.side===0&&e.b.side===0&&e.b.phase==='aim'&&e.active===u&&!u.acted&&e.grounded(u)&&near(u,point,r);
 function cancelWork(q,key,u,observation){if(u)delete u.honroScenePose;q[key]=null;if(q.observed)delete q.observed[observation];}
 const residents=b=>b.units.filter(u=>u.honroAct4Resident);

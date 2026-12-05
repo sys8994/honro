@@ -22,7 +22,6 @@ function safeMotion(app,scene=false){const e=app.engine,b=e.b;return !ended(app)
 const safeBoundary=app=>!!app.actorBoundary&&safeMotion(app);
 const boundary=app=>[serial(app.engine.b),app.engine.b.round,...app.engine.b.teamEnds,app.actorBoundary].join(':');
 const overlaps=(a,z)=>a.x+a.w>z.x&&a.x<z.x+z.w&&a.y+a.h>z.y&&a.y<z.y+z.h;
-const rect=u=>({x:u.x-u.r,y:u.y-u.h,w:u.r*2,h:u.h});
 const circleRect=(x,y,r,a)=>Math.hypot(x-Math.max(a.x,Math.min(a.x+a.w,x)),y-Math.max(a.y,Math.min(a.y+a.h,y)))<=r;
 function hazards(b,u,box){const out=[];
  for(const v of b.units)if(v.id!==u.id&&alive(v)&&overlaps(box,{x:v.x-v.r-3,y:v.y-v.h-3,w:v.r*2+6,h:v.h+6}))out.push({kind:v.summoned?'summon':v.side===0?'hero':'enemy',id:v.id,label:v.name||'동행'});

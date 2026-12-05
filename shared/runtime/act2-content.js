@@ -2,7 +2,6 @@
 const H=G.HONRO_CONTENT,C=G.HONRO_CORE;
 const scene=(id,title,lines)=>G.HonroStoryContent.scene(id,title,lines).map(([who,text,meta])=>[who,text,{...meta,storyId:meta.storyId.replace('act1-v6:','act2-v1:')}]);
 const guide=(text)=>['안내',text,{kind:'guide',focus:'interact'}];
-const step=(id,label,kind='interact',extra={})=>({id,label,kind,...extra});
 // Coordinates belong to the Workshop recipe. These ordered objectives are also
 // the HUD, interaction and victory contract; the bell itself is never a target.
 const roster=['archer','mage','knight','occultist'];

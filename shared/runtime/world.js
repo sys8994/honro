@@ -1,5 +1,5 @@
 (function(G){'use strict';
-const C=G.HONRO_CORE,H=G.HONRO_CONTENT,clone=x=>JSON.parse(JSON.stringify(x)),clamp=C.clamp;
+const C=G.HONRO_CORE,H=G.HONRO_CONTENT,clamp=C.clamp;
 // Monster attacks are authored as monster skills.  Human seal troops may reuse martial techniques,
 // but beasts/spirits do not masquerade as player classes just to borrow their buttons.
 const MONSTER_SKILLS={
@@ -50,11 +50,6 @@ const THEMED=[
  ['hound','boar','crow','lantern'],
  ['stag','crow','hound','shade']
 ];
-function selectInitialSpawns(spawns,cap){
- const groups=[];for(const sp of spawns){let g=groups.find(x=>x.id===sp.cluster);if(!g){g={id:sp.cluster,items:[]};groups.push(g);}g.items.push(sp);}const out=[];let depth=0;
- while(out.length<cap){let added=false;for(const g of groups){if(out.length>=cap)break;if(g.items[depth]){out.push(g.items[depth]);added=true;}}if(!added)break;depth++;}
- return out;
-}
 function top(b,x,reference,support){return G.HonroMapEngine.surfaceY(b.terrain,x,reference,support)?.y??b.height-150;}
 // Authored content extends beyond the legacy 36-entry core table. makeEnemy
 // consumes stage.id; preserve existing descriptors and use the real chapter, never clamp.
@@ -77,7 +72,6 @@ function ally(b,st,id,role,x,y){
  for(const sid of loadout)u.ranks[sid]=Math.max(1,Math.min(4,1+Math.floor((level-1)/2)));
  C.migrateEnemySkills(u);return u;
 }
-function midboss(b,st,id,name,kind,x,y){const u=createEnemy(b,st,x,kind,900+st.id,y,true,true);Object.assign(u,{id,name,awake:true,aggroUntil:999,group:-3,honroMidboss:true,elite:true});u.armor=Math.max(u.armor||0,.14);G.HonroProgression.tuneMidboss(b,st,u);u.spawnX=u.x;u.spawnY=u.y;return u;}
 
 function trainingWorld(st,profile,cls,skill,legacy){
  const b=legacy(st,profile,true,cls,skill);Object.assign(b,{width:6000,height:2300,practiceCombat:true,practiceWind:7,enemyLimit:2,honroRevision:20,terrain:[],waters:[],drafts:[],decor:[],honroLandmarks:[],honroSurfaceZones:[]});

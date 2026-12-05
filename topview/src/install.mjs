@@ -729,16 +729,13 @@ product.configure=function(App) {
 }
 function bindField(app){
   const scene=app.scene,canvas=scene.canvas,control=product.controls,stick=document.getElementById('joystick');
-  const orbitable=!!scene.orbitCamera;
-  const engine=app.engine,battle=engine.b,aim3d=scene.world3d&&engine.usesHybridAim;
+  const engine=app.engine,battle=engine.b,aim3d=engine.usesHybridAim;
   if(engine.combat3d?.cte)scene.cteHeight=app.root.querySelector('.cte-height');
-  const moveCursor=scene.world3d?document.createElement('span'):null;
-  if(moveCursor){
-    moveCursor.className='tv-move-cursor';moveCursor.hidden=true;moveCursor.setAttribute('aria-hidden','true');
-    for(let i=0;i<4;i++)moveCursor.append(document.createElement('i'));
-    canvas.after(moveCursor);
-    moveCursor.addEventListener('animationend',ev=>{if(ev.target===moveCursor&&!moveHold)moveCursor.hidden=true;});
-  }
+  const moveCursor=document.createElement('span');
+  moveCursor.className='tv-move-cursor';moveCursor.hidden=true;moveCursor.setAttribute('aria-hidden','true');
+  for(let i=0;i<4;i++)moveCursor.append(document.createElement('i'));
+  canvas.after(moveCursor);
+  moveCursor.addEventListener('animationend',ev=>{if(ev.target===moveCursor&&!moveHold)moveCursor.hidden=true;});
   control.x=control.y=0;
   const hud=document.querySelector('.battle');hud.classList.add('tv-field');
   const mini=document.getElementById('minimap');
@@ -746,14 +743,12 @@ function bindField(app){
   let miniPointer=null,pair=null,orbit=false,dragged=false,start=null,aimDrag=false,moveHold=null,moveActor=null;
   scene.uiBlocked=()=>app.screen!=='battle'||app.done||app.dialogue||scene.authoredCamera||app.modal.classList.contains('open');
   if(aim3d)scene.playerCanInput=()=>!scene.uiBlocked()&&app.canInput();
-  if(orbitable){
-    const reset=document.createElement('button');
-    reset.type='button';reset.className='icon tv-camera-reset';reset.id='camera-reset';
-    reset.textContent='↶';reset.setAttribute('aria-label','기본 시점 복귀');
-    reset.dataset.tooltip='기본 시점 복귀 · Ctrl+좌드래그 / 두 손가락으로 시점 돌리기';
-    reset.onclick=()=>{if(!scene.uiBlocked()&&!scene.authoredCamera&&!moveHold&&!pointers.size)scene.resetCameraAngle();};
-    hud.querySelector('.battle-head')?.append(reset);
-  }
+  const reset=document.createElement('button');
+  reset.type='button';reset.className='icon tv-camera-reset';reset.id='camera-reset';
+  reset.textContent='↶';reset.setAttribute('aria-label','기본 시점 복귀');
+  reset.dataset.tooltip='기본 시점 복귀 · Ctrl+좌드래그 / 두 손가락으로 시점 돌리기';
+  reset.onclick=()=>{if(!scene.uiBlocked()&&!scene.authoredCamera&&!moveHold&&!pointers.size)scene.resetCameraAngle();};
+  hud.querySelector('.battle-head')?.append(reset);
   function seekMini(ev){
     const r=mini.getBoundingClientRect(),limit=n=>Math.max(0,Math.min(1,n));
     if(aim3d&&scene.artilleryView)scene.setArtilleryView(false,true);
@@ -988,11 +983,10 @@ function bindField(app){
   }
   function stopMoveHold(){
     const id=moveHold?.id;moveHold=null;
-    if(id!=null&&moveCursor)moveCursor.classList.remove('held');
+    if(id!=null)moveCursor.classList.remove('held');
     if(id!=null&&canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
   }
   function moveCursorTo(point){
-    if(!moveCursor)return;
     moveCursor.style.setProperty('--cursor-x',point.x+'px');
     moveCursor.style.setProperty('--cursor-y',point.y+'px');
     moveCursor.classList.add('held');moveCursor.hidden=false;
@@ -1001,8 +995,7 @@ function bindField(app){
     stopMoveHold();
     if(moveActor)delete moveActor.tvPath;
     if(app.engine?.active)delete app.engine.active.tvPath;
-    moveActor=null;scene.moveMark=null;
-    if(moveCursor){moveCursor.hidden=true;delete moveCursor.dataset.cteCost;}
+    moveActor=null;moveCursor.hidden=true;delete moveCursor.dataset.cteCost;
   };
   function updateMove(force=false){
     const hold=moveHold,u=app.engine?.active,now=performance.now();
@@ -1012,17 +1005,16 @@ function bindField(app){
     const {x,y}=hold.pending;hold.pending=null;hold.lastAt=now;
     const rect=canvas.getBoundingClientRect();
     if(x<0||y<0||x>=rect.width||y>=rect.height||document.elementFromPoint(rect.left+x,rect.top+y)!==canvas)return;
-    const goal=scene.moveTarget?scene.moveTarget(x,y):scene.world(x,y);
+    const goal=scene.moveTarget(x,y);
     const threshold=(app.engine.combat3d?.scale??100)*.3;
     if(!goal||hold.lastGoal&&goal.surfaceId===hold.lastGoal.surfaceId&&dist(goal,hold.lastGoal)<threshold)return;
     hold.lastGoal=goal;
     if(u.moveLeft<=0)return;
     const plan=engine.combat3d?.cte?engine.planWalk(u,goal):null;
     const path=plan?.points??space.route(center(u),goal,u.r);
-    if(plan&&moveCursor)moveCursor.dataset.cteCost=path.length?`이동 ${product.movePoints(plan.cost)}`:'통행 불가';
+    if(plan)moveCursor.dataset.cteCost=path.length?`이동 ${product.movePoints(plan.cost)}`:'통행 불가';
     if(!path.length)return;
     G.HonroAttackCamera.resume(scene);u.tvPath=path;moveActor=u;
-    if(!moveCursor)scene.moveMark={point:path.at(-1),until:now+550};
     app.dirty=true;
   }
   product.updateFieldMove=updateMove;
@@ -1072,15 +1064,15 @@ function bindField(app){
         (ev.pointerType!=='touch'||pointers.values().next().value.type!=='touch'))return;
     canvas.setPointerCapture(ev.pointerId);pointers.set(ev.pointerId,{...p,button:ev.button,type:ev.pointerType});
     if(pointers.size===1){
-      start=p;orbit=!!(orbitable&&mouse&&ev.ctrlKey);
+      start=p;orbit=!!(mouse&&ev.ctrlKey);
       aimDrag=!!(aim3d&&mouse&&!orbit&&scene.aimMode());
       dragged=orbit;
       if(orbit)G.HonroReinforcementCamera.cancel(scene,true);
     }
     else if(pointers.size===2){
       const initial=measurePair();
-      pair={initial,previous:initial,mode:orbitable?null:'pinch',frame:null};dragged=true;
-      if(orbitable)G.HonroReinforcementCamera.cancel(scene,true);
+      pair={initial,previous:initial,mode:null,frame:null};dragged=true;
+      G.HonroReinforcementCamera.cancel(scene,true);
     }
   });
   handle('pointermove',ev=>{
@@ -1155,7 +1147,7 @@ function bindField(app){
       if(!scene.uiBlocked())advancePair();
     }
     pointers.delete(ev.pointerId);
-    if(ev.button===down.button&&!dragged&&!pair&&!orbit&&!(orbitable&&ev.ctrlKey))
+    if(ev.button===down.button&&!dragged&&!pair&&!orbit&&!ev.ctrlKey)
       tap(xy(ev),ev.shiftKey,down.button===0,ev.pointerType!=='mouse');
     if(!pointers.size)releaseCameraInput();
     else{pair=null;start=pointers.values().next().value;dragged=true;}

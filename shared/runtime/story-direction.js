@@ -22,9 +22,6 @@ function speaker(app,who){
 const face=(actor,at,pose='point',camera=false)=>({type:'look',actor,at,pose,camera,scale:camera? .8:undefined,duration:650});
 const shot=at=>({type:'look',at,duration:650,scale:.8});
 const pose=(actor,kind,at)=>face(actor,at||{actor:'archer'},kind);
-const step=(actor,dx)=>({type:'move',actor,to:{origin:actor,dx},duration:850,focus:false});
-const toward=(actor,at,distance=48)=>({type:'move',actor,towards:at,distance,duration:950,focus:false});
-const rule=(stage,when,who,text,actions)=>({stage,when,who,text,actions});
 const rules=G.HONRO_NARRATIVE_COMPAT.direction;
 const spirit=[
  [face('archer',{actor:'$spirit'},'guard'),shot({actor:'$spirit'})],

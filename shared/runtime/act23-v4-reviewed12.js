@@ -1,6 +1,6 @@
 (function(G){'use strict';
 const P=G.HonroAct23V4ReviewedChapters,V=P.V,C=P.C,S=G.HonroAct23V4Act2Scenes,base=V.plugins.get(12),clone=x=>JSON.parse(JSON.stringify(x));
-const mem=P.memory,unit=(b,id)=>b.units.find(u=>u.id===id),id=s=>'A2.S12.'+s,at=(b,r=500)=>V.heroes(b).some(u=>V.near(u,b.honroV4Recurrence.landmark,r));
+const mem=P.memory,unit=(b,id)=>b.units.find(u=>u.id===id),id=s=>'A2.S12.'+s;
 function local(b,r=340){return b.units.filter(u=>V.alive(u)&&u.side===1&&!u.honroObjectiveTarget&&V.near(u,b.honroV4Recurrence.landmark,r));}
 function allow(app,row){const b=app.engine.b,m=mem(b),s=S.memory(b),r=row.id;if(r.startsWith('EDGE.ARRIVALS_'))return true;if(r===id('INTRO.01'))return !!s.loop?.first;
  if(['MID.01','MID.02','MID.03'].some(x=>r===id(x)))return !!s.proof['12.recurrence'];
