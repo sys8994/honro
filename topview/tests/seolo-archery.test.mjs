@@ -326,4 +326,13 @@ test('fixed-phase Seolo restores base, ground contact, seated gesture and equipm
   setCutscenePose(entry,'resolve',.78,1,true,null,seat);
   assert.ok(point(entry.rig,'hand_r').y-restingHand.y>.12,'the speaking wrist leaves the thigh');
   assert.ok(point(entry.rig,'pelvis').distanceTo(seat.hip)<1e-5,'the gesturing actor keeps seated support');
+  const watch={lookAt:seat.hip.clone().add(new THREE.Vector3(2,.42,.4)),head:[.06,0,0]};
+  actors.setPose(entry,subject,4);
+  setCutscenePose(entry,'resolve',0,1,true,watch,seat);
+  const looking=sample();
+  for(let frame=0;frame<60;frame++){
+    actors.setPose(entry,subject,4);
+    setCutscenePose(entry,'resolve',0,1,true,watch,seat);
+    equal(looking,sample());
+  }
 });
