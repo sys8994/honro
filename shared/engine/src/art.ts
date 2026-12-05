@@ -3,7 +3,7 @@ import {drawAimDirection,drawRedesignProjectile,drawRedesignGuide,drawGuideConti
 import type { Unit, Terrain, Battle, FX, Event, Profile, ClassId } from './types';
 import { THEMES, CLASSES, SKILLS } from './data';
 import { Engine } from './engine';
-import { WORLD_W, clamp, lerp, rng, topAt, poly, rad } from './math';
+import { clamp, lerp, rng, poly, rad } from './math';
 type C = CanvasRenderingContext2D;
 /** Screen-space weather uses gameplay wind's sign and strength, plus gravity.
  * Keep displacement integrated so changing wind cannot teleport particles.
@@ -223,7 +223,6 @@ export class Renderer {
     private backgrounds = new Map<string, HTMLCanvasElement>();
     private terrainCache = new Map<string, HTMLCanvasElement>();
     private decorCache = new Map<string, HTMLCanvasElement>();
-    private currentBg = '';
     private previewKey = '';
     private preview: ReturnType<Engine['predict']> | null = null;
     private cssW = 0;

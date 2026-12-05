@@ -685,7 +685,7 @@ product.configure=function(App) {
   };
   P.launch=function(id=1,training=false,skill=null){
     if(product.cteEditorTest)return this.retry();
-    if(!inAct(id)||training&&(id!==1||!product.world3d)){this.notify('탑뷰 1막은 소단의 동쪽 외문까지 이어집니다.');return;}
+    if(!inAct(id)||training&&id!==1){this.notify('탑뷰 1막은 소단의 동쪽 외문까지 이어집니다.');return;}
     if(G.HonroCampaignEntry.defer(this,id,()=>this.launch(id,training,skill),null,training?'practice':'campaign'))return;
     return launch.call(this,id,training,skill);
   };
@@ -720,7 +720,6 @@ product.configure=function(App) {
     return resultContinue.apply(this,args);
   };
   P.startTraining=function(){
-    if(!product.world3d){this.notify('허공터는 기본 Full 3D 주소에서 열 수 있습니다.');return;}
     if(!G.HonroSplitCampaign.allowLaunch(this,1,true))return;
     if(G.HonroCampaignEntry.defer(this,1,()=>this.startTraining(),null,'practice'))return;
     return startTraining.call(this);

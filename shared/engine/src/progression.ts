@@ -282,8 +282,6 @@ export interface MapNode {
 const nodes: MapNode[] = [];
 for (let r = 0; r < 6; r++) {
     const col = r < 3 ? r : 5 - r, row = r < 3 ? 0 : 1;
-    const x = 130 + col * 680, y = 150 + row * 590;
-    const offset = [[0, 185], [170, 50], [180, 320], [355, 70], [360, 310], [535, 185]];
     for (let l = 0; l < 6; l++) {
         const id = r * 6 + l + 1;
         const edges = [[1, 2], [3], [4], [5], [5], r < 5 ? [6] : []][l].map(a => r * 6 + 1 + a);
