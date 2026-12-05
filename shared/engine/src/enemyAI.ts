@@ -2,8 +2,6 @@
  * as a real unit. Planning cannot damage, teleport, change RNG, or mutate the live roster. */
 import {beastKind,beastReach,beastContact} from './beastMelee';
 import {readyMonsterWarning} from './monsterPatterns';
-import {readyFinaleWarning} from './act4WarningQueue';
-import {cleanupDestinationAllowed} from './act4CleanupRoutes';
 import type {Engine} from './engine';
 import type {Unit,Skill,Vec,Terrain,AIMovePlan} from './types';
 import {SKILLS} from './data';
@@ -17,16 +15,15 @@ export interface EnemyQueuePriority{unit:Unit;tier:number;distance:number;band:n
 /** Once per hostile planning boundary: six ordinary arc probes, then at most
  * four real travel probes. No full aim search, persistent cache or RNG changes.
  * Contact/valid shots outrank approach; fairness applies within a nearby band. */
-export function rankEnemyQueue(e:Engine,units:Unit[]){return finishPlanning(rankEnemyQueueSteps(e,units));}
 export function* rankEnemyQueueSteps(e:Engine,units:Unit[]):Generator<void,EnemyQueuePriority[],unknown>{
  const targets=e.b.units.filter(v=>!v.dead&&v.hp>0&&!v.eaterCapturedBy&&(v.side===0||(v.side===2&&((v as any).honroAlly||v.id==='objective'))));
  const rows:EnemyQueuePriority[]=[];
  for(const unit of units){
   const nearby=targets.slice().sort((a,b)=>Math.hypot(a.x-unit.x,a.y-unit.y)-Math.hypot(b.x-unit.x,b.y-unit.y)).slice(0,2);
   const distance=Math.min(...nearby.map(t=>Math.hypot(t.x-unit.x,t.y-unit.y)));
-  // A displayed fixed-target pilot attack must resolve after the promised
-  // response, even when its target has moved outside the nearest distance band.
-  if(readyFinaleWarning(e.b,unit)||readyMonsterWarning(e.b,unit)){rows.push({unit,tier:3,distance,band:Math.floor(distance/240)});yield;continue;}
+  // A displayed fixed-target attack must resolve after the promised response,
+  // even when its target has moved outside the nearest distance band.
+  if(readyMonsterWarning(e.b,unit)){rows.push({unit,tier:3,distance,band:Math.floor(distance/240)});yield;continue;}
   let tier=0;
   for(const target of nearby){
    const ghost={...unit,facing:target.x>=unit.x?1:-1};
@@ -322,7 +319,6 @@ function positionScore(e:Engine,u:Unit,target:Unit,p:Vec){
  return score;
 }
 /** Read-only travel probe. At most one normal jump on this leg, with swept body collisions. */
-export function traceTravel(e:Engine,u:Unit,from:Vec,to:Vec,budget:number){return finishPlanning(traceTravelSteps(e,u,from,to,budget));}
 function* traceTravelSteps(e:Engine,u:Unit,from:Vec,to:Vec,budget:number):Generator<void,{cost:number;jump:boolean;jumpX?:number}|null,unknown>{
  const dx=to.x-from.x,dy=to.y-from.y;
  if(Math.abs(dx)>Math.min(650,budget)||dy< -230||dy>300||Math.hypot(dx,dy)<5)return null;
@@ -359,7 +355,6 @@ function candidates(e:Engine,u:Unit,target:Unit):Vec[]{
   if(x<30||x>e.b.width-30||Math.abs(x-u.x)>u.moveLeft||y<u.y-420||y>u.y+260)return;
   if(Math.hypot(x-u.x,y-u.y)<22||found.some(p=>Math.abs(p.x-x)<23&&Math.abs(p.y-y)<18))return;
   const foot=e.surface(x,y-3,y+4);if(!foot)return;
-  if((e.b as any).honroStage===31&&!cleanupDestinationAllowed(e.b,u,{x,y},foot.t.id,e.contactSurface(u.x,u.y-4,u.y+5)?.t?.id))return;
   // Authored ground pursuit stays on its actual route supports. This is only
   // waypoint selection; impulses, jumping and paid locomotion remain physical.
   const supports=(u as any).honroPursuitSupports as string[]|undefined;
@@ -631,9 +626,5 @@ export function* chooseEnemyShotSteps(e:Engine,u:Unit,target:Unit,skills:Skill[]
   if(outcome.ok)return {skill,aim};
  }
  return best!;
-}
-/** Diagnostics for tests/enemy-ai-scene.mjs: candidate stances with range and lane scores. */
-export function debugMoveOptions(e:Engine,u:Unit,target:Unit){
- return candidates(e,u,target).map(p=>({x:Math.round(p.x),y:Math.round(p.y),position:Math.round(positionScore(e,u,target,p)),lane:Math.round(finishPlanning(shotOpportunity(e,u,target,p))),reach:!!traceTravel(e,u,u,p,Math.min(u.moveLeft,610))}));
 }
 
