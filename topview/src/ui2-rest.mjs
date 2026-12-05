@@ -439,24 +439,6 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     const {smoothstep}=THREE.MathUtils;
     const phrase=(rise,fall,end)=>quiet?0:smoothstep(gestureAge,.08,rise)*(1-smoothstep(gestureAge,fall,end));
     const gestureEase=quiet?1:1-Math.exp(-elapsed*7);
-    if(host){
-      actors.setPose(host,{clip:'Idle',phase:(t/host.model.clips.get('Idle').duration+.42)%1,active:true},time);
-      const guestSeat=active.get('archer')?.seated;
-      const guestGaze=guestSeat&&guestSeat.hip.clone().add(new THREE.Vector3(0,.60,0));
-      const goodbye=departure&&!quiet?smoothstep(departure.elapsed,.93,1.65)*(1-smoothstep(departure.elapsed,2.7,3.65)):0;
-      const talking=hostSpeaking?phrase(.43,1.17,2.2):0;
-      hostGesture=THREE.MathUtils.lerp(hostGesture,Math.max(talking,goodbye),gestureEase);
-      const glance=listen||departure?0:smoothstep(Math.sin(t*.67),.52,1);
-      const sway=quiet?0:Math.sin(t*1.41),breath=quiet?0:Math.sin(t*1.73+.4);
-      const listening=guestSpeaking?phrase(.62,.69,1.31):0;
-      setCutscenePose(host,arrivalTalk&&dialogue.index===1?'point':'beckon',hostGesture*.78,0,false,quiet?null:{
-        lookAt:departure?null:guestGaze,
-        torso:[-.11+breath*.025+talking*.055+listening*.075,-glance*.048,sway*.036+listening*.055],
-        neck:[listening*.045,0,0],
-        head:[glance*.09+.025*breath+listening*.079,glance*.23,-sway*.038],
-        leftElbow:[-.09*glance,0,0],
-      });
-    }
     fire?.(t,(controls?.objects?.get('campfire')??controls?.fire)?.matches(':hover,:focus-within'));
     for(const actor of active.values()){
       const {entry,site,seated,head,face,response,button,talk}=actor;
@@ -487,6 +469,28 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       const hover=controls&&(button.matches(':hover,:focus-visible')||talk?.matches(':hover,:focus-visible'));
       actors.setFeedback(entry,selected?'selected':hover?'hover':null);
       if(controls)anchorPerson(actor);
+    }
+    if(host){
+      actors.setPose(host,{clip:'Idle',phase:(t/host.model.clips.get('Idle').duration+.42)%1,active:true},time);
+      const guest=active.get('archer');
+      const goodbye=departure&&!quiet?smoothstep(departure.elapsed,.93,1.65)*(1-smoothstep(departure.elapsed,2.7,3.65)):0;
+      const talking=hostSpeaking?phrase(.43,1.17,2.2):0;
+      hostGesture=THREE.MathUtils.lerp(hostGesture,Math.max(talking,goodbye),gestureEase);
+      const sway=quiet?0:Math.sin(t*1.41),breath=quiet?0:Math.sin(t*1.73+.4);
+      const listening=guestSpeaking?phrase(.62,.69,1.31):0;
+      const glance=listen||departure?0:smoothstep(Math.sin(t*.67),.52,1);
+      const focus=departure?1-smoothstep(departure.elapsed,0,.60):1;
+      const attention=focus>0&&guest?.seated&&guest.head?.getWorldPosition(new THREE.Vector3());
+      if(attention){
+        attention.y+=.063+.045*glance-.082*talking-.056*listening;
+        attention.x+=.12*glance;
+      }
+      setCutscenePose(host,arrivalTalk&&dialogue.index===1?'point':'beckon',hostGesture*.78,0,false,{
+        lookAt:attention,focus,standingLean:.025+.065*talking+.038*listening,eyeHeight:.10,
+        torso:[-.11+breath*.025+talking*.055+listening*.075,-glance*.048,sway*.036+listening*.055],
+        head:[.025*breath,0,-sway*.038],
+        leftElbow:[-.09*glance,0,0],
+      });
     }
     if(controls?.fire){const {x,y,z}=layout.campfire;anchor(controls.fire,x,z+.18,y);}
     let look=0,discover=false,walkingFocus,footSpeaker=hostSpeaking?host:guestSpeaking?active.get('archer')?.entry:null;

@@ -208,7 +208,7 @@ function seatHand(entry,seat,settle,speaking){
   placeWrist(arm,elbow,hand,wrist,seat.lateral.clone().negate().addScaledVector(seat.forward,-.21));
 }
 
-function faceConversation(entry,head,target){
+function faceConversation(entry,head,target,eyeHeight,focus){
   if(!entry.gazeForward){
     const bound=entry.model.scene.getObjectByName(head.name);
     entry.gazeForward=new THREE.Vector3(0,0,1);
@@ -216,12 +216,26 @@ function faceConversation(entry,head,target){
   }
   const from=entry.gazeForward.clone().applyQuaternion(rotation(head));
   const toward=target.clone().sub(point(head));
+  toward.y-=eyeHeight;
   if(toward.lengthSq()<.01)return;
   keep(entry,head);
-  // Lead toward the other person's eye line, then add the current nod in
-  // that pose instead of nodding around a pitched-up sampled idle.
-  const direction=from.clone().lerp(toward.normalize(),.84);
-  aimBone(head,from,direction);
+  aimBone(head,from,from.clone().lerp(toward.normalize(),focus));
+}
+
+function balanceConversation(entry,torso,head,stance,target,lean,focus){
+  const root=point(torso);
+  const upright=target.clone().sub(root).setY(0).normalize().multiplyScalar(lean).setY(1);
+  const sampled=point(head).sub(root).normalize();
+  // The innkeeper rig hangs the thighs and head directly off the core. Keep
+  // the sampled stance while bringing the chest back over that support.
+  keep(entry,torso);
+  aimBone(torso,sampled,sampled.clone().lerp(upright.normalize(),focus));
+  const inverse=rotation(torso).invert();
+  for(const {bone,position,orientation} of stance){
+    keep(entry,bone);
+    bone.position.copy(torso.worldToLocal(position));
+    bone.quaternion.copy(orientation.premultiply(inverse));
+  }
 }
 
 // Damp the vertical hip beat of the authored in-place loop while retaining
@@ -274,6 +288,14 @@ export function setCutscenePose(entry,name,weight,rest=0,seated=false,additive,s
   const rig=entry.rig;
   entry.cutsceneBones??=Object.fromEntries(Object.entries(bones).map(([key,names])=>
     [key,names.map(part=>rig.getObjectByName(part)).find(part=>part?.isBone)]));
+  const {head,torso}=entry.cutsceneBones;
+  let stance;
+  if(additive?.lookAt&&additive.standingLean!==undefined&&torso&&head){
+    const legs=['thighL','thighR'].map(part=>rig.getObjectByName(part));
+    if(legs.every(bone=>bone?.parent===torso)){
+      stance=legs.map(bone=>({bone,position:point(bone),orientation:rotation(bone)}));
+    }
+  }
   const tool=rig.getObjectByName('Bow')??rig.getObjectByName('Held');
   const wrist=rig.getObjectByName(entry.kind==='hwigyeom'?'hand_r':'hand_l');
   const grip=tool&&wrist&&wrist!==tool.parent?new THREE.Matrix4():null;
@@ -300,12 +322,16 @@ export function setCutscenePose(entry,name,weight,rest=0,seated=false,additive,s
   }
   if(weight>0&&rotations||additive)for(const [key,bone] of Object.entries(entry.cutsceneBones)){
     const gesture=weight>0&&rotations?.[key],detail=additive?.[key];
-    if(bone&&key==='head'&&additive?.lookAt)faceConversation(entry,bone,additive.lookAt);
     if(!bone||!gesture&&!detail)continue;
     keep(entry,bone);
     bone.rotateX((gesture?.[0]??0)*weight+(detail?.[0]??0));
     bone.rotateY((gesture?.[1]??0)*weight+(detail?.[1]??0));
     bone.rotateZ((gesture?.[2]??0)*weight+(detail?.[2]??0));
+  }
+  if(additive?.lookAt&&head){
+    const focus=additive.focus??1;
+    if(stance)balanceConversation(entry,torso,head,stance,additive.lookAt,additive.standingLean,focus);
+    faceConversation(entry,head,additive.lookAt,additive.eyeHeight??0,focus);
   }
   if(seat&&rest>0)seatHand(entry,seat,rest,weight);
   if(grip){
