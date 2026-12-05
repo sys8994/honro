@@ -6,7 +6,7 @@ import {authoredRestFov,departureFrameStep,departureLength,departurePace,departu
 import {bindHoldAction} from './hold-action.mjs';
 import {createSeoloRestBow} from './seolo-rest-bow.mjs';
 import {addTavernMeal} from './tavern-meal.mjs';
-import {applySeoloFootContact,restoreSeoloFootContact} from './seolo-foot-contact.mjs';
+import {applySeoloFootContact} from './seolo-foot-contact.mjs';
 
 const actorSites={
   archer:{kind:'seolo',phase:.13},
@@ -174,7 +174,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     const {entry,shadow,site,bow}=active.get('archer');
     if(!mapView.released){
       bow?.restore();
-      restoreSeoloFootContact(entry);
+      actors.restorePose(entry);
       entry.root.position.set(site.x,site.height,site.z);
       shadow.position.set(site.x,site.height+.018,site.z);
     }
@@ -217,6 +217,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     }
     for(const [cls,actor] of active){
       if(live.has(cls))continue;
+      actor.bow?.restore();
       actors.remove(cls,actor.entry);actor.shadow.removeFromParent();active.delete(cls);
     }
   }
@@ -427,9 +428,12 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     const t=reduced.matches?0:time;
     let motion,poseMs,cameraMs;
     const dialogue=warming?null:app.dialogue;
-    const current=dialogue?.id==='rest-interlude-v1-1-tavern'?dialogue.index:null;
+    const arrivalTalk=dialogue?.id==='rest-interlude-v1-1-tavern';
+    const guestTalk=stage===1&&dialogue?.restKind==='optional'&&dialogue.restClass==='archer';
+    const line=(arrivalTalk||guestTalk)?dialogue.lines[dialogue.index]:null;
+    const current=line?`${dialogue.id}:${dialogue.index}`:null;
     if(current!==speaker){speaker=current;spokenAt=t;}
-    const quiet=reduced.matches,listen=current!==null;
+    const quiet=reduced.matches,listen=!!line,hostSpeaking=line?.[0]==='주모',guestSpeaking=line?.[0]==='설오';
     const gestureAge=t-spokenAt;
     const {smoothstep}=THREE.MathUtils;
     const phrase=(rise,fall,end)=>quiet?0:smoothstep(gestureAge,.08,rise)*(1-smoothstep(gestureAge,fall,end));
@@ -437,13 +441,15 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     if(host){
       actors.setPose(host,{clip:'Idle',phase:(t/host.model.clips.get('Idle').duration+.42)%1,active:true},time);
       const goodbye=departure&&!quiet?smoothstep(departure.elapsed,.93,1.65)*(1-smoothstep(departure.elapsed,2.7,3.65)):0;
-      const talking=current===1||current===2?phrase(.52,1.17,2.2):0;
+      const talking=hostSpeaking?phrase(.43,1.17,2.2):0;
       hostGesture=THREE.MathUtils.lerp(hostGesture,Math.max(talking,goodbye),gestureEase);
       const glance=listen||departure?0:smoothstep(Math.sin(t*.67),.52,1);
       const sway=quiet?0:Math.sin(t*1.41),breath=quiet?0:Math.sin(t*1.73+.4);
-      setCutscenePose(host,current===1?'point':'beckon',hostGesture*.78,0,false,quiet?null:{
-        torso:[breath*.025,-glance*.048,sway*.036],
-        head:[glance*.09+.025*breath,glance*.23,-sway*.038],
+      const listening=guestSpeaking?phrase(.62,.69,1.31):0;
+      setCutscenePose(host,arrivalTalk&&dialogue.index===1?'point':'beckon',hostGesture*.78,0,false,quiet?null:{
+        torso:[-.11+breath*.025+talking*.055,-glance*.048,sway*.036+listening*.025],
+        neck:[listening*.045,0,0],
+        head:[glance*.09+.025*breath+listening*.079,glance*.23,-sway*.038],
         leftElbow:[-.09*glance,0,0],
       });
     }
@@ -452,36 +458,34 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       const {entry,site,head,face,response,button,talk}=actor;
       if(departure&&actor===active.get('archer'))continue;
       actor.bow?.restore();
-      if(head&&actor.baseHead)head.quaternion.copy(actor.baseHead);
       entry.root.position.y=site.height;
       const phase=((site.seated?0:t)/entry.model.clips.get('Idle').duration+site.phase)%1;
       actors.setPose(entry,{clip:'Idle',phase,active:true},time);
       const beat=reduced.matches?0:Math.sin(Math.PI*THREE.MathUtils.clamp((time-response)/1.55,0,1));
       entry.root.rotation.y=site.seated?face:face*(1-.66*beat)+.07*Math.sin(t*.47+site.phase*3);
-      if(head){actor.baseHead??=head.quaternion.clone();actor.baseHead.copy(head.quaternion);head.rotateX(.075*beat);}
       if(site.seated){
         if(actor.bow===undefined)actor.bow=createSeoloRestBow(entry,layout.floor,layout.tavernDaybed);
         actor.bow?.sample();
-        const speaking=current===0||current===3;
-        guestGesture=THREE.MathUtils.lerp(guestGesture,speaking?phrase(.43,1.07,1.92):0,gestureEase);
+        guestGesture=THREE.MathUtils.lerp(guestGesture,guestSpeaking?phrase(.40,1.05,1.92):0,gestureEase);
         const down=listen?0:smoothstep(Math.sin(t*.56-1.15),.38,1);
         const breath=quiet?0:Math.sin(t*1.84),weight=quiet?0:Math.sin(t*.73+.61);
-        const nod=listen&&!speaking?phrase(.61,.65,1.13):0;
-        setCutscenePose(entry,'resolve',guestGesture*.48,1,true,quiet?null:{
-          torso:[.032*breath+.044*down,.028*weight,.033*weight],
-          head:[.025*breath+.15*down+.12*nod,-.085*down+.028*weight,-.042*weight],
-          rightElbow:[-.094*down+.038*weight,0,0],
+        const nod=hostSpeaking?phrase(.61,.65,1.13):0;
+        setCutscenePose(entry,'resolve',guestGesture*.52,1,true,quiet?null:{
+          torso:[.032*breath+.044*down+.088*guestGesture,.028*weight,.033*weight-.052*guestGesture],
+          neck:[.046*nod,0,0],
+          head:[.075*beat+.025*breath+.15*down+.12*nod,-.085*down+.028*weight,-.042*weight],
+          rightArm:[-.10*guestGesture,0,-.09*guestGesture],
+          rightElbow:[-.094*down+.038*weight-.24*guestGesture,0,0],
         });
         actor.bow?.place(bowRestTime());
-      }
+      }else if(head&&beat>0)setCutscenePose(entry,null,0,0,false,{head:[.075*beat,0,0]});
       const selected=mode==='maintenance'&&button.getAttribute('aria-pressed')==='true';
       const hover=controls&&(button.matches(':hover,:focus-visible')||talk?.matches(':hover,:focus-visible'));
       actors.setFeedback(entry,selected?'selected':hover?'hover':null);
       if(controls)anchorPerson(actor);
     }
     if(controls?.fire){const {x,y,z}=layout.campfire;anchor(controls.fire,x,z+.18,y);}
-    let look=0,discover=false,walkingFocus,footSpeaker=current===1||current===2?host:
-      current===0||current===3?active.get('archer')?.entry:null;
+    let look=0,discover=false,walkingFocus,footSpeaker=hostSpeaking?host:guestSpeaking?active.get('archer')?.entry:null;
     if(departure?.arrived){
       keepArrival(now,elapsed,silent);
       look=1;discover=true;footSpeaker=null;
@@ -522,14 +526,15 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       bow?.restore();
       actors.setPose(entry,subject,time);
       bow?.sample();
+      // The seated rise owns the legs until the first grounded stride.
+      const strike=locomotion?.contacts?.Walk
+        ?applySeoloFootContact(entry,{...subject,footContact:stepping&&walking>0},locomotion,time,walkSupport)
+        :stepping&&walking>0?steadyWalk(entry,{phase,meters:cover,floor}):undefined;
       if(walking<=0){
         const gesture=Math.sin(Math.PI*THREE.MathUtils.clamp((departure.elapsed-.32)/1.3,0,1));
         setCutscenePose(entry,departure.elapsed<1?'reach':'bowHead',gesture*.70,site.seated?1-rise:0,true);
       }
-      const contact=locomotion?.contacts?.Walk
-        ?applySeoloFootContact(entry,subject,locomotion,time,walkSupport)
-        :stepping?steadyWalk(entry,{phase,meters:cover,floor}):undefined;
-      if(stepping)footContact(app,'archer',contact);
+      if(stepping)footContact(app,'archer',strike);
       bow?.place(departure.elapsed,preparationSeconds,departure.bowRestTime);
       shadow.position.set(point.x,point.z+.018,point.y);
       poseMs=performance.now()-poseStart;

@@ -473,5 +473,23 @@
     "skinnedVertices": 4613,
     "animationClips": 32,
     "animationChannels": 2047
+  },
+  "characterHpx": {
+    "baselineGlbSha256": "ac3b418f116d1f13199c3ac35ccc28d51cab57d7bdb6e60f09c7794ae18e2370",
+    "retarget": "tools/character-pipeline/retarget_seolo_recovery.py",
+    "append": "tools/character-pipeline/append_seolo_recovery.py",
+    "credits": "topview/assets/characters3d/CREDITS.md",
+    "actions": {
+      "Brace": {
+        "source": "The 100STYLE Dataset — Ian Mason, Balance_SW.bvh",
+        "sha256": "afdf6e386f790233e2f2e3f6b40c82c5ff0e0f1dd21d88b9cb541e6f782ffa3a",
+        "license": "CC-BY-4.0"
+      },
+      "Stagger": {
+        "source": "HOLD — RAI Institute and Boston Dynamics, push_recover_from_stand.bvh",
+        "sha256": "52283f223f36a88a6866aea51adefab0ac0584d7dab6e3090ca778f0ade554f0",
+        "license": "CC-BY-4.0"
+      }
+    }
   }
 }

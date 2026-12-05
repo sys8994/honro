@@ -134,3 +134,18 @@ blender -b -t 2 --python-exit-code 1 -P tools/character-pipeline/retarget_seolo_
 ```sh
 node tools/character-pipeline/sample_seolo_launch.mjs seolo.glb > seolo-launch-sockets.mjs
 ```
+
+## CHAR-HPX 이동과 균형 회복
+
+`Brace`는 Ian Mason의 The 100STYLE Dataset `Balance_SW.bvh`(60Hz) 10.42–10.94초를, `Stagger`는 RAI Institute와 Boston Dynamics의 HOLD `push_recover_from_stand.bvh`(120Hz) 38.47–40.25초를 리타기팅했다. 원본 SHA-256은 [제작 카드](character.json)에 고정했다. 혼로에서 24fps로 옮겨 신체 길이, 시간, 지지하는 발과 활 접점을 조정했다. 두 원천의 CC BY 4.0 고지와 수정 표시는 배포 자산에 포함했다. [배포 크레딧](../../../topview/assets/characters3d/CREDITS.md)
+
+Quaternius UAL2 Standard의 CC0 Slide 세 단계는 상체를 바닥에 가까이 낮추고 한 손을 짚는 동작이었다. KinemIQ의 무료 CC0 피격, KayKit Free 1.1의 CC0 피격·사망, ACCAD의 CC BY 3.0 달리기 점프 및 제동도 실제 자료를 받아 검토했다. ACCAD는 착지 자세의 검수 기준에 사용했다. 나머지 원천은 비교에 썼으며 신규 클립은 위 두 자료에서 제작했다. [Quaternius](https://quaternius.itch.io/universal-animation-library-2) · [KinemIQ](https://github.com/Kinemiq/free-game-animations/releases/tag/v1.0) · [KayKit](https://kaylousberg.itch.io/kaykit-character-animations) · [ACCAD](https://accad.ohio-state.edu/research/motion-lab/mocap-system-and-data)
+
+작업 디렉터리의 `baseline/`에 `54c4b463`의 편집 원본과 GLB를 꺼낸 뒤 두 공개 BVH를 사용한다. 새 동작만 내보내고 기존 머시옵트 GLB의 32개 클립, 스킨, 메시와 기존 BIN 바이트 뒤에 새 트랙을 추가한다. 별도의 캐릭터 루트 이동 트랙은 없다.
+
+```sh
+blender -b --python-exit-code 1 -P tools/character-pipeline/retarget_seolo_recovery.py -- \
+  --input baseline/seolo.blend --balance Balance_SW.bvh --recovery push_recover_from_stand.bvh \
+  --output seolo-hpx.blend --export seolo-hpx-actions.glb --metrics seolo-hpx.json
+python tools/character-pipeline/append_seolo_recovery.py baseline/seolo.glb seolo-hpx-actions.glb seolo-hpx.glb
+```

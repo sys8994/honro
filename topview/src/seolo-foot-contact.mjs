@@ -111,7 +111,9 @@ function prepareLeg(leg,windows,subject,validPrevious,rootHeight,support,scale){
   Object.assign(leg,{planted:true,clip:subject.clip,window:row,phase:current});
 
   const rocker=!continuous&&Number.isFinite(heelEnd)&&Number.isFinite(toeStart);
-  const roll=rocker&&toeStart>heelEnd?smoothstep(current,heelEnd,toeStart):.5;
+  const roll=subject.soleFit&&subject.clip==='Brace'
+    ?smoothstep(heelAt.y-toeAt.y,-.03*scale,.03*scale)
+    :rocker&&toeStart>heelEnd?smoothstep(current,heelEnd,toeStart):.5;
   const heelGround=roll<1?groundAt(heelAnchor,ceiling,support):null;
   const toeGround=roll>0?groundAt(toeAnchor,ceiling,support):null;
   if(!heelGround&&!toeGround){
@@ -217,7 +219,9 @@ export function applySeoloFootContact(entry,subject,authored,seconds,support){
   if(authored&&entry.seoloFoot?.authored!==authored)entry.seoloFoot=rigContact(entry,authored);
   const state=entry.seoloFoot;
   if(!state?.legs)return;
-  const windows=subject.footContact&&authored?.contacts?.[subject.clip];
+  // Slide and landing boots query the present sole projection instead of
+  // pinning the boot to a past world point.
+  const windows=subject.soleFit?authored?.contacts?.Idle:subject.footContact&&authored?.contacts?.[subject.clip];
   if(!windows||!support){
     for(const leg of state.legs)leg.planted=false;
     state.step=undefined;
@@ -228,12 +232,13 @@ export function applySeoloFootContact(entry,subject,authored,seconds,support){
   rootAt.setFromMatrixPosition(entry.root.matrixWorld);
   const scale=entry.root.scale.x;
   const advance=rootAt.distanceTo(state.rootAt);
-  const validPrevious=seconds>=state.at&&seconds-state.at<.18&&advance<.35*scale;
+  const validPrevious=!subject.soleFit&&!state.soleFit&&seconds>=state.at&&seconds-state.at<.18&&advance<.35*scale;
   // These are the two heel-strike phases of the authored in-place Walk.
   // Only report a strike on real travel, for the existing footstep mixer.
   const step=subject.clip==='Walk'?Math.min(1,Math.floor(subject.phase*2)):undefined;
   const strike=step!==undefined&&state.step!==undefined&&step!==state.step&&advance>.006&&advance<.48*scale?step:undefined;
   state.step=step;
+  state.soleFit=!!subject.soleFit;
   state.rootAt.copy(rootAt);
   state.at=seconds;
   for(const leg of state.legs)prepareLeg(leg,windows[leg.side],subject,validPrevious,rootAt.y,support,scale);

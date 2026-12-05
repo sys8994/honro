@@ -14,7 +14,35 @@ const absent=u=>u.eaterCapturedBy||u.carriedBy!==undefined||u.honroVisualOnly||u
 export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
   const {collision,scale,toLegacy}=world;
   const intent=new Map();
-  let lodgedRound;
+  const motionEvents=new WeakMap();
+  let lodgedRound,motionSeconds=0;
+
+  // Presentation receipts live on this engine instance, including in previews.
+  // Reading them never creates a body or changes a saved battle.
+  function motionState(u,result={}){
+    const body=u.hpx;
+    if(!body||body.removed||absent(u)||body.rush||u.airborne&&
+      engine.b.projectiles.some(p=>p.body&&p.xyz&&p.owner===u.id))return null;
+    const flying=!!(!u.dead&&!u.groundedByPull&&!body.pull&&body.target&&(flightActive(u)||u.summonFloating));
+    const ground=body.ground;
+    const airborne=!ground&&!flying&&!!profile(u).invMass;
+    const {jump,land,airAt,fallAt,forceAt}=motionEvents.get(u)??{};
+    const forced=!!(body.pull||body.shift||body.recoil>0||
+      body.cause&&body.cause!==jump?.priorCause&&!body.locomoting&&!body.passive&&body.quiet<.25);
+    result.time=motionSeconds;
+    result.ground=ground;
+    result.airborne=airborne;
+    result.flying=flying;
+    result.velocity=body.velocity;
+    result.locomoting=body.locomoting;
+    result.forced=forced;
+    result.jump=jump;
+    result.land=land;
+    result.airAt=airAt;
+    result.fallAt=fallAt;
+    result.forceAt=forceAt;
+    return result;
+  }
   const solid=face=>face.kind!=='water'&&face.id!=='waterfall-window';
   const wetContact=floor=>{
     if(!floor||!world.movement?.waterDepth(floor))return floor;
@@ -70,6 +98,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
 
   function place(u,position,teleport=false) {
     const body=get(u);
+    motionEvents.delete(u);
     body.position={...position};
     const floor=support(position.x,position.y,position.z+.005);
     body.ground=floor&&Math.abs(floor.z-position.z)<=.005?floor:null;
@@ -142,6 +171,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
   }
 
   function advance(dt) {
+    motionSeconds+=dt;
     const rows=[],rushes=new Set(engine.b.projectiles.filter(p=>p.body&&p.xyz).map(p=>p.owner));
     const turnChanged=lodgedRound!==engine.b.round;
     lodgedRound=engine.b.round;
@@ -192,7 +222,8 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
         if(block)Object.assign(target,shift(start,delta(target,start),Math.max(0,block.t-.02)));
       }
       const extent=Math.max(...(shape.parts??[shape]).map(p=>Math.hypot(p.x-start.x,p.y-start.y)+p.radius));
-      const row={u,body,prop,shape,geometry,start,moving,extent,velocity:body.velocity,input,target,path:0,previous:{x:u.x,y:u.y}};
+      const row={u,body,prop,shape,geometry,start,moving,extent,velocity:body.velocity,input,target,path:0,
+        wasGrounded:!!body.ground,previous:{x:u.x,y:u.y}};
       if(moving){
         row.climbed=input&&body.recoil===0&&!target&&stepEntrance(body,shape,prop,input.velocity,dt);
         const wish=pull?delta(pull.at,start):input?.velocity;
@@ -230,7 +261,20 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
         if(travel>.001){u.moving=.14;u.tvStride=(u.tvStride||0)+travel;}
       }else if(!input)body.blocked=0;
     }
-    for(const {u,body,previous} of rows){
+    for(const {u,body,prop,target,options,previous,landingMotion,wasGrounded} of rows){
+      if(landingMotion&&body.ground){
+        motionEvents.set(u,{land:landingMotion});
+      }else if(body.ground&&!wasGrounded){
+        motionEvents.delete(u);
+      }else if(!body.ground&&prop.invMass&&(!target||options?.forced)){
+        let receipt=motionEvents.get(u);
+        if(!receipt||receipt.airAt===undefined){
+          receipt={airAt:motionSeconds,forceAt:receipt?.forceAt};
+          motionEvents.set(u,receipt);
+        }
+        if(body.velocity.z<-.12)receipt.fallAt??=motionSeconds;
+        else if(body.velocity.z>.12)receipt.fallAt=undefined;
+      }
       write(u,body);
       if(!u.dead)C.gearEarthMove?.(engine,u,previous);
       if(body.pull&&(!u.dead&&speed(delta(body.position,body.pull.at))<.08||body.pull.left<=0||u.dead)){
@@ -440,7 +484,12 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       for(const {a,b,hit,energyA,energyB,speed} of contacts){
         if(!b&&speed){
           if(hit.normal.z<.25)C.gearWallContact(engine,a.u,hit.normal);
-          if(hit.supporting&&hit.normal.z>.1)a.body.landing=true;
+          if(hit.supporting&&hit.normal.z>.1){
+            a.body.landing=true;
+            if(!a.wasGrounded&&(!a.landingMotion||energyA>a.landingMotion.energy)){
+              a.landingMotion={at:motionSeconds-left,speed,energy:energyA,surfaceId:hit.surfaceId};
+            }
+          }
           engine.worldBodyImpact?.(a.u,hit,energyA);
         }
         damage(a.u,a.body,a.prop,energyA,hit);
@@ -485,6 +534,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     const body=get(u),prop=profile(u);
     const cost=jumpCost(u)+(edge?.stride??0);
     if(u.moveLeft<cost||!jumpBody(body,prop))return false;
+    motionEvents.set(u,{jump:{at:motionSeconds,priorCause:body.cause},airAt:motionSeconds});
     if(edge){
       body.velocity={...body.velocity,x:edge.x,y:edge.y};
       engine.face(u,edge.x,edge.y);
@@ -662,10 +712,17 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     }
   }
 
-  return {get,place,flyTo,advance,jump,jumpCost,orderMotion,busy,profile,routeHazard,pull,shiftTo,safeDrop,safeHop,sweepActor,rushContact,rushPose,landRush,merge,split,
+  return {get,place,flyTo,advance,jump,jumpCost,orderMotion,busy,profile,motionState,routeHazard,pull,shiftTo,safeDrop,safeHop,sweepActor,rushContact,rushPose,landRush,merge,split,
     impulse(u,j,cause){
       if(absent(u)||speed(j)===0)return;
       if(u.equipmentState){delete u.equipmentState.motion;delete u.equipmentState.landingRetreat;}
-      applyBodyImpulse(get(u),profile(u),j,cause);
+      const body=get(u),before=body.velocity;
+      applyBodyImpulse(body,profile(u),j,cause);
+      if(body.velocity!==before){
+        const receipt=motionEvents.get(u)??{};
+        delete receipt.jump;
+        receipt.forceAt=motionSeconds;
+        motionEvents.set(u,receipt);
+      }
     }};
 }

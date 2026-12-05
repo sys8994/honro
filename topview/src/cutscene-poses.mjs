@@ -3,7 +3,7 @@ import {THREE} from '../characters/world-api.mjs';
 // Local bone rotations over each model's own animation sample. No root, feet,
 // weapon sockets, hit frames or animation events are authored here.
 const bones={
-  torso:['spine_02','core'], head:['head'],
+  torso:['spine_02','core'], neck:['neck_01','neck'], head:['head'],
   leftArm:['upperarm_l','armL'], leftElbow:['lowerarm_l','foreL'],
   rightArm:['upperarm_r','armR'], rightElbow:['lowerarm_r','foreR']
 };
@@ -25,13 +25,15 @@ const poses={
 };
 
 function keep(entry,bone){
-  entry.cutsceneRestore.push([bone,bone.position.clone(),bone.quaternion.clone()]);
+  entry.cutsceneRestore.push([bone,bone.position.clone(),bone.quaternion.clone(),bone.scale.clone()]);
 }
 
 export function restoreCutscenePose(entry){
-  if(!entry.cutsceneRestore)return;
-  for(const [bone,position,rotation] of entry.cutsceneRestore){
-    bone.position.copy(position);bone.quaternion.copy(rotation);
+  const rows=entry.cutsceneRestore;
+  if(!rows)return;
+  for(let i=rows.length-1;i>=0;i--){
+    const [bone,position,rotation,scale]=rows[i];
+    bone.position.copy(position);bone.quaternion.copy(rotation);bone.scale.copy(scale);
   }
   entry.cutsceneRestore=null;
 }
@@ -80,7 +82,7 @@ export function anchorSeoloDraw(entry,weight,releasePhase){
   const bones=archeryRig(entry);
   if(bones.some(bone=>!bone))return;
   const [shoulder,arm,elbow,hand,finger,head,nock,arrow,bow,leftArm,leftElbow,leftHand]=bones;
-  entry.cutsceneRestore=[];
+  entry.cutsceneRestore??=[];
   for(const bone of bones)if(bone!==finger&&bone!==head)keep(entry,bone);
 
   const facing=rotation(entry.root),palm=point(hand);
@@ -223,9 +225,12 @@ export function setCutscenePose(entry,name,weight,rest=0,seated=false,additive){
   const tool=rig.getObjectByName('Bow')??rig.getObjectByName('Held');
   const wrist=rig.getObjectByName(entry.kind==='hwigyeom'?'hand_r':'hand_l');
   const grip=tool&&wrist&&wrist!==tool.parent?new THREE.Matrix4():null;
+  const nock=grip&&tool.name==='Bow'?rig.getObjectByName('Nock'):null;
+  const nockLocal=nock?new THREE.Matrix4():null;
   if(grip){
     entry.root.updateMatrixWorld(true);
     grip.copy(wrist.matrixWorld).invert().multiply(tool.matrixWorld);
+    if(nock)nockLocal.copy(tool.matrixWorld).invert().multiply(nock.matrixWorld);
   }
   entry.cutsceneRestore??=[];
   if(rest>0){
@@ -249,5 +254,12 @@ export function setCutscenePose(entry,name,weight,rest=0,seated=false,additive){
     keep(entry,tool);wrist.updateWorldMatrix(true,false);
     grip.premultiply(wrist.matrixWorld).premultiply(tool.parent.matrixWorld.clone().invert());
     grip.decompose(tool.position,tool.quaternion,tool.scale);
+    if(nock){
+      keep(entry,nock);
+      tool.updateWorldMatrix(true,false);
+      nock.parent.updateWorldMatrix(true,false);
+      nockLocal.premultiply(tool.matrixWorld).premultiply(nock.parent.matrixWorld.clone().invert());
+      nockLocal.decompose(nock.position,nock.quaternion,nock.scale);
+    }
   }
 }

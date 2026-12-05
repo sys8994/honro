@@ -108,6 +108,8 @@ class WorldActors extends ActorMotion {
     this.frustum=new THREE.Frustum();
     this.viewProjection=new THREE.Matrix4();
     this.cullBounds=new THREE.Box3();
+    this.bodyMotion={};
+    this.motionWorld={};
   }
 
   createEntry(unit,kind){
@@ -153,6 +155,7 @@ class WorldActors extends ActorMotion {
 
   remove(id,entry){
     entry.root.removeFromParent();
+    this.restorePose(entry);
     entry.mixer.stopAllAction();
     entry.mixer.uncacheRoot(entry.rig);
     const skins=new Set(entry.meshes.map(({part})=>part.skeleton).filter(Boolean));
@@ -176,6 +179,18 @@ class WorldActors extends ActorMotion {
     }
   }
 
+  restorePose(entry){
+    // A displayed frame adds foot contact before the acting/aim layer.
+    // Restore its sampled animation before the mixer can skip unchanged tracks.
+    restoreSeoloAim(entry);
+    restoreCutscenePose(entry);
+    restoreSeoloFootContact(entry);
+    if(entry.poseRestore){
+      for(const [node,p,q,s] of entry.poseRestore){node.position.copy(p);node.quaternion.copy(q);node.scale.copy(s);}
+      entry.poseRestore=null;
+    }
+  }
+
   setPose(entry,subject,seconds,receivesAim=false){
     const clip=entry.model.clips.get(subject.poseClip??subject.clip)??entry.model.clips.get('Idle');
     const swapped=entry.clip!==clip;
@@ -184,17 +199,12 @@ class WorldActors extends ActorMotion {
       // Otherwise carry the displayed pose through the transition.
       if(receivesAim)restoreSeoloAim(entry);
       const from=entry.poseNodes.map(node=>[node,node.position.clone(),node.quaternion.clone(),node.scale.clone()]);
-      const duration=clip.name==='Release'?.06:clip.name==='Hurt'||clip.name==='Death'?.08:.13;
+      const impact=subject.physical&&(clip.name==='JumpStart'||clip.name==='LandSoft'||clip.name==='LandHard');
+      const duration=impact?.045:clip.name==='Release'?.06:clip.name==='Hurt'||clip.name==='Death'?.08:.13;
       entry.poseTransition={from,at:seconds,duration};
     }
-    restoreSeoloAim(entry);
-    restoreSeoloFootContact(entry);
-    restoreCutscenePose(entry);
+    this.restorePose(entry);
     if(entry.heldArrowMesh)entry.heldArrowMesh.visible=false;
-    if(entry.poseRestore){
-      for(const [node,p,q,s] of entry.poseRestore){node.position.copy(p);node.quaternion.copy(q);node.scale.copy(s);}
-      entry.poseRestore=null;
-    }
     if(swapped){
       entry.action?.stop();
       entry.action=entry.mixer.clipAction(clip).reset().setLoop(loop(clip.name)?THREE.LoopRepeat:THREE.LoopOnce,Infinity).play();
@@ -365,14 +375,21 @@ class WorldActors extends ActorMotion {
       const heading=visualHeading(u,warning,motion,player?1:-1);
       const spin=u.meleeAction?.worldSpin?Math.min(1,u.meleeAction.elapsed/.34)*Math.PI*2:0;
       entry.root.rotation.y=kind==='refuge_gate'?(b.tvCteEditorTest?(u.tvCteActorRotation??0):0):Math.atan2(heading.x,heading.y)+spin;
+      const hpx=e.worldBodies?.motionState?.(u,this.bodyMotion);
+      const grounded=hpx?!!hpx.ground&&!hpx.flying:!u.airborne;
       const verticalVelocity=(u.airborne?b.projectiles.find(shot=>shot.owner===u.id&&shot.body)?.xyz?.vz:undefined)??u.hpx?.velocity.z;
+      const worldMotion=this.motionWorld;
+      worldMotion.yaw=entry.root.rotation.y;
+      worldMotion.atWorld=atWorld;
+      worldMotion.verticalVelocity=verticalVelocity;
+      worldMotion.hpx=hpx;
       let subject=player?this.player(u,kind,this.projection,now-this.origin,charging,b.active,motion,e.combat3d?.cte?this.terrain.scale:0,
-        {yaw:entry.root.rotation.y,atWorld,verticalVelocity}):
-        this.creature(u,kind,this.projection,now-this.origin,b.active,motion);
+        worldMotion):this.creature(u,kind,this.projection,now-this.origin,b.active,motion,worldMotion);
       const archery=kind==='seolo'&&this.manifest[kind].archery?.version===1;
       const projectile=archery&&motion?.projectile;
       let aim;
-      if(u===preparing&&player&&!motion&&!warning&&!u.airborne&&!u.dead&&subject.clip!=='Hurt'&&entry.model.clips.has('Draw')){
+      if(u===preparing&&player&&!motion&&!warning&&(grounded||hpx?.flying)&&!u.dead&&
+        (!subject.physical||charging)&&subject.clip!=='Hurt'&&entry.model.clips.has('Draw')){
         const clock=scene.skillPreview?seconds:now;
         entry.aimPreparationStarted??=clock;
         entry.aimPreparation=Math.min(.40,clock-entry.aimPreparationStarted);
@@ -405,7 +422,7 @@ class WorldActors extends ActorMotion {
         entry.aimPreparation=0;
         entry.aimPreparationStarted=undefined;
         entry.holdStarted=undefined;
-        const stationary=subject.clip==='Idle'||archery&&subject.clip.startsWith('Turn');
+        const stationary=grounded&&!subject.physical&&(subject.clip==='Idle'||archery&&subject.clip.startsWith('Turn'));
         if(entry.chargeDraw>0&&stationary&&!scene.reducedMotion?.matches&&e.canAct()){
           const cancel=archery&&entry.seoloArrowHeld&&entry.model.clips.get('Cancel');
           // Let a nocked arrow down with both hands. This is interruptible
@@ -465,10 +482,11 @@ class WorldActors extends ActorMotion {
       entry.root.visible=inView;
       if(!inView){
         if(entry.idleContact)entry.idleContact.surface=null;
-        restoreSeoloAim(entry);restoreSeoloFootContact(entry);restoreCutscenePose(entry);
+        this.restorePose(entry);
+        entry.poseTransition=null;
         continue;
       }
-      if(departed&&entry.model.clips.has('Death'))subject={clip:'Death',active:false,phase:.999};
+      if(departed&&!subject.physical&&entry.model.clips.has('Death'))subject={clip:'Death',active:false,phase:.999};
       if(entry.fall&&subject.clip==='Death'){
         const elapsed=seconds-this.departures.get(u.id),duration=entry.fall.duration;
         const landed=elapsed>=duration;
@@ -488,14 +506,14 @@ class WorldActors extends ActorMotion {
       const reuseIdle=surface&&idle?.surface===surface&&entry.sample?.clip==='Idle'&&!entry.poseTransition&&
         entry.tick===Math.floor(now*18+entry.stagger)&&idle.position.equals(at)&&
         idle.rotation.equals(entry.root.quaternion)&&idle.scale===scale;
-      const frozenDeath=departed&&subject.clip==='Death'&&entry.sample?.clip==='Death'&&entry.sample.phase>=.999&&!entry.poseTransition;
+      const frozenDeath=departed&&subject.clip==='Death'&&subject.phase>=.999&&entry.sample?.clip==='Death'&&entry.sample.phase>=.999&&!entry.poseTransition;
       if(!reuseIdle&&!frozenDeath)this.setPose(entry,subject,now,!acting&&!!aim?.axis&&aim.weight>0);
       let strike;
       if(locomotion){
         if(!reuseIdle){
           const planted=archery&&(subject.clip==='Hold'||subject.clip==='Release'||subject.clip==='Draw'&&subject.phase>=.61);
-          const walking=subject.clip==='Walk'&&!u.airborne;
-          const contact=acting&&!walking?{}:{...subject,footContact:planted||walking||subject.footContact};
+          const walking=subject.clip==='Walk'&&grounded;
+          const contact=(acting&&!walking)||!grounded?{}:{...subject,footContact:planted||walking||subject.footContact};
           strike=applySeoloFootContact(entry,contact,locomotion,now,support);
           if(surface&&!entry.poseTransition){
             const cached=entry.idleContact??={position:new THREE.Vector3(),rotation:new THREE.Quaternion()};
@@ -503,7 +521,7 @@ class WorldActors extends ActorMotion {
             cached.surface=surface;cached.scale=scale;
           }else if(idle)idle.surface=null;
         }
-      }else if(player&&subject.clip==='Walk'&&!u.airborne){
+      }else if(player&&subject.clip==='Walk'&&grounded){
         const meters=acting?.stride??u.tvStride/(e.combat3d?.scale??1);
         const floor=(x,y)=>e.combat3d?.support(x,y,entry.root.position.y+.45,p=>p.landable&&p.kind!=='water');
         strike=steadyWalk(entry,{phase:subject.phase,meters,floor});
@@ -512,6 +530,7 @@ class WorldActors extends ActorMotion {
       if(app?.engine===e&&u.side===0&&!u.summoned)footContact(app,u.id,strike,0,u.id===e.active?.id?1:.55);
 
       if(acting)setCutscenePose(entry,acting.pose,acting.weight,blocking.rest);
+      else if(subject.balance)setCutscenePose(entry,null,0,subject.compression,false,subject.balance);
       else if(archery){
         if(aim)poseSeoloAim(entry,aim);
       }else if(kind==='seolo'&&subject.clip!=='Walk'){

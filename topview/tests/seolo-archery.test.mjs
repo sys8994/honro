@@ -7,6 +7,8 @@ import {poseSeoloAim,restoreSeoloAim,seoloAimDirection,seoloLaunchAnchor,seoloLa
 import {loadWorldActors} from '../src/world3d-actors.mjs';
 import {arrowShaftLength} from '../src/world3d-vfx-scale.mjs';
 import {seoloAimWeight,seoloDrawPhase,seoloLaunchPose} from '../src/seolo-launch.mjs';
+import {setCutscenePose} from '../src/cutscene-poses.mjs';
+import {applySeoloFootContact} from '../src/seolo-foot-contact.mjs';
 
 const assets=new URL('../assets/characters3d/',import.meta.url);
 const manifest=JSON.parse(await readFile(new URL('manifest.json',assets),'utf8')).seolo;
@@ -251,4 +253,59 @@ test('Draw, Hold and Release share the socket without a new drop or a discontinu
   assert.ok(Math.abs(sample('Hold',.01,30+1/60)-draw)<.015);
   const hold=sample('Hold',.55,30+.25);
   assert.ok(Math.abs(sample('Release',.03,30+.25+1/60)-hold)<.015);
+});
+
+test('fixed-phase Seolo restores base, ground contact, seated gesture and equipment in reverse order',async t=>{
+  const originalFetch=globalThis.fetch;
+  let library;
+  try{
+    globalThis.fetch=async()=>new Response(JSON.stringify({seolo:manifest}));
+    library=await loadWorldActors(new URL('https://fixture.invalid/'),null,[]);
+  }finally{globalThis.fetch=originalFetch;}
+  const actors=library.create(new THREE.Group(),{},{});
+  t.after(()=>actors.dispose());
+  actors.models.set('seolo',{...gltf,clips:new Map(gltf.animations.map(clip=>[clip.name,clip]))});
+  const entry=actors.createEntry({id:'p-archer'},'seolo');
+  const sample=()=>entry.poseNodes.map(bone=>[bone.position.clone(),bone.quaternion.clone(),bone.scale.clone()]);
+  const equal=(first,second)=>{
+    for(const [i,[position,rotation,scale]] of first.entries()){
+      assert.ok(position.distanceTo(second[i][0])<1e-7,entry.poseNodes[i].name);
+      assert.ok(rotation.normalize().angleTo(second[i][1].normalize())<1e-6,entry.poseNodes[i].name);
+      assert.ok(scale.distanceTo(second[i][2])<1e-7,entry.poseNodes[i].name);
+    }
+  };
+  const subject={clip:'Idle',phase:.13,active:true,footContact:true};
+  const support=()=>({landable:true,z:.035,normal:{x:0,y:0,z:1}});
+  const apply=()=>{
+    applySeoloFootContact(entry,subject,manifest.locomotion,2,support);
+    assert.equal(entry.seoloFoot.applied,true);
+    setCutscenePose(entry,'resolve',.36,1,true,{head:[.075,.03,0]});
+    // A second modifier in the same layer also touches the head and limb.
+    setCutscenePose(entry,'testify',.2,0,false,{head:[.021,0,.02]});
+  };
+  actors.setPose(entry,subject,2);
+  const base=sample();
+  apply();
+  const posed=sample();
+  assert.ok(entry.rig.getObjectByName('head').quaternion.angleTo(base[entry.poseNodes.findIndex(b=>b.name==='head')][1])>.05);
+  for(let i=0;i<1000;i++){
+    actors.setPose(entry,subject,2);
+    equal(base,sample());
+    apply();
+    equal(posed,sample());
+  }
+  actors.restorePose(entry);
+  equal(base,sample());
+  for(const [i,id] of ['Take01','Take02','Take03'].entries()){
+    const hz=[15,30,60][i],take=actors.createEntry({id},'seolo');
+    const head=take.rig.getObjectByName('head');
+    for(let frame=0;frame<=hz;frame++){
+      const time=frame/hz;
+      actors.setPose(take,subject,time);
+      setCutscenePose(take,'resolve',time*.36,1,true,{head:[time*.075,time*.03,0]});
+    }
+    actors.setPose(entry,subject,1);
+    setCutscenePose(entry,'resolve',.36,1,true,{head:[.075,.03,0]});
+    assert.ok(head.quaternion.angleTo(entry.rig.getObjectByName('head').quaternion)<1e-6,`${hz} Hz`);
+  }
 });

@@ -6,6 +6,7 @@ import {applyBodyImpulse,contactImpulse,impactDamage,jumpBody,makeBody,stepBody}
 import {attackImpulse,attackProfile} from '../src/hpx-attacks.mjs';
 import {actorPhysicalProfile,HPX_GRAVITY} from '../src/hpx-parameters.mjs';
 import {createWorldBodies} from '../src/hpx-world.mjs';
+import {ActorMotion} from '../src/character-motion.mjs';
 import {createWorldCombat,sweepCapsule} from '../src/world3d-combat.mjs';
 import {createMap} from '../editor/terrain-edit.mjs';
 import {buildCtePacket,cteRuntimeMap} from '../src/cte/map.mjs';
@@ -373,6 +374,88 @@ test('authored CTE walls block walking and permit a paid jump over a one-meter l
   near(u.hpx.position.z,1,.015);
   assert.equal(u.hp,100);
   assert.equal(u.jumping,false);
+});
+
+test('actual HPX takeoff and supporting impact drive the same motion at different render rates',()=>{
+  const clips=JSON.parse(readFileSync(new URL('../assets/characters3d/manifest.json',import.meta.url))).seolo;
+  const packet=buildCtePacket(createMap({width:8,height:6,cellMeters:1,material:'path'}));
+  const world=createWorldCombat(cteRuntimeMap(packet),packet);
+  function sample(height,hz){
+    const motion=new ActorMotion({seolo:clips}),projection={forward:(x,y)=>({x,y})};
+    const {u,bodies}=walkingFixture(world,vec(3,3,height));
+    u.cls='archer';
+    assert.equal(bodies.motionState(u),null);
+    assert.equal(u.hpx,undefined,'presentation does not initialise runtime physics');
+    bodies.get(u);
+    if(height===0)assert.ok(bodies.jump(u));
+    const seen=new Set(),phases=[],frames=[];
+    for(let i=0;i<=60;i++){
+      const hpx=bodies.motionState(u);
+      if(i%(hz===15?2:1)===0){
+        const subject=motion.player(u,'seolo',projection,hpx.time,false,u.id,null,world.scale,{hpx});
+        seen.add(subject.clip);
+        if(i%2===0)phases.push(subject.clip);
+        if(hpx.airborne)assert.equal(subject.footContact,false);
+        if(hpx.airborne&&hz===60){
+          const second=motion.player(u,'seolo',projection,hpx.time,false,u.id,null,world.scale,{hpx});
+          assert.equal(second.phase,subject.phase);
+        }
+      }
+      frames.push({xyz:{...u.hpx.position},receipt:hpx.land});
+      bodies.advance(1/30);
+    }
+    return {hp:u.hp,seen:[...seen],frames,phases};
+  }
+  const flat=sample(0,30),slow=sample(0,15),fast=sample(0,60),drop=sample(3.4,30);
+  assert.deepEqual(flat.seen,['JumpStart','AirLoop','Fall','LandSoft','Idle']);
+  assert.deepEqual(drop.seen,['Fall','LandHard','Idle']);
+  assert.deepEqual(flat.frames,slow.frames);
+  assert.deepEqual(flat.frames,fast.frames);
+  assert.deepEqual(flat.phases,slow.phases);
+  assert.deepEqual(flat.phases,fast.phases);
+  near(flat.frames.find(x=>x.receipt).receipt.energy,HPX_GRAVITY*1.15,.03);
+  near(drop.frames.find(x=>x.receipt).receipt.energy,HPX_GRAVITY*3.4,.03);
+  assert.equal(flat.hp,100);
+  assert.equal(drop.hp,100,'artistic hard landing is independent from damage');
+});
+
+test('forced HPX motion uses the authored reaction and never restarts a settled death after a second impact',()=>{
+  const seolo=JSON.parse(readFileSync(new URL('../assets/characters3d/manifest.json',import.meta.url))).seolo;
+  const packet=buildCtePacket(createMap({width:12,height:10,cellMeters:1,material:'path'}));
+  const world=createWorldCombat(cteRuntimeMap(packet),packet);
+  const {u,bodies}=walkingFixture(world,vec(5,5,0));
+  u.cls='archer';
+  const motion=new ActorMotion({seolo}),projection={forward:(x,y)=>({x,y})};
+  const pose=()=>{
+    const hpx=bodies.motionState(u);
+    return motion.player(u,'seolo',projection,hpx.time,false,u.id,null,world.scale,{hpx,yaw:0});
+  };
+  bodies.get(u);
+  bodies.impulse(u,vec(219,0,0),{owner:'rival',skill:'A05'});
+  const stagger=pose();
+  assert.equal(stagger.clip,'Stagger');
+  assert.equal(stagger.footContact,false);
+  assert.ok(stagger.balance.torso[2]>0);
+  for(let i=0;i<40;i++){bodies.advance(1/30);pose();}
+  assert.equal(pose().clip,'Idle');
+
+  bodies.place(u,vec(5,5,3.4),true);
+  u.dead=true;
+  while(!bodies.motionState(u).ground){
+    const air=pose();
+    assert.equal(air.clip,'Death');
+    assert.ok(air.phase<=.27&&!air.footContact);
+    assert.ok(bodies.motionState(u).time<3,'death remains in the same physical fall');
+    bodies.advance(1/30);
+  }
+  for(let i=0;i<40;i++){bodies.advance(1/30);pose();}
+  assert.equal(pose().phase,1);
+  bodies.impulse(u,vec(-110,0,120),{owner:'rival',skill:'A05'});
+  assert.equal(bodies.motionState(u).ground,null);
+  bodies.advance(1/30);
+  assert.ok(u.hpx.position.x<5);
+  assert.equal(pose().clip,'Death');
+  assert.equal(pose().phase,1);
 });
 
 test('the AI edge hop clears a low ledge and charges takeoff and travel',()=>{

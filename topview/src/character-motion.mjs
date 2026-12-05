@@ -13,6 +13,11 @@ const phaseDelta=(from,to)=>wrap(to-from+.5)-.5;
 const turnDelta=(from,to)=>phaseDelta(from/(2*Math.PI),to/(2*Math.PI))*2*Math.PI;
 const groundedPoses=new Set(['idle','walk']);
 const minVerticalSpeed=.12,hardLandingSpeed=4.5;
+// The standard 1.15 m jump lands at about 11 J/kg. This is a visual load
+// boundary below the separate HPX damage threshold.
+const hardLandingEnergy=22;
+const minLandingEnergy=.25;
+const slideStart=.37,slideStop=.22;
 export const yaw=bearing=>{
   const theta=bearing*Math.PI/4,x=Math.sin(theta),y=2*Math.cos(theta);
   return Math.atan2(y-x,y+x);
@@ -27,6 +32,95 @@ export function kindOf(u){
 export function visualHeading(u,warning,motion,fallback){
   if(warning?.impact&&warning.origin)return {x:warning.impact.x-warning.origin.x,y:warning.impact.y-warning.origin.y};
   return motion?.heading??u.tvHeading??{x:fallback,y:0};
+}
+
+function physicalPose(u,state,hpx,clips,action,yaw){
+  if(!hpx||hpx.flying){state.clip=null;return null;}
+  const {time,jump,land,airborne,velocity,ground}=hpx;
+  // Grazing contacts while sliding still belong to HPX; they don't replay a
+  // visible landing crouch unless there's a meaningful incoming load.
+  const nearLanding=land&&land.energy>=minLandingEnergy&&time-land.at<Math.max(clips.LandSoft??0,clips.LandHard??0);
+  if(!u.dead&&ground&&!velocity.x&&!velocity.y&&!nearLanding&&state.staggerAt===undefined){
+    state.clip=null;
+    return null;
+  }
+  let clip,at,balance,landingContact=false;
+  if(u.dead&&clips.Death){
+    state.deathAt??=time;
+    state.deathPhase??=0;
+    if(airborne){
+      state.airDeathAt??=time;
+      state.downAt=null;
+      state.deathPhase=Math.max(state.deathPhase,Math.min(.27,(time-state.airDeathAt)/clips.Death));
+    }else if(ground){
+      state.downAt??=state.airDeathAt!==undefined?land?.at??time:state.deathAt;
+      const progress=(state.airDeathAt!==undefined?.27:0)+(time-state.downAt)/clips.Death;
+      state.deathPhase=Math.max(state.deathPhase,Math.min(1,progress));
+    }
+    return {clip:'Death',phase:state.deathPhase,footContact:false};
+  }else if(airborne){
+    const voluntary=!hpx.forced&&(!!jump||u.jumping&&hpx.forceAt===undefined);
+    const rising=velocity.z>=-minVerticalSpeed;
+    if(voluntary&&rising){
+      const starting=jump&&time-jump.at<clips.JumpStart;
+      clip=starting?'JumpStart':'AirLoop';
+      if(jump)at=jump.at+(starting?0:clips.JumpStart??0);
+    }else if(hpx.forced&&u.hurt>0&&(rising||time-(hpx.airAt??time)<.17)){
+      clip='Hurt';
+      at=hpx.forceAt??hpx.airAt;
+    }else{
+      clip='Fall';
+      at=hpx.fallAt??hpx.airAt;
+    }
+    clip=clips[clip]?clip:'Idle';
+  }else if(ground&&!action?.launch){
+    const landing=nearLanding&&(land.energy>=hardLandingEnergy&&clips.LandHard?'LandHard':'LandSoft');
+    if(landing&&time-land.at<clips[landing]){clip=landing;at=land.at;landingContact=true;}
+    else{
+      const speed=Math.hypot(velocity.x,velocity.y),heading=u.tvHeading;
+      const along=heading&&(velocity.x*heading.x+velocity.y*heading.y)/(Math.hypot(heading.x,heading.y)||1);
+      const sideways=hpx.locomoting&&heading&&speed>.6&&along<speed*.70;
+      const stagger=clips.Stagger?'Stagger':'Hurt';
+      const reaction=clips[stagger]??0;
+      if(hpx.locomoting&&!hpx.forced&&!sideways)state.driveAt=time;
+      if(hpx.forced&&speed>.24){
+        if(state.staggerAt===undefined||hpx.forceAt>state.staggerAt)state.staggerAt=hpx.forceAt??time;
+      }else if(hpx.locomoting||time-(state.staggerAt??-Infinity)>=reaction)state.staggerAt=undefined;
+      const slipping=(hpx.forced||sideways||!hpx.locomoting&&time-(state.driveAt??-Infinity)>.16)&&
+        speed>(state.clip==='Brace'?slideStop:slideStart);
+      if(time-(state.staggerAt??-Infinity)<reaction){clip=stagger;at=state.staggerAt;}
+      else if(slipping)clip=clips.Brace?'Brace':'Idle';
+      if((clip==='Brace'||clip==='Stagger'||clip==='Hurt')&&clips[clip]&&Number.isFinite(yaw)){
+        // The stance follows load relative to the torso; yaw and world root
+        // still belong to the normal actor heading and HPX respectively.
+        const x=Math.cos(yaw)*velocity.x-Math.sin(yaw)*velocity.y;
+        const z=Math.sin(yaw)*velocity.x+Math.cos(yaw)*velocity.y;
+        balance={torso:[clamp(-z*.05,-.13,.13),0,clamp(x*.07,-.16,.16)]};
+      }
+    }
+  }
+  if(!clip||!clips[clip]){state.clip=null;return null;}
+  if(clip!==state.clip||at!==undefined){state.at=at??time;state.clip=clip;}
+  let phase=Math.max(0,time-state.at)/clips[clip],compression=0;
+  if(clip==='JumpStart'||clip==='AirLoop'||clip==='Fall'){
+    const pitch=clip==='JumpStart'?.17*(1-clamp(phase,0,1)):
+      clip==='AirLoop'?.12:Math.max(0,1-phase*.75)*.11;
+    balance={torso:[pitch,0,0],head:[-pitch*.45,0,0],rightArm:[-pitch*1.45,0,.03]};
+    if(clip==='JumpStart'){
+      // Accept HPX takeoff immediately and use the authored push sooner. The
+      // first frames extend out of a flexed hip rather than the prior idle.
+      compression=.14*Math.max(0,1-2.6*phase);
+      phase=.18+.82*phase;
+    }
+  }else if(landingContact){
+    const p=clamp(phase,0,1);
+    const load=clamp(p/.20,0,1)*clamp((.80-p)/.46,0,1);
+    compression=load*(clip==='LandHard'?.22:.19);
+    balance={torso:[load*.22,0,0],head:[-load*.09,0,0],rightArm:[-load*.15,0,-load*.04]};
+  }
+  const limit=clip==='Brace'?.5:1;
+  return {clip,phase:clip==='AirLoop'?wrap(phase):Math.min(limit,phase),footContact:false,
+    soleFit:clip==='Brace'||landingContact,balance,compression};
 }
 
 export class ActorMotion {
@@ -47,7 +141,7 @@ export class ActorMotion {
 
   seoloPose(u,state,authored,clips,wanted,motion,seconds,travel,world,yaw){
     const dt=seconds-(state.seconds??seconds),height=world?.atWorld?.z;
-    const airborne=!!u.airborne,enteredAir=airborne&&!state.airborne;
+    const airborne=!world?.hpx&&!!u.airborne,enteredAir=airborne&&!state.airborne;
     const priorVelocity=state.verticalVelocity;
     const sampled=state.airborne&&airborne&&dt>.001&&dt<.15&&Number.isFinite(height)&&
       Number.isFinite(state.height)?(height-state.height)/dt:undefined;
@@ -162,9 +256,10 @@ export class ActorMotion {
   // World context is presentation-only: root heading, engine XYZ foot position and
   // vertical velocity (m/s) from an existing airborne body flight when available.
   player(u,kind,projection,seconds,charging,active,motion,unitsPerMeter=0,world){
-    const pose=poseOf(u,charging,active===u.id),clips=this.manifest[kind].clips;
+    const clips=this.manifest[kind].clips,pose=poseOf(u,charging,active===u.id);
     const warning=u.side===1?u.honroMonsterWindup:null;
-    const wanted=pose==='dead'||pose==='hurt'?pose:warning?'prepare':pose;
+    const walking=pose==='walk'&&world?.hpx?.ground&&!world.hpx.locomoting;
+    const wanted=pose==='dead'||pose==='hurt'?pose:warning?'prepare':walking?'idle':pose;
     const h=visualHeading(u,warning,motion,1);
     const heading=projection.forward(h.x,h.y),bearing=-Math.atan2(heading.x,heading.y)/(Math.PI/4);
     const stride=u.tvStride??0,last=this.playerState.get(u.id);
@@ -174,6 +269,8 @@ export class ActorMotion {
     const step=wrap(walk/strideLength);
     const state=last?.wanted===wanted?last:{wanted,at:seconds,stride,walk,stepAt:last?.step??step};
     state.stride=stride;state.walk=walk;
+    state.physical=last?.physical??{};
+    const physical=physicalPose(u,state.physical,world?.hpx,clips,motion,world?.yaw);
     const authored=this.locomotion(kind);
     let locomotion;
     if(authored){
@@ -183,9 +280,11 @@ export class ActorMotion {
       if(unitsPerMeter)travel=advance/unitsPerMeter;
       else if(advance>0&&before&&at)travel=Math.hypot(at.x-before.x,at.y-before.y);
       state.seolo.atWorld=at;
-      locomotion=this.seoloPose(u,state.seolo,authored,clips,wanted,motion,seconds,travel,world,world?.yaw??Math.atan2(h.x,h.y));
+      if(physical){state.seolo.clip=null;state.seolo.travelAt=-Infinity;}
+      else locomotion=this.seoloPose(u,state.seolo,authored,clips,wanted,motion,seconds,travel,world,world?.yaw??Math.atan2(h.x,h.y));
     }
     this.playerState.set(u.id,state);
+    if(physical)return {id:u.id,kind,...physical,physical:true,active:u.id===active};
     let elapsed=seconds-state.at,clip='Idle',phase=wrap(seconds/clips.Idle);
     if(wanted==='prepare'){
       if(elapsed<(clips.Draw??0)){clip='Draw';phase=elapsed/clips.Draw;}
@@ -218,7 +317,7 @@ export class ActorMotion {
       ...(locomotion?{visualYaw:locomotion.visualYaw,footContact:locomotion.footContact}:null)};
   }
 
-  creature(u,kind,projection,seconds,active,motion){
+  creature(u,kind,projection,seconds,active,motion,world){
     const clips=this.manifest[kind].clips,warning=u.honroMonsterWindup||u.enemyEffectCast;
     const heading=visualHeading(u,warning,motion,-1);
     const h=projection.forward(heading.x,heading.y);
@@ -226,14 +325,18 @@ export class ActorMotion {
     const pose=poseOf(u,false,active===u.id);
     const launch=this.launches.get(u.id);
     const recentlyFired=launch&&launch.age<(clips.Attack??0);
-    const wanted=pose==='dead'||pose==='hurt'?pose:warning?'prepare':recentlyFired?'attack':pose;
+    const walking=pose==='walk'&&world?.hpx?.ground&&!world.hpx.locomoting;
+    const wanted=pose==='dead'||pose==='hurt'?pose:warning?'prepare':recentlyFired?'attack':walking?'idle':pose;
     const struck=u.beastAction?.struck;
     const phaseAt=(clip,elapsed)=>Math.max(0,Math.min(1,elapsed/(clips[clip]??1)));
     const last=this.playerState.get(u.id),stride=u.tvStride??0;
     const distance=(last?.distance??0)+Math.max(0,stride-(last?.stride??stride))*Math.hypot(h.x,h.y/.5)/40;
     const state=last?.wanted===wanted?last:{wanted,at:seconds,distance,stride};
     state.stride=stride;state.distance=distance;
+    state.physical=last?.physical??{};
     this.playerState.set(u.id,state);
+    const physical=physicalPose(u,state.physical,world?.hpx,clips,motion,world?.yaw);
+    if(physical)return {id:u.id,kind,...physical,physical:true,active:u.id===active};
     const t=seconds-state.at;
     let clip='Idle',phase=wrap((seconds+(u.id.length%7)*.19)/clips.Idle);
     if(wanted==='walk'){
