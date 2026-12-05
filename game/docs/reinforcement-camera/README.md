@@ -36,7 +36,7 @@
 | 10장 보스 연동 습격/공동 방어 | `mission.rush`의 두 방향 `multi` → `allies.execute`. |
 | 예고/행동 경계/안전 배치 대기 | `encounter-density.spawnMembers`, `stage8-bier.spawn`, `stage22-vertical`의 실제 commit. 막힌 요청과 재시도는 실제 추가 전에는 초점을 만들지 않음. |
 | scripted hide/reveal | `story-staging.reveal`의 실제 b.units 추가. 최초 배치/숨김 이전의 적을 재추정하지 않음. |
-| legacy `App.spawnWave` | 현재 활성 소스에 호출자는 없지만 Scene의 공통 추가 포착 경로 적용. |
+| legacy `App.spawnWave` | 당시에도 호출자가 없던 평면 생성기다. RETIRE에서 전용 groundAt와 함께 제거했다. 실제 이벤트/mission의 성공한 추가 ID 포착은 유지한다. |
 | 엔진 summon | 현행 `Engine.spawnSummon`은 플레이어 소환 경로. 아군 및 side=1 먹귀를 제외. 별도의 boss-enemy spawn writer는 활성 엔진에서 찾지 못함. |
 | 초기 배치/훈련/목표 proxy | 최초 mount 인원은 prime, 훈련과 preview/editor 제외, `quest-targets.sync`의 목표 proxy 제외. |
 

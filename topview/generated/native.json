@@ -4,14 +4,14 @@
     "topview/generated/act1-title-brand.333f5091fdf6647b.mjs",
     "topview/generated/ordered-common-1.4aa3636d44c32197.mjs",
     "topview/generated/act1-title-markup.ea3bc8b6bd3b39a7.mjs",
-    "topview/generated/core.ab5d30361e4b7839.mjs",
+    "topview/generated/core.4dd94e7aa1d6f853.mjs",
     "topview/generated/ordered-common-3.73fd419bc071330d.mjs",
     "topview/generated/act1-campaign-rules.2bccf85094cb2153.mjs",
     "topview/generated/chapter.b7b76a5c3f8230a6.mjs",
     "topview/generated/ordered-common-13.18912232d15940aa.mjs",
     "web/runtime/party-alias.f1e4421ebc670267.js",
     "topview/generated/ordered-common-14.7da650d6c2be4805.mjs",
-    "topview/generated/act1-presentation.ef642f73dc6ab9de.mjs",
+    "topview/generated/act1-presentation.f2508f540e061191.mjs",
     "topview/generated/act1-camp.d94a34441d26eb95.mjs",
     "topview/generated/act1-stage-rules.12f8a574c36d25b9.mjs",
     "topview/generated/act1-story.57cde91bef5c13fe.mjs",
@@ -19,7 +19,7 @@
     "topview/generated/act1-menu.b2f10f595b401c86.mjs",
     "topview/generated/act1-optional.df301e5c77a8be78.mjs",
     "topview/src/install.mjs",
-    "topview/generated/native-main.e6b1a4f1f3c80127.mjs"
+    "topview/generated/native-main.44f12a1e0251852a.mjs"
   ],
   "project": "topview/generated/act1-project.2e294185c905ce18.json",
   "optional": [
@@ -3479,9 +3479,9 @@
       "sha256": "ea3bc8b6bd3b39a7a5c95b01a5c3d8ab1c78231798b48618f10a2f8c76a63312"
     },
     {
-      "path": "topview/generated/core.ab5d30361e4b7839.mjs",
-      "bytes": 770263,
-      "sha256": "ab5d30361e4b7839037cd1967ae40fc261769eb966ea6cf0ece83e4c154d1941"
+      "path": "topview/generated/core.4dd94e7aa1d6f853.mjs",
+      "bytes": 770249,
+      "sha256": "4dd94e7aa1d6f85324ad0368b19a8790259fc6175a0d722d88f69b3af0c11b8e"
     },
     {
       "path": "topview/generated/ordered-common-3.73fd419bc071330d.mjs",
@@ -3509,9 +3509,9 @@
       "sha256": "7da650d6c2be48056d15cf63063dc12ebfa30e7e2127ae692ff1caf52066db0c"
     },
     {
-      "path": "topview/generated/act1-presentation.ef642f73dc6ab9de.mjs",
-      "bytes": 27370,
-      "sha256": "ef642f73dc6ab9de18374e69faa12e80f02a0818831995849de23b106b92d338"
+      "path": "topview/generated/act1-presentation.f2508f540e061191.mjs",
+      "bytes": 24855,
+      "sha256": "f2508f540e0611915926aa5cd9da44f691086277387f18957f277a6e6183489b"
     },
     {
       "path": "topview/generated/act1-camp.d94a34441d26eb95.mjs",
@@ -3544,9 +3544,9 @@
       "sha256": "df301e5c77a8be78b8e5a84434982657244ec0ae6c518d2758cd2f2ca04d9e0b"
     },
     {
-      "path": "topview/generated/native-main.e6b1a4f1f3c80127.mjs",
-      "bytes": 118869,
-      "sha256": "e6b1a4f1f3c801279d120684dd861cd6b0adb90ad44e344c8273a699a8dbaa93"
+      "path": "topview/generated/native-main.44f12a1e0251852a.mjs",
+      "bytes": 117519,
+      "sha256": "44f12a1e0251852a33f2342475d2b2dc4762cf6f874a7fb486282be719f46399"
     },
     {
       "path": "topview/generated/act1-training.a2c84512807b537e.mjs",
