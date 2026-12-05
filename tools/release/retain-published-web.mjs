@@ -7,7 +7,7 @@ import {graphSha256,validateAsset,publicationTime,selectPublishedGenerations,int
 const args=process.argv.slice(2),value=flag=>{const i=args.indexOf(flag);return i<0?undefined:args[i+1];};
 const history=value('--history'),sourceSha=args[0];
 let facts;
-if(args.includes('--native')&&args.includes('--recorded'))facts=[];
+if(args.includes('--recorded'))facts=[];
 else if(history)facts=JSON.parse(await readFile(history,'utf8'));
 else{
   const day=value('--published-day'),instant=value('--published-at');
@@ -82,9 +82,39 @@ const previousGenerations=intermediateGenerations(
   current.files,[...incoming,...prior]);
 const next={...current,publishedRetention,publishedGenerations:keep,previousGenerations};
 const plan=planWebAssetRetention(next,current.files,{now});// Leave cleanup candidates tracked until the next normal build prunes them.
+// Native generations can still import an older web adapter or data pool. Follow
+// their literal URLs and relative chunk imports before expiring the web graph.
+const nativeDependencies=new Set();
+const native=await readFile('topview/generated/native.json','utf8').then(JSON.parse).catch(error=>{if(error.code!=='ENOENT')throw error;});
+if(native){
+  const queue=[...native.modules,...(native.optional??[]),...(native.styles??[]),native.project,
+    ...(native.publishedGenerations??[]).flatMap(g=>g.files.map(f=>f.path))].filter(Boolean),seen=new Set();
+  for(const file of queue){
+    if(seen.has(file))continue;seen.add(file);
+    if(!/^(?:web\/(?:runtime|data|styles|graphics|fonts)\/[\w.-]+|topview\/(?:src|generated|data)\/[\w./-]+)$/.test(file)||file.split('/').includes('..'))throw Error('Invalid native dependency '+file);
+    const bytes=await readFile(file);
+    if(file.startsWith('web/'))nativeDependencies.add(file);
+    if(!/\.(?:js|mjs|json|css)$/.test(file))continue;
+    const text=bytes.toString('utf8');
+    for(const [path]of text.matchAll(/web\/(?:runtime|data|styles|graphics|fonts)\/[\w.-]+/g))queue.push(path);
+    const folder=file.slice(0,file.lastIndexOf('/')+1);
+    for(const [,name]of text.matchAll(/["']\.\/([\w.-]+\.(?:js|mjs|json))["']/g))queue.push(folder+name);
+  }
+  plan.previousFiles.push(...plan.obsoleteFiles.filter(f=>nativeDependencies.has(f.path)));
+  plan.obsoleteFiles=plan.obsoleteFiles.filter(f=>!nativeDependencies.has(f.path));
+}
 const previousFiles=(current.previousFiles||[]).filter(file=>!unavailableIntermediate.has(file.path));
 next.previousFiles=[...new Map([...previousFiles,...plan.previousFiles].map(f=>[f.path,f])).values()];
+if(args.includes('--prune')){
+  for(const file of plan.obsoleteFiles){
+    validateAsset(file);
+    const bytes=await readFile(file.path).catch(error=>{if(error.code!=='ENOENT')throw error;});
+    if(bytes&&(bytes.length!==file.bytes||digest(bytes)!==file.sha256))throw Error('Expired web path changed: '+file.path);
+  }
+  next.previousFiles=plan.previousFiles;
+}
 for(const item of restores){await mkdir(item.path.slice(0,item.path.lastIndexOf('/')),{recursive:true});await writeFile(item.path,item.bytes);}
+if(args.includes('--prune'))for(const file of plan.obsoleteFiles)await unlink(file.path).catch(error=>{if(error.code!=='ENOENT')throw error;});
 await writeFile('web/manifest.json',JSON.stringify(next,null,2)+'\n');
 console.log(JSON.stringify({publishedGraphs:keep.map(g=>({sourceSha:g.sourceSha,publishedAt:g.publishedAt,graphSha256:g.graphSha256})),restored:restores.map(r=>r.path),restoredBytes:restores.reduce((n,r)=>n+r.bytes.length,0),removedMissingIntermediate:[...unavailableIntermediate]}));
 
@@ -102,6 +132,8 @@ async function retainNative(facts){
     for(const file of pending){
       if(files.has(file))continue;
       const bytes=await read(file);
+      const prefix=file.match(/\.([a-f0-9]{16})\./)?.[1];
+      if(prefix&&hash(bytes).slice(0,16)!==prefix)throw Error('Native content-address mismatch '+file);
       files.set(file,{path:file,bytes:bytes.length,sha256:hash(bytes)});
       if(!/\.(?:mjs|json)$/.test(file))continue;
       const text=bytes.toString('utf8');
