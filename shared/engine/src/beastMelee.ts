@@ -51,7 +51,7 @@ export function tickBeasts(e:Engine,dt:number){
     const worldGap=e.spatialBeastGap(u,t);
     const gap=worldGap??((e.b as any).honroTopview?groundGap(u,t):(t.x-u.x)*a.facing);
     const cap=beastTravelCap(u),remaining=Math.min(cap-a.travel,Math.max(0,gap-(worldGap===undefined?u.r+t.r:beastReach(u)*.5)));
-    const before=u.x,beforeY=u.y,speed=u.walkSpeed;
+    const speed=u.walkSpeed;
     u.walkSpeed=Math.max(speed,beastKind(u)==='boar'?380:240);
     // walkTerrain sweeps walls, respects flight reservations, supports and the existing budget.
     if(remaining>0&&u.moveLeft>0){

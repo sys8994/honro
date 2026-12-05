@@ -107,7 +107,7 @@ export function createWorld(stage: Stage): Pick<Battle,'terrain'|'waters'|'draft
             if (j % 3 === 1)
                 drafts.push({ x: x + 390, y: y - 480, w: 140, h: 490, force: 180 });
             if (j % 2 === 0) {
-                const mirror = add(x + 355, routeHeight(stage, x + 355) - 70, 85, 120, 'metal', 240, `mirror_${j}`, -90);
+                add(x + 355, routeHeight(stage, x + 355) - 70, 85, 120, 'metal', 240, `mirror_${j}`, -90);
             }
             decor.push({ kind: 'spire', x: x + 100, y: routeHeight(stage, x + 100), size: 1.9, variant: j });
         }

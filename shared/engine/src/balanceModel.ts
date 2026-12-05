@@ -112,7 +112,7 @@ export function scoreSkill(skill:Skill,damageOverride=skill.damage){
 export function skillBalanceFactor(skill:Skill){
  if(skill.passive||skill.redesigned)return 1;
  if(skill.legacyId)skill={...skill,id:skill.legacyId};
- const target=targetSkillScore(skill),base=scoreSkill(skill);
+ const target=targetSkillScore(skill);
  const hits=expectedHits(skill);
  const c=rawComponents(skill);
  const nonDamage=c.area+c.reach+c.utility+c.reliability+c.terrain-c.manaPenalty;

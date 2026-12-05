@@ -19,7 +19,6 @@ import {updateTavernAudio} from './ui2-rest-audio.mjs';
 const G=globalThis, product=G.HonroTopview;
 const editorTestRuntime=product.cteEditorTest?await import('./cte/editor-playtest.mjs'):null;
 const editorTestVersion=editorTestRuntime?.CTE_EDITOR_TEST;
-const hybridAim=true;
 // The same descriptions feed the field HUD and the party skill list.
 const skills=G.HONRO_CORE.SKILLS;
 for(const [id,desc] of Object.entries({
@@ -47,8 +46,8 @@ const skillPresentation={
     rows:r=>[['공전 검기',G.HONRO_CORE.ORBIT_BLADES[r-1]+'개'],['검기별 대상 명중','최대 2회'],['예고','중심 궤적 하나']]},
   O16:{name:skills.O16.name,desc:'혼령들이 공중으로 흩어진 뒤 대표 혼령의 실제 귀결점에 모입니다. 각각의 경로와 귀결점에 피해를 줍니다.',
     rows:r=>[['혼령 수',(10+Math.floor(r/2))+'기'],['발산 높이','고도각 20~90°'],['귀결','대표 혼령의 한 접촉점']]},
-  A09:{name:'월벽시',desc:(hybridAim?'고각으로 쏩니다.':'60°로 높이 쏩니다.')+' 화살이 처음 닿은 캐릭터를 직접 때리며, 지형에 닿으면 멈춥니다. 실제 낙차가 클수록 피해가 커집니다.',
-    rows:()=>[['발사 고도각',hybridAim?'기본 60° · 40~80°':'60°'],['발사 속력','6~17 m/s'],['맞히는 방식','첫 접촉 · 단일 대상']]},
+  A09:{name:'월벽시',desc:'고각으로 쏩니다.'+' 화살이 처음 닿은 캐릭터를 직접 때리며, 지형에 닿으면 멈춥니다. 실제 낙차가 클수록 피해가 커집니다.',
+    rows:()=>[['발사 고도각','기본 60° · 40~80°'],['발사 속력','6~17 m/s'],['맞히는 방식','첫 접촉 · 단일 대상']]},
   M03:{name:'원호파',desc:'충돌 방향을 중심으로 얇은 구면 파동이 펼쳐집니다. 접촉한 대상과 파동 외곽에 닿는 적을 때립니다.',
     rows:r=>[['수평 전체 각도',CWave(r).span+'°'],['수직 전체 각도',Math.round(35+20*(r-1)/7)+'°'],['파면 두께',(CWave(r).thickness/112.5).toFixed(2)+' m']]},
   M05:{name:'천뢰호',desc:'착탄 0.35초 뒤 착탄점부터 15m 위까지 범위 안의 적 머리 위에 각각 천뢰가 내립니다. 위쪽 지형도 천뢰를 막지 못합니다.',
@@ -56,7 +55,7 @@ const skillPresentation={
   M11:{name:'반탄파',desc:'수평으로 날며 모든 캐릭터를 통과하고 지형에만 튕깁니다. 충전 거리 끝에서 지나온 경로와 발사점까지의 직선이 동시에 적을 때립니다.',
     rows:r=>[['총 비행 거리','2~18 m'],['피해 높이','발사 지면부터 1.5 m'],['기선 전체 폭',(.30+.20*(r-1)/7).toFixed(2)+' m'],['중첩','왕로와 귀로 각각 1회']]},
   M12:{name:'사면파',desc:'정점을 지나 세 갈래로 갈라집니다. 세 갈래가 모두 지형에 닿으면 공중 분열점과 착점이 이루는 사면체의 모서리와 면이 적을 때립니다.',
-    rows:r=>[['발사 고도각',hybridAim?'기본 45° · 35~55°':'45°'],['모서리',((.35+.20*(r-1)/7).toFixed(2))+' m · 피해 100%'],['면',((.20+.15*(r-1)/7).toFixed(2))+' m · 피해 45%'],['중복','대상당 가장 강한 피해 1회']]},
+    rows:r=>[['발사 고도각','기본 45° · 35~55°'],['모서리',((.35+.20*(r-1)/7).toFixed(2))+' m · 피해 100%'],['면',((.20+.15*(r-1)/7).toFixed(2))+' m · 피해 45%'],['중복','대상당 가장 강한 피해 1회']]},
   M14:{name:'동심파',desc:'몸 주위의 정해진 반경에서 구면 띠를 일으킵니다. 반경은 축세로 조절하며, 띠 안쪽은 안전합니다.',
     rows:r=>[['반경','1.6~8 m'],['수직 각도','±15°'],['전체 두께',((34+16*(r-1)/7)*G.HONRO_CORE.MAGE_AREA_SCALE/112.5).toFixed(2)+' m'],['최소 위력','28%']]},
   M15:{name:'팔괘파',desc:'투사체가 적이나 지형에 닿으면 착탄점 위로 기벽이 솟습니다. 팔각형의 외곽과 여덟 기선, 중심 기둥에 닿아야 피해를 받습니다.',
@@ -80,8 +79,7 @@ const majorEquipment=[
   ['co_soul','본인 턴에 연결로를 걸어 Major 층을 바꾸고 기예를 쓰면 형과 기의 절반을 혼으로 바꿉니다.','그 외 시전에서는 기존 형→기 변환']
 ].map(([id,benefit,limit])=>{
   const effect=G.HONRO_CORE.EQUIPMENT_EFFECT_MAP[id];
-  return {effect,legacy:{benefit:effect.benefit,limit:effect.limit,summary:effect.summary},
-    spatial:{benefit,limit,summary:benefit+' '+limit}};
+  return {effect,spatial:{benefit,limit,summary:benefit+' '+limit}};
 });
 const base=new URL('../',import.meta.url);
 const entryRetryDelays=[250,750];

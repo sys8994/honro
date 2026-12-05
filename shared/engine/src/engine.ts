@@ -26,7 +26,7 @@ import {SUMMON_TUNING} from './summons';
 import {beginOccultCast, convergeAt, stepConvergingSpirit, SUMMON_SKILLS} from './occultMechanics';
 import {preparedShot} from './skillRedesignData';
 import {EARTHBIND,EATER_BASE_HP,ENTHRALL_ACTIONS,ENTHRALL_POWER,ECHO_TURNS,ECHO_LIMIT,SPIRIT_TURNS,MANIFEST_FORM_BONUS,MANIFEST_TURNS,WEAK_TURNS,BETRAY_TURNS} from './occultData';
-import {makePhysics,environmentAt,changePhysics,duePhysics,advanceLinear,dragFor,collisionDamage,fallDamage,validPhysicsPatch} from './physics';
+import {makePhysics,environmentAt,changePhysics,duePhysics,advanceLinear,dragFor,validPhysicsPatch} from './physics';
 import type {PhysicsPatch} from './physics';
 import {multishotProfile, waveCount} from './projectileGrowth';
 import {MAGE_AREA_SCALE} from './mageGeometry';
@@ -39,7 +39,7 @@ import {SKILLS, STAGES, ENEMIES} from './data';
 import {attackForHit,attackForSkill,calculateDamage,configureExistenceDefense,existenceContact,existenceDamageMultiplier,migrateAirborneBalance,type ExistenceContact} from './existence';
 import {lureStakeFor} from './totemBehavior';
 import {targetOptions, tacticsLevel, smartAim, shotWorth, quickShotSteps, rankEnemyQueueSteps, type EnemyQueuePriority, planEnemyLuresSteps, planEnemyMoveSteps, advanceEnemyMove, targetFor, chooseEnemyShotSteps, finishPlanning, shotViable, flyingEnemy, knockbackFlyingEnemy, planWaitingFlights, FLY_MOVE_BUDGET} from './enemyAI';
-import {STEP, clamp, rad, segRect, segmentProjectileTerrain, topAt, terrainSurfaces, terrainSlopeAt, terrainRectIntersects, dist, AIM_MIN, AIM_MAX} from './math';
+import {STEP, clamp, rad, segRect, segmentProjectileTerrain, topAt, terrainSurfaces, terrainRectIntersects, dist, AIM_MIN, AIM_MAX} from './math';
 import {groundY, makeUnit} from './world';
 import {grantXP, applyLevelUp, TALENT_MAP, recommendedLevel, equippedRank, passiveRank, skillDamageFactor, skillRadiusFactor, skillManaFactor, volleyCount, volleyDamage, knockbackResistance, ultimateUnlocked} from './progression';
 const CURSES = new Set(['curseWeak','curseBetray','curseDot','curseBind','curseChain','curseManifest','curseEnthrall','curseEarth']);
@@ -235,7 +235,7 @@ export abstract class Engine {
         let speed = s.speed, damage = s.damage * skillBalanceFactor(s) * u.attack * (1-(u.curseAttack||0)), radius = s.radius;
         if (u.side === 0) {
             if(this.b.honroMonsterReworkRevision===1&&u.honroMonsterCondition?.kind==='weak')damage*=.88;
-            const rank = s.basic?1:u.ranks[s.id] || 1, node = TALENT_MAP[s.id], h = this.b.heroes[u.cls];
+            const rank = s.basic?1:u.ranks[s.id] || 1, node = TALENT_MAP[s.id];
             damage *= skillDamageFactor(rank);
             if (node)
                 damage *= 1;
@@ -1314,7 +1314,6 @@ export abstract class Engine {
         const u = this.unit(p.owner);
         if (!u)
             return;
-        const s = SKILLS[p.skill];
         // The swept body endpoint is already reachable. Nearby floor searches
         // could cross a wall or leave an unchecked fallback inside a slope.
         u.airborne = false;u.jumping=false;
@@ -1596,17 +1595,10 @@ export abstract class Engine {
                     this.onAttackStart?.(u.id);
                     this.hurt(target,u.attack*cfg.damage,u.id,true,undefined,center,'normal',undefined,u.enthrall||u.summonDamageOrigin);
                     const from=this.damageAim(u),to=this.damageAim(target);
-                    if(kind==='charger'){
-                        const dx=target.x-u.x,dy=target.y-target.h*.5-center.y,len=Math.hypot(dx,dy)||1;
-                        ;
-                    }
                     this.emit('fx',{name:'line',x:center.x,y:center.y,x2:target.x,y2:target.y-target.h*.5,color:'#caa8e6',size:8,
                         ...(from.xyz&&to.xyz?{xyz:from.xyz,xyz2:to.xyz,visual:{skill:(u as any).honroReportSkill,rank:u.summonRank}}:null)});this.fx('slash',target.x,target.y-target.h*.5,'#caa8e6',82);if(!this.skillSound('launch',u.id,(u as any).honroReportSkill||'O01',b.round,undefined,true))this.emit('sound',{name:'sword'});this.message(`${u.name} · ${target.name} 공격`);
                 }else this.message(`${u.name} · 추적 계속`);
             }
-            const exposed=b.projectiles.some(p=>p.owner===u.id)||Object.values(b.reviewDamage||{}).some(d=>d>0);
-            const worldReview=!(this as any).previewing&&!(this as any).isolatedSkillPreview;
-            ;
             u.anim=.75;t.stage='wait';t.elapsed=0;t.hold=this.actionReviewSeconds();
             this.emit('change');this.emit('save');
         }
@@ -2271,25 +2263,6 @@ export abstract class Engine {
         u.moving = 0;
         this.fx('rune', u.x, u.y, '#c8bfac', 65);
         this.message(`${u.name} · 추락 피해 후 발판으로 복귀`);
-    }
-    /** Contact friction is evaluated on the supporting surface EVERY step, including downhill.
-     *  We do not project gravity into a fresh tangential impulse. That caused endless slope drift.
-     *  Slopes change stopping distance; static friction always wins once an impulse is spent. */
-    groundFriction(u: Unit, t: Terrain, dt: number) {
-        const slope = terrainSlopeAt(t,u.x,u.y), downhill = Math.sign(u.vx) * slope;
-        const grip = clamp(1 - downhill * .60, .52, 1.70), ice = t.mat === 'ice';
-        const v = Math.abs(u.vx) * Math.exp(-(ice ? 1.45 : 6.5) * grip * dt) - (ice ? 12 : 90) * grip * dt;
-        u.vx = v < 3 ? 0 : Math.sign(u.vx) * v;
-    }
-    private contactDamage(u:Unit,vx:number,vy:number,n:Vec,kind:'fall'|'wall',silent=false,scale=1,dropUnits?:number){
-        if(silent||u.dead||u.summoned||(u.impactCooldown||0)>0)return;
-        // A voluntary jump may stop at a real ceiling without becoming a
-        // damaging knockback. impulse() already clears jumping for upward
-        // external force; retain damage for that case, excessive speed and walls.
-        if(kind==='wall'&&n.y>.30&&u.jumping&&Math.hypot(vx,vy)<=660*(1+passiveRank(u,'SP03')*.02)+1)return;
-        const normalSpeed=Math.max(0,-vx*n.x-vy*n.y),damage=Math.round((kind==='fall'?fallDamage(u.maxHp,dropUnits||0):collisionDamage(u.maxHp,normalSpeed,kind))*scale);
-        if(damage<=0)return;u.impactCooldown=.30;
-        this.hurt(u,damage,'',false);this.fx('text',u.x,u.y-u.h-25,'#edb699',13,kind==='fall'?'낙하 충격':'충돌 충격');
     }
     landUnit(u: Unit,silent=false) { const voluntary=u.jumping;if (u.jumping || u.vy > 95) {
         u.landing = .26;

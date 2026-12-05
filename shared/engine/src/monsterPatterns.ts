@@ -74,11 +74,6 @@ function trajectoryClear(e:Engine,a:Vec,b:Vec,lob:boolean){
 }
 type Waterfront=Battle&{honroAct4Design?:{waterPolicies?:{kind:string;x1:number;x2:number;surface:number}[]};
  honroAct4PreviewState?:{tide?:{surface?:number}}};
-function wetAt(b:Battle,x:number,y:number,r:number){
- if(b.waters.some(w=>x+r>w.x&&x-r<w.x+w.w&&y>=w.y-5&&y<w.y+w.depth+20))return true;
- const coast=b as Waterfront;
- return !!coast.honroAct4Design?.waterPolicies?.some(z=>x+r>z.x1&&x-r<z.x2&&y>=(coast.honroAct4PreviewState?.tide?.surface??z.surface)-5);
-}
 function signal(e:Engine,u:Unit,phase:MonsterPhase,targetId?:string,point=center(u),executed?:boolean){
  const kind=u.honroMonsterPattern;
  if(!kind)return;

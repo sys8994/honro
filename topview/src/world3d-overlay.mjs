@@ -317,4 +317,6 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
     scene.groundShapes=scene.groundShapes.filter(f=>f.age<.9);
   }
   scene.drawDamageNumbers(e);
+  // Older protected native chunks have no world-space level-up painter.
+  scene.drawWorldLevelUps?.(e,effectDt);
 }
