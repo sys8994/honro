@@ -9,7 +9,7 @@
 
 Full 3D 신규·개편 장은 [CTE MapPlan·HMAP 저작](topview/WORLD_3D_MAP_DRAFT_SOP.ko.md), [Full 3D 제작 SOP](topview/WORLD_3D_PRODUCTION_SOP.ko.md), [맵 디자인 기준](topview/WORLD_3D_MAP_DESIGN.ko.md)을 적용한다. 횡스크롤 벡터·정측면·화면 Y의 기술 규칙은 역사 판본의 제작 계약이다. 승인된 사건·배우 식별자와 장간 인계는 정식 HMAP과 사건 바인딩으로 계승한다.
 
-2026-12-01 v1.3: 실시간 인게임 컷신을 장별 설계/제작의 정식 단계로 편입한다. [컷신 제작 SOP](topview/WORLD_3D_CUTSCENE_SOP.ko.md)가 구체적인 실행 계약이며 [1막 후보](topview/map-design/ACT1_CUTSCENE_CANDIDATES.ko.md)는 상세 설계의 참고안이다. UI 개편과 분리한다.
+2026-12-01 v1.3: 실시간 인게임 컷신을 장별 설계/제작의 정식 단계로 편입한다. [컷신 제작 SOP](topview/WORLD_3D_CUTSCENE_SOP.ko.md)가 구체적인 실행 계약이며 [컷신 공통 정본](topview/WORLD_3D_CUTSCENE_SOP.ko.md)는 상세 설계의 참고안이다. UI 개편과 분리한다.
 
 
 장 개편은 아래 의존 순서로 진행하되, 모든 자산을 완성한 뒤 처음 통합하지 않는다. 검수는 변경 범위에 맞추고, 전체 개편은 세 미술 관점과 최종 종합 판정을 유지한다. 렌더 연결만의 확인을 전체 개편 완료로 표시하지 않는다. 전 장 재플레이·전체 verify·모든 스킬 검사·별도 검수자를 기본 절차로 추가하지 않는다. 사용자 최신 지시와 요청 범위가 우선한다.

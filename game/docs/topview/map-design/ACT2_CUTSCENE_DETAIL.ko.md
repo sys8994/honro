@@ -1,6 +1,6 @@
 # 혼로 2막 MAP-A2 — 인게임 컷신 상세 콘티 / Direction v1.1
 
-2026-12-01 KST. 2막 상세 맵 설계의 연출 정본. 구현 전 기획. [전반](ACT2_01_05_MAP2_DETAIL.ko.md) · [후반](ACT2_06_10_MAP2_DETAIL.ko.md) · [CAVE-1](../WORLD_3D_ACT2_INFRA_PLAN.ko.md) · [ART-A2](../WORLD_3D_ACT2_ASSET_PLAN.ko.md). [컷신 SOP](../WORLD_3D_CUTSCENE_SOP.ko.md) 및 [1막 Direction v1.1](ACT1_CUTSCENE_DIRECTION_REVIEW.ko.md), [1막 제작 계약](ACT1_CUTSCENE_IMPLEMENTATION_PLAN.ko.md)을 계승. 실제 신규/동시 진행 상태를 착수 시 대조하며 다른 장/1막 Director를 중복 구현하지 않는다.
+2026-12-01 KST. 2막 상세 맵 설계의 연출 정본. 구현 전 기획. [전반](ACT2_01_05_MAP2_DETAIL.ko.md) · [후반](ACT2_06_10_MAP2_DETAIL.ko.md) · [CAVE-1](../WORLD_3D_ACT2_INFRA_PLAN.ko.md) · [ART-A2](../WORLD_3D_ACT2_ASSET_PLAN.ko.md). [컷신 SOP](../WORLD_3D_CUTSCENE_SOP.ko.md) 및 [컷신 공통 정본](../WORLD_3D_CUTSCENE_SOP.ko.md), [컷신 공통 정본](../WORLD_3D_CUTSCENE_SOP.ko.md)을 계승. 실제 신규/동시 진행 상태를 착수 시 대조하며 다른 장/1막 Director를 중복 구현하지 않는다.
 
 ## 1. 공통 실행/연출 계약
 - 2막 35개 사건 경계(19의 3가족은 분리/보내기 두 독립 hook씩, 별도 전투/턴 없음). A 짧은 이벤트 3~8초, B 스토리 10~30초, C 시그니처 30~90초 전후(긴 읽기·실제 canonical 동작은 예외). 중요 장면만 사용. scene ID는 설계 ID이며 기존 event/row ID와 매핑; 별도 story event 생성 아님. 원문 row를 이미 소비했으면 다시 읽지 않는다. source는 shared/data/narrative-current.json (조회 blob d888c560b0073bf8c6ea9aecb4a1fc20e340fb6f)의 stages 및 routes. 실제 active/frozen overlay, 저장된 row가 우선. source에서 확인한 시간 불일치(외부 70년/내부 열흘 미만, 돌림진 해제 후 재개)와 최신 19/20 대사 보존. 인간의 의도적인 묵종 이송 사실과 기록은 유지하되 정상 물리 경로의 완결성 요구 없음.
