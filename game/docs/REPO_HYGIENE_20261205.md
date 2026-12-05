@@ -219,4 +219,5 @@ worktree 밖에서 5장 시험의 최종 trace와 요약이 있는 중간 진행
 
 
 - RETIRE 내부 입력 정리: 유일한 현행 GroundEngine.canDrop은 무조건 false이고 current 소비자는 비활성 버튼/Alt 처리기뿐임을 확인했다. 호출자 없는 setMoveTarget API, abstract canDrop/drop와 false override, App.drop·Alt 단독 release 추적·dispatch·매 HUD drop 조건을 제거했다. 기존 버튼은 동일 위치·문구·비활성 표시를 정적 disabled로 유지하여 화면/기능을 바꾸지 않았다. moveTarget의 저장 검증·재개 branch는 기존 선택 상태의 실제 소비 가능성이 있어 보존했다. Stage40 주민 전용 dropAct4Resident/호송 호출과 저장 필드도 별도 소비자로 보존한다. 타입검사 및 실제 HPX 31검사 통과, runtime 42보호그래프/125파일 통과. 전체 Node 380검사 353통과/27실패이며 이전 전체 로그와 실패 이름 추가·소실 모두 0건이다. 이는 전체 게임 무회귀 완료의 주장이 아니다.
-실제 AMD 780M 정상 출정은 원래120초gate/960×640/DPR1에서50.198초에첫전투/동일발점·revision·canvas/session·JS오류0으로통과했다(기준50.249초). 비활성버튼배치검사도기존그대로통과했다.
+실제 AMD 780M 정상 출정은 원래120초gate/960×640/DPR1에서50.198초에첫전투/동일발점·revision·canvas/session·JS오류0으로통과했다(기준50.249초). 비활성버튼의기존기하검사는통과했으나 전체 combat-action-layout은96행의기존CSS범위검사에서실패했다. 전체통과로보고하지않는다.
+ 직전 cdca46e53의 검사·세CSS·UI 원문을 git show로읽는동일검사에서도동일한96행 assertion/CSS입력으로실패하여기준실패로확인했다. 테스트/asertion은수정하지않았다.
