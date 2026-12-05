@@ -79,3 +79,7 @@ HPX는 능동 추진과 수동 운동, 반동, 마찰, 접촉을 이미 계산�
 - 성능은 변경 부위의 대표 계측과 관련 24/48인 scene 검수로 비용이 증가하지 않는지 확인한다. 수정마다 전체 FPS 시험을 반복하지 않는다. 실제 기기 측정과 소프트웨어/합성 환경은 구분한다.
 - 결과 보고 `game/docs/topview/WORLD_3D_CHARACTER_HPX_REPORT.ko.md`: 각 ID의 근거/수행/검수/잔여, 원인 재현 및 해소 증거, HPX 상태↔모션 매핑과 자산/권리/해시, 실제 독립 검수의 열람 파일·판정, 대표 정상 속도 영상과 접근 가능한 Actions artifact, 최신 master 및 실제 공개판의 적용 확인. 원시 PNG/MP4/log는 Git에 커밋하지 않는다. 현행 AGENTS.md의 단일 정식 게임 및 병행 작업 보존 원칙을 따른다.
 - 미술/기능 gate를 통과한 변경을 정식 master/Pages에 적용하고 최신 통합판에서 동일한 주막 대화/점프/낙하/미끄러짐/궁술을 재검수한다. 출고한 GLB와 JS가 실제 Pages에서 일치하는지 해시로 확인한다. 필수 결함/미검증은 숨기지 말고 미완료로 표시한다. 다른 캐릭터 제작으로 확대하려면 별도 사용자 위임이 필요하다.
+
+## 6. HPX-M 연동 후속 계약 (2026-12-05)
+
+CHAR-HPX는 [실제 구현·공개 검수 기록](WORLD_3D_CHARACTER_HPX_REPORT.ko.md) 기준으로 기존 과업을 완료했다. 이후의 HPX-M M1~M4는 [HPX 정본 §14](WORLD_3D_HPX_PLAN.ko.md) 및 [캐릭터 SOP §17](WORLD_3D_CHARACTER_SOP.ko.md)을 따른다. 기존 motionState/motionEvents/physicalPose 및 pose composition을 단일 공통 인터페이스로 정리하고, 실제 물리 state/impact receipt·결정론적 모델 형상/소켓/timing marker에 기반한 모션을 적용한다. 모션별 별도 운동·legacy 공중/낙하 추정의 미사용 코드를 제거한다. 현재의 넓고 관용적인 공격 판정 및 휘겸의 발/하체 명중 보완 계약은 HPX-M2 우선. 새 형기혼 충격량은 HPX가 실제로 전달한 물리 결과를 그대로 소비한다. 기존 34개 설오 클립/실제 주막 자세·발사 소켓 및 검수 성과 보호. 이번에 다른 3D 인물을 전면 재제작하지 않는다. HPX-R2의 Space 이동 점프/조준 발사 및 H×1.2가 통합되면 기존 §3의 Ctrl 검수 지시/일반 점프 수치는 역사값으로 읽고 최신 실제 입력/높이를 사용한다. HUD 변경 금지.
