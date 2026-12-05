@@ -3,7 +3,7 @@ import {poseSeoloLowReady,setCutscenePose,steadyWalk,tavernSeatPose,tavernStandP
 import {footContact,prewarmTavern,tavernSpatialCue,updateTavernAudio} from './ui2-rest-audio.mjs';
 import {authoredRestFov,departureFrameStep,departureLength,departurePace,departurePreparationSeconds,tavernV4PreparationSeconds,
   departureWords,restMarkerHeight,sampleDeparture} from './rest-layout.mjs';
-import {tavernV4Beats} from './tavern-v4-route.mjs';
+import {frameTavernPortrait,tavernV4Beats} from './tavern-v4-route.mjs';
 import {bindHoldAction} from './hold-action.mjs';
 import {createSeoloRestBow} from './seolo-rest-bow.mjs';
 import {addTavernMeal} from './tavern-meal.mjs';
@@ -360,6 +360,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     wantedEye.set(point.x-Math.sin(bearing)*drag-Math.cos(bearing)*across,point.z+(portrait?2.12:2.31)+find*.85,
       point.y-Math.cos(bearing)*drag+Math.sin(bearing)*across);
     wantedTarget.set((point.x+lead.x)*.5,point.z+1.19,(point.y+lead.y)*.5);
+    let portraitFov=63;
     if(tavern){
       const [x,y]=tavern.knot,z=layout.floor(x,y)?.z??point.z;
       if(staged)wantedEye.y+=attention*.18;
@@ -370,6 +371,18 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
           if(weight<=0)continue;
           const source=tavern.targets[key];
           wantedTarget.lerp(markerHead.set(source.x,source.z+(key==='lantern'?-.14:.81),source.y),weight*(portrait?.22:.34));
+        }
+      }
+      if(portrait&&beats){
+        const {knot,lantern,presence,silhouette}=tavern.targets;
+        const sentry=Math.max(attention,beats.lanternGlance);
+        if(sentry>0){
+          const subjects=attention>.1?[point,knot,lantern]:[point,lantern];
+          portraitFov=frameTavernPortrait(wantedEye,wantedTarget,subjects,width/height,sentry);
+        }else if(beats.listen>0){
+          portraitFov=frameTavernPortrait(wantedEye,wantedTarget,[point,presence],width/height,beats.listen);
+        }else if(beats.glimpseFraming>0){
+          portraitFov=frameTavernPortrait(wantedEye,wantedTarget,[point,silhouette],width/height,beats.glimpseFraming);
         }
       }
     }
@@ -386,7 +399,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     const tactical=staged&&weight>0?mapView.entryLens(point,width,height):departure.end;
     camera.position.lerp(tactical.eye,weight);
     wantedTarget.lerp(tactical.target,weight);
-    const walkingFov=portrait?63:46-(staged?3*attention:0);
+    const walkingFov=portrait?portraitFov:46-(staged?3*attention:0);
     camera.fov=THREE.MathUtils.lerp(THREE.MathUtils.lerp(departure.fov,walkingFov,
       THREE.MathUtils.smoothstep(elapsed,.68,6.1)),tactical.fov,weight);
     camera.lookAt(wantedTarget);camera.updateProjectionMatrix();camera.updateMatrixWorld();

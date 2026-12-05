@@ -4,13 +4,16 @@ import {displayScale} from './world3d-vfx-scale.mjs';
 
 const limit=56, perTarget=4, rounds=2;
 const up=new THREE.Vector3(0,1,0);
+const paperNormal=new THREE.Vector3(0,0,1);
 const straw=new THREE.Color(0xd4c2a0);
 const rust=new THREE.Color(0xc68b79);
+const paper=new THREE.Color(0xf5ede0);
+const activePaper=new THREE.Color(0xe8be9a);
 const vec=(p,out)=>out.set(p.x,p.z,p.y);
 const xyz=v=>({x:v.x,y:v.z,z:v.y});
 const coreName=/spine|chest|pelvis|torso|neck|head|body|rib|hip/i;
 
-export class LodgedArrows{
+export class LodgedProjectiles{
   constructor(){
     this.rows=new Map();
     this.pose=new THREE.Object3D();
@@ -18,6 +21,8 @@ export class LodgedArrows{
     this.position=new THREE.Vector3();
     this.direction=new THREE.Vector3();
     this.boneAt=new THREE.Vector3();
+    this.bounds=new THREE.Frustum();
+    this.viewProjection=new THREE.Matrix4();
     this.nearest=new THREE.Vector3();
     this.vertex=new THREE.Vector3();
   }
@@ -25,7 +30,7 @@ export class LodgedArrows{
   clear(){this.rows.clear();}
 
   add(ev,persistent=false){
-    const {arrow,xyz}=ev;
+    const {arrow=ev.attachment,xyz}=ev;
     if(!arrow||this.rows.has(arrow.id))return;
     if(persistent){
       this.rows.set(arrow.id,{...arrow,xyz,persistent});
@@ -45,10 +50,10 @@ export class LodgedArrows{
   chooseAnchor(entry,contact,weightBone){
     const root=entry.root;
     root.updateWorldMatrix(true,true);
-    entry.arrowAnchors??=entry.meshes.flatMap(({part})=>part.skeleton?.bones??[])
+    entry.contactBones??=entry.meshes.flatMap(({part})=>part.skeleton?.bones??[])
       .filter((b,i,list)=>coreName.test(b.name)&&list.indexOf(b)===i).slice(0,18);
     let closest=weightBone??root, distance=.52*.52;
-    for(const bone of entry.arrowAnchors){
+    for(const bone of entry.contactBones){
       const d=this.boneAt.setFromMatrixPosition(bone.matrixWorld).distanceToSquared(contact);
       if(d<distance){distance=d;closest=bone;}
     }
@@ -87,18 +92,25 @@ export class LodgedArrows{
   bind(row,entry){
     const {pose,position,direction}=this;
     vec(row.xyz,position);
-    vec(row.velocity,direction).normalize();
+    const charm=row.kind==='charm';
+    vec(charm?row.normal:row.velocity,direction).normalize();
     let bone;
-    if(entry&&row.actorAt){
+    if(charm&&entry&&row.anchorPoint){
+      const yaw=entry.root.rotation.y;
+      vec(row.anchorPoint,position).applyAxisAngle(up,yaw).add(entry.root.position);
+      vec(row.localNormal,direction).applyAxisAngle(up,yaw).normalize();
+      bone=this.placeOnSkin(entry,position);
+    }else if(entry&&row.actorAt){
       // The actor may already have moved a simulation substep since this receipt.
       position.x+=entry.root.position.x-row.actorAt.x;
       position.y+=entry.root.position.y-row.actorAt.z;
       position.z+=entry.root.position.z-row.actorAt.y;
       bone=this.placeOnSkin(entry,position);
     }
-    pose.position.copy(position).addScaledVector(direction,row.target?.048:.018);
-    pose.quaternion.setFromUnitVectors(up,direction);
-    pose.scale.setScalar(displayScale[row.model]??displayScale.arrow);
+    pose.position.copy(position).addScaledVector(direction,charm?.003:row.target?.048:.018);
+    pose.quaternion.setFromUnitVectors(charm?paperNormal:up,direction);
+    if(charm)pose.scale.set(1,1,.12);
+    else pose.scale.setScalar(displayScale[row.model]??displayScale.arrow);
     pose.updateMatrix();
     row.local=pose.matrix.clone();
     if(entry){
@@ -108,14 +120,18 @@ export class LodgedArrows{
     }
   }
 
-  update(e,actors,models,ink,growth=true){
+  update(e,actors,models,ink,growth=true,camera){
     let count=0,wounds=0;
     const marked=new Set();
+    const traps=new Set((e.b.occultTraps??[]).map(t=>t.id));
+    if(camera)this.bounds.setFromProjectionMatrix(this.viewProjection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    for(const ev of e.b.lodgedTerrain??[])this.add(ev,true);
     if(e.usesWorldPhysics)for(const u of e.b.units){
       if(u.hpx?.removed||!u.hpx?.lodged?.length)continue;
       for(const ev of u.hpx.lodged){
-        if(u.dead&&this.rows.has(ev.arrow.id))this.rows.get(ev.arrow.id).persistent=true;
-        else if(u.dead||!this.rows.has(ev.arrow.id))this.add(ev,u.dead);
+        const attachment=ev.attachment??ev.arrow;
+        if(u.dead&&this.rows.has(attachment.id))this.rows.get(attachment.id).persistent=true;
+        else if(!this.rows.has(attachment.id))this.add(ev,u.dead||attachment.kind==='charm');
       }
     }
     for(const [id,row] of this.rows){
@@ -129,16 +145,17 @@ export class LodgedArrows{
       if(unit&&!entry)continue;
       if(unit)row.unit=unit;
       if(entry&&!entry.root.visible)continue;
+      if(!entry&&row.kind==='charm'&&camera&&!this.bounds.containsPoint(vec(row.xyz,this.position)))continue;
       if(!row.local)this.bind(row,entry);
-      const model=models[row.model]??models.arrow;
+      const model=row.kind==='charm'?models.charm:models[row.model]??models.arrow;
       if(!model)continue;
       const matrix=this.world.copy(row.local);
-      if(row.anchor){
+      if(row.entry&&row.anchor){
         row.anchor.updateWorldMatrix(true,false);
         matrix.premultiply(row.anchor.matrixWorld);
       }
       const active=unit?.salheun?.[row.owner]?.entries.find(q=>q.turn===row.markTurn&&q.damage>0);
-      model.add(matrix,active?rust:straw);
+      model.add(matrix,row.kind==='charm'?(traps.has(row.trapId)?activePaper:paper):active?rust:straw);
       row.renderAt=xyz(this.position.setFromMatrixPosition(matrix));
       if(active){
         const d=xyz(this.direction.set(0,-1,0).transformDirection(matrix));

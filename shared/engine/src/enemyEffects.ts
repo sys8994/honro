@@ -73,7 +73,7 @@ export function resolveEnemyEffect(e:Engine,u:Unit){
   // All splash victims had a response; the named target alone receives control.
   p.enemyEffectAttack={id:`${b.session||'battle'}:${c.serial}`,sourceId:u.id,target:c.target,skill:c.skill,direction:c.direction,
    ...(e.usesWorldPhysics&&{directionXY:{x:c.impact.x-c.origin.x,y:c.impact.y-(c.origin.y-u.h*.45)}})};
-  e.hurt(v,p.damage*(.42+.58*(1-Math.min(1,d/Math.max(1,c.radius)))),u.id,false,p,c.impact);
+  e.hurt(v,p.damage*(.42+.58*(1-Math.min(1,d/Math.max(1,c.radius)))),u.id,false,p,{...c.impact,effectRadius:c.radius});
  }
  return true;
 }

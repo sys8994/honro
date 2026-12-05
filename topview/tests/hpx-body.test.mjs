@@ -48,9 +48,9 @@ function walkingFixture(world,start,gearCore) {
   }};
 }
 
-test('HPX arrow momentum stops by Coulomb friction at the v1 distance for three masses and grips',()=>{
+test('HPX half-strength arrow momentum stops by Coulomb friction for three masses and grips',()=>{
   const impulse=attackImpulse({skill:'A01',source:{velocity:vec(30)},unitAt:vec(1),ownerAt:vec()});
-  near(impulse.x,313.2,.001);
+  near(impulse.x,156.6,.001);
   for(const dt of [1/30,1/60])for(const mass of [50,100,200])for(const grip of [.5,1,2]){
     const body=makeBody(vec()),parameters=profile(mass,grip);
     applyBodyImpulse(body,parameters,impulse);
@@ -287,8 +287,8 @@ test('all core skill IDs have v1 records and piercing spends impulse without cha
   for(const id of Object.keys(C.SKILLS))assert.ok(attackProfile(id));
   const source={velocity:vec(30)};
   const args={skill:'A02',source,unitAt:vec(1),ownerAt:vec()};
-  near(attackImpulse({...args,attack:{pierces:0}}).x,313.2*.15);
-  near(attackImpulse({...args,attack:{pierces:1}}).x,313.2*.85);
+  near(attackImpulse({...args,attack:{pierces:0}}).x,156.6*.15);
+  near(attackImpulse({...args,attack:{pierces:1}}).x,156.6*.85);
   assert.deepEqual(source.velocity,vec(30));
   const blast={xyz:vec(),radius:4};
   const j=attackImpulse({skill:'M13',blast,unitAt:vec(1),ownerAt:vec()});
@@ -337,11 +337,11 @@ test('reading the real arrow launch point never mutates the authoritative actor 
 test('v1 child budgets, hit directions and effect-only casts use separate attack receipts',()=>{
   const unitAt=vec(1),ownerAt=vec(),source={velocity:vec(30)};
   const impulse=(skill,attack={},ctx={})=>attackImpulse({skill,attack,source,unitAt,ownerAt,reach:2,...ctx});
-  near(impulse('A05').x,626.4);
-  near(impulse('A04',{hpxVolleyCount:5}).x,313.2*1.25/5);
-  near(impulse('A07',{}, {blast:{xyz:vec(),radius:2,shock:true}}).x,37.5);
-  near(impulse('A08',{mode:'ironChip',hpxChildCount:8}).x,5.22*30/8);
-  near(impulse('A15',{mode:'seekChild'}).x,15.66*30/7);
+  near(impulse('A05').x,313.2);
+  near(impulse('A04',{hpxVolleyCount:5}).x,156.6*1.25/5);
+  near(impulse('A07',{}, {blast:{xyz:vec(),radius:2,shock:true}}).x,18.75);
+  near(impulse('A08',{mode:'ironChip',hpxChildCount:8}).x,2.61*30/8);
+  near(impulse('A15',{mode:'seekChild'}).x,7.83*30/7);
   const blast={xyz:vec(),radius:2};
   near(impulse('M01',{}, {blast}).x,22.5);
   near(impulse('M02',{}, {blast}).x,37.5);
@@ -353,7 +353,13 @@ test('v1 child budgets, hit directions and effect-only casts use separate attack
   near(impulse('S11',{hit:[1]}).x,12.75);
   const gust=impulse('HWD02',{hpxTarget:'hero',enemyEffectAttack:{target:'hero',directionXY:{x:3,y:4}}});
   assert.deepEqual(gust,vec(150,200));
-  for(const skill of ['M08','M09','M10','M11','M12','M14','S07','O01','O02','O06','O16'])assert.equal(impulse(skill),null,skill);
+  for(const skill of ['M08','M09','M10','M11','M12','M14','S07','O01','O06','O07','O08','O09','O10','O16'])assert.equal(impulse(skill),null,skill);
+  near(impulse('O02').x,20);
+  near(impulse('O02',{},{blast}).x,40);
+  near(impulse('O05',{wraithState:'outbound'},{blast}).x,15);
+  near(impulse('O05',{wraithState:'return'},{blast}).x,35);
+  near(impulse('O16',{mode:'convergeSpirit',hpxChildCount:10}).x,9);
+  near(impulse('O16',{mode:'convergeSpirit',hpxChildCount:10},{blast}).x,3);
   assert.throws(()=>attackProfile('UNKNOWN'),/Missing HPX attack/);
 });
 
@@ -402,7 +408,13 @@ test('actual HPX takeoff and supporting impact drive the same motion at differen
           assert.equal(second.phase,subject.phase);
         }
       }
-      frames.push({xyz:{...u.hpx.position},receipt:hpx.land});
+      let receipt;
+      if(hpx.land){
+        assert.equal(hpx.land.epoch,hpx.takeoff.epoch);
+        const {epoch,...event}=hpx.land;
+        receipt=event;
+      }
+      frames.push({xyz:{...u.hpx.position},receipt});
       bodies.advance(1/30);
     }
     return {hp:u.hp,seen:[...seen],frames,phases,expectedEnergy};

@@ -83,7 +83,6 @@ function createBattle(st,project,profile=profileFor(st),options={}){
  G.HonroRouteBranches?.prepareFresh(b,profile);
  G.HonroNarrativeRevision?.prepareFresh(b);
  G.HonroStoryStaging?.prepareFresh(b);
- G.HonroAct1Roster?.applyBattleDefense(b);
  G.HonroQuestTargets?.migrate(b);
  G.HonroAct23V4?.prepare(b,profile);
  G.HonroAct4Content?.prepare(b,profile);
@@ -91,6 +90,7 @@ function createBattle(st,project,profile=profileFor(st),options={}){
  G.HonroMonsterRoster?.prepareFresh(b);
  G.HonroMonsterDiversity?.prepare(b);
  G.HonroMonsterScale?.prepare(b);
+ for(const u of b.units)C.configureExistenceDefense(b,u);
  if(b.honroMapOrigin==='campaign'&&!b.honroCustom)b.honroEquipmentRewardRevision=2;
  G.HonroCampaignMapRevision?.stamp(b);
  C.initializePlayerTurnOrder(b,profile);

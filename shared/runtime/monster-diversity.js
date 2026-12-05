@@ -32,7 +32,6 @@ function selectGeneric(b,u,key,label){
   ranks:{...u.ranks,...Object.fromEntries(def.skills.map(id=>[id,rank]))}});
  // The existing slot already carries its encounter-specific vitality.
  if(key==='bat'||key==='crow')u.honroAirborneBalanceRevision=1;
- delete u.existenceDefense;
  G.HONRO_CORE.migrateEnemySkills(u);
  return true;
 }

@@ -85,7 +85,7 @@ export function convergeAt(e:Engine,p:Projectile){
   let curve=convergenceCurve(start,goal,p.id,order[i],count,!!p.planar);curve.delay=i*.07;
   if(p.launchXYZ)curve.start={...start,xyz:p.launchXYZ};
   if(p.worldConverge)curve=e.spatialConvergenceCurve(p,curve,order[i],count);
-  const c:Projectile={...p,id:e.b.nextId++,mode:'convergeSpirit',x:start.x,y:start.y,vx:0,vy:0,prevVy:0,age:0,radius:6,damage:p.damage*.22,blast:38,phaseMode:'all',gravityScale:0,wind:0,hit:[],trail:[start],child:true,autonomous:true,echoUsed:true,color:'#bea9cf',curve};
+  const c:Projectile={...p,id:e.b.nextId++,mode:'convergeSpirit',x:start.x,y:start.y,vx:0,vy:0,prevVy:0,age:0,radius:6,damage:p.damage*.22,blast:38,phaseMode:'all',gravityScale:0,wind:0,hit:[],trail:[start],child:true,autonomous:true,echoUsed:true,color:'#bea9cf',hpxChildCount:count,curve};
   e.b.projectiles.push(c);
  }
  e.fx('ring',goal.x,goal.y,'#bec4ae',55);e.remove(p);

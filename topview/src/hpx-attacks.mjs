@@ -1,40 +1,42 @@
 const none=Object.freeze({type:'none',amount:0});
-const momentum=amount=>({type:'momentum',amount});
-const radial=amount=>({type:'radial',amount});
-const directed=amount=>({type:'directional',amount});
-const control=kind=>({type:kind,amount:0});
+const momentum=amount=>({type:'momentum',amount,corpseStop:true});
+const radial=(amount,corpseStop=true)=>({type:'radial',amount,corpseStop});
+const directed=(amount,corpseStop=true)=>({type:'directional',amount,corpseStop});
+const arrow=amount=>({...momentum(amount),factor:.5});
 
 const attacks=Object.freeze({
-  A01:momentum(10.44),A02:momentum(10.44),A03:momentum(8.35),A04:momentum(10.44*1.25),
-  A05:momentum(20.88),A06:momentum(8.35),A07:momentum(14.62),A08:momentum(10.44),A09:momentum(10.44),A10:none,
-  A11:momentum(12.53),A12:momentum(10.44),A13:momentum(10.44),A14:momentum(7.31),A15:momentum(10.44),A99:momentum(13.05),
+  A01:arrow(10.44),A02:arrow(10.44),A03:arrow(8.35),A04:arrow(10.44*1.25),
+  A05:arrow(20.88),A06:arrow(8.35),A07:arrow(14.62),A08:arrow(10.44),A09:arrow(10.44),A10:none,
+  A11:arrow(12.53),A12:arrow(10.44),A13:arrow(10.44),A14:arrow(7.31),A15:arrow(10.44),A99:arrow(13.05),
   M01:radial(45),M02:radial(75),M03:directed(45),M04:radial(60),M05:directed(90),M06:radial(240),
-  M07:radial(45),M08:control('attract'),M09:control('teleport'),M10:none,M11:none,M12:none,
+  M07:radial(45),M08:none,M09:none,M10:none,M11:none,M12:none,
   M13:radial(700),M14:none,M15:none,M99:directed(120),
   S00:radial(200),S01:radial(180),S02:radial(300),S03:radial(220),S04:radial(180),S05:radial(180),S06:radial(170),S07:none,
   S08:radial(200),S09:directed(150),S10:{type:'inward',amount:220},S11:directed(100),S12:directed(160),
   S13:radial(180),S14:radial(180),S15:radial(180),
-  O01:none,O02:none,O03:none,O04:none,O05:none,O06:none,O07:none,O08:none,O09:none,O10:none,O11:none,O12:none,O13:none,
-  O14:control('capture'),O15:none,O16:none,O99:none,
+  O01:radial(80,false),O02:radial(80,false),O03:radial(120,false),O04:radial(150,false),O05:radial(70,false),
+  O06:none,O07:none,O08:none,O09:none,O10:none,O11:directed(60,false),O12:directed(70,false),
+  O13:none,O14:none,O15:none,O16:radial(150,false),O99:radial(80,false),
   AP01:none,AP02:none,AP03:none,AP04:none,AP05:none,MP01:none,MP02:none,MP03:none,MP04:none,MP05:none,
   SP01:none,SP02:none,SP03:none,SP04:none,SP05:none,OP01:none,OP02:none,OP03:none,OP04:none,OP05:none,
-  HBM01:radial(75),HBM02:radial(150),HBM03:radial(150),HBT01:radial(45),HBT02:directed(35),HGS01:none,HGS02:none,
-  HBR01:momentum(8),HBR02:radial(150),HLN01:none,HLN02:none,HSH01:none,HSH02:none,HCW01:momentum(5),HCW02:radial(85),
-  HWD01:momentum(12),HWD02:directed(250),HMO01:radial(110),HMO02:radial(180),
-  H2CART:momentum(9),H2PICK:momentum(6),H2WATER:radial(150),H2STONE:none,H2RESONANCE:none,H2ECHO:none,H2HOIST:radial(200),H2KEEPER:none,
-  LA01:momentum(10.44),LA02:momentum(10.44),LA03:momentum(10.44),LA04:momentum(13.05),LA05:momentum(20.88),
-  LA06:momentum(8.35),LA07:momentum(14.62),LA08:momentum(10.44),LA09:{type:'inward',amount:220},LA10:momentum(8.35),
-  LA11:momentum(10.44),LA12:momentum(10.44),LA13:momentum(10.44),LA14:momentum(10.44),LA15:momentum(10.44),LA99:momentum(10.44),
+  HBM01:radial(75),HBM02:radial(150),HBM03:radial(150),HBT01:radial(45),HBT02:directed(35),HGS01:radial(65,false),HGS02:radial(55,false),
+  HBR01:momentum(8),HBR02:radial(150),HLN01:radial(75,false),HLN02:radial(65,false),
+  HSH01:directed(75,false),HSH02:radial(35,false),HCW01:momentum(5),HCW02:radial(85),
+  HWD01:momentum(12),HWD02:directed(250),HMO01:radial(100),HMO02:radial(180),
+  H2CART:momentum(9),H2PICK:momentum(6),H2WATER:radial(150),H2STONE:radial(60,false),H2RESONANCE:radial(75,false),
+  H2ECHO:directed(70,false),H2HOIST:radial(200),H2KEEPER:radial(100,false),
+  LA01:arrow(10.44),LA02:arrow(10.44),LA03:arrow(10.44),LA04:arrow(13.05),LA05:arrow(20.88),
+  LA06:arrow(8.35),LA07:arrow(14.62),LA08:arrow(10.44),LA09:{type:'inward',amount:220,factor:.5},LA10:arrow(8.35),
+  LA11:arrow(10.44),LA12:arrow(10.44),LA13:arrow(10.44),LA14:arrow(10.44),LA15:arrow(10.44),LA99:arrow(10.44),
   LM01:radial(150),LM02:radial(75),LM03:radial(60),LM04:radial(60),LM05:none,LM06:radial(240),LM07:radial(150),
-  LM08:control('attract'),LM09:none,LM10:radial(60),LM11:radial(120),LM12:radial(75),LM13:radial(150),LM14:radial(60),LM15:none,LM99:radial(220),
+  LM08:none,LM09:none,LM10:radial(60),LM11:radial(120),LM12:radial(75),LM13:radial(150),LM14:radial(60),LM15:none,LM99:radial(220),
   LS01:radial(180),LS02:radial(300),LS03:radial(180),LS04:radial(180),LS05:radial(300),LS06:radial(180),LS07:directed(180),
-  LS08:control('grapple'),LS09:directed(150),LS10:directed(150),LS11:directed(140),LS12:radial(180),LS13:radial(180),
+  LS08:none,LS09:directed(150),LS10:directed(150),LS11:directed(140),LS12:radial(180),LS13:radial(180),
   LS14:directed(150),LS15:radial(180),LS99:radial(180),S99:radial(180),
-  LO08:none,LO09:none,LO10:none,LO13:none,LO14:none,LO15:none,LO99:none,
+  LO08:none,LO09:none,LO10:none,LO13:none,LO14:none,LO15:none,LO99:radial(80,false),
   V4_HAN_THRUST:radial(180),
 });
 
-const spiritualChildren=new Set(['stormBolt','summonBolt','spiritRain','nightBolt','convergeSpirit','arcBolt']);
 export const patternImpulses=Object.freeze({mulgwishin:220,stag:150,naruWarden:180,dueoksini:250,vanguard:180,
   darknessStrike:180,darknessPull:220,summonCharge:180});
 const melee=new Set(['S00','S01','S02','S03','S05','S06','S07','S08','S10','S13','S15','HBM01','HBM02','HBM03','V4_HAN_THRUST']);
@@ -53,17 +55,40 @@ export function attackProfile(id) {
   return profile;
 }
 
+export function corpseStopsProjectile(p){
+  return !p.body&&attackProfile(p.skill).corpseStop===true;
+}
+
 export function attackImpulse({skill,attack:p,source,unitAt,ownerAt,blast,rank=1,reach,distance}) {
-  let profile=attackProfile(skill),factor=1;
+  let profile=attackProfile(skill),factor=profile.factor??1;
   const mode=p?.mode;
   const childCount=p?.hpxChildCount??1;
-  if(spiritualChildren.has(mode))return null;
+  if(mode==='stormBolt'&&(skill==='M04'||skill==='M05'))return null;
+  if(mode==='arcBolt'||mode==='nightBolt'||mode==='stormBolt')factor/=childCount;
+  if(skill==='O02'&&!blast)profile=directed(20);
+  if(skill==='O03'){
+    if(mode!=='spiritRain'||!blast)return null;
+    factor/=childCount;
+  }
+  if(skill==='O04'&&!blast)profile=directed(150);
+  if(skill==='O05'){
+    const returning=p?.wraithState==='return'||p?.returning||p?.phase===1;
+    if(!blast&&returning)return null;
+    profile=blast?radial(returning?70:30):directed(15);
+  }
+  if(skill==='O16'){
+    if(mode!=='convergeSpirit')return null;
+    profile=blast?radial(60):directed(90);
+    factor/=childCount;
+  }
+  if((skill==='O01'||skill==='HSH02')&&!blast)return null;
+  if(skill==='O12'&&mode!=='summonBolt')return null;
   if(mode==='seekChild')profile=momentum(15.66/7);
   if(mode==='ironChip')profile=momentum(5.22/childCount);
   if(mode==='fireChip'||mode==='ember')profile=directed(60/childCount);
   if(mode==='frostChip'||mode==='iceShard')profile=directed(15/childCount);
   if(mode==='hunterBolt')factor*=.35/childCount;
-  if(mode==='meteor')profile=skill.startsWith('O')?none:radial(220);
+  if(mode==='meteor')profile=radial(skill==='LO99'||skill==='O99'?80:220);
   if(p?.followup||p?.echoSource)factor*=.45*.66**Math.max(0,(p.repeatIndex??0)-1);
   if(!profile.amount)return null;
   const {type,amount}=profile;

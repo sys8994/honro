@@ -106,8 +106,27 @@ export function tavernV4Beats(pace,cues){
       rustle:smooth(listening,0,.08)*(1-smooth(listening,.23,.75))*Math.sin(listening*24),
       ready:smooth(listening,.42,1.22),
       glance:smooth(sighting,-.08,.24)*(1-smooth(sighting,.70,1.30)),
+      glimpseFraming:smooth(sighting,-.66,-.21)*(1-smooth(sighting,.66,1.26)),
       silhouette:sighting>=0&&sighting<.66?sighting/.66:null,
       crossing,listening,sighting,
     };
   };
+}
+
+
+// Centre the authored event and Seolo in the narrow portrait field. The
+// walking lens still owns distance, elevation and smoothing.
+export function frameTavernPortrait(eye,target,subjects,aspect,influence){
+  const heading=Math.atan2(target.x-eye.x,target.z-eye.z);
+  const turn=(angle,from)=>Math.atan2(Math.sin(angle-from),Math.cos(angle-from));
+  const bearings=subjects.map(({x,y})=>Math.atan2(x-eye.x,y-eye.z));
+  const angles=bearings.map(bearing=>turn(bearing,bearings[0]));
+  const left=Math.min(...angles),right=Math.max(...angles);
+  const yaw=heading+turn(bearings[0]+(left+right)*.5,heading)*influence;
+  const distance=Math.hypot(target.x-eye.x,target.z-eye.z);
+  target.x=eye.x+distance*Math.sin(yaw);
+  target.z=eye.z+distance*Math.cos(yaw);
+  const halfAngle=Math.min((right-left+.17)/2,Math.PI/2-.001);
+  const field=THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(halfAngle)/aspect));
+  return THREE.MathUtils.lerp(63,THREE.MathUtils.clamp(field,63,84),influence);
 }

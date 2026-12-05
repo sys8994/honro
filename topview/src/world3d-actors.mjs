@@ -4,6 +4,7 @@ import {footContact} from './ui2-rest-audio.mjs';
 import {THREE,GLTFLoader,cloneSkeleton,MeshoptDecoder} from '../characters/world-api.mjs';
 import {ActorMotion,kindOf,playable,visualHeading} from './character-motion.mjs';
 import {actorBody} from './body.mjs';
+import {mergedActorScale,refugeGateGeometry} from './actor-geometry.mjs';
 import {center} from './terrain.mjs';
 import {actorFinish} from './world3d-object-art.mjs';
 import {poseSeoloAim,restoreSeoloAim,seoloAimDirection,seoloLaunchAnchor,seoloLaunchDirection} from './seolo-archery.mjs';
@@ -100,7 +101,6 @@ class WorldActors extends ActorMotion {
     Object.assign(this,{models,load,group,terrain,projection});
     this.entries=new Map();
     this.visible=new Map();
-    this.departures=new Map();
     this.pending=new Set();
     this.feedbackMaterials={hurt:new Map(),forecast:new Map(),hover:new Map(),selected:new Map()};
     this.point=new THREE.Vector3();
@@ -171,7 +171,6 @@ class WorldActors extends ActorMotion {
       variants.clear();
     }
     this.visible.clear();
-    this.departures.clear();
     if(this.chargeIndicator){
       this.chargeIndicator.removeFromParent();
       this.chargeIndicator.geometry.dispose();this.chargeIndicator.material.dispose();
@@ -307,11 +306,7 @@ class WorldActors extends ActorMotion {
     }
     for(const u of b.units){
       if(u.eaterCapturedBy||u.honroMonsterState?.mergedInto||u.summonDismissed)continue;
-      if(u.dead&&!this.departures.has(u.id))this.departures.set(u.id,seconds);
-      if(!u.dead)this.departures.delete(u.id);
-      const remains=scene?.cutscene?.card.id==='08-2'&&u.id==='boss';
-      const departed=u.dead&&seconds-this.departures.get(u.id)>1.45;
-      if(u.hpx?.removed||departed&&!remains&&!e.usesWorldPhysics)continue;
+      if(u.hpx?.removed)continue;
       const kind=modelKind(u,b);
       if(!kind||!this.manifest[kind]&&!staticModels.has(kind))throw Error(`Missing campaign 3D actor for ${u.id} (${kind})`);
       if(!this.models.has(kind)){
@@ -330,42 +325,23 @@ class WorldActors extends ActorMotion {
         entry.root.position.set(atWorld.x,atWorld.z,atWorld.y);
         const floor=e.combat3d.support(atWorld.x,atWorld.y,atWorld.z+.035);
         entry.foot.set(atWorld.x,floor?.z??atWorld.z,atWorld.y);
-        if(e.usesWorldPhysics){
-          entry.fall=undefined;
-          entry.lastAirborne=null;
-        }else if(u.dead){
-          if(entry.fall===undefined){
-            const start=entry.lastAirborne??atWorld;
-            const ground=e.combat3d.support(start.x,start.y,start.z+.035,surface=>surface.landable);
-            const height=start.z-(ground?.z??start.z);
-            entry.fall=height>.35?{start,ground,duration:THREE.MathUtils.clamp(Math.sqrt(2*height/9.81),.32,.82)}:null;
-          }
-          if(entry.fall){
-            const {start,ground,duration}=entry.fall;
-            const phase=THREE.MathUtils.clamp((seconds-this.departures.get(u.id))/duration,0,1);
-            entry.root.position.set(start.x,THREE.MathUtils.lerp(start.z,ground.z,phase*phase),start.y);
-            entry.foot.set(start.x,ground.z,start.y);
-          }
-        }else{
-          entry.fall=undefined;
-          entry.lastAirborne=(u.airborne||u.summonFloating||globalThis.HONRO_CORE.flyingEnemy(u))&&floor&&atWorld.z-floor.z>.35?{...atWorld}:null;
-        }
       }else{
         this.terrain.position(p.x,p.y,0,entry.foot);
         entry.root.position.copy(entry.foot);
         entry.root.position.y+=body.lift/pixelsPerMetre;
       }
-      const normalScale=u.summonKind==='eater'?1+.14*Math.min(5,u.summonGrowthHits??0):u.honroMonsterState?.merge?.length>1?1.4:1;
+      const normalScale=u.summonKind==='eater'?1+.14*Math.min(5,u.summonGrowthHits??0):mergedActorScale(u);
       const scale=normalScale*(b.tvCteEditorTest?(u.tvCteActorScale??1):1);
       entry.root.scale.setScalar(scale);
       const rx=Math.max(.18,body.rx/pixelsPerMetre*scale),depth=Math.max(.2,body.ry/pixelsPerMetre*scale);
       const at=entry.root.position,bottom=at.y+.02,height=body.size/pixelsPerMetre*scale;
       if(kind==='refuge_gate'){
         const yaw=b.tvCteEditorTest?(u.tvCteActorRotation??0):0;
-        const extentX=scale*(Math.abs(Math.cos(yaw))*3.19+Math.abs(Math.sin(yaw))*1.25);
-        const extentY=scale*(Math.abs(Math.sin(yaw))*3.19+Math.abs(Math.cos(yaw))*1.25);
+        const {pickHalfWidth,pickHalfDepth,pickHeight}=refugeGateGeometry;
+        const extentX=scale*(Math.abs(Math.cos(yaw))*pickHalfWidth+Math.abs(Math.sin(yaw))*pickHalfDepth);
+        const extentY=scale*(Math.abs(Math.sin(yaw))*pickHalfWidth+Math.abs(Math.cos(yaw))*pickHalfDepth);
         entry.pickBounds.min.set(at.x-extentX,bottom,at.z-extentY);
-        entry.pickBounds.max.set(at.x+extentX,bottom+3.15*scale,at.z+extentY);
+        entry.pickBounds.max.set(at.x+extentX,bottom+pickHeight*scale,at.z+extentY);
       }else{
         entry.pickBounds.min.set(at.x-rx,bottom,at.z-depth);
         entry.pickBounds.max.set(at.x+rx,bottom+height,at.z+depth);
@@ -378,7 +354,7 @@ class WorldActors extends ActorMotion {
       entry.root.rotation.y=kind==='refuge_gate'?(b.tvCteEditorTest?(u.tvCteActorRotation??0):0):Math.atan2(heading.x,heading.y)+spin;
       const hpx=e.worldBodies?.motionState?.(u,this.bodyMotion);
       const grounded=hpx?!!hpx.ground&&!hpx.flying:!u.airborne;
-      const verticalVelocity=(u.airborne?b.projectiles.find(shot=>shot.owner===u.id&&shot.body)?.xyz?.vz:undefined)??u.hpx?.velocity.z;
+      const verticalVelocity=hpx?.velocity.z;
       const worldMotion=this.motionWorld;
       worldMotion.yaw=entry.root.rotation.y;
       worldMotion.atWorld=atWorld;
@@ -487,12 +463,6 @@ class WorldActors extends ActorMotion {
         entry.poseTransition=null;
         continue;
       }
-      if(departed&&!subject.physical&&entry.model.clips.has('Death'))subject={clip:'Death',active:false,phase:.999};
-      if(entry.fall&&subject.clip==='Death'){
-        const elapsed=seconds-this.departures.get(u.id),duration=entry.fall.duration;
-        const landed=elapsed>=duration;
-        subject.phase=landed?THREE.MathUtils.clamp(.27+(elapsed-duration)/(1.42-duration)*.73,.27,1):.27*(elapsed/duration);
-      }
       const lowReady=archery&&grounded&&!u.dead&&!subject.physical&&!acting&&!aim&&seoloCanCarryLow(subject.clip);
       if(lowReady)subject.lowReady=true;
       const locomotion=this.locomotion(kind);
@@ -509,7 +479,7 @@ class WorldActors extends ActorMotion {
       const reuseIdle=surface&&idle?.surface===surface&&entry.sample?.clip==='Idle'&&!entry.poseTransition&&
         entry.tick===Math.floor(now*18+entry.stagger)&&idle.position.equals(at)&&
         idle.rotation.equals(entry.root.quaternion)&&idle.scale===scale;
-      const frozenDeath=departed&&subject.clip==='Death'&&subject.phase>=.999&&entry.sample?.clip==='Death'&&entry.sample.phase>=.999&&!entry.poseTransition;
+      const frozenDeath=hpx?.sleep&&subject.clip==='Death'&&subject.phase>=.999&&entry.sample?.clip==='Death'&&entry.sample.phase>=.999&&!entry.poseTransition;
       if(!reuseIdle&&!frozenDeath)this.setPose(entry,subject,now,!acting&&!!aim?.axis&&aim.weight>0);
       let strike;
       if(locomotion){
@@ -525,7 +495,7 @@ class WorldActors extends ActorMotion {
           }else if(idle)idle.surface=null;
         }
       }else if(player&&subject.clip==='Walk'&&grounded){
-        const meters=acting?.stride??u.tvStride/(e.combat3d?.scale??1);
+        const meters=acting?.stride??hpx?.gait??u.tvStride/(e.combat3d?.scale??1);
         const floor=(x,y)=>e.combat3d?.support(x,y,entry.root.position.y+.45,p=>p.landable&&p.kind!=='water');
         strike=steadyWalk(entry,{phase:subject.phase,meters,floor});
       }else entry.walkLock=null;

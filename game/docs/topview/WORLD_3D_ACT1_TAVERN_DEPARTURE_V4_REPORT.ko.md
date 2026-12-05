@@ -1,6 +1,6 @@
 # 1막 1장 주막 출정 V4
 
-2026-12-05 KST. 착수 기준은 master `6ecff5f94`이고, 검토 브랜치는 이후 master `0931294c` 위에 올렸다. [V4 실행 정본](WORLD_3D_ACT1_TAVERN_DEPARTURE_V4_PLAN.ko.md) · [ENTRY-POLISH 결과](WORLD_3D_ENTRY_PRESENTATION_POLISH_REPORT.ko.md) · [CHAR-HPX 결과](WORLD_3D_CHARACTER_HPX_REPORT.ko.md)
+2026-12-05 KST. 착수 기준은 master `6ecff5f94`이고, 검토 브랜치는 HPX-M이 반영된 최신 master `862c9c16`까지 통합했다. [V4 실행 정본](WORLD_3D_ACT1_TAVERN_DEPARTURE_V4_PLAN.ko.md) · [ENTRY-POLISH 결과](WORLD_3D_ENTRY_PRESENTATION_POLISH_REPORT.ko.md) · [CHAR-HPX 결과](WORLD_3D_CHARACTER_HPX_REPORT.ko.md)
 
 ## 구현
 
@@ -61,10 +61,11 @@
 
 ## 검증과 저장
 
-- 01~10 캠페인 패킷의 엄격 컴파일, 실제 지원 표면과 길 검사, 두 교량, 설오 발사 원점과 예측 실탄, HPX 접촉, LOD와 식생 부착 회귀를 수행했다. 선택한 CTE·HPX·발사 회귀 52개와 실제 설오 GLB 자세 검사 14개가 통과했다.
+- 01~10 캠페인 패킷의 엄격 컴파일, 실제 지원 표면과 길 검사, 두 교량, 설오 발사 원점과 예측 실탄, HPX 접촉, LOD와 식생 부착 회귀를 수행했다. HPX-M까지 통합한 검토 브랜치에서 좁은 세로 시점의 투영 검사와 설오 실제 GLB 자세 검사, CTE·HPX·발사 회귀를 합쳐 76개가 통과했다.
 - 01 경로는 101.11m이고 준비부터 전술 인계까지 연출 시계 기준 48.98초다. 기립 중 양발 좌표 고정, 반복 포즈 복원, 소등·정지·Low Ready·전술 인계의 순서를 검사했다.
 - 성목의 실제 물리 hull이 달라져 구판 전투 스냅샷에는 기존 지도 판본 재시작 정책이 적용된다. 현재판 스냅샷은 정상 호환된다. 01~10의 구판과 현행판을 모두 비교했다. 게임의 명시적 재시작 흐름은 성장·장착·완료 기록을 유지한다.
 - Chromium SwiftShader의 일반 주소에서 390×844 세로 조작 영역을 확인했다. 길게 눌러 건너뛴 뒤 같은 캔버스에서 1라운드가 시작됐고 설오의 발 기준은 (11.2, 46.8, 0.18335)m였다. 저장된 전투와 실제 진행 세션이 일치했다. 초기 소프트웨어 프레임은 `_local/tavern-v4/v3-portrait/tavern.jpg`, `_local/tavern-v4/v4-portrait/`에 있다.
 - 960×640 가로 출정은 SwiftShader에서 드로우 빈도를 줄인 진단으로 첫 전술 턴까지 확인했다. 두 발이 있는 주막 장면, 숲길, 혼매듭, 등불이 약해지는 프레임, 인기척, 활 준비, 수풀에 가린 사슴의 상체와 뿔, 전술 시점 및 첫 턴을 `_local/tavern-v4/v4-landscape-steps/`에 기록했다. 이 구도에서 밤길의 인물이 어두웠던 점을 반영해 연목의 반사광을 높이고 활을 든 뒤 보행 카메라를 조금 옆으로 옮겼다. 최신 조정의 하드웨어 재검수는 남아 있다.
-- 같은 폴더의 `departure.webm`은 SwiftShader 단계별 영상과 Web Audio 효과 믹스다. 홀드와 느린 렌더 프레임을 포함한 진단 자료이며 BGM 스트림과 정상 속도 음향 청취의 근거는 별도다.
+- 390×844 세로에서도 같은 단계별 진단으로 첫 턴과 저장을 확인했다. 초기 세로 프레임에서는 혼매듭 발견 중 등불과 후반 짐승이 오른쪽 화면 밖으로 밀렸다. 세로일 때 설오와 사건 대상의 시선 방향을 함께 계산해 카메라 중심과 화각을 조정했다. 최초 세로 비교본은 `_local/tavern-v4/v4-portrait-steps/`에 있다.
+- 같은 가로 폴더의 `departure.webm`은 SwiftShader 단계별 영상과 Web Audio 효과 믹스다. 홀드와 느린 렌더 프레임을 포함한 진단 자료이며 BGM 스트림과 정상 속도 음향 청취의 근거는 별도다.
 - 하드웨어 GPU 검수와 정식 Pages 적용 확인은 보류 상태다. 이 작업 Cloud는 하드웨어 그래픽 장치를 노출하지 않는다. 소프트웨어 캡처는 하드웨어 GPU의 정상 속도, 모바일 GPU, 음향 청취 검수의 근거로 사용하지 않는다. 출고 조건을 충족할 때까지 master 및 Pages 배포를 보류한다.

@@ -29,8 +29,7 @@ function configureEnemy(u,d){
  u.honroAct2=true;
  if(d.stationary)u.fixed=true;
  if(d.mobile){u.walkSpeed=350;u.maxMove=u.moveLeft=750;}
- if(d.spirit){u.spiritHidden=true;u.honroSpirit=true;u.existenceDefense={form:.06,qi:.40,soul:1.32};}
- else u.existenceDefense={form:1,qi:.95,soul:.82};
+ if(d.spirit){u.spiritHidden=true;u.honroSpirit=true;}
  if(d.echo)u.honroEcho=true;
  if(d.look==='hoist'||d.keeper){const mult=d.keeper?4.2:2.4;u.hp=u.maxHp=Math.round(u.maxHp*mult);u.combatBaseHp*=mult;u.elite=true;u.honroXpWeight=d.keeper?5:3;}
  if(d.keeper){u.honroNonlethal=true;u.honroAct2Boss=true;}
@@ -265,7 +264,7 @@ function tick(app,dt){const e=app.engine,b=e.b;if(!active(b)||app.dialogue||app.
   }
   for(const u of b.units.filter(u=>u.honroEcho&&!u.dead&&!u.manifested)){
    u.honroEchoBorn??=b.round;
-   if(b.round-u.honroEchoBorn>=2&&!u.honroPossessed){const d=G.HonroWorld.archetypes.picks;u.honroPossessed=true;u.name='잔향이 든 곡괭이';u.honroType='picks';u.honroVariant='picks';u.loadout=[...d.skills];u.ranks.H2PICK=1;u.honroSpirit=false;u.spiritHidden=false;u.fixed=false;u.existenceDefense={form:1,qi:1,soul:1.1};u.y=G.HonroWorld.top(b,u.x,u.y);e.message('방치된 잔향혼이 작업도구에 들었다.');}
+   if(b.round-u.honroEchoBorn>=2&&!u.honroPossessed){const d=G.HonroWorld.archetypes.picks;u.honroPossessed=true;u.name='잔향이 든 곡괭이';u.honroType='picks';u.honroVariant='picks';u.loadout=[...d.skills];u.ranks.H2PICK=1;u.honroSpirit=false;u.spiritHidden=false;u.fixed=false;u.y=G.HonroWorld.top(b,u.x,u.y);e.message('방치된 잔향혼이 작업도구에 들었다.');}
   }
  }
  G.HonroObjectiveContributions?.observe(b,heroes);
