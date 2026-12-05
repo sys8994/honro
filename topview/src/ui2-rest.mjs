@@ -8,6 +8,8 @@ import {bindHoldAction} from './hold-action.mjs';
 import {createSeoloRestBow} from './seolo-rest-bow.mjs';
 import {addTavernMeal} from './tavern-meal.mjs';
 import {applySeoloFootContact} from './seolo-foot-contact.mjs';
+import {captureRestProfile} from './rest-view-owner.mjs';
+import {restObjectTarget,restPersonTarget} from './rest-targets.mjs';
 
 const actorSites={
   archer:{kind:'seolo',phase:.13},
@@ -167,6 +169,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
   const projected=new THREE.Vector3();
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const active=new Map();
+  const objectSizes=new WeakMap();
   const cameraOffset=new THREE.Spherical(),cameraDelta=new THREE.Vector3();
   const shade=new THREE.CanvasTexture((()=>{
     const disk=document.createElement('canvas');disk.width=disk.height=64;
@@ -179,6 +182,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
   const shadeMat=own(new THREE.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false}));
   let controls,mode='rest',raf,disposed=false,mounted=false,force=true,last=0,time=0,frames=0;
   let width=0,height=0,zoom=1,yaw=0,pitch=0,departure,bowTime=0;
+  let targetRevision=0;
   let drawQuality=1,slowFrames=0;
   let revealTime=0,revealFrame=false,frameTime=0,submitTime=0;
   let speaker,spokenAt=0,entryShaders;
@@ -209,6 +213,17 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     width=0;force=true;
   }
 
+  function dispose(){
+    if(disposed)return;
+    disposed=true;cancelAnimationFrame(raf);resetDeparture();
+    active.get('archer')?.bow?.restore();
+    document.removeEventListener('visibilitychange',resumeClock);
+    if(mounted&&tavern&&app.screen!=='battle')updateTavernAudio(app);
+    mapView.afterWarm(()=>{for(const resource of owned)resource.dispose();});
+    mapView.release();
+    view.remove();
+  }
+
   function bind(restControls){
     if(!restControls){controls=null;return;}
     controls=restControls;
@@ -230,11 +245,14 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
         entry.root.rotation.y=face;
         shadow.position.set(site.x,y+.018,site.z);world.add(shadow);
         const seated=site.seatRole==='log'?logPose:site.seated?(layout.seatedPose??tavernSeatPose(layout.tavernDaybed,site,face,layout.floor)):null;
-        actor={entry,site,face,shadow,seated,head:entry.rig.getObjectByName('head'),response:-Infinity};
+        actor={entry,site,face,shadow,seated,head:entry.rig.getObjectByName('head'),
+          feet:['foot_l','foot_r'].map(name=>entry.rig.getObjectByName(name)).filter(Boolean),response:-Infinity};
         active.set(cls,actor);
       }
       actor.button=button;
       actor.talk=controls.talks.get(cls);
+      actor.targetSize=null;
+      actor.targetRevision=-1;
     }
     for(const [cls,actor] of active){
       if(live.has(cls))continue;
@@ -264,6 +282,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     camera.lookAt(viewTarget);
     for(const marker of markers.values())marker.rotation.y=Math.atan2(camera.position.x-marker.position.x,camera.position.z-marker.position.z);
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
+    targetRevision++;
   }
 
   function anchor(button,x,y,z){
@@ -272,24 +291,39 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     button.style.setProperty('--rest-y',((1-projected.y)*50).toFixed(2)+'%');
   }
   function anchorPerson(actor){
-    const {site,button,head,talk}=actor;
-    const y=site.height;
-    anchor(button,site.x,y,site.z+.03);
-    const foot=projected.y;
-    projected.set(site.x,y+(site.seated?1.37:1.87),site.z).project(camera);
-    const actorHeight=(projected.y-foot)*height*.5;
-    button.style.setProperty('--rest-target-height',Math.max(mode==='maintenance'?44:72,actorHeight+27)+'px');
+    // Idle breathing must not make an otherwise stationary touch target drift.
+    // Reproject after lens/layout changes, not on every actor animation sample.
+    if(actor.targetRevision===targetRevision)return;
+    const {site,button,head,talk,feet}=actor;
+    if(!actor.targetSize||actor.targetSize.width!==width||actor.targetSize.height!==height){
+      const label=button.querySelector('.rest-person-label')?.getBoundingClientRect();
+      actor.targetSize={width,height,bodyWidth:button.getBoundingClientRect().width,
+        labelWidth:label?.width??0,labelHeight:label?.height??0};
+    }
+    const point=()=>({x:(projected.x+1)*width*.5,y:(1-projected.y)*height*.5});
+    projected.set(site.x,site.height,site.z+.03).project(camera);
+    const root=point();
     if(head){
       head.getWorldPosition(projected);
       projected.y+=site.seated?.24:.26;
       projected.project(camera);
-    }
+    }else projected.set(site.x,site.height+(site.seated?1.37:1.87),site.z).project(camera);
+    const headPoint=point(),footPoints=feet.map(foot=>{foot.getWorldPosition(projected);projected.project(camera);return point();});
+    const target=restPersonTarget({root,head:headPoint,feet:footPoints,width:actor.targetSize.bodyWidth,viewportWidth:width});
+    button.style.setProperty('--rest-x',root.x.toFixed(3)+'px');
+    button.style.setProperty('--rest-y',target.body.bottom.toFixed(3)+'px');
+    button.style.setProperty('--rest-target-height',target.height.toFixed(3)+'px');
+    actor.targetRects=[target.body];
+    const size=actor.targetSize;
+    if(size.labelHeight)actor.targetRects.push({left:root.x-size.labelWidth/2,right:root.x+size.labelWidth/2,
+      top:target.body.bottom,bottom:target.body.bottom+size.labelHeight});
     if(talk){
-      const x=(projected.x+1)*width*.5,y=(1-projected.y)*height*.5;
-      talk.style.setProperty('--rest-x',Math.round(THREE.MathUtils.clamp(x+(y<54?(x<width*.5?27:-27):0),23,width-23))+'px');
-      talk.style.setProperty('--rest-y',Math.round(Math.max(55,y))+'px');
-      talk.style.setProperty('--rest-actor-height',Math.round(actorHeight)+'px');
+      talk.style.setProperty('--rest-x',target.talk.x.toFixed(3)+'px');
+      talk.style.setProperty('--rest-y',target.talk.y.toFixed(3)+'px');
+      talk.style.setProperty('--rest-actor-height',target.height.toFixed(3)+'px');
+      actor.targetRects.push(target.talk.rect);
     }
+    actor.targetRevision=targetRevision;
   }
 
   function markSpeaker(entry){
@@ -423,6 +457,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
 
   function frame(now,warming=false){
     if(disposed||mapView?.released||departure?.committed)return;
+    if(departure&&!departure.ownsProfile()){dispose();return;}
     if(!warming)raf=requestAnimationFrame(frame);
     if(!warming&&(document.hidden||!view.isConnected)){last=0;return;}
     const w=warming?size.width||innerWidth:view.clientWidth;
@@ -464,6 +499,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       const zoomIn=reduced.matches?1:THREE.MathUtils.smoothstep(revealTime,0,1.25);
       camera.zoom=THREE.MathUtils.lerp(.9,1,zoomIn);
       camera.updateProjectionMatrix();
+      targetRevision++;
     }
     const wasAtArrival=departure?.shown;
     if(departure&&!departure.arrived&&!silent&&departure.elapsed>=departure.duration)arrive();
@@ -665,10 +701,23 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       motion,look,beats,eye:camera.position.toArray(),fov:camera.fov};
     if(controls?.objects){
       controls.activateObjects();
+      const occupied=[...active.values()].flatMap(actor=>actor.targetRects??[]);
       for(const [role,button] of controls.objects){
         const foot=layout[role];
         anchor(button,foot.x,foot.z+restMarkerHeight(layout.rest,role),foot.y);
         button.hidden=mode!=='rest'||!!departure;
+        if(button.hidden)continue;
+        let size=objectSizes.get(button);
+        if(!size||size.viewportWidth!==width||size.viewportHeight!==height){
+          const rect=button.getBoundingClientRect();
+          size={width:rect.width,height:rect.height,viewportWidth:width,viewportHeight:height};objectSizes.set(button,size);
+        }
+        const target=restObjectTarget({x:(projected.x+1)*width*.5,y:(1-projected.y)*height*.5+size.height/2-22,
+          width:size.width,height:size.height,viewportWidth:width,viewportHeight:height,occupied});
+        button.style.setProperty('--rest-x',target.x.toFixed(3)+'px');
+        button.style.setProperty('--rest-y',(target.y-size.height/2+22).toFixed(3)+'px');
+        button.toggleAttribute('data-target-overlap',!target.clear);
+        occupied.push(target.rect);
       }
     }
     if(!frames&&!view.hasAttribute('data-entry-reveal')){
@@ -684,7 +733,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     force=false;
     if(departure?.arrived){
       departure.shown=true;
-      if(wasAtArrival&&!silent&&!departure.loading&&!departure.failed&&app.screen==='rest'&&app.profile===departure.profile){
+      if(wasAtArrival&&!silent&&!departure.loading&&!departure.failed&&app.screen==='rest'&&departure.ownsProfile()){
         departure.committed=true;
         departure.commit();
         const e=app.engine,u=e?.active;
@@ -744,7 +793,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       };
       status.append(message,retry,back);
       const toolbar=view.closest('.rest-screen')?.querySelector('.rest-screen-controls');
-      departure={commit,skip,caption,status,message,retry,toolbar,cancelHold,length,profile:app.profile,wait:0,
+      departure={commit,skip,caption,status,message,retry,toolbar,cancelHold,length,ownsProfile:captureRestProfile(app),wait:0,
         point:sampleDeparture(route,length,layout.floor),words:tavern?departureWords(tavern,pace):[],
         beats:v4?tavernV4Beats(pace,tavern):null,heard:new Set(),
         targets:controls.targets,elapsed:0,duration:preparationSeconds+pace.seconds,bowRestTime:bowRestTime(),pace,
@@ -769,14 +818,6 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       width=0;force=true;
     },
     zoom(delta){this.setZoom(zoom*Math.exp(-delta*.001));},
-    dispose(){
-      disposed=true;cancelAnimationFrame(raf);resetDeparture();
-      active.get('archer')?.bow?.restore();
-      document.removeEventListener('visibilitychange',resumeClock);
-      if(mounted&&tavern&&app.screen!=='battle')updateTavernAudio(app);
-      for(const resource of owned)resource.dispose();
-      mapView.release();
-      view.remove();
-    },
+    dispose,
   };
 }

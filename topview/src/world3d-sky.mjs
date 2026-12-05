@@ -254,6 +254,10 @@ export function createWorldSky(world,stage,packet,ground,art,forest,textures){
     render(time){
       uniforms.cloudTime.value=(time*.0024)%100;
     },
+    detach(){
+      mesh.removeFromParent();
+      exterior.detach();
+    },
     dispose(){
       mesh.removeFromParent();
       geometry.dispose();

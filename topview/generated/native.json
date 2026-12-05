@@ -1,29 +1,29 @@
 {
   "modules": [
-    "topview/generated/act1-data.c5b2867f3c97a4a5.mjs",
+    "topview/generated/act1-data.3c13236ecd5dd4ab.mjs",
     "topview/generated/act1-title-brand.333f5091fdf6647b.mjs",
     "web/runtime/ordered-common-1.157bf882c2b280e9.js",
     "topview/generated/act1-title-markup.ea3bc8b6bd3b39a7.mjs",
-    "topview/generated/core.c88adff0f9d34480.mjs",
+    "topview/generated/core.50c36409a6654fea.mjs",
     "web/runtime/ordered-common-3.8fa186e5585aa384.js",
-    "topview/generated/act1-campaign-rules.d254131ac313aaee.mjs",
+    "topview/generated/act1-campaign-rules.dd37b3f0106e8dfe.mjs",
     "topview/generated/chapter.b7b76a5c3f8230a6.mjs",
     "web/runtime/ordered-common-13.0a7f40f37c3d2492.js",
     "web/runtime/party-alias.f1e4421ebc670267.js",
     "web/runtime/ordered-common-14.8a44c6265395354b.js",
     "topview/generated/act1-presentation.4fe4d3903ed7f101.mjs",
-    "topview/generated/act1-camp.26b54bb0d7a74b9d.mjs",
+    "topview/generated/act1-camp.a91f903bb459304a.mjs",
     "topview/generated/act1-stage-rules.12f8a574c36d25b9.mjs",
-    "topview/generated/act1-story.57cde91bef5c13fe.mjs",
+    "topview/generated/act1-story.d5ae5a9680223f29.mjs",
     "topview/generated/act1-skill-preview.71f28b1033cdede2.mjs",
-    "topview/generated/act1-menu.d7d9a8cfb6e51556.mjs",
-    "topview/generated/act1-optional.df301e5c77a8be78.mjs",
+    "topview/generated/act1-menu.0741d432a7fe9295.mjs",
+    "topview/generated/act1-optional.03456ade8a012288.mjs",
     "topview/src/install.mjs",
-    "topview/generated/native-main.1866f583f2c285b0.mjs"
+    "topview/generated/native-main.d785e1fca20a16c7.mjs"
   ],
   "project": "topview/generated/act1-project.2e294185c905ce18.json",
   "optional": [
-    "topview/generated/act1-training.a2c84512807b537e.mjs"
+    "topview/generated/act1-training.34b85b07db67e29c.mjs"
   ],
   "styles": [
     "web/styles/game-vendor-ui-arcfall-layout.5dfc699852420d32.css",
@@ -45,5 +45,33 @@
     "web/styles/game-src-equipment.4afab98152d23b1e.css",
     "web/styles/game-src-game-interface.8e874fb927d818a7.css",
     "web/styles/game-src-ux-polish.3d89764783c63e4e.css"
-  ]
+  ],
+  "campaignRests": {
+    "1": {
+      "locationId": "rest-act1-01"
+    },
+    "2": null,
+    "3": {
+      "locationId": "rest-act1-03"
+    },
+    "4": {
+      "locationId": "rest-act1-04"
+    },
+    "5": {
+      "locationId": "rest-act1-05"
+    },
+    "6": {
+      "locationId": "rest-act1-06"
+    },
+    "7": {
+      "locationId": "rest-act1-07"
+    },
+    "8": {
+      "locationId": "rest-act1-08"
+    },
+    "9": {
+      "locationId": "rest-act1-09"
+    },
+    "10": null
+  }
 }

@@ -526,6 +526,9 @@ test('authored monster registration preserves zero spread, player casts, saved f
   };
   for(const id of playerIds){const f=fixture(id,{kind:'human',targetAt:40}),initial=copy(f.b);players.push({id,initial,before:launch(f)});}
   vm.runInThisContext(await readFile(new URL('../../shared/runtime/world.js',import.meta.url),'utf8'));
+  const native=JSON.parse(await readFile(new URL('../generated/native.json',import.meta.url),'utf8'));
+  const project=JSON.parse(await readFile(new URL('../../'+native.project,import.meta.url),'utf8'));
+  const packets=await Promise.all(project.stages.map(async file=>JSON.parse(await readFile(new URL('../../'+file,import.meta.url),'utf8'))));
   const monsters=Object.values(C.SKILLS).filter(s=>/^H/.test(s.id)&&!s.id.startsWith('HBM'));
   assert.equal(monsters.length,16);
   assert.equal(Object.values(C.SKILLS).filter(s=>!s.passive&&!s.enemyOnly).length,64,'NPC registration does not add player techniques');
@@ -533,7 +536,14 @@ test('authored monster registration preserves zero spread, player casts, saved f
   const evidence=[];
   for(const s of monsters){
     assert.equal(s.enemyOnly,true);assert.equal(C.damageSpread(s),0,'The previous resolved zero spread is explicit');
-    const [kind,def]=Object.entries(globalThis.HonroWorld.archetypes).find(([,d])=>d.skills.includes(s.id));
+    const authored=Object.entries(globalThis.HonroWorld.archetypes).find(([,d])=>d.skills.includes(s.id));
+    const historical=packets.flatMap(p=>p.units).find(u=>u.side===1&&u.loadout?.includes(s.id));
+    assert.ok(authored||historical,'A registered archetype or actual historical project record owns this NPC skill');
+    // Legacy beast-only records have an explicit 'beast' actor alias. Fresh
+    // hound/boar/stag records migrate to HBM; this exercises the preserved HBR
+    // receiver, not a claim that fresh beasts still choose root projectiles.
+    const [kind,def]=authored??[historical.honroType,
+      {role:historical.role,look:historical.honroType,h:historical.h,r:historical.r,flying:historical.fixed}];
     const f=fixture(s.id,{kind:'human',targetAt:40});
     Object.assign(f.owner,{id:'registered-npc',side:1,cls:s.cls,role:def.role,honroVariant:kind,honroType:def.look,
       h:def.h,r:def.r,partyKind:undefined,fixed:!!def.flying});
@@ -544,7 +554,7 @@ test('authored monster registration preserves zero spread, player casts, saved f
     f.owner.aiAim={skill:s.id,angle:0,power:.6,age:C.ENEMY_AIM_TELEGRAPH+.1,targetId:f.target.id};
     const sequence=copy(f.b.damageSequence);
     C.Engine.prototype.enemyAction.call(f.e);
-    assert.ok(f.b.projectiles.length,'The real telegraphed enemy controller releases its attack');
+    assert.ok(f.b.projectiles.length,s.id+' real telegraphed enemy controller release');
     assert.equal(f.b.projectiles[0].damageRoll,1);
     assert.deepEqual(f.b.damageSequence,sequence,'A zero-spread NPC attack consumes no damage sample');
     const saved=C.validate({...C.defaults(),saved:copy(f.b)}).saved;
@@ -554,7 +564,13 @@ test('authored monster registration preserves zero spread, player casts, saved f
     assert.deepEqual(resumed.b.units.map(u=>[u.id,u.hp]),f.b.units.map(u=>[u.id,u.hp]));
     const captured=fixture('O09',{kind,targetAt:4});
     Object.assign(captured.target,{cls:s.cls,loadout:[s.id],ranks:{[s.id]:1},hp:10});
-    assert.equal(captured.e.fire('O09',0,.6,false,undefined,0),true);finish(captured.e);
+    const model=captured.e.worldLaunchModel(captured.owner,C.SKILLS.O09),from=captured.e.projectileOrigin(captured.owner,C.SKILLS.O09,0,.6,0).xyz;
+    const target=captured.e.aimWorld(captured.target),distance=Math.hypot(target.x-from.x,target.y-from.y);
+    const speed=model.speedMin+(model.speedMax-model.speedMin)*.6,time=distance/speed;
+    // Aim at the actual species envelope, compensating its ordinary flight
+    // gravity. A flat human-height shot can legitimately miss a flying species.
+    const pitch=Math.atan2(target.z-from.z+.5*model.policy.gravity*time*time,distance)*180/Math.PI;
+    assert.equal(captured.e.fire('O09',0,.6,false,undefined,pitch),true);finish(captured.e);
     assert.equal(captured.target.side,0,s.id+' real capture');assert.ok(captured.target.enthrall);
     const convertedSave=C.validate({...C.defaults(),saved:copy(captured.b)}).saved;
     const converted=fixture('O09',{saved:convertedSave});
@@ -565,7 +581,7 @@ test('authored monster registration preserves zero spread, player casts, saved f
     assert.equal(converted.b.projectiles[0].skill,s.id);
     assert.equal(converted.b.projectiles[0].damageRoll,1);
     assert.deepEqual(converted.b.damageSequence,convertedSequence);
-    evidence.push({skill:s.id,spread:C.damageSpread(s),save:true,capture:true});
+    evidence.push({skill:s.id,source:authored?'archetype':'historical project record',spread:C.damageSpread(s),save:true,capture:true,pitch});
   }
   const b=C.createBattle(1,C.defaults(),'practice');C.initializeDamageSequence(b);
   for(const id of ['HBM01','HBM02','HBM03']){

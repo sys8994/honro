@@ -287,6 +287,8 @@ shared/runtime/world.js MONSTER_SKILLS 19개, act2.js 8개, 재사용 player ID�
 | H2HOIST | 인양추 | radial J0=200 |
 | H2KEEPER | 묵종 공명 | radial 100 |
 
+HBR01·HCW01·HWD01·H2CART·H2PICK의 실제 배우 직격은 공통 `blast()` 안에서 `directId` 피해로 전달된다. 해당 기존 momentum profile만 `directBlastContact`를 명시하며, 실제 direct 사건의 `directId` 한 표적에게만 위 M_eff와 접촉 순간 XYZ 속도를 한 번 적용한다. 주변 splash 피해에 새 radial J를 만들지 않는다. 실제 기폭 위치·차폐·피해·형기혼 snapshot과 기존 shot/event 중복 장부는 유지한다. 설오/다른 momentum 계통으로 이 예외를 암묵 확장하지 않는다. HBR의 옛 비행 수신과 H2 호환 수신은 현재 1막의 신규 생산자 목록과 구분한다.
+
 child modes (실제 spatialChildPolicy와 runtime child/zone/monster spawned attack registry 추가 확인):
 | mode | v1 |
 |---|---|
@@ -300,7 +302,13 @@ child modes (실제 spatialChildPolicy와 runtime child/zone/monster spawned att
 | meteor | 물질 기폭 radial 220, LO/O99 계열의 실제 혼행 기폭 radial 80. 표식 자체 0 |
 | arcBolt | 실제 독립 공격이 있으면 원 계통 예산 분배. 명시 전도 등 비추진 후속 효과 0 |
 | same-mode volley/echo | 최초 .45 이후 ×.66, 후속 예산의 기존 상한 ≤1.25×base. 혼행의 실제 전달도 원 계통 값을 사용 |
+| LA11 rain→arrow | 실제 Type B split이 생성한 N을 `hpxChildCount`에 고정하고 기존 M_eff 10.44×화살 .50을 자식마다 1/N 배분. 분열 전 root의 기존 작은 충돌 burst는 새 radial 예산을 갖지 않음 |
+| LM06 cluster→blast | 실제 Type B split 자식의 기존 radial 총 240을 실제 N으로 분배. 조기 root 충돌의 기존 사건과 분열 완료 후의 자식 사건을 구분 |
 | delayed/repeated fire/chain/stake/beam/counter | root 표의 명시 event policy, 중복 hit/child impulse 금지. 지속 피해 tick에 일반 impulse 없음. |
+
+LA11/LM06의 XYZ Type B 종료는 기존 `splitRain` controller를 호출한다. 신규 cast의 N은 피해·다발 수를 결정한 실제 `multishotProfile`의 `plan.count`이며 각 자식 snapshot에 저장한다. 유효한 중간 자식 저장/Continue도 같은 N과 원점·반향 표식·동일 hit A/D 및 1회 C를 소비한다. 기존 구 snapshot에서 optional N이 없으면 현행 호환 소비의 기존 동작을 유지한다. 과거 자식 수를 현 시점 장비·경지에서 추정해 덮지 않는다.
+
+지연 폭발이 배우에 부착되어 중심이 그 배우 COM과 정확히 같고 실제 입사 속도가 없는 경우에는 등방 radial의 방향 합이 0이다. 해당 배우의 실제 피해는 유지하며, 중심 밖의 대상은 기존 상대 위치·반경·거리 감쇠로 전달한다. 실제 입사 속도를 가진 충돌 사건의 중심 중첩은 그 속도 방향을 사용한다.
 
 역사적/적 전용 LA/LM/LS/LO 및 S99/O99의 기존 mode는 현재 플레이어 ID와 의미가 달라질 수 있다(예 LA10 mark, LS08 grapple). ID prefix 제거로 매핑 금지. 실제 legacy mode 및 damage action을 기준으로 명시 alias manifest를 컴파일/로드 후 생성한다. 기본 결정표: physical arrow arrow/pierce/ricochet/triple/push/bind/break/sticky/mark/windArrow/homing/return→M_eff 10.44(관통 η=.15, triple total×1.25/N, push 20.88, break 14.62, mark/bind 8.35); pull→inward 220N·s; shieldthrow→directional J0=140; 물질 검기 crescent/twinCrescent/groundwave→J0=150(다발 예산 분배); leap/slam/spin/dash/quake/guard/lift/recall/charge/vault/cataclysmCharge→body contact+공격 J0=180, slam/quake landing radial 300, lift 실제 upward impulse 180; grapple→기존 explicit motion controller; 물질 blast/bounce/cluster/firetrail/delay/shatter/resonate→실제 burst radial J0=150/75/240/60/150/120/75, frost/lightning/marker→60/60/0; gravity→attract force; wall/placement→0; LO/O99 실제 혼행 기폭 radial 80, 직접·통과 directional 50, 실제 발수로 나눔. 부적 부착·순수 제어·DoT·치유·소환 0. legacy classification은 모드뿐 아니라 실제 root 계통/효과 정책으로 확정, ambiguity는 해당 ID의 명시 row 추가. 기존 등록부의 S99/O99/몬스터 보스 변형·소환 attack가 실제 reachable인지 확인하고 같은 원칙으로 v1 명시. 구판 저장의 mode semantics 유지, 피해/탄도 변경 금지.
 - 후기 막/특수 스크립트의 미확인 신규 ID는 실제 register 이후 skill geometry/effect를 조사해 위 물리적 계열(physical arrow/solid projectile, blast, body strike, spiritual, control) 중 하나로 명시 매핑하고 값과 이유 기록. **런타임 fallback으로 적용하지 말 것**. 등록부 전체 자동 coverage를 반드시 통과하며, 목록 밖 ID는 검사 실패 후 추가. passive/event-only 및 non-damage 명시 none.
@@ -329,6 +337,7 @@ child modes (실제 spatialChildPolicy와 runtime child/zone/monster spawned att
 | 몸체 충돌 | e=0 유지, static/actor earliest TOI 및 동시 국소 contact 4~8 bounded iteration 후보; 실제 충돌 에너지 한 번만 commit |
 | solid scenery | invMass=0, 나무/가지/목재 구조=wood(젖은 경우 wetWood), 바위=rock(실제 수분 상태 wetRock), 돌=stone, 금속/기타 실제 등록 재질. material table 기존 값 사용. 실제 고체의 이동/투사체 collision 동일 |
 | corpse | 생전 mass 및 grip, terrain μeff, gravityScale=1, restitution=0, locomotion/brace/flight controller off. 살아 있는 actor 및 corpse 간 보행/충돌 mask 제외, static/실체 projectile/폭발 impulse와 상호작용. HP/AI/kill/reward 없음, 전장 유지 동안 잔존. 실제 누운 자세의 저비용 hull; 임의 mass 감소/시체용 별도 물리법칙 없음 |
+| Death hull 확장 접촉 | 최초 확정/구저장 최초 재개에 유한 sphere/prop 겹침 검사. 최대16회, 탐색 step≤.05m, 실제 연결 지지면·기존 support ceiling .004m/skin .001m·다른 고체 sweep 보호. 실제 형상/방향/J/속도 보존, 새 피해·가속·자발 이동 비용 없음. 잔여 겹침은 명시 진단하며 timeout/강제 정착 없음 |
 | S14 | J0=180 N·s 유지, 실제 검기 impact/전개 중심과 기존 hit geometry의 reach/방향 사용(시전자 origin 금지) |
 | M13 | origin.z=-.65m 방향 offset 및 total 700N·s/target v1 유지. offset 때문에 실제 폭발 범위 내 표적이 부당하게 누락되면 attenuation의 거리/반경은 original explosion center/실제 target envelope의 공통 거리 계약, 방향만 낮춘 origin. 피해/VFX/차폐 중심 그대로, budget 중복 금지. 실제 명중 사례로 확정 |
 
@@ -349,6 +358,8 @@ child modes (실제 spatialChildPolicy와 runtime child/zone/monster spawned att
 A는 확정 공격의 정규화된 실제 공격 벡터이고 D는 피격 직전 장비·상태·현형을 포함한 effectiveDefenseForUnit의 반응 벡터다. C=A.form×D.form+A.qi×D.qi+A.soul×D.soul. D는 정규화하지 않는다. 실제 공격 J는 base, 거리·경지·장비·발수·잔여 예산과 C를 한 번씩 결합한다. C가 0이면 J는 0이고 C가 1보다 클 수 있다. 피해에서는 기존 clamp(.1,1.5), affinity와 나머지 피해 단계를 사용한다. 일반 접촉, 중력, 마찰, 보행, 점프, 비행 및 배우 간 연쇄에는 C를 다시 적용하지 않는다.
 
 적 identity와 명시된 방어 override는 소환·구형 저장·편 전환에서도 유지된다. 공격 eligibility, 보스/퀘스트 보호, 공통 hit snapshot과 기여 귀속은 [HPX](WORLD_3D_HPX_PLAN.ko.md)를 따른다. 연참과 같은 승인된 무충격 공격, 순수 제어·설치·소환·치유, 반복 DoT는 해당 사건을 0으로 등록한다. 실제 파생 공격은 원 계통의 예산과 전달 방향을 사용한다.
+
+2026-12-06 PHY08 정합에서 실제 `MONSTER_SKILLS` 등록 원천은 NPC 기예의 `enemyOnly`를 명시한다. 분류 변경이 피해 밸런스를 바꾸지 않도록 등록 직전의 resolved damage spread를 선택적 `Skill.damageSpread`에 포착한다. 기존 HBM 3개의 .10과 나머지 16개의 0을 보존하며, 0인 시전은 피해 sample/RNG를 소비하지 않는다. 같은 공통 getter가 명시값을 우선 읽고 ID 복사표나 접두어 예외를 두지 않는다. NPC의 원래 loadout/공격 벡터/phase와 전향 후 AI 기예는 유지하고 플레이어 64개 기예에는 NPC를 추가하지 않는다. Native `HonroProfileStore`의 JSON 복원과 공통 `C.validate({saved})`는 서로 다른 저장 경계로 각각 검사한다.
 
 ## 11. 방어 반응과 혼행 검수 기준
 

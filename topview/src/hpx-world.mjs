@@ -10,6 +10,24 @@ const delta=(a,b)=>shift(a,b,-1);
 const dot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z;
 const zero=Object.freeze(point(0,0));
 const toiEpsilon=2e-6;
+// Ericson's finite triangle regions; pose expansion must use the real feature,
+// rather than extending a nearby trunk face into an infinite plane.
+function closestTriangle(p,{a,ab,ac,vertices:[,b,c]}){
+  const ap=delta(p,a),d1=dot(ab,ap),d2=dot(ac,ap);
+  if(d1<=0&&d2<=0)return a;
+  const bp=delta(p,b),d3=dot(ab,bp),d4=dot(ac,bp);
+  if(d3>=0&&d4<=d3)return b;
+  const vc=d1*d4-d3*d2;
+  if(vc<=0&&d1>=0&&d3<=0)return shift(a,ab,d1/(d1-d3));
+  const cp=delta(p,c),d5=dot(ab,cp),d6=dot(ac,cp);
+  if(d6>=0&&d5<=d6)return c;
+  const vb=d5*d2-d1*d6;
+  if(vb<=0&&d2>=0&&d6<=0)return shift(a,ac,d2/(d2-d6));
+  const va=d3*d6-d5*d4;
+  if(va<=0&&d4-d3>=0&&d5-d6>=0)return shift(b,delta(c,b),(d4-d3)/(d4-d3+d5-d6));
+  const inverse=1/(va+vb+vc);
+  return shift(shift(a,ab,vb*inverse),ac,vc*inverse);
+}
 const rushSkills=new Set(['S01','S04','S06','S13','S15']);
 const absent=u=>u.eaterCapturedBy||u.carriedBy!==undefined||u.honroVisualOnly||u.summonDismissed||
   u.honroMonsterState?.mergedInto||u.honroMonsterState?.attachedTo;
@@ -181,13 +199,14 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
         u.hpx.deathPose=deathPose(u,u.hpx.velocity,motionEvents.get(u)?.impulse);
         u.hpx.deathPosePending=true;
       }
+      if(u.dead&&u.hpx.poseContactRevision!==1)u.hpx.poseContactPending=true;
       return u.hpx;
     }
     const position=engine.authoredActorWorld(u);
     const velocity=!u.hpx?point((u.vx||0)/scale,(u.vy||0)/scale):point(0,0);
     const body=u.hpx=makeBody(position,velocity);
     body.dead=!!u.dead;
-    if(u.dead){body.deathPose=deathPose(u,velocity);body.deathPosePending=true;}
+    if(u.dead){body.deathPose=deathPose(u,velocity);body.deathPosePending=true;body.poseContactPending=true;}
     const floor=support(position.x,position.y,position.z+.005);
     if(floor&&Math.abs(floor.z-position.z)<=.005){body.ground=floor;body.safe={...position};}
     if(!u.dead&&(flightActive(u)||u.summonFloating))body.target={...position};
@@ -251,6 +270,125 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
     return result;
   }
 
+  function poseContactContext(u,position){
+    const shape=engine.actorShape(u,position),parts=(shape.parts??[]).filter(part=>part.low===part.high);
+    if(!parts.length)return {shape,parts,groups:[],origin:position};
+    // The projection has at most sixteen 5cm moves. Cache the complete swept
+    // XY neighborhood once; every possible candidate sphere lies inside it.
+    const margin=16*.05+.001;
+    const groups=new Map();
+    const left=Math.min(...parts.map(p=>p.x-p.radius))-margin,right=Math.max(...parts.map(p=>p.x+p.radius))+margin;
+    const top=Math.min(...parts.map(p=>p.y-p.radius))-margin,bottom=Math.max(...parts.map(p=>p.y+p.radius))+margin;
+    for(const face of collision.faces(left,top,right,bottom)){
+      if(face.kind!=='prop')continue;
+      const id=face.surfaceId??face.id;
+      let group=groups.get(id);
+      if(!group){group={id,faces:[],min:point(Infinity,Infinity,Infinity),max:point(-Infinity,-Infinity,-Infinity)};groups.set(id,group);}
+      group.faces.push(face);
+      for(const key of ['x','y','z']){group.min[key]=Math.min(group.min[key],face.min[key]);group.max[key]=Math.max(group.max[key],face.max[key]);}
+    }
+    return {shape,parts,groups:[...groups.values()],origin:position};
+  }
+
+  function poseContacts(context,position){
+    const contacts=[];
+    const move=delta(position,context.origin);
+    const boundsDistance2=(p,min,max)=>Math.max(min.x-p.x,0,p.x-max.x)**2+
+      Math.max(min.y-p.y,0,p.y-max.y)**2+Math.max(min.z-p.z,0,p.z-max.z)**2;
+    for(const part of context.parts){
+      const center=shift(point(part.x,part.y,part.low),move);
+      for(const {id,faces,min,max} of context.groups){
+        if(boundsDistance2(center,min,max)>part.radius**2)continue;
+        let nearest;
+        for(const face of faces){
+          if(nearest&&boundsDistance2(center,face.min,face.max)>nearest.distance**2)continue;
+          const at=closestTriangle(center,face),distance=speed(delta(center,at));
+          if(!nearest||distance<nearest.distance)nearest={face,at,distance};
+        }
+        const {face,at,distance}=nearest;
+        if(distance>part.radius&&boundsDistance2(center,min,max)>0)continue;
+        const inside=collision.solidAt(center,undefined,faces);
+        const depth=part.radius+(inside?distance:-distance);
+        if(depth<=1e-7)continue;
+        const axis=inside?face.n:distance>1e-7?shift(zero,delta(center,at),1/distance):face.n;
+        contacts.push({id,depth,normal:axis,point:at});
+      }
+    }
+    return contacts;
+  }
+
+  function resolvePoseContacts(u,body){
+    if(!body.poseContactPending){
+      if(body.poseContact?.remaining>1e-7){
+        const diagnostics=engine.hpxDiagnostics??={};
+        diagnostics.poseOverlap={actor:u.id,...body.poseContact};
+      }
+      return;
+    }
+    delete body.poseContactPending;body.poseContactRevision=1;
+    if(!profile(u).invMass)return;
+    const context=poseContactContext(u,body.position);
+    let contacts=poseContacts(context,body.position);
+    if(!contacts.length)return;
+    const originalIds=new Set(contacts.map(c=>c.id)),start={...body.position};
+    let iterations=0;
+    for(;iterations<16&&contacts.length;iterations++){
+      const score=rows=>rows.reduce((sum,c)=>sum+c.depth*c.depth,0);
+      const before=score(contacts),near=body.ground??support(body.position.x,body.position.y,body.position.z+.004);
+      // A separating fatal impulse may already have released dynamic support.
+      // Its sole is nevertheless a unilateral positional constraint here.
+      const ground=near&&Math.abs(near.z-body.position.z)<=.004?near:null;
+      let best;
+      for(const contact of contacts){
+        for(const across of [false,true]){
+          let axis=across?point(-contact.normal.y,contact.normal.x):contact.normal;
+          if(ground)axis=shift(axis,ground.normal,-dot(axis,ground.normal));
+          const length=speed(axis);if(length<1e-7)continue;
+          for(const sign of across?[-1,1]:[1]){
+            const offset=shift(zero,axis,sign*Math.min(.05,contact.depth+.001)/length);
+            let to=shift(body.position,offset),floor;
+            if(ground){
+              floor=support(to.x,to.y,body.position.z+.004);
+              if(!floor||floor.surfaceId!==ground.surfaceId||dot(floor.normal,ground.normal)<.985||Math.abs(floor.z-ground.z)>.004)continue;
+              to={...to,z:floor.z+(body.position.z-ground.z)};
+            }
+            const travel=delta(to,body.position);
+            if(bounds&&playBoundaryExit(bounds,body.position,to,context.shape.radius))continue;
+            const next=poseContacts(context,to);
+            if(next.some(c=>!originalIds.has(c.id)))continue;
+            const value=score(next);
+            // Only a candidate that can replace the current best needs the
+            // more expensive full-scene sweeps. The chosen result is unchanged.
+            if(value>=before-1e-12||best&&value>=best.score)continue;
+            const soleMargin=ground?shift(zero,ground.normal,.001):zero;
+            if(engine.sweepTerrain(shift(body.position,soleMargin),shift(to,soleMargin),0,face=>solid(face)&&
+              !(face.landable&&face.n.z>0&&dot(travel,face.n)>0)))continue;
+            // Already overlapping hulls are measured below; all other real
+            // solids remain swept, so correction cannot cross another prop.
+            let obstruction=false;
+            for(const part of context.parts){
+              const from=shift(point(part.x,part.y,part.low),delta(body.position,context.origin)),end=shift(from,travel);
+              if(engine.sweepTerrain(from,end,part.radius,face=>solid(face)&&!originalIds.has(face.surfaceId??face.id)&&
+                !(face.landable&&face.n.z>0&&face.min.z<=from.z))){obstruction=true;break;}
+            }
+            if(obstruction)continue;
+            best={to,floor,contacts:next,score:value};
+          }
+        }
+      }
+      if(!best)break;
+      body.position=best.to;
+      if(best.floor&&body.ground)body.ground=best.floor;
+      contacts=best.contacts;
+    }
+    body.poseContact={iterations,travel:speed(delta(body.position,start)),remaining:Math.max(0,...contacts.map(c=>c.depth))};
+    if(iterations){body.quiet=0;body.passive=false;body.window=[];body.recent=null;}
+    if(contacts.length){
+      const diagnostics=engine.hpxDiagnostics??={};
+      diagnostics.poseOverlap={actor:u.id,...body.poseContact};
+    }
+  }
+
   function damage(u,body,prop,energy,hit) {
     if(u.dead||hit.kind==='boundary')return;
     const amount=impactDamage(u.maxHp,energy,prop.damageScale);
@@ -306,6 +444,7 @@ export function createWorldBodies(engine,C,world,flightActive,sweepCapsule) {
       if(absent(u))continue;
       const body=get(u);
       if(body.deathPosePending)delete body.deathPosePending;
+      resolvePoseContacts(u,body);
       if(body.rushGrip&&(u.dead||body.rushGrip.phase==='flight'&&!rushes.has(u.id)||
         body.rushGrip.phase==='recovery'&&body.ground&&body.quiet>=.25))delete body.rushGrip;
       if(turnChanged&&!u.dead&&body.lodged?.length)body.lodged=body.lodged.filter(({arrow,attachment=arrow})=>

@@ -37,6 +37,24 @@ const turnToward=(from,to,amount,limit=Infinity)=>{
   const delta=to-from;
   return from+clamp(Math.atan2(Math.sin(delta),Math.cos(delta))*amount,-limit,limit);
 };
+
+// Each cached world owns one renderer. Three's async shader poll retains its
+// materials until it settles, including when its visible rest has been retired.
+export function worldWarmLease(){
+  const pending=new Set(),retired=[];
+  const settled=promise=>{
+    pending.delete(promise);
+    if(!pending.size)for(const dispose of retired.splice(0))dispose();
+  };
+  return {
+    track(promise){
+      pending.add(promise);
+      promise.then(()=>settled(promise),()=>settled(promise));
+      return promise;
+    },
+    retire(dispose){if(pending.size)retired.push(dispose);else dispose();},
+  };
+}
 const cameraEye=(start,yaw,back,side,rise)=>({
   x:start.x+Math.sin(yaw)*back+Math.cos(yaw)*side,
   y:start.y+Math.cos(yaw)*back-Math.sin(yaw)*side,
@@ -119,6 +137,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const gl=screen.getContext('webgl2',{antialias:true,alpha:true,powerPreference:'high-performance'});
   if(!gl)throw Error('혼로의 3D 지도를 열려면 WebGL 2가 필요합니다.');
   const renderer=new THREE.WebGLRenderer({canvas:screen,context:gl,alpha:true,antialias:true});
+  const warm=worldWarmLease();
   renderer.setClearColor(0x000000,0);
   renderer.setPixelRatio(1);
   const lighting=worldLight(world,renderer,landscape,props,artLamp,!!packet.cte);
@@ -277,6 +296,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       screen.classList.add('ui2-rest-canvas');
       host.prepend(screen);
       const view={layout,group,actors,renderer,discovery,canvas:screen,released:false,
+        afterWarm(dispose){warm.retire(dispose);},
         prepareEntry(lens){
           if(view.released)return;
           // The battlefield drops the tavern's point lights. Warm that shader
@@ -285,10 +305,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           group.traverse(node=>{if(node.isPointLight)lights.push([node,node.visible]);});
           for(const [light] of lights)light.visible=false;
           try{
-            const battle=renderer.compileAsync(world,lens);
+            const battle=warm.track(renderer.compileAsync(world,lens));
             if(!threshold)return battle;
             threshold.visible=true;
-            return Promise.all([battle,renderer.compileAsync(world,lens)]);
+            return Promise.all([battle,warm.track(renderer.compileAsync(world,lens))]);
           }finally{
             for(const [light,visible] of lights)light.visible=visible;
           }
@@ -354,7 +374,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           costs.terrainMs=terrainDone-start;
           costs.vegetationMs=propsDone-terrainDone;
           costs.lightAndSubmitMs=performance.now()-propsDone;
-          return drawn;
+          return warming?warm.track(drawn):drawn;
         },
         clearEye(target,eye){
           const hit=spatial.collision.sweep({x:target.x,y:target.z,z:target.y},
@@ -378,7 +398,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           if(view.released)return;
           view.released=true;
           cutaway.update(null,null);
-          actors.dispose();group.removeFromParent();sky.dispose();
+          group.removeFromParent();sky.detach();
+          warm.retire(()=>{actors.dispose();sky.dispose();});
           screen.classList.remove('ui2-rest-canvas');
           if(!handoff)screen.remove();
           if(restView===view)restView=null;
@@ -432,8 +453,12 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       this.actorGroup?.removeFromParent();
       // Retry can mount the same cached Scene class. Release its GPU prop buffers
       // while keeping the prepared batches available for the next mount.
-      propsReport.releaseGpu?.();
       if(mounted===this){screen.remove();mounted=null;}
+      warm.retire(()=>{
+        // The same cached renderer can already have a new rest or battle.
+        // Its live prop variants belong to that owner, not this retired scene.
+        if(!mounted&&!restView)propsReport.releaseGpu?.();
+      });
     }
     recordActorMotion(ev){this.actors3d.recordMotion(this,ev);}
     event(ev){

@@ -362,7 +362,7 @@ html:is([data-ui-coarse],[data-ui-touch=true]) .ui1-hint span:first-child{displa
 }
 .ui2-rest-targets{z-index:1;pointer-events:none}
 .honro #app .rest-world-object{
-  position:absolute;left:clamp(52px,var(--rest-x,50%),calc(100% - 52px));
+  position:absolute;left:var(--rest-x,50%);
   top:var(--rest-y,60%);transform:translate(-50%,-22px);
   display:grid;justify-items:center;gap:2px;
 }

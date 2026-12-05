@@ -931,7 +931,7 @@ export class Engine {
         this.fx('burst',p.x,p.y,p.color,70);this.fx('ring',p.x,p.y,p.color,65);this.emit('sound',{name:'split'});
         for(let i=0;i<plan.count;i++){
             const f=plan.count<=1?0:2*i/(plan.count-1)-1,scale=Math.sqrt(plan.count/plan.base),seeking=p.mode==='seekRain',rain=p.mode==='rain',vx=(rain?69:seeking?155:195)*f*scale+p.vx*(rain?.18:.2),vy=seeking?250:rain?175:60+Math.abs(f)*60,mode=seeking?'seekChild':rain?'arrow':'blast';
-            const c:Projectile={...p,id:this.b.nextId++,mode,vx,vy,prevVy:vy,damage:p.damage*plan.damageScale,radius:rain||seeking?3:5,blast:rain||seeking?0:p.blast,age:0,apex:true,body:false,child:true,autonomous:true,hit:[],trail:[],phase:0,fieldHits:[...(p.fieldHits||[])],drag:dragFor(s,mode),gravityScale:1};this.b.projectiles.push(c);
+            const c:Projectile={...p,id:this.b.nextId++,mode,vx,vy,prevVy:vy,damage:p.damage*plan.damageScale,radius:rain||seeking?3:5,blast:rain||seeking?0:p.blast,age:0,apex:true,body:false,child:true,autonomous:true,hit:[],trail:[],phase:0,fieldHits:[...(p.fieldHits||[])],drag:dragFor(s,mode),gravityScale:1,hpxChildCount:plan.count};this.b.projectiles.push(c);
         }
         this.remove(p);
     }
@@ -2127,7 +2127,7 @@ export class Engine {
         }
         if(finishPlanarWarrior(this,p)||finishPlanarSkill(this,p))return;
         if(['starHunt','arcaneJudgment','nightParade'].includes(p.mode)&&this.launchUltimateChildren(p))return;
-        if(p.mode==='seekRain'){this.splitRain(p);return;}
+        if(['cluster','rain','seekRain'].includes(p.mode)){this.splitRain(p);return;}
         if(p.mode==='reverseGhost'){this.releaseSpiritRain(p);return;}
         if(p.mode==='spiritConverge'){convergeAt(this,p);return;}
         if(p.mode==='spiritLance'||p.mode==='phaseWraith'){this.blast(p.x,p.y,p.blast,p.damage,p.owner,false,p);this.remove(p);return;}

@@ -456,6 +456,7 @@ export function buildWorldHorizon(world,packet,stage,sky,ground,art,textures){
       uniforms.fogDepth.value.set(world.fog.near,world.fog.far);
     },
     show(open){group.visible=open;},
+    detach(){group.removeFromParent();},
     dispose(){
       group.removeFromParent();
       for(const mesh of group.children){

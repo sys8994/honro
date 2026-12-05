@@ -305,12 +305,12 @@ function prepareOpeningRest(app,profile){
   if(prior)cancelOpeningRest(app,prior.profile);
   // Both prologue routes lead to the authored chapter 01 encounter, whose
   // tavern cast is Seolo. The mounted rest verifies its actual roster below.
-  const rest=Object.assign(newRest(1,'archer'),{profile});
+  const rest=Object.assign(newRest(1,'archer'),{profile,ownsProfile:captureRestProfile(app)});
   openingRests.set(app,rest);
   performance.mark('honro-tavern-prewarm-start');
   const size={width:app.root.clientWidth,height:app.root.clientHeight,dpr:devicePixelRatio};
   rest.pending=import('./ui2-rest.mjs')
-    .then(module=>module.buildRestView(app,rest,{size,isCurrent:()=>!rest.cancelled&&app.profile===profile}))
+    .then(module=>module.buildRestView(app,rest,{size,isCurrent:()=>!rest.cancelled&&rest.ownsProfile()}))
     .then(renderer=>{
       if(!renderer)return null;
       if(rest.cancelled){renderer.dispose();return null;}

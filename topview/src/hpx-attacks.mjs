@@ -1,5 +1,6 @@
 const none=Object.freeze({type:'none',amount:0});
-const momentum=amount=>({type:'momentum',amount,corpseStop:true});
+const momentum=(amount,directBlastContact=false)=>({type:'momentum',amount,corpseStop:true,
+  ...(directBlastContact?{directBlastContact:true}:null)});
 const radial=(amount,corpseStop=true)=>({type:'radial',amount,corpseStop});
 const directed=(amount,corpseStop=true)=>({type:'directional',amount,corpseStop});
 const arrow=amount=>({...momentum(amount),factor:.5});
@@ -20,10 +21,10 @@ const attacks=Object.freeze({
   AP01:none,AP02:none,AP03:none,AP04:none,AP05:none,MP01:none,MP02:none,MP03:none,MP04:none,MP05:none,
   SP01:none,SP02:none,SP03:none,SP04:none,SP05:none,OP01:none,OP02:none,OP03:none,OP04:none,OP05:none,
   HBM01:radial(75),HBM02:radial(150),HBM03:radial(150),HBT01:radial(45),HBT02:directed(35),HGS01:radial(65,false),HGS02:radial(55,false),
-  HBR01:momentum(8),HBR02:radial(150),HLN01:radial(75,false),HLN02:radial(65,false),
-  HSH01:directed(75,false),HSH02:radial(35,false),HCW01:momentum(5),HCW02:radial(85),
-  HWD01:momentum(12),HWD02:directed(250),HMO01:radial(100),HMO02:radial(180),
-  H2CART:momentum(9),H2PICK:momentum(6),H2WATER:radial(150),H2STONE:radial(60,false),H2RESONANCE:radial(75,false),
+  HBR01:momentum(8,true),HBR02:radial(150),HLN01:radial(75,false),HLN02:radial(65,false),
+  HSH01:directed(75,false),HSH02:radial(35,false),HCW01:momentum(5,true),HCW02:radial(85),
+  HWD01:momentum(12,true),HWD02:directed(250),HMO01:radial(100),HMO02:radial(180),
+  H2CART:momentum(9,true),H2PICK:momentum(6,true),H2WATER:radial(150),H2STONE:radial(60,false),H2RESONANCE:radial(75,false),
   H2ECHO:directed(70,false),H2HOIST:radial(200),H2KEEPER:radial(100,false),
   LA01:arrow(10.44),LA02:arrow(10.44),LA03:arrow(10.44),LA04:arrow(13.05),LA05:arrow(20.88),
   LA06:arrow(8.35),LA07:arrow(14.62),LA08:arrow(10.44),LA09:{type:'inward',amount:220,factor:.5},LA10:arrow(8.35),
@@ -65,6 +66,7 @@ export function attackImpulse({skill,attack:p,source,unitAt,ownerAt,blast,rank=1
   const equipment=p?.hpxEquipmentImpulse?.revision===1?p.hpxEquipmentImpulse:null;
   const velocity=source?.velocity??(Number.isFinite(p?.xyz?.vz)?vector(p.xyz):null);
   const childCount=p?.hpxChildCount??1;
+  if(p?.child&&(skill==='LA11'&&mode==='arrow'||skill==='LM06'&&mode==='blast'))factor/=childCount;
   if(mode==='stormBolt'&&(skill==='M04'||skill==='M05'))return null;
   if(mode==='arcBolt'||mode==='nightBolt'||mode==='stormBolt')factor/=childCount;
   if(skill==='O02'&&!blast)profile=directed(20);

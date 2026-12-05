@@ -278,7 +278,12 @@ export function withWorldCombat(Base,C,space,world){
       const reach=(skill==='S04'?(p?.dived?p?.blast:80):attacker?.meleeAction?.range??(p?.blast||C.SKILLS[skill]?.radius||0))/scale;
       const attack=p?{...p,hpxTarget:u.id,hpxCasterMass:attacker?this.worldBodies.profile(attacker).mass:0,
         hpxEquipmentImpulse:typeof C.gearAttackImpulse==='function'?C.gearAttackImpulse(p):undefined}:undefined;
-      const impulse=attackImpulse({skill:impulseSkill,attack,source,unitAt,ownerAt,blast,rank,reach,distance:source?.hpxDistance/scale});
+      // These physical projectiles transport their one real contact through
+      // blast(). Keep the burst context/ledger, but its directId receives the
+      // existing momentum profile; surrounding splash receives no new J.
+      const directContact=direct&&p?.directId===u.id&&profile.type==='momentum'&&profile.directBlastContact===true;
+      const impulse=attackImpulse({skill:impulseSkill,attack,source,unitAt,ownerAt,
+        blast:directContact?undefined:blast,rank,reach,distance:source?.hpxDistance/scale});
       if(!impulse)return;
       const magnitude=flat(impulse.x,impulse.y,impulse.z);
       if(!(magnitude>0))return;

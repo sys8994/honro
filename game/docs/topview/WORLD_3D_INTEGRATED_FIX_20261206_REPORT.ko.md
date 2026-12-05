@@ -13,7 +13,7 @@
 
 `CAM-04`는 기존 `CAM-03`의 렌즈 조정에 추가된 **행동 배우 식별과 턴 센터**다. 하부의 밝은 금색 링, 상단 화살표, 아군·적·동맹의 실제 턴 전환을 한 행동 소유자에 연결한다. 짧은 가로 화면에서는 화살표를 HUD 아래와 머리 옆으로 옮긴다. 발사 후 투사체를 따르는 기존 카메라와 명시적 컷씬의 소유권은 유지한다.
 
-`AI-03`은 `AI-01`, `BUG-02`, `PHY-09`, `PHY-13`에 걸친 **무진행 턴의 원인 수정과 보완책**이다. queued 명령을 실제 이동으로 세던 문제, 충격 cause 잔류, 한 번의 동기 A*가 13초를 막던 문제, 실제 긴 몸체 안의 목표점, 경사 제동의 잔류 속도를 구분해 고쳤다. 마지막 보완은 5초 동안 의미 있는 결정·실제 진행이 없는 행동의 취소다. 정상 비행·낙하·후속 공격을 5초라는 이유만으로 잘라내지 않는다.
+`AI-03`은 `AI-01`, `BUG-02`, `PHY-09`, `PHY-13`에 걸친 **무진행 턴의 원인 수정과 보완책**이다. queued 명령을 실제 이동으로 세던 문제, 충격 cause 잔류, 한 번의 동기 A*가 13초를 막던 문제, 실제 긴 몸체 안의 목표점, 경사 제동의 잔류 속도를 구분해 고쳤다. 마지막 보완은 전투 시뮬레이션5초(30Hz의150틱) 동안 의미 있는 결정·실제 진행이 없는 행동의 취소다. 저속 렌더에서는 벽시계5초보다 길다. 정상 비행·낙하·후속 공격을 5초라는 이유만으로 잘라내지 않는다. 후속 스트레스 검사에서 실제 사망 형상 확장이 나무 안에 겹쳐 물리 시간이 멈추는 별도 원인도 찾아 수정·검수 중이다.
 
 ## 39개 ID의 구현과 실제 확인 범위
 
@@ -30,12 +30,12 @@
 | PHY-05 | `.10/ln(20)` 응답, 유한 추진력·접지 예산. waypoint 접근 제동과 실제 관성이동 비용 일치, 경사 중력 feed-forward | 정상 속도 보행·정지·반전의 체감 |
 | PHY-06 | 일반 공중 family의 mass1.30과 외형.80을 독립 적용, 기존 공격 관용 영역 보존 | 실기 외형·피격·사망 비교 |
 | PHY-07 | 기존 화살 J×.5가 한 번 적용됨을 실제156.6/271.44N·s로 확인. 새 grip의 실제 O04 거리 기록 | 정상 속도 생존/치명 넉백 밸런스 평가 |
-| PHY-08 | 실제 hit snapshot의 A/D/C/J trace, root/child/echo/장비/소환/패턴을 분리 실행. A11 rebound의 실제 배우 접촉 누락 수정 | 잔여 역사 소비자·directId 경계, 최종 전체 trace와 실제 플레이 |
+| PHY-08 | 128active+36분기에서417hurt/313J·수식 위반0. 실제 direct 폭발5계통의 J누락21회귀, echo/구판 child 및 중간Continue5회귀 추가. 구판 분열 dispatch와 실제N예산 누락 수정 | 최종 native의 실제 입력·화면·실기 |
 | PHY-09 | 실제 finite 접촉·정산, stale cause 해제, 경사 제동, 공중 시체의 실제 중력·마찰. 정상 긴 낙하 보존 | 최종 통합 gate trace와 정상 속도 장면 |
 | PHY-10 | 기존 manifest 한 원천에서 38모델의 headless geometry 생성. 관용 hitbox 보존. S06의 실제 strike COM 정합 | 실제 모델/hull·하체/발·복층 차폐 화면 |
 | PHY-11 | clock와 plain receipt 저장·복원. 15/30/60Hz, culling·midjump Continue의6조건에서91틱/5receipt·GLB TRS·발사점 exact parity | 정상 속도 동작·음향·실기 |
 | PHY-12 | Ctrl jump·고정고도 반탄파·bandContact·독립 서사 DOM 등 대체 경로 정리. 보존 소비자와 실제 dispatch graph 기록 | 최종 build와 보호 발행 그래프 |
-| PHY-13 | 동일 baseline packet01/03/08·실제24/48인·공격/부적/AI/외력의 ABBA 계측 준비 | CPU 수락 수치, GPU frame·heap·실기 |
+| PHY-13 | 동일 baseline packet01/03/08·실제24/48인 ABBA의 물리P95 .536~1.355ms. 최종08 영향 재측정 .588~1.059ms/AI guard0. 단발 사망교정 중앙5.455ms, 보수P95 13.896ms | 단발max67.711ms 원인 미특정, GPU frame·과거 heap 인과·실기 |
 | AI-01 | 실제 foot/support로 waypoint·비용 판단. cooperative CTE 계획과 bounded partial route, 실제 근접 사선 기회. 실제74행동 회귀 | 정상 속도 실제 보행·접근 영상 |
 | AI-02 | 공통 movementBudget 한 원천의1.30, 사용 비율 보존. real frozen core+새 adapter의 새 전투/Continue×3/증원 확인 | 최종 native·실제 일반/디버그/허공터 |
 | CAM-01 | 실제03의 clear/머리만 partial/완전가림 직접 열람. 대상 HP 픽셀96/96/0. 실제 collision와 cutaway를 따르는5표본·80ms cache | 휴지 창 비용 재측정과 실기 frame |
@@ -44,8 +44,8 @@
 | UI-01 | live bark 크기/폰트 확대, engine와 입력을 멈추지 않는 경로 회귀 | 정상01 목적지 한 줄의 실제 화면·폰트/tick |
 | UI-02 | 실제4인×84선택×3viewport252변경의 위치 이동0px, 내부 border0. 실제3화면 직접 열람 | 최종 native·공개판 |
 | UI-03 | 실제03의 구 녹색 패널을 공통 image shell로 교체, active311tuple/14speaker 분류. 기존19 문서 원문/무초상 shell 보존 | 최종 native·공개판 |
-| REST-01 | 03~09 자연 원천을 기존 편집 명령으로 복원. 전투 정점 변화0,09/10 동형. 01의 V4 자연 지형 보존 | 7개 실제 camp 최종 화면 |
-| REST-02 | class별 고정 자리·담허 실제 통나무와 좌면·현재 동행 중심의 모닥불·공통 자연 지형 framing | 7camp×3viewport 실제 버튼/발/좌면/구도 |
+| REST-01 | 03~09 자연 원천을 기존 편집 명령으로 복원. 전투 정점 변화0,09/10 동형. 7camp×3viewport의21PNG 직접 열람, 명백한 blank/exploded/clipping 없음 | 실기 정상속도 미술 |
+| REST-02 | class별 고정 자리·담허 실제 통나무/좌면/발·동행 중심 모닥불. 21조건에서54개 자기 버튼/대화와6개 다른 역할 교차를 찾아 실제 자세 기반 UI 영역 보정 | 동일21조건 전체rect·이름·실제조작 재검수 중, 실기 구도 |
 | REST-03 | 한 ‘출발’ 표식→새 출정/이어하기. 실제03 모달/취소/동일 저장 세션 재개와02 실패 후 재출발 확인 | 최종 native·10/이전 저장·오프라인 |
 | REST-04 | 인기척/발견 대사 유지, 시작 목적지 한 줄 live. 출정 마지막과 전투 첫 화면의 공통 lens 인계 | 실제 연속 영상·첫 프레임 수치·실음향 |
 | SK-01 | O16의 root 관용 판정과 child 판정 정합. 실제 stag 피해0→90(rank1),253(rank8). terminal J/preview 정합 | 최종 통합 실제 입력·화면 |
@@ -57,7 +57,7 @@
 | SK-07 | 5진목×8경지 신규 cast의+1턴/+2m. revision2 snapshot, 구 저장/비행의 기존 효과 유지 | 실제 설치·만료/축지·05 퀘스트 |
 | SK-08 | O09 전향에서 side와 독립인 stable actor identity. 실제 전향·새 저장/재개·원 모델/물성 회귀 | 실제 전향·시체 화면 |
 | SK-09 | O06~10/OP01의 J0 유지. bone-local 종이·시체 orientation·저장·화살과 공존 회귀 | 정상 속도 종이 잔존·발동·시체 화면 |
-| OPS-01 | 최신 master 독립 worktree, 파일 소유권 분리, 현행 정본 갱신과 보호 그래프 준비 | 최종 commit·master 통합·Pages와 공개판 |
+| OPS-01 | 최신 master 독립 worktree, 파일 소유권 분리, 현행 정본 갱신. 중간보존 e14efe6를 작업 브랜치에 push | 최종 commit·보호그래프·master 통합·Pages와 공개판 |
 | CAM-04 | 실제03 PC/세로/가로의 턴 링/화살표/센터 직접 열람. 가로 HUD와 얼굴 겹침 수정 | 최종 native·실기·공개판 |
 | AI-03 | 실제 HPX/계획/사선 원인 수정, 5초 무진행 보완. 정상 긴 낙하/다른 행동의 투사체 보호 | 최종 일반 플레이·실기·공개판 |
 
@@ -70,6 +70,12 @@ PHY-08의 장비 파생에서 명시 예산이 없던 두 경로는 이번 위�
 반탄파 구v1은 과거 XY 반사의 곡선 이력이 없어 v2의 실제 중력 궤적으로 손실 없이 복원할 수 없다. 실제 구v1 중간비행의 campaign snapshot만 기존 확인식 전투 재시작 대상으로 분류한다. 취소는 원본을 보존하고 확인은 성장·장착·완료·기존 ledger를 보존한다. 무비행·다른 기예·v2·practice/custom/workshop을 일괄 무효화하지 않는다.
 
 HPX는 기존 몸체 안에 plain motion receipt를, battle에 작은 clock을 저장한다. 새 epoch Symbol은 runtime WeakMap에만 둔다. 구 저장의 물리 상태도 유지하며 없는 과거 receipt를 새로 꾸며내지 않는다. 실제 pair impact의 접점은 상대 좌표가 아닌 두 capsule의 TOI world 좌표로 기록한다.
+
+Three r179의 실제 `compileAsync`가 진행 중일 때 주막을 닫으면 제거된 재질의 `currentProgram.isReady()`를 읽어 오류와 미완 Promise가 남는 별도 결함도 수정했다. 같은 renderer의 warm lease가 native compile reader 전부의 종료까지 해당 GPU 자원만 보존한다. DOM·RAF·옛 배우/하늘의 표시 소유권은 즉시 해제한다. 실제 title/다른 쉼터/사전 warm 취소의3조건과 최종 build 후 title취소에서 pageerror0·중간dispose0·native Promise 완료를 확인했다. 무한대기 timer를 추가한 수정이 아니다.
+
+실제08의 합법적 치명타 뒤 사망 형상이 나무 안에 겹치면 ground t0만 반복하던 결함을 재현했다. 실제 inside를 포함한 최소 signed gap은−.350681m다. 유한 prop 면·edge·vertex의 실제 겹침이 확인된 사망 전환에서만, 한 번에 최대5cm/최대16회의 국소 분리 후보를 검사한다. 기존 지지면·실제 sweep·경계·다른 소품을 보존하고 J/속도/피해를 추가하지 않는다. 동일 재현의 교정9회·총이동.359512m·잔여겹침0,27조합의 정체/잔여시간0을 확인했다. 접촉 정보는 해당 전환 안에서만 재사용한다. 최종 교량984입력은960개 유효 초기점과24개 초기 기하제약을 분리하며, strict solidAt 경계42건 중41개는≤1e−7m 수치경계,1개는기존1mm skin 안의.160mm다. skin 초과 누적 관통은 없다.
+
+CPU2ms 수락은 위 동일 입력의 physics P95에 한한다. 이전 baseline보다 평균P95가 약.239~.672ms 증가했으므로 속도 향상이라고 보고하지 않는다. 교정 전 단발 사망20표본의 중앙20.28ms는5.455ms로 줄었지만, 보수적인 표본 최댓값13.896ms는 남는다. 최종08 48인 한 회차의 단발max67.711ms 원인은 확인하지 못했다. GC라고 추정하거나 전체 frame18ms·하드웨어 성능 PASS로 바꾸지 않는다.
 
 ## 쉼터 원천과 편집
 
@@ -89,4 +95,6 @@ Node/TypeScript의 실제 engine·CTE·GLB·저장 시험과 실제 브라우저
 
 ## 출시 상태
 
-최종 build·통합 집중 검사·성능·남은 브라우저 검수는 진행 중이다. master 통합 commit과 Pages 배포 SHA는 아직 없다. 현재 VERIFIED_PUBLIC은0/39다. 필수 실패나 실기 미검수를 완료로 바꾸어 운영판에 반영하지 않는다. 최종 수치·실패·외부 차단과 commit/공개 상태는 검수 후 이 절에 확정한다.
+최종 공식 `npm run build`와 TypeScript 검사,22개 파일의 집중 회귀200/200이 통과했다. 실제 native는 `core.50c36409a6654fea.mjs`/`native-main.d785e1fca20a16c7.mjs`다. 변경 없는 lab·DSS 두 gzip은 압축 해제 바이트 동일을 확인한 뒤 기존 압축 바이트를 보존했다. 현재/보호 web graph1714파일의 길이·SHA256도 일치한다. 남은 브라우저 기능 검수는 진행 중이다.
+
+master 통합 commit과 Pages 배포 SHA는 아직 없다. 현재 VERIFIED_PUBLIC은0/39다. 사용자 요청서 §7 OPS-01의 “필수 실패 상태에서는 불완전한 기능을 정상 운영판에 병합하지 않는다”와 미확인 실기·공개 조건을 유지한다. 최종 수치·실패·외부 차단과 commit/공개 상태는 검수 후 이 절에 확정한다.
