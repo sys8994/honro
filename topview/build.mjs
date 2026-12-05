@@ -10,6 +10,7 @@ import {writeGenerated} from '../shared/write-generated.mjs';
 import {planWebAssetRetention,validateAsset} from '../shared/web-retention.mjs';
 import {compileCampaignStills} from '../shared/campaign-stills/build.mjs';
 import {minify} from 'terser';
+import {vectorKitRuntime} from '../tools/environment/vector-kit-runtime.mjs';
 import sharp from 'sharp';
 import {execFileSync} from 'node:child_process';
 import {writePacket,labSource,labPacket} from './tools/cte-map-cli.mjs';
@@ -304,6 +305,21 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${projec
     HonroJourneyArt:'journey-art',HonroJourneyImages:'journey-images',HonroRestJourney:'rest-journey',
     HonroHitHaptics:'hit-haptics',HonroMenuUI:'menu-ui',HonroClearReportUI:'clear-report-ui',HonroEquipmentUI:'equipment-ui'
   });
+  // These shared authoring libraries still serve portraits/rest and presentation.
+  // Preserve the original wrapper and one yield while reading their real source.
+  async function commonSource(name,source){
+    const previous=await read(original(name));
+    const header=previous.match(/^import\{yieldIfNeeded\}from"\.\/([^"/]+)";/);
+    if(!header)throw Error('Missing published common loader '+name);
+    const body=(await minify('(()=>{"use strict";'+source+'})();',{compress:false,mangle:false})).code;
+    return emit(name,header[0].replace('./'+header[1],'../../web/runtime/'+header[1])+body+'await yieldIfNeeded();');
+  }
+  const fullscreen=await commonSource('ordered-common-1',await read(runtime('fullscreen-input')));
+  const vectorKit=await commonSource('ordered-common-3',await vectorKitRuntime());
+  const vectorRig=await commonSource('ordered-common-13',await read(runtime('party-rig')));
+  const partyPresentation=await commonSource('ordered-common-14',
+    (await read('shared/assets/rebuild-game-adapter.mjs')).replace(/^export /gm,'')+
+    '\nglobalThis.resolveRebuildCharacter=resolveRebuildCharacter;globalThis.HonroArcherVisual=HonroArcherVisual;globalThis.HonroPartyVisual=HonroPartyVisual;');
   const titleMarkup=await group('title-markup',[runtime('title-markup')]);
   const training=await group('training',[runtime('training')]);
   const skillPreview=await group('skill-preview',[runtime('skill-preview')]);
@@ -314,8 +330,8 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${projec
   const main=await emit('native-main',await read(runtime('main')));
   const stageRules=await group('stage-rules',[runtime('stage-rules')]);
   const brand=await emit('act1-title-brand','globalThis.HONRO_TITLE_LOGO=globalThis.HONRO_TITLE_ART.logo;globalThis.HONRO_TITLE_HANJA=globalThis.HONRO_TITLE_ART.hanja;');
-  const modules=[data,brand,original('ordered-common-1'),titleMarkup,core,
-    original('ordered-common-3'),model,chapter,original('ordered-common-13'),original('party-alias'),original('ordered-common-14'),view,camp,stageRules,
+  const modules=[data,brand,fullscreen,titleMarkup,core,
+    vectorKit,model,chapter,vectorRig,original('party-alias'),partyPresentation,view,camp,stageRules,
     story,skillPreview,menu,optional,'topview/src/install.mjs',main];
   const previous=await fs.readFile(path.join(out,'native.json'),'utf8').then(JSON.parse).catch(error=>{
     if(error.code!=='ENOENT')throw error;

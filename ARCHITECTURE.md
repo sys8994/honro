@@ -12,7 +12,7 @@
 
 ## 작성·실행·표시의 소유권
 
-정비·메뉴의 기예 이미지/초상/여정/햅틱/정산 코드도 `shared/runtime/` 및 vendor 원천에서 읽는다. 기존 web 템플릿의 등록 순서와 구성요소 사이 yield를 유지한다. 예전 생성 번들만 수정하거나 원천 수정이 적용되지 않는 상태로 두지 않는다. 공통 벡터 라이브러리·호환 데이터와 실제 게임 UI 코드를 구별한다.
+정비·메뉴의 기예 이미지/초상/여정/햅틱/정산 코드도 `shared/runtime/` 및 vendor 원천에서 읽는다. 기존 web 템플릿의 등록 순서와 구성요소 사이 yield를 유지한다. 예전 생성 번들만 수정하거나 원천 수정이 적용되지 않는 상태로 두지 않는다. 공통 벡터 라이브러리·호환 데이터와 실제 게임 UI 코드를 구별한다. 전체화면 입력은 shared/runtime/fullscreen-input.js, 환경 벡터는 기존 tools/environment/vector-kit-runtime.mjs와 그 실제 저작 모듈, 벡터 rig는 shared/runtime/party-rig.js, 초상/표시 adapter는 shared/assets/rebuild-game-adapter.mjs를 정상 Native 빌드가 직접 읽는다. 기존 IIFE/등록 순서·각 묶음의 yield를 유지하고 새 내용 주소를 생성한다. party-alias의 고정 자산 등록 및 과거 성공 web 파일은 실제 소비/발행 계약에 따라 별도로 보존한다.
 
 작성 원천을 컴파일해 전투 사본을 만든다. 전투가 원본 HMAP을 덮어쓰지 않는다. CTE 편집·저장·컴파일·F5는 같은 지도·배우·물리 계약을 사용한다. 편집기의 undo/redo와 JSON 왕복에서 안정 ID, 원천 좌표와 미지 확장 필드를 보존한다. 시험 전투는 정식 프로필을 변경하지 않으며 종료 시 편집 상태로 돌아간다.
 
