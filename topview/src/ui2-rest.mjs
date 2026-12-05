@@ -3,7 +3,7 @@ import {poseSeoloLowReady,setCutscenePose,steadyWalk,tavernSeatPose,tavernStandP
 import {footContact,prewarmTavern,tavernSpatialCue,updateTavernAudio} from './ui2-rest-audio.mjs';
 import {authoredRestFov,departureFrameStep,departureLength,departurePace,departurePreparationSeconds,tavernV4PreparationSeconds,
   departureWords,restMarkerHeight,sampleDeparture} from './rest-layout.mjs';
-import {frameTavernPortrait,tavernV4Beats} from './tavern-v4-route.mjs';
+import {frameTavernPortrait,tavernGlimpsePosition,tavernV4Beats} from './tavern-v4-route.mjs';
 import {bindHoldAction} from './hold-action.mjs';
 import {createSeoloRestBow} from './seolo-rest-bow.mjs';
 import {addTavernMeal} from './tavern-meal.mjs';
@@ -355,7 +355,8 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     const find=tavern?THREE.MathUtils.smoothstep(distance,tavern.discovery-2.1,tavern.discovery+1.1):0;
     const attention=tavern?1-THREE.MathUtils.smoothstep(Math.abs(distance-(tavern.knotStop??tavern.boundary)),.7,3.4):0;
     const guardView=(beats?.ready??0)*(1-find);
-    const drag=(portrait?3.05+find*.55:4.15)-guardView*.23;
+    const glimpseRoom=portrait?(beats?.glimpseFraming??0)*.73:0;
+    const drag=(portrait?3.05+find*.55:4.15)-guardView*.23+glimpseRoom;
     const across=THREE.MathUtils.lerp(portrait?1.28:2.24,.62,find)+guardView*(portrait?.42:.67);
     wantedEye.set(point.x-Math.sin(bearing)*drag-Math.cos(bearing)*across,point.z+(portrait?2.12:2.31)+find*.85,
       point.y-Math.cos(bearing)*drag+Math.sin(bearing)*across);
@@ -382,7 +383,8 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
         }else if(beats.listen>0){
           portraitFov=frameTavernPortrait(wantedEye,wantedTarget,[point,presence],width/height,beats.listen);
         }else if(beats.glimpseFraming>0){
-          portraitFov=frameTavernPortrait(wantedEye,wantedTarget,[point,silhouette],width/height,beats.glimpseFraming);
+          const subjects=[point,tavernGlimpsePosition(silhouette,0),tavernGlimpsePosition(silhouette,1)];
+          portraitFov=frameTavernPortrait(wantedEye,wantedTarget,subjects,width/height,beats.glimpseFraming);
         }
       }
     }

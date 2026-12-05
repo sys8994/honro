@@ -114,6 +114,10 @@ export function tavernV4Beats(pace,cues){
 }
 
 
+export function tavernGlimpsePosition(target,phase){
+  return {x:target.x+.64-phase*.93,y:target.y-.34-phase*.29};
+}
+
 // Centre the authored event and Seolo in the narrow portrait field. The
 // walking lens still owns distance, elevation and smoothing.
 export function frameTavernPortrait(eye,target,subjects,aspect,influence){

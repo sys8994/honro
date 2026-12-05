@@ -21,6 +21,7 @@ import {dressShrine} from './world3d-artq-shrine.mjs';
 import {terrainArt} from './world3d-surface-art.mjs';
 import {buildWorldEnvironment} from './world3d-environment.mjs';
 import {objectArt} from './world3d-object-art.mjs';
+import {tavernGlimpsePosition} from './tavern-v4-route.mjs';
 import {loadFlightModels} from './world3d-vfx-models.mjs';
 
 const mapPixelsPerMeter=40;
@@ -331,8 +332,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
             const phase=beats?.silhouette;
             glimpse.root.visible=phase!=null;
             if(phase!=null){
-              const target=tavernTargets.silhouette;
-              const x=target.x+.64-phase*.93,y=target.y-.34-phase*.29;
+              const {x,y}=tavernGlimpsePosition(tavernTargets.silhouette,phase);
               const ground=layout.floor(x,y);
               glimpse.root.visible=!!ground;
               if(ground){

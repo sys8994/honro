@@ -7,7 +7,7 @@ import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
 import {cteRuntimeMap,serializeCteMap} from '../src/cte/map.mjs';
 import {compileRestMetadata,departureFrameStep,departureLength,departurePace,departureWords,placeMapRest,sampleDeparture,tavernV4PreparationSeconds} from '../src/rest-layout.mjs';
 import {createWorldCombat,integrateWorld} from '../src/world3d-combat.mjs';
-import {frameTavernPortrait,tavernV4Beats} from '../src/tavern-v4-route.mjs';
+import {frameTavernPortrait,tavernGlimpsePosition,tavernV4Beats} from '../src/tavern-v4-route.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {inverseBallistics} from '../src/inverse-ballistics.mjs';
 
@@ -167,7 +167,9 @@ test('the narrow event lens keeps Seolo and authored targets in the frame',async
   // re-centring and widening for the authored actors.
   for(const [cue,from,look,targets] of [
     ['knotStop',[-8.94,-.66,75.77],[-5.78,-.90,73.03],[cues.targets.knot,cues.targets.lantern]],
-    ['silhouette',[14.67,2.12,61.41],[11.02,1.17,63.06],[cues.targets.silhouette]],
+    ['silhouette',[15.38,2.12,61.27],[11.02,1.17,63.06],[0,1].map(phase=>({
+      ...tavernGlimpsePosition(cues.targets.silhouette,phase),z:cues.targets.silhouette.z+1.45,
+    }))],
   ]){
     const actor=sampleDeparture(route,cues[cue],floor);
     const points=[{...actor,z:actor.z+1},...targets];
