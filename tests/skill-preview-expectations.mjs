@@ -1,4 +1,7 @@
-/** Checks consume observed engine snapshots; none writes to a battle or renderer. */
+/** Historical XY snapshot assertions, retained while valid trigger cases are
+ * transferred to native tests. Superseded A09/M11/M12/S05/M05 expectations
+ * are not the current design; game/docs/topview/WORLD_3D_SKILL_REDESIGN.ko.md owns it.
+ * These checks never write to a battle or renderer. */
 export function auditPreview(s){
  const m=s.metrics,c=s.control?.metrics,t=s.targets,hit=t.filter(v=>v.hp<v.maxHp).length,events=m.events||[],has=x=>events.includes(x),checks=[];
  const add=(name,ok)=>checks.push({name,ok:!!ok});
