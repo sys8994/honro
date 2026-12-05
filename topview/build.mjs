@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {buildCore} from '../game/engine/build.mjs';
-import {modelFiles,projectAuthors,gameData} from '../shared/build.mjs';
+import {modelFiles,projectAuthors,gameData,imageGameData} from '../shared/build.mjs';
 import {packJson,unpackJson} from '../shared/json-pool.mjs';
 import {writeGenerated} from '../shared/write-generated.mjs';
 import {planWebAssetRetention,validateAsset} from '../shared/web-retention.mjs';
@@ -89,37 +89,49 @@ export async function refreshGameStyles(previous) {
   return {manifest,changed:true};
 }
 
-// Refresh the live score, balance and sound bank from source without invoking
+// Refresh the live score, balance, sound and UI art from source without invoking
 // the retired web application builder. Existing packet URLs stay byte-identical
 // until an actual input changes; published older graphs keep their own records.
 export async function refreshGameData(previous){
-  const values=await gameData(),assets=new Map(),replaced=new Set(),wrappers=new Map();
+  const values={...await gameData(),...await imageGameData()},assets=new Map(),replaced=new Set(),wrappers=new Map();
   const old=new Map(previous.files.map(f=>[f.path,f]));
   for(const record of old.values())validateAsset(record);
-  const audioByHash=new Map(previous.files.filter(f=>f.path.startsWith('web/graphics/')&&/\.(mp3|wav)$/.test(f.path))
+  const mediaByHash=new Map(previous.files.filter(f=>f.path.startsWith('web/graphics/'))
     .map(f=>[f.sha256,f.path]));
-  const asset=(folder,name,extension,body)=>{
+  const asset=(folder,name,extension,body,preferred)=>{
     const bytes=Buffer.isBuffer(body)?body:Buffer.from(body),sha256=createHash('sha256').update(bytes).digest('hex');
-    const file=folder==='graphics'&&audioByHash.get(sha256)||`web/${folder}/${name}.${sha256.slice(0,16)}.${extension}`;
+    const file=folder==='graphics'&&(old.get(preferred)?.sha256===sha256?preferred:mediaByHash.get(sha256))||`web/${folder}/${name}.${sha256.slice(0,16)}.${extension}`;
     assets.set(file,{bytes,record:{path:file,bytes:bytes.length,sha256}});
     return file;
   };
-  const staleAudio=new Set();
+  const staleMedia=new Set();
   for(const [name,value]of Object.entries(values)){
     const wrapper=[...previous.common,...previous.gameOnly].find(f=>path.basename(f).startsWith(name+'.'));
     if(!wrapper)throw Error('Missing source data registration '+name);
     const body=await read(wrapper),packet=body.match(/loadData\("(web\/data\/[\w.-]+\.json)"/)?.[1];
     const header=body.match(/^import\{loadData,loadProject\}from"(\.\/load-data\.[a-f0-9]+\.js)";/)?.[0];
     if(!packet||!header)throw Error('Unexpected source data registration '+name);
-    const refs=[];
-    if(name==='HONRO_SKILL_AUDIO'){
-      for(const a of Object.values(JSON.parse(await read(packet)).assets))if(a.src?.$honroAsset)staleAudio.add(a.src.$honroAsset);
-      for(const [id,a]of Object.entries(value.assets)){
-        const bytes=Buffer.from(a.src.split(',')[1],'base64'),extension=a.file.endsWith('.wav')?'wav':'mp3';
-        a.src={$honroAsset:asset('graphics',`honro_skill_audio-assets-${id}-src`,extension,bytes)};
-        staleAudio.delete(a.src.$honroAsset);refs.push(['assets',id,'src']);
-      }
+    const refs=[],before=JSON.parse(await read(packet));
+    function collect(node){
+      if(!node||typeof node!=='object')return;
+      if(node.$honroAsset){staleMedia.add(node.$honroAsset);return;}
+      for(const child of Object.values(node))collect(child);
     }
+    collect(before);
+    function externalize(node,prior,at=[]){
+      if(typeof node==='string'){
+        const data=/^data:(image\/[\w+.-]+|audio\/(?:mpeg|wav));base64,([\s\S]+)$/.exec(node);
+        if(!data)return node;
+        const extension={'image/svg+xml':'svg','image/png':'png','image/webp':'webp','audio/mpeg':'mp3','audio/wav':'wav'}[data[1]];
+        if(!extension)throw Error('Unsupported game media '+data[1]);
+        const file=asset('graphics',name.toLowerCase()+'-'+at.join('-'),extension,Buffer.from(data[2],'base64'),prior?.$honroAsset);
+        staleMedia.delete(file);refs.push(at);return {$honroAsset:file};
+      }
+      if(node&&typeof node==='object')for(const key of Object.keys(node))
+        node[key]=externalize(node[key],prior?.[key],[...at,Array.isArray(node)?Number(key):key]);
+      return node;
+    }
+    externalize(value,before);
     const nextPacket=asset('data',name,'json',JSON.stringify(value)+'\n');
     const next=asset('runtime',name,'js',`${header}globalThis.${name}=await loadData(${JSON.stringify(nextPacket)},${JSON.stringify(refs)},{svgSources:false});\n`);
     wrappers.set(wrapper,next);replaced.add(wrapper);replaced.add(packet);
@@ -136,15 +148,15 @@ export async function refreshGameData(previous){
   }
   if([...assets.values()].every(({record:f})=>old.get(f.path)?.sha256===f.sha256)&&
     [...wrappers].every(([before,after])=>before===after))return {manifest:previous,changed:false};
-  // A bank may share bytes with another current packet. Only remove its old
+  // A media source may share bytes with another current packet. Only remove its old
   // asset record when no other current JSON still consumes that exact path.
   for(const f of previous.files){
-    if(!staleAudio.size)break;
+    if(!staleMedia.size)break;
     if(replaced.has(f.path)||!f.path.startsWith('web/data/')||!f.path.endsWith('.json'))continue;
     const text=await read(f.path);
-    for(const file of staleAudio)if(text.includes(file))staleAudio.delete(file);
+    for(const file of staleMedia)if(text.includes(file))staleMedia.delete(file);
   }
-  for(const file of staleAudio)replaced.add(file);
+  for(const file of staleMedia)replaced.add(file);
   const files=[...previous.files.filter(f=>!replaced.has(f.path)&&!assets.has(f.path)),...[...assets.values()].map(a=>a.record)];
   const retention=planWebAssetRetention(previous,files);
   const manifest={...previous,common:previous.common.map(f=>wrappers.get(f)||f),gameOnly:previous.gameOnly.map(f=>wrappers.get(f)||f),files,

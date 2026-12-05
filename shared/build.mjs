@@ -2,6 +2,8 @@ import {readFile,readdir} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
+import {validateSkillIcons} from '../tools/skill-icons/manifest.mjs';
+import {restBackdropData} from '../tools/environment/rest-backdrop-assets.mjs';
 
 const root=path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const read=file=>readFile(path.join(root,file),'utf8');
@@ -54,6 +56,29 @@ export async function skillAudioData(){
       (await readFile(path.join(root,'shared/assets/sfx',folder,metadata.file))).toString('base64')};
   }
   return {version:3,assets};
+}
+
+export async function imageGameData(){
+  const icons=await validateSkillIcons({allowPending:true});
+  if(icons.errors.length)throw Error(icons.errors.join('\n'));
+  const image=async file=>{
+    const absolute=path.resolve(root,file),relative=path.relative(path.join(root,'shared/assets'),absolute);
+    if(relative.startsWith('..')||path.isAbsolute(relative)||!['.webp','.png','.svg'].includes(path.extname(file)))
+      throw Error('Invalid game image source '+file);
+    const type={'.webp':'webp','.png':'png','.svg':'svg+xml'}[path.extname(file)];
+    return 'data:image/'+type+';base64,'+(await readFile(absolute)).toString('base64');
+  };
+  const skillIcons={...icons.source,complete:icons.complete,icons:{}};
+  for(const [id,item]of Object.entries(icons.source.icons))
+    skillIcons.icons[id]={...item,url:item.status==='ready'?await image(item.file):null};
+  const equipment={},items=JSON.parse(await read('game/docs/equipment/honro_equipment_52_v03.json')).items;
+  if(items.length!==52)throw Error('Equipment requires all 52 approved definitions');
+  for(const item of items)equipment[item.itemId]=await image(item.iconAssetProposal);
+  const journey=JSON.parse(await read('shared/assets/journey-maps/v1/manifest.json'));
+  for(const act of journey.acts)act.url=await image(act.asset);
+  return {HONRO_SKILL_ICON_MANIFEST:skillIcons,HONRO_EQUIPMENT_ICONS:equipment,
+    HONRO_PORTRAIT_VARIANTS:JSON.parse(await read('game/config/portrait-variants.json')),
+    HONRO_REST_BACKDROPS:structuredClone(await restBackdropData()),HONRO_JOURNEY_MAPS:journey};
 }
 
 // Ordered source registrations used by the Full 3D campaign and CTE Playtest.
