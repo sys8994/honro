@@ -10,10 +10,10 @@
 > **별도 PERF-VEG 후속 기획 (2026-12-03):** [환경 렌더링 및 Parametric Asset](WORLD_3D_PERF_VEG_PLAN.ko.md)은 CTE1.9 최종판을 계승하는 별도 미술/성능 인프라 작업이다. 대량 자연물 배치 전 증분 편집/공간 인스턴싱·LOD와 자동 랜덤/경사 적응을 검수한다. CTE2/3 장 재제작과는 별도 착수 승인.
 
 
-작성: 2026-12-02 KST. 사용자 결정 반영. 상태: 설계/착수 지시용, 미구현. 조사 기준 master dfa6dfc897418301d2b166e9e3ff71a2df89c63d. 최신 사용자 승인 착수 대상은 MAP-DRAFT 2=CTE2이며 MAP-DRAFT 1 검토 브랜치의 결과를 계승한다. CTE1.9 및 PERF-VEG Step 2는 검토 브랜치에 구현되어 있으며 신규 생성기에서 계승한다. CTE1.8은 검토 브랜치에 구현되어 있으며 CTE1.9에서 이를 계승한다. CTE1~1.7 및 후속 편집기 개선은 master에 반영되어 있다. CTE2는 독립 검토판에서 01/02만 착수하며 운영 캠페인 교체와 CTE3은 별도 승인한다.
+2026-12-02 KST 작성 당시 설계 및 착수 기록. 조사 기준 master dfa6dfc897418301d2b166e9e3ff71a2df89c63d. 최신 사용자 승인 착수 대상은 MAP-DRAFT 2=CTE2이며 MAP-DRAFT 1 검토 브랜치의 결과를 계승한다. CTE1.9 및 PERF-VEG Step 2는 검토 브랜치에 구현되어 있으며 신규 생성기에서 계승한다. CTE1.8은 검토 브랜치에 구현되어 있으며 CTE1.9에서 이를 계승한다. CTE1~1.7 및 후속 편집기 개선은 master에 반영되어 있다. CTE2는 독립 검토판에서 01/02만 착수하며 운영 캠페인 교체와 CTE3은 별도 승인한다.
 
 ## 1. 배경과 목표
-혼로는 이동과 위치 선점, 포물선 포격과 지형 반사, 동행 간 협력을 핵심으로 하는 한국형 다크 판타지 턴제 RPG다. 현재 HTE는 Major 층 L과 층 내부 h를 합산(H=1.5L+h)한다. 실제 1.6m 샘플, 0.05m 양자화, ±0.25m Minor, 인접 차이 0.15m 제한, 수변/기초/접점 보호 때문에 층 내부가 대부분 평탄하고 층간 이동은 연결 Doodad에 의존한다. 이전 분석에서 141/175개의 Minor 저작 객체가 flat(80.6%)이고, 실제 표면의 편차는 대략 2.5~4.7cm, 저경사 비중이 높았다고 보고했다. 객체 비중과 면적 비중은 다르며, 최신 패킷에서 재측정하여 정의·대상·분모를 기록한다. 이 문서의 수치는 과거 분석 인계값이지 이번 커밋에서 재실측한 값이 아니다.
+혼로는 이동과 위치 선점, 포물선 포격과 지형 반사, 동행 간 협력을 핵심으로 하는 한국형 다크 판타지 턴제 RPG다. CTE 전환 전 HTE는 Major 층 L과 층 내부 h를 합산(H=1.5L+h)한다. 실제 1.6m 샘플, 0.05m 양자화, ±0.25m Minor, 인접 차이 0.15m 제한, 수변/기초/접점 보호 때문에 층 내부가 대부분 평탄하고 층간 이동은 연결 Doodad에 의존한다. 이전 분석에서 141/175개의 Minor 저작 객체가 flat(80.6%)이고, 실제 표면의 편차는 대략 2.5~4.7cm, 저경사 비중이 높았다고 보고했다. 객체 비중과 면적 비중은 다르며, 최신 패킷에서 재측정하여 정의·대상·분모를 기록한다. 이 문서의 수치는 과거 분석 인계값이지 이번 커밋에서 재실측한 값이 아니다.
 
 **CTE가 공식 명칭이다. HTE2나 단순 Minor 진폭 확대가 아니다.** 일반 지표는 절대 고도 H(x,y)와 연속 삼각면으로 표현하고, 의도된 절벽만 명시적 불연속이다. 높이 프리셋은 편집 편의용이다. 자연 경사로 층간 이동을 대신하고, 경사·지지면·실제 높이차가 이동, 사선, 곡사, 차폐, 반사, 배치에 영향을 준다. 지도 외곽/카메라 경계는 구분한다. Major/Meso/Micro는 디자인 스케일로만 쓸 수 있으며 물리적 층이나 독립 Minor 필드를 만들지 않는다. 지형은 한국 산세, 능선·안부·골짜기·구불구불한 산길·가파른 암벽·다방향 수계의 의미 있는 구조를 먼저 그린다. 큰 산세를 랜덤 노이즈로 대체하거나 모든 지역을 균일한 경사로 만드는 것을 금지한다. 건물, 휴식처, 전투 거점 등 의도된 평지는 유지한다.
 
@@ -33,6 +33,8 @@
 CTE1.5는 CTE1 데이터/물리 계약을 확정한 후 시작한다. CTE1에서는 최소한의 headless 생성/검사 및 실험 전장만 제작한다. CTE1.5에서 모든 맵을 재제작하지 않는다. CTE1.6은 CTE1.5의 실제 편집기 위에서 진행하고, CTE1.7은 CTE1.6 위에서 P0~P2와 UIUX를 한 세션에서 구현한다. CTE1.8은 CTE1.7과 최신 편집기 개선 위에서 자동 수계를 구현한다. CTE1.9는 CTE1.8 구현 위에서 그래픽·조형·성능을 집중 보완한다. CTE2(MAP-DRAFT 2)는 CTE1.9/PERF-VEG 자연물 인프라 및 MAP-DRAFT 1 완료·사용자 검수 후, CTE3는 파일럿 검수 및 사용자 피드백 이후 시작한다. 이번 문서 작성은 구현 또는 배포가 아니다.
 
 ## 3. 현재 소스와 최신 기준
+
+정식 01~10은 `topview/editable/cte/act1-*/`의 HMAP과 캠페인으로 구축된다. 캠페인에서 읽는 패킷과 저장 판본은 [운영 인계](WORLD_3D_ACT1_CTE_RELEASE.ko.md), 현행 편집 절차는 [MAP-DRAFT SOP](WORLD_3D_MAP_DRAFT_SOP.ko.md), 01 사건 좌표는 [V4 편집 인계](WORLD_3D_ACT1_TAVERN_DEPARTURE_V4_REPORT.ko.md)를 따른다. 아래 Tiled·HTE 수치와 경로는 원천 이행과 재현 기록이다.
 - 기존 Tiled 프로젝트: topview/editable/honro.tiled-project, terrain/*.tmj 및 extensions/honro-terrain.js. 2~10장 초기 원천에는 editable/act1/fields.py 및 tools/compile-act1.py도 있다. 실제 운영 MAP-3 원천/패킷 경로 및 생성자 선택은 최신 checkout에서 확인한다.
 - 기존 Python bake: topview/authoring/{compile,terrain,world3d,world3d_elevation,world3d_collision,world3d_profiles,world3d_waterfall}.py. world3d_elevation.py의 CELL=1.6, UNIT=.05, STEP=3, 층별 Minor 제약을 CTE에 이식하지 않는다.
 - Runtime: topview/src/world3d-{coordinates,terrain,collision,combat,view,props,materials}.mjs, install.mjs, campaign-field.mjs. Three.js 경계만 Y-up, 물리 XY/Z(m). legacy projected XY는 어댑터에서 한 번만 변환.

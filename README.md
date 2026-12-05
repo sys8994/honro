@@ -1,6 +1,12 @@
-# HONRO · Game + Workshop
+# HONRO · Full 3D
 
-탑뷰 캠페인은 1막 **연목 고갯길**부터 **소단 — 놓지 못한 밤**까지 열 장이다. 새 여정은 **길을 열다**를 누르고 오프닝과 주모의 대화를 본 뒤 주막 이정표에서 **출정**을 선택하면 시작한다. [혼로 플레이](https://sys8994.github.io/honro/)
+[정식 게임](https://sys8994.github.io/honro/) · [개발 정본](game/docs/INDEX.md) · [개발 지침](AGENTS.md)
+
+1막 캠페인은 연목 고갯길부터 소단 — 놓지 못한 밤까지 열 장이다. **길을 열다**를 눌러 오프닝과 주막을 거쳐 **출정**한다. 일반·디버그는 같은 게임과 지도에서 실행하며 저장은 격리한다.
+
+로컬에서 루트의 `npm ci --ignore-scripts`, `npm run build`를 실행하고 정적 HTTP 서버로 `index.html`과 `topview/editor/`를 연다. 실제 지도 원천은 `topview/editable/cte/act1-*/`에 있다. 현행 확인 절차는 [검증과 배포](game/docs/RELEASE_OPERATION_GUARD.md)에 있다.
+
+## 프로젝트와 과거 제작 기록
 
 [동행 그래픽·강 건너 엄호·폭포 전장 개정](game/docs/topview/PARTY_AND_RIVER_REVISION.md) · [장별 제작·검수 결과](game/docs/topview/ACT1_CAMPAIGN_QA.md) · [전장 화면 아홉 장](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/game/docs/topview/evidence/act1-campaign/contact.webp)
 
@@ -14,7 +20,7 @@
 
 **스토리 제작 기준(2026-10-14):** [새 기준서와 적용 범위](game/docs/story/README.md). 두 사용자 v1.0 문서를 채택하며, 기존 구현·저장·검증 이력은 보존합니다. 4–6막은 후반 기획이며 이번 새 스테이지 구현 범위가 아닙니다.
 
-본게임 RC21과 Map Workshop을 하나의 엔진·Scene·맵 모델로 통합한 정적 웹 프로젝트입니다.
+아래 RC21 및 기존 Map Workshop 안내는 구판의 제작·이행 기록이다.
 
 - 게임은 Pages의 저장소 루트 또는 로컬 HTTP 서버의 `/`에서 엽니다.
 - 캐릭터 도감: [혼로의 얼굴들](tools/character-catalog.html)에서 실제 렌더러의 인물·동작·등장 근거와 검수 의견을 봅니다. [수집/검증 범위](game/docs/CHARACTER_CATALOG.md).
@@ -64,17 +70,9 @@ npm.cmd run build
 
 일반 수정은 변경 관련 최소 확인만 합니다. 디자인은 해당 이미지/필요 모션, 스킬은 기존 정량 계산/해당 동작, 맵은 해당 구간 이동/퀘스트를 확인합니다. 문서만 바꾸면 문구·링크만 확인하며 위 설치·빌드·브라우저 준비도 생략합니다. 전체 검사는 광범위한 회귀 조사가 필요한 경우에만 `npm.cmd run verify`로 선택 실행합니다. [검증 범위와 과거 기록](VALIDATION.md).
 
-게임 집계 검증은 정적 감사(`npm --prefix game test`)와 RC21 브라우저·성능 검사(`npm --prefix game run test:rc21:browser`)를 순서대로 실행하여 Stage 1/2 지도를 한 번만 감사합니다. 독립 실행 `npm --prefix game run test:rc21`은 지도 감사부터 브라우저·성능까지 모두 실행합니다. `npm --prefix game run test:verification-plan`은 중복·누락·실패 무시가 없는 명령 구성을 빠르게 검사하며 실제 감사/브라우저 통과를 대신하지 않습니다.
+현재 Full 3D 배포는 `topview/build.mjs`가 만든 `index.html`, CTE 캠페인 패킷 및 네이티브 번들을 사용한다. `web/manifest.json`의 공용 패킷과 발행 세대 보존 정책을 따른다. 브라우저 재현과 집중 검사는 [공개 캠페인 검수](.github/workflows/topview-public.yml), 맵 편집·재빌드 절차는 [맵 제작 SOP](game/docs/topview/WORLD_3D_MAP_DRAFT_SOP.ko.md)에 있다.
 
-브라우저 검사는 Chrome/Edge 또는 Playwright Chromium을 찾습니다. 다른 실행 파일은 `HONRO_BROWSER` 환경 변수로 지정합니다. 성능 검사는 다른 브라우저 부하와 겹치지 않게 순차 실행합니다.
-
-`npm run build`는 게임과 Workshop을 함께 생성합니다. `shared/build.mjs`의 단일 목록을 `shared/web-build.mjs`가 `web/runtime/`, `web/styles/`, `web/data/`, `web/graphics/`, `web/entries/`로 내보냅니다. `web/manifest.json`은 현재 자산 그래프이며 HTML이나 `web/` 생성물을 직접 수정하지 않습니다. 파일 분리 연결만 확인할 때는 `node tests/web-split.mjs`로 데이터 재조립·자산 해시·native 기본 진입·embedded 저장 보호를 확인합니다. 기존 HTML 안의 script 추출을 전제한 과거 검사는 새 모듈 빌드에 그대로 적용되지 않을 수 있습니다. 기존 `python workshop/build.py`도 같은 빌더에 위임합니다. 생성 HTML을 직접 수정하지 않습니다.
-
-이야기 런타임·기록·저장/재개를 바꿨다면 필요에 따라 빌드 후 기존 `npm run test:story`를 사용합니다. 문구·문서만 바꾸면 이 검사를 실행하지 않습니다. 이 검사는 전체 `verify`에도 포함됩니다.
-
-사용자 스토리 기획 v0.1의 1·2막 반영과 공개 순서는 [현재 서사 계약](game/docs/STORY_CANON_V01.md)을 따릅니다. `npm run test:story-canon`은 기존 지형·퀘스트·전투 보존, 돌림진부터 저문골/무명사 단서까지의 정보 순서, 진행 중 대화·쉼터 저장을 집중 검사합니다.
-
-## 소스와 문서
+## 구판 제작 원천과 기록
 
 맵 v6의 전30장은 [하나의 큰 지형 내부에 Play Bounds](game/docs/TERRAIN_DOMAIN.md)를 둡니다. 안팎은 같은 polygon·재질·renderer이며 충돌은 기존 시뮬레이션 범위로 투영합니다. 진행 저장은 유지하고 새 진입/재시도부터 적용합니다. `npm run test:terrain-domain`으로 확인합니다.
 
