@@ -1176,7 +1176,7 @@ export abstract class Engine {
         if(damageSource==='normal'||u.dead)monsterHit(this,u,owner,direct,p,Math.max(0,enemyEffectHpBefore-u.hp));
         enemyEffectDamage(this,u,p,Math.max(0,enemyEffectHpBefore-u.hp));
         if(damageSource==='normal'&&direct&&enemyEffectHpBefore>u.hp)gearHighGround(this,u,owner,p);
-        tickEnemyEffects(this,0);
+        tickEnemyEffects(this);
         if(u.summonKind==='eater'){
             const effective=Math.max(0, enemyEffectHpBefore - u.hp);
             if(rawSrc&&this.allegiance(rawSrc)===0&&effective>0){const shared=Math.min(effective,Math.max(0,u.maxHp-(u.eaterTransferred||0)));u.eaterTransferred=(u.eaterTransferred||0)+shared;for(const target of this.b.units.filter(v=>v.eaterCapturedBy===u.id&&!v.dead))this.hurt(target,shared,owner,false,undefined,source,'eaterTransfer',damageSkill||p?.skill);}
@@ -2746,7 +2746,7 @@ export abstract class Engine {
     tick(dt = STEP) {
         const b = this.b;
         if(this.noncombatWalk()){if(!['won','lost'].includes(b.phase)){this.counter++;b.turnAge+=dt;this.stepUnits(dt);if(this.active?.side===0)this.active.moveLeft=this.active.maxMove;}return;}
-        tickEnemyEffects(this,dt);
+        tickEnemyEffects(this);
         tickMonsterPatterns(this);
         tickKeeperRitual(this,dt);
         if (b.phase === 'won' || b.phase === 'lost'){cleanupPassiveHistory(this);return;}

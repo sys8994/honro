@@ -2,8 +2,7 @@
 import type {Engine} from './engine';
 import type {Battle,Unit,Projectile,Vec} from './types';
 import {SKILLS} from './data';
-import {segmentTerrain,terrainRectIntersects} from './math';
-import {sweepBodyTerrain,terrainSurface} from './locomotion';
+import {segmentTerrain} from './math';
 export type EnemyEffectSkill='HSH02'|'HWD02';
 export interface EnemyEffectCast {
  version:1;serial:number;skill:EnemyEffectSkill;target:string;origin:Vec;angle:number;power:number;impact:Vec;radius:number;direction:number;
@@ -11,6 +10,8 @@ export interface EnemyEffectCast {
 }
 export interface EnemyEffectAttack {id:string;sourceId:string;target:string;skill:EnemyEffectSkill;direction:number;directionXY?:Vec;}
 export interface EnemySoftBind {sourceId:string;attackId:string;remainingActions:1;factor:number;appliedRound:number;started:boolean;withheld:number;}
+/** Serialized pre-HPX field. Validation preserves the rest of an old save;
+ * WorldCombatEngine discards this field before native physics starts. */
 export interface EnemyPush {sourceId:string;attackId:string;remaining:number;direction:number;}
 const skillOK=(s:unknown):s is EnemyEffectSkill=>s==='HSH02'||s==='HWD02';
 const live=(u?:Unit)=>!!u&&!u.dead&&u.hp>0&&!u.eaterCapturedBy;
@@ -94,10 +95,10 @@ export function enemyEffectDamage(e:Engine,u:Unit,p:Projectile|undefined,hpLoss:
   u.enemySoftBind={sourceId:source.id,attackId:a.id,remainingActions:1,factor:.55,appliedRound:e.b.round,started:false,withheld:0};
   if(!u.acted)enemyEffectMovementBudget(u);
   e.fx('text',u.x,u.y-u.h-15,'#d0b2d1',14,'매듭 · 다음 행동 이동 55%');
- }else ;
+ }
 }
 export function enemyEffectMovementBudget(u:Unit){const bind=u.enemySoftBind;if(bind&&!u.acted){const cap=Math.min(u.moveLeft,u.maxMove*bind.factor);bind.withheld=u.moveLeft-cap;u.moveLeft=cap;bind.started=true;}}
-export function tickEnemyEffects(e:Engine,dt:number){
+export function tickEnemyEffects(e:Engine){
  const b=e.b;if(b.honroMonsterEffectsRevision!==1||['won','lost'].includes(b.phase)){clearEnemyEffects(b);return;}
  for(const u of b.units){
   if(!live(u)||u.side!==1)delete u.enemyEffectRecovery;
@@ -106,22 +107,6 @@ export function tickEnemyEffects(e:Engine,dt:number){
    else if(b.teamEnds[0]>c.createdTeamEnd&&!c.responded){delete u.enemyEffectCast;u.enemyEffectRecovery={attackId:'response-window-expired',serial:c.serial};}
   }
   const bind=u.enemySoftBind;if(bind){const source=e.unit(bind.sourceId);if(!hero(u)||!source||!enemyEffectEligible(b,source,'HSH02'))releaseEnemySoftBind(u);}
-  const push=u.enemyPush;if(!push)continue;const source=e.unit(push.sourceId);
-  if(!hero(u)||!source||!enemyEffectEligible(b,source,'HWD02')||u.fixed||u.airborne||u.jumping){delete u.enemyPush;continue;}
-  // Ground-following swept translation, capped at actual wall/body/ledge contact.
-  let budget=Math.min(push.remaining,360*Math.max(0,dt));
-  while(budget>1e-6){const dx=Math.min(4,budget)*push.direction,nx=u.x+dx;
-   const support=terrainSurface(b.terrain,nx,u.y-6,u.y+6);
-   const water=b.waters.some(w=>nx+u.r>w.x&&nx-u.r<w.x+w.w&&support&&support.y>=w.y-5&&support.y<w.y+w.depth+20);
-   const left=terrainSurface(b.terrain,nx-u.r,u.y-6,u.y+6),right=terrainSurface(b.terrain,nx+u.r,u.y-6,u.y+6);
-   if(nx<25||nx>b.width-25||!support||!left||!right||water){delete u.enemyPush;break;}
-   const to={x:nx,y:support.y},blocked=sweepBodyTerrain(b.terrain,u,{x:u.x,y:u.y},to);
-   const body=b.units.some(v=>v!==u&&live(v)&&!v.summonFloating&&Math.abs(v.x-nx)<u.r+v.r&&to.y>v.y-v.h+2&&to.y-u.h<v.y-2);
-   const fullBody=b.terrain.some(t=>!t.broken&&!t.oneWay&&terrainRectIntersects(t,nx-u.r,to.y-u.h,2*u.r,u.h-.1,0));
-   if(blocked||body||fullBody){delete u.enemyPush;break;}
-   const distance=Math.hypot(dx,to.y-u.y);u.x=nx;u.y=to.y;u.vx=u.vy=0;budget-=distance;push.remaining=Math.max(0,push.remaining-distance);
-  }
-  if(push.remaining<=1e-6)delete u.enemyPush;
  }
  offerEnemyEffectResponses(e);
 }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import vm from 'node:vm';
+import {readFile} from 'node:fs/promises';
 import {buildCore} from '../../game/engine/build.mjs';
 import {spatialEngine} from '../src/engine.mjs';
 import {withWorldCombat} from '../src/world3d-combat.mjs';
@@ -8,6 +9,7 @@ import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {applyBodyImpulse,makeBody,stepBody} from '../src/hpx-body.mjs';
 
 const C=vm.runInThisContext((await buildCore({topview:true}))+'\nHONRO_CORE;');
+const enemyEffects=vm.runInThisContext('load("enemyEffects")');
 globalThis.HonroTopview={world3d:true};
 globalThis.HonroWorld={archetypes:{}};
 const xyz=(x,y,z)=>({x,y,z});
@@ -200,4 +202,42 @@ test('the melee clock records prepare, exact strike timing and recovery from the
   assert.equal(actions[1].elapsed,.075);
   assert.equal(actions[1].stroke,0);
   assert.equal(f.e.worldBodies.motionState(f.owner).action.phase,'recovery');
+});
+
+test('an observed A1 warning keeps its saved footprint and resolves through native HPX',async()=>{
+  vm.runInThisContext(await readFile('shared/runtime/world.js','utf8'));
+  for(const skill of ['HSH02','HWD02']){
+    const f=fixture('A01',{passive:0}),{b,e,owner:hero,target:caster}=f;
+    b.honroMonsterEffectsRevision=1;
+    Object.assign(caster,{honroMonsterEffectSkill:skill,loadout:[skill],focus:1000,maxFocus:1000});
+    Object.assign(b,{active:caster.id,side:1,phase:'enemy'});
+    assert.equal(enemyEffects.prepareEnemyEffect(e,caster,skill,hero,0,.5),true);
+    const warning=JSON.parse(JSON.stringify(caster.enemyEffectCast));
+    assert.ok(warning.impact.xyz);
+    const resumed=fixture('A01',{saved:JSON.parse(JSON.stringify(b))});
+    assert.deepEqual(resumed.target.enemyEffectCast,warning);
+    Object.assign(b,{active:hero.id,side:0,phase:'aim'});
+    hero.acted=false;
+    assert.equal(e.observeEnemyEffectWarning(caster.id,warning.serial),true);
+    e.wait();e.finishAction(true);
+    assert.equal(caster.enemyEffectCast.responded,true);
+    hero.shield=0; // Explicit unshielded hit fixture, not a natural battle claim.
+    const hp=hero.hp,start=e.actorWorld(hero);
+    b.teamEnds[0]=warning.createdTeamEnd+1;
+    Object.assign(b,{active:caster.id,side:1,phase:'enemy'});caster.acted=false;
+    assert.equal(enemyEffects.resolveEnemyEffect(e,caster),true);
+    assert.ok(hero.hp<hp,skill+' damage');
+    assert.equal(caster.enemyEffectCast,undefined);
+    assert.equal(hero.enemyPush,undefined);
+    assert.deepEqual(e.actorWorld(hero),start,'the hit changes momentum, not position');
+    const impulse=e.worldBodies.motionState(hero).impulse;
+    assert.equal(impulse?.skill,skill);
+    assert.ok(Math.hypot(impulse.vector.x,impulse.vector.y,impulse.vector.z)>0);
+    for(let i=0;i<30;i++)e.worldBodies.advance(1/30);
+    assert.ok(Math.hypot(e.actorWorld(hero).x-start.x,e.actorWorld(hero).y-start.y)>.01,skill+' physical response');
+    if(skill==='HSH02')assert.equal(hero.enemySoftBind?.factor,.55);
+    const after=hero.hp;
+    assert.equal(enemyEffects.resolveEnemyEffect(e,caster),false);
+    assert.equal(hero.hp,after,'a resolved warning cannot repeat');
+  }
 });
