@@ -5,7 +5,7 @@
 - 근거: 다른 에이전트가 정리한 사용자 발언 모음(원문 인용·날짜 포함, 2026-09-08~11-03, 원본은 Git 제외 `_local/archive/taste-context-source-20261103.md`)과 이 저장소 작업 대화에서 사용자가 내린 판단.
 - 따옴표 안은 사용자 원문이다(맞춤법 유지, 일부 생략 `…`).
 - **최신 발언이 우선**한다. 바뀐 입장은 §9에 둘 다 남긴다. 특정 시안에 대한 반응을 전 작품 규칙으로 확대하지 않는다. 적용 범위가 적힌 항목은 그 범위에서만 쓴다.
-- 대사 표현의 최상위 기준은 [보이스 가이드 v2.0](../story/HONRO_NARRATIVE_VOICE_GUIDE_v2.0.md), 경외·복선은 [대사 반응 지침](../story/HONRO_DIALOGUE_REACTION_GUIDELINES.md), 배경 조형은 [MAP_ART_PIPELINE](../MAP_ART_PIPELINE.md)이다. 이 문서는 그것들을 묶는 "느낌"의 기준이다.
+- 대사 표현의 최상위 기준은 [보이스 가이드 v2.0](../story/HONRO_NARRATIVE_VOICE_GUIDE_v2.0.md), 경외·복선은 [대사 반응 지침](../story/HONRO_NARRATIVE_VOICE_GUIDE_v2.0.md#반응복선과-감정의-호흡), 배경 조형은 [MAP_ART_PIPELINE](../MAP_ART_PIPELINE.md)이다. 이 문서는 그것들을 묶는 "느낌"의 기준이다.
 
 ## 1. 혼로가 주는 느낌 (북극성)
 
