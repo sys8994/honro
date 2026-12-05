@@ -1,0 +1,115 @@
+# 혼로 Full 3D 전 캠페인 캐릭터 제작계획 — CHAR-ROLLOUT / HPX-native
+
+2026-12-05 KST · 기획 기준 master `6ecff5f94a133c8ba4b4cda557dca2ae70b1a489` · 제작 시작 전 최신 master 및 병행 HPX 상태 재확인.
+**계획 등록이며 제작 위임이 아니다.** 기존 2D의 6막 60장 설정·실제 조우·인물·행동을 바탕으로 단계적으로 3D 자산을 완성한다. 2D 게임을 다시 실행 가능하게 만들거나 스토리/전투 규칙을 재기획하지 않는다. [캐릭터 SOP](WORLD_3D_CHARACTER_SOP.ko.md) §16~18, [HPX 정본](WORLD_3D_HPX_PLAN.ko.md) 최신 M/R2, [CHAR-HPX 결과](WORLD_3D_CHARACTER_HPX_REPORT.ko.md) 우선. **LESS DETAIL, BETTER SHAPE.**
+
+## 1. 검토 기준과 현재 보유량
+
+- CHAR-HPX `aee6dcf`: 설오 7,996 triangles, 34 clips, GLB SHA256 `a69ca7b8950f1512247d68063e0a6fa2c22d443a99601430faa49d9642776479`. 주막 누적 회전 재현/수정, HPX 이륙/착지/Brace/Stagger, 반복 자세/관련 배포 검사 통과. 나머지 세 주인공은 공통 구동 경로만 확보했으며 전용 물리 동작 자산은 미완. HPX-M은 별도 위임 진행 중.
+- 현행 `topview/assets/characters3d/manifest.json` 32개 등록 ID: 주인공 4, 적/전투용 오브젝트 16, 소환 8, NPC 4. 디렉터리 GLB 33개 중 woodcutter는 manifest 미등록이므로 실제 loader/alias를 확인한다. 모든 등록 ID가 별개 고유 캐릭터 또는 HPX-native 출고 자산이라는 뜻은 아니다.
+- 주인공 삼각형: seolo 7996, damheo 11171, hwigyeom 12050, sodan 11914. 그 외 등록 자산은 manifest에 수치가 없으므로 실제 GLB accessor/primitive 조사 없이 수치를 가정하지 않는다. 편집 원천과 재생성 명령도 실제 존재 확인.
+- 적/물체 16: hound,crow,boar,stag,bat,ghost,shade,possessed,mourner,medium,lantern,warden,ferry_warden,pier_warden,empty_bier,binding.
+- 소환 8: summon_stalker, summon_lantern, summon_charger, summon_warden, summon_host, summon_eater, summon_echo, summon_earthbound. NPC 4: village_woman,village_healer,baeksan,yeonsil. 주모/나무꾼 등은 actual consumer와 별칭/자산 연결 별도 확인.
+- CHAR-HPX: 100STYLE Balance_SW.bvh 및 HOLD push_recover_from_stand.bvh CC BY 4.0 채택/고지. 41+2 선별 검사 통과; 구판 지도 참조 act1-cutscene 검사 실패는 기존 baseline에도 있음. 실제 사용 의존성을 정리하되 구판 지도 복구 금지. 모바일 실기 성능 및 모든 배우/모션의 시각 검수는 아직 확대 과업이다.
+
+## 2. 등급별 저작/검수 예산
+
+아래는 첫 저작 목표 범위(장비 포함 대표 근경 렌더 모델 triangle)이며 하한을 채우거나 기존 모델을 무조건 감량할 의무가 없다. 실루엣·모션 가독성이 동일하면 적은 수를 선택한다. 큰 보스는 크기/카메라/복합 실루엣에 따라 근거 있는 예외를 기록한다. draw primitive는 재질/mesh 및 실제 렌더 draw call과 별도로 계측.
+
+| 등급 | 대상 | triangles 시작 범위 | primitive 목표 | 독립 미술 수정 루프 계획 |
+| --- | --- | ---: | ---: | --- |
+| S | 주인공 4, 주요 인간형 보스 | 6,000~10,000 (주인공 6~8k 우선) | 4~7 이하 | 4~6회 기회; 주요 상태/고유 기예 전수 |
+| S+ | 주요 대형·복합 보스/시그니처 괴이 | 8,000~14,000, 실제 필요 시 예외 | 4~8 이하 | 4~6회 기회; 고유 국면·약점·접촉/사망 |
+| A | 중요 실명 NPC, 중간보스, 주요 특수 몬스터 | 3,000~6,000 | 2~4 이하 | 2~4회 기회; 주요 역할과 모션 |
+| B | 일반 NPC/인간형 적/사족형 적/주요 소환 | 1,000~3,000 | 1~2 이하 | 1~2회 가족별, 변종 실제 표본 |
+| C | 작은 비행체/단순 소환·물체 | 300~1,500 | 1~2 이하 | 가족 단위 1회 집중 검수+결함 재검수 |
+
+루프 = 같은 현재 결과를 원화/실제 레퍼런스에 절대 대조 → 구체 결함 → 수정 → 재검수. 예산은 시간/우선순위 지표이지 합격 횟수가 아니다. 첫 결과가 충분하면 불필요한 반복 금지; 중대 결함이 남으면 방법을 바꾸거나 차단 상태를 표시한다. S/S+/A는 고유 결과의 독립 검수, B/C는 공용 원형과 실제 변형·상태 표본을 묶어 검수한다. 기술 gate는 등급과 무관하다. V3 다중 후보/A-B 경쟁 폐기 유지.
+
+공용 인간형/사족형/비행형/부유형/물체형/복합형 skeleton·clip·material은 적합한 경우 공유한다. 동일 인물의 이야기/전투/소환/들림 변형은 동일 identity와 명시 profile/action variant를 우선한다. 억지 공유로 다른 체형이나 동작을 망치지 않는다. Sparse TRS/공용 재질/공용 skeleton과 검증된 런타임을 활용하고 불필요한 고해상도 텍스처·메시·본·채널을 추가하지 않는다. NPC 동작은 성격과 실제 역할에 따라 선택한다. 실제 동작 자료는 CC0/CC BY 등 사용·수정·재배포 허용 범위를 확인, 원본/가공본·고지·재현 명령 기록. 2D 벡터/애니메이션은 형태/사건 레퍼런스이지 3D 실제 motion capture가 아니다.
+
+혼합 씬 1-pass 참고: 주인공 4×8k + 일반 20×2k = 72k tris(총24), 일반 44×2k =120k(총48). 보스·장비·시체·지형·그림자/VFX 추가 전의 계획 산술이며 FPS 보증/강제 cap 아님. 대표 24/48 배우, 실제 그림자/시체 포함, 실제 PC/모바일 성능 및 draw/CPU/GPU/메모리 측정은 batch 단위 수행. 성능 기준은 현행 운영판과 동일 조건으로 정한다.
+
+## 3. HPX-native 자산 카드와 검수
+
+기존 자산 metadata/HPX registry 및 §17 compiler 결과를 재사용하며 아래는 필수 의미 목록이지 별도 schema 도입 지시가 아니다.
+- identity/asset ID/alias, 막·장·spawn/scene/action 출처, 원화/동작·권리, tier, 편집 원천/GLB hash, actual scale/foot or root anchor, family 및 능력/기존 HPX profile ID.
+- body/locomotion hull, 기존 넓은 attack volume baseline, COM/effect anchor, ground/flight/contact geometry, downed/corpse shape orientation, 무기 소켓·타격 marker·화살/부적 attachment, 확정 HPX/게임 사건과 clip·phase 연결. 질량·마찰·형기혼·공격 impulse·피해는 HPX owner 소유. 자연스러운 저작 자세에서 결정론적인 소켓 자료 추출, headless·렌더·예상/실탄 동일. 기존 공격 범위 축소 금지.
+- humanoid: 실제 이동/점프(허용 배우만)/낙하·착지/슬립·반동/사망·공격·시전·장비/대화 등. quadruped: 실제 발 지지·보행/질주·미끄러짐·낙하/착지·충격·죽음과 실제 공격. flyer/hover: 살아 있는 비행/부유와 강제 반동/죽음 낙하 분리. fixed/articulated object: 실제 이동 제한, pivot/접촉/공격/파괴 및 잔존. grotesque/compound: 승인된 실제 collision/attack parts, 동작 예고/접촉/사망 계약만 제작. visual-only: 물리 profile 가짜 생성 금지.
+- 자세 합성 반복, 관련 지상/공중/접촉/충돌/부착, 실제 action clock·예상/실탄, 렌더 Hz/culling·저장/재개·시체 회귀. 설오 1,000회 누적 및 15/30/60Hz 방식은 공통 pose 변경/새 family 대표와 해당 결함 경로에 적용. 모든 작은 변종에 전체 동일 테스트를 반복하기보다 공용 기술 증거+개별 관련 동작 및 actual consumer를 확인.
+- HPX-M의 미완 receipt/특수 돌진/형상 compiler/부적 연결은 실제 병행 결과 확인 후 사용. 필요한 인터페이스는 HPX 세션에 좁게 인계하며 임시 별도 엔진 금지. 현재 3D 미개방 장은 asset-ready와 runtime-verified를 분리한다.
+
+## 4. R0 — 전체 실제 등장 목록 동결 (선행)
+
+막 1~6의 현행 2D 자료를 최신 override/이벤트까지 대조하고 실제 3D 사용처와 연결하는 **가벼운 재현 가능한 인벤토리**를 작성한다. 단순 배치 행 수가 아니라 고유 모델 필요 단위/공유 family/variant를 센다.
+- 1~3막 `shared/data/campaign.json` (30장), runtime monster-rework-roster.js, monster-diversity-data.js 및 실제 stage owner/동적 조우/대사 등장.
+- 4막 `shared/data/act4/world.parts/manifest.json`의 분할 원천을 실제 복원, act4-coast-maps/events, act4-pilot-combat, act4-finale-author 등 현행 소유자 적용.
+- 5막 `shared/data/act5/encounters-early.mjs`, encounters-late.mjs, 각 실제 stage owner와 NPC/보스 설정.
+- 6막 `shared/act6-mumyeongsa/exterior-encounters.mjs`, stage58-owner/59-owner 등 최신 finale 및 `tools/actor-forge/art-act6`/catalog. 실제 전투 배우와 배경 군세/visual-only 분리.
+- `game/config/npc-portraits.json`, NPC/스토리 자료는 identity/외형의 근거이고 초상 등록을 실체 배치 근거로 사용하지 않는다. `tools/character-catalog/inventory.mjs` 등 기존 도구를 필요 최소 확장/재사용한다.
+- 동적 소환/증원, 조건부/비살상/phase 전환, alias/변종/공용 actor, 실제 도달 가능한 경우와 주막/컷씬 배역, 기존 3D GLB/manifest/loader/HPX 연결 상태를 확인한다. unknown→ghost fallback으로 누락을 은폐하지 않는다.
+- 산출 표: modelId | actual entity IDs/막·장·근거 경로 | role/family | tier | reference | profile | reuse/adapt/new/portrait-only/visual-only/historical/proposed | 실제 준비/출고 상태. 정본 확인 불가 행은 pending. 실제 고유 제작 수와 batch 예산은 이 표가 확정된 뒤 집계. 이하 목록은 이번 기획의 근거 있는 사전 우선순위이며 동적 전수 census 완료를 주장하지 않는다.
+
+## 5. 막별 제작 우선순위
+
+### 공통 주인공 (S)
+설오 보존/HPX-M 연동 확인. 휘겸 → 담허 → 소단 순서로 각 1인 완료 후 다음으로 간다. 휘겸은 실제 검의 저작 궤적·칼집·0~2m 타격 band(관용 범위 유지), 담허는 지팡이/도술·노년 체형/보행·실제 시전 기준, 소단은 방울/부적·주술/소환·HPX-M5 attachment. 실제 점프/착지/슬립/반동 등 필요한 상태 전부 연결. 실제 장비 및 스킬 규칙 보존. 기존 설오 결과를 대량으로 복제하거나 인물별 물리 코드 생성 금지.
+
+### 1막 01~10 연목의 매듭 (R2)
+- A/S: 03 침수된 나루장승(ferry_warden), 06 부러진 교각귀(pier_warden), 08 빈 상여(empty_bier, 꼭두상여 개편안과 실제 actor 이름/계약 대조), 10 소단(S, 동일 인물/적대→합류 상태 공유). 나루/교각 모델은 현재 등록분을 먼저 검수하고 필요한 부분만 개선.
+- A/B NPC: 주모, 연실(A), 백산, 나무꾼, 복만, 춘례, 노위, 덕수·월이·칠복 등 실제 등장분. 주민/인간형 공용 rig와 변형; 이름별 독립 고품질 모델은 필요성에 따라. 홍만의 상여, 피란문, 부상자 운반대, 결박 등은 배우/이동 물체/목표의 실제 규칙 구분.
+- B/C: 들린 산개·멧돼지·숫사슴·까마귀·박쥐, 들린 사람/수의귀/상두꾼/혼/등불/장승, 점복무녀·그슨대·도깨비불 등의 실제 활성 변형. 기존 16개 계열 재사용/alias/실제 모션 확인. 소환 8개 family도 공통 정리.
+
+### 2막 11~20 울리지 않는 종 (R3)
+- S: 18 종지기 유헌(act2-keeper). 실제 의식·보스 phase, 비살상 제압과 이후 대사/작별 보존. 종과 종지기/장치의 물리 역할 구분.
+- A/B: 13·20 석공, 14·20 길찬, 16 노승/승려, 18·19 생존자, 19 유족/실제 등장 혼, 20 호송 주민 및 동굴 노동자. 실제 초상 identity와 대응.
+- A/B/C: picks 곡괭이, minecart 광차, resonance/monkVessel 공명 계열, waterwheel, stoneLantern, hoist, bellCluster 등 실제 가동/고정 장치와 기존 적 계열. 단순 물체에 인간 rig 강제 금지. 어둑시니/손말명 등 동적 출현 확인. 장식/HPX 실체/공격용 actor 구분. 좁은 동굴/경사/접촉 및 고정·가동 상태 검증.
+
+### 3막 21~30 지워진 기록 (R4)
+- S/A: 29 한태록(stage29-hantaerok, 특수 보스/배역의 실제 활성 여부 R0에서 확인; 관련 모듈 단독으로 정식 진입을 활성화하지 않음). 실제 등장·phase·기록 처리 계약 보존. 곽진(A, 21/28/30 및 후속 막 재사용).
+- A/B NPC: 기록 운반인, 공방 주민, 나루 사공, 기타 실제 도시 NPC. 27 정체 미공개 목소리는 실제 실체/공개가 없으면 모델 생성 대상 아님.
+- B/A: possessedGuard, possessedArcher, archiveFiend, kilnFiend, picks/minecart 등. 전위/사수/두억시니/객귀/야광귀 등 실제 다양화 분기 확인. 군사/경비 복식과 무기 변형, 사격과 검술 접점·차폐 공유.
+
+### 4막 31~40 끊긴 옛길 (R5)
+- S+: 39 폐선(a4-wreck): 고정 수상 포격 actor, 선체/포격 소켓과 물리 hull, 공격·파괴 상태. 40 포구의 들린 장승(honroAct4FinaleBoss)은 S/A 고유 실루엣/phase. 실제 물때/공격 규칙 보존.
+- A: 31 둑틈봉쇄체, 34 턱포격체, 39 그물봉쇄체, 40 포구봉쇄체/포구 결박귀·선착장 포격귀 등 실제 활성분. 동작/실루엣이 다른 경우만 고유 모델화; 동일 family의 이름만 다른 경우 변형.
+- A/B NPC: 도식(38~40 및 다음 막 재사용), 연실/고향 인물, 실제 구조/안전 주민. 7 안전·4 구조·2 이미 사망의 서사/조건을 임의 변경하지 않음.
+- B/A: 물귀신/그슨새 및 재사용한 육상·비행·해안 계열. 실제 수중/부유/고정/지지면 정책 기준; 신규 수영·수계 물리 발명 금지.
+
+### 5막 41~50 (R6)
+- S: 43 장무율, 군패/갑주와 소단 분리 및 비살상 흐름 보존. 도식/곽진은 기존 identity 재사용. 46 현묵 기억은 실제 실체와 회상 표현 구별.
+- A: 41 천막 봉쇄귀·보초막 수문귀, 42 군령받이, 43 군패 수문귀, 44 거목 수목귀, 45 줄상여귀·석축 돌장승, 48 수면흉, 49 역행귀, 50 사찰 문턱귀 등 실제 조우. 46·47에 없는 보스를 추가하지 않는다.
+- B/C: 기존 장승/상두꾼/수의귀/인간형·짐승·비행계와 해당 변형 중심. 하늘우물의 실제 경사·공중/지지·낙하/강제 운동, CTE/HPX 동기.
+
+### 6막 51~60 무명사 (R7)
+- S: 58 인간 대도사(boss_daedosa). `tools/actor-forge/art-act6` 승인 외형(갈라진 관, 낡은 붉은 관끈, 금실, 긴 얼굴/회색 수염, 도복·짧은 진목, 활 없음). 3국면·실제 시전 및 이동과 인간 사망/쓰러짐을 고유 저작. 정본의 종결 사건과 피해·소켓/HPX를 보존.
+- S+/A: 58 거꾸로 매달린 상주(grot_hanging), 천수귀(grot_hands), 입 벌린 문짝(grot_door); 59 넘쳐온 원혼(wonhon), 맺힌 원혼(wonhon_knotted), 문턱 꼭두(gate_armor), 혼류의 앞발(forepaw). 실제 기존 2D rig/원화·stage owner 기반. 괴이별 pivot/접촉/예고/타격/phase. 앞발은 실제 부분 배우로 다루며 배경 거체 전체를 물리화하지 않는다. 제기혼·먹줄 메아리·유지점·미결의 장부 등은 actual actor/visual-only를 구분.
+- A/B NPC/동맹: 곽진/마지막 방어대와 실제 구조·결말 배역, 60 네 주인공/후일 살아 있는 담허. 60 새로운 보스 없음. 51~57 공용 병사/원혼/짐승·장치 등 실제 조우에 필요한 자산을 재사용.
+- 2D 최종 설정/실제 구현의 우선순위를 유지. 미채택/제안 단계의 여귀 무리·불가사리·큰지네·이무기·강철이 및 구 colossus 등은 현행 정본에서 실제 사용이 확인될 때만 제작. 제안/이름/초상만으로 신규 보스 생성 금지.
+
+## 6. 실행 단계, 완료 기준 및 분담
+
+| 단계 | 내용 | 종료 gate |
+|---|---|---|
+| R0 | 전수 목록/재사용 매핑·source lock 및 실제 HPX 계약 확인 | 모델 수/등급/우선순위·누락 ID 확정 |
+| R1 | 휘겸 S 파일럿 → 담허 → 소단 | 각 1인 원화/동작/HPX·고유 기예 검수; 설오 회귀 |
+| R2 | 1막 기존 배우 정리·부족 NPC/중간보스/빈 상여·공용 family 및 소환 | 01~10 실제 사용처·alias·특수 목표 및 pose/physics 검수 |
+| R3 | 2막 종지기/동굴 NPC/장치형 | 고유 인간 보스 및 물체 family 검증, 실제 장 준비에 따라 integration |
+| R4 | 3막 군사/도시 NPC/주요 인물·중간보스 | 3막 실제 actor/동작·장비 및 재사용 검증 |
+| R5 | 4막 폐선/포구 장승/해안 구조 NPC | 특수 고정·가동·물 접촉 및 호송 의미 보존 |
+| R6 | 5막 장무율/경계 전투·하늘우물 | 공중/경사·기존 고유 기예/비살상 검수 |
+| R7 | 6막 대도사 및 7개 고유 괴이·최종 배역 | 각 국면/괴이의 실제 공격·접촉/사망/시각 검수 |
+| R8 | 6막 전체 실제 연결 및 성능·저장 회귀 | 실제 진행 가능한 3D 장별 출고 증거, 미개방 장은 준비 상태 분리 |
+
+R0 후 독립된 자산 디렉터리/family는 병렬 저작 가능, 공통 rig·manifest·HPX 인터페이스는 소유권 정해 합친다. 새 family 첫 대표가 통과하기 전 같은 문제를 다수 복제하지 않는다. 매 batch 건강한 기존 모델을 무조건 갈아엎지 않고 필요한 변경만 반영. 설오 결과 보존. 다른 세션 최신 변경을 fetch/merge하고 무관한 파일 수정·force push 금지. 미완 HPX/3D 장은 의존성 및 asset-ready만 표시하고 실제 정상 플레이를 검수할 수 있을 때 해당 batch를 출고한다. 정식 게임 실행 주소/기존 배포 방식 하나를 유지. 구판 실행 경로/복제 demo·저장 별도 분기 금지.
+
+배치 보고서: inventory 변화·자산/clip/profile/권리/hash, 실제 재사용/신규/미완 수, 등급별 실제 triangles/primitive/본/채널, 독립 결함 기록·레퍼런스 및 정상 속도 영상, 해당 HPX 상태/판정/저장·성능 검증, 출고/asset-ready 분리. 이미지/영상은 기존 접근 가능한 artifact 규칙을 사용. 카메라·HUD·기예 수치/스토리·지형 본 작업은 별도 위임.
+
+## 7. 원천 추적
+
+- [기존 1~3막 campaign](../../../shared/data/campaign.json), [기본 도감 기록](../CHARACTER_CATALOG.md), [도감 inventory](../../../tools/character-catalog/inventory.mjs), [동적 다양화](../../../shared/runtime/monster-diversity-data.js), [몬스터 개편 roster](../../../shared/runtime/monster-rework-roster.js).
+- [4막 world manifest](../../../shared/data/act4/world.parts/manifest.json), [4막 조수/폐선](../../../shared/runtime/act4-coast-maps.js), [4막 피날레](../../../shared/act4-finale-author.mjs).
+- [5막 전반 조우](../../../shared/data/act5/encounters-early.mjs), [5막 후반 조우](../../../shared/data/act5/encounters-late.mjs), [6막 피날레 정본](../planning/act6-finale-20261125/HONRO-ACT6-FINALE-REVISED.ko.md), [58장 소유자](../../../shared/runtime/stage58-owner.mjs), [59장 소유자](../../../shared/runtime/stage59-owner.mjs), [6막 actor catalog](../../../tools/actor-forge/catalog.mjs).
+- [NPC 초상 설정](../../config/npc-portraits.json), [현재 3D manifest](../../../topview/assets/characters3d/manifest.json), [CHAR-HPX 보고서](WORLD_3D_CHARACTER_HPX_REPORT.ko.md).
+ 
+주의: 이번 계획 조사는 1~3막 초기 배치, 4막 주요 실제 코드, 5~6막 조우/배역·최종 스토리 원천, 현재 3D manifest의 직접 확인이다. 4막 분할 전체 world 복원 및 60장 fresh runtime 전수 스폰/조건부 경로 census는 R0에서 실시한다. 예산·등급·제작 순서는 제안이며 확정 설정/기존 게임 규칙과 구별한다.
