@@ -6,6 +6,8 @@ export type ClassId = 'mage' | 'archer' | 'knight' | 'occultist';
 export type Side = 0 | 1 | 2;
 export type Material = 'rock' | 'stone' | 'wood' | 'metal' | 'ice' | 'barrel' | 'device' | 'support' | 'crystal';
 export type WorldPoint = {x:number;y:number;z:number};
+export type LodgedCharm={kind:'charm';id:number;model:'charm';owner:string;skill:string;shot:number;round:number;
+    normal:WorldPoint;target?:string;anchorPoint?:WorldPoint;localNormal?:WorldPoint;surface?:string;terrain?:string;trapId?:number};
 export type WorldFlight = WorldPoint & {
     vx:number;vy:number;vz:number;
     /** Versioned persistent state. Descendants inherit the clock, never the identity. */
@@ -165,6 +167,9 @@ export interface Unit {
     curseDamageOrigin?: DamageOrigin;
     /** Optional overrides and temporary shifts; absent fields use the species/role baseline. */
     existenceDefense?: ExistenceVector;
+    existenceHostile?: true;
+    existenceCampaignSpirit?: true;
+    honroPossessed?: boolean;
     existenceShift?: Partial<ExistenceVector>;
     honroVariant?: string;
     honroType?: string;
@@ -332,6 +337,7 @@ export interface CombatReportSource {cls?:string|null;side?:Side;kind:string;ski
 export interface Projectile extends DamageOrigin {
     hpxImpact?:boolean;
     hpxChildCount?:number;
+    occultTrapId?:number;
     visualRank?:number;
     visualPassiveRank?:number;
     visualEnvironment?:string;
@@ -511,7 +517,8 @@ export interface Battle {
     stakes?: (DamageOrigin & {xyz?:WorldPoint;normal?:WorldPoint;equipmentHealScale?:number;effectBoost?:number;id:number;skill:string;owner:string;side:Side;x:number;y:number;rank:number;damage:number;shot:number;active?:boolean;expires?:number;authoredPassage?:true;lastTriggerRound?:number;usedRounds?:Record<string,number>;inside?:string[];crossed?:Record<string,string>;budgetTurns?:Record<string,string>})[];
     physics?:PhysicsEnvironment;
     summonTurn?:{queue:string[];index:number;stage:'approach'|'attack'|'wait';elapsed:number;hold:number;start?:Vec;destination?:Vec;targetId?:string;returnActive:string;practice:boolean;afterActor?:boolean;visualReview?:boolean};
-    occultTraps?: (DamageOrigin & {visualRank?:number;worldAnchor?:WorldPoint;x:number;y:number;autonomous?:boolean;id:number;owner:string;skill:string;rank:number;damage:number;expires:number})[];
+    occultTraps?: (DamageOrigin & {visualRank?:number;worldAnchor?:WorldPoint;worldNormal?:WorldPoint;x:number;y:number;autonomous?:boolean;id:number;owner:string;skill:string;rank:number;damage:number;expires:number})[];
+    lodgedTerrain?: {attachment:LodgedCharm;xyz:WorldPoint}[];
     vertical?: boolean;
     routePoints?: Vec[];
     volley?: {template: Projectile; remaining: number; elapsed: number; interval: number; index: number; angle: number; power: number};
@@ -630,6 +637,7 @@ export interface ActorVisualReceipt {
     skill:string;
     rank?:number;
 }
+export type ActionMarker={phase:'prepare'|'release'|'contact'|'recovery';skill:string;shot:number;stroke?:number;elapsed?:number};
 export interface Event {
     xyz?:WorldPoint;
     xyz2?:WorldPoint;
@@ -647,7 +655,8 @@ export interface Event {
     attackId?: string;
     critical?: boolean;
     skillAudio?: import('./skillAudioMap').SkillAudioSignal;
-    type: 'fx' | 'sound' | 'change' | 'save' | 'result' | 'message' | 'xp' | 'level' | 'monsterPattern';
+    action?: ActionMarker;
+    type: 'fx' | 'sound' | 'change' | 'save' | 'result' | 'message' | 'xp' | 'level' | 'monsterPattern' | 'actorAction';
     name?: string;
     text?: string;
     x?: number;

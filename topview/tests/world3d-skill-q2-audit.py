@@ -35,7 +35,7 @@ def check(skill,rank,row):
       'A02':(len(victims)>=2,'한 화살이 일렬 표적을 관통'),
       'A03':(len(victims)>=2,'접촉 뒤 다른 표적으로 연쇄'),
       'A04':(len(projectiles)>1 and hits,'정상 충전 발사에서 산개탄과 실제 명중'),
-      'A05':(hits and moved,'실제 피해와 표적 밀침'),
+      'A05':(hits and any(q['skill']=='A05' and q['speedChange']>0 for q in row.get('physics',[])),'실제 피해와 표적 충격 후 속도 변화'),
       'A06':(hits and contact.get('focusGain',0)>0 and contact.get('healed',0)>0,'명중한 물리 스텝에서 시전자의 체력과 기력을 회수'),
       'A07':(hits and 'arrowLodged' in fx,'쇄암시 중심 타격과 실제 부착'),
       'A08':(len(projectiles)>1 and hits,'철화 파편의 분출 및 피해'),
@@ -181,7 +181,7 @@ with sync_playwright() as pw:
           e.hurt=(victim,amount,owner,...rest)=>{
             const source=e.unit(owner),hp=victim.hp,focus=source?.focus,life=source?.hp;
             const result=hurt(victim,amount,owner,...rest);
-            if(victim.hp<hp)hpChanges.push({owner,target:victim.id,lost:hp-victim.hp,
+            if(victim.hp<hp)hpChanges.push({owner,target:victim.id,lost:hp-victim.hp,existence:result,
               focusGain:(source?.focus??0)-(focus??0),healed:(source?.hp??0)-(life??0)});
             return result;
           };
@@ -196,10 +196,11 @@ with sync_playwright() as pw:
             const impulse=e.worldBodies.impulse;
             e.worldBodies.impulse=(unit,j,cause)=>{
               const before={...(unit.hpx?.velocity??{x:0,y:0,z:0})};
-              impulse(unit,j,cause);
+              const applied=impulse(unit,j,cause);
               const after=unit.hpx?.velocity??before;
               physics.push({skill:cause?.skill,owner:cause?.owner,target:unit.id,magnitude:Math.hypot(j.x,j.y,j.z),
                 speedChange:Math.hypot(after.x-before.x,after.y-before.y,after.z-before.z)});
+              return applied;
             };
           }
           const receive=e.onEvent;

@@ -93,6 +93,7 @@ export function startWarriorCast(e:Engine,s:Skill,u:Unit){
   const lifeCost=s.mode==='lifeSlash'?Math.floor(u.hp/3):0;
   if(lifeCost){const replaced=Math.floor(lifeCost/2),mp=replaced*equipmentParam(u,'hw_life','focusPerHp',.25);if(gearHas(p,'hw_life')&&u.focus>=mp){u.focus-=mp;u.hp-=lifeCost-replaced;}else u.hp-=lifeCost;}
   u.meleeAction={equipment:p.equipment,attackSide:p.attackSide,damageRoll:p.damageRoll,skill:s.id,...((e as any).usesWorldCombat?{visualRank:p.skillRank,visualEdgeRank:passiveRank(u,'SP01')}:null),elapsed:0,index:0,damage:damage+(lifeCost*(1.08+.405*((u.ranks[s.id]||1)-1)/7)),range:meleeRange(u,s,s.mode==='lifeSlash'?0:power)*(worldSpin?173/144:1),power,shot:e.b.shot,lifeCost,angle:-rad(u.angle),span:worldSpin?2*Math.PI:meleeSpan(u,s,power),...(worldSpin?{worldSpin:true as const}:{})};
+  e.actionMarker(u,{phase:'prepare',skill:s.id,shot:e.b.shot,elapsed:0});
   if(power<.30&&s.mode!=='lifeSlash')u.martialGuard={round:e.b.round,reduction:.12*(1-power/.30)};
   return;
  }
@@ -121,6 +122,7 @@ export function tickWarrior(e:Engine,dt:number){
    // Cross a real swing's windup once; loading midway does not replay a past start.
    for(let index=a.index;a.elapsed>previous&&index<count&&index*interval<=a.elapsed;index++)if(previous===0||previous<index*interval)e.skillSound('swing',u.id,s.id,a.shot,`stroke:${index}`);
    while(a.index<count&&a.elapsed>=delay+a.index*interval){
+    e.actionMarker(u,{phase:'contact',skill:s.id,shot:a.shot,stroke:a.index,elapsed:delay+a.index*interval});
     const turn=s.mode==='meleeTurn'&&a.index===1,angle=(a.angle??-rad(u.angle))+(turn?Math.PI:0),span=a.span??meleeSpan(u,s,a.power),facing=Math.cos(angle)<0?-1:1;
     const targets=e.b.units.filter(t=>(foe(u,t)||gearHas(a,'co_cursed')&&a.index===0&&!t.dead&&t.side===0&&!t.summoned&&!t.enthrall&&t.id!==u.id)&&e.attackAllows(t,u.id,{autonomous:s.mode==='meleeCombo'||a.index>0})&&(a.worldSpin?e.spinSlashContact(u,t,a.range):meleeContains(e,u,t,a.range,angle,span)));
     if(s.mode==='meleeCombo'){
@@ -132,7 +134,10 @@ export function tickWarrior(e:Engine,dt:number){
     else stroke(e,u,a.range,facing,s.mode==='lifeSlash'?'#d8c4bd':'#dbe2dd',s.mode==='lifeSlash'?2:a.index%2,angle,span,s.id,a.visualRank,a.visualEdgeRank);
     a.index++;
    }
-   if(a.index>=count&&a.elapsed>delay+(count-1)*interval+.17)delete u.meleeAction;
+   if(a.index>=count&&a.elapsed>delay+(count-1)*interval+.17){
+    e.actionMarker(u,{phase:'recovery',skill:s.id,shot:a.shot,elapsed:a.elapsed});
+    delete u.meleeAction;
+   }
   }
   const guard=u.martialGuard;
   if(guard?.counter&&e.b.side!==u.side){

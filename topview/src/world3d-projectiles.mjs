@@ -2,7 +2,7 @@ import {groundStakeMark} from './world3d-stake-marks.mjs';
 import {vfxProfile,passiveGrowth,passiveVfxProfile} from './world3d-vfx-profile.mjs';
 import {TargetReactions} from './world3d-hit-vfx.mjs';
 import {supportVisual} from './world3d-vfx-support.mjs';
-import {LodgedArrows} from './world3d-vfx-lodged.mjs';
+import {LodgedProjectiles} from './world3d-vfx-lodged.mjs';
 import {WorldInk,worldShapeLife} from './world3d-vfx-ink.mjs';
 import {displayScale,stakePivot} from './world3d-vfx-scale.mjs';
 import {THREE} from '../characters/world-api.mjs';
@@ -200,7 +200,7 @@ export class WorldProjectiles {
     this.growth=refined&&growth;
     this.reactions=this.growth&&reactions?new TargetReactions():null;
     this.ink=refined?new WorldInk(this.group,polished):null;
-    this.lodged=refined?new LodgedArrows():null;
+    this.lodged=refined?new LodgedProjectiles():null;
     this.models = {
       ...(!artifacts?{
         arrow:new Models(this.group,arrowModel()),gourd:new Models(this.group,gourdModel()),
@@ -570,7 +570,10 @@ export class WorldProjectiles {
           this.pose.rotateOnAxis(xAxis,Math.PI);
           this.pose.position.sub(this.socketOffset.fromArray(stakePivot).multiplyScalar(this.refined?displayScale.stake:1).applyQuaternion(this.pose.quaternion));
         }
-        if(kind==='charm')this.pose.rotateOnAxis(xAxis,.30*Math.sin(life*14+p.id));
+        if(kind==='charm'){
+          this.color.setHex(0xffffff);
+          this.pose.rotateOnAxis(xAxis,.30*Math.sin(life*14+p.id));
+        }
         if(kind==='spirit'){
           if(profile.edge)this.color.setHex(profile.edge);
           size*=profile.size??1;
@@ -873,7 +876,7 @@ export class WorldProjectiles {
       for(const id of this.flightHeadings.keys())if(!e.b.projectiles.some(p=>p.id===id))this.flightHeadings.delete(id);
     }
     for (const stake of e.b.stakes ?? []) if ((stake.expires??Infinity)>e.b.round) this.stake(e,stake,selected,time);
-    const marks=this.lodged&&actors?this.lodged.update(e,actors,this.models,this.ink,this.growth):null;
+    const marks=this.lodged&&actors?this.lodged.update(e,actors,this.models,this.ink,this.growth,camera):null;
     for (const model of Object.values(this.models)) model.finish();
     const active=Object.values(this.models).filter(model=>model.count>0);
     this.stats={...marks,ribbons:this.ribbons?.routes??0,trailVertices:this.ribbons?.count??0,

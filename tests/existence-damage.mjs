@@ -17,7 +17,8 @@ const hit=(skillId,options={})=>{
 
 // Every implemented attack, including saved/NPC and HONRO monster attacks, has an explicit mix.
 for(const skill of Object.values(C.SKILLS).filter(s=>s.damage>0)){
- assert(C.ATTACK_EXISTENCE[skill.id],`unclassified ${skill.id}`);
+ if(skill.id==='S14')assert.deepEqual(plain(skill.existenceAttack),{form:.85,qi:.15,soul:0});
+ else assert(C.ATTACK_EXISTENCE[skill.id],`unclassified ${skill.id}`);
  const a=skill.existenceAttack;
  assert(a&&['form','qi','soul'].every(k=>Number.isFinite(a[k])&&a[k]>=0),`invalid ${skill.id}`);
  assert(Math.abs(a.form+a.qi+a.soul-1)<1e-9,`non-normalized ${skill.id}`);
@@ -28,7 +29,10 @@ for(const skill of Object.values(C.SKILLS).filter(s=>s.damage>0)){
  }
 }
 for(const kind of Object.keys(g.HonroWorld.archetypes))assert(C.MONSTER_EXISTENCE[kind],`unclassified species ${kind}`);
-for(const kind of ['possessedGuard','possessedArcher','gateMaster','archerMaster','archiveFiend','kilnFiend'])assert.deepEqual(plain(C.MONSTER_EXISTENCE[kind]),plain(C.MONSTER_EXISTENCE.human),kind+' explicitly retains the human-body form/qi response');
+for(const [kind,profile] of Object.entries({
+ possessedGuard:[.92,.80,.50],possessedArcher:[1.02,.75,.55],gateMaster:[.95,.92,.55],
+ archerMaster:[1.02,.82,.55],archiveFiend:[.78,1.02,.72],kilnFiend:[.86,1.08,.60],
+}))assert.deepEqual(Object.values(C.MONSTER_EXISTENCE[kind]),profile,kind);
 for(const role of Object.keys(C.ENEMIES))assert(C.MONSTER_EXISTENCE[role],`unclassified legacy enemy ${role}`);
 const sodan=C.makeUnit('occultist',1,900,970,{id:'sodan',role:'medium',honroType:'human'});
 const bier=C.makeUnit('knight',1,900,970,{id:'bier',role:'golem',honroType:'bier'});
@@ -43,8 +47,9 @@ assert(Math.abs(aggregate.finalDamage-48.6)<1e-9);
 assert.equal(C.calculateDamage({skillDamage:-5,conditionBonuses:[NaN],criticalMultiplier:1,existenceMultiplier:1,defenseMultiplier:1}).finalDamage,0);
 
 const normal=hit('A01'),critical=hit('A01',{crit:true});
-assert.equal(normal.damage,100); // Neutral human form and qi retain the existing ordinary hit.
-assert.equal(critical.damage,Math.round(normal.damage*1.5));
+assert.equal(normal.damage,99); // 96% form and 4% qi against ordinary v1.3 human.
+assert.equal(hit('A01',{defense:{form:1,qi:1,soul:1}}).damage,100);
+assert.equal(critical.damage,Math.round(.9888*100*1.5));
 const armored=hit('A01',{armor:.30});
 assert.equal(armored.damage,Math.round(normal.damage*.70));
 const ghost=hit('A01',{variant:'ghost'});
@@ -53,7 +58,7 @@ const armoredGhost=hit('A01',{variant:'ghost',armor:.3});
 assert.equal(armoredGhost.damage,Math.round(ghost.damage*.7),'existence and armor are independent layers');
 const ghostUnit=ghost.foe;
 const qi=C.existenceMultiplier({form:0,qi:1,soul:0},ghostUnit),soul=C.existenceMultiplier({form:0,qi:0,soul:1},ghostUnit);
-assert(qi>1&&soul>qi&&soul>1.25);
+assert(qi===.4&&soul>qi&&soul===1.30);
 ghostUnit.manifested=true;ghostUnit.formDamageTakenBonus=.20;
 assert(C.existenceMultiplier({form:1,qi:0,soul:0},ghostUnit)>.39);
 ghostUnit.existenceShift={form:.2,qi:-.1,soul:.1};

@@ -1,4 +1,4 @@
-import type {ExistenceVector,Projectile,Skill,Unit} from './types';
+import type {Battle,ExistenceVector,Projectile,Skill,Unit} from './types';
 
 /** Attack values are proportions (normally sum to 1), not extra attack power. */
 const mix=(form:number,qi:number,soul:number):ExistenceVector=>({form,qi,soul});
@@ -55,29 +55,69 @@ export function attackForSkill(skill:Pick<Skill,'id'|'cls'>):ExistenceVector{
 
 /** Neutral 1 preserves old damage. Values below/above 1 reduce/amplify that part of a hit. */
 export const MONSTER_EXISTENCE:Record<string,ExistenceVector>={
- bow:mix(1,1,.78),crossbow:mix(1,1,.78),slinger:mix(1,1,.78),guard:mix(1,1,.78),leaper:mix(1,1,.78),
- fire:mix(1,1,.78),frost:mix(1,1,.78),storm:mix(1,1,.78),bomber:mix(1,1,.78),healer:mix(1,1,.78),ward:mix(1,1,.78),ballista:mix(.92,1,.55),
- human:mix(1,1,.88),possessedGuard:mix(1,1,.88),possessedArcher:mix(1,1,.88),gateMaster:mix(1,1,.88),archerMaster:mix(1,1,.88),archiveFiend:mix(1,1,.88),kilnFiend:mix(1,1,.88),hound:mix(.94,1.03,1.08),boar:mix(.96,1.03,1.08),stag:mix(.94,1.04,1.08),
- bat:mix(1.15,1.06,1.10),crow:mix(1.15,1.04,1.08),ghost:mix(.20,1.05,1.32),shade:mix(.24,1.05,1.28),lantern:mix(.18,1.10,1.34),
- warden:mix(.82,1.08,1.20),mourner:mix(.78,1.05,1.25),golem:mix(.83,1.06,1.23),medium:mix(1,1.08,1.16),
- minecart:mix(1,.95,.82),picks:mix(1,.95,.82),waterwheel:mix(1,.95,.82),stoneLantern:mix(1,.95,.82),hoist:mix(1,.95,.82),keeper:mix(1,.95,.82),
- resonance:mix(.06,.40,1.32),echo:mix(.06,.40,1.32),bellCluster:mix(.06,.40,1.32),monkVessel:mix(.06,.40,1.32),
- dummy:NEUTRAL_EXISTENCE,boss:mix(.94,1.03,1.08),
- 'boss:1':mix(.80,1.05,1.15),'boss:2':mix(1,1,.80),'boss:3':mix(.72,1.15,.90),
- 'boss:4':mix(.80,1.12,1.15),'boss:5':mix(1,1,.82),'boss:6':mix(.92,1.10,1),
+ human:mix(1,.72,.52),possessed:mix(1,.72,.52),bow:mix(1.02,.75,.55),possessedArcher:mix(1.02,.75,.55),
+ crossbow:mix(1,.75,.54),slinger:mix(1,.75,.54),guard:mix(.92,.80,.50),possessedGuard:mix(.92,.80,.50),
+ leaper:mix(1,.78,.52),hound:mix(1,.72,.48),boar:mix(.96,.72,.46),stag:mix(1,.78,.52),
+ bat:mix(1.15,.76,.60),crow:mix(1.15,.78,.60),gateMaster:mix(.95,.92,.55),archerMaster:mix(1.02,.82,.55),
+ fire:mix(.80,1,.60),frost:mix(.80,1,.60),ice:mix(.80,1,.60),storm:mix(.76,1.05,.62),bomber:mix(.76,1.05,.62),
+ healer:mix(.83,1,.64),ward:mix(.83,1,.64),archiveFiend:mix(.78,1.02,.72),kilnFiend:mix(.86,1.08,.60),
+ medium:mix(.72,1.02,.75),warden:mix(.88,.95,.55),mourner:mix(.78,.82,.90),golem:mix(.83,.94,.48),ballista:mix(.92,.80,.38),
+ ghost:mix(.25,.40,1.30),shade:mix(.28,.48,1.20),lantern:mix(.22,.55,1.25),
+ minecart:mix(.98,.72,.45),picks:mix(1,.78,.58),waterwheel:mix(.94,.83,.48),stoneLantern:mix(.65,.95,.82),
+ hoist:mix(.98,.78,.44),keeper:mix(.77,1.04,.75),resonance:mix(.08,.40,1.20),echo:mix(.08,.36,1.20),
+ bellCluster:mix(.14,.55,1.16),monkVessel:mix(.24,.58,1.10),'possessed-picks':mix(1,.80,.85),
+ geuseundae:mix(.88,.75,.80),dokkaebibul:mix(.22,.86,1.14),eoduksini:mix(.24,.50,1.18),
+ sonmalmyeong:mix(.30,.64,1.15),gaekgwi:mix(.25,.45,1.18),dueoksini:mix(.87,.91,.55),
+ yagwanggwi:mix(.88,.78,.82),mulgwishin:mix(.70,1.02,.86),geuseunsae:mix(.86,.75,.80),muyeo:mix(.75,1.05,.75),
+ vanguard:mix(.91,.78,.52),marksman:mix(1.02,.78,.55),device:mix(.92,.86,.46),pursuer:mix(.93,.90,.60),
+ dummy:NEUTRAL_EXISTENCE,boss:mix(.94,.88,.65),
+ 'boss:1':mix(.80,.95,.90),'boss:2':mix(1,.82,.62),'boss:3':mix(.72,1.10,.75),
+ 'boss:4':mix(.80,1.05,.92),'boss:5':mix(1,.86,.65),'boss:6':mix(.92,1.02,.78),
  bier:mix(1,.80,.35),gate:mix(1,.82,.30),civilian:mix(1,1,.88),
  'summon-stalker':mix(.65,1.03,1.18),'summon-charger':mix(.75,1.02,1.14),'summon-host':mix(.70,1.04,1.17),
  'summon-lantern':mix(.25,1.07,1.27),'summon-warden':mix(.60,1.04,1.16),'summon-eater':mix(1,1,1),
  'summon-echo':mix(.22,1.08,1.26),'summon-earthbound':mix(.64,1.03,1.18)
 };
 
-export function defenseForUnit(u:Pick<Unit,'side'|'role'|'honroVariant'|'honroType'|'boss'|'summonKind'|'existenceDefense'|'honroMidboss'>):ExistenceVector{
+const act1SpiritDefense:Record<string,ExistenceVector>={ghost:mix(.60,.65,1.20),shade:mix(.68,.80,1.15),lantern:mix(.65,.68,1.22)};
+const previousAct1Defense:Record<string,ExistenceVector>={ghost:mix(.65,1.05,1.32),shade:mix(.72,1.05,1.28),lantern:mix(.70,1.10,1.34)};
+const sameDefense=(a:ExistenceVector,b?:ExistenceVector)=>!!b&&a.form===b.form&&a.qi===b.qi&&a.soul===b.soul;
+
+export function configureExistenceDefense(b:Battle,u:Unit){
+ const saved=u as Unit & {honroAct1DefenseRevision?:number;honroAct2?:boolean;honroAct3Fiend?:boolean;honroExistenceDefenseVersion?:number};
+ const kind=u.honroVariant||u.honroType||'';
+ const defense=u.existenceDefense;
+ if((u.side===1||u.enthrall)&&!u.summoned&&!u.honroObjectiveTarget)u.existenceHostile=true;
+ if(saved.honroExistenceDefenseVersion!==13&&(saved.honroAct1DefenseRevision===1||saved.honroAct2||saved.honroAct3Fiend)){
+   if(defense&&(
+     saved.honroAct1DefenseRevision===1&&Object.values(previousAct1Defense).some(old=>sameDefense(defense,old))||
+     saved.honroAct2&&(sameDefense(defense,mix(.06,.40,1.32))||sameDefense(defense,mix(1,.95,.82))||
+       u.honroPossessed&&sameDefense(defense,mix(1,1,1.1)))||
+     saved.honroAct3Fiend&&sameDefense(defense,MONSTER_EXISTENCE.civilian)
+   ))delete u.existenceDefense;
+   delete saved.honroAct1DefenseRevision;
+   saved.honroExistenceDefenseVersion=13;
+ }
+ const battle=b as Battle & {honroStage?:number;honroCustom?:boolean;honroMapOrigin?:string};
+ const early=b.mode==='campaign'&&!battle.honroCustom&&battle.honroMapOrigin!=='workshop'&&
+   battle.honroStage!==undefined&&battle.honroStage>=1&&battle.honroStage<=10;
+ if(early&&u.existenceHostile&&!u.boss&&!u.honroMidboss&&!(u as any).honroFinalBoss&&act1SpiritDefense[kind])u.existenceCampaignSpirit=true;
+ else delete u.existenceCampaignSpirit;
+}
+
+export function defenseForUnit(u:Unit):ExistenceVector{
  if(u.existenceDefense)return u.existenceDefense;
+ if(u.honroPossessed&&u.honroVariant==='picks')return MONSTER_EXISTENCE['possessed-picks'];
  const bird=u.honroVariant||u.honroType;
- if((u.boss||u.honroMidboss)&&['bat','crow'].includes(bird||''))return bird==='bat'?mix(.90,1.06,1.10):mix(.92,1.04,1.08);
+ if((u.boss||u.honroMidboss)&&['bat','crow'].includes(bird||''))return bird==='bat'?mix(.90,.86,.72):mix(.92,.84,.72);
  if(u.summonKind)return MONSTER_EXISTENCE['summon-'+u.summonKind]||NEUTRAL_EXISTENCE;
- if(u.side===0)return MONSTER_EXISTENCE.human;
- if(u.side===2)return MONSTER_EXISTENCE[u.honroType||'']||MONSTER_EXISTENCE.human;
+ if(u.honroType==='dummy'||u.role==='dummy')return NEUTRAL_EXISTENCE;
+ if(u.side===2&&(bird==='gate'||bird==='bier'))return MONSTER_EXISTENCE[bird];
+ if(u.side!==1&&!u.enthrall&&!u.existenceHostile)return MONSTER_EXISTENCE.civilian;
+ if(u.id==='midboss-stage3'||u.id==='midboss-stage6')return MONSTER_EXISTENCE.warden;
+ if(u.existenceCampaignSpirit&&act1SpiritDefense[bird||''])return act1SpiritDefense[bird||''];
+ const species=MONSTER_EXISTENCE[u.honroMonsterSpecies||''];
+ if(species)return species;
  if(u.role==='boss'&&u.boss)return MONSTER_EXISTENCE['boss:'+u.boss]||MONSTER_EXISTENCE.boss;
  if(u.role==='medium'||u.role==='golem')return MONSTER_EXISTENCE[u.role];
  return MONSTER_EXISTENCE[u.honroVariant||'']||MONSTER_EXISTENCE[u.honroType||'']||MONSTER_EXISTENCE[u.role]||MONSTER_EXISTENCE[u.boss?'boss':'human'];
@@ -98,9 +138,15 @@ export function effectiveDefenseForUnit(target:Unit):ExistenceVector{
  );
 }
 export function existenceMultiplier(attack:ExistenceVector,target:Unit,attacker?:Unit):number{
- const a=normalizedAttack(attack),defense=effectiveDefenseForUnit(target);
- const response=a.form*defense.form+a.qi*defense.qi+a.soul*defense.soul;
- return Math.max(.1,Math.min(1.5,response*(1+a.soul*(attacker?.soulAffinityBonus||0))));
+ return existenceDamageMultiplier(existenceContact(attack,target),attacker);
+}
+export function existenceContact(attack:ExistenceVector,target:Unit){
+ const a=normalizedAttack(attack),d=effectiveDefenseForUnit(target);
+ return {attack:a,defense:d,coupling:a.form*d.form+a.qi*d.qi+a.soul*d.soul};
+}
+export type ExistenceContact=ReturnType<typeof existenceContact>;
+export function existenceDamageMultiplier(hit:ExistenceContact,attacker?:Unit){
+ return Math.max(.1,Math.min(1.5,hit.coupling*(1+hit.attack.soul*(attacker?.soulAffinityBonus||0))));
 }
 export function attackForHit(p:Projectile|undefined,rawSource:Unit|undefined,source:Unit|undefined,skills:Record<string,Skill>):ExistenceVector|undefined{
  if(p)return p.existenceAttack||skills[p.skill]?.existenceAttack||attackForSkill(skills[p.skill]||{id:p.skill,cls:source?.cls||'knight'});
@@ -125,7 +171,5 @@ export function migrateAirborneBalance(u:Unit){
  u.maxHp=Math.max(1,Math.round(oldMax*factor));
  u.hp=u.dead||u.hp<=0?0:u.hp/oldMax*u.maxHp;
  if(Number.isFinite(u.combatBaseHp))u.combatBaseHp!*=factor;
- // Explicit custom responses remain authored. Upgrade only the old species form.
- if(u.existenceDefense&&Math.abs(u.existenceDefense.form-(kind==='bat'?.90:.92))<1e-8)u.existenceDefense={...u.existenceDefense,form:1.15};
  (u as any).honroAirborneBalanceRevision=1;
 }

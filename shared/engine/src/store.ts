@@ -75,6 +75,15 @@ function validBattle(raw: unknown,legacyXp=false,oldXp=false): Battle {
         return fail();
     const nums = (v: unknown, keys: string[], max = 1e14) => object(v) && keys.every(k => finite(v[k]) && Math.abs(v[k]) <= max), ids = new Set<string>(), safe = (s: unknown, max = 100) => typeof s === 'string' && s.length <= max && !['__proto__', 'prototype', 'constructor'].includes(s);
     const existenceVector=(v:unknown,partial=false)=>object(v)&&['form','qi','soul'].every(k=>partial&&v[k]===undefined||finite(v[k])&&v[k]>= (partial?-2:0)&&v[k]<=2);
+    const xyz=(v:unknown)=>nums(v,['x','y','z'],1e4);
+    const charm=(r:unknown,target?:string)=>{
+        if(!object(r)||!object(r.attachment)||!xyz(r.xyz))return false;
+        const a=r.attachment;
+        return a.kind==='charm'&&a.model==='charm'&&nums(a,['id','round','shot'])&&xyz(a.normal)&&safe(a.owner)&&
+            safe(a.skill)&&!!SKILLS[a.skill]&&a.target===target&&
+            (target?xyz(a.anchorPoint)&&xyz(a.localNormal):safe(a.surface,256))&&
+            (a.terrain===undefined||safe(a.terrain,256))&&(a.trapId===undefined||Number.isInteger(a.trapId));
+    };
     if (!nums(b, ['round', 'wind', 'turnAge', 'resolveAge', 'nextId', 'shot', 'shots', 'hits', 'kills', 'seed', 'rng', 'reinforced', 'sceneVersion', 'enemyLimit', 'encounter']) || b.round < 1 || b.enemyLimit < 1 || b.enemyLimit > 12)
         return fail();
     for (const u of b.units) {
@@ -90,6 +99,8 @@ function validBattle(raw: unknown,legacyXp=false,oldXp=false): Battle {
         if (u.moveTarget !== undefined && !finite(u.moveTarget))
             return fail();
         if(u.existenceDefense!==undefined&&!existenceVector(u.existenceDefense)||u.existenceShift!==undefined&&!existenceVector(u.existenceShift,true))return fail();
+        const lodged=(u as any).hpx?.lodged;
+        if(lodged!==undefined&&(!Array.isArray(lodged)||lodged.some(r=>r?.attachment?.kind==='charm'&&!charm(r,u.id))))return fail();
         for (const [id, r] of Object.entries(u.ranks)) {
             const n=TALENT_MAP[id],sk=SKILLS[id];
             if(sk?.basic||sk?.enemyOnly){if(!finite(r)||!Number.isInteger(r)||r<0||r>8)return fail();continue;}
@@ -239,6 +250,7 @@ function validBattle(raw: unknown,legacyXp=false,oldXp=false): Battle {
     for(const u of b.units)if((u as any).keeperBinding!==undefined&&(u as any).keeperBinding!=='act2-keeper')return fail();
     const modes = new Set([...Object.values(SKILLS).map(s => s.mode), 'meteor', 'grappletravel', 'iceShard', 'stormBolt', 'seekChild', 'arcBolt', 'hunterBolt', 'nightBolt', 'spiritRain','summonBolt','convergeSpirit','ironChip','fireChip','frostChip','ironEmitter','microEmitter','microWait','skyWait']);
     for (const q of [...b.projectiles, ...(b.volley ? [b.volley.template] : [])]) {
+        if(q.hpxChildCount!==undefined&&(!Number.isInteger(q.hpxChildCount)||q.hpxChildCount<1||q.hpxChildCount>64))return fail();
         if(q.turnOrder!==undefined&&(!nums(q.turnOrder,['age','delta'])||q.skill!=='A09'||q.turnOrder.age<0||q.turnOrder.age>120||Math.abs(q.turnOrder.delta)>Math.PI/2||!optionalNumber(q.turnOrder.heading,-Math.PI,Math.PI)))return fail();
         if(!optionalNumber(q.turnStraight,0,500)||q.terrainReturn!==undefined&&(q.terrainReturn!==true||q.skill!=='A12'))return fail();
         if(q.worldArc!==undefined&&(q.worldArc!==true||q.skill!=='A09'||!q.xyz)||!optionalNumber(q.worldApex,-18,75))return fail();
@@ -316,7 +328,8 @@ function validBattle(raw: unknown,legacyXp=false,oldXp=false): Battle {
     for (const z of b.zones)
         if (z.equipmentFrost!==undefined&&(z.equipmentFrost!==true||z.kind!=='frost'||z.damage!==0||z.radius!==160)||!nums(z, ['id', 'x', 'y', 'radius', 'damage', 'expires']) || !['fire', 'frost', 'delay', 'bomb'].includes(z.kind) || !ids.has(z.owner))
             return fail();
-    if(b.occultTraps&&(!Array.isArray(b.occultTraps)||b.occultTraps.length>64||b.occultTraps.some(t=>!nums(t,['id','x','y','rank','damage','expires'])||!ids.has(t.owner)||!['O06','O07','O08'].includes(t.skill)||t.worldAnchor!==undefined&&!nums(t.worldAnchor,['x','y','z'],1e4))))return fail();
+    if(b.occultTraps&&(!Array.isArray(b.occultTraps)||b.occultTraps.length>64||b.occultTraps.some(t=>!nums(t,['id','x','y','rank','damage','expires'])||!ids.has(t.owner)||!['O06','O07','O08'].includes(t.skill)||t.worldAnchor!==undefined&&!xyz(t.worldAnchor)||t.worldNormal!==undefined&&!xyz(t.worldNormal))))return fail();
+    if(b.lodgedTerrain!==undefined&&(!Array.isArray(b.lodgedTerrain)||b.lodgedTerrain.some(record=>!charm(record))))return fail();
     if (!nums(b.items, ['heal', 'focus', 'cleanse', 'ward']) || b.events.some(t => !safe(t, 600)) || !object(b.lastShots) || !object(b.shotDamage) || !Array.isArray(b.teamEnds) || b.teamEnds.length !== 3 || b.teamEnds.some(n => !finite(n) || n < 0) || typeof b.rewardGranted !== 'boolean' || !safe(b.session, 120))
         return fail();
     for (const s of Object.values(b.lastShots))

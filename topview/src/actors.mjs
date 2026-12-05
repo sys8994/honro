@@ -8,14 +8,16 @@ const walkers=new Set(['possessed','shade','mourner','medium']);
 export const actionNames=['idle','walk','prepare','attack','recover','hurt','dead'];
 const frame=(image,col,row,width,height)=>({image,col,row,width,height,flip:false});
 export function angleRow(x,y){return (8-Math.round(Math.atan2(x,y)/(Math.PI/4)))%8;}
-export function poseOf(u,charging,active){
+export function poseOf(u,charging,active,physics){
   if(u.dead)return 'dead';
   if(u.hurt>.3)return 'hurt';
   if(u.beastAction){const t=u.beastAction.elapsed;return t<.42?'prepare':t<.64?'attack':'recover';}
+  const action=physics?.action;
+  if(action&&u.meleeAction?.shot===action.shot)return action.phase==='prepare'?'prepare':'attack';
   if(active&&charging||u.aiAim)return 'prepare';
   if(u.anim>.72)return 'attack';
   if(u.anim>.13)return 'recover';
-  return u.moving>0?'walk':'idle';
+  return (physics?physics.locomoting&&!!physics.ground:u.moving>0)?'walk':'idle';
 }
 export function spriteFrame(kind,pose,row,stride){
   if(partyKinds.includes(kind)){

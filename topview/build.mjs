@@ -169,9 +169,10 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${actOne
 };
 `+(await read(runtime('optional-runtime-loader'))));
   const main=await emit('native-main',await read(runtime('main')));
+  const stageRules=await group('stage-rules',[runtime('stage-rules')]);
   const brand=await emit('act1-title-brand','globalThis.HONRO_TITLE_LOGO=globalThis.HONRO_TITLE_ART.logo;globalThis.HONRO_TITLE_HANJA=globalThis.HONRO_TITLE_ART.hanja;');
   const modules=[data,brand,original('ordered-common-1'),titleMarkup,core,
-    original('ordered-common-3'),model,chapter,original('ordered-common-13'),original('party-alias'),original('ordered-common-14'),view,camp,original('shared-runtime-stage-rules'),
+    original('ordered-common-3'),model,chapter,original('ordered-common-13'),original('party-alias'),original('ordered-common-14'),view,camp,stageRules,
     story,skillPreview,menu,optional,'topview/src/install.mjs',main];
   const metadata={modules,project,optional:[training],styles:manifest.styles};
   await writeGenerated(path.join(out,'native.json'),JSON.stringify(metadata,null,2)+'\n');

@@ -64,7 +64,7 @@ export function loadFlightModels(){
         if(!mesh.isMesh)return;
         const material=mesh.material;
         if(material.transparent){material.depthWrite=false;material.forceSinglePass=true;}
-        parts.push(piece(mesh.geometry,material,material.name==='Dyed binding'));
+        parts.push(piece(mesh.geometry,material,node.name==='charm'||material.name==='Dyed binding'));
       });
       models[node.name]=parts;
     }
