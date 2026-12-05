@@ -30,6 +30,8 @@ SOURCE_DIGESTS = {
 AXES = {name: Vector([int(name == other) for other in 'XYZ']) for name in 'XYZ'}
 IDENTITY = Quaternion()
 UP = Vector((0, 0, 1))
+BRACE_START = 16.78
+BRACE_END = 18.59
 
 
 class Mocap:
@@ -149,16 +151,16 @@ def stance(rig, capture, source_time, weight, brace=False):
     relative = (current['hips']-current_center) - (neutral['hips']-neutral_center)
     left_floor = source_floor(current,'l')
     right_floor = source_floor(current,'r')
-    # The recorded right heel leaves first. Weight settles onto the left boot
-    # before the other toe rolls back into load in the source side step.
-    side_load = ramp(right_floor-left_floor,-.01,.065)
-    center = Vector((.31*relative.x+.084*side_load, .46*relative.y-.035, 0)) if brace else Vector((.51*relative.x,.43*relative.y,0))
+    # The side step contains two successive loads: first the left foot
+    # carries the body while the right toe releases, then the roles reverse.
+    side_load = ramp(right_floor-left_floor,-.055,.055)*2-1
+    center = Vector((.29*relative.x+.091*side_load, .43*relative.y-.035, 0)) if brace else Vector((.51*relative.x,.43*relative.y,0))
     center = softened(center,.142 if brace else .162)
     hip = rig.idle_world['pelvis'].translation + center
     first_load = window(source_time,38.53,38.84,39.12)
     catch = window(source_time,38.99,39.27,39.54)
-    lowering = .126 if brace else .015+.038*first_load+.076*catch
-    hip.z += (.57 if brace else .71) * (current['hips'].z-neutral['hips'].z) - lowering
+    lowering = .12+.030*abs(side_load) if brace else .015+.038*first_load+.076*catch
+    hip.z += (.87 if brace else .71) * (current['hips'].z-neutral['hips'].z) - lowering
 
     old_lateral = direction(neutral,'thigh_r','thigh_l')
     new_lateral = direction(current,'thigh_r','thigh_l')
@@ -169,7 +171,7 @@ def stance(rig, capture, source_time, weight, brace=False):
     if brace:
         # Compare against vertical. This retains the side-step reference's
         # actual balancing lean instead of treating it as the neutral idle.
-        counter = Vector((new_up.x-.17*side_load,new_up.y-.058,new_up.z)).normalized()
+        counter = Vector((new_up.x-.20*side_load,new_up.y-.058,new_up.z)).normalized()
         torso = UP.rotation_difference(counter)
     else:
         torso = torso_axes(current) @ torso_axes(neutral).inverted()
@@ -192,7 +194,9 @@ def stance(rig, capture, source_time, weight, brace=False):
             if brace and side=='r':
                 old = Vector((-.15,0,-1)).normalized() if bone=='upperarm' else Vector((0,-.15,-1)).normalized()
                 if bone=='lowerarm':
-                    new = (new+Vector((.4,-.16,.16))).normalized()
+                    new = (new+Vector((.4+.17*side_load,-.16,.16-.28*side_load))).normalized()
+                else:
+                    new = (new+Vector((.13*side_load,-.03,.26*side_load))).normalized()
             elif side=='r':
                 outgoing = .19 if bone=='upperarm' else .38
                 new = (new+Vector((-.15,-outgoing,.26))*first_load).normalized()
@@ -218,13 +222,14 @@ def stance(rig, capture, source_time, weight, brace=False):
             # Both boots slide with the physical body. Keep them on the
             # local surface and retain the short edge roll from the source.
             lift = 0.
-            turn = .32 if side=='r' else .15
+            turn = .22
         else:
             lift = min(.142,max(0.,ground-.006)*.53)
             turn = .27+.28*ramp(lift,0,.09)
         rotation = IDENTITY.slerp(transfer,turn) @ foot.to_quaternion()
-        if brace and side=='r':
-            rotation = Quaternion(AXES['X'],.34*side_load) @ rotation
+        if brace:
+            trail = max(0.,-sign*side_load)
+            rotation = Quaternion(AXES['X'],.33*trail) @ rotation
         ankle.z += lift-rig.sole_height(side,ankle,rotation)
         shin = current[f'knee_{side}']-src_foot
         rest_shin = neutral[f'knee_{side}']-neutral[f'foot_{side}']
@@ -245,10 +250,26 @@ def stance(rig, capture, source_time, weight, brace=False):
 
 
 def make_brace(rig, source):
+    settled = stance(rig,source,BRACE_START,1.,True)
+
     def sample(phase):
-        # Enter the balancing stance, then sustain it until HPX motion stops.
-        progress = ramp(phase,0,.70)
-        return stance(rig,source,10.42+.52*progress,ramp(phase,0,.24),True)
+        # The short endpoint holds flank the cuts at .22/.92, so they match
+        # at 24 fps without asking the runtime to blend unrelated frames.
+        if phase <= .23:
+            return stance(rig,source,BRACE_START,ramp(phase,0,.15),True)
+        if phase >= .88:
+            return settled
+        progress = min(1.,(phase-.23)/(.87-.23))
+        source_time = BRACE_START+(BRACE_END-BRACE_START)*progress
+        travelling = stance(rig,source,source_time,1.,True)
+        seam = ramp(phase,.795,.88)
+        if seam == 0:
+            return travelling
+        pose = blended_pose(travelling,settled,seam)
+        wrist = rig.worlds(pose)['hand_l']
+        for name,offset in rig.carry.items():
+            rig.world_put(pose,name,wrist @ offset)
+        return pose
     return sample
 
 
@@ -261,6 +282,23 @@ def make_stagger(rig, source):
 def track_fingerprint(track):
     action = track.strips[0].action
     return [(curve.data_path,curve.array_index,[(list(key.co),key.interpolation) for key in curve.keyframe_points]) for curve in action.fcurves]
+
+
+def close_brace_follow(action):
+    channels = {}
+    for curve in action.fcurves:
+        if 'pose.bones["follow_' in curve.data_path and curve.data_path.endswith('rotation_quaternion'):
+            channels.setdefault(curve.data_path, {})[curve.array_index] = curve
+    for curves in channels.values():
+        ordered = [curves[index].keyframe_points for index in range(4)]
+        for points in zip(*ordered):
+            frame = points[0].co.x
+            assert all(point.co.x == frame for point in points)
+            fade = ramp(frame,4,6)*(1-ramp(frame,13,16))
+            source = Quaternion(tuple(point.co.y for point in points)).normalized()
+            rotation = IDENTITY.slerp(source,fade)
+            for point,value in zip(points,rotation):
+                point.co.y = value
 
 
 def main():
@@ -278,7 +316,7 @@ def main():
     origin = ActionSampler(target)
     animation.use_nla = False
     volume = Skeleton(target,origin.sample('Idle',0))
-    source_brace = Mocap(args.balance,'balance',10.42,10.94,10.10)
+    source_brace = Mocap(args.balance,'balance',BRACE_START,BRACE_END,BRACE_START)
     source_stagger = Mocap(args.recovery,'recovery',38.47,40.25,38.12)
     recipes = {'Brace': (make_brace(volume,source_brace),18), 'Stagger': (make_stagger(volume,source_stagger),24)}
     metrics = {}
@@ -295,6 +333,7 @@ def main():
             grip_distance.append((held.translation-volume.carry['Bow'].translation).length)
         metrics[clip] = {'duration':frames/24,'sole_m':{side:[min(measures),max(measures)] for side,measures in ranges.items()},'maximum_bow_grip_shift_m':max(grip_distance)}
     bake_follow(target,clips=recipes.keys())
+    close_brace_follow(animation.nla_tracks['Brace'].strips[0].action)
     for name in recipes:
         for curve in animation.nla_tracks[name].strips[0].action.fcurves:
             for point in curve.keyframe_points:

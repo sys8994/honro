@@ -103,23 +103,32 @@ function physicalPose(u,state,hpx,clips,action,yaw){
   if(clip!==state.clip||at!==undefined){state.at=at??time;state.clip=clip;}
   let phase=Math.max(0,time-state.at)/clips[clip],compression=0;
   if(clip==='JumpStart'||clip==='AirLoop'||clip==='Fall'){
-    const pitch=clip==='JumpStart'?.17*(1-clamp(phase,0,1)):
-      clip==='AirLoop'?.12:Math.max(0,1-phase*.75)*.11;
-    balance={torso:[pitch,0,0],head:[-pitch*.45,0,0],rightArm:[-pitch*1.45,0,.03]};
+    const push=clip==='JumpStart'?clamp(phase/.60,0,1):0;
+    const pitch=clip==='JumpStart'?.23-.12*push:
+      clip==='AirLoop'?.13:Math.max(0,1-phase*.75)*.11;
+    const reach=clip==='JumpStart'?.42*push:clip==='AirLoop'?.37:Math.max(0,1-phase*.5)*.27;
+    balance={torso:[pitch,0,0],head:[-pitch*.45,0,0],rightArm:[-reach,0,.10*reach],
+      rightElbow:[-.42*reach,0,0]};
     if(clip==='JumpStart'){
       // Accept HPX takeoff immediately and use the authored push sooner. The
       // first frames extend out of a flexed hip rather than the prior idle.
-      compression=.14*Math.max(0,1-2.6*phase);
+      compression=.23*Math.max(0,1-2.6*phase);
       phase=.18+.82*phase;
     }
   }else if(landingContact){
     const p=clamp(phase,0,1);
     const load=clamp(p/.20,0,1)*clamp((.80-p)/.46,0,1);
-    compression=load*(clip==='LandHard'?.22:.19);
-    balance={torso:[load*.22,0,0],head:[-load*.09,0,0],rightArm:[-load*.15,0,-load*.04]};
+    compression=load*(clip==='LandHard'?.24:.22);
+    balance={torso:[load*.26,0,0],head:[-load*.10,0,0],rightArm:[-load*.28,0,-load*.045],
+      rightElbow:[-load*.21,0,0]};
   }
-  const limit=clip==='Brace'?.5:1;
-  return {clip,phase:clip==='AirLoop'?wrap(phase):Math.min(limit,phase),footContact:false,
+  if(clip==='Brace'&&phase>=.22){
+    // Join the authored counterbalance loop after acquisition. The physics
+    // clock keeps the recovery rhythm stable across presentation frame rates.
+    const timeInBrace=time-state.at-clips.Brace*.22;
+    phase=.22+.70*wrap(timeInBrace/1.18);
+  }
+  return {clip,phase:clip==='AirLoop'?wrap(phase):Math.min(1,phase),footContact:false,
     soleFit:clip==='Brace'||landingContact,balance,compression};
 }
 
