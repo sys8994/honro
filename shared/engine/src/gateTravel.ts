@@ -3,18 +3,20 @@ import type {Engine} from './engine';
 import type {Battle,Unit,Vec,Terrain} from './types';
 import {poly,terrainSurfaces,terrainRectIntersects,segmentTerrain,clamp} from './math';
 import {validTerrainContactPose,exposedSurface,WALKABLE_SLOPE} from './locomotion';
+import {stakeRadius} from './mageGeometry';
 type Stake=NonNullable<Battle['stakes']>[number];
 export const GATE_SEARCH_RADIUS=220;
 export const GATE_ACTIVATION_RADIUS=55;
 export const GATE_ACTIVATION_HEIGHT=50;
-export function gateActivationOutline(center:Vec){return Array.from({length:97},(_,i)=>{const angle=i*Math.PI/48;return {x:center.x+Math.cos(angle)*GATE_ACTIVATION_RADIUS,y:center.y+clamp(Math.sin(angle)*GATE_ACTIVATION_RADIUS,-GATE_ACTIVATION_HEIGHT,GATE_ACTIVATION_HEIGHT)};});}
+export function gateActivationRadius(stake:{rangeRevision?:number;authoredPassage?:true}){return stakeRadius(GATE_ACTIVATION_RADIUS,stake);}
+export function gateActivationOutline(center:Vec&{rangeRevision?:number;authoredPassage?:true}){const radius=gateActivationRadius(center);return Array.from({length:97},(_,i)=>{const angle=i*Math.PI/48;return {x:center.x+Math.cos(angle)*radius,y:center.y+clamp(Math.sin(angle)*radius,-GATE_ACTIVATION_HEIGHT,GATE_ACTIVATION_HEIGHT)};});}
 export interface GateSpot extends Vec {support:Terrain;slope:number;distance:number;}
 export interface GateResolution {ok:boolean;reason:string;from?:Stake;to?:Stake;spot?:GateSpot;}
 export function gateSource(e:Engine,u=e.active){
  if(!u||u.dead||u.eaterCapturedBy||u.side!==0||u.retreat)return undefined;
  const gates=(e.b.stakes||[]).filter(z=>z.skill==='M09'&&z.side===u.side&&(z.expires===undefined||z.expires>e.b.round));
  if(gates.length!==2)return undefined;
- return gates.filter(z=>Math.hypot(u.x-z.x,u.y-z.y)<=GATE_ACTIVATION_RADIUS&&Math.abs(u.y-z.y)<GATE_ACTIVATION_HEIGHT).sort((a,b)=>Math.hypot(u.x-a.x,u.y-a.y)-Math.hypot(u.x-b.x,u.y-b.y)||a.id-b.id)[0];
+ return gates.filter(z=>Math.hypot(u.x-z.x,u.y-z.y)<=gateActivationRadius(z)&&Math.abs(u.y-z.y)<GATE_ACTIVATION_HEIGHT).sort((a,b)=>Math.hypot(u.x-a.x,u.y-a.y)-Math.hypot(u.x-b.x,u.y-b.y)||a.id-b.id)[0];
 }
 function clearance(terrain:Terrain[],u:Unit,p:GateSpot){
  if(!validTerrainContactPose(terrain,{...u,x:p.x,y:p.y}))return false;

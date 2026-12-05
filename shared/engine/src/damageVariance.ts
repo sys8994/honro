@@ -15,7 +15,7 @@ export const DAMAGE_SPREAD:Readonly<Record<string,number>>={
 export const DAMAGE_BUFFER_SIZE=1024;
 export interface DamageSequence {version:1;seed:number;index:number;}
 /** Optional snapshot for new casts. Legacy projectiles keep their stored behavior. */
-export interface EquipmentAttack {version:1;items:string[];airborne:boolean;jumped?:boolean;lowFocus:boolean;rootDamage:number;skillDamage:number;vector?:{form:number;qi:number;soul:number};bounced?:boolean;dropBonus?:number;finishUsed?:boolean;passedAlly?:string;pushMarked?:boolean;focusTarget?:string;travelX?:number;travelY?:number;travelMax?:number;travelled?:number;returning?:boolean;groundLeft?:number;}
+export interface EquipmentAttack {version:1;items:string[];airborne:boolean;jumped?:boolean;lowFocus:boolean;rootDamage:number;skillDamage:number;vector?:{form:number;qi:number;soul:number};bounced?:boolean;dropBonus?:number;finishUsed?:boolean;finishCount?:number;passedAlly?:string;pushMarked?:boolean;focusTarget?:string;travelX?:number;travelY?:number;travelMax?:number;travelled?:number;returning?:boolean;groundLeft?:number;}
 export interface EquipmentUnitState {version:1;majorTurn?:string;majorRefund?:string;rushRefundRound?:number;
  majorRoute?:{id:string;from:number;cost:number;turn:string;x:number;y:number};jumpCycle?:number;reserveReady?:boolean;braceCycle?:number;braceSpent?:number;landingShieldCycle?:number;highGroundCycle?:number;healCycle?:number;guardCycle?:number;anchorCycle?:number;counterCycle?:number;loanUsed?:boolean;regenHalf?:boolean;movePenalty?:boolean;landingRetreat?:number;echoUsed?:boolean;guardImpact?:{owner:string;shot:number;scale:number};wallSlow?:{owner:string;until:number};weak?:{owner:string;expires:number;spread:boolean;used:boolean};motion?:{points:{x:number;y:number}[];cursor:number;};}
 export interface DamageOrigin {equipment?:EquipmentAttack;damageRoll?:number;attackSide?:Side;friendlyFireApplied?:boolean;}
@@ -39,8 +39,8 @@ export function initializeDamageSequence(b:Battle){
  b.damageSequence??={version:1,seed:hash(b.seed^0xd4a6e001),index:0};buffer(b.damageSequence);
  return b.damageSequence;
 }
-export function damageSpread(s:Pick<Skill,'id'|'enemyOnly'|'passive'>){return s.passive?0:s.enemyOnly ? .10 : DAMAGE_SPREAD[s.id]??0;}
-export function rollDamage(b:Battle,s:Pick<Skill,'id'|'enemyOnly'|'passive'>,u?:Unit){
+export function damageSpread(s:Pick<Skill,'id'|'enemyOnly'|'passive'|'damageSpread'>){return s.passive?0:Number.isFinite(s.damageSpread)?Math.max(0,Math.min(1,s.damageSpread!)):s.enemyOnly ? .10 : DAMAGE_SPREAD[s.id]??0;}
+export function rollDamage(b:Battle,s:Pick<Skill,'id'|'enemyOnly'|'passive'|'damageSpread'>,u?:Unit){
  const spread=damageSpread(s);if(!spread)return 1;
  const state=initializeDamageSequence(b),value=buffer(state)[state.index%DAMAGE_BUFFER_SIZE];state.index++;
  return equipmentDamageRoll(u,spread,value);

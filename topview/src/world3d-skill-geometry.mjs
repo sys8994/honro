@@ -1,3 +1,5 @@
+import {integrateWorld} from './inverse-ballistics.mjs';
+
 const EPS=1e-6;
 export const xyz=({x,y,z})=>({x,y,z});
 export const add=(a,b,k=1)=>({x:a.x+k*b.x,y:a.y+k*b.y,z:a.z+k*b.z});
@@ -8,7 +10,13 @@ const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const length=a=>Math.hypot(a.x,a.y,a.z);
 const mix=(a,b,t)=>add(a,sub(b,a),t);
 
-export const ricochet={speed:15,min:2,max:18,height:.9,band:1.5};
+export const ricochet={speed:15,min:2,max:18,reflectionCount:1};
+export function unsupportedWorldSkillSave(battle){
+  if(!battle?.honroTopview||battle.mode!=='campaign'||battle.honroCustom||battle.honroMapOrigin==='workshop')return false;
+  return battle.projectiles?.some(p=>!p.dead&&p.skill==='M11'&&
+    p.worldSkill?.kind==='ricochet'&&p.worldSkill.version!==2&&
+    [p.xyz?.x,p.xyz?.y,p.xyz?.z].every(Number.isFinite))===true;
+}
 export const tetra={pitch:45,minSpeed:7.5,maxSpeed:15,delay:.16,spread:3.25,down:-3.8};
 export const tetraEdges=[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]];
 export const tetraFaces=[[0,1,2],[0,2,3],[0,3,1],[1,3,2]];
@@ -74,51 +82,62 @@ export function tetraContact(shape,part,clear){
   return 0;
 }
 
-export function bandContact(segments,part,ground,width,clear){
-  const top=ground+ricochet.band;
-  const dz=Math.max(0,part.low-top,ground-part.high);
-  if(part.grounded&&(part.low>=top-EPS||part.high<=ground+EPS)||dz>part.radius)return false;
-  const radius=part.grounded?part.radius:Math.sqrt(part.radius**2-dz**2);
+export function curveContact(segments,part,width,clear){
+  const low={x:part.x,y:part.y,z:part.low},high={...low,z:part.high};
   return segments.some(([a,b])=>{
-    const at={...closestOnSegment({x:part.x,y:part.y,z:a.z},a,b)};
-    if(Math.hypot(at.x-part.x,at.y-part.y)>radius+width/2)return false;
-    at.z=clamp(a.z,Math.max(ground,part.low-part.radius),Math.min(top,part.high+part.radius));
-    const actor={x:part.x,y:part.y,z:clamp(at.z,part.low+(part.grounded?.018:0),part.high)};
-    return clear(pair(at,actor));
+    const contact=segmentPair(a,b,low,high);
+    return contact.distance<=part.radius+width*.5&&clear(contact);
   });
 }
 
-// Consume the actual distance budget, including the leftover distance after contact.
-export function advanceRicochet(state,at,dt,collision,onReflect){
-  let q=xyz(at),v={x:at.vx/ricochet.speed,y:at.vy/ricochet.speed,z:0};
-  let left=Math.min(state.distance-state.travelled,dt*ricochet.speed);
-  // The cap detects a stuck numerical loop; it is never a damage trigger.
-  for(let attempts=0;left>EPS&&attempts<32;attempts++){
-    const ahead=add(q,v,left),h=collision.sweep(q,ahead,0);
-    if(!h){
-      if(ahead.x<collision.bounds[0]||ahead.y<collision.bounds[1]||
-        ahead.x>collision.bounds[2]||ahead.y>collision.bounds[3])return {at:q,invalid:true};
-      q=ahead;state.travelled+=left;left=0;break;
+// A 120 Hz local chord has less than .09 mm gravity sag at 9.81 m/s².
+// Every chord uses the same finite-triangle CCD as the actual world flight.
+export function advanceRicochet(state,at,dt,collision,onReflect=()=>{},forces={acceleration:{x:0,y:0,z:-9.81},drag:0}){
+  let q={...at},left=dt,elapsed=0;
+  state.reflectionCount??=ricochet.reflectionCount;
+  state.reflections??=[];state.samples??=[xyz(at)];state.vertices??=[xyz(at)];state.elapsed??=0;
+  const {acceleration,drag}=forces;
+  const move=time=>integrateWorld(q,{x:q.vx,y:q.vy,z:q.vz},acceleration,drag,time);
+  const append=p=>{if(length(sub(p,state.samples.at(-1)))>EPS)state.samples.push(xyz(p));};
+  const finish=(extra={})=>({at:q,elapsed,invalid:false,done:false,expired:false,...extra});
+  for(let attempts=0;left>EPS&&attempts<64;attempts++){
+    const budget=state.distance-state.travelled;
+    if(budget<=EPS)return finish({expired:true});
+    let step=Math.min(left,1/120),next=move(step),travel=length(sub(next,q));
+    if(travel>budget){
+      let lo=0,hi=step;
+      for(let i=0;i<18;i++){
+        const mid=(lo+hi)*.5;
+        if(length(sub(move(mid),q))>budget)hi=mid;else lo=mid;
+      }
+      step=lo;next=move(step);travel=length(sub(next,q));
     }
-    const dx=h.normal.x,dy=h.normal.y,n=Math.hypot(dx,dy),travel=left*h.t;
-    if(n<EPS)return {at:q,invalid:true};
-    const normal={x:dx/n,y:dy/n,z:0};
-    const approach=dot(v,normal);
-    if(approach>=-EPS)return {at:q,invalid:true};
-    const vertex=xyz(h),previous=state.vertices.at(-1);
-    const merged=state.vertices.length>1&&length(sub(vertex,previous))<.0004;
-    if(!merged&&travel<EPS&&state.travelled<EPS)return {at:q,invalid:true};
-    v=add(v,normal,-2*approach);
-    state.travelled+=travel;left-=travel;
-    if(!merged){state.vertices.push(vertex);onReflect(h);}
-    // Move along the outgoing ray, so this offset consumes the same budget.
-    const offset=Math.min(left,.00004);
-    q=add(vertex,v,offset);state.travelled+=offset;left-=offset;
+    const hit=collision.sweep(q,next,0);
+    if(hit){
+      const time=step*hit.t,arrival=move(time),normal=unitVector(hit.normal);
+      const velocity={x:arrival.vx,y:arrival.vy,z:arrival.vz},approach=dot(velocity,normal);
+      if(approach>=-EPS)return finish({invalid:true});
+      const point=xyz(hit),previous=state.reflections.at(-1);
+      if(previous&&length(sub(previous.point,point))<.00004&&time<EPS)return finish({invalid:true});
+      state.travelled+=length(sub(point,q));elapsed+=time;left-=time;state.elapsed+=time;
+      const reflected=add(velocity,normal,-2*approach);
+      state.vertices.push(point);append(point);
+      state.reflections.push({point,normal,time:state.elapsed,incoming:velocity,outgoing:reflected,surface:hit.id});
+      q={...point,vx:reflected.x,vy:reflected.y,vz:reflected.z};
+      onReflect({...hit,velocity,reflected,time:state.elapsed});
+      if(state.reflections.length>=state.reflectionCount)return finish({done:true});
+      // The outgoing skin prevents recounting this contact while preserving the arc.
+      const skin=Math.min(.00004,state.distance-state.travelled),direction=unitVector(reflected);
+      q={...add(q,direction,skin),vx:q.vx,vy:q.vy,vz:q.vz};
+      state.travelled+=skin;
+      continue;
+    }
+    q=next;state.travelled+=travel;elapsed+=step;left-=step;state.elapsed+=step;append(q);
+    if(q.x<collision.bounds[0]||q.y<collision.bounds[1]||q.x>collision.bounds[2]||q.y>collision.bounds[3])
+      return finish({invalid:true});
   }
-  return {at:{...q,vx:v.x*ricochet.speed,vy:v.y*ricochet.speed,vz:0},
-    invalid:left>EPS,done:state.distance-state.travelled<=EPS};
+  return finish({invalid:left>EPS,expired:state.distance-state.travelled<=EPS});
 }
-
 
 export function unitVector(v){
   const magnitude=length(v);

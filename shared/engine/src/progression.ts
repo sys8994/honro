@@ -1,8 +1,10 @@
 import {equipmentStats,validateEquipmentIds,equipmentActor} from './equipment';
 import {damageSpread} from './damageVariance';
-import {GATE_SEARCH_RADIUS} from './gateTravel';
+import {GATE_SEARCH_RADIUS,gateActivationRadius} from './gateTravel';
 import {preparedShot} from './skillRedesignData';
-import {waveArcDimensions,shatterStakeDimensions,MAGE_AREA_SCALE} from './mageGeometry';
+import {waveArcDimensions,shatterStakeDimensions,MAGE_AREA_SCALE,stakeRadius,STAKE_RANGE_REVISION,COMBAT_UNITS_PER_METER,thunderGourdRadius} from './mageGeometry';
+import {eaterCaptureRadius} from './eaterMechanics';
+export {eaterCaptureRadius} from './eaterMechanics';
 import {waveReflectionPlan,WAVE_REFLECTION_DECAY} from './waveReflection';
 import {HERO_ARMOR_CAP,passiveTuning,durabilityPower} from './passiveBalance';
 import {SALHEUN_TURNS,SALHEUN_RATIO,JUCHEON_DISCOUNT,JUCHEON_EFFECT,JUCHEON_THRESHOLD,COMBO_HITS,ORBIT_BLADES} from './warriorData';
@@ -11,7 +13,7 @@ import { STAGE_PLACES } from './atlasLayout';
 import type { ClassId, HeroProgress, Roster, Profile, Unit } from './types';
 import { SKILLS, CLASSES } from './data';
 import { clamp } from './math';
-import { MANA_COST_MULTIPLIER,PLAYER_MAGE_DAMAGE_MULTIPLIER,PLAYER_MAGE_OFFENSE_BOOST } from './balance';
+import { MANA_COST_MULTIPLIER,PLAYER_MAGE_DAMAGE_MULTIPLIER,PLAYER_MAGE_OFFENSE_BOOST,movementBudget,migrateMovementBudget } from './balance';
 import { skillBalanceFactor } from './balanceModel';
 import {EARTHBIND,EATER_BASE_HP,ENTHRALL_ACTIONS,ENTHRALL_POWER,ECHO_TURNS,ECHO_POWER,ECHO_LIMIT,SPIRIT_TURNS,MANIFEST_FORM_BONUS,MANIFEST_TURNS,WEAK_TURNS,BETRAY_TURNS} from './occultData';
 export const CLASS_IDS: ClassId[] = ['mage', 'archer', 'knight', 'occultist'];
@@ -64,7 +66,7 @@ function skillBaseEffectRows(id:string,rank:number,field?:SkillFieldPresentation
  const s=SKILLS[id];if(!s)return [];const r=clamp(rank,0,8),p=rankPower(r),pct=(v:number)=>`${+(v*100).toFixed(1)}%`,num=(v:number)=>`${+v.toFixed(1)}`;
  const row=(label:string,value:string):EffectRow=>({label,value});
  if(!s.passive){
-  const rr=s.basic?1:Math.max(1,r),dmg=Math.round(s.damage*skillBalanceFactor(s)*skillDamageFactor(rr)*(s.cls==='mage'&&s.redesigned&&!s.enemyOnly?PLAYER_MAGE_DAMAGE_MULTIPLIER*PLAYER_MAGE_OFFENSE_BOOST:1)*10)/10,mp=Math.round(s.cost*skillManaFactor(rr)*MANA_COST_MULTIPLIER),rad=s.redesigned?({A07:70,M03:waveArcDimensions(rr).radius,M15:220+(rr-1)*10,M07:shatterStakeDimensions(rr).effect,M10:45,M08:260+(rr-1)*15,M09:45,M99:220} as Record<string,number>)[id]??Math.round(s.radius*skillRadiusFactor(rr)*(s.cls==='mage'&&s.branch==='gourd'?MAGE_AREA_SCALE:1)):Math.round(s.radius*skillRadiusFactor(rr));
+  const rr=s.basic?1:Math.max(1,r),newStake={rangeRevision:STAKE_RANGE_REVISION},dmg=Math.round(s.damage*skillBalanceFactor(s)*skillDamageFactor(rr)*(s.cls==='mage'&&s.redesigned&&!s.enemyOnly?PLAYER_MAGE_DAMAGE_MULTIPLIER*PLAYER_MAGE_OFFENSE_BOOST:1)*10)/10,mp=Math.round(s.cost*skillManaFactor(rr)*MANA_COST_MULTIPLIER),rad=s.redesigned?({A07:70,M03:waveArcDimensions(rr).radius,M15:220+(rr-1)*10,M07:stakeRadius(shatterStakeDimensions(rr).effect,newStake),M10:stakeRadius(45,newStake),M08:stakeRadius(260+(rr-1)*15,newStake),M09:gateActivationRadius(newStake),M99:stakeRadius(220,newStake)} as Record<string,number>)[id]??Math.round(s.radius*skillRadiusFactor(rr)*(s.cls==='mage'&&s.branch==='gourd'?MAGE_AREA_SCALE:1)):Math.round(s.radius*skillRadiusFactor(rr));
   const spatial=field??(globalThis as any).HonroTopview?.skillPresentation?.[id];
   if(spatial){
    const baseDamage=id==='S05'?Math.round(dmg*48/41*10)/10:dmg;
@@ -106,7 +108,7 @@ function skillBaseEffectRows(id:string,rank:number,field?:SkillFieldPresentation
    A08:[row('분출 시간','1.5초'),row('파편',`${8+2*(rr-1)}개`),row('파편 비행','0.6초 · 초속 560'),row('파편 피해',num(dmg*.20)),row('대상별 파편 피해 상한','직격의 65%')],
    M06:[row('불꽃 파편',`${5+rr}개`),row('파편 피해',num(dmg*.18)),row('대상별 파편 명중','최대 2회')],
    M02:[row('폭발','비행 중 발사 버튼을 다시 누르면 즉시'),row('자동 폭발','3.2~6.4초 · 충전량에 따라 증가'),row('충돌','적과 지형에서 반동'),row('얼음 파편',`${5+rr}개`),row('파편 피해',num(dmg*.16)),row('감속',pct(mix(.20,.35))+' · 1턴'),row('대상별 파편 명중','최대 2회')],
-   M04:[row('번개 거리',`${260+10*(rr-1)}`),row('번개 피해',num(dmg*.45)),row('번개 명중','범위 안의 적마다 1회')],
+   M04:[row('번개 거리',`${thunderGourdRadius(rr)}`),row('번개 피해',num(dmg*.45)),row('번개 명중','범위 안의 적마다 1회')],
    M13:[row('후속 폭발',`${6+rr}회 · 약 1초`),row('속성·전개','불 · 첫 폭발 주변 공중에 무작위 연쇄'),row('후속 폭발 피해',num(dmg*14/48)),row('후속 폭발 반경','55 · 분포 반경 240'),row('대상별 후속 명중','최대 3회')],
    M05:[row('낙뢰 대기','착탄 후 0.35초'),row('낙뢰 차폐','상부 지형에 가로막힘')],
    M03:[row('발동','적·지형 접촉 시'),row('펼침 방향','충돌 지점에서 진행 방향의 양옆'),row('원호 각도',`${waveArcDimensions(rr).span}°`),row('원호 길이',num(waveArcDimensions(rr).radius*waveArcDimensions(rr).span*Math.PI/180)),row('원호 두께',num(waveArcDimensions(rr).thickness))],
@@ -114,9 +116,9 @@ function skillBaseEffectRows(id:string,rank:number,field?:SkillFieldPresentation
    M12:[row('삼각형 완성','발사점과 지형 반사점 2곳'),row('경계 두께',num((20+2*(rr-1))*MAGE_AREA_SCALE)),row('내부 피해',num(dmg*16/38)),row('중복 명중','최대 2변')],
    M14:[row('원주 반경','충전에 따라 180~900'),row('원주 두께',num(mix(34,50)*MAGE_AREA_SCALE)),row('원주 피해','반경 220까지 100% · 확대 시 감소'),row('최소 피해','28% · 원 안쪽 피해 없음')],
    M15:[row('외곽 경계','팔각형'),row('중심 추가 피해',num(dmg*62/34)),row('기선 두께',num((20+2*(rr-1))*MAGE_AREA_SCALE)),row('중복 명중','최대 3선')],
-   M07:[row('감지 거리',num(shatterStakeDimensions(rr).trigger)),row('폭발 반경',num(shatterStakeDimensions(rr).effect)),row('기동','적이 접근하면 폭발 · 대상마다 턴당 1회')],
+   M07:[row('감지 거리',num(stakeRadius(shatterStakeDimensions(rr).trigger,newStake)/COMBAT_UNITS_PER_METER)+' m'),row('폭발 반경',num(stakeRadius(shatterStakeDimensions(rr).effect,newStake)/COMBAT_UNITS_PER_METER)+' m'),row('기동','적이 접근하면 폭발 · 대상마다 턴당 1회')],
    M10:[row('체력 회복',pct(.06+.01*rr)),row('기력 회복',pct(.07+.01*rr)),row('이동력 회복',pct(.12+.03*rr)),row('사용 횟수','아군마다 매 턴 1회')],
-   M08:[row('기동 거리','45 · 적이 접근하면 발동'),row('끌어당김','벽에 가로막힘')],
+   M08:[row('기동 거리',num(stakeRadius(45,newStake)/COMBAT_UNITS_PER_METER)+' m · 적이 접근하면 발동'),row('끌어당김','벽에 가로막힘')],
    M09:[row('첫 설치','발밑·착탄점에 한 쌍'),row('동시 설치','2개 · 초과 시 오래된 진목 교체'),row('이동','진목 위에서 E · 턴당 1회'),row('도착 탐색',`${GATE_SEARCH_RADIUS} 거리 안 가장 가까운 유효 접지`),row('도착 불가','비용·턴 사용 없이 이유 표시'),row('도착 기력 회복',rr<2?'없음':rr===2?'8%':'10%'),row('도착 체력 회복',rr<4?'없음':rr===4?'6%':'8%'),row('도착 이동력 회복',rr<6?'없음':rr===6?'16%':'24%'),row('도착 방호',rr===8?'적 행동 종료까지':'없음')],
    M99:[row('봉쇄 유지',`${stakeDuration(id,rr)}턴`),row('경계 피해',num(dmg*22/35)+' · 턴당 1회'),row('내부 감속','45%'),row('내부 이동력 감소','35%')],
    O05:[row('나가는 피해','28%'),row('귀환 폭발','95% · 첫 유효 적 1회'),row('흔적 보너스','폭발 피해 +30%'),row('회귀','실제 발사 궤적 역순'),row('지형 미접촉','최대 3.4초 뒤 소멸')],
@@ -124,12 +126,13 @@ function skillBaseEffectRows(id:string,rank:number,field?:SkillFieldPresentation
    O08:[row('현형 유지',`${MANIFEST_TURNS[rr-1]}턴`),row('형 피해 반응',`+${pct(MANIFEST_FORM_BONUS[rr-1])}p`)],O09:[row('섭혼 행동',`${ENTHRALL_ACTIONS[rr-1]}회`),row('섭혼 전투력',pct(ENTHRALL_POWER[rr-1]))],
    O10:[row('적 이동 둔화',pct(EARTHBIND.slow)),row('라운드당 저주 피해',pct(EARTHBIND.roundDamage)),row('지박 유지',`${3+Math.floor((rr-1)*4/7)}턴`),row('지박령 동시 수','최대 4')],
    O11:[row('배회령 유지',`${SPIRIT_TURNS[rr-1]}턴`)],O12:[row('등불귀 유지',`${SPIRIT_TURNS[rr-1]}턴`),row('대상 수',rr<4?'1명':'최대 2명')],
-   O13:[row('호혼령 유지',`${SPIRIT_TURNS[rr-1]}턴`),row('체력 회복',pct(.025+.005*(rr-1))),row('기력 회복',pct(.035+.005*(rr-1))),row('회복 상한','동행마다 턴당 1회 · 중첩 불가')],O14:[row('포획 유지',`${[2,2,2,3,3,3,4,4][rr-1]}턴`),row('포획 반경',`${200+rr*15}`),row('기초 HP',`${Math.round(EATER_BASE_HP*(1+.07*(rr-1)))} × 경지 보정`),row('피해 전달','포획 적 각각 · 남은 먹귀 HP까지')],
+   O13:[row('호혼령 유지',`${SPIRIT_TURNS[rr-1]}턴`),row('체력 회복',pct(.025+.005*(rr-1))),row('기력 회복',pct(.035+.005*(rr-1))),row('회복 상한','동행마다 턴당 1회 · 중첩 불가')],O14:[row('포획 유지',`${[2,2,2,3,3,3,4,4][rr-1]}턴`),row('포획 반경',num(eaterCaptureRadius(rr)/COMBAT_UNITS_PER_METER)+' m'),row('기초 HP',`${Math.round(EATER_BASE_HP*(1+.07*(rr-1)))} × 경지 보정`),row('피해 전달','포획 적 각각 · 남은 먹귀 HP까지')],
    O15:[row('반향령 유지',`${ECHO_TURNS[rr-1]}턴`),row('반향 피해',pct(ECHO_POWER[rr-1])),row('동시 설치',`${ECHO_LIMIT[rr-1]}개`)],
    O16:[row('귀결 혼령',`${10+Math.floor(rr/2)}기`)],
   };
   const branchRows:EffectRow[]=s.cls==='archer'&&s.branch&&s.id!=='A10'?[row('계통 위력',s.branch==='distance'?`수평거리 1,800에서 최대 +${s.id==='A99'?60:40}%`:s.branch==='drop'?`낙차 900에서 최대 +${s.id==='A15'?55:s.id==='A13'?35:45}%`:`충돌 속력에 따라 최대 +${s.id==='A08'?35:45}%`)]:[];
-  const multi=multishotProfile(s,rr);return [...(s.cls==='occultist'&&s.damage===0?[]:[row(s.mode==='triple'?'화살당 피해':'기본 피해',`${Math.round(dmg*(s.mode==='triple'?(multi?.damageScale||1):1)*10)/10}`)]),...(multi?[row(s.mode==='triple'?'화살 수':multi.waves>1?'파생탄 최대 수':'파생 투사체 수',`${multi.count}`)]:[]),...(s.mode==='triple'&&multi?[row('전체 확산각',`${(2*multi.halfAngle).toFixed(1)}°`)]:[]),...(s.cls==='occultist'?[]:[row('투사체 속도',`${s.speed.toFixed(2)}×`)]),...(s.radius>0&&!['O06','O07'].includes(id)?[row('효과 반경',`${rad}`)]:[]),row('MP',`${mp}`),...((s.redesigned||s.cls==='occultist')?extra[id]||[]:[]),...branchRows,...(s.branch==='stake'?[row('진목 지속',`${stakeDuration(id,rr)}턴`),row('반복 발동',id==='M10'?'아군마다 턴당 1회':id==='M09'?'동행마다 턴당 1회':id==='M99'?'지속 봉쇄 · 경계 피해 턴당 1회':'턴당 1회')]:[]),...(s.cooldown?[row('재사용 대기',`${s.cooldown}턴`)]:[])];
+  const radiusLabel=s.branch==='stake'?num(rad/COMBAT_UNITS_PER_METER)+' m':`${rad}`;
+  const multi=multishotProfile(s,rr);return [...(s.cls==='occultist'&&s.damage===0?[]:[row(s.mode==='triple'?'화살당 피해':'기본 피해',`${Math.round(dmg*(s.mode==='triple'?(multi?.damageScale||1):1)*10)/10}`)]),...(multi?[row(s.mode==='triple'?'화살 수':multi.waves>1?'파생탄 최대 수':'파생 투사체 수',`${multi.count}`)]:[]),...(s.mode==='triple'&&multi?[row('전체 확산각',`${(2*multi.halfAngle).toFixed(1)}°`)]:[]),...(s.cls==='occultist'?[]:[row('투사체 속도',`${s.speed.toFixed(2)}×`)]),...(s.radius>0&&!['O06','O07','O14'].includes(id)?[row('효과 반경',radiusLabel)]:[]),row('MP',`${mp}`),...((s.redesigned||s.cls==='occultist')?extra[id]||[]:[]),...branchRows,...(s.branch==='stake'?[row('진목 지속',`${stakeDuration(id,rr)}턴`),row('반복 발동',id==='M10'?'아군마다 턴당 1회':id==='M09'?'동행마다 턴당 1회':id==='M99'?'지속 봉쇄 · 경계 피해 턴당 1회':'턴당 1회')]:[]),...(s.cooldown?[row('재사용 대기',`${s.cooldown}턴`)]:[])];
  }
  const t=passiveTuning(r),d=durabilityPower(r);
  const rows:Record<string,EffectRow[]>={
@@ -248,14 +251,16 @@ export function criticalStats(cls:ClassId,level=1,ranks:Record<string,number>={}
  const base={archer:[.08,1.75,.002,.015],mage:[.04,1.5,.001,.01],knight:[.05,1.6,.0012,.012],occultist:[.06,1.55,.0015,.012]}[cls],L=Math.max(0,level-1),pass=cls==='archer'?(ranks.AP02||0):0;
  return {critChance:Math.min(.65,base[0]+L*base[2]+passiveTuning(pass).criticalChance),critMultiplier:Math.min(3,base[1]+L*base[3]+passiveTuning(pass).criticalMultiplier)};
 }
-export function stakeDuration(id:string,rank=1){return (id==='M09'?6:id==='M10'?4:2)+Math.max(0,rank-1);}
+export function stakeDuration(id:string,rank=1){return (id==='M09'?6:id==='M10'?4:2)+Math.max(0,rank-1)+1;}
 export function heroStats(h:HeroProgress,cls:ClassId,loadout:string[]=[]){const level=levelOf(h),i=CLASS_IDS.indexOf(cls),L=level-1;
  const rank=(id:string)=>TALENT_MAP[id]?.cls===cls?rankPower(h.ranks[id]||0):0,vitality=cls==='knight'?durabilityPower(h.ranks.SP02||0):0,mobility=0,leap=rank('SP03'),defense=vitality;
  const hpBase=[390,365,610,460][i], hpGain=[32,30,48,36][i], armorBase=[.06,.08,.22,.11][i];
  const gain=STAT_GAINS[cls],invested=(key:StatKey)=>statTrainingRank(h)*gain[key],hp=(hpBase+L*hpGain)*(1+vitality*.05)*(1+invested('hp')),atkBase=[1.75,1.75,1.75,1.86][i],atkGain=[.18,.18,.18,.19][i],crit=criticalStats(cls,level,h.ranks),mp=Math.round(([120,96,104,144][i]+L*[8,6,7,9.5][i])*(1+(cls==='mage'?passiveTuning(h.ranks.MP02||0).maxMana:0))*(1+invested('mp')));
  const base={...crit,critChance:Math.min(.75,crit.critChance+invested('critChance')),critMultiplier:Math.min(3.5,crit.critMultiplier+invested('critMultiplier')),level,hp:Math.round(hp),mp,attack:(atkBase+L*atkGain)*(1+invested('attack')),armor:Math.min(HERO_ARMOR_CAP,armorBase+L*.008+defense*.03+invested('armor')),move:Math.round(([1120,1100,1210,1150][i]+L*36)*(1+mobility*.08+leap*.10)*(1+invested('move'))),speed:Math.round(([282,305,300,296][i]+L*5)*(1+mobility*.04)),regen:[14,14,14,18][i]+Math.floor(L*.6)+(cls==='mage'?passiveTuning(h.ranks.MP02||0).manaRegenFlat+mp*passiveTuning(h.ranks.MP02||0).manaRegenMax:0)};
- return equipmentStats(base,h.equipmentIds||[],cls);}
+ const stats=equipmentStats(base,h.equipmentIds||[],cls);
+ return {...stats,move:movementBudget(stats.move)};}
 export function applyHero(u:Unit,h:HeroProgress,full=false,reason:'growth'|'equipment'|'restore'='growth'){
+ migrateMovementBudget(u);
  const ids=equipmentActor(u)?(h.equipmentIds??u.equipmentIds??[]):[],s=heroStats({...h,equipmentIds:ids},u.cls,u.loadout),dh=s.hp-u.maxHp,dm=s.mp-u.maxFocus,oldMove=u.maxMove,preserve=reason!=='growth',refill=full&&!preserve;
  u.level=s.level;u.hp=u.dead?0:refill?s.hp:clamp(u.hp+(preserve?0:Math.max(0,dh)),0,s.hp);u.maxHp=s.hp;u.focus=refill?s.mp:clamp(u.focus+(preserve?0:Math.max(0,dm)),0,s.mp);u.maxFocus=s.mp;
  u.attack=s.attack;u.armor=s.armor;u.critChance=s.critChance;u.critMultiplier=s.critMultiplier;u.maxMove=s.move;u.walkSpeed=s.speed;u.regen=s.regen;u.moveLeft=refill?s.move:clamp(u.moveLeft+(preserve?0:Math.max(0,s.move-oldMove)),0,s.move);u.ranks={...h.ranks};

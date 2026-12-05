@@ -2,9 +2,9 @@ import {sampleCutsceneActor} from './cutscene-director.mjs';
 import {anchorSeoloDraw,guideSeoloRecovery,poseSeoloLowReady,seoloCanCarryLow,restoreCutscenePose,setCutscenePose,steadyWalk} from './cutscene-poses.mjs';
 import {footContact} from './ui2-rest-audio.mjs';
 import {THREE,GLTFLoader,cloneSkeleton,MeshoptDecoder} from '../characters/world-api.mjs';
-import {ActorMotion,kindOf,playable,visualHeading} from './character-motion.mjs';
+import {ActorMotion,playable,visualHeading} from './character-motion.mjs';
 import {actorBody} from './body.mjs';
-import {mergedActorScale,refugeGateGeometry} from './actor-geometry.mjs';
+import {actorGeometry,actorIdentity,actorVisualScale,deathGroundOffset,refugeGateGeometry} from './actor-geometry.mjs';
 import {center} from './terrain.mjs';
 import {actorFinish} from './world3d-object-art.mjs';
 import {poseSeoloAim,restoreSeoloAim,seoloAimDirection,seoloLaunchAnchor,seoloLaunchDirection} from './seolo-archery.mjs';
@@ -13,26 +13,9 @@ import {applySeoloFootContact,restoreSeoloFootContact} from './seolo-foot-contac
 
 const pixelsPerMetre=40;
 const chapterModels=['seolo','damheo','hwigyeom','sodan','hound','boar','stag','crow','bat','ghost','woodcutter'];
-const campaignModels={
-  'npc-woodcutter':'woodcutter','ally-bokman':'woodcutter','ally-baeksan':'baeksan',
-  'npc-yeonsil':'yeonsil','npc-damheo':'damheo','npc-hwigyeom':'hwigyeom',
-  'npc-chunrye':'village_healer','resident-1':'woodcutter','resident-2':'village_woman','resident-3':'woodcutter',
-  'ally-ropeguard':'hwigyeom','npc-sodan':'sodan',
-  objective:'empty_bier',ledger:'binding'
-};
 const staticModels=new Set(['refuge_gate','field_stretcher','binding_wood','binding_post','funeral_bier']);
 export function modelKind(unit,battle){
-  if(battle.tvCteEditorTest&&unit.tvCteActorModel)return unit.tvCteActorModel;
-  if((battle.tvMap3||battle.tvCteCampaign)&&battle.honroStage===5&&unit.id==='cliff-cleat')return 'binding_wood';
-  if((battle.tvMap3||battle.tvCteCampaign)&&battle.honroStage===8&&unit.id.startsWith('bier-knot-'))return 'binding_post';
-  if((battle.tvMap3||battle.tvCteCampaign)&&battle.honroStage===10&&unit.id==='sodan-binding')return 'binding_wood';
-  if((battle.tvMap3||battle.tvCteCampaign)&&battle.honroStage===10&&unit.id==='boss')return 'sodan';
-  if(unit.id==='objective'&&(battle.tvMap3||battle.tvCteCampaign)){
-    if(battle.honroStage===2)return 'funeral_bier';
-    if(battle.honroStage===4)return 'refuge_gate';
-    if(battle.honroStage===6)return 'field_stretcher';
-  }
-  return campaignModels[unit.id]??kindOf(unit);
+  return actorIdentity(unit,battle.honroStage).model;
 }
 const loop=name=>name==='Idle'||name==='Walk'||name==='Run'||name==='AirLoop';
 const aimDrawStart={seolo:.61,damheo:.80,hwigyeom:.80,sodan:.80};
@@ -72,11 +55,11 @@ export async function loadWorldActors(base, art, initialModels=chapterModels, st
       if(art?.finish)actorFinish(model.scene,kind);
       if(staticModels.has(kind)){
         model.animations=[new THREE.AnimationClip('Idle',1,[])];
-        manifest[kind]={clips:{Idle:1}};
+        manifest[kind]={...manifest[kind],clips:{Idle:1}};
       }
       model.clips=new Map(model.animations.map(clip=>[clip.name,clip]));
       if(kind==='woodcutter'){
-        manifest[kind]={clips:Object.fromEntries(model.animations.map(clip=>[clip.name,clip.duration])),strideM:.45};
+        manifest[kind]={...manifest[kind],clips:Object.fromEntries(model.animations.map(clip=>[clip.name,clip.duration])),strideM:.45};
       }
       if(!model.clips.has('Idle'))throw Error('Missing Idle in world actor '+kind);
       for(const [name,duration] of Object.entries(manifest[kind].clips)){
@@ -330,11 +313,11 @@ class WorldActors extends ActorMotion {
         entry.root.position.copy(entry.foot);
         entry.root.position.y+=body.lift/pixelsPerMetre;
       }
-      const normalScale=u.summonKind==='eater'?1+.14*Math.min(5,u.summonGrowthHits??0):mergedActorScale(u);
-      const scale=normalScale*(b.tvCteEditorTest?(u.tvCteActorScale??1):1);
+      const scale=actorVisualScale(u,b.honroStage);
       entry.root.scale.setScalar(scale);
-      const rx=Math.max(.18,body.rx/pixelsPerMetre*scale),depth=Math.max(.2,body.ry/pixelsPerMetre*scale);
-      const at=entry.root.position,bottom=at.y+.02,height=body.size/pixelsPerMetre*scale;
+      const [base,top,radius,half=0]=actorGeometry(u,b.honroStage).envelope;
+      const rx=Math.max(.18,(radius+half)*scale),depth=Math.max(.2,radius*scale);
+      const at=entry.root.position,bottom=at.y+base*scale,height=(top-base)*scale;
       if(kind==='refuge_gate'){
         const yaw=b.tvCteEditorTest?(u.tvCteActorRotation??0):0;
         const {pickHalfWidth,pickHalfDepth,pickHeight}=refugeGateGeometry;
@@ -454,6 +437,12 @@ class WorldActors extends ActorMotion {
           const stride=this.strideMeters(kind);
           subject={clip:'Walk',active:true,phase:(acting.stride/stride)%1};
         }else if(!u.dead)subject={clip:'Idle',active:true,phase:(now/this.manifest[kind].clips.Idle)%1};
+      }
+      const downed=actorGeometry(u,b.honroStage).downed;
+      if(u.dead&&downed&&subject.clip==='Death'){
+        const lift=deathGroundOffset(u,subject.phase,b.honroStage)*scale;
+        entry.root.position.y+=lift;
+        entry.pickBounds.translate(this.point.set(0,lift,0));
       }
       const inView=!camera||this.frustum.intersectsBox(this.cullBounds.copy(entry.pickBounds).expandByScalar(.75));
       entry.root.visible=inView;

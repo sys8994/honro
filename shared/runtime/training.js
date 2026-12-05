@@ -27,22 +27,24 @@ function maintenancePicker(d,s,r,available,passives,effects){
     <header class="maintenance-detail-title">
      <span class="maintenance-tile-icon">${stamp(s.id)}</span><div><h3 id="training-skill-title">${esc(s.name)}</h3>
       <p>${s.passive?'상시 기예':s.basic?'기본기':s.ultimate?'궁극기':'사용 기예'} · 경지 ${r}</p></div></header>
-    ${s.basic||s.ultimate?'':`<div class="maintenance-practice-ranks" role="group" aria-label="기예의 경지">
-     ${G.HonroTopview?.ui3b?`<div class="ui3b-practice-rank">
+    <div class="maintenance-practice-ranks" role="group" aria-label="기예의 경지">
+     ${s.basic||s.ultimate?'<p class="maintenance-fixed-rank">고정 경지 1</p>':G.HonroTopview?.ui3b?`<div class="ui3b-practice-rank">
       ${button('rank-step',-1,'−',`aria-label="경지 낮추기" ${r===1?'disabled':''}`)}
       <div><output aria-live="polite">경지 ${r} / 8</output><meter min="0" max="8" value="${r}" aria-label="선택 경지">${r}</meter></div>
       ${button('rank-step',1,'+',`aria-label="경지 높이기" ${r===8?'disabled':''}`)}
      </div>`:Array.from({length:8},(_,i)=>button('rank',i+1,i+1,`aria-label="경지 ${i+1}" aria-pressed="${r===i+1}"`)).join('')}
-    </div>`}
+    </div>
     <div class="maintenance-row">
-     ${s.passive?button('passive',s.id,d.passives[s.id]?'적용 해제':'상시 기예 적용',`aria-pressed="${!!d.passives[s.id]}"`):''}
+     <span class="maintenance-passive-slot">${s.passive?button('passive',s.id,d.passives[s.id]?'적용 해제':'상시 기예 적용',`aria-pressed="${!!d.passives[s.id]}"`):''}</span>
      ${button('preview',s.id,'3D 시연')}
     </div>
+    <div class="maintenance-practice-copy">
     <p>${esc(s.desc)}</p>
     <details class="maintenance-more"><summary>효과와 사용법</summary>
      <p>${esc(C.skillPlayNotes(s.id))}</p>${C.damageVarianceView(s)}${s.passive?'':C.existenceAttackView(s)}
      <dl class="maintenance-values">${effects.map(({label,value})=>`<div><dt>${esc(label).replace(/MP/g,'기력')}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>
     </details>
+    </div>
    </article>
   </div>
   <footer class="maintenance-practice-footer">

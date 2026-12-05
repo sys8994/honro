@@ -2,6 +2,7 @@ import {THREE} from '../characters/world-api.mjs';
 import {bowPlane} from './body.mjs';
 import {drawAttention} from './field-signals.mjs';
 import {center} from './terrain.mjs';
+import {actingFieldUnit,actingMarkerAnchor} from './tactical-camera.mjs';
 
 const maxMarks=512;
 const maxShadows=96;
@@ -43,6 +44,17 @@ function shadowMap(){
   return texture;
 }
 
+function turnRing(inner,outer,color){
+  const geometry=new THREE.RingGeometry(inner,outer,24).rotateX(-Math.PI/2);
+  const points=geometry.getAttribute('position');
+  const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color,transparent:true,
+    opacity:1,depthWrite:false,toneMapped:false,side:THREE.DoubleSide,polygonOffset:true,
+    polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+  mesh.userData.ringOffsets=Array.from({length:points.count},(_,i)=>[points.getX(i),points.getZ(i)]);
+  mesh.frustumCulled=false;mesh.visible=false;
+  return mesh;
+}
+
 export class WorldMarks {
   constructor(world,terrain,spatial){
     this.terrain=terrain;
@@ -65,10 +77,13 @@ export class WorldMarks {
     this.shadows.frustumCulled=false;
     this.shadows.count=0;
     this.facing=facingMark();
-    world.add(this.shadows,this.ink,this.facing);
+    this.turnOutline=turnRing(.54,.76,0x15110d);
+    this.turnHighlight=turnRing(.59,.71,0xffe8a3);
+    this.turnOutline.renderOrder=20;this.turnHighlight.renderOrder=21;
+    world.add(this.shadows,this.ink,this.facing,this.turnOutline,this.turnHighlight);
   }
   dispose(){
-    for(const mesh of [this.shadows,this.ink,this.facing]){
+    for(const mesh of [this.shadows,this.ink,this.facing,this.turnOutline,this.turnHighlight]){
       mesh.removeFromParent();mesh.geometry.dispose();mesh.material.dispose();
     }
     this.texture.dispose();
@@ -107,6 +122,31 @@ export class WorldMarks {
     if(normal)this.pose.quaternion.setFromUnitVectors(this.up,this.surfaceNormal.set(normal.x,normal.z,normal.y));
     else this.pose.quaternion.identity();
   }
+  updateTurnMarker(scene,e,actors,time){
+    const actor=actingFieldUnit(e),entry=actors.get(actor?.id);
+    const meshes=[this.turnOutline,this.turnHighlight];
+    const visible=!!entry&&!actor.dead&&actor.hp>0&&!scene.cutscene&&!scene.storyFrozen&&
+      !['won','lost','transition'].includes(e.b.phase);
+    for(const mesh of meshes)mesh.visible=visible;
+    if(!visible)return;
+    const {x,y,z}=entry.renderFoot,floor=this.spatial.support(x,z,y+.04);
+    if(!floor){for(const mesh of meshes)mesh.visible=false;return;}
+    const radius=Math.max(1,entry.body.rx/40/.45);
+    const key=[actor.id,x,z,floor.z,radius,e.b.sceneVersion];
+    if(!this.turnPose||key.some((value,i)=>value!==this.turnPose[i])){
+      this.turnPose=key;
+      for(const mesh of meshes){
+        const points=mesh.geometry.getAttribute('position');
+        for(const [i,[dx,dy]] of mesh.userData.ringOffsets.entries()){
+          const sx=x+dx*radius,sy=z+dy*radius;
+          const support=this.spatial.support(sx,sy,floor.z+.35);
+          points.setXYZ(i,sx,(support?.z??floor.z)+.045,sy);
+        }
+        points.needsUpdate=true;
+      }
+    }
+    this.turnHighlight.material.opacity=.88+.10*Math.sin(time*3);
+  }
   update(scene,e,actors,time){
     let shadowCount=0;
     for(const {u,foot,body} of actors.values()){
@@ -132,6 +172,7 @@ export class WorldMarks {
     this.shadows.count=shadowCount;
     this.shadows.instanceMatrix.needsUpdate=true;
     this.updateFacing(scene,e);
+    this.updateTurnMarker(scene,e,actors,time);
     const g=this.ink.geometry,xyz=g.getAttribute('position'),colors=g.getAttribute('color'),terrain=this.terrain;
     let count=0;
     const point=(x,y)=>{
@@ -172,13 +213,13 @@ export class WorldMarks {
       const {x,y,z}=speaker.renderFoot;
       groundMark({x,y:z,z:y},Math.max(.36,speaker.body.rx/40+.19),0,0xe6cb89,'segments');
     }
-    if(active&&active.side===0&&!scene.cutscene&&!scene.storyFrozen){
+    if(active&&active.id===actingFieldUnit(e)?.id&&active.side===0&&!scene.cutscene&&!scene.storyFrozen){
       const at=center(active);
       if(scene.aimMode?.()&&e.usesWorldCombat){
         const base=e.actorWorld(active),heading=-(active.angle||0)*Math.PI/180;
         groundMark(base,.43,heading-.49,0xe1ca96,'segments');
         groundMark(base,.52,heading-Math.PI/8,0xf1dab0,'heading');
-      }else ring(at,28,0xd7b77a);
+      }
       if(path.length){
         this.color.setHex(0xa4d8ae);
         let last=at;
@@ -213,6 +254,7 @@ export function worldAimPreview(scene,e,skill,power,charging,paused=false){
   const active=e.active,b=e.b;
   const field=controlledField(scene,e);
   if(!active||!skill||skill.passive||paused||scene.cutscene||scene.storyFrozen||!e.canAct()||
+    (b.phase!=='aim'||b.side!==0)||
     (field?!aimingNow(scene,charging):!charging&&!scene.aimMode?.()&&(e.keyboardWalker===active||active.tvPath?.length))){
     scene.xyzPreview=null;
     return scene.pred=null;
@@ -240,6 +282,28 @@ export function worldAimPreview(scene,e,skill,power,charging,paused=false){
 }
 export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,power,charging,time,effectDt){
   const C=globalThis.HONRO_CORE,b=e.b,active=e.active,fx=scene.arcFx,skill=C.SKILLS[selected];
+  const acting=actingFieldUnit(e),actingEntry=actors.get(acting?.id);
+  if(actingEntry&&!acting.dead&&acting.hp>0&&!scene.cutscene&&!scene.storyFrozen&&!['won','lost','transition'].includes(b.phase)){
+    const {renderFoot:p,body}=actingEntry;
+    const head=scene.screenXYZ({x:p.x,y:p.z,z:p.y+body.size/40+.3});
+    const foot=scene.screenXYZ({x:p.x,y:p.z,z:p.y});
+    const now=performance.now(),prior=scene.actingMarkerCover;
+    if(!prior||prior.w!==lens.w||prior.h!==lens.h||now-prior.at>500){
+      const base=scene.canvas.getBoundingClientRect();
+      const rects=[...document.querySelectorAll('.battle-head > *,.training-tools,.minimap-dock,#equipment-acquired:not([hidden])')]
+        .map(node=>node.getBoundingClientRect()).filter(r=>r.width&&r.height&&r.top-base.top<lens.h*.5)
+        .map(r=>({left:r.left-base.left,right:r.right-base.left,bottom:r.bottom-base.top}));
+      scene.actingMarkerCover={w:lens.w,h:lens.h,at:now,rects};
+    }
+    const marker=actingMarkerAnchor(head,foot,lens.w,lens.h,scene.actingMarkerCover.rects);
+    if(marker){
+      ui.save();ui.translate(marker.x,marker.y);
+      ui.lineJoin='round';ui.lineWidth=5;ui.strokeStyle='#17120d';ui.fillStyle='#ffe6a0';
+      ui.beginPath();ui.moveTo(-7,-30);ui.lineTo(7,-30);ui.lineTo(7,-18);
+      ui.lineTo(14,-18);ui.lineTo(0,-2);ui.lineTo(-14,-18);ui.lineTo(-7,-18);ui.closePath();
+      ui.stroke();ui.fill();ui.restore();
+    }
+  }
   const bark=document.querySelector('#banter[data-live-speaker]:not([hidden])');
   const speaker=actors.get(scene.cutscene?.speakerId??bark?.dataset.liveSpeaker);
   if(speaker){
@@ -251,10 +315,12 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
       ui.lineWidth=3;ui.strokeStyle='#28251e';ui.fillStyle='#eed7a1';ui.stroke();ui.fill();ui.restore();
     }
   }
-  for(const {u,body,renderFoot} of scene.cutscene?[]:actors.values()){
+  for(const entry of scene.cutscene?[]:actors.values()){
+    const {u,body,renderFoot}=entry;
     if(u.dead||u.hp<=0||u.honroVisualOnly)continue;
     const head=scene.screenXYZ({x:renderFoot.x,y:renderFoot.z,z:renderFoot.y+(body.size+6)/40});
     if(head.depth<=.1||head.x<-35||head.x>lens.w+35||head.y<-10||head.y>lens.h)continue;
+    if(!scene.actorVisible(entry))continue;
     const w=Math.max(15,30*Math.min(1.65,head.scale));
     ui.fillStyle='#19211de0';ui.fillRect(head.x-w/2,head.y,w,3);
     const strikeCount=scene.pred?.spatialHits?.[u.id]??0;

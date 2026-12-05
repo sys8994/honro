@@ -42,7 +42,8 @@ def check_tavern(page, context, args, events):
     shot(page, args.out, 'tavern')
 
     page.evaluate("window.restCanvas = document.querySelector('.ui2-rest-view canvas.tv-world3d')")
-    press(page, '.rest-world-object[data-rest-object=departure] [data-action=journey-enter]', args.portrait)
+    press(page, '.rest-world-object[data-rest-object=departure] [data-action=rest-departure]', args.portrait)
+    press(page, '#modal [data-action=journey-enter]', args.portrait)
     page.wait_for_selector('.ui2-rest-view[data-departing]')
     start = page.evaluate('performance.now()')
     assert page.evaluate('!HonroApp.engine && !HonroApp.profile.honroBattle')

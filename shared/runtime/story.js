@@ -64,9 +64,12 @@ function speakerPresentation(who,meta={}){const kind=['narration','document','gu
 function speakerHeading(d,who,character=false){return `<h2 id="story-speaker">${character?'<i aria-hidden="true"></i>':''}<span class="story-speaker-name">${esc(who)}</span>${d.lines.length>1?`<span class="story-progress">${d.index+1} / ${d.lines.length}</span>`:''}</h2>`;}
 function storyCopy(d,label,line,{character=false,inscription=false}={}){return `<div class="story-copy">${speakerHeading(d,label,character)}<p id="story-line"${inscription?' class="bell-base-inscription"':''}>${esc(line)}</p><div class="story-actions"><button class="ghost" data-action="dialogue-skip">대화 넘기기</button><button class="primary" data-action="dialogue-next">다음</button></div></div>`;}
 function finishPage(app,node){G.HonroAct23V4Reviewed?.presented(app);controls(node,app);const next=node.querySelector('[data-action="dialogue-next"]');if(awaitAct4Receipt(app))next.disabled=true;else next.focus({preventScroll:true});save(app);}
-function narration(node,d,meta,line,app){focusLine(app,null,meta);node.innerHTML=`<div class="story-overlay narration-inline"><section class="story-scene text-only-scene narration-scene" data-speaker-kind="narration" role="dialog" aria-modal="true" aria-labelledby="story-speaker" aria-describedby="story-line">${storyCopy(d,'길 위의 기록',line)}</section></div>`;}
+function readingPanel(node,d,meta,line,app,label,inscription=false){
+ focusLine(app,null,meta);
+ node.innerHTML=`<div class="story-overlay"><div class="dialogue-presentation"><section class="story-scene dialogue-scene" data-speaker-kind="${esc(meta.kind)}" data-portrait-status="omitted" role="dialog" aria-modal="true" aria-labelledby="story-speaker" aria-describedby="story-line">${storyCopy(d,label,line,{inscription})}</section></div></div>`;
+}
 // Only this existing chapter19 clue is the physical bell-base inscription.
-function inscription(node,d,meta,line,app){focusLine(app,null,meta);node.innerHTML=`<div class="story-overlay"><section class="story-scene text-only-scene bell-inscription-scene" data-speaker-kind="document" role="dialog" aria-modal="true" aria-labelledby="story-speaker" aria-describedby="story-line">${storyCopy(d,meta.documentTitle,line,{inscription:true})}</section></div>`;}
+function inscription(node,d,meta,line,app){readingPanel(node,d,{...meta,kind:'document'},line,app,meta.documentTitle,true);}
 
 function focusLine(app,actor,meta){
  const scene=app.scene;if(!scene||scene.cutscene)return;G.HonroStoryStaging?.focusLine(app,actor,meta);
@@ -93,7 +96,46 @@ function cutscene(app,node,row,stage=false){
  G.HonroPortraits.prepareNext?.(app,app.dialogue.lines,app.dialogue.index);
  messageSound(app);save(app);return true;
 }
-function draw(app){G.HonroTooltips?.hide(true);const node=host(app),d=app.dialogue;document.body.classList.toggle('story-lock',!!d);node.closest?.('.battle')?.classList.toggle('world-outro-dialogue',G.HonroSodanWithdrawal?.worldOutroDialogue(app)||false);if(app.scene)app.scene.storyFrozen=!!d;if(!d){G.HonroTopview?.cutscenes?.close(app);G.HonroPortraits.release?.(node);G.HonroStoryFraming?.clear(app.scene);app.audio?.stop?.('dialogue');app.storyHistoryOpen=false;node.innerHTML='';if(app.scene){app.scene.goalFocus=null;app.scene.cinematic=null;app.scene.focusUntil=app.scene.speakerUntil=0;app.scene.storyRelease?.(app.storyCamera,450);}app.storyCamera=null;return;}if(d.staging&&!d.staging.complete&&cutscene(app,node,['',d.staging.steps[d.staging.cursor]?.caption],true))return;if(G.HonroStoryStaging?.draw(app,node)){controls(node,app);return;}G.HonroStoryStaging?.lineStart(app);while(d.index<d.lines.length&&!allowed(app,d.lines[d.index][0],d.lines[d.index][2]))d.index++;if(d.index>=d.lines.length){finish(app,true);return;}let [who,line,meta={}] = (G.HonroEvidenceQuests?.present(app,[d.lines[d.index]])||[d.lines[d.index]])[0];if(!d.presentationOnly)G.HonroNarrativeRevision?.reveal(app.engine?.b,d.lines[d.index]);const presentation=speakerPresentation(who,meta);meta={...meta,kind:presentation.kind};if(cutscene(app,node,[who,line,meta]))return;if(meta.kind==='guide'||who==='안내'){focusLine(app,null,meta);node.innerHTML=`<div class="story-overlay guide-overlay" style="--guide-top:${Math.ceil(Math.max(58,...['.battle-head','.minimap-dock','.allied-roster'].map(s=>document.querySelector?.(s)?.getBoundingClientRect?.().bottom||0)))+10}px"><section class="story-guide" role="dialog" aria-modal="true" aria-labelledby="guide-title" aria-describedby="story-line"><h2 id="guide-title">${esc(meta.guideTitle||'여정 목표')}${d.lines.length>1?` <span class="story-progress">${d.index+1} / ${d.lines.length}</span>`:''}</h2><p id="story-line">${esc(G.HonroActionPrompts?.text(line)??line)}</p><div class="story-actions">${d.index<d.lines.length-1?`<button class="ghost" data-action="dialogue-skip">대화 넘기기</button>`:''}<button class="primary" data-action="dialogue-next">확인</button></div></section></div>`;finishPage(app,node);return;}if(meta.kind==='narration'||who==='서술'){if(app.scene){app.scene.goalFocus=null;app.scene.cinematic=null;app.scene.storyTween=null;}narration(node,d,meta,line,app);finishPage(app,node);return;}if(G.HonroStage19Farewell?.active(app.engine?.b)&&meta.rowId==='19.beats.old-soul:20ded77694'){inscription(node,d,meta,line,app);finishPage(app,node);return;}const actor=actorFor(app,who);focusLine(app,actor,meta);const {portrait,npc,cls,hasPortrait,imageZoom}=storyPortrait(app,who,meta,actor);const color=G.HONRO_CONTENT.hero[cls]?.color||'#c9b37f';const portraitMarkup=hasPortrait?`<div class="story-portrait" aria-label="${esc(who)}">${portrait?.src?`<img src="${esc(portrait.src)}" alt="${esc(who)}" style="--portrait-zoom:${imageZoom}">`:''}</div>`:'';node.innerHTML=`<div class="story-overlay ${d.staging?.cues?'cinematic-story':''}"><div class="dialogue-presentation ${hasPortrait?'has-portrait':''}" style="--speaker:${color}">${portraitMarkup}<section class="story-scene dialogue-scene ${hasPortrait?'':'text-only-scene'}" data-speaker-kind="character" data-portrait-status="${hasPortrait?'available':'missing'}" role="dialog" aria-modal="true" aria-labelledby="story-speaker" aria-describedby="story-line">${storyCopy(d,who,line,{character:true})}</section></div></div>`;if(hasPortrait&&(cls||npc)&&!portrait?.src)drawBust(node.querySelector('.story-portrait'),actor,cls,who,meta,npc);G.HonroPortraits.prepareNext?.(app,d.lines,d.index);G.HonroAct3V4ReviewedDocuments?.bind(app,node);finishPage(app,node);}
+function draw(app){
+ G.HonroTooltips?.hide(true);
+ const node=host(app),d=app.dialogue;
+ document.body.classList.toggle('story-lock',!!d);
+ node.closest?.('.battle')?.classList.toggle('world-outro-dialogue',G.HonroSodanWithdrawal?.worldOutroDialogue(app)||false);
+ if(app.scene)app.scene.storyFrozen=!!d;
+ if(!d){
+  G.HonroTopview?.cutscenes?.close(app);G.HonroPortraits.release?.(node);G.HonroStoryFraming?.clear(app.scene);
+  app.audio?.stop?.('dialogue');app.storyHistoryOpen=false;node.innerHTML='';
+  if(app.scene){app.scene.goalFocus=null;app.scene.cinematic=null;app.scene.focusUntil=app.scene.speakerUntil=0;app.scene.storyRelease?.(app.storyCamera,450);}
+  app.storyCamera=null;return;
+ }
+ if(d.staging&&!d.staging.complete&&cutscene(app,node,['',d.staging.steps[d.staging.cursor]?.caption],true))return;
+ if(G.HonroStoryStaging?.draw(app,node)){controls(node,app);return;}
+ G.HonroStoryStaging?.lineStart(app);
+ while(d.index<d.lines.length&&!allowed(app,d.lines[d.index][0],d.lines[d.index][2]))d.index++;
+ if(d.index>=d.lines.length){finish(app,true);return;}
+ let [who,line,meta={}]=(G.HonroEvidenceQuests?.present(app,[d.lines[d.index]])||[d.lines[d.index]])[0];
+ if(!d.presentationOnly)G.HonroNarrativeRevision?.reveal(app.engine?.b,d.lines[d.index]);
+ meta={...meta,kind:speakerPresentation(who,meta).kind};
+ if(cutscene(app,node,[who,line,meta]))return;
+ if(G.HonroStage19Farewell?.active(app.engine?.b)&&meta.rowId==='19.beats.old-soul:20ded77694'){
+  inscription(node,d,meta,line,app);finishPage(app,node);return;
+ }
+ if(meta.kind!=='character'){
+  if(meta.kind==='narration'&&app.scene){app.scene.goalFocus=null;app.scene.cinematic=null;app.scene.storyTween=null;}
+  const label=meta.kind==='guide'?meta.guideTitle||'여정 목표':meta.kind==='document'?meta.documentTitle||who:'길 위의 기록';
+  const text=meta.kind==='guide'?G.HonroActionPrompts?.text(line)??line:line;
+  readingPanel(node,d,meta,text,app,label);
+  G.HonroAct3V4ReviewedDocuments?.bind(app,node);
+  finishPage(app,node);return;
+ }
+ const actor=actorFor(app,who);focusLine(app,actor,meta);
+ const {portrait,npc,cls,hasPortrait,imageZoom}=storyPortrait(app,who,meta,actor);
+ const color=G.HONRO_CONTENT.hero[cls]?.color||'#c9b37f';
+ const portraitMarkup=hasPortrait?`<div class="story-portrait" aria-label="${esc(who)}">${portrait?.src?`<img src="${esc(portrait.src)}" alt="${esc(who)}" style="--portrait-zoom:${imageZoom}">`:''}</div>`:'';
+ node.innerHTML=`<div class="story-overlay ${d.staging?.cues?'cinematic-story':''}"><div class="dialogue-presentation ${hasPortrait?'has-portrait':''}" style="--speaker:${color}">${portraitMarkup}<section class="story-scene dialogue-scene" data-speaker-kind="character" data-portrait-status="${hasPortrait?'available':'missing'}" role="dialog" aria-modal="true" aria-labelledby="story-speaker" aria-describedby="story-line">${storyCopy(d,who,line,{character:true})}</section></div></div>`;
+ if(hasPortrait&&(cls||npc)&&!portrait?.src)drawBust(node.querySelector('.story-portrait'),actor,cls,who,meta,npc);
+ G.HonroPortraits.prepareNext?.(app,d.lines,d.index);G.HonroAct3V4ReviewedDocuments?.bind(app,node);finishPage(app,node);
+}
 function finish(app,natural=false){
  const d=app.dialogue,camera=clone(app.storyCamera||null);
  // Native Act 6 checkpoints own progress. Their cue reader must not change the carried profile.
@@ -119,6 +161,14 @@ function finish(app,natural=false){
  if(!drain(app)){app.storyCamera=null;if(d.after==='entry')turn(app,true);}
 }
 function awaitAct4Receipt(app){const line=app.dialogue?.lines?.[app.dialogue.index],id=line?.[2]?.act4PreviewRow,q=app.engine?.b?.honroAct4PreviewState;return !!(id&&q?.reader?.ids?.includes(id)&&!q.receipts?.includes(id)&&allowed(app,line[0],line[2]));}
+function finishLive(app,d){
+ const shown=d.lines.filter((line,index)=>d.liveBarkPresented.includes(line[2].rowId??`${d.liveBarkKey}:${index}`));
+ G.HonroNarrativeRevision?.finishStory(app,{...d,lines:shown});
+ if(d.journeyInterludeId)app.profile.seen[d.journeyInterludeId]=true;
+ if(d.id){app.profile.seen[d.id]=true;app.profile.honroMapStory=null;}
+ if(d.after==='outcome')app.outcome(true);
+ app.dirty=true;
+}
 // An explicit skip applies to the rest of this stage's authored closing dialogue.
 // Gameplay still drives each event, and only rendered lines earn receipts.
 const reviewedClosing={11:['gather','bell','reaction','depart'],15:['temple','depart'],16:['witness','souls','depart'],17:['load','depart'],18:['stable','knock','depart'],19:['exit-ready','return','escort-back'],20:['news','rest'],24:['depart','guide'],30:['testimony','comparison','ending']};
@@ -133,5 +183,5 @@ function turnSide(b){return ['ally','summon'].includes(b.phase)?'ally':b.side===
 // Keep the last real team notice; the engine already announces the summon queue.
 function turn(app,force=false){const b=app.engine?.b;if(!b||app.training||app.dialogue||app.done||b.phase==='summon')return;const side=turnSide(b),key=`${b.round}:${side}`;if(!force&&app.lastTurnNotice===key)return;app.lastTurnNotice=key;if(!hasPhaseUnit(b,side)){app.turnNotice=null;const old=$('turn-banner');if(old)old.hidden=true;return;}const now=performance.now();app.turnNotice={until:now+1050,pauseUntil:now+(side==='player'?250:0),side};app.acc=0;app.cancelInput();app.audio?.play('turn');const actor=b.phase==='ally'?b.honroState?.allyQueue?.ids[b.honroState.allyQueue.index]:b.phase==='summon'?b.summonTurn?.queue[b.summonTurn.index]:b.active;if(actor&&side!=='player')app.scene?.focusUnit(actor,1200);let node=$('turn-banner');if(!node){node=document.createElement('div');node.id='turn-banner';node.setAttribute('role','status');app.root.appendChild(node);}node.hidden=false;node.dataset.side=side;node.innerHTML=`<small>${b.round}번째 턴</small><strong>${turnLabel(b)}</strong><i></i>`;}
 function tick(app,now){G.HonroStoryStaging?.tick(app,now);G.HonroTopview?.cutscenes?.tick(app,now);G.HonroStoryBarks?.tick(app,now);const b=app.engine?.b,hs=b?.honroState;if(hs&&!app.dialogue&&!app.done&&!['won','lost'].includes(b.phase)&&!app.modal?.classList.contains('open')){const due=(hs.deferredStory||[]).filter(x=>b.round>=x.round);if(due.length){hs.deferredStory=hs.deferredStory.filter(x=>!due.includes(x));const lines=due.flatMap(x=>G.HonroStoryContent.resolveDeferred(app,x));if(lines.length)queue(app,lines);else drain(app);}else drain(app);}if(app.dialogue){const d=app.dialogue;if(!allowed(app,d.lines[d.index]?.[0],d.lines[d.index]?.[2]))draw(app);}if(app.turnNotice&&now>=app.turnNotice.until){app.turnNotice=null;const node=$('turn-banner');if(node)node.hidden=true;}}
-G.HonroStory={event,speakerPresentation,save,journal,journalHTML,allowed,start,queue,draw,next,previous,finish,skipsClosing,drain,turn,tick,key,turnSide,turnLabel,turnPaused};
+G.HonroStory={event,speakerPresentation,save,journal,journalHTML,allowed,start,queue,draw,next,previous,finish,finishLive,remember,skipsClosing,drain,turn,tick,key,turnSide,turnLabel,turnPaused};
 })(globalThis);

@@ -419,11 +419,11 @@ export class WorldProjectiles {
     }
     const at=pred.xyz;
     if (valid(at) && Number.isFinite(pred.radius) && pred.radius>0) {
-      const floor=this.groundedAt(at);
+      const floor=this.ground(at.x,at.y,at.z+.12);
       if(pred.geometry)this.shape(pred.geometry,at,1,true);
       else if(dropGuide)this.path(dropGuide,true);
-      else if(!Object.hasOwn(pred,'footprint'))
-        this.ring(floor??at,pred.radius/this.scale,!!floor,true,44);
+      else if(floor&&!Object.hasOwn(pred,'footprint'))
+        this.ring(floor,pred.radius/this.scale,true,true,44);
       this.color.set(color);
       for (const [dx,dy] of [[.09,0],[0,.09]]) this.segment(
         {x:at.x-dx,y:at.y-dy,z:at.z+.03}, {x:at.x+dx,y:at.y+dy,z:at.z+.03});
@@ -702,7 +702,9 @@ export class WorldProjectiles {
       return;
     }
     if(shape.kind==='slash'){
-      this.ring(shape.at,shape.radius,false,guide,48);
+      const floor=guide?this.ground(shape.at.x,shape.at.y,shape.at.z+.12):null;
+      if(guide){if(floor)this.ring(floor,shape.radius,true,true,48);return;}
+      this.ring(shape.at,shape.radius,false,false,48);
       if(!guide)this.ring(shape.at,shape.radius*.95,false,false,36,age*Math.PI,Math.PI*1.67);
       return;
     }
@@ -711,18 +713,24 @@ export class WorldProjectiles {
       for(const pitch of levels){
         const n=Math.max(16,Math.ceil(22*shape.yaw));
         const points=Array.from({length:n+1},(_,i)=>shellPoint(shape,shape.yaw*(2*i/n-1),pitch));
-        this.path(points,guide);
+        if(guide)for(const [a,b] of projectGroundPath(points,this.spatial.support))this.segment(a,b);
+        else this.path(points,false);
       }
       if(shape.kind==='arcShell')for(const yaw of [-shape.yaw,shape.yaw]){
         const points=Array.from({length:13},(_,i)=>shellPoint(shape,yaw,shape.pitch*(2*i/12-1)));
-        this.path(points,guide);
+        if(guide)for(const [a,b] of projectGroundPath(points,this.spatial.support))this.segment(a,b);
+        else this.path(points,false);
       }
       return;
     }
     if(shape.kind==='skyColumn'){
       const {at,radius,height}=shape,top={...at,z:at.z+height};
+      if(guide){
+        const floor=this.ground(at.x,at.y,at.z+.12);
+        if(floor)this.ring(floor,radius,true,true,48);
+        return;
+      }
       this.ring(at,radius,false,true,48);
-      if(guide&&this.guideBaseOnly)return;
       this.ring(top,radius,false,true,48);
       for(let i=0;i<8;i++){
         const angle=i*Math.PI/4,x=at.x+radius*Math.cos(angle),y=at.y+radius*Math.sin(angle);
@@ -732,13 +740,14 @@ export class WorldProjectiles {
     }
     if(shape.kind==='baguaWall'){
       const {at,vertices,radius,height}=shape,top=q=>({...q,z:q.z+height});
-      this.ring(at,radius,false,guide,32);
-      if(guide&&this.guideBaseOnly){
-        for(const [i,b] of vertices.entries()){
-          this.path([at,b,vertices[(i+1)%8]],true);
-        }
+      if(guide){
+        const floor=this.ground(at.x,at.y,at.z+.12);
+        if(floor)this.ring(floor,radius,true,true,32);
+        for(const [i,b] of vertices.entries())
+          for(const [a,end] of projectGroundPath([at,b,vertices[(i+1)%8]],this.spatial.support))this.segment(a,end);
         return;
       }
+      this.ring(at,radius,false,false,32);
       this.ring(top(at),radius,false,guide,32);
       for(const [i,b] of vertices.entries())for(const a of [at,vertices[(i+1)%8]]){
         this.path([a,b,top(b),top(a)],guide);

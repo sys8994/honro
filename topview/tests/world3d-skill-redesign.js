@@ -79,38 +79,33 @@ async () => {
       orbitBlocked:first?.orbit?.blades.filter(blade=>blade.blocked).length};
   }
 
-  test('M11 crosses enemy and ally, then applies two independent strikes',()=>{
-    const from=point(8,23),angle=0,power=3/16;
-    const empty=cast(fixture('M11',from),angle,power);
-    assert(empty.shape?.kind==='ricochet'&&empty.shape.reflections===0,JSON.stringify(empty.shape));
-    const shot=cast(fixture('M11',from,[
-      {at:point(10,23)},{at:point(11,23),side:0},{at:point(11.5,23)},
-      {at:point(12,23,3.5),flying:true}]),angle,power);
-    assert(JSON.stringify(shot.shape)===JSON.stringify(empty.shape),'Characters changed flight geometry');
-    assert(shot.hits.map(h=>h.id).join(',')==='preview0,preview0,preview2,preview2',JSON.stringify(shot.hits));
-    assert(!shot.damageBeforeExpiry&&shot.zError<1e-9,'Premature damage or vertical drift');
-    assert(Math.abs(distance(shot.origin,shot.shape.vertices.at(-1))-5)<1e-7,'Wrong exact distance');
-    assert(JSON.stringify(shot.pred.spatialShape)===JSON.stringify(shot.shape),'Aim and fired path diverge');
-    return {shape:shot.shape,hits:shot.hits,forecast:shot.pred.affected};
+  test('M11 expires safely when its range cannot reach a real reflection',()=>{
+    const shot=cast(fixture('M11',point(8,23),[{at:point(9,23)}]),0,0);
+    assert(shot.shape?.kind==='invalid','An unreflected cast fabricated an attack');
+    assert(shot.hits.length===0,'An unreflected cast damaged a character');
+    assert(shot.zError>.01,'Gravity was not applied');
+    assert(JSON.stringify(shot.pred.spatialShape)===JSON.stringify(shot.shape),'Expiry forecast changed');
+    return {shape:shot.shape,hits:shot.hits};
   });
 
-  test('M11 real terrain, cumulative distance, restore and equipment damage',()=>{
-    const from=point(8,23),power=.9,angles=[0,15,30,45,60,80,100,120,145,165,180,205,230,260,290,320,340];
+  test('M11 real finite reflection, curved path, restore and equipment damage',()=>{
+    const from=point(8,23),power=1,angles=[0,15,30,45,60,80,100,120,145,165,180,205,230,260,290,320,340];
     const f=fixture('M11',from);
     const preview=angles.map(angle=>({angle,shape:f.e.predict(f.caster,C.SKILLS.M11,angle,power).spatialShape}))
-      .filter(row=>row.shape?.reflections>0).sort((a,b)=>b.shape.reflections-a.shape.reflections)[0];
+      .filter(row=>row.shape?.kind==='ricochet').sort((a,b)=>b.shape.outbound.length-a.shape.outbound.length)[0];
     assert(preview,'No real reflection found');
-    const {angle,shape}=preview, [a,b]=shape.outbound[0];
-    const midpoint=point(a.x+(b.x-a.x)*.35,a.y+(b.y-a.y)*.35);
+    const {angle,shape}=preview,segment=shape.outbound[Math.floor(shape.outbound.length*.42)];
+    const midpoint=point((segment[0].x+segment[1].x)*.5,(segment[0].y+segment[1].y)*.5);
     const targets=[{at:midpoint}];
     const normal=cast(fixture('M11',from,targets),angle,power,{resume:true});
     const gear=cast(fixture('M11',from,targets,['itm_da_05']),angle,power,{resume:true});
     assert(normal.restored&&gear.restored,'No in-flight restore');
     assert(JSON.stringify(normal.shape)===JSON.stringify(shape)&&JSON.stringify(gear.shape)===JSON.stringify(shape),'Geometry or save diverged');
-    const travelled=shape.outbound.reduce((s,[a,b])=>s+distance(a,b),0);
-    assert(Math.abs(travelled-(2+16*power))<.001,'Wrong cumulative distance '+travelled);
-    const factor=1+Math.min(.60,.15*shape.reflections);
-    assert(normal.hits.length&&normal.hits.length===gear.hits.length&&normal.hits.every((h,i)=>Math.abs(gear.hits[i].damage/h.damage-factor)<1e-9),
+    const travelled=shape.outbound.reduce((sum,[a,b])=>sum+distance(a,b),0);
+    assert(travelled<=18.001&&shape.reflections===1&&shape.contacts.length===1,'Wrong reflection budget');
+    assert(shape.outbound.length>shape.vertices.length&&normal.zError>.01,'The actual curved flight was flattened');
+    const factor=1+.15*shape.reflections;
+    assert(normal.hits.length&&normal.hits.length===gear.hits.length&&normal.hits.every((hit,i)=>Math.abs(gear.hits[i].damage/hit.damage-factor)<1e-9),
       JSON.stringify({normal:normal.hits,gear:gear.hits,factor}));
     return {angle,shape,travelled,normal:normal.hits,gear:gear.hits,factor};
   });
@@ -522,52 +517,22 @@ async () => {
       stageQ.S10=()=>({f:fixture('S10',from,[target(at,'bat')]),angle,power:1});
       return {before,after,next,hits:shot.hits,immune:immune.after,modelFoot:shape.footZ,archetype:r.honroType,from,angle,at};
     });
-    test('SKILL-Q M11 short double versus full charge through a real tree reflection',()=>{
-      const from=point(8,17),angle=110;
-      const short=forecast('M11',from,angle,0),long=forecast('M11',from,angle,1);
-      const [a,b]=long.vertices;
-      const tree=world.collision.sweep(a,G.add(a,G.sub(b,a),1.002),0);
-      assert(tree?.kind==='trunk'&&short.reflections===0&&long.reflections===2,'Unexpected real tree approach');
-      assert(Math.abs(distance(a,short.vertices.at(-1))-2)<1e-7&&distance(a,b)<5,'Charge distance/five-metre comparison');
-      const close=G.add(a,G.unitVector(G.sub(b,a)),1.28);
-      const classify=(shape,at,shapeAt)=>{
-        const f=fixture('M11',from,[shapeAt===undefined?target(at):{at,type:'hound',flying:true,shapeAt}]);
-        return [shape.outbound,shape.returning].map(lines=>+f.e.attackShape(f.rows[0]).parts.some(part=>
-          G.bandContact(lines,part,shape.ground,shape.width,h=>f.e.worldShapeClear(h)))).join('');
-      };
-      const lanes={};
-      let inside;
-      const [x0,x1]=[a.x,long.vertices.at(-1).x].sort((a,b)=>a-b);
-      for(let x=x0-.6;x<x1+.6;x+=.36)for(let y=13.2;y<17.4;y+=.27){
-        const at=point(x,y,short.ground+.25);
-        if(!available(at)||classify(short,at)!=='00')continue;
-        const tag=classify(long,at),end=long.vertices.at(-1);
-        const lower=b.y+(end.y-b.y)*(x-b.x)/(end.x-b.x),upper=a.y+(end.y-a.y)*(x-a.x)/(end.x-a.x);
-        if(!inside&&tag==='00'&&x>a.x&&x<end.x&&y>lower&&y<upper&&
-          !world.collision.solidAt({x,y,z:short.ground+.8}))inside=at;
-        if((tag==='10'||tag==='01')&&!lanes[tag]&&Math.hypot(x-close.x,y-close.y)>2)lanes[tag]=at;
-      }
-      assert(lanes['10']&&lanes['01'],'Real long lanes not found '+JSON.stringify(lanes));
-      assert(inside,'No free interior location outside the bands');
-      const targets=[target({x:close.x,y:close.y}),target(lanes['10']),target(lanes['01']),target(inside),
-        {at:{x:close.x,y:close.y},type:'hound',flying:true,shapeAt:short.ground+3.5}];
-      const f=equipment=>fixture('M11',from,targets,equipment?['itm_da_05']:[]);
-      const weak=cast(f(false),angle,0,{fixedDamage:100});
-      const strong=cast(f(false),angle,1,{fixedDamage:100});
-      const withGear=cast(f(true),angle,1,{fixedDamage:100});
-      const count=s=>targets.map((_,i)=>s.hits.filter(h=>h.id==='preview'+i).length);
-      assert(count(weak).join(',')==='2,0,0,0,0'&&count(strong)[1]===1&&count(strong)[2]===1&&
-        count(strong).slice(3).every(n=>n===0),'Charge outcomes '+JSON.stringify({weak:count(weak),strong:count(strong)}));
-      assert(!weak.damageBeforeExpiry&&!strong.damageBeforeExpiry,'Damage occurred before the distance was consumed');
-      for(const [shot,shape] of [[weak,short],[strong,long],[withGear,long]]){
-        assert(JSON.stringify(shot.pred.spatialShape)===JSON.stringify(shape)&&JSON.stringify(shot.shape)===JSON.stringify(shape),
-          'Actors, equipment or live flight changed deterministic geometry');
-      }
-      assert(withGear.hits.every(h=>Math.abs(h.damage-130)<.001),'Two reflections did not add 30%');
-      stageQ['M11-weak']=()=>({f:f(false),angle,power:0});
-      stageQ['M11-strong']=()=>({f:f(false),angle,power:1});
-      return {from,angle,tree:tree.id,firstReflection:distance(a,b),targets,weak:{shape:short,counts:count(weak),hp:weak.hp,hits:weak.hits},
-        strong:{shape:long,counts:count(strong),hp:strong.hp,hits:strong.hits},gear:withGear.hits};
+    test('SKILL-Q M11 actual curve and straight return use the same contact geometry',()=>{
+      const from=point(8,17),power=1;
+      const candidates=[0,30,60,90,110,140,180,220,270,310].map(angle=>({angle,shape:forecast('M11',from,angle,power)}));
+      const choice=candidates.find(row=>row.shape?.kind==='ricochet'&&row.shape.outbound.length>20);
+      assert(choice,'No finite curved reflection on the real terrain');
+      const {angle,shape}=choice,contact=shape.contacts[0];
+      const dot=contact.incoming.x*contact.normal.x+contact.incoming.y*contact.normal.y+contact.incoming.z*contact.normal.z;
+      assert(['x','y','z'].every(axis=>Math.abs(contact.outgoing[axis]-(contact.incoming[axis]-2*dot*contact.normal[axis]))<1e-7),'Reflection normal drift');
+      const a=shape.outbound[0][0],end=shape.outbound.at(-1)[1];
+      const middle=shape.outbound[Math.floor(shape.outbound.length*.5)][0];
+      const onChord=G.closestOnSegment(middle,a,end);
+      assert(distance(middle,onChord)>.001,'Curve was reduced to the reflection chord');
+      assert(shape.returning.every(([a,b])=>distance(G.closestOnSegment(a,end,shape.returnOrigin),a)<1e-7&&
+        distance(G.closestOnSegment(b,end,shape.returnOrigin),b)<1e-7),'Return path was bent');
+      stageQ['M11-strong']=()=>({f:fixture('M11',from,[target(point(middle.x,middle.y))]),angle,power});
+      return {from,angle,contact,samples:shape.outbound.length,chordError:distance(middle,onChord),returning:shape.returning};
     });
     test('SKILL-Q M12 edge/face/interior/exterior, distinct surfaces and native profile save',()=>{
       const from=point(8,17),angle=324,power=.90;
@@ -785,13 +750,14 @@ async () => {
         const c=buildWorldCollision({bounds:[5,20,11,26],collision:{version:1,
           surfaces:[wall(7.55,'left'),wall(8.45,'right')]}});
         const budget=n===0?.25:.45+(n-1)*.9+.22;
-        const state={distance:budget,travelled:0,vertices:[axis]};
-        const step=G.advanceRicochet(state,{...axis,vx:15,vy:0,vz:0},1,c,()=>{});
-        const end=G.xyz(step.at),vertices=[...state.vertices,end];
-        assert(step.done&&state.vertices.length-1===n&&Math.abs(state.travelled-budget)<1e-6,
-          'Narrow corridor reflected incorrectly');
-        const shape={kind:'ricochet',ground:.15,width:.3,vertices,
-          outbound:vertices.slice(1).map((q,i)=>[vertices[i],q]),
+        const state={distance:budget,travelled:0,reflectionCount:Math.max(1,n),vertices:[axis]};
+        let at={...axis,vx:15,vy:0,vz:0},step;
+        for(let tick=0;tick<90&&!step?.done&&!step?.expired;tick++){step=G.advanceRicochet(state,at,dt,c);at=step.at;}
+        if(n===0){assert(step.expired&&!step.done,'Zero-reflection expiry generated an attack');return {reflections:0,expired:true};}
+        const end=G.xyz(step.at),vertices=state.vertices;
+        assert(step.done&&state.reflections.length===n,'Narrow corridor reflected incorrectly');
+        const shape={kind:'ricochet',width:.3,vertices,
+          outbound:state.samples.slice(1).map((q,i)=>[state.samples[i],q]),
           returning:c.freeSegments(end,axis),reflections:n};
         const values=[false,true].map(gear=>{
           const {e,b}=fixture('M11',from,[target(point(8.08,23))],gear?['itm_da_05']:[]);

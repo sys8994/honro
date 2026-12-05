@@ -2,7 +2,7 @@ import {initializeDamageSequence} from './damageVariance';
 import {initializePlayerTurnOrder} from './turnOrder';
 import {SP_BALANCE_REVISION} from './passiveBalance';
 import {makePhysics,reinforceFields} from './physics';
-import { stageStrength, setDifficulty, enlargedGroup, makeElite, DIFFICULTIES, campaignEnemyCount, campaignEliteShare, ENEMY_GLOBAL_STAT } from './balance';
+import { stageStrength, setDifficulty, enlargedGroup, makeElite, DIFFICULTIES, campaignEnemyCount, campaignEliteShare, ENEMY_GLOBAL_STAT,migrateMovementBudget,setMovementBudget } from './balance';
 import type { Battle, Stage, Terrain, ClassId, Unit, Profile, Material, EnemySpec, Decoration } from './types';
 import { topAt, clamp, rng, lerp } from './math';
 import { CLASSES, ENEMIES, STAGES } from './data';
@@ -165,7 +165,18 @@ export function groundY(terrain: Terrain[], x: number, prefer = 1800): number {
 let unitSequence = 0;
 export function makeUnit(cls: ClassId, side: 0 | 1 | 2, x: number, y: number, options: Partial<Unit> = {}): Unit {
     const c = CLASSES[cls];
-    return { id: 'u' + (++unitSequence), name: c.person, role: cls, cls, side, x, y, vx: 0, vy: 0, hp: 390, maxHp: 390, r: 21, h: 72, focus: 100, maxFocus: 100, regen: 14, level: 1, attack: 1.75, armor: cls === 'knight' ? .15 : .06, shield: 0, bound: 0, mark: 0, breaks: 0, acted: false, moveLeft: 900, maxMove: 900, walkSpeed: 260, angle: side === 1 ? 136 : 44, lastPower: .55, loadout: [side!==0&&cls==='knight'?'S01':baseSkill(cls)], tune: .5, facing: side === 1 ? -1 : 1, hurt: 0, anim: 0, airborne: false, fixed: false, spawnX: x, spawnY: y, intent: '', dead: false, ...(side===0&&cls==='occultist'?{spiritSight:true}:{}), ranks: {}, group: 0, awake: side !== 1, lastAct: 0, aggroUntil: 0, xpBudget: 0, xpGranted: 0, killRewarded: false, damageBy: {}, ...options, ...(options.loadout?{loadout:options.loadout.filter(id=>!!SKILLS[id])}:{}) };
+    const unit:Unit={ id: 'u' + (++unitSequence), name: c.person, role: cls, cls, side, x, y, vx: 0, vy: 0, hp: 390, maxHp: 390, r: 21, h: 72, focus: 100, maxFocus: 100, regen: 14, level: 1, attack: 1.75, armor: cls === 'knight' ? .15 : .06, shield: 0, bound: 0, mark: 0, breaks: 0, acted: false, moveLeft: 900, maxMove: 900, walkSpeed: 260, angle: side === 1 ? 136 : 44, lastPower: .55, loadout: [side!==0&&cls==='knight'?'S01':baseSkill(cls)], tune: .5, facing: side === 1 ? -1 : 1, hurt: 0, anim: 0, airborne: false, fixed: false, spawnX: x, spawnY: y, intent: '', dead: false, ...(side===0&&cls==='occultist'?{spiritSight:true}:{}), ranks: {}, group: 0, awake: side !== 1, lastAct: 0, aggroUntil: 0, xpBudget: 0, xpGranted: 0, killRewarded: false, damageBy: {}, ...options, ...(options.loadout?{loadout:options.loadout.filter(id=>!!SKILLS[id])}:{}) };
+    // Fresh player construction supplies identity once. Changing allegiance
+    // later never runs this factory and cannot replace an enemy's model.
+    if(unit.partyKind===undefined&&side===0&&!unit.summoned&&!unit.enthrall&&
+        !unit.honroType&&!unit.honroVariant&&!unit.honroMonsterSpecies&&
+        !(unit as any).honroAlly&&!(unit as any).honroCivilian&&!unit.honroObjectiveTarget&&
+        (options.role===undefined||options.role===cls)){
+        const partyKinds={archer:'seolo',mage:'damheo',knight:'hwigyeom',occultist:'sodan'} as const;
+        unit.partyKind=partyKinds[cls];
+    }
+    migrateMovementBudget(unit);
+    return unit;
 }
 export function makeEnemy(spec: EnemySpec, terrain: Terrain[], stage: Stage, index: number): Unit {
     const e = ENEMIES[spec.role] || ENEMIES.bow, level = recommendedLevel(stage.id), hp = Math.round((spec.hp || e.hp * (1.30 + level * .09)) * stageStrength(stage.id).hp * ENEMY_GLOBAL_STAT);
@@ -210,7 +221,7 @@ export function createBattle(stageId: number, profile: Profile, mode: Battle['mo
         for (const u of units) {
             u.y = u.spawnY = 970;
             u.focus = u.maxFocus = 999;
-            u.moveLeft = u.maxMove = 3000;
+            setMovementBudget(u,3000);
             u.loadout = Object.values(CLASS_SKILLS(u.cls)).map(s => s.id).slice(0, 4);
         }
         const tx = clamp(units[0].x + (opts.distance ?? 900), 650, 3650);

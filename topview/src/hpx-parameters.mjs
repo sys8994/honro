@@ -1,6 +1,12 @@
+import {actorIdentity,ordinaryAirborneActor} from './actor-geometry.mjs';
+
 export const HPX_REVISION=1;
 export const HPX_GRAVITY=9.81;
 export const HPX_STEP=1/30;
+export const HPX_CONTACT_GRIP=1.30;
+export const HPX_MOTOR_RESPONSE=.10/Math.log(20);
+export const HPX_MOTOR_ACCELERATION=8;
+export const HPX_MOTOR_TRACTION=6;
 
 export const hpxMaterials=Object.freeze({
   grass:[.55,.40],path:[.70,.50],dirt:[.75,.55],rock:[1,.72],stone:[.85,.60],
@@ -64,26 +70,18 @@ const named={
   'npc-yeonsil':'medium','npc-chunrye':'medium','resident-1':'villager','resident-2':'villager','resident-3':'villager',
 };
 
-const classes={archer:'seolo',mage:'damheo',knight:'hwigyeom',occultist:'sodan'};
-
 export function actorPhysicalProfile(u,{flying=false,grip=1,jump=1,stage}={}) {
   const known=key=>profiles[aliases[key]??key];
   const bier=(u.honroVariant??u.honroType)==='bier';
-  const special=u.side===1&&u.name==='소단'?'sodan':bier?(u.side===1?'empty_bier':'funeral_bier'):
-    stage===8&&u.id==='boss'?'empty_bier':u.id==='objective'?(stage===4?'fixed':'litter'):named[u.id];
-  const key=u.honroObjectiveTarget?'fixed':special??u.tvCteActorModel;
-  const k=key?known(key):u.summonKind?summonProfiles[u.summonKind]:null;
-  if((key||u.summonKind)&&!k)throw Error(`Missing HPX actor profile: ${u.id} (${key??u.summonKind})`);
-  const identity=u.honroMonsterSpecies??u.honroVariant??u.honroType;
-  if(!k&&identity&&!known(identity))throw Error(`Missing HPX actor profile: ${u.id} (${identity})`);
-  const base=k??known(u.honroMonsterSpecies)??known(u.honroMonsterPattern)??known(u.honroVariant)??known(u.honroType)??
-    (u.side===0&&!u.honroAlly&&!u.honroCivilian?known(classes[u.cls]):known(u.role)??known(u.cls));
-  if(!base)throw Error(`Missing HPX actor profile: ${u.id} (${u.honroVariant??u.honroType??u.role})`);
+  const identity=actorIdentity(u,stage),key=identity.physicalProfile;
+  const base=u.summonKind?summonProfiles[u.summonKind]:known(key);
+  if(!base)throw Error(`Missing HPX actor profile: ${u.id} (${key})`);
+  const special=identity.hero||u.honroObjectiveTarget||bier||stage===8&&u.id==='boss'||u.id==='objective'||named[u.id];
   const [baseMass,baseGrip,height,accel,damageScale,omega=3.5,flightAccel=30]=base;
   const size=(u.tvCteActorScale??1)*(u.summonKind==='eater'?1+.14*Math.min(5,u.summonGrowthHits??0):
     u.honroMonsterScale?.base?u.h/u.honroMonsterScale.base.h:u.honroMonsterVariant==='giant'?1.5:1);
-  const mass=baseMass*(special?1:Math.min(4,Math.max(.7,size))**2.2);
-  return {mass,invMass:1/mass,grip:baseGrip*grip*(u.honroMonsterVariant==='captain'?1.1:1),
+  const mass=baseMass*(special?1:Math.min(4,Math.max(.7,size))**2.2)*(ordinaryAirborneActor(u,stage)?1.30:1);
+  return {mass,invMass:1/mass,grip:baseGrip*HPX_CONTACT_GRIP*grip*(u.honroMonsterVariant==='captain'?1.1:1),
     height:height*jump,accel:accel*baseMass/mass||0,damageScale,
     flight:flying&&Number.isFinite(mass)?{omega,accel:flightAccel}:null};
 }

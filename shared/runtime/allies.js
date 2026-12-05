@@ -47,7 +47,7 @@ function tick(app,e,dt,transition){const b=e.b,hs=b.honroState,q=hs.allyQueue;if
  if(!u||u.dead||u.allyRole==='channeler'){finish(e,q);return;}b.active=u.id;
  if(q.phase==='begin'){
   b.reviewDamage={};b.reviewFocus=undefined;
-  q.phase='move';q.elapsed=0;q.started=false;const support=u.allyRole==='daoist'||u.allyRole==='medium';u.moveLeft=u.maxMove=u.allyRole==='guard'?1400:support?1250:1180;u.walkSpeed=u.allyRole==='guard'?700:support?630:560;u.focus=u.maxFocus=180;
+  q.phase='move';q.elapsed=0;q.started=false;const support=u.allyRole==='daoist'||u.allyRole==='medium';C.setMovementBudget(u,u.allyRole==='guard'?1400:support?1250:1180);u.walkSpeed=u.allyRole==='guard'?700:support?630:560;u.focus=u.maxFocus=180;
   const own=coalition(e),hero=e.heroesAlive().sort((a,c)=>c.x-a.x)[0],car=e.unit('objective'),foes=e.actors(1);
   const nearest=foes.slice().sort((a,c)=>Math.hypot(a.x-u.x,(a.y-u.y)*.8)-Math.hypot(c.x-u.x,(c.y-u.y)*.8))[0];q.targetId=nearest?.id;
   q.anchor=hero?.x||u.x;
@@ -63,7 +63,7 @@ function tick(app,e,dt,transition){const b=e.b,hs=b.honroState,q=hs.allyQueue;if
  if(q.phase==='move'&&u.fixed){q.phase='act';q.elapsed=0;u.vx=u.vy=0;delete u.moveTarget;delete u.aiMove;}
  if(q.phase==='move'&&b.honroTopview){
   const finished=u.allyRole==='porter'?G.HonroTopview.carriageTurn(e,u,q,dt):G.HonroTopview.allyWalk(e,u,q,dt);
-  if(finished||q.elapsed>1.7){q.phase='act';q.elapsed=0;u.vx=u.vy=0;}
+  if(finished||q.elapsed>1.7*C.MOVEMENT_BUDGET_SCALE){q.phase='act';q.elapsed=0;u.vx=u.vy=0;}
  }
  if(q.phase==='move'&&!b.honroTopview){
   const target=e.unit(q.targetId),distance=q.dest-u.x,old=u.x;e.walk(u,Math.sign(distance),dt);e.stepUnits(dt);
@@ -73,7 +73,7 @@ function tick(app,e,dt,transition){const b=e.b,hs=b.honroState,q=hs.allyQueue;if
   // while the carriage is still catching up. This prevents the escort from creeping a few pixels per round.
   const carriageDone=u.allyRole!=='porter'||!car||q.carTarget<=car.x+2;
   const moveDone=Math.abs(distance)<28&&carriageDone;
-  if(moveDone||(u.allyRole!=='porter'&&u.moveLeft<5)||q.elapsed>1.7){q.phase='act';q.elapsed=0;u.vx=0;}
+  if(moveDone||(u.allyRole!=='porter'&&u.moveLeft<5)||q.elapsed>1.7*C.MOVEMENT_BUDGET_SCALE){q.phase='act';q.elapsed=0;u.vx=0;}
  }
  if(q.phase==='act'&&!q.started){q.started=true;let target=e.unit(q.targetId);if(!target||target.dead||target.eaterCapturedBy)target=e.actors(1).sort((a,c)=>Math.hypot(a.x-u.x,a.y-u.y)-Math.hypot(c.x-u.x,c.y-u.y))[0];
   if(u.allyRole==='porter'){const car=e.unit('objective'),block=q.blockerId&&b.terrain.find(t=>t.id===q.blockerId&&!t.broken);if(block&&car&&block.x-car.x<260){e.damageTerrain(block,145+u.attack*35,0,u.id);log(e,u,'clear-road',block.id);e.fx('slash',block.x+block.w*.5,block.y+block.h*.4,'#c1b18c',70);if(block.broken)app.event('호위대가 길을 막은 뿌리를 잘라냈다.',{kind:'narration',source:'escort-road-cleared'});}else if(car){car.shield=Math.max(car.shield,38);log(e,u,'escort',car.id);e.fx('ring',car.x,car.y-45,'#b6c1a2',40);}q.phase='after';q.elapsed=0;}

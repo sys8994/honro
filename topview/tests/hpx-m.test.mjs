@@ -1,11 +1,19 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import vm from 'node:vm';
+import {readFile} from 'node:fs/promises';
 import {buildCore} from '../../game/engine/build.mjs';
 import {spatialEngine} from '../src/engine.mjs';
 import {withWorldCombat} from '../src/world3d-combat.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {applyBodyImpulse,makeBody,stepBody} from '../src/hpx-body.mjs';
+import {actorIdentity,actorVisualScale} from '../src/actor-geometry.mjs';
+import {kindOf} from '../src/character-motion.mjs';
+import {loadWorldActors} from '../src/world3d-actors.mjs';
+import {seoloLaunchAnchor,poseSeoloAim} from '../src/seolo-archery.mjs';
+import {seoloDrawPhase,seoloAimWeight} from '../src/seolo-launch.mjs';
+import {THREE,GLTFLoader,MeshoptDecoder} from '../characters/world-api.mjs';
+import {HPX_CONTACT_GRIP} from '../src/hpx-parameters.mjs';
 
 const C=vm.runInThisContext((await buildCore({topview:true}))+'\nHONRO_CORE;');
 globalThis.HonroTopview={world3d:true};
@@ -22,7 +30,7 @@ function fixture(id,{kind='human',rank=1,cover,targetAt=4,hp=2000,passive=3,save
   const Engine=spatialEngine(C,{legal:()=>true,nearest:()=>null},{},world);
   const skill=C.SKILLS[id],b=saved??C.createBattle(1,C.defaults(),'practice');
   if(!saved){
-    const owner=C.makeUnit(skill.cls,0,0,0,{id:'hero',loadout:passive?[id,'OP01']:[id],ranks:{[id]:rank,OP01:passive},
+    const owner=C.makeUnit(skill.cls,0,0,0,{id:'hero',loadout:passive?[id,'OP01']:[id],ranks:{[id]:rank,...(passive?{OP01:passive}:{})},
       focus:1000,maxFocus:1000,critChance:0});
     const target=C.makeUnit('mage',1,targetAt*scale,0,{id:'target',honroVariant:kind,role:'fire',
       hp,maxHp:hp,armor:0,awake:true});
@@ -55,7 +63,7 @@ test('O04 actual damage and impulse share one v1.3 snapshot for each defense and
     for(let i=0;i<90;i++)e.worldBodies.advance(1/30);
     const end=e.actorWorld(target),d=Math.hypot(end.x-start.x,end.y-start.y);
     console.log(`O04 ${kind} rank ${rank}: ${expected.toFixed(3)} N·s, ${d.toFixed(4)} m (active recovery)`);
-    const minimum=kind==='human'?.12:rank===8?1.5:1;
+    const minimum=(kind==='human'?.12:rank===8?1.5:1)/HPX_CONTACT_GRIP;
     assert.ok(d>=minimum,`${kind} rank ${rank}: ${d} m`);
     const passive=makeBody(xyz(start.x,start.y,start.z));
     const profile=e.worldBodies.profile(target);
@@ -63,7 +71,7 @@ test('O04 actual damage and impulse share one v1.3 snapshot for each defense and
     const world=e.combat3d.collision;
     for(let i=0;i<90;i++)stepBody(passive,profile,{support:world.support,sweep:(a,b)=>world.sweep(a,b)},1/30);
     const reference=kind==='human'?(rank===8?.273:.197):(rank===8?1.997:1.446);
-    near(passive.position.x-start.x,reference,.025);
+    near(passive.position.x-start.x,reference/HPX_CONTACT_GRIP,.025);
   }
 });
 
@@ -98,6 +106,36 @@ test('a terminal O06–O10 contact creates one paper and delivers zero impulse',
     const resumed=fixture(id,{saved});
     assert.deepEqual(resumed.target.hpx.lodged,JSON.parse(JSON.stringify(rows)));
     assert.equal(resumed.e.worldBodies.motionState(resumed.target).impulse,undefined);
+  }
+});
+
+test('actual O09 keeps four enemy professions on their original model and HPX body through Continue',()=>{
+  for(const [cls,kind] of [['archer','crow'],['mage','ghost'],['knight','possessed'],['occultist','shade']]){
+    const f=fixture('O09',{kind,hp:10});
+    f.target.cls=cls;
+    const body=f.e.worldBodies.get(f.target),position={...body.position},velocity={...body.velocity};
+    const before={identity:actorIdentity(f.target),shape:f.e.actorShape(f.target),
+      physics:f.e.worldBodies.profile(f.target),scale:actorVisualScale(f.target),
+      defense:C.effectiveDefenseForUnit(f.target)};
+    cast(f,'O09');
+    assert.equal(f.target.side,0,cls);
+    assert.ok(f.target.enthrall,cls);
+    assert.equal(f.target.hpx,body,cls);
+    assert.deepEqual(body.position,position,cls);
+    assert.deepEqual(body.velocity,velocity,cls);
+    assert.deepEqual(f.e.actorShape(f.target),before.shape,cls);
+    assert.deepEqual(f.e.worldBodies.profile(f.target),before.physics,cls);
+    assert.equal(kindOf(f.target),before.identity.model,cls);
+    assert.equal(actorVisualScale(f.target),before.scale,cls);
+    assert.deepEqual(C.effectiveDefenseForUnit(f.target),before.defense,cls);
+    assert.equal(body.lodged.length,1,cls);
+    const {saved}=C.validate({...C.defaults(),saved:JSON.parse(JSON.stringify(f.b))});
+    assert.ok(saved,cls+' Continue rejected');
+    const resumed=fixture('O09',{saved});
+    assert.equal(kindOf(resumed.target),before.identity.model,cls);
+    assert.deepEqual(resumed.e.actorShape(resumed.target),before.shape,cls);
+    assert.deepEqual(C.effectiveDefenseForUnit(resumed.target),before.defense,cls);
+    assert.deepEqual(resumed.target.hpx.lodged,JSON.parse(JSON.stringify(body.lodged)),cls);
   }
 });
 
@@ -147,11 +185,176 @@ test('the paper stays with a corpse through movement, later impulse and Continue
   for(let i=0;i<80;i++)e.worldBodies.advance(1/30);
   assert.ok(e.actorWorld(target).x>start.x+.1);
   assert.equal(JSON.stringify(target.hpx.lodged),anchor);
+  const impulse=JSON.parse(JSON.stringify(e.worldBodies.motionState(target).impulse));
   const {saved}=C.validate({...C.defaults(),saved:JSON.parse(JSON.stringify(b))});
   const resumed=fixture('O06',{saved});
   assert.equal(resumed.target.dead,true);
   assert.equal(JSON.stringify(resumed.target.hpx.lodged),anchor);
-  assert.equal(resumed.e.worldBodies.motionState(resumed.target).impulse,undefined);
+  assert.deepEqual(JSON.parse(JSON.stringify(resumed.e.worldBodies.motionState(resumed.target).impulse)),impulse);
+  assert.deepEqual(resumed.target.hpx.position,target.hpx.position);
+  assert.deepEqual(resumed.target.hpx.velocity,target.hpx.velocity);
+  assert.equal(resumed.b.hpxClock.sequence,b.hpxClock.sequence,'loading the stored receipt cannot deliver a new impulse');
+});
+
+test('six ordinary airborne corpse profiles land and stop with their actual sampled downed hulls',()=>{
+  for(const kind of ['bat','crow','lantern','ghost','resonance','echo']){
+    const {e,b,target}=fixture('A01',{kind,passive:0});
+    e.worldBodies.place(target,{x:4,y:0,z:2},true);
+    target.dead=true;target.hp=0;
+    target.hpx.velocity={x:3,y:0,z:0};
+    const profile=e.worldBodies.profile(target);
+    for(let tick=0;tick<240;tick++)e.worldBodies.advance(1/30);
+    const body=target.hpx;
+    assert.ok(body.ground,kind+' landing');
+    assert.ok(Math.abs(body.position.z)<=.004,kind+' sole contact');
+    assert.ok(Math.hypot(body.velocity.x,body.velocity.y,body.velocity.z)<=.001,kind+' static friction');
+    assert.ok(body.quiet>=.25,kind+' physical sleep');
+    assert.equal(e.worldBodies.profile(target).mass,profile.mass,kind+' corpse mass');
+    const orientation=JSON.parse(JSON.stringify(body.deathPose));
+    e.worldBodies.impulse(target,{x:30,y:-15,z:0},{owner:'hero',skill:'A01'});
+    for(let tick=0;tick<180;tick++)e.worldBodies.advance(1/30);
+    assert.deepEqual(body.deathPose,orientation,kind+' death orientation after later force');
+    assert.ok(Math.hypot(body.velocity.x,body.velocity.y,body.velocity.z)<=.001,kind+' later stop');
+    const {saved}=C.validate({...C.defaults(),saved:JSON.parse(JSON.stringify(b))});
+    assert.ok(saved,kind+' Continue');
+    assert.deepEqual(saved.units.find(u=>u.id===target.id).hpx.deathPose,orientation,kind+' saved orientation');
+  }
+});
+
+test('Continue preserves the HPX motion clock, gait and voluntary takeoff receipt in midair',()=>{
+  const f=fixture('A01',{passive:0});
+  f.e.worldBodies.get(f.owner);
+  for(let tick=0;tick<6;tick++){
+    f.e.walkVector(f.owner,1,0,1/30);
+    f.e.worldBodies.advance(1/30);
+  }
+  assert.ok(f.e.worldBodies.jump(f.owner));
+  for(let tick=0;tick<8;tick++)f.e.worldBodies.advance(1/30);
+  const before=f.e.worldBodies.motionState(f.owner);
+  assert.ok(before.jump&&before.airborne&&!before.forced);
+  assert.ok(before.gait>0);
+  assert.deepEqual(JSON.parse(JSON.stringify(structuredClone(f.b))),JSON.parse(JSON.stringify(f.b)),
+    'persistent receipts remain structured-clone data for prediction');
+  const {saved}=C.validate({...C.defaults(),saved:JSON.parse(JSON.stringify(f.b))});
+  const resumed=fixture('A01',{saved,passive:0});
+  const oldSaved=JSON.parse(JSON.stringify(saved));
+  delete oldSaved.hpxClock;
+  for(const unit of oldSaved.units)if(unit.hpx)delete unit.hpx.motion;
+  const legacy=fixture('A01',{saved:oldSaved,passive:0});
+  const oldMotion=legacy.e.worldBodies.motionState(legacy.owner);
+  assert.ok(oldMotion.legacyVoluntary&&!oldMotion.forced&&oldMotion.airborne);
+  const after=resumed.e.worldBodies.motionState(resumed.owner);
+  assert.equal(after.tick,before.tick,'Continue HPX tick');
+  near(after.time,before.time,1e-12);
+  near(after.gait,before.gait,1e-12);
+  assert.equal(after.forced,false,'a saved voluntary takeoff remains voluntary');
+  const plain=receipt=>{
+    const {epoch,...value}=receipt;
+    return JSON.parse(JSON.stringify(value));
+  };
+  assert.deepEqual(plain(after.jump),plain(before.jump));
+  const expected=[],actual=[],oldFormat=[];
+  for(let tick=0;tick<60;tick++){
+    f.e.worldBodies.advance(1/30);resumed.e.worldBodies.advance(1/30);legacy.e.worldBodies.advance(1/30);
+    expected.push({position:{...f.owner.hpx.position},velocity:{...f.owner.hpx.velocity}});
+    actual.push({position:{...resumed.owner.hpx.position},velocity:{...resumed.owner.hpx.velocity}});
+    oldFormat.push({position:{...legacy.owner.hpx.position},velocity:{...legacy.owner.hpx.velocity}});
+  }
+  assert.deepEqual(actual,expected);
+  assert.deepEqual(oldFormat,expected);
+  assert.deepEqual(plain(resumed.e.worldBodies.motionState(resumed.owner).land),
+    plain(f.e.worldBodies.motionState(f.owner).land));
+});
+
+test('15/30/60 Hz real-rig receivers, culling and Continue preserve physics, receipts and the actual arrow origin',async()=>{
+  const manifest=JSON.parse(await readFile(new URL('../assets/characters3d/manifest.json',import.meta.url),'utf8'));
+  const bytes=await readFile(new URL('../assets/characters3d/seolo.glb',import.meta.url));
+  const model=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+    .parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+  const originalFetch=globalThis.fetch;
+  let library;
+  try{
+    globalThis.fetch=async()=>new Response(JSON.stringify(manifest));
+    library=await loadWorldActors(new URL('https://fixture.invalid/'),null,[]);
+  }finally{globalThis.fetch=originalFetch;}
+  function renderer(){
+    const actors=library.create(new THREE.Group(),{},{});
+    actors.models.set('seolo',{...model,clips:new Map(model.animations.map(clip=>[clip.name,clip]))});
+    return {actors,entry:actors.createEntry({id:'hero'},'seolo')};
+  }
+  const plain=event=>{
+    const {epoch,...data}=event;
+    return JSON.parse(JSON.stringify(data));
+  };
+  function collect(state,events){
+    for(const key of ['jump','takeoff','land','impact','impulse','action']){
+      const event=state[key];
+      if(!event)continue;
+      const data=plain(event);
+      if(events.has(event.sequence))assert.deepEqual(data,events.get(event.sequence));
+      else events.set(event.sequence,data);
+    }
+  }
+  function run(hz,{cull=false,resume=false}={}){
+    let f=fixture('A01',{passive:0}),view=renderer();
+    f.b.units=[f.owner];f.e.worldBodies.get(f.owner);
+    const physics=[],events=new Map(),received=new Map();
+    const projection={forward:(x,y)=>({x,y})};
+    function sample(time,visible){
+      const before=JSON.stringify(f.b),state=f.e.worldBodies.motionState(f.owner),at=f.e.actorWorld(f.owner);
+      collect(state,received);
+      const subject=view.actors.player(f.owner,'seolo',projection,time,false,f.owner.id,null,112.5,
+        {hpx:state,atWorld:at,yaw:Math.PI/2});
+      view.entry.root.position.set(at.x,at.z,at.y);
+      view.entry.root.rotation.y=Math.PI/2;
+      if(visible)view.actors.setPose(view.entry,subject,time);
+      else{view.actors.restorePose(view.entry);view.entry.poseTransition=null;}
+      assert.equal(JSON.stringify(f.b),before,'the actual rig receiver cannot change a battle');
+    }
+    for(let tick=0;tick<=90;tick++){
+      if(tick<8)f.e.walkVector(f.owner,1,0,1/30);
+      if(tick===8)assert.ok(f.e.worldBodies.jump(f.owner));
+      if(tick===55)f.e.worldBodies.impulse(f.owner,{x:45,y:12,z:20},{owner:'hero',skill:'A05',shot:1});
+      f.e.worldBodies.advance(1/30);
+      const state=f.e.worldBodies.motionState(f.owner);
+      collect(state,events);
+      physics.push({position:{...state.position},velocity:{...state.velocity},gait:state.gait,
+        moveLeft:f.owner.moveLeft,hp:f.owner.hp,tick:state.tick,time:state.time});
+      if(resume&&tick===18){
+        const {saved}=C.validate({...C.defaults(),saved:JSON.parse(JSON.stringify(f.b))});
+        assert.ok(saved);
+        view.actors.dispose();view=renderer();
+        f=fixture('A01',{saved,passive:0});
+      }
+      const visible=!cull||tick<16||tick>28;
+      if(hz!==15||tick%2===0)sample(state.time,visible);
+      if(hz===60&&tick<90)sample(state.time+1/60,visible);
+    }
+    assert.deepEqual([...received.values()].sort((a,b)=>a.sequence-b.sequence),
+      [...events.values()].sort((a,b)=>a.sequence-b.sequence),'the rendered receiver observed every actual receipt');
+    const launch=f.e.seoloLaunchState(f.owner,C.SKILLS.A01,0,.6,0,{elevation:25});
+    const anchor=seoloLaunchAnchor(launch),phase=seoloDrawPhase(.6);
+    view.entry.root.rotation.y=Math.atan2(launch.axis.x,launch.axis.y);
+    view.actors.setPose(view.entry,{clip:'Draw',phase,active:true},f.b.hpxClock.time+1,true);
+    const posed=poseSeoloAim(view.entry,{axis:anchor.axis,launch:anchor,weight:seoloAimWeight(phase),
+      pull:.6,release:null,showArrow:true,lock:true});
+    assert.ok(posed.tip.distanceTo(anchor.tip)<.001,'the real rig tip matches the actual HPX launch socket');
+    view.actors.restorePose(view.entry);
+    assert.equal(f.e.fire('A01',0,.6,false,undefined,25),true);
+    const shot=f.b.projectiles.find(p=>p.owner===f.owner.id);
+    assert.deepEqual({x:shot.xyz.x,y:shot.xyz.y,z:shot.xyz.z},launch.xyz);
+    assert.equal(f.events.filter(event=>event.type==='topviewActorLaunch').length,1);
+    const pose=view.entry.poseNodes.map(node=>({name:node.name,p:node.position.toArray(),q:node.quaternion.toArray()}));
+    view.actors.dispose();
+    return {physics,events:[...events.values()].sort((a,b)=>a.sequence-b.sequence),origin:launch.xyz,pose};
+  }
+  const baseline=run(30);
+  for(const hz of [15,30,60])for(const options of [{},{cull:true,resume:true}]){
+    const result=run(hz,options);
+    assert.deepEqual(result,baseline,`${hz} Hz ${JSON.stringify(options)}`);
+    console.log('HPX motion parity',JSON.stringify({hz,...options,ticks:result.physics.length,
+      receipts:result.events.map(({kind,tick,sequence,actorId})=>({kind,tick,sequence,actorId})),origin:result.origin}));
+  }
 });
 
 test('a trap on the lower surface does not reach an actor on a deck at the same XY',()=>{

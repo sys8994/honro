@@ -13,7 +13,7 @@ export {waveReflectionPlan,WAVE_REFLECTION_DECAY,waveReflectionVelocities} from 
 import {passiveTuning} from './passiveBalance';
 import {healed} from './contribution';
 import {triggerOffensiveStake,stakeRanges,tickWorldContainment} from './totemBehavior';
-import {waveArcDimensions,MAGE_AREA_SCALE} from './mageGeometry';
+import {waveArcDimensions,MAGE_AREA_SCALE,STAKE_RANGE_REVISION,thunderGourdRadius} from './mageGeometry';
 import {jucheonBoost} from './combatPassives';
 import type {Battle,Unit,Projectile,Skill,Vec,Profile} from './types';
 import type {Engine,Collision,Prediction} from './engine';
@@ -133,6 +133,7 @@ export function initRedesignCast(e:Engine,s:Skill,u:Unit,actualKiSpent=e.manaCos
  e.b.cast={owner:u.id,skill:s.id,shot:e.b.shot,cost:actualKiSpent,enemyDamage:0};
  if(u.prepared&&u.prepared.expires<e.b.round)delete u.prepared;
  const roots=e.b.projectiles.filter(p=>p.owner===u.id&&p.shot===e.b.shot);
+ for(const p of roots)if(s.branch==='stake')p.stakeRangeRevision=STAKE_RANGE_REVISION;
  for(const p of roots){if(s.mode==='waveBounce'&&!p.worldSkill)p.reflectionVersion=1;if(s.id==='M02'&&!p.xyz)p.fuseAt=iceGourdFuse(u.lastPower);p.apexY=p.y;p.rootDamage=p.damage;if(s.branch==='distance'&&s.id!=='A10'&&u.prepared)p.preparedRank=u.prepared.rank;}
  if(s.branch==='distance'&&s.id!=='A10')delete u.prepared;
  if(s.mode==='prepare'){e.b.projectiles=e.b.projectiles.filter(p=>!roots.includes(p));const rank=u.ranks[s.id]||1;u.prepared={rank,expires:e.b.round+2};u.focus=Math.min(u.maxFocus,u.focus+u.maxFocus*preparedShot(rank).focus);e.fx('ring',u.x,u.y-u.h*.6,'#c8cebf',22,undefined,{targetId:u.id,kind:'prepare',skill:s.id,rank});}
@@ -282,7 +283,7 @@ function gourdBurst(e:Engine,p:Projectile){
    for(const t of targets)if(enemy(p,t))t.slowed={factor:lerpRank(.20,.35,r),expires:e.b.round+1};
   }
  }
- if(p.mode==='gourdThunder'&&!(p.worldFragment&&e.spatialThunder(p,260+10*(r-1),secondary)))for(const t of e.b.units.filter(t=>!t.dead&&e.attackAllows(t,p.owner,{...p,autonomous:true})&&Math.hypot(t.x-p.x,t.y-t.h*.5-p.y)<=260+10*(r-1))){
+ if(p.mode==='gourdThunder'&&!(p.worldFragment&&e.spatialThunder(p,thunderGourdRadius(r),secondary)))for(const t of e.b.units.filter(t=>!t.dead&&e.attackAllows(t,p.owner,{...p,autonomous:true})&&Math.hypot(t.x-p.x,t.y-t.h*.5-p.y)<=thunderGourdRadius(r))){
   e.emit('fx',{name:'lightningBolt',x:p.x,y:p.y,x2:t.x,y2:t.y-t.h*.5,color:'#a8cfff',size:2.8});e.hurt(t,p.damage*.45*secondary,p.owner,false,{...p,secondary:false,autonomous:true},p);
  }
  if(p.mode==='gourdBurst'){p.mode='microEmitter';p.age=0;p.vx=p.vy=0;p.emissions=0;p.fuseAt=undefined;return;}
@@ -309,10 +310,10 @@ function placeStake(e:Engine,p:Projectile,h:Collision){
    const home=ground?{y:owner.y-owner.h*.5}:renewPair?e.contactSurface(owner.x,owner.y-4,owner.y+5):e.surface(owner.x,owner.y-8,owner.y+80);
    if(renewPair&&!home){e.remove(p);return;}
    if(renewPair)b.stakes=b.stakes.filter(s=>!gates.includes(s));
-   if(home)b.stakes.push({attackSide:p.attackSide,damageRoll:p.damageRoll,id:b.nextId++,skill:p.skill,owner:p.owner,side:p.side,x:owner.x,y:home.y,rank:rank(p),damage:0,shot:p.shot,effectBoost:p.effectBoost,expires:b.round+stakeDuration(p.skill,rank(p))});
+   if(home)b.stakes.push({attackSide:p.attackSide,damageRoll:p.damageRoll,id:b.nextId++,skill:p.skill,owner:p.owner,side:p.side,x:owner.x,y:home.y,rank:rank(p),damage:0,shot:p.shot,effectBoost:p.effectBoost,rangeRevision:p.stakeRangeRevision,expires:b.round+stakeDuration(p.skill,rank(p))-(p.stakeRangeRevision===STAKE_RANGE_REVISION?0:1)});
   }else if(gates.length>=2)b.stakes=b.stakes.filter(s=>s.id!==gates[0].id);
  }
- b.stakes.push({attackSide:p.attackSide,damageRoll:p.damageRoll,id:b.nextId++,skill:p.skill,owner:p.owner,side:p.side,x:ground?.x??x,y:floor,xyz:ground?.xyz,normal:ground?.normal,rank:rank(p),damage:p.damage,shot:p.shot,effectBoost:p.effectBoost,expires:b.round+stakeDuration(p.skill,rank(p))});
+ b.stakes.push({attackSide:p.attackSide,damageRoll:p.damageRoll,id:b.nextId++,skill:p.skill,owner:p.owner,side:p.side,x:ground?.x??x,y:floor,xyz:ground?.xyz,normal:ground?.normal,rank:rank(p),damage:p.damage,shot:p.shot,effectBoost:p.effectBoost,rangeRevision:p.stakeRangeRevision,expires:b.round+stakeDuration(p.skill,rank(p))-(p.stakeRangeRevision===STAKE_RANGE_REVISION?0:1)});
  e.fx('spark',ground?.x??x,floor,'#a89b7f',15);e.remove(p);
  if(!e.skillSound('plant',p.owner,p.skill,p.shot))e.emit('sound',{name:'ceramic'});
 }
@@ -534,7 +535,7 @@ export function tickRedesign(e:Engine,dt:number){
  for(const z of [...(b.stakes||[])]){
   if(z.skill==='M09'&&z.authoredPassage===true)continue;
   // Old saves acquire a finite lifetime without consuming their remaining use.
-  z.expires??=b.round+stakeDuration(z.skill,z.rank);
+  z.expires??=b.round+stakeDuration(z.skill,z.rank)-(z.rangeRevision===STAKE_RANGE_REVISION?0:1);
   if(z.expires!==undefined&&b.round>=z.expires){b.stakes=b.stakes!.filter(s=>s.id!==z.id);continue;}
   if(z.skill==='M09')continue;
   const caster=e.unit(z.owner);if(!caster)continue;const boost=(1+passiveTuning(passiveRank(caster,'MP01')).geometry)*(1+(z.effectBoost||0)),ranges=stakeRanges(e,z),trigger=ranges.trigger;
@@ -546,11 +547,11 @@ export function tickRedesign(e:Engine,dt:number){
   if(!z.active&&available.length&&(z.skill==='M10'||z.lastTriggerRound!==b.round)){
    z.lastTriggerRound=b.round;const t=available[0];
    if(z.skill==='M10'){e.skillSound('heal',z.owner,z.skill,z.shot,`${z.id}:${b.round}`);z.usedRounds??={};for(const ally of available){z.usedRounds[ally.id]=b.round;const hpBefore=ally.hp;ally.hp=Math.min(ally.maxHp,ally.hp+ally.maxHp*(.06+.01*z.rank)*boost*(z.equipmentHealScale||1));healed(b,ally,z.owner,hpBefore,z.skill);ally.focus=Math.min(ally.maxFocus,ally.focus+ally.maxFocus*(.07+.01*z.rank)*boost);ally.moveLeft=Math.min(ally.maxMove,ally.moveLeft+ally.maxMove*(.12+.03*z.rank)*boost);e.fx('ring',ally.x,ally.y,'#bfcbb6',35,undefined,{targetId:ally.id,kind:'restore',skill:'M10',rank:z.rank});}}
-   if(z.skill==='M99'){e.skillSound('trigger',z.owner,z.skill,z.shot,`${z.id}:${b.round}`);z.active=true;z.inside=[];z.crossed={};z.budgetTurns={};for(const v of b.units.filter(v=>enemy(z,v)&&(e.spatialStakeDistance(v,z)??Math.hypot(v.x-z.x,v.y-z.y))<220)){e.hurt(v,z.damage,z.owner,false,p,z);z.inside.push(v.id);}}
+   if(z.skill==='M99'){e.skillSound('trigger',z.owner,z.skill,z.shot,`${z.id}:${b.round}`);z.active=true;z.inside=[];z.crossed={};z.budgetTurns={};for(const v of b.units.filter(v=>enemy(z,v)&&(e.spatialStakeDistance(v,z)??Math.hypot(v.x-z.x,v.y-z.y))<ranges.effect)){e.hurt(v,z.damage,z.owner,false,p,z);z.inside.push(v.id);}}
   }
   if(z.active){
    for(const u of b.units.filter(u=>enemy(z,u))){const d=e.spatialStakeDistance(u,z)??Math.hypot(u.x-z.x,u.y-z.y),token=`${b.round}:${b.teamEnds[u.side]}`,was=z.inside!.includes(u.id);
-    if(d<=220){u.slowed={factor:Math.min(.55,.45*boost),expires:b.round};if(!was)z.inside!.push(u.id);z.budgetTurns??={};if(z.budgetTurns[u.id]!==token){z.budgetTurns[u.id]=token;u.moveLeft*=1-Math.min(.45,.35*boost);}}
+    if(d<=ranges.effect){u.slowed={factor:Math.min(.55,.45*boost),expires:b.round};if(!was)z.inside!.push(u.id);z.budgetTurns??={};if(z.budgetTurns[u.id]!==token){z.budgetTurns[u.id]=token;u.moveLeft*=1-Math.min(.45,.35*boost);}}
     else if(was){
      if(e.spatialStakeAbove(u,z)){z.inside!.splice(z.inside!.indexOf(u.id),1);continue;}
      // Leaving is an event: repeated upward impulses would keep this unit airborne forever.
@@ -698,8 +699,8 @@ export function redesignPrediction(e:Engine,u:Unit,s:Skill,angle:number,power:nu
  points.push({x:p.x,y:p.y});
  const reverse=arc&&terrainAtEnd&&!!u.equipmentIds?.includes('itm_da_08'),geometry=arc||bagua||s.mode==='waveTriangle'?skillGeometry(s,r,p.x+(reverse?(contact?.n.x||0)*2:0),p.y+(reverse?(contact?.n.y||0)*2:0),arc?Math.atan2(p.vy,p.vx)+(reverse?Math.PI:0):-rad(angle),power,contacts,origin,geometryBoost(u,s)):undefined;if(reverse&&geometry){geometry.span*=1.2;geometry.x=geometry.impact!.x;geometry.y=geometry.impact!.y;}
  const secondaryPoint=s.id==='M05'?skyStrikePoint(e,{x:p.x,y:p.y},u.id):s.id==='M07'?{x:p.x,y:p.y-20}:undefined;
- const ranges=s.branch==='stake'?stakeRanges(e,{id:0,skill:s.id,owner:u.id,side:u.side,x:p.x,y:p.y,rank:r,damage:0,shot:0,effectBoost:jucheonBoost(u,s)}):undefined;
- return {x:p.x,y:p.y,unit:contact?.unit?.id,terrain:contact?.terrain?.id,terrainAtEnd,points,time,closest,contacts,apex,geometry,secondaryPoint,triggerRadius:ranges&&s.id!=='M09'?ranges.trigger:undefined,secondaryRadius:s.branch==='gourd'?(s.id==='M04'?260+10*(r-1):s.id==='M13'?240:e.effective(s,u).radius):ranges?.effect};
+ const ranges=s.branch==='stake'?stakeRanges(e,{id:0,skill:s.id,owner:u.id,side:u.side,x:p.x,y:p.y,rank:r,damage:0,shot:0,effectBoost:jucheonBoost(u,s),rangeRevision:STAKE_RANGE_REVISION}):undefined;
+ return {x:p.x,y:p.y,unit:contact?.unit?.id,terrain:contact?.terrain?.id,terrainAtEnd,points,time,closest,contacts,apex,geometry,secondaryPoint,triggerRadius:ranges&&s.id!=='M09'?ranges.trigger:undefined,secondaryRadius:s.branch==='gourd'?(s.id==='M04'?thunderGourdRadius(r):s.id==='M13'?240:e.effective(s,u).radius):ranges?.effect};
 }
 
 

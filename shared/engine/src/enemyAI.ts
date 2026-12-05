@@ -4,6 +4,7 @@ import {beastKind,beastReach,beastContact} from './beastMelee';
 import {readyMonsterWarning} from './monsterPatterns';
 import {readyFinaleWarning} from './act4WarningQueue';
 import {cleanupDestinationAllowed} from './act4CleanupRoutes';
+import {movementBudget} from './balance';
 import type {Engine} from './engine';
 import type {Unit,Skill,Vec,Terrain,AIMovePlan} from './types';
 import {SKILLS} from './data';
@@ -39,7 +40,7 @@ export function* rankEnemyQueueSteps(e:Engine,units:Unit[]):Generator<void,Enemy
     for(const turn of [0,-Math.PI/4,Math.PI/4]){const p={x:unit.x+Math.cos(angle+turn)*budget,y:unit.y+Math.sin(angle+turn)*budget};if(budget>=24&&routeGuardAllows(e,unit,p)&&flightLeg(e,unit,p)&&Math.hypot(p.x-target.x,p.y-target.y)<distance-24){tier=1;break;}yield;}
    }else if(!unit.fixed&&e.grounded(unit)){
     const poses=candidates(e,unit,target).filter(p=>Math.hypot(p.x-target.x,p.y-target.y)<distance-24||p.y<unit.y-45&&Math.abs(p.x-target.x)<=Math.abs(unit.x-target.x)+40).slice(0,4);
-    for(const p of poses){if(yield* traceTravelSteps(e,unit,unit,p,Math.min(610,unit.moveLeft))){tier=1;break;}}
+    for(const p of poses){if(yield* traceTravelSteps(e,unit,unit,p,Math.min(movementBudget(610),unit.moveLeft))){tier=1;break;}}
    }
   }}
   rows.push({unit,tier,distance,band:Math.floor(distance/240)});yield;
@@ -66,7 +67,7 @@ function* queueShotReadySteps(e:Engine,u:Unit,target:Unit):Generator<void,boolea
  return false;
 }
 
-export const FLY_MOVE_BUDGET=280;
+export const FLY_MOVE_BUDGET=movementBudget(280);
 export function flyingEnemy(u:Unit){return u.side===1&&u.fixed&&!u.groundedSentry&&['bat','crow','lantern'].includes((u as any).honroType);}
 // Only the authored alternative-exit guards defend this local territory.
 // This limits voluntary pursuit, never the player's knockback or projectiles.
@@ -209,7 +210,7 @@ export function planWaitingFlights(e:Engine){
  for(const u of b.units){
   if(e.smallRoostHolding(u)||u.honroMonsterWindup||u.honroMonsterState?.mergedInto||u.honroMonsterState?.attachedTo)continue;
   if(!flyingEnemy(u)||u.boss||u.dead||u.hp<=0||u.summonFloating||u.summoned||u.enthrall||u.eaterCapturedBy||u.carriedBy!==undefined||u.aiMove||b.queue.includes(u.id)||(u.stun||0)>0||u.stunnedRound===b.round)continue;
-  const target=eligible.has(u.id)?targetFor(e,u):undefined,budget=Math.min(u.moveLeft,96);if(budget<2)continue;
+  const target=eligible.has(u.id)?targetFor(e,u):undefined,budget=Math.min(u.moveLeft,movementBudget(96));if(budget<2)continue;
   if(!flightClear(e,u,u)){const escape=finishPlanning(planFlightEscape(e,u,target||u,Math.min(192,u.moveLeft)));if(escape)u.aiMove={...escape,waitingFlight:true};continue;}
   let goal:Vec|undefined;
   if(target&&Math.hypot(u.x-target.x,u.y-target.y)>preferredRange(u)[1]+90){
@@ -511,7 +512,7 @@ function* shotOpportunity(e:Engine,u:Unit,target:Unit,p:Vec):Generator<void,numb
 function* planLuredMove(e:Engine,u:Unit,target:Unit,z:NonNullable<ReturnType<typeof lureStakeFor>>):Generator<void,AIMovePlan|undefined,unknown>{
  const boost=stakeBoost(e,z);if(stakeContact(z,u,boost,!!(e.b as any).honroTopview)||u.moveLeft<5)return;
  const flying=flyingEnemy(u);if(!flying&&(u.fixed||!e.grounded(u)))return;
- const budget=Math.min(u.moveLeft,(130+15*(z.rank-1))*boost,flying?FLY_MOVE_BUDGET:610);
+ const budget=Math.min(u.moveLeft,movementBudget((130+15*(z.rank-1))*boost),flying?FLY_MOVE_BUDGET:movementBudget(610));
  const goal={x:z.x,y:flying?z.y-10:z.y},dx=goal.x-u.x,dy=goal.y-u.y,d=Math.hypot(dx,dy);
  if(flying&&!flightClear(e,u,u)){const escape=yield* planFlightEscape(e,u,target,budget,true);if(escape)escape.lureStakeId=z.id;return escape;}
  const travel=Math.min(d,budget);
@@ -546,7 +547,7 @@ export function* planEnemyMoveSteps(e:Engine,u:Unit,target:Unit,attackFailed=fal
  const lure=lureStakeFor(e,u);if(lure)return yield* planLuredMove(e,u,target,lure);
  if(flyingEnemy(u))return yield* planFlight(e,u,target,attackFailed);
  if(u.fixed||u.dead||u.moveLeft<35||!e.grounded(u))return;
- const budget=Math.min(u.moveLeft,610),start={x:u.x,y:u.y},poses=candidates(e,u,target);screenBudget=160;
+ const budget=Math.min(u.moveLeft,movementBudget(610)),start={x:u.x,y:u.y},poses=candidates(e,u,target);screenBudget=160;
  const reachable:Stance[]=[];
  for(const p of poses){const leg=yield* traceTravelSteps(e,u,start,p,budget);if(leg)reachable.push({...p,cost:leg.cost,path:[{...p,jump:leg.jump,...(leg.jumpX!==undefined?{jumpX:leg.jumpX}:{})}],score:positionScore(e,u,target,p)-leg.cost*.025});yield;
   // Candidates already have tactical priority. Three reachable alternatives are
@@ -652,6 +653,6 @@ export function* chooseEnemyShotSteps(e:Engine,u:Unit,target:Unit,skills:Skill[]
 }
 /** Diagnostics for tests/enemy-ai-scene.mjs: candidate stances with range and lane scores. */
 export function debugMoveOptions(e:Engine,u:Unit,target:Unit){
- return candidates(e,u,target).map(p=>({x:Math.round(p.x),y:Math.round(p.y),position:Math.round(positionScore(e,u,target,p)),lane:Math.round(finishPlanning(shotOpportunity(e,u,target,p))),reach:!!traceTravel(e,u,u,p,Math.min(u.moveLeft,610))}));
+ return candidates(e,u,target).map(p=>({x:Math.round(p.x),y:Math.round(p.y),position:Math.round(positionScore(e,u,target,p)),lane:Math.round(finishPlanning(shotOpportunity(e,u,target,p))),reach:!!traceTravel(e,u,u,p,Math.min(u.moveLeft,movementBudget(610)))}));
 }
 

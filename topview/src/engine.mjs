@@ -2,18 +2,22 @@ import {previewFlight} from './flight.mjs';
 import {center} from './terrain.mjs';
 import {direction,steerHeading,preciseTurnRate} from './space.mjs';
 import {strikeVolume,sweptTorso,bowPlane} from './body.mjs';
+import {partyIdentity} from './actor-geometry.mjs';
+import {migrateMovementBudget} from '../../shared/engine/src/movementBudget.mjs';
 const flying=u=>!!globalThis.HonroWorld.archetypes[u.honroVariant||u.honroType]?.flying;
 // A playable hero walks 1.5 ground units per native movement unit (15 per HUD point).
 // Keep existing budgets, refunds, reductions and saved fractions in canonical units.
-const strideFactor=u=>u.side===0&&!u.summoned?1.5:1;
+const strideFactor=u=>u.side===0&&!u.summoned&&!u.enthrall&&!u.honroAlly&&!u.honroCivilian&&partyIdentity(u)?1.5:1;
 const angleTo=(a,z)=>Math.atan2(a.y-z.y,z.x-a.x)*180/Math.PI;
 const padAimRate=105*Math.PI/180;
 const keyboardWalkTurnRate=18;
 const yeonmokSightMeters=41,yeonmokPursuitMeters=46;
 export function spatialEngine(C,space,projection,world) {
+  const legacyMovement=typeof C.migrateMovementBudget!=='function';
   const GroundEngine=class GroundEngine extends C.Engine {
     constructor(...args){
       super(...args);
+      for(const unit of this.b.units)migrateMovementBudget(unit);
       // A pre-fix mid-rush save has no endpoint. Recover its paid launch and
       // elapsed travel, without recasting, charging resources or applying damage.
       for(const p of this.b.projectiles){
@@ -51,7 +55,27 @@ export function spatialEngine(C,space,projection,world) {
         Math.min(t.radius+r,Math.hypot(origin.x-t.x,origin.y-t.y))-.00001);
     }
     walkRoute(u,to,searchRadius=Infinity){
-      const route=space.route(this.walkOrigin(u),to,u.r,flying(u),searchRadius,this.walkOccupancy(u),this.walkClearance?.(u));
+      const steps=this.walkRouteSteps(u,to,searchRadius);
+      let next=steps.next();
+      while(!next.done)next=steps.next();
+      return next.value;
+    }
+    *walkRouteSteps(u,to,searchRadius=Infinity,maxVisited=Infinity){
+      const clearance={...this.walkClearance?.(u),maxVisited,allowPartial:Number.isFinite(maxVisited)};
+      const from=this.walkOrigin(u),occupied=this.walkOccupancy(u);
+      this.walkRouteReceipts??=new WeakMap();this.walkRouteReceipts.delete(u);
+      let route;
+      if(world?.cte&&!flying(u)&&space.planSteps){
+        const plan=yield* space.planSteps(from,to,u.r,searchRadius,occupied,clearance);
+        route=plan.points;
+        this.walkRouteReceipts.set(u,{partial:!!plan.partial});
+        if(Number.isFinite(maxVisited))this.emit('enemyRoute',{actor:u.id,from:{...from},to:{...to},maxVisited,
+          reason:plan.limited?'search-limited':route.length?'ready':'unreachable',partial:!!plan.partial,
+          points:route.length,end:route.length?{...route.at(-1)}:null});
+      }else{
+        const args=[from,to,u.r,flying(u),searchRadius,occupied,clearance];
+        route=space.routeSteps?yield* space.routeSteps(...args):space.route(...args);
+      }
       if(route.length||!(u.side===1||u.honroAlly||u.summoned)||!this.worldBodies)return route;
       const landing=this.worldBodies.safeDrop(u,to)??this.worldBodies.safeHop(u,to);
       return landing?[landing]:route;
@@ -113,7 +137,7 @@ export function spatialEngine(C,space,projection,world) {
       const gates=(this.b.stakes||[]).filter(g=>g.skill==='M09'&&g.side===u.side&&(g.expires??Infinity)>this.b.round);
       if(gates.length!==2)return;
       const d=g=>Math.hypot(u.x-g.x,center(u).y-g.y);
-      return gates.filter(g=>d(g)<=C.GATE_ACTIVATION_RADIUS).sort((a,b)=>d(a)-d(b))[0];
+      return gates.filter(g=>d(g)<=(C.gateActivationRadius?.(g)??C.GATE_ACTIVATION_RADIUS)).sort((a,b)=>d(a)-d(b))[0];
     }
     gateResolution(u=this.active){
       const from=this.gateCandidate();
@@ -257,20 +281,93 @@ export function spatialEngine(C,space,projection,world) {
       const a=this.walkOrigin(u);let path=u.tvPath;
       if(!path?.length){path=this.walkRoute(u,to);u.tvPath=path;}
       const g=path[0];if(!g)return false;
-      if(g.hpxJump)return this.worldBodies.jump(u,g.hpxJump);
       const d=Math.hypot(g.x-a.x,g.y-a.y);
-      if(!g.surfaceId){
-        if(d<=3){path.shift();return true;}
-        const moved=this.walkVector(u,g.x-a.x,g.y-a.y,Math.min(dt,d/u.walkSpeed));
-        if(moved<.01||d-moved<3)path.shift();
-        return moved>.01;
+      const motion=this.worldBodies?.motionState?.(u);
+      const onGoalSupport=!g.surfaceId||g.surfaceId===a.surfaceId&&(!motion||motion.ground?.surfaceId===g.surfaceId);
+      const prior=this.walkProgress?.get(u),previous=prior?.goal===g&&prior.position;
+      const dx=previous?a.x-previous.x:0,dy=previous?a.y-previous.y:0;
+      const fraction=previous?Math.max(0,Math.min(1,((g.x-previous.x)*dx+(g.y-previous.y)*dy)/(dx*dx+dy*dy||1))):0;
+      const crossed=previous&&(!motion||motion.tick===prior.tick+1)&&prior.support===a.surfaceId&&
+        Math.hypot(g.x-previous.x-dx*fraction,g.y-previous.y-dy*fraction)<=3;
+      if((d<=3||crossed)&&onGoalSupport){
+        path.shift();
+        this.walkProgress?.delete(u);
+        return true;
       }
-      const onGoalSupport=()=>g.surfaceId===this.walkOrigin(u).surfaceId;
-      if(d<=3&&onGoalSupport()){path.shift();return true;}
+      if(g.hpxJump&&!u.jumping){
+        const launched=this.worldBodies.jump(u,g.hpxJump);
+        if(launched)delete g.hpxJump;
+        return launched;
+      }
+      if(this.worldBodies){
+        this.walkProgress??=new WeakMap();
+        const scale=this.combat3d?.scale??1;
+        let progress=this.walkProgress.get(u);
+        if(progress?.goal!==g){progress={goal:g,best:d,idle:0};this.walkProgress.set(u,progress);}
+        progress.position={x:a.x,y:a.y};progress.support=motion?.ground?.surfaceId??a.surfaceId;progress.tick=motion?.tick;
+        const command=motion?.command;
+        const commanded=command&&command.tick===motion.tick;
+        if(d<progress.best-.015*scale){progress.best=d;progress.idle=0;}
+        else if(commanded)progress.idle+=dt;
+        const blocked=commanded&&command.blocked>=.45;
+        if(!u.jumping&&(progress.idle>.5||blocked)){
+          delete u.tvPath;
+          this.walkProgress.delete(u);
+          this.worldBodies.cancelMotion?.(u);
+          this.emit('enemyMove',{actor:u.id,reason:'blocked',remaining:d/scale,command});
+          return false;
+        }
+        // HPX returns a queued distance. Only its next committed foot/support can finish this waypoint.
+        const queued=this.walkVector(u,g.x-a.x,g.y-a.y,dt,g);
+        if(queued>.01)return true;
+        delete u.tvPath;
+        this.worldBodies.cancelMotion?.(u);
+        return false;
+      }
       const moved=this.walkVector(u,g.x-a.x,g.y-a.y,Math.min(dt,d/u.walkSpeed),g);
-      if(d-moved<3&&onGoalSupport())path.shift();
+      const at=this.walkOrigin(u);
+      if(Math.hypot(g.x-at.x,g.y-at.y)<=3&&(!g.surfaceId||g.surfaceId===at.surfaceId))path.shift();
       else if(moved<.01)delete u.tvPath;
       return moved>.01;
+    }
+    observeEnemyDecision(dt){
+      const b=this.b,u=this.active;
+      if(!this.worldBodies||b.phase!=='enemy'||b.side!==1||!u||u.dead||u.acted){
+        this.enemyDecision=null;
+        return;
+      }
+      const motion=this.worldBodies.motionState(u),at=motion?.position??this.actorWorld(u);
+      let progress=this.enemyDecision;
+      if(progress?.actor!==u||progress.round!==b.round||progress.shot!==b.shot){
+        progress={actor:u,round:b.round,shot:b.shot,position:{...at},idle:0,elapsed:0};
+        this.enemyDecision=progress;
+      }
+      progress.elapsed+=dt;
+      const waypoint=u.tvPath?.[0]??u.aiMove?.path[u.aiMove.index];
+      const scale=this.combat3d.scale;
+      const distance=waypoint?Math.hypot(waypoint.x-u.x,waypoint.y-(u.tvPath?.length?u.y-u.h*.5:u.y)):0;
+      const routeAdvanced=waypoint&&progress.goal===waypoint&&progress.distance-distance>=.08*scale;
+      const rate=motion?.velocity?Math.hypot(motion.velocity.x,motion.velocity.y,motion.velocity.z):0;
+      const physicalTravel=(motion?.airborne||motion?.forced&&rate>=.35)&&
+        Math.hypot(at.x-progress.position.x,at.y-progress.position.y,at.z-progress.position.z)>=.08;
+      const advanced=routeAdvanced||physicalTravel;
+      if(progress.goal!==waypoint){progress.goal=waypoint;progress.distance=distance;}
+      if(advanced){
+        progress.position={...at};progress.distance=distance;progress.idle=0;
+      }else progress.idle+=dt;
+      // Committed attacks use flight/summon/review and leave this decision guard.
+      // A leftover projectile or warning from another action cannot keep this actor planning forever.
+      if(progress.idle+1e-9<5)return;
+      const receipt={actor:u.id,round:b.round,elapsed:progress.elapsed,idle:progress.idle,
+        position:{...at},moveLeft:u.moveLeft,command:motion?.command,reason:'no-progress'};
+      delete u.aiAim;delete u.aiMove;delete u.moveTarget;delete u.tvPath;
+      this.worldAttackPlan=null;
+      this.worldBodies.cancelMotion?.(u);
+      this.walkProgress?.delete(u);
+      u.intent='진행 불가 · 경계';
+      this.emit('enemyStall',receipt);
+      this.enemyDecision=null;
+      this.finishAction();
     }
     integrateBody(u,dt){
       if(Math.hypot(u.vx||0,u.vy||0)<2){u.vx=u.vy=0;u.jumping=false;return false;}
@@ -283,6 +380,8 @@ export function spatialEngine(C,space,projection,world) {
       u.x=z.x;u.y=z.y+u.h*.5;u.jumping=false;return true;
     }
     tick(dt=this.simulationStep??C.STEP){
+      if(legacyMovement)for(const unit of this.b.units)migrateMovementBudget(unit);
+      this.aiClock=(this.aiClock??0)+dt;
       const product=globalThis.HonroTopview,app=globalThis.HonroApp;
       if(app?.engine===this){const turn=this.b.round+'|'+this.b.active;
         if(this.controlTurn!==undefined&&this.controlTurn!==turn)app.cancelInput({keepPan:this.b.side===0&&this.b.phase==='aim'});this.controlTurn=turn;
@@ -313,6 +412,7 @@ export function spatialEngine(C,space,projection,world) {
         this.keyboardWalker=walking?u:null;
       }else this.keyboardWalker=null;
       super.tick(dt);
+      this.observeEnemyDecision(dt);
     }
     bestShot(u,s,target){
       const a=this.damageAim(u),t=this.damageAim(target),base=angleTo(a,t);let best=null;
@@ -328,7 +428,10 @@ export function spatialEngine(C,space,projection,world) {
       const a=this.aimWorld(u),b=this.aimWorld(target),angle=angleTo(a,b);
       const beast=skill.mode.startsWith('beast');
       const range=beast?u.r+target.r+C.beastReach(u)+Math.min(u.moveLeft,C.beastTravelCap(u)):C.meleeRange(u,skill,.7);
-      const contact=beast?this.grounded(u)&&Math.hypot(u.x-target.x,center(u).y-center(target).y)<=range&&
+      const gap=beast?this.spatialBeastGap?.(u,target):undefined;
+      const contact=beast?this.grounded(u)&&(gap===undefined?
+        Math.hypot(u.x-target.x,center(u).y-center(target).y)<=range:
+        gap<=C.beastReach(u)+Math.min(u.moveLeft,C.beastTravelCap(u)))&&
         C.beastLaneClear(this,u,target):Number.isFinite(range)&&range>0&&
         this.spatialMeleeContact(u,target,range,-angle*Math.PI/180,C.meleeSpan(u,skill,.7));
       return contact&&this.spatialMeleeAllows(u,target)?{angle,power:.7}:null;
@@ -353,22 +456,37 @@ export function spatialEngine(C,space,projection,world) {
         ||moved(saved.origin,now.origin)||moved(saved.aim,now.aim);
     }
     beginWorldEnemyMove(u,target,range,reposition){
+      const steps=this.beginWorldEnemyMoveSteps(u,target,range,reposition);
+      let next=steps.next();
+      while(!next.done)next=steps.next();
+      return next.value;
+    }
+    *beginWorldEnemyMoveSteps(u,target,range,reposition){
       if(u.moveLeft<=3||u.fixed&&!C.flyingEnemy(u))return false;
       const a=this.actorWorld(u),b=this.actorWorld(target),dx=b.x-a.x,dy=b.y-a.y;
       const distance=Math.hypot(dx,dy),scale=this.combat3d.scale;
       if(distance<.01)return false;
+      if(C.beastKind(u)&&this.spatialBeastGap){
+        this.face(u,dx,dy);
+        // A quadruped's front capsule can reach its target before its legacy root radius.
+        range=Math.max(range,distance-this.spatialBeastGap(u,target)/scale+.015);
+      }
       const budget=u.moveLeft/scale;
       const travel=Math.min(budget,Math.max(0,distance-range));
       const offset=reposition&&travel<.24?Math.min(budget*.75,.7)*(u.id.length%2?1:-1):0;
       const step=travel/distance;
       const goal=this.combat3d.toLegacy({x:a.x+dx*step-dy/distance*offset,y:a.y+dy*step+dx/distance*offset,z:a.z},true);
       if(!C.routeGuardAllows(this,u,{x:goal.x,y:goal.y+u.h*.5}))return false;
-      u.tvPath=this.walkRoute(u,goal,u.moveLeft+2*space.cell);
-      if(!u.tvPath?.length&&this.b.tvCteCampaign&&this.b.honroStage===1&&!flying(u)&&travel>.5){
+      u.tvPath=yield* this.walkRouteSteps(u,goal,u.moveLeft+2*space.cell,48);
+      if(!u.tvPath?.length&&this.b.tvCteCampaign&&!flying(u)&&travel>.5){
         const reach=Math.min(travel,1.7)/distance;
-        const local=this.combat3d.toLegacy({x:a.x+dx*reach,y:a.y+dy*reach,z:a.z},true);
-        if(C.routeGuardAllows(this,u,{x:local.x,y:local.y+u.h*.5}))
-          u.tvPath=this.walkRoute(u,local,u.moveLeft+2*space.cell);
+        for(const side of [0,.45,-.45]){
+          const local=this.combat3d.toLegacy({x:a.x+dx*reach-dy/distance*side,
+            y:a.y+dy*reach+dx/distance*side,z:a.z},true);
+          if(C.routeGuardAllows(this,u,{x:local.x,y:local.y+u.h*.5}))
+            u.tvPath=yield* this.walkRouteSteps(u,local,u.moveLeft+2*space.cell,16);
+          if(u.tvPath?.length)break;
+        }
       }
       return !!u.tvPath?.length;
     }
@@ -382,6 +500,11 @@ export function spatialEngine(C,space,projection,world) {
         u.intent='길목 경계';
         this.finishAction();
       };
+      const move=(range,reposition,continuing=false)=>{
+        plan.phase='route';plan.moveTarget=t;plan.moveRange=range;plan.moveReposition=reposition;
+        if(!continuing)plan.routeSegments=0;
+        plan.moveSteps=this.beginWorldEnemyMoveSteps(u,t,range,reposition);
+      };
       const first=available.length?(b.round+u.id.length)%available.length:0;
       const skills=available.slice(first).concat(available.slice(0,first)).slice(0,2);
       const meleeOnly=skills.length>0&&skills.every(s=>s.mode.startsWith('beast'));
@@ -389,11 +512,27 @@ export function spatialEngine(C,space,projection,world) {
       if(plan.phase==='approach'){
         const a=this.actorWorld(u),z=this.actorWorld(t);
         plan.phase='aim';
-        if(Math.hypot(a.x-z.x,a.y-z.y)>range&&this.beginWorldEnemyMove(u,t,range,false))plan.phase='move';
+        if(Math.hypot(a.x-z.x,a.y-z.y)>range)move(range,false);
+      }
+      if(plan.phase==='route'){
+        if(plan.moveTarget!==t){
+          if(++plan.restarts>2)return end();
+          move(plan.moveRange,plan.moveReposition);
+        }
+        const result=this.continuePlanning(plan.moveSteps);
+        if(!result)return;
+        plan.moveSteps=null;
+        plan.partial=!!this.walkRouteReceipts?.get(u)?.partial;
+        plan.phase=result.value?'move':'aim';
       }
       if(plan.phase==='move'){
         if(u.jumping){u.intent='턱 넘기';return;}
-        if(u.moveLeft>3&&u.tvPath?.length&&this.travelToward(u,u.tvPath.at(-1),this.simulationStep)){u.intent='사선 찾기';return;}
+        if(!u.honroMonsterPattern&&meleeOnly&&skills.some(skill=>this.worldMeleeAim(u,skill,t))){
+          delete u.tvPath;this.worldBodies.cancelMotion(u);plan.partial=false;
+        }else if(u.moveLeft>3&&u.tvPath?.length){
+          if(this.travelToward(u,u.tvPath.at(-1),this.simulationStep)){u.intent='사선 찾기';return;}
+          plan.partial=false;
+        }
         delete u.tvPath;
         plan.phase='aim';
       }
@@ -439,10 +578,13 @@ export function spatialEngine(C,space,projection,world) {
         this.emit('change');
         return;
       }
+      if(plan.partial&&plan.routeSegments<3&&u.moveLeft>3&&plan.probes<5){
+        plan.routeSegments++;move(plan.moveRange,plan.moveReposition,true);return;
+      }
       if(!plan.repositions&&plan.probes<5){
         plan.repositions++;
         const retryRange=meleeOnly?(u.r+t.r)/this.combat3d.scale:range;
-        if(this.beginWorldEnemyMove(u,t,retryRange,true)){plan.phase='move';return;}
+        move(retryRange,true);return;
       }
       end();
     }

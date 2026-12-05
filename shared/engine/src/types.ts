@@ -29,6 +29,7 @@ export interface Skill {
     capstone?: boolean;
     branch?: string;
     enemyOnly?: boolean;
+    damageSpread?: number;
     legacyId?: string;
     passive?: boolean;
     ultimate?: boolean;
@@ -152,6 +153,8 @@ export interface AIMovePlan {
     intent:string;
 }
 export interface Unit {
+    /** Authored character identity, independent of current team or profession. */
+    partyKind?: 'seolo'|'damheo'|'hwigyeom'|'sodan';
     honroMonsterSpecies?:string;
     honroMonsterGroup?:string;
     honroMonsterPattern?:MonsterPatternKind;
@@ -301,6 +304,7 @@ export interface Unit {
     acted: boolean;
     moveLeft: number;
     maxMove: number;
+    movementBudgetRevision?: 1;
     walkSpeed: number;
     moveTarget?: number;
     angle: number;
@@ -343,7 +347,10 @@ export interface Projectile extends DamageOrigin {
     visualPassiveRank?:number;
     visualEnvironment?:string;
     xyz?: WorldFlight;
-    worldSkill?: {kind:'ricochet';ground:number;distance:number;travelled:number;vertices:WorldPoint[]}
+    worldSkill?: {kind:'ricochet';version?:1;ground:number;distance:number;travelled:number;vertices:WorldPoint[]}
+      | {kind:'ricochet';version:2;reflectionCount:number;distance:number;travelled:number;elapsed:number;
+          vertices:WorldPoint[];samples:WorldPoint[];
+          reflections:{point:WorldPoint;normal:WorldPoint;time:number;incoming:WorldPoint;outgoing:WorldPoint;surface?:string|number}[]}
       | {kind:'tetra';heading:number;splitAt:number;split?:WorldPoint;children?:((WorldPoint&{vx:number;vy:number;vz:number;landed?:true})[])};
     worldWave?: {heading:number};
     worldConverge?: true;
@@ -367,6 +374,7 @@ export interface Projectile extends DamageOrigin {
     waterfallTouched?: boolean;
     /** Versioned immutable root budget; child age resets never replenish it. */
     rangeRevision?: 1;
+    stakeRangeRevision?: 2;
     planar?: {mode:string;seconds:number;arcSeconds?:number;arcStart?:number;goal:Vec;lob:boolean;stop:number;hit?:string;response?:string;terminal?:string;visual?:string;precision?:number};
     flightRange?: {x:number;y:number;distance?:number;seconds?:number;rush?:number};
     flightAge?: number;
@@ -515,8 +523,9 @@ export interface Battle {
     practiceCombat?: boolean;
     skillRevision?: number;
     cast?: {owner:string;skill:string;shot:number;cost:number;enemyDamage:number;refunded?:boolean};
-    stakes?: (DamageOrigin & {xyz?:WorldPoint;normal?:WorldPoint;equipmentHealScale?:number;effectBoost?:number;id:number;skill:string;owner:string;side:Side;x:number;y:number;rank:number;damage:number;shot:number;active?:boolean;expires?:number;authoredPassage?:true;lastTriggerRound?:number;usedRounds?:Record<string,number>;inside?:string[];crossed?:Record<string,string>;budgetTurns?:Record<string,string>})[];
+    stakes?: (DamageOrigin & {xyz?:WorldPoint;normal?:WorldPoint;equipmentHealScale?:number;effectBoost?:number;rangeRevision?:2;id:number;skill:string;owner:string;side:Side;x:number;y:number;rank:number;damage:number;shot:number;active?:boolean;expires?:number;authoredPassage?:true;lastTriggerRound?:number;usedRounds?:Record<string,number>;inside?:string[];crossed?:Record<string,string>;budgetTurns?:Record<string,string>})[];
     physics?:PhysicsEnvironment;
+    hpxClock?:{version:1;time:number;tick:number;sequence:number};
     summonTurn?:{queue:string[];index:number;stage:'approach'|'attack'|'wait';elapsed:number;hold:number;start?:Vec;destination?:Vec;targetId?:string;returnActive:string;practice:boolean;afterActor?:boolean;visualReview?:boolean};
     occultTraps?: (DamageOrigin & {visualRank?:number;worldAnchor?:WorldPoint;worldNormal?:WorldPoint;x:number;y:number;autonomous?:boolean;id:number;owner:string;skill:string;rank:number;damage:number;expires:number})[];
     lodgedTerrain?: {attachment:LodgedCharm;xyz:WorldPoint}[];

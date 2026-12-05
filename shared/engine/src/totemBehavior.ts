@@ -6,18 +6,20 @@ import {passiveRank} from './progression';
 import {clamp} from './math';
 import {SKILLS} from './data';
 import {passiveTuning} from './passiveBalance';
-import {shatterStakeDimensions} from './mageGeometry';
-import {GATE_ACTIVATION_RADIUS} from './gateTravel';
+import {shatterStakeDimensions,stakeRadius} from './mageGeometry';
+import {gateActivationRadius} from './gateTravel';
 type Stake=NonNullable<Battle['stakes']>[number];
 const hostile=(z:Stake,u:Unit)=>!u.dead&&u.side!==z.side&&u.side!==2;
 export function stakeBoost(e:Engine,z:Stake){const caster=e.unit(z.owner);return caster?(1+passiveTuning(passiveRank(caster,'MP01')).geometry/3)*(1+(z.effectBoost||0)):1;}
-export function stakeContact(z:Stake,u:Unit,boost:number,planar=false){return Math.min(planar?Infinity:Math.hypot(u.x-z.x,u.y-z.y),Math.hypot(u.x-z.x,u.y-u.h*.5-z.y))<(z.skill==='M07'?shatterStakeDimensions(z.rank).trigger:45)*Math.min(1.25,boost)+u.r;}
+export function stakeContact(z:Stake,u:Unit,boost:number,planar=false){return Math.min(planar?Infinity:Math.hypot(u.x-z.x,u.y-z.y),Math.hypot(u.x-z.x,u.y-u.h*.5-z.y))<stakeRadius((z.skill==='M07'?shatterStakeDimensions(z.rank).trigger:45)*Math.min(1.25,boost),z)+u.r;}
 export function stakeRanges(e:Engine,z:Stake){
  const caster=e.unit(z.owner),boost=caster?(1+passiveTuning(passiveRank(caster,'MP01')).geometry)*(1+(z.effectBoost||0)):1;
  const shatter=shatterStakeDimensions(z.rank);
- return {trigger:z.skill==='M09'?GATE_ACTIVATION_RADIUS:(z.skill==='M07'?shatter.trigger:45)*Math.min(1.25,boost),effect:z.skill==='M07'?shatter.effect:z.skill==='M08'?lureRadius(e,z):z.skill==='M99'?220:z.skill==='M09'?GATE_ACTIVATION_RADIUS:45*Math.min(1.25,boost)};
+ const trigger=z.skill==='M09'?gateActivationRadius(z):stakeRadius((z.skill==='M07'?shatter.trigger:45)*Math.min(1.25,boost),z);
+ const effect=z.skill==='M07'?stakeRadius(shatter.effect,z):z.skill==='M08'?lureRadius(e,z):z.skill==='M99'?stakeRadius(220,z):z.skill==='M09'?gateActivationRadius(z):stakeRadius(45*Math.min(1.25,boost),z);
+ return {trigger,effect};
 }
-export function lureRadius(e:Engine,z:Stake){return (260+15*(z.rank-1))*stakeBoost(e,z);}
+export function lureRadius(e:Engine,z:Stake){return stakeRadius((260+15*(z.rank-1))*stakeBoost(e,z),z);}
 export function lureStakeFor(e:Engine,u:Unit){
  if(u.dead||u.hp<=0||u.eaterCapturedBy||u.carriedBy!==undefined||u.summoned||u.boss||u.stunnedRound===e.b.round||(u.stun||0)>0||u.side!==1||e.b.side!==u.side||u.fixed&&!['bat','crow','lantern'].includes((u as any).honroType))return undefined;
  let closest:Stake|undefined,best=Infinity;
@@ -93,8 +95,8 @@ export function tickWorldContainment(e:Engine,z:Stake,p:Projectile,boost:number,
   }else if(was&&crossed[u.id]!==token){
    crossed[u.id]=token;
    e.skillSound('trigger',z.owner,z.skill,z.shot,String(z.id)+':'+token);
-   e.hurt(u,z.damage*22/35,z.owner,false,p,z);
-   if(!u.boss&&!u.fixed){e.spatialContainmentImpulse(u,z);u.moveLeft=0;}
+   const contact=e.hurt(u,z.damage*22/35,z.owner,false,p,z);
+   if(!u.boss&&!u.fixed){if(contact)e.spatialContainmentImpulse(u,z,contact);u.moveLeft=0;}
    else u.breaks=Math.max(1,u.breaks);
   }
  }

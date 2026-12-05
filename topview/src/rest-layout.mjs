@@ -3,14 +3,38 @@ import {tavernSeatPose} from './cutscene-poses.mjs';
 import {compileTavernV4,resolveTavernV4} from './tavern-v4-route.mjs';
 
 export const restObjectHeight={campfire:.44,practice:.76,departure:1.02};
+export const restActorSlots={archer:[2.4,.55],mage:[.8,1.05],occultist:[-.8,1.15],knight:[-2.4,.45]};
 export const restMarkerHeight=(rest,role)=>rest.departure&&role==='departure' ? .80 : restObjectHeight[role];
 export const restFov=(aspect,zoom=1,minimum=.28)=>2*Math.atan(Math.max(minimum,.328/aspect)/zoom)*180/Math.PI;
 export const authoredRestFov=(pose,aspect,zoom=1,minimum=.28)=>pose?.fov?
   2*Math.atan(Math.tan(pose.fov*Math.PI/360)/zoom)*180/Math.PI:restFov(aspect,zoom,minimum);
 
+export function restCameraPose(layout,aspect,zoom=1){
+  const authored=aspect<1&&layout.rest.camera?.portrait||layout.rest.camera;
+  if(authored)return {...authored,fov:authoredRestFov(authored,aspect,zoom)};
+  const points=[...layout.actors.values()].flatMap(p=>[
+    new THREE.Vector3(p.x,p.z,p.y),new THREE.Vector3(p.x,p.z+2.05,p.y)]);
+  for(const role of ['campfire','practice','departure']){
+    const p=layout[role];
+    if(p)points.push(new THREE.Vector3(p.x,p.z-.12,p.y),new THREE.Vector3(p.x,p.z+restObjectHeight[role]+.35,p.y));
+  }
+  const box=new THREE.Box3().setFromPoints(points),target=box.getCenter(new THREE.Vector3());
+  const [fx,fy]=layout.forward;
+  const eye=target.clone().add(new THREE.Vector3(-fx*6.4+fy*2.8,5.2,-fy*6.4-fx*2.8));
+  const camera=new THREE.PerspectiveCamera(45,aspect,.08,200);
+  camera.position.copy(eye);camera.lookAt(target);camera.updateMatrixWorld();
+  let tangent=.28;
+  for(const point of points){
+    const local=point.clone().applyMatrix4(camera.matrixWorldInverse),depth=Math.max(.1,-local.z);
+    tangent=Math.max(tangent,Math.abs(local.y)/(depth*.68),Math.abs(local.x)/(depth*aspect*.80));
+  }
+  const fov=2*Math.atan(tangent/zoom)*180/Math.PI;
+  return {eye:[eye.x,eye.z,eye.y],target:[target.x,target.z,target.y],fov};
+}
+
 // CTE locations and campaign anchors are XY metres. Support supplies height.
 export function compileRestMetadata(stage,locations,manifest,placements){
-  if(stage===2||stage===10||manifest.rest?.enabled===false)return null;
+  if(manifest.rest?.enabled===false)return null;
   const source=manifest.rest??{};
   const id=source.locationId??`rest-act1-${String(stage).padStart(2,'0')}`;
   const location=locations.find(row=>row.id===id);
@@ -135,7 +159,7 @@ export function placeMapRest(packet,spatial,classes){
   const route=rest.route?.map(([x,y])=>({x,y,z:floor(x,y)?.z}));
   const v4=rest.departure?.version===4;
   const actors=new Map();
-  if(route&&classes.includes('archer'))actors.set('archer',requireSite(findSite(rest.route[0],0,0,.28,[samples[0]]),'departure actor'));
+  if(v4&&route&&classes.includes('archer'))actors.set('archer',requireSite(findSite(rest.route[0],0,0,.28,[samples[0]]),'departure actor'));
   const innkeeper=rest.innkeeper&&requireSite(findSite(rest.innkeeper,0,0,.22,[samples[0]]),'innkeeper');
   let tavernSeat,tavernDaybed,tavernMeal,seatedPose;
   if(innkeeper&&actors.has('archer')){
@@ -211,15 +235,18 @@ export function placeMapRest(packet,spatial,classes){
     for(const view of views)view.anchors.push(project(view,foot,restMarkerHeight(rest,role)));
     return foot;
   }
-  const campfire=object('campfire',0,-.85,.54);
-  const seats=[[-1,.24],[-.65,-1.28],[1,.24],[.65,-1.28]];
-  for(const [index,cls] of classes.entries()){
-    if(!actors.has(cls))actors.set(cls,requireSite(findSite(center,...seats[index],.3),cls));
+  const present=classes.filter(cls=>restActorSlots[cls]);
+  const fireAcross=v4||!present.length?0:present.reduce((sum,cls)=>sum+restActorSlots[cls][0],0)/present.length;
+  const campfire=object('campfire',fireAcross,-.85,.54);
+  for(const cls of Object.keys(restActorSlots)){
+    if(classes.includes(cls)&&!actors.has(cls))actors.set(cls,requireSite(findSite(center,...restActorSlots[cls],.3),cls));
   }
-  const practice=rest.practice===false?null:object('practice',-1.95,.48,.36);
-  const departure=object('departure',1.9,.6,.32);
+  const practice=rest.practice===false?null:object('practice',3.55,1.6,.36);
+  const departure=object('departure',-3.55,.15,.32);
+  const mage=actors.get('mage');
+  const logSeat=mage?{...mage,length:1.45,radius:.22,heading:Math.atan2(campfire.x-mage.x,campfire.y-mage.y)}:null;
   return {rest:v4?{...rest,departure:staged}:rest,actors,forward,campfire,practice,departure,
-    innkeeper,tavernSeat,tavernDaybed,tavernMeal,seatedPose,route,floor};
+    innkeeper,tavernSeat,tavernDaybed,tavernMeal,seatedPose,logSeat,route,floor};
 }
 
 function spanLength(a,b){return Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z);}
@@ -276,7 +303,7 @@ export function departureFrameStep(elapsed,frameSeconds,duration){
   return Math.max(0,Math.min(duration-elapsed,frameSeconds,.05));
 }
 
-export function departureWords({boundary,discovery,version,knotStop},pace){
+export function departureWords({boundary,discovery,version,knotStop,presence},pace){
   const preparation=version===4?tavernV4PreparationSeconds:departurePreparationSeconds;
   const edge=preparation+pace.timeAt(knotStop??boundary);
   const sight=preparation+pace.timeAt(discovery);
@@ -286,7 +313,11 @@ export function departureWords({boundary,discovery,version,knotStop},pace){
     {from:edge,to:edge+3.5,who:'설오',text:'혼매듭이로군. 이 아래로는 못 내려오는 모양이야.'},
     {from:sight,to:sight+(version>=3?2.5:3.6),who:'설오',text:'…저 사슴, 들렸구나.'},
   ];
-  if(version===4)words[2]={from:edge,to:edge+2.15,who:'설오',text:'혼매듭이로군.'};
+  if(version===4){
+    words[2]={from:edge,to:edge+2.15,who:'설오',text:'혼매듭이로군.'};
+    const listening=preparation+pace.timeAt(presence);
+    words.splice(3,0,{from:listening+.12,to:Math.min(listening+3.1,sight-.2),who:'설오',text:'바람은 멎었는데… 인기척이 있군.'});
+  }
   if(version===3)words.splice(3,0,{from:edge+6.7,to:edge+10.0,who:'설오',text:'바람은 멎었는데, 소리가 따라오는군.'});
   return words;
 }

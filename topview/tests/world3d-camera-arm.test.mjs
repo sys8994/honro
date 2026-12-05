@@ -4,6 +4,10 @@ import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {cameraArm,rearArtilleryEye} from '../src/world3d-view.mjs';
 import {createCameraCutaway} from '../src/world3d-camera-cutaway.mjs';
 import {THREE} from '../characters/world-api.mjs';
+import {artilleryCameraPitch,cameraSeesBody,actingFieldUnit,actingMarkerAnchor} from '../src/tactical-camera.mjs';
+import {followField} from '../src/field-camera.mjs';
+import {readFile} from 'node:fs/promises';
+import vm from 'node:vm';
 
 function field(surfaces){
   return buildWorldCollision({bounds:[0,0,10,10],collision:{version:1,surfaces}});
@@ -62,4 +66,70 @@ test('the cutaway leaves the actor floor, forward terrain and off-axis instances
   assert.equal(mask.faded(1.35,2,-4.6),false);
   mask.update(eye,null);
   assert.equal(mask.faded(0,1.6,-2),false);
+});
+
+test('enemy bars follow partial body visibility across a real finite wall and the active cutaway',()=>{
+  const eye={x:1,y:3,z:1.4};
+  const samples=[.15,.8,1.7].map(z=>({x:5,y:3,z}));
+  const blocked=field([floor,wall(2.6)]);
+  assert.equal(cameraSeesBody(blocked,eye,samples),false);
+  const shortWall=wall(2.6);
+  shortWall.points=shortWall.points.map((value,i)=>i%3===2?value/8:value);
+  assert.equal(cameraSeesBody(field([floor,shortWall]),eye,samples),true);
+  assert.equal(cameraSeesBody(blocked,eye,samples,()=>true),true);
+  assert.equal(cameraSeesBody(field([floor]),eye,samples),true);
+});
+
+test('high artillery aim visibly raises the camera instead of retaining the old floor clamp',()=>{
+  const angles=[-30,0,40,60,80];
+  const pitches=angles.map(artilleryCameraPitch);
+  for(let i=1;i<pitches.length;i++)assert.ok(pitches[i]<pitches[i-1]);
+  assert.ok(pitches.at(-1)<-30*Math.PI/180);
+  assert.ok(pitches[0]>25*Math.PI/180);
+});
+
+test('turn markers resolve the actual ally and summon queue actor independently of the player active id',()=>{
+  const units=[{id:'player'},{id:'ally'},{id:'summon'}],e={active:units[0],b:{units,phase:'ally',
+    honroState:{allyQueue:{ids:['ally'],index:0}},summonTurn:{queue:['summon'],index:0}}};
+  assert.equal(actingFieldUnit(e).id,'ally');
+  e.b.phase='summon';assert.equal(actingFieldUnit(e).id,'summon');
+  e.b.phase='enemy';e.active=units[1];assert.equal(actingFieldUnit(e).id,'ally');
+});
+
+test('a large actor keeps its upper marker below the real HUD in a short landscape viewport',()=>{
+  const cover=[{left:60,right:570,bottom:50},{left:12,right:325,bottom:112}];
+  const marker=actingMarkerAnchor({x:400,y:-20,depth:4},{x:400,y:215,depth:5},844,284,cover);
+  assert.ok(marker.y-32>50);assert.ok(marker.y<215);assert.notEqual(marker.x,400);
+  assert.ok(actingMarkerAnchor({x:200,y:70,depth:4},{x:200,y:250,depth:5},844,284,cover).y-32>112);
+  assert.equal(actingMarkerAnchor({x:400,y:-90,depth:4},{x:400,y:-10,depth:5},844,284,cover),null);
+});
+
+test('a new acting unit is centered despite an old manual view while same-turn inspection and required story keep ownership',async()=>{
+  const before=globalThis.HonroAttackCamera;
+  try{
+    vm.runInThisContext(await readFile('shared/runtime/attack-camera.js','utf8'));
+    const first={id:'foe-1',honroType:'human',x:100,y:100,h:80,hp:100,side:1};
+    const second={...first,id:'foe-2',x:8000,y:2000};
+    const e={usesWorldCombat:true,active:first,combat3d:{scale:40},b:{round:2,side:1,phase:'enemy',
+      units:[first,second],active:first.id,projectiles:[]}};
+    const scene={x:0,y:0,scale:1,reducedMotion:{matches:false},
+      placeCamera(x,y){this.x=x;this.y=y;}};
+    const projection={forward:(x,y)=>({x,y})};
+    const camera=globalThis.HonroAttackCamera;
+    camera.prime(scene,e.b);camera.manual(scene);
+    followField(scene,e,1/30,projection,960,640);
+    assert.equal(scene.manual,false);assert.equal(scene.x,first.x);
+    camera.manual(scene);scene.x=-500;
+    followField(scene,e,1/30,projection,960,640);
+    assert.equal(scene.manual,true);assert.equal(scene.x,-500);
+    e.active=second;e.b.active=second.id;
+    followField(scene,e,1/30,projection,960,640);
+    assert.equal(scene.manual,false);assert.equal(scene.x,second.x);
+    camera.manual(scene);scene.storyFrozen=true;scene.x=7;
+    e.active=first;e.b.active=first.id;
+    followField(scene,e,1/30,projection,960,640);
+    assert.equal(scene.x,7);assert.equal(scene.manual,true);
+  }finally{
+    globalThis.HonroAttackCamera=before;
+  }
 });

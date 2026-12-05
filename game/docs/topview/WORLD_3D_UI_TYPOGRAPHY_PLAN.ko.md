@@ -59,7 +59,7 @@ ENTRY-09부터 가로 920×521 CSS px 이상에서 위 PC 토큰을 사용한다
 | 일반 인게임 대화 | 큰 승인 초상화 유지, 화자 section, 실제 대사 dialogue, 위치/페이지 label, 이전/다음/넘김 action. 2~4줄 기준 공간(긴 대사는 내부 scroll/기존 페이지). 글자가 작아져도 초상 크기/서사 비중 임의 축소 금지. |
 | 컷신 자막 | 실제 in-engine cinematic 자막 dialogue, 화자 label, skip/action. 중요한 대사를 읽을 여유·안전 영역·대비, 짧은 시각 사건의 HUD 회수 유지. 기존 CINE의 초상 사용 정책 및 카메라/Director 계약 변경 금지. |
 | 서사 기록/읽는 장부/편지 | 제목 panel-title, 문서 본문 narrative 또는 dialogue(기존 enlarged 지원 유지), 페이지 label, 조작 action. 기존 확대 보기 및 스크롤 보존, 글자 양을 임의로 줄이지 않음. |
-| 전장 반응·말풍선 | 짧은 banter/dialogue의 본문 body, 화자 label, 배경 대비. 가독성 높은 실제 말풍선, 일반 대사와 중복 금지. |
+| 전장 반응·말풍선 | 2026-12-06 통합 수정부터 작은 live 대사만 본문 body+2px, 줄높이 body-line+3px, 화자 label+1px를 사용한다. 최대 너비 576px, 최소 높이 56px, 초상 폭 48px와 모바일 safe area를 함께 적용한다. 다른 HUD 글자 토큰은 각 소유 규격을 따른다. |
 | 전투 HUD | 턴/목표/선택 캐릭터/행동 명 label, 스킬명/자원 보조 micro 또는 label, 실제 HP·MP·이동·고도/풍향/충전 등 숫자 label/value의 가용 크기; 작은 슬롯 중복값은 명시 예외. HUD 조작 배치/높이/예상 궤적·카메라 변경하지 않음. 현재 화면이 감당할 수 없는 역할은 UI-4에 인계. |
 | 월드 UI | 실제 인물/적/보스/보호 대상 이름 label, 목표/상호작용 body 또는 action, 체력·거리/설치물 잔여 micro/label. 피격/회복/치명 표시 value, 주요 치명만 제한적으로 section. 큰 숫자 떼/과장 효과 금지. 월드 zoom/DPR과 독립적인 CSS 화면 크기(가시성과 occlusion 기존 유지). 미니맵 legend micro/label. |
 | 튜토리얼/가이드/조작 도움 | 제목 section, 실제 행동/키 안내 body/action, 키 glyph/아이콘 별도, 툴팁 label. 일시적 표시와 기존 완료 조건 보존, HUD 높이를 밀지 않음. |

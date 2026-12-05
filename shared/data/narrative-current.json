@@ -29,37 +29,8 @@
                 "scale": 0.8
               }
             ],
-            "portraitExpression": "base"
-          }
-        ],
-        [
-          "설오",
-          "……수레가 엎어져 있군. 짐승들 걸음걸이가 사나워. 주막에서 말한 들림인가.",
-          {
-            "rowId": "1.story:16d6f3eb53",
-            "direction": [
-              {
-                "type": "move",
-                "actor": "archer",
-                "to": {
-                  "origin": "archer",
-                  "dx": 18
-                },
-                "duration": 850,
-                "focus": false
-              },
-              {
-                "type": "look",
-                "actor": "archer",
-                "at": {
-                  "anchor": "cart"
-                },
-                "pose": "guard",
-                "camera": false,
-                "duration": 650
-              }
-            ],
-            "portraitExpression": "emotion.concern"
+            "portraitExpression": "base",
+            "delivery": "bark"
           }
         ]
       ],

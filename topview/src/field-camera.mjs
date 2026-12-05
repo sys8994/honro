@@ -2,6 +2,7 @@
 // Only the final world-to-screen transform and framing of a walking body differ.
 import {center} from './terrain.mjs';
 import {actorBody,bowPlane} from './body.mjs';
+import {actingFieldUnit,tacticalActorPoint} from './tactical-camera.mjs';
 
 export function followField(scene,e,dt,projection,width,height){
   const {HonroReinforcementCamera:inserts,HonroStoryFraming:story,HonroAttackCamera:attack}=globalThis;
@@ -16,19 +17,25 @@ export function followField(scene,e,dt,projection,width,height){
   const unit=id=>b.units.find(u=>u.id===id)||b.honroConvoyActors?.find(u=>u.id===id);
   const yaw=!scene.authoredCamera?(scene.viewYaw??0):0;
   const offset=(p,amount)=>({x:p.x-Math.sin(yaw)*amount/axis.y,y:p.y-Math.cos(yaw)*amount/axis.y});
-  const actorPoint=u=>offset(center(u),actorBody(u).size*.51);
-  let subject=active;
-  if(e.usesWorldCombat){
-    const allies=b.honroState?.allyQueue,summons=b.summonTurn;
-    if(b.phase==='ally'&&allies)subject=unit(allies.ids[allies.index])??active;
-    else if(b.phase==='summon'&&summons)subject=unit(summons.queue[summons.index])??active;
-    else if(b.phase==='enemy'&&!active?.aiAim&&!active?.aiMove&&!active?.moving){
-      subject=b.units.find(u=>!u.dead&&u.aiMove&&(u.aiMove.lureStakeId!==undefined||u.aiMove.waitingFlight))??active;
-    }
-  }
+  const actorPoint=u=>tacticalActorPoint(center(u),actorBody(u).size,yaw,axis.y);
+  const subject=e.usesWorldCombat?actingFieldUnit(e):active;
   const automating=['enemy','ally','summon'].includes(b.phase);
   if(!scene.storyFrame&&!scene.storyFrozen&&!scene.storyTween&&!inserts?.active(scene))
     attack?.update(scene,e,automating?subject?.id:undefined);
+  const turn=subject&&['aim','enemy','ally','summon'].includes(b.phase)&&
+    `${b.round}:${b.side}:${subject.id}`;
+  if(turn&&scene.entryCameraActor===subject.id){
+    scene.centeredActorTurn=turn;scene.entryCameraActor=null;
+  }
+  if(e.usesWorldCombat&&turn&&turn!==scene.centeredActorTurn&&!scene.priorityCamera&&
+      !scene.storyFrozen&&!scene.storyFrame&&!b.projectiles.length&&attack?.resume(scene)!==false){
+    scene.centeredActorTurn=turn;
+    scene.focusId=subject.id;scene.focusUntil=now+700;scene.manual=false;
+    const focus=actorPoint(subject);
+    scene.x=focus.x;scene.y=focus.y;
+    // Clear carry from the previous actor before the new turn approaches center.
+    scene.moveLook=null;
+  }
   const before={x:scene.x,y:scene.y,scale:scene.scale};
   const returning=scene.storyTween?.cutscene&&!scene.storyFrozen;
   const inserted=!returning&&inserts?.update(scene,e,width,height,now);

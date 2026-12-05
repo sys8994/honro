@@ -91,7 +91,7 @@ test('Seolo grips both bow and string across direct and high-arc aiming',()=>{
   const action=mixer.clipAction(gltf.animations.find(clip=>clip.name==='Hold')).play();
   for(const horizontal of [.12,1.2,3.3]){
     root.rotation.y=horizontal;
-    for(const degrees of [-20,0,25,40,60,75,80]){
+    for(const degrees of [-60,-50,-40,-30,-20,0,25,40,60,75,80]){
       const pitch=THREE.MathUtils.degToRad(degrees);
       const axis=seoloLaunchDirection({vx:Math.sin(horizontal)*Math.cos(pitch),
         vy:Math.cos(horizontal)*Math.cos(pitch),vz:Math.sin(pitch)});
@@ -129,7 +129,7 @@ test('the released pose-derived tip agrees across pitch, drawing power, yaw, bod
   root.add(rig);
   for(const yaw of [.12,1.2,3.3]){
     root.rotation.y=yaw;
-    for(const pitch of [-20,-7,0,18,25,32,40,53,60,75,78,80]){
+    for(const pitch of [-60,-55,-50,-45,-40,-35,-30,-20,-7,0,18,25,32,40,53,60,75,78,80]){
       for(const [form,scale] of [['precision',1],['heavy',.90],['arc',1.12]]){
         root.scale.setScalar(scale);
         for(const draw of [0,.17,.53,.79,.99,1]){

@@ -1,6 +1,6 @@
 import {poseOf} from './actors.mjs';
 import {center} from './terrain.mjs';
-import {actorKind} from './body.mjs';
+import {actorIdentity,corpseHeading} from './actor-geometry.mjs';
 
 const kinds={archer:'seolo',mage:'damheo',knight:'hwigyeom',occultist:'sodan'};
 const speed={seolo:2.71,damheo:2.45,hwigyeom:2.70,sodan:2.68};
@@ -24,12 +24,10 @@ export const yaw=bearing=>{
 };
 export const playable=new Set(Object.values(kinds));
 export function kindOf(u){
-  if(u.partyKind)return u.partyKind;
-  if(u.summonKind)return 'summon_'+u.summonKind;
-  const kind=actorKind(u);
-  return u.side===1||u.side===0&&!u.summoned&&playable.has(kind)?kind:null;
+  return actorIdentity(u).model;
 }
 export function visualHeading(u,warning,motion,fallback){
+  if(u.dead)return corpseHeading(u);
   if(warning?.impact&&warning.origin)return {x:warning.impact.x-warning.origin.x,y:warning.impact.y-warning.origin.y};
   return motion?.heading??u.tvHeading??{x:fallback,y:0};
 }
@@ -46,11 +44,15 @@ function physicalPose(u,state,hpx,clips,action,yaw){
   }
   let clip,at,balance,landingContact=false;
   if(u.dead&&clips.Death){
-    if(!hpx.death&&ground&&hpx.sleep)return {clip:'Death',phase:1,footContact:false};
-    state.deathAt??=time;
+    if(!hpx.death&&ground&&hpx.sleep){
+      state.deathAt=time-clips.Death;state.deathPhase=1;
+      return {clip:'Death',phase:1,footContact:false};
+    }
+    state.deathAt??=hpx.death?.at??time;
+    if(hpx.death&&!hpx.death.onGround)state.airDeathAt??=hpx.death.at;
     state.deathPhase??=0;
     if(airborne){
-      state.airDeathAt??=time;
+      state.airDeathAt??=state.deathAt;
       state.downAt=null;
       state.deathPhase=Math.max(state.deathPhase,Math.min(.27,(time-state.airDeathAt)/clips.Death));
     }else if(ground){
@@ -60,7 +62,7 @@ function physicalPose(u,state,hpx,clips,action,yaw){
     }
     return {clip:'Death',phase:state.deathPhase,footContact:false};
   }else if(airborne){
-    const voluntary=!hpx.forced&&!!jump;
+    const voluntary=!hpx.forced&&!!(jump||hpx.legacyVoluntary);
     const rising=velocity.z>=-minVerticalSpeed;
     if(voluntary&&rising){
       const starting=jump&&time-jump.at<clips.JumpStart;

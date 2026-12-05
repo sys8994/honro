@@ -1046,6 +1046,16 @@
 [data-ui3b] .honro #modal .maintenance-training-dialog [aria-pressed=true] .maintenance-tile-icon {
   background-image: url('./assets/ui3b/rim-lit.webp');
 }
+[data-ui3b] .honro #modal .maintenance-training-dialog .maintenance-tile-icon > .skill-art[data-skill-icon] {
+  inline-size: 82%;
+  block-size: 82%;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  border-radius: 50%;
+  overflow: hidden;
+  background: transparent;
+}
 [data-ui3b] .honro #modal .maintenance-training-dialog .maintenance-practice-ranks {
   display: block;
 }

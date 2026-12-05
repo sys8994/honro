@@ -1,0 +1,279 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import {makeBody,stepBody,jumpBody,applyBodyImpulse} from '../src/hpx-body.mjs';
+import {actorPhysicalProfile,frictionAt,HPX_GRAVITY} from '../src/hpx-parameters.mjs';
+import {createWorldBodies} from '../src/hpx-world.mjs';
+import {buildWorldCollision} from '../src/world3d-collision.mjs';
+import {createWorldCombat,sweepCapsule} from '../src/world3d-combat.mjs';
+import {cteRuntimeMap} from '../src/cte/map.mjs';
+import {cteCampaignPacketPath} from '../src/cte/campaign-pilot.mjs';
+
+const point=(x=0,y=0,z=0)=>({x,y,z});
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+const near=(actual,expected,error=1e-5)=>assert.ok(Math.abs(actual-expected)<=error,`${actual} vs ${expected}`);
+function terrain(seed=1234567){
+  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  const heights=Array.from({length:100},(_,i)=>.22*Math.sin((i%10)*.9)+.18*Math.cos(Math.floor(i/10)*1.2)+.12*(rand()-.5));
+  const points=[];
+  for(let y=0;y<9;y++)for(let x=0;x<9;x++){
+    const a=[.4*x,.4*y,heights[y*10+x]],b=[.4*(x+1),.4*y,heights[y*10+x+1]];
+    const c=[.4*(x+1),.4*(y+1),heights[(y+1)*10+x+1]],d=[.4*x,.4*(y+1),heights[(y+1)*10+x]];
+    points.push(...a,...b,...c,...a,...c,...d);
+  }
+  const x=.3+rand()*3,y=.3+rand()*3,angle=rand()*2*Math.PI;
+  const collision=buildWorldCollision({bounds:[0,0,3.6,3.6],cte:{grid:{cellMeters:.4}},
+    collision:{version:1,surfaces:[{kind:'ground',id:'ground',surfaceId:'ground',landable:true,material:'path',points}]}});
+  const start=collision.support(x,y,Infinity);
+  return {collision,start,angle};
+}
+function bodyWorld(collision){
+  return {support:collision.support,sweep(from,to){
+    const travel=point(to.x-from.x,to.y-from.y,to.z-from.z);
+    let result=collision.sweep(from,to,0,face=>!(face.landable&&face.n.z>0&&
+      travel.x*face.n.x+travel.y*face.n.y+travel.z*face.n.z>0));
+    for(const z of [.22,.75,1.28]){
+      const hit=collision.sweep({...from,z:from.z+z},{...to,z:to.z+z},.22,face=>
+        !(face.landable&&face.n.z>0&&face.min.z<=from.z+z));
+      if(hit&&(!result||hit.t<result.t))result={...hit,z:hit.z-z};
+    }
+    return result;
+  }};
+}
+function flatWorld(material='path',slope=0){
+  const normal=point(-slope,0,1),length=Math.hypot(slope,1);
+  normal.x/=length;normal.z/=length;
+  return {support(x,y,ceiling){const z=x*slope;return z<=ceiling?{x,y,z,normal,surfaceId:'ground',material}:null;},
+    sweep(from,to){const first=from.z-from.x*slope,last=to.z-to.x*slope;
+      return first>=-1e-6&&last< -1e-6?{t:first/(first-last),normal,surfaceId:'ground',material,supporting:true}:null;},
+    bounds:[-20,-20,20,20],stats:{minZ:0}};
+}
+function runtime(collision,start,identity='p-archer',world={collision,scale:1,toLegacy:p=>p},height=1.28){
+  const cls={'p-archer':'archer','p-mage':'mage','p-knight':'knight','p-occultist':'occultist'}[identity];
+  const u={id:identity,cls,side:0,h:100,hp:100,maxHp:100,walkSpeed:2*world.scale,moveLeft:1000*world.scale};
+  const engine={b:{honroStage:1,round:1,units:[u],projectiles:[]},combat3d:world,authoredActorWorld:()=>({...start}),
+    actorShape:(_u,p)=>({x:p.x,y:p.y,low:p.z+.22,high:p.z+height,radius:.22}),
+    sweepTerrain:(...args)=>collision.sweep(...args),face(){},emit(){},fx(){},hurt(unit,amount){unit.hp-=amount;},landUnit(unit){unit.jumping=false;}};
+  const bodies=createWorldBodies(engine,{passiveRank:()=>0,gearWallContact(){},gearJumpCost:(_b,_u,c)=>c,equipmentActor:()=>false},world,()=>false,sweepCapsule);
+  return {u,engine,bodies};
+}
+
+test('the reported finite triangle seam retains support in standalone and real world integration',()=>{
+  const {collision,start,angle}=terrain();
+  near(start.x,1.1648627274669707);near(start.y,.6396408779080958);near(angle,.9225891930630772);
+  const original={mass:72,invMass:1/72,grip:1,height:1.15,accel:7,damageScale:1};
+  for(const dt of [1/30,1/60])for(const parameters of [original,actorPhysicalProfile({id:'p-archer',side:0})]){
+    const body=makeBody(point(start.x,start.y,start.z));body.ground=start;
+    for(let tick=0;tick<2/dt;tick++){
+      stepBody(body,parameters,bodyWorld(collision),dt,{intent:tick*dt<16/30?point(2*Math.cos(angle),2*Math.sin(angle)):undefined});
+      const floor=collision.support(body.position.x,body.position.y,Infinity);
+      assert.ok(floor&&body.position.z-floor.z>=-.002,`standalone ${dt} tick ${tick}: ${JSON.stringify(body.position)}`);
+    }
+    assert.ok(body.ground&&Math.hypot(body.velocity.x,body.velocity.y,body.velocity.z)<.001);
+  }
+  const {u,bodies}=runtime(collision,start);
+  for(let tick=0;tick<60;tick++){
+    if(tick<16)bodies.orderMotion(u,Math.cos(angle),Math.sin(angle),1/30,undefined,1);
+    bodies.advance(1/30);
+    const floor=collision.support(u.hpx.position.x,u.hpx.position.y,Infinity);
+    assert.ok(floor&&u.hpx.position.z-floor.z>=-.002,`world tick ${tick}: ${JSON.stringify(u.hpx.position)}`);
+  }
+  assert.equal(u.hp,100);
+  assert.equal(bodies.busy(),false);
+});
+
+test('finite contact across rough adjacent triangles does not accumulate penetration',()=>{
+  for(const seed of [1234567,917,31113])for(let direction=0;direction<12;direction++){
+    const {collision}=terrain(seed),start=collision.support(1.8,1.8,Infinity),angle=direction*Math.PI/6;
+    const body=makeBody(point(start.x,start.y,start.z));body.ground=start;
+    const profile=actorPhysicalProfile({id:'p-archer',side:0});
+    for(let tick=0;tick<90;tick++){
+      const intent=tick<12?point(2*Math.cos(angle),2*Math.sin(angle)):undefined;
+      stepBody(body,profile,bodyWorld(collision),1/30,{intent});
+      const floor=collision.support(body.position.x,body.position.y,Infinity);
+      assert.ok(floor&&body.position.z-floor.z>=-.002,`${seed} / ${direction} / ${tick}`);
+    }
+    assert.ok(body.ground);
+  }
+});
+
+test('cart bridge overhead edges cannot push a grounded sole into its actual terrain',()=>{
+  const packet=JSON.parse(gunzipSync(readFileSync(new URL('../'+cteCampaignPacketPath(1),import.meta.url))));
+  const world=createWorldCombat(cteRuntimeMap(packet),packet);
+  const cases=[[33.67064766547155,32.55121770132514,3],[33.6,34.6,4],[33.6,34.6,5],
+    [33.529352334528454,36.648782298674845,6],[33.529352334528454,36.648782298674845,7]];
+  for(const [x,y,direction] of cases){
+    const start=world.collision.support(x,y,Infinity,face=>face.landable&&face.surfaceId==='ground');
+    assert.ok(start);
+    const {u,bodies}=runtime(world.collision,start,'p-archer',world,1.52),angle=direction*Math.PI/4;
+    for(let tick=0;tick<36;tick++){
+      if(tick<18)bodies.orderMotion(u,Math.cos(angle),Math.sin(angle),1/30,undefined,1.5);
+      bodies.advance(1/30);
+      const p=u.hpx.position;
+      assert.equal(world.collision.solidAt({...p,z:p.z+.004}),false,
+        `cart bridge ${x},${y} direction ${direction} tick ${tick} ${JSON.stringify(p)}`);
+    }
+    assert.equal(u.hp,u.maxHp);
+  }
+});
+
+test('normal contact grip is applied once and four heroes reach walking speed near one tenth second',()=>{
+  for(const id of ['p-archer','p-mage','p-knight','p-occultist']){
+    const originalGrip={'p-archer':1,'p-mage':.95,'p-knight':1.3,'p-occultist':.9}[id];
+    const parameters=actorPhysicalProfile({id,side:0});
+    near(parameters.grip,originalGrip*1.3);
+    near(actorPhysicalProfile({id,side:0,dead:true}).grip,parameters.grip);
+    for(const material of ['grass','path']){
+      const world=flatWorld(material),body=makeBody(point());body.ground=world.support(0,0,0);
+      let at90,at95;
+      for(let tick=1;tick<=9;tick++){
+        stepBody(body,parameters,world,1/30,{intent:point(2)});
+        if(body.velocity.x>=1.8-1e-8)at90??=tick/30;
+        if(body.velocity.x>=1.9-1e-8)at95??=tick/30;
+      }
+      assert.ok(at90>=.08&&at90<=.15,`${id} ${material} 90% ${at90}`);
+      assert.ok(at95>=.08&&at95<=.15,`${id} ${material} 95% ${at95}`);
+      assert.ok(body.velocity.x<=2);
+    }
+  }
+});
+
+test('ordinary jump height keeps its existing 1.2 factor and passive friction keeps its SI law',()=>{
+  for(const [id,height] of [['p-archer',1.38],['p-mage',1.2],['p-knight',1.56],['p-occultist',1.26]]){
+    const {u,bodies}=runtime(flatWorld(),point(),id),parameters=bodies.profile(u),body=bodies.get(u);
+    near(parameters.height,height);assert.equal(jumpBody(body,parameters),true);
+    near(body.velocity.z,Math.sqrt(2*HPX_GRAVITY*height));
+    let apex=0;
+    for(let tick=0;tick<60;tick++){stepBody(body,parameters,flatWorld(),1/30);apex=Math.max(apex,body.position.z);}
+    near(apex,height,.002);
+  }
+  for(const material of ['grass','path','rock','wetWood','ice']){
+    const world=flatWorld(material),parameters=actorPhysicalProfile({id:'p-archer',side:0}),body=makeBody(point());
+    body.ground=world.support(0,0,0);body.dead=true;
+    applyBodyImpulse(body,parameters,point(72*3));
+    for(let tick=0;tick<180;tick++)stepBody(body,parameters,world,1/30);
+    const [,mu]=frictionAt({material},parameters.grip);
+    near(body.position.x,9/(2*mu*HPX_GRAVITY),.01);near(body.velocity.x,0);
+  }
+});
+
+test('rush-only grip survives the landing brake and restores after rest, abort and death',()=>{
+  for(const skill of ['S01','S04','S06','S13','S15']){
+    const {u,engine,bodies}=runtime(flatWorld(),point(),'p-knight');
+    const ordinary=bodies.profile(u).grip;
+    const projectile={owner:u.id,body:true,xyz:point(),skill,shot:7};engine.b.projectiles.push(projectile);
+    bodies.rushPose(u,{x:0,y:0,z:1,vx:3,vy:0,vz:-2});
+    near(bodies.profile(u).grip/ordinary,1.5);
+    engine.b.projectiles.length=0;
+    bodies.landRush(u,point(),point(3),undefined,{skill,shot:7});
+    near(bodies.profile(u).grip/ordinary,1.5);
+    for(let tick=0;tick<60;tick++)bodies.advance(1/30);
+    near(bodies.profile(u).grip,ordinary);assert.equal(u.hpx.rushGrip,undefined);
+    const [,mu]=frictionAt({material:'path'},ordinary*1.5);
+    near(u.hpx.position.x,9/(2*mu*HPX_GRAVITY),.012);
+    engine.b.projectiles.push(projectile);bodies.rushPose(u,{x:0,y:0,z:1,vx:3,vy:0,vz:0});
+    bodies.landRush(u,point(),point(3));near(bodies.profile(u).grip,ordinary);
+    bodies.rushPose(u,{x:0,y:0,z:1,vx:3,vy:0,vz:0});u.dead=true;
+    near(bodies.profile(u).grip,ordinary);bodies.advance(1/30);assert.equal(u.hpx.rushGrip,undefined);
+  }
+});
+
+test('canceling a movement order retains physical momentum and the actual command reports achieved travel',()=>{
+  const {u,bodies}=runtime(flatWorld(),point());
+  bodies.orderMotion(u,1,0,1/30,undefined,1);bodies.advance(1/30);
+  const state=bodies.motionState(u),before={...u.hpx.velocity},position={...u.hpx.position};
+  assert.ok(state.command.requested>0&&state.command.achieved>0);
+  near(state.command.achieved,distance(position,point()));
+  bodies.orderMotion(u,1,0,1/30,undefined,1);bodies.cancelMotion(u);
+  assert.deepEqual(u.hpx.velocity,before);assert.deepEqual(u.hpx.position,position);
+  bodies.advance(1/30);assert.ok(u.hpx.velocity.x>0&&u.hpx.position.x>position.x);
+  assert.equal(bodies.motionState(u).command.reason,'braking');
+  for(let tick=0;tick<30;tick++)bodies.advance(1/30);
+  assert.equal(bodies.motionState(u).command,undefined);
+});
+
+test('a short waypoint brakes before arrival and pays for its complete voluntary stopping distance',()=>{
+  const {u,bodies}=runtime(flatWorld(),point()),goal={x:.304,y:0},factor=1.5;
+  bodies.place(u,point(),true);u.walkSpeed=290/112.5;
+  const initial=u.moveLeft;
+  let arrived=false;
+  for(let tick=0;tick<40;tick++){
+    const remaining=goal.x-u.x;
+    if(Math.abs(remaining)<=3/112.5)arrived=true;
+    else if(!arrived)bodies.orderMotion(u,remaining,0,1/30,goal,factor);
+    bodies.advance(1/30);
+  }
+  assert.equal(arrived,true);
+  assert.ok(Math.abs(u.x-goal.x)<3/112.5,`The stop overshot the waypoint: ${u.x}`);
+  near((initial-u.moveLeft)*factor,u.x,1e-8);
+  near(u.hpx.velocity.x,0);
+  assert.equal(u.hpx.driveFactor,undefined);
+});
+
+test('walking brakes within its remaining budget while an external impulse spends no movement',()=>{
+  const {u,bodies}=runtime(flatWorld(),point());
+  bodies.place(u,point(),true);u.moveLeft=.1;
+  for(let tick=0;tick<100;tick++){
+    bodies.orderMotion(u,1,0,1/30,undefined,1);bodies.advance(1/30);
+  }
+  for(let tick=0;tick<12;tick++)bodies.advance(1/30);
+  assert.ok(u.x<=.1005&&u.x>=.098,`Remaining-budget stop: ${u.x}`);
+  near(.1-u.moveLeft,u.x,1e-6);
+  const left=u.moveLeft;
+  bodies.impulse(u,point(72),{owner:'rival',skill:'A05'});
+  assert.equal(u.hpx.driveFactor,undefined);
+  for(let tick=0;tick<40;tick++)bodies.advance(1/30);
+  near(u.moveLeft,left);
+  assert.ok(u.x>.12);
+});
+
+test('voluntary braking holds an admissible rock slope without a persistent motor drift or movement charge',()=>{
+  for(const slope of [.8,1.05])for(const heading of [-1,1]){
+    const {u,bodies}=runtime(flatWorld('rock',slope),point());
+    bodies.place(u,point(),true);
+    for(let tick=0;tick<10;tick++){
+      bodies.orderMotion(u,heading,0,1/30,undefined,1);
+      bodies.advance(1/30);
+    }
+    for(let tick=0;tick<90;tick++)bodies.advance(1/30);
+    const at={...u.hpx.position},left=u.moveLeft;
+    assert.ok(u.hpx.ground,`${slope}/${heading} lost support`);
+    assert.ok(Math.hypot(...Object.values(u.hpx.velocity))<1e-6,
+      `${slope}/${heading} retained a commanded downhill velocity: ${JSON.stringify(u.hpx.velocity)}`);
+    assert.equal(bodies.busy(),false);
+    assert.equal(u.hpx.driveFactor,undefined);
+    for(let tick=0;tick<30;tick++)bodies.advance(1/30);
+    near(distance(u.hpx.position,at),0);
+    near(u.moveLeft,left);
+  }
+});
+
+test('regaining voluntary control releases stale impact attribution and the active enemy can continue acting',()=>{
+  const {u,engine,bodies}=runtime(flatWorld(),point());
+  engine.b.phase='enemy';engine.b.active=u.id;
+  bodies.impulse(u,point(72),{owner:'rival',skill:'A05',shot:1});
+  for(let tick=0;tick<12;tick++){
+    bodies.orderMotion(u,1,0,1/30,undefined,1);
+    bodies.advance(1/30);
+  }
+  assert.equal(u.hpx.cause,undefined);
+  assert.equal(bodies.motionState(u).command.controlled,true);
+  assert.equal(bodies.motionState(u).impulse.owner,'rival');
+  assert.equal(bodies.busy(),false);
+});
+
+test('actor contact receipts use the common world contact point rather than the relative sweep frame',()=>{
+  const start=point(8,6),{u,engine,bodies}=runtime(flatWorld(),start);
+  const other={...u,id:'p-mage',cls:'mage'};
+  engine.b.units.push(other);
+  bodies.place(u,start,true);bodies.place(other,point(8.46,6),true);
+  bodies.impulse(u,point(72*2),{owner:'rival',skill:'A05',shot:1});
+  bodies.advance(1/30);
+  const first=bodies.motionState(u).impact,second=bodies.motionState(other).impact;
+  assert.equal(first.other,other.id);assert.equal(second.other,u.id);
+  near(first.point.x,8.24,.01);near(first.point.y,6);
+  assert.ok(first.point.z>=.22&&first.point.z<=1.28);
+  assert.deepEqual(first.point,second.point);
+  near(first.normal.x,-second.normal.x);near(first.normal.y,-second.normal.y);near(first.normal.z,-second.normal.z);
+});

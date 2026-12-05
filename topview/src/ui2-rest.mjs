@@ -1,8 +1,8 @@
 import {THREE} from '../characters/world-api.mjs';
 import {poseSeoloLowReady,setCutscenePose,steadyWalk,tavernSeatPose,tavernStandPose} from './cutscene-poses.mjs';
 import {footContact,prewarmTavern,tavernSpatialCue,updateTavernAudio} from './ui2-rest-audio.mjs';
-import {authoredRestFov,departureFrameStep,departureLength,departurePace,departurePreparationSeconds,tavernV4PreparationSeconds,
-  departureWords,restMarkerHeight,sampleDeparture} from './rest-layout.mjs';
+import {departureFrameStep,departureLength,departurePace,departurePreparationSeconds,tavernV4PreparationSeconds,
+  departureWords,restCameraPose,restMarkerHeight,sampleDeparture} from './rest-layout.mjs';
 import {frameTavernPortrait,tavernGlimpsePosition,tavernV4Beats} from './tavern-v4-route.mjs';
 import {bindHoldAction} from './hold-action.mjs';
 import {createSeoloRestBow} from './seolo-rest-bow.mjs';
@@ -126,6 +126,24 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
   view.dataset.restLocation=layout.rest.id;
   if(layout.tavernMeal)addTavernMeal(world,own,layout.tavernMeal);
   const fire=layout.rest.objects.campfire?null:campfire(world,own,layout.campfire,tavern?.83:1);
+  let logPose;
+  if(layout.logSeat){
+    const seat=layout.logSeat;
+    const log=new THREE.Mesh(own(new THREE.CylinderGeometry(seat.radius,seat.radius,seat.length,12)),
+      own(new THREE.MeshStandardMaterial({color:0x65503b,roughness:.98})));
+    log.geometry.rotateZ(Math.PI/2);
+    log.position.set(seat.x,seat.z+seat.radius,seat.y);log.rotation.y=seat.heading;
+    log.castShadow=true;log.receiveShadow=true;world.add(log);
+    const ends=own(new THREE.MeshStandardMaterial({color:0x998064,roughness:1}));
+    const end=own(new THREE.CircleGeometry(seat.radius*.88,14));
+    for(const sign of [-1,1]){
+      const disk=new THREE.Mesh(end,ends);
+      disk.rotation.y=sign*Math.PI/2;disk.position.x=sign*(seat.length/2+.001);log.add(disk);
+    }
+    const daybed={...seat,rotation:seat.heading,visual:{act1Model:{solid:[seat.length,seat.radius*2,seat.radius*2],scale:1}}};
+    logPose=tavernSeatPose(daybed,{x:seat.x,z:seat.y},seat.heading,layout.floor);
+    if(!logPose)throw Error('담허 통나무 좌면 앞에 양발을 딛을 지면이 없습니다.');
+  }
   const markers=new Map();
   for(const role of ['practice','departure']){
     if(layout.rest.objects[role]||!layout[role])continue;
@@ -199,7 +217,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       const seat=cls==='archer'?layout.tavernSeat:null;
       const original=actorSites[cls],foot=seat??layout.actors.get(cls);
       if(!original||!foot)continue;
-      const site={...original,x:foot.x,z:foot.y,height:foot.z,seated:!!seat};
+      const site={...original,x:foot.x,z:foot.y,height:foot.z,seated:!!seat||cls==='mage'&&!!logPose,seatRole:seat?'daybed':cls==='mage'&&logPose?'log':null};
       live.add(cls);
       let actor=active.get(cls);
       if(!actor){
@@ -211,7 +229,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
         const face=Math.atan2(other.x-site.x,other.y-site.z);
         entry.root.rotation.y=face;
         shadow.position.set(site.x,y+.018,site.z);world.add(shadow);
-        const seated=site.seated?(layout.seatedPose??tavernSeatPose(layout.tavernDaybed,site,face,layout.floor)):null;
+        const seated=site.seatRole==='log'?logPose:site.seated?(layout.seatedPose??tavernSeatPose(layout.tavernDaybed,site,face,layout.floor)):null;
         actor={entry,site,face,shadow,seated,head:entry.rig.getObjectByName('head'),response:-Infinity};
         active.set(cls,actor);
       }
@@ -228,18 +246,12 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
   function setCamera(w,h){
     const sideways=w/h;
     const maintenance=mode==='maintenance';
-    const minimum=maintenance?.19:.28;
     camera.aspect=sideways;
-    const {rest:meta,forward,floor}=layout,[x,z]=meta.center,y=floor(x,z)?.z??layout.campfire.z;
-    const cameraPose=sideways<1&&meta.camera?.portrait||meta.camera;
-    camera.fov=authoredRestFov(cameraPose,sideways,mode==='rest'?zoom:1,minimum);
-    if(cameraPose){
-      const [ex,ez,ey]=cameraPose.eye,[tx,tz,ty]=cameraPose.target;
-      camera.position.set(ex,ey,ez);viewTarget.set(tx,ty,tz);
-    }else{
-      camera.position.set(x-forward[0]*5.6+forward[1]*2.5,y+5,z-forward[1]*5.6-forward[0]*2.5);
-      viewTarget.set(x,y+.75,z);
-    }
+    const {floor}=layout;
+    const cameraPose=restCameraPose(layout,sideways,mode==='rest'?zoom:1);
+    camera.fov=cameraPose.fov;
+    const [ex,ez,ey]=cameraPose.eye,[tx,tz,ty]=cameraPose.target;
+    camera.position.set(ex,ey,ez);viewTarget.set(tx,ty,tz);
     if(mode==='rest'&&(yaw||pitch)){
       cameraDelta.copy(camera.position).sub(viewTarget);
       cameraOffset.setFromVector3(cameraDelta);
@@ -335,6 +347,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     if(v4)poseSeoloLowReady(entry);
     shadow.position.set(point.x,point.z+.018,point.y);
     camera.position.copy(end.eye);camera.lookAt(end.target);camera.fov=end.fov;
+    camera.zoom=1;camera.near=end.near;camera.far=end.far;
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
     departure.distance=departure.length;
     departure.wait+=elapsed;
@@ -398,12 +411,13 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     const start=staged?tavern.tacticalStart:departure.length-6.7;
     const finish=staged?tavern.tacticalEnd:departure.length;
     weight=THREE.MathUtils.smoothstep(distance,start,finish);
-    const tactical=staged&&weight>0?mapView.entryLens(point,width,height):departure.end;
+    const tactical=staged&&weight>0?mapView.entryLens(point,width,height,{x:Math.sin(point.heading),y:Math.cos(point.heading)}):departure.end;
     camera.position.lerp(tactical.eye,weight);
     wantedTarget.lerp(tactical.target,weight);
     const walkingFov=portrait?portraitFov:46-(staged?3*attention:0);
     camera.fov=THREE.MathUtils.lerp(THREE.MathUtils.lerp(departure.fov,walkingFov,
       THREE.MathUtils.smoothstep(elapsed,.68,6.1)),tactical.fov,weight);
+    if(weight===1){camera.near=tactical.near;camera.far=tactical.far;camera.zoom=1;}
     camera.lookAt(wantedTarget);camera.updateProjectionMatrix();camera.updateMatrixWorld();
   }
 
@@ -476,7 +490,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       actors.setPose(entry,{clip:'Idle',phase,active:true},time);
       const beat=reduced.matches?0:Math.sin(Math.PI*THREE.MathUtils.clamp((time-response)/1.55,0,1));
       entry.root.rotation.y=site.seated?face:face*(1-.66*beat)+.07*Math.sin(t*.47+site.phase*3);
-      if(site.seated){
+      if(site.seatRole==='daybed'){
         if(actor.bow===undefined)actor.bow=createSeoloRestBow(entry,layout.floor,layout.tavernDaybed);
         actor.bow?.sample();
         guestGesture=THREE.MathUtils.lerp(guestGesture,guestSpeaking?phrase(.40,1.05,1.92):0,gestureEase);
@@ -491,6 +505,8 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
           rightElbow:[-.094*down+.038*weight-.24*guestGesture,0,0],
         },seated);
         actor.bow?.place(bowRestTime());
+      }else if(site.seatRole==='log'){
+        setCutscenePose(entry,'resolve',.24,1,true,{torso:[.024*Math.sin(t*1.6),0,0],head:[.075*beat,0,0]},seated);
       }else if(head&&beat>0)setCutscenePose(entry,null,0,0,false,{head:[.075*beat,0,0]});
       const selected=mode==='maintenance'&&button.getAttribute('aria-pressed')==='true';
       const hover=controls&&(button.matches(':hover,:focus-visible')||talk?.matches(':hover,:focus-visible'));
@@ -671,6 +687,12 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       if(wasAtArrival&&!silent&&!departure.loading&&!departure.failed&&app.screen==='rest'&&app.profile===departure.profile){
         departure.committed=true;
         departure.commit();
+        const e=app.engine,u=e?.active;
+        if(e&&app.scene?.applyEntryLens){
+          u.tvHeading={...departure.end.heading};
+          app.scene.applyEntryLens(departure.end,u);
+          app.dirty=true;
+        }
       }
     }
   }
@@ -726,7 +748,8 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
         point:sampleDeparture(route,length,layout.floor),words:tavern?departureWords(tavern,pace):[],
         beats:v4?tavernV4Beats(pace,tavern):null,heard:new Set(),
         targets:controls.targets,elapsed:0,duration:preparationSeconds+pace.seconds,bowRestTime:bowRestTime(),pace,
-        eye:camera.position.clone(),target:viewTarget.clone(),fov:camera.fov,end:mapView.entryLens(route.at(-1),width,height)};
+        eye:camera.position.clone(),target:viewTarget.clone(),fov:camera.fov,
+        end:mapView.entryLens(route.at(-1),width,height,{x:Math.sin(sampleDeparture(route,length,layout.floor).heading),y:Math.cos(sampleDeparture(route,length,layout.floor).heading)})};
       walkEye.copy(departure.eye);walkTarget.copy(departure.target);
       controls.targets.inert=true;if(toolbar)toolbar.inert=true;
       view.dataset.departing='';view.parentElement.append(caption,skip,status);skip.focus({preventScroll:true});

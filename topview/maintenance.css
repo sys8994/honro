@@ -355,8 +355,13 @@
 }
 
 [data-honro-ui] .honro #modal .dialog.maintenance-training-dialog {
+  display: grid;
+  grid-template-rows: 52px minmax(0,1fr) 76px;
   width: min(720px, calc(100vw - 24px));
+  height: min(720px, calc(100dvh - 24px));
   max-height: calc(100dvh - 24px);
+  padding: 0;
+  overflow: hidden;
   background: var(--maint-bg);
   color: var(--maint-ink);
   text-align: start;
@@ -373,9 +378,53 @@
 .maintenance-practice-footer { border-top: 1px solid var(--maint-line); }
 .maintenance-practice-footer .training-apply { min-inline-size: 0; flex: 0 0 auto; }
 .maintenance-practice-header h2 { font: var(--type-panel-title); }
+.maintenance-practice-header h2 { flex: 1 1 0; }
+.maintenance-practice-header button { flex: 0 0 44px; block-size: 44px; }
 .maintenance-practice-footer p { font: var(--type-label); }
-.maintenance-practice-body { flex: 1 1 auto; padding: 10px 12px; }
-.maintenance-practice-body > * + * { margin-block-start: 7px; }
+.maintenance-practice-body {
+  display: grid;
+  grid-template-rows: 44px 44px 112px minmax(0,1fr);
+  gap: 8px;
+  padding: 10px 12px;
+  min-block-size: 0;
+  overflow: hidden;
+}
+.maintenance-practice-body > * { margin: 0; min-block-size: 0; }
+.maintenance-practice-crew { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 4px; }
+.maintenance-practice-body .maintenance-skills {
+  display: grid;
+  grid-template-columns: repeat(5,minmax(0,1fr));
+  grid-auto-rows: 112px;
+  gap: 4px;
+  overflow: auto;
+  align-content: start;
+}
+.maintenance-practice-body .maintenance-tile { height: 112px; overflow: hidden; }
+.maintenance-practice-body .maintenance-tile strong {
+  block-size: 34px;
+  line-height: 17px;
+  overflow: hidden;
+}
+.maintenance-practice-body > .maintenance-detail {
+  display: grid;
+  grid-template-rows: 56px 44px 44px minmax(0,1fr);
+  gap: 6px;
+  overflow: hidden;
+}
+.maintenance-practice-body .maintenance-detail-title { block-size: 56px; overflow: hidden; }
+.maintenance-practice-body .maintenance-detail-title > div { flex: 1 1 0; }
+.maintenance-practice-body .maintenance-detail-title h3 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.maintenance-practice-ranks { align-content: center; min-block-size: 44px; }
+.maintenance-fixed-rank { display: grid; place-items: center; block-size: 44px; }
+.maintenance-practice-body .maintenance-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; }
+.maintenance-passive-slot { display: grid; }
+.maintenance-practice-copy { display: grid; grid-template-rows: 60px minmax(44px,1fr); gap: 8px; min-block-size: 0; overflow: auto; overscroll-behavior: contain; }
+.maintenance-practice-copy > p { block-size: 60px; overflow: auto; overscroll-behavior: contain; }
+.maintenance-practice-copy > details { min-block-size: 0; overflow: auto; overscroll-behavior: contain; }
+.maintenance-practice-footer > div { flex: 1 1 0; overflow: hidden; }
+.maintenance-practice-footer strong { display: block; max-block-size: 36px; overflow: hidden; }
+.maintenance-practice-footer p { block-size: 18px; overflow: auto; white-space: nowrap; }
+.maintenance-practice-footer .training-apply { inline-size: 180px; block-size: 44px; }
 .maintenance-practice-branches { grid-template-columns: repeat(5,minmax(0,1fr)); }
 .maintenance-practice-ranks { display: grid; grid-template-columns: repeat(8,minmax(0,1fr)); gap: 4px; }
 @container (max-width: 440px) {
@@ -388,9 +437,26 @@
     max-height: 100dvh;
     max-width: 100vw;
     border-radius: 0;
+    grid-template-rows: 52px minmax(0,1fr) 88px;
   }
+  .maintenance-practice-body { grid-template-rows: 44px 64px 112px minmax(0,1fr); }
+  .maintenance-practice-body > .maintenance-detail { grid-template-rows: 48px 44px 44px minmax(0,1fr); }
+  .maintenance-practice-body .maintenance-detail-title { block-size: 48px; }
+  .maintenance-practice-footer .training-apply { inline-size: 132px; }
   .maintenance-practice-header { padding-block-start: max(6px,env(safe-area-inset-top)); }
   .maintenance-practice-footer { padding-block-end: max(6px,env(safe-area-inset-bottom)); }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  [data-honro-ui] .honro #modal .dialog.maintenance-training-dialog {
+    grid-template-rows: 44px minmax(0,1fr) 66px;
+  }
+  .maintenance-practice-body {
+    grid-template-columns: minmax(0,1.1fr) minmax(0,1fr);
+    grid-template-rows: 44px 44px minmax(0,1fr);
+    gap: 6px 12px;
+  }
+  .maintenance-practice-body > .maintenance-detail { grid-column: 2; grid-row: 1 / 4; }
+  .maintenance-practice-body .maintenance-skills { grid-auto-rows: 112px; }
 }
 
 .maintenance-tile[data-prerequisite] { position: relative; }

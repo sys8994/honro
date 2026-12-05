@@ -1,4 +1,5 @@
 import {active as maintenanceActive, handleMaintenance, maintenanceKey, renderMaintenance, skillTile, tickMaintenance} from './maintenance.mjs';
+import {captureRestProfile} from './rest-view-owner.mjs';
 
 const G=globalThis;
 const byId=id=>document.getElementById(id);
@@ -9,7 +10,7 @@ const moveKeys=new Set(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','K
 const phrases={
   move:['방향키 또는 우클릭으로 이동','왼쪽 패드를 밀어 이동'],
   aim:['Z로 조준하고 지점을 클릭','조준을 누른 뒤 패드를 밀어 조준'],
-  fire:['Space를 누르고 있다가 놓아 발사','충전륜을 누르고 있다가 떼어 발사'],
+  fire:['이동 중 Space로 점프 · 조준 중 Space를 누르고 놓아 발사','이동 중 점프 버튼 · 조준 중 충전륜을 누르고 떼어 발사'],
   camera:['Ctrl을 누른 채 드래그하여 시점 회전','두 손가락을 움직여 시점 회전'],
   interact:['가까이에서 E를 눌러 상호작용','가까이에서 표시된 행동을 누르기'],
   camp:['모닥불에서 동행의 기예와 장비를 준비','모닥불에서 동행의 기예와 장비를 준비']
@@ -19,7 +20,7 @@ const aim3dPhrases={
   camera:['V로 전술·포격 시점 전환 · Ctrl+드래그로 회전','시점 버튼으로 전환 · 두 손가락으로 회전']
 };
 const aim3dHelp=`<section><h3>이동과 조준</h3><p>이동 모드에서는 WASD·방향키·우클릭 또는 왼쪽 패드로 걷습니다. 전장의 적을 누르면 정보가 열리고, 행동할 수 있는 동행을 누르면 교대합니다.</p><p>Z나 조준 버튼으로 조준과 이동을 오갑니다. 조준 중에는 좌우로 방위를 돌리고 상하로 고도각을 조절합니다. PC에서는 좌드래그나 WASD·방향키, 터치에서는 왼쪽 패드를 사용하세요. 전술 시점에서 지점을 클릭하면 방위만 맞춥니다. Shift를 누른 동안에도 제자리에서 조준할 수 있습니다. 고도각을 누르면 기예의 기본값으로 돌아갑니다.</p></section>
-<section><h3>사격과 엄호</h3><p>충전륜이나 Space를 누른 채 각도를 맞추고 놓으면 발사합니다. 바위나 동행이 먼저 맞는지 예상 궤적을 확인하세요. F는 수비, 1–4는 기예 선택, E는 가까운 목표와 상호작용입니다.</p><p>설정의 플레이 메뉴에서 마우스 직접 조준(FPS)을 선택할 수 있습니다. 후방 조준에서 마우스로 겨누고 좌버튼을 눌러 충전한 뒤 놓아 발사합니다. 화면을 클릭해 포인터를 다시 잠글 수 있습니다. Z나 Esc로 충전을 취소하고 잠금을 풉니다.</p></section>
+<section><h3>사격과 엄호</h3><p>이동 중에는 Space로 점프합니다. 조준 중에는 충전륜이나 Space를 누른 채 각도를 맞추고 놓으면 발사합니다. 바위나 동행이 먼저 맞는지 예상 궤적을 확인하세요. F는 수비, 1–4는 기예 선택, E는 가까운 목표와 상호작용입니다.</p><p>설정의 플레이 메뉴에서 마우스 직접 조준(FPS)을 선택할 수 있습니다. 후방 조준에서 마우스로 겨누고 좌버튼을 눌러 충전한 뒤 놓아 발사합니다. 화면을 클릭해 포인터를 다시 잠글 수 있습니다. Z나 Esc로 충전을 취소하고 잠금을 풉니다.</p></section>
 <section><h3>전술·포격 시점</h3><p>V나 시점 버튼으로 전환합니다. Ctrl+좌드래그나 두 손가락으로 시점을 돌리고, 휠이나 두 손가락 간격으로 확대·축소합니다. ↶로 시점을 정렬하고, 미니맵이나 동행 초상으로 전장을 살핍니다.</p><p>설정의 플레이 메뉴에서 후방 발사 후 전술 추적과 투사체 동행을 고르고, 자동 시점 전환과 조준·충전 속도를 조절할 수 있습니다.</p></section>`;
 function loadHints(key){
   try{
@@ -281,6 +282,7 @@ function dressCamp(app,expanded){
 function restStage(app){
   return Number(G.HonroRestJourney.restNext(app)?.stageId??app.profile.lastStage??1);
 }
+const hasMapRest=app=>G.HonroRestJourney.hasRest(restStage(app))&&!!G.HonroTopview?.campaignRests?.[restStage(app)];
 
 const openingRests=new WeakMap();
 
@@ -330,7 +332,7 @@ function finishOpeningRest(app,profile){
 
 function mountRest(app,screen){
   const previous=screen.querySelector('.rest-landscape'),old=previous?.querySelector('.rest-world');
-  if(!old||restStage(app)>10)return false;
+  if(!old||!hasMapRest(app))return false;
   G.HonroRestJourney.stopMotion(app);
   // The native panorama owns pan and pinch on its former display node.
   const landscape=previous.cloneNode(false);
@@ -346,7 +348,7 @@ function mountRest(app,screen){
     const focused=actions.contains(document.activeElement)&&document.activeElement;
     for(const [role,selector] of [
       ['campfire','[data-action="journey-book"]'],['practice','[data-action="training"]'],
-      ['departure','[data-action="continue"], [data-action="journey-enter"], .rest-next:disabled'],
+      ['departure','[data-action="rest-departure"], [data-action="continue"], [data-action="journey-enter"], .rest-next:disabled'],
     ]){
       const buttons=[...actions.querySelectorAll(selector)];
       if(!buttons.length)continue;
@@ -429,27 +431,33 @@ function mountRest(app,screen){
     rest=warmed??newRest(stage,cast);app.ui2Rest=rest;
     const {view,status}=rest;
     if(reveal)view.dataset.entryReveal='';
+    let generation=0;
     const load=()=>{
+      const current=++generation,ownsProfile=captureRestProfile(app);
+      const owns=()=>current===generation&&ownsProfile()&&app.ui2Rest===rest&&view.isConnected;
       status.hidden=true;delete view.dataset.ready;
       const slow=setTimeout(()=>{
+        if(!owns())return;
         status.textContent='쉼터 응답이 늦어지고 있습니다.';
         status.hidden=false;
       },6500);
       const pending=rest.pending;rest.pending=null;
       Promise.resolve(pending).then(renderer=>renderer??
         import('./ui2-rest.mjs').then(module=>module.buildRestView(app,rest,{
-          isCurrent:()=>app.ui2Rest===rest&&view.isConnected,
+          isCurrent:owns,
         }))).then(renderer=>{
-        if(app.ui2Rest!==rest){renderer?.dispose();return;}
+        if(!owns()){renderer?.dispose();return;}
         if(!renderer||rest.renderer===renderer)return;
         rest.renderer=renderer;renderer.attach(rest.parent,rest.mode,rest.controls);
         if(Number.isFinite(returned?.zoom))renderer.setZoom(returned.zoom);
       }).catch(error=>{
-        if(app.ui2Rest!==rest)return;
+        if(!owns())return;
         console.error('Full 3D rest view',error);
         const retry=document.createElement('button');
         retry.type='button';retry.textContent='다시 시도';retry.onclick=load;
-        status.replaceChildren('쉼터를 불러올 수 없습니다. ',retry);status.hidden=false;view.dataset.ready='failed';
+        const back=document.createElement('button');
+        back.type='button';back.textContent='타이틀로';back.onclick=()=>{generation++;app.showTitle();};
+        status.replaceChildren('쉼터를 불러올 수 없습니다. ',retry,back);status.hidden=false;view.dataset.ready='failed';
       }).finally(()=>clearTimeout(slow));
     };
     if(!rest.renderer)load();
@@ -590,19 +598,22 @@ function cinematic(app,shot){
   }
   if(!host){
     ui.cinematicFocus=document.activeElement;
-    host=section('ui1-cinematic');host.setAttribute('role','region');host.setAttribute('aria-label','장면 자막');ui.battle.append(host);
+    host=section('ui1-cinematic story-overlay');host.setAttribute('role','region');host.setAttribute('aria-label','장면 자막');ui.battle.append(host);
   }
   ui.battle.dataset.uiCinematic='true';ui.footer.inert=true;
-  const speaker=document.createElement('h2'),line=document.createElement('p'),actions=section('ui1-cinematic-actions');
-  const portrait=section('ui1-cinematic-portrait');portrait.hidden=true;
-  host.classList.remove('has-portrait');
+  const presentation=section('dialogue-presentation');
+  const panel=section('story-scene dialogue-scene'),copy=section('story-copy');
+  panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
+  const speaker=document.createElement('h2'),line=document.createElement('p'),actions=section('ui1-cinematic-actions story-actions');
+  const portrait=section('ui1-cinematic-portrait story-portrait');portrait.hidden=true;
   speaker.textContent=shot.speaker||'';speaker.hidden=!shot.speaker;
   line.textContent=shot.line||'';line.setAttribute('aria-live','polite');
   for(const [label,action] of [['이전',shot.previous],['건너뛰기',shot.skip],['다음',shot.next]]){
     if(typeof action!=='function')continue;
     const button=document.createElement('button');button.type='button';button.textContent=label;button.onclick=action;actions.append(button);
   }
-  host.replaceChildren(portrait,speaker,line,actions);
+  copy.append(speaker,line,actions);panel.append(copy);presentation.append(portrait,panel);
+  host.replaceChildren(presentation);
   actions.lastElementChild?.focus({preventScroll:true});
 }
 export function bindUi(product){
@@ -628,7 +639,7 @@ export function bindUi(product){
   };
   product.presentation={reducedMotion,setCinematic:cinematic};
   Object.assign(product,{prepareOpeningRest,finishOpeningRest,cancelOpeningRest});
-  product.usesRest3d=app=>restStage(app)<=10;
+  product.usesRest3d=hasMapRest;
   const touchCapability=()=>document.documentElement.toggleAttribute('data-ui-coarse',mediaTouch.matches);
   touchCapability();mediaTouch.addEventListener('change',touchCapability);
   document.addEventListener('pointerdown',event=>{

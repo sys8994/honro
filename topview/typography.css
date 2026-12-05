@@ -178,7 +178,7 @@
 }
 
 /* Narrative and dialogue leave the authored art and portrait footprints intact. */
-[data-ui3b] .honro :is(.narration-card p, .narration-inline .story-copy p, .act-ending-copy, .honro-void-text, .he-line, .story-document p) {
+[data-ui3b] .honro :is(.narration-card p, .act-ending-copy, .honro-void-text, .he-line, .story-document p) {
   font: var(--type-narrative);
   word-break: keep-all;
   overflow-wrap: anywhere;
@@ -188,8 +188,7 @@
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
-[data-ui3b][data-honro-ui] .honro .narration-inline .story-copy #story-line { font: var(--type-narrative); }
-[data-ui3b] .honro :is(.narration-inline .story-copy h2, .act-ending-title .act-ending-copy, .ui1-act-title) {
+[data-ui3b] .honro :is(.act-ending-title .act-ending-copy, .ui1-act-title) {
   font: var(--type-scene-title);
   letter-spacing: .04em;
 }

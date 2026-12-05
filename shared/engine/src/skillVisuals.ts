@@ -2,6 +2,7 @@ import {cheonroeLightningPaths} from './lightningGeometry';
 export {cheonroeLightningPaths,cheonroeVisualSeed} from './lightningGeometry';
 import {stakeRanges} from './totemBehavior';
 import {gateActivationOutline} from './gateTravel';
+import {STAKE_RANGE_REVISION} from './mageGeometry';
 import {drawWarriorProjectile,drawMeleeGuide} from './warriorVisuals';
 import type {Projectile,Unit,Skill} from './types';
 import type {Engine} from './engine';
@@ -343,7 +344,7 @@ export function drawRedesignGuide(c:C,e:Engine,u:Unit,s:Skill,power:number,zoom=
  if(geo){c.setLineDash([4/zoom,8/zoom]);c.globalAlpha=.025;drawSkillGeometry(c,geo,true,zoom);c.globalAlpha=.4;drawSkillGeometry(c,geo,false,zoom);}
  else if(s.radius&&s.branch!=='stake'){c.globalAlpha=.4;c.setLineDash([4/zoom,8/zoom]);c.beginPath();c.arc(pr.x,pr.y,e.effective(s,u).radius,0,Math.PI*2);c.stroke();}
  if('secondaryRadius' in pr&&pr.secondaryRadius){const center='secondaryPoint' in pr&&pr.secondaryPoint?pr.secondaryPoint as {x:number;y:number}:pr;
-  c.globalAlpha=.32;c.setLineDash([4/zoom,9/zoom]);c.beginPath();if(s.id==='M09')gateActivationOutline(center).forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));else c.arc(center.x,center.y,Number(pr.secondaryRadius),0,Math.PI*2);c.stroke();
+  c.globalAlpha=.32;c.setLineDash([4/zoom,9/zoom]);c.beginPath();if(s.id==='M09')gateActivationOutline({...center,rangeRevision:STAKE_RANGE_REVISION}).forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));else c.arc(center.x,center.y,Number(pr.secondaryRadius),0,Math.PI*2);c.stroke();
   if(s.id==='M05'&&center!==pr){guideStroke(c,[{x:center.x,y:center.y-140},center],zoom,CLASSES[u.cls].color,.32,.85);}
  }
  if('triggerRadius' in pr&&pr.triggerRadius&&pr.triggerRadius!==('secondaryRadius' in pr?pr.secondaryRadius:undefined)){c.globalAlpha=.27;c.lineWidth=.75/zoom;c.strokeStyle='#d7b77e';c.setLineDash([2/zoom,5/zoom]);c.beginPath();c.arc(pr.x,pr.y,Number(pr.triggerRadius),0,Math.PI*2);c.stroke();}

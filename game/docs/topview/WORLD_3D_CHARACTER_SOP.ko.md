@@ -490,3 +490,19 @@ UAL2 `Sword_Dash_RM`, `Sword_Regular_*`, `NinjaJump_*`는 후보 재료다. 원�
 6. 자산 준비와 게임 출고를 분리한다. 원화/실제 레퍼런스 절대검수, 해당 profile/이벤트 상태 재현, 결정론·반복 자세·판정 baseline·관련 저장/부착 검수, 실제 사용 GLB/manifest/profile/hash 일치가 필수다. 아직 해당 3D 장/HPX 인터페이스가 준비되지 않으면 자산 준비 또는 의존성 대기로 기록하고 정식 플레이 검수 완료로 표시하지 않는다. 기존 정상 자산은 먼저 재사용/연동을 검증하고 일괄 재제작하지 않는다. 별도 3D 데모 게임/플레이 URL 및 병렬 물리 엔진 구축 금지.
 
 HPX-M/R2는 해당 세션의 최신 구현을 사용하고 CHAR는 자산/표시/레퍼런스/모션 품질을 소유한다. 설오의 CHAR-HPX 검증된 작업을 계승하되 아직 통합되지 않은 HPX 기능을 구현 완료로 전제하지 않는다. 전체 캠페인 제작 착수는 별도 사용자 위임이다.
+
+### 18.1 통합 수정의 정체성·형상·사망 원천 (2026-12-06)
+
+`topview/assets/characters3d/manifest.json`의 각 모델 `geometry`에 실제 배포 GLB, HPX profile, 발점 root, 이동 envelope, 기존 공격 관용 영역의 이행 여부, 사망 축과 소켓 출처를 저작한다. `node topview/tools/build-actor-geometry.mjs`가 같은 데이터에서 headless ES 모듈을 결정론적으로 생성하고 정식 빌드가 이를 갱신한다. `--check`는 원천과 생성 결과의 일치를 검사한다. 전용 무기 소켓이 아직 제작되지 않은 모델에는 기존 HPX 원점의 사용 이유를 `sockets.fallback`에 적는다.
+
+정체성은 `actorIdentity`로 읽는다. 생성 시 기록한 `partyKind`, 명시 모델, 캠페인 배우 ID와 종족·소환 종류가 모델과 물성 profile을 결정한다. 섭혼은 현재 편과 허용 행동을 바꾸며 이 원천을 유지한다. 구저장에서는 예약된 파티 ID와 실제 플레이어의 조건을 확인해 이행한다. 같은 직업을 가진 적도 원래 종족 모델과 형상을 사용한다. 이동 hull을 조정할 때 기존 공격 판정은 별도 baseline으로 유지하고 `legacyAttackProxy`의 기존 성공 범위를 검증한다.
+
+사망 시 HPX가 치명 충격량 또는 실제 속도와 배우·전투 seed를 사용해 `hpx.deathPose`를 한 번 정한다. 현재 GLB의 Death 축은 모델마다 다르므로 `node topview/tools/sample-actor-geometry.mjs`로 실제 클립의 축, 접지 높이 표본과 작은 downed proxy를 추출한다. 추출 기록에는 배포 파일의 SHA-256과 클립 phase가 들어간다. 시체 hull, 표시 root 방향, 종이·화살의 부착 복원은 같은 orientation을 사용한다. 표시의 Death phase는 HPX death/land receipt와 시뮬레이션 시각을 읽고, 화면 밖에 있던 배우도 같은 경과 시각에서 이어간다. Death 자산이 없는 물체의 fallback은 기존 모델과 방향을 유지한다.
+
+저장은 `b.hpxClock`의 time/tick/sequence와 `u.hpx.motion`의 실제 gait·원인·최신 receipt를 함께 보존한다. 저장 데이터에는 plain 값과 벡터를 사용하고 런타임 epoch는 수신 캐시에 둔다. 이 데이터는 JSON과 예상 계산의 structuredClone을 함께 지원한다. Continue는 동일 sequence의 사건 이력을 읽으며 저장된 위치·속도를 이어 사용한다. 점프 원인의 동일 owner/skill/shot은 복원된 실제 cause에 다시 연결한다. 이전 motion 기록이 없는 저장은 실제 몸체와 기존 jumping 의도로 자발 점프를 표현하며 과거 gait·receipt의 검증 범위는 그 저장이 가진 정보에 맞춰 기록한다.
+
+부착물의 `presentation`은 실제 피부에 연결한 본 이름과 본의 local 행렬을 보존한다. 저장 재개·모델 인스턴스 재생성 후 같은 표면으로 복원한다. 공격 판정과 충격량은 HPX 원천을 사용한다. 파생 효과의 자격·수명과 종이의 잔존은 기존 HPX 계약을 따른다.
+
+일반 공중 계열의 기준 질량 ×1.30과 표시 선형 크기 ×0.80은 독립적으로 합성한다. 적용 profile은 `bat`, `crow`, `lantern`, `resonance`, `echo`, `bellCluster`, `monkVessel`, `dokkaebibul`이다. 명시 보스와 소환 기예의 별도 profile은 기존 수치를 사용한다. `ghost`와 `shade`는 현재 접지 보행 profile을 유지한다. 변형·에디터 scale·병합과 기존 관용 공격 영역도 함께 검사한다. 수치는 HPX 물성표와 대조한다.
+
+`topview/tests/actor-identity.test.mjs`와 `hpx-m.test.mjs`의 실제 O09·부적 회귀가 원천 일치, 전향 및 부착·저장과 HPX 시계 소비를 검증한다. 정상 속도 가로·세로 미술, 실제 기기 음향 및 정식 공개판의 검수 결과는 통합 보고서에서 확인한다. 실제 화면·영상·음향의 관찰 결과까지 해당 수락 근거에 포함한다.

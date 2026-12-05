@@ -19,11 +19,19 @@ export function terrainSpace(map,world) {
     const out=movement.walk(a,b,r/scale,{...clearance,budget:budget/scale,occupied,ignoreSlope});
     return {...out,point:legacy(out.point),distance:out.distance*scale,cost:out.cost*scale};
   }
-  function plan(start,goal,r,searchRadius=Infinity,occupied,clearance){
+  function* planSteps(start,goal,r,searchRadius=Infinity,occupied,clearance){
     const a=surface(start),b=surface(goal);
     if(!a||!b)return {points:[],cost:Infinity};
-    const route=movement.route(a,b,r/scale,{...clearance,searchRadius:searchRadius/scale,occupied});
-    return {points:route.points.map(legacy),cost:route.cost*scale};
+    const options={...clearance,searchRadius:searchRadius/scale,occupied};
+    const route=movement.routeSteps?yield* movement.routeSteps(a,b,r/scale,options):movement.route(a,b,r/scale,options);
+    return {points:route.points.map(legacy),cost:route.cost*scale,
+      ...(route.limited&&{limited:true}),...(route.partial&&{partial:true})};
+  }
+  function plan(...args){
+    const steps=planSteps(...args);
+    let next=steps.next();
+    while(!next.done)next=steps.next();
+    return next.value;
   }
   const records=new Map();
   function solid(id, mat='rock'){
@@ -92,8 +100,8 @@ export function terrainSpace(map,world) {
   const nav=new Map(),step=cell/2,cols=map.width*2,rows=map.height*2;
   const adjacent=[[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[-1,-1],[1,-1]];
   const pos=i=>({x:(i%cols+.5)*step,y:(Math.floor(i/cols)+.5)*step});
-  function route(start,goal,r,flight=false,searchRadius=Infinity,occupied,clearance){
-    if(movement&&!flight)return plan(start,goal,r,searchRadius,occupied,clearance).points;
+  function* routeSteps(start,goal,r,flight=false,searchRadius=Infinity,occupied,clearance){
+    if(movement&&!flight)return (yield* planSteps(start,goal,r,searchRadius,occupied,clearance)).points;
     if(!legal(goal,r,flight))return [];
     if(!nearest(start,goal,r,flight))return [goal];
     const cacheKey=r+'|'+flight;
@@ -106,6 +114,7 @@ export function terrainSpace(map,world) {
     const limited=Number.isFinite(searchRadius);
     const startIdx=index(start),end=index(goal),parent=new Map([[startIdx,-1]]),queue=[startIdx];
     for(let n=0;n<queue.length&&!parent.has(end);n++){
+      if(n>=(clearance?.maxVisited??Infinity))break;
       const i=queue[n],from=i===startIdx?start:pos(i);
       for(let dir=0;dir<adjacent.length;dir++){
         const [x,y]=adjacent[dir];
@@ -122,12 +131,19 @@ export function terrainSpace(map,world) {
         if(pass!==1)continue;
         parent.set(j,i);queue.push(j);
       }
+      yield;
     }
     if(!parent.has(end))return [];
     const result=[goal];for(let i=parent.get(end);i!==startIdx&&i!==-1;i=parent.get(i))result.unshift(pos(i));
     const smooth=[];let at=start;
     for(let n=0;n<result.length;){let j=result.length-1;while(j>n&&nearest(at,result[j],r,flight))j--;smooth.push(result[j]);at=result[j];n=j+1;}
     return smooth;
+  }
+  function route(...args){
+    const steps=routeSteps(...args);
+    let next=steps.next();
+    while(!next.done)next=steps.next();
+    return next.value;
   }
   function landing(p,r,flight=false,units=[]){
     let best=null,distance=Infinity;
@@ -149,8 +165,8 @@ export function terrainSpace(map,world) {
     const {x,y,z,surfaceId}=map.anchors[id];
     return {x:x*cell,y:y*cell,...(surfaceId?{z,surfaceId}:null)};
   }
-  return {map,cell,width,height,elevation,nearest,boundary,legal,free,landing,route,point,
-    ...(movement?{walk,surface,plan}:null),
+  return {map,cell,width,height,elevation,nearest,boundary,legal,free,landing,route,routeSteps,point,
+    ...(movement?{walk,surface,plan,planSteps}:null),
     move:(p,dx,dy,r,flight=false,clearance)=>movement&&!flight
       ?walk(p,{x:p.x+dx,y:p.y+dy},r,Infinity,undefined,true,clearance).point
       :slide(p,dx,dy,(a,z)=>nearest(a,z,r,flight))};

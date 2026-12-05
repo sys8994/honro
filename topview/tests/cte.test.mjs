@@ -21,8 +21,10 @@ test('canonical source, gzip packet and visual triangles round trip', async()=>{
   assert.deepEqual(reordered.extension,{unknown:['한글',7]});
   const decoded=JSON.parse(gunzipSync(await readFile(labPacket)));
   assert.equal(JSON.stringify(decoded),JSON.stringify(packet));
+  assert.ok(packet.collision.surfaces.some(s=>s.kind==='prop'),'the authored props retain their physical hulls');
   for(const [material,positions] of Object.entries(packet.surfaces)){
-    const expected=packet.collision.surfaces.filter(s=>s.material===material).flatMap(s=>{
+    // Prop models render separately; their HPX hulls are not terrain draw triangles.
+    const expected=packet.collision.surfaces.filter(s=>s.material===material&&s.kind!=='prop').flatMap(s=>{
       const xyz=s.points,three=[];
       for(let i=0;i<xyz.length;i+=9)for(const j of [i,i+6,i+3])three.push(xyz[j],xyz[j+2],xyz[j+1]);
       return three;
@@ -90,6 +92,30 @@ test('cost and speed share direction, budget, radius, and explicit surface trans
   near(cost,route.cost);
 });
 
+test('cooperative route planning keeps the real bridge path and distinguishes its search limit',()=>{
+  const from=at(35.7,26.5),to=at(46,27),radius=.2;
+  const steps=nav.routeSteps(from,to,radius);
+  let next=steps.next(),yields=0;
+  while(!next.done){yields++;next=steps.next();}
+  assert.ok(yields>1,'a blocked direct path must yield its edge searches');
+  assert.deepEqual(next.value,nav.route(from,to,radius));
+  assert.ok(next.value.points.some(p=>p.surfaceId==='east-bridge'));
+  const limited=nav.route(from,to,radius,{maxVisited:1});
+  assert.equal(limited.limited,true,'a bounded search is not proof that the destination is unreachable');
+  assert.equal(limited.points.length,0);
+  const partial=nav.route(from,to,radius,{maxVisited:1,allowPartial:true});
+  assert.equal(partial.limited,true);
+  assert.equal(partial.partial,true);
+  assert.ok(partial.points.length);
+  let previous=from,cost=0;
+  for(const point of partial.points){
+    const segment=nav.walk(previous,point,radius);
+    assert.equal(segment.complete,true,'a partial route must still be fully walkable to its reached endpoint');
+    cost+=segment.cost;previous=point;
+  }
+  near(cost,partial.cost);
+});
+
 test('invalid endpoints and occupied placements identify authored IDs',()=>{
   const bad=structuredClone(source);
   bad.structures[1].start=[40,30.4];
@@ -138,16 +164,20 @@ test('a 25 mm deck footing lift remains walkable from either dry bank',()=>{
 });
 
 test('nonzero world origin and the 30Hz XYZ adapter preserve support identity',()=>{
+  const width=4,cellMeters=1.6,origin=[-20,4],base=-1,rise=.1;
   const shifted={
-    schemaVersion:1,mapId:'offset-world',grid:{width:2,height:2,cellMeters:1.6,origin:[-20,4]},
-    terrain:{surfaceId:'ground',heights:[-1,-.9,-.8,-1,-.9,-.8,-1,-.9,-.8],materials:Array(4).fill('grass'),
-      voidMask:Array(4).fill(false),cliffEdges:[],splitVertices:[]},
+    schemaVersion:1,mapId:'offset-world',grid:{width,height:width,cellMeters,origin},
+    terrain:{surfaceId:'ground',heights:Array.from({length:(width+1)**2},(_,i)=>base+rise*(i%(width+1))),
+      materials:Array(width**2).fill('grass'),voidMask:Array(width**2).fill(false),cliffEdges:[],splitVertices:[]},
     water:[],structures:[],entities:[],locations:[]
   };
   const p=buildCtePacket(shifted),world=createWorldCombat(cteRuntimeMap(p),p);
-  const from=world.toLegacy({x:-19.2,y:4.8,z:-.95});
+  // An interior plane has independent analytic height. Boundary cells can be
+  // curved by CTE-Q; this coordinate adapter samples a point, not a finite sole.
+  const x=origin[0]+cellMeters*1.25,y=origin[1]+cellMeters*1.4,z=base+rise*1.25;
+  const from=world.toLegacy({x,y,z});
   const q=world.toWorld(from.x,from.y);
-  near(q.x,-19.2);near(q.y,4.8);near(q.z,-.95);
+  near(q.x,x);near(q.y,y);near(q.z,z);
   assert.equal(world.step,1/30);
   assert.equal(world.support(q.x,q.y).surfaceId,'ground');
 });

@@ -566,7 +566,7 @@
         battleHelp(fromSettings=false) {
             if(!this.engine||this.screen!=='battle'||this.dialogue)return;
             const help=G.HonroObjectives.help(this),hold=G.HonroAct2.active(this.engine.b)&&G.HonroAct2Art?.holdGuide(this.engine.b,G.HonroAct2.current(this.engine.b)),holdView=hold?'<button data-action="view-hold-zone">수비 범위 보기</button>':'';
-            const controls=this.engine.b.honroTopview?G.HonroTopview.helpControls:`<section><h3>화면 둘러보기</h3><p>빈 전장을 드래그해 화면을 옮깁니다. 마우스 휠 또는 두 손가락 오므리기·벌리기로 축소·확대합니다. 미니맵을 누르거나 드래그하면 그 위치를 봅니다. 행동 가능한 동행 초상을 누르면 다시 따라갑니다.</p></section><section><h3>키보드</h3><p>← → / A D 이동 · ↑ ↓ 조준 각도 · Ctrl 도약 · Alt 아래로 내려가기<br>Space 누른 채 충전, 떼어 발사 · F 방어<br>Tab 행동 가능한 동행 전환 · 1–4 기예 선택 · E 상호작용</p></section><section><h3>발판과 사격</h3><p>투사체와 폭발은 동행·동맹·보호 대상에게도 피해를 줍니다. 유도탄은 적을 추적하지만 앞을 가로막은 아군에게 맞을 수 있습니다. 회복·부적의 특수 효과는 기존 대상에게만 적용됩니다.</p><p>아래 화살표는 통과 가능한 발판 위에서만 사용할 수 있습니다. 잠깐 몸을 낮춘 뒤 아래층으로 내려갑니다. 단단한 땅에서는 사용할 수 없습니다.</p><p>발판은 아래·옆으로 쏜 탄을 통과시키고, 위에서 내려오는 탄을 막습니다. 진목·소환탄도 윗면에 닿으면 놓입니다. 벽과 동굴 천장은 모든 방향의 탄을 막으며, 반사 기예는 막힌 면에서 튕깁니다.</p></section><section><h3>터치</h3><p>왼쪽 조이스틱을 처음 위·아래 중심 ±20°로 밀면 제자리에서 조준합니다. 그 범위를 벗어나면 이동하며, 다시 들어오면 제자리에서 조준합니다. 크게 좌우로 밀면 바라보는 방향도 바뀝니다. 다른 방향으로 시작하면 계속 이동하며 조준합니다. 발사 버튼을 누른 채 충전하고 떼면 발사합니다. 도약·아래로 내려가기·방어·동행·기예·상호작용은 화면의 해당 버튼을 누릅니다.</p></section>`;
+            const controls=this.engine.b.honroTopview?G.HonroTopview.helpControls:`<section><h3>화면 둘러보기</h3><p>빈 전장을 드래그해 화면을 옮깁니다. 마우스 휠 또는 두 손가락 오므리기·벌리기로 축소·확대합니다. 미니맵을 누르거나 드래그하면 그 위치를 봅니다. 행동 가능한 동행 초상을 누르면 다시 따라갑니다.</p></section><section><h3>키보드</h3><p>← → / A D 이동 · ↑ ↓ 조준 각도 · 이동 중 Space 점프 · Alt 아래로 내려가기<br>조준 중 Space를 누른 채 충전, 떼어 발사 · F 방어<br>Tab 행동 가능한 동행 전환 · 1–4 기예 선택 · E 상호작용</p></section><section><h3>발판과 사격</h3><p>투사체와 폭발은 동행·동맹·보호 대상에게도 피해를 줍니다. 유도탄은 적을 추적하지만 앞을 가로막은 아군에게 맞을 수 있습니다. 회복·부적의 특수 효과는 기존 대상에게만 적용됩니다.</p><p>아래 화살표는 통과 가능한 발판 위에서만 사용할 수 있습니다. 잠깐 몸을 낮춘 뒤 아래층으로 내려갑니다. 단단한 땅에서는 사용할 수 없습니다.</p><p>발판은 아래·옆으로 쏜 탄을 통과시키고, 위에서 내려오는 탄을 막습니다. 진목·소환탄도 윗면에 닿으면 놓입니다. 벽과 동굴 천장은 모든 방향의 탄을 막으며, 반사 기예는 막힌 면에서 튕깁니다.</p></section><section><h3>터치</h3><p>왼쪽 조이스틱을 처음 위·아래 중심 ±20°로 밀면 제자리에서 조준합니다. 그 범위를 벗어나면 이동하며, 다시 들어오면 제자리에서 조준합니다. 크게 좌우로 밀면 바라보는 방향도 바뀝니다. 다른 방향으로 시작하면 계속 이동하며 조준합니다. 발사 버튼을 누른 채 충전하고 떼면 발사합니다. 도약·아래로 내려가기·방어·동행·기예·상호작용은 화면의 해당 버튼을 누릅니다.</p></section>`;
             const html=`<h2>목표·조작 안내</h2><section class="battle-help-goal">${holdView}<h3>${esc(this.training?'허공터':this.stage.name)}</h3><p class="battle-help-current">${esc(help.summary)}</p>${help.guide&&help.guide!==help.summary?`<p>${esc(help.guide)}</p>`:''}</section>${G.HonroAct23V4FieldTalk?.render(this)||''}${help.checklist?.length?`<section><h3>지금까지의 목표</h3><ol class="mission-checklist">${help.checklist.map(q=>`<li${q.done?' class="complete"':''}>${q.done?'✓ ':q.current?'현재 · ':''}${esc(q.text)}</li>`).join('')}</ol></section>`:''}${help.failureText?`<section><h3>실패 조건</h3><p>${esc(help.failureText)}</p></section>`:''}${controls}<div class="actions"><button data-action="pause">일시정지 메뉴</button><button class="primary" data-action="close">돌아가기</button></div>`;
             if(fromSettings)G.HonroMenuUI.shell(this,'목표·조작 안내',html.replace('<h2>목표·조작 안내</h2>','').replace(/<div class="actions">[\s\S]*$/, ''),{back:'settings-back',kind:'settings-help'});else this.open(html,'battle-help-dialog');
         }
@@ -598,14 +598,37 @@
             }
             this.updateHUD(true);return true;
         }
-        beginCharge() { if(this.engine?.noncombatWalk())return false; if(this.charging||this.engine?.active?.retreat)return false; if(!this.modal.classList.contains('open')&&!this.dialogue&&(this.engine?.detonateIceGourd()||this.engine?.manualDive()||this.engine?.turnArrow(this.scene?.turnTarget))){this.updateHUD(true);return false;} if (!this.canInput() || !this.engine.grounded(this.engine.active))
+        fieldInputMode() { return this.engine?.usesHybridAim?(this.scene?.inputMode?.()??(this.scene?.aimMode?.()?'aim':'move')):'aim'; }
+        chargeInputValid(shot=this.spatialCharge) {
+            const e=this.engine,u=e?.active;
+            return this.canInput()&&this.fieldInputMode()==='aim'&&(!e?.usesWorldCombat||!!shot&&shot.engine===e&&shot.actor===u?.id&&shot.skill===this.selected&&
+                shot.round===e.b.round&&shot.side===e.b.side&&shot.shot===e.b.shot);
+        }
+        beginSpaceAction() {
+            if(this.spacePress)return;
+            this.scene?.syncAim3d?.();
+            const e=this.engine,u=e?.active,mode=this.fieldInputMode();
+            const press=this.spacePress={engine:e,actor:u?.id,round:e?.b.round,side:e?.b.side,shot:e?.b.shot,skill:this.selected,mode,charge:false};
+            if(mode==='move')this.jump();
+            else press.charge=this.beginCharge()===true;
+        }
+        endSpaceAction() {
+            const press=this.spacePress;
+            this.spacePress=null;
+            if(!press?.charge)return;
+            const e=this.engine;
+            if(press.mode==='aim'&&press.engine===e&&press.actor===e?.active?.id&&press.round===e.b.round&&
+                press.side===e.b.side&&press.shot===e.b.shot&&press.skill===this.selected&&this.chargeInputValid())this.releaseCharge();
+            else this.cancelInput({keepPan:true});
+        }
+        beginCharge() { if(this.engine?.noncombatWalk())return false; if(this.charging||this.engine?.active?.retreat)return false; if(!this.modal.classList.contains('open')&&!this.dialogue&&(this.engine?.detonateIceGourd()||this.engine?.manualDive()||this.engine?.turnArrow(this.scene?.turnTarget))){this.updateHUD(true);return false;} if (this.fieldInputMode()!=='aim'||!this.canInput() || !this.engine.grounded(this.engine.active))
             return false; let u = this.engine.active, sk = S[this.selected];
             const turn=this.plannedTurn();
             if(turn){if(turn.order&&this.engine.fire('A09',turn.angle,turn.power,false,turn.order)){this.scene.plannedTurn=null;this.updateHUD(true);}return false;}
             if (!sk || sk.passive || !this.engine.skillAllowed(sk,u) || !this.engine.canAfford(sk,u,0) || this.engine.cooldownLeft(u, sk.id) > 0)
             return false; this.charging = true; this.chargeAt = performance.now(); this.power = 0;
             this.spatialCharge = this.engine.usesWorldCombat
-                ? {engine:this.engine,actor:u.id,skill:sk.id,angle:u.angle,elevation:this.engine.aimElevation?.(u,sk)?.angle,
+                ? {engine:this.engine,actor:u.id,skill:sk.id,round:this.engine.b.round,side:this.engine.b.side,shot:this.engine.b.shot,angle:u.angle,elevation:this.engine.aimElevation?.(u,sk)?.angle,
                     displayAngle:this.displayAngle(u),power:0,rendered:false}
                 : null;
             this.audio?.skills?.startCharge(u,this.selected); return true; }
@@ -616,6 +639,7 @@
         playbackSpeed() { return clamp(Number(this.engine.b.side===1?this.profile.settings.speed:this.profile.settings.playerSpeed)||1,1,4); }
         releaseCharge() { this.audio?.skills?.stopCharge();if(this.engine?.noncombatWalk()){this.charging=false;this.spatialCharge=null;return;} if (!this.charging)
             return; const shot=this.spatialCharge;
+            if(!this.chargeInputValid(shot)){this.cancelInput({keepPan:true});return;}
             if(shot&&!shot.rendered&&this.canInput()){
                 // A tap can release before the next animation frame. Paint its
                 // zero-charge trajectory and gauge before using that snapshot.
@@ -637,11 +661,11 @@
                 }else this.notify('선회할 수 있게 첫 궤적을 더 길게 조준하세요.');
             }else this.engine.fire(this.selected,angle,this.power,false,undefined,shot?.elevation);
         } }
-        jump() { if (this.canInput()) {
+        jump() { if (this.engine?.usesHybridAim&&this.fieldInputMode()!=='move')return; if (this.canInput()) {
             if(this.engine.jump())G.HonroAttackCamera?.resume(this.scene);
         } }
         drop() { if(this.canInput()&&this.engine.canDrop()){this.cancelInput();if(this.engine.drop()){G.HonroAttackCamera?.resume(this.scene);this.updateHUD(true);}} }
-        cancelInput() { if(this.scene)this.scene.plannedTurn=null;this.altDropKey=null; this.audio?.skills?.stopCharge();this.restMotion?.scene?._restCamera?.cancel(); this.keys.clear(); this.charging = false; this.spatialCharge=null; this.releaseStick(); this.contacts.clear(); this.firePointer = null; const k = $('stick-knob'); if (k)
+        cancelInput() { this.spacePress=null; if(this.scene)this.scene.plannedTurn=null;this.altDropKey=null; this.audio?.skills?.stopCharge();this.restMotion?.scene?._restCamera?.cancel(); this.keys.clear(); this.charging = false; this.spatialCharge=null; this.releaseStick(); this.contacts.clear(); this.firePointer = null; const k = $('stick-knob'); if (k)
             k.style.transform = 'translate(0,0)'; }
         inputs() {
             const stick = $('joystick'), fire = $('fire'), jump = $('jump'), cv = $('battlecanvas');
@@ -760,6 +784,7 @@
         }
         renderBattleFrame(e,dt,effectDt,paused){
             const scene=this.scene,canvas=scene.canvas,now=performance.now();
+            if(this.charging&&!this.chargeInputValid())this.cancelInput({keepPan:true,keepFpsLock:true});
             // Only the ordinary pause menu owns a motionless base battlefield.
             // Dialogue/camera staging, previews, training and loading keep rendering.
             const stablePause=this.modalKind==='pause-dialog'&&this.modal.classList.contains('open')&&!this.dialogue&&!this.preview&&!this.training&&!this.customMap&&!this.done&&
@@ -969,8 +994,7 @@
                 return;
             }
             if(e.code==='KeyE'&&G.HonroInteractions?.key(this,e))return; this.keys.add(e.code); if (!e.repeat && e.code === 'Space')
-                this.beginCharge(); if (!e.repeat && e.code.startsWith('Control'))
-                this.jump(); if (!e.repeat && e.code === 'Tab') {
+                {if(!e.ctrlKey&&!e.altKey&&!e.metaKey)this.beginSpaceAction();} if (!e.repeat && e.code === 'Tab') {
                 let arr = this.engine.b.units.filter(u => u.side === 0 && !u.summoned && !u.dead && !u.acted), i = arr.findIndex(u => u.id === this.engine.b.active);
                 if (arr.length)
                     this.selectHero(arr[(i + 1) % arr.length].id);
@@ -979,7 +1003,7 @@
                 if (id) { this.cancelInput({keepFpsLock:true}); this.selected = id;this.audio?.skills?.prepareSkill(id); this.selectedByUnit[u.id] = id; }
             } });
             document.addEventListener('keyup', e => { const alt=this.altDropKey===e.code; if(e.code==='AltLeft'||e.code==='AltRight')this.altDropKey=null;this.keys.delete(e.code);if(alt&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.getModifierState?.('AltGraph')&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&!e.target.isContentEditable&&!this.dialogue&&!this.modal.classList.contains('open'))this.drop(); if (e.code === 'Space' && this.firePointer == null)
-                this.releaseCharge(); });
+                this.endSpaceAction(); });
             document.addEventListener('visibilitychange', () => { this.cancelInput(); if (document.hidden && this.engine && !this.done && !this.dialogue && !this.endingGallery?.debug) {
                 this.pause();
                 this.dirty = true;
@@ -1038,6 +1062,9 @@
                 case 'journey-zoom': {const r=document.querySelector('.journey-map-scroll')?.getBoundingClientRect();if(r)G.HonroRestJourney.zoomBook(this,(this.journeyZoom||1)*(id==='in'?1.2:1/1.2),r.left+r.width/2,r.top+r.height/2);break;}
                 case 'journey-layer':
                     G.HonroRestJourney.showBook(this,this.journeySelection,el.dataset.layer,this.journeyAct);
+                    break;
+                case 'rest-departure':
+                    G.HonroRestJourney.openDeparture(this);
                     break;
                 case 'rest-talk':
                     G.HonroRestJourney.talk(this,el.dataset.class);

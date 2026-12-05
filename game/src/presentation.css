@@ -62,10 +62,7 @@
 /* Keep the three reading controls together even beside a narrow portrait. */
 .story-actions>button,.narration-actions>button{white-space:nowrap;flex-shrink:0}
 .story-actions>button:disabled,.narration-actions>button:disabled{opacity:.38;cursor:default;box-shadow:none}
-@media(max-width:650px){.dialogue-scene:not(.text-only-scene) .story-copy{display:contents}.dialogue-scene:not(.text-only-scene) .story-location,.dialogue-scene:not(.text-only-scene) h2,.dialogue-scene:not(.text-only-scene) #story-line{grid-column:2}.dialogue-scene .story-portrait{grid-column:1;grid-row:1 / 4}.dialogue-scene .story-actions{grid-column:1 / -1;flex-wrap:nowrap;gap:7px}.story-actions>button,.narration-actions>button{min-width:0}.narration-actions{flex-wrap:nowrap}}
-
-/* No empty portrait column for narration or an unillustrated named speaker. */
-.story-overlay .story-scene.text-only-scene{grid-template-columns:minmax(0,1fr);gap:0}.narration-inline .story-copy h2{font-size:clamp(17px,2vw,22px);color:#c9b889}.narration-inline .story-copy p{min-height:0}.narration-inline .story-scene{width:min(920px,100%)}
+@media(max-width:650px){.dialogue-scene .story-actions{grid-column:1 / -1;flex-wrap:nowrap;gap:7px}.story-actions>button,.narration-actions>button{min-width:0}.narration-actions{flex-wrap:nowrap}}
 
 /* Only the copy scrolls; the transparent control row stays clear. */
 .story-scene .story-actions,.story-guide .story-actions{position:relative;z-index:1;flex-shrink:0}
@@ -113,13 +110,6 @@
 .honro .camp-v5 .hero-tab{position:relative;touch-action:pan-y}.honro .camp-v5 .hero-tab:not(:disabled){cursor:grab}.honro .camp-v5 .hero-tab.order-dragging{z-index:4;opacity:1;cursor:grabbing;border-color:#ffc56b;outline:2px solid #e8a541;outline-offset:-2px;background:#393124;translate:0 -5px;box-shadow:0 8px 18px #000a,0 0 12px #efa84466}.honro .camp-v5 .hero-tabs.order-active{cursor:grabbing}.honro .camp-v5 .hero-tab.order-dragging{will-change:transform}
 .camp-turn-index{position:absolute;top:3px;left:5px;font-size:10px;font-style:normal;color:#e1c58b;pointer-events:none}.camp-card-order-hint{font-size:11px;color:#a9b7b1;margin:0 0 16px;line-height:1.6}.camp-card-order-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
-/* Ordinary narration has no actor color rail; documents keep their own reader. */
-.narration-inline .story-scene.narration-scene{border:1px solid #bda87980;border-radius:8px;background:linear-gradient(115deg,#292c26fa,#182326fa);padding:24px 28px;color:#f5e7c9}
-.narration-inline .narration-scene .story-copy::before{content:"";display:block;flex:none;width:56px;height:2px;margin-bottom:14px;background:linear-gradient(90deg,#d8bf8c,transparent)}
-.narration-inline .narration-scene .story-copy h2{color:#f5e7c9;letter-spacing:.04em;font-weight:600}
-.narration-inline .narration-scene #story-line{color:#f0dfba}
-.narration-inline .narration-scene .story-actions{border-top:1px solid #bda87940;padding-top:14px;background:none}
-@media(max-width:600px){.narration-inline .story-scene.narration-scene{padding:20px}}
 /* Chapter19 keeps movement and conversation, with no combat affordances. */
 .honro #app .battle.noncombat-walk .honro-compact-hud #combat-skills,.honro #app .battle.noncombat-walk .honro-compact-hud #fire,.honro #app .battle.noncombat-walk .honro-compact-hud .honro-defend,.honro #app .battle.noncombat-walk .honro-compact-hud #read-aim,.honro #app .battle.noncombat-walk .honro-compact-hud .wind-gauge,.honro #app .battle.noncombat-walk .honro-compact-hud [data-vital="move"]{display:none!important}
 .honro #app .battle.noncombat-walk .honro-compact-hud .hud-vitals{grid-template-columns:repeat(2,minmax(0,1fr))!important}

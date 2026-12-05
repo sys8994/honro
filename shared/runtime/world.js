@@ -23,7 +23,7 @@ const MONSTER_SKILLS={
  HMO01:{id:'HMO01',cls:'knight',name:'곡소리',tag:'상두꾼 · 충격파',desc:'목 없는 몸에서 검은 울림이 퍼진다.',cost:0,damage:30,radius:92,mode:'honroMournerWail',icon:'resonance',color:'#9f7978',speed:.80,wind:.20,terrain:.25,gravity:.24},
  HMO02:{id:'HMO02',cls:'knight',name:'상여추',tag:'상두꾼 · 중량',desc:'상여 장식의 무거운 파편을 던진다.',cost:0,damage:42,radius:52,mode:'honroBierWeight',icon:'slam',color:'#8e7762',speed:.70,wind:.48,terrain:1.15,gravity:1.30}
 };
-for(const skill of Object.values(MONSTER_SKILLS))skill.existenceAttack=C.attackForSkill(skill);
+for(const skill of Object.values(MONSTER_SKILLS))Object.assign(skill,{damageSpread:C.damageSpread(skill),enemyOnly:true,existenceAttack:C.attackForSkill(skill)});
 Object.assign(C.SKILLS,MONSTER_SKILLS);
 const ARCHETYPES={
  ghost:{name:'떠도는 혼',role:'fire',look:'ghost',cls:'occultist',skills:['HGS01','HGS02'],hp:102,attack:.50,h:105,r:21,intent:'망자의 한숨'},
@@ -53,10 +53,12 @@ const THEMED=[
 function top(b,x,reference,support){return G.HonroMapEngine.surfaceY(b.terrain,x,reference,support)?.y??b.height-150;}
 // Authored content extends beyond the legacy 36-entry core table. makeEnemy
 // consumes stage.id; preserve existing descriptors and use the real chapter, never clamp.
-function createEnemy(b,st,x,kind,index,y,absolute=false,boss=false){const def=ARCHETYPES[kind]||ARCHETYPES.ghost,u=C.makeEnemy({role:def.role,x,y:y??top(b,x)},b.terrain,C.STAGES[st.id-1]||st,index);const mult=C.DIFFICULTIES[b.difficulty]||C.DIFFICULTIES.normal;
+function createEnemy(b,st,x,kind,index,y,absolute=false,boss=false){const def=ARCHETYPES[kind]||ARCHETYPES.ghost,u=C.makeEnemy({role:def.role,x,y:y??top(b,x)},b.terrain,C.STAGES[st.id-1]||st,index);const mult=C.DIFFICULTIES[b.difficulty]||C.DIFFICULTIES.normal,inheritedMobile=!u.fixed;
  Object.assign(u,{id:'foe-'+index,name:def.name,honroType:def.look,h:def.h,r:def.r,x,y:y??top(b,x),awake:false,aggroUntil:0,group:Math.floor(x/(st.w/4)),fixed:!!def.flying,elite:st.id===1?false:index%11===10,cls:def.cls||u.cls,loadout:[...(def.skills||u.loadout)],intent:def.intent||u.intent,honroVariant:def.variant||kind,...(boss?{honroMidboss:true}:{})});u.ranks={...u.ranks};for(const sid of u.loadout)u.ranks[sid]=Math.max(1,Math.min(4,1+Math.floor((st.level-1)/3)));
  if(def.flying&&!absolute)u.y-=170+(index%3)*85;
- C.migrateEnemySkills(u);u.armor=u.elite?.12:.04;u.spawnX=u.x;u.spawnY=u.y;u.honroDifficulty=b.difficulty;u.level=Math.floor(G.HonroProgression.plan(st.id).entryLevel);G.HonroProgression.tuneEnemy(st,u,kind);G.HonroProgression.enemyXP(b,u);C.migrateEnemySkills(u);if(def.act2)G.HonroAct2.configureEnemy(u,def);if(def.act3Fiend)u.honroAct3Fiend=true;if(b.mode==='campaign'&&!b.honroCustom&&b.honroMapOrigin!=='workshop')C.migrateCampaignEnemyDamage(u);if(b.honroAct5!==1)G.HonroMonsterRoster?.prepareSpawn(b,u);C.configureExistenceDefense(b,u);return u;
+ C.migrateEnemySkills(u);u.armor=u.elite?.12:.04;u.spawnX=u.x;u.spawnY=u.y;u.honroDifficulty=b.difficulty;u.level=Math.floor(G.HonroProgression.plan(st.id).entryLevel);G.HonroProgression.tuneEnemy(st,u,kind);G.HonroProgression.enemyXP(b,u);C.migrateEnemySkills(u);if(def.act2)G.HonroAct2.configureEnemy(u,def);if(def.act3Fiend)u.honroAct3Fiend=true;
+ if(inheritedMobile&&u.fixed&&!def.flying&&u.movementBudgetRevision===1)C.setMovementBudget(u,u.maxMove/C.MOVEMENT_BUDGET_SCALE,u.moveLeft/C.MOVEMENT_BUDGET_SCALE);
+ if(b.mode==='campaign'&&!b.honroCustom&&b.honroMapOrigin!=='workshop')C.migrateCampaignEnemyDamage(u);if(b.honroAct5!==1)G.HonroMonsterRoster?.prepareSpawn(b,u);C.configureExistenceDefense(b,u);return u;
 }
 function ally(b,st,id,role,x,y){
  const cls=role==='ritualist'||role==='healer'||role==='daoist'?'mage':role==='medium'?'occultist':'knight';

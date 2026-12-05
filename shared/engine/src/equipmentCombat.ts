@@ -9,6 +9,22 @@ import {validTerrainContactPose} from './locomotion';
 export const gearState=(u:Unit):EquipmentUnitState=>u.equipmentState??=( {version:1} );
 export const gearCycle=(b:Battle)=>b.round;
 export function gearHas(p:DamageOrigin|undefined,id:string){return !!p?.equipment?.items.some(key=>EQUIPMENT_MAP[key]?.effectId===id);}
+/** 2026-12-06 decision: reserve part of the existing terminal arrow budget;
+ * the spirit return has its own 40 N·s event, independent of damage scaling. */
+export const GEAR_PIERCE_TERMINAL_SHARE=.75;
+export const GEAR_PIERCE_FINISH_SHARE=.25;
+export const GEAR_SPIRIT_RETURN_IMPULSE=40;
+export function gearAttackImpulse(p:Partial<Projectile>|undefined){
+ if(!p)return;
+ if(p.skill==='A02'&&gearHas(p,'se_pierce')){
+  if(p.secondary&&p.autonomous&&p.equipment?.finishUsed&&(p.equipment.finishCount||0)>0)
+   return {revision:1 as const,kind:'pierceFinish' as const,share:GEAR_PIERCE_FINISH_SHARE,count:p.equipment!.finishCount!};
+  if(gearBody(p)&&!p.equipment?.finishUsed)
+   return {revision:1 as const,kind:'pierce' as const,terminalShare:GEAR_PIERCE_TERMINAL_SHARE};
+ }
+ if(p.skill==='O01'&&p.equipment?.returning&&gearHas(p,'so_basic'))
+  return {revision:1 as const,kind:'spiritReturn' as const,amount:GEAR_SPIRIT_RETURN_IMPULSE};
+}
 export function gearCapture(u:Unit,s:Skill,damage:number,grounded:boolean,cycle:number,tactical=false,majorMove=false):EquipmentAttack|undefined{
  if(!equipmentActor(u))return;
  const air=!grounded||u.jumping||u.airborne,jumped=u.equipmentState?.jumpCycle===cycle,a=attackForSkill(s);
@@ -155,6 +171,7 @@ export function gearFinish(e:Engine,p:Projectile,exclude?:string){
  if(!gearHas(p,'se_pierce')||!gearBody(p)||p.equipment!.finishUsed)return;
  p.equipment!.finishUsed=true;if(p.xyz&&e.spatialPierceFinish(p,120,exclude))return;const x=p.x,y=p.y,attack={...p,secondary:true,child:true,autonomous:true,directId:undefined};
  const targets=[...e.blastUnitTargets(x,y,120,p.owner,false,attack)].filter(({unit:t})=>t.id!==exclude&&!e.projectileCollision({x,y},{x:t.x,y:t.y-t.h*.5},1,p.owner,[],false));
+ attack.equipment={...p.equipment!,items:[...p.equipment!.items],finishCount:targets.length};
  e.blast(x,y,120,p.equipment!.rootDamage*.45,p.owner,false,attack,0,undefined,targets);
 }
 

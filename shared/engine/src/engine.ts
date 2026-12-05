@@ -31,7 +31,7 @@ import type {PhysicsPatch} from './physics';
 import {multishotProfile,volleyAngles,waveCount} from './projectileGrowth';
 import {MAGE_AREA_SCALE} from './mageGeometry';
 import {resolveGate} from './gateTravel';
-import { migrateCampaignEnemyDamage, migrateCampaignActionBudget, ACTION_REVIEW_SECONDS, WORLD_ACTION_REVIEW_SECONDS, CHARGE_ACCELERATION, MAX_CHARGE_SECONDS, VOLLEY_INTERVAL, VOLLEY_SPREAD, DIFFICULTIES, MANA_COST_MULTIPLIER, PLAYER_MAGE_DAMAGE_MULTIPLIER, PLAYER_MAGE_OFFENSE_BOOST } from './balance';
+import { migrateCampaignEnemyDamage, migrateCampaignActionBudget,migrateMovementBudget,movementBudget, ACTION_REVIEW_SECONDS, WORLD_ACTION_REVIEW_SECONDS, CHARGE_ACCELERATION, MAX_CHARGE_SECONDS, VOLLEY_INTERVAL, VOLLEY_SPREAD, DIFFICULTIES, MANA_COST_MULTIPLIER, PLAYER_MAGE_DAMAGE_MULTIPLIER, PLAYER_MAGE_OFFENSE_BOOST } from './balance';
 import { skillBalanceFactor } from './balanceModel';
 import { evaluateStageEnd } from './stageRules';
 import type { Battle, Unit, Projectile, Skill, Side, Terrain, Vec, WorldPoint, Zone, Event, Profile } from './types';
@@ -177,7 +177,7 @@ export class Engine {
             if(next.done)return next;
         }
     }
-    constructor(b: Battle, onEvent: (e: Event) => void = () => { }, fresh = false) { b.fields ??= []; b.physics ??= makePhysics(STAGES[b.stageId-1]?.physics); b.reviewDamage ??= {}; b.reviewLeft ??= 0; b.occultRevision ??= 1; this.b = b; validateEnemyEffects(b); validateMonsterPatterns(b); migrateCampaignActionBudget(b); if(b.mode==='campaign'&&(b as any).honroStage&&!(b as any).honroCustom&&(b as any).honroMapOrigin!=='workshop')for(const u of b.units)migrateCampaignEnemyDamage(u); initializeKeeperRitual(b); if(b.phase!=='won'&&b.phase!=='lost')initializeDamageSequence(b); (globalThis as any).HonroQuestTargets?.migrate(b); ensureWaterfallBody(b); for(const u of b.units){migrateEnemySkills(u);migrateAirborneBalance(u);configureExistenceDefense(b,u);} this.onEvent = onEvent; restoreWarriorFollow(b); migrateEaters(this); this.applyPhysicsCues(); if (fresh) {
+    constructor(b: Battle, onEvent: (e: Event) => void = () => { }, fresh = false) { b.fields ??= []; b.physics ??= makePhysics(STAGES[b.stageId-1]?.physics); b.reviewDamage ??= {}; b.reviewLeft ??= 0; b.occultRevision ??= 1; this.b = b; validateEnemyEffects(b); validateMonsterPatterns(b); migrateCampaignActionBudget(b); if(b.mode==='campaign'&&(b as any).honroStage&&!(b as any).honroCustom&&(b as any).honroMapOrigin!=='workshop')for(const u of b.units)migrateCampaignEnemyDamage(u); initializeKeeperRitual(b); if(b.phase!=='won'&&b.phase!=='lost')initializeDamageSequence(b); (globalThis as any).HonroQuestTargets?.migrate(b); ensureWaterfallBody(b); for(const u of b.units){migrateMovementBudget(u);migrateEnemySkills(u);migrateAirborneBalance(u);configureExistenceDefense(b,u);} this.onEvent = onEvent; restoreWarriorFollow(b); migrateEaters(this); this.applyPhysicsCues(); if (fresh) {
         this.refreshActivation();
         this.refreshIntents();
     } for(const u of b.units)this.clearDisabledActor(u); }
@@ -424,7 +424,7 @@ export class Engine {
     spatialStakeDistance(u:Unit,stake:NonNullable<Battle['stakes']>[number],_reach?:number):number|undefined{return undefined;}
     spatialContainment(u:Unit,stake:NonNullable<Battle['stakes']>[number],reach:number,wasInside:boolean):
       {distance:number;eligible:boolean}|null{return null;}
-    spatialContainmentImpulse(_u:Unit,_stake:NonNullable<Battle['stakes']>[number]){return false;}
+    spatialContainmentImpulse(_u:Unit,_stake:NonNullable<Battle['stakes']>[number],_existence?:ExistenceContact){return false;}
     spatialStakeAbove(u:Unit,stake:NonNullable<Battle['stakes']>[number]){return false;}
     spatialCrescentSweep(p:Projectile,target:Unit,a:Vec,b:Vec):Collision|null|undefined{return undefined;}
     spatialRushSweep(p:Projectile,target:Unit,a:Vec,b:Vec):Collision|null|undefined{return undefined;}
@@ -1642,7 +1642,8 @@ export class Engine {
         if(t.index>=t.queue.length){b.active=t.returnActive;delete b.summonTurn;b.reviewFocus=undefined;
             if(t.practice){this.resetPractice();}else if(t.afterActor)this.advanceAfterAction();else this.completeTeamTransition();return;}
         const u=this.unit(t.queue[t.index]);if(!u||u.dead){t.index++;t.stage='approach';t.elapsed=0;t.start=undefined;t.destination=undefined;return;}
-        b.active=u.id;const kind=u.summonKind||'stalker',owner=u.summonOwner?this.unit(u.summonOwner):undefined,cfg=kind==='lantern'&&owner&&playerRangeApplies(owner,SKILLS.O12)?{...SUMMON_TUNING[kind],reach:PLAYER_LANTERN_RANGE.reach}:SUMMON_TUNING[kind],groundBound=u.enthrall?this.usesWorldPhysics&&!flyingEnemy(u):kind==='stalker'||kind==='warden';
+        b.active=u.id;const kind=u.summonKind||'stalker',owner=u.summonOwner?this.unit(u.summonOwner):undefined,baseConfig=kind==='lantern'&&owner&&playerRangeApplies(owner,SKILLS.O12)?{...SUMMON_TUNING[kind],reach:PLAYER_LANTERN_RANGE.reach}:SUMMON_TUNING[kind],groundBound=u.enthrall?this.usesWorldPhysics&&!flyingEnemy(u):kind==='stalker'||kind==='warden';
+        const cfg=groundBound?{...baseConfig,move:u.enthrall?u.maxMove:movementBudget(baseConfig.move)}:baseConfig;
         if(groundBound&&u.summonFloating&&!this.usesWorldPhysics){
             // Restore a spirit saved during the former airborne approach to nearby ground.
             for(const offset of [0,20,-20,40,-40,80,-80,160,-160]){
@@ -2053,7 +2054,7 @@ export class Engine {
             this.fx('burst',p.x,p.y,'#f7df8c',115);this.fx('ring',p.x,p.y,'#fff2b2',170);this.emit('sound',{name:'split'});
             if(!targets.length){this.remove(p);return true;}
             for(const [i,{v}] of targets.entries()){const dx=this.damageAim(v).x-p.x,dy=this.damageAim(v).y-p.y,len=Math.max(1,Math.hypot(dx,dy)),speed=1220;
-                const c:Projectile={...p,id:this.b.nextId++,mode:'hunterBolt',targetId:v.id,vx:dx/len*speed+(i-(targets.length-1)/2)*18,vy:dy/len*speed-35,prevVy:dy/len*speed-35,wind:0,damage:p.damage*.70,blast:0,radius:3,age:0,apex:true,body:false,child:true,autonomous:true,hit:[],trail:[{x:p.x,y:p.y}],fieldHits:[...(p.fieldHits||[])],emissions:99};this.b.projectiles.push(c);
+                const c:Projectile={...p,id:this.b.nextId++,mode:'hunterBolt',targetId:v.id,vx:dx/len*speed+(i-(targets.length-1)/2)*18,vy:dy/len*speed-35,prevVy:dy/len*speed-35,wind:0,damage:p.damage*.70,blast:0,radius:3,age:0,apex:true,body:false,child:true,autonomous:true,hit:[],trail:[{x:p.x,y:p.y}],fieldHits:[...(p.fieldHits||[])],emissions:99,hpxChildCount:targets.length};this.b.projectiles.push(c);
             }
             this.remove(p);return true;
         }
@@ -2125,6 +2126,7 @@ export class Engine {
             }
         }
         if(finishPlanarWarrior(this,p)||finishPlanarSkill(this,p))return;
+        if(['starHunt','arcaneJudgment','nightParade'].includes(p.mode)&&this.launchUltimateChildren(p))return;
         if(p.mode==='seekRain'){this.splitRain(p);return;}
         if(p.mode==='reverseGhost'){this.releaseSpiritRain(p);return;}
         if(p.mode==='spiritConverge'){convergeAt(this,p);return;}

@@ -33,7 +33,7 @@ export class LodgedProjectiles{
     const {arrow=ev.attachment,xyz}=ev;
     if(!arrow||this.rows.has(arrow.id))return;
     if(persistent){
-      this.rows.set(arrow.id,{...arrow,xyz,persistent});
+      this.rows.set(arrow.id,{...arrow,xyz,persistent,record:arrow});
       return;
     }
     if(arrow.target){
@@ -44,7 +44,7 @@ export class LodgedProjectiles{
       const first=[...this.rows.values()].find(row=>!row.persistent);
       if(first)this.rows.delete(first.id);
     }
-    this.rows.set(arrow.id,{...arrow,xyz});
+    this.rows.set(arrow.id,{...arrow,xyz,record:arrow});
   }
 
   chooseAnchor(entry,contact,weightBone){
@@ -63,7 +63,7 @@ export class LodgedProjectiles{
   placeOnSkin(entry,contact){
     entry.root.updateWorldMatrix(true,true);
     const limit=Math.max(10,Math.floor(288/entry.meshes.length));
-    let best=.96*.96,bone;
+    let best=Infinity,bone;
     this.nearest.copy(contact);
     for(const {part} of entry.meshes){
       const vertices=part.geometry.getAttribute('position');
@@ -91,6 +91,16 @@ export class LodgedProjectiles{
 
   bind(row,entry){
     const {pose,position,direction}=this;
+    const saved=row.record.presentation;
+    if(entry&&saved?.model===entry.kind&&Array.isArray(saved.local)&&saved.local.length===16&&
+        saved.local.every(Number.isFinite)){
+      const anchor=saved.bone?entry.rig.getObjectByName(saved.bone):entry.root;
+      if(anchor){
+        row.entry=entry;row.anchor=anchor;
+        row.local=new THREE.Matrix4().fromArray(saved.local);
+        return;
+      }
+    }
     vec(row.xyz,position);
     const charm=row.kind==='charm';
     vec(charm?row.normal:row.velocity,direction).normalize();
@@ -117,6 +127,10 @@ export class LodgedProjectiles{
       row.anchor=this.chooseAnchor(entry,pose.position,bone);
       row.entry=entry;
       row.local.premultiply(this.world.copy(row.anchor.matrixWorld).invert());
+      // This is a visual bone-local attachment cache. It never participates in
+      // damage or contact, and preserves the same surface through Continue.
+      row.record.presentation={model:entry.kind,bone:row.anchor===entry.root?null:row.anchor.name,
+        local:row.local.toArray()};
     }
   }
 
@@ -138,12 +152,14 @@ export class LodgedProjectiles{
       const unit=row.target?e.unit(row.target):null,entry=unit&&actors.get(unit.id);
       if(!row.persistent&&(e.b.round>row.round+rounds||!e.unit(row.owner))||
           row.target&&(!unit||unit.hpx?.removed||!row.persistent&&(unit.dead||unit.hp<=0)||unit.eaterCapturedBy||row.unit&&row.unit!==unit)||
-          row.terrain&&!e.b.terrain.some(t=>t.id===row.terrain&&!t.broken)||
-          entry&&row.entry&&row.entry!==entry){
+          row.terrain&&!e.b.terrain.some(t=>t.id===row.terrain&&!t.broken)){
         this.rows.delete(id);continue;
       }
       if(unit&&!entry)continue;
       if(unit)row.unit=unit;
+      if(entry&&row.entry&&row.entry!==entry){
+        row.entry=null;row.anchor=null;row.local=null;
+      }
       if(entry&&!entry.root.visible)continue;
       if(!entry&&row.kind==='charm'&&camera&&!this.bounds.containsPoint(vec(row.xyz,this.position)))continue;
       if(!row.local)this.bind(row,entry);

@@ -3,6 +3,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
+import {gunzipSync} from 'node:zlib';
 import {buildCore} from '../game/engine/build.mjs';
 import {modelFiles,projectAuthors} from '../shared/build.mjs';
 import {packJson,unpackJson} from '../shared/json-pool.mjs';
@@ -13,7 +14,8 @@ import sharp from 'sharp';
 import {writePacket,labSource,labPacket} from './tools/cte-map-cli.mjs';
 import {buildCteCampaign} from './tools/build-cte-campaign.mjs';
 import {buildDssScenery} from './tools/build-dss-scenery.mjs';
-import {cteCampaignStages} from './src/cte/campaign-pilot.mjs';
+import {buildActorGeometry} from './tools/build-actor-geometry.mjs';
+import {cteCampaignPacketPath,cteCampaignStages} from './src/cte/campaign-pilot.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.dirname(here);
@@ -60,6 +62,7 @@ export async function buildTopview() {
 // UI and runtime packages consume the already built terrain and web manifest.
 export async function buildTopviewRuntime() {
   await fs.mkdir(out, {recursive:true});
+  await buildActorGeometry();
   const manifest = JSON.parse(await read('web/manifest.json'));
   const core = await emit('core', (await minify(await buildCore({topview:true}), {compress:false,mangle:false})).code);
   const loader = await emit('campaign-loader', (await read('shared/web-loader.js')).replace('/* JSON_POOL_DECODER */',unpackJson.toString()));
@@ -174,7 +177,12 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${actOne
   const modules=[data,brand,original('ordered-common-1'),titleMarkup,core,
     original('ordered-common-3'),model,chapter,original('ordered-common-13'),original('party-alias'),original('ordered-common-14'),view,camp,stageRules,
     story,skillPreview,menu,optional,'topview/src/install.mjs',main];
-  const metadata={modules,project,optional:[training],styles:manifest.styles};
+  const campaignRests=Object.fromEntries(await Promise.all(cteCampaignStages.map(async stage=>{
+    const packet=JSON.parse(gunzipSync(await fs.readFile(path.join(here,cteCampaignPacketPath(stage)))));
+    const rest=packet.campaign?.rest;
+    return [stage,rest?{locationId:rest.id}:null];
+  })));
+  const metadata={modules,project,optional:[training],styles:manifest.styles,campaignRests};
   await writeGenerated(path.join(out,'native.json'),JSON.stringify(metadata,null,2)+'\n');
   const publicHtml = await titleShell(manifest,'./',false,await buildDssScenery());
   await writeGenerated(path.join(root,'index.html'),publicHtml);

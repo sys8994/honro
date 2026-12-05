@@ -1,6 +1,8 @@
 (function(G){'use strict';
 const C=G.HONRO_CORE,H=G.HONRO_CONTENT,clone=x=>JSON.parse(JSON.stringify(x));
 const teams={player:0,enemy:1,ally:2,npc:2};
+const partyKinds={archer:'seolo',mage:'damheo',knight:'hwigyeom',occultist:'sodan'};
+const partyClasses=Object.fromEntries(Object.entries(partyKinds).map(([cls,model])=>[model,cls]));
 function catalog(){return[
  ...Object.keys(H.hero).map(kind=>({kind,name:H.hero[kind].name,team:'player'})),
  ...Object.entries(G.HonroWorld.archetypes).map(([kind,d])=>({kind,name:d.name,team:'enemy'})),
@@ -8,7 +10,15 @@ function catalog(){return[
  ...['bier','civilian','gate'].map(kind=>({kind:'object:'+kind,name:kind,team:'npc'})),
  {kind:'boss:bier',name:'빈 상여',team:'enemy'},{kind:'boss:sodan',name:'소단',team:'enemy'}];}
 function has(kind){return catalog().some(x=>x.kind===kind);}
-function kindOf(u){if(u.side===0)return u.cls;if(u.id==='boss')return u.honroFinalBoss?'boss:sodan':'boss:bier';if(u.honroAlly||u.allyRole)return'ally:'+(u.allyRole||'guard');if(u.side===2)return'object:'+(u.honroType||'civilian');return G.HonroWorld.archetypes[u.honroVariant]?u.honroVariant:G.HonroWorld.archetypes[u.honroType]?u.honroType:'human';}
+function kindOf(u){
+ const party=G.HonroTopview?.partyIdentity?.(u)??u.partyKind;
+ if(party&&partyClasses[party])return partyClasses[party];
+ if(u.id==='boss')return u.honroFinalBoss?'boss:sodan':'boss:bier';
+ if(u.honroAlly||u.allyRole)return'ally:'+(u.allyRole||'guard');
+ if(u.side===2)return'object:'+(u.honroType||'civilian');
+ return G.HonroWorld.archetypes[u.honroVariant]?u.honroVariant:
+  G.HonroWorld.archetypes[u.honroType]?u.honroType:'human';
+}
 function create(record,b,profile,st){
  if(!has(record.kind))throw Error('Unknown unit definition '+record.kind);
  const side=teams[record.team]??record.side??1;
@@ -27,7 +37,8 @@ function create(record,b,profile,st){
   u.honroAlly=record.team==='ally';u.honroCivilian=record.team==='npc';
   if(u.honroAlly){u.allyRole??='guard';u.allyState??='follow';u.awake=true;}
  }
- if(side===0&&H.hero[u.cls]){
+ if(H.hero[record.kind])u.partyKind??=partyKinds[record.kind];
+ if(side===0&&u.partyKind&&H.hero[record.kind]){
   u.loadout=[...profile.loadouts[u.cls]];u.tune=profile.tuning[u.cls]??.5;C.applyHero(u,b.heroes[u.cls],true);u.h=92;u.acted=false;u.cooldowns={};
  }else if(side===1&&u.combatBaseHp!==undefined){const d=C.DIFFICULTIES[b.difficulty]||C.DIFFICULTIES.normal;u.honroDifficulty=b.difficulty;u.hp=u.maxHp=Math.round(u.combatBaseHp*d.hp);u.attack=u.combatBaseAttack*d.damage;u.xpGranted=0;}
  const initialFacing=u.facing;
@@ -41,6 +52,8 @@ function create(record,b,profile,st){
  if(record.levelOverride!==undefined){u.level=record.levelOverride;if(side===0){const h=clone(b.heroes[u.cls]);h.xp=C.xpAtLevel(u.level);C.applyHero(u,h,true);}}
  if(record.rank!==undefined)for(const id of u.loadout)u.ranks[id]=record.rank;
  Object.assign(u,clone(record.stageOverrides||{}));
+ if(record.stageOverrides?.maxMove!==undefined)C.setMovementBudget(u,u.maxMove,u.moveLeft);
+ else C.migrateMovementBudget(u);
  // Authored facing-only spawns inherit the same muzzle elevation on either
  // side. Explicit angles/templates stay authoritative; saved battles never
  // pass through this fresh-unit factory during Continue.

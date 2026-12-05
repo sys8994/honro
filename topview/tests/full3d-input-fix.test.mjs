@@ -1,0 +1,99 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {test} from 'node:test';
+
+// Exercise the shipped App methods and its actual keyboard listeners. This
+// isolates dispatch ownership from the browser and does not simulate physics.
+const source=readFileSync(new URL('../../shared/runtime/main.js',import.meta.url),'utf8');
+const appClass=source.slice(source.indexOf('    class App {'),source.indexOf('    G.HonroTopview?.configure(App);'));
+function fixture(initial='move'){
+  const listeners=new Map(),windowListeners=new Map(),counts={jump:0,fire:0,followup:0};
+  const document={hidden:false,addEventListener:(type,handler)=>{
+    if(!listeners.has(type))listeners.set(type,[]);
+    listeners.get(type).push(handler);
+  }};
+  const window={addEventListener:(type,handler)=>{
+    if(!windowListeners.has(type))windowListeners.set(type,[]);
+    windowListeners.get(type).push(handler);
+  }};
+  let mode=initial,blocked=false;
+  const G={HonroEquipmentUI:{key:()=>false},HonroStory:{turnPaused:()=>false}};
+  const skill={id:'A01',cls:'archer'};
+  const App=new Function('C','S','G','$','document','window','matchMedia',appClass+'\nreturn App;')(
+    {},{A01:skill,A02:{...skill,id:'A02'}},G,()=>null,document,window,()=>({matches:true}));
+  const app=Object.create(App.prototype),owner={id:'p-archer',angle:0,facing:1};
+  const engine={usesWorldCombat:true,usesHybridAim:true,active:owner,b:{round:1,side:0,shot:0,phase:'aim',active:owner.id,units:[owner]},
+    noncombatWalk:()=>false,grounded:()=>true,skillAllowed:()=>true,canAfford:()=>true,cooldownLeft:()=>0,
+    canAct:()=>!blocked,detonateIceGourd:()=>false,manualDive:()=>false,turnArrow:()=>false,
+    jump:()=>{counts.jump++;return true;},fire:()=>{counts.fire++;engine.b.shot++;return true;},
+    aimElevation:()=>({angle:6})};
+  Object.assign(app,{engine,scene:{inputMode:()=>mode},root:{querySelector:()=>null},
+    modal:{classList:{contains:()=>blocked},querySelector:()=>null},screen:'battle',keys:new Set(),contacts:new Map(),
+    profile:{settings:{}},selected:'A01',charging:false,dialogue:null,done:false,firePointer:null,
+    releaseStick:()=>{},updateHUD:()=>{},updateChargeDisplay:()=>{},
+    renderBattleFrame:()=>{if(app.spatialCharge)app.spatialCharge.rendered=true;}});
+  app.bind();
+  const key=(type,{code='Space',repeat=false,ctrlKey=false,shiftKey=false,altKey=false,metaKey=false}={})=>{
+    const event={code,repeat,ctrlKey,shiftKey,altKey,metaKey,preventDefault(){},getModifierState:()=>false,
+      target:{tagName:'BODY',isContentEditable:false}};
+    for(const callback of listeners.get(type)??[])callback(event);
+  };
+  return {app,engine,counts,key,mode:value=>{mode=value;},block:value=>{blocked=value;},blur:()=>{
+    for(const callback of windowListeners.get('blur')??[])callback();
+  }};
+}
+
+test('MOVE Space has one jump per press and never starts a charge or fires on release',()=>{
+  const f=fixture();
+  f.key('keydown');f.key('keydown',{repeat:true});f.key('keyup');
+  assert.equal(f.counts.jump,1);assert.equal(f.counts.fire,0);assert.equal(f.app.charging,false);
+  f.key('keydown');f.key('keyup');
+  assert.equal(f.counts.jump,2);
+});
+
+test('AIM Space charges once and releases only its owned shot',()=>{
+  const f=fixture('aim');
+  f.key('keydown');f.key('keydown',{repeat:true});
+  assert.equal(f.app.charging,true);assert.equal(f.counts.jump,0);assert.equal(f.counts.fire,0);
+  f.key('keyup');f.key('keyup');
+  assert.equal(f.counts.fire,1);assert.equal(f.app.charging,false);
+});
+
+test('crossing modes, actor, round or selected skill between press and release cannot dispatch a new action',()=>{
+  for(const change of [f=>f.mode('move'),f=>f.engine.active={id:'p-mage'},
+    f=>f.engine.b.round++,f=>f.engine.b.side=1,f=>f.engine.b.shot++,f=>f.app.selected='A02']){
+    const f=fixture('aim');f.key('keydown');change(f);f.key('keyup');
+    assert.equal(f.counts.fire,0);assert.equal(f.counts.jump,0);assert.equal(f.app.charging,false);
+  }
+  const f=fixture();f.key('keydown');f.mode('aim');f.key('keyup');
+  assert.equal(f.counts.jump,1);assert.equal(f.counts.fire,0);assert.equal(f.app.charging,false);
+});
+
+test('Ctrl and modified Space do not jump or fire, while Shift AIM uses the same ownership',()=>{
+  for(const initial of ['move','aim']){
+    const f=fixture(initial);
+    f.key('keydown',{code:'ControlLeft',ctrlKey:true});f.key('keyup',{code:'ControlLeft'});
+    for(const modifier of ['ctrlKey','altKey','metaKey']){
+      f.key('keydown',{[modifier]:true});f.key('keyup');
+    }
+    assert.equal(f.counts.fire,0);assert.equal(f.counts.jump,0);
+  }
+  const f=fixture('aim');f.key('keydown',{shiftKey:true});f.key('keyup',{shiftKey:true});
+  assert.equal(f.counts.fire,1);
+});
+
+test('blur and blocked UI safely cancel a pending charge and cannot release a shot',()=>{
+  const f=fixture('aim');f.key('keydown');f.blur();f.key('keyup');
+  assert.equal(f.counts.fire,0);assert.equal(f.app.charging,false);
+  const g=fixture('aim');g.key('keydown');g.block(true);g.key('keyup');
+  assert.equal(g.counts.fire,0);assert.equal(g.app.charging,false);
+});
+
+test('pointer entry methods enforce mode guards and preserve in-flight technique followups',()=>{
+  const f=fixture();
+  assert.equal(f.app.beginCharge(),false);assert.equal(f.counts.fire,0);
+  f.mode('aim');f.app.jump();assert.equal(f.counts.jump,0);
+  f.mode('move');f.engine.detonateIceGourd=()=>{f.counts.followup++;return true;};
+  assert.equal(f.app.beginCharge(),false);
+  assert.equal(f.counts.followup,1);assert.equal(f.app.charging,false);
+});

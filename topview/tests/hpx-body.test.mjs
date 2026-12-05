@@ -42,8 +42,9 @@ function walkingFixture(world,start,gearCore) {
   return {u,bodies,walk,travel(goal){
     for(let i=0;i<300;i++){
       const at=bodies.get(u).position,dx=goal.x-at.x,dy=goal.y-at.y;
-      if(Math.hypot(dx,dy)<.12)break;
-      walk(dx,dy,goal);
+      if(Math.hypot(dx,dy)<.12&&(!goal.surfaceId||u.hpx.ground?.surfaceId===goal.surfaceId))break;
+      const from=world.toLegacy(at,u.hpx.ground??true),to=world.toLegacy(goal,goal);
+      walk(to.x-from.x,to.y-from.y,to);
     }
   }};
 }
@@ -133,7 +134,22 @@ test('world contacts propagate through four bodies independently of the source a
     const bodies=createWorldBodies(engine,{passiveRank:()=>0,gearWallContact(){}},world,()=>false,sweepCapsule);
     bodies.impulse(units.find(u=>u.id==='0'),vec(78*8),{owner:'p-archer',skill:'A05'});
     for(let i=0;i<4;i++)bodies.advance(1/30);
-    return units.sort((a,b)=>a.id.localeCompare(b.id)).map(u=>u.hpx);
+    const events=new Map();
+    return units.sort((a,b)=>a.id.localeCompare(b.id)).map(u=>{
+      const body=structuredClone(u.hpx);
+      // Global receipt order follows the caller's roster order. Every physical
+      // field and the receipt's actor, time, geometry and load remain invariant.
+      for(const receipt of Object.values(body.motion??{})){
+        if(!receipt||typeof receipt!=='object'||receipt.sequence===undefined)continue;
+        assert.equal(receipt.actorId,u.id);
+        assert.ok(Number.isInteger(receipt.sequence)&&receipt.sequence>0);
+        assert.ok(Number.isInteger(receipt.tick)&&receipt.tick>=0);
+        if(events.has(receipt.sequence))assert.deepEqual(receipt,events.get(receipt.sequence));
+        else events.set(receipt.sequence,structuredClone(receipt));
+        delete receipt.sequence;
+      }
+      return body;
+    });
   };
   const ordered=run([0,1,2,3]);
   assert.deepEqual(run([3,1,0,2]),ordered);
@@ -234,7 +250,8 @@ test('a group of blocked flyers reanchors without crossing the wall or discardin
 });
 
 test('a safe passive slide continues while a similarly slow ledge approach blocks the turn',()=>{
-  const grade=-.402,upper=plane('grass',grade);
+  const grip=actorPhysicalProfile({id:'p-archer',side:0}).grip;
+  const grade=-.40*grip*1.005,upper=plane('grass',grade);
   const support=(x,y,z)=>x<5?upper.support(x,y,z):{x,y,z:-4,surfaceId:'lower',material:'grass',normal:vec(0,0,1)};
   const world={scale:112.5,toLegacy:q=>vec(q.x*112.5,q.y*112.5,q.z),
     collision:{support,sweep:upper.sweep,bounds:[0,0,8,6],stats:{minZ:-4}}};
@@ -267,7 +284,7 @@ test('sloped impacts use the normal speed and low-friction surfaces can slide at
 });
 
 test('AI route checks use the same grip and permit retreat from an unsafe support',()=>{
-  const support=(x,y)=>plane('grass',x===0?.3:.58).support(x,y,Infinity);
+  const support=(x,y)=>plane('grass',x===0?.3:.76).support(x,y,Infinity);
   const world={scale:112.5,collision:{support,stats:{minZ:0}},movement:{waterDepth:p=>p.y>1?.2:0}};
   const engine={b:{honroStage:1}},actor={id:'p-archer',side:0};
   const bodies=createWorldBodies(engine,{passiveRank:()=>1},world,()=>false,sweepCapsule);
@@ -520,7 +537,7 @@ test('U21 keeps its takeoff budget and produces a lower, longer HPX jump',async(
   near(equipped.span/base.span,1.30,.05);
 });
 
-test('HPX uses both 01 bridge entrances while their sides still block the same standing body',()=>{
+test('HPX uses both 01 bridge entrances and keeps a side approach out of the lower deck solid',()=>{
   const packet=readPacket(cteCampaignPacketPath(1));
   const world=createWorldCombat(cteRuntimeMap(packet),packet);
   for(const link of packet.cte.links.filter(row=>row.kind==='bridge')){
@@ -539,7 +556,9 @@ test('HPX uses both 01 bridge entrances while their sides still block the same s
       const below=at(.06,0,'ground'),other=walkingFixture(world,beside);
       other.travel(below);
       const p=other.u.hpx.position;
-      assert.ok(Math.hypot(p.x-below.x,p.y-below.y)>.12,JSON.stringify(other.u.hpx));
+      const reachedLower=other.u.hpx.ground?.surfaceId===below.surfaceId&&Math.hypot(p.x-below.x,p.y-below.y,p.z-below.z)<=.12;
+      assert.equal(reachedLower,false,JSON.stringify(other.u.hpx));
+      assert.equal(world.collision.solidAt({...p,z:p.z+.004}),false,JSON.stringify(other.u.hpx));
     }
   }
 });

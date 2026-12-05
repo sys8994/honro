@@ -1,0 +1,83 @@
+import {readFile,writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {THREE,GLTFLoader,MeshoptDecoder} from '../characters/world-api.mjs';
+import {buildActorGeometry} from './build-actor-geometry.mjs';
+
+const root=new URL('../../',import.meta.url);
+const file=new URL('topview/assets/characters3d/manifest.json',root);
+const manifest=JSON.parse(await readFile(file,'utf8'));
+const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const round=value=>Math.round(value*1e6)/1e6;
+const position=new THREE.Vector3();
+
+// Offline metadata sampling uses the same shipped rig and mixer as the game.
+// It authors a small corpse proxy, independently of mass and hit affordance.
+for(const [model,entry] of Object.entries(manifest)){
+  if(!entry.geometry)throw Error(`Missing authored geometry for ${model}`);
+  if(entry.geometry.profile==='fixed')continue;
+  const asset=entry.geometry.asset??`topview/assets/characters3d/${model}.glb`;
+  const bytes=await readFile(new URL(asset,root));
+  const jsonLength=bytes.readUInt32LE(12);
+  const document=JSON.parse(bytes.subarray(20,20+jsonLength).toString('utf8'));
+  if(!document.animations?.some(animation=>animation.name==='Death'))continue;
+  const buffer=bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);
+  const gltf=await loader.parseAsync(buffer,'');
+  const clip=gltf.animations.find(animation=>animation.name==='Death');
+  if(!clip)continue;
+  const mixer=new THREE.AnimationMixer(gltf.scene);
+  const action=mixer.clipAction(clip).play();
+  const groundOffsets=[];
+  for(let index=0;index<=10;index++){
+    action.time=clip.duration*Math.min(.999,index/10);
+    mixer.update(0);
+    gltf.scene.updateWorldMatrix(true,true);
+    groundOffsets.push(round(-new THREE.Box3().setFromObject(gltf.scene,true).min.y));
+  }
+  action.time=clip.duration*.999;
+  mixer.update(0);
+  gltf.scene.updateWorldMatrix(true,true);
+  const bounds=new THREE.Box3().setFromObject(gltf.scene,true);
+  const groundOffset=-bounds.min.y;
+  const bones=new Map();
+  gltf.scene.traverse(node=>{
+    if(node.isBone){
+      node.getWorldPosition(position);
+      bones.set(node.name,{x:position.x,y:position.z,z:position.y+groundOffset});
+    }
+  });
+  const center=bones.get('pelvis')??bones.get('core');
+  const head=bones.get('head');
+  if(!center)throw Error(`Missing corpse core in ${model}`);
+  const alongX=bounds.max.x-bounds.min.x>=bounds.max.z-bounds.min.z;
+  const axis=head?{x:head.x-center.x,y:head.y-center.y}:alongX?{x:1,y:0}:{x:0,y:1};
+  const length=Math.hypot(axis.x,axis.y);
+  entry.geometry.downAxis=[round(axis.x/length),round(axis.y/length),0];
+  const radius=Math.min(.26,Math.max(.13,entry.geometry.envelope[2]*.68));
+  const path=[];
+  const left=bones.get('foot_l'),right=bones.get('foot_r');
+  if(left&&right)path.push({x:(left.x+right.x)/2,y:(left.y+right.y)/2,z:(left.z+right.z)/2});
+  path.push(center);
+  if(head)path.push(head);
+  else if(alongX){
+    path.unshift({...center,x:Math.min(center.x,bounds.min.x+radius)});
+    path.push({...center,x:Math.max(center.x,bounds.max.x-radius)});
+  }else{
+    path.unshift({...center,y:Math.min(center.y,bounds.min.z+radius)});
+    path.push({...center,y:Math.max(center.y,bounds.max.z-radius)});
+  }
+  const parts=[];
+  for(let index=0;index<path.length;index++){
+    const from=path[index-1]??path[index],to=path[index];
+    const segments=Math.max(1,Math.ceil(Math.hypot(to.x-from.x,to.y-from.y,to.z-from.z)/(radius*1.6)));
+    for(let step=1;step<=segments;step++){
+      const t=step/segments;
+      parts.push([round(from.x+(to.x-from.x)*t),round(from.y+(to.y-from.y)*t),
+        round(Math.max(radius,from.z+(to.z-from.z)*t)),round(radius)]);
+    }
+  }
+  entry.geometry.downed={groundOffset:round(groundOffset),groundOffsets,parts,
+    source:{asset,sha256:createHash('sha256').update(bytes).digest('hex'),clip:'Death',phase:.999}};
+}
+await writeFile(file,JSON.stringify(manifest,null,2)+'\n');
+await buildActorGeometry();
+console.log('Sampled shipped Death rigs and regenerated actor geometry');

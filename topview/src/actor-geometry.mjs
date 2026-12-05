@@ -1,14 +1,174 @@
-// Authoring measurements in meters, relative to the model's planted foot.
-// [bottom, top, radius, optional half-length, optional head proxy].
-export const actorEnvelopes=Object.freeze({
-  seolo:[.02,1.76,.24],damheo:[.02,1.70,.24],hwigyeom:[.02,1.94,.27],sodan:[.02,1.62,.23],
-  hound:[.36,1.04,.24,.17,[.44,.80,.19]],
-  boar:[.16,1.04,.28,.19,[.43,.50,.23]],
-  stag:[.63,1.15,.22,.20,[.41,1.27,.21]],
-  crow:[.23,.81,.18,.095,[.21,.62,.14]],
-  bat:[.14,.63,.115,.08,[.16,.44,.13]],
-  ghost:[.53,1.64,.23],
-});
+import {actorGeometryMetadata} from './actor-geometry-data.mjs';
+
+// Model identity belongs to the authored actor, independently of its current
+// allegiance. The existing model manifest owns the foot-relative geometry.
+const heroes={archer:'seolo',mage:'damheo',knight:'hwigyeom',occultist:'sodan'};
+const namedModels={
+  'p-archer':'seolo','p-mage':'damheo','p-knight':'hwigyeom','p-occultist':'sodan',
+  'npc-woodcutter':'woodcutter','ally-bokman':'woodcutter','ally-baeksan':'baeksan',
+  'npc-yeonsil':'yeonsil','npc-damheo':'damheo','npc-hwigyeom':'hwigyeom','npc-sodan':'sodan',
+  'npc-chunrye':'village_healer','resident-1':'woodcutter','resident-2':'village_woman',
+  'resident-3':'woodcutter','ally-ropeguard':'hwigyeom',
+  'midboss-stage3':'ferry_warden','midboss-stage6':'pier_warden',ledger:'binding',
+};
+const aliases={
+  human:'possessed',possessedArcher:'possessed',villager:'village_woman',
+  villager_woman:'village_woman',civilian:'field_stretcher',gate:'refuge_gate',bier:'empty_bier',
+  ally:'woodcutter',porter:'baeksan',medium:'medium',resident:'village_woman',beast:'hound',
+};
+const aliasProfiles={possessedArcher:'possessed',villager:'villager',villager_woman:'villager',
+  civilian:'villager',gate:'fixed',bier:'empty_bier',ally:'human',porter:'porter',resident:'villager'};
+const profileModels={
+  human:'possessed',possessedGuard:'possessed',gateMaster:'warden',archerMaster:'possessed',
+  archiveFiend:'shade',kilnFiend:'mourner',resonance:'ghost',echo:'ghost',bellCluster:'ghost',
+  monkVessel:'ghost',keeper:'warden',leaper:'possessed',bomber:'possessed',geuseundae:'ghost',
+  dokkaebibul:'lantern',eoduksini:'ghost',sonmalmyeong:'ghost',gaekgwi:'ghost',dueoksini:'ghost',
+  yagwanggwi:'ghost',mulgwishin:'ghost',geuseunsae:'ghost',muyeo:'medium',vanguard:'warden',
+  marksman:'possessed',device:'binding',pursuer:'possessed',minecart:'field_stretcher',picks:'possessed',
+};
+const roleProfiles={
+  archer:'human',mage:'human',knight:'human',occultist:'human',bow:'human',crossbow:'human',
+  slinger:'human',fire:'human',frost:'human',storm:'human',ice:'human',healer:'human',ward:'human',
+  guard:'possessedGuard',beast:'hound',ritualist:'medium',daoist:'damheo',scout:'human',
+};
+const airborneProfiles=new Set(['bat','crow','lantern','resonance','echo','bellCluster','monkVessel','dokkaebibul']);
+const descriptions=new Map();
+
+function descriptor(model,profile){
+  const geometry=actorGeometryMetadata[model];
+  if(!geometry)throw Error(`Missing authored actor geometry: ${model}`);
+  const physicalProfile=profile??geometry.profile,key=model+':'+physicalProfile;
+  let entry=descriptions.get(key);
+  if(!entry){
+    entry=Object.freeze({model,physicalProfile,hero:!!geometry.hero,
+      airborneOrdinary:airborneProfiles.has(physicalProfile),geometry});
+    descriptions.set(key,entry);
+  }
+  return entry;
+}
+
+function byKey(key){
+  if(!key)return null;
+  if(profileModels[key])return descriptor(profileModels[key],key);
+  const model=aliases[key]??key;
+  return actorGeometryMetadata[model]?descriptor(model,aliasProfiles[key]):null;
+}
+
+export function partyIdentity(unit){
+  if(unit.partyKind)return unit.partyKind;
+  if(unit.summoned||unit.enthrall||unit.honroMonsterSpecies||unit.honroVariant||unit.honroType)return null;
+  if(unit.id?.startsWith('p-')&&namedModels[unit.id])return namedModels[unit.id];
+  // Reserved legacy party slots predate the factory's explicit identity tag.
+  return /^p[0-3]$/.test(unit.id)?heroes[unit.cls]??null:null;
+}
+
+export function actorIdentity(unit,stage){
+  const required=key=>{
+    const result=byKey(key);
+    if(!result)throw Error(`Missing HPX actor profile: ${unit.id} (${key})`);
+    return result;
+  };
+  if(unit.tvCteActorModel)return required(unit.tvCteActorModel);
+  const party=partyIdentity(unit);
+  if(party)return descriptor(party);
+  if(unit.honroObjectiveTarget)return descriptor('binding');
+  const named=namedModels[unit.id];
+  if(named)return descriptor(named);
+  // These are authored campaign objects, rather than allegiance aliases.
+  if(stage===5&&unit.id==='cliff-cleat')return descriptor('binding_wood');
+  if(stage===8&&unit.id?.startsWith('bier-knot-'))return descriptor('binding_post');
+  if(stage===8&&unit.id==='boss')return descriptor('empty_bier');
+  if(stage===10&&unit.id==='sodan-binding')return descriptor('binding_wood');
+  if(stage===10&&unit.id==='boss')return descriptor('sodan');
+  if(unit.id==='objective'){
+    const model={2:'funeral_bier',4:'refuge_gate',6:'field_stretcher'}[stage]??'field_stretcher';
+    return descriptor(model);
+  }
+  if(unit.summonKind)return required('summon_'+unit.summonKind);
+  const species=unit.honroMonsterSpecies??unit.honroVariant??unit.honroType;
+  if(species)return required(species);
+  const role=roleProfiles[unit.allyRole??unit.role]??unit.allyRole??unit.role;
+  return byKey(role)??descriptor('possessed','human');
+}
+
+export function ordinaryAirborneActor(unit,stage){
+  return actorIdentity(unit,stage).airborneOrdinary&&!unit.summoned&&!unit.summonKind&&
+    !unit.boss&&!unit.honroMidboss&&!unit.honroFinalBoss&&!unit.honroAct2Boss;
+}
+
+export function actorGeometry(unit,stage){return actorIdentity(unit,stage).geometry;}
+
+export function actorBaseScale(unit){
+  const variant=unit.honroMonsterScale?.base?.h?unit.h/unit.honroMonsterScale.base.h:
+    unit.honroMonsterVariant==='giant'?1.5:1;
+  const growth=unit.summonKind==='eater'?1+.14*Math.min(5,unit.summonGrowthHits??0):mergedActorScale(unit);
+  return (unit.tvCteActorScale??1)*variant*growth;
+}
+
+export function actorVisualScale(unit,stage){
+  return actorBaseScale(unit)*(ordinaryAirborneActor(unit,stage)?.8:1);
+}
+
+export function corpseHeading(unit){
+  return (unit.dead&&unit.hpx?.deathPose?.heading)||unit.tvHeading||{x:unit.facing===-1?-1:1,y:0};
+}
+
+export function chooseDeathPose(unit,velocity,impulse,seed='',stage){
+  const before=unit.tvHeading??{x:unit.facing===-1?-1:1,y:0};
+  const length=Math.hypot(before.x,before.y)||1;
+  const facing={x:before.x/length,y:before.y/length};
+  const geometry=actorGeometry(unit,stage);
+  if(!geometry.downed)return {heading:facing,fall:{x:-facing.x,y:-facing.y},
+    variant:'static',source:'asset-without-death'};
+  const force=impulse?.vector??impulse;
+  let direction=force&&Math.hypot(force.x,force.y)>.05?force:
+    velocity&&Math.hypot(velocity.x,velocity.y)>.1?velocity:null;
+  let source=force===direction?'impulse':'velocity';
+  if(!direction){
+    let hash=2166136261;
+    for(const char of String(seed)+':'+unit.id)hash=Math.imul(hash^char.charCodeAt(0),16777619)>>>0;
+    const angle=[-Math.PI/2,Math.PI/2,Math.PI][hash%3];
+    direction={x:facing.x*Math.cos(angle)-facing.y*Math.sin(angle),
+      y:facing.x*Math.sin(angle)+facing.y*Math.cos(angle)};
+    source='actor-seed';
+  }
+  const span=Math.hypot(direction.x,direction.y),fall={x:direction.x/span,y:direction.y/span};
+  const side=facing.x*fall.y-facing.y*fall.x;
+  const variant=Math.abs(side)>.45?(side>0?'left':'right'):'back';
+  const [axisX,axisY]=geometry.downAxis;
+  const yaw=Math.atan2(fall.x,fall.y)-Math.atan2(axisX,axisY);
+  // Each asset's sampled Death axis maps to the same physical fall direction.
+  // Root yaw, the downed hull and local attachments share the saved heading.
+  return {heading:{x:Math.sin(yaw)||0,y:Math.cos(yaw)||0},fall,variant,source};
+}
+
+export function downedActorShape(unit,position,stage,scale=actorVisualScale(unit,stage)){
+  const geometry=actorGeometry(unit,stage).downed;
+  if(!geometry)return null;
+  const heading=corpseHeading(unit),length=Math.hypot(heading.x,heading.y)||1;
+  const dx=heading.x/length,dy=heading.y/length;
+  const parts=geometry.parts.map(([x,y,z,radius])=>({
+    x:position.x+(x*dy+y*dx)*scale,y:position.y+(-x*dx+y*dy)*scale,
+    low:position.z+z*scale,high:position.z+z*scale,radius:radius*scale,footZ:position.z,
+  }));
+  return {x:position.x,y:position.y,footZ:position.z,
+    low:Math.min(...parts.map(part=>part.low)),high:Math.max(...parts.map(part=>part.high)),
+    radius:Math.max(...parts.map(part=>part.radius)),parts};
+}
+
+export function deathGroundOffset(unit,phase,stage){
+  const downed=actorGeometry(unit,stage).downed;
+  if(!downed)return 0;
+  const samples=downed.groundOffsets;
+  if(!samples)return downed.groundOffset;
+  const at=Math.max(0,Math.min(1,phase))*(samples.length-1);
+  const index=Math.min(samples.length-2,Math.floor(at));
+  return samples[index]+(samples[index+1]-samples[index])*(at-index);
+}
+
+// [bottom, top, radius, optional half-length, optional head proxy], in meters.
+export const actorEnvelopes=Object.freeze(Object.fromEntries(
+  Object.entries(actorGeometryMetadata).map(([model,geometry])=>[model,geometry.envelope])));
 
 // Authored hit affordance, independent of the movement and corpse proxies.
 export const attackAllowance=Object.freeze({

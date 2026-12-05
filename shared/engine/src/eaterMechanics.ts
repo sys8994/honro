@@ -2,8 +2,18 @@ import type {Engine} from './engine';
 import type {Unit,Projectile} from './types';
 import {clamp,terrainSurfaces,terrainRectIntersects} from './math';
 import {controlled} from './contribution';
+import {SKILLS} from './data';
+import {skillRadiusFactor} from './progression';
+import {MAGE_AREA_SCALE} from './mageGeometry';
 
-export function eaterTuning(rank:number){const r=clamp(Math.floor(rank),1,8);return {radius:200+r*15,turns:[2,2,2,3,3,3,4,4][r-1]};}
+/** Capture and its guide use the same canonical ground-plane units. */
+export function eaterCaptureRadius(rank:number){
+ const r=clamp(Math.floor(rank),1,8);
+ const prior=200+r*15;
+ const primaryBlast=SKILLS.M13.radius*skillRadiusFactor(r)*MAGE_AREA_SCALE;
+ return Math.max(prior*1.20,primaryBlast);
+}
+export function eaterTuning(rank:number){const r=clamp(Math.floor(rank),1,8);return {radius:eaterCaptureRadius(r),turns:[2,2,2,3,3,3,4,4][r-1]};}
 /** Narrative identity, never elite rank or display name, makes a boss immune. */
 export function eaterEligible(u:Unit){const v=u as any;return !u.honroObjectiveTarget&&u.side===1&&!u.dead&&u.hp>0&&!u.summoned&&!u.enthrall&&!u.eaterCapturedBy&&!['ballista','gate','bier','objective','device','support'].includes(u.role)&&!u.boss&&!u.honroMidboss&&u.role!=='boss'&&u.id!=='boss'&&!v.honroFinalBoss&&!v.honroAct2Boss&&!v.honroAct3Boss&&!v.honroStoryBoss&&!v.honroNonlethal&&!v.honroAlly&&!v.honroCivilian&&!v.honroProtected&&!v.honroSubdued;}
 export function captureEater(e:Engine,u:Unit){

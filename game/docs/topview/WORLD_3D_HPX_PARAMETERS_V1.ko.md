@@ -38,11 +38,11 @@ SI: kg, m, s, m/s, m/s², N·s, J/kg. g=9.81. 보행/제어 이외의 지상 넉
 
 기존 CTE GROUND_MATERIALS grass/path/dirt/rock, water/structure의 실제 support material 및 legacy Material rock/stone/wood/metal/ice/barrel/device/support/crystal을 참조. barrel→wood, device→metal, support→실제 structure material(명시 stone 기본), ramp/steps/deck→저작 재질/wood/stone. wetRock 등은 실제 물리 재질/명시 수역·shallow 접촉에만 적용; shader의 보이는 색·비주얼 물기만 보고 분류 금지. 깊은 물/void는 지지 재질 아님. CTE 원천 재질 변경/새 ice 지형 제작을 강제하지 않는다.
 
-μs_eff=μs*actor.grip*equipment.grip, μk_eff=μk*동일 배율. 합성 상한 1.6(정지)/1.2(운동), 하한 .05/.035, μk≤μs 보장. 이 범위는 수치적 안전 및 벽 오르기 방지의 gameplay v1 한계. 수직 벽에 의도적 climbing/adhesion 없음. 미끄럼 중 정지 조건과 능동 보행 traction은 별도 하드코딩 angle 없음.
+μs_eff=μs×effectiveGrip, μk_eff=μk×effectiveGrip이다. effectiveGrip에는 배우의 저작 grip과 공통 1.30, 기존 passive·장비·captain 및 실제 돌격 상태의 배율을 각각 한 번 합성한다. 합성 상한은 1.6(정지)/1.2(운동), 하한은 .05/.035이며 μk≤μs를 보장한다. 재질표의 값은 이 배율을 곱하기 전 기준값이다. 수직 벽의 adhesion과 고정 경사각 보행 차단은 사용하지 않는다.
 
 ## 3. 캐릭터 / 배우 profile
 
-각 row: mass kg, grip 무차원, H jump height m, accelMax m/s²(능동 접선 추진 한계; 실제 friction limit 이하), impactDamageScale. 현재 walkSpeed/maxMove는 SI 환산하여 보존; 속도 증량 과업 아님. 점프는 player/AI profile을 통해 가능(일반 괴물은 AI가 최초에는 안전 보행 우선), jump=0은 동작 특성상 자발 점프 없음. 중력 1 기본. 물리적으로 닿는 배우는 모두 mass>0. 캐릭터별 점프는 v=sqrt(2gH).
+아래 표는 저작 기본값이다. mass는 kg, grip은 무차원, H는 m, accelMax는 m/s²이며 마지막 값은 impactDamageScale이다. 실행 시 §9의 일반 점프·접지 및 일반 공중 몬스터 배율을 각각 한 번 합성한다. accelMax는 기존 공중 조향·자세 회복의 기준이고 자발 지상 보행의 짧은 응답은 §4를 따른다. 보행속도는 기존 SI 환산값을 사용한다. 턴당 이동 예산은 2026-12-06의 +30% 승인에 따른다. jump=0은 자발 점프가 없고, 점프 초기 속도는 √(2gH)다.
 
 | 배우 | mass | grip | H | accelMax | damageScale |
 |---|---:|---:|---:|---:|---:|
@@ -118,9 +118,11 @@ monsterSpecies/monsterArchetype (pattern) override, 실제 dynamic actor 기준:
 | device | 280 | 1.1 | 0 | 4 | .9 (실제 stationary면 static) |
 | pursuer | 180 | 1.2 | 1.0 | 7 | .95 |
 
-- 우선순위: explicit stationary/quest structure → actor exact named override → summonKind → 실제 species/archetype → actual class/archetype (명시 alias) → 등록 시 새 명시 profile. actorKind 외형 함수의 generic ghost fallback을 물리에 사용 금지.
+- 모델과 물성 profile의 연결은 manifest에서 생성한 `actor-geometry-data.mjs`와 `actorIdentity`가 결정한다. 명시 모델·실제 party identity·고정 목표·named NPC/보스·소환·species/variant/type·승인된 role alias를 여기서 해석하고 HPX는 그 physicalProfile의 물성표를 사용한다. 명시된 미등록 모델/소환/종류는 진단한다. 전향의 side/class 변화로 주인공 모델이나 물성을 선택하지 않는다. [캐릭터 제작 계약 §18.1](WORLD_3D_CHARACTER_SOP.ko.md)
 - ordinary giant/growth/size: 실제 body height/radius와 art 기준 normal size의 ratio s를 사용, 기본 mass * clamp(s,0.7,4)^2.2(형상/밀도 근사, 극단 s는 explicit named override). 2배 크기→4.59배 질량. 실제 scale 확정 후 한 번 갱신; named mass/이미 반영된 합체 질량에 중복 적용 금지. elite flag로 HP 배율만큼 질량을 무조건 늘리지 않는다. captain grip ×1.1, giant size만, burning/cursed/hungry 기본 물성 동일(새 물성 기믹 승인 시 변경). 실제 합체는 참여 물성 질량 합과 momentum 합, 분리는 질량/velocity 일관성. attach/capture는 기존 body ownership 동안 중복 충돌 금지, release 시 actual pose/velocity 복원. story boss human은 별도 body type에 맞추고 일반 large boss는 size rule; 발목에 고정된 장치만 static.
 - 후기 막의 named boss/role/스폰은 현행 등록부·world/stage data의 exact identity에서 추출해 v1 manifest에 alias/override 기록. 실제 physical size가 확정되면 위 유한 mass/profile 원칙으로 정량 설정. 정식 Full 3D 1막 01~10/허공터뿐 아니라 후기 막의 현재 reachable legacy/NPC/재사용 로드아웃·구판 저장 복원에 필요한 ID까지 policy coverage 검사. 기획 시점에 확인한 정적 소스의 키 외 동적 스폰 전수 live 실행은 미수행이므로 구현의 등록부 export/coverage로 확정해야 한다.
+
+사망 방향은 해당 치명 J 또는 실제 속도와 자산의 저작 downAxis로 정한다. 유의한 방향이 없으면 actor identity와 세션의 결정론적 편차를 사용한다. 첫 사망 처리에서 body.deathPose를 확정하여 같은 시체 hull·표시·부착·저장에 사용하며 후속 충격으로 다시 선택하지 않는다. invMass=0의 고정 구조는 생전 heading을 유지한다. groundOffset과 downed proxy는 같은 manifest의 실제 Death 표본을 따른다.
 
 ### 3.2 소환 및 비행
 
@@ -142,6 +144,10 @@ flying profile(기존 flying/summonFloating 여부/실제 physical body 확인):
 | 키 | v1 |
 |---|---|
 | simulation dt | 1/30s, 필요한 접촉만 local substep |
+| 자발 지상 보행 응답 | response=.10/ln(20)s. 유효 지지면의 접선 목표 속도에 대해 30Hz에서 90~95%까지 약 .10~.133s. 일반 grass/path의 4인 및 2m/s 지시를 실행한 값이며 정상 속도 실기 조작감 검수는 남아 있음. |
+| 자발 보행 추진 한도 | 기존 actor accelMax×8과 μs_eff×normal load×6의 작은 쪽. 안정적인 실제 지지면에서만 사용. 목표 보행속도·수동 μk·시체·공중 낙하·비행 PD를 이 배율로 바꾸지 않음. 빙판·엄격한 사면의 가속은 실제 접지에 따라 느려짐. |
+| 실제 도달 및 자발 제동 비용 | 지상 waypoint는 4×response, 남은 이동 예산은 6×response의 접근 시간으로 같은 motor 목표 속도를 낮춘다. 자발 보행의 입력 해제·감속까지 실제 수평거리를 한 번 청구한다. 경사 중력을 같은 유한 force/traction 안에서 전체 보상하며 수치 정지까지 제동한다. 외력·일반 jump/비행·불안정 경사·free 기예 이동·돌격은 이 보행 소유권에서 해제한다. 실제 속도·위치를 강제로 자르지 않음. |
+| 돌격 착지 제동 | S01/S04/S06/S13/S15의 실제 비행과 착지 회복 동안 grip×1.50. 일반×1.30 이후 합성. 회복 중 실제 마찰로 제동하고 지상 quiet .25s, abort, 다른 행동 또는 사망 시 일반 grip 복원. |
 | normal restitution | 0(명시된 특수 반사 projectile만 기존 e/policy) |
 | jump cost | 기본 점프에 canonical 수평 0.35m 상당 이동력(기존 stride 환산), 공중 자발 수평 이동은 기존 이동력 내. 일반 jump height/motor는 장비/배우에 의존. |
 | recoil motor recovery | 피격 후 0.16s 동안 voluntary motor off, 수동 friction/중력 유지; 0.16s 후 자세 회복/brace는 동일 traction budget. 비활성 ground body가 피격 전 좌표로 돌아가려 하지 않음. |
@@ -305,6 +311,8 @@ child modes (실제 spatialChildPolicy와 runtime child/zone/monster spawned att
 - 기본 SP growth: 실제 현재 경지 rank r=1..8, impulse multiplier=1+.025*(r−1) (최대 1.175). J=0은 그대로 0. 물리적으로 의미 있는 active만 적용; 통달 master level은 기존 별도 정규화된 통달 rank/proficiency가 실제 있을 때 1+0.10*t (t=0..1, 승인 통달 체계에서 해석); SP와 동일 원천이면 한 번만 적용(중복 성장 금지). 기존 계수 중 J 성장 명시 대상은 modifier로 합치고 기예 피해 계수를 J에 암묵적으로 곱하지 않는다. 기본 SP/통달 J 합성 상한 1.30, 장비 포함 최종 1.60 초기. 모드별 base budget/caps 역시 growth 적용 1회.
 - 휘겸 SP02 단련의 기존 knockbackResistance 효과는 무조건 속도 감소/추가 감쇠 대신 grip factor 1+.025*(r−1) 및 해당 승인된 guard/impact resistance(기존 장비 수치 재사용 가능)를 명시 modifier로 전환. 기존 단련의 HP/방어 보존. SP03 경신은 H multiplier 1+.025*(r−1) (jumpHeight, 따라서 vz=sqrt(...)), 기존 이동/도약 기예 효과와 중복 여부 점검. 신규 장비 시스템/아이템 추가하지 않고 기존 항목의 파라미터 변경 hook 지원.
 - 기존 gearImpulse co_noncrit의 1회 anchor, hw_brace knockbackScale=.60 등 승인된 기믹은 attack impulse receipt modifier로 표현하고 회수/조건 유지. anchor는 명시 마법적 impulse 차단(모든 중력/낙하 무효 아님), brace는 grip 또는 impulse transmission modifier 중 의미에 맞는 하나; 2중 방어 금지. se_push wallSlow, co_jump/co_soul/so_land 등 기존 장비 move/refund 효과 실제 world contact/착지 event로 이행. 신규 아이템의 물성 예시(향후 데이터만): grip×1.2, mass×1.15, jumpHeight×1.2, impactDamageScale×.8, effectiveImpactMass×1.25. mass 증가 시 기존 motor의 force 한계를 표현하려면 base strength를 그대로 유지, 가속 감소; 신규 전체 밸런스 수정은 후속.
+- **2026-12-06 PHY08 위임범위의 명시적 초기값**: `se_pierce`는 A02의 기존 통과 η=.15와 실속력을 유지하고, 종결 잔여 예산의 75%를 직접 종결 표적에, 총 25%를 실제 마무리 폭발의 차폐·자격 검사를 통과한 N개 표적에 1/N씩 배분한다. 폭발에는 기존 반경 120단위와 거리 감쇠를 적용하고 직전 종결 표적은 제외한다. 종결 예산을 두 번 만들지 않으며 미발생·거리 밖 몫은 이월하지 않는다. `so_basic`의 실제 O01 귀환 파편은 진행 방향 J0=40 N·s다. 원래 기폭 80은 유지하고 그 기폭에 이미 맞은 표적을 귀환 hit 목록에서 제외해 같은 cast의 동일 표적이 두 예산을 받지 않게 한다. 40은 피해 50%를 충격량에 암묵적으로 곱한 값이 아니라 이번 작업에서 별도로 선택한 초기값이다. 두 장비의 과거 0 J를 명시적 무충격 계약으로 확정할 근거는 이번 조사에서 찾지 못했고, 코드에서는 부모의 burst/direct 분류에 파생 사건이 연결되지 않아 0이 되었다. 75/25와 40을 과거 승인값으로 소급하지 않는다.
+- 이 장비 정책은 cast가 포착한 장비 snapshot에서만 resolve한다(`gearAttackImpulse`, revision 1). cast 후 장비를 갈아 끼워도 새 효과를 얻거나 이미 포착한 효과를 잃지 않는다. 마무리의 실제 대상 수는 `equipment.finishCount`에 한 번 담고 같은 순간의 모든 피해/충격 사건이 그 N을 공유한다. 경지 성장·거리·공통 화살 ×.50·형기혼 C는 각각 한 번만 적용하며 피해량·탄도·관통 속도·저장된 hit/잔여 관통 수는 유지한다. 예를 들어 기존 종결 J가 55.892819 N·s인 순간이면 직접 41.919614, 마무리 총 13.973205이며 N=3일 때 거리/C 이전 4.657735씩이다. O01 8경지의 귀환 base는 47 N·s, C=.552인 실제 표적은 25.944 N·s다.
 - M08 유인진목의 이동 유인, S10 견인참, HWD02, 오방봉진, 물귀신/특수 몬스터의 pull: 기존 trigger/range/status를 보존하며 공통 setMotionTarget/applyForce/applyImpulse에 연결. M08 유인 controller max acceleration 3m/s²(접지력 내), S10 pull J0=220 + 기존 효과 기간 동안 max 5m/s²/최대 속도 기존 이동/도착 한계로 제한. M99 boundary J=120 inward/기존 1회, HWD02 J=250 direction. 자의적으로 벽 통과/높은 곳 스냅/낙하 위치 복귀 금지. 명시적으로 부양·지박·공중 강제 제어가 있는 경우 controller override가 입력이 되며 충돌을 건너뛰지 않는다. 축지/포획은 명시적 비연속 action, 별도 물리적 impulse 아님.
 - 검수는 actor/skill/material/gear/child 모두 key, resolved profile, mass, μs/μk, J, v_hit, Δv, energy, damage, stop distance/time, turn settle 로그를 대표 fixture에서 추출. actual game event에서 NaN, 누락, old impulse 이중 적용, mass=0 dynamic, wrong unit을 실패로 처리. 미리 정의된 모든 수치는 구현 시 채택 후 변경 근거를 보고. 평사는 §1의 중립 비교 조건과 실제 자세 회복 조건을 구별해 검수한다.
 
@@ -324,13 +332,17 @@ child modes (실제 spatialChildPolicy와 runtime child/zone/monster spawned att
 | S14 | J0=180 N·s 유지, 실제 검기 impact/전개 중심과 기존 hit geometry의 reach/방향 사용(시전자 origin 금지) |
 | M13 | origin.z=-.65m 방향 offset 및 total 700N·s/target v1 유지. offset 때문에 실제 폭발 범위 내 표적이 부당하게 누락되면 attenuation의 거리/반경은 original explosion center/실제 target envelope의 공통 거리 계약, 방향만 낮춘 origin. 피해/VFX/차폐 중심 그대로, budget 중복 금지. 실제 명중 사례로 확정 |
 
-- 모든 값은 구현 전/후속 초기값. 기존 100kg 기준 평사 313.21N·s와 1m, 4/20m 낙하 임계값, 기존 64 기예의 v1 의도는 변경하지 않는다. 실제 검수로 조정 필요 시 해석 근거와 변경값을 함께 기록. 재질/장비/통달을 추가로 하드코딩하거나 등록되지 않은 물성을 자동 인간형 fallback으로 통과시키지 않는다. 몸체 실제 운동·전투 event로 coverage를 증명한다.
+- 현재 공통 배율은 §9를 사용한다. 이전 100kg 평사의 313.21N·s·1m는 화살 ×.50 이전의 비교값이며 현재 중립 fixture는 156.6N·s·약 .25m다. 4/20m 낙하 임계와 기예별 v1.3 공격 예산은 유지한다. 새 수치의 검수에는 실제 몸체·공격 event를 사용하며 등록되지 않은 명시 물성을 진단한다.
 
 ## 9. 공통 배율
 
 설오 A계열 및 동등 LA 계열의 base 충격량에 arrowImpactScale=.50을 한 번 적용한다. 직격, 방사 shock, 파생, 관통 잔여량, 귀환, 분열, 연속 시위에도 실제 원 계통에 따라 한 번만 적용한다. 적이 같은 기예를 사용해도 계수는 같다. 몬스터 고유 깃·목편, 다른 동행의 공격, 일반 접촉 및 점프는 그 자신의 정책을 사용한다. §5.1 표는 이미 .50을 포함한다. 구판 호환용 legacy 기준표를 구현에서 재사용할 때만 이 기본 계수를 최종 전달 전에 곱한다.
 
 일반 점프 가능 H에는 1.20을 적용하고 SP03·장비를 합성한다. 비행·고정·점프 불가의 0은 유지한다. 초기 속도는 √(2gH), 같은 질량의 H ×1.20에 대한 속도는 약 ×1.0954다. 도약 기예 고유 궤적과 이동력 비용, 조향 한도는 기존 계약에 따른다.
+
+2026-12-06 통합 수정에서 공통 contact grip 1.30을 `actorPhysicalProfile`에 한 번 적용한다. 아군·적군·동맹·이동 소환 및 시체가 같은 규칙을 쓴다. S01/S04/S06/S13/S15의 실제 rushGrip 비행·착지 회복은 추가 1.50으로, 일반 저작 grip 대비 1.95다. 재질의 μ 상한에 닿으면 실제 마찰 증가율은 이 배율보다 작다. 일반 점프·다른 기예·사망에는 돌격 배율을 유지하지 않는다.
+
+일반 공중 몬스터의 저작 질량에는 1.30을 적용하고 시각 선형 크기는 별도로 .80을 적용한다. 실제 기본 질량은 bat 26kg, crow 39kg, lantern 52kg, resonance 71.5kg, echo 36.4kg, bellCluster 136.5kg, monkVessel 97.5kg, dokkaebibul 52kg이다. 명시된 boss·중간보스·소환은 이 일반 계열 배율에서 제외한다. 전향은 identity·질량·크기를 바꾸지 않는다. visual .80을 기존 저작 size의 질량 성장식에 다시 넣지 않는다.
 
 ## 10. 형기혼의 공격 충격량
 
@@ -417,17 +429,17 @@ A는 확정 공격의 정규화된 실제 공격 벡터이고 D는 피격 직전
 
 ### 11.2 강한 혼행의 검수 조건
 
-기예별 목표 예산은 §5.4와 §6에 있다. 강한 혼행의 설계 목표는 대표 수평 최대 명중 조건에서 혼형 약 2m, 형형 약 .2~.3m다. 기본 혼령탄, 먼 거리·파생타, 비행 제어 및 자세 제동은 같은 거리 고정 규격의 대상이 아니다.
+기예별 목표 예산은 §5.4와 §6에 있다. 강한 혼행의 이전 대표 수평 기준은 혼형 약 2m, 형형 약 .2~.3m였다. 2026-12-06의 grip 1.30 상향 후에는 같은 수동 마찰 조건의 거리가 약 1/1.30로 짧아진다. 아래 표는 이 새 접지력을 반영한다. 기본 혼령탄, 먼 거리·파생타, 비행 제어 및 자세 제동은 같은 거리 고정 규격의 대상이 아니다.
 
 - **물리적으로 가능한 목표의 정의:** 기존 질량/마찰을 유지하며 모든 혼행을 2m로 강제할 수 없다. 예로 O01의 새 base 80N·s와 일반 ghost mass48/grip.85, human mass78/grip1, grass μk=.40, §11.1의 실제 D 사용 시 기본 경지 수동 평지 최대 .556m vs .041m. 같은 J를 2m ghost로 만들려면 O01의 base가 약 151.7N·s여야 하며 이는 사용자의 충격량 하향 결정과 상충한다. 따라서 **강한 혼행의 충분한 명중 시 혼형 약 2m vs 형형 약 20~30cm**를 강한 명중의 비교 기준로 사용하고, 기본기/파생타/먼 폭발은 더 짧은 반응이 정상이다. 질량/그립/비행 복원/중력/지형을 임의 변경하여 숫자를 맞추지 않는다.
 - 구체적 보정 기준 O04 황천창 A=(.24,.06,.70), J0=150, ordinary human D=(1,.72,.52), ordinary ghost D=(.25,.40,1.30). C_human=.6472, C_ghost=.994. 수평 최대 충격(falloff=1), 평탄한 grass, 두 몸체 정지, 능동 제동 없는 Coulomb 기준:
 
 | 경지 | 형 인간 78kg (J/거리) | 혼 떠도는 혼 48kg (J/거리) |
 |---|---|---|
-| 1 | 97.08 N·s / .197m | 149.10 N·s / 1.446m |
-| 8 (기존 ×1.175) | 114.069 N·s / .273m | 175.1925 N·s / 1.997m |
-| 8, path μk=.50 비교 | 114.069 N·s / .218m | 175.1925 N·s / 1.598m |
+| 1 | 97.08 N·s / .152m | 149.10 N·s / 1.112m |
+| 8 (기존 ×1.175) | 114.069 N·s / .210m | 175.1925 N·s / 1.536m |
+| 8, path 기본 μk=.50 비교 | 114.069 N·s / .168m | 175.1925 N·s / 1.229m |
 
 - 위 표는 **수동 마찰만 적용한 해석적 최대 수평 전달 기준**이다. 실제 O04의 기폭 위치/반경, 저경지, passive/active posture brake/공중 복원 등이 결과를 바꾼다. 실제 HPX solver/허공터에서 정상 입사 및 가까운 실제 적중의 displacement/velocity/settle 측정(일반 ground ghost·human 형 비교, grass/path, rank1/8). 강한 공격의 혼형 displacement 목표 약 1.5~2.2m, 형형 .15~.35m의 초기 검수 범위(상기 조건의 strong/max reference, 모든 적중의 의무값 아님). 값이 작으면 실제 falloff/방향/타이밍/제동 결과 먼저 분석하고 필요 시 base J와 D를 합리적 범위에서 최소 조정, 보고. D의 피해 밸런스를 희생하거나 강한 J를 무조건 적용/임의 위치 이동하는 방식 금지. 목표가 기존 J 하향/피해 균형과 동시에 성립하지 않으면 실제 차이와 이유를 명시한다.
-- 실제 HPX 검수의 8경지 O04에서는 자세 회복을 포함하여 혼형 1.606m·형형 .250m가 관측됐다. 비교용 해석값 1.997m/.273m와 함께 기록한다. [실측 조건](WORLD_3D_HPX_REPORT.ko.md)
+- 이전 8경지 O04 검수는 자세 회복을 포함해 혼형 1.606m·형형 .250m였다. grip 상향 후 같은 실제 공격 회귀에서는 혼형 1.4051m·형형 .2042m, 1경지에서는 1.0258m·.1496m였다. 기존 J와 D를 유지한 headless 실제 전투 event 측정이며 실기 영상·공개판 최종 확인은 남아 있다. [이전 실측 조건](WORLD_3D_HPX_REPORT.ko.md)
 - 일반 화살의 1/2, 기존 1s settle, 시체·낙하/보행/마찰, HPX-M1~3의 motion/shape/marker, 현행 넓은 hitbox 보호는 그대로. 부적 O06~10는 실제 damage가 있는 경우도 J=0이며 공격성 HPX hit receipt 자체는 존재한다. 물리와 별개의 부착 표시는 HPX 정본 §14.7을 따른다.

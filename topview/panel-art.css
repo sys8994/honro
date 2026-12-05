@@ -41,6 +41,9 @@
   border-radius: 0;
   color: var(--panel-ink);
 }
+[data-ui3b] .honro .story-overlay {
+  background: linear-gradient(0deg,#100c08ed 0%,#100c0848 38%,transparent 72%);
+}
 [data-ui3b] .honro .story-overlay .dialogue-presentation > .story-portrait {
   filter: drop-shadow(0 4px 8px #0c0906bf);
 }
@@ -78,7 +81,7 @@
 }
 [data-ui3b] .honro :is(.equipment-save-error, .training-ui-error, .ui3b-save, .camp-resume-note,
   .rest-suspended, .journey-record-menu, .report-missing, .report-partial, .outcome-save-warning,
-  .honro-tooltip, #notice, #equipment-acquired, .status-popover, .story-record, .narration-inline .story-scene) {
+  .honro-tooltip, #notice, #equipment-acquired, .status-popover, .story-record) {
   border: 5px solid transparent;
   border-image: var(--panel-outline) 64 82 / 5px 7px;
   border-radius: 0;
@@ -370,15 +373,15 @@
   align-items: center;
   gap: 10px;
   width: max-content;
-  max-width: min(480px,calc(100vw - 24px));
-  min-height: 44px;
-  padding: 7px 12px 7px 8px;
+  max-width: min(576px,calc(100vw - 24px));
+  min-height: 56px;
+  padding: 10px 15px 10px 10px;
   border: 5px solid transparent;
   border-image: var(--panel-outline) 62 80 / 5px 7px;
   border-radius: 0;
   background: #17120f99;
   color: #f1dfbc;
-  font: var(--type-body);
+  font: 400 calc(var(--type-body-size) + 2px)/calc(var(--type-body-line) + 3px) var(--type-serif);
   text-align: start;
   pointer-events: auto;
 }
@@ -391,9 +394,9 @@
   opacity: .58;
   pointer-events: none;
 }
-.story-bark-portrait { flex: 0 0 40px; }
+.story-bark-portrait { flex: 0 0 48px; }
 .story-bark-copy { display: grid; gap: 1px; }
-.story-bark-copy strong { color: #ddba80; font: var(--type-label); }
+.story-bark-copy strong { color: #ddba80; font: 400 calc(var(--type-label-size) + 1px)/var(--type-label-line) var(--type-serif); }
 .rest-speaker-mark {
   position: absolute;
   z-index: 4;

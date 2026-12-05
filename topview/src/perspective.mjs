@@ -1,3 +1,4 @@
+import {tacticalDistanceScale} from './tactical-camera.mjs';
 // Coordinates in this module are baked-map pixels. Physics stays in isotropic XY.
 export const strengths=Object.freeze({off:0,weak:.11,medium:.23,strong:.33});
 const defaultPerspectiveAmount=.30;
@@ -12,7 +13,7 @@ export function fieldStrength(settings,preset){
 export function fieldZoom(w,h){
   const proportion=Math.min(1,w/Math.max(1,h)/1.28);
   const normal=.81+.89*proportion;
-  return {normal,min:normal*(.56+.12*proportion),max:Math.max(2.15,normal*1.5)};
+  return {normal:normal/tacticalDistanceScale,min:normal*(.56+.12*proportion),max:Math.max(2.15,normal*1.5)};
 }
 export function perspectiveCamera(W,H,w,h,want,x,y,s,minZoom){
   const profile=fieldZoom(w,h),back=1/(1-s),front=1/(1+s);

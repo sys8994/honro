@@ -18,7 +18,7 @@ root.add(rig);
 const mixer=new THREE.AnimationMixer(rig);
 const draw=mixer.clipAction(THREE.AnimationClip.findByName(gltf.animations,'Draw'));
 const hold=mixer.clipAction(THREE.AnimationClip.findByName(gltf.animations,'Hold'));
-const pitchDegrees=[-30,-20,-10,0,10,20,25,30,40,50,60,65,70,75,80,85,89];
+const pitchDegrees=[-60,-50,-40,-30,-20,-10,0,10,20,25,30,40,50,60,65,70,75,80,85,89];
 const drawPowers=[0,.125,.25,.375,.5,.625,.75,.875,.94,1];
 
 function sample(pitch,power){

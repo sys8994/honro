@@ -59,6 +59,9 @@ function validBattle(raw: unknown,legacyXp=false,oldXp=false): Battle {
     if (!object(raw) || raw.version !== 2)
         return fail();
     const b = copy(raw) as Battle;
+    const clock=b.hpxClock;
+    if(clock!==undefined&&(!object(clock)||clock.version!==1||!finite(clock.time)||clock.time<0||
+        !Number.isSafeInteger(clock.tick)||clock.tick<0||!Number.isSafeInteger(clock.sequence)||clock.sequence<0))return fail();
     if(b.playerTurnOrder!==undefined)b.playerTurnOrder=normalizePlayerTurnOrder(b.playerTurnOrder);
     b.fields ??= [];
     b.controlMode ??= 'move';
@@ -90,6 +93,8 @@ function validBattle(raw: unknown,legacyXp=false,oldXp=false): Battle {
         if (!safe(u.id) || ids.has(u.id) || !safe(u.name) || !safe(u.role) || !CLASS_IDS.includes(u.cls) || ![0, 1, 2].includes(u.side) || !nums(u, ['x', 'y', 'vx', 'vy', 'hp', 'maxHp', 'r', 'h', 'focus', 'maxFocus', 'regen', 'level', 'attack', 'armor', 'shield', 'bound', 'mark', 'breaks', 'moveLeft', 'maxMove', 'walkSpeed', 'angle', 'lastPower', 'tune', 'facing', 'hurt', 'anim', 'spawnX', 'spawnY', 'group', 'lastAct', 'aggroUntil', 'xpBudget', 'xpGranted']) || u.hp < 0 || u.hp > u.maxHp || u.maxHp <= 0 || u.maxHp > 100000 || u.focus < 0 || u.focus > u.maxFocus || u.maxFocus > 10000 || u.r <= 0 || u.r > 160 || u.h <= 0 || u.h > 300 || !Array.isArray(u.loadout) || u.loadout.some(id => !Object.prototype.hasOwnProperty.call(SKILLS, id)) || !object(u.damageBy) || !object(u.ranks))
             return fail();
         if(u.equipmentIds!==undefined){validateEquipmentIds(u.equipmentIds,u.cls);if(u.equipmentIds.length&&!equipmentActor(u))return fail();}
+        if(u.movementBudgetRevision!==undefined&&u.movementBudgetRevision!==1)return fail();
+        if(u.partyKind!==undefined&&!['seolo','damheo','hwigyeom','sodan'].includes(u.partyKind))return fail();
         for (const f of ['dead', 'airborne', 'acted', 'fixed', 'awake', 'killRewarded'] as const)
             if (typeof u[f] !== 'boolean')
                 return fail();
@@ -186,6 +191,7 @@ function validBattle(raw: unknown,legacyXp=false,oldXp=false): Battle {
     const validGear=(a:any)=>{
         if(a===undefined)return true;
         if(!object(a)||a.version!==1||!Array.isArray(a.items)||a.items.length>2||a.items.some((id:any)=>!EQUIPMENT_MAP[id])||new Set(a.items.map((id:string)=>EQUIPMENT_MAP[id].slot)).size!==a.items.length||typeof a.airborne!=='boolean'||typeof a.lowFocus!=='boolean'||!finite(a.rootDamage)||a.rootDamage<0||a.rootDamage>1e8||!finite(a.skillDamage)||a.skillDamage<1||a.skillDamage>2)return false;
+        if(a.finishCount!==undefined&&(!Number.isInteger(a.finishCount)||a.finishCount<0||a.finishCount>80||!a.finishUsed))return false;
         if(a.vector!==undefined&&!existenceVector(a.vector))return false;
         for(const k of ['jumped','bounced','finishUsed','pushMarked','returning'])if(a[k]!==undefined&&typeof a[k]!=='boolean')return false;
         for(const k of ['passedAlly','focusTarget'])if(a[k]!==undefined&&(!safe(a[k])||!ids.has(a[k])))return false;
@@ -244,6 +250,7 @@ function validBattle(raw: unknown,legacyXp=false,oldXp=false): Battle {
             if(!nums(z,['id','x','y','rank','damage','shot'])||!ids.has(z.owner)||SKILLS[z.skill]?.branch!=='stake'||![0,1,2].includes(z.side)||seen.has(z.id)||!Number.isInteger(z.rank)||z.rank<1||z.rank>8)return fail();seen.add(z.id);
             if(z.active!==undefined&&typeof z.active!=='boolean'||z.expires!==undefined&&!finite(z.expires)||z.inside&&(!Array.isArray(z.inside)||z.inside.some(id=>!ids.has(id))))return fail();
             if(!optionalNumber(z.effectBoost,0,.15))return fail();
+            if(z.rangeRevision!==undefined&&z.rangeRevision!==2)return fail();
             for(const m of [z.crossed,z.budgetTurns])if(m&&(!object(m)||Object.entries(m).some(([id,turn])=>!ids.has(id)||!safe(turn))))return fail();
         }
     }
@@ -279,8 +286,17 @@ function validBattle(raw: unknown,legacyXp=false,oldXp=false): Battle {
             if(!q.xyz||!nums(q.xyz,['x','y','z','vx','vy','vz','life']))return fail();
             if(worldSkill.kind==='ricochet'){
                 const r=worldSkill;
-                if(q.skill!=='M11'||!nums(r,['ground','distance','travelled'])||r.distance<0||r.distance>18||r.travelled<0||r.travelled>r.distance+1e-5||
+                if(q.skill!=='M11'||!nums(r,['distance','travelled'])||r.distance<0||r.distance>18||r.travelled<0||r.travelled>r.distance+1e-5||
                     !Array.isArray(r.vertices)||r.vertices.length<1||r.vertices.length>4096||r.vertices.some(p=>!nums(p,['x','y','z'])))return fail();
+                if(r.version===2){
+                    if(r.distance<2||!Number.isInteger(r.reflectionCount)||r.reflectionCount<1||r.reflectionCount>32||!finite(r.elapsed)||!optionalNumber(r.elapsed,0,6)||
+                        !Array.isArray(r.samples)||r.samples.length<1||r.samples.length>4096||r.samples.some(p=>!nums(p,['x','y','z'],1e4))||
+                        !Array.isArray(r.reflections)||r.reflections.length>r.reflectionCount||r.reflections.some(hit=>
+                            !object(hit)||!nums(hit.point,['x','y','z'],1e4)||!nums(hit.normal,['x','y','z'],2)||
+                            !nums(hit.incoming,['x','y','z'],1e4)||!nums(hit.outgoing,['x','y','z'],1e4)||
+                            !optionalNumber(hit.time,0,r.elapsed)||hit.time===undefined||hit.surface!==undefined&&
+                                !(safe(hit.surface,256)||typeof hit.surface==='number'&&Number.isInteger(hit.surface)&&hit.surface>=0&&hit.surface<=1e8)))return fail();
+                }else if(r.version!==undefined&&r.version!==1||!nums(r,['ground']))return fail();
             }else if(worldSkill.kind==='tetra'){
                 const a=worldSkill;
                 if(q.skill!=='M12'||!nums(a,['heading','splitAt'])||a.splitAt<=0||a.splitAt>2||
@@ -290,6 +306,7 @@ function validBattle(raw: unknown,legacyXp=false,oldXp=false): Battle {
             }else return fail();
         }
         if(q.rangeRevision!==undefined&&q.rangeRevision!==1)return fail();
+        if(q.stakeRangeRevision!==undefined&&(q.stakeRangeRevision!==2||SKILLS[q.skill]?.branch!=='stake'))return fail();
         if(!optionalNumber(q.flightAge,0,120)||!optionalNumber(q.trajectorySpeedScale,.01,100)||!optionalNumber(q.trajectoryDropScale,.0001,10000)||q.wraithAirBurst!==undefined&&typeof q.wraithAirBurst!=='boolean')return fail();
         if(q.flightRange){const r=q.flightRange;if(q.rangeRevision!==1||!nums(r,['x','y'])||!optionalNumber(r.distance,1,20000)||!optionalNumber(r.seconds,.01,120)||!optionalNumber(r.rush,1,1500))return fail();}
 

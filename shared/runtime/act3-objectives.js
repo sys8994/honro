@@ -56,7 +56,7 @@ function completeStep(app,s,actor){const b=app.engine.b,a=memory(b);if(a.done[s.
 function use(app,m){if(!eligibility(app,m).ok)return false;const e=app.engine,b=e.b,s=readySteps(b).find(q=>q.id===m.id),a=memory(b),u=s.target&&e.unit(s.target);
  if(G.HonroEvidenceQuests?.prepareComplete(app,s,e.active)===false)return false;
  if(s.kind==='rescue'){G.HonroObjectiveContributions?.approach(b,s.id,heroes(b),u,220);u.honroResolved=true;u.shield=Math.max(u.shield||0,Math.round(u.maxHp*.3));}
- if(s.startsEscort){a.escorts[s.target]={started:true};u.fixed=false;u.maxMove=u.moveLeft=900;u.walkSpeed=Math.min(u.walkSpeed||280,320);}
+ if(s.startsEscort){a.escorts[s.target]={started:true};u.fixed=false;C.setMovementBudget(u,900);u.walkSpeed=Math.min(u.walkSpeed||280,320);}
  G.HonroObjectiveContributions?.interact(b,s.id,e.active,{rescue:s.kind==='rescue',progress:steps(b).some(q=>['hold','destroy','escort','reach'].includes(q.kind)&&a.done[q.id])});
  completeStep(app,s,e.active);if(!app.checkMission(e))e.finishAction();app.dirty=true;return true;
 }

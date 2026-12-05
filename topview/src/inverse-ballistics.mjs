@@ -8,6 +8,16 @@ export function flightTerms(time,drag){
   return {f,g};
 }
 
+export function integrateWorld(a,v,acceleration,drag,dt){
+  const dec=Math.exp(-drag*dt);
+  const {f:age,g:gain}=flightTerms(dt,drag);
+  const vGain=age;
+  return {x:a.x+v.x*age+acceleration.x*gain,y:a.y+v.y*age+acceleration.y*gain,
+    z:a.z+v.z*age+acceleration.z*gain,vx:v.x*dec+acceleration.x*vGain,
+    vy:v.y*dec+acceleration.y*vGain,vz:v.z*dec+acceleration.z*vGain};
+}
+
+
 // With fixed elevation, multiplying V by F cancels its common denominator.
 // Solve the squared direction constraint in G, then check the unsquared
 // constraint and invert the monotone G(t). Squaring alone picks the wrong arc.

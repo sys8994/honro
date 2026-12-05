@@ -1,3 +1,4 @@
+import {partyIdentity} from './actor-geometry.mjs';
 import {installCutsceneDirector} from './cutscene-director.mjs';
 import {fieldPalette} from './palette.mjs';
 import {placePractice} from './world3d-practice.mjs';
@@ -15,8 +16,10 @@ import {bowPlane,actorBody} from './body.mjs';
 import {perspectiveAmount,minimapFootprint} from './perspective.mjs';
 import {CTE_CAMPAIGN,cteCampaignStages,cteCampaignPacketPath,matchesCteCampaignSave,matchesCteCampaignPacket} from './cte/campaign-pilot.mjs';
 import {updateTavernAudio} from './ui2-rest-audio.mjs';
+import {unsupportedWorldSkillSave} from './world3d-skill-geometry.mjs';
 
 const G=globalThis, product=G.HonroTopview;
+product.partyIdentity=partyIdentity;
 const editorTestRuntime=product.cteEditorTest?await import('./cte/editor-playtest.mjs'):null;
 const editorTestVersion=editorTestRuntime?.CTE_EDITOR_TEST;
 const hybridAim=true;
@@ -26,7 +29,7 @@ for(const [id,desc] of Object.entries({
   A11:'앞사람을 넘어 곡사한다. 엄폐물이나 조준한 거리에서 떨어진다. 오래 날수록 위력이 커진다.',
   A13:'열린 사선에서 가까운 적을 추적한다. 비행 시간이 길수록 피해가 커진다.',
   M02:'빙호는 엄폐물에 부딪히면 튕기고, 남은 비행 시간이 끝나면 터진다. 비행 중 다시 눌러 일찍 터뜨릴 수 있다. 얼음 파편이 적을 둔화시킨다.',
-  M11:'반탄파는 엄폐물에 부딪혀 갈라지고, 남은 비행 시간 동안 각 갈래가 적을 노린다.',
+  M11:'반탄파는 중력을 따라 날아 지형에 반사한 뒤 지나온 곡선과 자신에게 돌아오는 직선을 함께 때린다.',
   M12:'발사점과 반사점에 찍힌 기운을 삼각형으로 잇는다. 탁 트인 곳에서는 조준한 끝에 짧은 삼각진을 맺는다.',
   A15:'화살 한 발이 비행 도중 일곱 갈래로 나뉘어, 열린 사선에 있는 적들을 나눠 쫓는다.',
   M05:'착탄 0.35초 뒤, 타격 범위의 적 머리 위로 천뢰가 떨어진다.',
@@ -49,15 +52,15 @@ const skillPresentation={
   O16:{name:skills.O16.name,desc:'혼령들이 공중으로 흩어진 뒤 대표 혼령의 실제 귀결점에 모입니다. 각각의 경로와 귀결점에 피해를 줍니다.',
     rows:r=>[['혼령 수',(10+Math.floor(r/2))+'기'],['발산 높이','고도각 20~90°'],['귀결','대표 혼령의 한 접촉점']]},
   A09:{name:'월벽시',desc:(hybridAim?'고각으로 쏩니다.':'60°로 높이 쏩니다.')+' 화살이 처음 닿은 캐릭터를 직접 때리며, 지형에 닿으면 멈춥니다. 실제 낙차가 클수록 피해가 커집니다.',
-    rows:()=>[['발사 고도각',hybridAim?'기본 60° · 40~80°':'60°'],['발사 속력','6~17 m/s'],['맞히는 방식','첫 접촉 · 단일 대상']]},
+    rows:()=>[['발사 고도각',hybridAim?'기본 60° · −60~80°':'60°'],['발사 속력','6~17 m/s'],['맞히는 방식','첫 접촉 · 단일 대상']]},
   M03:{name:'원호파',desc:'충돌 방향을 중심으로 얇은 구면 파동이 펼쳐집니다. 접촉한 대상과 파동 외곽에 닿는 적을 때립니다.',
     rows:r=>[['수평 전체 각도',CWave(r).span+'°'],['수직 전체 각도',Math.round(35+20*(r-1)/7)+'°'],['파면 두께',(CWave(r).thickness/112.5).toFixed(2)+' m']]},
   M05:{name:'천뢰호',desc:'착탄 0.35초 뒤 착탄점부터 15m 위까지 범위 안의 적 머리 위에 각각 천뢰가 내립니다. 위쪽 지형도 천뢰를 막지 못합니다.',
     rows:()=>[['대기','0.35초'],['유효 높이','착탄점부터 15 m'],['낙뢰','범위 안 적마다 1회']]},
-  M11:{name:'반탄파',desc:'수평으로 날며 모든 캐릭터를 통과하고 지형에만 튕깁니다. 충전 거리 끝에서 지나온 경로와 발사점까지의 직선이 동시에 적을 때립니다.',
-    rows:r=>[['총 비행 거리','2~18 m'],['피해 높이','발사 지면부터 1.5 m'],['기선 전체 폭',(.30+.20*(r-1)/7).toFixed(2)+' m'],['중첩','왕로와 귀로 각각 1회']]},
+  M11:{name:'반탄파',desc:'고도각과 중력에 따라 날며 캐릭터를 통과합니다. 지형에 한 번 반사하면 실제 곡선 궤적과 담허에게 돌아오는 직선이 동시에 적을 때립니다.',
+    rows:r=>[['최대 비행 거리','2~18 m'],['반사','기본 1회'],['기선 전체 폭',(.30+.20*(r-1)/7).toFixed(2)+' m'],['중첩','왕로와 귀로 각각 1회']]},
   M12:{name:'사면파',desc:'정점을 지나 세 갈래로 갈라집니다. 세 갈래가 모두 지형에 닿으면 공중 분열점과 착점이 이루는 사면체의 모서리와 면이 적을 때립니다.',
-    rows:r=>[['발사 고도각',hybridAim?'기본 45° · 35~55°':'45°'],['모서리',((.35+.20*(r-1)/7).toFixed(2))+' m · 피해 100%'],['면',((.20+.15*(r-1)/7).toFixed(2))+' m · 피해 45%'],['중복','대상당 가장 강한 피해 1회']]},
+    rows:r=>[['발사 고도각',hybridAim?'기본 45° · −30~55°':'45°'],['모서리',((.35+.20*(r-1)/7).toFixed(2))+' m · 피해 100%'],['면',((.20+.15*(r-1)/7).toFixed(2))+' m · 피해 45%'],['중복','대상당 가장 강한 피해 1회']]},
   M14:{name:'동심파',desc:'몸 주위의 정해진 반경에서 구면 띠를 일으킵니다. 반경은 축세로 조절하며, 띠 안쪽은 안전합니다.',
     rows:r=>[['반경','1.6~8 m'],['수직 각도','±15°'],['전체 두께',((34+16*(r-1)/7)*G.HONRO_CORE.MAGE_AREA_SCALE/112.5).toFixed(2)+' m'],['최소 위력','28%']]},
   M15:{name:'팔괘파',desc:'투사체가 적이나 지형에 닿으면 착탄점 위로 기벽이 솟습니다. 팔각형의 외곽과 여덟 기선, 중심 기둥에 닿아야 피해를 받습니다.',
@@ -209,8 +212,9 @@ function selectField(id,version=defaultVersion(id)){
   return chapter;
 }
 product.openMapRest=async(id,host,classes,isCurrent)=>{
-  if(!campaignField(id)||id===2||id===10)return null;
+  if(!campaignField(id)||!product.campaignRests?.[id])return null;
   const chapter=await loadField(id);
+  if(!chapter.packet?.campaign?.rest)return null;
   return chapter.Scene.openMapRest?.(host,classes,isCurrent);
 };
 product.restReady=app=>app.ui2Rest?.view.dataset.ready==='true'&&app.root.contains(app.ui2Rest.view);
@@ -268,9 +272,13 @@ G.HonroWorld.top=function(b,x,y,...args){return b.honroTopview?(Number.isFinite(
 const loader=G.HonroCampaignLoader;
 const inAct=id=>Number.isInteger(id)&&id>=1&&id<=10;
 const restartSavedBattle=new WeakSet();
-const compatibleSurface=(b,chapter)=>b.honroTopview===1&&matchesCteCampaignSave(b,chapter)&&!G.HonroCampaignMapRevision.obsolete(b);
+const compatibleSurface=(b,chapter)=>b.honroTopview===1&&matchesCteCampaignSave(b,chapter)&&!G.HonroCampaignMapRevision.obsolete(b)&&!unsupportedWorldSkillSave(b);
 function showCteRestart(app){
-  app.open('<h2>현재 지도에서 다시 시작</h2><p>저장된 전투는 이전 지도에서 진행했습니다. 이 장을 처음부터 다시 시작합니다. 성장·장착·완료 기록을 이어서 사용합니다.</p><div class="actions"><button data-action="close">취소</button><button class="primary" data-action="confirm-cte-restart">현재 지도에서 시작</button></div>','cte-restart');
+  const skill=unsupportedWorldSkillSave(app.profile.honroBattle);
+  const title=skill?'현재 전투 규격으로 다시 시작':'현재 지도에서 다시 시작';
+  const reason=skill?'저장된 전투에는 이전 규격의 반탄파가 비행 중입니다.':'저장된 전투는 이전 지도에서 진행했습니다.';
+  const action=skill?'이 장 다시 시작':'현재 지도에서 시작';
+  app.open('<h2>'+title+'</h2><p>'+reason+' 이 장을 처음부터 다시 시작합니다. 성장·장착·완료 기록을 이어서 사용합니다.</p><div class="actions"><button data-action="close">취소</button><button class="primary" data-action="confirm-cte-restart">'+action+'</button></div>','cte-restart');
 }
 const readStage=id=>Promise.all([campaignPacket(id),loader.ensureStage(id)]);
 product.resolveTitleRoute=async(app,kind)=>{
@@ -297,7 +305,7 @@ product.resolveTitleRoute=async(app,kind)=>{
   if(!inAct(id))return {};
   if(battle&&kind!=='restart'&&inAct(battle.honroStage)){
     const packet=await campaignPacket(battle.honroStage);
-    if(battle.honroTopview!==1||!matchesCteCampaignPacket(battle,packet)||G.HonroCampaignMapRevision.obsolete(battle)){
+    if(battle.honroTopview!==1||!matchesCteCampaignPacket(battle,packet)||G.HonroCampaignMapRevision.obsolete(battle)||unsupportedWorldSkillSave(battle)){
       restartSavedBattle.add(battle);
       return {confirm:()=>showCteRestart(app)};
     }
@@ -494,7 +502,7 @@ G.HonroUnitInfo.tick=function(app){
   panel.style.top=Math.max(roof,Math.min(floor-r.height,y))+'px';
 };
 product.helpControls=`<section><h3>이동과 조준</h3><p>터치에서는 왼쪽 원형 패드로 걷습니다. 조준 모드를 켜고 패드를 밀면 가리킨 방향으로 서서히 조준합니다. 전장의 적을 누르면 정보가 열리고, 행동할 수 있는 동행을 누르면 교대합니다.</p><p>컴퓨터에서는 방향키나 WASD로 걷고, 지면을 우클릭하면 이동하며, 버튼을 누른 채 커서를 옮기면 목적지가 바뀝니다. Z로 조준 모드를 전환하거나 Shift를 누른 동안 방향키로 정밀 조준하세요. 조준 중 지점을 좌클릭하면 바로 겨눕니다. 설정의 플레이 메뉴에서 조준·충전 속도를 조절할 수 있습니다.</p><p>연목 Full 3D에서는 Ctrl을 누른 채 좌드래그하거나, 화면 위의 두 손가락을 함께 옮겨 시점을 돌립니다. 두 손가락 간격으로 확대·축소하고 ↶ 버튼으로 기본 시점에 돌아옵니다.</p></section>
-<section><h3>사격과 엄호</h3><p>발사 버튼이나 Space를 누른 채 힘을 모았다가 놓으세요. 다리와 물길 건너편도 겨눌 수 있습니다. 바위나 동행이 먼저 맞는지 예상 궤적을 확인하세요. F는 수비, 1–4는 기예 선택, E는 가까운 목표와 상호작용입니다.</p></section>
+<section><h3>사격과 엄호</h3><p>이동 모드에서 Space를 누르면 점프합니다. 조준 모드에서는 발사 버튼이나 Space를 누른 채 힘을 모았다가 놓으세요. 다리와 물길 건너편도 겨눌 수 있습니다. 바위나 동행이 먼저 맞는지 예상 궤적을 확인하세요. F는 수비, 1–4는 기예 선택, E는 가까운 목표와 상호작용입니다.</p></section>
 <section><h3>화면 둘러보기</h3><p>전장이나 미니맵을 끌어 둘러보고, 휠 또는 두 손가락으로 확대합니다. 동행 초상을 누르면 그 동행으로 시야를 되돌립니다.</p></section>`;
 product.configure=function(App) {
   const P=App.prototype,mount=P.mount,launch=P.launch,cancel=P.cancelInput,charge=P.beginCharge,rest=P.showRest,title=P.showTitle;
@@ -652,7 +660,9 @@ product.configure=function(App) {
       :b.mode==='practice'?practiceVersion:defaultVersion();
     const chapter=selectField(b.honroStage,version);
     if(version===CTE_CAMPAIGN&&!opts?.freshReport&&!compatibleSurface(b,chapter))
-      throw Error('저장한 CTE 지형 판본을 찾을 수 없습니다.');
+      throw Error(unsupportedWorldSkillSave(b)
+        ?'이전 규격의 반탄파 비행 기록입니다. 타이틀의 이어하기에서 현재 장 재시작을 확인해 주세요.'
+        :'저장한 CTE 지형 판본을 찾을 수 없습니다.');
     if(chapter.elevationRevision)b.tvElevationRevision=chapter.elevationRevision;
     if(chapter.map.meta.map3)b.tvMap3=1;
     if(chapter.map.meta.cteCampaign){
@@ -772,8 +782,8 @@ function bindField(app){
   lock.innerHTML='<span class="fire-inner">'+G.HonroFA.icon('crosshairs','',18)+'<span>조준 모드</span></span>';
   const jump=document.getElementById('jump');
   if(jump){
-    jump.dataset.tooltip='도약 · Ctrl을 눌렀다 놓기';
-    jump.setAttribute('aria-keyshortcuts','Control');
+    jump.dataset.tooltip='이동 모드에서 Space로 도약';jump.dataset.shortcut='Space';
+    jump.setAttribute('aria-keyshortcuts','Space');
     jump.after(lock);
   }
   document.getElementById('drop')?.remove();
@@ -784,6 +794,7 @@ function bindField(app){
   const stickLabel=stick.querySelector('.stick-mode');
   scene.shakeInput=()=>pointers.size>0||!!miniPointer||!!moveHold||!!(control.x||control.y||control.shift)||
     battle.phase==='aim'&&!!app.engine?.active?.tvPath?.length;
+  scene.inputMode=()=>battle.tvMoveLocked||control.shift?'aim':'move';
   scene.aimMode=()=>aim3d?scene.playerCanInput()&&!!(battle.tvMoveLocked||control.shift||app.charging||app.plannedTurn()):
     !!(battle.tvMoveLocked||control.shift||app.charging)&&app.canInput();
   let fpsPending=false,fpsFailed=false;
@@ -828,6 +839,7 @@ function bindField(app){
   const elevation=()=>engine.aimElevation?.(engine.active,skills[app.selected]);
   const autoView=()=>app.profile.settings.aim3dAutoView!==false;
   function setAimMode(aiming){
+    if(!aiming&&app.charging)app.cancelInput({keepPan:true});
     battle.tvMoveLocked=aiming;
     scene.artilleryAiming=aiming;
     scene.artilleryElevation=elevation()?.angle;
@@ -1170,7 +1182,7 @@ function bindField(app){
       if(keepFpsLock&&scene.fpsAimLocked&&fpsAllowed())scene.fpsOwnsCharge=false;
       else releaseFpsAim();
     }
-    held.clear();shiftKeys.clear();jumpKey=null;control.shift=false;control.x=control.y=0;
+    held.clear();shiftKeys.clear();control.shift=false;control.x=control.y=0;
     const pointer=sid;sid=null;
     if(pointer!=null&&stick.hasPointerCapture(pointer))stick.releasePointerCapture(pointer);
     showLock();scene.mousePoint=null;
@@ -1196,21 +1208,9 @@ function bindField(app){
   }
 }
 const held=new Set(),shiftKeys=new Set(),dirs={KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
-let jumpKey=null;
-window.addEventListener('pointerdown',()=>{jumpKey=null;},{capture:true});
 for(const type of ['keydown','keyup'])window.addEventListener(type,ev=>{
   const editing=ev.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])');
   const app=G.HonroApp;
-  if(ev.code==='ControlLeft'||ev.code==='ControlRight'){
-    if(type==='keydown'&&!ev.repeat){
-      jumpKey=!jumpKey&&!editing&&!ev.altKey&&!ev.shiftKey&&!ev.metaKey&&app?.screen==='battle'&&
-        app.engine?.usesWorldPhysics&&app.canInput()?ev.code:null;
-    }else if(type==='keyup'){
-      const jump=jumpKey===ev.code&&!ev.ctrlKey&&!ev.altKey&&!ev.shiftKey&&!ev.metaKey&&!editing;
-      jumpKey=null;
-      if(jump&&app?.canInput()){ev.preventDefault();app.jump();}
-    }
-  }else if(type==='keydown')jumpKey=null;
   if(ev.code==='Escape'&&type==='keydown'&&!editing&&G.HonroApp?.screen==='battle'&&G.HonroApp.scene?.escapeFpsAim?.()){
     ev.preventDefault();ev.stopImmediatePropagation();return;
   }
@@ -1230,6 +1230,7 @@ for(const type of ['keydown','keyup'])window.addEventListener(type,ev=>{
     if(type==='keydown'&&(G.HonroApp?.screen!=='battle'||!G.HonroApp?.canInput()))return;
     if(type==='keyup')shiftKeys.delete(ev.code);else shiftKeys.add(ev.code);
     product.controls.shift=!!shiftKeys.size||ev.shiftKey;product.showLock?.();
+    if(!product.controls.shift&&!app?.engine?.b.tvMoveLocked&&app?.charging)app.cancelInput({keepPan:true});
     if(product.controls.shift&&type==='keydown')product.cancelFieldMove?.();
     return;
   }

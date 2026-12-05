@@ -32,11 +32,15 @@
 
 1. 접촉은 unilateral: Jn≥0. 외력/중력 반영 후 v*=v+J/m, static surface에서는 v'=v*−min(0,v*·n)n. 접촉에서 벗어나는 성분 유지. 지속 접촉 N/m≈max(0,−g·n) (평면 정지 기준), 실제 여러 contact의 정상 충격량 기반 마찰 예산. convex crest에서 N<0이면 붙잡지 않고 이탈, 지면 snap은 아주 작은 수치 오차 보정만.
 2. 접선 성분 g∥=g−(g·n)n. 정지마찰 한계 |Jt|≤μs Jn, 운동마찰 방향은 접선 상대 운동 반대, 크기 μk Jn 이하(이번 step에 정지할 만큼이면 더 적용하지 않음). 평면 정지 한계 θ=atan(μs). 재질·actor·장비 곱의 μeff. static 가능 시 정지, 아니면 자연 미끄러짐. ground contact의 gravity/motor/마찰을 각각 중복 적용하지 않는다.
-3. Motor: 입력/AI를 접선 목표 속도로 투영; 중력 이후 요구 접선 impulse를 locomotion 최대 추진력(또는 최대 능동 가속도) 및 마찰 cone 안에서 해결. 비슬립의 추진/브레이크는 하나의 static friction budget 사용. slip에는 kinetic friction을 적용; 접지력 이상으로 속도 강제 설정 금지, friction을 두 번 빼거나 모터로 free acceleration 금지. 평지 목표 속도·조작감은 기존 m/s 환산을 우선 보존. 마찰 한계를 넘으면 오르지 못하고 기존 관성만 남음.
+3. 자발 지상 motor는 입력/AI를 실제 지지면의 접선 목표 속도로 투영한다. 2026-12-06 승인으로 response=.10/ln(20)s를 사용하고, 기존 actor accel×8과 μs_eff×normal load×6 중 작은 추진 한도를 적용한다. 일반 풀·흙길의 90~95% 보행속도 도달을 약 .1s로 줄이는 유한 foot propulsion 정책이다. 정지마찰로 버틸 수 있는 실제 지지면에서만 작동하며 빙판·엄격한 사면에서는 접지 한도에 따라 응답이 느리다. 경사 중력은 같은 유한 힘 안에서 전체 feed-forward로 보상하여 정지 목표에 영구적인 downhill 속도가 남지 않게 한다. 자발 제동은 수치 정지까지 이 motor가 담당하며, 운동마찰보다 크지만 정지마찰로 버틸 수 있는 경사에서 중간에 제어를 풀지 않는다. 목표 속도와 위치를 순간 덮어쓰지 않는다. 수동 운동마찰, 시체, 공중 조향 및 피격 후 자세 회복은 기존 물성을 사용한다.
 4. 피격 직후 능동 이동은 짧게 중단(파라미터 v1의 recoil recovery). 수동 마찰과 몸체 접촉이 감속 담당. 회복 이후 자세 유지/브레이크는 같은 contact budget 안에서 적용. 정지 마찰 가능하면 실제 정지. 위험 경사면에서 원하는 위치로 강제 복귀/벽 생성/속도 0 강제 금지. ground target position spring은 불필요; 지면에서 작은 속도/제어 입력으로 브레이크. 피격 전 AI 목표를 순간 복원하지 않음. 이동력 0도 자세 유지/수동 운동 가능.
 5. 일반 점프는 이동 모드의 Space 입력으로 접촉한 보행 몸체에서 시작하는 것이 승인 규격이다. 조준 Space는 충전·발사에만 사용하며 Ctrl+드래그 카메라는 유지한다. 반복 입력·이중 점프를 막고 전투에서만 허용한다. 수평 관성을 유지하고 공중 조향은 구매한 수평 이동 및 제어 한도 안에서 해결한다. 초기 수직 속도는 √(2gH), 일반 H는 물성표의 1.20 적용값을 사용한다. 천장·턱·다리 상하의 충돌 표면과 실제 통과 여유를 검사한다. 기존 HUD 배치·표시·스타일은 이 입력 변경의 범위 밖이다. 운영판 Ctrl 차이는 §13에 기록한다.
 6. 하향 cliff/bridge edge/void 지지 상실 시 자유 운동. 상향 장애물은 실제 geometry 접촉. 물/맵 밖의 처리: 기존 playable boundary 유지(가상 actor-only contact), 깊은 물/바닥 없는 void는 명시적 환경 실패/구조/사망 정책으로 종료, hidden wall로 일반 절벽을 차단 금지. 수영/유체는 이번 범위 밖. shallow water·bridge·floor/ceiling은 실제 접촉. actor support와 물리 충돌, spawn validator의 landable을 구분.
 7. 턴 이동력: 자발적 motor의 이동만 기존 canonical stride/movement budget으로 소비. 점프 기동 비용 및 허용 수평 이동 예산 명시(§v1), free fall·knockback·gravity slip은 무료; 관성 강제 정지 금지. 이동력 0에서 motor 목표 0/브레이크, 계속 중력 적용. 기존 휘겸 기예의 유료 이동/착지·후속 공격, 장비 환급의 의미 보존.
+
+지상 waypoint와 남은 이동 예산에는 각각 4×motor response와 6×motor response의 접근 제동을 적용한다. 실제 전체 dt로 주문하고 도달한 발점과 지지면을 확인한다. 자발 보행에서 생긴 관성은 입력 해제 후에도 같은 유한 motor로 제동하며 실제 수평거리의 이동력을 계속 청구한다. 외력·점프/비행·불안정한 경사·free 기예 및 돌격의 운동은 이 보행 소유권에서 해제한다. 2026-12-06의 .304m/path/hound fixture는 수정 전 최종 목표를 .2714m 지나쳤고, 최종 경사 제동 보완 후 실제 이동 .299230735m와 청구 거리 .299230735m가 일치했으며 정지 오차는 +.004769m였다. 정상 속도 시각 검수는 별도다.
+
+2026-12-06 공통 접지력은 저작 grip×1.30으로 한 번 합성한다. 실제 S01/S04/S06/S13/S15 돌격의 비행과 착지 회복은 추가 ×1.50을 사용한다. 착지 후에는 이 마찰로 제동하며 지상 quiet .25s, abort, 다른 행동 또는 사망에서 일반 grip으로 복원한다. 재질별 μs/μk와 상한, 일반 점프 H×1.20, 공격 J×.50의 기존 합성은 각 담당 원천에서 유지한다.
 
 ## 5. 충돌과 물리 피해
 
@@ -45,6 +49,8 @@
 - 에너지 손실: static ΔE=0.5m*vn². 동적 pair ΔE=0.5*reducedMass*vn² (e=0). 각 배우 부담 ΔEi=0.5*j²/m_i, 합이 ΔE. 동일 collision event의 에너지 중복 계상 금지. persistent support/motor/friction/수치적 seam correction은 피해 제외. 정당한 별도 재충돌은 새 사건(0.3s 공통 피해 무효화 같은 old cooldown 제거). 같은 사건 다중 contact/iteration은 하나의 에너지 ledger로 계산.
 - 피해 기준 specific energy ε=ΔEi/m_i, E0=39.24 J/kg, E20=196.2 J/kg. Damage=round(maxHP*clamp((ε−E0)/(E20−E0),0,1)*impactDamageScale). 일반 배율 1, 4m 자유낙하 0%, >4m부터, 20m 완전 수직 낙하 100%; 기본 방호/armor가 동일 기준을 무효화하지 않도록 environmental damage의 명확한 bypass/기존 서사 보호 예외만, 일반 방어 패시브와 중복 감소 금지. HP 감소/사망/보상은 기존 hurt/quest/reward API 연동, post mitigation 최종 정책 확인. 스킬 direct damage에 같은 화살-배우 접촉의 에너지 피해를 추가하지 않는다. 별도의 후속 지형/배우 충돌에만 추가 physical damage. intentional rush 착지/무적 스킬은 명시된 보호 정책이 있을 때만 tolerance/scale로 적용, 일괄 면제 금지.
 - 곡면 세분 triangle의 내부 seam은 connected patch/접촉 지속성으로 처리. 실제 sharp bend·벽·새 착지는 별도 충격. 접촉 normal은 물리 geometry, 임의 렌더 normal 사용 금지. 12m 자유낙하→60° 사면→마찰 후 수평면 사례의 속도·에너지·피해를 해석값과 비교.
+
+가속된 몸체의 접촉은 chord 오차가 skin .001m의 1/4 이하인 국소 궤적 구간에서 실제 finite triangle/edge/vertex를 다시 sweep한다. 무한 접촉 평면으로 TOI만 보정하지 않는다. actor-pair도 같은 실제 상대 궤적의 국소 capsule sweep을 사용한다. separation은 다른 실제 고체까지 sweep하여 허용 범위로 제한하고, 이미 접지한 발은 기존 지지면의 허용 반공간과 같은 finite floor의 반력을 함께 푼다. 상체가 교량 가장자리의 아래쪽에 닿아 발을 지표 아래로 밀어 넣는 경우를 이 접촉 제약으로 처리한다. 지원 높이 허용오차는 기존 .004m다.
 
 ## 6. 공격 impulse 정책
 
@@ -68,6 +74,8 @@
 - slow drift: 실제로 정지할 수 없는 near-critical slope에서 tiny motion이 이어질 수 있다. .25s rolling window 속도≤.12m/s, 이동≤.03m, |tangent acceleration|≤.15m/s², 현재 contact 안정/edge/위험 접촉까지 ≥.5m(몸체 반경 포함)이고 앞으로 1s 가속 포함 예측 이동이 안전할 때만 nonblocking passive drift로 분류. physics는 계속 진행하며 새 낙하/충돌/위험 발생 시 turn gate 재활성화. active player가 걷는 중/공중/빠른 미끄러짐/실제 낙하/새 damage pending에는 이 예외 금지. 비행체가 고정 목표에 미세 복원 중인 경우도 같은 원칙(오차/안전). 미세 motion 때문에 phase 전체를 기다리지 않게 하되 위험한 낙하를 review에서 잘라내지 않는다.
 - 약 6s settle watchdog는 정체 원인별 해소 및 안전한 미세 비활성 상태 재평가를 실제 수행하는 정책(§12 R4)이며 단순 진단만 남기면 미완료. 큰 낙하나 실제 고속 이동을 강제 종료하는 hard timeout 아님. 불가능한 비행 target/충돌 끼임/무한 void를 원인별 정상 해소, no-progress solver 반복은 제한된 iteration과 실제 nonpenetrating 상태 유지. 진짜 긴 낙하/연쇄 운동은 전부 보여준다. 장기 passive drift가 다음 턴에 위험으로 변하면 필요한 행동 게이트를 다시 활성화하고 실제 결과를 반영한다(§12 R4). 독립 ambient pose animation은 motion gate와 분리.
 - 피격 후 잠깐 회복 brake를 적용하되 정지마찰의 범위를 넘는 경사에서는 못 멈춘다. 기존 exp(-9dt) 감쇠, 공중 순간 넉백, artificial position return, hardcoded boss immunity를 일반 해결책으로 사용하지 않는다.
+
+자발 보행 중에는 `motionState.command`에 요청 거리, 실제 달성한 지시축 거리, 실제 지불 거리와 막힌 시간을 남긴다. 접지/비행이 유효하고 recoil이 끝난 뒤 실제 속도가 지시 속도의 12% 또는 .08m/s 이내로 회복되면 이전 충격의 cause를 종료한다. 그렇지 않으면 자발 이동 중 계속 quiet가 갱신되어 과거 cause가 남고 적의 busy 예외를 막을 수 있다. 이 종료는 기존 impulse receipt·속도·피해를 유지한다. AI의 이동 취소는 해당 intent와 경로만 취소하고 실제 물리 운동을 계속한다.
 
 ## 9. 스키마와 기존 코드 정리
 
@@ -214,6 +222,8 @@ const x=.3+rand()*3, y=.3+rand()*3, angle=rand()*2*Math.PI;
 - 검수: 위 fixture는 수정 전 FAIL→수정 후 PASS를 실제 기록. 동일 정상 지표에서 tick마다 signed clearance 검사(수치 skin 범위 내, 지속/누적 관통 절대 금지; 초기 허용 최대 2~4mm의 근거 보고), input release 후 안정 정지. 다양한 경사 normal 변화, cell/half/subcell seam, convex/concave, slope angle/material/속도·입력·시뮬레이션 위상/30Hz와 비교 60Hz, 경계/넉백/점프/비행/시체를 소수 결정론적 parameter sweep으로 검수. 지형/물리/actor-pair 통합 경로에서도 같은 불변식 적용. 기존 19.620/19.622/19.625m, 4/20m, 실제 절벽 낙하, 3체 연쇄 피해/귀속, 지면에서 벗어나는 upward J, 나무 충돌, 턴 안정화 회귀. 
 - 실제 정식 01의 두 교량 입구·출구·상판·하부 및 주변 모든 연결 경사면을 world data의 후보 support에서 스캔하여 방향키/WASD(8방향 + 대각/사면 법선 변화 방향), 이동/정지/왕복, jump/knockback으로 탐색. 유효 지상 pose가 지표 내부로 진입하거나 심연으로 떨어지는지 자동 검출. 위험 좌표/normal/triangleId/TOI의 정확한 재현 로그 및 실제 정상 플레이 증거. 03/05/08 및 1막 전체 packet의 geometry invariant는 관련 최소 회귀로 확인. 사용자 사고 지점을 특정하지 못하면 그 사실을 명시하되 자동 탐색 결과와 유사 재현 수정을 제시한다. 실제 정식 주소에서 교량 주변을 플레이하기 전 완료로 표시 금지.
 
+2026-12-06 후보 구현에서 원문의 seed fixture를 실제 `stepBody`와 `createWorldBodies`로 재현했다. 기준 tick59의 지표 간격은 각각 −12.770470m와 −12.808489m였다. 국소 finite sweep 수정 후 같은 입력의 관통이 사라졌다. 실제 01 CTE 양 교량의 인근 support를 8방향으로 시험하자 cart-bridge 가장자리에서 추가 5건의 접촉 실패가 나왔다. 예를 들어 시작 (33.5293523, 36.6487823, −.5558610)m에서 남쪽으로 걸을 때 tick5에 −7.6408mm를 관통했다. 원인은 상체의 deck edge 접촉이 지지된 발을 아래로 밀어낸 것이었다. 기존 지지면과 edge의 접촉을 함께 풀고 separation의 실제 고체 sweep을 추가한 뒤 328개 보행·정지 및 총 984개 보행/점프/충격 입력에서 관통 0건이었다. 이 범위의 최소 signed support 간격은 부동소수점 오차 약 −4.22×10⁻¹⁵m였다. 입력은 `topview/tests/hpx-contact-regression.test.mjs`에 남긴다. 기존 낙하 임계·양 교량 entrance/side·시체·공중 복원 회귀도 통과했다. 실제 사고 XY는 미특정이며 정상 속도 실기·정식 공개판 확인은 남아 있다.
+
 ### R2-02 [P1] — 설오 화살 계열 충격량 ×0.50
 
 - 사용자 최종 결정: **기존 HPX-R 대비 절반(1/2)**. 검토 중의 1/3 제안 폐기. 현재 hpx-attacks.mjs의 arrow family profile/child/shock/follow-up/volley/귀환·관통 budget에 한 번만 공통 factor를 적용. Parameter v1 §9가 새 기준. 평사 M_eff 10.44→5.22kg, 격퇴시 20.88→10.44kg, 쇄암시 14.62→7.31kg. A04/A15 등 분열·파생 총 budget, A07 shock, ironChip 및 실제 화살계 AP follow-up도 같은 비율. 0인 효과 및 순수 control/teleport는 그대로. 같은 A/LA 물리 화살 스킬을 적이 재사용하면 동일 기예 물성 사용(별도 caster 전용 multiplier 금지), 별도 몬스터 깃/목편/파동·다른 직업의 검기/호리병은 대상 아님. 공격별 실제 root profile에 기반해 분류, 단순 prefix로 무관 effect까지 중복 적용 금지.
@@ -253,7 +263,9 @@ R2의 승인 입력 정책은 이동 Space 점프, 조준 Space 충전·발사, 
 
 ### M1 [P0] — HPX Motion State 및 물리 사건의 공통 정본
 
-**현재 확인된 기반:** hpx-world.mjs:17~44의 motionEvents WeakMap/motionState(u,result), advance의 landingMotion/airAt/fallAt, jump/impulse의 receipt, character-motion.mjs의 physicalPose 및 world3d-actors의 HPX 소비 경로. CHAR-HPX는 실제 지지/법선 접근속도/단위질량 에너지를 이용한 JumpStart/AirLoop/Fall/LandSoft/LandHard/Brace/Stagger를 이미 설오에 연동했고, 시체/다른 인물의 공통 소비도 시작했다. 현행 motionState는 rush에서 null을 반환하고, 접촉의 전체 방향·재질·impulse·사건 식별/실제 이동 거리 및 근거를 다 제공하지는 않는다. 이것을 **동일 인터페이스**에서 정리한다.
+**2026-12-05 조사 기반:** hpx-world.mjs의 motionEvents WeakMap/motionState(u,result), advance의 landingMotion/airAt/fallAt, jump/impulse의 receipt, character-motion.mjs의 physicalPose 및 world3d-actors의 HPX 소비 경로. 당시 CHAR-HPX는 실제 지지/법선 접근속도/단위질량 에너지를 이용한 JumpStart/AirLoop/Fall/LandSoft/LandHard/Brace/Stagger를 설오에 연동했고, 시체/다른 인물의 공통 소비도 시작했다. 당시 rush의 null 반환 및 접촉·이동 정보 부족을 같은 인터페이스에서 보완하는 것이 아래 M1의 목적이다.
+
+2026-12-06 구현은 rush를 포함한 실제 몸체의 상태와 최신 receipt를 같은 인터페이스로 제공한다. Continue는 작은 `b.hpxClock` version1의 time/tick/sequence와 `u.hpx.motion`의 gait·원인·최신 실제 receipt를 보존한다. 저장에는 plain 값만 두며 epoch는 새 수신 캐시에 생성한다. 같은 owner/skill/shot의 jumpCause를 실제 복원 cause에 연결하여 자발 점프를 피격으로 오분류하지 않는다. motion 기록이 없는 구저장은 실제 몸체와 jumping 의도를 사용하며 저장되지 않은 과거 gait·사건 시간을 만들어 내지 않는다. 기존 객체를 재사용하고 바뀐 사건만 shallow copy한다. actor-pair 접점은 상대 sweep 좌표를 실제 두 capsule의 TOI world 접점으로 변환해 두 수신자의 receipt에 동일하게 남긴다. 표시 주기·culling·save 및 실제 리그/발사 원점 검수와 한계는 [캐릭터 SOP §18.1](WORLD_3D_CHARACTER_SOP.ko.md)과 통합 보고서에 연결한다.
 
 1. 실제 HPX body에서 position/velocity, 필요 시 실제 step acceleration, facing/heading, contact/surfaceId/normal/material, 실제 support 여부, active flight/hover, jump/rush/pull/forced impulse/ground traction, slip/locomotion/recovery/passive/sleep/dead 및 현재 시간/tick을 읽는다. cause와 locomotion 상태는 동시에 존재 가능(단일 enum으로 물리 현상 손실 금지). locomoting은 단순 입력 여부가 아니라 실제 추진/접촉 결과, slip은 motor의 traction/접촉 제약 및 실제 운동에서 유도. 기존 기록으로 충분하면 새 저장 필드 금지. 실제 ground tangential velocity 및 해당 tick의 유효 grounded travel distance(사면 길이 포함), 자발 gait travel과 passive displacement 구별. 기존 tvStride의 예산용 거리와 표시용 지지발 stride를 혼동하지 않는다. 읽기 시 body 생성/상태 변경/렌더 의존 금지. 기존 result object 재사용/cheap cached view 허용; 반환 값 쓰기로 물리 변경 불가 계약.
 2. 실제 승인된 takeoff, support loss, impulse/recoil, contact impact, landing, death, explicit placement/teleport 및 필요 state transition에서 작은 presentation receipt를 확정. impact는 actorId, engine epoch/tick/sequence, contact point/normal/feature/material, pre/post velocity와 normal relative speed, 실제 J(단위 N·s) 및 specific dissipated energy(단위 J/kg), cause/owner/skill 식별을 필요한 만큼 제공. 같은 확정 접촉의 iteration/rollback/지속 지지에서 가짜 반복 event 금지. R2-01 수정과 충돌하지 않도록 확정된 contact에서만 publish. impulse 입력 event와 실제 collision event의 에너지 혼동 금지. 기존 worldBodyImpact/landing/gear/FX/SFX를 가능한 한 같은 receipt에서 파생. 유효한 impact energy < 피해 임계치인 일반 착지도 표현. 현재 CHAR의 22J/kg 강착지 및 0.25J/kg grazing 무시 등 표시용 분류는 CHAR 소유, HPX의 39.24/196.2 피해 기준은 보존.

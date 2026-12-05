@@ -62,6 +62,8 @@ export function corpseStopsProjectile(p){
 export function attackImpulse({skill,attack:p,source,unitAt,ownerAt,blast,rank=1,reach,distance}) {
   let profile=attackProfile(skill),factor=profile.factor??1;
   const mode=p?.mode;
+  const equipment=p?.hpxEquipmentImpulse?.revision===1?p.hpxEquipmentImpulse:null;
+  const velocity=source?.velocity??(Number.isFinite(p?.xyz?.vz)?vector(p.xyz):null);
   const childCount=p?.hpxChildCount??1;
   if(mode==='stormBolt'&&(skill==='M04'||skill==='M05'))return null;
   if(mode==='arcBolt'||mode==='nightBolt'||mode==='stormBolt')factor/=childCount;
@@ -81,7 +83,10 @@ export function attackImpulse({skill,attack:p,source,unitAt,ownerAt,blast,rank=1
     profile=blast?radial(60):directed(90);
     factor/=childCount;
   }
-  if((skill==='O01'||skill==='HSH02')&&!blast)return null;
+  if((skill==='O01'||skill==='HSH02')&&!blast){
+    if(skill==='O01'&&equipment?.kind==='spiritReturn')profile=directed(equipment.amount,false);
+    else return null;
+  }
   if(skill==='O12'&&mode!=='summonBolt')return null;
   if(mode==='seekChild')profile=momentum(15.66/7);
   if(mode==='ironChip')profile=momentum(5.22/childCount);
@@ -89,10 +94,15 @@ export function attackImpulse({skill,attack:p,source,unitAt,ownerAt,blast,rank=1
   if(mode==='frostChip'||mode==='iceShard')profile=directed(15/childCount);
   if(mode==='hunterBolt')factor*=.35/childCount;
   if(mode==='meteor')profile=radial(skill==='LO99'||skill==='O99'?80:220);
+  if(skill==='A02'&&equipment?.kind==='pierceFinish'){
+    const speed=velocity&&Math.hypot(velocity.x,velocity.y,velocity.z);
+    if(!blast||!(speed>0)||!(equipment.count>0))return null;
+    profile=radial(profile.amount*speed);
+    factor*=.85**(p?.pierces??0)*equipment.share/equipment.count;
+  }
   if(p?.followup||p?.echoSource)factor*=.45*.66**Math.max(0,(p.repeatIndex??0)-1);
   if(!profile.amount)return null;
   const {type,amount}=profile;
-  const velocity=source?.velocity??(Number.isFinite(p?.xyz?.vz)?vector(p.xyz):null);
   const radialAt=blast?.xyz??source?.xyz??p?.xyz??ownerAt;
   if(skill==='A07'&&blast?.shock)profile=radial(75);
   let direction,impulse=profile.amount;
@@ -104,6 +114,7 @@ export function attackImpulse({skill,attack:p,source,unitAt,ownerAt,blast,rank=1
     if(skill==='A02'||skill==='LA02'){
       const passed=p?.pierces??0;
       factor*=.85**passed*(passed<piercePasses(rank)?.15:1);
+      if(passed>=piercePasses(rank)&&equipment?.kind==='pierce')factor*=equipment.terminalShare;
     }
     if(skill==='A12'||skill==='LA12')factor*=.5*.85**(p?.hit?.length??0)*((p?.hit?.length??0)<1?.15:1);
   }else if(type==='directional'){

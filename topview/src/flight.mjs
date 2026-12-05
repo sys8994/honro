@@ -12,9 +12,14 @@ export function previewFlight(C,e,u,s,angle,power,target,collect,ignoreUnits,tur
 export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUnits,turnOrder,verify=false,elevation){
   const spatial=!!e.usesWorldCombat;
   const defaultPitch=spatial&&elevation===undefined?e.worldLaunchModel(u,s).policy?.altitude:undefined;
-  const origin=e.projectileOrigin(u,s,angle,power,elevation??defaultPitch);
-  const fallback=()=>{if(spatial)return {...origin,points:[],closest:Infinity};const basic=C.unobstructed(e,u,s,angle,power,origin);return {...basic,points:[origin,basic],closest:Infinity};};
-  if(e.previewing)return fallback();
+  let origin;
+  const fallback=()=>{
+    const start=origin??{x:u.x,y:u.y,...(spatial?{xyz:e.authoredActorWorld(u)}:null)};
+    if(spatial)return {...start,points:[],closest:Infinity};
+    const basic=C.unobstructed(e,u,s,angle,power,start);
+    return {...basic,points:[start,basic],closest:Infinity};
+  };
+  if(e.previewing){origin=e.projectileOrigin(u,s,angle,power,elevation??defaultPitch);return fallback();}
   const dt=e.simulationStep??C.STEP;
   const horizon=Math.round(12.5/dt),sampleEvery=Math.max(1,Math.round((1/30)/dt));
   let geometry,spatialShape;
@@ -22,9 +27,10 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   const sim=new e.constructor(b),actor=sim.unit(u.id),previewTarget=target&&sim.unit(target.id);
   if(!actor)return fallback();
   sim.previewing=true;
+  origin=sim.projectileOrigin(actor,s,angle,power,elevation??defaultPitch);
   if(spatial)sim.sharePreviewShapes(e);
-  sim.verifyingEnemyShot=verify;
-  sim.inspectWorldImpact=e.inspectWorldImpact;
+  sim.verifyingEnemyShot=verify||collect||!!target;
+  sim.inspectWorldImpact=spatial||e.inspectWorldImpact;
   Object.assign(b,{active:actor.id,side:actor.side,phase:'aim',mode:verify?e.b.mode:'practice'});
   // Constructor migration is for loaded saves. This copy verifies the live kit.
   if(verify)Object.assign(actor,{loadout:[...u.loadout],ranks:{...u.ranks}});
@@ -98,7 +104,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
     if(finished){steps++;break;}
     if(i%4===3)yield;
   }
-  const actual=spatial?sim.flightPoint(p):{x:p.x,y:p.y},radius=markerRadius(C,e,u,s,p);
+  const actual=spatial?sim.flightPoint(p):{x:p.x,y:p.y},radius=markerRadius(C,sim,actor,s,p);
   if(collect&&(p.returning||p.wraithState==='manifest')){
     const path=[actual];
     for(let i=0;i<horizon&&b.projectiles.includes(p);i++){
@@ -119,7 +125,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
       if(i%4===3)yield;
     }
   }
-  if(verify){
+  if(verify||collect||target){
     // Special casts and returned fragments are verified with the real effects.
     // Their work shares the original step horizon rather than starting it again.
     let count=0;
@@ -133,7 +139,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   }
   const affected=forecast();
   const conditional=spatial&&collect&&['A04','A15','M02','M13','S12','O03','O16'].includes(s.id);
-  const highlighted=conditional&&!ignoreUnits?e.conditionalHighlights(u,p,points,affected):affected;
+  const highlighted=conditional&&!ignoreUnits?sim.conditionalHighlights(actor,p,points,affected):affected;
   if(!spatial&&collect&&['A04','A15','M11'].includes(s.id)){
     const traces=new Map(),track=q=>q!==p&&!q.echoSource&&(q.mode===s.mode||q.mode==='seekChild');
     for(let i=0;i<900;i++){
@@ -154,11 +160,22 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
     turnIndex,turnSamples:s.id==='A09'&&!p.worldArc?points.filter(p=>p.age>0):undefined,closest,unit:contact?.unit?.id,terrain:contact?.terrain?.id,firstContact:firstContact&&{x:firstContact.x,y:firstContact.y,...(firstContact.xyz?{xyz:firstContact.xyz}:null)},time:elapsed,goal:spatial?actual:plan?.goal||actual,radius,lob:plan?.lob,seconds:plan?.arcSeconds||plan?.seconds||elapsed};
 }
 function markerRadius(C,e,u,s,p){
+  if(s.id==='O14'){
+    if(typeof C.eaterCaptureRadius==='function')return C.eaterCaptureRadius(u.ranks.O14||1);
+    // Protected, already-open clients have the older core. Its actual summon
+    // owns the capture radius, even though that core exports no tuning helper.
+    return e.b.units.find(actor=>actor.summonKind==='eater'&&actor.summonOwner===u.id)?.eaterCaptureRadius??0;
+  }
+  if(s.id==='M04'){
+    if(typeof C.thunderGourdRadius==='function')return C.thunderGourdRadius(u.ranks.M04||1);
+    return (e.lastWorldImpact?.secondary?.radius??0)*e.combat3d.scale;
+  }
   if(p.worldArc||p.worldSkill||p.worldWave)return 0;
   if(s.cls==='archer')return C.PRECISION_RADIUS;
   if(s.id==='S04')return p.dived?p.blast:80;
-  if(s.branch==='stake')return s.id==='M09'?C.GATE_ACTIVATION_RADIUS:C.stakeRanges(e,{skill:s.id,rank:u.ranks[s.id]||1,owner:u.id,x:p.x,y:p.y}).effect;
-  return Math.max(18,e.effective(s,u).radius||0);
+  if(s.branch==='stake')return C.stakeRanges(e,{skill:s.id,rank:u.ranks[s.id]||1,owner:u.id,x:p.x,y:p.y,rangeRevision:2}).effect;
+  return e.lastWorldImpact?.blast?.radius!==undefined?e.lastWorldImpact.blast.radius*e.combat3d.scale:
+    Math.max(18,e.effective(s,u).radius||0);
 }
 export function drawFlightGuide(c,C,e,u,s,pr,zoom,airPoint){
   const color=C.CLASSES[u.cls].color,points=pr.points;

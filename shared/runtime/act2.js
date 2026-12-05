@@ -28,7 +28,7 @@ Object.assign(G.HonroWorld.archetypes,{
 function configureEnemy(u,d){
  u.honroAct2=true;
  if(d.stationary)u.fixed=true;
- if(d.mobile){u.walkSpeed=350;u.maxMove=u.moveLeft=750;}
+ if(d.mobile){u.walkSpeed=350;G.HONRO_CORE.setMovementBudget(u,750);}
  if(d.spirit){u.spiritHidden=true;u.honroSpirit=true;}
  if(d.echo)u.honroEcho=true;
  if(d.look==='hoist'||d.keeper){const mult=d.keeper?4.2:2.4;u.hp=u.maxHp=Math.round(u.maxHp*mult);u.combatBaseHp*=mult;u.elite=true;u.honroXpWeight=d.keeper?5:3;}

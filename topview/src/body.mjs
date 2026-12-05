@@ -1,4 +1,5 @@
 import {supportArtById} from './support-art.mjs';
+import {actorIdentity} from './actor-geometry.mjs';
 // The ground anchor stays at the feet. Projectiles use a plane raised to bow height.
 // Dimensions below are measured inside the painted pose cells in map pixels.
 export const bowPlane = 26;
@@ -14,24 +15,14 @@ const bodies = {
   stag: [75, .43, .17, .19], crow: [46, .33, .26, .15],
   bat: [40, .29, .28, .13], ghost: [60, .48, .14, .25]
 };
+for(const [model,body] of Object.entries({village_woman:'villager_woman',village_healer:'medium',
+  baeksan:'porter',yeonsil:'medium',field_stretcher:'litter',refuge_gate:'ruin_gate',
+  binding_wood:'binding',binding_post:'binding'}))bodies[model]=bodies[body];
 const supportHeights={'npc-woodcutter':49,'ally-bokman':62,'ally-baeksan':64,'npc-yeonsil':56,'npc-chunrye':56,'ally-ropeguard':62,'resident-1':60,'resident-2':57,'resident-3':59};
 for(const [id,key] of Object.entries(supportArtById))bodies[key]=[supportHeights[id],.51,.19,.28];
 export const spriteSize = kind => bodies[kind][0];
 export function actorKind(u) {
-  if(supportArtById[u.id])return supportArtById[u.id];
-  if(u.honroObjectiveTarget)return 'binding';
-  if(u.id==='midboss-stage3')return 'ferry_warden';
-  if(u.id==='midboss-stage6')return 'pier_warden';
-  if(u.name==='설오'||u.side===0&&u.cls==='archer')return 'seolo';
-  if(u.name==='담허'||u.side===0&&u.cls==='mage')return 'damheo';
-  if(u.name==='휘겸'||u.side===0&&u.cls==='knight')return 'hwigyeom';
-  if(u.name==='소단'||u.side===0&&u.cls==='occultist')return 'sodan';
-  if(['점복무녀','연실','춘례'].includes(u.name))return 'medium';
-  if(u.name?.includes('도깨비불')||u.name==='시종 꼭두')return 'lantern';
-  const kind=u.honroVariant||u.honroType;
-  if(kind==='bier')return u.side===1?'empty_bier':'funeral_bier';
-  if(kind==='ally')return u.allyRole==='porter'||u.name==='백산'?'porter':u.name==='월이'?'villager_woman':'villager';
-  return ({civilian:'litter',gate:'ruin_gate',human:'possessed'})[kind]||(bodies[kind]?kind:'ghost');
+  return supportArtById[u.id]??actorIdentity(u).model;
 }
 export function actorBody(u) {
   const kind=actorKind(u),[size,chest,width,height]=bodies[kind]||bodies.ghost;

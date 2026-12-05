@@ -1,4 +1,4 @@
-import {frictionAt,HPX_GRAVITY,HPX_REVISION} from './hpx-parameters.mjs';
+import {frictionAt,HPX_GRAVITY,HPX_REVISION,HPX_MOTOR_RESPONSE,HPX_MOTOR_ACCELERATION,HPX_MOTOR_TRACTION} from './hpx-parameters.mjs';
 
 const epsilon=1e-7,skin=.001;
 const zero=()=>({x:0,y:0,z:0});
@@ -21,6 +21,7 @@ export function applyBodyImpulse(body,profile,impulse,cause) {
   if(!Number.isFinite(magnitude)||!Number.isFinite(profile.invMass)||profile.invMass<0)throw Error('Invalid HPX impulse');
   if(!profile.invMass||magnitude<=epsilon)return;
   body.velocity=add(body.velocity,impulse,profile.invMass);
+  delete body.driveFactor;
   if(body.ground&&Math.abs(dot(body.velocity,body.ground.normal))>epsilon)body.ground=null;
   if(!body.dead)body.recoil=.16;
   body.quiet=0;
@@ -32,6 +33,7 @@ export function applyBodyImpulse(body,profile,impulse,cause) {
 export function jumpBody(body,profile) {
   if(!body.ground||profile.height<=0||profile.flight||!profile.invMass)return false;
   body.velocity={...body.velocity,z:Math.sqrt(2*HPX_GRAVITY*profile.height)};
+  delete body.driveFactor;
   body.ground=null;
   body.quiet=0;
   body.passive=false;
@@ -52,19 +54,28 @@ export function contactImpulse(a,b,n,inverseA,inverseB=0) {
     energyA:.5*(impulse*inverseA)**2,energyB:.5*(impulse*inverseB)**2};
 }
 
-function supportedMotion(body,profile,dt,intent) {
+function supportedMotion(body,profile,dt,intent,fastMotor) {
   const {normal:n}=body.ground;
   const weight=Math.max(0,-dot(gravity,n));
   const [muS,muK]=frictionAt(body.ground,profile.grip);
   const start=tangent(body.velocity,n),slope=tangent(gravity,n);
   const free=add(start,slope,dt);
   const desired=intent?tangent(intent,n):zero();
-  if(intent&&length(intent)>epsilon||body.cause&&!body.dead&&body.recoil<=0){
-    const drive=limit(add(desired,free,-1),profile.accel*dt);
-    if(length(slope)<=weight*muS+epsilon&&length(drive)<=weight*muS*dt)
-      return {start,end:add(free,drive)};
-    if(length(slope)<=weight*muS+epsilon&&length(drive)>weight*muS*dt)
-      return {start,end:add(free,limit(drive,weight*muS*dt))};
+  const walking=!!intent;
+  if(walking||body.cause&&!body.dead&&body.recoil<=0&&body.rushGrip?.phase!=='recovery'){
+    // Deliberate foot propulsion has a short response and a finite force
+    // budget. Passive slides, corpses and post-impact recovery still use
+    // their original Coulomb friction and recovery force.
+    const responsive=walking&&fastMotor;
+    const response=responsive?1-Math.exp(-dt/HPX_MOTOR_RESPONSE):1;
+    // Support gravity is a known load, not an error to leave partially
+    // corrected by the velocity response. Its full feed-forward remains
+    // subject to the same finite drive and contact-traction budgets.
+    const correction=add(mul(add(desired,start,-1),response),slope,-dt);
+    const drive=limit(correction,profile.accel*dt*(responsive?HPX_MOTOR_ACCELERATION:1));
+    const traction=weight*muS*dt*(responsive?HPX_MOTOR_TRACTION:1);
+    if(length(slope)<=weight*muS+epsilon)
+      return {start,end:add(free,limit(drive,traction))};
   }
   if(length(start)<=epsilon&&length(slope)<=weight*muS+epsilon)return {start,end:zero()};
   const slip=length(start)>epsilon?start:free;
@@ -104,34 +115,33 @@ function supportNow(body,world,hover) {
 const displacement=(plan,t)=>add(mul(plan.velocity,t),plan.accel,.5*t*t);
 export const bodyPlanOffset=(plan,t)=>plan?displacement(plan,Math.min(t,plan.time)):zero();
 
-export function planBody(body,profile,world,dt,{intent,target,forced=false}={}) {
+export function planBody(body,profile,world,dt,{intent,target,forced=false,fastMotor=true}={}) {
   const foot=body.position;
   body.ground=supportNow(body,world,target);
   const motor=body.recoil>0&&!forced?null:intent;
-  const motion=body.ground?supportedMotion(body,profile,dt,motor):{
+  const motion=body.ground?supportedMotion(body,profile,dt,motor,fastMotor):{
     start:body.velocity,end:add(body.velocity,acceleration(body,profile,target,motor,forced),dt),
   };
   const time=motion.stop??dt;
   const plan={foot,velocity:motion.start,accel:mul(add(motion.end,motion.start,-1),time>epsilon?1/time:0),time};
   plan.delta=displacement(plan,time);
   if(length(plan.delta)<epsilon)return plan;
-  const hit=world.sweep(foot,add(foot,plan.delta),body.ground);
-  if(!hit)return plan;
-  const fraction=Math.max(0,Math.min(1,hit.t));
-  const projected=dot(plan.delta,hit.normal);
-  let toi=time*fraction;
-  if(fraction>0&&fraction<1&&Math.abs(dot(plan.accel,hit.normal))>epsilon&&projected< -epsilon){
-    // Convert the swept chord fraction to time on the accelerated trajectory.
-    const plane=projected*fraction;
-    let lo=0,hi=time;
-    for(let i=0;i<20;i++){
-      const mid=(lo+hi)/2;
-      if(dot(displacement(plan,mid),hit.normal)>plane)lo=mid;
-      else hi=mid;
+  // A parabola can leave a chord's finite triangle before reaching its plane.
+  // Bound the chord error below one quarter of the separation skin, and ask
+  // the real finite-feature sweep again on each local part of the trajectory.
+  const segments=Math.max(1,Math.ceil(Math.sqrt(length(plan.accel)*time*time/(2*skin))));
+  let previous=foot;
+  for(let i=1;i<=segments;i++){
+    const endTime=time*i/segments,next=add(foot,displacement(plan,endTime));
+    const hit=world.sweep(previous,next,body.ground);
+    if(hit){
+      const startTime=time*(i-1)/segments;
+      const toi=startTime+(endTime-startTime)*Math.max(0,Math.min(1,hit.t));
+      return {...plan,hit,toi};
     }
-    toi=(lo+hi)/2;
+    previous=next;
   }
-  return {...plan,hit,toi};
+  return plan;
 }
 
 export function advanceBodyPlan(body,plan,dt) {
@@ -141,10 +151,31 @@ export function advanceBodyPlan(body,plan,dt) {
 }
 
 export function staticBodyContact(body,profile,world,hit,separate=true) {
+  const standing=body.ground;
   const response=contactImpulse(body.velocity,zero(),hit.normal,profile.invMass);
   const sustained=body.ground&&body.ground.surfaceId===hit.surfaceId&&dot(body.ground.normal,hit.normal)>.985;
-  if(separate)body.position=add(body.position,hit.normal,skin+Math.min(.05,hit.overlap??0));
+  if(separate){
+    let offset=mul(hit.normal,skin+Math.min(.05,hit.overlap??0));
+    // Separating from an overhead edge cannot push a supported sole through
+    // its floor. Retain the other active contact's admissible half-space.
+    if(standing&&dot(offset,standing.normal)<0)offset=tangent(offset,standing.normal);
+    const to=add(body.position,offset),obstruction=world.sweep(body.position,to,standing);
+    if(obstruction&&dot(offset,obstruction.normal)<-epsilon)
+      offset=mul(offset,Math.max(0,Math.min(1,obstruction.t)-epsilon/(length(offset)||1)));
+    body.position=add(body.position,offset);
+  }
   if(response)body.velocity=response.a;
+  if(standing&&dot(body.velocity,standing.normal)<-epsilon){
+    const p=body.position,floor=world.support(p.x,p.y,p.z+skin*4);
+    if(floor&&floor.surfaceId===standing.surfaceId&&Math.abs(floor.z-p.z)<=skin*4){
+      const support=contactImpulse(body.velocity,zero(),floor.normal,profile.invMass);
+      if(support){
+        body.velocity=support.a;
+        if(p.z<floor.z)body.position=add(p,floor.normal,skin+(floor.z-p.z)*floor.normal.z);
+      }
+      body.ground=floor;
+    }
+  }
   if(hit.normal.z>.1){
     const p=body.position,floor=world.support(p.x,p.y,p.z+skin*4);
     if(floor&&floor.surfaceId===hit.surfaceId&&Math.abs(floor.z-p.z)<skin*4)body.ground=floor;

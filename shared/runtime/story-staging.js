@@ -97,7 +97,7 @@ function snapshot(app){const s=active(app),c=app.scene;if(s&&c&&[c.x,c.y,c.scale
 function restore(app){const s=active(app),c=app.scene;if(!s||!c)return;if(s.currentCamera)Object.assign(c,s.currentCamera);c.goalFocus=null;if(s.focusActor&&alive(actor(app.engine.b,s.focusActor)))c.storyFocus?.(s.focusActor,120);else if(s.focus)c.storyFocusPoint?.(s.focus.x,s.focus.y,350,s.focusScale);}
 
 function draw(app,node){const s=active(app);if(!s||s.complete)return false;const step=s.steps[s.cursor],focused=node.contains?.(G.document?.activeElement)?G.document.activeElement?.dataset?.action:null;
- node.innerHTML=`<div class="story-overlay staging-overlay"><section class="staging-cue" role="dialog" aria-modal="true" aria-label="${esc(app.dialogue.title)}"><p id="story-line">${esc(step?.caption||'')}</p><div class="story-actions"><button class="ghost" data-action="dialogue-skip">장면 넘기기</button><button class="primary" data-action="dialogue-next">대화로 ›</button></div></section></div>`;
+ node.innerHTML=`<div class="story-overlay"><div class="dialogue-presentation"><section class="story-scene dialogue-scene" data-speaker-kind="narration" data-portrait-status="omitted" role="dialog" aria-modal="true" aria-label="${esc(app.dialogue.title)}"><div class="story-copy"><p id="story-line">${esc(step?.caption||'')}</p><div class="story-actions"><button class="ghost" data-action="dialogue-skip">장면 넘기기</button><button class="primary" data-action="dialogue-next">대화로 ›</button></div></div></section></div></div>`;
  node.querySelector(`[data-action="${focused==='dialogue-skip'?'dialogue-skip':'dialogue-next'}"]`)?.focus({preventScroll:true});return true;
 }
 function move(app,s,step,dt,skip){
