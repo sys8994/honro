@@ -43,7 +43,7 @@ Full 3D 빌드는 `topview/generated/native.json`과 현재 해시 파일을 갱
 
 ## Pages 동기화 대상
 
-Pages는 이미 빌드된 `index.html`, `topview/`의 공개 런타임·캠페인 패킷, `web/`의 어댑터와 보존 자산, `assets/bgm/`으로 실행한다. `HONRO.html`, `HONRO_WORKSHOP.html`, `topview/editor/`는 `_config.yml`에서 공개 대상으로 제외한다. `_config.yml`은 중복 소스 `game/`, `shared/`, `workshop/`과 제작·검수 도구 디렉터리를 발행에서 제외한다. 원본은 Git에 보존한다. 공개 `tools/character-catalog.html`과 `tools/bgm-title-review.html`은 유지한다. 새 제작 도구를 추가할 때 실행 의존성인지 확인하고 불필요한 디렉터리를 발행에 포함하지 않는다. `web/`의 성공 발행 보존 자산은 용량 때문에 임의 삭제하지 않는다.
+Pages는 이미 빌드된 `index.html`, `topview/`의 공개 런타임·캠페인 패킷, `web/`의 어댑터와 보존 자산, `assets/bgm/`으로 실행한다. `HONRO.html`, `HONRO_WORKSHOP.html`, `topview/editor/`는 `_config.yml`에서 공개 대상으로 제외한다. `_config.yml`은 중복 소스 `game/`, `shared/`, `workshop/`과 제작·검수 도구 디렉터리를 발행에서 제외한다. 원본은 Git에 보존한다. 공개 음악 청취 도구 `tools/bgm-title-review.html`은 유지한다. Canvas 캐릭터 도감의 실행기는 퇴역했으며 조형·문화 참고 원천은 보존한다. 새 제작 도구를 추가할 때 실행 의존성인지 확인하고 불필요한 디렉터리를 발행에 포함하지 않는다. `web/`의 성공 발행 보존 자산은 용량 때문에 임의 삭제하지 않는다.
 
 빌드 성공 뒤 `syncing_files`에서 시간 초과하면 실패한 실제 artifact의 파일 구성과 배포 로그를 먼저 확인한다. 설정만 바뀌면 게임 재빌드·장별 전투 재검사를 하지 않고, 정식 게임을 배포 제외 파일에 접근할 수 없는 환경에서 부팅하고, 해당 편집 도구는 로컬 실행 경로로 확인한다. 크기만으로 플랫폼 장애 원인을 단정하지 않는다.
 
@@ -81,4 +81,26 @@ npm run build
 
 중간 빌드에는 별도의 검사를 적용한다. Git 원본이나 로컬 사본이 기록된 SHA-256과 길이에 맞으면 유지한다. 보호 대상 그래프에 속하지 않고 양쪽에 파일이 없으면 중간 빌드 목록과 `previousFiles`의 해당 기록만 정리한다. 파일 삭제나 발행 등록은 하지 않으며 정리 대상은 `removedMissingIntermediate`로 출력한다. 있는 파일의 해시가 다르면 중단한다.
 
-정상 빌드도 보존 파일의 존재/hash를 확인하고, 7일이 지난 그래프 중 최신 두 개에 들지 않는 파일만 정리한다. 현재 활성·다른 보호 그래프·별도 두 중간 빌드와 공유하는 파일은 남긴다. 등록/같은 빌드 반복은 멱등이며 이 반복으로 발행 날짜나 만료를 연장하지 않는다. 이번 복원 934도 이 7일 정책에 포함하며 두 슬롯 우선 선택 예외는 폐기했다. `node tests/web-build-retention.mjs`는 가짜 시계 만료와 등록 실패의 무변경/원본 검증까지 검사한다.
+Native 빌드와 web 만료 명령은 각 보존 파일의 존재/hash를 확인하고, 7일이 지난 그래프 중 최신 두 개에 들지 않는 파일만 정리한다. 현재 활성·다른 보호 그래프·별도 두 중간 빌드와 공유하는 파일은 남긴다. 등록/같은 빌드 반복은 멱등이며 이 반복으로 발행 날짜나 만료를 연장하지 않는다. 이번 복원 934도 이 7일 정책에 포함하며 두 슬롯 우선 선택 예외는 폐기했다. `node tests/web-build-retention.mjs`는 가짜 시계 만료와 등록 실패의 무변경/원본 검증까지 검사한다.
+
+### Native 발행과 만료
+
+`topview/generated/native.json`에도 실제 성공 발행의 같은 7일/최신 2세대 계약을 적용한다. 성공 SHA·시각·근거를 확인한 후 다음과 같이 등록한다. 아직 발행하지 않은 후보는 등록하지 않는다.
+
+```sh
+node tools/release/retain-published-web.mjs <published-SHA> --native --published-at <ISO-UTC-timestamp> --evidence <Pages-success-reference>
+```
+
+일괄 등록은 `--native --history <chronological-JSON>`을 사용한다. Native 등록은 당시 HTML의 DSS 패킷, module/optional/project 및 상대 해시 import를 Git 원본에서 추적하고 SHA-256·길이와 경로 충돌을 검사한다. 현재 활성·보호 발행의 파일은 만료 대상에서 제외한다. 원본이 없거나 기존 파일의 바이트가 다르면 쓰기 전에 실패한다.
+
+`npm run build`는 `--native --recorded --prune`로 이미 입증된 발행 시각을 유지하고 현재 생성물·DSS를 검사한다. 최근 성공 발행은 자동 추정하지 않는다. 이전 미발행 빌드와 보호 기간이 끝난 그래프에만 속한 파일은 기록된 hash가 일치할 때 제거한다. 알려지지 않은 파일은 이름이나 수정 시각만으로 지우지 않는다.
+
+구판 web 빌드는 폐기했으므로 `web/`의 만료는 기존 도구의 `--recorded --prune`로 실행한다. 이 경로는 Native 보호 그래프의 web 어댑터·데이터·상대 chunk 종속성도 추적하여 보존한다. web 만료는 이 명시 명령으로 수행한다.
+
+```sh
+node tools/release/retain-published-web.mjs --native --recorded --prune
+node tools/release/retain-published-web.mjs --recorded --prune
+node --test tests/native-retention.mjs tests/web-build-retention.mjs
+```
+
+구판 Workshop·횡스크롤·HTE·단독 파일럿의 실행/검수/빌드는 퇴역했다. 해당 도구의 자기 참조는 보존 근거가 아니다. 현재 CTE 에디터·캐릭터/지도 제작·실제 저장 이행·후속 콘텐츠 원천과 성공 발행 의존성을 확인한다. 삭제된 실행 코드는 `44424c083cd3664c15bc21e29cffa67f4ff52626`에서 복구한다.
