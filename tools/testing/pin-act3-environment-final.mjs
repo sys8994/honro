@@ -43,7 +43,11 @@ for(const p of allowedSources)assert(p==='shared/build.mjs'||p==='shared/data/op
 let baselineFile='/tmp/honro-act3-final-baseline-'+process.pid+'.json',supersedes;
 if(mode==='supersede'){
  baselineFile=path.resolve(opt('--baseline-snapshot'));assert(baselineFile.startsWith('/tmp/'));
- const file='tests/fixtures/act3-environment-final-delta.json',bytes=readFileSync(file),original=JSON.parse(bytes);assert.equal(hash(bytes),'c6fdc749d16aa3d46642c036e466506b4602961d9d2fbb2e03b895f119aee671');
+ const file='tests/fixtures/act3-environment-final-delta.json';
+ const interimCommit='dfe391b1da2ee1651ea3f74844f3c9b3a1d68acf';
+ const bytes=execFileSync('git',['show',interimCommit+':'+file],{cwd:root,maxBuffer:40*1024*1024});
+ assert.equal(hash(bytes),'c6fdc749d16aa3d46642c036e466506b4602961d9d2fbb2e03b895f119aee671');
+ const original=JSON.parse(bytes);
  const prior=load(baselineFile);assert.equal(hash(prior.campaignManifest),hash(original.campaign.beforeManifest));assert.equal(hash(prior.runtimeManifest),hash(original.runtime.beforeManifest));
  for(const v of ['raw','runtime','project']){assert.deepEqual(prior[v].stages.map(s=>({id:s.id,stageId:s.metadata.stageId,sha256:hash(s)})),original.campaign.views[v].beforeStages);assert.deepEqual(prior[v].library.map(a=>({id:a.id,sha256:hash(a)})),original.campaign.views[v].library.before);}
  for(const r of prior.runtimeManifest.sourceRows)assert.equal(hash(prior.sources[r.path]),r.sha256,'Reused baseline exact source '+r.path);

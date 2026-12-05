@@ -18,7 +18,12 @@ export function act3FinalDelta(){
  assert.deepEqual(Object.keys(d.stageCommits).map(Number),[21,22,23,24,25,26,27,28,29,30]);
  for(const sha of Object.values(d.stageCommits))assert.match(sha,/^[a-f0-9]{40}$/);
  assert.equal(d.kind,'act3-environment-final');
- if(d.supersedes){assert.equal(d.supersedes.file,'tests/fixtures/act3-environment-final-delta.json');assert.equal(d.supersedes.sha256,'c6fdc749d16aa3d46642c036e466506b4602961d9d2fbb2e03b895f119aee671');const bytes=readFileSync(new URL('../'+d.supersedes.file,import.meta.url));assert.equal(hash(bytes),d.supersedes.sha256,'Original interim approval remains immutable');const original=JSON.parse(bytes);assert.deepEqual(d.campaign.beforeManifest,original.campaign.beforeManifest);assert.deepEqual(d.runtime.beforeManifest,original.runtime.beforeManifest);}
+ // The interim fixture is recoverable from dfe391b1da2ee1651ea3f74844f3c9b3a1d68acf.
+ // These manifest digests were derived from that fixture before its removal.
+ assert.equal(d.supersedes.file,'tests/fixtures/act3-environment-final-delta.json');
+ assert.equal(d.supersedes.sha256,'c6fdc749d16aa3d46642c036e466506b4602961d9d2fbb2e03b895f119aee671');
+ assert.equal(hash(d.campaign.beforeManifest),'2f30ffd49d5ed279068cacf81c635953e62a143704f0895b606d5f408df12627','Original interim campaign baseline');
+ assert.equal(hash(d.runtime.beforeManifest),'ddfb09680af9233e765e792cccee3b912a59235a055c4d08ffcca027b80a4687','Original interim runtime baseline');
 
  for(const view of Object.values(d.campaign.views))for(const row of view.stages)assert(row.stageId>=21&&row.stageId<=30);
  assert.deepEqual(d.runtime.beforeManifest.modelFiles,d.runtime.afterManifest.modelFiles,'No model registration change');
