@@ -15,7 +15,9 @@
 
 ## 인물 Full 3D 제작·개선 정본 (2026-12-04)
 
-- **MOTION-V3-ORIGIN 최신 위임 (2026-12-05):** [모션 레퍼런스 §6](.agents/skills/honro-character-refinement/references/MOTION_REFERENCE.ko.md) 및 [캐릭터 제작 SOP §15](game/docs/topview/WORLD_3D_CHARACTER_SOP.ko.md)를 따른다. evidence/seolo-motion-v3의 기존 4차 공개 모션 리타기팅 결과를 계승해 자연스러운 궁술 자세에서 실제 발사 원점을 유도하는 공통 launch state를 즉시 구현한다. 고정 1.26m/0.55m 원점 보존과 그에 따른 기존 사거리·피해 동일성 제약은 폐지하며 자연스러운 물리 결과 변화는 승인. 실제 예측/발사/화살촉·방향·충돌/AI 정합 및 고각·취소 동작을 보완하고 독립 절대평가와 정식 master/Pages 확인까지 수행한다. V3.1, CC0/CC BY 공개 모션 적극 활용, A/B 후보 경쟁 금지. 현행 HPX·CTE·ENTRY 등의 병행 변경, Q2/Q3 외형·최적화와 비궁술 모션, 그 밖의 게임 계약을 보호한다. 다른 캐릭터 제작 확대는 사용자 별도 위임.
+- **CHAR-HPX 최신 위임 (2026-12-05):** [실행계획](game/docs/topview/WORLD_3D_CHARACTER_HPX_PLAN.ko.md)의 CHAR-HPX-01~05 및 [캐릭터 SOP §16](game/docs/topview/WORLD_3D_CHARACTER_SOP.ko.md)을 Codex로 수행한다. 01 주막 목 꺾임 재현·수정, 공통 자세 합성/복구 및 sparse TRS 회귀, 실제 HPX 이륙·낙하·착지와 미끄러짐/반동/사망의 모션 연결, 공개 모션 기반 부족 동작 보완을 포함한다. 앞으로 모든 신규 인물 3D 제작의 HPX 호환은 필수. V3.2 독립 절대검수, 정상 속도 영상 및 실제 출고판 검수. HPX/CTE/ENTRY 병행 세션의 최신 코드를 보호하고 CHAR는 표시/모션 소비를 담당한다. 물리 재설계, 다른 인물 전면 제작, ragdoll 금지. 설오 V3.1 궁술/발사 소켓·Q2/Q3 외형 및 최적화, 현행 물리/게임 규칙 보존. 독립 작업 및 최신 master/Pages 검수까지 수행. 다른 인물 확대는 별도 위임.
+
+- **MOTION-V3-ORIGIN 구현 이력 및 보존 계약 (2026-12-05):** [모션 레퍼런스 §6](.agents/skills/honro-character-refinement/references/MOTION_REFERENCE.ko.md) 및 [캐릭터 제작 SOP §15](game/docs/topview/WORLD_3D_CHARACTER_SOP.ko.md)를 따른다. evidence/seolo-motion-v3의 기존 4차 공개 모션 리타기팅 결과를 계승해 자연스러운 궁술 자세에서 실제 발사 원점을 유도하는 공통 launch state를 구현한 계약을 보존한다. 고정 1.26m/0.55m 원점 보존과 그에 따른 기존 사거리·피해 동일성 제약은 폐지하며 자연스러운 물리 결과 변화는 승인. 실제 예측/발사/화살촉·방향·충돌/AI 정합 및 고각·취소 동작을 보완하고 독립 절대평가와 정식 master/Pages 확인까지 수행한다. V3.1, CC0/CC BY 공개 모션 적극 활용, A/B 후보 경쟁 금지. 현행 HPX·CTE·ENTRY 등의 병행 변경, Q2/Q3 외형·최적화와 비궁술 모션, 그 밖의 게임 계약을 보호한다. 다른 캐릭터 제작 확대는 사용자 별도 위임.
 
 - **CHAR-Q2 후속 위임:** [실행계획 §9](game/docs/topview/WORLD_3D_CHARACTER_Q2_PLAN.ko.md#9-p0-검토-후-p1-착수-계약-2026-12-04)에 따라 설오 P0 잔여 보완과 Q2-06~08(P1)을 Codex로 수행한다. 화살 표시/물리 일치, 실제 낙차·피격/사망 및 영상 증거, 고급 조형·변형·성능 예산·최소 공통화를 포함한다. 생성형 AI 독립 실험과 다른 인물 교체는 별도 위임이다. 기존 SOP 및 보존/배포 계약을 유지한다.
 
