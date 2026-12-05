@@ -2,7 +2,7 @@
 // The atlas projection is used only for existing walking, effects and campaign data.
 import {buildWorldCollision} from './world3d-collision.mjs';
 import {worldCoordinates} from './world3d-coordinates.mjs';
-import {createCteMovement, playBoundaryExit} from './cte/movement.mjs';
+import {createCteMovement} from './cte/movement.mjs';
 import {previewFlight,previewFlightSteps} from './flight.mjs';
 import {flightTerms,inverseBallistics} from './inverse-ballistics.mjs';
 import {actorKind} from './body.mjs';
@@ -905,7 +905,6 @@ export function withWorldCombat(Base,C,space,world){
       const q=toLegacy(to,floor);
       const clearance=this.walkClearance(t);
       if(!space.legal(q,t.r,false,clearance)||world.cte&&groundedBody(t)&&space.nearest(this.walkOrigin(t),q,t.r,false,[],false,clearance))return null;
-      if(!this.usesWorldPhysics&&t.side===1&&(air(t)||t.summonFloating))t.groundedByPull=true;
       return q;
     }
     spatialCrescentSweep(p,u,a,b){
@@ -1854,46 +1853,17 @@ export function withWorldCombat(Base,C,space,world){
     bodyFlightCollision(u,a,b,attack){
       const from=a.xyz??toWorld(a.x,a.y,feetOffset);
       const to=b.xyz??{x:from.x+(b.x-a.x)/scale,y:from.y+(b.y-a.y)/scale,z:from.z};
-      if(this.worldBodies){
-        const hit=this.worldBodies.sweepActor(this.actorShape(u,from),from,to);
-        let first=hit?{...this.worldHit(hit),worldSurface:hit}:null;
-        if(attack&&attack.mode!=='warriorDive'&&!this.ignoreWorldSkillUnits){
-          for(const target of this.b.units){
-            if(target===u||dead(target)||attack.hit.includes(target.id)||!this.attackAllows(target,u.id,attack))continue;
-            const contact=this.spatialRushContact(u,target,{xyz:from},{xyz:to});
-            if(contact&&(!first||contact.t<first.t-1e-8))first=contact;
-          }
-        }
-        if(first&&Number.isFinite(from.vz)&&Number.isFinite(to.vz))first.velocity={
-          x:from.vx+(to.vx-from.vx)*first.t,y:from.vy+(to.vy-from.vy)*first.t,z:from.vz+(to.vz-from.vz)*first.t};
-        return first;
-      }
-      const radius=clamp(u.r/scale*.8,.18,.43);
-      const lift=q=>({...q,z:q.z+radius});
-      const make=(hit,offset)=>{
-        if(!hit)return null;
-        const feet={...hit,z:hit.z-offset},contact=this.worldHit(feet);
-        if(b.apexFraction!==undefined&&hit.t>=b.apexFraction)contact.xyz.peak=b.xyz.peak;
-        return {...contact,worldSurface:hit};
-      };
-      // Feet can contact a deck with the upper body still inside its open span.
-      const floor=make(this.sweepTerrain(lift(from),lift(to),radius),radius);
-      const upper=Math.max(radius,.86);
-      const upperAt=q=>({...q,z:q.z+upper});
-      const wall=make(this.sweepTerrain(upperAt(from),upperAt(to),radius),upper);
-      let first=floor&&(!wall||floor.t<=wall.t)?floor:wall;
-      const exit=world.movement?.hasExterior&&playBoundaryExit(world.movement.playBounds,from,to,u.r/scale);
-      if(exit&&(!first||exit.t<first.t)){
-        const limit={...exit,id:'play-bounds',kind:'play-boundary',landable:false};
-        first={...this.worldHit(limit),worldSurface:limit};
-      }
-      if(attack?.mode==='warriorLeap'&&!attack.hit.length&&!this.ignoreWorldSkillUnits){
+      const hit=this.worldBodies.sweepActor(this.actorShape(u,from),from,to);
+      let first=hit?{...this.worldHit(hit),worldSurface:hit}:null;
+      if(attack&&attack.mode!=='warriorDive'&&!this.ignoreWorldSkillUnits){
         for(const target of this.b.units){
-          if(dead(target)||target.side===u.side||target.side===2||!this.attackAllows(target,u.id,attack))continue;
-          const h=this.spatialRushContact(u,target,{xyz:from},{xyz:to});
-          if(h&&(!first||h.t<first.t-1e-8))first=h;
+          if(target===u||dead(target)||attack.hit.includes(target.id)||!this.attackAllows(target,u.id,attack))continue;
+          const contact=this.spatialRushContact(u,target,{xyz:from},{xyz:to});
+          if(contact&&(!first||contact.t<first.t-1e-8))first=contact;
         }
       }
+      if(first&&Number.isFinite(from.vz)&&Number.isFinite(to.vz))first.velocity={
+        x:from.vx+(to.vx-from.vx)*first.t,y:from.vy+(to.vy-from.vy)*first.t,z:from.vz+(to.vz-from.vz)*first.t};
       return first;
     }
     abortRush(p){
@@ -1911,41 +1881,9 @@ export function withWorldCombat(Base,C,space,world){
       if(world.cte&&valid.surfaceId)u.tvCteSupport=valid;
     }
     landRush(p,h){
-      if(this.worldBodies){
-        const q=h?.xyz??p.xyz;
-        if(h)this.commitFlight(p,{...h,xyz:{...p.xyz,...q,...(h.velocity?{vx:h.velocity.x,vy:h.velocity.y,vz:h.velocity.z}:null)}});
-        p.hpxLanding=h?.worldSurface;
-        return true;
-      }
-      const q=h?.xyz??p.xyz,from=this.flightStart??q;
-      const step=point(from,q,Math.max(0,1-.04/Math.max(.04,flat(q.x-from.x,q.y-from.y))));
-      const landed=h?.worldSurface?.landable&&h.worldSurface.normal.z>.4?q:step;
-      const s=support(landed.x,landed.y,landed.z+.08);
-      const u=this.unit(p.owner);
-      if(!s?.landable||landed.z-s.z>.58||!u)return false;
-      let at={...landed,z:s.z},lp=toLegacy(at,world.elevated&&s);
-      const clearance=this.walkClearance(u);
-      if(!space.legal(lp,u.r,false,clearance)){
-        if(p.mode!=='warriorLeap'||!p.hit.length||!p.launchXYZ||!h?.worldSurface?.landable)return false;
-        // An aerial hit can stop just outside the walkable footprint at a ledge.
-        // Try the launch side of the same support before the normal abort fallback.
-        const back=unitVector({x:p.launchXYZ.x-at.x,y:p.launchXYZ.y-at.y,z:0});
-        const edge=at;
-        lp=null;
-        for(const distance of [.06,.12,.20,.30]){
-          const q=add(edge,back,distance),floor=support(q.x,q.y,edge.z+.12,face=>face.landable);
-          if(!floor||Math.abs(floor.z-edge.z)>.12)continue;
-          q.z=floor.z;
-          const loc=toLegacy(q,world.elevated&&floor);
-          if(!space.legal(loc,u.r,false,clearance)||this.sweepTerrain({...edge,z:edge.z+.24},{...q,z:q.z+.24},.05))continue;
-          at=q;lp=loc;
-          break;
-        }
-        if(!lp)return false;
-      }
-      const velocity=h?.velocity??{x:p.xyz.vx,y:p.xyz.vy,z:p.xyz.vz};
-      this.commitFlight(p,{...lp,xyz:{...at,vx:velocity.x,vy:velocity.y,vz:velocity.z,peak:h?.xyz?.peak}});
-      if(world.cte)u.tvCteSupport=lp;
+      const q=h?.xyz??p.xyz;
+      if(h)this.commitFlight(p,{...h,xyz:{...p.xyz,...q,...(h.velocity?{vx:h.velocity.x,vy:h.velocity.y,vz:h.velocity.z}:null)}});
+      p.hpxLanding=h?.worldSurface;
       return true;
     }
     settleRush(p,h){

@@ -1,5 +1,5 @@
 import type { Vec, Terrain } from './types';
-export const WORLD_W = 7200, WORLD_H = 1520, G = 320, STEP = 1 / 120;
+export const WORLD_H = 1520, G = 320, STEP = 1 / 120;
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const dist = (a: Vec, b: Vec) => Math.hypot(a.x - b.x, a.y - b.y);

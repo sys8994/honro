@@ -1,7 +1,7 @@
 import {previewFlight} from './flight.mjs';
 import {center} from './terrain.mjs';
 import {direction,steerHeading,preciseTurnRate} from './space.mjs';
-import {strikeVolume,sweptTorso,bowPlane} from './body.mjs';
+import {strikeVolume,bowPlane} from './body.mjs';
 const flying=u=>!!globalThis.HonroWorld.archetypes[u.honroVariant||u.honroType]?.flying;
 // A playable hero walks 1.5 ground units per native movement unit (15 per HUD point).
 // Keep existing budgets, refunds, reductions and saved fractions in canonical units.
@@ -72,10 +72,6 @@ export function spatialEngine(C,space,projection,world) {
       const owner=this.unit(p.owner),r=p.skill==='M09'?owner.r:5;
       const start=h.terrain?{x:h.x+h.n.x*(r+1),y:h.y+h.n.y*(r+1)}:p;
       return space.legal(start,r)?start:null;
-    }
-    pullGround(u,t){
-      const a=center(u),v=direction(Math.cos(u.angle*Math.PI/180),-Math.sin(u.angle*Math.PI/180)),d=u.r+t.r+12;
-      return space.move(this.walkOrigin(t),a.x+v.x*d-t.x,a.y+v.y*d-center(t).y,t.r,flying(t),this.walkClearance?.(t));
     }
     gateCandidate(){
       const u=this.active;if(!u||u.dead||u.retreat||u.side!==0)return;
@@ -150,46 +146,18 @@ export function spatialEngine(C,space,projection,world) {
       return foes.filter(foe=>foe.aggroUntil>=this.b.round||allies.some(hero=>Math.hypot(hero.x-foe.x,center(hero).y-center(foe).y)<pursuit));
     }
     damageDistance(u,p){const c=this.damageAim(u);return Math.hypot(c.x-p.x,c.y-p.y);}
-    damageSweep(u,a,z,r){return sweptTorso(a,z,this.damageAim(u),r);}
     origin(u,angle,body=false){const c=body?center(u):this.damageAim(u),a=angle*Math.PI/180,reach=body?4:Math.min(u.r+4,32);return {x:c.x+Math.cos(a)*reach,y:c.y-Math.sin(a)*reach};}
     projectileOrigin(u,s,angle){
       if(s.branch==='rush')return center(u);
       const a=this.damageAim(u),z=this.origin(u,angle),h=s.phase==='terrain'||s.phase==='all'?null:space.nearest(a,z,3,true,[],true);
       return h?{x:h.x+h.n.x*.05,y:h.y+h.n.y*.05}:z;
     }
-    collision(a,z,r,owner,hit=[],units=true,skip=[],terrain=true,projectile=false,attack){
-      let h=terrain?space.nearest(a,z,r,projectile,skip,projectile):projectile&&attack?.planar?space.boundary(a,z,r,true):null;
-      if(units) for(const u of this.b.units){
-        if(u.dead||u.id===owner||hit.includes(u.id)||!this.attackAllows(u,owner,attack))continue;
-        const q=this.damageSweep(u,a,z,r);
-        if(q&&(!h||q.t<h.t))h={...q,unit:u};
-      }
-      return h;
-    }
-    bodyFlightCollision(u,a,z){const h=space.nearest(a,z,u.r);return h?{...h,x:h.x+h.n.x*.05,y:h.y+h.n.y*.05}:null;}
     face(u,dx,dy){
       if(Math.hypot(dx,dy)<1e-6)return;
       u.tvHeading=direction(dx,dy);u.angle=Math.atan2(-dy,dx)*180/Math.PI;u.facing=dx>=0?1:-1;
     }
     walkVector(u,dx,dy,dt,waypoint){
-      if(this.worldBodies)return u?this.worldBodies.orderMotion(u,dx,dy,dt,waypoint,strideFactor(u)):0;
-      const winged=(this.b.honroStage>1||this.b.tvCteCampaign)&&u&&C.flyingEnemy(u);
-      if(!u||u.fixed&&!winged||u.dead||u.bound>0&&u.moveLeft<=0||u.meleeFollow==='ready')return 0;
-      const d=direction(dx,dy),a=this.walkOrigin(u),factor=strideFactor(u),budget=Math.min(u.moveLeft*factor,u.walkSpeed*dt);
-      if(budget<=0)return 0;
-      const goal=waypoint&&Math.hypot(dx,dy)<=budget?waypoint:{x:a.x+d.x*budget,y:a.y+d.y*budget};
-      const cte=space.walk&&!flying(u)?space.walk(a,goal,u.r,budget,this.walkOccupancy(u),false,this.walkClearance?.(u)):null;
-      const z=cte?.point??space.move(a,d.x*budget,d.y*budget,u.r,flying(u)),travel=cte?.distance??Math.hypot(z.x-a.x,z.y-a.y);
-      if(travel<.001)return 0;
-      if(winged&&!C.flightClear(this,u,{x:z.x,y:z.y+u.h*.5})&&C.flightClear(this,u,u))return 0;
-      if(winged&&world?.cte){
-        const from=this.actorWorld(u),to={...world.toWorld(z.x,z.y),z:from.z};
-        if(this.sweepTerrain(from,to,.22,face=>face.kind!=='water'))return 0;
-      }
-      if(cte)u.tvCteSupport=z;
-      u.x=z.x;u.y=z.y+u.h*.5;u.moveLeft=Math.max(0,u.moveLeft-(cte?.cost??travel)/factor);u.moving=.14;
-      u.tvStride=(u.tvStride||0)+travel;this.face(u,d.x,d.y);
-      return travel;
+      return u?this.worldBodies.orderMotion(u,dx,dy,dt,waypoint,strideFactor(u)):0;
     }
     moveVector(dx,dy,dt){if(!this.canAct())return;const u=this.active;delete u.tvPath;
       const moved=this.walkVector(u,dx,dy,dt);

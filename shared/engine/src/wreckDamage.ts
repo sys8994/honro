@@ -1,5 +1,5 @@
-import type {Battle,Unit,Terrain,Vec} from './types';
-import {segmentProjectileTerrain,polygonArea} from './math';
+import type {Battle,Unit,Vec} from './types';
+import {polygonArea} from './math';
 type DamageGeometry={version:1;unitId:string;projectileHullReplacement:true;polygons:Vec[][];aim:Vec};
 // Authored metadata is immutable between sceneVersion updates, like terrain broad-phase data.
 // Compile a detached snapshot once, never attach caches to a saved battle or authored project.
@@ -21,6 +21,5 @@ export function damageNearest(polygons:Vec[][],p:Vec){
   const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1))),point={x:a.x+t*dx,y:a.y+t*dy},distance=Math.hypot(p.x-point.x,p.y-point.y);if(distance<best.distance)best={distance,point,polygon:ps};
  }if(inside)return {distance:0,point:p,polygon:ps};}return best;
 }
-export function damageContact(polygons:Vec[][],a:Vec,z:Vec,r:number){let best:ReturnType<typeof segmentProjectileTerrain>=null;for(const vertices of polygons){const t={vertices} as Terrain,h=segmentProjectileTerrain(a,z,t,r);if(h&&(!best||h.t<best.t))best=h;}return best;}
 export function damageAim(b:Battle,u:Unit,fraction=.5):Vec{return wreckDamage(b,u)?.aim||{x:u.x,y:u.y-u.h*fraction};}
 export function damageCritical(b:Battle,u:Unit,p:Vec){const d=wreckDamage(b,u);if(!d)return Math.abs(p.y-(u.y-u.h*.53))<u.h*.17;const ps=damageNearest(d.polygons,p).polygon,ys=ps.map(p=>p.y),top=Math.min(...ys),bottom=Math.max(...ys),h=bottom-top;return Math.abs(p.y-(bottom-h*.53))<h*.17;}

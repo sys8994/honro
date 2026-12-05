@@ -241,8 +241,6 @@ export function sanitizeLoadout(p: Profile, cls: ClassId) {
  for(let i=1;i<list.length;i++)if(list[i]===undefined)list[i]='';
  p.loadouts[cls]=list;return list;
 }
-// Retained no-op for older callers; concrete learned-passive effects use passivePower.
-export function passiveBonus(h:HeroProgress,cls:ClassId,kind:Talent['passive'],branch?:number,loadout:string[]=[]){return 0;}
 export function criticalStats(cls:ClassId,level=1,ranks:Record<string,number>={}){
  const base={archer:[.08,1.75,.002,.015],mage:[.04,1.5,.001,.01],knight:[.05,1.6,.0012,.012],occultist:[.06,1.55,.0015,.012]}[cls],L=Math.max(0,level-1),pass=cls==='archer'?(ranks.AP02||0):0;
  return {critChance:Math.min(.65,base[0]+L*base[2]+passiveTuning(pass).criticalChance),critMultiplier:Math.min(3,base[1]+L*base[3]+passiveTuning(pass).criticalMultiplier)};

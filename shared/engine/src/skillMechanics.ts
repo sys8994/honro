@@ -28,12 +28,6 @@ const rank=(p:Projectile)=>p.skillRank||1;
 const at=(u:Unit)=>({x:u.x,y:u.y-u.h*.5});
 const enemy=(p:Pick<Projectile,'side'>,u:Unit)=>!u.dead&&!u.eaterCapturedBy&&u.side!==p.side&&u.side!==2;
 const lerpRank=(a:number,b:number,r:number)=>a+(b-a)*(r-1)/7;
-export function mainBranch(u:Pick<Unit,'ranks'>,cls='archer'){
- const sums:Record<string,number>={};for(const [id,r] of Object.entries(u.ranks)){const s=SKILLS[id];if(s?.cls===cls&&s.branch&&!s.passive)sums[s.branch]=(sums[s.branch]||0)+r;}
- const entries=Object.entries(sums).sort((a,b)=>b[1]-a[1]);return entries.length&&entries[0][1]>0&&entries[0][1]>(entries[1]?.[1]||0)?entries[0][0]:null;
-}
-/** Retained for old callers; no single-tree specialization remains. */
-export function specialty(u:Unit,s:Skill){return 0;}
 function arrowDistance(p:Projectile,at:Vec){
  const dx=at.x-(p.launchX??p.x),dy=at.y-(p.launchY??p.y);
  if(p.launchXYZ&&at.xyz)return Math.hypot(at.xyz.x-p.launchXYZ.x,at.xyz.y-p.launchXYZ.y)*112.5;

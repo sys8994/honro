@@ -16,5 +16,4 @@ export function multishotProfile(skill:Skill,rank:number){
  const count=g.base+g.step*(r-1),halfAngle=g.spread*Math.sqrt(count/g.base),damageScale=Math.pow(g.base/count,g.compensation);
  return {rank:r,count,base:g.base,halfAngle,damageScale,growth:g.step,waves:['emberOrb','frostOrb','stormOrb'].includes(skill.mode)?8:1};
 }
-export function volleyAngles(skill:Skill,rank:number,angle:number){const m=multishotProfile(skill,rank);if(!m||skill.mode!=='triple')return[angle];return Array.from({length:m.count},(_,i)=>angle-m.halfAngle+2*m.halfAngle*i/(m.count-1));}
 export function waveCount(skill:Skill,rank:number,wave:number){const p=multishotProfile(skill,rank);if(!p)return 0;return Math.floor(p.count*(wave+1)/p.waves)-Math.floor(p.count*wave/p.waves);}
