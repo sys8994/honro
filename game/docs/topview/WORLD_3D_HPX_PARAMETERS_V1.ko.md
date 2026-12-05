@@ -1,5 +1,7 @@
 # HONRO HPX Parameter v1 — 물성 및 충격량 초기 정량 정본
 
+> **2026-12-05 최신 사용자 결정 — HPX-M v1.3:** §11이 실제 방어 반응/혼행 충격량/부적의 최신 물성 정본이다. §10의 내적 시스템·공격 구성비 및 피해 공식은 유지하되 **적군 방어 벡터는 재밸런싱**, 소단 혼행 J0를 하향, 주박 부적 O06~10의 J는 0으로 변경한다. §10의 old D 예시, 소단/부적 base J와 기존 방어값 유지 지시만 역사값으로 대체한다. §9의 화살 ×.5/일반 점프 H×1.2 및 기타 HPX 물성은 보존. [HPX 정본 §14.6~14.7](WORLD_3D_HPX_PLAN.ko.md).
+
 > **2026-12-05 HPX-M 최신 사용자 결정:** §9 HPX-R2 v1.1(화살 J×.5, 일반 H×1.2)을 계승하고 **§10 형·기·혼 기반 충격량(v1.2)**을 추가한다. 기존 existence.ts의 실제 A/D 내적을 모든 공격성 J에 적용. 혼령 계열 J=0의 일괄 예외는 폐기하며, 기존 피해용 형기혼 수치와 피해 공식은 그대로 유지한다. 아래 §1~8의 상충하는 혼령 무충격 규칙은 역사 판본이다. [HPX 실행 정본 §14](WORLD_3D_HPX_PLAN.ko.md).
 
 > **2026-12-05 HPX-R2 최신 사용자 결정:** 아래 §1~8의 숫자는 최초 v1 및 HPX-R 구현 이력의 기준표로 보존한다. 실제 적용값은 **§9가 우선**한다. 설오 화살 계열 충격량 ×0.50(1/3 아님), 일반 점프 최대 높이 ×1.20. 다른 물성·성장·낙하 임계값·settle 기준은 유지한다. [실행 정본 §13](WORLD_3D_HPX_PLAN.ko.md#13-hpx-r2--지표-관통-긴급-수정-및-조작밸런스사망-방향-보완).
@@ -443,3 +445,111 @@ A=normalizedAttack(실제 hit의 attack vector), D=effectiveDefenseForUnit(피�
 
 - 위 ID 외 이미 양의 J를 가진 모든 A/M/S/몬스터/legacy/파생/스크립트 공격은 기존 profile 유지하고 내적을 최종 곱한다. M99 등 별도 attack impulse 경로의 동일 결합 확인. HPX-R2 물리 화살 1/2는 기존대로 유지. 이전 사용자 승인 no-shove(연참 등), 순수 제어/설치, 상태이상/DoT/HP 전달, 단순 소환의 0은 의도된 의미이므로 보존. 다른 스킬 계열의 균형과 기본 물성 변경 금지. 등록부에서 혼령/부적의 실제 첫 피해 event가 누락되지 않도록 실제 event를 전수 검사. 특수 body contact/중력/마찰/낙하/배우 간 연쇄 등은 공격 전달 계산과 별개이며 C 재적용 금지.
 - 실제 형기혼 coupling은 authorized hit 직전 vector snapshot을 공통 공유한다. 해당 공격과 기존 hit eligibility, armor/치명타/피해 clamp/피해 보너스는 그대로. 추후 모델/시각 효과 변경으로 physics coupling을 조정하지 않는다. 새 값·profile 경로 및 밸런스 조정이 필요하면 기존 계산 대비 측정/사유를 보고하고 별도 존재 반응값 변경은 사용자 승인 필요.
+
+## 11. HPX-M v1.3 — 형기혼 차등 방어 및 혼행/주박 조정
+
+2026-12-05 사용자 승인. §10에서 정의한 실제 hit의 normalized A와 effective D의 내적 C, 피해 multiplier의 기존 clamp/affinity 및 다른 damage layer, HPX의 J_base/거리/성장/물리 적분을 유지한다. **수치만 조정한다.** D는 방어력이나 구성비가 아니라 해당 성분의 피해/충격 반응값이므로 값이 낮을수록 저항이 강함. 공격 A 표는 바꾸지 않는다. 별도 damage용 D와 impulse용 D를 도입하거나 D를 정규화하지 않는다.
+
+### 11.1 몬스터별 기본 방어 반응 D=(형, 기, 혼)
+
+계열별 디자인 중심은 형 (1,.7,.4), 기 (.8,1,.6), 혼 (.25,.4,1.1). 사용자가 예시로 든 수치이며 모두 동일해야 한다는 뜻이 아니다. 일반 형 타입의 혼 반응은 소단의 실제 피해/플레이 감각을 위해 .45~.60을 주로 채택, 두꺼운 무생물/고정 구조 및 명시 기믹은 더 낮아도 된다. 기형은 물질과 주술의 중간, 혼형은 일반 .18~.35/.35~.60/1.05~1.25 및 대표 떠도는 혼의 기존 높은 혼 취약성 1.30. 혼령의 원래 저항과 강한 취약성/현형 기믹을 보존. 모든 표는 초기 데이터이며 기존 동적 상태/명시 퀘스트/보스 약점의 delta는 기존 helper가 계산.
+
+**일반 물질/기형 및 1막 실제 종류**
+
+| registry ID | 계열 | 형 | 기 | 혼 |
+|---|---|---:|---:|---:|
+| human (적군), possessed | 형 | 1.00 | .72 | .52 |
+| bow, possessedArcher | 형 | 1.02 | .75 | .55 |
+| crossbow, slinger | 형 | 1.00 | .75 | .54 |
+| guard, possessedGuard | 형 | .92 | .80 | .50 |
+| leaper | 형 | 1.00 | .78 | .52 |
+| hound | 형 | 1.00 | .72 | .48 |
+| boar | 형 | .96 | .72 | .46 |
+| stag | 형 | 1.00 | .78 | .52 |
+| bat | 형/혼 | 1.15 | .76 | .60 |
+| crow | 형/혼 | 1.15 | .78 | .60 |
+| gateMaster | 형/기 | .95 | .92 | .55 |
+| archerMaster | 형/기 | 1.02 | .82 | .55 |
+| fire, frost, ice | 기 | .80 | 1.00 | .60 |
+| storm, bomber | 기 | .76 | 1.05 | .62 |
+| healer, ward | 기 | .83 | 1.00 | .64 |
+| archiveFiend | 기/혼 | .78 | 1.02 | .72 |
+| kilnFiend | 기 | .86 | 1.08 | .60 |
+| medium (적) | 기/혼 | .72 | 1.02 | .75 |
+| warden | 형/기 | .88 | .95 | .55 |
+| mourner | 형/혼 | .78 | .82 | .90 |
+| golem | 형/기 | .83 | .94 | .48 |
+| ballista | 형/장치 | .92 | .80 | .38 |
+| ghost | 혼 | .25 | .40 | 1.30 |
+| shade | 혼 | .28 | .48 | 1.20 |
+| lantern | 혼 | .22 | .55 | 1.25 |
+
+**2막 및 후기 막 실제 종류·변형**
+
+| registry ID | 계열 | 형 | 기 | 혼 |
+|---|---|---:|---:|---:|
+| minecart | 형 | .98 | .72 | .45 |
+| picks | 형/혼 | 1.00 | .78 | .58 |
+| waterwheel | 형/기 | .94 | .83 | .48 |
+| stoneLantern | 기/혼 | .65 | .95 | .82 |
+| hoist | 형 | .98 | .78 | .44 |
+| keeper | 기/혼 | .77 | 1.04 | .75 |
+| resonance | 혼 | .08 | .40 | 1.20 |
+| echo | 혼 | .08 | .36 | 1.20 |
+| bellCluster | 혼/기 | .14 | .55 | 1.16 |
+| monkVessel | 혼/형 | .24 | .58 | 1.10 |
+| echo가 곡괭이에 들린 실제 변환형 | 형/혼 | 1.00 | .80 | .85 |
+| geuseundae | 형/혼 | .88 | .75 | .80 |
+| dokkaebibul | 기/혼 | .22 | .86 | 1.14 |
+| eoduksini | 혼 | .24 | .50 | 1.18 |
+| sonmalmyeong | 혼/기 | .30 | .64 | 1.15 |
+| gaekgwi | 혼 | .25 | .45 | 1.18 |
+| dueoksini | 형/기 | .87 | .91 | .55 |
+| yagwanggwi | 형/혼 | .88 | .78 | .82 |
+| mulgwishin | 기/혼 | .70 | 1.02 | .86 |
+| geuseunsae | 형/혼 | .86 | .75 | .80 |
+| muyeo | 기/혼 | .75 | 1.05 | .75 |
+| vanguard | 형 | .91 | .78 | .52 |
+| marksman | 형 | 1.02 | .78 | .55 |
+| device | 형/기 | .92 | .86 | .46 |
+| pursuer | 형/기 | .93 | .90 | .60 |
+| bier (적 상여/물질) | 형 | 1.00 | .80 | .35 |
+| gate (실제 고정 구조) | 형 | 1.00 | .82 | .30 |
+
+**보스/특수**
+- named boss 및 midboss의 기존 명시적 보스 기믹/약점/phase별 D는 의도된 계약 보존. 기존 기본 boss 키를 사용하는 경우 fallback 시작값: boss (.94,.88,.65), boss:1 (.80,.95,.90), boss:2 (1,.82,.62), boss:3 (.72,1.10,.75), boss:4 (.80,1.05,.92), boss:5 (1,.86,.65), boss:6 (.92,1.02,.78). bat/crow boss·midboss 기존 형 .90/.92 유지, qi .86/.84, soul .72/.72. 실제 named ferry_warden / pier_warden 등 목질·암반 대형 body는 별도 실제 identity/protection 검토, 기본 warden 계열(.88,.95,.55)에서 보스 고유 계약 우선. HP/질량 자체를 새 D 때문에 자동 재조정하지 않는다.
+- **아군/플레이어 및 중립 일반인, 더미, 일반 아군 소환귀는 이번 몬스터 밸런싱 범위 아님.** 기존 플레이어/아군 human (1,1,.88), dummy/neutral fixture (1,1,1), civilian (1,1,.88), 기존 명시된 ally summon profiles 및 고정 목표/문 보호 계약을 유지한다. 적군 human 키의 수정을 아군 branch가 함께 읽지 않도록 기존 defenseForUnit의 대상 역할 resolve를 분리한다. 적군 소환/형상 변화/전향은 실제 배우 정체성 유지(단순 side 변경으로 D 변경 금지). 사용자 제공 커스텀 override와 실제 장비/상태는 그대로.
+- **1막 소단 합류 전 혼령 예외:** 현재 shared/runtime/act1-roster.js의 defenseProfiles가 01~10 기본 캠페인에서 ghost/shade/lantern에 형 반응 .65/.72/.70을 부여한다. 초기 파티가 설오 중심이며 소단이 아직 없어서 적절한 공략이 가능하도록 만든 기존 의도. 명시된 동일 범위에서 새 D ghost (.60,.65,1.20), shade (.68,.80,1.15), lantern (.65,.68,1.22) 초기 적용. 기본 전장/허공터/사용자 커스텀의 일반 profile과 혼동 금지. 초반 필수 혼령을 설오/담허/휘겸으로 실제 클리어 가능해야 함. 소단 합류 후에는 일반 혼형 값. 기존 설오 A01 형 96%를 감안하여 낮은 .25를 1막 일반 캠페인에 무조건 적용 금지.
+- 실제 override 정리: existence.ts MONSTER_EXISTENCE 및 defenseForUnit, migrateAirborneBalance의 old bat/crow override, act1-roster.js, act2.js configureEnemy의 일반/영체 일괄 D 및 possession 전환, world.js act3Fiend human override, 실제 map/monster rework/diversity/phase/보스/동적 spawn의 u.existenceDefense 저장/주입 호출처 전수 조사. 본 표가 **실제 유효 D**에 반영되도록 명시 identity/variant/role을 단일 데이터에서 resolve. 종류가 아닌 단순 행동 패턴을 방어 타입으로 혼동하지 않음. 이미 정의된 종족 변형의 명시 값만 사용. 신규/누락 종류는 실제 체형·기믹으로 명시 profile 설정하고 이유 기록, silent default 1:1:1로 통과 금지. 의도적인 고유 override는 식별/목적과 새 값 기록. 기존 saved generated defense(예 honroAct1DefenseRevision=1, act2 기본 주입)는 출처/old value를 근거로 versioned update, 실제 사용자 override/동적 existenceShift/현형/soulDefenseBonus/장비를 무조건 덮지 않는다. 반복 Continue에서 재적용/누적 금지. 기존 migrateAirborneBalance의 HP/XP 효과를 재발동시키지 않는다.
+- 실제 피해도 달라지는 것이 사용자 의도다. 일반 human에 A01 C=.9888, M06 C=.7984, O01 C=.552(기존 .8992 대비 약 38.6% 감소; 피해 전용 추가 modifier 제외). 일반 기형 (.8,1,.6)에 O01 C=.664. ordinary ghost에 A01=.256, M06=.358, O01=1.156. 과도한 소단 약화/형 타입 편중을 막기 위해 ordinary form의 O01 C가 일반적으로 .45~.65 안에 있도록 초기값·실제 전투 평가. 예외는 명시 기믹뿐. 피해 공식/스킬 기본 피해/공격 A/HP/armor/난이도를 새 D에 맞춰 자동 보정 금지. 초반 01~10(소단 합류 전 포함), 후반의 형/기/혼 혼합 전투와 소단의 턴당 피해/처치 소요 턴을 실제 확인. 지나치게 저조한 matchup은 해당 D의 일반적 성격 안에서 수치만 소폭 조정하고 근거/전후를 보고한다. 피해와 impulse의 D를 다르게 하지 않는다.
+
+### 11.2 소단 혼행 기본 J0 하향 및 정량 기준
+
+기존 §10.2에서 **제안된** v1.2 값 대비 혼행 J0를 낮춘다. 실제 current master는 아직 HPX-M 미구현인 만큼 이는 0→새 base가 아니라 v1.2 설계안→v1.3 설계안의 비교다. 기존 성장 1+.025*(rank−1), 장비/거리/발수·잔여 budget 1회, 새 D 내적 1회. 다른 클래스 및 몬스터의 기존 base impulse는 유지(그들도 D 변화의 공통 결과는 받는다). 충격량 단위 N·s, maximum raw/per-target cast budget. 실제 방향/감쇠/phase/stopper/피해 의미는 §10.2와 동일.
+
+| ID | 기예 | v1.2→v1.3 J0 | 새 예산 |
+|---|---|---:|---|
+| O01 | 혼령탄 | 100→80 | 실제 기폭 radial 80 |
+| O02 | 투과령 | 120→100 | pass 총 20 + terminal radial 80 |
+| O03 | 역천령 | 150→120 | 실제 N 원혼비 radial 120/N |
+| O04 | 황천창 | 160→150 | 실제 직격/기폭 총 150, 같은 event 중복 없음 |
+| O05 | 회귀망령 | 140→115 | outgoing 총 15 + air burst 30 + return burst 70 |
+| O16 | 만혼귀결 | 180→150 | per-target 150/N 실제 child; pass 60% + terminal 40% |
+| O11 | 배회령 | 75→60 | 소환 J=0, 실제 공격만 directional 60 |
+| O12 | 등불귀 | 90→70 | 소환 J=0, actual summonBolt 70 |
+| O15 | 반향령 | root 계승 | 소환 0, 새 root J에 기존 감쇠/예산 적용 |
+| O06~O10 | 주박 부적 전체 | 기존 20~50/0→0 | 실제 hit, burst, trap OP01, 지속 효과 모두 **J=0**, 피해/상태/부착 유지 |
+| O13/O14 | 방호/포획 | 0→0 | 기존 의미 유지, body contact 기본 역학 유지 |
+
+- Legacy LO/O99 및 child: 실제 **혼행 공격 root**의 §10.3 burst 100→80, 직접/투과 60→50, root budget에 N 분배. 실제 부적/저주 부착은 25→0. Legacy O/LO의 ID prefix만으로 무관 실제 summon physical charge에 배율 부과 금지. 등불귀/반향 등 소단 혼행의 실제 root J 계승. 명시된 적군 혼령 스킬 HGS/HLN/HSH/HMO/H2 등은 §10.3 J0를 보존하고 새 D 내적 적용. 순수 설치/치유/제어/DoT/S07 등 기존 승인 zero 보존.
+- **물리적으로 가능한 목표의 정의:** 기존 질량/마찰을 유지하며 모든 혼행을 2m로 강제할 수 없다. 예로 O01의 새 base 80N·s와 일반 ghost mass48/grip.85, human mass78/grip1, grass μk=.40, 아래 D 사용 시 기본 경지 수동 평지 최대 .556m vs .041m. 같은 J를 2m ghost로 만들려면 O01의 base가 약 151.7N·s여야 하며 이는 사용자의 충격량 하향 결정과 상충한다. 따라서 **강한 혼행의 충분한 명중 시 혼형 약 2m vs 형형 약 20~30cm**를 v1.3의 representative strong benchmark로 사용하고, 기본기/파생타/먼 폭발은 더 짧은 반응이 정상이다. 질량/그립/비행 복원/중력/지형을 임의 변경하여 숫자를 맞추지 않는다.
+- 구체적 보정 기준 O04 황천창 A=(.24,.06,.70), J0=150, ordinary human D=(1,.72,.52), ordinary ghost D=(.25,.40,1.30). C_human=.6472, C_ghost=.994. 수평 최대 충격(falloff=1), 평탄한 grass, 두 몸체 정지, 능동 제동 없는 Coulomb 기준:
+
+| 경지 | 형 인간 78kg (J/거리) | 혼 떠도는 혼 48kg (J/거리) |
+|---|---|---|
+| 1 | 97.08 N·s / .197m | 149.10 N·s / 1.446m |
+| 8 (기존 ×1.175) | 114.069 N·s / .273m | 175.1925 N·s / 1.997m |
+| 8, path μk=.50 비교 | 114.069 N·s / .218m | 175.1925 N·s / 1.598m |
+
+- 이는 **해석적 최대 수평 전달 기준**이며 실제 O04의 기폭 위치/반경, 저경지, passive/active posture brake/공중 복원 등이 결과를 바꾼다. 실제 HPX solver/허공터에서 정상 입사 및 가까운 실제 적중의 displacement/velocity/settle 측정(일반 ground ghost·human 형 비교, grass/path, rank1/8). 강한 공격의 혼형 displacement 목표 약 1.5~2.2m, 형형 .15~.35m의 초기 검수 범위(상기 조건의 strong/max reference, 모든 적중의 의무값 아님). 값이 작으면 실제 falloff/방향/타이밍/제동 결과 먼저 분석하고 필요 시 base J와 D를 합리적 범위에서 최소 조정, 보고. D의 피해 밸런스를 희생하거나 강한 J를 무조건 적용/임의 위치 이동하는 방식 금지. 목표가 기존 J 하향/피해 균형과 동시에 성립하지 않으면 실제 차이와 이유를 명시한다.
+- 일반 화살의 1/2 HPX-R2, 기존 1s settle, 시체·낙하/보행/마찰, HPX-M1~3의 motion/shape/marker, 현행 넓은 hitbox 보호는 그대로. 부적 O06~10는 실제 damage가 있는 경우도 J=0이며 공격성 HPX hit receipt 자체는 존재한다. 물리와 별개의 부착 표시는 HPX 정본 §14.7을 따른다.
