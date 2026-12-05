@@ -21,7 +21,7 @@ import {environmentalLoss, ownerRegistered, healed, shielded, settled, controlle
 import {jucheonBoost,passiveCost,beginPlayerCast,arrowTurn,recordSalheun,cleanupPassiveHistory} from './combatPassives';
 import {finishPlanarWarrior,meleeSkill,warriorAllowed,startWarriorCast,tickWarrior,manualDive,stepWarrior,finishWarrior,clearWarriorFollow,restoreWarriorFollow,bladeScreenPass,warriorPrediction} from './warriorMechanics';
 import {finishPlanarSkill, newSkill, redesignImpact, redesignStep, redesignPrediction, splitSeven, initRedesignCast, redrawDamage, redesignConditionBonuses, recordRedesignDamage, finishRedesign, tickRedesign, migrateEnemySkills, turnArrow, steerableArrow, applyQueuedArrowTurn, useGate, critProfile, iceGourdReady, detonateIceGourd} from './skillMechanics';
-import {terrainSurface, exposedSurface, sweepBodyTerrain, SEAM_GAP} from './locomotion';
+import {terrainSurface, exposedSurface, SEAM_GAP} from './locomotion';
 import {SUMMON_TUNING} from './summons';
 import {beginOccultCast, convergeAt, stepConvergingSpirit, SUMMON_SKILLS} from './occultMechanics';
 import {preparedShot} from './skillRedesignData';
@@ -443,8 +443,7 @@ export abstract class Engine {
     }
     /** Data-only environmental patch; renderer cache and all future substeps see it immediately. */
     setEnvironment(patch:PhysicsPatch){if(!validPhysicsPatch(patch))throw new Error('Invalid physics patch');this.b.physics??=makePhysics();changePhysics(this.b.physics,patch);this.emit('change');}
-    triggerPhysicsEvent(event:string){this.applyPhysicsCues(event);}
-    private applyPhysicsCues(event?:string){const env=this.b.physics??(this.b.physics=makePhysics());for(const c of duePhysics(env,this.b.round,event)){this.setEnvironment(c.patch);env.applied.push(c.id);this.message(`환경 변화 · ${c.id}`);}}
+    private applyPhysicsCues(){const env=this.b.physics??(this.b.physics=makePhysics());for(const c of duePhysics(env,this.b.round)){this.setEnvironment(c.patch);env.applied.push(c.id);this.message(`환경 변화 · ${c.id}`);}}
     private forceSample(p:{x:number;y:number;wind:number;gravityScale?:number;drag?:number;skill?:string;mode?:string}){
         const env=environmentAt(this.b.physics??(this.b.physics=makePhysics()),p.x,p.y),q=p.gravityScale??1;
         let gx=env.gravity.x*q+this.b.wind*p.wind*5.2,gy=env.gravity.y*q;
@@ -510,7 +509,6 @@ export abstract class Engine {
 } | null;
     abstract damageDistance(u: Unit, p: Vec): number;
     abstract collision(a: Vec, c: Vec, r: number, owner: string, hit?: string[], units?: boolean, skip?: string[], terrain?: boolean, projectile?: boolean, attack?: Projectile): Collision | null;
-    sweepBody(u:Unit,a:Vec,b:Vec):Collision|null{return sweepBodyTerrain(this.collisionTerrain(a,b,Math.min(6,u.r)),u,a,b,t=>this.dropEdges(u,t));}
     abstract bodyFlightCollision(u: Unit, a: Vec, b: Vec, _attack?: Projectile): Collision | null;
     /** All flying weapons, their children and previews share this policy. No saved state. */
     projectileCollision(a: Vec, c: Vec, r: number, owner: string, hit: string[] = [], units = true, skip: string[] = [], terrain = true, attack?:Projectile): Collision | null {
@@ -764,7 +762,6 @@ export abstract class Engine {
         actor.platformDrop={phase:'prepare',elapsed:0,originY:actor.y,contacts:this.dropContacts(actor)};
         this.emit('change');this.emit('save');return true;
     }
-    private dropEdges(u:Unit,t:Terrain){return t.oneWay&&u.platformDrop?.phase==='fall'?u.platformDrop.contacts.filter(c=>c.id===t.id).map(c=>c.edge):undefined;}
     jumpCost(u:Unit){return gearJumpCost(this.b,u,Math.max(25,75-passiveRank(u,'SP03')*5));}
     abstract jump(u?:Unit): boolean;
     abstract walk(u: Unit, direction: number, dt: number, requireSupport?:boolean): boolean | undefined;

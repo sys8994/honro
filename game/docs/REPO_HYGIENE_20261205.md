@@ -227,3 +227,5 @@ worktree 밖에서 5장 시험의 최종 trace와 요약이 있는 중간 진행
 
 
 - RETIRE 장비/엔진 내부: 현행 spatialEngine의gearPath가항상소유하는경로뒤의sideview floor/sweep/수해fallback과전용gearDanger·earth-pull가로축분기(약20줄)를제거했다. 동일native장비검사3건이정리전후통과하며실제대각선·배우점유/죽음·고정/포획/운반/부유·CTE벽/경계·HPX실이동/저장을확인한다. 새검사의초기종착점±5px가정은변경전실측778.061vs요청770px로성립하지않아정확종착수락으로주장하지않고,실제HPX몸체/단위동기·이동방향/저장복원을검증한다(기존게임기능수정없음). Base의projectileOrigin/damageDistance/bestShot본문은최초override가super를호출하지않아실행되지않으므로abstract계약만남겼다. 관련17검사및타입통과,전체383중356통과/같은27실패(실패이름추가·소실0),runtime42그래프125보호파일통과. integrateBody의평면프로브는현재allies및후속막사건의실제소비자가있어이번단위에서남겼다.
+
+- RETIRE 장비fallback제거후참조를다시계산해 Engine.sweepBody→dropEdges→sweepBodyTerrain 전체호출사슬도소비자가0임을확인했다. 이평면발/머리·척추스윕37줄및import를실제제거하고현재HPX sweep/실제저장지지검사는유지했다. 호출없는triggerPhysicsEvent wrapper도제거했으며환경의기존라운드적용/설정·저장schema는보존한다. 타입과관련29HPX/장비/3D탄도검사통과,정상runtime42그래프125보호파일통과. 전체Node의직전검수383/356/동일27실패결과와구별한다.
