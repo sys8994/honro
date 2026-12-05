@@ -12,7 +12,6 @@ import math
 import os
 from pathlib import Path
 import shutil
-import statistics
 import subprocess
 import time
 
@@ -142,16 +141,51 @@ def actual_state(page):
 def encode_video(out, frames, ffmpeg):
     if len(frames) < 2:
         raise AssertionError('At least two real displayed frames are required')
+    ffprobe = shutil.which('ffprobe')
+    if not ffprobe:
+        raise RuntimeError('Required timestamp verifier ffprobe is missing; no dependency is installed automatically')
     delays = [b['timestamp']-a['timestamp'] for a,b in zip(frames,frames[1:])]
     if any(not math.isfinite(d) or d <= 0 for d in delays):
         raise AssertionError('Non-monotone screencast timestamps cannot establish normal playback time')
+    relative = [frame['timestamp']-frames[0]['timestamp'] for frame in frames]
+    ticks = [round(stamp*1000) for stamp in relative]
+    if any(b <= a for a,b in zip(ticks,ticks[1:])):
+        raise AssertionError('Displayed frames cannot be represented distinctly at the 1 ms video timebase')
     lines = ['ffconcat version 1.0']
-    for frame, duration in zip(frames,delays+[statistics.median(delays)]):
-        lines += ["file '"+frame['file']+"'", 'duration '+str(duration)]
-    lines += ["file '"+frames[-1]['file']+"'"]
+    for index, frame in enumerate(frames):
+        # JPEG otherwise supplies a 25 Hz timebase, which drops/rounds genuine
+        # CDP samples. Quantize absolute PTS once so per-gap rounding cannot drift.
+        lines += ["file '"+frame['file']+"'", 'option framerate 1000']
+        if index+1 < len(frames):
+            lines += ['duration '+format((ticks[index+1]-ticks[index])/1000,'.3f')]
+    # The last observed frame has one timebase tick. An invented median hold or
+    # duplicate final JPEG would extend a recording beyond its observed endpoint.
     (out/'capture.ffconcat').write_text('\n'.join(lines)+'\n')
-    subprocess.run([ffmpeg,'-hide_banner','-loglevel','error','-y','-safe','0','-f','concat','-i',str(out/'capture.ffconcat'),
-                    '-fps_mode','vfr','-c:v','libx264','-pix_fmt','yuv420p','-movflags','+faststart','-an',str(out/'actual-skill.mp4')], check=True)
+    subprocess.run([ffmpeg,'-hide_banner','-loglevel','error','-y','-threads','1','-filter_threads','1','-safe','0','-f','concat','-i',str(out/'capture.ffconcat'),
+                    '-fps_mode','vfr','-enc_time_base','1:1000','-c:v','libx264','-preset','ultrafast','-threads','1',
+                    '-pix_fmt','yuv420p','-video_track_timescale','1000','-movflags','+faststart','-an',str(out/'actual-skill.mp4')], check=True)
+    probe = json.loads(subprocess.check_output([ffprobe,'-v','error','-threads','1','-select_streams','v:0',
+                    '-show_entries','frame=best_effort_timestamp_time:stream=time_base,nb_frames:format=duration',
+                    '-of','json',str(out/'actual-skill.mp4')],text=True))
+    pts = [float(frame['best_effort_timestamp_time']) for frame in probe['frames']]
+    if len(pts) != len(frames):
+        raise AssertionError(f'Encoded {len(pts)} frames for {len(frames)} real displayed frames')
+    errors = [actual-expected for actual,expected in zip(pts,relative)]
+    if max(abs(error) for error in errors) > .000500001:
+        raise AssertionError('Encoded frame PTS differs from its original timestamp by more than half a 1 ms tick')
+    duration = float(probe['format']['duration'])
+    expected_end = (ticks[-1]+1)/1000
+    if abs(duration-expected_end) > .001:
+        raise AssertionError('Encoded duration does not preserve the observed endpoint plus its final 1 ms sample')
+    timing = {'status':'PTS_VERIFIED','timebaseSeconds':.001,'sourceFrames':len(frames),'encodedFrames':len(pts),
+              'sourceSpanSeconds':relative[-1],'encodedLastPtsSeconds':pts[-1],
+              'encodedDurationSeconds':duration,'expectedEndSeconds':expected_end,
+              'maxFramePtsErrorSeconds':max(abs(error) for error in errors),
+              'finalSampleDurationSeconds':.001,
+              'frames':[{'index':i,'file':frame['file'],'sourceRelativeSeconds':relative[i],
+                         'encodedPtsSeconds':pts[i],'errorSeconds':errors[i]} for i,frame in enumerate(frames)]}
+    (out/'video-timing.json').write_text(json.dumps(timing,indent=2)+'\n')
+    return timing
 
 
 def main():
@@ -171,6 +205,7 @@ def main():
     args.out.mkdir(parents=True,exist_ok=True);(args.out/'frames').mkdir(exist_ok=True)
     ffmpeg=shutil.which('ffmpeg')
     if not ffmpeg:raise RuntimeError('Required video encoder ffmpeg is missing; no dependency is installed automatically')
+    if not shutil.which('ffprobe'):raise RuntimeError('Required timestamp verifier ffprobe is missing; no dependency is installed automatically')
     enc=subprocess.run([ffmpeg,'-hide_banner','-encoders'],capture_output=True,text=True,check=True)
     if 'libx264' not in enc.stdout:raise RuntimeError('Required ffmpeg libx264 encoder is unavailable')
     report={'status':'STARTED','visualReview':'PENDING','scope':'Official debug UI -> actual03camp -> actual practice button -> four hero choices -> one actual UI cast',
@@ -283,7 +318,7 @@ def main():
             (args.out/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
             if browser and not attached:browser.close()
     try:
-        encode_video(args.out,frames,ffmpeg)
+        report['videoTiming']=encode_video(args.out,frames,ffmpeg)
     except Exception as error:
         report['status']='FRAMES_RECORDED_VIDEO_FAILED';report['videoFailure']=str(error)
         (args.out/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
