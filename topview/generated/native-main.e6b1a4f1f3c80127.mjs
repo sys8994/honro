@@ -589,8 +589,7 @@
         jump() { if (this.canInput()) {
             if(this.engine.jump())G.HonroAttackCamera?.resume(this.scene);
         } }
-        drop() { if(this.canInput()&&this.engine.canDrop()){this.cancelInput();if(this.engine.drop()){G.HonroAttackCamera?.resume(this.scene);this.updateHUD(true);}} }
-        cancelInput() {this.altDropKey=null; this.audio?.skills?.stopCharge();this.restMotion?.scene?._restCamera?.cancel(); this.keys.clear(); this.charging = false; this.spatialCharge=null; this.releaseStick();  this.firePointer = null; const k = $('stick-knob'); if (k)
+        cancelInput() {this.audio?.skills?.stopCharge();this.restMotion?.scene?._restCamera?.cancel(); this.keys.clear(); this.charging = false; this.spatialCharge=null; this.releaseStick();  this.firePointer = null; const k = $('stick-knob'); if (k)
             k.style.transform = 'translate(0,0)'; }
         inputs() {
             const fire = $('fire'), jump = $('jump');
@@ -710,7 +709,7 @@
             const steering=e.iceGourdReady()||e.canTurnArrow()||b.phase==='flight'&&b.projectiles.some(p=>p.owner===u.id&&p.mode==='warriorDive'&&!p.dived);
             $('fire').disabled=!steering&&(u.retreat||!e.skillAllowed(sk,u)||!this.canInput()||!e.grounded(e.active)||!e.canAfford(sk,u,0)||cd>0);setStyle($('fire'),'--power',Math.round(this.power*100)+'%');$('fire').classList.toggle('charging',this.charging);
             this.updateChargeDisplay();
-            if($('jump'))$('jump').disabled=u.meleeFollow==='ready'||!this.canInput()||!e.grounded(e.active)||e.active.moveLeft<e.jumpCost(e.active);$('joystick').style.opacity=this.canInput()?1:.4;const defend=document.querySelector('[data-action=defend]');if(defend)defend.disabled=!this.canInput()||!!u.platformDrop&&u.platformDrop.phase!=='land';const drop=$('drop');if(drop)drop.disabled=!this.canInput()||!e.canDrop(u);
+            if($('jump'))$('jump').disabled=u.meleeFollow==='ready'||!this.canInput()||!e.grounded(e.active)||e.active.moveLeft<e.jumpCost(e.active);$('joystick').style.opacity=this.canInput()?1:.4;const defend=document.querySelector('[data-action=defend]');if(defend)defend.disabled=!this.canInput()||!!u.platformDrop&&u.platformDrop.phase!=='land';
             if(e.noncombatWalk()){setText($('move-left'),'이동');const mode=$('joystick').querySelector('.stick-mode');if(mode)setText(mode,'이동');$('joystick').setAttribute('aria-label','이동');}
             G.HonroObjectives.refresh(this);
             G.HonroInteractions?.refresh(this);
@@ -805,7 +804,7 @@
             document.addEventListener('pointerup', e => {if(e.pointerType!=='mouse')wakeAudio();}, {capture:true});
             document.addEventListener('touchend', wakeAudio, {capture:true,passive:true});
             document.addEventListener('click', wakeAudio, {capture:true});
-            document.addEventListener('keydown', e => { if(G.HonroTopview?.titleInputLocked?.(this)){if(e.code!=='Tab')e.preventDefault();return;} if(G.HonroMaintenance?.key(this,e)||G.HonroEquipmentUI.key(this,e))return;if(this.altDropKey&&e.code!==this.altDropKey)this.altDropKey=null; const records=this.screen==='journey'&&this.root.querySelector('.journey-records[open]');if(e.code==='Escape'&&records&&!this.modal.classList.contains('open')){e.preventDefault();records.open=false;records.querySelector('summary')?.focus();return;} if(this.modal.querySelector('.training-dialog'))return; if(G.HonroAct3Void?.key(this,e))return; void this.audio?.wake?.(true); if(this.dialogue){G.HonroStory.key(this,e);return;} if(this.screen==='title'&&!this.modal.classList.contains('open')&&(e.code==='ArrowDown'||e.code==='ArrowUp')){const buttons=[...this.root.querySelectorAll('.title-actions button:not([disabled])')],index=buttons.indexOf(document.activeElement);if(buttons.length){e.preventDefault();const next=index<0?(e.code==='ArrowDown'?0:buttons.length-1):(index+(e.code==='ArrowDown'?1:-1)+buttons.length)%buttons.length;buttons[next].focus({preventScroll:true});}return;} if (this.screen !== 'battle'&&!this.modal.classList.contains('open'))
+            document.addEventListener('keydown', e => { if(G.HonroTopview?.titleInputLocked?.(this)){if(e.code!=='Tab')e.preventDefault();return;} if(G.HonroMaintenance?.key(this,e)||G.HonroEquipmentUI.key(this,e))return;const records=this.screen==='journey'&&this.root.querySelector('.journey-records[open]');if(e.code==='Escape'&&records&&!this.modal.classList.contains('open')){e.preventDefault();records.open=false;records.querySelector('summary')?.focus();return;} if(this.modal.querySelector('.training-dialog'))return; if(G.HonroAct3Void?.key(this,e))return; void this.audio?.wake?.(true); if(this.dialogue){G.HonroStory.key(this,e);return;} if(this.screen==='title'&&!this.modal.classList.contains('open')&&(e.code==='ArrowDown'||e.code==='ArrowUp')){const buttons=[...this.root.querySelectorAll('.title-actions button:not([disabled])')],index=buttons.indexOf(document.activeElement);if(buttons.length){e.preventDefault();const next=index<0?(e.code==='ArrowDown'?0:buttons.length-1):(index+(e.code==='ArrowDown'?1:-1)+buttons.length)%buttons.length;buttons[next].focus({preventScroll:true});}return;} if (this.screen !== 'battle'&&!this.modal.classList.contains('open'))
                 return; if (e.code === 'Escape') {
                 e.preventDefault();
                 if(this.scene?.inspectUnitId){G.HonroUnitInfo.close(this);return;}
@@ -820,13 +819,6 @@
                 }
                 return;
             } if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.target.isContentEditable||e.isComposing)return;
-            if(e.code==='AltLeft'||e.code==='AltRight'){
-                if(e.ctrlKey||e.metaKey||e.shiftKey||e.getModifierState?.('AltGraph'))return;
-                e.preventDefault();
-                // Commit a solitary Alt press on release: Alt+Tab/browser chords must not drop.
-                if(!e.repeat&&!this.keys.has(e.code)&&matchMedia('(hover: hover) and (pointer: fine)').matches&&this.canInput()){this.altDropKey=e.code;this.keys.add(e.code);}
-                return;
-            }
             if(e.altKey||e.metaKey)return;
             if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyA', 'KeyD', 'KeyE', 'ControlLeft', 'ControlRight', 'Space', 'Tab'].includes(e.code))e.preventDefault();
             if (this.dialogue) {
@@ -850,7 +842,7 @@
                 let u = this.engine.active, id = u?.loadout[+e.code.slice(-1) - 1];
                 if (id) { this.cancelInput({keepFpsLock:true}); this.selected = id;this.audio?.skills?.prepareSkill(id); this.selectedByUnit[u.id] = id; }
             } });
-            document.addEventListener('keyup', e => { const alt=this.altDropKey===e.code; if(e.code==='AltLeft'||e.code==='AltRight')this.altDropKey=null;this.keys.delete(e.code);if(alt&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.getModifierState?.('AltGraph')&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&!e.target.isContentEditable&&!this.dialogue&&!this.modal.classList.contains('open'))this.drop(); if (e.code === 'Space' && this.firePointer == null)
+            document.addEventListener('keyup', e => { this.keys.delete(e.code); if (e.code === 'Space' && this.firePointer == null)
                 this.releaseCharge(); });
             document.addEventListener('visibilitychange', () => { this.cancelInput(); if (document.hidden && this.engine && !this.done && !this.dialogue && !this.endingGallery?.debug) {
                 this.pause();
@@ -1038,9 +1030,6 @@
                     break;
                 case 'pause':
                     this.pause();
-                    break;
-                case 'drop':
-                    this.drop();
                     break;
                 case 'defend':
                     this.defend();

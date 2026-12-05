@@ -342,8 +342,6 @@ export abstract class Engine {
             !e.honroMonsterState?.attachedTo && !this.smallRoostHolding(e) && e.awake && ((act5?.wakeEligible(this.b,e,allies,2300)??
                 allies.some(p => Math.hypot(p.x - e.x, (p.y - e.y) * .7) < 2300)) || e.aggroUntil >= this.b.round));
     }
-    setMoveTarget(x: number) { if (!this.canAct()||this.active?.meleeFollow==='ready')
-        return false; const u = this.active!; u.moveTarget = clamp(x, 30, this.b.width - 30); return true; }
     cancelMovement() { for (const u of this.b.units)
         delete u.moveTarget; }
     campCheck() {
@@ -759,11 +757,6 @@ export abstract class Engine {
             }
         }
         return contacts;
-    }
-    abstract canDrop(u?:Unit): boolean;
-    drop(u=this.active){
-        if(!this.canDrop(u))return false;
-        return this.beginPlatformDrop(u!);
     }
     /** The four Stage 40 rescued civilians can descend during their authored escort.
      * This does not change identity, AP or the active hero. True starts anticipation. */

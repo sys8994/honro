@@ -188,7 +188,6 @@ export function spatialEngine(C,space,projection,world) {
     walk(u,d,dt){const v=u.tvEnemyBearing||{x:d,y:0};return this.walkVector(u,v.x,v.y,dt)>0;}
     jump(u=this.active){return !!u&&this.canAct()&&!this.noncombatWalk()&&this.worldBodies?.jump(u)===true;}
     jumpCost(u){return this.worldBodies?.jumpCost(u)??super.jumpCost(u);}
-    canDrop(){return false;}
     travelToward(u,to,dt){
       const a=this.walkOrigin(u);let path=u.tvPath;
       if(!path?.length){path=this.walkRoute(u,to);u.tvPath=path;}
