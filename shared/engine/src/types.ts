@@ -16,6 +16,7 @@ export type WorldFlight = WorldPoint & {
 };
 export type Vec = {
     xyz?: WorldPoint;
+    effectRadius?: number;
     x: number;
     y: number;
 };

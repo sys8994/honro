@@ -258,6 +258,8 @@ export function withWorldCombat(Base,C,space,world){
       if(skill==='HWD02'&&p?.enemyEffectAttack&&(!p.enemyEffectAttack.target||p.enemyEffectAttack.target!==u.id||u.honroMonsterCondition||u.honroMonsterPushAt===this.b.teamEnds[1]))return;
       if(skill==='S08'&&attacker?.meleeAction?.skill!=='S08'&&!direct)return;
       let blast=source?.hpxShock?{xyz:source.xyz,radius:70/scale,shock:true}:source?.hpxBlast??this.worldBlastFx;
+      if(!blast&&skill==='HSH02'&&p?.enemyEffectAttack&&source?.xyz&&source.effectRadius>0)
+        blast={xyz:source.xyz,radius:source.effectRadius/scale};
       const unitAt=this.aimWorld(u),ownerAt=attacker?this.aimWorld(attacker):blast?.xyz??p?.xyz;
       if(!ownerAt||!unitAt)return;
       if(blast&&(!spectralBursts.has(skill)||source?.hpxCorpse)&&
