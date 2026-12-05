@@ -1,5 +1,8 @@
 # 혼로 Full 3D 기예 VFX 작업 기록
 
+> 역사 제작·실측 기록이다. 초기 단계의 모델 수/시간/화염·피격/카메라 수치는 당시 결과이며 후속 VFX-3~5/Q2/Q3를 덮어쓰지 않는다. 현재 규격은 [공통 VFX](WORLD_3D_VFX_PLAN.ko.md)와 [가변·대상 반응](WORLD_3D_DYNAMIC_VFX_PLAN.ko.md)에 직접 통합했다. 과거 XY/Tiled/독립 비교판 명령은 역사 재현이며 현행 제작 명령이 아니다. 원시 증거의 고정 Git 링크와 단기 실측·미실기 조건을 보존한다.
+
+
 ## VFX-1 · 공통 모델과 비행
 
 기획은 master `10a43efed`의 VFX 계획을 가져왔고, 런타임은 SKILL-Q `a26ae4bac`에서 분리했다. 작업·검토 브랜치는 `work/world-3d-vfx-20261201`이다. ART-5 `77f4a8b8e`의 `world3d-emission.mjs`에서 국소 팔레트와 불꽃 단면, 4면 서리 결정 및 짧게 갈라지는 방전의 문법을 가져왔다. 비행 소켓과 기존 인스턴스 배치에 맞게 크기와 수명을 다듬었다. [VFX 계획](WORLD_3D_VFX_PLAN.ko.md) · [ART-5 출처](https://github.com/sys8994/honro/blob/77f4a8b8e38c99b140e12c1dc8d742659adc0fcb/topview/src/world3d-emission.mjs)
@@ -90,7 +93,7 @@ VFX-2 독립 검토 후보는 실제 착탄·폭발을 다룬다. 운영 통합,
 
 ## VFX-3 · 공간 기예와 미술 보완
 
-시작 기준은 master `6f8f3c54`와 VFX-2 후보 `009170a1`을 함께 담은 독립 브랜치 `work/world-3d-vfx-3-20261201`이다. 실행 후보 `2b53c9fea`는 통합 VFX-2와 같은 공간 전투와 지도에서 비교했다. [기획 §6·§11](WORLD_3D_VFX_PLAN.ko.md#6-vfx-3--공간-도술-특수-기예-화살-부착-및-전체-미술-보완-이번-착수-범위) · [VFX-3 인게임 전후](../../../topview/evidence/vfx-3/README.md)
+시작 기준은 master `6f8f3c54`와 VFX-2 후보 `009170a1`을 함께 담은 독립 브랜치 `work/world-3d-vfx-3-20261201`이다. 실행 후보 `2b53c9fea`는 통합 VFX-2와 같은 공간 전투와 지도에서 비교했다. [기획 §6·§11](WORLD_3D_VFX_PLAN.ko.md#6-공간-도술검흔화살-부착) · [VFX-3 인게임 전후](../../../topview/evidence/vfx-3/README.md)
 
 ### 채택한 표현
 
@@ -131,7 +134,7 @@ Radeon 780M D3D11, 1180×637 WebGL, DPR 1에서 영상 기록 없이 같은 전�
 
 ## VFX-4 · 기예 미리보기와 확정 타격 통합
 
-기획 기준은 master의 §7·§7.1·§13 커밋 8d49615a다. VFX-3 최종 후보 566079c6을 독립 브랜치 work/world-3d-vfx-4-20261201에 통합했다. 작업 중 master에 추가된 문서 커밋 9e2936ba도 반영했다. 표준 빌드의 실행 소스는 cdc699b5다. [기획](WORLD_3D_VFX_PLAN.ko.md#7-vfx-4--나머지-기예-및-통합-검수-다음-착수-범위-13-적용) · [Ubuntu 빌드](https://github.com/sys8994/honro/actions/runs/46585494964) · [인게임 이미지와 영상](../../../topview/evidence/vfx-4/README.md)
+기획 기준은 master의 §7·§7.1·§13 커밋 8d49615a다. VFX-3 최종 후보 566079c6을 독립 브랜치 work/world-3d-vfx-4-20261201에 통합했다. 작업 중 master에 추가된 문서 커밋 9e2936ba도 반영했다. 표준 빌드의 실행 소스는 cdc699b5다. [기획](WORLD_3D_VFX_PLAN.ko.md#7-실제-충격과-카메라미리보기) · [Ubuntu 빌드](https://github.com/sys8994/honro/actions/runs/46585494964) · [인게임 이미지와 영상](../../../topview/evidence/vfx-4/README.md)
 
 ### 채택한 연출
 
