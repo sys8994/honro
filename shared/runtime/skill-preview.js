@@ -1,5 +1,5 @@
 (function(G){'use strict';
-const C=G.HONRO_CORE;
+
 // Every active has a scenario contract; common shots share the same small fixture.
 const scenarios={};const define=(ids,kind,options={})=>ids.split(' ').forEach(id=>scenarios[id]={kind,...options});
 define('A01 M01 S09 O01','single');define('A14','distance',{positions:[1500]});define('A99','execution',{positions:[1680],hp:500,maxHp:2400});

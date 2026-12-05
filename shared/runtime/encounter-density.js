@@ -1,7 +1,7 @@
 (function(G){'use strict';
 // A fresh authored battle explicitly opts in. No Continue upgrades, global
 // activation/range/cap changes, new victory conditions or growth changes.
-const C=G.HONRO_CORE,E=G.HonroEncounters,W=G.HonroAllies,stages=new Set([6,8,9,11,12,16,17,18,21,23,24,30]);
+const E=G.HonroEncounters,W=G.HonroAllies,stages=new Set([6,8,9,11,12,16,17,18,21,23,24,30]);
 const campaignResponse=b=>b.honroCampaignReinforcements===1&&b.honroMapOrigin==='campaign'&&b.honroStage>=24&&b.honroStage<=40;
 const active=b=>!!b&&!b.honroCustom&&(campaignResponse(b)||stages.has(b.honroStage)&&b.honroEncounterDensityRevision===1&&(b.honroStage!==6||b.honroStage6PursuitRevision===1));
 const alive=u=>u&&!u.dead&&u.hp>0,hero=u=>alive(u)&&u.side===0&&!u.summoned&&!u.enthrall;

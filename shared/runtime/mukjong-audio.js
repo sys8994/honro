@@ -45,7 +45,7 @@ function tone(app,p,event={}){const b=app.engine.b,m=memory(b),step=Math.min(MAX
 }
 function update(app){if(!relevant(app)||app.engine.b.honroStage!==18)return;const b=app.engine.b;if(b.honroBellRevision!==1||b.mode!=='campaign')return;const m=memory(b),ready=app.screen==='battle'&&!app.dialogue&&!app.modal?.classList.contains('open')&&!G.document?.hidden&&!G.HonroStory?.turnPaused(app)&&!G.HonroBellAnomaly?.blocked(b);
  if(!pitchValid(m.pitch)){if(!ready||stopped(b)||suppressed(b))return;m.pitch={version:1,interval:INTERVAL,firstRound:b.round,lastRound:b.round,activeRounds:0,paused:false,stopped:false};}
- observe(app);const p=m.pitch;if(!ready||p.paused||p.stopped)return;const step=Math.min(MAX_SEMITONES,Math.floor(p.activeRounds/p.interval));
+ observe(app);const p=m.pitch;if(!ready||p.paused||p.stopped)return;
  // Existing App clock only. No timer, turn alarm, queued playback or new quest.
  // At the cap, keep the same sparse two-round residual cadence.
  const slot=Math.floor(p.activeRounds/p.interval);if(m.echoStep===slot)return;m.echoStep=slot;app.dirty=true;tone(app,p);

@@ -1,5 +1,5 @@
 (function(G){'use strict';
-const C=G.HONRO_CORE,copy=v=>JSON.parse(JSON.stringify(v)),enabled=G.HONRO_ACT4_RELEASE===true;
+const copy=v=>JSON.parse(JSON.stringify(v)),enabled=G.HONRO_ACT4_RELEASE===true;
 const active=b=>enabled&&b?.honroAct4Official===1&&!b.honroCustom&&b.honroStage>=31&&b.honroStage<=40;
 function state(p){const runId=p.equipment.runId;if(!p.honroAct4||p.honroAct4.version!==1||p.honroAct4.runId!==runId)p.honroAct4={version:1,runId,completed:{},factEvents:{}};p.honroAct4.completed??={};p.honroAct4.factEvents??={};return p.honroAct4;}
 function prepare(b,p){if(!active(b))return;const q=state(p),n=b.honroStage;if(b.honroAct4PreparedRunId===q.runId)return;b.honroAct4PreparedRunId=q.runId;b.honroAct4ReviewRunId=q.runId;b.honroAct4Design??=copy(b.honroMap.act4);b.honroPreviewFar??={key:[31,35,36].includes(n)?'act4Dawn':'act4Sea'};

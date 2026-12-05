@@ -1,6 +1,6 @@
 (function(G){'use strict';
 const P=G.HonroAct23V4ReviewedChapters;if(!P||G.HonroAct23V4Reviewed17)return;
-const V=P.V,C=P.C,B=G.HonroAct23V4Act2,api=P.apiFor(17),clone=x=>JSON.parse(JSON.stringify(x));
+const V=P.V,B=G.HonroAct23V4Act2,api=P.apiFor(17),clone=x=>JSON.parse(JSON.stringify(x));
 const unit=(b,id)=>b.units.find(u=>u.id===id),mem=b=>api.memory(b),base=b=>B.memory(b),id=s=>'A2.S17.'+s,spoken=(b,k)=>mem(b).events[k]?.status==='done';
 const witnesses=[1,2,4,6,8].map(i=>'A2.S16.WITNESS.0'+i);
 function witnessed(p){const h=p.honroAct23V4History?.stages?.[16],f=h?.reviewedPhysical;return !!h?.run&&f?.revision===1&&f.sourceRun===h.run&&f.witness16_heard===true&&witnesses.every(k=>f.witnessRows?.includes(k)&&h.reviewedNarrative?.rows?.includes(k));}

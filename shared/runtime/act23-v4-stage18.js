@@ -10,7 +10,7 @@ function memory(b){const root=V.mem(b);return root.stage18??={version:2,rescued:
 const STEPS=[['18.descent','v4-18-descent'],['18.brake','v4-18-brake'],['18.rescue','v4-18-rescue'],['18.rescue-safe','v4-18-rescue-safe'],['18.hoist','v4-18-hoist'],['18.keeper','v4-18-death'],['18.inspect','v4-18-inspect'],['18.lift','v4-18-lift'],['18.support','v4-18-support'],['18.settle','v4-18-settle'],['18.lock-west','v4-18-lock'],['18.lock-east','v4-18-lock'],['18.souls','v4-18-souls']].map(([id,kind])=>({id,label:id,kind,...(['18.descent','18.brake'].includes(id)?{parallelGroup:'18.brake-phase'}:{}),...(id==='18.rescue'?{requiredClass:'occultist'}:{}),...(id.startsWith('18.lock-')?{parallelGroup:'18.final-locks'}:{})}));
 const marker=(b,id)=>(b.honroMarkers||[]).find(m=>m.id===id);
 const unit=(b,id)=>b.units.find(u=>u.id===id);
-const target=b=>G.HonroQuestTargets.records(b).find(t=>t.id==='upper-chain');
+
 function slot(app,id,context={}){const m=memory(app.engine.b);if(m.slots[id])return;m.slots[id]=true;V.slot(app,id,context);}
 function surface(map,id,x){const t=map.terrains.find(t=>t.id===id),ps=t?.points||[];for(let i=0;i<ps.length-1;i++){const a=ps[i],z=ps[i+1];if(z.x>a.x&&x>=a.x&&x<=z.x)return a.y+(z.y-a.y)*(x-a.x)/(z.x-a.x);}throw Error('18.surface:'+id);}
 function supportRecord(id,x1,x2,top,bottom){return{id,name:id,type:'solid',points:[{x:x1,y:top},{x:x2,y:top},{x:x2,y:bottom},{x:x1,y:bottom}],baseMaterial:'rock',breakable:false,oneWay:false,layer:'terrain',properties:{broken:true,honroV4Support:true,honroBell:true,honroWalkEdges:[0],surfaceKind:'cave'},detail:{spacing:18,roughness:0}};}

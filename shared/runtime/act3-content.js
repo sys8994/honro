@@ -1,8 +1,8 @@
 (function(G){'use strict';
-const H=G.HONRO_CONTENT,C=G.HONRO_CORE;
-const step=(id,label,kind='interact',extra={})=>({id,label,kind,...extra});
-const hold=(id,label,rounds,kind,count,radius=500,extra={})=>step(id,label,'hold',{rounds,wave:{kind,count},radius,contestRadius:230,...extra});
-const destroy=(id,label,opens,requiredClass)=>step(id,label,'destroy',{...(opens?{opens}:{}),...(requiredClass?{requiredClass}:{})});
+const H=G.HONRO_CONTENT;
+
+
+
 const scene=(id,title,lines)=>lines.map(([who,text,meta={}])=>[who,text,{storyId:id,storyTitle:title,...meta}]);
 const chapters=G.HONRO_STAGE_CONTRACTS.slice(20).map(st=>G.HonroNarrativeCatalogue.stage(st)),roster=['archer','mage','knight','occultist'];
 for(const st of chapters)H.stages.push(st);

@@ -1,6 +1,6 @@
 (function (G) {
-    const H = G.HONRO_CONTENT;
-    const pal = { forest: ['#121f25', '#233b39', '#556259'], temple: ['#151e26', '#29383d', '#646f6b'], gate: ['#181d24', '#343c3e', '#7b7e6b'], river: ['#10232a', '#28434b', '#7a9692'], valley: ['#141f27', '#344347', '#758779'], bridge: ['#101f28', '#304249', '#859490'], tree: ['#111d20', '#2d4035', '#747c56'], shrine: ['#1b1725', '#343444', '#837989'] };
+
+
     function P(c, pts, fill, stroke, width = 1) { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); if (fill) {
         c.fillStyle = fill;
         c.fill();

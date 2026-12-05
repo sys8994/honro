@@ -165,3 +165,5 @@ worktree 밖에서 5장 시험의 최종 trace와 요약이 있는 중간 진행
 이 절은 중간 상태다. 종료 시 남은 시스템·자료·전수 정본·실제 검수와 master/Pages까지 완료 조건을 다시 확인하고 최종 수치·SHA·미검증을 갱신한다.
 
 - 실제 회귀와 수정 후보: AP01/AP02 팝업의 bare Engine.shotSeeds→damageAim 오류를 발견했다(M1에서 놓친 소비자). 남은16패시브를 실제 WorldCombatEngine/HPX로 이관하고 구형 setup/tick/좌표 어댑터·평지 renderer 분기를 제거했다. 20종 고유 발동·미습득 비교·재생·랭크 및 액티브64종 실제발사/프로필 불변의84검사, 타입/noUnusedLocals 통과. 실제 팝업 AP01/AP02/AP03은3D 배우/발사/비교·오류0이고 나머지17종 브라우저 검수 진행 중이다. 첫 소프트웨어 GPU 타이틀90초 대기는 실패했고 재실행은 통과했다. 전체 브라우저·HTE 시연장 이관·최종발행 완료는 아니다.
+
+- 내부 symbol 정리: JS/MJS346파일의 TypeScript 진단을 실제 선언·소비자와 대조해 미사용 별칭/값/표37개와 연쇄 helper2개(총39)를 제거했다. act3 hold/destroy/step, act4 solid, stage18 target, 미소비 THEMED 배열과 renderer palette, chainCache 및 잔여 별칭 등이다. 실제 monster roster/장별 데이터는 보존한다. 메모리 초기화·mark·physical 등의 호출과 고유 objective 설계 표는 부작용/정본 이관을 판정하며 별도로 남겨두었다. 관련88검사·runtime 빌드·Native 보존 통과, web보존 및 실제 팝업 검수 진행 중이다.

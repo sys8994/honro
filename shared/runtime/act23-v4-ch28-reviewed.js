@@ -1,5 +1,5 @@
 (function(G){'use strict';
-const F=G.HonroAct3V4ReviewedCore,V=G.HonroAct23V4,City=G.HonroAct23V4City,C=G.HONRO_CORE,W=G.HonroAct3V4ReviewedWaterworks;let R;const q=b=>R.memory(b),root=V.mem,mark=V.marker,unit=(b,id)=>b.units.find(u=>u.id===id),ids=(s,n)=>Array.from({length:n},(_,i)=>'A3.S28.'+s+'.0'+(i+1)),stopped=b=>root(b).done['fire-screen']&&root(b).done['water-release'];
+const F=G.HonroAct3V4ReviewedCore,V=G.HonroAct23V4,City=G.HonroAct23V4City,W=G.HonroAct3V4ReviewedWaterworks;let R;const q=b=>R.memory(b),root=V.mem,mark=V.marker,unit=(b,id)=>b.units.find(u=>u.id===id),ids=(s,n)=>Array.from({length:n},(_,i)=>'A3.S28.'+s+'.0'+(i+1)),stopped=b=>root(b).done['fire-screen']&&root(b).done['water-release'];
 const actualFour=b=>stopped(b)&&['archer','mage','knight','occultist'].every(c=>{const u=V.heroes(b).find(u=>u.cls===c);return W.ground(b,u)&&V.near(u,mark(b,'party-reunion'),440);});
 const packet=b=>City.evacuationSafe(b)&&!!root(b).cargo?.['v4:28:petition-record']&&!!root(b).slots['28.orders-bundle'];
 const warning=b=>!stopped(b)&&(b.teamEnds?.[1]||0)-root(b).fireStartEnd>=9&&(b.teamEnds?.[1]||0)-root(b).fireStartEnd<12;

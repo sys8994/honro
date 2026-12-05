@@ -1,5 +1,5 @@
 (function(G){'use strict';
-const C=G.HONRO_CORE,clamp=C.clamp;
+const C=G.HONRO_CORE;
 function seedHash(v){let h=2166136261>>>0;for(const ch of String(v)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
 function seeded(v){let s=seedHash(v)||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return(s>>>0)/4294967296;};}
 function irregularRock(id,terrain,opt={}){

@@ -1,7 +1,7 @@
 (function(G){'use strict';
 // Phase A physical scene contracts. The existing Act 2 plugin remains owner of
 // extraction, drainage, trajectory force, route handoff and stage 17 work.
-const V=G.HonroAct23V4,base=G.HonroAct23V4Act2,C=G.HONRO_CORE,clone=x=>JSON.parse(JSON.stringify(x));
+const V=G.HonroAct23V4,base=G.HonroAct23V4Act2,clone=x=>JSON.parse(JSON.stringify(x));
 const alive=V.alive,heroes=V.heroes,near=V.near,unit=(b,id)=>b.units.find(u=>u.id===id),mark=V.marker;
 const active=b=>base.active(b)&&b.honroStage<=16;
 const memory=b=>V.mem(b).act2Scenes??={revision:1,proof:{},walks:{}};

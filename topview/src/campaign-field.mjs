@@ -1,8 +1,8 @@
 import {riverLocations} from './river-chapters.mjs';
 import {center} from './terrain.mjs';
 
-const G=globalThis, alive=u=>u&&!u.dead&&u.hp>0;
-const attackable=u=>alive(u)&&u.side===1&&!u.honroObjectiveTarget;
+const G=globalThis;
+
 const near=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const clone=p=>({x:p.x,y:p.y});
 const limits=(n,a,b)=>Math.max(a,Math.min(b,n));

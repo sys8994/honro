@@ -2,7 +2,7 @@
 // Review-only authored maps. No campaign chapter registration, profile grant or
 // persistence. Stage 30 supplies the existing combat budget until Act4 balance
 // is authored; the visible chapter and geometry are independent.
-const clone=x=>JSON.parse(JSON.stringify(x)),M=G.HonroMaps,C=G.HONRO_CORE;
+const clone=x=>JSON.parse(JSON.stringify(x)),M=G.HonroMaps;
 const names={31:'강 끝의 갈대',35:'대숲의 옛길',36:'쇠가 없는 마을'};
 const pts=a=>a.map(([x,y])=>({x,y}));
 const polygon=(a,fill)=>({type:'polygon',points:pts(a),fill,stroke:null});
@@ -49,7 +49,7 @@ extras.push(asset('boat',[
  polygon([[-80,-49],[-80,-88],[130,-83],[140,-44]],'#576767')
 ]));
 function ground(id,line,mat='rock'){return{id,type:'solid',baseMaterial:mat,breakable:false,oneWay:false,points:pts([...line,[line.at(-1)[0],3100],[line[0][0],3100]])};}
-function solid(id,x,y,w,h,mat='rock'){return ground(id,[[x,y+h],[x,y],[x+w,y],[x+w,y+h]],mat);}
+
 function create(n){
  if(![31,35,36].includes(n)&&G.HonroAct4CoastMaps)return G.HonroAct4CoastMaps.create(n);
  if(!names[n])throw Error('Act4 review map unavailable: '+n);

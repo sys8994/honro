@@ -1,5 +1,5 @@
 (function(G){'use strict';
-const C=G.HONRO_CORE,clamp=C.clamp;
+const C=G.HONRO_CORE;
 function intersects(b,u,x=u.x,y=u.y,{padding=6,support=null}={}){
   const left=x-u.r-padding,right=x+u.r+padding,head=y-u.h-padding,feet=y+padding;
   if(left<0||right>b.width||head<12||feet>b.height)return true;

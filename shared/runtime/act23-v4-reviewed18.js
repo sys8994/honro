@@ -3,7 +3,7 @@
 // ledger, absent actor, or candidate slot is evidence of a witnessed action.
 const P=G.HonroAct23V4ReviewedChapters,V=G.HonroAct23V4,C=G.HONRO_CORE,S=G.HonroAct23V4Stage18,B=G.HonroStage18Bell;
 if(!P||G.HonroAct23V4Reviewed18)return;
-const api=P.apiFor(18),clone=x=>JSON.parse(JSON.stringify(x)),unit=(b,id)=>b.units.find(u=>u.id===id),boss=b=>unit(b,'act2-keeper'),resident=b=>unit(b,'18.survivor'),alive=V.alive;
+const api=P.apiFor(18),unit=(b,id)=>b.units.find(u=>u.id===id),boss=b=>unit(b,'act2-keeper'),resident=b=>unit(b,'18.survivor'),alive=V.alive;
 const mem=b=>{const q=api.memory(b);return q.observations??={rope:{elapsed:0,pull:0},knocks:[]};},physical=S.memory;
 const dying=new WeakMap();
 const near=(b,p,r=300)=>V.heroes(b).some(u=>V.near(u,p,r));

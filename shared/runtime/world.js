@@ -1,5 +1,5 @@
 (function(G){'use strict';
-const C=G.HONRO_CORE,H=G.HONRO_CONTENT,clamp=C.clamp;
+const C=G.HONRO_CORE;
 // Monster attacks are authored as monster skills.  Human seal troops may reuse martial techniques,
 // but beasts/spirits do not masquerade as player classes just to borrow their buttons.
 const MONSTER_SKILLS={
@@ -38,22 +38,11 @@ const ARCHETYPES={
  warden:{name:'들린 장승',role:'guard',look:'warden',cls:'knight',skills:['HWD01','HWD02'],hp:194,attack:.65,h:146,r:32,intent:'장승못과 터줏바람'},
  mourner:{name:'들린 상두꾼',role:'leaper',look:'mourner',cls:'knight',skills:['HMO01','HMO02'],hp:164,attack:.60,h:120,r:26,intent:'곡소리와 상여추'}
 };
-const THEMED=[
- ['hound','bat','crow','stag'],
- ['bat','crow','hound','stag'],
- ['hound','boar','crow','bat'],
- ['hound','human','boar','crow'],
- ['crow','stag','bat','lantern'],
- ['boar','crow','hound','bat'],
- ['human','hound','crow','stag'],
- ['hound','crow','mourner','warden'],
- ['hound','boar','crow','lantern'],
- ['stag','crow','hound','shade']
-];
+
 function top(b,x,reference,support){return G.HonroMapEngine.surfaceY(b.terrain,x,reference,support)?.y??b.height-150;}
 // Authored content extends beyond the legacy 36-entry core table. makeEnemy
 // consumes stage.id; preserve existing descriptors and use the real chapter, never clamp.
-function createEnemy(b,st,x,kind,index,y,absolute=false,boss=false){const def=ARCHETYPES[kind]||ARCHETYPES.ghost,u=C.makeEnemy({role:def.role,x,y:y??top(b,x)},b.terrain,C.STAGES[st.id-1]||st,index);const mult=C.DIFFICULTIES[b.difficulty]||C.DIFFICULTIES.normal;
+function createEnemy(b,st,x,kind,index,y,absolute=false,boss=false){const def=ARCHETYPES[kind]||ARCHETYPES.ghost,u=C.makeEnemy({role:def.role,x,y:y??top(b,x)},b.terrain,C.STAGES[st.id-1]||st,index);
  Object.assign(u,{id:'foe-'+index,name:def.name,honroType:def.look,h:def.h,r:def.r,x,y:y??top(b,x),awake:false,aggroUntil:0,group:Math.floor(x/(st.w/4)),fixed:!!def.flying,elite:st.id===1?false:index%11===10,cls:def.cls||u.cls,loadout:[...(def.skills||u.loadout)],intent:def.intent||u.intent,honroVariant:def.variant||kind,...(boss?{honroMidboss:true}:{})});u.ranks={...u.ranks};for(const sid of u.loadout)u.ranks[sid]=Math.max(1,Math.min(4,1+Math.floor((st.level-1)/3)));
  if(def.flying&&!absolute)u.y-=170+(index%3)*85;
  C.migrateEnemySkills(u);u.armor=u.elite?.12:.04;u.spawnX=u.x;u.spawnY=u.y;u.honroDifficulty=b.difficulty;u.level=Math.floor(G.HonroProgression.plan(st.id).entryLevel);G.HonroProgression.tuneEnemy(st,u,kind);G.HonroProgression.enemyXP(b,u);C.migrateEnemySkills(u);if(def.act2)G.HonroAct2.configureEnemy(u,def);if(def.act3Fiend)u.honroAct3Fiend=true;if(b.mode==='campaign'&&!b.honroCustom&&b.honroMapOrigin!=='workshop')C.migrateCampaignEnemyDamage(u);if(b.honroAct5!==1)G.HonroMonsterRoster?.prepareSpawn(b,u);C.configureExistenceDefense(b,u);return u;

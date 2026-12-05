@@ -62,7 +62,7 @@ function prepareTerrain(t,b){const material=rockMaterial(t,b),materialKey=materi
  for(const [a,z]of surface){if(stage14ProjectedBottom&&a.x===4800&&a.y===5640&&z.x===0&&z.y===5640)continue;if(buried((a.x+z.x)/2,(a.y+z.y)/2+(ceiling?-3:3)))continue;rim.moveTo(a.x,a.y);rim.lineTo(z.x,z.y);if(!ceiling)lip.push(polygon([[a.x,a.y],[z.x,z.y],[z.x,z.y+18],[a.x,a.y+18]]));}
  // Three or four unequal broad fracture planes per physical mass. These have
  // no independent silhouette: clipping always uses the canonical polygon.
- const left=t.x,right=t.x+t.w,top=t.y,bottom=t.y+t.h,w=t.w,h=t.h;
+ const left=t.x,right=t.x+t.w,top=t.y,w=t.w,h=t.h;
  const range=surface.length?surface.flat().map(p=>p.y):[top];const y0=ceiling?Math.max(...range):Math.min(...range),sign=ceiling?-1:1;
  const anchors=[.015,.205,.515,.775],spans=[.30,.41,.31,.27];
  const at=x=>{const e=surface.find(([a,z])=>x>=Math.min(a.x,z.x)&&x<=Math.max(a.x,z.x));return e?e[0].y+(e[1].y-e[0].y)*(x-e[0].x)/(e[1].x-e[0].x||1):y0;};
@@ -198,7 +198,7 @@ function enclosure(c,b,w,h,scene){const v=G.HonroBounds.visual(b,w,h,scene.scale
   }q={key,terrain:b.terrain,paths,rims};scene._act2Enclosure=q;scene._skirtBuilds=(scene._skirtBuilds||0)+1;}
  c.save();c.fillStyle=rock(c,b);for(const p of q.paths)c.fill(p);c.restore();scene.overscanStats={bounds:v,paths:q.paths.length,builds:scene._skirtBuilds,cave:true,canonical:true};
 }
-const releasedBells=new WeakMap(),chainCache=new WeakMap();
+const releasedBells=new WeakMap();
 function appearanceKey(b){if(!active(b))return'';const done=b.honroState?.act2?.done||{};return [b.honroStage,!!done['upper-chain'],!!done['lower-chain'],!!done['clear-souls'],!!done['old-soul']].join(':');}
 function element(c,asset,inst,scene){const b=scene?.battle;if(!active(b))return false;
  if(asset.id==='act2:old-soul-stone'&&b.honroStage===19){const done=b.honroState?.act2?.done||{};if(!done['clear-souls']&&!done['old-soul'])return true;}

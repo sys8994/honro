@@ -1,5 +1,5 @@
 (function(G){'use strict';
-const H=G.HONRO_CONTENT,C=G.HONRO_CORE;
+const H=G.HONRO_CONTENT;
 const scene=(id,title,lines)=>G.HonroStoryContent.scene(id,title,lines).map(([who,text,meta])=>[who,text,{...meta,storyId:meta.storyId.replace('act1-v6:','act2-v1:')}]);
 const guide=(text)=>['안내',text,{kind:'guide',focus:'interact'}];
 // Coordinates belong to the Workshop recipe. These ordered objectives are also
