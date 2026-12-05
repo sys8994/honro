@@ -17,7 +17,7 @@ def angle(first, second):
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('out',type=Path)
-    parser.add_argument('take',choices=['rest-before','rest-after'])
+    parser.add_argument('take',choices=['rest-before','rest-after','rest-after-r4'])
     args=parser.parse_args()
     trace=json.loads((args.out/'trace.json').read_text())
     frames=[r for r in trace['data']['frames'] if r.get('sample') is not None and
@@ -33,6 +33,12 @@ def main():
            'baseHeadDriftDegrees':base,'maximumDisplayedChangeDegrees':displayed,
            'browserErrors':trace['errors'],'instrumentation':'read-only pose sampling added to served ui2-rest'}
     (args.out/'summary.json').write_text(json.dumps(scope,indent=2,ensure_ascii=False)+'\n')
+    recording=args.out/'inn.webm'
+    if recording.is_file() and recording.stat().st_size>20_000_000:
+        subprocess.run(['ffmpeg','-hide_banner','-v','error','-i',str(recording),'-map','0:v:0',
+                        '-threads','2','-c:v','libx264','-preset','veryfast','-crf','23','-pix_fmt','yuv420p',
+                        '-movflags','+faststart',str(args.out/'inn-wall-clock.mp4')],check=True)
+        recording.unlink()
     videos=[]
     for file in sorted(args.out.glob('*.mp4'))+list(args.out.glob('inn.webm')):
         subprocess.run(['ffmpeg','-hide_banner','-v','error','-i',str(file),'-f','null','-'],check=True)

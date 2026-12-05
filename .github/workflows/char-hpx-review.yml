@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        take: [slope-fit-r4, archery-reference-r4, rest-after-r4]
+        take: [rest-after-r4]
     env:
       CHROMIUM: /usr/bin/google-chrome
       REVIEW: tools/character-pipeline/review/char-hpx
