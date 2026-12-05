@@ -1,5 +1,7 @@
 # BGM · 11장 최종 통합 — 2026-10-22
 
+역사적 검수·승인 입력 기록이다. 현재 재생 규칙은 [음향 정본](../topview/WORLD_3D_SOUND_DESIGN_NOTES.ko.md)과 [BGM 목록](../../../assets/bgm/README.md)에 통합했다. 아래 구판 실행·빌드·곡 순서와 부모 착수 지시는 현행 절차가 아니다.
+
 부모 검토용 `integration/bgm-stage11-release-20261022`다. master/Pages는 변경하지 않았다.
 
 ## 입력과 정확한 통합 소스
