@@ -1,7 +1,7 @@
 import {previewFlight} from './flight.mjs';
 import {center} from './terrain.mjs';
 import {direction,steerHeading,preciseTurnRate} from './space.mjs';
-import {strikeVolume,bowPlane} from './body.mjs';
+import {bowPlane} from './body.mjs';
 const flying=u=>!!globalThis.HonroWorld.archetypes[u.honroVariant||u.honroType]?.flying;
 // A playable hero walks 1.5 ground units per native movement unit (15 per HUD point).
 // Keep existing budgets, refunds, reductions and saved fractions in canonical units.

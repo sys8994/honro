@@ -217,9 +217,8 @@ export function worldAimPreview(scene,e,skill,power,charging,paused=false){
     scene.xyzPreview=null;
     return scene.pred=null;
   }
-  const planned=skill.id==='A09'?scene.plannedTurn:null;
-  const targetPower=planned?.power??(charging?power:active.lastPower??power);
-  const angle=planned?.angle??active.angle;
+  const targetPower=charging?power:active.lastPower??power;
+  const angle=active.angle;
   const elevation=e.aimElevation?.(active,skill)?.angle;
   const actorState=b.units.map(u=>[u.id,u.x,u.y,u.h,u.r,u.hp,u.shield,u.dead,u.side,u.airborne,u.groundedByPull,
     u.honroVariant,u.honroType,u.enthrall,u.bound,u.summonKind,u.summonFloating,u.summonXYZ?.z,
@@ -230,10 +229,9 @@ export function worldAimPreview(scene,e,skill,power,charging,paused=false){
   // XY guide would place its XYZ contact on the wrong side of a ledge.
   const key=JSON.stringify([b.shot,b.round,b.active,b.rng,b.sceneVersion,b.wind,b.physics?.revision,b.honroState?.waterfallSight,e.simulationStep,
     actorState,b.fields,b.drafts,b.stakes,b.zones,active.ranks,active.tune,active.equipmentIds,active.equipment,
-    skill.id,angle,elevation,targetPower,planned?.order,e.inspectWorldImpact]);
+    skill.id,angle,elevation,targetPower,e.inspectWorldImpact]);
   if(scene.xyzPreview?.battle!==b||scene.xyzPreview.key!==key){
-    const prediction=planned?.order?e.predictTurn(active,angle,targetPower,planned.order):
-      e.predict(active,skill,angle,targetPower,undefined,true,false,elevation);
+    const prediction=e.predict(active,skill,angle,targetPower,undefined,true,false,elevation);
     scene.xyzPreview={battle:b,key,prediction,power:targetPower,angle,elevation};
   }
   return scene.pred=scene.xyzPreview.prediction;
@@ -292,7 +290,7 @@ export function drawWorldOverlay(scene,e,ui,lens,projection,actors,selected,powe
     const targetPower=charging?power:(active.lastPower??power);
     const origin=e.projectileOrigin(active,skill,active.angle,targetPower);
     const transform=plane(scene,origin.x,origin.y,bowPlane,origin.xyz);
-    if(transform&&selected!=='S05'&&!(selected==='A09'&&scene.plannedTurn)){
+    if(transform&&selected!=='S05'){
       ui.save();ui.transform(...transform);C.drawAimDirection(ui,e,active,skill,targetPower,charging,time,scene.scale);ui.restore();
     }
   }

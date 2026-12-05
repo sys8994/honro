@@ -777,7 +777,7 @@ function bindField(app){
   const stickLabel=stick.querySelector('.stick-mode');
   scene.shakeInput=()=>pointers.size>0||!!miniPointer||!!moveHold||!!(control.x||control.y||control.shift)||
     battle.phase==='aim'&&!!app.engine?.active?.tvPath?.length;
-  scene.aimMode=()=>aim3d?scene.playerCanInput()&&!!(battle.tvMoveLocked||control.shift||app.charging||app.plannedTurn()):
+  scene.aimMode=()=>aim3d?scene.playerCanInput()&&!!(battle.tvMoveLocked||control.shift||app.charging):
     !!(battle.tvMoveLocked||control.shift||app.charging)&&app.canInput();
   let fpsPending=false,fpsFailed=false;
   const mouseAim=()=>aim3d&&app.profile.settings.aim3dPcAim==='fps'&&matchMedia('(any-pointer: fine)').matches;
@@ -937,11 +937,6 @@ function bindField(app){
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   function tap(point,shift,select,touch){
     if(scene.uiBlocked())return;const e=app.engine,u=e.active;
-    if(select&&app.plannedTurn()){
-      const aim=scene.world(point.x,point.y,bowPlane);
-      if(aim)app.pickArrowTurn(aim);
-      return;
-    }
     const aiming=app.canInput()&&(battle.tvMoveLocked||control.shift||shift||app.charging);
     if(aim3d&&aiming&&(touch||scene.artilleryView&&!scene.artilleryBlocked))return;
     if(!touch&&aiming){

@@ -660,10 +660,6 @@ function arrowPrediction(e:Engine,u:Unit,s:Skill,angle:number,power:number,repre
  const points=primary?paths.get(primary.id)||[origin]:[origin],last=points.at(-1)||origin;
  return {...last,unit:(contact as Collision|null)?.unit?.id,terrain:(terminalContact as Collision|null)?.terrain?.id,points,paths:[...paths.values()],time,contacts:waveContacts,apex,turnSamples,turnIndex,terrainTurn:primary?.contacts?.[0],closest:99999};
 }
-/** Preview uses the same integrator, collision routine, restitution and geometry as the live shot. */
-export function plannedArrowPrediction(e:Engine,u:Unit,angle:number,power:number,order:NonNullable<Projectile['turnOrder']>){
- return (e as any).predictTurn?.(u,angle,power,order)??arrowPrediction(e,u,SKILLS.A09,angle,power,true,false,order);
-}
 export function redesignPrediction(e:Engine,u:Unit,s:Skill,angle:number,power:number,representative=false,ignoreUnits=false):SkillPrediction|null{
  if(!s.redesigned)return null;
  if(s.mode==='waveBounce')return arrowPrediction(e,u,s,angle,power,false,ignoreUnits);

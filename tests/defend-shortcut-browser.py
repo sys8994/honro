@@ -1,7 +1,13 @@
 """Real F input must match the defend button and respect combat/UI input gates."""
 import json
+from pathlib import Path
+import sys,subprocess
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"topview/tests"))
 from playwright.sync_api import sync_playwright
-from browser_support import ROOT, launch
+from browser_support import ROOT, browser_path, serve_game
+from ui3a_review import press,hold_departure_skip,settle_rest
+import runpy
+editor_helpers=runpy.run_path(str(ROOT/"topview/tests/cte17-browser.py"))
 
 OUT = ROOT / '_local/reports/defend-shortcut'
 OUT.mkdir(parents=True, exist_ok=True)
@@ -12,30 +18,63 @@ def check(name, ok, detail=None):
     checks.append({'name':name, 'detail':detail})
     print('PASS', name, flush=True)
 
-SETUP = '''()=>{const a=HonroApp;a.frame=()=>{};a.profile.settings.music=false;a.profile.settings.sound=false;a.updateAudio();
- a.launchMap(HONRO_PROJECT,'stage-1',{story:false});a.dialogue=null;a.turnNotice=null;a.close();a.cancelInput();
- const e=a.engine,b=e.b;for(let i=0;i<120;i++)e.stepUnits(HONRO_CORE.STEP);const u=e.active;
- u.hp=Math.floor(u.maxHp*.5);u.focus=0;u.shield=0;window.defendUnit=u.id;
- const cv=document.querySelector('#battlecanvas');cv.tabIndex=0;cv.focus();
- Object.assign(a.scene,{manual:true,x:u.x+220,y:u.y-150,scale:.66});a.updateHUD(true);a.scene.render(e,0,a.selected,.6,false,0);
- return a.canInput();}'''
+# Freeze only the test clock. Restore the same native engine, actor objects and
+# HPX bodies between comparisons; all button/keyboard gates and defend are real.
+SETUP = r'''()=>{const a=HonroApp,e=a.engine,b=e.b,seed=window.defendSeed;
+ a.frame=()=>{};a.profile.settings.music=false;a.profile.settings.sound=false;a.updateAudio();
+ const restored=structuredClone(seed.battle);
+ for(const key of Object.keys(b))delete b[key];Object.assign(b,restored);
+ b.units=seed.units.map((u,i)=>{for(const key of Object.keys(u))delete u[key];return Object.assign(u,restored.units[i]);});
+ for(const u of b.units)e.worldBodies.place(u,seed.feet[u.id],true);
+ a.dialogue=null;a.turnNotice=null;a.done=false;a.close();a.cancelInput();
+ e.worldAttackPlan=null;e.enemyPlanning=undefined;
+ const u=e.active;u.hp=Math.floor(u.maxHp*.5);u.focus=0;u.shield=0;window.defendUnit=u.id;
+ const cv=document.querySelector('#battlecanvas');cv.tabIndex=0;cv.focus();a.updateHUD(true);
+ a.renderBattleFrame(e,0,0,false);return a.canInput();}'''
 STATE = '''()=>{const a=HonroApp,e=a.engine,b=e.b,u=e.unit(window.defendUnit);return {hp:u.hp,focus:u.focus,shield:u.shield,
  shieldUntil:u.shieldUntil,acted:u.acted,phase:b.phase,side:b.side,active:b.active,round:b.round,shot:b.shot,projectiles:b.projectiles.length};}'''
 
-with sync_playwright() as pw:
-    browser = launch(pw)
-    for shell, filename in [('Game','HONRO.html'),('Playtest','HONRO_WORKSHOP.html')]:
+with serve_game() as host, sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=browser_path(),headless=True,args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
+    for shell in (['CTE Playtest'] if '--editor-only' in sys.argv else ['Game','CTE Playtest']):
         owner = browser.new_page(viewport={'width':1440,'height':900})
         owner.on('pageerror', lambda e: errors.append(str(e)))
-        owner.goto((ROOT/filename).as_uri())
-        if shell == 'Playtest':
-            owner.wait_for_function('window.HonroWorkshopAPI?.getRuntime()?.scene')
-            owner.click('[data-tab="play"]')
-            owner.wait_for_function('HonroWorkshopAPI.getPlayApp()?.engine')
-            page = owner.frames[1]
+        owner.on('response',lambda response:errors.append(str(response.status)+' '+response.url) if response.status>=400 else None)
+        if shell=='CTE Playtest':
+            ed=editor_helpers['Editor'](owner,host)
+            # A flat two-actor field isolates the input contract from the lab's
+            # unrelated falling/flying targets. Import and F5 compilation are real.
+            source=OUT/'controls.hmap.json'
+            subprocess.run(['node','--input-type=module','-e',
+              "import {createMap} from './topview/editor/terrain-edit.mjs';import fs from 'node:fs';"
+              "const m=createMap({id:'controls',width:20,height:20,cellMeters:1.6});"
+              "m.entities=[{id:'player',kind:'unit',asset:'seolo',team:'player',surfaceId:m.terrain.surfaceId,radius:21/112.5,x:8,y:12},"
+              "{id:'enemy',kind:'unit',asset:'hound',team:'enemy',surfaceId:m.terrain.surfaceId,radius:32/112.5,x:12,y:12}];"
+              "fs.writeFileSync(process.argv[1],JSON.stringify(m));",str(source)],cwd=ROOT,check=True)
+            ed.import_map(source)
+            try:
+                _,page=editor_helpers['open_battle'](ed)
+            except Exception:
+                print(json.dumps({'editor':owner.locator('body').inner_text()[-1800:],'frames':[{ 'url':f.url,'text':f.locator('body').inner_text()[-1000:]} for f in owner.frames],'errors':errors},ensure_ascii=False),flush=True)
+                raise
         else:
-            page = owner
-            page.wait_for_function('window.HonroApp && window.HONRO_PROJECT')
+            page=owner
+            page.goto(host+'/',wait_until='domcontentloaded',timeout=90000)
+            page.wait_for_function("window.HonroApp?.screen==='title'",timeout=90000)
+            press(page,'.title-actions [data-action=rest]')
+            for _ in range(70):
+                if page.evaluate("HonroApp.screen==='rest'"):break
+                page.keyboard.press('Space');page.wait_for_timeout(350)
+            settle_rest(page)
+            press(page,'.rest-world-object[data-rest-object=departure] [data-action=journey-enter]')
+            hold_departure_skip(page)
+            page.wait_for_function('HonroApp.scene?.worldStats?.frame>=2',timeout=90000)
+            for _ in range(18):
+                if not page.evaluate('!!HonroApp.dialogue'):break
+                press(page,'[data-action=dialogue-next]:visible:enabled,.ui1-cinematic-actions button:visible:enabled')
+            page.wait_for_function('HonroApp.canInput()',timeout=90000)
+        page.evaluate('''()=>{const a=HonroApp,e=a.engine;a.frame=()=>{};
+          window.defendSeed={battle:structuredClone(e.b),units:e.b.units.slice(),feet:Object.fromEntries(e.b.units.map(u=>[u.id,e.actorWorld(u)]))};}''')
 
         def reset():
             assert page.evaluate(SETUP), shell+' setup must allow a real action'
@@ -48,9 +87,9 @@ with sync_playwright() as pw:
         reset()
         owner.keyboard.press('f')
         check(shell+': F has the same combat outcome as clicking defend',page.evaluate(STATE)==button,page.evaluate(STATE))
-        page.evaluate('HonroApp.scene.render(HonroApp.engine,0,HonroApp.selected,.6,false,0)')
-        page.locator('#battlecanvas').screenshot(path=str(OUT/(shell+'-defend.png')))
-        ended = page.evaluate('''()=>{const e=HonroApp.engine;for(let i=0;i<120&&e.b.phase==='review';i++)e.tick(HONRO_CORE.STEP);
+        page.evaluate('HonroApp.renderBattleFrame(HonroApp.engine,0,0,false)')
+        page.locator('#battlecanvas').screenshot(path=str(OUT/(shell.replace(' ','-')+'-defend.png')))
+        ended = page.evaluate('''()=>{const e=HonroApp.engine;for(let i=0;i<120&&e.b.phase==='review';i++)e.tick(e.simulationStep);
           return{acted:e.unit(window.defendUnit).acted,phase:e.b.phase,canInput:HonroApp.canInput()};}''')
         check(shell+': the normal review advances and ends this character action',ended['acted'] and ended['phase']!='review',ended)
 

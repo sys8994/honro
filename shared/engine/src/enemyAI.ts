@@ -535,7 +535,6 @@ export function* planEnemyLuresSteps(e:Engine):Generator<void,boolean,unknown>{
  for(const {u,plan} of plans){u.lureRound=e.b.round;if(plan){u.aiMove=plan;u.intent=plan.intent;}}
  return plans.some(v=>!!v.plan);
 }
-export function planEnemyMove(e:Engine,u:Unit,target:Unit){return finishPlanning(planEnemyMoveSteps(e,u,target));}
 export function* planEnemyMoveSteps(e:Engine,u:Unit,target:Unit,attackFailed=false):Generator<void,AIMovePlan|undefined,unknown>{
  const lure=lureStakeFor(e,u);if(lure)return yield* planLuredMove(e,u,target,lure);
  if(flyingEnemy(u))return yield* planFlight(e,u,target,attackFailed);
@@ -602,15 +601,6 @@ export function advanceEnemyMove(e:Engine,u:Unit,dt:number){
  if(dir&&!e.walk(u,dir,dt)&&!u.jumping){if(next.jump&&!plan.jumping&&e.jump(u))plan.jumping=true;else{stop();return;}}
  if(plan.stalled>.55&&!u.jumping)stop();
 }
-export function friendlyFireRisk(e:Engine,u:Unit,skill:Skill,angle:number,power:number,allowedTargetId?:string){
- const hit=e.predict(u,skill,angle,power,undefined,false),blast=e.effective(skill,u).radius;let risk=0;
- if(hit.unit){const unit=e.unit(hit.unit);if(unit?.side===u.side&&unit.id!==allowedTargetId)risk+=3;}
- for(const f of e.actors(u.side)){if(f.id===u.id||f.id===allowedTargetId)continue;const d=Math.hypot(hit.x-f.x,hit.y-(f.y-f.h*.5));if(d<Math.max(28,blast+f.r))risk+=blast>0?2:1;}
- // Direct allies between shooter and impact are especially dangerous even for tiny projectiles.
- const dx=hit.x-u.x,dy=hit.y-(u.y-u.h*.55),len2=dx*dx+dy*dy||1;
- for(const f of e.actors(u.side)){if(f.id===u.id||f.id===allowedTargetId)continue;const fx=f.x-u.x,fy=(f.y-f.h*.5)-(u.y-u.h*.55),t=clamp((fx*dx+fy*dy)/len2,0,1);if(t<=.04||t>=.96)continue;const d=Math.hypot(u.x+dx*t-f.x,(u.y-u.h*.55)+dy*t-(f.y-f.h*.5));if(d<f.r+16)risk+=2;}
- return risk;
-}
 
 export function shotViable(e:Engine,u:Unit,skill:Skill,target:Unit,angle:number,power:number,allowedTargetId?:string,prediction?:ReturnType<Engine['predict']>){
  const hit=prediction??e.predict(u,skill,angle,power,undefined,false),eff=e.effective(skill,u),allow=Math.max(85,eff.radius+target.r+55);
@@ -624,8 +614,6 @@ export function shotViable(e:Engine,u:Unit,skill:Skill,target:Unit,angle:number,
  if(allyRisk>0)return {ok:false,reason:'friendly',hit,miss,risk:allyRisk,...value};
  return {ok:false,reason:'range',hit,miss,risk:allyRisk,...value};
 }
-
-export function chooseEnemyShot(e:Engine,u:Unit,target:Unit,skills:Skill[]){return finishPlanning(chooseEnemyShotSteps(e,u,target,skills));}
 export function* chooseEnemyShotSteps(e:Engine,u:Unit,target:Unit,skills:Skill[]):Generator<void,{skill:Skill;aim:{angle:number;power:number;score:number}},unknown>{
  // Scripted bosses retain telegraphed cadence, mobile enemies compare affordable attacks.
  if(u.boss===6||u.boss===5){const id=u.boss===6?(e.b.round%3===0?'M06':'M07'):(e.b.round%2===0?'S06':'S01'),skill=skills.find(s=>s.id===id)||skills[0];return {skill,aim:yield* e.searchShot(u,skill,target)};}

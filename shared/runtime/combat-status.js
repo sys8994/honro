@@ -194,7 +194,7 @@ function reason(e,u,skill){
  return '이동·발사 가능';
 }
 function refresh(app,u){
- const b=app.engine.b,states=entries(b,u),turn=app.plannedTurn(),why=turn?(turn.order?'전로시 · 발사해 지정한 경로로 사격':turn.anchor?'전로시 · 화살을 보낼 방향 선택':'전로시 · 첫 궤적 위에서 선회점 선택'):reason(app.engine,u,G.HONRO_CORE.SKILLS[app.selected]),el=document.getElementById('combat-status'),esc=G.HONRO_CORE.escapeHTML;
+ const b=app.engine.b,states=entries(b,u),why=reason(app.engine,u,G.HONRO_CORE.SKILLS[app.selected]),el=document.getElementById('combat-status'),esc=G.HONRO_CORE.escapeHTML;
  if(el){
   const sig=JSON.stringify([u.id,states,why]);
   if(el.dataset.sig!==sig){

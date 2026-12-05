@@ -133,11 +133,3 @@ export function characterScore(v:CharacterScoreInput){
  const ehp=v.hp/Math.max(.2,1-v.armor);
  return ehp*.055+v.mp*.20+v.attack*24+v.move*.020+v.speed*.055+v.regen*.7;
 }
-export function characterBalanceScore(cls:ClassId,v:CharacterScoreInput){
- const chassis=characterScore(v);
- // Range/position risk is deliberately separated from raw HP/armor. Knight pays the largest exposure tax; archer receives the largest reach credit.
- const role={mage:1.03,archer:1.08,knight:.885,occultist:.93} as Record<ClassId,number>;
- return chassis*role[cls];
-}
-export function classRoleTarget(cls:ClassId){return 260;}
-export function balanceRows(){return Object.values(SKILLS).filter(s=>!s.passive).map(s=>({id:s.id,cls:s.cls,name:s.name,...skillScoreBreakdown(s)}));}
