@@ -213,7 +213,7 @@ product.beginRestDeparture=(app,id,kind,commit)=>{
   return true;
 };
 installRiverStory();
-installSpatialPreviews(G,product,()=>loadField(1,previewVersion));
+installSpatialPreviews(G,()=>loadField(1,previewVersion));
 // World art is mounted by the native entry controller on demand.
 product.controls={x:0,y:0};
 // Save and skill formulas retain their native precision. HUD points use tenths.
