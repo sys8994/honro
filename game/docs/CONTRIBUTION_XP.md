@@ -44,18 +44,9 @@ At reunion, each hero is compared using the budget-weighted mean of their relati
 
 ## Validation and remaining scope
 
-Focused headless tests:
+The finite ledger and goal provenance retain current focused inputs in `tests/contribution-xp-ledger.mjs`, `tests/objective-contribution-invariants.mjs` and `tests/objective-wave-provenance.mjs`. Run the affected production rules and the actual Full 3D battle/export/Continue/retry path for damage, healing, support, level-up and once-only settlement. Raw saves are read and cloned rather than modified.
 
-- tests/support-xp-balance.mjs: before/after damage and support cases, zero evidence, neutral shares, partial-paid v4 upgrade, repeated load and completed-stage preservation
-- tests/contribution-xp-ledger.mjs: proportional allocation, deterministic integer remainder, finite support, unknown/system share and MAX_LEVEL
-- tests/contribution-xp-engine.mjs: actual damage/healing/shields/weakness/manifestation/recursive effects/stun/missile removal/summon death/retry
-- tests/contribution-xp-healing-boundaries.mjs: actual App defense, NPC healer, authored rest, camp, mission rest and checkpoint HP restoration
-- tests/contribution-xp-app.mjs: real App export/import, Continue, retry and once-only completion through DOM/storage doubles
-- tests/contribution-xp-migration.mjs: policy migration, frozen budget, split reunion, joins, interrupted snapshots and read-only real stage16 save
-- tests/objective-contribution-invariants.mjs, objective-contribution-runtime.mjs and objective-wave-provenance.mjs: effective goal evidence, neutral shares, all30 goal-kind inventory and real repeated-wave producers
-- tests/act3-growth.mjs explicitly preserves the historical v3 migration/reward-curve contract; it no longer claims shared XP is the new policy.
-
-These are production-function fixtures, not a claim of full normal-resource campaign play or browser verification. The original stage16 save is only read and cloned. Actual deployment/browser verification belongs to final integration.
+The old runtimeParts/Workshop-specific engine/App migration harness was retired with that executable system. Its original cases and limits are [fixed historical evidence](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/game/docs/CONTRIBUTION_XP.md#validation-and-remaining-scope). The valid contracts above remain required in the current system. A fixture or direct state injection never proves a normal-resource playthrough, real touch hardware, or browser persistence. Actual deployment and browser checks are separate.
 
 First-release limitations: speculative slow/push/movement-caused avoidance, mana supplied then consumed much later, generalized cleanse-to-future-action causality, reflection chains, and future revive skills do not receive guessed cast-count points. Explicit gate-to-goal movement and real blocked projectiles are covered. Stable support envelopes intentionally do not reward repeated identical dangers in an unchanged enemy-HP band. The30-chapter inventory is broader than the representative actual goal-flow fixtures; normal continuous campaign validation remains separate.
 

@@ -5,6 +5,8 @@ import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 const g=vm.createContext({console,structuredClone});
 g.HONRO_CORE={};g.HonroWorld={top(){return 0;}};g.HonroObjectives={state(){return {complete:false};}};g.HonroEncounters={pending(){return false;},update(){}};
+g.HonroQuestTargets={records:b=>b.honroQuestTargets??[]};
+vm.runInContext(await readFile('shared/runtime/sodan-withdrawal.js','utf8'),g);
 vm.runInContext(await readFile('shared/runtime/mission.js','utf8'),g);
 function fixture(stage){const heroes=[{id:'hero',side:0,cls:'archer',x:0,y:0,hp:100}],b={honroStage:stage,honroState:{flags:{}},units:[...heroes],honroMarkers:[],terrain:[],projectiles:[],round:1,teamEnds:[0,0],side:0,phase:'transition',width:2000,height:1000},e={b,unit(id){return b.units.find(u=>u.id===id);},alive(){return[];},heroesAlive(){return heroes;},settleBusy(){return false;},fx(){}};return {b,e,app:{engine:e,stage:{id:stage,objective:stage===4?'defend':'sodan'},actorBoundary:true,event(){},checkMission(){return false;},sayLines(){}}};}
 {
@@ -13,5 +15,10 @@ function fixture(stage){const heroes=[{id:'hero',side:0,cls:'archer',x:0,y:0,hp:
 }
 {
  const {b,app}=fixture(4),calls=[];b.honroMarkers=[{id:'grove',type:'hauntHabitat',kind:'hound',x:1000,y:0,label:'grove'}];g.HonroAllies={execute(app,action){calls.push(structuredClone(action));return calls.length!==1;}};
- g.HonroMission.tick(app,0);b.round++;g.HonroMission.tick(app,0);assert.deepEqual(calls.map(a=>a.contributionSource),['habitat:defend:0','habitat:defend:0','habitat:defend:1']);assert(calls.every(a=>a.source==='grove'));assert.equal(b.honroState.habitatContributionWave,2);console.log('PASS Failed habitat placement keeps its wave ID; successful new waves advance one stable index');
+ app.engine.combatEnemies=()=>[];
+ g.HonroMission.tick(app,0); // The current warning precedes the spawn by one actor action.
+ b.honroState.actorTurnSerial=1;g.HonroMission.tick(app,0);
+ b.round++;g.HonroMission.tick(app,0);
+ b.honroState.actorTurnSerial=2;g.HonroMission.tick(app,0);
+ assert.deepEqual(calls.map(a=>a.contributionSource),['habitat:defend:0','habitat:defend:0','habitat:defend:1']);assert(calls.every(a=>a.source==='grove'));assert.equal(b.honroState.habitatContributionWave,2);console.log('PASS Failed habitat placement keeps its wave ID; successful new waves advance one stable index');
 }

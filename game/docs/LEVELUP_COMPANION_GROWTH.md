@@ -54,12 +54,10 @@
 
 `joinLevel(stage)`는 역사적 보상 앵커 및 NPC 전투 보정 전용으로 그대로 유지했다. `partyJoinLevel(profile, cls, battle)`이 영구 신규 동행의 별도 정책이다. 따라서 모든 장의 보상 총량과 NPC용 담허/휘겸 전투 레벨은 변하지 않는다.
 
-## 집중 확인
+## 구현 대조와 검증
 
-- `npm --prefix game run typecheck`
-- `node tests/levelup-companion-growth.mjs` (12개: 전투/클리어 v3/v4, 다중 상승, 사망, 상한, 회복 기여, 신규/기존 합류·로드·SP/스킬, 30장 예산 고정)
-- `node tests/contribution-xp-engine.mjs` (20개), `node tests/contribution-xp-migration.mjs` (7개), `node tests/feedback-report-recovery.mjs` (저장·복구·보고서·정산 5개)
-- `npm run build`; `node tests/web-split.mjs`
-- `python tests/levelup-companion-growth-browser.py`: 실제 로컬 Chromium 1440×960 / 390×844. 의도적으로 주입한 XP/단일 처치 진단 상태이며 정상 캠페인 완주를 주장하지 않는다. 입력 유지·실제 Canvas 문구·단일 다중 상승 표시·전회복·소멸·실제 새로고침/Continue에서 중복 회복/연출 없음. `_local/reports/levelup-companion-growth/`에 PNG와 JSON.
+수치/랭크는 `shared/engine/src/progression.ts`, 합류·정산은 `shared/runtime/progression.js`, 저장 이행은 `profile-store.js`, 표시 사건은 `combat-feedback.js` 및 실제 3D overlay를 대조한다. 기존 v3/v4·다중 상승·사망/상한·합류/로드·SP·예산 고정의 수락 조건을 유지한다. 미구현 표시/동작은 설계에서 삭제하지 않고 차이를 기록한다.
 
-전체 30장 봇·장시간 완주·실기기 터치는 수행하지 않는다. 공개 Pages UI 접근과 GitHub Pages 작업 성공은 구분해 최종 보고한다.
+현재 원장/목표의 집중 입력은 `tests/contribution-xp-ledger.mjs`, `tests/objective-contribution-invariants.mjs`, `tests/objective-wave-provenance.mjs`다. 실제 앱의 XP/HP·새로고침·Continue·중복 회복/연출은 정식 3D 전투에서 따로 확인한다. 주입 XP·단일 처치 진단은 정상 자원 캠페인 완주와 구별하고 실기기 여부를 보고한다.
+
+구형 runtimeParts/Workshop에 종속된 통합 harness와 브라우저 명령은 퇴역했다. [기존 검수의 입력·조건과 한계](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/game/docs/LEVELUP_COMPANION_GROWTH.md#집중-확인)는 Git에서 복구하며 퇴역 harness를 현재 전체 게임 검증으로 사용하지 않는다.
