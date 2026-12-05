@@ -6,6 +6,7 @@
 
 - `game/engine/build.mjs`는 공개 코어와 실제 require 그래프의 TypeScript 모듈만 팩토리로 포함한다. `Engine`의 공유 규칙을 `spatialEngine`과 `WorldCombatEngine`이 연결하고 HPX가 실제 물리 상태를 소유한다. 별도의 횡스크롤/평면 전장 솔버는 출고 경로가 아니다.
 - `shared/build.mjs`는 현행 캠페인 model/author의 순서를 제공한다. `topview/build.mjs`는 소스 그룹, 코어, 실제 서사 카탈로그, 정식 HTML과 CTE 패킷을 만든다. 보존한 `web/` 패킷의 공통 데이터·메뉴·음향·초상·라이브러리는 기존 등록 순서로 사용한다.
+- 스타일도 `topview/build.mjs`가 `game/src/`와 두 vendor CSS의 실제 원천을 읽어 기존 순서의 `web/styles/` 해시 자산을 갱신한다. `fonts.css`의 subset은 원본 바이트를 재사용해 `web/fonts/`의 같은 내용 주소로 연결한다. `title-runtime.css`는 공통 타이틀 바탕이며 `title.css`는 inline DSS 보정이다. 첫 화면은 바탕+보정을, 전체 CSS는 기존 바탕만 사용해 두 활성 cascade와 실제 배치를 보존한다. 공통 원천을 중복 작성하지 않는다. 스타일이 바뀌면 기존 발행·중간 빌드 보존 규칙으로 이전 파일을 기록하고 기존 만료 도구로 정리한다. 빌드 자체를 성공 발행으로 등록하지 않는다.
 - `topview/editable/cte/act1-*/final.hmap.json`과 `campaign.json`이 1막의 공식 지도와 사건 배치 원천이다. 전장은 `topview/src/cte/`와 같은 compiler·HPX·3D 장면을 사용한다. 지도 저장 규격은 [HMAP](MAP_SCHEMA.md), 설계·저작은 [지도 SOP](game/docs/topview/WORLD_3D_MAP_DRAFT_SOP.ko.md)를 따른다.
 - 구형 Project v6는 캠페인의 배우·스토리·임무와 저장 이행에 쓰이는 내부 콘텐츠 원천이다. `shared/map/{schema,geometry,compiler,units}.js` 및 terrain-domain/bounds는 해당 소비자가 존재한다. 현재 CTE 저작에 옛 픽셀 지형/좌표를 적용하지 않는다.
 

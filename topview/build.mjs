@@ -7,6 +7,7 @@ import {buildCore} from '../game/engine/build.mjs';
 import {modelFiles,projectAuthors} from '../shared/build.mjs';
 import {packJson,unpackJson} from '../shared/json-pool.mjs';
 import {writeGenerated} from '../shared/write-generated.mjs';
+import {planWebAssetRetention,validateAsset} from '../shared/web-retention.mjs';
 import {compileCampaignStills} from '../shared/campaign-stills/build.mjs';
 import {minify} from 'terser';
 import sharp from 'sharp';
@@ -25,6 +26,67 @@ async function emit(name, source,extension='mjs') {
   const filename = name + '.' + hash + '.' + extension;
   await writeGenerated(path.join(out,filename),source);
   return 'topview/generated/' + filename;
+}
+
+// The retired Game/Workshop builder also owned these live styles. Keep their
+// source order and immutable URLs in the normal 3D build, including font subsets.
+export async function refreshGameStyles(previous) {
+  const sources=['game/vendor/ui/arcfall-layout.css','game/vendor/style.css',
+    ...['hud','presentation','controls','unit-info','training','guide','skill-presentation','journey','title','fonts',
+      'act3-void','act-endings','skill-icons','clear-report','equipment','game-interface','ux-polish'].map(n=>`game/src/${n}.css`)];
+  const assets=new Map(),fonts=new Map();
+  for(const file of previous.files)if(file.path.startsWith('web/fonts/')){validateAsset(file);fonts.set(file.sha256,file.path);}
+  async function asset(folder,name,extension,body) {
+    const bytes=Buffer.isBuffer(body)?body:Buffer.from(body),sha256=createHash('sha256').update(bytes).digest('hex');
+    const stem=name.replace(/[^a-zA-Z0-9_-]+/g,'-');
+    const file=folder==='fonts'&&fonts.get(sha256)||`web/${folder}/${stem}.${sha256.slice(0,16)}.${extension}`;
+    assets.set(file,{bytes,record:{path:file,bytes:bytes.length,sha256}});
+    if(folder==='fonts')fonts.set(sha256,file);
+    return file;
+  }
+  const styles=[];
+  for(const source of sources){
+    // The current first paint and post-load title have different rule sets.
+    // Preserve both cascades; title.css remains the critical inline source.
+    const input=source==='game/src/title.css'?'game/src/title-runtime.css':source;
+    let css=(await read(input)).replace(/\r\n/g,'\n');
+    if(source==='game/src/fonts.css'){
+      const refs=[...new Set([...css.matchAll(/url\("(\.\.\/\.\.\/shared\/assets\/fonts\/[^"]+)"\)/g)].map(m=>m[1]))];
+      for(const ref of refs){
+        const file=path.posix.normalize(path.posix.join('game/src',ref));
+        if(!file.startsWith('shared/assets/fonts/')||!file.endsWith('.woff2'))throw Error('Unsupported font source '+ref);
+        const target=await asset('fonts',path.posix.basename(file,'.woff2'),'woff2',await fs.readFile(path.join(root,file)));
+        css=css.replaceAll(ref,path.posix.relative('web/styles',target));
+      }
+    }
+    styles.push(await asset('styles',source.replace(/\.css$/,''),'css',css));
+  }
+  // Do not overwrite a content-addressed path if the working copy was altered.
+  for(const [file,{bytes}]of assets){
+    const existing=await fs.readFile(path.join(root,file)).catch(e=>{if(e.code!=='ENOENT')throw e;});
+    if(existing&&!existing.equals(bytes))throw Error('Immutable style asset changed: '+file);
+  }
+  for(const [file,{bytes}]of assets){
+    await fs.mkdir(path.dirname(path.join(root,file)),{recursive:true});
+    await writeGenerated(path.join(root,file),bytes);
+  }
+  const old=new Map(previous.files.map(f=>[f.path,f]));
+  if(JSON.stringify(styles)===JSON.stringify(previous.styles)&&[...assets.values()].every(({record:f})=>old.get(f.path)?.sha256===f.sha256))
+    return {manifest:previous,changed:false};
+  const replaced=new Set(previous.styles);
+  for(const file of previous.styles){
+    const css=await read(file);
+    for(const [,ref]of css.matchAll(/url\(["']?([^\s"')]+)["']?\)/g)){
+      const target=path.posix.normalize(path.posix.join(path.posix.dirname(file),ref));
+      if(target.startsWith('web/fonts/'))replaced.add(target);
+    }
+  }
+  const files=[...previous.files.filter(f=>!replaced.has(f.path)),...[...assets.values()].map(f=>f.record)];
+  const retention=planWebAssetRetention(previous,files);
+  const manifest={...previous,styles,files,previousGenerations:retention.previousGenerations,
+    previousFiles:[...new Map([...retention.previousFiles,...retention.obsoleteFiles].map(f=>[f.path,f])).values()]};
+  await writeGenerated(path.join(root,'web/manifest.json'),JSON.stringify(manifest,null,2)+'\n');
+  return {manifest,changed:true};
 }
 // The first paint and the running app share the title template and wordmark.
 async function titleShell(manifest, base, editorPlaytest=false, dssPacket) {
@@ -46,7 +108,7 @@ async function titleShell(manifest, base, editorPlaytest=false, dssPacket) {
   const initialLinks=editorPlaytest?'<link rel="stylesheet" href="topview/style.css">'
     :`<link rel="preload" as="fetch" href="${dssPacket}" crossorigin><link rel="modulepreload" href="topview/src/dss-player.mjs">`;
   return `<!doctype html>
-<html lang="ko" ${entry}><head><meta charset="utf-8"><base href="${base}"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101b20"><title>혼로 · HONRO</title><link rel="icon" href="data:,"><style>${await read('game/src/title.css')}</style>${preloads}${initialLinks}</head>${body}<script>${await read('shared/runtime/startup-shell.js')}</script><script type="module" src="topview/src/boot.mjs"></script></body></html>
+<html lang="ko" ${entry}><head><meta charset="utf-8"><base href="${base}"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101b20"><title>혼로 · HONRO</title><link rel="icon" href="data:,"><style>${await read('game/src/title-runtime.css')}${await read('game/src/title.css')}</style>${preloads}${initialLinks}</head>${body}<script>${await read('shared/runtime/startup-shell.js')}</script><script type="module" src="topview/src/boot.mjs"></script></body></html>
 `;
 }
 export async function buildTopview() {
@@ -61,7 +123,7 @@ export async function buildTopview() {
 // UI and runtime packages consume the already built terrain and web manifest.
 export async function buildTopviewRuntime() {
   await fs.mkdir(out, {recursive:true});
-  const manifest = JSON.parse(await read('web/manifest.json'));
+  const {manifest,changed:stylesChanged}=await refreshGameStyles(JSON.parse(await read('web/manifest.json')));
   const core = await emit('core', (await minify(await buildCore({topview:true}), {compress:false,mangle:false})).code);
   const loader = await emit('campaign-loader', (await read('shared/web-loader.js')).replace('/* JSON_POOL_DECODER */',unpackJson.toString()));
   const nativeProject=JSON.parse(await read(manifest.project));
@@ -188,6 +250,7 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${projec
   // Only attested publication dates consume protected release slots. Unpublished
   // outputs from the preceding build can expire without refreshing those dates.
   execFileSync(process.execPath,[path.join(root,'tools/release/retain-published-web.mjs'),'--native','--recorded','--prune'],{cwd:root,stdio:'inherit'});
+  if(stylesChanged)execFileSync(process.execPath,[path.join(root,'tools/release/retain-published-web.mjs'),'--recorded','--prune'],{cwd:root,stdio:'inherit'});
   console.log('Topview chapter ready, '+modules.length+' native/adapter modules');
   return publicHtml;
 }
