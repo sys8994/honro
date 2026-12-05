@@ -6,7 +6,7 @@
 
 > **HPX-native 제작 원칙 (2026-12-05):** 모든 신규/개선 인물·NPC·몬스터·소환·전투 물체는 저작 시작부터 §16~18 및 최신 HPX-M 계약을 적용한다. [전체 캠페인 제작계획](WORLD_3D_CHARACTER_ROLLOUT_PLAN.ko.md)의 등급·단계별 범위를 사용하되 확대 구현은 별도 위임한다.
 
-> **자가개선 V3.2 / HPX 필수 호환 (2026-12-05):** [스킬](../../../.agents/skills/honro-character-refinement/SKILL.md), [형상 피팅](../../../.agents/skills/honro-character-refinement/references/SHAPE_FITTING.ko.md), [모션 레퍼런스](../../../.agents/skills/honro-character-refinement/references/MOTION_REFERENCE.ko.md), §15~16을 정본으로 사용한다. 승인 원화/실제 동작 레퍼런스와 현재 결과 직접 절대평가, 무료 공개 모션 우선, 자연스러운 자세 기반 소켓과 실제 HPX 상태 기반 모션을 필수로 한다. [CHAR-HPX 실행계획](WORLD_3D_CHARACTER_HPX_PLAN.ko.md)의 설오 목 꺾임/자세 합성/물리 모션 통합은 [결과보고서](WORLD_3D_CHARACTER_HPX_REPORT.ko.md)의 출고 범위를 계승한다. V3.1 궁술 출고의 기술 성과를 계승한다. 구판 고정 발사점·A/B 후보 경쟁·legacy 물리 플래그 단독 사용을 대체한다.
+> **자가개선 V3.2 / HPX 필수 호환 (2026-12-05):** [스킬](../../../.agents/skills/honro-character-refinement/SKILL.md), [형상 피팅](../../../.agents/skills/honro-character-refinement/references/SHAPE_FITTING.ko.md), [모션 레퍼런스](../../../.agents/skills/honro-character-refinement/references/MOTION_REFERENCE.ko.md), §15~16을 정본으로 사용한다. 승인 원화/실제 동작 레퍼런스와 현재 결과 직접 절대평가, 무료 공개 모션 우선, 자연스러운 자세 기반 소켓과 실제 HPX 상태 기반 모션을 필수로 한다. [CHAR-HPX 실행계획](https://github.com/sys8994/honro/blob/dfe391b1da2ee1651ea3f74844f3c9b3a1d68acf/game/docs/topview/WORLD_3D_CHARACTER_HPX_PLAN.ko.md)의 설오 목 꺾임/자세 합성/물리 모션 통합은 [결과보고서](WORLD_3D_CHARACTER_HPX_REPORT.ko.md)의 출고 범위를 계승한다. V3.1 궁술 출고의 기술 성과를 계승한다. 구판 고정 발사점·A/B 후보 경쟁·legacy 물리 플래그 단독 사용을 대체한다.
 
 > **CHAR-Q2 후속 실행(2026-12-04):** 설오 1차 적용 이후의 신규 인체 경쟁 평가·원화 피팅·복식/헤어/얼굴 재조형·보행/전신 궁술 개선은 [CHAR-Q2 실행계획](WORLD_3D_CHARACTER_Q2_PLAN.ko.md)을 따른다. P0 구현·배포 후의 잔여 보완과 P1(Q2-06~08) 후속 범위는 실행계획 §9를 따른다. 생성형 AI 독립 실험과 다른 인물 교체는 별도 위임 대상이다. 본 SOP는 공통 제작·권리·검수 계약으로 유지한다.
 
@@ -427,7 +427,7 @@ UAL2 `Sword_Dash_RM`, `Sword_Regular_*`, `NinjaJump_*`는 후보 재료다. 원�
 
 ## 16. HPX 필수 호환 및 물리 기반 자세 합성 (V3.2, 2026-12-05)
 
-[HPX 물리 정본](WORLD_3D_HPX_PLAN.ko.md)은 실제 위치·속도·접촉·충돌·피해·턴·저장의 정본이다. 캐릭터 제작은 이 정본을 소비하는 표현과 자연스러운 인체/장비 소켓을 책임진다. **앞으로 신규/전면 개선하는 모든 인물 3D 모델은 실제 HPX 호환을 필수 출고 조건으로 한다.** 다른 체형의 물리 배우는 해당 이동 방식에 맞춰 같은 원칙을 적용한다. 물리 엔진이 갱신 중이면 최신 실제 인터페이스 및 승인된 물리 계약을 따라간다. [CHAR-HPX 실행계획](WORLD_3D_CHARACTER_HPX_PLAN.ko.md)은 설오와 공통 구동 코드의 첫 통합 작업이며 다음 인물 제작의 완료 판정 기준을 검증한다.
+[HPX 물리 정본](WORLD_3D_HPX_PLAN.ko.md)은 실제 위치·속도·접촉·충돌·피해·턴·저장의 정본이다. 캐릭터 제작은 이 정본을 소비하는 표현과 자연스러운 인체/장비 소켓을 책임진다. **앞으로 신규/전면 개선하는 모든 인물 3D 모델은 실제 HPX 호환을 필수 출고 조건으로 한다.** 다른 체형의 물리 배우는 해당 이동 방식에 맞춰 같은 원칙을 적용한다. 물리 엔진이 갱신 중이면 최신 실제 인터페이스 및 승인된 물리 계약을 따라간다. [CHAR-HPX 실행계획](https://github.com/sys8994/honro/blob/dfe391b1da2ee1651ea3f74844f3c9b3a1d68acf/game/docs/topview/WORLD_3D_CHARACTER_HPX_PLAN.ko.md)은 설오와 공통 구동 코드의 첫 통합 작업이며 다음 인물 제작의 완료 판정 기준을 검증한다.
 
 ### 16.1 저작 원천·장비·물리 형상
 
@@ -447,17 +447,20 @@ UAL2 `Sword_Dash_RM`, `Sword_Regular_*`, `NinjaJump_*`는 후보 재료다. 원�
 
 ### 16.3 자세 합성과 회귀 Gate
 
-기본 포즈/transition과 추가 IK·시선·대화·앉기·장비 보정의 소유권과 적용/해제 순서를 명확히 한다. 같은 입력·시점·상태의 반복 평가는 누적되지 않아야 한다. AnimationMixer가 항상 외부 변경을 덮는다고 가정하지 않으며 sparse TRS의 복구 의미를 지킨다. 동일 phase 1,000회 및 15/30/60Hz 비교, 실제 대화·휴식·출정·이동·조준/취소·점프/착지·피격/사망·카메라 이탈/복귀·저장 재개 등 상태 경계를 검사한다. 정상적인 시간 변화와 이전 프레임의 상태 누출을 구분한다. 목/관절이 비정상적으로 꺾이거나 지지면 없이 보행하는 장면은 기술 테스트와 무관하게 불합격이다.
+`character-motion.mjs`와 `world3d-actors.mjs`에서 기본 클립·phase·전환을 지정하고, 추가 IK·시선·대화·착석·장비와 01의 Low Ready를 실제 현재 포즈에 합성한다. 전환에 필요한 이전 표시 자세는 기준 포즈를 덮지 않는 snapshot으로 유지한다. 이전 프레임의 변경은 적용 역순으로 복구하거나 동등한 기준 자세를 재구성한다. sparse TRS에서 mixer가 모든 변환을 새로 쓰리라 가정하지 않고 실제 샘플을 복구한다. 모델·클립·가시성 경계에서 기준을 갱신하며 V4의 주막 상체/활과 HPX의 하체 상태를 함께 확인한다.
+
+같은 phase와 입력에서 1회 및 1,000회 합성이 일치해야 한다. 15/30/60Hz와 반복 대화·시선·앉기·기립, foot contact, 무기 소유, culling·복귀, pause·스킵·재개를 실제 GLB로 비교한다. 목이 꺾이거나 접지 없이 걷는 장면은 같은 입력에서 실제 목·머리·상체의 local 변환과 발 지지면을 대조한다. 실제 문제가 없는 클립과 모델을 공용 런타임 수정을 이유로 다시 제작하지 않는다.
+
 
 실제 HPX 상태 trace + 현재 결과의 정상 속도 영상 + 독립 레퍼런스 절대평가 + 관련 기술/저장 회귀를 확보한다. 미끄러짐·충돌·낙하 등은 물리 테스트 통과만으로 모션 검수를 대체할 수 없다. 검수본·정식 GLB·manifest·실제 사용 JS의 일치 및 Pages의 정상 조작까지 확인한다. 거대한 새 프레임워크/전신 ragdoll/반복 전체 FPS 검사는 강제하지 않는다. 필요한 공통 기능만 기존 파이프라인에 통합한다.
 
 ### 16.4 병행 작업 계약
 
-캐릭터 작업은 HPX의 최신 구현과 인터페이스를 보존하고 물리 소비/표시 경계를 소유한다. 실제 물리 오류는 원인과 재현 fixture를 HPX 세션과 공유하고 필요한 최소 계약만 정합한다. 같은 shared 파일을 구판으로 덮거나 별도 HPX 구현을 만들지 않는다. [CHAR-HPX 계획](WORLD_3D_CHARACTER_HPX_PLAN.ko.md)의 병행 및 검수 규칙을 적용한다. 다음 인물 제작 위임에서 본 절을 그대로 활용한다.
+캐릭터 작업은 HPX의 최신 구현과 인터페이스를 보존하고 물리 소비/표시 경계를 소유한다. 실제 물리 오류는 원인과 재현 fixture를 HPX 세션과 공유하고 필요한 최소 계약만 정합한다. 같은 shared 파일을 구판으로 덮거나 별도 HPX 구현을 만들지 않는다. [CHAR-HPX 계획](https://github.com/sys8994/honro/blob/dfe391b1da2ee1651ea3f74844f3c9b3a1d68acf/game/docs/topview/WORLD_3D_CHARACTER_HPX_PLAN.ko.md)의 병행 및 검수 규칙을 적용한다. 다음 인물 제작 위임에서 본 절을 그대로 활용한다.
 
 ## 17. HPX-M 공통 물리·모션·모델 형상 및 공격 계약 (2026-12-05 사용자 결정)
 
-[HPX 실행 정본 §14 M1~M4](WORLD_3D_HPX_PLAN.ko.md)와 [물성 v1.2 §10](WORLD_3D_HPX_PARAMETERS_V1.ko.md)을 신규/기존 캐릭터의 실제 출고 기준에 추가한다. §16의 CHAR-HPX pose composition/소켓/foot IK 성과 및 [실제 검수 기록](WORLD_3D_CHARACTER_HPX_REPORT.ko.md)을 계승한다. 이 문서만으로 모델/HPX 구현이 끝난 것은 아니다.
+[HPX §14](WORLD_3D_HPX_PLAN.ko.md)와 [현행 물성표](WORLD_3D_HPX_PARAMETERS_V1.ko.md)는 공격과 물리의 출고 기준이다. 자산은 §16의 자세 합성·실제 소켓·foot IK 및 기존 설오의 [검증 결과](WORLD_3D_CHARACTER_HPX_REPORT.ko.md)와 함께 확인한다. 다른 인물 제작 범위는 [확대 계획](WORLD_3D_CHARACTER_ROLLOUT_PLAN.ko.md)과 사용자 위임을 따른다.
 
 - 캐릭터는 HPX motionState와 확정 contact/impact/action receipt를 읽고 모션을 표현한다. 별도 운동 방정식, 캐릭터별 하드코딩된 이동/낙하/반동, legacy u.airborne/u.moving 기반 실제 3D 상태 추정, 표시 root motion으로 월드 위치 재계산 금지. 실제 운동 원인과 접촉/제어 상태가 같은 경우 모델 교체가 물리 결과를 바꾸지 않아야 한다. 무기 시전/대화/휴식과 같은 의도적 동작은 기존 action/컷씬 이벤트와 저작 클립으로 표현. 표정/몸짓의 자연스러움은 CHAR 책임, 물리 법칙과 실제 운동은 HPX 책임. 
 - 기존 manifest/저작 원천에 model scale, foot/root anchor, body/locomotion hull, 공격용 관용 volume, COM/효과 기준점, downed hull·사망 orientation, foot 및 실제 무기 소켓·timing marker를 필요한 범위로 제공. 동일 저작 데이터에서 결정론적 headless physics profile 생성, 런타임 GLB 본/렌더 상태를 공격 판정 원천으로 삼지 않는다. 모델 전면 수정 때 새 metadata와 기존 실제 피격 baseline 함께 검증. 물성 질량/마찰/HPX impulse는 HPX 담당, 시각 크기만으로 자동 재밸런싱 금지.
@@ -468,7 +471,7 @@ UAL2 `Sword_Dash_RM`, `Sword_Regular_*`, `NinjaJump_*`는 후보 재료다. 원�
 
 ### 17.1 형기혼 v1.3 및 부적 부착 연동 (2026-12-05)
 
-- HPX 정본 §14.6~14.7, Parameter v1 §11이 최신이다. 실제 형기혼 A·D 내적과 기존 피해 공식은 유지, 적군 D만 차등화하고 소단 혼행 기본 J를 하향한다. 주박 부적 O06~10/잔부 OP01는 실제 피해나 상태 효과가 있어도 J=0. 기존 형기혼 v1.2 수치보다 최신 §11 우선. 모션은 실제 전달된 물리 상태/사건을 사용하며 저주 피격 모션을 표현할 수 있으나 시각적 이동/넉백을 독립 생성하지 않는다.
+- HPX 정본 §14.6~14.7, Parameter v1 §11이 최신이다. 실제 형기혼 A·D 내적과 기존 피해 공식은 유지, 적군 D만 차등화하고 소단 혼행 기본 J를 하향한다. 주박 부적 O06~10/잔부 OP01는 실제 피해나 상태 효과가 있어도 J=0. 수치는 물성표 §11을 사용한다. 모션은 실제 전달된 물리 상태/사건을 사용하며 저주 피격 모션을 표현할 수 있으나 시각적 이동/넉백을 독립 생성하지 않는다.
 - 기존 화살과 부적 모델을 공통 attachment pipeline에서 실제 actor/terrain 접촉에 연결한다. 기존 넓은 공격 판정은 유지하고 skin/표면 보정은 시각적 위치·normal에만 적용. 종이는 이동·회전·낙하·사망/downed pose 및 저장 재개 때 같은 대상에 붙어 있으며 물리 질량체/충돌 대상은 아니다. 모션/LOD/culling 때문에 게임 판정이나 잔부 발동이 달라지지 않는다. 실제 terrain/prop 면의 local/world anchor 사용, 종이의 면 방향과 실체 표면을 일치. 신규 HUD/큰 VFX/전신 cloth simulation 금지. 기존 활/화살 부착 및 자산/모션의 SOP 보호.
 - OP01의 실제 trap 수명·발동 자격과 종이의 표시 수명을 분리한다. 활성 상태만 약한 문양/색으로 구분하고 만료·소모 후 종이는 전장 동안 남긴다. 실제 contact/shape/소켓/attachment의 소유권은 HPX/게임 event, 표시/피부 접점/자세의 책임은 CHAR/VFX. HPX-M5 실제 검수 및 기존 SOP의 물리·모션 회귀를 적용한다.
 

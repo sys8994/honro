@@ -1,6 +1,6 @@
 # CHAR-HPX 설오 자세 합성과 물리 모션
 
-2026-12-05 KST. 작업 시작 기준 master `54c4b463`. [실행계획](WORLD_3D_CHARACTER_HPX_PLAN.ko.md) · [캐릭터 SOP §16](WORLD_3D_CHARACTER_SOP.ko.md#16-hpx-필수-호환-및-물리-기반-자세-합성-v32-2026-12-05)
+2026-12-05 KST. 작업 시작 기준 master `54c4b463`. [실행계획](https://github.com/sys8994/honro/blob/dfe391b1da2ee1651ea3f74844f3c9b3a1d68acf/game/docs/topview/WORLD_3D_CHARACTER_HPX_PLAN.ko.md) · [캐릭터 SOP §16](WORLD_3D_CHARACTER_SOP.ko.md#16-hpx-필수-호환-및-물리-기반-자세-합성-v32-2026-12-05)
 
 ## CHAR-HPX-01 · 01장 주막
 

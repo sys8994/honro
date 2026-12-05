@@ -235,7 +235,7 @@ const x=.3+rand()*3, y=.3+rand()*3, angle=rand()*2*Math.PI;
 
 - 현재 character-motion.mjs의 단일 Death clip 선택, world3d-actors.mjs의 visualHeading/Death freeze, world3d-combat.mjs actorShape의 dead hull이 생전 heading에 종속된 경로 조사. 모든 일반 몬스터가 같은 쪽으로만 쓰러지는 시각적 반복 개선. 마지막 실제 치명 충격의 XYZ/수평 방향을 우선 고려하고, 일정 범위의 결정론적 좌우/전후 변형을 허용. 유의미한 충격 방향이 없으면 사망 당시 id/battle seed 등의 안정 해시에서 좌우/후방 등 가능한 변형을 선택. combat RNG 순서를 소비하거나 매 프레임 Math.random, 사망 방향의 재선택 금지. 사망마다 한 번만 선택하여 body state/save에 기록. 기존 시체 위치·속도·질량 및 물리 규칙 변경 금지.
 - 별도 대규모 애니메이션 제작/rig 변경/ragdoll 금지. 기존 authored Death pose/clip을 좌우 mirror 또는 소수의 자연스러운 variant, 실제 local down-axis에 대응하는 부드러운 yaw 조정으로 재사용. 모델별 실제 최종 자세 확인, 머리/꼬리/팔다리 뒤틀림·발점 순간 이동·negative scale의 culling/normal 부작용 금지. 명백한 충격 방향의 경우 그쪽으로 쓰러지되 자연스럽게 다양화. 공중 사망은 HPX 실제 낙하/충돌 위치를 따르고 착지/사망 pose 표현만 다양화. 최종 downed pose, 실제 corpse hull axis/COM/ground offset/충돌 bounds와 동일한 authoritative death orientation 사용. 시체 물리/공격/preview가 보이는 형상과 일치. 박힌 화살/부착물, 렌더 freeze/culling/재피격 및 save/reload에서도 방향 유지.
-- 병행 [CHAR-HPX](WORLD_3D_CHARACTER_HPX_PLAN.ko.md)의 자세 합성/실제 물리 모션 연결과 충돌할 수 있다. HPX-R2 담당은 사망 방향 상태/실제 corpse geometry 및 공통 표시 입력만 책임지고, 애니메이션 합성·리타기팅은 CHAR-HPX 계약의 소비 경로에 연결한다. 최신 CHAR 변경을 보존; 동일 파일 병행 수정은 담당 범위 협의 또는 좁은 patch/merge 후 확인. 새로운 인물 전면 모델링 금지. 대표 인간형/짐승/공중형 몬스터 반복 사망에서 좌우/후방의 자연스러운 변형 및 actual pose/hull 일치, camera 복귀/저장 재개/후속 화살과 폭발의 충돌·재이동, 생존 배우 이동 비차단, 시체 잔존·no duplicate XP 검수.
+- 병행 [캐릭터 자세 합성](WORLD_3D_CHARACTER_SOP.ko.md#163-자세-합성과-회귀-gate)의 자세 합성/실제 물리 모션 연결과 충돌할 수 있다. HPX-R2 담당은 사망 방향 상태/실제 corpse geometry 및 공통 표시 입력만 책임지고, 애니메이션 합성·리타기팅은 CHAR-HPX 계약의 소비 경로에 연결한다. 최신 CHAR 변경을 보존; 동일 파일 병행 수정은 담당 범위 협의 또는 좁은 patch/merge 후 확인. 새로운 인물 전면 모델링 금지. 대표 인간형/짐승/공중형 몬스터 반복 사망에서 좌우/후방의 자연스러운 변형 및 actual pose/hull 일치, camera 복귀/저장 재개/후속 화살과 폭발의 충돌·재이동, 생존 배우 이동 비차단, 시체 잔존·no duplicate XP 검수.
 
 ### 13.6 승인 설계와 운영판의 차이
 
@@ -243,7 +243,7 @@ R2의 승인 입력 정책은 이동 Space 점프, 조준 Space 충전·발사, 
 
 ## 14. HPX-M — 물리 기반 캐릭터·전투 엔진 통합 및 형기혼 충격량
 
-2026-12-05 사용자 승인. 설계 조사 기준 master `f997d0d568665cab84dea7e13f4ac1cba3ad4281`. 실제 착수 시 최신 origin/master/관련 worktree 재확인. CHAR-HPX의 정식 실행판 `aee6dcff` 및 공개 검수 기록 `f997d0d5` 이후의 구현을 계승한다. 기존 codex/cte-q-hpx 브랜치는 조사 당시 master보다 12커밋 뒤처짐/신규 commit 없음, HPX-R2 앱코드는 원격 미확인. R2 구현을 덮거나 같은 문제를 병렬로 중복 수정하지 말고 최신 R2와 통합한 판본으로 최종 검증한다. [캐릭터 SOP §17](WORLD_3D_CHARACTER_SOP.ko.md)와 [CHAR-HPX 계획](WORLD_3D_CHARACTER_HPX_PLAN.ko.md)의 연동 계약도 적용. 이 과업은 M1~M4의 공통 인프라와 실제 적용/검수이며, 다른 인물의 모델·모션 전면 재제작은 별도 위임. HUD는 수정하지 않는다.
+2026-12-05 사용자 승인. 설계 조사 기준 master `f997d0d568665cab84dea7e13f4ac1cba3ad4281`. 실제 착수 시 최신 origin/master/관련 worktree 재확인. CHAR-HPX의 정식 실행판 `aee6dcff` 및 공개 검수 기록 `f997d0d5` 이후의 구현을 계승한다. 기존 codex/cte-q-hpx 브랜치는 조사 당시 master보다 12커밋 뒤처짐/신규 commit 없음, HPX-R2 앱코드는 원격 미확인. R2 구현을 덮거나 같은 문제를 병렬로 중복 수정하지 말고 최신 R2와 통합한 판본으로 최종 검증한다. [캐릭터 SOP §17](WORLD_3D_CHARACTER_SOP.ko.md)와 [캐릭터 자세 합성](WORLD_3D_CHARACTER_SOP.ko.md#163-자세-합성과-회귀-gate)의 연동 계약도 적용. 이 과업은 M1~M4의 공통 인프라와 실제 적용/검수이며, 다른 인물의 모델·모션 전면 재제작은 별도 위임. HUD는 수정하지 않는다.
 
 ### 14.0 설계 원칙
 
