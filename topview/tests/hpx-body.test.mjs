@@ -388,6 +388,7 @@ test('actual HPX takeoff and supporting impact drive the same motion at differen
     assert.equal(u.hpx,undefined,'presentation does not initialise runtime physics');
     bodies.get(u);
     if(height===0)assert.ok(bodies.jump(u));
+    const expectedEnergy=height===0?u.hpx.velocity.z**2/2:HPX_GRAVITY*height;
     const seen=new Set(),phases=[],frames=[];
     for(let i=0;i<=60;i++){
       const hpx=bodies.motionState(u);
@@ -404,7 +405,7 @@ test('actual HPX takeoff and supporting impact drive the same motion at differen
       frames.push({xyz:{...u.hpx.position},receipt:hpx.land});
       bodies.advance(1/30);
     }
-    return {hp:u.hp,seen:[...seen],frames,phases};
+    return {hp:u.hp,seen:[...seen],frames,phases,expectedEnergy};
   }
   const flat=sample(0,30),slow=sample(0,15),fast=sample(0,60),drop=sample(3.4,30);
   assert.deepEqual(flat.seen,['JumpStart','AirLoop','Fall','LandSoft','Idle']);
@@ -413,8 +414,8 @@ test('actual HPX takeoff and supporting impact drive the same motion at differen
   assert.deepEqual(flat.frames,fast.frames);
   assert.deepEqual(flat.phases,slow.phases);
   assert.deepEqual(flat.phases,fast.phases);
-  near(flat.frames.find(x=>x.receipt).receipt.energy,HPX_GRAVITY*1.15,.03);
-  near(drop.frames.find(x=>x.receipt).receipt.energy,HPX_GRAVITY*3.4,.03);
+  near(flat.frames.find(x=>x.receipt).receipt.energy,flat.expectedEnergy,.03);
+  near(drop.frames.find(x=>x.receipt).receipt.energy,drop.expectedEnergy,.03);
   assert.equal(flat.hp,100);
   assert.equal(drop.hp,100,'artistic hard landing is independent from damage');
 });

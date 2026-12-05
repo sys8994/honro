@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
-import {GLTFLoader,MeshoptDecoder,THREE} from '../characters/world-api.mjs';
+import {cloneSkeleton,GLTFLoader,MeshoptDecoder,THREE} from '../characters/world-api.mjs';
 import {poseSeoloAim,restoreSeoloAim,seoloAimDirection,seoloLaunchAnchor,seoloLaunchDirection} from '../src/seolo-archery.mjs';
 import {loadWorldActors} from '../src/world3d-actors.mjs';
 import {arrowShaftLength} from '../src/world3d-vfx-scale.mjs';
 import {seoloAimWeight,seoloDrawPhase,seoloLaunchPose} from '../src/seolo-launch.mjs';
-import {setCutscenePose,tavernSeatPose} from '../src/cutscene-poses.mjs';
+import {restoreCutscenePose,setCutscenePose,tavernSeatPose} from '../src/cutscene-poses.mjs';
 import {applySeoloFootContact} from '../src/seolo-foot-contact.mjs';
 
 const assets=new URL('../assets/characters3d/',import.meta.url);
@@ -335,4 +335,30 @@ test('fixed-phase Seolo restores base, ground contact, seated gesture and equipm
     setCutscenePose(entry,'resolve',0,1,true,watch,seat);
     equal(looking,sample());
   }
+});
+
+test('the innkeeper follows the seated guest while retaining the sampled standing support',async()=>{
+  const file=await readFile(new URL('village_woman.glb',assets));
+  const model=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+    .register(()=>({name:'HeadlessPoseTextures',loadTexture:()=>Promise.resolve(new THREE.Texture())}))
+    .parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.byteLength),'');
+  const rig=cloneSkeleton(model.scene);
+  const boundHead=model.scene.getObjectByName('head').getWorldQuaternion(new THREE.Quaternion());
+  const entry={root:rig,rig,model,kind:'village_woman'};
+  const idle=THREE.AnimationClip.findByName(model.animations,'Idle');
+  const mixer=new THREE.AnimationMixer(rig);
+  mixer.clipAction(idle).play();
+  mixer.update(idle.duration*.42);
+  const boots=['bootL','bootR'].map(name=>point(rig,name));
+  const head=rig.getObjectByName('head'),base=head.quaternion.clone();
+  const guest=new THREE.Vector3(0,.93,1.30);
+  setCutscenePose(entry,'point',.67,0,false,{lookAt:guest,standingLean:.08,eyeHeight:.10});
+  const seen=new THREE.Vector3(0,0,1).applyQuaternion(boundHead.invert())
+    .applyQuaternion(head.getWorldQuaternion(new THREE.Quaternion()));
+  const ray=guest.clone().sub(point(rig,'head')).add(new THREE.Vector3(0,-.10,0)).normalize();
+  assert.ok(seen.angleTo(ray)<1e-6);
+  assert.ok(Math.abs(point(rig,'head').z-point(rig,'core').z)<.06);
+  for(const [i,name] of ['bootL','bootR'].entries())assert.ok(boots[i].distanceTo(point(rig,name))<1e-6);
+  restoreCutscenePose(entry);
+  assert.ok(base.normalize().angleTo(head.quaternion.clone().normalize())<1e-6);
 });
