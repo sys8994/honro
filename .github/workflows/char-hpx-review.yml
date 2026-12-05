@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        take: [archery-a01-25, archery-a09-80, archery-a09-early-80]
+        take: [rest-after-r6]
     env:
       CHROMIUM: /usr/bin/google-chrome
       REVIEW: tools/character-pipeline/review/char-hpx

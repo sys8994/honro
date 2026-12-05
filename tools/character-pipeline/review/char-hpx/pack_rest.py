@@ -17,7 +17,7 @@ def angle(first, second):
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('out',type=Path)
-    parser.add_argument('take',choices=['rest-before','rest-after','rest-after-r4','rest-after-r5'])
+    parser.add_argument('take',choices=['rest-before','rest-after','rest-after-r4','rest-after-r5','rest-after-r6'])
     args=parser.parse_args()
     trace=json.loads((args.out/'trace.json').read_text())
     frames=[r for r in trace['data']['frames'] if r.get('sample') is not None and
