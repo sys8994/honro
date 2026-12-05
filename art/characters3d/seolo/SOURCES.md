@@ -137,7 +137,7 @@ node tools/character-pipeline/sample_seolo_launch.mjs seolo.glb > seolo-launch-s
 
 ## CHAR-HPX 이동과 균형 회복
 
-`Brace`는 Ian Mason의 The 100STYLE Dataset `Balance_SW.bvh`(60Hz) 10.42–10.94초를, `Stagger`는 RAI Institute와 Boston Dynamics의 HOLD `push_recover_from_stand.bvh`(120Hz) 38.47–40.25초를 리타기팅했다. 원본 SHA-256은 [제작 카드](character.json)에 고정했다. 혼로에서 24fps로 옮겨 신체 길이, 시간, 지지하는 발과 활 접점을 조정했다. 두 원천의 CC BY 4.0 고지와 수정 표시는 배포 자산에 포함했다. [배포 크레딧](../../../topview/assets/characters3d/CREDITS.md)
+`Brace`는 Ian Mason의 The 100STYLE Dataset `Balance_SW.bvh`(60Hz) 16.78–18.59초를, `Stagger`는 RAI Institute와 Boston Dynamics의 HOLD `push_recover_from_stand.bvh`(120Hz) 38.47–40.25초를 리타기팅했다. 원본 SHA-256은 [제작 카드](character.json)에 고정했다. 혼로에서 24fps로 옮겨 신체 길이, 시간, 지지하는 발과 활 접점을 조정했다. Brace는 왼발에서 오른발로 옮기는 실제 표본을 이어 붙였으며 반복 경계의 머리·의복 키도 연결했다. 두 원천의 CC BY 4.0 고지와 수정 표시는 배포 자산에 포함했다. [배포 크레딧](../../../topview/assets/characters3d/CREDITS.md)
 
 Quaternius UAL2 Standard의 CC0 Slide 세 단계는 상체를 바닥에 가까이 낮추고 한 손을 짚는 동작이었다. KinemIQ의 무료 CC0 피격, KayKit Free 1.1의 CC0 피격·사망, ACCAD의 CC BY 3.0 달리기 점프 및 제동도 실제 자료를 받아 검토했다. ACCAD는 착지 자세의 검수 기준에 사용했다. 나머지 원천은 비교에 썼으며 신규 클립은 위 두 자료에서 제작했다. [Quaternius](https://quaternius.itch.io/universal-animation-library-2) · [KinemIQ](https://github.com/Kinemiq/free-game-animations/releases/tag/v1.0) · [KayKit](https://kaylousberg.itch.io/kaykit-character-animations) · [ACCAD](https://accad.ohio-state.edu/research/motion-lab/mocap-system-and-data)
 
