@@ -1,0 +1,93 @@
+name: CHAR-HPX native motion evidence
+on:
+  workflow_dispatch:
+  push:
+    branches: [evidence/char-hpx]
+permissions:
+  contents: read
+jobs:
+  motion:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        take: [practice-ground, practice-air, stage-01, archery, rest-before, rest-after]
+    env:
+      CHROMIUM: /usr/bin/google-chrome
+      REVIEW: tools/character-pipeline/review/char-hpx
+      CHAR_HPX_PRIOR: /tmp/honro-motion-v31
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pin executable files and install the existing capture helpers
+        run: |
+          set -euo pipefail
+          read -r release < "$REVIEW/reviewed-revision.txt"
+          git merge-base --is-ancestor "$release" HEAD
+          git diff --exit-code "$release" -- index.html _config.yml topview/src topview/generated topview/assets topview/characters topview/data topview/ui.css topview/panel-art.css web/runtime web/styles shared/engine/src
+          git fetch --no-tags origin refs/heads/evidence/seolo-motion-v31
+          prior=0d54dee6b11becdc5c02ca3ff9b04b271cd37ff2
+          mkdir -p "$CHAR_HPX_PRIOR" record
+          for file in capture-native.py native_presentation.py native_recording.py; do
+            git show "$prior:tools/character-pipeline/review/motion-v31/$file" > "$CHAR_HPX_PRIOR/$file"
+          done
+          python -m pip install 'playwright==1.58.0'
+          printf 'reviewed %s\nevidence_checkout %s\n' "$release" "$GITHUB_SHA" > record/revision.txt
+          sha256sum topview/assets/characters3d/{manifest.json,seolo.glb} topview/src/{hpx-world,world3d-actors,character-motion,ui2-rest,cutscene-poses,seolo-foot-contact}.mjs >> record/revision.txt
+      - name: Capture real browser cases
+        env:
+          TAKE: ${{ matrix.take }}
+        run: |
+          set -euo pipefail
+          if [[ "$TAKE" = rest-* ]]; then
+            repo="$PWD"
+            if [[ "$TAKE" = rest-before ]]; then
+              repo=/tmp/honro-char-hpx-before
+              git worktree add --detach "$repo" 54c4b463
+              git -C "$repo" rev-parse HEAD >> record/revision.txt
+              (cd "$repo" && sha256sum topview/src/ui2-rest.mjs topview/assets/characters3d/seolo.glb) >> record/revision.txt
+            fi
+            export CHAR_HPX_REPO="$repo"
+            python "$REVIEW/serve_rest.py" "$repo" 8795 >/tmp/char-hpx-server.log 2>&1 &
+          else
+            python -m http.server 8795 --bind 127.0.0.1 >/tmp/char-hpx-server.log 2>&1 &
+          fi
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          base=http://127.0.0.1:8795/
+          curl --retry 5 --retry-connrefused --fail --silent "$base" -o /dev/null
+          args=(--base "$base" --out record --default-camera --fps 24 --seconds 2.5 --width 820 --height 590 --dpr .69)
+          case "$TAKE" in
+            practice-ground) args+=(--batch skid ground-impulse ledge) ;;
+            practice-air) args+=(--batch jump drop air-impulse cliff --record-jump) ;;
+            stage-01) args+=(--entry stage-01 --batch jump-hud corpse --record-jump --case jump-hud --seconds 2.85) ;;
+            archery) args+=(--skill A09 --case archery --seconds 3.4) ;;
+          esac
+          if [[ "$TAKE" = rest-* ]]; then
+            python -u "$REVIEW/rest_capture.py" "$base" record --diagnostics --stepped --seconds 65 2>&1 | tee record/capture.log
+          else
+            python -u "$REVIEW/capture.py" "${args[@]}" 2>&1 | tee record/capture.log
+          fi
+      - name: Package rendered footage, receipts and representative PNGs
+        if: always()
+        run: |
+          set -euo pipefail
+          test -d record
+          take="${{ matrix.take }}"
+          if [[ "$take" = rest-* ]]; then
+            python "$REVIEW/pack_rest.py" record "$take"
+          else
+            python "$REVIEW/pack_native.py" record "$take"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: char-hpx-${{ matrix.take }}
+          path: record
+          if-no-files-found: error
+          retention-days: 90
