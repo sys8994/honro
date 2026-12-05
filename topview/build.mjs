@@ -273,8 +273,11 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${projec
     const parts=body.split('await yieldIfNeeded();');
     if(!loader)throw Error('Missing published loader in '+groupName);
     for(const [owner, source] of Object.entries(components)){
-      const index=parts.findIndex(part=>part.includes('G.'+owner+'={'));
-      if(index<1)throw Error('Missing published component '+owner);
+      const assignment=new RegExp('\\bG\\.'+owner+'\\s*=(?!=)');
+      const index=parts.findIndex(part=>assignment.test(part));
+      if(index<0)throw Error('Missing published component '+owner);
+      const header=index===0?body.match(/^import[^;]+;/)?.[0]:'';
+      if(index===0&&!header)throw Error('Missing component loader '+owner);
       const prefix=source==='campaign-stills'?await compileCampaignStills({root,sharp,emit:async(kind,name,extension,bytes)=>{
         const hash=createHash('sha256').update(bytes).digest('hex').slice(0,16);
         const file=`web/${kind}/${name}.${hash}.${extension}`;
@@ -284,21 +287,22 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${projec
         if(!present?.equals(bytes))await writeGenerated(dest,bytes);
         return file;
       }}):'';
-      parts[index]=prefix+(await read(runtime(source)))+';';
+      parts[index]=header+prefix+(await read(source.includes('/')?source:runtime(source)))+';';
     }
     return emit(name,parts.join('await yieldIfNeeded();').replace('./'+loader,'../../web/runtime/'+loader));
   }
   const camp=await adaptPublished('act1-camp','ordered-game-22',{
-    HonroUI:'ui-bridge',HonroCampRenderer:'camp-renderer',HonroCampaignEntry:'campaign-entry'
+    HonroFA:'game/vendor/ui/fa.js',HonroSkillImages:'skill-images',
+    HonroCampRenderer:'camp-renderer',HonroCampaignEntry:'campaign-entry',
+    HonroPortraits:'portraits',HonroNPCPortraits:'npc-portraits',HonroUI:'ui-bridge'
   });
   const story=await adaptPublished('act1-story','ordered-game-23',{
     HonroStory:'story',HonroStoryBarks:'story-barks',HonroInteractions:'interactions',
     HonroCampaignStills:'campaign-stills',HonroActEndings:'act-endings',HonroAct23V4FieldTalk:'act23-v4-field-talk'
   });
   const menu=await adaptPublished('act1-menu','ordered-game-24',{
-    HonroMenuUI:'menu-ui',
-    HonroEquipmentUI:'equipment-ui',
-    HonroRestJourney:'rest-journey',
+    HonroJourneyArt:'journey-art',HonroJourneyImages:'journey-images',HonroRestJourney:'rest-journey',
+    HonroHitHaptics:'hit-haptics',HonroMenuUI:'menu-ui',HonroClearReportUI:'clear-report-ui',HonroEquipmentUI:'equipment-ui'
   });
   const titleMarkup=await group('title-markup',[runtime('title-markup')]);
   const training=await group('training',[runtime('training')]);
