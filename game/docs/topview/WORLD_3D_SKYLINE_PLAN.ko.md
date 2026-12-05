@@ -20,7 +20,7 @@ AIM-3D의 후방 조준 및 수동 후방 관찰에서 공간의 깊이와 한�
 | 실제 코드/데이터 | 현황과 변경 방향 |
 |---|---|
 | `topview/src/world3d-view.mjs` | 공용 Three Scene에 terrain/props/actors가 렌더된다. WebGL2 alpha=true, clear alpha=0, PerspectiveCamera near=.08/far=200m. 현재 사선 FOV 38°, 포격 FOV 50°. 실제 카메라에 방향 고정 원경을 연결하되 기존 projection, camera state, 피킹, AIM-3D/추적/컷씬 로직은 변경하지 않는다. |
-| `topview/src/landscape.mjs`, `field-exterior.mjs` 및 관련 CSS | 2D plane/DOM 이미지(`valley-depth.webp` 등), 경계 확장/clip, 시각적 tint가 존재한다. 현재 Full 3D 활성 backdrop의 실제 DOM 연결을 확인. 신규 3D 배경이 책임지는 부분에서만 구판 이미지 노출/중복 색보정을 제거. XY 진단·구형 경로와 원본 자료 보존. |
+| Full 3D 배경과 구판 자산 | 정식 3D의 하늘과 원경은 `world3d-sky.mjs`, `world3d-horizon.mjs`가 소유한다. 구판 `landscape.mjs`의 2D plane·DOM 확장·색보정은 활성 배경 조합에서 폐기했다. 기존 원경·재질 원천과 과거 배포본이 가져오는 파일 경로는 이행 기간 동안 보존한다. |
 | `world3d-light.mjs` | 공용 DirectionalLight, HemisphereLight, Fog, exposure, shadow. `useLook()`가 `readWorldLook()`으로 색상/방향 등을 보간하고 DOM 배경도 fog색으로 tint. 기존 광원·시간 보간을 재사용하여 하늘/원경과 동기화. 원경을 shadow caster 목록/광원 bounds 계산에 끼워 넣지 않는다. |
 | `world3d-look.mjs` | noon/afternoon/lateAfternoon/sunset/night/dawn 키, Art-Q override, cave/coast/uncanny/palace/temple/ember-dawn 등의 장소/시간 프리셋. `HonroTimeOfDay`의 entry/round 시간 및 reducedMotion, preview look 활용. 새로운 시계/시간 진행/스토리 변경 금지. |
 | `world3d-terrain.mjs`, `world3d-environment.mjs`, 실제 map packet | 기존 지형과 수계, 메시, 소품, 지형 bounds 및 높이/경계가 입력. ART-SKY-2의 바깥쪽 표시 지형은 이 입력을 읽어 연결하고 원래 패킷/충돌은 유지. |
