@@ -15,7 +15,7 @@ flowchart LR
 
 배우들은 Scene을 공유하지만 화면의 발점은 메인 스레드가 가진다. WebGL의 배우 루트는 아틀라스 셀에 놓인다. 부분 갱신 때는 변한 셀을 scissor로 지우고 해당 루트만 보이게 한 다음 한 번 제출한다. 전부 갱신할 때는 한 번 전체 clear하고 한 번 제출한다. 캐릭터별 WebGL 컨텍스트, 다중 render target 전환, WebGL `readPixels` 호출은 소스에서 발견되지 않았다. 워커는 `createImageBitmap`으로 그림 전체의 스냅샷을 만들어 소유권을 넘긴다. 메인은 타일을 배우의 색·잉크 Canvas로 복사하고 메인 Canvas에 합성한다. 포인터 근처의 투명 픽셀 판정은 별도의 작은 2D `getImageData`다. 브라우저 내부 전송·읽기·재업로드 바이트는 Web API 계측으로 분해할 수 없다.
 
-워커 요청은 한 번에 하나다. 대기하는 동안 들어오는 게임 변경은 다음 제출 시점의 현재 상태로 합쳐진다. 메인의 2D 화면은 새 셀이 없으면 이전 결과를 표시한다. 새 포즈마다 GL 완료와 복사를 분리할 수 없으므로 `createImageBitmap`의 소요 시간에는 아직 끝나지 않은 GL 작업이 포함된다. 이를 복사 시간으로 해석하면 병목을 잘못 잡게 된다. [아틀라스](../../topview/characters/atlas.mjs) · [워커](../../topview/characters/worker.mjs) · [메일박스](../../topview/characters/mailbox.mjs) · [레이어 순서](../../topview/src/scene.mjs) · [배우 합성](../../topview/src/field-art.mjs)
+워커 요청은 한 번에 하나다. 대기하는 동안 들어오는 게임 변경은 다음 제출 시점의 현재 상태로 합쳐진다. 메인의 2D 화면은 새 셀이 없으면 이전 결과를 표시한다. 새 포즈마다 GL 완료와 복사를 분리할 수 없으므로 `createImageBitmap`의 소요 시간에는 아직 끝나지 않은 GL 작업이 포함된다. 이를 복사 시간으로 해석하면 병목을 잘못 잡게 된다. [아틀라스](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/topview/characters/atlas.mjs) · [워커](../../topview/characters/worker.mjs) · [메일박스](../../topview/characters/mailbox.mjs) · [레이어 순서](../../topview/src/scene.mjs) · [배우 합성](../../topview/src/field-art.mjs)
 
 | P0/P1 항목 | 판정 | 확인 내용 |
 |---|---|---|
@@ -72,7 +72,7 @@ CPU 후보에서도 A와 B 사이에 약 2.9Hz가 남는다. A는 가림과 접�
 
 ## 선택한 변경
 
-SwiftShader가 확인될 때만 워커에서 4가중치 선형 스키닝을 CPU로 옮긴다. 매 포즈의 골반·손·무기 본과 원래 스킨 행렬을 유지한다. 위치와 노멀만 갱신해 같은 WebGL 재질과 광원으로 그린다. 인덱스, 색, UV와 GLB 원본은 공유한다. 지원하지 않는 모프·탄젠트 메시 및 다른 장치는 기존 GPU 스킨 경로를 유지한다. 이 변경은 지형, 월드 좌표, 그림자, 가림, VFX, HUD 및 전투 코드를 수정하지 않는다. `?characterPerf=balanced`로 비교 기준을 재현할 수 있다. [변형 코드](../../topview/characters/skin-cpu.mjs) · [장치 선택](../../topview/src/character-runtime.mjs)
+SwiftShader가 확인될 때만 워커에서 4가중치 선형 스키닝을 CPU로 옮긴다. 매 포즈의 골반·손·무기 본과 원래 스킨 행렬을 유지한다. 위치와 노멀만 갱신해 같은 WebGL 재질과 광원으로 그린다. 인덱스, 색, UV와 GLB 원본은 공유한다. 지원하지 않는 모프·탄젠트 메시 및 다른 장치는 기존 GPU 스킨 경로를 유지한다. 이 변경은 지형, 월드 좌표, 그림자, 가림, VFX, HUD 및 전투 코드를 수정하지 않는다. `?characterPerf=balanced`로 비교 기준을 재현할 수 있다. [변형 코드](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/topview/characters/skin-cpu.mjs) · [장치 선택](../../topview/src/character-runtime.mjs)
 
 ## 추가 기술 판단
 

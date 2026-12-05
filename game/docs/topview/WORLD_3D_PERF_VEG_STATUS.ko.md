@@ -1,12 +1,14 @@
-# 혼로 PERF-VEG Step 1 · 밀집 산림 렌더링과 편집
+# PERF-VEG Step 1·2 · 역사 측정과 재현 원자료
+
+> 당시 비교판·SwiftShader·저작 원천의 역사 측정이다. 현재 규격은 [성능 정본](WORLD_3D_PERF_VEG_PLAN.ko.md)이 직접 소유한다. 아래35°·소나무 투사체 비차단과6삼각형 카드/브랜치 전용 인계는 당시 기록이며 이후HPX/CTE-Q·Step 2의22삼각형 카드로 대체됐다. 과거표를 현행 물리·실기 성능 합격으로 사용하지 않는다.
 
 [Step 2 구현과 검수](#step-2--자연물-변형과-절벽-접지)
 
-검토 브랜치는 `codex/perf-veg-step1`이다. 기획 기준 `41557b19`와 CTE1.9 완료판 `571910f0`를 통합한 `ba03610`을 비교 기준으로 사용했다. 구현 계측 기준은 `5af5a3f`다. [Step 1 상세 명세](WORLD_3D_PERF_VEG_PLAN.ko.md#9-실행-마일스톤--3단계-통합-2026-12-03-사용자-후속-결정) · [CTE1.9 검증](WORLD_3D_CTE19_STATUS.ko.md)
+검토 브랜치는 `codex/perf-veg-step1`이다. 기획 기준 `41557b19`와 CTE1.9 완료판 `571910f0`를 통합한 `ba03610`을 비교 기준으로 사용했다. 구현 계측 기준은 `5af5a3f`다. [Step 1 상세 명세](WORLD_3D_PERF_VEG_PLAN.ko.md#9-통합-상태와-유효한-후속-범위) · [CTE1.9 검증](WORLD_3D_CTE19_STATUS.ko.md)
 
 ## 실행과 조작
 
-1. `git fetch origin`을 실행하고 `git switch --track origin/codex/perf-veg-step1`로 검토 브랜치를 연다. 로컬에 같은 이름의 브랜치가 있으면 `git switch codex/perf-veg-step1`을 사용한다.
+1. 아래 비교판 재현은 해당 고정SHA에서만 수행한다. 현재 저작은 최신 정본·기존 에디터를 사용한다.
 2. 저장소 루트에서 `python -m http.server 3000`을 실행한다. [혼로 맵에디터](http://localhost:3000/topview/editor/)
 3. 편집기의 **파일 → 열기**에서 `topview/evidence/perf-veg/pine-pass-500.hmap.json`을 고른다. CTE1.9 물가와 잠긴 바위, 숲 사이 이동로, 설오와 적이 들어 있다. [밀집 산림 검수 지도](../../../topview/evidence/perf-veg/pine-pass-500.hmap.json)
 4. **장식물** 계층에서 소나무를 클릭하거나 드래그해 심는다. `Esc`로 선택, `Enter`로 선택 속성, `Delete`로 삭제한다. `Ctrl+Z`와 `Ctrl+Y`로 획 전체를 되돌리거나 다시 적용한다. `C`에서 왼쪽 드래그로 회전하고 오른쪽 드래그로 패닝한다. 휠 확대·축소에 따라 같은 개체의 LOD가 바뀐다.

@@ -2,8 +2,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild atlas.mjs --bundle --format=esm --minify --legal-comments=inline --outfile=renderer.mjs",
-    "build:world": "esbuild world-api.source.mjs --bundle --format=esm --minify --legal-comments=inline --outfile=world-api.mjs"
+    "build": "esbuild world-api.source.mjs --bundle --format=esm --minify --legal-comments=inline --outfile=world-api.mjs",
+    "build:world": "npm run build"
   },
-  "devDependencies": {"esbuild": "0.25.12", "three": "0.179.1"}
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "three": "0.179.1"
+  }
 }
