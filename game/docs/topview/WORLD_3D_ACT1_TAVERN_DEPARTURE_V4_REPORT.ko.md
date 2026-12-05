@@ -1,6 +1,6 @@
 # 1막 1장 주막 출정 V4
 
-2026-12-05 KST. 착수 기준은 master `6ecff5f94`이고, 검토 브랜치는 HPX-M과 운영 검수 기록이 반영된 master `2b184afa`까지 통합했다. [V4 실행 정본](WORLD_3D_ACT1_TAVERN_DEPARTURE_V4_PLAN.ko.md) · [ENTRY-POLISH 결과](WORLD_3D_ENTRY_PRESENTATION_POLISH_REPORT.ko.md) · [CHAR-HPX 결과](WORLD_3D_CHARACTER_HPX_REPORT.ko.md)
+2026-12-05 KST. 착수 기준은 master `6ecff5f94`이고, 배포 판본은 HPX-M과 공개 검수 기록을 포함한 master `4a1e8ebb`를 통합했다. [V4 실행 정본](WORLD_3D_ACT1_TAVERN_DEPARTURE_V4_PLAN.ko.md) · [ENTRY-POLISH 결과](WORLD_3D_ENTRY_PRESENTATION_POLISH_REPORT.ko.md) · [CHAR-HPX 결과](WORLD_3D_CHARACTER_HPX_REPORT.ko.md)
 
 ## 구현
 
@@ -68,4 +68,4 @@
 - 960×640 가로 출정은 SwiftShader에서 드로우 빈도를 줄인 진단으로 첫 전술 턴까지 확인했다. 평상 기립, 숲길, 혼매듭, 등불이 약해지는 프레임, 인기척, 활 준비, 수풀에 가린 사슴의 상체와 뿔, 전술 시점 및 첫 턴을 `_local/tavern-v4/v4-landscape-steps/`에 기록했다. 이 구도에서 밤길의 인물이 어두웠던 점을 반영해 연목의 반사광을 높이고 활을 든 뒤 보행 카메라를 조금 옆으로 옮겼다. 최신 조정의 하드웨어 재검수는 남아 있다.
 - 390×844 세로에서도 같은 단계별 진단으로 첫 턴과 저장을 확인했다. 초기 세로 프레임에서는 혼매듭 발견 중 등불과 후반 짐승이 오른쪽 화면 밖으로 밀렸다. 세로일 때 설오와 사건 대상의 시선 방향을 함께 계산해 카메라 중심과 화각을 조정했다. 재촬영에서 설오·혼매듭·등불이 한 화면에 들어왔다. 후반은 짐승이 스치는 동선의 양끝을 계산에 포함하고 보행 카메라에 거리를 더해 가장자리 가림을 줄였다. 최종 세로 재촬영에서 오른쪽 숲 가장자리의 짐승 일부가 보였고, 같은 캔버스에서 첫 턴과 전투 저장을 확인했다. 최초 비교본은 `_local/tavern-v4/v4-portrait-steps/`, 최종 재촬영은 `_local/tavern-v4/v4-portrait-final/`에 있다.
 - 같은 가로 폴더의 `departure.webm`은 SwiftShader 단계별 영상과 Web Audio 효과 믹스다. 홀드와 느린 렌더 프레임을 포함한 진단 자료이며 BGM 스트림과 정상 속도 음향 청취의 근거는 별도다.
-- 하드웨어 GPU 검수와 정식 Pages 적용 확인은 보류 상태다. 이 작업 Cloud는 하드웨어 그래픽 장치를 노출하지 않는다. 소프트웨어 캡처는 하드웨어 GPU의 정상 속도, 모바일 GPU, 음향 청취 검수의 근거로 사용하지 않는다. 별도 디버그 출정, 로딩 실패 후 복귀·재시도와 저장 재개는 실기 검수 대기다. 출고 조건을 충족할 때까지 master 및 Pages 배포를 보류한다.
+- 사용자 요청에 따라 master와 정식 Pages에 먼저 배포해 사용자가 실기 검수한다. 작업 Cloud에는 하드웨어 그래픽 장치가 없어 정상 속도의 가로·세로 영상과 음향 청취, 별도 디버그 출정, 로딩 실패 후 복귀·재시도 및 저장 재개 검수는 남아 있다. [정식 게임](https://sys8994.github.io/honro/)
