@@ -452,3 +452,14 @@ UAL2 `Sword_Dash_RM`, `Sword_Regular_*`, `NinjaJump_*`는 후보 재료다. 원�
 ### 16.4 병행 작업 계약
 
 캐릭터 작업은 HPX의 최신 구현과 인터페이스를 보존하고 물리 소비/표시 경계를 소유한다. 실제 물리 오류는 원인과 재현 fixture를 HPX 세션과 공유하고 필요한 최소 계약만 정합한다. 같은 shared 파일을 구판으로 덮거나 별도 HPX 구현을 만들지 않는다. [CHAR-HPX 계획](WORLD_3D_CHARACTER_HPX_PLAN.ko.md)의 병행 및 검수 규칙을 적용한다. 다음 인물 제작 위임에서 본 절을 그대로 활용한다.
+
+## 17. HPX-M 공통 물리·모션·모델 형상 및 공격 계약 (2026-12-05 사용자 결정)
+
+[HPX 실행 정본 §14 M1~M4](WORLD_3D_HPX_PLAN.ko.md)와 [물성 v1.2 §10](WORLD_3D_HPX_PARAMETERS_V1.ko.md)을 신규/기존 캐릭터의 실제 출고 기준에 추가한다. §16의 CHAR-HPX pose composition/소켓/foot IK 성과 및 [실제 검수 기록](WORLD_3D_CHARACTER_HPX_REPORT.ko.md)을 계승한다. 이 문서만으로 모델/HPX 구현이 끝난 것은 아니다.
+
+- 캐릭터는 HPX motionState와 확정 contact/impact/action receipt를 읽고 모션을 표현한다. 별도 운동 방정식, 캐릭터별 하드코딩된 이동/낙하/반동, legacy u.airborne/u.moving 기반 실제 3D 상태 추정, 표시 root motion으로 월드 위치 재계산 금지. 실제 운동 원인과 접촉/제어 상태가 같은 경우 모델 교체가 물리 결과를 바꾸지 않아야 한다. 무기 시전/대화/휴식과 같은 의도적 동작은 기존 action/컷씬 이벤트와 저작 클립으로 표현. 표정/몸짓의 자연스러움은 CHAR 책임, 물리 법칙과 실제 운동은 HPX 책임. 
+- 기존 manifest/저작 원천에 model scale, foot/root anchor, body/locomotion hull, 공격용 관용 volume, COM/효과 기준점, downed hull·사망 orientation, foot 및 실제 무기 소켓·timing marker를 필요한 범위로 제공. 동일 저작 데이터에서 결정론적 headless physics profile 생성, 런타임 GLB 본/렌더 상태를 공격 판정 원천으로 삼지 않는다. 모델 전면 수정 때 새 metadata와 기존 실제 피격 baseline 함께 검증. 물성 질량/마찰/HPX impulse는 HPX 담당, 시각 크기만으로 자동 재밸런싱 금지.
+- **피격 판정의 관용성은 사용자 승인 기준이다.** 현행 HPX attackShape/projectileAllowance의 넓은 지상/공중 공격 범위를 유지한다. 새로운 더 얇은 모델에 맞춰 피격 영역을 축소하거나 실제 피부/각 본에 딱 맞는 판정을 출고 기준으로 강제하지 않는다. 설오의 일반적인 조준 난이도를 증가시키지 않고, 휘겸의 실제 0~2m 타격 band 내 하체/발 명중 누락은 HPX-M2a의 실제 재현 기준으로 수정한다. 지형 차폐/범위/유효 방향은 유지. Movement hull과 공격 판정 hull은 목적이 다르다. full-body ragdoll/전 본 동적 collision 불필요.
+- 기존 설오 V3.1 authored launch source를 보존하고 새 담허/휘겸/소단 등은 실제 소켓/타격 marker를 데이터로 공급한다. 실제 공격/피해/충격량의 시점은 HPX/게임 action clock에서 결정, animation callback은 표시만. CHAR-HPX의 모션 합성·리타기팅/자연스러운 자세와 새 HPX receipt가 정합되어야 한다. 실제 동작 자산이 없으면 현행 fallback을 명시하고 다음 제작 요구로 남기며 없는 자산을 구현했다고 보고하지 않는다.
+- 형기혼 coupling은 공격성 충격량의 공통 HPX 규칙이다. 모델/클립은 공격 직업/몬스터 종류에 따른 별도 넉백 저항·무충격 규칙을 갖지 않는다. 실제 전달된 J/속도/impact의 결과에서 피격 자세를 선택한다. 형기혼 값과 피해 공식은 기존 정본 사용. 시체는 실제 HPX 자세/위치·형상·화살 부착 유지.
+- 구판/중복 모션 로직은 활성 3D 경로를 통합한 뒤 제거, 필요한 실제 역사 호환만 격리. 렌더 갱신·culling·저장 재개에 따른 피해/판정 차이 금지. 기존 §16의 실제 영상·반복 평가·실행판 hash 및 성능 gate와 HPX-M의 판정 baseline/형기혼 회귀 적용. 다른 세션의 최신 변경, HUD 및 기존 캐릭터 원천 보존.
