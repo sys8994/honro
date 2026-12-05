@@ -9,7 +9,7 @@
 > **2026-12-03 신규 CTE 저작:** [MAP-DRAFT](WORLD_3D_MAP_DRAFT_PLAN.ko.md) 및 [AI 맵 제작 SOP](WORLD_3D_MAP_DRAFT_SOP.ko.md)가 아래 Tiled 지형 저작보다 우선한다. 전체 지형 직접 그리드 작성 금지, 의미 기반 기획→공통 초안 생성→국소 에디터 수정→실제 플레이. Tiled 원천·절차는 역사 판본 및 이행 근거로 보존한다.
 
 
-> **CTE 전환 계획 (2026-12-02):** [신규 CTE 총괄](WORLD_3D_CTE_PLAN.ko.md)과 [혼로 전용 에디터](WORLD_3D_CTE15_EDITOR_PLAN.ko.md)가 CTE 맵의 신규 저작 규격이다. 아래 Tiled 원천 및 정수 층/Minor 규칙은 기존 판본에 적용한다. CTE1/1.5가 완료되기 전 운영 저작 흐름을 교체하지 않는다.
+> **CTE 전환 계획 (2026-12-02):** [신규 CTE 총괄](WORLD_3D_CTE_PLAN.ko.md)과 [혼로 전용 에디터](WORLD_3D_CTE19_PLAN.ko.md)가 CTE 맵의 신규 저작 규격이다. 아래 Tiled 원천 및 정수 층/Minor 규칙은 기존 판본에 적용한다. CTE1/1.5가 완료되기 전 운영 저작 흐름을 교체하지 않는다.
 
 
 공통 원근 장면은 아래 Tiled 저작을 사용한다. 지형·재질 생성과 실제 3D 검수 절차는 별도 정본에 있다. [Full 3D 전장 제작 SOP](WORLD_3D_PRODUCTION_SOP.ko.md)

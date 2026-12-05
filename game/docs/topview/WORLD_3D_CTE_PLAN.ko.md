@@ -16,6 +16,8 @@ CTE의 일반 경로 검사 상한은 `cte/movement.mjs`의 35°다. HPX의 실�
 
 ## 3. 지도 편집과 저작
 
+[에디터·수계 정본](WORLD_3D_CTE19_PLAN.ko.md)은5계층/최종입력·1m기본/격자변환·생성/수계/자유방향구조·Note/파일/저장과실제검수경계를직접서술한다.1.5~1.9과거수정안의우선순위를다시판정하지않는다.
+
 - 같은 HMAP을 AI와 사람이 사용한다. 스타1식 기본 탐색·격자·미니맵 문법, 워크3식 raise/lower/평탄화·smooth·절벽 브러시, Undo/Redo, 하나의 실제 playtest와 저장/내보내기/재개방을 제공한다. 높이와 재질·장식·위치는 편집 가능한 계층이다. Size/Extension은 기존 지형·경계·소품·Location의 세계 위치와 고유 ID를 보호한다.
 - 공간 골격은 시드와 제약을 갖는 Plan → Generate → Refine → Validate를 쓴다. 프리셋과 Context Fill/Extend/Naturalize, Stamp·Auto Surface, Sketch/Path Grading을 지형 의도와 가시성에 맞게 적용한다. 의도된 지정점·수위·경사·접점의 보존 영역을 정의하고 수동 국소 보정은 같은 원천에 저장한다. AI가 완성 height 배열을 직접 쓰지 않는다. [공용 지도 저작 SOP](WORLD_3D_MAP_DRAFT_SOP.ko.md)
 - 수계는 실제 지형을 따라 Terrain-first Flood Fill로 만든다. 수면·깊이·보행 가능성·shore·흐름을 함께 검증한다. 유출 폭과 경사·수심·유속으로 상·하류 및 물받이를 연결하고, 연속 사면의 급류와 명시 절벽의 낙수·폭포를 구별한다. 재질 경계는 연결 방향과 물가/경사의 실제 변화에 맞춘다. [공용 1막 정식 반영](WORLD_3D_ACT1_CTE_RELEASE.ko.md)

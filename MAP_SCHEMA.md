@@ -13,6 +13,14 @@
 | `water`, `waterPolicy`, `hydrology` | 고정 수위·수심·흐름과 파생 폭포/수계. 저작 원천과 자동 파생을 구별하고 같은 폭포를 이중 표시하지 않는다. |
 | `locations`, `campaign`, `authoring` | 이름 있는 공간/범위, 캠페인 장 연결 및 저작 근거. 사건은 Location·실제 소품 ID를 사용한다. 사용자 메모/미지 확장 필드를 왕복 중 삭제하지 않는다. |
 
+## 격자·절벽·지지면의 구체 계약
+
+정점 높이는 `heights[y*(width+1)+x]`, 재질/void는 `materials[y*width+x]`/`voidMask[y*width+x]`다. 원점은(0,0)정점의 세계XY이며 음수/비정수 고도를 허용한다. 원천 셀의 논리 half0은00→10→11, half1은00→11→01이다. 원천 해상도와 실제 CTE-Q 세분 삼각형 해상도를 섞지 않는다. 안정된 cell/half/edge/triangle·surface ID로 저작/수계/피킹/배치와 컴파일 표면을 연결한다.
+
+`cliffEdges`의 `{x,y,axis:'x'|'y'}`는 해당 정점에서 양의 축 방향의 변이다. `splitVertices`의 `{x,y,cellX,cellY,z}`는 그 꼭짓점에서 대표 셀과 연결된 fan의 높이다. 같은 fan은 공유하고 명시 절벽/void 너머는 공유하지 않는다. 절벽 제거 시 합쳐진 fan의 중복 override를 정리한다. 낙차 부호가 변하는 edge는 두 지표선의 교점에서 양쪽 방향으로 분할하며 원천 고도/절벽 ID를 보존한다.0낙차 퇴화면은 생략하고 모호한 중첩/비수밀 입력은 원인·위치를 진단한다. 자연 급경사를 자동 절벽/층으로 치환하지 않는다.
+
+지원면 조회는 실제 XYZ·`surfaceId`·삼각형 ID·법선과 ceiling 필터를 사용해 같은XY의 교량 상판/지면·headroom을 구분한다. 최종 렌더·물리·수계/소품의 표면은 [CTE-Q](game/docs/topview/WORLD_3D_CTE_Q_PLAN.ko.md)에서 함께 파생한다. 표시 법선/미세 재질과 충돌 법선, 고형 장식물과 잎/원경을 구별한다. 일반 복층 heightfield/동굴·심연은 후속 기획이며 교량 지지면을 핑계로 별도 층 엔진을 만들지 않는다.
+
 `campaign.json`은 `stage/mapId`, anchors·배치·actorSites·spawnSites·convoy 등 장별 연결과 휴식/출정 메타데이터를 제공한다. 실제 HMAP 지지면과 공통 compiler에서 해석한다. 숨은 좌표 추정이나 다른 휴식터로의 조용한 fallback을 만들지 않는다. 필수 서사·목표·동행·유한 증원 ID를 유지한다.
 
 컴파일 패킷의 elevationRevision은 실제 원천의 결정론적 직렬화, bindingRevision은 캠페인 배치 규격에서 산출한다. 저장 호환은 두 판본과 명시된 승인 예외로 결정한다. [정식 반영](game/docs/topview/WORLD_3D_ACT1_CTE_RELEASE.ko.md)·[저장](game/docs/CAMPAIGN_CONTINUITY.md)

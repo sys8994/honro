@@ -1,6 +1,8 @@
-# 혼로 CTE1.9 · 지형과 물 렌더링 개선
+# CTE 에디터·수계 · 역사 측정과 재현 원자료
 
-기획 `5decc387`과 CTE1.8 완료 `afe0f5d1`을 `7d4a379`에서 통합했다. 이 통합본을 개선 전 기준으로 사용했다. 구현은 `3f142cb`에 기록했다. 후속 마스터 문서 `e6d770e`도 작업 브랜치에 통합했다. 검토 브랜치는 `codex/cte19-terrain-water-polish`다. [CTE1.9 기획](WORLD_3D_CTE19_PLAN.ko.md) · [CTE1.8 검증](WORLD_3D_CTE18_STATUS.ko.md)
+> 현재 기능/조작/이행은 [에디터 정본](WORLD_3D_CTE19_PLAN.ko.md)과 CTE-Q/HPX를 따른다. 아래는 각 고정판의 실제 표본·한계이며 옛브랜치 착수/공개 편집기 주소·고정35°/구판패킷 실행 유지의 현행 지시가 아니다.
+
+기획 `5decc387`과 CTE1.8 완료 `afe0f5d1`을 `7d4a379`에서 통합했다. 이 통합본을 개선 전 기준으로 사용했다. 구현은 `3f142cb`에 기록했다. 후속 마스터 문서 `e6d770e`도 작업 브랜치에 통합했다. 검토 브랜치는 `codex/cte19-terrain-water-polish`다. [CTE1.9 기획](WORLD_3D_CTE19_PLAN.ko.md) · [선행 측정](#선행-지형-저작-측정)
 
 ## 실행과 조작
 
@@ -70,3 +72,14 @@ python topview/tests/cte19-comparison.py --label after --scenario visual --scena
 - 곡선 보정은 자유 물가의 안쪽 일부에만 적용한다. 급경사 확대에서는 실제 암반 윤곽, 첫 입술의 가는 자국, 원래 오목한 물가의 각이 일부 보인다.
 - 한 번의 대형 고도 편집은 소프트웨어 렌더 환경에서 약 1초였다. 실제 GPU의 지속 편집 성능, 모바일 화면과 장시간 편집은 미측정이다.
 - 검수 영상의 프레임 간격은 소프트웨어 렌더 환경의 캡처 간격을 반영한다. 유속 비교는 실시간 장면과 별도로 같은 시각의 셰이더 샘플도 확인했다.
+
+## 선행 지형 저작 측정
+
+| 당시 단계/고정 원문 | 고유 결과와 한계 |
+| --- | --- |
+| [1.5 편집기](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/game/docs/topview/WORLD_3D_CTE15_EDITOR_STATUS.ko.md) | 41검사. 실제32×24 저작의 경사/28절벽/100수역셀·교량·Note·F5·프로필 격리·저장/자동복구. SwiftShader75회 compile→갱신요청 중앙14.9/p95 75.3ms(목표50ms 초과). 실기·큰지도·OS파일 덮어쓰기 미검수. |
+| [1.6 물/격자](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/game/docs/topview/WORLD_3D_CTE16_STATUS.ko.md) | 52검사,47회17.4/69.0ms.28×19/12.4m 초깃값,12/9/3m·59/50/50 half·두폭포·90°변환/크롭/Note/CLI를 확인했다. F5 .35m여울을 건넜고 .85m차단, deck과바닥깊이 분리·A01동일탄착·적29스텝 최대수심.296m. 후속Cte17은수중소품/건물 금지를 대체했다. |
+| [1.7 생성/피드백](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/game/docs/topview/WORLD_3D_CTE17_STATUS.ko.md) | 73검사,42회15.6/58.4ms·80×64고개 미리보기622ms.8프리셋/42절벽,context seam .0988→약0m/m,자연화평균3.779m,nonzero-origin 확장·외곽탄착22.768m·stamp/grade·Note 보존. 옛MAP3편집사본은27970절벽/25870split을연속면으로변환하고91부적합소품은참조에남겼다. 이중간사본은현재정식HMAP/편집목록이아니다. |
+| [1.8 자동수계](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/game/docs/topview/WORLD_3D_CTE18_STATUS.ko.md) | 79검사와판본후속15검사. 실제개구0→1.666667m→분기각1.666667→합류10.666667/추가4.636364m,기존10.5/5.9/1.5m수위보존. 마른basin-13-19-0은1.241645m생성→1.197m사용자조정/배수/닫기·재연결·단일Undo.0.8m계류/급류/낙수·F5 .200m보행/.517m차단·첫탄착(15.700,16.116,8.627)·30Hz.128×96 단회click→갱신1.28s/compile→scene768ms.5.58s영상9원본프레임은실시간30fps가아니다. |
+
+위 원문은 원격에 보존된 동일blob에서 복구한다. 미검수 장시간·모바일·실기/전장완주를 후속 보고가 자동 합격시키지 않는다. 실제 조작·데이터 계약은 에디터 정본에 직접 통합했으며 과거 실행 명령을 되살릴 필요가 없다. 최초CTE의HTE 면적/고도/경사 비교는 [초기비교 원자료](WORLD_3D_CTE1_STATUS.ko.md)에 유지한다.

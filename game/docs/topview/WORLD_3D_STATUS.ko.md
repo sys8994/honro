@@ -37,7 +37,7 @@
 
 ## CTE1.8 · 자동 수계와 시점 패닝
 
-검토 브랜치 `codex/cte18-auto-hydrology`의 맵에디터에서 지형 높이를 조정해 계류·급류·경사 폭포·자유 낙수를 만든다. 유출 폭과 하류 수역은 실제 삼각면에서 결정된다. [예제 지도·조작법·검증](WORLD_3D_CTE18_STATUS.ko.md)
+검토 브랜치 `codex/cte18-auto-hydrology`의 맵에디터에서 지형 높이를 조정해 계류·급류·경사 폭포·자유 낙수를 만든다. 유출 폭과 하류 수역은 실제 삼각면에서 결정된다. [예제 지도·조작법·검증](WORLD_3D_CTE19_STATUS.ko.md)
 
 ## CAM-Q1 · 포격 카메라 국소 가림 완화
 
@@ -49,11 +49,11 @@
 
 ## CTE1.7 · 지형 저작 자동화와 영역 편집
 
-검토 브랜치 `codex/cte17-terrain-editor`의 `/topview/editor/`에서 8종 실제 지형 예제와 새 편집 UI를 제공한다. 주변 맞춤·자연 확장, 스탬프·자동 재질, 능선·골 스케치와 산길 경사 조정을 기존 CTE에 연결했다. 플레이 영역 밖의 실제 지형과 탄착을 브라우저 전투로 검증했다. [실행·조작법·검증](WORLD_3D_CTE17_STATUS.ko.md)
+검토 브랜치 `codex/cte17-terrain-editor`의 `/topview/editor/`에서 8종 실제 지형 예제와 새 편집 UI를 제공한다. 주변 맞춤·자연 확장, 스탬프·자동 재질, 능선·골 스케치와 산길 경사 조정을 기존 CTE에 연결했다. 플레이 영역 밖의 실제 지형과 탄착을 브라우저 전투로 검증했다. [실행·조작법·검증](WORLD_3D_CTE19_STATUS.ko.md)
 
 ## CTE1.6 · 지형 저작과 수계
 
-검토 브랜치 `codex/cte16-water-editor`는 CTE1.5와 최신 ART-SKY를 통합했다. `/topview/editor/`에서 연목 타일셋, 랜덤 높이장, 실제 삼각면의 물 채우기와 다단 폭포를 저작한다. 같은 지도에서 0.35m 여울 이동, 0.85m 수역 차단과 평사를 실제 전투로 확인했다. [실행·조작법·검증](WORLD_3D_CTE16_STATUS.ko.md)
+검토 브랜치 `codex/cte16-water-editor`는 CTE1.5와 최신 ART-SKY를 통합했다. `/topview/editor/`에서 연목 타일셋, 랜덤 높이장, 실제 삼각면의 물 채우기와 다단 폭포를 저작한다. 같은 지도에서 0.35m 여울 이동, 0.85m 수역 차단과 평사를 실제 전투로 확인했다. [실행·조작법·검증](WORLD_3D_CTE19_STATUS.ko.md)
 
 ## ART-SKY-1/2/Q · 공용 하늘, 산자락, 숲과 포격 카메라 경계
 
@@ -63,7 +63,7 @@
 
 ## CTE1.5 · 혼로 맵에디터
 
-검토 브랜치 `codex/cte15-map-editor`에서 `/topview/editor/`를 연다. 네 편집 계층, CTE 절대고도 브러시, Location Note JSON과 실제 30Hz 전투를 연결했다. 빈 지도에서 마우스로 저작해 저장하고, 외부 수정본으로 다시 열어 이동·포격을 검수했다. [조작법·검증·스크린샷](WORLD_3D_CTE15_EDITOR_STATUS.ko.md)
+검토 브랜치 `codex/cte15-map-editor`에서 `/topview/editor/`를 연다. 네 편집 계층, CTE 절대고도 브러시, Location Note JSON과 실제 30Hz 전투를 연결했다. 빈 지도에서 마우스로 저작해 저장하고, 외부 수정본으로 다시 열어 이동·포격을 검수했다. [조작법·검증·스크린샷](WORLD_3D_CTE19_STATUS.ko.md)
 
 ## CTE1 · 연속 절대고도 시험장
 
