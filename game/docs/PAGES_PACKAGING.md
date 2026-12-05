@@ -1,5 +1,7 @@
 # Pages 배포 출력의 진단 자료 제외
 
+> 구판 횡스크롤 Game/Workshop 발행의 재현 기록이다. 현재 발행과 검증은 [배포 SOP](RELEASE_OPERATION_GUARD.md)와 [공개 캠페인 검사](../../.github/workflows/topview-public.yml)를 따른다. 아래 예제는 [당시 검사 원본](https://github.com/sys8994/honro/blob/d7370875e8929c6147f3e303da137ccb977ddfe8/tests/pages-packaging.py)이 있는 Git 판본에서 재현한다.
+
 기준 소스 `c7aa5850b402299ff2df76c97ef0dd594a6a5be4`. 기존 master/root Pages와 공개 주소를 유지한다. 이 변경은 배포 출력 필터이며 Git의 소스·테스트·문서·원본 에셋은 삭제하지 않는다. 런타임, 캠페인, `web/` 생성물, 오디오, workflow 권한 및 호스팅 설정은 변경하지 않는다.
 
 ## 범위

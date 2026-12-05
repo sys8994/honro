@@ -363,3 +363,9 @@ workshop/*.png
 !/topview/evidence/mr-map/01/natural-rework/v2/refined/final.hmap.json
 !/topview/evidence/mr-map/01/natural-rework/v2/refined/rest-assessment.mapplan.json
 !/topview/evidence/perf-veg/pine-pass-500.hmap.json
+
+# Retired QA output locations. Source concepts and final vector inputs stay tracked.
+/art/stage46-continuity/v6-grid/*/color-partition-raw.svg
+/art/stage46-continuity/v6-grid/*/color-optimized.svg
+/art/stage48-continuity/native-v10/
+/art/stage48-continuity/partition-v10/

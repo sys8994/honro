@@ -1,5 +1,7 @@
 # Stage46 continuous exterior: adopted integration candidate
 
+> v6-grid의 최종 벡터 이전 추적·최적화 중간 출력은 [고정 이력](https://github.com/sys8994/honro/blob/d7370875e8929c6147f3e303da137ccb977ddfe8/art/stage46-continuity/v6-grid)에서 복구할 수 있다. 제작 스크립트가 생성하며 최종 벡터와 도구·이력은 기존 경로에 있다.
+
 ## Current selection, not publication approval
 
 The current worktree uses the six `v6-grid/0..5/candidate.json` native color partitions with the canonical source-rock palette installed by `install-v6-palette.py`, plus `v6/tree-wide/candidate.json` for the western tree completion. `v6/concept.png`, `v6/input-guide.svg`, `v6/trace.json`, and the tree concept/guide retain source provenance. No rejected v3/v4/v5 color asset is the selected artwork.

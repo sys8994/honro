@@ -1,5 +1,7 @@
 # 연목 Full 3D 미술 검수
 
+> ART-5의 미채택 시연 엔트리와 비교 캡처 도구는 [시연 모듈](https://github.com/sys8994/honro/blob/d7370875e8929c6147f3e303da137ccb977ddfe8/topview/src/world3d-art5-preview.mjs)과 [캡처 도구](https://github.com/sys8994/honro/blob/d7370875e8929c6147f3e303da137ccb977ddfe8/experiments/world-3d/art-review/art5.py)에서 조회할 수 있다. 채택된 석등과 기예 발광 원천은 현재 Full 3D 런타임에 있다.
+
 2026-11-30 KST · `codex/world-3d-art`
 
 ## ART-SKY-Q · 갈라지는 산릉과 숲 수관

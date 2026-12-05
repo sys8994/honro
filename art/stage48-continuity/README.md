@@ -1,5 +1,7 @@
 # 48장 연속 암반 WIP (미배포)
 
+> 반려된 v10의 추적·분할 출력은 [고정 이력](https://github.com/sys8994/honro/blob/d7370875e8929c6147f3e303da137ccb977ddfe8/art/stage48-continuity)에 있다. 채택 v11-bleed·v12와 시안 원천은 기존 경로에 있다.
+
 기준 master c26abb7, 독립 fix/stage48-continuity-20261116. 하단 수평 절단·동쪽 가는 꼬리·최대 팬에서 배경 노출을 고친다. 원본 source near-import.json, 모든 stage gameplay/content, 다른 장 library는 불변 확인. 충돌·보행선·터널·저장은 변경하지 않는다.
 
 ## 현재 후보와 보존 원칙
