@@ -187,7 +187,7 @@ SKILL-Q에서 만혼귀결의 고도 분산, 파산격의 실낙차, 견인참�
 
 - Tiled 1.11.2의 실제 내보내기를 재컴파일해 활성 패킷과 바이트가 일치했다. 같은 Tiled 스크립팅 API로 테스트 복제본의 국소 제어점을 저장하고 다시 열어, 월드 XY (6.4, 33.6)m의 지면 −0.15m와 기존 XY 지형 판본 보존을 확인했다. [Tiled 실행 기록](https://github.com/sys8994/honro/blob/52ebcffb1119db9fb4f454b446c9fc330f69b3c9/experiments/world-3d/m33-evidence/tiled-native.json)
 
-[제작과 재현](WORLD_3D_PRODUCTION_SOP.ko.md#연목의-minor-elevation-저작-m33). 필요한 빌드와 Tiled 소스 계약을 통과했다. 대화상자를 통한 Tiled 메뉴 조작, 하드웨어 GPU 및 모바일 실기는 미검증이다.
+[제작과 재현](https://github.com/sys8994/honro/blob/d7370875e8929c6147f3e303da137ccb977ddfe8/game/docs/topview/WORLD_3D_PRODUCTION_SOP.ko.md#연목의-minor-elevation-저작-m33). 필요한 빌드와 Tiled 소스 계약을 통과했다. 대화상자를 통한 Tiled 메뉴 조작, 하드웨어 GPU 및 모바일 실기는 미검증이다.
 
 ### 공개 배포
 
