@@ -54,11 +54,11 @@ export async function buildTopview() {
   for(const stage of cteCampaignStages)await buildCteCampaign(stage);
   // Pages serves the terrain library; the editable plates are excluded from deployment.
   await fs.copyFile(path.join(here,'assets/source/act1/valley-depth.webp'),path.join(here,'assets/terrain/valley-depth.webp'));
-  return buildTopviewRuntime({prune: true});
+  return buildTopviewRuntime();
 }
 
 // UI and runtime packages consume the already built terrain and web manifest.
-export async function buildTopviewRuntime({prune = false} = {}) {
+export async function buildTopviewRuntime() {
   await fs.mkdir(out, {recursive:true});
   const manifest = JSON.parse(await read('web/manifest.json'));
   const core = await emit('core', (await minify(await buildCore({topview:true}), {compress:false,mangle:false})).code);
@@ -179,10 +179,6 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${actOne
   const publicHtml = await titleShell(manifest,'./',false,await buildDssScenery());
   await writeGenerated(path.join(root,'index.html'),publicHtml);
   await writeGenerated(path.join(here,'editor/playtest.html'),await titleShell(manifest,'../../',true));
-  const live = new Set([...modules,loader,project,training,nativeNarrative].map(file => path.basename(file)));
-  for (const file of prune ? await fs.readdir(out) : []) {
-    if (/^(core|chapter|campaign-loader|act1-[a-z-]+|native-combat-feedback|native-profile-store|native-objectives|native-mission|native-main|native-field-ordered-(?:common|game)-\d+)\.[a-f0-9]{16}\.(?:mjs|json)$/.test(file) && !live.has(file)) await fs.unlink(path.join(out,file));
-  }
   console.log('Topview chapter ready, '+modules.length+' native/adapter modules');
   return publicHtml;
 }

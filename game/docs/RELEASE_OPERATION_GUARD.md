@@ -25,6 +25,8 @@
 
 ## 작업공간 및 레포 정리
 
+Full 3D 빌드는 `topview/generated/native.json`과 현재 해시 파일을 갱신한다. 이때 이전 해시 파일도 보존한다. 공개 파일 정리에서는 `web/` manifest와 별개로 보호 발행판의 `native.json`, 정적 import, 지연 로딩과 DSS 패킷을 확인하고 소비자가 사라진 파일만 제거한다.
+
 - **Source**는 실제 실행·발행·회귀에 쓰는 파일과 고유 저작 입력이다. **Evidence**는 최종 검수에 필요한 캡처·영상·계측으로, 확인과 보고에 필요한 동안 보관한다. **Temporary**는 그 외 재생성할 수 있는 파일이다. 작업을 끝낼 때 필요 없어진 Evidence와 Temporary를 제거한다. 반복 출력은 비교가 필요한 경우에만 함께 남긴다.
 - 신규 로컬 세션에는 같은 객체 저장소의 worktree를 우선 사용한다. 종료된 작업은 `git worktree list --porcelain`, `git status --ignored`, 브랜치·stash·detached HEAD와 최신 원격 이력을 대조한다. squash 병합은 패치나 합쳐진 결과로 검증한다. 로컬에 남은 고유 저작 입력, 사용자 파일, 다른 작업의 의존성과 실제 사용 상태를 확인한 뒤 `git worktree remove`를 사용한다.
 - 삭제 대상의 절대 경로와 junction·심볼릭 링크·중첩 Git 저장소를 확인한다. 공통 Git 객체와 현재 작업공간을 보호한다. 일반 삭제가 차단되면 경로의 고유 자료를 보호하고 다른 확인된 정리를 진행한다.
