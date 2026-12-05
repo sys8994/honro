@@ -6,7 +6,7 @@ import { stageStrength, setDifficulty, enlargedGroup, makeElite, DIFFICULTIES, c
 import type { Battle, Stage, Terrain, ClassId, Unit, Profile, Material, EnemySpec, Decoration } from './types';
 import { topAt, clamp, rng, lerp } from './math';
 import { CLASSES, ENEMIES, STAGES } from './data';
-import { recommendedLevel, applyHero, baseSkill, heroStats, XP_CAP, activeSkills, knownSkills } from './progression';
+import {recommendedLevel, applyHero, baseSkill, heroStats, activeSkills, knownSkills} from './progression';
 export const isVerticalStage=(stage:Stage)=>stage.region===5||[8,11,17,22].includes(stage.id);
 export const worldSize=(stage:Stage)=>isVerticalStage(stage)?{width:2400+stage.local*80,height:stage.region===5?3650+stage.local*135:2850+stage.local*75}:{width:4800+stage.region*300+stage.local*110,height:1520};
 const profiles = [

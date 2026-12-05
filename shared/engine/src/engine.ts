@@ -1,13 +1,13 @@
-import {planarCaster,setPlanarFlight,livePlan,arrival,PRECISION_RADIUS,precise,precisionFactor} from './planarFlight';
+import {livePlan, arrival, PRECISION_RADIUS, precise, precisionFactor} from './planarFlight';
 import {finishMonsterPatterns,validateMonsterPatterns,observeMonsterPattern,monsterPatternResponse,monsterTurn,prepareMonsterPattern,monsterActionCompleted,monsterMovementBudget,monsterSkillBlocked,recordMonsterSkill,clearMonsterCondition,monsterRedirect,monsterDefense,monsterHit,monsterPriorityTarget,monsterRound,tickMonsterPatterns} from './monsterPatterns';
 import {enemyEffectEligible,interruptEnemyEffect,validateEnemyEffects,observeEnemyEffectWarning,offerEnemyEffectResponses,enemyEffectActionCompleted,prepareEnemyEffect,resolveEnemyEffect,enemyEffectDamage,enemyEffectMovementBudget,tickEnemyEffects,clearEnemyEffects,releaseEnemySoftBind} from './enemyEffects';
-import {wreckDamage,damageNearest,damageContact,damageAim,damageCritical} from './wreckDamage';
-import {gearCapture,gearHas,gearBody,gearCanPay,gearPay,gearTurn,gearRegen,gearGuard,gearImpulse,gearAlly,gearState,gearCycle,gearFrostSlow,gearStepMove,gearEarthMove,gearWallContact,gearPreservesWood,gearSpreadWeak,gearTravelSpent,gearReturn,gearLandingRetreat,gearPass,gearTactical,gearDefend,gearJumpCost,gearJumpLanding,gearHighGround,gearReserveDiscount} from './equipmentCombat';
-import {equipmentActor,equipmentParam,equipmentCast,equipmentManaCost,equipmentPrimary,equipmentSoulVector} from './equipment';
+import {wreckDamage, damageNearest, damageCritical} from './wreckDamage';
+import {gearCapture, gearHas, gearBody, gearCanPay, gearPay, gearTurn, gearRegen, gearGuard, gearImpulse, gearAlly, gearState, gearCycle, gearStepMove, gearPreservesWood, gearSpreadWeak, gearTravelSpent, gearReturn, gearLandingRetreat, gearPass, gearTactical, gearDefend, gearJumpCost, gearJumpLanding, gearHighGround, gearReserveDiscount} from './equipmentCombat';
+import {equipmentActor, equipmentParam, equipmentCast, equipmentManaCost, equipmentPrimary} from './equipment';
 import {playerRangeSpeed,initializePlayerRange,flightRangeSpent,boundRushMotion,playerRangeApplies,PLAYER_LANTERN_RANGE} from './playerRange';
 import {endPlayerFlight} from './playerRangeMechanics';
 import {PLAYER_SKILL_AUDIO,type SkillAudioPhase,type SkillAudioSignal} from './skillAudioMap';
-import {initializeKeeperRitual,keeperCollision,keeperImpact,keeperEchoVelocity,beginKeeperRitual,tickKeeperRitual,keeperCastBusy,keeperActionCompleted,keeperBindingReplaced,keeperPressure,clearKeeperRitual} from './keeperRitual';
+import {initializeKeeperRitual, keeperImpact, keeperEchoVelocity, beginKeeperRitual, tickKeeperRitual, keeperCastBusy, keeperActionCompleted, keeperBindingReplaced, keeperPressure, clearKeeperRitual} from './keeperRitual';
 import {initializeDamageSequence,rollDamage} from './damageVariance';
 import type {DamageOrigin} from './damageVariance';
 import {prioritizePlayerActors} from './turnOrder';
@@ -17,31 +17,31 @@ import {initializeReturningWraith,stepReturningWraith,returningWraithOutboundEnd
 import {captureEater,releaseEater,migrateEaters,eaterTuning} from './eaterMechanics';
 import {waterfallSheet,insideWater,advanceWaterfall,ensureWaterfallBody} from './waterfallPhysics';
 import {HERO_ARMOR_CAP,passiveTuning} from './passiveBalance';
-import {environmentalLoss,ownerRegistered,healed,shielded,settled,controlled,projectileCredit,beginHit,endHit,intercepted} from './contribution';
+import {environmentalLoss, ownerRegistered, healed, shielded, settled, controlled, projectileCredit, beginHit, endHit} from './contribution';
 import {jucheonBoost,passiveCost,beginPlayerCast,arrowTurn,recordSalheun,cleanupPassiveHistory} from './combatPassives';
 import {finishPlanarWarrior,meleeSkill,warriorAllowed,startWarriorCast,tickWarrior,manualDive,stepWarrior,finishWarrior,clearWarriorFollow,restoreWarriorFollow,bladeScreenPass,warriorPrediction} from './warriorMechanics';
-import {finishPlanarSkill,newSkill,redesignImpact,redesignStep,redesignPrediction,splitSeven,initRedesignCast,redrawDamage,redesignConditionBonuses,recordRedesignDamage,finishRedesign,tickRedesign,migrateEnemySkills,turnArrow,steerableArrow,applyQueuedArrowTurn,useGate,gateCandidate,specialty,critProfile,iceGourdReady,detonateIceGourd} from './skillMechanics';
-import {terrainSurface,exposedSurface,walkTerrain,sweepBodyTerrain,SEAM_GAP} from './locomotion';
+import {finishPlanarSkill, newSkill, redesignImpact, redesignStep, redesignPrediction, splitSeven, initRedesignCast, redrawDamage, redesignConditionBonuses, recordRedesignDamage, finishRedesign, tickRedesign, migrateEnemySkills, turnArrow, steerableArrow, applyQueuedArrowTurn, useGate, critProfile, iceGourdReady, detonateIceGourd} from './skillMechanics';
+import {terrainSurface, exposedSurface, sweepBodyTerrain, SEAM_GAP} from './locomotion';
 import {SUMMON_TUNING} from './summons';
-import {beginOccultCast,convergeAt,stepConvergingSpirit,SOUL_SKILLS,SUMMON_SKILLS} from './occultMechanics';
+import {beginOccultCast, convergeAt, stepConvergingSpirit, SUMMON_SKILLS} from './occultMechanics';
 import {preparedShot} from './skillRedesignData';
 import {EARTHBIND,EATER_BASE_HP,ENTHRALL_ACTIONS,ENTHRALL_POWER,ECHO_TURNS,ECHO_LIMIT,SPIRIT_TURNS,MANIFEST_FORM_BONUS,MANIFEST_TURNS,WEAK_TURNS,BETRAY_TURNS} from './occultData';
 import {makePhysics,environmentAt,changePhysics,duePhysics,advanceLinear,dragFor,collisionDamage,fallDamage,validPhysicsPatch} from './physics';
 import type {PhysicsPatch} from './physics';
-import {multishotProfile,volleyAngles,waveCount} from './projectileGrowth';
+import {multishotProfile, waveCount} from './projectileGrowth';
 import {MAGE_AREA_SCALE} from './mageGeometry';
 import {resolveGate} from './gateTravel';
-import { migrateCampaignEnemyDamage, migrateCampaignActionBudget, ACTION_REVIEW_SECONDS, WORLD_ACTION_REVIEW_SECONDS, CHARGE_ACCELERATION, MAX_CHARGE_SECONDS, VOLLEY_INTERVAL, VOLLEY_SPREAD, DIFFICULTIES, MANA_COST_MULTIPLIER, PLAYER_MAGE_DAMAGE_MULTIPLIER, PLAYER_MAGE_OFFENSE_BOOST } from './balance';
+import {migrateCampaignEnemyDamage, migrateCampaignActionBudget, ACTION_REVIEW_SECONDS, WORLD_ACTION_REVIEW_SECONDS, CHARGE_ACCELERATION, MAX_CHARGE_SECONDS, VOLLEY_INTERVAL, DIFFICULTIES, MANA_COST_MULTIPLIER, PLAYER_MAGE_DAMAGE_MULTIPLIER, PLAYER_MAGE_OFFENSE_BOOST} from './balance';
 import { skillBalanceFactor } from './balanceModel';
 import { evaluateStageEnd } from './stageRules';
-import type { Battle, Unit, Projectile, Skill, Side, Terrain, Vec, WorldPoint, Zone, Event, Profile } from './types';
-import { SKILLS, STAGES, ENEMIES, CLASSES } from './data';
+import type {Battle, Unit, Projectile, Skill, Side, Terrain, Vec, WorldPoint, Zone, Event} from './types';
+import {SKILLS, STAGES, ENEMIES} from './data';
 import {attackForHit,attackForSkill,calculateDamage,configureExistenceDefense,existenceContact,existenceDamageMultiplier,migrateAirborneBalance,type ExistenceContact} from './existence';
 import {lureStakeFor} from './totemBehavior';
-import { targetOptions, tacticsLevel, smartAim, shotWorth, quickShotSteps, rankEnemyQueueSteps, type EnemyQueuePriority, planEnemyLuresSteps, planEnemyMoveSteps, advanceEnemyMove, targetFor, chooseEnemyShotSteps, finishPlanning, friendlyFireRisk, shotViable, shotImpactValue, flyingEnemy, knockbackFlyingEnemy, planWaitingFlights, FLY_MOVE_BUDGET } from './enemyAI';
-import { G, STEP, WORLD_W, WORLD_H, clamp, rad, poly, segRect, segmentTerrain, segmentProjectileTerrain, topAt, terrainSurfaces, terrainSlopeAt, terrainRectIntersects, dist, AIM_MIN, AIM_MAX } from './math';
-import { createBattle, groundY, makeEnemy, makeUnit } from './world';
-import { grantXP, applyHero, applyLevelUp, levelOf, TALENT_MAP, passiveBonus, recommendedLevel, equippedRank, passiveRank, skillDamageFactor, skillRadiusFactor, skillManaFactor, volleyCount, volleyDamage, knockbackResistance, ultimateUnlocked } from './progression';
+import {targetOptions, tacticsLevel, smartAim, shotWorth, quickShotSteps, rankEnemyQueueSteps, type EnemyQueuePriority, planEnemyLuresSteps, planEnemyMoveSteps, advanceEnemyMove, targetFor, chooseEnemyShotSteps, finishPlanning, shotViable, flyingEnemy, knockbackFlyingEnemy, planWaitingFlights, FLY_MOVE_BUDGET} from './enemyAI';
+import {STEP, clamp, rad, segRect, segmentProjectileTerrain, topAt, terrainSurfaces, terrainSlopeAt, terrainRectIntersects, dist, AIM_MIN, AIM_MAX} from './math';
+import {groundY, makeUnit} from './world';
+import {grantXP, applyLevelUp, TALENT_MAP, recommendedLevel, equippedRank, passiveRank, skillDamageFactor, skillRadiusFactor, skillManaFactor, volleyCount, volleyDamage, knockbackResistance, ultimateUnlocked} from './progression';
 const CURSES = new Set(['curseWeak','curseBetray','curseDot','curseBind','curseChain','curseManifest','curseEnthrall','curseEarth']);
 const SUMMONS = new Set(['summonStalker','summonLantern','summonCharger','summonWarden','summonHost','summonEater','summonEcho']);
 const BODY = new Set(['leap', 'slam', 'spin', 'dash', 'quake', 'guard', 'lift', 'recall', 'charge', 'vault', 'cataclysmCharge']);
@@ -201,14 +201,17 @@ export abstract class Engine {
     audioScope<T>(owner:string,skill:string,shot:number,fn:()=>T,autonomous=false):T{const prior=this.audioContext;this.audioContext=this.audioOrigin(owner,skill,shot,autonomous);try{return fn();}finally{this.audioContext=prior;}}
     skillSound(phase:SkillAudioPhase,owner?:string,skill?:string,shot?:number,target?:string,autonomous=false,material?:SkillAudioSignal['material']){const o=owner&&skill?this.audioOrigin(owner,skill,shot,autonomous):this.audioContext;if(o)this.emit('sound',{name:'playerSkill',skillAudio:{...o,phase,target,material}});return !!o;}
     emit(type: Event['type'], e: Partial<Event> = {}) { if(type==='sound'&&this.audioContext&&!e.skillAudio&&!['down','jump','turn','win','lose','dialogue','mukjongKeeper'].includes(e.name||''))return;this.onEvent({ type, ...e }); }
-    actionMarker(u:Unit,action:NonNullable<Event['action']>){this.emit('actorAction',{id:u.id,action});}
+    abstract actionMarker(u: Unit, action: NonNullable<Event['action']>): void;
     fx(name: string, x: number, y: number, color: string, size = 50, text?: string, actorVisual?: import('./types').ActorVisualReceipt) {
-        this.emit('fx', { name, x, y, color, size, text, ...((this as any).usesWorldCombat&&actorVisual?{actorVisual}:null) });
+        this.emit('fx', { name, x, y, color, size, text, ...(actorVisual?{actorVisual}:null) });
     }
-    presentHpHit(_target:Unit,_actual:number,_direct:boolean,_p?:Projectile,_source?:Vec) {}
-    eaterFoot(_u:Unit):{xyz:WorldPoint;support?:string}|undefined{return undefined;}
-    spatialEaterAllows(_eater:Unit,_u:Unit,_reach:number):boolean|undefined{return undefined;}
-    spatialEaterRelease(_u:Unit,_eater:Unit|undefined,_angle:number):boolean{return false;}
+    abstract presentHpHit(_target: Unit, _actual: number, _direct: boolean, _p?: Projectile, _source?: Vec): void;
+    abstract eaterFoot(_u: Unit): {
+    xyz: WorldPoint;
+    support?: string;
+} | undefined;
+    abstract spatialEaterAllows(_eater: Unit, _u: Unit, _reach: number): boolean | undefined;
+    abstract spatialEaterRelease(_u: Unit, _eater: Unit | undefined, _angle: number): boolean;
     message(text: string) { this.b.events.push(text); this.b.events = this.b.events.slice(-30); this.emit('message', { text }); }
     random() { let a = this.b.rng += 0x6D2B79F5; a = Math.imul(a ^ a >>> 15, 1 | a); a ^= a + Math.imul(a ^ a >>> 7, 61 | a); return ((a ^ a >>> 14) >>> 0) / 4294967296; }
     alive(side: Side) { return this.b.units.filter(u => u.side === side && !u.dead && u.hp > 0 && u.summonKind!=='eater' && !u.honroObjectiveTarget); }
@@ -382,67 +385,71 @@ export abstract class Engine {
         const hit=this.projectileCollision({x:u.x,y:u.y-u.h*.63},origin,radius,u.id,[],false);
         return hit?{x:hit.x+hit.n.x*.05,y:hit.y+hit.n.y*.05}:origin;
     }
-    arrowLaunches(s:Skill,rank:number,angle:number,followup=false):{angle:number;altitudeOffset?:number}[]{
-        const heading=followup?clamp(angle+(this.random()*2-1)*VOLLEY_SPREAD,AIM_MIN,AIM_MAX):angle;
-        return volleyAngles(s,rank,heading).map(angle=>({angle}));
-    }
-    initializeFlight(p:Projectile,u:Unit,s:Skill,angle:number,power:number,_altitudeOffset=0){
-        if(planarCaster(this,u,s))setPlanarFlight(this,p,u,s,angle,power);
-    }
+    abstract arrowLaunches(s: Skill, rank: number, angle: number, followup?: boolean): {
+    angle: number;
+    altitudeOffset?: number;
+}[];
+    abstract initializeFlight(p: Projectile, u: Unit, s: Skill, angle: number, power: number, _altitudeOffset?: number): void;
     commitFlight(p:Projectile,q:Vec){
         p.x=q.x;p.y=q.y;
         if(p.xyz&&q.xyz)p.xyz={...p.xyz,...q.xyz};
     }
     flightContact(p:Projectile,h:Collision){}
     flightDistance(a:Vec,b:Vec){return Math.hypot(a.x-b.x,a.y-b.y);}
-    worldZoneAllows(u:Unit,z:Zone){return true;}
-    flightOffset(p:Projectile,q:Vec):Vec{return q;}
+    abstract worldZoneAllows(u: Unit, z: Zone): boolean;
+    abstract flightOffset(p: Projectile, q: Vec): Vec;
     flightLerp(a:Vec,b:Vec,t:number):Vec{
         return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,...(a.xyz&&b.xyz?
             {xyz:{x:a.xyz.x+(b.xyz.x-a.xyz.x)*t,y:a.xyz.y+(b.xyz.y-a.xyz.y)*t,z:a.xyz.z+(b.xyz.z-a.xyz.z)*t}}:{})};
     }
-    spatialEffectAllows(u:Unit,p:Projectile,r:number){return true;}
-    spatialMeleeAllows(owner:Unit,target:Unit){return true;}
-    spatialMeleeContact(_owner:Unit,_target:Unit,_range:number,_angle:number,_span:number):boolean|undefined{return undefined;}
-    spatialEchoLaunch(p:Projectile,goal:Vec){}
-    spatialFrostAnchor(p:Projectile):Vec|undefined{return undefined;}
-    spatialFrostDistance(u:Unit,zone:Zone):number|undefined{return undefined;}
-    spatialPierceFinish(p:Projectile,radius:number,exclude?:string):boolean{return false;}
-    spatialMajorMoved(u:Unit){return false;}
-    spatialRushLanded(u:Unit,p:Projectile,_contact?:Collision){}
+    abstract spatialEffectAllows(u: Unit, p: Projectile, r: number): boolean;
+    abstract spatialMeleeAllows(owner: Unit, target: Unit): boolean;
+    abstract spatialMeleeContact(_owner: Unit, _target: Unit, _range: number, _angle: number, _span: number): boolean | undefined;
+    abstract spatialEchoLaunch(p: Projectile, goal: Vec): void;
+    abstract spatialFrostAnchor(p: Projectile): Vec | undefined;
+    abstract spatialFrostDistance(u: Unit, zone: Zone): number | undefined;
+    abstract spatialPierceFinish(p: Projectile, radius: number, exclude?: string): boolean;
+    abstract spatialMajorMoved(u: Unit): boolean;
+    abstract spatialRushLanded(u: Unit, p: Projectile, _contact?: Collision): void;
     rushCanPush(u:Unit){return this.grounded(u);}
-    spatialHighGroundGap(p:Projectile,target:Unit):number|undefined{return undefined;}
-    spatialDistance(a:Unit,b:Unit):number|undefined{return undefined;}
-    spatialLinkClear(a:Unit,b:Unit){return true;}
-    spatialSummonWalk(u:Unit,target:Unit,stop:number,dt:number):boolean|undefined{return undefined;}
-    spatialSummonDrift(u:Unit,x:number,y:number):boolean|undefined{return undefined;}
-    placeWorldActor(_u:Unit,_at:Vec,_teleport=false){return false;}
-    spatialDefendLink(a:Unit,b:Unit){return this.spatialLinkClear(a,b);}
-    spatialEarthSupport(u:Unit):Vec['xyz']{return undefined;}
-    spatialEarthPullAllowed(u:Unit,anchor:Vec){return true;}
+    abstract spatialHighGroundGap(p: Projectile, target: Unit): number | undefined;
+    abstract spatialDistance(a: Unit, b: Unit): number | undefined;
+    abstract spatialLinkClear(a: Unit, b: Unit): boolean;
+    abstract spatialSummonWalk(u: Unit, target: Unit, stop: number, dt: number): boolean | undefined;
+    abstract spatialSummonDrift(u: Unit, x: number, y: number): boolean | undefined;
+    abstract placeWorldActor(_u: Unit, _at: Vec, _teleport?: boolean): boolean;
+    abstract spatialDefendLink(a: Unit, b: Unit): boolean;
+    abstract spatialEarthSupport(u: Unit): Vec['xyz'];
+    abstract spatialEarthPullAllowed(u: Unit, anchor: Vec): boolean;
     spatialCurseContains(t:Unit,at:Vec,r:number,direct?:Unit){return Math.hypot(t.x-at.x,t.y-t.h*.5-at.y)<r+t.r;}
-    spatialStakeDistance(u:Unit,stake:NonNullable<Battle['stakes']>[number],_reach?:number):number|undefined{return undefined;}
-    spatialContainment(u:Unit,stake:NonNullable<Battle['stakes']>[number],reach:number,wasInside:boolean):
-      {distance:number;eligible:boolean}|null{return null;}
-    spatialContainmentImpulse(_u:Unit,_stake:NonNullable<Battle['stakes']>[number]){return false;}
-    spatialStakeAbove(u:Unit,stake:NonNullable<Battle['stakes']>[number]){return false;}
-    spatialCrescentSweep(p:Projectile,target:Unit,a:Vec,b:Vec):Collision|null|undefined{return undefined;}
-    spatialRushSweep(p:Projectile,target:Unit,a:Vec,b:Vec):Collision|null|undefined{return undefined;}
-    spatialRushContact(u:Unit,target:Unit,a:Vec,b:Vec):Collision|null{return null;}
-    spatialBladePanel(p:Projectile,at:Vec,velocity?:{x:number;y:number;z:number}):boolean{return false;}
-    spatialArrowShock(p:Projectile,hit:Collision){return false;}
-    spatialChainArrow(p:Projectile):boolean {return false;}
-    spatialFragment(p:Projectile,child:Projectile){}
-    spatialThunder(p:Projectile,reach:number,factor:number){return false;}
-    spatialConvergenceCurve(p:Projectile,curve:NonNullable<Projectile['curve']>,index:number,count:number){return curve;}
-    spatialConvergencePoint(curve:NonNullable<Projectile['curve']>,age:number):Vec|undefined{return undefined;}
+    abstract spatialStakeDistance(u: Unit, stake: NonNullable<Battle['stakes']>[number], _reach?: number): number | undefined;
+    abstract spatialContainment(u: Unit, stake: NonNullable<Battle['stakes']>[number], reach: number, wasInside: boolean): {
+    distance: number;
+    eligible: boolean;
+} | null;
+    abstract spatialContainmentImpulse(_u: Unit, _stake: NonNullable<Battle['stakes']>[number]): boolean;
+    abstract spatialStakeAbove(u: Unit, stake: NonNullable<Battle['stakes']>[number]): boolean;
+    abstract spatialCrescentSweep(p: Projectile, target: Unit, a: Vec, b: Vec): Collision | null | undefined;
+    abstract spatialRushSweep(p: Projectile, target: Unit, a: Vec, b: Vec): Collision | null | undefined;
+    abstract spatialRushContact(u: Unit, target: Unit, a: Vec, b: Vec): Collision | null;
+    abstract spatialBladePanel(p: Projectile, at: Vec, velocity?: {
+    x: number;
+    y: number;
+    z: number;
+}): boolean;
+    abstract spatialArrowShock(p: Projectile, hit: Collision): boolean;
+    abstract spatialChainArrow(p: Projectile): boolean;
+    abstract spatialFragment(p: Projectile, child: Projectile): void;
+    abstract spatialThunder(p: Projectile, reach: number, factor: number): boolean;
+    abstract spatialConvergenceCurve(p: Projectile, curve: NonNullable<Projectile['curve']>, index: number, count: number): { start: Vec; spread: Vec; control: Vec; goal: Vec; duration: number; delay?: number; outwardRatio?: number; };
+    abstract spatialConvergencePoint(curve: NonNullable<Projectile['curve']>, age: number): Vec | undefined;
     spatialArcInterrupt(target:Unit,p:Projectile,amount:number){
         if(!p.secondary&&!p.autonomous)interruptEnemyEffect(this,target,p.owner,true,p,amount);
     }
-    spatialSpinSlash(){return false;}
-    spinSlashContact(owner:Unit,target:Unit,range:number){return false;}
-    spinSlashEffect(owner:Unit,range:number){}
-    preciseWorld(p:Projectile,target:Unit){return false;}
+    abstract spatialSpinSlash(): boolean;
+    abstract spinSlashContact(owner: Unit, target: Unit, range: number): boolean;
+    abstract spinSlashEffect(owner: Unit, range: number): void;
+    abstract preciseWorld(p: Projectile, target: Unit): boolean;
     flightPoint(p:Projectile):Vec{
         return p.xyz?{x:p.x,y:p.y,xyz:{x:p.xyz.x,y:p.xyz.y,z:p.xyz.z}}:{x:p.x,y:p.y};
     }
@@ -506,48 +513,17 @@ export abstract class Engine {
                 found.add(t);
         return [...found].sort((a, b) => this.terrainOrder.get(a)! - this.terrainOrder.get(b)!);
     }
-    damageAim(u:Unit,fraction=.5){return damageAim(this.b,u,fraction);}
+    abstract damageAim(u: Unit, fraction?: number): Vec;
     damageGeometry(u:Unit){return wreckDamage(this.b,u);}
-    damageSweep(u:Unit,a:Vec,z:Vec,r:number):{t:number;n:Vec;xyz?:import('./types').WorldPoint}|null{const d=wreckDamage(this.b,u);return d?damageContact(d.polygons,a,z,r):segRect(a,z,u.x-u.r,u.y-u.h,u.r*2,u.h,r);}
+    abstract damageSweep(u: Unit, a: Vec, z: Vec, r: number): {
+    t: number;
+    n: Vec;
+    xyz?: import('./types').WorldPoint;
+} | null;
     damageDistance(u:Unit,p:Vec){const d=wreckDamage(this.b,u);return d?damageNearest(d.polygons,p).distance:Math.hypot(u.x-p.x,u.y-u.h*.45-p.y);}
-    collision(a: Vec, c: Vec, r: number, owner: string, hit: string[] = [], units = true, skip: string[] = [], terrain = true, projectile = false, attack?:Projectile): Collision | null {
-        let best: Collision | null = null;
-        const left=Math.min(a.x,c.x)-r,right=Math.max(a.x,c.x)+r,top=Math.min(a.y,c.y)-r,bottom=Math.max(a.y,c.y)+r;
-        const water=projectile?waterfallSheet(this.b):undefined;
-        const damageOwner=projectile&&(this.b as any).honroAct4Preview===39?this.b.units.find(u=>u.id==='a4-wreck'):undefined;
-        const authoredDamage=damageOwner?wreckDamage(this.b,damageOwner):null,hull=authoredDamage?this.b.terrain.find(t=>t.id==='approved39-wreck-hull'):undefined;
-        const indexed=terrain?this.collisionTerrain(a,c,r):[],solids=hull&&!indexed.includes(hull)?[...indexed,hull]:indexed;
-        if(terrain) for (const t of solids) {
-            if(t.id===water?.id)continue;
-            if (t.broken || skip.includes(t.id) || (!(authoredDamage&&t===hull)&&(t.x > right || t.x + t.w < left || Math.min(t.y, t.y + (t.slope || 0)) > bottom || t.y + t.h < top)))
-                continue;
-            const h=authoredDamage&&t===hull?damageContact(authoredDamage.polygons,a,c,r):projectile?segmentProjectileTerrain(a,c,t,r):segmentTerrain(a,c,t,r);
-            if (h && (!best || h.t < best.t))
-                best = { x: a.x + (c.x - a.x) * h.t, y: a.y + (c.y - a.y) * h.t, t: h.t, n: h.n, terrain: t };
-        }
-        if(projectile&&terrain){const ritual=keeperCollision(this,a,c,r,owner,attack);if(ritual&&(!best||ritual.t<best.t))best=ritual;}
-        if (units) for (const u of this.b.units) {
-            if(u.dead||!this.attackAllows(u,owner,attack)||u.id===owner||hit.includes(u.id))continue;
-            const shape=projectile&&u===damageOwner?authoredDamage:null;
-            if(shape){
-                if(skip.includes('approved39-wreck-hull'))continue;
-                const h=damageContact(shape.polygons,a,c,r);
-                // Only a tie with this exact hull can be replaced; residents/other barriers win ties.
-                if(h&&(!best||h.t<best.t-1e-9||(Math.abs(h.t-best.t)<=1e-9&&['approved39-wreck-hull','approved39-wreck-deck'].includes(best.terrain?.id||''))))
-                    best={x:a.x+(c.x-a.x)*h.t,y:a.y+(c.y-a.y)*h.t,t:h.t,n:h.n,unit:u};
-                continue;
-            }
-            if(u.x-u.r>right||u.x+u.r<left||u.y-u.h>bottom||u.y<top)continue;
-            const h=segRect(a,c,u.x-u.r,u.y-u.h,u.r*2,u.h,r);
-            if(h&&(!best||h.t<best.t)){
-                best={x:a.x+(c.x-a.x)*h.t,y:a.y+(c.y-a.y)*h.t,t:h.t,n:h.n,unit:u};
-                if(projectile&&attack&&this.monsterWeakPoint(u))this.weakRays.set(best,{dx:c.x-a.x,dy:c.y-a.y,radius:r,projectile:attack});
-            }
-        }
-        return best;
-    }
+    abstract collision(a: Vec, c: Vec, r: number, owner: string, hit?: string[], units?: boolean, skip?: string[], terrain?: boolean, projectile?: boolean, attack?: Projectile): Collision | null;
     sweepBody(u:Unit,a:Vec,b:Vec):Collision|null{return sweepBodyTerrain(this.collisionTerrain(a,b,Math.min(6,u.r)),u,a,b,t=>this.dropEdges(u,t));}
-    bodyFlightCollision(u:Unit,a:Vec,b:Vec,_attack?:Projectile):Collision|null{const h=this.sweepBody(u,{x:a.x,y:a.y+u.h*.5},{x:b.x,y:b.y+u.h*.5});return h?{...h,x:h.x+h.n.x*.05,y:h.y-u.h*.5+h.n.y*.05}:null;}
+    abstract bodyFlightCollision(u: Unit, a: Vec, b: Vec, _attack?: Projectile): Collision | null;
     /** All flying weapons, their children and previews share this policy. No saved state. */
     projectileCollision(a: Vec, c: Vec, r: number, owner: string, hit: string[] = [], units = true, skip: string[] = [], terrain = true, attack?:Projectile): Collision | null {
         return this.collision(a,c,r,owner,hit,units,skip,terrain,true,attack || ('owner' in a ? a as Projectile : undefined));
@@ -806,10 +782,6 @@ export abstract class Engine {
         this.emit('change');this.emit('save');return true;
     }
     private dropEdges(u:Unit,t:Terrain){return t.oneWay&&u.platformDrop?.phase==='fall'?u.platformDrop.contacts.filter(c=>c.id===t.id).map(c=>c.edge):undefined;}
-    private bodySurface(u:Unit,x:number,min:number,max:number){
-        if(u.platformDrop?.phase!=='fall'||!u.platformDrop.contacts.length)return this.contactSurface(x,min,max);
-        return terrainSurface(this.collisionTerrain({x,y:0},{x,y:0},3),x,min,max,Infinity,(t,edge)=>!!this.dropEdges(u,t)?.includes(edge));
-    }
     jumpCost(u:Unit){return gearJumpCost(this.b,u,Math.max(25,75-passiveRank(u,'SP03')*5));}
     abstract jump(u?:Unit): boolean;
     abstract walk(u: Unit, direction: number, dt: number, requireSupport?:boolean): boolean | undefined;
@@ -873,7 +845,7 @@ export abstract class Engine {
       v.elapsed+=dt;
       while(v.remaining>0&&v.elapsed+1e-8>=v.interval){v.elapsed-=v.interval;v.remaining--;v.index++;
         const sk=SKILLS[v.template.skill],launches=this.arrowLaunches(sk,v.template.skillRank||u.ranks[sk.id]||1,v.angle,true);
-        for(const {angle,altitudeOffset} of launches){const o=this.projectileOrigin(u,sk,angle),vel=this.velocity(u,sk,angle,v.power);const p:Projectile={...JSON.parse(JSON.stringify(v.template)),id:b.nextId++,x:o.x,y:o.y,...vel,prevVy:vel.vy,age:0,apex:false,hit:[],trail:[o],phase:0,bounces:0,pierces:0,emissions:0,rolled:0,fieldHits:[],amplification:1,damage:v.template.damage*volleyDamage(passiveRank(u,'AP01'),v.index),followup:true,autonomous:true,repeatIndex:v.index,launchX:o.x,launchY:o.y,carry:[]};if((this as any).usesWorldCombat)p.visualPassiveRank=passiveRank(u,'AP01');this.initializeFlight(p,u,sk,angle,v.power,altitudeOffset);b.projectiles.push(p);}
+        for(const {angle,altitudeOffset} of launches){const o=this.projectileOrigin(u,sk,angle),vel=this.velocity(u,sk,angle,v.power);const p:Projectile={...JSON.parse(JSON.stringify(v.template)),id:b.nextId++,x:o.x,y:o.y,...vel,prevVy:vel.vy,age:0,apex:false,hit:[],trail:[o],phase:0,bounces:0,pierces:0,emissions:0,rolled:0,fieldHits:[],amplification:1,damage:v.template.damage*volleyDamage(passiveRank(u,'AP01'),v.index),followup:true,autonomous:true,repeatIndex:v.index,launchX:o.x,launchY:o.y,carry:[]};p.visualPassiveRank = passiveRank(u, 'AP01');this.initializeFlight(p,u,sk,angle,v.power,altitudeOffset);b.projectiles.push(p);}
         u.anim=.6;this.fx('ring',u.x,u.y-u.h*.6,sk.color,20);if(!this.skillSound('launch',u.id,sk.id,b.shot,`volley:${v.index}`,true))this.emit('sound',{name:'arrow'});
       }
       if(v.remaining<=0)b.volley=undefined;
@@ -997,7 +969,7 @@ export abstract class Engine {
     iceGourdReady(){return iceGourdReady(this);}
     detonateIceGourd(){return detonateIceGourd(this);}
     projectileDamage(p?:Projectile){return !!p&&Number.isFinite(p.id)&&!p.body&&p.mode!=='stake';}
-    resolvedHit(_u:Unit,_owner:string,_skill:string,_direct:boolean,_attack?:Partial<Projectile>,_source?:Vec,_existence?:ExistenceContact){}
+    abstract resolvedHit(_u: Unit, _owner: string, _skill: string, _direct: boolean, _attack?: Partial<Projectile>, _source?: Vec, _existence?: ExistenceContact): void;
     hurt(u:Unit,amount:number,owner:string,direct=false,p?:Projectile,source?:Vec,damageSource:'normal'|'salheun'|'environment'|'eaterTransfer'='normal',damageSkill?:string,provenance?:Partial<Projectile>){
         u=monsterRedirect(this,u,owner);
         const origin=p||provenance;
@@ -1119,7 +1091,7 @@ export abstract class Engine {
         if(!physicalDamage&&u.side===0&&u.cls==='occultist'&&!u.summoned&&!u.enthrall&&passiveRank(u,'OP03')&&dmg>0){
             const near=this.actors(0).filter(v=>v.summoned&&v.summonOwner===u.id&&(this.spatialDistance(v,u)??Math.hypot(v.x-u.x,v.y-u.y))<340).sort((a,c)=>(this.spatialDistance(a,u)??Math.hypot(a.x-u.x,a.y-u.y))-(this.spatialDistance(c,u)??Math.hypot(c.x-u.x,c.y-u.y)))[0];
             if(near){const shared=Math.min(Math.round(dmg*passiveTuning(passiveRank(u,'OP03')).soulShare),Math.round(u.maxHp*passiveTuning(passiveRank(u,'OP03')).soulShareCap),near.hp);dmg-=shared;this.hurt(near,shared,owner,false,undefined,source,'salheun',damageSkill||p?.skill);
-                if(shared>0&&(this as any).usesWorldCombat)this.fx('rune',near.x,near.y-near.h*.5,'#bbb5c6',26,undefined,
+                if(shared>0&&true)this.fx('rune',near.x,near.y-near.h*.5,'#bbb5c6',26,undefined,
                     {targetId:near.id,kind:'ward',skill:'OP03',rank:passiveRank(u,'OP03')});}
         }
         if (absorbed)
@@ -1146,7 +1118,7 @@ export abstract class Engine {
             if(damageSource!=='eaterTransfer')this.emit('fx',{name:'text',x:u.x,y:u.y-u.h-7,color:critical?'#ffd45c':u.side===0?'#ffaaa3':'#fff0d2',size:critical?26:19,text:(critical?'치명! −':'−')+dmg,critical:!!critical,damage:dmg,targetId:u.id,attackId:`${owner||'environment'}:${this.b.round}:${p?.shot??this.b.shot}`});
             if(actual>0){
                 this.presentHpHit(u,actual,direct,p,source);
-                if((this as any).usesWorldCombat&&src){
+                if(src){
                     const passive=critical&&passiveRank(src,'AP02')>0?'AP02':
                         trajectory[0]>0&&p?.equipment?.dropBonus===undefined&&passiveRank(src,'AP04')>0?'AP04':
                         soulLink&&passiveRank(src,'OP02')>0?'OP02':'';
@@ -1206,7 +1178,7 @@ export abstract class Engine {
         if(damageSource==='normal'&&direct&&enemyEffectHpBefore>u.hp)gearHighGround(this,u,owner,p);
         tickEnemyEffects(this,0);
         if(u.summonKind==='eater'){
-            const effective=(this as any).usesWorldCombat?Math.max(0,enemyEffectHpBefore-u.hp):dmg;
+            const effective=Math.max(0, enemyEffectHpBefore - u.hp);
             if(rawSrc&&this.allegiance(rawSrc)===0&&effective>0){const shared=Math.min(effective,Math.max(0,u.maxHp-(u.eaterTransferred||0)));u.eaterTransferred=(u.eaterTransferred||0)+shared;for(const target of this.b.units.filter(v=>v.eaterCapturedBy===u.id&&!v.dead))this.hurt(target,shared,owner,false,undefined,source,'eaterTransfer',damageSkill||p?.skill);}
             this.b.reviewFocus={x:u.x,y:u.y-u.h*.5};
             if(u.dead||u.hp<=0)releaseEater(this,u,p||provenance,true);
@@ -1309,8 +1281,7 @@ export abstract class Engine {
         for (const {unit:u,distance:d,equipmentScale=1} of unitTargets??this.blastUnitTargets(x,y,r,owner,body,p,provenance)) {
             const factor = .42 + .58 * (1 - clamp(d / radius, 0, 1));
             this.hurt(u, damage * factor * equipmentScale, owner, p?.directId === u.id, p, { x, y },'normal',undefined,provenance);
-            if (!this.usesWorldPhysics && !u.dead && damage > 15 && !(p?.enemyEffectAttack?.target===u.id))
-                this.impulse(u, Math.sign(u.x - x || 1) * (1 - d / (radius + u.r)) * 95, -45,p||provenance);
+            ;
         }
         for (const t of [...this.b.terrain]) {
             if (t.broken || t.hp >= 9999)
@@ -1347,10 +1318,10 @@ export abstract class Engine {
         // The swept body endpoint is already reachable. Nearby floor searches
         // could cross a wall or leave an unchecked fallback inside a slope.
         u.airborne = false;u.jumping=false;
-        if(this.usesWorldPhysics&&p.xyz)this.spatialRushLanded(u,p,hit);
+        if(p.xyz)this.spatialRushLanded(u,p,hit);
         else {u.x=p.x;u.y=p.y+u.h*.5;u.vx=u.vy=0;}
         const impactY = hit ? hit.y : p.y;
-        if(!this.usesWorldPhysics&&hit?.terrain&&p.mode!=='grappletravel')this.contactDamage(u,p.vx,p.vy,hit.n,hit.n.y<-.35?'fall':'wall',false,.30);
+        ;
         this.blast(p.x, impactY, p.blast, p.damage, p.owner, true, p);
         this.fx('slash', p.x, impactY, p.color, p.blast);
         if(p.mode==='cataclysmCharge'){
@@ -1365,18 +1336,12 @@ export abstract class Engine {
                 if (e.side === 1 && !e.dead && Math.hypot(e.x - p.x, e.y - e.h * .5 - impactY) < p.blast + e.r) {
                     if (['slam', 'quake', 'lift', 'vault'].includes(p.mode) || e.id === p.directId && Math.hypot(p.vx, p.vy) > 680)
                         this.stun(e,p.owner);
-                    if(!this.usesWorldPhysics)this.impulse(e, Math.sign(e.x - p.x || u.facing) * (p.mode === 'quake' ? 340 : 150), -105,p);
+                    ;
                 }
         }
-        if(!this.usesWorldPhysics&&equippedRank(u,'SP01')){const rank=equippedRank(u,'SP01'),reach=p.blast+65+rank*25;for(const e of this.actors(1))if(Math.hypot(e.x-p.x,e.y-e.h*.5-impactY)<reach){this.impulse(e,Math.sign(p.x-e.x)*(100+rank*40),-90);}this.fx('ring',p.x,impactY,'#d6c4a6',reach);}
-        if (!this.usesWorldPhysics&&p.mode === 'quake')
-            for (const e of this.b.units)
-                if (e.id !== u.id && !e.dead && this.attackAllows(e,p.owner,p) && dist({ x: e.x, y: e.y - e.h * .5 }, { x: p.x, y: impactY }) < p.blast + 20)
-                    this.impulse(e, Math.sign(e.x - p.x || 1) * 260, -150,p);
-        if (!this.usesWorldPhysics&&p.mode === 'lift')
-            for (const e of this.b.units)
-                if (e.side !== u.side && !e.dead && this.attackAllows(e,p.owner,p) && Math.abs(e.x - p.x) < p.blast)
-                    this.impulse(e, Math.sign(e.x - p.x || 1) * 100, -330,p);
+        ;
+        ;
+        ;
         if (p.mode === 'guard') {
             const shieldBefore=u.shield;u.shield += Math.round(44 * u.attack);shielded(this.b,u,u.id,shieldBefore);
             u.shieldUntil = this.b.teamEnds[1 - u.side] + 1;
@@ -1528,9 +1493,9 @@ export abstract class Engine {
         const owner=s.summonOwner?this.unit(s.summonOwner):undefined,bounded=!!owner&&playerRangeApplies(owner,SKILLS.O12);
         if(bounded&&(this.spatialDistance(s,target)??n)>PLAYER_LANTERN_RANGE.reach+target.r)return;
         const p:Projectile={attackSide:s.summonDamageOrigin?.attackSide,damageRoll:s.summonDamageOrigin?.damageRoll,id:this.b.nextId++,skill:'O12',owner:s.id,side:0,x,y,vx:dx/n*1250,vy:dy/n*1250,prevVy:dy/n*1250,age:0,radius:6,damage:s.attack*SUMMON_TUNING.lantern.damage,blast:0,wind:0,mode:'summonBolt',color:'#acdded',bounces:0,pierces:0,apex:true,hit:[],phase:0,body:false,returnX:s.x,returnY:s.y,trail:[{x,y}],child:true,autonomous:true,rolled:0,shot:this.b.shot,emissions:99,fieldHits:[],amplification:1,launchX:x,launchY:y,gravityScale:0,drag:.006,phaseMode:'all',targetId:target.id,skillRank:1,...(bounded?{rangeRevision:1 as const,flightRange:{x,y,distance:PLAYER_LANTERN_RANGE.distance,seconds:PLAYER_LANTERN_RANGE.seconds},flightAge:0}:{})};
-        if((this as any).usesWorldCombat)p.visualRank=s.summonRank;
+        p.visualRank = s.summonRank;
         this.b.projectiles.push(p);
-        if(this.usesWorldPhysics)this.actionMarker(s,{phase:'release',skill:p.skill,shot:p.shot});
+        this.actionMarker(s, { phase: 'release', skill: p.skill, shot: p.shot });
     }
     private stepSummonBolt(p:Projectile,dt:number){
         const t=p.targetId?this.unit(p.targetId):undefined;
@@ -1559,7 +1524,7 @@ export abstract class Engine {
         this.visualReviewSilence=0;
         if(effectsPlaying||dt<=0)return;
         const {phase,summonTurn:t,visualReview,projectiles}=this.b;
-        if(phase==='review'&&visualReview&&!this.usesWorldPhysics)this.consumeActionReview(dt);
+        if(phase==='review'&&visualReview&&!true)this.consumeActionReview(dt);
         if(phase==='summon'&&t?.stage==='wait'&&t.visualReview&&!projectiles.length){
             t.hold=Math.max(0,t.hold-dt);
             if(t.hold<=1e-8){t.hold=0;delete t.visualReview;this.stepSummonTurn(0);}
@@ -1572,8 +1537,8 @@ export abstract class Engine {
         if(t.index>=t.queue.length){b.active=t.returnActive;delete b.summonTurn;b.reviewFocus=undefined;
             if(t.practice){this.resetPractice();}else if(t.afterActor)this.advanceAfterAction();else this.completeTeamTransition();return;}
         const u=this.unit(t.queue[t.index]);if(!u||u.dead){t.index++;t.stage='approach';t.elapsed=0;t.start=undefined;t.destination=undefined;return;}
-        b.active=u.id;const kind=u.summonKind||'stalker',owner=u.summonOwner?this.unit(u.summonOwner):undefined,cfg=kind==='lantern'&&owner&&playerRangeApplies(owner,SKILLS.O12)?{...SUMMON_TUNING[kind],reach:PLAYER_LANTERN_RANGE.reach}:SUMMON_TUNING[kind],groundBound=u.enthrall?this.usesWorldPhysics&&!flyingEnemy(u):kind==='stalker'||kind==='warden';
-        if(groundBound&&u.summonFloating&&!this.usesWorldPhysics){
+        b.active=u.id;const kind=u.summonKind||'stalker',owner=u.summonOwner?this.unit(u.summonOwner):undefined,cfg=kind==='lantern'&&owner&&playerRangeApplies(owner,SKILLS.O12)?{...SUMMON_TUNING[kind],reach:PLAYER_LANTERN_RANGE.reach}:SUMMON_TUNING[kind],groundBound=u.enthrall?!flyingEnemy(u):kind==='stalker'||kind==='warden';
+        if(groundBound&&u.summonFloating&&!true){
             // Restore a spirit saved during the former airborne approach to nearby ground.
             for(const offset of [0,20,-20,40,-40,80,-80,160,-160]){
                 const x=clamp(u.x+offset,30,b.width-30),support=this.surface(x,u.y-80,b.height+120);
@@ -1607,10 +1572,9 @@ export abstract class Engine {
                 progress=remaining>3&&Math.abs(u.x-before)>0.1&&u.moveLeft>0?0:1;
             }else{
                 const x=a.x+(d.x-a.x)*progress,y=a.y+(d.y-a.y)*progress;
-                const drift=this.usesWorldPhysics?this.spatialSummonDrift(u,d.x,d.y):this.spatialSummonDrift(u,x,y);
+                const drift=this.spatialSummonDrift(u, d.x, d.y);
                 if(drift===undefined){u.x=x;u.y=y;}
-                else if(this.usesWorldPhysics)progress=drift?0:1;
-                else if(!drift)progress=1;
+                else progress = drift ? 0 : 1;
             }
             u.vx=u.vy=0;
             if(worldWalking===undefined)u.facing=d.x>=a.x?1:-1;
@@ -1634,23 +1598,20 @@ export abstract class Engine {
                     const from=this.damageAim(u),to=this.damageAim(target);
                     if(kind==='charger'){
                         const dx=target.x-u.x,dy=target.y-target.h*.5-center.y,len=Math.hypot(dx,dy)||1;
-                        if(!this.usesWorldPhysics){
-                            if(from.xyz&&to.xyz)this.impulse(target,350*dx/len,350*dy/len);
-                            else this.impulse(target,Math.sign(dx||u.facing)*350,-160);
-                        }
+                        ;
                     }
                     this.emit('fx',{name:'line',x:center.x,y:center.y,x2:target.x,y2:target.y-target.h*.5,color:'#caa8e6',size:8,
                         ...(from.xyz&&to.xyz?{xyz:from.xyz,xyz2:to.xyz,visual:{skill:(u as any).honroReportSkill,rank:u.summonRank}}:null)});this.fx('slash',target.x,target.y-target.h*.5,'#caa8e6',82);if(!this.skillSound('launch',u.id,(u as any).honroReportSkill||'O01',b.round,undefined,true))this.emit('sound',{name:'sword'});this.message(`${u.name} · ${target.name} 공격`);
                 }else this.message(`${u.name} · 추적 계속`);
             }
             const exposed=b.projectiles.some(p=>p.owner===u.id)||Object.values(b.reviewDamage||{}).some(d=>d>0);
-            const worldReview=(this as any).usesWorldCombat&&!(this as any).previewing&&!(this as any).isolatedSkillPreview;
-            if(!this.usesWorldPhysics&&worldReview&&exposed&&this.visualReviewManaged)t.visualReview=true;
-            u.anim=.75;t.stage='wait';t.elapsed=0;t.hold=this.usesWorldPhysics?this.actionReviewSeconds():t.visualReview?1:worldReview&&exposed?WORLD_ACTION_REVIEW_SECONDS:ACTION_REVIEW_SECONDS;
+            const worldReview=!(this as any).previewing&&!(this as any).isolatedSkillPreview;
+            ;
+            u.anim=.75;t.stage='wait';t.elapsed=0;t.hold=this.actionReviewSeconds();
             this.emit('change');this.emit('save');
         }
         if(t.stage==='wait'){
-            if(this.usesWorldPhysics&&this.actionMotionPending()){t.hold=this.actionReviewSeconds();return;}
+            if(this.actionMotionPending()){t.hold=this.actionReviewSeconds();return;}
             if(b.projectiles.length||t.visualReview&&this.visualReviewManaged&&this.visualReviewSilence<2)return;
             t.hold-=dt;if(t.hold>0)return;
             delete t.visualReview;
@@ -1887,8 +1848,7 @@ export abstract class Engine {
                 const d = dist({ x: t.x, y: t.y - t.h * .5 }, p);
                 if (d < p.blast) {
                     this.hurt(t, p.damage, p.owner, false, p);
-                    if(this.usesWorldPhysics)this.worldMotionPull(u,t,p);
-                    else this.impulse(t, (p.x - t.x) * 2.5, -Math.min(200, Math.abs(p.x - t.x)));
+                    this.worldMotionPull(u, t, p);
                 }
             }
             this.fx('ring', p.x, p.y, p.color, p.blast);
@@ -1926,10 +1886,8 @@ export abstract class Engine {
                     target.shield = Math.max(0, target.shield - 30);
                 this.hurt(target, p.damage, p.owner, true, p, h);
                 p.hit.push(target.id);
-                if (!this.usesWorldPhysics&&(p.mode === 'push' || p.mode === 'shieldthrow'))
-                    this.impulse(target, Math.sign(p.vx) * (p.mode === 'push' ? 280 : 140), -130,p);
-                if (!this.usesWorldPhysics&&p.mode === 'pull')
-                    this.impulse(target, Math.sign(u.x - target.x) * 250, -95,p);
+                ;
+                ;
                 if (p.mode === 'bind')
                     {keeperBindingReplaced(target);target.bound = Math.max(target.bound, 1);}
                 if (p.mode === 'break') {
@@ -2207,13 +2165,16 @@ export abstract class Engine {
         let hit = plan ? this.collision(p,next,p.radius,p.owner,p.hit,plan.hit ? plan.hit==='contact' : plan.stop===1||plan.stop===3,[],plan.stop===1||plan.stop===2,true,p) : p.phaseMode==='all' ? null : this.collision({x:p.x,y:p.y},{x:nx,y:ny},p.radius,p.owner,p.hit,!SUMMONS.has(p.mode)&&p.mode!=='spin'&&p.mode!=='charge'&&p.mode!=='cataclysmCharge'&&p.mode!=='waveTriangle'&&!p.mode.startsWith('stake'),[],!p.body&&p.phaseMode!=='terrain',!p.body,p);
         if(p.body&&p.phaseMode!=='all'&&p.phaseMode!=='terrain'){
             const carrying=p.mode==='charge'||p.mode==='cataclysmCharge';
-            const bodyHit=this.bodyFlightCollision(u,p,next,this.usesWorldPhysics&&!carrying?p:undefined);
+            const bodyHit=this.bodyFlightCollision(u,p,next,!carrying?p:undefined);
             if(bodyHit&&(!hit||bodyHit.t<hit.t))hit=bodyHit;
         }
         if(p.mode==='charge'||p.mode==='cataclysmCharge'){
           for(const f of this.b.units.filter(v=>v.side!==p.side&&v.side!==2&&v.fixed&&!v.dead&&!v.eaterCapturedBy)){
-              if(this.usesWorldPhysics){const h=this.spatialRushContact(u,f,p,next);if(h&&(!hit||h.t<hit.t))hit=h;}
-              else {const h=segRect({x:p.x,y:p.y},{x:nx,y:ny},f.x-f.r,f.y-f.h,f.r*2,f.h,p.radius);if(h&&(!hit||h.t<hit.t))hit={x:p.x+(nx-p.x)*h.t,y:p.y+(ny-p.y)*h.t,t:h.t,n:h.n,unit:f};}
+              {
+    const h = this.spatialRushContact(u, f, p, next);
+    if (h && (!hit || h.t < hit.t))
+        hit = h;
+}
           }
           this.carrySweep(p,{x:p.x,y:p.y},hit||next);
         }
@@ -2230,7 +2191,7 @@ export abstract class Engine {
             this.impact(p, hit);
         else this.commitFlight(p,next);
         if (p.body && this.b.projectiles.includes(p)) {
-            if(!this.usesWorldPhysics){u.x=p.x;u.y=p.y+u.h*.5;}
+            ;
             u.facing = p.vx >= 0 ? 1 : -1; if(p.mode==='charge'||p.mode==='cataclysmCharge')this.moveCarried(p);
         }
         if (this.b.projectiles.includes(p)) {
@@ -2334,21 +2295,22 @@ export abstract class Engine {
         u.landing = .26;
         if(!silent)this.fx('spark', u.x, u.y, '#c9c3b1', 18);
     } if(u.platformDrop?.phase==='fall'){u.platformDrop.phase='land';u.platformDrop.elapsed=0;u.platformDrop.contacts=[];} u.jumping = false; u.vy = 0;if(voluntary&&!silent)gearJumpLanding(this,u); }
-    get usesWorldPhysics(){return false;}
-    stepWorldBodies(_dt:number){}
-    worldMotionPull(_u:Unit,_target:Unit,_attack:Projectile){return false;}
-    driveWorldFlight(_u:Unit,_target:Vec,_dt:number){return false;}
-    driveWorldGear(_u:Unit,_target:Vec,_dt:number){return false;}
-    driveWorldBeast(_u:Unit,_target:Unit,_dt:number){return false;}
-    spatialBeastGap(_u:Unit,_target:Unit):number|undefined{return undefined;}
-    worldPatternImpulse(_u:Unit,_source:Unit,_kind:string,_inward:boolean,_existence?:ExistenceContact){return false;}
-    worldPatternStride(_u:Unit,_dir:number|Vec,_distance:number){return 0;}
-    worldEffectPoint(_u:Unit):Vec['xyz']{return undefined;}
-    worldEffectLine(_from:NonNullable<Vec['xyz']>,_to:NonNullable<Vec['xyz']>,_lob=false){return true;}
+    abstract readonly usesWorldPhysics: boolean;
+    abstract readonly usesWorldCombat: boolean;
+    abstract stepWorldBodies(_dt: number): void;
+    abstract worldMotionPull(_u: Unit, _target: Unit, _attack: Projectile): boolean;
+    abstract driveWorldFlight(_u: Unit, _target: Vec, _dt: number): boolean;
+    abstract driveWorldGear(_u: Unit, _target: Vec, _dt: number): boolean;
+    abstract driveWorldBeast(_u: Unit, _target: Unit, _dt: number): boolean;
+    abstract spatialBeastGap(_u: Unit, _target: Unit): number | undefined;
+    abstract worldPatternImpulse(_u: Unit, _source: Unit, _kind: string, _inward: boolean, _existence?: ExistenceContact): boolean;
+    abstract worldPatternStride(_u: Unit, _dir: number | Vec, _distance: number): number;
+    abstract worldEffectPoint(_u: Unit): Vec['xyz'];
+    abstract worldEffectLine(_from: NonNullable<Vec['xyz']>, _to: NonNullable<Vec['xyz']>, _lob?: boolean): boolean;
     effectHeight(from:Vec,to:Vec){return Math.abs(to.y-from.y);}
-    worldStakeImpact(_u:Unit,_p:Projectile,_z:NonNullable<Battle['stakes']>[number],_radius:number,_damage:number){return false;}
-    mergeWorldBodies(_u:Unit,_parts:Unit[]){}
-    splitWorldBodies(_u:Unit,_parts:Unit[]){}
+    abstract worldStakeImpact(_u: Unit, _p: Projectile, _z: NonNullable<Battle['stakes']>[number], _radius: number, _damage: number): boolean;
+    abstract mergeWorldBodies(_u: Unit, _parts: Unit[]): void;
+    abstract splitWorldBodies(_u: Unit, _parts: Unit[]): void;
     stepUnits(dt: number) {
         for (const u of this.b.units) {
             if(this.clearDisabledActor(u))continue;
@@ -2357,7 +2319,7 @@ export abstract class Engine {
             // resume ordinary integration rather than waiting forever to land.
             // Do not touch a live body attack, carried actor or equipment move.
             if(u.airborne&&u.carriedBy===undefined&&!u.equipmentState?.motion&&!this.b.projectiles.some(p=>p.body&&p.owner===u.id))u.airborne=false;
-            const gearBefore={x:u.x,y:u.y};if(gearStepMove(this,u,dt))continue;
+            if(gearStepMove(this,u,dt))continue;
             // A lost lure or carried actor cannot retain its old pull plan.
             if(u.aiMove?.lureStakeId!==undefined&&(u.carriedBy!==undefined||!lureStakeFor(this,u))){delete u.aiMove;delete u.moveTarget;u.moving=0;}
             u.eaterSwallow=Math.max(0,(u.eaterSwallow||0)-dt);
@@ -2391,41 +2353,11 @@ export abstract class Engine {
                 if (this.counter % 12 === 0)
                     this.campCheck();
             }
-            if(!this.usesWorldPhysics){this.integrateBody(u,dt);gearEarthMove(this,u,gearBefore);}
+            ;
             gearLandingRetreat(this,u);
 
         }
-        if(this.usesWorldPhysics)this.stepWorldBodies(dt);
-    }
-    /** A descending body can enter the END of a finite side face while its
-     * centre stays outside the solid. The horizontal wall sweeps see only the
-     * old height; even a diagonal sweep misses motion tangent to that face.
-     * Resolve only a new exterior-to-finite-side probe entry. This is not a
-     * general depenetration/save repair, and never changes support or one-way
-     * contacts, upward-facing slopes, feet, vertical velocity, or resources. */
-    private descendingSideEntry(u:Unit,ox:number,oy:number,nx:number,ny:number){
-        const radius=Math.min(6,Math.max(2,u.r-2));
-        for(const t of this.collisionTerrain({x:ox,y:oy},{x:nx,y:ny},radius)){
-            if(t.broken||t.oneWay||nx<t.x-radius||nx>t.x+t.w+radius||ny<t.y||oy-u.h>t.y+t.h)continue;
-            const vertices=poly(t);
-            for(let i=0;i<vertices.length;i++){
-                const a=vertices[i],b=vertices[(i+1)%vertices.length],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
-                if(len<1e-8)continue;
-                const normal={x:dy/len,y:-dx/len};
-                // Keep the existing upward-contact policy, including steep faces.
-                if(Math.abs(normal.x)<.98||normal.y< -1e-7||normal.y>.2)continue;
-                for(const offset of [u.h*.5,u.h*.52,u.h-7]){
-                    const py=ny-offset,oldY=oy-offset;
-                    const q=((nx-a.x)*dx+(py-a.y)*dy)/(len*len),oldQ=((ox-a.x)*dx+(oldY-a.y)*dy)/(len*len);
-                    const distance=(nx-a.x)*normal.x+(py-a.y)*normal.y,oldDistance=(ox-a.x)*normal.x+(oldY-a.y)*normal.y;
-                    if(q<0||q>1||oldQ>=0&&oldQ<=1||distance< -1e-7||oldDistance< -1e-7||distance>=radius-.15)continue;
-                    // Only the local side clearance is resolved; falling continues.
-                    nx+=(radius+.1-distance)/normal.x;
-                    if(u.vx*normal.x<0)u.vx=0;
-                }
-            }
-        }
-        return nx;
+        this.stepWorldBodies(dt);
     }
     /** Shared contact integration for live units and read-only AI traversal probes. */
     abstract integrateBody(u: Unit, dt: number, silent?:boolean): boolean;
@@ -2444,7 +2376,7 @@ export abstract class Engine {
     } }
     private pruneExpiredSummons(){
         const b=this.b;if(b.summonTurn)return;
-        const removed=b.units.filter(u=>u.summoned&&u.dead&&(!this.usesWorldPhysics||u.summonDismissed||u.summonKind==='eater'&&u.eaterReleased)&&
+        const removed=b.units.filter(u=>u.summoned&&u.dead&&(u.summonDismissed||u.summonKind==='eater'&&u.eaterReleased)&&
             u.id!==b.active&&!b.projectiles.some(p=>p.owner===u.id||p.targetId===u.id)&&!b.units.some(v=>v.aiMove?.targetId===u.id));
         if(!removed.length)return;
         for(const s of removed){for(const u of b.units){if(u.damageBy[s.id]!==undefined){const owner=s.summonOwner;if(owner&&this.unit(owner))u.damageBy[owner]=(u.damageBy[owner]||0)+u.damageBy[s.id];delete u.damageBy[s.id];}}if(b.reviewDamage)delete b.reviewDamage[s.id];delete b.lastShots[s.id];}
@@ -2490,7 +2422,7 @@ export abstract class Engine {
             this.emit('change');
             return;
     }
-    worldAttackReview(){return !!(this as any).usesWorldCombat&&!(this as any).previewing&&!(this as any).isolatedSkillPreview&&
+    worldAttackReview(){return !(this as any).previewing&&!(this as any).isolatedSkillPreview&&
         this.b.phase==='flight'&&(this.active?.side===0||Object.values(this.b.reviewDamage||{}).some(d=>d>0));}
     actionReviewSeconds(){
         if(this.worldAttackReview())return WORLD_ACTION_REVIEW_SECONDS-Math.min(.25,this.b.resolveAge||0);
@@ -2510,8 +2442,8 @@ export abstract class Engine {
             arrowTurn(this,u!);
             if(finishRedesign(this,reviewed))return;
         }
-        if(!reviewed&&(this.usesWorldPhysics||b.mode!=='practice'||this.worldAttackReview())){
-            if(!this.usesWorldPhysics&&this.visualReviewManaged&&this.worldAttackReview())b.visualReview=true;
+        if(!reviewed&&(true)){
+            ;
             b.reviewLeft=b.visualReview?1:this.actionReviewSeconds();
             b.phase='review';
             b.reviewFocus??=u?{x:u.x,y:u.y-u.h}:undefined;
@@ -2846,13 +2778,19 @@ export abstract class Engine {
         tickKeeperRitual(this,dt);
         if (b.phase === 'won' || b.phase === 'lost'){cleanupPassiveHistory(this);return;}
         if(b.phase==='review'){
-            if(this.usesWorldPhysics){
-                this.stepUnits(dt);
-                this.stepVolley(dt);
-                for(const p of [...b.projectiles])if(b.projectiles.includes(p))this.stepProjectile(p,dt);
-                if(this.actionMotionPending()){b.reviewLeft=this.actionReviewSeconds();return;}
-                this.consumeActionReview(dt);return;
-            }
+            {
+    this.stepUnits(dt);
+    this.stepVolley(dt);
+    for (const p of [...b.projectiles])
+        if (b.projectiles.includes(p))
+            this.stepProjectile(p, dt);
+    if (this.actionMotionPending()) {
+        b.reviewLeft = this.actionReviewSeconds();
+        return;
+    }
+    this.consumeActionReview(dt);
+    return;
+}
             if(!b.visualReview||!this.waitForVisualReview(dt))this.consumeActionReview(dt);
             return;
         }
@@ -2875,7 +2813,7 @@ export abstract class Engine {
         // checkEnd first preserves immediate victory/defeat and its rewards.
         const actor=this.active;
         if(b.phase==='aim' && b.side===0 && actor && (actor.dead || actor.hp<=0)){
-            if(!this.usesWorldPhysics&&this.checkEnd())return;
+            ;
             if(!this.settleBusy())this.finishAction();
             return;
         }
@@ -2892,7 +2830,7 @@ export abstract class Engine {
                 b.resolveAge += dt;
             else
                 b.resolveAge = 0;
-            if (b.resolveAge > (this.usesWorldPhysics?0:.12))
+            if (b.resolveAge > (0))
                 this.finishAction();
         }
         else if (b.phase === 'enemy' && !this.settleBusy()){
@@ -2900,7 +2838,7 @@ export abstract class Engine {
             if(aiming?.aiAim)aiming.aiAim.age+=dt;
             this.enemyAction();
         }
-        else if (b.phase === 'transition' && b.turnAge > .16 && !(this.usesWorldPhysics?this.actionMotionPending():this.settleBusy()))
+        else if (b.phase === 'transition' && b.turnAge > .16 && !(this.actionMotionPending()))
             this.switchTeam();
         else if (b.phase === 'aim' && this.counter % Math.max(1,Math.round(.25/dt)) === 0)
             this.checkEnd();

@@ -72,7 +72,7 @@ export function resolveEnemyEffect(e:Engine,u:Unit){
   const d=Math.hypot(v.x-p.x,v.y-v.h*.45-p.y);if(d>=c.radius+v.r)continue;
   // All splash victims had a response; the named target alone receives control.
   p.enemyEffectAttack={id:`${b.session||'battle'}:${c.serial}`,sourceId:u.id,target:c.target,skill:c.skill,direction:c.direction,
-   ...(e.usesWorldPhysics&&{directionXY:{x:c.impact.x-c.origin.x,y:c.impact.y-(c.origin.y-u.h*.45)}})};
+   ...({ directionXY: { x: c.impact.x - c.origin.x, y: c.impact.y - (c.origin.y - u.h * .45) } })};
   e.hurt(v,p.damage*(.42+.58*(1-Math.min(1,d/Math.max(1,c.radius)))),u.id,false,p,{...c.impact,effectRadius:c.radius});
  }
  return true;
@@ -94,9 +94,7 @@ export function enemyEffectDamage(e:Engine,u:Unit,p:Projectile|undefined,hpLoss:
   u.enemySoftBind={sourceId:source.id,attackId:a.id,remainingActions:1,factor:.55,appliedRound:e.b.round,started:false,withheld:0};
   if(!u.acted)enemyEffectMovementBudget(u);
   e.fx('text',u.x,u.y-u.h-15,'#d0b2d1',14,'매듭 · 다음 행동 이동 55%');
- }else if(!e.usesWorldPhysics&&!u.honroMonsterCondition&&u.honroMonsterPushAt!==e.b.teamEnds[1]&&!u.fixed&&!u.summonFloating&&!u.airborne&&!u.jumping){
-  u.enemyPush={sourceId:source.id,attackId:a.id,remaining:80,direction:a.direction};u.vx=u.vy=0;delete u.moveTarget;
- }
+ }else ;
 }
 export function enemyEffectMovementBudget(u:Unit){const bind=u.enemySoftBind;if(bind&&!u.acted){const cap=Math.min(u.moveLeft,u.maxMove*bind.factor);bind.withheld=u.moveLeft-cap;u.moveLeft=cap;bind.started=true;}}
 export function tickEnemyEffects(e:Engine,dt:number){

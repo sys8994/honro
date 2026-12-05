@@ -1,13 +1,11 @@
 import {arrival,restartArc} from './planarFlight';
 import {gearHas,gearBody,gearAddFrost,gearFinish,gearState} from './equipmentCombat';
-import {equipmentParam,equipmentPrimary} from './equipment';
 import {keeperEchoVelocity} from './keeperRitual';
 import {cheonroeVisualSeed} from './lightningGeometry';
 import {gateSource} from './gateTravel';
 import {interruptEnemyEffect} from './enemyEffects';
 import {migrateBeastSkills} from './beastMelee';
 import {preparedShot} from './skillRedesignData';
-import {validTerrainContactPose} from './locomotion';
 import {waveReflectionPlan,WAVE_REFLECTION_DECAY,waveReflectionVelocities} from './waveReflection';
 export {waveReflectionPlan,WAVE_REFLECTION_DECAY,waveReflectionVelocities} from './waveReflection';
 import {passiveTuning} from './passiveBalance';
@@ -19,7 +17,7 @@ import type {Battle,Unit,Projectile,Skill,Vec,Profile} from './types';
 import type {Engine,Collision,Prediction} from './engine';
 import {dragFor} from './physics';
 import {SKILLS} from './data';
-import {clamp,rad,STEP,terrainRectIntersects,topAt} from './math';
+import {clamp, rad, STEP, topAt} from './math';
 import {passiveRank,baseSkill,sanitizeLoadout,applyHero,criticalStats,stakeDuration} from './progression';
 
 export const SKILL_REVISION=1;
@@ -151,7 +149,7 @@ export function finishRedesign(e:Engine,reviewed:boolean){
  }
  if(b.mode!=='practice'&&reviewed&&cast?.owner===u.id&&SKILLS[cast.skill]?.cls==='archer'&&cast.skill!=='A10'&&passiveRank(u,'AP03')&&!u.dead){
   u.retreat=true;u.moveLeft=u.maxMove*passiveTuning(passiveRank(u,'AP03')).retreat;
-  if((e as any).usesWorldCombat)e.fx('rune',u.x,u.y-u.h*.5,'#d4c6a5',24,undefined,{targetId:u.id,kind:'motion',skill:'AP03',rank:passiveRank(u,'AP03')});b.phase='aim';b.cast=undefined;b.resolveAge=0;e.message('이탈보 · 이동/점프만 가능 · 대기로 종료');e.emit('change');e.emit('save');return true;
+  e.fx('rune', u.x, u.y - u.h * .5, '#d4c6a5', 24, undefined, { targetId: u.id, kind: 'motion', skill: 'AP03', rank: passiveRank(u, 'AP03') });b.phase='aim';b.cast=undefined;b.resolveAge=0;e.message('이탈보 · 이동/점프만 가능 · 대기로 종료');e.emit('change');e.emit('save');return true;
  }
  return false;
 }
@@ -380,7 +378,7 @@ export function redesignImpact(e:Engine,p:Projectile,h:Collision){
   const before=target.hp;e.hurt(target,p.damage*factor,p.owner,true,p,h);p.hit.push(target.id);
   if(p.mode==='push'){
    if(gearHas(p,'se_push')&&gearBody(p)&&!p.equipment!.pushMarked&&enemy(p,target)){p.equipment!.pushMarked=true;gearState(target).wallSlow={owner:p.owner,until:e.b.round+1};}
-   if(!e.usesWorldPhysics){const speed=Math.hypot(p.vx,p.vy)||1;e.impulse(target,p.planar?p.vx/speed*440:Math.sign(p.vx)*280,p.planar?p.vy/speed*440:-130,p);target.shove={attackSide:e.attackSide(p.owner,p),friendlyFireApplied:e.friendlyFireMultiplier(target,p.owner,p)<1,autonomous:e.autonomousAttack(p.owner,p),owner:p.owner,damage:(before-target.hp)*.18,remaining:Math.round(lerpRank(2,5,r)),hit:[target.id],life:1.5};}
+   ;
   }
   if(p.mode==='pierce'&&p.pierces<[1,1,2,2,3,3,4,5][r-1]){p.pierces++;p.damage*=.88;return true;}
   if(p.mode==='pierce')gearFinish(e,p,target.id);
@@ -404,7 +402,7 @@ export function redesignImpact(e:Engine,p:Projectile,h:Collision){
   e.damageTerrain(h.terrain,p.damage*s.terrain,0,p.owner,p);
   e.emit('sound',{name:'arrowhit'});
   if(p.mode==='chainArrow'&&!p.chain){p.x+=h.n.x*(p.radius+2);p.y+=h.n.y*(p.radius+2);if(chainArrowHop(e,p,r))return true;}
-  if(!e.usesWorldPhysics&&p.mode==='pierce'&&h.terrain.mat==='wood'&&h.terrain.w<=90&&p.pierces<[1,1,2,2,3,3,4,5][r-1]){p.pierces++;p.damage*=.88;p.x+=Math.sign(p.vx)*(h.terrain.w+8);return true;}
+  ;
  }
  if(h.terrain&&p.mode==='pierce'&&p.pierces>=[1,1,2,2,3,3,4,5][r-1])gearFinish(e,p);
  if(p.mode==='breakArrow'){
@@ -539,7 +537,7 @@ export function tickRedesign(e:Engine,dt:number){
   if(z.skill==='M09')continue;
   const caster=e.unit(z.owner);if(!caster)continue;const boost=(1+passiveTuning(passiveRank(caster,'MP01')).geometry)*(1+(z.effectBoost||0)),ranges=stakeRanges(e,z),trigger=ranges.trigger;
   const p={attackSide:z.attackSide,damageRoll:z.damageRoll,owner:z.owner,side:z.side,skill:z.skill,skillRank:z.rank,shot:z.shot,x:z.x,y:z.y,damage:z.damage,hit:[],id:z.id,vx:0,vy:0,prevVy:0,age:0,radius:3,blast:95,wind:0,mode:'stake',color:'#b9c4b1',bounces:0,pierces:0,apex:true,phase:0,body:false,returnX:z.x,returnY:z.y,trail:[],child:false,rolled:0} as Projectile;
-  if(z.skill==='M99'&&(e as any).usesWorldCombat){tickWorldContainment(e,z,p,boost,ranges);continue;}
+  if(z.skill === 'M99'){tickWorldContainment(e,z,p,boost,ranges);continue;}
   const nearby=b.units.filter(u=>!u.dead&&!u.eaterCapturedBy&&(z.skill==='M10'?u.side===z.side||((u as any).honroAlly&&z.side===0):enemy(z,u))&&(e.spatialStakeDistance(u,z,trigger+u.r)??Math.min((b as any).honroTopview?Infinity:Math.hypot(u.x-z.x,u.y-z.y),Math.hypot(u.x-z.x,u.y-u.h*.5-z.y)))<trigger+u.r);
   if(z.skill==='M07'||z.skill==='M08'){if(nearby.length)triggerOffensiveStake(e,z,nearby,p,boost);continue;}
   const available=z.skill==='M10'?nearby.filter(u=>z.usedRounds?.[u.id]!==b.round):nearby;

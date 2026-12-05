@@ -39,7 +39,7 @@ function triggerStake(e:Engine,z:Stake,nearby:Unit[],p:Projectile,boost:number){
   const x=z.x,y=(b as any).honroTopview?z.y:z.y-20,radius=stakeRanges(e,z).effect;
   e.fx('burst',x,y,p.color,radius);e.fx('ring',x,y,p.color,radius);if(!audio)e.emit('sound',{name:'hit',value:radius});
   for(const u of b.units){
-   if(u.dead&&!e.usesWorldPhysics||z.usedRounds[u.id]===b.round)continue;
+   if(u.dead&&!true||z.usedRounds[u.id]===b.round)continue;
    const d=e.spatialStakeDistance(u,z,radius+u.r)??Math.hypot(u.x-x,u.y-u.h*.45-y);if(d>=radius+u.r)continue;
    z.usedRounds[u.id]=b.round;
    const amount=z.damage*(.42+.58*(1-clamp(d/radius,0,1)));

@@ -8,7 +8,7 @@ import {HERO_ARMOR_CAP,passiveTuning,durabilityPower} from './passiveBalance';
 import {SALHEUN_TURNS,SALHEUN_RATIO,JUCHEON_DISCOUNT,JUCHEON_EFFECT,JUCHEON_THRESHOLD,COMBO_HITS,ORBIT_BLADES} from './warriorData';
 import {multishotProfile} from './projectileGrowth';
 import type { ClassId, HeroProgress, Roster, Profile, Unit } from './types';
-import { SKILLS, CLASSES } from './data';
+import {SKILLS} from './data';
 import { clamp } from './math';
 import { MANA_COST_MULTIPLIER,PLAYER_MAGE_DAMAGE_MULTIPLIER,PLAYER_MAGE_OFFENSE_BOOST } from './balance';
 import { skillBalanceFactor } from './balanceModel';

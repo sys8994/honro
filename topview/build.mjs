@@ -10,6 +10,7 @@ import {writeGenerated} from '../shared/write-generated.mjs';
 import {compileCampaignStills} from '../shared/campaign-stills/build.mjs';
 import {minify} from 'terser';
 import sharp from 'sharp';
+import {execFileSync} from 'node:child_process';
 import {writePacket,labSource,labPacket} from './tools/cte-map-cli.mjs';
 import {buildCteCampaign} from './tools/build-cte-campaign.mjs';
 import {buildDssScenery} from './tools/build-dss-scenery.mjs';
@@ -63,7 +64,6 @@ export async function buildTopviewRuntime() {
   const manifest = JSON.parse(await read('web/manifest.json'));
   const core = await emit('core', (await minify(await buildCore({topview:true}), {compress:false,mangle:false})).code);
   const loader = await emit('campaign-loader', (await read('shared/web-loader.js')).replace('/* JSON_POOL_DECODER */',unpackJson.toString()));
-  const actOneAuthors=projectAuthors.filter(name=>!/^Honro(?:Act2|Stage1[1-9])/.test(name));
   const nativeProject=JSON.parse(await read(manifest.project));
   const indices=nativeProject.catalog.flatMap((s,i)=>s.metadata.stageId<=10?[i]:[]);
   const subset=entries=>indices.map(i=>entries[i]);
@@ -76,7 +76,7 @@ export async function buildTopviewRuntime() {
   };
   const project=await emit('act1-project',JSON.stringify(actOneProject),'json');
   const chapter = await emit('chapter', `import {loadCampaign} from './${path.basename(loader)}';
-globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${actOneAuthors.join(',')}],{deferFirstStage:true});`);
+globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${projectAuthors.join(',')}],{deferFirstStage:true});`);
   const files = manifest.files.map(entry => entry.path);
   const gameArt = files.find(f => /^web\/runtime\/game-art\.[a-f0-9]+\.js$/.test(f));
   if (!gameArt) throw Error('Missing character presentation');
@@ -121,11 +121,10 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${actOne
   }
   const runtime=name=>'shared/runtime/'+name+'.js';
   // Keep the original decorators and their registration order for the playable act.
-  const omittedModel=/^(?:stage(?:1[1-9]|[23][0-9])|act23-|act3-v4-|act2-compact|act2-pacing|act3-void|stage14-vertical|keeper-ritual|act3-journey$)/;
-  const models=modelFiles.filter(name=>!omittedModel.test(name)).map(runtime);
+  const models=modelFiles.map(runtime);
   const maps=['bounds','environment','geometry','terrain-domain','stage7-reentry','platform-passages','open-structures','projectile-targets','visual-style','vector-art','space-layout','schema','units','compiler'].map(n=>'shared/map/'+n+'.js');
   const model=await group('campaign-rules',[...models,...['camera','attack-camera','reinforcement-camera'].map(runtime),...maps]);
-  const view=await group('presentation',['renderer','art-dark','terrain-skirt','time-of-day','combat-feedback','tooltips'].map(runtime));
+  const view=await group('presentation',['renderer','time-of-day','combat-feedback','tooltips'].map(runtime));
   // Retain the published registration order and asset manifests when replacing
   // components that the current topview build uses directly from shared source.
   async function adaptPublished(name,groupName,components){
@@ -174,11 +173,21 @@ globalThis.HONRO_PROJECT=await loadCampaign(${JSON.stringify(project)},[${actOne
   const modules=[data,brand,original('ordered-common-1'),titleMarkup,core,
     original('ordered-common-3'),model,chapter,original('ordered-common-13'),original('party-alias'),original('ordered-common-14'),view,camp,stageRules,
     story,skillPreview,menu,optional,'topview/src/install.mjs',main];
-  const metadata={modules,project,optional:[training],styles:manifest.styles};
+  const previous=await fs.readFile(path.join(out,'native.json'),'utf8').then(JSON.parse).catch(error=>{
+    if(error.code!=='ENOENT')throw error;
+    return {};
+  });
+  const metadata={modules,project,optional:[training],styles:manifest.styles,
+    ...((previous.files||previous.previousFiles)?{previousFiles:[...new Map([...(previous.files??[]),...(previous.previousFiles??[])].map(file=>[file.path,file])).values()]}:{}),
+    ...(previous.publishedGenerations?{publishedGenerations:previous.publishedGenerations}:{}),
+    ...(previous.expiredFiles?{expiredFiles:previous.expiredFiles}:{})};
   await writeGenerated(path.join(out,'native.json'),JSON.stringify(metadata,null,2)+'\n');
   const publicHtml = await titleShell(manifest,'./',false,await buildDssScenery());
   await writeGenerated(path.join(root,'index.html'),publicHtml);
   await writeGenerated(path.join(here,'editor/playtest.html'),await titleShell(manifest,'../../',true));
+  // Only attested publication dates consume protected release slots. Unpublished
+  // outputs from the preceding build can expire without refreshing those dates.
+  execFileSync(process.execPath,[path.join(root,'tools/release/retain-published-web.mjs'),'--native','--recorded','--prune'],{cwd:root,stdio:'inherit'});
   console.log('Topview chapter ready, '+modules.length+' native/adapter modules');
   return publicHtml;
 }

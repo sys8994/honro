@@ -1,9 +1,9 @@
 import {drawWarriorProjectile,drawSwordCut,drawCirculation} from './warriorVisuals';
 import {drawAimDirection,drawRedesignProjectile,drawRedesignGuide,drawGuideContinuation,drawEchoGuides,guidePrediction,guideStroke,drawInkGeometry,drawInkImpact,drawLightningBolt,drawQiBurst,drawFireBloom,SKILL_FX_SECONDS} from './skillVisuals';
-import type { Unit, Terrain, Battle, FX, Event, Profile, ClassId } from './types';
+import type {Unit, Battle, FX, Event, ClassId} from './types';
 import { THEMES, CLASSES, SKILLS } from './data';
 import { Engine } from './engine';
-import { clamp, lerp, rng, poly, rad } from './math';
+import {clamp, rng, rad} from './math';
 type C = CanvasRenderingContext2D;
 /** Screen-space weather uses gameplay wind's sign and strength, plus gravity.
  * Keep displacement integrated so changing wind cannot teleport particles.
@@ -221,24 +221,15 @@ export class Renderer {
     oy = 0;
     shake = 0;
     private backgrounds = new Map<string, HTMLCanvasElement>();
-    private terrainCache = new Map<string, HTMLCanvasElement>();
-    private decorCache = new Map<string, HTMLCanvasElement>();
-    private previewKey = '';
-    private preview: ReturnType<Engine['predict']> | null = null;
     private cssW = 0;
     private cssH = 0;
     private R = rng(99231);
     cameraX = 450;
     cameraY = 760;
     manual = false;
-    private cameraReady = false;
     viewLeft = 0;
     viewRight = 1440;
     zoom = 1;
-    private baseScale = 1;
-    private worldWidth = 4800;
-    private worldHeight = 1520;
-    private weatherX = 0;
     private wind = 0;
     private chargeColor = '#b7def5';
     private low = false;

@@ -38,8 +38,7 @@ skills.A14.desc=skills.A14.desc.replace('수평거리','비행 거리');
 for(const s of Object.values(skills))if(s.cls==='archer'&&G.HONRO_CORE.PLAYER_RANGE_TUNING[s.id]){
   const factor=G.HONRO_CORE.precisionFactor(s);if(factor>1)s.desc+=` 목표 원 안에 직접 명중하면 피해가 ${factor}배가 된다.`;
 }
-const planarDropDescription=skills.A11.desc;
-const spatialDropDescription=planarDropDescription.replace('엄폐물이나 조준한 거리에서 떨어진다.', '실제 지형에 닿으면 착점 주위를 때린다.');
+const spatialDropDescription=skills.A11.desc.replace('엄폐물이나 조준한 거리에서 떨어진다.', '실제 지형에 닿으면 착점 주위를 때린다.');
 const CWave=G.HONRO_CORE.waveArcDimensions;
 const skillPresentation={
   A15:{name:skills.A15.name,desc:'화살은 실제 정점에서 일곱 갈래로 벌어집니다. 잠시 퍼진 뒤 열린 사선의 표적을 쫓으며, 같은 적에 최대 네 발이 맞습니다.',
@@ -66,14 +65,11 @@ const skillPresentation={
     rows:()=>[['기본 반경','1.54 m'],['전체 각도','360°'],['명중','검날 높이 · 대상당 1회']]}
 };
 product.maintenanceSkillPresentation=skillPresentation;
-const planarSkills=Object.fromEntries(Object.keys(skillPresentation).map(id=>[id,{name:skills[id].name,desc:skills[id].desc}]));
 const stakeEffect=G.HONRO_CORE.EQUIPMENT_EFFECT_MAP.da_stake;
-const planarStake={benefit:stakeEffect.benefit,limit:stakeEffect.limit,summary:stakeEffect.summary};
 const spatialStake={benefit:'반탄파가 지형에 반사할 때마다 왕로와 귀로의 피해가 각각 늘어납니다.',
   limit:'유효 반사당 +15%p · 최대 +60%p · 비행 거리와 폭 유지'};
 spatialStake.summary=spatialStake.benefit+' '+spatialStake.limit;
 const skyEffect=G.HONRO_CORE.EQUIPMENT_EFFECT_MAP.da_sky;
-const planarSky={benefit:skyEffect.benefit,limit:skyEffect.limit,summary:skyEffect.summary};
 const spatialSky={benefit:'천뢰호의 중심축에서 수평으로 가장 가까운 적에게 강한 벼락을 내립니다.',
   limit:'가장 가까운 적 180% · 나머지 60% · 상부 지형 관통'};
 spatialSky.summary=spatialSky.benefit+' '+spatialSky.limit;
@@ -188,7 +184,7 @@ async function loadField(id,version=defaultVersion(id),beforeRenderer){
     }
     const Standard=groundScene(G.HonroScene,terrain,images,projection,f,null,null,true);
     const Scene=await world3dScene(Standard,{base,map:m,field:f,projection,packet,spatial,beforeRenderer});
-    const item={images,map:m,space:terrain,field:f,projection,Engine,Scene,elevationRevision,liveWorld:true,spatial,packet};
+    const item={images,map:m,space:terrain,field:f,projection,Engine,Scene,elevationRevision,spatial,packet};
     if(campaignCte&&id===1)item.mini=minimapGround(item);
     loaded.set(key,item);return item;
   })();
@@ -196,12 +192,11 @@ async function loadField(id,version=defaultVersion(id),beforeRenderer){
 }
 function selectField(id,version=defaultVersion(id)){
   const chapter=loaded.get(fieldKey(id,version));if(!chapter)throw Error('아직 불러오지 않은 전장 '+id);
-  const spatial=chapter.liveWorld;
-  skills.A11.desc=spatial?spatialDropDescription:planarDropDescription;
-  product.skillPresentation=spatial?skillPresentation:null;
-  for(const [id,row] of Object.entries(spatial?skillPresentation:planarSkills))Object.assign(skills[id],{name:row.name,desc:row.desc});
-  Object.assign(stakeEffect,spatial?spatialStake:planarStake);
-  Object.assign(skyEffect,spatial?spatialSky:planarSky);
+  skills.A11.desc=spatialDropDescription;
+  product.skillPresentation=skillPresentation;
+  for(const [id,row] of Object.entries(skillPresentation))Object.assign(skills[id],{name:row.name,desc:row.desc});
+  Object.assign(stakeEffect,spatialStake);
+  Object.assign(skyEffect,spatialSky);
   for(const row of majorEquipment)Object.assign(row.effect,row.spatial);
   ({map,space,field}=chapter);Object.assign(product,{space,projection:chapter.projection,Engine:chapter.Engine,Scene:chapter.Scene,spatial:chapter.spatial});
   viewW=map.width*map.tileWidth;viewH=map.height*map.tileHeight;

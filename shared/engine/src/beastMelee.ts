@@ -39,10 +39,11 @@ export function tickBeasts(e:Engine,dt:number){
  for(const u of e.b.units){const a=u.beastAction;if(!a)continue;
   if(u.dead||u.hp<=0||u.eaterCapturedBy||!beastKind(u)||e.b.phase!=='flight'||e.b.active!==u.id){delete u.beastAction;continue;}
   a.elapsed+=dt;u.facing=a.facing;
-  if(e.usesWorldPhysics){
-   if(a.lastPosition)a.travel=Math.min(beastTravelCap(u),a.travel+Math.hypot(u.x-a.lastPosition.x,u.y-a.lastPosition.y));
-   a.lastPosition={x:u.x,y:u.y};
-  }
+  {
+    if (a.lastPosition)
+        a.travel = Math.min(beastTravelCap(u), a.travel + Math.hypot(u.x - a.lastPosition.x, u.y - a.lastPosition.y));
+    a.lastPosition = { x: u.x, y: u.y };
+}
   const t=e.unit(a.target),active=a.elapsed>=.42&&a.elapsed<.64;
   if(active){
    u.intent=a.skill==='HBM01'?'깨물기':a.skill==='HBM02'?'돌진':'뿔 받기';
@@ -55,11 +56,10 @@ export function tickBeasts(e:Engine,dt:number){
     // walkTerrain sweeps walls, respects flight reservations, supports and the existing budget.
     if(remaining>0&&u.moveLeft>0){
      const duration=Math.min(dt,remaining/u.walkSpeed);
-     if(e.usesWorldPhysics)e.driveWorldBeast(u,t,duration);
-     else e.walk(u,a.facing,duration,true);
+     e.driveWorldBeast(u, t, duration);
     }
     u.walkSpeed=speed;
-    if(!e.usesWorldPhysics)a.travel+=(e.b as any).honroTopview?Math.hypot(u.x-before,u.y-beforeY):Math.abs(u.x-before);
+    ;
     if(beastContact(e,u,t)&&e.attackAllows(t,u.id)){
      a.struck=true;
      const p={attackSide:a.attackSide,damageRoll:a.damageRoll,skill:a.skill,owner:u.id,side:u.side,shot:a.shot,skillRank:u.ranks[a.skill]||1,vx:a.facing,vy:0,launchX:u.x,launchY:u.y,damage:a.damage} as Projectile;

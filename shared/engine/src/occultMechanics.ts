@@ -5,7 +5,7 @@ import {passiveRank} from './progression';
 import {passiveTuning} from './passiveBalance';
 import type {Engine} from './engine';
 import type {Projectile,Skill,Unit,Vec} from './types';
-import {clamp,segRect} from './math';
+import {clamp} from './math';
 import {ECHO_POWER} from './occultData';
 
 export const SOUL_SKILLS=new Set(['O01','O02','O03','O04','O05','O16']);
