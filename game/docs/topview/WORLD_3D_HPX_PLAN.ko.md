@@ -1,5 +1,7 @@
 # HONRO Physics (HPX) — 통합 3D 운동·접촉·충격량·전투 물리 실행 정본
 
+> **2026-12-05 최신 사용자 위임 — HPX-R2:** HPX-R1~R9의 정식 구현·배포(`cb22b92be`, 완료 기록 `1a8867276`)를 계승한다. 실제 플레이에서 재발한 지표 관통/심연 추락은 P0 Critical로 재개방한다. **아래 §13의 R2-01~05 전체** 및 [CTE-Q §8](WORLD_3D_CTE_Q_PLAN.ko.md), [Parameter v1 §9](WORLD_3D_HPX_PARAMETERS_V1.ko.md)를 실행한다. 설오 화살 충격량은 현행의 **1/2**(1/3 제안 폐기), 일반 점프 높이는 ×1.20, 이동 Space 점프/조준 Space 사격, 사망 방향 다양화. **HUD의 표시·구성·레이아웃·스타일 변경 금지.** 이전 Ctrl 점프, 평사 1m 기준, 시체 방향 및 상충하는 구판 규칙은 §13/물성 §9 우선. 병행 CHAR-HPX/ENTRY/PERF-VEG의 최신 성과 보존, 범위 내 검수 후 master/정식 Pages까지 반영한다.
+
 > **2026-12-05 후속 사용자 위임 / 필수 보완:** 첫 구현 브랜치 `codex/cte-q-hpx`의 독립 검토 결과를 반영한 **§12 HPX-R1~R9 전체**가 현재 실행·병합 계약이다. §12가 이전의 시체 회수/fade, settle/충돌 정책 및 상충하는 구판 규칙보다 우선한다. [CTE-Q §7](WORLD_3D_CTE_Q_PLAN.ko.md#7-cte-q-후속-보완) 및 [Parameter v1 §8](WORLD_3D_HPX_PARAMETERS_V1.ko.md#8-hpx-r-추가-물성-및-안정화-정책)도 함께 적용. 현재 구현 브랜치를 계승하고 최신 master의 병행 작업을 보존한다. master/Pages 반영은 이번 보완 완료 후 필수이며 검수 전 병합 금지.
 
 2026-12-05 KST · 최초 설계 및 후속 보완 실행 정본. [CTE-Q 선행 정본](WORLD_3D_CTE_Q_PLAN.ko.md) · [물성/기예 Parameter v1 정본](WORLD_3D_HPX_PARAMETERS_V1.ko.md).
@@ -171,3 +173,80 @@ CTE-Q §7이 source/packet/geometry/material/충돌 규격의 정본이다. HPX�
 - 기존 보고된 24/48 body 물리 p95 0.8~1.5ms, 01/03/05/08 화면 갱신 p95 ~18ms와 collision batching 개선을 기준으로 비교. 이전 synthetic 반복 impulse만으로 완료 금지. 실제 03·08 밀집 전장 AI/조준 preview 및 다수 actor/corpse, 신규 solid props 수백 개 포함. CPU/GPU frame p95, physics/sweep/AI p95, memory, packet gzip/initial load를 비교. full engine step마다 전체 mesh/proxy rebuild 금지. 대표 24/48 인원·시체 조건 최소 검수(기존 physics p95≤2ms 목표, p95 frame regression 목표 기존 계획 준수, 초과 시 병목 설명·수정). 실제 모바일/GPU 불가 시 측정 한계 명시. 필요 최소 검사 원칙, 동일 수치 반복 산출 금지.
 - actual game 01 출정/교량·03 전투·05 물길·08 상여 연속 미션, 허공터 모든 64 기예 actual event, 동적 spawn/소환, 관통 중·공중 사망·시체 재피격·review 중 저장/재개 검수. 저장 migration 및 기존 프로필/장비/진행 유지. 현재 baseline master의 공개 campaign workflow 실패도 조사하고 최종 정식 주소의 관련 검사 정상 확인; unrelated 실패는 근거와 해결/격리 필요, 실패를 PASS로 표시 금지. 공식 master/Pages 및 정상/디버그 동일 경로(새 preview URL을 운영으로 남기지 않음). 최신 master 병행 변경 보존, 강제 푸시 금지.
 - 기존 두 결과 보고서를 R1~R9/CTE-Q §7 항목별 PASS/FAIL 및 실제 근거/commit/실측/재현으로 업데이트. 미검수·미반영은 완료가 아니다. 특히 R1~R7 미해결이면 master 병합 금지, R8~R9도 이번 위임 범위라 전체 완료 전 보완. 사용자에게 최종 정식 커밋 및 배포 확인 결과를 보고. AGENTS.md의 증거/최소 검수/단일 정식 실행 규칙 준수.
+
+## 13. HPX-R2 — 지표 관통 긴급 수정 및 조작·밸런스·사망 방향 보완
+
+2026-12-05 사용자 승인. 검토 기준 master `1a8867276cddd66abfecc988559ad43f37413609`, 실행 판본 `cb22b92be` 및 [HPX-R 보고](WORLD_3D_HPX_REPORT.ko.md#hpx-r-후속-검수). 이후 병행 CHAR-HPX 계획 `54c4b463` 포함 최신 master를 다시 읽고 그 위에서 작은 범위의 후속 작업을 수행한다. 기존 R1~R9의 구현/배포 기록은 유지하지만 이번 플레이 제보를 이전 테스트 성공으로 기각하지 않는다. 새 코드·수치의 현재 정본은 본 절 및 Parameter v1 §9. R2-01~05 전부 이번 위임에 포함한다.
+
+### R2-01 [P0 Critical] — 연속 지표 관통 및 심연 추락
+
+**사용자 제보:** 1막 1장 다리 주변의 경사면에서 일반 이동하던 캐릭터가 실제 지형 아래로 떨어져 추락사. 정확한 XY/다리/입력은 미확인. 두 교량(상부교/수레교)과 주변 경사면을 모두 조사한다. 실제 절벽에서의 정상 낙하를 차단하는 수정은 금지.
+
+**독립 코드 재현:** 검토판의 실제 `hpx-body.mjs`, `hpx-parameters.mjs`, `world3d-collision.mjs`를 실행하고 기존 hpx-world.sweepActor의 sole ray + 3 rounded probes에 해당하는 간소화된 fixture를 구성했다. 9×9 cell, .4m 간격, 10×10 vertex 연속 단일 지표(구멍/절벽/교량 없음), 표면 path, 72kg, grip 1, accel 7m/s², 30Hz. 다음 결정론적 입력은 회귀 fixture로 재사용할 수 있다. 이것은 실제 01 사고 위치의 재현이 아니라 **동일 종류의 연속 지표 관통을 독립 solver에서 재현한 것**이다.
+
+```js
+let seed=1234567;
+const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+const heights=Array.from({length:100},(_,i)=>
+  .22*Math.sin((i%10)*.9)+.18*Math.cos(Math.floor(i/10)*1.2)+.12*(rand()-.5));
+// Cells x,y=0..8. Each cell uses [a,b,c], [a,c,d] with +Z winding.
+// XY=(.4*x,.4*y), z=heights[y*10+x].
+const x=.3+rand()*3, y=.3+rand()*3, angle=rand()*2*Math.PI;
+// x=1.1648627274669707, y=.6396408779080958, angle=.9225891930630772
+// Initial foot on support(x,y), velocity zero, ground=that support.
+// Intent (2*cos(angle),2*sin(angle),0) m/s, tick 0..15, then release.
+// collision.support, sole ray with current upward-face filter;
+// rounded sphere probes radius .22, center z offset .22,.75,1.28,
+// same face filter as hpx-world.sweepActor. Actual stepBody dt=1/30.
+```
+
+| tick (0-based) | foot Z − actual local ground Z |
+|---:|---:|
+| 12 | +.001105m |
+| 13 | +.001344m |
+| 14, first contact after separation | −.002502m |
+| 14, end | −.011195m |
+| 15 | −.047874m |
+| 20 | −.395469m |
+| 40 | −4.726637m |
+| 59 | −12.770470m |
+
+14번 tick에서 최초 직선 sweep은 t≈.36104274, normal=(.3608893,.02183125,.9323531), contact point=(1.58157284,1.19148906,−.21632638)m를 반환했다. 가속 궤적상의 TOI 보정 및 separation 뒤 다음 sweep의 시작점은 (1.59267071,1.20835638,−.21994447)m로 실제 면 아래 2.50mm였다. 이후 지표 탐색/접촉이 누락되어 낙하가 지속됐다.
+
+**우선 원인 조사:** hpx-body.mjs:92~154의 supportNow/planBody/advanceBodyPlan/staticBodyContact, hpx-world.mjs:95~119의 sweepActor, advanceContacts의 TOI/separatePair/동시 contact 및 world3d-collision.mjs의 finite triangle sweep/정상 방향/inside 판정. 직선 chord의 contact plane에서 보정한 가속 TOI가 실제 finite triangle/edge/vertex 및 인접면을 다시 검증하지 않는 경로, 지표면보다 낮아진 foot에 ceiling+4mm support query가 실패하는 경로가 재현된 원인 후보. 실제 사고 지점에서 동일 원인인지 확인하고 bridgeEntrance, seam/triangle winding, 좁은 lower deck 및 pair separation까지 조사한다.
+
+**구현 계약:**
+- chord에서 얻은 후보 접촉은 실제 가속 경로상의 위치/접촉 feature/finite face와 일치하는지 검증. 필요하면 가속 궤적을 bounded local subsegment로 분할하여 actual earliest TOI 재탐색, 인접 triangle 포함. 접선/곡면 경계, apex에서의 비단조 운동, 여러 동시 접촉, seam 및 교량 하부 처리. contact 시점·position·normal·velocity·energy가 같은 사건을 나타내야 한다. 기존 30Hz 및 국소 CCD 성과 유지. 전체 60/120Hz 상향, 범용 엔진 도입 불필요.
+- 이미 유효한 지표 위에서 시작한 운동이 연결된 지표의 solid side를 통과하지 않도록 각 실제 advance/contact/separation의 비관통 불변식을 검사. 지면에서 이탈한 정당한 자유낙하와 수치적 침투 구분. 침투가 검출되면 해당 substep의 이전 유효 pose, 실제 접근 측, connected surface/triangle/fan, headroom을 사용하여 충돌 재계산 및 최소 depenetration. 수정된 경로에서만 실제 impulse/피해/착지 event commit. 수치 보정에 별도 충돌 피해 부과 금지. R1의 실제 낙하 에너지 및 R3의 순서/운동량 보호. 반복 해결 실패는 bounded 진단·안전한 마지막 유효 substep 복구; 정상적인 cliff 낙하, 사망, void를 임의 복구하지 않는다.
+- **단순히 support ceiling/tolerance를 크게 늘리거나 highest floor로 snap, 맵 전체 가상 바닥, invisible cliff fence, 피해 면제, 강제 위치 초기화로 증상을 숨기지 말 것.** 같은 surfaceId=ground라도 cliff fan/다층의 접촉 연결이 다를 수 있다. 지표 내부인지 정당한 교량 아래인지 구분할 근거(이전 pose/solid side/connected patch/actual geometry)를 확보. 아래쪽 접근을 위로 순간 이동시키지 않는다. 현재 01 상·하판 실제 clearance와 bridge normal 계약 보존.
+- 검수: 위 fixture는 수정 전 FAIL→수정 후 PASS를 실제 기록. 동일 정상 지표에서 tick마다 signed clearance 검사(수치 skin 범위 내, 지속/누적 관통 절대 금지; 초기 허용 최대 2~4mm의 근거 보고), input release 후 안정 정지. 다양한 경사 normal 변화, cell/half/subcell seam, convex/concave, slope angle/material/속도·입력·시뮬레이션 위상/30Hz와 비교 60Hz, 경계/넉백/점프/비행/시체를 소수 결정론적 parameter sweep으로 검수. 지형/물리/actor-pair 통합 경로에서도 같은 불변식 적용. 기존 19.620/19.622/19.625m, 4/20m, 실제 절벽 낙하, 3체 연쇄 피해/귀속, 지면에서 벗어나는 upward J, 나무 충돌, 턴 안정화 회귀. 
+- 실제 정식 01의 두 교량 입구·출구·상판·하부 및 주변 모든 연결 경사면을 world data의 후보 support에서 스캔하여 방향키/WASD(8방향 + 대각/사면 법선 변화 방향), 이동/정지/왕복, jump/knockback으로 탐색. 유효 지상 pose가 지표 내부로 진입하거나 심연으로 떨어지는지 자동 검출. 위험 좌표/normal/triangleId/TOI의 정확한 재현 로그 및 실제 정상 플레이 증거. 03/05/08 및 1막 전체 packet의 geometry invariant는 관련 최소 회귀로 확인. 사용자 사고 지점을 특정하지 못하면 그 사실을 명시하되 자동 탐색 결과와 유사 재현 수정을 제시한다. 실제 정식 주소에서 교량 주변을 플레이하기 전 완료로 표시 금지.
+
+### R2-02 [P1] — 설오 화살 계열 충격량 ×0.50
+
+- 사용자 최종 결정: **기존 HPX-R 대비 절반(1/2)**. 검토 중의 1/3 제안 폐기. 현재 hpx-attacks.mjs의 arrow family profile/child/shock/follow-up/volley/귀환·관통 budget에 한 번만 공통 factor를 적용. Parameter v1 §9가 새 기준. 평사 M_eff 10.44→5.22kg, 격퇴시 20.88→10.44kg, 쇄암시 14.62→7.31kg. A04/A15 등 분열·파생 총 budget, A07 shock, ironChip 및 실제 화살계 AP follow-up도 같은 비율. 0인 효과 및 순수 control/teleport는 그대로. 같은 A/LA 물리 화살 스킬을 적이 재사용하면 동일 기예 물성 사용(별도 caster 전용 multiplier 금지), 별도 몬스터 깃/목편/파동·다른 직업의 검기/호리병은 대상 아님. 공격별 실제 root profile에 기반해 분류, 단순 prefix로 무관 effect까지 중복 적용 금지.
+- 피해·발사 속도/궤적/사거리/중력/항력/관통 속도와 η=.15 및 기존 성장·장비 multiplier는 그대로. 질량/마찰/비행 PD/turn gate를 화살 밸런스 조정에 맞춰 왜곡 금지. HPX 예측·실탄과 시체 재피격도 같은 계산. 현재 100kg, 30m/s 평사 수평 fixture에서 J=156.6N·s, Δv=1.566m/s, μk=.5 수동 Coulomb 평지 정지거리≈.25m(능동 회복 시 더 짧을 수 있음). 기존 1m는 v1 역사 기준, 새 값에 맞춰 regression expectation을 갱신한다. 100kg A05 at 26m/s: Δv=2.7144m/s, 수동 정지거리≈.751m; 30kg 까마귀 A05 at 26m/s: Δv≈9.048m/s vs 18.096m/s. 초기 속도 절반/운동마찰 평지 거리 1/4, 공중 변위는 포화 controller에 따라 달라짐.
+- 실제 허공터 및 01/03의 소형 공중 까마귀/박쥐 생존·사망, 일반 지상/대형 몬스터 평사·격퇴시, 관통시/A07/A04/A15 representative event에서 실제 J의 비율, 탄도 일치, corpse wake/turn settle을 확인. 넉백의 시각적 효과는 유지하되 과도하게 전장 밖으로 날아가는 문제 개선. 수치를 임의 재조정하지 않는다.
+
+### R2-03 [P1] — 일반 점프/사격 입력 모드 분리, HUD 변경 금지
+
+- Full 3D 전투에서 이동 모드의 **Space keydown 단발 일반 점프**, repeat 무시, keyup으로 사격 release 금지. 조준 모드에서는 Space keydown 충전/keyup 발사, 일반 점프 불가. Ctrl 단독/keyup의 기존 점프 경로를 전부 제거하고 카메라 Ctrl+좌드래그·일반 Ctrl 조합 유지. Z/Shift 등 실제 기존 MOVE/AIM 상태 하나에 따라 판단. 이동 모드에서는 새로운 공격/충전 시작 금지. 조준 모드에서 일반 점프 입력(터치/HUD 버튼 포함) 무효. UI 표시 상태는 변경하지 않고 기존 버튼/키 입력의 행동 핸들러만 적용. **HUD 마크업·배치·크기·아이콘·스타일·버튼 가시성/disabled 시각 표시 변경 금지. HUD 개편은 후속 별도 위임.** 입력에 대한 기존 키 도움말/shortcut 안내만 Ctrl→Space 및 모드별 동작으로 필요한 만큼 정정하고 신규 UI/레이아웃 추가 금지.
+- install.mjs의 window capture ControlLeft/Right 처리와 shared/runtime/main.js의 document keydown/keyup(공용 Space begin/release, Ctrl jump)이 동시에 발생하는 이중 경로를 정리. Full 3D 입력 처리에서 Space press origin action(jump vs charge), 소유 actor/skill/engine/mode를 한 번 기억하고, mode/actor/turn/modal/blur/visibility가 바뀌면 안전하게 취소. 이동에서 눌렀다가 Z로 바꾼 뒤 떼어도 사격 금지, AIM에서 충전 후 MOVE 전환되면 발사 금지. 키 hold/repeat로 이중 점프/공격 금지. Ctrl+Space 같은 modifier 조합과 포커스된 입력/대화/모달은 정상 기본 처리. UI 입력을 통한 AI/디버그/엔진 단위 fire API 변경 금지; normal player input에 동일 guard.
+- 기존 얼음호 수동 기폭, 파산격 급강하, 전로시 추가 조작처럼 이미 발동된 기예의 허용 후속 입력은 일반 신규 공격/일반 jump와 구분하여 기존 동작 유지. FPS pointer lock/마우스 사격/터치 charging cancel, 게임 배속, pause, 휴식터/주막/컷씬/대화에서는 기존 금지 정책 유지. 실제 normal/debug/허공터의 키/버튼/조준 시점, mode 전환 도중 Space, Ctrl 드래그, special follow-up 테스트. 기존 역사 2D 실행 경로의 조작을 이번에 개편하지 않는다. HUD screenshot/layout 변경 없는지 확인.
+
+### R2-04 [P1] — 일반 점프 높이 +20%
+
+- Parameter v1 §9 기준 **기존 최대 자유 점프 높이 H ×1.20**, 수직 takeoff velocity sqrt(2gH) 즉 √1.2≈1.095445배. 설오 1.15→1.38m, 담허 1→1.20m, 휘겸 1.30→1.56m, 소단 1.05→1.26m. 기존 H>0인 실제 일반 점프 가능 배우의 공통 기본 H만 20% 상향(0은 0, 비행/고정 제외); 기존 장비/SP03 배율 한 번만 합성. 사용자 요구의 전반적 개선을 위해 공통 일반 jump profile에 적용한다. 특수 공격 도약/돌격의 기존 탄도·거리는 변경하지 않는다. 이동력 비용과 기존 공중 조향 budget 보존, 기존 safeHop AI 판단은 새 물성 사용하되 무리한 경로 개척 금지.
+- 단순 높이 증가가 아니라 실제 구렁 탈출을 검수. 1m 턱/1.2m 전후 턱 및 굴곡, 다리 주변 낮은 홈/경사, 좁은 공간/천장, 착지/수평 입력/점프 중 실제 접촉. R2-01의 solver 오류를 상향값으로 은폐 금지. 기존 접지 판정이 자발 점프를 불필요하게 막는지/수평 조향 및 이동 budget 사용이 정상인지 확인. 정상 접촉을 유지한 경사에서는 적절히 점프, airborne/이중 점프는 금지. 설오 이론 vz≈5.203m/s, apex≈1.38m, 같은 높이 체공≈1.061s; 30Hz 실제 오차 기록. 20%는 높이 기준이며 속도 20% 증가(높이 44% 증가) 금지.
+
+### R2-05 [P1] — 몬스터 사망 방향 다양화 및 물리 자세 정합
+
+- 현재 character-motion.mjs의 단일 Death clip 선택, world3d-actors.mjs의 visualHeading/Death freeze, world3d-combat.mjs actorShape의 dead hull이 생전 heading에 종속된 경로 조사. 모든 일반 몬스터가 같은 쪽으로만 쓰러지는 시각적 반복 개선. 마지막 실제 치명 충격의 XYZ/수평 방향을 우선 고려하고, 일정 범위의 결정론적 좌우/전후 변형을 허용. 유의미한 충격 방향이 없으면 사망 당시 id/battle seed 등의 안정 해시에서 좌우/후방 등 가능한 변형을 선택. combat RNG 순서를 소비하거나 매 프레임 Math.random, 사망 방향의 재선택 금지. 사망마다 한 번만 선택하여 body state/save에 기록. 기존 시체 위치·속도·질량 및 물리 규칙 변경 금지.
+- 별도 대규모 애니메이션 제작/rig 변경/ragdoll 금지. 기존 authored Death pose/clip을 좌우 mirror 또는 소수의 자연스러운 variant, 실제 local down-axis에 대응하는 부드러운 yaw 조정으로 재사용. 모델별 실제 최종 자세 확인, 머리/꼬리/팔다리 뒤틀림·발점 순간 이동·negative scale의 culling/normal 부작용 금지. 명백한 충격 방향의 경우 그쪽으로 쓰러지되 자연스럽게 다양화. 공중 사망은 HPX 실제 낙하/충돌 위치를 따르고 착지/사망 pose 표현만 다양화. 최종 downed pose, 실제 corpse hull axis/COM/ground offset/충돌 bounds와 동일한 authoritative death orientation 사용. 시체 물리/공격/preview가 보이는 형상과 일치. 박힌 화살/부착물, 렌더 freeze/culling/재피격 및 save/reload에서도 방향 유지.
+- 병행 [CHAR-HPX](WORLD_3D_CHARACTER_HPX_PLAN.ko.md)의 자세 합성/실제 물리 모션 연결과 충돌할 수 있다. HPX-R2 담당은 사망 방향 상태/실제 corpse geometry 및 공통 표시 입력만 책임지고, 애니메이션 합성·리타기팅은 CHAR-HPX 계약의 소비 경로에 연결한다. 최신 CHAR 변경을 보존; 동일 파일 병행 수정은 담당 범위 협의 또는 좁은 patch/merge 후 확인. 새로운 인물 전면 모델링 금지. 대표 인간형/짐승/공중형 몬스터 반복 사망에서 좌우/후방의 자연스러운 변형 및 actual pose/hull 일치, camera 복귀/저장 재개/후속 화살과 폭발의 충돌·재이동, 생존 배우 이동 비차단, 시체 잔존·no duplicate XP 검수.
+
+### 13.6 완료 및 병행 작업 보호
+
+- 최신 origin/master 위 별도 작업 브랜치 또는 안전하게 계승한 기존 브랜치로 진행. HPX-R 완료 기록을 포함한 정식 원천과 최신 CHAR-HPX/ENTRY/PERF-VEG 작업을 보호. HUD는 별도 사용자 위임 전까지 변경하지 않는다. unrelated 전체 파일 재포맷/리팩토링, 강제 push, 과거 branch snapshot으로 최신 master 덮기 금지. generated artifacts는 최종 최신 통합 원천에서 정식 빌더로 재생성.
+- R2-01은 실제 사용자 피해를 야기한 P0 Critical로 먼저 처리, R2-02~05도 이번 위임에 모두 완료. 기존 HPX-R의 24/48인 p95 성과, terrain collision index/packet 메모리, corpse sleep/1s settle gate, 신규 solid scenery, 01 양방향 교량·05 물길/08 상여/저장·공헌도, Seolo V3.1 발사점·실제/예측 탄도 보존. 성능 검수는 국소 CCD 변경의 영향 중심(대표 01/03/08 24·48인, 실제 적 행동 포함; 기존 48인 HPX p95 .7ms, 목표 ≤2ms, frame p95 회귀 확인). 모든 과거 FPS/모션 조합을 반복할 필요 없음.
+- [HPX 보고서](WORLD_3D_HPX_REPORT.ko.md)에 R2-01~05의 수정 전후 재현/fixture·실제 게임 결과·파라미터·남은 한계·commit을 추가하고 [CTE-Q 보고서](WORLD_3D_CTE_Q_REPORT.ko.md)에 지표 관통/교량 회귀 결과를 연결. 관련 자동·실제 검수 실패 시 반려, 통과 후 최신 master 병합→정식 Pages 배포→실제 공개 normal/debug 01 다리 주변 및 5개 변경 확인. 공개 파일/배포 SHA/검수 링크를 보고. 사용자 재승인 대기 없이 전 범위 완료하되 확인하지 못한 사실은 명시한다.
