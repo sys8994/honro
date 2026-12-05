@@ -457,7 +457,7 @@ export function spatialEngine(C,space,projection,world) {
         const lure=C.lureStakeFor(this,u);
         if(lure&&this.travelToward(u,{x:lure.x,y:lure.y},this.simulationStep)){u.intent='유인진목에 이끌림';return;}
       }
-      if(b.honroStage>1&&C.monsterTurn(this,u))return;
+      if(C.monsterTurn(this,u))return;
       if(this.usesWorldCombat&&u.aiAim&&u.aiAim.age<C.ENEMY_AIM_TELEGRAPH)return;
       const t=(b.honroStage>1&&(C.monsterPriorityTarget(this,u)||C.targetFor(this,u)))||this.heroesAlive().sort((a,c)=>this.damageDistance(a,this.damageAim(u))-this.damageDistance(c,this.damageAim(u)))[0];
       if(!t){

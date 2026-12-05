@@ -1,5 +1,35 @@
 import {pineModelScale} from './vegetation.mjs';
 import {deformVegetationPoint,vegetationCoefficients} from '../world3d-vegetation-deform.mjs';
+import {THREE} from '../../characters/world-api.mjs';
+
+export const rockForms={
+  rock_small:[1,.84,.92],rock_large:[1,1,1],schist:[1,.65,.67],
+  bedrock:[1,.55,.92],washstones:[1,.59,.72],erratic:[1.07,.80,.93],
+};
+const rockSections=[
+  [-.04,-.08,-.08,1.04,.86],
+  [.49,-.08,-.08,1.12,.90],
+  [1.02,-.11,.02,.79,.71],
+  [1.48,-.26,.08,.19,.22],
+];
+const yawAt=(p,grid)=>p.rotation??(((p.x-grid.origin[0])*11.388+(p.y-grid.origin[1])*7.347)/grid.cellMeters)%(2*Math.PI);
+
+function rockRings(p,grid,form){
+  const size=p.visual.width/95.04,yaw=yawAt(p,grid),scale=form.map(axis=>axis*size);
+  const pose=p.vegetationPose,n=pose?.normal??{x:0,y:0,z:1},up=new THREE.Vector3(0,1,0);
+  const normal=new THREE.Vector3(n.x,n.z,n.y);
+  const origin=new THREE.Vector3(p.x,p.z,p.y).addScaledVector(normal,-(pose?.embed??0));
+  const rotate=new THREE.Quaternion().setFromAxisAngle(up,yaw)
+    .premultiply(new THREE.Quaternion().setFromUnitVectors(up,normal));
+  const deform=vegetationCoefficients('rock',p,yaw),q=new THREE.Vector3(),axes=new THREE.Vector3(...scale);
+  return [rockSections.map(([y,x,z,rx,rz])=>Array.from({length:8},(_,i)=>{
+    const angle=i*Math.PI/4;
+    q.set(x+rx*Math.cos(angle),y,z+rz*Math.sin(angle));
+    deformVegetationPoint(q,deform,q);
+    q.multiply(axes).applyQuaternion(rotate).add(origin);
+    return [q.x,q.z,q.y];
+  }))];
+}
 
 // Sections in the rest frame of the red pine wood mesh. The needle mesh is
 // separate. Branch tips narrow before they reach the thin foliage cards.
@@ -30,11 +60,32 @@ const guardtree=[
   [[-.13,2.88,.24,.29],[-.80,3.61,.84,.20],[-1.30,4.25,1.43,.12],[-1.79,4.64,1.96,.03]],
 ];
 
+export function cteGateBasis(placement,size,yaw){
+  const foundation=placement.foundations;
+  if(!foundation)return {yaw,scale:[size,size,size]};
+  const [a,b]=foundation.map(ring=>({x:ring.reduce((sum,p)=>sum+p.x,0)/ring.length,
+    y:ring.reduce((sum,p)=>sum+p.y,0)/ring.length}));
+  const dx=b.x-a.x,dy=b.y-a.y;
+  return {yaw:-Math.atan2(dy,dx),scale:[Math.hypot(dx,dy)/1.55,size,size]};
+}
+
+function gateRings(p){
+  const {yaw,scale:[sx,sy,sz]}=cteGateBasis(p,p.visual.width/176,p.rotation??0);
+  const c=Math.cos(yaw),s=Math.sin(yaw);
+  const beam=(x0,x1,y0,y1,depth)=>[y0,y1].map(y=>
+    [[x0,-depth],[x1,-depth],[x1,depth],[x0,depth]].map(([x,z])=>
+      [p.x+c*x*sx+s*z*sz,p.y+c*z*sz-s*x*sx,p.z+y*sy]));
+  // Timber posts, crossbar and the stepped fence span of structures.glb.
+  return [beam(-.91,-.65,0,2.37,.15),beam(.65,.91,0,2.37,.15),beam(-1.23,1.23,2.05,2.20,.17),
+    ...[-1,1].flatMap(side=>[[.58,1.07,1.29],[1.07,1.53,1.29],[1.53,1.98,.97],[1.98,2.42,.65]]
+      .map(([near,far,h])=>beam(side<0?-far:near,side<0?-near:far,0,h,.23)))];
+}
+
 function treeRings(p,grid,isPine){
   const model=p.visual?.act1Model;
   const size=isPine?pineModelScale(p.visual.height):p.visual.width/187*.56;
   const scale=model?model.axes.map(axis=>axis*model.scale):Array(3).fill(size);
-  const yaw=p.rotation??(((p.x-grid.origin[0])*11.388+(p.y-grid.origin[1])*7.347)/grid.cellMeters)%(2*Math.PI);
+  const yaw=yawAt(p,grid);
   const c=Math.cos(yaw),s=Math.sin(yaw),pose=p.vegetationPose;
   const coeff=vegetationCoefficients('pine',{vegetationPose:pose,variation:p.variation,
     trunkExtension:(p.trunkExtension??0)/scale[1]},yaw);
@@ -59,7 +110,11 @@ function treeRings(p,grid,isPine){
 }
 
 export function sceneryHulls(p,prop,grid){
-  if(prop.physical?.shape==='pine'||prop.physical?.shape==='guardtree')return treeRings(p,grid,prop.physical.shape==='pine');
+  const shape=prop.physical?.shape;
+  if(shape==='pine'||shape==='guardtree')return treeRings(p,grid,shape==='pine');
+  if(shape==='ruinGate')return gateRings(p);
+  const rock=rockForms[p.visual.modelAsset??p.asset];
+  if(rock)return rockRings(p,grid,rock);
   if(p.projectileHull){
     const {base,top}=p.projectileHull;
     return [[base.map(q=>[q.x,q.y,q.z]),top.map(q=>[q.x,q.y,q.z])]];

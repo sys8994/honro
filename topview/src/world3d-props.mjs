@@ -4,19 +4,12 @@ import {clonePropMaterial,worldPropBatches} from './world3d-prop-batches.mjs';
 import {propLods} from './world3d-prop-lods.mjs';
 import {pineModelScale,pineTrunkRange,supportsPineTrunk,vegetationProfile} from './cte/vegetation.mjs';
 import {vegetationCoefficients} from './world3d-vegetation-deform.mjs';
+import {cteGateBasis,rockForms} from './cte/solid-scenery.mjs';
 
 const folder = new URL('../assets/world3d/props/', import.meta.url);
 const act1Folder = new URL('../assets/world3d/act1/', import.meta.url);
 const files = ['structures', 'pine-compact', 'rock', 'shrine'];
 const sharedMaps = new Set(['HONRO structure colours', 'weathered-red-pine-bark', 'pine-needle-mat']);
-const rockForms = {
-  rock_small: [1, .84, .92],
-  rock_large: [1, 1, 1],
-  schist: [1, .65, .67],
-  bedrock: [1, .55, .92],
-  washstones: [1, .59, .72],
-  erratic: [1.07, .80, .93],
-};
 const visualSize = {
   grain_cart: [136, 1],
   shrine: [184, 1],
@@ -131,15 +124,6 @@ function gateTransform(map, terrain, object) {
   return {at: a.lerp(b, .5), yaw: -Math.atan2(d.z, d.x), scale: [Math.hypot(d.x, d.z) / 1.55, size, size]};
 }
 
-function cteGateTransform(object,at,yaw) {
-  const size=object.width/176,foundation=object.cteAnchor.foundations;
-  if(!foundation)return {at,yaw,scale:[size,size,size]};
-  const [a,b]=foundation.map(ring=>ring.reduce((center,p)=>center.addScaledVector(
-    new THREE.Vector2(p.x,p.y),1/ring.length),new THREE.Vector2()));
-  const delta=b.sub(a);
-  return {at,yaw:-delta.angle(),scale:[delta.length()/1.55,size,size]};
-}
-
 function sceneryTransform(map, terrain, object) {
   const asset=map.meta.cte?(object.modelAsset??object.asset):object.asset;
   if (Object.hasOwn(span, asset)) {
@@ -175,7 +159,7 @@ function sceneryTransform(map, terrain, object) {
     return {key,at,yaw:phase,scale:axes.map(axis=>axis*size)};
   }
   if(map.meta.cte&&asset==='ruin_gate'){
-    return {key:asset,...cteGateTransform(object,at,cteYaw??0)};
+    return {key:asset,at,...cteGateBasis(anchor,object.width/176,cteYaw??0)};
   }
   if(map.meta.cte&&asset==='altar'){
     const size=object.width/60;

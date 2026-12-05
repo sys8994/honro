@@ -7,6 +7,7 @@ import {buildWorldCollision} from '../src/world3d-collision.mjs';
 import {createCteMovement} from '../src/cte/movement.mjs';
 import {remapCliffAttachment,vegetationRandom,vegetationVariation} from '../src/cte/vegetation.mjs';
 import {hpxMaterials} from '../src/hpx-parameters.mjs';
+import {cteGateBasis} from '../src/cte/solid-scenery.mjs';
 
 const catalog=JSON.parse(await readFile(new URL('../editable/terrain/doodads.json',import.meta.url)));
 const plant=(id,asset,x,y,values={})=>({id,kind:'doodad',asset,x,y,surfaceId:'ground',...values});
@@ -37,6 +38,19 @@ test('the scenery registry bakes every solid into the same movement and projecti
       assert.equal(collision.sweep(offset(d),offset(-d),0,face=>face.id===asset)?.id,asset);
     }
   }
+});
+
+test('the ruin gate keeps its opening while the actual overhead beam and fence block',()=>{
+  const source=gridMap();
+  source.entities.push(plant('gate','ruin_gate',5,5,{rotation:1.2}));
+  const packet=buildCtePacket(source,catalog),gate=packet.placements[0],collision=buildWorldCollision(packet);
+  const {yaw,scale:[sx,sy,sz]}=cteGateBasis(gate,gate.visual.width/176,gate.rotation);
+  const c=Math.cos(yaw),s=Math.sin(yaw);
+  const p=(x,y,z)=>({x:gate.x+c*x*sx+s*z*sz,y:gate.y+c*z*sz-s*x*sx,z:gate.z+y*sy});
+  const sweep=(x,y,r)=>collision.sweep(p(x,y,-1),p(x,y,1),r,face=>face.id==='gate');
+  assert.equal(sweep(0,1.3,.23),undefined);
+  assert.equal(sweep(0,2.13,.03)?.material,'wood');
+  assert.equal(sweep(1.5,.64,.03)?.id,'gate');
 });
 
 function wall() {

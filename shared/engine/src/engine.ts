@@ -2386,6 +2386,7 @@ export class Engine {
     worldPatternStride(_u:Unit,_dir:number|Vec,_distance:number){return 0;}
     worldEffectPoint(_u:Unit):Vec['xyz']{return undefined;}
     worldEffectLine(_from:NonNullable<Vec['xyz']>,_to:NonNullable<Vec['xyz']>,_lob=false){return true;}
+    effectHeight(from:Vec,to:Vec){return Math.abs(to.y-from.y);}
     worldStakeImpact(_u:Unit,_p:Projectile,_z:NonNullable<Battle['stakes']>[number],_radius:number){return false;}
     mergeWorldBodies(_u:Unit,_parts:Unit[]){}
     splitWorldBodies(_u:Unit,_parts:Unit[]){}

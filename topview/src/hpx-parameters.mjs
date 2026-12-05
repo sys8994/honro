@@ -73,6 +73,8 @@ export function actorPhysicalProfile(u,{flying=false,grip=1,jump=1,stage}={}) {
   const key=u.honroObjectiveTarget?'fixed':special??u.tvCteActorModel;
   const k=key?known(key):u.summonKind?summonProfiles[u.summonKind]:null;
   if((key||u.summonKind)&&!k)throw Error(`Missing HPX actor profile: ${u.id} (${key??u.summonKind})`);
+  const identity=u.honroMonsterSpecies??u.honroVariant??u.honroType;
+  if(!k&&identity&&!known(identity))throw Error(`Missing HPX actor profile: ${u.id} (${identity})`);
   const base=k??known(u.honroMonsterSpecies)??known(u.honroMonsterPattern)??known(u.honroVariant)??known(u.honroType)??
     (u.side===0&&!u.honroAlly&&!u.honroCivilian?known(classes[u.cls]):known(u.role)??known(u.cls));
   if(!base)throw Error(`Missing HPX actor profile: ${u.id} (${u.honroVariant??u.honroType??u.role})`);

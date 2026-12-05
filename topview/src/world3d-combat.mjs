@@ -178,8 +178,10 @@ export function withWorldCombat(Base,C,space,world){
     return policies.get(s);
   };
   function wall(hit){
-    if(!walls.has(hit.id))walls.set(hit.id,{id:hit.id,mat:hit.kind==='water'?'water':'rock',hp:9999,x:0,y:0,w:0,h:0});
-    return walls.get(hit.id);
+    const mat=hit.kind==='water'?'water':hit.material==='wetWood'?'wood':hit.material==='wetRock'?'rock':hit.material??'rock';
+    const key=`${hit.id}/${mat}`;
+    if(!walls.has(key))walls.set(key,{id:hit.id,mat,hp:9999,x:0,y:0,w:0,h:0});
+    return walls.get(key);
   }
   const highArc=Object.freeze({...primary(C.SKILLS?.A09),altitude:60,speedMin:6,speedMax:17,reaction:'impact',drag:0});
   const tetraArc=Object.freeze({...primary(C.SKILLS?.M12),altitude:tetra.pitch,speedMin:tetra.minSpeed,
@@ -328,13 +330,14 @@ export function withWorldCombat(Base,C,space,world){
       return true;
     }
     worldPatternStride(u,dir,distance){
-      const from=this.walkOrigin(u),heading=typeof dir==='number'?{x:dir,y:0}:direction(dir.x,dir.y);
+      const from=this.walkOrigin(u),heading=typeof dir==='number'?{x:dir,y:0}:unitVector({...dir,z:0});
       const to={x:from.x+heading.x*distance,y:from.y+heading.y*distance};
       const path=space.walk(from,to,u.r,Infinity,this.walkOccupancy(u),true,this.walkClearance(u));
       const p=path.point,goal=toWorld(p.x,p.y,0,p.surfaceId,Number.isFinite(p.z)?p.z+.005:Infinity);
       return this.worldBodies.shiftTo(u,goal)?path.distance:0;
     }
     worldEffectPoint(u){return this.aimWorld(u);}
+    effectHeight(from,to){return from.xyz&&to.xyz?Math.abs(from.xyz.z-to.xyz.z)*scale:super.effectHeight(from,to);}
     worldEffectLine(a,b,lob=false){
       const blocked=(a,b)=>this.sweepTerrain(a,b,0,face=>face.kind!=='water');
       if(!blocked(a,b))return true;

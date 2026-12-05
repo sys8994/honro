@@ -76,7 +76,7 @@ export function* previewFlightSteps(C,e,u,s,angle,power,target,collect,ignoreUni
   const traced=(q,h)=>{
     if(q!==p)return;
     contact=h;
-    if(h.unit||h.terrain)firstContact??=h;
+    if(h.unit||h.corpse||h.terrain)firstContact??=h;
     if(spatial&&collect&&h.xyz)points.push({x:h.x,y:h.y,xyz:h.xyz,age:elapsed+dt});
   };
   if(spatial)sim.onWorldContact=traced;

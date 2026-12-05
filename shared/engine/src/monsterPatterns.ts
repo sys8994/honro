@@ -368,7 +368,7 @@ export function prepareMonsterPattern(e:Engine,u:Unit,t:Unit){
   if(map.honroState?.sodanCoop)return false;
  }
  const dir=t.x>=u.x?1:-1;
- if(distance(origin,impact)>range||Math.abs(origin.y-impact.y)>(shape==='lane'&&k!=='sniper'?110:440))return false;
+ if(distance(origin,impact)>range||e.effectHeight(origin,impact)>(shape==='lane'&&k!=='sniper'?110:440))return false;
  const lob=k==='sniper'||k==='marksman'||k==='mourner'||k==='bridgeWarden';
  if(!trajectoryClear(e,origin,impact,lob))return false;
  if(e.b.units.some(v=>v!==u&&enemy(v)&&(v.honroMonsterWindup?.target===t.id||v.enemyEffectCast?.target===t.id)))return false;

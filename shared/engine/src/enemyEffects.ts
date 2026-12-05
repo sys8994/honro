@@ -46,7 +46,7 @@ function effectSegmentClear(e:Engine,from:Vec,to:Vec){
 }
 function effectLineClear(e:Engine,u:Unit,to:Vec){
  const from=effectPoint(e,u);
- return Math.hypot(to.x-from.x,to.y-from.y)<=1050&&Math.abs(to.y-from.y)<=450&&effectSegmentClear(e,from,to);
+ return Math.hypot(to.x-from.x,to.y-from.y)<=1050&&e.effectHeight(from,to)<=450&&effectSegmentClear(e,from,to);
 }
 /** Only an already-budgeted enemy action may release a prepared attack. */
 export function resolveEnemyEffect(e:Engine,u:Unit){

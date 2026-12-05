@@ -306,6 +306,8 @@ test('every authored campaign unit placement resolves a v1 physical profile',()=
       assert.ok(body.mass>0&&body.grip>0&&Number.isFinite(body.invMass),`${file} ${id}`);
     }
   }
+  for(const field of ['honroType','honroVariant','tvCteActorModel','summonKind'])
+    assert.throws(()=>actorPhysicalProfile({id:'unregistered',side:1,cls:'knight',[field]:'unregistered-kind'}),/Missing HPX actor profile/);
 });
 
 test('reading the real arrow launch point never mutates the authoritative actor pose',async()=>{
@@ -373,7 +375,7 @@ test('authored CTE walls block walking and permit a paid jump over a one-meter l
   assert.equal(u.jumping,false);
 });
 
-test('the AI edge hop checks real headroom and charges takeoff and travel',()=>{
+test('the AI edge hop clears a low ledge and charges takeoff and travel',()=>{
   function ledge(height){
     const map=createMap({width:8,height:6,cellMeters:1,material:'path'});
     for(let y=0;y<6;y++)map.terrain.cliffEdges.push({axis:'y',x:4,y});
