@@ -1,15 +1,12 @@
 # HONRO · ACT1-01 TAVERN V4 — 숲의 경계, 산세와 전투 준비
 
-2026-12-05 KST 사용자 신규 구현 위임. 검토 기준 master `a765d004dd8fbf64d1b33565aaf92eb8849f2520`. 착수 시 최신 원격과 진행 중인 HPX/CTE-Q/HPX-M, 설오 모션, 기타 세션 변경을 확인한다. 기존 [ENTRY-POLISH 결과](WORLD_3D_ENTRY_PRESENTATION_POLISH_REPORT.ko.md)의 정상 startup/주막 reveal·음향·A/B 대사·교량/저장·DSS/UI 및 V3 출발을 계승. [주막 V2](WORLD_3D_ACT1_TAVERN_DEPARTURE_V2_PLAN.ko.md)와 [MAP-DRAFT SOP](WORLD_3D_MAP_DRAFT_SOP.ko.md)의 상충하는 01 연출 및 구형 거리/시간만 이 계획으로 대체한다. V4는 작업 명칭이며 반드시 새 runtime schema/version을 만들라는 뜻은 아니다. 이번 작업은 **실제 구현/미술 제작 및 배포**이다. 사용자가 먼저 지도를 편집할 때까지 대기하지 않는다. AI가 지형, 식생, 소품, Location, 동선과 연출을 먼저 완성하고 사용자가 후속으로 편집할 수 있게 한다. 01 외곽 연출·휴식터, 1막 01~10 나무 높이, 설오 공용 Low Ready 및 필요한 기립 모션, 최소 원경 개선 이외에는 범위 확대 금지. 최신 HPX 공용 물리, 캐릭터 리그/발사점, 편집기, 저장, 정식 단일 주소, 다른 세션의 변경을 보존한다.
+01 주막·출정의 현행 정본. 캠페인 공통 휴식과 재개는 [휴식터](WORLD_3D_MAP_REST_PLAN.ko.md), 타이틀은 [DSS](WORLD_3D_DYNAMIC_STILL_SCENE_PLAN.ko.md), 패널과 A/B 대사는 [공통 UI](WORLD_3D_UI3B_DESIGN_PLAN.ko.md)가 소유한다.
 
-## 0. 현행 근거
+## 0. 정식 원천과 첫 진입
 
-- 01 실제 HMAP: `topview/editable/cte/act1-01/final.hmap.json`, `campaign.json`; 기존 438개 XY 샘플 경로, 길이 97.32m, 혼매듭 경계 23.693m, tacticalStart 46.5m, discovery 90.322m, tacticalEnd 91.322m, 배웅 포함 44.25초 실측. 경계 1.9초 정지, 실제 사슴 등장과 BGM/22:00 전투 인계, 첫 전투 위치 (11.2,46.8). `rest-layout.mjs`의 compileRestMetadata/placeMapRest/departurePace/departureWords/sampleDeparture, `ui2-rest.mjs` followDeparture/frame, `ui2-rest-audio.mjs`, `world3d-view.mjs` openMapRest가 실행 경로.
-- 기존 후속 보고에서 주막 주변 소나무 71그루 평균 높이 4.99m. 현재 01 HMAP 소나무 208개(일반 203, 나루 5), trunkExtension 설정은 일반 66개. 02~10 일반 소나무에는 아직 extension 설정 없음. 09/10 공유 원천 계약 보호. 높이는 실제 근거리 GLB의 root→canopy 정점과 배치/접지를 반영해서 새로 측정해야 함.
-- 중경: `world3d-horizon.mjs`의 map bounds 바깥 apron(거리 0~103m, 능선 생성/접선, 수관 텍스처/저비용 군집). 지도의 actual terrain과 별개이며 raycast/물리 비참여. 지형 바깥 경계 색/높이 연속 및 CTE ground 샘플 확인 필요. near apron은 19m까지 재질 혼합; 지형 셰이더 mist=smoothstep(18,141,d)*.75+wet*.24, 최대 .94. 원경: `world3d-sky.mjs` 360° ray angular ridge atlas, mountain shader distance/valley mist 최대 .94, toneMapped:false. `world3d-look.mjs` 01 night fog #30444e, near14/far62, ridgeShade #1b2b36, ridgeMist #374e56, 주막 fog/원경이 더 밝음. 이는 휑하고 밝게 보이는 현상의 코드상 후보이며 현재 실화면의 기여율은 미측정. 실제 비교로 확정한다.
-- `topview/src/cte/vegetation.mjs`의 pineTrunkRange.maxExtension=4m, `world3d-vegetation-deform.mjs`, `cte/mount.mjs`, `cte/solid-scenery.mjs`에서 변형·부착/물리 hull 공유. 이미 있는 편집기 줄기 연장 기능 사용. HPX의 고형 장식물 공동 충돌 계약 우선. 시각만 확대 금지.
-- 최신 `cutscene-poses.mjs`에는 tavernSeatPose, placePelvis의 양발/좌면 접점이 있다. 그러나 `ui2-rest.mjs`의 출발은 rise/step smoothstep, 자리→route[0] XY 보간, rest weight→0 및 Walk 샘플 전환. 준비 중 일반 foot contact는 제한. 기존 최신 시트 보정 보존하면서 실제로 땅을 딛고 일어나는 과정을 구현해야 한다. 사용자 보고 당시 정확한 실행판/원시 영상은 미확인.
-- 설오 manifest의 32클립에는 Idle/Walk/Start/Stop/Turn, Draw/Hold/Release/Recover/Cancel 및 공중/피격이 있으나 전용 Low Ready 없음. 현재 [캐릭터 SOP](WORLD_3D_CHARACTER_SOP.ko.md)와 [Motion Reference](../../../.agents/skills/honro-character-refinement/references/MOTION_REFERENCE.ko.md) 및 최신 CHAR-HPX 계약으로 구현. `bowLow` 제스처는 전투 준비 모션의 완성품이 아님.
+- `topview/editable/cte/act1-01/{final.hmap.json,campaign.json}`이 실제 원천이다. `rest-layout.mjs`가 경로와 사건을 해석하고 `ui2-rest.mjs`와 `ui2-rest-audio.mjs`가 배우·카메라·음향을 잇는다. 101.11m와 준비 포함 48.98초는 V4 기록의 실측이다. 편집 후에는 실제 지지면과 경로를 다시 계산한다.
+- 오프닝 마지막 컷을 읽는 동안 주막 지형·배우·재질을 비동기 준비한다. 첫 실제 3D 프레임에서 fade-in과 짧은 카메라 진입을 적용한다. 지연/오류는 기존 진행 UI로 안내하며 중복 입력·실패가 저장을 바꾸지 않도록 한다.
+- 산기슭의 건조한 터에 처마와 낮은 돌담, 평상·소반과 국밥, 장작·생활 짐·옹기, 모닥불과 등불이 있는 한국 산중 주막을 구성한다. 설오·주모의 생활 자세와 실제 소품 접점을 보존한다. 첫 대화 A에서는 설오가 사라진 고향 사람들의 행방을 찾으러 홍만에게 간다는 맥락을 전달한다. 02의 장례나 홍만의 행방을 선취하지 않는다. 배웅·혼매듭·발견 반응은 짧은 B 대사로 진행하며 필수 정보와 기존 저장 ID는 보호한다.
 
 ## V4-01. 01 주막~산길의 공간·식생 재저작, 1막 나무 높이
 
@@ -34,7 +31,7 @@
 
 ## V4-04. II 구간 신규 사건: 인기척 → Low Ready → 부분적 짐승 발견
 
-기존 97.32m 및 44.25초를 기준으로 걷기만 하던 시간에 사건을 넣는다. 출정 준비/경계 정지·감속에 맞춰 대략 44~49초 초기 목표, 억지 시간 고정/불필요한 정지 금지. 공간에 맞는 거리/카메라 타이밍은 실제 경로에서 결정. V3의 실제 3D continuous handoff, 22:00 첫 적/기존 발견 대사 및 기존 전투 BGM 시작을 보호한다.
+출정 시간은 실제 경로와 보행, 준비 동작과 사건의 정지·감속으로 결정한다. V4 실측은 §0을 따른다. 공간에 맞는 거리/카메라 타이밍은 실제 경로에서 결정. V3의 실제 3D continuous handoff, 22:00 첫 적/기존 발견 대사 및 기존 전투 BGM 시작을 보호한다.
 
 | 사건 | 설오 및 환경 반응 |
 |---|---|
@@ -60,27 +57,33 @@
 
 사용자 제보: 설오가 평상을 밟고 일어난 뒤 미끄러지듯 아래로 내려온다. **발은 처음부터 땅을 딛고 있어야 한다.** 최신 seatPose/양발 IK를 활용하되 현재 rise/step/root 및 발 목표 간 소유권을 정리한다.
 - 평상의 실제 seat mesh/edge 및 terrain support를 샘플. 설오는 평상 가장자리에 걸터앉고 엉덩이와 좌면이 맞으며 양발(heel/toe)이 평상 바깥 실제 지면을 딛도록 한다. 평상 아래/위 잘못된 support 선택 금지. 좌면 높이가 체형에 맞지 않으면 의도된 평상 모델/배치의 합리적인 범위에서 조정. 소반/밥상과 활을 방해하지 않음.
-- 실제 시퀀스: ① 엉덩이 좌면·양발 지면 안정 ② 활 집기/손목 grip 실제 접점(기존 seolo-rest-bow 사용) ③ 상체 앞으로 기울고 무게중심이 양발 위로 이동 ④ 양발을 유지한 채 골반이 상승하고 무릎/고관절이 펴져 일어남 ⑤ 선 자세 안정 ⑥ 필요한 작은 pivot 후 기존 Start/첫 발 → Walk/route. 2.75초 기존 준비 시간은 필요시 조금 증가 가능(약 3~4초 후보). 활/좌면/수저/다리/옷 관통 금지. 발 위치는 서는 동안 지면의 발 접점에 고정, root가 먼저 수평 이동하거나 평상 위 발을 디딘 후 내리는 동작 금지. 지형/평상 이동 시 접점 재계산. 적절한 원천 SitToStand 동작이 있다면 최신 캐릭터 SOP에 따라 사용, 없으면 기존 리그·물리 접점 기반 단계별 저작. 첫 발과 발소리 동기, 일반 보행 root와 지면/발 접지 인계.
+- 실제 시퀀스: ① 엉덩이 좌면·양발 지면 안정 ② 활 집기/손목 grip 실제 접점(기존 seolo-rest-bow 사용) ③ 상체 앞으로 기울고 무게중심이 양발 위로 이동 ④ 양발을 유지한 채 골반이 상승하고 무릎/고관절이 펴져 일어남 ⑤ 선 자세 안정 ⑥ 필요한 작은 pivot 후 기존 Start/첫 발 → Walk/route. 현재 실제 준비 동작은 3.2초다. 활/좌면/수저/다리/옷 관통 금지. 발 위치는 서는 동안 지면의 발 접점에 고정, root가 먼저 수평 이동하거나 평상 위 발을 디딘 후 내리는 동작 금지. 지형/평상 이동 시 접점 재계산. 적절한 원천 SitToStand 동작이 있다면 최신 캐릭터 SOP에 따라 사용, 없으면 기존 리그·물리 접점 기반 단계별 저작. 첫 발과 발소리 동기, 일반 보행 root와 지면/발 접지 인계.
 - 실제 측면/가로/세로 정규 카메라 및 진단 근접 영상에서 처음 좌면/두 발, 무게 이동, 양발 접지 유지, 기립 후 첫 실제 발을 직접 확인. frame sample/feet world coords/지지면 보조 측정. 수치만 합격 금지.
 
 ## V4-07. 휴식터 월드 버튼 공간 재배치 및 01 허공터 제거
 
 - 01 주막을 실제 3D 장면으로 재배치. 설오/주모·평상/밥상, 모닥불(여정첩/정비 등 기존 실제 연결), 출정 3D 오브젝트가 **각각 독립적으로 읽히며 조작 가능한 위치**. 사용자 요청의 마지막 정정에 따라 01 주막 허공터는 배치/버튼/UI에서 제거한다. 설오·모닥불·출정의 세 주요 조작 대상 중심. 01 첫 전투가 첫 경험이 되도록 불필요한 훈련 유도/필수 허공터 경로 없음. 다른 장/정식 허공터 시스템·기예 시연·정비/장비 기능은 보존.
 - 자연 지형을 사용하며 생활 공간(주모·평상·소반), 휴식 공간(모닥불), 길 출구(이정표/출정 오브젝트)를 삼각형에 가까운 독립 실루엣으로 배치; 동선/실제 카메라에 따라 위치 조정. UI는 기존 world anchor/button을 따르고 새로운 대형 DOM 메뉴/임의 빈 화면/버튼 줄 생성 금지. 카메라 가로/세로 저작, touch target 44 CSS px 이상 등 기존 규격 유지. 초상/말풍선/label/실제 조작 영역 겹침, 수목/소품에 가림, 똑같은 버튼처럼 보이는 문제 검수. 기존 주막의 warm setting/첫 필수 대화/선택 대사·정비 패널 진입/복귀 보호.
-- `rest-journey.js:restMarkup`가 모든 휴식터에 허공터 버튼 생성, `ui-shell.mjs:activateObjects` practice world object 연결, `rest-layout.mjs`가 practice socket/marker를 필수 계산, `ui2-rest.mjs`가 practice marker를 만든다. 01에서 DOM만 숨기지 말고 실제 role/socket/fallback marker와 관련 필수 검증을 optional로 교정. 정상/디버그/저장 재개 01 주막 동일. 다른 장의 허공터 접근 및 기존 연습 테스트는 정상 대상 장에서 검수. 정식 UI 두 대사 타입/이미지 기반/PC 폰트 유지. 테스트를 삭제해 맞추지 않는다.
+- 01의 휴식터에는 허공터 역할·소켓·월드 표식 및 버튼이 없어야 한다. 일반·디버그·저장 재개가 같은 주막을 읽으며, 다른 장소의 허공터·정비는 각자의 계약을 유지한다.
 
 ## V4-08. 편집 가능한 공간-연출 계약 (최소 구조)
 
-- AI가 이번에 먼저 실제 HMAP/Location과 장식물을 완성. 향후 사용자가 기존 에디터 '위치' layer에서 지형·장식·Location을 편집하고 AI가 이어 작업할 수 있어야 한다. 기존 rect/id/name/note 저장·편집/이동/undo/export/reopen 사용, 별도 범용 타임라인/컷씬 편집기 금지. 실제 생성된 자동 Location ID 및 관련 entity ID를 `campaign.json`에서 참조한다. Note는 자연어 저작 인계, 런타임 NLP/자연어 해석 금지.
+- 사용자와 AI가 같은 HMAP·Location·장식물 원천을 저작한다. 사용자가 기존 에디터 '위치' layer에서 지형·장식·Location을 편집하고 AI가 이어 작업할 수 있어야 한다. 기존 rect/id/name/note 저장·편집/이동/undo/export/reopen 사용, 별도 범용 타임라인/컷씬 편집기 금지. 실제 생성된 자동 Location ID 및 관련 entity ID를 `campaign.json`에서 참조한다. Note는 자연어 저작 인계, 런타임 NLP/자연어 해석 금지.
 - 실제 Location 이름 예시 `TAVERN-SEAT`, `TAVERN-FIRE`, `TAVERN-DEPART`, `TRAIL-P00...`, `EVENT-KNOT`, `EVENT-BOUNDARY`, `TARGET-LANTERN`, `EVENT-PRESENCE`, `TARGET-PRESENCE`, `EVENT-SILHOUETTE`, `TARGET-SILHOUETTE`, `CAM-TACTICAL-START`, `CAM-TACTICAL-END`, `EVENT-FIRST-STAG`. 실제 필요한 최소 제어점/영역만 작성(438개 샘플을 Location으로 복제 금지). 전투 시작/실제 기존 actor 위치는 canonical ID 유지. 소리/시선 source와 설오 trigger 영역은 분리. 등불/혼매듭 등 실제 장식물은 entity ID/부착점 참조를 우선하고 위치 Note에 해당 ID/의도 기록.
 - 기존 `compileRestMetadata`/build-cte-campaign에서 source locations와 entity를 받아 ordered route control/필요한 기존 경로 형태를 해석하고 실제 terrain support의 Z, arc length, trigger의 경로상 거리와 시간을 산출. 현재 V3의 고정 23.693/46.5/90.322/91.322m를 신규 정본으로 유지하지 않는다. 위치 변경 시 사건도 재계산. 기존 path를 부드럽게 이어 실제 경사/폭/충돌 및 dry support를 검증하고, 교차/급커브 근접한 다른 branch가 있으면 의도한 순서/segment를 사용. Location이 누락/중복/경로 밖/순서 위반/대상 가림/등불/seat support 부족하면 명확한 editor/compile 진단 및 AI 인계; 무조건 임의 위치로 snap/지형 자동 덮어쓰기 금지. 기존 map metadata backward compatibility는 필요한 경우만 유지. HMAP·campaign 원천에서 재현 가능하고 generated packet 직접 편집 금지. 에디터에서 새 소품/나무/위치와 Note를 실제 열고 수정 저장→재빌드→실제 새 연출로 연결 검수. 사용자가 편집한 지형을 이후 재생성 도구로 덮지 않음.
 - 현재 사용자의 제작 의도와 Location 이름/ID/설명, 경로/소품/각 사건을 간략한 인계표에 기록. 후속 세션이 이 표와 최종 HMAP만 보고 공간과 사건 관계를 이해하도록 한다.
 
-## 실행, 병행 및 완료 기준
+## 환경음과 발 접지
 
-1. 최신 master를 별도 worktree/작업 브랜치로 착수. 실제 01 가로/세로 기존 장면과 지형/중경 진단 확보.
-2. 실제 01 지형·식생·입구·휴식터 및 Location을 먼저 저작. 실제 카메라로 평가하고 필요한 작은 원경 보정. 1막 전 장 나무 height 작업은 동일 shared CTE/HPX 변형 계약을 따라 독립 진행 가능.
-3. 공간 이벤트를 실제 runtime에 연결. 공용 Low Ready/기립은 최신 캐릭터 모션 작업과 소유권을 조정하고 사용 가능한 정상 모션을 연결한다. 둘 중 하나를 미완성으로 두고 전체 완료 선언 금지. 불필요한 신규 프레임워크/전역 HUD/스킬 개편 금지.
-4. 로컬 하드웨어 GPU에서 실제 정상 속도의 영상/음향으로 주막부터 첫 턴까지 가로·세로, normal/debug/hold skip/retry/continue, 기립과 활 접점, 입구 소등, 인기척·부분 실루엣·LowReady, 카메라 및 밤 인계, UI 클릭 대상과 허공터 제거를 검수. 소리 실제 청취 가능한 경우 확인; 음원 트랙 존재만으로 미술/음향 합격 금지. 최신 GPU 모델/frametime과 대표 성능 수치를 전후 비교. 미사용/가려진 중경과 tree instancing/LOD, HPX 물리/발사/다리 및 01~10 실제 map strict compile/normal gameplay 대표 회귀. 실제 모바일 GPU 미접근은 명시.
-5. 다른 세션 보호: 최신 HPX/CTE/캐릭터의 공용 파일을 구판으로 덮지 않고 다른 worktree/미커밋/브랜치 보존. 필요한 소스/생성 파일만 명시 stage. 최신 master 통합 직전 fetch, 양쪽 의미를 보존해 최소 충돌 해결. 09/10 공유 원천 및 기존 battleSaveCompatibility를 무조건 재기록하지 말 것. 안전한 병합 및 최신 정식 Pages 적용/판본 검증. 공개 자동 검증의 superseded/실패/합격 구분 보존. 증거·미검증·사용자 미술 판단을 정직하게 남김.
-6. 결과 문서 `WORLD_3D_ACT1_TAVERN_DEPARTURE_V4_REPORT.ko.md`: V4-01~08 항목별 실제 전후 화면/영상 경로, 장별 실제 나무 높이와 수량, HMAP·Location ID/의도·편집 방법, GPU/물리/저장/normal/skip 결과, 원경 수정 이유 및 국소 범위, 실제 master/Pages 검수. 원시 로컬 검수 영상은 기존 artifact/로컬 보고서 규칙대로 관리. 현재 사용자가 확정한 사항은 AI 선제 제작, 1~2구간 나무 추가, 1막 평균 7~8m, 입구/등불 소등, 인기척 후 Low Ready 및 연속 전투, 자연스러운 기립, 주막 버튼 재배치 및 01 허공터 제거, 후속 편집 가능. 세부 수치/구도/대사/이벤트 timing은 구현·미술 검수용 초기 제안값이며 실제 화면에 맞게 조정.
+| 구간 | 환경음과 음악 |
+| --- | --- |
+| 주막·I | 가까운 모닥불의 거리 감쇠, 풀벌레·부드러운 바람·수관, 휴식 음악과 실제 발걸음. 주막에 돌아오면 이 환경으로 복귀한다. |
+| 혼매듭·경계 | 휴식곡과 풀벌레 감쇠 뒤 잠깐의 정적. 야간 안개, 등불 소등, 바람과 발걸음을 같은 사건 시계에 묶는다. |
+| II | 음악 없이 드문 바람·가지·짐승과 실제 수풀 위치의 cue로 긴장감을 만든다. 발소리와 대사를 가리지 않게 하고 저음 드론, 반복 점프스케어를 피한다. |
+| III와 전투 | 실제 첫 적 발견에 1장 BGM을 시작한다. 연목의 자연음은 음악 밑에서 이어지며 첫 턴에 다시 켜지지 않는다. 재개와 직접 진입도 같은 전장 환경을 쓴다. |
+
+기존 믹서의 음악·환경음·효과음과 하나의 지역 환경음 수명을 사용한다. 거리 감쇠는 배우·실제 소스, 좌우 pan은 카메라 방향을 기준으로 한다. 발소리는 실제 발 접지/보폭을 따르고 정지·공중·숨김·스킵에서는 지난 cue를 비운다. 반복 환경음과 지연 효과는 턴에 종속시키지 않는다. 실제 청취와 음원 라이선스를 확인한다. 후속 장의 위치 기반 emitter와 수계·동굴 계획은 [음향 후속 설계](WORLD_3D_SOUND_DESIGN_NOTES.ko.md)에 있다.
+
+## 검수
+
+가로·세로 정상 입력으로 새 여정, 첫 대화, 기립, 세 구간과 첫 턴을 연속 검수한다. 홀드 스킵·재개·실패 재시도에서 전투 시간과 시작·저장 상태를 보존한다. 변경된 HMAP 복사본에서 부착·경로·사건을 편집하고 저장·재빌드해 실제 화면에 반영되는지 확인한다. 발 접지, 짐승 발견·소등과 배경음은 정상 속도 실기 영상과 청취로 판정한다. [V4 편집 인계·실측](WORLD_3D_ACT1_TAVERN_DEPARTURE_V4_REPORT.ko.md) · [정리 검수의 잔여 항목](../REPO_HYGIENE_20261205.md) · [V2 원문](https://github.com/sys8994/honro/blob/dfe391b1da2ee1651ea3f74844f3c9b3a1d68acf/game/docs/topview/WORLD_3D_ACT1_TAVERN_DEPARTURE_V2_PLAN.ko.md)

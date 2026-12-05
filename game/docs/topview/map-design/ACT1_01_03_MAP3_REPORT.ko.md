@@ -92,3 +92,5 @@ python topview/tests/play_chapter.py --base http://127.0.0.1:3000/topview/ --sav
 python topview/tests/simulate_campaign.py --base http://127.0.0.1:3000/topview/ --checkpoint /tmp/honro-map3-ch02.json --stop-after 3 --out /tmp/honro-map3-replay
 python topview/tests/m33_save.py --base http://127.0.0.1:3000/topview/ --out /tmp/honro-map3-legacy
 ```
+
+[MAP-3 당시 M3.2 전투 재개 검사](https://github.com/sys8994/honro/blob/dfe391b1da2ee1651ea3f74844f3c9b3a1d68acf/topview/tests/m33_save.py) · [현행 CTE 저장 이행](../WORLD_3D_ACT1_CTE_RELEASE.ko.md)

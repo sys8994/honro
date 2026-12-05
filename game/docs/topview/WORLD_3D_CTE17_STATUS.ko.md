@@ -2,7 +2,7 @@
 
 검토 브랜치는 `codex/cte17-terrain-editor`다. 기획 `4cd4b577`과 CTE1.6 `cdf5f9e9`를 `1c3123f`에서 통합했다. 착수 시점의 `master` 추가분은 기획과 작업 지침 변경이었다. 이전 통합의 ART-SKY 지평선·수관·카메라를 기반으로 편집기를 연결했다. [상세 기획](WORLD_3D_CTE17_PLAN.ko.md) · [CTE1.6 검증](WORLD_3D_CTE16_STATUS.ko.md) · [CTE1.5 편집기](WORLD_3D_CTE15_EDITOR_STATUS.ko.md)
 
-## 공개 에디터에서 1막 지도 편집
+## CTE1.7의 구판 변환 사본 기록
 
 1. [혼로 맵에디터](https://sys8994.github.io/honro/topview/editor/)를 열고 **파일 → 1막 지도 열기**에서 1~10장을 고른다.
 2. **사본 열기**를 누르고 왼쪽 계층에서 지형, 장식물, 유닛 · 건물, 위치를 선택해 편집한다. 왼쪽 드래그로 칠하고 휠로 확대·축소한다.
@@ -12,7 +12,7 @@
 
 이행 과정에서 기존 경사로·계단을 격자 고도로 근사했다. 3장의 잔교, 6장의 파손된 덱 2개, 5장의 폭포 물막과 일부 배치는 JSON의 `legacyReference`에 원본 참조를 남겼다. F5에서는 편집 가능한 유닛을 사용해 자유 전투를 열며 캠페인 이벤트와 컷씬은 실행하지 않는다.
 
-운영 지형 판본을 갱신한 뒤 새 사본이 필요하면 저장소 루트에서 `node topview/tools/build-act1-editor-maps.mjs`를 실행한다. 사용자가 내려받은 편집 파일은 별도로 보관된다.
+이 변환 사본과 [당시 변환기](https://github.com/sys8994/honro/blob/dfe391b1da2ee1651ea3f74844f3c9b3a1d68acf/topview/tools/build-act1-editor-maps.mjs)는 Git 이력에 있다. 현재 에디터의 1막 목록은 [정식 HMAP 원천](WORLD_3D_CTE_PLAN.ko.md#3-지도-편집과-저작)을 직접 열며, 기존에 저장한 HMAP은 파일 열기로 가져올 수 있다.
 
 ## 오류 배치와 높이차 구조물
 

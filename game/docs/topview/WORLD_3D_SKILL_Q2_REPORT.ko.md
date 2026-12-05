@@ -1,6 +1,6 @@
 # 혼로 SKILL-Q2 · Full 3D 기예 검수
 
-기획 2ce9b579, 기준 master c63505586. UI-1과 VFX-5가 포함된 운영 계통에서 분리하고, 작업 중 추가된 2막 기획 문서의 master 1a7ff89b을 통합했다. 검수 런타임은 aa0caf20이다. [기획서](WORLD_3D_SKILL_Q2_PLAN.ko.md) · [인게임 검수 자료](../../../topview/evidence/skill-q2/README.md)
+기획 2ce9b579, 기준 master c63505586. UI-1과 VFX-5가 포함된 운영 계통에서 분리하고, 작업 중 추가된 2막 기획 문서의 master 1a7ff89b을 통합했다. 검수 런타임은 aa0caf20이다. [기획서](https://github.com/sys8994/honro/blob/dfe391b1da2ee1651ea3f74844f3c9b3a1d68acf/game/docs/topview/WORLD_3D_SKILL_Q2_PLAN.ko.md) · [인게임 검수 자료](../../../topview/evidence/skill-q2/README.md)
 
 ## 우선 결함과 조치
 
@@ -121,7 +121,7 @@ Radeon 780M D3D11, 동일 연목 허공터 장면·DPR 1이다. 네 개 부하�
 
 ## 재현
 
-저장소 표준 빌드 후 해당 체크아웃을 HTTP로 연다. 전수 검사는 다음과 같이 실행한다.
+당시 체크아웃과 구판 URL에서 실행한 명령이다. [우선순위 검수 원본](https://github.com/sys8994/honro/blob/dfe391b1da2ee1651ea3f74844f3c9b3a1d68acf/topview/tests/world3d-skill-q2-priority.py) · [설치 기예 계측 원본](https://github.com/sys8994/honro/blob/dfe391b1da2ee1651ea3f74844f3c9b3a1d68acf/topview/tests/world3d-stake-profile.py). 정식 진입에서 사용하는 검사 대상은 [기예 정본](WORLD_3D_SKILL_REDESIGN.ko.md)이다.
 
 ```powershell
 python topview/tests/world3d-skill-q2-audit.py --port 49881 --out _local/skill-q2-audit --capture

@@ -1,20 +1,10 @@
 # HONRO CTE-Q — 곡률 기반 연속 지형 품질 및 물리 표면 개선
 
-> **2026-12-05 최신 사용자 제보:** 정식 HPX-R 배포 후 01 다리 인근 경사면에서 지표 관통·심연 추락사가 발생했다. [HPX-R2 §13 R2-01](WORLD_3D_HPX_PLAN.ko.md#13-hpx-r2--지표-관통-긴급-수정-및-조작밸런스사망-방향-보완)과 아래 §8을 P0 Critical로 적용. 기존 CTE-Q 품질/구조물/실체 장식물 구현은 유지하고 실제 collision 오류를 수정한다. 기존 §7 및 첫 브랜치 설명은 구현 이력이다.
+연속 지표의 법선, 곡률 보간·물리 지지면·고형 장식물과 교량의 기술 기준. 공통 저작과 편집 동작은 [CTE](WORLD_3D_CTE_PLAN.ko.md), 접촉의 실제 시간 적분은 [HPX](WORLD_3D_HPX_PLAN.ko.md)에서 관리한다. 정식 지표 관통 수정의 검수는 §8을 따른다.
 
-> **2026-12-05 후속 사용자 결정:** 기존 Q1~3 구현을 계승하고 [HPX-R §12](WORLD_3D_HPX_PLAN.ko.md#12-hpx-r--독립-검토-후-p0p1-전부-보완-2026-12-05-사용자-승인)와 아래 **§7**을 함께 완료한다. 나무·바위 등 실체 장식물은 이제 지형과 같은 이동 및 포격 충돌 대상이다. 이전 PERF-VEG의 pine projectile=false 유지 규칙과 상충하는 경우 본 결정이 우선한다. 첫 작업 브랜치는 미병합이며 실제 성과를 보존하여 보완한다.
+## 1. 실행 경로
 
-2026-12-05 KST · 최초 설계 및 후속 보완 실행 정본. [CTE 총괄](WORLD_3D_CTE_PLAN.ko.md) · [MAP-DRAFT](WORLD_3D_MAP_DRAFT_PLAN.ko.md) · [HPX 통합 물리](WORLD_3D_HPX_PLAN.ko.md) · [HPX 물성 v1](WORLD_3D_HPX_PARAMETERS_V1.ko.md).
-CTE-Q → HPX-1 → HPX-2 → HPX-3 순서로 한 위임에서 진행한다. 이 문서는 지형 해상도/형상/물리 표면 계약의 최신 정본이며 기존 CTE 저작·수계·저장·지도 의미와 PERF-VEG/CAM/ENTRY/CHAR 병행 작업을 보호한다.
-
-## 1. 목적과 현행 코드 근거
-
-- 사용자가 반려한 현재 지형의 삼각형 면별 명암, 각진 사면/능선과 인공적인 격자 인상을 제거한다. 한국 산수형의 자연스러운 연속 형상, 의도된 절벽의 명확한 단절, 실제 포격/발 접지/충돌 일치가 목표다. 단순 텍스처 보정, 전체 평탄화, 폴리곤 증량 자체는 목표가 아니다.
-- 1막 master 원천 topview/editable/cte/act1-*/final.hmap.json 표본: 01 130×103, 0.8m, 26,780 지표 tris; 02 88×110, 1m, 19,360; 03 155×95, .8m, 29,450; 05 100×99, 1m, 19,800; 08 152×104, 1m, 31,616; 10 140×112, 1m, 31,360. 구판 HTE 1.5m Major 높이/1.6m 샘플과 혼동 금지. 원천 조회값이며 실제 Pages GPU 측정 아님.
-- topview/src/cte/map.mjs cteTerrainTopology는 cliffEdges/splitVertices를 connected height fan으로 관리한다. cteWaterGeometry는 각 활성 셀에 동일 대각선 삼각형 2개, builder.emitTriangle은 정점을 재질별 triangle soup로 기록한다.
-- topview/src/cte/terrain-finish.mjs는 기존 표면의 ground/steep 및 material paint를 구성하지만 공통 정점 법선을 생성하지 않는다. world3d-terrain.mjs geometryFor는 non-indexed BufferGeometry에 computeVertexNormals()를 호출한다. Three.js에서 이는 삼각형마다 독립 면 법선을 주므로 주원인 후보가 명확하다. 실제 지형 형상도 선형 면의 연결에 한정. 동일 패킷을 고정한 A/B로 각각의 영향 확인.
-- world3d-collision.mjs는 정적 삼각형 4m bucket, support/sweep; cte/movement.mjs는 CONTACT_STEP=.16m와 cellMeters/2 경로 샘플. compiler는 원천 w*h≤65536, .4≤cellMeters≤8. 해상도 일괄 확대는 CPU 탐색·수계·에디터·직렬화까지 증폭한다. 저작 그리드를 그대로 두고 표면을 세분화해야 한다.
-- 참고: Three.js BufferGeometry.computeVertexNormals / index (https://threejs.org/docs/pages/BufferGeometry.html), Unreal Landscape Technical Guide (https://dev.epicgames.com/documentation/en-us/unreal-engine/landscape-technical-guide-in-unreal-engine). 엔진 교체나 해당 엔진의 전 기능 도입을 뜻하지 않는다.
+`cte/map.mjs`와 `cte/terrain-surface.mjs`의 연결 face fan이 명시 절벽·보호 면과 일반면을 구성한다. `cte/terrain-finish.mjs`와 `world3d-terrain.mjs`가 같은 표면을 표시하며 `world3d-collision.mjs`가 실제 XYZ의 sweep·지지면을 조회한다. CTE 0.8m/1m 그리드 편집을 그대로 쓰고 저작 해상도와 실제 표면 세분화는 따로 결정한다. 한국 산세의 연속 형상과 의도된 절벽의 분리, 실제 포격·발 접지·충돌의 일치를 모두 확인한다.
 
 ## 2. 확정 계약
 

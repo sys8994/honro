@@ -14,7 +14,7 @@
 - 현재 1막 맵, 에셋, 이벤트, 컷씬, 턴/이동력/기력, 장비·경지·피해 규칙, Type A/B·Case 1~4, AI, 비행 중 저장을 보호한다. 기존 기본 고도각으로 쏘면 이전 결과를 재현할 수 있어야 한다.
 - 목표는 사용자가 직접 비교 플레이할 수 있는 빠른 후보 제공이다. 전용 에디터, 새 물리엔진, 범용 카메라 프레임워크, FPS 전용 모델/리그, 그래픽 전면 재작업, 전체 캠페인 재검수는 하지 않는다.
 
-참조: [전환 기획](WORLD_3D_TRANSITION.ko.md), [기존 조작](WORLD_3D_POST_M3_PLAN.ko.md), [탄도](PROJECTILE_FLIGHT.md), [스킬](WORLD_3D_SKILL_REDESIGN.ko.md), [SKILL-Q2](WORLD_3D_SKILL_Q2_PLAN.ko.md), [UI](WORLD_3D_UIUX_PLAN.ko.md), [상태](WORLD_3D_STATUS.ko.md), [컷씬 SOP](WORLD_3D_CUTSCENE_SOP.ko.md). 참고 게임: Worms 3D(입체 포격과 시점 선택), Valkyria Chronicles(이동/공격 상태 분리), World of Tanks 자주포(복수 탄도 관찰 시점), Scorched 3D(각도·세기·환경). 복제 대상이 아니라 조작 문법의 참고다.
+참조: [전환 기획](WORLD_3D_TRANSITION.ko.md), [기존 조작](WORLD_3D_POST_M3_PLAN.ko.md), [탄도](PROJECTILE_FLIGHT.md), [스킬](WORLD_3D_SKILL_REDESIGN.ko.md), [SKILL-Q2](https://github.com/sys8994/honro/blob/dfe391b1da2ee1651ea3f74844f3c9b3a1d68acf/game/docs/topview/WORLD_3D_SKILL_Q2_PLAN.ko.md), [UI](WORLD_3D_UIUX_PLAN.ko.md), [상태](WORLD_3D_STATUS.ko.md), [컷씬 SOP](WORLD_3D_CUTSCENE_SOP.ko.md). 참고 게임: Worms 3D(입체 포격과 시점 선택), Valkyria Chronicles(이동/공격 상태 분리), World of Tanks 자주포(복수 탄도 관찰 시점), Scorched 3D(각도·세기·환경). 복제 대상이 아니라 조작 문법의 참고다.
 
 ## 2. 공통 상태와 전투 흐름
 
@@ -304,4 +304,4 @@ HUD: 현재 모드 명확하게(이동/조준), 패드 의미 변경, 고도각 
 
 ## 2026-12-03 Q3 후속 — 전술 추적·결과 감상·준비 모션
 
-사용자 최신 지시에 따른 [SKILL-Q3/VFX-Q](WORLD_3D_SKILL_Q3_PLAN.ko.md) §2.5, §5.1, §6을 다음 구현 범위로 한다. 과거 §8의 약 1.4초 결과 감상은 마지막 주요 일시 VFX 종료 후 약 1초로 대체. 자동 전술 이동 시 실제 배우 위치와 부드러운 전방 오프셋을 추적하고, 네 동행의 조준 준비와 충전량 연동 pose를 분리한다. 승인된 AIM-3D 조작/후방 카메라/국소 가림/30Hz 정확한 예측과 다른 카메라 소유권은 보존한다.
+자동 전술 MOVE는 실제 배우 중심에 월드 방향의 한두 걸음 앞을 더해 추적한다. 방향 반전과 정지에서 전방 오프셋만 부드럽게 바꾸며 실제 지지면·세로 HUD 안전 여백과 수동·증원·조준·투사체·결과 카메라 소유권을 보존한다. 고정 1.4초 감상 대신 마지막 주요 일시 효과 종료 후 약 1초의 [기예 결과 감상](WORLD_3D_SKILL_REDESIGN.ko.md#9-연출입력시연의-수락)을 적용한다. 4인 조준은 약 .3~.5초의 독립 준비 다음 충전량으로 자세를 샘플링한다. 준비 도중의 빠른 발사·취소·즉발과 실제 소켓·조준/예측에는 지연을 추가하지 않는다.

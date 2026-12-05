@@ -1,38 +1,26 @@
-# HONRO Physics (HPX) — 통합 3D 운동·접촉·충격량·전투 물리 실행 정본
+# HONRO HPX — 3D 운동·접촉·전투 물리
 
-> **2026-12-05 최신 사용자 보완 — HPX-M v1.3:** M1~M4 전체를 계승하고 **§14.6 형기혼·혼행 밸런싱, §14.7 부적 부착(M5)**까지 같은 위임에서 구현한다. [Parameter v1.3 §11](WORLD_3D_HPX_PARAMETERS_V1.ko.md)이 방어 반응 D/소단 혼행 J0/주박 J=0의 최신 정본. 기존 형기혼 내적 및 피해 공식은 그대로 두고 적군의 D만 차등화한다. 이전 §14 M4 및 Parameter §10의 '기존 방어 수치 유지', 이전 소단 J0/부적 유효 impulse의 상충 부분을 폐기한다. 소단 혼행 J 하향 및 strong 기준 혼형 약 2m/형형 약 .2~.3m는 §11의 정량 근거로 검수한다. HUD 변경 금지.
-
-> **2026-12-05 최신 사용자 위임 — HPX-M:** HPX 중심으로 3D 게임의 물리·모션·형상·공격 충격량을 일반화하고 중복/미사용 구판 규칙을 제거한다. **§14 M1~M4 및 [Parameter v1 §10](WORLD_3D_HPX_PARAMETERS_V1.ko.md)**가 실행 정본이다. 기존 [CHAR-HPX 결과](WORLD_3D_CHARACTER_HPX_REPORT.ko.md)를 계승하며 새 모션 엔진을 중복 개발하지 않는다. 현재의 관용적인 실제 피격 영역은 축소 금지, 휘겸 발/하체 명중 누락은 실제 지형/판정 경로를 검수하여 교정한다. 형·기·혼의 기존 공격/방어 반응 내적을 모든 실제 공격성 충격량에 공통 적용하고 혼령 계열 일괄 J=0 예외를 제거한다. 기존 피해 벡터/공식은 보존. R2-01~05는 아직 원격 구현 미확인 상태이므로 별도 진행 중 작업과 최신 병합을 보호한다. HUD 변경 금지.
-
-> **2026-12-05 최신 사용자 위임 — HPX-R2:** HPX-R1~R9의 정식 구현·배포(`cb22b92be`, 완료 기록 `1a8867276`)를 계승한다. 실제 플레이에서 재발한 지표 관통/심연 추락은 P0 Critical로 재개방한다. **아래 §13의 R2-01~05 전체** 및 [CTE-Q §8](WORLD_3D_CTE_Q_PLAN.ko.md), [Parameter v1 §9](WORLD_3D_HPX_PARAMETERS_V1.ko.md)를 실행한다. 설오 화살 충격량은 현행의 **1/2**(1/3 제안 폐기), 일반 점프 높이는 ×1.20, 이동 Space 점프/조준 Space 사격, 사망 방향 다양화. **HUD의 표시·구성·레이아웃·스타일 변경 금지.** 이전 Ctrl 점프, 평사 1m 기준, 시체 방향 및 상충하는 구판 규칙은 §13/물성 §9 우선. 병행 CHAR-HPX/ENTRY/PERF-VEG의 최신 성과 보존, 범위 내 검수 후 master/정식 Pages까지 반영한다.
-
-> **2026-12-05 후속 사용자 위임 / 필수 보완:** 첫 구현 브랜치 `codex/cte-q-hpx`의 독립 검토 결과를 반영한 **§12 HPX-R1~R9 전체**가 현재 실행·병합 계약이다. §12가 이전의 시체 회수/fade, settle/충돌 정책 및 상충하는 구판 규칙보다 우선한다. [CTE-Q §7](WORLD_3D_CTE_Q_PLAN.ko.md#7-cte-q-후속-보완) 및 [Parameter v1 §8](WORLD_3D_HPX_PARAMETERS_V1.ko.md#8-hpx-r-추가-물성-및-안정화-정책)도 함께 적용. 현재 구현 브랜치를 계승하고 최신 master의 병행 작업을 보존한다. master/Pages 반영은 이번 보완 완료 후 필수이며 검수 전 병합 금지.
-
-2026-12-05 KST · 최초 설계 및 후속 보완 실행 정본. [CTE-Q 선행 정본](WORLD_3D_CTE_Q_PLAN.ko.md) · [물성/기예 Parameter v1 정본](WORLD_3D_HPX_PARAMETERS_V1.ko.md).
-기존 CMP/UCP 제안은 HPX에 흡수한다. HPX-1/2/3은 동일 위임의 실행 단계이며 별도 승인 없이는 전체 구현·master/Pages 정식 검수를 완료하는 범위다. 단일 공통 커널과 데이터 정본을 만들되 범용 물리 엔진/신규 프레임워크 개발은 금지한다.
+30Hz로 실제 월드 지형·몸체를 적분하는 현재 설계다. 물성 및 화살·점프·형기혼 수치는 [현행 물성표](WORLD_3D_HPX_PARAMETERS_V1.ko.md), 실제 플레이 및 구현 차이는 [검수 기록](WORLD_3D_HPX_REPORT.ko.md)에 있다. HPX-R/R2/M, CTE-Q 및 캐릭터 제작 계약을 합쳤다. [개정 원문](https://github.com/sys8994/honro/blob/d7370875e8929c6147f3e303da137ccb977ddfe8/game/docs/topview/WORLD_3D_HPX_PLAN.ko.md)
 
 ## 1. 사용자 확정 사항
 
-- 모든 실제 배우(아군/적군/중립/NPC/소환귀/시체)는 유한 양의 질량 또는 명시적 고정 몸체를 갖는다. 질량·재질 마찰·배우/장비 접지력·기예 충격량으로 이동/미끄러짐/넉백 차이를 자연스럽게 만든다. 생존/HP/행동권과 물리적 존재를 구분. 혼령 공격 자체는 운동량을 전달하지 않는 효과 객체, 질량 0인 동적 물체가 아니다.
-- 경사각을 물리 법칙으로 하드코딩하여 상/하향 이동을 차단하지 않는다. 접촉의 마찰·추진·중력으로 결정. 지지면 상실 시 자유낙하, Ctrl 점프, 평지 약 1m 높이/1m 턱 통과 지향. 낮은 각도에서도 낮은 마찰이면 미끄러진다.
+- 모든 실제 배우(아군/적군/중립/NPC/소환귀/시체)는 유한 양의 질량 또는 명시적 고정 몸체를 갖는다. 질량·재질 마찰·배우/장비 접지력·기예 충격량으로 이동/미끄러짐/넉백 차이를 자연스럽게 만든다. 생존/HP/행동권과 물리적 존재를 구분. 혼령 공격은 실제 적중 사건에서 등록된 충격량을 전달한다. 효과 객체에는 동적 질량을 만들지 않는다.
+- 경사각을 물리 법칙으로 하드코딩하여 상/하향 이동을 차단하지 않는다. 접촉의 마찰·추진·중력으로 결정. 지지면을 잃으면 자유낙하한다. 일반 점프와 입력은 §4와 §13의 규격을 사용한다. 낮은 각도에서도 낮은 마찰이면 미끄러진다.
 - 일반 접촉 restitution e=0(법선 상대속도 비탄성, 영구 결합 아님). **접촉면에 들어가는 성분만 제거**하고 접촉면에서 벗어나는 속도는 보존. 모든 공격은 실제 XYZ 방향. 폭발에 의해 뜨는 것은 자연스러운 결과. 연폭호의 충격량 field 원점은 실제 폭발 원점보다 낮게 offset; 별도 upward push나 forced airborne를 만들지 않는다.
-- 공격 스킬의 기존 피해/형·기·혼/치명/관통/차폐/유도/비행 경로 등 보존. 설오 물리 화살은 실제 명중 속도 비례 impulse, 관통하면 일부 유효 충격량만 전달하고 잔여 예산 감소, 종결 명중은 잔여 전부 전달. **관통 후 속력/탄도/예상 궤적을 바꾸지 않는다.** 호리병은 직접 충돌 J=0, 실제 기폭만 방사형 J. 담허 지팡이 대부분 J=0(기파/원호파 소량). 휘겸 검술 방사형, 검기 방향성, 도약/돌격 적당히 강함, 연참 J=0. 소단 혼행/부적술 J=0. 의도된 당김/유인 등은 공통 힘/운동 목표로 표현.
+- 공격 스킬의 기존 피해/형·기·혼/치명/관통/차폐/유도/비행 경로 등 보존. 설오 물리 화살은 실제 명중 속도 비례 impulse, 관통하면 일부 유효 충격량만 전달하고 잔여 예산 감소, 종결 명중은 잔여 전부 전달. **관통 후 속력/탄도/예상 궤적을 바꾸지 않는다.** 호리병은 직접 충돌 J=0, 실제 기폭만 방사형 J. 담허 지팡이 대부분 J=0(기파/원호파 소량). 휘겸 검술 방사형, 검기 방향성, 도약/돌격 적당히 강함, 연참 J=0. 소단의 실제 혼행에는 내적으로 보정된 충격량을 적용하고, 주박 및 OP01 잔부의 J는 0으로 유지한다. 의도된 당김/유인 등은 공통 힘/운동 목표로 표현.
 - 공중 배우는 지상 마찰 없음. 비행 제어력(중력 보상, spring-damper)으로 목표 위치 복귀, 사망 순간 모든 능동 제어 해제. 치명타의 J는 사망하더라도 적용되며 XYZ 운동을 지속. 박힌 화살은 기존 부착 애니메이션과 함께 실제 몸체를 따라간다.
-- 모든 스킬/몬스터/배우의 합리적인 v1 파라미터를 이번 구현에 포함. 기준 사례부터 역산하고 등록부 누락 없이 정책과 값을 검증한다. SP/통달/장비 변경이 공통 물성으로 연결되도록 하되 신상품/전체 성장체계 재기획은 불필요.
+- 모든 도달 가능한 기예·몬스터·배우에 명시적인 프로필을 부여한다. 기준 사례부터 역산하고 등록부 누락 없이 정책과 값을 검증한다. SP/통달/장비 변경이 공통 물성으로 연결되도록 하되 신상품/전체 성장체계 재기획은 불필요.
 - 행동·투사체/실제 공격 사건 및 유의미한 모션이 끝난 뒤 약 1초 관찰하고 턴 종료. 미세한 미끄러짐/진동으로 턴이 지연되거나 영원히 멈추지 않게 한다. 실제 낙하/착지·피해는 생략 금지.
 
-## 2. 현재 코드 감사 및 통합 대상
+## 2. 구현 소유권
 
-2026-12-04~05 master에서 확인한 실제 경로. 구현 착수 시 최신 HEAD와 모든 호출처를 다시 조사한다.
-- topview/src/world3d-combat.mjs: createWorldCombat, integrateWorld(해석적 중력+항력), actorWorld/cachedActorShape, projectileCollision(충돌 t와 XYZ velocity 반환), bodyFlightCollision/commitFlight/landRush, blast/impact. 현재 actorWorld는 일반 지상 지지면 및 body projectile에 종속. 기존 hitbox/투사체 정책과 실제/예측 parity 보존.
-- topview/src/world3d-collision.mjs: 정적 triangle bucket/sweep/support/solidAt. sweep의 결과에 material·connected surface·실제 contact feature 필요, landable의 normal.z>.35를 물리 접촉 필터로 사용하지 않는다. 위치/normal/접촉을 공통화하되 카메라/탄도 raycast 의미 보존.
-- topview/src/cte/movement.mjs: MAX_WALK_SLOPE=35°, standIssue의 cliff/void/steep 차단, walk/route의 support 추적. actual movement에서 각도/절벽 이탈 차단 제거. 저작 배치 안정성/안전 경로/금지 영역과 몸체 충돌 정책 구분.
-- topview/src/engine.mjs: walkVector의 즉시 XY 이동, jump()/canDrop() false, integrateBody의 exp(-9dt) 감쇠 및 space.move, tick/grounded/finishAction. 실제 body state에 통합.
-- shared/engine/src/engine.ts: impulse(1258 부근)는 XY delta-v 하드코딩·±480 clamp·fixed/사망 제외·flying 분기. blast(1347 부근)는 damage>15일 때 ±95/-45 일반 밀침. stepUnits(2339 부근)는 dead/airborne/fixed를 건너뛰며 body projectile에만 airborne 허용. contactDamage/landUnit/settleBusy/finishAction/actionReviewSeconds/tick(review 조기 return)도 변경 대상. shared/engine/src/physics.ts의 old collisionDamage/fallDamage는 2D legacy 단위/별도 공식.
-- shared/engine/src/skillMechanics.ts: A05 고정 440 XY impulse + shove.life/remaining/18% secondary 피해/70% 전달 전용 루프, A07 고정 밀침. warriorMechanics.ts: S15 반복 고정 300 impulse. enemyAI.ts: knockbackFlyingEnemy는 XY 위치를 즉시 옮기고 속도 0. enemyEffects.ts의 HWD02 enemyPush, 기타 monsterPatterns/occultMechanics/equipmentCombat/gearImpulse/gearStepMove/gearLandingRetreat/flightClear, summon/quest scripts에도 직접 좌표/속도 변경 존재. 모든 실제 호출처를 audit. 의도적 teleport(축지 등)/소환/포획/컷씬/저작 placement는 물리 이동과 구분된 명시적 lifecycle API.
-- topview/src/world3d-actors.mjs: 사망 공중 낙하의 별도 lerp 및 body projectile.vz 기반 모션. HPX body pose를 유일한 위치 원천으로 전환. 기존 화살 박힘/모델/포즈/카메라/SFX 계약 보호.
-- shared/engine/src/spatialPolicy.ts 및 실제 SKILLS 등록: stopper/reaction/terminal/drag/gravity, child modes. 비행 정책과 HPX attack impulse profile을 한 연결 정본으로 관리. 기예 설명도 바뀐 A05, HWD02, 단련/장비 등 실제 동작과 일치하도록 업데이트.
-- shared/engine/src/contribution.ts/environmentalLoss: 환경 피해는 현재 공격자 빈 문자열로 기록. J 사건 provenance와 후속 물리 피해·XP/퀘스트 kill attribution 통합.
+| 대상 | 실행 경로 |
+|---|---|
+| 실제 운동과 몸체 상태 | `topview/src/hpx-world.mjs`, `topview/src/hpx-*.mjs`, 엔진의 물리 어댑터. 월드 좌표·속도·지지·정착·사인은 이 경로가 소유한다. |
+| 지형과 콜라이더 | `world3d-collision.mjs`, `topview/src/cte/`의 절대 고도·지지·고체 표면. 저작·AI 이동의 허용성 검사와 실제 몸체 접촉을 구분한다. |
+| 실탄·미리보기·확정 타격 | `world3d-combat.mjs`, `world3d-projectiles.mjs`, `hpx-attacks.mjs` 및 `shared/engine/src/spatialPolicy.ts`. 기존 치명·관통·차폐·유도·대상 자격을 유지한다. |
+| 실제 방어·성장·보상 | `shared/engine/src/existence.ts`, 장비·기여도 등록부. 첫 명중과 파생·후속 환경 피해의 기여 귀속을 구분한다. |
+| 모델과 자세 | `world3d-actors.mjs`, [캐릭터 SOP](WORLD_3D_CHARACTER_SOP.ko.md). 렌더 자세 보정은 권위 있는 충돌과 부착 좌표를 바꾸지 않는다. |
 
 ## 3. 모델 및 단위
 
@@ -46,14 +34,14 @@
 2. 접선 성분 g∥=g−(g·n)n. 정지마찰 한계 |Jt|≤μs Jn, 운동마찰 방향은 접선 상대 운동 반대, 크기 μk Jn 이하(이번 step에 정지할 만큼이면 더 적용하지 않음). 평면 정지 한계 θ=atan(μs). 재질·actor·장비 곱의 μeff. static 가능 시 정지, 아니면 자연 미끄러짐. ground contact의 gravity/motor/마찰을 각각 중복 적용하지 않는다.
 3. Motor: 입력/AI를 접선 목표 속도로 투영; 중력 이후 요구 접선 impulse를 locomotion 최대 추진력(또는 최대 능동 가속도) 및 마찰 cone 안에서 해결. 비슬립의 추진/브레이크는 하나의 static friction budget 사용. slip에는 kinetic friction을 적용; 접지력 이상으로 속도 강제 설정 금지, friction을 두 번 빼거나 모터로 free acceleration 금지. 평지 목표 속도·조작감은 기존 m/s 환산을 우선 보존. 마찰 한계를 넘으면 오르지 못하고 기존 관성만 남음.
 4. 피격 직후 능동 이동은 짧게 중단(파라미터 v1의 recoil recovery). 수동 마찰과 몸체 접촉이 감속 담당. 회복 이후 자세 유지/브레이크는 같은 contact budget 안에서 적용. 정지 마찰 가능하면 실제 정지. 위험 경사면에서 원하는 위치로 강제 복귀/벽 생성/속도 0 강제 금지. ground target position spring은 불필요; 지면에서 작은 속도/제어 입력으로 브레이크. 피격 전 AI 목표를 순간 복원하지 않음. 이동력 0도 자세 유지/수동 운동 가능.
-5. Jump: Ctrl 단독(키 repeat 금지), 접촉된 정상 보행 body의 world-up 초기 속도 최소 sqrt(2gH), 기존 수평 관성 유지, air-control은 초기 제한된 사용자 입력/이미 구매한 이동 거리(기본 점프 중 가속 최소화). 중력·CCD·천장·낙차 동일. 이중점프 금지. 1m 턱을 통과할 H=1.15m 기본(자유 apex 약 1.15m, 이동속도/거리·충돌 여유 시험). 실제 jump distance와 높이는 구분. Ctrl+좌드래그 기존 orbit 보존(단독 Ctrl release로 jump 예약, orbit/조합/모달/blur 시 취소; UX 대안 검증). 이동/조준 모드, HUD 터치 점프 버튼·입력 해제·키 도움말 갱신. 본 전투에서만, 주막/컷씬/대화/휴식 중 금지.
+5. 일반 점프는 이동 모드의 Space 입력으로 접촉한 보행 몸체에서 시작하는 것이 승인 규격이다. 조준 Space는 충전·발사에만 사용하며 Ctrl+드래그 카메라는 유지한다. 반복 입력·이중 점프를 막고 전투에서만 허용한다. 수평 관성을 유지하고 공중 조향은 구매한 수평 이동 및 제어 한도 안에서 해결한다. 초기 수직 속도는 √(2gH), 일반 H는 물성표의 1.20 적용값을 사용한다. 천장·턱·다리 상하의 충돌 표면과 실제 통과 여유를 검사한다. 기존 HUD 배치·표시·스타일은 이 입력 변경의 범위 밖이다. 운영판 Ctrl 차이는 §13에 기록한다.
 6. 하향 cliff/bridge edge/void 지지 상실 시 자유 운동. 상향 장애물은 실제 geometry 접촉. 물/맵 밖의 처리: 기존 playable boundary 유지(가상 actor-only contact), 깊은 물/바닥 없는 void는 명시적 환경 실패/구조/사망 정책으로 종료, hidden wall로 일반 절벽을 차단 금지. 수영/유체는 이번 범위 밖. shallow water·bridge·floor/ceiling은 실제 접촉. actor support와 물리 충돌, spawn validator의 landable을 구분.
 7. 턴 이동력: 자발적 motor의 이동만 기존 canonical stride/movement budget으로 소비. 점프 기동 비용 및 허용 수평 이동 예산 명시(§v1), free fall·knockback·gravity slip은 무료; 관성 강제 정지 금지. 이동력 0에서 motor 목표 0/브레이크, 계속 중력 적용. 기존 휘겸 기예의 유료 이동/착지·후속 공격, 장비 환급의 의미 보존.
 
 ## 5. 충돌과 물리 피해
 
 - 충돌 탐색: 기존 4m spatial buckets 및 swept sphere/actor capsule/shape 재사용. 실제 몸체 lower/upper/중간 sweep 또는 정확한 capsule sweep의 적합성 검증, 천장/좁은 기둥/빠른 낙하 누락 금지. actor-pair는 움직이는 actor의 국소 broadphase(초기 24/48인에서 cheap AABB pair도 실측 허용), relative sweep/최초 TOI. 정적·동적을 같은 contact response에 연결. 시작 overlap/depenetration은 수치 보정만, 그 보정 에너지는 damage 아님.
-- 일반 collision e=0. 접근할 때만 상대 normal speed vn<0, j=−(1+e)vn/(invMassA+invMassB), vA+=j*n*invMassA, vB−=j*n*invMassB (n은 B→A). 지형은 invMass=0. 접선은 그대로 유지(순간 tangential collision friction 생략), 이후 운동마찰. 다중 접촉은 작은 bounded sequential solve(초기 4~8 iteration 후보), same-contact warm start/epsilon/순서 안정화. time-of-impact에서 속도 변경 후 잔여 시간 재계산. 단순 projectile reflection은 기존 특수 정책(e≠0 또는 마법 제어) 유지.
+- 일반 collision e=0. 접근할 때만 상대 normal speed vn<0, j=−(1+e)vn/(invMassA+invMassB), vA+=j*n*invMassA, vB−=j*n*invMassB (n은 B→A). 지형은 invMass=0. 접선은 그대로 유지(순간 tangential collision friction 생략), 이후 운동마찰. 다중 접촉은 작은 bounded sequential solve(4~8회의 제한된 반복 범위), same-contact warm start/epsilon/순서 안정화. time-of-impact에서 속도 변경 후 잔여 시간 재계산. 단순 projectile reflection은 기존 특수 정책(e≠0 또는 마법 제어) 유지.
 - 에너지 손실: static ΔE=0.5m*vn². 동적 pair ΔE=0.5*reducedMass*vn² (e=0). 각 배우 부담 ΔEi=0.5*j²/m_i, 합이 ΔE. 동일 collision event의 에너지 중복 계상 금지. persistent support/motor/friction/수치적 seam correction은 피해 제외. 정당한 별도 재충돌은 새 사건(0.3s 공통 피해 무효화 같은 old cooldown 제거). 같은 사건 다중 contact/iteration은 하나의 에너지 ledger로 계산.
 - 피해 기준 specific energy ε=ΔEi/m_i, E0=39.24 J/kg, E20=196.2 J/kg. Damage=round(maxHP*clamp((ε−E0)/(E20−E0),0,1)*impactDamageScale). 일반 배율 1, 4m 자유낙하 0%, >4m부터, 20m 완전 수직 낙하 100%; 기본 방호/armor가 동일 기준을 무효화하지 않도록 environmental damage의 명확한 bypass/기존 서사 보호 예외만, 일반 방어 패시브와 중복 감소 금지. HP 감소/사망/보상은 기존 hurt/quest/reward API 연동, post mitigation 최종 정책 확인. 스킬 direct damage에 같은 화살-배우 접촉의 에너지 피해를 추가하지 않는다. 별도의 후속 지형/배우 충돌에만 추가 physical damage. intentional rush 착지/무적 스킬은 명시된 보호 정책이 있을 때만 tolerance/scale로 적용, 일괄 면제 금지.
 - 곡면 세분 triangle의 내부 seam은 connected patch/접촉 지속성으로 처리. 실제 sharp bend·벽·새 착지는 별도 충격. 접촉 normal은 물리 geometry, 임의 렌더 normal 사용 금지. 12m 자유낙하→60° 사면→마찰 후 수평면 사례의 속도·에너지·피해를 해석값과 비교.
@@ -96,7 +84,7 @@
 | HPX-2 | 공격 event·스킬/몬스터 전수 v1, 기존 전용 rule 정리, 이동/턴/사망/퀘스트/저장/preview 연결. HPX 미적용 구판 실제 실행 경로 남기지 않기 |
 | HPX-3 | 실제 1막/허공터에서 전투 물리 품질, AI safe movement·낙하/점프 위험 추정, SP/통달/장비 profile 수정 연결, 모션/사운드/카메라, 24·48인 성능, SOP/정본·master/Pages 마감 |
 
-- 최소 해석 검증: 100kg horizontal impact 30m/s 평사 v1에서 약 1m(+/-10%); 50/100/200kg d ratio 4:1:.25; μk .25/.5/1 비율 2:1:.5; 0/1/4/8/12/20m 자유낙하 및 충돌 속도/피해(동일 기본 profile). g 평면 운동·static critical·kinetic decel·stop·airborne TOI, 두 actor j 및 energy sum, upward impulse separates / inward component-only, smooth internal edge에서 가짜 피해 없음. 30Hz와 60Hz reference 오차·필요 국소 substep 측정. high-speed swept collision, bridge upper/lower/head, complex curved cliff/steep water. 실제 Ctrl 1m 턱 양방향, 좁은 통로/다리에서 새 낙하, no input recovery.
+- 최소 해석 검증: 100kg, μk=.50, 30m/s 수평 중립 평사 156.6N·s에서 수동 약 .25m; 50/100/200kg d ratio 4:1:.25; μk .25/.5/1 비율 2:1:.5; 0/1/4/8/12/20m 자유낙하 및 충돌 속도/피해(동일 기본 profile). g 평면 운동·static critical·kinetic decel·stop·airborne TOI, 두 actor j 및 energy sum, upward impulse separates / inward component-only, smooth internal edge에서 가짜 피해 없음. 30Hz와 60Hz reference 오차·필요 국소 substep 측정. high-speed swept collision, bridge upper/lower/head, complex curved cliff/steep water. 일반 점프의 1m 턱 양방향, 좁은 통로/다리에서 새 낙하, no input recovery.
 - 전투: A01/A02/A05/A07/A04/A15, M01/M02/M05/M06/M13/M08/M99, S00/S07/S10/S04/S15/S13, O01/O02/O06/O16, 물리 몬스터 HBM02/HWD02 및 혼령 몬스터 대표. all registered IDs policy coverage 자동 검사. direct damage baseline 보존(물리 후속 피해만 의도 차이), trajectory preview/parity, piercing no speed loss, upward M13 offset, 생존/치명 공중 피격 실제 궤적·부착 화살, 지형 차폐, 몬스터 연쇄/낙사 credit, 중립/NPC 및 퀘스트. 기존 회피/무적/차폐/방어와 중복 적용 금지.
 - 턴: 정상 모션 끝 후 1s±1tick, 미세 drift/sleep가 무한 settle을 만들지 않음, 20m 낙하 2초 도중 turn/result skip 금지, 새 hit reset, 오래된 slow effect가 전투 종료 막지 않음, review 중 physics 계속, enemy/player/summon/follow-up/승패/retry/continue. 저장 중 공중/반동/관통/비행 복원·review를 복원, repeat reward 금지.
 - 성능: 기존 TRAJ-1 30Hz(60→30Hz 8장 적 턴 CPU 181.9→102.2ms 과거 보고)를 baseline으로 보호, 고정 30Hz+국소 CCD/필요 substep만. static spatial index·sleep·contact cache·움직이는 actor의 국소 탐색. 24/48인 01/03/08 동일 카메라/해상도/그래픽·turn 조건에서 physics CPU p50/p95, contacts/sweeps/active bodies, AI/preview, render p95. 초기 추가 physics 예산 대표 p95 ≤2ms desktop 또는 baseline 대비 +15% frame p95 이내 목표; 실제 기기/조건 보고, 성능 악화 시 필요한 병목만 수정. 별도 대규모 physics engine/WASM/rigid-body stack/rotation/ragdoll/fluid/worker 의무 없음.
@@ -229,7 +217,7 @@ const x=.3+rand()*3, y=.3+rand()*3, angle=rand()*2*Math.PI;
 ### R2-02 [P1] — 설오 화살 계열 충격량 ×0.50
 
 - 사용자 최종 결정: **기존 HPX-R 대비 절반(1/2)**. 검토 중의 1/3 제안 폐기. 현재 hpx-attacks.mjs의 arrow family profile/child/shock/follow-up/volley/귀환·관통 budget에 한 번만 공통 factor를 적용. Parameter v1 §9가 새 기준. 평사 M_eff 10.44→5.22kg, 격퇴시 20.88→10.44kg, 쇄암시 14.62→7.31kg. A04/A15 등 분열·파생 총 budget, A07 shock, ironChip 및 실제 화살계 AP follow-up도 같은 비율. 0인 효과 및 순수 control/teleport는 그대로. 같은 A/LA 물리 화살 스킬을 적이 재사용하면 동일 기예 물성 사용(별도 caster 전용 multiplier 금지), 별도 몬스터 깃/목편/파동·다른 직업의 검기/호리병은 대상 아님. 공격별 실제 root profile에 기반해 분류, 단순 prefix로 무관 effect까지 중복 적용 금지.
-- 피해·발사 속도/궤적/사거리/중력/항력/관통 속도와 η=.15 및 기존 성장·장비 multiplier는 그대로. 질량/마찰/비행 PD/turn gate를 화살 밸런스 조정에 맞춰 왜곡 금지. HPX 예측·실탄과 시체 재피격도 같은 계산. 현재 100kg, 30m/s 평사 수평 fixture에서 J=156.6N·s, Δv=1.566m/s, μk=.5 수동 Coulomb 평지 정지거리≈.25m(능동 회복 시 더 짧을 수 있음). 기존 1m는 v1 역사 기준, 새 값에 맞춰 regression expectation을 갱신한다. 100kg A05 at 26m/s: Δv=2.7144m/s, 수동 정지거리≈.751m; 30kg 까마귀 A05 at 26m/s: Δv≈9.048m/s vs 18.096m/s. 초기 속도 절반/운동마찰 평지 거리 1/4, 공중 변위는 포화 controller에 따라 달라짐.
+- 피해·발사 속도/궤적/사거리/중력/항력/관통 속도와 η=.15 및 기존 성장·장비 multiplier는 그대로. 질량/마찰/비행 PD/turn gate를 화살 밸런스 조정에 맞춰 왜곡 금지. HPX 예측·실탄과 시체 재피격도 같은 계산. 현재 100kg, 30m/s 평사 수평 fixture에서 J=156.6N·s, Δv=1.566m/s, μk=.5 수동 Coulomb 평지 정지거리≈.25m(능동 회복 시 더 짧을 수 있음). 이 비교 조건은 실측의 능동 회복과 구분한다. 100kg A05 at 26m/s: Δv=2.7144m/s, 수동 정지거리≈.751m; 30kg 까마귀 A05 at 26m/s: Δv≈9.048m/s vs 18.096m/s. 초기 속도 절반/운동마찰 평지 거리 1/4, 공중 변위는 포화 controller에 따라 달라짐.
 - 실제 허공터 및 01/03의 소형 공중 까마귀/박쥐 생존·사망, 일반 지상/대형 몬스터 평사·격퇴시, 관통시/A07/A04/A15 representative event에서 실제 J의 비율, 탄도 일치, corpse wake/turn settle을 확인. 넉백의 시각적 효과는 유지하되 과도하게 전장 밖으로 날아가는 문제 개선. 수치를 임의 재조정하지 않는다.
 
 ### R2-03 [P1] — 일반 점프/사격 입력 모드 분리, HUD 변경 금지
@@ -240,7 +228,7 @@ const x=.3+rand()*3, y=.3+rand()*3, angle=rand()*2*Math.PI;
 
 ### R2-04 [P1] — 일반 점프 높이 +20%
 
-- Parameter v1 §9 기준 **기존 최대 자유 점프 높이 H ×1.20**, 수직 takeoff velocity sqrt(2gH) 즉 √1.2≈1.095445배. 설오 1.15→1.38m, 담허 1→1.20m, 휘겸 1.30→1.56m, 소단 1.05→1.26m. 기존 H>0인 실제 일반 점프 가능 배우의 공통 기본 H만 20% 상향(0은 0, 비행/고정 제외); 기존 장비/SP03 배율 한 번만 합성. 사용자 요구의 전반적 개선을 위해 공통 일반 jump profile에 적용한다. 특수 공격 도약/돌격의 기존 탄도·거리는 변경하지 않는다. 이동력 비용과 기존 공중 조향 budget 보존, 기존 safeHop AI 판단은 새 물성 사용하되 무리한 경로 개척 금지.
+- 최종 일반 자유 점프 높이는 설오 1.38m, 담허 1.20m, 휘겸 1.56m, 소단 1.26m다. 물성표 §9의 동일 높이 배율 ×1.20과 `sqrt(2gH)`를 사용한다. 기존 H>0인 실제 일반 점프 가능 배우의 공통 기본 H만 20% 상향(0은 0, 비행/고정 제외); 기존 장비/SP03 배율 한 번만 합성. 사용자 요구의 전반적 개선을 위해 공통 일반 jump profile에 적용한다. 특수 공격 도약/돌격의 기존 탄도·거리는 변경하지 않는다. 이동력 비용과 기존 공중 조향 budget 보존, 기존 safeHop AI 판단은 새 물성 사용하되 무리한 경로 개척 금지.
 - 단순 높이 증가가 아니라 실제 구렁 탈출을 검수. 1m 턱/1.2m 전후 턱 및 굴곡, 다리 주변 낮은 홈/경사, 좁은 공간/천장, 착지/수평 입력/점프 중 실제 접촉. R2-01의 solver 오류를 상향값으로 은폐 금지. 기존 접지 판정이 자발 점프를 불필요하게 막는지/수평 조향 및 이동 budget 사용이 정상인지 확인. 정상 접촉을 유지한 경사에서는 적절히 점프, airborne/이중 점프는 금지. 설오 이론 vz≈5.203m/s, apex≈1.38m, 같은 높이 체공≈1.061s; 30Hz 실제 오차 기록. 20%는 높이 기준이며 속도 20% 증가(높이 44% 증가) 금지.
 
 ### R2-05 [P1] — 몬스터 사망 방향 다양화 및 물리 자세 정합
@@ -249,11 +237,9 @@ const x=.3+rand()*3, y=.3+rand()*3, angle=rand()*2*Math.PI;
 - 별도 대규모 애니메이션 제작/rig 변경/ragdoll 금지. 기존 authored Death pose/clip을 좌우 mirror 또는 소수의 자연스러운 variant, 실제 local down-axis에 대응하는 부드러운 yaw 조정으로 재사용. 모델별 실제 최종 자세 확인, 머리/꼬리/팔다리 뒤틀림·발점 순간 이동·negative scale의 culling/normal 부작용 금지. 명백한 충격 방향의 경우 그쪽으로 쓰러지되 자연스럽게 다양화. 공중 사망은 HPX 실제 낙하/충돌 위치를 따르고 착지/사망 pose 표현만 다양화. 최종 downed pose, 실제 corpse hull axis/COM/ground offset/충돌 bounds와 동일한 authoritative death orientation 사용. 시체 물리/공격/preview가 보이는 형상과 일치. 박힌 화살/부착물, 렌더 freeze/culling/재피격 및 save/reload에서도 방향 유지.
 - 병행 [CHAR-HPX](WORLD_3D_CHARACTER_HPX_PLAN.ko.md)의 자세 합성/실제 물리 모션 연결과 충돌할 수 있다. HPX-R2 담당은 사망 방향 상태/실제 corpse geometry 및 공통 표시 입력만 책임지고, 애니메이션 합성·리타기팅은 CHAR-HPX 계약의 소비 경로에 연결한다. 최신 CHAR 변경을 보존; 동일 파일 병행 수정은 담당 범위 협의 또는 좁은 patch/merge 후 확인. 새로운 인물 전면 모델링 금지. 대표 인간형/짐승/공중형 몬스터 반복 사망에서 좌우/후방의 자연스러운 변형 및 actual pose/hull 일치, camera 복귀/저장 재개/후속 화살과 폭발의 충돌·재이동, 생존 배우 이동 비차단, 시체 잔존·no duplicate XP 검수.
 
-### 13.6 완료 및 병행 작업 보호
+### 13.6 승인 설계와 운영판의 차이
 
-- 최신 origin/master 위 별도 작업 브랜치 또는 안전하게 계승한 기존 브랜치로 진행. HPX-R 완료 기록을 포함한 정식 원천과 최신 CHAR-HPX/ENTRY/PERF-VEG 작업을 보호. HUD는 별도 사용자 위임 전까지 변경하지 않는다. unrelated 전체 파일 재포맷/리팩토링, 강제 push, 과거 branch snapshot으로 최신 master 덮기 금지. generated artifacts는 최종 최신 통합 원천에서 정식 빌더로 재생성.
-- R2-01은 실제 사용자 피해를 야기한 P0 Critical로 먼저 처리, R2-02~05도 이번 위임에 모두 완료. 기존 HPX-R의 24/48인 p95 성과, terrain collision index/packet 메모리, corpse sleep/1s settle gate, 신규 solid scenery, 01 양방향 교량·05 물길/08 상여/저장·공헌도, Seolo V3.1 발사점·실제/예측 탄도 보존. 성능 검수는 국소 CCD 변경의 영향 중심(대표 01/03/08 24·48인, 실제 적 행동 포함; 기존 48인 HPX p95 .7ms, 목표 ≤2ms, frame p95 회귀 확인). 모든 과거 FPS/모션 조합을 반복할 필요 없음.
-- [HPX 보고서](WORLD_3D_HPX_REPORT.ko.md)에 R2-01~05의 수정 전후 재현/fixture·실제 게임 결과·파라미터·남은 한계·commit을 추가하고 [CTE-Q 보고서](WORLD_3D_CTE_Q_REPORT.ko.md)에 지표 관통/교량 회귀 결과를 연결. 관련 자동·실제 검수 실패 시 반려, 통과 후 최신 master 병합→정식 Pages 배포→실제 공개 normal/debug 01 다리 주변 및 5개 변경 확인. 공개 파일/배포 SHA/검수 링크를 보고. 사용자 재승인 대기 없이 전 범위 완료하되 확인하지 못한 사실은 명시한다.
+R2의 승인 입력 정책은 이동 Space 점프, 조준 Space 충전·발사, Ctrl 점프 제거다. 기준 운영판의 `install.mjs`에는 단독 Ctrl 해제의 jump 호출이 남아 있고 `shared/runtime/main.js`의 Space는 충전을 시작한다. `hpx-world.mjs`의 일반 점프 높이 ×1.20은 코드에 연결되어 있다. 점프 높이, 입력 연결, HUD 변경 금지를 별개로 검수한다. 이 문서 갱신은 입력 동작을 바꾸지 않는다.
 
 ## 14. HPX-M — 물리 기반 캐릭터·전투 엔진 통합 및 형기혼 충격량
 
@@ -291,11 +277,9 @@ const x=.3+rand()*3, y=.3+rand()*3, angle=rand()*2*Math.PI;
 
 ### M4 [P0 설계/ P1 구현] — 형·기·혼 결합을 통한 공격 충격량 통합
 
-#### (a) 기존 체계와 수학적 계약
+#### (a) 형기혼 결합과 피해
 
-- 실제 `shared/engine/src/existence.ts`: ATTACK_EXISTENCE, MONSTER_EXISTENCE, normalizedAttack, defenseForUnit, effectiveDefenseForUnit, attackForHit, existenceMultiplier. 공격 성분 A는 비음수 합 1인 구성비. 방어 D는 비음수 response(감수성)이며 확률/비율이 아니고 1이 중립, 1 초과는 증폭이다. defense를 L1/L2 정규화하지 않는다. effective defense는 existenceDefense/base + existenceShift + manifested formDamageTakenBonus + soulDefenseBonus의 감산 등을 이미 처리한다. 현행 피해 multiplier는 clamp(.1,1.5, dot(A,D)*(1+A.soul*soulAffinityBonus))이다.
-- 사용자의 새 물리 규칙: `coupling = A.form*D.form + A.qi*D.qi + A.soul*D.soul; J_final = J_HPX * coupling`. A는 기존 **실제 hit에 선택된 normalized attack vector**, D는 그 피격 시점의 existing effective defense. 양의 scalar이므로 방향 유지. 새 class/monster별 추가 계수나 형기혼 물리 전용 벡터 테이블 금지. **공격 impulse에서 damage clamp/최소 .1, 피해 전용 soulAffinity 증폭, armor/HP damage/crit/defenseMultiplier를 그대로 곱하지 않는다**(사용자 지정 내적 자체). 0이면 정확히 0, 1 초과 D의 실제 증폭 허용. 비유한/음수 입력은 기존 validation/normalization 계약에 맞춰 방지. 실제 값의 검수만 하고 임의 max cap/중복 계수 도입 금지. 기존 SP/장비/대상 impulse modifier 및 HPX-R2 화살 ×.5는 독립적으로 한 번만 곱한다.
-- 피해는 이미 같은 내적을 사용하지만 피해 전용 clamp/affinity/방어/치명타/기여도 계산을 보존. 기존 damage 결과가 형기혼 변경 때문에 바뀌면 실패. 현행 벡터를 그대로 쓰면 평사 A=(.96,.04,0)→ghost D=(.20,1.05,1.32)는 .234, resonance D=(.06,.40,1.32)는 .0736. 인간 D=(1,1,.88)에 혼령탄 A=(0,.16,.84)의 내적은 .8992, ghost는 1.2768. **혼령 공격→인간형 충격이 거의 0이라는 예상은 현행 수치로는 성립하지 않음.** 방어값/피해 밸런스를 임의로 수정하지 말고 §10 초기 J로 적당히 제어. 향후 더 강한 배타성은 별도 사용자 승인 아래 전체 존재 반응 밸런스 검토. 기존 D를 비율로 정규화하거나 내적 제곱/threshold 등으로 의도와 다른 물리 규칙 만들지 않는다.
+피격 직전의 실제 정규화 공격 A와 효과 방어 D에서 `dot(A,D)`를 구하고, 정해진 공격성 J₀에 한 번 곱한다. 기존 장비·패시브·채널별 override 및 실제 provenance를 유지한다. 방어 프로필, 양의 혼행 충격량과 J=0인 주박은 [물성표 §10–11](WORLD_3D_HPX_PARAMETERS_V1.ko.md)에 있다. 피해의 clamp·affinity·치명타·보상·대상 보호는 기존 피해 경로가 소유한다. 임의 D 정규화, 반복 결합, 지수/threshold를 추가하지 않는다.
 
 #### (b) 공통 hit snapshot 및 실제 impulse 적용 경로
 
@@ -306,23 +290,18 @@ const x=.3+rand()*3, y=.3+rand()*3, angle=rand()*2*Math.PI;
 
 #### (c) 필수 검수 및 밸런스
 
-- [Parameter v1 §10]의 전체 추가 profile과 공통 coupling을 실제 64 active/몬스터/child/legacy/소환 및 장비의 hit receipt로 검사. 등록 coverage만으로 완료 금지. 순수 basis A=(1,0,0)/(0,1,0)/(0,0,1), neutral D=(1,1,1), orthogonal zero, D>1, mixed/manifested/ward/existenceShift, captured gear vector, echo/return/summon raw source, shield/무적/퀘스트, corpse 및 terminal/pass-through를 테스트. A/D snapshot은 실제 피해 경로와 동일하되 기존 피해 결과/기여도 유지. 실제 A01/A05 vs human/ghost/crow, O01/O02/O03/O04/O05/O16 vs human/ghost, O06/O08/O10 실제 첫 접촉 및 DoT, summonBolt/echo, 적군 혼령 HGS/HLN/HSH/HMO01 및 별도 burst/스크립트. 동일 J_base와 질량의 fixture에서 Δv 비율=내적 비율; 실게임에서는 실제 mass/grip/flight 차이까지 포함해 시각적 넉백 확인. 1/2 arrow 및 기존 1s turn settle/시체/낙하 에너지 regression. new soul attack는 기존 phase/terrain/prop/corpse 차폐와 예상 탄도를 바꾸지 않아야 함.
+- [물성표의 공통 결합과 프로필](WORLD_3D_HPX_PARAMETERS_V1.ko.md)의 전체 추가 profile과 공통 coupling을 실제 64 active/몬스터/child/legacy/소환 및 장비의 hit receipt로 검사. 등록 coverage만으로 완료 금지. 순수 basis A=(1,0,0)/(0,1,0)/(0,0,1), neutral D=(1,1,1), orthogonal zero, D>1, mixed/manifested/ward/existenceShift, captured gear vector, echo/return/summon raw source, shield/무적/퀘스트, corpse 및 terminal/pass-through를 테스트. A/D snapshot은 실제 피해 경로와 동일하되 기존 피해 결과/기여도 유지. 실제 A01/A05 vs human/ghost/crow, O01/O02/O03/O04/O05/O16 vs human/ghost, O06/O08/O10 실제 첫 접촉 및 DoT, summonBolt/echo, 적군 혼령 HGS/HLN/HSH/HMO01 및 별도 burst/스크립트. 동일 J_base와 질량의 fixture에서 Δv 비율=내적 비율; 실게임에서는 실제 mass/grip/flight 차이까지 포함해 시각적 넉백 확인. 1/2 arrow 및 기존 1s turn settle/시체/낙하 에너지 regression. new soul attack는 기존 phase/terrain/prop/corpse 차폐와 예상 탄도를 바꾸지 않아야 함.
 - HPX-M 완료는 physics/state/geometry/attack의 한 정본이 실제 사용되며 불필요한 legacy 규칙·unused fields/test/config가 제거된 상태. 실제 호출 그래프/검색과 build/runtime coverage로 제거/유지 사유 목록을 작성하고 dead code가 존재하면 정리. CHAR-HPX에서 이미 해결된 공중 pose/mixer 문제를 재작업하지 않고 M1 소비 계약에 맞춘다. 신규 본편 HUD/스킬 수치/모델 외형 전면 재제작 금지. 성능은 30Hz, 대표 01/03/08 및 24/48인에서 관련 물리/조준/모션 p95 및 프레임, culling/sleep/preview 독립성. 추가 allocation/GLB loading 의존이나 전체 전장 pose evaluation 금지.
 
-### 14.5 실행 순서·책임·완료
+### 14.5 물리·모션 제작 경계
 
-- 최신 R2 및 CHAR-HPX 결과를 먼저 확인하여 병행 작업 범위를 보호. M1(기존 motionState/receipt 확장)과 M2a(공격 판정 보호 및 하체 false negative fixture) 우선, M2b(형상 metadata), M3(발사/타격 계약), M4(형기혼 공통 helper/실제 attack impulse 및 profile)까지 모두 한 위임에서 진행. M4는 M1의 impulse receipt와 공통 hit event를 공유, 독립 체계 금지. 중간 구현/테스트는 좁은 커밋으로 수행. 기존 CHAR가 이미 제공한 기능은 재구현하지 말고 baseline 및 통합 검증으로 인정. R2가 아직 진행 중이면 먼저 동일 파일의 변경/최종 원격 판본을 정합한 뒤 병합. 다른 세션의 미커밋 파일/브랜치를 수정하거나 강제 push 금지.
-- HPX는 물리 state/receipt/shape read 및 결정론적 실제 공격 이벤트를 소유, CHAR는 GLB/rig/pose/IK/소켓 및 모션 원천을 소유. 모델별 geometry metadata는 CHAR 저작→공통 compiler/validator→HPX read. 기존 CHAR-HPX에서 정의한 자세 합성과 asset license/검수 규약을 보존. 새 모델 작업이 필요한 부분은 기존 자료를 명시 fallback으로 유지하고 다음 제작 요구로 남기며 이번 물리 인프라를 가짜 완료로 판정하지 않는다.
-- HPX_M 결과는 `WORLD_3D_HPX_REPORT.ko.md`에 §14 M1~M4별 실제 변경/근거, coverage/피격 baseline/형기혼 검수/legacy 삭제·유지 목록, 성능, 저장/예상·실탄/CHAR 회귀, 미확인 사항을 추가. 새 독립 playable 경로 금지. 기존 HPX-R2의 P0 실제 지형 통과 수정 및 5개 과업과 최신 CHAR/ENTRY 병행 결과를 보존한 상태로 모든 필수 검수 후 master 병합·정식 Pages 공개 검수까지 마감. 실제 미확인/실패는 미완료. 사용자 승인 대기 없이 본 범위까지 구현하되 새 밸런스 벡터나 다른 인물 전체 제작의 추가 위임을 추정하지 않는다.
+HPX는 물리 state·형상 조회·실제 공격 사건·접촉 영수증을 소유한다. 캐릭터 제작은 GLB·리그·포즈·발·IK·소켓 및 모델의 형상 원천을 소유한다. 모델별 geometry metadata는 공통 compiler/validator를 거쳐 사용한다. 기존 실제 피격 너비를 줄이지 않고 휘겸 발·하체의 유효 명중을 검사한다. 충돌 형상과 표현 포즈를 따로 검증하며 모델 변경이 물리 누락이나 추가 공격을 일으키지 않게 한다.
 
-### 14.6 M4 최신 보완 — 방어 반응 차등화 및 혼행 J 하향 (v1.3)
+### 14.6 형기혼과 주박
 
-- 최신 사용자 결정은 [Parameter v1 §11](WORLD_3D_HPX_PARAMETERS_V1.ko.md)이다. 기존 §14 M4의 normalized A·effective D·내적 C, 피해용 clamp/affinity, HPX 공격성 J에 내적 1회 적용, 실제 hit snapshot, corpse/phase/stopper/차폐 분리, 일반 물리 접촉에 C 미적용은 모두 유지한다. **기존 몬스터 D 수치 보존과 이전 O 계열 J0 유지에 관한 지시만 대체**한다. A 구성비, 피해 공식, 다른 물리 파라미터 및 성장/장비 공식은 변경하지 않는다.
-- 방어 D의 계열 예시 형(1,.7,.4), 기(.8,1,.6), 혼(.25,.4,1.1), 실제 종류별 구체적인 표는 §11.1. 일반 형 몬스터의 혼 반응은 소단 피해가 지나치게 약하지 않도록 대체로 .45~.60. 초반 소단 합류 전의 Act1 기존 혼령 형 저항 완화는 의도된 명시 override로 새 값 적용. 실제 혼령/형/기 혼합 전투의 피해와 공략 선택이 차별화되어야 한다. 피해에 반영되는 D와 impulse의 D는 동일 실제 hit snapshot. 기존 아군/중립/더미의 D, 고유 boss/phase/상태/장비 보호 계약 보존.
-- 단순 MONSTER_EXISTENCE 표 변경으로 끝내지 말 것. 기존 act1-roster.js의 ghost/shade/lantern override, act2.js의 configureEnemy와 echo possession, world.js act3Fiend의 human override, old migrateAirborneBalance와 저장/동적 생성의 방어값 주입을 전수 조사. 적군 human과 기존 아군 human 분리 resolve. 실제 적 identity/profile이 allegiance 전환 때문에 바뀌지 않도록 하며, 필요 시 기존 저장의 생성된 기본 D만 versioned migrate. 명시 custom override, 실제 상태 delta, 보스 기믹을 보존. 현재 실제 생존 actor의 effective D를 검사하고 중복 데이터/구판 수치 주입 및 obsolete migration을 제거 또는 경계에 격리한다.
-- 소단 혼행/실제 혼령 소환 공격의 J0는 §11.2로 하향, 주박 O06~O10/해당 실제 legacy charm 및 OP01 잔부 공격은 **J=0**으로 명시. 부적 무충격은 주박 전달체의 물리적 성질에 따른 정당한 event profile이며 직업 전체의 임의 무충격 예외가 아니다. 부적의 damage/현형/섭혼/지박/저주/패시브 동작 및 형기혼 피해 계산 유지. 혼령탄·투과령·황천창 등 실제 혼행의 J는 새 공통 내적 적용. 적군 혼령의 공격 base 및 다른 캐릭터 J0는 기존 §10/HPX-R2 수치 유지.
-- v1.3의 목표는 강한 혼행이 혼형에게 충분한 약 2m, 형형에게 약 .2~.3m의 밀림을 만드는 것. §11의 실제 질량·마찰·A/D 기준, O04 강한 수평 근접 명중(경지1/8)과 O01 기본기를 구분한다. 모든 공격·모든 거리/재질/랭크에 동일 거리 강제 금지. J를 낮추면서 모든 O01을 2m로 만들 수 없는 수학적 제한과 실제 능동 회복/비행/거리 감쇠를 보고. 같은 기본 D에 대해 피해/impulse가 일관되고 소단의 일반 몬스터 상대 성능이 지나치게 저하되지 않는지 01~10 및 대표 후기 막/허공터 실전 시험. 필요 시 사용자 승인 범위의 D/J0만 근거 있게 미세조정, 결과 기록. 방어 수치 변경에 따른 정상 피해 차이는 의도된 변화이므로 기존 동일 damage regression은 neutral D/동일 D fixture 및 변경되지 않은 수식의 parity로 대체. 전체 기존 base damage/HP/armor/난이도/경지 체계 재밸런싱 금지.
-- 기존 §14.5 M1~M4 완료에 M5 및 v1.3 데이터/실제 damage+J 검수를 더한다. 현재 최신 원격 및 별도 HPX-R2/CHAR 진행 상태를 재확인하며 기존 구현이 있으면 이어서 수정. 과거 v1.2 숫자와 새 숫자가 runtime에서 중복 적용되면 실패. 실제 3D 공격/몹 종류/방어 override의 테스트 결과를 HPX 보고서에 기록.
+피해와 충격량은 피격 직전의 같은 normalized A와 effective D를 사용한다. 형·기·혼 계열의 차등 저항과 저장/소환의 identity·override는 [물성표](WORLD_3D_HPX_PARAMETERS_V1.ko.md)의 종류별 수치에 따른다. 보스 기믹과 아군·중립의 보호를 유지한다. 적군 human과 아군 human을 구별한다. 진영 전환은 원래 저항을 임의로 바꾸지 않는다.
+
+혼령탄·투과령·황천창·실제 소환 공격에는 사건별 양의 J를 사용한다. O06~10·동급 legacy charm·OP01은 실제 피해가 있어도 전달 J=0이다. 피해 수치와 부착/저주는 각자의 사건으로 남는다. 강한 혼행의 혼형 약 2m, 형형 .2~.3m 목표는 대표 최대 수평 전달 기준이다. 8경지 O04에서 자세 회복을 포함한 실측은 혼형 1.606m 및 형형 .250m였다. 일괄 거리 고정, 질량·그립 조작, 피해 D 별도 재정의는 금지한다.
 
 ### 14.7 M5 [P1] — 부적의 실제 접촉 부착 및 잔부 시각화
 

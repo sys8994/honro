@@ -1,6 +1,8 @@
 # HONRO — 진입·주막 연출 및 UI 마감 (ENTRY-POLISH)
 
-2026-12-04 KST 사용자 운영판 직접 플레이 후 추가 수정 위임. 검토 기준 master `2aa13eafafbca783af8d688071d97cc1652ee6b7`(구현/배포 기준 `b0263e29`). 착수 시 최신 master 및 로컬 미커밋/다른 세션 변경을 확인한다. 기존 [통합 P0 계획](WORLD_3D_DSS_TAVERN_P0_RECOVERY_PLAN.ko.md), [결과](WORLD_3D_DSS_TAVERN_P0_RECOVERY_REPORT.ko.md), [DSS](WORLD_3D_DYNAMIC_STILL_SCENE_PLAN.ko.md), [주막 V2](WORLD_3D_ACT1_TAVERN_DEPARTURE_V2_PLAN.ko.md), [UI-TYPE](WORLD_3D_UI_TYPOGRAPHY_PLAN.ko.md)의 상충하는 규격만 이번 사용자 요구로 대체. 이 문서의 §1~10 전부가 신규 구현 대상이다. 기존 정상 상판 횡단(ENTRY-10의 교량 결함은 재개방)·카메라·저장·CTE 편집기·DSS T1 복원 경관 및 74.69m V3 동선·혼매듭 정지·대사·전술 인계, 최신 캐릭터 모델과 병행 변경을 보존한다. HUD 전면 미술/조작/레이아웃 개편, 오프닝 스틸컷 자체 교체는 별도 후속이며 이번 범위가 아니다.
+> 이 실행계획은 12월 4일 당시의 사용자 결정과 검수 항목이다. 현재 [타이틀](WORLD_3D_DYNAMIC_STILL_SCENE_PLAN.ko.md), [01 주막](WORLD_3D_ACT1_TAVERN_DEPARTURE_V4_PLAN.ko.md), [UI](WORLD_3D_UI3B_DESIGN_PLAN.ko.md), [HPX 교량](WORLD_3D_HPX_PLAN.ko.md)가 유효 조항을 소유한다.
+
+2026-12-04 KST 사용자 운영판 직접 플레이 후 추가 수정 위임. 검토 기준 master `2aa13eafafbca783af8d688071d97cc1652ee6b7`(구현/배포 기준 `b0263e29`). 착수 시 최신 master 및 로컬 미커밋/다른 세션 변경을 확인한다. 기존 [통합 P0 계획](WORLD_3D_DSS_TAVERN_P0_RECOVERY_PLAN.ko.md), [결과](WORLD_3D_DSS_TAVERN_P0_RECOVERY_REPORT.ko.md), [DSS](WORLD_3D_DYNAMIC_STILL_SCENE_PLAN.ko.md), [주막 V2](https://github.com/sys8994/honro/blob/dfe391b1da2ee1651ea3f74844f3c9b3a1d68acf/game/docs/topview/WORLD_3D_ACT1_TAVERN_DEPARTURE_V2_PLAN.ko.md), [UI-TYPE](WORLD_3D_UI_TYPOGRAPHY_PLAN.ko.md)의 상충하는 규격만 이번 사용자 요구로 대체. 이 문서의 §1~10 전부가 신규 구현 대상이다. 기존 정상 상판 횡단(ENTRY-10의 교량 결함은 재개방)·카메라·저장·CTE 편집기·DSS T1 복원 경관 및 74.69m V3 동선·혼매듭 정지·대사·전술 인계, 최신 캐릭터 모델과 병행 변경을 보존한다. HUD 전면 미술/조작/레이아웃 개편, 오프닝 스틸컷 자체 교체는 별도 후속이며 이번 범위가 아니다.
 
 검수 근거: 로컬 Radeon 780M Chrome D3D11에서 01 주막 출발 가로/세로 59.5/58.8fps, p95 16.8ms, 배웅 포함 35.17/35.52초. 정식 Pages 35.20초/59.4fps, 두 교량 실제 터치 왕복 및 카메라 재개 확인이 보고됐다. 이는 기존 보고서에 기록된 실측이며 이번 신규 검수에서 직접 재실행한 결과가 아니다. 실제 모바일 GPU/직접 음향 청취와 일부 후반 카메라 상태는 아직 미검수. 기존 정상 동작을 다시 전면 리워크하지 않는다.
 

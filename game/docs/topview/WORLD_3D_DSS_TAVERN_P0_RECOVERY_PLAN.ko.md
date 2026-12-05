@@ -1,8 +1,10 @@
 # HONRO — DSS·주막 출발·전투 카메라/지형·UI 통합 P0 재작업
 
+> 이 실행계획은 12월 4일 당시의 사용자 결정과 검수 항목이다. 현재 [타이틀](WORLD_3D_DYNAMIC_STILL_SCENE_PLAN.ko.md), [01 주막](WORLD_3D_ACT1_TAVERN_DEPARTURE_V4_PLAN.ko.md), [UI](WORLD_3D_UI3B_DESIGN_PLAN.ko.md), [CTE](WORLD_3D_CTE_PLAN.ko.md)가 유효 조항을 소유한다.
+
 2026-12-04 KST 사용자 직접 플레이 후 반려 및 신규 수정 위임. 기준 master `49c12432beb63326ab1bd1922fba0ca74b2dbb17` (착수 시 최신 확인). 기존 완료 보고와 합격 표시는 이번 결함의 종결 근거가 아니다. 아래 FIX-01~09 전부 구현·실제 검수 후 정식 배포. 사용자 발언의 확정 방향은 유지하며 수치/구체적인 조형은 초기 설계값으로 구분한다.
 
-이 문서는 [DSS-T2 정본](WORLD_3D_DYNAMIC_STILL_SCENE_PLAN.ko.md), [주막 V2 정본](WORLD_3D_ACT1_TAVERN_DEPARTURE_V2_PLAN.ko.md), [통합 수정 21항목](WORLD_3D_INTEGRATED_FIX_21_PLAN.ko.md)의 상충하는 부분을 대체하는 최신 실행 정본이다. 기존 저장·정식 실행·공용 자산·서사·미술 SOP·병행 작업 보호. 기존 DSS-T2 및 주막 V2 보고서는 역사 근거로 보존.
+이 문서는 [DSS-T2 정본](WORLD_3D_DYNAMIC_STILL_SCENE_PLAN.ko.md), [주막 V2 정본](https://github.com/sys8994/honro/blob/dfe391b1da2ee1651ea3f74844f3c9b3a1d68acf/game/docs/topview/WORLD_3D_ACT1_TAVERN_DEPARTURE_V2_PLAN.ko.md), [통합 수정 21항목](WORLD_3D_INTEGRATED_FIX_21_PLAN.ko.md)의 상충하는 부분을 대체하는 최신 실행 정본이다. 기존 저장·정식 실행·공용 자산·서사·미술 SOP·병행 작업 보호. 기존 DSS-T2 및 주막 V2 보고서는 역사 근거로 보존.
 
 ## FIX-01 — 메인 DSS 미술 원복, T2 기술 유지 (P0)
 
@@ -58,7 +60,7 @@
 
 ## FIX-08/09 — 설정 전체화면 라벨과 패널 이미지 UI 전수 마감 (P0)
 
-사용자 실측: 설정 > 화면의 전체화면 버튼은 존재하나 글자가 보이지 않음. 과거 이미지 패널 적용 보고에도 여전히 bare DOM이 다수. 기존 [주막 V2 §10 P1-01/02](WORLD_3D_ACT1_TAVERN_DEPARTURE_V2_PLAN.ko.md)와 [21항목 02/17](WORLD_3D_INTEGRATED_FIX_21_PLAN.ko.md)의 인벤토리/원화/패널 규격을 재적용하고 모든 잔존 누락을 수정한다.
+사용자 실측: 설정 > 화면의 전체화면 버튼은 존재하나 글자가 보이지 않음. 과거 이미지 패널 적용 보고에도 여전히 bare DOM이 다수. 기존 [주막 V2 §10 P1-01/02](https://github.com/sys8994/honro/blob/dfe391b1da2ee1651ea3f74844f3c9b3a1d68acf/game/docs/topview/WORLD_3D_ACT1_TAVERN_DEPARTURE_V2_PLAN.ko.md)와 [21항목 02/17](WORLD_3D_INTEGRATED_FIX_21_PLAN.ko.md)의 인벤토리/원화/패널 규격을 재적용하고 모든 잔존 누락을 수정한다.
 - 전체화면의 실제 DOM/label, computed color/background/opacity, inheritance/hidden/clip/overflow/z-index/asset/폰트·레이아웃 충돌을 브라우저에서 확인하고 원인 수정. 활성/비활성/지원하지 않는 환경·진입/해제 양방향 상태에서 글자와 버튼 경계/의미가 명확해야 한다. 모바일 브라우저 전체화면 미지원은 정확히 안내; 클릭만 되는 invisible control 금지.
 - 모든 실제 접근 가능한 UI 표 작성: 타이틀/설정 root와 모든 하위(플레이, 규칙, 조준, 전투 시점, 안내, 화면, 소리, 기록, 디버그), pause/확인·취소/저장·복구/오류/로딩 모달, 여정첩, 휴식/정비/수련/기예/장비 및 모든 캐릭터·탭·슬롯·상세/비교·장착 상태, 허공터, 인게임 정보/도움/결과·보상·A/B 대사, 기존 이미지 적용 대상 HUD 요소. 생성된 markup/runtime owner·CSS·이미지 자산 연결과 실제 화면을 대조. 패널 이미지 미적용/일부 적용/깨진 이미지/색 대비/텍스트 잘림·겹침/누락 상태/가로세로 레이아웃/클릭 영역을 전수 조사. 누락 항목 하나도 생략하지 않고 수정.
 - 기존 승인된 공용 원화 및 재질/조형(예: `topview/panel-art.css`, `topview/assets/source/ui3b/`)을 우선 사용. 필요한 조각만 적절하게 추가. 실제 이미지 기반 패널/프레임/버튼 시각 언어로 통일하고 빈 DOM 카드/색칠한 사각형/얇은 외곽선만 추가하는 대체 금지. 동적 텍스트·아이콘·입력·접근성/포커스는 기존 의미 있는 DOM 사용 가능; 의도된 월드 HUD/타이틀 미니멀 버튼과 모든 UI를 통이미지로 굽는 것은 금지. 고정 배치·크기, 명조/기존 타이포 규격, 접근 가능한 터치 영역 및 상태 대비, 스크롤/안전 영역 유지. 기존 기능/정상 로직 보존.

@@ -85,23 +85,9 @@ python -m http.server 39252
 
 공용 Three.js 진입 모듈을 수정한 경우 `npm --prefix topview/characters ci` 뒤 `npm --prefix topview/characters run build:world`로 브라우저 번들을 재생성한다. 지형의 36° 이내 노멀 보간에는 이 번들의 기존 Three.js 유틸리티를 사용한다.
 
-### 연목의 Minor Elevation 저작 (M3.3)
+### 연목과 현행 지형 원천
 
-1. `editable/terrain/yeonmok.tmj`의 `MinorElevation` 객체 레이어에 정수 `seed`를 둔다. 동일한 시드에 실제 XY의 1.6m 격자와 Major 층별 독립 높이장이 재생성된다. 큰 변주는 약 0.20m·6.4–8.8m, 작은 변주는 0.07m·2.8–3.5m다. 같은 층의 길은 굴곡을 줄이고 최대 6.5cm 낮추며, 호안 접근은 변화 폭을 줄이고 최대 9cm 낮춘다. 수륙 경계, 통행 연결부와 구조물 기초에는 기존 높이를 고정하고 바깥으로 완만하게 전이한다.
-2. Major 레이어를 켠 상태로 해당 층 내부에 점 또는 영역을 놓는다. 지도 메뉴 **혼로 · 선택한 미세 고도 지정**에서 `point`로 가까운 격자점을 고정하고 `flat`으로 영역의 표본 높이를 고정한다. `offset`은 지정한 양을 더한다. `smooth`는 작은 굴곡을 줄인다. `generate`와 `strength`는 지역 자동 굴곡의 세기를 조정한다. 높이는 -5~5의 정수이며 한 단위는 0.05m다. 레이어 표시로 편집 대상으로 지정한 점과 영역을 확인한다. 보호된 접점과 충돌하거나 인접 격자의 최대 0.15m를 넘겨 양립할 수 없는 고정값은 검사에서 거부한다. 오류에 붙은 Tiled 객체 이름에서 원본을 고친다.
-3. 렌더와 물리 지면은 같은 XY 삼각형을 각 재질 경계에서 잘라 생성한다. 클립 정점은 같은 평면에서 보간한다. 매끄러운 표시 노멀과 물리 접촉 면의 법선은 각각 셰이딩과 시뮬레이션을 담당한다. 절벽은 격자·대각선이 경계를 지나는 위치에서 높은 층과 낮은 층을 각각 샘플링한다. 공유 단면의 실제 높이는 `low + t * (high - low)`다. 계단·경사로·교량은 원래 접속 높이를 유지한다.
-4. 52px atlas 보정과 Major/Connector ID는 수평 정변환·역변환에 사용한다. 배우, 발사 소켓, 무기 피킹과 발점은 물리 지표를 공유한다. 나무와 큰 바위는 기존 회전과 원점을 유지하며 같은 면에 접지한다. 작은 비충돌 관목은 국소 법선을 따른다. 별도 미술 통합에서 자산 원점이나 지표 재분할을 바꿀 때 이 계약을 유지한다.
-5. `data/yeonmok-world3d-hybrid.json`은 신규 입장과 명시적 재도전에 사용한다. 진행 중인 M3.2/그 이전 연목 저장은 보존된 `data/yeonmok-world3d.json`을 사용한다. Hybrid의 지형 판본은 `tvElevationRevision`으로 전투에 함께 고정한다. 새 저작에서 이 판본을 교체할 때 진행 중인 이전 Hybrid 전투가 필요로 하는 실제 패킷과 식별자를 먼저 보존해야 한다.
-
-```sh
-python topview/authoring/compile.py topview/editable/terrain/yeonmok.tmj
-python topview/authoring/bake_contract.py
-python topview/tests/test_world3d_elevation.py
-node --test topview/tests/world3d-elevation.test.mjs
-python topview/tests/m33_save.py --base http://127.0.0.1:39252/ --out /tmp/yeonmok-elevation-save
-```
-
-미세 고도 단독 수정은 기존 XY 전술 지형이나 이미지 bake를 갱신할 필요가 없다. Tiled 검사는 임시 저장한 실제 TMJ를 컴파일한다. 위 명령은 국소 편집, 보호 면 충돌, 같은 시드의 재현과 기존 층의 무굴곡 호환을 확인한다. 브라우저에서는 대표 연결로와 실제 회전·조준·발사 및 2장 연결을 따라간다. [실행 결과와 증거](WORLD_3D_STATUS.ko.md#m33--연목-hybrid-terrain-elevation)
+연목의 정식 전장·휴식터는 [CTE와 맵에디터](WORLD_3D_CTE_PLAN.ko.md)의 HMAP·campaign 원천을 공유한다. 새 장의 표면과 물길은 같은 공통 생성/편집/컴파일 과정으로 저작한다. HTE의 Tiled 원천과 `yeonmok-world3d-hybrid.json`은 구형 저작 및 기예 시연의 입력으로 남는다. 과거 신규 입장과 M3.2 전투 재개에 사용한 빌드 명령은 [HTE 원문](https://github.com/sys8994/honro/blob/dfe391b1da2ee1651ea3f74844f3c9b3a1d68acf/game/docs/topview/WORLD_3D_PRODUCTION_SOP.ko.md)에서 확인할 수 있다. 정식 지도 변경은 CTE 편집·지형·저장 검사와 실제 런타임을 사용한다.
 
 ### 폭포를 사용하는 장
 

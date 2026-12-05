@@ -1,6 +1,6 @@
 # HONRO 장기 사운드 디자인 노트 — 혼의 세계를 소리로 저작한다
 
-2026-12-04 KST · **기획 노트, 전 막 구현 승인 아님.** 이번 코덱스 세션의 실행 정본은 [주막 V2 + P1](WORLD_3D_ACT1_TAVERN_DEPARTURE_V2_PLAN.ko.md) §5 및 TV2-06/07/12. 실제 신규 환경음 제작/활성은 1막 1장에 한정; 공통 footstep과 1장에 필요한 재사용 가능한 최소 profile 기반만 현재 구현한다. 1막 2~10장·2막 이후의 환경음 emitter/물/발소리 소재 분화/리버브/묵종/의식 음향은 향후 별도 위임을 기다리는 설계 후보. BGM 자체의 작곡/교체도 범위 밖.
+[01 주막·출정](WORLD_3D_ACT1_TAVERN_DEPARTURE_V4_PLAN.ko.md)의 구간별 믹스와 공통 발소리는 01에서 적용한다. 1막 2~10장 및 2막 이후의 위치 기반 emitter·수계·풋스텝 재질 분화·잔향·묵종·의식 음향은 이 문서의 후속 설계다. BGM 작곡·교체는 별도 작업이다.
 
 ## 1. 음향은 BGM과 동등한 연출 요소
 
@@ -79,4 +79,4 @@ music / ambience / local / action SFX / UI 및 서사 cue 역할의 gain과 우�
 - [Darkwood – 개발자 글, PlayStation Blog](https://blog.playstation.com/archive/2019/05/01/darkwood-is-a-ps4-survival-horror-that-favours-creepy-atmosphere-over-cheap-jump-scares/): 탑뷰에서 소리/음악과 조명·시야로 미스터리와 밀도 구축, jumpscare 지양. [개발자 인터뷰](https://surrealandcreepy.wordpress.com/2020/03/01/what-is-lurking-in-the-mysterious-woods-interview-with-acid-wizard-studio-the-creators-of-darkwood/)의 정적·미지의 공포 방향. 연목의 안전→정적→자연의 불길함에 적용.
 - [Hellblade II – Xbox Wire 인터뷰](https://news.xbox.com/en-us/2024/05/17/hellblade-2-audio-design-is-like-nothing-youve-ever-heard/): 방향감과 공간 감각 자체가 정서와 장소를 형성하는 사례. 무명사/하늘우물은 복제 아닌 제한적 공간 음향 문법 참고. 헤드폰 전용 장치나 full binaural pipeline을 혼로에 그대로 도입할 필요 없음.
 - [MDN Web Audio API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API), [PannerNode](https://developer.mozilla.org/en-US/docs/Web/API/PannerNode/PannerNode), [ConvolverNode](https://developer.mozilla.org/en-US/docs/Web/API/ConvolverNode), [AudioParam](https://developer.mozilla.org/en-US/docs/Web/API/AudioParam): browser-native graph, 위치·gain scheduling 및 convolution. 기존 엔진에서 최소 확장할 기술적 근거.
-- 1장 음원 후보와 권리 확인은 [현재 실행 정본](WORLD_3D_ACT1_TAVERN_DEPARTURE_V2_PLAN.ko.md) §5.3. 위 게임/기술 자료의 공개 설명을 검토한 상태이며 실제 게임 원본 소리/음원을 직접 청취·취득한 검수는 아님. 이후 작업 시 실제 환경별 청취·비교를 수행한다.
+- 1장 음원 후보와 권리 확인은 [음원 후보 및 원출처 기록](https://github.com/sys8994/honro/blob/dfe391b1da2ee1651ea3f74844f3c9b3a1d68acf/game/docs/topview/WORLD_3D_ACT1_TAVERN_DEPARTURE_V2_PLAN.ko.md#53-추가-음원-후보와-레퍼런스). 위 게임/기술 자료의 공개 설명을 검토한 상태이며 실제 게임 원본 소리/음원을 직접 청취·취득한 검수는 아님. 이후 작업 시 실제 환경별 청취·비교를 수행한다.
