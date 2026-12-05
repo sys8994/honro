@@ -102,6 +102,11 @@ def failure_diagnostics(page, events, responses, attempt):
           screen: window.HonroApp?.screen,
           dss: document.querySelector('.title-dss')?.dataset.dssState,
           distance: window.HonroApp?.ui2Rest?.renderer?.stats()?.distance,
+          departure: (() => {
+            const s = window.HonroApp?.ui2Rest?.renderer?.stats();
+            return s && {frames:s.frames,quality:s.drawQuality,elapsed:s.frame?.elapsed,
+              frameMs:s.frame?.frameMs,timelineStepMs:s.frame?.timelineStepMs,beats:s.frame?.beats};
+          })(),
           notice: document.querySelector('#notice:not([hidden])')?.textContent,
           marks: performance.getEntriesByType('mark').map(x=>[x.name,Math.round(x.startTime)])
         })""")
