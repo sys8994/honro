@@ -13,7 +13,6 @@ import {traceWaterfall} from '../src/cte/waterfalls.mjs';
 import {CTE_ACTORS,cteActor} from '../src/cte/editor-actors.mjs';
 import {mountLocal} from '../src/cte/mount.mjs';
 import {dssScenery,titleScene,titleSceneSource} from '../src/dss-scenes.mjs';
-import actOneMaps from './act1/index.mjs?v=2';
 import {objectGizmo,dragObject} from './object-transform.mjs';
 import {connectorEnd, connectorPlacementIssue, fitStructure} from './structure-fit.mjs';
 import {DEFAULT_CELL_METERS,newMapContent,syncNewMapForm,makeNewMap,mapDimensions,readMetricGrid} from './map-size-dialog.mjs';
@@ -2040,9 +2039,13 @@ async function openMap(forceImport=false) {
   mapFile.click();
 }
 function openAct1() {
-  const maps=[...actOneMaps,{id:'act1-01-source',stage:1,title:'연목 고갯길 · 정식 원천',
-    source:new URL('../editable/cte/act1-01/final.hmap.json',import.meta.url)},
-    {id:titleScene.id,title:'혼이 머무는 나루',source:titleSceneSource}];
+  const titles=['연목 고갯길','강 건너 상여길','서낭나루','문 밖에 남은 사람들',
+    '폭포 틈의 한 발','끊어진 나무다리','돌당골','돌아오는 빈 상여','바람 없는 마당','소단 — 놓지 못한 밤'];
+  const maps=titles.map((title,i)=>{
+    const stage=i+1,id=`act1-${String(stage).padStart(2,'0')}`;
+    return {id,stage,title,source:new URL(`../editable/cte/${id}/final.hmap.json`,import.meta.url)};
+  });
+  maps.push({id:titleScene.id,title:'혼이 머무는 나루',source:titleSceneSource});
   const choices=maps.map(({id,stage,title})=>[id,stage?`${stage}장 · ${title}`:`연출 지도 · ${title}`]);
   showDialog('1막 지도 열기',menuSelect('act1Map','장',choices,choices[0][0])+
     '<p>F5로 전장을 시험하거나 연출 지도의 실제 타이틀 구도를 미리 봅니다.</p>'+
@@ -2062,9 +2065,7 @@ function openAct1() {
   },'사본 열기');
 }
 async function loadAct1(entry,output) {
-  const url=entry.source??new URL('./act1/'+entry.file,import.meta.url);
-  if(entry.editorRevision)url.searchParams.set('v',entry.editorRevision);
-  const response=await fetch(url);
+  const response=await fetch(entry.source,{cache:'no-cache'});
   if(!response.ok)throw Error(`${entry.title} 지도를 불러오지 못했습니다.`);
   const raw=await response.text();
   if(!dialog.open||!output.isConnected)return;
