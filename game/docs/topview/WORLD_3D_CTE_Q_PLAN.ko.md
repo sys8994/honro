@@ -1,5 +1,7 @@
 # HONRO CTE-Q — 곡률 기반 연속 지형 품질 및 물리 표면 개선
 
+> **2026-12-05 최신 사용자 제보:** 정식 HPX-R 배포 후 01 다리 인근 경사면에서 지표 관통·심연 추락사가 발생했다. [HPX-R2 §13 R2-01](WORLD_3D_HPX_PLAN.ko.md#13-hpx-r2--지표-관통-긴급-수정-및-조작밸런스사망-방향-보완)과 아래 §8을 P0 Critical로 적용. 기존 CTE-Q 품질/구조물/실체 장식물 구현은 유지하고 실제 collision 오류를 수정한다. 기존 §7 및 첫 브랜치 설명은 구현 이력이다.
+
 > **2026-12-05 후속 사용자 결정:** 기존 Q1~3 구현을 계승하고 [HPX-R §12](WORLD_3D_HPX_PLAN.ko.md#12-hpx-r--독립-검토-후-p0p1-전부-보완-2026-12-05-사용자-승인)와 아래 **§7**을 함께 완료한다. 나무·바위 등 실체 장식물은 이제 지형과 같은 이동 및 포격 충돌 대상이다. 이전 PERF-VEG의 pine projectile=false 유지 규칙과 상충하는 경우 본 결정이 우선한다. 첫 작업 브랜치는 미병합이며 실제 성과를 보존하여 보완한다.
 
 2026-12-05 KST · 최초 설계 및 후속 보완 실행 정본. [CTE 총괄](WORLD_3D_CTE_PLAN.ko.md) · [MAP-DRAFT](WORLD_3D_MAP_DRAFT_PLAN.ko.md) · [HPX 통합 물리](WORLD_3D_HPX_PLAN.ko.md) · [HPX 물성 v1](WORLD_3D_HPX_PARAMETERS_V1.ko.md).
@@ -71,3 +73,9 @@ CTE-Q → HPX-1 → HPX-2 → HPX-3 순서로 한 위임에서 진행한다. 이
 - 기존 Q1~3 성과(정점 공유, 곡률 보간/적응 분할, 원천 셀+Z 범위 탐색)는 유지. 보고된 01/03/05/08의 최종 ground tris 58,928/57,087/37,149/56,869 및 실제 GPU 화면 갱신 p95 약 18ms는 기준 표본. CPU render 증가와 gzip 1.5~2배, 에디터 입력 지연 증가의 부하를 대표 실제 전투에서 함께 측정하고 필요한 병목만 수정한다.
 - `terrain-surface.mjs`가 35° 보행 분류 보존 때문에 셀을 원본으로 되돌리는 정책은 저작상의 필수 동선/구조·의도적 cliff/water/건물 기초 보호와 분리한다. HPX actual physics의 마찰 기반 캐릭터별 한계를 고정 35°로 강제하지 말 것. AI 경로에서도 실제 material/grip 및 safety cost 사용. 기존 지도 보존에 필요한 국소 protected slope/route는 명시 데이터로 유지, 불필요한 35° hardcoded rollback 의존성 정리. CTE 일반 곡면에서 HPX contact continuity/normal 사용/충돌 에너지의 seam artifact 검수(R1/R3). 추가 저작 grid 축소 금지.
 - 빠진 검수: 동일 장·카메라·시간대·재질의 원래 지표 및 현재 결과, 근접·AIM-3D·clay(normal 확인) 화면, 실제 걸음/경사/낙하/피격/물길/bridge support, 정식 01 출정·05 폭포 의식·08 상여 연속 미션, 편집기 height brush/undo/실제 저장/재열기/F5 및 packet revision. 사용자 요구의 자연스러운 지형/절벽 대비로 직접 판정. 기존 배치 및 Q2 성과보다 후퇴 금지. 의미 있는 필요 최소 검수만 실행하고 HPX-R9의 성능 시험과 통합. 보고서는 WORLD_3D_CTE_Q_REPORT.ko.md에 §7.1/7.2 실제 근거 및 결과/미확인 사항을 반영. master/정식 배포는 HPX-R 전체와 통합하여 마감.
+
+## 8. HPX-R2 지표 관통·교량 주변 P0 회귀 검수
+
+- 정식 플레이 제보가 이전 교량 정상 횡단 검수보다 우선한다. HPX 정본 §13 R2-01의 실제 소스 기반 독립 fixture는 구멍 없는 0.4m 삼각면에서도 tick 14의 접촉 보정 후 −2.50mm 침투→tick 59 −12.77m 추락을 재현했다. 실제 01 위치는 아직 미확인. 실제 원천/packet geometry의 connected fan/triangle seam/winding 및 bridgeEntrance의 진입·이탈/높이 경계를 함께 조사한다. 단순히 지도 구멍이라고 단정하지 않는다.
+- 두 교량과 주변 연속 사면을 실제 packet의 support·교두보·연결 patch 기반으로 스캔한다. 상·하판, 낮은 구렁, 삼각면 경계, 경사 normal 변화, 고체 소품 인접부에서 다양한 방향의 정상 보행/정지/점프/넉백을 검증하고 최초 signed clearance 위반의 XYZ·surfaceId·triangleId·normal·TOI를 기록. 실제 일반 플레이에서도 확인. 지표 위에서 시작하여 지형 내부로 통과한 경우와 정당한 cliff/void/교량 아래 진입을 구분. 이전 pose/연결 fan/실제 기하를 근거로 재접촉, highest-support snap·허용오차 일괄 증가·가상 바닥/절벽 벽 추가 금지.
+- 기존 약 1m 저작 grid, CTE-Q curve/index/normal, 렌더/물리 공통 표면, 실제 나무·바위 solid hull, 수계/절벽/교량 아래 공간 보존. 필수 geometry/source 수정이 발견된 경우만 국소 수정 및 packet 정식 재빌드/저장·에디터 회귀; 지도 재제작이나 보간 파라미터 변경으로 HPX의 solver 결함을 숨기지 않는다. 정식 01 두 교량 상판 왕복/하부 headroom 및 05 물길/08 상여 대표 회귀, 관련 전체 packet invariant 확인. 보고서에 수정 전후 fixture, 실제 탐색 범위 및 결과, 불가피한 한계를 기록하고 HPX-R2와 함께 병합·배포 검수한다.
