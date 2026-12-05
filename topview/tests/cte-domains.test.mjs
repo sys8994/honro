@@ -82,15 +82,15 @@ test('walking, body flight and new summons stop at Play Bounds while shots hit p
   assert.ok(space.boundary(a,b,0));
   assert.equal(space.boundary(a,b,0,true),null);
   class Base {
-    constructor(){this.b={projectiles:[],zones:[]};}
+    constructor(){this.b={units:[],projectiles:[],zones:[]};}
     createZone(p,kind){this.b.zones.push({kind,at:p.xyz});}
   }
   const engine=new (withWorldCombat(Base,{},space,world))();
   assert.equal(engine.simulationStep,1/30);
   const cast=(x,z)=>({xyz:{x,y:7,z}});
   const body=engine.bodyFlightCollision({r:.25*world.scale},cast(12,1.4),cast(14,1.4));
-  assert.equal(body.worldSurface.kind,'play-boundary');
-  assert.equal(body.xyz.x,12.75);
+  assert.equal(body.worldSurface.kind,'boundary'); // HPX boundary receipt.
+  assert.equal(body.xyz.x,12.77); // The HPX actor hull radius is .23m.
   assert.equal(engine.summonGround(cast(14,1.4),.25*world.scale,true),null);
   assert.equal(engine.summonGround(cast(14,.1),.25*world.scale,false),null);
   assert.ok(engine.summonGround(cast(12,1.4),.25*world.scale,true));
