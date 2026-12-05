@@ -889,7 +889,7 @@ mount는 새 빈 allied-roster를 만들지만 App.allySig가 남아 같은 ID/�
 
 # P0 수동 카메라 뒤 자기 캐릭터 이동 추적 복구 — 2026-10-23
 
-0b96의 별도 s.manual 잠금이 이동/점프/선택의 scene.manual=false를 다음 render마다 덮어썼다. 실제 일반1장 미니맵 뒤 이동에서 PC/모바일 모두 카메라 delta0·캐릭터 화면 이탈로 재현했다. 공통 resume으로 정상 조작/다음 자기 턴의 두 잠금을 함께 해제하고, held pointer·같은 공격 후속타/피해 수동은 유지한다. Engine/피해/안내/승인14장/대사는 원문 보존. [수정 전후 원본 화면·검수 범위](camera-player-control-20261023/README.md). master/Pages는 부모 담당이다.
+0b96의 별도 s.manual 잠금이 이동/점프/선택의 scene.manual=false를 다음 render마다 덮어썼다. 실제 일반1장 미니맵 뒤 이동에서 PC/모바일 모두 카메라 delta0·캐릭터 화면 이탈로 재현했다. 공통 resume으로 정상 조작/다음 자기 턴의 두 잠금을 함께 해제하고, held pointer·같은 공격 후속타/피해 수동은 유지한다. Engine/피해/안내/승인14장/대사는 원문 보존. [수정 전후 원본 화면·검수 범위](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/game/docs/camera-player-control-20261023/README.md). master/Pages는 부모 담당이다.
 
 # 실제 공격 시작의 자동 카메라 복귀 — 2026-10-23
 

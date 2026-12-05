@@ -1,6 +1,8 @@
 # 실제 공격 경계의 전투 카메라 복귀 — 2026-10-23
 
-> 후속 P0: 이 보고서의 “다음 실제 공격만” 해제 정책은 기존 이동/점프/선택 복귀를 막았다. [실제 화면 재현과 최소 보완](../camera-player-control-20261023/README.md)이 정상 조작·다음 자기 턴의 공통 복귀도 추가한다. 아래 측정은 당시 0b96 후보의 역사 기록이다.
+당시 소스·관측·승인 배경의 역사 기록이다. 현재 렌즈·복귀·가림 규격은 [카메라 정본](../CAMERA_BOUNDS.md)에 통합했다. 아래 구판 실행 명령·픽셀 배율·착수/배포 보류는 현행 지시가 아니다.
+
+> 후속 P0: 이 보고서의 “다음 실제 공격만” 해제 정책은 기존 이동/점프/선택 복귀를 막았다. [실제 화면 재현과 최소 보완](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/game/docs/camera-player-control-20261023/README.md)이 정상 조작·다음 자기 턴의 공통 복귀도 추가한다. 아래 측정은 당시 0b96 후보의 역사 기록이다.
 
 [997c4fc8 조사](../attack-camera-state-20261023/README.md)의 원인을 수정했다. 최초 공개 기준9f7a6273 위의 카메라 구현을, 부모가 master에 반영한 **a3c99e33ec8c7a2c050bf71866a077bbc2cbd9ee 피해 편차/오사격**과 통합하고, 부모가 승인·master 반영한 **c2386b737ee28ff1badbfe915a850b4c0e8d1660의14장 천장/revision14:1** 및 검토된 **84974b67c3c0b4292f3f1cf952572694bf4401f6의 실제 편차 안내 UI**도 합쳤다. master/Pages 최종 배포는 부모 담당이다.
 
@@ -106,3 +108,5 @@ c238의 `campaign.json`, stage14 author recipe, map revision module은 바이트
 최종 entry는 `web/entries/game.45735d9d5b7b034f.js`, direct Playtest는 `web/entries/game.90d6efe576eb2ab9.html?embedded=1`이다. 이 폴더의 after/live PNG·JSON은 모두 이 최종 빌드에서 다시 수집했으며 before 조사 증거997c와 구분한다. 캡처 당시 HEAD는 통합 중의 e818이고 UI 소스는 merge working tree에 있었으므로 JSON의 `sourceHeadAtRun`만으로 최종 번들을 대신 식별하지 않는다. `buildProvenance`와 manifest 해시를 함께 사용한다.
 
 정확한 entry/소스 해시·검사 결과·보존 비교는 [verification.json](verification.json)에 기록한다. master/Pages에 쓰지 않았으며 최종 병합·발행·공개 실행 확인은 부모가 담당한다.
+
+P0 이동 복귀 보완의 당시 검수: PC20/터치20(일반1장34·추가 roster 선택6), frame fixture36. 미니맵 뒤 이동 시 카메라 정지/배우 화면 밖을 기준에서 재현하고 두 manual/복귀권 공통 resume로 해결했다. 원문·원래 before/after·실기 한계는 고정 [44424의 이동 보완](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/game/docs/camera-player-control-20261023/README.md)에서 복구한다.

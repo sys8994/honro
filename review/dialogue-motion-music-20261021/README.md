@@ -1,5 +1,7 @@
 # 대사 카메라 이동·9/10장 음악 검수
 
+당시 소스·관측·승인 배경의 역사 기록이다. 현재 렌즈·복귀·가림 규격은 [카메라 정본](../../game/docs/CAMERA_BOUNDS.md)에 통합했다. 아래 구판 실행 명령·픽셀 배율·착수/배포 보류는 현행 지시가 아니다.
+
 최신 통합: [조이스틱 master 호환 검수](integration/README.md). 소스 `3e97e1df6fb3985a98fb4442c40d4894d7aa4c8a`, master `bafc275c…` 보존, 원본 compositor115프레임 재확인. 아래 최초 집중 검수의 출처도 그대로 남겼다.
 
 기준 master `27efe8ebdab24e147494196a515641e0629e4656`, 런타임 `df588060967274224bf7ae35a446e42aef3b9db2`, 재빌드 `4a39f3c07d5a68ddaee8565c2db53e8738eceac0`. 부모 검수 전 master/Pages 미반영이다. `source-context.json`에 캡처 시점의 미커밋 상태와 현재 원본 해시를 구분했다.
