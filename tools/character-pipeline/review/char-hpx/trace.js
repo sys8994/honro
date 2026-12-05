@@ -52,7 +52,7 @@
   for(const type of ['pointerdown','pointerup','keydown','keyup']){
     document.addEventListener(type,event=>{
       const target=event.target.closest?.('#jump,#fire')?.id;
-      if(target||['ControlLeft','ControlRight','Space','KeyW','KeyS','KeyA','KeyD'].includes(event.code)){
+      if(target||['ControlLeft','ControlRight','Space','KeyZ','ArrowUp','ArrowDown','KeyW','KeyS','KeyA','KeyD'].includes(event.code)){
         trace.inputs.push({type,target,key:event.code,t:performance.now()});
       }
     },{capture:true});
@@ -70,8 +70,11 @@
       trace.frames.push({...sample(),clip:entry.sample.clip,phase:entry.sample.phase, sampledAt:entry.sample.sampledAt,
         bones,visible:entry.root.visible,camera:scene.fieldCameraOwner,bounds:scope(entry,camera),
         root:axes(entry.root.position), yaw:entry.root.rotation.y,
-        feetLocked:!!entry.seoloFoot?.applied&&!entry.seoloFoot.sliding,
-        slidingFit:!!entry.seoloFoot?.applied&&entry.seoloFoot.sliding, arrow:entry.heldArrowMesh?.visible,
+        feetLocked:!!entry.seoloFoot?.applied&&!entry.seoloFoot.soleFit,
+        slidingFit:!!(entry.seoloFoot?.applied&&entry.seoloFoot.soleFit&&entry.sample?.clip==='Brace'),
+        soleFit:!!(entry.seoloFoot?.applied&&entry.seoloFoot.soleFit), arrow:entry.heldArrowMesh?.visible,
+        renderedLaunch:entry.seoloAnchor&&{xyz:axes(entry.seoloAnchor.tip),draw:entry.seoloAnchor.draw},
+        guideLaunch:scene.pred?.launchState&&{xyz:scene.pred.launchState.xyz,draw:scene.pred.launchState.draw},
         elevation:scene.aim3dHud?.()?.elevation, angle:current()?.angle, power:HonroApp.spatialCharge?.power});
     }
     return visible;

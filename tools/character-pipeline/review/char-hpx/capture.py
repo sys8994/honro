@@ -176,7 +176,7 @@ def fixture_focus(page,case,setup):
         yaw=.34
     return page.evaluate(FOCUS,{'point':point,'zoom':zoom,'yaw':yaw})
 
-def step_case(page,out,case,fps,seconds):
+def step_case(page,out,case,fps,seconds,early_arrow_release=False):
     frames=[]
     cdp=page.context.new_cdp_session(page)
     page.evaluate(CLOCK)
@@ -188,6 +188,7 @@ def step_case(page,out,case,fps,seconds):
         repeats=round(seconds*fps)
         setup=None
         bow_released=False
+        held_frames=0
         for index in range(repeats):
             if index==2 and case in ('jump','jump-hud','walk-jump','ledge'):
                 if case=='jump-hud':
@@ -209,14 +210,17 @@ def step_case(page,out,case,fps,seconds):
                   engine.worldBodies.impulse(corpse,{x:145,y:-65,z:120},{owner:engine.active.id,skill:'A07',shot:2});
                 }""")
             elif case=='archery':
-                if index==2: page.keyboard.press('z')
-                if index==3: page.keyboard.down('ArrowUp')
-                if index==16:
-                    page.keyboard.up('ArrowUp')
+                if index==13:
                     page.keyboard.down('Space')
                 if index>19 and not bow_released:
-                    ready=page.evaluate('HonroApp.spatialCharge?.power>=.995')
-                    if ready or index>=88:
+                    ready=page.evaluate("""early=>{
+                      if(early)return HonroApp.spatialCharge?.power>=.995;
+                      const pose=hpxEvidence.frames.at(-1);
+                      return pose?.arrow&&pose.clip==='Hold'&&pose.renderedLaunch?.draw>=.999999&&
+                        HonroApp.spatialCharge?.power>=.999999;
+                    }""",early_arrow_release)
+                    held_frames=held_frames+1 if ready else 0
+                    if held_frames>=(1 if early_arrow_release else 5):
                         page.keyboard.up('Space')
                         bow_released=True
             if case in ('ledge','cliff') and index in (2,28 if case=='ledge' else 22):
@@ -271,6 +275,7 @@ def open_once(page, cli, actual, out):
             page.mouse.move(canvas['x']+canvas['width']*.53,canvas['y']+canvas['height']*.44)
             page.mouse.wheel(0,cli.zoom_out)
             page.wait_for_timeout(160)
+    page.wait_for_function('!!HonroApp.engine.active?.hpx?.ground')
     state=page.evaluate((HERE/'trace.js').read_text())
     print('setup',json.dumps(state),flush=True)
 
@@ -295,7 +300,15 @@ def browser_case(page, cli, out):
               'videoClock':'Chromium video, wall-clock trim using browser creation and input bracket',
               'wallSeconds':stop-start}
     else:
-        mode=step_case(page,out,cli.case,cli.fps,cli.seconds)
+        if cli.case=='archery':
+            if not page.evaluate('HonroApp.scene.aimMode()'):
+                page.keyboard.press('z')
+            page.wait_for_function('HonroApp.scene.aimMode()')
+            yaw=entry.live_conditions(page)['yaw']
+            entry.aim(page,cli.archery_elevation,yaw)
+        mode=step_case(page,out,cli.case,cli.fps,cli.seconds,cli.early_arrow_release)
+        if cli.case=='archery':
+            mode.update(elevationTarget=cli.archery_elevation,earlyArrowRelease=cli.early_arrow_release)
     data=page.evaluate("""() => ({events:hpxEvidence.events,inputs:hpxEvidence.inputs,timeOrigin:hpxEvidence.timeOrigin,nativeTrace:hpxEvidence.frames})""")
     if cli.case in ('jump','jump-hud','ledge','walk-jump') and not any(event['type']=='jump' and event['accepted'] for event in data['events']):
         raise RuntimeError('Native jump was not accepted')
@@ -315,6 +328,8 @@ def main():
     arg.add_argument('--default-camera',action='store_true')
     arg.add_argument('--real',action='store_true')
     arg.add_argument('--record-jump',action='store_true')
+    arg.add_argument('--archery-elevation',type=float,default=80)
+    arg.add_argument('--early-arrow-release',action='store_true')
     arg.add_argument('--direct',action='store_true')
     arg.add_argument('--batch',nargs='+',choices=FIXTURES)
     arg.add_argument('--zoom-out',type=int,default=180)
@@ -324,6 +339,7 @@ def main():
     cli=arg.parse_args()
     cli.out.mkdir(parents=True,exist_ok=True)
     cli.base=cli.base.rstrip('/')+'/'
+    base_path=urlsplit(cli.base).path
     manifest=entry.fetch(cli.base,'topview/assets/characters3d/manifest.json')
     expected=json.loads(manifest)['seolo']['glbSha256']
     wanted={'topview/assets/characters3d/seolo.glb','topview/assets/characters3d/manifest.json','topview/src/character-motion.mjs',
@@ -346,7 +362,7 @@ def main():
         page=context.new_page()
         page.set_default_timeout(65000)
         def received(response):
-            path=urlsplit(response.url).path.lstrip('/')
+            path=urlsplit(response.url).path.removeprefix(base_path).lstrip('/')
             if path in wanted and path not in hashes and response.ok:
                 hashes[path]=sha256(response.body()).hexdigest()
         page.on('response',received)

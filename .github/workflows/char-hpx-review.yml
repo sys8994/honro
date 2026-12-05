@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        take: [practice-ground, practice-air, stage-01, archery, rest-before, rest-after]
+        take: [slope-fit-r4, archery-reference-r4, rest-after-r4]
     env:
       CHROMIUM: /usr/bin/google-chrome
       REVIEW: tools/character-pipeline/review/char-hpx
@@ -67,16 +67,15 @@ jobs:
           base=http://127.0.0.1:8795/
           curl --retry 5 --retry-connrefused --fail --silent "$base" -o /dev/null
           args=(--base "$base" --out record --default-camera --fps 24 --seconds 2.5 --width 820 --height 590 --dpr .69)
-          case "$TAKE" in
-            practice-ground) args+=(--batch skid ground-impulse ledge) ;;
-            practice-air) args+=(--batch jump drop air-impulse cliff --record-jump) ;;
-            stage-01) args+=(--entry stage-01 --batch jump-hud corpse --record-jump --case jump-hud --seconds 2.85) ;;
-            archery) args+=(--skill A09 --case archery --seconds 5.2) ;;
-          esac
           if [[ "$TAKE" = rest-* ]]; then
             python -u "$REVIEW/rest_capture.py" "$base" record --diagnostics --stepped --seconds 65 2>&1 | tee record/capture.log
+          elif [[ "$TAKE" = archery-* ]]; then
+            capture=(python -u "$REVIEW/capture.py" --base "$base" --case archery --skill A09 --fps 24 --seconds 6 --width 1050 --height 710 --dpr .77)
+            "${capture[@]}" --out record/steady-25 --archery-elevation 25 2>&1 | tee record/aim-25.log
+            "${capture[@]}" --out record/steady-80 --archery-elevation 80 2>&1 | tee record/aim-80.log
+            "${capture[@]}" --out record/early-80 --archery-elevation 80 --early-arrow-release 2>&1 | tee record/aim-early.log
           else
-            python -u "$REVIEW/capture.py" "${args[@]}" 2>&1 | tee record/capture.log
+            python -u "$REVIEW/capture.py" "${args[@]}" --case skid 2>&1 | tee record/capture.log
           fi
       - name: Package rendered footage, receipts and representative PNGs
         if: always()

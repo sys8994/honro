@@ -43,9 +43,15 @@ def package(root:Path, take:str):
             if not local.is_file() or sha256(local.read_bytes()).hexdigest()!=digest:
                 errors.append((result['file'],f'executable hash mismatch: {module}'))
         if data.get('frames'):
-            for phase in checks.get(case,()):
+            phases = checks.get(case,())
+            if data.get('earlyArrowRelease'):
+                phases = ('Draw','Release','Recover')
+            for phase in phases:
                 if not result['clipCounts'].get(phase):
                     errors.append((result['file'],f'expected phase {phase} absent'))
+            if case=='skid' and not (any(f.get('slidingFit') for f in data['frames']) and
+                                     not any(f.get('feetLocked') and f.get('clip')=='Brace' for f in data['frames'])):
+                errors.append((result['file'],'moving-sole fit absent or Brace world-pinned'))
             if case=='corpse' and not (any(f.get('air') and f.get('dead') and f.get('frame',0)>42 for f in data['frames'])
                                       and not result['corpseFootLocks'] and result['rootError'] is not None
                                       and result['rootError']<1e-5):
@@ -61,16 +67,32 @@ def package(root:Path, take:str):
                     event=launches[0]
                     projectile=event['event']['projectile']
                     state=projectile['launchState']
-                    tip=event.get('lastRenderedArrow',{}).get('bones',{}).get('SeoloArrowTip')
-                    guide=event.get('guide')
-                    if state['pitch']!=80 or not guide or not tip or any(
-                        dist(tuple(p[key] for key in 'xyz'),tuple(state['xyz'][key] for key in 'xyz'))>1e-4
-                        for p in (tip,guide['xyz'],projectile)):
-                        errors.append((result['file'],'80-degree visual, guide and simulator origin did not agree'))
+                    rendered=event.get('lastRenderedArrow') or {}
+                    tip=rendered.get('bones',{}).get('SeoloArrowTip')
+                    render_state=rendered.get('renderedLaunch') or {}
+                    guide=event.get('guide') or {}
+                    metric=lambda point,origin: dist(tuple(point[k] for k in 'xyz'),tuple(origin[k] for k in 'xyz')) if point and origin else None
+                    result['arrowOrigin']={
+                        'pitch':state['pitch'],'draw':state['draw'],'renderedDraw':render_state.get('draw'),
+                        'msSinceLastVisibleArrow':event['at']['t']-rendered['t'] if rendered else None,
+                        'renderedTipToItsOwnStateM':metric(tip,render_state.get('xyz')),
+                        'renderedTipToReleaseM':metric(tip,state['xyz']),
+                        'guideToReleaseM':metric(guide.get('xyz'),state['xyz']),
+                        'projectileToReleaseM':metric(projectile,state['xyz']),
+                    }
+                    m=result['arrowOrigin']
+                    if abs(state['pitch']-data.get('elevationTarget',80))>.35 or any(
+                        m[key] is None or m[key]>1e-4 for key in (
+                            'renderedTipToItsOwnStateM','guideToReleaseM','projectileToReleaseM'
+                        )):
+                        errors.append((result['file'],'matching-sample arrow, guide or simulator origin was not verified'))
+                    if not data.get('earlyArrowRelease') and (m['renderedTipToReleaseM'] is None or
+                                                              m['renderedTipToReleaseM']>1e-4):
+                        errors.append((result['file'],'steady held tip did not agree with release origin'))
         source=folder/'motion.mp4'
         if source.exists():
             subprocess.run(['ffmpeg','-hide_banner','-v','error','-i',str(source),'-f','null','-'],check=True)
-            name=escape(case if case else folder.name)
+            name=escape(folder.name if case=='archery' else case or folder.name)
             asset=escape(source.relative_to(root).as_posix(),quote=True)
             log=escape(receipt.relative_to(root).as_posix(),quote=True)
             gallery.append(f'<h2>{name}</h2><video controls preload="metadata" src="{asset}"></video><p><a href="{log}">시점별 HPX·자세 기록</a></p>')
