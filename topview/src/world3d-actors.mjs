@@ -1,5 +1,5 @@
 import {sampleCutsceneActor} from './cutscene-director.mjs';
-import {anchorSeoloDraw,guideSeoloRecovery,restoreCutscenePose,setCutscenePose,steadyWalk} from './cutscene-poses.mjs';
+import {anchorSeoloDraw,guideSeoloRecovery,poseSeoloLowReady,seoloCanCarryLow,restoreCutscenePose,setCutscenePose,steadyWalk} from './cutscene-poses.mjs';
 import {footContact} from './ui2-rest-audio.mjs';
 import {THREE,GLTFLoader,cloneSkeleton,MeshoptDecoder} from '../characters/world-api.mjs';
 import {ActorMotion,kindOf,playable,visualHeading} from './character-motion.mjs';
@@ -533,6 +533,8 @@ class WorldActors extends ActorMotion {
       else if(subject.balance)setCutscenePose(entry,null,0,subject.compression,false,subject.balance);
       else if(archery){
         if(aim)poseSeoloAim(entry,aim);
+        else if(grounded&&!u.dead&&!subject.physical&&seoloCanCarryLow(subject.clip)&&!reuseIdle)
+          poseSeoloLowReady(entry);
       }else if(kind==='seolo'&&subject.clip!=='Walk'){
         const release=subject.clip==='Release'?subject.phase:undefined;
         const weight=subject.clip==='Draw'?THREE.MathUtils.smoothstep(subject.phase,.45,.9)

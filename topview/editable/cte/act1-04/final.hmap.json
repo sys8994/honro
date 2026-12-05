@@ -3119,6 +3119,7 @@
       "scale": 0.78374,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.46333,
@@ -3187,6 +3188,7 @@
       "scale": 1.11438,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 1.676,
       "variation": {
         "parameters": {
           "bend": 0.72952,
@@ -3255,6 +3257,7 @@
       "scale": 0.8156,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.863,
       "variation": {
         "parameters": {
           "bend": 0.19868,
@@ -3411,6 +3414,7 @@
       "scale": 1.03535,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.485,
       "variation": {
         "parameters": {
           "bend": 0.3297,
@@ -3435,6 +3439,7 @@
       "scale": 1.02998,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.582,
       "variation": {
         "parameters": {
           "bend": -0.26673,
@@ -3525,6 +3530,7 @@
       "scale": 0.8177,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.401,
       "variation": {
         "parameters": {
           "bend": -0.50512,
@@ -3549,6 +3555,7 @@
       "scale": 0.81516,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.656,
       "variation": {
         "parameters": {
           "bend": 0.79049,
@@ -3573,6 +3580,7 @@
       "scale": 1.12202,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.453,
       "variation": {
         "parameters": {
           "bend": 0.54745,
@@ -3619,6 +3627,7 @@
       "scale": 0.81229,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.171,
       "variation": {
         "parameters": {
           "bend": 0.78096,
@@ -3709,6 +3718,7 @@
       "scale": 0.88953,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.644,
       "variation": {
         "parameters": {
           "bend": 0.5957,
@@ -3821,6 +3831,7 @@
       "scale": 1.12827,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.28519,
@@ -3867,6 +3878,7 @@
       "scale": 0.88904,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.909,
       "variation": {
         "parameters": {
           "bend": 0.04209,
@@ -3891,6 +3903,7 @@
       "scale": 1.14924,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 1.79,
       "variation": {
         "parameters": {
           "bend": -0.85681,
@@ -3981,6 +3994,7 @@
       "scale": 0.97516,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.6,
       "variation": {
         "parameters": {
           "bend": 0.36091,
@@ -4005,6 +4019,7 @@
       "scale": 0.81556,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.9513,
@@ -4051,6 +4066,7 @@
       "scale": 1.09594,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.27391,
@@ -4097,6 +4113,7 @@
       "scale": 0.99948,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.962,
       "variation": {
         "parameters": {
           "bend": -0.76542,
@@ -4121,6 +4138,7 @@
       "scale": 1.16798,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.173,
       "variation": {
         "parameters": {
           "bend": -0.42566,
@@ -4167,6 +4185,7 @@
       "scale": 1.01662,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.899,
       "variation": {
         "parameters": {
           "bend": -0.99638,
@@ -4213,6 +4232,7 @@
       "scale": 1.00482,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.43,
       "variation": {
         "parameters": {
           "bend": 0.80535,
@@ -4281,6 +4301,7 @@
       "scale": 0.86663,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.278,
       "variation": {
         "parameters": {
           "bend": -0.55498,
@@ -4305,6 +4326,7 @@
       "scale": 0.96762,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.317,
       "variation": {
         "parameters": {
           "bend": -0.40576,
@@ -4505,6 +4527,7 @@
       "scale": 0.89869,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.19219,
@@ -4551,6 +4574,7 @@
       "scale": 1.14247,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.395,
       "variation": {
         "parameters": {
           "bend": -0.59787,
@@ -4575,6 +4599,7 @@
       "scale": 0.94095,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.337,
       "variation": {
         "parameters": {
           "bend": -0.49252,
@@ -4599,6 +4624,7 @@
       "scale": 1.17263,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 1.754,
       "variation": {
         "parameters": {
           "bend": -0.80988,
@@ -4645,6 +4671,7 @@
       "scale": 0.9808,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.263,
       "variation": {
         "parameters": {
           "bend": 0.78819,
@@ -4691,6 +4718,7 @@
       "scale": 0.82325,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.66302,
@@ -4781,6 +4809,7 @@
       "scale": 1.00237,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.507,
       "variation": {
         "parameters": {
           "bend": 0.78333,
@@ -4805,6 +4834,7 @@
       "scale": 1.10023,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.822,
       "variation": {
         "parameters": {
           "bend": 0.58657,
@@ -4895,6 +4925,7 @@
       "scale": 0.82538,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.52857,
@@ -4941,6 +4972,7 @@
       "scale": 1.18486,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.883,
       "variation": {
         "parameters": {
           "bend": 0.17109,
@@ -4987,6 +5019,7 @@
       "scale": 1.02632,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.466,
       "variation": {
         "parameters": {
           "bend": -0.47056,
@@ -5231,6 +5264,7 @@
       "scale": 0.91639,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.905,
       "variation": {
         "parameters": {
           "bend": 0.5212,
@@ -5255,6 +5289,7 @@
       "scale": 1.1776,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 1.789,
       "variation": {
         "parameters": {
           "bend": 0.1829,
@@ -5279,6 +5314,7 @@
       "scale": 0.98644,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.273,
       "variation": {
         "parameters": {
           "bend": -0.6992,
@@ -5369,6 +5405,7 @@
       "scale": 1.06002,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.471,
       "variation": {
         "parameters": {
           "bend": 0.62576,
@@ -5437,6 +5474,7 @@
       "scale": 0.86054,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.834,
       "variation": {
         "parameters": {
           "bend": 0.18101,
@@ -5461,6 +5499,7 @@
       "scale": 1.13977,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.894,
       "variation": {
         "parameters": {
           "bend": 0.46603,
@@ -5485,6 +5524,7 @@
       "scale": 0.88287,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.956,
       "variation": {
         "parameters": {
           "bend": 0.30203,
@@ -5509,6 +5549,7 @@
       "scale": 1.17388,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 1.394,
       "variation": {
         "parameters": {
           "bend": 0.69516,
@@ -5577,6 +5618,7 @@
       "scale": 0.86724,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.64248,
@@ -5601,6 +5643,7 @@
       "scale": 0.81808,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.96305,
@@ -5647,6 +5690,7 @@
       "scale": 1.10068,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.48547,
@@ -5671,6 +5715,7 @@
       "scale": 0.82133,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.694,
       "variation": {
         "parameters": {
           "bend": 0.94102,
@@ -5717,6 +5762,7 @@
       "scale": 0.89501,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.68,
       "variation": {
         "parameters": {
           "bend": 0.12367,
@@ -5807,6 +5853,7 @@
       "scale": 1.09863,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.777,
       "variation": {
         "parameters": {
           "bend": 0.5731,
@@ -5875,6 +5922,7 @@
       "scale": 1.07701,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.425,
       "variation": {
         "parameters": {
           "bend": 0.35849,
@@ -5899,6 +5947,7 @@
       "scale": 1.03116,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.504,
       "variation": {
         "parameters": {
           "bend": -0.11665,
@@ -5923,6 +5972,7 @@
       "scale": 1.11131,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.232,
       "variation": {
         "parameters": {
           "bend": -0.43608,
@@ -5991,6 +6041,7 @@
       "scale": 0.80705,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.727,
       "variation": {
         "parameters": {
           "bend": -0.9499,
@@ -6081,6 +6132,7 @@
       "scale": 0.84641,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.429,
       "variation": {
         "parameters": {
           "bend": 0.81609,
@@ -6127,6 +6179,7 @@
       "scale": 0.80132,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.24925,
@@ -6195,6 +6248,7 @@
       "scale": 1.01185,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.465,
       "variation": {
         "parameters": {
           "bend": -0.37455,
@@ -6219,6 +6273,7 @@
       "scale": 1.21799,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.748,
       "variation": {
         "parameters": {
           "bend": -0.84295,
@@ -6287,6 +6342,7 @@
       "scale": 0.94831,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.15397,
@@ -6311,6 +6367,7 @@
       "scale": 1.19546,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.376,
       "variation": {
         "parameters": {
           "bend": -0.46121,
@@ -6335,6 +6392,7 @@
       "scale": 1.08967,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.477,
       "variation": {
         "parameters": {
           "bend": -0.39104,
@@ -6381,6 +6439,7 @@
       "scale": 0.88634,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.743,
       "variation": {
         "parameters": {
           "bend": -0.51194,
@@ -6581,6 +6640,7 @@
       "scale": 1.13494,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.595,
       "variation": {
         "parameters": {
           "bend": 0.71409,
@@ -6671,6 +6731,7 @@
       "scale": 0.93045,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.509,
       "variation": {
         "parameters": {
           "bend": 0.55924,
@@ -6695,6 +6756,7 @@
       "scale": 1.02722,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.085,
       "variation": {
         "parameters": {
           "bend": -0.17007,
@@ -6719,6 +6781,7 @@
       "scale": 0.84484,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.416,
       "variation": {
         "parameters": {
           "bend": -0.44347,
@@ -6743,6 +6806,7 @@
       "scale": 0.81538,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.82302,
@@ -6767,6 +6831,7 @@
       "scale": 0.96911,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.805,
       "variation": {
         "parameters": {
           "bend": 0.56987,
@@ -6813,6 +6878,7 @@
       "scale": 0.90389,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.69,
       "variation": {
         "parameters": {
           "bend": -0.63694,
@@ -6837,6 +6903,7 @@
       "scale": 0.95546,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.85359,
@@ -6861,6 +6928,7 @@
       "scale": 1.07722,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 1.823,
       "variation": {
         "parameters": {
           "bend": 0.91388,
@@ -6907,6 +6975,7 @@
       "scale": 1.2077,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 1.881,
       "variation": {
         "parameters": {
           "bend": -0.81219,
@@ -6931,6 +7000,7 @@
       "scale": 0.82753,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.42008,
@@ -7043,6 +7113,7 @@
       "scale": 1.1132,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.767,
@@ -7067,6 +7138,7 @@
       "scale": 1.10858,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.177,
       "variation": {
         "parameters": {
           "bend": -0.27863,
@@ -7113,6 +7185,7 @@
       "scale": 0.89605,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.673,
       "variation": {
         "parameters": {
           "bend": -0.25553,
@@ -7159,6 +7232,7 @@
       "scale": 1.00306,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.333,
       "variation": {
         "parameters": {
           "bend": -0.60597,
@@ -7271,6 +7345,7 @@
       "scale": 0.7854,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.40804,
@@ -7317,6 +7392,7 @@
       "scale": 0.83972,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.14251,
@@ -7341,6 +7417,7 @@
       "scale": 0.83027,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.68497,
@@ -7409,6 +7486,7 @@
       "scale": 0.93547,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.722,
       "variation": {
         "parameters": {
           "bend": 0.85919,
@@ -7477,6 +7555,7 @@
       "scale": 1.17338,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.52,
       "variation": {
         "parameters": {
           "bend": 0.15153,
@@ -7523,6 +7602,7 @@
       "scale": 1.01676,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.037,
       "variation": {
         "parameters": {
           "bend": -0.02261,
@@ -7679,6 +7759,7 @@
       "scale": 1.15535,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.477,
       "variation": {
         "parameters": {
           "bend": 0.49425,
@@ -7747,6 +7828,7 @@
       "scale": 0.98004,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.122,
       "variation": {
         "parameters": {
           "bend": 0.15162,
@@ -7793,6 +7875,7 @@
       "scale": 0.95191,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.266,
       "variation": {
         "parameters": {
           "bend": 0.54848,
@@ -7839,6 +7922,7 @@
       "scale": 1.21175,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.785,
       "variation": {
         "parameters": {
           "bend": -0.69705,
@@ -7863,6 +7947,7 @@
       "scale": 1.06912,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.032,
       "variation": {
         "parameters": {
           "bend": -0.89559,
@@ -7887,6 +7972,7 @@
       "scale": 0.98573,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.60713,
@@ -7911,6 +7997,7 @@
       "scale": 0.82209,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.887,
       "variation": {
         "parameters": {
           "bend": 0.29565,
@@ -7979,6 +8066,7 @@
       "scale": 0.98008,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.23319,
@@ -8025,6 +8113,7 @@
       "scale": 0.81294,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.85143,
@@ -8115,6 +8204,7 @@
       "scale": 0.92589,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.308,
       "variation": {
         "parameters": {
           "bend": 0.14303,
@@ -8139,6 +8229,7 @@
       "scale": 0.9155,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.694,
       "variation": {
         "parameters": {
           "bend": -0.96032,
@@ -8163,6 +8254,7 @@
       "scale": 1.14778,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.342,
       "variation": {
         "parameters": {
           "bend": -0.63802,
@@ -8231,6 +8323,7 @@
       "scale": 0.86279,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.082,
       "variation": {
         "parameters": {
           "bend": -0.47216,
@@ -8277,6 +8370,7 @@
       "scale": 1.03699,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.8,
       "variation": {
         "parameters": {
           "bend": 0.58195,
@@ -8367,6 +8461,7 @@
       "scale": 1.09574,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.53,
       "variation": {
         "parameters": {
           "bend": 0.68538,
@@ -8479,6 +8574,7 @@
       "scale": 1.07284,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 1.851,
       "variation": {
         "parameters": {
           "bend": -0.35653,
@@ -8635,6 +8731,7 @@
       "scale": 0.80632,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.68711,
@@ -8681,6 +8778,7 @@
       "scale": 1.12293,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.818,
       "variation": {
         "parameters": {
           "bend": 0.59462,
@@ -8705,6 +8803,7 @@
       "scale": 1.05109,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.666,
       "variation": {
         "parameters": {
           "bend": -0.77443,
@@ -8839,6 +8938,7 @@
       "scale": 1.11965,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.099,
       "variation": {
         "parameters": {
           "bend": -0.6315,
@@ -8907,6 +9007,7 @@
       "scale": 0.80715,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.99732,
@@ -8931,6 +9032,7 @@
       "scale": 0.81758,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.8089,
@@ -8999,6 +9101,7 @@
       "scale": 0.86062,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.38891,
@@ -9045,6 +9148,7 @@
       "scale": 1.08066,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.701,
       "variation": {
         "parameters": {
           "bend": 0.78208,
@@ -9135,6 +9239,7 @@
       "scale": 0.78389,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.30861,
@@ -9247,6 +9352,7 @@
       "scale": 1.15307,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.909,
       "variation": {
         "parameters": {
           "bend": 0.613,
@@ -9293,6 +9399,7 @@
       "scale": 1.02939,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.987,
       "variation": {
         "parameters": {
           "bend": -0.12263,
@@ -9339,6 +9446,7 @@
       "scale": 0.81322,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.075,
       "variation": {
         "parameters": {
           "bend": 0.70702,
@@ -9385,6 +9493,7 @@
       "scale": 0.98505,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.849,
       "variation": {
         "parameters": {
           "bend": -0.71379,
@@ -9453,6 +9562,7 @@
       "scale": 0.96131,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.456,
       "variation": {
         "parameters": {
           "bend": -0.3636,
@@ -9499,6 +9609,7 @@
       "scale": 0.86349,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.21899,
@@ -9589,6 +9700,7 @@
       "scale": 0.94613,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.697,
       "variation": {
         "parameters": {
           "bend": 0.79818,
@@ -9679,6 +9791,7 @@
       "scale": 1.15683,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.237,
       "variation": {
         "parameters": {
           "bend": 0.34192,
@@ -9725,6 +9838,7 @@
       "scale": 1.04731,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.06481,
@@ -9749,6 +9863,7 @@
       "scale": 1.16497,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 1.671,
       "variation": {
         "parameters": {
           "bend": -0.16351,
@@ -9861,6 +9976,7 @@
       "scale": 0.78419,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.36483,
@@ -9907,6 +10023,7 @@
       "scale": 1.19884,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.517,
       "variation": {
         "parameters": {
           "bend": -0.45089,
@@ -9931,6 +10048,7 @@
       "scale": 1.19125,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.985,
       "variation": {
         "parameters": {
           "bend": -0.09503,
@@ -9955,6 +10073,7 @@
       "scale": 0.9969,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.618,
       "variation": {
         "parameters": {
           "bend": 0.00747,
@@ -10067,6 +10186,7 @@
       "scale": 0.81605,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.36179,
@@ -10135,6 +10255,7 @@
       "scale": 0.8084,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.30677,
@@ -10159,6 +10280,7 @@
       "scale": 0.95607,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.857,
       "variation": {
         "parameters": {
           "bend": -0.88362,
@@ -10293,6 +10415,7 @@
       "scale": 0.96178,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.25,
       "variation": {
         "parameters": {
           "bend": -0.69765,
@@ -10339,6 +10462,7 @@
       "scale": 1.05246,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.271,
       "variation": {
         "parameters": {
           "bend": 0.89729,
@@ -10407,6 +10531,7 @@
       "scale": 0.91529,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.18473,
@@ -10431,6 +10556,7 @@
       "scale": 0.98785,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.86663,
@@ -10455,6 +10581,7 @@
       "scale": 1.13942,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.073,
       "variation": {
         "parameters": {
           "bend": -0.04831,
@@ -10501,6 +10628,7 @@
       "scale": 1.03015,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.49,
       "variation": {
         "parameters": {
           "bend": 0.47583,
@@ -10525,6 +10653,7 @@
       "scale": 0.85914,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.64164,
@@ -10593,6 +10722,7 @@
       "scale": 1.104,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 1.842,
       "variation": {
         "parameters": {
           "bend": -0.30371,
@@ -10639,6 +10769,7 @@
       "scale": 1.23432,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.701,
       "variation": {
         "parameters": {
           "bend": 0.84827,
@@ -10663,6 +10794,7 @@
       "scale": 0.92305,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.599,
       "variation": {
         "parameters": {
           "bend": -0.50139,
@@ -10687,6 +10819,7 @@
       "scale": 0.92185,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.83,
       "variation": {
         "parameters": {
           "bend": 0.51999,
@@ -10711,6 +10844,7 @@
       "scale": 1.04018,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.011,
       "variation": {
         "parameters": {
           "bend": -0.09698,
@@ -10779,6 +10913,7 @@
       "scale": 0.88064,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.396,
       "variation": {
         "parameters": {
           "bend": 0.12318,
@@ -10869,6 +11004,7 @@
       "scale": 1.1219,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.924,
       "variation": {
         "parameters": {
           "bend": 0.80113,
@@ -10893,6 +11029,7 @@
       "scale": 0.78187,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.50442,
@@ -10917,6 +11054,7 @@
       "scale": 1.00912,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.768,
       "variation": {
         "parameters": {
           "bend": -0.53093,
@@ -10985,6 +11123,7 @@
       "scale": 1.05474,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.211,
       "variation": {
         "parameters": {
           "bend": 0.81875,
@@ -11053,6 +11192,7 @@
       "scale": 0.89375,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.542,
       "variation": {
         "parameters": {
           "bend": -0.97597,
@@ -11077,6 +11217,7 @@
       "scale": 0.99236,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.625,
       "variation": {
         "parameters": {
           "bend": 0.48785,
@@ -11123,6 +11264,7 @@
       "scale": 0.81812,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.08981,
@@ -11147,6 +11289,7 @@
       "scale": 1.01687,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.367,
       "variation": {
         "parameters": {
           "bend": 0.26219,
@@ -11171,6 +11314,7 @@
       "scale": 0.99607,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.748,
       "variation": {
         "parameters": {
           "bend": 0.70369,
@@ -11261,6 +11405,7 @@
       "scale": 0.91047,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.05751,
@@ -11285,6 +11430,7 @@
       "scale": 1.14627,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.178,
       "variation": {
         "parameters": {
           "bend": -0.05974,
@@ -11331,6 +11477,7 @@
       "scale": 0.99854,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.031,
       "variation": {
         "parameters": {
           "bend": 0.69966,
@@ -11355,6 +11502,7 @@
       "scale": 0.83197,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.44154,
@@ -11401,6 +11549,7 @@
       "scale": 1.17649,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.158,
       "variation": {
         "parameters": {
           "bend": 0.25323,
@@ -11469,6 +11618,7 @@
       "scale": 0.89684,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.684,
       "variation": {
         "parameters": {
           "bend": 0.09931,
@@ -11493,6 +11643,7 @@
       "scale": 0.95719,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.817,
       "variation": {
         "parameters": {
           "bend": 0.33701,
@@ -11539,6 +11690,7 @@
       "scale": 1.18138,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.804,
       "variation": {
         "parameters": {
           "bend": -0.77658,
@@ -11563,6 +11715,7 @@
       "scale": 1.01817,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.165,
       "variation": {
         "parameters": {
           "bend": -0.82042,
@@ -11631,6 +11784,7 @@
       "scale": 1.09196,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.614,
       "variation": {
         "parameters": {
           "bend": -0.75215,
@@ -11699,6 +11853,7 @@
       "scale": 1.03323,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.597,
       "variation": {
         "parameters": {
           "bend": 0.59867,
@@ -11745,6 +11900,7 @@
       "scale": 1.10597,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.77206,
@@ -11769,6 +11925,7 @@
       "scale": 0.98862,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.841,
       "variation": {
         "parameters": {
           "bend": 0.23432,
@@ -11859,6 +12016,7 @@
       "scale": 1.155,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.832,
       "variation": {
         "parameters": {
           "bend": -0.07556,
@@ -11905,6 +12063,7 @@
       "scale": 1.22401,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 1.675,
       "variation": {
         "parameters": {
           "bend": -0.30912,
@@ -11929,6 +12088,7 @@
       "scale": 0.81345,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.612,
       "variation": {
         "parameters": {
           "bend": 0.09749,
@@ -11997,6 +12157,7 @@
       "scale": 0.89236,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.72704,
@@ -12021,6 +12182,7 @@
       "scale": 0.80555,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.451,
       "variation": {
         "parameters": {
           "bend": -0.25457,
@@ -12067,6 +12229,7 @@
       "scale": 0.93034,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.31551,
@@ -12091,6 +12254,7 @@
       "scale": 1.11665,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.423,
       "variation": {
         "parameters": {
           "bend": 0.30951,
@@ -12137,6 +12301,7 @@
       "scale": 0.87446,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.58886,
@@ -12161,6 +12326,7 @@
       "scale": 0.97923,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.634,
       "variation": {
         "parameters": {
           "bend": -0.22531,
@@ -12207,6 +12373,7 @@
       "scale": 0.80689,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.77207,
@@ -12231,6 +12398,7 @@
       "scale": 0.96028,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.296,
       "variation": {
         "parameters": {
           "bend": 0.43816,
@@ -12277,6 +12445,7 @@
       "scale": 1.06077,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.061,
       "variation": {
         "parameters": {
           "bend": -0.27108,
@@ -12367,6 +12536,7 @@
       "scale": 1.10999,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.579,
       "variation": {
         "parameters": {
           "bend": 0.34162,
@@ -12413,6 +12583,7 @@
       "scale": 1.12938,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.123,
       "variation": {
         "parameters": {
           "bend": 0.64957,
@@ -12437,6 +12608,7 @@
       "scale": 0.93134,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.69262,
@@ -12549,6 +12721,7 @@
       "scale": 0.93208,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.047,
       "variation": {
         "parameters": {
           "bend": 0.50767,
@@ -12617,6 +12790,7 @@
       "scale": 0.88093,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.77577,
@@ -12641,6 +12815,7 @@
       "scale": 0.93984,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.576,
       "variation": {
         "parameters": {
           "bend": 0.52351,
@@ -12687,6 +12862,7 @@
       "scale": 1.09899,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 1.806,
       "variation": {
         "parameters": {
           "bend": -0.7479,
@@ -12711,6 +12887,7 @@
       "scale": 0.96536,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.525,
       "variation": {
         "parameters": {
           "bend": -0.61942,
@@ -12757,6 +12934,7 @@
       "scale": 1.02266,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.509,
       "variation": {
         "parameters": {
           "bend": 0.45068,
@@ -12781,6 +12959,7 @@
       "scale": 1.05296,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.562,
       "variation": {
         "parameters": {
           "bend": 0.59532,
@@ -12893,6 +13072,7 @@
       "scale": 0.9296,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.15685,
@@ -12961,6 +13141,7 @@
       "scale": 1.01317,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.493,
       "variation": {
         "parameters": {
           "bend": -0.94071,
@@ -13007,6 +13188,7 @@
       "scale": 1.18905,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.902,
       "variation": {
         "parameters": {
           "bend": 0.02614,
@@ -13075,6 +13257,7 @@
       "scale": 1.19306,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.657,
       "variation": {
         "parameters": {
           "bend": -0.91065,
@@ -13253,6 +13436,7 @@
       "scale": 1.161,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.87,
       "variation": {
         "parameters": {
           "bend": -0.01447,
@@ -13299,6 +13483,7 @@
       "scale": 0.95548,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.672,
       "variation": {
         "parameters": {
           "bend": -0.4188,
@@ -13367,6 +13552,7 @@
       "scale": 0.90841,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.284,
       "variation": {
         "parameters": {
           "bend": 0.1756,
@@ -13413,6 +13599,7 @@
       "scale": 0.99068,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.839,
       "variation": {
         "parameters": {
           "bend": -0.4548,
@@ -13503,6 +13690,7 @@
       "scale": 0.98505,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.4216,
@@ -13571,6 +13759,7 @@
       "scale": 0.80926,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.20923,
@@ -13639,6 +13828,7 @@
       "scale": 0.99875,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.043,
       "variation": {
         "parameters": {
           "bend": 0.08154,
@@ -13707,6 +13897,7 @@
       "scale": 1.09216,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.58,
       "variation": {
         "parameters": {
           "bend": 0.19414,
@@ -13797,6 +13988,7 @@
       "scale": 1.22577,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.891,
       "variation": {
         "parameters": {
           "bend": 0.36077,
@@ -13975,6 +14167,7 @@
       "scale": 0.90119,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.055,
       "variation": {
         "parameters": {
           "bend": 0.85804,
@@ -14043,6 +14236,7 @@
       "scale": 1.11756,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 1.737,
       "variation": {
         "parameters": {
           "bend": -0.97213,
@@ -14089,6 +14283,7 @@
       "scale": 1.10929,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.234,
       "variation": {
         "parameters": {
           "bend": -0.47881,
@@ -14113,6 +14308,7 @@
       "scale": 0.79817,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.911,
       "variation": {
         "parameters": {
           "bend": 0.659,
@@ -14247,6 +14443,7 @@
       "scale": 1.09484,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.328,
       "variation": {
         "parameters": {
           "bend": 0.13161,
@@ -14271,6 +14468,7 @@
       "scale": 0.85307,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.41358,
@@ -14295,6 +14493,7 @@
       "scale": 0.98175,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.618,
       "variation": {
         "parameters": {
           "bend": -0.08027,
@@ -14363,6 +14562,7 @@
       "scale": 1.00704,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.898,
       "variation": {
         "parameters": {
           "bend": 0.36327,
@@ -14409,6 +14609,7 @@
       "scale": 1.09974,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.40335,
@@ -14433,6 +14634,7 @@
       "scale": 1.21094,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.024,
       "variation": {
         "parameters": {
           "bend": 0.8126,
@@ -14523,6 +14725,7 @@
       "scale": 1.21357,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.703,
       "variation": {
         "parameters": {
           "bend": 0.52374,
@@ -14547,6 +14750,7 @@
       "scale": 1.19917,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.099,
       "variation": {
         "parameters": {
           "bend": -0.12232,
@@ -14571,6 +14775,7 @@
       "scale": 1.03147,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.196,
       "variation": {
         "parameters": {
           "bend": 0.84684,
@@ -14639,6 +14844,7 @@
       "scale": 1.07629,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.686,
       "variation": {
         "parameters": {
           "bend": -0.42421,
@@ -14795,6 +15001,7 @@
       "scale": 1.21391,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.053,
       "variation": {
         "parameters": {
           "bend": 0.88426,
@@ -14863,6 +15070,7 @@
       "scale": 0.82393,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.73122,
@@ -14887,6 +15095,7 @@
       "scale": 1.10736,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 1.731,
       "variation": {
         "parameters": {
           "bend": 0.9446,
@@ -14911,6 +15120,7 @@
       "scale": 0.7836,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.27349,
@@ -14935,6 +15145,7 @@
       "scale": 1.11311,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.408,
       "variation": {
         "parameters": {
           "bend": 0.13058,
@@ -14959,6 +15170,7 @@
       "scale": 1.12972,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.515,
       "variation": {
         "parameters": {
           "bend": 0.34912,
@@ -15137,6 +15349,7 @@
       "scale": 1.23079,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.577,
       "variation": {
         "parameters": {
           "bend": -0.61596,
@@ -15205,6 +15418,7 @@
       "scale": 1.05774,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.573,
       "variation": {
         "parameters": {
           "bend": 0.21282,
@@ -15251,6 +15465,7 @@
       "scale": 0.86648,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.867,
       "variation": {
         "parameters": {
           "bend": -0.20954,
@@ -15297,6 +15512,7 @@
       "scale": 0.86526,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.47236,
@@ -15365,6 +15581,7 @@
       "scale": 0.91273,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.459,
       "variation": {
         "parameters": {
           "bend": 0.1293,
@@ -15411,6 +15628,7 @@
       "scale": 0.95012,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.219,
       "variation": {
         "parameters": {
           "bend": -0.78983,
@@ -15435,6 +15653,7 @@
       "scale": 0.78656,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.57332,
@@ -15481,6 +15700,7 @@
       "scale": 1.20959,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.815,
       "variation": {
         "parameters": {
           "bend": 0.64668,
@@ -15637,6 +15857,7 @@
       "scale": 0.96043,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.648,
       "variation": {
         "parameters": {
           "bend": 0.36651,
@@ -15727,6 +15948,7 @@
       "scale": 0.94289,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.72,
       "variation": {
         "parameters": {
           "bend": -0.34,
@@ -15971,6 +16193,7 @@
       "scale": 1.05013,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.388,
       "variation": {
         "parameters": {
           "bend": 0.34627,
@@ -16061,6 +16284,7 @@
       "scale": 1.10844,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.243,
       "variation": {
         "parameters": {
           "bend": -0.94595,
@@ -16085,6 +16309,7 @@
       "scale": 0.92561,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.51538,
@@ -16351,6 +16576,7 @@
       "scale": 0.95062,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.795,
       "variation": {
         "parameters": {
           "bend": 0.34671,
@@ -16375,6 +16601,7 @@
       "scale": 1.16326,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.247,
       "variation": {
         "parameters": {
           "bend": 0.42911,
@@ -16443,6 +16670,7 @@
       "scale": 0.86864,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.066,
       "variation": {
         "parameters": {
           "bend": -0.675,
@@ -16467,6 +16695,7 @@
       "scale": 0.93783,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.40973,
@@ -16491,6 +16720,7 @@
       "scale": 1.03065,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.051,
       "variation": {
         "parameters": {
           "bend": -0.39195,
@@ -16515,6 +16745,7 @@
       "scale": 0.87775,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.503,
       "variation": {
         "parameters": {
           "bend": 0.36307,
@@ -16583,6 +16814,7 @@
       "scale": 1.03197,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.877,
       "variation": {
         "parameters": {
           "bend": 0.09867,
@@ -16629,6 +16861,7 @@
       "scale": 0.9938,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.871,
       "variation": {
         "parameters": {
           "bend": -0.20643,
@@ -16653,6 +16886,7 @@
       "scale": 0.99516,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.553,
       "variation": {
         "parameters": {
           "bend": -0.66679,
@@ -16831,6 +17065,7 @@
       "scale": 1.00723,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.7015,
@@ -16877,6 +17112,7 @@
       "scale": 1.0607,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.615,
       "variation": {
         "parameters": {
           "bend": -0.8025,
@@ -17011,6 +17247,7 @@
       "scale": 1.01683,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.759,
       "variation": {
         "parameters": {
           "bend": -0.71165,
@@ -17057,6 +17294,7 @@
       "scale": 0.86412,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.844,
       "variation": {
         "parameters": {
           "bend": 0.0714,
@@ -17081,6 +17319,7 @@
       "scale": 1.12771,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.535,
       "variation": {
         "parameters": {
           "bend": 0.16485,
@@ -17105,6 +17344,7 @@
       "scale": 0.85669,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.951,
       "variation": {
         "parameters": {
           "bend": 0.82826,
@@ -17349,6 +17589,7 @@
       "scale": 1.21792,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.176,
       "variation": {
         "parameters": {
           "bend": 0.93854,
@@ -17593,6 +17834,7 @@
       "scale": 1.00102,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.203,
       "variation": {
         "parameters": {
           "bend": 0.15275,
@@ -17617,6 +17859,7 @@
       "scale": 0.92896,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.716,
       "variation": {
         "parameters": {
           "bend": -0.90133,
@@ -17729,6 +17972,7 @@
       "scale": 1.17607,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.773,
       "variation": {
         "parameters": {
           "bend": 0.3959,
@@ -17753,6 +17997,7 @@
       "scale": 0.86542,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.73221,
@@ -17799,6 +18044,7 @@
       "scale": 0.96231,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.28849,
@@ -17845,6 +18091,7 @@
       "scale": 0.79159,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.245,
       "variation": {
         "parameters": {
           "bend": 0.6658,
@@ -17891,6 +18138,7 @@
       "scale": 1.06084,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.779,
       "variation": {
         "parameters": {
           "bend": 0.93132,
@@ -17915,6 +18163,7 @@
       "scale": 1.23235,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.298,
       "variation": {
         "parameters": {
           "bend": 0.20322,
@@ -17983,6 +18232,7 @@
       "scale": 1.13208,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.963,
       "variation": {
         "parameters": {
           "bend": 0.72576,
@@ -18007,6 +18257,7 @@
       "scale": 1.0845,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.32708,
@@ -18031,6 +18282,7 @@
       "scale": 1.04317,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.66,
       "variation": {
         "parameters": {
           "bend": -0.94122,
@@ -18055,6 +18307,7 @@
       "scale": 0.89816,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.661,
       "variation": {
         "parameters": {
           "bend": -0.73479,
@@ -18079,6 +18332,7 @@
       "scale": 0.92364,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.5896,
@@ -18213,6 +18467,7 @@
       "scale": 0.968,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.427,
       "variation": {
         "parameters": {
           "bend": 0.06028,
@@ -18259,6 +18514,7 @@
       "scale": 1.01268,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.826,
       "variation": {
         "parameters": {
           "bend": -0.6476,
@@ -18283,6 +18539,7 @@
       "scale": 1.07936,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.834,
       "variation": {
         "parameters": {
           "bend": -0.64973,
@@ -18307,6 +18564,7 @@
       "scale": 1.08,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.54907,
@@ -18331,6 +18589,7 @@
       "scale": 1.03191,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.403,
       "variation": {
         "parameters": {
           "bend": 0.29893,
@@ -18377,6 +18636,7 @@
       "scale": 1.10506,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.406,
       "variation": {
         "parameters": {
           "bend": -0.91827,
@@ -18445,6 +18705,7 @@
       "scale": 1.03103,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.287,
       "variation": {
         "parameters": {
           "bend": -0.34155,
@@ -18469,6 +18730,7 @@
       "scale": 1.13158,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.545,
       "variation": {
         "parameters": {
           "bend": -0.83937,
@@ -18603,6 +18865,7 @@
       "scale": 0.79923,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.50708,
@@ -18627,6 +18890,7 @@
       "scale": 0.94026,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.596,
       "variation": {
         "parameters": {
           "bend": -0.74764,
@@ -18673,6 +18937,7 @@
       "scale": 1.08434,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.126,
       "variation": {
         "parameters": {
           "bend": -0.97182,
@@ -18763,6 +19028,7 @@
       "scale": 0.94628,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.924,
       "variation": {
         "parameters": {
           "bend": -0.46083,
@@ -18941,6 +19207,7 @@
       "scale": 1.22458,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.175,
       "variation": {
         "parameters": {
           "bend": -0.37675,
@@ -19031,6 +19298,7 @@
       "scale": 0.95708,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.678,
       "variation": {
         "parameters": {
           "bend": -0.86681,
@@ -19055,6 +19323,7 @@
       "scale": 1.13479,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.412,
       "variation": {
         "parameters": {
           "bend": 0.45319,
@@ -19167,6 +19436,7 @@
       "scale": 0.97541,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.49384,
@@ -19191,6 +19461,7 @@
       "scale": 1.1456,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.088,
       "variation": {
         "parameters": {
           "bend": 0.46853,
@@ -19259,6 +19530,7 @@
       "scale": 0.78188,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.27475,
@@ -19305,6 +19577,7 @@
       "scale": 0.78657,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.58998,
@@ -19373,6 +19646,7 @@
       "scale": 0.98942,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.949,
       "variation": {
         "parameters": {
           "bend": -0.29487,
@@ -19529,6 +19803,7 @@
       "scale": 1.08838,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.662,
       "variation": {
         "parameters": {
           "bend": 0.86575,
@@ -19575,6 +19850,7 @@
       "scale": 1.00731,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.74,
       "variation": {
         "parameters": {
           "bend": -0.14067,
@@ -19687,6 +19963,7 @@
       "scale": 1.08174,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.184,
       "variation": {
         "parameters": {
           "bend": 0.45529,
@@ -19733,6 +20010,7 @@
       "scale": 1.14079,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 1.816,
       "variation": {
         "parameters": {
           "bend": -0.35937,
@@ -19889,6 +20167,7 @@
       "scale": 1.22776,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.055,
       "variation": {
         "parameters": {
           "bend": 0.10661,
@@ -19979,6 +20258,7 @@
       "scale": 1.14472,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.087,
       "variation": {
         "parameters": {
           "bend": -0.24231,
@@ -20069,6 +20349,7 @@
       "scale": 0.93003,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.329,
       "variation": {
         "parameters": {
           "bend": -0.50311,
@@ -20159,6 +20440,7 @@
       "scale": 0.91071,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.91,
       "variation": {
         "parameters": {
           "bend": -0.02124,
@@ -20205,6 +20487,7 @@
       "scale": 0.88032,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.12143,
@@ -20229,6 +20512,7 @@
       "scale": 0.86606,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.11852,
@@ -20429,6 +20713,7 @@
       "scale": 1.00907,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.434,
       "variation": {
         "parameters": {
           "bend": -0.817,
@@ -20695,6 +20980,7 @@
       "scale": 0.86669,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.42076,
@@ -20851,6 +21137,7 @@
       "scale": 1.225,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 1.986,
       "variation": {
         "parameters": {
           "bend": 0.74663,
@@ -21007,6 +21294,7 @@
       "scale": 0.90074,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.746,
       "variation": {
         "parameters": {
           "bend": -0.65948,
@@ -21031,6 +21319,7 @@
       "scale": 0.78042,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.90287,
@@ -21055,6 +21344,7 @@
       "scale": 1.05025,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.901,
       "variation": {
         "parameters": {
           "bend": 0.75583,
@@ -21079,6 +21369,7 @@
       "scale": 1.22555,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.461,
       "variation": {
         "parameters": {
           "bend": 0.12786,
@@ -21125,6 +21416,7 @@
       "scale": 1.12265,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.303,
       "variation": {
         "parameters": {
           "bend": -0.49362,
@@ -21149,6 +21441,7 @@
       "scale": 0.86962,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.59789,
@@ -21217,6 +21510,7 @@
       "scale": 1.19205,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.054,
       "variation": {
         "parameters": {
           "bend": 0.3413,
@@ -21241,6 +21535,7 @@
       "scale": 1.13216,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 1.573,
       "variation": {
         "parameters": {
           "bend": -0.24259,
@@ -21331,6 +21626,7 @@
       "scale": 0.94169,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.123,
       "variation": {
         "parameters": {
           "bend": -0.09152,
@@ -21465,6 +21761,7 @@
       "scale": 1.16713,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 1.654,
       "variation": {
         "parameters": {
           "bend": -0.4691,
@@ -21511,6 +21808,7 @@
       "scale": 1.17444,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 1.349,
       "variation": {
         "parameters": {
           "bend": 0.44828,
@@ -21557,6 +21855,7 @@
       "scale": 1.20687,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.247,
       "variation": {
         "parameters": {
           "bend": -0.96876,
@@ -21603,6 +21902,7 @@
       "scale": 1.12248,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.344,
       "variation": {
         "parameters": {
           "bend": 0.08667,
@@ -21627,6 +21927,7 @@
       "scale": 1.21979,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.074,
       "variation": {
         "parameters": {
           "bend": 0.45799,
@@ -21695,6 +21996,7 @@
       "scale": 1.0206,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.663,
       "variation": {
         "parameters": {
           "bend": 0.62035,
@@ -21719,6 +22021,7 @@
       "scale": 1.12578,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.992,
       "variation": {
         "parameters": {
           "bend": 0.93389,
@@ -21743,6 +22046,7 @@
       "scale": 0.93101,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.89326,
@@ -21811,6 +22115,7 @@
       "scale": 0.8658,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.27676,
@@ -21835,6 +22140,7 @@
       "scale": 1.16775,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.73,
       "variation": {
         "parameters": {
           "bend": -0.2763,
@@ -21859,6 +22165,7 @@
       "scale": 0.80222,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.623,
       "variation": {
         "parameters": {
           "bend": -0.41364,
@@ -21883,6 +22190,7 @@
       "scale": 0.92999,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.182,
       "variation": {
         "parameters": {
           "bend": -0.23883,
@@ -21929,6 +22237,7 @@
       "scale": 0.83016,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.35014,
@@ -21953,6 +22262,7 @@
       "scale": 0.91508,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.21911,
@@ -22065,6 +22375,7 @@
       "scale": 1.1702,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 1.885,
       "variation": {
         "parameters": {
           "bend": -0.01888,
@@ -22155,6 +22466,7 @@
       "scale": 0.94821,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.08227,
@@ -22289,6 +22601,7 @@
       "scale": 1.04173,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.325,
       "variation": {
         "parameters": {
           "bend": 0.19628,
@@ -22313,6 +22626,7 @@
       "scale": 0.92775,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.223,
       "variation": {
         "parameters": {
           "bend": -0.42435,
@@ -22337,6 +22651,7 @@
       "scale": 1.04132,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.716,
       "variation": {
         "parameters": {
           "bend": -0.38576,
@@ -22383,6 +22698,7 @@
       "scale": 0.79301,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.44445,
@@ -22451,6 +22767,7 @@
       "scale": 0.87436,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.10296,
@@ -22541,6 +22858,7 @@
       "scale": 0.85913,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.84592,
@@ -22587,6 +22905,7 @@
       "scale": 0.97877,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.818,
       "variation": {
         "parameters": {
           "bend": 0.08516,
@@ -22633,6 +22952,7 @@
       "scale": 0.92602,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.325,
       "variation": {
         "parameters": {
           "bend": -0.97516,
@@ -22657,6 +22977,7 @@
       "scale": 0.79348,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.587,
       "variation": {
         "parameters": {
           "bend": -0.83972,
@@ -22857,6 +23178,7 @@
       "scale": 1.19311,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.775,
       "variation": {
         "parameters": {
           "bend": 0.81386,
@@ -22925,6 +23247,7 @@
       "scale": 0.82247,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.111,
       "variation": {
         "parameters": {
           "bend": -0.97667,
@@ -22993,6 +23316,7 @@
       "scale": 0.9527,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.728,
       "variation": {
         "parameters": {
           "bend": -0.91574,
@@ -23017,6 +23341,7 @@
       "scale": 1.172,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.654,
       "variation": {
         "parameters": {
           "bend": -0.72836,
@@ -23085,6 +23410,7 @@
       "scale": 1.14376,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.4,
       "variation": {
         "parameters": {
           "bend": -0.30753,
@@ -23131,6 +23457,7 @@
       "scale": 1.14563,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.38,
       "variation": {
         "parameters": {
           "bend": 0.75965,
@@ -23155,6 +23482,7 @@
       "scale": 1.06311,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.92129,
@@ -23179,6 +23507,7 @@
       "scale": 1.16351,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.121,
       "variation": {
         "parameters": {
           "bend": -0.85599,
@@ -23291,6 +23620,7 @@
       "scale": 1.08603,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.597,
       "variation": {
         "parameters": {
           "bend": 0.04552,
@@ -23359,6 +23689,7 @@
       "scale": 0.9904,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.226,
       "variation": {
         "parameters": {
           "bend": 0.75434,
@@ -23493,6 +23824,7 @@
       "scale": 0.97708,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.799,
       "variation": {
         "parameters": {
           "bend": 0.73617,
@@ -23539,6 +23871,7 @@
       "scale": 0.90323,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.783,
       "variation": {
         "parameters": {
           "bend": 0.89203,
@@ -23849,6 +24182,7 @@
       "scale": 0.85359,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.93099,
@@ -23917,6 +24251,7 @@
       "scale": 1.03768,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.512,
       "variation": {
         "parameters": {
           "bend": -0.5696,
@@ -23941,6 +24276,7 @@
       "scale": 1.16789,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.282,
       "variation": {
         "parameters": {
           "bend": -0.9173,
@@ -23965,6 +24301,7 @@
       "scale": 0.88745,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.382,
       "variation": {
         "parameters": {
           "bend": -0.5106,
@@ -24011,6 +24348,7 @@
       "scale": 1.21977,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.122,
       "variation": {
         "parameters": {
           "bend": 0.62617,
@@ -24035,6 +24373,7 @@
       "scale": 0.99877,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.92152,
@@ -24147,6 +24486,7 @@
       "scale": 1.06451,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 1.899,
       "variation": {
         "parameters": {
           "bend": -0.70624,
@@ -24193,6 +24533,7 @@
       "scale": 1.2387,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.566,
       "variation": {
         "parameters": {
           "bend": -0.56188,
@@ -24217,6 +24558,7 @@
       "scale": 0.80277,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.319,
       "variation": {
         "parameters": {
           "bend": -0.70876,
@@ -24241,6 +24583,7 @@
       "scale": 0.83629,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.919,
       "variation": {
         "parameters": {
           "bend": -0.99942,
@@ -24353,6 +24696,7 @@
       "scale": 0.83095,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.59,
       "variation": {
         "parameters": {
           "bend": -0.45336,
@@ -24399,6 +24743,7 @@
       "scale": 1.18566,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.242,
       "variation": {
         "parameters": {
           "bend": 0.71745,
@@ -24423,6 +24768,7 @@
       "scale": 1.12175,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.269,
       "variation": {
         "parameters": {
           "bend": 0.72555,
@@ -24469,6 +24815,7 @@
       "scale": 1.17304,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.58,
       "variation": {
         "parameters": {
           "bend": -0.43407,
@@ -24515,6 +24862,7 @@
       "scale": 0.81225,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.339,
       "variation": {
         "parameters": {
           "bend": -0.86678,
@@ -24583,6 +24931,7 @@
       "scale": 0.91808,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.62609,
@@ -24993,6 +25342,7 @@
       "scale": 0.88775,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.278,
       "variation": {
         "parameters": {
           "bend": 0.69853,
@@ -25017,6 +25367,7 @@
       "scale": 0.85787,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.805,
       "variation": {
         "parameters": {
           "bend": -0.32522,
@@ -25063,6 +25414,7 @@
       "scale": 0.80631,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.79911,
@@ -25175,6 +25527,7 @@
       "scale": 1.10663,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.857,
       "variation": {
         "parameters": {
           "bend": 0.88927,
@@ -25265,6 +25618,7 @@
       "scale": 0.79379,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.28951,
@@ -25487,6 +25841,7 @@
       "scale": 1.16423,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.314,
       "variation": {
         "parameters": {
           "bend": -0.71507,
@@ -25533,6 +25888,7 @@
       "scale": 1.15634,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 1.474,
       "variation": {
         "parameters": {
           "bend": 0.90117,
@@ -25689,6 +26045,7 @@
       "scale": 1.23229,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.007,
       "variation": {
         "parameters": {
           "bend": -0.60143,
@@ -25713,6 +26070,7 @@
       "scale": 1.15015,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 1.47,
       "variation": {
         "parameters": {
           "bend": -0.62388,
@@ -25737,6 +26095,7 @@
       "scale": 1.14934,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.309,
       "variation": {
         "parameters": {
           "bend": 0.4128,
@@ -25783,6 +26142,7 @@
       "scale": 0.89895,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.312,
       "variation": {
         "parameters": {
           "bend": 0.52155,
@@ -25807,6 +26167,7 @@
       "scale": 1.20584,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 1.637,
       "variation": {
         "parameters": {
           "bend": -0.00025,
@@ -25831,6 +26192,7 @@
       "scale": 1.04919,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.305,
       "variation": {
         "parameters": {
           "bend": -0.15453,
@@ -25965,6 +26327,7 @@
       "scale": 1.20924,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.065,
       "variation": {
         "parameters": {
           "bend": -0.80529,
@@ -26077,6 +26440,7 @@
       "scale": 0.95439,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.325,
       "variation": {
         "parameters": {
           "bend": 0.52989,
@@ -26101,6 +26465,7 @@
       "scale": 1.06771,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.48,
       "variation": {
         "parameters": {
           "bend": 0.97643,
@@ -26125,6 +26490,7 @@
       "scale": 0.96404,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.302,
       "variation": {
         "parameters": {
           "bend": 0.50654,
@@ -26171,6 +26537,7 @@
       "scale": 1.17608,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.034,
       "variation": {
         "parameters": {
           "bend": 0.126,
@@ -26283,6 +26650,7 @@
       "scale": 1.16916,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 1.766,
       "variation": {
         "parameters": {
           "bend": 0.58128,
@@ -26395,6 +26763,7 @@
       "scale": 0.82889,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.15371,
@@ -26419,6 +26788,7 @@
       "scale": 0.8608,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.738,
       "variation": {
         "parameters": {
           "bend": -0.8237,
@@ -26553,6 +26923,7 @@
       "scale": 1.08515,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.895,
       "variation": {
         "parameters": {
           "bend": 0.92049,
@@ -26577,6 +26948,7 @@
       "scale": 0.92467,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.73,
       "variation": {
         "parameters": {
           "bend": 0.91229,
@@ -26645,6 +27017,7 @@
       "scale": 1.21503,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.67,
       "variation": {
         "parameters": {
           "bend": 0.07153,
@@ -26691,6 +27064,7 @@
       "scale": 0.92693,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.591,
       "variation": {
         "parameters": {
           "bend": 0.82089,
@@ -26913,6 +27287,7 @@
       "scale": 0.91207,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.346,
       "variation": {
         "parameters": {
           "bend": 0.83558,
@@ -26959,6 +27334,7 @@
       "scale": 1.21494,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 1.351,
       "variation": {
         "parameters": {
           "bend": 0.94047,
@@ -27005,6 +27381,7 @@
       "scale": 1.02565,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.24841,
@@ -27095,6 +27472,7 @@
       "scale": 0.8902,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.28595,
@@ -27119,6 +27497,7 @@
       "scale": 0.93073,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.734,
       "variation": {
         "parameters": {
           "bend": -0.19621,
@@ -27209,6 +27588,7 @@
       "scale": 0.93759,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.9015,
@@ -27233,6 +27613,7 @@
       "scale": 1.21384,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.175,
       "variation": {
         "parameters": {
           "bend": 0.16114,
@@ -27257,6 +27638,7 @@
       "scale": 0.78847,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.66844,
@@ -27281,6 +27663,7 @@
       "scale": 1.22973,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.47,
       "variation": {
         "parameters": {
           "bend": -0.11658,
@@ -27305,6 +27688,7 @@
       "scale": 1.10347,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.768,
       "variation": {
         "parameters": {
           "bend": 0.55878,
@@ -27351,6 +27735,7 @@
       "scale": 1.06512,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.64,
       "variation": {
         "parameters": {
           "bend": 0.56671,
@@ -27397,6 +27782,7 @@
       "scale": 1.23441,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.207,
       "variation": {
         "parameters": {
           "bend": 0.24341,
@@ -27443,6 +27829,7 @@
       "scale": 1.07759,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.793,
       "variation": {
         "parameters": {
           "bend": 0.4724,
@@ -27511,6 +27898,7 @@
       "scale": 0.95484,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": 0.8593,
@@ -27601,6 +27989,7 @@
       "scale": 1.02453,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.703,
       "variation": {
         "parameters": {
           "bend": 0.40891,
@@ -27647,6 +28036,7 @@
       "scale": 0.81018,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.67494,
@@ -27737,6 +28127,7 @@
       "scale": 1.15064,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 2.913,
       "variation": {
         "parameters": {
           "bend": 0.90062,
@@ -27827,6 +28218,7 @@
       "scale": 0.79292,
       "slopeAdapt": true,
       "surfaceId": "ground",
+      "trunkExtension": 3.92,
       "variation": {
         "parameters": {
           "bend": -0.93426,

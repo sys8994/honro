@@ -112,7 +112,15 @@ export function footContact(app,actor,stepIndex,pan=0,gain=1){
   }
 }
 
-export function updateTavernAudio(app,{stage=0,distance=0,boundary=10.5,boundarySeconds,walking=false,fireDistance=0,battle=false,skipped=false,silent=false,now=performance.now()}={}){
+export function tavernSpatialCue(app,source,emitter,listener,camera,volume){
+  const dx=emitter.x-listener.x,dy=emitter.y-listener.y;
+  const distance=Math.hypot(dx,dy,emitter.z-listener.z);
+  const basis=camera.matrixWorld.elements;
+  const pan=clamp((dx*basis[0]+dy*basis[2])/Math.max(1,distance),-.8,.8);
+  return oneShot(app,source,volume/(1+distance*.16),pan);
+}
+
+export function updateTavernAudio(app,{stage=0,distance=0,boundary=10.5,boundarySeconds,walking=false,fireDistance=0,authoredCues=false,battle=false,skipped=false,silent=false,now=performance.now()}={}){
   const s=session(app);
   if(skipped)stopShort(s);
   if(stage!==1){
@@ -123,14 +131,14 @@ export function updateTavernAudio(app,{stage=0,distance=0,boundary=10.5,boundary
   if(mode==='rest'&&s.state!=='rest'){s.cues.clear();s.time=0;s.next=12;s.animal=59;}
   const seconds=boundarySeconds??(distance-boundary)/1.5;
   const warmth=battle?0:1-clamp(seconds/3);
-  const forest=battle?1:smooth(4.65,8.9,seconds);
+  const forest=battle?1:authoredCues?smooth(.65,4.35,seconds):smooth(4.65,8.9,seconds);
   const fire=safe.fire*(1-smooth(1.8,10.2,fireDistance));
   if(silent||document.hidden){
     if(s.state!==mode||s.previous!==null){clearBeds(s);stopShort(s);s.previous=null;}
   }else{
     bedMix(app,s,{evening:safe.evening*warmth,canopy:safe.canopy*warmth+ominous.canopy*forest,
       fire:battle?0:fire},now);
-    if(walking)for(const [at,id,gain,pan] of [[8.1,'branch',.26,-.38],[10.8,'gust',.20,.21],
+    if(walking&&!authoredCues)for(const [at,id,gain,pan] of [[8.1,'branch',.26,-.38],[10.8,'gust',.20,.21],
       [12.2,'far-animal',.26,.34],[15.1,'sparse-cricket',.14,-.29]]){
       // Only play newly reached cues. A backgrounded tab or a hold-skip
       // never catches up on a stack of expired sounds.

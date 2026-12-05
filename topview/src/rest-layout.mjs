@@ -1,4 +1,6 @@
 import {THREE} from '../characters/world-api.mjs';
+import {tavernSeatPose} from './cutscene-poses.mjs';
+import {compileTavernV4,resolveTavernV4} from './tavern-v4-route.mjs';
 
 export const restObjectHeight={campfire:.44,practice:.76,departure:1.02};
 export const restMarkerHeight=(rest,role)=>rest.departure&&role==='departure' ? .80 : restObjectHeight[role];
@@ -21,7 +23,9 @@ export function compileRestMetadata(stage,locations,manifest,placements){
   if(!xy(start)||!xy(center)||!inside(center))throw Error(`Invalid rest center or start anchor for ${id}`);
   const direction=source.heading??[start[0]-center[0],start[1]-center[1]];
   if(!xy(direction)||Math.hypot(...direction)<.01)throw Error(`Invalid rest heading for ${id}`);
-  const route=source.departure?.route;
+  const v4=source.departure?.version===4
+    ?compileTavernV4(source,locations,placements,start):null;
+  const route=v4?.route??source.departure?.route;
   if(route&&(!Array.isArray(route)||route.length<2||!route.every(xy)||route.some((p,i)=>i&&Math.hypot(p[0]-route[i-1][0],p[1]-route[i-1][1])<.01)||!inside(route[0])||
     Math.hypot(route.at(-1)[0]-start[0],route.at(-1)[1]-start[1])>.02))throw Error(`Invalid rest departure route for ${id}`);
   const camera=source.camera;
@@ -29,11 +33,14 @@ export function compileRestMetadata(stage,locations,manifest,placements){
     Math.hypot(...pose.eye.map((value,index)=>value-pose.target[index]))>=.5&&
     (pose.fov===undefined||pose.fov>=28&&pose.fov<=85);
   if(camera&&(!validCamera(camera)||camera.portrait&&!validCamera(camera.portrait)))throw Error(`Invalid rest camera for ${id}`);
-  const roles=['campfire','practice','departure'],sockets=source.sockets??{};
+  const practice=source.practice!==false;
+  const roles=practice?['campfire','practice','departure']:['campfire','departure'];
+  const sockets=v4?.sockets??source.sockets??{};
   for(const [role,foot] of Object.entries(sockets)){
     if(!roles.includes(role)||!xy(foot)||!inside(foot))throw Error(`Invalid rest ${role} socket for ${id}`);
   }
-  const {innkeeper,lamps,seat}=source;
+  const {lamps}=source;
+  const {innkeeper,seat}=v4??source;
   if(innkeeper&&(!xy(innkeeper)||!inside(innkeeper)))throw Error(`Invalid innkeeper socket for ${id}`);
   if(seat&&(!xy(seat)||!inside(seat)))throw Error(`Invalid seat socket for ${id}`);
   if(lamps&&(!Array.isArray(lamps)||lamps.length>3||lamps.some(p=>!Array.isArray(p)||
@@ -47,7 +54,7 @@ export function compileRestMetadata(stage,locations,manifest,placements){
   const departure=[2,3].includes(source.departure?.version)?source.departure:null;
   if(departure&&(!route||!xy(departure.knot)||![departure.boundary,departure.discovery].every(Number.isFinite)||
     departure.boundary<=0||departure.discovery<=departure.boundary))throw Error(`Invalid departure cues for ${id}`);
-  let cues;
+  let cues=v4?.cues;
   if(departure){
     const {version,boundary,discovery,knot}=departure;
     cues={version,boundary,discovery,knot};
@@ -61,7 +68,7 @@ export function compileRestMetadata(stage,locations,manifest,placements){
     }
   }
   return {id,name:location.name,rect:[x,y,x+width,y+height],stage,center,direction,objects,sockets,start,route,
-    camera,innkeeper,lamps,seat,...(cues&&{departure:cues})};
+    camera,innkeeper,lamps,seat,...(v4&&{seatId:v4.seatId}),...(!practice&&{practice:false}),...(cues&&{departure:cues})};
 }
 
 export function placeMapRest(packet,spatial,classes){
@@ -126,24 +133,13 @@ export function placeMapRest(packet,spatial,classes){
     occupied.push({...p,radius:r});
   }
   const route=rest.route?.map(([x,y])=>({x,y,z:floor(x,y)?.z}));
-  if(route){
-    if(route.some(p=>!Number.isFinite(p.z)))throw Error(`Rest route lacks support at ${rest.id}`);
-    for(let i=1;i<route.length;i++){
-      const a=route[i-1],b=route[i],run=Math.hypot(b.x-a.x,b.y-a.y),steps=Math.ceil(run/.24);
-      let previous=a.z;
-      for(let step=1;step<=steps;step++){
-        const x=a.x+(b.x-a.x)*step/steps,y=a.y+(b.y-a.y)*step/steps,foot=floor(x,y);
-        if(!dryFoot(foot,.28)||Math.abs(foot.z-previous)>.13)throw Error(`Rest route is blocked at ${rest.id}`);
-        previous=foot.z;
-      }
-    }
-  }
+  const v4=rest.departure?.version===4;
   const actors=new Map();
   if(route&&classes.includes('archer'))actors.set('archer',requireSite(findSite(rest.route[0],0,0,.28,[samples[0]]),'departure actor'));
   const innkeeper=rest.innkeeper&&requireSite(findSite(rest.innkeeper,0,0,.22,[samples[0]]),'innkeeper');
-  let tavernSeat,tavernDaybed,tavernMeal;
+  let tavernSeat,tavernDaybed,tavernMeal,seatedPose;
   if(innkeeper&&actors.has('archer')){
-    const daybed=packet.placements.find(row=>row.id==='rest-01-platform'&&row.asset==='tavern-daybed');
+    const daybed=packet.placements.find(row=>row.id===(rest.seatId??'rest-01-platform')&&row.asset==='tavern-daybed');
     if(daybed){
       const socket=rest.seat??[daybed.x-1.10,daybed.y-.04],foot=floor(...socket);
       if(foot&&(rest.seat?Math.hypot(daybed.x-foot.x,daybed.y-foot.y)<1.45:dryFoot(foot,.28))){
@@ -161,13 +157,48 @@ export function placeMapRest(packet,spatial,classes){
       }
     }
   }
+  if(v4){
+    if(!tavernSeat)throw Error(`Tavern V4 seat lacks a daybed and dry ground: ${rest.id}`);
+    const face=Math.atan2(innkeeper.x-tavernSeat.x,innkeeper.y-tavernSeat.y);
+    seatedPose=tavernSeatPose(tavernDaybed,{x:tavernSeat.x,z:tavernSeat.y},face,floor);
+    if(!seatedPose)throw Error(`Tavern V4 feet lack ground below the daybed edge: ${rest.id}`);
+    const [leftFoot,rightFoot]=seatedPose.feet;
+    const stance=floor((leftFoot.x+rightFoot.x)/2,(leftFoot.z+rightFoot.z)/2);
+    if(!dryFoot(stance,.22))throw Error(`Tavern V4 standing position blocked at the daybed: ${rest.id}`);
+    route.unshift(stance);
+  }
+  if(route){
+    if(route.some(p=>!Number.isFinite(p.z)))throw Error(`Rest route lacks support at ${rest.id}`);
+    for(let i=1;i<route.length;i++){
+      const a=route[i-1],b=route[i],run=Math.hypot(b.x-a.x,b.y-a.y),steps=Math.ceil(run/.24);
+      let previous=a.z;
+      for(let step=1;step<=steps;step++){
+        const x=a.x+(b.x-a.x)*step/steps,y=a.y+(b.y-a.y)*step/steps,foot=floor(x,y);
+        if(!dryFoot(foot,.28)||Math.abs(foot.z-previous)>.13)throw Error(`Rest route blocked at ${rest.id} near (${x.toFixed(2)}, ${y.toFixed(2)})`);
+        previous=foot.z;
+      }
+    }
+  }
+  const staged=v4?resolveTavernV4(rest.departure,route):rest.departure;
+  if(v4){
+    departurePace(departureLength(route),staged);
+    for(const [key,distance,height] of [['knot',staged.knotStop,0],['lantern',staged.knotStop,-.13],
+      ['presence',staged.presence,.64],['silhouette',staged.silhouette,.93]]){
+      const target=staged.targets[key],walker=sampleDeparture(route,distance,floor);
+      const eye={...walker,z:walker.z+1.51};
+      const hit=spatial.collision.sweep(eye,{x:target.x,y:target.y,z:target.z+height},0);
+      if(Math.hypot(target.x-walker.x,target.y-walker.y)>12||hit&&hit.t<.90)
+        throw Error(`Tavern V4 target ${target.id} is beyond sight at ${key}${hit?' (blocked by '+hit.id+')':''}`);
+    }
+  }
   for(const [role,foot] of Object.entries(rest.objects)){
     for(const view of views)view.anchors.push(project(view,foot,restMarkerHeight(rest,role)));
   }
   function object(role,across,ahead,radius){
     if(rest.objects[role])return rest.objects[role];
     const origin=rest.sockets?.[role]??[center[0]+side[0]*across+forward[0]*ahead,center[1]+side[1]*across+forward[1]*ahead];
-    let foot=findSite(origin,0,0,radius,samples,role);
+    let foot=findSite(origin,0,0,radius,v4?[samples[0]]:samples,role);
+    if(v4)requireSite(foot,`${role} Location`);
     if(!foot){
       const candidates=[];
       for(let x=left+radius;x<=right-radius;x+=.45)for(let y=top+radius;y<=bottom-radius;y+=.45){
@@ -185,9 +216,10 @@ export function placeMapRest(packet,spatial,classes){
   for(const [index,cls] of classes.entries()){
     if(!actors.has(cls))actors.set(cls,requireSite(findSite(center,...seats[index],.3),cls));
   }
-  const practice=object('practice',-1.95,.48,.36);
+  const practice=rest.practice===false?null:object('practice',-1.95,.48,.36);
   const departure=object('departure',1.9,.6,.32);
-  return {rest,actors,forward,campfire,practice,departure,innkeeper,tavernSeat,tavernDaybed,tavernMeal,route,floor};
+  return {rest:v4?{...rest,departure:staged}:rest,actors,forward,campfire,practice,departure,
+    innkeeper,tavernSeat,tavernDaybed,tavernMeal,seatedPose,route,floor};
 }
 
 function spanLength(a,b){return Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z);}
@@ -198,17 +230,22 @@ export function departureLength(route){
 // Match the first battle's base Seolo speed in world metres per simulation second.
 const seoloBattleSpeed=305/112.5;
 export const departurePreparationSeconds=2.75;
+export const tavernV4PreparationSeconds=3.2;
 
 export function departurePace(length,staging){
-  if(staging?.version!==3)return {
+  if(staging?.version!==3&&staging?.version!==4)return {
     seconds:length/1.5,timeAt:distance=>distance/1.5,
     sample:seconds=>({meters:Math.min(length,Math.max(0,seconds)*1.5),speed:seconds>0?1.5:0}),
   };
   const edge=staging.boundary;
-  const marks=[[0,1.95],[edge-1.15,2.12],[edge,0],[edge,0,1.9],
+  const marks=staging.version===4?[
+    [0,0],[1.12,1.94],[staging.knotStop-1.25,2.20],[staging.knotStop,0],[staging.knotStop,0,1.55],
+    [staging.knotStop+2.4,2.80],[staging.presence-1.65,2.80],[staging.presence,0],[staging.presence,0,.85],
+    [staging.presence+2.2,2.76],[staging.tacticalStart,2.76],[staging.tacticalEnd,seoloBattleSpeed],[length,seoloBattleSpeed],
+  ]:[[0,1.95],[edge-1.15,2.12],[edge,0],[edge,0,1.9],
     [edge+2.1,2.8],[staging.tacticalStart,2.8],
     [staging.tacticalEnd,seoloBattleSpeed],[length,seoloBattleSpeed]];
-  if(marks.some(([distance],i)=>i>0&&distance<marks[i-1][0])||staging.tacticalEnd>=length||
+  if(marks.some(([distance],i)=>i>0&&(distance<marks[i-1][0]||distance===marks[i-1][0]&&!marks[i][2]))||staging.tacticalEnd>=length||
     staging.discovery>=length)throw Error('Departure cues lie outside the walking route');
   let seconds=0;
   const spans=marks.slice(1).map(([end,v1,wait],i)=>{
@@ -239,15 +276,17 @@ export function departureFrameStep(elapsed,frameSeconds,duration){
   return Math.max(0,Math.min(duration-elapsed,frameSeconds,.05));
 }
 
-export function departureWords({boundary,discovery,version},pace){
-  const edge=departurePreparationSeconds+pace.timeAt(boundary);
-  const sight=departurePreparationSeconds+pace.timeAt(discovery);
+export function departureWords({boundary,discovery,version,knotStop},pace){
+  const preparation=version===4?tavernV4PreparationSeconds:departurePreparationSeconds;
+  const edge=preparation+pace.timeAt(knotStop??boundary);
+  const sight=preparation+pace.timeAt(discovery);
   const words=[
     {from:0,to:1.25,who:'설오',text:'잘 먹었습니다.'},
     {from:1.25,to:3.55,who:'주모',text:'혼매듭을 지나거든 발밑을 봐요.'},
     {from:edge,to:edge+3.5,who:'설오',text:'혼매듭이로군. 이 아래로는 못 내려오는 모양이야.'},
-    {from:sight,to:sight+(version===3?2.5:3.6),who:'설오',text:'…저 사슴, 들렸구나.'},
+    {from:sight,to:sight+(version>=3?2.5:3.6),who:'설오',text:'…저 사슴, 들렸구나.'},
   ];
+  if(version===4)words[2]={from:edge,to:edge+2.15,who:'설오',text:'혼매듭이로군.'};
   if(version===3)words.splice(3,0,{from:edge+6.7,to:edge+10.0,who:'설오',text:'바람은 멎었는데, 소리가 따라오는군.'});
   return words;
 }

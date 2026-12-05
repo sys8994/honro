@@ -69,9 +69,12 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
   const finish=objectArt(query);
   const terrain=buildWorldTerrain(map,packet,landscape,art,spatial);
   const gate=loadCutsceneGate(base,map);
+  const departureMeta=packet.campaign?.rest?.departure;
+  const tavernTargets=departureMeta?.version===4?departureMeta.targets:null;
   const authoredModels=packet.editorActors&&[...new Set(packet.editorActors.map(({actor})=>actor.model))];
   const [propsReport,actorLibrary,projectileModels,gateModel,,forest]=await Promise.all([
-    gate.then(model=>buildWorldProps(map,props,terrain,finish,model&&withdrawalGateId,{shadows:true,animatedMounts:true})),
+    gate.then(model=>buildWorldProps(map,props,terrain,finish,model&&withdrawalGateId,{shadows:true,animatedMounts:true,
+      lanternId:tavernTargets?.lantern.id,presenceId:tavernTargets?.presence.id})),
     loadWorldActors(base,finish,authoredModels,map.meta.stage),
     query.get('vfx')==='0'?null:loadFlightModels().catch(error=>{
       console.warn('Full 3D projectile models unavailable',error);return null;
@@ -241,7 +244,7 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       const group=new THREE.Group(),sky=createSky();
       const actors=actorLibrary.create(group,terrain,projection);
       const battle={honroStage:map.meta.stage,round:1};
-      const stillLook={reducedMotion:{matches:true},tavernV3:layout.rest.departure?.version===3},arriving=[];
+      const stillLook={reducedMotion:{matches:true},tavernV3:layout.rest.departure?.version>=3},arriving=[];
       const walkingFocus={point:new THREE.Vector3(),floor:0,yaw:0};
       const frustum=new THREE.Frustum(),viewProjection=new THREE.Matrix4(),lightReach=new THREE.Sphere();
       const costs={terrainMs:0,vegetationMs:0,lightAndSubmitMs:0,practicalLights:0};
@@ -251,6 +254,13 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       for(const [x,y,z] of layout.rest.lamps??[]){
         const glow=new THREE.PointLight(0xffaf61,6.3,3.1,2);
         glow.position.set(x,z,y);group.add(glow);
+      }
+      const threshold=tavernTargets&&new THREE.PointLight(0xffad62,7.8,4.1,2);
+      const glimpse=tavernTargets&&actors.createEntry({id:'tavern-forest-glimpse'},'stag');
+      if(threshold){
+        const {x,y,z}=tavernTargets.lantern;
+        threshold.position.set(x,z-.15,y);threshold.visible=false;group.add(threshold);
+        glimpse.root.visible=false;
       }
       for(const [id,{kind,site:[x,y]}] of entering){
         const at=spatial.support(x,y,Infinity,p=>p.landable&&p.kind!=='water');
@@ -270,12 +280,18 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           // The battlefield drops the tavern's point lights. Warm that shader
           // variant on this renderer while the tavern still owns the canvas.
           const lights=[];
-          group.traverse(node=>{if(node.isPointLight&&node.visible)lights.push(node);});
-          for(const light of lights)light.visible=false;
-          try{return renderer.compileAsync(world,lens);}
-          finally{for(const light of lights)light.visible=true;}
+          group.traverse(node=>{if(node.isPointLight)lights.push([node,node.visible]);});
+          for(const [light] of lights)light.visible=false;
+          try{
+            const battle=renderer.compileAsync(world,lens);
+            if(!threshold)return battle;
+            threshold.visible=true;
+            return Promise.all([battle,renderer.compileAsync(world,lens)]);
+          }finally{
+            for(const [light,visible] of lights)light.visible=visible;
+          }
         },
-        render(lens,w,h,time,blend,discover=false,walker,dt=0,warming=false){
+        render(lens,w,h,time,blend,discover=false,walker,dt=0,warming=false,beats){
           if(walker){
             // Keep the actor readable when the walking camera passes behind a near bough.
             walkingFocus.point.set(walker.x,walker.z+1.18,walker.y);
@@ -291,26 +307,46 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
           if(stillLook.tavernV3){
             if(!practicals){
               practicals=[];
-              group.traverse(node=>{if(node.isPointLight&&node.distance>0)practicals.push(node);});
+              group.traverse(node=>{if(node.isPointLight&&node!==threshold&&node.distance>0)practicals.push(node);});
             }
             // Three shades every visible material with every registered point
             // light. Use the prewarmed zero-light variant once the lamps'
             // full influence is out of shot, keeping the other variant intact.
             viewProjection.multiplyMatrices(lens.projectionMatrix,lens.matrixWorldInverse);
             frustum.setFromProjectionMatrix(viewProjection);
-            const lit=practicals.some(light=>{
+            const seesLight=light=>{
               light.getWorldPosition(lightReach.center);
               lightReach.radius=light.distance;
               return frustum.intersectsSphere(lightReach);
-            });
+            };
+            if(threshold){
+              threshold.intensity=7.8*(beats?.lantern??(discover?0:1));
+              threshold.visible=threshold.intensity>0&&lens.position.distanceToSquared(threshold.position)<196&&seesLight(threshold);
+            }
+            const lit=!threshold?.visible&&practicals.some(seesLight);
             for(const light of practicals)light.visible=lit;
-            costs.practicalLights=lit?practicals.length:0;
+            costs.practicalLights=(lit?practicals.length:0)+(threshold?.visible?1:0);
+          }
+          if(glimpse){
+            const phase=beats?.silhouette;
+            glimpse.root.visible=phase!=null;
+            if(phase!=null){
+              const target=tavernTargets.silhouette;
+              const x=target.x+.64-phase*.93,y=target.y-.34-phase*.29;
+              const ground=layout.floor(x,y);
+              glimpse.root.visible=!!ground;
+              if(ground){
+                glimpse.root.position.set(x,ground.z,y);
+                glimpse.root.rotation.y=-1.89;
+                actors.setPose(glimpse,{clip:'Walk',phase:phase*.94,active:true},time);
+              }
+            }
           }
           const start=performance.now();
           terrain.update(time,false);
           const terrainDone=performance.now();
           propsReport.updateCamera?.(lens,h);
-          propsReport.animateMounts?.(time);
+          propsReport.animateMounts?.(time,beats?.lantern??(discover?0:1),beats?.rustle??0);
           const propsDone=performance.now();
           const drawn=lighting.render(lens,actors.entries,null,stillLook,battle,sky,time,
             warming?()=>!view.released&&isCurrent():null);

@@ -44,7 +44,7 @@ export const yeonmokNight={
   sky:0x9fb8cd,ground:0x637878,fill:1.07,exposure:.98,
   fog:0x30444e,near:14,far:62,shadow:.68,practical:.76,
   backdrop:{zenith:0x111b29,horizon:0x314454,ridgeTint:0x26383f,ridgeShade:0x1b2b36,
-    ridgeMist:0x374e56,accent:0x94b7c6,stars:.66,warmth:0,moon:true},
+    ridgeMist:0x334952,accent:0x94b7c6,stars:.66,warmth:0,moon:true},
 };
 
 const dawn={

@@ -7,7 +7,7 @@ import {poseSeoloAim,restoreSeoloAim,seoloAimDirection,seoloLaunchAnchor,seoloLa
 import {loadWorldActors} from '../src/world3d-actors.mjs';
 import {arrowShaftLength} from '../src/world3d-vfx-scale.mjs';
 import {seoloAimWeight,seoloDrawPhase,seoloLaunchPose} from '../src/seolo-launch.mjs';
-import {restoreCutscenePose,setCutscenePose,tavernSeatPose} from '../src/cutscene-poses.mjs';
+import {poseSeoloLowReady,restoreCutscenePose,seoloCanCarryLow,setCutscenePose,tavernSeatPose,tavernStandPose} from '../src/cutscene-poses.mjs';
 import {applySeoloFootContact} from '../src/seolo-foot-contact.mjs';
 
 const assets=new URL('../assets/characters3d/',import.meta.url);
@@ -321,6 +321,23 @@ test('fixed-phase Seolo restores base, ground contact, seated gesture and equipm
   assert.ok(point(entry.rig,'pelvis').distanceTo(seat.hip)<1e-5);
   assert.ok(point(entry.rig,'foot_l').distanceTo(seat.feet[0])<1e-4);
   assert.ok(point(entry.rig,'foot_r').distanceTo(seat.feet[1])<1e-4);
+  entry.root.position.copy(seat.feet[0]).lerp(seat.feet[1],.5);
+  entry.root.position.y=0;
+  let firstHip,lastHip;
+  for(let frame=0;frame<=160;frame++){
+    actors.setPose(entry,subject,4);
+    tavernStandPose(entry,seat,frame/60);
+    const pelvis=point(entry.rig,'pelvis');
+    firstHip??=pelvis;
+    lastHip=pelvis;
+    for(const [i,bone] of ['foot_l','foot_r'].entries())
+      assert.ok(point(entry.rig,bone).distanceTo(seat.feet[i])<.002,`rise foot ${bone} frame ${frame}`);
+  }
+  assert.ok(firstHip.distanceTo(seat.hip)<.002);
+  assert.ok(lastHip.y-firstHip.y>.35,'pelvis rises from the daybed');
+  entry.root.position.set(.52,.39,.30);
+  actors.setPose(entry,subject,4);
+  setCutscenePose(entry,'resolve',0,1,true,null,seat);
   const restingHand=point(entry.rig,'hand_r');
   actors.setPose(entry,subject,4);
   setCutscenePose(entry,'resolve',.78,1,true,null,seat);
@@ -334,6 +351,34 @@ test('fixed-phase Seolo restores base, ground contact, seated gesture and equipm
     actors.setPose(entry,subject,4);
     setCutscenePose(entry,'resolve',0,1,true,watch,seat);
     equal(looking,sample());
+  }
+});
+
+test('Seolo low ready follows gait without touching the feet or drawing the string',()=>{
+  const rig=cloneSkeleton(gltf.scene),root=new THREE.Group();
+  root.add(rig);
+  const mixer=new THREE.AnimationMixer(rig),entry={rig,root,kind:'seolo',model:gltf};
+  const read=names=>names.map(name=>point(rig,name));
+  for(const clip of ['Idle','Start','Walk','Run','Stop01','TurnLeft','Draw','Hold','Release','Cancel','Recover','Hurt','JumpStart']){
+    assert.equal(seoloCanCarryLow(clip),!['Draw','Hold','Release','Cancel','Recover','Hurt','JumpStart'].includes(clip));
+    if(!seoloCanCarryLow(clip))continue;
+    const action=mixer.clipAction(THREE.AnimationClip.findByName(gltf.animations,clip)).play();
+    for(const phase of [.05,.22,.48,.73,.97]){
+      action.time=action.getClip().duration*phase;
+      mixer.update(0);
+      const names=['SeoloBowGrip','SeoloBowUp','Nock','hand_l','foot_l','foot_r','pelvis'];
+      const before=read(names);
+      poseSeoloLowReady(entry);
+      const after=read(names);
+      assert.ok(after[0].z-before[0].z>.115,`${clip} grip moves into the guard`);
+      assert.ok(after[0].y<1.15,`${clip} grip stays low`);
+      assert.ok(Math.abs(after[0].distanceTo(after[2])-before[0].distanceTo(before[2]))<1e-6,'string does not pull');
+      assert.ok(Math.abs(after[0].distanceTo(after[3])-before[0].distanceTo(before[3]))<1e-6,'grip stays with the wrist');
+      for(let i=4;i<names.length;i++)assert.ok(after[i].distanceTo(before[i])<1e-6,names[i]);
+      restoreCutscenePose(entry);
+      for(const [i,pos] of read(names).entries())assert.ok(pos.distanceTo(before[i])<1e-6,names[i]);
+    }
+    action.stop();
   }
 });
 

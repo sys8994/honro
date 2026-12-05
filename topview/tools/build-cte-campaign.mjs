@@ -6,7 +6,8 @@ import {writeGenerated} from '../../shared/write-generated.mjs';
 import {cteCampaignPacketPath,cteCampaignStages} from '../src/cte/campaign-pilot.mjs';
 import {serializeCteMap} from '../src/cte/map.mjs';
 import {compileFile} from './cte-map-cli.mjs';
-import {compileRestMetadata} from '../src/rest-layout.mjs';
+import {compileRestMetadata,placeMapRest} from '../src/rest-layout.mjs';
+import {createWorldCombat} from '../src/world3d-combat.mjs';
 
 export async function buildCteCampaign(stage){
   if(!cteCampaignStages.includes(stage))throw Error('CTE 1막 장은 1~10입니다.');
@@ -28,7 +29,8 @@ export async function buildCteCampaign(stage){
     battleSaveCompatibility.to.bindingRevision===bindingRevision?battleSaveCompatibility.from:null;
   packet.campaign={...packet.campaign,stage,manifest:battleManifest,bindingRevision,
     ...(compatibleBattle&&{compatibleBattle}),...(restMetadata&&{rest:restMetadata})};
-  cteCampaignMap(packet,battleManifest);
+  const map=cteCampaignMap(packet,battleManifest);
+  if(restMetadata?.departure?.version===4)placeMapRest(packet,createWorldCombat(map,packet),['archer']);
   const target=new URL('../'+cteCampaignPacketPath(stage),import.meta.url);
   await writeGenerated(fileURLToPath(target),gzipSync(JSON.stringify(packet)+'\n',{level:6}));
   return {stage,elevationRevision:packet.elevationRevision,bindingRevision};

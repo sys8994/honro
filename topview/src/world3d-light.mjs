@@ -19,7 +19,7 @@ const tavern={
   sky:0xb1c4d8,ground:0x8d8c76,fill:1.16,exposure:.99,
   fog:0x45565c,near:17,far:70,shadow:.74,practical:.90,
   backdrop:{...yeonmokNight.backdrop,zenith:0x1b2735,horizon:0x48555e,ridgeTint:0x35474a,
-    ridgeMist:0x4a5c5d,accent:0x9aadb7,stars:.36},
+    ridgeMist:0x435559,accent:0x9aadb7,stars:.36},
 };
 
 export function worldLight(world, renderer, landscape, props, artLamp=null, canonical=false, still=null) {

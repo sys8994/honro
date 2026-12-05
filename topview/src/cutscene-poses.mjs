@@ -198,6 +198,79 @@ export function tavernSeatPose(daybed,site,facing,floor){
   return feet.every(Boolean)?{hip,feet,forward,lateral}:null;
 }
 
+// During the rise, the seat and two world-space boot contacts own the legs.
+export function tavernStandPose(entry,seat,elapsed){
+  const {pelvis,legs}=legRig(entry);
+  if(!pelvis||legs.some(leg=>leg.some(bone=>!bone)))return;
+  const smooth=THREE.MathUtils.smoothstep;
+  const load=smooth(elapsed,.49,1.25),rise=smooth(elapsed,1.08,2.15);
+  const chestLean=load*(1-smooth(elapsed,1.40,2.24));
+  const standing=point(pelvis);
+  const hip=seat.hip.clone().lerp(standing,load);
+  hip.y=THREE.MathUtils.lerp(seat.hip.y,standing.y,rise)-.035*chestLean;
+  for(const [i,[upper,knee,ankle]] of legs.entries()){
+    const origin=point(upper),ankleAt=point(ankle),kneeAt=point(knee);
+    const reach=origin.distanceTo(kneeAt)+kneeAt.distanceTo(ankleAt)-.008;
+    const relative=origin.sub(standing).add(hip).sub(seat.feet[i]);
+    hip.y=Math.min(hip.y,hip.y-relative.y+Math.sqrt(Math.max(0,reach**2-relative.x**2-relative.z**2)));
+  }
+  entry.cutsceneRestore??=[];
+  placePelvis(entry,hip,undefined,seat,1);
+  setCutscenePose(entry,null,0,0,false,{
+    torso:[.46*chestLean,0,.027*chestLean],
+    neck:[-.11*chestLean,0,0],
+    head:[-.14*chestLean,0,0],
+  });
+  const handSupport=1-smooth(elapsed,.83,1.76);
+  if(handSupport>0)seatHand(entry,seat,handSupport,0);
+}
+
+const lowReadyClips=/^(?:Idle|Start|Walk|Run|Stop\d*|Turn(?:Left|Right)?)$/;
+export function seoloCanCarryLow(clip){return lowReadyClips.test(clip);}
+
+export function poseSeoloLowReady(entry,weight=1){
+  if(weight<=0)return;
+  const [leftArm,leftElbow,leftHand,rightArm,rightElbow,rightHand,bow,nock,grip,tip,torso]=
+    entry.lowReadyBones??=['upperarm_l','lowerarm_l','hand_l','upperarm_r','lowerarm_r','hand_r',
+      'Bow','Nock','SeoloBowGrip','SeoloBowUp','spine_02'].map(name=>entry.rig.getObjectByName(name));
+  if(!torso||!tip||!grip||!nock||!bow||!rightHand||!rightElbow||!rightArm||!leftHand||!leftElbow||!leftArm)return;
+  entry.cutsceneRestore??=[];
+  const nodes=[torso,leftArm,leftElbow,leftHand,rightArm,rightElbow,rightHand,bow,nock];
+  for(const node of nodes)keep(entry,node);
+
+  entry.root.updateWorldMatrix(true,true);
+  const oldGrip=point(grip),oldBow=bow.matrixWorld.clone();
+  const wristInBow=oldBow.clone().invert().multiply(leftHand.matrixWorld);
+  const nockInBow=oldBow.clone().invert().multiply(nock.matrixWorld);
+  const facing=rotation(entry.root);
+  const axis=point(tip).sub(oldGrip).normalize();
+  const diagonal=new THREE.Vector3(.75,.34,.18).normalize().applyQuaternion(facing);
+  const turn=new THREE.Quaternion().setFromUnitVectors(axis,diagonal);
+  turn.slerp(new THREE.Quaternion(),1-weight);
+  const move=new THREE.Vector3(-.035,.035,.22).applyQuaternion(facing).multiplyScalar(weight);
+  const carry=new THREE.Matrix4().makeRotationFromQuaternion(turn);
+  carry.setPosition(oldGrip.clone().add(move).sub(oldGrip.clone().applyQuaternion(turn)));
+  carry.multiply(oldBow);
+
+  torso.rotateX(.09*weight);
+  torso.rotateY(.07*weight);
+  const wristTarget=carry.clone().multiply(wristInBow);
+  const inside=new THREE.Vector3(.84,-.11,-.52).applyQuaternion(facing);
+  placeWrist(leftArm,leftElbow,leftHand,new THREE.Vector3().setFromMatrixPosition(wristTarget),inside);
+  const wantedTurn=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(wristTarget));
+  leftHand.quaternion.copy(rotation(leftHand.parent).invert().multiply(wantedTurn));
+  const displacement=point(leftHand).sub(new THREE.Vector3().setFromMatrixPosition(wristTarget));
+  const palm=point(rightHand);
+  const rightGuard=entry.root.localToWorld(new THREE.Vector3(-.205,.92,.23));
+  placeWrist(rightArm,rightElbow,rightHand,palm.lerp(rightGuard,weight*.83),
+    new THREE.Vector3(-.85,-.1,-.52).applyQuaternion(facing));
+  carry.setPosition(new THREE.Vector3().setFromMatrixPosition(carry).add(displacement));
+  for(const [node,target] of [[bow,carry],[nock,carry.clone().multiply(nockInBow)]]){
+    node.parent.updateWorldMatrix(true,false);
+    target.premultiply(node.parent.matrixWorld.clone().invert()).decompose(node.position,node.quaternion,node.scale);
+  }
+}
+
 function seatHand(entry,seat,settle,speaking){
   const [arm,elbow,hand,knee]=['upperarm_r','lowerarm_r','hand_r','calf_r'].map(name=>entry.rig.getObjectByName(name));
   if(!arm||!elbow||!hand||!knee)return;

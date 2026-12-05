@@ -328,21 +328,27 @@ export function createWorldPropBatches(group,art,options={}){
   return controller;
 }
 
-async function buildHangingProps(map,group,terrain,objects){
+async function buildHangingProps(map,group,terrain,objects,{lanternId,presenceId}){
   const moving=new THREE.Group(),materials=new Set();
   moving.name='Mounted scenery';
   try{
     const loaded=await Promise.allSettled(objects.map(async (object,index)=>{
-      const {mount,mountPoint}=object.cteAnchor;
+      const {mount,mountPoint,vegetationPose}=object.cteAnchor;
       const transform=sceneryTransform(map,terrain,object);
       const {model=object.asset,library='act1',tint,mount:style}=object.act1Model;
       const parts=await (library==='props'?loadPropVariant(model,folder):loadAct1Prop(model));
       const root=new THREE.Group(),swing=new THREE.Group(),local=new THREE.Group(),paper=[];
       root.name=object.id;
-      root.position.set(mountPoint.x,mountPoint.z,mountPoint.y);
+      if(mountPoint)root.position.set(mountPoint.x,mountPoint.z,mountPoint.y);
+      else root.position.copy(transform.at);
       root.rotation.y=transform.yaw;
       local.scale.fromArray(transform.scale);
-      local.position.fromArray(mount.pivot??[0,0,0]).multiply(local.scale).negate();
+      local.position.fromArray(mount?.pivot??[0,0,0]).multiply(local.scale).negate();
+      if(!mountPoint&&vegetationPose){
+        const {x,y,z}=vegetationPose.normal,normal=new THREE.Vector3(x,z,y);
+        root.position.addScaledVector(normal,-vegetationPose.embed);
+        root.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),normal));
+      }
       root.add(swing);swing.add(local);moving.add(root);
       for(const part of parts){
         let material=part.material;
@@ -358,18 +364,20 @@ async function buildHangingProps(map,group,terrain,objects){
         mesh.receiveShadow=true;
         local.add(mesh);
       }
-      return {swing,paper,phase:index*.91,amplitude:style==='eave'?.027:.078};
+      return {swing,paper,phase:index*.91,amplitude:style==='eave'?.027:.078,
+        controlled:object.id===lanternId,forest:object.id===presenceId};
     }));
     const failed=loaded.find(result=>result.status==='rejected');
     if(failed)throw failed.reason;
     const mounts=loaded.map(result=>result.value);
     group.add(moving);
     return {
-      draw(time){
-        for(const {swing,paper,phase,amplitude} of mounts){
-          swing.rotation.z=amplitude*Math.sin(time*1.5+phase);
-          swing.rotation.x=amplitude*.6*Math.sin(time*1.9+phase);
-          for(const material of paper)material.emissiveIntensity=.57*(1+.066*Math.sin(time*2.13+phase));
+      draw(time,lantern=0,rustle=0){
+        for(const {swing,paper,phase,amplitude,controlled,forest} of mounts){
+          swing.rotation.z=forest?.25*rustle:amplitude*Math.sin(time*1.5+phase);
+          swing.rotation.x=forest?.19*rustle:amplitude*.6*Math.sin(time*1.9+phase);
+          const glow=(controlled?lantern:1)*.57*(1+.066*Math.sin(time*2.13+phase));
+          for(const material of paper)material.emissiveIntensity=glow;
         }
       },
       dispose(){moving.removeFromParent();for(const material of materials)material.dispose();},
@@ -385,10 +393,11 @@ export async function buildWorldProps(map,group,terrain,art,animatedGate,options
   const controller=createWorldPropBatches(group,art,{...options,animatedGate});
   try{
     const hanging=options?.animatedMounts?
-      map.objects.filter(object=>object.cteAnchor?.mountPoint&&object.act1Model?.mount):[];
+      map.objects.filter(object=>object.act1Model&&
+        (object.cteAnchor?.mountPoint&&object.act1Model.mount||object.id===options.presenceId)):[];
     if(hanging.length){
       await controller.setMap({...map,objects:map.objects.filter(object=>!hanging.includes(object))},terrain);
-      const moving=await buildHangingProps(map,group,terrain,hanging);
+      const moving=await buildHangingProps(map,group,terrain,hanging,options);
       const dispose=controller.dispose;
       controller.animateMounts=moving.draw;
       controller.dispose=()=>{moving.dispose();dispose();};

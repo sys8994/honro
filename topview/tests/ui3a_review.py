@@ -441,6 +441,15 @@ def fixture(page, url, out):
 def practice(page, url, out):
     events = watch(page)
     enter_rest(page, url, True)
+    assert not page.locator('.ui2-rest [data-action=training]').count()
+    page.evaluate("""() => {
+      const app=HonroApp;
+      app.profile.cleared[1]={visits:1};app.profile.cleared[2]={visits:1};
+      HonroRestJourney.state(app.profile).restStageId=3;
+      HonroRestJourney.showRest(app);
+    }""")
+    page.wait_for_selector('.ui2-rest-view[data-rest-location=rest-act1-03][data-ready=true]', timeout=90000)
+    settle_rest(page, True)
     saved = snapshot(page)
     press(page, '.ui2-rest [data-action=training]', True)
     page.wait_for_selector('.maintenance-training-dialog', timeout=90000)
@@ -461,6 +470,11 @@ def practice(page, url, out):
     demo = preview(page, 'A14', 'p.fired', camp=False)
     assert not page.locator('.talent-dialog .skill-detail-actions').count()
     page.keyboard.press('Escape')
+    press(page, '.battle-head [data-action=pause]', True)
+    press(page, '.pause-menu [data-action=practice-return]', True)
+    settle_rest(page, True)
+    assert page.locator('.ui2-rest-view[data-rest-location=rest-act1-03]').count()
+    assert snapshot(page) == saved
     record_health(page, events)
     return {'practice': demo, **events}
 
