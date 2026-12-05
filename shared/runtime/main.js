@@ -329,30 +329,7 @@
         }
         journal() { G.HonroStory.journal(this); }
         recruit(st) { G.HonroProgression.recruit(this.profile,st,this.engine?.b); }
-        launchMap(input,stageId,options={}) {
-            const project=G.HonroMaps.normalize(input),map=project.stages.find(s=>s.id===(stageId||project.activeStageId));
-            if(!map)throw Error('Stage not found '+stageId);
-            const errors=G.HonroMaps.validate(project).filter(x=>x.level==='err');if(errors.length)throw Error(errors.map(x=>x.text).join('\n'));
-            if(!map.units.some(u=>u.team==='player'))throw Error('플레이할 캐릭터를 먼저 배치하세요.');
-            // Retry/results may already have released the engine. End the old
-            // custom context first so its protected owner cannot become a QA copy.
-            this.stopBattle();this.close();
-            this.customMap={project,stageId:map.id,returnProfile:this.profile,returnStageId:this.stageId};
-            const profileOverride=clone(options.profile||{});
-            this.profile={...fresh(),...G.HonroMaps.profileFor(map),...profileOverride};
-            this.profile.settings={...this.customMap.returnProfile.settings,...profileOverride.settings};
-            this.stageId=map.metadata.stageId||1;this.training=false;
-            this.stage={...H.stages[this.stageId-1],name:map.name,w:map.width,h:map.height,theme:map.backdrop};
-            if(!map.metadata.campaign){this.stage={...this.stage,objective:'authored',goal:map.objectives.map(o=>o.label||o.type).join(' · ')||'맵 탐색',story:[],outro:[],storySummary:'작성한 목표를 달성했다.'};}
-            const battle=G.HonroMaps.createBattle(map,project,this.profile);
-            if(options.from==='selected'&&options.unitId){const u=battle.units.find(u=>u.id===options.unitId);if(u?.side===0)battle.active=u.id;else if(u)options={...options,from:'camera',camera:{x:u.x,y:u.y}};}
-            if(options.from==='camera'&&options.camera){const u=battle.units.find(u=>u.id===battle.active),x=clamp(options.camera.x,30,battle.width-30),y=G.HonroMapEngine.surfaceY(battle.terrain,x,options.camera.y)?.y??options.camera.y;Object.assign(u,{x,y,spawnX:x,spawnY:y});}
-            G.HonroStageRules.sanitizeStageBattle(battle);this.mount(battle,{freshReport:true,reportScope:'custom'});
-            if(options.story!==false&&map.metadata.campaign)G.HonroRestJourney?G.HonroRestJourney.startEntry(this,map.name):G.HonroStory.start(this,G.HonroObjectives.entry(this),{title:map.name,after:'entry'});
-            return this.engine;
-        }
         launch(id = this.stageId, training = false, skill = null) {
-            if(this.customMap&&!training&&id===this.stageId)return this.launchMap(this.customMap.project,this.customMap.stageId);
             if(!training&&!this.campaignReady())return;
             if(!G.HonroSplitCampaign.allowLaunch(this,id,training))return;
             if(training&&this.deferTraining(()=>this.launch(id,training,skill)))return;
@@ -1320,11 +1297,6 @@
                     this.applyOrientation();
                 const output=this.modal.querySelector(`[data-volume-for="${k}"]`);if(output)output.textContent=Math.round(v*100)+'%';
                 this.persist();
-            }
-            else if (el.id === 'map-import' && el.files[0]) {
-                try {const project=JSON.parse(await el.files[0].text());this.launchMap(project,project.activeStageId);}
-                catch(err){this.notify(err.message||'맵을 읽을 수 없습니다.');}
-                el.value='';
             }
             else if (el.id === 'file-import' && el.files[0]) {
                 try {

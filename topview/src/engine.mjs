@@ -12,26 +12,6 @@ const keyboardWalkTurnRate=18;
 const yeonmokSightMeters=41,yeonmokPursuitMeters=46;
 export function spatialEngine(C,space,projection,world) {
   const GroundEngine=class GroundEngine extends C.Engine {
-    constructor(...args){
-      super(...args);
-      // A pre-fix mid-rush save has no endpoint. Recover its paid launch and
-      // elapsed travel, without recasting, charging resources or applying damage.
-      for(const p of this.b.projectiles){
-        const s=C.SKILLS[p.skill],u=this.unit(p.owner);
-        if(world||!this.b.honroTopview||p.planar||!p.body||s?.branch!=='rush'||!u||u.dead)continue;
-        const start=space.free({x:p.returnX,y:p.returnY-u.h*.5},u.r);
-        if(!start)continue;
-        const saved={x:p.x,y:p.y},angle=u.angle,power=u.lastPower??.5;
-        Object.assign(p,start,this.velocity(u,s,angle,power));
-        C.setPlanarFlight(this,p,u,s,angle,power);
-        const goal=p.planar.goal,dx=saved.x-start.x,dy=saved.y-start.y;
-        const fraction=Math.min(1,Math.hypot(goal.x-start.x,goal.y-start.y)/(Math.hypot(dx,dy)||1));
-        const legal=space.move(start,dx*fraction,dy*fraction,u.r);
-        Object.assign(p,legal);p.flightAge=Math.min(p.age,p.planar.seconds);
-        u.x=p.x;u.y=p.y+u.h*.5;
-      }
-    }
-    grounded(u){return !u.dead&&!u.airborne&&Math.hypot(u.vx||0,u.vy||0)<3&&space.legal(this.walkOrigin(u),u.r,flying(u),this.walkClearance?.(u));}
     walkOrigin(u){
       const at=center(u),held=u.tvCteSupport;
       return world?.cte&&held&&Math.hypot(held.x-at.x,held.y-at.y)<.001?held:at;
@@ -60,22 +40,11 @@ export function spatialEngine(C,space,projection,world) {
       const plan=space.plan(this.walkOrigin(u),to,u.r,Infinity,this.walkOccupancy(u),this.walkClearance?.(u));
       return {...plan,cost:plan.cost/strideFactor(u)};
     }
-    stepProjectile(p,dt,paced=false){
-      const previous=p.trail?.at(-1),result=super.stepProjectile(p,dt,paced);
-      const point=p.trail?.at(-1);
-      if(!p.xyz&&point&&point!==previous&&p.planar?.lob)point.visualAltitude=C.arcSample(p,bowPlane).height;
-      return result;
-    }
-    damageAim(u){return strikeVolume(u,projection);}
     velocity(u,s,angle,power){
       if(!C.planarCaster(this,u,s))return super.velocity(u,s,angle,power);
       const full=super.velocity(u,s,angle,1),base=Math.hypot(full.vx,full.vy);
       const speed=(s.branch==='rush'?750+base*.95:530+base*.73)*(.5+.5*Math.min(1,Math.max(0,power)));
       return {vx:Math.cos(angle*Math.PI/180)*speed,vy:-Math.sin(angle*Math.PI/180)*speed};
-    }
-    predict(u,s,angle,power,target,collect=true,ignoreUnits=false){
-      if(!C.planarCaster(this,u,s))return super.predict(u,s,angle,power,target,collect,ignoreUnits);
-      return previewFlight(C,this,u,s,angle,power,target,collect,ignoreUnits);
     }
     predictTurn(u,angle,power,order){return previewFlight(C,this,u,C.SKILLS.A09,angle,power,undefined,true,false,order);}
     supportedShot(p){return space.legal(p,3);}
@@ -149,7 +118,7 @@ export function spatialEngine(C,space,projection,world) {
         }
         return;
       }
-      const sight=this.usesWorldCombat?1150:900;
+      const sight=1150;
       for(const foe of this.actors(1)){
         if(foe.awake)continue;
         const a=center(foe);
@@ -177,7 +146,7 @@ export function spatialEngine(C,space,projection,world) {
       const foes=super.combatEnemies();
       if(!this.b.honroTopview)return foes;
       const allies=this.activationAllies();
-      const pursuit=this.usesWorldCombat?1550:1320;
+      const pursuit=1550;
       return foes.filter(foe=>foe.aggroUntil>=this.b.round||allies.some(hero=>Math.hypot(hero.x-foe.x,center(hero).y-center(foe).y)<pursuit));
     }
     damageDistance(u,p){const c=this.damageAim(u);return Math.hypot(c.x-p.x,c.y-p.y);}
@@ -449,44 +418,27 @@ export function spatialEngine(C,space,projection,world) {
     enemyAction(){
       const b=this.b,u=this.active;
       if(!u||u.dead||u.enemyEffectCast||u.enemyEffectRecovery||
-          (this.usesWorldCombat?(u.hp<=0||u.eaterCapturedBy||u.aiMove):u.aiAim))return super.enemyAction();
+          (u.hp<=0||u.eaterCapturedBy||u.aiMove))return super.enemyAction();
       if(b.turnAge<.22)return;
       const app=globalThis.HonroApp;
-      if(this.usesWorldCombat&&app?.engine===this&&!u.aiAim&&!u.tvPath?.length&&
+      if(app?.engine===this&&!u.aiAim&&!u.tvPath?.length&&
         this.worldAttackPlan?.actor!==u&&app.scene?.waitForEnemyEntrance?.(this,u))return;
-      if(this.usesWorldCombat&&!u.aiAim&&u.moveLeft>3){
+      if(!u.aiAim&&u.moveLeft>3){
         const lure=C.lureStakeFor(this,u);
         if(lure&&this.travelToward(u,{x:lure.x,y:lure.y},this.simulationStep)){u.intent='유인진목에 이끌림';return;}
       }
       if(C.monsterTurn(this,u))return;
-      if(this.usesWorldCombat&&u.aiAim&&u.aiAim.age<C.ENEMY_AIM_TELEGRAPH)return;
+      if(u.aiAim&&u.aiAim.age<C.ENEMY_AIM_TELEGRAPH)return;
       const t=(b.honroStage>1&&(C.monsterPriorityTarget(this,u)||C.targetFor(this,u)))||this.heroesAlive().sort((a,c)=>this.damageDistance(a,this.damageAim(u))-this.damageDistance(c,this.damageAim(u)))[0];
       if(!t){
         const ended=this.checkEnd();
-        if(!ended&&this.usesWorldCombat)this.finishAction();
+        if(!ended)this.finishAction();
         return ended;
       }
-      const a=center(u),z=center(t),d=Math.hypot(z.x-a.x,z.y-a.y),v=direction(z.x-a.x,z.y-a.y);
-      const available=(u.loadout||[]).map(id=>C.SKILLS[id]).filter(s=>s&&!s.passive&&(this.usesWorldCombat?
-        !this.enemyEffectSkill(u,s.id)&&this.canAfford(s,u,.08)&&this.skillAllowed(s,u)&&!this.cooldownLeft(u,s.id):this.manaCost(s,u)<=u.focus));
-      if(this.usesWorldCombat)return this.worldEnemyAction(u,t,available);
-      if(!available.length){u.intent='기력 회복';this.finishAction();return;}
-      const skill=available[(b.round+u.id.length)%available.length],melee=skill.mode.startsWith('beast');
-      const blocked=this.usesWorldCombat?null:space.nearest(a,z,3,true,[],true);
-      if((d>(melee?u.r+t.r+20:820)||blocked)&&u.moveLeft>3){
-        if(!this.travelToward(u,z,C.STEP)){u.intent='사선 찾기';this.finishAction();}
-        return;
-      }
-      delete u.tvPath;u.tvEnemyBearing=v;u.tvHeading=v;u.facing=v.x>=0?1:-1;
-      if(blocked||(melee?d>u.r+t.r+34:d>900)){u.intent='길목 경계';this.finishAction();return;}
-      const shot=melee?{angle:angleTo(a,z),power:.7}:this.bestShot(u,skill,t);
-      if(!melee&&shot?.reachable===false){
-        if(u.moveLeft>3&&this.travelToward(u,z,C.STEP))return;
-        u.intent='사선 찾기';this.finishAction();return;
-      }
-      u.aiAim={skill:skill.id,angle:shot.angle,power:shot.power,age:0,targetId:t.id};
-      u.intent=skill.name+' · 준비';this.emit('change');
+      const available=(u.loadout||[]).map(id=>C.SKILLS[id]).filter(s=>s&&!s.passive&&
+        !this.enemyEffectSkill(u,s.id)&&this.canAfford(s,u,.08)&&this.skillAllowed(s,u)&&!this.cooldownLeft(u,s.id));
+      return this.worldEnemyAction(u,t,available);
     }
   };
-  return world?world.wrapEngine(GroundEngine,C,space):GroundEngine;
+  return world.wrapEngine(GroundEngine,C,space);
 }

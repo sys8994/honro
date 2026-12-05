@@ -7,7 +7,6 @@ import {waveReflectionPlan,WAVE_REFLECTION_DECAY} from './waveReflection';
 import {HERO_ARMOR_CAP,passiveTuning,durabilityPower} from './passiveBalance';
 import {SALHEUN_TURNS,SALHEUN_RATIO,JUCHEON_DISCOUNT,JUCHEON_EFFECT,JUCHEON_THRESHOLD,COMBO_HITS,ORBIT_BLADES} from './warriorData';
 import {multishotProfile} from './projectileGrowth';
-import { STAGE_PLACES } from './atlasLayout';
 import type { ClassId, HeroProgress, Roster, Profile, Unit } from './types';
 import { SKILLS, CLASSES } from './data';
 import { clamp } from './math';
@@ -271,21 +270,19 @@ export function applyLevelUp(u:Unit,h:HeroProgress,before:number){
 }
 export function grantXP(h: HeroProgress, amount: number) { const before = levelOf(h); const actual = Math.max(0, Math.min(XP_CAP - h.xp, Math.round(amount))); h.xp += actual; return { actual, before, after: levelOf(h) }; }
 export function recommendedLevel(stage: number) { return [1,1,2,2,3,4,4,5,5,6,7,8,8,9,10,10,11,12,12,13,14,15,16,17,17,18,19,20,21,22,22,23,23,24,24,25][clamp(Math.floor(stage),1,36)-1]; }
+// Legacy profile mapNode validation retains its original prerequisite graph.
 export interface MapNode {
     id: number;
-    x: number;
-    y: number;
     links: number[];
     previous: number[];
     level: number;
 }
 const nodes: MapNode[] = [];
 for (let r = 0; r < 6; r++) {
-    const col = r < 3 ? r : 5 - r, row = r < 3 ? 0 : 1;
     for (let l = 0; l < 6; l++) {
         const id = r * 6 + l + 1;
         const edges = [[1, 2], [3], [4], [5], [5], r < 5 ? [6] : []][l].map(a => r * 6 + 1 + a);
-        nodes.push({ id, x: STAGE_PLACES[id-1].x, y: STAGE_PLACES[id-1].y, links: edges, previous: [], level: recommendedLevel(id) });
+        nodes.push({ id, links: edges, previous: [], level: recommendedLevel(id) });
     }
 }
 for (const n of nodes)
@@ -294,20 +291,5 @@ for (const n of nodes)
         if (node)
             node.previous.push(n.id);
     }
-export const MAP_NODES = nodes.sort((a, b) => a.id - b.id);
+const MAP_NODES = nodes.sort((a, b) => a.id - b.id);
 export function isOpen(p: Profile, id: number) { const n = MAP_NODES[id - 1]; return !!n && (id === 1 || !!p.cleared[String(id)] || n.previous.some(v => !!p.cleared[String(v)])); }
-export function mapPath(p: Profile, from: number, to: number) { if (!isOpen(p, to))
-    return []; const q = [[from]], seen = new Set([from]); while (q.length) {
-    const path = q.shift()!, id = path[path.length - 1];
-    if (id === to)
-        return path;
-    const n = MAP_NODES[id - 1];
-    if (!n)
-        continue;
-    for (const next of [...n.previous, ...n.links])
-        if (!seen.has(next) && isOpen(p, next) && (p.cleared[String(id)] || p.cleared[String(next)])) {
-            seen.add(next);
-            q.push([...path, next]);
-        }
-} return []; }
-export function nextStage(p: Profile) { const last = MAP_NODES[p.mapNode - 1]; return last?.links.find(id => isOpen(p, id) && !p.cleared[String(id)]) || MAP_NODES.find(n => isOpen(p, n.id) && !p.cleared[String(n.id)])?.id || p.mapNode || 1; }

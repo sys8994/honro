@@ -89,7 +89,7 @@ export interface Prediction {
 }
 /** Seconds an enemy shows its decided shot before releasing it. */
 export const ENEMY_AIM_TELEGRAPH=.45;
-export class Engine {
+export abstract class Engine {
     b: Battle;
     onEvent: (e: Event) => void;
     private counter = 0;
@@ -370,7 +370,7 @@ export class Engine {
     chargeDuration(u: Unit, s: Skill) { return Math.min(MAX_CHARGE_SECONDS, 805 * this.effective(s, u).speed / CHARGE_ACCELERATION); }
     chargePower(u: Unit, s: Skill, seconds: number) { return clamp(seconds / Math.max(.001, this.chargeDuration(u, s)), 0, 1); }
     velocity(u: Unit, s: Skill, angle: number, power: number) { const charge=clamp(power,0,1),v = u.side===0&&!u.summoned ? CHARGE_ACCELERATION * this.chargeDuration(u,s) * charge : (270 + 535 * clamp(power,.08,1)) * this.effective(s,u).speed; return { vx: Math.cos(rad(angle)) * v, vy: -Math.sin(rad(angle)) * v }; }
-    origin(u: Unit, angle: number, body = false) { const reach = body ? 6 : u.cls === 'mage' ? 44 : u.cls === 'archer' ? 42 : u.cls === 'occultist' ? 40 : 28; return { x: u.x + Math.cos(rad(angle)) * reach, y: u.y - u.h * .63 - Math.sin(rad(angle)) * (body ? 8 : reach) }; }
+    abstract origin(u: Unit, angle: number, body?:boolean): { x: number; y: number; };
     /** Keep a weapon's muzzle from starting on the far side of a nearby solid face.
      * This is a launch-only sweep: locomotion's tangent/escape collision rule stays intact,
      * and genuinely terrain-phasing skills retain their authored origin. */
@@ -696,65 +696,11 @@ export class Engine {
         }
         return false;
     }
-    *searchShot(u:Unit,s:Skill,target:Unit,allowAllyTarget=false,maxPower=1):Generator<void,{angle:number;power:number;score:number},unknown>{
-        if(this.bestShot!==Engine.prototype.bestShot)return this.bestShot(u,s,target,allowAllyTarget);
-        const right = this.damageAim(target).x > u.x, blast = this.effective(s, u).radius;
-        let best = { angle: right ? 45 : 135, power: Math.min(.62,maxPower), score: -1e9 },useful=false;
-        if(u.side!==0&&!this.npcShotInReach(u,s,allowAllyTarget?target:undefined,maxPower))return best;
-        // Full-precision confirmations of screened candidates are capped (an arrow confirmation
-        // replays a cloned battle); a lane the screen keeps over-estimating is not chased forever.
-        const npc=u.side!==0,sharp=npc&&smartAim(this);
-        const limited=npc&&!allowAllyTarget&&!u.boss;
-        const screen=sharp||limited&&(s.mode.startsWith('honro')||s.mode==='arrow'||s.mode==='pierce');
-        const easy=limited&&(this.b.difficulty==='explorer'||this.b.difficulty==='story');
-        let confirms=0;
-        const score = (a: number, p: number) => {
-            let hit = screen ? this.aiPredict(u, s, a, p, target) : this.predict(u, s, a, p, target, false);
-            if(screen){const quick=shotImpactValue(this,u,s,hit,allowAllyTarget?target.id:undefined);if(quick.enemyDamage>0&&quick.net>2){if(confirms>=(easy?2:4)){useful=false;return -1e8;}confirms++;hit=this.predict(u,s,a,p,target,false);}}
-            const d = Math.hypot(hit.x - this.damageAim(target).x, hit.y - (this.damageAim(target,.52).y));
-            let sc = -(Math.min(d, hit.closest + 140));
-            if (hit.unit === target.id)
-                sc = 200;
-            if (blast > 0 && d < blast)
-                sc = 160 + (1 - d / blast) * 70;
-            const value=shotImpactValue(this,u,s,hit,allowAllyTarget?target.id:undefined);
-            useful=value.enemyDamage>0&&value.net>Math.max(2,value.enemyDamage*.05);
-            sc+=value.net*2;
-            if(value.enemyDamage>0&&value.net>2)sc+=150;
-            else if(value.friendlyDamage>0)sc-=250;
-            if (BODY.has(s.mode) && hit.y > this.b.height + 20)
-                sc -= 500;
-            return sc;
-        };
-        if(u.side!==0||wreckDamage(this.b,target))for(const seed of this.shotSeeds(u,s,target,maxPower,sharp)){
-            const sc=score(seed.angle,seed.power);if(sc>best.score)best={...seed,score:sc};
-            yield;if(useful)return {...seed,score:sc};
-        }
-        // A blocked NPC lane used to exhaust hundreds of samples per skill/target.
-        // Cover low/high arcs at coarse powers, then refine the best neighbourhood.
-        // Player-facing analysis retains the full precision grid.
-        const elevations=npc?(this.damageAim(target,0).y>u.y+90?[-65,-35,-5,25,50,70,86]:[10,25,40,55,70,86]):Array.from({length:Math.floor((86-(this.damageAim(target,0).y>u.y+90?-65:10))/8)+1},(_,i)=>(this.damageAim(target,0).y>u.y+90?-65:10)+i*8);
-        const powers=npc?(easy?[.55,1]:limited&&!sharp?[.35,.68,1]:[.25,.5,.75,1]).map(p=>p*maxPower):Array.from({length:Math.floor((maxPower+.001-.20)/.085)+1},(_,i)=>.20+i*.085);
-        for (const elev of elevations)
-            for (const p of powers) {
-                const a = right ? elev : 180 - elev, sc = score(a, p);
-                if (sc > best.score)
-                    best = { angle: a, power: p, score: sc };
-                yield;
-                if(u.side!==0&&useful)return {angle:a,power:p,score:sc};
-            }
-        if(easy)return best;
-        const initial = { ...best };
-        for (let da = -6; da <= 6; da += npc?6:3)
-            for (let dp = -.07; dp <= .07; dp += npc?.07:.035) {
-                const a = clamp(initial.angle + da, AIM_MIN, AIM_MAX), p = clamp(initial.power + dp, .1, maxPower), sc = score(a, p);
-                if (sc > best.score)
-                    best = { angle: a, power: p, score: sc };
-                yield;
-                if(u.side!==0&&useful)return {angle:a,power:p,score:sc};
-            }
-        return best;
-    }
+    abstract searchShot(u: Unit, s: Skill, target: Unit, allowAllyTarget?:boolean, maxPower?:number): Generator<void, {
+    angle: number;
+    power: number;
+    score: number;
+}, unknown>;
     fire(skillId:string,angle:number,power:number,ai=false,turnOrder?:Projectile['turnOrder']):boolean {if(this.noncombatWalk())return false;const u=this.active;if(!u)return false;return this.audioScope(u.id,skillId,this.b.shot+1,()=>{const ok=this.fireAction(skillId,angle,power,ai,turnOrder);if(ok)this.skillSound(skillId==='A10'?'status':'launch',u.id,skillId,this.b.shot);return ok;});}
     private fireAction(skillId: string, angle: number, power: number, ai = false,turnOrder?:Projectile['turnOrder']): boolean {
         if(this.noncombatWalk())return false;
@@ -838,7 +784,7 @@ export class Engine {
         }
         return contacts;
     }
-    canDrop(u=this.active){return !!u && u===this.active && this.canAct() && !u.dead && !u.fixed && !u.platformDrop && u.meleeFollow!=='ready' && this.grounded(u) && this.dropContacts(u).length>0;}
+    abstract canDrop(u?:Unit): boolean;
     drop(u=this.active){
         if(!this.canDrop(u))return false;
         return this.beginPlatformDrop(u!);
@@ -865,30 +811,17 @@ export class Engine {
         return terrainSurface(this.collisionTerrain({x,y:0},{x,y:0},3),x,min,max,Infinity,(t,edge)=>!!this.dropEdges(u,t)?.includes(edge));
     }
     jumpCost(u:Unit){return gearJumpCost(this.b,u,Math.max(25,75-passiveRank(u,'SP03')*5));}
-    jump(u = this.active) { if(this.noncombatWalk()&&u?.side===0)u.moveLeft=u.maxMove; if (!u || u.dead || u.eaterCapturedBy || u.summonKind==='eater' || u.meleeFollow==='ready' || u.equipmentState?.motion || u.fixed || u.airborne || u.moveLeft < this.jumpCost(u) || !this.grounded(u))
-        return false; const cost=this.jumpCost(u);delete u.platformDrop;delete u.moveTarget;if(equipmentActor(u))gearState(u).jumpCycle=gearCycle(this.b); u.jumping = true; u.vy = -660*(1+passiveRank(u,'SP03')*.02)*((u.equipmentIds?.includes('itm_co_11')&&equipmentActor(u)?1.3:1)>1?Math.sqrt(.9):1); u.moveLeft = Math.max(0, u.moveLeft - cost); u.landing = 0; this.fx('spark', u.x, u.y, '#d7d0b8', 20); this.emit('sound', { name: 'jump' }); return true; }
-    walk(u:Unit,direction:number,dt:number,requireSupport=false){if(u.eaterCapturedBy||u.summonKind==='eater')return false;if(u.meleeFollow==='ready'||u.platformDrop&&u.platformDrop.phase!=='land')return;if(this.noncombatWalk()&&u.side===0)u.moveLeft=u.maxMove;const result=walkTerrain(this,u,direction,dt*(1-Math.max(u.slowed?.factor||0,gearFrostSlow(this,u)))*(u.jumping&&(u.equipmentIds?.includes('itm_co_11')&&equipmentActor(u)?1.3:1)>1?1.3/Math.sqrt(.9):1),requireSupport);if(this.noncombatWalk()&&u.side===0)u.moveLeft=u.maxMove;return result;}
+    abstract jump(u?:Unit): boolean;
+    abstract walk(u: Unit, direction: number, dt: number, requireSupport?:boolean): boolean | undefined;
     canTurnArrow(){return !!steerableArrow(this.b);}
     turnArrow(point?:Vec){if(!turnArrow(this,point))return false;this.emit('save');return true;}
     useGate(){return useGate(this);}
-    gateCandidate(){return gateCandidate(this);}
+    abstract gateCandidate(): (DamageOrigin & { xyz?: WorldPoint; normal?: WorldPoint; equipmentHealScale?: number; effectBoost?: number; id: number; skill: string; owner: string; side: Side; x: number; y: number; rank: number; damage: number; shot: number; active?: boolean; expires?: number; authoredPassage?: true; lastTriggerRound?: number; usedRounds?: Record<string, number>; inside?: string[]; crossed?: Record<string, string>; budgetTurns?: Record<string, string>; }) | undefined;
     /** Turn without spending movement or changing velocity; mirror elevation just
      * like walking, so the facing-relative aim controls keep the same muzzle pitch. */
-    face(direction:number) { if(!this.canAct()||!Number.isFinite(direction)||!direction)return;
-        const u=this.active!,facing=Math.sign(direction);
-        if(facing!==u.facing){u.angle=clamp(180-u.angle,AIM_MIN,AIM_MAX);u.facing=facing;}
-    }
-    gateResolution(u=this.active){return resolveGate(this,u);}
-    move(direction: number, dt: number) { if (!this.canAct())
-        return; const u = this.active!;
-        // S13's grounded bonus action permits turning, but never locomotion.
-        if(u.meleeFollow==='ready'){
-            if(!this.grounded(u)||!Number.isFinite(direction)||!direction||dt<=0)return;
-            const facing=Math.sign(direction);
-            if(facing!==u.facing){u.angle=clamp(180-u.angle,AIM_MIN,AIM_MAX);u.facing=facing;}
-            return;
-        }
-        delete u.moveTarget; this.walk(u, direction, dt); this.refreshActivation(); this.campCheck(); }
+    abstract face(direction: number): void;
+    abstract gateResolution(u?:Unit): ReturnType<typeof resolveGate>;
+    abstract move(direction: number, dt: number): void;
     kineticMultiplier(p: Pick<Projectile, 'vx' | 'vy' | 'body'>, u: Unit) { const speed = Math.hypot(p.vx, p.vy); if (u.cls === 'archer')
         return clamp((.70+.60*Math.pow(speed/780,1.35))*(1+.06*equippedRank(u,'AP04')),.70,1.90*(1+.06*equippedRank(u,'AP04'))); if (u.cls === 'knight' && p.body)
         return clamp(.76 + .62 * Math.pow(speed / 720, 1.25), .80, 1.95); return 1; }
@@ -1343,10 +1276,7 @@ export class Engine {
                         this.hurt(u, 70, this.b.active,false,undefined,undefined,'environment');
         }
     }
-    dropArrowTargets(p:Projectile,owner:Unit|undefined){
-        return this.b.units.filter(t=>this.guidanceTarget(owner,t)&&this.spatialEffectAllows(t,p,p.blast)
-            &&Math.hypot(t.x-p.x,t.y-t.h*.5-p.y)<p.blast+t.r);
-    }
+    abstract dropArrowTargets(p: Projectile, owner: Unit | undefined): Unit[];
     /** Lazy for ordinary blasts; materialized once for target-bound lightning. */
     *blastUnitTargets(x:number,y:number,r:number,owner:string,body=false,p?:Projectile,provenance?:Partial<Projectile>){
         const radius=Math.max(r,1);
@@ -2498,108 +2428,7 @@ export class Engine {
         return nx;
     }
     /** Shared contact integration for live units and read-only AI traversal probes. */
-    integrateBody(u:Unit,dt:number,silent=false):boolean{
-            if(u.eaterCapturedBy||u.honroMonsterState?.mergedInto||u.honroMonsterState?.attachedTo)return false;
-            const drop=u.platformDrop;
-            if(drop?.phase==='land'){drop.elapsed+=dt;if(drop.elapsed>=.26)delete u.platformDrop;}
-            else if(drop?.phase==='prepare'){
-                // No teleport: feet remain supported for the whole anticipation.
-                const contacts=this.dropContacts(u);
-                if(!contacts.length||Math.abs(u.vx)>3||Math.abs(u.vy)>3){delete u.platformDrop;}
-                else{
-                    const held=Math.min(dt,Math.max(0,.18-drop.elapsed));drop.elapsed+=held;dt-=held;
-                    if(drop.elapsed<.18-1e-8)return true;
-                    drop.phase='fall';drop.elapsed=0;drop.contacts=contacts;
-                    u.jumping=true;u.vy=30;u.fallApexY=u.y;
-                    if(!silent)this.emit('change');
-                    if(dt<=1e-8)return true;
-                }
-            }
-            if(u.platformDrop?.phase==='fall'){
-                const state=u.platformDrop;state.elapsed+=dt;
-                // The grace only lasts until the feet clear these top faces.
-                // Retain the falling phase for motion, never a map-wide exemption.
-                state.contacts=state.elapsed>.6?[]:state.contacts.filter(c=>{
-                    const t=this.b.terrain.find(t=>t.id===c.id);if(!t||t.broken||!t.oneWay)return false;
-                    const face=terrainSurfaces(t,clamp(u.x,t.x,t.x+t.w)).find(f=>f.edge===c.edge);
-                    return !!face&&u.y<=face.y+6;
-                });
-            }
-            if(!silent)u.impactCooldown=Math.max(0,(u.impactCooldown||0)-dt);
-            const env=environmentAt(this.b.physics??(this.b.physics=makePhysics()),u.x,u.y-u.h*.5,true);
-            // A nearby surface supports a resting body, not one still arriving at impact speed.
-            // Otherwise the 4-unit contact tolerance can erase a fall before contactDamage runs.
-            // Center resting support on the actual feet. A downward-biased
-            // range can prefer a nearby lower bank over an exact one-way deck.
-            const ox = u.x, oy = u.y, support = this.bodySurface(u,ox, oy - 4, oy + 4), supported = !!support && env.gravity.y>=0 && u.vy >= 0 && u.vy <= 3 && !u.jumping;
-             if (supported && Math.abs(u.vx) < 3) {
-                u.x = ox;
-                u.y = support!.y;
-                 u.vx = u.vy = 0;
-                 u.fallApexY=undefined;
-                 return true;
-             }
-             // The highest foot position since losing support determines impact energy.
-             // This also counts a jump's upward arc, but ordinary jumps stay below 10 m.
-             if(!supported)u.fallApexY=Math.min(u.fallApexY??oy,oy);
-            if (!supported){
-                const gravityScale=u.jumping?1000/G:1,k=.015*env.dragScale;
-                u.vx+=(env.gravity.x*gravityScale-k*(u.vx-env.flow.x))*dt;
-                u.vy+=(env.gravity.y*gravityScale-k*(u.vy-env.flow.y))*dt;
-            }else u.vy = 0;
-            let nx = clamp(ox + u.vx * dt, -100, this.b.width + 100), ny = oy + u.vy * dt;
-            const bodyHit=this.sweepBody(u,{x:ox,y:oy},{x:nx,y:ny});
-            if(bodyHit&&bodyHit.n.y>=-.01){
-                this.contactDamage(u,u.vx,u.vy,bodyHit.n,'wall',silent);if(!silent)gearWallContact(this,u,bodyHit.n);
-                nx=bodyHit.x+bodyHit.n.x*.05;ny=bodyHit.y+bodyHit.n.y*.05;
-                if(Math.abs(bodyHit.n.x)>.65)u.vx=0;
-                if(bodyHit.n.y>.3)u.vy=0;
-            }
-            if(!supported&&ny>oy)nx=this.descendingSideEntry(u,ox,oy,nx,ny);
-            u.x = nx;
-            if (supported) {
-                // Following the support at the NEW x prevents tiny airborne gaps on downhill slopes.
-                const maxStep = Math.abs(nx - ox) * 1.7 + 5;
-                const next = this.bodySurface(u,nx, oy - maxStep, oy + maxStep);
-                 if (next) {
-                    u.y = next.y;
-                    u.vy = 0;
-                     this.groundFriction(u, next.t, dt);
-                     u.fallApexY=undefined;
-                     return true;
-                }
-            }
-            // Swept feet contact: crossing a sloping top is a landing, regardless of world-space vy.
-            let ground: Collision | null = null;
-            for (const t of this.collisionTerrain({ x: ox, y: oy }, { x: nx, y: ny }, 1)) {
-                if (t.broken)
-                    continue;
-                const h = segmentTerrain({ x: ox, y: oy - 0.05 }, { x: nx, y: ny }, t, 0, this.dropEdges(u,t));
-                const hx=h?ox+(nx-ox)*h.t:0,hy=h?oy-.05+(ny-oy+.05)*h.t:0;
-                const exposed=h&&exposedSurface(this.b.terrain,t,hx,hy);
-                if (h && exposed && h.n.y < -.01 && (ny - oy) - (nx - ox) * terrainSlopeAt(t,hx,hy) >= -.001 && (!ground || h.t < ground.t))
-                    ground = { x: hx, y: hy, t: h.t, n: h.n, terrain: t };
-            }
-            const below = u.vy >= 0 ? this.bodySurface(u,nx, oy - 2, ny + 2) : null;
-            if (ground || below && ny >= below.y) {
-                const t = ground?.terrain || below!.t;
-                u.x = ground?.x ?? clamp(nx, t.x + .01, t.x + t.w - .01);
-                u.y = ground?.y ?? topAt(t, u.x,below?.y);
-                const slope=terrainSlopeAt(t,u.x,u.y),norm=Math.hypot(slope,1),normal=ground?.n??{x:slope/norm,y:-1/norm};
-                 this.contactDamage(u,u.vx,u.vy,normal,'fall',silent,1,Math.max(0,u.y-(u.fallApexY??oy)));
-                 u.fallApexY=undefined;
-                this.landUnit(u,silent);
-                this.groundFriction(u, t, dt);
-            }
-            else
-                u.y = ny;
-            if(u.dead)return true;
-            if (supported && Math.abs(u.vx) < 1)
-                u.vx = 0;
-            if (u.y > this.b.height + 70 || u.x < -40 || u.x > this.b.width + 40)
-                {if(silent)return false;this.recover(u);}
-            return true;
-    }
+    abstract integrateBody(u: Unit, dt: number, silent?:boolean): boolean;
     settleBusy() { return this.b.units.some(u => !u.dead && !u.eaterCapturedBy && !u.honroMonsterState?.mergedInto && !u.honroMonsterState?.attachedTo && !u.fixed && (u.enemyPush || u.equipmentState?.motion || u.airborne || u.jumping || u.platformDrop?.phase==='prepare' || Math.abs(u.vx) > 3 || Math.abs(u.vy) > 3)); }
     actionMotionPending(){const b=this.b;return !!(b.projectiles.length||b.volley||b.units.some(u=>!u.dead&&(u.meleeAction||u.beastAction))||keeperCastBusy(b)||this.settleBusy());}
     applyZones(u: Unit) { for (const w of this.b.waters)
