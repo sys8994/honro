@@ -37,6 +37,11 @@ jobs:
             git show "$prior:tools/character-pipeline/review/motion-v31/$file" > "$CHAR_HPX_PRIOR/$file"
           done
           python -m pip install 'playwright==1.58.0'
+          python -m playwright install ffmpeg
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
           printf 'reviewed %s\nevidence_checkout %s\n' "$release" "$GITHUB_SHA" > record/revision.txt
           sha256sum topview/assets/characters3d/{manifest.json,seolo.glb} topview/src/{hpx-world,world3d-actors,character-motion,ui2-rest,cutscene-poses,seolo-foot-contact}.mjs >> record/revision.txt
       - name: Capture real browser cases
@@ -66,7 +71,7 @@ jobs:
             practice-ground) args+=(--batch skid ground-impulse ledge) ;;
             practice-air) args+=(--batch jump drop air-impulse cliff --record-jump) ;;
             stage-01) args+=(--entry stage-01 --batch jump-hud corpse --record-jump --case jump-hud --seconds 2.85) ;;
-            archery) args+=(--skill A09 --case archery --seconds 3.4) ;;
+            archery) args+=(--skill A09 --case archery --seconds 5.2) ;;
           esac
           if [[ "$TAKE" = rest-* ]]; then
             python -u "$REVIEW/rest_capture.py" "$base" record --diagnostics --stepped --seconds 65 2>&1 | tee record/capture.log

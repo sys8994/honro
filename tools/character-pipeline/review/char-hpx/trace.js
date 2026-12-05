@@ -38,6 +38,11 @@
     trace.events.push({type:'jump', accepted,before,after:sample()});
     return accepted;
   };
+  const tick=engine.tick;
+  engine.tick=function(dt,...args){
+    if(trace.order)engine.worldBodies.orderMotion(current(),trace.order.x,trace.order.y,dt,undefined,1.5);
+    return tick.call(this,dt,...args);
+  };
   const emit=engine.emit;
   engine.emit=function(type,event,...rest){
     if(type==='topviewActorLaunch')trace.events.push({type,event,at:sample(),

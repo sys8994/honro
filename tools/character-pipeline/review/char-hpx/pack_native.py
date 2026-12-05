@@ -3,6 +3,7 @@ import argparse
 from hashlib import sha256
 from html import escape
 import json
+from math import dist
 from pathlib import Path
 import shutil
 import subprocess
@@ -18,6 +19,7 @@ checks = {
     'cliff': ('Fall','LandHard'),
     'ledge': ('JumpStart','Fall','LandSoft'),
     'corpse': ('Death',),
+    'archery': ('Hold','Release','Recover'),
 }
 
 def package(root:Path, take:str):
@@ -51,6 +53,20 @@ def package(root:Path, take:str):
             if case=='ledge' and not any(f.get('grounded') and f.get('xyz',{}).get('y',99)<11.2
                                          and f['xyz']['z']>1 for f in data['frames']):
                 errors.append((result['file'],'actor did not cross onto upper support of authored ledge'))
+            if case=='archery':
+                launches=[event for event in data.get('events',[]) if event['type']=='topviewActorLaunch']
+                if len(launches)!=1:
+                    errors.append((result['file'],'expected one ordinary launch'))
+                else:
+                    event=launches[0]
+                    projectile=event['event']['projectile']
+                    state=projectile['launchState']
+                    tip=event.get('lastRenderedArrow',{}).get('bones',{}).get('SeoloArrowTip')
+                    guide=event.get('guide')
+                    if state['pitch']!=80 or not guide or not tip or any(
+                        dist(tuple(p[key] for key in 'xyz'),tuple(state['xyz'][key] for key in 'xyz'))>1e-4
+                        for p in (tip,guide['xyz'],projectile)):
+                        errors.append((result['file'],'80-degree visual, guide and simulator origin did not agree'))
         source=folder/'motion.mp4'
         if source.exists():
             subprocess.run(['ffmpeg','-hide_banner','-v','error','-i',str(source),'-f','null','-'],check=True)

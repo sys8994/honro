@@ -1,6 +1,7 @@
 """Actual game HPX capture. No source or physics changes. Test overrides are manifest in receipts."""
 import argparse
 from base64 import b64decode
+from collections import Counter
 from hashlib import sha256
 import importlib.util
 import json
@@ -115,8 +116,8 @@ FIXTURES = {
     }""",
 }
 
-def landing_frames(frames):
-    return {key:sum(row.get('clip')==key for row in frames) for key in ('Idle','JumpStart','AirLoop','Fall','LandSoft','LandHard','Brace','Stagger','Hurt','Death')}
+def clip_counts(frames):
+    return Counter(frame['clip'] for frame in frames if frame.get('clip'))
 
 FOCUS="""({point,zoom,yaw}) => {
   if(!point)return null;
@@ -186,6 +187,7 @@ def step_case(page,out,case,fps,seconds):
         folder.mkdir(exist_ok=True)
         repeats=round(seconds*fps)
         setup=None
+        bow_released=False
         for index in range(repeats):
             if index==2 and case in ('jump','jump-hud','walk-jump','ledge'):
                 if case=='jump-hud':
@@ -212,12 +214,14 @@ def step_case(page,out,case,fps,seconds):
                 if index==16:
                     page.keyboard.up('ArrowUp')
                     page.keyboard.down('Space')
-                if index==40: page.keyboard.up('Space')
-            if case in ('ledge','cliff') and (3<=index<20 if case=='ledge' else 2<=index<17):
-                page.evaluate("""([dy,dt])=>{
-                  const {engine}=HonroApp,u=engine.active;
-                  engine.worldBodies.orderMotion(u,0,dy,dt,undefined,1.5);
-                }""",[-1 if case=='ledge' else 1,1/fps])
+                if index>19 and not bow_released:
+                    ready=page.evaluate('HonroApp.spatialCharge?.power>=.995')
+                    if ready or index>=88:
+                        page.keyboard.up('Space')
+                        bow_released=True
+            if case in ('ledge','cliff') and index in (2,28 if case=='ledge' else 22):
+                order={'x':0,'y':-1 if case=='ledge' else 1} if index==2 else None
+                page.evaluate('value=>hpxEvidence.order=value',order)
             callbacks=page.evaluate('dt=>presentationClock.advance(dt)',1000/fps)
             if callbacks<1: raise RuntimeError('No native frame was scheduled')
             state=page.evaluate('hpxEvidence.frames.at(-1) ?? hpxEvidence.sample()')
@@ -231,6 +235,7 @@ def step_case(page,out,case,fps,seconds):
         page.evaluate('window.presentationClock?.resume()')
         page.evaluate("""() => {
           hpxEvidence.positionCamera=null;
+          hpxEvidence.order=null;
           HonroApp.scene.artilleryTrackingZ=undefined;
         }""")
     subprocess.run(['ffmpeg','-y','-loglevel','error','-framerate',str(fps),'-i',str(folder/'%03d.jpg'),
@@ -238,7 +243,7 @@ def step_case(page,out,case,fps,seconds):
                     '-crf','17','-pix_fmt','yuv420p','-movflags','faststart',str(out/'motion.mp4')],check=True)
     return {'mode':'native browser and engine at fixed presentation cadence; ordinary Control when applicable',
             'fixture':setup,'captureRate':fps,'frameCount':len(frames),'visibleFull':sum(bool((r.get('bounds') or {}).get('full')) for r in frames),
-            'clips':landing_frames(frames),'frames':frames}
+            'clips':clip_counts(frames),'frames':frames}
 
 def open_once(page, cli, actual, out):
     args=SimpleNamespace(base=cli.base,out=out,case=cli.entry,skill=cli.skill,expected_glb=actual)
