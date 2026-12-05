@@ -9,7 +9,9 @@ export function createEditorPlacements(packet,catalog,rows) {
   for(const row of packet.placements)valid.add(row,rows.get(row.id)?.index);
   for(const row of packet.editorPlacementCandidates)candidates.add(row,rows.get(row.id)?.index);
   const points=new Map([...packet.placements,...packet.draftPlacements].map(row=>[row.id,row]));
-  const movement=createCteMovement(packet,collision,{placementIndex:valid});
+  // The authoring index changes before the baked scenery is recompiled for F5.
+  // Use the same placement footprints as validation, rather than stale prop faces.
+  const movement=createCteMovement({...packet,cte:{...packet.cte,solidSceneryVersion:undefined}},collision,{placementIndex:valid});
   const geometryIssues=new Map(),actorIssues=new Map(),locationIssues=new Map();
   const staticIssues=packet.diagnostics.filter(issue=>{
     if(!issue.id||issue.message.startsWith(issue.kind+': missing or duplicate ID'))return true;

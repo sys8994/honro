@@ -208,7 +208,7 @@ test('edited automatic water retains its basin parent and drained position acros
 
 test('an XY transform follows native yaw and sizes handles to a Doodad foundation',()=>{
   const row={kind:'doodad',x:10,y:10,rotation:Math.PI/2};
-  const placement={z:1,radius:.5,foundations:[[{x:9,y:8},{x:11,y:8},{x:11,y:12},{x:9,y:12}]]};
+  const placement={z:1,radius:.5,rotation:row.rotation,foundations:[[{x:9,y:8},{x:11,y:8},{x:11,y:12},{x:9,y:12}]]};
   const gizmo=objectGizmo(row,placement,(x,y)=>({x:x*30,y:y*30}));
   const east=gizmo.grips.find(handle=>handle.id==='e');
   assert.deepEqual([east.x,east.y],[10,8]);
