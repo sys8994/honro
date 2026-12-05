@@ -152,3 +152,12 @@ GitHub의 소프트웨어 렌더링 자동 검사는 일반 출정 거리 대기
 이번08 physics max는24인3.692/4.582ms,48인5.276/7.425ms다.4블록 뒤 GC retained 증가는24인3.480~3.482MiB/48인1.601~1.608MiB, peak408.227~416.159MiB였다. 기존01/03 ABBA는 영향 경로 불변으로 재사용했다. 앞선 캐시 원천의 단발 Death20표본 p50 5.455ms/p95=max13.896ms 및48 stress max67.711ms의 원시 결과는 유지하며, 이번 경사 수정의 단발 비용으로 재표기하지 않는다. 과거 session/body가 미보존인 unseeded heap peak 전체의 원인은 여전히 미확정이다.
 
 로컬 근거는 `_local/reports/full3d-fix-20261206/`의 `hpx-slope-migration-complete.log`, `death-slope-validated-continue-report.json`, `bridge-classification-slope-rev2.json`, `physics08-state-probe-slope-rev2.json`, `performance-08-slope-rev2-summary.json/.md`에 있다. 이 담당의 결과는 headless 물리/CPU와 소프트웨어 기능 검수 범위다. 하드웨어 GPU·모바일·정상속도 연출/음향·장기 메모리 및 공개판 전체 수락을 뜻하지 않는다. 전체39개 요청과 최종 배포 상태는 [통합 수정 보고서](WORLD_3D_INTEGRATED_FIX_20261206_REPORT.ko.md)를 따른다.
+
+
+### native05/08와 편집기 F5 소프트웨어 후속
+
+실제 root09 디버그 저장 원본에서 05·08 campaign을 UI로 진입하여 보행, Space 이륙·착지, 페이지 재로드와 타이틀 이어하기를 확인했다. 05·08 HMAP는 실제 편집기에 import→F5 실행→닫기를 거쳐 동일 원천 snapshot과 파일 SHA, 임시 session 제거를 확인했다. 네 조건 모두 소프트웨어 기능 PASS이며, step 1/30과 실제 clock 진행·이동력 소모·새 voluntary takeoff/land receipt를 관찰했다. 05 campaign은 경사 revision2 전·초기 dead0인 불변 alive 경로만 재사용했고, 나머지 3조건은 revision2 원천이다. F5의 custom adapter stage1과 실제 mapId 05/08을 구분한다.
+
+08의 첫 재개 위치 FAIL은 실제 미끄러지는 몸체가 clock71→80 동안 .234514m 이동한 데 정지 위치 비교를 적용한 기록으로 보존한다. 타이틀 저장의 position/velocity는 pause와 정확히 같았다. 다음 회차는 실제 정착을 기다린 뒤 같은 2cm 조건을 유지해 paused/saved106→Continue116, 발점 차0과 receipt 보존을 확인했다. F5의 첫 Space 관찰 150초 TIMEOUT도 보존한다. 다음 회차에는 부모 편집기에 남은 실제 키보드 초점을 자식의 기존 HUD로 옮긴 뒤 실제 Space가 전달됨을 관찰했다. 제품 상태·clock·grounded·배우·품질은 대입하지 않았다.
+
+소프트웨어에서 동작 약 1.7초가 wall17.47~63.98초였으므로 정상 속도 수락은 아니다. 성공 PNG 8장을 직접 열람했지만 pause의 중앙 차폐, 근경 수목, F5 canvas crop 때문에 전체 clipping과 미술은 미판정이다. 가시 부분에 blank/exploded가 없다는 범위만 기록하며 실기 GPU·모바일·음향·공개 수락으로 승격하지 않는다. 실행별 원천·하네스 SHA, 원래 FAIL/TIMEOUT, 실행 중 helper 문서/CLI guard 변경의 영향 범위는 `_local/reports/full3d-fix-20261206/native-software-final-summary.json/.md`와 원 case 기록을 따른다.

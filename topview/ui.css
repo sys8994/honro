@@ -461,7 +461,8 @@ body:has(.ui2-rest-view[data-entry-reveal]) :is(#equipment-acquired,#bgm-now-pla
   position:absolute;left:50%;bottom:19%;transform:translateX(-50%);max-width:90%;width:max-content;
   padding:5px 9px;background:#1a2118eb;border-bottom:1px solid #8d744a;color:var(--paper);font-size:12px;
 }
-.ui2-rest-view:not([data-ready]) + .ui2-rest-targets :is(.rest-person,.rest-talk-bubble){visibility:hidden}
+.ui2-rest-view:not([data-ready="true"]) + .ui2-rest-targets{visibility:hidden}
+.ui2-rest:has(.ui2-rest-view:not([data-ready="true"])) .rest-actions{visibility:hidden}
 .honro #app .ui2-rest .rest-screen-controls{
   z-index:3;inset:max(6px,env(safe-area-inset-top)) max(7px,env(safe-area-inset-right)) auto max(7px,env(safe-area-inset-left));
   padding:0;gap:6px;

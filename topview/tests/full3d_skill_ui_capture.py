@@ -1,8 +1,10 @@
 """Record one actual practice skill through the production camp and UI.
 
-Preparation only until root assigns the browser/CPU window. No engine tick,
-grounded override, projectile/target placement, rank/profile assignment, or
-render clock replacement is used. CDP JPEG timestamps retain wall-clock pace.
+Requires existing Python Playwright, Chromium and system ffmpeg/ffprobe with
+libx264. No dependency is installed automatically. No engine tick, grounded
+override, projectile/target placement, rank/profile assignment, or render clock
+replacement is used. CDP JPEG timestamps retain wall-clock pace. Software
+rendering and silent evidence do not establish hardware, speed or audio PASS.
 The output remains VISUAL_PENDING until its real frames/video are inspected.
 """
 import argparse
@@ -107,7 +109,7 @@ OBSERVER = """()=>{
  const audit=window.skillUiCapture={timeOrigin:performance.timeOrigin,start:performance.now(),events:[],frames:[],j:[],done:false};
  const original=e.onEvent;
  const wrapped=function(ev){const result=original.call(this,ev);
-   if(ev.type==='fx'&&['worldSkillShape','worldDamage','worldImpact','eaterCapture'].includes(ev.name))
+   if(ev.type==='fx'&&['worldSkillShape','worldDamage','worldImpact','eaterSwallow','eaterRelease'].includes(ev.name))
      audit.events.push({at:performance.now(),event:copy(ev)});
    return result;};
  e.onEvent=wrapped;
@@ -115,8 +117,9 @@ OBSERVER = """()=>{
  e.onAttackImpulse=j;
  const sample=()=>{if(audit.done)return;
    const effects=s.projectiles3d.effects.filter(v=>v.worldShape).map(v=>({kind:v.worldShape.kind,age:v.age,life:v.life}));
-   audit.frames.push({at:performance.now(),frame:s.worldStats.frame,phase:e.b.phase,
+   audit.frames.push({at:performance.now(),frame:s.worldStats.frame,phase:e.b.phase,shot:e.b.shot,power:a.power,charging:a.charging,
      projectiles:e.b.projectiles.map(p=>({id:p.id,skill:p.skill,mode:p.mode,xyz:p.xyz&&copy(p.xyz)})),effects,
+     captured:e.b.units.filter(u=>u.eaterCapturedBy).map(u=>({id:u.id,by:u.eaterCapturedBy})),
      preview:s.pred?{kind:s.pred.spatialShape?.kind,radius:s.pred.radius,affected:s.pred.affected}:null});
    if(audit.frames.length>8192){audit.done=true;audit.error='Observer bound exceeded';return;}
    audit.raf=requestAnimationFrame(sample);};
@@ -130,11 +133,12 @@ OBSERVER = """()=>{
 def actual_state(page):
     return page.evaluate("""()=>{const a=HonroApp,e=a.engine,s=a.scene;return {
       selected:a.selected,training:a.training,mode:e.b.mode,phase:e.b.phase,shot:e.b.shot,
-      active:e.active.id,cls:e.active.cls,power:a.power,angle:e.active.angle,
+      active:e.active.id,cls:e.active.cls,power:a.power,lastPower:e.active.lastPower,angle:e.active.angle,
       elevation:e.aimElevation(e.active,HONRO_CORE.SKILLS[a.selected]),grounded:e.grounded(e.active),
       camera:s.cameraState(),preview:s.pred&&JSON.parse(JSON.stringify(s.pred)),
-      targets:e.b.units.filter(u=>u.side===1).map(u=>({id:u.id,station:u.honroTrainingStation,hp:u.hp,shield:u.shield,dead:u.dead})),
-      summons:e.b.units.filter(u=>u.summoned).map(u=>({id:u.id,kind:u.summonKind,owner:u.summonOwner})),
+      targets:e.b.units.filter(u=>u.side===1).map(u=>({id:u.id,station:u.honroTrainingStation,hp:u.hp,shield:u.shield,dead:u.dead,eaterCapturedBy:u.eaterCapturedBy})),
+      summons:e.b.units.filter(u=>u.summoned).map(u=>({id:u.id,kind:u.summonKind,owner:u.summonOwner,
+        captureCount:u.eaterCaptureCount,captureRadius:u.eaterCaptureRadius,expires:u.summonExpires})),
       world:s.worldStats};}""")
 
 
@@ -198,10 +202,13 @@ def main():
     p.add_argument('--backend',choices=['native','swiftshader'],default='native')
     p.add_argument('--skill',choices=['M11','O16','O14'],default='M11')
     p.add_argument('--rank',type=int,choices=range(1,9),default=1)
+    p.add_argument('--release-power',type=float,default=1.0,help='Release the real held Space input after reaching this charge; no power value is assigned')
     p.add_argument('--target',help='Existing actual practice target id; no actor is added or moved')
     args=p.parse_args()
+    if not .05<=args.release_power<=1:p.error('--release-power must be between .05 and 1')
     if args.cdp and args.entry!='rest03':p.error('--cdp requires the already prepared rest03 entry')
     if args.entry=='rest03' and not args.cdp:p.error('--entry rest03 requires --cdp')
+    if (args.out/'report.json').exists():p.error('--out must be a fresh recording directory; existing evidence is preserved')
     args.out.mkdir(parents=True,exist_ok=True);(args.out/'frames').mkdir(exist_ok=True)
     ffmpeg=shutil.which('ffmpeg')
     if not ffmpeg:raise RuntimeError('Required video encoder ffmpeg is missing; no dependency is installed automatically')
@@ -209,7 +216,7 @@ def main():
     enc=subprocess.run([ffmpeg,'-hide_banner','-encoders'],capture_output=True,text=True,check=True)
     if 'libx264' not in enc.stdout:raise RuntimeError('Required ffmpeg libx264 encoder is unavailable')
     report={'status':'STARTED','visualReview':'PENDING','scope':'Official debug UI -> actual03camp -> actual practice button -> four hero choices -> one actual UI cast',
-      'skill':args.skill,'rank':args.rank,'errors':[],'limits':['No hardware/frame-rate/audio acceptance from software rendering or silent evidence video.',
+      'skill':args.skill,'rank':args.rank,'releasePowerRequested':args.release_power,'errors':[],'limits':['No hardware/frame-rate/audio acceptance from software rendering or silent evidence video.',
       'The debug chapter selection is navigation; it does not prove normal recruitment, growth, or the chapter01 journey.',
       'No engine/grounded/tick/render overrides or fabricated units, terrain, resources or skill ranks are used.',
       'Every JPEG/video must be opened before a final visual verdict; a no-damage cast is recorded honestly.']}
@@ -275,13 +282,23 @@ def main():
             if args.target and not target:raise AssertionError('Requested existing target is outside the visible actual aiming area')
             if target:page.mouse.click(target['x'],target['y'])
             page.keyboard.down('Space')
+            released=False
             try:
-                page.wait_for_function('HonroApp.charging&&HonroApp.power>=.98',timeout=30000)
-                page.wait_for_function('!!HonroApp.scene.pred',timeout=30000)
-                report['atRelease']=actual_state(page)
-                page.screenshot(path=str(args.out/'03-actual-full-charge-guide.png'))
+                page.wait_for_function('power=>HonroApp.charging&&HonroApp.power>=power',arg=min(args.release_power,.98),timeout=30000)
+                if args.release_power < .98:
+                    # A screenshot/evaluation round trip while Space is held can
+                    # fill the charge on a slow renderer. Release the real input
+                    # first; inspect its committed lastPower and raw CDP frame.
+                    page.keyboard.up('Space')
+                    released=True
+                    report['atReleaseTiming']='After real keyup; lastPower is the actual committed shot'
+                    report['atRelease']=actual_state(page)
+                else:
+                    page.wait_for_function('!!HonroApp.scene.pred',timeout=30000)
+                    page.screenshot(path=str(args.out/'03-actual-full-charge-guide.png'))
+                    report['atRelease']=actual_state(page)
             finally:
-                page.keyboard.up('Space')
+                if not released:page.keyboard.up('Space')
             page.wait_for_function('before=>HonroApp.engine.b.shot>before',arg=report['before']['shot'],timeout=30000)
             if args.skill=='M11':
                 page.wait_for_function("skillUiCapture.events.some(r=>r.event.name==='worldSkillShape')",timeout=120000)
@@ -292,11 +309,13 @@ def main():
                 page.wait_for_function('HonroApp.engine.b.projectiles.length===0',timeout=120000)
                 page.wait_for_timeout(1600)
             report['after']=actual_state(page)
+            page.screenshot(path=str(args.out/'04-after-actual-cast.png'))
             page.wait_for_timeout(700)
             cdp.send('Page.stopScreencast')
             report['observed']=page.evaluate("()=>{const a=skillUiCapture;a.cleanup();return {timeOrigin:a.timeOrigin,start:a.start,events:a.events,frames:a.frames,j:a.j,error:a.error};}")
             before={u['id']:u['hp']+(u['shield'] or 0) for u in report['before']['targets']}
             report['actualDamage']=[{'id':u['id'],'loss':before[u['id']]-u['hp']-(u['shield'] or 0)} for u in report['after']['targets'] if before.get(u['id'],0)>u['hp']+(u['shield'] or 0)]
+            report['actualCapture']=[{'id':u['id'],'by':u['eaterCapturedBy']} for u in report['after']['targets'] if u.get('eaterCapturedBy')]
             report['status']='RECORDED_VISUAL_PENDING'
             if report['errors']:raise AssertionError(report['errors'])
         except Exception as error:
@@ -325,6 +344,15 @@ def main():
         raise
     # Choose an unedited original frame near the actual full-shape render age.
     observed=report['observed']
+    if args.release_power < .98:
+        aimed=[f for f in observed['frames'] if f['phase']=='aim' and f.get('charging')]
+        if aimed:
+            mark=aimed[-1];epoch=(observed['timeOrigin']+mark['at'])/1000
+            preceding=[f for f in frames if f['timestamp']<=epoch]
+            if preceding:
+                selected=preceding[-1]
+                report['preReleaseFrame']={'file':selected['file'],'alignmentSeconds':epoch-selected['timestamp'],'actualRenderSample':mark}
+                shutil.copyfile(args.out/selected['file'],args.out/'03-observed-pre-release.jpg')
     shape_frames=[f for f in observed['frames'] if any(e['kind']=='ricochet' and 1.05<=e['age']<1.3 for e in f['effects'])]
     if shape_frames:
         mark=min(shape_frames,key=lambda f:min(abs(e['age']-1.10) for e in f['effects'] if e['kind']=='ricochet'))
