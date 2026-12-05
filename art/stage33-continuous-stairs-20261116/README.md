@@ -1,5 +1,8 @@
 # Stage33 continuous natural-rock stairs, review checkpoint
 
+> Full 3D 이전의 자산별 제작·출처·채택/반려 기록이다. 아래 구판 픽셀·레이어·실행 명령은 당시 판본의 재현 근거이며 현행 엔진 지침이 아니다. 현행 제작은 [정본 인덱스](../../game/docs/INDEX.md)의 CTE·미술·제작 SOP를 따른다. 채택 원천·유효한 후속 장 미술 의도는 보존한다.
+
+
 Published and publicly checked in master806f555. See game/docs/STAGE33_COASTAL_SIDEVIEW_STATUS.md for exact validation scope; this is not a whole-stage clear.
 
 The source concept contains geology only: no background sky, water, character, decoration or collision. Its initial whole-terrain trace is a fidelity prototype. Native Inkscape path-intersection edits partition it into upper supporting rock (REAR) and foreground lowland (BODY) at the original lowland contact geometry. Stairs are painted as part of their continuous rock support, not individual strips. Existing five provider IDs remain; three obsolete art slots are empty. Original collision, gameplay, stage data and save coverage providers remain unchanged.

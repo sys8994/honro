@@ -1,5 +1,8 @@
 # Stage46 continuous exterior: adopted integration candidate
 
+> Full 3D 이전의 자산별 제작·출처·채택/반려 기록이다. 아래 구판 픽셀·레이어·실행 명령은 당시 판본의 재현 근거이며 현행 엔진 지침이 아니다. 현행 제작은 [정본 인덱스](../../game/docs/INDEX.md)의 CTE·미술·제작 SOP를 따른다. 채택 원천·유효한 후속 장 미술 의도는 보존한다.
+
+
 > v6-grid의 최종 벡터 이전 추적·최적화 중간 출력은 [고정 이력](https://github.com/sys8994/honro/blob/d7370875e8929c6147f3e303da137ccb977ddfe8/art/stage46-continuity/v6-grid)에서 복구할 수 있다. 제작 스크립트가 생성하며 최종 벡터와 도구·이력은 기존 경로에 있다.
 
 ## Current selection, not publication approval

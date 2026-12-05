@@ -1,5 +1,8 @@
 # 41장 접합 색면·단일 coverage 수정
 
+> Full 3D 이전의 자산별 제작·출처·채택/반려 기록이다. 아래 구판 픽셀·레이어·실행 명령은 당시 판본의 재현 근거이며 현행 엔진 지침이 아니다. 현행 제작은 [정본 인덱스](../../game/docs/INDEX.md)의 CTE·미술·제작 SOP를 따른다. 채택 원천·유효한 후속 장 미술 의도는 보존한다.
+
+
 기준: `f20e8f4a39470ed632f01c9237cb95d4501c6eb0`. 기존 근경 원본·접촉·충돌·게임플레이와 다른 장은 보존한다.
 
 ## 채택 범위
@@ -17,7 +20,7 @@
 
 ## 반려·미사용
 
-`ownership-mask.json` 및 `upper-*`, `west-final-*`, `source-main-final-*`은 native 암괴 소유권 확장 실험이다. 가시 원본 비보행면3758source-pixel을 바꾸고 실제 주요 절단을 해결하지 못해 **반려했다. 활성 로더/런타임에서 사용하지 않는다.** 기존 `source-main-original-native.svg`만 원래 ownership 교집합 입력으로 재사용한다.
+구판 `ownership-mask.json` 및 upper/west-final/source-main-final 실험은 현재 tree에서 제거했다. 원문은 기준44424c083의 같은 경로에서 복구한다. native 암괴 소유권 확장 실험이었다. 가시 원본 비보행면3758source-pixel을 바꾸고 실제 주요 절단을 해결하지 못해 **반려됐고 활성 소비자가 없다.** 기존 `source-main-original-native.svg`만 원래 ownership 교집합 입력으로 재사용한다.
 
 생성 접합 시안은 표시용 데이터만 반환되어 지원되는 로컬 파일 경로를 확보하지 못했다. 저장 경로를 추측하거나 대형 데이터를 분할하지 않았으며 프로젝트/배포에 사용하지 않는다.
 

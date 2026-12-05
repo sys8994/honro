@@ -1,6 +1,9 @@
 # Foundation 제작 후보
 
-현재 납품은 placement revision2: world[-4500,1000,16500,11000], 균등1.1배 배치다. 지정5화면의최대지면노출11776까지덮고하단여유224world다. 이전배치기록은아래제작이력및placement-v1에보존했다.
+> Full 3D 이전의 자산별 제작·출처·채택/반려 기록이다. 아래 구판 픽셀·레이어·실행 명령은 당시 판본의 재현 근거이며 현행 엔진 지침이 아니다. 현행 제작은 [정본 인덱스](../../../game/docs/INDEX.md)의 CTE·미술·제작 SOP를 따른다. 채택 원천·유효한 후속 장 미술 의도는 보존한다.
+
+
+현재 납품은 placement revision2: world[-4500,1000,16500,11000], 균등1.1배 배치다. 지정5화면의최대지면노출11776까지덮고하단여유224world다. 이전배치 수치·한계는 아래 제작이력에 통합했다. 중복 placement-v1/review 원문은 기준44424c083의 같은 경로에서 복구한다. placement-v1의 설정·벡터 원천은 보존한다.
 
 near BODY v2와 실제nativepalette를 입력으로 받아 전체지질 그림을 생성하고, 별도imagegen 정리후 실제Inkscape1.4.4 native6색/smooth/speckle32로추적했다. source1536×1024의3:2와world15000×10000이동일하며균일변환9.765625다. worldViewBox[-4200,1200,15000,10000], 배치(0,0),scale1,anchor0,0. near BODY보다먼저그리는BODY다. 실제clip은near BODY와동일canonicalfloor fullpolygon이며카메라/지형/충돌은바꾸지않았다.
 

@@ -1,5 +1,8 @@
 # Stage 39 wreck presentation — Chromium fixture evidence
 
+> Full 3D 이전의 자산별 제작·출처·채택/반려 기록이다. 아래 구판 픽셀·레이어·실행 명령은 당시 판본의 재현 근거이며 현행 엔진 지침이 아니다. 현행 제작은 [정본 인덱스](../../../game/docs/INDEX.md)의 CTE·미술·제작 SOP를 따른다. 채택 원천·유효한 후속 장 미술 의도는 보존한다.
+
+
 Local actual Chromium used exact candidate SHA-256 `0bb8dd43bf33af941c88800c4e7e13bbf2c7d3dd924444c035c997daad8f5dcb` (3,233,705 bytes) from auxiliary commit `715999f4314c521909ef8223f2c39c3b40767529`; its compressed stream SHA-256 is `4ce958fc2a1e9a28168d10a920c6ae1dbfd2b88178d17e283215397ef33665a1`. The QA page adds only the exact 32-review `act4Estuary` far asset (SHA `1ba81aae5bebeebd46cc094be2519797d67ef49a887d7aade45cb61b39878fff`) to its local in-memory manifest. The candidate passed complete `HonroMaps.validate` with no errors under release-enabled content. Its data was not installed into campaign world or published.
 
 The separate original v4 source patch SHA is `6c6bcb94fdb878ba808e1885b3ee986403f709d773f782a35db6bba4065b3510`; its three runtime changes were reconciled with the existing Stage 32 door and Stage 36 reward hooks. Additional authored schema checks require a valid linked damage shape, bar point on its wood, 1–4 unique finite edge-indexed muzzles and valid edge lengths/ranges. Missing presentation retains legacy; malformed explicit configuration is an authoring error. This integration also adjusts only the opt-in wreck's bar/name at low zoom: the first browser inspection found the prior 116-world-unit bar was approximately 6.7×0.23 CSS pixels on the 390×844 minimum zoom. It now paints at least 72×5 CSS pixels and a 12 CSS-pixel name; `wood-minzoom-390-dpr3.png` is the actual result. Other actors and absent presentation retain their ordinary render path.

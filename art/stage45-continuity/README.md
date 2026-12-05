@@ -1,5 +1,8 @@
 # 45장 서낭고개 연속 지형 시안
 
+> Full 3D 이전의 자산별 제작·출처·채택/반려 기록이다. 아래 구판 픽셀·레이어·실행 명령은 당시 판본의 재현 근거이며 현행 엔진 지침이 아니다. 현행 제작은 [정본 인덱스](../../game/docs/INDEX.md)의 CTE·미술·제작 SOP를 따른다. 채택 원천·유효한 후속 장 미술 의도는 보존한다.
+
+
 기준 master 8cb12ce990fa3d07657e71352cc33ce9907bb9e4. art/stage45-continuity 독립 브랜치. 미배포 후보이며 시각 합격을 주장하지 않는다.
 
 목표: 좌우 1px 늘림·그라데이션 블러 및 사각 하단을 제거하고 잘린 상부 거목 끝을 완성. 6400 world 폭, pass-road, start/exit, procession/tether/bier/turnback, 배우·목표·대사·저장·revision 보존. 원본 PROPS의 보행선·상여·밧줄은 그대로 사용하고 미술 BODY만 교체한다.
