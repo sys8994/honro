@@ -11,7 +11,7 @@
     "topview/generated/ordered-common-13.18912232d15940aa.mjs",
     "web/runtime/party-alias.f1e4421ebc670267.js",
     "topview/generated/ordered-common-14.7da650d6c2be4805.mjs",
-    "topview/generated/act1-presentation.f2508f540e061191.mjs",
+    "topview/generated/act1-presentation.583ea02b79483611.mjs",
     "topview/generated/act1-camp.d94a34441d26eb95.mjs",
     "topview/generated/act1-stage-rules.12f8a574c36d25b9.mjs",
     "topview/generated/act1-story.57cde91bef5c13fe.mjs",
@@ -3509,9 +3509,9 @@
       "sha256": "7da650d6c2be48056d15cf63063dc12ebfa30e7e2127ae692ff1caf52066db0c"
     },
     {
-      "path": "topview/generated/act1-presentation.f2508f540e061191.mjs",
-      "bytes": 24855,
-      "sha256": "f2508f540e0611915926aa5cd9da44f691086277387f18957f277a6e6183489b"
+      "path": "topview/generated/act1-presentation.583ea02b79483611.mjs",
+      "bytes": 24805,
+      "sha256": "583ea02b79483611fe6a9563451fd7717f8fa0edf7bb2bf51959e46be713fd02"
     },
     {
       "path": "topview/generated/act1-camp.d94a34441d26eb95.mjs",

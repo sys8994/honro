@@ -11,10 +11,11 @@ import {createWorldCombat} from '../topview/src/world3d-combat.mjs';
 import {createMap} from '../topview/editor/terrain-edit.mjs';
 import {buildCtePacket,cteRuntimeMap} from '../topview/src/cte/map.mjs';
 const g=vm.createContext({console,performance,structuredClone});vm.runInContext(await buildCore({topview:true}),g);
-// Only the display-state contract is under test; no substitute body artwork.
-vm.runInContext(`class Scene {constructor(){this.effects=[];this.arcFx={fxs:[]};}event(){}render(){}unitBody(){}};globalThis.HonroScene=Scene;`,g);
+// Use the production Scene and FX state owner; a fake effects array can hide
+// a stale consumer after the old Canvas renderer is retired.
+vm.runInContext(await readFile('shared/runtime/renderer.js','utf8'),g);
 vm.runInContext(await readFile('shared/runtime/combat-feedback.js','utf8'),g);
-const C=g.HONRO_CORE,scene=new g.HonroScene(),profile=C.defaults(),b=C.createBattle(1,profile,'skirmish',{party:['occultist'],wind:0});
+const C=g.HONRO_CORE,scene=new g.HonroScene({getContext:()=>({})}),profile=C.defaults(),b=C.createBattle(1,profile,'skirmish',{party:['occultist'],wind:0});
 globalThis.HonroWorld={archetypes:{}};
 const packet=buildCtePacket(createMap({width:30,height:25,cellMeters:1})),map=cteRuntimeMap(packet),world=createWorldCombat(map,packet);
 const Engine=spatialEngine(C,terrainSpace(map,world),null,world);
@@ -23,6 +24,16 @@ Object.assign(owner,{x:400,y:900});Object.assign(foe,{x:1000,y:900});
 b.units=[owner,foe];b.waters=[];b.fields=[];b.honroTopview=1;
 const e=new Engine(b,ev=>scene.event(ev));
 assert(owner&&foe,'Real battle has a summon owner and a damage source');
+// Pause clears already-emitted hit feedback, preserving unrelated warning FX
+// and every serialized combat field in the actual production Scene.
+scene.event({type:'fx',name:'swordCut',x:owner.x,y:owner.y,size:20});
+scene.event({type:'fx',name:'ring',x:owner.x,y:owner.y,size:30});
+assert(scene.arcFx.fxs.some(f=>f.kind==='swordCut'));
+const beforePause=JSON.stringify(b);
+scene.settleHitFeedback(e,true);
+assert.equal(JSON.stringify(b),beforePause);
+assert(!scene.arcFx.fxs.some(f=>f.kind==='swordCut'));
+assert(scene.arcFx.fxs.some(f=>f.kind==='ring'),'Unrelated warning feedback survives pause');
 const expectStale=process.argv.includes('--expect-stale'),cycles=[];
 for(let i=0;i<12;i++){
  const summon=e.spawnSummon(owner,'echo',owner.x+80,owner.y-80,1,1,false,undefined,'O08');

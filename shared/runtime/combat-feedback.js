@@ -51,7 +51,6 @@ S.settleHitFeedback=function(e,paused){
  const finished=f=>['swordCut','slash','inkLine','inkImpact'].includes(f.kind||f.name)||
   (f.kind||f.name)==='text'&&/^(?:치명! )?−?\d+$/.test(f.text||'');
  if(this.arcFx)this.arcFx.fxs=this.arcFx.fxs.filter(f=>!finished(f));
- this.effects=this.effects.filter(f=>!finished(f));
 };
 S.hitFlashVisible=function(u){return u.hurt>0&&!this.settledHits?.has(u.id);};
 // A brief ink seal and gilt/jade breath around the actual actor. Screen-space
