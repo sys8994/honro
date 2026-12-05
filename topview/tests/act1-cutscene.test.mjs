@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
+import {gunzipSync} from 'node:zlib';
+import {cteCampaignMap} from '../src/cte/campaign-placement.mjs';
 import {GLTFLoader,THREE} from '../characters/world-api.mjs';
 import {act1Cutscenes} from '../src/act1-cutscenes.mjs';
 import {sampleCutsceneActor} from '../src/cutscene-director.mjs';
@@ -11,12 +13,12 @@ const json=async path=>JSON.parse(await load(path));
 
 test('all 26 cards resolve authored map focus sites and existing narrative rows',async()=>{
   const catalogue=await json('../../shared/data/narrative-current.json');
-  const cards=Object.entries(act1Cutscenes);
+  const cards=Object.entries(act1Cutscenes),missing=[];
   assert.equal(cards.length,26);
   for(const [id,card] of cards){
     assert.equal(card.stage,Number(id.slice(0,2)));
-    const name=card.stage===1?'yeonmok':`act1-${id.slice(0,2)}`;
-    const map=await json(`../data/${name}-map3.json`);
+    const packet=JSON.parse(gunzipSync(await load(`../data/cte-act1-${id.slice(0,2)}-world3d.json.gz`)));
+    const map=cteCampaignMap(packet,packet.campaign.manifest);
     const nativeSource=card.source?.match(/^\d+\.(story|outro)$/);
     if(nativeSource)assert.ok(catalogue.stages[card.stage][nativeSource[1]].length,id);
     else if(card.source&&!card.story&&card.source!=='stage10-east-gate-retreat')assert.ok(catalogue.scenes[card.source]?.length,id);
@@ -24,10 +26,11 @@ test('all 26 cards resolve authored map focus sites and existing narrative rows'
       if(i)assert.ok(beat.at>card.beats[i-1].at,id);
       const refs=[...(beat.shot?.at||[]),...(beat.next?.at||[]),...(beat.acts||[]).map(action=>action.towards)];
       for(const ref of refs.filter(ref=>ref.anchor&&!ref.anchor.startsWith('$'))){
-        assert.ok(map.anchors[ref.anchor]||ref.anchor==='villageThread'&&map.objects.some(o=>o.id==='hut-90'),`${id}/${ref.anchor}`);
+        if(!(map.anchors[ref.anchor]||ref.anchor==='villageThread'&&map.objects.some(o=>o.id==='hut-90')))missing.push(`${id}/${ref.anchor}`);
       }
     }
   }
+  assert.deepEqual(missing,[],'Every cutscene anchor must resolve in the actual published CTE map');
 });
 
 test('local blocking ends at the original foot after a continuous travel and return',()=>{

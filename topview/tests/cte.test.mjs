@@ -21,8 +21,12 @@ test('canonical source, gzip packet and visual triangles round trip', async()=>{
   assert.deepEqual(reordered.extension,{unknown:['한글',7]});
   const decoded=JSON.parse(gunzipSync(await readFile(labPacket)));
   assert.equal(JSON.stringify(decoded),JSON.stringify(packet));
+  // Scenery is drawn by instanced authored models; HPX prop proxies are not terrain meshes.
+  const props=packet.collision.surfaces.filter(s=>s.kind==='prop');
+  assert.ok(props.length>0);
+  for(const face of props)assert.ok(packet.placements.some(p=>p.id===face.id),face.id);
   for(const [material,positions] of Object.entries(packet.surfaces)){
-    const expected=packet.collision.surfaces.filter(s=>s.material===material).flatMap(s=>{
+    const expected=packet.collision.surfaces.filter(s=>s.material===material&&s.kind!=='prop').flatMap(s=>{
       const xyz=s.points,three=[];
       for(let i=0;i<xyz.length;i+=9)for(const j of [i,i+6,i+3])three.push(xyz[j],xyz[j+2],xyz[j+1]);
       return three;
@@ -145,9 +149,13 @@ test('nonzero world origin and the 30Hz XYZ adapter preserve support identity',(
     water:[],structures:[],entities:[],locations:[]
   };
   const p=buildCtePacket(shifted),world=createWorldCombat(cteRuntimeMap(p),p);
-  const from=world.toLegacy({x:-19.2,y:4.8,z:-.95});
-  const q=world.toWorld(from.x,from.y);
-  near(q.x,-19.2);near(q.y,4.8);near(q.z,-.95);
+  // The refined continuous terrain owns its actual floor height, not an arbitrary Z.
+  const standing=world.support(-19.2,4.8);
+  assert.equal(standing.surfaceId,'ground');
+  const from=world.toLegacy(standing,standing);
+  assert.equal(from.surfaceId,'ground');
+  const q=world.toWorld(from.x,from.y,0,from.surfaceId);
+  near(q.x,-19.2);near(q.y,4.8);near(q.z,standing.z);
   assert.equal(world.step,1/30);
   assert.equal(world.support(q.x,q.y).surfaceId,'ground');
 });
