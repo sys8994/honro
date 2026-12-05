@@ -68,7 +68,8 @@ const classes={archer:'seolo',mage:'damheo',knight:'hwigyeom',occultist:'sodan'}
 
 export function actorPhysicalProfile(u,{flying=false,grip=1,jump=1,stage}={}) {
   const known=key=>profiles[aliases[key]??key];
-  const special=u.side===1&&u.name==='소단'?'sodan':u.honroVariant==='bier'?(u.side===1?'empty_bier':'funeral_bier'):
+  const bier=(u.honroVariant??u.honroType)==='bier';
+  const special=u.side===1&&u.name==='소단'?'sodan':bier?(u.side===1?'empty_bier':'funeral_bier'):
     stage===8&&u.id==='boss'?'empty_bier':u.id==='objective'?(stage===4?'fixed':'litter'):named[u.id];
   const key=u.honroObjectiveTarget?'fixed':special??u.tvCteActorModel;
   const k=key?known(key):u.summonKind?summonProfiles[u.summonKind]:null;

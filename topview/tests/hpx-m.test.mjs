@@ -136,6 +136,24 @@ test('terrain paper survives OP01 expiry, and ineligible techniques and loadouts
   }
 });
 
+test('the paper stays with a corpse through movement, later impulse and Continue',()=>{
+  const {b,e,owner,target}=fixture('O06',{hp:200});
+  cast({b,e},'O06');
+  const anchor=JSON.stringify(target.hpx.lodged);
+  e.hurt(target,1000,owner.id,false,undefined,undefined,'environment');
+  assert.equal(target.dead,true);
+  const start=e.actorWorld(target);
+  e.worldBodies.impulse(target,xyz(160,0,0));
+  for(let i=0;i<80;i++)e.worldBodies.advance(1/30);
+  assert.ok(e.actorWorld(target).x>start.x+.1);
+  assert.equal(JSON.stringify(target.hpx.lodged),anchor);
+  const {saved}=C.validate({...C.defaults(),saved:JSON.parse(JSON.stringify(b))});
+  const resumed=fixture('O06',{saved});
+  assert.equal(resumed.target.dead,true);
+  assert.equal(JSON.stringify(resumed.target.hpx.lodged),anchor);
+  assert.equal(resumed.e.worldBodies.motionState(resumed.target).impulse,undefined);
+});
+
 test('a trap on the lower surface does not reach an actor on a deck at the same XY',()=>{
   const open=fixture('O06',{targetAt:12});
   cast(open,'O06',-20);

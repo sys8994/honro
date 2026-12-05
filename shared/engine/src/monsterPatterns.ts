@@ -83,6 +83,8 @@ function wetAt(b:Battle,x:number,y:number,r:number){
 function signal(e:Engine,u:Unit,phase:MonsterPhase,targetId?:string,point=center(u),executed?:boolean){
  const kind=u.honroMonsterPattern;
  if(!kind)return;
+ const marker=phase==='windup'?'prepare':phase==='release'?executed?'contact':'release':phase==='recover'?'recovery':undefined;
+ if(marker&&e.usesWorldPhysics)e.actionMarker(u,{phase:marker,pattern:kind,shot:e.b.shot});
  e.emit('monsterPattern',{id:u.id,kind,phase,targetId,x:point.x,y:point.y,executed});
 }
 function say(e:Engine,u:Unit,label:string,phase:MonsterPhase,targetId?:string,point?:Vec,executed?:boolean){
