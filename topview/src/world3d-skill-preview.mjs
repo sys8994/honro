@@ -405,7 +405,7 @@ export function installSpatialPreviews(G,loadField){
       p.field=field;
       {
         if(!skill||!p.scenario)throw Error('Missing 3D skill scenario: '+id);
-        p.view=field.Scene.createSkillPreview(canvas,layouts[skill.id]?.cover);
+        p.view=field.Scene.createSkillPreview(canvas,undefined,layouts[skill.id]?.cover);
         start(p);
       }
       status.remove();

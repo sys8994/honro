@@ -81,10 +81,10 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       console.warn('Full 3D projectile models unavailable',error);return null;
     }),gate,terrain.ready,previewOnly?null:prepareForestCanopy(),
   ]);
-  const createSkillPreview=(canvas,cover)=>previewView(canvas,{
+  const createSkillPreview=(canvas,fixture,cover)=>previewView(canvas,{
     packet,spatial,terrain,projection,actorLibrary,projectileModels,
     polished:query.get('vfx4')!=='0',growth:query.get('vfx5')!=='0',
-  },cover&&propsReport.previewObjects(cover));
+  },fixture,cover&&propsReport.previewObjects(cover));
   if(previewOnly)return {createSkillPreview};
   const styles=map.meta.map3?Object.fromEntries(packet.connectors.map(link=>[link.id,link.finish??'off'])):undefined;
   const trim=!packet.cte&&packet.collision&&(styles||art?.materialFinish)
@@ -382,8 +382,8 @@ export async function world3dScene(Base,{base,map,field,projection,packet,spatia
       };
       return restView=view;
     }
-    static createSkillPreview(canvas,cover){
-      return createSkillPreview(canvas,cover);
+    static createSkillPreview(canvas,fixture,cover){
+      return createSkillPreview(canvas,fixture,cover);
     }
     constructor(canvas){
       super(canvas);

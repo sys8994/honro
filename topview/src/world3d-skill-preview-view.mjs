@@ -39,20 +39,25 @@ function previewSurface(packet,textures){
 }
 
 /** Reuse the battle's model library, event painter and geometry in one small canvas. */
-export function previewView(canvas,{packet,spatial,terrain,projection,actorLibrary,projectileModels,polished,growth},cover){
+// Protected published clients load this module lazily after their older preview
+// controller. Retain its fixture input for the 7-day/newest-two release window.
+// The current controller always uses the native world and passes no fixture.
+export function previewView(canvas,{packet,spatial,terrain,projection,actorLibrary,projectileModels,polished,growth},fixture,cover){
   const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
   renderer.setPixelRatio(1);
   const world=new THREE.Scene(),group=new THREE.Group();
   world.background=new THREE.Color(0x1c2729);
-  const surface=previewSurface(packet,terrain.textures);
+  const surface=fixture?new THREE.Mesh(new THREE.PlaneGeometry(fixture.width,14).rotateX(-Math.PI/2),
+    new THREE.MeshStandardMaterial({color:0x34423b,roughness:.96})):previewSurface(packet,terrain.textures);
+  if(fixture)surface.position.x=fixture.width*.5;
   if(cover)world.add(cover);
   world.add(group,surface,new THREE.HemisphereLight(0xffeadb,0x708980,2.1));
   const light=new THREE.DirectionalLight(0xffe4c9,2.25);
   light.position.set(3,11,18);
   world.add(light);
   const actors=actorLibrary.create(group,terrain,projection);
-  const projectiles=new WorldProjectiles(world,spatial,terrain.scale,
-    projectileModels,true,true,true,polished,growth,true);
+  const projectiles=new WorldProjectiles(world,fixture?.space??spatial,fixture?.space.scale??terrain.scale,
+    projectileModels,true,true,true,polished,growth,!fixture);
   const camera=new THREE.OrthographicCamera(-1,1,1,-1,.1,100);
   const drawSize=new THREE.Vector2();
   const health=new THREE.Scene(),healthCamera=new THREE.OrthographicCamera(-1,1,1,-1,.1,2);

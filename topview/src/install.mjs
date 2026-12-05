@@ -125,7 +125,7 @@ async function decodeBitmap(response){
   }finally{URL.revokeObjectURL(source);}
 }
 const loaded=new Map(),loading=new Map(),bitmaps=new Map(),campaignPackets=new Map();
-let map,space,field,miniGround,viewW,viewH;
+let map,space,miniGround,viewW,viewH;
 function bitmap(path,id){
   if(!bitmaps.has(path))bitmaps.set(path,readAsset(path,'field image',decodeBitmap,entryRetryDelays,true)
     .then(image=>fieldPalette(id,image,.88)).catch(error=>{bitmaps.delete(path);throw error;}));
@@ -196,7 +196,7 @@ function selectField(id,version=defaultVersion(id)){
   Object.assign(stakeEffect,spatialStake);
   Object.assign(skyEffect,spatialSky);
   for(const row of majorEquipment)Object.assign(row.effect,row.spatial);
-  ({map,space,field}=chapter);Object.assign(product,{space,projection:chapter.projection,Engine:chapter.Engine,Scene:chapter.Scene,spatial:chapter.spatial});
+  ({map,space}=chapter);Object.assign(product,{space,projection:chapter.projection,Engine:chapter.Engine,Scene:chapter.Scene,spatial:chapter.spatial});
   viewW=map.width*map.tileWidth;viewH=map.height*map.tileHeight;
   miniGround=chapter.mini??=minimapGround(chapter);
   return chapter;
@@ -345,34 +345,18 @@ function prepare(b,stage,spatial) {
     if(b.honroTopview!==1||!inAct(b.honroStage))throw Error('알 수 없는 탑뷰 지도 판본');
     return;
   }
-  if((map.meta.map3||map.meta.cteCampaign)&&b.mode==='campaign')prepareMap3(b,space,stage);
-  if((map.meta.map3||map.meta.cteCampaign||b.honroStage>1)&&inAct(b.honroStage)&&b.mode==='campaign'){projectBattle(b,space);return;}
-  const practice=b.mode==='practice'&&spatial;
-  if(b.honroStage!==1||b.mode!=='campaign'&&!practice)throw Error('장 배치가 없습니다.');
+  if(map.meta.cteCampaign&&b.mode==='campaign'){
+    prepareMap3(b,space,stage);projectBattle(b,space);return;
+  }
+  if(b.honroStage!==1||b.mode!=='practice'||!spatial)throw Error('장 배치가 없습니다.');
   b.honroTopview=1;b.tvTerrainRevision=map.meta.revision;
   if(spatial?.cte)b.tvCteMapId=spatial.cte.mapId;
   b.tvPopulation=b.units.filter(u=>u.side===1).length+(b.honroEvents??[]).filter(ev=>ev.once&&ev.action?.type==='spawn').reduce((n,ev)=>n+ev.action.n,0);
   b.width=space.width;b.height=space.height;b.vertical=false;
   for(const key of ['terrain','waters','drafts','fields','decor','honroElements','honroWorldTerrain','honroLandmarks','honroSurfaceZones','routePoints'])b[key]=[];
-  b.wind=practice?b.practiceWind:0;const cross=space.point('crosswind');
+  b.wind=b.practiceWind;const cross=space.point('crosswind');
   b.physics=G.HONRO_CORE.makePhysics({gravity:{x:0,y:0},regions:[{id:'개울 횡풍',x:cross.x-330,y:cross.y-280,w:660,h:560,gravity:{x:-65,y:115},projectileOnly:true}]});
-  if(practice){placePractice(b,space,spatial);b.sceneVersion++;return;}
-  const placed=[];
-  for(const u of b.units){
-    if(!map.anchors[u.id])throw Error('배치 누락 '+u.id);
-    const fl=!!G.HonroWorld.archetypes[u.honroVariant||u.honroType]?.flying;
-    const p=space.free(space.point(u.id),u.r,fl,placed);if(!p)throw Error('막힌 배치 '+u.id);
-    Object.assign(u,{x:p.x,y:p.y+u.h*.5,spawnX:p.x,spawnY:p.y+u.h*.5,vx:0,vy:0,angle:0,tvHeading:{x:1,y:0}});placed.push(u);
-  }
-  for(const m of b.honroMarkers)Object.assign(m,space.point(m.id));
-  for(const ev of b.honroEvents){
-    ev.when.progress=space.point(ev.id).x;
-    if(ev.action?.type==='spawn')Object.assign(ev.action,space.point('cart-wave'));
-  }
-  const originalAnchors={start:'p-archer',cart:'cart',shrine:'marker-4',lookout:'more',ridge:'ridge',woodcutter:'witness',exit:'marker-7'};
-  for(const [id,source] of Object.entries(originalAnchors))b.honroMapAnchors[id]=space.point(source);
-  const witness=b.honroStaging?.hidden?.['npc-woodcutter'];
-  if(witness){const p=space.point('witness');Object.assign(witness,{x:p.x,y:p.y+witness.h/2,spawnX:p.x,spawnY:p.y+witness.h/2});}
+  placePractice(b,space,spatial);
   b.sceneVersion++;
 }
 
@@ -647,7 +631,6 @@ product.configure=function(App) {
     if(version===CTE_CAMPAIGN&&!opts?.freshReport&&!compatibleSurface(b,chapter))
       throw Error('저장한 CTE 지형 판본을 찾을 수 없습니다.');
     if(chapter.elevationRevision)b.tvElevationRevision=chapter.elevationRevision;
-    if(chapter.map.meta.map3)b.tvMap3=1;
     if(chapter.map.meta.cteCampaign){
       b.tvCteCampaign=version;b.tvCteMapId=chapter.packet.cte.mapId;
       b.tvCteBindingRevision=chapter.packet.campaign.bindingRevision;
