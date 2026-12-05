@@ -1,5 +1,7 @@
 # HONRO HPX Parameter v1 — 물성 및 충격량 초기 정량 정본
 
+> **2026-12-05 HPX-M 최신 사용자 결정:** §9 HPX-R2 v1.1(화살 J×.5, 일반 H×1.2)을 계승하고 **§10 형·기·혼 기반 충격량(v1.2)**을 추가한다. 기존 existence.ts의 실제 A/D 내적을 모든 공격성 J에 적용. 혼령 계열 J=0의 일괄 예외는 폐기하며, 기존 피해용 형기혼 수치와 피해 공식은 그대로 유지한다. 아래 §1~8의 상충하는 혼령 무충격 규칙은 역사 판본이다. [HPX 실행 정본 §14](WORLD_3D_HPX_PLAN.ko.md).
+
 > **2026-12-05 HPX-R2 최신 사용자 결정:** 아래 §1~8의 숫자는 최초 v1 및 HPX-R 구현 이력의 기준표로 보존한다. 실제 적용값은 **§9가 우선**한다. 설오 화살 계열 충격량 ×0.50(1/3 아님), 일반 점프 최대 높이 ×1.20. 다른 물성·성장·낙하 임계값·settle 기준은 유지한다. [실행 정본 §13](WORLD_3D_HPX_PLAN.ko.md#13-hpx-r2--지표-관통-긴급-수정-및-조작밸런스사망-방향-보완).
 
 > **후속 보완:** HPX-R §12에 따른 [추가 안정화/시체 물성](#8-hpx-r-추가-물성-및-안정화-정책)과 CTE-Q §7 장식물 충돌 계약을 함께 적용한다. 기존 기준 화살·낙하·질량/마찰 v1 수치를 보존하며, 실제 실행 경로에서 등록/충격량 계산/성장을 검증한다.
@@ -371,3 +373,73 @@ child modes (실제 spatialChildPolicy와 runtime child/zone/monster spawned att
 | 소단 | 1.05m | 1.26m | 4.972m/s |
 
 기본 H가 양수인 기타 지상 배우에도 동일 ×1.2. 비행/고정/점프 불가 배우 제외. 실제 높이 증가가 20%이며 초기속도 증가율은 약 9.54%임. 실제 구렁 탈출/천장/교량/지면 접촉과 이동 예산 검수. 질량·마찰·충돌 피해·비행 제어·1s turn settlement·corpse lifecycle 수치는 변경하지 않는다.
+
+## 10. HPX-M 형기혼 결합 및 초기 추가 물성 (v1.2)
+
+2026-12-05 사용자 승인 방향의 초기 설정. 기존 §9의 수치를 선행 적용(현재 R2 구현 원격 미확인; 실제 합성은 R2와 통합 후 검증). 기존 양의 impulse profile의 값/발수/반경/감쇠/성장/장비 정책은 유지. 모든 공격성 impulse의 실제 전달량에 §14 M4 내적을 한 번만 적용. 이 표는 지금까지 계열 일괄 제외됐던 실제 순간 공격에 부여하는 **추가 base J**의 정본이다. 실측 최종 밸런스 아님.
+
+### 10.1 공통 결합 계수 및 기준값
+
+A=normalizedAttack(실제 hit의 attack vector), D=effectiveDefenseForUnit(피격 직전). C=A.form*D.form+A.qi*D.qi+A.soul*D.soul. J=J_base*기존 성장·장비·거리·발수·잔여 budget 등* C. HPX-R2 arrowImpactScale=.50 포함 1회. D는 반응 계수이며 정규화하지 않는다. 피해의 clamp(.1,1.5) 및 soulAffinityBonus 증폭은 현행 피해용으로만 유지. 충격량은 내적 0이면 0, 1 초과 가능. 실제 J가 0인 기예/이벤트는 그대로 0. 예시 아래의 수치는 base existence.ts (아직 상태/장비 변경 전) 값이다.
+
+| D 대상 | D 형/기/혼 | A01(.96,.04,0) | M06(.28,.72,0) | O01(0,.16,.84) |
+|---|---|---:|---:|---:|
+| neutral fixture | 1/1/1 | 1 | 1 | 1 |
+| human | 1/1/.88 | 1 | 1 | .8992 |
+| crow | 1.15/1.04/1.08 | 1.1456 | 1.0708 | 1.0736 |
+| ghost | .20/1.05/1.32 | .2340 | .8120 | 1.2768 |
+| shade | .24/1.05/1.28 | .2724 | .8232 | 1.2432 |
+| lantern | .18/1.10/1.34 | .2168 | .8424 | 1.3016 |
+| resonance/echo | .06/.40/1.32 | .0736 | .3048 | 1.1728 |
+
+- **중요:** 방어 벡터가 배타적 존재 성분이 아니라 감수성이므로 human에 대한 혼령탄 J는 .8992이고 거의 0이 아님. 이를 억지로 .1로 clamp하거나 D를 변경하지 않는다. 실제 공격의 base J 차이/질량/마찰로 초기 밸런싱. 향후 더 배타적인 혼 반응을 원한다면 별도 사용자 승인된 존재 수치/피해 균형 개편으로 한다.
+- A01 at 30m/s, 100kg, R2 base M_eff=5.22kg: neutral/human J=156.6N·s, Δv=1.566m/s, μk=.5 수동 평지 d≈.25m. 같은 100kg ghost profile만 가정하면 J=36.6444N·s, Δv=.3664m/s, d≈.0137m. 실제 ghost mass=48kg 및 grip=.85는 그대로 적용하여 다른 결과가 나옴. 형기혼은 질량/마찰 및 기존 성장과 별개다.
+- 혼령탄 base 최대 J0=100N·s: 중립 100kg에서 1m/s 및 μk=.5일 때 정지거리≈.102m. human 78kg, grip1, path μk=.5인 최대 J≈89.92N·s, d≈.135m; ghost 48kg, grip=.85, path μk=.425인 최대 J≈127.68N·s, d≈.849m. 동일 거리 감쇠를 받으면 실제 지상 수동 정지거리에는 f²가 곱해진다. 실제 능동 회복/공중/경사/접촉은 solver 결과. 일반 인간형을 과도하게 밀지 않으면서 혼령 상대의 충분한 반응을 시작값으로 의도한다.
+
+### 10.2 소단 및 실제 혼령 공격의 base impulse v1.2
+
+단위 N·s. J0는 기존 실제 hit geometry 내 최대 또는 직접 event 기준(거리 감쇠/실제 발수·예산 분배 전). 기존 hpx-attacks의 directed/radial profile 사용. 비물질/곡선/유도 효과에는 유효 힘/충격량을 부여하되 0kg body 및 물리 투사체로의 변환 없음. 아래 값은 사용자 대신 선택한 초기 게임 물성으로 정량 fixture에서 위 §10.1의 범위를 확인하고 실게임 검수한다. J0 값을 임의 damage coefficient에서 복사하지 않는다.
+
+| ID | 이름/실제 event | base J 및 전달 정책 |
+|---|---|---|
+| O01 | 혼령탄 | 기폭 radial 100; 직접/기폭 동일 대상 중복 금지 |
+| O02 | 투과령 | per-target cast budget 120: 통과 순간 directional 총 24, 최종 radial 96; 속도/phase 유지 |
+| O03 | 역천령 | 원혼비 실제 burst radial, 총 150/N_actual; 최초 분열 marker J=0 |
+| O04 | 황천창 | 실제 접촉/기폭 radial 160, 발사·직격과 동일 폭발의 이중 J 금지 |
+| O05 | 회귀망령 | outgoing pass directional 총 20, 실제 공중 burst radial 35, return burst radial 85; per-target 총 140, 미발생 event 예산 자동 이월 금지 |
+| O06 | 쇠망부 | 최초 실제 적중 directional 20, 쇠약 자체 J=0 |
+| O07 | 증오부 | 최초 실제 접촉/기폭 25, 현재 hit geometry에 맞는 directional/radial; 지속 적대 효과 J=0 |
+| O08 | 현형부 | 최초 실제 radial 25; 같은 hit의 기존 pre-damage D snapshot, 이후 명중부터 현형된 D |
+| O09 | 섭혼부 | control, 피해/밀침 없는 포획·전향 의미 유지 |
+| O10 | 지박부 | 초기 실제 burst radial 50, 지박/둔화 및 라운드 DoT J=0; 사망 시 지박령 설치 event J=0 |
+| O11 | 배회령 | 소환 0, 실제 배회령 공격 directional 75(기존 summon 공격 A 사용) |
+| O12 | 등불귀 | 소환 0, 실제 summonBolt directional 90(실제 진행 방향, O12 attack vector) |
+| O13 | 호혼령 | 소환/방호/치유 0 |
+| O14 | 먹귀 | 포획/HP 전달/방출 자체 0, 실제 몸체 contact와 물리 release는 HPX 기본. 별도 실체 공격이 등록돼 있으면 해당 attack profile |
+| O15 | 반향령 | 소환 0, 실제 반향탄은 root의 profile, 기존 followup/echo 감쇠(.45×.66^i 및 기존 cap) 1회 적용; 추가 전체 root 예산 무제한 복제 금지 |
+| O16 | 만혼귀결 | per-target root 180, 실제 N개의 convergeSpirit에 균등 분배, 각 child pass .6×180/N directional·terminal .4×180/N radial. marker/순수 수렴의 위치 표시 J=0 |
+
+순수 투과의 directional은 actual XYZ path tangent/velocity, radial은 실제 burst origin 및 기존 반경에서 distance falloff. 실제 radius=0 직격은 directional event로 매핑(무효 radial 때문에 J=0이 되는 것 방지). directId/폭발 중심과 대상 COM의 일치로 direction=0일 때 실제 입사 방향의 명확한 fallback을 사용. 실제 발생한 burst만 예산 소비; 기존 damage event와 차폐/투과는 변경하지 않는다. O03/O16/N 등 root/child mode에서 실제 생성 수를 capture하여 보존, rank의 발수 증가에 J 전체가 비정상적 증가하지 않도록 함. 기존 영체 phase/stopper는 J>0과 분리. 반향/관통의 실제 A는 기존 damage receipt와 동일, 새 벡터 없음.
+
+### 10.3 기타 실제 혼령/기가 전달하는 공격
+
+| 기존 ID/mode | 신규 base J 정책 |
+|---|---|
+| HGS01/HGS02 | radial 65/55 |
+| HLN01/HLN02 | radial 75/65 |
+| HSH01 | directional 75 |
+| HSH02 | 최초 예고 실제 burst radial 35; 결박 자체는 0, 기존 예고/방패 보호 유지 |
+| HMO01 곡소리 | radial 100 |
+| H2STONE | radial 60 |
+| H2RESONANCE | radial 75 |
+| H2ECHO | directional 70 |
+| H2KEEPER | radial 100 |
+| summonBolt | 실제 O12(90) 또는 명시 실제 root profile; blanket spiritualChildren 무효화 금지 |
+| spiritRain / convergeSpirit | O03/O16의 root 분배표 적용 |
+| nightBolt / arcBolt / stormBolt / 기타 child | 실제 root의 공격성 burst/직격이면 기존 명시 J profile을 계승·분배; 기존 M04/M05의 부가 전도처럼 의도된 비추진 follow-up은 명시 none. 혼령 계열이라는 이유만으로 none 금지. 신규 혼령 계열의 실제 damaging child에 별도 parent budget이 없으면 root base 안에서 N으로 분배 |
+| meteor | 기존 실제 폭발 profile. legacy 혼령 폭발이면 100 radial, 실제 존재 vector 사용, O prefix만으로 none 금지 |
+| legacy LO/O99 | 등록 mode의 의미 기준: 즉시 피해 burst 100 radial, 실제 직접/투과 hit 60 directional(다발 분배), 부적/초기 저주 25, pure control/DoT/heal/summon 0. existing reachable ID별 명시 profile resolve(단순 클래스 fallback 금지) |
+| legacy summon charger/host | 기존 실제 HPX 공격성 J0 180 유지, 실제 summon attackForHit vector의 내적 적용. 별도 몸체 접촉은 e=0 solver 그대로 |
+
+- 위 ID 외 이미 양의 J를 가진 모든 A/M/S/몬스터/legacy/파생/스크립트 공격은 기존 profile 유지하고 내적을 최종 곱한다. M99 등 별도 attack impulse 경로의 동일 결합 확인. HPX-R2 물리 화살 1/2는 기존대로 유지. 이전 사용자 승인 no-shove(연참 등), 순수 제어/설치, 상태이상/DoT/HP 전달, 단순 소환의 0은 의도된 의미이므로 보존. 다른 스킬 계열의 균형과 기본 물성 변경 금지. 등록부에서 혼령/부적의 실제 첫 피해 event가 누락되지 않도록 실제 event를 전수 검사. 특수 body contact/중력/마찰/낙하/배우 간 연쇄 등은 공격 전달 계산과 별개이며 C 재적용 금지.
+- 실제 형기혼 coupling은 authorized hit 직전 vector snapshot을 공통 공유한다. 해당 공격과 기존 hit eligibility, armor/치명타/피해 clamp/피해 보너스는 그대로. 추후 모델/시각 효과 변경으로 physics coupling을 조정하지 않는다. 새 값·profile 경로 및 밸런스 조정이 필요하면 기존 계산 대비 측정/사유를 보고하고 별도 존재 반응값 변경은 사용자 승인 필요.
