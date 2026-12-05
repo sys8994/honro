@@ -441,6 +441,8 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     const gestureEase=quiet?1:1-Math.exp(-elapsed*7);
     if(host){
       actors.setPose(host,{clip:'Idle',phase:(t/host.model.clips.get('Idle').duration+.42)%1,active:true},time);
+      const guestSeat=active.get('archer')?.seated;
+      const guestGaze=guestSeat&&guestSeat.hip.clone().add(new THREE.Vector3(0,.60,0));
       const goodbye=departure&&!quiet?smoothstep(departure.elapsed,.93,1.65)*(1-smoothstep(departure.elapsed,2.7,3.65)):0;
       const talking=hostSpeaking?phrase(.43,1.17,2.2):0;
       hostGesture=THREE.MathUtils.lerp(hostGesture,Math.max(talking,goodbye),gestureEase);
@@ -448,6 +450,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
       const sway=quiet?0:Math.sin(t*1.41),breath=quiet?0:Math.sin(t*1.73+.4);
       const listening=guestSpeaking?phrase(.62,.69,1.31):0;
       setCutscenePose(host,arrivalTalk&&dialogue.index===1?'point':'beckon',hostGesture*.78,0,false,quiet?null:{
+        lookAt:departure?null:guestGaze,
         torso:[-.11+breath*.025+talking*.055+listening*.075,-glance*.048,sway*.036+listening*.055],
         neck:[listening*.045,0,0],
         head:[glance*.09+.025*breath+listening*.079,glance*.23,-sway*.038],

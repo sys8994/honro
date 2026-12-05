@@ -208,6 +208,22 @@ function seatHand(entry,seat,settle,speaking){
   placeWrist(arm,elbow,hand,wrist,seat.lateral.clone().negate().addScaledVector(seat.forward,-.21));
 }
 
+function faceConversation(entry,head,target){
+  if(!entry.gazeForward){
+    const bound=entry.model.scene.getObjectByName(head.name);
+    entry.gazeForward=new THREE.Vector3(0,0,1);
+    if(bound)entry.gazeForward.applyQuaternion(rotation(bound).invert());
+  }
+  const from=entry.gazeForward.clone().applyQuaternion(rotation(head));
+  const toward=target.clone().sub(point(head));
+  if(toward.lengthSq()<.01)return;
+  keep(entry,head);
+  // Lead toward the other person's eye line, then add the current nod in
+  // that pose instead of nodding around a pitched-up sampled idle.
+  const direction=from.clone().lerp(toward.normalize(),.84);
+  aimBone(head,from,direction);
+}
+
 // Damp the vertical hip beat of the authored in-place loop while retaining
 // the two sampled ankle positions and floor contact through the leg chain.
 export function steadyWalk(entry,{phase=0,meters,floor}={}){
@@ -284,6 +300,7 @@ export function setCutscenePose(entry,name,weight,rest=0,seated=false,additive,s
   }
   if(weight>0&&rotations||additive)for(const [key,bone] of Object.entries(entry.cutsceneBones)){
     const gesture=weight>0&&rotations?.[key],detail=additive?.[key];
+    if(bone&&key==='head'&&additive?.lookAt)faceConversation(entry,bone,additive.lookAt);
     if(!bone||!gesture&&!detail)continue;
     keep(entry,bone);
     bone.rotateX((gesture?.[0]??0)*weight+(detail?.[0]??0));
