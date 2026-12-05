@@ -1,8 +1,8 @@
 # 혼로 상시 완료 기준
 
-## CTE-Q · HPX-R — 지형 품질 및 통합 물리 최종 보완 (2026-12-05 최신 사용자 위임)
+## CTE-Q · HPX-R2 — 정식 플레이 후 긴급 물리 보완 (2026-12-05 최신 사용자 위임)
 
-- 기존 [CTE-Q 정본](game/docs/topview/WORLD_3D_CTE_Q_PLAN.ko.md) §7, [HPX 정본](game/docs/topview/WORLD_3D_HPX_PLAN.ko.md) §12의 **R1~R9 전부**와 [Parameter v1](game/docs/topview/WORLD_3D_HPX_PARAMETERS_V1.ko.md) §8을 Codex로 수행한다. 작업 브랜치 `codex/cte-q-hpx`를 계승하여 최신 master를 통합한다. 첫 구현의 지형 법선/곡률/공간 탐색 및 HPX 30Hz/물성 등록/기본 운동 성과를 보존하되 전체 완료 판정은 보류. R1 착지 에너지 소실(19.620/19.622m 피해 0 재현), R2 이동 충돌 누락, R3 시간순 다중 접촉, R4 실제 원인별 motion settlement와 단일 1s review gate, R5 3D no-op 충격량/legacy 좌표 재생성 및 별도 물리 정리, R6 실체 장식물의 공통 지형화(나무/바위 등의 이동·포격 충돌), R7 전장 내 시체 잔존·후속 물리·생존 배우의 이동 비차단, R8 모든 실제 기예/스폰/장비/통달 및 AI 물리, R9 미술·음향·저장·실전 성능/정식 배포. R1~R7 P0 우선, R8~R9도 이번 위임 범위에 전부 포함. 물성 v1/1m 저작 grid, 기존 관통 속도 및 연폭호 낮은 impulse origin 보호. 구판의 pine projectile=false 및 시체 자동 회수 규칙은 폐기. 기존 정식 교량 headroom/CTE/저장/퀘스트/실탄·예측, ENTRY/CHAR/PERF-VEG의 최신 병행 성과 보존. 범용 엔진·ragdoll·불필요한 리팩토링 금지. 두 기존 보고서를 보완하고 모든 필수 검수 후 master/정식 Pages 및 실제 공개 동작 확인까지 완료. 이전 문서의 상충 규격은 최신 HPX-R을 우선한다. 이 사용자 위임의 Codex 사용은 과거 일반 금지보다 우선한다.
+- [HPX 정본 §13](game/docs/topview/WORLD_3D_HPX_PLAN.ko.md)의 **R2-01~05 전체**, [CTE-Q §8](game/docs/topview/WORLD_3D_CTE_Q_PLAN.ko.md), [Parameter v1 §9](game/docs/topview/WORLD_3D_HPX_PARAMETERS_V1.ko.md)를 Codex로 수행한다. HPX-R1~R9의 정식 구현·배포(`cb22b92be`, 완료 기록 `1a8867276`)를 계승하되 사용자 제보 01 다리 주변 지표 관통·심연 추락은 **P0 Critical** 재개방. 실제 소스로 재현된 연속 삼각면의 TOI/접촉·지지면 실패를 고치고 실제 01 두 교량/주변 경사 전수 후보 검수. R2-02 화살 충격량 현행의 **1/2**(1/3 폐기), R2-03 이동 Space 일반 점프·조준 Space 충전/사격, Ctrl 점프 제거, R2-04 일반 점프 최대 높이 ×1.20, R2-05 몬스터 사망 방향 다양화 및 corpse hull/부착 정합. **HUD의 표시·구성·배치·스타일·버튼 시각 상태 변경 금지**, 모드별 행동 입력 및 키 안내만 필요한 범위에서 수정. 다섯 항목 모두 이번 위임. 기존 HPX-R의 충돌 에너지/시간순 solver/시체 잔존·생존 이동 비차단/1초 settle/공통 고체 장식물/30Hz 성능, CTE-Q 표면, 교량 상하 지지면, Seolo V3.1 발사점·예측 실탄 및 저장/퀘스트·병행 CHAR-HPX/ENTRY/PERF-VEG 최신 성과 보존. CHAR-HPX 표시·자세 합성 담당 영역과 좁은 인터페이스로 연결. 기존 구현 보고서 갱신 및 필수 회귀·실제 정식 플레이 확인 후 최신 master/Pages까지 완료. 범용 엔진 재작성/과도한 리팩토링/높이 snap에 의한 관통 은폐/force push 금지. 이 위임의 Codex 사용은 과거 일반 금지보다 우선한다.
 
 ## ENTRY-POLISH — 진입·주막 연출 및 UI 마감 (2026-12-04 최신 사용자 위임)
 
