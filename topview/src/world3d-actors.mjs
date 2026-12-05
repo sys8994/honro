@@ -195,9 +195,10 @@ class WorldActors extends ActorMotion {
     const clip=entry.model.clips.get(subject.poseClip??subject.clip)??entry.model.clips.get('Idle');
     const swapped=entry.clip!==clip;
     if(entry.poseNodes&&swapped&&entry.sample?.sampledAt>=seconds-.25){
-      // When both clips use the aim solve, blend its base pose and solve once.
+      // When both clips use the same overlay, blend its base and solve once.
       // Otherwise carry the displayed pose through the transition.
       if(receivesAim)restoreSeoloAim(entry);
+      if(subject.lowReady&&entry.lowReadyApplied)restoreCutscenePose(entry);
       const from=entry.poseNodes.map(node=>[node,node.position.clone(),node.quaternion.clone(),node.scale.clone()]);
       const impact=subject.physical&&(clip.name==='JumpStart'||clip.name==='LandSoft'||clip.name==='LandHard');
       const duration=impact?.045:clip.name==='Release'?.06:clip.name==='Hurt'||clip.name==='Death'?.08:.13;
@@ -492,6 +493,8 @@ class WorldActors extends ActorMotion {
         const landed=elapsed>=duration;
         subject.phase=landed?THREE.MathUtils.clamp(.27+(elapsed-duration)/(1.42-duration)*.73,.27,1):.27*(elapsed/duration);
       }
+      const lowReady=archery&&grounded&&!u.dead&&!subject.physical&&!acting&&!aim&&seoloCanCarryLow(subject.clip);
+      if(lowReady)subject.lowReady=true;
       const locomotion=this.locomotion(kind);
       const support=e.combat3d?.support;
       const idleWindows=locomotion?.contacts?.Idle;
@@ -533,8 +536,7 @@ class WorldActors extends ActorMotion {
       else if(subject.balance)setCutscenePose(entry,null,0,subject.compression,false,subject.balance);
       else if(archery){
         if(aim)poseSeoloAim(entry,aim);
-        else if(grounded&&!u.dead&&!subject.physical&&seoloCanCarryLow(subject.clip)&&!reuseIdle)
-          poseSeoloLowReady(entry);
+        else if(lowReady&&!reuseIdle)poseSeoloLowReady(entry);
       }else if(kind==='seolo'&&subject.clip!=='Walk'){
         const release=subject.clip==='Release'?subject.phase:undefined;
         const weight=subject.clip==='Draw'?THREE.MathUtils.smoothstep(subject.phase,.45,.9)

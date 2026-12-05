@@ -120,7 +120,7 @@ export function tavernSpatialCue(app,source,emitter,listener,camera,volume){
   return oneShot(app,source,volume/(1+distance*.16),pan);
 }
 
-export function updateTavernAudio(app,{stage=0,distance=0,boundary=10.5,boundarySeconds,walking=false,fireDistance=0,authoredCues=false,battle=false,skipped=false,silent=false,now=performance.now()}={}){
+export function updateTavernAudio(app,{stage=0,distance=0,boundary=10.5,boundarySeconds,walking=false,fireDistance=0,authoredCues=false,listen=0,battle=false,skipped=false,silent=false,now=performance.now()}={}){
   const s=session(app);
   if(skipped)stopShort(s);
   if(stage!==1){
@@ -136,7 +136,7 @@ export function updateTavernAudio(app,{stage=0,distance=0,boundary=10.5,boundary
   if(silent||document.hidden){
     if(s.state!==mode||s.previous!==null){clearBeds(s);stopShort(s);s.previous=null;}
   }else{
-    bedMix(app,s,{evening:safe.evening*warmth,canopy:safe.canopy*warmth+ominous.canopy*forest,
+    bedMix(app,s,{evening:safe.evening*warmth,canopy:safe.canopy*warmth+ominous.canopy*forest*(1-.42*listen),
       fire:battle?0:fire},now);
     if(walking&&!authoredCues)for(const [at,id,gain,pan] of [[8.1,'branch',.26,-.38],[10.8,'gust',.20,.21],
       [12.2,'far-animal',.26,.34],[15.1,'sparse-cricket',.14,-.29]]){

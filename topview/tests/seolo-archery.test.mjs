@@ -311,6 +311,14 @@ test('fixed-phase Seolo restores base, ground contact, seated gesture and equipm
 
   // At the end of a 39-cm daybed, its top is the seated support and the
   // lower terrain in front is a separate surface for the two boots.
+  actors.setPose(entry,{...subject,lowReady:true},3);
+  poseSeoloLowReady(entry);
+  const idleGuard=sample();
+  actors.setPose(entry,{clip:'Start',phase:0,active:true,lowReady:true},3+1/60);
+  poseSeoloLowReady(entry);
+  equal(idleGuard,sample());
+  actors.restorePose(entry);
+
   const bed={x:0,y:0,z:0,rotation:0,visual:{act1Model:{scale:1,solid:[1.58,.83,.39]}}};
   const seat=tavernSeatPose(bed,{x:.52,z:.30},Math.PI/2,x=>({z:x>.79?0:.39}));
   assert.ok(seat,'both boots reach the lower floor in front of the bed');

@@ -331,7 +331,7 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     bow?.restore();
     entry.root.position.set(point.x,point.z,point.y);
     entry.root.rotation.y=point.heading;
-    actors.setPose(entry,{clip:'Idle',phase:0,active:true},time);
+    actors.setPose(entry,{clip:'Idle',phase:0,active:true,lowReady:v4},time);
     if(v4)poseSeoloLowReady(entry);
     shadow.position.set(point.x,point.z+.018,point.y);
     camera.position.copy(end.eye);camera.lookAt(end.target);camera.fov=end.fov;
@@ -354,7 +354,9 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
     const bearing=Math.atan2(lead.x-behind.x,lead.y-behind.y);
     const find=tavern?THREE.MathUtils.smoothstep(distance,tavern.discovery-2.1,tavern.discovery+1.1):0;
     const attention=tavern?1-THREE.MathUtils.smoothstep(Math.abs(distance-(tavern.knotStop??tavern.boundary)),.7,3.4):0;
-    const drag=portrait?3.05+find*.55:4.15,across=THREE.MathUtils.lerp(portrait?1.28:2.24,.62,find);
+    const guardView=(beats?.ready??0)*(1-find);
+    const drag=(portrait?3.05+find*.55:4.15)-guardView*.23;
+    const across=THREE.MathUtils.lerp(portrait?1.28:2.24,.62,find)+guardView*(portrait?.42:.67);
     wantedEye.set(point.x-Math.sin(bearing)*drag-Math.cos(bearing)*across,point.z+(portrait?2.12:2.31)+find*.85,
       point.y-Math.cos(bearing)*drag+Math.sin(bearing)*across);
     wantedTarget.set((point.x+lead.x)*.5,point.z+1.19,(point.y+lead.y)*.5);
@@ -547,10 +549,11 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
         cover>0?((cover-(v4&&start?start.travelM:0))/stride+(v4&&start?start.walkPhase:0)+1)%1:.13;
       const stepping=firstStep||(walking>0?speed>.08:!v4&&step>0);
       const idlePhase=v4&&walking<=0?site.phase:(t/entry.model.clips.get('Idle').duration+site.phase)%1;
-      const subject={clip:firstStep?'Start':stepping?'Walk':'Idle',phase:stepping?phase:idlePhase,active:true,footContact:stepping};
+      const subject={clip:firstStep?'Start':stepping?'Walk':'Idle',phase:stepping?phase:idlePhase,active:true,
+        footContact:stepping,lowReady:beats?.ready>0};
       bow?.restore();
       actors.setPose(entry,subject,time);
-      bow?.sample();
+      if(!v4||walking<=0)bow?.sample();
       // The seated rise owns the legs until the first grounded stride.
       const strike=locomotion?.contacts?.Walk
         ?applySeoloFootContact(entry,{...subject,footContact:stepping&&walking>0},locomotion,time,walkSupport)
@@ -592,15 +595,14 @@ export async function buildRestView(app,rest,{size,isCurrent=()=>rest.view.isCon
         if(discover)enterBattleMusic();
         else app.audio?.music?.sceneVolume(Math.max(0,1-after/3));
         updateTavernAudio(app,{stage:1,distance,boundary:tavern.boundary,boundarySeconds:after,walking:true,
-          fireDistance:Math.hypot(point.x-layout.campfire.x,point.y-layout.campfire.y),authoredCues:v4,silent,now});
+          fireDistance:Math.hypot(point.x-layout.campfire.x,point.y-layout.campfire.y),authoredCues:v4,listen:beats?.listen,silent,now});
         if(beats&&!silent){
           for(const [key,at,id,volume] of [['crossing',.13,'gust',.17],['listening',0,'branch',.49],
             ['listening',.21,'step-4',.29],['sighting',.18,'far-animal',.24]]){
             const age=beats[key]-at;
             if(age<0||age>=.14||departure.heard.has(id))continue;
-            departure.heard.add(id);
             const target=key==='crossing'?tavern.targets.lantern:key==='listening'?tavern.targets.presence:tavern.targets.silhouette;
-            tavernSpatialCue(app,id,target,point,camera,volume);
+            if(tavernSpatialCue(app,id,target,point,camera,volume))departure.heard.add(id);
           }
         }
       }

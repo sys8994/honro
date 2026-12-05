@@ -36,6 +36,7 @@ export function restoreCutscenePose(entry){
     bone.position.copy(position);bone.quaternion.copy(rotation);bone.scale.copy(scale);
   }
   entry.cutsceneRestore=null;
+  entry.lowReadyApplied=false;
 }
 
 const point=bone=>bone.getWorldPosition(new THREE.Vector3());
@@ -235,6 +236,7 @@ export function poseSeoloLowReady(entry,weight=1){
       'Bow','Nock','SeoloBowGrip','SeoloBowUp','spine_02'].map(name=>entry.rig.getObjectByName(name));
   if(!torso||!tip||!grip||!nock||!bow||!rightHand||!rightElbow||!rightArm||!leftHand||!leftElbow||!leftArm)return;
   entry.cutsceneRestore??=[];
+  entry.lowReadyApplied=true;
   const nodes=[torso,leftArm,leftElbow,leftHand,rightArm,rightElbow,rightHand,bow,nock];
   for(const node of nodes)keep(entry,node);
 
