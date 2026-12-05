@@ -38,7 +38,7 @@ import type {Battle, Unit, Projectile, Skill, Side, Terrain, Vec, WorldPoint, Zo
 import {SKILLS, STAGES, ENEMIES} from './data';
 import {attackForHit,attackForSkill,calculateDamage,configureExistenceDefense,existenceContact,existenceDamageMultiplier,migrateAirborneBalance,type ExistenceContact} from './existence';
 import {lureStakeFor} from './totemBehavior';
-import {targetOptions, tacticsLevel, smartAim, shotWorth, quickShotSteps, rankEnemyQueueSteps, type EnemyQueuePriority, planEnemyLuresSteps, planEnemyMoveSteps, advanceEnemyMove, targetFor, chooseEnemyShotSteps, finishPlanning, shotViable, flyingEnemy, knockbackFlyingEnemy, planWaitingFlights, FLY_MOVE_BUDGET} from './enemyAI';
+import {targetOptions, tacticsLevel, smartAim, shotWorth, quickShotSteps, rankEnemyQueueSteps, type EnemyQueuePriority, planEnemyLuresSteps, planEnemyMoveSteps, advanceEnemyMove, targetFor, chooseEnemyShotSteps, shotViable, flyingEnemy, knockbackFlyingEnemy, planWaitingFlights, FLY_MOVE_BUDGET} from './enemyAI';
 import {STEP, clamp, rad, segRect, segmentProjectileTerrain, topAt, terrainSurfaces, terrainRectIntersects, dist, AIM_MIN, AIM_MAX} from './math';
 import {groundY, makeUnit} from './world';
 import {grantXP, applyLevelUp, TALENT_MAP, recommendedLevel, equippedRank, passiveRank, skillDamageFactor, skillRadiusFactor, skillManaFactor, volleyCount, volleyDamage, knockbackResistance, ultimateUnlocked} from './progression';
@@ -372,17 +372,7 @@ export abstract class Engine {
     chargePower(u: Unit, s: Skill, seconds: number) { return clamp(seconds / Math.max(.001, this.chargeDuration(u, s)), 0, 1); }
     velocity(u: Unit, s: Skill, angle: number, power: number) { const charge=clamp(power,0,1),v = u.side===0&&!u.summoned ? CHARGE_ACCELERATION * this.chargeDuration(u,s) * charge : (270 + 535 * clamp(power,.08,1)) * this.effective(s,u).speed; return { vx: Math.cos(rad(angle)) * v, vy: -Math.sin(rad(angle)) * v }; }
     abstract origin(u: Unit, angle: number, body?:boolean): { x: number; y: number; };
-    /** Keep a weapon's muzzle from starting on the far side of a nearby solid face.
-     * This is a launch-only sweep: locomotion's tangent/escape collision rule stays intact,
-     * and genuinely terrain-phasing skills retain their authored origin. */
-    projectileOrigin(u: Unit, skill: Skill, angle: number) {
-        const body=BODY.has(skill.mode)||!!skill.martial&&skill.branch==='rush',origin=this.origin(u,angle,body);
-        if(body){const hit=this.bodyFlightCollision(u,{x:u.x,y:u.y-u.h*.5},origin);return hit?{x:hit.x,y:hit.y}:origin;}
-        if(skill.phase==='terrain'||skill.phase==='all')return origin;
-        const radius=ARROWS.has(skill.mode)?3:skill.mode==='shieldthrow'?9:6;
-        const hit=this.projectileCollision({x:u.x,y:u.y-u.h*.63},origin,radius,u.id,[],false);
-        return hit?{x:hit.x+hit.n.x*.05,y:hit.y+hit.n.y*.05}:origin;
-    }
+    abstract projectileOrigin(u: Unit, skill: Skill, angle: number): {x:number;y:number};
     abstract arrowLaunches(s: Skill, rank: number, angle: number, followup?: boolean): {
     angle: number;
     altitudeOffset?: number;
@@ -518,7 +508,7 @@ export abstract class Engine {
     n: Vec;
     xyz?: import('./types').WorldPoint;
 } | null;
-    damageDistance(u:Unit,p:Vec){const d=wreckDamage(this.b,u);return d?damageNearest(d.polygons,p).distance:Math.hypot(u.x-p.x,u.y-u.h*.45-p.y);}
+    abstract damageDistance(u: Unit, p: Vec): number;
     abstract collision(a: Vec, c: Vec, r: number, owner: string, hit?: string[], units?: boolean, skip?: string[], terrain?: boolean, projectile?: boolean, attack?: Projectile): Collision | null;
     sweepBody(u:Unit,a:Vec,b:Vec):Collision|null{return sweepBodyTerrain(this.collisionTerrain(a,b,Math.min(6,u.r)),u,a,b,t=>this.dropEdges(u,t));}
     abstract bodyFlightCollision(u: Unit, a: Vec, b: Vec, _attack?: Projectile): Collision | null;
@@ -651,7 +641,7 @@ export abstract class Engine {
         }
         return seeds;
     }
-    bestShot(u: Unit, s: Skill, target: Unit, allowAllyTarget=false,maxPower=1){return finishPlanning(this.searchShot(u,s,target,allowAllyTarget,maxPower));}
+    abstract bestShot(u: Unit, s: Skill, target: Unit, allowAllyTarget?:boolean, maxPower?:number): {angle:number;power:number;score:number};
     /** Conservative free-flight envelope for the ordinary HONRO enemy projectiles.
      * Reject only when no opposing body/blast can be reached at ANY launch angle.
      * Non-uniform forces and special player skills retain full prediction. */
@@ -2325,6 +2315,7 @@ export abstract class Engine {
         this.stepWorldBodies(dt);
     }
     /** Shared contact integration for live units and read-only AI traversal probes. */
+    abstract gearPath(u: Unit, dx: number, dy: number): Vec[];
     abstract integrateBody(u: Unit, dt: number, silent?:boolean): boolean;
     settleBusy() { return this.b.units.some(u => !u.dead && !u.eaterCapturedBy && !u.honroMonsterState?.mergedInto && !u.honroMonsterState?.attachedTo && !u.fixed && (u.enemyPush || u.equipmentState?.motion || u.airborne || u.jumping || u.platformDrop?.phase==='prepare' || Math.abs(u.vx) > 3 || Math.abs(u.vy) > 3)); }
     actionMotionPending(){const b=this.b;return !!(b.projectiles.length||b.volley||b.units.some(u=>!u.dead&&(u.meleeAction||u.beastAction))||keeperCastBusy(b)||this.settleBusy());}

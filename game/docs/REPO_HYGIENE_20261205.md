@@ -224,3 +224,6 @@ worktree 밖에서 5장 시험의 최종 trace와 요약이 있는 중간 진행
 
 
 - RETIRE 지도 제작 정본: MAP-DRAFT PLAN/SOP/STATUS 및 CTE2/3 장별 PLAN·CTE2 STATUS 5본문 전체를 시간순 대조했다. 생성기 규격·보호/유한탐색/최소조형·유효한후속산세/수계v2·기하predicate의pending/직선시야한계는 생성정본에, Plan→Generate→Refine→Validate/실제캠페인검수는SOP에,01~10 고저/전술·기믹/사건·공유지리는 장별정본에 직접통합했다. 01/02만의착수명령·필요없는브랜치checkout·구판MAP3운영선택·10초주막/고정35도실제물리gate를현행규격에서제외하고최종CTE릴리스/V4/HPX를직접서술했다. STATUS는고유seed·실제측정/잔여미술/가속vs정상입력의역사자료로구별했다. 기존v1원천재현/물막/복층/후속막의미구현요구는보존한다. source의실제v1/v2기본값·outlet mode/limitFlowHead·predicate와대조하고,관련75로컬파일/section링크가유효함을확인했다. focused20검사19통과/기존v1바이트재현1실패(전체기준로그와동일),assertion은유지했다. 본문검토누적203고유경로이며전체Markdown/모든장별원천전수완료는아니다.
+
+
+- RETIRE 장비/엔진 내부: 현행 spatialEngine의gearPath가항상소유하는경로뒤의sideview floor/sweep/수해fallback과전용gearDanger·earth-pull가로축분기(약20줄)를제거했다. 동일native장비검사3건이정리전후통과하며실제대각선·배우점유/죽음·고정/포획/운반/부유·CTE벽/경계·HPX실이동/저장을확인한다. 새검사의초기종착점±5px가정은변경전실측778.061vs요청770px로성립하지않아정확종착수락으로주장하지않고,실제HPX몸체/단위동기·이동방향/저장복원을검증한다(기존게임기능수정없음). Base의projectileOrigin/damageDistance/bestShot본문은최초override가super를호출하지않아실행되지않으므로abstract계약만남겼다. 관련17검사및타입통과,전체383중356통과/같은27실패(실패이름추가·소실0),runtime42그래프125보호파일통과. integrateBody의평면프로브는현재allies및후속막사건의실제소비자가있어이번단위에서남겼다.
