@@ -31,38 +31,6 @@
     "sha256": "f22e85133f1be136ca6ac8331e140dd5a578744e84678e70967e34c54f898367",
     "colorSpace": "linear"
   },
-  "runtime/pine-litter/1024/color.webp": {
-    "size": [
-      1024,
-      1024
-    ],
-    "bytes": 1734306,
-    "sha256": "73971d17042baa176fb6631ff1c39dd2e9134503b88a06191523fa4fa57de79d",
-    "colorSpace": "sRGB",
-    "targetMedianSRGB": [
-      97,
-      92,
-      70
-    ]
-  },
-  "runtime/pine-litter/1024/normal.webp": {
-    "size": [
-      1024,
-      1024
-    ],
-    "bytes": 2309154,
-    "sha256": "3d2d36c399757af2bd42d4890532d4baa94c56f511486401489cffce9dfe7385",
-    "colorSpace": "linear"
-  },
-  "runtime/pine-litter/1024/rough.webp": {
-    "size": [
-      1024,
-      1024
-    ],
-    "bytes": 706296,
-    "sha256": "ca6831a3919d4b2cbef05f3fa0ea9717c7f492a22c3b231ab6a140064c9b05eb",
-    "colorSpace": "linear"
-  },
   "runtime/leaf-litter/512/color.webp": {
     "size": [
       512,
@@ -93,38 +61,6 @@
     ],
     "bytes": 186380,
     "sha256": "1eede8c8b8e05edcc196b2698c7a8a189ed8c5723601445b5881075e50aaf581",
-    "colorSpace": "linear"
-  },
-  "runtime/leaf-litter/1024/color.webp": {
-    "size": [
-      1024,
-      1024
-    ],
-    "bytes": 1748458,
-    "sha256": "b873afe449fcf22b148d3e7052596e4163453593aac42f21eb514dff85f89b56",
-    "colorSpace": "sRGB",
-    "targetMedianSRGB": [
-      100,
-      90,
-      69
-    ]
-  },
-  "runtime/leaf-litter/1024/normal.webp": {
-    "size": [
-      1024,
-      1024
-    ],
-    "bytes": 2588748,
-    "sha256": "4ed6f56b0d252f503771ec2e2ec3f1b4f1a7042d0f23e16483c43c6e97bb6d87",
-    "colorSpace": "linear"
-  },
-  "runtime/leaf-litter/1024/rough.webp": {
-    "size": [
-      1024,
-      1024
-    ],
-    "bytes": 753676,
-    "sha256": "7d691ba46730fc8421bd088c4c940bf47daec093a597f772755dad6e652848e1",
     "colorSpace": "linear"
   },
   "runtime/packed-earth/512/color.webp": {
@@ -159,38 +95,6 @@
     "sha256": "443cded2cbe59f46acf38794accf7bd0079d37221ea89f676f38149e273fdb1a",
     "colorSpace": "linear"
   },
-  "runtime/packed-earth/1024/color.webp": {
-    "size": [
-      1024,
-      1024
-    ],
-    "bytes": 1263044,
-    "sha256": "c0636fef5434e72902f87b4fa75a06f21728ee4f31637188f9c0779b6b1943b1",
-    "colorSpace": "sRGB",
-    "targetMedianSRGB": [
-      113,
-      94,
-      72
-    ]
-  },
-  "runtime/packed-earth/1024/normal.webp": {
-    "size": [
-      1024,
-      1024
-    ],
-    "bytes": 1897656,
-    "sha256": "4684bc0112f882b85f31e2284f202ad0572af56307d16cc4de0e8716eaae67d6",
-    "colorSpace": "linear"
-  },
-  "runtime/packed-earth/1024/rough.webp": {
-    "size": [
-      1024,
-      1024
-    ],
-    "bytes": 247208,
-    "sha256": "e5f0b19aa6d17c29395384ff9ad4de5ae78cf82d97658d56480f705339e1c977",
-    "colorSpace": "linear"
-  },
   "runtime/weathered-rock/512/color.webp": {
     "size": [
       512,
@@ -216,33 +120,6 @@
     ],
     "bytes": 154324,
     "sha256": "613783dc156ed8d21ac5d11bcddc20067e548dc10469ae54da27908968371283",
-    "colorSpace": "linear"
-  },
-  "runtime/weathered-rock/1024/color.webp": {
-    "size": [
-      1024,
-      1024
-    ],
-    "bytes": 1642968,
-    "sha256": "4f31b6a5cdfa4a188de4df5d71c9cb2250f16c20eb83fafaed5d4c76ff788943",
-    "colorSpace": "sRGB"
-  },
-  "runtime/weathered-rock/1024/normal.webp": {
-    "size": [
-      1024,
-      1024
-    ],
-    "bytes": 1358232,
-    "sha256": "051d708a76b6551faaf9f0405f4422f16bcf9f336c51a20def3d1b8d277e4b9a",
-    "colorSpace": "linear"
-  },
-  "runtime/weathered-rock/1024/rough.webp": {
-    "size": [
-      1024,
-      1024
-    ],
-    "bytes": 682234,
-    "sha256": "bbdf4b546bedf53feb4f34951002fd83ac011b94e6f1e3e1e3ce9e94d83226cd",
     "colorSpace": "linear"
   },
   "runtime/wet-gravel/512/color.webp": {
@@ -272,33 +149,6 @@
     "sha256": "d143eb2f0bcba6d8368b9fe022b288af49d0fb2375c14467c9caaff2d28b21f7",
     "colorSpace": "linear"
   },
-  "runtime/wet-gravel/1024/color.webp": {
-    "size": [
-      1024,
-      1024
-    ],
-    "bytes": 1755690,
-    "sha256": "15058a00d8d02370627726200704d94fd4ecca11d428af24702e5b906adf0320",
-    "colorSpace": "sRGB"
-  },
-  "runtime/wet-gravel/1024/normal.webp": {
-    "size": [
-      1024,
-      1024
-    ],
-    "bytes": 2321806,
-    "sha256": "2dcdf8e0ec19503d64aaf021950377651ed4957e61d73f63d4eb9b53e984a483",
-    "colorSpace": "linear"
-  },
-  "runtime/wet-gravel/1024/rough.webp": {
-    "size": [
-      1024,
-      1024
-    ],
-    "bytes": 931184,
-    "sha256": "aacef585aa77d485fe04346fe559e0d0b3149c14d5c90ff5b33c3d32104c1cb5",
-    "colorSpace": "linear"
-  },
   "runtime/ground-moss/512/color.webp": {
     "size": [
       512,
@@ -324,87 +174,6 @@
     ],
     "bytes": 164516,
     "sha256": "1157074957d1c08794930f0dd9841ff024735de213ecb693d0238b3f4919c507",
-    "colorSpace": "linear"
-  },
-  "runtime/ground-moss/1024/color.webp": {
-    "size": [
-      1024,
-      1024
-    ],
-    "bytes": 2249738,
-    "sha256": "aa07baf606b5c565b9402b7e34909bb3bbc29bd9c8411205bd0fd794e886ed4f",
-    "colorSpace": "sRGB"
-  },
-  "runtime/ground-moss/1024/normal.webp": {
-    "size": [
-      1024,
-      1024
-    ],
-    "bytes": 2174390,
-    "sha256": "8a215af7811aa911ac983cb0afafed3af7e4191d9735e70520c91a182ef5f643",
-    "colorSpace": "linear"
-  },
-  "runtime/ground-moss/1024/rough.webp": {
-    "size": [
-      1024,
-      1024
-    ],
-    "bytes": 702650,
-    "sha256": "bbc028771bab22a877a6fe7d7c9a7846121adea33bfde5bf1273e1c317ce2a33",
-    "colorSpace": "linear"
-  },
-  "runtime/lichen-granite/512/color.webp": {
-    "size": [
-      512,
-      512
-    ],
-    "bytes": 464586,
-    "sha256": "a693d602a69b0d69adba9ebbd7cd67a94cdc6017e99fd2e1efb286fa83be9b32",
-    "colorSpace": "sRGB"
-  },
-  "runtime/lichen-granite/512/normal.webp": {
-    "size": [
-      512,
-      512
-    ],
-    "bytes": 192860,
-    "sha256": "013598c1de1eb0013089b0ba2d605680c3fa8a99880597fcdc95cc1f9c8d3e71",
-    "colorSpace": "linear"
-  },
-  "runtime/lichen-granite/512/rough.webp": {
-    "size": [
-      512,
-      512
-    ],
-    "bytes": 48430,
-    "sha256": "ebd8c30c45529e6d3e61014749ba7fba721ec4974feb46dec352ae6b4f448ec5",
-    "colorSpace": "linear"
-  },
-  "runtime/lichen-granite/1024/color.webp": {
-    "size": [
-      1024,
-      1024
-    ],
-    "bytes": 1855172,
-    "sha256": "c1ded98b6fa6b0bd86c3cd0e22a111308d9a15070b8c50c745730bc6391892d3",
-    "colorSpace": "sRGB"
-  },
-  "runtime/lichen-granite/1024/normal.webp": {
-    "size": [
-      1024,
-      1024
-    ],
-    "bytes": 1151698,
-    "sha256": "3732bbb6bac7b00c99ee2acba766d82a9773d8f424c3e1b4aacb2adf97df9535",
-    "colorSpace": "linear"
-  },
-  "runtime/lichen-granite/1024/rough.webp": {
-    "size": [
-      1024,
-      1024
-    ],
-    "bytes": 268054,
-    "sha256": "e286230cdb30de038f3de714772bc218744349fd350bb7dae41afb14e4f5d232",
     "colorSpace": "linear"
   }
 }

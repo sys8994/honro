@@ -9,6 +9,7 @@ from PIL import Image, ImageDraw
 
 
 ROOT = Path(__file__).resolve().parent
+LOCAL = ROOT.parents[3] / "_local/material-studies/m15b"
 ROLES = ("color", "normal", "rough")
 SIZES = (512, 1024)
 LUMA = np.array((0.2126, 0.7152, 0.0722), np.float32)
@@ -85,7 +86,8 @@ def preview(materials):
             for dy in range(0, 128, tile):
                 for dx in range(0, 128, tile):
                     board.paste(image, (x + dx, y + dy + (45 if row == 0 else 22)))
-    board.crop((0, 0, board.width, 164 * len(materials))).save(ROOT / "swatches.jpg", quality=92)
+    LOCAL.mkdir(parents=True, exist_ok=True)
+    board.crop((0, 0, board.width, 164 * len(materials))).save(LOCAL / "swatches.jpg", quality=92)
 
 
 def main():
@@ -94,7 +96,8 @@ def main():
     for key, config in sources.items():
         maps = {role: input_map(config["original"][role]) for role in ROLES}
         for size in SIZES:
-            base = ROOT / "runtime" / key / str(size)
+            retained = size == 512 and key != "lichen-granite"
+            base = (ROOT / "runtime" if retained else LOCAL) / key / str(size)
             base.mkdir(parents=True, exist_ok=True)
             target_rgb = COLOR_MEDIANS.get(key)
             images = {role: runtime_map(maps[role], role, size, config, target_rgb) for role in ROLES}
@@ -104,6 +107,8 @@ def main():
                 path = base / f"{role}.webp"
                 image.save(path, lossless=True, method=4)
                 data = path.read_bytes()
+                if not retained:
+                    continue
                 outputs[path.relative_to(ROOT).as_posix()] = {
                     "size": [size, size], "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
                     "colorSpace": "sRGB" if role == "color" else "linear",
