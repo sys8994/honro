@@ -30,7 +30,7 @@
 
 주요 입력:
 
-- [캐릭터 RC 보고서](../../../experiments/act1-monsters/RELEASE_CANDIDATE.ko.md), [캐릭터 등록부](../../../experiments/act1-monsters/INVENTORY.ko.md).
+- [캐릭터 RC 보고서](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/experiments/act1-monsters/RELEASE_CANDIDATE.ko.md), [캐릭터 등록부](../../../experiments/act1-monsters/INVENTORY.ko.md).
 - [환경 PoC 보고서](https://github.com/sys8994/honro/blob/fef53b917b5013376c0385c6dc9fde8c1bcb3ef7/experiments/environment-3d/REPORT.ko.md), [환경 SOP](https://github.com/sys8994/honro/blob/fef53b917b5013376c0385c6dc9fde8c1bcb3ef7/experiments/environment-3d/SOP.ko.md).
 - [현행 지도 제작 SOP](PRODUCTION_SOP.md), [아트 바이블](ART_BIBLE_ACT1.md), [현행 투사체 계약](PROJECTILE_FLIGHT.md).
 - [캐릭터 조형·모션 SOP](../../../.agents/skills/honro-character-refinement/SKILL.md). 환경에는 큰 형태, 실제 줌, 독립 비교, 퇴행 롤백 원칙을 적용하고 인체 전용 기준을 억지로 적용하지 않는다.

@@ -238,7 +238,7 @@ UI-1에서 레거시 기예 미리보기를 열 때 `Scene.render`가 `this.terr
 
 ## 탑뷰 실시간 3D 시작과 워커 WebGL2
 
-브라우저가 Worker와 OffscreenCanvas를 제공해도 워커의 WebGL2 문맥을 열지 못하면 기본 경로에서 1장이 시작되지 않았다. 자동 선택이 워커 초기화 오류를 받으면 메인 스레드 WebGL2에서 같은 GLB를 연다. 워커의 WebGL2만 비활성화해 기본 주소와 명시적 메인 스레드 모드의 3D 출력을 확인했다. [재현과 출시 후보](experiments/act1-monsters/RELEASE_CANDIDATE.ko.md)
+브라우저가 Worker와 OffscreenCanvas를 제공해도 워커의 WebGL2 문맥을 열지 못하면 기본 경로에서 1장이 시작되지 않았다. 자동 선택이 워커 초기화 오류를 받으면 메인 스레드 WebGL2에서 같은 GLB를 연다. 워커의 WebGL2만 비활성화해 기본 주소와 명시적 메인 스레드 모드의 3D 출력을 확인했다. [재현과 출시 후보](https://github.com/sys8994/honro/blob/44424c083cd3664c15bc21e29cffa67f4ff52626/experiments/act1-monsters/RELEASE_CANDIDATE.ko.md)
 
 ## 탑뷰 발사 세기·조준 종점 및 돌격 착지
 
