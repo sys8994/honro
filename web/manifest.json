@@ -115,11 +115,11 @@
     "web/styles/game-vendor-ui-arcfall-layout.5dfc699852420d32.css",
     "web/styles/game-vendor-style.7793a1c24f08e38d.css",
     "web/styles/game-src-hud.52581f3f9b27a561.css",
-    "web/styles/game-src-presentation.8d0dec87e1d85ac1.css",
+    "web/styles/game-src-presentation.2c9c5d9014c8dcae.css",
     "web/styles/game-src-controls.d744fc2f4f969945.css",
     "web/styles/game-src-unit-info.082de9b7c479495a.css",
     "web/styles/game-src-training.2c1e01e835c1bc35.css",
-    "web/styles/game-src-guide.869baa784cb9ba70.css",
+    "web/styles/game-src-guide.abf827374d2391c6.css",
     "web/styles/game-src-skill-presentation.9115388e87864ef4.css",
     "web/styles/game-src-journey.3cc5d695abc70057.css",
     "web/styles/game-src-title.6feb904b14f9e87d.css",
@@ -1193,1036 +1193,6 @@
       "path": "web/entries/workshop.464d73ccd3496d18.js",
       "bytes": 17314,
       "sha256": "464d73ccd3496d18ae57fd6a5e0396c8d685eb0aa69601fdbbf27559ba5b5bc4"
-    },
-    {
-      "path": "web/fonts/hangul-common.f5cbeca6796a2f88.woff2",
-      "bytes": 549740,
-      "sha256": "f5cbeca6796a2f886e73f49951955619445e7554b062bd25308253d841de82c8"
-    },
-    {
-      "path": "web/fonts/kr-0000.727adcd3562716eb.woff2",
-      "bytes": 80444,
-      "sha256": "727adcd3562716eb09bcdd09a54f4e2293ea38a5671964a0b6f11cb62431b81c"
-    },
-    {
-      "path": "web/fonts/kr-0001.4186f1ded9316a3b.woff2",
-      "bytes": 7852,
-      "sha256": "4186f1ded9316a3bdeb877ca0184762adac023568b61551c7b63445a8e2b5062"
-    },
-    {
-      "path": "web/fonts/kr-0002.6acbe1f6384673da.woff2",
-      "bytes": 3432,
-      "sha256": "6acbe1f6384673da5ae9717c95460b504b90b78b00bccf61a626a4e127ea4766"
-    },
-    {
-      "path": "web/fonts/kr-0003.cc5180176b567ac0.woff2",
-      "bytes": 11748,
-      "sha256": "cc5180176b567ac07d524dfaf9ae3774d2f1a62719c81df37c74b4100d4c5404"
-    },
-    {
-      "path": "web/fonts/kr-0004.90a986c2127b548a.woff2",
-      "bytes": 14220,
-      "sha256": "90a986c2127b548ada23c177d2b45136e773d5442815563441a305e5d34b2013"
-    },
-    {
-      "path": "web/fonts/kr-0011.2b8f61ec5e8e0885.woff2",
-      "bytes": 382628,
-      "sha256": "2b8f61ec5e8e08854e33f8c3e3c02d54bf6850e9b7d28032ac81706cc8f89455"
-    },
-    {
-      "path": "web/fonts/kr-001e.3954ae17038a024e.woff2",
-      "bytes": 10356,
-      "sha256": "3954ae17038a024eb488503ff71a63a839eee3e2d0335194977ee6c66a8b3c35"
-    },
-    {
-      "path": "web/fonts/kr-0020.1a9188e575bacb1f.woff2",
-      "bytes": 9060,
-      "sha256": "1a9188e575bacb1fe946e71bcf3434d8baa94e4d133f10c78c96496e986db41a"
-    },
-    {
-      "path": "web/fonts/kr-0021.43db421874798ce5.woff2",
-      "bytes": 10652,
-      "sha256": "43db421874798ce5d52f9696daad7ccf27f7becdc52dd997c308022dfcded1af"
-    },
-    {
-      "path": "web/fonts/kr-0022.db6ceb3ce9381c3b.woff2",
-      "bytes": 8396,
-      "sha256": "db6ceb3ce9381c3b6a1ce029fc960692950622d77914d84d07654d314b93fc59"
-    },
-    {
-      "path": "web/fonts/kr-0023.97db4d68696a684e.woff2",
-      "bytes": 4048,
-      "sha256": "97db4d68696a684e2bb4ebfede144564f0b23f72629b50ed31153c5773a6decb"
-    },
-    {
-      "path": "web/fonts/kr-0024.e71cfd7ad572f7a7.woff2",
-      "bytes": 24392,
-      "sha256": "e71cfd7ad572f7a7e8e717b93fd4861cf97411fd9ae5f5c5e02a18fda625dc2a"
-    },
-    {
-      "path": "web/fonts/kr-0025.c0164ff02ba7ff36.woff2",
-      "bytes": 4772,
-      "sha256": "c0164ff02ba7ff36e1d5cfbff2a12366fab2093b9ae2ea94131a2ee2866be814"
-    },
-    {
-      "path": "web/fonts/kr-0026.e819b9d941ede566.woff2",
-      "bytes": 10424,
-      "sha256": "e819b9d941ede5663786726560e8c0cf6fa3ae491d69153c3a6c01ca0a19c77d"
-    },
-    {
-      "path": "web/fonts/kr-0027.3a2339d80d96ebc8.woff2",
-      "bytes": 6200,
-      "sha256": "3a2339d80d96ebc8cbbf261eb0a838a26c9c617993086a1aceddc32f55a630d4"
-    },
-    {
-      "path": "web/fonts/kr-0029.e7112b7385a1b9f8.woff2",
-      "bytes": 2324,
-      "sha256": "e7112b7385a1b9f86138339d36b707c7534edcfb13c69cd371b93a5ad1da6eab"
-    },
-    {
-      "path": "web/fonts/kr-002b.a91085c3d8481fc8.woff2",
-      "bytes": 1860,
-      "sha256": "a91085c3d8481fc86ae50f171e583194c4ec0921699f45606bf9904ce846409f"
-    },
-    {
-      "path": "web/fonts/kr-002e.6c69d4b64caff058.woff2",
-      "bytes": 29644,
-      "sha256": "6c69d4b64caff058a3934dbbaeee4236a769edb0758ad814f65791f3b954e5bc"
-    },
-    {
-      "path": "web/fonts/kr-002f.8279458212867ee4.woff2",
-      "bytes": 54204,
-      "sha256": "8279458212867ee427c3e73d78a7f56399d383d11f0ee103b83e541ec9578f2e"
-    },
-    {
-      "path": "web/fonts/kr-0030.823a320822bf49c9.woff2",
-      "bytes": 207944,
-      "sha256": "823a320822bf49c905822432c2698e969a63cb26b7cfade850c8ad9bfc17544c"
-    },
-    {
-      "path": "web/fonts/kr-0031.720da801a5db4caf.woff2",
-      "bytes": 57580,
-      "sha256": "720da801a5db4cafa14345138c783bc0021c30e23d0fd00011be419d24fc127c"
-    },
-    {
-      "path": "web/fonts/kr-0032.461fa64dc9fb3883.woff2",
-      "bytes": 57412,
-      "sha256": "461fa64dc9fb388385bf97ff80062f5cdce13b76fba05ecdea92d4b3197b603e"
-    },
-    {
-      "path": "web/fonts/kr-0033.3b21aa6b1f909a02.woff2",
-      "bytes": 115512,
-      "sha256": "3b21aa6b1f909a0239cc2e481cd0d63c09cf9a6fbb4849779032721d1318a919"
-    },
-    {
-      "path": "web/fonts/kr-0034.f7d38cbc4788381a.woff2",
-      "bytes": 3796,
-      "sha256": "f7d38cbc4788381aeb158cea45ed65ec11b502e31e1c6db939ee894983f18fa4"
-    },
-    {
-      "path": "web/fonts/kr-0035.50f1f1a03d8450a8.woff2",
-      "bytes": 3884,
-      "sha256": "50f1f1a03d8450a8f882324e6432e350f60a1457cc2b625085778fbddf491e06"
-    },
-    {
-      "path": "web/fonts/kr-0036.fb5e2bea63b7c3f7.woff2",
-      "bytes": 4564,
-      "sha256": "fb5e2bea63b7c3f7aec4ef33886de4d128c386d88f28b089f62348b0a268e8f8"
-    },
-    {
-      "path": "web/fonts/kr-0037.3ada96ae6dc59633.woff2",
-      "bytes": 4848,
-      "sha256": "3ada96ae6dc59633cc3d9289eaddf8860e49b09bee49fb84a92a044abe545a4b"
-    },
-    {
-      "path": "web/fonts/kr-0038.7a0aaddca50cb250.woff2",
-      "bytes": 5488,
-      "sha256": "7a0aaddca50cb250499c81ed52727ca670dc0c2a04a53c7f4f264ce813e2cf65"
-    },
-    {
-      "path": "web/fonts/kr-0039.7c5a556f94e0d207.woff2",
-      "bytes": 5376,
-      "sha256": "7c5a556f94e0d2074a42e9972edf3c62c13a4b0429487341fa0c335108200a31"
-    },
-    {
-      "path": "web/fonts/kr-003a.664acc6af33256b8.woff2",
-      "bytes": 3636,
-      "sha256": "664acc6af33256b852ff2f1bd778c25b95c1b4264ef8e0089ec5360b631514b3"
-    },
-    {
-      "path": "web/fonts/kr-003b.045af2faf0f36d18.woff2",
-      "bytes": 4748,
-      "sha256": "045af2faf0f36d183e50e7ecb97905f67566edf57518a2d76c878c815ef544c4"
-    },
-    {
-      "path": "web/fonts/kr-003c.a339737fc2c68124.woff2",
-      "bytes": 5452,
-      "sha256": "a339737fc2c681247cf8b0975b5e71580f7dff729a7510ef5da3047a8bb3813b"
-    },
-    {
-      "path": "web/fonts/kr-003d.f14a772919bccdd7.woff2",
-      "bytes": 4684,
-      "sha256": "f14a772919bccdd7f5af3e88b200b3f8eb719fb4f62b29d49d1024c154c3d223"
-    },
-    {
-      "path": "web/fonts/kr-003e.99e014ff8699a90c.woff2",
-      "bytes": 3712,
-      "sha256": "99e014ff8699a90c7061a15709b7100627e582c4870ffcb0f45e03fd185ce3fc"
-    },
-    {
-      "path": "web/fonts/kr-003f.93e3fc144469ac68.woff2",
-      "bytes": 2876,
-      "sha256": "93e3fc144469ac6880a9e19aacaba275528aa285872c36e0207ac1630e910696"
-    },
-    {
-      "path": "web/fonts/kr-0040.2fc09f432538f9e7.woff2",
-      "bytes": 4440,
-      "sha256": "2fc09f432538f9e7e3d192912fb8a337eafc7d3129a912c928ae2c5a3e6f6a71"
-    },
-    {
-      "path": "web/fonts/kr-0041.98522a54c41d2f57.woff2",
-      "bytes": 2932,
-      "sha256": "98522a54c41d2f57d67ca5a364a52155541deb831e33b1fb180fa189b0ce7d7a"
-    },
-    {
-      "path": "web/fonts/kr-0042.4172cc1076c7f644.woff2",
-      "bytes": 2528,
-      "sha256": "4172cc1076c7f644cb7c4e0d6a1ab029b104e831ba32ea881238b469633a8260"
-    },
-    {
-      "path": "web/fonts/kr-0043.8ea2e7ad93cae51b.woff2",
-      "bytes": 3744,
-      "sha256": "8ea2e7ad93cae51b67372e099f4ea6df64cda38fbe8b994381e8c4cd1e75fb0d"
-    },
-    {
-      "path": "web/fonts/kr-0044.92aca086da732b9b.woff2",
-      "bytes": 2308,
-      "sha256": "92aca086da732b9be0093e8f4df9a67e17f53675504d873aac3db246280345cc"
-    },
-    {
-      "path": "web/fonts/kr-0045.b908261d362462ef.woff2",
-      "bytes": 3324,
-      "sha256": "b908261d362462eff5cf3700c1e5ca146ece7d9aadf01095646aaff9ddbb0712"
-    },
-    {
-      "path": "web/fonts/kr-0046.70bd990780c07236.woff2",
-      "bytes": 4744,
-      "sha256": "70bd990780c07236e55f68cae1534818147d9fe64613c7ac00505c31a99ca3dd"
-    },
-    {
-      "path": "web/fonts/kr-0047.90b25d3b7518fed3.woff2",
-      "bytes": 3672,
-      "sha256": "90b25d3b7518fed3aa0c5589a3954f5a1e38a9f255250cfe3b65b2659ab6f5de"
-    },
-    {
-      "path": "web/fonts/kr-0048.0f9c3d1be125b63e.woff2",
-      "bytes": 4280,
-      "sha256": "0f9c3d1be125b63eb613bba389a24a4e89fd78e210e393ad285022f2a66b9749"
-    },
-    {
-      "path": "web/fonts/kr-0049.d37452305eb8cbd7.woff2",
-      "bytes": 4252,
-      "sha256": "d37452305eb8cbd7979ce9cc506e0e7976d81decd1a12c4a455b7e3e25e23f2b"
-    },
-    {
-      "path": "web/fonts/kr-004a.c99d65ffdfcc951f.woff2",
-      "bytes": 5624,
-      "sha256": "c99d65ffdfcc951fdeae41936ac8d07e0325c98d5e12a1aa7aa332da20f3734b"
-    },
-    {
-      "path": "web/fonts/kr-004b.f7f8063c7eaa3079.woff2",
-      "bytes": 3356,
-      "sha256": "f7f8063c7eaa3079e0148cb33e6384536b17bb9e3924cfe442b5a45856f6446b"
-    },
-    {
-      "path": "web/fonts/kr-004c.955fb62ff0b75e2c.woff2",
-      "bytes": 3216,
-      "sha256": "955fb62ff0b75e2cc9100274c2b25b7fc516d44d6a6231b57d644422aeee8477"
-    },
-    {
-      "path": "web/fonts/kr-004d.ee2b3da4ef22aaa5.woff2",
-      "bytes": 2496,
-      "sha256": "ee2b3da4ef22aaa5a6e8c361054bda45ca5650835b1b104301e9d0d812235875"
-    },
-    {
-      "path": "web/fonts/kr-004e.a1da357f063c48f8.woff2",
-      "bytes": 34488,
-      "sha256": "a1da357f063c48f884f7c96c560b87465afd0b0550c89c1c42a7138b7a33e493"
-    },
-    {
-      "path": "web/fonts/kr-004f.4ff8676f9f4f53f7.woff2",
-      "bytes": 40852,
-      "sha256": "4ff8676f9f4f53f73e5200bf55db0129a77e8be230ca3d5edce780edfd64702a"
-    },
-    {
-      "path": "web/fonts/kr-0050.9f6b88ef7437e3cd.woff2",
-      "bytes": 48512,
-      "sha256": "9f6b88ef7437e3cd8896b8f362020dccfdebefeeb3c2bd6bde4a11378ca84732"
-    },
-    {
-      "path": "web/fonts/kr-0051.2f68e692802060bb.woff2",
-      "bytes": 58084,
-      "sha256": "2f68e692802060bb5fe87a4c6e87862d573b935b5a3e47ec1cb4215d1aced921"
-    },
-    {
-      "path": "web/fonts/kr-0052.ee5e6ebd6e6c0ce8.woff2",
-      "bytes": 48084,
-      "sha256": "ee5e6ebd6e6c0ce81b5f30eb09b570f75cdb68558614c24611476c7ef4b8885c"
-    },
-    {
-      "path": "web/fonts/kr-0053.a08a65a9b567182a.woff2",
-      "bytes": 41588,
-      "sha256": "a08a65a9b567182a3084d7ab9c0aec640287d95354820a5ee14a0efc4b11269e"
-    },
-    {
-      "path": "web/fonts/kr-0054.ce2dd786aa072f6c.woff2",
-      "bytes": 33688,
-      "sha256": "ce2dd786aa072f6cfeda54d0dddc92abbe02ec73d1b56f6a6a6c70b46d04af4d"
-    },
-    {
-      "path": "web/fonts/kr-0055.3c1652d13825818f.woff2",
-      "bytes": 36580,
-      "sha256": "3c1652d13825818f01dfc345439d4932e6cfddc15b73736b29f6921898b507c1"
-    },
-    {
-      "path": "web/fonts/kr-0056.ee203da646637010.woff2",
-      "bytes": 43968,
-      "sha256": "ee203da646637010e809b90ed76965681180c2f242eeb48f7d3dc99300f91eb0"
-    },
-    {
-      "path": "web/fonts/kr-0057.8833b4e53e09835e.woff2",
-      "bytes": 34432,
-      "sha256": "8833b4e53e09835e4c5e4349735888d56791c6e1ae100c112fec193f6baa2366"
-    },
-    {
-      "path": "web/fonts/kr-0058.6066926b5f58b0e1.woff2",
-      "bytes": 51080,
-      "sha256": "6066926b5f58b0e1f3f125fe8b427ba9c02884107aa54693606a942255bb9942"
-    },
-    {
-      "path": "web/fonts/kr-0059.928419ce85628b70.woff2",
-      "bytes": 45196,
-      "sha256": "928419ce85628b70f82c5ad8ff6e626669a3462ba25f9ce23046bbbbca8fedd9"
-    },
-    {
-      "path": "web/fonts/kr-005a.be4a5fa9ab67dfc8.woff2",
-      "bytes": 46236,
-      "sha256": "be4a5fa9ab67dfc8b1c75ad7b621de8e2779c334e815bdcc1179a0c4218b4882"
-    },
-    {
-      "path": "web/fonts/kr-005b.862527dd524cb6de.woff2",
-      "bytes": 57560,
-      "sha256": "862527dd524cb6de88f2e8bcd7ee8a31f3197e275850524de65ad24840f114c0"
-    },
-    {
-      "path": "web/fonts/kr-005c.069278cb56f9f7a2.woff2",
-      "bytes": 35816,
-      "sha256": "069278cb56f9f7a2333308c4a319c5b03fc7a7c665c45940e83fdd02d00e3132"
-    },
-    {
-      "path": "web/fonts/kr-005d.37b49ec489778811.woff2",
-      "bytes": 41344,
-      "sha256": "37b49ec489778811bfbdc3ddc79f9c08698082a3d2e9b646909f1a8309101579"
-    },
-    {
-      "path": "web/fonts/kr-005e.543b8c8b00347a2c.woff2",
-      "bytes": 49644,
-      "sha256": "543b8c8b00347a2cde6604732c11be22cfa4879e2eb08fa4ce83f0cd6cf0943d"
-    },
-    {
-      "path": "web/fonts/kr-005f.28efe3fd86798bfe.woff2",
-      "bytes": 54912,
-      "sha256": "28efe3fd86798bfe8475ef1e7a5cf7ebca5a86b0973ddcef0a13cc49fa0b71c1"
-    },
-    {
-      "path": "web/fonts/kr-0060.d0a286d0ef5ad12e.woff2",
-      "bytes": 47324,
-      "sha256": "d0a286d0ef5ad12e313d56602d810e7c2fccfa2ab2e479758238e2eddc893b81"
-    },
-    {
-      "path": "web/fonts/kr-0061.800cb7fab4443393.woff2",
-      "bytes": 65696,
-      "sha256": "800cb7fab4443393fb4eea491e102d9742a14bf4825cb3e58594dcd6568b97d6"
-    },
-    {
-      "path": "web/fonts/kr-0062.1b52219ae2be711c.woff2",
-      "bytes": 45880,
-      "sha256": "1b52219ae2be711c6bed9a03b36c8761760b455de78c5ac21142ab96aa8dc9c9"
-    },
-    {
-      "path": "web/fonts/kr-0063.69a302343a9f7ad3.woff2",
-      "bytes": 38696,
-      "sha256": "69a302343a9f7ad3012220a329be4dac1b110a675c5f3bd83b5ab9098141f6e8"
-    },
-    {
-      "path": "web/fonts/kr-0064.e2a927d414cac8ba.woff2",
-      "bytes": 51460,
-      "sha256": "e2a927d414cac8baaaff70e9e2053ad41e0a5d6441a84ef48349220c27407059"
-    },
-    {
-      "path": "web/fonts/kr-0065.0da82ed1943f2a1f.woff2",
-      "bytes": 50812,
-      "sha256": "0da82ed1943f2a1ffc7632894a3bd78e5a5b3a67319de4e2c450096bc3e4b79c"
-    },
-    {
-      "path": "web/fonts/kr-0066.098778ae06dea410.woff2",
-      "bytes": 60448,
-      "sha256": "098778ae06dea410958697715f89de3fa2ef339be5ee0d37a2f19e2ca386dddd"
-    },
-    {
-      "path": "web/fonts/kr-0067.d87a4b608b0981e2.woff2",
-      "bytes": 39876,
-      "sha256": "d87a4b608b0981e20f415e3cfbba4ec33ca479c81625b7ee96a0905565e93906"
-    },
-    {
-      "path": "web/fonts/kr-0068.6b203b297cda861e.woff2",
-      "bytes": 37640,
-      "sha256": "6b203b297cda861e6a4898a6993630bb55780501ebff804f9daecf57ce916701"
-    },
-    {
-      "path": "web/fonts/kr-0069.b493fae8f55e6a31.woff2",
-      "bytes": 46324,
-      "sha256": "b493fae8f55e6a31ff283cd17dd237a6de61809ebc349170c8f99e13b95c505f"
-    },
-    {
-      "path": "web/fonts/kr-006a.94c86673a33aa251.woff2",
-      "bytes": 47692,
-      "sha256": "94c86673a33aa251ccd26accfc6b673f388aa62cf215bae95887308f7a727bf1"
-    },
-    {
-      "path": "web/fonts/kr-006b.359e4be9df0ea9b8.woff2",
-      "bytes": 49304,
-      "sha256": "359e4be9df0ea9b8312a8f0592e5df044a9f0ba0bf29a7bd769da46807d83f0d"
-    },
-    {
-      "path": "web/fonts/kr-006c.db85ca80a6c193ac.woff2",
-      "bytes": 44600,
-      "sha256": "db85ca80a6c193ac9faca312c3195c76a262fbe3a5ddf2e93345ab6e11905ce8"
-    },
-    {
-      "path": "web/fonts/kr-006d.207d66a22074b2cf.woff2",
-      "bytes": 54100,
-      "sha256": "207d66a22074b2cf3c2112ec35a3dc88549b6fa0e76c440a75d845382ae1d3cf"
-    },
-    {
-      "path": "web/fonts/kr-006e.3256ee4d11505ebc.woff2",
-      "bytes": 54052,
-      "sha256": "3256ee4d11505ebcc53ce3d250b5bb0b4c2abf7bd84849228d98e6f0e1a5fc19"
-    },
-    {
-      "path": "web/fonts/kr-006f.96de911eb53c2d23.woff2",
-      "bytes": 73608,
-      "sha256": "96de911eb53c2d236ccd03817ac826f62041b046d0bfc54a437dbc58342882d8"
-    },
-    {
-      "path": "web/fonts/kr-0070.75f2de25f858e14c.woff2",
-      "bytes": 52128,
-      "sha256": "75f2de25f858e14cdba63d3d69c4e889189d96b97390621e5ecb120eb4e10622"
-    },
-    {
-      "path": "web/fonts/kr-0071.e7d93a41ceb157fb.woff2",
-      "bytes": 54116,
-      "sha256": "e7d93a41ceb157fbf1b60238895e150ff2848bdebe06cc7e411dd764f78008bb"
-    },
-    {
-      "path": "web/fonts/kr-0072.5e29c97ee86012d2.woff2",
-      "bytes": 44280,
-      "sha256": "5e29c97ee86012d29f43efc456dce8baabc393dd34bf22405b095af85a4ea4f1"
-    },
-    {
-      "path": "web/fonts/kr-0073.13c649cde3454ec9.woff2",
-      "bytes": 48692,
-      "sha256": "13c649cde3454ec92d90d21098819b1ded16f1feabad70ccfc17ccf1adf0056b"
-    },
-    {
-      "path": "web/fonts/kr-0074.6c96c0345944eae2.woff2",
-      "bytes": 62192,
-      "sha256": "6c96c0345944eae2db368803699333b603abfdc78de1ada4a31e3431d1f598b8"
-    },
-    {
-      "path": "web/fonts/kr-0075.3867b828e5ee72f1.woff2",
-      "bytes": 44140,
-      "sha256": "3867b828e5ee72f1324cd22fe22cd52af6b435d920de3944fd63e9b1b5448819"
-    },
-    {
-      "path": "web/fonts/kr-0076.5e99da635f96fce6.woff2",
-      "bytes": 55312,
-      "sha256": "5e99da635f96fce67c7ce506e831b90b060599dcba0b5c2d23e0be9775dd976b"
-    },
-    {
-      "path": "web/fonts/kr-0077.9a2dbdcc2f939051.woff2",
-      "bytes": 42576,
-      "sha256": "9a2dbdcc2f93905152a40b7d077c0c5d0e832752ca7a6bf1ae77b3b8ac34eae2"
-    },
-    {
-      "path": "web/fonts/kr-0078.5ac876f4c3866d36.woff2",
-      "bytes": 35728,
-      "sha256": "5ac876f4c3866d3699856ce8da089dcb5826983cb54a4ab9c5a39e41359b15e0"
-    },
-    {
-      "path": "web/fonts/kr-0079.a90e38ba61b5f298.woff2",
-      "bytes": 43836,
-      "sha256": "a90e38ba61b5f2980893e178c8c101cc1c1477f6b08428b1a92f8a29303a340e"
-    },
-    {
-      "path": "web/fonts/kr-007a.dae90840f4f6327e.woff2",
-      "bytes": 55332,
-      "sha256": "dae90840f4f6327e3f97f8932ca58cedfeea7172096fde3cb415b26aafa7833d"
-    },
-    {
-      "path": "web/fonts/kr-007b.b4c3d5b5661278d5.woff2",
-      "bytes": 44100,
-      "sha256": "b4c3d5b5661278d5ae80bb322ffae3c9212ab3774d1ca290e29f64738602721e"
-    },
-    {
-      "path": "web/fonts/kr-007c.3aa6a9d7b77530e8.woff2",
-      "bytes": 46996,
-      "sha256": "3aa6a9d7b77530e803cafaba3350c1bb875ee45b753290a8159ddaa620abb274"
-    },
-    {
-      "path": "web/fonts/kr-007d.2aa8abd538f743e2.woff2",
-      "bytes": 59200,
-      "sha256": "2aa8abd538f743e2322b5d481436b3fdfdc7b28bed74b5d78201a55895d7543c"
-    },
-    {
-      "path": "web/fonts/kr-007e.64db5b062ef36c0f.woff2",
-      "bytes": 47896,
-      "sha256": "64db5b062ef36c0f773b75910a9526276d9c5423a399e9be9dc51e58144b972e"
-    },
-    {
-      "path": "web/fonts/kr-007f.6509851c568d169b.woff2",
-      "bytes": 47484,
-      "sha256": "6509851c568d169b590b9be8c2805cff346bd358187a3c019ab0d29851bef6cf"
-    },
-    {
-      "path": "web/fonts/kr-0080.ca3b9b3d848591ab.woff2",
-      "bytes": 42540,
-      "sha256": "ca3b9b3d848591abf677a835bf92c3ee01c5122a2ab2f2cbc8e197be75618457"
-    },
-    {
-      "path": "web/fonts/kr-0081.54fd1a504f332c76.woff2",
-      "bytes": 49336,
-      "sha256": "54fd1a504f332c76cf26ef2279ebc239aa15937a6df66f43d49a492d2ea69db9"
-    },
-    {
-      "path": "web/fonts/kr-0082.0d762076a6befaa5.woff2",
-      "bytes": 44956,
-      "sha256": "0d762076a6befaa572821def29b85e4ba5c7e0f331d4ac3544dac55bf7699782"
-    },
-    {
-      "path": "web/fonts/kr-0083.a679f54cf165c452.woff2",
-      "bytes": 35992,
-      "sha256": "a679f54cf165c452806422a0727f4bc491f83a94988edd054e7a991a95349f0e"
-    },
-    {
-      "path": "web/fonts/kr-0084.5825f0ba0bc74cca.woff2",
-      "bytes": 39768,
-      "sha256": "5825f0ba0bc74cca0658611d45bbd5a8dd83fa5874164ba647f2c902b8f5fc1a"
-    },
-    {
-      "path": "web/fonts/kr-0085.07b4a2e931de8f34.woff2",
-      "bytes": 51064,
-      "sha256": "07b4a2e931de8f3450e8b8341f9f73cb5744c5e52ee996fd408358f483005745"
-    },
-    {
-      "path": "web/fonts/kr-0086.5a9eccf2522afd15.woff2",
-      "bytes": 37816,
-      "sha256": "5a9eccf2522afd15942cbd185a49c5833c41786b85f3076147e64c25c91ab15b"
-    },
-    {
-      "path": "web/fonts/kr-0087.5954ac3bc833d031.woff2",
-      "bytes": 37892,
-      "sha256": "5954ac3bc833d0315e8263bafd8e0fb1fe1811913ba4cefd62d972ba2fa9bbf4"
-    },
-    {
-      "path": "web/fonts/kr-0088.6ca3983305b52a06.woff2",
-      "bytes": 39920,
-      "sha256": "6ca3983305b52a064e2b6d3710b030566927fb927ca7f73261ebbf3e17861eb9"
-    },
-    {
-      "path": "web/fonts/kr-0089.0121a6b825d19df9.woff2",
-      "bytes": 45656,
-      "sha256": "0121a6b825d19df96ed389816282c9121a690a4fd31d8fa59f249cab94b46d36"
-    },
-    {
-      "path": "web/fonts/kr-008a.e7c1fa27ad83426c.woff2",
-      "bytes": 48364,
-      "sha256": "e7c1fa27ad83426c5b4872287eec85ff2d4ff3037008a23992265b45ff65acd3"
-    },
-    {
-      "path": "web/fonts/kr-008b.315a7b18f23f8db8.woff2",
-      "bytes": 40248,
-      "sha256": "315a7b18f23f8db8e9a42ff213196ed67711cfd3ee684c01c1a297d2e9fe15f5"
-    },
-    {
-      "path": "web/fonts/kr-008c.e7773ebd66b7c5e2.woff2",
-      "bytes": 40980,
-      "sha256": "e7773ebd66b7c5e21ab9b0171d017cad513588427ae43b367638c4fb643220d0"
-    },
-    {
-      "path": "web/fonts/kr-008d.83f6dc32edadee46.woff2",
-      "bytes": 30264,
-      "sha256": "83f6dc32edadee468b40ea44c938725be307dfc80da275f323de8eefd0aef0c1"
-    },
-    {
-      "path": "web/fonts/kr-008e.3a33732268bcbf4d.woff2",
-      "bytes": 39656,
-      "sha256": "3a33732268bcbf4d9bcb9567b72c5d954a70d425bbea4411c68dc919e6ebe73e"
-    },
-    {
-      "path": "web/fonts/kr-008f.2f35d924d20f26f6.woff2",
-      "bytes": 41628,
-      "sha256": "2f35d924d20f26f60ef2e7d028c5ea444681057918d742d7cfe9022448dafddb"
-    },
-    {
-      "path": "web/fonts/kr-0090.4a2be155e2a8a60a.woff2",
-      "bytes": 55728,
-      "sha256": "4a2be155e2a8a60a943a449c3e08415abf00c9e2aa59f4b722386d517c224bd6"
-    },
-    {
-      "path": "web/fonts/kr-0091.a8dde9330d312dc0.woff2",
-      "bytes": 43388,
-      "sha256": "a8dde9330d312dc07d17550043873c8eb91dcd14530f02a1e443fe1c3bc9c48a"
-    },
-    {
-      "path": "web/fonts/kr-0092.56ac03459e07b00b.woff2",
-      "bytes": 33364,
-      "sha256": "56ac03459e07b00b323331c8a9d0f1f333d53c913ff3efac09c9a9f145a49ce9"
-    },
-    {
-      "path": "web/fonts/kr-0093.0355bbbbcbdeb16b.woff2",
-      "bytes": 44784,
-      "sha256": "0355bbbbcbdeb16bd16c59ee0a50a67c6a8f2d7fc66e0d8cce8b1b73e8afe0a6"
-    },
-    {
-      "path": "web/fonts/kr-0094.82aed203895f472d.woff2",
-      "bytes": 28512,
-      "sha256": "82aed203895f472d77aee401fb31b7b26ecd64bbae84762cc831fc7281e9f4cc"
-    },
-    {
-      "path": "web/fonts/kr-0095.dee3692fd6ee03cf.woff2",
-      "bytes": 21756,
-      "sha256": "dee3692fd6ee03cf2047046e1b115238e1c5c5cb30fc5ccda1cc44df60872355"
-    },
-    {
-      "path": "web/fonts/kr-0096.4d5af04e597378de.woff2",
-      "bytes": 51264,
-      "sha256": "4d5af04e597378de9d5f6396f5b983726b1a153a5f13846c98e2a04dde76f097"
-    },
-    {
-      "path": "web/fonts/kr-0097.f177fe00b90ca0e9.woff2",
-      "bytes": 53388,
-      "sha256": "f177fe00b90ca0e94f7081e798419f289a099958f2f81348b25a94e4f5a79076"
-    },
-    {
-      "path": "web/fonts/kr-0098.ccb390d630c5e3a7.woff2",
-      "bytes": 46260,
-      "sha256": "ccb390d630c5e3a74bd1798a462dccfa6b73f952c1da9afc73df31b2b72e6546"
-    },
-    {
-      "path": "web/fonts/kr-0099.5c1f3a329149b5eb.woff2",
-      "bytes": 45792,
-      "sha256": "5c1f3a329149b5eb770c5c0aca3d873df1e86e1336210cac98c82f9322b84e2f"
-    },
-    {
-      "path": "web/fonts/kr-009a.9cb58da299b8e59e.woff2",
-      "bytes": 46444,
-      "sha256": "9cb58da299b8e59e2ec6feb54b2b230c1eb0a99427fb77fca5433e09e3661ec7"
-    },
-    {
-      "path": "web/fonts/kr-009b.ec96d22490efe5e3.woff2",
-      "bytes": 40180,
-      "sha256": "ec96d22490efe5e30aa5ca859c1f28145178470df578e8cd00a57a8c549d5c23"
-    },
-    {
-      "path": "web/fonts/kr-009c.e676c95c12fbf412.woff2",
-      "bytes": 25816,
-      "sha256": "e676c95c12fbf4120602ed5cac07c64bb66ca3702fe95818bebe4379441d1e31"
-    },
-    {
-      "path": "web/fonts/kr-009d.4ced6cc4b6a90406.woff2",
-      "bytes": 43460,
-      "sha256": "4ced6cc4b6a904068011cf00db430d5217b87379af42b9dd92b5266f1629d2e7"
-    },
-    {
-      "path": "web/fonts/kr-009e.996e165ecf2424d6.woff2",
-      "bytes": 48864,
-      "sha256": "996e165ecf2424d6e1cd2798c5beb8616d1b4d8625dc05978eeae04df4dc6279"
-    },
-    {
-      "path": "web/fonts/kr-009f.6dfc604ca1879dce.woff2",
-      "bytes": 35256,
-      "sha256": "6dfc604ca1879dce9da4c76c3bbbe6f3f0053fcf47ecd46c93350006efd45a1b"
-    },
-    {
-      "path": "web/fonts/kr-00a9.55f2f23f0bd0765e.woff2",
-      "bytes": 10768,
-      "sha256": "55f2f23f0bd0765e8ab38a400f3db6bfbf3acfb02485a2a130e670b507ef95bc"
-    },
-    {
-      "path": "web/fonts/kr-00ac.f0b2afd520453c68.woff2",
-      "bytes": 40772,
-      "sha256": "f0b2afd520453c68fc3e6bc9330d90f98fbb9ca3ca368452afe60c50d3975108"
-    },
-    {
-      "path": "web/fonts/kr-00ad.c2cf9bd89b50f641.woff2",
-      "bytes": 59096,
-      "sha256": "c2cf9bd89b50f641fae137ea65ac106a81285914603ce3c69729927ff3840c84"
-    },
-    {
-      "path": "web/fonts/kr-00ae.bac58dab139f3e35.woff2",
-      "bytes": 55368,
-      "sha256": "bac58dab139f3e359de2b25f137e52be0e9a08a36ea934c8f9d19ef247218089"
-    },
-    {
-      "path": "web/fonts/kr-00af.ce8267c6ffee62a6.woff2",
-      "bytes": 67600,
-      "sha256": "ce8267c6ffee62a6ad541513a637d39849e04336b9f8746542b121929c960649"
-    },
-    {
-      "path": "web/fonts/kr-00b0.237deb3991dcccfc.woff2",
-      "bytes": 56316,
-      "sha256": "237deb3991dcccfc569e2c7a04825431d62ef457c0c7d89f5f37d299f4b08b5e"
-    },
-    {
-      "path": "web/fonts/kr-00b1.33b42db3d093592d.woff2",
-      "bytes": 51732,
-      "sha256": "33b42db3d093592dede7bee2f23229f3f527474d389afbfb9c5dbcc060fef521"
-    },
-    {
-      "path": "web/fonts/kr-00b2.69de10cc7b597e30.woff2",
-      "bytes": 52652,
-      "sha256": "69de10cc7b597e30775a9d5cdb2b5b63bd305a784c1035f4f7c03d19c60c0234"
-    },
-    {
-      "path": "web/fonts/kr-00b3.7482ed2aa4e94a0b.woff2",
-      "bytes": 54432,
-      "sha256": "7482ed2aa4e94a0bc13db37a0e6428ba90e03844f2466cbf21b56a3fec340b03"
-    },
-    {
-      "path": "web/fonts/kr-00b4.ff44b9a26a7d150c.woff2",
-      "bytes": 61520,
-      "sha256": "ff44b9a26a7d150c56768b5fd95495eecfff3c1973680ec6b800e460d897200e"
-    },
-    {
-      "path": "web/fonts/kr-00b5.3963c5d68faeb16b.woff2",
-      "bytes": 55540,
-      "sha256": "3963c5d68faeb16bfcf0d11b856ab1d0b7f2e60ecd73440e0c9a90a2673d7824"
-    },
-    {
-      "path": "web/fonts/kr-00b6.1e7285d9277226b1.woff2",
-      "bytes": 72280,
-      "sha256": "1e7285d9277226b1247ba0800cd68f7d4671fd1e3a5f55a3f5877427a8a196ac"
-    },
-    {
-      "path": "web/fonts/kr-00b7.e9fc5c8231a45835.woff2",
-      "bytes": 58332,
-      "sha256": "e9fc5c8231a45835fc2a974bedf722c169e13f62277731b312cbe13fdc8d4ee6"
-    },
-    {
-      "path": "web/fonts/kr-00b8.2c34536921970c18.woff2",
-      "bytes": 59816,
-      "sha256": "2c34536921970c182f14c146510dc127fbe38cd9bea4ede3fbb9da8f103b9096"
-    },
-    {
-      "path": "web/fonts/kr-00b9.bafa90956b710c35.woff2",
-      "bytes": 62992,
-      "sha256": "bafa90956b710c3500b216e15101402f12b3220b79d755edb1602ab8dcd3c4a1"
-    },
-    {
-      "path": "web/fonts/kr-00ba.cd45b802f007809f.woff2",
-      "bytes": 58872,
-      "sha256": "cd45b802f007809ff9ef8a8dee8efb17697d54cfbc6f90b03271548f35b95846"
-    },
-    {
-      "path": "web/fonts/kr-00bb.569703293f4ca601.woff2",
-      "bytes": 60552,
-      "sha256": "569703293f4ca601fe650fc300ead093ca42ba01b4ff56fad72892bc6f2a7c35"
-    },
-    {
-      "path": "web/fonts/kr-00bc.51a9f534a4b0aba1.woff2",
-      "bytes": 43436,
-      "sha256": "51a9f534a4b0aba11c02bf4eed4e4333c9e37e96016edc7696ca5e5dd6f56cb6"
-    },
-    {
-      "path": "web/fonts/kr-00bd.88b006f273142c62.woff2",
-      "bytes": 67004,
-      "sha256": "88b006f273142c624e778c9767a5463ceda4bd54f037589b64d07219d1ffc6aa"
-    },
-    {
-      "path": "web/fonts/kr-00be.1d536277f1bae20e.woff2",
-      "bytes": 57780,
-      "sha256": "1d536277f1bae20ed62bcdaddd41c54703de2cd3cdfcffb02e768453eedd4800"
-    },
-    {
-      "path": "web/fonts/kr-00bf.6303b46ac579820e.woff2",
-      "bytes": 71124,
-      "sha256": "6303b46ac579820ec580e25a5b65fb1bf8a35cf8780faac232f66ff218401e9d"
-    },
-    {
-      "path": "web/fonts/kr-00c0.fd96bf48c245b6ff.woff2",
-      "bytes": 67616,
-      "sha256": "fd96bf48c245b6fffd17d3715560dd6a9f728ff12d46802f386c41dcb406a81e"
-    },
-    {
-      "path": "web/fonts/kr-00c1.437db9d35eb90153.woff2",
-      "bytes": 51020,
-      "sha256": "437db9d35eb901539bb8026869c5b1e899eefd2b724c8edd32b86cad5f5675e1"
-    },
-    {
-      "path": "web/fonts/kr-00c2.4ac859c97ab80558.woff2",
-      "bytes": 53684,
-      "sha256": "4ac859c97ab80558ddb7d5e811a003995cbfc02870e401e7d05aea8f365a9357"
-    },
-    {
-      "path": "web/fonts/kr-00c3.6ad972af94594cd8.woff2",
-      "bytes": 56716,
-      "sha256": "6ad972af94594cd85fbd60718b3360440fe80d3e7b8e40db8045b490e1ac2cd6"
-    },
-    {
-      "path": "web/fonts/kr-00c4.1af9c03080ad37f8.woff2",
-      "bytes": 66896,
-      "sha256": "1af9c03080ad37f8f8f5bb448ea7ea9c7fcc4dcbddb4fcc279e6d7478e9aee98"
-    },
-    {
-      "path": "web/fonts/kr-00c5.0d64675409cd9433.woff2",
-      "bytes": 46068,
-      "sha256": "0d64675409cd943361b846d70e2826340a616779515778e47b15f3bd57593445"
-    },
-    {
-      "path": "web/fonts/kr-00c6.ec000be582fbda12.woff2",
-      "bytes": 53720,
-      "sha256": "ec000be582fbda12d4f9c9ac83984d6b3a617f34a6baa275a63f274a39c8bed0"
-    },
-    {
-      "path": "web/fonts/kr-00c7.aa7a1e3372b87425.woff2",
-      "bytes": 49608,
-      "sha256": "aa7a1e3372b874256d566722589caebb280e2e039f569598a6be7d2f95fa9e15"
-    },
-    {
-      "path": "web/fonts/kr-00c8.002d83e59814a674.woff2",
-      "bytes": 57616,
-      "sha256": "002d83e59814a674623740367f192ece33ba81f3cf606de0199f28f8dfa085ff"
-    },
-    {
-      "path": "web/fonts/kr-00c9.9f1b833e2d1eaaa0.woff2",
-      "bytes": 60088,
-      "sha256": "9f1b833e2d1eaaa048d35435277a17bb0cb59a00eb77df008550644a764e7897"
-    },
-    {
-      "path": "web/fonts/kr-00ca.716a42fb73a40e7d.woff2",
-      "bytes": 65124,
-      "sha256": "716a42fb73a40e7dd1b981ab42695630595b342a5644acdca5043cfeff0d3e2a"
-    },
-    {
-      "path": "web/fonts/kr-00cb.f99f041ad48781a5.woff2",
-      "bytes": 67944,
-      "sha256": "f99f041ad48781a5bbbd92d3485b3a22074fec2f24985114feeab052a5fe9736"
-    },
-    {
-      "path": "web/fonts/kr-00cc.07ae42462ed17d9b.woff2",
-      "bytes": 56680,
-      "sha256": "07ae42462ed17d9b2f7354f70988a4a23ff14f64a1bdec5bcc245901f9056b06"
-    },
-    {
-      "path": "web/fonts/kr-00cd.0b2100b5352239a6.woff2",
-      "bytes": 68680,
-      "sha256": "0b2100b5352239a6ffbd3a5b006c12e817c91b2b87cbbe5f985ef09f751a4794"
-    },
-    {
-      "path": "web/fonts/kr-00ce.693c4c5596b29739.woff2",
-      "bytes": 59836,
-      "sha256": "693c4c5596b297394a8c465ec1f58c6384be92901f0b796db48740f44159e5f4"
-    },
-    {
-      "path": "web/fonts/kr-00cf.2311d69764505ce4.woff2",
-      "bytes": 57256,
-      "sha256": "2311d69764505ce4c168ae0cb1dd5a9f29841ddead90c9ec542f00470cf48458"
-    },
-    {
-      "path": "web/fonts/kr-00d0.04d7367eec1a7d9a.woff2",
-      "bytes": 60880,
-      "sha256": "04d7367eec1a7d9ad08a9d8f13c447ff5f24ea072905ac75b6ef518bc0f2b025"
-    },
-    {
-      "path": "web/fonts/kr-00d1.07fde285530e6070.woff2",
-      "bytes": 61020,
-      "sha256": "07fde285530e60709a6634cb0cd95075dc7b0204696010dc44336339e096c9f4"
-    },
-    {
-      "path": "web/fonts/kr-00d2.4d10c5c0fe87c653.woff2",
-      "bytes": 60172,
-      "sha256": "4d10c5c0fe87c65336eecfc3a09ca3a41017998f941d1eba9e3e6720a5a4c323"
-    },
-    {
-      "path": "web/fonts/kr-00d3.b3378ea574428f83.woff2",
-      "bytes": 52088,
-      "sha256": "b3378ea574428f83a79924f17fce3bb38965d4efbb0d85ad3ca8fe205cc97584"
-    },
-    {
-      "path": "web/fonts/kr-00d4.af50495f6bbf1664.woff2",
-      "bytes": 65436,
-      "sha256": "af50495f6bbf1664d04f12c76b96e3d8641f07eacafb11b7f825bd4b0440380c"
-    },
-    {
-      "path": "web/fonts/kr-00d5.ce4ef9bc40eb192a.woff2",
-      "bytes": 61396,
-      "sha256": "ce4ef9bc40eb192ac279bfd56265b791a0d2471b9ce5f19a41f8b1b253cb1e62"
-    },
-    {
-      "path": "web/fonts/kr-00d6.f2fc162cce96876f.woff2",
-      "bytes": 63460,
-      "sha256": "f2fc162cce96876f0facb9e3780c2133f4dd56316e0fd84f99bd8221c1cd9bb4"
-    },
-    {
-      "path": "web/fonts/kr-00d7.61c0252fabbce816.woff2",
-      "bytes": 84524,
-      "sha256": "61c0252fabbce816f873dc1f1d6055f642d22d69b0e3564d39044cfef895055c"
-    },
-    {
-      "path": "web/fonts/kr-00f9.24c219c11a5adbe8.woff2",
-      "bytes": 119708,
-      "sha256": "24c219c11a5adbe89a3345b2807d2f03457b29af5f79e1497906065b9a5ed7a6"
-    },
-    {
-      "path": "web/fonts/kr-00fa.c159ef7916267655.woff2",
-      "bytes": 36912,
-      "sha256": "c159ef7916267655584e3f10ec7a6f8bae27ac97e02c0d8f79a266c7a11ad3ca"
-    },
-    {
-      "path": "web/fonts/kr-00fb.00edc9a2e61a23c8.woff2",
-      "bytes": 2792,
-      "sha256": "00edc9a2e61a23c8a2a50b202f6e0691d7ec019c51e7e03823308c0b046acbd0"
-    },
-    {
-      "path": "web/fonts/kr-00fe.81915ef8fb6024d9.woff2",
-      "bytes": 7616,
-      "sha256": "81915ef8fb6024d9ad783b3a6ec2881dc58f83fac88305098e44a761642094fe"
-    },
-    {
-      "path": "web/fonts/kr-00ff.66a7aea468a65673.woff2",
-      "bytes": 99572,
-      "sha256": "66a7aea468a6567382c08191371c2b55941206846ef6b8557065fe690ab56e65"
-    },
-    {
-      "path": "web/fonts/kr-01f1.5c936a50bda7ee13.woff2",
-      "bytes": 27024,
-      "sha256": "5c936a50bda7ee13745b9dc2fd34c2bc568ca9eede5f8064bdfff4e213d93780"
-    },
-    {
-      "path": "web/fonts/kr-01f2.e4f5ebc4d1e503dc.woff2",
-      "bytes": 20692,
-      "sha256": "e4f5ebc4d1e503dcf54902f9f7e7fb8c900ca8c113de47b1c9c84dbe08d95942"
-    },
-    {
-      "path": "web/fonts/kr-0205.0e66c1f6cb27aae7.woff2",
-      "bytes": 2456,
-      "sha256": "0e66c1f6cb27aae751d2258c319d20be7cc9b374060bafa7ed1d4fecbcbb8cbf"
-    },
-    {
-      "path": "web/fonts/kr-0206.9f7168ca4e691452.woff2",
-      "bytes": 1956,
-      "sha256": "9f7168ca4e69145286cb10ba44868d103111a77660c96029c8dc0e79f7b83b3b"
-    },
-    {
-      "path": "web/fonts/kr-0209.e42286e9fd4dca4b.woff2",
-      "bytes": 2008,
-      "sha256": "e42286e9fd4dca4b837ec15ec53f6fa38d1bbe9cb775fd86be329dc6c8fbd619"
-    },
-    {
-      "path": "web/fonts/kr-0224.6e4f634e91588537.woff2",
-      "bytes": 3256,
-      "sha256": "6e4f634e9158853790bfb9b6421b985b9d086dbd09df837ae954fec116d55e18"
-    },
-    {
-      "path": "web/fonts/kr-0229.4eef6af458cf8ac1.woff2",
-      "bytes": 2560,
-      "sha256": "4eef6af458cf8ac1f651d813d61f19ac7c009bc514dccacf83da5274aaa6c406"
-    },
-    {
-      "path": "web/fonts/kr-0248.8a5b917e8c66bf6f.woff2",
-      "bytes": 2200,
-      "sha256": "8a5b917e8c66bf6f62ec80d11d6d44426f176cd03a4f2cbc15d842c0b11eeed6"
-    },
-    {
-      "path": "web/fonts/kr-024a.c07c7d2235bfa9c3.woff2",
-      "bytes": 2880,
-      "sha256": "c07c7d2235bfa9c3ee19cbb33c273dbd1cffd9269212a8dc3df21ee9478da3cd"
-    },
-    {
-      "path": "web/fonts/kr-0250.a0dd34d31c0f897e.woff2",
-      "bytes": 2088,
-      "sha256": "a0dd34d31c0f897e4e77afd4dafac3749028a4b5bc73d34e6801f6f94fff4b63"
-    },
-    {
-      "path": "web/fonts/kr-0258.e9fdd3a03b21d128.woff2",
-      "bytes": 2460,
-      "sha256": "e9fdd3a03b21d1282ccc968afc660ec8071aa5bd1b9bd1d22d29c124db42c689"
-    },
-    {
-      "path": "web/fonts/kr-025a.3e47ac76618ff456.woff2",
-      "bytes": 2016,
-      "sha256": "3e47ac76618ff456c0f021cb9285ef7760c07ffc4077a2500194f4050ba5a736"
-    },
-    {
-      "path": "web/fonts/kr-0269.34b7f82a0cb936af.woff2",
-      "bytes": 2004,
-      "sha256": "34b7f82a0cb936af6540a62f2882fd950021946024e6ed096e083a917e57bb7c"
-    },
-    {
-      "path": "web/fonts/kr-0278.a242294534260498.woff2",
-      "bytes": 2344,
-      "sha256": "a242294534260498ad331816c61d5174d6558968c9c555b2f47e24490731a134"
-    },
-    {
-      "path": "web/fonts/kr-027f.ceb041ac580bff14.woff2",
-      "bytes": 2008,
-      "sha256": "ceb041ac580bff14b73b82b4d21b05f2a83950a8033e3952c7815bcc50f8b313"
-    },
-    {
-      "path": "web/fonts/kr-0284.7f2cb5b3dedf4081.woff2",
-      "bytes": 2420,
-      "sha256": "7f2cb5b3dedf40816ad79aca751cd6b4d23397b4ae82f209dbeb1ce08d06fff0"
-    },
-    {
-      "path": "web/fonts/kr-028e.ba82b3bb98b50bda.woff2",
-      "bytes": 2016,
-      "sha256": "ba82b3bb98b50bda05dbe535b578fdf0bd858b30326e6bad0d80653b01f72fba"
-    },
-    {
-      "path": "web/fonts/kr-0291.aef1714625ebc420.woff2",
-      "bytes": 2192,
-      "sha256": "aef1714625ebc420c53092e564b24d86ddc53d734650a3b69fd3ce9907717424"
-    },
-    {
-      "path": "web/fonts/kr-0296.62df79901e2e4740.woff2",
-      "bytes": 2128,
-      "sha256": "62df79901e2e4740b3bfa9348fcd29c2f7e6677b2d937ee474bed25fd647083d"
-    },
-    {
-      "path": "web/fonts/kr-0298.565ed4c1a3880a3b.woff2",
-      "bytes": 2260,
-      "sha256": "565ed4c1a3880a3b515933ddead265992100696b124f9954072a1a6c31cc79aa"
-    },
-    {
-      "path": "web/fonts/kr-02d5.47a157bc1d4751bd.woff2",
-      "bytes": 1896,
-      "sha256": "47a157bc1d4751bd03bdc2ded7a66acc1061d240e8bb95661cb31554c7073041"
-    },
-    {
-      "path": "web/fonts/kr-02e5.44d94d576b9d4ec9.woff2",
-      "bytes": 2232,
-      "sha256": "44d94d576b9d4ec91e5b93d722ed2daa4230350538b7e8292e7e612fff5c58c7"
-    },
-    {
-      "path": "web/fonts/kr-02f8.d60841fbbebc0e1d.woff2",
-      "bytes": 7648,
-      "sha256": "d60841fbbebc0e1d896bd3d418f4e8a24b44f8344f649a373bca2ee896b45051"
-    },
-    {
-      "path": "web/fonts/kr-02f9.31e6b5e9cc8f1963.woff2",
-      "bytes": 5140,
-      "sha256": "31e6b5e9cc8f1963408bcd5834d6a84af4f0e4a446d3a3e19605292524a9dbaf"
     },
     {
       "path": "web/graphics/act6-ending_final_land.b95e2b4d546693f5.webp",
@@ -4700,94 +3670,9 @@
       "sha256": "489f733634454986a5f4cd94468e7b7393a18508ee1e02e1ce0cad77ab8b324f"
     },
     {
-      "path": "web/styles/game-src-act-endings.9f0fb63251dea0e6.css",
-      "bytes": 4204,
-      "sha256": "9f0fb63251dea0e645ed7a9edcdf9c97938f93431b3398c279569402dc12b580"
-    },
-    {
-      "path": "web/styles/game-src-act3-void.fff422e530bb3189.css",
-      "bytes": 2425,
-      "sha256": "fff422e530bb3189d0326057a19cda232ddf55e8de5206d9c631248bc4ec6aa5"
-    },
-    {
-      "path": "web/styles/game-src-clear-report.bfdce1b8a64e3c97.css",
-      "bytes": 6801,
-      "sha256": "bfdce1b8a64e3c9779018ca77f0aed4c4f5efb8a74f2b388548286e0d612de10"
-    },
-    {
-      "path": "web/styles/game-src-controls.d744fc2f4f969945.css",
-      "bytes": 36820,
-      "sha256": "d744fc2f4f969945a98a444104d14fdf40ac770809b42933584aa6ea46ca5c54"
-    },
-    {
-      "path": "web/styles/game-src-equipment.4afab98152d23b1e.css",
-      "bytes": 17062,
-      "sha256": "4afab98152d23b1e839d191e86874345e484babc023783bb00313102a8b132d5"
-    },
-    {
-      "path": "web/styles/game-src-fonts.43855b81e6a81ba4.css",
-      "bytes": 111673,
-      "sha256": "43855b81e6a81ba459f0455482a6e5e017202d7605d89cd94f0c22e7506b857d"
-    },
-    {
-      "path": "web/styles/game-src-game-interface.8e874fb927d818a7.css",
-      "bytes": 8074,
-      "sha256": "8e874fb927d818a7682d615bf674f7133633b6191ed4f1bec2f72b015a20b079"
-    },
-    {
-      "path": "web/styles/game-src-guide.869baa784cb9ba70.css",
-      "bytes": 3138,
-      "sha256": "869baa784cb9ba70357a384dc3bffcd5618e948e3178fff5c978291e4046ada6"
-    },
-    {
-      "path": "web/styles/game-src-hud.52581f3f9b27a561.css",
-      "bytes": 24199,
-      "sha256": "52581f3f9b27a561ddb720f154832bba60391bebcb6f298874719eab50339f19"
-    },
-    {
-      "path": "web/styles/game-src-journey.3cc5d695abc70057.css",
-      "bytes": 33393,
-      "sha256": "3cc5d695abc7005735dc632a4ab83a6dfe2156b090d55a5fbb53d29422056165"
-    },
-    {
-      "path": "web/styles/game-src-presentation.8d0dec87e1d85ac1.css",
-      "bytes": 23107,
-      "sha256": "8d0dec87e1d85ac16b8b70e9bbdad0f48f8f1083423b0356619a542ac046f53f"
-    },
-    {
-      "path": "web/styles/game-src-skill-icons.c041660a380bc346.css",
-      "bytes": 5289,
-      "sha256": "c041660a380bc346388d4ad03c821bfc84cef798e06ada85fb2fe20c3767980d"
-    },
-    {
-      "path": "web/styles/game-src-skill-presentation.9115388e87864ef4.css",
-      "bytes": 18791,
-      "sha256": "9115388e87864ef405ecd50959b9678f3f307c7668463e359ce4eb8f595518df"
-    },
-    {
-      "path": "web/styles/game-src-title.6feb904b14f9e87d.css",
-      "bytes": 10448,
-      "sha256": "6feb904b14f9e87da63948bb7423b94328abe16e21c7e2b56fc106383a61815a"
-    },
-    {
-      "path": "web/styles/game-src-training.2c1e01e835c1bc35.css",
-      "bytes": 9655,
-      "sha256": "2c1e01e835c1bc3567d0fcb4da5541edb35732211178f7ba1fc40ae54b663b22"
-    },
-    {
-      "path": "web/styles/game-src-unit-info.082de9b7c479495a.css",
-      "bytes": 4350,
-      "sha256": "082de9b7c479495a5268675134329e3c01d56c4b5125fc299554556bd99522c4"
-    },
-    {
-      "path": "web/styles/game-src-ux-polish.3d89764783c63e4e.css",
-      "bytes": 10117,
-      "sha256": "3d89764783c63e4e973a4cce41941f2107220b761e3ac55d1cb35a134c0adc35"
-    },
-    {
-      "path": "web/styles/game-vendor-style.7793a1c24f08e38d.css",
-      "bytes": 46815,
-      "sha256": "7793a1c24f08e38db10d0bb0a5b9dd824b180bf0d555d7d1d996a994941a40bc"
+      "path": "web/styles/workshop.a92cfc65d977aa23.css",
+      "bytes": 12270,
+      "sha256": "a92cfc65d977aa23659d1d3cdf67a2fbb915a3ea75a83360482747aa894af732"
     },
     {
       "path": "web/styles/game-vendor-ui-arcfall-layout.5dfc699852420d32.css",
@@ -4795,12 +3680,1137 @@
       "sha256": "5dfc699852420d32e6af4394337b9b929f6868cbd6fa835bae0950f93aac775b"
     },
     {
-      "path": "web/styles/workshop.a92cfc65d977aa23.css",
-      "bytes": 12270,
-      "sha256": "a92cfc65d977aa23659d1d3cdf67a2fbb915a3ea75a83360482747aa894af732"
+      "path": "web/styles/game-vendor-style.7793a1c24f08e38d.css",
+      "bytes": 46815,
+      "sha256": "7793a1c24f08e38db10d0bb0a5b9dd824b180bf0d555d7d1d996a994941a40bc"
+    },
+    {
+      "path": "web/styles/game-src-hud.52581f3f9b27a561.css",
+      "bytes": 24199,
+      "sha256": "52581f3f9b27a561ddb720f154832bba60391bebcb6f298874719eab50339f19"
+    },
+    {
+      "path": "web/styles/game-src-presentation.2c9c5d9014c8dcae.css",
+      "bytes": 21662,
+      "sha256": "2c9c5d9014c8dcaef2474092d8d76c361149cc93d6e63f9f2abf214d31a5c781"
+    },
+    {
+      "path": "web/styles/game-src-controls.d744fc2f4f969945.css",
+      "bytes": 36820,
+      "sha256": "d744fc2f4f969945a98a444104d14fdf40ac770809b42933584aa6ea46ca5c54"
+    },
+    {
+      "path": "web/styles/game-src-unit-info.082de9b7c479495a.css",
+      "bytes": 4350,
+      "sha256": "082de9b7c479495a5268675134329e3c01d56c4b5125fc299554556bd99522c4"
+    },
+    {
+      "path": "web/styles/game-src-training.2c1e01e835c1bc35.css",
+      "bytes": 9655,
+      "sha256": "2c1e01e835c1bc3567d0fcb4da5541edb35732211178f7ba1fc40ae54b663b22"
+    },
+    {
+      "path": "web/styles/game-src-guide.abf827374d2391c6.css",
+      "bytes": 1234,
+      "sha256": "abf827374d2391c6a8a0fdd3f5b34f1c74ed82bfffc9e3e11a6b860e41684dc6"
+    },
+    {
+      "path": "web/styles/game-src-skill-presentation.9115388e87864ef4.css",
+      "bytes": 18791,
+      "sha256": "9115388e87864ef405ecd50959b9678f3f307c7668463e359ce4eb8f595518df"
+    },
+    {
+      "path": "web/styles/game-src-journey.3cc5d695abc70057.css",
+      "bytes": 33393,
+      "sha256": "3cc5d695abc7005735dc632a4ab83a6dfe2156b090d55a5fbb53d29422056165"
+    },
+    {
+      "path": "web/styles/game-src-title.6feb904b14f9e87d.css",
+      "bytes": 10448,
+      "sha256": "6feb904b14f9e87da63948bb7423b94328abe16e21c7e2b56fc106383a61815a"
+    },
+    {
+      "path": "web/fonts/kr-0000.727adcd3562716eb.woff2",
+      "bytes": 80444,
+      "sha256": "727adcd3562716eb09bcdd09a54f4e2293ea38a5671964a0b6f11cb62431b81c"
+    },
+    {
+      "path": "web/fonts/kr-0001.4186f1ded9316a3b.woff2",
+      "bytes": 7852,
+      "sha256": "4186f1ded9316a3bdeb877ca0184762adac023568b61551c7b63445a8e2b5062"
+    },
+    {
+      "path": "web/fonts/kr-0002.6acbe1f6384673da.woff2",
+      "bytes": 3432,
+      "sha256": "6acbe1f6384673da5ae9717c95460b504b90b78b00bccf61a626a4e127ea4766"
+    },
+    {
+      "path": "web/fonts/kr-0003.cc5180176b567ac0.woff2",
+      "bytes": 11748,
+      "sha256": "cc5180176b567ac07d524dfaf9ae3774d2f1a62719c81df37c74b4100d4c5404"
+    },
+    {
+      "path": "web/fonts/kr-0004.90a986c2127b548a.woff2",
+      "bytes": 14220,
+      "sha256": "90a986c2127b548ada23c177d2b45136e773d5442815563441a305e5d34b2013"
+    },
+    {
+      "path": "web/fonts/kr-0011.2b8f61ec5e8e0885.woff2",
+      "bytes": 382628,
+      "sha256": "2b8f61ec5e8e08854e33f8c3e3c02d54bf6850e9b7d28032ac81706cc8f89455"
+    },
+    {
+      "path": "web/fonts/kr-001e.3954ae17038a024e.woff2",
+      "bytes": 10356,
+      "sha256": "3954ae17038a024eb488503ff71a63a839eee3e2d0335194977ee6c66a8b3c35"
+    },
+    {
+      "path": "web/fonts/kr-0020.1a9188e575bacb1f.woff2",
+      "bytes": 9060,
+      "sha256": "1a9188e575bacb1fe946e71bcf3434d8baa94e4d133f10c78c96496e986db41a"
+    },
+    {
+      "path": "web/fonts/kr-0021.43db421874798ce5.woff2",
+      "bytes": 10652,
+      "sha256": "43db421874798ce5d52f9696daad7ccf27f7becdc52dd997c308022dfcded1af"
+    },
+    {
+      "path": "web/fonts/kr-0022.db6ceb3ce9381c3b.woff2",
+      "bytes": 8396,
+      "sha256": "db6ceb3ce9381c3b6a1ce029fc960692950622d77914d84d07654d314b93fc59"
+    },
+    {
+      "path": "web/fonts/kr-0023.97db4d68696a684e.woff2",
+      "bytes": 4048,
+      "sha256": "97db4d68696a684e2bb4ebfede144564f0b23f72629b50ed31153c5773a6decb"
+    },
+    {
+      "path": "web/fonts/kr-0024.e71cfd7ad572f7a7.woff2",
+      "bytes": 24392,
+      "sha256": "e71cfd7ad572f7a7e8e717b93fd4861cf97411fd9ae5f5c5e02a18fda625dc2a"
+    },
+    {
+      "path": "web/fonts/kr-0025.c0164ff02ba7ff36.woff2",
+      "bytes": 4772,
+      "sha256": "c0164ff02ba7ff36e1d5cfbff2a12366fab2093b9ae2ea94131a2ee2866be814"
+    },
+    {
+      "path": "web/fonts/kr-0026.e819b9d941ede566.woff2",
+      "bytes": 10424,
+      "sha256": "e819b9d941ede5663786726560e8c0cf6fa3ae491d69153c3a6c01ca0a19c77d"
+    },
+    {
+      "path": "web/fonts/kr-0027.3a2339d80d96ebc8.woff2",
+      "bytes": 6200,
+      "sha256": "3a2339d80d96ebc8cbbf261eb0a838a26c9c617993086a1aceddc32f55a630d4"
+    },
+    {
+      "path": "web/fonts/kr-0029.e7112b7385a1b9f8.woff2",
+      "bytes": 2324,
+      "sha256": "e7112b7385a1b9f86138339d36b707c7534edcfb13c69cd371b93a5ad1da6eab"
+    },
+    {
+      "path": "web/fonts/kr-002b.a91085c3d8481fc8.woff2",
+      "bytes": 1860,
+      "sha256": "a91085c3d8481fc86ae50f171e583194c4ec0921699f45606bf9904ce846409f"
+    },
+    {
+      "path": "web/fonts/kr-002e.6c69d4b64caff058.woff2",
+      "bytes": 29644,
+      "sha256": "6c69d4b64caff058a3934dbbaeee4236a769edb0758ad814f65791f3b954e5bc"
+    },
+    {
+      "path": "web/fonts/kr-002f.8279458212867ee4.woff2",
+      "bytes": 54204,
+      "sha256": "8279458212867ee427c3e73d78a7f56399d383d11f0ee103b83e541ec9578f2e"
+    },
+    {
+      "path": "web/fonts/kr-0030.823a320822bf49c9.woff2",
+      "bytes": 207944,
+      "sha256": "823a320822bf49c905822432c2698e969a63cb26b7cfade850c8ad9bfc17544c"
+    },
+    {
+      "path": "web/fonts/kr-0031.720da801a5db4caf.woff2",
+      "bytes": 57580,
+      "sha256": "720da801a5db4cafa14345138c783bc0021c30e23d0fd00011be419d24fc127c"
+    },
+    {
+      "path": "web/fonts/kr-0032.461fa64dc9fb3883.woff2",
+      "bytes": 57412,
+      "sha256": "461fa64dc9fb388385bf97ff80062f5cdce13b76fba05ecdea92d4b3197b603e"
+    },
+    {
+      "path": "web/fonts/kr-0033.3b21aa6b1f909a02.woff2",
+      "bytes": 115512,
+      "sha256": "3b21aa6b1f909a0239cc2e481cd0d63c09cf9a6fbb4849779032721d1318a919"
+    },
+    {
+      "path": "web/fonts/kr-0034.f7d38cbc4788381a.woff2",
+      "bytes": 3796,
+      "sha256": "f7d38cbc4788381aeb158cea45ed65ec11b502e31e1c6db939ee894983f18fa4"
+    },
+    {
+      "path": "web/fonts/kr-0035.50f1f1a03d8450a8.woff2",
+      "bytes": 3884,
+      "sha256": "50f1f1a03d8450a8f882324e6432e350f60a1457cc2b625085778fbddf491e06"
+    },
+    {
+      "path": "web/fonts/kr-0036.fb5e2bea63b7c3f7.woff2",
+      "bytes": 4564,
+      "sha256": "fb5e2bea63b7c3f7aec4ef33886de4d128c386d88f28b089f62348b0a268e8f8"
+    },
+    {
+      "path": "web/fonts/kr-0037.3ada96ae6dc59633.woff2",
+      "bytes": 4848,
+      "sha256": "3ada96ae6dc59633cc3d9289eaddf8860e49b09bee49fb84a92a044abe545a4b"
+    },
+    {
+      "path": "web/fonts/kr-0038.7a0aaddca50cb250.woff2",
+      "bytes": 5488,
+      "sha256": "7a0aaddca50cb250499c81ed52727ca670dc0c2a04a53c7f4f264ce813e2cf65"
+    },
+    {
+      "path": "web/fonts/kr-0039.7c5a556f94e0d207.woff2",
+      "bytes": 5376,
+      "sha256": "7c5a556f94e0d2074a42e9972edf3c62c13a4b0429487341fa0c335108200a31"
+    },
+    {
+      "path": "web/fonts/kr-003a.664acc6af33256b8.woff2",
+      "bytes": 3636,
+      "sha256": "664acc6af33256b852ff2f1bd778c25b95c1b4264ef8e0089ec5360b631514b3"
+    },
+    {
+      "path": "web/fonts/kr-003b.045af2faf0f36d18.woff2",
+      "bytes": 4748,
+      "sha256": "045af2faf0f36d183e50e7ecb97905f67566edf57518a2d76c878c815ef544c4"
+    },
+    {
+      "path": "web/fonts/kr-003c.a339737fc2c68124.woff2",
+      "bytes": 5452,
+      "sha256": "a339737fc2c681247cf8b0975b5e71580f7dff729a7510ef5da3047a8bb3813b"
+    },
+    {
+      "path": "web/fonts/kr-003d.f14a772919bccdd7.woff2",
+      "bytes": 4684,
+      "sha256": "f14a772919bccdd7f5af3e88b200b3f8eb719fb4f62b29d49d1024c154c3d223"
+    },
+    {
+      "path": "web/fonts/kr-003e.99e014ff8699a90c.woff2",
+      "bytes": 3712,
+      "sha256": "99e014ff8699a90c7061a15709b7100627e582c4870ffcb0f45e03fd185ce3fc"
+    },
+    {
+      "path": "web/fonts/kr-003f.93e3fc144469ac68.woff2",
+      "bytes": 2876,
+      "sha256": "93e3fc144469ac6880a9e19aacaba275528aa285872c36e0207ac1630e910696"
+    },
+    {
+      "path": "web/fonts/kr-0040.2fc09f432538f9e7.woff2",
+      "bytes": 4440,
+      "sha256": "2fc09f432538f9e7e3d192912fb8a337eafc7d3129a912c928ae2c5a3e6f6a71"
+    },
+    {
+      "path": "web/fonts/kr-0041.98522a54c41d2f57.woff2",
+      "bytes": 2932,
+      "sha256": "98522a54c41d2f57d67ca5a364a52155541deb831e33b1fb180fa189b0ce7d7a"
+    },
+    {
+      "path": "web/fonts/kr-0042.4172cc1076c7f644.woff2",
+      "bytes": 2528,
+      "sha256": "4172cc1076c7f644cb7c4e0d6a1ab029b104e831ba32ea881238b469633a8260"
+    },
+    {
+      "path": "web/fonts/kr-0043.8ea2e7ad93cae51b.woff2",
+      "bytes": 3744,
+      "sha256": "8ea2e7ad93cae51b67372e099f4ea6df64cda38fbe8b994381e8c4cd1e75fb0d"
+    },
+    {
+      "path": "web/fonts/kr-0044.92aca086da732b9b.woff2",
+      "bytes": 2308,
+      "sha256": "92aca086da732b9be0093e8f4df9a67e17f53675504d873aac3db246280345cc"
+    },
+    {
+      "path": "web/fonts/kr-0045.b908261d362462ef.woff2",
+      "bytes": 3324,
+      "sha256": "b908261d362462eff5cf3700c1e5ca146ece7d9aadf01095646aaff9ddbb0712"
+    },
+    {
+      "path": "web/fonts/kr-0046.70bd990780c07236.woff2",
+      "bytes": 4744,
+      "sha256": "70bd990780c07236e55f68cae1534818147d9fe64613c7ac00505c31a99ca3dd"
+    },
+    {
+      "path": "web/fonts/kr-0047.90b25d3b7518fed3.woff2",
+      "bytes": 3672,
+      "sha256": "90b25d3b7518fed3aa0c5589a3954f5a1e38a9f255250cfe3b65b2659ab6f5de"
+    },
+    {
+      "path": "web/fonts/kr-0048.0f9c3d1be125b63e.woff2",
+      "bytes": 4280,
+      "sha256": "0f9c3d1be125b63eb613bba389a24a4e89fd78e210e393ad285022f2a66b9749"
+    },
+    {
+      "path": "web/fonts/kr-0049.d37452305eb8cbd7.woff2",
+      "bytes": 4252,
+      "sha256": "d37452305eb8cbd7979ce9cc506e0e7976d81decd1a12c4a455b7e3e25e23f2b"
+    },
+    {
+      "path": "web/fonts/kr-004a.c99d65ffdfcc951f.woff2",
+      "bytes": 5624,
+      "sha256": "c99d65ffdfcc951fdeae41936ac8d07e0325c98d5e12a1aa7aa332da20f3734b"
+    },
+    {
+      "path": "web/fonts/kr-004b.f7f8063c7eaa3079.woff2",
+      "bytes": 3356,
+      "sha256": "f7f8063c7eaa3079e0148cb33e6384536b17bb9e3924cfe442b5a45856f6446b"
+    },
+    {
+      "path": "web/fonts/kr-004c.955fb62ff0b75e2c.woff2",
+      "bytes": 3216,
+      "sha256": "955fb62ff0b75e2cc9100274c2b25b7fc516d44d6a6231b57d644422aeee8477"
+    },
+    {
+      "path": "web/fonts/kr-004d.ee2b3da4ef22aaa5.woff2",
+      "bytes": 2496,
+      "sha256": "ee2b3da4ef22aaa5a6e8c361054bda45ca5650835b1b104301e9d0d812235875"
+    },
+    {
+      "path": "web/fonts/kr-004e.a1da357f063c48f8.woff2",
+      "bytes": 34488,
+      "sha256": "a1da357f063c48f884f7c96c560b87465afd0b0550c89c1c42a7138b7a33e493"
+    },
+    {
+      "path": "web/fonts/kr-004f.4ff8676f9f4f53f7.woff2",
+      "bytes": 40852,
+      "sha256": "4ff8676f9f4f53f73e5200bf55db0129a77e8be230ca3d5edce780edfd64702a"
+    },
+    {
+      "path": "web/fonts/kr-0050.9f6b88ef7437e3cd.woff2",
+      "bytes": 48512,
+      "sha256": "9f6b88ef7437e3cd8896b8f362020dccfdebefeeb3c2bd6bde4a11378ca84732"
+    },
+    {
+      "path": "web/fonts/kr-0051.2f68e692802060bb.woff2",
+      "bytes": 58084,
+      "sha256": "2f68e692802060bb5fe87a4c6e87862d573b935b5a3e47ec1cb4215d1aced921"
+    },
+    {
+      "path": "web/fonts/kr-0052.ee5e6ebd6e6c0ce8.woff2",
+      "bytes": 48084,
+      "sha256": "ee5e6ebd6e6c0ce81b5f30eb09b570f75cdb68558614c24611476c7ef4b8885c"
+    },
+    {
+      "path": "web/fonts/kr-0053.a08a65a9b567182a.woff2",
+      "bytes": 41588,
+      "sha256": "a08a65a9b567182a3084d7ab9c0aec640287d95354820a5ee14a0efc4b11269e"
+    },
+    {
+      "path": "web/fonts/kr-0054.ce2dd786aa072f6c.woff2",
+      "bytes": 33688,
+      "sha256": "ce2dd786aa072f6cfeda54d0dddc92abbe02ec73d1b56f6a6a6c70b46d04af4d"
+    },
+    {
+      "path": "web/fonts/kr-0055.3c1652d13825818f.woff2",
+      "bytes": 36580,
+      "sha256": "3c1652d13825818f01dfc345439d4932e6cfddc15b73736b29f6921898b507c1"
+    },
+    {
+      "path": "web/fonts/kr-0056.ee203da646637010.woff2",
+      "bytes": 43968,
+      "sha256": "ee203da646637010e809b90ed76965681180c2f242eeb48f7d3dc99300f91eb0"
+    },
+    {
+      "path": "web/fonts/kr-0057.8833b4e53e09835e.woff2",
+      "bytes": 34432,
+      "sha256": "8833b4e53e09835e4c5e4349735888d56791c6e1ae100c112fec193f6baa2366"
+    },
+    {
+      "path": "web/fonts/kr-0058.6066926b5f58b0e1.woff2",
+      "bytes": 51080,
+      "sha256": "6066926b5f58b0e1f3f125fe8b427ba9c02884107aa54693606a942255bb9942"
+    },
+    {
+      "path": "web/fonts/kr-0059.928419ce85628b70.woff2",
+      "bytes": 45196,
+      "sha256": "928419ce85628b70f82c5ad8ff6e626669a3462ba25f9ce23046bbbbca8fedd9"
+    },
+    {
+      "path": "web/fonts/kr-005a.be4a5fa9ab67dfc8.woff2",
+      "bytes": 46236,
+      "sha256": "be4a5fa9ab67dfc8b1c75ad7b621de8e2779c334e815bdcc1179a0c4218b4882"
+    },
+    {
+      "path": "web/fonts/kr-005b.862527dd524cb6de.woff2",
+      "bytes": 57560,
+      "sha256": "862527dd524cb6de88f2e8bcd7ee8a31f3197e275850524de65ad24840f114c0"
+    },
+    {
+      "path": "web/fonts/kr-005c.069278cb56f9f7a2.woff2",
+      "bytes": 35816,
+      "sha256": "069278cb56f9f7a2333308c4a319c5b03fc7a7c665c45940e83fdd02d00e3132"
+    },
+    {
+      "path": "web/fonts/kr-005d.37b49ec489778811.woff2",
+      "bytes": 41344,
+      "sha256": "37b49ec489778811bfbdc3ddc79f9c08698082a3d2e9b646909f1a8309101579"
+    },
+    {
+      "path": "web/fonts/kr-005e.543b8c8b00347a2c.woff2",
+      "bytes": 49644,
+      "sha256": "543b8c8b00347a2cde6604732c11be22cfa4879e2eb08fa4ce83f0cd6cf0943d"
+    },
+    {
+      "path": "web/fonts/kr-005f.28efe3fd86798bfe.woff2",
+      "bytes": 54912,
+      "sha256": "28efe3fd86798bfe8475ef1e7a5cf7ebca5a86b0973ddcef0a13cc49fa0b71c1"
+    },
+    {
+      "path": "web/fonts/kr-0060.d0a286d0ef5ad12e.woff2",
+      "bytes": 47324,
+      "sha256": "d0a286d0ef5ad12e313d56602d810e7c2fccfa2ab2e479758238e2eddc893b81"
+    },
+    {
+      "path": "web/fonts/kr-0061.800cb7fab4443393.woff2",
+      "bytes": 65696,
+      "sha256": "800cb7fab4443393fb4eea491e102d9742a14bf4825cb3e58594dcd6568b97d6"
+    },
+    {
+      "path": "web/fonts/kr-0062.1b52219ae2be711c.woff2",
+      "bytes": 45880,
+      "sha256": "1b52219ae2be711c6bed9a03b36c8761760b455de78c5ac21142ab96aa8dc9c9"
+    },
+    {
+      "path": "web/fonts/kr-0063.69a302343a9f7ad3.woff2",
+      "bytes": 38696,
+      "sha256": "69a302343a9f7ad3012220a329be4dac1b110a675c5f3bd83b5ab9098141f6e8"
+    },
+    {
+      "path": "web/fonts/kr-0064.e2a927d414cac8ba.woff2",
+      "bytes": 51460,
+      "sha256": "e2a927d414cac8baaaff70e9e2053ad41e0a5d6441a84ef48349220c27407059"
+    },
+    {
+      "path": "web/fonts/kr-0065.0da82ed1943f2a1f.woff2",
+      "bytes": 50812,
+      "sha256": "0da82ed1943f2a1ffc7632894a3bd78e5a5b3a67319de4e2c450096bc3e4b79c"
+    },
+    {
+      "path": "web/fonts/kr-0066.098778ae06dea410.woff2",
+      "bytes": 60448,
+      "sha256": "098778ae06dea410958697715f89de3fa2ef339be5ee0d37a2f19e2ca386dddd"
+    },
+    {
+      "path": "web/fonts/kr-0067.d87a4b608b0981e2.woff2",
+      "bytes": 39876,
+      "sha256": "d87a4b608b0981e20f415e3cfbba4ec33ca479c81625b7ee96a0905565e93906"
+    },
+    {
+      "path": "web/fonts/kr-0068.6b203b297cda861e.woff2",
+      "bytes": 37640,
+      "sha256": "6b203b297cda861e6a4898a6993630bb55780501ebff804f9daecf57ce916701"
+    },
+    {
+      "path": "web/fonts/kr-0069.b493fae8f55e6a31.woff2",
+      "bytes": 46324,
+      "sha256": "b493fae8f55e6a31ff283cd17dd237a6de61809ebc349170c8f99e13b95c505f"
+    },
+    {
+      "path": "web/fonts/kr-006a.94c86673a33aa251.woff2",
+      "bytes": 47692,
+      "sha256": "94c86673a33aa251ccd26accfc6b673f388aa62cf215bae95887308f7a727bf1"
+    },
+    {
+      "path": "web/fonts/kr-006b.359e4be9df0ea9b8.woff2",
+      "bytes": 49304,
+      "sha256": "359e4be9df0ea9b8312a8f0592e5df044a9f0ba0bf29a7bd769da46807d83f0d"
+    },
+    {
+      "path": "web/fonts/kr-006c.db85ca80a6c193ac.woff2",
+      "bytes": 44600,
+      "sha256": "db85ca80a6c193ac9faca312c3195c76a262fbe3a5ddf2e93345ab6e11905ce8"
+    },
+    {
+      "path": "web/fonts/kr-006d.207d66a22074b2cf.woff2",
+      "bytes": 54100,
+      "sha256": "207d66a22074b2cf3c2112ec35a3dc88549b6fa0e76c440a75d845382ae1d3cf"
+    },
+    {
+      "path": "web/fonts/kr-006e.3256ee4d11505ebc.woff2",
+      "bytes": 54052,
+      "sha256": "3256ee4d11505ebcc53ce3d250b5bb0b4c2abf7bd84849228d98e6f0e1a5fc19"
+    },
+    {
+      "path": "web/fonts/kr-006f.96de911eb53c2d23.woff2",
+      "bytes": 73608,
+      "sha256": "96de911eb53c2d236ccd03817ac826f62041b046d0bfc54a437dbc58342882d8"
+    },
+    {
+      "path": "web/fonts/kr-0070.75f2de25f858e14c.woff2",
+      "bytes": 52128,
+      "sha256": "75f2de25f858e14cdba63d3d69c4e889189d96b97390621e5ecb120eb4e10622"
+    },
+    {
+      "path": "web/fonts/kr-0071.e7d93a41ceb157fb.woff2",
+      "bytes": 54116,
+      "sha256": "e7d93a41ceb157fbf1b60238895e150ff2848bdebe06cc7e411dd764f78008bb"
+    },
+    {
+      "path": "web/fonts/kr-0072.5e29c97ee86012d2.woff2",
+      "bytes": 44280,
+      "sha256": "5e29c97ee86012d29f43efc456dce8baabc393dd34bf22405b095af85a4ea4f1"
+    },
+    {
+      "path": "web/fonts/kr-0073.13c649cde3454ec9.woff2",
+      "bytes": 48692,
+      "sha256": "13c649cde3454ec92d90d21098819b1ded16f1feabad70ccfc17ccf1adf0056b"
+    },
+    {
+      "path": "web/fonts/kr-0074.6c96c0345944eae2.woff2",
+      "bytes": 62192,
+      "sha256": "6c96c0345944eae2db368803699333b603abfdc78de1ada4a31e3431d1f598b8"
+    },
+    {
+      "path": "web/fonts/kr-0075.3867b828e5ee72f1.woff2",
+      "bytes": 44140,
+      "sha256": "3867b828e5ee72f1324cd22fe22cd52af6b435d920de3944fd63e9b1b5448819"
+    },
+    {
+      "path": "web/fonts/kr-0076.5e99da635f96fce6.woff2",
+      "bytes": 55312,
+      "sha256": "5e99da635f96fce67c7ce506e831b90b060599dcba0b5c2d23e0be9775dd976b"
+    },
+    {
+      "path": "web/fonts/kr-0077.9a2dbdcc2f939051.woff2",
+      "bytes": 42576,
+      "sha256": "9a2dbdcc2f93905152a40b7d077c0c5d0e832752ca7a6bf1ae77b3b8ac34eae2"
+    },
+    {
+      "path": "web/fonts/kr-0078.5ac876f4c3866d36.woff2",
+      "bytes": 35728,
+      "sha256": "5ac876f4c3866d3699856ce8da089dcb5826983cb54a4ab9c5a39e41359b15e0"
+    },
+    {
+      "path": "web/fonts/kr-0079.a90e38ba61b5f298.woff2",
+      "bytes": 43836,
+      "sha256": "a90e38ba61b5f2980893e178c8c101cc1c1477f6b08428b1a92f8a29303a340e"
+    },
+    {
+      "path": "web/fonts/kr-007a.dae90840f4f6327e.woff2",
+      "bytes": 55332,
+      "sha256": "dae90840f4f6327e3f97f8932ca58cedfeea7172096fde3cb415b26aafa7833d"
+    },
+    {
+      "path": "web/fonts/kr-007b.b4c3d5b5661278d5.woff2",
+      "bytes": 44100,
+      "sha256": "b4c3d5b5661278d5ae80bb322ffae3c9212ab3774d1ca290e29f64738602721e"
+    },
+    {
+      "path": "web/fonts/kr-007c.3aa6a9d7b77530e8.woff2",
+      "bytes": 46996,
+      "sha256": "3aa6a9d7b77530e803cafaba3350c1bb875ee45b753290a8159ddaa620abb274"
+    },
+    {
+      "path": "web/fonts/kr-007d.2aa8abd538f743e2.woff2",
+      "bytes": 59200,
+      "sha256": "2aa8abd538f743e2322b5d481436b3fdfdc7b28bed74b5d78201a55895d7543c"
+    },
+    {
+      "path": "web/fonts/kr-007e.64db5b062ef36c0f.woff2",
+      "bytes": 47896,
+      "sha256": "64db5b062ef36c0f773b75910a9526276d9c5423a399e9be9dc51e58144b972e"
+    },
+    {
+      "path": "web/fonts/kr-007f.6509851c568d169b.woff2",
+      "bytes": 47484,
+      "sha256": "6509851c568d169b590b9be8c2805cff346bd358187a3c019ab0d29851bef6cf"
+    },
+    {
+      "path": "web/fonts/kr-0080.ca3b9b3d848591ab.woff2",
+      "bytes": 42540,
+      "sha256": "ca3b9b3d848591abf677a835bf92c3ee01c5122a2ab2f2cbc8e197be75618457"
+    },
+    {
+      "path": "web/fonts/kr-0081.54fd1a504f332c76.woff2",
+      "bytes": 49336,
+      "sha256": "54fd1a504f332c76cf26ef2279ebc239aa15937a6df66f43d49a492d2ea69db9"
+    },
+    {
+      "path": "web/fonts/kr-0082.0d762076a6befaa5.woff2",
+      "bytes": 44956,
+      "sha256": "0d762076a6befaa572821def29b85e4ba5c7e0f331d4ac3544dac55bf7699782"
+    },
+    {
+      "path": "web/fonts/kr-0083.a679f54cf165c452.woff2",
+      "bytes": 35992,
+      "sha256": "a679f54cf165c452806422a0727f4bc491f83a94988edd054e7a991a95349f0e"
+    },
+    {
+      "path": "web/fonts/kr-0084.5825f0ba0bc74cca.woff2",
+      "bytes": 39768,
+      "sha256": "5825f0ba0bc74cca0658611d45bbd5a8dd83fa5874164ba647f2c902b8f5fc1a"
+    },
+    {
+      "path": "web/fonts/kr-0085.07b4a2e931de8f34.woff2",
+      "bytes": 51064,
+      "sha256": "07b4a2e931de8f3450e8b8341f9f73cb5744c5e52ee996fd408358f483005745"
+    },
+    {
+      "path": "web/fonts/kr-0086.5a9eccf2522afd15.woff2",
+      "bytes": 37816,
+      "sha256": "5a9eccf2522afd15942cbd185a49c5833c41786b85f3076147e64c25c91ab15b"
+    },
+    {
+      "path": "web/fonts/kr-0087.5954ac3bc833d031.woff2",
+      "bytes": 37892,
+      "sha256": "5954ac3bc833d0315e8263bafd8e0fb1fe1811913ba4cefd62d972ba2fa9bbf4"
+    },
+    {
+      "path": "web/fonts/kr-0088.6ca3983305b52a06.woff2",
+      "bytes": 39920,
+      "sha256": "6ca3983305b52a064e2b6d3710b030566927fb927ca7f73261ebbf3e17861eb9"
+    },
+    {
+      "path": "web/fonts/kr-0089.0121a6b825d19df9.woff2",
+      "bytes": 45656,
+      "sha256": "0121a6b825d19df96ed389816282c9121a690a4fd31d8fa59f249cab94b46d36"
+    },
+    {
+      "path": "web/fonts/kr-008a.e7c1fa27ad83426c.woff2",
+      "bytes": 48364,
+      "sha256": "e7c1fa27ad83426c5b4872287eec85ff2d4ff3037008a23992265b45ff65acd3"
+    },
+    {
+      "path": "web/fonts/kr-008b.315a7b18f23f8db8.woff2",
+      "bytes": 40248,
+      "sha256": "315a7b18f23f8db8e9a42ff213196ed67711cfd3ee684c01c1a297d2e9fe15f5"
+    },
+    {
+      "path": "web/fonts/kr-008c.e7773ebd66b7c5e2.woff2",
+      "bytes": 40980,
+      "sha256": "e7773ebd66b7c5e21ab9b0171d017cad513588427ae43b367638c4fb643220d0"
+    },
+    {
+      "path": "web/fonts/kr-008d.83f6dc32edadee46.woff2",
+      "bytes": 30264,
+      "sha256": "83f6dc32edadee468b40ea44c938725be307dfc80da275f323de8eefd0aef0c1"
+    },
+    {
+      "path": "web/fonts/kr-008e.3a33732268bcbf4d.woff2",
+      "bytes": 39656,
+      "sha256": "3a33732268bcbf4d9bcb9567b72c5d954a70d425bbea4411c68dc919e6ebe73e"
+    },
+    {
+      "path": "web/fonts/kr-008f.2f35d924d20f26f6.woff2",
+      "bytes": 41628,
+      "sha256": "2f35d924d20f26f60ef2e7d028c5ea444681057918d742d7cfe9022448dafddb"
+    },
+    {
+      "path": "web/fonts/kr-0090.4a2be155e2a8a60a.woff2",
+      "bytes": 55728,
+      "sha256": "4a2be155e2a8a60a943a449c3e08415abf00c9e2aa59f4b722386d517c224bd6"
+    },
+    {
+      "path": "web/fonts/kr-0091.a8dde9330d312dc0.woff2",
+      "bytes": 43388,
+      "sha256": "a8dde9330d312dc07d17550043873c8eb91dcd14530f02a1e443fe1c3bc9c48a"
+    },
+    {
+      "path": "web/fonts/kr-0092.56ac03459e07b00b.woff2",
+      "bytes": 33364,
+      "sha256": "56ac03459e07b00b323331c8a9d0f1f333d53c913ff3efac09c9a9f145a49ce9"
+    },
+    {
+      "path": "web/fonts/kr-0093.0355bbbbcbdeb16b.woff2",
+      "bytes": 44784,
+      "sha256": "0355bbbbcbdeb16bd16c59ee0a50a67c6a8f2d7fc66e0d8cce8b1b73e8afe0a6"
+    },
+    {
+      "path": "web/fonts/kr-0094.82aed203895f472d.woff2",
+      "bytes": 28512,
+      "sha256": "82aed203895f472d77aee401fb31b7b26ecd64bbae84762cc831fc7281e9f4cc"
+    },
+    {
+      "path": "web/fonts/kr-0095.dee3692fd6ee03cf.woff2",
+      "bytes": 21756,
+      "sha256": "dee3692fd6ee03cf2047046e1b115238e1c5c5cb30fc5ccda1cc44df60872355"
+    },
+    {
+      "path": "web/fonts/kr-0096.4d5af04e597378de.woff2",
+      "bytes": 51264,
+      "sha256": "4d5af04e597378de9d5f6396f5b983726b1a153a5f13846c98e2a04dde76f097"
+    },
+    {
+      "path": "web/fonts/kr-0097.f177fe00b90ca0e9.woff2",
+      "bytes": 53388,
+      "sha256": "f177fe00b90ca0e94f7081e798419f289a099958f2f81348b25a94e4f5a79076"
+    },
+    {
+      "path": "web/fonts/kr-0098.ccb390d630c5e3a7.woff2",
+      "bytes": 46260,
+      "sha256": "ccb390d630c5e3a74bd1798a462dccfa6b73f952c1da9afc73df31b2b72e6546"
+    },
+    {
+      "path": "web/fonts/kr-0099.5c1f3a329149b5eb.woff2",
+      "bytes": 45792,
+      "sha256": "5c1f3a329149b5eb770c5c0aca3d873df1e86e1336210cac98c82f9322b84e2f"
+    },
+    {
+      "path": "web/fonts/kr-009a.9cb58da299b8e59e.woff2",
+      "bytes": 46444,
+      "sha256": "9cb58da299b8e59e2ec6feb54b2b230c1eb0a99427fb77fca5433e09e3661ec7"
+    },
+    {
+      "path": "web/fonts/kr-009b.ec96d22490efe5e3.woff2",
+      "bytes": 40180,
+      "sha256": "ec96d22490efe5e30aa5ca859c1f28145178470df578e8cd00a57a8c549d5c23"
+    },
+    {
+      "path": "web/fonts/kr-009c.e676c95c12fbf412.woff2",
+      "bytes": 25816,
+      "sha256": "e676c95c12fbf4120602ed5cac07c64bb66ca3702fe95818bebe4379441d1e31"
+    },
+    {
+      "path": "web/fonts/kr-009d.4ced6cc4b6a90406.woff2",
+      "bytes": 43460,
+      "sha256": "4ced6cc4b6a904068011cf00db430d5217b87379af42b9dd92b5266f1629d2e7"
+    },
+    {
+      "path": "web/fonts/kr-009e.996e165ecf2424d6.woff2",
+      "bytes": 48864,
+      "sha256": "996e165ecf2424d6e1cd2798c5beb8616d1b4d8625dc05978eeae04df4dc6279"
+    },
+    {
+      "path": "web/fonts/kr-009f.6dfc604ca1879dce.woff2",
+      "bytes": 35256,
+      "sha256": "6dfc604ca1879dce9da4c76c3bbbe6f3f0053fcf47ecd46c93350006efd45a1b"
+    },
+    {
+      "path": "web/fonts/kr-00a9.55f2f23f0bd0765e.woff2",
+      "bytes": 10768,
+      "sha256": "55f2f23f0bd0765e8ab38a400f3db6bfbf3acfb02485a2a130e670b507ef95bc"
+    },
+    {
+      "path": "web/fonts/hangul-common.f5cbeca6796a2f88.woff2",
+      "bytes": 549740,
+      "sha256": "f5cbeca6796a2f886e73f49951955619445e7554b062bd25308253d841de82c8"
+    },
+    {
+      "path": "web/fonts/kr-00ac.f0b2afd520453c68.woff2",
+      "bytes": 40772,
+      "sha256": "f0b2afd520453c68fc3e6bc9330d90f98fbb9ca3ca368452afe60c50d3975108"
+    },
+    {
+      "path": "web/fonts/kr-00ad.c2cf9bd89b50f641.woff2",
+      "bytes": 59096,
+      "sha256": "c2cf9bd89b50f641fae137ea65ac106a81285914603ce3c69729927ff3840c84"
+    },
+    {
+      "path": "web/fonts/kr-00ae.bac58dab139f3e35.woff2",
+      "bytes": 55368,
+      "sha256": "bac58dab139f3e359de2b25f137e52be0e9a08a36ea934c8f9d19ef247218089"
+    },
+    {
+      "path": "web/fonts/kr-00af.ce8267c6ffee62a6.woff2",
+      "bytes": 67600,
+      "sha256": "ce8267c6ffee62a6ad541513a637d39849e04336b9f8746542b121929c960649"
+    },
+    {
+      "path": "web/fonts/kr-00b0.237deb3991dcccfc.woff2",
+      "bytes": 56316,
+      "sha256": "237deb3991dcccfc569e2c7a04825431d62ef457c0c7d89f5f37d299f4b08b5e"
+    },
+    {
+      "path": "web/fonts/kr-00b1.33b42db3d093592d.woff2",
+      "bytes": 51732,
+      "sha256": "33b42db3d093592dede7bee2f23229f3f527474d389afbfb9c5dbcc060fef521"
+    },
+    {
+      "path": "web/fonts/kr-00b2.69de10cc7b597e30.woff2",
+      "bytes": 52652,
+      "sha256": "69de10cc7b597e30775a9d5cdb2b5b63bd305a784c1035f4f7c03d19c60c0234"
+    },
+    {
+      "path": "web/fonts/kr-00b3.7482ed2aa4e94a0b.woff2",
+      "bytes": 54432,
+      "sha256": "7482ed2aa4e94a0bc13db37a0e6428ba90e03844f2466cbf21b56a3fec340b03"
+    },
+    {
+      "path": "web/fonts/kr-00b4.ff44b9a26a7d150c.woff2",
+      "bytes": 61520,
+      "sha256": "ff44b9a26a7d150c56768b5fd95495eecfff3c1973680ec6b800e460d897200e"
+    },
+    {
+      "path": "web/fonts/kr-00b5.3963c5d68faeb16b.woff2",
+      "bytes": 55540,
+      "sha256": "3963c5d68faeb16bfcf0d11b856ab1d0b7f2e60ecd73440e0c9a90a2673d7824"
+    },
+    {
+      "path": "web/fonts/kr-00b6.1e7285d9277226b1.woff2",
+      "bytes": 72280,
+      "sha256": "1e7285d9277226b1247ba0800cd68f7d4671fd1e3a5f55a3f5877427a8a196ac"
+    },
+    {
+      "path": "web/fonts/kr-00b7.e9fc5c8231a45835.woff2",
+      "bytes": 58332,
+      "sha256": "e9fc5c8231a45835fc2a974bedf722c169e13f62277731b312cbe13fdc8d4ee6"
+    },
+    {
+      "path": "web/fonts/kr-00b8.2c34536921970c18.woff2",
+      "bytes": 59816,
+      "sha256": "2c34536921970c182f14c146510dc127fbe38cd9bea4ede3fbb9da8f103b9096"
+    },
+    {
+      "path": "web/fonts/kr-00b9.bafa90956b710c35.woff2",
+      "bytes": 62992,
+      "sha256": "bafa90956b710c3500b216e15101402f12b3220b79d755edb1602ab8dcd3c4a1"
+    },
+    {
+      "path": "web/fonts/kr-00ba.cd45b802f007809f.woff2",
+      "bytes": 58872,
+      "sha256": "cd45b802f007809ff9ef8a8dee8efb17697d54cfbc6f90b03271548f35b95846"
+    },
+    {
+      "path": "web/fonts/kr-00bb.569703293f4ca601.woff2",
+      "bytes": 60552,
+      "sha256": "569703293f4ca601fe650fc300ead093ca42ba01b4ff56fad72892bc6f2a7c35"
+    },
+    {
+      "path": "web/fonts/kr-00bc.51a9f534a4b0aba1.woff2",
+      "bytes": 43436,
+      "sha256": "51a9f534a4b0aba11c02bf4eed4e4333c9e37e96016edc7696ca5e5dd6f56cb6"
+    },
+    {
+      "path": "web/fonts/kr-00bd.88b006f273142c62.woff2",
+      "bytes": 67004,
+      "sha256": "88b006f273142c624e778c9767a5463ceda4bd54f037589b64d07219d1ffc6aa"
+    },
+    {
+      "path": "web/fonts/kr-00be.1d536277f1bae20e.woff2",
+      "bytes": 57780,
+      "sha256": "1d536277f1bae20ed62bcdaddd41c54703de2cd3cdfcffb02e768453eedd4800"
+    },
+    {
+      "path": "web/fonts/kr-00bf.6303b46ac579820e.woff2",
+      "bytes": 71124,
+      "sha256": "6303b46ac579820ec580e25a5b65fb1bf8a35cf8780faac232f66ff218401e9d"
+    },
+    {
+      "path": "web/fonts/kr-00c0.fd96bf48c245b6ff.woff2",
+      "bytes": 67616,
+      "sha256": "fd96bf48c245b6fffd17d3715560dd6a9f728ff12d46802f386c41dcb406a81e"
+    },
+    {
+      "path": "web/fonts/kr-00c1.437db9d35eb90153.woff2",
+      "bytes": 51020,
+      "sha256": "437db9d35eb901539bb8026869c5b1e899eefd2b724c8edd32b86cad5f5675e1"
+    },
+    {
+      "path": "web/fonts/kr-00c2.4ac859c97ab80558.woff2",
+      "bytes": 53684,
+      "sha256": "4ac859c97ab80558ddb7d5e811a003995cbfc02870e401e7d05aea8f365a9357"
+    },
+    {
+      "path": "web/fonts/kr-00c3.6ad972af94594cd8.woff2",
+      "bytes": 56716,
+      "sha256": "6ad972af94594cd85fbd60718b3360440fe80d3e7b8e40db8045b490e1ac2cd6"
+    },
+    {
+      "path": "web/fonts/kr-00c4.1af9c03080ad37f8.woff2",
+      "bytes": 66896,
+      "sha256": "1af9c03080ad37f8f8f5bb448ea7ea9c7fcc4dcbddb4fcc279e6d7478e9aee98"
+    },
+    {
+      "path": "web/fonts/kr-00c5.0d64675409cd9433.woff2",
+      "bytes": 46068,
+      "sha256": "0d64675409cd943361b846d70e2826340a616779515778e47b15f3bd57593445"
+    },
+    {
+      "path": "web/fonts/kr-00c6.ec000be582fbda12.woff2",
+      "bytes": 53720,
+      "sha256": "ec000be582fbda12d4f9c9ac83984d6b3a617f34a6baa275a63f274a39c8bed0"
+    },
+    {
+      "path": "web/fonts/kr-00c7.aa7a1e3372b87425.woff2",
+      "bytes": 49608,
+      "sha256": "aa7a1e3372b874256d566722589caebb280e2e039f569598a6be7d2f95fa9e15"
+    },
+    {
+      "path": "web/fonts/kr-00c8.002d83e59814a674.woff2",
+      "bytes": 57616,
+      "sha256": "002d83e59814a674623740367f192ece33ba81f3cf606de0199f28f8dfa085ff"
+    },
+    {
+      "path": "web/fonts/kr-00c9.9f1b833e2d1eaaa0.woff2",
+      "bytes": 60088,
+      "sha256": "9f1b833e2d1eaaa048d35435277a17bb0cb59a00eb77df008550644a764e7897"
+    },
+    {
+      "path": "web/fonts/kr-00ca.716a42fb73a40e7d.woff2",
+      "bytes": 65124,
+      "sha256": "716a42fb73a40e7dd1b981ab42695630595b342a5644acdca5043cfeff0d3e2a"
+    },
+    {
+      "path": "web/fonts/kr-00cb.f99f041ad48781a5.woff2",
+      "bytes": 67944,
+      "sha256": "f99f041ad48781a5bbbd92d3485b3a22074fec2f24985114feeab052a5fe9736"
+    },
+    {
+      "path": "web/fonts/kr-00cc.07ae42462ed17d9b.woff2",
+      "bytes": 56680,
+      "sha256": "07ae42462ed17d9b2f7354f70988a4a23ff14f64a1bdec5bcc245901f9056b06"
+    },
+    {
+      "path": "web/fonts/kr-00cd.0b2100b5352239a6.woff2",
+      "bytes": 68680,
+      "sha256": "0b2100b5352239a6ffbd3a5b006c12e817c91b2b87cbbe5f985ef09f751a4794"
+    },
+    {
+      "path": "web/fonts/kr-00ce.693c4c5596b29739.woff2",
+      "bytes": 59836,
+      "sha256": "693c4c5596b297394a8c465ec1f58c6384be92901f0b796db48740f44159e5f4"
+    },
+    {
+      "path": "web/fonts/kr-00cf.2311d69764505ce4.woff2",
+      "bytes": 57256,
+      "sha256": "2311d69764505ce4c168ae0cb1dd5a9f29841ddead90c9ec542f00470cf48458"
+    },
+    {
+      "path": "web/fonts/kr-00d0.04d7367eec1a7d9a.woff2",
+      "bytes": 60880,
+      "sha256": "04d7367eec1a7d9ad08a9d8f13c447ff5f24ea072905ac75b6ef518bc0f2b025"
+    },
+    {
+      "path": "web/fonts/kr-00d1.07fde285530e6070.woff2",
+      "bytes": 61020,
+      "sha256": "07fde285530e60709a6634cb0cd95075dc7b0204696010dc44336339e096c9f4"
+    },
+    {
+      "path": "web/fonts/kr-00d2.4d10c5c0fe87c653.woff2",
+      "bytes": 60172,
+      "sha256": "4d10c5c0fe87c65336eecfc3a09ca3a41017998f941d1eba9e3e6720a5a4c323"
+    },
+    {
+      "path": "web/fonts/kr-00d3.b3378ea574428f83.woff2",
+      "bytes": 52088,
+      "sha256": "b3378ea574428f83a79924f17fce3bb38965d4efbb0d85ad3ca8fe205cc97584"
+    },
+    {
+      "path": "web/fonts/kr-00d4.af50495f6bbf1664.woff2",
+      "bytes": 65436,
+      "sha256": "af50495f6bbf1664d04f12c76b96e3d8641f07eacafb11b7f825bd4b0440380c"
+    },
+    {
+      "path": "web/fonts/kr-00d5.ce4ef9bc40eb192a.woff2",
+      "bytes": 61396,
+      "sha256": "ce4ef9bc40eb192ac279bfd56265b791a0d2471b9ce5f19a41f8b1b253cb1e62"
+    },
+    {
+      "path": "web/fonts/kr-00d6.f2fc162cce96876f.woff2",
+      "bytes": 63460,
+      "sha256": "f2fc162cce96876f0facb9e3780c2133f4dd56316e0fd84f99bd8221c1cd9bb4"
+    },
+    {
+      "path": "web/fonts/kr-00d7.61c0252fabbce816.woff2",
+      "bytes": 84524,
+      "sha256": "61c0252fabbce816f873dc1f1d6055f642d22d69b0e3564d39044cfef895055c"
+    },
+    {
+      "path": "web/fonts/kr-00f9.24c219c11a5adbe8.woff2",
+      "bytes": 119708,
+      "sha256": "24c219c11a5adbe89a3345b2807d2f03457b29af5f79e1497906065b9a5ed7a6"
+    },
+    {
+      "path": "web/fonts/kr-00fa.c159ef7916267655.woff2",
+      "bytes": 36912,
+      "sha256": "c159ef7916267655584e3f10ec7a6f8bae27ac97e02c0d8f79a266c7a11ad3ca"
+    },
+    {
+      "path": "web/fonts/kr-00fb.00edc9a2e61a23c8.woff2",
+      "bytes": 2792,
+      "sha256": "00edc9a2e61a23c8a2a50b202f6e0691d7ec019c51e7e03823308c0b046acbd0"
+    },
+    {
+      "path": "web/fonts/kr-00fe.81915ef8fb6024d9.woff2",
+      "bytes": 7616,
+      "sha256": "81915ef8fb6024d9ad783b3a6ec2881dc58f83fac88305098e44a761642094fe"
+    },
+    {
+      "path": "web/fonts/kr-00ff.66a7aea468a65673.woff2",
+      "bytes": 99572,
+      "sha256": "66a7aea468a6567382c08191371c2b55941206846ef6b8557065fe690ab56e65"
+    },
+    {
+      "path": "web/fonts/kr-01f1.5c936a50bda7ee13.woff2",
+      "bytes": 27024,
+      "sha256": "5c936a50bda7ee13745b9dc2fd34c2bc568ca9eede5f8064bdfff4e213d93780"
+    },
+    {
+      "path": "web/fonts/kr-01f2.e4f5ebc4d1e503dc.woff2",
+      "bytes": 20692,
+      "sha256": "e4f5ebc4d1e503dcf54902f9f7e7fb8c900ca8c113de47b1c9c84dbe08d95942"
+    },
+    {
+      "path": "web/fonts/kr-0205.0e66c1f6cb27aae7.woff2",
+      "bytes": 2456,
+      "sha256": "0e66c1f6cb27aae751d2258c319d20be7cc9b374060bafa7ed1d4fecbcbb8cbf"
+    },
+    {
+      "path": "web/fonts/kr-0206.9f7168ca4e691452.woff2",
+      "bytes": 1956,
+      "sha256": "9f7168ca4e69145286cb10ba44868d103111a77660c96029c8dc0e79f7b83b3b"
+    },
+    {
+      "path": "web/fonts/kr-0209.e42286e9fd4dca4b.woff2",
+      "bytes": 2008,
+      "sha256": "e42286e9fd4dca4b837ec15ec53f6fa38d1bbe9cb775fd86be329dc6c8fbd619"
+    },
+    {
+      "path": "web/fonts/kr-0224.6e4f634e91588537.woff2",
+      "bytes": 3256,
+      "sha256": "6e4f634e9158853790bfb9b6421b985b9d086dbd09df837ae954fec116d55e18"
+    },
+    {
+      "path": "web/fonts/kr-0229.4eef6af458cf8ac1.woff2",
+      "bytes": 2560,
+      "sha256": "4eef6af458cf8ac1f651d813d61f19ac7c009bc514dccacf83da5274aaa6c406"
+    },
+    {
+      "path": "web/fonts/kr-0248.8a5b917e8c66bf6f.woff2",
+      "bytes": 2200,
+      "sha256": "8a5b917e8c66bf6f62ec80d11d6d44426f176cd03a4f2cbc15d842c0b11eeed6"
+    },
+    {
+      "path": "web/fonts/kr-024a.c07c7d2235bfa9c3.woff2",
+      "bytes": 2880,
+      "sha256": "c07c7d2235bfa9c3ee19cbb33c273dbd1cffd9269212a8dc3df21ee9478da3cd"
+    },
+    {
+      "path": "web/fonts/kr-0250.a0dd34d31c0f897e.woff2",
+      "bytes": 2088,
+      "sha256": "a0dd34d31c0f897e4e77afd4dafac3749028a4b5bc73d34e6801f6f94fff4b63"
+    },
+    {
+      "path": "web/fonts/kr-0258.e9fdd3a03b21d128.woff2",
+      "bytes": 2460,
+      "sha256": "e9fdd3a03b21d1282ccc968afc660ec8071aa5bd1b9bd1d22d29c124db42c689"
+    },
+    {
+      "path": "web/fonts/kr-025a.3e47ac76618ff456.woff2",
+      "bytes": 2016,
+      "sha256": "3e47ac76618ff456c0f021cb9285ef7760c07ffc4077a2500194f4050ba5a736"
+    },
+    {
+      "path": "web/fonts/kr-0269.34b7f82a0cb936af.woff2",
+      "bytes": 2004,
+      "sha256": "34b7f82a0cb936af6540a62f2882fd950021946024e6ed096e083a917e57bb7c"
+    },
+    {
+      "path": "web/fonts/kr-0278.a242294534260498.woff2",
+      "bytes": 2344,
+      "sha256": "a242294534260498ad331816c61d5174d6558968c9c555b2f47e24490731a134"
+    },
+    {
+      "path": "web/fonts/kr-027f.ceb041ac580bff14.woff2",
+      "bytes": 2008,
+      "sha256": "ceb041ac580bff14b73b82b4d21b05f2a83950a8033e3952c7815bcc50f8b313"
+    },
+    {
+      "path": "web/fonts/kr-0284.7f2cb5b3dedf4081.woff2",
+      "bytes": 2420,
+      "sha256": "7f2cb5b3dedf40816ad79aca751cd6b4d23397b4ae82f209dbeb1ce08d06fff0"
+    },
+    {
+      "path": "web/fonts/kr-028e.ba82b3bb98b50bda.woff2",
+      "bytes": 2016,
+      "sha256": "ba82b3bb98b50bda05dbe535b578fdf0bd858b30326e6bad0d80653b01f72fba"
+    },
+    {
+      "path": "web/fonts/kr-0291.aef1714625ebc420.woff2",
+      "bytes": 2192,
+      "sha256": "aef1714625ebc420c53092e564b24d86ddc53d734650a3b69fd3ce9907717424"
+    },
+    {
+      "path": "web/fonts/kr-0296.62df79901e2e4740.woff2",
+      "bytes": 2128,
+      "sha256": "62df79901e2e4740b3bfa9348fcd29c2f7e6677b2d937ee474bed25fd647083d"
+    },
+    {
+      "path": "web/fonts/kr-0298.565ed4c1a3880a3b.woff2",
+      "bytes": 2260,
+      "sha256": "565ed4c1a3880a3b515933ddead265992100696b124f9954072a1a6c31cc79aa"
+    },
+    {
+      "path": "web/fonts/kr-02d5.47a157bc1d4751bd.woff2",
+      "bytes": 1896,
+      "sha256": "47a157bc1d4751bd03bdc2ded7a66acc1061d240e8bb95661cb31554c7073041"
+    },
+    {
+      "path": "web/fonts/kr-02e5.44d94d576b9d4ec9.woff2",
+      "bytes": 2232,
+      "sha256": "44d94d576b9d4ec91e5b93d722ed2daa4230350538b7e8292e7e612fff5c58c7"
+    },
+    {
+      "path": "web/fonts/kr-02f8.d60841fbbebc0e1d.woff2",
+      "bytes": 7648,
+      "sha256": "d60841fbbebc0e1d896bd3d418f4e8a24b44f8344f649a373bca2ee896b45051"
+    },
+    {
+      "path": "web/fonts/kr-02f9.31e6b5e9cc8f1963.woff2",
+      "bytes": 5140,
+      "sha256": "31e6b5e9cc8f1963408bcd5834d6a84af4f0e4a446d3a3e19605292524a9dbaf"
+    },
+    {
+      "path": "web/styles/game-src-fonts.43855b81e6a81ba4.css",
+      "bytes": 111673,
+      "sha256": "43855b81e6a81ba459f0455482a6e5e017202d7605d89cd94f0c22e7506b857d"
+    },
+    {
+      "path": "web/styles/game-src-act3-void.fff422e530bb3189.css",
+      "bytes": 2425,
+      "sha256": "fff422e530bb3189d0326057a19cda232ddf55e8de5206d9c631248bc4ec6aa5"
+    },
+    {
+      "path": "web/styles/game-src-act-endings.9f0fb63251dea0e6.css",
+      "bytes": 4204,
+      "sha256": "9f0fb63251dea0e645ed7a9edcdf9c97938f93431b3398c279569402dc12b580"
+    },
+    {
+      "path": "web/styles/game-src-skill-icons.c041660a380bc346.css",
+      "bytes": 5289,
+      "sha256": "c041660a380bc346388d4ad03c821bfc84cef798e06ada85fb2fe20c3767980d"
+    },
+    {
+      "path": "web/styles/game-src-clear-report.bfdce1b8a64e3c97.css",
+      "bytes": 6801,
+      "sha256": "bfdce1b8a64e3c9779018ca77f0aed4c4f5efb8a74f2b388548286e0d612de10"
+    },
+    {
+      "path": "web/styles/game-src-equipment.4afab98152d23b1e.css",
+      "bytes": 17062,
+      "sha256": "4afab98152d23b1e839d191e86874345e484babc023783bb00313102a8b132d5"
+    },
+    {
+      "path": "web/styles/game-src-game-interface.8e874fb927d818a7.css",
+      "bytes": 8074,
+      "sha256": "8e874fb927d818a7682d615bf674f7133633b6191ed4f1bec2f72b015a20b079"
+    },
+    {
+      "path": "web/styles/game-src-ux-polish.3d89764783c63e4e.css",
+      "bytes": 10117,
+      "sha256": "3d89764783c63e4e973a4cce41941f2107220b761e3ac55d1cb35a134c0adc35"
     }
   ],
   "previousFiles": [
+    {
+      "path": "web/styles/game-src-guide.869baa784cb9ba70.css",
+      "bytes": 3138,
+      "sha256": "869baa784cb9ba70357a384dc3bffcd5618e948e3178fff5c978291e4046ada6"
+    },
+    {
+      "path": "web/styles/game-src-presentation.8d0dec87e1d85ac1.css",
+      "bytes": 23107,
+      "sha256": "8d0dec87e1d85ac16b8b70e9bbdad0f48f8f1083423b0356619a542ac046f53f"
+    },
     {
       "path": "web/entries/game-normal51.53b642322abaa5bd.js",
       "bytes": 21127,

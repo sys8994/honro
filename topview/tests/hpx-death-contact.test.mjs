@@ -4,7 +4,6 @@ import {readFile} from 'node:fs/promises';
 import {gunzipSync} from 'node:zlib';
 import vm from 'node:vm';
 import {buildCore} from '../../game/engine/build.mjs';
-import {runtime,battlefield} from '../../game/tests/helpers.mjs';
 import {THREE} from '../characters/world-api.mjs';
 import {createWorldCombat,withWorldCombat} from '../src/world3d-combat.mjs';
 import {buildWorldCollision} from '../src/world3d-collision.mjs';
@@ -14,22 +13,26 @@ import {cteCampaignPacketPath,CTE_CAMPAIGN} from '../src/cte/campaign-pilot.mjs'
 import {terrainSpace} from '../src/terrain.mjs';
 import {groundProjection} from '../src/space.mjs';
 import {spatialEngine} from '../src/engine.mjs';
-import {prepareMap3,projectBattle} from '../src/campaign-field.mjs';
 
-const g=await runtime({legacyMaps:false}),C=g.HONRO_CORE,catalogue=C.SKILLS;
-const native=vm.runInThisContext((await buildCore({topview:true}))+'\nHONRO_CORE;');
-Object.assign(native.SKILLS,catalogue);Object.assign(C,native);
-for(const [key,value] of Object.entries(g))if(key.startsWith('Honro')||key.startsWith('HONRO_'))globalThis[key]=value;
+const C=vm.runInThisContext((await buildCore({topview:true}))+'\nHONRO_CORE;');
+globalThis.HONRO_CORE=C;
 globalThis.HonroTopview={world3d:true,cteCampaign:true};
+vm.runInThisContext(await readFile(new URL('../../shared/runtime/world.js',import.meta.url),'utf8'));
 const packet=JSON.parse(gunzipSync(await readFile(new URL('../'+cteCampaignPacketPath(8),import.meta.url))));
 const map=cteCampaignMap(packet,packet.campaign.manifest),world=createWorldCombat(map,packet),space=terrainSpace(map,world);
 const E=spatialEngine(C,space,groundProjection(space.cell,map.tileWidth,map.tileHeight),world);
-const source=battlefield(g,8);prepareMap3(source.b,space,source.st);projectBattle(source.b,space);
-source.b.tvCteCampaign=CTE_CAMPAIGN;source.b.tvCteMapId=packet.cte.mapId;
-// The stress source's Map(kind -> template) retains the last authored member.
-const template=source.b.units.filter(u=>(u.honroVariant??u.honroType)==='warden'&&u.side===1&&!u.dead&&
-  !u.honroObjectiveTarget&&!u.boss&&!u.honroMidboss&&!u.honroFinalBoss).at(-1);
-assert.ok(template,'Actual08 requires its authored warden');
+const source={b:C.createBattle(8,C.defaults(),'campaign')};
+Object.assign(source.b,{honroStage:8,honroTopview:1,tvCteCampaign:CTE_CAMPAIGN,tvCteMapId:packet.cte.mapId});
+// Frozen contact input from the last authored08 warden selected by the stress
+// source (s8-7). Preserve its actual fitted species body, not a smaller default
+// archetype. Only these two actors are used by the legal lethal-hit fixtures.
+assert.equal(packet.campaign.manifest.actorSites['s8-7'].kind,'warden');
+assert.equal(packet.campaign.manifest.actorSites['s8-7'].elite,true);
+const template=C.makeUnit('knight',1,0,0,{id:'s8-7',name:'들린 장승',role:'guard',honroType:'warden',honroVariant:'warden',
+  h:188,r:37,level:8,elite:true,armor:.12,attack:.9059541006359404,
+  combatBaseHp:738.5225582272275,combatBaseAttack:.780994914341328,
+  ranks:{HWD01:3,HWD02:3},loadout:['HWD01','HWD02'],
+  honroMonsterScale:{v:1,why:'species',base:{h:146,r:32},rest:188,restR:37,step:.7,hp:1.175}});
 const vector=p=>new THREE.Vector3(p.x,p.y,p.z);
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 const plain=value=>JSON.parse(JSON.stringify(value));

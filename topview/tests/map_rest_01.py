@@ -23,8 +23,8 @@ args.out.mkdir(parents=True, exist_ok=True)
 def check_boot(page, args, events):
     page.goto(args.base, wait_until='domcontentloaded')
     page.wait_for_function("""() => {
-      const app=window.HonroApp, button=document.querySelector('[data-action=newGame]');
-      return app?.screen==='title' && button && !button.disabled && !button.closest('[inert]') &&
+      const app=window.HonroApp, button=document.querySelector('.honro-title .title-actions button[data-action]');
+      return app?.screen==='title' && button && button.dataset.action!=='title-early-new' && !button.disabled && !button.closest('[inert]') &&
         button.getBoundingClientRect().width>0;
     }""", timeout=90000)
     record_health(page, events)
