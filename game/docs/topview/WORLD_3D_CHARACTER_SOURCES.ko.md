@@ -124,6 +124,38 @@ blender -b --python-exit-code 1 -P tools/character-pipeline/face_fit_v3_blender.
 
 생성한 `edit.blend`를 §2.4의 geometry-only → Meshopt → `keep_actor_motion.py` 순서로 내보낸다. `keep_actor_motion.py`의 모션 입력은 이번에 추출한 `$FACE_TMP/v2.glb`다. `gltf-transform copy`로 디코딩한 기존 GLB와 후보 GLB를 `review/render_face_fit.py --fit-camera "$FACE_TMP/fit.json" --views registered front three-quarter side`로 같은 카메라에서 촬영한다. A·B·C와 V2 대비 교체 가치, 장비 소켓·HPX 수치·삼각형 수를 실제 확인한다.
 
+### 2.6 FACE-FIT V4 검수 후보
+
+`face-fit.v4.json`에 승인 초상 및 현재 렌더에서 각각 추적한 픽셀 곡선과 영역을 둔다. 좌표는 해당 인물 `face-reference.v1.json`의 정방형 초상 크롭을 600px로 정규화한 값이다. 휘겸의 별도 옆모습은 승인 전신 시트 원본 픽셀과 그 카메라를 기록한다. 설오의 시트에서는 동등한 옆모습을 확보하기 어려워 코·입·턱 깊이에 Studio V2 정점의 약한 사전 제약을 적용했다. §2.4의 CC0 Studio 원천에서 휘겸 얼굴의 수염 없는 피부색을 재현한다.
+
+§2.5대로 Studio `basis.npz`와 V3 `fit.json`을 만든 뒤 다음 명령을 실행한다. 두 번의 Blender 적용 중 두 번째 실행의 `--appearance`가 홍채·눈썹, 피부 음영 및 입술·수염 피팅을 추가한다.
+
+```sh
+pipeline=tools/character-pipeline
+actor_art="art/characters3d/$actor"
+git show "1902dec:$actor_art/$actor.blend" > "$FACE_TMP/v3.blend"
+git show "1902dec:topview/assets/characters3d/$actor.glb" > "$FACE_TMP/v3.glb"
+blender -b --python-exit-code 1 -P "$pipeline/face_fit_v4_blender.py" -- \
+  --input "$FACE_TMP/v3.blend" --prepare "$FACE_TMP/v3-surface.npz" \
+  --actor "$actor" --studio "$FACE_TMP/studio.blend" --v2-basis "$FACE_TMP/basis.npz"
+python "$pipeline/fit_face_v4.py" --mesh "$FACE_TMP/v3-surface.npz" --basis "$FACE_TMP/basis.npz" \
+  --traces "$actor_art/face-fit.v4.json" --card "$actor_art/face-reference.v1.json" \
+  --v3-fit "$FACE_TMP/fit.json" --output "$FACE_TMP/v4-geometry.npz" --metrics "$FACE_TMP/v4-fit.json"
+python "$pipeline/paint_face_v4.py" --actor "$actor" --mesh "$FACE_TMP/v3-surface.npz" \
+  --fit "$FACE_TMP/v4-geometry.npz" --traces "$actor_art/face-fit.v4.json" \
+  --card "$actor_art/face-reference.v1.json" --v3-fit "$FACE_TMP/fit.json" \
+  --output "$FACE_TMP/v4-appearance.npz" --report "$FACE_TMP/v4-appearance.json"
+blender -b --python-exit-code 1 -P "$pipeline/face_fit_v4_blender.py" -- \
+  --input "$FACE_TMP/v3.blend" --fit "$FACE_TMP/v4-geometry.npz" --output "$FACE_TMP/v4-geometry.blend"
+blender -b --python-exit-code 1 -P "$pipeline/face_fit_v4_blender.py" -- \
+  --input "$FACE_TMP/v3.blend" --fit "$FACE_TMP/v4-geometry.npz" \
+  --appearance "$FACE_TMP/v4-appearance.npz" --output "$FACE_TMP/v4-appearance.blend"
+```
+
+§2.4의 출고 절차로 각 후보를 내보내며 `keep_actor_motion.py`에 이번에 추출한 `v3.glb`를 사용한다. `v4-fit.json`은 V3·모프·모프와 국소 변형의 부위별 오차 및 접점·변형을 기록하며, 출고 판단에는 [§11.4.3](WORLD_3D_CHARACTER_SOP.ko.md#1143-face-fit-v4-곡선국소-형상외관)의 익명 검수를 적용한다.
+
+설오·휘겸 실증에서 17개 Studio 모프에 국소 변형을 더해 눈꺼풀과 입술 곡선의 오차를 줄였고, 기존 애니메이션 77개와 HPX 형상을 보존했다. 두 차례의 익명 검수에서는 설오의 입과 턱·목 전이, 휘겸의 윗입술·하관을 다중 시점에서 지적했다. 두 인물의 출고 자산은 `1902dec` 판본을 사용한다. V4 산출물은 검수 후보이며, 두 인물에서 미술 기준을 충족하기 전까지 다른 배우에게 일괄 적용하지 않는다.
+
 ## 3. 실제 확보한 무료 모션
 
 ### 3.1 권리와 무료 등급

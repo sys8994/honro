@@ -17,7 +17,7 @@ FRAMING = {
     "hwigyeom": ((0, -0.046, 1.691), (-32, 1)),
 }
 ANGLES = {"front": (0, 0), "left": (-42, 3), "right": (42, 3), "side": (90, 0), "three-quarter": (-45, 0)}
-DEFAULT_VIEWS = ("registered", "portrait", *ANGLES, "clay-front", "clay-left", "clay-right", "clay-side")
+DEFAULT_VIEWS = ("registered", "portrait", *ANGLES, "clay-front", "clay-left", "clay-right", "clay-side", "clay-three-quarter")
 
 
 def load_actor(path, optimized):
@@ -97,6 +97,8 @@ def main():
         for obj in scene.objects
         if obj.get("q3_region") == "hair"
         or obj.get("face_fit_cover")
+        or obj.get("face_fit_surface") == "eyebrow"
+        or obj.name.startswith("Face Fit | healed cheek scar")
         or obj.name.startswith("Hwigyeom | black hat")
     ]
     args.output.mkdir(exist_ok=True, parents=True)

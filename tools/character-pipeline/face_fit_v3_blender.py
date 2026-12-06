@@ -100,6 +100,23 @@ def raw_basis(asset, eyes, crown):
     )
 
 
+def match_neutral_order(expected, authored):
+    """Match exact neutral points if Blender's decimation reorders vertices."""
+    if expected.shape != authored.shape:
+        raise ValueError("The Studio head vertex count changed")
+    if np.max(np.abs(expected - authored)) <= 1e-6:
+        return np.arange(len(authored))
+    tree = KDTree(len(expected))
+    for i, point in enumerate(expected):
+        tree.insert(Vector(point), i)
+    tree.balance()
+    matches = [tree.find(Vector(point)) for point in authored]
+    permutation = np.array([index for _, index, _ in matches])
+    if max(distance for _, _, distance in matches) > 1e-6 or len(np.unique(permutation)) != len(authored):
+        raise ValueError("The V2 neutral vertices do not map one to one to Studio")
+    return permutation
+
+
 def studio_basis(path, skin, eyes, profile):
     with path.open("rb") as source:
         if hashlib.file_digest(source, "sha256").hexdigest() != STUDIO_SHA:
@@ -115,15 +132,15 @@ def studio_basis(path, skin, eyes, profile):
         return np.array([tuple(shape(v)) for v in raw])
 
     neutral = positions()
-    if neutral.shape != base.shape or np.max(np.abs(neutral - base)) > 0.000001:
-        raise ValueError("The V2 authoring topology or neutral coordinate order changed")
+    permutation = match_neutral_order(neutral, base)
     morphs = np.array(
         [
             [positions({name: sign * amount}) - neutral for sign in (-1, 1)]
             for name, amount in STUDIO_CONTROLS.items()
         ]
     )
-    raw_z = np.array([v.z for v in raw])
+    morphs = morphs[:, :, permutation]
+    raw_z = np.array([v.z for v in raw])[permutation]
     collar = np.clip((raw_z - 1.395) / 0.032, 0, 1)
     globes = [surface(mesh_points(obj), poly_faces(obj)) for obj in eyes]
     distances = []

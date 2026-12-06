@@ -30,4 +30,4 @@ description: 승인 원화 및 실제 모션 레퍼런스를 기준으로 혼로
 
 **FACE-FIT.** 인간형 얼굴에는 [SOP §11.4.1](../../../game/docs/topview/WORLD_3D_CHARACTER_SOP.ko.md#1141-인간형-얼굴-자가개선), [형상 피팅 §5](references/SHAPE_FITTING.ko.md#5-직접-형상-수정과-제한적-피팅-v3), [품질 기준](references/QUALITY.ko.md#인간형-얼굴)과 [독립 검수](references/REVIEW.ko.md#6-얼굴-전용-자가개선)를 적용한다. 승인 초상과 카메라를 맞추고, Anatomy Critic과 Likeness & Aesthetic Critic이 각각 실제 이미지를 먼저 본다. 주요 차이 1~3개를 의미 있는 형상 변수로 수정하고 같은 조건에서 재검수한다. 정식 GLB에서 A 해부학·B 원화 재현·C 미형성과 조화가 모두 통과해야 한다.
 
-**FACE-FIT V3 Lite.** 승인 원화에 대응하는 관측이 가능한 얼굴의 반복 조형은 [SOP §11.4.2](../../../game/docs/topview/WORLD_3D_CHARACTER_SOP.ko.md#1142-face-fit-v3-lite-수치-피팅)의 고정 카메라·랜드마크/곡선·제한 모프 풀이를 기본으로 한다. 기존 얼굴 교체 판정은 복원 시험, 실제 최종 포맷의 미술 개선, 리그·HPX 및 예산 보존을 확인한 뒤 내린다. 제작자의 자연어 해석은 주석과 검수, 필요한 국소 보정에 사용한다.
+**FACE-FIT 수치 조형.** 고정 카메라의 관측을 기존 모프에 피팅하고, 부위별 잔차와 포화가 드러내는 표현력 한계는 제한된 국소 변형으로 보완한다. 무광 형상과 실제 재질 검수를 구분한다. [SOP §11.4.3](../../../game/docs/topview/WORLD_3D_CHARACTER_SOP.ko.md#1143-face-fit-v4-곡선국소-형상외관)의 익명 비교에서 실제 최종 GLB의 미술 개선과 리그·HPX·예산 보존이 확인된 뒤 교체한다.
