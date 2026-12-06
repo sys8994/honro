@@ -244,16 +244,18 @@ def preview_modes(page, args):
         }''', arg=id)
         checked[id] = page.evaluate('''()=>{
           const p=HonroApp.preview;
-          return {mode:p.comparison?'comparison':'xyz',actors:p.stats.actors,triangles:p.stats.sceneTriangles,
-            headless:p.comparison?!(p.demo.scene||p.demo.control.scene):null};
+          return {mode:p.passive?'comparison':'xyz',actors:p.stats.actors,triangles:p.stats.sceneTriangles,
+            native:!!p.e?.worldBodies,control:p.passive?!!p.control?.e?.worldBodies:null,
+            headless:p.passive?!(p.scene||p.control?.scene):null};
         }''')
+        assert checked[id]['native'], checked[id]
         if checked[id]['mode'] == 'comparison':
-            assert checked[id]['headless'], checked[id]
+            assert checked[id]['headless'] and checked[id]['control'], checked[id]
             assert page.locator('.preview-observation').inner_text() != ''
         if id in ['AP01', 'SP03', 'OP01']:
             page.wait_for_function('''id=>{
-              const {metrics}=HonroApp.preview.demo;
-              return id==='AP01'?metrics.followups.size>0:id==='SP03'?metrics.jump>0:metrics.traps>0;
+              const p=HonroApp.preview,metrics=p?.metrics;
+              return p?.id===id&&metrics&&(id==='AP01'?metrics.followups.size>0:id==='SP03'?metrics.jump>0:metrics.traps>0);
             }''', arg=id)
         if id in ['A01', 'AP01', 'SP03', 'OP01']:
             page.screenshot(path=args.out/f'preview-{id}.jpg',quality=86)
