@@ -63,7 +63,7 @@ def check_tavern(page, context, args, events):
             touch.detach()
         hold_departure_skip(page, args.portrait)
     else:
-        page.wait_for_function("HonroApp.ui2Rest.renderer.stats().distance >= 3", timeout=60000, polling=250)
+        page.wait_for_function("HonroApp.ui2Rest.renderer.stats().distance >= 3", timeout=600000 if args.software_ci else 60000, polling=250)
         shot(page, args.out, 'path')
         # Both the exact baseline and candidate need about 315–319 wall seconds
         # on SwiftShader because the real presentation clock caps each step.
