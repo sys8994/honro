@@ -813,7 +813,7 @@ function bindField(app){
     const retreat=!!engine.active?.retreat;
     if(retreat)battle.tvMoveLocked=false;
     lock.disabled=retreat;
-    const aiming=!!(battle.tvMoveLocked||control.shift);
+    const aiming=engine.canAim()&&!!(battle.tvMoveLocked||control.shift);
     lock.setAttribute('aria-pressed',String(aiming));hud.dataset.aim=String(aiming);
     if(stickLabel)stickLabel.textContent=aiming?'조준':'이동';
     if(aim3d)product.renderAim3dHud?.(app);
@@ -949,7 +949,7 @@ function bindField(app){
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   function tap(point,shift,select,touch){
     if(scene.uiBlocked())return;const e=app.engine,u=e.active;
-    const aiming=app.canInput()&&(battle.tvMoveLocked||control.shift||shift||app.charging);
+    const aiming=app.canInput()&&e.canAim()&&(battle.tvMoveLocked||control.shift||shift||app.charging);
     if(aim3d&&aiming&&(touch||scene.artilleryView&&!scene.artilleryBlocked))return;
     if(!touch&&aiming){
       if(e.usesWorldCombat){
